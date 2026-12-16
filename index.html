@@ -665,36 +665,48 @@
       </div>
     </div>
 
-    <!-- LEAGUE ATLAS SKILL TREES & QUESTS MODAL (BREACH / ABYSS / RITUAL / LEGION) -->
-    <div id="modal-atlas" class="modal-box hidden arpg-panel rounded-xl max-w-5xl w-full p-5 max-h-[90vh] overflow-y-auto">
-      <div class="flex justify-between items-center mb-3 flex-wrap gap-2">
+    <!-- UNIFIED ATLAS PASSIVE TREE MODAL [L] -->
+    <div id="modal-atlas" class="modal-box hidden arpg-panel rounded-xl max-w-6xl w-full p-4 h-[88vh] flex flex-col">
+      <div class="flex justify-between items-center mb-2 flex-wrap gap-2">
         <div>
-          <h2 class="font-arpg text-xl font-bold text-fuchsia-300">🌌 LEAGUE MECHANICS SKILL TREES &amp; QUESTS [L]</h2>
-          <p class="text-xs text-slate-400">Fulfill Breach, Abyss, Ritual, Legion, Expedition &amp; Afterlight Quests inside maps to earn League Passive Points.</p>
+          <h2 id="atlasModalTitle" class="font-arpg text-xl font-bold text-fuchsia-300">🌌 ATLAS PASSIVE TREE</h2>
+          <p class="text-xs text-slate-400">
+            Drag to pan, scroll to zoom. Left-click node to allocate, right-click to refund.
+            Points: <b id="atlasPtsVal" class="text-amber-300 text-sm">0</b>
+            <span id="atlasAllocSummary" class="text-slate-400 ml-1 font-mono text-[11px]"></span>
+          </p>
         </div>
-        <button onclick="closeModal()" class="arpg-btn rounded px-3 py-1 text-xs">✕ [ESC]</button>
-      </div>
-      <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
-        <div class="flex gap-2 flex-wrap">
-          <button id="tabLeagueBreach" onclick="setLeagueTab('breach')" class="arpg-btn rounded px-3 py-1.5 text-xs font-bold text-purple-300">🟣 Breach</button>
-          <button id="tabLeagueAbyss"  onclick="setLeagueTab('abyss')"  class="arpg-btn rounded px-3 py-1.5 text-xs font-bold text-emerald-300">🟢 Abyss</button>
-          <button id="tabLeagueRitual" onclick="setLeagueTab('ritual')" class="arpg-btn rounded px-3 py-1.5 text-xs font-bold text-rose-300">🩸 Ritual</button>
-          <button id="tabLeagueLegion" onclick="setLeagueTab('legion')" class="arpg-btn rounded px-3 py-1.5 text-xs font-bold text-amber-300">⚔️ Legion</button>
-          <button id="tabLeagueExpedition" onclick="setLeagueTab('expedition')" class="arpg-btn rounded px-3 py-1.5 text-xs font-bold text-sky-300">💣 Expedition</button>
-          <button id="tabLeagueAfterlight" onclick="setLeagueTab('afterlight')" class="arpg-btn rounded px-3 py-1.5 text-xs font-bold text-teal-300">🕯️ Afterlight</button>
-        </div>
-        <div class="flex items-center gap-2 text-xs">
-          <span>Points: <b id="leaguePtsVal" class="text-amber-300 text-sm">0</b></span>
-          <span class="text-slate-400">• Cleared: <b id="leagueClearVal" class="text-slate-200">0</b></span>
-          <button onclick="respecLeagueTree()" class="arpg-btn rounded px-2.5 py-1 text-xs text-rose-300">Respec (100g)</button>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <input id="atlasSearch" type="text" placeholder="Search (breach, abyss, quantity, pack, ritual...)" class="bg-black/80 border border-amber-500/40 rounded px-2.5 py-1 text-xs text-amber-100 w-56 focus:outline-none focus:border-amber-300" />
+          <button onclick="zoomAtlasTree(1.2)" class="arpg-btn rounded px-2 py-1 text-xs">+</button>
+          <button onclick="zoomAtlasTree(0.83)" class="arpg-btn rounded px-2 py-1 text-xs">−</button>
+          <button onclick="centerAtlasTree()" class="arpg-btn rounded px-2 py-1 text-xs text-cyan-200">Center</button>
+          <button id="btnToggleAtlasQuests" onclick="toggleAtlasQuests()" class="arpg-btn rounded px-2.5 py-1 text-xs text-amber-200 border-amber-500/45">📜 Quests</button>
+          <button onclick="respecAtlasTree()" class="arpg-btn rounded px-2.5 py-1 text-xs text-rose-300">Respec (150g)</button>
+          <button onclick="closeModal()" class="arpg-btn rounded px-3 py-1 text-xs">✕ [ESC]</button>
         </div>
       </div>
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
-        <div id="atlasTreeStage" class="lg:col-span-7 relative w-full h-[460px] rounded-xl border border-amber-500/30 bg-[#060810] overflow-hidden"></div>
-        <div id="atlasQuestPanel" class="lg:col-span-5 rounded-xl border border-amber-500/30 bg-black/55 p-3 flex flex-col max-h-[400px]">
+      <div id="atlasFilterBar" class="flex items-center gap-1.5 mb-2 flex-wrap text-[11px]"></div>
+      <div class="relative flex-1 rounded-lg overflow-hidden border border-amber-500/30 bg-[#060810]">
+        <canvas id="atlasCanvas" class="w-full h-full block cursor-grab"></canvas>
+        <div id="atlasNodeHover" class="hidden absolute bottom-3 left-3 arpg-panel rounded-lg p-2.5 max-w-xs text-xs pointer-events-none"></div>
+        <div id="atlasQuestsDrawer" class="hidden absolute top-2 right-2 bottom-2 w-80 sm:w-96 z-20 arpg-panel rounded-xl p-3 flex flex-col border-amber-500/50 bg-[#080b14]/95">
           <div class="flex items-center justify-between mb-2 pb-1.5 border-b border-slate-700/80">
-            <span class="text-xs font-bold uppercase tracking-wider text-amber-300">📜 League Skill Point Quests</span>
-            <span id="atlasQuestSummary" class="text-[11px] font-mono text-emerald-300">0/8 Completed</span>
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-300">📜 Atlas Point Quests &amp; Tiers</span>
+            <button onclick="toggleAtlasQuests(false)" class="arpg-btn rounded px-2 py-0.5 text-[11px]">✕</button>
+          </div>
+          <div id="atlasQuestTierInfo" class="text-[11px] font-mono bg-black/50 border border-slate-700/80 rounded px-2.5 py-1.5 mb-2 text-cyan-200"></div>
+          <div class="flex gap-1 flex-wrap mb-2">
+            <button id="tabLeagueBreach" onclick="setLeagueTab('breach')" class="arpg-btn rounded px-2 py-1 text-[11px] font-bold text-purple-300">🟣 Breach</button>
+            <button id="tabLeagueAbyss"  onclick="setLeagueTab('abyss')"  class="arpg-btn rounded px-2 py-1 text-[11px] font-bold text-emerald-300">🟢 Abyss</button>
+            <button id="tabLeagueRitual" onclick="setLeagueTab('ritual')" class="arpg-btn rounded px-2 py-1 text-[11px] font-bold text-rose-300">🩸 Ritual</button>
+            <button id="tabLeagueLegion" onclick="setLeagueTab('legion')" class="arpg-btn rounded px-2 py-1 text-[11px] font-bold text-amber-300">⚔️ Legion</button>
+            <button id="tabLeagueExpedition" onclick="setLeagueTab('expedition')" class="arpg-btn rounded px-2 py-1 text-[11px] font-bold text-sky-300">💣 Expedition</button>
+            <button id="tabLeagueAfterlight" onclick="setLeagueTab('afterlight')" class="arpg-btn rounded px-2 py-1 text-[11px] font-bold text-teal-300">🕯️ Afterlight</button>
+          </div>
+          <div class="flex items-center justify-between text-[11px] mb-1.5 text-slate-400">
+            <span>League Clears: <b id="leagueClearVal" class="text-slate-200">0</b></span>
+            <span id="atlasQuestSummary" class="font-mono text-emerald-300">0/8 Completed</span>
           </div>
           <div id="atlasQuestList" class="space-y-1.5 overflow-y-auto pr-1 flex-1"></div>
         </div>
@@ -1003,110 +1015,492 @@ const AURAS = {
   herald_thunder: { id:'herald_thunder', name:'Herald of Thunder', icon:'🌩️', color:'#fef08a', res:25, desc:'+18% Lightning Dmg; Shocked enemies call lightning bolts on kill',stats:{ lightDmgPct:18, herald:'thunder' } }
 };
 
-const LEAGUE_TREES = {
-  breach: [
-    { id:'b_root', x:50, y:91, name:'Waking the Rift',   desc:'Breaches open 12% larger & spawn +12% pack density.',         links:['b_m1','b_m2'],                 mod:{ breachDensity:0.12, breachRadius:0.12 } },
-    { id:'b_m1',   x:35, y:79, name:'Thinning Veil',     desc:'+2s Breach base duration & +8% Breach radius.',               links:['b_root','b_dur1'], minor:true, mod:{ breachDur:2, breachRadius:0.08 } },
-    { id:'b_m2',   x:65, y:79, name:'Fractured Dust',    desc:'+15% Breach Splinter drops & +10% Breach IIR.',               links:['b_root','b_spl1'], minor:true, mod:{ breachSplinter:0.15, breachIir:0.10 } },
-    { id:'b_dur1', x:22, y:66, name:'Lingering Tear',    desc:'+4s Breach base duration & +1.5s bonus per 12 kills.',        links:['b_m1','b_m3'],                 mod:{ breachDur:4, breachKillExt:0.5 } },
-    { id:'b_spl1', x:78, y:66, name:'Chayula Echoes',    desc:'+30% Breach Splinter drops & +15% Breach monster IIR.',       links:['b_m2','b_m4'],                 mod:{ breachSplinter:0.30, breachIir:0.15 } },
-    { id:'b_m3',   x:34, y:53, name:'Crawling Swarm',    desc:'+8% Breach monster pack density.',                            links:['b_dur1','b_hand','b_ext'], minor:true, mod:{ breachDensity:0.08 } },
-    { id:'b_m4',   x:66, y:53, name:'Esh Sparks',        desc:'+20% Breach Gem/Jeweller bonus & +5% Breach IIR.',            links:['b_spl1','b_gem','b_ext'],  minor:true, mod:{ breachGemBonus:0.20, breachIir:0.05 } },
-    { id:'b_hand', x:16, y:38, name:'Clasped Fists',     desc:'Spawns +2 extra Clasped Breach Hands inside each Breach.',    links:['b_m3','b_m5'],                 mod:{ breachHands:2 } },
-    { id:'b_ext',  x:50, y:43, name:'Flash Breach',      desc:'+1 additional Breach spawns in every map.',                   links:['b_m3','b_m4','b_boss','b_rush'], mod:{ extraBreaches:1 } },
-    { id:'b_gem',  x:84, y:38, name:'Riftbound Jewels',  desc:'Breach Rares have +40% chance to drop Gems or Jewellers.',   links:['b_m4','b_m6'],                 mod:{ breachGemBonus:0.40 } },
-    { id:'b_m5',   x:22, y:24, name:'Surge of Flesh',    desc:'+12% Breach monster spawn rate.',                             links:['b_hand','b_boss'], minor:true, mod:{ breachRate:0.12 } },
-    { id:'b_m6',   x:78, y:24, name:'Rift Hoarder',      desc:'+12% Item Quantity inside Breaches.',                         links:['b_gem','b_rush'],  minor:true, mod:{ breachIiq:0.12 } },
-    { id:'b_boss', x:33, y:17, name:'Breachlord Call',   desc:'Breaches summon a Breachlord Mini-Boss with high Unique tier.',links:['b_m5','b_ext','b_apex'], capstone:true, mod:{ breachBoss:true } },
-    { id:'b_rush', x:67, y:17, name:'Unending Swarm',    desc:'+23% Breach spawn rate & +23% IIQ inside Breaches.',          links:['b_ext','b_m6','b_apex'], capstone:true, mod:{ breachRate:0.23, breachIiq:0.23 } },
-    { id:'b_apex', x:50, y:7,  name:'Domain of Flesh',   desc:'Breachlords drop guaranteed Uncut Gem + boosted T0/T1 odds.', links:['b_boss','b_rush'],       capstone:true, mod:{ breachApex:true } }
-  ],
-  abyss: [
-    { id:'a_root', x:50, y:91, name:'Cracks in Reality', desc:'+15% Abyssal monster pack size & +15% Abyssal XP.',           links:['a_m1','a_m2'],                 mod:{ abyssDensity:0.15, abyssXp:0.15 } },
-    { id:'a_m1',   x:35, y:79, name:'Creeping Fissures', desc:'+10% Abyssal monster pack size.',                             links:['a_root','a_pit1'], minor:true, mod:{ abyssDensity:0.10 } },
-    { id:'a_m2',   x:65, y:79, name:'Pale Eyes',         desc:'+20% Abyssal Eye drops from Abyss monsters & Troves.',        links:['a_root','a_eye1'], minor:true, mod:{ abyssEyeBonus:0.20 } },
-    { id:'a_pit1', x:22, y:66, name:'Deepening Chasm',   desc:'Abysses travel +1 extra Pit with stronger Rare waves.',       links:['a_m1','a_m3'],                 mod:{ abyssPits:1 } },
-    { id:'a_eye1', x:78, y:66, name:'Stygian Hoard',     desc:'Abyssal Troves drop +1 extra loot roll & +30% Abyssal Eyes.', links:['a_m2','a_m4'],                 mod:{ abyssTroveRolls:1, abyssEyeBonus:0.30 } },
-    { id:'a_m3',   x:34, y:53, name:'Lightless Hunger',  desc:'+20% Experience gained from Abyssal monsters.',               links:['a_pit1','a_exp','a_ext'], minor:true, mod:{ abyssXp:0.20 } },
-    { id:'a_m4',   x:66, y:53, name:'Sunken Jewels',     desc:'+20% Greater/Perfect Jeweller weight in Troves.',             links:['a_eye1','a_jewel','a_ext'], minor:true, mod:{ abyssJewelBonus:0.20 } },
-    { id:'a_exp',  x:16, y:38, name:'Darkness Well',     desc:'+40% Experience gained from Abyssal monsters.',               links:['a_m3','a_m5'],                 mod:{ abyssXp:0.40 } },
-    { id:'a_ext',  x:50, y:43, name:'Underground Sea',   desc:'+1 additional Abyss spawns in every map.',                    links:['a_m3','a_m4','a_spire','a_gem'], mod:{ extraAbysses:1 } },
-    { id:'a_jewel',x:84, y:38, name:'Hollowed Orbs',     desc:'Abyssal Troves have +30% chance for Greater/Perfect Jeweller.',links:['a_m4','a_m6'],                mod:{ abyssJewelBonus:0.30 } },
-    { id:'a_m5',   x:22, y:24, name:'Ancient Ossuary',   desc:'+20% Preserved & Ancient Bone drops from Abyss Rares.',       links:['a_exp','a_spire'], minor:true, mod:{ abyssBoneBonus:0.20 } },
-    { id:'a_m6',   x:78, y:24, name:'Gilded Fissure',    desc:'+10% Abyssal Eye quantity from pits & chests.',               links:['a_jewel','a_gem'], minor:true, mod:{ abyssEyeBonus:0.10 } },
-    { id:'a_spire',x:33, y:17, name:'Stygian Spire',     desc:'Final Abyss Pit always erupts a Stygian Spire Boss.',         links:['a_m5','a_ext','a_apex'], capstone:true, mod:{ abyssSpire:true } },
-    { id:'a_gem',  x:67, y:17, name:'Corrupted Depths',  desc:'Abyssal Troves guarantee a Rare+ item & an Uncut Skill Gem.', links:['a_ext','a_m6','a_apex'], capstone:true, mod:{ abyssGemTrove:true } },
-    { id:'a_apex', x:50, y:7,  name:'Abyssal Sovereign', desc:'Stygian Spires have +100% Unique drop rarity & +150% XP.',    links:['a_spire','a_gem'],       capstone:true, mod:{ abyssApex:true } }
-  ],
-  ritual: [
-    { id:'r_root', x:50, y:91, name:'Blood Sacrifice',   desc:'+15% Tribute gained from Ritual Altars.',                     links:['r_m1','r_m2'],                 mod:{ ritualTribute:0.15 } },
-    { id:'r_m1',   x:35, y:79, name:'Crimson Chalice',   desc:'+12% more Ritual monsters inside altars.',                    links:['r_root','r_trib'], minor:true, mod:{ ritualPack:0.12 } },
-    { id:'r_m2',   x:65, y:79, name:'Tithe of Ash',      desc:'Ritual Favor Tribute costs reduced by 8%.',                   links:['r_root','r_cost'], minor:true, mod:{ ritualDiscount:0.08 } },
-    { id:'r_trib', x:22, y:66, name:'Swelling Vessels',  desc:'+18% more Ritual monsters & +15% Tribute from Rares.',        links:['r_m1','r_m3'],                 mod:{ ritualPack:0.18, ritualTribute:0.15 } },
-    { id:'r_cost', x:78, y:66, name:'Frugal Offerings',  desc:'Ritual Favor Tribute costs reduced by 12%.',                  links:['r_m2','r_m4'],                 mod:{ ritualDiscount:0.12 } },
-    { id:'r_m3',   x:34, y:53, name:'Sacred Vein',       desc:'+15% Tribute gained from Ritual Altars.',                     links:['r_trib','r_reroll','r_ext'], minor:true, mod:{ ritualTribute:0.15 } },
-    { id:'r_m4',   x:66, y:53, name:'Curated Relics',    desc:'+1 extra Ritual Favor offering in the Favor window.',         links:['r_cost','r_slots','r_ext'],  minor:true, mod:{ ritualSlots:1 } },
-    { id:'r_reroll',x:16,y:38, name:'Shifting Omens',    desc:'1 Free Ritual Favor Reroll per map.',                         links:['r_m3','r_m5'],                 mod:{ ritualFreeRerolls:1 } },
-    { id:'r_ext',  x:50, y:43, name:'Bloodied Ground',   desc:'+1 additional Ritual Altar spawns in every map.',             links:['r_m3','r_m4','r_boss','r_king'], mod:{ extraRituals:1 } },
-    { id:'r_slots',x:84, y:38, name:'Bountiful Altars',  desc:'+1 extra Ritual Favor offering in the Favor window.',         links:['r_m4','r_m6'],                 mod:{ ritualSlots:1 } },
-    { id:'r_m5',   x:22, y:24, name:'Exsanguination',    desc:'+15% Tribute gained from Ritual monsters.',                   links:['r_reroll','r_boss'], minor:true, mod:{ ritualTribute:0.15 } },
-    { id:'r_m6',   x:78, y:24, name:'Dark Haggling',     desc:'Ritual Favor Tribute costs reduced by 4%.',                   links:['r_slots','r_king'],  minor:true, mod:{ ritualDiscount:0.04 } },
-    { id:'r_boss', x:33, y:17, name:'Crimson Champions', desc:'Final Ritual wave spawns a Blood Champion for huge Tribute.', links:['r_m5','r_ext','r_apex'], capstone:true, mod:{ ritualBoss:true } },
-    { id:'r_king', x:67, y:17, name:'Nameless Seer',     desc:'Higher chance for Divine, Jewellers & Uniques in Favors.',    links:['r_ext','r_m6','r_apex'], capstone:true, mod:{ ritualHighTier:true } },
-    { id:'r_apex', x:50, y:7,  name:'King in the Mists', desc:'+45% Tribute, +1 Free Reroll & T0/T1 Unique Favor chance.',   links:['r_boss','r_king'],       capstone:true, mod:{ ritualTribute:0.45, ritualFreeRerolls:1, ritualApex:true } }
-  ],
-  legion: [
-    { id:'l_root', x:50, y:91, name:'Timeless Conflict', desc:'+15% Legion army density & +1s Stasis Breakout duration.',     links:['l_m1','l_m2'],                 mod:{ legionDensity:0.15, legionDur:1 } },
-    { id:'l_m1',   x:35, y:79, name:'Fractured Amber',   desc:'+2s Stasis Breakout time & +15% Stasis Breakout damage.',     links:['l_root','l_dur'],  minor:true, mod:{ legionDur:2, legionBreakMult:0.15 } },
-    { id:'l_m2',   x:65, y:79, name:'Brass Tokens',      desc:'+18% Timeless Splinter drops & +10% Legion monster IIR.',     links:['l_root','l_spl'],  minor:true, mod:{ legionSplinter:0.18, legionIir:0.10 } },
-    { id:'l_dur',  x:22, y:66, name:'Eternal Stasis',    desc:'+4s Stasis Breakout time & +20% Stasis Breakout damage.',     links:['l_m1','l_m3'],                 mod:{ legionDur:4, legionBreakMult:0.20 } },
-    { id:'l_spl',  x:78, y:66, name:'Emblem Forging',    desc:'+27% Timeless Splinter drops & +15% Legion monster IIR.',     links:['l_m2','l_m4'],                 mod:{ legionSplinter:0.27, legionIir:0.15 } },
-    { id:'l_m3',   x:34, y:53, name:'Phalanx Ranks',     desc:'+15% Legion army density.',                                   links:['l_dur','l_hoard','l_ext'], minor:true, mod:{ legionDensity:0.15 } },
-    { id:'l_m4',   x:66, y:53, name:'Templar Spoils',    desc:'+15% Legion T0/T1 Unique odds.',                              links:['l_spl','l_sgt','l_ext'],   minor:true, mod:{ legionTierBoost:0.15 } },
-    { id:'l_hoard',x:16, y:38, name:'Maraketh Vaults',   desc:'+2 extra War Hoards & +1 Bonus Reward roll per Hoard.',       links:['l_m3','l_m5'],                 mod:{ legionHoards:2, legionExtraReward:1 } },
-    { id:'l_ext',  x:50, y:43, name:'Monumental Clash',  desc:'+1 additional Timeless Monolith spawns in every map.',        links:['l_m3','l_m4','l_gen','l_rew'], mod:{ extraLegions:1 } },
-    { id:'l_sgt',  x:84, y:38, name:'Warband Sergeants', desc:'+2 extra Reward-tagged Sergeants in every Legion encounter.', links:['l_m4','l_m6'],                 mod:{ legionSergeants:2 } },
-    { id:'l_m5',   x:22, y:24, name:'Conqueror Bounty',  desc:'+12% Item Quantity from awakened Legion armies.',             links:['l_hoard','l_gen'], minor:true, mod:{ legionIiq:0.12 } },
-    { id:'l_m6',   x:78, y:24, name:'Vaal Signets',      desc:'+10% Legion T0/T1 Unique odds.',                              links:['l_sgt','l_rew'],   minor:true, mod:{ legionTierBoost:0.10 } },
-    { id:'l_gen',  x:33, y:17, name:'Generals of Gold',  desc:'Every Legion guarantees a Timeless General Boss with Uniques.',links:['l_m5','l_ext','l_apex'], capstone:true, mod:{ legionGeneral:true } },
-    { id:'l_rew',  x:67, y:17, name:'Stained Relics',    desc:'Sergeants & Hoards gain +1 Extra Reward & +25% T0/T1 odds.',  links:['l_ext','l_m6','l_apex'], capstone:true, mod:{ legionExtraReward:1, legionTierBoost:0.25 } },
-    { id:'l_apex', x:50, y:7,  name:'Domain of Unending',desc:'+35% Legion Density, +1 Free Exalt/Divine bonus & +23% IIQ.', links:['l_gen','l_rew'],         capstone:true, mod:{ legionDensity:0.35, legionIiq:0.23, legionApex:true } }
-  ],
-  expedition: [
-    { id:'e_root', x:50, y:91, name:'Kalguuran Survey',    desc:'+15% Explosive Blast Radius & +15% Kalguuran Artifact drops.', links:['e_m1','e_m2'],                    mod:{ expeditionRadius:0.15, expeditionArtifacts:0.15 } },
-    { id:'e_m1',   x:35, y:79, name:'Blackpowder Kegs',    desc:'+15% Expedition Pack Size & +10% Blast Radius.',              links:['e_root','e_exp1'],    minor:true, mod:{ expeditionPack:0.15, expeditionRadius:0.10 } },
-    { id:'e_m2',   x:65, y:79, name:'Buried Runes',        desc:'+20% Kalguuran Artifacts & +15% Expedition IIR.',             links:['e_root','e_art1'],    minor:true, mod:{ expeditionArtifacts:0.20, expeditionIir:0.15 } },
-    { id:'e_exp1', x:22, y:66, name:'Seismic Charge',      desc:'+1 Runic Skull Marker & +20% Expedition Pack Size.',          links:['e_m1','e_m3'],                    mod:{ expeditionRunicMarkers:1, expeditionPack:0.20 } },
-    { id:'e_art1', x:78, y:66, name:'Ancient Relics',      desc:'+35% Kalguuran Artifacts & +25% Exotic Coinage drops.',       links:['e_m2','e_m4'],                    mod:{ expeditionArtifacts:0.35, expeditionCoinage:0.25 } },
-    { id:'e_m3',   x:34, y:53, name:'Runic Pillars',       desc:'+1 extra Remnant Pillar per Expedition site.',                links:['e_exp1','e_runic','e_ext'], minor:true, mod:{ expeditionRemnants:1 } },
-    { id:'e_m4',   x:66, y:53, name:'Marked Coffers',      desc:'+1 Excavated Chest & +1 Runic Skull Marker per site.',        links:['e_art1','e_chest','e_ext'], minor:true, mod:{ expeditionChests:1, expeditionRunicMarkers:1 } },
-    { id:'e_runic',x:16, y:38, name:'Runic Awakening',     desc:'+1 Runic Skull Marker & +25% Expedition Pack Size.',          links:['e_m3','e_m5'],                    mod:{ expeditionRunicMarkers:1, expeditionPack:0.25 } },
-    { id:'e_ext',  x:50, y:43, name:'Second Dig Site',     desc:'+1 additional Expedition Excavation spawns in every map.',    links:['e_m3','e_m4','e_boss','e_bomb'], mod:{ extraExpeditions:1 } },
-    { id:'e_chest',x:84, y:38, name:"Tujen's Hoards",      desc:'Excavated Chests upgrade tier more often & drop +1 roll.',    links:['e_m4','e_m6'],                    mod:{ expeditionChestTier:0.35, expeditionChestRolls:1 } },
-    { id:'e_m5',   x:22, y:24, name:'Sunken Coinage',      desc:'+20% Expedition IIQ & +20% Exotic Coinage chance.',           links:['e_runic','e_boss'],   minor:true, mod:{ expeditionIiq:0.20, expeditionCoinage:0.20 } },
-    { id:'e_m6',   x:78, y:24, name:'Shrewd Barter',       desc:'-15% Kalguuran Exchange Artifact costs & +2 Shop Slots.',     links:['e_chest','e_bomb'],   minor:true, mod:{ expeditionDiscount:0.15, expeditionShopSlots:2 } },
-    { id:'e_boss', x:33, y:17, name:"Olroth's Awakening",  desc:'Final blast summons Olroth, Origin of the Fall with rich Unique & Coinage loot.', links:['e_m5','e_ext','e_apex'], capstone:true, mod:{ expeditionBoss:true } },
-    { id:'e_bomb', x:67, y:17, name:'Runic Overcharge',    desc:'Remnant rewards are 50% stronger & Expedition blasts spawn +1 extra Runic Skull Marker!', links:['e_ext','e_m6','e_apex'], capstone:true, mod:{ expeditionRemnantEffect:0.50, expeditionRunicMarkers:1 } },
-    { id:'e_apex', x:50, y:7,  name:'Heir of Kalguur',     desc:'Runic markers spawn double Rares, +35% T0/T1 Unique odds & +40% Artifacts.', links:['e_boss','e_bomb'], capstone:true, mod:{ expeditionDoubleRunic:true, expeditionTierBoost:0.35, expeditionArtifacts:0.40 } }
-  ],
-  afterlight: [
-    { id:'al_root',  x:50, y:91, name:'Guiding Flame',        desc:'+15% Afterlight Wraith Density & +15% Afterlight IIQ.',                    links:['al_m1','al_m2'],                    mod:{ afterlightDensity:0.15, afterlightIiq:0.15 } },
-    { id:'al_m1',    x:35, y:79, name:"Mourner's Pace",       desc:'+15% Coffin Escort Speed & +15% Afterlight IIR.',                          links:['al_root','al_pace'],    minor:true, mod:{ afterlightSpeed:0.15, afterlightIir:0.15 } },
-    { id:'al_m2',    x:65, y:79, name:'Lantern Oil',          desc:'+5s Vigil Timer & +15% Afterlight Wraith Density.',                        links:['al_root','al_noble'],   minor:true, mod:{ afterlightDur:5, afterlightDensity:0.15 } },
-    { id:'al_pace',  x:22, y:66, name:'Relentless Dirge',     desc:'+25% Faster Wraith Surge & +20% Afterlight IIQ.',                          links:['al_m1','al_m3'],                    mod:{ afterlightSurge:0.25, afterlightIiq:0.20 } },
-    { id:'al_noble', x:78, y:66, name:'Noble Processions',    desc:'+55% Noble Coffin Chance (Ghost Bride, Veteran & Gilded Hearse).',         links:['al_m2','al_m4'],                    mod:{ afterlightNobleChance:0.55 } },
-    { id:'al_m3',    x:34, y:53, name:'Wraith Harvest',       desc:'+20% Afterlight Wraith Density & +20% Afterlight IIR.',                    links:['al_pace','al_gold','al_ext'], minor:true, mod:{ afterlightDensity:0.20, afterlightIir:0.20 } },
-    { id:'al_m4',    x:66, y:53, name:'Gilded Shroud',        desc:'+1 Afterlight Reliquary Roll & +15% Afterlight IIQ.',                      links:['al_noble','al_anom','al_ext'], minor:true, mod:{ afterlightRolls:1, afterlightIiq:0.15 } },
-    { id:'al_gold',  x:16, y:38, name:'Golden Wraiths',       desc:'+60% Golden Wraith Spawn Chance & +1 Golden Wraith Burst Roll.',           links:['al_m3','al_m5'],                    mod:{ afterlightGoldenChance:0.60, afterlightGoldenRolls:1 } },
-    { id:'al_ext',   x:50, y:43, name:'Twin Processions',     desc:'+1 Additional Afterlight Procession spawns in every map.',                links:['al_m3','al_m4','al_boss','al_hoard'], mod:{ extraAfterlights:1 } },
-    { id:'al_anom',  x:84, y:38, name:'Vigil Anomalies',      desc:'+1 Vigil Anomaly Rare & +25% Vigil Purge Bonus.',                          links:['al_m4','al_m6'],                    mod:{ afterlightAnomalyBonus:1, afterlightPurgeBonus:0.25 } },
-    { id:'al_m5',    x:22, y:24, name:'Spectral Bounty',      desc:'+25% Afterlight IIR & +20% Afterlight T0/T1 Unique Weight.',               links:['al_gold','al_boss'],    minor:true, mod:{ afterlightIir:0.25, afterlightTierBoost:0.20 } },
-    { id:'al_m6',    x:78, y:24, name:'Deep Reliquary',       desc:'+1 Afterlight Reliquary Roll & +20% Afterlight IIQ.',                      links:['al_anom','al_hoard'],   minor:true, mod:{ afterlightRolls:1, afterlightIiq:0.20 } },
-    { id:'al_boss',  x:33, y:17, name:'Call of the Old One',  desc:'Finales summon Old One of the Underworld (+35% True Form Boss chance).',   links:['al_m5','al_ext','al_apex'], capstone:true, mod:{ afterlightBoss:true, afterlightTrueForm:0.35 } },
-    { id:'al_hoard', x:67, y:17, name:'Reliquary of Echoes',  desc:'+2 Afterlight Reliquary Rolls & upgrades Reliquary to high-tier gear.',    links:['al_ext','al_m6','al_apex'], capstone:true, mod:{ afterlightRolls:2, afterlightReliquaryUpgrade:true } },
-    { id:'al_apex',  x:50, y:7,  name:'Sovereign of the Vigil', desc:'Doubles Golden Wraith odds, +40% T0/T1 Odds & +30% Afterlight IIQ/IIR.', links:['al_boss','al_hoard'], capstone:true, mod:{ afterlightTierBoost:0.40, afterlightIiq:0.30, afterlightIir:0.30, afterlightDoubleGolden:true } }
-  ]
+const ATLAS_BASE_SPAWN_CHANCE = 10;
+const ATLAS_BASE_POINTS = 4;
+const ATLAS_MAX_POINTS = 120;
+const ATLAS_LEAGUE_META = {
+  breach:     { id:'breach',     name:'Breach',     icon:'🟣', color:'#c084fc', chanceKey:'breachChance' },
+  abyss:      { id:'abyss',      name:'Abyss',      icon:'🟢', color:'#4ade80', chanceKey:'abyssChance' },
+  ritual:     { id:'ritual',     name:'Ritual',     icon:'🩸', color:'#fb7185', chanceKey:'ritualChance' },
+  legion:     { id:'legion',     name:'Legion',     icon:'⚔️', color:'#f59e0b', chanceKey:'legionChance' },
+  expedition: { id:'expedition', name:'Expedition', icon:'💣', color:'#38bdf8', chanceKey:'expeditionChance' },
+  afterlight: { id:'afterlight', name:'Afterlight', icon:'🕯️', color:'#2dd4bf', chanceKey:'afterlightChance' }
 };
+
+const ATLAS_CLUSTERS = [
+  // === BREACH (3 Spawn + 3 Spec across Zones 1-6) ===
+  {
+    id:'c_br_sp1', league:'breach', isSpawn:true, name:'Waking the Rift', zone:1, cx:-800, cy:95, anchor:'hw_-800_-100',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Rift Sense',     desc:'+8% chance for a Breach in Maps & +5% Breach Pack Density.',     mod:{ breachChance:8, breachDensity:0.05 } },
+      { suffix:'s1', type:'minor',   name:'Thinning Veil',  desc:'+8% chance for a Breach in Maps & +5% Breach Blast Radius.',    mod:{ breachChance:8, breachRadius:0.05 } },
+      { suffix:'s2', type:'minor',   name:'Wider Fracture', desc:'+8% chance for a Breach in Maps & +5% Breach Pack Density.',     mod:{ breachChance:8, breachDensity:0.05 } },
+      { suffix:'not',type:'notable', name:'Waking the Rift',desc:'+6% Breach chance, +10% Breach Density & +10% Breach Radius.',   mod:{ breachChance:6, breachDensity:0.10, breachRadius:0.10 } }
+    ]
+  },
+  {
+    id:'c_br_sp2', league:'breach', isSpawn:true, name:'Lingering Tear', zone:4, cx:600, cy:-670, anchor:'hw_600_-480',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Slow Collapse',  desc:'+8% chance for a Breach in Maps & +1s Breach Duration.',        mod:{ breachChance:8, breachDur:1 } },
+      { suffix:'s1', type:'minor',   name:'Rift Persistence',desc:'+8% chance for a Breach in Maps & +1s Breach Duration.',       mod:{ breachChance:8, breachDur:1 } },
+      { suffix:'s2', type:'minor',   name:'Unstable Tear',  desc:'+8% chance for a Breach in Maps & +0.15s Kill Extension.',      mod:{ breachChance:8, breachKillExt:0.15 } },
+      { suffix:'not',type:'notable', name:'Lingering Tear', desc:'+6% Breach chance, +4s Breach Duration & +0.35s Kill Extension.',mod:{ breachChance:6, breachDur:4, breachKillExt:0.35 } }
+    ]
+  },
+  {
+    id:'c_br_sp3', league:'breach', isSpawn:true, name:'Flash Breach', zone:6, cx:200, cy:-1050, anchor:'hw_200_-860',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Surge of Flesh', desc:'+8% chance for a Breach in Maps & +5% Breach Spawn Rate.',      mod:{ breachChance:8, breachRate:0.05 } },
+      { suffix:'s1', type:'minor',   name:'Crawling Swarm', desc:'+8% chance for a Breach in Maps & +5% Breach Spawn Rate.',      mod:{ breachChance:8, breachRate:0.05 } },
+      { suffix:'s2', type:'minor',   name:'Breach Herald',  desc:'+8% chance for a Breach in Maps & +6% Breach Pack Density.',    mod:{ breachChance:8, breachDensity:0.06 } },
+      { suffix:'not',type:'notable', name:'Flash Breach',   desc:'+6% Breach chance & +1 additional Breach (if map contains Breach).',mod:{ breachChance:6, extraBreaches:1 } }
+    ]
+  },
+  {
+    id:'c_br_ek1', league:'breach', isSpawn:false, name:"Chayula's Echoes", zone:2, cx:200, cy:-290, anchor:'hw_200_-100',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Fractured Dust', desc:'+12% Breach Splinter drops & +5% Breach Monster IIR.',          mod:{ breachSplinter:0.12, breachIir:0.05 } },
+      { suffix:'s1', type:'minor',   name:'Dreamer Shards', desc:'+12% Breach Splinter drops & +8% Breach Monster IIQ.',          mod:{ breachSplinter:0.12, breachIiq:0.08 } },
+      { suffix:'s2', type:'minor',   name:'Esh Sparks',     desc:'+10% Breach Monster IIR & +8% Breach Monster IIQ.',             mod:{ breachIir:0.10, breachIiq:0.08 } },
+      { suffix:'not',type:'notable', name:"Chayula's Echoes",desc:'+25% Breach Splinters, +15% Breach IIR & +12% Breach IIQ.',    mod:{ breachSplinter:0.25, breachIir:0.15, breachIiq:0.12 } }
+    ]
+  },
+  {
+    id:'c_br_ek2', league:'breach', isSpawn:false, name:'Riftbound Hands', zone:3, cx:-200, cy:-670, anchor:'hw_-200_-480',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Grasping Earth', desc:'+15% Breach Gem/Jeweller bonus & +6% Breach Monster IIQ.',      mod:{ breachGemBonus:0.15, breachIiq:0.06 } },
+      { suffix:'s1', type:'minor',   name:'Rift Hoarder',   desc:'+10% Breach Monster IIQ & +15% Breach Gem/Jeweller bonus.',     mod:{ breachIiq:0.10, breachGemBonus:0.15 } },
+      { suffix:'s2', type:'minor',   name:'Clasped Cache',  desc:'+1 additional Clasped Hand in each Breach.',                    mod:{ breachHands:1 } },
+      { suffix:'s3', type:'minor',   name:'Wombgift Touch', desc:'+20% Breach Gem/Jeweller bonus & +8% Breach Monster IIQ.',      mod:{ breachGemBonus:0.20, breachIiq:0.08 } },
+      { suffix:'not',type:'notable', name:'Riftbound Hands',desc:'+2 Clasped Breach Hands & +30% Gem/Jeweller weight inside Breaches.',mod:{ breachHands:2, breachGemBonus:0.30 } }
+    ]
+  },
+  {
+    id:'c_br_ek3', league:'breach', isSpawn:false, name:"Breachlord's Call", zone:5, cx:-200, cy:-1050, anchor:'hw_-200_-860',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Hive Frenzy',    desc:'+10% Breach Monster Spawn Rate & +6% Breach Monster IIQ.',      mod:{ breachRate:0.10, breachIiq:0.06 } },
+      { suffix:'s1', type:'minor',   name:'Protracted Siege',desc:'+10% Breach Monster Spawn Rate & +6% Breach Monster IIQ.',     mod:{ breachRate:0.10, breachIiq:0.06 } },
+      { suffix:'s2', type:'minor',   name:'Domain Herald',  desc:'+12% Breach Monster IIQ & +10% Breach Monster Spawn Rate.',     mod:{ breachIiq:0.12, breachRate:0.10 } },
+      { suffix:'s3', type:'minor',   name:'Riftlord Omen',  desc:'+10% Breach Monster IIQ.',                                      mod:{ breachIiq:0.10 } },
+      { suffix:'not',type:'notable', name:"Breachlord's Call",desc:'Breaches summon Esh, Breachlord Echo with guaranteed Uncut Gem & boosted T0/T1 odds.',mod:{ breachBoss:true, breachApex:true } }
+    ]
+  },
+
+  // === ABYSS (3 Spawn + 3 Spec across Zones 1-6) ===
+  {
+    id:'c_ab_sp1', league:'abyss', isSpawn:true, name:'Cracks in Reality', zone:2, cx:400, cy:95, anchor:'hw_400_-100',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Seismic Fissure',desc:'+8% chance for an Abyss in Maps & +5% Abyss Pack Size.',       mod:{ abyssChance:8, abyssDensity:0.05 } },
+      { suffix:'s1', type:'minor',   name:'Creeping Cracks',desc:'+8% chance for an Abyss in Maps & +5% Abyss Pack Size.',       mod:{ abyssChance:8, abyssDensity:0.05 } },
+      { suffix:'s2', type:'minor',   name:'Lightless Hunger',desc:'+8% chance for an Abyss in Maps & +10% Abyss Monster XP.',    mod:{ abyssChance:8, abyssXp:0.10 } },
+      { suffix:'not',type:'notable', name:'Cracks in Reality',desc:'+6% Abyss chance, +15% Abyss Pack Size & +15% Abyss Monster XP.',mod:{ abyssChance:6, abyssDensity:0.15, abyssXp:0.15 } }
+    ]
+  },
+  {
+    id:'c_ab_sp2', league:'abyss', isSpawn:true, name:'Deepening Chasm', zone:3, cx:-1020, cy:-860, anchor:'hw_-800_-860',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Pale Eyes',      desc:'+8% chance for an Abyss in Maps & +10% Abyssal Eye drops.',    mod:{ abyssChance:8, abyssEyeBonus:0.10 } },
+      { suffix:'s1', type:'minor',   name:'Subterranean Trail',desc:'+8% chance for an Abyss in Maps & +10% Abyssal Eye drops.', mod:{ abyssChance:8, abyssEyeBonus:0.10 } },
+      { suffix:'s2', type:'minor',   name:'Chasm Echo',     desc:'+8% chance for an Abyss in Maps & +8% Abyss Pack Size.',       mod:{ abyssChance:8, abyssDensity:0.08 } },
+      { suffix:'not',type:'notable', name:'Deepening Chasm',desc:'+6% Abyss chance, +1 extra Abyss Pit & +15% Abyssal Eyes.',     mod:{ abyssChance:6, abyssPits:1, abyssEyeBonus:0.15 } }
+    ]
+  },
+  {
+    id:'c_ab_sp3', league:'abyss', isSpawn:true, name:'Underground Sea', zone:5, cx:-1020, cy:-1240, anchor:'hw_-800_-1240',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Sunken Path',    desc:'+8% chance for an Abyss in Maps & +10% Abyss Monster XP.',      mod:{ abyssChance:8, abyssXp:0.10 } },
+      { suffix:'s1', type:'minor',   name:'Abyssal Army',   desc:'+8% chance for an Abyss in Maps & +10% Abyss Monster XP.',      mod:{ abyssChance:8, abyssXp:0.10 } },
+      { suffix:'s2', type:'minor',   name:'Darkness Well',  desc:'+8% chance for an Abyss in Maps & +15% Abyss Monster XP.',      mod:{ abyssChance:8, abyssXp:0.15 } },
+      { suffix:'not',type:'notable', name:'Underground Sea',desc:'+6% Abyss chance & +1 additional Abyss (if map contains Abyss).',mod:{ abyssChance:6, extraAbysses:1 } }
+    ]
+  },
+  {
+    id:'c_ab_ek1', league:'abyss', isSpawn:false, name:'Stygian Hoard', zone:1, cx:-400, cy:95, anchor:'hw_-400_-100',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Gilded Fissure', desc:'+15% Abyssal Eye drops & +10% Preserved/Ancient Bone drops.',   mod:{ abyssEyeBonus:0.15, abyssBoneBonus:0.10 } },
+      { suffix:'s1', type:'minor',   name:'Ancient Ossuary',desc:'+15% Preserved/Ancient Bone drops.',                            mod:{ abyssBoneBonus:0.15 } },
+      { suffix:'s2', type:'minor',   name:'Trove Tracker',  desc:'+15% Abyssal Eye drops & +10% Bone drops.',                     mod:{ abyssEyeBonus:0.15, abyssBoneBonus:0.10 } },
+      { suffix:'not',type:'notable', name:'Stygian Hoard',  desc:'Abyssal Troves drop +1 extra loot roll & +25% Abyssal Eyes.',   mod:{ abyssTroveRolls:1, abyssEyeBonus:0.25 } }
+    ]
+  },
+  {
+    id:'c_ab_ek2', league:'abyss', isSpawn:false, name:'Corrupted Depths', zone:4, cx:200, cy:-670, anchor:'hw_200_-480',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Sunken Jewels',  desc:'+15% Greater/Perfect Jeweller weight in Troves & +10% Abyss XP.',mod:{ abyssJewelBonus:0.15, abyssXp:0.10 } },
+      { suffix:'s1', type:'minor',   name:'Hollowed Orbs',  desc:'+20% Greater/Perfect Jeweller weight in Troves.',               mod:{ abyssJewelBonus:0.20 } },
+      { suffix:'s2', type:'minor',   name:'Awakened Depths',desc:'+15% Abyss Monster XP & +15% Jeweller weight in Troves.',       mod:{ abyssXp:0.15, abyssJewelBonus:0.15 } },
+      { suffix:'s3', type:'minor',   name:'Wellborn Relics',desc:'+15% Abyss Monster XP.',                                        mod:{ abyssXp:0.15 } },
+      { suffix:'not',type:'notable', name:'Corrupted Depths',desc:'Abyssal Troves guarantee a Rare+ item & an Uncut Skill Gem.',  mod:{ abyssGemTrove:true, abyssJewelBonus:0.20 } }
+    ]
+  },
+  {
+    id:'c_ab_ek3', league:'abyss', isSpawn:false, name:'Abyssal Sovereign', zone:6, cx:600, cy:-1050, anchor:'hw_600_-860',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Darkness Rising',desc:'+10% Abyss Pack Size & +10% Abyssal Eye drops.',                mod:{ abyssDensity:0.10, abyssEyeBonus:0.10 } },
+      { suffix:'s1', type:'minor',   name:'Servants of Well',desc:'+10% Abyss Pack Size & +10% Abyssal Eye drops.',               mod:{ abyssDensity:0.10, abyssEyeBonus:0.10 } },
+      { suffix:'s2', type:'minor',   name:'Reactive Swarm', desc:'+12% Abyss Pack Size.',                                         mod:{ abyssDensity:0.12 } },
+      { suffix:'s3', type:'minor',   name:'Chasm Throne',   desc:'+10% Abyssal Eye drops.',                                       mod:{ abyssEyeBonus:0.10 } },
+      { suffix:'not',type:'notable', name:'Abyssal Sovereign',desc:'Final Pit erupts Stygian Spire Boss (+100% Unique IIR & +150% XP).',mod:{ abyssSpire:true, abyssApex:true } }
+    ]
+  },
+
+  // === RITUAL (3 Spawn + 3 Spec across Zones 1-6) ===
+  {
+    id:'c_ri_sp1', league:'ritual', isSpawn:true, name:'Blood Sacrifice', zone:1, cx:-1020, cy:-100, anchor:'hw_-800_-100',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Altar Scent',    desc:'+8% chance for Ritual Altars in Maps & +8% Tribute gained.',    mod:{ ritualChance:8, ritualTribute:0.08 } },
+      { suffix:'s1', type:'minor',   name:'Crimson Chalice',desc:'+8% chance for Ritual Altars in Maps & +8% Ritual Pack Size.',  mod:{ ritualChance:8, ritualPack:0.08 } },
+      { suffix:'s2', type:'minor',   name:'Sacred Vein',    desc:'+8% chance for Ritual Altars in Maps & +8% Tribute gained.',    mod:{ ritualChance:8, ritualTribute:0.08 } },
+      { suffix:'not',type:'notable', name:'Blood Sacrifice',desc:'+6% Ritual chance, +20% Tribute & +12% Ritual monsters.',       mod:{ ritualChance:6, ritualTribute:0.20, ritualPack:0.12 } }
+    ]
+  },
+  {
+    id:'c_ri_sp2', league:'ritual', isSpawn:true, name:'Frugal Offerings', zone:4, cx:1020, cy:-860, anchor:'hw_800_-860',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Tithe of Ash',   desc:'+8% chance for Ritual Altars in Maps & -5% Favor cost.',        mod:{ ritualChance:8, ritualDiscount:0.05 } },
+      { suffix:'s1', type:'minor',   name:'Dark Haggling',  desc:'+8% chance for Ritual Altars in Maps & -5% Favor cost.',        mod:{ ritualChance:8, ritualDiscount:0.05 } },
+      { suffix:'s2', type:'minor',   name:'Exacting Tribute',desc:'+8% chance for Ritual Altars in Maps & -4% Favor cost.',       mod:{ ritualChance:8, ritualDiscount:0.04 } },
+      { suffix:'not',type:'notable', name:'Frugal Offerings',desc:'+6% Ritual chance & Ritual Favor Tribute costs reduced by 10%.',mod:{ ritualChance:6, ritualDiscount:0.10 } }
+    ]
+  },
+  {
+    id:'c_ri_sp3', league:'ritual', isSpawn:true, name:'Bloodied Ground', zone:5, cx:-600, cy:-1050, anchor:'hw_-600_-860',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Swelling Vessels',desc:'+8% chance for Ritual Altars in Maps & +8% Ritual monsters.',  mod:{ ritualChance:8, ritualPack:0.08 } },
+      { suffix:'s1', type:'minor',   name:'Dogmatic Fervour',desc:'+8% chance for Ritual Altars in Maps & +8% Ritual monsters.',  mod:{ ritualChance:8, ritualPack:0.08 } },
+      { suffix:'s2', type:'minor',   name:'Occult Devotion',desc:'+8% chance for Ritual Altars in Maps & +10% Tribute gained.',   mod:{ ritualChance:8, ritualTribute:0.10 } },
+      { suffix:'not',type:'notable', name:'Bloodied Ground',desc:'+6% Ritual chance & +1 additional Ritual Altar (if map has Ritual).',mod:{ ritualChance:6, extraRituals:1 } }
+    ]
+  },
+  {
+    id:'c_ri_ek1', league:'ritual', isSpawn:false, name:'Shifting Omens', zone:2, cx:800, cy:95, anchor:'hw_800_-100',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Exsanguination', desc:'+12% Tribute gained from Ritual monsters.',                     mod:{ ritualTribute:0.12 } },
+      { suffix:'s1', type:'minor',   name:'Sanguine Pact',  desc:'+12% Tribute gained from Ritual monsters.',                     mod:{ ritualTribute:0.12 } },
+      { suffix:'s2', type:'minor',   name:'Blood Pact',     desc:'+15% Tribute gained from Ritual Altars.',                       mod:{ ritualTribute:0.15 } },
+      { suffix:'not',type:'notable', name:'Shifting Omens', desc:'+1 Free Ritual Favor Reroll per map & +15% Tribute gained.',    mod:{ ritualFreeRerolls:1, ritualTribute:0.15 } }
+    ]
+  },
+  {
+    id:'c_ri_ek2', league:'ritual', isSpawn:false, name:'Nameless Seer', zone:3, cx:-1140, cy:-1050, anchor:'hw_-800_-1050',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Curated Relics', desc:'+1 extra Ritual Favor offering in the Favor window.',           mod:{ ritualSlots:1 } },
+      { suffix:'s1', type:'minor',   name:'Bountiful Altars',desc:'+1 extra Ritual Favor offering in the Favor window.',          mod:{ ritualSlots:1 } },
+      { suffix:'s2', type:'minor',   name:'Wildwood Wisps', desc:'+12% Ritual monster pack & -5% Favor cost.',                    mod:{ ritualPack:0.12, ritualDiscount:0.05 } },
+      { suffix:'s3', type:'minor',   name:'Burial Rites',   desc:'-5% Favor cost & +10% Tribute gained.',                         mod:{ ritualDiscount:0.05, ritualTribute:0.10 } },
+      { suffix:'not',type:'notable', name:'Nameless Seer',  desc:'Higher chance for Divine, Jewellers & Uniques in Ritual Favors.',mod:{ ritualHighTier:true } }
+    ]
+  },
+  {
+    id:'c_ri_ek3', league:'ritual', isSpawn:false, name:'King in the Mists', zone:6, cx:160, cy:-1440, anchor:'hw_200_-1240',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Crimson Tide',   desc:'+15% Tribute gained from Ritual Altars.',                       mod:{ ritualTribute:0.15 } },
+      { suffix:'s1', type:'minor',   name:'Mist Offering',  desc:'+15% Tribute gained from Ritual Altars.',                       mod:{ ritualTribute:0.15 } },
+      { suffix:'s2', type:'minor',   name:'Altar Champion', desc:'+15% Tribute gained & +1 Free Ritual Reroll.',                  mod:{ ritualTribute:0.15, ritualFreeRerolls:1 } },
+      { suffix:'s3', type:'minor',   name:'Throne of Blood',desc:'+15% Tribute gained.',                                          mod:{ ritualTribute:0.15 } },
+      { suffix:'not',type:'notable', name:'King in the Mists',desc:'Spawns Blood Champions (+25% Tribute & T0/T1 Unique Favor chance).',mod:{ ritualBoss:true, ritualApex:true, ritualTribute:0.25 } }
+    ]
+  },
+
+  // === LEGION (3 Spawn + 3 Spec across Zones 1-6) ===
+  {
+    id:'c_lg_sp1', league:'legion', isSpawn:true, name:'Timeless Conflict', zone:2, cx:1020, cy:-100, anchor:'hw_800_-100',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Monolith Echo',  desc:'+8% chance for a Legion in Maps & +6% Legion army density.',    mod:{ legionChance:8, legionDensity:0.06 } },
+      { suffix:'s1', type:'minor',   name:'Phalanx Ranks',  desc:'+8% chance for a Legion in Maps & +6% Legion army density.',    mod:{ legionChance:8, legionDensity:0.06 } },
+      { suffix:'s2', type:'minor',   name:'Legion Vanguard',desc:'+8% chance for a Legion in Maps & +1s Stasis Breakout time.',   mod:{ legionChance:8, legionDur:1 } },
+      { suffix:'not',type:'notable', name:'Timeless Conflict',desc:'+6% Legion chance, +15% Legion density & +1s Stasis duration.',mod:{ legionChance:6, legionDensity:0.15, legionDur:1 } }
+    ]
+  },
+  {
+    id:'c_lg_sp2', league:'legion', isSpawn:true, name:'Eternal Stasis', zone:3, cx:-1020, cy:-480, anchor:'hw_-800_-480',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Fractured Amber',desc:'+8% chance for a Legion in Maps & +1s Stasis Breakout time.',   mod:{ legionChance:8, legionDur:1 } },
+      { suffix:'s1', type:'minor',   name:'Prolonged Struggle',desc:'+8% chance for a Legion in Maps & +15% Stasis Breakout dmg.', mod:{ legionChance:8, legionBreakMult:0.15 } },
+      { suffix:'s2', type:'minor',   name:'Timeless Shell', desc:'+8% chance for a Legion in Maps & +1s Stasis Breakout time.',   mod:{ legionChance:8, legionDur:1 } },
+      { suffix:'not',type:'notable', name:'Eternal Stasis', desc:'+6% Legion chance, +4s Stasis time & +20% Stasis Breakout dmg.',mod:{ legionChance:6, legionDur:4, legionBreakMult:0.20 } }
+    ]
+  },
+  {
+    id:'c_lg_sp3', league:'legion', isSpawn:true, name:'Monumental Clash', zone:6, cx:1020, cy:-1240, anchor:'hw_800_-1240',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Brass Tokens',   desc:'+8% chance for a Legion in Maps & +10% Timeless Splinters.',    mod:{ legionChance:8, legionSplinter:0.10 } },
+      { suffix:'s1', type:'minor',   name:'Maraketh Drums', desc:'+8% chance for a Legion in Maps & +8% Legion army density.',    mod:{ legionChance:8, legionDensity:0.08 } },
+      { suffix:'s2', type:'minor',   name:'Era Banner',     desc:'+8% chance for a Legion in Maps & +10% Timeless Splinters.',    mod:{ legionChance:8, legionSplinter:0.10 } },
+      { suffix:'not',type:'notable', name:'Monumental Clash',desc:'+6% Legion chance & +1 additional Monolith (if map has Legion).',mod:{ legionChance:6, extraLegions:1 } }
+    ]
+  },
+  {
+    id:'c_lg_ek1', league:'legion', isSpawn:false, name:'Emblem Forging', zone:1, cx:-1140, cy:-290, anchor:'hw_-800_-290',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Karui Shards',   desc:'+15% Timeless Splinter drops & +10% Legion IIR.',               mod:{ legionSplinter:0.15, legionIir:0.10 } },
+      { suffix:'s1', type:'minor',   name:'Vaal Signets',   desc:'+10% Legion T0/T1 Unique odds & +10% Legion IIR.',              mod:{ legionTierBoost:0.10, legionIir:0.10 } },
+      { suffix:'s2', type:'minor',   name:'Templar Spoils', desc:'+10% Legion T0/T1 Unique odds & +10% Timeless Splinters.',      mod:{ legionTierBoost:0.10, legionSplinter:0.10 } },
+      { suffix:'not',type:'notable', name:'Emblem Forging', desc:'+25% Timeless Splinters, +10% Legion IIR & +15% T0/T1 Unique odds.',mod:{ legionSplinter:0.25, legionIir:0.10, legionTierBoost:0.15 } }
+    ]
+  },
+  {
+    id:'c_lg_ek2', league:'legion', isSpawn:false, name:'Warband & Vaults', zone:4, cx:1140, cy:-1050, anchor:'hw_800_-1050',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Extra Provisions',desc:'+1 extra Legion War Hoard & +6% Legion IIQ.',                  mod:{ legionHoards:1, legionIiq:0.06 } },
+      { suffix:'s1', type:'minor',   name:'Chain of Command',desc:'+1 extra Reward Sergeant & +6% Legion IIQ.',                   mod:{ legionSergeants:1, legionIiq:0.06 } },
+      { suffix:'s2', type:'minor',   name:'Maraketh Vaults',desc:'+1 extra War Hoard & +1 extra Reward Sergeant.',                mod:{ legionHoards:1, legionSergeants:1 } },
+      { suffix:'s3', type:'minor',   name:'Spoils of War',  desc:'+10% Legion T0/T1 Unique odds.',                                mod:{ legionTierBoost:0.10 } },
+      { suffix:'not',type:'notable', name:'Warband & Vaults',desc:'War Hoards & Sergeants grant +1 Bonus Reward & +15% T0/T1 odds.',mod:{ legionExtraReward:2, legionTierBoost:0.15 } }
+    ]
+  },
+  {
+    id:'c_lg_ek3', league:'legion', isSpawn:false, name:'Domain of Unending', zone:5, cx:-800, cy:-1440, anchor:'hw_-800_-1240',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Conqueror Bounty',desc:'+12% Legion Monster IIQ & +10% Legion Density.',               mod:{ legionIiq:0.12, legionDensity:0.10 } },
+      { suffix:'s1', type:'minor',   name:'Leader of Men',  desc:'+12% Legion Monster IIQ & +10% Legion Density.',                mod:{ legionIiq:0.12, legionDensity:0.10 } },
+      { suffix:'s2', type:'minor',   name:'Stained Relics', desc:'+15% Legion T0/T1 Unique odds & +10% Legion Density.',          mod:{ legionTierBoost:0.15, legionDensity:0.10 } },
+      { suffix:'s3', type:'minor',   name:'Generals of Gold',desc:'Every Legion guarantees a Timeless General Boss.',             mod:{ legionGeneral:true } },
+      { suffix:'not',type:'notable', name:'Domain of Unending',desc:'+25% Legion Density, +18% Legion IIQ & General Exalt/Divine bonus.',mod:{ legionDensity:0.25, legionIiq:0.18, legionApex:true } }
+    ]
+  },
+
+  // === EXPEDITION (3 Spawn + 3 Spec across Zones 1-6) ===
+  {
+    id:'c_ex_sp1', league:'expedition', isSpawn:true, name:'Kalguuran Survey', zone:1, cx:-600, cy:-290, anchor:'hw_-600_-100',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Blackpowder Kegs',desc:'+8% chance for an Expedition in Maps & +8% Blast Radius.',     mod:{ expeditionChance:8, expeditionRadius:0.08 } },
+      { suffix:'s1', type:'minor',   name:'Buried Runes',   desc:'+8% chance for an Expedition in Maps & +10% Artifacts.',        mod:{ expeditionChance:8, expeditionArtifacts:0.10 } },
+      { suffix:'s2', type:'minor',   name:'Survey Flags',   desc:'+8% chance for an Expedition in Maps & +8% Blast Radius.',      mod:{ expeditionChance:8, expeditionRadius:0.08 } },
+      { suffix:'not',type:'notable', name:'Kalguuran Survey',desc:'+6% Expedition chance, +15% Blast Radius & +15% Artifacts.',   mod:{ expeditionChance:6, expeditionRadius:0.15, expeditionArtifacts:0.15 } }
+    ]
+  },
+  {
+    id:'c_ex_sp2', league:'expedition', isSpawn:true, name:'Seismic Charge', zone:4, cx:1020, cy:-480, anchor:'hw_800_-480',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Heavy Powder',   desc:'+8% chance for an Expedition in Maps & +10% Expedition Pack.',  mod:{ expeditionChance:8, expeditionPack:0.10 } },
+      { suffix:'s1', type:'minor',   name:'Runic Awakening',desc:'+8% chance for an Expedition in Maps & +15% Expedition Pack.',  mod:{ expeditionChance:8, expeditionPack:0.15 } },
+      { suffix:'s2', type:'minor',   name:'Skull Markers',  desc:'+8% chance for an Expedition in Maps & +1 Runic Skull Marker.', mod:{ expeditionChance:8, expeditionRunicMarkers:1 } },
+      { suffix:'not',type:'notable', name:'Seismic Charge', desc:'+6% Expedition chance, +2 Runic Markers & +20% Expedition Pack.',mod:{ expeditionChance:6, expeditionRunicMarkers:2, expeditionPack:0.20 } }
+    ]
+  },
+  {
+    id:'c_ex_sp3', league:'expedition', isSpawn:true, name:'Second Dig Site', zone:6, cx:480, cy:-1440, anchor:'hw_400_-1240',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Ancient Relics', desc:'+8% chance for an Expedition in Maps & +15% Artifacts.',        mod:{ expeditionChance:8, expeditionArtifacts:0.15 } },
+      { suffix:'s1', type:'minor',   name:'Deep Trench',    desc:'+8% chance for an Expedition in Maps & +15% Expedition Pack.',  mod:{ expeditionChance:8, expeditionPack:0.15 } },
+      { suffix:'s2', type:'minor',   name:'Kalguur Charts', desc:'+8% chance for an Expedition in Maps & +15% Artifacts.',        mod:{ expeditionChance:8, expeditionArtifacts:0.15 } },
+      { suffix:'not',type:'notable', name:'Second Dig Site',desc:'+6% Expedition chance & +1 Extra Dig Site (if map has Expedition).',mod:{ expeditionChance:6, extraExpeditions:1 } }
+    ]
+  },
+  {
+    id:'c_ex_ek1', league:'expedition', isSpawn:false, name:'Shrewd Barter', zone:2, cx:1140, cy:-290, anchor:'hw_800_-290',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Sunken Coinage', desc:'+15% Exotic Coinage chance & +10% Artifacts.',                 mod:{ expeditionCoinage:0.15, expeditionArtifacts:0.10 } },
+      { suffix:'s1', type:'minor',   name:"Tujen's Ledger", desc:'+15% Exotic Coinage chance & +10% Expedition IIQ.',            mod:{ expeditionCoinage:0.15, expeditionIiq:0.10 } },
+      { suffix:'s2', type:'minor',   name:'Relic Appraisal',desc:'+15% Exotic Coinage chance & +10% Expedition IIR.',            mod:{ expeditionCoinage:0.15, expeditionIir:0.10 } },
+      { suffix:'not',type:'notable', name:'Shrewd Barter',  desc:'-15% Kalguuran Exchange Artifact costs & +2 Shop Slots.',       mod:{ expeditionDiscount:0.15, expeditionShopSlots:2 } }
+    ]
+  },
+  {
+    id:'c_ex_ek2', league:'expedition', isSpawn:false, name:'Runic Overcharge', zone:3, cx:-1140, cy:-670, anchor:'hw_-800_-670',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Runic Pillars',  desc:'+1 extra Remnant Pillar per Expedition site.',                  mod:{ expeditionRemnants:1 } },
+      { suffix:'s1', type:'minor',   name:'Marked Coffers', desc:'+1 Excavated Chest & +1 Runic Skull Marker per site.',          mod:{ expeditionChests:1, expeditionRunicMarkers:1 } },
+      { suffix:'s2', type:'minor',   name:"Tujen's Hoards", desc:'+35% Chest upgrade chance & +1 Chest loot roll.',               mod:{ expeditionChestTier:0.35, expeditionChestRolls:1 } },
+      { suffix:'s3', type:'minor',   name:'Nothing Ventured',desc:'+15% Expedition IIQ & +15% Expedition IIR.',                   mod:{ expeditionIiq:0.15, expeditionIir:0.15 } },
+      { suffix:'not',type:'notable', name:'Runic Overcharge',desc:'Remnant rewards are 50% stronger & +1 extra Runic Skull Marker.',mod:{ expeditionRemnantEffect:0.50, expeditionRunicMarkers:1 } }
+    ]
+  },
+  {
+    id:'c_ex_ek3', league:'expedition', isSpawn:false, name:"Olroth's Heir", zone:5, cx:-160, cy:-1440, anchor:'hw_-200_-1240',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Vorana Vanguard',desc:'+15% Expedition Pack Size & +15% Artifacts.',                   mod:{ expeditionPack:0.15, expeditionArtifacts:0.15 } },
+      { suffix:'s1', type:'minor',   name:'Uhtred Runes',   desc:'+15% Expedition IIR & +15% Artifacts.',                         mod:{ expeditionIir:0.15, expeditionArtifacts:0.15 } },
+      { suffix:'s2', type:'minor',   name:"Olroth's Awakening",desc:'Final blast summons Olroth, Origin of the Fall.',           mod:{ expeditionBoss:true } },
+      { suffix:'s3', type:'minor',   name:'Kalguur Hoard',  desc:'+20% Exotic Coinage chance & +15% Artifacts.',                  mod:{ expeditionCoinage:0.20, expeditionArtifacts:0.15 } },
+      { suffix:'not',type:'notable', name:"Olroth's Heir",  desc:'Runic markers spawn double Rares, +35% T0/T1 odds & +30% Artifacts.',mod:{ expeditionDoubleRunic:true, expeditionTierBoost:0.35, expeditionArtifacts:0.30 } }
+    ]
+  },
+
+  // === AFTERLIGHT (3 Spawn + 3 Spec across Zones 1-6) ===
+  {
+    id:'c_al_sp1', league:'afterlight', isSpawn:true, name:'Guiding Flame', zone:2, cx:600, cy:-290, anchor:'hw_600_-100',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Vigil Lantern',  desc:'+8% chance for Afterlight in Maps & +10% Wraith Density.',      mod:{ afterlightChance:8, afterlightDensity:0.10 } },
+      { suffix:'s1', type:'minor',   name:'Wraith Harvest', desc:'+8% chance for Afterlight in Maps & +10% Wraith Density.',      mod:{ afterlightChance:8, afterlightDensity:0.10 } },
+      { suffix:'s2', type:'minor',   name:'Silent Escort',  desc:'+8% chance for Afterlight in Maps & +10% Afterlight IIQ.',      mod:{ afterlightChance:8, afterlightIiq:0.10 } },
+      { suffix:'not',type:'notable', name:'Guiding Flame',  desc:'+6% Afterlight chance, +15% Wraith Density & +15% Afterlight IIQ.',mod:{ afterlightChance:6, afterlightDensity:0.15, afterlightIiq:0.15 } }
+    ]
+  },
+  {
+    id:'c_al_sp2', league:'afterlight', isSpawn:true, name:'Relentless Dirge', zone:3, cx:-600, cy:-670, anchor:'hw_-600_-480',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Lantern Oil',    desc:'+8% chance for Afterlight in Maps & +3s Vigil Timer.',          mod:{ afterlightChance:8, afterlightDur:3 } },
+      { suffix:'s1', type:'minor',   name:"Mourner's Pace", desc:'+8% chance for Afterlight in Maps & +15% Coffin Speed.',        mod:{ afterlightChance:8, afterlightSpeed:0.15 } },
+      { suffix:'s2', type:'minor',   name:'Vigil Cadence',  desc:'+8% chance for Afterlight in Maps & +2s Vigil Timer.',          mod:{ afterlightChance:8, afterlightDur:2 } },
+      { suffix:'not',type:'notable', name:'Relentless Dirge',desc:'+6% Afterlight chance, +25% Faster Wraith Surge & +15% IIQ.',   mod:{ afterlightChance:6, afterlightSurge:0.25, afterlightIiq:0.15 } }
+    ]
+  },
+  {
+    id:'c_al_sp3', league:'afterlight', isSpawn:true, name:'Twin Processions', zone:5, cx:-480, cy:-1440, anchor:'hw_-400_-1240',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Spectral Chime', desc:'+8% chance for Afterlight in Maps & +15% Wraith Density.',      mod:{ afterlightChance:8, afterlightDensity:0.15 } },
+      { suffix:'s1', type:'minor',   name:'Spectral Bounty',desc:'+8% chance for Afterlight in Maps & +20% Afterlight IIR.',      mod:{ afterlightChance:8, afterlightIir:0.20 } },
+      { suffix:'s2', type:'minor',   name:'Dusk Funeral',   desc:'+8% chance for Afterlight in Maps & +15% Afterlight IIR.',      mod:{ afterlightChance:8, afterlightIir:0.15 } },
+      { suffix:'not',type:'notable', name:'Twin Processions',desc:'+6% Afterlight chance & +1 Extra Procession (if map has Afterlight).',mod:{ afterlightChance:6, extraAfterlights:1 } }
+    ]
+  },
+  {
+    id:'c_al_ek1', league:'afterlight', isSpawn:false, name:'Noble Processions', zone:1, cx:-200, cy:-290, anchor:'hw_-200_-100',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Gilded Hearse',  desc:'+20% Noble Coffin chance & +15% Afterlight IIR.',               mod:{ afterlightNobleChance:0.20, afterlightIir:0.15 } },
+      { suffix:'s1', type:'minor',   name:'Vigil Anomalies',desc:'+1 Vigil Anomaly Rare & +25% Vigil Purge Bonus.',               mod:{ afterlightAnomalyBonus:1, afterlightPurgeBonus:0.25 } },
+      { suffix:'s2', type:'minor',   name:'Ghost Bride Veil',desc:'+20% Noble Coffin chance & +15% Afterlight IIR.',              mod:{ afterlightNobleChance:0.20, afterlightIir:0.15 } },
+      { suffix:'not',type:'notable', name:'Noble Processions',desc:'+35% Noble Coffin Chance (Ghost Bride, Veteran & Gilded Hearse).',mod:{ afterlightNobleChance:0.35, afterlightIir:0.20 } }
+    ]
+  },
+  {
+    id:'c_al_ek2', league:'afterlight', isSpawn:false, name:'Reliquary of Echoes', zone:4, cx:1140, cy:-670, anchor:'hw_800_-670',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Gilded Shroud',  desc:'+1 Afterlight Reliquary Roll & +15% Afterlight IIQ.',           mod:{ afterlightRolls:1, afterlightIiq:0.15 } },
+      { suffix:'s1', type:'minor',   name:'Deep Reliquary', desc:'+1 Afterlight Reliquary Roll & +15% Afterlight IIQ.',           mod:{ afterlightRolls:1, afterlightIiq:0.15 } },
+      { suffix:'s2', type:'minor',   name:'Golden Wraiths', desc:'+60% Golden Wraith Spawn Chance & +1 Golden Wraith Burst Roll.',mod:{ afterlightGoldenChance:0.60, afterlightGoldenRolls:1 } },
+      { suffix:'s3', type:'minor',   name:'Sunken Casket',  desc:'+15% Afterlight IIQ & +20% Afterlight IIR.',                    mod:{ afterlightIiq:0.15, afterlightIir:0.20 } },
+      { suffix:'not',type:'notable', name:'Reliquary of Echoes',desc:'+2 Afterlight Reliquary Rolls & upgrades Reliquary to high-tier gear.',mod:{ afterlightRolls:2, afterlightReliquaryUpgrade:true } }
+    ]
+  },
+  {
+    id:'c_al_ek3', league:'afterlight', isSpawn:false, name:'Call of the Old One', zone:6, cx:800, cy:-1440, anchor:'hw_800_-1240',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Ancient Dirge',  desc:'+15% Afterlight T0/T1 Unique odds & +15% Afterlight IIR.',      mod:{ afterlightTierBoost:0.15, afterlightIir:0.15 } },
+      { suffix:'s1', type:'minor',   name:'Underworld Pact',desc:'+15% Afterlight T0/T1 Unique odds & +15% Afterlight IIQ.',      mod:{ afterlightTierBoost:0.15, afterlightIiq:0.15 } },
+      { suffix:'s2', type:'minor',   name:'True Vigil',     desc:'+25% True Form Boss chance & +15% Afterlight IIQ.',             mod:{ afterlightTrueForm:0.25, afterlightIiq:0.15 } },
+      { suffix:'s3', type:'minor',   name:'Old One Awakening',desc:'Finales summon Old One of the Underworld (+10% True Form).',   mod:{ afterlightBoss:true, afterlightTrueForm:0.10 } },
+      { suffix:'not',type:'notable', name:'Call of the Old One',desc:'Doubles Golden Wraith odds, +30% T0/T1 Odds & +25% IIQ/IIR.', mod:{ afterlightTierBoost:0.30, afterlightIiq:0.25, afterlightIir:0.25, afterlightDoubleGolden:true } }
+    ]
+  }
+];
+
+function buildAtlasTree() {
+  const nodes = [];
+  const nodeMap = {};
+  const wheels = [];
+  const wheelEdges = new Set();
+  const cols = [-800, -400, 0, 400, 800];
+  const rows = [-100, -480, -860, -1240];
+  let travelIdx = 0;
+
+  const addNode = (spec) => {
+    const n = { links: [], ...spec };
+    nodes.push(n);
+    nodeMap[n.id] = n;
+    return n;
+  };
+  const linkNodes = (idA, idB, isWheelEdge = false) => {
+    const a = nodeMap[idA], b = nodeMap[idB];
+    if (!a || !b || a.id === b.id) return;
+    if (!a.links.includes(b.id)) a.links.push(b.id);
+    if (!b.links.includes(a.id)) b.links.push(a.id);
+    if (isWheelEdge) {
+      wheelEdges.add(a.id + '|' + b.id);
+      wheelEdges.add(b.id + '|' + a.id);
+    }
+  };
+  const makeTravelMod = (idx) => idx % 2 === 0
+    ? { name:'Item Quantity', desc:'+2% Increased Quantity of Items found in Maps.', mod:{ atlasIiq: 2 } }
+    : { name:'Item Rarity',   desc:'+2% Increased Rarity of Items found in Maps.',   mod:{ atlasIir: 2 } };
+
+  // 1) Root Origin + Entry Travel Node
+  addNode({ id:'atlas_origin', x:0, y:95, type:'origin', name:'Atlas Gateway', desc:'Starting point of the Atlas Passive Tree.', color:'#facc15', mod:{} });
+  const entryMeta = makeTravelMod(travelIdx++);
+  addNode({ id:'atlas_entry', x:0, y:0, type:'travel', name:entryMeta.name, desc:entryMeta.desc, color:'#94a3b8', mod:entryMeta.mod });
+
+  // 2) Highway Lattice Junctions (5 x 4 = 20)
+  rows.forEach(y => {
+    cols.forEach(x => {
+      const m = makeTravelMod(travelIdx++);
+      addNode({ id:`hw_${x}_${y}`, x, y, type:'travel', name:m.name, desc:m.desc, color:'#94a3b8', mod:m.mod });
+    });
+  });
+  linkNodes('atlas_origin', 'atlas_entry');
+  linkNodes('atlas_entry', 'hw_0_-100');
+
+  // 3) Horizontal & Vertical Midpoint Travel Nodes (16 + 15 = 31)
+  rows.forEach(y => {
+    for (let ci = 0; ci < cols.length - 1; ci++) {
+      const x1 = cols[ci], x2 = cols[ci + 1], mx = (x1 + x2) / 2;
+      const midId = `hw_${mx}_${y}`;
+      const m = makeTravelMod(travelIdx++);
+      addNode({ id:midId, x:mx, y, type:'travel', name:m.name, desc:m.desc, color:'#94a3b8', mod:m.mod });
+      linkNodes(`hw_${x1}_${y}`, midId);
+      linkNodes(midId, `hw_${x2}_${y}`);
+    }
+  });
+  cols.forEach(x => {
+    for (let ri = 0; ri < rows.length - 1; ri++) {
+      const y1 = rows[ri], y2 = rows[ri + 1], my = (y1 + y2) / 2;
+      const midId = `hw_${x}_${my}`;
+      const m = makeTravelMod(travelIdx++);
+      addNode({ id:midId, x, y:my, type:'travel', name:m.name, desc:m.desc, color:'#94a3b8', mod:m.mod });
+      linkNodes(`hw_${x}_${y1}`, midId);
+      linkNodes(midId, `hw_${x}_${y2}`);
+    }
+  });
+
+  // 4) 36 Spread-Out League Clusters (4-5 nodes each, symmetric circular wheels)
+  ATLAS_CLUSTERS.forEach(cl => {
+    const meta = ATLAS_LEAGUE_META[cl.league];
+    const anc = nodeMap[cl.anchor];
+    const angToAnchor = Math.atan2(anc.y - cl.cy, anc.x - cl.cx);
+    const wheelR = 52;
+    const isFive = cl.nodes.length === 5;
+    const specs = isFive
+      ? [
+          { off: 0,       rad: 52 },
+          { off: -1.10,   rad: 52 },
+          { off: -2.15,   rad: 52 },
+          { off: 1.57,    rad: 52 },
+          { off: Math.PI, rad: 52 }
+        ]
+      : [
+          { off: 0,          rad: 52 },
+          { off: -Math.PI/2, rad: 52 },
+          { off: Math.PI/2,  rad: 52 },
+          { off: Math.PI,    rad: 52 }
+        ];
+
+    const createdIds = cl.nodes.map((nd, idx) => {
+      const sp = specs[idx];
+      const ang = angToAnchor + sp.off;
+      const nid = `${cl.id}_${nd.suffix}`;
+      addNode({
+        id: nid,
+        x: Math.round(cl.cx + Math.cos(ang) * sp.rad),
+        y: Math.round(cl.cy + Math.sin(ang) * sp.rad),
+        type: nd.type === 'notable' ? 'notable' : 'minor',
+        clusterId: cl.id,
+        league: cl.league,
+        isSpawn: cl.isSpawn,
+        name: nd.name,
+        desc: nd.desc,
+        color: meta.color,
+        mod: nd.mod
+      });
+      return nid;
+    });
+
+    linkNodes(cl.anchor, createdIds[0]);
+    const arcs = isFive
+      ? [[createdIds[0], createdIds[1]], [createdIds[1], createdIds[2]], [createdIds[2], createdIds[4]], [createdIds[0], createdIds[3]], [createdIds[3], createdIds[4]]]
+      : [[createdIds[0], createdIds[1]], [createdIds[1], createdIds[3]], [createdIds[0], createdIds[2]], [createdIds[2], createdIds[3]]];
+    arcs.forEach(([aId, bId]) => linkNodes(aId, bId, true));
+    wheels.push({ id: cl.id, cx: cl.cx, cy: cl.cy, r: wheelR, league: cl.league, color: meta.color, icon: meta.icon, name: cl.name, isSpawn: cl.isSpawn, arcs });
+  });
+
+  return { nodes, nodeMap, wheels, wheelEdges };
+}
+
+const _builtAtlas = buildAtlasTree();
+const ATLAS_NODES = _builtAtlas.nodes;
+const ATLAS_NODE_MAP = _builtAtlas.nodeMap;
+const ATLAS_WHEELS = _builtAtlas.wheels;
+const ATLAS_WHEEL_EDGES = _builtAtlas.wheelEdges;
 
 const LEAGUE_QUESTS = {
   breach: [
@@ -1302,10 +1696,10 @@ const PACTSPIRITS = {
   // Featured Legendary League Pactspirits (3)
   nyx_breach: {
     id:'nyx_breach', name:'Nyx, Rift Temptress', title:'Breach Pactspirit', category:'league', league:'breach', rarity:'legendary',
-    desc:'+35% Breach Density, +40% Splinters & +30% Breach T0/T1 Weight. C2:+2s Dur • C4:+2 Hands • C6:+1 Breach',
+    desc:'+35% Breach Density, +40% Splinters & +30% Breach T0/T1 Weight. C2:+2s Dur • C4:+2 Hands • C6:+1 Extra Breach (if map has Breach)',
     pal:{ hair:'#a855f7', hairHi:'#f0abfc', eyes:'#f43f5e', skin:'#fde7df', outfit:'#3b0764', accent:'#e879f9', motif:'horns' },
     mods:{ breachDensity:0.35, breachSplinter:0.40, breachTierBoost:0.30 },
-    milestones:{ c2:'+2s Breach Duration', c4:'+2 Clasped Hands', c6:'+1 Extra Breach in Maps' }
+    milestones:{ c2:'+2s Breach Duration', c4:'+2 Clasped Hands', c6:'+1 Extra Breach (if map has Breach)' }
   },
   vespera_abyss: {
     id:'vespera_abyss', name:'Vespera, Chasm Empress', title:'Abyss Pactspirit', category:'league', league:'abyss', rarity:'legendary',
@@ -1323,24 +1717,24 @@ const PACTSPIRITS = {
   },
   valkyria_legion: {
     id:'valkyria_legion', name:'Valkyria, Timeless Warmaiden', title:'Legion Pactspirit', category:'league', league:'legion', rarity:'legendary',
-    desc:'+35% Legion Army Size, +45% Timeless Splinters & +30% Legion T0/T1 Odds. C2:+2s Stasis • C4:+1 Hoard • C6:+1 Monolith',
+    desc:'+35% Legion Army Size, +45% Timeless Splinters & +30% Legion T0/T1 Odds. C2:+2s Stasis • C4:+1 Hoard • C6:+1 Extra Monolith (if map has Legion)',
     pal:{ hair:'#e2e8f0', hairHi:'#fef08a', eyes:'#a855f7', skin:'#fde8de', outfit:'#3b0764', accent:'#f59e0b', motif:'crown' },
     mods:{ legionDensity:0.35, legionSplinter:0.45, legionTierBoost:0.30 },
-    milestones:{ c2:'+2s Stasis Duration', c4:'+1 War Hoard', c6:'+1 Extra Legion Monolith in Maps' }
+    milestones:{ c2:'+2s Stasis Duration', c4:'+1 War Hoard', c6:'+1 Extra Monolith (if map has Legion)' }
   },
   freya_expedition: {
     id:'freya_expedition', name:'Freya, Runic Demolitionist', title:'Expedition Pactspirit', category:'league', league:'expedition', rarity:'legendary',
-    desc:'+45% Kalguuran Artifacts, +25% Blast Radius & +30% Expedition T0/T1 Odds. C2:+1 Runic & +20% Pack • C4:+1 Chest & +25% Coinage • C6:+1 Dig Site',
+    desc:'+45% Kalguuran Artifacts, +25% Blast Radius & +30% Expedition T0/T1 Odds. C2:+1 Runic & +20% Pack • C4:+1 Chest & +25% Coinage • C6:+1 Extra Dig Site (if map has Expedition)',
     pal:{ hair:'#bae6fd', hairHi:'#e0f2fe', eyes:'#fbbf24', skin:'#fde8de', outfit:'#0f172a', accent:'#38bdf8', motif:'crown' },
     mods:{ expeditionArtifacts:0.45, expeditionRadius:0.25, expeditionTierBoost:0.30 },
-    milestones:{ c2:'+1 Runic Marker & +20% Pack', c4:'+1 Chest & +25% Coinage', c6:'+1 Extra Expedition Site' }
+    milestones:{ c2:'+1 Runic Marker & +20% Pack', c4:'+1 Chest & +25% Coinage', c6:'+1 Extra Dig Site (if map has Expedition)' }
   },
   seraphina_afterlight: {
     id:'seraphina_afterlight', name:'Seraphina, Vigil Abbess', title:'Afterlight Pactspirit', category:'league', league:'afterlight', rarity:'legendary',
-    desc:'+35% Wraith Density, +40% Noble Coffin Odds & +30% Afterlight T0/T1 Odds. C2:+25% Golden Wraiths & +15% IIQ • C4:+1 Roll & +4s Timer • C6:+1 Procession',
+    desc:'+35% Wraith Density, +40% Noble Coffin Odds & +30% Afterlight T0/T1 Odds. C2:+25% Golden Wraiths & +15% IIQ • C4:+1 Roll & +4s Timer • C6:+1 Extra Procession (if map has Afterlight)',
     pal:{ hair:'#e2e8f0', hairHi:'#ccfbf1', eyes:'#2dd4bf', skin:'#fdebe4', outfit:'#f8fafc', accent:'#5eead4', motif:'halo' },
     mods:{ afterlightDensity:0.35, afterlightNobleChance:0.40, afterlightTierBoost:0.30 },
-    milestones:{ c2:'+25% Golden Wraiths & +15% Vigil IIQ', c4:'+1 Reliquary Roll & +4s Vigil Timer', c6:'+1 Extra Afterlight Procession' }
+    milestones:{ c2:'+25% Golden Wraiths & +15% Vigil IIQ', c4:'+1 Reliquary Roll & +4s Vigil Timer', c6:'+1 Extra Procession (if map has Afterlight)' }
   },
   // Standard Legendary Drop Pactspirits (4 — also the 50/50 loss pool!)
   aurelia_unique: {
@@ -3149,8 +3543,10 @@ function createNewSave(classId) {
     cocTriggers: { [cls.starter]: 'ice_nova' },
     unlockedAuras: { [cls.starterAura]: 1 },
     activeAuras: [cls.starterAura],
-    leagueTrees: { breach: [], abyss: [], ritual: [], legion: [], expedition: [], afterlight: [] },
-    leaguePoints: { breach: 1, abyss: 1, ritual: 1, legion: 1, expedition: 1, afterlight: 1 },
+    atlasTreeVersion: 2,
+    atlasNodes: ['atlas_origin'],
+    atlasPoints: ATLAS_BASE_POINTS,
+    atlasClearedTiers: [],
     leagueProgress: { breach: 0, abyss: 0, ritual: 0, legion: 0, expedition: 0, afterlight: 0 },
     leagueStats: createDefaultLeagueStats(),
     completedLeagueQuests: [],
@@ -3168,66 +3564,77 @@ function createNewSave(classId) {
   };
 }
 
-function getExpectedLeaguePointsFromQuests(p, lk) {
-  const maxTotal = (LEAGUE_TREES[lk] || []).length;
+function getExpectedAtlasPoints(p) {
   const doneSet = new Set(Array.isArray(p?.completedLeagueQuests) ? p.completedLeagueQuests : []);
-  let total = 1;
-  (LEAGUE_QUESTS[lk] || []).forEach(q => {
-    if (doneSet.has(q.id)) total += (q.pts || 1);
+  let total = ATLAS_BASE_POINTS;
+  Object.values(LEAGUE_QUESTS).forEach(qList => {
+    (qList || []).forEach(q => {
+      if (doneSet.has(q.id)) total += (q.pts || 1);
+    });
   });
-  return Math.min(maxTotal, total);
+  const cleared = Array.isArray(p?.atlasClearedTiers) ? p.atlasClearedTiers.length : 0;
+  total += cleared * 2;
+  return Math.min(ATLAS_MAX_POINTS, total);
 }
 
-function reconcileLeagueTreePoints(p, targetLeagues = null) {
+function reconcileAtlasPoints(p) {
   if (!p || typeof p !== 'object') return 0;
-  if (!p.leagueTrees || typeof p.leagueTrees !== 'object') p.leagueTrees = {};
-  if (!p.leaguePoints || typeof p.leaguePoints !== 'object') p.leaguePoints = {};
   if (!p.leagueStats || typeof p.leagueStats !== 'object') p.leagueStats = createDefaultLeagueStats();
   if (!Array.isArray(p.completedLeagueQuests)) p.completedLeagueQuests = [];
+  if (!Array.isArray(p.atlasClearedTiers)) p.atlasClearedTiers = [];
 
-  const leagues = Array.isArray(targetLeagues)
-    ? targetLeagues
-    : (typeof targetLeagues === 'string' ? [targetLeagues] : Object.keys(LEAGUE_TREES));
-  let totalBackfilled = 0;
-
-  leagues.forEach(lk => {
-    const tree = LEAGUE_TREES[lk];
-    if (!Array.isArray(tree)) return;
-
+  Object.keys(LEAGUE_QUESTS).forEach(lk => {
     (LEAGUE_QUESTS[lk] || []).forEach(q => {
       if (!p.completedLeagueQuests.includes(q.id) && (Number(p.leagueStats[q.stat]) || 0) >= q.target) {
         p.completedLeagueQuests.push(q.id);
       }
     });
-
-    const validIds = new Set(tree.map(n => n.id));
-    const rawAlloc = Array.isArray(p.leagueTrees[lk]) ? p.leagueTrees[lk] : [];
-    const seen = new Set();
-    const validAlloc = [];
-    let removedInvalid = 0;
-    rawAlloc.forEach(nid => {
-      if (typeof nid !== 'string' || seen.has(nid)) return;
-      seen.add(nid);
-      if (validIds.has(nid)) validAlloc.push(nid);
-      else removedInvalid++;
-    });
-    p.leagueTrees[lk] = validAlloc;
-
-    const rawUnspent = (typeof p.leaguePoints[lk] === 'number' && Number.isFinite(p.leaguePoints[lk]))
-      ? Math.max(0, Math.floor(p.leaguePoints[lk]))
-      : 0;
-    const maxTotal = tree.length;
-    const currentTotal = validAlloc.length + rawUnspent + removedInvalid;
-    const expectedFromQuests = getExpectedLeaguePointsFromQuests(p, lk);
-    const targetTotal = Math.min(maxTotal, Math.max(currentTotal, expectedFromQuests));
-    const newUnspent = Math.max(0, targetTotal - validAlloc.length);
-
-    if (newUnspent > rawUnspent) totalBackfilled += (newUnspent - rawUnspent);
-    p.leaguePoints[lk] = newUnspent;
   });
 
-  return totalBackfilled;
+  const unlockedPriorMax = Math.min(16, Math.max(0, (Number(p.maxTierUnlocked) || 1) - 1));
+  const tierSet = new Set(
+    p.atlasClearedTiers
+      .map(t => Math.floor(Number(t)))
+      .filter(t => Number.isInteger(t) && t >= 1 && t <= 16)
+  );
+  for (let t = 1; t <= unlockedPriorMax; t++) tierSet.add(t);
+  p.atlasClearedTiers = Array.from(tierSet).sort((a, b) => a - b);
+
+  if (p.atlasTreeVersion !== 2) {
+    let legacySum = 0;
+    ['breach', 'abyss', 'ritual', 'legion', 'expedition', 'afterlight'].forEach(lk => {
+      const oldPts = (typeof p.leaguePoints?.[lk] === 'number' && Number.isFinite(p.leaguePoints[lk])) ? Math.max(0, Math.floor(p.leaguePoints[lk])) : 0;
+      const oldAlloc = Array.isArray(p.leagueTrees?.[lk]) ? p.leagueTrees[lk].length : 0;
+      legacySum += oldPts + oldAlloc;
+    });
+    const expectedTotal = getExpectedAtlasPoints(p);
+    const totalPts = Math.min(ATLAS_MAX_POINTS, Math.max(expectedTotal, legacySum));
+    p.atlasTreeVersion = 2;
+    p.atlasNodes = ['atlas_origin'];
+    p.atlasPoints = totalPts;
+    delete p.leagueTrees;
+    delete p.leaguePoints;
+    return totalPts;
+  }
+
+  const rawAlloc = Array.isArray(p.atlasNodes) ? p.atlasNodes : ['atlas_origin'];
+  const validSet = new Set(['atlas_origin']);
+  rawAlloc.forEach(nid => {
+    if (typeof nid === 'string' && ATLAS_NODE_MAP[nid]) validSet.add(nid);
+  });
+  p.atlasNodes = Array.from(validSet);
+
+  const spent = Math.max(0, p.atlasNodes.length - 1);
+  const rawUnspent = (typeof p.atlasPoints === 'number' && Number.isFinite(p.atlasPoints)) ? Math.max(0, Math.floor(p.atlasPoints)) : 0;
+  const currentTotal = spent + rawUnspent;
+  const expectedTotal = getExpectedAtlasPoints(p);
+  const targetTotal = Math.min(ATLAS_MAX_POINTS, Math.max(currentTotal, expectedTotal));
+  const newUnspent = Math.max(0, targetTotal - spent);
+  const delta = newUnspent - rawUnspent;
+  p.atlasPoints = newUnspent;
+  return Math.max(0, delta);
 }
+const reconcileLeagueTreePoints = reconcileAtlasPoints;
 
 function migrateSave(p) {
   const cls = CLASSES[p.classId] || CLASSES.berserker;
@@ -3251,12 +3658,10 @@ function migrateSave(p) {
   if (!p.dashLevels) p.dashLevels = { flame_dash: 1, leap_slam: 1, blink_arrow: 1, flicker: 1, phase_dash: 1 };
   if (!p.unlockedAuras) p.unlockedAuras = { [cls.starterAura]: 1 };
   if (!p.activeAuras) p.activeAuras = [cls.starterAura];
-  p.leagueTrees = { breach: [], abyss: [], ritual: [], legion: [], expedition: [], afterlight: [], ...(p.leagueTrees || {}) };
-  p.leaguePoints = { breach: 1, abyss: 1, ritual: 1, legion: 1, expedition: 1, afterlight: 1, ...(p.leaguePoints || {}) };
   p.leagueProgress = { breach: 0, abyss: 0, ritual: 0, legion: 0, expedition: 0, afterlight: 0, ...(p.leagueProgress || {}) };
   p.leagueStats = { ...createDefaultLeagueStats(), ...(p.leagueStats || {}) };
   if (!Array.isArray(p.completedLeagueQuests)) p.completedLeagueQuests = [];
-  reconcileLeagueTreePoints(p);
+  reconcileAtlasPoints(p);
   if (!Array.isArray(p.expeditionShop)) p.expeditionShop = [];
   if (!p.petsOwned) p.petsOwned = {};
   if (!p.equippedLeaguePets) p.equippedLeaguePets = [null, null, null];
@@ -4431,8 +4836,13 @@ function generateEndgameMap(biome, tier, mods, opts = {}) {
   const roomPool = rooms.slice(1).filter(r => r !== bossRoom).sort(() => Math.random() - 0.5);
   let rCursor = 0;
   const takeRoom = () => roomPool[rCursor++ % Math.max(1, roomPool.length)] || rooms[1] || startRoom;
+  const rollMechanicCount = (bonusChancePct, extraIfPresent, baseCountWhenPresent = 1) => {
+    const chance = Math.max(0, Math.min(100, ATLAS_BASE_SPAWN_CHANCE + (bonusChancePct || 0)));
+    if ((Math.random() * 100) >= chance) return 0;
+    return baseCountWhenPresent + Math.max(0, Math.round(extraIfPresent || 0));
+  };
 
-  const breachCount = 1 + lb.extraBreaches;
+  const breachCount = rollMechanicCount(lb.breachChance, lb.extraBreaches, 1);
   for (let i = 0; i < breachCount; i++) {
     const rm = takeRoom();
     const bx = rm.cx * TILE_SIZE + 32, by = rm.cy * TILE_SIZE + 32;
@@ -4447,7 +4857,7 @@ function generateEndgameMap(biome, tier, mods, opts = {}) {
     }
   }
 
-  const abyssCount = 1 + lb.extraAbysses;
+  const abyssCount = rollMechanicCount(lb.abyssChance, lb.extraAbysses, 1);
   for (let i = 0; i < abyssCount; i++) {
     const rm = takeRoom();
     const ax = rm.cx * TILE_SIZE + 32, ay = rm.cy * TILE_SIZE + 32;
@@ -4493,7 +4903,7 @@ function generateEndgameMap(biome, tier, mods, opts = {}) {
     });
   }
 
-  const ritualCount = 2 + lb.extraRituals;
+  const ritualCount = rollMechanicCount(lb.ritualChance, lb.extraRituals, 2);
   for (let i = 0; i < ritualCount; i++) {
     const rm = takeRoom();
     const rx = rm.cx * TILE_SIZE + 32, ry = rm.cy * TILE_SIZE + 32;
@@ -4519,7 +4929,7 @@ function generateEndgameMap(biome, tier, mods, opts = {}) {
     }
   }
 
-  const legionCount = 1 + (lb.extraLegions || 0);
+  const legionCount = rollMechanicCount(lb.legionChance, lb.extraLegions, 1);
   for (let i = 0; i < legionCount; i++) {
     const rm = takeRoom();
     const lx = rm.cx * TILE_SIZE + 32, ly = rm.cy * TILE_SIZE + 32;
@@ -4533,7 +4943,7 @@ function generateEndgameMap(biome, tier, mods, opts = {}) {
     });
   }
 
-  const expeditionCount = 1 + (lb.extraExpeditions || 0);
+  const expeditionCount = rollMechanicCount(lb.expeditionChance, lb.extraExpeditions, 1);
   for (let i = 0; i < expeditionCount; i++) {
     const rm = takeRoom();
     const exX = rm.cx * TILE_SIZE + 32, exY = rm.cy * TILE_SIZE + 32;
@@ -4543,7 +4953,7 @@ function generateEndgameMap(biome, tier, mods, opts = {}) {
     }
   }
 
-  const afterlightCount = 1 + Math.round(lb.extraAfterlights || 0);
+  const afterlightCount = rollMechanicCount(lb.afterlightChance, lb.extraAfterlights, 1);
   for (let i = 0; i < afterlightCount; i++) {
     const rm = takeRoom();
     const alX = rm.cx * TILE_SIZE + 32, alY = rm.cy * TILE_SIZE + 32;
@@ -5401,6 +5811,19 @@ function killEnemy(e) {
       state.maxTierUnlocked++;
       showLootBanner(`🏆 BOSS SLAIN! TIER ${state.maxTierUnlocked} UNLOCKED!`, 'text-amber-300');
     }
+    if (runtime.mode === 'map' && runtime.mapTier >= 1 && runtime.mapTier <= 16) {
+      if (!Array.isArray(state.atlasClearedTiers)) state.atlasClearedTiers = [];
+      if (!state.atlasClearedTiers.includes(runtime.mapTier)) {
+        state.atlasClearedTiers.push(runtime.mapTier);
+        const spentAtlas = Math.max(0, (state.atlasNodes?.length || 1) - 1);
+        const roomAtlas = Math.max(0, ATLAS_MAX_POINTS - (spentAtlas + (state.atlasPoints || 0)));
+        const gainedAtlas = Math.min(2, roomAtlas);
+        if (gainedAtlas > 0) {
+          state.atlasPoints = (state.atlasPoints || 0) + gainedAtlas;
+          showLootBanner(`🗺️ ATLAS BONUS: Tier ${runtime.mapTier} Cleared (+${gainedAtlas} Atlas Pt${gainedAtlas>1?'s':''} [L])`, 'text-cyan-300');
+        }
+      }
+    }
   }
   if (Math.random() < 0.20) runtime.player.flasks.hp = Math.min(5, runtime.player.flasks.hp + 1);
   if (Math.random() < 0.20) runtime.player.flasks.mp = Math.min(5, runtime.player.flasks.mp + 1);
@@ -5451,7 +5874,7 @@ function killEnemy(e) {
   }
 
   // Nerfed (~1/5th) Loot Rolls + IIQ/IIR + Mechanic-Scoped 2x/3x Pactspirit Drop Multiplier
-  let extraIiq = 0, extraIir = 0;
+  let extraIiq = lb.atlasIiq || 0, extraIir = lb.atlasIir || 0;
   if (e.isBreach) { extraIiq += 15 + (lb.breachIiq || 0) * 100; extraIir += 20 + (lb.breachIir || 0) * 100; }
   if (e.isAbyss && e.isLeagueBoss && lb.abyssApex) extraIir += 100;
   if (e.isLegion) { extraIiq += (lb.legionIiq || 0) * 100; extraIir += (lb.legionIir || 0) * 100; }
@@ -12350,6 +12773,8 @@ function respecTree() {
 // ============================================================================
 function getLeagueBonuses(activePetIds = null) {
   const b = {
+    atlasIiq:0, atlasIir:0,
+    breachChance:0, abyssChance:0, ritualChance:0, legionChance:0, expeditionChance:0, afterlightChance:0,
     breachDensity:0, breachRadius:0, breachDur:0, breachKillExt:0, breachSplinter:0, breachIir:0,
     breachHands:0, extraBreaches:0, breachGemBonus:0, breachBoss:false, breachRate:0, breachIiq:0, breachApex:false,
     abyssDensity:0, abyssXp:0, abyssPits:0, abyssTroveRolls:0, abyssEyeBonus:0, extraAbysses:0,
@@ -12370,14 +12795,13 @@ function getLeagueBonuses(activePetIds = null) {
     afterlightRolls:0, afterlightTierBoost:0, extraAfterlights:0,
     afterlightBoss:false, afterlightTrueForm:0, afterlightReliquaryUpgrade:false, afterlightDoubleGolden:false
   };
-  ['breach','abyss','ritual','legion','expedition','afterlight'].forEach(lk => {
-    const alloc = state?.leagueTrees?.[lk] || [];
-    (LEAGUE_TREES[lk] || []).forEach(n => {
-      if (!alloc.includes(n.id) || !n.mod) return;
-      Object.entries(n.mod).forEach(([k, v]) => {
-        if (typeof v === 'boolean') b[k] = b[k] || v;
-        else b[k] = (b[k] || 0) + v;
-      });
+  const alloc = Array.isArray(state?.atlasNodes) ? state.atlasNodes : [];
+  alloc.forEach(nid => {
+    const n = ATLAS_NODE_MAP[nid];
+    if (!n || !n.mod) return;
+    Object.entries(n.mod).forEach(([k, v]) => {
+      if (typeof v === 'boolean') b[k] = b[k] || v;
+      else b[k] = (b[k] || 0) + v;
     });
   });
   // Standard & League Drop Pets always apply their base stats & milestones passively (no popup)
@@ -12437,28 +12861,27 @@ function recordLeagueQuestProgress(leagueKey, statKey, val = 1, mode = 'add') {
   if (!state || !LEAGUE_QUESTS[leagueKey]) return 0;
   if (!state.leagueStats) state.leagueStats = createDefaultLeagueStats();
   if (!Array.isArray(state.completedLeagueQuests)) state.completedLeagueQuests = [];
-  if (!state.leaguePoints) state.leaguePoints = { breach:1, abyss:1, ritual:1, legion:1, expedition:1, afterlight:1 };
-  if (!state.leagueTrees) state.leagueTrees = { breach:[], abyss:[], ritual:[], legion:[], expedition:[], afterlight:[] };
+  if (!Array.isArray(state.atlasNodes)) state.atlasNodes = ['atlas_origin'];
+  if (typeof state.atlasPoints !== 'number') state.atlasPoints = ATLAS_BASE_POINTS;
 
   const prev = Number(state.leagueStats[statKey] || 0);
   state.leagueStats[statKey] = mode === 'max' ? Math.max(prev, Number(val) || 0) : (prev + (Number(val) || 0));
 
   let newlyDone = 0;
-  const maxTotal = (LEAGUE_TREES[leagueKey] || []).length;
-  const spent = (state.leagueTrees[leagueKey] || []).length;
+  const spent = Math.max(0, state.atlasNodes.length - 1);
   LEAGUE_QUESTS[leagueKey].forEach(q => {
     if (state.completedLeagueQuests.includes(q.id)) return;
     if ((state.leagueStats[q.stat] || 0) >= q.target) {
       state.completedLeagueQuests.push(q.id);
       newlyDone++;
       const qPts = q.pts || 1;
-      const roomLeft = Math.max(0, maxTotal - (spent + (state.leaguePoints[leagueKey] || 0)));
+      const roomLeft = Math.max(0, ATLAS_MAX_POINTS - (spent + (state.atlasPoints || 0)));
       const gained = Math.min(qPts, roomLeft);
       if (gained > 0) {
-        state.leaguePoints[leagueKey] = (state.leaguePoints[leagueKey] || 0) + gained;
+        state.atlasPoints = (state.atlasPoints || 0) + gained;
       }
       audio?.playDrop?.(4);
-      showLootBanner(`🏆 QUEST COMPLETE: ${q.title} (+${gained || qPts} ${leagueKey.toUpperCase()} Pt${(gained||qPts)>1?'s':''} [L])`, 'text-amber-300');
+      showLootBanner(`🏆 QUEST COMPLETE: ${q.title} (+${gained || qPts} Atlas Pt${(gained||qPts)>1?'s':''} [L])`, 'text-amber-300');
     }
   });
   return newlyDone;
@@ -12466,7 +12889,6 @@ function recordLeagueQuestProgress(leagueKey, statKey, val = 1, mode = 'add') {
 
 function awardLeaguePoint(leagueKey, label) {
   if (!state.leagueProgress) state.leagueProgress = { breach:0, abyss:0, ritual:0, legion:0, expedition:0, afterlight:0 };
-  if (!state.leaguePoints) state.leaguePoints = { breach:1, abyss:1, ritual:1, legion:1, expedition:1, afterlight:1 };
   state.leagueProgress[leagueKey] = (state.leagueProgress[leagueKey] || 0) + 1;
   showLootBanner(label, 'text-fuchsia-300');
 }
@@ -14573,131 +14995,390 @@ function rerollRitualOffers() {
   updateHUD(); renderRitualModal();
 }
 
-function setLeagueTab(lk) { runtime.activeLeagueTab = lk; renderAtlasModal(); }
+const atlasCanvas = document.getElementById('atlasCanvas');
+const aCtx = atlasCanvas ? atlasCanvas.getContext('2d') : null;
+const atlasView = { x:0, y:0, zoom:0.46, dragging:false, lx:0, ly:0, hoverNode:null, search:'', leagueFilter:null, inited:false, showQuests:false };
 
-function renderAtlasModal() {
+function setLeagueTab(lk) { runtime.activeLeagueTab = lk; renderAtlasQuestsDrawer(); }
+
+function setAtlasFilter(lk) {
+  atlasView.leagueFilter = (atlasView.leagueFilter === lk) ? null : lk;
+  renderAtlasModal();
+}
+
+function toggleAtlasQuests(force = null) {
+  atlasView.showQuests = (typeof force === 'boolean') ? force : !atlasView.showQuests;
+  const drawer = document.getElementById('atlasQuestsDrawer');
+  if (drawer) drawer.classList.toggle('hidden', !atlasView.showQuests);
+  if (atlasView.showQuests) renderAtlasQuestsDrawer();
+}
+
+function zoomAtlasTree(f) {
+  if (!atlasCanvas) return;
+  const w = atlasCanvas.width || 900, h = atlasCanvas.height || 520;
+  const nz = Math.max(0.28, Math.min(1.85, atlasView.zoom * f));
+  const sc = nz / atlasView.zoom;
+  atlasView.x = (w / 2) - ((w / 2) - atlasView.x) * sc;
+  atlasView.y = (h / 2) - ((h / 2) - atlasView.y) * sc;
+  atlasView.zoom = nz;
+  renderAtlasCanvas();
+}
+
+function centerAtlasTree() {
+  if (!atlasCanvas) return;
+  const w = Math.max(300, atlasCanvas.width || 900);
+  const h = Math.max(240, atlasCanvas.height || 520);
+  const fitZ = Math.min((w - 50) / 2450, (h - 40) / 1680);
+  atlasView.zoom = Math.max(0.32, Math.min(0.68, fitZ));
+  atlasView.x = w / 2;
+  atlasView.y = h / 2 + 670 * atlasView.zoom;
+  atlasView.inited = true;
+  renderAtlasCanvas();
+}
+
+function canAllocateAtlasNode(n, allocSet = null) {
+  if (!n || !state) return false;
+  const set = allocSet || new Set(state.atlasNodes || ['atlas_origin']);
+  if (set.has(n.id) || (state.atlasPoints || 0) <= 0) return false;
+  return Array.isArray(n.links) && n.links.some(lid => set.has(lid));
+}
+
+function allocateAtlasNode(nid) {
+  const n = ATLAS_NODE_MAP[nid];
+  if (!canAllocateAtlasNode(n)) return false;
+  if (!Array.isArray(state.atlasNodes)) state.atlasNodes = ['atlas_origin'];
+  state.atlasNodes.push(nid);
+  state.atlasPoints--;
+  audio?.playDrop?.(n.type === 'notable' ? 4 : 2);
+  renderAtlasModal();
+  saveGame();
+  return true;
+}
+
+function canRefundAtlasNode(nid) {
+  if (!state || !Array.isArray(state.atlasNodes) || nid === 'atlas_origin') return false;
+  if (!state.atlasNodes.includes(nid)) return false;
+  const remaining = new Set(state.atlasNodes.filter(id => id !== nid));
+  if (!remaining.has('atlas_origin')) return false;
+  const visited = new Set(['atlas_origin']);
+  const queue = ['atlas_origin'];
+  while (queue.length) {
+    const cur = queue.shift();
+    const curNode = ATLAS_NODE_MAP[cur];
+    if (!curNode || !Array.isArray(curNode.links)) continue;
+    for (const lid of curNode.links) {
+      if (remaining.has(lid) && !visited.has(lid)) {
+        visited.add(lid);
+        queue.push(lid);
+      }
+    }
+  }
+  return visited.size === remaining.size;
+}
+
+function refundAtlasNode(nid) {
+  if (!canRefundAtlasNode(nid)) return false;
+  state.atlasNodes = state.atlasNodes.filter(id => id !== nid);
+  state.atlasPoints = (state.atlasPoints || 0) + 1;
+  audio?.playDrop?.(1);
+  renderAtlasModal();
+  saveGame();
+  return true;
+}
+
+function respecAtlasTree() {
+  if (!state) return false;
+  reconcileAtlasPoints(state);
+  const alloc = state.atlasNodes || ['atlas_origin'];
+  const refundCount = Math.max(0, alloc.length - 1);
+  if ((state.currencies?.gold || 0) < 150 || refundCount === 0) return false;
+  state.currencies.gold -= 150;
+  state.atlasPoints = (state.atlasPoints || 0) + refundCount;
+  state.atlasNodes = ['atlas_origin'];
+  reconcileAtlasPoints(state);
+  updateHUD();
+  renderAtlasModal();
+  saveGame();
+  return true;
+}
+
+function renderAtlasQuestsDrawer() {
   const lk = runtime.activeLeagueTab || 'breach';
-  if (reconcileLeagueTreePoints(state, lk) > 0) saveGame();
-  const nodes = LEAGUE_TREES[lk] || [];
-  const alloc = (state.leagueTrees && state.leagueTrees[lk]) || [];
-  const pts = (state.leaguePoints && state.leaguePoints[lk]) || 0;
-  document.getElementById('leaguePtsVal').textContent = pts;
-  document.getElementById('leagueClearVal').textContent = (state.leagueProgress && state.leagueProgress[lk]) || 0;
+  const clearedTiers = Array.isArray(state.atlasClearedTiers) ? state.atlasClearedTiers.length : 0;
+  const tierEl = document.getElementById('atlasQuestTierInfo');
+  if (tierEl) tierEl.textContent = `Map Boss Tiers Cleared: ${clearedTiers}/16 (+${clearedTiers * 2}/32 Atlas Pts)`;
+
+  const clrEl = document.getElementById('leagueClearVal');
+  if (clrEl) clrEl.textContent = (state.leagueProgress && state.leagueProgress[lk]) || 0;
 
   ['breach','abyss','ritual','legion','expedition','afterlight'].forEach(k => {
     const el = document.getElementById('tabLeague' + k.charAt(0).toUpperCase() + k.slice(1));
     if (el) el.classList.toggle('border-amber-300', k === lk);
   });
 
-  const stage = document.getElementById('atlasTreeStage');
-  const edges = [];
-  nodes.forEach(n => {
+  const qListEl = document.getElementById('atlasQuestList');
+  const qSumEl = document.getElementById('atlasQuestSummary');
+  if (!qListEl) return;
+  const quests = LEAGUE_QUESTS[lk] || [];
+  const doneSet = new Set(state.completedLeagueQuests || []);
+  const lStats = state.leagueStats || {};
+  let doneCount = 0;
+  qListEl.innerHTML = quests.map(q => {
+    const done = doneSet.has(q.id);
+    if (done) doneCount++;
+    const rawCur = Math.floor(Number(lStats[q.stat] || 0));
+    const curDisp = done ? q.target : Math.min(q.target, rawCur);
+    const pct = Math.min(100, Math.round((curDisp / Math.max(1, q.target)) * 100));
+    const qPts = q.pts || 1;
+    return `<div class="rounded-lg p-2 border ${done ? 'bg-emerald-950/35 border-emerald-500/45' : 'bg-black/45 border-slate-700/80'}">
+      <div class="flex items-center justify-between gap-2 text-[11px]">
+        <span class="font-bold ${done ? 'text-emerald-300' : 'text-amber-200'}">${done ? '✓ ' : '📜 '}${q.title}</span>
+        <span class="font-mono text-[10px] ${done ? 'text-emerald-300 font-bold' : 'text-amber-300'}">${done ? `Claimed (+${qPts} Pt${qPts>1?'s':''})` : `${curDisp}/${q.target} (+${qPts} Pt${qPts>1?'s':''})`}</span>
+      </div>
+      <div class="text-[10px] text-slate-400 mb-1">${q.desc}</div>
+      <div class="w-full h-1.5 rounded-full bg-slate-900 overflow-hidden">
+        <div class="h-full ${done ? 'bg-emerald-400' : 'bg-amber-400'} transition-all" style="width:${pct}%"></div>
+      </div>
+    </div>`;
+  }).join('');
+  if (qSumEl) qSumEl.textContent = `${doneCount}/${quests.length} Completed`;
+}
+
+function renderAtlasModal() {
+  if (!state) return;
+  if (reconcileAtlasPoints(state) > 0) saveGame();
+  const allocCount = Math.max(0, (state.atlasNodes?.length || 1) - 1);
+  const ptsEl = document.getElementById('atlasPtsVal');
+  if (ptsEl) ptsEl.textContent = state.atlasPoints || 0;
+  const sumEl = document.getElementById('atlasAllocSummary');
+  if (sumEl) sumEl.textContent = `(${allocCount} Allocated • Base ${ATLAS_BASE_SPAWN_CHANCE}% Spawn)`;
+  const titleEl = document.getElementById('atlasModalTitle');
+  if (titleEl) titleEl.textContent = `🌌 ATLAS PASSIVE TREE (${ATLAS_NODES.length} NODES • ${ATLAS_CLUSTERS.length} CLUSTERS)`;
+
+  const lb = getLeagueBonuses();
+  const barEl = document.getElementById('atlasFilterBar');
+  if (barEl) {
+    const chips = Object.values(ATLAS_LEAGUE_META).map(m => {
+      const pct = Math.min(100, ATLAS_BASE_SPAWN_CHANCE + (lb[m.chanceKey] || 0));
+      const active = atlasView.leagueFilter === m.id;
+      const is100 = pct >= 100;
+      return `<button onclick="setAtlasFilter('${m.id}')" class="arpg-btn rounded px-2 py-0.5 flex items-center gap-1 transition ${active ? 'border-amber-300 bg-amber-950/50 ring-1 ring-amber-300' : ''}" style="color:${m.color}">
+        <span>${m.icon} ${m.name}</span>
+        <b class="${is100 ? 'text-emerald-300' : 'text-amber-200'} font-mono">${pct}%</b>
+      </button>`;
+    }).join('');
+    barEl.innerHTML = chips + `<span class="ml-auto font-mono text-[10.5px] px-2 py-0.5 rounded bg-black/60 border border-slate-700 text-emerald-300">Travel: +${lb.atlasIiq || 0}% IIQ • +${lb.atlasIir || 0}% IIR</span>`;
+  }
+
+  if (atlasView.showQuests) renderAtlasQuestsDrawer();
+  renderAtlasCanvas();
+}
+
+function renderAtlasCanvas() {
+  if (!atlasCanvas || !aCtx || !state) return;
+  const r = atlasCanvas.getBoundingClientRect();
+  atlasCanvas.width = Math.max(300, r.width);
+  atlasCanvas.height = Math.max(240, r.height);
+  if (!atlasView.inited) {
+    centerAtlasTree();
+    return;
+  }
+
+  aCtx.fillStyle = '#060810';
+  aCtx.fillRect(0, 0, atlasCanvas.width, atlasCanvas.height);
+  aCtx.save();
+  aCtx.translate(atlasView.x, atlasView.y);
+  aCtx.scale(atlasView.zoom, atlasView.zoom);
+
+  const allocSet = new Set(state.atlasNodes || ['atlas_origin']);
+  const pad = 120 / atlasView.zoom;
+  const minWx = (-atlasView.x) / atlasView.zoom - pad;
+  const maxWx = (atlasCanvas.width - atlasView.x) / atlasView.zoom + pad;
+  const minWy = (-atlasView.y) / atlasView.zoom - pad;
+  const maxWy = (atlasCanvas.height - atlasView.y) / atlasView.zoom + pad;
+  const q = atlasView.search;
+  const lf = atlasView.leagueFilter;
+
+  // 1) Spread-Out Cluster Wheel Backdrops & Titles
+  ATLAS_WHEELS.forEach(w => {
+    if (w.cx + w.r + 30 < minWx || w.cx - w.r - 30 > maxWx || w.cy + w.r + 30 < minWy || w.cy - w.r - 30 > maxWy) return;
+    const isFiltered = lf && w.league === lf;
+    const dimmed = lf && w.league !== lf;
+    aCtx.save();
+    aCtx.globalAlpha = dimmed ? 0.25 : 1.0;
+    aCtx.beginPath();
+    aCtx.arc(w.cx, w.cy, w.r, 0, Math.PI * 2);
+    aCtx.fillStyle = isFiltered ? 'rgba(30, 41, 59, 0.72)' : 'rgba(15, 23, 42, 0.52)';
+    aCtx.fill();
+    aCtx.strokeStyle = isFiltered ? w.color : (w.color + '44');
+    aCtx.lineWidth = isFiltered ? 2.4 : 1.5;
+    aCtx.stroke();
+    aCtx.font = 'bold 11px sans-serif';
+    aCtx.textAlign = 'center';
+    aCtx.textBaseline = 'middle';
+    aCtx.fillStyle = w.color;
+    aCtx.fillText(w.icon, w.cx, w.cy - 9);
+    aCtx.font = 'bold 8.5px Inter, sans-serif';
+    aCtx.fillStyle = w.isSpawn ? '#fde68a' : '#cbd5e1';
+    aCtx.fillText(w.isSpawn ? 'SPAWN' : 'SPEC', w.cx, w.cy + 7);
+    aCtx.restore();
+  });
+
+  // 2) Highway & Cluster-Entry Straight Edges
+  ATLAS_NODES.forEach(n => {
     n.links.forEach(lid => {
       if (lid < n.id) return;
-      const o = nodes.find(x => x.id === lid); if (!o) return;
-      const both = alloc.includes(n.id) && alloc.includes(o.id);
-      edges.push(`<line x1="${n.x}%" y1="${n.y}%" x2="${o.x}%" y2="${o.y}%" stroke="${both ? '#facc15' : 'rgba(148,163,184,0.28)'}" stroke-width="${both ? 3.5 : 1.8}" />`);
+      if (ATLAS_WHEEL_EDGES.has(n.id + '|' + lid)) return;
+      const o = ATLAS_NODE_MAP[lid];
+      if (!o) return;
+      if ((n.x < minWx && o.x < minWx) || (n.x > maxWx && o.x > maxWx) || (n.y < minWy && o.y < minWy) || (n.y > maxWy && o.y > maxWy)) return;
+      const both = allocSet.has(n.id) && allocSet.has(o.id);
+      aCtx.strokeStyle = both ? '#facc15' : 'rgba(148,163,184,0.24)';
+      aCtx.lineWidth = both ? 4.2 : 1.8;
+      aCtx.beginPath();
+      aCtx.moveTo(n.x, n.y);
+      aCtx.lineTo(o.x, o.y);
+      aCtx.stroke();
     });
   });
 
-  const nodeHtml = nodes.map(n => {
-    const isAlloc = alloc.includes(n.id);
-    const isRoot = n.id.endsWith('_root');
-    const canAlloc = !isAlloc && pts > 0 && (isRoot || n.links.some(lid => alloc.includes(lid)));
-    const sz = n.capstone ? 'w-24 px-1.5 py-1 lt-capstone text-[9.5px]' : n.minor ? 'w-18 px-1.5 py-0.5 lt-minor text-[8.5px]' : 'w-21 px-1.5 py-0.5 text-[9.5px]';
-    const cls = isAlloc ? 'lt-alloc' : canAlloc ? 'lt-avail' : 'text-slate-400';
-    return `<div onclick="allocLeagueNode('${lk}','${n.id}')" oncontextmenu="event.preventDefault();refundLeagueNode('${lk}','${n.id}')" onmouseenter="showLeagueNodeTooltip(event,'${lk}','${n.id}')" onmousemove="positionTooltip(event)" onmouseleave="hideTooltip()" class="lt-node ${sz} ${cls}" style="left:${n.x}%;top:${n.y}%">
-      <span class="leading-tight">${n.capstone ? '✦ ' : n.minor ? '• ' : ''}${n.name}</span>
-    </div>`;
-  }).join('');
+  // 3) Cluster Wheel Orbital Arcs
+  ATLAS_WHEELS.forEach(w => {
+    if (w.cx + w.r + 30 < minWx || w.cx - w.r - 30 > maxWx || w.cy + w.r + 30 < minWy || w.cy - w.r - 30 > maxWy) return;
+    const dimmed = lf && w.league !== lf;
+    aCtx.save();
+    if (dimmed) aCtx.globalAlpha = 0.25;
+    w.arcs.forEach(([idA, idB]) => {
+      const nA = ATLAS_NODE_MAP[idA], nB = ATLAS_NODE_MAP[idB];
+      if (!nA || !nB) return;
+      const angA = Math.atan2(nA.y - w.cy, nA.x - w.cx);
+      const angB = Math.atan2(nB.y - w.cy, nB.x - w.cx);
+      let diff = angB - angA;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      const both = allocSet.has(idA) && allocSet.has(idB);
+      aCtx.strokeStyle = both ? '#facc15' : (w.color + '55');
+      aCtx.lineWidth = both ? 4.2 : 1.8;
+      aCtx.beginPath();
+      aCtx.arc(w.cx, w.cy, w.r, angA, angA + diff, diff < 0);
+      aCtx.stroke();
+    });
+    aCtx.restore();
+  });
 
-  stage.innerHTML = `<svg class="absolute inset-0 w-full h-full pointer-events-none">${edges.join('')}</svg>${nodeHtml}`;
+  // 4) Nodes
+  const showLabels = atlasView.zoom >= 0.48;
+  ATLAS_NODES.forEach(n => {
+    if (n.x + 30 < minWx || n.x - 30 > maxWx || n.y + 30 < minWy || n.y - 30 > maxWy) return;
+    const alloc = allocSet.has(n.id);
+    const canAlloc = canAllocateAtlasNode(n, allocSet);
+    const isFilterHit = lf && n.league === lf;
+    const isSearchHit = Boolean(q && (n.name.toLowerCase().includes(q) || n.desc.toLowerCase().includes(q) || (n.league && n.league.includes(q))));
+    const match = isSearchHit || isFilterHit;
+    const dimmed = lf && n.type !== 'origin' && n.type !== 'travel' && n.league !== lf && !alloc;
+    const rad = n.type === 'origin' ? 20 : n.type === 'notable' ? 16 : n.type === 'travel' ? 9 : 11;
 
-  const qListEl = document.getElementById('atlasQuestList');
-  const qSumEl = document.getElementById('atlasQuestSummary');
-  if (qListEl) {
-    const quests = LEAGUE_QUESTS[lk] || [];
-    const doneSet = new Set(state.completedLeagueQuests || []);
-    const lStats = state.leagueStats || {};
-    let doneCount = 0;
-    qListEl.innerHTML = quests.map(q => {
-      const done = doneSet.has(q.id);
-      if (done) doneCount++;
-      const rawCur = Math.floor(Number(lStats[q.stat] || 0));
-      const curDisp = done ? q.target : Math.min(q.target, rawCur);
-      const pct = Math.min(100, Math.round((curDisp / Math.max(1, q.target)) * 100));
-      const qPts = q.pts || 1;
-      return `<div class="rounded-lg p-2 border ${done ? 'bg-emerald-950/35 border-emerald-500/45' : 'bg-black/45 border-slate-700/80'}">
-        <div class="flex items-center justify-between gap-2 text-[11px]">
-          <span class="font-bold ${done ? 'text-emerald-300' : 'text-amber-200'}">${done ? '✓ ' : '📜 '}${q.title}</span>
-          <span class="font-mono text-[10px] ${done ? 'text-emerald-300 font-bold' : 'text-amber-300'}">${done ? `Claimed (+${qPts} Pt${qPts>1?'s':''})` : `${curDisp}/${q.target} (+${qPts} Pt${qPts>1?'s':''})`}</span>
-        </div>
-        <div class="text-[10px] text-slate-400 mb-1">${q.desc}</div>
-        <div class="w-full h-1.5 rounded-full bg-slate-900 overflow-hidden">
-          <div class="h-full ${done ? 'bg-emerald-400' : 'bg-amber-400'} transition-all" style="width:${pct}%"></div>
-        </div>
-      </div>`;
-    }).join('');
-    if (qSumEl) qSumEl.textContent = `${doneCount}/${quests.length} Completed`;
-  }
+    aCtx.save();
+    if (dimmed && !isSearchHit) aCtx.globalAlpha = 0.28;
+    if (match) {
+      aCtx.beginPath();
+      aCtx.arc(n.x, n.y, rad + 9, 0, Math.PI * 2);
+      aCtx.fillStyle = isFilterHit && !isSearchHit ? (n.color + '44') : 'rgba(250,204,21,0.38)';
+      aCtx.fill();
+    }
+    aCtx.beginPath();
+    aCtx.arc(n.x, n.y, rad, 0, Math.PI * 2);
+    aCtx.fillStyle = alloc ? (n.type === 'origin' ? '#eab308' : n.type === 'notable' ? (n.color || '#f59e0b') : '#f59e0b') : canAlloc ? '#1e293b' : '#0f172a';
+    aCtx.fill();
+    aCtx.strokeStyle = isSearchHit ? '#fde047' : alloc ? '#fef08a' : canAlloc ? '#38bdf8' : (n.color ? n.color + 'aa' : '#475569');
+    aCtx.lineWidth = (atlasView.hoverNode === n || match || canAlloc) ? 3.2 : (n.type === 'notable' ? 2.4 : 1.5);
+    aCtx.stroke();
+
+    if (n.type === 'origin') {
+      aCtx.font = 'bold 13px sans-serif';
+      aCtx.textAlign = 'center';
+      aCtx.textBaseline = 'middle';
+      aCtx.fillStyle = '#090d16';
+      aCtx.fillText('✦', n.x, n.y + 1);
+      aCtx.textBaseline = 'alphabetic';
+    }
+
+    if (n.type === 'origin' || (n.type === 'notable' && (showLabels || match)) || (isSearchHit && showLabels)) {
+      aCtx.font = `bold ${n.type === 'origin' ? 12 : 10}px sans-serif`;
+      aCtx.textAlign = 'center';
+      aCtx.fillStyle = isSearchHit ? '#fde047' : alloc ? '#fef3c7' : (n.color || '#cbd5e1');
+      aCtx.fillText(n.name, n.x, n.y + rad + 13);
+    }
+    aCtx.restore();
+  });
+
+  aCtx.restore();
 }
 
-function showLeagueNodeTooltip(e, lk, nid) {
-  const n = (LEAGUE_TREES[lk] || []).find(x => x.id === nid);
-  if (!n) return;
-  const alloc = (state.leagueTrees?.[lk] || []).includes(nid);
-  const box = document.getElementById('itemTooltip');
-  box.innerHTML = `<div class="poe-card poe-card-skill">
-    <div class="poe-hdr poe-hdr-skill">
-      <div class="font-arpg font-bold text-sm">${n.name}</div>
-      <div class="text-[10px] uppercase text-cyan-200/80">${lk} ${n.capstone?'Capstone':'Passive'} • ${alloc?'Allocated':'Unallocated'}</div>
-    </div>
-    <div class="p-2.5 text-[11px] space-y-1">
-      <div class="text-slate-100">${n.desc}</div>
-      <div class="text-[9.5px] text-amber-300/90">Left-click to allocate • Right-click to refund</div>
-    </div>
-  </div>`;
-  box.classList.remove('hidden');
-  positionTooltip(e);
+if (atlasCanvas) {
+  atlasCanvas.addEventListener('contextmenu', e => e.preventDefault());
+  atlasCanvas.addEventListener('mousedown', e => {
+    const r = atlasCanvas.getBoundingClientRect();
+    const wx = (e.clientX - r.left - atlasView.x) / atlasView.zoom;
+    const wy = (e.clientY - r.top - atlasView.y) / atlasView.zoom;
+    const hit = ATLAS_NODES.find(n => Math.hypot(n.x - wx, n.y - wy) <= (n.type === 'origin' ? 22 : n.type === 'notable' ? 19 : 14));
+    if (e.button === 2 && hit && state?.atlasNodes?.includes(hit.id)) {
+      if (!refundAtlasNode(hit.id) && hit.id !== 'atlas_origin') {
+        showLootBanner('🔒 Cannot refund travel node — refund dependent nodes first!', 'text-amber-300');
+      }
+      return;
+    }
+    if (e.button === 0 && hit) {
+      if (allocateAtlasNode(hit.id)) return;
+    }
+    atlasView.dragging = true;
+    atlasView.lx = e.clientX;
+    atlasView.ly = e.clientY;
+  });
+  window.addEventListener('mouseup', () => { atlasView.dragging = false; });
+  atlasCanvas.addEventListener('mousemove', e => {
+    const r = atlasCanvas.getBoundingClientRect();
+    if (atlasView.dragging) {
+      atlasView.x += e.clientX - atlasView.lx;
+      atlasView.y += e.clientY - atlasView.ly;
+      atlasView.lx = e.clientX;
+      atlasView.ly = e.clientY;
+      renderAtlasCanvas();
+      return;
+    }
+    const wx = (e.clientX - r.left - atlasView.x) / atlasView.zoom;
+    const wy = (e.clientY - r.top - atlasView.y) / atlasView.zoom;
+    const found = ATLAS_NODES.find(n => Math.hypot(n.x - wx, n.y - wy) <= (n.type === 'origin' ? 22 : n.type === 'notable' ? 19 : 14));
+    if (found !== atlasView.hoverNode) {
+      atlasView.hoverNode = found || null;
+      const box = document.getElementById('atlasNodeHover');
+      if (box) {
+        if (found) {
+          box.classList.remove('hidden');
+          const alloc = state?.atlasNodes?.includes(found.id);
+          const meta = found.league ? ATLAS_LEAGUE_META[found.league] : null;
+          const catLbl = meta ? `${meta.icon} ${meta.name} ${found.isSpawn ? 'Spawn Cluster' : 'Specialization'} (${found.type})` : found.type;
+          box.innerHTML = `<div class="font-arpg font-bold text-sm" style="color:${found.color || '#fde047'}">${found.name}</div>
+            <div class="text-[10px] uppercase text-slate-400 mb-0.5">${catLbl} • ${alloc ? 'Allocated' : 'Unallocated'}</div>
+            <div class="text-slate-200">${found.desc}</div>
+            ${alloc && found.id !== 'atlas_origin' && !canRefundAtlasNode(found.id) ? '<div class="text-amber-400/90 mt-1">🔒 Travel node — refund dependent nodes first</div>' : ''}`;
+        } else {
+          box.classList.add('hidden');
+        }
+      }
+      renderAtlasCanvas();
+    }
+  });
+  atlasCanvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    zoomAtlasTree(e.deltaY < 0 ? 1.12 : 0.89);
+  }, { passive: false });
 }
 
-function allocLeagueNode(lk, nid) {
-  if (!state.leagueTrees) state.leagueTrees = { breach:[], abyss:[], ritual:[], legion:[], expedition:[], afterlight:[] };
-  if (!state.leaguePoints) state.leaguePoints = { breach:0, abyss:0, ritual:0, legion:0, expedition:0, afterlight:0 };
-  if (!state.leagueTrees[lk]) state.leagueTrees[lk] = [];
-  const alloc = state.leagueTrees[lk], pts = state.leaguePoints[lk] || 0;
-  const n = (LEAGUE_TREES[lk] || []).find(x => x.id === nid);
-  if (!n || alloc.includes(nid) || pts <= 0) return;
-  if (!nid.endsWith('_root') && !n.links.some(l => alloc.includes(l))) return;
-  alloc.push(nid);
-  state.leaguePoints[lk]--;
-  audio.playDrop(3);
-  renderAtlasModal(); saveGame();
-}
-
-function refundLeagueNode(lk, nid) {
-  const alloc = state.leagueTrees?.[lk];
-  if (!alloc || !alloc.includes(nid)) return;
-  const idx = alloc.indexOf(nid);
-  alloc.splice(idx, 1);
-  state.leaguePoints[lk] = (state.leaguePoints[lk] || 0) + 1;
-  audio.playDrop(1);
-  renderAtlasModal(); saveGame();
-}
-
-function respecLeagueTree() {
-  const lk = runtime.activeLeagueTab || 'breach';
-  if (!state.leagueTrees) state.leagueTrees = { breach:[], abyss:[], ritual:[], legion:[], expedition:[], afterlight:[] };
-  if (!state.leaguePoints) state.leaguePoints = { breach:1, abyss:1, ritual:1, legion:1, expedition:1, afterlight:1 };
-  reconcileLeagueTreePoints(state, lk);
-  const alloc = state.leagueTrees[lk] || [];
-  if (state.currencies.gold < 100 || alloc.length === 0) return;
-  state.currencies.gold -= 100;
-  state.leaguePoints[lk] = (state.leaguePoints[lk] || 0) + alloc.length;
-  state.leagueTrees[lk] = [];
-  reconcileLeagueTreePoints(state, lk);
-  updateHUD(); renderAtlasModal(); saveGame();
-}
+document.getElementById('atlasSearch')?.addEventListener('input', e => {
+  atlasView.search = (e.target.value || '').trim().toLowerCase();
+  renderAtlasCanvas();
+});
 
 // ============================================================================
 // 11C. PACTSPIRIT DROP PETS (LEAGUE + STANDARD) & ANIME GACHA + FAKEOUT ENGINE

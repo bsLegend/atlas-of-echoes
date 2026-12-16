@@ -2490,7 +2490,7 @@ function rebuildItemStats(it) {
   if (Array.isArray(it.mods)) {
     it.mods.forEach(m => { if (m && m.stat) st[m.stat] = (st[m.stat] || 0) + m.val; });
   }
-  if (it.desecratedMod && it.desecratedMod.stat) {
+  if (it.desecratedMod && it.desecratedMod.stat && !it.mods?.some(m => m && m.desecrated)) {
     st[it.desecratedMod.stat] = (st[it.desecratedMod.stat] || 0) + it.desecratedMod.val;
   }
   it.stats = st;
@@ -2527,6 +2527,11 @@ function normalizeItem(it) {
         it.mods.push({ stat: k, min: Math.max(1, Math.round(v*0.7)), max: Math.max(v+1, Math.round(v*1.3)), val: v });
       }
     });
+  }
+  if (it.desecratedMod && Array.isArray(it.mods) && !it.mods.some(m => m && m.desecrated)) {
+    if (it.mods.length >= 6) it.mods.pop();
+    it.mods.push({ ...it.desecratedMod, desecrated: true });
+    rebuildItemStats(it);
   }
   if (it.rarity !== 'unique' && !it.lootTier) it.lootTier = 1;
   return it;
@@ -8479,13 +8484,15 @@ function craftItem(orb) {
   } else if (orb === 'chaos') {
     if (it.rarity !== 'rare') return false;
     state.currencies.chaos--;
+    delete it.desecratedMod;
+    delete it.desecratedPending;
     const cnt = 3 + Math.floor(Math.random() * 4);
     it.mods = [];
     for (let i = 0; i < cnt; i++) it.mods.push(rollAffixForSlot(it.slot, ilvl, it.mods.map(m => m.stat)));
     it.name = `${pre[Math.floor(Math.random()*pre.length)]} ${baseMap[it.slot] || 'Relic'}`;
     rebuildItemStats(it);
   } else if (orb === 'exalted') {
-    if (it.rarity !== 'rare' || (it.mods?.length || 0) >= 6) return false;
+    if (it.rarity !== 'rare' || ((it.mods?.length || 0) + (it.desecratedPending ? 1 : 0)) >= 6) return false;
     state.currencies.exalted--;
     it.mods.push(rollAffixForSlot(it.slot, ilvl, it.mods.map(m => m.stat)));
     rebuildItemStats(it);
@@ -8525,14 +8532,23 @@ function rollDesecratedChoices(it, isAncient = false) {
 
 function desecrateItem(useAncient = false) {
   const it = getCraftTargetItem();
-  if (!it || it.rarity !== 'rare' || it.desecratedMod || it.desecratedPending) return false;
+  if (!it || it.rarity !== 'rare' || it.desecratedMod || it.mods?.some(m => m && m.desecrated) || it.desecratedPending) return false;
+  if (!Array.isArray(it.mods) || it.mods.length < 1) return false;
   const curKey = useAncient ? 'ancient_bone' : 'abyss_bone';
   if ((state.currencies?.[curKey] || 0) < 1) return false;
   state.currencies[curKey]--;
-  it.desecratedPending = { isAncient: !!useAncient, choices: rollDesecratedChoices(it, !!useAncient) };
+  const remIdx = Math.floor(Math.random() * it.mods.length);
+  const [removed] = it.mods.splice(remIdx, 1);
+  it.desecratedPending = {
+    isAncient: !!useAncient,
+    replacedStat: removed.stat,
+    replacedVal: removed.val,
+    choices: rollDesecratedChoices(it, !!useAncient)
+  };
+  rebuildItemStats(it);
   audio?.playAbyssCrack?.();
   audio?.playDrop?.(4);
-  showLootBanner('🦴 ITEM DESECRATED! Reveal 1 of 3 modifiers at the Well of Souls.', 'text-emerald-300');
+  showLootBanner(`🦴 DESECRATED (Replaced +${removed.val} ${STAT_META[removed.stat]?.short || removed.stat})! Reveal 1 of 3 at Well of Souls.`, 'text-emerald-300');
   updateHUD(); renderInvModal(); saveGame();
   return true;
 }
@@ -8554,11 +8570,14 @@ function revealDesecratedMod(choiceIdx = 0) {
   if (!it || !it.desecratedPending || !Array.isArray(it.desecratedPending.choices)) return false;
   const chosen = it.desecratedPending.choices[choiceIdx];
   if (!chosen) return false;
-  it.desecratedMod = { ...chosen, desecrated: true };
+  const committed = { ...chosen, desecrated: true };
+  if (!Array.isArray(it.mods)) it.mods = [];
+  it.mods.push(committed);
+  it.desecratedMod = committed;
   delete it.desecratedPending;
   rebuildItemStats(it);
   audio?.playDrop?.(5);
-  showLootBanner(`✨ WELL OF SOULS: Revealed +${it.desecratedMod.val} ${STAT_META[it.desecratedMod.stat]?.short || it.desecratedMod.stat}!`, 'text-emerald-300');
+  showLootBanner(`✨ WELL OF SOULS: Revealed +${committed.val} ${STAT_META[committed.stat]?.short || committed.stat}!`, 'text-emerald-300');
   updateHUD(); renderInvModal(); saveGame();
   return true;
 }
@@ -8574,34 +8593,40 @@ function renderCraftBench() {
     return;
   }
   normalizeItem(it);
-  const modCount = it.rarity === 'unique' ? Object.keys(it.stats || {}).length : (it.mods?.length || 0);
+  const hasDesecrated = Boolean(it.desecratedMod || it.mods?.some(m => m && m.desecrated));
+  const modCount = it.rarity === 'unique' ? Object.keys(it.stats || {}).length : ((it.mods?.length || 0) + (it.desecratedPending ? 1 : 0));
   const canTrans = (it.rarity === 'normal' || it.rarity === 'magic') && (c.transmute || 0) >= 1;
   const canAlch  = (it.rarity === 'normal' || it.rarity === 'magic') && (c.alchemy || 0) >= 1;
   const canChaos = it.rarity === 'rare'   && (c.chaos || 0) >= 1;
-  const canEx    = it.rarity === 'rare'   && (it.mods?.length || 0) < 6 && (c.exalted || 0) >= 1;
+  const canEx    = it.rarity === 'rare'   && modCount < 6 && (c.exalted || 0) >= 1;
   const canDiv   = (it.rarity === 'rare' || it.rarity === 'unique') && (c.divine || 0) >= 1;
   const transLabel = it.rarity === 'magic' ? (modCount < 2 ? '🔷 Aug' : '🔷 Reroll') : '🔷 Trans';
   const transTip = it.rarity === 'magic' ? (modCount < 2 ? 'Add a 2nd Magic modifier' : 'Reroll Magic modifiers') : 'Upgrade Normal to Magic (1-2 mods)';
   const alchLabel = it.rarity === 'magic' ? '🟠 → Rare' : '🟠 Alch';
   const alchTip = it.rarity === 'magic' ? 'Upgrade Magic to Rare, keeping existing mods and adding +2 modifiers' : 'Upgrade Normal to Rare (4-5 mods)';
+  const pendingRowHtml = it.desecratedPending
+    ? `<div class="text-emerald-300/90 italic">• [Desecrated Slot] Replaces +${it.desecratedPending.replacedVal || '?'} ${STAT_META[it.desecratedPending.replacedStat]?.short || it.desecratedPending.replacedStat || 'Mod'}</div>`
+    : '';
   const modListHtml = it.rarity === 'unique'
     ? (Object.entries(it.stats || {}).slice(0, 5).map(([k,v]) => `<div>• +${v} ${STAT_META[k]?.label || k}</div>`).join('') + (it.fx === 'mageblood' ? renderMagebloodLegacyHtml(it) : ''))
-    : ([...(it.baseStat ? [it.baseStat] : []), ...(it.mods || [])]).map((m, mi) =>
-        `<div class="${mi===0?'text-slate-200 font-semibold':'text-blue-200'}">• +${m.val} ${STAT_META[m.stat]?.label || m.stat} <span class="text-[9.5px] text-slate-500">(${m.min}–${m.max})</span></div>`
-      ).join('') + (it.desecratedMod ? `<div class="text-emerald-300 font-semibold">• +${it.desecratedMod.val} ${STAT_META[it.desecratedMod.stat]?.label || it.desecratedMod.stat} <span class="text-[9px] px-1 rounded bg-emerald-950/90 border border-emerald-500/50 text-emerald-300">Desecrated</span></div>` : '');
-  const canBone = it.rarity === 'rare' && !it.desecratedMod && !it.desecratedPending && (c.abyss_bone || 0) >= 1;
-  const canAncBone = it.rarity === 'rare' && !it.desecratedMod && !it.desecratedPending && (c.ancient_bone || 0) >= 1;
+    : ([...(it.baseStat ? [it.baseStat] : []), ...(it.mods || [])]).map((m, mi) => {
+        const isDesc = !!(mi > 0 && m.desecrated);
+        return `<div class="${mi===0?'text-slate-200 font-semibold':isDesc?'text-emerald-300 font-semibold':'text-blue-200'}">• +${m.val} ${STAT_META[m.stat]?.label || m.stat} ${isDesc ? '<span class="text-[9px] px-1 rounded bg-emerald-950/90 border border-emerald-500/50 text-emerald-300">Desecrated</span>' : `<span class="text-[9.5px] text-slate-500">(${m.min}–${m.max})</span>`}</div>`;
+      }).join('') + pendingRowHtml;
+  const canBone = it.rarity === 'rare' && !hasDesecrated && !it.desecratedPending && (it.mods?.length || 0) >= 1 && (c.abyss_bone || 0) >= 1;
+  const canAncBone = it.rarity === 'rare' && !hasDesecrated && !it.desecratedPending && (it.mods?.length || 0) >= 1 && (c.ancient_bone || 0) >= 1;
   const canOmen = !!(it.desecratedPending && (c.abyss_omen || 0) >= 1);
+  const revealedMod = it.mods?.find(m => m && m.desecrated) || it.desecratedMod;
   const wellHtml = it.rarity === 'rare' ? `
     <div class="mt-2 pt-2 border-t border-emerald-500/30 space-y-1.5">
       <div class="flex items-center justify-between text-[10px]">
-        <span class="font-bold text-emerald-300">🟢 Well of Souls (Desecrate)</span>
+        <span class="font-bold text-emerald-300">🟢 Well of Souls (Replaces 1 Mod)</span>
         <span class="font-mono text-lime-200">🦴${c.abyss_bone||0} • 💀${c.ancient_bone||0} • 🌘${c.abyss_omen||0}</span>
       </div>
-      ${it.desecratedMod ? `<div class="text-[10px] text-emerald-300/90">✓ Revealed: <b>+${it.desecratedMod.val}${STAT_META[it.desecratedMod.stat]?.unit||''} ${STAT_META[it.desecratedMod.stat]?.short||it.desecratedMod.stat}</b></div>`
+      ${revealedMod ? `<div class="text-[10px] text-emerald-300/90">✓ Revealed: <b>+${revealedMod.val}${STAT_META[revealedMod.stat]?.unit||''} ${STAT_META[revealedMod.stat]?.short||revealedMod.stat}</b></div>`
       : it.desecratedPending ? `<div class="space-y-1">
           <div class="flex items-center justify-between text-[10px] text-emerald-200">
-            <span>Choose 1 of 3 Desecrated Modifiers:</span>
+            <span>Replaced +${it.desecratedPending.replacedVal} ${STAT_META[it.desecratedPending.replacedStat]?.short||it.desecratedPending.replacedStat} — Reveal 1 of 3:</span>
             <button onclick="rerollDesecratedChoices()" ${canOmen?'':'disabled'} class="arpg-btn rounded px-1.5 py-0.5 text-[9.5px] text-teal-300 font-bold">🌘 Omen Reroll (${c.abyss_omen||0})</button>
           </div>
           <div class="grid grid-cols-1 gap-1">
@@ -8609,8 +8634,8 @@ function renderCraftBench() {
           </div>
         </div>`
       : `<div class="grid grid-cols-2 gap-1 text-[10px]">
-          <button onclick="desecrateItem(false)" ${canBone?'':'disabled'} class="arpg-btn rounded py-1 font-semibold text-lime-300">🦴 Preserved Bone (${c.abyss_bone||0})</button>
-          <button onclick="desecrateItem(true)" ${canAncBone?'':'disabled'} class="arpg-btn rounded py-1 font-semibold text-emerald-300">💀 Ancient Bone (${c.ancient_bone||0})</button>
+          <button onclick="desecrateItem(false)" ${canBone?'':'disabled'} title="Replaces 1 random modifier with an unrevealed Desecrated modifier" class="arpg-btn rounded py-1 font-semibold text-lime-300">🦴 Preserved Bone (${c.abyss_bone||0})</button>
+          <button onclick="desecrateItem(true)" ${canAncBone?'':'disabled'} title="Replaces 1 random modifier with a high-tier unrevealed Desecrated modifier" class="arpg-btn rounded py-1 font-semibold text-emerald-300">💀 Ancient Bone (${c.ancient_bone||0})</button>
         </div>`}
     </div>` : '';
   const craftTierTag = (it.rarity !== 'unique' && (it.lootTier || 1) >= 2)
@@ -8753,7 +8778,7 @@ function renderItemCardHtml(it, opts = {}) {
     const meta = STAT_META[k] || { label: k.toUpperCase(), unit: '', role: 'Mod' };
     const sign = v > 0 ? '+' : '';
     const isBase = (k === baseKey && entries.length > 1 && it.rarity !== 'unique');
-    const isDesecrated = !!(it.desecratedMod && it.desecratedMod.stat === k && it.mods && !it.mods.some(m => m.stat === k));
+    const isDesecrated = Boolean(it.mods?.some(m => m && m.desecrated && m.stat === k) || (it.desecratedMod && it.desecratedMod.stat === k && it.mods && !it.mods.some(m => !m.desecrated && m.stat === k)));
     const tierTag = isDesecrated
       ? `<span class="text-[9px] font-mono px-1 rounded bg-emerald-950/90 border border-emerald-500/60 text-emerald-300">Desecrated</span>`
       : (it.rarity === 'magic' || it.rarity === 'rare') && !isBase

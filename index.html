@@ -283,6 +283,7 @@
       <span title="Transmutation" class="text-blue-400">🔷 Trans: <b id="hudTransmute">0</b></span>
       <span title="Alchemy" class="text-amber-400">🟠 Alch: <b id="hudAlchemy">0</b></span>
       <span title="Chaos" class="text-yellow-300">🟡 Chaos: <b id="hudChaos">0</b></span>
+      <span title="Vaal Orbs" class="text-red-400">🔴 Vaal: <b id="hudVaal">0</b></span>
       <span title="Uncut Skill Gems" class="text-cyan-300">💠 Gems: <b id="hudGem">0</b></span>
       <span title="Cast on Crit Copies" class="text-rose-300">⚡ CoC: <b id="hudCoC">0</b></span>
       <span title="Jeweller Orbs" class="text-slate-200">⚪<b id="hudJewelL">0</b> / 🔵<b id="hudJewelG">0</b> / 💎<b id="hudJewelP">0</b></span>
@@ -572,7 +573,7 @@
       <div class="flex justify-between items-center mb-3">
         <div>
           <h2 class="font-arpg text-xl font-bold text-emerald-300">🎒 CHARACTER, GEAR & CRAFTING BENCH</h2>
-          <p class="text-xs text-slate-400">Click an item to equip, or click <b>🔨 Craft</b> to modify affixes with Orbs (Transmute, Alchemy, Chaos, Exalted, Divine).</p>
+          <p class="text-xs text-slate-400">Click an item to equip, or click <b>🔨 Craft</b> to modify affixes with Orbs (Transmute, Alchemy, Chaos, Exalted, Divine, Vaal).</p>
         </div>
         <button onclick="closeModal()" class="arpg-btn rounded px-3 py-1 text-xs">✕ [ESC]</button>
       </div>
@@ -788,10 +789,85 @@ const CURRENCIES = {
   abyss_omen:       { id:'abyss_omen',       name:'Omen of Abyssal Echoes',  icon:'🌘', color:'#34d399', beam:'#10b981', tier:4 },
   legion_splinter:  { id:'legion_splinter',  name:'Timeless Splinter',       icon:'⚔️', color:'#f59e0b', beam:'#d97706', tier:3 },
   exalted:          { id:'exalted',          name:'Exalted Orb',             icon:'♦️', color:'#fb7185', beam:'#e11d48', tier:4 },
+  vaal:             { id:'vaal',             name:'Vaal Orb',                icon:'🔴', color:'#f87171', beam:'#dc2626', tier:4 },
   jeweller_greater: { id:'jeweller_greater', name:"Greater Jeweller's Orb",  icon:'🔵', color:'#60a5fa', beam:'#2563eb', tier:4 },
   divine:           { id:'divine',           name:'Divine Orb',              icon:'✦',  color:'#fff7ed', beam:'#fde047', tier:5 },
   jeweller_perfect: { id:'jeweller_perfect', name:"Perfect Jeweller's Orb",  icon:'💎', color:'#fef08a', beam:'#facc15', tier:5 },
   coc_gem:          { id:'coc_gem',          name:'Cast on Crit Support',    icon:'⚡', color:'#fb7185', beam:'#f43f5e', tier:5 }
+};
+
+const VAAL_DROP_WEIGHT = 8.0; // proposed (~3.3% of currency drops at base rarity)
+const VAAL_OUTCOMES = ['implicit', 'brick', 'none'];
+const VAAL_RING_IMPLICITS = [
+  { stat:'dmgPct',    min:15, max:25, weight:100 },
+  { stat:'res',       min:6,  max:10, weight:100 },
+  { stat:'critMulti', min:15, max:20, weight:80  },
+  { stat:'dotMulti',  min:10, max:15, weight:80  },
+  { stat:'iir',       min:15, max:25, weight:60  }
+];
+const VAAL_IMPLICIT_POOL = {
+  weapon: [
+    { stat:'dmgPct',     min:15, max:30, weight:100 },
+    { stat:'atkSpd',     min:5,  max:8,  weight:100 },
+    { stat:'critMulti',  min:20, max:30, weight:100 },
+    { stat:'aoe',        min:10, max:20, weight:80  },
+    { stat:'explodePct', min:5,  max:8,  weight:25  },
+    { stat:'skillLvl',   min:1,  max:1,  weight:15  },
+    { stat:'extraProj',  min:1,  max:1,  weight:10  }
+  ],
+  offhand: [
+    { stat:'es',       min:20, max:40, weight:100 },
+    { stat:'res',      min:6,  max:10, weight:100 },
+    { stat:'physDr',   min:3,  max:5,  weight:60  },
+    { stat:'dotMulti', min:10, max:15, weight:60  },
+    { stat:'skillLvl', min:1,  max:1,  weight:15  }
+  ],
+  helm: [
+    { stat:'hpPct',    min:4,  max:6,  weight:100 },
+    { stat:'hpRegen',  min:8,  max:14, weight:100 },
+    { stat:'dotMulti', min:10, max:15, weight:80  },
+    { stat:'resEff',   min:5,  max:10, weight:60  },
+    { stat:'skillLvl', min:1,  max:1,  weight:15  },
+    { stat:'maxPower', min:1,  max:1,  weight:10  }
+  ],
+  chest: [
+    { stat:'hpPct',    min:6,  max:10, weight:100 },
+    { stat:'dmgPct',   min:20, max:30, weight:80  },
+    { stat:'physDr',   min:3,  max:5,  weight:80  },
+    { stat:'res',      min:8,  max:12, weight:60  },
+    { stat:'skillLvl', min:1,  max:1,  weight:15  }
+  ],
+  gloves: [
+    { stat:'atkSpd',    min:6, max:10, weight:100 },
+    { stat:'crit',      min:1, max:2,  weight:80  },
+    { stat:'hpPct',     min:4, max:6,  weight:80  },
+    { stat:'projChain', min:1, max:1,  weight:20  },
+    { stat:'maxFrenzy', min:1, max:1,  weight:10  }
+  ],
+  boots: [
+    { stat:'speed',   min:8, max:12, weight:100 },
+    { stat:'hpPct',   min:4, max:6,  weight:80  },
+    { stat:'cdr',     min:5, max:8,  weight:60  },
+    { stat:'hpRegen', min:8, max:14, weight:60  },
+    { stat:'maxEnd',  min:1, max:1,  weight:10  }
+  ],
+  belt: [
+    { stat:'hpPct',  min:6,  max:10, weight:100 },
+    { stat:'aoe',    min:8,  max:10, weight:80  },
+    { stat:'cdr',    min:6,  max:10, weight:80  },
+    { stat:'atkSpd', min:6,  max:10, weight:60  },
+    { stat:'iir',    min:15, max:25, weight:60  }
+  ],
+  ring1: VAAL_RING_IMPLICITS,
+  ring2: VAAL_RING_IMPLICITS,
+  amulet: [
+    { stat:'speed',     min:8,  max:10, weight:80  },
+    { stat:'atkSpd',    min:8,  max:10, weight:100 },
+    { stat:'res',       min:8,  max:12, weight:80  },
+    { stat:'iir',       min:20, max:30, weight:60  },
+    { stat:'skillLvl',  min:1,  max:1,  weight:15  },
+    { stat:'extraProj', min:1,  max:1,  weight:10  }
+  ]
 };
 
 const ABYSSAL_MODS = {
@@ -1379,7 +1455,10 @@ const STAT_META = {
   frenzyOnHit:    { label:'Frenzy Charge on Hit Chance',         short:'Frenzy on Hit',     unit:'%',  role:'Suffix', base:10 },
   frenzyOnShatter:{ label:'Frenzy Charge on Shatter Chance',     short:'Frenzy on Shatter', unit:'%',  role:'Suffix', base:30 },
   powerOnCrit:    { label:'Power Charge on Crit Chance',         short:'Power on Crit',     unit:'%',  role:'Suffix', base:18 },
-  powerOnKill:    { label:'Power Charge on Kill Chance',         short:'Power on Kill',     unit:'%',  role:'Suffix', base:16 }
+  powerOnKill:    { label:'Power Charge on Kill Chance',         short:'Power on Kill',     unit:'%',  role:'Suffix', base:16 },
+  maxEnd:         { label:'to Maximum Endurance Charges',        short:'Max Endurance',     unit:'',   role:'Suffix', base:1  },
+  maxFrenzy:      { label:'to Maximum Frenzy Charges',           short:'Max Frenzy',        unit:'',   role:'Suffix', base:1  },
+  maxPower:       { label:'to Maximum Power Charges',            short:'Max Power',         unit:'',   role:'Suffix', base:1  }
 };
 
 // ============================================================================
@@ -2211,7 +2290,8 @@ const runtime = {
   inAbyssDepths: false,
   savedParentMap: null,
   depthsState: null,
-  _volleySeq: 0
+  _volleySeq: 0,
+  vaalConfirmPending: false
 };
 
 function createDefaultLeagueStats() {
@@ -2232,7 +2312,7 @@ function createNewSave(classId) {
     allocatedNodes: [0, cls.startNode],
     maxTierUnlocked: 1,
     currencies: {
-      gold: 350, transmute: 4, alchemy: 2, chaos: 2, exalted: 0, divine: 0,
+      gold: 350, transmute: 4, alchemy: 2, chaos: 2, exalted: 0, divine: 0, vaal: 0,
       uncut_gem: 1, jeweller_lesser: 1, jeweller_greater: 0, jeweller_perfect: 0,
       breach_splinter: 0, abyss_eye: 0, abyss_bone: 0, ancient_bone: 0, abyss_omen: 0, legion_splinter: 0, coc_gem: 0
     },
@@ -2272,7 +2352,7 @@ function createNewSave(classId) {
 function migrateSave(p) {
   const cls = CLASSES[p.classId] || CLASSES.berserker;
   const curDef = {
-    gold: 0, transmute: 0, alchemy: 0, chaos: 0, exalted: 0, divine: 0,
+    gold: 0, transmute: 0, alchemy: 0, chaos: 0, exalted: 0, divine: 0, vaal: 0,
     uncut_gem: 1, jeweller_lesser: 1, jeweller_greater: 0, jeweller_perfect: 0,
     breach_splinter: 0, abyss_eye: 0, abyss_bone: 0, ancient_bone: 0, abyss_omen: 0, legion_splinter: 0, coc_gem: 0
   };
@@ -2374,9 +2454,11 @@ function getItemIconHtml(it, sizeCls = 'w-11 h-11') {
   const bottomRightBadge = !ut && modCount > 0
     ? `<span class="absolute bottom-0.5 right-0.5 text-[8px] font-mono px-1 rounded bg-black/85 border border-slate-600 text-slate-200">${modCount}M</span>`
     : '';
-  return `<div class="relative ${sizeCls} shrink-0 rounded-lg overflow-hidden border bg-black/80 flex items-center justify-center rarity-${it.rarity}">
-    <img src="${src}" alt="${it.name}" class="w-full h-full object-cover" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" />
-    <span style="display:none" class="w-full h-full items-center justify-center text-lg">${fallback}</span>
+  const brickCls = it.bricked ? 'grayscale opacity-50' : '';
+  const borderCls = it.bricked ? 'border-slate-600' : '';
+  return `<div class="relative ${sizeCls} shrink-0 rounded-lg overflow-hidden border bg-black/80 flex items-center justify-center rarity-${it.rarity} ${borderCls}">
+    <img src="${src}" alt="${it.name}" class="w-full h-full object-cover ${brickCls}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" />
+    <span style="display:none" class="w-full h-full items-center justify-center text-lg ${brickCls}">${fallback}</span>
     ${topLeftBadge}${bottomRightBadge}
   </div>`;
 }
@@ -2482,6 +2564,18 @@ function rollAffixForSlot(slot, ilvl, excludeStats = [], lootTier = 1, classId =
   return { stat: tpl.stat, min, max, val };
 }
 
+function rollVaalImplicit(slot) {
+  const pool = VAAL_IMPLICIT_POOL[slot] || VAAL_IMPLICIT_POOL.weapon;
+  const totalW = pool.reduce((s, e) => s + e.weight, 0);
+  let r = Math.random() * totalW, tpl = pool[pool.length - 1];
+  for (let i = 0; i < pool.length; i++) {
+    r -= pool[i].weight;
+    if (r <= 0) { tpl = pool[i]; break; }
+  }
+  const val = tpl.min + Math.floor(Math.random() * (tpl.max - tpl.min + 1));
+  return { stat: tpl.stat, val, min: tpl.min, max: tpl.max, source: 'corruption' };
+}
+
 function rebuildItemStats(it) {
   if (!it) return;
   if (it.rarity === 'unique') return;
@@ -2498,6 +2592,9 @@ function rebuildItemStats(it) {
 
 function normalizeItem(it) {
   if (!it) return it;
+  if (!Array.isArray(it.implicits)) it.implicits = [];
+  if (typeof it.corrupted !== 'boolean') it.corrupted = false;
+  if (typeof it.bricked !== 'boolean') it.bricked = false;
   if (it.rarity === 'unique') {
     if (it.fx === 'mageblood' && (!Array.isArray(it.legacies) || it.legacies.length !== 4 || typeof it.legacyDupPct !== 'number')) {
       rollMagebloodLegacies(it);
@@ -2558,7 +2655,7 @@ function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts={}) {
     if (u.armor) st.armor = Math.round(u.armor * sc);
     if (u.eva) st.eva = Math.round(u.eva * sc);
     ['crit','critMulti','speed','atkSpd','leech','dmgPct','hpPct','aoe','res','iiq','iir','cdr','skillLvl','manaCost'].forEach(k => { if (u[k]) st[k] = u[k]; });
-    const item = { uid:'u_'+(itemUid++)+'_'+Math.random().toString(36).slice(2,6), name:u.name, slot:u.slot, rarity:'unique', utier:u.utier, ilvl, stats:st, fx:u.fx, affix:u.affix };
+    const item = { uid:'u_'+(itemUid++)+'_'+Math.random().toString(36).slice(2,6), name:u.name, slot:u.slot, rarity:'unique', utier:u.utier, ilvl, stats:st, fx:u.fx, affix:u.affix, implicits:[], corrupted:false, bricked:false };
     return normalizeItem(item);
   }
   const s = slot || EQUIP_SLOTS[Math.floor(Math.random()*EQUIP_SLOTS.length)];
@@ -2578,7 +2675,7 @@ function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts={}) {
   const pre = ['Fierce','Vampiric','Storm','Molten','Glacial','Blighted','Astral','Dread'];
   const base = { weapon:'Blade', offhand:'Aegis', helm:'Crown', chest:'Plate', gloves:'Gauntlets', boots:'Greaves', belt:'Sash', ring1:'Band', ring2:'Signet', amulet:'Talisman' };
   const name = rarity==='normal' ? `Iron ${base[s]}` : `${pre[Math.floor(Math.random()*pre.length)]} ${base[s]}`;
-  const item = { uid:'i_'+(itemUid++)+'_'+Math.random().toString(36).slice(2,6), name, slot:s, rarity, ilvl, lootTier, baseStat, mods, stats:{} };
+  const item = { uid:'i_'+(itemUid++)+'_'+Math.random().toString(36).slice(2,6), name, slot:s, rarity, ilvl, lootTier, baseStat, mods, implicits:[], corrupted:false, bricked:false, stats:{} };
   rebuildItemStats(item);
   return item;
 }
@@ -2601,10 +2698,8 @@ function getPlayerStats() {
   let endOnHit = 0, endOnKill = 0, frenzyOnKill = 0, frenzyOnHit = 0, frenzyOnShatter = 0, powerOnCrit = 0, powerOnKill = 0;
   const keystones = new Set(), uniques = new Set(), activeAuras = new Set();
 
-  EQUIP_SLOTS.forEach(s => {
-    const it = state.equipped[s]; if (!it) return;
-    if (it.fx) uniques.add(it.fx);
-    const x = it.stats || {};
+  const addItemStatMap = (x) => {
+    if (!x) return;
     hp+=x.hp||0; mp+=x.mp||0; es+=x.es||0; dmg+=x.dmg||0; crit+=x.crit||0; critMulti+=x.critMulti||0;
     speed+=x.speed||0; atkSpd+=x.atkSpd||0; leech+=x.leech||0; dmgPct+=x.dmgPct||0; hpPct+=x.hpPct||0;
     aoe+=x.aoe||0; res+=x.res||0; armor+=x.armor||0; eva+=x.eva||0; cdr+=x.cdr||0;
@@ -2617,6 +2712,21 @@ function getPlayerStats() {
     chargeDurPct+=x.chargeDurPct||0; endOnHit+=x.endOnHit||0; endOnKill+=x.endOnKill||0;
     frenzyOnKill+=x.frenzyOnKill||0; frenzyOnHit+=x.frenzyOnHit||0; frenzyOnShatter+=x.frenzyOnShatter||0;
     powerOnCrit+=x.powerOnCrit||0; powerOnKill+=x.powerOnKill||0;
+  };
+
+  EQUIP_SLOTS.forEach(s => {
+    const it = state.equipped[s]; if (!it || it.bricked) return;
+    if (it.fx) uniques.add(it.fx);
+    addItemStatMap(it.stats || {});
+    if (Array.isArray(it.implicits) && it.implicits.length) {
+      const impStats = {};
+      it.implicits.forEach(imp => {
+        if (imp && imp.stat && typeof imp.val === 'number') {
+          impStats[imp.stat] = (impStats[imp.stat] || 0) + imp.val;
+        }
+      });
+      addItemStatMap(impStats);
+    }
     if (it.fx === 'mageblood') {
       normalizeItem(it);
       const mb = getMagebloodSummary(it).stats;
@@ -3914,7 +4024,7 @@ const LOOT_FILTERS = {
   uber_strict: { id:'uber_strict', label:'UBER',     cls:'text-fuchsia-300', desc:'Endgame Uber Strict: T4+ Rares, T0-T2 Uniques, Exalt/Divine/Greater+ Jewellers/Gems/CoC/League only' }
 };
 const VERY_STRICT_HIDE_CUR = new Set(['gold', 'transmute', 'alchemy', 'chaos', 'jeweller_lesser']);
-const UBER_STRICT_SHOW_CUR = new Set(['exalted', 'divine', 'uncut_gem', 'jeweller_greater', 'jeweller_perfect', 'coc_gem', 'breach_splinter', 'abyss_eye', 'abyss_bone', 'ancient_bone', 'abyss_omen', 'legion_splinter']);
+const UBER_STRICT_SHOW_CUR = new Set(['exalted', 'divine', 'vaal', 'uncut_gem', 'jeweller_greater', 'jeweller_perfect', 'coc_gem', 'breach_splinter', 'abyss_eye', 'abyss_bone', 'ancient_bone', 'abyss_omen', 'legion_splinter']);
 
 function passesLootFilter(entry, filterId = (typeof state !== 'undefined' && state ? state.lootFilter : 'all')) {
   if (!entry) return false;
@@ -4112,7 +4222,8 @@ function dropLootAt(x, y, rarityBonus=1, opts={}) {
     const perfCut = divCut + 0.025 * (1 + (pb.gemDropBoost || 0) + (pb.perfJewelBoost || 0));
     const greatCut = perfCut + 0.36 * (1 + (pb.gemDropBoost || 0) + (pb.jewelDropBoost || 0));
     const exCut = greatCut + 28.0 * (1 + (pb.highCurBoost || 0));
-    const gemCut = exCut + 6.8 * (1 + (pb.gemDropBoost || 0));
+    const vaalCut = exCut + VAAL_DROP_WEIGHT;
+    const gemCut = vaalCut + 6.8 * (1 + (pb.gemDropBoost || 0));
     const lessCut = gemCut + 4.8 * (1 + (pb.gemDropBoost || 0) + (pb.jewelDropBoost || 0));
     const chaosCut = lessCut + 31.0 * (1 + (pb.chaosAlchBoost || 0));
     const alchCut = chaosCut + 36.0 * (1 + (pb.chaosAlchBoost || 0));
@@ -4122,6 +4233,7 @@ function dropLootAt(x, y, rarityBonus=1, opts={}) {
     else if (roll < perfCut)  { curId = 'jeweller_perfect'; amt = 1; triggerDivineAlert("💎 PERFECT JEWELLER'S ORB!", 'text-yellow-200'); }
     else if (roll < greatCut) { curId = 'jeweller_greater'; amt = 1; }
     else if (roll < exCut)    { curId = 'exalted'; amt = 1; }
+    else if (roll < vaalCut)  { curId = 'vaal'; amt = 1; }
     else if (roll < gemCut)   { curId = 'uncut_gem'; amt = 1; }
     else if (roll < lessCut)  { curId = 'jeweller_lesser'; amt = 1; }
     else if (roll < chaosCut) { curId = 'chaos'; amt = 1; }
@@ -7687,6 +7799,7 @@ const MINIMAP_CUR_COLORS = {
   jeweller_perfect: { shape:'star',   color:'#fde047', r:6 },
   coc_gem:          { shape:'star',   color:'#fb7185', r:6 },
   exalted:          { shape:'circle', color:'#fb7185', r:4.5 },
+  vaal:             { shape:'circle', color:'#f87171', r:4.5 },
   jeweller_greater: { shape:'circle', color:'#60a5fa', r:4.2 },
   uncut_gem:        { shape:'circle', color:'#38bdf8', r:4.0 },
   chaos:            { shape:'circle', color:'#facc15', r:3.8 },
@@ -7901,6 +8014,7 @@ function openModal(id) {
 }
 function closeModal() {
   runtime.modalOpen = null;
+  runtime.vaalConfirmPending = false;
   document.getElementById('modalBackdrop').classList.add('hidden');
   document.getElementById('modalBackdrop').classList.remove('flex');
   document.getElementById('itemTooltip').classList.add('hidden');
@@ -8408,6 +8522,7 @@ function setCoCSpell(sid, spellId) {
 // Inventory (10 Slots), Crafting Bench & Rich PoE-Style Hover Tooltip
 function selectCraftItem(loc, key) {
   runtime.craftTarget = { loc, key };
+  runtime.vaalConfirmPending = false;
   renderInvModal();
 }
 
@@ -8423,6 +8538,7 @@ function craftItem(orb) {
   const it = getCraftTargetItem();
   if (!it || (state.currencies[orb] || 0) < 1) return false;
   normalizeItem(it);
+  if (it.corrupted) return false;
   const baseMap = { weapon:'Blade', offhand:'Aegis', helm:'Crown', chest:'Plate', gloves:'Gauntlets', boots:'Greaves', belt:'Sash', ring1:'Band', ring2:'Signet', amulet:'Talisman' };
   const pre = ['Fierce','Vampiric','Storm','Molten','Glacial','Blighted','Astral','Dread'];
   const ilvl = it.ilvl || Math.max(1, state.level);
@@ -8502,12 +8618,55 @@ function craftItem(orb) {
       (it.mods || []).forEach(m => { m.val = m.min + Math.floor(Math.random() * (m.max - m.min + 1)); });
       rebuildItemStats(it);
     }
+  } else if (orb === 'vaal') {
+    state.currencies.vaal--;
+    it.corrupted = true;
+    const outcome = VAAL_OUTCOMES[Math.floor(Math.random() * VAAL_OUTCOMES.length)];
+    if (outcome === 'implicit') {
+      const imp = rollVaalImplicit(it.slot);
+      if (it.implicits.length === 0) it.implicits.push(imp);
+      else it.implicits[Math.floor(Math.random() * it.implicits.length)] = imp;
+      const meta = STAT_META[imp.stat];
+      showLootBanner(`🔴 VAAL CORRUPTION: +${imp.val}${meta?.unit || ''} ${meta?.short || imp.stat}!`, 'text-red-300');
+    } else if (outcome === 'brick') {
+      it.bricked = true;
+      const eqSlot = (runtime.craftTarget?.loc === 'eq' && state.equipped?.[runtime.craftTarget.key] === it)
+        ? runtime.craftTarget.key
+        : EQUIP_SLOTS.find(s => state.equipped?.[s] === it);
+      if (eqSlot) {
+        state.equipped[eqSlot] = null;
+        state.inventory.push(it);
+        runtime.craftTarget = { loc: 'inv', key: state.inventory.length - 1 };
+      }
+      showLootBanner(`🔴 VAAL CORRUPTION: ${it.name} was BRICKED and is now Unusable!`, 'text-rose-400');
+    } else {
+      showLootBanner(`🔴 VAAL CORRUPTION: ${it.name} was Corrupted with no effect.`, 'text-slate-300');
+    }
+    runtime.vaalConfirmPending = false;
   } else {
     return false;
   }
   audio.playDrop(CURRENCIES[orb].tier);
   hideTooltip(); updateHUD(); renderInvModal(); saveGame();
   return true;
+}
+
+function requestVaalConfirm() {
+  const it = getCraftTargetItem();
+  if (!it) return false;
+  normalizeItem(it);
+  if (it.corrupted || (state.currencies?.vaal || 0) < 1) return false;
+  runtime.vaalConfirmPending = true;
+  renderCraftBench();
+  return true;
+}
+function cancelVaalConfirm() {
+  runtime.vaalConfirmPending = false;
+  renderCraftBench();
+}
+function confirmVaalCraft() {
+  runtime.vaalConfirmPending = false;
+  return craftItem('vaal');
 }
 
 function rollDesecratedChoices(it, isAncient = false) {
@@ -8525,7 +8684,7 @@ function rollDesecratedChoices(it, isAncient = false) {
 
 function desecrateItem(useAncient = false) {
   const it = getCraftTargetItem();
-  if (!it || it.rarity !== 'rare' || it.desecratedMod || it.desecratedPending) return false;
+  if (!it || it.corrupted || it.rarity !== 'rare' || it.desecratedMod || it.desecratedPending) return false;
   const curKey = useAncient ? 'ancient_bone' : 'abyss_bone';
   if ((state.currencies?.[curKey] || 0) < 1) return false;
   state.currencies[curKey]--;
@@ -8539,7 +8698,7 @@ function desecrateItem(useAncient = false) {
 
 function rerollDesecratedChoices() {
   const it = getCraftTargetItem();
-  if (!it || !it.desecratedPending || (state.currencies?.abyss_omen || 0) < 1) return false;
+  if (!it || it.corrupted || !it.desecratedPending || (state.currencies?.abyss_omen || 0) < 1) return false;
   state.currencies.abyss_omen--;
   it.desecratedPending.choices = rollDesecratedChoices(it, !!it.desecratedPending.isAncient);
   it.desecratedPending.echoed = true;
@@ -8574,24 +8733,35 @@ function renderCraftBench() {
     return;
   }
   normalizeItem(it);
+  const isCorrupted = !!it.corrupted;
   const modCount = it.rarity === 'unique' ? Object.keys(it.stats || {}).length : (it.mods?.length || 0);
-  const canTrans = (it.rarity === 'normal' || it.rarity === 'magic') && (c.transmute || 0) >= 1;
-  const canAlch  = (it.rarity === 'normal' || it.rarity === 'magic') && (c.alchemy || 0) >= 1;
-  const canChaos = it.rarity === 'rare'   && (c.chaos || 0) >= 1;
-  const canEx    = it.rarity === 'rare'   && (it.mods?.length || 0) < 6 && (c.exalted || 0) >= 1;
-  const canDiv   = (it.rarity === 'rare' || it.rarity === 'unique') && (c.divine || 0) >= 1;
+  const canTrans = !isCorrupted && (it.rarity === 'normal' || it.rarity === 'magic') && (c.transmute || 0) >= 1;
+  const canAlch  = !isCorrupted && (it.rarity === 'normal' || it.rarity === 'magic') && (c.alchemy || 0) >= 1;
+  const canChaos = !isCorrupted && it.rarity === 'rare'   && (c.chaos || 0) >= 1;
+  const canEx    = !isCorrupted && it.rarity === 'rare'   && (it.mods?.length || 0) < 6 && (c.exalted || 0) >= 1;
+  const canDiv   = !isCorrupted && (it.rarity === 'rare' || it.rarity === 'unique') && (c.divine || 0) >= 1;
+  const canVaal  = !isCorrupted && (c.vaal || 0) >= 1;
+  if (!canVaal) runtime.vaalConfirmPending = false;
   const transLabel = it.rarity === 'magic' ? (modCount < 2 ? '🔷 Aug' : '🔷 Reroll') : '🔷 Trans';
   const transTip = it.rarity === 'magic' ? (modCount < 2 ? 'Add a 2nd Magic modifier' : 'Reroll Magic modifiers') : 'Upgrade Normal to Magic (1-2 mods)';
   const alchLabel = it.rarity === 'magic' ? '🟠 → Rare' : '🟠 Alch';
   const alchTip = it.rarity === 'magic' ? 'Upgrade Magic to Rare, keeping existing mods and adding +2 modifiers' : 'Upgrade Normal to Rare (4-5 mods)';
-  const modListHtml = it.rarity === 'unique'
-    ? (Object.entries(it.stats || {}).slice(0, 5).map(([k,v]) => `<div>• +${v} ${STAT_META[k]?.label || k}</div>`).join('') + (it.fx === 'mageblood' ? renderMagebloodLegacyHtml(it) : ''))
+  const implicitListHtml = (it.implicits || []).length
+    ? (it.implicits.map(imp => {
+        const meta = STAT_META[imp.stat];
+        const rangeTxt = imp.min !== imp.max ? ` <span class="text-[9.5px] text-slate-500">(${imp.min}–${imp.max})</span>` : '';
+        return `<div class="text-red-300 font-semibold">• +${imp.val}${meta?.unit || ''} ${meta?.label || imp.stat}${rangeTxt}</div>`;
+      }).join('') + '<div class="poe-divider"></div>')
+    : '';
+  const explicitListHtml = it.rarity === 'unique'
+    ? (Object.entries(it.stats || {}).slice(0, 5).map(([k,v]) => `<div>• +${v}${STAT_META[k]?.unit||''} ${STAT_META[k]?.label || k}</div>`).join('') + (it.fx === 'mageblood' ? renderMagebloodLegacyHtml(it) : ''))
     : ([...(it.baseStat ? [it.baseStat] : []), ...(it.mods || [])]).map((m, mi) =>
-        `<div class="${mi===0?'text-slate-200 font-semibold':'text-blue-200'}">• +${m.val} ${STAT_META[m.stat]?.label || m.stat} <span class="text-[9.5px] text-slate-500">(${m.min}–${m.max})</span></div>`
-      ).join('') + (it.desecratedMod ? `<div class="text-emerald-300 font-semibold">• +${it.desecratedMod.val} ${STAT_META[it.desecratedMod.stat]?.label || it.desecratedMod.stat} <span class="text-[9px] px-1 rounded bg-emerald-950/90 border border-emerald-500/50 text-emerald-300">Desecrated</span></div>` : '');
-  const canBone = it.rarity === 'rare' && !it.desecratedMod && !it.desecratedPending && (c.abyss_bone || 0) >= 1;
-  const canAncBone = it.rarity === 'rare' && !it.desecratedMod && !it.desecratedPending && (c.ancient_bone || 0) >= 1;
-  const canOmen = !!(it.desecratedPending && (c.abyss_omen || 0) >= 1);
+        `<div class="${mi===0?'text-slate-200 font-semibold':'text-blue-200'}">• +${m.val}${STAT_META[m.stat]?.unit||''} ${STAT_META[m.stat]?.label || m.stat} <span class="text-[9.5px] text-slate-500">(${m.min}–${m.max})</span></div>`
+      ).join('') + (it.desecratedMod ? `<div class="text-emerald-300 font-semibold">• +${it.desecratedMod.val}${STAT_META[it.desecratedMod.stat]?.unit||''} ${STAT_META[it.desecratedMod.stat]?.label || it.desecratedMod.stat} <span class="text-[9px] px-1 rounded bg-emerald-950/90 border border-emerald-500/50 text-emerald-300">Desecrated</span></div>` : '');
+  const modListHtml = implicitListHtml + explicitListHtml;
+  const canBone = !isCorrupted && it.rarity === 'rare' && !it.desecratedMod && !it.desecratedPending && (c.abyss_bone || 0) >= 1;
+  const canAncBone = !isCorrupted && it.rarity === 'rare' && !it.desecratedMod && !it.desecratedPending && (c.ancient_bone || 0) >= 1;
+  const canOmen = !isCorrupted && !!(it.desecratedPending && (c.abyss_omen || 0) >= 1);
   const wellHtml = it.rarity === 'rare' ? `
     <div class="mt-2 pt-2 border-t border-emerald-500/30 space-y-1.5">
       <div class="flex items-center justify-between text-[10px]">
@@ -8616,6 +8786,17 @@ function renderCraftBench() {
   const craftTierTag = (it.rarity !== 'unique' && (it.lootTier || 1) >= 2)
     ? ` <span style="color:${LOOT_TIERS[it.lootTier].color}">T${it.lootTier}</span>`
     : '';
+  const vaalConfirmHtml = (runtime.vaalConfirmPending && canVaal) ? `
+    <div class="mt-2 p-2 rounded border border-red-500/70 bg-red-950/55 space-y-1.5">
+      <div class="text-[10.5px] font-bold text-red-300">🔴 Corrupt ${it.name}?</div>
+      <div class="text-[10px] text-slate-200">This uses 1 Vaal Orb and cannot be undone (1/3 Implicit, 1/3 Bricked/Unusable, 1/3 No Effect).</div>
+      <div class="grid grid-cols-2 gap-1.5 text-[10px]">
+        <button onclick="confirmVaalCraft()" class="arpg-btn rounded py-1 font-bold text-red-300 border-red-500/80">🔴 Corrupt Item</button>
+        <button onclick="cancelVaalConfirm()" class="arpg-btn rounded py-1 font-semibold text-slate-300">Cancel</button>
+      </div>
+    </div>` : '';
+  const corruptedBannerHtml = isCorrupted ? `
+    <div class="mt-1.5 text-[10px] font-bold text-red-400 uppercase tracking-wider">Corrupted${it.bricked ? ' • Unusable (Bricked)' : ''} — Cannot be modified by orbs</div>` : '';
   box.innerHTML = `
     <div class="flex items-center justify-between mb-1.5">
       <span class="text-xs font-bold text-cyan-300">🔨 Crafting Bench</span>
@@ -8625,17 +8806,20 @@ function renderCraftBench() {
       ${getItemIconHtml(it, 'w-11 h-11')}
       <div class="min-w-0 flex-1">
         <div class="font-bold text-xs truncate rarity-${it.rarity}">${it.name}</div>
-        <div class="text-[10px] text-slate-400 uppercase">${it.slot} • iLvl ${it.ilvl||1}</div>
+        <div class="text-[10px] text-slate-400 uppercase">${it.slot} • iLvl ${it.ilvl||1}${isCorrupted ? ' • <span class="text-red-400 font-bold">Corrupted</span>' : ''}${it.bricked ? ' • <span class="text-rose-400 font-bold">Unusable</span>' : ''}</div>
       </div>
     </div>
-    <div class="text-[10.5px] space-y-0.5 mb-2 max-h-24 overflow-y-auto">${modListHtml || '<div class="text-slate-500 italic">No modifiers</div>'}</div>
+    <div class="text-[10.5px] space-y-0.5 mb-2 max-h-28 overflow-y-auto">${modListHtml || '<div class="text-slate-500 italic">No modifiers</div>'}</div>
     <div class="grid grid-cols-3 gap-1 text-[10px]">
       <button onclick="craftItem('transmute')" ${canTrans?'':'disabled'} title="${transTip}" class="arpg-btn rounded py-1 font-semibold text-blue-300">${transLabel} (${c.transmute||0})</button>
       <button onclick="craftItem('alchemy')"   ${canAlch?'':'disabled'}  title="${alchTip}" class="arpg-btn rounded py-1 font-semibold text-amber-300">${alchLabel} (${c.alchemy||0})</button>
       <button onclick="craftItem('chaos')"     ${canChaos?'':'disabled'} title="Reroll Rare modifiers" class="arpg-btn rounded py-1 font-semibold text-yellow-300">🟡 Chaos (${c.chaos||0})</button>
       <button onclick="craftItem('exalted')"   ${canEx?'':'disabled'}    title="Add 1 modifier to Rare (up to 6)" class="arpg-btn rounded py-1 font-semibold text-rose-300">♦️ Exalt (${c.exalted||0})</button>
-      <button onclick="craftItem('divine')"    ${canDiv?'':'disabled'}   title="Reroll modifier values" class="col-span-2 arpg-btn rounded py-1 font-semibold text-amber-100">✦ Divine Roll (${c.divine||0})</button>
+      <button onclick="craftItem('divine')"    ${canDiv?'':'disabled'}   title="Reroll modifier values" class="arpg-btn rounded py-1 font-semibold text-amber-100">✦ Divine (${c.divine||0})</button>
+      <button onclick="requestVaalConfirm()"   ${canVaal?'':'disabled'}  title="Corrupt item unpredictably (irreversible)" class="arpg-btn rounded py-1 font-semibold text-red-400 border-red-500/50">🔴 Vaal (${c.vaal||0})</button>
     </div>
+    ${vaalConfirmHtml}
+    ${corruptedBannerHtml}
     ${wellHtml}`;
 }
 
@@ -8647,7 +8831,7 @@ function renderInvModal() {
     return `<div onmouseenter="${it?`showTooltip(event, state.equipped['${s}'], {compare:false})`:''}" onmousemove="positionTooltip(event)" onmouseleave="hideTooltip()" class="bg-black/60 border rounded-lg p-1.5 text-[11px] flex items-center gap-1.5 ${isCraftSel?'ring-1 ring-cyan-400':''} ${it ? 'rarity-'+it.rarity : 'border-slate-700 text-slate-500'}">
       ${getItemIconHtml(it, 'w-9 h-9')}
       <div class="flex-1 min-w-0">
-        <div class="text-[8.5px] uppercase text-slate-400">${s}</div>
+        <div class="text-[8.5px] uppercase text-slate-400">${s}${it?.corrupted ? ' • <span class="text-red-400 font-bold">Corrupted</span>' : ''}</div>
         <div class="font-semibold truncate text-[10.5px]">${it ? it.name : 'Empty'}</div>
       </div>
       ${it ? `<button onclick="event.stopPropagation();selectCraftItem('eq','${s}')" title="Select for Crafting" class="arpg-btn rounded px-1 py-0.5 text-[10px]">🔨</button>` : ''}
@@ -8671,12 +8855,12 @@ function renderInvModal() {
         <div onclick="equipItem(${idx})" class="cursor-pointer flex items-center gap-2">
           ${getItemIconHtml(it, 'w-11 h-11')}
           <div class="min-w-0 flex-1">
-            <div class="text-[9px] uppercase text-slate-400">${it.slot} • iLvl ${it.ilvl||1}</div>
+            <div class="text-[9px] uppercase text-slate-400">${it.slot} • iLvl ${it.ilvl||1}${it.corrupted ? ' • <span class="text-red-400 font-bold">Corrupted</span>' : ''}${it.bricked ? ' • <span class="text-rose-400 font-bold">Unusable</span>' : ''}</div>
             <div class="font-semibold truncate text-[11px]">${it.name}</div>
           </div>
         </div>
         <div class="flex gap-1">
-          <button onclick="equipItem(${idx})" class="flex-1 arpg-btn rounded py-0.5 text-[10px] font-semibold text-emerald-200">Equip</button>
+          <button onclick="equipItem(${idx})" class="flex-1 arpg-btn rounded py-0.5 text-[10px] font-semibold ${it.bricked ? 'text-rose-400 opacity-75' : 'text-emerald-200'}">${it.bricked ? 'Unusable' : 'Equip'}</button>
           <button onclick="selectCraftItem('inv', ${idx})" class="arpg-btn rounded px-2 py-0.5 text-[10px] text-cyan-200">🔨</button>
         </div>
       </div>`;
@@ -8685,13 +8869,19 @@ function renderInvModal() {
 }
 
 function equipItem(idx) {
-  const it = state.inventory[idx]; if (!it) return;
+  const it = state.inventory[idx]; if (!it) return false;
+  if (it.bricked) {
+    showLootBanner(`🔴 ${it.name} is bricked and cannot be equipped!`, 'text-red-400');
+    return false;
+  }
+  runtime.vaalConfirmPending = false;
   let targetSlot = it.slot;
   if (targetSlot === 'ring1' && state.equipped.ring1 && !state.equipped.ring2) targetSlot = 'ring2';
   const old = state.equipped[targetSlot];
   state.equipped[targetSlot] = it; state.inventory.splice(idx, 1);
   if (old) state.inventory.push(old);
   hideTooltip(); renderInvModal(); updateHUD(); saveGame();
+  return true;
 }
 
 function positionTooltip(e) {
@@ -8743,11 +8933,36 @@ function renderMagebloodLegacyHtml(it) {
     </div>`;
 }
 
+function getItemEffectiveStats(it) {
+  if (!it || it.bricked) return {};
+  const st = { ...(it.stats || {}) };
+  if (Array.isArray(it.implicits)) {
+    it.implicits.forEach(imp => {
+      if (imp && imp.stat && typeof imp.val === 'number') {
+        st[imp.stat] = (st[imp.stat] || 0) + imp.val;
+      }
+    });
+  }
+  return st;
+}
+
 function renderItemCardHtml(it, opts = {}) {
   const { badgeLabel = null, compareTo = null, shopCost = null, hint = null } = opts;
   const sellVal = getSellValue(it);
   const entries = Object.entries(it.stats || {}).filter(([, v]) => v);
   const baseKey = it.slot === 'weapon' ? 'dmg' : it.slot === 'offhand' ? 'es' : 'hp';
+
+  const implicitsHtml = (Array.isArray(it.implicits) && it.implicits.length)
+    ? (it.implicits.map(imp => {
+        const meta = STAT_META[imp.stat] || { label: imp.stat.toUpperCase(), unit: '' };
+        const sign = imp.val > 0 ? '+' : '';
+        const rangeTag = imp.min !== undefined && imp.max !== undefined && imp.min !== imp.max
+          ? `<span class="text-[9px] font-mono text-slate-400">(${imp.min}–${imp.max})</span>` : '';
+        return `<div class="flex items-center justify-between gap-2 text-red-300 font-semibold">
+          <span>${sign}${imp.val}${meta.unit} ${meta.label}</span>${rangeTag}
+        </div>`;
+      }).join('') + '<div class="poe-divider"></div>')
+    : '';
 
   const affixRows = entries.map(([k, v]) => {
     const meta = STAT_META[k] || { label: k.toUpperCase(), unit: '', role: 'Mod' };
@@ -8767,10 +8982,12 @@ function renderItemCardHtml(it, opts = {}) {
 
   let deltaHtml = '';
   if (compareTo !== undefined && compareTo !== null) {
-    const allKeys = Array.from(new Set([...Object.keys(it.stats || {}), ...Object.keys(compareTo.stats || {})]));
+    const effIt = getItemEffectiveStats(it);
+    const effCmp = getItemEffectiveStats(compareTo);
+    const allKeys = Array.from(new Set([...Object.keys(effIt), ...Object.keys(effCmp)]));
     const diffs = allKeys.map(k => {
-      const a = (it.stats && it.stats[k]) || 0;
-      const b = (compareTo.stats && compareTo.stats[k]) || 0;
+      const a = effIt[k] || 0;
+      const b = effCmp[k] || 0;
       return { k, d: a - b };
     }).filter(x => x.d !== 0);
     if (diffs.length) {
@@ -8788,7 +9005,7 @@ function renderItemCardHtml(it, opts = {}) {
     } else {
       deltaHtml = `<div class="poe-divider"></div><div class="text-[10px] delta-same text-center">Identical stats to equipped</div>`;
     }
-  } else if (opts.emptySlotCompare) {
+  } else if (opts.emptySlotCompare && !it.bricked) {
     deltaHtml = `<div class="poe-divider"></div><div class="text-[10px] delta-up text-center font-semibold">▲ Slot Currently Empty (Pure Upgrade)</div>`;
   }
 
@@ -8815,10 +9032,12 @@ function renderItemCardHtml(it, opts = {}) {
       </div>
     </div>
     <div class="p-2.5 text-[11px] space-y-1">
+      ${implicitsHtml}
       ${affixRows || '<div class="text-slate-500 italic">No explicit modifiers</div>'}
       ${pendingBanner || ''}
       ${it.fx === 'mageblood' ? renderMagebloodLegacyHtml(it) : ''}
       ${it.affix ? `<div class="poe-divider"></div><div class="text-orange-300 font-semibold text-[11px]">★ ${it.affix}</div>` : ''}
+      ${it.corrupted ? `<div class="poe-divider"></div><div class="text-red-500 font-bold uppercase tracking-wider text-[10.5px]">Corrupted</div>${it.bricked ? `<div class="text-rose-400 font-semibold uppercase tracking-wider text-[10px]">Unusable</div>` : ''}` : ''}
       ${flavor ? `<div class="poe-divider"></div><div class="poe-flavor">${flavor}</div>` : ''}
       ${deltaHtml}
       <div class="poe-divider"></div>
@@ -9126,6 +9345,7 @@ function getSellValue(it) {
 }
 function sellItem(idx) {
   const it = state.inventory[idx]; if (!it) return;
+  runtime.vaalConfirmPending = false;
   const v = getSellValue(it); state.currencies.gold += v.gold;
   if (v.amt > 0) state.currencies[v.cur] = (state.currencies[v.cur]||0) + v.amt;
   state.inventory.splice(idx, 1);
@@ -11498,6 +11718,8 @@ function updateHUD() {
   document.getElementById('hudChaos').textContent = c.chaos || 0;
   document.getElementById('hudExalted').textContent = c.exalted || 0;
   document.getElementById('hudDivine').textContent = c.divine || 0;
+  const hudVaal = document.getElementById('hudVaal');
+  if (hudVaal) hudVaal.textContent = c.vaal || 0;
   document.getElementById('hudGem').textContent = c.uncut_gem || 0;
   document.getElementById('hudJewelL').textContent = c.jeweller_lesser || 0;
   document.getElementById('hudJewelG').textContent = c.jeweller_greater || 0;

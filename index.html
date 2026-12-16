@@ -291,6 +291,8 @@
       <span title="Preserved & Ancient Bones" class="text-lime-300">🦴 Bones: <b id="hudBones">0</b>/<b id="hudAncientBones">0</b></span>
       <span title="Omen of Abyssal Echoes" class="text-teal-300">🌘 Omen: <b id="hudAbyssOmen">0</b></span>
       <span title="Timeless Splinters" class="text-amber-300">⚔️ Legion: <b id="hudLegion">0</b></span>
+      <span title="Kalguuran Artifacts" class="text-sky-300">🏺 Artifacts: <b id="hudExpArtifact">0</b></span>
+      <span title="Exotic Coinage" class="text-cyan-200">🧭 Coinage: <b id="hudExpCoin">0</b></span>
     </div>
     <div class="flex flex-wrap gap-1 items-center">
       <button id="ritualTributeBtn" onclick="openModal('ritual')" class="hidden arpg-btn rounded-md px-2.5 py-0.5 text-[11px] font-bold text-rose-300 border-rose-500/70">🩸 Tribute: <b id="hudTribute">0</b> [G]</button>
@@ -326,6 +328,7 @@
           <button onclick="openModal('atlas')" class="arpg-btn rounded py-1 text-fuchsia-300 font-semibold">🌌 League Trees [L]</button>
           <button onclick="openModal('gacha')" class="arpg-btn rounded py-1 text-pink-300 font-semibold">✨ Pactspirits [B]</button>
           <button onclick="openModal('vendor')" class="arpg-btn rounded py-1 text-yellow-300 font-semibold">⚖️ Vendor [V]</button>
+          <button onclick="openModal('expedition')" class="col-span-2 arpg-btn rounded py-1 text-sky-300 font-semibold">🏺 Kalguuran Exchange [X]</button>
         </div>
       </div>
       <div>
@@ -645,7 +648,7 @@
       <div class="flex justify-between items-center mb-3 flex-wrap gap-2">
         <div>
           <h2 class="font-arpg text-xl font-bold text-fuchsia-300">🌌 LEAGUE MECHANICS SKILL TREES &amp; QUESTS [L]</h2>
-          <p class="text-xs text-slate-400">Fulfill Breach, Abyss, Ritual &amp; Legion Quests inside maps to earn League Passive Points.</p>
+          <p class="text-xs text-slate-400">Fulfill Breach, Abyss, Ritual, Legion &amp; Expedition Quests inside maps to earn League Passive Points.</p>
         </div>
         <button onclick="closeModal()" class="arpg-btn rounded px-3 py-1 text-xs">✕ [ESC]</button>
       </div>
@@ -655,6 +658,7 @@
           <button id="tabLeagueAbyss"  onclick="setLeagueTab('abyss')"  class="arpg-btn rounded px-3 py-1.5 text-xs font-bold text-emerald-300">🟢 Abyss</button>
           <button id="tabLeagueRitual" onclick="setLeagueTab('ritual')" class="arpg-btn rounded px-3 py-1.5 text-xs font-bold text-rose-300">🩸 Ritual</button>
           <button id="tabLeagueLegion" onclick="setLeagueTab('legion')" class="arpg-btn rounded px-3 py-1.5 text-xs font-bold text-amber-300">⚔️ Legion</button>
+          <button id="tabLeagueExpedition" onclick="setLeagueTab('expedition')" class="arpg-btn rounded px-3 py-1.5 text-xs font-bold text-sky-300">💣 Expedition</button>
         </div>
         <div class="flex items-center gap-2 text-xs">
           <span>Points: <b id="leaguePtsVal" class="text-amber-300 text-sm">0</b></span>
@@ -691,6 +695,25 @@
         </div>
       </div>
       <div id="ritualOfferGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+    </div>
+
+    <!-- KALGUURAN EXPEDITION EXCHANGE MODAL -->
+    <div id="modal-expedition" class="modal-box hidden arpg-panel rounded-xl max-w-4xl w-full p-5 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center mb-3 flex-wrap gap-2">
+        <div>
+          <h2 class="font-arpg text-xl font-bold text-sky-300">🏺 KALGUURAN EXPEDITION EXCHANGE [X]</h2>
+          <p class="text-xs text-slate-400">Barter Kalguuran Artifacts with Tujen, Gwennen &amp; Rog for currency stacks, Uniques &amp; Smart Rares. Use Exotic Coinage to refresh stock.</p>
+        </div>
+        <button onclick="closeModal()" class="arpg-btn rounded px-3 py-1 text-xs">✕ [ESC]</button>
+      </div>
+      <div class="flex items-center justify-between bg-black/50 border border-sky-500/35 rounded-lg px-3.5 py-2 mb-3 flex-wrap gap-2">
+        <div class="flex items-center gap-4 text-sm font-bold">
+          <span class="text-sky-200">Artifacts: <b id="expModalArtifacts" class="text-amber-300 font-mono text-base">0</b> 🏺</span>
+          <span class="text-cyan-200">Exotic Coinage: <b id="expModalCoinage" class="text-cyan-300 font-mono text-base">0</b> 🧭</span>
+        </div>
+        <button id="btnRerollExpedition" onclick="rerollExpeditionShop()" class="arpg-btn rounded px-3 py-1 text-xs font-semibold text-cyan-200">🧭 Refresh Stock (1 Exotic Coinage)</button>
+      </div>
+      <div id="expeditionOfferGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
     </div>
 
     <!-- PACTSPIRIT GACHA & DROP PETS MODAL -->
@@ -735,7 +758,7 @@
       <div id="gachaPetsView" class="hidden space-y-3">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div class="bg-black/50 border border-purple-500/40 rounded-xl p-3">
-            <div class="text-xs font-bold text-purple-300 mb-2">🌌 League Pactspirit Slots (3 Slots — Breach / Abyss / Ritual)</div>
+            <div class="text-xs font-bold text-purple-300 mb-2">🌌 League Pactspirit Slots (3 Slots — Breach / Abyss / Ritual / Legion / Expedition)</div>
             <div id="leaguePetSlots" class="grid grid-cols-3 gap-2"></div>
           </div>
           <div class="bg-black/50 border border-amber-500/40 rounded-xl p-3">
@@ -787,6 +810,8 @@ const CURRENCIES = {
   ancient_bone:     { id:'ancient_bone',     name:'Ancient Bone',            icon:'💀', color:'#bef264', beam:'#4ade80', tier:5 },
   abyss_omen:       { id:'abyss_omen',       name:'Omen of Abyssal Echoes',  icon:'🌘', color:'#34d399', beam:'#10b981', tier:4 },
   legion_splinter:  { id:'legion_splinter',  name:'Timeless Splinter',       icon:'⚔️', color:'#f59e0b', beam:'#d97706', tier:3 },
+  expedition_artifact: { id:'expedition_artifact', name:'Kalguuran Artifact', icon:'🏺', color:'#38bdf8', beam:'#0284c7', tier:3 },
+  expedition_coin:     { id:'expedition_coin',     name:'Exotic Coinage',     icon:'🧭', color:'#67e8f9', beam:'#0ea5e9', tier:4 },
   exalted:          { id:'exalted',          name:'Exalted Orb',             icon:'♦️', color:'#fb7185', beam:'#e11d48', tier:4 },
   jeweller_greater: { id:'jeweller_greater', name:"Greater Jeweller's Orb",  icon:'🔵', color:'#60a5fa', beam:'#2563eb', tier:4 },
   divine:           { id:'divine',           name:'Divine Orb',              icon:'✦',  color:'#fff7ed', beam:'#fde047', tier:5 },
@@ -918,6 +943,23 @@ const LEAGUE_TREES = {
     { id:'l_gen',  x:33, y:17, name:'Generals of Gold',  desc:'Every Legion guarantees a Timeless General Boss with Uniques.',links:['l_m5','l_ext','l_apex'], capstone:true, mod:{ legionGeneral:true } },
     { id:'l_rew',  x:67, y:17, name:'Stained Relics',    desc:'Sergeants & Hoards gain +1 Extra Reward & +25% T0/T1 odds.',  links:['l_ext','l_m6','l_apex'], capstone:true, mod:{ legionExtraReward:1, legionTierBoost:0.25 } },
     { id:'l_apex', x:50, y:7,  name:'Domain of Unending',desc:'+35% Legion Density, +1 Free Exalt/Divine bonus & +23% IIQ.', links:['l_gen','l_rew'],         capstone:true, mod:{ legionDensity:0.35, legionIiq:0.23, legionApex:true } }
+  ],
+  expedition: [
+    { id:'e_root', x:50, y:91, name:'Kalguuran Survey',    desc:'+15% Explosive Blast Radius & +15% Kalguuran Artifact drops.', links:['e_m1','e_m2'],                    mod:{ expeditionRadius:0.15, expeditionArtifacts:0.15 } },
+    { id:'e_m1',   x:35, y:79, name:'Blackpowder Kegs',    desc:'+1 Explosive Charge & +10% Blast Radius.',                    links:['e_root','e_exp1'],    minor:true, mod:{ expeditionExplosives:1, expeditionRadius:0.10 } },
+    { id:'e_m2',   x:65, y:79, name:'Buried Runes',        desc:'+20% Kalguuran Artifacts & +15% Expedition IIR.',             links:['e_root','e_art1'],    minor:true, mod:{ expeditionArtifacts:0.20, expeditionIir:0.15 } },
+    { id:'e_exp1', x:22, y:66, name:'Chain Detonation',    desc:'+2 Explosive Charges & +20% Blast Radius.',                   links:['e_m1','e_m3'],                    mod:{ expeditionExplosives:2, expeditionRadius:0.20 } },
+    { id:'e_art1', x:78, y:66, name:'Ancient Relics',      desc:'+35% Kalguuran Artifacts & +25% Exotic Coinage drops.',       links:['e_m2','e_m4'],                    mod:{ expeditionArtifacts:0.35, expeditionCoinage:0.25 } },
+    { id:'e_m3',   x:34, y:53, name:'Runic Pillars',       desc:'+1 extra Remnant Pillar per Expedition site.',                links:['e_exp1','e_runic','e_ext'], minor:true, mod:{ expeditionRemnants:1 } },
+    { id:'e_m4',   x:66, y:53, name:'Marked Coffers',      desc:'+2 Excavated Chest Markers per Expedition site.',             links:['e_art1','e_chest','e_ext'], minor:true, mod:{ expeditionChests:2 } },
+    { id:'e_runic',x:16, y:38, name:'Runic Awakening',     desc:'+2 Runic Skull Markers & +25% Expedition Pack Size.',         links:['e_m3','e_m5'],                    mod:{ expeditionRunicMarkers:2, expeditionPack:0.25 } },
+    { id:'e_ext',  x:50, y:43, name:'Second Dig Site',     desc:'+1 additional Expedition Excavation spawns in every map.',    links:['e_m3','e_m4','e_boss','e_bomb'], mod:{ extraExpeditions:1 } },
+    { id:'e_chest',x:84, y:38, name:"Tujen's Hoards",      desc:'Excavated Chests upgrade tier more often & drop +1 roll.',    links:['e_m4','e_m6'],                    mod:{ expeditionChestTier:0.35, expeditionChestRolls:1 } },
+    { id:'e_m5',   x:22, y:24, name:'Sunken Coinage',      desc:'+20% Expedition IIQ & +20% Exotic Coinage chance.',           links:['e_runic','e_boss'],   minor:true, mod:{ expeditionIiq:0.20, expeditionCoinage:0.20 } },
+    { id:'e_m6',   x:78, y:24, name:'Shrewd Barter',       desc:'-15% Kalguuran Exchange Artifact costs & +2 Shop Slots.',     links:['e_chest','e_bomb'],   minor:true, mod:{ expeditionDiscount:0.15, expeditionShopSlots:2 } },
+    { id:'e_boss', x:33, y:17, name:"Olroth's Awakening",  desc:'Final blast summons Olroth, Origin of the Fall with rich Unique & Coinage loot.', links:['e_m5','e_ext','e_apex'], capstone:true, mod:{ expeditionBoss:true } },
+    { id:'e_bomb', x:67, y:17, name:'Extreme Archaeology', desc:'Replaces the chain with 1 Colossal Explosive (370px blast) detonating the entire site!', links:['e_ext','e_m6','e_apex'], capstone:true, mod:{ expeditionBigBomb:true } },
+    { id:'e_apex', x:50, y:7,  name:'Heir of Kalguur',     desc:'Runic markers spawn double Rares, +35% T0/T1 Unique odds & +40% Artifacts.', links:['e_boss','e_bomb'], capstone:true, mod:{ expeditionDoubleRunic:true, expeditionTierBoost:0.35, expeditionArtifacts:0.40 } }
   ]
 };
 
@@ -961,7 +1003,45 @@ const LEAGUE_QUESTS = {
     { id:'lq_6', title:'Echoes of Karui',       desc:'Complete a Legion in Tier 5+ Map',        stat:'legionMaxTier',   target:5,   pts:2 },
     { id:'lq_7', title:'Regicide of Eras',      desc:'Defeat 2 Timeless General bosses',        stat:'legionGenerals',  target:2,   pts:2 },
     { id:'lq_8', title:'Unending Conflict',     desc:'Complete a Legion in Tier 10+ Map',       stat:'legionMaxTier',   target:10,  pts:2 }
+  ],
+  expedition: [
+    { id:'eq_1', title:'Light the Fuse',       desc:'Detonate 2 Expedition sites',             stat:'expeditionOpened',    target:2,  pts:1 },
+    { id:'eq_2', title:'Runic Excavator',      desc:'Slay 60 Expedition monsters',             stat:'expeditionKills',     target:60, pts:1 },
+    { id:'eq_3', title:'Unearthed Riches',     desc:'Open 6 Excavated Expedition Chests',      stat:'expeditionChests',    target:6,  pts:2 },
+    { id:'eq_4', title:'Remnant Scholar',      desc:'Detonate 10 Remnant Pillars',             stat:'expeditionRemnants',  target:10, pts:2 },
+    { id:'eq_5', title:'Kalguuran Trader',     desc:'Claim 3 offers from Kalguuran Exchange',  stat:'expeditionPurchases', target:3,  pts:2 },
+    { id:'eq_6', title:'Deep Excavation',      desc:'Complete an Expedition in Tier 5+ Map',   stat:'expeditionMaxTier',   target:5,  pts:2 },
+    { id:'eq_7', title:'Fall of Olroth',       desc:'Defeat Olroth, Origin of the Fall twice', stat:'expeditionBosses',    target:2,  pts:2 },
+    { id:'eq_8', title:'Sovereign of Kalguur', desc:'Complete an Expedition in Tier 10+ Map',  stat:'expeditionMaxTier',   target:10, pts:2 }
   ]
+};
+
+const EXPEDITION_DANGER_MODS = [
+  { id:'resist_fire',  name:'80% Less Fire Dmg Taken',            short:'-80% Fire Taken',  color:'#f97316', drElem:'fire',  drPct:0.80 },
+  { id:'resist_cold',  name:'80% Less Cold Dmg Taken',            short:'-80% Cold Taken',  color:'#7dd3fc', drElem:'cold',  drPct:0.80 },
+  { id:'resist_light', name:'80% Less Light Dmg Taken',           short:'-80% Light Taken', color:'#fde047', drElem:'light', drPct:0.80 },
+  { id:'resist_chaos', name:'80% Less Chaos Dmg Taken',           short:'-80% Chaos Taken', color:'#a855f7', drElem:'chaos', drPct:0.80 },
+  { id:'resist_phys',  name:'80% Less Phys Dmg Taken',            short:'-80% Phys Taken',  color:'#cbd5e1', drElem:'phys',  drPct:0.80 },
+  { id:'warded',       name:'Runic Ward (+35% ES, +20% HP)',      short:'Runic Ward',       color:'#38bdf8', esBonus:0.35,  hpBonus:0.20 },
+  { id:'crit_res',     name:'Runic Resilience (-65% Crit Dmg)',   short:'-65% Crit Dmg',    color:'#f43f5e', critDr:0.65 },
+  { id:'lethal',       name:'Kalguuran Fury (+35% Dmg, +20% Spd)',short:'+35% Fury',        color:'#ef4444', dmgBonus:0.35, spdBonus:0.20 }
+];
+
+const EXPEDITION_REWARD_MODS = [
+  { id:'pack_size',       name:'+35% Runic Pack Size',         short:'+35% Pack',     pack:0.35 },
+  { id:'iiq',             name:'+45% Expedition IIQ',          short:'+45% IIQ',      iiq:45 },
+  { id:'iir',             name:'+120% Expedition IIR',         short:'+120% IIR',     iir:120 },
+  { id:'artifacts',       name:'+50% Kalguuran Artifacts',     short:'+50% Artifacts',artifactMult:0.50 },
+  { id:'currency_chests', name:'Chests: +2 Currency Rolls',    short:'+2 Cur Rolls',  chestCurRolls:2 },
+  { id:'unique_runic',    name:'Runics: +60% Unique Odds',     short:'+60% Uniques',  uniqueBoost:0.60 },
+  { id:'coinage',         name:'+40% Exotic Coinage Chance',   short:'+40% Coinage',  coinChance:0.40 },
+  { id:'smart_rare',      name:'Chests: Guaranteed T3+ Rare',  short:'T3+ Chest Rare',smartRare:true }
+];
+
+const EXPEDITION_CHEST_TIERS = {
+  normal: { id:'normal', name:'Kalguuran Strongbox', icon:'📦', color:'#e2e8f0', rolls:2, artMin:2, artMax:4 },
+  rare:   { id:'rare',   name:'Runic Coffer',        icon:'🏺', color:'#facc15', rolls:4, artMin:4, artMax:7 },
+  relic:  { id:'relic',  name:'Ancient Relic Vault', icon:'💎', color:'#fb7185', rolls:6, artMin:7, artMax:12 }
 };
 
 const LEGION_REWARDS = {
@@ -1078,6 +1158,13 @@ const PACTSPIRITS = {
     mods:{ legionDensity:0.35, legionSplinter:0.45, legionTierBoost:0.30 },
     milestones:{ c2:'+2s Stasis Duration', c4:'+1 War Hoard', c6:'+1 Extra Legion Monolith in Maps' }
   },
+  freya_expedition: {
+    id:'freya_expedition', name:'Freya, Runic Demolitionist', title:'Expedition Pactspirit', category:'league', league:'expedition', rarity:'legendary',
+    desc:'+45% Kalguuran Artifacts, +25% Blast Radius & +30% Expedition T0/T1 Odds. C2:+1 Bomb & +20% Pack • C4:+2 Chests & +25% Coinage • C6:+1 Dig Site',
+    pal:{ hair:'#bae6fd', hairHi:'#e0f2fe', eyes:'#fbbf24', skin:'#fde8de', outfit:'#0f172a', accent:'#38bdf8', motif:'crown' },
+    mods:{ expeditionArtifacts:0.45, expeditionRadius:0.25, expeditionTierBoost:0.30 },
+    milestones:{ c2:'+1 Explosive & +20% Pack', c4:'+2 Chests & +25% Coinage', c6:'+1 Extra Expedition Site' }
+  },
   // Standard Legendary Drop Pactspirits (4 — also the 50/50 loss pool!)
   aurelia_unique: {
     id:'aurelia_unique', name:'Aurelia, Gilded Seraph', title:'Relic Hunter', category:'standard', rarity:'legendary',
@@ -1135,6 +1222,13 @@ const PACTSPIRITS = {
     pal:{ hair:'#d97706', hairHi:'#fde68a', eyes:'#fef08a', skin:'#fce8de', outfit:'#451a03', accent:'#f59e0b', motif:'ribbons' },
     mods:{ legionSplinter:0.25, legionDur:2 },
     milestones:{ c2:'+10% Legion Density', c4:'+1 Reward Sergeant', c6:'+1 War Hoard' }
+  },
+  astrid_expedition: {
+    id:'astrid_expedition', name:'Astrid, Kalguuran Scout', title:'Expedition Acolyte', category:'league', league:'expedition', rarity:'epic',
+    desc:'+25% Kalguuran Artifacts & +15% Blast Radius.',
+    pal:{ hair:'#d97706', hairHi:'#fde68a', eyes:'#38bdf8', skin:'#fde8de', outfit:'#1e293b', accent:'#22d3ee', motif:'ribbons' },
+    mods:{ expeditionArtifacts:0.25, expeditionRadius:0.15 },
+    milestones:{ c2:'+15% Expedition Pack', c4:'+1 Remnant Pillar', c6:'+2 Excavated Chests' }
   },
   pip_gold: {
     id:'pip_gold', name:'Pip, Gilded Neko', title:'Treasure Sprite', category:'standard', rarity:'epic',
@@ -2170,6 +2264,8 @@ const audio = {
   playBreachOpen(){ if (!this._canPlay('breach', 120)) return; this.playSubImpact(84, 34, 0.9, 0.24, 0, 'high'); this.playChoirPad([174.61, 207.65, 261.63], 1.1, 0.048, 0.02, 'high'); },
   playAbyssCrack(){ if (!this._canPlay('abyss', 120)) return; this.playSubImpact(96, 30, 0.75, 0.24, 0, 'high'); this.playNoise(0.24, 520, 0.9, 'lowpass', 0.14, 'high'); },
   playRitualBell(){ if (!this._canPlay('ritual', 120)) return; this.playSubImpact(92, 40, 0.85, 0.22, 0, 'high'); this.playChime(196, 1.5, 0.14, { wet:0.85, partial:2.41, priority:'high' }); this.playChime(293.66, 1.3, 0.10, { wet:0.85, delay:0.08, priority:'high' }); },
+  playExpeditionFuse(){ if (!this._canPlay('exp_fuse', 120)) return; this.playNoise(0.28, 2200, 1.4, 'bandpass', 0.10, 'high'); this.playChime(440, 0.45, 0.08, { wet:0.55, priority:'normal' }); },
+  playExpeditionBlast(){ if (!this._canPlay('exp_blast', 90)) return; this.playSubImpact(98, 28, 0.55, 0.28, 0, 'high'); this.playNoise(0.22, 420, 0.85, 'lowpass', 0.16, 'high'); this.playChime(329.63, 0.42, 0.07, { wet:0.50, delay:0.04, priority:'normal' }); },
   playAuraToggle(on){ if (!this._canPlay('aura', 60)) return; this.playChime(on ? 523.25 : 329.63, 0.28, 0.075, { wet:0.45, priority:'normal' }); },
   playGachaCharge(){ if (!this._canPlay('gcharge', 80)) return; this.playSubImpact(96, 38, 0.65, 0.19, 0, 'high'); [329.63, 440, 587.33].forEach((f,i)=>this.playChime(f, 0.75, 0.085, { wet:0.65, delay:i*0.09, priority:'high' })); },
   playGachaFakeout(){ if (!this._canPlay('gfake', 80)) return; this.playSubImpact(128, 42, 0.9, 0.24, 0, 'high'); this.playNoise(0.22, 2600, 1.2, 'highpass', 0.12, 'high'); [523.25, 659.25, 783.99, 1046.5].forEach((f,i)=>this.playChime(f, 1.1, 0.11, { wet:0.80, delay:0.08+i*0.07, priority:'high' })); }
@@ -2200,7 +2296,7 @@ const runtime = {
   targetEnemy: null,
   dummyDps: { dmg:0, timer:0, display:0, cocCount:0 },
   portalPos: null,
-  leagues: { breaches:[], abysses:[], rituals:[] },
+  leagues: { breaches:[], abysses:[], rituals:[], legions:[], expeditions:[] },
   ritual: { tribute:0, completed:0, activeAltarId:null, offerings:[], rerolls:0, freeRerolls:0 },
   activeLeagueTab: 'breach',
   activeSkillsTab: 'loadout',
@@ -2219,7 +2315,8 @@ function createDefaultLeagueStats() {
     breachOpened: 0, breachKills: 0, breachHands: 0, breachCompleted: 0, breachBosses: 0, breachMaxTier: 0,
     abyssTroves: 0, abyssKills: 0, abyssDepths: 0, abyssLiches: 0, abyssMaxTier: 0,
     ritualCompleted: 0, ritualKills: 0, ritualPurchases: 0, ritualTotalTribute: 0, ritualMaxTier: 0,
-    legionOpened: 0, legionBreakouts: 0, legionHoards: 0, legionCompleted: 0, legionKills: 0, legionGenerals: 0, legionMaxTier: 0
+    legionOpened: 0, legionBreakouts: 0, legionHoards: 0, legionCompleted: 0, legionKills: 0, legionGenerals: 0, legionMaxTier: 0,
+    expeditionOpened: 0, expeditionKills: 0, expeditionChests: 0, expeditionRemnants: 0, expeditionPurchases: 0, expeditionCompleted: 0, expeditionBosses: 0, expeditionMaxTier: 0
   };
 }
 
@@ -2234,7 +2331,7 @@ function createNewSave(classId) {
     currencies: {
       gold: 350, transmute: 4, alchemy: 2, chaos: 2, exalted: 0, divine: 0,
       uncut_gem: 1, jeweller_lesser: 1, jeweller_greater: 0, jeweller_perfect: 0,
-      breach_splinter: 0, abyss_eye: 0, abyss_bone: 0, ancient_bone: 0, abyss_omen: 0, legion_splinter: 0, coc_gem: 0
+      breach_splinter: 0, abyss_eye: 0, abyss_bone: 0, ancient_bone: 0, abyss_omen: 0, legion_splinter: 0, expedition_artifact: 0, expedition_coin: 0, coc_gem: 0
     },
     equipped: {
       weapon: makeItem('weapon', 'magic', 1), offhand: null,
@@ -2252,9 +2349,9 @@ function createNewSave(classId) {
     cocTriggers: { [cls.starter]: 'ice_nova' },
     unlockedAuras: { [cls.starterAura]: 1 },
     activeAuras: [cls.starterAura],
-    leagueTrees: { breach: [], abyss: [], ritual: [], legion: [] },
-    leaguePoints: { breach: 1, abyss: 1, ritual: 1, legion: 1 },
-    leagueProgress: { breach: 0, abyss: 0, ritual: 0, legion: 0 },
+    leagueTrees: { breach: [], abyss: [], ritual: [], legion: [], expedition: [] },
+    leaguePoints: { breach: 1, abyss: 1, ritual: 1, legion: 1, expedition: 1 },
+    leagueProgress: { breach: 0, abyss: 0, ritual: 0, legion: 0, expedition: 0 },
     leagueStats: createDefaultLeagueStats(),
     completedLeagueQuests: [],
     petsOwned: {},
@@ -2262,6 +2359,7 @@ function createNewSave(classId) {
     equippedStandardPets: [null, null, null],
     gacha: { featuredId: 'nyx_breach', pity: 0, guaranteedFeatured: false, totalPulls: 0 },
     deferredRituals: [],
+    expeditionShop: [],
     craftedMap: { biomeId: 'crypt', tier: 1, rarity: 'normal', mods: [] },
     shopStock: [],
     lootFilter: 'all',
@@ -2274,7 +2372,7 @@ function migrateSave(p) {
   const curDef = {
     gold: 0, transmute: 0, alchemy: 0, chaos: 0, exalted: 0, divine: 0,
     uncut_gem: 1, jeweller_lesser: 1, jeweller_greater: 0, jeweller_perfect: 0,
-    breach_splinter: 0, abyss_eye: 0, abyss_bone: 0, ancient_bone: 0, abyss_omen: 0, legion_splinter: 0, coc_gem: 0
+    breach_splinter: 0, abyss_eye: 0, abyss_bone: 0, ancient_bone: 0, abyss_omen: 0, legion_splinter: 0, expedition_artifact: 0, expedition_coin: 0, coc_gem: 0
   };
   p.currencies = { ...curDef, ...(p.currencies || {}) };
   let existingCoC = 0;
@@ -2290,11 +2388,12 @@ function migrateSave(p) {
   if (!p.dashLevels) p.dashLevels = { flame_dash: 1, leap_slam: 1, blink_arrow: 1, flicker: 1, phase_dash: 1 };
   if (!p.unlockedAuras) p.unlockedAuras = { [cls.starterAura]: 1 };
   if (!p.activeAuras) p.activeAuras = [cls.starterAura];
-  p.leagueTrees = { breach: [], abyss: [], ritual: [], legion: [], ...(p.leagueTrees || {}) };
-  p.leaguePoints = { breach: 1, abyss: 1, ritual: 1, legion: 1, ...(p.leaguePoints || {}) };
-  p.leagueProgress = { breach: 0, abyss: 0, ritual: 0, legion: 0, ...(p.leagueProgress || {}) };
+  p.leagueTrees = { breach: [], abyss: [], ritual: [], legion: [], expedition: [], ...(p.leagueTrees || {}) };
+  p.leaguePoints = { breach: 1, abyss: 1, ritual: 1, legion: 1, expedition: 1, ...(p.leaguePoints || {}) };
+  p.leagueProgress = { breach: 0, abyss: 0, ritual: 0, legion: 0, expedition: 0, ...(p.leagueProgress || {}) };
   p.leagueStats = { ...createDefaultLeagueStats(), ...(p.leagueStats || {}) };
   if (!Array.isArray(p.completedLeagueQuests)) p.completedLeagueQuests = [];
+  if (!Array.isArray(p.expeditionShop)) p.expeditionShop = [];
   if (!p.petsOwned) p.petsOwned = {};
   if (!p.equippedLeaguePets) p.equippedLeaguePets = [null, null, null];
   if (!p.equippedStandardPets) p.equippedStandardPets = [null, null, null];
@@ -2840,8 +2939,9 @@ function enterHideout() {
   runtime.props.push(
     { type:'map_device',    x:cx,     y:cy-115, label:'Map Device [M]' },
     { type:'vendor',        x:cx-220, y:cy-25,  label:'Vendor Shop [V]' },
-    { type:'well_of_souls', x:cx-220, y:cy+120, label:'Well of Souls [Desecrate]' },
-    { type:'dummy',         x:cx+220, y:cy-25,  label:'Target Dummy', hitShake:0 },
+    { type:'well_of_souls',   x:cx-220, y:cy+120, label:'Well of Souls [Desecrate]' },
+    { type:'expedition_camp', x:cx+220, y:cy+120, label:'Kalguuran Camp [X]' },
+    { type:'dummy',           x:cx+220, y:cy-25,  label:'Target Dummy', hitShake:0 },
     { type:'brazier',    x:cx-125, y:cy-155, seed:11, color:'#f59e0b' },
     { type:'brazier',    x:cx+125, y:cy-155, seed:23, color:'#f59e0b' },
     { type:'brazier',    x:cx-285, y:cy+85,  seed:37, color:'#f59e0b' },
@@ -2862,7 +2962,7 @@ function enterHideout() {
   document.getElementById('targetBarWrap').classList.add('hidden');
   const lpill = document.getElementById('leagueHudPill');
   if (lpill) lpill.classList.add('hidden');
-  runtime.leagues = { breaches:[], abysses:[], rituals:[], legions:[] };
+  runtime.leagues = { breaches:[], abysses:[], rituals:[], legions:[], expeditions:[] };
   runtime.ritual = { tribute:0, completed:0, activeAltarId:null, offerings:[], rerolls:0, freeRerolls:0 };
   runtime.inAbyssDepths = false;
   runtime.savedParentMap = null;
@@ -3002,7 +3102,7 @@ function generateEndgameMap(biome, tier, mods) {
   // Spawn PoE2 League Mechanics: Breach, Abyss, Ritual, Legion
   const lb = getLeagueBonuses();
   runtime.mapBlessedPets = []; // Standard Drop Pets are always active passively without map popup
-  runtime.leagues = { breaches:[], abysses:[], rituals:[], legions:[] };
+  runtime.leagues = { breaches:[], abysses:[], rituals:[], legions:[], expeditions:[] };
   runtime.ritual = { tribute:0, completed:0, activeAltarId:null, offerings:[], rerolls:0, freeRerolls:lb.ritualFreeRerolls, blessedPets:[] };
 
   const roomPool = rooms.slice(1).filter(r => r !== bossRoom).sort(() => Math.random() - 0.5);
@@ -3108,6 +3208,16 @@ function generateEndgameMap(biome, tier, mods) {
       brokenCount: 0, totalSpawned: 0, kills: 0, hoards: [],
       blessedPets: [], dropMult: 1
     });
+  }
+
+  const expeditionCount = 1 + (lb.extraExpeditions || 0);
+  for (let i = 0; i < expeditionCount; i++) {
+    const rm = takeRoom();
+    const exX = rm.cx * TILE_SIZE + 32, exY = rm.cy * TILE_SIZE + 32;
+    if (!isWalkable(exX, exY)) continue;
+    if (typeof createExpeditionSite === 'function') {
+      runtime.leagues.expeditions.push(createExpeditionSite(i + 1, exX, exY, lb));
+    }
   }
   runtime.totalMapMobs = runtime.enemies.length;
 
@@ -3591,6 +3701,14 @@ function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCombo=fal
   if (e.shock > 0) dmg *= 1.3;
   if (st.uniques.has('doomfletch')) dmg *= 1.45;
   if (e.mods && e.mods.some(m=>m.id==='armored') && elem==='phys') dmg *= 0.6;
+  if (e.expMods && e.expMods.length) {
+    const effElem = elem === 'poison' ? 'chaos' : elem;
+    for (const em of e.expMods) {
+      if (em.danger?.drElem === effElem) dmg *= (1 - (em.danger.drPct || 0.80));
+      if (isCrit && em.danger?.critDr) dmg *= (1 - em.danger.critDr * 0.55);
+    }
+    if (rawDmg > 0) dmg = Math.max(1, dmg);
+  }
   if (supps.includes('execute') && !e.isDummy && e.maxHp > 0 && e.hp < e.maxHp * 0.5) dmg *= 1.55;
   if (supps.includes('wind_burst')) runtime.player.windBurstT = 3.0;
 
@@ -3870,6 +3988,10 @@ function killEnemy(e) {
     const lgObj = runtime.leagues?.legions?.find(l => l.id === e.legionId);
     activePets = lgObj?.blessedPets || [];
     dropMult = lgObj?.dropMult || 1;
+  } else if (e.isExpedition && e.expeditionId) {
+    const exObj = runtime.leagues?.expeditions?.find(ex => ex.id === e.expeditionId);
+    activePets = exObj?.blessedPets || [];
+    dropMult = exObj?.dropMult || 1;
   }
 
   const lb = typeof getLeagueBonuses === 'function' ? getLeagueBonuses(activePets) : {};
@@ -3884,6 +4006,7 @@ function killEnemy(e) {
   if (e.isBreach) { extraIiq += (lb.breachIiq || 0) * 100; extraIir += (lb.breachIir || 0) * 100; }
   if (e.isAbyss && e.isLeagueBoss && lb.abyssApex) extraIir += 100;
   if (e.isLegion) { extraIiq += (lb.legionIiq || 0) * 100; extraIir += (lb.legionIir || 0) * 100; }
+  if (e.isExpedition) { extraIiq += (lb.expeditionIiq || 0) * 100 + (e.expIiq || 0); extraIir += (lb.expeditionIir || 0) * 100 + (e.expIir || 0); }
   const iiqMult = 1 + ((runtime.mode==='map'?runtime.mapStats.iiq:0) + st.iiq + extraIiq) / 100;
   const iirMult = 1 + ((runtime.mode==='map'?runtime.mapStats.iir:0) + st.iir + extraIir) / 100;
   const baseRolls = e.isBoss ? (1 + (Math.random() < 0.25 ? 1 : 0) + (pb.bossExtraRoll || 0))
@@ -3893,8 +4016,8 @@ function killEnemy(e) {
     : (Math.random() < 0.022 ? 1 : 0);
   const exactRolls = baseRolls * iiqMult * (1 + (pb.rollBonus || 0));
   const rolls = Math.floor(exactRolls) + (Math.random() < (exactRolls % 1) ? 1 : 0);
-  const dropSource = e.isBreach ? 'breach' : e.isAbyss ? 'abyss' : e.isLegion ? 'legion' : null;
-  const tierBoost = (pb.uniqueTierBoost || 0) + (e.isBreach ? (pb.breachTierBoost || 0) : 0) + (e.isLegion ? ((lb.legionTierBoost || 0) + (pb.legionTierBoost || 0)) : 0) + (e.isBoss ? 0.6 : (e.isLeagueBoss ? (lb.breachApex ? 1.2 : 0.8) : 0));
+  const dropSource = e.isBreach ? 'breach' : e.isAbyss ? 'abyss' : e.isLegion ? 'legion' : e.isExpedition ? 'expedition' : null;
+  const tierBoost = (pb.uniqueTierBoost || 0) + (e.isBreach ? (pb.breachTierBoost || 0) : 0) + (e.isLegion ? ((lb.legionTierBoost || 0) + (pb.legionTierBoost || 0)) : 0) + (e.isExpedition ? ((lb.expeditionTierBoost || 0) + (pb.expeditionTierBoost || 0) + (e.expUniqueBoost || 0)) : 0) + (e.isBoss ? 0.6 : (e.isLeagueBoss ? (lb.breachApex ? 1.2 : 0.8) : 0));
   const bossUniqBonus = e.isBoss ? (1 + (pb.bossUniqueBoost || 0)) : 1;
   for (let i=0; i<rolls; i++) {
     dropLootAt(e.x, e.y, (e.isBoss ? 2.0 : e.isLeagueBoss ? 1.8 : e.rarity==='rare' ? 1.35 : 1) * iirMult * bossUniqBonus, { source: dropSource, rarity: e.rarity, tierBoost, petIds: activePets, dropMult });
@@ -3914,7 +4037,7 @@ const LOOT_FILTERS = {
   uber_strict: { id:'uber_strict', label:'UBER',     cls:'text-fuchsia-300', desc:'Endgame Uber Strict: T4+ Rares, T0-T2 Uniques, Exalt/Divine/Greater+ Jewellers/Gems/CoC/League only' }
 };
 const VERY_STRICT_HIDE_CUR = new Set(['gold', 'transmute', 'alchemy', 'chaos', 'jeweller_lesser']);
-const UBER_STRICT_SHOW_CUR = new Set(['exalted', 'divine', 'uncut_gem', 'jeweller_greater', 'jeweller_perfect', 'coc_gem', 'breach_splinter', 'abyss_eye', 'abyss_bone', 'ancient_bone', 'abyss_omen', 'legion_splinter']);
+const UBER_STRICT_SHOW_CUR = new Set(['exalted', 'divine', 'uncut_gem', 'jeweller_greater', 'jeweller_perfect', 'coc_gem', 'breach_splinter', 'abyss_eye', 'abyss_bone', 'ancient_bone', 'abyss_omen', 'legion_splinter', 'expedition_artifact', 'expedition_coin']);
 
 function passesLootFilter(entry, filterId = (typeof state !== 'undefined' && state ? state.lootFilter : 'all')) {
   if (!entry) return false;
@@ -4089,6 +4212,16 @@ function dropLootAt(x, y, rarityBonus=1, opts={}) {
     if (amt > 1) spawnFloater(x, y - 22, `✨ ${amt}× ⚔️`, amt >= 3 ? '#f472b6' : '#fde047', amt >= 3);
     runtime.groundLoot.push({ kind:'currency', curId:'legion_splinter', amt, x, y, tx, ty, t:0 });
     recordDropFeed({ kind:'currency', curId:'legion_splinter', amt });
+    return;
+  }
+  if (opts.source === 'expedition' && Math.random() < (0.14 * (1 + (lb.expeditionArtifacts || 0)))) {
+    const coinCh = 0.08 * (1 + (lb.expeditionCoinage || 0));
+    const cid = Math.random() < coinCh ? 'expedition_coin' : 'expedition_artifact';
+    const amt = (cid === 'expedition_coin' ? 1 : (1 + Math.floor(Math.random() * 2))) * dropMult;
+    audio.playDrop(CURRENCIES[cid].tier);
+    if (dropMult > 1) spawnFloater(x, y - 22, `✨ ${dropMult}× ${CURRENCIES[cid].icon}`, dropMult >= 3 ? '#f472b6' : '#fde047', dropMult >= 3);
+    runtime.groundLoot.push({ kind:'currency', curId:cid, amt, x, y, tx, ty, t:0 });
+    recordDropFeed({ kind:'currency', curId:cid, amt });
     return;
   }
 
@@ -5517,6 +5650,37 @@ const SpriteBank = (() => {
       paintShadedPoly(g, [[-22,-4],[22,-4],[20,18],[-20,18]], '#78350f', '#fde047', 1.7);
       paintShadedPoly(g, [[-22,-4],[-16,-18],[16,-18],[22,-4]], '#92400e', '#fbbf24', 1.6);
       g.fillStyle = '#fef08a'; g.beginPath(); g.arc(0, -4, 4.5, 0, Math.PI*2); g.fill();
+    } else if (type === 'expedition_detonator') {
+      // Brass-and-oak Kalguuran powder detonator box with plunger handle
+      paintShadedPoly(g, [[-18,-6],[18,-6],[20,18],[-20,18]], '#451a03', '#fbbf24', 1.6);
+      paintShadedPoly(g, [[-12,-10],[12,-10],[14,-4],[-14,-4]], '#78350f', '#38bdf8', 1.4);
+      g.strokeStyle = '#cbd5e1'; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(0, -10); g.lineTo(0, -28); g.stroke();
+      paintShadedPoly(g, [[-11,-32],[11,-32],[11,-27],[-11,-27]], '#38bdf8', '#090b10', 1.4);
+    } else if (type === 'expedition_remnant') {
+      // Tall carved Kalguuran rune-pillar glowing cyan
+      paintShadedPoly(g, [[-16,14],[16,14],[22,26],[-22,26]], '#1e293b', '#38bdf8', 1.5);
+      paintShadedPoly(g, [[-11,-30],[0,-40],[11,-30],[13,14],[-13,14]], '#0f172a', '#67e8f9', 1.6);
+      g.strokeStyle = '#38bdf8'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(0, -24); g.lineTo(0, 4); g.moveTo(-6, -14); g.lineTo(6, -14); g.stroke();
+    } else if (type === 'expedition_skull') {
+      // Runic skull-on-pike excavation marker
+      paintShadedPoly(g, [[-2.5,-14],[2.5,-14],[3,22],[-3,22]], '#78350f', '#090b10', 1.2);
+      paintShadedPoly(g, [[-10,-28],[0,-35],[10,-28],[8,-12],[-8,-12]], '#cbd5e1', '#090b10', 1.5);
+      g.fillStyle = '#38bdf8'; g.fillRect(-5, -24, 3, 3.5); g.fillRect(2, -24, 3, 3.5);
+    } else if (type === 'expedition_chest') {
+      const col = variant === 'relic' ? '#fb7185' : variant === 'rare' ? '#facc15' : '#94a3b8';
+      paintShadedPoly(g, [[-18,-2],[18,-2],[16,16],[-16,16]], '#1e293b', col, 1.6);
+      paintShadedPoly(g, [[-18,-2],[-13,-14],[13,-14],[18,-2]], '#334155', col, 1.5);
+      g.fillStyle = col; g.beginPath(); g.arc(0, -2, 4, 0, Math.PI*2); g.fill();
+    } else if (type === 'expedition_camp') {
+      // Kalguuran archaeologist supply table & glowing runic lantern
+      paintShadedPoly(g, [[-34,4],[34,4],[38,24],[-38,24]], '#451a03', '#38bdf8', 1.7);
+      paintShadedPoly(g, [[-30,-16],[30,-16],[34,4],[-34,4]], '#0f172a', '#fbbf24', 1.6);
+      const lg = g.createRadialGradient(0, -24, 2, 0, -24, 16);
+      lg.addColorStop(0, '#e0f2fe'); lg.addColorStop(0.55, '#38bdf8'); lg.addColorStop(1, 'rgba(56,189,248,0)');
+      g.fillStyle = lg; g.beginPath(); g.arc(0, -24, 16, 0, Math.PI*2); g.fill();
+      paintShadedPoly(g, [[-7,-32],[7,-32],[5,-16],[-5,-16]], '#38bdf8', '#090b10', 1.3);
     }
 
     props.set(key, c);
@@ -6247,6 +6411,14 @@ const Engine3D = {
         const ring = new THREE.Mesh(new THREE.TorusGeometry(20, 2.2, 8, 24), new THREE.MeshStandardMaterial({ color: '#a3e635', emissive: '#22c55e', emissiveIntensity: 1.0 }));
         ring.position.y = 30; grp.add(ring);
         this.propObjs.push({ pr, grp, spin: ring });
+      } else if (pr.type === 'expedition_camp') {
+        const table = new THREE.Mesh(new THREE.BoxGeometry(44, 18, 26), new THREE.MeshStandardMaterial({ color: '#451a03', roughness: 0.65 }));
+        table.position.y = 9; table.castShadow = true; grp.add(table);
+        const crate = new THREE.Mesh(new THREE.BoxGeometry(16, 14, 16), new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.5, roughness: 0.4 }));
+        crate.position.set(-14, 24, 0); grp.add(crate);
+        const lantern = new THREE.Mesh(new THREE.OctahedronGeometry(8, 0), new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#0ea5e9', emissiveIntensity: 1.1 }));
+        lantern.position.set(12, 28, 0); grp.add(lantern);
+        this.propObjs.push({ pr, grp, spin: lantern });
       } else if (pr.type === 'abyss_chest') {
         const box = new THREE.Mesh(new THREE.BoxGeometry(24, 16, 18), new THREE.MeshStandardMaterial({ color: '#14532d', emissive: '#166534', emissiveIntensity: 0.45, metalness: 0.55, roughness: 0.35 }));
         box.position.y = 8; box.castShadow = true; grp.add(box);
@@ -6345,12 +6517,12 @@ const Engine3D = {
     const grp = new THREE.Group();
     const model = new THREE.Group();
     grp.add(model);
-    const col = e.isLegionHoard ? '#f59e0b' : e.isBoss ? '#f97316' : e.isLegion ? (e.legionFaction === 'karui' ? '#ef4444' : '#38bdf8') : e.isBreach ? '#c084fc' : e.isAbyss ? '#4ade80' : e.rarity === 'rare' ? '#facc15' : e.rarity === 'magic' ? '#60a5fa' : '#94a3b8';
+    const col = e.isLegionHoard ? '#f59e0b' : e.isBoss ? '#f97316' : e.isExpedition ? (e.isRunic ? '#38bdf8' : '#7dd3fc') : e.isLegion ? (e.legionFaction === 'karui' ? '#ef4444' : '#38bdf8') : e.isBreach ? '#c084fc' : e.isAbyss ? '#4ade80' : e.rarity === 'rare' ? '#facc15' : e.rarity === 'magic' ? '#60a5fa' : '#94a3b8';
     const sc = e.isBoss ? 2.15 : e.isLeagueBoss ? 1.55 : e.rarity === 'rare' ? 1.28 : 1.0;
     const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.42, metalness: 0.35, emissive: '#000000', emissiveIntensity: 0 });
     const boneMat = this._mat('mob_bone', () => new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.5 }));
     const darkMat = this._mat('mob_dark', () => new THREE.MeshStandardMaterial({ color: '#1e1b2e', roughness: 0.5, metalness: 0.5 }));
-    const eyeCol = e.isBoss ? '#fde047' : e.isLegion ? '#fbbf24' : e.isBreach ? '#f0abfc' : e.isAbyss ? '#86efac' : '#f43f5e';
+    const eyeCol = e.isBoss ? '#fde047' : e.isExpedition ? '#67e8f9' : e.isLegion ? '#fbbf24' : e.isBreach ? '#f0abfc' : e.isAbyss ? '#86efac' : '#f43f5e';
     const eyeMat = this._mat(`mob_eye_${eyeCol}`, () => new THREE.MeshBasicMaterial({ color: eyeCol }));
 
     const legs = [], wings = [];
@@ -6889,6 +7061,88 @@ const Engine3D = {
           hBeam.material.color.set('#fde047');
         });
       });
+
+      // EXPEDITION: Detonator Plinth, Fuse Chain, Blast Zones, Remnants, Runic Skulls & Chests
+      (runtime.leagues.expeditions || []).forEach(ex => {
+        if (Math.hypot(ex.x - p.x, ex.y - p.y) > 1350) return;
+        if (ex.state !== 'done') {
+          const isDorm = ex.state === 'dormant';
+          const pulse = 1 + Math.sin(t * 4.2 + ex.id) * 0.1;
+          placeDisc(ex.x, 2.0, ex.y, 34 * pulse, isDorm ? '#0284c7' : '#334155', 0.44);
+          placeRing(ex.x, 2.5, ex.y, 38 * pulse, isDorm ? '#38bdf8' : '#64748b', 0.92);
+          const detBox = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(unitBoxGeo, new THREE.MeshBasicMaterial({ color: '#fbbf24' })));
+          detBox.geometry = unitBoxGeo;
+          detBox.rotation.set(0, 0, 0);
+          detBox.scale.set(22, 18, 18);
+          detBox.position.set(ex.x, 10, ex.y);
+          detBox.material.color.set(isDorm ? '#f59e0b' : '#475569');
+          if (isDorm) {
+            const eBeam = this._ensurePoolMesh(this.beamMeshes, bCursor++, () => new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.46, side: THREE.DoubleSide })));
+            eBeam.scale.set(1.15, 130, 1.15);
+            eBeam.position.set(ex.x, 65, ex.y);
+            eBeam.material.color.set('#38bdf8');
+          }
+          let fx0 = ex.x, fz0 = ex.y;
+          (ex.explosives || []).forEach(ch => {
+            if (!ch.detonated) {
+              placeBeam3D(fx0, fz0, ch.x, ch.y, 4, 2.4, '#fbbf24', 0.68);
+              placeDisc(ch.x, 1.8, ch.y, ch.r, '#0284c7', 0.10);
+              placeRing(ch.x, 2.3, ch.y, ch.r, '#38bdf8', 0.55);
+              const keg = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(obeliskGeo, new THREE.MeshBasicMaterial({ color: '#fbbf24' })));
+              keg.geometry = obeliskGeo;
+              keg.rotation.set(0, 0, 0);
+              keg.scale.set(0.85, 0.45, 0.85);
+              keg.position.set(ch.x, 9, ch.y);
+              keg.material.color.set('#f59e0b');
+            }
+            fx0 = ch.x; fz0 = ch.y;
+          });
+        }
+        (ex.remnants || []).forEach(rm => {
+          if (rm.detonated) return;
+          placeRing(rm.x, 2.4, rm.y, 26, rm.danger?.color || '#38bdf8', 0.88);
+          const ob = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(obeliskGeo, new THREE.MeshBasicMaterial({ color: '#38bdf8' })));
+          ob.geometry = obeliskGeo;
+          ob.rotation.set(0, t * 0.6, 0);
+          ob.scale.set(0.95, 1.15, 0.95);
+          ob.position.set(rm.x, 22, rm.y);
+          ob.material.color.set(rm.danger?.color || '#38bdf8');
+        });
+        (ex.runicMarkers || []).forEach(rk => {
+          if (rk.unearthed) return;
+          const sk = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(crystalGeo, new THREE.MeshBasicMaterial({ color: '#67e8f9' })));
+          sk.geometry = crystalGeo;
+          sk.rotation.set(0, t * 1.4, 0);
+          sk.scale.set(0.75, 1.0, 0.75);
+          sk.position.set(rk.x, 18, rk.y);
+          sk.material.color.set('#67e8f9');
+        });
+        (ex.chests || []).forEach(ch => {
+          if (ch.opened) return;
+          const cMeta = EXPEDITION_CHEST_TIERS[ch.tier] || EXPEDITION_CHEST_TIERS.normal;
+          if (ch.unearthed) {
+            placeDisc(ch.x, 2.1, ch.y, 24, cMeta.color, 0.38);
+            placeRing(ch.x, 2.6, ch.y, 28, cMeta.color, 0.94);
+            const cBox = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(unitBoxGeo, new THREE.MeshBasicMaterial({ color: cMeta.color })));
+            cBox.geometry = unitBoxGeo;
+            cBox.rotation.set(0, 0.3, 0);
+            cBox.scale.set(20, 14, 15);
+            cBox.position.set(ch.x, 8, ch.y);
+            cBox.material.color.set(cMeta.color);
+            const cBeam = this._ensurePoolMesh(this.beamMeshes, bCursor++, () => new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: cMeta.color, transparent: true, opacity: 0.42, side: THREE.DoubleSide })));
+            cBeam.scale.set(0.85, 95, 0.85);
+            cBeam.position.set(ch.x, 48, ch.y);
+            cBeam.material.color.set(cMeta.color);
+          } else {
+            const flag = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(crystalGeo, new THREE.MeshBasicMaterial({ color: cMeta.color })));
+            flag.geometry = crystalGeo;
+            flag.rotation.set(0, 0, 0);
+            flag.scale.set(0.55, 0.95, 0.55);
+            flag.position.set(ch.x, 14, ch.y);
+            flag.material.color.set(cMeta.color);
+          }
+        });
+      });
     }
 
     // Abyssal Depths Subrealm Return-to-Map Portals
@@ -7037,6 +7291,24 @@ function render() {
           const rw = LEGION_REWARDS[h.rewardType] || LEGION_REWARDS.currency;
           const s = worldToScreen(h.x, h.y, 44);
           drawWorldLabel(s.x, s.y, `${rw.icon} War Hoard (${rw.label})`, rw.color);
+        });
+      });
+      (runtime.leagues.expeditions || []).forEach(ex => {
+        if (Math.hypot(ex.x - runtime.player.x, ex.y - runtime.player.y) > 950) return;
+        if (ex.state === 'dormant') {
+          const s = worldToScreen(ex.x, ex.y, 52);
+          drawWorldLabel(s.x, s.y, `💣 Expedition Detonator (Click / [F])`, '#38bdf8');
+        }
+        (ex.remnants || []).forEach(rm => {
+          if (rm.detonated) return;
+          const s = worldToScreen(rm.x, rm.y, 48);
+          drawWorldLabel(s.x, s.y, `🗿 ${rm.reward.short} | ${rm.danger.short}`, rm.danger.color);
+        });
+        (ex.chests || []).forEach(ch => {
+          if (!ch.unearthed || ch.opened) return;
+          const cm = EXPEDITION_CHEST_TIERS[ch.tier] || EXPEDITION_CHEST_TIERS.normal;
+          const s = worldToScreen(ch.x, ch.y, 40);
+          drawWorldLabel(s.x, s.y, `${cm.icon} ${cm.name} (Click / [F])`, cm.color);
         });
       });
     } else if (runtime.mode === 'hideout') {
@@ -7247,6 +7519,56 @@ function render() {
         drawWorldLabel(h.x, h.y - 36, `${rw.icon} War Hoard (${rw.label})`, rw.color);
       });
     });
+
+    // Kalguuran Expedition Sites (Auto-Chain Preview, Remnants, Runic Skulls & Chests)
+    (runtime.leagues.expeditions || []).forEach(ex => {
+      if (ex.state !== 'done') {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(251,191,36,0.75)'; ctx.lineWidth = 2.2;
+        ctx.setLineDash([7, 6]);
+        ctx.beginPath(); ctx.moveTo(ex.x, ex.y);
+        (ex.explosives || []).forEach(ch => ctx.lineTo(ch.x, ch.y));
+        ctx.stroke();
+        ctx.setLineDash([]);
+        (ex.explosives || []).forEach(ch => {
+          if (ch.detonated) return;
+          ctx.fillStyle = 'rgba(56,189,248,0.08)';
+          ctx.strokeStyle = 'rgba(56,189,248,0.58)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.arc(ch.x, ch.y, ch.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        });
+        ctx.restore();
+        if (ex.state === 'dormant') ctx.drawImage(SpriteBank.getGlow('#38bdf8', 0.45, 112), ex.x-56, ex.y-56);
+        const detSp = SpriteBank.getProp('expedition_detonator');
+        ctx.drawImage(detSp, ex.x - detSp.width/2, ex.y - detSp.height/2);
+        if (ex.state === 'dormant') drawWorldLabel(ex.x, ex.y - 42, '💣 Expedition Detonator (Click / [F])', '#38bdf8');
+      }
+      (ex.remnants || []).forEach(rm => {
+        if (rm.detonated) return;
+        const rSp = SpriteBank.getProp('expedition_remnant');
+        ctx.drawImage(rSp, rm.x - rSp.width/2, rm.y - rSp.height/2);
+        drawWorldLabel(rm.x, rm.y - 44, `🗿 ${rm.reward.short} | ${rm.danger.short}`, rm.danger.color);
+      });
+      (ex.runicMarkers || []).forEach(rk => {
+        if (rk.unearthed) return;
+        const sSp = SpriteBank.getProp('expedition_skull');
+        ctx.drawImage(sSp, rk.x - sSp.width/2, rk.y - sSp.height/2);
+      });
+      (ex.chests || []).forEach(ch => {
+        if (ch.opened) return;
+        const cm = EXPEDITION_CHEST_TIERS[ch.tier] || EXPEDITION_CHEST_TIERS.normal;
+        const cSp = SpriteBank.getProp('expedition_chest', ch.tier);
+        if (ch.unearthed) {
+          ctx.drawImage(SpriteBank.getGlow(cm.color, 0.45, 96), ch.x-48, ch.y-48);
+          ctx.drawImage(cSp, ch.x - cSp.width/2, ch.y - cSp.height/2);
+          drawWorldLabel(ch.x, ch.y - 34, `${cm.icon} ${cm.name}`, cm.color);
+        } else {
+          ctx.save(); ctx.globalAlpha = 0.65;
+          ctx.drawImage(cSp, ch.x - cSp.width/2, ch.y - cSp.height/2, cSp.width*0.75, cSp.height*0.75);
+          ctx.restore();
+        }
+      });
+    });
   }
 
   if (runtime.inAbyssDepths && runtime.depthsState) {
@@ -7303,6 +7625,11 @@ function render() {
       ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI*1.3); ctx.stroke();
       ctx.restore();
       drawWorldLabel(pr.x, pr.y-52, pr.label, '#4ade80');
+    } else if (pr.type === 'expedition_camp') {
+      ctx.drawImage(SpriteBank.getGlow('#38bdf8', 0.36, 144), pr.x-72, pr.y-72);
+      const sp = SpriteBank.getProp('expedition_camp');
+      ctx.drawImage(sp, pr.x-sp.width/2, pr.y-sp.height/2);
+      drawWorldLabel(pr.x, pr.y-48, pr.label, '#38bdf8');
     } else if (pr.type === 'abyss_chest') {
       const cm = (pr.chestType && ABYSS_CHEST_TYPES[pr.chestType]) || ABYSS_CHEST_TYPES.trove;
       if (!pr.opened) ctx.drawImage(SpriteBank.getGlow(cm.color, 0.45, 110), pr.x-55, pr.y-55);
@@ -7696,6 +8023,8 @@ const MINIMAP_CUR_COLORS = {
   abyss_omen:       { shape:'circle', color:'#34d399', r:4.5 },
   breach_splinter:  { shape:'circle', color:'#c084fc', r:3.6 },
   legion_splinter:  { shape:'circle', color:'#f59e0b', r:3.8 },
+  expedition_artifact: { shape:'circle', color:'#38bdf8', r:4.0 },
+  expedition_coin:     { shape:'circle', color:'#67e8f9', r:4.6 },
   jeweller_lesser:  { shape:'circle', color:'#e2e8f0', r:3.6 },
   alchemy:          { shape:'circle', color:'#fb923c', r:3.2 },
   transmute:        { shape:'circle', color:'#93c5fd', r:3.0 }
@@ -7761,6 +8090,7 @@ function renderMinimap() {
     runtime.leagues.abysses.forEach(a => { if (a.state!=='done') { miniCtx.fillStyle='#4ade80'; miniCtx.fillRect((a.headX/TILE_SIZE)*sc-2,(a.headY/TILE_SIZE)*sc-2,4,4); } });
     runtime.leagues.rituals.forEach(r => { if (r.state!=='done') { miniCtx.fillStyle='#fb7185'; miniCtx.fillRect((r.x/TILE_SIZE)*sc-2,(r.y/TILE_SIZE)*sc-2,4,4); } });
     (runtime.leagues.legions || []).forEach(l => { if (l.state!=='done') { miniCtx.fillStyle='#f59e0b'; miniCtx.fillRect((l.x/TILE_SIZE)*sc-2,(l.y/TILE_SIZE)*sc-2,4,4); } });
+    (runtime.leagues.expeditions || []).forEach(ex => { if (ex.state!=='done') { miniCtx.fillStyle='#38bdf8'; miniCtx.fillRect((ex.x/TILE_SIZE)*sc-2,(ex.y/TILE_SIZE)*sc-2,4,4); } });
   }
   if (runtime.inAbyssDepths && runtime.depthsState) {
     [runtime.depthsState.entrancePortal, runtime.depthsState.exitPortal].filter(Boolean).forEach(pt => {
@@ -7841,6 +8171,7 @@ function renderTabOverlay() {
     runtime.leagues.abysses.forEach(a => { if (a.state!=='done') ctx.fillText('🟢', ox+(a.headX/TILE_SIZE)*sc, oy+(a.headY/TILE_SIZE)*sc+4); });
     runtime.leagues.rituals.forEach(r => { if (r.state!=='done') ctx.fillText('🩸', ox+(r.x/TILE_SIZE)*sc, oy+(r.y/TILE_SIZE)*sc+4); });
     (runtime.leagues.legions || []).forEach(l => { if (l.state!=='done') ctx.fillText('⚔️', ox+(l.x/TILE_SIZE)*sc, oy+(l.y/TILE_SIZE)*sc+4); });
+    (runtime.leagues.expeditions || []).forEach(ex => { if (ex.state!=='done') ctx.fillText('💣', ox+(ex.x/TILE_SIZE)*sc, oy+(ex.y/TILE_SIZE)*sc+4); });
   }
   if (runtime.inAbyssDepths && runtime.depthsState) {
     ctx.font = '13px Inter'; ctx.textAlign = 'center';
@@ -7897,6 +8228,7 @@ function openModal(id) {
   if (id === 'vendor') renderVendorModal();
   if (id === 'atlas') renderAtlasModal();
   if (id === 'ritual') renderRitualModal();
+  if (id === 'expedition') renderExpeditionModal();
   if (id === 'gacha') renderGachaModal();
 }
 function closeModal() {
@@ -9357,9 +9689,14 @@ function getLeagueBonuses(activePetIds = null) {
     ritualSlots:0, ritualBoss:false, ritualHighTier:false, ritualApex:false,
     legionDensity:0, legionDur:0, legionBreakMult:0, legionSplinter:0, legionIir:0,
     legionHoards:0, legionExtraReward:0, extraLegions:0, legionSergeants:0,
-    legionGeneral:false, legionTierBoost:0, legionIiq:0, legionApex:false
+    legionGeneral:false, legionTierBoost:0, legionIiq:0, legionApex:false,
+    expeditionRadius:0, expeditionArtifacts:0, expeditionExplosives:0, expeditionIir:0,
+    expeditionIiq:0, expeditionCoinage:0, expeditionRemnants:0, expeditionChests:0,
+    expeditionRunicMarkers:0, expeditionPack:0, extraExpeditions:0, expeditionChestTier:0,
+    expeditionChestRolls:0, expeditionDiscount:0, expeditionShopSlots:0, expeditionBoss:false,
+    expeditionBigBomb:false, expeditionDoubleRunic:false, expeditionTierBoost:0
   };
-  ['breach','abyss','ritual','legion'].forEach(lk => {
+  ['breach','abyss','ritual','legion','expedition'].forEach(lk => {
     const alloc = state?.leagueTrees?.[lk] || [];
     (LEAGUE_TREES[lk] || []).forEach(n => {
       if (!alloc.includes(n.id) || !n.mod) return;
@@ -9423,8 +9760,8 @@ function recordLeagueQuestProgress(leagueKey, statKey, val = 1, mode = 'add') {
   if (!state || !LEAGUE_QUESTS[leagueKey]) return 0;
   if (!state.leagueStats) state.leagueStats = createDefaultLeagueStats();
   if (!Array.isArray(state.completedLeagueQuests)) state.completedLeagueQuests = [];
-  if (!state.leaguePoints) state.leaguePoints = { breach:1, abyss:1, ritual:1, legion:1 };
-  if (!state.leagueTrees) state.leagueTrees = { breach:[], abyss:[], ritual:[], legion:[] };
+  if (!state.leaguePoints) state.leaguePoints = { breach:1, abyss:1, ritual:1, legion:1, expedition:1 };
+  if (!state.leagueTrees) state.leagueTrees = { breach:[], abyss:[], ritual:[], legion:[], expedition:[] };
 
   const prev = Number(state.leagueStats[statKey] || 0);
   state.leagueStats[statKey] = mode === 'max' ? Math.max(prev, Number(val) || 0) : (prev + (Number(val) || 0));
@@ -9451,8 +9788,8 @@ function recordLeagueQuestProgress(leagueKey, statKey, val = 1, mode = 'add') {
 }
 
 function awardLeaguePoint(leagueKey, label) {
-  if (!state.leagueProgress) state.leagueProgress = { breach:0, abyss:0, ritual:0, legion:0 };
-  if (!state.leaguePoints) state.leaguePoints = { breach:1, abyss:1, ritual:1, legion:1 };
+  if (!state.leagueProgress) state.leagueProgress = { breach:0, abyss:0, ritual:0, legion:0, expedition:0 };
+  if (!state.leaguePoints) state.leaguePoints = { breach:1, abyss:1, ritual:1, legion:1, expedition:1 };
   state.leagueProgress[leagueKey] = (state.leagueProgress[leagueKey] || 0) + 1;
   showLootBanner(label, 'text-fuchsia-300');
 }
@@ -9685,6 +10022,433 @@ function openLegionHoard(lg, h) {
   return true;
 }
 
+function createExpeditionSite(id, cx, cy, lb = {}) {
+  const used = [{ x: cx, y: cy }];
+  const findSiteSpot = (minR, maxR, minSep = 54) => {
+    for (let tries = 0; tries < 24; tries++) {
+      const a = Math.random() * Math.PI * 2;
+      const d = minR + Math.random() * Math.max(20, maxR - minR);
+      const tx = cx + Math.cos(a) * d, ty = cy + Math.sin(a) * d;
+      if (isWalkable(tx, ty) && used.every(u => Math.hypot(u.x - tx, u.y - ty) >= minSep)) {
+        const pt = { x: tx, y: ty }; used.push(pt); return pt;
+      }
+    }
+    for (let tries = 0; tries < 16; tries++) {
+      const a = Math.random() * Math.PI * 2;
+      const d = 55 + Math.random() * 290;
+      const tx = cx + Math.cos(a) * d, ty = cy + Math.sin(a) * d;
+      if (isWalkable(tx, ty)) { const pt = { x: tx, y: ty }; used.push(pt); return pt; }
+    }
+    return { x: cx, y: cy };
+  };
+
+  const remCount = 3 + Math.round(lb.expeditionRemnants || 0);
+  const runicCount = 4 + Math.round(lb.expeditionRunicMarkers || 0);
+  const chestCount = 4 + Math.round(lb.expeditionChests || 0);
+
+  const remnants = [];
+  for (let i = 0; i < remCount; i++) {
+    const pos = findSiteSpot(85, 290, 62);
+    const danger = EXPEDITION_DANGER_MODS[Math.floor(Math.random() * EXPEDITION_DANGER_MODS.length)];
+    const reward = EXPEDITION_REWARD_MODS[Math.floor(Math.random() * EXPEDITION_REWARD_MODS.length)];
+    remnants.push({ id: i + 1, x: pos.x, y: pos.y, danger, reward, detonated: false });
+  }
+
+  const runicMarkers = [];
+  for (let i = 0; i < runicCount; i++) {
+    const pos = findSiteSpot(95, 330, 52);
+    runicMarkers.push({ id: i + 1, x: pos.x, y: pos.y, unearthed: false });
+  }
+
+  const chests = [];
+  const tierBoost = lb.expeditionChestTier || 0;
+  for (let i = 0; i < chestCount; i++) {
+    const pos = findSiteSpot(90, 330, 50);
+    const cr = Math.random();
+    const tier = cr < (0.12 + tierBoost * 0.25) ? 'relic' : cr < (0.45 + tierBoost * 0.40) ? 'rare' : 'normal';
+    chests.push({ id: i + 1, x: pos.x, y: pos.y, tier, unearthed: false, opened: false, modsSnapshot: [] });
+  }
+
+  const ex = {
+    id, x: cx, y: cy, state: 'dormant', // dormant -> detonating -> combat -> done
+    remnants, runicMarkers, chests, explosives: [],
+    activeMods: [], blastIdx: 0, blastTimer: 0, kills: 0,
+    blessedPets: [], dropMult: 1
+  };
+  planExpeditionChain(ex, lb);
+  return ex;
+}
+
+function planExpeditionChain(ex, lb = {}) {
+  if (!ex) return [];
+  const allTargets = [...(ex.remnants || []), ...(ex.runicMarkers || []), ...(ex.chests || [])];
+  if (lb.expeditionBigBomb) {
+    const r = Math.round(370 * (1 + (lb.expeditionRadius || 0)));
+    let mx = ex.x, my = ex.y;
+    if (allTargets.length) {
+      mx = allTargets.reduce((s, t) => s + t.x, 0) / allTargets.length;
+      my = allTargets.reduce((s, t) => s + t.y, 0) / allTargets.length;
+    }
+    ex.explosives = [{ idx: 0, x: mx, y: my, r, detonated: false }];
+    return ex.explosives;
+  }
+
+  const count = 5 + Math.round(lb.expeditionExplosives || 0);
+  const r = Math.round(145 * (1 + (lb.expeditionRadius || 0)));
+  const hitRem = new Set(), hitRun = new Set(), hitCh = new Set();
+  const chain = [];
+  let prevX = ex.x, prevY = ex.y;
+
+  for (let step = 0; step < count; step++) {
+    const candidates = [];
+    (ex.remnants || []).forEach(rm => { if (!hitRem.has(rm.id)) candidates.push({ x: rm.x, y: rm.y }); });
+    (ex.runicMarkers || []).forEach(rk => { if (!hitRun.has(rk.id)) candidates.push({ x: rk.x, y: rk.y }); });
+    (ex.chests || []).forEach(ch => { if (!hitCh.has(ch.id)) candidates.push({ x: ch.x, y: ch.y }); });
+    if (!candidates.length) break;
+
+    let bestPt = candidates[0], bestScore = -1;
+    const remBonus = step < 3 ? 28 : 14; // Prioritize Remnants early so buffs cascade!
+    for (const c of candidates) {
+      let score = 0;
+      (ex.remnants || []).forEach(rm => { if (!hitRem.has(rm.id) && Math.hypot(rm.x - c.x, rm.y - c.y) <= r) score += remBonus; });
+      (ex.runicMarkers || []).forEach(rk => { if (!hitRun.has(rk.id) && Math.hypot(rk.x - c.x, rk.y - c.y) <= r) score += 10; });
+      (ex.chests || []).forEach(ch => {
+        if (!hitCh.has(ch.id) && Math.hypot(ch.x - c.x, ch.y - c.y) <= r) score += (ch.tier === 'relic' ? 14 : ch.tier === 'rare' ? 10 : 7);
+      });
+      const distPenalty = Math.hypot(c.x - prevX, c.y - prevY) * 0.015;
+      const total = score - distPenalty;
+      if (total > bestScore) { bestScore = total; bestPt = c; }
+    }
+
+    (ex.remnants || []).forEach(rm => { if (Math.hypot(rm.x - bestPt.x, rm.y - bestPt.y) <= r) hitRem.add(rm.id); });
+    (ex.runicMarkers || []).forEach(rk => { if (Math.hypot(rk.x - bestPt.x, rk.y - bestPt.y) <= r) hitRun.add(rk.id); });
+    (ex.chests || []).forEach(ch => { if (Math.hypot(ch.x - bestPt.x, ch.y - bestPt.y) <= r) hitCh.add(ch.id); });
+    chain.push({ idx: step, x: bestPt.x, y: bestPt.y, r, detonated: false });
+    prevX = bestPt.x; prevY = bestPt.y;
+  }
+  ex.explosives = chain;
+  return chain;
+}
+
+function aggregateExpeditionMods(modsList = []) {
+  const res = { pack:0, iiq:0, iir:0, artifactMult:0, uniqueBoost:0, coinChance:0, hpBonus:0, esBonus:0, dmgBonus:0, spdBonus:0, chestCurRolls:0, smartRare:false };
+  for (const m of modsList) {
+    if (!m) continue;
+    const rw = m.reward || {}, dg = m.danger || {};
+    if (rw.pack) res.pack += rw.pack;
+    if (rw.iiq) res.iiq += rw.iiq;
+    if (rw.iir) res.iir += rw.iir;
+    if (rw.artifactMult) res.artifactMult += rw.artifactMult;
+    if (rw.uniqueBoost) res.uniqueBoost += rw.uniqueBoost;
+    if (rw.coinChance) res.coinChance += rw.coinChance;
+    if (rw.chestCurRolls) res.chestCurRolls += rw.chestCurRolls;
+    if (rw.smartRare) res.smartRare = true;
+    if (dg.hpBonus) res.hpBonus += dg.hpBonus;
+    if (dg.esBonus) res.esBonus += dg.esBonus;
+    if (dg.dmgBonus) res.dmgBonus += dg.dmgBonus;
+    if (dg.spdBonus) res.spdBonus += dg.spdBonus;
+  }
+  return res;
+}
+
+function activateExpedition(ex) {
+  if (!ex || ex.state !== 'dormant') return false;
+  const proc = (typeof rollLeagueDropProc === 'function') ? rollLeagueDropProc('expedition', ex.x, ex.y) : { mult: 1, pets: [] };
+  ex.blessedPets = proc.pets;
+  ex.dropMult = proc.mult;
+  const exLb = getLeagueBonuses(ex.blessedPets);
+  planExpeditionChain(ex, exLb);
+  ex.state = 'detonating';
+  ex.blastIdx = 0;
+  ex.blastTimer = 0.25;
+  ex.activeMods = [];
+  recordLeagueQuestProgress('expedition', 'expeditionOpened', 1);
+  audio.playExpeditionFuse();
+  showLootBanner(
+    ex.dropMult > 1 ? `💣 EXPEDITION DETONATING! (${ex.dropMult}× ALL DROPS!)` : `💣 EXPEDITION CHAIN IGNITED! (${ex.explosives.length} Charge${ex.explosives.length>1?'s':''})`,
+    'text-sky-300'
+  );
+  updateHUD(); saveGame();
+  return true;
+}
+
+function detonateExpeditionCharge(ex, chargeIdx) {
+  const ch = ex?.explosives?.[chargeIdx];
+  if (!ch || ch.detonated) return false;
+  ch.detonated = true;
+  const exLb = getLeagueBonuses(ex.blessedPets || []);
+
+  runtime.effects.push({ type:'slam', x:ch.x, y:ch.y, r:ch.r, life:0.36, maxLife:0.36, color:'#38bdf8' });
+  runtime.effects.push({ type:'nova', x:ch.x, y:ch.y, r:ch.r * 0.78, life:0.28, maxLife:0.28, color:'#fbbf24' });
+  spawnParticles(ch.x, ch.y, '#38bdf8', 18);
+  runtime.cam.shake = Math.max(runtime.cam.shake, 7);
+  audio.playExpeditionBlast();
+
+  // 1) Activate Remnants caught in blast FIRST so their buffs apply to this & all later blasts
+  (ex.remnants || []).forEach(rm => {
+    if (rm.detonated || Math.hypot(rm.x - ch.x, rm.y - ch.y) > ch.r) return;
+    rm.detonated = true;
+    ex.activeMods.push({ danger: rm.danger, reward: rm.reward });
+    recordLeagueQuestProgress('expedition', 'expeditionRemnants', 1);
+    spawnFloater(rm.x, rm.y - 34, `🗿 ${rm.reward.short} • ${rm.danger.short}`, rm.danger.color, true);
+  });
+
+  const cum = aggregateExpeditionMods(ex.activeMods);
+  const dangerBadges = [];
+  const seenDanger = new Set();
+  for (const m of ex.activeMods) {
+    if (m.danger && !seenDanger.has(m.danger.id)) {
+      seenDanger.add(m.danger.id);
+      dangerBadges.push({ id: 'exp_' + m.danger.id, name: m.danger.short, color: m.danger.color });
+    }
+  }
+  const applyExpBuffs = (mob) => {
+    if (cum.hpBonus > 0) { mob.hp *= (1 + cum.hpBonus); mob.maxHp *= (1 + cum.hpBonus); }
+    if (cum.esBonus > 0) { const addEs = mob.maxHp * cum.esBonus; mob.es += addEs; mob.maxEs += addEs; }
+    if (cum.dmgBonus > 0) mob.dmg *= (1 + cum.dmgBonus);
+    if (cum.spdBonus > 0) mob.speed *= (1 + cum.spdBonus);
+    if (dangerBadges.length) mob.mods = [...(mob.mods || []), ...dangerBadges.slice(0, 4)];
+  };
+
+  // 2) Unearth Runic Skull Markers
+  (ex.runicMarkers || []).forEach(rk => {
+    if (rk.unearthed || Math.hypot(rk.x - ch.x, rk.y - ch.y) > ch.r) return;
+    rk.unearthed = true;
+    const packCnt = Math.max(3, Math.round((5 + Math.random() * 2) * (1 + (exLb.expeditionPack || 0) + cum.pack)));
+    const rareCnt = exLb.expeditionDoubleRunic ? 2 : 1;
+    const tagBase = {
+      isExpedition: true, expeditionId: ex.id,
+      expMods: ex.activeMods.map(m => m),
+      expIiq: cum.iiq, expIir: cum.iir, expUniqueBoost: cum.uniqueBoost, expCoinChance: cum.coinChance
+    };
+    for (let k = 0; k < packCnt; k++) {
+      const a = (k / packCnt) * Math.PI * 2 + Math.random() * 0.3;
+      const d = 18 + Math.random() * 44;
+      let sx = rk.x + Math.cos(a) * d, sy = rk.y + Math.sin(a) * d;
+      if (!isWalkable(sx, sy)) { sx = rk.x; sy = rk.y; }
+      const isR = k < rareCnt;
+      const rar = isR ? 'rare' : (k < rareCnt + 2 ? 'magic' : 'normal');
+      const mt = isR ? 'juggernaut' : ['vanguard','archer','cultist','stalker'][k % 4];
+      const mob = spawnLeagueMob(sx, sy, mt, rar, {
+        ...tagBase,
+        isRunic: isR,
+        customName: isR ? 'Runic Kalguuran Champion' : undefined
+      });
+      applyExpBuffs(mob);
+    }
+  });
+
+  // 3) Unearth Chests (snapshotting cumulative Remnants active at the moment of excavation!)
+  (ex.chests || []).forEach(chest => {
+    if (chest.unearthed || Math.hypot(chest.x - ch.x, chest.y - ch.y) > ch.r) return;
+    chest.unearthed = true;
+    chest.modsSnapshot = ex.activeMods.map(m => m);
+    const cMeta = EXPEDITION_CHEST_TIERS[chest.tier] || EXPEDITION_CHEST_TIERS.normal;
+    spawnFloater(chest.x, chest.y - 26, `${cMeta.icon} UNEARTHED!`, cMeta.color, false);
+  });
+
+  // 4) Final Blast: Chance / Capstone to summon Olroth, Origin of the Fall
+  if (chargeIdx === ex.explosives.length - 1 && (exLb.expeditionBoss || Math.random() < 0.22)) {
+    const bx = isWalkable(ch.x, ch.y) ? ch.x : ex.x;
+    const by = isWalkable(ch.x, ch.y) ? ch.y : ex.y;
+    const olroth = spawnLeagueMob(bx, by, 'juggernaut', 'rare', {
+      isExpedition: true, expeditionId: ex.id, isRunic: true, isLeagueBoss: true, isExpeditionBoss: true,
+      expMods: ex.activeMods.map(m => m), expIiq: cum.iiq, expIir: cum.iir,
+      expUniqueBoost: cum.uniqueBoost + 0.5, expCoinChance: cum.coinChance + 0.5,
+      customName: 'Olroth, Origin of the Fall'
+    });
+    applyExpBuffs(olroth);
+    spawnFloater(bx, by - 44, '👑 OLROTH AWAKENED!', '#38bdf8', true);
+    showLootBanner('👑 OLROTH, ORIGIN OF THE FALL HAS EMERGED!', 'text-sky-300');
+  }
+  return true;
+}
+
+function openExpeditionChest(ex, ch) {
+  if (!ch || !ch.unearthed || ch.opened) return false;
+  ch.opened = true;
+  const meta = EXPEDITION_CHEST_TIERS[ch.tier] || EXPEDITION_CHEST_TIERS.normal;
+  const pets = ex?.blessedPets || [];
+  const dropMult = Math.max(1, ex?.dropMult || 1);
+  const lb = getLeagueBonuses(pets);
+  const cum = aggregateExpeditionMods(ch.modsSnapshot || ex?.activeMods || []);
+
+  const totalRolls = meta.rolls + (lb.expeditionChestRolls || 0) + cum.chestCurRolls;
+  for (let i = 0; i < totalRolls; i++) {
+    dropLootAt(ch.x, ch.y, ch.tier === 'relic' ? 2.5 : ch.tier === 'rare' ? 1.8 : 1.3, {
+      source: 'expedition', rarity: ch.tier === 'relic' ? 'rare' : 'magic',
+      tierBoost: (ch.tier === 'relic' ? 0.55 : 0.20) + cum.uniqueBoost, petIds: pets, dropMult
+    });
+  }
+
+  const artBase = meta.artMin + Math.floor(Math.random() * (meta.artMax - meta.artMin + 1));
+  const artAmt = Math.max(1, Math.round(artBase * (1 + (lb.expeditionArtifacts || 0) + cum.artifactMult))) * dropMult;
+  audio.playDrop(CURRENCIES.expedition_artifact.tier);
+  runtime.groundLoot.push({ kind:'currency', curId:'expedition_artifact', amt:artAmt, x:ch.x, y:ch.y, tx:ch.x + 18, ty:ch.y + 14, t:0 });
+  recordDropFeed({ kind:'currency', curId:'expedition_artifact', amt:artAmt });
+
+  const coinChance = (ch.tier === 'relic' ? 0.65 : ch.tier === 'rare' ? 0.30 : 0.12) * (1 + (lb.expeditionCoinage || 0) + cum.coinChance);
+  if (Math.random() < Math.min(0.95, coinChance)) {
+    audio.playDrop(CURRENCIES.expedition_coin.tier);
+    runtime.groundLoot.push({ kind:'currency', curId:'expedition_coin', amt:dropMult, x:ch.x, y:ch.y, tx:ch.x - 18, ty:ch.y + 16, t:0 });
+    recordDropFeed({ kind:'currency', curId:'expedition_coin', amt:dropMult });
+  }
+
+  if (cum.smartRare || ch.tier === 'relic') {
+    const baseRare = makeItem(null, 'rare', (runtime.monsterLevel || 1) + 1, 0.75, { lootTier: Math.random() < 0.35 ? 4 : 3, rarityBonus: 2.5 });
+    for (let d = 0; d < dropMult; d++) {
+      const copy = cloneDroppedItem(baseRare);
+      runtime.groundLoot.push({ kind:'item', item:copy, x:ch.x, y:ch.y, tx:ch.x + (Math.random()-0.5)*50, ty:ch.y + (Math.random()-0.5)*44, t:0 });
+      recordDropFeed({ kind:'item', item:copy });
+    }
+  }
+
+  runtime.effects.push({ type:'slam', x:ch.x, y:ch.y, r:82, life:0.30, maxLife:0.30, color:meta.color });
+  recordLeagueQuestProgress('expedition', 'expeditionChests', 1);
+  updateHUD(); saveGame();
+  return true;
+}
+
+function rollExpeditionShop() {
+  if (!state) return [];
+  const lb = getLeagueBonuses();
+  const disc = Math.max(0.45, 1 - (lb.expeditionDiscount || 0));
+  const count = 6 + Math.round(lb.expeditionShopSlots || 0);
+  const offers = [];
+  const lvl = Math.max(state.level || 1, runtime.monsterLevel || 1);
+
+  for (let i = 0; i < count; i++) {
+    const roll = Math.random();
+    if (i === 0 || roll < 0.42) {
+      // Tujen Haggle: Currency Stack
+      const cr = Math.random();
+      let curId = 'chaos', amt = 3, baseCost = 14;
+      if (cr < 0.015) { curId = 'coc_gem'; amt = 1; baseCost = 120; }
+      else if (cr < 0.08) { curId = 'divine'; amt = 1; baseCost = 85; }
+      else if (cr < 0.13) { curId = 'jeweller_perfect'; amt = 1; baseCost = 92; }
+      else if (cr < 0.30) { curId = 'exalted'; amt = 1; baseCost = 34; }
+      else if (cr < 0.42) { curId = 'jeweller_greater'; amt = 1; baseCost = 28; }
+      else if (cr < 0.62) { curId = 'uncut_gem'; amt = 2; baseCost = 18; }
+      else if (cr < 0.80) { curId = 'chaos'; amt = 3; baseCost = 14; }
+      else { curId = 'jeweller_lesser'; amt = 2; baseCost = 15; }
+      offers.push({ vendor:'Tujen', kind:'currency', curId, amt, cost: Math.max(4, Math.round(baseCost * disc)) });
+    } else if (roll < 0.70) {
+      // Gwennen Gamble: Unique or High-Tier Mystery Relic
+      const isUniq = Math.random() < 0.45;
+      const item = makeItem(null, isUniq ? 'unique' : 'rare', lvl + 1, isUniq ? 0.4 : 0.7, isUniq ? {} : { lootTier: Math.random() < 0.4 ? 4 : 3, rarityBonus: 2.5 });
+      const baseCost = isUniq ? (item.utier === 0 ? 110 : item.utier === 1 ? 65 : 32) : 18;
+      offers.push({ vendor:'Gwennen', kind:'item', item, cost: Math.max(6, Math.round(baseCost * disc)) });
+    } else {
+      // Rog Forge: Smart T3-T5 Rare Gear
+      const lt = Math.random() < 0.16 ? 5 : (Math.random() < 0.45 ? 4 : 3);
+      const item = makeItem(null, 'rare', lvl + 2, 0.85, { lootTier: lt, rarityBonus: 2.8 });
+      const baseCost = lt >= 5 ? 42 : lt === 4 ? 26 : 16;
+      offers.push({ vendor:'Rog', kind:'item', item, cost: Math.max(6, Math.round(baseCost * disc)) });
+    }
+  }
+  state.expeditionShop = offers;
+  return offers;
+}
+
+function renderExpeditionModal() {
+  if (!state) return;
+  if (!Array.isArray(state.expeditionShop) || !state.expeditionShop.length) rollExpeditionShop();
+  const art = state.currencies.expedition_artifact || 0;
+  const coin = state.currencies.expedition_coin || 0;
+  const artEl = document.getElementById('expModalArtifacts');
+  const coinEl = document.getElementById('expModalCoinage');
+  if (artEl) artEl.textContent = art;
+  if (coinEl) coinEl.textContent = coin;
+  const rBtn = document.getElementById('btnRerollExpedition');
+  if (rBtn) {
+    rBtn.textContent = coin > 0 ? `🧭 Refresh Stock (1 Exotic Coinage)` : `🏺 Refresh Stock (20 Artifacts)`;
+    rBtn.disabled = coin <= 0 && art < 20;
+  }
+  const grid = document.getElementById('expeditionOfferGrid');
+  if (!grid) return;
+  const invCount = (state.inventory || []).length;
+  const vendorColors = { Tujen:'text-sky-300 border-sky-400/50 bg-sky-950/50', Gwennen:'text-amber-300 border-amber-400/50 bg-amber-950/50', Rog:'text-emerald-300 border-emerald-400/50 bg-emerald-950/50' };
+
+  grid.innerHTML = state.expeditionShop.map((o, idx) => {
+    const cost = Math.max(1, Math.round(Number(o.cost) || 10));
+    const invFull = o.kind === 'item' && invCount >= 40;
+    const can = art >= cost && !invFull;
+    const vCls = vendorColors[o.vendor] || vendorColors.Tujen;
+    const btnLabel = invFull ? '🎒 Backpack Full (40/40)' : `Barter: ${cost} 🏺`;
+    if (o.kind === 'currency') {
+      const c = CURRENCIES[o.curId];
+      return `<div class="bg-black/60 border border-sky-500/35 rounded-lg p-3 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-1 mb-1">
+            <span class="px-1.5 py-0.5 rounded border text-[9.5px] font-bold uppercase ${vCls}">${o.vendor} Haggle</span>
+            <span class="text-[10px] uppercase text-slate-400">Currency</span>
+          </div>
+          <div class="font-bold text-sm mt-1" style="color:${c.color}">${c.icon} ${o.amt}× ${c.name}</div>
+        </div>
+        <button onclick="buyExpeditionOffer(${idx})" ${can?'':'disabled'} class="mt-3 w-full arpg-btn rounded py-1.5 text-xs font-bold text-sky-200">${btnLabel}</button>
+      </div>`;
+    }
+    const it = o.item;
+    return `<div onmouseenter="showTooltip(event, state.expeditionShop[${idx}].item, {compare:true})" onmousemove="positionTooltip(event)" onmouseleave="hideTooltip()" class="bg-black/60 border rounded-lg p-3 flex flex-col justify-between rarity-${it.rarity}">
+      <div>
+        <div class="flex items-center justify-between gap-1 mb-1.5">
+          <span class="px-1.5 py-0.5 rounded border text-[9.5px] font-bold uppercase ${vCls}">${o.vendor} ${o.vendor==='Gwennen'?'Gamble':'Forge'}</span>
+          <span class="text-[10px] uppercase text-slate-400">${it.rarity} ${it.slot}</span>
+        </div>
+        <div class="flex items-center gap-2">
+          ${getItemIconHtml(it, 'w-10 h-10')}
+          <div class="min-w-0 flex-1">
+            <div class="font-bold text-xs truncate">${it.name}</div>
+            <div class="text-[10px] text-slate-400">iLvl ${it.ilvl}${it.lootTier?` • T${it.lootTier}`:''}</div>
+          </div>
+        </div>
+      </div>
+      <button onclick="buyExpeditionOffer(${idx})" ${can?'':'disabled'} class="mt-3 w-full arpg-btn rounded py-1.5 text-xs font-bold text-sky-200">${btnLabel}</button>
+    </div>`;
+  }).join('');
+}
+
+function buyExpeditionOffer(idx) {
+  const o = state?.expeditionShop?.[idx];
+  if (!o) return;
+  const cost = Math.max(1, Math.round(Number(o.cost) || 10));
+  if ((state.currencies.expedition_artifact || 0) < cost) return;
+  if (o.kind === 'item') {
+    if (!Array.isArray(state.inventory)) state.inventory = [];
+    if (state.inventory.length >= 40) {
+      showLootBanner('🎒 Backpack Full (40/40)! Sell or equip an item first.', 'text-rose-300');
+      renderExpeditionModal();
+      return;
+    }
+  }
+  state.currencies.expedition_artifact -= cost;
+  if (o.kind === 'currency') {
+    state.currencies[o.curId] = (state.currencies[o.curId] || 0) + (o.amt || 1);
+    audio?.playDrop?.(CURRENCIES[o.curId]?.tier || 2);
+  } else {
+    const itemCopy = normalizeItem(cloneDroppedItem(o.item));
+    state.inventory.push(itemCopy);
+    audio?.playDrop?.(itemCopy.rarity === 'unique' ? 4 : 2, itemCopy.utier ?? null);
+  }
+  state.expeditionShop.splice(idx, 1);
+  recordLeagueQuestProgress('expedition', 'expeditionPurchases', 1);
+  hideTooltip(); updateHUD(); renderExpeditionModal(); saveGame();
+}
+
+function rerollExpeditionShop() {
+  if (!state) return;
+  if ((state.currencies.expedition_coin || 0) > 0) {
+    state.currencies.expedition_coin--;
+  } else if ((state.currencies.expedition_artifact || 0) >= 20) {
+    state.currencies.expedition_artifact -= 20;
+  } else {
+    return;
+  }
+  rollExpeditionShop();
+  audio?.playExpeditionFuse?.();
+  updateHUD(); renderExpeditionModal(); saveGame();
+}
+
 function onLeagueEnemyKilled(e) {
   if (e.isBreach && e.breachId) {
     const br = runtime.leagues.breaches.find(b => b.id === e.breachId);
@@ -9767,6 +10531,49 @@ function onLeagueEnemyKilled(e) {
     recordLeagueQuestProgress('legion', 'legionKills', 1);
     if (e.isLegionGeneral) recordLeagueQuestProgress('legion', 'legionGenerals', 1);
   }
+  if (e.isExpedition && e.expeditionId) {
+    const ex = (runtime.leagues?.expeditions || []).find(x => x.id === e.expeditionId);
+    const pets = ex?.blessedPets || [];
+    const dropMult = Math.max(1, ex?.dropMult || 1);
+    const lb = getLeagueBonuses(pets);
+    if (ex) ex.kills = (ex.kills || 0) + 1;
+    recordLeagueQuestProgress('expedition', 'expeditionKills', 1);
+    if (e.isRunic || Math.random() < 0.35) {
+      const baseArt = e.isRunic ? (2 + Math.floor(Math.random() * 2)) : 1;
+      const artAmt = Math.max(1, Math.round(baseArt * (1 + (lb.expeditionArtifacts || 0)))) * dropMult;
+      audio?.playDrop?.(CURRENCIES.expedition_artifact.tier);
+      runtime.groundLoot.push({ kind:'currency', curId:'expedition_artifact', amt:artAmt, x:e.x, y:e.y, tx:e.x+(Math.random()-0.5)*34, ty:e.y+(Math.random()-0.5)*34, t:0 });
+      recordDropFeed({ kind:'currency', curId:'expedition_artifact', amt:artAmt });
+    }
+    if (e.isRunic && !e.isExpeditionBoss && Math.random() < Math.min(0.85, (0.14 + (e.expCoinChance || 0) * 0.25) * (1 + (lb.expeditionCoinage || 0)))) {
+      audio?.playDrop?.(CURRENCIES.expedition_coin.tier);
+      runtime.groundLoot.push({ kind:'currency', curId:'expedition_coin', amt:dropMult, x:e.x, y:e.y, tx:e.x+16, ty:e.y-14, t:0 });
+      recordDropFeed({ kind:'currency', curId:'expedition_coin', amt:dropMult });
+    }
+    if (e.isExpeditionBoss) {
+      recordLeagueQuestProgress('expedition', 'expeditionBosses', 1);
+      for (let i = 0; i < 6; i++) {
+        dropLootAt(e.x, e.y, 2.7, { source:'expedition', rarity:'rare', tierBoost: 0.9 + (lb.expeditionTierBoost || 0), petIds: pets, dropMult });
+      }
+      const olArt = (8 + Math.floor(Math.random() * 6)) * dropMult;
+      audio?.playDrop?.(CURRENCIES.expedition_artifact.tier);
+      runtime.groundLoot.push({ kind:'currency', curId:'expedition_artifact', amt:olArt, x:e.x, y:e.y, tx:e.x-26, ty:e.y+18, t:0 });
+      recordDropFeed({ kind:'currency', curId:'expedition_artifact', amt:olArt });
+      const olCoin = (1 + Math.floor(Math.random() * 2)) * dropMult;
+      audio?.playDrop?.(CURRENCIES.expedition_coin.tier);
+      runtime.groundLoot.push({ kind:'currency', curId:'expedition_coin', amt:olCoin, x:e.x, y:e.y, tx:e.x+26, ty:e.y+18, t:0 });
+      recordDropFeed({ kind:'currency', curId:'expedition_coin', amt:olCoin });
+      const bossItem = makeItem(null, Math.random() < 0.50 ? 'unique' : 'rare', (runtime.monsterLevel || 1) + 2, 0.8 + (lb.expeditionTierBoost || 0), { lootTier: Math.random() < 0.45 ? 5 : 4, rarityBonus: 3.0 });
+      if (bossItem.rarity === 'unique' && bossItem.utier === 0) triggerDivineAlert(`👑 [OLROTH T0 UNIQUE] ${bossItem.name}!`, 'text-yellow-300');
+      else audio?.playDrop?.(bossItem.rarity === 'unique' ? 4 : 4, bossItem.utier ?? null);
+      for (let d = 0; d < dropMult; d++) {
+        const copy = d === 0 ? bossItem : cloneDroppedItem(bossItem);
+        runtime.groundLoot.push({ kind:'item', item:copy, x:e.x, y:e.y, tx:e.x+(Math.random()-0.5)*56, ty:e.y+(Math.random()-0.5)*50, t:0 });
+        recordDropFeed({ kind:'item', item:copy });
+      }
+      showLootBanner(`👑 OLROTH, ORIGIN OF THE FALL SLAIN!${dropMult>1?` (${dropMult}× HOARD!)`:''}`, 'text-sky-300');
+    }
+  }
   if (e.isAbyssBoss && runtime.inAbyssDepths && runtime.depthsState && !runtime.depthsState.bossKilled) {
     runtime.depthsState.bossKilled = true;
     const ds = runtime.depthsState;
@@ -9846,6 +10653,12 @@ function tryActivateRitualNearby() {
   }
   const lgDormant = (runtime.leagues?.legions || []).find(l => l.state === 'dormant' && Math.hypot(l.x - p.x, l.y - p.y) < 120);
   if (lgDormant) return activateLegionMonolith(lgDormant);
+  const exDormant = (runtime.leagues?.expeditions || []).find(ex => ex.state === 'dormant' && Math.hypot(ex.x - p.x, ex.y - p.y) < 130);
+  if (exDormant) return activateExpedition(exDormant);
+  for (const ex of (runtime.leagues?.expeditions || [])) {
+    const ch = (ex.chests || []).find(c => c.unearthed && !c.opened && Math.hypot(c.x - p.x, c.y - p.y) < 120);
+    if (ch) return openExpeditionChest(ex, ch);
+  }
   if (runtime.ritual.activeAltarId) return false;
   const rt = runtime.leagues.rituals.find(r => r.state === 'ready' && Math.hypot(r.x - p.x, r.y - p.y) < 110);
   return activateRitualAltar(rt);
@@ -10005,7 +10818,7 @@ function enterAbyssalDepths(ab) {
   runtime.enemies = []; runtime.projectiles = []; runtime.enemyProjs = [];
   runtime.hazards = []; runtime.effects = []; runtime.particles = [];
   runtime.groundLoot = []; runtime.props = []; runtime.portalPos = null; runtime.targetEnemy = null;
-  runtime.leagues = { breaches:[], abysses:[], rituals:[], legions:[] };
+  runtime.leagues = { breaches:[], abysses:[], rituals:[], legions:[], expeditions:[] };
 
   const chambers = [
     { x:4,  y:4,  w:9,  h:9,  cx:8,  cy:8  },
@@ -10410,6 +11223,45 @@ function updateLeagues(dt) {
     }
   }
 
+  // 5) EXPEDITION (Auto-Chain Detonator -> Sequential Remnant/Runic/Chest Excavation -> Kalguuran Exchange)
+  for (const ex of (runtime.leagues.expeditions || [])) {
+    if (ex.state === 'detonating') {
+      ex.blastTimer -= dt;
+      if (ex.blastTimer <= 0) {
+        if (ex.blastIdx < (ex.explosives || []).length) {
+          detonateExpeditionCharge(ex, ex.blastIdx);
+          ex.blastIdx++;
+          ex.blastTimer = 0.55;
+        }
+        if (ex.blastIdx >= (ex.explosives || []).length) {
+          ex.state = 'combat';
+        }
+      }
+      hudMsg = `💣 Expedition Detonating: ${Math.min(ex.blastIdx, (ex.explosives||[]).length)}/${(ex.explosives||[]).length} • ${ex.activeMods.length} Remnants${(ex.dropMult||1)>1?` • ${ex.dropMult}× DROPS`:''}`;
+    } else if (ex.state === 'combat') {
+      const alive = runtime.enemies.filter(e => !e.dead && e.isExpedition && e.expeditionId === ex.id).length;
+      const unopened = (ex.chests || []).filter(c => c.unearthed && !c.opened).length;
+      hudMsg = `💣 Expedition: ${alive} Runics Left • ${unopened} Chests Unearthed${(ex.dropMult||1)>1?` • ${ex.dropMult}× DROPS`:''}`;
+      if (alive === 0) {
+        ex.state = 'done';
+        const exLb = getLeagueBonuses(ex.blessedPets || []);
+        const dup = Math.max(1, ex.dropMult || 1);
+        const bonusArt = Math.max(2, Math.round((3 + (ex.activeMods?.length || 0)) * (1 + (exLb.expeditionArtifacts || 0)))) * dup;
+        state.currencies.expedition_artifact = (state.currencies.expedition_artifact || 0) + bonusArt;
+        recordDropFeed({ kind:'currency', curId:'expedition_artifact', amt:bonusArt });
+        recordLeagueQuestProgress('expedition', 'expeditionCompleted', 1);
+        recordLeagueQuestProgress('expedition', 'expeditionMaxTier', runtime.mapTier || 1, 'max');
+        awardLeaguePoint('expedition', `💣 EXPEDITION CLEARED (+${bonusArt} Artifacts • Press [X] for Exchange${dup>1?` • ${dup}× PET!`:''})`);
+        updateHUD(); saveGame();
+      }
+    }
+    if (ex.state === 'detonating' || ex.state === 'combat' || ex.state === 'done') {
+      (ex.chests || []).forEach(ch => {
+        if (ch.unearthed && !ch.opened && Math.hypot(p.x - ch.x, p.y - ch.y) < 48) openExpeditionChest(ex, ch);
+      });
+    }
+  }
+
   const pill = document.getElementById('leagueHudPill');
   if (pill) {
     if (hudMsg) {
@@ -10617,7 +11469,7 @@ function renderAtlasModal() {
   document.getElementById('leaguePtsVal').textContent = pts;
   document.getElementById('leagueClearVal').textContent = (state.leagueProgress && state.leagueProgress[lk]) || 0;
 
-  ['breach','abyss','ritual','legion'].forEach(k => {
+  ['breach','abyss','ritual','legion','expedition'].forEach(k => {
     const el = document.getElementById('tabLeague' + k.charAt(0).toUpperCase() + k.slice(1));
     if (el) el.classList.toggle('border-amber-300', k === lk);
   });
@@ -10695,8 +11547,8 @@ function showLeagueNodeTooltip(e, lk, nid) {
 }
 
 function allocLeagueNode(lk, nid) {
-  if (!state.leagueTrees) state.leagueTrees = { breach:[], abyss:[], ritual:[], legion:[] };
-  if (!state.leaguePoints) state.leaguePoints = { breach:0, abyss:0, ritual:0, legion:0 };
+  if (!state.leagueTrees) state.leagueTrees = { breach:[], abyss:[], ritual:[], legion:[], expedition:[] };
+  if (!state.leaguePoints) state.leaguePoints = { breach:0, abyss:0, ritual:0, legion:0, expedition:0 };
   if (!state.leagueTrees[lk]) state.leagueTrees[lk] = [];
   const alloc = state.leagueTrees[lk], pts = state.leaguePoints[lk] || 0;
   const n = (LEAGUE_TREES[lk] || []).find(x => x.id === nid);
@@ -10745,7 +11597,8 @@ function computePetBonusesForIds(petIds = []) {
     breachDensity:0, breachSplinter:0, breachTierBoost:0, breachDur:0, breachHands:0, extraBreaches:0,
     abyssDensity:0, abyssEyeBonus:0, abyssTroveRolls:0, abyssXp:0, abyssPits:0, abyssGemTrove:false,
     ritualTribute:0, ritualDiscount:0, ritualUniqueBoost:0, ritualPack:0, ritualFreeRerolls:0, ritualSlots:0, ritualHighTier:false,
-    legionDensity:0, legionSplinter:0, legionTierBoost:0, legionDur:0, legionHoards:0, legionSergeants:0, extraLegions:0
+    legionDensity:0, legionSplinter:0, legionTierBoost:0, legionDur:0, legionHoards:0, legionSergeants:0, extraLegions:0,
+    expeditionArtifacts:0, expeditionRadius:0, expeditionTierBoost:0, expeditionExplosives:0, expeditionPack:0, expeditionChests:0, expeditionCoinage:0, extraExpeditions:0, expeditionRemnants:0
   };
   if (!state || !Array.isArray(petIds)) return b;
   for (const pid of petIds) {
@@ -10775,6 +11628,10 @@ function computePetBonusesForIds(petIds = []) {
       if (c >= 2) b.legionDur += 2;
       if (c >= 4) b.legionHoards += 1;
       if (c >= 6) b.extraLegions += 1;
+    } else if (pid === 'freya_expedition') {
+      if (c >= 2) { b.expeditionExplosives += 1; b.expeditionPack += 0.20; }
+      if (c >= 4) { b.expeditionChests += 2; b.expeditionCoinage += 0.25; }
+      if (c >= 6) b.extraExpeditions += 1;
     } else if (pid === 'aurelia_unique') {
       if (c >= 2) b.iir += 20;
       if (c >= 4) b.bossUniqueBoost += 0.35;
@@ -10807,6 +11664,10 @@ function computePetBonusesForIds(petIds = []) {
       if (c >= 2) b.legionDensity += 0.10;
       if (c >= 4) b.legionSergeants += 1;
       if (c >= 6) b.legionHoards += 1;
+    } else if (pid === 'astrid_expedition') {
+      if (c >= 2) b.expeditionPack += 0.15;
+      if (c >= 4) b.expeditionRemnants += 1;
+      if (c >= 6) b.expeditionChests += 2;
     } else if (pid === 'pip_gold') {
       if (c >= 2) b.iir += 10;
       if (c >= 4) b.speed += 5;
@@ -10908,10 +11769,12 @@ function showPetActivationBanner(petIds, scope = 'map', wx = null, wy = null, dr
   runtime.effects.push({ type:'slam', x:px, y:py, r:110, life:0.65, maxLife:0.65, color: mult >= 3 ? '#fde047' : firstPet.pal.accent });
 
   const scopeLabels = {
-    breach: '🟣 BREACH ENCOUNTER',
-    abyss:  '🟢 ABYSS ENCOUNTER',
-    ritual: '🩸 RITUAL ENCOUNTER',
-    map:    '✦ ENCOUNTER'
+    breach:     '🟣 BREACH ENCOUNTER',
+    abyss:      '🟢 ABYSS ENCOUNTER',
+    ritual:     '🩸 RITUAL ENCOUNTER',
+    legion:     '⚔️ LEGION ENCOUNTER',
+    expedition: '💣 EXPEDITION SITE',
+    map:        '✦ ENCOUNTER'
   };
   const headerTxt = mult >= 3
     ? `👑 TRIPLE DROPS ACTIVATED! (3× ALL DROPS) 👑`
@@ -11023,8 +11886,9 @@ function rollNonLegendaryReward() {
     else if (r < 0.25) { curId = 'uncut_gem'; amt = 1; }
     else if (r < 0.36) { curId = 'jeweller_lesser'; amt = 1; }
     else if (r < 0.56) { curId = 'chaos'; amt = 1; }
-    else if (r < 0.72) { curId = 'breach_splinter'; amt = 3; }
-    else if (r < 0.85) { curId = 'abyss_eye'; amt = 3; }
+    else if (r < 0.70) { curId = 'breach_splinter'; amt = 3; }
+    else if (r < 0.80) { curId = 'abyss_eye'; amt = 3; }
+    else if (r < 0.88) { curId = 'expedition_artifact'; amt = 4; }
     else if (r < 0.94) { curId = 'alchemy'; amt = 2; }
     else { curId = 'gold'; amt = 180; }
     state.currencies[curId] = (state.currencies[curId] || 0) + amt;
@@ -11112,6 +11976,15 @@ const PET_MOD_LABELS = {
   legionSplinter: ['+', '% Timeless Splinters'],
   legionTierBoost: ['+', '% Legion T0/T1 Weight'],
   legionDur: ['+', 's Stasis'],
+  expeditionArtifacts: ['+', '% Kalguuran Artifacts'],
+  expeditionRadius: ['+', '% Blast Radius'],
+  expeditionTierBoost: ['+', '% Expedition T0/T1 Weight'],
+  expeditionExplosives: ['+', ' Explosive Charges'],
+  expeditionRemnants: ['+', ' Remnant Pillars'],
+  expeditionChests: ['+', ' Excavated Chests'],
+  expeditionPack: ['+', '% Expedition Pack Size'],
+  expeditionCoinage: ['+', '% Exotic Coinage'],
+  extraExpeditions: ['+', ' Extra Expedition Site'],
   uniqueChance: ['+', '% Unique Chance'],
   uniqueTierBoost: ['+', '% T0/T1 Weight'],
   currencyMult: ['+', '% Currency Drops'],
@@ -11128,7 +12001,7 @@ function formatPetModsAtRank(pet, c) {
   const parts = [];
   Object.entries(pet.mods || {}).forEach(([k, v]) => {
     const [pre, suf] = PET_MOD_LABELS[k] || ['+', ` ${k}`];
-    const isInt = k === 'abyssTroveRolls' || k === 'iiq' || k === 'iir' || k === 'breachDur' || k === 'legionDur';
+    const isInt = k === 'abyssTroveRolls' || k === 'iiq' || k === 'iir' || k === 'breachDur' || k === 'legionDur' || k === 'expeditionExplosives' || k === 'expeditionRemnants' || k === 'expeditionChests' || k === 'extraExpeditions';
     const disp = isInt ? Math.round(v * scale) : Math.round(v * scale * 100);
     parts.push(`${pre}${disp}${suf}`);
   });
@@ -11246,7 +12119,7 @@ function renderGachaModal() {
 
   const pb = getPetBonuses({ preview: true });
   document.getElementById('petBonusSummary').textContent =
-    `Base Stats Always Active (Standard & League): +${Math.round(pb.iiq)}% IIQ • +${Math.round(pb.iir)}% IIR • +${Math.round((pb.uniqueChance||0)*100)}% Unique • +${Math.round((pb.currencyMult||0)*100)}% Currency • +${Math.round((pb.breachDensity||0)*100)}% Breach / +${Math.round((pb.abyssDensity||0)*100)}% Abyss / +${Math.round((pb.ritualTribute||0)*100)}% Ritual`;
+    `Base Stats Always Active (Standard & League): +${Math.round(pb.iiq)}% IIQ • +${Math.round(pb.iir)}% IIR • +${Math.round((pb.uniqueChance||0)*100)}% Unique • +${Math.round((pb.currencyMult||0)*100)}% Currency • +${Math.round((pb.breachDensity||0)*100)}% Breach / +${Math.round((pb.abyssDensity||0)*100)}% Abyss / +${Math.round((pb.ritualTribute||0)*100)}% Ritual / +${Math.round((pb.expeditionArtifacts||0)*100)}% Expedition`;
 
   // Owned Roster with explicit Current + Next Rank breakdown
   const allPets = Object.values(PACTSPIRITS);
@@ -11512,6 +12385,10 @@ function updateHUD() {
   if (hudOmen) hudOmen.textContent = c.abyss_omen || 0;
   const hudLegion = document.getElementById('hudLegion');
   if (hudLegion) hudLegion.textContent = c.legion_splinter || 0;
+  const hudExpArt = document.getElementById('hudExpArtifact');
+  if (hudExpArt) hudExpArt.textContent = c.expedition_artifact || 0;
+  const hudExpCoin = document.getElementById('hudExpCoin');
+  if (hudExpCoin) hudExpCoin.textContent = c.expedition_coin || 0;
   const hudCoC = document.getElementById('hudCoC');
   if (hudCoC) hudCoC.textContent = c.coc_gem || 0;
   document.getElementById('charInfoText').textContent = `Lv.${state.level} ${CLASSES[state.classId].name}`;
@@ -11624,6 +12501,7 @@ canvas.addEventListener('mousedown', e => {
         if (Math.hypot(pr.x-runtime.mouse.wx, pr.y-runtime.mouse.wy) < 52) {
           if (pr.type === 'map_device') { openModal('map'); return; }
           if (pr.type === 'vendor') { openModal('vendor'); return; }
+          if (pr.type === 'expedition_camp') { openModal('expedition'); return; }
           if (pr.type === 'well_of_souls') {
             if (!getCraftTargetItem()) {
               const rareEq = EQUIP_SLOTS.find(s => state.equipped[s]?.rarity === 'rare');
@@ -11668,6 +12546,16 @@ canvas.addEventListener('mousedown', e => {
         for (const h of (lg.hoards || [])) {
           if (!h.opened && Math.hypot(h.x-runtime.mouse.wx, h.y-runtime.mouse.wy) < 46 && Math.hypot(h.x-runtime.player.x, h.y-runtime.player.y) < 120) {
             openLegionHoard(lg, h); return;
+          }
+        }
+      }
+      for (const ex of (runtime.leagues.expeditions || [])) {
+        if (ex.state === 'dormant' && Math.hypot(ex.x-runtime.mouse.wx, ex.y-runtime.mouse.wy) < 56 && Math.hypot(ex.x-runtime.player.x, ex.y-runtime.player.y) < 150) {
+          activateExpedition(ex); return;
+        }
+        for (const ch of (ex.chests || [])) {
+          if (ch.unearthed && !ch.opened && Math.hypot(ch.x-runtime.mouse.wx, ch.y-runtime.mouse.wy) < 48 && Math.hypot(ch.x-runtime.player.x, ch.y-runtime.player.y) < 130) {
+            openExpeditionChest(ex, ch); return;
           }
         }
       }
@@ -11738,6 +12626,7 @@ window.addEventListener('keydown', e => {
   else if (e.code === 'KeyB') openModal('gacha');
   else if (e.code === 'KeyI') openModal('inv');
   else if (e.code === 'KeyV') openModal('vendor');
+  else if (e.code === 'KeyX') openModal('expedition');
   else if (e.code === 'KeyG' && runtime.mode === 'map' && runtime.ritual && (runtime.ritual.completed > 0 || runtime.ritual.tribute > 0)) openModal('ritual');
   else if (e.code === 'KeyF') tryActivateRitualNearby();
   else if (e.code === 'KeyT' && runtime.mode === 'map') { if (runtime.inAbyssDepths) exitAbyssalDepths(); else enterHideout(); }

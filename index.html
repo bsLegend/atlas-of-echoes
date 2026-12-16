@@ -9706,7 +9706,7 @@ function canApplyOrbToItem(it, orb) {
   if (orb === 'exalted') return it.rarity === 'rare' && modCount < 6;
   if (orb === 'divine') return it.rarity === 'rare' || it.rarity === 'unique';
   if (orb === 'fracturing') return it.rarity === 'rare' && !isItemFractured(it) && (it.mods?.length || 0) >= 4;
-  if (orb === 'hinekora') return (it.rarity === 'magic' || it.rarity === 'rare') && !it.foreseeing;
+  if (orb === 'hinekora') return (it.rarity === 'magic' || it.rarity === 'rare' || it.rarity === 'unique') && !it.foreseeing;
   if (orb === 'vaal') return true;
   return false;
 }
@@ -10212,8 +10212,11 @@ function renderCraftBench() {
     let previewSummaryHtml = '';
     if (selPrev) {
       const outIt = selPrev.outcomeItem;
-      const modLines = (outIt.implicits || []).map(imp => `<div class="text-red-300">• +${imp.val}${STAT_META[imp.stat]?.unit||''} ${STAT_META[imp.stat]?.short||imp.stat} (Implicit)</div>`).join('') +
-        (outIt.mods || []).map(m => `<div class="${m.fractured?'text-amber-300 font-semibold':'text-sky-200'}">• +${m.val}${STAT_META[m.stat]?.unit||''} ${STAT_META[m.stat]?.short||m.stat}${m.fractured?' [Fractured]':''}</div>`).join('');
+      const explicitLines = outIt.rarity === 'unique'
+        ? (Object.entries(outIt.stats || {}).filter(([, v]) => v).map(([k, v]) => `<div class="text-amber-200">• ${v > 0 ? '+' : ''}${v}${STAT_META[k]?.unit || ''} ${STAT_META[k]?.short || STAT_META[k]?.label || k}</div>`).join('') +
+           (outIt.fx === 'mageblood' ? renderMagebloodLegacyHtml(outIt) : ''))
+        : (outIt.mods || []).map(m => `<div class="${m.fractured?'text-amber-300 font-semibold':'text-sky-200'}">• +${m.val}${STAT_META[m.stat]?.unit||''} ${STAT_META[m.stat]?.short||m.stat}${m.fractured?' [Fractured]':''}</div>`).join('');
+      const modLines = (outIt.implicits || []).map(imp => `<div class="text-red-300">• +${imp.val}${STAT_META[imp.stat]?.unit||''} ${STAT_META[imp.stat]?.short||imp.stat} (Implicit)</div>`).join('') + explicitLines;
       previewSummaryHtml = `
         <div class="bg-black/65 border border-fuchsia-500/40 rounded p-1.5 text-[10px] space-y-0.5">
           <div class="flex justify-between font-bold text-fuchsia-200">

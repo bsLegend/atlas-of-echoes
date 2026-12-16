@@ -122,6 +122,21 @@
       opacity: 0; transition: opacity 0.65s ease-out;
     }
     .divine-flash.active { opacity: 1; transition: opacity 0.05s ease-in; }
+    @keyframes lowLifePulse {
+      0%, 100% { filter: brightness(1.0); transform: scale(1); }
+      50% { filter: brightness(1.22); transform: scale(1.008); }
+    }
+    .low-life-vignette {
+      pointer-events: none; position: fixed; inset: 0; z-index: 18;
+      opacity: 0; transition: opacity 0.18s ease;
+      background: radial-gradient(ellipse at center, rgba(127, 29, 29, 0) 56%, rgba(185, 28, 28, 0.34) 84%, rgba(127, 29, 29, 0.72) 100%);
+      box-shadow: inset 0 0 115px 28px rgba(220, 38, 38, 0.78), inset 0 0 42px 8px rgba(153, 27, 27, 0.88);
+    }
+    .low-life-vignette.active { animation: lowLifePulse 1.35s ease-in-out infinite; }
+    .low-life-vignette.critical {
+      animation: lowLifePulse 0.65s ease-in-out infinite;
+      box-shadow: inset 0 0 145px 40px rgba(220, 38, 38, 0.92), inset 0 0 55px 14px rgba(127, 29, 29, 0.95);
+    }
     @keyframes pulseGlow {
       0%, 100% { box-shadow: 0 0 8px rgba(250, 204, 21, 0.4); }
       50% { box-shadow: 0 0 20px rgba(250, 204, 21, 0.95); }
@@ -209,6 +224,7 @@
   <canvas id="glCanvas"></canvas>
   <canvas id="gameCanvas"></canvas>
   <div id="divineFlash" class="divine-flash"></div>
+  <div id="lowLifeVignette" class="low-life-vignette"></div>
 
   <!-- Loot / Event Banner -->
   <div id="lootBanner" class="fixed top-24 left-1/2 -translate-x-1/2 z-50 pointer-events-none hidden">
@@ -408,7 +424,7 @@
         </div>
         <button onclick="closeModal()" class="arpg-btn rounded px-3 py-1 text-xs text-slate-300">✕ Close</button>
       </div>
-      <div id="classCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-3"></div>
+      <div id="classCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-3"></div>
       <div class="text-[11px] text-slate-400 bg-black/45 rounded-lg p-2.5 border border-amber-500/20">
         <b class="text-amber-300">Controls:</b> Hold <b>Left-Click</b> (or WASD) to move • <b>Right-Click / Q / W / E / R</b> for skills (right-click a skill slot for Auto-Cast) • <b>Space</b> Dash • <b>Shift</b> Hold Position • <b>1 & 2</b> Flasks • <b>TAB</b> Translucent Map Overlay • <b>T</b> Town Portal.
       </div>
@@ -473,7 +489,7 @@
       <!-- 3 Clean Sub-Menu Tabs -->
       <div class="flex items-center gap-2 mb-3 flex-wrap">
         <button id="skillsTabBtn-loadout" onclick="setSkillsTab('loadout')" class="tl-tab tl-tab-active rounded-lg px-4 py-1.5 text-xs font-bold">⚡ Active Loadout &amp; Sockets</button>
-        <button id="skillsTabBtn-library" onclick="setSkillsTab('library')" class="tl-tab rounded-lg px-4 py-1.5 text-xs font-bold">📚 Skill Library (21)</button>
+        <button id="skillsTabBtn-library" onclick="setSkillsTab('library')" class="tl-tab rounded-lg px-4 py-1.5 text-xs font-bold">📚 Skill Library (27)</button>
         <button id="skillsTabBtn-auras" onclick="setSkillsTab('auras')" class="tl-tab rounded-lg px-4 py-1.5 text-xs font-bold">🛡️ Passive Auras &amp; Mana</button>
       </div>
 
@@ -497,7 +513,7 @@
       <div id="skillsTab-library" class="hidden space-y-3">
         <div class="flex items-center justify-between flex-wrap gap-2">
           <div class="flex items-center gap-1.5">
-            <button id="skillLibFilter-all" onclick="setSkillLibFilter('all')" class="tl-tab tl-tab-active rounded px-3 py-1 text-[11px] font-bold">All 21 Skills</button>
+            <button id="skillLibFilter-all" onclick="setSkillLibFilter('all')" class="tl-tab tl-tab-active rounded px-3 py-1 text-[11px] font-bold">All 27 Skills</button>
             <button id="skillLibFilter-class" onclick="setSkillLibFilter('class')" class="tl-tab rounded px-3 py-1 text-[11px] font-bold">★ Class Recommended</button>
             <button id="skillLibFilter-unlocked" onclick="setSkillLibFilter('unlocked')" class="tl-tab rounded px-3 py-1 text-[11px] font-bold">✓ Unlocked Only</button>
           </div>
@@ -668,7 +684,7 @@
       <div class="flex justify-between items-center mb-3 flex-wrap gap-2">
         <div>
           <h2 class="font-arpg text-xl font-bold text-pink-300">✨ PACTSPIRIT SANCTUARY & DROP PETS [B]</h2>
-          <p class="text-xs text-slate-400">Summon anime Pactspirits with <b>10 ♦️ Exalted (1×)</b> or <b>1 ✦ Divine (10×)</b>. Duplicates awaken Constellations (C0–C6)!</p>
+          <p class="text-xs text-slate-400">Summon anime Pactspirits with <b>50 ♦️ Exalted (1×)</b>, <b>500 ♦️ Exalted (10×)</b>, or <b>5 ✦ Divine (10×)</b>. Duplicates awaken Constellations (C0–C6)!</p>
         </div>
         <button onclick="closeModal()" class="arpg-btn rounded px-3 py-1 text-xs">✕ [ESC]</button>
       </div>
@@ -833,20 +849,28 @@ const DASH_SKILLS = {
 };
 
 const SUPPORT_GEMS = {
-  coc:     { id:'coc',     name:'Cast on Crit',       short:'CoC',  color:'#f43f5e', desc:'Crits trigger chosen Spell (150ms ICD • Rare Drop, 1 copy per socket)' },
-  gmp:     { id:'gmp',     name:'Greater Multi-Proj', short:'GMP',  color:'#38bdf8', desc:'+2 Projectiles, -10% dmg' },
-  chain:   { id:'chain',   name:'Chain Support',      short:'CHN',  color:'#facc15', desc:'Projectiles chain +2 times' },
-  fork:    { id:'fork',    name:'Fork Support',       short:'FRK',  color:'#4ade80', desc:'Projectiles fork into 2 on hit' },
-  nova:    { id:'nova',    name:'Nova Ring',          short:'NOV',  color:'#c084fc', desc:'Fires projectiles in 360° ring' },
-  crit:    { id:'crit',    name:'Increased Crit',     short:'CRT',  color:'#fde047', desc:'+6% Flat Crit Chance & +30% Multi' },
-  echo:    { id:'echo',    name:'Echo / Multistrike', short:'ECH',  color:'#a78bfa', desc:'25% faster cast/atk & +18% dmg' },
-  fire:    { id:'fire',    name:'Added Fire / Conv',  short:'FIR',  color:'#f97316', desc:'+28% Fire dmg & Ignite' },
-  cold:    { id:'cold',    name:'Added Cold / Conv',  short:'CLD',  color:'#7dd3fc', desc:'+28% Cold dmg & Chill/Freeze' },
-  light:   { id:'light',   name:'Added Lightning',    short:'LGT',  color:'#fef08a', desc:'+28% Lightning dmg & Shock' },
-  leech:   { id:'leech',   name:'Life Leech',         short:'LCH',  color:'#ef4444', desc:'Leech 7% of hit damage as Life' },
-  cull:    { id:'cull',    name:'Culling Strike',     short:'CUL',  color:'#fb923c', desc:'Instantly slay enemies <15% HP' },
-  aoe:     { id:'aoe',     name:'Increased AoE',      short:'AOE',  color:'#fbbf24', desc:'+35% Area Radius & +15% AoE Dmg' },
-  poison:  { id:'poison',  name:'Added Poison',       short:'PSN',  color:'#22c55e', desc:'+26% Chaos dmg & Poison' }
+  coc:         { id:'coc',         name:'Cast on Crit',         short:'CoC',  color:'#f43f5e', desc:'Crits trigger chosen Spell (150ms ICD • Rare Drop, 1 copy per socket)' },
+  gmp:         { id:'gmp',         name:'Greater Multi-Proj',   short:'GMP',  color:'#38bdf8', desc:'+2 Projectiles, -10% dmg' },
+  chain:       { id:'chain',       name:'Chain Support',        short:'CHN',  color:'#facc15', desc:'Projectiles chain +2 times' },
+  fork:        { id:'fork',        name:'Fork Support',         short:'FRK',  color:'#4ade80', desc:'Projectiles fork into 2 on hit' },
+  nova:        { id:'nova',        name:'Nova Ring',            short:'NOV',  color:'#c084fc', desc:'Fires projectiles in 360° ring' },
+  crit:        { id:'crit',        name:'Increased Crit',       short:'CRT',  color:'#fde047', desc:'+6% Flat Crit Chance & +30% Multi' },
+  echo:        { id:'echo',        name:'Echo / Multistrike',   short:'ECH',  color:'#a78bfa', desc:'25% faster cast/atk & +18% dmg' },
+  fire:        { id:'fire',        name:'Added Fire / Conv',    short:'FIR',  color:'#f97316', desc:'+28% Fire dmg & Ignite' },
+  cold:        { id:'cold',        name:'Added Cold / Conv',    short:'CLD',  color:'#7dd3fc', desc:'+28% Cold dmg & Chill/Freeze' },
+  light:       { id:'light',       name:'Added Lightning',      short:'LGT',  color:'#fef08a', desc:'+28% Lightning dmg & Shock' },
+  leech:       { id:'leech',       name:'Life Leech',           short:'LCH',  color:'#ef4444', desc:'Leech 7% of hit damage as Life' },
+  cull:        { id:'cull',        name:'Culling Strike',       short:'CUL',  color:'#fb923c', desc:'Instantly slay enemies <15% HP' },
+  aoe:         { id:'aoe',         name:'Increased AoE',        short:'AOE',  color:'#fbbf24', desc:'+35% Area Radius & +15% AoE Dmg' },
+  poison:      { id:'poison',      name:'Added Poison',         short:'PSN',  color:'#22c55e', desc:'+26% Chaos dmg & Poison' },
+  pierce:      { id:'pierce',      name:'Pierce Support',       short:'PRC',  color:'#93c5fd', desc:'Projectiles pierce +3 enemies & +16% Proj Dmg' },
+  conc:        { id:'conc',        name:'Concentrated Effect',  short:'CNC',  color:'#f59e0b', desc:'+42% More AoE Dmg, -28% Area Radius' },
+  unleash:     { id:'unleash',     name:'Unleash Support',      short:'UNL',  color:'#e879f9', desc:'Builds up to 3 Seals (1/s); casting fires extra repeats at 65% dmg' },
+  brutality:   { id:'brutality',   name:'Brutality Support',    short:'BRT',  color:'#dc2626', desc:'+45% More Physical Dmg; cannot inflict Elemental ailments' },
+  inspiration: { id:'inspiration', name:'Inspiration Support',  short:'INS',  color:'#60a5fa', desc:'-30% Mana Cost, +16% Dmg & +3% Flat Crit' },
+  return_proj: { id:'return_proj', name:'Returning Projectiles',short:'RET',  color:'#2dd4bf', desc:'Projectiles return to you at max range, hitting foes again (75% dmg)' },
+  wind_burst:  { id:'wind_burst',  name:'Wind Burst',           short:'WND',  color:'#86efac', desc:'Hits trigger Wind Surge (+15% Move & Atk/Cast Speed for 3s) & +12% Dmg' },
+  execute:     { id:'execute',     name:'Execute Support',      short:'EXE',  color:'#fb7185', desc:'+55% More Damage against enemies below 50% Life' }
 };
 
 // 16 Active Skills (Spells marked with isSpell:true can be chosen for Cast on Crit!)
@@ -871,7 +895,13 @@ const SKILLS = {
   mana_siphon:     { id:'mana_siphon',     name:'Mana Siphon',     icon:'🌀', cls:'elementalist', kind:'spell',  isSpell:true, type:'siphon', elem:'light', dmg:1.05, mana:4,  cd:0.55, range:230, color:'#38bdf8', desc:'Expanding arcane ring that Shocks foes and siphons +12 + 5% Max Mana per enemy hit (+regen burst).' },
   righteous_fire:  { id:'righteous_fire',  name:'Righteous Fire',  icon:'🔆', cls:'berserker',    kind:'spell',  isSpell:true, type:'rf',     elem:'fire',  dmg:0.75, mana:12, cd:1.0,  range:195, color:'#fb923c', desc:'Toggle blazing aura dealing Fire DoT scaling with (Max Life + ES) & DoT Multi. Burns you slowly (mitigate with Res & Regen).' },
   bone_shatter:    { id:'bone_shatter',    name:'Boneshatter',     icon:'🦴', cls:'berserker',    kind:'attack', type:'trauma', elem:'phys',  dmg:1.45, mana:8,  cd:0.34, range:165, color:'#f59e0b', desc:'Heavy melee slam gaining stacking Trauma (+12% More Dmg & +4% AoE per stack, max 12) for an Armor-mitigated self-hit.' },
-  toxic_rain:      { id:'toxic_rain',      name:'Toxic Rain',      icon:'☠️', cls:'ranger',       kind:'attack', type:'toxic',  elem:'chaos', dmg:0.72, mana:11, cd:0.42, range:140, color:'#4ade80', desc:'Fires Chaos spore pods at cursor that Chill & deal stacking Poison/Chaos DoT scaling with DoT Multi & Extra Proj.' }
+  toxic_rain:      { id:'toxic_rain',      name:'Toxic Rain',      icon:'☠️', cls:'ranger',       kind:'attack', type:'toxic',  elem:'chaos', dmg:0.72, mana:11, cd:0.42, range:140, color:'#4ade80', desc:'Fires Chaos spore pods at cursor that Chill & deal stacking Poison/Chaos DoT scaling with DoT Multi & Extra Proj.' },
+  spark:           { id:'spark',           name:'Spark',           icon:'⚡', cls:'elementalist', kind:'spell', isSpell:true, type:'spark', elem:'light', dmg:0.95, mana:9, cd:0.28, range:640, proj:5, speed:620, color:'#fde047', desc:'Erratic lightning sparks that bounce off dungeon walls up to 3 times.' },
+  frost_orb:       { id:'frost_orb',       name:'Frost Orb',       icon:'❄️', cls:'elementalist', kind:'spell', isSpell:true, type:'orb',   elem:'cold',  dmg:1.15, mana:13, cd:0.48, range:520, proj:1, speed:290, color:'#7dd3fc', desc:'Slow glacial sphere spraying icy shards before bursting into a Frost Nova.' },
+  hammer_of_gods:  { id:'hammer_of_gods',  name:'Hammer of the Gods', icon:'🔨', cls:'paladin',   kind:'attack', type:'god_hammer', elem:'fire', dmg:3.20, mana:18, cd:1.35, range:220, color:'#fbbf24', desc:'Calls down a colossal radiant warhammer after 0.55s for devastating Fire AoE.' },
+  consecrated_nova:{ id:'consecrated_nova',name:'Consecrated Slam',icon:'☀️', cls:'paladin',      kind:'attack', type:'consecrate', elem:'fire', dmg:1.45, mana:10, cd:0.42, range:185, color:'#fcd34d', desc:'Holy slam creating 4s Consecrated Ground (+6% Max Life/s regen & +20% Damage while inside).' },
+  soul_vortex:     { id:'soul_vortex',     name:'Soul Scythe',     icon:'💀', cls:'necromancer',  kind:'spell', isSpell:true, type:'soul_scythe', elem:'chaos', dmg:1.30, mana:9, cd:0.32, range:185, color:'#a855f7', desc:'Reaping spectral arc that steals Life & Mana on hit and builds Soul Charges (up to 5, +10% Dmg each).' },
+  skeletal_volley: { id:'skeletal_volley', name:'Bone Storm',      icon:'🦴', cls:'necromancer',  kind:'spell', isSpell:true, type:'proj', elem:'phys', dmg:1.05, mana:11, cd:0.30, range:560, proj:4, speed:760, pierces:2, color:'#e2e8f0', desc:'Spiral barrage of piercing bone spears that shred armored packs.' }
 };
 
 const PACTSPIRITS = {
@@ -966,10 +996,12 @@ const PACTSPIRITS = {
 const COC_SPELLS = Object.values(SKILLS).filter(s => s.isSpell);
 
 const CLASSES = {
-  berserker:    { id:'berserker',    name:'Berserker',    icon:'🪓', color:'#ef4444', startNode:1, desc:'Brutal melee vanguard. High life, Cyclone, Slams & Bleed.',  hp:165, mp:65,  dmg:16, crit:5,  speed:238, starter:'whirlwind',    dash:'leap_slam',   starterAura:'determination' },
-  ranger:       { id:'ranger',       name:'Ranger',       icon:'🏹', color:'#22c55e', startNode:2, desc:'Agile marksman. Multi-arrow volleys, Chain & Frost/Light.', hp:132, mp:80,  dmg:14, crit:7,  speed:265, starter:'split_arrow',  dash:'blink_arrow', starterAura:'grace' },
-  elementalist: { id:'elementalist', name:'Elementalist', icon:'🔥', color:'#38bdf8', startNode:3, desc:'Arcane weaver. Flame Wall, Ice Nova, Arc & Meteor combos.', hp:124, mp:105, dmg:15, crit:6,  speed:246, starter:'fireball',     dash:'flame_dash',  starterAura:'discipline' },
-  assassin:     { id:'assassin',     name:'Assassin',     icon:'🗡️', color:'#c084fc', startNode:4, desc:'Shadow crit master. Built for Cast on Crit & Chaos/Poison.',hp:130, mp:82,  dmg:15, crit:10, speed:272, starter:'blade_vortex', dash:'flicker',     starterAura:'precision' }
+  berserker:    { id:'berserker',    name:'Berserker',    icon:'🪓', color:'#ef4444', startNode:1,   desc:'Brutal melee vanguard. High life, Cyclone, Slams & Bleed.',  hp:165, mp:65,  dmg:16, crit:5,  speed:238, starter:'whirlwind',        dash:'leap_slam',   starterAura:'determination' },
+  ranger:       { id:'ranger',       name:'Ranger',       icon:'🏹', color:'#22c55e', startNode:2,   desc:'Agile marksman. Multi-arrow volleys, Chain & Frost/Light.', hp:132, mp:80,  dmg:14, crit:7,  speed:265, starter:'split_arrow',      dash:'blink_arrow', starterAura:'grace' },
+  elementalist: { id:'elementalist', name:'Elementalist', icon:'🔥', color:'#38bdf8', startNode:3,   desc:'Arcane weaver. Flame Wall, Ice Nova, Arc & Meteor combos.', hp:124, mp:105, dmg:15, crit:6,  speed:246, starter:'fireball',         dash:'flame_dash',  starterAura:'discipline' },
+  assassin:     { id:'assassin',     name:'Assassin',     icon:'🗡️', color:'#c084fc', startNode:4,   desc:'Shadow crit master. Built for Cast on Crit & Chaos/Poison.',hp:130, mp:82,  dmg:15, crit:10, speed:272, starter:'blade_vortex',     dash:'flicker',     starterAura:'precision' },
+  paladin:      { id:'paladin',      name:'Paladin',      icon:'🛡️', color:'#f59e0b', startNode:509, desc:'Radiant templar. Consecrated Ground, Hammer of the Gods, high Armor & Regen.', hp:160, mp:78, dmg:15, crit:6, speed:244, starter:'consecrated_nova', dash:'leap_slam', starterAura:'purity' },
+  necromancer:  { id:'necromancer',  name:'Necromancer',  icon:'💀', color:'#a855f7', startNode:510, desc:'Occult bone & soul reaper. Energy Shield, Chaos siphon, Bone Storm & Soul Harvest.', hp:126, mp:102, dmg:15, crit:7, speed:252, starter:'soul_vortex', dash:'phase_dash', starterAura:'discipline' }
 };
 
 // 14 Distinct Rare Monster Modifiers (all wired into combat + target bar)
@@ -1390,7 +1422,74 @@ const PASSIVE_NODES = [];
     link(sectorRefs[i].n6, sectorRefs[next].n1);
     link(sectorRefs[i].n16, sectorRefs[next].n8);
   }
-})(); // Total = 5 + 24 + 24*20 = 509 nodes & 24 Keystones!
+
+  // Append Paladin (509) & Necromancer (510) Starts + 2 Outer Archetype Wings (511..550 -> 551 nodes, 26 Keystones; 0..508 preserved!)
+  add(-135, -105, 'start', 'Paladin Origin', 'Class Start: +24 Life, +25 Armor, +6% All Res, +4 Life/s', { hp:24, armor:25, res:6, hpRegen:4 }, [], '#f59e0b'); // 509
+  add(   0,  155, 'start', 'Necromancer Origin', 'Class Start: +26 ES, +22 Mana, +10% DoT Multi, +3 Mana/s', { es:26, mp:22, dotMulti:10, mpRegen:3 }, [], '#a855f7'); // 510
+  link(0, 509); link(509, inner[19]); link(509, inner[20]);
+  link(0, 510); link(510, inner[11]); link(510, inner[12]);
+
+  const extraWings = [
+    {
+      name: 'Templar Bastion', color: '#f59e0b', anchorSector: 19,
+      ang: (19.5 / 24) * Math.PI * 2 - Math.PI / 2,
+      statA: { armor: 24, res: 3 }, statB: { hpRegen: 3, hp: 16 },
+      notA: { name: 'Sacred Bulwark', desc: '+45 Armor, +10% All Res, +4% Phys DR', stats: { armor: 45, res: 10, physDr: 4 } },
+      notB: { name: 'Radiant Zealot', desc: '+18% Dmg, +8 Life/s Regen, +10% AoE', stats: { dmgPct: 18, hpRegen: 8, aoe: 10 } },
+      notC: { name: 'Divine Grace', desc: '+12% All Res, +30 Life, +8% Reservation Eff', stats: { res: 12, hp: 30, resEff: 8 } },
+      notD: { name: 'Holy Consecration', desc: '+22% AoE, +16% Dmg, +10 Life on Kill', stats: { aoe: 22, dmgPct: 16, lifeOnKill: 10 } },
+      key:  { name: 'Divine Sanctuary', desc: '+12% All Res, +14 Life/s Regen & +6% Phys DR', stats: { keystone: 'sanctuary' } }
+    },
+    {
+      name: 'Grim Harvester', color: '#a855f7', anchorSector: 11,
+      ang: (11.5 / 24) * Math.PI * 2 - Math.PI / 2,
+      statA: { dotMulti: 6, es: 18 }, statB: { esOnKill: 6, mp: 14 },
+      notA: { name: 'Bone Tyrant', desc: '+20% Dmg, +18% DoT Multi, +30 ES', stats: { dmgPct: 20, dotMulti: 18, es: 30 } },
+      notB: { name: 'Soul Feaster', desc: '+18 ES on Kill, +10 Mana on Kill, +8% Speed', stats: { esOnKill: 18, manaOnKill: 10, atkSpd: 8 } },
+      notC: { name: 'Ossuary Ward', desc: '+55 Energy Shield, +10% All Res, +12% Max ES', stats: { es: 55, res: 10, esPct: 12 } },
+      notD: { name: 'Occult Torrent', desc: '+1 Extra Projectile, +14% Cast/Atk Speed', stats: { extraProj: 1, atkSpd: 14 } },
+      key:  { name: 'Soul Harvester', desc: 'Kills grant Soul Surge (up to 10 stacks: +5% Dmg & +3% Speed per stack for 6s)', stats: { keystone: 'soul_harvest' } }
+    }
+  ];
+
+  extraWings.forEach(w => {
+    const a = w.ang, col = w.color;
+    const addW = (r, angOff, type, name, desc, stats) => add(Math.cos(a + angOff)*r, Math.sin(a + angOff)*r, type, name, desc, stats, [], col);
+    const w0  = addW(1020, 0,      'minor',    `${w.name} Gate`,     fmtStats(w.statA), w.statA);
+    const w1  = addW(1105,-0.045,  'minor',    `${w.name} Path I`,   fmtStats(w.statA), w.statA);
+    const w2  = addW(1105, 0.045,  'minor',    `${w.name} Path II`,  fmtStats(w.statB), w.statB);
+    const w3  = addW(1185,-0.055,  'minor',    `${w.name} Crest I`,  fmtStats(w.statB), w.statB);
+    const w4  = addW(1185, 0.055,  'minor',    `${w.name} Crest II`, fmtStats(w.statA), w.statA);
+    const w5  = addW(1265,-0.045,  'notable',  w.notA.name,          w.notA.desc,       w.notA.stats);
+    const w6  = addW(1265, 0.045,  'notable',  w.notB.name,          w.notB.desc,       w.notB.stats);
+    const w7  = addW(1345,-0.040,  'minor',    `${w.name} Pillar I`, fmtStats(w.statB), w.statB);
+    const w8  = addW(1345, 0.040,  'minor',    `${w.name} Pillar II`,fmtStats(w.statA), w.statA);
+    const w9  = addW(1415, 0,      'minor',    `${w.name} Nexus`,    fmtStats(w.statA), w.statA);
+    const w10 = addW(1485,-0.042,  'minor',    `${w.name} Spire I`,  fmtStats(w.statA), w.statA);
+    const w11 = addW(1485, 0.042,  'minor',    `${w.name} Spire II`, fmtStats(w.statB), w.statB);
+    const w12 = addW(1555,-0.036,  'notable',  w.notC.name,          w.notC.desc,       w.notC.stats);
+    const w13 = addW(1555, 0.036,  'notable',  w.notD.name,          w.notD.desc,       w.notD.stats);
+    const w14 = addW(1625,-0.030,  'minor',    `${w.name} Seal I`,   fmtStats(w.statB), w.statB);
+    const w15 = addW(1625, 0.030,  'minor',    `${w.name} Seal II`,  fmtStats(w.statA), w.statA);
+    const w16 = addW(1690, 0,      'minor',    `${w.name} Focus`,    fmtStats(w.statA), w.statA);
+    const w17 = addW(1755,-0.024,  'minor',    `${w.name} Edge I`,   fmtStats(w.statB), w.statB);
+    const w18 = addW(1755, 0.024,  'minor',    `${w.name} Edge II`,  fmtStats(w.statA), w.statA);
+    const w19 = addW(1830, 0,      'keystone', w.key.name,           w.key.desc,        w.key.stats);
+
+    link(sectorRefs[w.anchorSector].n16, w0.id);
+    link(w0.id, w1.id); link(w0.id, w2.id);
+    link(w1.id, w3.id); link(w2.id, w4.id);
+    link(w3.id, w5.id); link(w4.id, w6.id);
+    link(w5.id, w7.id); link(w6.id, w8.id);
+    link(w7.id, w9.id); link(w8.id, w9.id);
+    link(w9.id, w10.id); link(w9.id, w11.id);
+    link(w10.id, w12.id); link(w11.id, w13.id);
+    link(w12.id, w14.id); link(w13.id, w15.id);
+    link(w14.id, w16.id); link(w15.id, w16.id);
+    link(w16.id, w17.id); link(w16.id, w18.id);
+    link(w17.id, w19.id); link(w18.id, w19.id);
+  });
+})(); // Total = 509 + 2 + 40 = 551 nodes & 26 Keystones!
 
 function fmtStats(s) {
   const p = [];
@@ -1435,8 +1534,44 @@ function fmtStats(s) {
 // 3. STUDIO-GRADE PROCEDURAL SOUNDSTAGE (WARM MASTER BUS + CATHEDRAL REVERB)
 // ============================================================================
 const audio = {
-  ctx:null, master:null, dry:null, wet:null, delayBus:null, reverb:null, comp:null,
-  toneLow:null, toneHigh:null, shaper:null, muted:false, volume:0.75,
+  ctx:null, master:null, dry:null, wet:null, delayBus:null, reverb:null, comp:null, limiter:null,
+  toneLow:null, toneHigh:null, shaper:null, noiseBuf:null, decayNoiseBuf:null,
+  muted:false, volume:0.75,
+  _lastPlayed: Object.create(null), _voiceEnds: [],
+  _nowMs() { return typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now(); },
+  _canPlay(key, minGapMs = 55) {
+    const now = this._nowMs();
+    const prev = this._lastPlayed[key];
+    if (prev !== undefined && (now - prev) < minGapMs) return false;
+    this._lastPlayed[key] = now;
+    return true;
+  },
+  _claimVoice(endTime, priority = 'normal') {
+    if (!this.ctx) return false;
+    const now = this.ctx.currentTime || 0;
+    const ends = this._voiceEnds;
+    let write = 0;
+    for (let i = 0; i < ends.length; i++) {
+      if (ends[i] > now) ends[write++] = ends[i];
+    }
+    ends.length = write;
+    const limit = priority === 'high' ? 64 : priority === 'normal' ? 28 : 12;
+    if (ends.length >= limit) return false;
+    ends.push(endTime);
+    return true;
+  },
+  _cleanup(src, nodes = []) {
+    if (!src) return;
+    src.onended = () => {
+      for (let i = 0; i < nodes.length; i++) {
+        try { if (nodes[i] && typeof nodes[i].disconnect === 'function') nodes[i].disconnect(); } catch(e) {}
+      }
+    };
+  },
+  resetLimits() {
+    this._lastPlayed = Object.create(null);
+    this._voiceEnds.length = 0;
+  },
   init() {
     if (this.ctx) { if (this.ctx.state==='suspended') this.ctx.resume().catch(()=>{}); return; }
     try {
@@ -1445,42 +1580,59 @@ const audio = {
       this.ctx = new AC();
       const sr = this.ctx.sampleRate || 44100;
 
-      // Master Warmth & Limiting Chain
+      // Master Warmth, Compression & Brickwall Limiting Chain (prevents harsh clipping on AoE bursts)
       this.toneLow = this.ctx.createBiquadFilter();
-      this.toneLow.type = 'lowshelf'; this.toneLow.frequency.value = 130; this.toneLow.gain.value = 2.5;
+      this.toneLow.type = 'lowshelf'; this.toneLow.frequency.value = 130; this.toneLow.gain.value = 2.0;
       this.toneHigh = this.ctx.createBiquadFilter();
       this.toneHigh.type = 'highshelf'; this.toneHigh.frequency.value = 6200; this.toneHigh.gain.value = -3.5;
 
       this.comp = this.ctx.createDynamicsCompressor();
       if (this.comp.threshold) {
-        this.comp.threshold.value = -14; this.comp.knee.value = 16;
-        this.comp.ratio.value = 4; this.comp.attack.value = 0.004; this.comp.release.value = 0.18;
+        this.comp.threshold.value = -16; this.comp.knee.value = 18;
+        this.comp.ratio.value = 5; this.comp.attack.value = 0.003; this.comp.release.value = 0.14;
+      }
+      this.limiter = this.ctx.createDynamicsCompressor();
+      if (this.limiter.threshold) {
+        this.limiter.threshold.value = -2.5; this.limiter.knee.value = 3;
+        this.limiter.ratio.value = 20; this.limiter.attack.value = 0.001; this.limiter.release.value = 0.08;
       }
       this.master = this.ctx.createGain();
       this.master.gain.value = this.muted ? 0 : this.volume;
 
-      let warmOut = this.toneHigh;
+      let warmOut = this.comp;
       if (this.ctx.createWaveShaper) {
         this.shaper = this.ctx.createWaveShaper();
         const curve = new Float32Array(256);
         for (let i = 0; i < 256; i++) {
           const x = (i * 2) / 255 - 1;
-          curve[i] = Math.tanh(x * 1.25);
+          curve[i] = Math.tanh(x * 1.08);
         }
         this.shaper.curve = curve;
-        this.toneHigh.connect(this.shaper);
+        this.comp.connect(this.shaper);
         warmOut = this.shaper;
       }
       this.toneLow.connect(this.toneHigh);
-      warmOut.connect(this.comp);
-      this.comp.connect(this.master);
+      this.toneHigh.connect(this.comp);
+      warmOut.connect(this.limiter);
+      this.limiter.connect(this.master);
       this.master.connect(this.ctx.destination);
 
-      this.dry = this.ctx.createGain(); this.dry.gain.value = 0.85;
+      this.dry = this.ctx.createGain(); this.dry.gain.value = 0.72;
       this.dry.connect(this.toneLow);
 
+      // Pre-baked reusable noise buffers (zero per-hit GC / AudioBuffer allocation glitches)
+      const nLen = Math.max(1024, Math.floor(sr * 1.0));
+      this.noiseBuf = this.ctx.createBuffer(1, nLen, sr);
+      const nd = this.noiseBuf.getChannelData(0);
+      for (let i = 0; i < nLen; i++) nd[i] = Math.random() * 2 - 1;
+
+      const dnLen = Math.max(512, Math.floor(sr * 0.2));
+      this.decayNoiseBuf = this.ctx.createBuffer(1, dnLen, sr);
+      const dnd = this.decayNoiseBuf.getChannelData(0);
+      for (let i = 0; i < dnLen; i++) dnd[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / dnLen, 2.2);
+
       // Damped Stereo Cathedral Convolution Reverb (2.6s)
-      this.wet = this.ctx.createGain(); this.wet.gain.value = 0.48;
+      this.wet = this.ctx.createGain(); this.wet.gain.value = 0.38;
       this.reverb = this.ctx.createConvolver();
       const len = Math.floor(sr * 2.6);
       const buf = this.ctx.createBuffer(2, len, sr);
@@ -1505,7 +1657,7 @@ const audio = {
       this.reverb.connect(this.toneLow);
 
       // Subtle Filtered Stereo Echo Bus for High-Tier Loot
-      this.delayBus = this.ctx.createGain(); this.delayBus.gain.value = 0.25;
+      this.delayBus = this.ctx.createGain(); this.delayBus.gain.value = 0.22;
       if (this.ctx.createDelay) {
         const dNode = this.ctx.createDelay(1.0);
         dNode.delayTime.value = 0.24;
@@ -1524,32 +1676,36 @@ const audio = {
   },
   setVolume(v) { this.volume = v; if (this.master) this.master.gain.value = this.muted ? 0 : v; },
   _route(node, wetMix = 0.5, delayMix = 0, pan = 0) {
+    const aux = [];
     let src = node;
     if (pan !== 0 && this.ctx.createStereoPanner) {
       const p = this.ctx.createStereoPanner();
       p.pan.value = Math.max(-1, Math.min(1, pan));
       src.connect(p);
+      aux.push(p);
       src = p;
     }
     src.connect(this.dry);
     if (wetMix > 0 && this.wet) {
       const wg = this.ctx.createGain(); wg.gain.value = wetMix;
       src.connect(wg); wg.connect(this.wet);
+      aux.push(wg);
     }
     if (delayMix > 0 && this.delayBus) {
       const dg = this.ctx.createGain(); dg.gain.value = delayMix;
       src.connect(dg); dg.connect(this.delayBus);
+      aux.push(dg);
     }
+    return aux;
   },
-  playTransient(kind = 'velvet', vol = 0.08, delay = 0, pan = 0) {
+  playTransient(kind = 'velvet', vol = 0.08, delay = 0, pan = 0, priority = 'normal') {
     if (this.muted) return; this.init(); if (!this.ctx) return;
-    const t = this.ctx.currentTime + delay;
+    const now = this.ctx.currentTime || 0;
+    const t = Math.max(now, now + delay);
     const dur = kind === 'shimmer' ? 0.14 : 0.045;
-    const len = Math.max(64, Math.floor((this.ctx.sampleRate || 44100) * dur));
-    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate || 44100);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.2);
-    const src = this.ctx.createBufferSource(); src.buffer = buf;
+    if (!this._claimVoice(t + dur + 0.04, priority)) return;
+    const src = this.ctx.createBufferSource();
+    src.buffer = kind === 'shimmer' ? (this.noiseBuf || this.decayNoiseBuf) : (this.decayNoiseBuf || this.noiseBuf);
     const flt = this.ctx.createBiquadFilter();
     flt.type = kind === 'shimmer' ? 'bandpass' : 'lowpass';
     flt.frequency.setValueAtTime(kind === 'shimmer' ? 4400 : kind === 'wood' ? 900 : 1800, t);
@@ -1559,13 +1715,18 @@ const audio = {
     g.gain.linearRampToValueAtTime(vol, t + 0.004);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     src.connect(flt); flt.connect(g);
-    this._route(g, kind === 'shimmer' ? 0.65 : 0.25, 0, pan);
-    src.start(t); src.stop(t + dur + 0.02);
+    const aux = this._route(g, kind === 'shimmer' ? 0.60 : 0.22, 0, pan);
+    this._cleanup(src, [src, flt, g, ...aux]);
+    const offset = kind === 'shimmer' ? Math.random() * 0.45 : 0;
+    src.start(t, offset, dur + 0.02); src.stop(t + dur + 0.02);
   },
   playChime(freq, dur, vol = 0.14, opts = {}) {
     if (this.muted) return; this.init(); if (!this.ctx) return;
-    const { wet = 0.6, delay = 0, delaySend = 0, pan = 0, partial = 2.0, partialVol = 0.35, detune = 3.5, cutoffMult = 5.5 } = opts;
-    const t = this.ctx.currentTime + delay;
+    const { wet = 0.6, delay = 0, delaySend = 0, pan = 0, partial = 2.0, partialVol = 0.35, detune = 3.5, cutoffMult = 5.5, priority = 'normal' } = opts;
+    const now = this.ctx.currentTime || 0;
+    const t = Math.max(now, now + delay);
+    const safeDur = Math.max(0.03, dur);
+    if (!this._claimVoice(t + safeDur + 0.06, priority)) return;
     const o1 = this.ctx.createOscillator(), o2 = this.ctx.createOscillator(), o3 = this.ctx.createOscillator();
     o1.type = 'triangle'; o2.type = 'sine'; o3.type = 'sine';
     o1.frequency.setValueAtTime(freq, t);
@@ -1578,162 +1739,175 @@ const audio = {
     const flt = this.ctx.createBiquadFilter();
     flt.type = 'lowpass'; flt.Q.value = 1.2;
     flt.frequency.setValueAtTime(Math.min(11000, freq * cutoffMult), t);
-    flt.frequency.exponentialRampToValueAtTime(Math.max(160, freq * 1.45), t + dur * 0.85);
+    flt.frequency.exponentialRampToValueAtTime(Math.max(160, freq * 1.45), t + safeDur * 0.85);
 
     const env = this.ctx.createGain();
     env.gain.setValueAtTime(0.0001, t);
     env.gain.linearRampToValueAtTime(vol, t + 0.010);
-    env.gain.exponentialRampToValueAtTime(Math.max(0.0001, vol * 0.32), t + dur * 0.35);
-    env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    env.gain.exponentialRampToValueAtTime(Math.max(0.0001, vol * 0.32), t + safeDur * 0.35);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + safeDur);
 
     o1.connect(g1); o2.connect(g2); o3.connect(g3);
     g1.connect(flt); g2.connect(flt); g3.connect(flt);
     flt.connect(env);
-    this._route(env, wet, delaySend, pan);
-    [o1, o2, o3].forEach(o => { o.start(t); o.stop(t + dur + 0.06); });
+    const aux = this._route(env, wet, delaySend, pan);
+    this._cleanup(o1, [o1, o2, o3, g1, g2, g3, flt, env, ...aux]);
+    [o1, o2, o3].forEach(o => { o.start(t); o.stop(t + safeDur + 0.06); });
   },
-  playSubImpact(f1, f2, dur, vol = 0.24, delay = 0) {
+  playSubImpact(f1, f2, dur, vol = 0.24, delay = 0, priority = 'normal') {
     if (this.muted) return; this.init(); if (!this.ctx) return;
-    const t = this.ctx.currentTime + delay;
+    const now = this.ctx.currentTime || 0;
+    const t = Math.max(now, now + delay);
+    const safeDur = Math.max(0.04, dur);
+    if (!this._claimVoice(t + safeDur + 0.05, priority)) return;
     const o1 = this.ctx.createOscillator(), o2 = this.ctx.createOscillator();
     o1.type = 'sine'; o2.type = 'triangle';
-    o1.frequency.setValueAtTime(f1, t); o1.frequency.exponentialRampToValueAtTime(Math.max(24, f2), t + dur * 0.75);
-    o2.frequency.setValueAtTime(f1 * 1.5, t); o2.frequency.exponentialRampToValueAtTime(Math.max(36, f2 * 1.5), t + dur * 0.5);
+    o1.frequency.setValueAtTime(f1, t); o1.frequency.exponentialRampToValueAtTime(Math.max(24, f2), t + safeDur * 0.75);
+    o2.frequency.setValueAtTime(f1 * 1.5, t); o2.frequency.exponentialRampToValueAtTime(Math.max(36, f2 * 1.5), t + safeDur * 0.5);
     const flt = this.ctx.createBiquadFilter(); flt.type = 'lowpass'; flt.frequency.value = 320;
     const g = this.ctx.createGain();
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(vol, t + 0.014);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + safeDur);
     o1.connect(flt); o2.connect(flt); flt.connect(g);
-    this._route(g, 0.22, 0, 0);
-    o1.start(t); o2.start(t); o1.stop(t + dur + 0.05); o2.stop(t + dur + 0.05);
+    const aux = this._route(g, 0.22, 0, 0);
+    this._cleanup(o1, [o1, o2, flt, g, ...aux]);
+    o1.start(t); o2.start(t); o1.stop(t + safeDur + 0.05); o2.stop(t + safeDur + 0.05);
   },
-  playChoirPad(freqs, dur, vol = 0.08, delay = 0) {
+  playChoirPad(freqs, dur, vol = 0.08, delay = 0, priority = 'high') {
     if (this.muted) return; this.init(); if (!this.ctx) return;
-    const t = this.ctx.currentTime + delay;
+    const now = this.ctx.currentTime || 0;
+    const t = Math.max(now, now + delay);
+    const safeDur = Math.max(0.08, dur);
     freqs.forEach((f, idx) => {
+      if (!this._claimVoice(t + safeDur + 0.06, priority)) return;
       const pan = freqs.length > 1 ? ((idx / (freqs.length - 1)) * 1.2 - 0.6) : 0;
       const o1 = this.ctx.createOscillator(), o2 = this.ctx.createOscillator();
       o1.type = 'sawtooth'; o2.type = 'triangle';
       o1.frequency.setValueAtTime(f, t); o2.frequency.setValueAtTime(f * 1.003, t);
       const flt = this.ctx.createBiquadFilter(); flt.type = 'lowpass'; flt.Q.value = 0.8;
       flt.frequency.setValueAtTime(f * 1.4, t);
-      flt.frequency.linearRampToValueAtTime(f * 3.2, t + dur * 0.35);
-      flt.frequency.exponentialRampToValueAtTime(f * 1.2, t + dur);
+      flt.frequency.linearRampToValueAtTime(f * 3.2, t + safeDur * 0.35);
+      flt.frequency.exponentialRampToValueAtTime(f * 1.2, t + safeDur);
       const env = this.ctx.createGain();
       env.gain.setValueAtTime(0.0001, t);
-      env.gain.linearRampToValueAtTime(vol, t + dur * 0.22);
-      env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      env.gain.linearRampToValueAtTime(vol, t + safeDur * 0.22);
+      env.gain.exponentialRampToValueAtTime(0.0001, t + safeDur);
       o1.connect(flt); o2.connect(flt); flt.connect(env);
-      this._route(env, 0.95, 0.25, pan);
-      o1.start(t); o2.start(t); o1.stop(t + dur + 0.06); o2.stop(t + dur + 0.06);
+      const aux = this._route(env, 0.85, 0.22, pan);
+      this._cleanup(o1, [o1, o2, flt, env, ...aux]);
+      o1.start(t); o2.start(t); o1.stop(t + safeDur + 0.06); o2.stop(t + safeDur + 0.06);
     });
   },
-  playNoise(dur, freq, q = 1.4, type = 'bandpass', vol = 0.11) {
-    if (this.muted) return; this.init(); if (!this.ctx) return;
-    const t = this.ctx.currentTime, sr = this.ctx.sampleRate || 44100;
-    const len = Math.max(80, Math.floor(sr * dur));
-    const buf = this.ctx.createBuffer(1, len, sr);
-    const d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-    const src = this.ctx.createBufferSource(); src.buffer = buf;
+  playNoise(dur, freq, q = 1.4, type = 'bandpass', vol = 0.11, priority = 'low') {
+    if (this.muted) return; this.init(); if (!this.ctx || !this.noiseBuf) return;
+    const t = this.ctx.currentTime || 0;
+    const safeDur = Math.max(0.025, Math.min(0.6, dur));
+    if (!this._claimVoice(t + safeDur + 0.04, priority)) return;
+    const src = this.ctx.createBufferSource(); src.buffer = this.noiseBuf;
     const flt = this.ctx.createBiquadFilter(); flt.type = type; flt.frequency.setValueAtTime(freq, t); flt.Q.value = q;
     const g = this.ctx.createGain(); g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(vol, t + 0.008);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + safeDur);
     src.connect(flt); flt.connect(g);
-    this._route(g, 0.25, 0, 0);
-    src.start(t); src.stop(t + dur + 0.02);
+    const aux = this._route(g, 0.22, 0, 0);
+    this._cleanup(src, [src, flt, g, ...aux]);
+    const offset = Math.random() * 0.35;
+    src.start(t, offset, safeDur + 0.02); src.stop(t + safeDur + 0.02);
   },
   playDrop(tier, uniqueTier = null) {
-    // Support legacy boolean true -> T2 Unique
     if (uniqueTier === true) uniqueTier = 2;
+    const isHighPriority = tier >= 4 || uniqueTier === 0 || uniqueTier === 1;
+    if (!this._canPlay(`drop_${tier}_${uniqueTier ?? 'c'}`, isHighPriority ? 40 : 65)) return;
     if (uniqueTier === 0) {
       // T0 CHASE UNIQUE: Deep gong + gothic choir bloom + golden shimmer
-      this.playSubImpact(88, 32, 1.35, 0.34, 0);
-      this.playTransient('shimmer', 0.12, 0.01, 0);
-      this.playChime(146.83, 2.2, 0.20, { wet:0.95, delaySend:0.45, partial:2.0, partialVol:0.45, cutoffMult:4.2 });
-      this.playChime(220.00, 1.9, 0.16, { wet:0.90, delaySend:0.4, delay:0.05, pan:-0.35, partial:1.5 });
-      this.playChime(293.66, 1.8, 0.16, { wet:0.95, delaySend:0.45, delay:0.09, pan:0.35, partial:2.0 });
-      this.playChoirPad([146.83, 220, 293.66, 369.99, 440], 2.1, 0.065, 0.06);
+      this.playSubImpact(88, 32, 1.35, 0.32, 0, 'high');
+      this.playTransient('shimmer', 0.11, 0.01, 0, 'high');
+      this.playChime(146.83, 2.2, 0.18, { wet:0.90, delaySend:0.42, partial:2.0, partialVol:0.45, cutoffMult:4.2, priority:'high' });
+      this.playChime(220.00, 1.9, 0.15, { wet:0.85, delaySend:0.38, delay:0.05, pan:-0.35, partial:1.5, priority:'high' });
+      this.playChime(293.66, 1.8, 0.15, { wet:0.90, delaySend:0.42, delay:0.09, pan:0.35, partial:2.0, priority:'high' });
+      this.playChoirPad([146.83, 220, 293.66, 369.99, 440], 2.1, 0.06, 0.06, 'high');
       return;
     }
     if (uniqueTier === 1) {
       // T1 VERY RARE UNIQUE: Warm sub + stereo fifth-octave chord
-      this.playSubImpact(105, 42, 0.85, 0.26, 0);
-      this.playTransient('velvet', 0.09, 0, 0);
+      this.playSubImpact(105, 42, 0.85, 0.24, 0, 'high');
+      this.playTransient('velvet', 0.08, 0, 0, 'high');
       [164.81, 246.94, 329.63, 415.30].forEach((f, i) =>
-        this.playChime(f, 1.45, 0.14, { wet:0.85, delaySend:0.3, delay:i*0.045, pan:(i-1.5)*0.3 })
+        this.playChime(f, 1.45, 0.13, { wet:0.82, delaySend:0.28, delay:i*0.045, pan:(i-1.5)*0.3, priority:'high' })
       );
       return;
     }
     if (uniqueTier === 2) {
       // T2 RARE UNIQUE: Woody knock + warm bronze 2-tone bell
-      this.playSubImpact(120, 52, 0.55, 0.20, 0);
-      this.playTransient('wood', 0.08, 0, 0);
-      this.playChime(293.66, 1.15, 0.15, { wet:0.75, delaySend:0.2, pan:-0.25 });
-      this.playChime(440.00, 1.25, 0.14, { wet:0.80, delaySend:0.25, delay:0.07, pan:0.25 });
+      this.playSubImpact(120, 52, 0.55, 0.19, 0, 'normal');
+      this.playTransient('wood', 0.07, 0, 0, 'normal');
+      this.playChime(293.66, 1.15, 0.14, { wet:0.72, delaySend:0.2, pan:-0.25, priority:'normal' });
+      this.playChime(440.00, 1.25, 0.13, { wet:0.76, delaySend:0.24, delay:0.07, pan:0.25, priority:'normal' });
       return;
     }
     if (uniqueTier === 3) {
       // T3 UNIQUE: Clean warm bronze chime
-      this.playTransient('wood', 0.06, 0, 0);
-      this.playChime(261.63, 0.9, 0.13, { wet:0.65, pan:-0.15 });
-      this.playChime(392.00, 0.9, 0.11, { wet:0.70, delay:0.05, pan:0.15 });
+      this.playTransient('wood', 0.06, 0, 0, 'normal');
+      this.playChime(261.63, 0.9, 0.12, { wet:0.62, pan:-0.15, priority:'normal' });
+      this.playChime(392.00, 0.9, 0.10, { wet:0.68, delay:0.05, pan:0.15, priority:'normal' });
       return;
     }
 
     if (tier === 0) {
-      this.playTransient('velvet', 0.03, 0, 0);
-      this.playChime(1480, 0.08, 0.03, { wet:0.15, cutoffMult:2.5 });
+      this.playTransient('velvet', 0.03, 0, 0, 'normal');
+      this.playChime(1480, 0.08, 0.03, { wet:0.15, cutoffMult:2.5, priority:'normal' });
     } else if (tier === 1) {
-      this.playTransient('wood', 0.045, 0, 0);
-      this.playChime(659.25, 0.22, 0.07, { wet:0.38, cutoffMult:3.2 });
+      this.playTransient('wood', 0.045, 0, 0, 'normal');
+      this.playChime(659.25, 0.22, 0.07, { wet:0.35, cutoffMult:3.2, priority:'normal' });
     } else if (tier === 2) {
-      this.playTransient('wood', 0.06, 0, 0);
-      this.playChime(440, 0.45, 0.10, { wet:0.55, cutoffMult:3.6 });
+      this.playTransient('wood', 0.06, 0, 0, 'normal');
+      this.playChime(440, 0.45, 0.10, { wet:0.52, cutoffMult:3.6, priority:'normal' });
     } else if (tier === 3) {
-      this.playSubImpact(135, 62, 0.35, 0.16, 0);
-      this.playTransient('velvet', 0.07, 0, 0);
-      this.playChime(392.00, 0.72, 0.13, { wet:0.70, delaySend:0.18, pan:-0.2 });
-      this.playChime(587.33, 0.80, 0.12, { wet:0.75, delaySend:0.22, delay:0.075, pan:0.2 });
+      this.playSubImpact(135, 62, 0.35, 0.15, 0, 'normal');
+      this.playTransient('velvet', 0.07, 0, 0, 'normal');
+      this.playChime(392.00, 0.72, 0.12, { wet:0.65, delaySend:0.16, pan:-0.2, priority:'normal' });
+      this.playChime(587.33, 0.80, 0.11, { wet:0.70, delaySend:0.20, delay:0.075, pan:0.2, priority:'normal' });
     } else if (tier === 4) {
-      this.playSubImpact(118, 46, 0.62, 0.22, 0);
-      this.playTransient('shimmer', 0.07, 0, 0);
+      this.playSubImpact(118, 46, 0.62, 0.21, 0, 'high');
+      this.playTransient('shimmer', 0.07, 0, 0, 'high');
       [220, 329.63, 440, 554.37].forEach((f, i) =>
-        this.playChime(f, 1.15, 0.13, { wet:0.85, delaySend:0.30, delay:i*0.045, pan:(i-1.5)*0.28 })
+        this.playChime(f, 1.15, 0.12, { wet:0.80, delaySend:0.28, delay:i*0.045, pan:(i-1.5)*0.28, priority:'high' })
       );
     } else if (tier >= 5) {
       this.playDivineDrop();
     }
   },
   playDivineDrop() {
+    if (!this._canPlay('divine', 40)) return;
     // High-dopamine Divine Orb signature: chest sub-boom + metallic shimmer + rising D-major bell cascade + choir bloom
-    this.playSubImpact(110, 34, 1.25, 0.36, 0);
-    this.playTransient('shimmer', 0.13, 0.015, 0);
+    this.playSubImpact(110, 34, 1.25, 0.34, 0, 'high');
+    this.playTransient('shimmer', 0.12, 0.015, 0, 'high');
     [587.33, 880.00, 1174.66, 1479.98, 1760.00].forEach((f, i) =>
-      this.playChime(f, 1.85, 0.16 - i*0.012, { wet:0.95, delaySend:0.46, delay:0.015 + i*0.055, pan:(i-2)*0.28, partial:2.0, partialVol:0.35 })
+      this.playChime(f, 1.85, 0.15 - i*0.012, { wet:0.90, delaySend:0.42, delay:0.015 + i*0.055, pan:(i-2)*0.28, partial:2.0, partialVol:0.35, priority:'high' })
     );
-    this.playChoirPad([293.66, 440.00, 587.33, 739.99], 1.75, 0.068, 0.05);
+    this.playChoirPad([293.66, 440.00, 587.33, 739.99], 1.75, 0.062, 0.05, 'high');
   },
   playPetProc() {
-    this.playChime(1046.50, 0.22, 0.055, { wet:0.55, cutoffMult:3.5, pan:-0.18 });
-    this.playChime(1567.98, 0.26, 0.048, { wet:0.60, delay:0.055, cutoffMult:3.6, pan:0.18 });
+    if (!this._canPlay('pet', 120)) return;
+    this.playChime(1046.50, 0.22, 0.055, { wet:0.55, cutoffMult:3.5, pan:-0.18, priority:'normal' });
+    this.playChime(1567.98, 0.26, 0.048, { wet:0.60, delay:0.055, cutoffMult:3.6, pan:0.18, priority:'normal' });
   },
   _jit() { return 0.94 + Math.random() * 0.12; },
-  playSlam()      { this.playSubImpact(115*this._jit(), 36, 0.24, 0.22); this.playNoise(0.16, 360, 0.7, 'lowpass', 0.13); },
-  playBow()       { this.playNoise(0.065, 2100*this._jit(), 1.6, 'bandpass', 0.085); },
-  playLightning() { this.playNoise(0.11, 3200*this._jit(), 1.8, 'bandpass', 0.09); this.playChime(660*this._jit(), 0.14, 0.05, { wet:0.35, cutoffMult:3.0 }); },
-  playShatter()   { this.playNoise(0.14, 3800*this._jit(), 1.4, 'highpass', 0.10); this.playChime(1180*this._jit(), 0.28, 0.075, { wet:0.55 }); },
-  playCrit()      { this.playChime(740*this._jit(), 0.10, 0.045, { wet:0.28, cutoffMult:2.8 }); },
-  playCoC()       { this.playChime(987*this._jit(), 0.16, 0.075, { wet:0.48, delaySend:0.12 }); },
-  playDash()      { this.playNoise(0.12, 950*this._jit(), 1.1, 'bandpass', 0.09); },
-  playLevelUp()   { this.playSubImpact(104, 48, 0.95, 0.24); [261.6,329.6,392,523.3,659.3].forEach((f,i)=>this.playChime(f, 1.15, 0.11, { wet:0.8, delay:i*0.06, pan:(i-2)*0.22 })); },
-  playBreachOpen(){ this.playSubImpact(84, 34, 0.9, 0.25); this.playChoirPad([174.61, 207.65, 261.63], 1.1, 0.05, 0.02); },
-  playAbyssCrack(){ this.playSubImpact(96, 30, 0.75, 0.26); this.playNoise(0.24, 520, 0.9, 'lowpass', 0.15); },
-  playRitualBell(){ this.playSubImpact(92, 40, 0.85, 0.24); this.playChime(196, 1.5, 0.15, { wet:0.9, partial:2.41 }); this.playChime(293.66, 1.3, 0.11, { wet:0.9, delay:0.08 }); },
-  playAuraToggle(on){ this.playChime(on ? 523.25 : 329.63, 0.28, 0.08, { wet:0.5 }); },
-  playGachaCharge(){ this.playSubImpact(96, 38, 0.65, 0.20); [329.63, 440, 587.33].forEach((f,i)=>this.playChime(f, 0.75, 0.09, { wet:0.7, delay:i*0.09 })); },
-  playGachaFakeout(){ this.playSubImpact(128, 42, 0.9, 0.26); this.playNoise(0.22, 2600, 1.2, 'highpass', 0.13); [523.25, 659.25, 783.99, 1046.5].forEach((f,i)=>this.playChime(f, 1.1, 0.12, { wet:0.85, delay:0.08+i*0.07 })); }
+  playSlam()      { if (!this._canPlay('slam', 65)) return; this.playSubImpact(115*this._jit(), 36, 0.24, 0.20, 0, 'low'); this.playNoise(0.16, 360, 0.7, 'lowpass', 0.12, 'low'); },
+  playBow()       { if (!this._canPlay('bow', 50)) return; this.playNoise(0.065, 2100*this._jit(), 1.6, 'bandpass', 0.08, 'low'); },
+  playLightning() { if (!this._canPlay('light', 60)) return; this.playNoise(0.11, 3200*this._jit(), 1.8, 'bandpass', 0.085, 'low'); this.playChime(660*this._jit(), 0.14, 0.045, { wet:0.30, cutoffMult:3.0, priority:'low' }); },
+  playShatter()   { if (!this._canPlay('shatter', 70)) return; this.playNoise(0.14, 3800*this._jit(), 1.4, 'highpass', 0.095, 'low'); this.playChime(1180*this._jit(), 0.28, 0.07, { wet:0.48, priority:'low' }); },
+  playCrit()      { if (!this._canPlay('crit', 55)) return; this.playChime(740*this._jit(), 0.10, 0.04, { wet:0.22, cutoffMult:2.8, priority:'low' }); },
+  playCoC()       { if (!this._canPlay('coc', 80)) return; this.playChime(987*this._jit(), 0.16, 0.07, { wet:0.42, delaySend:0.10, priority:'low' }); },
+  playDash()      { if (!this._canPlay('dash', 75)) return; this.playNoise(0.12, 950*this._jit(), 1.1, 'bandpass', 0.085, 'low'); },
+  playLevelUp()   { if (!this._canPlay('lvl', 120)) return; this.playSubImpact(104, 48, 0.95, 0.22, 0, 'high'); [261.6,329.6,392,523.3,659.3].forEach((f,i)=>this.playChime(f, 1.15, 0.10, { wet:0.75, delay:i*0.06, pan:(i-2)*0.22, priority:'high' })); },
+  playBreachOpen(){ if (!this._canPlay('breach', 120)) return; this.playSubImpact(84, 34, 0.9, 0.24, 0, 'high'); this.playChoirPad([174.61, 207.65, 261.63], 1.1, 0.048, 0.02, 'high'); },
+  playAbyssCrack(){ if (!this._canPlay('abyss', 120)) return; this.playSubImpact(96, 30, 0.75, 0.24, 0, 'high'); this.playNoise(0.24, 520, 0.9, 'lowpass', 0.14, 'high'); },
+  playRitualBell(){ if (!this._canPlay('ritual', 120)) return; this.playSubImpact(92, 40, 0.85, 0.22, 0, 'high'); this.playChime(196, 1.5, 0.14, { wet:0.85, partial:2.41, priority:'high' }); this.playChime(293.66, 1.3, 0.10, { wet:0.85, delay:0.08, priority:'high' }); },
+  playAuraToggle(on){ if (!this._canPlay('aura', 60)) return; this.playChime(on ? 523.25 : 329.63, 0.28, 0.075, { wet:0.45, priority:'normal' }); },
+  playGachaCharge(){ if (!this._canPlay('gcharge', 80)) return; this.playSubImpact(96, 38, 0.65, 0.19, 0, 'high'); [329.63, 440, 587.33].forEach((f,i)=>this.playChime(f, 0.75, 0.085, { wet:0.65, delay:i*0.09, priority:'high' })); },
+  playGachaFakeout(){ if (!this._canPlay('gfake', 80)) return; this.playSubImpact(128, 42, 0.9, 0.24, 0, 'high'); this.playNoise(0.22, 2600, 1.2, 'highpass', 0.12, 'high'); [523.25, 659.25, 783.99, 1046.5].forEach((f,i)=>this.playChime(f, 1.1, 0.11, { wet:0.80, delay:0.08+i*0.07, priority:'high' })); }
 };
 
 // ============================================================================
@@ -1749,7 +1923,7 @@ const runtime = {
   mapStats: { pack:0, hp:0, dmg:0, turbo:0, multiproj:0, extraElem:null, extraRares:0, twinned:false, ground:null, elemWeak:0, mobCrit:0, iiq:0, iir:0 },
   grid: null, mapW: HIDEOUT_TILES, mapH: HIDEOUT_TILES,
   chunks: new Map(), explored: null,
-  player: { x:700, y:700, hp:160, maxHp:160, es:0, maxEs:0, mp:80, maxMp:80, aimAng:0, walkT:0, swingT:0, dashCd:0, buffShrine:0, eoTimer:0, bleedT:0, flasks:{hp:5, mp:5}, hhBuffs:[], cocCds:{}, poetCd:0, esDelay:0, rfActive:false, rfTick:0, siphonBuffT:0, traumaStacks:0, traumaTimer:0, lastElem:null, trinityTimer:0 },
+  player: { x:700, y:700, hp:160, maxHp:160, es:0, maxEs:0, mp:80, maxMp:80, aimAng:0, walkT:0, swingT:0, dashCd:0, buffShrine:0, eoTimer:0, bleedT:0, flasks:{hp:5, mp:5}, hhBuffs:[], cocCds:{}, poetCd:0, esDelay:0, rfActive:false, rfTick:0, siphonBuffT:0, traumaStacks:0, traumaTimer:0, lastElem:null, trinityTimer:0, windBurstT:0, unleashSeals:3, unleashCd:0, soulCharges:0, soulChargeT:0, soulHarvStacks:0, soulHarvT:0, consecratedActive:false },
   enemies: [], totalMapMobs: 0,
   projectiles: [], enemyProjs: [], hazards: [], effects: [], particles: [], floaters: [], groundLoot: [], props: [],
   spatial: new Map(),
@@ -1757,7 +1931,7 @@ const runtime = {
   mouse: { x:0, y:0, wx:0, wy:0, left:false, right:false },
   keys: {},
   skillCds: {}, autoCast: {},
-  modalOpen: null, tabMap: false, animTime: 0,
+  modalOpen: null, tabMap: false, tabMapOffset: { x: 0, y: 0 }, animTime: 0,
   targetEnemy: null,
   dummyDps: { dmg:0, timer:0, display:0, cocCount:0 },
   portalPos: null,
@@ -1933,7 +2107,9 @@ const CLASS_SMART_STATS = {
   berserker:    ['hp','hpPct','armor','dmg','dmgPct','lifeOnKill','hpRegen','aoe','res'],
   ranger:       ['eva','speed','atkSpd','crit','critMulti','dotMulti','dmgPct','manaOnKill','res'],
   elementalist: ['mp','es','dmgPct','critMulti','cdr','mpRegen','manaOnKill','aoe','resEff','res'],
-  assassin:     ['crit','critMulti','atkSpd','dotMulti','eva','speed','dmgPct','manaOnKill','lifeOnKill']
+  assassin:     ['crit','critMulti','atkSpd','dotMulti','eva','speed','dmgPct','manaOnKill','lifeOnKill'],
+  paladin:      ['hp','armor','res','hpRegen','aoe','dmg','dmgPct','cdr','lifeOnKill'],
+  necromancer:  ['es','mp','dotMulti','mpRegen','manaOnKill','dmgPct','crit','aoe','res']
 };
 
 function rollLootTier(rarity, ilvl = 1, rarityBonus = 1, tierBoost = 0) {
@@ -2192,6 +2368,11 @@ function getPlayerStats() {
   if (hhStacks > 0) { dmgPct += hhStacks*18; atkSpd += hhStacks*14; speed += hhStacks*18; hpPct += hhStacks*12; }
   if (runtime.player.buffShrine > 0) { dmgPct += 45; speed += 55; crit += 10; }
   if (runtime.player.eoTimer > 0 && keystones.has('eo')) dmgPct += 35;
+  if (runtime.player.windBurstT > 0) { atkSpd += 15; speed += 36; }
+  if (runtime.player.soulCharges > 0) dmgPct += runtime.player.soulCharges * 10;
+  if (runtime.player.soulHarvStacks > 0) { dmgPct += runtime.player.soulHarvStacks * 5; atkSpd += runtime.player.soulHarvStacks * 3; }
+  if (runtime.player.consecratedActive) dmgPct += 20;
+  if (keystones.has('sanctuary')) { res += 12; hpRegen += 14; physDr += 6; }
   if (uniques.has('quill')) dmgPct -= 25;
   if (uniques.has('maligaro')) critMulti = 300;
   if (keystones.has('eo')) critMulti = 100;
@@ -2629,7 +2810,7 @@ function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null, dmgSc
     return;
   }
 
-  let manaCost = isTriggered ? 0 : Math.max(0, Math.round((sk.mana + st.manaCost) * (st.keystones.has('twin_cast') ? 1.15 : 1)));
+  let manaCost = isTriggered ? 0 : Math.max(0, Math.round((sk.mana + st.manaCost) * (st.keystones.has('twin_cast') ? 1.15 : 1) * (supps.includes('inspiration') ? 0.70 : 1)));
   if (!isTriggered && manaCost > 0) {
     if (st.keystones.has('blood_magic')) {
       const hpCost = Math.max(1, Math.round(manaCost * 0.5));
@@ -2667,9 +2848,17 @@ function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null, dmgSc
   if (supps.includes('fire') || supps.includes('cold') || supps.includes('light')) baseDmg *= 1.28;
   if (supps.includes('poison')) baseDmg *= 1.26;
   if (supps.includes('aoe')) baseDmg *= 1.15;
+  if (supps.includes('pierce')) baseDmg *= 1.16;
+  if (supps.includes('conc')) baseDmg *= 1.42;
+  if (supps.includes('inspiration')) baseDmg *= 1.16;
+  if (supps.includes('wind_burst')) baseDmg *= 1.12;
 
-  const aoeMult = 1 + st.aoe/100 + (supps.includes('aoe') ? 0.35 : 0);
-  const elem = st.keystones.has('avatar_fire') ? 'fire' : sk.elem;
+  const aoeMult = Math.max(0.45, 1 + st.aoe/100 + (supps.includes('aoe') ? 0.35 : 0) - (supps.includes('conc') ? 0.28 : 0));
+  let elem = st.keystones.has('avatar_fire') ? 'fire' : sk.elem;
+  if (supps.includes('brutality')) {
+    if (elem === 'phys') baseDmg *= 1.45;
+    elem = 'phys';
+  }
 
   // Trinity Keystone: alternating skill elements grants +32% More Damage
   if (!isTriggered && elem) {
@@ -2773,6 +2962,76 @@ function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null, dmgSc
     audio.playDash(); audio.playSlam();
     if (nearest && !nearest.dead) applyDamage(nearest, baseDmg, elem, supps, skillId, true, isTriggered);
     hitEnemiesInRadius(nx, ny, hitR, baseDmg * 0.65, elem, supps, skillId, true, isTriggered);
+  } else if (sk.type === 'god_hammer') {
+    const cx = triggerOrigin ? triggerOrigin.x : tx, cy = triggerOrigin ? triggerOrigin.y : ty;
+    const rad = sk.range * aoeMult;
+    runtime.effects.push({ type:'god_hammer', x:cx, y:cy, r:rad, life:0.55, maxLife:0.55, dmg:baseDmg, elem, supps, skillId, isTriggered, color:sk.color });
+    audio.playGachaCharge();
+  } else if (sk.type === 'consecrate') {
+    const rad = sk.range * aoeMult;
+    const cx = triggerOrigin ? triggerOrigin.x : (p.x + Math.cos(ang)*55);
+    const cy = triggerOrigin ? triggerOrigin.y : (p.y + Math.sin(ang)*55);
+    runtime.effects.push({ type:'slam', x:cx, y:cy, r:rad, life:0.28, maxLife:0.28, color:sk.color });
+    runtime.effects.push({ type:'consecrated', x:cx, y:cy, r:Math.round(175 * aoeMult), life:4.0, maxLife:4.0, color:'#fcd34d' });
+    runtime.cam.shake = Math.max(runtime.cam.shake, 4);
+    audio.playSlam();
+    hitEnemiesInRadius(cx, cy, rad, baseDmg, elem, supps, skillId, true, isTriggered);
+  } else if (sk.type === 'soul_scythe') {
+    const rad = sk.range * aoeMult;
+    const cx = triggerOrigin ? triggerOrigin.x : (p.x + Math.cos(ang)*65);
+    const cy = triggerOrigin ? triggerOrigin.y : (p.y + Math.sin(ang)*65);
+    runtime.effects.push({ type:'nova', x:cx, y:cy, r:rad, life:0.24, maxLife:0.24, color:sk.color });
+    const hitTargets = findEnemiesNear(cx, cy, rad + 24, 50);
+    hitTargets.forEach(e => applyDamage(e, baseDmg, elem, supps, skillId, true, isTriggered));
+    let hitCnt = hitTargets.length;
+    if (runtime.mode === 'hideout') {
+      const dummy = runtime.props.find(pr => pr.type === 'dummy');
+      if (dummy && Math.hypot(dummy.x - cx, dummy.y - cy) <= rad + 28) {
+        applyDamage({ isDummy:true, x:dummy.x, y:dummy.y }, baseDmg, elem, supps, skillId, true, isTriggered);
+        hitCnt++;
+      }
+    }
+    if (hitCnt > 0) {
+      const capped = Math.min(8, hitCnt);
+      p.hp = Math.min(p.maxHp, p.hp + capped * 5);
+      p.mp = Math.min(st.effectiveMaxMp, p.mp + capped * 4);
+      p.soulCharges = Math.min(5, (p.soulCharges || 0) + 1);
+      p.soulChargeT = 6.0;
+    }
+    audio.playBow();
+  } else if (sk.type === 'spark') {
+    let count = (sk.proj || 5) + st.extraProj + (supps.includes('gmp') ? 2 : 0);
+    if (supps.includes('nova')) count = Math.max(10, count + 5);
+    for (let i=0; i<count; i++) {
+      const jitter = (supps.includes('nova') ? (i/count)*Math.PI*2 : ang + (i - (count-1)/2)*0.22) + (Math.random()-0.5)*0.28;
+      runtime.projectiles.push({
+        x: ox, y: oy, vx: Math.cos(jitter)*sk.speed, vy: Math.sin(jitter)*sk.speed,
+        dmg: baseDmg, elem, supps, skillId, isTriggered, color: sk.color,
+        life: 1.45, ignited: false, bounces: 3,
+        pierces: (supps.includes('pierce') ? 3 : 0),
+        canReturn: supps.includes('return_proj'), returning: false,
+        chains: (supps.includes('chain') ? 2 : 0) + (st.projChain || 0),
+        fork: supps.includes('fork') || (st.projFork || 0) > 0,
+        hitSet: new Set()
+      });
+    }
+    audio.playLightning();
+  } else if (sk.type === 'orb') {
+    let count = (sk.proj || 1) + st.extraProj + (supps.includes('gmp') ? 2 : 0);
+    if (supps.includes('nova')) count = Math.max(6, count + 4);
+    const spread = supps.includes('nova') ? Math.PI*2 : 0.24;
+    for (let i=0; i<count; i++) {
+      const a = supps.includes('nova') ? (i/count)*Math.PI*2 : ang + (i - (count-1)/2)*spread;
+      runtime.projectiles.push({
+        x: ox, y: oy, vx: Math.cos(a)*sk.speed, vy: Math.sin(a)*sk.speed,
+        dmg: baseDmg, elem, supps, skillId, isTriggered, color: sk.color,
+        life: sk.range / sk.speed, ignited: false, isOrb: true, shardTick: 0.14,
+        orbRadius: Math.round(150 * aoeMult), pierces: 99,
+        canReturn: supps.includes('return_proj'), returning: false,
+        chains: 0, fork: false, hitSet: new Set()
+      });
+    }
+    audio.playBow();
   } else {
     // Projectile Skills
     let count = (sk.proj || 1) + st.extraProj + (supps.includes('gmp') ? 2 : 0);
@@ -2785,12 +3044,25 @@ function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null, dmgSc
         x: ox, y: oy, vx: Math.cos(a)*sk.speed, vy: Math.sin(a)*sk.speed,
         dmg: baseDmg, elem, supps, skillId, isTriggered, color: sk.color,
         life: sk.range / sk.speed, ignited: false,
+        pierces: (sk.pierces || 0) + (supps.includes('pierce') ? 3 : 0),
+        canReturn: supps.includes('return_proj'), returning: false,
         chains: (supps.includes('chain') ? 2 : 0) + (st.projChain || 0),
         fork: supps.includes('fork') || (st.projFork || 0) > 0,
         hitSet: new Set()
       });
     }
     if (elem === 'light') audio.playLightning(); else audio.playBow();
+  }
+
+  // Unleash Support (consumes built Seals up to 3 for extra rapid repeats at 65% dmg)
+  if (!isTriggered && !opts.fromUnleash && supps.includes('unleash') && (p.unleashSeals || 0) > 0) {
+    const seals = p.unleashSeals;
+    p.unleashSeals = 0;
+    p.unleashCd = 1.0;
+    spawnFloater(p.x, p.y - 46, `✨ UNLEASH x${seals}`, '#e879f9', false);
+    for (let s = 0; s < seals; s++) {
+      castSkill(skillId, tx, ty, true, { x: ox, y: oy }, 0.65 * dmgScale, { fromUnleash: true });
+    }
   }
 
   // Twin Cast Keystone (35% chance to repeat non-triggered cast once at 65% damage)
@@ -2859,20 +3131,20 @@ function castDash() {
   if (d.id === 'leap_slam' || d.id === 'flicker') {
     runtime.effects.push({ type:'slam', x:p.x, y:p.y, r:135, life:0.25, maxLife:0.25, color:d.color });
     audio.playSlam();
-    hitEnemiesInRadius(p.x, p.y, 135, st.dmg*1.3*dmgMult, 'phys', [], null, true, true);
+    hitEnemiesInRadius(p.x, p.y, 135, st.dmg*1.3*dmgMult, 'phys', [], null, false, true);
   } else if (d.id === 'flame_dash') {
     runtime.effects.push({ type:'wall', x:p.x, y:p.y, ang:ang, len:110, life:3.0, maxLife:3.0, dmg:st.dmg*0.45*dmgMult, tick:0, color:'#f97316' });
   } else if (d.id === 'blink_arrow') {
     for (let i=0; i<6; i++) {
       const a = (i/6)*Math.PI*2;
-      runtime.projectiles.push({ x:p.x, y:p.y, vx:Math.cos(a)*700, vy:Math.sin(a)*700, dmg:st.dmg*0.85*dmgMult, elem:'cold', supps:[], isTriggered:true, color:'#38bdf8', life:0.5, hitSet:new Set() });
+      runtime.projectiles.push({ x:p.x, y:p.y, vx:Math.cos(a)*700, vy:Math.sin(a)*700, dmg:st.dmg*0.85*dmgMult, elem:'phys', supps:[], canCombo:false, isTriggered:true, pierces:2, color:'#a3e635', life:0.5, hitSet:new Set() });
     }
   }
 }
 
 function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCombo=false, isTriggered=false) {
   const st = getPlayerStats();
-  const critChance = st.crit + (supps.includes('crit') ? 6 : 0);
+  const critChance = st.crit + (supps.includes('crit') ? 6 : 0) + (supps.includes('inspiration') ? 3 : 0);
   const critMulti = (st.critMulti + (supps.includes('crit') ? 30 : 0)) / 100;
   const isCrit = Math.random()*100 < critChance;
   let dmg = rawDmg * (0.9 + Math.random()*0.2) * (isCrit ? critMulti : 1);
@@ -2880,6 +3152,8 @@ function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCombo=fal
   if (e.shock > 0) dmg *= 1.3;
   if (st.uniques.has('doomfletch')) dmg *= 1.45;
   if (e.mods && e.mods.some(m=>m.id==='armored') && elem==='phys') dmg *= 0.6;
+  if (supps.includes('execute') && !e.isDummy && e.maxHp > 0 && e.hp < e.maxHp * 0.5) dmg *= 1.55;
+  if (supps.includes('wind_burst')) runtime.player.windBurstT = 3.0;
 
   // Point Blank Keystone
   if (st.keystones.has('point_blank')) {
@@ -2889,10 +3163,17 @@ function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCombo=fal
 
   if (isCrit && st.keystones.has('eo')) runtime.player.eoTimer = 6.0;
 
-  // Apply Ailments
-  if (elem==='fire' || supps.includes('fire')) e.burn = 3.5;
-  if (elem==='cold' || supps.includes('cold')) e.chill = 3.5;
-  if (elem==='light' || supps.includes('light') || (elem==='phys' && st.uniques.has('starforge'))) e.shock = 3.5;
+  // Snapshot pre-existing ailments so a single hit cannot simultaneously apply & detonate its own combo
+  const wasChilled = e.chill > 0;
+  const wasShocked = e.shock > 0;
+  const wasPoisoned = e.poison > 0;
+
+  // Apply Ailments (Brutality cannot inflict Elemental ailments)
+  if (!supps.includes('brutality')) {
+    if (elem==='fire' || supps.includes('fire')) e.burn = 3.5;
+    if (elem==='cold' || supps.includes('cold')) e.chill = 3.5;
+    if (elem==='light' || supps.includes('light') || (elem==='phys' && st.uniques.has('starforge'))) e.shock = 3.5;
+  }
   if (elem==='poison' || elem==='chaos' || supps.includes('poison')) e.poison = 4.5;
 
   // CAST ON CRIT TRIGGER (Zero infinite recursion: !isTriggered)
@@ -2912,15 +3193,15 @@ function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCombo=fal
     }
   }
 
-  // PoE2 Cross-Skill Combos
-  if (canCombo && e.chill > 0 && (elem === 'phys' || elem === 'cold')) {
+  // PoE2 Cross-Skill Combos (requires pre-existing ailment from an earlier hit)
+  if (canCombo && wasChilled && (elem === 'phys' || elem === 'cold')) {
     e.chill = 0;
     spawnFloater(e.x, e.y - 34, '❄️ SHATTER!', '#7dd3fc', true);
     runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:130, life:0.25, maxLife:0.25, color:'#7dd3fc' });
     hitEnemiesInRadius(e.x, e.y, 130, rawDmg*0.9, 'cold', [], null, false, true);
     audio.playShatter();
   }
-  if (canCombo && e.shock > 0 && (elem === 'light' || isCrit)) {
+  if (canCombo && wasShocked && (elem === 'light' || isCrit)) {
     e.shock = 0;
     spawnFloater(e.x, e.y - 34, '⚡ OVERLOAD!', '#fde047', true);
     findEnemiesNear(e.x, e.y, 195, 3).forEach(n => {
@@ -2931,7 +3212,7 @@ function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCombo=fal
     });
     audio.playLightning();
   }
-  if (canCombo && (elem === 'chaos' || elem === 'fire') && e.poison > 0) {
+  if (canCombo && (elem === 'chaos' || elem === 'fire') && wasPoisoned) {
     e.poison = 0;
     spawnFloater(e.x, e.y - 34, '☠️ PLAGUE BURST!', '#4ade80', true);
     runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:120, life:0.25, maxLife:0.25, color:'#4ade80' });
@@ -3022,6 +3303,10 @@ function killEnemy(e) {
   }
   if (st.esOnKill > 0 && p.maxEs > 0) p.es = Math.min(p.maxEs, p.es + st.esOnKill);
   if (st.manaOnKill > 0) p.mp = Math.min(st.effectiveMaxMp, p.mp + st.manaOnKill);
+  if (st.keystones.has('soul_harvest')) {
+    p.soulHarvStacks = Math.min(10, (p.soulHarvStacks || 0) + 1);
+    p.soulHarvT = 6.0;
+  }
 
   // Passive Explode on Kill / Profane Bloom Keystone
   const expPct = (st.explodePct || 0) + (st.keystones.has('obliterate_key') ? 18 : 0);
@@ -3445,6 +3730,25 @@ function update(dt) {
     p.traumaTimer -= dt;
     if (p.traumaTimer <= 0) p.traumaStacks = 0;
   }
+  if (p.windBurstT > 0) p.windBurstT = Math.max(0, p.windBurstT - dt);
+  if ((p.unleashSeals || 0) < 3) {
+    p.unleashCd = (p.unleashCd || 0) - dt;
+    if (p.unleashCd <= 0) { p.unleashSeals = (p.unleashSeals || 0) + 1; p.unleashCd = 1.0; }
+  }
+  if (p.soulChargeT > 0) {
+    p.soulChargeT -= dt;
+    if (p.soulChargeT <= 0) p.soulCharges = 0;
+  }
+  if (p.soulHarvT > 0) {
+    p.soulHarvT -= dt;
+    if (p.soulHarvT <= 0) p.soulHarvStacks = 0;
+  }
+  p.consecratedActive = runtime.effects.some(ef => ef.type === 'consecrated' && Math.hypot(p.x - ef.x, p.y - ef.y) <= ef.r);
+  if (p.consecratedActive) {
+    const cgHeal = p.maxHp * 0.06 * dt;
+    if (st.keystones.has('zealots_oath') && p.maxEs > 0) p.es = Math.min(p.maxEs, p.es + cgHeal);
+    else p.hp = Math.min(p.maxHp, p.hp + cgHeal);
+  }
   if (p.rfActive && runtime.mode === 'map') {
     const selfBurn = p.maxHp * 0.042 * (1 - Math.min(75, st.res) / 100) * dt;
     p.hp -= selfBurn;
@@ -3496,6 +3800,18 @@ function update(dt) {
     if (isWalkable(nx, p.y)) p.x = nx;
     if (isWalkable(p.x, ny)) p.y = ny;
     p.walkT += dt * 10;
+  }
+
+  if (runtime.tabMap && !runtime.modalOpen) {
+    let adx = 0, ady = 0;
+    if (runtime.keys['ArrowLeft']) adx -= 1;
+    if (runtime.keys['ArrowRight']) adx += 1;
+    if (runtime.keys['ArrowUp']) ady -= 1;
+    if (runtime.keys['ArrowDown']) ady += 1;
+    if (adx !== 0 || ady !== 0) {
+      const alen = Math.hypot(adx, ady);
+      panTabMap((adx / alen) * 340 * dt, (ady / alen) * 340 * dt);
+    }
   }
 
   if (runtime.mouse.right && state.hotbar[0]) castSkill(state.hotbar[0], runtime.mouse.wx, runtime.mouse.wy);
@@ -3626,11 +3942,62 @@ function update(dt) {
     }
   }
 
-  // Update Player Projectiles
+  // Update Player Projectiles (Pierce, Bounce, Frost Orb Shards, Returning Projectiles)
   for (let i=runtime.projectiles.length-1; i>=0; i--) {
     const pr = runtime.projectiles[i];
-    pr.x += pr.vx*dt; pr.y += pr.vy*dt; pr.life -= dt;
-    if (pr.life <= 0 || !isWalkable(pr.x, pr.y)) { runtime.projectiles.splice(i, 1); continue; }
+    if (pr.returning) {
+      const aRet = Math.atan2(p.y - pr.y, p.x - pr.x);
+      const rSpd = Math.max(420, Math.hypot(pr.vx, pr.vy));
+      pr.vx = Math.cos(aRet) * rSpd;
+      pr.vy = Math.sin(aRet) * rSpd;
+    }
+    const nxtX = pr.x + pr.vx * dt, nxtY = pr.y + pr.vy * dt;
+    if (!pr.returning && (pr.bounces || 0) > 0 && !isWalkable(nxtX, nxtY)) {
+      if (!isWalkable(nxtX, pr.y)) pr.vx = -pr.vx;
+      if (!isWalkable(pr.x, nxtY)) pr.vy = -pr.vy;
+      if (isWalkable(nxtX, pr.y) && isWalkable(pr.x, nxtY)) { pr.vx = -pr.vx; pr.vy = -pr.vy; }
+      pr.bounces--;
+    } else {
+      pr.x = nxtX; pr.y = nxtY;
+    }
+    pr.life -= dt;
+
+    if (pr.isOrb) {
+      pr.shardTick = (pr.shardTick || 0) - dt;
+      if (pr.shardTick <= 0) {
+        pr.shardTick = 0.16;
+        for (let k = 0; k < 3; k++) {
+          const sa = runtime.animTime * 4 + (k / 3) * Math.PI * 2;
+          runtime.projectiles.push({
+            x: pr.x, y: pr.y, vx: Math.cos(sa) * 560, vy: Math.sin(sa) * 560,
+            dmg: pr.dmg * 0.45, elem: 'cold', supps: [], skillId: pr.skillId, isTriggered: true,
+            canCombo: false, color: '#bae6fd', life: 0.32, hitSet: new Set()
+          });
+        }
+      }
+    }
+
+    const hitWall = !pr.returning && (pr.bounces || 0) <= 0 && !isWalkable(pr.x, pr.y);
+    if (pr.life <= 0 || hitWall) {
+      if (pr.isOrb) {
+        const orbR = pr.orbRadius || 150;
+        runtime.effects.push({ type:'nova', x:pr.x, y:pr.y, r:orbR, life:0.28, maxLife:0.28, color:'#7dd3fc' });
+        hitEnemiesInRadius(pr.x, pr.y, orbR, pr.dmg * 1.35, 'cold', pr.supps || [], pr.skillId, true, pr.isTriggered);
+        audio.playShatter();
+      }
+      if (pr.canReturn && !pr.returning) {
+        pr.returning = true;
+        pr.canReturn = false;
+        pr.hitSet = new Set();
+        pr.dmg *= 0.75;
+        pr.life = 0.75;
+        continue;
+      }
+      runtime.projectiles.splice(i, 1); continue;
+    }
+    if (pr.returning && Math.hypot(p.x - pr.x, p.y - pr.y) < 24) {
+      runtime.projectiles.splice(i, 1); continue;
+    }
 
     if (!pr.ignited) {
       for (const ef of runtime.effects) {
@@ -3643,14 +4010,17 @@ function update(dt) {
     if (runtime.mode === 'hideout') {
       const dummy = runtime.props.find(x => x.type === 'dummy');
       if (dummy && !pr.hitSet.has('dummy') && Math.hypot(dummy.x-pr.x, dummy.y-pr.y) < 30) {
-        pr.hitSet.add('dummy'); applyDamage({ isDummy:true, x:dummy.x, y:dummy.y }, pr.dmg, pr.elem, pr.supps, pr.skillId, true, pr.isTriggered);
+        pr.hitSet.add('dummy'); applyDamage({ isDummy:true, x:dummy.x, y:dummy.y }, pr.dmg, pr.elem, pr.supps, pr.skillId, pr.canCombo !== false, pr.isTriggered);
+        if ((pr.pierces || 0) > 0) { pr.pierces--; continue; }
+        if (pr.canReturn && !pr.returning) { pr.returning = true; pr.canReturn = false; pr.hitSet = new Set(); pr.dmg *= 0.75; pr.life = 0.75; continue; }
         runtime.projectiles.splice(i, 1); continue;
       }
     }
     const hit = findEnemiesNear(pr.x, pr.y, 26, 4).find(e => !pr.hitSet.has(e.id));
     if (hit) {
       pr.hitSet.add(hit.id);
-      applyDamage(hit, pr.dmg, pr.elem, pr.supps, pr.skillId, true, pr.isTriggered);
+      applyDamage(hit, pr.dmg, pr.elem, pr.supps, pr.skillId, pr.canCombo !== false, pr.isTriggered);
+      if ((pr.pierces || 0) > 0) { pr.pierces--; continue; }
       if (pr.chains > 0) {
         pr.chains--;
         const nxt = findEnemiesNear(hit.x, hit.y, 240, 4).find(x => !pr.hitSet.has(x.id));
@@ -3663,6 +4033,14 @@ function update(dt) {
         pr.fork = false;
         const baseA = Math.atan2(pr.vy, pr.vx), spd = Math.hypot(pr.vx, pr.vy);
         [-0.42, 0.42].forEach(off => runtime.projectiles.push({ ...pr, vx:Math.cos(baseA+off)*spd, vy:Math.sin(baseA+off)*spd, life:0.45, fork:false, hitSet:new Set(pr.hitSet) }));
+      }
+      if (pr.canReturn && !pr.returning) {
+        pr.returning = true;
+        pr.canReturn = false;
+        pr.hitSet = new Set([hit.id]);
+        pr.dmg *= 0.75;
+        pr.life = 0.75;
+        continue;
       }
       runtime.projectiles.splice(i, 1);
     }
@@ -3694,6 +4072,10 @@ function update(dt) {
         runtime.effects.push({ type:'slam', x:ef.x, y:ef.y, r:ef.r, life:0.25, maxLife:0.25, color:'#ef4444' });
         runtime.cam.shake = 7; audio.playSlam();
         if (Math.hypot(p.x-ef.x, p.y-ef.y) <= ef.r) damagePlayer(ef.dmg);
+      } else if (ef.type === 'god_hammer') {
+        runtime.effects.push({ type:'slam', x:ef.x, y:ef.y, r:ef.r, life:0.35, maxLife:0.35, color:'#fbbf24' });
+        runtime.cam.shake = Math.max(runtime.cam.shake, 10); audio.playSlam();
+        hitEnemiesInRadius(ef.x, ef.y, ef.r, ef.dmg, ef.elem || 'fire', ef.supps || [], ef.skillId || 'hammer_of_gods', true, ef.isTriggered);
       }
       runtime.effects.splice(i, 1);
     }
@@ -4069,7 +4451,7 @@ const SpriteBank = (() => {
       const crG = wg.createRadialGradient(72, 0, 1, 72, 0, 12);
       crG.addColorStop(0, '#ffffff'); crG.addColorStop(0.45, '#38bdf8'); crG.addColorStop(1, '#1d4ed8');
       paintShadedPoly(wg, [[65,0],[74,-9],[84,0],[74,9]], crG, '#bae6fd', 1.2);
-    } else {
+    } else if (classId === 'assassin') {
       // Assassin: Shadow-violet cowl, trailing scarf, twin curved daggers
       const cGrad = cg.createLinearGradient(0, -18, 0, 44);
       cGrad.addColorStop(0, '#581c87'); cGrad.addColorStop(0.55, '#2e1065'); cGrad.addColorStop(1, '#090514');
@@ -4101,6 +4483,48 @@ const SpriteBank = (() => {
         paintShadedPoly(wg, [[4,dy-2],[16,dy-2],[16,dy+2],[4,dy+2]], '#a855f7', '#090b10', 1.1);
         paintShadedPoly(wg, [[16,dy-3],[44,dy-5],[58,dy+(idx===0?-1:2)],[40,dy+4],[16,dy+3]], dg, '#090b10', 1.3);
       });
+    } else if (classId === 'paladin') {
+      // Radiant gilded cape
+      const cGrad = cg.createLinearGradient(0, -18, 0, 44);
+      cGrad.addColorStop(0, '#f59e0b'); cGrad.addColorStop(0.6, '#92400e'); cGrad.addColorStop(1, '#451a03');
+      paintShadedPoly(cg, [[-17,-14],[17,-14],[24,33],[0,40],[-24,33]], cGrad, '#090b10', 1.6);
+
+      drawLegsAndBoots('#451a03', '#fbbf24');
+      const plateG = bg.createLinearGradient(-18, -18, 18, 20);
+      plateG.addColorStop(0, '#fef08a'); plateG.addColorStop(0.45, '#f59e0b'); plateG.addColorStop(1, '#78350f');
+      paintShadedPoly(bg, [[-17,-16],[17,-16],[14,17],[-14,17]], plateG, '#090b10', 1.7);
+      // Radiant Sun Emblem & Pauldrons
+      bg.fillStyle = '#fffbeb'; bg.beginPath(); bg.arc(0, -1, 5, 0, Math.PI*2); bg.fill();
+      [-1, 1].forEach(d => paintShadedPoly(bg, [[d*9,-19],[d*25,-22],[d*23,-6],[d*11,-6]], '#f59e0b', '#090b10', 1.4));
+      // Winged Templar Greathelm
+      paintShadedPoly(bg, [[-12,-35],[0,-42],[12,-35],[12,-17],[0,-13],[-12,-17]], plateG, '#090b10', 1.6);
+      [-1, 1].forEach(d => paintShadedPoly(bg, [[d*11,-32],[d*22,-46],[d*16,-25]], '#fef08a', '#090b10', 1.2));
+      bg.fillStyle = '#38bdf8'; bg.fillRect(-5, -26, 3.5, 2.2); bg.fillRect(1.5, -26, 3.5, 2.2);
+
+      // Weapon: Radiant Gilded Warhammer
+      paintShadedPoly(wg, [[-6,-2.5],[68,-2.5],[68,2.5],[-6,2.5]], '#78350f', '#090b10', 1.3);
+      paintShadedPoly(wg, [[52,-18],[76,-16],[76,16],[52,18]], '#fbbf24', '#090b10', 1.5);
+      wg.fillStyle = '#fef08a'; wg.fillRect(60, -12, 8, 24);
+    } else if (classId === 'necromancer') {
+      // Occult tattered violet death-shroud
+      const cGrad = cg.createLinearGradient(0, -18, 0, 46);
+      cGrad.addColorStop(0, '#581c87'); cGrad.addColorStop(0.55, '#1e1b2e'); cGrad.addColorStop(1, '#050508');
+      paintShadedPoly(cg, [[-16,-14],[16,-14],[24,34],[10,44],[0,32],[-10,44],[-24,34]], cGrad, '#090b10', 1.6);
+
+      drawLegsAndBoots('#09090b', '#a855f7');
+      const robeG = bg.createLinearGradient(-15, -18, 15, 26);
+      robeG.addColorStop(0, '#4c1d95'); robeG.addColorStop(0.55, '#1f1235'); robeG.addColorStop(1, '#09050f');
+      paintShadedPoly(bg, [[-15,-16],[15,-16],[18,26],[0,30],[-18,26]], robeG, '#090b10', 1.6);
+      // Bone ribcage & skull clasp
+      [-7,-1,5].forEach(ry => { bg.strokeStyle='#e2e8f0'; bg.lineWidth=2; bg.beginPath(); bg.moveTo(-9,ry); bg.lineTo(9,ry); bg.stroke(); });
+      // Horned Skull Hood
+      paintShadedPoly(bg, [[-13,-22],[-11,-38],[0,-44],[11,-38],[13,-22],[7,-14],[-7,-14]], '#1e1b2e', '#a855f7', 1.5);
+      [-1, 1].forEach(d => paintShadedPoly(bg, [[d*9,-35],[d*20,-50],[d*14,-28]], '#e2e8f0', '#090b10', 1.2));
+      bg.fillStyle = '#c084fc'; bg.fillRect(-5.5, -25, 3.5, 2.2); bg.fillRect(2, -25, 3.5, 2.2);
+
+      // Weapon: Occult Bone Reaper Scythe
+      paintShadedPoly(wg, [[-6,-2],[70,-2],[70,2],[-6,2]], '#334155', '#090b10', 1.3);
+      paintShadedPoly(wg, [[60,-2],[78,-2],[74,26],[52,38],[64,12]], '#e2e8f0', '#a855f7', 1.4);
     }
 
     const res = { body: bodyObj.canvas, cape: capeObj.canvas, weapon: weapObj.canvas, offhand: offObj.canvas, size: S };
@@ -4926,7 +5350,7 @@ const Engine3D = {
     const g = new THREE.Group();
 
     const bodyMat = this._mat(`hero_body_${classId}`, () => new THREE.MeshStandardMaterial({ color: cls.color || '#f97316', roughness: 0.34, metalness: 0.32, emissive: cls.color || '#7c2d12', emissiveIntensity: 0.14 }));
-    const armorMat = this._mat(`hero_armor_${classId}`, () => new THREE.MeshStandardMaterial({ color: classId==='ranger'?'#134e4a':classId==='elementalist'?'#1e1b4b':classId==='assassin'?'#271738':'#1f2937', roughness: 0.38, metalness: 0.65 }));
+    const armorMat = this._mat(`hero_armor_${classId}`, () => new THREE.MeshStandardMaterial({ color: classId==='ranger'?'#134e4a':classId==='elementalist'?'#1e1b4b':classId==='assassin'?'#271738':classId==='paladin'?'#78350f':classId==='necromancer'?'#1a102b':'#1f2937', roughness: 0.38, metalness: 0.65 }));
     const trimMat = this._mat('hero_gold_trim', () => new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.24, metalness: 0.85, emissive: '#78350f', emissiveIntensity: 0.25 }));
     const steelMat = this._mat('hero_steel', () => new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.22, metalness: 0.88 }));
     const skinMat = this._mat('hero_skin', () => new THREE.MeshStandardMaterial({ color: '#f1c7ad', roughness: 0.58 }));
@@ -5006,6 +5430,19 @@ const Engine3D = {
       crown.position.y = 51.5; modelGrp.add(crown);
       haloSpin = new THREE.Mesh(this._geo('elem_halo', () => new THREE.TorusGeometry(13.5, 1.1, 8, 24)), glowMat);
       haloSpin.position.set(0, 44, -7); modelGrp.add(haloSpin);
+    } else if (classId === 'paladin') {
+      const helm = new THREE.Mesh(this._lathe('pala_helm', [[7.8,0],[8.4,4],[6.5,10],[1.5,13]], 10, 8, 5, 13), trimMat);
+      helm.position.y = 44; modelGrp.add(helm);
+      haloSpin = new THREE.Mesh(this._geo('pala_halo', () => new THREE.TorusGeometry(13.5, 1.2, 8, 24)), glowMat);
+      haloSpin.position.set(0, 46, -6); modelGrp.add(haloSpin);
+    } else if (classId === 'necromancer') {
+      const crown = new THREE.Mesh(this._geo('necro_cowl', () => new THREE.ConeGeometry(9.6, 14, 8)), armorMat);
+      crown.position.set(0, 50, -1); crown.rotation.x = -0.18; modelGrp.add(crown);
+      const hornGeo = this._lathe('necro_horn', [[2.0,0],[1.5,5],[0.4,14]], 6, 2, 0.4, 14);
+      [-1, 1].forEach(d => {
+        const h = new THREE.Mesh(hornGeo, steelMat);
+        h.position.set(d * 6.5, 51, 0); h.rotation.z = -d * 0.65; modelGrp.add(h);
+      });
     } else {
       const cowl = new THREE.Mesh(this._geo('assa_cowl', () => new THREE.ConeGeometry(9.2, 13, 8)), armorMat);
       cowl.position.set(0, 49.5, -1); cowl.rotation.x = -0.22; modelGrp.add(cowl);
@@ -5044,6 +5481,20 @@ const Engine3D = {
       shaft.position.set(14, 4, 12); shaft.rotation.x = Math.PI * 0.18; weaponPivot.add(shaft);
       const orb = new THREE.Mesh(this._geo('stf_orb', () => new THREE.OctahedronGeometry(5.5, 0)), glowMat);
       orb.position.set(14, 24, 23); weaponPivot.add(orb);
+    } else if (classId === 'paladin') {
+      const haft = new THREE.Mesh(this._geo('ham_shaft', () => new THREE.CylinderGeometry(1.5, 1.5, 36, 8)), trimMat);
+      haft.position.set(13, 2, 12); haft.rotation.x = Math.PI * 0.36; weaponPivot.add(haft);
+      const headM = new THREE.Mesh(this._geo('ham_head', () => new THREE.BoxGeometry(11, 10, 18)), trimMat);
+      headM.position.set(13, 14, 24); headM.castShadow = true; weaponPivot.add(headM);
+      const shield = new THREE.Mesh(this._geo('pala_shield', () => new THREE.BoxGeometry(4, 20, 16)), glowMat);
+      shield.position.set(-14, 2, 10); weaponPivot.add(shield);
+    } else if (classId === 'necromancer') {
+      const shaft = new THREE.Mesh(this._geo('scy_shaft', () => new THREE.CylinderGeometry(1.3, 1.6, 44, 8)), armorMat);
+      shaft.position.set(14, 4, 12); shaft.rotation.x = Math.PI * 0.22; weaponPivot.add(shaft);
+      const blade = new THREE.Mesh(this._geo('scy_blade', () => new THREE.BoxGeometry(3, 5, 22)), steelMat);
+      blade.position.set(14, 22, 24); blade.rotation.x = -0.35; weaponPivot.add(blade);
+      const soulOrb = new THREE.Mesh(this._geo('scy_orb', () => new THREE.OctahedronGeometry(4.5, 0)), glowMat);
+      soulOrb.position.set(-13, 10, 14); weaponPivot.add(soulOrb);
     } else {
       [-1, 1].forEach(side => {
         const dag = new THREE.Mesh(this._lathe('dag_blade', [[2.4,0],[2.8,6],[0.15,18]], 4, 2.4, 0.4, 18), glowMat);
@@ -5448,7 +5899,12 @@ const Engine3D = {
       m.geometry = isElongated ? spearGeo : orbGeo;
       const angY = Math.atan2(pr.vx || 0.001, pr.vy || 0.001);
       m.rotation.set(0, angY, 0);
-      if (pr.elem === 'fire' || pr.ignited) {
+      if (pr.isOrb) {
+        m.geometry = orbGeo;
+        const sc = 2.4 + Math.sin(t * 12) * 0.25;
+        m.scale.set(sc, sc, sc);
+        m.material.color.set('#bae6fd');
+      } else if (pr.elem === 'fire' || pr.ignited) {
         const sc = pr.ignited ? 1.55 : 1.18 + Math.sin(t * 22) * 0.14;
         m.scale.set(sc * 0.9, sc * 0.9, sc * 1.45);
         m.material.color.set(pr.ignited ? '#fde047' : (pr.color || '#f97316'));
@@ -5763,6 +6219,16 @@ const Engine3D = {
         placeDisc(ef.x, 2.0, ef.y, rad, '#22c55e', Math.min(0.42, a * 0.45));
         placeRing(ef.x, 2.8, ef.y, rad * (0.85 + Math.sin(t * 7) * 0.1), '#4ade80', Math.min(0.9, a));
         placeRing(ef.x, 3.6, ef.y, rad * 0.55, '#a855f7', Math.min(0.85, a));
+      } else if (ef.type === 'god_hammer') {
+        const rad = Math.max(18, ef.r || 180);
+        placeDisc(ef.x, 2.2, ef.y, rad, '#f59e0b', 0.24);
+        placeRing(ef.x, 3.0, ef.y, rad, '#fbbf24', 0.94);
+        placeRing(ef.x, 4.0, ef.y, Math.max(8, rad * a), '#fef08a', 0.95);
+      } else if (ef.type === 'consecrated') {
+        const rad = Math.max(24, ef.r || 175);
+        placeDisc(ef.x, 1.8, ef.y, rad, '#f59e0b', Math.min(0.26, a * 0.34));
+        placeRing(ef.x, 2.4, ef.y, rad, '#fcd34d', Math.min(0.88, a * 1.1));
+        placeRing(ef.x, 3.0, ef.y, rad * 0.62, '#fef08a', Math.min(0.65, a * 0.9));
       } else if (ef.type === 'siphon') {
         const rad = Math.max(16, (ef.r || 200) * (1.05 - a * 0.72));
         placeDisc(ef.x ?? p.x, 2.4, ef.y ?? p.y, rad, '#0284c7', a * 0.28);
@@ -6136,6 +6602,22 @@ function render() {
       ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(ef.x, ef.y, ef.r, 0, Math.PI*2); ctx.fill();
       ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 2; ctx.stroke();
       ctx.restore();
+    } else if (ef.type === 'god_hammer') {
+      ctx.save();
+      const hg = ctx.createRadialGradient(ef.x, ef.y, 4, ef.x, ef.y, ef.r);
+      hg.addColorStop(0, 'rgba(251,191,36,0.08)'); hg.addColorStop(1, 'rgba(245,158,11,0.36)');
+      ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(ef.x, ef.y, ef.r, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.8; ctx.stroke();
+      ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(ef.x, ef.y, Math.max(6, ef.r * a), 0, Math.PI*2); ctx.stroke();
+      ctx.restore();
+    } else if (ef.type === 'consecrated') {
+      ctx.save(); ctx.globalAlpha = Math.min(1, a * 1.4);
+      const cg = ctx.createRadialGradient(ef.x, ef.y, 8, ef.x, ef.y, ef.r);
+      cg.addColorStop(0, 'rgba(254,240,138,0.28)'); cg.addColorStop(0.75, 'rgba(245,158,11,0.20)'); cg.addColorStop(1, 'rgba(245,158,11,0)');
+      ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(ef.x, ef.y, ef.r, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = '#fcd34d'; ctx.lineWidth = 2.2; ctx.stroke();
+      ctx.restore();
     } else if (ef.type === 'siphon') {
       const rad = Math.max(12, ef.r * (1.05 - a * 0.72));
       ctx.save(); ctx.globalAlpha = a;
@@ -6303,7 +6785,12 @@ function render() {
   runtime.projectiles.forEach(pr => {
     const ang = Math.atan2(pr.vy, pr.vx);
     ctx.save(); ctx.translate(pr.x, pr.y); ctx.rotate(ang);
-    if (pr.elem === 'fire' || pr.ignited) {
+    if (pr.isOrb) {
+      const og = ctx.createRadialGradient(0, 0, 2, 0, 0, 18);
+      og.addColorStop(0, '#ffffff'); og.addColorStop(0.5, '#7dd3fc'); og.addColorStop(1, 'rgba(56,189,248,0)');
+      ctx.fillStyle = og; ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = '#bae6fd'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI*2); ctx.stroke();
+    } else if (pr.elem === 'fire' || pr.ignited) {
       const fg = ctx.createRadialGradient(0, 0, 1, 0, 0, pr.ignited?13:10);
       fg.addColorStop(0, '#fff'); fg.addColorStop(0.45, '#fb923c'); fg.addColorStop(1, 'rgba(234,88,12,0)');
       ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(0, 0, pr.ignited?13:10, 0, Math.PI*2); ctx.fill();
@@ -6392,20 +6879,42 @@ function renderMinimap() {
   miniCtx.fillRect((runtime.player.x/TILE_SIZE)*sc-2, (runtime.player.y/TILE_SIZE)*sc-2, 4, 4);
 }
 
+function panTabMap(dx, dy) {
+  if (!runtime.tabMapOffset) runtime.tabMapOffset = { x: 0, y: 0 };
+  const cw = canvas.width || 1280, ch = canvas.height || 720;
+  const maxX = Math.round(cw * 0.42), maxY = Math.round(ch * 0.42);
+  runtime.tabMapOffset.x = Math.max(-maxX, Math.min(maxX, runtime.tabMapOffset.x + dx));
+  runtime.tabMapOffset.y = Math.max(-maxY, Math.min(maxY, runtime.tabMapOffset.y + dy));
+}
+
+function resetTabMapOffset() {
+  runtime.tabMapOffset = { x: 0, y: 0 };
+}
+
 function renderTabOverlay() {
-  const cw = canvas.width, ch = canvas.height, size = Math.min(cw, ch)*0.78;
-  const ox = (cw-size)/2, oy = (ch-size)/2, sc = size / runtime.mapW;
+  const cw = canvas.width, ch = canvas.height;
+  const sc = Math.min(cw, ch) * 0.78 / Math.max(24, Math.min(runtime.mapW, 64));
+  const ptx = runtime.player.x / TILE_SIZE, pty = runtime.player.y / TILE_SIZE;
+  const anchorX = cw / 2 + (runtime.tabMapOffset?.x || 0);
+  const anchorY = ch / 2 + (runtime.tabMapOffset?.y || 0);
+  const ox = anchorX - ptx * sc;
+  const oy = anchorY - pty * sc;
   ctx.save();
-  for (let y=0; y<runtime.mapH; y++) for (let x=0; x<runtime.mapW; x++) {
-    const idx = y*runtime.mapW+x;
-    if (!runtime.explored[idx] || !runtime.grid[idx]) continue;
-    const px = ox+x*sc, py = oy+y*sc;
-    ctx.fillStyle = 'rgba(28,42,68,0.34)'; ctx.fillRect(px, py, sc+0.5, sc+0.5);
-    ctx.fillStyle = 'rgba(125,211,252,0.62)';
-    if (y>0 && !runtime.grid[(y-1)*runtime.mapW+x]) ctx.fillRect(px, py, sc+0.5, 1.3);
-    if (y<runtime.mapH-1 && !runtime.grid[(y+1)*runtime.mapW+x]) ctx.fillRect(px, py+sc-1.3, sc+0.5, 1.3);
-    if (x>0 && !runtime.grid[y*runtime.mapW+(x-1)]) ctx.fillRect(px, py, 1.3, sc+0.5);
-    if (x<runtime.mapW-1 && !runtime.grid[y*runtime.mapW+(x+1)]) ctx.fillRect(px+sc-1.3, py, 1.3, sc+0.5);
+  for (let y=0; y<runtime.mapH; y++) {
+    const py = oy + y * sc;
+    if (py + sc < 0 || py > ch) continue;
+    for (let x=0; x<runtime.mapW; x++) {
+      const idx = y*runtime.mapW+x;
+      if (!runtime.explored[idx] || !runtime.grid[idx]) continue;
+      const px = ox + x * sc;
+      if (px + sc < 0 || px > cw) continue;
+      ctx.fillStyle = 'rgba(28,42,68,0.34)'; ctx.fillRect(px, py, sc+0.5, sc+0.5);
+      ctx.fillStyle = 'rgba(125,211,252,0.62)';
+      if (y>0 && !runtime.grid[(y-1)*runtime.mapW+x]) ctx.fillRect(px, py, sc+0.5, 1.3);
+      if (y<runtime.mapH-1 && !runtime.grid[(y+1)*runtime.mapW+x]) ctx.fillRect(px, py+sc-1.3, sc+0.5, 1.3);
+      if (x>0 && !runtime.grid[y*runtime.mapW+(x-1)]) ctx.fillRect(px, py, 1.3, sc+0.5);
+      if (x<runtime.mapW-1 && !runtime.grid[y*runtime.mapW+(x+1)]) ctx.fillRect(px+sc-1.3, py, 1.3, sc+0.5);
+    }
   }
   runtime.groundLoot.forEach(l => {
     const high = (l.kind==='currency' && CURRENCIES[l.curId].tier>=3) || (l.kind==='item' && l.item.rarity==='unique');
@@ -6426,10 +6935,25 @@ function renderTabOverlay() {
     runtime.leagues.abysses.forEach(a => { if (a.state!=='done') ctx.fillText('🟢', ox+(a.headX/TILE_SIZE)*sc, oy+(a.headY/TILE_SIZE)*sc+4); });
     runtime.leagues.rituals.forEach(r => { if (r.state!=='done') ctx.fillText('🩸', ox+(r.x/TILE_SIZE)*sc, oy+(r.y/TILE_SIZE)*sc+4); });
   }
-  const px = ox+(runtime.player.x/TILE_SIZE)*sc, py = oy+(runtime.player.y/TILE_SIZE)*sc;
-  ctx.translate(px, py); ctx.rotate(runtime.player.aimAng);
+  if (runtime.inAbyssDepths && runtime.depthsState) {
+    ctx.font = '13px Inter'; ctx.textAlign = 'center';
+    [runtime.depthsState.entrancePortal, runtime.depthsState.exitPortal].filter(Boolean).forEach(pt => {
+      ctx.fillText('🌀', ox+(pt.x/TILE_SIZE)*sc, oy+(pt.y/TILE_SIZE)*sc+4);
+    });
+  }
+  // Crisp non-rotating player diamond + crosshair reticle at screen anchor (keeps overlay strictly world North-up)
   ctx.fillStyle = '#fff'; ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(9,0); ctx.lineTo(-6,-6); ctx.lineTo(-3,0); ctx.lineTo(-6,6); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(anchorX, anchorY - 7);
+  ctx.lineTo(anchorX + 7, anchorY);
+  ctx.lineTo(anchorX, anchorY + 7);
+  ctx.lineTo(anchorX - 7, anchorY);
+  ctx.closePath();
+  ctx.fill(); ctx.stroke();
+
+  ctx.font = '600 11px Inter'; ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(226,232,240,0.78)';
+  ctx.fillText('Arrow Keys: Shift Center • 0 / Home: Reset • Tab: Close', cw / 2, Math.max(24, ch - 126));
   ctx.restore();
 }
 
@@ -7309,7 +7833,7 @@ function computeSkillMetrics(skillId, customSupps = null) {
   const supps = (customSupps || state.skillSupports[skillId] || []).slice(0, maxSock).filter(Boolean);
   const rawLvl = state.unlockedSkills[skillId] || 1;
   const skLvl = rawLvl + st.skillLvl;
-  const manaCost = Math.max(0, sk.mana + st.manaCost);
+  const manaCost = Math.max(0, Math.round((sk.mana + st.manaCost) * (supps.includes('inspiration') ? 0.70 : 1)));
   const effectiveCd = Math.max(0.05, (sk.cd / st.spdMult) * (supps.includes('echo') ? 0.75 : 1));
   const castsPerSec = 1 / effectiveCd;
 
@@ -7320,23 +7844,32 @@ function computeSkillMetrics(skillId, customSupps = null) {
   if (supps.includes('fire') || supps.includes('cold') || supps.includes('light')) baseDmg *= 1.28;
   if (supps.includes('poison')) baseDmg *= 1.26;
   if (supps.includes('aoe')) baseDmg *= 1.15;
+  if (supps.includes('pierce')) baseDmg *= 1.16;
+  if (supps.includes('conc')) baseDmg *= 1.42;
+  if (supps.includes('inspiration')) baseDmg *= 1.16;
+  if (supps.includes('wind_burst')) baseDmg *= 1.12;
+  if (supps.includes('execute')) baseDmg *= 1.27;
   if (st.uniques.has('doomfletch')) baseDmg *= 1.45;
+  let effectiveElem = st.keystones.has('avatar_fire') ? 'fire' : sk.elem;
+  if (supps.includes('brutality')) {
+    if (effectiveElem === 'phys') baseDmg *= 1.45;
+    effectiveElem = 'phys';
+  }
 
-  const critChance = st.keystones.has('rt') ? 0 : Math.max(0, Math.min(98, st.crit + (supps.includes('crit') ? 6 : 0)));
+  const critChance = st.keystones.has('rt') ? 0 : Math.max(0, Math.min(98, st.crit + (supps.includes('crit') ? 6 : 0) + (supps.includes('inspiration') ? 3 : 0)));
   const critMulti = st.keystones.has('eo') ? 100 : (st.critMulti + (supps.includes('crit') ? 30 : 0));
   const expectedCritFactor = 1 + (critChance / 100) * ((critMulti / 100) - 1);
   const dmgMin = Math.round(baseDmg * 0.9);
   const dmgMax = Math.round(baseDmg * 1.1);
-  const avgHit = baseDmg * expectedCritFactor;
+  const avgHit = baseDmg * expectedCritFactor * (supps.includes('unleash') ? 1.65 : 1);
 
   let projCount = 1;
-  if (sk.type === 'proj') {
+  if (sk.type === 'proj' || sk.type === 'spark' || sk.type === 'orb') {
     projCount = (sk.proj || 1) + st.extraProj + (supps.includes('gmp') ? 2 : 0);
     if (supps.includes('nova')) projCount = Math.max(8, projCount + 5);
   }
-  const aoeMult = 1 + st.aoe / 100 + (supps.includes('aoe') ? 0.35 : 0);
-  const aoeRadius = (sk.type === 'slam' || sk.type === 'aoe' || sk.type === 'nova' || sk.type === 'wall' || sk.type === 'flicker') ? Math.round((sk.type==='flicker' ? 78 : sk.range) * aoeMult) : 0;
-  const effectiveElem = st.keystones.has('avatar_fire') ? 'fire' : sk.elem;
+  const aoeMult = Math.max(0.45, 1 + st.aoe / 100 + (supps.includes('aoe') ? 0.35 : 0) - (supps.includes('conc') ? 0.28 : 0));
+  const aoeRadius = (sk.type === 'slam' || sk.type === 'aoe' || sk.type === 'nova' || sk.type === 'wall' || sk.type === 'flicker' || sk.type === 'god_hammer' || sk.type === 'consecrate' || sk.type === 'soul_scythe') ? Math.round((sk.type==='flicker' ? 78 : sk.range) * aoeMult) : 0;
 
   const hasCoC = supps.includes('coc');
   const cocSpellId = (state.cocTriggers && state.cocTriggers[skillId]) || 'ice_nova';
@@ -7455,7 +7988,7 @@ function showDashTooltip(e, dashId) {
   const extra = {
     flame_dash: 'Leaves a burning Flame Wall trail at destination.',
     leap_slam:  `Slams down for ${Math.round(130*dmgPct/100)}% Physical AoE damage on arrival.`,
-    blink_arrow:`Fires 6 piercing Cold arrows (${dmgPct}% scale) on arrival.`,
+    blink_arrow:`Fires 6 piercing Physical arrows (${dmgPct}% scale) on arrival.`,
     flicker:    `Snaps to nearest enemy & strikes for ${Math.round(130*dmgPct/100)}% Physical AoE.`,
     phase_dash: 'Ultra-low cooldown phase step through danger.'
   }[d.id] || '';
@@ -7585,7 +8118,7 @@ function centerTree() {
   renderTreeCanvas();
 }
 function zoomTree(f) {
-  treeView.zoom = Math.max(0.16, Math.min(1.8, treeView.zoom * f));
+  treeView.zoom = Math.max(0.13, Math.min(1.8, treeView.zoom * f));
   renderTreeCanvas();
 }
 document.getElementById('treeSearch').oninput = e => { treeView.search = e.target.value.trim().toLowerCase(); renderTreeCanvas(); };
@@ -7659,7 +8192,7 @@ treeCanvas.addEventListener('mousedown', e => {
   const wx = (e.clientX - r.left - treeView.x) / treeView.zoom;
   const wy = (e.clientY - r.top - treeView.y) / treeView.zoom;
   const hit = PASSIVE_NODES.find(n => Math.hypot(n.x-wx, n.y-wy) <= (n.type==='keystone'?26:18));
-  if (e.button === 2 && hit && state.allocatedNodes.includes(hit.id) && hit.id > 4) {
+  if (e.button === 2 && hit && state.allocatedNodes.includes(hit.id) && hit.id !== 0 && hit.type !== 'start') {
     // Refund leaf node
     state.allocatedNodes = state.allocatedNodes.filter(id => id !== hit.id);
     state.unspentPts++;
@@ -8907,9 +9440,9 @@ function pullGacha(count, opts = {}) {
   if (!state.gacha) state.gacha = { featuredId:'nyx_breach', pity:0, guaranteedFeatured:false, totalPulls:0 };
   const useExaltTen = count === 10 && opts.currency === 'exalted';
   const costCur = useExaltTen ? 'exalted' : (count === 10 ? 'divine' : 'exalted');
-  const costAmt = useExaltTen ? 100 : (count === 10 ? 1 : 10);
+  const costAmt = useExaltTen ? 500 : (count === 10 ? 5 : 50);
   if ((state.currencies[costCur] || 0) < costAmt) {
-    const needMsg = useExaltTen ? '♦️ Need 100 Exalted Orbs for 10× Exalt Pull!' : (count === 10 ? '✦ Need 1 Divine Orb for 10× Pull!' : '♦️ Need 10 Exalted Orbs for 1× Pull!');
+    const needMsg = useExaltTen ? '♦️ Need 500 Exalted Orbs for 10× Exalt Pull!' : (count === 10 ? '✦ Need 5 Divine Orbs for 10× Pull!' : '♦️ Need 50 Exalted Orbs for 1× Pull!');
     showLootBanner(needMsg, 'text-rose-300');
     return null;
   }
@@ -9053,7 +9586,7 @@ function renderGachaModal() {
 
   const feat = PACTSPIRITS[g.featuredId] || PACTSPIRITS.nyx_breach;
   const fOwned = state.petsOwned?.[feat.id];
-  const can1 = (state.currencies.exalted || 0) >= 10, can10Div = (state.currencies.divine || 0) >= 1, can10Ex = (state.currencies.exalted || 0) >= 100;
+  const can1 = (state.currencies.exalted || 0) >= 50, can10Div = (state.currencies.divine || 0) >= 5, can10Ex = (state.currencies.exalted || 0) >= 500;
   document.getElementById('gachaFeaturedShowcase').innerHTML = `
     <div class="flex flex-col sm:flex-row gap-4 items-start">
       <div class="w-36 h-48 shrink-0 rounded-xl overflow-hidden border-2 border-amber-400/70 bg-black/70 shadow-lg flex items-center justify-center">
@@ -9069,9 +9602,9 @@ function renderGachaModal() {
         </div>
         ${renderPetConstellationTable(feat.id)}
         <div class="flex gap-2 pt-1 flex-wrap">
-          <button onclick="pullGacha(1)" ${can1?'':'disabled'} class="arpg-btn rounded-lg px-3.5 py-2 text-xs font-bold text-rose-200 border-rose-400/60">✨ 1× Pull (10 ♦️ Exalted)</button>
-          <button onclick="pullGacha(10, {currency:'exalted'})" ${can10Ex?'':'disabled'} class="arpg-btn rounded-lg px-3.5 py-2 text-xs font-bold text-orange-200 border-orange-400/70">🔥 10× Pull (100 ♦️ Exalted)</button>
-          <button onclick="pullGacha(10)" ${can10Div?'':'disabled'} class="arpg-btn rounded-lg px-3.5 py-2 text-xs font-bold text-amber-200 border-amber-400/75">🌟 10× Pull (1 ✦ Divine)</button>
+          <button onclick="pullGacha(1)" ${can1?'':'disabled'} class="arpg-btn rounded-lg px-3.5 py-2 text-xs font-bold text-rose-200 border-rose-400/60">✨ 1× Pull (50 ♦️ Exalted)</button>
+          <button onclick="pullGacha(10, {currency:'exalted'})" ${can10Ex?'':'disabled'} class="arpg-btn rounded-lg px-3.5 py-2 text-xs font-bold text-orange-200 border-orange-400/70">🔥 10× Pull (500 ♦️ Exalted)</button>
+          <button onclick="pullGacha(10)" ${can10Div?'':'disabled'} class="arpg-btn rounded-lg px-3.5 py-2 text-xs font-bold text-amber-200 border-amber-400/75">🌟 10× Pull (5 ✦ Divine)</button>
         </div>
       </div>
     </div>`;
@@ -9414,6 +9947,20 @@ function updateBarsHUD() {
   const p = runtime.player, st = getPlayerStats();
   document.getElementById('hpOrbFill').style.height = `${Math.max(0, (p.hp/p.maxHp)*100)}%`;
   document.getElementById('hpText').textContent = Math.ceil(p.hp);
+  const llEl = document.getElementById('lowLifeVignette');
+  if (llEl) {
+    const vitalPct = (st.keystones.has('ci') && p.maxEs > 0)
+      ? (p.es / Math.max(1, p.maxEs))
+      : (p.hp / Math.max(1, p.maxHp));
+    if (vitalPct <= 0.35) {
+      llEl.classList.add('active');
+      llEl.classList.toggle('critical', vitalPct <= 0.18);
+      llEl.style.opacity = String(Math.min(1, 0.32 + ((0.35 - vitalPct) / 0.35) * 0.68).toFixed(2));
+    } else {
+      llEl.classList.remove('active', 'critical');
+      llEl.style.opacity = '0';
+    }
+  }
   const esEl = document.getElementById('esText');
   if (p.maxEs > 0) { esEl.classList.remove('hidden'); esEl.textContent = `${Math.ceil(p.es)} ES`; document.getElementById('esOrbRing').style.borderColor = 'rgba(34,211,238,0.75)'; }
   else { esEl.classList.add('hidden'); document.getElementById('esOrbRing').style.borderColor = 'rgba(34,211,238,0)'; }
@@ -9514,6 +10061,20 @@ window.addEventListener('keydown', e => {
   if (e.code === 'Escape') { toggleHudDrawer(null); closeModal(); return; }
   if (e.code === 'Tab') { e.preventDefault(); runtime.tabMap = !runtime.tabMap; document.getElementById('minimapBox').classList.toggle('hidden', runtime.tabMap); return; }
   if (runtime.modalOpen) return;
+  if (runtime.tabMap) {
+    if (e.code === 'ArrowLeft' || e.code === 'ArrowRight' || e.code === 'ArrowUp' || e.code === 'ArrowDown') {
+      e.preventDefault();
+      if (!e.repeat) {
+        const dx = e.code === 'ArrowLeft' ? -24 : e.code === 'ArrowRight' ? 24 : 0;
+        const dy = e.code === 'ArrowUp' ? -24 : e.code === 'ArrowDown' ? 24 : 0;
+        panTabMap(dx, dy);
+      }
+      return;
+    }
+    if (e.code === 'Digit0' || e.code === 'Numpad0' || e.code === 'Home') {
+      e.preventDefault(); resetTabMapOffset(); return;
+    }
+  }
   if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) castDash(); }
   else if (!e.repeat && e.code === 'KeyQ' && state.hotbar[1]) castSkill(state.hotbar[1], runtime.mouse.wx, runtime.mouse.wy);
   else if (!e.repeat && e.code === 'KeyW' && state.hotbar[2]) castSkill(state.hotbar[2], runtime.mouse.wx, runtime.mouse.wy);

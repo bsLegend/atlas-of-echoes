@@ -69,7 +69,7 @@ Always preserve these mechanics, formulas, and invariants when modifying the gam
 ### Content Totals
 - **Classes:** `6` (`berserker`, `ranger`, `elementalist`, `assassin`, `paladin`, `necromancer`)
 - **Active Skills:** `27` | **Support Gems:** `25` | **Dash Skills:** `5` | **Auras/Heralds:** `10`
-- **Currencies:** `17` | **Uniques:** `38` (`T0`–`T3`) | **Pactspirits:** `14`
+- **Currencies:** `18` (including `vaal` Vaal Orb) | **Uniques:** `38` (`T0`–`T3`) | **Pactspirits:** `14`
 - **Passive Tree:** `587` nodes (`0..586`), `26` Keystones
 - **League Atlas Trees:** `4` leagues (`breach`, `abyss`, `ritual`, `legion`), `15` nodes & `8` quests per league
 
@@ -95,6 +95,7 @@ Always preserve these mechanics, formulas, and invariants when modifying the gam
 - **Unique Rarity:** `UNIQUE_TIERS[0].weight = 0.75` (T0 chase uniques).
 - **Loot Tiers & Filters:** `T1`–`T5` Smart Tiered Loot, `6` loot filters (`all` → `magic+` → `rare+` → `strict` → `very_strict` → `uber_strict`). Common non-unique gear drops are silent (`SILENT_CURRENCIES` only silences `'gold'`, `'transmute'`, `'alchemy'`).
 - **2×/3× Item Mirroring:** League Pet drop multipliers (`dropMult`) duplicate dropped items as exact twins/triplets with distinct `uid`s via pure-JS recursive cloning (`cloneDroppedItem()`). Never use `JSON.parse(JSON.stringify(...))` inside hot paths/item cloning because cross-realm tests (Node `vm`) can fail `assert.deepStrictEqual` prototypes.
+- **Vaal Orb Corruption:** Irreversibly sets `corrupted = true` (blocks all further crafting including Bones/Omen/Well of Souls) and rolls one of 3 outcomes (`1/3` Vaal Implicit via `VAAL_IMPLICIT_POOL`, `1/3` `bricked = true` making the item unusable/unequippable, `1/3` no extra change). Uses explicit confirmation in the Craft Bench (`requestVaalConfirm` / `confirmVaalCraft`).
 - **Mageblood & Headhunter:**
   - `Mageblood`: 14 PoE2 Legacies with duplicate scaling, `+MaxRes`, Divine orb reroll sink, Sulphur ground & flask scaling.
   - `Headhunter`: steals unique rare monster mods only (no duplicate stacking of the same mod ID; repeats refresh the 20s timer).

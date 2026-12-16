@@ -855,16 +855,24 @@ const FRACTURED_DROP_CHANCE = 0.14;                // chance for eligible rare g
 const VAAL_DROP_WEIGHT = 8.0; // proposed (~3.3% of currency drops at base rarity)
 const VAAL_OUTCOMES = ['implicit', 'brick', 'none'];
 const VAAL_RING_IMPLICITS = [
-  { stat:'dmgPct',    min:15, max:25, weight:100 },
-  { stat:'res',       min:6,  max:10, weight:100 },
-  { stat:'critMulti', min:15, max:20, weight:80  },
-  { stat:'dotMulti',  min:10, max:15, weight:80  },
-  { stat:'iir',       min:15, max:25, weight:60  }
+  { stat:'physDmgPct',  min:18, max:28, weight:20  },
+  { stat:'fireDmgPct',  min:18, max:28, weight:20  },
+  { stat:'coldDmgPct',  min:18, max:28, weight:20  },
+  { stat:'lightDmgPct', min:18, max:28, weight:20  },
+  { stat:'chaosDmgPct', min:18, max:28, weight:20  },
+  { stat:'res',         min:6,  max:10, weight:100 },
+  { stat:'critMulti',   min:15, max:20, weight:80  },
+  { stat:'dotMulti',    min:10, max:15, weight:80  },
+  { stat:'iir',         min:15, max:25, weight:60  }
 ];
 const VAAL_IMPLICIT_POOL = {
   weapon: [
-    { stat:'dmgPct',     min:15, max:30, weight:100 },
-    { stat:'atkSpd',     min:5,  max:8,  weight:100 },
+    { stat:'physDmgPct',  min:18, max:34, weight:20  },
+    { stat:'fireDmgPct',  min:18, max:34, weight:20  },
+    { stat:'coldDmgPct',  min:18, max:34, weight:20  },
+    { stat:'lightDmgPct', min:18, max:34, weight:20  },
+    { stat:'chaosDmgPct', min:18, max:34, weight:20  },
+    { stat:'atkSpd',      min:5,  max:8,  weight:100 },
     { stat:'critMulti',  min:20, max:30, weight:100 },
     { stat:'aoe',        min:10, max:20, weight:80  },
     { stat:'explodePct', min:5,  max:8,  weight:25  },
@@ -887,18 +895,25 @@ const VAAL_IMPLICIT_POOL = {
     { stat:'maxPower', min:1,  max:1,  weight:10  }
   ],
   chest: [
-    { stat:'hpPct',    min:6,  max:10, weight:100 },
-    { stat:'dmgPct',   min:20, max:30, weight:80  },
-    { stat:'physDr',   min:3,  max:5,  weight:80  },
+    { stat:'hpPct',       min:6,  max:10, weight:100 },
+    { stat:'physDmgPct',  min:22, max:34, weight:16  },
+    { stat:'fireDmgPct',  min:22, max:34, weight:16  },
+    { stat:'coldDmgPct',  min:22, max:34, weight:16  },
+    { stat:'lightDmgPct', min:22, max:34, weight:16  },
+    { stat:'chaosDmgPct', min:22, max:34, weight:16  },
+    { stat:'physDr',      min:3,  max:5,  weight:80  },
     { stat:'res',      min:8,  max:12, weight:60  },
     { stat:'skillLvl', min:1,  max:1,  weight:15  }
   ],
   gloves: [
-    { stat:'atkSpd',    min:6, max:10, weight:100 },
-    { stat:'crit',      min:1, max:2,  weight:80  },
-    { stat:'hpPct',     min:4, max:6,  weight:80  },
-    { stat:'projChain', min:1, max:1,  weight:20  },
-    { stat:'maxFrenzy', min:1, max:1,  weight:10  }
+    { stat:'atkSpd',          min:6,  max:10, weight:100 },
+    { stat:'crit',            min:1,  max:2,  weight:80  },
+    { stat:'hpPct',           min:4,  max:6,  weight:80  },
+    { stat:'projChain',       min:1,  max:1,  weight:20  },
+    { stat:'maxFrenzy',       min:1,  max:1,  weight:10  },
+    { stat:'convPhysToLight', min:20, max:35, weight:15  },
+    { stat:'convLightToFire', min:20, max:35, weight:15  },
+    { stat:'convColdToFire',  min:20, max:35, weight:15  }
   ],
   boots: [
     { stat:'speed',   min:8, max:12, weight:100 },
@@ -946,7 +961,11 @@ function rollAbyssChestType() {
 }
 
 const DESECRATED_MOD_POOL = [
-  { stat:'dmgPct',          min:22, max:42, label:'Desecrated Might' },
+  { stat:'physDmgPct',      min:26, max:48, label:'Desecrated Brutality' },
+  { stat:'fireDmgPct',      min:26, max:48, label:'Cinder of the Abyss' },
+  { stat:'coldDmgPct',      min:26, max:48, label:'Rime of the Depths' },
+  { stat:'lightDmgPct',     min:26, max:48, label:'Tempest of the Pit' },
+  { stat:'chaosDmgPct',     min:26, max:48, label:'Abyssal Blight' },
   { stat:'crit',            min:3,  max:6,  label:'Abyssal Precision' },
   { stat:'critMulti',       min:28, max:52, label:'Lich-Forged Ferocity' },
   { stat:'atkSpd',          min:14, max:26, label:'Stygian Alacrity' },
@@ -973,13 +992,13 @@ const AURAS = {
   determination:  { id:'determination',  name:'Determination',     icon:'🛡️', color:'#fb923c', res:30, desc:'+Armor & Physical Damage Reduction',              stats:{ armor:140, physDr:16 } },
   grace:          { id:'grace',          name:'Grace',             icon:'🍃', color:'#4ade80', res:30, desc:'+Evasion, Dodge & Movement Speed',               stats:{ eva:140, dodge:12, speed:18 } },
   discipline:     { id:'discipline',     name:'Discipline',        icon:'🔮', color:'#22d3ee', res:25, desc:'+Energy Shield & Faster ES Recharge',            stats:{ es:110, esRecharge:40 } },
-  hatred:         { id:'hatred',         name:'Hatred',            icon:'❄️', color:'#7dd3fc', res:35, desc:'+24% More Damage & +3% Crit Chance',             stats:{ dmgPct:24, crit:3 } },
-  wrath:          { id:'wrath',          name:'Wrath',             icon:'⚡', color:'#fde047', res:35, desc:'+24% More Damage & +14% Cast/Atk Speed',         stats:{ dmgPct:24, atkSpd:14 } },
-  anger:          { id:'anger',          name:'Anger',             icon:'🔥', color:'#f97316', res:35, desc:'+14 Flat Damage & +20% Damage',                  stats:{ dmg:14, dmgPct:20 } },
+  hatred:         { id:'hatred',         name:'Hatred',            icon:'❄️', color:'#7dd3fc', res:35, desc:'+28% Cold Damage & +3% Crit Chance',             stats:{ coldDmgPct:28, crit:3 } },
+  wrath:          { id:'wrath',          name:'Wrath',             icon:'⚡', color:'#fde047', res:35, desc:'+28% Lightning Damage & +14% Cast/Atk Speed',    stats:{ lightDmgPct:28, atkSpd:14 } },
+  anger:          { id:'anger',          name:'Anger',             icon:'🔥', color:'#f97316', res:35, desc:'+14 Flat Damage & +24% Fire Damage',             stats:{ dmg:14, fireDmgPct:24 } },
   precision:      { id:'precision',      name:'Precision',         icon:'🎯', color:'#facc15', res:15, desc:'+5% Crit Chance & +20% Crit Multiplier',         stats:{ crit:5, critMulti:20 } },
   purity:         { id:'purity',         name:'Purity of Elements',icon:'✨', color:'#e2e8f0', res:25, desc:'+30% All Res & Immune to Chill/Bleed',           stats:{ res:30, immuneAil:true } },
-  herald_ice:     { id:'herald_ice',     name:'Herald of Ice',     icon:'💠', color:'#38bdf8', res:25, desc:'Chilled enemies shatter in a Cold AoE on kill',  stats:{ dmgPct:14, herald:'ice' } },
-  herald_thunder: { id:'herald_thunder', name:'Herald of Thunder', icon:'🌩️', color:'#fef08a', res:25, desc:'Shocked enemies call lightning bolts on kill',   stats:{ dmgPct:14, herald:'thunder' } }
+  herald_ice:     { id:'herald_ice',     name:'Herald of Ice',     icon:'💠', color:'#38bdf8', res:25, desc:'+18% Cold Dmg; Chilled enemies shatter in a Cold AoE on kill',  stats:{ coldDmgPct:18, herald:'ice' } },
+  herald_thunder: { id:'herald_thunder', name:'Herald of Thunder', icon:'🌩️', color:'#fef08a', res:25, desc:'+18% Lightning Dmg; Shocked enemies call lightning bolts on kill',stats:{ lightDmgPct:18, herald:'thunder' } }
 };
 
 const LEAGUE_TREES = {
@@ -1218,13 +1237,21 @@ const SUPPORT_GEMS = {
   nova:        { id:'nova',        name:'Nova Ring',            short:'NOV',  color:'#c084fc', desc:'Fires projectiles in 360° ring' },
   crit:        { id:'crit',        name:'Increased Crit',       short:'CRT',  color:'#fde047', desc:'+6% Flat Crit Chance & +30% Multi' },
   echo:        { id:'echo',        name:'Echo / Multistrike',   short:'ECH',  color:'#a78bfa', desc:'25% faster cast/atk & +18% dmg' },
-  fire:        { id:'fire',        name:'Added Fire / Conv',    short:'FIR',  color:'#f97316', desc:'+28% Fire dmg & Ignite' },
-  cold:        { id:'cold',        name:'Added Cold / Conv',    short:'CLD',  color:'#7dd3fc', desc:'+28% Cold dmg & Chill/Freeze' },
-  light:       { id:'light',       name:'Added Lightning',      short:'LGT',  color:'#fef08a', desc:'+28% Lightning dmg & Shock' },
+  fire:        { id:'fire',        name:'Added Fire / Conv',    short:'FIR',  color:'#f97316', desc:'+28% of Base Dmg as Extra Fire & Ignite' },
+  cold:        { id:'cold',        name:'Added Cold / Conv',    short:'CLD',  color:'#7dd3fc', desc:'+28% of Base Dmg as Extra Cold & Chill/Freeze' },
+  light:       { id:'light',       name:'Added Lightning',      short:'LGT',  color:'#fef08a', desc:'+28% of Base Dmg as Extra Lightning & Shock' },
+  flat_fire:   { id:'flat_fire',   name:'Added Flat Fire',      short:'FFR',  color:'#fb923c', flatElem:'fire',  flatBase:18, flatPerLvl:6, desc:'Adds flat Fire Damage (scales with Skill Level) & enables Ignite' },
+  flat_cold:   { id:'flat_cold',   name:'Added Flat Cold',      short:'FCL',  color:'#38bdf8', flatElem:'cold',  flatBase:18, flatPerLvl:6, desc:'Adds flat Cold Damage (scales with Skill Level) & enables Chill' },
+  flat_light:  { id:'flat_light',  name:'Added Flat Lightning', short:'FLG',  color:'#facc15', flatElem:'light', flatBase:18, flatPerLvl:6, desc:'Adds flat Lightning Damage (scales with Skill Level) & enables Shock' },
+  flat_chaos:  { id:'flat_chaos',  name:'Added Flat Chaos',     short:'FCH',  color:'#a855f7', flatElem:'chaos', flatBase:18, flatPerLvl:6, desc:'Adds flat Chaos Damage (scales with Skill Level) & enables Poison' },
+  flat_phys:   { id:'flat_phys',   name:'Added Flat Physical',  short:'FPH',  color:'#e2e8f0', flatElem:'phys',  flatBase:18, flatPerLvl:6, desc:'Adds flat Physical Damage (scales with Skill Level)' },
+  conv_p2l:    { id:'conv_p2l',    name:'Phys to Lightning',    short:'P→L',  color:'#fde047', conv:{ from:'phys',  to:'light', pct:50 }, elemMore:{ elem:'light', mult:1.15 }, desc:'Converts 50% of Physical Damage to Lightning & +15% More Lightning Dmg' },
+  conv_l2f:    { id:'conv_l2f',    name:'Lightning to Fire',    short:'L→F',  color:'#f97316', conv:{ from:'light', to:'fire',  pct:50 }, elemMore:{ elem:'fire',  mult:1.15 }, desc:'Converts 50% of Lightning Damage to Fire & +15% More Fire Dmg' },
+  conv_c2f:    { id:'conv_c2f',    name:'Cold to Fire',         short:'C→F',  color:'#fb923c', conv:{ from:'cold',  to:'fire',  pct:50 }, elemMore:{ elem:'fire',  mult:1.15 }, desc:'Converts 50% of Cold Damage to Fire & +15% More Fire Dmg' },
   leech:       { id:'leech',       name:'Life Leech',           short:'LCH',  color:'#ef4444', desc:'Leech 7% of hit damage as Life' },
   cull:        { id:'cull',        name:'Culling Strike',       short:'CUL',  color:'#fb923c', desc:'Instantly slay enemies <15% HP' },
   aoe:         { id:'aoe',         name:'Increased AoE',        short:'AOE',  color:'#fbbf24', desc:'+35% Area Radius & +15% AoE Dmg' },
-  poison:      { id:'poison',      name:'Added Poison',         short:'PSN',  color:'#22c55e', desc:'+26% Chaos dmg & Poison' },
+  poison:      { id:'poison',      name:'Added Poison',         short:'PSN',  color:'#22c55e', desc:'+26% of Base Dmg as Extra Chaos & Poison' },
   pierce:      { id:'pierce',      name:'Pierce Support',       short:'PRC',  color:'#93c5fd', desc:'Projectiles pierce +3 enemies & +16% Proj Dmg' },
   conc:        { id:'conc',        name:'Concentrated Effect',  short:'CNC',  color:'#f59e0b', desc:'+42% More AoE Dmg, -28% Area Radius' },
   unleash:     { id:'unleash',     name:'Unleash Support',      short:'UNL',  color:'#e879f9', desc:'Builds up to 3 Seals (1/s); casting fires extra repeats at 65% dmg' },
@@ -1449,13 +1476,13 @@ const HH_MOD_STATS = {
   soul_eater: { dmgPct:24, atkSpd:18, aoe:15 },
   vampiric:   { leech:4, lifeOnKill:25 },
   mirage:     { crit:5, critMulti:25 },
-  frost:      { dmgPct:18, res:15 },
-  flame:      { dmgPct:20, speed:18 },
+  frost:      { coldDmgPct:24, res:15 },
+  flame:      { fireDmgPct:24, speed:18 },
   siphoner:   { mpRegen:12, manaOnKill:20 },
   berserk:    { dmgPct:28, atkSpd:22, speed:16 },
   armored:    { armor:350, physDr:12 },
-  corrupting: { dotMulti:30, dmgPct:15 },
-  volatile:   { dmgPct:22, explodePct:14 },
+  corrupting: { dotMulti:30, physDmgPct:20 },
+  volatile:   { fireDmgPct:26, explodePct:14 },
   deadeye:    { extraProj:1, crit:4 },
   arcane_es:  { es:140, esPct:20 },
   echoist:         { atkSpd:26, cdr:22, dmgPct:16 },
@@ -1463,15 +1490,15 @@ const HH_MOD_STATS = {
   shroud_walker:   { speed:34, atkSpd:18, crit:4 },
   rejuvenating:    { hpPct:18, hpRegen:35, lifeOnKill:20 },
   gargantuan:      { hpPct:32, dmgPct:20, aoe:22 },
-  magma_barrier:   { armor:280, res:20, explodePct:12, dmgPct:16 },
+  magma_barrier:   { armor:280, res:20, explodePct:12, fireDmgPct:22 },
   storm_strider:   { speed:24, atkSpd:20, critMulti:30 },
-  toxic:           { dotMulti:35, dmgPct:18, res:12 },
+  toxic:           { dotMulti:35, chaosDmgPct:24, res:12 },
   executioner:     { dmgPct:32, critMulti:35, leech:3 },
-  overcharged:     { crit:8, atkSpd:20, physDr:10, dmgPct:20 },
-  elem_resistant:  { res:25, dmgPct:16, es:100 },
-  heralding:       { aoe:24, dmgPct:22, explodePct:10 },
+  overcharged:     { crit:8, atkSpd:20, physDr:10, lightDmgPct:24 },
+  elem_resistant:  { res:25, fireDmgPct:16, coldDmgPct:16, lightDmgPct:16, es:100 },
+  heralding:       { aoe:24, lightDmgPct:26, explodePct:10 },
   consecrator:     { hpRegen:30, dmgPct:18, res:18 },
-  hinder:          { speed:24, dmgPct:18, dotMulti:20 },
+  hinder:          { speed:24, chaosDmgPct:22, dotMulti:20 },
   siphons_flask:   { lifeOnKill:30, manaOnKill:25, dmgPct:20 }
 };
 const RARE_PREFIX = ['Dread','Blight','Storm','Blood','Ash','Void','Frost','Soul','Iron','Grim'];
@@ -1485,12 +1512,12 @@ const UNIQUES = [
   { id:'cospri',      name:"Cospri's Malice",        slot:'weapon',  utier:1, dmg:18, crit:6, speed:18, fx:'cospri',     affix:'Melee Crits trigger Ice Nova!' },
   { id:'mjolner',     name:'Mjölner',                slot:'weapon',  utier:1, dmg:22, hp:30,            fx:'mjolner',    affix:'Hits trigger Arc Lightning!' },
   { id:'quill_rain',  name:'Quill Rain',             slot:'weapon',  utier:3, dmg:8,  atkSpd:100,       fx:'quill',      affix:'+100% Attack Speed, -25% Damage' },
-  { id:'windripper',  name:'Windripper',             slot:'weapon',  utier:2, dmg:16, crit:6, iiq:30, iir:40, fx:'windripper', affix:'+30% IIQ & +40% IIR on elemental kills' },
+  { id:'windripper',  name:'Windripper',             slot:'weapon',  utier:2, dmg:16, crit:6, iiq:30, iir:40, convPhysToCold:40, fx:'windripper', affix:'Converts 40% of Phys Dmg to Cold, +30% IIQ & +40% IIR' },
   { id:'starforge',   name:'Starforge',              slot:'weapon',  utier:1, dmg:32, hp:55, aoe:25,    fx:'starforge',  affix:'Massive Phys Dmg & Phys can Shock' },
   { id:'void_bat',    name:'Void Battery',           slot:'weapon',  utier:1, dmg:18, mp:45, crit:7,    fx:'voidbat',    affix:'+45% Spell Dmg & +7% Crit' },
   { id:'obliteration',name:'Obliteration',           slot:'weapon',  utier:2, dmg:17, crit:4,           fx:'oblit',      affix:'Enemies explode for 20% HP Chaos dmg!' },
   { id:'doomfletch',  name:'Doomfletch',             slot:'weapon',  utier:2, dmg:20, crit:5,           fx:'doomfletch', affix:'Adds 80% Phys as extra Random Element' },
-  { id:'ngamahu',     name:"Ngamahu's Flame",        slot:'weapon',  utier:2, dmg:24, hp:35,            fx:'ngamahu',    affix:'Melee hits launch Molten Fireballs!' },
+  { id:'ngamahu',     name:"Ngamahu's Flame",        slot:'weapon',  utier:2, dmg:24, hp:35, convPhysToFire:50, fx:'ngamahu',    affix:'Converts 50% of Phys Dmg to Fire & Melee hits launch Molten Fireballs!' },
   { id:'poets_pen',   name:"The Poet's Pen",         slot:'weapon',  utier:2, dmg:16, atkSpd:20,        fx:'poet',       affix:'Attacks trigger Arc every 250ms!' },
   { id:'voidforge',   name:'Voidforge',              slot:'weapon',  utier:0, dmg:36, hp:85, aoe:22, crit:5, atkSpd:14, fx:'voidforge',     affix:'Gain +55% More Random Elemental Damage on all hits!' },
   { id:'paradoxica',  name:'Paradoxica',             slot:'weapon',  utier:1, dmg:24, atkSpd:18, crit:5, dmgPct:20,     fx:'paradoxica',    affix:'Skills have 35% chance to deal Double Damage!' },
@@ -1511,16 +1538,16 @@ const UNIQUES = [
   { id:'svallin',     name:'Svallin',                slot:'offhand', utier:0, hp:85, armor:180, physDr:14, res:25, fx:'svallin', affix:'Lucky Block Bulwark: 25% chance to negate incoming hits completely!' },
   { id:'rathpith',    name:'Rathpith Globe',         slot:'offhand', utier:1, es:125, hpPct:14, crit:7, dmgPct:36, hpRegen:18, fx:'rathpith', affix:'Blood Sacrifice: +14% Max Life, +7% Crit & +36% Global Damage' },
   // Body Armor (12)
-  { id:'inpulsa',     name:"Inpulsa's Broken Heart", slot:'chest',   utier:1, hp:70, dmgPct:20,         fx:'inpulsa',    affix:'Shocked enemies explode for 12% HP Lightning!' },
+  { id:'inpulsa',     name:"Inpulsa's Broken Heart", slot:'chest',   utier:1, hp:70, lightDmgPct:28,    fx:'inpulsa',    affix:'Shocked enemies explode for 12% HP Lightning!' },
   { id:'tabula',      name:'Tabula Rasa',            slot:'chest',   utier:3, skillLvl:2,               fx:'tabula',     affix:'+2 to Level of all Active Skills!' },
-  { id:'kaoms',       name:"Kaom's Heart",           slot:'chest',   utier:1, hp:500, dmgPct:40,        fx:'kaoms',      affix:'+500 Max Life & +40% Fire Damage' },
+  { id:'kaoms',       name:"Kaom's Heart",           slot:'chest',   utier:1, hp:500, fireDmgPct:40,    fx:'kaoms',      affix:'+500 Max Life & +40% Fire Damage' },
   { id:'shavs',       name:"Shavronne's Wrappings",  slot:'chest',   utier:1, es:220, dmgPct:35,        fx:'shavs',      affix:'+220 Energy Shield & +35% Spell Dmg' },
   { id:'carcass',     name:'Carcass Jack',           slot:'chest',   utier:2, hp:65, aoe:35, dmgPct:30, fx:'carcass',    affix:'+35% AoE & +30% AoE Damage' },
   { id:'belly',       name:'Belly of the Beast',     slot:'chest',   utier:2, hp:50, hpPct:35, res:15,  fx:'belly',      affix:'+35% Increased Maximum Life' },
   { id:'lightning_coil', name:'Lightning Coil',      slot:'chest',   utier:2, hp:70, eva:140, armor:140, physDr:18, res:-10, fx:'lightning_coil', affix:'Converts 30% of Physical hits to Lightning (+18% Phys DR)' },
   { id:'cloak_defiance', name:'Cloak of Defiance',   slot:'chest',   utier:2, es:120, mp:140, mpRegen:22, resEff:12, fx:'cloak_defiance', affix:'Grants Mind Over Matter (30% of damage taken from Mana before Life)!' },
   { id:'brass_dome',  name:'The Brass Dome',         slot:'chest',   utier:1, armor:650, physDr:12, res:20, fx:'brass_dome', affix:'+5% to Maximum All Resistances & Take No Extra Damage from Crits!' },
-  { id:'loreweave',   name:'Loreweave',              slot:'chest',   utier:1, hp:65, es:65, dmg:14, crit:5, dmgPct:28, res:25, fx:'loreweave', affix:'+3% to Maximum Elemental Resistances & All-Round Elemental Power' },
+  { id:'loreweave',   name:'Loreweave',              slot:'chest',   utier:1, hp:65, es:65, dmg:14, crit:5, fireDmgPct:28, coldDmgPct:28, lightDmgPct:28, res:25, fx:'loreweave', affix:'+3% to Maximum Elemental Resistances & All-Round Elemental Power' },
   { id:'farruls_fur', name:"Farrul's Fur",           slot:'chest',   utier:1, hp:95, eva:220, atkSpd:16, frenzyOnHit:28, powerOnCrit:32, chargeDurPct:35, fx:'farruls_fur', affix:'Aspect of the Cat: Frenzy on Hit, Power on Crit & +16% Atk/Cast Speed' },
   { id:'diallas',     name:"Dialla's Malefaction",   slot:'chest',   utier:1, es:110, skillLvl:2, cdr:15, aoe:18, fx:'diallas', affix:'+2 to Level of all Active Skills, +15% CDR & +18% Area of Effect' },
   // Helmets (8)
@@ -1529,32 +1556,32 @@ const UNIQUES = [
   { id:'starkonja',   name:"Starkonja's Head",       slot:'helm',    utier:3, hp:100, crit:6, atkSpd:15, fx:'starkonja',affix:'+100 Life, +6% Crit, +15% Atk Speed' },
   { id:'devoto',      name:"Devoto's Devotion",      slot:'helm',    utier:3, speed:45, atkSpd:18,      fx:'devoto',     affix:'+45 Move Speed & +18% Attack Speed' },
   { id:'inward_eye',  name:'Crown of the Inward Eye',slot:'helm',    utier:1, hp:65, hpPct:16, es:95, mp:75, dmgPct:26, fx:'inward_eye', affix:'Transfiguration of Soul, Body & Mind (+16% Max Life & +26% Damage)' },
-  { id:'heatshiver',  name:'Heatshiver',             slot:'helm',    utier:1, eva:110, mpRegen:14, res:18, crit:4, fx:'heatshiver', affix:'Deal +35% extra Fire damage to Chilled enemies!' },
+  { id:'heatshiver',  name:'Heatshiver',             slot:'helm',    utier:1, eva:110, mpRegen:14, res:18, crit:4, convColdToFire:35, fx:'heatshiver', affix:'Converts 35% of Cold Dmg to Fire & +35% extra Fire dmg to Chilled foes!' },
   { id:'abyssus',     name:'Abyssus',                slot:'helm',    utier:2, dmg:24, critMulti:105, armor:160, fx:'abyssus', affix:'+24 Flat Damage & +105% Crit Multi, but take 20% more hit damage' },
   { id:'alpha_howl',  name:"Alpha's Howl",           slot:'helm',    utier:2, eva:160, res:20, speed:18, skillLvl:1, resEff:24, fx:'alpha_howl', affix:'+1 All Skill Levels & +24% Mana Reservation Efficiency' },
   // Gloves (7)
   { id:'acuity',      name:"Atziri's Acuity",        slot:'gloves',  utier:1, hp:55, crit:5, leech:6,   fx:'acuity',     affix:'Life & Mana Leech from Crits is Instant!' },
   { id:'malig_glv',   name:"Maligaro's Virtuosity",  slot:'gloves',  utier:2, crit:4, critMulti:120,    fx:'maligaro',   affix:'Sets Critical Strike Multiplier to 300%!' },
-  { id:'haemo',       name:'Haemophilia',            slot:'gloves',  utier:2, hp:40, dmgPct:20,         fx:'haemo',      affix:'Bleeding/Poisoned foes explode for 8% HP!' },
+  { id:'haemo',       name:'Haemophilia',            slot:'gloves',  utier:2, hp:40, physDmgPct:26,     fx:'haemo',      affix:'Bleeding/Poisoned foes explode for 8% HP!' },
   { id:'asenaths',    name:"Asenath's Gentle Touch", slot:'gloves',  utier:1, hp:65, mp:55, es:45, explodePct:12, dmgPct:16, fx:'asenaths', affix:'Enemies explode on death for 12% Max Life & hits Chill foes!' },
   { id:'shadows_dust',name:'Shadows and Dust',       slot:'gloves',  utier:2, eva:95, es:45, crit:5, critMulti:42, speed:16, fx:'shadows_dust', affix:'Rampage Assassin: +5% Crit, +42% Crit Multi & +16 Move Speed' },
-  { id:'facebreaker', name:'Facebreaker',            slot:'gloves',  utier:2, critMulti:65, dmgPct:45, armor:80, fx:'facebreaker', affix:'+45% Global Damage & +65% Critical Strike Multiplier' },
-  { id:'thunderfist', name:'Thunderfist',            slot:'gloves',  utier:2, es:85, eva:85, dmg:14, atkSpd:16, dmgPct:24, fx:'thunderfist', affix:'Added Lightning Damage, +16% Atk/Cast Speed & 35% Shock on hit' },
+  { id:'facebreaker', name:'Facebreaker',            slot:'gloves',  utier:2, critMulti:65, physDmgPct:50, armor:80, fx:'facebreaker', affix:'+50% Physical Damage & +65% Critical Strike Multiplier' },
+  { id:'thunderfist', name:'Thunderfist',            slot:'gloves',  utier:2, es:85, eva:85, dmg:14, atkSpd:16, lightDmgPct:30, convPhysToLight:40, fx:'thunderfist', affix:'Converts 40% of Phys Dmg to Lightning, +16% Speed & 35% Shock on hit' },
   // Boots (6)
   { id:'seven_league',name:'Seven-League Step',      slot:'boots',   utier:2, speed:95,                 fx:'seven',      affix:'+50% Movement Speed!' },
   { id:'ralakesh',    name:"Ralakesh's Impatience",  slot:'boots',   utier:1, speed:45, res:15,                 fx:'ralakesh',   affix:'Count as having Maximum Endurance, Frenzy & Power Charges!' },
   { id:'skyforth',    name:'Skyforth',               slot:'boots',   utier:1, speed:55, crit:6, mp:60,  fx:'skyforth',   affix:'+30% Move Speed, +6% Crit & Mana Leech' },
   { id:'darkray',     name:'Darkray Vectors',        slot:'boots',   utier:2, eva:110, speed:42, maxFrenzy:1, frenzyOnKill:25, res:12, fx:'darkray', affix:'+1 Maximum Frenzy Charge, +25% Frenzy on Kill & +42 Move Speed' },
   { id:'kaoms_roots', name:"Kaom's Roots",           slot:'boots',   utier:2, hp:195, hpPct:10, armor:160, physDr:8, fx:'kaoms_roots', affix:'Unwavering Titan: +195 Life, +8% Phys DR & Immune to Slows/Hinder' },
-  { id:'bubonic_trail',name:'Bubonic Trail',         slot:'boots',   utier:1, hp:80, speed:50, dmgPct:26, explodePct:10, fx:'bubonic_trail', affix:'Death Walk: +50 Move Speed & Slain enemies erupt for 10% Max Life' },
+  { id:'bubonic_trail',name:'Bubonic Trail',         slot:'boots',   utier:1, hp:80, speed:50, chaosDmgPct:30, explodePct:10, fx:'bubonic_trail', affix:'Death Walk: +50 Move Speed & Slain enemies erupt for 10% Max Life' },
   // Belts (9)
   { id:'headhunter',  name:'Headhunter',             slot:'belt',    utier:0, hp:75, dmgPct:20,         fx:'headhunter', affix:'Killing a Rare steals its unique mods (1 copy per mod, 20s duration, refreshes on re-steal)!' },
   { id:'mageblood',   name:'Mageblood',              slot:'belt',    utier:0, hp:60, fx:'mageblood',  affix:"Utility Belt: +25% Flask Recovery, auto-Life Flask (<45% HP) & 4 Mage's Legacies!" },
-  { id:'dyadian',     name:'Dyadian Dawn',           slot:'belt',    utier:2, hp:80, dmgPct:25,         fx:'dyadian',    affix:'Ignites & DoTs deal 35% faster damage' },
-  { id:'ryslatha',    name:"Ryslatha's Coil",        slot:'belt',    utier:1, hp:85, dmg:16, dmgPct:32, leech:3, fx:'ryslatha', affix:'Wild Strikes: +32% Damage & 50% chance for +25% More Hit Damage!' },
+  { id:'dyadian',     name:'Dyadian Dawn',           slot:'belt',    utier:2, hp:80, fireDmgPct:30,     fx:'dyadian',    affix:'Ignites & DoTs deal 35% faster damage' },
+  { id:'ryslatha',    name:"Ryslatha's Coil",        slot:'belt',    utier:1, hp:85, dmg:16, physDmgPct:36, leech:3, fx:'ryslatha', affix:'Wild Strikes: +36% Physical Damage & 50% chance for +25% More Hit Damage!' },
   { id:'perseverance',name:'Perseverance',           slot:'belt',    utier:2, hp:65, armor:160, eva:160, atkSpd:18, speed:24, dmgPct:24, fx:'perseverance', affix:'Permanent Onslaught: +18% Atk/Cast Speed, +24 Move Speed & +24% Dmg' },
   { id:'darkness_enth',name:'Darkness Enthroned',    slot:'belt',    utier:2, hp:95, dmg:14, crit:5, critMulti:38, res:18, fx:'darkness_enth', affix:'Abyssal Twin Sockets (+100% Effect): Massive Life, Crit & Flat Damage' },
-  { id:'arn_anguish', name:"Arn's Anguish",          slot:'belt',    utier:1, armor:180, res:20, maxEnd:1, endOnHit:25, dmgPct:30, fx:'arn_anguish', affix:'Brutal Charges: +1 Max Endurance Charge, +25% End on Hit & +30% Dmg' },
+  { id:'arn_anguish', name:"Arn's Anguish",          slot:'belt',    utier:1, armor:180, res:20, maxEnd:1, endOnHit:25, physDmgPct:34, fx:'arn_anguish', affix:'Brutal Charges: +1 Max Endurance Charge, +25% End on Hit & +34% Phys Dmg' },
   { id:'graven_secret',name:"Graven's Secret",       slot:'belt',    utier:1, es:110, res:20, maxPower:1, powerOnCrit:28, critMulti:35, fx:'graven_secret', affix:'Absorption Charges: +1 Max Power Charge, +28% Power on Crit & +110 ES' },
   { id:'olesya_delight',name:"Olesya's Delight",     slot:'belt',    utier:1, eva:160, res:20, maxFrenzy:1, frenzyOnKill:28, dotMulti:32, atkSpd:14, fx:'olesya_delight', affix:'Affliction Charges: +1 Max Frenzy Charge, +28% Frenzy on Kill & +32% DoT' },
   // Amulets & Rings (19)
@@ -1567,15 +1594,15 @@ const UNIQUES = [
   { id:'presence_chay',name:'Presence of Chayula',   slot:'amulet',  utier:1, es:185, res:28, hpRegen:14, resEff:12, fx:'presence_chay', affix:'Chaos Presence: +185 Energy Shield, +28% All Res & +12% Res Eff' },
   { id:'impresence',  name:'Impresence',             slot:'amulet',  utier:2, hp:75, dmg:12, dotMulti:32, resEff:18, hpRegen:16, fx:'impresence', affix:'Maddening Presence: +18% Reservation Efficiency & +32% DoT Multi' },
   { id:'replica_df',  name:"Replica Dragonfang's Flight", slot:'amulet', utier:1, skillLvl:3, res:20, resEff:14, fx:'replica_df', affix:'+3 to Level of all Active Skills, +20% All Res & +14% Res Eff' },
-  { id:'bereks',      name:"Berek's Respite",        slot:'ring1',   utier:2, dmgPct:22, res:15,        fx:'bereks',     affix:'Ignite & Shock proliferate on kill!' },
+  { id:'bereks',      name:"Berek's Respite",        slot:'ring1',   utier:2, fireDmgPct:26, lightDmgPct:26, convLightToFire:40, res:15, fx:'bereks', affix:'Converts 40% of Lightning Dmg to Fire; Ignite & Shock proliferate on kill!' },
   { id:'ventors',     name:"Ventor's Gamble",        slot:'ring2',   utier:1, hp:55, res:20, iiq:35, iir:40, fx:'ventors',affix:'+35% IIQ, +40% IIR, +Life & Resists' },
   { id:'praxis',      name:'Praxis',                 slot:'ring1',   utier:3, mp:65, manaCost:-10,      fx:'praxis',     affix:'-10 Mana Cost to all skills & +Mana Regen' },
   { id:'nimis',       name:'Nimis',                  slot:'ring1',   utier:0, extraProj:2, projChain:1, dmgPct:30, atkSpd:14, fx:'nimis', affix:'Returning Projectiles: +2 Extra Projectiles, +1 Chain & +30% Damage!' },
-  { id:'original_sin',name:'Original Sin',           slot:'ring2',   utier:0, dmgPct:40, dotMulti:40, crit:5, res:20, fx:'original_sin', affix:'Pure Chaos Conversion: All hits deal +30% More Damage & Poison foes!' },
+  { id:'original_sin',name:'Original Sin',           slot:'ring2',   utier:0, chaosDmgPct:45, convElemToChaos:100, dotMulti:40, crit:5, res:20, fx:'original_sin', affix:'Pure Chaos Conversion: Converts 100% of Elemental Dmg to Chaos, +30% More Dmg & Poison!' },
   { id:'kalandra_touch',name:"Kalandra's Touch",     slot:'ring2',   utier:0, res:15, fx:'kalandra_touch', affix:'Reflects your other Ring: Duplicates all stats & implicits of your other equipped Ring!' },
-  { id:'call_brother',name:'Call of the Brotherhood',slot:'ring1',   utier:2, es:55, mp:55, mpRegen:16, res:22, crit:4, dmgPct:22, fx:'call_brother', affix:'Frost & Storm: 40% chance to Chill & Shock enemies on hit' },
-  { id:'ming_heart',  name:"Ming's Heart",           slot:'ring1',   utier:2, res:18, dmgPct:44, dotMulti:36, hpPct:-12, fx:'ming_heart', affix:'+44% Global Damage & +36% DoT Multi, -12% Maximum Life' },
-  { id:'taming',      name:'The Taming',             slot:'ring2',   utier:1, res:32, dmgPct:38, atkSpd:12, crit:4, fx:'taming', affix:'Elemental Mastery: +32% All Res & +14% More Damage per active Ailment on target!' },
+  { id:'call_brother',name:'Call of the Brotherhood',slot:'ring1',   utier:2, es:55, mp:55, mpRegen:16, res:22, crit:4, coldDmgPct:26, lightDmgPct:26, convLightToCold:40, fx:'call_brother', affix:'Frost & Storm: Converts 40% of Lightning Dmg to Cold & 40% chance to Chill/Shock on hit' },
+  { id:'ming_heart',  name:"Ming's Heart",           slot:'ring1',   utier:2, res:18, chaosDmgPct:48, dotMulti:36, hpPct:-12, fx:'ming_heart', affix:'+48% Chaos Damage & +36% DoT Multi, -12% Maximum Life' },
+  { id:'taming',      name:'The Taming',             slot:'ring2',   utier:1, res:32, fireDmgPct:38, coldDmgPct:38, lightDmgPct:38, atkSpd:12, crit:4, fx:'taming', affix:'Elemental Mastery: +32% All Res & +14% More Damage per active Ailment on target!' },
   { id:'death_rush',  name:'Death Rush',             slot:'ring1',   utier:2, hp:55, armor:110, lifeOnKill:28, atkSpd:16, speed:24, dmgPct:20, fx:'death_rush', affix:'Adrenaline on Kill: +28 Life on Kill, +16% Speed & +24 Move Speed' }
 ];
 
@@ -1726,7 +1753,19 @@ const STAT_META = {
   mp:        { label:'to Maximum Mana',               short:'Max Mana',         unit:'',  role:'Prefix', base:25 },
   armor:     { label:'to Armor',                      short:'Armor',            unit:'',  role:'Prefix', base:40 },
   eva:       { label:'to Evasion Rating',             short:'Evasion',          unit:'',  role:'Prefix', base:40 },
-  dmgPct:    { label:'Increased Global Damage',       short:'Damage %',         unit:'%', role:'Prefix', base:18 },
+  dmgPct:      { label:'Increased Global Damage',       short:'Global Dmg %',    unit:'%', role:'Prefix', base:18 },
+  physDmgPct:  { label:'Increased Physical Damage',     short:'Phys Dmg %',      unit:'%', role:'Prefix', base:20 },
+  fireDmgPct:  { label:'Increased Fire Damage',         short:'Fire Dmg %',      unit:'%', role:'Prefix', base:20 },
+  coldDmgPct:  { label:'Increased Cold Damage',         short:'Cold Dmg %',      unit:'%', role:'Prefix', base:20 },
+  lightDmgPct: { label:'Increased Lightning Damage',    short:'Lightning Dmg %', unit:'%', role:'Prefix', base:20 },
+  chaosDmgPct:     { label:'Increased Chaos Damage',                   short:'Chaos Dmg %',  unit:'%', role:'Prefix', base:20 },
+  convPhysToFire:  { label:'of Physical Damage Converted to Fire',      short:'Phys → Fire',  unit:'%', role:'Prefix', base:25 },
+  convPhysToCold:  { label:'of Physical Damage Converted to Cold',      short:'Phys → Cold',  unit:'%', role:'Prefix', base:25 },
+  convPhysToLight: { label:'of Physical Damage Converted to Lightning', short:'Phys → Light', unit:'%', role:'Prefix', base:25 },
+  convLightToCold: { label:'of Lightning Damage Converted to Cold',     short:'Light → Cold', unit:'%', role:'Prefix', base:25 },
+  convLightToFire: { label:'of Lightning Damage Converted to Fire',     short:'Light → Fire', unit:'%', role:'Prefix', base:25 },
+  convColdToFire:  { label:'of Cold Damage Converted to Fire',          short:'Cold → Fire',  unit:'%', role:'Prefix', base:25 },
+  convElemToChaos: { label:'of Elemental Damage Converted to Chaos',    short:'Elem → Chaos', unit:'%', role:'Prefix', base:25 },
   aoe:       { label:'Increased Area of Effect',      short:'Area of Effect',   unit:'%', role:'Prefix', base:18 },
   crit:      { label:'to Critical Strike Chance',     short:'Crit Chance',      unit:'%', role:'Suffix', base:6  },
   critMulti: { label:'to Critical Strike Multiplier', short:'Crit Multiplier',  unit:'%', role:'Suffix', base:30 },
@@ -1813,17 +1852,17 @@ const PASSIVE_NODES = [];
   // 24 Distinct Archetype Sectors x 20 nodes = 480 nodes + 29 core nodes = 509 Nodes Total!
   const sectors = [
     { name:'Arcane Lightning', color:'#fde047',
-      statA:{dmgPct:4, mp:8}, statB:{atkSpd:3, critMulti:6},
-      innerNot:{name:'Storm Weaver', desc:'+16% Dmg, +10% Crit Multi, +2% Crit', stats:{dmgPct:16, critMulti:10, crit:2}},
-      outerNotA:{name:'Arcing Bolts', desc:'+1 Projectile Chain, +12% Dmg', stats:{projChain:1, dmgPct:12}},
+      statA:{lightDmgPct:6, mp:8}, statB:{atkSpd:3, critMulti:6},
+      innerNot:{name:'Storm Weaver', desc:'+20% Lightning Dmg, +10% Crit Multi, +2% Crit', stats:{lightDmgPct:20, critMulti:10, crit:2}},
+      outerNotA:{name:'Arcing Bolts', desc:'+1 Projectile Chain, +16% Lightning Dmg, 40% Phys → Light', stats:{projChain:1, lightDmgPct:16, convPhysToLight:40}},
       outerNotB:{name:'Crackling Focus', desc:'+18% Crit Multi, +10% Atk/Cast Speed', stats:{critMulti:18, atkSpd:10}},
-      wingNot:{name:'Lightning Rod', desc:'+18% Dmg, +4 Mana/s, +15% Crit Multi', stats:{dmgPct:18, mpRegen:4, critMulti:15}},
-      key:{name:'Elemental Overload', desc:'Crits grant +35% More Elem Dmg (6s), Crit Multi = 100%', stats:{keystone:'eo', dmgPct:10}} },
+      wingNot:{name:'Lightning Rod', desc:'+22% Lightning Dmg, +4 Mana/s, +15% Crit Multi', stats:{lightDmgPct:22, mpRegen:4, critMulti:15}},
+      key:{name:'Elemental Overload', desc:'Crits grant +35% More Elem Dmg (6s), +10% Elem Dmg, Crit Multi = 100%', stats:{keystone:'eo', fireDmgPct:10, coldDmgPct:10, lightDmgPct:10}} },
     { name:'Mana & Siphoning', color:'#38bdf8',
-      statA:{mp:14, mpRegen:1.5}, statB:{manaOnKill:2, dmgPct:4},
+      statA:{mp:14, mpRegen:1.5}, statB:{manaOnKill:2, coldDmgPct:5},
       innerNot:{name:'Soul Conduit', desc:'+10 Mana on Kill, +4 Mana/s, +28 Mana', stats:{manaOnKill:10, mpRegen:4, mp:28}},
       outerNotA:{name:'Arcane Efficiency', desc:'-2 Mana Cost of Skills, +8% Reservation Eff', stats:{manaCost:-2, resEff:8}},
-      outerNotB:{name:'Deep Thoughts', desc:'+45 Max Mana, +16% Dmg, +5 Mana/s', stats:{mp:45, dmgPct:16, mpRegen:5}},
+      outerNotB:{name:'Deep Thoughts', desc:'+45 Max Mana, +20% Cold Dmg, +5 Mana/s', stats:{mp:45, coldDmgPct:20, mpRegen:5}},
       wingNot:{name:'Mana Vortex', desc:'+14 Mana on Kill, -2 Mana Cost, +25 Mana', stats:{manaOnKill:14, manaCost:-2, mp:25}},
       key:{name:'Mind Over Matter', desc:'30% of damage taken from Mana before Life', stats:{keystone:'mom', mp:50}} },
     { name:'Temporal Mastery', color:'#818cf8',
@@ -1848,17 +1887,17 @@ const PASSIVE_NODES = [];
       wingNot:{name:'Shadow Fork', desc:'+1 Projectile Fork, +14% Dmg', stats:{projFork:1, dmgPct:14}},
       key:{name:'Twin Cast', desc:'Active skills have 35% chance to repeat at 65% damage (+15% Mana Cost)', stats:{keystone:'twin_cast'}} },
     { name:'Chaos & Obliteration', color:'#a855f7',
-      statA:{dotMulti:5, dmgPct:4}, statB:{explodePct:2, lifeOnKill:3},
-      innerNot:{name:'Withered Touch', desc:'+18% DoT Multi, +14% Chaos/Global Dmg', stats:{dotMulti:18, dmgPct:14}},
+      statA:{dotMulti:5, chaosDmgPct:6}, statB:{explodePct:2, lifeOnKill:3},
+      innerNot:{name:'Withered Touch', desc:'+18% DoT Multi, +20% Chaos Dmg', stats:{dotMulti:18, chaosDmgPct:20}},
       outerNotA:{name:'Blight Detonation', desc:'Enemies have +10% Explode on Kill, +14% AoE', stats:{explodePct:10, aoe:14}},
       outerNotB:{name:'Plague Harvest', desc:'+12 Life on Kill, +8 Mana on Kill, +15% DoT Multi', stats:{lifeOnKill:12, manaOnKill:8, dotMulti:15}},
-      wingNot:{name:'Atrophy', desc:'+22% DoT Multi, +12% Dmg', stats:{dotMulti:22, dmgPct:12}},
-      key:{name:'Profane Bloom', desc:'40% chance for slain enemies to explode for 18% HP Chaos damage', stats:{keystone:'obliterate_key', dmgPct:12}} },
+      wingNot:{name:'Atrophy', desc:'+22% DoT Multi, +18% Chaos Dmg, 35% Elem → Chaos', stats:{dotMulti:22, chaosDmgPct:18, convElemToChaos:35}},
+      key:{name:'Profane Bloom', desc:'40% chance for slain enemies to explode for 18% HP Chaos damage (+16% Chaos Dmg)', stats:{keystone:'obliterate_key', chaosDmgPct:16}} },
     { name:'Venom & Low Life', color:'#22c55e',
-      statA:{dotMulti:5, dmgPct:4}, statB:{crit:1, atkSpd:3},
-      innerNot:{name:'Fatal Toxins', desc:'+20% DoT Multi, +2% Crit, +12% Dmg', stats:{dotMulti:20, crit:2, dmgPct:12}},
+      statA:{dotMulti:5, chaosDmgPct:5}, statB:{crit:1, atkSpd:3},
+      innerNot:{name:'Fatal Toxins', desc:'+20% DoT Multi, +2% Crit, +16% Chaos Dmg', stats:{dotMulti:20, crit:2, chaosDmgPct:16}},
       outerNotA:{name:'Toxic Fangs', desc:'+16% DoT Multi, +10% Atk/Cast Speed', stats:{dotMulti:16, atkSpd:10}},
-      outerNotB:{name:'Serpent Reflex', desc:'+12% Speed, +8 Mana on Kill, +12% Dmg', stats:{atkSpd:12, manaOnKill:8, dmgPct:12}},
+      outerNotB:{name:'Serpent Reflex', desc:'+12% Speed, +8 Mana on Kill, +16% Chaos Dmg', stats:{atkSpd:12, manaOnKill:8, chaosDmgPct:16}},
       wingNot:{name:'Deep Venom', desc:'+18% DoT Multi, +2% Life Leech', stats:{dotMulti:18, leech:2}},
       key:{name:'Pain Attunement', desc:'+40% More Spell Damage while on Low Life', stats:{keystone:'pain_attunement'}} },
     { name:'Deadeye Volley', color:'#4ade80',
@@ -1904,26 +1943,26 @@ const PASSIVE_NODES = [];
       wingNot:{name:'Adamantine', desc:'+100 Armor, +4% Phys DR, +40 Life', stats:{armor:100, physDr:4, hp:40}},
       key:{name:'Unwavering Stance', desc:'Cannot be Stunned or Chilled/Slowed (+60 Life)', stats:{keystone:'unwavering', hp:60}} },
     { name:'Iron & Might', color:'#f97316',
-      statA:{armor:28, dmgPct:4}, statB:{hp:16, armor:24},
-      innerNot:{name:'Armored Might', desc:'+110 Armor, +14% Dmg, +4% Phys DR', stats:{armor:110, dmgPct:14, physDr:4}},
+      statA:{armor:28, physDmgPct:6}, statB:{hp:16, armor:24},
+      innerNot:{name:'Armored Might', desc:'+110 Armor, +18% Phys Dmg, +4% Phys DR', stats:{armor:110, physDmgPct:18, physDr:4}},
       outerNotA:{name:'Bastion of Steel', desc:'+150 Armor, +45 Max Life', stats:{armor:150, hp:45}},
-      outerNotB:{name:'Vanguard Force', desc:'+18% Dmg, +10% Atk Speed, +50 Armor', stats:{dmgPct:18, atkSpd:10, armor:50}},
+      outerNotB:{name:'Vanguard Force', desc:'+22% Phys Dmg, +10% Atk Speed, +50 Armor', stats:{physDmgPct:22, atkSpd:10, armor:50}},
       wingNot:{name:'Colossus', desc:'+120 Armor, +8% Max Life', stats:{armor:120, hpPct:8}},
       key:{name:'Iron Will', desc:'Gain +1% Global Damage per 18 Armor (+100 Armor)', stats:{keystone:'iron_will'}} },
     { name:'Brutal Slams', color:'#ef4444',
-      statA:{dmgPct:5, aoe:5}, statB:{dmg:3, hp:14},
-      innerNot:{name:'Earthshaker', desc:'+20% AoE, +16% Damage, +30 Life', stats:{aoe:20, dmgPct:16, hp:30}},
-      outerNotA:{name:'Seismic Wave', desc:'+24% AoE, +14% Dmg', stats:{aoe:24, dmgPct:14}},
-      outerNotB:{name:'Heavy Handed', desc:'+18 Added Dmg, +18% Dmg', stats:{dmg:18, dmgPct:18}},
-      wingNot:{name:'Crushing Blow', desc:'+16% Dmg, +15% Crit Multi, +12% AoE', stats:{dmgPct:16, critMulti:15, aoe:12}},
+      statA:{physDmgPct:6, aoe:5}, statB:{dmg:3, hp:14},
+      innerNot:{name:'Earthshaker', desc:'+20% AoE, +20% Phys Dmg, +30 Life', stats:{aoe:20, physDmgPct:20, hp:30}},
+      outerNotA:{name:'Seismic Wave', desc:'+24% AoE, +18% Phys Dmg', stats:{aoe:24, physDmgPct:18}},
+      outerNotB:{name:'Heavy Handed', desc:'+18 Added Dmg, +22% Phys Dmg', stats:{dmg:18, physDmgPct:22}},
+      wingNot:{name:'Crushing Blow', desc:'+20% Phys Dmg, +15% Crit Multi, +12% AoE', stats:{physDmgPct:20, critMulti:15, aoe:12}},
       key:{name:'Resolute Technique', desc:'Never miss, +25% More Attack Dmg, Cannot Crit', stats:{keystone:'rt', dmgPct:25}} },
     { name:'Crimson Bleed', color:'#dc2626',
-      statA:{dotMulti:5, hp:14}, statB:{dmgPct:5, dotMulti:4},
-      innerNot:{name:'Bloodletting', desc:'+18% DoT Multi, +16% Dmg, +35 Life', stats:{dotMulti:18, dmgPct:16, hp:35}},
+      statA:{dotMulti:5, hp:14}, statB:{physDmgPct:6, dotMulti:4},
+      innerNot:{name:'Bloodletting', desc:'+18% DoT Multi, +20% Phys Dmg, +35 Life', stats:{dotMulti:18, physDmgPct:20, hp:35}},
       outerNotA:{name:'Rupture', desc:'+22% DoT Multi, +2% Crit, +15% Crit Multi', stats:{dotMulti:22, crit:2, critMulti:15}},
       outerNotB:{name:'Red River', desc:'+14 Life on Kill, +15% DoT Multi, +6 Life/s', stats:{lifeOnKill:14, dotMulti:15, hpRegen:6}},
-      wingNot:{name:'Laceration', desc:'+16% Dmg, +16% DoT Multi, +8% Atk Spd', stats:{dmgPct:16, dotMulti:16, atkSpd:8}},
-      key:{name:'Crimson Dance', desc:'Bleed & Poison can stack up to 8 times!', stats:{keystone:'crimson_dance', dmgPct:15}} },
+      wingNot:{name:'Laceration', desc:'+20% Phys Dmg, +16% DoT Multi, +8% Atk Spd', stats:{physDmgPct:20, dotMulti:16, atkSpd:8}},
+      key:{name:'Crimson Dance', desc:'Bleed & Poison can stack up to 8 times! (+18% Phys Dmg)', stats:{keystone:'crimson_dance', physDmgPct:18}} },
     { name:'Berserker Fury', color:'#e11d48',
       statA:{dmgPct:5, atkSpd:4}, statB:{critMulti:8, aoe:4},
       innerNot:{name:'Relentless Fury', desc:'+16% Dmg, +12% Atk Speed, +15% Crit Multi', stats:{dmgPct:16, atkSpd:12, critMulti:15}},
@@ -1932,17 +1971,17 @@ const PASSIVE_NODES = [];
       wingNot:{name:'Carnage', desc:'+15% Dmg, +12% AoE, +3% Life Leech', stats:{dmgPct:15, aoe:12, leech:3}},
       key:{name:'Glass Cannon', desc:'+38% More Global Damage, +25% Crit Multi, -20% Max Life', stats:{keystone:'glass_cannon'}} },
     { name:'Pyromancy', color:'#f59e0b',
-      statA:{dmgPct:5, res:3}, statB:{dotMulti:5, aoe:4},
-      innerNot:{name:'Breath of Flames', desc:'+20% Fire/Global Dmg, +10% All Res, +12% DoT Multi', stats:{dmgPct:20, res:10, dotMulti:12}},
+      statA:{fireDmgPct:6, res:3}, statB:{dotMulti:5, aoe:4},
+      innerNot:{name:'Breath of Flames', desc:'+24% Fire Dmg, 40% Phys → Fire, +10% All Res, +12% DoT Multi', stats:{fireDmgPct:24, convPhysToFire:40, res:10, dotMulti:12}},
       outerNotA:{name:'Infernal Blaze', desc:'+20% DoT Multi, +18% AoE', stats:{dotMulti:20, aoe:18}},
-      outerNotB:{name:'Heart of Flame', desc:'+12% All Res, +16% Dmg, +8 Life/s', stats:{res:12, dmgPct:16, hpRegen:8}},
-      wingNot:{name:'Solar Flare', desc:'+1 Extra Projectile, +14% Fire Dmg', stats:{extraProj:1, dmgPct:14}},
-      key:{name:'Avatar of Fire', desc:'Convert 50% dmg to Fire, +30% Fire Dmg', stats:{keystone:'avatar_fire', dmgPct:30}} },
+      outerNotB:{name:'Heart of Flame', desc:'+12% All Res, +20% Fire Dmg, +8 Life/s', stats:{res:12, fireDmgPct:20, hpRegen:8}},
+      wingNot:{name:'Solar Flare', desc:'+1 Extra Projectile, +18% Fire Dmg, 40% Light → Fire', stats:{extraProj:1, fireDmgPct:18, convLightToFire:40}},
+      key:{name:'Avatar of Fire', desc:'Convert all dmg to Fire, +30% Fire Dmg', stats:{keystone:'avatar_fire', fireDmgPct:30}} },
     { name:'Prismatic Trinity', color:'#fbbf24',
-      statA:{res:3, dmgPct:4}, statB:{atkSpd:3, crit:1},
-      innerNot:{name:'Elemental Harmony', desc:'+10% All Res, +16% Dmg, +8% Speed', stats:{res:10, dmgPct:16, atkSpd:8}},
+      statA:{res:3, fireDmgPct:4, coldDmgPct:4, lightDmgPct:4}, statB:{atkSpd:3, crit:1},
+      innerNot:{name:'Elemental Harmony', desc:'+10% All Res, +16% Fire/Cold/Light Dmg, +8% Speed', stats:{res:10, fireDmgPct:16, coldDmgPct:16, lightDmgPct:16, atkSpd:8}},
       outerNotA:{name:'Prismatic Focus', desc:'+12% All Res, +2% Crit, +18% Crit Multi', stats:{res:12, crit:2, critMulti:18}},
-      outerNotB:{name:'Convergent Nova', desc:'+18% AoE, +14% Dmg, +10% Cooldown Rec', stats:{aoe:18, dmgPct:14, cdr:10}},
+      outerNotB:{name:'Convergent Nova', desc:'+18% AoE, +14% Elem Dmg, 40% Cold → Fire, 25% Light → Fire, +10% CDR', stats:{aoe:18, fireDmgPct:14, coldDmgPct:14, lightDmgPct:14, convColdToFire:40, convLightToFire:25, cdr:10}},
       wingNot:{name:'Archmage Spark', desc:'+1 to All Skill Levels, +8% All Res', stats:{skillLvl:1, res:8}},
       key:{name:'Trinity', desc:'Alternating skill elements grants +32% More Damage for 4s', stats:{keystone:'trinity'}} },
     { name:'Sovereign Auras', color:'#a78bfa',
@@ -1964,7 +2003,7 @@ const PASSIVE_NODES = [];
       innerNot:{name:'Arcane Bastion', desc:'+60 Energy Shield, +10% Max ES, +8% All Res', stats:{es:60, esPct:10, res:8}},
       outerNotA:{name:'Quick Recovery', desc:'+14% Cooldown Rec, +50 ES, +18 ES on Kill', stats:{cdr:14, es:50, esOnKill:18}},
       outerNotB:{name:'Ethereal Shroud', desc:'+12% Max ES, +4% Dodge, +40 ES', stats:{esPct:12, dodge:4, es:40}},
-      wingNot:{name:'Glacial Shield', desc:'+65 ES, +12% Dmg, +8% All Res', stats:{es:65, dmgPct:12, res:8}},
+      wingNot:{name:'Glacial Shield', desc:'+65 ES, +18% Cold Dmg, 40% Phys → Cold, 30% Light → Cold, +8% All Res', stats:{es:65, coldDmgPct:18, convPhysToCold:40, convLightToCold:30, res:8}},
       key:{name:'Wicked Ward', desc:'ES recharge delay halved (1.5s) and +35% faster recharge (+80 ES)', stats:{keystone:'wicked_ward'}} },
     { name:'Eldritch Battery', color:'#0ea5e9',
       statA:{es:18, mp:14}, statB:{mpRegen:2, manaCost:-1},
@@ -2047,16 +2086,16 @@ const PASSIVE_NODES = [];
       ang: (19.5 / 24) * Math.PI * 2 - Math.PI / 2,
       statA: { armor: 24, res: 3 }, statB: { hpRegen: 3, hp: 16 },
       notA: { name: 'Sacred Bulwark', desc: '+45 Armor, +10% All Res, +4% Phys DR', stats: { armor: 45, res: 10, physDr: 4 } },
-      notB: { name: 'Radiant Zealot', desc: '+18% Dmg, +8 Life/s Regen, +10% AoE', stats: { dmgPct: 18, hpRegen: 8, aoe: 10 } },
+      notB: { name: 'Radiant Zealot', desc: '+20% Fire Dmg, +8 Life/s Regen, +10% AoE', stats: { fireDmgPct: 20, hpRegen: 8, aoe: 10 } },
       notC: { name: 'Divine Grace', desc: '+12% All Res, +30 Life, +8% Reservation Eff', stats: { res: 12, hp: 30, resEff: 8 } },
-      notD: { name: 'Holy Consecration', desc: '+22% AoE, +16% Dmg, +10 Life on Kill', stats: { aoe: 22, dmgPct: 16, lifeOnKill: 10 } },
+      notD: { name: 'Holy Consecration', desc: '+22% AoE, +18% Fire Dmg, +10 Life on Kill', stats: { aoe: 22, fireDmgPct: 18, lifeOnKill: 10 } },
       key:  { name: 'Divine Sanctuary', desc: '+12% All Res, +14 Life/s Regen & +6% Phys DR', stats: { keystone: 'sanctuary' } }
     },
     {
       name: 'Grim Harvester', color: '#a855f7', anchorSector: 11,
       ang: (11.5 / 24) * Math.PI * 2 - Math.PI / 2,
       statA: { dotMulti: 6, es: 18 }, statB: { esOnKill: 6, mp: 14 },
-      notA: { name: 'Bone Tyrant', desc: '+20% Dmg, +18% DoT Multi, +30 ES', stats: { dmgPct: 20, dotMulti: 18, es: 30 } },
+      notA: { name: 'Bone Tyrant', desc: '+22% Chaos Dmg, +18% DoT Multi, +30 ES', stats: { chaosDmgPct: 22, dotMulti: 18, es: 30 } },
       notB: { name: 'Soul Feaster', desc: '+18 ES on Kill, +10 Mana on Kill, +8% Speed', stats: { esOnKill: 18, manaOnKill: 10, atkSpd: 8 } },
       notC: { name: 'Ossuary Ward', desc: '+55 Energy Shield, +10% All Res, +12% Max ES', stats: { es: 55, res: 10, esPct: 12 } },
       notD: { name: 'Occult Torrent', desc: '+1 Extra Projectile, +14% Cast/Atk Speed', stats: { extraProj: 1, atkSpd: 14 } },
@@ -2109,9 +2148,9 @@ const PASSIVE_NODES = [];
     { sector: 21, kind:'end',    title:'Templar Endurance',   color:'#ef4444', lead:{ endOnHit:12, res:4 },          left:{ chargeDurPct:18, hpRegen:6 },         right:{ endOnHit:14, endOnKill:16 },             not:{ name:'Sanctified Fortification',   stats:{ endOnHit:28, endOnKill:24, physDr:4, res:8 } } },
     { sector:  5, kind:'frenzy', title:'Windrunner Tempo',    color:'#22c55e', lead:{ chargeDurPct:14, atkSpd:5 },   left:{ frenzyOnShatter:20, speed:8 },        right:{ frenzyOnKill:16, frenzyOnHit:10 },       not:{ name:'Disciple of the Slaughter',  stats:{ maxFrenzy:1, atkSpd:10, speed:12 } } },
     { sector:  7, kind:'frenzy', title:'Gale Reflex',         color:'#22c55e', lead:{ chargeDurPct:14, eva:24 },     left:{ chargeDurPct:16, speed:10 },          right:{ frenzyOnKill:14, frenzyOnShatter:22 },   not:{ name:'Feral Celerity',             stats:{ maxFrenzy:1, dmgPct:14, eva:35 } } },
-    { sector:  9, kind:'frenzy', title:'Phantom Agility',     color:'#22c55e', lead:{ frenzyOnKill:12, speed:8 },    left:{ frenzyOnShatter:24, atkSpd:6 },       right:{ frenzyOnKill:18, frenzyOnHit:12 },       not:{ name:'Shattering Momentum',        stats:{ frenzyOnShatter:45, frenzyOnKill:28, atkSpd:10, dmgPct:14 } } },
+    { sector:  9, kind:'frenzy', title:'Phantom Agility',     color:'#22c55e', lead:{ frenzyOnKill:12, speed:8 },    left:{ frenzyOnShatter:24, atkSpd:6 },       right:{ frenzyOnKill:18, frenzyOnHit:12 },       not:{ name:'Shattering Momentum',        stats:{ frenzyOnShatter:45, frenzyOnKill:28, atkSpd:10, coldDmgPct:18 } } },
     { sector:  0, kind:'power',  title:'Arcane Supremacy',    color:'#38bdf8', lead:{ chargeDurPct:14, mp:18 },      left:{ chargeDurPct:16, critMulti:12 },      right:{ powerOnCrit:16, powerOnKill:14 },        not:{ name:'Disciple of the Forbidden',  stats:{ maxPower:1, crit:2, critMulti:18 } } },
-    { sector:  2, kind:'power',  title:'Storm Surge',         color:'#38bdf8', lead:{ chargeDurPct:14, crit:1 },     left:{ powerOnCrit:16, atkSpd:6 },           right:{ powerOnCrit:16, manaOnKill:8 },          not:{ name:'Overcharged Conduit',        stats:{ maxPower:1, critMulti:22, dmgPct:12 } } },
+    { sector:  2, kind:'power',  title:'Storm Surge',         color:'#38bdf8', lead:{ chargeDurPct:14, crit:1 },     left:{ powerOnCrit:16, atkSpd:6 },           right:{ powerOnCrit:16, manaOnKill:8 },          not:{ name:'Overcharged Conduit',        stats:{ maxPower:1, critMulti:22, lightDmgPct:18 } } },
     { sector: 23, kind:'power',  title:'Astral Conviction',   color:'#38bdf8', lead:{ powerOnCrit:14, es:22 },       left:{ chargeDurPct:18, esPct:8 },           right:{ powerOnCrit:18, powerOnKill:18 },        not:{ name:'Critical Confluence',        stats:{ powerOnCrit:42, powerOnKill:24, crit:3, es:36 } } }
   ];
   chargeClusters.forEach(cc => {
@@ -2135,7 +2174,19 @@ function fmtStats(s) {
   if (s.es) p.push(`+${s.es} ES`);
   if (s.esPct) p.push(`+${s.esPct}% Max ES`);
   if (s.dmg) p.push(`+${s.dmg} Dmg`);
-  if (s.dmgPct) p.push(`+${s.dmgPct}% Dmg`);
+  if (s.dmgPct) p.push(`+${s.dmgPct}% Global Dmg`);
+  if (s.physDmgPct) p.push(`+${s.physDmgPct}% Phys Dmg`);
+  if (s.fireDmgPct) p.push(`+${s.fireDmgPct}% Fire Dmg`);
+  if (s.coldDmgPct) p.push(`+${s.coldDmgPct}% Cold Dmg`);
+  if (s.lightDmgPct) p.push(`+${s.lightDmgPct}% Lightning Dmg`);
+  if (s.chaosDmgPct) p.push(`+${s.chaosDmgPct}% Chaos Dmg`);
+  if (s.convPhysToFire) p.push(`+${s.convPhysToFire}% Phys → Fire`);
+  if (s.convPhysToCold) p.push(`+${s.convPhysToCold}% Phys → Cold`);
+  if (s.convPhysToLight) p.push(`+${s.convPhysToLight}% Phys → Light`);
+  if (s.convLightToCold) p.push(`+${s.convLightToCold}% Light → Cold`);
+  if (s.convLightToFire) p.push(`+${s.convLightToFire}% Light → Fire`);
+  if (s.convColdToFire) p.push(`+${s.convColdToFire}% Cold → Fire`);
+  if (s.convElemToChaos) p.push(`+${s.convElemToChaos}% Elem → Chaos`);
   if (s.crit) p.push(`+${s.crit}% Crit`);
   if (s.critMulti) p.push(`+${s.critMulti}% Crit Multi`);
   if (s.atkSpd) p.push(`+${s.atkSpd}% Speed`);
@@ -2965,12 +3016,12 @@ const LOOT_TIERS = {
 };
 
 const CLASS_SMART_STATS = {
-  berserker:    ['hp','hpPct','armor','dmg','dmgPct','lifeOnKill','hpRegen','aoe','res'],
-  ranger:       ['eva','speed','atkSpd','crit','critMulti','dotMulti','dmgPct','manaOnKill','res'],
-  elementalist: ['mp','es','dmgPct','critMulti','cdr','mpRegen','manaOnKill','aoe','resEff','res'],
-  assassin:     ['crit','critMulti','atkSpd','dotMulti','eva','speed','dmgPct','manaOnKill','lifeOnKill'],
-  paladin:      ['hp','armor','res','hpRegen','aoe','dmg','dmgPct','cdr','lifeOnKill'],
-  necromancer:  ['es','mp','dotMulti','mpRegen','manaOnKill','dmgPct','crit','aoe','res']
+  berserker:    ['hp','hpPct','armor','dmg','physDmgPct','fireDmgPct','lifeOnKill','hpRegen','aoe','res'],
+  ranger:       ['eva','speed','atkSpd','crit','critMulti','dotMulti','physDmgPct','lightDmgPct','coldDmgPct','chaosDmgPct','manaOnKill','res'],
+  elementalist: ['mp','es','fireDmgPct','coldDmgPct','lightDmgPct','critMulti','cdr','mpRegen','manaOnKill','aoe','resEff','res'],
+  assassin:     ['crit','critMulti','atkSpd','dotMulti','eva','speed','physDmgPct','chaosDmgPct','manaOnKill','lifeOnKill'],
+  paladin:      ['hp','armor','res','hpRegen','aoe','dmg','fireDmgPct','physDmgPct','cdr','lifeOnKill'],
+  necromancer:  ['es','mp','dotMulti','mpRegen','manaOnKill','chaosDmgPct','physDmgPct','crit','aoe','res']
 };
 
 function rollLootTier(rarity, ilvl = 1, rarityBonus = 1, tierBoost = 0) {
@@ -2996,8 +3047,12 @@ function rollLuckyRange(min, max, lootTier = 1) {
 }
 
 const ITEM_AFFIX_POOL = [
-  { stat:'dmg',       min:4,  max:11, scaleIlvl:true,  slots:['weapon','gloves','ring1','ring2','amulet'] },
-  { stat:'dmgPct',    min:10, max:26, scaleIlvl:false, slots:['weapon','amulet','ring1','ring2','gloves'] },
+  { stat:'dmg',         min:4,  max:11, scaleIlvl:true,  slots:['weapon','gloves','ring1','ring2','amulet'] },
+  { stat:'physDmgPct',  min:12, max:30, scaleIlvl:false, slots:['weapon','amulet','ring1','ring2','gloves'] },
+  { stat:'fireDmgPct',  min:12, max:30, scaleIlvl:false, slots:['weapon','amulet','ring1','ring2','gloves'] },
+  { stat:'coldDmgPct',  min:12, max:30, scaleIlvl:false, slots:['weapon','amulet','ring1','ring2','gloves'] },
+  { stat:'lightDmgPct', min:12, max:30, scaleIlvl:false, slots:['weapon','amulet','ring1','ring2','gloves'] },
+  { stat:'chaosDmgPct', min:12, max:30, scaleIlvl:false, slots:['weapon','amulet','ring1','ring2','gloves'] },
   { stat:'hp',        min:16, max:42, scaleIlvl:true,  slots:['helm','chest','gloves','boots','belt','ring1','ring2','amulet'] },
   { stat:'hpPct',     min:5,  max:14, scaleIlvl:false, slots:['chest','belt','amulet'] },
   { stat:'es',        min:14, max:38, scaleIlvl:true,  slots:['offhand','helm','chest','boots','amulet'] },
@@ -3023,7 +3078,14 @@ const ITEM_AFFIX_POOL = [
   { stat:'powerOnCrit',     min:12, max:26, scaleIlvl:false, slots:['weapon','offhand','amulet','gloves'] },
   { stat:'frenzyOnKill',    min:12, max:26, scaleIlvl:false, slots:['boots','gloves','ring1','ring2','weapon'] },
   { stat:'frenzyOnShatter', min:20, max:42, scaleIlvl:false, slots:['weapon','gloves','ring1','ring2'] },
-  { stat:'endOnHit',        min:10, max:24, scaleIlvl:false, slots:['chest','belt','helm','amulet'] }
+  { stat:'endOnHit',        min:10, max:24, scaleIlvl:false, slots:['chest','belt','helm','amulet'] },
+  { stat:'convPhysToFire',  min:15, max:30, maxCap:50, scaleIlvl:false, slots:['gloves','weapon'] },
+  { stat:'convPhysToCold',  min:15, max:30, maxCap:50, scaleIlvl:false, slots:['gloves','weapon'] },
+  { stat:'convPhysToLight', min:15, max:30, maxCap:50, scaleIlvl:false, slots:['gloves','weapon'] },
+  { stat:'convLightToFire', min:15, max:30, maxCap:50, scaleIlvl:false, slots:['gloves','ring1','ring2','amulet'] },
+  { stat:'convLightToCold', min:15, max:30, maxCap:50, scaleIlvl:false, slots:['gloves','ring1','ring2','amulet'] },
+  { stat:'convColdToFire',  min:15, max:30, maxCap:50, scaleIlvl:false, slots:['gloves','ring1','ring2','amulet'] },
+  { stat:'convElemToChaos', min:12, max:24, maxCap:40, scaleIlvl:false, slots:['amulet','ring1','ring2'] }
 ];
 
 function computeBaseStatSpec(slot, rarity, ilvl) {
@@ -3051,8 +3113,12 @@ function rollAffixForSlot(slot, ilvl, excludeStats = [], lootTier = 1, classId =
     }
   }
   const mult = tpl.scaleIlvl ? sc : (1 + Math.min(0.65, Math.max(0, ilvl - 1) * 0.025));
-  const min = Math.max(1, Math.round(tpl.min * mult));
-  const max = Math.max(min + 1, Math.round(tpl.max * mult));
+  let min = Math.max(1, Math.round(tpl.min * mult));
+  let max = Math.max(min + 1, Math.round(tpl.max * mult));
+  if (tpl.maxCap) {
+    max = Math.min(tpl.maxCap, max);
+    min = Math.min(max - 1, min);
+  }
   const val = rollLuckyRange(min, max, lootTier);
   return { stat: tpl.stat, min, max, val };
 }
@@ -3160,7 +3226,7 @@ function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts={}) {
     if (u.es)  st.es  = Math.round(u.es  * sc);
     if (u.armor) st.armor = Math.round(u.armor * sc);
     if (u.eva) st.eva = Math.round(u.eva * sc);
-    ['crit','critMulti','speed','atkSpd','leech','dmgPct','hpPct','aoe','res','iiq','iir','cdr','skillLvl','manaCost','physDr','dotMulti','extraProj','projChain','projFork','explodePct','resEff','hpRegen','mpRegen','lifeOnKill','manaOnKill','esOnKill','maxEnd','maxFrenzy','maxPower','chargeDurPct','endOnHit','endOnKill','frenzyOnKill','frenzyOnHit','frenzyOnShatter','powerOnCrit','powerOnKill'].forEach(k => { if (u[k]) st[k] = u[k]; });
+    ['crit','critMulti','speed','atkSpd','leech','dmgPct','physDmgPct','fireDmgPct','coldDmgPct','lightDmgPct','chaosDmgPct','convPhysToFire','convPhysToCold','convPhysToLight','convLightToCold','convLightToFire','convColdToFire','convElemToChaos','hpPct','aoe','res','iiq','iir','cdr','skillLvl','manaCost','physDr','dotMulti','extraProj','projChain','projFork','explodePct','resEff','hpRegen','mpRegen','lifeOnKill','manaOnKill','esOnKill','maxEnd','maxFrenzy','maxPower','chargeDurPct','endOnHit','endOnKill','frenzyOnKill','frenzyOnHit','frenzyOnShatter','powerOnCrit','powerOnKill'].forEach(k => { if (u[k]) st[k] = u[k]; });
     const item = { uid:'u_'+(itemUid++)+'_'+Math.random().toString(36).slice(2,6), name:u.name, slot:u.slot, rarity:'unique', utier:u.utier, ilvl, stats:st, fx:u.fx, affix:u.affix, implicits:[], corrupted:false, bricked:false, mirrored:false, fractured:false, foreseeing:null };
     return normalizeItem(item);
   }
@@ -3204,7 +3270,9 @@ function getPlayerStats() {
   const cls = CLASSES[state.classId], lvl = state.level;
   let hp = cls.hp + (lvl-1)*24, mp = cls.mp + (lvl-1)*7, es = 0;
   let dmg = cls.dmg + (lvl-1)*4.2, crit = cls.crit, critMulti = 175, speed = cls.speed, atkSpd = 0;
-  let leech = 1, dmgPct = 0, hpPct = 0, esPct = 0, extraProj = 0, aoe = 0, res = 15, armor = 20, eva = 20;
+  let leech = 1, dmgPct = 0, physDmgPct = 0, fireDmgPct = 0, coldDmgPct = 0, lightDmgPct = 0, chaosDmgPct = 0;
+  let convPhysToFire = 0, convPhysToCold = 0, convPhysToLight = 0, convLightToCold = 0, convLightToFire = 0, convColdToFire = 0, convElemToChaos = 0;
+  let hpPct = 0, esPct = 0, extraProj = 0, aoe = 0, res = 15, armor = 20, eva = 20;
   let cdr = 0, iiq = 0, iir = 0, skillLvl = 0, manaCost = 0, dodge = 0;
   let reservedMpPct = 0, physDr = 0, esRechargeMult = 1, purityImmune = false;
   let lifeOnKill = 0, manaOnKill = 0, esOnKill = 0, hpRegen = 0, mpRegen = 0;
@@ -3218,6 +3286,9 @@ function getPlayerStats() {
     if (!x) return;
     hp+=x.hp||0; mp+=x.mp||0; es+=x.es||0; dmg+=x.dmg||0; crit+=x.crit||0; critMulti+=x.critMulti||0;
     speed+=x.speed||0; atkSpd+=x.atkSpd||0; leech+=x.leech||0; dmgPct+=x.dmgPct||0; hpPct+=x.hpPct||0;
+    physDmgPct+=x.physDmgPct||0; fireDmgPct+=x.fireDmgPct||0; coldDmgPct+=x.coldDmgPct||0; lightDmgPct+=x.lightDmgPct||0; chaosDmgPct+=x.chaosDmgPct||0;
+    convPhysToFire+=x.convPhysToFire||0; convPhysToCold+=x.convPhysToCold||0; convPhysToLight+=x.convPhysToLight||0;
+    convLightToCold+=x.convLightToCold||0; convLightToFire+=x.convLightToFire||0; convColdToFire+=x.convColdToFire||0; convElemToChaos+=x.convElemToChaos||0;
     aoe+=x.aoe||0; res+=x.res||0; armor+=x.armor||0; eva+=x.eva||0; cdr+=x.cdr||0;
     iiq+=x.iiq||0; iir+=x.iir||0; skillLvl+=x.skillLvl||0; manaCost+=x.manaCost||0;
     lifeOnKill+=x.lifeOnKill||0; manaOnKill+=x.manaOnKill||0; esOnKill+=x.esOnKill||0;
@@ -3263,6 +3334,9 @@ function getPlayerStats() {
       const mb = getMagebloodSummary(it).stats;
       hp+=mb.hp||0; mp+=mb.mp||0; es+=mb.es||0; crit+=mb.crit||0; critMulti+=mb.critMulti||0;
       speed+=mb.speed||0; atkSpd+=mb.atkSpd||0; dmgPct+=mb.dmgPct||0; res+=mb.res||0;
+      physDmgPct+=mb.physDmgPct||0; fireDmgPct+=mb.fireDmgPct||0; coldDmgPct+=mb.coldDmgPct||0; lightDmgPct+=mb.lightDmgPct||0; chaosDmgPct+=mb.chaosDmgPct||0;
+      convPhysToFire+=mb.convPhysToFire||0; convPhysToCold+=mb.convPhysToCold||0; convPhysToLight+=mb.convPhysToLight||0;
+      convLightToCold+=mb.convLightToCold||0; convLightToFire+=mb.convLightToFire||0; convColdToFire+=mb.convColdToFire||0; convElemToChaos+=mb.convElemToChaos||0;
       armor+=mb.armor||0; eva+=mb.eva||0; armorPct+=mb.armorPct||0; evaPct+=mb.evaPct||0;
       dodge+=mb.dodge||0; physDr+=mb.physDr||0; iir+=mb.iir||0; iiq+=mb.iiq||0;
       maxRes+=mb.maxRes||0;
@@ -3274,6 +3348,9 @@ function getPlayerStats() {
     const n = PASSIVE_NODES[nid]; if (!n || !n.stats) return;
     const x = n.stats;
     hp+=x.hp||0; mp+=x.mp||0; es+=x.es||0; dmg+=x.dmg||0; dmgPct+=x.dmgPct||0; hpPct+=x.hpPct||0; esPct+=x.esPct||0;
+    physDmgPct+=x.physDmgPct||0; fireDmgPct+=x.fireDmgPct||0; coldDmgPct+=x.coldDmgPct||0; lightDmgPct+=x.lightDmgPct||0; chaosDmgPct+=x.chaosDmgPct||0;
+    convPhysToFire+=x.convPhysToFire||0; convPhysToCold+=x.convPhysToCold||0; convPhysToLight+=x.convPhysToLight||0;
+    convLightToCold+=x.convLightToCold||0; convLightToFire+=x.convLightToFire||0; convColdToFire+=x.convColdToFire||0; convElemToChaos+=x.convElemToChaos||0;
     crit+=x.crit||0; critMulti+=x.critMulti||0; speed+=x.speed||0; atkSpd+=x.atkSpd||0;
     leech+=x.leech||0; extraProj+=x.extraProj||0; aoe+=x.aoe||0; res+=x.res||0;
     armor+=x.armor||0; eva+=x.eva||0; cdr+=x.cdr||0; iiq+=x.iiq||0; iir+=x.iir||0; dodge+=x.dodge||0;
@@ -3310,6 +3387,18 @@ function getPlayerStats() {
     if (x.es) es += Math.round(x.es * sc);
     if (x.dmg) dmg += Math.round(x.dmg * sc);
     if (x.dmgPct) dmgPct += Math.round(x.dmgPct * sc);
+    if (x.physDmgPct) physDmgPct += Math.round(x.physDmgPct * sc);
+    if (x.fireDmgPct) fireDmgPct += Math.round(x.fireDmgPct * sc);
+    if (x.coldDmgPct) coldDmgPct += Math.round(x.coldDmgPct * sc);
+    if (x.lightDmgPct) lightDmgPct += Math.round(x.lightDmgPct * sc);
+    if (x.chaosDmgPct) chaosDmgPct += Math.round(x.chaosDmgPct * sc);
+    if (x.convPhysToFire) convPhysToFire += Math.round(x.convPhysToFire * sc);
+    if (x.convPhysToCold) convPhysToCold += Math.round(x.convPhysToCold * sc);
+    if (x.convPhysToLight) convPhysToLight += Math.round(x.convPhysToLight * sc);
+    if (x.convLightToCold) convLightToCold += Math.round(x.convLightToCold * sc);
+    if (x.convLightToFire) convLightToFire += Math.round(x.convLightToFire * sc);
+    if (x.convColdToFire) convColdToFire += Math.round(x.convColdToFire * sc);
+    if (x.convElemToChaos) convElemToChaos += Math.round(x.convElemToChaos * sc);
     if (x.crit) crit += Math.floor(x.crit * sc + 1e-6);
     if (x.critMulti) critMulti += Math.round(x.critMulti * sc);
     if (x.atkSpd) atkSpd += Math.round(x.atkSpd * sc);
@@ -3331,6 +3420,9 @@ function getPlayerStats() {
       seenHh.add(k);
       const hm = (b.id && HH_MOD_STATS[b.id]) || { dmgPct:12, speed:10 };
       dmgPct += hm.dmgPct || 0; atkSpd += hm.atkSpd || 0; speed += hm.speed || 0;
+      physDmgPct += hm.physDmgPct || 0; fireDmgPct += hm.fireDmgPct || 0; coldDmgPct += hm.coldDmgPct || 0; lightDmgPct += hm.lightDmgPct || 0; chaosDmgPct += hm.chaosDmgPct || 0;
+      convPhysToFire += hm.convPhysToFire || 0; convPhysToCold += hm.convPhysToCold || 0; convPhysToLight += hm.convPhysToLight || 0;
+      convLightToCold += hm.convLightToCold || 0; convLightToFire += hm.convLightToFire || 0; convColdToFire += hm.convColdToFire || 0; convElemToChaos += hm.convElemToChaos || 0;
       hpPct += hm.hpPct || 0; aoe += hm.aoe || 0; leech += hm.leech || 0;
       lifeOnKill += hm.lifeOnKill || 0; crit += hm.crit || 0; critMulti += hm.critMulti || 0;
       res += hm.res || 0; mpRegen += hm.mpRegen || 0; manaOnKill += hm.manaOnKill || 0;
@@ -3341,7 +3433,6 @@ function getPlayerStats() {
     });
   }
   if (runtime.player.buffShrine > 0) { dmgPct += 45; speed += 55; crit += 10; }
-  if (runtime.player.eoTimer > 0 && keystones.has('eo')) dmgPct += 35;
   if (runtime.player.windBurstT > 0) { atkSpd += 15; speed += 36; }
   if (runtime.player.soulCharges > 0) dmgPct += runtime.player.soulCharges * 10;
   if (runtime.player.soulHarvStacks > 0) { dmgPct += runtime.player.soulHarvStacks * 5; atkSpd += runtime.player.soulHarvStacks * 3; }
@@ -3384,10 +3475,24 @@ function getPlayerStats() {
   const maxEs = Math.round(es * (1 + esPct/100));
   const maxMp = Math.max(40, Math.round(mp));
   const effectiveMaxMp = Math.max(8, Math.round(maxMp * (1 - reservedMpPct / 100)));
-  let finalDmg = Math.max(5, Math.round(dmg * (1 + dmgPct/100)));
-  if (effFrenzy > 0) finalDmg = Math.round(finalDmg * (1 + effFrenzy * 0.04));
-  if (keystones.has('glass_cannon')) finalDmg = Math.round(finalDmg * 1.38);
-  if (keystones.has('trinity') && runtime.player.trinityTimer > 0) finalDmg = Math.round(finalDmg * 1.32);
+  const eoActive = runtime.player.eoTimer > 0 && keystones.has('eo');
+  const computeTypedDmg = (elemKey, extraPct = 0) => {
+    const isElem = elemKey === 'fire' || elemKey === 'cold' || elemKey === 'light';
+    let d = Math.max(5, Math.round(dmg * (1 + (dmgPct + extraPct) / 100)));
+    if (effFrenzy > 0) d = Math.round(d * (1 + effFrenzy * 0.04));
+    if (keystones.has('glass_cannon')) d = Math.round(d * 1.38);
+    if (keystones.has('trinity') && runtime.player.trinityTimer > 0) d = Math.round(d * 1.32);
+    if (isElem && eoActive) d = Math.round(d * 1.35);
+    return d;
+  };
+  const finalDmg = computeTypedDmg('global', 0);
+  const dmgByElem = {
+    phys:  computeTypedDmg('phys',  physDmgPct),
+    fire:  computeTypedDmg('fire',  fireDmgPct),
+    cold:  computeTypedDmg('cold',  coldDmgPct),
+    light: computeTypedDmg('light', lightDmgPct),
+    chaos: computeTypedDmg('chaos', chaosDmgPct)
+  };
   const finalCrit = keystones.has('rt') ? 0 : Math.max(0, Math.min(98, Number(crit.toFixed(1))));
   const cdrMult = 1 + cdr / 100;
   const spdMult = 1 + atkSpd / 100;
@@ -3396,10 +3501,160 @@ function getPlayerStats() {
     maxEnd, maxFrenzy, maxPower, effEnd, effFrenzy, effPower, chargeDurPct,
     endOnHit, endOnKill, frenzyOnKill, frenzyOnHit, frenzyOnShatter, powerOnCrit, powerOnKill,
     esRechargeMult, purityImmune, activeAuras, maxRes, sulphurGround,
-    dmg:finalDmg, crit:finalCrit, critMulti, speed, spdMult, leech, extraProj, projChain, projFork, explodePct, resEff,
+    dmg:finalDmg, rawFlatDmg:dmg, eoActive, dmgByElem, dmgPct, physDmgPct, fireDmgPct, coldDmgPct, lightDmgPct, chaosDmgPct,
+    conv: {
+      physToFire: convPhysToFire, physToCold: convPhysToCold, physToLight: convPhysToLight,
+      lightToCold: convLightToCold, lightToFire: convLightToFire, coldToFire: convColdToFire, elemToChaos: convElemToChaos
+    },
+    crit:finalCrit, critMulti, speed, spdMult, leech, extraProj, projChain, projFork, explodePct, resEff,
     lifeOnKill, manaOnKill, esOnKill, hpRegen, mpRegen, dotMulti,
     aoe, res:Math.min(maxRes, res), armor:Math.round(armor), eva:Math.round(eva), dodge, cdrMult, iiq, iir, skillLvl, manaCost, keystones, uniques
   };
+}
+
+function getElemBaseDmg(st, elem) {
+  const k = elem === 'poison' ? 'chaos' : elem;
+  return (st && st.dmgByElem && st.dmgByElem[k] != null) ? st.dmgByElem[k] : (st?.dmg || 5);
+}
+
+const ELEM_LIST = ['phys', 'fire', 'cold', 'light', 'chaos'];
+const ELEM_META = {
+  phys:  { name:'Physical',  icon:'⚔️', color:'#cbd5e1' },
+  fire:  { name:'Fire',      icon:'🔥', color:'#fb923c' },
+  cold:  { name:'Cold',      icon:'❄️', color:'#38bdf8' },
+  light: { name:'Lightning', icon:'⚡', color:'#facc15' },
+  chaos: { name:'Chaos',     icon:'☠️', color:'#c084fc' }
+};
+
+function scaleDmgMap(dmgMap, factor) {
+  if (!dmgMap) return null;
+  const out = {};
+  for (const e of ELEM_LIST) out[e] = (dmgMap[e] || 0) * factor;
+  return out;
+}
+
+function computeSkillDamageBreakdown(skillId, st, supps = [], skLvl = 1, opts = {}) {
+  const sk = SKILLS[skillId];
+  if (!sk) return null;
+  const lvlMult = 1 + (skLvl - 1) * 0.14;
+  const baseFlat = (st.rawFlatDmg || 10) * sk.dmg * lvlMult;
+  const flat = { phys: 0, fire: 0, cold: 0, light: 0, chaos: 0 };
+  flat[sk.elem] = baseFlat;
+
+  for (const gid of supps) {
+    const g = SUPPORT_GEMS[gid];
+    if (g && g.flatElem) {
+      flat[g.flatElem] += (g.flatBase + (skLvl - 1) * g.flatPerLvl) * sk.dmg;
+    }
+  }
+
+  const preExtra = flat.phys + flat.fire + flat.cold + flat.light + flat.chaos;
+  if (supps.includes('fire'))   flat.fire  += preExtra * 0.28;
+  if (supps.includes('cold'))   flat.cold  += preExtra * 0.28;
+  if (supps.includes('light'))  flat.light += preExtra * 0.28;
+  if (supps.includes('poison')) flat.chaos += preExtra * 0.26;
+
+  // PoE one-way conversion pipeline: phys -> light -> cold -> fire -> chaos
+  const c = st.conv || {};
+  const conv = {
+    phys:  { light: c.physToLight || 0, cold: c.physToCold || 0, fire: c.physToFire || 0 },
+    light: { cold: c.lightToCold || 0,  fire: c.lightToFire || 0, chaos: c.elemToChaos || 0 },
+    cold:  { fire: c.coldToFire || 0,   chaos: c.elemToChaos || 0 },
+    fire:  { chaos: c.elemToChaos || 0 }
+  };
+  for (const gid of supps) {
+    const g = SUPPORT_GEMS[gid];
+    if (g && g.conv && conv[g.conv.from]) {
+      conv[g.conv.from][g.conv.to] = (conv[g.conv.from][g.conv.to] || 0) + g.conv.pct;
+    }
+  }
+  if (st.keystones && st.keystones.has('avatar_fire')) {
+    conv.phys.fire  = (conv.phys.fire  || 0) + 100;
+    conv.cold.fire  = (conv.cold.fire  || 0) + 100;
+    conv.light.fire = (conv.light.fire || 0) + 100;
+  }
+
+  const appliedConversions = [];
+  for (const src of ['phys', 'light', 'cold', 'fire']) {
+    const outs = conv[src];
+    const entries = Object.entries(outs).filter(([, v]) => v > 0);
+    if (!entries.length) continue;
+    const totalOut = entries.reduce((s, [, v]) => s + v, 0);
+    const scale = totalOut > 100 ? (100 / totalOut) : 1;
+    const srcAmt = flat[src];
+    let movedTotal = 0;
+    for (const [dst, pct] of entries) {
+      const effPct = pct * scale;
+      if (effPct <= 0 || srcAmt <= 0) continue;
+      const moved = srcAmt * (effPct / 100);
+      flat[dst] += moved;
+      movedTotal += moved;
+      appliedConversions.push({ from: src, to: dst, pct: Math.round(effPct) });
+    }
+    flat[src] = Math.max(0, srcAmt - movedTotal);
+  }
+
+  let brutalityBlocked = false;
+  let brutalityBonus = false;
+  if (supps.includes('brutality')) {
+    brutalityBlocked = (flat.phys <= 0);
+    brutalityBonus = (flat.phys > 0);
+    flat.fire = flat.cold = flat.light = flat.chaos = 0;
+  }
+
+  let globalMoreMult = 1;
+  if (st.effFrenzy > 0) globalMoreMult *= (1 + st.effFrenzy * 0.04);
+  if (st.keystones && st.keystones.has('glass_cannon')) globalMoreMult *= 1.38;
+  if (st.keystones && st.keystones.has('trinity') && typeof runtime !== 'undefined' && runtime.player?.trinityTimer > 0) globalMoreMult *= 1.32;
+  if (sk.kind === 'spell' && st.keystones && st.keystones.has('pain_attunement') && typeof runtime !== 'undefined' && runtime.player && runtime.player.hp < runtime.player.maxHp * 0.35) globalMoreMult *= 1.4;
+  if (supps.includes('echo')) globalMoreMult *= 1.18;
+  if (supps.includes('gmp')) globalMoreMult *= 0.90;
+  if (supps.includes('aoe')) globalMoreMult *= 1.15;
+  if (supps.includes('pierce')) globalMoreMult *= 1.16;
+  if (supps.includes('conc')) globalMoreMult *= 1.42;
+  if (supps.includes('inspiration')) globalMoreMult *= 1.16;
+  if (supps.includes('wind_burst')) globalMoreMult *= 1.12;
+  if (opts.forTooltip) {
+    if (supps.includes('execute')) globalMoreMult *= 1.27;
+    if (st.uniques && st.uniques.has('doomfletch')) globalMoreMult *= 1.45;
+    if (st.uniques && st.uniques.has('voidforge')) globalMoreMult *= 1.55;
+    if (st.uniques && st.uniques.has('omni')) globalMoreMult *= 1.22;
+  }
+
+  const elemMoreMult = { phys: 1, fire: 1, cold: 1, light: 1, chaos: 1 };
+  if (brutalityBonus) elemMoreMult.phys *= 1.45;
+  for (const gid of supps) {
+    const g = SUPPORT_GEMS[gid];
+    if (g && g.elemMore) elemMoreMult[g.elemMore.elem] *= g.elemMore.mult;
+  }
+  if (st.eoActive) {
+    elemMoreMult.fire  *= 1.35;
+    elemMoreMult.cold  *= 1.35;
+    elemMoreMult.light *= 1.35;
+  }
+
+  const dmgScale = opts.dmgScale ?? 1;
+  const dmgMap = {};
+  let totalDmg = 0;
+  for (const e of ELEM_LIST) {
+    const incPct = (st.dmgPct || 0) + (st[e + 'DmgPct'] || 0);
+    const val = flat[e] > 0 ? flat[e] * Math.max(0.05, 1 + incPct / 100) * globalMoreMult * elemMoreMult[e] * dmgScale : 0;
+    dmgMap[e] = val;
+    totalDmg += val;
+  }
+
+  const shares = {};
+  let dominantElem = (st.keystones && st.keystones.has('avatar_fire')) ? 'fire' : sk.elem;
+  let bestShare = -1;
+  for (const e of ELEM_LIST) {
+    shares[e] = totalDmg > 0 ? (dmgMap[e] / totalDmg) * 100 : 0;
+    if (dmgMap[e] > bestShare && dmgMap[e] > 0) {
+      bestShare = dmgMap[e];
+      dominantElem = e;
+    }
+  }
+
+  return { dmgMap, totalDmg, shares, dominantElem, appliedConversions, brutalityBlocked };
 }
 
 // ============================================================================
@@ -3938,24 +4193,12 @@ function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null, dmgSc
     castSkill('arc', tx, ty, true, { x: p.x, y: p.y });
   }
 
-  let baseDmg = st.dmg * sk.dmg * (1 + (skLvl - 1) * 0.14) * dmgScale;
-  if (sk.kind === 'spell' && st.keystones.has('pain_attunement') && p.hp < p.maxHp * 0.35) baseDmg *= 1.4;
-  if (supps.includes('echo')) baseDmg *= 1.18;
-  if (supps.includes('gmp')) baseDmg *= 0.90;
-  if (supps.includes('fire') || supps.includes('cold') || supps.includes('light')) baseDmg *= 1.28;
-  if (supps.includes('poison')) baseDmg *= 1.26;
-  if (supps.includes('aoe')) baseDmg *= 1.15;
-  if (supps.includes('pierce')) baseDmg *= 1.16;
-  if (supps.includes('conc')) baseDmg *= 1.42;
-  if (supps.includes('inspiration')) baseDmg *= 1.16;
-  if (supps.includes('wind_burst')) baseDmg *= 1.12;
+  const bd = computeSkillDamageBreakdown(skillId, st, supps, skLvl, { dmgScale });
+  const baseDmg = bd.totalDmg;
+  const dmgMap = bd.dmgMap;
+  const elem = bd.dominantElem;
 
   const aoeMult = Math.max(0.45, 1 + st.aoe/100 + (supps.includes('aoe') ? 0.35 : 0) - (supps.includes('conc') ? 0.28 : 0));
-  let elem = st.keystones.has('avatar_fire') ? 'fire' : sk.elem;
-  if (supps.includes('brutality')) {
-    if (elem === 'phys') baseDmg *= 1.45;
-    elem = 'phys';
-  }
 
   // Trinity Keystone: alternating skill elements grants +32% More Damage
   if (!isTriggered && elem) {
@@ -3964,7 +4207,7 @@ function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null, dmgSc
   }
 
   if (sk.type === 'wall') {
-    runtime.effects.push({ type:'wall', x:tx, y:ty, ang:ang+Math.PI/2, len:165*aoeMult, life:5.5, maxLife:5.5, dmg:baseDmg*0.5, tick:0, color:'#f97316' });
+    runtime.effects.push({ type:'wall', x:tx, y:ty, ang:ang+Math.PI/2, len:165*aoeMult, life:5.5, maxLife:5.5, dmg:baseDmg*0.5, dmgMap:scaleDmgMap(dmgMap, 0.5), tick:0, color:'#f97316' });
     audio.playDash();
   } else if (sk.type === 'slam' || sk.type === 'aoe' || sk.type === 'nova') {
     const rad = sk.range * aoeMult;
@@ -3973,17 +4216,17 @@ function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null, dmgSc
     runtime.effects.push({ type: sk.type, x: cx, y: cy, r: rad, life: 0.26, maxLife: 0.26, color: sk.color });
     if (sk.type === 'slam' || sk.id === 'meteor') { runtime.cam.shake = Math.max(runtime.cam.shake, 5); audio.playSlam(); }
     else audio.playBow();
-    hitEnemiesInRadius(cx, cy, rad, baseDmg, elem, supps, skillId, true, isTriggered);
+    hitEnemiesInRadius(cx, cy, rad, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap);
   } else if (sk.type === 'siphon') {
     const rad = sk.range * aoeMult;
     runtime.effects.push({ type:'siphon', x:p.x, y:p.y, r:rad, life:0.34, maxLife:0.34, color:sk.color });
     const hitTargets = findEnemiesNear(p.x, p.y, rad + 24, 60);
-    hitTargets.forEach(e => applyDamage(e, baseDmg, elem, supps, skillId, true, isTriggered));
+    hitTargets.forEach(e => applyDamage(e, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap));
     let totalHits = hitTargets.length;
     if (runtime.mode === 'hideout') {
       const dummy = runtime.props.find(pr => pr.type === 'dummy');
       if (dummy && Math.hypot(dummy.x - p.x, dummy.y - p.y) <= rad + 28) {
-        applyDamage({ isDummy:true, x:dummy.x, y:dummy.y }, baseDmg, elem, supps, skillId, true, isTriggered);
+        applyDamage({ isDummy:true, x:dummy.x, y:dummy.y }, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap);
         totalHits++;
       }
     }
@@ -3998,7 +4241,9 @@ function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null, dmgSc
   } else if (sk.type === 'trauma') {
     p.traumaStacks = Math.min(12, (p.traumaStacks || 0) + 1);
     p.traumaTimer = 6.0;
-    const tDmg = baseDmg * (1 + p.traumaStacks * 0.12);
+    const tMult = 1 + p.traumaStacks * 0.12;
+    const tDmg = baseDmg * tMult;
+    const tMap = scaleDmgMap(dmgMap, tMult);
     const rad = sk.range * aoeMult * (1 + p.traumaStacks * 0.04);
     const cx = p.x + Math.cos(ang) * 68, cy = p.y + Math.sin(ang) * 68;
     const selfMit = Math.min(0.85, (st.armor / (st.armor + 450)) + (st.physDr / 100));
@@ -4007,17 +4252,18 @@ function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null, dmgSc
     runtime.effects.push({ type:'slam', x:cx, y:cy, r:rad, life:0.28, maxLife:0.28, color:sk.color });
     runtime.cam.shake = Math.max(runtime.cam.shake, 5);
     audio.playSlam();
-    hitEnemiesInRadius(cx, cy, rad, tDmg, elem, supps, skillId, true, isTriggered);
+    hitEnemiesInRadius(cx, cy, rad, tDmg, elem, supps, skillId, true, isTriggered, tMap);
     spawnFloater(p.x, p.y - 38, `🦴 TRAUMA x${p.traumaStacks}`, '#fbbf24', false);
   } else if (sk.type === 'toxic') {
     const podCount = 3 + Math.min(5, st.extraProj + (supps.includes('gmp') ? 2 : 0));
     const podR = Math.round(sk.range * 0.65 * aoeMult);
+    const podMap = scaleDmgMap(dmgMap, 0.55);
     for (let k = 0; k < podCount; k++) {
       const pAng = (k / podCount) * Math.PI * 2 + ang * 0.25;
       const dist = k === 0 ? 18 : (44 + (k % 3) * 20);
       runtime.effects.push({
         type:'toxic_pod', x: tx + Math.cos(pAng)*dist, y: ty + Math.sin(pAng)*dist,
-        r: podR, life: 3.6, maxLife: 3.6, tick: 0.02, dmg: baseDmg * 0.55, color: sk.color, supps, skillId
+        r: podR, life: 3.6, maxLife: 3.6, tick: 0.02, dmg: baseDmg * 0.55, dmgMap: podMap, elem, color: sk.color, supps, skillId
       });
     }
     audio.playBow();
@@ -4026,7 +4272,7 @@ function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null, dmgSc
     let lx = ox, ly = oy;
     targets.forEach(e => {
       runtime.effects.push({ type:'beam', x1:lx, y1:ly, x2:e.x, y2:e.y, life:0.18, maxLife:0.18, color:'#fde047' });
-      applyDamage(e, baseDmg, 'light', supps, skillId, true, isTriggered);
+      applyDamage(e, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap);
       lx = e.x; ly = e.y;
     });
     if (targets.length) audio.playLightning();
@@ -4057,12 +4303,12 @@ function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null, dmgSc
     const hitR = Math.round(78 * aoeMult);
     runtime.effects.push({ type:'slam', x:nx, y:ny, r:hitR, life:0.18, maxLife:0.18, color:sk.color });
     audio.playDash(); audio.playSlam();
-    if (nearest && !nearest.dead) applyDamage(nearest, baseDmg, elem, supps, skillId, true, isTriggered);
-    hitEnemiesInRadius(nx, ny, hitR, baseDmg * 0.65, elem, supps, skillId, true, isTriggered);
+    if (nearest && !nearest.dead) applyDamage(nearest, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap);
+    hitEnemiesInRadius(nx, ny, hitR, baseDmg * 0.65, elem, supps, skillId, true, isTriggered, scaleDmgMap(dmgMap, 0.65));
   } else if (sk.type === 'god_hammer') {
     const cx = triggerOrigin ? triggerOrigin.x : tx, cy = triggerOrigin ? triggerOrigin.y : ty;
     const rad = sk.range * aoeMult;
-    runtime.effects.push({ type:'god_hammer', x:cx, y:cy, r:rad, life:0.55, maxLife:0.55, dmg:baseDmg, elem, supps, skillId, isTriggered, color:sk.color });
+    runtime.effects.push({ type:'god_hammer', x:cx, y:cy, r:rad, life:0.55, maxLife:0.55, dmg:baseDmg, dmgMap, elem, supps, skillId, isTriggered, color:sk.color });
     audio.playGachaCharge();
   } else if (sk.type === 'consecrate') {
     const rad = sk.range * aoeMult;
@@ -4072,19 +4318,19 @@ function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null, dmgSc
     runtime.effects.push({ type:'consecrated', x:cx, y:cy, r:Math.round(175 * aoeMult), life:4.0, maxLife:4.0, color:'#fcd34d' });
     runtime.cam.shake = Math.max(runtime.cam.shake, 4);
     audio.playSlam();
-    hitEnemiesInRadius(cx, cy, rad, baseDmg, elem, supps, skillId, true, isTriggered);
+    hitEnemiesInRadius(cx, cy, rad, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap);
   } else if (sk.type === 'soul_scythe') {
     const rad = sk.range * aoeMult;
     const cx = triggerOrigin ? triggerOrigin.x : (p.x + Math.cos(ang)*65);
     const cy = triggerOrigin ? triggerOrigin.y : (p.y + Math.sin(ang)*65);
     runtime.effects.push({ type:'nova', x:cx, y:cy, r:rad, life:0.24, maxLife:0.24, color:sk.color });
     const hitTargets = findEnemiesNear(cx, cy, rad + 24, 50);
-    hitTargets.forEach(e => applyDamage(e, baseDmg, elem, supps, skillId, true, isTriggered));
+    hitTargets.forEach(e => applyDamage(e, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap));
     let hitCnt = hitTargets.length;
     if (runtime.mode === 'hideout') {
       const dummy = runtime.props.find(pr => pr.type === 'dummy');
       if (dummy && Math.hypot(dummy.x - cx, dummy.y - cy) <= rad + 28) {
-        applyDamage({ isDummy:true, x:dummy.x, y:dummy.y }, baseDmg, elem, supps, skillId, true, isTriggered);
+        applyDamage({ isDummy:true, x:dummy.x, y:dummy.y }, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap);
         hitCnt++;
       }
     }
@@ -4103,7 +4349,7 @@ function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null, dmgSc
       const jitter = (supps.includes('nova') ? (i/count)*Math.PI*2 : ang + (i - (count-1)/2)*0.22) + (Math.random()-0.5)*0.28;
       runtime.projectiles.push({
         x: ox, y: oy, vx: Math.cos(jitter)*sk.speed, vy: Math.sin(jitter)*sk.speed,
-        dmg: baseDmg, elem, supps, skillId, isTriggered, color: sk.color,
+        dmg: baseDmg, dmgMap: { ...dmgMap }, elem, supps, skillId, isTriggered, color: sk.color,
         life: 1.45, ignited: false, bounces: 3,
         pierces: (supps.includes('pierce') ? 3 : 0),
         canReturn: supps.includes('return_proj'), returning: false,
@@ -4121,7 +4367,7 @@ function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null, dmgSc
       const a = supps.includes('nova') ? (i/count)*Math.PI*2 : ang + (i - (count-1)/2)*spread;
       runtime.projectiles.push({
         x: ox, y: oy, vx: Math.cos(a)*sk.speed, vy: Math.sin(a)*sk.speed,
-        dmg: baseDmg, elem, supps, skillId, isTriggered, color: sk.color,
+        dmg: baseDmg, dmgMap: { ...dmgMap }, elem, supps, skillId, isTriggered, color: sk.color,
         life: sk.range / sk.speed, ignited: false, isOrb: true, shardTick: 0.14,
         orbRadius: Math.round(150 * aoeMult), pierces: 99,
         canReturn: supps.includes('return_proj'), returning: false,
@@ -4139,7 +4385,7 @@ function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null, dmgSc
       const a = isNova ? (i/count)*Math.PI*2 : ang + (i - (count-1)/2)*spread;
       runtime.projectiles.push({
         x: ox, y: oy, vx: Math.cos(a)*sk.speed, vy: Math.sin(a)*sk.speed,
-        dmg: baseDmg, elem, supps, skillId, isTriggered, color: sk.color,
+        dmg: baseDmg, dmgMap: { ...dmgMap }, elem, supps, skillId, isTriggered, color: sk.color,
         life: sk.range / sk.speed, ignited: false,
         pierces: (sk.pierces || 0) + (supps.includes('pierce') ? 3 : 0),
         canReturn: supps.includes('return_proj'), returning: false,
@@ -4228,13 +4474,13 @@ function castDash() {
   if (d.id === 'leap_slam' || d.id === 'flicker') {
     runtime.effects.push({ type:'slam', x:p.x, y:p.y, r:135, life:0.25, maxLife:0.25, color:d.color });
     audio.playSlam();
-    hitEnemiesInRadius(p.x, p.y, 135, st.dmg*1.3*dmgMult, 'phys', [], null, false, true);
+    hitEnemiesInRadius(p.x, p.y, 135, getElemBaseDmg(st, 'phys')*1.3*dmgMult, 'phys', [], null, false, true);
   } else if (d.id === 'flame_dash') {
-    runtime.effects.push({ type:'wall', x:p.x, y:p.y, ang:ang, len:110, life:3.0, maxLife:3.0, dmg:st.dmg*0.45*dmgMult, tick:0, color:'#f97316' });
+    runtime.effects.push({ type:'wall', x:p.x, y:p.y, ang:ang, len:110, life:3.0, maxLife:3.0, dmg:getElemBaseDmg(st, 'fire')*0.45*dmgMult, tick:0, color:'#f97316' });
   } else if (d.id === 'blink_arrow') {
     for (let i=0; i<6; i++) {
       const a = (i/6)*Math.PI*2;
-      runtime.projectiles.push({ x:p.x, y:p.y, vx:Math.cos(a)*700, vy:Math.sin(a)*700, dmg:st.dmg*0.85*dmgMult, elem:'phys', supps:[], canCombo:false, isTriggered:true, pierces:2, color:'#a3e635', life:0.5, hitSet:new Set() });
+      runtime.projectiles.push({ x:p.x, y:p.y, vx:Math.cos(a)*700, vy:Math.sin(a)*700, dmg:getElemBaseDmg(st, 'phys')*0.85*dmgMult, elem:'phys', supps:[], canCombo:false, isTriggered:true, pierces:2, color:'#a3e635', life:0.5, hitSet:new Set() });
     }
   }
 }
@@ -4252,45 +4498,78 @@ function gainCharge(type, count = 1) {
   return next > prev;
 }
 
-function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCombo=false, isTriggered=false) {
+function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCombo=false, isTriggered=false, dmgMap=null) {
   const st = getPlayerStats();
   const critChance = st.crit + (supps.includes('crit') ? 6 : 0) + (supps.includes('inspiration') ? 3 : 0) + (supps.includes('pcoc') ? 10 : 0);
   const critMulti = (st.critMulti + (supps.includes('crit') ? 30 : 0)) / 100;
   const isCrit = Math.random()*100 < critChance;
-  let dmg = rawDmg * (0.9 + Math.random()*0.2) * (isCrit ? critMulti : 1);
+  let hitMult = (0.9 + Math.random()*0.2) * (isCrit ? critMulti : 1);
 
-  if (e.shock > 0) dmg *= 1.3;
-  if (st.uniques.has('doomfletch')) dmg *= 1.45;
-  if (st.uniques.has('voidforge')) dmg *= 1.55;
-  if (st.uniques.has('omni')) dmg *= 1.22;
-  if (st.uniques.has('heatshiver') && e.chill > 0) dmg *= 1.35;
-  if (st.uniques.has('paradoxica') && Math.random() < 0.35) dmg *= 2.0;
-  if (st.uniques.has('ryslatha') && Math.random() < 0.50) dmg *= 1.25;
-  if (st.uniques.has('original_sin')) dmg *= 1.30;
+  if (e.shock > 0) hitMult *= 1.3;
+  if (st.uniques.has('doomfletch')) hitMult *= 1.45;
+  if (st.uniques.has('voidforge')) hitMult *= 1.55;
+  if (st.uniques.has('omni')) hitMult *= 1.22;
+  if (st.uniques.has('heatshiver') && e.chill > 0) hitMult *= 1.35;
+  if (st.uniques.has('paradoxica') && Math.random() < 0.35) hitMult *= 2.0;
+  if (st.uniques.has('ryslatha') && Math.random() < 0.50) hitMult *= 1.25;
+  if (st.uniques.has('original_sin')) hitMult *= 1.30;
   if (st.uniques.has('taming')) {
     const ails = (e.burn>0?1:0) + (e.chill>0?1:0) + (e.shock>0?1:0) + (e.poison>0?1:0);
-    if (ails > 0) dmg *= (1 + ails * 0.14);
+    if (ails > 0) hitMult *= (1 + ails * 0.14);
   }
-  if (e.mods && e.mods.some(m=>m.id==='armored') && elem==='phys') dmg *= 0.6;
-  if (e.expMods && e.expMods.length) {
-    const effElem = elem === 'poison' ? 'chaos' : elem;
-    for (const em of e.expMods) {
-      if (em.danger?.drElem === effElem) dmg *= (1 - (em.danger.drPct || 0.80));
-      if (isCrit && em.danger?.critDr) dmg *= (1 - em.danger.critDr * 0.55);
-    }
-    if (rawDmg > 0) dmg = Math.max(1, dmg);
-  }
-  if ((elem==='fire'||elem==='cold'||elem==='light') && e.mods?.some(m=>m.id==='elem_resistant')) dmg *= 0.60;
-  if (elem==='light' && e.mods?.some(m=>m.id==='storm_strider')) dmg *= 0.65;
-  if ((elem==='chaos'||elem==='poison') && e.mods?.some(m=>m.id==='toxic')) dmg *= 0.65;
-  if (e.mods?.some(m=>m.id==='overcharged')) dmg *= 0.85;
-  if (supps.includes('execute') && !e.isDummy && !e.mods?.some(m=>m.id==='executioner') && e.maxHp > 0 && e.hp < e.maxHp * 0.5) dmg *= 1.55;
+  if (e.mods?.some(m=>m.id==='overcharged')) hitMult *= 0.85;
+  if (supps.includes('execute') && !e.isDummy && !e.mods?.some(m=>m.id==='executioner') && e.maxHp > 0 && e.hp < e.maxHp * 0.5) hitMult *= 1.55;
   if (supps.includes('wind_burst')) runtime.player.windBurstT = 3.0;
 
   // Point Blank Keystone
   if (st.keystones.has('point_blank')) {
     const dist = Math.hypot(e.x - runtime.player.x, e.y - runtime.player.y);
-    dmg *= dist < 240 ? 1.4 : (dist > 420 ? 0.8 : 1.0);
+    hitMult *= dist < 240 ? 1.4 : (dist > 420 ? 0.8 : 1.0);
+  }
+
+  let dmg = 0;
+  if (dmgMap) {
+    const modArmored = !!(e.mods && e.mods.some(m=>m.id==='armored'));
+    const modElemRes = !!e.mods?.some(m=>m.id==='elem_resistant');
+    const modStorm   = !!e.mods?.some(m=>m.id==='storm_strider');
+    const modToxic   = !!e.mods?.some(m=>m.id==='toxic');
+    if (e.expMods && e.expMods.length && isCrit) {
+      for (const em of e.expMods) {
+        if (em.danger?.critDr) hitMult *= (1 - em.danger.critDr * 0.55);
+      }
+    }
+    let preMitSum = 0;
+    for (const k of ELEM_LIST) {
+      const comp = dmgMap[k] || 0;
+      if (comp <= 0) continue;
+      preMitSum += comp;
+      let cDmg = comp * hitMult;
+      if (k === 'phys' && modArmored) cDmg *= 0.6;
+      if ((k === 'fire' || k === 'cold' || k === 'light') && modElemRes) cDmg *= 0.60;
+      if (k === 'light' && modStorm) cDmg *= 0.65;
+      if (k === 'chaos' && modToxic) cDmg *= 0.65;
+      if (e.expMods && e.expMods.length) {
+        for (const em of e.expMods) {
+          if (em.danger?.drElem === k) cDmg *= (1 - (em.danger.drPct || 0.80));
+        }
+      }
+      dmg += cDmg;
+    }
+    if (e.expMods && e.expMods.length && preMitSum > 0) dmg = Math.max(1, dmg);
+  } else {
+    dmg = rawDmg * hitMult;
+    if (e.mods && e.mods.some(m=>m.id==='armored') && elem==='phys') dmg *= 0.6;
+    if (e.expMods && e.expMods.length) {
+      const effElem = elem === 'poison' ? 'chaos' : elem;
+      for (const em of e.expMods) {
+        if (em.danger?.drElem === effElem) dmg *= (1 - (em.danger.drPct || 0.80));
+        if (isCrit && em.danger?.critDr) dmg *= (1 - em.danger.critDr * 0.55);
+      }
+      if (rawDmg > 0) dmg = Math.max(1, dmg);
+    }
+    if ((elem==='fire'||elem==='cold'||elem==='light') && e.mods?.some(m=>m.id==='elem_resistant')) dmg *= 0.60;
+    if (elem==='light' && e.mods?.some(m=>m.id==='storm_strider')) dmg *= 0.65;
+    if ((elem==='chaos'||elem==='poison') && e.mods?.some(m=>m.id==='toxic')) dmg *= 0.65;
   }
 
   if (isCrit && st.keystones.has('eo')) runtime.player.eoTimer = 6.0;
@@ -4314,13 +4593,19 @@ function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCombo=fal
   const wasShocked = e.shock > 0;
   const wasPoisoned = e.poison > 0;
 
+  const hasPhys  = dmgMap ? (dmgMap.phys  || 0) > 0 : elem === 'phys';
+  const hasFire  = dmgMap ? (dmgMap.fire  || 0) > 0 : elem === 'fire';
+  const hasCold  = dmgMap ? (dmgMap.cold  || 0) > 0 : elem === 'cold';
+  const hasLight = dmgMap ? (dmgMap.light || 0) > 0 : elem === 'light';
+  const hasChaos = dmgMap ? (dmgMap.chaos || 0) > 0 : (elem === 'chaos' || elem === 'poison');
+
   // Apply Ailments (Brutality cannot inflict Elemental ailments)
   if (!supps.includes('brutality')) {
-    if (elem==='fire' || supps.includes('fire')) e.burn = 3.5;
-    if (elem==='cold' || supps.includes('cold')) e.chill = 3.5;
-    if (elem==='light' || supps.includes('light') || (elem==='phys' && st.uniques.has('starforge'))) e.shock = 3.5;
+    if (hasFire || supps.includes('fire')) e.burn = 3.5;
+    if (hasCold || supps.includes('cold')) e.chill = 3.5;
+    if (hasLight || supps.includes('light') || (hasPhys && st.uniques.has('starforge'))) e.shock = 3.5;
   }
-  if (elem==='poison' || elem==='chaos' || supps.includes('poison') || st.uniques.has('arakaali_fang') || st.uniques.has('original_sin')) e.poison = Math.max(e.poison, 4.5);
+  if (hasChaos || supps.includes('poison') || st.uniques.has('arakaali_fang') || st.uniques.has('original_sin')) e.poison = Math.max(e.poison, 4.5);
   if (st.uniques.has('asenaths')) e.chill = Math.max(e.chill, 2.5);
   if (st.uniques.has('thunderfist') && Math.random() < 0.35) e.shock = Math.max(e.shock, 3.0);
   if (st.uniques.has('call_brother') && Math.random() < 0.40) { e.chill = Math.max(e.chill, 3.0); e.shock = Math.max(e.shock, 3.0); }
@@ -4347,7 +4632,7 @@ function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCombo=fal
   }
 
   // PoE2 Cross-Skill Combos (requires pre-existing ailment from an earlier hit)
-  if (canCombo && wasChilled && (elem === 'phys' || elem === 'cold')) {
+  if (canCombo && wasChilled && (hasPhys || hasCold)) {
     e.chill = 0;
     spawnFloater(e.x, e.y - 34, '❄️ SHATTER!', '#7dd3fc', true);
     runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:130, life:0.25, maxLife:0.25, color:'#7dd3fc' });
@@ -4356,7 +4641,7 @@ function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCombo=fal
     const shFrenzy = (st.frenzyOnShatter || 0) + (supps.includes('fcos') ? 55 : 0);
     if (shFrenzy > 0 && Math.random() < Math.min(1, shFrenzy / 100)) gainCharge('frenzy', 1);
   }
-  if (canCombo && wasShocked && (elem === 'light' || isCrit)) {
+  if (canCombo && wasShocked && (hasLight || isCrit)) {
     e.shock = 0;
     spawnFloater(e.x, e.y - 34, '⚡ OVERLOAD!', '#fde047', true);
     findEnemiesNear(e.x, e.y, 195, 3).forEach(n => {
@@ -4367,7 +4652,7 @@ function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCombo=fal
     });
     audio.playLightning();
   }
-  if (canCombo && (elem === 'chaos' || elem === 'fire') && wasPoisoned) {
+  if (canCombo && (hasChaos || hasFire) && wasPoisoned) {
     e.poison = 0;
     spawnFloater(e.x, e.y - 34, '☠️ PLAGUE BURST!', '#4ade80', true);
     runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:120, life:0.25, maxLife:0.25, color:'#4ade80' });
@@ -4535,13 +4820,13 @@ function killEnemy(e) {
   // Passive Herald Procs (Herald of Ice / Herald of Thunder)
   if (st.activeAuras.has('herald_ice') && e.chill > 0 && !e.isHeraldProc) {
     runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:110, life:0.24, maxLife:0.24, color:'#38bdf8' });
-    hitEnemiesInRadius(e.x, e.y, 110, st.dmg * 1.15, 'cold', [], null, false, true);
+    hitEnemiesInRadius(e.x, e.y, 110, getElemBaseDmg(st, 'cold') * 1.15, 'cold', [], null, false, true);
   }
   if (st.activeAuras.has('herald_thunder') && e.shock > 0 && !e.isHeraldProc) {
     const nxt = findEnemiesNear(e.x, e.y, 240, 2).find(n => n !== e && !n.dead);
     if (nxt) {
       runtime.effects.push({ type:'beam', x1:e.x, y1:e.y, x2:nxt.x, y2:nxt.y, life:0.20, maxLife:0.20, color:'#fde047' });
-      applyDamage(nxt, st.dmg * 1.25, 'light', [], null, false, true);
+      applyDamage(nxt, getElemBaseDmg(st, 'light') * 1.25, 'light', [], null, false, true);
     }
   }
 
@@ -4971,12 +5256,12 @@ function findEnemiesNear(x, y, radius, limit=50) {
   }
   return res;
 }
-function hitEnemiesInRadius(x, y, rad, dmg, elem, supps, sourceSkillId, canCombo, isTriggered=false) {
-  findEnemiesNear(x, y, rad+24, 60).forEach(e => applyDamage(e, dmg, elem, supps, sourceSkillId, canCombo, isTriggered));
+function hitEnemiesInRadius(x, y, rad, dmg, elem, supps, sourceSkillId, canCombo, isTriggered=false, dmgMap=null) {
+  findEnemiesNear(x, y, rad+24, 60).forEach(e => applyDamage(e, dmg, elem, supps, sourceSkillId, canCombo, isTriggered, dmgMap));
   if (runtime.mode === 'hideout') {
     const dummy = runtime.props.find(pr => pr.type === 'dummy');
     if (dummy && Math.hypot(dummy.x-x, dummy.y-y) <= rad+28)
-      applyDamage({ isDummy:true, x:dummy.x, y:dummy.y }, dmg, elem, supps, sourceSkillId, canCombo, isTriggered);
+      applyDamage({ isDummy:true, x:dummy.x, y:dummy.y }, dmg, elem, supps, sourceSkillId, canCombo, isTriggered, dmgMap);
   }
 }
 
@@ -5157,7 +5442,7 @@ function update(dt) {
       const rfLvl = (state.unlockedSkills.righteous_fire || 1) + st.skillLvl;
       const rfRad = 195 * (1 + st.aoe / 100);
       const rfDotMult = (1 + (st.dotMulti || 0) / 100) * (st.keystones.has('perfect_agony') ? st.critMulti/100 : 1);
-      const rfDps = Math.max(st.dmg * 1.4, (p.maxHp + p.maxEs) * (0.28 + rfLvl * 0.035)) * rfDotMult;
+      const rfDps = Math.max(getElemBaseDmg(st, 'fire') * 1.4, (p.maxHp + p.maxEs) * (0.28 + rfLvl * 0.035)) * rfDotMult;
       hitEnemiesInRadius(p.x, p.y, rfRad, rfDps * 0.25, 'fire', [], 'righteous_fire', false, true);
     }
   }
@@ -5178,8 +5463,8 @@ function update(dt) {
       continue;
     }
 
-    if (e.burn > 0) { e.burn -= dt; e.hp -= st.dmg*0.45*dotMult*dt; }
-    if (e.poison > 0) { e.poison -= dt; e.hp -= st.dmg*0.42*dotMult*dt; }
+    if (e.burn > 0) { e.burn -= dt; e.hp -= getElemBaseDmg(st, 'fire')*0.45*dotMult*dt; }
+    if (e.poison > 0) { e.poison -= dt; e.hp -= getElemBaseDmg(st, 'chaos')*0.42*dotMult*dt; }
     if (e.chill > 0) e.chill -= dt;
     if (e.shock > 0) e.shock -= dt;
     if (e.hitFlash > 0) e.hitFlash -= dt;
@@ -5379,7 +5664,7 @@ function update(dt) {
           const sa = runtime.animTime * 4 + (k / 3) * Math.PI * 2;
           runtime.projectiles.push({
             x: pr.x, y: pr.y, vx: Math.cos(sa) * 560, vy: Math.sin(sa) * 560,
-            dmg: pr.dmg * 0.45, elem: 'cold', supps: [], skillId: pr.skillId, isTriggered: true,
+            dmg: pr.dmg * 0.45, dmgMap: scaleDmgMap(pr.dmgMap, 0.45), elem: 'cold', supps: [], skillId: pr.skillId, isTriggered: true,
             canCombo: false, color: '#bae6fd', life: 0.32, hitSet: new Set()
           });
         }
@@ -5391,7 +5676,7 @@ function update(dt) {
       if (pr.isOrb) {
         const orbR = pr.orbRadius || 150;
         runtime.effects.push({ type:'nova', x:pr.x, y:pr.y, r:orbR, life:0.28, maxLife:0.28, color:'#7dd3fc' });
-        hitEnemiesInRadius(pr.x, pr.y, orbR, pr.dmg * 1.35, 'cold', pr.supps || [], pr.skillId, true, pr.isTriggered);
+        hitEnemiesInRadius(pr.x, pr.y, orbR, pr.dmg * 1.35, 'cold', pr.supps || [], pr.skillId, true, pr.isTriggered, scaleDmgMap(pr.dmgMap, 1.35));
         audio.playShatter();
       }
       if (pr.canReturn && !pr.returning) {
@@ -5399,6 +5684,7 @@ function update(dt) {
         pr.canReturn = false;
         pr.hitSet = new Set();
         pr.dmg *= 0.75;
+        if (pr.dmgMap) pr.dmgMap = scaleDmgMap(pr.dmgMap, 0.75);
         pr.life = 0.75;
         continue;
       }
@@ -5411,7 +5697,12 @@ function update(dt) {
     if (!pr.ignited) {
       for (const ef of runtime.effects) {
         if (ef.type === 'wall' && Math.hypot(ef.x-pr.x, ef.y-pr.y) < 72) {
-          pr.ignited = true; pr.dmg *= 1.40; pr.elem = 'fire'; pr.color = '#fb923c';
+          pr.ignited = true;
+          const extraFire = pr.dmg * 0.40;
+          if (!pr.dmgMap) pr.dmgMap = { phys:0, fire:0, cold:0, light:0, chaos:0, [pr.elem || 'phys']: pr.dmg };
+          pr.dmgMap = { ...pr.dmgMap, fire: (pr.dmgMap.fire || 0) + extraFire };
+          pr.dmg += extraFire;
+          pr.color = '#fb923c';
           spawnFloater(pr.x, pr.y - 16, '🔥 IGNITED!', '#fb923c', false); break;
         }
       }
@@ -5419,16 +5710,16 @@ function update(dt) {
     if (runtime.mode === 'hideout') {
       const dummy = runtime.props.find(x => x.type === 'dummy');
       if (dummy && !pr.hitSet.has('dummy') && Math.hypot(dummy.x-pr.x, dummy.y-pr.y) < 30) {
-        pr.hitSet.add('dummy'); applyDamage({ isDummy:true, x:dummy.x, y:dummy.y }, pr.dmg, pr.elem, pr.supps, pr.skillId, pr.canCombo !== false, pr.isTriggered);
+        pr.hitSet.add('dummy'); applyDamage({ isDummy:true, x:dummy.x, y:dummy.y }, pr.dmg, pr.elem, pr.supps, pr.skillId, pr.canCombo !== false, pr.isTriggered, pr.dmgMap || null);
         if ((pr.pierces || 0) > 0) { pr.pierces--; continue; }
-        if (pr.canReturn && !pr.returning) { pr.returning = true; pr.canReturn = false; pr.hitSet = new Set(); pr.dmg *= 0.75; pr.life = 0.75; continue; }
+        if (pr.canReturn && !pr.returning) { pr.returning = true; pr.canReturn = false; pr.hitSet = new Set(); pr.dmg *= 0.75; if (pr.dmgMap) pr.dmgMap = scaleDmgMap(pr.dmgMap, 0.75); pr.life = 0.75; continue; }
         runtime.projectiles.splice(i, 1); continue;
       }
     }
     const hit = findEnemiesNear(pr.x, pr.y, 26, 4).find(e => !pr.hitSet.has(e.id));
     if (hit) {
       pr.hitSet.add(hit.id);
-      applyDamage(hit, pr.dmg, pr.elem, pr.supps, pr.skillId, pr.canCombo !== false, pr.isTriggered);
+      applyDamage(hit, pr.dmg, pr.elem, pr.supps, pr.skillId, pr.canCombo !== false, pr.isTriggered, pr.dmgMap || null);
       if ((pr.pierces || 0) > 0) { pr.pierces--; continue; }
       if (pr.chains > 0) {
         pr.chains--;
@@ -5441,13 +5732,14 @@ function update(dt) {
       if (pr.fork) {
         pr.fork = false;
         const baseA = Math.atan2(pr.vy, pr.vx), spd = Math.hypot(pr.vx, pr.vy);
-        [-0.42, 0.42].forEach(off => runtime.projectiles.push({ ...pr, vx:Math.cos(baseA+off)*spd, vy:Math.sin(baseA+off)*spd, life:0.45, fork:false, hitSet:new Set(pr.hitSet) }));
+        [-0.42, 0.42].forEach(off => runtime.projectiles.push({ ...pr, dmgMap: pr.dmgMap ? { ...pr.dmgMap } : null, vx:Math.cos(baseA+off)*spd, vy:Math.sin(baseA+off)*spd, life:0.45, fork:false, hitSet:new Set(pr.hitSet) }));
       }
       if (pr.canReturn && !pr.returning) {
         pr.returning = true;
         pr.canReturn = false;
         pr.hitSet = new Set([hit.id]);
         pr.dmg *= 0.75;
+        if (pr.dmgMap) pr.dmgMap = scaleDmgMap(pr.dmgMap, 0.75);
         pr.life = 0.75;
         continue;
       }
@@ -5459,20 +5751,22 @@ function update(dt) {
     const ef = runtime.effects[i]; ef.life -= dt;
     if (ef.type === 'wall') {
       ef.tick -= dt;
-      if (ef.tick <= 0) { ef.tick = 0.4; hitEnemiesInRadius(ef.x, ef.y, 75, ef.dmg, 'fire', [], null, false, true); }
+      if (ef.tick <= 0) { ef.tick = 0.4; hitEnemiesInRadius(ef.x, ef.y, 75, ef.dmg, 'fire', [], null, false, true, ef.dmgMap || null); }
     } else if (ef.type === 'toxic_pod') {
       ef.tick -= dt;
       if (ef.tick <= 0) {
         ef.tick = 0.35;
-        const podDmg = ef.dmg * (1 + (st.dotMulti || 0) / 100);
+        const dotScale = 1 + (st.dotMulti || 0) / 100;
+        const podDmg = ef.dmg * dotScale;
+        const podMap = ef.dmgMap ? scaleDmgMap(ef.dmgMap, dotScale) : null;
         findEnemiesNear(ef.x, ef.y, ef.r + 20, 40).forEach(e => {
           e.chill = Math.max(e.chill || 0, 2.0);
-          applyDamage(e, podDmg, 'chaos', ef.supps || [], ef.skillId || 'toxic_rain', true, true);
+          applyDamage(e, podDmg, ef.elem || 'chaos', ef.supps || [], ef.skillId || 'toxic_rain', true, true, podMap);
         });
         if (runtime.mode === 'hideout') {
           const dummy = runtime.props.find(pr => pr.type === 'dummy');
           if (dummy && Math.hypot(dummy.x - ef.x, dummy.y - ef.y) <= ef.r + 24)
-            applyDamage({ isDummy:true, x:dummy.x, y:dummy.y }, podDmg, 'chaos', ef.supps || [], ef.skillId || 'toxic_rain', true, true);
+            applyDamage({ isDummy:true, x:dummy.x, y:dummy.y }, podDmg, ef.elem || 'chaos', ef.supps || [], ef.skillId || 'toxic_rain', true, true, podMap);
         }
       }
     }
@@ -5484,7 +5778,7 @@ function update(dt) {
       } else if (ef.type === 'god_hammer') {
         runtime.effects.push({ type:'slam', x:ef.x, y:ef.y, r:ef.r, life:0.35, maxLife:0.35, color:'#fbbf24' });
         runtime.cam.shake = Math.max(runtime.cam.shake, 10); audio.playSlam();
-        hitEnemiesInRadius(ef.x, ef.y, ef.r, ef.dmg, ef.elem || 'fire', ef.supps || [], ef.skillId || 'hammer_of_gods', true, ef.isTriggered);
+        hitEnemiesInRadius(ef.x, ef.y, ef.r, ef.dmg, ef.elem || 'fire', ef.supps || [], ef.skillId || 'hammer_of_gods', true, ef.isTriggered, ef.dmgMap || null);
       }
       runtime.effects.splice(i, 1);
     }
@@ -10307,9 +10601,17 @@ function renderInvModal() {
     </div>`;
   }).join('');
   renderCraftBench();
+  const convPairs = [
+    ['Phys→Fire', st.conv?.physToFire], ['Phys→Cold', st.conv?.physToCold], ['Phys→Light', st.conv?.physToLight],
+    ['Light→Cold', st.conv?.lightToCold], ['Light→Fire', st.conv?.lightToFire], ['Cold→Fire', st.conv?.coldToFire],
+    ['Elem→Chaos', st.conv?.elemToChaos]
+  ].filter(([, v]) => (v || 0) > 0);
+  const convLine = convPairs.length ? `<div class="text-[10px] text-amber-200/90">Conv: ${convPairs.map(([l, v]) => `<b>${l} ${v}%</b>`).join(' • ')}</div>` : '';
   document.getElementById('charStatsBox').innerHTML = `
     <div>Life: <b class="text-red-300">${st.maxHp}</b> • ES: <b class="text-cyan-300">${st.maxEs}</b> • Mana: <b class="text-blue-300">${st.maxMp}</b></div>
-    <div>Damage: <b class="text-amber-300">${st.dmg}</b> • Crit: <b class="text-yellow-300">${st.crit}% (${st.critMulti}%)</b></div>
+    <div>Base Dmg: <b class="text-amber-300">${st.dmg}</b> • Crit: <b class="text-yellow-300">${st.crit}% (${st.critMulti}%)</b></div>
+    <div class="text-[10px]">Dmg%: <span class="text-slate-200">⚔️${st.physDmgPct}%</span> <span class="text-orange-300">🔥${st.fireDmgPct}%</span> <span class="text-sky-300">❄️${st.coldDmgPct}%</span> <span class="text-yellow-300">⚡${st.lightDmgPct}%</span> <span class="text-purple-300">☠️${st.chaosDmgPct}%</span>${st.dmgPct ? ` <span class="text-amber-200">(+${st.dmgPct}% All)</span>` : ''}</div>
+    ${convLine}
     <div>Cooldown Rec: <b class="text-rose-300">${Math.round(st.cdrMult*100)}%</b> • All Res: <b class="text-emerald-300">${st.res}%${st.maxRes>75?` (Max ${st.maxRes}%)`:''}</b></div>
     <div>Proj: <b class="text-lime-300">+${st.extraProj} / Chain ${st.projChain} / Fork ${st.projFork}</b> • DoT: <b class="text-fuchsia-300">+${st.dotMulti}%</b></div>
     <div>On Kill: <b class="text-rose-300">+${st.lifeOnKill} HP</b> / <b class="text-sky-300">+${st.manaOnKill} MP</b> • Res Eff: <b class="text-purple-300">+${st.resEff}%</b></div>
@@ -10597,26 +10899,9 @@ function computeSkillMetrics(skillId, customSupps = null) {
   const effectiveCd = Math.max(0.05, (sk.cd / st.spdMult) * (supps.includes('echo') ? 0.75 : 1));
   const castsPerSec = 1 / effectiveCd;
 
-  let baseDmg = st.dmg * sk.dmg * (1 + (skLvl - 1) * 0.14);
-  if (sk.kind === 'spell' && st.keystones.has('pain_attunement') && runtime.player.hp < runtime.player.maxHp * 0.35) baseDmg *= 1.4;
-  if (supps.includes('echo')) baseDmg *= 1.18;
-  if (supps.includes('gmp')) baseDmg *= 0.90;
-  if (supps.includes('fire') || supps.includes('cold') || supps.includes('light')) baseDmg *= 1.28;
-  if (supps.includes('poison')) baseDmg *= 1.26;
-  if (supps.includes('aoe')) baseDmg *= 1.15;
-  if (supps.includes('pierce')) baseDmg *= 1.16;
-  if (supps.includes('conc')) baseDmg *= 1.42;
-  if (supps.includes('inspiration')) baseDmg *= 1.16;
-  if (supps.includes('wind_burst')) baseDmg *= 1.12;
-  if (supps.includes('execute')) baseDmg *= 1.27;
-  if (st.uniques.has('doomfletch')) baseDmg *= 1.45;
-  if (st.uniques.has('voidforge')) baseDmg *= 1.55;
-  if (st.uniques.has('omni')) baseDmg *= 1.22;
-  let effectiveElem = st.keystones.has('avatar_fire') ? 'fire' : sk.elem;
-  if (supps.includes('brutality')) {
-    if (effectiveElem === 'phys') baseDmg *= 1.45;
-    effectiveElem = 'phys';
-  }
+  const bd = computeSkillDamageBreakdown(skillId, st, supps, skLvl, { forTooltip: true });
+  const baseDmg = bd.totalDmg;
+  const effectiveElem = bd.dominantElem;
 
   const critChance = st.keystones.has('rt') ? 0 : Math.max(0, Math.min(98, st.crit + (supps.includes('crit') ? 6 : 0) + (supps.includes('inspiration') ? 3 : 0)));
   const critMulti = st.keystones.has('eo') ? 100 : (st.critMulti + (supps.includes('crit') ? 30 : 0));
@@ -10640,7 +10925,9 @@ function computeSkillMetrics(skillId, customSupps = null) {
   const cocIcdMs = Math.round(cocIcd * 1000);
   const critsPerSec = castsPerSec * (critChance / 100) * (sk.type === 'proj' ? Math.min(2, projCount) : 1);
   const cocProcsPerSec = hasCoC ? Math.min(1 / cocIcd, critsPerSec) : 0;
-  const cocSpellBase = st.dmg * cocSpell.dmg * (1 + ((state.unlockedSkills[cocSpell.id] || 1) + st.skillLvl - 1) * 0.14) * (st.uniques.has('doomfletch') ? 1.45 : 1) * (st.uniques.has('voidforge') ? 1.55 : 1) * (st.uniques.has('omni') ? 1.22 : 1);
+  const cocLvl = (state.unlockedSkills[cocSpell.id] || 1) + st.skillLvl;
+  const cocBd = computeSkillDamageBreakdown(cocSpell.id, st, [], cocLvl, { forTooltip: true });
+  const cocSpellBase = cocBd ? cocBd.totalDmg : 5;
   const cocSpellAvgHit = cocSpellBase * (1 + (st.crit / 100) * ((critMulti / 100) - 1));
   const cocEstDps = cocProcsPerSec * cocSpellAvgHit;
 
@@ -10648,14 +10935,15 @@ function computeSkillMetrics(skillId, customSupps = null) {
   const totalDps = (sk.type === 'proj' ? singleDps * Math.min(projCount, 3) : singleDps) + cocEstDps;
 
   const combos = [];
-  if (effectiveElem === 'fire' || supps.includes('fire')) combos.push('🔥 Ignites foes; Flame Wall grants +40% Fire to passing projectiles');
-  if (effectiveElem === 'cold' || effectiveElem === 'phys' || supps.includes('cold')) combos.push('❄️ Phys/Cold hits on Chilled foes trigger Shatter AoE');
-  if (effectiveElem === 'light' || supps.includes('light')) combos.push('⚡ Lightning/Crits on Shocked foes trigger Overload chain arcs');
-  if (effectiveElem === 'chaos' || effectiveElem === 'fire' || supps.includes('poison')) combos.push('☠️ Chaos/Fire hits on Poisoned foes trigger Plague Burst');
+  if ((bd.dmgMap.fire || 0) > 0 || supps.includes('fire')) combos.push('🔥 Ignites foes; Flame Wall grants +40% Fire to passing projectiles');
+  if ((bd.dmgMap.cold || 0) > 0 || (bd.dmgMap.phys || 0) > 0 || supps.includes('cold')) combos.push('❄️ Phys/Cold hits on Chilled foes trigger Shatter AoE');
+  if ((bd.dmgMap.light || 0) > 0 || supps.includes('light')) combos.push('⚡ Lightning/Crits on Shocked foes trigger Overload chain arcs');
+  if ((bd.dmgMap.chaos || 0) > 0 || (bd.dmgMap.fire || 0) > 0 || supps.includes('poison')) combos.push('☠️ Chaos/Fire hits on Poisoned foes trigger Plague Burst');
 
   return {
     sk, supps, rawLvl, skLvl, bonusLvl: st.skillLvl, manaCost, effectiveCd, castsPerSec,
     dmgMin, dmgMax, avgHit, critChance, critMulti, projCount, aoeRadius, effectiveElem,
+    dmgMap: bd.dmgMap, shares: bd.shares, appliedConversions: bd.appliedConversions, brutalityBlocked: bd.brutalityBlocked,
     hasCoC, cocSpell, cocIcdMs, cocProcsPerSec, cocSpellAvgHit, cocEstDps, singleDps, totalDps, combos
   };
 }
@@ -10665,7 +10953,32 @@ function showSkillTooltip(e, sid) {
   if (!m) return;
   const sk = m.sk;
   const box = document.getElementById('itemTooltip');
-  const elemColors = { phys:'#e2e8f0', fire:'#fb923c', cold:'#7dd3fc', light:'#fde047', chaos:'#c084fc' };
+  const activeElems = ELEM_LIST.filter(k => (m.dmgMap?.[k] || 0) > 0.01).sort((a, b) => m.shares[b] - m.shares[a]);
+  const headerElemStr = activeElems.length
+    ? activeElems.map(k => `<span style="color:${ELEM_META[k].color}">${ELEM_META[k].icon} ${Math.round(m.shares[k])}%</span>`).join(' / ')
+    : `<span style="color:${ELEM_META[m.effectiveElem]?.color||'#fff'}">${m.effectiveElem}</span>`;
+  const barHtml = activeElems.length
+    ? `<div class="h-2 rounded overflow-hidden flex bg-black/70 border border-slate-700/80 my-1">${activeElems.map(k => `<div style="width:${m.shares[k].toFixed(2)}%;background:${ELEM_META[k].color}" title="${ELEM_META[k].name} ${Math.round(m.shares[k])}%"></div>`).join('')}</div>`
+    : '';
+  const elemRowsHtml = activeElems.map(k => {
+    const val = m.dmgMap[k] || 0;
+    const pct = m.shares[k] || 0;
+    const pctStr = pct > 0 && pct < 1 ? '<1%' : `${Math.round(pct)}%`;
+    return `<div class="flex items-center justify-between font-mono text-[10.5px]">
+      <span style="color:${ELEM_META[k].color}">${ELEM_META[k].icon} ${ELEM_META[k].name}</span>
+      <span class="text-slate-200">${Math.round(val*0.9)}–${Math.round(val*1.1)} <span class="font-bold" style="color:${ELEM_META[k].color}">(${pctStr})</span></span>
+    </div>`;
+  }).join('');
+  const convHtml = m.appliedConversions && m.appliedConversions.length
+    ? `<div class="text-[9.5px] text-amber-200/90 pt-0.5 border-t border-slate-800/80">🔄 Converted: ${m.appliedConversions.map(c => `${ELEM_META[c.from].icon}→${ELEM_META[c.to].icon} ${c.pct}%`).join(' • ')}</div>`
+    : '';
+  const brutalityWarnHtml = m.brutalityBlocked
+    ? `<div class="text-[10px] text-rose-400 font-semibold">⚠️ Brutality blocks all non-Physical damage!</div>`
+    : '';
+  const breakdownHtml = `<div class="bg-black/50 border border-slate-700/80 rounded px-2 py-1.5 space-y-0.5">
+    <div class="text-[10px] uppercase tracking-wider text-slate-300 font-semibold">Damage Type Breakdown</div>
+    ${barHtml}${elemRowsHtml || '<div class="text-[10px] text-slate-500 italic">0 Damage</div>'}${convHtml}${brutalityWarnHtml}
+  </div>`;
   const suppLines = m.supps.map(gid => {
     const g = SUPPORT_GEMS[gid];
     return g ? `<div class="flex items-start justify-between gap-2 text-[10.5px]"><span class="font-bold" style="color:${g.color}">${g.short}: ${g.name}</span><span class="text-slate-300 text-right">${g.desc}</span></div>` : '';
@@ -10674,7 +10987,7 @@ function showSkillTooltip(e, sid) {
   box.innerHTML = `<div class="poe-card poe-card-skill" style="width:308px">
     <div class="poe-hdr poe-hdr-skill">
       <div class="font-arpg font-bold text-sm">${sk.icon} ${sk.name} <span class="text-xs font-mono text-amber-300">Lv.${m.skLvl}${m.bonusLvl>0?` (+${m.bonusLvl})`:''}</span></div>
-      <div class="text-[10px] uppercase tracking-wider text-cyan-200/80 mt-0.5">${sk.kind} • ${sk.type} • <span style="color:${elemColors[m.effectiveElem]||'#fff'}">${m.effectiveElem}</span></div>
+      <div class="text-[10px] uppercase tracking-wider text-cyan-200/80 mt-0.5">${sk.kind} • ${sk.type} • ${headerElemStr}</div>
     </div>
     <div class="p-2.5 text-[11px] space-y-1.5">
       <div class="bg-black/60 border border-cyan-500/30 rounded px-2.5 py-1.5 flex justify-between items-center">
@@ -10691,6 +11004,7 @@ function showSkillTooltip(e, sid) {
         ${sk.type==='proj' ? `<div class="flex justify-between"><span class="text-slate-400">Projectiles:</span><span class="text-emerald-300">${m.projCount}</span></div>` : ''}
         ${m.aoeRadius>0 ? `<div class="flex justify-between"><span class="text-slate-400">AoE Radius:</span><span class="text-amber-300">${m.aoeRadius}px</span></div>` : ''}
       </div>
+      ${breakdownHtml}
       ${suppLines ? `<div class="poe-divider"></div><div class="text-[10px] uppercase text-cyan-300 font-semibold">Linked Supports (${m.supps.length}/${getSkillSockets(sid)})</div><div class="space-y-0.5">${suppLines}</div>` : ''}
       ${m.hasCoC ? `<div class="p-1.5 rounded bg-rose-950/45 border border-rose-500/50 text-[10.5px] space-y-0.5">
         <div class="font-bold text-rose-300">⚡ Cast on Crit → ${m.cocSpell.icon} ${m.cocSpell.name}</div>

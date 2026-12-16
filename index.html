@@ -4749,6 +4749,7 @@ function gainCharge(type, count = 1) {
 }
 
 function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCombo=false, isTriggered=false, dmgMap=null) {
+  if (!e || e.dead || (e.inStasis && e.brokenOut)) return;
   const st = getPlayerStats();
   const fullHpBonus = (st.masteryFlags?.has('crit_full_hp') && !e.isDummy && e.maxHp > 0 && e.hp >= e.maxHp * 0.80) ? 12 : 0;
   const critChance = st.crit + fullHpBonus + (supps.includes('crit') ? 6 : 0) + (supps.includes('inspiration') ? 3 : 0) + (supps.includes('pcoc') ? 10 : 0);
@@ -4934,14 +4935,15 @@ function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCombo=fal
 
   // Legion Timeless Stasis breakout: damaging stasis entities fills/breaks their shell without killing them
   if (e.inStasis) {
-    e.hitFlash = 0.10;
     if (e.brokenOut) return;
+    e.hitFlash = 0.10;
     e.stasisHp = (e.stasisHp ?? 1) - dmg;
     spawnFloater(e.x + (Math.random()-0.5)*14, e.y - 20, Math.round(dmg), isCrit ? '#fde047' : '#e9d5ff', isCrit);
     spawnParticles(e.x, e.y, '#c084fc', 3);
     if (e.stasisHp <= 0) {
       e.stasisHp = 0;
       e.brokenOut = true;
+      e.burn = 0; e.chill = 0; e.shock = 0; e.poison = 0; e.hitFlash = 0;
       const lg = runtime.leagues?.legions?.find(x => x.id === e.legionId);
       if (lg) lg.brokenCount = (lg.brokenCount || 0) + 1;
       if (typeof recordLeagueQuestProgress === 'function') recordLeagueQuestProgress('legion', 'legionBreakouts', 1);
@@ -5548,7 +5550,7 @@ function gainXp(amt) {
 function rebuildSpatial() {
   runtime.spatial.clear();
   for (let i=0; i<runtime.enemies.length; i++) {
-    const e = runtime.enemies[i]; if (e.dead) continue;
+    const e = runtime.enemies[i]; if (!e || e.dead || (e.inStasis && e.brokenOut)) continue;
     const k = Math.floor(e.x/160)+','+Math.floor(e.y/160);
     let cell = runtime.spatial.get(k); if (!cell) { cell=[]; runtime.spatial.set(k, cell); }
     cell.push(e);
@@ -5561,7 +5563,7 @@ function findEnemiesNear(x, y, radius, limit=50) {
   for (let gy=minY; gy<=maxY; gy++) for (let gx=minX; gx<=maxX; gx++) {
     const cell = runtime.spatial.get(gx+','+gy); if (!cell) continue;
     for (let i=0; i<cell.length; i++) {
-      const e = cell[i]; if (e.dead) continue;
+      const e = cell[i]; if (!e || e.dead || (e.inStasis && e.brokenOut)) continue;
       const dx=e.x-x, dy=e.y-y;
       if (dx*dx+dy*dy <= r2) { res.push(e); if (res.length>=limit) return res; }
     }
@@ -12350,6 +12352,7 @@ function releaseLegionStasis(lg, earlyBreak = false) {
     e.inStasis = false;
     releasedMobs++;
   }
+  rebuildSpatial();
   audio?.playBreachOpen?.();
   runtime.effects.push({ type:'nova', x:lg.x, y:lg.y, r:Math.min(260, (lg.radius || 720) * 0.4), life:0.42, maxLife:0.42, color:'#fbbf24' });
   showLootBanner(

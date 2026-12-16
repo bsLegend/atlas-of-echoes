@@ -1579,6 +1579,7 @@ const UNIQUES = [
   // Belts (9)
   { id:'headhunter',  name:'Headhunter',             slot:'belt',    utier:0, hp:75, dmgPct:20,         fx:'headhunter', affix:'Killing a Rare steals its unique mods (1 copy per mod, 20s duration, refreshes on re-steal)!' },
   { id:'mageblood',   name:'Mageblood',              slot:'belt',    utier:0, hp:60, fx:'mageblood',  affix:"Utility Belt: +25% Flask Recovery, auto-Life Flask (<45% HP) & 4 Mage's Legacies!" },
+  { id:'eternity',    name:'Eternity',               slot:'belt',    utier:0, hp:115, fx:'eternity',  affix:'Wayfarer of Eternity: Chance on kill for Eternal Morale, Nightmare, Shadow & Guard stacks (45s), & on Rare/Boss kill for Eternal Reign (+10% More Dmg & Size, max 10)!' },
   { id:'dyadian',     name:'Dyadian Dawn',           slot:'belt',    utier:2, hp:80, fireDmgPct:30,     fx:'dyadian',    affix:'Ignites & DoTs deal 35% faster damage' },
   { id:'ryslatha',    name:"Ryslatha's Coil",        slot:'belt',    utier:1, hp:85, dmg:16, physDmgPct:36, leech:3, fx:'ryslatha', affix:'Wild Strikes: +36% Physical Damage & 50% chance for +25% More Hit Damage!' },
   { id:'perseverance',name:'Perseverance',           slot:'belt',    utier:2, hp:65, armor:160, eva:160, atkSpd:18, speed:24, dmgPct:24, fx:'perseverance', affix:'Permanent Onslaught: +18% Atk/Cast Speed, +24 Move Speed & +24% Dmg' },
@@ -1656,6 +1657,25 @@ function getMagebloodSummary(it) {
   return { legacies, uniqueIds, counts, dupCount, dupPct, effectMult, stats };
 }
 
+const ETERNITY_BUFF_DURATION = 45;
+function createEmptyEternityBuffs() {
+  return { morale:0, moraleT:0, nightmare:0, nightmareT:0, shadow:0, shadowT:0, guard:0, guardT:0, reign:0, reignT:0 };
+}
+function rollEternityCaps(it) {
+  if (!it) return it;
+  it.eternityCaps = {
+    morale:    120 + Math.floor(Math.random() * 81),
+    nightmare: 120 + Math.floor(Math.random() * 81),
+    shadow:    120 + Math.floor(Math.random() * 81),
+    guard:     120 + Math.floor(Math.random() * 81)
+  };
+  return it;
+}
+function getEternityBelt(equipped = (typeof state !== 'undefined' && state ? state.equipped : null)) {
+  const belt = equipped?.belt;
+  return (belt && !belt.bricked && belt.fx === 'eternity') ? belt : null;
+}
+
 const UNIQUE_FLAVOR = {
   cospri:      '"Winter answers the swift blade before blood hits the stone."',
   mjolner:     '"Raise the storm-forged hammer and the sky itself obeys."',
@@ -1689,6 +1709,7 @@ const UNIQUE_FLAVOR = {
   skyforth:    '"Step above the earth and drink the ether with each stride."',
   headhunter:  '"A trophy rack of stolen horrors, each pulse hungry for more."',
   mageblood:   '"Elixirs flow ceaselessly through enchanted silver veins."',
+  eternity:    '"My champion, my warrior, and my lover. Please become solid when your love is at the highest temperature. It\'s the only way that your love will last forever."',
   dyadian:     '"Dawn breaks swiftly—and burns twice as fiercely."',
   ashes:       '"From starlight reduced to ash, every gem burns brighter."',
   badge:       '"Twin vows bind speed of foot to speed of thought."',
@@ -2732,7 +2753,7 @@ const runtime = {
   mapStats: { pack:0, hp:0, dmg:0, turbo:0, multiproj:0, extraElem:null, extraRares:0, twinned:false, ground:null, elemWeak:0, mobCrit:0, iiq:0, iir:0 },
   grid: null, mapW: HIDEOUT_TILES, mapH: HIDEOUT_TILES,
   chunks: new Map(), explored: null,
-  player: { x:700, y:700, hp:160, maxHp:160, es:0, maxEs:0, mp:80, maxMp:80, aimAng:0, walkT:0, swingT:0, dashCd:0, buffShrine:0, eoTimer:0, bleedT:0, hinderT:0, flasks:{hp:5, mp:5}, hhBuffs:[], cocCds:{}, poetCd:0, esDelay:0, rfActive:false, rfTick:0, siphonBuffT:0, traumaStacks:0, traumaTimer:0, lastElem:null, trinityTimer:0, windBurstT:0, unleashSeals:3, unleashCd:0, soulCharges:0, soulChargeT:0, soulHarvStacks:0, soulHarvT:0, consecratedActive:false, recentHitTimer:0, hitVolleys:new Set(), stationaryT:0, sulphurCd:0, autoFlaskCd:0, charges:{ end:0, endT:0, frenzy:0, frenzyT:0, power:0, powerT:0 }, chargeGenCd:0 },
+  player: { x:700, y:700, hp:160, maxHp:160, es:0, maxEs:0, mp:80, maxMp:80, aimAng:0, walkT:0, swingT:0, dashCd:0, buffShrine:0, eoTimer:0, bleedT:0, hinderT:0, flasks:{hp:5, mp:5}, hhBuffs:[], eternityBuffs:createEmptyEternityBuffs(), cocCds:{}, poetCd:0, esDelay:0, rfActive:false, rfTick:0, siphonBuffT:0, traumaStacks:0, traumaTimer:0, lastElem:null, trinityTimer:0, windBurstT:0, unleashSeals:3, unleashCd:0, soulCharges:0, soulChargeT:0, soulHarvStacks:0, soulHarvT:0, consecratedActive:false, recentHitTimer:0, hitVolleys:new Set(), stationaryT:0, sulphurCd:0, autoFlaskCd:0, charges:{ end:0, endT:0, frenzy:0, frenzyT:0, power:0, powerT:0 }, chargeGenCd:0 },
   enemies: [], totalMapMobs: 0,
   projectiles: [], enemyProjs: [], hazards: [], effects: [], particles: [], floaters: [], groundLoot: [], props: [],
   spatial: new Map(),
@@ -3317,6 +3338,9 @@ function normalizeItem(it) {
     if (it.fx === 'mageblood' && (!Array.isArray(it.legacies) || it.legacies.length !== 4 || typeof it.legacyDupPct !== 'number')) {
       rollMagebloodLegacies(it);
     }
+    if (it.fx === 'eternity' && (!it.eternityCaps || ['morale','nightmare','shadow','guard'].some(k => typeof it.eternityCaps[k] !== 'number'))) {
+      rollEternityCaps(it);
+    }
     if (!it.rollRanges) {
       it.rollRanges = {};
       Object.entries(it.stats || {}).forEach(([k, v]) => {
@@ -3424,7 +3448,7 @@ function getPlayerStats() {
   let dmg = cls.dmg + (lvl-1)*4.2, crit = cls.crit, critMulti = 175, speed = cls.speed, atkSpd = 0;
   let leech = 1, dmgPct = 0, physDmgPct = 0, fireDmgPct = 0, coldDmgPct = 0, lightDmgPct = 0, chaosDmgPct = 0;
   let convPhysToFire = 0, convPhysToCold = 0, convPhysToLight = 0, convLightToCold = 0, convLightToFire = 0, convColdToFire = 0, convElemToChaos = 0;
-  let hpPct = 0, esPct = 0, extraProj = 0, aoe = 0, res = 15, armor = 20, eva = 20;
+  let hpPct = 0, esPct = 0, mpPct = 0, extraProj = 0, aoe = 0, res = 15, armor = 20, eva = 20;
   let cdr = 0, iiq = 0, iir = 0, skillLvl = 0, manaCost = 0, dodge = 0;
   let reservedMpPct = 0, physDr = 0, esRechargeMult = 1, purityImmune = false;
   let lifeOnKill = 0, manaOnKill = 0, esOnKill = 0, hpRegen = 0, mpRegen = 0;
@@ -3599,6 +3623,30 @@ function getPlayerStats() {
       cdr += hm.cdr || 0; hpRegen += hm.hpRegen || 0;
     });
   }
+  if (uniques.has('eternity') && runtime.player.eternityBuffs) {
+    const eb = runtime.player.eternityBuffs;
+    if (eb.morale > 0) {
+      dmgPct += eb.morale * 2;
+      atkSpd += eb.morale * 0.5;
+      cdr += eb.morale * 0.2;
+    }
+    if (eb.nightmare > 0) {
+      crit += eb.nightmare * 0.15;
+      critMulti += eb.nightmare * 1;
+      dotMulti += eb.nightmare * 0.5;
+    }
+    if (eb.shadow > 0) {
+      aoe += eb.shadow * 0.5;
+      speed += Math.round(eb.shadow * 0.6);
+    }
+    if (eb.guard > 0) {
+      armorPct += eb.guard * 0.4;
+      evaPct += eb.guard * 0.4;
+      esPct += eb.guard * 0.4;
+      hpPct += eb.guard * 0.4;
+      mpPct += eb.guard * 0.4;
+    }
+  }
   if (runtime.player.buffShrine > 0) { dmgPct += 45; speed += 55; crit += 10; }
   if (runtime.player.windBurstT > 0) { atkSpd += 15; speed += 36; }
   if (runtime.player.soulCharges > 0) dmgPct += runtime.player.soulCharges * 10;
@@ -3645,13 +3693,15 @@ function getPlayerStats() {
   maxRes = Math.min(90, maxRes);
   const maxHp = keystones.has('ci') ? 1 : Math.max(60, Math.round(hp * (1 + hpPct/100)));
   const maxEs = Math.round(es * (1 + esPct/100));
-  const maxMp = Math.max(40, Math.round(mp));
+  const maxMp = Math.max(40, Math.round(mp * (1 + mpPct / 100)));
   const effectiveMaxMp = Math.max(8, Math.round(maxMp * (1 - reservedMpPct / 100)));
   const eoActive = runtime.player.eoTimer > 0 && keystones.has('eo');
+  const etReign = (uniques.has('eternity') && runtime.player.eternityBuffs) ? (runtime.player.eternityBuffs.reign || 0) : 0;
   const computeTypedDmg = (elemKey, extraPct = 0) => {
     const isElem = elemKey === 'fire' || elemKey === 'cold' || elemKey === 'light';
     let d = Math.max(5, Math.round(dmg * (1 + (dmgPct + extraPct) / 100)));
     if (effFrenzy > 0) d = Math.round(d * (1 + effFrenzy * 0.04));
+    if (etReign > 0) d = Math.round(d * (1 + etReign * 0.10));
     if (keystones.has('glass_cannon')) d = Math.round(d * 1.38);
     if (keystones.has('trinity') && runtime.player.trinityTimer > 0) d = Math.round(d * 1.32);
     if (isElem && eoActive) d = Math.round(d * 1.35);
@@ -3883,6 +3933,7 @@ function computeMapTotals(mods, vaalImplicit = null) {
 function resetPlayerTempBuffs() {
   const p = runtime.player;
   p.hhBuffs = [];
+  p.eternityBuffs = createEmptyEternityBuffs();
   p.buffShrine = 0;
   p.eoTimer = 0;
   p.bleedT = 0;
@@ -4995,6 +5046,26 @@ function killEnemy(e) {
       spawnFloater(runtime.player.x, runtime.player.y - 42, msg, '#fb923c', true);
     }
   }
+  if (st.uniques.has('eternity')) {
+    const belt = getEternityBelt();
+    if (belt) normalizeItem(belt);
+    const eb = runtime.player.eternityBuffs = runtime.player.eternityBuffs || createEmptyEternityBuffs();
+    const isCorruptedEternity = !!belt?.corrupted;
+    const baseChance = isCorruptedEternity ? 0.75 : 0.50;
+    const caps = belt?.eternityCaps || { morale:160, nightmare:160, shadow:160, guard:160 };
+    ['morale', 'nightmare', 'shadow', 'guard'].forEach(k => {
+      if (Math.random() < baseChance) {
+        eb[k] = Math.min(caps[k] || 160, (eb[k] || 0) + 1);
+        eb[k + 'T'] = ETERNITY_BUFF_DURATION;
+      }
+    });
+    if ((e.rarity === 'rare' || e.isBoss || e.isLeagueBoss) && Math.random() < 0.50) {
+      const gain = isCorruptedEternity ? 2 : 1;
+      eb.reign = Math.min(10, (eb.reign || 0) + gain);
+      eb.reignT = ETERNITY_BUFF_DURATION;
+      spawnFloater(runtime.player.x, runtime.player.y - 46, `∞ ETERNAL REIGN (${eb.reign}/10)`, '#e879f9', true);
+    }
+  }
 
   // Life, Mana & Energy Shield on Kill (+ Zealot's Oath redirect)
   const p = runtime.player;
@@ -5576,6 +5647,20 @@ function update(dt) {
   for (let i=p.hhBuffs.length-1; i>=0; i--) {
     p.hhBuffs[i].timer -= dt;
     if (p.hhBuffs[i].timer <= 0) p.hhBuffs.splice(i, 1);
+  }
+  // Eternity stacking buff timers
+  if (!st.uniques.has('eternity')) {
+    p.eternityBuffs = createEmptyEternityBuffs();
+  } else if (p.eternityBuffs) {
+    ['morale', 'nightmare', 'shadow', 'guard', 'reign'].forEach(k => {
+      if (p.eternityBuffs[k] > 0) {
+        p.eternityBuffs[k + 'T'] -= dt;
+        if (p.eternityBuffs[k + 'T'] <= 0) {
+          p.eternityBuffs[k] = 0;
+          p.eternityBuffs[k + 'T'] = 0;
+        }
+      }
+    });
   }
   // Mageblood auto-Life Flask (<45% HP)
   if (p.autoFlaskCd > 0) p.autoFlaskCd = Math.max(0, p.autoFlaskCd - dt);
@@ -7729,6 +7814,8 @@ const Engine3D = {
     this.heroRig.root.position.set(p.x, heroBob * 0.5, p.y);
     const yaw = Math.PI / 2 - (p.aimAng || 0);
     this.heroRig.modelGrp.rotation.y = yaw;
+    const heroScale3D = 1 + (p.eternityBuffs?.reign || 0) * 0.05;
+    this.heroRig.modelGrp.scale.setScalar(heroScale3D);
 
     const stride = (p.walkT > 0) ? Math.sin(p.walkT) * 0.55 : 0;
     this.heroRig.leftLeg.rotation.x = stride;
@@ -9307,6 +9394,11 @@ function render() {
   }
   if (p.buffShrine > 0) ctx.drawImage(SpriteBank.getGlow('#38bdf8', 0.45, 96), -48, -48);
   if (p.hhBuffs.length > 0) ctx.drawImage(SpriteBank.getGlow('#fb923c', 0.35, 96), -48, -48);
+  const etBuffs = p.eternityBuffs || {};
+  const etReign = etBuffs.reign || 0;
+  const etAny = (etBuffs.morale || 0) + (etBuffs.nightmare || 0) + (etBuffs.shadow || 0) + (etBuffs.guard || 0) + etReign > 0;
+  const heroScale = 1 + etReign * 0.05;
+  if (etAny) ctx.drawImage(SpriteBank.getGlow('#e879f9', 0.35, 104), -52, -52);
   if (p.maxEs > 0 && p.es > 0) {
     ctx.strokeStyle = 'rgba(34,211,238,0.45)'; ctx.lineWidth = 1.8;
     ctx.beginPath(); ctx.ellipse(0, 14, 24, 10, 0, 0, Math.PI*2); ctx.stroke();
@@ -9314,7 +9406,7 @@ function render() {
   // Cape + Body (upright 3/4 flipped to aim direction)
   ctx.save();
   ctx.translate(0, -6 + heroBob);
-  ctx.scale(heroFacing, 1);
+  ctx.scale(heroFacing * heroScale, heroScale);
   ctx.drawImage(heroSp.cape, -30, -32, 60, 60);
   ctx.drawImage(heroSp.body, -30, -32, 60, 60);
   ctx.restore();
@@ -9324,7 +9416,7 @@ function render() {
   ctx.save();
   ctx.translate(0, -2 + heroBob*0.5);
   ctx.rotate(p.aimAng + swingOff);
-  if (heroFacing < 0) ctx.scale(1, -1);
+  ctx.scale(heroScale, (heroFacing < 0 ? -1 : 1) * heroScale);
   ctx.drawImage(heroSp.weapon, -10, -28, 56, 56);
   if (p.swingT > 0) {
     ctx.strokeStyle = cls.color; ctx.globalAlpha = Math.min(1, p.swingT * 4.5); ctx.lineWidth = 3.5;
@@ -10410,6 +10502,7 @@ function applyOrbMutation(it, orb) {
     rebuildItemStats(it);
   } else if (orb === 'divine') {
     if (it.rarity === 'unique' && it.fx === 'mageblood') rollMagebloodLegacies(it);
+    if (it.rarity === 'unique' && it.fx === 'eternity') rollEternityCaps(it);
     if (it.rarity === 'unique' && it.rollRanges) {
       Object.entries(it.rollRanges).forEach(([k, [mn, mx]]) => {
         it.stats[k] = mn + Math.floor(Math.random() * (mx - mn + 1));
@@ -10499,6 +10592,7 @@ function applyForeseenSnapshot(it, outcomeItem) {
   else delete it.desecratedPending;
   if (snap.legacies) it.legacies = snap.legacies;
   if (typeof snap.legacyDupPct === 'number') it.legacyDupPct = snap.legacyDupPct;
+  if (snap.eternityCaps) it.eternityCaps = { ...snap.eternityCaps };
 }
 
 function craftItem(orb) {
@@ -10747,7 +10841,7 @@ function renderCraftBench() {
     : '';
   let explicitListHtml = '';
   if (it.rarity === 'unique') {
-    explicitListHtml = Object.entries(it.stats || {}).slice(0, 5).map(([k,v]) => `<div>• ${v>0?'+':''}${v}${STAT_META[k]?.unit||''} ${STAT_META[k]?.label || k}</div>`).join('') + (it.fx === 'mageblood' ? renderMagebloodLegacyHtml(it) : '');
+    explicitListHtml = Object.entries(it.stats || {}).slice(0, 5).map(([k,v]) => `<div>• ${v>0?'+':''}${v}${STAT_META[k]?.unit||''} ${STAT_META[k]?.label || k}</div>`).join('') + (it.fx === 'mageblood' ? renderMagebloodLegacyHtml(it) : '') + (it.fx === 'eternity' ? renderEternityModsHtml(it) : '');
   } else {
     const modRows = (it.mods || []).map(m => {
       const isFrac = !!m.fractured;
@@ -10815,7 +10909,8 @@ function renderCraftBench() {
       const outIt = selPrev.outcomeItem;
       const explicitLines = outIt.rarity === 'unique'
         ? (Object.entries(outIt.stats || {}).filter(([, v]) => v).map(([k, v]) => `<div class="text-amber-200">• ${v > 0 ? '+' : ''}${v}${STAT_META[k]?.unit || ''} ${STAT_META[k]?.short || STAT_META[k]?.label || k}</div>`).join('') +
-           (outIt.fx === 'mageblood' ? renderMagebloodLegacyHtml(outIt) : ''))
+           (outIt.fx === 'mageblood' ? renderMagebloodLegacyHtml(outIt) : '') +
+           (outIt.fx === 'eternity' ? renderEternityModsHtml(outIt) : ''))
         : (outIt.mods || []).map(m => `<div class="${m.fractured?'text-amber-300 font-semibold':'text-sky-200'}">• +${m.val}${STAT_META[m.stat]?.unit||''} ${STAT_META[m.stat]?.short||m.stat}${m.fractured?' [Fractured]':''}</div>`).join('');
       const modLines = (outIt.implicits || []).map(imp => `<div class="text-red-300">• +${imp.val}${STAT_META[imp.stat]?.unit||''} ${STAT_META[imp.stat]?.short||imp.stat} (Implicit)</div>`).join('') + explicitLines;
       previewSummaryHtml = `
@@ -11011,6 +11106,27 @@ function renderMagebloodLegacyHtml(it) {
     </div>`;
 }
 
+function renderEternityModsHtml(it) {
+  if (!it || it.fx !== 'eternity') return '';
+  normalizeItem(it);
+  const caps = it.eternityCaps || { morale:160, nightmare:160, shadow:160, guard:160 };
+  const isCorr = !!it.corrupted;
+  const pct = isCorr ? 75 : 50;
+  const reignGain = isCorr ? 2 : 1;
+  return `<div class="poe-divider"></div>
+    <div class="space-y-0.5 bg-fuchsia-950/25 border border-fuchsia-500/40 rounded p-1.5 text-[10px]">
+      <div class="flex justify-between text-[9.5px] font-bold uppercase ${isCorr ? 'text-rose-300' : 'text-fuchsia-300'}">
+        <span>Wayfarer of Eternity (45s)</span>
+        <span>${isCorr ? 'CORRUPTED • ' : ''}${pct}% On Kill</span>
+      </div>
+      <div class="text-amber-200">• <b>Eternal Morale</b> (Max ${caps.morale}): +2% Dmg, +0.5% Atk/Cast Spd &amp; +0.2% CDR / stack</div>
+      <div class="text-purple-200">• <b>Eternal Nightmare</b> (Max ${caps.nightmare}): +0.15% Crit, +1% Crit Multi &amp; +0.5% DoT Multi / stack</div>
+      <div class="text-cyan-200">• <b>Eternal Shadow</b> (Max ${caps.shadow}): +0.5% AoE &amp; +0.6 Move Speed / stack</div>
+      <div class="text-emerald-200">• <b>Eternal Guard</b> (Max ${caps.guard}): +0.4% Armor, Evasion, ES, Max Life &amp; Max Mana / stack</div>
+      <div class="text-fuchsia-200 font-semibold">• <b>Eternal Reign</b> (50% Rare/Boss Kill → +${reignGain} stack, Max 10): +10% More Dmg &amp; +5% Size / stack</div>
+    </div>`;
+}
+
 function getItemEffectiveStats(it) {
   if (!it || it.bricked) return {};
   const st = { ...(it.stats || {}) };
@@ -11147,6 +11263,7 @@ function renderItemCardHtml(it, opts = {}) {
       ${affixRows || '<div class="text-slate-500 italic">No explicit modifiers</div>'}
       ${pendingBanner || ''}
       ${it.fx === 'mageblood' ? renderMagebloodLegacyHtml(it) : ''}
+      ${it.fx === 'eternity' ? renderEternityModsHtml(it) : ''}
       ${it.affix ? `<div class="poe-divider"></div><div class="text-orange-300 font-semibold text-[11px]">★ ${it.affix}</div>` : ''}
       ${it.foreseeing ? `<div class="poe-divider"></div><div class="text-fuchsia-300 font-bold uppercase tracking-wider text-[10.5px]">🔮 Foreseeing</div>` : ''}
       ${it.mirrored ? `<div class="poe-divider"></div><div class="text-sky-300 font-bold uppercase tracking-wider text-[10.5px]">🪞 Mirrored</div>` : ''}
@@ -15194,6 +15311,14 @@ function updateBarsHUD() {
   if (p.hhBuffs.length) {
     const hhTip = p.hhBuffs.map(b => `${b.name} (${Math.ceil(b.timer)}s)`).join(' • ');
     buffs.push(`<span title="${hhTip}" class="px-2 py-0.5 rounded bg-orange-950/90 border border-orange-400 text-[10px] text-orange-200 font-bold">💀 HH ${p.hhBuffs.length}/${RARE_MODS.length}</span>`);
+  }
+  if (st.uniques.has('eternity') && p.eternityBuffs) {
+    const eb = p.eternityBuffs;
+    if (eb.reign > 0) buffs.push(`<span title="Eternal Reign: +${eb.reign*10}% More Dmg & +${eb.reign*5}% Size (${Math.ceil(eb.reignT||0)}s)" class="px-2 py-0.5 rounded bg-fuchsia-950/90 border border-fuchsia-400 text-[10px] text-fuchsia-200 font-bold">👑 Reign ${eb.reign}/10 ${Math.ceil(eb.reignT||0)}s</span>`);
+    if (eb.morale > 0) buffs.push(`<span title="Eternal Morale: +${eb.morale*2}% Dmg, +${(eb.morale*0.5).toFixed(1)}% Speed, +${(eb.morale*0.2).toFixed(1)}% CDR (${Math.ceil(eb.moraleT||0)}s)" class="px-2 py-0.5 rounded bg-amber-950/90 border border-amber-400/75 text-[10px] text-amber-200 font-bold">∞ Morale ${eb.morale} ${Math.ceil(eb.moraleT||0)}s</span>`);
+    if (eb.nightmare > 0) buffs.push(`<span title="Eternal Nightmare: +${(eb.nightmare*0.15).toFixed(1)}% Crit, +${eb.nightmare}% Crit Multi, +${(eb.nightmare*0.5).toFixed(1)}% DoT (${Math.ceil(eb.nightmareT||0)}s)" class="px-2 py-0.5 rounded bg-purple-950/90 border border-purple-400/75 text-[10px] text-purple-200 font-bold">🌙 Night ${eb.nightmare} ${Math.ceil(eb.nightmareT||0)}s</span>`);
+    if (eb.shadow > 0) buffs.push(`<span title="Eternal Shadow: +${(eb.shadow*0.5).toFixed(1)}% AoE, +${Math.round(eb.shadow*0.6)} Move Speed (${Math.ceil(eb.shadowT||0)}s)" class="px-2 py-0.5 rounded bg-cyan-950/90 border border-cyan-400/75 text-[10px] text-cyan-200 font-bold">💨 Shadow ${eb.shadow} ${Math.ceil(eb.shadowT||0)}s</span>`);
+    if (eb.guard > 0) buffs.push(`<span title="Eternal Guard: +${(eb.guard*0.4).toFixed(1)}% Armor/Eva/ES/Life/Mana (${Math.ceil(eb.guardT||0)}s)" class="px-2 py-0.5 rounded bg-emerald-950/90 border border-emerald-400/75 text-[10px] text-emerald-200 font-bold">🛡️ Guard ${eb.guard} ${Math.ceil(eb.guardT||0)}s</span>`);
   }
   if (st.effEnd > 0) buffs.push(`<span class="px-2 py-0.5 rounded bg-red-950/90 border border-red-400/75 text-[10px] text-red-200 font-bold">🔴 End ${st.effEnd}/${st.maxEnd} ${st.uniques.has('ralakesh')?'MAX':Math.ceil(p.charges?.endT||0)+'s'}</span>`);
   if (st.effFrenzy > 0) buffs.push(`<span class="px-2 py-0.5 rounded bg-emerald-950/90 border border-emerald-400/75 text-[10px] text-emerald-200 font-bold">🟢 Frenzy ${st.effFrenzy}/${st.maxFrenzy} ${st.uniques.has('ralakesh')?'MAX':Math.ceil(p.charges?.frenzyT||0)+'s'}</span>`);

@@ -191,6 +191,7 @@
     .lt-alloc { border-color: #fde047; background: radial-gradient(circle, #78350f 0%, #271204 100%); color: #fef08a; box-shadow: 0 0 14px rgba(250,204,21,0.5); }
     .lt-avail { border-color: #38bdf8; background: #1e293b; color: #bae6fd; box-shadow: 0 0 10px rgba(56,189,248,0.35); }
     .lt-capstone { border-radius: 10px; }
+    .lt-minor { border-radius: 9999px; font-size: 9px; border-width: 1.5px; }
     .pet-card-leg { border-color: rgba(251,191,36,0.8); background: linear-gradient(180deg, rgba(48,22,12,0.88) 0%, rgba(12,10,18,0.96) 100%); box-shadow: 0 0 18px rgba(251,191,36,0.22); }
     .pet-card-epic { border-color: rgba(168,85,247,0.7); background: linear-gradient(180deg, rgba(32,14,48,0.86) 0%, rgba(12,10,18,0.96) 100%); }
     .const-pip { width: 9px; height: 9px; border-radius: 9999px; border: 1px solid rgba(251,191,36,0.45); background: rgba(15,23,42,0.85); display: inline-block; }
@@ -286,7 +287,9 @@
       <span title="Cast on Crit Copies" class="text-rose-300">⚡ CoC: <b id="hudCoC">0</b></span>
       <span title="Jeweller Orbs" class="text-slate-200">⚪<b id="hudJewelL">0</b> / 🔵<b id="hudJewelG">0</b> / 💎<b id="hudJewelP">0</b></span>
       <span title="Breach Splinters" class="text-purple-300">🟣 Breach: <b id="hudBreach">0</b></span>
-      <span title="Abyss Eyes" class="text-emerald-300">🟢 Abyss: <b id="hudAbyss">0</b></span>
+      <span title="Abyss Eyes" class="text-emerald-300">🟢 Eyes: <b id="hudAbyss">0</b></span>
+      <span title="Preserved & Ancient Bones" class="text-lime-300">🦴 Bones: <b id="hudBones">0</b>/<b id="hudAncientBones">0</b></span>
+      <span title="Omen of Abyssal Echoes" class="text-teal-300">🌘 Omen: <b id="hudAbyssOmen">0</b></span>
       <span title="Timeless Splinters" class="text-amber-300">⚔️ Legion: <b id="hudLegion">0</b></span>
     </div>
     <div class="flex flex-wrap gap-1 items-center">
@@ -660,7 +663,7 @@
         </div>
       </div>
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
-        <div id="atlasTreeStage" class="lg:col-span-7 relative w-full h-[400px] rounded-xl border border-amber-500/30 bg-[#060810] overflow-hidden"></div>
+        <div id="atlasTreeStage" class="lg:col-span-7 relative w-full h-[460px] rounded-xl border border-amber-500/30 bg-[#060810] overflow-hidden"></div>
         <div id="atlasQuestPanel" class="lg:col-span-5 rounded-xl border border-amber-500/30 bg-black/55 p-3 flex flex-col max-h-[400px]">
           <div class="flex items-center justify-between mb-2 pb-1.5 border-b border-slate-700/80">
             <span class="text-xs font-bold uppercase tracking-wider text-amber-300">📜 League Skill Point Quests</span>
@@ -780,6 +783,9 @@ const CURRENCIES = {
   uncut_gem:        { id:'uncut_gem',        name:'Uncut Skill Gem',         icon:'💠', color:'#38bdf8', beam:'#0284c7', tier:3 },
   jeweller_lesser:  { id:'jeweller_lesser',  name:"Lesser Jeweller's Orb",   icon:'⚪', color:'#e2e8f0', beam:'#94a3b8', tier:3 },
   abyss_eye:        { id:'abyss_eye',        name:'Abyssal Eye',             icon:'🟢', color:'#4ade80', beam:'#16a34a', tier:3 },
+  abyss_bone:       { id:'abyss_bone',       name:'Preserved Bone',          icon:'🦴', color:'#a3e635', beam:'#65a30d', tier:3 },
+  ancient_bone:     { id:'ancient_bone',     name:'Ancient Bone',            icon:'💀', color:'#bef264', beam:'#4ade80', tier:5 },
+  abyss_omen:       { id:'abyss_omen',       name:'Omen of Abyssal Echoes',  icon:'🌘', color:'#34d399', beam:'#10b981', tier:4 },
   legion_splinter:  { id:'legion_splinter',  name:'Timeless Splinter',       icon:'⚔️', color:'#f59e0b', beam:'#d97706', tier:3 },
   exalted:          { id:'exalted',          name:'Exalted Orb',             icon:'♦️', color:'#fb7185', beam:'#e11d48', tier:4 },
   jeweller_greater: { id:'jeweller_greater', name:"Greater Jeweller's Orb",  icon:'🔵', color:'#60a5fa', beam:'#2563eb', tier:4 },
@@ -788,8 +794,44 @@ const CURRENCIES = {
   coc_gem:          { id:'coc_gem',          name:'Cast on Crit Support',    icon:'⚡', color:'#fb7185', beam:'#f43f5e', tier:5 }
 };
 
+const ABYSSAL_MODS = {
+  abyss_soul_eater: { id:'abyss_soul_eater', name:'Abyssal Soul-Eater', color:'#4ade80' },
+  lightless_nova:   { id:'lightless_nova',   name:'Lightless Nova',     color:'#a3e635' },
+  stygian_barrage:  { id:'stygian_barrage',  name:'Stygian Barrage',    color:'#86efac' },
+  lichborn:         { id:'lichborn',         name:'Lichborn',           color:'#34d399' }
+};
+
+const ABYSS_CHEST_TYPES = {
+  trove:   { id:'trove',   name:'Abyssal Trove',     icon:'🟢', color:'#a3e635', bias:'mixed' },
+  coffer:  { id:'coffer',  name:'Hoarders Coffer',   icon:'💰', color:'#facc15', bias:'currency' },
+  armoury: { id:'armoury', name:'Forgotten Armoury', icon:'⚔️', color:'#4ade80', bias:'gear' },
+  cache:   { id:'cache',   name:"Kulemak's Cache",   icon:'💎', color:'#34d399', bias:'gems' }
+};
+
+function rollAbyssChestType() {
+  const r = Math.random();
+  return r < 0.34 ? 'trove' : r < 0.58 ? 'coffer' : r < 0.80 ? 'armoury' : 'cache';
+}
+
+const DESECRATED_MOD_POOL = [
+  { stat:'dmgPct',          min:22, max:42, label:'Desecrated Might' },
+  { stat:'crit',            min:3,  max:6,  label:'Abyssal Precision' },
+  { stat:'critMulti',       min:28, max:52, label:'Lich-Forged Ferocity' },
+  { stat:'atkSpd',          min:14, max:26, label:'Stygian Alacrity' },
+  { stat:'hpPct',           min:12, max:22, label:'Undying Vigor' },
+  { stat:'speed',           min:16, max:30, label:'Lightless Stride' },
+  { stat:'res',             min:14, max:24, label:'Veil of Darkness' },
+  { stat:'skillLvl',        min:1,  max:2,  label:'Ancient Mastery' },
+  { stat:'extraProj',       min:1,  max:1,  label:'Splitting Chasm' },
+  { stat:'powerOnCrit',     min:20, max:36, label:'Desecrated Conduit' },
+  { stat:'frenzyOnShatter', min:30, max:55, label:'Shattering Fissure' },
+  { stat:'endOnHit',        min:18, max:32, label:'Monolith Fortitude' },
+  { stat:'chargeDurPct',    min:22, max:40, label:'Eternal Echo' },
+  { stat:'lifeOnKill',      min:18, max:34, label:'Soul Siphon' }
+];
+
 const UNIQUE_TIERS = {
-  0: { id:0, label:'T0 CHASE UNIQUE', color:'#fde047', bg:'#991b1b', beam:'#fde047', beamH:340, weight:1.5  },
+  0: { id:0, label:'T0 CHASE UNIQUE', color:'#fde047', bg:'#991b1b', beam:'#fde047', beamH:340, weight:0.75 },
   1: { id:1, label:'T1 VERY RARE',    color:'#fb923c', bg:'#9a3412', beam:'#fb923c', beamH:260, weight:8.0  },
   2: { id:2, label:'T2 RARE UNIQUE',  color:'#f59e0b', bg:'#78350f', beam:'#f59e0b', beamH:190, weight:28.0 },
   3: { id:3, label:'T3 UNIQUE',       color:'#d6d3d1', bg:'#44403c', beam:'#d97706', beamH:125, weight:62.5 }
@@ -810,91 +852,115 @@ const AURAS = {
 
 const LEAGUE_TREES = {
   breach: [
-    { id:'b_root',  x:50, y:85, name:'Waking the Rift',   desc:'Breaches open 20% larger & spawn +20% pack density.',         links:['b_dur1','b_spl1'],       mod:{ breachDensity:0.20, breachRadius:0.20 } },
-    { id:'b_dur1',  x:28, y:62, name:'Lingering Tear',    desc:'+6s Breach base duration & +1.5s bonus per 15 kills.',        links:['b_root','b_hand','b_ext'], mod:{ breachDur:6, breachKillExt:0.5 } },
-    { id:'b_spl1',  x:72, y:62, name:'Chayula Echoes',    desc:'+45% Breach Splinter drops & +25% Breach monster IIR.',       links:['b_root','b_gem','b_ext'], mod:{ breachSplinter:0.45, breachIir:0.25 } },
-    { id:'b_hand',  x:18, y:38, name:'Clasped Fists',     desc:'Spawns +2 extra Clasped Breach Hands inside each Breach.',    links:['b_dur1','b_boss'],       mod:{ breachHands:2 } },
-    { id:'b_ext',   x:50, y:38, name:'Flash Breach',      desc:'+1 additional Breach spawns in every map.',                   links:['b_dur1','b_spl1','b_boss','b_rush'], mod:{ extraBreaches:1 } },
-    { id:'b_gem',   x:82, y:38, name:'Riftbound Jewels',  desc:'Breach Rares have +60% chance to drop Gems or Jewellers.',   links:['b_spl1','b_rush'],       mod:{ breachGemBonus:0.6 } },
-    { id:'b_boss',  x:32, y:16, name:'Breachlord Call',   desc:'Breaches summon a Breachlord Mini-Boss with high Unique tier.',links:['b_hand','b_ext'], capstone:true, mod:{ breachBoss:true } },
-    { id:'b_rush',  x:68, y:16, name:'Unending Swarm',    desc:'+35% Breach monster spawn rate & +35% IIQ inside Breaches.',   links:['b_ext','b_gem'],  capstone:true, mod:{ breachRate:0.35, breachIiq:0.35 } },
-    { id:'b_apex',  x:50, y:8,  name:'Domain of Flesh',   desc:'Breachlords drop guaranteed Uncut Gem + boosted T0/T1 odds.', links:['b_boss','b_rush'], capstone:true, mod:{ breachApex:true } }
+    { id:'b_root', x:50, y:91, name:'Waking the Rift',   desc:'Breaches open 12% larger & spawn +12% pack density.',         links:['b_m1','b_m2'],                 mod:{ breachDensity:0.12, breachRadius:0.12 } },
+    { id:'b_m1',   x:35, y:79, name:'Thinning Veil',     desc:'+2s Breach base duration & +8% Breach radius.',               links:['b_root','b_dur1'], minor:true, mod:{ breachDur:2, breachRadius:0.08 } },
+    { id:'b_m2',   x:65, y:79, name:'Fractured Dust',    desc:'+15% Breach Splinter drops & +10% Breach IIR.',               links:['b_root','b_spl1'], minor:true, mod:{ breachSplinter:0.15, breachIir:0.10 } },
+    { id:'b_dur1', x:22, y:66, name:'Lingering Tear',    desc:'+4s Breach base duration & +1.5s bonus per 12 kills.',        links:['b_m1','b_m3'],                 mod:{ breachDur:4, breachKillExt:0.5 } },
+    { id:'b_spl1', x:78, y:66, name:'Chayula Echoes',    desc:'+30% Breach Splinter drops & +15% Breach monster IIR.',       links:['b_m2','b_m4'],                 mod:{ breachSplinter:0.30, breachIir:0.15 } },
+    { id:'b_m3',   x:34, y:53, name:'Crawling Swarm',    desc:'+8% Breach monster pack density.',                            links:['b_dur1','b_hand','b_ext'], minor:true, mod:{ breachDensity:0.08 } },
+    { id:'b_m4',   x:66, y:53, name:'Esh Sparks',        desc:'+20% Breach Gem/Jeweller bonus & +5% Breach IIR.',            links:['b_spl1','b_gem','b_ext'],  minor:true, mod:{ breachGemBonus:0.20, breachIir:0.05 } },
+    { id:'b_hand', x:16, y:38, name:'Clasped Fists',     desc:'Spawns +2 extra Clasped Breach Hands inside each Breach.',    links:['b_m3','b_m5'],                 mod:{ breachHands:2 } },
+    { id:'b_ext',  x:50, y:43, name:'Flash Breach',      desc:'+1 additional Breach spawns in every map.',                   links:['b_m3','b_m4','b_boss','b_rush'], mod:{ extraBreaches:1 } },
+    { id:'b_gem',  x:84, y:38, name:'Riftbound Jewels',  desc:'Breach Rares have +40% chance to drop Gems or Jewellers.',   links:['b_m4','b_m6'],                 mod:{ breachGemBonus:0.40 } },
+    { id:'b_m5',   x:22, y:24, name:'Surge of Flesh',    desc:'+12% Breach monster spawn rate.',                             links:['b_hand','b_boss'], minor:true, mod:{ breachRate:0.12 } },
+    { id:'b_m6',   x:78, y:24, name:'Rift Hoarder',      desc:'+12% Item Quantity inside Breaches.',                         links:['b_gem','b_rush'],  minor:true, mod:{ breachIiq:0.12 } },
+    { id:'b_boss', x:33, y:17, name:'Breachlord Call',   desc:'Breaches summon a Breachlord Mini-Boss with high Unique tier.',links:['b_m5','b_ext','b_apex'], capstone:true, mod:{ breachBoss:true } },
+    { id:'b_rush', x:67, y:17, name:'Unending Swarm',    desc:'+23% Breach spawn rate & +23% IIQ inside Breaches.',          links:['b_ext','b_m6','b_apex'], capstone:true, mod:{ breachRate:0.23, breachIiq:0.23 } },
+    { id:'b_apex', x:50, y:7,  name:'Domain of Flesh',   desc:'Breachlords drop guaranteed Uncut Gem + boosted T0/T1 odds.', links:['b_boss','b_rush'],       capstone:true, mod:{ breachApex:true } }
   ],
   abyss: [
-    { id:'a_root',  x:50, y:85, name:'Cracks in Reality', desc:'+25% Abyssal monster pack size & +25% Abyssal XP.',           links:['a_pit1','a_eye1'],       mod:{ abyssDensity:0.25, abyssXp:0.25 } },
-    { id:'a_pit1',  x:28, y:62, name:'Deepening Chasm',   desc:'Abysses travel +1 extra Pit with stronger Rare waves.',       links:['a_root','a_exp','a_ext'], mod:{ abyssPits:1 } },
-    { id:'a_eye1',  x:72, y:62, name:'Stygian Hoard',     desc:'Abyssal Troves drop +1 extra loot roll & more Abyssal Eyes.', links:['a_root','a_jewel','a_ext'], mod:{ abyssTroveRolls:1, abyssEyeBonus:0.5 } },
-    { id:'a_exp',   x:18, y:38, name:'Darkness Well',     desc:'+50% Experience gained from Abyssal monsters.',               links:['a_pit1','a_spire'],      mod:{ abyssXp:0.50 } },
-    { id:'a_ext',   x:50, y:38, name:'Underground Sea',   desc:'+1 additional Abyss spawns in every map.',                    links:['a_pit1','a_eye1','a_spire','a_gem'], mod:{ extraAbysses:1 } },
-    { id:'a_jewel', x:82, y:38, name:'Hollowed Orbs',     desc:'Abyssal Troves have +50% chance for Greater/Perfect Jeweller.',links:['a_eye1','a_gem'],        mod:{ abyssJewelBonus:0.5 } },
-    { id:'a_spire', x:32, y:16, name:'Stygian Spire',     desc:'Final Abyss Pit always erupts a Stygian Spire Boss.',         links:['a_exp','a_ext'], capstone:true, mod:{ abyssSpire:true } },
-    { id:'a_gem',   x:68, y:16, name:'Corrupted Depths',  desc:'Abyssal Troves guarantee a Rare+ item & an Uncut Skill Gem.', links:['a_ext','a_jewel'], capstone:true, mod:{ abyssGemTrove:true } },
-    { id:'a_apex',  x:50, y:8,  name:'Abyssal Sovereign', desc:'Stygian Spires have +100% Unique drop rarity & +150% XP.',    links:['a_spire','a_gem'], capstone:true, mod:{ abyssApex:true } }
+    { id:'a_root', x:50, y:91, name:'Cracks in Reality', desc:'+15% Abyssal monster pack size & +15% Abyssal XP.',           links:['a_m1','a_m2'],                 mod:{ abyssDensity:0.15, abyssXp:0.15 } },
+    { id:'a_m1',   x:35, y:79, name:'Creeping Fissures', desc:'+10% Abyssal monster pack size.',                             links:['a_root','a_pit1'], minor:true, mod:{ abyssDensity:0.10 } },
+    { id:'a_m2',   x:65, y:79, name:'Pale Eyes',         desc:'+20% Abyssal Eye drops from Abyss monsters & Troves.',        links:['a_root','a_eye1'], minor:true, mod:{ abyssEyeBonus:0.20 } },
+    { id:'a_pit1', x:22, y:66, name:'Deepening Chasm',   desc:'Abysses travel +1 extra Pit with stronger Rare waves.',       links:['a_m1','a_m3'],                 mod:{ abyssPits:1 } },
+    { id:'a_eye1', x:78, y:66, name:'Stygian Hoard',     desc:'Abyssal Troves drop +1 extra loot roll & +30% Abyssal Eyes.', links:['a_m2','a_m4'],                 mod:{ abyssTroveRolls:1, abyssEyeBonus:0.30 } },
+    { id:'a_m3',   x:34, y:53, name:'Lightless Hunger',  desc:'+20% Experience gained from Abyssal monsters.',               links:['a_pit1','a_exp','a_ext'], minor:true, mod:{ abyssXp:0.20 } },
+    { id:'a_m4',   x:66, y:53, name:'Sunken Jewels',     desc:'+20% Greater/Perfect Jeweller weight in Troves.',             links:['a_eye1','a_jewel','a_ext'], minor:true, mod:{ abyssJewelBonus:0.20 } },
+    { id:'a_exp',  x:16, y:38, name:'Darkness Well',     desc:'+40% Experience gained from Abyssal monsters.',               links:['a_m3','a_m5'],                 mod:{ abyssXp:0.40 } },
+    { id:'a_ext',  x:50, y:43, name:'Underground Sea',   desc:'+1 additional Abyss spawns in every map.',                    links:['a_m3','a_m4','a_spire','a_gem'], mod:{ extraAbysses:1 } },
+    { id:'a_jewel',x:84, y:38, name:'Hollowed Orbs',     desc:'Abyssal Troves have +30% chance for Greater/Perfect Jeweller.',links:['a_m4','a_m6'],                mod:{ abyssJewelBonus:0.30 } },
+    { id:'a_m5',   x:22, y:24, name:'Ancient Ossuary',   desc:'+20% Preserved & Ancient Bone drops from Abyss Rares.',       links:['a_exp','a_spire'], minor:true, mod:{ abyssBoneBonus:0.20 } },
+    { id:'a_m6',   x:78, y:24, name:'Gilded Fissure',    desc:'+10% Abyssal Eye quantity from pits & chests.',               links:['a_jewel','a_gem'], minor:true, mod:{ abyssEyeBonus:0.10 } },
+    { id:'a_spire',x:33, y:17, name:'Stygian Spire',     desc:'Final Abyss Pit always erupts a Stygian Spire Boss.',         links:['a_m5','a_ext','a_apex'], capstone:true, mod:{ abyssSpire:true } },
+    { id:'a_gem',  x:67, y:17, name:'Corrupted Depths',  desc:'Abyssal Troves guarantee a Rare+ item & an Uncut Skill Gem.', links:['a_ext','a_m6','a_apex'], capstone:true, mod:{ abyssGemTrove:true } },
+    { id:'a_apex', x:50, y:7,  name:'Abyssal Sovereign', desc:'Stygian Spires have +100% Unique drop rarity & +150% XP.',    links:['a_spire','a_gem'],       capstone:true, mod:{ abyssApex:true } }
   ],
   ritual: [
-    { id:'r_root',  x:50, y:85, name:'Blood Sacrifice',   desc:'+25% Tribute gained from Ritual Altars.',                     links:['r_trib','r_cost'],       mod:{ ritualTribute:0.25 } },
-    { id:'r_trib',  x:28, y:62, name:'Swelling Vessels',  desc:'+30% more Ritual monsters & +20% Tribute from Rares.',        links:['r_root','r_reroll','r_ext'], mod:{ ritualPack:0.30, ritualTribute:0.20 } },
-    { id:'r_cost',  x:72, y:62, name:'Frugal Offerings',  desc:'Ritual Favor Tribute costs reduced by 20%.',                  links:['r_root','r_slots','r_ext'], mod:{ ritualDiscount:0.20 } },
-    { id:'r_reroll',x:18, y:38, name:'Shifting Omens',    desc:'1 Free Ritual Favor Reroll per map.',                         links:['r_trib','r_boss'],       mod:{ ritualFreeRerolls:1 } },
-    { id:'r_ext',   x:50, y:38, name:'Bloodied Ground',   desc:'+1 additional Ritual Altar spawns in every map.',             links:['r_trib','r_cost','r_boss','r_king'], mod:{ extraRituals:1 } },
-    { id:'r_slots', x:82, y:38, name:'Bountiful Altars',  desc:'+2 extra Ritual Favor offerings appear in the Favor window.', links:['r_cost','r_king'],       mod:{ ritualSlots:2 } },
-    { id:'r_boss',  x:32, y:16, name:'Crimson Champions', desc:'Final Ritual wave spawns a Blood Champion for huge Tribute.', links:['r_reroll','r_ext'], capstone:true, mod:{ ritualBoss:true } },
-    { id:'r_king',  x:68, y:16, name:'Nameless Seer',     desc:'Higher chance for Divine, Jewellers & Uniques in Favors.',    links:['r_ext','r_slots'], capstone:true, mod:{ ritualHighTier:true } },
-    { id:'r_apex',  x:50, y:8,  name:'King in the Mists', desc:'+60% Tribute, +1 Free Reroll & T0/T1 Unique Favor chance.',   links:['r_boss','r_king'], capstone:true, mod:{ ritualTribute:0.60, ritualFreeRerolls:1, ritualApex:true } }
+    { id:'r_root', x:50, y:91, name:'Blood Sacrifice',   desc:'+15% Tribute gained from Ritual Altars.',                     links:['r_m1','r_m2'],                 mod:{ ritualTribute:0.15 } },
+    { id:'r_m1',   x:35, y:79, name:'Crimson Chalice',   desc:'+12% more Ritual monsters inside altars.',                    links:['r_root','r_trib'], minor:true, mod:{ ritualPack:0.12 } },
+    { id:'r_m2',   x:65, y:79, name:'Tithe of Ash',      desc:'Ritual Favor Tribute costs reduced by 8%.',                   links:['r_root','r_cost'], minor:true, mod:{ ritualDiscount:0.08 } },
+    { id:'r_trib', x:22, y:66, name:'Swelling Vessels',  desc:'+18% more Ritual monsters & +15% Tribute from Rares.',        links:['r_m1','r_m3'],                 mod:{ ritualPack:0.18, ritualTribute:0.15 } },
+    { id:'r_cost', x:78, y:66, name:'Frugal Offerings',  desc:'Ritual Favor Tribute costs reduced by 12%.',                  links:['r_m2','r_m4'],                 mod:{ ritualDiscount:0.12 } },
+    { id:'r_m3',   x:34, y:53, name:'Sacred Vein',       desc:'+15% Tribute gained from Ritual Altars.',                     links:['r_trib','r_reroll','r_ext'], minor:true, mod:{ ritualTribute:0.15 } },
+    { id:'r_m4',   x:66, y:53, name:'Curated Relics',    desc:'+1 extra Ritual Favor offering in the Favor window.',         links:['r_cost','r_slots','r_ext'],  minor:true, mod:{ ritualSlots:1 } },
+    { id:'r_reroll',x:16,y:38, name:'Shifting Omens',    desc:'1 Free Ritual Favor Reroll per map.',                         links:['r_m3','r_m5'],                 mod:{ ritualFreeRerolls:1 } },
+    { id:'r_ext',  x:50, y:43, name:'Bloodied Ground',   desc:'+1 additional Ritual Altar spawns in every map.',             links:['r_m3','r_m4','r_boss','r_king'], mod:{ extraRituals:1 } },
+    { id:'r_slots',x:84, y:38, name:'Bountiful Altars',  desc:'+1 extra Ritual Favor offering in the Favor window.',         links:['r_m4','r_m6'],                 mod:{ ritualSlots:1 } },
+    { id:'r_m5',   x:22, y:24, name:'Exsanguination',    desc:'+15% Tribute gained from Ritual monsters.',                   links:['r_reroll','r_boss'], minor:true, mod:{ ritualTribute:0.15 } },
+    { id:'r_m6',   x:78, y:24, name:'Dark Haggling',     desc:'Ritual Favor Tribute costs reduced by 4%.',                   links:['r_slots','r_king'],  minor:true, mod:{ ritualDiscount:0.04 } },
+    { id:'r_boss', x:33, y:17, name:'Crimson Champions', desc:'Final Ritual wave spawns a Blood Champion for huge Tribute.', links:['r_m5','r_ext','r_apex'], capstone:true, mod:{ ritualBoss:true } },
+    { id:'r_king', x:67, y:17, name:'Nameless Seer',     desc:'Higher chance for Divine, Jewellers & Uniques in Favors.',    links:['r_ext','r_m6','r_apex'], capstone:true, mod:{ ritualHighTier:true } },
+    { id:'r_apex', x:50, y:7,  name:'King in the Mists', desc:'+45% Tribute, +1 Free Reroll & T0/T1 Unique Favor chance.',   links:['r_boss','r_king'],       capstone:true, mod:{ ritualTribute:0.45, ritualFreeRerolls:1, ritualApex:true } }
   ],
   legion: [
-    { id:'l_root',  x:50, y:85, name:'Timeless Conflict',  desc:'+25% Legion army density & +2s Stasis Breakout duration.',       links:['l_dur','l_spl'],       mod:{ legionDensity:0.25, legionDur:2 } },
-    { id:'l_dur',   x:28, y:62, name:'Eternal Stasis',     desc:'+5s Stasis Breakout time & +35% Stasis Breakout damage.',        links:['l_root','l_hoard','l_ext'], mod:{ legionDur:5, legionBreakMult:0.35 } },
-    { id:'l_spl',   x:72, y:62, name:'Emblem Forging',     desc:'+45% Timeless Splinter drops & +25% Legion monster IIR.',        links:['l_root','l_sgt','l_ext'], mod:{ legionSplinter:0.45, legionIir:0.25 } },
-    { id:'l_hoard', x:18, y:38, name:'Maraketh Vaults',    desc:'+2 extra War Hoards & +1 Bonus Reward roll per Hoard.',          links:['l_dur','l_gen'],       mod:{ legionHoards:2, legionExtraReward:1 } },
-    { id:'l_ext',   x:50, y:38, name:'Monumental Clash',   desc:'+1 additional Timeless Monolith spawns in every map.',           links:['l_dur','l_spl','l_gen','l_rew'], mod:{ extraLegions:1 } },
-    { id:'l_sgt',   x:82, y:38, name:'Warband Sergeants',  desc:'+2 extra Reward-tagged Sergeants in every Legion encounter.',    links:['l_spl','l_rew'],       mod:{ legionSergeants:2 } },
-    { id:'l_gen',   x:32, y:16, name:'Generals of Gold',   desc:'Every Legion guarantees a Timeless General Boss with Uniques.',  links:['l_hoard','l_ext'], capstone:true, mod:{ legionGeneral:true } },
-    { id:'l_rew',   x:68, y:16, name:'Stained Relics',     desc:'Sergeants & Hoards gain +1 Extra Reward & +50% T0/T1 Unique odds.', links:['l_ext','l_sgt'], capstone:true, mod:{ legionExtraReward:1, legionTierBoost:0.5 } },
-    { id:'l_apex',  x:50, y:8,  name:'Domain of Unending', desc:'+40% Legion Density, +1 Free Exalt/Divine bonus & +35% IIQ.',   links:['l_gen','l_rew'], capstone:true, mod:{ legionDensity:0.40, legionIiq:0.35, legionApex:true } }
+    { id:'l_root', x:50, y:91, name:'Timeless Conflict', desc:'+15% Legion army density & +1s Stasis Breakout duration.',     links:['l_m1','l_m2'],                 mod:{ legionDensity:0.15, legionDur:1 } },
+    { id:'l_m1',   x:35, y:79, name:'Fractured Amber',   desc:'+2s Stasis Breakout time & +15% Stasis Breakout damage.',     links:['l_root','l_dur'],  minor:true, mod:{ legionDur:2, legionBreakMult:0.15 } },
+    { id:'l_m2',   x:65, y:79, name:'Brass Tokens',      desc:'+18% Timeless Splinter drops & +10% Legion monster IIR.',     links:['l_root','l_spl'],  minor:true, mod:{ legionSplinter:0.18, legionIir:0.10 } },
+    { id:'l_dur',  x:22, y:66, name:'Eternal Stasis',    desc:'+4s Stasis Breakout time & +20% Stasis Breakout damage.',     links:['l_m1','l_m3'],                 mod:{ legionDur:4, legionBreakMult:0.20 } },
+    { id:'l_spl',  x:78, y:66, name:'Emblem Forging',    desc:'+27% Timeless Splinter drops & +15% Legion monster IIR.',     links:['l_m2','l_m4'],                 mod:{ legionSplinter:0.27, legionIir:0.15 } },
+    { id:'l_m3',   x:34, y:53, name:'Phalanx Ranks',     desc:'+15% Legion army density.',                                   links:['l_dur','l_hoard','l_ext'], minor:true, mod:{ legionDensity:0.15 } },
+    { id:'l_m4',   x:66, y:53, name:'Templar Spoils',    desc:'+15% Legion T0/T1 Unique odds.',                              links:['l_spl','l_sgt','l_ext'],   minor:true, mod:{ legionTierBoost:0.15 } },
+    { id:'l_hoard',x:16, y:38, name:'Maraketh Vaults',   desc:'+2 extra War Hoards & +1 Bonus Reward roll per Hoard.',       links:['l_m3','l_m5'],                 mod:{ legionHoards:2, legionExtraReward:1 } },
+    { id:'l_ext',  x:50, y:43, name:'Monumental Clash',  desc:'+1 additional Timeless Monolith spawns in every map.',        links:['l_m3','l_m4','l_gen','l_rew'], mod:{ extraLegions:1 } },
+    { id:'l_sgt',  x:84, y:38, name:'Warband Sergeants', desc:'+2 extra Reward-tagged Sergeants in every Legion encounter.', links:['l_m4','l_m6'],                 mod:{ legionSergeants:2 } },
+    { id:'l_m5',   x:22, y:24, name:'Conqueror Bounty',  desc:'+12% Item Quantity from awakened Legion armies.',             links:['l_hoard','l_gen'], minor:true, mod:{ legionIiq:0.12 } },
+    { id:'l_m6',   x:78, y:24, name:'Vaal Signets',      desc:'+10% Legion T0/T1 Unique odds.',                              links:['l_sgt','l_rew'],   minor:true, mod:{ legionTierBoost:0.10 } },
+    { id:'l_gen',  x:33, y:17, name:'Generals of Gold',  desc:'Every Legion guarantees a Timeless General Boss with Uniques.',links:['l_m5','l_ext','l_apex'], capstone:true, mod:{ legionGeneral:true } },
+    { id:'l_rew',  x:67, y:17, name:'Stained Relics',    desc:'Sergeants & Hoards gain +1 Extra Reward & +25% T0/T1 odds.',  links:['l_ext','l_m6','l_apex'], capstone:true, mod:{ legionExtraReward:1, legionTierBoost:0.25 } },
+    { id:'l_apex', x:50, y:7,  name:'Domain of Unending',desc:'+35% Legion Density, +1 Free Exalt/Divine bonus & +23% IIQ.', links:['l_gen','l_rew'],         capstone:true, mod:{ legionDensity:0.35, legionIiq:0.23, legionApex:true } }
   ]
 };
 
 const LEAGUE_QUESTS = {
   breach: [
-    { id:'bq_1', title:'Touch the Rift',        desc:'Open 2 Breaches in maps',                 stat:'breachOpened',    target:2 },
-    { id:'bq_2', title:'Dreamer Slayer',        desc:'Slay 60 Breach monsters',                 stat:'breachKills',     target:60 },
-    { id:'bq_3', title:'Clasped Grasp',         desc:'Open 4 Clasped Breach Hands',             stat:'breachHands',     target:4 },
-    { id:'bq_4', title:'Rift Containment',      desc:'Complete 6 Breach encounters',            stat:'breachCompleted', target:6 },
-    { id:'bq_5', title:'Chayula Scourge',       desc:'Slay 250 Breach monsters',                stat:'breachKills',     target:250 },
-    { id:'bq_6', title:'Deep Tear',             desc:'Complete a Breach in Tier 5+ Map',        stat:'breachMaxTier',   target:5 },
-    { id:'bq_7', title:'Breachlord Challenger', desc:'Defeat 2 Breachlord Echo bosses',         stat:'breachBosses',    target:2 },
-    { id:'bq_8', title:'Red Atlas Dominion',    desc:'Complete a Breach in Tier 10+ Map',       stat:'breachMaxTier',   target:10 }
+    { id:'bq_1', title:'Touch the Rift',        desc:'Open 2 Breaches in maps',                 stat:'breachOpened',    target:2,   pts:1 },
+    { id:'bq_2', title:'Dreamer Slayer',        desc:'Slay 60 Breach monsters',                 stat:'breachKills',     target:60,  pts:1 },
+    { id:'bq_3', title:'Clasped Grasp',         desc:'Open 4 Clasped Breach Hands',             stat:'breachHands',     target:4,   pts:2 },
+    { id:'bq_4', title:'Rift Containment',      desc:'Complete 6 Breach encounters',            stat:'breachCompleted', target:6,   pts:2 },
+    { id:'bq_5', title:'Chayula Scourge',       desc:'Slay 250 Breach monsters',                stat:'breachKills',     target:250, pts:2 },
+    { id:'bq_6', title:'Deep Tear',             desc:'Complete a Breach in Tier 5+ Map',        stat:'breachMaxTier',   target:5,   pts:2 },
+    { id:'bq_7', title:'Breachlord Challenger', desc:'Defeat 2 Breachlord Echo bosses',         stat:'breachBosses',    target:2,   pts:2 },
+    { id:'bq_8', title:'Red Atlas Dominion',    desc:'Complete a Breach in Tier 10+ Map',       stat:'breachMaxTier',   target:10,  pts:2 }
   ],
   abyss: [
-    { id:'aq_1', title:'Plunder the Chasm',     desc:'Open 2 Abyssal Troves',                   stat:'abyssTroves',     target:2 },
-    { id:'aq_2', title:'Crawler Hunter',        desc:'Slay 60 Abyssal monsters',                stat:'abyssKills',      target:60 },
-    { id:'aq_3', title:'Descend Below',         desc:'Enter the Abyssal Depths Subrealm',       stat:'abyssDepths',     target:1 },
-    { id:'aq_4', title:'Lichbreaker',           desc:'Defeat Ulaman, Abyssal Lich once',        stat:'abyssLiches',     target:1 },
-    { id:'aq_5', title:'Fissure Purger',        desc:'Slay 250 Abyssal monsters',               stat:'abyssKills',      target:250 },
-    { id:'aq_6', title:'Mid-Tier Cracks',       desc:'Clear Abyss Trove/Lich in Tier 5+ Map',   stat:'abyssMaxTier',    target:5 },
-    { id:'aq_7', title:'Stygian Conqueror',     desc:'Defeat Ulaman, Abyssal Lich 3 times',     stat:'abyssLiches',     target:3 },
-    { id:'aq_8', title:'Sovereign of Depths',   desc:'Clear Abyss Trove/Lich in Tier 10+ Map',  stat:'abyssMaxTier',    target:10 }
+    { id:'aq_1', title:'Plunder the Chasm',     desc:'Open 2 Abyssal Troves',                   stat:'abyssTroves',     target:2,   pts:1 },
+    { id:'aq_2', title:'Crawler Hunter',        desc:'Slay 60 Abyssal monsters',                stat:'abyssKills',      target:60,  pts:1 },
+    { id:'aq_3', title:'Descend Below',         desc:'Enter the Abyssal Depths Subrealm',       stat:'abyssDepths',     target:1,   pts:2 },
+    { id:'aq_4', title:'Lichbreaker',           desc:'Defeat Ulaman, Abyssal Lich once',        stat:'abyssLiches',     target:1,   pts:2 },
+    { id:'aq_5', title:'Fissure Purger',        desc:'Slay 250 Abyssal monsters',               stat:'abyssKills',      target:250, pts:2 },
+    { id:'aq_6', title:'Mid-Tier Cracks',       desc:'Clear Abyss Trove/Lich in Tier 5+ Map',   stat:'abyssMaxTier',    target:5,   pts:2 },
+    { id:'aq_7', title:'Stygian Conqueror',     desc:'Defeat Ulaman, Abyssal Lich 3 times',     stat:'abyssLiches',     target:3,   pts:2 },
+    { id:'aq_8', title:'Sovereign of Depths',   desc:'Clear Abyss Trove/Lich in Tier 10+ Map',  stat:'abyssMaxTier',    target:10,  pts:2 }
   ],
   ritual: [
-    { id:'rq_1', title:'Crimson Offering',      desc:'Complete 2 Blood Rituals',                stat:'ritualCompleted', target:2 },
-    { id:'rq_2', title:'Bloodbound Harvest',    desc:'Slay 60 Ritual monsters',                 stat:'ritualKills',     target:60 },
-    { id:'rq_3', title:'Patron of Favors',      desc:'Claim 3 Ritual Favor Store rewards',      stat:'ritualPurchases', target:3 },
-    { id:'rq_4', title:'Vessels Filled',        desc:'Complete 8 Blood Rituals',                stat:'ritualCompleted', target:8 },
-    { id:'rq_5', title:'Altar Executioner',     desc:'Slay 250 Ritual monsters',                stat:'ritualKills',     target:250 },
-    { id:'rq_6', title:'Yellow Sacraments',     desc:'Complete a Ritual in Tier 5+ Map',        stat:'ritualMaxTier',   target:5 },
-    { id:'rq_7', title:'Ocean of Tribute',      desc:'Accumulate 5,000 total Ritual Tribute',   stat:'ritualTotalTribute', target:5000 },
-    { id:'rq_8', title:'King in the Mists',     desc:'Complete a Ritual in Tier 10+ Map',       stat:'ritualMaxTier',   target:10 }
+    { id:'rq_1', title:'Crimson Offering',      desc:'Complete 2 Blood Rituals',                stat:'ritualCompleted', target:2,   pts:1 },
+    { id:'rq_2', title:'Bloodbound Harvest',    desc:'Slay 60 Ritual monsters',                 stat:'ritualKills',     target:60,  pts:1 },
+    { id:'rq_3', title:'Patron of Favors',      desc:'Claim 3 Ritual Favor Store rewards',      stat:'ritualPurchases', target:3,   pts:2 },
+    { id:'rq_4', title:'Vessels Filled',        desc:'Complete 8 Blood Rituals',                stat:'ritualCompleted', target:8,   pts:2 },
+    { id:'rq_5', title:'Altar Executioner',     desc:'Slay 250 Ritual monsters',                stat:'ritualKills',     target:250, pts:2 },
+    { id:'rq_6', title:'Yellow Sacraments',     desc:'Complete a Ritual in Tier 5+ Map',        stat:'ritualMaxTier',   target:5,   pts:2 },
+    { id:'rq_7', title:'Ocean of Tribute',      desc:'Accumulate 5,000 total Ritual Tribute',   stat:'ritualTotalTribute', target:5000, pts:2 },
+    { id:'rq_8', title:'King in the Mists',     desc:'Complete a Ritual in Tier 10+ Map',       stat:'ritualMaxTier',   target:10,  pts:2 }
   ],
   legion: [
-    { id:'lq_1', title:'Awaken the Monolith',   desc:'Trigger 2 Timeless Monoliths',            stat:'legionOpened',    target:2 },
-    { id:'lq_2', title:'Shatter the Stasis',    desc:'Break 40 frozen foes/hoards from stasis', stat:'legionBreakouts', target:40 },
-    { id:'lq_3', title:'War Spoils',            desc:'Open 4 Legion War Hoards',                stat:'legionHoards',    target:4 },
-    { id:'lq_4', title:'Timeless Skirmish',     desc:'Complete 6 Legion encounters',            stat:'legionCompleted', target:6 },
-    { id:'lq_5', title:'Five-Army Breaker',     desc:'Slay 200 awakened Legion soldiers',       stat:'legionKills',     target:200 },
-    { id:'lq_6', title:'Echoes of Karui',       desc:'Complete a Legion in Tier 5+ Map',        stat:'legionMaxTier',   target:5 },
-    { id:'lq_7', title:'Regicide of Eras',      desc:'Defeat 2 Timeless General bosses',        stat:'legionGenerals',  target:2 },
-    { id:'lq_8', title:'Unending Conflict',     desc:'Complete a Legion in Tier 10+ Map',       stat:'legionMaxTier',   target:10 }
+    { id:'lq_1', title:'Awaken the Monolith',   desc:'Trigger 2 Timeless Monoliths',            stat:'legionOpened',    target:2,   pts:1 },
+    { id:'lq_2', title:'Shatter the Stasis',    desc:'Break 40 frozen foes/hoards from stasis', stat:'legionBreakouts', target:40,  pts:1 },
+    { id:'lq_3', title:'War Spoils',            desc:'Open 4 Legion War Hoards',                stat:'legionHoards',    target:4,   pts:2 },
+    { id:'lq_4', title:'Timeless Skirmish',     desc:'Complete 6 Legion encounters',            stat:'legionCompleted', target:6,   pts:2 },
+    { id:'lq_5', title:'Five-Army Breaker',     desc:'Slay 200 awakened Legion soldiers',       stat:'legionKills',     target:200, pts:2 },
+    { id:'lq_6', title:'Echoes of Karui',       desc:'Complete a Legion in Tier 5+ Map',        stat:'legionMaxTier',   target:5,   pts:2 },
+    { id:'lq_7', title:'Regicide of Eras',      desc:'Defeat 2 Timeless General bosses',        stat:'legionGenerals',  target:2,   pts:2 },
+    { id:'lq_8', title:'Unending Conflict',     desc:'Complete a Legion in Tier 10+ Map',       stat:'legionMaxTier',   target:10,  pts:2 }
   ]
 };
 
@@ -945,7 +1011,10 @@ const SUPPORT_GEMS = {
   inspiration: { id:'inspiration', name:'Inspiration Support',  short:'INS',  color:'#60a5fa', desc:'-30% Mana Cost, +16% Dmg & +3% Flat Crit' },
   return_proj: { id:'return_proj', name:'Returning Projectiles',short:'RET',  color:'#2dd4bf', desc:'Projectiles return to you at max range, hitting foes again (75% dmg)' },
   wind_burst:  { id:'wind_burst',  name:'Wind Burst',           short:'WND',  color:'#86efac', desc:'Hits trigger Wind Surge (+15% Move & Atk/Cast Speed for 3s) & +12% Dmg' },
-  execute:     { id:'execute',     name:'Execute Support',      short:'EXE',  color:'#fb7185', desc:'+55% More Damage against enemies below 50% Life' }
+  execute:     { id:'execute',     name:'Execute Support',      short:'EXE',  color:'#fb7185', desc:'+55% More Damage against enemies below 50% Life' },
+  pcoc:        { id:'pcoc',        name:'Power Charge on Crit', short:'PCoC', color:'#38bdf8', desc:'+40% chance to gain a Power Charge on Critical Strike & +10% Crit Chance' },
+  fcos:        { id:'fcos',        name:'Frenzy on Shatter',    short:'FCOS', color:'#22c55e', desc:'+55% Frenzy Charge when Shattering Chilled enemies & +25% Frenzy on Kill' },
+  ecom:        { id:'ecom',        name:'Endurance on Hit',     short:'ECoH', color:'#ef4444', desc:'+28% chance to gain an Endurance Charge on Hit & +22% on Kill' }
 };
 
 // 16 Active Skills (Spells marked with isSpell:true can be chosen for Cast on Crit!)
@@ -1301,8 +1370,16 @@ const STAT_META = {
   projChain:  { label:'Additional Projectile Chains',        short:'Proj Chain',       unit:'',   role:'Suffix', base:1  },
   projFork:   { label:'Projectile Fork',                     short:'Proj Fork',        unit:'',   role:'Suffix', base:1  },
   explodePct: { label:'Enemy Max Life Explode on Kill',      short:'Explode %',        unit:'%',  role:'Prefix', base:8  },
-  resEff:     { label:'Increased Mana Reservation Efficiency', short:'Reservation Eff.', unit:'%',  role:'Suffix', base:12 },
-  physDr:     { label:'Additional Physical Damage Reduction',short:'Phys DR',          unit:'%',  role:'Suffix', base:4  }
+  resEff:         { label:'Increased Mana Reservation Efficiency', short:'Reservation Eff.',  unit:'%',  role:'Suffix', base:12 },
+  physDr:         { label:'Additional Physical Damage Reduction',short:'Phys DR',           unit:'%',  role:'Suffix', base:4  },
+  chargeDurPct:   { label:'Increased Charge Duration',           short:'Charge Duration',   unit:'%',  role:'Suffix', base:20 },
+  endOnHit:       { label:'Endurance Charge on Hit Chance',      short:'End on Hit',        unit:'%',  role:'Suffix', base:14 },
+  endOnKill:      { label:'Endurance Charge on Kill Chance',     short:'End on Kill',       unit:'%',  role:'Suffix', base:16 },
+  frenzyOnKill:   { label:'Frenzy Charge on Kill Chance',        short:'Frenzy on Kill',    unit:'%',  role:'Suffix', base:16 },
+  frenzyOnHit:    { label:'Frenzy Charge on Hit Chance',         short:'Frenzy on Hit',     unit:'%',  role:'Suffix', base:10 },
+  frenzyOnShatter:{ label:'Frenzy Charge on Shatter Chance',     short:'Frenzy on Shatter', unit:'%',  role:'Suffix', base:30 },
+  powerOnCrit:    { label:'Power Charge on Crit Chance',         short:'Power on Crit',     unit:'%',  role:'Suffix', base:18 },
+  powerOnKill:    { label:'Power Charge on Kill Chance',         short:'Power on Kill',     unit:'%',  role:'Suffix', base:16 }
 };
 
 // ============================================================================
@@ -1643,17 +1720,17 @@ const PASSIVE_NODES = [];
     link(w17.id, w19.id); link(w18.id, w19.id);
   });
 
-  // 9 Charge Mastery Clusters (3 Endurance, 3 Frenzy, 3 Power -> 36 nodes, IDs 551..586; Total = 587 nodes & 26 Keystones)
+  // 9 Charge Mastery Clusters (2 Max per Charge Type = 6 Max Nodes + 3 Generation Notables; 36 nodes, IDs 551..586; Total = 587 nodes)
   const chargeClusters = [
-    { sector: 15, kind:'end',    title:'Juggernaut Vigor',    color:'#ef4444', lead:{ chargeDurPct:12, hp:18 },      left:{ chargeDurPct:14, armor:28 },  right:{ endOnHit:12, endOnKill:12 },      not:{ name:'Disciple of the Unyielding', stats:{ maxEnd:1, physDr:4, armor:40 } } },
-    { sector: 17, kind:'end',    title:'Bastion Fortitude',   color:'#ef4444', lead:{ chargeDurPct:12, armor:24 },   left:{ chargeDurPct:14, hp:20 },     right:{ endOnHit:12, hpRegen:5 },       not:{ name:'Stalwart Endurance',         stats:{ maxEnd:1, res:8, hp:30 } } },
-    { sector: 21, kind:'end',    title:'Templar Endurance',   color:'#ef4444', lead:{ chargeDurPct:12, res:4 },      left:{ chargeDurPct:14, hpRegen:6 }, right:{ endOnHit:10, endOnKill:14 },      not:{ name:'Sanctified Fortification',   stats:{ maxEnd:1, physDr:3, res:8 } } },
-    { sector:  5, kind:'frenzy', title:'Windrunner Tempo',    color:'#22c55e', lead:{ chargeDurPct:12, atkSpd:5 },   left:{ chargeDurPct:14, speed:8 },   right:{ frenzyOnKill:14, frenzyOnHit:8 }, not:{ name:'Disciple of the Slaughter',  stats:{ maxFrenzy:1, atkSpd:10, speed:12 } } },
-    { sector:  7, kind:'frenzy', title:'Gale Reflex',         color:'#22c55e', lead:{ chargeDurPct:12, eva:24 },     left:{ chargeDurPct:14, speed:10 },  right:{ frenzyOnKill:12, frenzyOnHit:10 },not:{ name:'Feral Celerity',             stats:{ maxFrenzy:1, dmgPct:14, eva:35 } } },
-    { sector:  9, kind:'frenzy', title:'Phantom Agility',     color:'#22c55e', lead:{ chargeDurPct:12, speed:8 },    left:{ chargeDurPct:14, atkSpd:6 },  right:{ frenzyOnKill:15, frenzyOnHit:8 }, not:{ name:'Relentless Momentum',        stats:{ maxFrenzy:1, atkSpd:8, dmgPct:14 } } },
-    { sector:  0, kind:'power',  title:'Arcane Supremacy',    color:'#38bdf8', lead:{ chargeDurPct:12, mp:18 },      left:{ chargeDurPct:14, critMulti:12 },right:{ powerOnCrit:14, powerOnKill:12 },not:{ name:'Disciple of the Forbidden',  stats:{ maxPower:1, crit:2, critMulti:18 } } },
-    { sector:  2, kind:'power',  title:'Storm Surge',         color:'#38bdf8', lead:{ chargeDurPct:12, crit:1 },     left:{ chargeDurPct:14, atkSpd:6 },  right:{ powerOnCrit:14, manaOnKill:8 }, not:{ name:'Overcharged Conduit',        stats:{ maxPower:1, critMulti:22, dmgPct:12 } } },
-    { sector: 23, kind:'power',  title:'Astral Conviction',   color:'#38bdf8', lead:{ chargeDurPct:12, es:22 },      left:{ chargeDurPct:14, esPct:8 },   right:{ powerOnCrit:12, powerOnKill:14 },not:{ name:'Infused Instability',        stats:{ maxPower:1, crit:2, es:32 } } }
+    { sector: 15, kind:'end',    title:'Juggernaut Vigor',    color:'#ef4444', lead:{ chargeDurPct:14, hp:18 },      left:{ chargeDurPct:16, armor:28 },          right:{ endOnHit:14, endOnKill:14 },             not:{ name:'Disciple of the Unyielding', stats:{ maxEnd:1, physDr:4, armor:40 } } },
+    { sector: 17, kind:'end',    title:'Bastion Fortitude',   color:'#ef4444', lead:{ chargeDurPct:14, armor:24 },   left:{ endOnHit:14, hp:20 },                 right:{ endOnKill:16, hpRegen:5 },             not:{ name:'Stalwart Endurance',         stats:{ maxEnd:1, res:8, hp:30 } } },
+    { sector: 21, kind:'end',    title:'Templar Endurance',   color:'#ef4444', lead:{ endOnHit:12, res:4 },          left:{ chargeDurPct:18, hpRegen:6 },         right:{ endOnHit:14, endOnKill:16 },             not:{ name:'Sanctified Fortification',   stats:{ endOnHit:28, endOnKill:24, physDr:4, res:8 } } },
+    { sector:  5, kind:'frenzy', title:'Windrunner Tempo',    color:'#22c55e', lead:{ chargeDurPct:14, atkSpd:5 },   left:{ frenzyOnShatter:20, speed:8 },        right:{ frenzyOnKill:16, frenzyOnHit:10 },       not:{ name:'Disciple of the Slaughter',  stats:{ maxFrenzy:1, atkSpd:10, speed:12 } } },
+    { sector:  7, kind:'frenzy', title:'Gale Reflex',         color:'#22c55e', lead:{ chargeDurPct:14, eva:24 },     left:{ chargeDurPct:16, speed:10 },          right:{ frenzyOnKill:14, frenzyOnShatter:22 },   not:{ name:'Feral Celerity',             stats:{ maxFrenzy:1, dmgPct:14, eva:35 } } },
+    { sector:  9, kind:'frenzy', title:'Phantom Agility',     color:'#22c55e', lead:{ frenzyOnKill:12, speed:8 },    left:{ frenzyOnShatter:24, atkSpd:6 },       right:{ frenzyOnKill:18, frenzyOnHit:12 },       not:{ name:'Shattering Momentum',        stats:{ frenzyOnShatter:45, frenzyOnKill:28, atkSpd:10, dmgPct:14 } } },
+    { sector:  0, kind:'power',  title:'Arcane Supremacy',    color:'#38bdf8', lead:{ chargeDurPct:14, mp:18 },      left:{ chargeDurPct:16, critMulti:12 },      right:{ powerOnCrit:16, powerOnKill:14 },        not:{ name:'Disciple of the Forbidden',  stats:{ maxPower:1, crit:2, critMulti:18 } } },
+    { sector:  2, kind:'power',  title:'Storm Surge',         color:'#38bdf8', lead:{ chargeDurPct:14, crit:1 },     left:{ powerOnCrit:16, atkSpd:6 },           right:{ powerOnCrit:16, manaOnKill:8 },          not:{ name:'Overcharged Conduit',        stats:{ maxPower:1, critMulti:22, dmgPct:12 } } },
+    { sector: 23, kind:'power',  title:'Astral Conviction',   color:'#38bdf8', lead:{ powerOnCrit:14, es:22 },       left:{ chargeDurPct:18, esPct:8 },           right:{ powerOnCrit:18, powerOnKill:18 },        not:{ name:'Critical Confluence',        stats:{ powerOnCrit:42, powerOnKill:24, crit:3, es:36 } } }
   ];
   chargeClusters.forEach(cc => {
     const a = ((cc.sector + 0.5) / 24) * Math.PI * 2 - Math.PI / 2;
@@ -1712,6 +1789,7 @@ function fmtStats(s) {
   if (s.endOnKill) p.push(`+${s.endOnKill}% Endurance on Kill`);
   if (s.frenzyOnKill) p.push(`+${s.frenzyOnKill}% Frenzy on Kill`);
   if (s.frenzyOnHit) p.push(`+${s.frenzyOnHit}% Frenzy on Hit`);
+  if (s.frenzyOnShatter) p.push(`+${s.frenzyOnShatter}% Frenzy on Shatter`);
   if (s.powerOnCrit) p.push(`+${s.powerOnCrit}% Power on Crit`);
   if (s.powerOnKill) p.push(`+${s.powerOnKill}% Power on Kill`);
   return p.join(', ');
@@ -2156,7 +2234,7 @@ function createNewSave(classId) {
     currencies: {
       gold: 350, transmute: 4, alchemy: 2, chaos: 2, exalted: 0, divine: 0,
       uncut_gem: 1, jeweller_lesser: 1, jeweller_greater: 0, jeweller_perfect: 0,
-      breach_splinter: 0, abyss_eye: 0, legion_splinter: 0, coc_gem: 0
+      breach_splinter: 0, abyss_eye: 0, abyss_bone: 0, ancient_bone: 0, abyss_omen: 0, legion_splinter: 0, coc_gem: 0
     },
     equipped: {
       weapon: makeItem('weapon', 'magic', 1), offhand: null,
@@ -2196,7 +2274,7 @@ function migrateSave(p) {
   const curDef = {
     gold: 0, transmute: 0, alchemy: 0, chaos: 0, exalted: 0, divine: 0,
     uncut_gem: 1, jeweller_lesser: 1, jeweller_greater: 0, jeweller_perfect: 0,
-    breach_splinter: 0, abyss_eye: 0, legion_splinter: 0, coc_gem: 0
+    breach_splinter: 0, abyss_eye: 0, abyss_bone: 0, ancient_bone: 0, abyss_omen: 0, legion_splinter: 0, coc_gem: 0
   };
   p.currencies = { ...curDef, ...(p.currencies || {}) };
   let existingCoC = 0;
@@ -2364,8 +2442,13 @@ const ITEM_AFFIX_POOL = [
   { stat:'manaOnKill', min:4,  max:12, scaleIlvl:true,  slots:['weapon','offhand','helm','ring1','ring2','amulet'] },
   { stat:'hpRegen',    min:4,  max:12, scaleIlvl:true,  slots:['helm','chest','belt','boots','ring1','ring2'] },
   { stat:'mpRegen',    min:3,  max:9,  scaleIlvl:true,  slots:['offhand','helm','ring1','ring2','amulet'] },
-  { stat:'dotMulti',   min:8,  max:24, scaleIlvl:false, slots:['weapon','offhand','gloves','amulet','ring1','ring2'] },
-  { stat:'resEff',     min:5,  max:12, scaleIlvl:false, slots:['helm','amulet','offhand'] }
+  { stat:'dotMulti',        min:8,  max:24, scaleIlvl:false, slots:['weapon','offhand','gloves','amulet','ring1','ring2'] },
+  { stat:'resEff',          min:5,  max:12, scaleIlvl:false, slots:['helm','amulet','offhand'] },
+  { stat:'chargeDurPct',    min:12, max:30, scaleIlvl:false, slots:['belt','amulet','boots','ring1','ring2'] },
+  { stat:'powerOnCrit',     min:12, max:26, scaleIlvl:false, slots:['weapon','offhand','amulet','gloves'] },
+  { stat:'frenzyOnKill',    min:12, max:26, scaleIlvl:false, slots:['boots','gloves','ring1','ring2','weapon'] },
+  { stat:'frenzyOnShatter', min:20, max:42, scaleIlvl:false, slots:['weapon','gloves','ring1','ring2'] },
+  { stat:'endOnHit',        min:10, max:24, scaleIlvl:false, slots:['chest','belt','helm','amulet'] }
 ];
 
 function computeBaseStatSpec(slot, rarity, ilvl) {
@@ -2406,6 +2489,9 @@ function rebuildItemStats(it) {
   if (it.baseStat && it.baseStat.stat) st[it.baseStat.stat] = (st[it.baseStat.stat] || 0) + it.baseStat.val;
   if (Array.isArray(it.mods)) {
     it.mods.forEach(m => { if (m && m.stat) st[m.stat] = (st[m.stat] || 0) + m.val; });
+  }
+  if (it.desecratedMod && it.desecratedMod.stat) {
+    st[it.desecratedMod.stat] = (st[it.desecratedMod.stat] || 0) + it.desecratedMod.val;
   }
   it.stats = st;
 }
@@ -2512,7 +2598,7 @@ function getPlayerStats() {
   let dotMulti = 0, projChain = 0, projFork = 0, explodePct = 0, resEff = 0;
   let maxRes = 75, armorPct = 0, evaPct = 0, sulphurGround = false;
   let maxEnd = 3, maxFrenzy = 3, maxPower = 3, chargeDurPct = 0, elemDr = 0;
-  let endOnHit = 0, endOnKill = 0, frenzyOnKill = 0, frenzyOnHit = 0, powerOnCrit = 0, powerOnKill = 0;
+  let endOnHit = 0, endOnKill = 0, frenzyOnKill = 0, frenzyOnHit = 0, frenzyOnShatter = 0, powerOnCrit = 0, powerOnKill = 0;
   const keystones = new Set(), uniques = new Set(), activeAuras = new Set();
 
   EQUIP_SLOTS.forEach(s => {
@@ -2528,6 +2614,9 @@ function getPlayerStats() {
     extraProj+=x.extraProj||0; projChain+=x.projChain||0; projFork+=x.projFork||0;
     explodePct+=x.explodePct||0; resEff+=x.resEff||0; physDr+=x.physDr||0;
     maxEnd+=x.maxEnd||0; maxFrenzy+=x.maxFrenzy||0; maxPower+=x.maxPower||0;
+    chargeDurPct+=x.chargeDurPct||0; endOnHit+=x.endOnHit||0; endOnKill+=x.endOnKill||0;
+    frenzyOnKill+=x.frenzyOnKill||0; frenzyOnHit+=x.frenzyOnHit||0; frenzyOnShatter+=x.frenzyOnShatter||0;
+    powerOnCrit+=x.powerOnCrit||0; powerOnKill+=x.powerOnKill||0;
     if (it.fx === 'mageblood') {
       normalizeItem(it);
       const mb = getMagebloodSummary(it).stats;
@@ -2553,7 +2642,7 @@ function getPlayerStats() {
     projChain+=x.projChain||0; projFork+=x.projFork||0; explodePct+=x.explodePct||0; resEff+=x.resEff||0;
     maxEnd+=x.maxEnd||0; maxFrenzy+=x.maxFrenzy||0; maxPower+=x.maxPower||0;
     chargeDurPct+=x.chargeDurPct||0; endOnHit+=x.endOnHit||0; endOnKill+=x.endOnKill||0;
-    frenzyOnKill+=x.frenzyOnKill||0; frenzyOnHit+=x.frenzyOnHit||0;
+    frenzyOnKill+=x.frenzyOnKill||0; frenzyOnHit+=x.frenzyOnHit||0; frenzyOnShatter+=x.frenzyOnShatter||0;
     powerOnCrit+=x.powerOnCrit||0; powerOnKill+=x.powerOnKill||0;
     if (x.keystone) keystones.add(x.keystone);
   });
@@ -2659,7 +2748,7 @@ function getPlayerStats() {
   return {
     maxHp, maxEs, maxMp, effectiveMaxMp, reservedMpPct, physDr: Math.min(75, physDr), elemDr: Math.min(75, elemDr),
     maxEnd, maxFrenzy, maxPower, effEnd, effFrenzy, effPower, chargeDurPct,
-    endOnHit, endOnKill, frenzyOnKill, frenzyOnHit, powerOnCrit, powerOnKill,
+    endOnHit, endOnKill, frenzyOnKill, frenzyOnHit, frenzyOnShatter, powerOnCrit, powerOnKill,
     esRechargeMult, purityImmune, activeAuras, maxRes, sulphurGround,
     dmg:finalDmg, crit:finalCrit, critMulti, speed, spdMult, leech, extraProj, projChain, projFork, explodePct, resEff,
     lifeOnKill, manaOnKill, esOnKill, hpRegen, mpRegen, dotMulti,
@@ -2749,9 +2838,10 @@ function enterHideout() {
 
   const cx = Math.floor(HIDEOUT_TILES/2)*TILE_SIZE + 32, cy = Math.floor(HIDEOUT_TILES/2)*TILE_SIZE + 32;
   runtime.props.push(
-    { type:'map_device', x:cx, y:cy-115, label:'Map Device [M]' },
-    { type:'vendor',     x:cx-220, y:cy-25, label:'Vendor Shop [V]' },
-    { type:'dummy',      x:cx+220, y:cy-25, label:'Target Dummy', hitShake:0 },
+    { type:'map_device',    x:cx,     y:cy-115, label:'Map Device [M]' },
+    { type:'vendor',        x:cx-220, y:cy-25,  label:'Vendor Shop [V]' },
+    { type:'well_of_souls', x:cx-220, y:cy+120, label:'Well of Souls [Desecrate]' },
+    { type:'dummy',         x:cx+220, y:cy-25,  label:'Target Dummy', hitShake:0 },
     { type:'brazier',    x:cx-125, y:cy-155, seed:11, color:'#f59e0b' },
     { type:'brazier',    x:cx+125, y:cy-155, seed:23, color:'#f59e0b' },
     { type:'brazier',    x:cx-285, y:cy+85,  seed:37, color:'#f59e0b' },
@@ -2951,9 +3041,31 @@ function generateEndgameMap(biome, tier, mods) {
       }
       pts.push({ x: px, y: py });
     }
+    const abId = i + 1;
+    // Tag nearby biome packs as Abyss-Influenced so slaying them feeds Souls into this Fissure Pit
+    let fedTags = 0;
+    runtime.enemies.forEach(en => {
+      if (fedTags >= 10 || en.isBoss || en.ritualGuardId || en.abyssInfluenced) return;
+      if (Math.hypot(en.x - ax, en.y - ay) < 520) {
+        en.abyssInfluenced = true;
+        en.abyssFeedId = abId;
+        fedTags++;
+      }
+    });
+    for (let g = 0; g < 4; g++) {
+      const a = (g / 4) * Math.PI * 2 + 0.3, gx = ax + Math.cos(a) * 85, gy = ay + Math.sin(a) * 85;
+      if (!isWalkable(gx, gy)) continue;
+      runtime.enemies.push({
+        id: 800000 + abId * 20 + g, type: 'stalker', name: 'Abyss-Touched Herald', rarity: g === 0 ? 'magic' : 'normal',
+        isBoss: false, ranged: false, x: gx, y: gy, r: 15, hp: baseHp * (g === 0 ? 1.9 : 1.15), maxHp: baseHp * (g === 0 ? 1.9 : 1.15),
+        es: 0, maxEs: 0, dmg: baseDmg, speed: 108 * spdMult, atkCd: 0.4, mods: [], soulStacks: 0, modTimer: 2,
+        burn:0, chill:0, shock:0, poison:0, bleed:0, hitFlash:0, abyssInfluenced: true, abyssFeedId: abId
+      });
+    }
     runtime.leagues.abysses.push({
-      id: i + 1, x: ax, y: ay, headX: ax, headY: ay,
+      id: abId, x: ax, y: ay, headX: ax, headY: ay,
       pts, pitIdx: 0, state: 'dormant', trail: [{ x: ax, y: ay }],
+      soulsFed: 0, empoweredLevel: 0,
       waveSpawned: false, pitWave: 0, trove: null, depthsPortal: null, blessedPets: [], dropMult: 1
     });
   }
@@ -3471,7 +3583,7 @@ function gainCharge(type, count = 1) {
 
 function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCombo=false, isTriggered=false) {
   const st = getPlayerStats();
-  const critChance = st.crit + (supps.includes('crit') ? 6 : 0) + (supps.includes('inspiration') ? 3 : 0);
+  const critChance = st.crit + (supps.includes('crit') ? 6 : 0) + (supps.includes('inspiration') ? 3 : 0) + (supps.includes('pcoc') ? 10 : 0);
   const critMulti = (st.critMulti + (supps.includes('crit') ? 30 : 0)) / 100;
   const isCrit = Math.random()*100 < critChance;
   let dmg = rawDmg * (0.9 + Math.random()*0.2) * (isCrit ? critMulti : 1);
@@ -3490,11 +3602,16 @@ function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCombo=fal
 
   if (isCrit && st.keystones.has('eo')) runtime.player.eoTimer = 6.0;
   if (!e.isDummy && !e.inStasis && (runtime.player.chargeGenCd || 0) <= 0) {
-    if (isCrit && Math.random() < Math.min(0.85, 0.22 + (st.powerOnCrit || 0) / 100)) {
+    const pCritChance = (st.powerOnCrit || 0) + (supps.includes('pcoc') ? 40 : 0);
+    const eHitChance = (st.endOnHit || 0) + (supps.includes('ecom') ? 28 : 0);
+    if (isCrit && pCritChance > 0 && Math.random() < Math.min(0.95, pCritChance / 100)) {
       gainCharge('power', 1);
       runtime.player.chargeGenCd = 0.20;
-    } else if ((st.frenzyOnHit || 0) > 0 && Math.random() < (st.frenzyOnHit / 100)) {
+    } else if ((st.frenzyOnHit || 0) > 0 && Math.random() < Math.min(0.95, st.frenzyOnHit / 100)) {
       gainCharge('frenzy', 1);
+      runtime.player.chargeGenCd = 0.25;
+    } else if (eHitChance > 0 && Math.random() < Math.min(0.95, eHitChance / 100)) {
+      gainCharge('end', 1);
       runtime.player.chargeGenCd = 0.25;
     }
   }
@@ -3536,6 +3653,8 @@ function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCombo=fal
     runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:130, life:0.25, maxLife:0.25, color:'#7dd3fc' });
     hitEnemiesInRadius(e.x, e.y, 130, rawDmg*0.9, 'cold', [], null, false, true);
     audio.playShatter();
+    const shFrenzy = (st.frenzyOnShatter || 0) + (supps.includes('fcos') ? 55 : 0);
+    if (shFrenzy > 0 && Math.random() < Math.min(1, shFrenzy / 100)) gainCharge('frenzy', 1);
   }
   if (canCombo && wasShocked && (elem === 'light' || isCrit)) {
     e.shock = 0;
@@ -3609,6 +3728,7 @@ function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCombo=fal
 
   spawnFloater(e.x + (Math.random()-0.5)*16, e.y - 20, Math.round(dmg), isCrit ? '#facc15' : '#f1f5f9', isCrit);
   spawnParticles(e.x, e.y, isCrit ? '#facc15' : '#ef4444', isCrit ? 5 : 2);
+  e._lastSupps = supps;
   if (e.hp <= 0) killEnemy(e);
 }
 
@@ -3682,8 +3802,10 @@ function killEnemy(e) {
     p.soulHarvStacks = Math.min(10, (p.soulHarvStacks || 0) + 1);
     p.soulHarvT = 6.0;
   }
-  if (Math.random() < (0.15 + (st.frenzyOnKill || 0) / 100)) gainCharge('frenzy', 1);
-  if (Math.random() < (0.10 + (st.endOnKill || 0) / 100)) gainCharge('end', 1);
+  const fKillChance = (st.frenzyOnKill || 0) + (e._lastSupps && e._lastSupps.includes('fcos') ? 25 : 0);
+  const eKillChance = (st.endOnKill || 0) + (e._lastSupps && e._lastSupps.includes('ecom') ? 22 : 0);
+  if (fKillChance > 0 && Math.random() < (fKillChance / 100)) gainCharge('frenzy', 1);
+  if (eKillChance > 0 && Math.random() < (eKillChance / 100)) gainCharge('end', 1);
   if ((st.powerOnKill || 0) > 0 && Math.random() < (st.powerOnKill / 100)) gainCharge('power', 1);
 
   // Passive Explode on Kill / Profane Bloom Keystone
@@ -3755,7 +3877,7 @@ function killEnemy(e) {
   const xpScale = 1 + (runtime.monsterLevel - 1) * 0.14;
   let baseXp = e.isBoss ? 145 : e.isLeagueBoss ? 85 : e.rarity==='rare' ? 24 : e.rarity==='magic' ? 9 : 4.5;
   if (e.isAbyss) baseXp *= (1 + (lb.abyssXp || 0) + (e.isLeagueBoss && lb.abyssApex ? 1.5 : 0));
-  gainXp(Math.max(1, Math.round(baseXp * 1.5 * xpScale * (1 + (pb.xpBonus || 0)))));
+  gainXp(Math.max(1, Math.round(baseXp * 3.0 * xpScale * (1 + (pb.xpBonus || 0)))));
 
   // Nerfed (~1/5th) Loot Rolls + IIQ/IIR + Mechanic-Scoped 2x/3x Pactspirit Drop Multiplier
   let extraIiq = 0, extraIir = 0;
@@ -3792,7 +3914,7 @@ const LOOT_FILTERS = {
   uber_strict: { id:'uber_strict', label:'UBER',     cls:'text-fuchsia-300', desc:'Endgame Uber Strict: T4+ Rares, T0-T2 Uniques, Exalt/Divine/Greater+ Jewellers/Gems/CoC/League only' }
 };
 const VERY_STRICT_HIDE_CUR = new Set(['gold', 'transmute', 'alchemy', 'chaos', 'jeweller_lesser']);
-const UBER_STRICT_SHOW_CUR = new Set(['exalted', 'divine', 'uncut_gem', 'jeweller_greater', 'jeweller_perfect', 'coc_gem', 'breach_splinter', 'abyss_eye', 'legion_splinter']);
+const UBER_STRICT_SHOW_CUR = new Set(['exalted', 'divine', 'uncut_gem', 'jeweller_greater', 'jeweller_perfect', 'coc_gem', 'breach_splinter', 'abyss_eye', 'abyss_bone', 'ancient_bone', 'abyss_omen', 'legion_splinter']);
 
 function passesLootFilter(entry, filterId = (typeof state !== 'undefined' && state ? state.lootFilter : 'all')) {
   if (!entry) return false;
@@ -4268,6 +4390,8 @@ function update(dt) {
       } else {
         dropLootAt(pr.x, pr.y, 1.5);
       }
+    } else if (pr.type==='abyss_chest' && !pr.opened && Math.hypot(pr.x-p.x, pr.y-p.y) < 50) {
+      openAbyssalChamberChest(pr);
     }
   });
 
@@ -4310,7 +4434,7 @@ function update(dt) {
     if (e.hitFlash > 0) e.hitFlash -= dt;
     if (e.hp <= 0) { killEnemy(e); if (runtime.enemies.length === 0) break; continue; }
 
-    // Rare Monster Active Mechanics
+    // Rare & Abyssal Monster Active Mechanics
     let berserkMult = 1;
     if (e.mods && e.mods.length) {
       if (e.mods.some(m=>m.id==='berserk') && e.hp < e.maxHp*0.5) berserkMult = 1.45;
@@ -4320,6 +4444,26 @@ function update(dt) {
         if (e.modTimer <= 0) {
           e.modTimer = 3.5;
           runtime.effects.push({ type:'telegraph', x:p.x, y:p.y, r:65, life:0.9, maxLife:0.9, dmg:e.dmg*1.2 });
+        }
+      }
+    }
+    if (e.abyssMods && e.abyssMods.length) {
+      if (e.abyssMods.some(m => m.id === 'abyss_soul_eater') && e.soulStacks > 0) {
+        berserkMult += Math.min(0.45, e.soulStacks * 0.05);
+      }
+      e.abyssCd = (e.abyssCd ?? 2.4) - dt;
+      if (e.abyssCd <= 0 && dist < 380) {
+        if (e.abyssMods.some(m => m.id === 'lightless_nova')) {
+          e.abyssCd = 4.2;
+          runtime.effects.push({ type:'telegraph', x:e.x, y:e.y, r:88, life:0.85, maxLife:0.85, dmg:e.dmg*1.15, color:'#4ade80' });
+        } else if (e.abyssMods.some(m => m.id === 'stygian_barrage')) {
+          e.abyssCd = 3.4;
+          const baseA = Math.atan2(dy, dx);
+          const vId = ++runtime._volleySeq;
+          for (let k = 0; k < 5; k++) {
+            const a = baseA + (k - 2) * 0.28;
+            runtime.enemyProjs.push({ x:e.x, y:e.y, vx:Math.cos(a)*310, vy:Math.sin(a)*310, dmg:e.dmg*0.85, life:1.7, color:'#4ade80', r:5.5, volleyId:vId });
+          }
         }
       }
     }
@@ -4579,7 +4723,7 @@ function damagePlayer(rawDmg, isDot=false) {
   let dmg = rawDmg * (1 - effRes / 100);
   if ((st.elemDr || 0) > 0) dmg *= (1 - Math.min(75, st.elemDr) / 100);
   if (!isDot) {
-    if (Math.random() < (0.15 + (st.endOnHit || 0) / 100)) gainCharge('end', 1);
+    if ((st.endOnHit || 0) > 0 && Math.random() < (st.endOnHit / 100)) gainCharge('end', 1);
     const armorDr = st.armor > 0 ? Math.min(0.65, st.armor / (st.armor + 4 * Math.max(20, rawDmg) + 250)) : 0;
     const totalPhysDr = Math.min(0.75, armorDr + (st.physDr || 0) / 100);
     if (totalPhysDr > 0) dmg *= (1 - totalPhysDr);
@@ -4609,7 +4753,17 @@ function damagePlayer(rawDmg, isDot=false) {
     spawnFloater(p.x, p.y - 28, `-${Math.round(dmg)}`, '#ef4444', false);
   }
   if (p.hp <= 0) {
-    showLootBanner('💀 YOU DIED — RETURNING TO HIDEOUT', 'text-red-400');
+    if (runtime.inAbyssDepths && runtime.savedParentMap && runtime.depthsState) {
+      const parentAb = runtime.savedParentMap.leagues?.abysses?.find(a => a.id === runtime.depthsState.abyssId);
+      if (parentAb && parentAb.depthsPortal) {
+        parentAb.depthsPortal.locked = true;
+        parentAb.depthsPortal.entered = true;
+        parentAb.state = 'done';
+      }
+      showLootBanner('💀 SLAIN IN ABYSSAL DEPTHS — PORTAL SEALED!', 'text-red-400');
+    } else {
+      showLootBanner('💀 YOU DIED — RETURNING TO HIDEOUT', 'text-red-400');
+    }
     enterHideout();
   }
 }
@@ -5334,6 +5488,14 @@ const SpriteBank = (() => {
       paintShadedPoly(g, [[-22,-4],[22,-4],[20,18],[-20,18]], '#14532d', '#86efac', 1.7);
       paintShadedPoly(g, [[-22,-4],[-16,-18],[16,-18],[22,-4]], '#1e293b', '#4ade80', 1.6);
       g.fillStyle = '#a3e635'; g.beginPath(); g.arc(0, -4, 5, 0, Math.PI*2); g.fill();
+    } else if (type === 'well_of_souls') {
+      // PoE2 Obsidian Basin Filled with Emerald Necromantic Well-Light
+      paintShadedPoly(g, [[-28,12],[28,12],[34,26],[-34,26]], '#1e293b', '#4ade80', 1.7);
+      paintShadedPoly(g, [[-22,-8],[22,-8],[26,14],[-26,14]], '#0f172a', '#22c55e', 1.6);
+      const wg = g.createRadialGradient(0, -6, 2, 0, -6, 18);
+      wg.addColorStop(0, '#ecfccb'); wg.addColorStop(0.55, '#4ade80'); wg.addColorStop(1, '#052e16');
+      g.fillStyle = wg; g.beginPath(); g.ellipse(0, -6, 18, 8, 0, 0, Math.PI*2); g.fill();
+      paintShadedPoly(g, [[-8,-34],[0,-42],[8,-34],[6,-18],[-6,-18]], '#a3e635', '#090b10', 1.4);
     } else if (type === 'ritual_altar') {
       // Tall blood-stained obsidian skull-and-rune totem
       paintShadedPoly(g, [[-20,16],[20,16],[26,28],[-26,28]], '#27272a', '#fb7185', 1.6);
@@ -5673,6 +5835,7 @@ const Engine3D = {
   heroRig: null,
   heroClassId: null,
   heroPets: [],
+  chargeOrbs: [],
   dirLight: null,
   rimLight: null,
   playerLight: null,
@@ -5994,6 +6157,17 @@ const Engine3D = {
         this.heroPets.push({ grp: petGrp, orb });
       }
     }
+    if (!this.chargeOrbs.length) {
+      for (let i = 0; i < 18; i++) {
+        const orb = new THREE.Mesh(
+          new THREE.OctahedronGeometry(4.2, 1),
+          new THREE.MeshBasicMaterial({ color: '#ef4444' })
+        );
+        orb.visible = false;
+        this.dynGroup.add(orb);
+        this.chargeOrbs.push(orb);
+      }
+    }
   },
 
   rebuildLevel() {
@@ -6065,6 +6239,18 @@ const Engine3D = {
         const canopy = new THREE.Mesh(new THREE.ConeGeometry(34, 18, 4), new THREE.MeshStandardMaterial({ color: '#b45309', roughness: 0.6 }));
         canopy.position.y = 36; canopy.rotation.y = Math.PI / 4; grp.add(canopy);
         this.propObjs.push({ pr, grp });
+      } else if (pr.type === 'well_of_souls') {
+        const basin = new THREE.Mesh(new THREE.CylinderGeometry(28, 34, 16, 12), new THREE.MeshStandardMaterial({ color: '#0f172a', metalness: 0.65, roughness: 0.35 }));
+        basin.position.y = 8; basin.castShadow = true; grp.add(basin);
+        const pool = new THREE.Mesh(new THREE.CylinderGeometry(22, 22, 2, 16), new THREE.MeshBasicMaterial({ color: '#4ade80' }));
+        pool.position.y = 16; grp.add(pool);
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(20, 2.2, 8, 24), new THREE.MeshStandardMaterial({ color: '#a3e635', emissive: '#22c55e', emissiveIntensity: 1.0 }));
+        ring.position.y = 30; grp.add(ring);
+        this.propObjs.push({ pr, grp, spin: ring });
+      } else if (pr.type === 'abyss_chest') {
+        const box = new THREE.Mesh(new THREE.BoxGeometry(24, 16, 18), new THREE.MeshStandardMaterial({ color: '#14532d', emissive: '#166534', emissiveIntensity: 0.45, metalness: 0.55, roughness: 0.35 }));
+        box.position.y = 8; box.castShadow = true; grp.add(box);
+        this.propObjs.push({ pr, grp, box });
       } else if (pr.type === 'dummy') {
         const post = new THREE.Mesh(new THREE.CylinderGeometry(8, 10, 40, 8), new THREE.MeshStandardMaterial({ color: '#9a3412', roughness: 0.6 }));
         post.position.y = 20; post.castShadow = true; grp.add(post);
@@ -6137,6 +6323,21 @@ const Engine3D = {
       const ang = t * 1.45 + (idx / Math.max(1, activePets.length)) * Math.PI * 2;
       slot.grp.position.set(p.x + Math.cos(ang) * 44, 34 + Math.sin(t * 4 + idx) * 4, p.y + Math.sin(ang) * 44);
       slot.grp.rotation.y = t * 2.2;
+    });
+
+    const stC = getPlayerStats();
+    const cColors = [];
+    for (let i = 0; i < (stC.effEnd || 0); i++) cColors.push('#ef4444');
+    for (let i = 0; i < (stC.effFrenzy || 0); i++) cColors.push('#22c55e');
+    for (let i = 0; i < (stC.effPower || 0); i++) cColors.push('#38bdf8');
+    this.chargeOrbs.forEach((orb, idx) => {
+      const col = cColors[idx];
+      if (!col) { orb.visible = false; return; }
+      orb.visible = true;
+      orb.material.color.set(col);
+      const ang = t * 2.6 + (idx / Math.max(1, cColors.length)) * Math.PI * 2;
+      orb.position.set(p.x + Math.cos(ang) * 28, 28 + Math.sin(t * 4.5 + idx) * 3.5, p.y + Math.sin(ang) * 28);
+      orb.rotation.y = t * 3.1;
     });
   },
 
@@ -6323,7 +6524,7 @@ const Engine3D = {
       if (po.spin) po.spin.rotation.y = t * 1.8;
       if (po.spin2) po.spin2.rotation.z = -t * 2.4;
       if (po.pr.type === 'shrine' && po.crystal) po.crystal.visible = !po.pr.used;
-      if (po.pr.type === 'chest' && po.box) po.box.scale.y = po.pr.opened ? 0.55 : 1.0;
+      if ((po.pr.type === 'chest' || po.pr.type === 'abyss_chest') && po.box) po.box.scale.y = po.pr.opened ? 0.55 : 1.0;
     });
 
     // Enemies (with facing, stride/wing/halo animation & status glows)
@@ -6569,24 +6770,25 @@ const Engine3D = {
           placeRing(ab.headX, 2.6, ab.headY, headRad + Math.sin(t * 6) * 4, '#86efac', 0.90);
         }
         if (ab.trove && !ab.trove.opened && Math.hypot(ab.trove.x - p.x, ab.trove.y - p.y) < 1100) {
+          const cMeta = (ab.trove.chestType && ABYSS_CHEST_TYPES[ab.trove.chestType]) || ABYSS_CHEST_TYPES.trove;
           placeDisc(ab.trove.x, 2.2, ab.trove.y, 34, '#65a30d', 0.44);
-          placeRing(ab.trove.x, 2.6, ab.trove.y, 38, '#a3e635', 0.95);
-          const boxM = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(unitBoxGeo, new THREE.MeshBasicMaterial({ color: '#a3e635' })));
+          placeRing(ab.trove.x, 2.6, ab.trove.y, 38, cMeta.color, 0.95);
+          const boxM = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(unitBoxGeo, new THREE.MeshBasicMaterial({ color: cMeta.color })));
           boxM.geometry = unitBoxGeo;
           boxM.rotation.set(0, 0.4, 0);
           boxM.scale.set(22, 16, 16);
           boxM.position.set(ab.trove.x, 10, ab.trove.y);
           boxM.material.color.set('#4d7c0f');
-          const gemTop = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(crystalGeo, new THREE.MeshBasicMaterial({ color: '#a3e635' })));
+          const gemTop = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(crystalGeo, new THREE.MeshBasicMaterial({ color: cMeta.color })));
           gemTop.geometry = crystalGeo;
           gemTop.rotation.set(0, t * 2.2, 0);
           gemTop.scale.set(0.8, 1.2, 0.8);
           gemTop.position.set(ab.trove.x, 28 + Math.sin(t * 4) * 3, ab.trove.y);
-          gemTop.material.color.set('#bef264');
-          const tBeam = this._ensurePoolMesh(this.beamMeshes, bCursor++, () => new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: '#a3e635', transparent: true, opacity: 0.48, side: THREE.DoubleSide })));
+          gemTop.material.color.set(cMeta.color);
+          const tBeam = this._ensurePoolMesh(this.beamMeshes, bCursor++, () => new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: cMeta.color, transparent: true, opacity: 0.48, side: THREE.DoubleSide })));
           tBeam.scale.set(1.15, 130, 1.15);
           tBeam.position.set(ab.trove.x, 65, ab.trove.y);
-          tBeam.material.color.set('#a3e635');
+          tBeam.material.color.set(cMeta.color);
         }
         if (ab.depthsPortal && !ab.depthsPortal.entered && Math.hypot(ab.depthsPortal.x - p.x, ab.depthsPortal.y - p.y) < cullR + 150) {
           const dp = ab.depthsPortal;
@@ -6809,8 +7011,11 @@ function render() {
       });
       runtime.leagues.abysses.forEach(ab => {
         if (ab.state === 'dormant') { const s = worldToScreen(ab.headX, ab.headY, 42); drawWorldLabel(s.x, s.y, '🟢 Abyssal Crack (Approach)', '#4ade80'); }
-        if (ab.depthsPortal && !ab.depthsPortal.entered) { const s = worldToScreen(ab.depthsPortal.x, ab.depthsPortal.y, 50); drawWorldLabel(s.x, s.y, '🌀 ABYSSAL DEPTHS (Click / [F])', '#34d399'); }
-        if (ab.trove && !ab.trove.opened) { const s = worldToScreen(ab.trove.x, ab.trove.y, 46); drawWorldLabel(s.x, s.y, '🟢 Abyssal Trove (Click)', '#a3e635'); }
+        if (ab.depthsPortal && !ab.depthsPortal.entered && !ab.depthsPortal.locked) { const s = worldToScreen(ab.depthsPortal.x, ab.depthsPortal.y, 50); drawWorldLabel(s.x, s.y, '🌀 ABYSSAL DEPTHS (Click / [F])', '#34d399'); }
+        if (ab.trove && !ab.trove.opened) {
+          const cm = (ab.trove.chestType && ABYSS_CHEST_TYPES[ab.trove.chestType]) || ABYSS_CHEST_TYPES.trove;
+          const s = worldToScreen(ab.trove.x, ab.trove.y, 46); drawWorldLabel(s.x, s.y, `${cm.icon} ${cm.name} (Click)`, cm.color);
+        }
       });
       runtime.leagues.rituals.forEach(rt => {
         const s = worldToScreen(rt.x, rt.y, 54);
@@ -6845,6 +7050,13 @@ function render() {
       [runtime.depthsState.entrancePortal, runtime.depthsState.exitPortal].filter(Boolean).forEach(pt => {
         const s = worldToScreen(pt.x, pt.y, 52);
         drawWorldLabel(s.x, s.y, '🌀 Return to Map (Click / [F] / [T])', '#38bdf8');
+      });
+      runtime.props.forEach(pr => {
+        if (pr.type === 'abyss_chest' && !pr.opened) {
+          const cm = (pr.chestType && ABYSS_CHEST_TYPES[pr.chestType]) || ABYSS_CHEST_TYPES.trove;
+          const s = worldToScreen(pr.x, pr.y, 44);
+          drawWorldLabel(s.x, s.y, `${cm.icon} ${cm.name} (Click)`, cm.color);
+        }
       });
     }
     const overlayCull = Math.max(950, Math.round(980 / (runtime.cam.zoom || 1)));
@@ -6974,12 +7186,13 @@ function render() {
         if (ab.state === 'dormant') drawWorldLabel(ab.headX, ab.headY - 36, 'Abyssal Crack (Approach)', '#4ade80');
       }
       if (ab.trove && !ab.trove.opened) {
-        ctx.drawImage(SpriteBank.getGlow('#a3e635', 0.55, 128), ab.trove.x-64, ab.trove.y-64);
+        const cm = (ab.trove.chestType && ABYSS_CHEST_TYPES[ab.trove.chestType]) || ABYSS_CHEST_TYPES.trove;
+        ctx.drawImage(SpriteBank.getGlow(cm.color, 0.55, 128), ab.trove.x-64, ab.trove.y-64);
         const sp = SpriteBank.getProp('abyss_trove');
         ctx.drawImage(sp, ab.trove.x - sp.width/2, ab.trove.y - sp.height/2);
-        drawWorldLabel(ab.trove.x, ab.trove.y - 38, 'Abyssal Trove (Touch/Click)', '#a3e635');
+        drawWorldLabel(ab.trove.x, ab.trove.y - 38, `${cm.icon} ${cm.name} (Touch/Click)`, cm.color);
       }
-      if (ab.depthsPortal && !ab.depthsPortal.entered) {
+      if (ab.depthsPortal && !ab.depthsPortal.entered && !ab.depthsPortal.locked) {
         ctx.drawImage(SpriteBank.getGlow('#34d399', 0.72, 160), ab.depthsPortal.x-80, ab.depthsPortal.y-80);
         ctx.save(); ctx.translate(ab.depthsPortal.x, ab.depthsPortal.y);
         for (let ring=0; ring<3; ring++) {
@@ -7081,6 +7294,21 @@ function render() {
       const sp = SpriteBank.getProp('vendor');
       ctx.drawImage(sp, pr.x-sp.width/2, pr.y-sp.height/2);
       drawWorldLabel(pr.x, pr.y-48, pr.label, '#facc15');
+    } else if (pr.type === 'well_of_souls') {
+      ctx.drawImage(SpriteBank.getGlow('#4ade80', 0.42, 160), pr.x-80, pr.y-80);
+      const sp = SpriteBank.getProp('well_of_souls');
+      ctx.drawImage(sp, pr.x-sp.width/2, pr.y-sp.height/2);
+      ctx.save(); ctx.translate(pr.x, pr.y - 6); ctx.rotate(t * 1.4);
+      ctx.strokeStyle = '#a3e635'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI*1.3); ctx.stroke();
+      ctx.restore();
+      drawWorldLabel(pr.x, pr.y-52, pr.label, '#4ade80');
+    } else if (pr.type === 'abyss_chest') {
+      const cm = (pr.chestType && ABYSS_CHEST_TYPES[pr.chestType]) || ABYSS_CHEST_TYPES.trove;
+      if (!pr.opened) ctx.drawImage(SpriteBank.getGlow(cm.color, 0.45, 110), pr.x-55, pr.y-55);
+      const sp = SpriteBank.getProp(pr.opened ? 'chest_open' : 'abyss_trove');
+      ctx.drawImage(sp, pr.x-sp.width/2, pr.y-sp.height/2);
+      if (!pr.opened) drawWorldLabel(pr.x, pr.y-36, `${cm.icon} ${cm.name}`, cm.color);
     } else if (pr.type === 'dummy') {
       const shakeX = pr.hitShake > 0 ? Math.sin(t*65)*4 : 0;
       ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.ellipse(pr.x, pr.y+30, 24, 9, 0, 0, Math.PI*2); ctx.fill();
@@ -7463,6 +7691,9 @@ const MINIMAP_CUR_COLORS = {
   uncut_gem:        { shape:'circle', color:'#38bdf8', r:4.0 },
   chaos:            { shape:'circle', color:'#facc15', r:3.8 },
   abyss_eye:        { shape:'circle', color:'#4ade80', r:3.8 },
+  abyss_bone:       { shape:'circle', color:'#a3e635', r:4.0 },
+  ancient_bone:     { shape:'star',   color:'#bef264', r:6 },
+  abyss_omen:       { shape:'circle', color:'#34d399', r:4.5 },
   breach_splinter:  { shape:'circle', color:'#c084fc', r:3.6 },
   legion_splinter:  { shape:'circle', color:'#f59e0b', r:3.8 },
   jeweller_lesser:  { shape:'circle', color:'#e2e8f0', r:3.6 },
@@ -8279,6 +8510,59 @@ function craftItem(orb) {
   return true;
 }
 
+function rollDesecratedChoices(it, isAncient = false) {
+  const existingStats = new Set([it.baseStat?.stat, ...(it.mods || []).map(m => m.stat)]);
+  let pool = DESECRATED_MOD_POOL.filter(m => !existingStats.has(m.stat));
+  if (pool.length < 3) pool = [...DESECRATED_MOD_POOL];
+  const picked = [...pool].sort(() => Math.random() - 0.5).slice(0, 3);
+  return picked.map(tpl => {
+    const min = isAncient ? Math.min(tpl.max, Math.ceil((tpl.min + tpl.max) * 0.52)) : tpl.min;
+    const max = tpl.max;
+    const val = min + Math.floor(Math.random() * (max - min + 1));
+    return { stat: tpl.stat, min, max, val, desecrated: true, title: tpl.label };
+  });
+}
+
+function desecrateItem(useAncient = false) {
+  const it = getCraftTargetItem();
+  if (!it || it.rarity !== 'rare' || it.desecratedMod || it.desecratedPending) return false;
+  const curKey = useAncient ? 'ancient_bone' : 'abyss_bone';
+  if ((state.currencies?.[curKey] || 0) < 1) return false;
+  state.currencies[curKey]--;
+  it.desecratedPending = { isAncient: !!useAncient, choices: rollDesecratedChoices(it, !!useAncient) };
+  audio?.playAbyssCrack?.();
+  audio?.playDrop?.(4);
+  showLootBanner('🦴 ITEM DESECRATED! Reveal 1 of 3 modifiers at the Well of Souls.', 'text-emerald-300');
+  updateHUD(); renderInvModal(); saveGame();
+  return true;
+}
+
+function rerollDesecratedChoices() {
+  const it = getCraftTargetItem();
+  if (!it || !it.desecratedPending || (state.currencies?.abyss_omen || 0) < 1) return false;
+  state.currencies.abyss_omen--;
+  it.desecratedPending.choices = rollDesecratedChoices(it, !!it.desecratedPending.isAncient);
+  it.desecratedPending.echoed = true;
+  audio?.playDrop?.(4);
+  showLootBanner('🌘 OMEN OF ABYSSAL ECHOES: Revealed choices rerolled!', 'text-teal-300');
+  updateHUD(); renderInvModal(); saveGame();
+  return true;
+}
+
+function revealDesecratedMod(choiceIdx = 0) {
+  const it = getCraftTargetItem();
+  if (!it || !it.desecratedPending || !Array.isArray(it.desecratedPending.choices)) return false;
+  const chosen = it.desecratedPending.choices[choiceIdx];
+  if (!chosen) return false;
+  it.desecratedMod = { ...chosen, desecrated: true };
+  delete it.desecratedPending;
+  rebuildItemStats(it);
+  audio?.playDrop?.(5);
+  showLootBanner(`✨ WELL OF SOULS: Revealed +${it.desecratedMod.val} ${STAT_META[it.desecratedMod.stat]?.short || it.desecratedMod.stat}!`, 'text-emerald-300');
+  updateHUD(); renderInvModal(); saveGame();
+  return true;
+}
+
 function renderCraftBench() {
   const box = document.getElementById('craftBenchPanel');
   if (!box) return;
@@ -8304,7 +8588,31 @@ function renderCraftBench() {
     ? (Object.entries(it.stats || {}).slice(0, 5).map(([k,v]) => `<div>• +${v} ${STAT_META[k]?.label || k}</div>`).join('') + (it.fx === 'mageblood' ? renderMagebloodLegacyHtml(it) : ''))
     : ([...(it.baseStat ? [it.baseStat] : []), ...(it.mods || [])]).map((m, mi) =>
         `<div class="${mi===0?'text-slate-200 font-semibold':'text-blue-200'}">• +${m.val} ${STAT_META[m.stat]?.label || m.stat} <span class="text-[9.5px] text-slate-500">(${m.min}–${m.max})</span></div>`
-      ).join('');
+      ).join('') + (it.desecratedMod ? `<div class="text-emerald-300 font-semibold">• +${it.desecratedMod.val} ${STAT_META[it.desecratedMod.stat]?.label || it.desecratedMod.stat} <span class="text-[9px] px-1 rounded bg-emerald-950/90 border border-emerald-500/50 text-emerald-300">Desecrated</span></div>` : '');
+  const canBone = it.rarity === 'rare' && !it.desecratedMod && !it.desecratedPending && (c.abyss_bone || 0) >= 1;
+  const canAncBone = it.rarity === 'rare' && !it.desecratedMod && !it.desecratedPending && (c.ancient_bone || 0) >= 1;
+  const canOmen = !!(it.desecratedPending && (c.abyss_omen || 0) >= 1);
+  const wellHtml = it.rarity === 'rare' ? `
+    <div class="mt-2 pt-2 border-t border-emerald-500/30 space-y-1.5">
+      <div class="flex items-center justify-between text-[10px]">
+        <span class="font-bold text-emerald-300">🟢 Well of Souls (Desecrate)</span>
+        <span class="font-mono text-lime-200">🦴${c.abyss_bone||0} • 💀${c.ancient_bone||0} • 🌘${c.abyss_omen||0}</span>
+      </div>
+      ${it.desecratedMod ? `<div class="text-[10px] text-emerald-300/90">✓ Revealed: <b>+${it.desecratedMod.val}${STAT_META[it.desecratedMod.stat]?.unit||''} ${STAT_META[it.desecratedMod.stat]?.short||it.desecratedMod.stat}</b></div>`
+      : it.desecratedPending ? `<div class="space-y-1">
+          <div class="flex items-center justify-between text-[10px] text-emerald-200">
+            <span>Choose 1 of 3 Desecrated Modifiers:</span>
+            <button onclick="rerollDesecratedChoices()" ${canOmen?'':'disabled'} class="arpg-btn rounded px-1.5 py-0.5 text-[9.5px] text-teal-300 font-bold">🌘 Omen Reroll (${c.abyss_omen||0})</button>
+          </div>
+          <div class="grid grid-cols-1 gap-1">
+            ${(it.desecratedPending.choices||[]).map((ch, idx) => `<button onclick="revealDesecratedMod(${idx})" class="arpg-btn rounded px-2 py-1 text-left text-[10px] text-emerald-200 hover:border-emerald-400">✨ [${ch.title||'Abyss'}] +${ch.val}${STAT_META[ch.stat]?.unit||''} ${STAT_META[ch.stat]?.label||ch.stat}</button>`).join('')}
+          </div>
+        </div>`
+      : `<div class="grid grid-cols-2 gap-1 text-[10px]">
+          <button onclick="desecrateItem(false)" ${canBone?'':'disabled'} class="arpg-btn rounded py-1 font-semibold text-lime-300">🦴 Preserved Bone (${c.abyss_bone||0})</button>
+          <button onclick="desecrateItem(true)" ${canAncBone?'':'disabled'} class="arpg-btn rounded py-1 font-semibold text-emerald-300">💀 Ancient Bone (${c.ancient_bone||0})</button>
+        </div>`}
+    </div>` : '';
   const craftTierTag = (it.rarity !== 'unique' && (it.lootTier || 1) >= 2)
     ? ` <span style="color:${LOOT_TIERS[it.lootTier].color}">T${it.lootTier}</span>`
     : '';
@@ -8327,7 +8635,8 @@ function renderCraftBench() {
       <button onclick="craftItem('chaos')"     ${canChaos?'':'disabled'} title="Reroll Rare modifiers" class="arpg-btn rounded py-1 font-semibold text-yellow-300">🟡 Chaos (${c.chaos||0})</button>
       <button onclick="craftItem('exalted')"   ${canEx?'':'disabled'}    title="Add 1 modifier to Rare (up to 6)" class="arpg-btn rounded py-1 font-semibold text-rose-300">♦️ Exalt (${c.exalted||0})</button>
       <button onclick="craftItem('divine')"    ${canDiv?'':'disabled'}   title="Reroll modifier values" class="col-span-2 arpg-btn rounded py-1 font-semibold text-amber-100">✦ Divine Roll (${c.divine||0})</button>
-    </div>`;
+    </div>
+    ${wellHtml}`;
 }
 
 function renderInvModal() {
@@ -8444,13 +8753,17 @@ function renderItemCardHtml(it, opts = {}) {
     const meta = STAT_META[k] || { label: k.toUpperCase(), unit: '', role: 'Mod' };
     const sign = v > 0 ? '+' : '';
     const isBase = (k === baseKey && entries.length > 1 && it.rarity !== 'unique');
-    const tierTag = (it.rarity === 'magic' || it.rarity === 'rare') && !isBase
+    const isDesecrated = !!(it.desecratedMod && it.desecratedMod.stat === k && it.mods && !it.mods.some(m => m.stat === k));
+    const tierTag = isDesecrated
+      ? `<span class="text-[9px] font-mono px-1 rounded bg-emerald-950/90 border border-emerald-500/60 text-emerald-300">Desecrated</span>`
+      : (it.rarity === 'magic' || it.rarity === 'rare') && !isBase
       ? `<span class="text-[9px] font-mono px-1 rounded bg-black/70 border border-slate-700 text-slate-400">${meta.role[0]}•${computeAffixTier(k, v, it.ilvl || 1)}</span>`
       : '';
-    return `<div class="flex items-center justify-between gap-2 ${isBase ? 'text-slate-100 font-semibold' : 'text-blue-200'}">
+    return `<div class="flex items-center justify-between gap-2 ${isBase ? 'text-slate-100 font-semibold' : isDesecrated ? 'text-emerald-300 font-semibold' : 'text-blue-200'}">
       <span>${sign}${v}${meta.unit} ${meta.label}</span>${tierTag}
     </div>`;
   }).join('');
+  const pendingBanner = it.desecratedPending ? `<div class="text-[10px] font-bold text-emerald-300 bg-emerald-950/60 border border-emerald-500/40 rounded px-1.5 py-0.5 mt-1">🦴 Unrevealed Desecrated Modifier (Visit Well of Souls)</div>` : '';
 
   let deltaHtml = '';
   if (compareTo !== undefined && compareTo !== null) {
@@ -8503,6 +8816,7 @@ function renderItemCardHtml(it, opts = {}) {
     </div>
     <div class="p-2.5 text-[11px] space-y-1">
       ${affixRows || '<div class="text-slate-500 italic">No explicit modifiers</div>'}
+      ${pendingBanner || ''}
       ${it.fx === 'mageblood' ? renderMagebloodLegacyHtml(it) : ''}
       ${it.affix ? `<div class="poe-divider"></div><div class="text-orange-300 font-semibold text-[11px]">★ ${it.affix}</div>` : ''}
       ${flavor ? `<div class="poe-divider"></div><div class="poe-flavor">${flavor}</div>` : ''}
@@ -9038,7 +9352,7 @@ function getLeagueBonuses(activePetIds = null) {
     breachDensity:0, breachRadius:0, breachDur:0, breachKillExt:0, breachSplinter:0, breachIir:0,
     breachHands:0, extraBreaches:0, breachGemBonus:0, breachBoss:false, breachRate:0, breachIiq:0, breachApex:false,
     abyssDensity:0, abyssXp:0, abyssPits:0, abyssTroveRolls:0, abyssEyeBonus:0, extraAbysses:0,
-    abyssJewelBonus:0, abyssSpire:false, abyssGemTrove:false, abyssApex:false,
+    abyssJewelBonus:0, abyssBoneBonus:0, abyssSpire:false, abyssGemTrove:false, abyssApex:false,
     ritualTribute:0, ritualPack:0, ritualDiscount:0, ritualFreeRerolls:0, extraRituals:0,
     ritualSlots:0, ritualBoss:false, ritualHighTier:false, ritualApex:false,
     legionDensity:0, legionDur:0, legionBreakMult:0, legionSplinter:0, legionIir:0,
@@ -9078,16 +9392,26 @@ function spawnLeagueMob(x, y, mobType, rarity, tags = {}) {
     const cnt = isBoss ? 3 : (2 + Math.floor(Math.random()*2));
     for (let m = 0; m < cnt; m++) rMods.push(pool[m]);
   }
-  const hp = baseHp * (isBoss ? 14 : isRare ? 4.2 : rarity==='magic' ? 2.0 : 1.15);
+  const abyssMods = [];
+  if (tags.isAbyss && (isRare || isBoss)) {
+    const aPool = Object.values(ABYSSAL_MODS).sort(() => Math.random() - 0.5);
+    if (isBoss) abyssMods.push(ABYSSAL_MODS.lichborn);
+    for (const am of aPool) {
+      if (abyssMods.length >= (isBoss ? 2 : 1)) break;
+      if (!abyssMods.some(x => x.id === am.id)) abyssMods.push(am);
+    }
+  }
+  const hasLichborn = abyssMods.some(m => m.id === 'lichborn');
+  const hp = baseHp * (isBoss ? 14 : isRare ? 4.2 : rarity==='magic' ? 2.0 : 1.15) * (hasLichborn ? 1.15 : 1);
   const spd = (105 + Math.random()*35) * spdMult * (isBoss ? 1.15 : 1);
   const label = tags.customName || (isRare ? `${RARE_PREFIX[Math.floor(Math.random()*RARE_PREFIX.length)]}${RARE_SUFFIX[Math.floor(Math.random()*RARE_SUFFIX.length)]} ${RARE_TITLE[Math.floor(Math.random()*RARE_TITLE.length)]}` : `${mobType.charAt(0).toUpperCase()+mobType.slice(1)}`);
   const mob = {
     id: 500000 + Math.floor(Math.random()*1000000) + runtime.enemies.length,
     type: mobType, name: label, rarity: isBoss ? 'rare' : rarity, isBoss: false,
     ranged: (mobType==='archer'||mobType==='cultist'||mobType==='weaver'),
-    x, y, r: isBoss ? 28 : isRare ? 21 : 15, hp, maxHp: hp, es: isBoss ? hp*0.2 : 0, maxEs: isBoss ? hp*0.2 : 0,
+    x, y, r: isBoss ? 28 : isRare ? 21 : 15, hp, maxHp: hp, es: (isBoss || hasLichborn) ? hp*0.22 : 0, maxEs: (isBoss || hasLichborn) ? hp*0.22 : 0,
     dmg: baseDmg * (isBoss ? 1.6 : isRare ? 1.4 : 1), speed: spd, atkCd: 0.4,
-    mods: rMods, soulStacks: 0, modTimer: 2.5,
+    mods: rMods, abyssMods, abyssCd: 1.8 + Math.random()*1.4, soulStacks: 0, modTimer: 2.5,
     burn:0, chill:0, shock:0, poison:0, bleed:0, hitFlash:0,
     ...tags
   };
@@ -9113,11 +9437,14 @@ function recordLeagueQuestProgress(leagueKey, statKey, val = 1, mode = 'add') {
     if ((state.leagueStats[q.stat] || 0) >= q.target) {
       state.completedLeagueQuests.push(q.id);
       newlyDone++;
-      if (spent + (state.leaguePoints[leagueKey] || 0) < maxTotal) {
-        state.leaguePoints[leagueKey] = (state.leaguePoints[leagueKey] || 0) + 1;
+      const qPts = q.pts || 1;
+      const roomLeft = Math.max(0, maxTotal - (spent + (state.leaguePoints[leagueKey] || 0)));
+      const gained = Math.min(qPts, roomLeft);
+      if (gained > 0) {
+        state.leaguePoints[leagueKey] = (state.leaguePoints[leagueKey] || 0) + gained;
       }
       audio?.playDrop?.(4);
-      showLootBanner(`🏆 QUEST COMPLETE: ${q.title} (+1 ${leagueKey.toUpperCase()} Point [L])`, 'text-amber-300');
+      showLootBanner(`🏆 QUEST COMPLETE: ${q.title} (+${gained || qPts} ${leagueKey.toUpperCase()} Pt${(gained||qPts)>1?'s':''} [L])`, 'text-amber-300');
     }
   });
   return newlyDone;
@@ -9373,8 +9700,39 @@ function onLeagueEnemyKilled(e) {
     recordLeagueQuestProgress('breach', 'breachKills', 1);
     if (e.isLeagueBoss) recordLeagueQuestProgress('breach', 'breachBosses', 1);
   }
+  if (e.abyssInfluenced && e.abyssFeedId) {
+    const abFeed = runtime.leagues?.abysses?.find(a => a.id === e.abyssFeedId);
+    if (abFeed && abFeed.state !== 'done') {
+      abFeed.soulsFed = (abFeed.soulsFed || 0) + 1;
+      const prevEmp = abFeed.empoweredLevel || 0;
+      abFeed.empoweredLevel = Math.min(4, Math.floor(abFeed.soulsFed / 3));
+      runtime.effects.push({ type:'beam', x1:e.x, y1:e.y, x2:abFeed.headX, y2:abFeed.headY, life:0.35, maxLife:0.35, color:'#4ade80' });
+      if (abFeed.empoweredLevel > prevEmp) {
+        spawnFloater(abFeed.headX, abFeed.headY - 38, `🟢 PIT EMPOWERED Lv.${abFeed.empoweredLevel}!`, '#4ade80', true);
+      }
+    }
+  }
   if (e.isAbyss && !e.isAbyssBoss) {
     recordLeagueQuestProgress('abyss', 'abyssKills', 1);
+    runtime.enemies.forEach(en => {
+      if (!en.dead && en !== e && en.isAbyss && en.abyssMods?.some(m => m.id === 'abyss_soul_eater') && Math.hypot(en.x - e.x, en.y - e.y) < 260) {
+        en.soulStacks = Math.min(8, (en.soulStacks || 0) + 1);
+      }
+    });
+    if (e.rarity === 'rare' || e.isLeagueBoss) {
+      const abParent = runtime.leagues?.abysses?.find(a => a.id === e.abyssId);
+      const abPets = runtime.inAbyssDepths ? (runtime.depthsState?.blessedPets || []) : (abParent?.blessedPets || []);
+      const dm = Math.max(1, runtime.inAbyssDepths ? (runtime.depthsState?.dropMult || 1) : (abParent?.dropMult || 1));
+      const abLb = getLeagueBonuses(abPets);
+      const isLich = e.abyssMods?.some(m => m.id === 'lichborn') || e.isLeagueBoss;
+      const boneChance = Math.min(0.90, (isLich ? 0.55 : 0.30) * (1 + (abLb.abyssBoneBonus || 0)));
+      if (Math.random() < boneChance) {
+        const bCid = (isLich && Math.random() < 0.25) ? 'ancient_bone' : 'abyss_bone';
+        audio?.playDrop?.(CURRENCIES[bCid].tier);
+        runtime.groundLoot.push({ kind:'currency', curId:bCid, amt:dm, x:e.x, y:e.y, tx:e.x+(Math.random()-0.5)*36, ty:e.y+(Math.random()-0.5)*36, t:0 });
+        recordDropFeed({ kind:'currency', curId:bCid, amt:dm });
+      }
+    }
   }
   if (e.ritualGuardId) {
     const rt = runtime.leagues.rituals.find(r => r.id === e.ritualGuardId);
@@ -9415,16 +9773,29 @@ function onLeagueEnemyKilled(e) {
     const dropMult = Math.max(1, ds.dropMult || 1);
     const dPets = ds.blessedPets || [];
     const lb = getLeagueBonuses(dPets);
-    const hoardRolls = 5 + (lb.abyssTroveRolls || 0);
+    const hoardRolls = 8 + (lb.abyssTroveRolls || 0);
     for (let i = 0; i < hoardRolls; i++) {
-      dropLootAt(e.x, e.y, 2.4, { source:'abyss', rarity:'rare', tierBoost:0.9, petIds: dPets, dropMult });
+      dropLootAt(e.x, e.y, 2.8, { source:'abyss', rarity:'rare', tierBoost:1.05, petIds: dPets, dropMult });
     }
-    const eyeAmt = (4 + Math.floor(Math.random() * 4)) * dropMult;
+    const baseBossRare = makeItem(null, 'rare', (runtime.monsterLevel || 1) + 2, 1.0, { lootTier: Math.random() < 0.45 ? 5 : 4, rarityBonus: 3.0 });
+    audio?.playDrop?.(4);
+    for (let d = 0; d < dropMult; d++) {
+      const twin = cloneDroppedItem(baseBossRare);
+      runtime.groundLoot.push({ kind:'item', item:twin, x:e.x, y:e.y, tx:e.x+(Math.random()-0.5)*68, ty:e.y+(Math.random()-0.5)*58, t:0 });
+      recordDropFeed({ kind:'item', item:twin });
+    }
+    const eyeAmt = (5 + Math.floor(Math.random() * 4)) * dropMult;
     audio.playDrop(CURRENCIES.abyss_eye.tier);
     runtime.groundLoot.push({ kind:'currency', curId:'abyss_eye', amt:eyeAmt, x:e.x, y:e.y, tx:e.x-28, ty:e.y+18, t:0 });
     recordDropFeed({ kind:'currency', curId:'abyss_eye', amt:eyeAmt });
+    audio.playDrop(CURRENCIES.abyss_bone.tier);
+    runtime.groundLoot.push({ kind:'currency', curId:'abyss_bone', amt:2 * dropMult, x:e.x, y:e.y, tx:e.x-34, ty:e.y-16, t:0 });
+    recordDropFeed({ kind:'currency', curId:'abyss_bone', amt:2 * dropMult });
+    audio.playDrop(CURRENCIES.ancient_bone.tier);
+    runtime.groundLoot.push({ kind:'currency', curId:'ancient_bone', amt:dropMult, x:e.x, y:e.y, tx:e.x+32, ty:e.y-18, t:0 });
+    recordDropFeed({ kind:'currency', curId:'ancient_bone', amt:dropMult });
     const lr = Math.random();
-    const gemCid = lr < 0.015 ? 'jeweller_perfect' : lr < 0.09 ? 'jeweller_greater' : lr < 0.50 ? 'uncut_gem' : 'exalted';
+    const gemCid = lr < 0.025 ? 'jeweller_perfect' : lr < 0.14 ? 'jeweller_greater' : lr < 0.55 ? 'uncut_gem' : 'exalted';
     audio.playDrop(CURRENCIES[gemCid].tier);
     runtime.groundLoot.push({ kind:'currency', curId:gemCid, amt:dropMult, x:e.x, y:e.y, tx:e.x+28, ty:e.y+18, t:0 });
     recordDropFeed({ kind:'currency', curId:gemCid, amt:dropMult });
@@ -9467,8 +9838,12 @@ function tryActivateRitualNearby() {
     }
     return false;
   }
-  const abPortal = runtime.leagues?.abysses?.find(a => a.depthsPortal && !a.depthsPortal.entered && Math.hypot(a.depthsPortal.x - p.x, a.depthsPortal.y - p.y) < 125);
+  const abPortal = runtime.leagues?.abysses?.find(a => a.depthsPortal && !a.depthsPortal.entered && !a.depthsPortal.locked && Math.hypot(a.depthsPortal.x - p.x, a.depthsPortal.y - p.y) < 125);
   if (abPortal) return enterAbyssalDepths(abPortal);
+  if (runtime.inAbyssDepths) {
+    const abCh = runtime.props.find(pr => pr.type === 'abyss_chest' && !pr.opened && Math.hypot(pr.x - p.x, pr.y - p.y) < 120);
+    if (abCh) return openAbyssalChamberChest(abCh);
+  }
   const lgDormant = (runtime.leagues?.legions || []).find(l => l.state === 'dormant' && Math.hypot(l.x - p.x, l.y - p.y) < 120);
   if (lgDormant) return activateLegionMonolith(lgDormant);
   if (runtime.ritual.activeAltarId) return false;
@@ -9476,36 +9851,113 @@ function tryActivateRitualNearby() {
   return activateRitualAltar(rt);
 }
 
+function dropAbyssChestHoard(x, y, chestType = 'trove', opts = {}) {
+  const cType = (chestType && ABYSS_CHEST_TYPES[chestType]) ? chestType : 'trove';
+  const cMeta = ABYSS_CHEST_TYPES[cType];
+  const abPets = opts.blessedPets || [];
+  const dropMult = Math.max(1, opts.dropMult || 1);
+  const empLvl = Math.min(3, opts.empoweredLevel || 0);
+  const lb = getLeagueBonuses(abPets);
+
+  const rolls = 9 + (lb.abyssTroveRolls || 0) + empLvl + (cType === 'armoury' ? 2 : 0);
+  for (let i = 0; i < rolls; i++) {
+    dropLootAt(x, y, 2.8, { source:'abyss', rarity:'rare', tierBoost:0.85, petIds: abPets, dropMult });
+  }
+
+  // Guaranteed T3+ Smart Rare (twinned/tripled by dropMult!)
+  const smartTier = Math.random() < 0.35 ? 4 : 3;
+  const baseRare = makeItem(null, 'rare', (runtime.monsterLevel || 1) + 1, 0.9, { lootTier: smartTier, rarityBonus: 2.8 });
+  audio?.playDrop?.(3);
+  for (let d = 0; d < dropMult; d++) {
+    const copy = cloneDroppedItem(baseRare);
+    runtime.groundLoot.push({ kind:'item', item:copy, x, y, tx:x+(Math.random()-0.5)*64, ty:y+(Math.random()-0.5)*56, t:0 });
+    recordDropFeed({ kind:'item', item:copy });
+  }
+  if (cType === 'armoury') {
+    const armRare = makeItem(null, 'rare', (runtime.monsterLevel || 1) + 1, 0.95, { lootTier: Math.random() < 0.4 ? 4 : 3, rarityBonus: 2.9 });
+    for (let d = 0; d < dropMult; d++) {
+      const copy2 = cloneDroppedItem(armRare);
+      runtime.groundLoot.push({ kind:'item', item:copy2, x, y, tx:x+(Math.random()-0.5)*64, ty:y+(Math.random()-0.5)*56, t:0 });
+      recordDropFeed({ kind:'item', item:copy2 });
+    }
+  }
+
+  // Buffed Abyssal Eyes & PoE2 Abyssal Bones + Omens
+  const eyeAmt = (4 + Math.floor(Math.random() * 4)) * dropMult;
+  audio.playDrop(CURRENCIES.abyss_eye.tier);
+  runtime.groundLoot.push({ kind:'currency', curId:'abyss_eye', amt:eyeAmt, x, y, tx:x-24, ty:y+16, t:0 });
+  recordDropFeed({ kind:'currency', curId:'abyss_eye', amt:eyeAmt });
+
+  const boneAmt = (1 + Math.floor(Math.random() * 2)) * dropMult;
+  audio.playDrop(CURRENCIES.abyss_bone.tier);
+  runtime.groundLoot.push({ kind:'currency', curId:'abyss_bone', amt:boneAmt, x, y, tx:x-28, ty:y-16, t:0 });
+  recordDropFeed({ kind:'currency', curId:'abyss_bone', amt:boneAmt });
+
+  if (Math.random() < (opts.inDepths ? 0.35 : 0.18)) {
+    audio.playDrop(CURRENCIES.ancient_bone.tier);
+    runtime.groundLoot.push({ kind:'currency', curId:'ancient_bone', amt:dropMult, x, y, tx:x+26, ty:y-18, t:0 });
+    recordDropFeed({ kind:'currency', curId:'ancient_bone', amt:dropMult });
+  }
+  if (Math.random() < (cType === 'coffer' || cType === 'cache' ? 0.45 : 0.28)) {
+    audio.playDrop(CURRENCIES.abyss_omen.tier);
+    runtime.groundLoot.push({ kind:'currency', curId:'abyss_omen', amt:dropMult, x, y, tx:x-18, ty:y-24, t:0 });
+    recordDropFeed({ kind:'currency', curId:'abyss_omen', amt:dropMult });
+  }
+
+  const tr = Math.random();
+  const perfC = lb.abyssJewelBonus ? 0.012 : 0.004;
+  const greatC = perfC + (lb.abyssJewelBonus ? 0.08 : 0.036);
+  const gemC = greatC + (lb.abyssGemTrove ? 0.65 : 0.36);
+  let cid = tr < perfC ? 'jeweller_perfect' : tr < greatC ? 'jeweller_greater' : tr < gemC ? 'uncut_gem' : (tr < gemC + 0.24 ? 'jeweller_lesser' : (tr < 0.72 ? 'chaos' : 'exalted'));
+  if (cType === 'coffer') {
+    const cr = Math.random();
+    cid = cr < 0.025 ? 'divine' : cr < 0.55 ? 'exalted' : 'chaos';
+  } else if (cType === 'cache') {
+    const gr = Math.random();
+    cid = gr < 0.01 ? 'coc_gem' : gr < 0.03 ? 'jeweller_perfect' : gr < 0.16 ? 'jeweller_greater' : 'uncut_gem';
+  }
+  audio.playDrop(CURRENCIES[cid].tier);
+  runtime.groundLoot.push({ kind:'currency', curId:cid, amt:dropMult, x, y, tx:x+26, ty:y+14, t:0 });
+  recordDropFeed({ kind:'currency', curId:cid, amt:dropMult });
+
+  runtime.effects.push({ type:'slam', x, y, r:125, life:0.42, maxLife:0.42, color: cMeta.color });
+  return cMeta;
+}
+
 function openAbyssTrove(ab) {
   if (!ab.trove || ab.trove.opened) return;
   ab.trove.opened = true;
   ab.state = 'done';
-  const abPets = ab.blessedPets || [];
   const dropMult = Math.max(1, ab.dropMult || 1);
-  const lb = getLeagueBonuses(abPets);
-  const rolls = 5 + (lb.abyssTroveRolls || 0);
-  for (let i = 0; i < rolls; i++) dropLootAt(ab.trove.x, ab.trove.y, 2.2, { source:'abyss', rarity:'rare', tierBoost:0.65, petIds: abPets, dropMult });
-  const eyeAmt = (2 + Math.floor(Math.random() * 3)) * dropMult;
-  audio.playDrop(CURRENCIES.abyss_eye.tier);
-  runtime.groundLoot.push({ kind:'currency', curId:'abyss_eye', amt:eyeAmt, x:ab.trove.x, y:ab.trove.y, tx:ab.trove.x-22, ty:ab.trove.y+16, t:0 });
-  recordDropFeed({ kind:'currency', curId:'abyss_eye', amt:eyeAmt });
-  const tr = Math.random();
-  const perfC = lb.abyssJewelBonus ? 0.009 : 0.0025;
-  const greatC = perfC + (lb.abyssJewelBonus ? 0.06 : 0.028);
-  const gemC = greatC + (lb.abyssGemTrove ? 0.62 : 0.34);
-  const cid = tr < perfC ? 'jeweller_perfect' : tr < greatC ? 'jeweller_greater' : tr < gemC ? 'uncut_gem' : (tr < gemC + 0.25 ? 'jeweller_lesser' : (tr < 0.78 ? 'chaos' : 'exalted'));
-  audio.playDrop(CURRENCIES[cid].tier);
-  runtime.groundLoot.push({ kind:'currency', curId:cid, amt:dropMult, x:ab.trove.x, y:ab.trove.y, tx:ab.trove.x+24, ty:ab.trove.y+12, t:0 });
-  recordDropFeed({ kind:'currency', curId:cid, amt:dropMult });
-  runtime.effects.push({ type:'slam', x:ab.trove.x, y:ab.trove.y, r:120, life:0.4, maxLife:0.4, color:'#a3e635' });
+  const cMeta = dropAbyssChestHoard(ab.trove.x, ab.trove.y, ab.trove.chestType || 'trove', {
+    blessedPets: ab.blessedPets || [], dropMult, empoweredLevel: ab.empoweredLevel || 0, inDepths: false
+  });
   recordLeagueQuestProgress('abyss', 'abyssTroves', 1);
   recordLeagueQuestProgress('abyss', 'abyssMaxTier', runtime.mapTier || 1, 'max');
-  awardLeaguePoint('abyss', `🟢 ABYSSAL TROVE OPENED!${dropMult>1?` (${dropMult}× LOOT!)`:''}`);
+  awardLeaguePoint('abyss', `${cMeta.icon} ${cMeta.name.toUpperCase()} OPENED!${dropMult>1?` (${dropMult}× LOOT!)`:''}`);
   saveGame();
+}
+
+function openAbyssalChamberChest(pr) {
+  if (!pr || pr.opened) return false;
+  pr.opened = true;
+  const ds = runtime.depthsState || {};
+  const dropMult = Math.max(1, ds.dropMult || 1);
+  const cMeta = dropAbyssChestHoard(pr.x, pr.y, pr.chestType || 'trove', {
+    blessedPets: ds.blessedPets || [], dropMult, empoweredLevel: 1, inDepths: true
+  });
+  recordLeagueQuestProgress('abyss', 'abyssTroves', 1);
+  showLootBanner(`${cMeta.icon} ${cMeta.name.toUpperCase()} PLUNDERED!${dropMult>1?` (${dropMult}× LOOT!)`:''}`, 'text-emerald-300');
+  updateHUD(); saveGame();
+  return true;
 }
 
 function enterAbyssalDepths(ab) {
   if (runtime.mode !== 'map' || runtime.inAbyssDepths) return false;
+  if (ab?.depthsPortal?.locked) {
+    showLootBanner('🚫 ABYSSAL DEPTHS PORTAL IS SEALED!', 'text-red-400');
+    return false;
+  }
   if (ab && ab.depthsPortal) { ab.depthsPortal.entered = true; ab.state = 'done'; }
   const dropMult = Math.max(1, ab?.dropMult || 1);
   const blessedPets = ab?.blessedPets ? [...ab.blessedPets] : [];
@@ -9588,7 +10040,7 @@ function enterAbyssalDepths(ab) {
         spawnLeagueMob(mx, my, mt, k < 3 ? 'rare' : (k < 8 ? 'magic' : 'normal'), { isAbyss:true, inDepths:true });
       }
     }
-    runtime.props.push({ type:'chest', x:ch.cx * TILE_SIZE + 32, y:ch.cy * TILE_SIZE + 32, opened:false });
+    runtime.props.push({ type:'abyss_chest', chestType: rollAbyssChestType(), x:ch.cx * TILE_SIZE + 32, y:ch.cy * TILE_SIZE + 32, opened:false });
     runtime.props.push({ type:'brazier', x:(ch.x + 1) * TILE_SIZE + 32, y:(ch.y + 1) * TILE_SIZE + 32, seed:ci*31, color:'#4ade80' });
   }
 
@@ -9821,25 +10273,27 @@ function updateLeagues(dt) {
       hudMsg = `🟢 Abyss Pit ${ab.pitIdx}/${ab.pts.length - 1} (Follow the Chasm)`;
     } else if (ab.state === 'fighting') {
       const abLb = getLeagueBonuses(ab.blessedPets || []);
+      const emp = ab.empoweredLevel || 0;
       const isFinal = ab.pitIdx >= ab.pts.length - 1;
       if (!ab.waveSpawned) {
         ab.waveSpawned = true;
         ab.pitWave = 1;
-        const cnt = Math.round((14 + ab.pitIdx * 4) * (1 + (abLb.abyssDensity || 0)));
+        const cnt = Math.round((14 + ab.pitIdx * 4 + emp * 2) * (1 + (abLb.abyssDensity || 0)));
         for (let k = 0; k < cnt; k++) {
           const a = (k / cnt) * Math.PI * 2, rad = 54 + (k % 4) * 28;
           const sx = ab.headX + Math.cos(a) * rad, sy = ab.headY + Math.sin(a) * rad;
-          spawnLeagueMob(isWalkable(sx,sy)?sx:ab.headX, isWalkable(sx,sy)?sy:ab.headY, ['stalker','juggernaut','bats','golem'][k%4], k<=1?'rare':(k<6?'magic':'normal'), { isAbyss:true, abyssId:ab.id });
+          const rar = k <= (1 + Math.min(2, emp)) ? 'rare' : (k < 6 + emp ? 'magic' : 'normal');
+          spawnLeagueMob(isWalkable(sx,sy)?sx:ab.headX, isWalkable(sx,sy)?sy:ab.headY, ['stalker','juggernaut','bats','golem'][k%4], rar, { isAbyss:true, abyssId:ab.id });
         }
       }
       const alive = runtime.enemies.filter(e => !e.dead && e.abyssId === ab.id).length;
       if (ab.pitWave === 1 && alive <= 4) {
         ab.pitWave = 2;
-        const cnt2 = Math.round((10 + ab.pitIdx * 3) * (1 + (abLb.abyssDensity || 0)));
+        const cnt2 = Math.round((10 + ab.pitIdx * 3 + emp) * (1 + (abLb.abyssDensity || 0)));
         for (let k = 0; k < cnt2; k++) {
           const a = (k / cnt2) * Math.PI * 2 + 0.3, rad = 60 + (k % 3) * 30;
           const sx = ab.headX + Math.cos(a) * rad, sy = ab.headY + Math.sin(a) * rad;
-          spawnLeagueMob(isWalkable(sx,sy)?sx:ab.headX, isWalkable(sx,sy)?sy:ab.headY, ['stalker','weaver','juggernaut','golem'][k%4], k<2?'rare':(k<5?'magic':'normal'), { isAbyss:true, abyssId:ab.id });
+          spawnLeagueMob(isWalkable(sx,sy)?sx:ab.headX, isWalkable(sx,sy)?sy:ab.headY, ['stalker','weaver','juggernaut','golem'][k%4], k<(2 + Math.floor(emp/2))?'rare':(k<5?'magic':'normal'), { isAbyss:true, abyssId:ab.id });
         }
         if (isFinal && (abLb.abyssSpire || Math.random() < 0.50)) {
           spawnLeagueMob(ab.headX, ab.headY, 'golem', 'rare', { isAbyss:true, abyssId:ab.id, isLeagueBoss:true, customName:'Stygian Spire' });
@@ -9847,7 +10301,7 @@ function updateLeagues(dt) {
         }
       }
       const aliveNow = runtime.enemies.filter(e => !e.dead && e.abyssId === ab.id).length;
-      hudMsg = `🟢 Abyss Pit ${ab.pitIdx}/${ab.pts.length - 1}: ${aliveNow} Defenders Left`;
+      hudMsg = `🟢 Abyss Pit ${ab.pitIdx}/${ab.pts.length - 1}${emp>0?` (Lv.${emp} Fed)`:''}: ${aliveNow} Defenders Left`;
       if (aliveNow === 0) {
         if (ab.pitIdx < ab.pts.length - 1) {
           ab.pitIdx++; ab.state = 'traveling';
@@ -9856,20 +10310,22 @@ function updateLeagues(dt) {
           const depthsChance = 0.40 + (abLb.abyssApex ? 0.25 : 0);
           if (Math.random() < depthsChance) {
             ab.state = 'depths_portal';
-            ab.depthsPortal = { x: ab.headX, y: ab.headY, entered: false, dropMult: ab.dropMult || 1, blessedPets: ab.blessedPets || [] };
+            ab.depthsPortal = { x: ab.headX, y: ab.headY, entered: false, locked: false, dropMult: ab.dropMult || 1, blessedPets: ab.blessedPets || [] };
             audio.playAbyssCrack(); audio.playDrop(4);
             spawnFloater(ab.headX, ab.headY - 40, '🌀 ABYSSAL DEPTHS PORTAL!', '#34d399', true);
             showLootBanner('🟢 ABYSSAL DEPTHS OPENED! Click Portal or Press [F] to Descend!', 'text-emerald-300');
           } else {
+            const ct = rollAbyssChestType();
+            const cm = ABYSS_CHEST_TYPES[ct] || ABYSS_CHEST_TYPES.trove;
             ab.state = 'trove';
-            ab.trove = { x: ab.headX, y: ab.headY, opened: false };
-            spawnFloater(ab.headX, ab.headY - 34, '🟢 ABYSSAL TROVE!', '#a3e635', true);
+            ab.trove = { x: ab.headX, y: ab.headY, opened: false, chestType: ct };
+            spawnFloater(ab.headX, ab.headY - 34, `${cm.icon} ${cm.name.toUpperCase()}!`, cm.color, true);
           }
         }
       }
     } else if (ab.state === 'trove' && ab.trove && !ab.trove.opened) {
       if (Math.hypot(p.x - ab.trove.x, p.y - ab.trove.y) < 48) openAbyssTrove(ab);
-    } else if (ab.state === 'depths_portal' && ab.depthsPortal && !ab.depthsPortal.entered) {
+    } else if (ab.state === 'depths_portal' && ab.depthsPortal && !ab.depthsPortal.entered && !ab.depthsPortal.locked) {
       hudMsg = '🌀 Abyssal Depths Portal Open Nearby ([F] or Click to Descend)';
     }
   }
@@ -10181,10 +10637,10 @@ function renderAtlasModal() {
     const isAlloc = alloc.includes(n.id);
     const isRoot = n.id.endsWith('_root');
     const canAlloc = !isAlloc && pts > 0 && (isRoot || n.links.some(lid => alloc.includes(lid)));
-    const sz = n.capstone ? 'w-28 px-2 py-1.5 lt-capstone' : 'w-24 px-1.5 py-1';
+    const sz = n.capstone ? 'w-24 px-1.5 py-1 lt-capstone text-[9.5px]' : n.minor ? 'w-18 px-1.5 py-0.5 lt-minor text-[8.5px]' : 'w-21 px-1.5 py-0.5 text-[9.5px]';
     const cls = isAlloc ? 'lt-alloc' : canAlloc ? 'lt-avail' : 'text-slate-400';
     return `<div onclick="allocLeagueNode('${lk}','${n.id}')" oncontextmenu="event.preventDefault();refundLeagueNode('${lk}','${n.id}')" onmouseenter="showLeagueNodeTooltip(event,'${lk}','${n.id}')" onmousemove="positionTooltip(event)" onmouseleave="hideTooltip()" class="lt-node ${sz} ${cls}" style="left:${n.x}%;top:${n.y}%">
-      <span class="leading-tight">${n.capstone ? '✦ ' : ''}${n.name}</span>
+      <span class="leading-tight">${n.capstone ? '✦ ' : n.minor ? '• ' : ''}${n.name}</span>
     </div>`;
   }).join('');
 
@@ -10203,10 +10659,11 @@ function renderAtlasModal() {
       const rawCur = Math.floor(Number(lStats[q.stat] || 0));
       const curDisp = done ? q.target : Math.min(q.target, rawCur);
       const pct = Math.min(100, Math.round((curDisp / Math.max(1, q.target)) * 100));
+      const qPts = q.pts || 1;
       return `<div class="rounded-lg p-2 border ${done ? 'bg-emerald-950/35 border-emerald-500/45' : 'bg-black/45 border-slate-700/80'}">
         <div class="flex items-center justify-between gap-2 text-[11px]">
           <span class="font-bold ${done ? 'text-emerald-300' : 'text-amber-200'}">${done ? '✓ ' : '📜 '}${q.title}</span>
-          <span class="font-mono text-[10px] ${done ? 'text-emerald-300 font-bold' : 'text-amber-300'}">${done ? 'Claimed (+1 Pt)' : `${curDisp}/${q.target} (+1 Pt)`}</span>
+          <span class="font-mono text-[10px] ${done ? 'text-emerald-300 font-bold' : 'text-amber-300'}">${done ? `Claimed (+${qPts} Pt${qPts>1?'s':''})` : `${curDisp}/${q.target} (+${qPts} Pt${qPts>1?'s':''})`}</span>
         </div>
         <div class="text-[10px] text-slate-400 mb-1">${q.desc}</div>
         <div class="w-full h-1.5 rounded-full bg-slate-900 overflow-hidden">
@@ -11047,6 +11504,12 @@ function updateHUD() {
   document.getElementById('hudJewelP').textContent = c.jeweller_perfect || 0;
   document.getElementById('hudBreach').textContent = c.breach_splinter || 0;
   document.getElementById('hudAbyss').textContent = c.abyss_eye || 0;
+  const hudBones = document.getElementById('hudBones');
+  if (hudBones) hudBones.textContent = c.abyss_bone || 0;
+  const hudAncBones = document.getElementById('hudAncientBones');
+  if (hudAncBones) hudAncBones.textContent = c.ancient_bone || 0;
+  const hudOmen = document.getElementById('hudAbyssOmen');
+  if (hudOmen) hudOmen.textContent = c.abyss_omen || 0;
   const hudLegion = document.getElementById('hudLegion');
   if (hudLegion) hudLegion.textContent = c.legion_splinter || 0;
   const hudCoC = document.getElementById('hudCoC');
@@ -11161,6 +11624,25 @@ canvas.addEventListener('mousedown', e => {
         if (Math.hypot(pr.x-runtime.mouse.wx, pr.y-runtime.mouse.wy) < 52) {
           if (pr.type === 'map_device') { openModal('map'); return; }
           if (pr.type === 'vendor') { openModal('vendor'); return; }
+          if (pr.type === 'well_of_souls') {
+            if (!getCraftTargetItem()) {
+              const rareEq = EQUIP_SLOTS.find(s => state.equipped[s]?.rarity === 'rare');
+              if (rareEq) runtime.craftTarget = { loc:'eq', key:rareEq };
+              else {
+                const rareInv = (state.inventory || []).findIndex(it => it?.rarity === 'rare');
+                if (rareInv >= 0) runtime.craftTarget = { loc:'inv', key:rareInv };
+              }
+            }
+            openModal('inv');
+            return;
+          }
+        }
+      }
+    }
+    if (runtime.mode === 'map' && runtime.inAbyssDepths) {
+      for (const pr of runtime.props) {
+        if (pr.type === 'abyss_chest' && !pr.opened && Math.hypot(pr.x-runtime.mouse.wx, pr.y-runtime.mouse.wy) < 52 && Math.hypot(pr.x-runtime.player.x, pr.y-runtime.player.y) < 120) {
+          openAbyssalChamberChest(pr); return;
         }
       }
     }
@@ -11172,7 +11654,7 @@ canvas.addEventListener('mousedown', e => {
         }
       }
       for (const ab of runtime.leagues.abysses) {
-        if (ab.depthsPortal && !ab.depthsPortal.entered && Math.hypot(ab.depthsPortal.x-runtime.mouse.wx, ab.depthsPortal.y-runtime.mouse.wy) < 54 && Math.hypot(ab.depthsPortal.x-runtime.player.x, ab.depthsPortal.y-runtime.player.y) < 135) {
+        if (ab.depthsPortal && !ab.depthsPortal.entered && !ab.depthsPortal.locked && Math.hypot(ab.depthsPortal.x-runtime.mouse.wx, ab.depthsPortal.y-runtime.mouse.wy) < 54 && Math.hypot(ab.depthsPortal.x-runtime.player.x, ab.depthsPortal.y-runtime.player.y) < 135) {
           enterAbyssalDepths(ab); return;
         }
         if (ab.trove && !ab.trove.opened && Math.hypot(ab.trove.x-runtime.mouse.wx, ab.trove.y-runtime.mouse.wy) < 46 && Math.hypot(ab.trove.x-runtime.player.x, ab.trove.y-runtime.player.y) < 120) {

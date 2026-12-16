@@ -235,6 +235,9 @@
   <!-- Big Fancy Center-Screen Pactspirit Trigger Banner -->
   <div id="petCenterBanner" class="fixed top-[14%] left-1/2 z-50 pointer-events-none hidden max-w-xl w-[92vw]" style="transform:translateX(-50%)"></div>
 
+  <!-- Afterlight Special Event Pop-Up Cue -->
+  <div id="afterlightEventCue" class="fixed top-[22%] left-1/2 -translate-x-1/2 z-50 pointer-events-none hidden max-w-md w-[90vw]"></div>
+
   <!-- Top-Center PoE-Style Target Frame (Rare / Magic / Boss + Modifiers) -->
   <div id="targetBarWrap" class="fixed top-3 left-1/2 -translate-x-1/2 z-30 w-[92vw] max-w-lg hidden pointer-events-none">
     <div id="targetBarCard" class="arpg-panel rounded-lg px-4 py-2 border-2 border-amber-400">
@@ -1133,10 +1136,10 @@ const LEAGUE_QUESTS = {
 };
 
 const AFTERLIGHT_COFFIN_TYPES = {
-  standard:      { id:'standard',      name:'Vigil Coffin',         icon:'🕯️', color:'#2dd4bf', weight:52, rolls:5, uniqueBoost:0.00, curBonus:0, rareFloor:2 },
-  ghost_bride:   { id:'ghost_bride',   name:"Ghost Bride's Coffin", icon:'👰', color:'#f472b6', weight:16, rolls:6, uniqueBoost:0.65, curBonus:0, rareFloor:3 },
-  veteran:       { id:'veteran',       name:"Veteran's Coffin",     icon:'🛡️', color:'#60a5fa', weight:18, rolls:6, uniqueBoost:0.15, curBonus:0, rareFloor:4 },
-  gilded_hearse: { id:'gilded_hearse', name:'Gilded Hearse',        icon:'⚱️', color:'#fbbf24', weight:14, rolls:7, uniqueBoost:0.20, curBonus:3, rareFloor:3 }
+  standard:      { id:'standard',      name:'Vigil Coffin',         icon:'🕯️', color:'#2dd4bf', weight:38, rolls:8,  uniqueBoost:0.25, curBonus:2, rareFloor:3 },
+  ghost_bride:   { id:'ghost_bride',   name:"Ghost Bride's Coffin", icon:'👰', color:'#f472b6', weight:21, rolls:10, uniqueBoost:0.85, curBonus:2, rareFloor:4 },
+  veteran:       { id:'veteran',       name:"Veteran's Coffin",     icon:'🛡️', color:'#60a5fa', weight:21, rolls:10, uniqueBoost:0.35, curBonus:2, rareFloor:4 },
+  gilded_hearse: { id:'gilded_hearse', name:'Gilded Hearse',        icon:'⚱️', color:'#fbbf24', weight:20, rolls:11, uniqueBoost:0.40, curBonus:5, rareFloor:4 }
 };
 
 const EXPEDITION_DANGER_MODS = [
@@ -4434,7 +4437,7 @@ function killEnemy(e) {
   if (e.isAbyss && e.isLeagueBoss && lb.abyssApex) extraIir += 100;
   if (e.isLegion) { extraIiq += (lb.legionIiq || 0) * 100; extraIir += (lb.legionIir || 0) * 100; }
   if (e.isExpedition) { extraIiq += (lb.expeditionIiq || 0) * 100 + (e.expIiq || 0); extraIir += (lb.expeditionIir || 0) * 100 + (e.expIir || 0); }
-  if (e.isAfterlight) { extraIiq += (lb.afterlightIiq || 0) * 100; extraIir += (lb.afterlightIir || 0) * 100 + (e.isGoldenWraith ? 140 : 0); }
+  if (e.isAfterlight) { extraIiq += 30 + (lb.afterlightIiq || 0) * 100; extraIir += 55 + (lb.afterlightIir || 0) * 100 + (e.isGoldenWraith ? 140 : 0); }
   const iiqMult = 1 + ((runtime.mode==='map'?runtime.mapStats.iiq:0) + st.iiq + extraIiq) / 100;
   const iirMult = 1 + ((runtime.mode==='map'?runtime.mapStats.iir:0) + st.iir + extraIir) / 100;
   const baseRolls = e.isBoss ? (1 + (Math.random() < 0.25 ? 1 : 0) + (pb.bossExtraRoll || 0))
@@ -4445,7 +4448,7 @@ function killEnemy(e) {
   const exactRolls = baseRolls * iiqMult * (1 + (pb.rollBonus || 0));
   const rolls = Math.floor(exactRolls) + (Math.random() < (exactRolls % 1) ? 1 : 0);
   const dropSource = e.isBreach ? 'breach' : e.isAbyss ? 'abyss' : e.isLegion ? 'legion' : e.isExpedition ? 'expedition' : e.isAfterlight ? 'afterlight' : null;
-  const tierBoost = (pb.uniqueTierBoost || 0) + (e.isBreach ? (pb.breachTierBoost || 0) : 0) + (e.isLegion ? ((lb.legionTierBoost || 0) + (pb.legionTierBoost || 0)) : 0) + (e.isExpedition ? ((lb.expeditionTierBoost || 0) + (pb.expeditionTierBoost || 0) + (e.expUniqueBoost || 0)) : 0) + (e.isAfterlight ? ((lb.afterlightTierBoost || 0) + (e.isGoldenWraith ? 0.35 : 0)) : 0) + (e.isBoss ? 0.6 : (e.isLeagueBoss ? (lb.breachApex ? 1.2 : 0.8) : 0));
+  const tierBoost = (pb.uniqueTierBoost || 0) + (e.isBreach ? (pb.breachTierBoost || 0) : 0) + (e.isLegion ? ((lb.legionTierBoost || 0) + (pb.legionTierBoost || 0)) : 0) + (e.isExpedition ? ((lb.expeditionTierBoost || 0) + (pb.expeditionTierBoost || 0) + (e.expUniqueBoost || 0)) : 0) + (e.isAfterlight ? (0.20 + (lb.afterlightTierBoost || 0) + (e.isGoldenWraith ? 0.35 : 0)) : 0) + (e.isBoss ? 0.6 : (e.isLeagueBoss ? (lb.breachApex ? 1.2 : 0.8) : 0));
   const bossUniqBonus = e.isBoss ? (1 + (pb.bossUniqueBoost || 0)) : 1;
   for (let i=0; i<rolls; i++) {
     dropLootAt(e.x, e.y, (e.isBoss ? 2.0 : e.isLeagueBoss ? 1.8 : e.rarity==='rare' ? 1.35 : 1) * iirMult * bossUniqBonus, { source: dropSource, rarity: e.rarity, tierBoost, petIds: activePets, dropMult });
@@ -7705,8 +7708,8 @@ const Engine3D = {
           lBeam.material.color.set('#2dd4bf');
         } else if (al.state === 'escort' || al.state === 'finale') {
           const auraCol = al.inAura ? '#2dd4bf' : '#94a3b8';
-          placeDisc(al.curX, 1.8, al.curY, al.auraR || 250, auraCol, al.inAura ? 0.10 : 0.05);
-          placeRing(al.curX, 2.4, al.curY, al.auraR || 250, auraCol, al.inAura ? 0.72 : 0.40);
+          placeDisc(al.curX, 1.8, al.curY, al.auraR || 700, auraCol, al.inAura ? 0.06 : 0.025);
+          placeRing(al.curX, 2.4, al.curY, al.auraR || 700, auraCol, al.inAura ? 0.68 : 0.36);
           const cof = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(unitBoxGeo, new THREE.MeshBasicMaterial({ color: cMeta.color })));
           cof.geometry = unitBoxGeo;
           cof.rotation.set(0, t * 0.4, 0);
@@ -8211,10 +8214,10 @@ function render() {
         drawWorldLabel(al.x, al.y - 42, `🕯️ Afterlight Lantern (${cm.name}) [F]`, '#5eead4');
       } else if (al.state === 'escort' || al.state === 'finale') {
         ctx.save();
-        ctx.fillStyle = al.inAura ? 'rgba(45,212,191,0.08)' : 'rgba(148,163,184,0.05)';
-        ctx.strokeStyle = al.inAura ? 'rgba(45,212,191,0.72)' : 'rgba(148,163,184,0.45)';
+        ctx.fillStyle = al.inAura ? 'rgba(45,212,191,0.05)' : 'rgba(148,163,184,0.025)';
+        ctx.strokeStyle = al.inAura ? 'rgba(45,212,191,0.68)' : 'rgba(148,163,184,0.40)';
         ctx.lineWidth = 2.2;
-        ctx.beginPath(); ctx.arc(al.curX, al.curY, al.auraR || 250, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(al.curX, al.curY, al.auraR || 700, 0, Math.PI*2); ctx.fill(); ctx.stroke();
         ctx.restore();
         const cSp = SpriteBank.getProp('afterlight_coffin', cm.color);
         ctx.drawImage(SpriteBank.getGlow(cm.color, 0.42, 96), al.curX-48, al.curY-48);
@@ -11343,22 +11346,49 @@ function rollAfterlightCoffinType(lb = {}) {
 function createAfterlightProcession(id, sx, sy, lb = {}) {
   const pts = [{ x: sx, y: sy }];
   const numWaypoints = 4;
+  // Pick initial forward heading with the longest open walkable corridor
+  let curAng = Math.random() * Math.PI * 2;
+  let bestScore = -1;
+  if (typeof isWalkable === 'function') {
+    for (let k = 0; k < 12; k++) {
+      const a = (k / 12) * Math.PI * 2 + Math.random() * 0.18;
+      let sc = 0;
+      for (const d of [180, 340, 500]) {
+        if (isWalkable(sx + Math.cos(a) * d, sy + Math.sin(a) * d)) sc++;
+      }
+      if (sc > bestScore) { bestScore = sc; curAng = a; }
+    }
+  }
+  const hasSegPath = (x0, y0, x1, y1) => typeof isWalkable !== 'function' || (isWalkable((x0 + x1) * 0.5, (y0 + y1) * 0.5) && isWalkable(x1, y1));
   for (let w = 0; w < numWaypoints; w++) {
     const prev = pts[pts.length - 1];
-    let wx = prev.x, wy = prev.y;
-    for (let tries = 0; tries < 22; tries++) {
-      const ang = Math.random() * Math.PI * 2;
-      const dist = 190 + Math.random() * 140;
-      const tx = prev.x + Math.cos(ang) * dist;
-      const ty = prev.y + Math.sin(ang) * dist;
-      if (typeof isWalkable === 'function' && isWalkable(tx, ty)) {
-        wx = tx; wy = ty; break;
-      }
+    let wx = prev.x, wy = prev.y, found = false;
+    // Band 1: Forward-biased gentle turn (+/-26 deg)
+    for (let tries = 0; tries < 10 && !found; tries++) {
+      const a = curAng + (Math.random() - 0.5) * 0.90;
+      const dist = 210 + Math.random() * 100;
+      const tx = prev.x + Math.cos(a) * dist, ty = prev.y + Math.sin(a) * dist;
+      if (hasSegPath(prev.x, prev.y, tx, ty)) { wx = tx; wy = ty; found = true; }
     }
-    if (wx === prev.x && wy === prev.y) {
-      wx = prev.x + 64 * (w % 2 === 0 ? 1 : -1);
-      wy = prev.y + 48 * (w < 2 ? 1 : -1);
+    // Band 2: Moderate turn (+/-44 deg)
+    for (let tries = 0; tries < 8 && !found; tries++) {
+      const a = curAng + (Math.random() - 0.5) * 1.55;
+      const dist = 190 + Math.random() * 90;
+      const tx = prev.x + Math.cos(a) * dist, ty = prev.y + Math.sin(a) * dist;
+      if (typeof isWalkable !== 'function' || isWalkable(tx, ty)) { wx = tx; wy = ty; found = true; }
     }
+    // Band 3: Wide fallback around room
+    for (let tries = 0; tries < 8 && !found; tries++) {
+      const a = Math.random() * Math.PI * 2;
+      const dist = 180 + Math.random() * 90;
+      const tx = prev.x + Math.cos(a) * dist, ty = prev.y + Math.sin(a) * dist;
+      if (typeof isWalkable !== 'function' || isWalkable(tx, ty)) { wx = tx; wy = ty; found = true; }
+    }
+    if (!found) {
+      wx = prev.x + Math.cos(curAng) * 72;
+      wy = prev.y + Math.sin(curAng) * 72;
+    }
+    curAng = Math.atan2(wy - prev.y, wx - prev.x);
     pts.push({ x: wx, y: wy });
   }
   const coffinType = rollAfterlightCoffinType(lb);
@@ -11367,9 +11397,9 @@ function createAfterlightProcession(id, sx, sy, lb = {}) {
     id, x: sx, y: sy, curX: sx, curY: sy,
     pts, segIdx: 0, segT: 0, progress: 0,
     coffinType, state: 'dormant', // dormant -> escort -> finale -> reward -> done
-    timer: dur, maxTimer: dur, auraR: 250, inAura: false,
+    timer: dur, maxTimer: dur, auraR: 700, inAura: false,
     wave: 0, waveCd: 0.4, purgeCount: 0,
-    anomalyDone: false, bossSpawned: false,
+    anomalyDone: false, secondEventDone: false, bossSpawned: false,
     reliquary: null, blessedPets: [], dropMult: 1
   };
 }
@@ -11393,6 +11423,23 @@ function dropAfterlightBaseCurrency(x, y, lb = {}, dropMult = 1, highTier = fals
   recordDropFeed({ kind:'currency', curId, amt: totalAmt });
 }
 
+function showAfterlightEventCue({ icon = '🕯️', title = 'AFTERLIGHT EVENT', subtitle = '', color = '#2dd4bf', wx = null, wy = null } = {}) {
+  if (wx != null && wy != null) {
+    runtime.effects.push({ type:'slam', x:wx, y:wy, r:125, life:0.55, maxLife:0.55, color });
+    spawnFloater(wx, wy - 44, `${icon} ${title}`, color, true);
+  }
+  const cueEl = document.getElementById('afterlightEventCue');
+  if (!cueEl) return;
+  cueEl.innerHTML = `<div class="arpg-panel rounded-xl px-4 py-2.5 text-center shadow-2xl border-2" style="border-color:${color};box-shadow:0 0 28px ${color}55">
+    <div class="text-[10px] uppercase tracking-widest font-bold" style="color:${color}">🕯️ RITE OF VIGIL EVENT</div>
+    <div class="font-arpg text-base sm:text-lg font-extrabold text-white mt-0.5">${icon} ${title}</div>
+    ${subtitle ? `<div class="text-xs text-slate-200 mt-0.5">${subtitle}</div>` : ''}
+  </div>`;
+  cueEl.classList.remove('hidden');
+  clearTimeout(cueEl._t);
+  cueEl._t = setTimeout(() => cueEl.classList.add('hidden'), 3200);
+}
+
 function activateAfterlightVigil(al) {
   if (!al || al.state !== 'dormant') return false;
   const proc = (typeof rollLeagueDropProc === 'function') ? rollLeagueDropProc('afterlight', al.x, al.y) : { mult: 1, pets: [] };
@@ -11402,8 +11449,21 @@ function activateAfterlightVigil(al) {
   al.waveCd = 0.35;
   const cMeta = AFTERLIGHT_COFFIN_TYPES[al.coffinType] || AFTERLIGHT_COFFIN_TYPES.standard;
   audio?.playAfterlightLantern?.();
-  runtime.effects.push({ type:'slam', x:al.x, y:al.y, r:125, life:0.55, maxLife:0.55, color:cMeta.color });
+  runtime.effects.push({ type:'slam', x:al.x, y:al.y, r:135, life:0.55, maxLife:0.55, color:cMeta.color });
   spawnAfterlightWave(al, false);
+  if (cMeta.id !== 'standard') {
+    const specialty = cMeta.id === 'ghost_bride'
+      ? 'Boosted Base-Pool Uniques & T0/T1 Odds!'
+      : cMeta.id === 'veteran'
+        ? 'Guaranteed T4/T5 Smart Rare Drops at Reliquary!'
+        : 'Gilded Hoard — Extra High-Tier Base Currencies!';
+    showAfterlightEventCue({
+      icon: cMeta.icon,
+      title: `NOBLE COFFIN: ${cMeta.name.toUpperCase()}!`,
+      subtitle: specialty,
+      color: cMeta.color
+    });
+  }
   showLootBanner(
     al.dropMult > 1 ? `🕯️ RITE OF VIGIL: ${cMeta.name.toUpperCase()} (${al.dropMult}× DROPS!)` : `🕯️ RITE OF VIGIL BEGUN: Escort ${cMeta.name}!`,
     'text-teal-300'
@@ -11411,60 +11471,118 @@ function activateAfterlightVigil(al) {
   return true;
 }
 
-function spawnAfterlightWave(al, isAnomaly = false) {
+function spawnAfterlightWave(al, isAnomaly = false, opts = {}) {
   if (!al) return;
   const lb = getLeagueBonuses(al.blessedPets || []);
   const mobTypes = ['revenant', 'cultist', 'stalker', 'weaver'];
-  const baseCnt = isAnomaly ? 6 : 5;
-  const cnt = Math.max(4, Math.round(baseCnt * (1 + (lb.afterlightDensity || 0))));
-  const goldChance = Math.min(0.65, (isAnomaly ? 0.32 : 0.14) * (1 + (lb.afterlightGoldenChance || 0)) * (lb.afterlightDoubleGolden ? 2 : 1));
-  const anomRares = isAnomaly ? (2 + Math.round(lb.afterlightAnomalyBonus || 0)) : 0;
+  const goldenAmbush = !!opts.goldenAmbush;
+  const baseCnt = isAnomaly ? 15 : goldenAmbush ? 14 : 13;
+  const cnt = Math.max(10, Math.round(baseCnt * (1 + (lb.afterlightDensity || 0))));
+  const goldChance = Math.min(0.80, (isAnomaly ? 0.55 : 0.34) * (1 + (lb.afterlightGoldenChance || 0)));
+  const goldCount = goldenAmbush
+    ? (lb.afterlightDoubleGolden ? 2 : 1)
+    : (Math.random() < goldChance ? ((lb.afterlightDoubleGolden && Math.random() < goldChance * 0.55) ? 2 : 1) : 0);
+  const anomRares = isAnomaly ? (1 + Math.round(lb.afterlightAnomalyBonus || 0)) : 0;
+  const normalRares = (!isAnomaly && !goldenAmbush && goldCount === 0 && Math.random() < 0.25) ? 1 : 0;
+  const rareSlots = isAnomaly ? anomRares : normalRares;
+  const magicEnd = goldCount + rareSlots + Math.max(2, Math.round(cnt * 0.24));
   const anomalyTag = Math.random() < 0.5 ? 'Fissuring Executioner' : 'Vigil Flayer';
+  const maxSpawnR = Math.max(360, (al.auraR || 700) - 60);
+  let spawnedGoldens = 0;
 
   for (let i = 0; i < cnt; i++) {
-    const ang = (i / cnt) * Math.PI * 2 + Math.random() * 0.4;
-    const dist = 145 + Math.random() * 115;
-    let sx = al.curX + Math.cos(ang) * dist, sy = al.curY + Math.sin(ang) * dist;
-    if (typeof isWalkable === 'function' && !isWalkable(sx, sy)) {
-      sx = al.curX + (Math.random() - 0.5) * 80;
-      sy = al.curY + (Math.random() - 0.5) * 80;
+    let sx = al.curX, sy = al.curY;
+    for (let tries = 0; tries < 5; tries++) {
+      const ang = (i / cnt) * Math.PI * 2 + (Math.random() - 0.5) * 0.75 + tries * 1.1;
+      const dist = 200 + Math.random() * Math.max(200, maxSpawnR - 200);
+      const tx = al.curX + Math.cos(ang) * dist, ty = al.curY + Math.sin(ang) * dist;
+      if (typeof isWalkable !== 'function' || isWalkable(tx, ty)) {
+        sx = tx; sy = ty; break;
+      }
+    }
+    if (sx === al.curX && sy === al.curY) {
+      const a = Math.random() * Math.PI * 2;
+      const fx = al.curX + Math.cos(a) * 110, fy = al.curY + Math.sin(a) * 110;
+      if (typeof isWalkable !== 'function' || isWalkable(fx, fy)) { sx = fx; sy = fy; }
     }
     const mType = mobTypes[i % mobTypes.length];
-    const isRareSlot = isAnomaly ? (i < anomRares) : (i === 0 && Math.random() < 0.45);
-    const isGolden = !isRareSlot && i === cnt - 1 && Math.random() < goldChance;
-    const rarity = isGolden ? 'rare' : isRareSlot ? 'rare' : (i < 2 ? 'magic' : 'normal');
+    const isGolden = i < goldCount;
+    const isRareSlot = !isGolden && i < goldCount + rareSlots;
+    const rarity = (isGolden || isRareSlot) ? 'rare' : (i < magicEnd ? 'magic' : 'normal');
     const customName = isGolden ? 'Golden Wraith' : isAnomaly && isRareSlot ? anomalyTag : null;
-    spawnLeagueMob(sx, sy, mType, rarity, {
+    const mob = spawnLeagueMob(sx, sy, mType, rarity, {
       isAfterlight: true, afterlightId: al.id,
       isGoldenWraith: isGolden,
       isAfterlightAnomaly: isAnomaly && isRareSlot,
       ...(customName ? { customName } : {})
     });
+    if (mob) {
+      const hpMul = isGolden ? 0.68 : 0.78;
+      mob.hp *= hpMul; mob.maxHp *= hpMul; mob.es *= hpMul; mob.maxEs *= hpMul;
+    }
+    if (isGolden) spawnedGoldens++;
   }
   al.wave++;
   const cMeta = AFTERLIGHT_COFFIN_TYPES[al.coffinType] || AFTERLIGHT_COFFIN_TYPES.standard;
-  runtime.effects.push({ type:'slam', x:al.curX, y:al.curY, r:isAnomaly?135:85, life:0.42, maxLife:0.42, color:isAnomaly?'#fbbf24':cMeta.color });
-  if (isAnomaly) {
+  runtime.effects.push({ type:'slam', x:al.curX, y:al.curY, r:isAnomaly?135:85, life:0.42, maxLife:0.42, color:(goldenAmbush || spawnedGoldens>0)?'#fde047':isAnomaly?'#fbbf24':cMeta.color });
+  if (goldenAmbush) {
+    audio?.playAfterlightLantern?.();
+    showAfterlightEventCue({
+      icon: '✨',
+      title: 'GOLDEN WRAITH AMBUSH!',
+      subtitle: spawnedGoldens > 1 ? 'Twin Golden Wraiths descend — slay them for a base-loot burst!' : 'A Golden Wraith ambushes the procession — slay it for a base-loot burst!',
+      color: '#fde047',
+      wx: al.curX, wy: al.curY
+    });
+  } else if (isAnomaly) {
     recordLeagueQuestProgress('afterlight', 'afterlightAnomalies', 1);
-    spawnFloater(al.curX, al.curY - 46, `⚠️ VIGIL ANOMALY: ${anomalyTag.toUpperCase()}S!`, '#fbbf24', true);
+    audio?.playAfterlightLantern?.();
+    showAfterlightEventCue({
+      icon: '⚠️',
+      title: `VIGIL ANOMALY: ${anomalyTag.toUpperCase()}S!`,
+      subtitle: 'Elite ambush pack grants bonus currency & Vigil progress!',
+      color: '#fbbf24',
+      wx: al.curX, wy: al.curY
+    });
+  } else if (spawnedGoldens > 0) {
+    audio?.playDrop?.(3);
+    showAfterlightEventCue({
+      icon: '✨',
+      title: spawnedGoldens > 1 ? 'TWIN GOLDEN WRAITHS SPAWNED!' : 'GOLDEN WRAITH SPAWNED!',
+      subtitle: 'Slay the glowing Golden Wraith for bonus currency & rare gear!',
+      color: '#fde047',
+      wx: al.curX, wy: al.curY
+    });
   }
 }
 
 function spawnAfterlightBoss(al, lb = {}) {
   if (!al || al.bossSpawned) return;
   al.bossSpawned = true;
-  const trueFormChance = Math.min(0.80, 0.18 + (lb.afterlightTrueForm || 0));
+  const trueFormChance = Math.min(0.85, 0.30 + (lb.afterlightTrueForm || 0));
   const isTrueForm = Math.random() < trueFormChance;
   const bossName = isTrueForm ? 'True Form of the Old One' : 'Old One of the Underworld';
   let bx = al.curX + 65, by = al.curY;
   if (typeof isWalkable === 'function' && !isWalkable(bx, by)) { bx = al.curX; by = al.curY; }
-  spawnLeagueMob(bx, by, 'revenant', 'rare', {
+  const bossMob = spawnLeagueMob(bx, by, 'revenant', 'rare', {
     isAfterlight: true, afterlightId: al.id,
     isLeagueBoss: true, isAfterlightBoss: true, isTrueOldOne: isTrueForm,
     customName: bossName
   });
+  if (bossMob) {
+    bossMob.hp *= 0.18; bossMob.maxHp *= 0.18; bossMob.es *= 0.18; bossMob.maxEs *= 0.18;
+  }
   spawnAfterlightWave(al, false);
   audio?.playAfterlightBell?.();
+  showAfterlightEventCue({
+    icon: '👻',
+    title: bossName.toUpperCase(),
+    subtitle: isTrueForm
+      ? 'Rare True Form Boss Wraith — rich base-pool Unique & Currency hoard!'
+      : 'Underworld Finale Boss Wraith — slay to unlock the Reliquary!',
+    color: isTrueForm ? '#fbbf24' : '#5eead4',
+    wx: al.curX, wy: al.curY
+  });
   showLootBanner(`👻 ${bossName.toUpperCase()} AWAKENS AT THE FINALE!`, isTrueForm ? 'text-amber-300' : 'text-teal-300');
 }
 
@@ -11478,16 +11596,21 @@ function openAfterlightReliquary(al) {
   const cMeta = AFTERLIGHT_COFFIN_TYPES[al.coffinType] || AFTERLIGHT_COFFIN_TYPES.standard;
   const rx = al.reliquary.x, ry = al.reliquary.y;
 
-  const purgeBonus = Math.min(4, Math.floor((al.purgeCount || 0) / 10 * (1 + (lb.afterlightPurgeBonus || 0))));
+  const purgeBonus = Math.min(6, Math.floor((al.purgeCount || 0) / 6 * (1 + (lb.afterlightPurgeBonus || 0))));
   const totalRolls = cMeta.rolls + Math.round(lb.afterlightRolls || 0) + purgeBonus;
-  const tierBoost = (lb.afterlightTierBoost || 0) + cMeta.uniqueBoost + (lb.afterlightReliquaryUpgrade ? 0.30 : 0);
+  const tierBoost = 0.55 + (lb.afterlightTierBoost || 0) + cMeta.uniqueBoost + (lb.afterlightReliquaryUpgrade ? 0.30 : 0);
 
   for (let i = 0; i < totalRolls; i++) {
-    dropLootAt(rx, ry, 2.3 + (cMeta.id === 'standard' ? 0 : 0.4), {
+    dropLootAt(rx, ry, cMeta.id === 'standard' ? 2.7 : 3.1, {
       source: 'afterlight',
-      rarity: cMeta.id === 'standard' ? 'magic' : 'rare',
+      rarity: 'rare',
       tierBoost, petIds: pets, dropMult
     });
+  }
+
+  const curRolls = (cMeta.curBonus || 2) + (cMeta.id === 'gilded_hearse' && lb.afterlightReliquaryUpgrade ? 2 : 0);
+  for (let k = 0; k < curRolls; k++) {
+    dropAfterlightBaseCurrency(rx, ry, lb, dropMult, cMeta.id !== 'standard' || !!lb.afterlightReliquaryUpgrade);
   }
 
   const dropMirroredItem = (it) => {
@@ -11503,21 +11626,19 @@ function openAfterlightReliquary(al) {
 
   const rareFloor = lb.afterlightReliquaryUpgrade ? Math.max(cMeta.rareFloor, 4) : cMeta.rareFloor;
   if (cMeta.id === 'ghost_bride') {
-    const uniqOdds = Math.min(0.85, 0.55 + tierBoost * 0.25);
-    const brideItem = makeItem(null, Math.random() < uniqOdds ? 'unique' : 'rare', (runtime.monsterLevel || 1) + 1, 0.7 + tierBoost, { lootTier: Math.random() < 0.45 ? 5 : rareFloor, rarityBonus: 2.8 });
+    const uniqOdds = Math.min(0.88, 0.65 + tierBoost * 0.25);
+    const brideItem = makeItem(null, Math.random() < uniqOdds ? 'unique' : 'rare', (runtime.monsterLevel || 1) + 2, 0.8 + tierBoost, { lootTier: Math.random() < 0.50 ? 5 : rareFloor, rarityBonus: 3.0 });
     dropMirroredItem(brideItem);
   } else if (cMeta.id === 'veteran') {
     for (let k = 0; k < 2; k++) {
-      const vetItem = makeItem(null, 'rare', (runtime.monsterLevel || 1) + 1, 0.5 + tierBoost, { lootTier: lb.afterlightReliquaryUpgrade ? 5 : Math.max(4, rareFloor), rarityBonus: 2.6 });
+      const vetItem = makeItem(null, 'rare', (runtime.monsterLevel || 1) + 2, 0.65 + tierBoost, { lootTier: (lb.afterlightReliquaryUpgrade || k === 0) ? 5 : Math.max(4, rareFloor), rarityBonus: 2.9 });
       dropMirroredItem(vetItem);
     }
   } else if (cMeta.id === 'gilded_hearse') {
-    const curRolls = cMeta.curBonus + (lb.afterlightReliquaryUpgrade ? 2 : 0);
-    for (let k = 0; k < curRolls; k++) {
-      dropAfterlightBaseCurrency(rx, ry, lb, dropMult, true);
-    }
-  } else if (lb.afterlightReliquaryUpgrade) {
-    const stdItem = makeItem(null, 'rare', runtime.monsterLevel || 1, 0.4 + tierBoost, { lootTier: 4, rarityBonus: 2.2 });
+    const hearseItem = makeItem(null, Math.random() < 0.35 ? 'unique' : 'rare', (runtime.monsterLevel || 1) + 2, 0.65 + tierBoost, { lootTier: Math.random() < 0.40 ? 5 : 4, rarityBonus: 2.8 });
+    dropMirroredItem(hearseItem);
+  } else {
+    const stdItem = makeItem(null, Math.random() < 0.22 ? 'unique' : 'rare', (runtime.monsterLevel || 1) + 1, 0.55 + tierBoost, { lootTier: lb.afterlightReliquaryUpgrade ? 4 : rareFloor, rarityBonus: 2.6 });
     dropMirroredItem(stdItem);
   }
 
@@ -11665,21 +11786,31 @@ function onLeagueEnemyKilled(e) {
     recordLeagueQuestProgress('afterlight', 'afterlightKills', 1);
     if (e.isGoldenWraith) {
       recordLeagueQuestProgress('afterlight', 'afterlightGoldens', 1);
-      const gRolls = 2 + Math.round(lb.afterlightGoldenRolls || 0);
+      const gRolls = 3 + Math.round(lb.afterlightGoldenRolls || 0);
       for (let i = 0; i < gRolls; i++) {
-        dropLootAt(e.x, e.y, 2.2, { source:'afterlight', rarity:'rare', tierBoost: 0.45 + (lb.afterlightTierBoost || 0), petIds: pets, dropMult });
+        dropLootAt(e.x, e.y, 2.6, { source:'afterlight', rarity:'rare', tierBoost: 0.65 + (lb.afterlightTierBoost || 0), petIds: pets, dropMult });
       }
-      dropAfterlightBaseCurrency(e.x, e.y, lb, dropMult, true);
+      for (let c = 0; c < 2; c++) dropAfterlightBaseCurrency(e.x, e.y, lb, dropMult, true);
+      const gItem = makeItem(null, Math.random() < 0.20 ? 'unique' : 'rare', (runtime.monsterLevel || 1) + 1, 0.55 + (lb.afterlightTierBoost || 0), { lootTier: Math.random() < 0.40 ? 4 : 3, rarityBonus: 2.7 });
+      for (let d = 0; d < dropMult; d++) {
+        const copy = d === 0 ? gItem : cloneDroppedItem(gItem);
+        runtime.groundLoot.push({ kind:'item', item:copy, x:e.x, y:e.y, tx:e.x+(Math.random()-0.5)*50, ty:e.y+(Math.random()-0.5)*46, t:0 });
+        recordDropFeed({ kind:'item', item:copy });
+      }
       spawnFloater(e.x, e.y - 26, `✨ GOLDEN WRAITH BURST!${dropMult>1?` (${dropMult}×!)`:''}`, '#fde047', true);
+    } else if (e.isAfterlightAnomaly) {
+      dropLootAt(e.x, e.y, 2.4, { source:'afterlight', rarity:'rare', tierBoost: 0.45 + (lb.afterlightTierBoost || 0), petIds: pets, dropMult });
+      dropAfterlightBaseCurrency(e.x, e.y, lb, dropMult, false);
     }
     if (e.isAfterlightBoss) {
       recordLeagueQuestProgress('afterlight', 'afterlightBosses', 1);
-      const bossRolls = e.isTrueOldOne ? 5 : 3;
+      const bossRolls = e.isTrueOldOne ? 7 : 5;
       for (let i = 0; i < bossRolls; i++) {
-        dropLootAt(e.x, e.y, 2.7, { source:'afterlight', rarity:'rare', tierBoost: 0.8 + (lb.afterlightTierBoost || 0), petIds: pets, dropMult });
+        dropLootAt(e.x, e.y, 2.9, { source:'afterlight', rarity:'rare', tierBoost: 0.90 + (lb.afterlightTierBoost || 0), petIds: pets, dropMult });
       }
-      dropAfterlightBaseCurrency(e.x, e.y, lb, dropMult, true);
-      const bossLoot = makeItem(null, Math.random() < (e.isTrueOldOne ? 0.65 : 0.45) ? 'unique' : 'rare', (runtime.monsterLevel || 1) + 2, 0.85 + (lb.afterlightTierBoost || 0), { lootTier: e.isTrueOldOne ? 5 : 4, rarityBonus: 3.0 });
+      const bCurRolls = e.isTrueOldOne ? 3 : 2;
+      for (let c = 0; c < bCurRolls; c++) dropAfterlightBaseCurrency(e.x, e.y, lb, dropMult, true);
+      const bossLoot = makeItem(null, Math.random() < (e.isTrueOldOne ? 0.75 : 0.55) ? 'unique' : 'rare', (runtime.monsterLevel || 1) + 2, 0.9 + (lb.afterlightTierBoost || 0), { lootTier: e.isTrueOldOne ? 5 : 4, rarityBonus: 3.0 });
       if (bossLoot.rarity === 'unique' && bossLoot.utier === 0) triggerDivineAlert(`👑 [AFTERLIGHT T0 UNIQUE] ${bossLoot.name}!`, 'text-yellow-300');
       else audio?.playDrop?.(4, bossLoot.utier ?? null);
       for (let d = 0; d < dropMult; d++) {
@@ -12084,15 +12215,20 @@ function updateLeagues(dt) {
           const hx = br.x + Math.cos(a) * d, hy = br.y + Math.sin(a) * d;
           if (isWalkable(hx, hy)) br.hands.push({ x: hx, y: hy, opened: false });
         }
-        // Immediate opening Breach swarm!
-        const initCnt = Math.round(12 * (1 + (brLb.breachDensity || 0)));
+        // Immediate opening Breach swarm spread across zone
+        const initCnt = Math.round(10 * (1 + (brLb.breachDensity || 0)));
         for (let k = 0; k < initCnt; k++) {
-          const a = (k / initCnt) * Math.PI * 2 + Math.random() * 0.25, d = 70 + (k % 3) * 45;
-          let sx = br.x + Math.cos(a) * d, sy = br.y + Math.sin(a) * d;
-          if (!isWalkable(sx, sy)) { sx = p.x + Math.cos(a) * 65; sy = p.y + Math.sin(a) * 65; }
-          if (isWalkable(sx, sy)) {
+          let sx = null, sy = null;
+          for (let tries = 0; tries < 4; tries++) {
+            const a = (k / initCnt) * Math.PI * 2 + Math.random() * 0.4 + tries * 0.9;
+            const d = tries >= 2 ? (55 + (k % 3) * 35) : (85 + (k % 4) * 55);
+            const tx = br.x + Math.cos(a) * d, ty = br.y + Math.sin(a) * d;
+            if (isWalkable(tx, ty)) { sx = tx; sy = ty; break; }
+          }
+          if (sx === null && isWalkable(br.x, br.y)) { sx = br.x; sy = br.y; }
+          if (sx !== null) {
             const mt = ['weaver','stalker','cultist','bats'][k % 4];
-            spawnLeagueMob(sx, sy, mt, k < 2 ? 'rare' : (k < 6 ? 'magic' : 'normal'), { isBreach:true, breachId:br.id });
+            spawnLeagueMob(sx, sy, mt, k < 1 ? 'rare' : (k < 4 ? 'magic' : 'normal'), { isBreach:true, breachId:br.id });
           }
         }
       }
@@ -12104,30 +12240,29 @@ function updateLeagues(dt) {
       br.radius += 126 * (1 + (brLb.breachRadius || 0)) * dt;
       br.spawnCd -= dt * (1 + (brLb.breachRate || 0));
       const activeBreachMobs = runtime.enemies.filter(e => !e.dead && e.isBreach).length;
-      if (br.spawnCd <= 0 && activeBreachMobs < 105) {
+      if (br.spawnCd <= 0 && activeBreachMobs < 72) {
         br.spawnCd = 0.24;
-        const packN = Math.round((6 + Math.random() * 3) * (1 + (brLb.breachDensity || 0)));
+        const packN = Math.round((4 + Math.random() * 2) * (1 + (brLb.breachDensity || 0)));
+        const maxSpread = Math.max(150, br.radius * 0.92);
+        const minSpread = Math.min(95, maxSpread * 0.20);
         for (let k = 0; k < packN; k++) {
-          const a = Math.random() * Math.PI * 2;
-          const distFromPlayer = 120 + Math.random() * 245;
-          let sx = p.x + Math.cos(a) * distFromPlayer, sy = p.y + Math.sin(a) * distFromPlayer;
-          const dCenter = Math.hypot(sx - br.x, sy - br.y);
-          if (dCenter > br.radius * 0.94) {
-            const ca = Math.atan2(sy - br.y, sx - br.x);
-            sx = br.x + Math.cos(ca) * (br.radius * 0.85);
-            sy = br.y + Math.sin(ca) * (br.radius * 0.85);
-          }
-          if (!isWalkable(sx, sy)) {
-            const fx = p.x + Math.cos(a) * 85, fy = p.y + Math.sin(a) * 85;
-            if (isWalkable(fx, fy)) { sx = fx; sy = fy; }
-            else {
-              const bx = br.x + Math.cos(a) * 65, by = br.y + Math.sin(a) * 65;
-              if (isWalkable(bx, by)) { sx = bx; sy = by; }
+          let sx = null, sy = null;
+          for (let tries = 0; tries < 5; tries++) {
+            const a = Math.random() * Math.PI * 2;
+            const rDist = minSpread + Math.sqrt(Math.random()) * Math.max(40, maxSpread - minSpread);
+            const tx = br.x + Math.cos(a) * rDist, ty = br.y + Math.sin(a) * rDist;
+            if (isWalkable(tx, ty) && (tries >= 3 || Math.hypot(tx - p.x, ty - p.y) >= 135)) {
+              sx = tx; sy = ty; break;
             }
           }
-          if (isWalkable(sx, sy)) {
+          if (sx === null) {
+            const a = Math.random() * Math.PI * 2;
+            const bx = br.x + Math.cos(a) * Math.min(110, br.radius * 0.55), by = br.y + Math.sin(a) * Math.min(110, br.radius * 0.55);
+            if (isWalkable(bx, by)) { sx = bx; sy = by; }
+          }
+          if (sx !== null) {
             const mt = ['weaver','stalker','cultist','bats'][Math.floor(Math.random()*4)];
-            spawnLeagueMob(sx, sy, mt, Math.random()<0.20?'rare':(Math.random()<0.32?'magic':'normal'), { isBreach:true, breachId:br.id });
+            spawnLeagueMob(sx, sy, mt, Math.random()<0.12?'rare':(Math.random()<0.30?'magic':'normal'), { isBreach:true, breachId:br.id });
           }
         }
       }
@@ -12395,11 +12530,11 @@ function updateLeagues(dt) {
       }
     } else if (al.state === 'escort') {
       const distToCoffin = Math.hypot(p.x - al.curX, p.y - al.curY);
-      al.inAura = distToCoffin <= (al.auraR || 250);
+      al.inAura = distToCoffin <= (al.auraR || 700);
       al.timer -= dt;
       if (al.inAura && al.pts && al.pts.length > 1) {
         const totalSegs = al.pts.length - 1;
-        const speedMul = (1 + (alLb.afterlightSpeed || 0)) * dt / 5.5;
+        const speedMul = (1.5 * (1 + (alLb.afterlightSpeed || 0))) * dt / 5.5;
         al.segT += speedMul;
         while (al.segT >= 1 && al.segIdx < totalSegs - 1) {
           al.segT -= 1;
@@ -12415,21 +12550,28 @@ function updateLeagues(dt) {
       }
 
       const aliveWraiths = runtime.enemies.filter(e => !e.dead && e.isAfterlight && e.afterlightId === al.id).length;
-      const surgeRate = (aliveWraiths <= 2 ? 2.4 : 1.0) * (1 + (alLb.afterlightSurge || 0));
+      const surgeRate = (aliveWraiths <= 6 ? 2.5 : 1.0) * (1 + (alLb.afterlightSurge || 0));
       al.waveCd -= dt * surgeRate;
-      if (al.waveCd <= 0 && aliveWraiths < 16) {
+      if (al.waveCd <= 0 && aliveWraiths < 38) {
         spawnAfterlightWave(al, false);
-        al.waveCd = 5.2;
+        al.waveCd = 3.4;
       }
 
-      if (!al.anomalyDone && al.progress >= 0.48) {
+      if (!al.anomalyDone && al.progress >= 0.38) {
         al.anomalyDone = true;
         spawnAfterlightWave(al, true);
+      }
+      if (!al.secondEventDone && al.progress >= 0.72) {
+        al.secondEventDone = true;
+        if (al.coffinType !== 'standard' || Math.random() < 0.65) {
+          if (Math.random() < 0.50) spawnAfterlightWave(al, false, { goldenAmbush: true });
+          else spawnAfterlightWave(al, true);
+        }
       }
 
       if (al.progress >= 1 || al.timer <= 0) {
         al.state = 'finale';
-        const rollBoss = alLb.afterlightBoss || (al.progress >= 1 && (al.coffinType !== 'standard' || Math.random() < 0.45));
+        const rollBoss = alLb.afterlightBoss || al.coffinType !== 'standard' || Math.random() < 0.65;
         if (rollBoss) spawnAfterlightBoss(al, alLb);
         else spawnAfterlightWave(al, false);
       }

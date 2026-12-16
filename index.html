@@ -1022,19 +1022,19 @@ const LEAGUE_TREES = {
   ],
   expedition: [
     { id:'e_root', x:50, y:91, name:'Kalguuran Survey',    desc:'+15% Explosive Blast Radius & +15% Kalguuran Artifact drops.', links:['e_m1','e_m2'],                    mod:{ expeditionRadius:0.15, expeditionArtifacts:0.15 } },
-    { id:'e_m1',   x:35, y:79, name:'Blackpowder Kegs',    desc:'+1 Explosive Charge & +10% Blast Radius.',                    links:['e_root','e_exp1'],    minor:true, mod:{ expeditionExplosives:1, expeditionRadius:0.10 } },
+    { id:'e_m1',   x:35, y:79, name:'Blackpowder Kegs',    desc:'+15% Expedition Pack Size & +10% Blast Radius.',              links:['e_root','e_exp1'],    minor:true, mod:{ expeditionPack:0.15, expeditionRadius:0.10 } },
     { id:'e_m2',   x:65, y:79, name:'Buried Runes',        desc:'+20% Kalguuran Artifacts & +15% Expedition IIR.',             links:['e_root','e_art1'],    minor:true, mod:{ expeditionArtifacts:0.20, expeditionIir:0.15 } },
-    { id:'e_exp1', x:22, y:66, name:'Chain Detonation',    desc:'+2 Explosive Charges & +20% Blast Radius.',                   links:['e_m1','e_m3'],                    mod:{ expeditionExplosives:2, expeditionRadius:0.20 } },
+    { id:'e_exp1', x:22, y:66, name:'Seismic Charge',      desc:'+2 Runic Skull Markers & +20% Expedition Pack Size.',         links:['e_m1','e_m3'],                    mod:{ expeditionRunicMarkers:2, expeditionPack:0.20 } },
     { id:'e_art1', x:78, y:66, name:'Ancient Relics',      desc:'+35% Kalguuran Artifacts & +25% Exotic Coinage drops.',       links:['e_m2','e_m4'],                    mod:{ expeditionArtifacts:0.35, expeditionCoinage:0.25 } },
     { id:'e_m3',   x:34, y:53, name:'Runic Pillars',       desc:'+1 extra Remnant Pillar per Expedition site.',                links:['e_exp1','e_runic','e_ext'], minor:true, mod:{ expeditionRemnants:1 } },
-    { id:'e_m4',   x:66, y:53, name:'Marked Coffers',      desc:'+2 Excavated Chest Markers per Expedition site.',             links:['e_art1','e_chest','e_ext'], minor:true, mod:{ expeditionChests:2 } },
+    { id:'e_m4',   x:66, y:53, name:'Marked Coffers',      desc:'+1 Excavated Chest & +1 Runic Skull Marker per site.',        links:['e_art1','e_chest','e_ext'], minor:true, mod:{ expeditionChests:1, expeditionRunicMarkers:1 } },
     { id:'e_runic',x:16, y:38, name:'Runic Awakening',     desc:'+2 Runic Skull Markers & +25% Expedition Pack Size.',         links:['e_m3','e_m5'],                    mod:{ expeditionRunicMarkers:2, expeditionPack:0.25 } },
     { id:'e_ext',  x:50, y:43, name:'Second Dig Site',     desc:'+1 additional Expedition Excavation spawns in every map.',    links:['e_m3','e_m4','e_boss','e_bomb'], mod:{ extraExpeditions:1 } },
     { id:'e_chest',x:84, y:38, name:"Tujen's Hoards",      desc:'Excavated Chests upgrade tier more often & drop +1 roll.',    links:['e_m4','e_m6'],                    mod:{ expeditionChestTier:0.35, expeditionChestRolls:1 } },
     { id:'e_m5',   x:22, y:24, name:'Sunken Coinage',      desc:'+20% Expedition IIQ & +20% Exotic Coinage chance.',           links:['e_runic','e_boss'],   minor:true, mod:{ expeditionIiq:0.20, expeditionCoinage:0.20 } },
     { id:'e_m6',   x:78, y:24, name:'Shrewd Barter',       desc:'-15% Kalguuran Exchange Artifact costs & +2 Shop Slots.',     links:['e_chest','e_bomb'],   minor:true, mod:{ expeditionDiscount:0.15, expeditionShopSlots:2 } },
     { id:'e_boss', x:33, y:17, name:"Olroth's Awakening",  desc:'Final blast summons Olroth, Origin of the Fall with rich Unique & Coinage loot.', links:['e_m5','e_ext','e_apex'], capstone:true, mod:{ expeditionBoss:true } },
-    { id:'e_bomb', x:67, y:17, name:'Extreme Archaeology', desc:'Replaces the chain with 1 Colossal Explosive (370px blast) detonating the entire site!', links:['e_ext','e_m6','e_apex'], capstone:true, mod:{ expeditionBigBomb:true } },
+    { id:'e_bomb', x:67, y:17, name:'Runic Overcharge',    desc:'Remnant rewards are 50% stronger & Expedition blasts spawn +2 extra Runic Skull Markers!', links:['e_ext','e_m6','e_apex'], capstone:true, mod:{ expeditionRemnantEffect:0.50, expeditionRunicMarkers:2 } },
     { id:'e_apex', x:50, y:7,  name:'Heir of Kalguur',     desc:'Runic markers spawn double Rares, +35% T0/T1 Unique odds & +40% Artifacts.', links:['e_boss','e_bomb'], capstone:true, mod:{ expeditionDoubleRunic:true, expeditionTierBoost:0.35, expeditionArtifacts:0.40 } }
   ]
 };
@@ -1236,10 +1236,10 @@ const PACTSPIRITS = {
   },
   freya_expedition: {
     id:'freya_expedition', name:'Freya, Runic Demolitionist', title:'Expedition Pactspirit', category:'league', league:'expedition', rarity:'legendary',
-    desc:'+45% Kalguuran Artifacts, +25% Blast Radius & +30% Expedition T0/T1 Odds. C2:+1 Bomb & +20% Pack • C4:+2 Chests & +25% Coinage • C6:+1 Dig Site',
+    desc:'+45% Kalguuran Artifacts, +25% Blast Radius & +30% Expedition T0/T1 Odds. C2:+2 Runics & +25% Pack • C4:+1 Chest & +25% Coinage • C6:+1 Dig Site',
     pal:{ hair:'#bae6fd', hairHi:'#e0f2fe', eyes:'#fbbf24', skin:'#fde8de', outfit:'#0f172a', accent:'#38bdf8', motif:'crown' },
     mods:{ expeditionArtifacts:0.45, expeditionRadius:0.25, expeditionTierBoost:0.30 },
-    milestones:{ c2:'+1 Explosive & +20% Pack', c4:'+2 Chests & +25% Coinage', c6:'+1 Extra Expedition Site' }
+    milestones:{ c2:'+2 Runic Markers & +25% Pack', c4:'+1 Chest & +25% Coinage', c6:'+1 Extra Expedition Site' }
   },
   // Standard Legendary Drop Pactspirits (4 — also the 50/50 loss pool!)
   aurelia_unique: {
@@ -1304,7 +1304,7 @@ const PACTSPIRITS = {
     desc:'+25% Kalguuran Artifacts & +15% Blast Radius.',
     pal:{ hair:'#d97706', hairHi:'#fde68a', eyes:'#38bdf8', skin:'#fde8de', outfit:'#1e293b', accent:'#22d3ee', motif:'ribbons' },
     mods:{ expeditionArtifacts:0.25, expeditionRadius:0.15 },
-    milestones:{ c2:'+15% Expedition Pack', c4:'+1 Remnant Pillar', c6:'+2 Excavated Chests' }
+    milestones:{ c2:'+15% Expedition Pack', c4:'+1 Remnant Pillar', c6:'+1 Chest & +20% Pack' }
   },
   pip_gold: {
     id:'pip_gold', name:'Pip, Gilded Neko', title:'Treasure Sprite', category:'standard', rarity:'epic',
@@ -10290,7 +10290,7 @@ function getLeagueBonuses(activePetIds = null) {
     expeditionIiq:0, expeditionCoinage:0, expeditionRemnants:0, expeditionChests:0,
     expeditionRunicMarkers:0, expeditionPack:0, extraExpeditions:0, expeditionChestTier:0,
     expeditionChestRolls:0, expeditionDiscount:0, expeditionShopSlots:0, expeditionBoss:false,
-    expeditionBigBomb:false, expeditionDoubleRunic:false, expeditionTierBoost:0
+    expeditionRemnantEffect:0, expeditionDoubleRunic:false, expeditionTierBoost:0
   };
   ['breach','abyss','ritual','legion','expedition'].forEach(lk => {
     const alloc = state?.leagueTrees?.[lk] || [];
@@ -10623,7 +10623,7 @@ function openLegionHoard(lg, h) {
 
 function createExpeditionSite(id, cx, cy, lb = {}) {
   const used = [{ x: cx, y: cy }];
-  const findSiteSpot = (minR, maxR, minSep = 54) => {
+  const findSiteSpot = (minR, maxR, minSep = 42) => {
     for (let tries = 0; tries < 24; tries++) {
       const a = Math.random() * Math.PI * 2;
       const d = minR + Math.random() * Math.max(20, maxR - minR);
@@ -10634,7 +10634,7 @@ function createExpeditionSite(id, cx, cy, lb = {}) {
     }
     for (let tries = 0; tries < 16; tries++) {
       const a = Math.random() * Math.PI * 2;
-      const d = 55 + Math.random() * 290;
+      const d = 45 + Math.random() * 140;
       const tx = cx + Math.cos(a) * d, ty = cy + Math.sin(a) * d;
       if (isWalkable(tx, ty)) { const pt = { x: tx, y: ty }; used.push(pt); return pt; }
     }
@@ -10642,12 +10642,12 @@ function createExpeditionSite(id, cx, cy, lb = {}) {
   };
 
   const remCount = 3 + Math.round(lb.expeditionRemnants || 0);
-  const runicCount = 4 + Math.round(lb.expeditionRunicMarkers || 0);
-  const chestCount = 4 + Math.round(lb.expeditionChests || 0);
+  const runicCount = 6 + Math.round(lb.expeditionRunicMarkers || 0);
+  const chestCount = 2 + Math.round(lb.expeditionChests || 0);
 
   const remnants = [];
   for (let i = 0; i < remCount; i++) {
-    const pos = findSiteSpot(85, 290, 62);
+    const pos = findSiteSpot(55, 165, 44);
     const danger = EXPEDITION_DANGER_MODS[Math.floor(Math.random() * EXPEDITION_DANGER_MODS.length)];
     const reward = EXPEDITION_REWARD_MODS[Math.floor(Math.random() * EXPEDITION_REWARD_MODS.length)];
     remnants.push({ id: i + 1, x: pos.x, y: pos.y, danger, reward, detonated: false });
@@ -10655,14 +10655,14 @@ function createExpeditionSite(id, cx, cy, lb = {}) {
 
   const runicMarkers = [];
   for (let i = 0; i < runicCount; i++) {
-    const pos = findSiteSpot(95, 330, 52);
+    const pos = findSiteSpot(50, 195, 38);
     runicMarkers.push({ id: i + 1, x: pos.x, y: pos.y, unearthed: false });
   }
 
   const chests = [];
   const tierBoost = lb.expeditionChestTier || 0;
   for (let i = 0; i < chestCount; i++) {
-    const pos = findSiteSpot(90, 330, 50);
+    const pos = findSiteSpot(55, 185, 44);
     const cr = Math.random();
     const tier = cr < (0.12 + tierBoost * 0.25) ? 'relic' : cr < (0.45 + tierBoost * 0.40) ? 'rare' : 'normal';
     chests.push({ id: i + 1, x: pos.x, y: pos.y, tier, unearthed: false, opened: false, modsSnapshot: [] });
@@ -10681,66 +10681,29 @@ function createExpeditionSite(id, cx, cy, lb = {}) {
 function planExpeditionChain(ex, lb = {}) {
   if (!ex) return [];
   const allTargets = [...(ex.remnants || []), ...(ex.runicMarkers || []), ...(ex.chests || [])];
-  if (lb.expeditionBigBomb) {
-    const r = Math.round(370 * (1 + (lb.expeditionRadius || 0)));
-    let mx = ex.x, my = ex.y;
-    if (allTargets.length) {
-      mx = allTargets.reduce((s, t) => s + t.x, 0) / allTargets.length;
-      my = allTargets.reduce((s, t) => s + t.y, 0) / allTargets.length;
-    }
-    ex.explosives = [{ idx: 0, x: mx, y: my, r, detonated: false }];
-    return ex.explosives;
+  const r = Math.round(235 * (1 + Math.min(0.40, lb.expeditionRadius || 0)));
+  let mx = ex.x, my = ex.y;
+  if (allTargets.length) {
+    mx = allTargets.reduce((s, t) => s + t.x, 0) / allTargets.length;
+    my = allTargets.reduce((s, t) => s + t.y, 0) / allTargets.length;
   }
-
-  const count = 5 + Math.round(lb.expeditionExplosives || 0);
-  const r = Math.round(145 * (1 + (lb.expeditionRadius || 0)));
-  const hitRem = new Set(), hitRun = new Set(), hitCh = new Set();
-  const chain = [];
-  let prevX = ex.x, prevY = ex.y;
-
-  for (let step = 0; step < count; step++) {
-    const candidates = [];
-    (ex.remnants || []).forEach(rm => { if (!hitRem.has(rm.id)) candidates.push({ x: rm.x, y: rm.y }); });
-    (ex.runicMarkers || []).forEach(rk => { if (!hitRun.has(rk.id)) candidates.push({ x: rk.x, y: rk.y }); });
-    (ex.chests || []).forEach(ch => { if (!hitCh.has(ch.id)) candidates.push({ x: ch.x, y: ch.y }); });
-    if (!candidates.length) break;
-
-    let bestPt = candidates[0], bestScore = -1;
-    const remBonus = step < 3 ? 28 : 14; // Prioritize Remnants early so buffs cascade!
-    for (const c of candidates) {
-      let score = 0;
-      (ex.remnants || []).forEach(rm => { if (!hitRem.has(rm.id) && Math.hypot(rm.x - c.x, rm.y - c.y) <= r) score += remBonus; });
-      (ex.runicMarkers || []).forEach(rk => { if (!hitRun.has(rk.id) && Math.hypot(rk.x - c.x, rk.y - c.y) <= r) score += 10; });
-      (ex.chests || []).forEach(ch => {
-        if (!hitCh.has(ch.id) && Math.hypot(ch.x - c.x, ch.y - c.y) <= r) score += (ch.tier === 'relic' ? 14 : ch.tier === 'rare' ? 10 : 7);
-      });
-      const distPenalty = Math.hypot(c.x - prevX, c.y - prevY) * 0.015;
-      const total = score - distPenalty;
-      if (total > bestScore) { bestScore = total; bestPt = c; }
-    }
-
-    (ex.remnants || []).forEach(rm => { if (Math.hypot(rm.x - bestPt.x, rm.y - bestPt.y) <= r) hitRem.add(rm.id); });
-    (ex.runicMarkers || []).forEach(rk => { if (Math.hypot(rk.x - bestPt.x, rk.y - bestPt.y) <= r) hitRun.add(rk.id); });
-    (ex.chests || []).forEach(ch => { if (Math.hypot(ch.x - bestPt.x, ch.y - bestPt.y) <= r) hitCh.add(ch.id); });
-    chain.push({ idx: step, x: bestPt.x, y: bestPt.y, r, detonated: false });
-    prevX = bestPt.x; prevY = bestPt.y;
-  }
-  ex.explosives = chain;
-  return chain;
+  ex.explosives = [{ idx: 0, x: mx, y: my, r, detonated: false }];
+  return ex.explosives;
 }
 
-function aggregateExpeditionMods(modsList = []) {
+function aggregateExpeditionMods(modsList = [], rewardScale = 1) {
   const res = { pack:0, iiq:0, iir:0, artifactMult:0, uniqueBoost:0, coinChance:0, hpBonus:0, esBonus:0, dmgBonus:0, spdBonus:0, chestCurRolls:0, smartRare:false };
+  const sc = Math.max(1, Number(rewardScale) || 1);
   for (const m of modsList) {
     if (!m) continue;
     const rw = m.reward || {}, dg = m.danger || {};
-    if (rw.pack) res.pack += rw.pack;
-    if (rw.iiq) res.iiq += rw.iiq;
-    if (rw.iir) res.iir += rw.iir;
-    if (rw.artifactMult) res.artifactMult += rw.artifactMult;
-    if (rw.uniqueBoost) res.uniqueBoost += rw.uniqueBoost;
-    if (rw.coinChance) res.coinChance += rw.coinChance;
-    if (rw.chestCurRolls) res.chestCurRolls += rw.chestCurRolls;
+    if (rw.pack) res.pack += rw.pack * sc;
+    if (rw.iiq) res.iiq += Math.round(rw.iiq * sc);
+    if (rw.iir) res.iir += Math.round(rw.iir * sc);
+    if (rw.artifactMult) res.artifactMult += rw.artifactMult * sc;
+    if (rw.uniqueBoost) res.uniqueBoost += rw.uniqueBoost * sc;
+    if (rw.coinChance) res.coinChance += rw.coinChance * sc;
+    if (rw.chestCurRolls) res.chestCurRolls += Math.round(rw.chestCurRolls * sc);
     if (rw.smartRare) res.smartRare = true;
     if (dg.hpBonus) res.hpBonus += dg.hpBonus;
     if (dg.esBonus) res.esBonus += dg.esBonus;
@@ -10764,7 +10727,7 @@ function activateExpedition(ex) {
   recordLeagueQuestProgress('expedition', 'expeditionOpened', 1);
   audio.playExpeditionFuse();
   showLootBanner(
-    ex.dropMult > 1 ? `💣 EXPEDITION DETONATING! (${ex.dropMult}× ALL DROPS!)` : `💣 EXPEDITION CHAIN IGNITED! (${ex.explosives.length} Charge${ex.explosives.length>1?'s':''})`,
+    ex.dropMult > 1 ? `💣 EXPEDITION DETONATING! (${ex.dropMult}× ALL DROPS!)` : `💣 EXTREME ARCHAEOLOGY BLAST IGNITED!`,
     'text-sky-300'
   );
   updateHUD(); saveGame();
@@ -10792,7 +10755,7 @@ function detonateExpeditionCharge(ex, chargeIdx) {
     spawnFloater(rm.x, rm.y - 34, `🗿 ${rm.reward.short} • ${rm.danger.short}`, rm.danger.color, true);
   });
 
-  const cum = aggregateExpeditionMods(ex.activeMods);
+  const cum = aggregateExpeditionMods(ex.activeMods, 1 + (exLb.expeditionRemnantEffect || 0));
   const dangerBadges = [];
   const seenDanger = new Set();
   for (const m of ex.activeMods) {
@@ -10813,7 +10776,7 @@ function detonateExpeditionCharge(ex, chargeIdx) {
   (ex.runicMarkers || []).forEach(rk => {
     if (rk.unearthed || Math.hypot(rk.x - ch.x, rk.y - ch.y) > ch.r) return;
     rk.unearthed = true;
-    const packCnt = Math.max(3, Math.round((5 + Math.random() * 2) * (1 + (exLb.expeditionPack || 0) + cum.pack)));
+    const packCnt = Math.max(6, Math.round((8 + Math.random() * 4) * (1 + (exLb.expeditionPack || 0) + cum.pack)));
     const rareCnt = exLb.expeditionDoubleRunic ? 2 : 1;
     const tagBase = {
       isExpedition: true, expeditionId: ex.id,
@@ -10822,11 +10785,11 @@ function detonateExpeditionCharge(ex, chargeIdx) {
     };
     for (let k = 0; k < packCnt; k++) {
       const a = (k / packCnt) * Math.PI * 2 + Math.random() * 0.3;
-      const d = 18 + Math.random() * 44;
+      const d = 14 + Math.random() * 32;
       let sx = rk.x + Math.cos(a) * d, sy = rk.y + Math.sin(a) * d;
       if (!isWalkable(sx, sy)) { sx = rk.x; sy = rk.y; }
       const isR = k < rareCnt;
-      const rar = isR ? 'rare' : (k < rareCnt + 2 ? 'magic' : 'normal');
+      const rar = isR ? 'rare' : (k < rareCnt + 3 ? 'magic' : 'normal');
       const mt = isR ? 'juggernaut' : ['vanguard','archer','cultist','stalker'][k % 4];
       const mob = spawnLeagueMob(sx, sy, mt, rar, {
         ...tagBase,
@@ -10870,7 +10833,7 @@ function openExpeditionChest(ex, ch) {
   const pets = ex?.blessedPets || [];
   const dropMult = Math.max(1, ex?.dropMult || 1);
   const lb = getLeagueBonuses(pets);
-  const cum = aggregateExpeditionMods(ch.modsSnapshot || ex?.activeMods || []);
+  const cum = aggregateExpeditionMods(ch.modsSnapshot || ex?.activeMods || [], 1 + (lb.expeditionRemnantEffect || 0));
 
   const totalRolls = meta.rolls + (lb.expeditionChestRolls || 0) + cum.chestCurRolls;
   for (let i = 0; i < totalRolls; i++) {
@@ -12197,7 +12160,7 @@ function computePetBonusesForIds(petIds = []) {
     abyssDensity:0, abyssEyeBonus:0, abyssTroveRolls:0, abyssXp:0, abyssPits:0, abyssGemTrove:false,
     ritualTribute:0, ritualDiscount:0, ritualUniqueBoost:0, ritualPack:0, ritualFreeRerolls:0, ritualSlots:0, ritualHighTier:false,
     legionDensity:0, legionSplinter:0, legionTierBoost:0, legionDur:0, legionHoards:0, legionSergeants:0, extraLegions:0,
-    expeditionArtifacts:0, expeditionRadius:0, expeditionTierBoost:0, expeditionExplosives:0, expeditionPack:0, expeditionChests:0, expeditionCoinage:0, extraExpeditions:0, expeditionRemnants:0
+    expeditionArtifacts:0, expeditionRadius:0, expeditionTierBoost:0, expeditionExplosives:0, expeditionPack:0, expeditionChests:0, expeditionCoinage:0, extraExpeditions:0, expeditionRemnants:0, expeditionRunicMarkers:0
   };
   if (!state || !Array.isArray(petIds)) return b;
   for (const pid of petIds) {
@@ -12228,8 +12191,8 @@ function computePetBonusesForIds(petIds = []) {
       if (c >= 4) b.legionHoards += 1;
       if (c >= 6) b.extraLegions += 1;
     } else if (pid === 'freya_expedition') {
-      if (c >= 2) { b.expeditionExplosives += 1; b.expeditionPack += 0.20; }
-      if (c >= 4) { b.expeditionChests += 2; b.expeditionCoinage += 0.25; }
+      if (c >= 2) { b.expeditionRunicMarkers += 2; b.expeditionPack += 0.25; }
+      if (c >= 4) { b.expeditionChests += 1; b.expeditionCoinage += 0.25; }
       if (c >= 6) b.extraExpeditions += 1;
     } else if (pid === 'aurelia_unique') {
       if (c >= 2) b.iir += 20;
@@ -12266,7 +12229,7 @@ function computePetBonusesForIds(petIds = []) {
     } else if (pid === 'astrid_expedition') {
       if (c >= 2) b.expeditionPack += 0.15;
       if (c >= 4) b.expeditionRemnants += 1;
-      if (c >= 6) b.expeditionChests += 2;
+      if (c >= 6) { b.expeditionChests += 1; b.expeditionPack += 0.20; }
     } else if (pid === 'pip_gold') {
       if (c >= 2) b.iir += 10;
       if (c >= 4) b.speed += 5;
@@ -12579,6 +12542,7 @@ const PET_MOD_LABELS = {
   expeditionRadius: ['+', '% Blast Radius'],
   expeditionTierBoost: ['+', '% Expedition T0/T1 Weight'],
   expeditionExplosives: ['+', ' Explosive Charges'],
+  expeditionRunicMarkers: ['+', ' Runic Skull Markers'],
   expeditionRemnants: ['+', ' Remnant Pillars'],
   expeditionChests: ['+', ' Excavated Chests'],
   expeditionPack: ['+', '% Expedition Pack Size'],
@@ -12600,7 +12564,7 @@ function formatPetModsAtRank(pet, c) {
   const parts = [];
   Object.entries(pet.mods || {}).forEach(([k, v]) => {
     const [pre, suf] = PET_MOD_LABELS[k] || ['+', ` ${k}`];
-    const isInt = k === 'abyssTroveRolls' || k === 'iiq' || k === 'iir' || k === 'breachDur' || k === 'legionDur' || k === 'expeditionExplosives' || k === 'expeditionRemnants' || k === 'expeditionChests' || k === 'extraExpeditions';
+    const isInt = k === 'abyssTroveRolls' || k === 'iiq' || k === 'iir' || k === 'breachDur' || k === 'legionDur' || k === 'expeditionExplosives' || k === 'expeditionRunicMarkers' || k === 'expeditionRemnants' || k === 'expeditionChests' || k === 'extraExpeditions';
     const disp = isInt ? Math.round(v * scale) : Math.round(v * scale * 100);
     parts.push(`${pre}${disp}${suf}`);
   });

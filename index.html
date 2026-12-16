@@ -12693,7 +12693,8 @@ function updateLeagues(dt) {
       : `🟢 Abyssal Depths Subrealm • ${aliveDepths} Abominations Left`;
   }
 
-  // 1) BREACH (Strict 15-Second Hard Cap; High-Density Swarm + League Pet 2x/3x ALL Drops)
+  // 1) BREACH (Strict 15-Second Hard Cap; Max 40 Concurrent Alive Mobs + League Pet 2x/3x ALL Drops)
+  const MAX_CONCURRENT_BREACH_MOBS = 40;
   for (const br of runtime.leagues.breaches) {
     if (br.state === 'closed') {
       if (Math.hypot(p.x - br.x, p.y - br.y) < 48) {
@@ -12715,12 +12716,13 @@ function updateLeagues(dt) {
           const hx = br.x + Math.cos(a) * d, hy = br.y + Math.sin(a) * d;
           if (isWalkable(hx, hy)) br.hands.push({ x: hx, y: hy, opened: false });
         }
-        // Immediate opening Breach swarm spread across zone
-        const initCnt = Math.round(10 * (1 + (brLb.breachDensity || 0)));
+        // Immediate opening Breach swarm spread across zone (clamped to MAX_CONCURRENT_BREACH_MOBS)
+        const aliveOnOpen = runtime.enemies.filter(e => !e.dead && e.isBreach).length;
+        const initCnt = Math.min(Math.round(10 * (1 + (brLb.breachDensity || 0))), Math.max(0, MAX_CONCURRENT_BREACH_MOBS - aliveOnOpen));
         for (let k = 0; k < initCnt; k++) {
           let sx = null, sy = null;
           for (let tries = 0; tries < 4; tries++) {
-            const a = (k / initCnt) * Math.PI * 2 + Math.random() * 0.4 + tries * 0.9;
+            const a = (k / Math.max(1, initCnt)) * Math.PI * 2 + Math.random() * 0.4 + tries * 0.9;
             const d = tries >= 2 ? (55 + (k % 3) * 35) : (85 + (k % 4) * 55);
             const tx = br.x + Math.cos(a) * d, ty = br.y + Math.sin(a) * d;
             if (isWalkable(tx, ty)) { sx = tx; sy = ty; break; }
@@ -12740,9 +12742,12 @@ function updateLeagues(dt) {
       br.radius += 126 * (1 + (brLb.breachRadius || 0)) * dt;
       br.spawnCd -= dt * (1 + (brLb.breachRate || 0));
       const activeBreachMobs = runtime.enemies.filter(e => !e.dead && e.isBreach).length;
-      if (br.spawnCd <= 0 && activeBreachMobs < 72) {
+      if (br.spawnCd <= 0 && activeBreachMobs < MAX_CONCURRENT_BREACH_MOBS) {
         br.spawnCd = 0.24;
-        const packN = Math.round((4 + Math.random() * 2) * (1 + (brLb.breachDensity || 0)));
+        const packN = Math.min(
+          Math.round((4 + Math.random() * 2) * (1 + (brLb.breachDensity || 0))),
+          MAX_CONCURRENT_BREACH_MOBS - activeBreachMobs
+        );
         const maxSpread = Math.max(150, br.radius * 0.92);
         const minSpread = Math.min(95, maxSpread * 0.20);
         for (let k = 0; k < packN; k++) {

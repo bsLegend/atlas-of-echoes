@@ -10634,7 +10634,7 @@ function createExpeditionSite(id, cx, cy, lb = {}) {
     }
     for (let tries = 0; tries < 16; tries++) {
       const a = Math.random() * Math.PI * 2;
-      const d = 45 + Math.random() * 140;
+      const d = 50 + Math.random() * 175;
       const tx = cx + Math.cos(a) * d, ty = cy + Math.sin(a) * d;
       if (isWalkable(tx, ty)) { const pt = { x: tx, y: ty }; used.push(pt); return pt; }
     }
@@ -10647,7 +10647,7 @@ function createExpeditionSite(id, cx, cy, lb = {}) {
 
   const remnants = [];
   for (let i = 0; i < remCount; i++) {
-    const pos = findSiteSpot(55, 165, 44);
+    const pos = findSiteSpot(60, 195, 48);
     const danger = EXPEDITION_DANGER_MODS[Math.floor(Math.random() * EXPEDITION_DANGER_MODS.length)];
     const reward = EXPEDITION_REWARD_MODS[Math.floor(Math.random() * EXPEDITION_REWARD_MODS.length)];
     remnants.push({ id: i + 1, x: pos.x, y: pos.y, danger, reward, detonated: false });
@@ -10655,14 +10655,14 @@ function createExpeditionSite(id, cx, cy, lb = {}) {
 
   const runicMarkers = [];
   for (let i = 0; i < runicCount; i++) {
-    const pos = findSiteSpot(50, 195, 38);
+    const pos = findSiteSpot(55, 235, 46);
     runicMarkers.push({ id: i + 1, x: pos.x, y: pos.y, unearthed: false });
   }
 
   const chests = [];
   const tierBoost = lb.expeditionChestTier || 0;
   for (let i = 0; i < chestCount; i++) {
-    const pos = findSiteSpot(55, 185, 44);
+    const pos = findSiteSpot(60, 215, 48);
     const cr = Math.random();
     const tier = cr < (0.12 + tierBoost * 0.25) ? 'relic' : cr < (0.45 + tierBoost * 0.40) ? 'rare' : 'normal';
     chests.push({ id: i + 1, x: pos.x, y: pos.y, tier, unearthed: false, opened: false, modsSnapshot: [] });
@@ -10681,7 +10681,7 @@ function createExpeditionSite(id, cx, cy, lb = {}) {
 function planExpeditionChain(ex, lb = {}) {
   if (!ex) return [];
   const allTargets = [...(ex.remnants || []), ...(ex.runicMarkers || []), ...(ex.chests || [])];
-  const r = Math.round(235 * (1 + Math.min(0.40, lb.expeditionRadius || 0)));
+  const r = Math.round(280 * (1 + Math.min(0.40, lb.expeditionRadius || 0)));
   let mx = ex.x, my = ex.y;
   if (allTargets.length) {
     mx = allTargets.reduce((s, t) => s + t.x, 0) / allTargets.length;
@@ -10776,7 +10776,7 @@ function detonateExpeditionCharge(ex, chargeIdx) {
   (ex.runicMarkers || []).forEach(rk => {
     if (rk.unearthed || Math.hypot(rk.x - ch.x, rk.y - ch.y) > ch.r) return;
     rk.unearthed = true;
-    const packCnt = Math.max(6, Math.round((8 + Math.random() * 4) * (1 + (exLb.expeditionPack || 0) + cum.pack)));
+    const packCnt = Math.max(5, Math.round((6.8 + Math.random() * 3.4) * (1 + (exLb.expeditionPack || 0) + cum.pack)));
     const rareCnt = exLb.expeditionDoubleRunic ? 2 : 1;
     const tagBase = {
       isExpedition: true, expeditionId: ex.id,
@@ -10784,10 +10784,20 @@ function detonateExpeditionCharge(ex, chargeIdx) {
       expIiq: cum.iiq, expIir: cum.iir, expUniqueBoost: cum.uniqueBoost, expCoinChance: cum.coinChance
     };
     for (let k = 0; k < packCnt; k++) {
-      const a = (k / packCnt) * Math.PI * 2 + Math.random() * 0.3;
-      const d = 14 + Math.random() * 32;
+      const a = (k / packCnt) * Math.PI * 2 + (Math.random() - 0.5) * 0.7;
+      const d = 24 + Math.random() * 78;
       let sx = rk.x + Math.cos(a) * d, sy = rk.y + Math.sin(a) * d;
-      if (!isWalkable(sx, sy)) { sx = rk.x; sy = rk.y; }
+      const distBlast = Math.hypot(sx - ch.x, sy - ch.y);
+      if (distBlast > ch.r * 0.92) {
+        const ba = Math.atan2(sy - ch.y, sx - ch.x);
+        sx = ch.x + Math.cos(ba) * (ch.r * (0.45 + Math.random() * 0.45));
+        sy = ch.y + Math.sin(ba) * (ch.r * (0.45 + Math.random() * 0.45));
+      }
+      if (!isWalkable(sx, sy)) {
+        const fbX = rk.x + Math.cos(a) * 20, fbY = rk.y + Math.sin(a) * 20;
+        if (isWalkable(fbX, fbY)) { sx = fbX; sy = fbY; }
+        else { sx = rk.x; sy = rk.y; }
+      }
       const isR = k < rareCnt;
       const rar = isR ? 'rare' : (k < rareCnt + 3 ? 'magic' : 'normal');
       const mt = isR ? 'juggernaut' : ['vanguard','archer','cultist','stalker'][k % 4];

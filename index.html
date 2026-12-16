@@ -1167,7 +1167,7 @@ const UNIQUES = [
   { id:'haemo',       name:'Haemophilia',            slot:'gloves',  utier:2, hp:40, dmgPct:20,         fx:'haemo',      affix:'Bleeding/Poisoned foes explode for 8% HP!' },
   // Boots (3)
   { id:'seven_league',name:'Seven-League Step',      slot:'boots',   utier:2, speed:95,                 fx:'seven',      affix:'+50% Movement Speed!' },
-  { id:'ralakesh',    name:"Ralakesh's Impatience",  slot:'boots',   utier:1, speed:40, crit:7, atkSpd:18, dmgPct:22, fx:'ralakesh', affix:'Always count as Max Frenzy & Power Charges!' },
+  { id:'ralakesh',    name:"Ralakesh's Impatience",  slot:'boots',   utier:1, speed:45, res:15,                 fx:'ralakesh',   affix:'Count as having Maximum Endurance, Frenzy & Power Charges!' },
   { id:'skyforth',    name:'Skyforth',               slot:'boots',   utier:1, speed:55, crit:6, mp:60,  fx:'skyforth',   affix:'+30% Move Speed, +6% Crit & Mana Leech' },
   // Belts (3)
   { id:'headhunter',  name:'Headhunter',             slot:'belt',    utier:0, hp:75, dmgPct:20,         fx:'headhunter', affix:'Killing a Rare steals its unique mods (1 copy per mod, 20s duration, refreshes on re-steal)!' },
@@ -1566,7 +1566,7 @@ const PASSIVE_NODES = [];
     link(n16.id, n17.id);
     link(n17.id, n18.id); link(n17.id, n19.id); link(n18.id, n19.id);
 
-    sectorRefs.push({ n1: n1.id, n6: n6.id, n8: n8.id, n16: n16.id });
+    sectorRefs.push({ n1: n1.id, n6: n6.id, n8: n8.id, n16: n16.id, n19: n19.id });
   });
 
   // Ring bridges linking all 24 sectors into an interconnected PoE2 web
@@ -1642,7 +1642,31 @@ const PASSIVE_NODES = [];
     link(w16.id, w17.id); link(w16.id, w18.id);
     link(w17.id, w19.id); link(w18.id, w19.id);
   });
-})(); // Total = 509 + 2 + 40 = 551 nodes & 26 Keystones!
+
+  // 9 Charge Mastery Clusters (3 Endurance, 3 Frenzy, 3 Power -> 36 nodes, IDs 551..586; Total = 587 nodes & 26 Keystones)
+  const chargeClusters = [
+    { sector: 15, kind:'end',    title:'Juggernaut Vigor',    color:'#ef4444', lead:{ chargeDurPct:12, hp:18 },      left:{ chargeDurPct:14, armor:28 },  right:{ endOnHit:12, endOnKill:12 },      not:{ name:'Disciple of the Unyielding', stats:{ maxEnd:1, physDr:4, armor:40 } } },
+    { sector: 17, kind:'end',    title:'Bastion Fortitude',   color:'#ef4444', lead:{ chargeDurPct:12, armor:24 },   left:{ chargeDurPct:14, hp:20 },     right:{ endOnHit:12, hpRegen:5 },       not:{ name:'Stalwart Endurance',         stats:{ maxEnd:1, res:8, hp:30 } } },
+    { sector: 21, kind:'end',    title:'Templar Endurance',   color:'#ef4444', lead:{ chargeDurPct:12, res:4 },      left:{ chargeDurPct:14, hpRegen:6 }, right:{ endOnHit:10, endOnKill:14 },      not:{ name:'Sanctified Fortification',   stats:{ maxEnd:1, physDr:3, res:8 } } },
+    { sector:  5, kind:'frenzy', title:'Windrunner Tempo',    color:'#22c55e', lead:{ chargeDurPct:12, atkSpd:5 },   left:{ chargeDurPct:14, speed:8 },   right:{ frenzyOnKill:14, frenzyOnHit:8 }, not:{ name:'Disciple of the Slaughter',  stats:{ maxFrenzy:1, atkSpd:10, speed:12 } } },
+    { sector:  7, kind:'frenzy', title:'Gale Reflex',         color:'#22c55e', lead:{ chargeDurPct:12, eva:24 },     left:{ chargeDurPct:14, speed:10 },  right:{ frenzyOnKill:12, frenzyOnHit:10 },not:{ name:'Feral Celerity',             stats:{ maxFrenzy:1, dmgPct:14, eva:35 } } },
+    { sector:  9, kind:'frenzy', title:'Phantom Agility',     color:'#22c55e', lead:{ chargeDurPct:12, speed:8 },    left:{ chargeDurPct:14, atkSpd:6 },  right:{ frenzyOnKill:15, frenzyOnHit:8 }, not:{ name:'Relentless Momentum',        stats:{ maxFrenzy:1, atkSpd:8, dmgPct:14 } } },
+    { sector:  0, kind:'power',  title:'Arcane Supremacy',    color:'#38bdf8', lead:{ chargeDurPct:12, mp:18 },      left:{ chargeDurPct:14, critMulti:12 },right:{ powerOnCrit:14, powerOnKill:12 },not:{ name:'Disciple of the Forbidden',  stats:{ maxPower:1, crit:2, critMulti:18 } } },
+    { sector:  2, kind:'power',  title:'Storm Surge',         color:'#38bdf8', lead:{ chargeDurPct:12, crit:1 },     left:{ chargeDurPct:14, atkSpd:6 },  right:{ powerOnCrit:14, manaOnKill:8 }, not:{ name:'Overcharged Conduit',        stats:{ maxPower:1, critMulti:22, dmgPct:12 } } },
+    { sector: 23, kind:'power',  title:'Astral Conviction',   color:'#38bdf8', lead:{ chargeDurPct:12, es:22 },      left:{ chargeDurPct:14, esPct:8 },   right:{ powerOnCrit:12, powerOnKill:14 },not:{ name:'Infused Instability',        stats:{ maxPower:1, crit:2, es:32 } } }
+  ];
+  chargeClusters.forEach(cc => {
+    const a = ((cc.sector + 0.5) / 24) * Math.PI * 2 - Math.PI / 2;
+    const addC = (r, angOff, type, name, stats) => add(Math.cos(a + angOff) * r, Math.sin(a + angOff) * r, type, name, fmtStats(stats), stats, [], cc.color);
+    const c0 = addC(1235,  0,     'minor',   `${cc.title} Gate`,    cc.lead);
+    const c1 = addC(1325, -0.042, 'minor',   `${cc.title} Resolve`, cc.left);
+    const c2 = addC(1325,  0.042, 'minor',   `${cc.title} Spark`,   cc.right);
+    const c3 = addC(1415,  0,     'notable', cc.not.name,           cc.not.stats);
+    link(sectorRefs[cc.sector].n19, c0.id);
+    link(c0.id, c1.id); link(c0.id, c2.id);
+    link(c1.id, c3.id); link(c2.id, c3.id);
+  });
+})(); // Total = 551 + 36 = 587 nodes & 26 Keystones!
 
 function fmtStats(s) {
   const p = [];
@@ -1680,6 +1704,16 @@ function fmtStats(s) {
   if (s.manaCost) p.push(`${s.manaCost > 0 ? '+' : ''}${s.manaCost} Mana Cost`);
   if (s.iiq) p.push(`+${s.iiq}% IIQ`);
   if (s.iir) p.push(`+${s.iir}% IIR`);
+  if (s.maxEnd) p.push(`+${s.maxEnd} Max Endurance Charge`);
+  if (s.maxFrenzy) p.push(`+${s.maxFrenzy} Max Frenzy Charge`);
+  if (s.maxPower) p.push(`+${s.maxPower} Max Power Charge`);
+  if (s.chargeDurPct) p.push(`+${s.chargeDurPct}% Charge Duration`);
+  if (s.endOnHit) p.push(`+${s.endOnHit}% Endurance on Hit`);
+  if (s.endOnKill) p.push(`+${s.endOnKill}% Endurance on Kill`);
+  if (s.frenzyOnKill) p.push(`+${s.frenzyOnKill}% Frenzy on Kill`);
+  if (s.frenzyOnHit) p.push(`+${s.frenzyOnHit}% Frenzy on Hit`);
+  if (s.powerOnCrit) p.push(`+${s.powerOnCrit}% Power on Crit`);
+  if (s.powerOnKill) p.push(`+${s.powerOnKill}% Power on Kill`);
   return p.join(', ');
 }
 
@@ -2076,7 +2110,7 @@ const runtime = {
   mapStats: { pack:0, hp:0, dmg:0, turbo:0, multiproj:0, extraElem:null, extraRares:0, twinned:false, ground:null, elemWeak:0, mobCrit:0, iiq:0, iir:0 },
   grid: null, mapW: HIDEOUT_TILES, mapH: HIDEOUT_TILES,
   chunks: new Map(), explored: null,
-  player: { x:700, y:700, hp:160, maxHp:160, es:0, maxEs:0, mp:80, maxMp:80, aimAng:0, walkT:0, swingT:0, dashCd:0, buffShrine:0, eoTimer:0, bleedT:0, flasks:{hp:5, mp:5}, hhBuffs:[], cocCds:{}, poetCd:0, esDelay:0, rfActive:false, rfTick:0, siphonBuffT:0, traumaStacks:0, traumaTimer:0, lastElem:null, trinityTimer:0, windBurstT:0, unleashSeals:3, unleashCd:0, soulCharges:0, soulChargeT:0, soulHarvStacks:0, soulHarvT:0, consecratedActive:false, recentHitTimer:0, hitVolleys:new Set(), stationaryT:0, sulphurCd:0, autoFlaskCd:0 },
+  player: { x:700, y:700, hp:160, maxHp:160, es:0, maxEs:0, mp:80, maxMp:80, aimAng:0, walkT:0, swingT:0, dashCd:0, buffShrine:0, eoTimer:0, bleedT:0, flasks:{hp:5, mp:5}, hhBuffs:[], cocCds:{}, poetCd:0, esDelay:0, rfActive:false, rfTick:0, siphonBuffT:0, traumaStacks:0, traumaTimer:0, lastElem:null, trinityTimer:0, windBurstT:0, unleashSeals:3, unleashCd:0, soulCharges:0, soulChargeT:0, soulHarvStacks:0, soulHarvT:0, consecratedActive:false, recentHitTimer:0, hitVolleys:new Set(), stationaryT:0, sulphurCd:0, autoFlaskCd:0, charges:{ end:0, endT:0, frenzy:0, frenzyT:0, power:0, powerT:0 }, chargeGenCd:0 },
   enemies: [], totalMapMobs: 0,
   projectiles: [], enemyProjs: [], hazards: [], effects: [], particles: [], floaters: [], groundLoot: [], props: [],
   spatial: new Map(),
@@ -2477,6 +2511,8 @@ function getPlayerStats() {
   let lifeOnKill = 0, manaOnKill = 0, esOnKill = 0, hpRegen = 0, mpRegen = 0;
   let dotMulti = 0, projChain = 0, projFork = 0, explodePct = 0, resEff = 0;
   let maxRes = 75, armorPct = 0, evaPct = 0, sulphurGround = false;
+  let maxEnd = 3, maxFrenzy = 3, maxPower = 3, chargeDurPct = 0, elemDr = 0;
+  let endOnHit = 0, endOnKill = 0, frenzyOnKill = 0, frenzyOnHit = 0, powerOnCrit = 0, powerOnKill = 0;
   const keystones = new Set(), uniques = new Set(), activeAuras = new Set();
 
   EQUIP_SLOTS.forEach(s => {
@@ -2491,6 +2527,7 @@ function getPlayerStats() {
     hpRegen+=x.hpRegen||0; mpRegen+=x.mpRegen||0; dotMulti+=x.dotMulti||0;
     extraProj+=x.extraProj||0; projChain+=x.projChain||0; projFork+=x.projFork||0;
     explodePct+=x.explodePct||0; resEff+=x.resEff||0; physDr+=x.physDr||0;
+    maxEnd+=x.maxEnd||0; maxFrenzy+=x.maxFrenzy||0; maxPower+=x.maxPower||0;
     if (it.fx === 'mageblood') {
       normalizeItem(it);
       const mb = getMagebloodSummary(it).stats;
@@ -2514,6 +2551,10 @@ function getPlayerStats() {
     lifeOnKill+=x.lifeOnKill||0; manaOnKill+=x.manaOnKill||0; esOnKill+=x.esOnKill||0;
     hpRegen+=x.hpRegen||0; mpRegen+=x.mpRegen||0; dotMulti+=x.dotMulti||0;
     projChain+=x.projChain||0; projFork+=x.projFork||0; explodePct+=x.explodePct||0; resEff+=x.resEff||0;
+    maxEnd+=x.maxEnd||0; maxFrenzy+=x.maxFrenzy||0; maxPower+=x.maxPower||0;
+    chargeDurPct+=x.chargeDurPct||0; endOnHit+=x.endOnHit||0; endOnKill+=x.endOnKill||0;
+    frenzyOnKill+=x.frenzyOnKill||0; frenzyOnHit+=x.frenzyOnHit||0;
+    powerOnCrit+=x.powerOnCrit||0; powerOnKill+=x.powerOnKill||0;
     if (x.keystone) keystones.add(x.keystone);
   });
 
@@ -2593,19 +2634,33 @@ function getPlayerStats() {
   // Map Elemental Weakness
   if (runtime.mode === 'map' && runtime.mapStats.elemWeak) res -= runtime.mapStats.elemWeak;
 
+  // PoE Charges: Endurance (4% Phys & Elem DR), Frenzy (4% Speed & 4% More Dmg), Power (50% Inc Crit) + Ralakesh's Impatience
+  const ch = runtime.player.charges || { end:0, frenzy:0, power:0 };
+  const hasRalakesh = uniques.has('ralakesh');
+  const effEnd = hasRalakesh ? maxEnd : Math.min(maxEnd, ch.end || 0);
+  const effFrenzy = hasRalakesh ? maxFrenzy : Math.min(maxFrenzy, ch.frenzy || 0);
+  const effPower = hasRalakesh ? maxPower : Math.min(maxPower, ch.power || 0);
+  if (effEnd > 0) { physDr += effEnd * 4; elemDr += effEnd * 4; }
+  if (effFrenzy > 0) { atkSpd += effFrenzy * 4; }
+  if (effPower > 0) { crit = crit * (1 + effPower * 0.50); }
+
   maxRes = Math.min(90, maxRes);
   const maxHp = keystones.has('ci') ? 1 : Math.max(60, Math.round(hp * (1 + hpPct/100)));
   const maxEs = Math.round(es * (1 + esPct/100));
   const maxMp = Math.max(40, Math.round(mp));
   const effectiveMaxMp = Math.max(8, Math.round(maxMp * (1 - reservedMpPct / 100)));
   let finalDmg = Math.max(5, Math.round(dmg * (1 + dmgPct/100)));
+  if (effFrenzy > 0) finalDmg = Math.round(finalDmg * (1 + effFrenzy * 0.04));
   if (keystones.has('glass_cannon')) finalDmg = Math.round(finalDmg * 1.38);
   if (keystones.has('trinity') && runtime.player.trinityTimer > 0) finalDmg = Math.round(finalDmg * 1.32);
-  const finalCrit = keystones.has('rt') ? 0 : Math.max(0, Math.min(98, crit));
+  const finalCrit = keystones.has('rt') ? 0 : Math.max(0, Math.min(98, Number(crit.toFixed(1))));
   const cdrMult = 1 + cdr / 100;
   const spdMult = 1 + atkSpd / 100;
   return {
-    maxHp, maxEs, maxMp, effectiveMaxMp, reservedMpPct, physDr: Math.min(75, physDr), esRechargeMult, purityImmune, activeAuras, maxRes, sulphurGround,
+    maxHp, maxEs, maxMp, effectiveMaxMp, reservedMpPct, physDr: Math.min(75, physDr), elemDr: Math.min(75, elemDr),
+    maxEnd, maxFrenzy, maxPower, effEnd, effFrenzy, effPower, chargeDurPct,
+    endOnHit, endOnKill, frenzyOnKill, frenzyOnHit, powerOnCrit, powerOnKill,
+    esRechargeMult, purityImmune, activeAuras, maxRes, sulphurGround,
     dmg:finalDmg, crit:finalCrit, critMulti, speed, spdMult, leech, extraProj, projChain, projFork, explodePct, resEff,
     lifeOnKill, manaOnKill, esOnKill, hpRegen, mpRegen, dotMulti,
     aoe, res:Math.min(maxRes, res), armor:Math.round(armor), eva:Math.round(eva), dodge, cdrMult, iiq, iir, skillLvl, manaCost, keystones, uniques
@@ -2673,6 +2728,8 @@ function resetPlayerTempBuffs() {
   p.poetCd = 0;
   p.esDelay = 0;
   p.swingT = 0;
+  p.charges = { end:0, endT:0, frenzy:0, frenzyT:0, power:0, powerT:0 };
+  p.chargeGenCd = 0;
   p.cocCds = {};
   runtime.skillCds = {};
 }
@@ -2948,6 +3005,8 @@ function generateEndgameMap(biome, tier, mods) {
   runtime.player.mp = runtime.player.maxMp = st.maxMp;
   runtime.player.rfActive = false; runtime.player.traumaStacks = 0;
   runtime.player.recentHitTimer = 0; runtime.player.hitVolleys = new Set();
+  runtime.player.charges = { end:0, endT:0, frenzy:0, frenzyT:0, power:0, powerT:0 };
+  runtime.player.chargeGenCd = 0;
   runtime.player.flasks = { hp:5, mp:5 };
 
   document.getElementById('zoneTitle').textContent = `${biome.name} (Tier ${tier})`;
@@ -3397,6 +3456,19 @@ function castDash() {
   }
 }
 
+function gainCharge(type, count = 1) {
+  const p = runtime.player;
+  if (!p.charges) p.charges = { end:0, endT:0, frenzy:0, frenzyT:0, power:0, powerT:0 };
+  const st = getPlayerStats();
+  const maxC = type === 'end' ? st.maxEnd : type === 'frenzy' ? st.maxFrenzy : st.maxPower;
+  const dur = 10 * (1 + (st.chargeDurPct || 0) / 100);
+  const prev = p.charges[type] || 0;
+  const next = Math.min(maxC, prev + count);
+  p.charges[type] = next;
+  p.charges[type + 'T'] = dur;
+  return next > prev;
+}
+
 function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCombo=false, isTriggered=false) {
   const st = getPlayerStats();
   const critChance = st.crit + (supps.includes('crit') ? 6 : 0) + (supps.includes('inspiration') ? 3 : 0);
@@ -3417,6 +3489,15 @@ function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCombo=fal
   }
 
   if (isCrit && st.keystones.has('eo')) runtime.player.eoTimer = 6.0;
+  if (!e.isDummy && !e.inStasis && (runtime.player.chargeGenCd || 0) <= 0) {
+    if (isCrit && Math.random() < Math.min(0.85, 0.22 + (st.powerOnCrit || 0) / 100)) {
+      gainCharge('power', 1);
+      runtime.player.chargeGenCd = 0.20;
+    } else if ((st.frenzyOnHit || 0) > 0 && Math.random() < (st.frenzyOnHit / 100)) {
+      gainCharge('frenzy', 1);
+      runtime.player.chargeGenCd = 0.25;
+    }
+  }
 
   // Snapshot pre-existing ailments so a single hit cannot simultaneously apply & detonate its own combo
   const wasChilled = e.chill > 0;
@@ -3601,6 +3682,9 @@ function killEnemy(e) {
     p.soulHarvStacks = Math.min(10, (p.soulHarvStacks || 0) + 1);
     p.soulHarvT = 6.0;
   }
+  if (Math.random() < (0.15 + (st.frenzyOnKill || 0) / 100)) gainCharge('frenzy', 1);
+  if (Math.random() < (0.10 + (st.endOnKill || 0) / 100)) gainCharge('end', 1);
+  if ((st.powerOnKill || 0) > 0 && Math.random() < (st.powerOnKill / 100)) gainCharge('power', 1);
 
   // Passive Explode on Kill / Profane Bloom Keystone
   const expPct = (st.explodePct || 0) + (st.keystones.has('obliterate_key') ? 18 : 0);
@@ -4051,6 +4135,15 @@ function update(dt) {
     p.soulHarvT -= dt;
     if (p.soulHarvT <= 0) p.soulHarvStacks = 0;
   }
+  if ((p.chargeGenCd || 0) > 0) p.chargeGenCd = Math.max(0, p.chargeGenCd - dt);
+  if (p.charges) {
+    ['end', 'frenzy', 'power'].forEach(ck => {
+      if (p.charges[ck] > 0) {
+        p.charges[ck + 'T'] -= dt;
+        if (p.charges[ck + 'T'] <= 0) { p.charges[ck] = 0; p.charges[ck + 'T'] = 0; }
+      }
+    });
+  }
   p.consecratedActive = runtime.effects.some(ef => ef.type === 'consecrated' && Math.hypot(p.x - ef.x, p.y - ef.y) <= ef.r);
   if (p.consecratedActive) {
     const cgHeal = p.maxHp * 0.06 * dt;
@@ -4468,7 +4561,9 @@ function damagePlayer(rawDmg, isDot=false) {
   }
   const effRes = Math.min(st.maxRes || 75, Math.max(-60, st.res || 0));
   let dmg = rawDmg * (1 - effRes / 100);
+  if ((st.elemDr || 0) > 0) dmg *= (1 - Math.min(75, st.elemDr) / 100);
   if (!isDot) {
+    if (Math.random() < (0.15 + (st.endOnHit || 0) / 100)) gainCharge('end', 1);
     const armorDr = st.armor > 0 ? Math.min(0.65, st.armor / (st.armor + 4 * Math.max(20, rawDmg) + 250)) : 0;
     const totalPhysDr = Math.min(0.75, armorDr + (st.physDr || 0) / 100);
     if (totalPhysDr > 0) dmg *= (1 - totalPhysDr);
@@ -7253,7 +7348,18 @@ function render() {
   ctx.restore();
   ctx.restore();
 
-  // Equipped Pactspirit Drop Pet Companions orbiting Hero
+  // Equipped Pactspirit Drop Pet Companions & PoE Charges orbiting Hero
+  const stHero = getPlayerStats();
+  const orbList = [];
+  for (let i = 0; i < (stHero.effEnd || 0); i++) orbList.push('#ef4444');
+  for (let i = 0; i < (stHero.effFrenzy || 0); i++) orbList.push('#22c55e');
+  for (let i = 0; i < (stHero.effPower || 0); i++) orbList.push('#38bdf8');
+  orbList.forEach((c, idx) => {
+    const a = t * 2.6 + (idx / Math.max(1, orbList.length)) * Math.PI * 2;
+    const cx = p.x + Math.cos(a) * 28, cy = p.y - 8 + Math.sin(a) * 14;
+    ctx.fillStyle = c;
+    ctx.beginPath(); ctx.arc(cx, cy, 3.6, 0, Math.PI * 2); ctx.fill();
+  });
   const activePets = [...(state.equippedLeaguePets || []), ...(state.equippedStandardPets || [])].filter(Boolean);
   activePets.forEach((pid, idx) => {
     const orbAng = t * 1.35 + (idx / Math.max(1, activePets.length)) * Math.PI * 2;
@@ -8229,6 +8335,7 @@ function renderInvModal() {
     <div>Cooldown Rec: <b class="text-rose-300">${Math.round(st.cdrMult*100)}%</b> • All Res: <b class="text-emerald-300">${st.res}%${st.maxRes>75?` (Max ${st.maxRes}%)`:''}</b></div>
     <div>Proj: <b class="text-lime-300">+${st.extraProj} / Chain ${st.projChain} / Fork ${st.projFork}</b> • DoT: <b class="text-fuchsia-300">+${st.dotMulti}%</b></div>
     <div>On Kill: <b class="text-rose-300">+${st.lifeOnKill} HP</b> / <b class="text-sky-300">+${st.manaOnKill} MP</b> • Res Eff: <b class="text-purple-300">+${st.resEff}%</b></div>
+    <div>Charges: <b class="text-red-300">🔴 ${st.effEnd}/${st.maxEnd}</b> • <b class="text-emerald-300">🟢 ${st.effFrenzy}/${st.maxFrenzy}</b> • <b class="text-sky-300">🔵 ${st.effPower}/${st.maxPower}</b> <span class="text-slate-400">(${st.elemDr}% Elem DR)</span></div>
     <div>IIQ: <b class="text-amber-200">+${st.iiq}%</b> • IIR: <b class="text-amber-200">+${st.iir}%</b> • Speed: <b class="text-cyan-200">${st.speed}</b></div>
   `;
   document.getElementById('invCount').textContent = state.inventory.length;
@@ -8747,6 +8854,41 @@ function allocatePassiveNode(nodeId) {
   return true;
 }
 
+function canRefundPassiveNode(nodeId) {
+  if (!state || !Array.isArray(state.allocatedNodes)) return false;
+  const n = PASSIVE_NODES[nodeId];
+  if (!n || n.id === 0 || n.type === 'start' || !state.allocatedNodes.includes(nodeId)) return false;
+  const remaining = new Set(state.allocatedNodes.filter(id => id !== nodeId));
+  if (remaining.size === 0) return true;
+  const roots = [0, CLASSES[state.classId]?.startNode].filter(id => remaining.has(id));
+  if (!roots.length) return false;
+  const visited = new Set(roots);
+  const queue = [...roots];
+  while (queue.length) {
+    const cur = queue.shift();
+    const curNode = PASSIVE_NODES[cur];
+    if (!curNode || !Array.isArray(curNode.links)) continue;
+    for (const lid of curNode.links) {
+      if (remaining.has(lid) && !visited.has(lid)) {
+        visited.add(lid);
+        queue.push(lid);
+      }
+    }
+  }
+  return visited.size === remaining.size;
+}
+
+function refundPassiveNode(nodeId) {
+  if (!canRefundPassiveNode(nodeId)) return false;
+  state.allocatedNodes = state.allocatedNodes.filter(id => id !== nodeId);
+  state.unspentPts++;
+  const ptsEl = document.getElementById('treePts');
+  if (ptsEl) ptsEl.textContent = state.unspentPts;
+  audio?.playDrop?.(1);
+  updateHUD(); renderTreeCanvas(); saveGame();
+  return true;
+}
+
 function renderTreeCanvas() {
   const r = treeCanvas.getBoundingClientRect();
   treeCanvas.width = Math.max(300, r.width); treeCanvas.height = Math.max(240, r.height);
@@ -8824,12 +8966,11 @@ treeCanvas.addEventListener('mousedown', e => {
   const wx = (e.clientX - r.left - treeView.x) / treeView.zoom;
   const wy = (e.clientY - r.top - treeView.y) / treeView.zoom;
   const hit = PASSIVE_NODES.find(n => Math.hypot(n.x-wx, n.y-wy) <= (n.type==='keystone'?26:18));
-  if (e.button === 2 && hit && state.allocatedNodes.includes(hit.id) && hit.id !== 0 && hit.type !== 'start') {
-    // Refund leaf node
-    state.allocatedNodes = state.allocatedNodes.filter(id => id !== hit.id);
-    state.unspentPts++;
-    document.getElementById('treePts').textContent = state.unspentPts;
-    updateHUD(); renderTreeCanvas(); saveGame(); return;
+  if (e.button === 2 && hit && state.allocatedNodes.includes(hit.id)) {
+    if (!refundPassiveNode(hit.id) && hit.id !== 0 && hit.type !== 'start') {
+      showLootBanner('🔒 Cannot refund travel node — refund dependent nodes first!', 'text-amber-300');
+    }
+    return;
   }
   if (e.button === 0 && hit) {
     if (allocatePassiveNode(hit.id)) return;
@@ -8855,7 +8996,7 @@ treeCanvas.addEventListener('mousemove', e => {
       box.innerHTML = `<div class="font-arpg font-bold text-sm ${found.type==='keystone'?'text-purple-300':'text-amber-300'}">${found.name}</div>
         <div class="text-[10px] uppercase text-slate-400 mb-0.5">${found.type}</div>
         <div class="text-slate-200">${found.desc}</div>
-        ${isOtherClassStartNode(found) ? '<div class="text-rose-400 font-semibold mt-1">🔒 Locked — Another class\'s starting node</div>' : ''}`;
+        ${isOtherClassStartNode(found) ? '<div class="text-rose-400 font-semibold mt-1">🔒 Locked — Another class\'s starting node</div>' : (state.allocatedNodes.includes(found.id) && found.id !== 0 && found.type !== 'start' && !canRefundPassiveNode(found.id) ? '<div class="text-amber-400/90 mt-1">🔒 Travel node — refund dependent nodes first</div>' : '')}`;
     } else box.classList.add('hidden');
     renderTreeCanvas();
   }
@@ -10976,6 +11117,9 @@ function updateBarsHUD() {
     const hhTip = p.hhBuffs.map(b => `${b.name} (${Math.ceil(b.timer)}s)`).join(' • ');
     buffs.push(`<span title="${hhTip}" class="px-2 py-0.5 rounded bg-orange-950/90 border border-orange-400 text-[10px] text-orange-200 font-bold">💀 HH ${p.hhBuffs.length}/${RARE_MODS.length}</span>`);
   }
+  if (st.effEnd > 0) buffs.push(`<span class="px-2 py-0.5 rounded bg-red-950/90 border border-red-400/75 text-[10px] text-red-200 font-bold">🔴 End ${st.effEnd}/${st.maxEnd} ${st.uniques.has('ralakesh')?'MAX':Math.ceil(p.charges?.endT||0)+'s'}</span>`);
+  if (st.effFrenzy > 0) buffs.push(`<span class="px-2 py-0.5 rounded bg-emerald-950/90 border border-emerald-400/75 text-[10px] text-emerald-200 font-bold">🟢 Frenzy ${st.effFrenzy}/${st.maxFrenzy} ${st.uniques.has('ralakesh')?'MAX':Math.ceil(p.charges?.frenzyT||0)+'s'}</span>`);
+  if (st.effPower > 0) buffs.push(`<span class="px-2 py-0.5 rounded bg-sky-950/90 border border-sky-400/75 text-[10px] text-sky-200 font-bold">🔵 Power ${st.effPower}/${st.maxPower} ${st.uniques.has('ralakesh')?'MAX':Math.ceil(p.charges?.powerT||0)+'s'}</span>`);
   if (p.buffShrine > 0) buffs.push(`<span class="px-2 py-0.5 rounded bg-cyan-950/90 border border-cyan-400 text-[10px] text-cyan-200 font-bold">⚡ Shrine ${Math.ceil(p.buffShrine)}s</span>`);
   if (p.eoTimer > 0) buffs.push(`<span class="px-2 py-0.5 rounded bg-amber-950/90 border border-amber-400 text-[10px] text-amber-200 font-bold">🔥 EO ${Math.ceil(p.eoTimer)}s</span>`);
   document.getElementById('buffBar').innerHTML = buffs.join('');

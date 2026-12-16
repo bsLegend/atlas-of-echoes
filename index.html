@@ -181,17 +181,18 @@
     .utier-3 { background: rgba(68,64,60,0.75); color: #d6d3d1; border: 1px solid #78716c; }
     .poe-card-utier0 { border-color: #fde047 !important; box-shadow: 0 14px 44px rgba(0,0,0,0.96), 0 0 28px rgba(251,191,36,0.38), 0 0 14px rgba(225,29,72,0.45) !important; }
     .lt-node {
-      position: absolute; transform: translate(-50%, -50%);
+      position: absolute; transform: translate(-50%, -50%); min-height: 28px;
       border-radius: 9999px; border: 2px solid #475569; background: #0f172a;
       display: flex; align-items: center; justify-content: center; text-align: center;
       cursor: pointer; transition: all 0.14s ease; font-size: 10px; font-weight: 700;
       box-shadow: 0 4px 14px rgba(0,0,0,0.75);
     }
+    .lt-node::before { content: ''; position: absolute; inset: -5px; border-radius: inherit; }
     .lt-node:hover { transform: translate(-50%, -50%) scale(1.08); z-index: 15; }
     .lt-alloc { border-color: #fde047; background: radial-gradient(circle, #78350f 0%, #271204 100%); color: #fef08a; box-shadow: 0 0 14px rgba(250,204,21,0.5); }
     .lt-avail { border-color: #38bdf8; background: #1e293b; color: #bae6fd; box-shadow: 0 0 10px rgba(56,189,248,0.35); }
     .lt-capstone { border-radius: 10px; }
-    .lt-minor { border-radius: 9999px; font-size: 9px; border-width: 1.5px; }
+    .lt-minor { border-radius: 9999px; font-size: 9px; border-width: 1.5px; min-height: 24px; }
     .pet-card-leg { border-color: rgba(251,191,36,0.8); background: linear-gradient(180deg, rgba(48,22,12,0.88) 0%, rgba(12,10,18,0.96) 100%); box-shadow: 0 0 18px rgba(251,191,36,0.22); }
     .pet-card-epic { border-color: rgba(168,85,247,0.7); background: linear-gradient(180deg, rgba(32,14,48,0.86) 0%, rgba(12,10,18,0.96) 100%); }
     .const-pip { width: 9px; height: 9px; border-radius: 9999px; border: 1px solid rgba(251,191,36,0.45); background: rgba(15,23,42,0.85); display: inline-block; }
@@ -252,6 +253,9 @@
       <div id="targetMods" class="flex flex-wrap justify-center gap-1 mt-1.5"></div>
     </div>
   </div>
+
+  <!-- Target Dummy Foreground DPS Popup (above 3D/2D skill effects) -->
+  <div id="dummyDpsPopup" class="fixed z-30 pointer-events-none hidden" style="transform:translate(-50%,-100%)"></div>
 
   <!-- Top-Center League Event Banner -->
   <div id="leagueHudPill" class="fixed top-20 left-1/2 -translate-x-1/2 z-20 hidden pointer-events-none">
@@ -2616,6 +2620,72 @@ const audio = {
 // 4. STATE, LEVEL 1 START & MAP MODIFIER DEFINITIONS
 // ============================================================================
 let state = null;
+function createDefaultDummyDps() {
+  return { dmg:0, timer:0, display:0, display5s:0, hits:[], elapsed:0, activeTime:0, idleTimer:99, visible:false, cocCount:0 };
+}
+
+function resetDummyDps() {
+  runtime.dummyDps = createDefaultDummyDps();
+  const el = document.getElementById('dummyDpsPopup');
+  if (el) el.classList.add('hidden');
+}
+
+function recomputeDummyDps() {
+  const d = runtime.dummyDps;
+  if (!d) return;
+  if (!Array.isArray(d.hits)) d.hits = [];
+  while (d.hits.length && (d.elapsed - d.hits[0].t) > 5.0 + 1e-6) {
+    d.hits.shift();
+  }
+  let sum1s = 0, sum5s = 0;
+  for (let i = 0; i < d.hits.length; i++) {
+    const h = d.hits[i];
+    const age = d.elapsed - h.t;
+    sum5s += h.dmg;
+    if (age <= 1.0 + 1e-6) sum1s += h.dmg;
+  }
+  const span5s = Math.min(5.0, Math.max(1.0, d.activeTime || 0));
+  d.display = Math.round(sum1s);
+  d.display5s = Math.round(sum5s / span5s);
+}
+
+function updateDummyDpsPopup() {
+  const el = document.getElementById('dummyDpsPopup');
+  if (!el) return;
+  const d = runtime.dummyDps;
+  const dummy = runtime.mode === 'hideout' ? runtime.props.find(pr => pr.type === 'dummy') : null;
+  if (!dummy || !d || !d.visible || runtime.modalOpen) {
+    el.classList.add('hidden');
+    return;
+  }
+  const sp = worldToScreen(dummy.x, dummy.y, 76);
+  const cw = canvas.width || 1280, ch = canvas.height || 720;
+  const px = Math.max(95, Math.min(cw - 95, sp.x));
+  const py = Math.max(76, Math.min(ch - 24, sp.y));
+  el.style.left = Math.round(px) + 'px';
+  el.style.top = Math.round(py) + 'px';
+  el.style.opacity = d.idleTimer > 2.5 ? String(Math.max(0, (3.0 - d.idleTimer) / 0.5).toFixed(2)) : '1';
+  const dps1Txt = (d.display || 0).toLocaleString('en-US');
+  const dps5Txt = (d.display5s || 0).toLocaleString('en-US');
+  const cocBadge = d.cocCount > 0 ? `<span class="text-[9.5px] font-mono text-pink-300">• ${d.cocCount} CoC</span>` : '';
+  el.innerHTML = `<div class="arpg-panel rounded-lg px-3 py-1.5 border border-amber-400/75 shadow-2xl min-w-[164px] bg-[#0b0e17]/95">
+    <div class="flex items-center justify-between gap-2 text-[9.5px] font-bold uppercase tracking-wider text-amber-300 border-b border-amber-500/25 pb-0.5 mb-1">
+      <span>🎯 Dummy DPS</span>${cocBadge}
+    </div>
+    <div class="grid grid-cols-2 gap-2.5 text-center">
+      <div>
+        <div class="text-[9px] uppercase text-slate-400 leading-none">1s DPS</div>
+        <div class="text-xs font-mono font-bold text-amber-300 mt-0.5">${dps1Txt}</div>
+      </div>
+      <div>
+        <div class="text-[9px] uppercase text-slate-400 leading-none">5s DPS</div>
+        <div class="text-xs font-mono font-bold text-cyan-300 mt-0.5">${dps5Txt}</div>
+      </div>
+    </div>
+  </div>`;
+  el.classList.remove('hidden');
+}
+
 const runtime = {
   mode: 'hideout',
   biome: BIOMES[0],
@@ -2635,7 +2705,7 @@ const runtime = {
   skillCds: {}, autoCast: {},
   modalOpen: null, tabMap: false, tabMapOffset: { x: 0, y: 0 }, animTime: 0,
   targetEnemy: null,
-  dummyDps: { dmg:0, timer:0, display:0, cocCount:0 },
+  dummyDps: createDefaultDummyDps(),
   portalPos: null,
   leagues: { breaches:[], abysses:[], rituals:[], legions:[], expeditions:[], afterlights:[] },
   ritual: { tribute:0, completed:0, activeAltarId:null, offerings:[], rerolls:0, freeRerolls:0 },
@@ -3751,6 +3821,7 @@ function enterHideout() {
     { type:'brazier',    x:cx+285, y:cy+85,  seed:51, color:'#f59e0b' }
   );
   resetPlayerTempBuffs();
+  resetDummyDps();
   const st = getPlayerStats();
   runtime.player.x = cx; runtime.player.y = cy + 65;
   runtime.player.hp = runtime.player.maxHp = st.maxHp;
@@ -3776,6 +3847,7 @@ function enterHideout() {
 }
 
 function generateEndgameMap(biome, tier, mods) {
+  resetDummyDps();
   runtime.inAbyssDepths = false;
   runtime.savedParentMap = null;
   runtime.depthsState = null;
@@ -4663,7 +4735,16 @@ function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCombo=fal
   if (isCrit) audio.playCrit();
 
   if (e.isDummy) {
-    runtime.dummyDps.dmg += dmg;
+    const d = runtime.dummyDps;
+    if (!d.visible) {
+      d.dmg = 0; d.timer = 0; d.display = 0; d.display5s = 0;
+      d.hits = []; d.activeTime = 0; d.cocCount = 0;
+    }
+    d.dmg += dmg;
+    d.hits.push({ t: d.elapsed, dmg });
+    d.idleTimer = 0;
+    d.visible = true;
+    recomputeDummyDps();
     const dProp = runtime.props.find(pr => pr.type === 'dummy');
     if (dProp) dProp.hitShake = 0.18;
     spawnFloater(e.x + (Math.random()-0.5)*20, e.y - 26, Math.round(dmg), isCrit ? '#facc15' : '#ffffff', isCrit);
@@ -5807,10 +5888,16 @@ function update(dt) {
     if (fl.life<=0) runtime.floaters.splice(i, 1);
   }
 
-  runtime.dummyDps.timer += dt;
-  if (runtime.dummyDps.timer >= 1.0) {
-    runtime.dummyDps.display = Math.round(runtime.dummyDps.dmg / runtime.dummyDps.timer);
-    runtime.dummyDps.dmg = 0; runtime.dummyDps.timer = 0;
+  const dDps = runtime.dummyDps;
+  dDps.elapsed += dt;
+  if (dDps.visible) {
+    dDps.idleTimer += dt;
+    dDps.activeTime += dt;
+    if (dDps.idleTimer >= 3.0) {
+      resetDummyDps();
+    } else {
+      recomputeDummyDps();
+    }
   }
 
   runtime.cam.zoom = (runtime.cam.zoom || 1) + ((runtime.cam.targetZoom || 1) - (runtime.cam.zoom || 1)) * Math.min(1, dt * 12);
@@ -8486,6 +8573,7 @@ function render() {
       ctx.fillStyle = fl.color; ctx.fillText(fl.text, s.x, s.y);
     });
     if (runtime.tabMap) renderTabOverlay(); else renderMinimap();
+    updateDummyDpsPopup();
     return;
   }
 
@@ -8790,7 +8878,7 @@ function render() {
       ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.ellipse(pr.x, pr.y+30, 24, 9, 0, 0, Math.PI*2); ctx.fill();
       const sp = SpriteBank.getProp('dummy');
       ctx.drawImage(sp, pr.x-sp.width/2 + shakeX, pr.y-sp.height/2);
-      drawWorldLabel(pr.x, pr.y-46, `Dummy • ${runtime.dummyDps.display} DPS • ${runtime.dummyDps.cocCount} CoC`, '#fb923c');
+      drawWorldLabel(pr.x, pr.y-46, 'Target Dummy', '#f3d299');
     } else if (pr.type === 'chest') {
       const sp = SpriteBank.getProp(pr.opened ? 'chest_open' : 'chest_closed');
       ctx.drawImage(sp, pr.x-sp.width/2, pr.y-sp.height/2);
@@ -9163,6 +9251,7 @@ function render() {
 
   ctx.restore();
   if (runtime.tabMap) renderTabOverlay(); else renderMinimap();
+  updateDummyDpsPopup();
 }
 
 function drawWorldLabel(x, y, text, color) {
@@ -11334,12 +11423,36 @@ function renderTreeCanvas() {
   tCtx.restore();
 }
 
+function getPassiveNodeHitRadius(n, zoom = (treeView.zoom || 1)) {
+  const z = Math.max(0.2, zoom || 1);
+  const isKey = n.type === 'keystone';
+  const isNotable = n.type === 'notable' || n.type === 'start';
+  const baseR = isKey ? 34 : isNotable ? 28 : 24;
+  const minScreenR = isKey ? 18 : isNotable ? 16 : 14;
+  const maxR = isKey ? 44 : isNotable ? 38 : 34;
+  return Math.min(maxR, Math.max(baseR, minScreenR / z));
+}
+
+function findPassiveNodeAt(wx, wy, zoom = (treeView.zoom || 1)) {
+  let best = null, bestDist = Infinity;
+  for (let i = 0; i < PASSIVE_NODES.length; i++) {
+    const n = PASSIVE_NODES[i];
+    const d = Math.hypot(n.x - wx, n.y - wy);
+    const hitR = getPassiveNodeHitRadius(n, zoom);
+    if (d <= hitR && d < bestDist) {
+      best = n;
+      bestDist = d;
+    }
+  }
+  return best;
+}
+
 treeCanvas.addEventListener('contextmenu', e => e.preventDefault());
 treeCanvas.addEventListener('mousedown', e => {
   const r = treeCanvas.getBoundingClientRect();
   const wx = (e.clientX - r.left - treeView.x) / treeView.zoom;
   const wy = (e.clientY - r.top - treeView.y) / treeView.zoom;
-  const hit = PASSIVE_NODES.find(n => Math.hypot(n.x-wx, n.y-wy) <= (n.type==='keystone'?26:18));
+  const hit = findPassiveNodeAt(wx, wy);
   if (e.button === 2 && hit && state.allocatedNodes.includes(hit.id)) {
     if (!refundPassiveNode(hit.id) && hit.id !== 0 && hit.type !== 'start') {
       showLootBanner('🔒 Cannot refund travel node — refund dependent nodes first!', 'text-amber-300');
@@ -11351,8 +11464,12 @@ treeCanvas.addEventListener('mousedown', e => {
     if (isOtherClassStartNode(hit)) return;
   }
   treeView.dragging = true; treeView.lx = e.clientX; treeView.ly = e.clientY;
+  treeCanvas.style.cursor = 'grabbing';
 });
-window.addEventListener('mouseup', () => { treeView.dragging = false; });
+window.addEventListener('mouseup', () => {
+  if (treeView.dragging) treeCanvas.style.cursor = treeView.hoverNode ? 'pointer' : 'grab';
+  treeView.dragging = false;
+});
 treeCanvas.addEventListener('mousemove', e => {
   const r = treeCanvas.getBoundingClientRect();
   if (treeView.dragging) {
@@ -11361,9 +11478,10 @@ treeCanvas.addEventListener('mousemove', e => {
   }
   const wx = (e.clientX - r.left - treeView.x) / treeView.zoom;
   const wy = (e.clientY - r.top - treeView.y) / treeView.zoom;
-  const found = PASSIVE_NODES.find(n => Math.hypot(n.x-wx, n.y-wy) <= (n.type==='keystone'?26:18));
+  const found = findPassiveNodeAt(wx, wy);
   if (found !== treeView.hoverNode) {
     treeView.hoverNode = found || null;
+    treeCanvas.style.cursor = found ? 'pointer' : 'grab';
     const box = document.getElementById('treeNodeHover');
     if (found) {
       box.classList.remove('hidden');

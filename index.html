@@ -2190,9 +2190,16 @@ function migrateSave(p) {
   p.deferredRituals = (typeof sanitizeDeferredRituals === 'function') ? sanitizeDeferredRituals(p.deferredRituals) : (Array.isArray(p.deferredRituals) ? p.deferredRituals : []);
   if (typeof p.unspentPts !== 'number') p.unspentPts = 0;
   if (!Array.isArray(LOOT_FILTER_ORDER) || !LOOT_FILTER_ORDER.includes(p.lootFilter)) p.lootFilter = 'all';
-  p.allocatedNodes = Array.isArray(p.allocatedNodes)
+  const rawNodes = Array.isArray(p.allocatedNodes)
     ? p.allocatedNodes.filter(id => Number.isInteger(id) && id >= 0 && id < PASSIVE_NODES.length)
     : [0, cls.startNode];
+  let removedOtherStarts = 0;
+  p.allocatedNodes = rawNodes.filter(id => {
+    const n = PASSIVE_NODES[id];
+    if (n && n.type === 'start' && id !== cls.startNode) { removedOtherStarts++; return false; }
+    return true;
+  });
+  if (removedOtherStarts > 0) p.unspentPts += removedOtherStarts;
   if (!p.allocatedNodes.includes(0)) p.allocatedNodes.unshift(0);
   if (!p.allocatedNodes.includes(cls.startNode)) p.allocatedNodes.push(cls.startNode);
 
@@ -2928,7 +2935,7 @@ function generateEndgameMap(biome, tier, mods) {
     const baseDur = 13 + (lb.legionDur || 0);
     runtime.leagues.legions.push({
       id: i + 1, x: lx, y: ly, state: 'dormant', // dormant -> stasis -> combat -> done
-      timer: baseDur, maxTimer: baseDur, radius: 440,
+      timer: baseDur, maxTimer: baseDur, radius: 720,
       brokenCount: 0, totalSpawned: 0, kills: 0, hoards: [],
       blessedPets: [], dropMult: 1
     });
@@ -3494,6 +3501,10 @@ function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCombo=fal
       runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:e.isLegionHoard ? 54 : 42, life:0.24, maxLife:0.24, color:'#fbbf24' });
       spawnFloater(e.x, e.y - 34, e.isLegionHoard ? '📦 HOARD FREED!' : '⚔️ BROKEN OUT!', '#fbbf24', !!e.rewardType);
       audio?.playDrop?.(e.rewardType ? 3 : 1);
+      if (lg && lg.state === 'stasis' && typeof releaseLegionStasis === 'function') {
+        const anyFrozen = runtime.enemies.some(o => !o.dead && o.isLegion && o.legionId === lg.id && o.inStasis && !o.brokenOut);
+        if (!anyFrozen) releaseLegionStasis(lg, true);
+      }
     }
     return;
   }
@@ -6521,7 +6532,7 @@ const Engine3D = {
       // LEGION: Timeless Monoliths, Stasis Breakout Arena & Released War Hoards
       (runtime.leagues.legions || []).forEach(lg => {
         const distP = Math.hypot(lg.x - p.x, lg.y - p.y);
-        if (distP < 1250 && lg.state !== 'done') {
+        if (distP < (lg.radius || 720) + 950 && lg.state !== 'done') {
           const isStasis = lg.state === 'stasis';
           const pulse = 1 + Math.sin(t * 4.5 + lg.id) * 0.12;
           placeDisc(lg.x, 2.0, lg.y, 44 * pulse, isStasis ? '#7e22ce' : '#d97706', 0.42);
@@ -8709,6 +8720,33 @@ function zoomTree(f) {
 }
 document.getElementById('treeSearch').oninput = e => { treeView.search = e.target.value.trim().toLowerCase(); renderTreeCanvas(); };
 
+function isOtherClassStartNode(n, classId = state?.classId) {
+  const myStart = CLASSES[classId]?.startNode;
+  return !!(n && n.type === 'start' && n.id !== myStart);
+}
+
+function canAllocatePassiveNode(n, allocSet = null) {
+  if (!n || !state) return false;
+  const set = allocSet || new Set(state.allocatedNodes || []);
+  if (set.has(n.id) || (state.unspentPts || 0) <= 0 || isOtherClassStartNode(n)) return false;
+  return Array.isArray(n.links) && n.links.some(lid => set.has(lid));
+}
+
+function allocatePassiveNode(nodeId) {
+  const n = PASSIVE_NODES[nodeId];
+  if (!canAllocatePassiveNode(n)) return false;
+  state.allocatedNodes.push(n.id);
+  state.unspentPts--;
+  const ptsEl = document.getElementById('treePts');
+  if (ptsEl) ptsEl.textContent = state.unspentPts;
+  audio?.playDrop?.(2);
+  if ((state.unspentSkillPts || 0) <= 0 && state.unspentPts <= 0) {
+    document.getElementById('levelUpToast')?.classList.add('hidden');
+  }
+  updateHUD(); renderTreeCanvas(); saveGame();
+  return true;
+}
+
 function renderTreeCanvas() {
   const r = treeCanvas.getBoundingClientRect();
   treeCanvas.width = Math.max(300, r.width); treeCanvas.height = Math.max(240, r.height);
@@ -8743,7 +8781,8 @@ function renderTreeCanvas() {
   PASSIVE_NODES.forEach(n => {
     if (n.x < minWx || n.x > maxWx || n.y < minWy || n.y > maxWy) return;
     const alloc = allocSet.has(n.id);
-    const canAlloc = !alloc && state.unspentPts > 0 && n.links.some(lid => allocSet.has(lid));
+    const lockedOtherStart = isOtherClassStartNode(n);
+    const canAlloc = canAllocatePassiveNode(n, allocSet);
     const match = q && (n.name.toLowerCase().includes(q) || n.desc.toLowerCase().includes(q));
     const rad = n.type==='keystone' ? 24 : n.type==='notable' ? 17 : n.type==='start' ? 19 : 11;
     if (match) {
@@ -8756,16 +8795,23 @@ function renderTreeCanvas() {
       tCtx.lineWidth = 2; tCtx.stroke();
     }
     tCtx.beginPath(); tCtx.arc(n.x, n.y, rad, 0, Math.PI*2);
-    tCtx.fillStyle = alloc ? (n.type==='keystone'?'#a855f7':'#f59e0b') : canAlloc ? '#1e293b' : '#0f172a';
+    tCtx.fillStyle = alloc ? (n.type==='keystone'?'#a855f7':'#f59e0b') : lockedOtherStart ? '#090c14' : canAlloc ? '#1e293b' : '#0f172a';
     tCtx.fill();
-    tCtx.strokeStyle = match ? '#fde047' : alloc ? '#fef08a' : canAlloc ? '#38bdf8' : (n.type!=='minor' && n.color ? n.color+'aa' : '#475569');
+    tCtx.strokeStyle = match ? '#fde047' : alloc ? '#fef08a' : lockedOtherStart ? '#334155' : canAlloc ? '#38bdf8' : (n.type!=='minor' && n.color ? n.color+'aa' : '#475569');
     tCtx.lineWidth = (treeView.hoverNode===n || match || canAlloc) ? 3.5 : (n.type==='minor' ? 1.5 : 2.3);
     tCtx.stroke();
+
+    if (lockedOtherStart) {
+      tCtx.font = 'bold 12px sans-serif';
+      tCtx.textAlign = 'center';
+      tCtx.fillStyle = '#94a3b8';
+      tCtx.fillText('🔒', n.x, n.y + 4);
+    }
 
     if ((showLabels || match) && n.type !== 'minor') {
       tCtx.font = `bold ${n.type==='keystone'?13:11}px sans-serif`;
       tCtx.textAlign = 'center';
-      tCtx.fillStyle = match ? '#fde047' : alloc ? '#fef3c7' : '#cbd5e1';
+      tCtx.fillStyle = match ? '#fde047' : alloc ? '#fef3c7' : lockedOtherStart ? '#64748b' : '#cbd5e1';
       tCtx.fillText(n.name, n.x, n.y + rad + 14);
     }
   });
@@ -8785,12 +8831,9 @@ treeCanvas.addEventListener('mousedown', e => {
     document.getElementById('treePts').textContent = state.unspentPts;
     updateHUD(); renderTreeCanvas(); saveGame(); return;
   }
-  if (e.button === 0 && hit && !state.allocatedNodes.includes(hit.id) && state.unspentPts > 0 && hit.links.some(l => state.allocatedNodes.includes(l))) {
-    state.allocatedNodes.push(hit.id); state.unspentPts--;
-    document.getElementById('treePts').textContent = state.unspentPts;
-    audio.playDrop(2);
-    if (state.unspentSkillPts<=0 && state.unspentPts<=0) document.getElementById('levelUpToast').classList.add('hidden');
-    updateHUD(); renderTreeCanvas(); saveGame(); return;
+  if (e.button === 0 && hit) {
+    if (allocatePassiveNode(hit.id)) return;
+    if (isOtherClassStartNode(hit)) return;
   }
   treeView.dragging = true; treeView.lx = e.clientX; treeView.ly = e.clientY;
 });
@@ -8811,7 +8854,8 @@ treeCanvas.addEventListener('mousemove', e => {
       box.classList.remove('hidden');
       box.innerHTML = `<div class="font-arpg font-bold text-sm ${found.type==='keystone'?'text-purple-300':'text-amber-300'}">${found.name}</div>
         <div class="text-[10px] uppercase text-slate-400 mb-0.5">${found.type}</div>
-        <div class="text-slate-200">${found.desc}</div>`;
+        <div class="text-slate-200">${found.desc}</div>
+        ${isOtherClassStartNode(found) ? '<div class="text-rose-400 font-semibold mt-1">🔒 Locked — Another class\'s starting node</div>' : ''}`;
     } else box.classList.add('hidden');
     renderTreeCanvas();
   }
@@ -8986,58 +9030,73 @@ function activateLegionMonolith(lg) {
   lg.dropMult = proc.mult;
   const lgLb = getLeagueBonuses(lg.blessedPets);
   const dur = 13 + (lgLb.legionDur || 0);
+  lg.radius = Math.max(lg.radius || 0, 720);
   lg.state = 'stasis';
   lg.timer = dur;
   lg.maxTimer = dur;
 
   const rewardPool = ['currency', 'unique', 'gem', 'jeweller', 'splinter', 'armor'];
-  const soldierCnt = Math.round(24 * (1 + (lgLb.legionDensity || 0)));
-  const sgtTarget = Math.min(soldierCnt, 3 + (lgLb.legionSergeants || 0));
   const breakDiv = 1 + (lgLb.legionBreakMult || 0);
+  const packCount = Math.max(8, Math.round(10 * (1 + (lgLb.legionDensity || 0))));
+  const sgtTarget = 5 + (lgLb.legionSergeants || 0);
   let spawnedCount = 0;
+  let sgtsPlaced = 0;
 
-  for (let k = 0; k < soldierCnt; k++) {
-    const faction = k % 2 === 0 ? 'karui' : 'templar';
-    const baseAng = faction === 'karui' ? 0 : Math.PI;
-    const ang = baseAng + (Math.random() - 0.5) * Math.PI * 0.88;
-    const dist = 68 + Math.random() * (lg.radius * 0.78);
-    let sx = lg.x + Math.cos(ang) * dist, sy = lg.y + Math.sin(ang) * dist;
-    if (!isWalkable(sx, sy)) {
-      const alt = Math.random() * Math.PI * 2;
-      sx = lg.x + Math.cos(alt) * 75; sy = lg.y + Math.sin(alt) * 75;
+  const findWalkableSpotNear = (minR, maxR, baseAng, arcSpan) => {
+    for (let tries = 0; tries < 14; tries++) {
+      const ang = baseAng + (Math.random() - 0.5) * arcSpan;
+      const dist = minR + Math.random() * Math.max(40, maxR - minR);
+      const tx = lg.x + Math.cos(ang) * dist, ty = lg.y + Math.sin(ang) * dist;
+      if (isWalkable(tx, ty)) return { x: tx, y: ty };
     }
-    if (!isWalkable(sx, sy)) { sx = lg.x; sy = lg.y; }
-    const isSgt = k < sgtTarget;
-    const rar = isSgt ? 'rare' : (k < sgtTarget + Math.floor(soldierCnt * 0.30) ? 'magic' : 'normal');
-    const mt = faction === 'karui' ? (k % 3 === 0 ? 'juggernaut' : 'vanguard') : (k % 3 === 0 ? 'archer' : 'cultist');
-    const rewardType = isSgt ? rewardPool[k % rewardPool.length] : null;
-    const rw = rewardType ? LEGION_REWARDS[rewardType] : null;
-    const mob = spawnLeagueMob(sx, sy, mt, rar, {
-      isLegion: true,
-      legionId: lg.id,
-      legionFaction: faction,
-      inStasis: true,
-      brokenOut: false,
-      isLegionSergeant: isSgt,
-      rewardType,
-      customName: isSgt ? `Legion Sergeant (${rw?.label || 'Reward'})` : undefined
-    });
-    const stasisHp = Math.max(10, Math.round((mob.maxHp * (isSgt ? 0.55 : 0.35)) / breakDiv));
-    mob.stasisHp = stasisHp;
-    mob.maxStasisHp = stasisHp;
-    spawnedCount++;
+    for (let tries = 0; tries < 10; tries++) {
+      const ang = Math.random() * Math.PI * 2;
+      const dist = 60 + Math.random() * 140;
+      const tx = lg.x + Math.cos(ang) * dist, ty = lg.y + Math.sin(ang) * dist;
+      if (isWalkable(tx, ty)) return { x: tx, y: ty };
+    }
+    return { x: lg.x, y: lg.y };
+  };
+
+  for (let pIdx = 0; pIdx < packCount; pIdx++) {
+    const faction = pIdx % 2 === 0 ? 'karui' : 'templar';
+    const baseAng = faction === 'karui' ? 0 : Math.PI;
+    const anchor = findWalkableSpotNear(110, lg.radius * 0.85, baseAng, Math.PI * 0.92);
+    const packSize = 6 + (pIdx % 3); // Dense packs of 6-8 soldiers
+    for (let k = 0; k < packSize; k++) {
+      const jAng = (k / packSize) * Math.PI * 2 + Math.random() * 0.35;
+      const jDist = k === 0 ? 0 : (20 + Math.random() * 44);
+      let sx = anchor.x + Math.cos(jAng) * jDist, sy = anchor.y + Math.sin(jAng) * jDist;
+      if (!isWalkable(sx, sy)) { sx = anchor.x; sy = anchor.y; }
+      const isSgt = (k === 0 && sgtsPlaced < sgtTarget) || (sgtsPlaced < sgtTarget && pIdx >= packCount - 2 && k === 1);
+      if (isSgt) sgtsPlaced++;
+      const rar = isSgt ? 'rare' : (k <= 2 ? 'magic' : 'normal');
+      const mt = faction === 'karui' ? (k % 3 === 0 ? 'juggernaut' : 'vanguard') : (k % 3 === 0 ? 'archer' : 'cultist');
+      const rewardType = isSgt ? rewardPool[(sgtsPlaced - 1) % rewardPool.length] : null;
+      const rw = rewardType ? LEGION_REWARDS[rewardType] : null;
+      const mob = spawnLeagueMob(sx, sy, mt, rar, {
+        isLegion: true,
+        legionId: lg.id,
+        legionFaction: faction,
+        inStasis: true,
+        brokenOut: false,
+        isLegionSergeant: isSgt,
+        rewardType,
+        customName: isSgt ? `Legion Sergeant (${rw?.label || 'Reward'})` : undefined
+      });
+      const stasisHp = Math.max(10, Math.round((mob.maxHp * (isSgt ? 0.55 : 0.32)) / breakDiv));
+      mob.stasisHp = stasisHp;
+      mob.maxStasisHp = stasisHp;
+      spawnedCount++;
+    }
   }
 
   // Stationary War Hoards in stasis
-  const hoardCnt = 2 + (lgLb.legionHoards || 0);
+  const hoardCnt = 3 + (lgLb.legionHoards || 0);
   for (let h = 0; h < hoardCnt; h++) {
-    const ang = (h / hoardCnt) * Math.PI * 2 + 0.45;
-    const dist = 115 + Math.random() * (lg.radius * 0.60);
-    let hx = lg.x + Math.cos(ang) * dist, hy = lg.y + Math.sin(ang) * dist;
-    if (!isWalkable(hx, hy)) { hx = lg.x + Math.cos(ang) * 70; hy = lg.y + Math.sin(ang) * 70; }
-    if (!isWalkable(hx, hy)) { hx = lg.x; hy = lg.y; }
+    const pos = findWalkableSpotNear(140, lg.radius * 0.72, (h / hoardCnt) * Math.PI * 2 + 0.45, Math.PI * 0.5);
     const rType = rewardPool[(h * 2 + 1) % rewardPool.length];
-    const hMob = spawnLeagueMob(hx, hy, 'golem', 'normal', {
+    const hMob = spawnLeagueMob(pos.x, pos.y, 'golem', 'normal', {
       isLegion: true,
       legionId: lg.id,
       isLegionHoard: true,
@@ -9047,7 +9106,7 @@ function activateLegionMonolith(lg) {
       mods: [],
       customName: `War Hoard (${(LEGION_REWARDS[rType] || LEGION_REWARDS.currency).label})`
     });
-    const hStasis = Math.max(12, Math.round((hMob.maxHp * 0.45) / breakDiv));
+    const hStasis = Math.max(12, Math.round((hMob.maxHp * 0.42) / breakDiv));
     hMob.stasisHp = hStasis;
     hMob.maxStasisHp = hStasis;
     hMob.r = 18;
@@ -9056,11 +9115,9 @@ function activateLegionMonolith(lg) {
 
   // Optional Timeless General Boss
   if (lgLb.legionGeneral || Math.random() < 0.28) {
-    const gAng = Math.random() * Math.PI * 2;
-    let gx = lg.x + Math.cos(gAng) * 185, gy = lg.y + Math.sin(gAng) * 185;
-    if (!isWalkable(gx, gy)) { gx = lg.x; gy = lg.y; }
+    const gPos = findWalkableSpotNear(220, Math.min(440, lg.radius * 0.65), Math.random() * Math.PI * 2, Math.PI);
     const genName = Math.random() < 0.5 ? 'General Marceus Lioneye' : 'Viper Napuatzi';
-    const gMob = spawnLeagueMob(gx, gy, 'juggernaut', 'rare', {
+    const gMob = spawnLeagueMob(gPos.x, gPos.y, 'juggernaut', 'rare', {
       isLegion: true,
       legionId: lg.id,
       legionFaction: 'templar',
@@ -9085,6 +9142,45 @@ function activateLegionMonolith(lg) {
     'text-amber-300'
   );
   updateHUD(); saveGame();
+  return true;
+}
+
+function releaseLegionStasis(lg, earlyBreak = false) {
+  if (!lg || lg.state !== 'stasis') return false;
+  lg.state = 'combat';
+  lg.timer = 0;
+  let releasedMobs = 0;
+  for (const e of runtime.enemies) {
+    if (!e.isLegion || e.legionId !== lg.id) continue;
+    if (!e.brokenOut) {
+      e.dead = true; // Never broken out: fades back into timeless stasis
+      continue;
+    }
+    if (e.isLegionHoard) {
+      lg.hoards.push({ id: e.id, x: e.x, y: e.y, rewardType: e.rewardType || 'currency', opened: false });
+      e.dead = true;
+      continue;
+    }
+    e.inStasis = false;
+    releasedMobs++;
+  }
+  audio?.playBreachOpen?.();
+  runtime.effects.push({ type:'nova', x:lg.x, y:lg.y, r:Math.min(260, (lg.radius || 720) * 0.4), life:0.42, maxLife:0.42, color:'#fbbf24' });
+  showLootBanner(
+    releasedMobs > 0 || lg.hoards.length > 0
+      ? (earlyBreak
+        ? `⚔️ FULL BREAKOUT! ${releasedMobs} Warriors Awakened Early • ${lg.hoards.length} War Hoards Freed!`
+        : `⚔️ STASIS SHATTERED! ${releasedMobs} Warriors Awakened • ${lg.hoards.length} War Hoards Freed!`)
+      : '⚔️ Timeless Stasis Expired (Break out foes faster next time!)',
+    'text-amber-300'
+  );
+  if (releasedMobs === 0) {
+    lg.state = 'done';
+    recordLeagueQuestProgress('legion', 'legionCompleted', 1);
+    recordLeagueQuestProgress('legion', 'legionMaxTier', runtime.mapTier || 1, 'max');
+    awardLeaguePoint('legion', '⚔️ LEGION ENCOUNTER CLEARED!');
+    updateHUD(); saveGame();
+  }
   return true;
 }
 
@@ -9673,37 +9769,9 @@ function updateLeagues(dt) {
     } else if (lg.state === 'stasis') {
       lg.timer = Math.max(0, lg.timer - dt);
       hudMsg = `⚔️ Legion Stasis: ${Math.ceil(lg.timer)}s • Broken Out: ${lg.brokenCount}/${lg.totalSpawned}${(lg.dropMult||1)>1?` • ${lg.dropMult}× DROPS`:''}`;
-      if (lg.timer <= 0) {
-        lg.state = 'combat';
-        let releasedMobs = 0;
-        for (const e of runtime.enemies) {
-          if (!e.isLegion || e.legionId !== lg.id) continue;
-          if (!e.brokenOut) {
-            e.dead = true; // Never broken out: fades back into timeless stasis
-            continue;
-          }
-          if (e.isLegionHoard) {
-            lg.hoards.push({ id: e.id, x: e.x, y: e.y, rewardType: e.rewardType || 'currency', opened: false });
-            e.dead = true;
-            continue;
-          }
-          e.inStasis = false;
-          releasedMobs++;
-        }
-        audio?.playBreachOpen?.();
-        showLootBanner(
-          releasedMobs > 0 || lg.hoards.length > 0
-            ? `⚔️ STASIS SHATTERED! ${releasedMobs} Warriors Awakened • ${lg.hoards.length} War Hoards Freed!`
-            : '⚔️ Timeless Stasis Expired (Break out foes faster next time!)',
-          'text-amber-300'
-        );
-        if (releasedMobs === 0) {
-          lg.state = 'done';
-          recordLeagueQuestProgress('legion', 'legionCompleted', 1);
-          recordLeagueQuestProgress('legion', 'legionMaxTier', runtime.mapTier || 1, 'max');
-          awardLeaguePoint('legion', '⚔️ LEGION ENCOUNTER CLEARED!');
-          updateHUD(); saveGame();
-        }
+      const anyStillFrozen = runtime.enemies.some(e => !e.dead && e.isLegion && e.legionId === lg.id && e.inStasis && !e.brokenOut);
+      if (lg.timer <= 0 || !anyStillFrozen) {
+        releaseLegionStasis(lg, lg.timer > 0 && !anyStillFrozen);
       }
     } else if (lg.state === 'combat') {
       const alive = runtime.enemies.filter(e => !e.dead && e.isLegion && e.legionId === lg.id && !e.inStasis).length;

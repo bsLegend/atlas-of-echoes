@@ -661,7 +661,7 @@
       <div class="flex justify-between items-center mb-3 flex-wrap gap-2">
         <div>
           <h2 class="font-arpg text-xl font-bold text-fuchsia-300">🌌 LEAGUE MECHANICS SKILL TREES &amp; QUESTS [L]</h2>
-          <p class="text-xs text-slate-400">Fulfill Breach, Abyss, Ritual, Legion &amp; Expedition Quests inside maps to earn League Passive Points.</p>
+          <p class="text-xs text-slate-400">Fulfill Breach, Abyss, Ritual, Legion, Expedition &amp; Afterlight Quests inside maps to earn League Passive Points.</p>
         </div>
         <button onclick="closeModal()" class="arpg-btn rounded px-3 py-1 text-xs">✕ [ESC]</button>
       </div>
@@ -672,6 +672,7 @@
           <button id="tabLeagueRitual" onclick="setLeagueTab('ritual')" class="arpg-btn rounded px-3 py-1.5 text-xs font-bold text-rose-300">🩸 Ritual</button>
           <button id="tabLeagueLegion" onclick="setLeagueTab('legion')" class="arpg-btn rounded px-3 py-1.5 text-xs font-bold text-amber-300">⚔️ Legion</button>
           <button id="tabLeagueExpedition" onclick="setLeagueTab('expedition')" class="arpg-btn rounded px-3 py-1.5 text-xs font-bold text-sky-300">💣 Expedition</button>
+          <button id="tabLeagueAfterlight" onclick="setLeagueTab('afterlight')" class="arpg-btn rounded px-3 py-1.5 text-xs font-bold text-teal-300">🕯️ Afterlight</button>
         </div>
         <div class="flex items-center gap-2 text-xs">
           <span>Points: <b id="leaguePtsVal" class="text-amber-300 text-sm">0</b></span>
@@ -771,7 +772,7 @@
       <div id="gachaPetsView" class="hidden space-y-3">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div class="bg-black/50 border border-purple-500/40 rounded-xl p-3">
-            <div class="text-xs font-bold text-purple-300 mb-2">🌌 League Pactspirit Slots (3 Slots — Breach / Abyss / Ritual / Legion / Expedition)</div>
+            <div class="text-xs font-bold text-purple-300 mb-2">🌌 League Pactspirit Slots (3 Slots — Breach / Abyss / Ritual / Legion / Expedition / Afterlight)</div>
             <div id="leaguePetSlots" class="grid grid-cols-3 gap-2"></div>
           </div>
           <div class="bg-black/50 border border-amber-500/40 rounded-xl p-3">
@@ -1048,6 +1049,23 @@ const LEAGUE_TREES = {
     { id:'e_boss', x:33, y:17, name:"Olroth's Awakening",  desc:'Final blast summons Olroth, Origin of the Fall with rich Unique & Coinage loot.', links:['e_m5','e_ext','e_apex'], capstone:true, mod:{ expeditionBoss:true } },
     { id:'e_bomb', x:67, y:17, name:'Runic Overcharge',    desc:'Remnant rewards are 50% stronger & Expedition blasts spawn +1 extra Runic Skull Marker!', links:['e_ext','e_m6','e_apex'], capstone:true, mod:{ expeditionRemnantEffect:0.50, expeditionRunicMarkers:1 } },
     { id:'e_apex', x:50, y:7,  name:'Heir of Kalguur',     desc:'Runic markers spawn double Rares, +35% T0/T1 Unique odds & +40% Artifacts.', links:['e_boss','e_bomb'], capstone:true, mod:{ expeditionDoubleRunic:true, expeditionTierBoost:0.35, expeditionArtifacts:0.40 } }
+  ],
+  afterlight: [
+    { id:'al_root',  x:50, y:91, name:'Guiding Flame',        desc:'+15% Afterlight Wraith Density & +15% Afterlight IIQ.',                    links:['al_m1','al_m2'],                    mod:{ afterlightDensity:0.15, afterlightIiq:0.15 } },
+    { id:'al_m1',    x:35, y:79, name:"Mourner's Pace",       desc:'+15% Coffin Escort Speed & +15% Afterlight IIR.',                          links:['al_root','al_pace'],    minor:true, mod:{ afterlightSpeed:0.15, afterlightIir:0.15 } },
+    { id:'al_m2',    x:65, y:79, name:'Lantern Oil',          desc:'+5s Vigil Timer & +15% Afterlight Wraith Density.',                        links:['al_root','al_noble'],   minor:true, mod:{ afterlightDur:5, afterlightDensity:0.15 } },
+    { id:'al_pace',  x:22, y:66, name:'Relentless Dirge',     desc:'+25% Faster Wraith Surge & +20% Afterlight IIQ.',                          links:['al_m1','al_m3'],                    mod:{ afterlightSurge:0.25, afterlightIiq:0.20 } },
+    { id:'al_noble', x:78, y:66, name:'Noble Processions',    desc:'+55% Noble Coffin Chance (Ghost Bride, Veteran & Gilded Hearse).',         links:['al_m2','al_m4'],                    mod:{ afterlightNobleChance:0.55 } },
+    { id:'al_m3',    x:34, y:53, name:'Wraith Harvest',       desc:'+20% Afterlight Wraith Density & +20% Afterlight IIR.',                    links:['al_pace','al_gold','al_ext'], minor:true, mod:{ afterlightDensity:0.20, afterlightIir:0.20 } },
+    { id:'al_m4',    x:66, y:53, name:'Gilded Shroud',        desc:'+1 Afterlight Reliquary Roll & +15% Afterlight IIQ.',                      links:['al_noble','al_anom','al_ext'], minor:true, mod:{ afterlightRolls:1, afterlightIiq:0.15 } },
+    { id:'al_gold',  x:16, y:38, name:'Golden Wraiths',       desc:'+60% Golden Wraith Spawn Chance & +1 Golden Wraith Burst Roll.',           links:['al_m3','al_m5'],                    mod:{ afterlightGoldenChance:0.60, afterlightGoldenRolls:1 } },
+    { id:'al_ext',   x:50, y:43, name:'Twin Processions',     desc:'+1 Additional Afterlight Procession spawns in every map.',                links:['al_m3','al_m4','al_boss','al_hoard'], mod:{ extraAfterlights:1 } },
+    { id:'al_anom',  x:84, y:38, name:'Vigil Anomalies',      desc:'+1 Vigil Anomaly Rare & +25% Vigil Purge Bonus.',                          links:['al_m4','al_m6'],                    mod:{ afterlightAnomalyBonus:1, afterlightPurgeBonus:0.25 } },
+    { id:'al_m5',    x:22, y:24, name:'Spectral Bounty',      desc:'+25% Afterlight IIR & +20% Afterlight T0/T1 Unique Weight.',               links:['al_gold','al_boss'],    minor:true, mod:{ afterlightIir:0.25, afterlightTierBoost:0.20 } },
+    { id:'al_m6',    x:78, y:24, name:'Deep Reliquary',       desc:'+1 Afterlight Reliquary Roll & +20% Afterlight IIQ.',                      links:['al_anom','al_hoard'],   minor:true, mod:{ afterlightRolls:1, afterlightIiq:0.20 } },
+    { id:'al_boss',  x:33, y:17, name:'Call of the Old One',  desc:'Finales summon Old One of the Underworld (+35% True Form Boss chance).',   links:['al_m5','al_ext','al_apex'], capstone:true, mod:{ afterlightBoss:true, afterlightTrueForm:0.35 } },
+    { id:'al_hoard', x:67, y:17, name:'Reliquary of Echoes',  desc:'+2 Afterlight Reliquary Rolls & upgrades Reliquary to high-tier gear.',    links:['al_ext','al_m6','al_apex'], capstone:true, mod:{ afterlightRolls:2, afterlightReliquaryUpgrade:true } },
+    { id:'al_apex',  x:50, y:7,  name:'Sovereign of the Vigil', desc:'Doubles Golden Wraith odds, +40% T0/T1 Odds & +30% Afterlight IIQ/IIR.', links:['al_boss','al_hoard'], capstone:true, mod:{ afterlightTierBoost:0.40, afterlightIiq:0.30, afterlightIir:0.30, afterlightDoubleGolden:true } }
   ]
 };
 
@@ -1101,7 +1119,24 @@ const LEAGUE_QUESTS = {
     { id:'eq_6', title:'Deep Excavation',      desc:'Complete an Expedition in Tier 5+ Map',   stat:'expeditionMaxTier',   target:5,  pts:2 },
     { id:'eq_7', title:'Fall of Olroth',       desc:'Defeat Olroth, Origin of the Fall twice', stat:'expeditionBosses',    target:2,  pts:2 },
     { id:'eq_8', title:'Sovereign of Kalguur', desc:'Complete an Expedition in Tier 10+ Map',  stat:'expeditionMaxTier',   target:10, pts:2 }
+  ],
+  afterlight: [
+    { id:'alq_1', title:'Carry the Lantern',   desc:'Complete 2 Afterlight Vigil Processions',     stat:'afterlightCleared',   target:2,  pts:1 },
+    { id:'alq_2', title:'Wraith Purger',       desc:'Slay 75 Afterlight Vigil Wraiths',            stat:'afterlightKills',     target:75, pts:1 },
+    { id:'alq_3', title:'Gilded Apparitions',  desc:'Slay 5 glowing Golden Wraiths',               stat:'afterlightGoldens',   target:5,  pts:2 },
+    { id:'alq_4', title:'Noble Escort',        desc:'Escort 3 Noble Coffins to their Reliquary',   stat:'afterlightNobles',    target:3,  pts:2 },
+    { id:'alq_5', title:'Storm of the Vigil',  desc:'Overcome 4 Vigil Anomaly ambushes',           stat:'afterlightAnomalies', target:4,  pts:2 },
+    { id:'alq_6', title:'Mourner of Echoes',   desc:'Complete an Afterlight in Tier 5+ Map',       stat:'afterlightMaxTier',   target:5,  pts:2 },
+    { id:'alq_7', title:'Bane of the Old One', desc:'Defeat 2 Old One Underworld Boss Wraiths',    stat:'afterlightBosses',    target:2,  pts:2 },
+    { id:'alq_8', title:'Sovereign of Vigil',  desc:'Complete an Afterlight in Tier 10+ Map',      stat:'afterlightMaxTier',   target:10, pts:2 }
   ]
+};
+
+const AFTERLIGHT_COFFIN_TYPES = {
+  standard:      { id:'standard',      name:'Vigil Coffin',         icon:'🕯️', color:'#2dd4bf', weight:52, rolls:5, uniqueBoost:0.00, curBonus:0, rareFloor:2 },
+  ghost_bride:   { id:'ghost_bride',   name:"Ghost Bride's Coffin", icon:'👰', color:'#f472b6', weight:16, rolls:6, uniqueBoost:0.65, curBonus:0, rareFloor:3 },
+  veteran:       { id:'veteran',       name:"Veteran's Coffin",     icon:'🛡️', color:'#60a5fa', weight:18, rolls:6, uniqueBoost:0.15, curBonus:0, rareFloor:4 },
+  gilded_hearse: { id:'gilded_hearse', name:'Gilded Hearse',        icon:'⚱️', color:'#fbbf24', weight:14, rolls:7, uniqueBoost:0.20, curBonus:3, rareFloor:3 }
 };
 
 const EXPEDITION_DANGER_MODS = [
@@ -1253,6 +1288,13 @@ const PACTSPIRITS = {
     mods:{ expeditionArtifacts:0.45, expeditionRadius:0.25, expeditionTierBoost:0.30 },
     milestones:{ c2:'+1 Runic Marker & +20% Pack', c4:'+1 Chest & +25% Coinage', c6:'+1 Extra Expedition Site' }
   },
+  seraphina_afterlight: {
+    id:'seraphina_afterlight', name:'Seraphina, Vigil Abbess', title:'Afterlight Pactspirit', category:'league', league:'afterlight', rarity:'legendary',
+    desc:'+35% Wraith Density, +40% Noble Coffin Odds & +30% Afterlight T0/T1 Odds. C2:+25% Golden Wraiths & +15% IIQ • C4:+1 Roll & +4s Timer • C6:+1 Procession',
+    pal:{ hair:'#e2e8f0', hairHi:'#ccfbf1', eyes:'#2dd4bf', skin:'#fdebe4', outfit:'#f8fafc', accent:'#5eead4', motif:'halo' },
+    mods:{ afterlightDensity:0.35, afterlightNobleChance:0.40, afterlightTierBoost:0.30 },
+    milestones:{ c2:'+25% Golden Wraiths & +15% Vigil IIQ', c4:'+1 Reliquary Roll & +4s Vigil Timer', c6:'+1 Extra Afterlight Procession' }
+  },
   // Standard Legendary Drop Pactspirits (4 — also the 50/50 loss pool!)
   aurelia_unique: {
     id:'aurelia_unique', name:'Aurelia, Gilded Seraph', title:'Relic Hunter', category:'standard', rarity:'legendary',
@@ -1317,6 +1359,13 @@ const PACTSPIRITS = {
     pal:{ hair:'#d97706', hairHi:'#fde68a', eyes:'#38bdf8', skin:'#fde8de', outfit:'#1e293b', accent:'#22d3ee', motif:'ribbons' },
     mods:{ expeditionArtifacts:0.25, expeditionRadius:0.15 },
     milestones:{ c2:'+15% Expedition Pack', c4:'+1 Remnant Pillar', c6:'+1 Chest & +20% Pack' }
+  },
+  claire_afterlight: {
+    id:'claire_afterlight', name:'Claire, Lantern Novice', title:'Afterlight Acolyte', category:'league', league:'afterlight', rarity:'epic',
+    desc:'+20% Afterlight Wraith Density & +15% Afterlight IIQ.',
+    pal:{ hair:'#fef3c7', hairHi:'#ffffff', eyes:'#5eead4', skin:'#fdece8', outfit:'#f1f5f9', accent:'#2dd4bf', motif:'ribbons' },
+    mods:{ afterlightDensity:0.20, afterlightIiq:0.15 },
+    milestones:{ c2:'+20% Noble Coffin Chance', c4:'+3s Vigil Timer', c6:'+1 Reliquary Roll & +15% IIQ' }
   },
   pip_gold: {
     id:'pip_gold', name:'Pip, Gilded Neko', title:'Treasure Sprite', category:'standard', rarity:'epic',
@@ -2487,6 +2536,8 @@ const audio = {
   playRitualBell(){ if (!this._canPlay('ritual', 120)) return; this.playSubImpact(92, 40, 0.85, 0.22, 0, 'high'); this.playChime(196, 1.5, 0.14, { wet:0.85, partial:2.41, priority:'high' }); this.playChime(293.66, 1.3, 0.10, { wet:0.85, delay:0.08, priority:'high' }); },
   playExpeditionFuse(){ if (!this._canPlay('exp_fuse', 120)) return; this.playNoise(0.28, 2200, 1.4, 'bandpass', 0.10, 'high'); this.playChime(440, 0.45, 0.08, { wet:0.55, priority:'normal' }); },
   playExpeditionBlast(){ if (!this._canPlay('exp_blast', 90)) return; this.playSubImpact(98, 28, 0.55, 0.28, 0, 'high'); this.playNoise(0.22, 420, 0.85, 'lowpass', 0.16, 'high'); this.playChime(329.63, 0.42, 0.07, { wet:0.50, delay:0.04, priority:'normal' }); },
+  playAfterlightLantern(){ if (!this._canPlay('al_lant', 120)) return; this.playSubImpact(88, 36, 0.72, 0.20, 0, 'high'); [392.0, 493.88, 587.33].forEach((f,i)=>this.playChime(f, 0.9, 0.08, { wet:0.75, delay:i*0.07, priority:'high' })); },
+  playAfterlightBell(){ if (!this._canPlay('al_bell', 110)) return; this.playSubImpact(94, 40, 0.85, 0.22, 0, 'high'); this.playChime(293.66, 1.35, 0.11, { wet:0.85, partial:2.0, priority:'high' }); this.playChime(587.33, 1.15, 0.09, { wet:0.85, delay:0.09, priority:'high' }); },
   playAuraToggle(on){ if (!this._canPlay('aura', 60)) return; this.playChime(on ? 523.25 : 329.63, 0.28, 0.075, { wet:0.45, priority:'normal' }); },
   playGachaCharge(){ if (!this._canPlay('gcharge', 80)) return; this.playSubImpact(96, 38, 0.65, 0.19, 0, 'high'); [329.63, 440, 587.33].forEach((f,i)=>this.playChime(f, 0.75, 0.085, { wet:0.65, delay:i*0.09, priority:'high' })); },
   playGachaFakeout(){ if (!this._canPlay('gfake', 80)) return; this.playSubImpact(128, 42, 0.9, 0.24, 0, 'high'); this.playNoise(0.22, 2600, 1.2, 'highpass', 0.12, 'high'); [523.25, 659.25, 783.99, 1046.5].forEach((f,i)=>this.playChime(f, 1.1, 0.11, { wet:0.80, delay:0.08+i*0.07, priority:'high' })); }
@@ -2517,7 +2568,7 @@ const runtime = {
   targetEnemy: null,
   dummyDps: { dmg:0, timer:0, display:0, cocCount:0 },
   portalPos: null,
-  leagues: { breaches:[], abysses:[], rituals:[], legions:[], expeditions:[] },
+  leagues: { breaches:[], abysses:[], rituals:[], legions:[], expeditions:[], afterlights:[] },
   ritual: { tribute:0, completed:0, activeAltarId:null, offerings:[], rerolls:0, freeRerolls:0 },
   activeLeagueTab: 'breach',
   activeSkillsTab: 'loadout',
@@ -2539,7 +2590,8 @@ function createDefaultLeagueStats() {
     abyssTroves: 0, abyssKills: 0, abyssDepths: 0, abyssLiches: 0, abyssMaxTier: 0,
     ritualCompleted: 0, ritualKills: 0, ritualPurchases: 0, ritualTotalTribute: 0, ritualMaxTier: 0,
     legionOpened: 0, legionBreakouts: 0, legionHoards: 0, legionCompleted: 0, legionKills: 0, legionGenerals: 0, legionMaxTier: 0,
-    expeditionOpened: 0, expeditionKills: 0, expeditionChests: 0, expeditionRemnants: 0, expeditionPurchases: 0, expeditionCompleted: 0, expeditionBosses: 0, expeditionMaxTier: 0
+    expeditionOpened: 0, expeditionKills: 0, expeditionChests: 0, expeditionRemnants: 0, expeditionPurchases: 0, expeditionCompleted: 0, expeditionBosses: 0, expeditionMaxTier: 0,
+    afterlightCleared: 0, afterlightKills: 0, afterlightGoldens: 0, afterlightNobles: 0, afterlightAnomalies: 0, afterlightBosses: 0, afterlightMaxTier: 0
   };
 }
 
@@ -2572,9 +2624,9 @@ function createNewSave(classId) {
     cocTriggers: { [cls.starter]: 'ice_nova' },
     unlockedAuras: { [cls.starterAura]: 1 },
     activeAuras: [cls.starterAura],
-    leagueTrees: { breach: [], abyss: [], ritual: [], legion: [], expedition: [] },
-    leaguePoints: { breach: 1, abyss: 1, ritual: 1, legion: 1, expedition: 1 },
-    leagueProgress: { breach: 0, abyss: 0, ritual: 0, legion: 0, expedition: 0 },
+    leagueTrees: { breach: [], abyss: [], ritual: [], legion: [], expedition: [], afterlight: [] },
+    leaguePoints: { breach: 1, abyss: 1, ritual: 1, legion: 1, expedition: 1, afterlight: 1 },
+    leagueProgress: { breach: 0, abyss: 0, ritual: 0, legion: 0, expedition: 0, afterlight: 0 },
     leagueStats: createDefaultLeagueStats(),
     completedLeagueQuests: [],
     petsOwned: {},
@@ -2612,9 +2664,9 @@ function migrateSave(p) {
   if (!p.dashLevels) p.dashLevels = { flame_dash: 1, leap_slam: 1, blink_arrow: 1, flicker: 1, phase_dash: 1 };
   if (!p.unlockedAuras) p.unlockedAuras = { [cls.starterAura]: 1 };
   if (!p.activeAuras) p.activeAuras = [cls.starterAura];
-  p.leagueTrees = { breach: [], abyss: [], ritual: [], legion: [], expedition: [], ...(p.leagueTrees || {}) };
-  p.leaguePoints = { breach: 1, abyss: 1, ritual: 1, legion: 1, expedition: 1, ...(p.leaguePoints || {}) };
-  p.leagueProgress = { breach: 0, abyss: 0, ritual: 0, legion: 0, expedition: 0, ...(p.leagueProgress || {}) };
+  p.leagueTrees = { breach: [], abyss: [], ritual: [], legion: [], expedition: [], afterlight: [], ...(p.leagueTrees || {}) };
+  p.leaguePoints = { breach: 1, abyss: 1, ritual: 1, legion: 1, expedition: 1, afterlight: 1, ...(p.leaguePoints || {}) };
+  p.leagueProgress = { breach: 0, abyss: 0, ritual: 0, legion: 0, expedition: 0, afterlight: 0, ...(p.leagueProgress || {}) };
   p.leagueStats = { ...createDefaultLeagueStats(), ...(p.leagueStats || {}) };
   if (!Array.isArray(p.completedLeagueQuests)) p.completedLeagueQuests = [];
   if (!Array.isArray(p.expeditionShop)) p.expeditionShop = [];
@@ -3289,7 +3341,7 @@ function enterHideout() {
   document.getElementById('targetBarWrap').classList.add('hidden');
   const lpill = document.getElementById('leagueHudPill');
   if (lpill) lpill.classList.add('hidden');
-  runtime.leagues = { breaches:[], abysses:[], rituals:[], legions:[], expeditions:[] };
+  runtime.leagues = { breaches:[], abysses:[], rituals:[], legions:[], expeditions:[], afterlights:[] };
   runtime.ritual = { tribute:0, completed:0, activeAltarId:null, offerings:[], rerolls:0, freeRerolls:0 };
   runtime.inAbyssDepths = false;
   runtime.savedParentMap = null;
@@ -3432,7 +3484,7 @@ function generateEndgameMap(biome, tier, mods) {
   // Spawn PoE2 League Mechanics: Breach, Abyss, Ritual, Legion
   const lb = getLeagueBonuses();
   runtime.mapBlessedPets = []; // Standard Drop Pets are always active passively without map popup
-  runtime.leagues = { breaches:[], abysses:[], rituals:[], legions:[], expeditions:[] };
+  runtime.leagues = { breaches:[], abysses:[], rituals:[], legions:[], expeditions:[], afterlights:[] };
   runtime.ritual = { tribute:0, completed:0, activeAltarId:null, offerings:[], rerolls:0, freeRerolls:lb.ritualFreeRerolls, blessedPets:[] };
 
   const roomPool = rooms.slice(1).filter(r => r !== bossRoom).sort(() => Math.random() - 0.5);
@@ -3547,6 +3599,16 @@ function generateEndgameMap(biome, tier, mods) {
     if (!isWalkable(exX, exY)) continue;
     if (typeof createExpeditionSite === 'function') {
       runtime.leagues.expeditions.push(createExpeditionSite(i + 1, exX, exY, lb));
+    }
+  }
+
+  const afterlightCount = 1 + Math.round(lb.extraAfterlights || 0);
+  for (let i = 0; i < afterlightCount; i++) {
+    const rm = takeRoom();
+    const alX = rm.cx * TILE_SIZE + 32, alY = rm.cy * TILE_SIZE + 32;
+    if (!isWalkable(alX, alY)) continue;
+    if (typeof createAfterlightProcession === 'function') {
+      runtime.leagues.afterlights.push(createAfterlightProcession(i + 1, alX, alY, lb));
     }
   }
   runtime.totalMapMobs = runtime.enemies.length;
@@ -4353,6 +4415,10 @@ function killEnemy(e) {
     const exObj = runtime.leagues?.expeditions?.find(ex => ex.id === e.expeditionId);
     activePets = exObj?.blessedPets || [];
     dropMult = exObj?.dropMult || 1;
+  } else if (e.isAfterlight && e.afterlightId) {
+    const alObj = runtime.leagues?.afterlights?.find(a => a.id === e.afterlightId);
+    activePets = alObj?.blessedPets || [];
+    dropMult = alObj?.dropMult || 1;
   }
 
   const lb = typeof getLeagueBonuses === 'function' ? getLeagueBonuses(activePets) : {};
@@ -4368,6 +4434,7 @@ function killEnemy(e) {
   if (e.isAbyss && e.isLeagueBoss && lb.abyssApex) extraIir += 100;
   if (e.isLegion) { extraIiq += (lb.legionIiq || 0) * 100; extraIir += (lb.legionIir || 0) * 100; }
   if (e.isExpedition) { extraIiq += (lb.expeditionIiq || 0) * 100 + (e.expIiq || 0); extraIir += (lb.expeditionIir || 0) * 100 + (e.expIir || 0); }
+  if (e.isAfterlight) { extraIiq += (lb.afterlightIiq || 0) * 100; extraIir += (lb.afterlightIir || 0) * 100 + (e.isGoldenWraith ? 140 : 0); }
   const iiqMult = 1 + ((runtime.mode==='map'?runtime.mapStats.iiq:0) + st.iiq + extraIiq) / 100;
   const iirMult = 1 + ((runtime.mode==='map'?runtime.mapStats.iir:0) + st.iir + extraIir) / 100;
   const baseRolls = e.isBoss ? (1 + (Math.random() < 0.25 ? 1 : 0) + (pb.bossExtraRoll || 0))
@@ -4377,8 +4444,8 @@ function killEnemy(e) {
     : (Math.random() < 0.022 ? 1 : 0);
   const exactRolls = baseRolls * iiqMult * (1 + (pb.rollBonus || 0));
   const rolls = Math.floor(exactRolls) + (Math.random() < (exactRolls % 1) ? 1 : 0);
-  const dropSource = e.isBreach ? 'breach' : e.isAbyss ? 'abyss' : e.isLegion ? 'legion' : e.isExpedition ? 'expedition' : null;
-  const tierBoost = (pb.uniqueTierBoost || 0) + (e.isBreach ? (pb.breachTierBoost || 0) : 0) + (e.isLegion ? ((lb.legionTierBoost || 0) + (pb.legionTierBoost || 0)) : 0) + (e.isExpedition ? ((lb.expeditionTierBoost || 0) + (pb.expeditionTierBoost || 0) + (e.expUniqueBoost || 0)) : 0) + (e.isBoss ? 0.6 : (e.isLeagueBoss ? (lb.breachApex ? 1.2 : 0.8) : 0));
+  const dropSource = e.isBreach ? 'breach' : e.isAbyss ? 'abyss' : e.isLegion ? 'legion' : e.isExpedition ? 'expedition' : e.isAfterlight ? 'afterlight' : null;
+  const tierBoost = (pb.uniqueTierBoost || 0) + (e.isBreach ? (pb.breachTierBoost || 0) : 0) + (e.isLegion ? ((lb.legionTierBoost || 0) + (pb.legionTierBoost || 0)) : 0) + (e.isExpedition ? ((lb.expeditionTierBoost || 0) + (pb.expeditionTierBoost || 0) + (e.expUniqueBoost || 0)) : 0) + (e.isAfterlight ? ((lb.afterlightTierBoost || 0) + (e.isGoldenWraith ? 0.35 : 0)) : 0) + (e.isBoss ? 0.6 : (e.isLeagueBoss ? (lb.breachApex ? 1.2 : 0.8) : 0));
   const bossUniqBonus = e.isBoss ? (1 + (pb.bossUniqueBoost || 0)) : 1;
   for (let i=0; i<rolls; i++) {
     dropLootAt(e.x, e.y, (e.isBoss ? 2.0 : e.isLeagueBoss ? 1.8 : e.rarity==='rare' ? 1.35 : 1) * iirMult * bossUniqBonus, { source: dropSource, rarity: e.rarity, tierBoost, petIds: activePets, dropMult });
@@ -6125,6 +6192,24 @@ const SpriteBank = (() => {
       lg.addColorStop(0, '#e0f2fe'); lg.addColorStop(0.55, '#38bdf8'); lg.addColorStop(1, 'rgba(56,189,248,0)');
       g.fillStyle = lg; g.beginPath(); g.arc(0, -24, 16, 0, Math.PI*2); g.fill();
       paintShadedPoly(g, [[-7,-32],[7,-32],[5,-16],[-5,-16]], '#38bdf8', '#090b10', 1.3);
+    } else if (type === 'afterlight_lantern') {
+      // Spectral Guiding Lantern pedestal emitting pale teal Afterlight flame
+      paintShadedPoly(g, [[-14,16],[14,16],[20,26],[-20,26]], '#1e293b', '#2dd4bf', 1.5);
+      paintShadedPoly(g, [[-4,-18],[4,-18],[5,16],[-5,16]], '#0f172a', '#5eead4', 1.4);
+      const lg = g.createRadialGradient(0, -24, 2, 0, -24, 20);
+      lg.addColorStop(0, '#f0fdfa'); lg.addColorStop(0.55, '#2dd4bf'); lg.addColorStop(1, 'rgba(45,212,191,0)');
+      g.fillStyle = lg; g.beginPath(); g.arc(0, -24, 20, 0, Math.PI*2); g.fill();
+      paintShadedPoly(g, [[-8,-32],[8,-32],[6,-16],[-6,-16]], '#5eead4', '#090b10', 1.4);
+    } else if (type === 'afterlight_coffin') {
+      const col = variant || '#2dd4bf';
+      paintShadedPoly(g, [[-16,-24],[16,-24],[22,-4],[14,22],[-14,22],[-22,-4]], '#0f172a', col, 1.8);
+      paintShadedPoly(g, [[-10,-16],[10,-16],[13,-4],[8,14],[-8,14],[-13,-4]], '#1e293b', '#e2e8f0', 1.2);
+      g.fillStyle = col; g.beginPath(); g.arc(0, -4, 4.5, 0, Math.PI*2); g.fill();
+    } else if (type === 'afterlight_reliquary') {
+      const col = variant || '#5eead4';
+      paintShadedPoly(g, [[-20,-4],[20,-4],[18,16],[-18,16]], '#0f172a', col, 1.7);
+      paintShadedPoly(g, [[-20,-4],[-14,-16],[14,-16],[20,-4]], '#1e293b', '#fde047', 1.6);
+      g.fillStyle = col; g.beginPath(); g.arc(0, -4, 4.5, 0, Math.PI*2); g.fill();
     }
 
     props.set(key, c);
@@ -6963,12 +7048,12 @@ const Engine3D = {
     const grp = new THREE.Group();
     const model = new THREE.Group();
     grp.add(model);
-    const col = e.isLegionHoard ? '#f59e0b' : e.isBoss ? '#f97316' : e.isExpedition ? (e.isRunic ? '#38bdf8' : '#7dd3fc') : e.isLegion ? (e.legionFaction === 'karui' ? '#ef4444' : '#38bdf8') : e.isBreach ? '#c084fc' : e.isAbyss ? '#4ade80' : e.rarity === 'rare' ? '#facc15' : e.rarity === 'magic' ? '#60a5fa' : '#94a3b8';
+    const col = e.isLegionHoard ? '#f59e0b' : e.isGoldenWraith ? '#fde047' : e.isBoss ? '#f97316' : e.isAfterlight ? (e.isAfterlightBoss ? '#f472b6' : '#2dd4bf') : e.isExpedition ? (e.isRunic ? '#38bdf8' : '#7dd3fc') : e.isLegion ? (e.legionFaction === 'karui' ? '#ef4444' : '#38bdf8') : e.isBreach ? '#c084fc' : e.isAbyss ? '#4ade80' : e.rarity === 'rare' ? '#facc15' : e.rarity === 'magic' ? '#60a5fa' : '#94a3b8';
     const sc = (e.isBoss ? 2.15 : e.isLeagueBoss ? 1.55 : e.rarity === 'rare' ? 1.28 : 1.0) * (e.mods?.some(m=>m.id==='gargantuan') ? 1.28 : 1.0);
-    const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.42, metalness: 0.35, emissive: '#000000', emissiveIntensity: 0 });
+    const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.42, metalness: 0.35, emissive: e.isGoldenWraith ? '#ca8a04' : '#000000', emissiveIntensity: e.isGoldenWraith ? 0.45 : 0 });
     const boneMat = this._mat('mob_bone', () => new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.5 }));
     const darkMat = this._mat('mob_dark', () => new THREE.MeshStandardMaterial({ color: '#1e1b2e', roughness: 0.5, metalness: 0.5 }));
-    const eyeCol = e.isBoss ? '#fde047' : e.isExpedition ? '#67e8f9' : e.isLegion ? '#fbbf24' : e.isBreach ? '#f0abfc' : e.isAbyss ? '#86efac' : '#f43f5e';
+    const eyeCol = e.isBoss ? '#fde047' : e.isGoldenWraith ? '#fef08a' : e.isAfterlight ? '#5eead4' : e.isExpedition ? '#67e8f9' : e.isLegion ? '#fbbf24' : e.isBreach ? '#f0abfc' : e.isAbyss ? '#86efac' : '#f43f5e';
     const eyeMat = this._mat(`mob_eye_${eyeCol}`, () => new THREE.MeshBasicMaterial({ color: eyeCol }));
 
     const legs = [], wings = [];
@@ -7591,6 +7676,64 @@ const Engine3D = {
           }
         });
       });
+
+      // AFTERLIGHT: Guiding Lantern, Spectral Waypoint Trail, Escort Aura Ring, Floating Noble Coffin & Reliquary
+      (runtime.leagues.afterlights || []).forEach(al => {
+        if (Math.hypot((al.curX ?? al.x) - p.x, (al.curY ?? al.y) - p.y) > 1350) return;
+        const cMeta = AFTERLIGHT_COFFIN_TYPES[al.coffinType] || AFTERLIGHT_COFFIN_TYPES.standard;
+        if (al.pts && al.pts.length > 1 && al.state !== 'done') {
+          for (let k = 0; k < al.pts.length - 1; k++) {
+            const p0 = al.pts[k], p1 = al.pts[k + 1];
+            placeBeam3D(p0.x, p0.y, p1.x, p1.y, 4, 2.2, '#2dd4bf', al.state === 'escort' ? 0.55 : 0.30);
+          }
+          const endPt = al.pts[al.pts.length - 1];
+          placeRing(endPt.x, 2.2, endPt.y, 26, '#5eead4', 0.65);
+        }
+        if (al.state === 'dormant') {
+          const pulse = 1 + Math.sin(t * 4.2 + al.id) * 0.1;
+          placeDisc(al.x, 2.0, al.y, 34 * pulse, '#0f766e', 0.42);
+          placeRing(al.x, 2.5, al.y, 38 * pulse, '#2dd4bf', 0.92);
+          const lant = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(crystalGeo, new THREE.MeshBasicMaterial({ color: '#5eead4' })));
+          lant.geometry = crystalGeo;
+          lant.rotation.set(0, t * 1.4, 0);
+          lant.scale.set(0.95, 1.35, 0.95);
+          lant.position.set(al.x, 26, al.y);
+          lant.material.color.set('#5eead4');
+          const lBeam = this._ensurePoolMesh(this.beamMeshes, bCursor++, () => new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: '#2dd4bf', transparent: true, opacity: 0.44, side: THREE.DoubleSide })));
+          lBeam.scale.set(1.1, 130, 1.1);
+          lBeam.position.set(al.x, 65, al.y);
+          lBeam.material.color.set('#2dd4bf');
+        } else if (al.state === 'escort' || al.state === 'finale') {
+          const auraCol = al.inAura ? '#2dd4bf' : '#94a3b8';
+          placeDisc(al.curX, 1.8, al.curY, al.auraR || 250, auraCol, al.inAura ? 0.10 : 0.05);
+          placeRing(al.curX, 2.4, al.curY, al.auraR || 250, auraCol, al.inAura ? 0.72 : 0.40);
+          const cof = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(unitBoxGeo, new THREE.MeshBasicMaterial({ color: cMeta.color })));
+          cof.geometry = unitBoxGeo;
+          cof.rotation.set(0, t * 0.4, 0);
+          cof.scale.set(22, 12, 34);
+          cof.position.set(al.curX, 20 + Math.sin(t * 3.5) * 3, al.curY);
+          cof.material.color.set(cMeta.color);
+          const lBeam = this._ensurePoolMesh(this.beamMeshes, bCursor++, () => new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: cMeta.color, transparent: true, opacity: 0.34, side: THREE.DoubleSide })));
+          lBeam.scale.set(0.9, 105, 0.9);
+          lBeam.position.set(al.curX, 52, al.curY);
+          lBeam.material.color.set(cMeta.color);
+        }
+        if (al.reliquary && !al.reliquary.opened) {
+          const rx = al.reliquary.x, ry = al.reliquary.y;
+          placeDisc(rx, 2.1, ry, 28, cMeta.color, 0.40);
+          placeRing(rx, 2.6, ry, 32, cMeta.color, 0.94);
+          const rel = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(unitBoxGeo, new THREE.MeshBasicMaterial({ color: cMeta.color })));
+          rel.geometry = unitBoxGeo;
+          rel.rotation.set(0, 0.35, 0);
+          rel.scale.set(22, 16, 16);
+          rel.position.set(rx, 9, ry);
+          rel.material.color.set(cMeta.color);
+          const rBeam = this._ensurePoolMesh(this.beamMeshes, bCursor++, () => new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: cMeta.color, transparent: true, opacity: 0.48, side: THREE.DoubleSide })));
+          rBeam.scale.set(0.95, 115, 0.95);
+          rBeam.position.set(rx, 58, ry);
+          rBeam.material.color.set(cMeta.color);
+        }
+      });
     }
 
     // Abyssal Depths Subrealm Return-to-Map Portals
@@ -7758,6 +7901,20 @@ function render() {
           const s = worldToScreen(ch.x, ch.y, 40);
           drawWorldLabel(s.x, s.y, `${cm.icon} ${cm.name} (Click / [F])`, cm.color);
         });
+      });
+      (runtime.leagues.afterlights || []).forEach(al => {
+        if (Math.hypot((al.curX ?? al.x) - runtime.player.x, (al.curY ?? al.y) - runtime.player.y) > 950) return;
+        const cm = AFTERLIGHT_COFFIN_TYPES[al.coffinType] || AFTERLIGHT_COFFIN_TYPES.standard;
+        if (al.state === 'dormant') {
+          const s = worldToScreen(al.x, al.y, 52);
+          drawWorldLabel(s.x, s.y, `🕯️ Afterlight Lantern (${cm.name}) [F]`, '#5eead4');
+        } else if (al.state === 'escort' || al.state === 'finale') {
+          const s = worldToScreen(al.curX, al.curY, 44);
+          drawWorldLabel(s.x, s.y, `${cm.icon} ${cm.name} (${Math.round((al.progress||0)*100)}%)`, cm.color);
+        } else if (al.reliquary && !al.reliquary.opened) {
+          const s = worldToScreen(al.reliquary.x, al.reliquary.y, 42);
+          drawWorldLabel(s.x, s.y, `${cm.icon} Afterlight Reliquary [F]`, cm.color);
+        }
       });
     } else if (runtime.mode === 'hideout') {
       runtime.props.forEach(pr => {
@@ -8033,6 +8190,45 @@ function render() {
         }
       });
     });
+
+    // Afterlight Processions (Guiding Lantern, Waypoint Trail, Escort Aura, Noble Coffin & Reliquary)
+    (runtime.leagues.afterlights || []).forEach(al => {
+      const cm = AFTERLIGHT_COFFIN_TYPES[al.coffinType] || AFTERLIGHT_COFFIN_TYPES.standard;
+      if (al.pts && al.pts.length > 1 && al.state !== 'done') {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(45,212,191,0.52)'; ctx.lineWidth = 2.2;
+        ctx.setLineDash([8, 6]);
+        ctx.beginPath(); ctx.moveTo(al.pts[0].x, al.pts[0].y);
+        for (let k = 1; k < al.pts.length; k++) ctx.lineTo(al.pts[k].x, al.pts[k].y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+      if (al.state === 'dormant') {
+        ctx.drawImage(SpriteBank.getGlow('#2dd4bf', 0.48, 112), al.x-56, al.y-56);
+        const lSp = SpriteBank.getProp('afterlight_lantern');
+        ctx.drawImage(lSp, al.x - lSp.width/2, al.y - lSp.height/2);
+        drawWorldLabel(al.x, al.y - 42, `🕯️ Afterlight Lantern (${cm.name}) [F]`, '#5eead4');
+      } else if (al.state === 'escort' || al.state === 'finale') {
+        ctx.save();
+        ctx.fillStyle = al.inAura ? 'rgba(45,212,191,0.08)' : 'rgba(148,163,184,0.05)';
+        ctx.strokeStyle = al.inAura ? 'rgba(45,212,191,0.72)' : 'rgba(148,163,184,0.45)';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(al.curX, al.curY, al.auraR || 250, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+        ctx.restore();
+        const cSp = SpriteBank.getProp('afterlight_coffin', cm.color);
+        ctx.drawImage(SpriteBank.getGlow(cm.color, 0.42, 96), al.curX-48, al.curY-48);
+        ctx.drawImage(cSp, al.curX - cSp.width/2, al.curY - cSp.height/2 + Math.sin(t*4)*3);
+        drawWorldLabel(al.curX, al.curY - 40, `${cm.icon} ${cm.name} (${Math.round((al.progress||0)*100)}%)`, cm.color);
+      }
+      if (al.reliquary && !al.reliquary.opened) {
+        const rx = al.reliquary.x, ry = al.reliquary.y;
+        ctx.drawImage(SpriteBank.getGlow(cm.color, 0.50, 104), rx-52, ry-52);
+        const rSp = SpriteBank.getProp('afterlight_reliquary', cm.color);
+        ctx.drawImage(rSp, rx - rSp.width/2, ry - rSp.height/2);
+        drawWorldLabel(rx, ry - 36, `${cm.icon} Afterlight Reliquary [F]`, cm.color);
+      }
+    });
   }
 
   if (runtime.inAbyssDepths && runtime.depthsState) {
@@ -8279,6 +8475,14 @@ function render() {
     if (e.magmaBarrierActive) {
       ctx.strokeStyle = 'rgba(234,88,12,0.85)'; ctx.lineWidth = 2.8;
       ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 8, 0, Math.PI*2); ctx.stroke();
+    }
+    // Golden Wraith / Afterlight spectral aura in 2D
+    if (e.isGoldenWraith) {
+      ctx.strokeStyle = 'rgba(253,224,71,0.92)'; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 9, 0, Math.PI*2); ctx.stroke();
+    } else if (e.isAfterlight) {
+      ctx.strokeStyle = 'rgba(45,212,191,0.72)'; ctx.lineWidth = 2.0;
+      ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 6, 0, Math.PI*2); ctx.stroke();
     }
     // Ornate Magic / Rare / Boss floor rune ring
     if (e.rarity === 'rare' || e.rarity === 'magic' || e.isBoss) {
@@ -8571,6 +8775,7 @@ function renderMinimap() {
     runtime.leagues.rituals.forEach(r => { if (r.state!=='done') { miniCtx.fillStyle='#fb7185'; miniCtx.fillRect((r.x/TILE_SIZE)*sc-2,(r.y/TILE_SIZE)*sc-2,4,4); } });
     (runtime.leagues.legions || []).forEach(l => { if (l.state!=='done') { miniCtx.fillStyle='#f59e0b'; miniCtx.fillRect((l.x/TILE_SIZE)*sc-2,(l.y/TILE_SIZE)*sc-2,4,4); } });
     (runtime.leagues.expeditions || []).forEach(ex => { if (ex.state!=='done') { miniCtx.fillStyle='#38bdf8'; miniCtx.fillRect((ex.x/TILE_SIZE)*sc-2,(ex.y/TILE_SIZE)*sc-2,4,4); } });
+    (runtime.leagues.afterlights || []).forEach(al => { if (al.state!=='done') { miniCtx.fillStyle='#2dd4bf'; miniCtx.fillRect(((al.curX??al.x)/TILE_SIZE)*sc-2,((al.curY??al.y)/TILE_SIZE)*sc-2,4,4); } });
   }
   if (runtime.inAbyssDepths && runtime.depthsState) {
     [runtime.depthsState.entrancePortal, runtime.depthsState.exitPortal].filter(Boolean).forEach(pt => {
@@ -8652,6 +8857,7 @@ function renderTabOverlay() {
     runtime.leagues.rituals.forEach(r => { if (r.state!=='done') ctx.fillText('🩸', ox+(r.x/TILE_SIZE)*sc, oy+(r.y/TILE_SIZE)*sc+4); });
     (runtime.leagues.legions || []).forEach(l => { if (l.state!=='done') ctx.fillText('⚔️', ox+(l.x/TILE_SIZE)*sc, oy+(l.y/TILE_SIZE)*sc+4); });
     (runtime.leagues.expeditions || []).forEach(ex => { if (ex.state!=='done') ctx.fillText('💣', ox+(ex.x/TILE_SIZE)*sc, oy+(ex.y/TILE_SIZE)*sc+4); });
+    (runtime.leagues.afterlights || []).forEach(al => { if (al.state!=='done') ctx.fillText('🕯️', ox+((al.curX??al.x)/TILE_SIZE)*sc, oy+((al.curY??al.y)/TILE_SIZE)*sc+4); });
   }
   if (runtime.inAbyssDepths && runtime.depthsState) {
     ctx.font = '13px Inter'; ctx.textAlign = 'center';
@@ -10383,9 +10589,14 @@ function getLeagueBonuses(activePetIds = null) {
     expeditionIiq:0, expeditionCoinage:0, expeditionRemnants:0, expeditionChests:0,
     expeditionRunicMarkers:0, expeditionPack:0, extraExpeditions:0, expeditionChestTier:0,
     expeditionChestRolls:0, expeditionDiscount:0, expeditionShopSlots:0, expeditionBoss:false,
-    expeditionRemnantEffect:0, expeditionDoubleRunic:false, expeditionTierBoost:0
+    expeditionRemnantEffect:0, expeditionDoubleRunic:false, expeditionTierBoost:0,
+    afterlightDensity:0, afterlightSpeed:0, afterlightDur:0, afterlightSurge:0,
+    afterlightNobleChance:0, afterlightGoldenChance:0, afterlightGoldenRolls:0,
+    afterlightAnomalyBonus:0, afterlightPurgeBonus:0, afterlightIiq:0, afterlightIir:0,
+    afterlightRolls:0, afterlightTierBoost:0, extraAfterlights:0,
+    afterlightBoss:false, afterlightTrueForm:0, afterlightReliquaryUpgrade:false, afterlightDoubleGolden:false
   };
-  ['breach','abyss','ritual','legion','expedition'].forEach(lk => {
+  ['breach','abyss','ritual','legion','expedition','afterlight'].forEach(lk => {
     const alloc = state?.leagueTrees?.[lk] || [];
     (LEAGUE_TREES[lk] || []).forEach(n => {
       if (!alloc.includes(n.id) || !n.mod) return;
@@ -10452,8 +10663,8 @@ function recordLeagueQuestProgress(leagueKey, statKey, val = 1, mode = 'add') {
   if (!state || !LEAGUE_QUESTS[leagueKey]) return 0;
   if (!state.leagueStats) state.leagueStats = createDefaultLeagueStats();
   if (!Array.isArray(state.completedLeagueQuests)) state.completedLeagueQuests = [];
-  if (!state.leaguePoints) state.leaguePoints = { breach:1, abyss:1, ritual:1, legion:1, expedition:1 };
-  if (!state.leagueTrees) state.leagueTrees = { breach:[], abyss:[], ritual:[], legion:[], expedition:[] };
+  if (!state.leaguePoints) state.leaguePoints = { breach:1, abyss:1, ritual:1, legion:1, expedition:1, afterlight:1 };
+  if (!state.leagueTrees) state.leagueTrees = { breach:[], abyss:[], ritual:[], legion:[], expedition:[], afterlight:[] };
 
   const prev = Number(state.leagueStats[statKey] || 0);
   state.leagueStats[statKey] = mode === 'max' ? Math.max(prev, Number(val) || 0) : (prev + (Number(val) || 0));
@@ -10480,8 +10691,8 @@ function recordLeagueQuestProgress(leagueKey, statKey, val = 1, mode = 'add') {
 }
 
 function awardLeaguePoint(leagueKey, label) {
-  if (!state.leagueProgress) state.leagueProgress = { breach:0, abyss:0, ritual:0, legion:0, expedition:0 };
-  if (!state.leaguePoints) state.leaguePoints = { breach:1, abyss:1, ritual:1, legion:1, expedition:1 };
+  if (!state.leagueProgress) state.leagueProgress = { breach:0, abyss:0, ritual:0, legion:0, expedition:0, afterlight:0 };
+  if (!state.leaguePoints) state.leaguePoints = { breach:1, abyss:1, ritual:1, legion:1, expedition:1, afterlight:1 };
   state.leagueProgress[leagueKey] = (state.leagueProgress[leagueKey] || 0) + 1;
   showLootBanner(label, 'text-fuchsia-300');
 }
@@ -11114,6 +11325,212 @@ function rerollExpeditionShop() {
   updateHUD(); renderExpeditionModal(); saveGame();
 }
 
+function rollAfterlightCoffinType(lb = {}) {
+  const nobleMult = 1 + (lb.afterlightNobleChance || 0);
+  const pool = Object.values(AFTERLIGHT_COFFIN_TYPES).map(c => ({
+    id: c.id,
+    w: c.id === 'standard' ? c.weight : c.weight * nobleMult
+  }));
+  const total = pool.reduce((s, p) => s + p.w, 0);
+  let r = Math.random() * total;
+  for (const p of pool) {
+    r -= p.w;
+    if (r <= 0) return p.id;
+  }
+  return 'standard';
+}
+
+function createAfterlightProcession(id, sx, sy, lb = {}) {
+  const pts = [{ x: sx, y: sy }];
+  const numWaypoints = 4;
+  for (let w = 0; w < numWaypoints; w++) {
+    const prev = pts[pts.length - 1];
+    let wx = prev.x, wy = prev.y;
+    for (let tries = 0; tries < 22; tries++) {
+      const ang = Math.random() * Math.PI * 2;
+      const dist = 190 + Math.random() * 140;
+      const tx = prev.x + Math.cos(ang) * dist;
+      const ty = prev.y + Math.sin(ang) * dist;
+      if (typeof isWalkable === 'function' && isWalkable(tx, ty)) {
+        wx = tx; wy = ty; break;
+      }
+    }
+    if (wx === prev.x && wy === prev.y) {
+      wx = prev.x + 64 * (w % 2 === 0 ? 1 : -1);
+      wy = prev.y + 48 * (w < 2 ? 1 : -1);
+    }
+    pts.push({ x: wx, y: wy });
+  }
+  const coffinType = rollAfterlightCoffinType(lb);
+  const dur = 35 + Math.round(lb.afterlightDur || 0);
+  return {
+    id, x: sx, y: sy, curX: sx, curY: sy,
+    pts, segIdx: 0, segT: 0, progress: 0,
+    coffinType, state: 'dormant', // dormant -> escort -> finale -> reward -> done
+    timer: dur, maxTimer: dur, auraR: 250, inAura: false,
+    wave: 0, waveCd: 0.4, purgeCount: 0,
+    anomalyDone: false, bossSpawned: false,
+    reliquary: null, blessedPets: [], dropMult: 1
+  };
+}
+
+function dropAfterlightBaseCurrency(x, y, lb = {}, dropMult = 1, highTier = false) {
+  const mult = Math.max(1, Math.round(dropMult || 1));
+  const r = Math.random();
+  let curId = 'chaos', amt = 1;
+  if (r < (highTier ? 0.045 : 0.015)) { curId = 'divine'; amt = 1; triggerDivineAlert('👑 [AFTERLIGHT] DIVINE ORB!', 'text-amber-200'); }
+  else if (r < (highTier ? 0.065 : 0.025)) { curId = 'jeweller_perfect'; amt = 1; triggerDivineAlert('💎 [AFTERLIGHT] PERFECT JEWELLER!', 'text-yellow-300'); }
+  else if (r < (highTier ? 0.14 : 0.06)) { curId = 'jeweller_greater'; amt = 1; }
+  else if (r < (highTier ? 0.28 : 0.15)) { curId = 'exalted'; amt = 1; }
+  else if (r < (highTier ? 0.42 : 0.28)) { curId = 'vaal'; amt = 1; }
+  else if (r < (highTier ? 0.62 : 0.48)) { curId = 'uncut_gem'; amt = 1; }
+  else if (r < (highTier ? 0.78 : 0.66)) { curId = 'jeweller_lesser'; amt = 1; }
+  else { curId = 'chaos'; amt = 1; }
+  const totalAmt = amt * mult;
+  audio?.playDrop?.(CURRENCIES[curId].tier);
+  if (mult > 1) spawnFloater(x, y - 22, `✨ ${mult}× ${CURRENCIES[curId].icon}`, mult >= 3 ? '#f472b6' : '#fde047', mult >= 3);
+  runtime.groundLoot.push({ kind:'currency', curId, amt: totalAmt, x, y, tx: x + (Math.random()-0.5)*46, ty: y + (Math.random()-0.5)*44, t:0 });
+  recordDropFeed({ kind:'currency', curId, amt: totalAmt });
+}
+
+function activateAfterlightVigil(al) {
+  if (!al || al.state !== 'dormant') return false;
+  const proc = (typeof rollLeagueDropProc === 'function') ? rollLeagueDropProc('afterlight', al.x, al.y) : { mult: 1, pets: [] };
+  al.blessedPets = proc.pets || [];
+  al.dropMult = Math.max(1, proc.mult || 1);
+  al.state = 'escort';
+  al.waveCd = 0.35;
+  const cMeta = AFTERLIGHT_COFFIN_TYPES[al.coffinType] || AFTERLIGHT_COFFIN_TYPES.standard;
+  audio?.playAfterlightLantern?.();
+  runtime.effects.push({ type:'slam', x:al.x, y:al.y, r:125, life:0.55, maxLife:0.55, color:cMeta.color });
+  spawnAfterlightWave(al, false);
+  showLootBanner(
+    al.dropMult > 1 ? `🕯️ RITE OF VIGIL: ${cMeta.name.toUpperCase()} (${al.dropMult}× DROPS!)` : `🕯️ RITE OF VIGIL BEGUN: Escort ${cMeta.name}!`,
+    'text-teal-300'
+  );
+  return true;
+}
+
+function spawnAfterlightWave(al, isAnomaly = false) {
+  if (!al) return;
+  const lb = getLeagueBonuses(al.blessedPets || []);
+  const mobTypes = ['revenant', 'cultist', 'stalker', 'weaver'];
+  const baseCnt = isAnomaly ? 6 : 5;
+  const cnt = Math.max(4, Math.round(baseCnt * (1 + (lb.afterlightDensity || 0))));
+  const goldChance = Math.min(0.65, (isAnomaly ? 0.32 : 0.14) * (1 + (lb.afterlightGoldenChance || 0)) * (lb.afterlightDoubleGolden ? 2 : 1));
+  const anomRares = isAnomaly ? (2 + Math.round(lb.afterlightAnomalyBonus || 0)) : 0;
+  const anomalyTag = Math.random() < 0.5 ? 'Fissuring Executioner' : 'Vigil Flayer';
+
+  for (let i = 0; i < cnt; i++) {
+    const ang = (i / cnt) * Math.PI * 2 + Math.random() * 0.4;
+    const dist = 145 + Math.random() * 115;
+    let sx = al.curX + Math.cos(ang) * dist, sy = al.curY + Math.sin(ang) * dist;
+    if (typeof isWalkable === 'function' && !isWalkable(sx, sy)) {
+      sx = al.curX + (Math.random() - 0.5) * 80;
+      sy = al.curY + (Math.random() - 0.5) * 80;
+    }
+    const mType = mobTypes[i % mobTypes.length];
+    const isRareSlot = isAnomaly ? (i < anomRares) : (i === 0 && Math.random() < 0.45);
+    const isGolden = !isRareSlot && i === cnt - 1 && Math.random() < goldChance;
+    const rarity = isGolden ? 'rare' : isRareSlot ? 'rare' : (i < 2 ? 'magic' : 'normal');
+    const customName = isGolden ? 'Golden Wraith' : isAnomaly && isRareSlot ? anomalyTag : null;
+    spawnLeagueMob(sx, sy, mType, rarity, {
+      isAfterlight: true, afterlightId: al.id,
+      isGoldenWraith: isGolden,
+      isAfterlightAnomaly: isAnomaly && isRareSlot,
+      ...(customName ? { customName } : {})
+    });
+  }
+  al.wave++;
+  const cMeta = AFTERLIGHT_COFFIN_TYPES[al.coffinType] || AFTERLIGHT_COFFIN_TYPES.standard;
+  runtime.effects.push({ type:'slam', x:al.curX, y:al.curY, r:isAnomaly?135:85, life:0.42, maxLife:0.42, color:isAnomaly?'#fbbf24':cMeta.color });
+  if (isAnomaly) {
+    recordLeagueQuestProgress('afterlight', 'afterlightAnomalies', 1);
+    spawnFloater(al.curX, al.curY - 46, `⚠️ VIGIL ANOMALY: ${anomalyTag.toUpperCase()}S!`, '#fbbf24', true);
+  }
+}
+
+function spawnAfterlightBoss(al, lb = {}) {
+  if (!al || al.bossSpawned) return;
+  al.bossSpawned = true;
+  const trueFormChance = Math.min(0.80, 0.18 + (lb.afterlightTrueForm || 0));
+  const isTrueForm = Math.random() < trueFormChance;
+  const bossName = isTrueForm ? 'True Form of the Old One' : 'Old One of the Underworld';
+  let bx = al.curX + 65, by = al.curY;
+  if (typeof isWalkable === 'function' && !isWalkable(bx, by)) { bx = al.curX; by = al.curY; }
+  spawnLeagueMob(bx, by, 'revenant', 'rare', {
+    isAfterlight: true, afterlightId: al.id,
+    isLeagueBoss: true, isAfterlightBoss: true, isTrueOldOne: isTrueForm,
+    customName: bossName
+  });
+  spawnAfterlightWave(al, false);
+  audio?.playAfterlightBell?.();
+  showLootBanner(`👻 ${bossName.toUpperCase()} AWAKENS AT THE FINALE!`, isTrueForm ? 'text-amber-300' : 'text-teal-300');
+}
+
+function openAfterlightReliquary(al) {
+  if (!al || !al.reliquary || al.reliquary.opened) return false;
+  al.reliquary.opened = true;
+  al.state = 'done';
+  const pets = al.blessedPets || [];
+  const dropMult = Math.max(1, al.dropMult || 1);
+  const lb = getLeagueBonuses(pets);
+  const cMeta = AFTERLIGHT_COFFIN_TYPES[al.coffinType] || AFTERLIGHT_COFFIN_TYPES.standard;
+  const rx = al.reliquary.x, ry = al.reliquary.y;
+
+  const purgeBonus = Math.min(4, Math.floor((al.purgeCount || 0) / 10 * (1 + (lb.afterlightPurgeBonus || 0))));
+  const totalRolls = cMeta.rolls + Math.round(lb.afterlightRolls || 0) + purgeBonus;
+  const tierBoost = (lb.afterlightTierBoost || 0) + cMeta.uniqueBoost + (lb.afterlightReliquaryUpgrade ? 0.30 : 0);
+
+  for (let i = 0; i < totalRolls; i++) {
+    dropLootAt(rx, ry, 2.3 + (cMeta.id === 'standard' ? 0 : 0.4), {
+      source: 'afterlight',
+      rarity: cMeta.id === 'standard' ? 'magic' : 'rare',
+      tierBoost, petIds: pets, dropMult
+    });
+  }
+
+  const dropMirroredItem = (it) => {
+    if (!it) return;
+    if (it.rarity === 'unique' && it.utier === 0) triggerDivineAlert(`👑 [${cMeta.name.toUpperCase()} T0 UNIQUE] ${it.name}!`, 'text-yellow-300');
+    else audio?.playDrop?.(it.rarity === 'unique' ? 4 : 3, it.utier ?? null);
+    for (let d = 0; d < dropMult; d++) {
+      const copy = d === 0 ? it : cloneDroppedItem(it);
+      runtime.groundLoot.push({ kind:'item', item:copy, x:rx, y:ry, tx:rx+(Math.random()-0.5)*68, ty:ry+(Math.random()-0.5)*56, t:0 });
+      recordDropFeed({ kind:'item', item:copy });
+    }
+  };
+
+  const rareFloor = lb.afterlightReliquaryUpgrade ? Math.max(cMeta.rareFloor, 4) : cMeta.rareFloor;
+  if (cMeta.id === 'ghost_bride') {
+    const uniqOdds = Math.min(0.85, 0.55 + tierBoost * 0.25);
+    const brideItem = makeItem(null, Math.random() < uniqOdds ? 'unique' : 'rare', (runtime.monsterLevel || 1) + 1, 0.7 + tierBoost, { lootTier: Math.random() < 0.45 ? 5 : rareFloor, rarityBonus: 2.8 });
+    dropMirroredItem(brideItem);
+  } else if (cMeta.id === 'veteran') {
+    for (let k = 0; k < 2; k++) {
+      const vetItem = makeItem(null, 'rare', (runtime.monsterLevel || 1) + 1, 0.5 + tierBoost, { lootTier: lb.afterlightReliquaryUpgrade ? 5 : Math.max(4, rareFloor), rarityBonus: 2.6 });
+      dropMirroredItem(vetItem);
+    }
+  } else if (cMeta.id === 'gilded_hearse') {
+    const curRolls = cMeta.curBonus + (lb.afterlightReliquaryUpgrade ? 2 : 0);
+    for (let k = 0; k < curRolls; k++) {
+      dropAfterlightBaseCurrency(rx, ry, lb, dropMult, true);
+    }
+  } else if (lb.afterlightReliquaryUpgrade) {
+    const stdItem = makeItem(null, 'rare', runtime.monsterLevel || 1, 0.4 + tierBoost, { lootTier: 4, rarityBonus: 2.2 });
+    dropMirroredItem(stdItem);
+  }
+
+  audio?.playAfterlightBell?.();
+  runtime.effects.push({ type:'slam', x:rx, y:ry, r:120, life:0.55, maxLife:0.55, color:cMeta.color });
+  recordLeagueQuestProgress('afterlight', 'afterlightCleared', 1);
+  if (cMeta.id !== 'standard') recordLeagueQuestProgress('afterlight', 'afterlightNobles', 1);
+  recordLeagueQuestProgress('afterlight', 'afterlightMaxTier', runtime.mapTier || 1, 'max');
+  awardLeaguePoint('afterlight', `${cMeta.icon} AFTERLIGHT RELIQUARY OPENED (${totalRolls} Base Rolls${dropMult>1?` • ${dropMult}× PET!`:''})`);
+  updateHUD(); saveGame();
+  return true;
+}
+
 function onLeagueEnemyKilled(e) {
   if (e.isBreach && e.breachId) {
     const br = runtime.leagues.breaches.find(b => b.id === e.breachId);
@@ -11239,6 +11656,40 @@ function onLeagueEnemyKilled(e) {
       showLootBanner(`👑 OLROTH, ORIGIN OF THE FALL SLAIN!${dropMult>1?` (${dropMult}× HOARD!)`:''}`, 'text-sky-300');
     }
   }
+  if (e.isAfterlight && e.afterlightId) {
+    const al = (runtime.leagues?.afterlights || []).find(a => a.id === e.afterlightId);
+    const pets = al?.blessedPets || [];
+    const dropMult = Math.max(1, al?.dropMult || 1);
+    const lb = getLeagueBonuses(pets);
+    if (al) al.purgeCount = (al.purgeCount || 0) + 1;
+    recordLeagueQuestProgress('afterlight', 'afterlightKills', 1);
+    if (e.isGoldenWraith) {
+      recordLeagueQuestProgress('afterlight', 'afterlightGoldens', 1);
+      const gRolls = 2 + Math.round(lb.afterlightGoldenRolls || 0);
+      for (let i = 0; i < gRolls; i++) {
+        dropLootAt(e.x, e.y, 2.2, { source:'afterlight', rarity:'rare', tierBoost: 0.45 + (lb.afterlightTierBoost || 0), petIds: pets, dropMult });
+      }
+      dropAfterlightBaseCurrency(e.x, e.y, lb, dropMult, true);
+      spawnFloater(e.x, e.y - 26, `✨ GOLDEN WRAITH BURST!${dropMult>1?` (${dropMult}×!)`:''}`, '#fde047', true);
+    }
+    if (e.isAfterlightBoss) {
+      recordLeagueQuestProgress('afterlight', 'afterlightBosses', 1);
+      const bossRolls = e.isTrueOldOne ? 5 : 3;
+      for (let i = 0; i < bossRolls; i++) {
+        dropLootAt(e.x, e.y, 2.7, { source:'afterlight', rarity:'rare', tierBoost: 0.8 + (lb.afterlightTierBoost || 0), petIds: pets, dropMult });
+      }
+      dropAfterlightBaseCurrency(e.x, e.y, lb, dropMult, true);
+      const bossLoot = makeItem(null, Math.random() < (e.isTrueOldOne ? 0.65 : 0.45) ? 'unique' : 'rare', (runtime.monsterLevel || 1) + 2, 0.85 + (lb.afterlightTierBoost || 0), { lootTier: e.isTrueOldOne ? 5 : 4, rarityBonus: 3.0 });
+      if (bossLoot.rarity === 'unique' && bossLoot.utier === 0) triggerDivineAlert(`👑 [AFTERLIGHT T0 UNIQUE] ${bossLoot.name}!`, 'text-yellow-300');
+      else audio?.playDrop?.(4, bossLoot.utier ?? null);
+      for (let d = 0; d < dropMult; d++) {
+        const copy = d === 0 ? bossLoot : cloneDroppedItem(bossLoot);
+        runtime.groundLoot.push({ kind:'item', item:copy, x:e.x, y:e.y, tx:e.x+(Math.random()-0.5)*56, ty:e.y+(Math.random()-0.5)*50, t:0 });
+        recordDropFeed({ kind:'item', item:copy });
+      }
+      showLootBanner(`👻 ${e.name.toUpperCase()} VANQUISHED!${dropMult>1?` (${dropMult}× HOARD!)`:''}`, e.isTrueOldOne ? 'text-amber-300' : 'text-teal-300');
+    }
+  }
   if (e.isAbyssBoss && runtime.inAbyssDepths && runtime.depthsState && !runtime.depthsState.bossKilled) {
     runtime.depthsState.bossKilled = true;
     const ds = runtime.depthsState;
@@ -11323,6 +11774,13 @@ function tryActivateRitualNearby() {
   for (const ex of (runtime.leagues?.expeditions || [])) {
     const ch = (ex.chests || []).find(c => c.unearthed && !c.opened && Math.hypot(c.x - p.x, c.y - p.y) < 120);
     if (ch) return openExpeditionChest(ex, ch);
+  }
+  const alDormant = (runtime.leagues?.afterlights || []).find(al => al.state === 'dormant' && Math.hypot(al.x - p.x, al.y - p.y) < 130);
+  if (alDormant) return activateAfterlightVigil(alDormant);
+  for (const al of (runtime.leagues?.afterlights || [])) {
+    if (al.reliquary && !al.reliquary.opened && Math.hypot(al.reliquary.x - p.x, al.reliquary.y - p.y) < 120) {
+      return openAfterlightReliquary(al);
+    }
   }
   if (runtime.ritual.activeAltarId) return false;
   const rt = runtime.leagues.rituals.find(r => r.state === 'ready' && Math.hypot(r.x - p.x, r.y - p.y) < 110);
@@ -11483,7 +11941,7 @@ function enterAbyssalDepths(ab) {
   runtime.enemies = []; runtime.projectiles = []; runtime.enemyProjs = [];
   runtime.hazards = []; runtime.effects = []; runtime.particles = [];
   runtime.groundLoot = []; runtime.props = []; runtime.portalPos = null; runtime.targetEnemy = null;
-  runtime.leagues = { breaches:[], abysses:[], rituals:[], legions:[], expeditions:[] };
+  runtime.leagues = { breaches:[], abysses:[], rituals:[], legions:[], expeditions:[], afterlights:[] };
 
   const chambers = [
     { x:4,  y:4,  w:9,  h:9,  cx:8,  cy:8  },
@@ -11927,6 +12385,73 @@ function updateLeagues(dt) {
     }
   }
 
+  // 6) AFTERLIGHT (Torchlight: Infinite Rite of Vigil — Lantern Procession, Clear-Speed Wraith Waves, Golden Wraiths, Anomalies & Reliquary)
+  for (const al of (runtime.leagues.afterlights || [])) {
+    const alLb = getLeagueBonuses(al.blessedPets || []);
+    const cMeta = AFTERLIGHT_COFFIN_TYPES[al.coffinType] || AFTERLIGHT_COFFIN_TYPES.standard;
+    if (al.state === 'dormant') {
+      if (Math.hypot(al.x - p.x, al.y - p.y) < 95) {
+        activateAfterlightVigil(al);
+      }
+    } else if (al.state === 'escort') {
+      const distToCoffin = Math.hypot(p.x - al.curX, p.y - al.curY);
+      al.inAura = distToCoffin <= (al.auraR || 250);
+      al.timer -= dt;
+      if (al.inAura && al.pts && al.pts.length > 1) {
+        const totalSegs = al.pts.length - 1;
+        const speedMul = (1 + (alLb.afterlightSpeed || 0)) * dt / 5.5;
+        al.segT += speedMul;
+        while (al.segT >= 1 && al.segIdx < totalSegs - 1) {
+          al.segT -= 1;
+          al.segIdx++;
+        }
+        if (al.segIdx >= totalSegs - 1 && al.segT >= 1) {
+          al.segT = 1;
+        }
+        const aPt = al.pts[al.segIdx], bPt = al.pts[Math.min(totalSegs, al.segIdx + 1)];
+        al.curX = aPt.x + (bPt.x - aPt.x) * al.segT;
+        al.curY = aPt.y + (bPt.y - aPt.y) * al.segT;
+        al.progress = Math.max(al.progress || 0, Math.min(1, (al.segIdx + al.segT) / totalSegs));
+      }
+
+      const aliveWraiths = runtime.enemies.filter(e => !e.dead && e.isAfterlight && e.afterlightId === al.id).length;
+      const surgeRate = (aliveWraiths <= 2 ? 2.4 : 1.0) * (1 + (alLb.afterlightSurge || 0));
+      al.waveCd -= dt * surgeRate;
+      if (al.waveCd <= 0 && aliveWraiths < 16) {
+        spawnAfterlightWave(al, false);
+        al.waveCd = 5.2;
+      }
+
+      if (!al.anomalyDone && al.progress >= 0.48) {
+        al.anomalyDone = true;
+        spawnAfterlightWave(al, true);
+      }
+
+      if (al.progress >= 1 || al.timer <= 0) {
+        al.state = 'finale';
+        const rollBoss = alLb.afterlightBoss || (al.progress >= 1 && (al.coffinType !== 'standard' || Math.random() < 0.45));
+        if (rollBoss) spawnAfterlightBoss(al, alLb);
+        else spawnAfterlightWave(al, false);
+      }
+      const pct = Math.round((al.progress || 0) * 100);
+      hudMsg = `${cMeta.icon} Afterlight Vigil (${cMeta.name}): ${pct}% • ${Math.max(0, Math.ceil(al.timer))}s • ${al.inAura ? 'Escorting' : 'PAUSED (Enter Aura)'}${al.purgeCount ? ` • ${al.purgeCount} Purged` : ''}${(al.dropMult||1)>1?` • ${al.dropMult}× DROPS`:''}`;
+    } else if (al.state === 'finale') {
+      const aliveFinal = runtime.enemies.filter(e => !e.dead && e.isAfterlight && e.afterlightId === al.id).length;
+      hudMsg = `${cMeta.icon} Afterlight Finale: Defeat ${aliveFinal} Remaining Wraith${aliveFinal===1?'':'s'}${(al.dropMult||1)>1?` • ${al.dropMult}× DROPS`:''}`;
+      if (aliveFinal === 0) {
+        al.reliquary = { x: al.curX, y: al.curY, opened: false };
+        al.state = 'reward';
+        audio?.playAfterlightBell?.();
+        spawnFloater(al.curX, al.curY - 40, `${cMeta.icon} RELIQUARY UNLOCKED [F]`, cMeta.color, true);
+      }
+    } else if (al.state === 'reward' && al.reliquary && !al.reliquary.opened) {
+      hudMsg = `${cMeta.icon} Afterlight Reliquary Unlocked! Walk closer or [F] to claim`;
+      if (Math.hypot(p.x - al.reliquary.x, p.y - al.reliquary.y) < 52) {
+        openAfterlightReliquary(al);
+      }
+    }
+  }
+
   const pill = document.getElementById('leagueHudPill');
   if (pill) {
     if (hudMsg) {
@@ -12134,7 +12659,7 @@ function renderAtlasModal() {
   document.getElementById('leaguePtsVal').textContent = pts;
   document.getElementById('leagueClearVal').textContent = (state.leagueProgress && state.leagueProgress[lk]) || 0;
 
-  ['breach','abyss','ritual','legion','expedition'].forEach(k => {
+  ['breach','abyss','ritual','legion','expedition','afterlight'].forEach(k => {
     const el = document.getElementById('tabLeague' + k.charAt(0).toUpperCase() + k.slice(1));
     if (el) el.classList.toggle('border-amber-300', k === lk);
   });
@@ -12212,8 +12737,8 @@ function showLeagueNodeTooltip(e, lk, nid) {
 }
 
 function allocLeagueNode(lk, nid) {
-  if (!state.leagueTrees) state.leagueTrees = { breach:[], abyss:[], ritual:[], legion:[], expedition:[] };
-  if (!state.leaguePoints) state.leaguePoints = { breach:0, abyss:0, ritual:0, legion:0, expedition:0 };
+  if (!state.leagueTrees) state.leagueTrees = { breach:[], abyss:[], ritual:[], legion:[], expedition:[], afterlight:[] };
+  if (!state.leaguePoints) state.leaguePoints = { breach:0, abyss:0, ritual:0, legion:0, expedition:0, afterlight:0 };
   if (!state.leagueTrees[lk]) state.leagueTrees[lk] = [];
   const alloc = state.leagueTrees[lk], pts = state.leaguePoints[lk] || 0;
   const n = (LEAGUE_TREES[lk] || []).find(x => x.id === nid);
@@ -12263,7 +12788,8 @@ function computePetBonusesForIds(petIds = []) {
     abyssDensity:0, abyssEyeBonus:0, abyssTroveRolls:0, abyssXp:0, abyssPits:0, abyssGemTrove:false,
     ritualTribute:0, ritualDiscount:0, ritualUniqueBoost:0, ritualPack:0, ritualFreeRerolls:0, ritualSlots:0, ritualHighTier:false,
     legionDensity:0, legionSplinter:0, legionTierBoost:0, legionDur:0, legionHoards:0, legionSergeants:0, extraLegions:0,
-    expeditionArtifacts:0, expeditionRadius:0, expeditionTierBoost:0, expeditionExplosives:0, expeditionPack:0, expeditionChests:0, expeditionCoinage:0, extraExpeditions:0, expeditionRemnants:0, expeditionRunicMarkers:0
+    expeditionArtifacts:0, expeditionRadius:0, expeditionTierBoost:0, expeditionExplosives:0, expeditionPack:0, expeditionChests:0, expeditionCoinage:0, extraExpeditions:0, expeditionRemnants:0, expeditionRunicMarkers:0,
+    afterlightDensity:0, afterlightNobleChance:0, afterlightTierBoost:0, afterlightGoldenChance:0, afterlightIiq:0, afterlightRolls:0, afterlightDur:0, extraAfterlights:0
   };
   if (!state || !Array.isArray(petIds)) return b;
   for (const pid of petIds) {
@@ -12297,6 +12823,10 @@ function computePetBonusesForIds(petIds = []) {
       if (c >= 2) { b.expeditionRunicMarkers += 1; b.expeditionPack += 0.20; }
       if (c >= 4) { b.expeditionChests += 1; b.expeditionCoinage += 0.25; }
       if (c >= 6) b.extraExpeditions += 1;
+    } else if (pid === 'seraphina_afterlight') {
+      if (c >= 2) { b.afterlightGoldenChance += 0.25; b.afterlightIiq += 0.15; }
+      if (c >= 4) { b.afterlightRolls += 1; b.afterlightDur += 4; }
+      if (c >= 6) b.extraAfterlights += 1;
     } else if (pid === 'aurelia_unique') {
       if (c >= 2) b.iir += 20;
       if (c >= 4) b.bossUniqueBoost += 0.35;
@@ -12333,6 +12863,10 @@ function computePetBonusesForIds(petIds = []) {
       if (c >= 2) b.expeditionPack += 0.15;
       if (c >= 4) b.expeditionRemnants += 1;
       if (c >= 6) { b.expeditionChests += 1; b.expeditionPack += 0.20; }
+    } else if (pid === 'claire_afterlight') {
+      if (c >= 2) b.afterlightNobleChance += 0.20;
+      if (c >= 4) b.afterlightDur += 3;
+      if (c >= 6) { b.afterlightRolls += 1; b.afterlightIiq += 0.15; }
     } else if (pid === 'pip_gold') {
       if (c >= 2) b.iir += 10;
       if (c >= 4) b.speed += 5;
@@ -12439,6 +12973,7 @@ function showPetActivationBanner(petIds, scope = 'map', wx = null, wy = null, dr
     ritual:     '🩸 RITUAL ENCOUNTER',
     legion:     '⚔️ LEGION ENCOUNTER',
     expedition: '💣 EXPEDITION SITE',
+    afterlight: '🕯️ AFTERLIGHT VIGIL',
     map:        '✦ ENCOUNTER'
   };
   const headerTxt = mult >= 3
@@ -12651,6 +13186,14 @@ const PET_MOD_LABELS = {
   expeditionPack: ['+', '% Expedition Pack Size'],
   expeditionCoinage: ['+', '% Exotic Coinage'],
   extraExpeditions: ['+', ' Extra Expedition Site'],
+  afterlightDensity: ['+', '% Wraith Density'],
+  afterlightNobleChance: ['+', '% Noble Coffin Odds'],
+  afterlightTierBoost: ['+', '% Afterlight T0/T1 Weight'],
+  afterlightGoldenChance: ['+', '% Golden Wraith Odds'],
+  afterlightIiq: ['+', '% Afterlight IIQ'],
+  afterlightRolls: ['+', ' Reliquary Rolls'],
+  afterlightDur: ['+', 's Vigil Timer'],
+  extraAfterlights: ['+', ' Extra Afterlight Procession'],
   uniqueChance: ['+', '% Unique Chance'],
   uniqueTierBoost: ['+', '% T0/T1 Weight'],
   currencyMult: ['+', '% Currency Drops'],
@@ -12667,7 +13210,7 @@ function formatPetModsAtRank(pet, c) {
   const parts = [];
   Object.entries(pet.mods || {}).forEach(([k, v]) => {
     const [pre, suf] = PET_MOD_LABELS[k] || ['+', ` ${k}`];
-    const isInt = k === 'abyssTroveRolls' || k === 'iiq' || k === 'iir' || k === 'breachDur' || k === 'legionDur' || k === 'expeditionExplosives' || k === 'expeditionRunicMarkers' || k === 'expeditionRemnants' || k === 'expeditionChests' || k === 'extraExpeditions';
+    const isInt = k === 'abyssTroveRolls' || k === 'iiq' || k === 'iir' || k === 'breachDur' || k === 'legionDur' || k === 'expeditionExplosives' || k === 'expeditionRunicMarkers' || k === 'expeditionRemnants' || k === 'expeditionChests' || k === 'extraExpeditions' || k === 'afterlightRolls' || k === 'afterlightDur' || k === 'extraAfterlights';
     const disp = isInt ? Math.round(v * scale) : Math.round(v * scale * 100);
     parts.push(`${pre}${disp}${suf}`);
   });
@@ -12785,7 +13328,7 @@ function renderGachaModal() {
 
   const pb = getPetBonuses({ preview: true });
   document.getElementById('petBonusSummary').textContent =
-    `Base Stats Always Active (Standard & League): +${Math.round(pb.iiq)}% IIQ • +${Math.round(pb.iir)}% IIR • +${Math.round((pb.uniqueChance||0)*100)}% Unique • +${Math.round((pb.currencyMult||0)*100)}% Currency • +${Math.round((pb.breachDensity||0)*100)}% Breach / +${Math.round((pb.abyssDensity||0)*100)}% Abyss / +${Math.round((pb.ritualTribute||0)*100)}% Ritual / +${Math.round((pb.expeditionArtifacts||0)*100)}% Expedition`;
+    `Base Stats Always Active (Standard & League): +${Math.round(pb.iiq)}% IIQ • +${Math.round(pb.iir)}% IIR • +${Math.round((pb.uniqueChance||0)*100)}% Unique • +${Math.round((pb.currencyMult||0)*100)}% Currency • +${Math.round((pb.breachDensity||0)*100)}% Breach / +${Math.round((pb.abyssDensity||0)*100)}% Abyss / +${Math.round((pb.ritualTribute||0)*100)}% Ritual / +${Math.round((pb.expeditionArtifacts||0)*100)}% Expedition / +${Math.round((pb.afterlightDensity||0)*100)}% Afterlight`;
 
   // Owned Roster with explicit Current + Next Rank breakdown
   const allPets = Object.values(PACTSPIRITS);
@@ -13226,6 +13769,14 @@ canvas.addEventListener('mousedown', e => {
           if (ch.unearthed && !ch.opened && Math.hypot(ch.x-runtime.mouse.wx, ch.y-runtime.mouse.wy) < 48 && Math.hypot(ch.x-runtime.player.x, ch.y-runtime.player.y) < 130) {
             openExpeditionChest(ex, ch); return;
           }
+        }
+      }
+      for (const al of (runtime.leagues.afterlights || [])) {
+        if (al.state === 'dormant' && Math.hypot(al.x-runtime.mouse.wx, al.y-runtime.mouse.wy) < 56 && Math.hypot(al.x-runtime.player.x, al.y-runtime.player.y) < 150) {
+          activateAfterlightVigil(al); return;
+        }
+        if (al.reliquary && !al.reliquary.opened && Math.hypot(al.reliquary.x-runtime.mouse.wx, al.reliquary.y-runtime.mouse.wy) < 52 && Math.hypot(al.reliquary.x-runtime.player.x, al.reliquary.y-runtime.player.y) < 135) {
+          openAfterlightReliquary(al); return;
         }
       }
     }

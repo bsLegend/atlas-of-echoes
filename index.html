@@ -2713,6 +2713,67 @@ function createNewSave(classId) {
   };
 }
 
+function getExpectedLeaguePointsFromQuests(p, lk) {
+  const maxTotal = (LEAGUE_TREES[lk] || []).length;
+  const doneSet = new Set(Array.isArray(p?.completedLeagueQuests) ? p.completedLeagueQuests : []);
+  let total = 1;
+  (LEAGUE_QUESTS[lk] || []).forEach(q => {
+    if (doneSet.has(q.id)) total += (q.pts || 1);
+  });
+  return Math.min(maxTotal, total);
+}
+
+function reconcileLeagueTreePoints(p, targetLeagues = null) {
+  if (!p || typeof p !== 'object') return 0;
+  if (!p.leagueTrees || typeof p.leagueTrees !== 'object') p.leagueTrees = {};
+  if (!p.leaguePoints || typeof p.leaguePoints !== 'object') p.leaguePoints = {};
+  if (!p.leagueStats || typeof p.leagueStats !== 'object') p.leagueStats = createDefaultLeagueStats();
+  if (!Array.isArray(p.completedLeagueQuests)) p.completedLeagueQuests = [];
+
+  const leagues = Array.isArray(targetLeagues)
+    ? targetLeagues
+    : (typeof targetLeagues === 'string' ? [targetLeagues] : Object.keys(LEAGUE_TREES));
+  let totalBackfilled = 0;
+
+  leagues.forEach(lk => {
+    const tree = LEAGUE_TREES[lk];
+    if (!Array.isArray(tree)) return;
+
+    (LEAGUE_QUESTS[lk] || []).forEach(q => {
+      if (!p.completedLeagueQuests.includes(q.id) && (Number(p.leagueStats[q.stat]) || 0) >= q.target) {
+        p.completedLeagueQuests.push(q.id);
+      }
+    });
+
+    const validIds = new Set(tree.map(n => n.id));
+    const rawAlloc = Array.isArray(p.leagueTrees[lk]) ? p.leagueTrees[lk] : [];
+    const seen = new Set();
+    const validAlloc = [];
+    let removedInvalid = 0;
+    rawAlloc.forEach(nid => {
+      if (typeof nid !== 'string' || seen.has(nid)) return;
+      seen.add(nid);
+      if (validIds.has(nid)) validAlloc.push(nid);
+      else removedInvalid++;
+    });
+    p.leagueTrees[lk] = validAlloc;
+
+    const rawUnspent = (typeof p.leaguePoints[lk] === 'number' && Number.isFinite(p.leaguePoints[lk]))
+      ? Math.max(0, Math.floor(p.leaguePoints[lk]))
+      : 0;
+    const maxTotal = tree.length;
+    const currentTotal = validAlloc.length + rawUnspent + removedInvalid;
+    const expectedFromQuests = getExpectedLeaguePointsFromQuests(p, lk);
+    const targetTotal = Math.min(maxTotal, Math.max(currentTotal, expectedFromQuests));
+    const newUnspent = Math.max(0, targetTotal - validAlloc.length);
+
+    if (newUnspent > rawUnspent) totalBackfilled += (newUnspent - rawUnspent);
+    p.leaguePoints[lk] = newUnspent;
+  });
+
+  return totalBackfilled;
+}
+
 function migrateSave(p) {
   const cls = CLASSES[p.classId] || CLASSES.berserker;
   const curDef = {
@@ -2740,6 +2801,7 @@ function migrateSave(p) {
   p.leagueProgress = { breach: 0, abyss: 0, ritual: 0, legion: 0, expedition: 0, afterlight: 0, ...(p.leagueProgress || {}) };
   p.leagueStats = { ...createDefaultLeagueStats(), ...(p.leagueStats || {}) };
   if (!Array.isArray(p.completedLeagueQuests)) p.completedLeagueQuests = [];
+  reconcileLeagueTreePoints(p);
   if (!Array.isArray(p.expeditionShop)) p.expeditionShop = [];
   if (!p.petsOwned) p.petsOwned = {};
   if (!p.equippedLeaguePets) p.equippedLeaguePets = [null, null, null];
@@ -13089,6 +13151,7 @@ function setLeagueTab(lk) { runtime.activeLeagueTab = lk; renderAtlasModal(); }
 
 function renderAtlasModal() {
   const lk = runtime.activeLeagueTab || 'breach';
+  if (reconcileLeagueTreePoints(state, lk) > 0) saveGame();
   const nodes = LEAGUE_TREES[lk] || [];
   const alloc = (state.leagueTrees && state.leagueTrees[lk]) || [];
   const pts = (state.leaguePoints && state.leaguePoints[lk]) || 0;
@@ -13198,11 +13261,15 @@ function refundLeagueNode(lk, nid) {
 
 function respecLeagueTree() {
   const lk = runtime.activeLeagueTab || 'breach';
-  const alloc = state.leagueTrees?.[lk] || [];
+  if (!state.leagueTrees) state.leagueTrees = { breach:[], abyss:[], ritual:[], legion:[], expedition:[], afterlight:[] };
+  if (!state.leaguePoints) state.leaguePoints = { breach:1, abyss:1, ritual:1, legion:1, expedition:1, afterlight:1 };
+  reconcileLeagueTreePoints(state, lk);
+  const alloc = state.leagueTrees[lk] || [];
   if (state.currencies.gold < 100 || alloc.length === 0) return;
   state.currencies.gold -= 100;
   state.leaguePoints[lk] = (state.leaguePoints[lk] || 0) + alloc.length;
   state.leagueTrees[lk] = [];
+  reconcileLeagueTreePoints(state, lk);
   updateHUD(); renderAtlasModal(); saveGame();
 }
 

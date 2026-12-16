@@ -11,10 +11,10 @@
 
 ## Highlights
 
-- **4 Playable Classes**: Berserker, Ranger, Elementalist, and Assassin.
+- **6 Playable Classes**: Berserker, Ranger, Elementalist, and Assassin.
 - **509-Node Passive Skill Tree & 24 Keystones**: Pan/zoom web with Blood Magic, Eldritch Battery, Twin Cast, Profane Bloom, Sovereign of Auras, Iron Will, Trinity, and more.
 - **21 Active Skills, Auras & Cast on Crit**: Cyclone, Flicker Leap, Mana Siphon, Righteous Fire, Boneshatter, Toxic Rain, support sockets via Jeweller's Orbs, and mana-reserved Auras.
-- **3 Endgame League Mechanics**: Breach swarms, 4-pit Abyss with **Abyssal Depths** subrealms, and Blood **Ritual** with Tribute shop & deferrals + League Atlas trees.
+- **4 Endgame League Mechanics**: Breach swarms, 4-pit Abyss with **Abyssal Depths** subrealms, and Blood **Ritual** with Tribute shop & deferrals + League Atlas trees.
 - **Smart Tiered Loot & Crafting**: `T1`–`T5` smart-rolled gear, `T0`–`T3` Uniques, Orb crafting bench, 6 strict loot filter presets, and Pactspirit gacha companions.
 
 ## Quick Controls

@@ -287,6 +287,7 @@
       <span title="Jeweller Orbs" class="text-slate-200">⚪<b id="hudJewelL">0</b> / 🔵<b id="hudJewelG">0</b> / 💎<b id="hudJewelP">0</b></span>
       <span title="Breach Splinters" class="text-purple-300">🟣 Breach: <b id="hudBreach">0</b></span>
       <span title="Abyss Eyes" class="text-emerald-300">🟢 Abyss: <b id="hudAbyss">0</b></span>
+      <span title="Timeless Splinters" class="text-amber-300">⚔️ Legion: <b id="hudLegion">0</b></span>
     </div>
     <div class="flex flex-wrap gap-1 items-center">
       <button id="ritualTributeBtn" onclick="openModal('ritual')" class="hidden arpg-btn rounded-md px-2.5 py-0.5 text-[11px] font-bold text-rose-300 border-rose-500/70">🩸 Tribute: <b id="hudTribute">0</b> [G]</button>
@@ -517,7 +518,7 @@
             <button id="skillLibFilter-class" onclick="setSkillLibFilter('class')" class="tl-tab rounded px-3 py-1 text-[11px] font-bold">★ Class Recommended</button>
             <button id="skillLibFilter-unlocked" onclick="setSkillLibFilter('unlocked')" class="tl-tab rounded px-3 py-1 text-[11px] font-bold">✓ Unlocked Only</button>
           </div>
-          <span class="text-[11px] text-slate-400">Spend 1 💠 Uncut Gem to unlock or level up any skill</span>
+          <span class="text-[11px] text-slate-400">Uncut Gem Cost: 1💠 up to Lv.20 • 10💠 Lv.20–50 • 100💠 Lv.50+ (per skill)</span>
         </div>
         <div id="skillLibraryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
         <div class="bg-black/50 p-2.5 rounded-lg border border-rose-500/30">
@@ -636,20 +637,21 @@
       </div>
     </div>
 
-    <!-- LEAGUE ATLAS SKILL TREES MODAL (BREACH / ABYSS / RITUAL) -->
-    <div id="modal-atlas" class="modal-box hidden arpg-panel rounded-xl max-w-4xl w-full p-5 max-h-[90vh] overflow-y-auto">
+    <!-- LEAGUE ATLAS SKILL TREES & QUESTS MODAL (BREACH / ABYSS / RITUAL / LEGION) -->
+    <div id="modal-atlas" class="modal-box hidden arpg-panel rounded-xl max-w-5xl w-full p-5 max-h-[90vh] overflow-y-auto">
       <div class="flex justify-between items-center mb-3 flex-wrap gap-2">
         <div>
-          <h2 class="font-arpg text-xl font-bold text-fuchsia-300">🌌 LEAGUE MECHANICS SKILL TREES [L]</h2>
-          <p class="text-xs text-slate-400">Complete Breach, Abyss & Ritual encounters inside maps to earn League Passive Points.</p>
+          <h2 class="font-arpg text-xl font-bold text-fuchsia-300">🌌 LEAGUE MECHANICS SKILL TREES &amp; QUESTS [L]</h2>
+          <p class="text-xs text-slate-400">Fulfill Breach, Abyss, Ritual &amp; Legion Quests inside maps to earn League Passive Points.</p>
         </div>
         <button onclick="closeModal()" class="arpg-btn rounded px-3 py-1 text-xs">✕ [ESC]</button>
       </div>
       <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
-        <div class="flex gap-2">
+        <div class="flex gap-2 flex-wrap">
           <button id="tabLeagueBreach" onclick="setLeagueTab('breach')" class="arpg-btn rounded px-3 py-1.5 text-xs font-bold text-purple-300">🟣 Breach</button>
           <button id="tabLeagueAbyss"  onclick="setLeagueTab('abyss')"  class="arpg-btn rounded px-3 py-1.5 text-xs font-bold text-emerald-300">🟢 Abyss</button>
           <button id="tabLeagueRitual" onclick="setLeagueTab('ritual')" class="arpg-btn rounded px-3 py-1.5 text-xs font-bold text-rose-300">🩸 Ritual</button>
+          <button id="tabLeagueLegion" onclick="setLeagueTab('legion')" class="arpg-btn rounded px-3 py-1.5 text-xs font-bold text-amber-300">⚔️ Legion</button>
         </div>
         <div class="flex items-center gap-2 text-xs">
           <span>Points: <b id="leaguePtsVal" class="text-amber-300 text-sm">0</b></span>
@@ -657,7 +659,16 @@
           <button onclick="respecLeagueTree()" class="arpg-btn rounded px-2.5 py-1 text-xs text-rose-300">Respec (100g)</button>
         </div>
       </div>
-      <div id="atlasTreeStage" class="relative w-full h-[390px] rounded-xl border border-amber-500/30 bg-[#060810] overflow-hidden"></div>
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+        <div id="atlasTreeStage" class="lg:col-span-7 relative w-full h-[400px] rounded-xl border border-amber-500/30 bg-[#060810] overflow-hidden"></div>
+        <div id="atlasQuestPanel" class="lg:col-span-5 rounded-xl border border-amber-500/30 bg-black/55 p-3 flex flex-col max-h-[400px]">
+          <div class="flex items-center justify-between mb-2 pb-1.5 border-b border-slate-700/80">
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-300">📜 League Skill Point Quests</span>
+            <span id="atlasQuestSummary" class="text-[11px] font-mono text-emerald-300">0/8 Completed</span>
+          </div>
+          <div id="atlasQuestList" class="space-y-1.5 overflow-y-auto pr-1 flex-1"></div>
+        </div>
+      </div>
     </div>
 
     <!-- RITUAL ALTAR FAVORS MODAL -->
@@ -769,6 +780,7 @@ const CURRENCIES = {
   uncut_gem:        { id:'uncut_gem',        name:'Uncut Skill Gem',         icon:'💠', color:'#38bdf8', beam:'#0284c7', tier:3 },
   jeweller_lesser:  { id:'jeweller_lesser',  name:"Lesser Jeweller's Orb",   icon:'⚪', color:'#e2e8f0', beam:'#94a3b8', tier:3 },
   abyss_eye:        { id:'abyss_eye',        name:'Abyssal Eye',             icon:'🟢', color:'#4ade80', beam:'#16a34a', tier:3 },
+  legion_splinter:  { id:'legion_splinter',  name:'Timeless Splinter',       icon:'⚔️', color:'#f59e0b', beam:'#d97706', tier:3 },
   exalted:          { id:'exalted',          name:'Exalted Orb',             icon:'♦️', color:'#fb7185', beam:'#e11d48', tier:4 },
   jeweller_greater: { id:'jeweller_greater', name:"Greater Jeweller's Orb",  icon:'🔵', color:'#60a5fa', beam:'#2563eb', tier:4 },
   divine:           { id:'divine',           name:'Divine Orb',              icon:'✦',  color:'#fff7ed', beam:'#fde047', tier:5 },
@@ -829,7 +841,70 @@ const LEAGUE_TREES = {
     { id:'r_boss',  x:32, y:16, name:'Crimson Champions', desc:'Final Ritual wave spawns a Blood Champion for huge Tribute.', links:['r_reroll','r_ext'], capstone:true, mod:{ ritualBoss:true } },
     { id:'r_king',  x:68, y:16, name:'Nameless Seer',     desc:'Higher chance for Divine, Jewellers & Uniques in Favors.',    links:['r_ext','r_slots'], capstone:true, mod:{ ritualHighTier:true } },
     { id:'r_apex',  x:50, y:8,  name:'King in the Mists', desc:'+60% Tribute, +1 Free Reroll & T0/T1 Unique Favor chance.',   links:['r_boss','r_king'], capstone:true, mod:{ ritualTribute:0.60, ritualFreeRerolls:1, ritualApex:true } }
+  ],
+  legion: [
+    { id:'l_root',  x:50, y:85, name:'Timeless Conflict',  desc:'+25% Legion army density & +2s Stasis Breakout duration.',       links:['l_dur','l_spl'],       mod:{ legionDensity:0.25, legionDur:2 } },
+    { id:'l_dur',   x:28, y:62, name:'Eternal Stasis',     desc:'+5s Stasis Breakout time & +35% Stasis Breakout damage.',        links:['l_root','l_hoard','l_ext'], mod:{ legionDur:5, legionBreakMult:0.35 } },
+    { id:'l_spl',   x:72, y:62, name:'Emblem Forging',     desc:'+45% Timeless Splinter drops & +25% Legion monster IIR.',        links:['l_root','l_sgt','l_ext'], mod:{ legionSplinter:0.45, legionIir:0.25 } },
+    { id:'l_hoard', x:18, y:38, name:'Maraketh Vaults',    desc:'+2 extra War Hoards & +1 Bonus Reward roll per Hoard.',          links:['l_dur','l_gen'],       mod:{ legionHoards:2, legionExtraReward:1 } },
+    { id:'l_ext',   x:50, y:38, name:'Monumental Clash',   desc:'+1 additional Timeless Monolith spawns in every map.',           links:['l_dur','l_spl','l_gen','l_rew'], mod:{ extraLegions:1 } },
+    { id:'l_sgt',   x:82, y:38, name:'Warband Sergeants',  desc:'+2 extra Reward-tagged Sergeants in every Legion encounter.',    links:['l_spl','l_rew'],       mod:{ legionSergeants:2 } },
+    { id:'l_gen',   x:32, y:16, name:'Generals of Gold',   desc:'Every Legion guarantees a Timeless General Boss with Uniques.',  links:['l_hoard','l_ext'], capstone:true, mod:{ legionGeneral:true } },
+    { id:'l_rew',   x:68, y:16, name:'Stained Relics',     desc:'Sergeants & Hoards gain +1 Extra Reward & +50% T0/T1 Unique odds.', links:['l_ext','l_sgt'], capstone:true, mod:{ legionExtraReward:1, legionTierBoost:0.5 } },
+    { id:'l_apex',  x:50, y:8,  name:'Domain of Unending', desc:'+40% Legion Density, +1 Free Exalt/Divine bonus & +35% IIQ.',   links:['l_gen','l_rew'], capstone:true, mod:{ legionDensity:0.40, legionIiq:0.35, legionApex:true } }
   ]
+};
+
+const LEAGUE_QUESTS = {
+  breach: [
+    { id:'bq_1', title:'Touch the Rift',        desc:'Open 2 Breaches in maps',                 stat:'breachOpened',    target:2 },
+    { id:'bq_2', title:'Dreamer Slayer',        desc:'Slay 60 Breach monsters',                 stat:'breachKills',     target:60 },
+    { id:'bq_3', title:'Clasped Grasp',         desc:'Open 4 Clasped Breach Hands',             stat:'breachHands',     target:4 },
+    { id:'bq_4', title:'Rift Containment',      desc:'Complete 6 Breach encounters',            stat:'breachCompleted', target:6 },
+    { id:'bq_5', title:'Chayula Scourge',       desc:'Slay 250 Breach monsters',                stat:'breachKills',     target:250 },
+    { id:'bq_6', title:'Deep Tear',             desc:'Complete a Breach in Tier 5+ Map',        stat:'breachMaxTier',   target:5 },
+    { id:'bq_7', title:'Breachlord Challenger', desc:'Defeat 2 Breachlord Echo bosses',         stat:'breachBosses',    target:2 },
+    { id:'bq_8', title:'Red Atlas Dominion',    desc:'Complete a Breach in Tier 10+ Map',       stat:'breachMaxTier',   target:10 }
+  ],
+  abyss: [
+    { id:'aq_1', title:'Plunder the Chasm',     desc:'Open 2 Abyssal Troves',                   stat:'abyssTroves',     target:2 },
+    { id:'aq_2', title:'Crawler Hunter',        desc:'Slay 60 Abyssal monsters',                stat:'abyssKills',      target:60 },
+    { id:'aq_3', title:'Descend Below',         desc:'Enter the Abyssal Depths Subrealm',       stat:'abyssDepths',     target:1 },
+    { id:'aq_4', title:'Lichbreaker',           desc:'Defeat Ulaman, Abyssal Lich once',        stat:'abyssLiches',     target:1 },
+    { id:'aq_5', title:'Fissure Purger',        desc:'Slay 250 Abyssal monsters',               stat:'abyssKills',      target:250 },
+    { id:'aq_6', title:'Mid-Tier Cracks',       desc:'Clear Abyss Trove/Lich in Tier 5+ Map',   stat:'abyssMaxTier',    target:5 },
+    { id:'aq_7', title:'Stygian Conqueror',     desc:'Defeat Ulaman, Abyssal Lich 3 times',     stat:'abyssLiches',     target:3 },
+    { id:'aq_8', title:'Sovereign of Depths',   desc:'Clear Abyss Trove/Lich in Tier 10+ Map',  stat:'abyssMaxTier',    target:10 }
+  ],
+  ritual: [
+    { id:'rq_1', title:'Crimson Offering',      desc:'Complete 2 Blood Rituals',                stat:'ritualCompleted', target:2 },
+    { id:'rq_2', title:'Bloodbound Harvest',    desc:'Slay 60 Ritual monsters',                 stat:'ritualKills',     target:60 },
+    { id:'rq_3', title:'Patron of Favors',      desc:'Claim 3 Ritual Favor Store rewards',      stat:'ritualPurchases', target:3 },
+    { id:'rq_4', title:'Vessels Filled',        desc:'Complete 8 Blood Rituals',                stat:'ritualCompleted', target:8 },
+    { id:'rq_5', title:'Altar Executioner',     desc:'Slay 250 Ritual monsters',                stat:'ritualKills',     target:250 },
+    { id:'rq_6', title:'Yellow Sacraments',     desc:'Complete a Ritual in Tier 5+ Map',        stat:'ritualMaxTier',   target:5 },
+    { id:'rq_7', title:'Ocean of Tribute',      desc:'Accumulate 5,000 total Ritual Tribute',   stat:'ritualTotalTribute', target:5000 },
+    { id:'rq_8', title:'King in the Mists',     desc:'Complete a Ritual in Tier 10+ Map',       stat:'ritualMaxTier',   target:10 }
+  ],
+  legion: [
+    { id:'lq_1', title:'Awaken the Monolith',   desc:'Trigger 2 Timeless Monoliths',            stat:'legionOpened',    target:2 },
+    { id:'lq_2', title:'Shatter the Stasis',    desc:'Break 40 frozen foes/hoards from stasis', stat:'legionBreakouts', target:40 },
+    { id:'lq_3', title:'War Spoils',            desc:'Open 4 Legion War Hoards',                stat:'legionHoards',    target:4 },
+    { id:'lq_4', title:'Timeless Skirmish',     desc:'Complete 6 Legion encounters',            stat:'legionCompleted', target:6 },
+    { id:'lq_5', title:'Five-Army Breaker',     desc:'Slay 200 awakened Legion soldiers',       stat:'legionKills',     target:200 },
+    { id:'lq_6', title:'Echoes of Karui',       desc:'Complete a Legion in Tier 5+ Map',        stat:'legionMaxTier',   target:5 },
+    { id:'lq_7', title:'Regicide of Eras',      desc:'Defeat 2 Timeless General bosses',        stat:'legionGenerals',  target:2 },
+    { id:'lq_8', title:'Unending Conflict',     desc:'Complete a Legion in Tier 10+ Map',       stat:'legionMaxTier',   target:10 }
+  ]
+};
+
+const LEGION_REWARDS = {
+  currency: { id:'currency', icon:'🪙', label:'Currency', color:'#fbbf24' },
+  unique:   { id:'unique',   icon:'✨', label:'Unique',   color:'#fb923c' },
+  gem:      { id:'gem',      icon:'💠', label:'Gem',      color:'#38bdf8' },
+  jeweller: { id:'jeweller', icon:'💎', label:'Jeweller', color:'#fde047' },
+  splinter: { id:'splinter', icon:'⚔️', label:'Splinter', color:'#f59e0b' },
+  armor:    { id:'armor',    icon:'🛡️', label:'Rare Gear',color:'#e2e8f0' }
 };
 
 const BIOMES = [
@@ -927,6 +1002,13 @@ const PACTSPIRITS = {
     mods:{ ritualTribute:0.40, ritualDiscount:0.12, ritualUniqueBoost:0.35 },
     milestones:{ c2:'+25% Ritual Pack Size', c4:'+1 Free Favor Reroll', c6:'+2 Favor Slots & T0/T1 Boost' }
   },
+  valkyria_legion: {
+    id:'valkyria_legion', name:'Valkyria, Timeless Warmaiden', title:'Legion Pactspirit', category:'league', league:'legion', rarity:'legendary',
+    desc:'+35% Legion Army Size, +45% Timeless Splinters & +30% Legion T0/T1 Odds. C2:+2s Stasis • C4:+1 Hoard • C6:+1 Monolith',
+    pal:{ hair:'#e2e8f0', hairHi:'#fef08a', eyes:'#a855f7', skin:'#fde8de', outfit:'#3b0764', accent:'#f59e0b', motif:'crown' },
+    mods:{ legionDensity:0.35, legionSplinter:0.45, legionTierBoost:0.30 },
+    milestones:{ c2:'+2s Stasis Duration', c4:'+1 War Hoard', c6:'+1 Extra Legion Monolith in Maps' }
+  },
   // Standard Legendary Drop Pactspirits (4 — also the 50/50 loss pool!)
   aurelia_unique: {
     id:'aurelia_unique', name:'Aurelia, Gilded Seraph', title:'Relic Hunter', category:'standard', rarity:'legendary',
@@ -978,6 +1060,13 @@ const PACTSPIRITS = {
     mods:{ ritualTribute:0.20, ritualPack:0.15 },
     milestones:{ c2:'-5% Favor Cost', c4:'+10% Tribute', c6:'+1 Favor Slot' }
   },
+  sera_legion: {
+    id:'sera_legion', name:'Sera, Maraketh Lancer', title:'Legion Acolyte', category:'league', league:'legion', rarity:'epic',
+    desc:'+25% Timeless Splinters & +2s Legion Stasis Duration.',
+    pal:{ hair:'#d97706', hairHi:'#fde68a', eyes:'#fef08a', skin:'#fce8de', outfit:'#451a03', accent:'#f59e0b', motif:'ribbons' },
+    mods:{ legionSplinter:0.25, legionDur:2 },
+    milestones:{ c2:'+10% Legion Density', c4:'+1 Reward Sergeant', c6:'+1 War Hoard' }
+  },
   pip_gold: {
     id:'pip_gold', name:'Pip, Gilded Neko', title:'Treasure Sprite', category:'standard', rarity:'epic',
     desc:'+35% Gold & +15% Global IIQ.',
@@ -1021,6 +1110,22 @@ const RARE_MODS = [
   { id:'deadeye',    name:'Deadeye',            color:'#a3e635', desc:'+2 Projectiles & high accuracy' },
   { id:'arcane_es',  name:'Arcane Shield',      color:'#22d3ee', desc:'Protected by Energy Shield' }
 ];
+const HH_MOD_STATS = {
+  hasted:     { atkSpd:25, speed:30 },
+  extra_life: { hpPct:24 },
+  soul_eater: { dmgPct:24, atkSpd:18, aoe:15 },
+  vampiric:   { leech:4, lifeOnKill:25 },
+  mirage:     { crit:5, critMulti:25 },
+  frost:      { dmgPct:18, res:15 },
+  flame:      { dmgPct:20, speed:18 },
+  siphoner:   { mpRegen:12, manaOnKill:20 },
+  berserk:    { dmgPct:28, atkSpd:22, speed:16 },
+  armored:    { armor:350, physDr:12 },
+  corrupting: { dotMulti:30, dmgPct:15 },
+  volatile:   { dmgPct:22, explodePct:14 },
+  deadeye:    { extraProj:1, crit:4 },
+  arcane_es:  { es:140, esPct:20 }
+};
 const RARE_PREFIX = ['Dread','Blight','Storm','Blood','Ash','Void','Frost','Soul','Iron','Grim'];
 const RARE_SUFFIX = ['fang','reaver','maw','render','weaver','born','bane','caller','stalker','claw'];
 const RARE_TITLE  = ['the Undying','the Cruel','the Devourer','the Merciless','the Corrupted','the Relentless'];
@@ -1065,8 +1170,8 @@ const UNIQUES = [
   { id:'ralakesh',    name:"Ralakesh's Impatience",  slot:'boots',   utier:1, speed:40, crit:7, atkSpd:18, dmgPct:22, fx:'ralakesh', affix:'Always count as Max Frenzy & Power Charges!' },
   { id:'skyforth',    name:'Skyforth',               slot:'boots',   utier:1, speed:55, crit:6, mp:60,  fx:'skyforth',   affix:'+30% Move Speed, +6% Crit & Mana Leech' },
   // Belts (3)
-  { id:'headhunter',  name:'Headhunter',             slot:'belt',    utier:0, hp:75, dmgPct:20,         fx:'headhunter', affix:'Killing a Rare steals its mods for 20s!' },
-  { id:'mageblood',   name:'Mageblood',              slot:'belt',    utier:0, res:25, speed:40,         fx:'mageblood',  affix:'Flasks auto-activate with +40% Effect!' },
+  { id:'headhunter',  name:'Headhunter',             slot:'belt',    utier:0, hp:75, dmgPct:20,         fx:'headhunter', affix:'Killing a Rare steals its unique mods (1 copy per mod, 20s duration, refreshes on re-steal)!' },
+  { id:'mageblood',   name:'Mageblood',              slot:'belt',    utier:0, hp:60, fx:'mageblood',  affix:"Utility Belt: +25% Flask Recovery, auto-Life Flask (<45% HP) & 4 Mage's Legacies!" },
   { id:'dyadian',     name:'Dyadian Dawn',           slot:'belt',    utier:2, hp:80, dmgPct:25,         fx:'dyadian',    affix:'Ignites & DoTs deal 35% faster damage' },
   // Amulets & Rings (5)
   { id:'ashes',       name:'Ashes of the Stars',     slot:'amulet',  utier:0, skillLvl:1, cdr:25,       fx:'ashes',      affix:'+1 All Skill Levels & +25% Cooldown Recovery' },
@@ -1075,6 +1180,54 @@ const UNIQUES = [
   { id:'ventors',     name:"Ventor's Gamble",        slot:'ring2',   utier:1, hp:55, res:20, iiq:35, iir:40, fx:'ventors',affix:'+35% IIQ, +40% IIR, +Life & Resists' },
   { id:'praxis',      name:'Praxis',                 slot:'ring1',   utier:3, mp:65, manaCost:-10,      fx:'praxis',     affix:'-10 Mana Cost to all skills & +Mana Regen' }
 ];
+
+// PoE 2 Mageblood ("Mage's Legacy" 14-item pool + duplicate scaling Divine sink)
+const MAGES_LEGACIES = {
+  amethyst:    { id:'amethyst',    name:'Legacy of Amethyst',    icon:'🟣', color:'#c084fc', desc:'+20% All Res & +60 Energy Shield',                 stats:{ res:20, es:60 } },
+  basalt:      { id:'basalt',      name:'Legacy of Basalt',      icon:'🪨', color:'#94a3b8', desc:'+80% Increased Armor & +4% Phys DR',               stats:{ armorPct:80, physDr:4 } },
+  bismuth:     { id:'bismuth',     name:'Legacy of Bismuth',     icon:'🌈', color:'#38bdf8', desc:'+35% to All Elemental Resistances',                stats:{ res:35 } },
+  diamond:     { id:'diamond',     name:'Legacy of Diamond',     icon:'💎', color:'#fde047', desc:'+5% Flat Crit Chance & +45% Crit Multiplier',      stats:{ crit:5, critMulti:45 } },
+  gold:        { id:'gold',        name:'Legacy of Gold',        icon:'🪙', color:'#fbbf24', desc:'+35% Item Rarity & +15% Item Quantity',            stats:{ iir:35, iiq:15 } },
+  granite:     { id:'granite',     name:'Legacy of Granite',     icon:'🛡️', color:'#cbd5e1', desc:'+650 to Armor',                                    stats:{ armor:650 } },
+  jade:        { id:'jade',        name:'Legacy of Jade',        icon:'🍃', color:'#4ade80', desc:'+650 to Evasion Rating',                           stats:{ eva:650 } },
+  quicksilver: { id:'quicksilver', name:'Legacy of Quicksilver', icon:'💨', color:'#7dd3fc', desc:'+45 Movement Speed',                               stats:{ speed:45 } },
+  ruby:        { id:'ruby',        name:'Legacy of Ruby',        icon:'🔴', color:'#f87171', desc:'+25% All Res & +4% Max Resistance Cap',            stats:{ res:25, maxRes:4 } },
+  sapphire:    { id:'sapphire',    name:'Legacy of Sapphire',    icon:'🔵', color:'#60a5fa', desc:'+25% All Res & +4% Max Resistance Cap',            stats:{ res:25, maxRes:4 } },
+  silver:      { id:'silver',      name:'Legacy of Silver',      icon:'⚡', color:'#e2e8f0', desc:'+22% Increased Attack & Cast Speed',               stats:{ atkSpd:22 } },
+  stibnite:    { id:'stibnite',    name:'Legacy of Stibnite',    icon:'🌫️', color:'#a7f3d0', desc:'+80% Increased Evasion & +6% Dodge',               stats:{ evaPct:80, dodge:6 } },
+  sulphur:     { id:'sulphur',     name:'Legacy of Sulphur',     icon:'☀️', color:'#fcd34d', desc:'+40% Damage & Consecrated Ground while stationary',stats:{ dmgPct:40, sulphurGround:true } },
+  topaz:       { id:'topaz',       name:'Legacy of Topaz',       icon:'🟡', color:'#fef08a', desc:'+25% All Res & +4% Max Resistance Cap',            stats:{ res:25, maxRes:4 } }
+};
+const MAGES_LEGACY_KEYS = Object.keys(MAGES_LEGACIES);
+
+function rollMagebloodLegacies(it) {
+  if (!it) return it;
+  it.legacies = [];
+  for (let i = 0; i < 4; i++) {
+    it.legacies.push(MAGES_LEGACY_KEYS[Math.floor(Math.random() * MAGES_LEGACY_KEYS.length)]);
+  }
+  it.legacyDupPct = 25 + Math.floor(Math.random() * 26); // 25–50% per duplicate
+  return it;
+}
+
+function getMagebloodSummary(it) {
+  const legacies = Array.isArray(it?.legacies) ? it.legacies.filter(id => MAGES_LEGACIES[id]) : [];
+  const counts = {};
+  legacies.forEach(id => { counts[id] = (counts[id] || 0) + 1; });
+  const uniqueIds = Object.keys(counts);
+  const dupCount = Math.max(0, legacies.length - uniqueIds.length);
+  const dupPct = typeof it?.legacyDupPct === 'number' ? it.legacyDupPct : 35;
+  const effectMult = 1 + (dupCount * dupPct) / 100;
+  const stats = {};
+  uniqueIds.forEach(id => {
+    const leg = MAGES_LEGACIES[id];
+    Object.entries(leg.stats || {}).forEach(([k, v]) => {
+      if (typeof v === 'boolean') stats[k] = stats[k] || v;
+      else stats[k] = (stats[k] || 0) + Math.round(v * effectMult);
+    });
+  });
+  return { legacies, uniqueIds, counts, dupCount, dupPct, effectMult, stats };
+}
 
 const UNIQUE_FLAVOR = {
   cospri:      '"Winter answers the swift blade before blood hits the stone."',
@@ -1923,7 +2076,7 @@ const runtime = {
   mapStats: { pack:0, hp:0, dmg:0, turbo:0, multiproj:0, extraElem:null, extraRares:0, twinned:false, ground:null, elemWeak:0, mobCrit:0, iiq:0, iir:0 },
   grid: null, mapW: HIDEOUT_TILES, mapH: HIDEOUT_TILES,
   chunks: new Map(), explored: null,
-  player: { x:700, y:700, hp:160, maxHp:160, es:0, maxEs:0, mp:80, maxMp:80, aimAng:0, walkT:0, swingT:0, dashCd:0, buffShrine:0, eoTimer:0, bleedT:0, flasks:{hp:5, mp:5}, hhBuffs:[], cocCds:{}, poetCd:0, esDelay:0, rfActive:false, rfTick:0, siphonBuffT:0, traumaStacks:0, traumaTimer:0, lastElem:null, trinityTimer:0, windBurstT:0, unleashSeals:3, unleashCd:0, soulCharges:0, soulChargeT:0, soulHarvStacks:0, soulHarvT:0, consecratedActive:false },
+  player: { x:700, y:700, hp:160, maxHp:160, es:0, maxEs:0, mp:80, maxMp:80, aimAng:0, walkT:0, swingT:0, dashCd:0, buffShrine:0, eoTimer:0, bleedT:0, flasks:{hp:5, mp:5}, hhBuffs:[], cocCds:{}, poetCd:0, esDelay:0, rfActive:false, rfTick:0, siphonBuffT:0, traumaStacks:0, traumaTimer:0, lastElem:null, trinityTimer:0, windBurstT:0, unleashSeals:3, unleashCd:0, soulCharges:0, soulChargeT:0, soulHarvStacks:0, soulHarvT:0, consecratedActive:false, recentHitTimer:0, hitVolleys:new Set(), stationaryT:0, sulphurCd:0, autoFlaskCd:0 },
   enemies: [], totalMapMobs: 0,
   projectiles: [], enemyProjs: [], hazards: [], effects: [], particles: [], floaters: [], groundLoot: [], props: [],
   spatial: new Map(),
@@ -1945,8 +2098,18 @@ const runtime = {
   _dropFeedDirty: false,
   inAbyssDepths: false,
   savedParentMap: null,
-  depthsState: null
+  depthsState: null,
+  _volleySeq: 0
 };
+
+function createDefaultLeagueStats() {
+  return {
+    breachOpened: 0, breachKills: 0, breachHands: 0, breachCompleted: 0, breachBosses: 0, breachMaxTier: 0,
+    abyssTroves: 0, abyssKills: 0, abyssDepths: 0, abyssLiches: 0, abyssMaxTier: 0,
+    ritualCompleted: 0, ritualKills: 0, ritualPurchases: 0, ritualTotalTribute: 0, ritualMaxTier: 0,
+    legionOpened: 0, legionBreakouts: 0, legionHoards: 0, legionCompleted: 0, legionKills: 0, legionGenerals: 0, legionMaxTier: 0
+  };
+}
 
 function createNewSave(classId) {
   const cls = CLASSES[classId] || CLASSES.berserker;
@@ -1959,7 +2122,7 @@ function createNewSave(classId) {
     currencies: {
       gold: 350, transmute: 4, alchemy: 2, chaos: 2, exalted: 0, divine: 0,
       uncut_gem: 1, jeweller_lesser: 1, jeweller_greater: 0, jeweller_perfect: 0,
-      breach_splinter: 0, abyss_eye: 0, coc_gem: 0
+      breach_splinter: 0, abyss_eye: 0, legion_splinter: 0, coc_gem: 0
     },
     equipped: {
       weapon: makeItem('weapon', 'magic', 1), offhand: null,
@@ -1977,9 +2140,11 @@ function createNewSave(classId) {
     cocTriggers: { [cls.starter]: 'ice_nova' },
     unlockedAuras: { [cls.starterAura]: 1 },
     activeAuras: [cls.starterAura],
-    leagueTrees: { breach: [], abyss: [], ritual: [] },
-    leaguePoints: { breach: 1, abyss: 1, ritual: 1 },
-    leagueProgress: { breach: 0, abyss: 0, ritual: 0 },
+    leagueTrees: { breach: [], abyss: [], ritual: [], legion: [] },
+    leaguePoints: { breach: 1, abyss: 1, ritual: 1, legion: 1 },
+    leagueProgress: { breach: 0, abyss: 0, ritual: 0, legion: 0 },
+    leagueStats: createDefaultLeagueStats(),
+    completedLeagueQuests: [],
     petsOwned: {},
     equippedLeaguePets: [null, null, null],
     equippedStandardPets: [null, null, null],
@@ -1997,7 +2162,7 @@ function migrateSave(p) {
   const curDef = {
     gold: 0, transmute: 0, alchemy: 0, chaos: 0, exalted: 0, divine: 0,
     uncut_gem: 1, jeweller_lesser: 1, jeweller_greater: 0, jeweller_perfect: 0,
-    breach_splinter: 0, abyss_eye: 0, coc_gem: 0
+    breach_splinter: 0, abyss_eye: 0, legion_splinter: 0, coc_gem: 0
   };
   p.currencies = { ...curDef, ...(p.currencies || {}) };
   let existingCoC = 0;
@@ -2013,9 +2178,11 @@ function migrateSave(p) {
   if (!p.dashLevels) p.dashLevels = { flame_dash: 1, leap_slam: 1, blink_arrow: 1, flicker: 1, phase_dash: 1 };
   if (!p.unlockedAuras) p.unlockedAuras = { [cls.starterAura]: 1 };
   if (!p.activeAuras) p.activeAuras = [cls.starterAura];
-  if (!p.leagueTrees) p.leagueTrees = { breach: [], abyss: [], ritual: [] };
-  if (!p.leaguePoints) p.leaguePoints = { breach: 1, abyss: 1, ritual: 1 };
-  if (!p.leagueProgress) p.leagueProgress = { breach: 0, abyss: 0, ritual: 0 };
+  p.leagueTrees = { breach: [], abyss: [], ritual: [], legion: [], ...(p.leagueTrees || {}) };
+  p.leaguePoints = { breach: 1, abyss: 1, ritual: 1, legion: 1, ...(p.leaguePoints || {}) };
+  p.leagueProgress = { breach: 0, abyss: 0, ritual: 0, legion: 0, ...(p.leagueProgress || {}) };
+  p.leagueStats = { ...createDefaultLeagueStats(), ...(p.leagueStats || {}) };
+  if (!Array.isArray(p.completedLeagueQuests)) p.completedLeagueQuests = [];
   if (!p.petsOwned) p.petsOwned = {};
   if (!p.equippedLeaguePets) p.equippedLeaguePets = [null, null, null];
   if (!p.equippedStandardPets) p.equippedStandardPets = [null, null, null];
@@ -2205,6 +2372,9 @@ function rebuildItemStats(it) {
 function normalizeItem(it) {
   if (!it) return it;
   if (it.rarity === 'unique') {
+    if (it.fx === 'mageblood' && (!Array.isArray(it.legacies) || it.legacies.length !== 4 || typeof it.legacyDupPct !== 'number')) {
+      rollMagebloodLegacies(it);
+    }
     if (!it.rollRanges) {
       it.rollRanges = {};
       Object.entries(it.stats || {}).forEach(([k, v]) => {
@@ -2299,12 +2469,13 @@ function getPlayerStats() {
   let reservedMpPct = 0, physDr = 0, esRechargeMult = 1, purityImmune = false;
   let lifeOnKill = 0, manaOnKill = 0, esOnKill = 0, hpRegen = 0, mpRegen = 0;
   let dotMulti = 0, projChain = 0, projFork = 0, explodePct = 0, resEff = 0;
+  let maxRes = 75, armorPct = 0, evaPct = 0, sulphurGround = false;
   const keystones = new Set(), uniques = new Set(), activeAuras = new Set();
 
   EQUIP_SLOTS.forEach(s => {
     const it = state.equipped[s]; if (!it) return;
     if (it.fx) uniques.add(it.fx);
-    const x = it.stats;
+    const x = it.stats || {};
     hp+=x.hp||0; mp+=x.mp||0; es+=x.es||0; dmg+=x.dmg||0; crit+=x.crit||0; critMulti+=x.critMulti||0;
     speed+=x.speed||0; atkSpd+=x.atkSpd||0; leech+=x.leech||0; dmgPct+=x.dmgPct||0; hpPct+=x.hpPct||0;
     aoe+=x.aoe||0; res+=x.res||0; armor+=x.armor||0; eva+=x.eva||0; cdr+=x.cdr||0;
@@ -2313,6 +2484,16 @@ function getPlayerStats() {
     hpRegen+=x.hpRegen||0; mpRegen+=x.mpRegen||0; dotMulti+=x.dotMulti||0;
     extraProj+=x.extraProj||0; projChain+=x.projChain||0; projFork+=x.projFork||0;
     explodePct+=x.explodePct||0; resEff+=x.resEff||0; physDr+=x.physDr||0;
+    if (it.fx === 'mageblood') {
+      normalizeItem(it);
+      const mb = getMagebloodSummary(it).stats;
+      hp+=mb.hp||0; mp+=mb.mp||0; es+=mb.es||0; crit+=mb.crit||0; critMulti+=mb.critMulti||0;
+      speed+=mb.speed||0; atkSpd+=mb.atkSpd||0; dmgPct+=mb.dmgPct||0; res+=mb.res||0;
+      armor+=mb.armor||0; eva+=mb.eva||0; armorPct+=mb.armorPct||0; evaPct+=mb.evaPct||0;
+      dodge+=mb.dodge||0; physDr+=mb.physDr||0; iir+=mb.iir||0; iiq+=mb.iiq||0;
+      maxRes+=mb.maxRes||0;
+      if (mb.sulphurGround) sulphurGround = true;
+    }
   });
 
   state.allocatedNodes.forEach(nid => {
@@ -2363,9 +2544,23 @@ function getPlayerStats() {
   });
   reservedMpPct = Math.min(90, reservedMpPct);
 
-  // Headhunter stolen buffs + Shrine + Elemental Overload
-  const hhStacks = runtime.player.hhBuffs.length;
-  if (hhStacks > 0) { dmgPct += hhStacks*18; atkSpd += hhStacks*14; speed += hhStacks*18; hpPct += hhStacks*12; }
+  // Headhunter stolen unique Rare mods (max 1 active copy per mod ID) + Shrine + Elemental Overload
+  if (Array.isArray(runtime.player.hhBuffs) && runtime.player.hhBuffs.length) {
+    const seenHh = new Set();
+    runtime.player.hhBuffs.forEach(b => {
+      const k = b.id || b.name;
+      if (!k || seenHh.has(k)) return;
+      seenHh.add(k);
+      const hm = (b.id && HH_MOD_STATS[b.id]) || { dmgPct:12, speed:10 };
+      dmgPct += hm.dmgPct || 0; atkSpd += hm.atkSpd || 0; speed += hm.speed || 0;
+      hpPct += hm.hpPct || 0; aoe += hm.aoe || 0; leech += hm.leech || 0;
+      lifeOnKill += hm.lifeOnKill || 0; crit += hm.crit || 0; critMulti += hm.critMulti || 0;
+      res += hm.res || 0; mpRegen += hm.mpRegen || 0; manaOnKill += hm.manaOnKill || 0;
+      armor += hm.armor || 0; physDr += hm.physDr || 0; dotMulti += hm.dotMulti || 0;
+      explodePct += hm.explodePct || 0; extraProj += hm.extraProj || 0;
+      es += hm.es || 0; esPct += hm.esPct || 0;
+    });
+  }
   if (runtime.player.buffShrine > 0) { dmgPct += 45; speed += 55; crit += 10; }
   if (runtime.player.eoTimer > 0 && keystones.has('eo')) dmgPct += 35;
   if (runtime.player.windBurstT > 0) { atkSpd += 15; speed += 36; }
@@ -2376,6 +2571,8 @@ function getPlayerStats() {
   if (uniques.has('quill')) dmgPct -= 25;
   if (uniques.has('maligaro')) critMulti = 300;
   if (keystones.has('eo')) critMulti = 100;
+  if (armorPct > 0) armor = Math.round(armor * (1 + armorPct / 100));
+  if (evaPct > 0) eva = Math.round(eva * (1 + evaPct / 100));
   if (keystones.has('iron_reflexes')) { armor += eva; eva = 0; }
   if (keystones.has('acrobatics')) { armor *= 0.7; es *= 0.7; }
   if (keystones.has('iron_will')) dmgPct += Math.floor(armor / 18);
@@ -2389,6 +2586,7 @@ function getPlayerStats() {
   // Map Elemental Weakness
   if (runtime.mode === 'map' && runtime.mapStats.elemWeak) res -= runtime.mapStats.elemWeak;
 
+  maxRes = Math.min(90, maxRes);
   const maxHp = keystones.has('ci') ? 1 : Math.max(60, Math.round(hp * (1 + hpPct/100)));
   const maxEs = Math.round(es * (1 + esPct/100));
   const maxMp = Math.max(40, Math.round(mp));
@@ -2400,10 +2598,10 @@ function getPlayerStats() {
   const cdrMult = 1 + cdr / 100;
   const spdMult = 1 + atkSpd / 100;
   return {
-    maxHp, maxEs, maxMp, effectiveMaxMp, reservedMpPct, physDr: Math.min(75, physDr), esRechargeMult, purityImmune, activeAuras,
+    maxHp, maxEs, maxMp, effectiveMaxMp, reservedMpPct, physDr: Math.min(75, physDr), esRechargeMult, purityImmune, activeAuras, maxRes, sulphurGround,
     dmg:finalDmg, crit:finalCrit, critMulti, speed, spdMult, leech, extraProj, projChain, projFork, explodePct, resEff,
     lifeOnKill, manaOnKill, esOnKill, hpRegen, mpRegen, dotMulti,
-    aoe, res:Math.min(75, res), armor:Math.round(armor), eva:Math.round(eva), dodge, cdrMult, iiq, iir, skillLvl, manaCost, keystones, uniques
+    aoe, res:Math.min(maxRes, res), armor:Math.round(armor), eva:Math.round(eva), dodge, cdrMult, iiq, iir, skillLvl, manaCost, keystones, uniques
   };
 }
 
@@ -2438,6 +2636,40 @@ function computeMapTotals(mods) {
   return s;
 }
 
+function resetPlayerTempBuffs() {
+  const p = runtime.player;
+  p.hhBuffs = [];
+  p.buffShrine = 0;
+  p.eoTimer = 0;
+  p.bleedT = 0;
+  p.rfActive = false;
+  p.rfTick = 0;
+  p.siphonBuffT = 0;
+  p.traumaStacks = 0;
+  p.traumaTimer = 0;
+  p.lastElem = null;
+  p.trinityTimer = 0;
+  p.windBurstT = 0;
+  p.unleashSeals = 3;
+  p.unleashCd = 0;
+  p.soulCharges = 0;
+  p.soulChargeT = 0;
+  p.soulHarvStacks = 0;
+  p.soulHarvT = 0;
+  p.consecratedActive = false;
+  p.recentHitTimer = 0;
+  p.hitVolleys = new Set();
+  p.stationaryT = 0;
+  p.sulphurCd = 0;
+  p.autoFlaskCd = 0;
+  p.dashCd = 0;
+  p.poetCd = 0;
+  p.esDelay = 0;
+  p.swingT = 0;
+  p.cocCds = {};
+  runtime.skillCds = {};
+}
+
 function enterHideout() {
   runtime.mode = 'hideout';
   runtime.mapW = HIDEOUT_TILES; runtime.mapH = HIDEOUT_TILES;
@@ -2461,12 +2693,12 @@ function enterHideout() {
     { type:'brazier',    x:cx-285, y:cy+85,  seed:37, color:'#f59e0b' },
     { type:'brazier',    x:cx+285, y:cy+85,  seed:51, color:'#f59e0b' }
   );
+  resetPlayerTempBuffs();
   const st = getPlayerStats();
   runtime.player.x = cx; runtime.player.y = cy + 65;
   runtime.player.hp = runtime.player.maxHp = st.maxHp;
   runtime.player.es = runtime.player.maxEs = st.maxEs;
-  runtime.player.mp = runtime.player.maxMp = st.maxMp;
-  runtime.player.rfActive = false; runtime.player.traumaStacks = 0;
+  runtime.player.mp = runtime.player.maxMp = st.effectiveMaxMp;
   runtime.player.flasks = { hp:5, mp:5 };
 
   document.getElementById('zoneTitle').textContent = 'Sanctuary Hideout';
@@ -2476,13 +2708,14 @@ function enterHideout() {
   document.getElementById('targetBarWrap').classList.add('hidden');
   const lpill = document.getElementById('leagueHudPill');
   if (lpill) lpill.classList.add('hidden');
-  runtime.leagues = { breaches:[], abysses:[], rituals:[] };
+  runtime.leagues = { breaches:[], abysses:[], rituals:[], legions:[] };
   runtime.ritual = { tribute:0, completed:0, activeAltarId:null, offerings:[], rerolls:0, freeRerolls:0 };
   runtime.inAbyssDepths = false;
   runtime.savedParentMap = null;
   runtime.depthsState = null;
   if (typeof Engine3D !== 'undefined' && Engine3D.active) Engine3D.rebuildLevel();
   updateHUD();
+  updateBarsHUD();
 }
 
 function generateEndgameMap(biome, tier, mods) {
@@ -2612,10 +2845,10 @@ function generateEndgameMap(biome, tier, mods) {
   }
   runtime.totalMapMobs = runtime.enemies.length;
 
-  // Spawn PoE2 League Mechanics: Breach, Abyss, Ritual
+  // Spawn PoE2 League Mechanics: Breach, Abyss, Ritual, Legion
   const lb = getLeagueBonuses();
   runtime.mapBlessedPets = []; // Standard Drop Pets are always active passively without map popup
-  runtime.leagues = { breaches:[], abysses:[], rituals:[] };
+  runtime.leagues = { breaches:[], abysses:[], rituals:[], legions:[] };
   runtime.ritual = { tribute:0, completed:0, activeAltarId:null, offerings:[], rerolls:0, freeRerolls:lb.ritualFreeRerolls, blessedPets:[] };
 
   const roomPool = rooms.slice(1).filter(r => r !== bossRoom).sort(() => Math.random() - 0.5);
@@ -2686,6 +2919,20 @@ function generateEndgameMap(biome, tier, mods) {
       });
     }
   }
+
+  const legionCount = 1 + (lb.extraLegions || 0);
+  for (let i = 0; i < legionCount; i++) {
+    const rm = takeRoom();
+    const lx = rm.cx * TILE_SIZE + 32, ly = rm.cy * TILE_SIZE + 32;
+    if (!isWalkable(lx, ly)) continue;
+    const baseDur = 13 + (lb.legionDur || 0);
+    runtime.leagues.legions.push({
+      id: i + 1, x: lx, y: ly, state: 'dormant', // dormant -> stasis -> combat -> done
+      timer: baseDur, maxTimer: baseDur, radius: 440,
+      brokenCount: 0, totalSpawned: 0, kills: 0, hoards: [],
+      blessedPets: [], dropMult: 1
+    });
+  }
   runtime.totalMapMobs = runtime.enemies.length;
 
   const st = getPlayerStats();
@@ -2693,6 +2940,7 @@ function generateEndgameMap(biome, tier, mods) {
   runtime.player.es = runtime.player.maxEs = st.maxEs;
   runtime.player.mp = runtime.player.maxMp = st.maxMp;
   runtime.player.rfActive = false; runtime.player.traumaStacks = 0;
+  runtime.player.recentHitTimer = 0; runtime.player.hitVolleys = new Set();
   runtime.player.flasks = { hp:5, mp:5 };
 
   document.getElementById('zoneTitle').textContent = `${biome.name} (Tier ${tier})`;
@@ -2937,7 +3185,7 @@ function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null, dmgSc
     const searchDist = sk.range * (1 + (aoeMult - 1) * 0.45);
     let nearest = null, bestD = searchDist;
     for (const e of runtime.enemies) {
-      if (e.dead) continue;
+      if (e.dead || (e.inStasis && e.brokenOut)) continue;
       const dist = Math.hypot(e.x - p.x, e.y - p.y);
       if (dist < bestD) { bestD = dist; nearest = e; }
     }
@@ -3111,7 +3359,7 @@ function castDash() {
   if (d.id === 'flicker') {
     let bestD = targetRange * 1.15, nearestTarget = null;
     for (const e of runtime.enemies) {
-      if (e.dead) continue;
+      if (e.dead || (e.inStasis && e.brokenOut)) continue;
       const dist = Math.hypot(e.x - p.x, e.y - p.y);
       if (dist < bestD) { bestD = dist; nearestTarget = e; }
     }
@@ -3230,6 +3478,26 @@ function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCombo=fal
     return;
   }
 
+  // Legion Timeless Stasis breakout: damaging stasis entities fills/breaks their shell without killing them
+  if (e.inStasis) {
+    e.hitFlash = 0.10;
+    if (e.brokenOut) return;
+    e.stasisHp = (e.stasisHp ?? 1) - dmg;
+    spawnFloater(e.x + (Math.random()-0.5)*14, e.y - 20, Math.round(dmg), isCrit ? '#fde047' : '#e9d5ff', isCrit);
+    spawnParticles(e.x, e.y, '#c084fc', 3);
+    if (e.stasisHp <= 0) {
+      e.stasisHp = 0;
+      e.brokenOut = true;
+      const lg = runtime.leagues?.legions?.find(x => x.id === e.legionId);
+      if (lg) lg.brokenCount = (lg.brokenCount || 0) + 1;
+      if (typeof recordLeagueQuestProgress === 'function') recordLeagueQuestProgress('legion', 'legionBreakouts', 1);
+      runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:e.isLegionHoard ? 54 : 42, life:0.24, maxLife:0.24, color:'#fbbf24' });
+      spawnFloater(e.x, e.y - 34, e.isLegionHoard ? '📦 HOARD FREED!' : '⚔️ BROKEN OUT!', '#fbbf24', !!e.rewardType);
+      audio?.playDrop?.(e.rewardType ? 3 : 1);
+    }
+    return;
+  }
+
   // Update Target Bar on Hit
   if (e.rarity === 'rare' || e.rarity === 'magic' || e.isBoss) runtime.targetEnemy = e;
 
@@ -3273,7 +3541,7 @@ function killEnemy(e) {
       if (Math.hypot(runtime.player.x-e.x, runtime.player.y-e.y) < 115) damagePlayer(e.dmg*1.1);
     }
     if (e.mods.some(m=>m.id==='volatile')) {
-      runtime.enemyProjs.push({ x:e.x, y:e.y, vx:0, vy:0, homing:true, speed:210, dmg:e.dmg*1.6, life:3.2, color:'#f97316', r:10 });
+      runtime.enemyProjs.push({ x:e.x, y:e.y, vx:0, vy:0, homing:true, speed:195, dmg:e.dmg*1.45, life:3.2, color:'#f97316', r:10 });
     }
   }
 
@@ -3291,8 +3559,23 @@ function killEnemy(e) {
     hitEnemiesInRadius(e.x, e.y, 115, e.maxHp*0.08, 'phys', [], null, false, true);
   }
   if (st.uniques.has('headhunter') && e.rarity === 'rare') {
-    runtime.player.hhBuffs.push({ name: e.mods[0]?.name || 'Rare Power', timer: 20 });
-    spawnFloater(runtime.player.x, runtime.player.y - 42, '💀 HEADHUNTER BUFF!', '#fb923c', true);
+    const validMods = (e.mods || []).filter(m => m && m.id && m.id !== 'boss_mod');
+    let added = 0;
+    validMods.forEach(m => {
+      const existing = runtime.player.hhBuffs.find(b => b.id === m.id);
+      if (existing) {
+        existing.timer = 20;
+      } else {
+        runtime.player.hhBuffs.push({ id: m.id, name: m.name, color: m.color || '#fb923c', timer: 20 });
+        added++;
+      }
+    });
+    if (validMods.length) {
+      const msg = added > 0
+        ? `💀 HH +${added} MOD${added > 1 ? 'S' : ''}! (${runtime.player.hhBuffs.length}/${RARE_MODS.length})`
+        : `💀 HH REFRESHED (${runtime.player.hhBuffs.length}/${RARE_MODS.length})`;
+      spawnFloater(runtime.player.x, runtime.player.y - 42, msg, '#fb923c', true);
+    }
   }
 
   // Life, Mana & Energy Shield on Kill (+ Zealot's Oath redirect)
@@ -3366,6 +3649,10 @@ function killEnemy(e) {
     const rtObj = runtime.leagues?.rituals?.find(r => r.id === e.ritualWaveId);
     activePets = rtObj?.blessedPets || [];
     dropMult = rtObj?.dropMult || 1;
+  } else if (e.isLegion && e.legionId) {
+    const lgObj = runtime.leagues?.legions?.find(l => l.id === e.legionId);
+    activePets = lgObj?.blessedPets || [];
+    dropMult = lgObj?.dropMult || 1;
   }
 
   const lb = typeof getLeagueBonuses === 'function' ? getLeagueBonuses(activePets) : {};
@@ -3379,6 +3666,7 @@ function killEnemy(e) {
   let extraIiq = 0, extraIir = 0;
   if (e.isBreach) { extraIiq += (lb.breachIiq || 0) * 100; extraIir += (lb.breachIir || 0) * 100; }
   if (e.isAbyss && e.isLeagueBoss && lb.abyssApex) extraIir += 100;
+  if (e.isLegion) { extraIiq += (lb.legionIiq || 0) * 100; extraIir += (lb.legionIir || 0) * 100; }
   const iiqMult = 1 + ((runtime.mode==='map'?runtime.mapStats.iiq:0) + st.iiq + extraIiq) / 100;
   const iirMult = 1 + ((runtime.mode==='map'?runtime.mapStats.iir:0) + st.iir + extraIir) / 100;
   const baseRolls = e.isBoss ? (1 + (Math.random() < 0.25 ? 1 : 0) + (pb.bossExtraRoll || 0))
@@ -3388,8 +3676,8 @@ function killEnemy(e) {
     : (Math.random() < 0.022 ? 1 : 0);
   const exactRolls = baseRolls * iiqMult * (1 + (pb.rollBonus || 0));
   const rolls = Math.floor(exactRolls) + (Math.random() < (exactRolls % 1) ? 1 : 0);
-  const dropSource = e.isBreach ? 'breach' : e.isAbyss ? 'abyss' : null;
-  const tierBoost = (pb.uniqueTierBoost || 0) + (e.isBreach ? (pb.breachTierBoost || 0) : 0) + (e.isBoss ? 0.6 : (e.isLeagueBoss ? (lb.breachApex ? 1.2 : 0.8) : 0));
+  const dropSource = e.isBreach ? 'breach' : e.isAbyss ? 'abyss' : e.isLegion ? 'legion' : null;
+  const tierBoost = (pb.uniqueTierBoost || 0) + (e.isBreach ? (pb.breachTierBoost || 0) : 0) + (e.isLegion ? ((lb.legionTierBoost || 0) + (pb.legionTierBoost || 0)) : 0) + (e.isBoss ? 0.6 : (e.isLeagueBoss ? (lb.breachApex ? 1.2 : 0.8) : 0));
   const bossUniqBonus = e.isBoss ? (1 + (pb.bossUniqueBoost || 0)) : 1;
   for (let i=0; i<rolls; i++) {
     dropLootAt(e.x, e.y, (e.isBoss ? 2.0 : e.isLeagueBoss ? 1.8 : e.rarity==='rare' ? 1.35 : 1) * iirMult * bossUniqBonus, { source: dropSource, rarity: e.rarity, tierBoost, petIds: activePets, dropMult });
@@ -3409,7 +3697,7 @@ const LOOT_FILTERS = {
   uber_strict: { id:'uber_strict', label:'UBER',     cls:'text-fuchsia-300', desc:'Endgame Uber Strict: T4+ Rares, T0-T2 Uniques, Exalt/Divine/Greater+ Jewellers/Gems/CoC/League only' }
 };
 const VERY_STRICT_HIDE_CUR = new Set(['gold', 'transmute', 'alchemy', 'chaos', 'jeweller_lesser']);
-const UBER_STRICT_SHOW_CUR = new Set(['exalted', 'divine', 'uncut_gem', 'jeweller_greater', 'jeweller_perfect', 'coc_gem', 'breach_splinter', 'abyss_eye']);
+const UBER_STRICT_SHOW_CUR = new Set(['exalted', 'divine', 'uncut_gem', 'jeweller_greater', 'jeweller_perfect', 'coc_gem', 'breach_splinter', 'abyss_eye', 'legion_splinter']);
 
 function passesLootFilter(entry, filterId = (typeof state !== 'undefined' && state ? state.lootFilter : 'all')) {
   if (!entry) return false;
@@ -3566,6 +3854,14 @@ function dropLootAt(x, y, rarityBonus=1, opts={}) {
     recordDropFeed({ kind:'currency', curId:'abyss_eye', amt });
     return;
   }
+  if (opts.source === 'legion' && Math.random() < (0.09 * (1 + (lb.legionSplinter || 0)))) {
+    const amt = dropMult;
+    audio.playDrop(CURRENCIES.legion_splinter.tier);
+    if (amt > 1) spawnFloater(x, y - 22, `✨ ${amt}× ⚔️`, amt >= 3 ? '#f472b6' : '#fde047', amt >= 3);
+    runtime.groundLoot.push({ kind:'currency', curId:'legion_splinter', amt, x, y, tx, ty, t:0 });
+    recordDropFeed({ kind:'currency', curId:'legion_splinter', amt });
+    return;
+  }
 
   // Breach Rares bonus Gem/Jeweller roll
   if (opts.source === 'breach' && opts.rarity === 'rare' && Math.random() < (0.025 * (1 + (lb.breachGemBonus || 0)))) {
@@ -3584,8 +3880,8 @@ function dropLootAt(x, y, rarityBonus=1, opts={}) {
     let curId = 'gold', amt = Math.round((8 + Math.floor(Math.random()*18) + runtime.monsterLevel*3) * (1 + (pb.goldBoost || 0)));
     const cocCut = 0.06 * (1 + (pb.gemDropBoost || 0) * 0.6 + (pb.cocDropBoost || 0));
     const divCut = cocCut + 0.28 * (1 + (pb.highCurBoost || 0) + (pb.divineWeightBoost || 0));
-    const perfCut = divCut + 0.045 * (1 + (pb.gemDropBoost || 0) + (pb.perfJewelBoost || 0));
-    const greatCut = perfCut + 0.65 * (1 + (pb.gemDropBoost || 0) + (pb.jewelDropBoost || 0));
+    const perfCut = divCut + 0.025 * (1 + (pb.gemDropBoost || 0) + (pb.perfJewelBoost || 0));
+    const greatCut = perfCut + 0.36 * (1 + (pb.gemDropBoost || 0) + (pb.jewelDropBoost || 0));
     const exCut = greatCut + 28.0 * (1 + (pb.highCurBoost || 0));
     const gemCut = exCut + 6.8 * (1 + (pb.gemDropBoost || 0));
     const lessCut = gemCut + 4.8 * (1 + (pb.gemDropBoost || 0) + (pb.jewelDropBoost || 0));
@@ -3730,6 +4026,7 @@ function update(dt) {
     p.traumaTimer -= dt;
     if (p.traumaTimer <= 0) p.traumaStacks = 0;
   }
+  if (p.recentHitTimer > 0) p.recentHitTimer = Math.max(0, p.recentHitTimer - dt);
   if (p.windBurstT > 0) p.windBurstT = Math.max(0, p.windBurstT - dt);
   if ((p.unleashSeals || 0) < 3) {
     p.unleashCd = (p.unleashCd || 0) - dt;
@@ -3750,7 +4047,7 @@ function update(dt) {
     else p.hp = Math.min(p.maxHp, p.hp + cgHeal);
   }
   if (p.rfActive && runtime.mode === 'map') {
-    const selfBurn = p.maxHp * 0.042 * (1 - Math.min(75, st.res) / 100) * dt;
+    const selfBurn = p.maxHp * 0.042 * (1 - Math.min(st.maxRes || 75, st.res) / 100) * dt;
     p.hp -= selfBurn;
     if (p.hp <= 2) {
       p.hp = Math.max(1, p.hp); p.rfActive = false;
@@ -3765,8 +4062,12 @@ function update(dt) {
     p.hhBuffs[i].timer -= dt;
     if (p.hhBuffs[i].timer <= 0) p.hhBuffs.splice(i, 1);
   }
-  // Mageblood auto-flasks
-  if (st.uniques.has('mageblood') && p.hp < p.maxHp*0.75) p.hp = Math.min(p.maxHp, p.hp + p.maxHp*0.12*dt);
+  // Mageblood auto-Life Flask (<45% HP)
+  if (p.autoFlaskCd > 0) p.autoFlaskCd = Math.max(0, p.autoFlaskCd - dt);
+  if (st.uniques.has('mageblood') && runtime.mode === 'map' && p.hp < p.maxHp * 0.45 && p.flasks.hp > 0 && p.autoFlaskCd <= 0) {
+    useFlask('hp');
+    p.autoFlaskCd = 1.5;
+  }
 
   Object.keys(runtime.skillCds).forEach(k => { if (runtime.skillCds[k]>0) runtime.skillCds[k]=Math.max(0, runtime.skillCds[k]-dt); });
 
@@ -3793,6 +4094,7 @@ function update(dt) {
     const dx = runtime.mouse.wx - p.x, dy = runtime.mouse.wy - p.y, dist = Math.hypot(dx, dy);
     if (dist > 14) { mx = dx/dist; my = dy/dist; }
   }
+  if (p.sulphurCd > 0) p.sulphurCd = Math.max(0, p.sulphurCd - dt);
   if (mx!==0 || my!==0) {
     const len = Math.hypot(mx, my); mx/=len; my/=len;
     const spd = st.speed * (inChill ? 0.65 : 1);
@@ -3800,6 +4102,13 @@ function update(dt) {
     if (isWalkable(nx, p.y)) p.x = nx;
     if (isWalkable(p.x, ny)) p.y = ny;
     p.walkT += dt * 10;
+    p.stationaryT = 0;
+  } else if (st.sulphurGround) {
+    p.stationaryT = (p.stationaryT || 0) + dt;
+    if (p.stationaryT >= 0.35 && p.sulphurCd <= 0) {
+      runtime.effects.push({ type:'consecrated', x:p.x, y:p.y, r:145, life:2.5, maxLife:2.5, color:'#fcd34d' });
+      p.sulphurCd = 1.8;
+    }
   }
 
   if (runtime.tabMap && !runtime.modalOpen) {
@@ -3869,6 +4178,10 @@ function update(dt) {
     if (e.dead) { runtime.enemies.splice(i, 1); continue; }
     const dx = p.x - e.x, dy = p.y - e.y, dist = Math.hypot(dx, dy);
     if (dist > 1150) continue; // Dormant culling for 60fps
+    if (e.inStasis) {
+      if (e.hitFlash > 0) e.hitFlash -= dt;
+      continue;
+    }
 
     if (e.burn > 0) { e.burn -= dt; e.hp -= st.dmg*0.45*dotMult*dt; }
     if (e.poison > 0) { e.poison -= dt; e.hp -= st.dmg*0.42*dotMult*dt; }
@@ -3904,9 +4217,10 @@ function update(dt) {
         if (e.ranged) {
           const baseA = Math.atan2(dy, dx);
           const projCnt = 1 + runtime.mapStats.multiproj + (e.mods?.some(m=>m.id==='deadeye') ? 2 : 0);
+          const volleyId = ++runtime._volleySeq;
           for (let k=0; k<projCnt; k++) {
             const a = baseA + (k - (projCnt-1)/2)*0.22;
-            runtime.enemyProjs.push({ x:e.x, y:e.y, vx:Math.cos(a)*340, vy:Math.sin(a)*340, dmg:e.dmg, life:1.8, color:'#f43f5e', r:5 });
+            runtime.enemyProjs.push({ x:e.x, y:e.y, vx:Math.cos(a)*340, vy:Math.sin(a)*340, dmg:e.dmg, life:1.8, color:'#f43f5e', r:5, volleyId });
           }
         } else {
           damagePlayer(e.dmg * berserkMult);
@@ -3936,6 +4250,14 @@ function update(dt) {
     ep.x += ep.vx*dt; ep.y += ep.vy*dt; ep.life -= dt;
     if (ep.life <= 0 || !isWalkable(ep.x, ep.y)) { runtime.enemyProjs.splice(i, 1); continue; }
     if (Math.hypot(ep.x-p.x, ep.y-p.y) < ep.r + 16) {
+      if (ep.volleyId && p.hitVolleys && p.hitVolleys.has(ep.volleyId)) {
+        runtime.enemyProjs.splice(i, 1); continue;
+      }
+      if (ep.volleyId) {
+        if (!p.hitVolleys) p.hitVolleys = new Set();
+        if (p.hitVolleys.size > 48) p.hitVolleys.clear();
+        p.hitVolleys.add(ep.volleyId);
+      }
       damagePlayer(ep.dmg);
       if (runtime.enemyProjs.length === 0) break;
       runtime.enemyProjs.splice(i, 1);
@@ -4129,9 +4451,22 @@ function damagePlayer(rawDmg, isDot=false) {
   if (!isDot && st.dodge > 0 && Math.random()*100 < st.dodge) {
     spawnFloater(p.x, p.y-26, 'DODGE', '#38bdf8', false); return;
   }
-  let dmg = rawDmg * (1 - Math.min(75, st.res)/120);
-  if (!isDot && st.physDr > 0) dmg *= (1 - st.physDr / 100);
-  if (!isDot && runtime.mode==='map' && runtime.mapStats.mobCrit && Math.random()*100 < runtime.mapStats.mobCrit) dmg *= 1.5;
+  const evaChance = st.eva > 0 ? Math.min(60, (st.eva / (st.eva + 320 + (runtime.monsterLevel || 1) * 18)) * 100) : 0;
+  if (!isDot && evaChance > 0 && Math.random()*100 < evaChance) {
+    spawnFloater(p.x, p.y-26, 'EVADE', '#4ade80', false); return;
+  }
+  const effRes = Math.min(st.maxRes || 75, Math.max(-60, st.res || 0));
+  let dmg = rawDmg * (1 - effRes / 100);
+  if (!isDot) {
+    const armorDr = st.armor > 0 ? Math.min(0.65, st.armor / (st.armor + 4 * Math.max(20, rawDmg) + 250)) : 0;
+    const totalPhysDr = Math.min(0.75, armorDr + (st.physDr || 0) / 100);
+    if (totalPhysDr > 0) dmg *= (1 - totalPhysDr);
+  }
+  if (!isDot && runtime.mode==='map' && runtime.mapStats.mobCrit && Math.random()*100 < runtime.mapStats.mobCrit) dmg *= 1.35;
+  if (!isDot) {
+    if ((p.recentHitTimer || 0) > 0) dmg *= 0.50;
+    p.recentHitTimer = 0.14;
+  }
 
   if (st.keystones.has('wicked_ward')) {
     if (p.esDelay <= 0) p.esDelay = 1.5;
@@ -4885,6 +5220,19 @@ const SpriteBank = (() => {
       g.fillStyle = '#f43f5e'; g.fillRect(-5, -33, 3, 3); g.fillRect(2, -33, 3, 3);
       g.strokeStyle = '#fb7185'; g.lineWidth = 1.5;
       g.beginPath(); g.moveTo(-6, -10); g.lineTo(6, -10); g.moveTo(0, -16); g.lineTo(0, 6); g.stroke();
+    } else if (type === 'legion_monolith') {
+      // Timeless Legion obelisk veined with molten amber & violet runes
+      paintShadedPoly(g, [[-22,18],[22,18],[28,30],[-28,30]], '#1e1b2e', '#f59e0b', 1.7);
+      const mG = g.createLinearGradient(0, -40, 0, 18);
+      mG.addColorStop(0, '#fef08a'); mG.addColorStop(0.35, '#a855f7'); mG.addColorStop(1, '#311042');
+      paintShadedPoly(g, [[0,-42],[13,-14],[15,18],[-15,18],[-13,-14]], mG, '#fbbf24', 1.7);
+      g.strokeStyle = '#fde047'; g.lineWidth = 1.6;
+      g.beginPath(); g.arc(0, -6, 6, 0, Math.PI*2); g.stroke();
+    } else if (type === 'legion_hoard') {
+      // Gilded Legion War Hoard chest
+      paintShadedPoly(g, [[-22,-4],[22,-4],[20,18],[-20,18]], '#78350f', '#fde047', 1.7);
+      paintShadedPoly(g, [[-22,-4],[-16,-18],[16,-18],[22,-4]], '#92400e', '#fbbf24', 1.6);
+      g.fillStyle = '#fef08a'; g.beginPath(); g.arc(0, -4, 4.5, 0, Math.PI*2); g.fill();
     }
 
     props.set(key, c);
@@ -5674,12 +6022,12 @@ const Engine3D = {
     const grp = new THREE.Group();
     const model = new THREE.Group();
     grp.add(model);
-    const col = e.isBoss ? '#f97316' : e.isBreach ? '#c084fc' : e.isAbyss ? '#4ade80' : e.rarity === 'rare' ? '#facc15' : e.rarity === 'magic' ? '#60a5fa' : '#94a3b8';
+    const col = e.isLegionHoard ? '#f59e0b' : e.isBoss ? '#f97316' : e.isLegion ? (e.legionFaction === 'karui' ? '#ef4444' : '#38bdf8') : e.isBreach ? '#c084fc' : e.isAbyss ? '#4ade80' : e.rarity === 'rare' ? '#facc15' : e.rarity === 'magic' ? '#60a5fa' : '#94a3b8';
     const sc = e.isBoss ? 2.15 : e.isLeagueBoss ? 1.55 : e.rarity === 'rare' ? 1.28 : 1.0;
     const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.42, metalness: 0.35, emissive: '#000000', emissiveIntensity: 0 });
     const boneMat = this._mat('mob_bone', () => new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.5 }));
     const darkMat = this._mat('mob_dark', () => new THREE.MeshStandardMaterial({ color: '#1e1b2e', roughness: 0.5, metalness: 0.5 }));
-    const eyeCol = e.isBoss ? '#fde047' : e.isBreach ? '#f0abfc' : e.isAbyss ? '#86efac' : '#f43f5e';
+    const eyeCol = e.isBoss ? '#fde047' : e.isLegion ? '#fbbf24' : e.isBreach ? '#f0abfc' : e.isAbyss ? '#86efac' : '#f43f5e';
     const eyeMat = this._mat(`mob_eye_${eyeCol}`, () => new THREE.MeshBasicMaterial({ color: eyeCol }));
 
     const legs = [], wings = [];
@@ -5866,18 +6214,22 @@ const Engine3D = {
       let rig = this.enemyPool.get(e.id);
       if (!rig) { rig = this._createEnemyRig(e); this.enemyPool.set(e.id, rig); }
       rig.grp.visible = true;
-      rig.grp.position.set(e.x, e.type === 'bats' ? Math.sin(t * 7 + e.id) * 4 : (e.type==='cultist'||e.type==='revenant') ? Math.sin(t * 4 + e.id) * 2.5 : 0, e.y);
+      rig.grp.position.set(e.x, e.inStasis ? 0 : (e.type === 'bats' ? Math.sin(t * 7 + e.id) * 4 : (e.type==='cultist'||e.type==='revenant') ? Math.sin(t * 4 + e.id) * 2.5 : 0), e.y);
       rig.model.rotation.y = Math.atan2(p.x - e.x, p.y - e.y);
-      if (rig.legs && rig.legs.length) {
-        const s = Math.sin(t * 9 + e.id) * 0.45;
-        rig.legs.forEach((lg, li) => { lg.rotation.x = li % 2 === 0 ? s : -s; });
+      if (!e.inStasis) {
+        if (rig.legs && rig.legs.length) {
+          const s = Math.sin(t * 9 + e.id) * 0.45;
+          rig.legs.forEach((lg, li) => { lg.rotation.x = li % 2 === 0 ? s : -s; });
+        }
+        if (rig.wings && rig.wings.length) {
+          const fl = Math.sin(t * 14 + e.id) * 0.52;
+          rig.wings.forEach((wg, wi) => { wg.rotation.z = wi % 2 === 0 ? fl : -fl; });
+        }
+        if (rig.floater) rig.floater.rotation.z = t * 2.2;
       }
-      if (rig.wings && rig.wings.length) {
-        const fl = Math.sin(t * 14 + e.id) * 0.52;
-        rig.wings.forEach((wg, wi) => { wg.rotation.z = wi % 2 === 0 ? fl : -fl; });
-      }
-      if (rig.floater) rig.floater.rotation.z = t * 2.2;
       if (e.hitFlash > 0) { rig.mat.emissive.set('#ffffff'); rig.mat.emissiveIntensity = 0.9; }
+      else if (e.inStasis && e.brokenOut) { rig.mat.emissive.set('#fbbf24'); rig.mat.emissiveIntensity = 0.85; }
+      else if (e.inStasis) { rig.mat.emissive.set('#9333ea'); rig.mat.emissiveIntensity = 0.48; }
       else if (e.burn > 0) { rig.mat.emissive.set('#f97316'); rig.mat.emissiveIntensity = 0.55; }
       else if (e.chill > 0) { rig.mat.emissive.set('#38bdf8'); rig.mat.emissiveIntensity = 0.55; }
       else if (e.shock > 0) { rig.mat.emissive.set('#fde047'); rig.mat.emissiveIntensity = 0.55; }
@@ -6165,6 +6517,54 @@ const Engine3D = {
           placeRing(rt.x, 2.9, rt.y, rt.r, '#fb7185', 0.94);
         }
       });
+
+      // LEGION: Timeless Monoliths, Stasis Breakout Arena & Released War Hoards
+      (runtime.leagues.legions || []).forEach(lg => {
+        const distP = Math.hypot(lg.x - p.x, lg.y - p.y);
+        if (distP < 1250 && lg.state !== 'done') {
+          const isStasis = lg.state === 'stasis';
+          const pulse = 1 + Math.sin(t * 4.5 + lg.id) * 0.12;
+          placeDisc(lg.x, 2.0, lg.y, 44 * pulse, isStasis ? '#7e22ce' : '#d97706', 0.42);
+          placeRing(lg.x, 2.6, lg.y, 48 * pulse, isStasis ? '#c084fc' : '#fbbf24', 0.92);
+          const monM = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(obeliskGeo, new THREE.MeshBasicMaterial({ color: '#d97706' })));
+          monM.geometry = obeliskGeo;
+          monM.rotation.set(0, t * 0.7, 0);
+          monM.scale.set(1.25, 1.45, 1.25);
+          monM.position.set(lg.x, 26, lg.y);
+          monM.material.color.set(lg.state === 'dormant' ? '#f59e0b' : '#a855f7');
+          const monCr = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(crystalGeo, new THREE.MeshBasicMaterial({ color: '#fde047' })));
+          monCr.geometry = crystalGeo;
+          monCr.rotation.set(0, -t * 2.1, 0);
+          monCr.scale.set(1.05, 1.45, 1.05);
+          monCr.position.set(lg.x, 58 + Math.sin(t * 4) * 3, lg.y);
+          monCr.material.color.set('#fde047');
+          if (lg.state === 'dormant') {
+            const lBeam = this._ensurePoolMesh(this.beamMeshes, bCursor++, () => new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: '#fbbf24', transparent: true, opacity: 0.46, side: THREE.DoubleSide })));
+            lBeam.scale.set(1.25, 145, 1.25);
+            lBeam.position.set(lg.x, 72, lg.y);
+            lBeam.material.color.set('#fbbf24');
+          }
+          if (isStasis) {
+            placeDisc(lg.x, 1.6, lg.y, lg.radius, '#6b21a8', 0.16);
+            placeRing(lg.x, 2.2, lg.y, lg.radius, '#fbbf24', 0.84);
+          }
+        }
+        (lg.hoards || []).forEach(h => {
+          if (h.opened || Math.hypot(h.x - p.x, h.y - p.y) > 1100) return;
+          placeDisc(h.x, 2.2, h.y, 26, '#d97706', 0.45);
+          placeRing(h.x, 2.7, h.y, 30, '#fde047', 0.94);
+          const hBox = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(unitBoxGeo, new THREE.MeshBasicMaterial({ color: '#b45309' })));
+          hBox.geometry = unitBoxGeo;
+          hBox.rotation.set(0, 0.35, 0);
+          hBox.scale.set(22, 16, 16);
+          hBox.position.set(h.x, 10, h.y);
+          hBox.material.color.set('#f59e0b');
+          const hBeam = this._ensurePoolMesh(this.beamMeshes, bCursor++, () => new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: '#fde047', transparent: true, opacity: 0.42, side: THREE.DoubleSide })));
+          hBeam.scale.set(0.95, 105, 0.95);
+          hBeam.position.set(h.x, 52, h.y);
+          hBeam.material.color.set('#fde047');
+        });
+      });
     }
 
     // Abyssal Depths Subrealm Return-to-Map Portals
@@ -6297,6 +6697,21 @@ function render() {
         else if (rt.state === 'active') drawWorldLabel(s.x, s.y, `🩸 Wave ${rt.wave}/${rt.maxWaves}`, '#f43f5e');
         else if (rt.state === 'done') drawWorldLabel(s.x, s.y, '🩸 Ritual Store (Click / [G])', '#fda4af');
       });
+      (runtime.leagues.legions || []).forEach(lg => {
+        if (lg.state === 'dormant') {
+          const s = worldToScreen(lg.x, lg.y, 64);
+          drawWorldLabel(s.x, s.y, '⚔️ Timeless Monolith (Touch / [F])', '#fbbf24');
+        } else if (lg.state === 'stasis') {
+          const s = worldToScreen(lg.x, lg.y, 64);
+          drawWorldLabel(s.x, s.y, `⚔️ BREAKOUT ${Math.max(0, Math.ceil(lg.timer))}s (${lg.brokenCount}/${lg.totalSpawned})`, '#fde047');
+        }
+        (lg.hoards || []).forEach(h => {
+          if (h.opened) return;
+          const rw = LEGION_REWARDS[h.rewardType] || LEGION_REWARDS.currency;
+          const s = worldToScreen(h.x, h.y, 44);
+          drawWorldLabel(s.x, s.y, `${rw.icon} War Hoard (${rw.label})`, rw.color);
+        });
+      });
     } else if (runtime.mode === 'hideout') {
       runtime.props.forEach(pr => {
         if (!pr.label) return;
@@ -6313,7 +6728,21 @@ function render() {
     const overlayCull = Math.max(950, Math.round(980 / (runtime.cam.zoom || 1)));
     runtime.enemies.forEach(e => {
       if (e.dead || Math.hypot(e.x - runtime.player.x, e.y - runtime.player.y) > overlayCull) return;
-      if (e.hp < e.maxHp || e.rarity === 'rare' || e.isBoss) {
+      if (e.rewardType && (e.isLegionSergeant || e.isLegionGeneral || e.isLegionHoard)) {
+        const rw = LEGION_REWARDS[e.rewardType] || LEGION_REWARDS.currency;
+        const rs = worldToScreen(e.x, e.y, e.isLeagueBoss ? 86 : 56);
+        ctx.font = 'bold 16px Inter, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillStyle = '#000'; ctx.fillText(rw.icon, rs.x + 1, rs.y + 1);
+        ctx.fillStyle = rw.color; ctx.fillText(rw.icon, rs.x, rs.y);
+      }
+      if (e.inStasis) {
+        const ss = worldToScreen(e.x, e.y, 40);
+        const bw = 34;
+        ctx.fillStyle = 'rgba(0,0,0,0.88)'; ctx.fillRect(ss.x - bw/2 - 1, ss.y - 1, bw + 2, 6);
+        ctx.fillStyle = e.brokenOut ? '#fbbf24' : '#a855f7';
+        const pct = e.brokenOut ? 1 : Math.max(0, 1 - (e.stasisHp || 0) / Math.max(1, e.maxStasisHp || 1));
+        ctx.fillRect(ss.x - bw/2, ss.y, bw * pct, 4);
+      } else if (e.hp < e.maxHp || e.rarity === 'rare' || e.isBoss) {
         const s = worldToScreen(e.x, e.y, e.isBoss ? 72 : 42);
         const bw = e.isBoss ? 84 : e.rarity === 'rare' ? 50 : 30;
         ctx.fillStyle = 'rgba(0,0,0,0.88)'; ctx.fillRect(s.x - bw/2 - 1, s.y - 1, bw + 2, 6);
@@ -6457,6 +6886,31 @@ function render() {
       else if (rt.state === 'ready') drawWorldLabel(rt.x, rt.y - 46, '🩸 Ritual Ready (Click / [F])', '#fb7185');
       else if (rt.state === 'active') drawWorldLabel(rt.x, rt.y - 46, `🩸 Wave ${rt.wave}/${rt.maxWaves}`, '#f43f5e');
       else if (rt.state === 'done') drawWorldLabel(rt.x, rt.y - 46, '🩸 Ritual Store (Click / [G])', '#fda4af');
+    });
+
+    // Timeless Legion Monoliths, Stasis Arena & Freed War Hoards
+    (runtime.leagues.legions || []).forEach(lg => {
+      if (lg.state === 'stasis') {
+        const lgG = ctx.createRadialGradient(lg.x, lg.y, lg.radius * 0.45, lg.x, lg.y, lg.radius);
+        lgG.addColorStop(0, 'rgba(107,33,168,0.06)'); lgG.addColorStop(1, 'rgba(245,158,11,0.28)');
+        ctx.fillStyle = lgG; ctx.beginPath(); ctx.arc(lg.x, lg.y, lg.radius, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.6; ctx.stroke();
+      }
+      if (lg.state !== 'done') {
+        if (lg.state === 'dormant') ctx.drawImage(SpriteBank.getGlow('#f59e0b', 0.50, 128), lg.x-64, lg.y-64);
+        const sp = SpriteBank.getProp('legion_monolith');
+        ctx.drawImage(sp, lg.x - sp.width/2, lg.y - sp.height/2);
+        if (lg.state === 'dormant') drawWorldLabel(lg.x, lg.y - 48, '⚔️ Timeless Monolith (Touch / [F])', '#fbbf24');
+        else if (lg.state === 'stasis') drawWorldLabel(lg.x, lg.y - 48, `⚔️ BREAKOUT ${Math.max(0, Math.ceil(lg.timer))}s (${lg.brokenCount}/${lg.totalSpawned})`, '#fde047');
+      }
+      (lg.hoards || []).forEach(h => {
+        if (h.opened) return;
+        ctx.drawImage(SpriteBank.getGlow('#fde047', 0.55, 112), h.x-56, h.y-56);
+        const hSp = SpriteBank.getProp('legion_hoard');
+        ctx.drawImage(hSp, h.x - hSp.width/2, h.y - hSp.height/2);
+        const rw = LEGION_REWARDS[h.rewardType] || LEGION_REWARDS.currency;
+        drawWorldLabel(h.x, h.y - 36, `${rw.icon} War Hoard (${rw.label})`, rw.color);
+      });
     });
   }
 
@@ -6684,13 +7138,15 @@ function render() {
     const isFloat = e.type==='bats' || e.type==='revenant' || e.type==='weaver' || e.isBoss;
     const bob = isFloat ? Math.sin(t*5.5 + e.id)*3.5 : Math.sin(t*8 + e.id)*1.8;
     const frame = e.type==='bats' ? (Math.floor(t*8 + e.id) % 2) : 0;
-    const sprite = e.isBoss ? SpriteBank.getBoss(e.biomeId || runtime.biome.id) : SpriteBank.getEnemy(e.type, frame);
-    const drawSize = e.isBoss ? 124 : Math.round(e.r * 3.15);
+    const sprite = e.isLegionHoard ? SpriteBank.getProp('legion_hoard') : (e.isBoss ? SpriteBank.getBoss(e.biomeId || runtime.biome.id) : SpriteBank.getEnemy(e.type, frame));
+    const drawSize = e.isBoss ? 124 : e.isLegionHoard ? 64 : Math.round(e.r * 3.15);
 
     ctx.save();
-    ctx.translate(e.x, e.y - (e.isBoss ? 12 : 4) + bob);
+    ctx.translate(e.x, e.y - (e.isBoss ? 12 : 4) + (e.inStasis ? 0 : bob));
     ctx.scale(facing, 1);
+    if (e.inStasis && !e.brokenOut) ctx.globalAlpha = 0.72;
     ctx.drawImage(sprite, -drawSize/2, -drawSize/2, drawSize, drawSize);
+    ctx.globalAlpha = 1;
     if (e.hitFlash > 0) {
       const flashSp = e.isBoss ? SpriteBank.getBossFlash(e.biomeId || runtime.biome.id) : SpriteBank.getEnemyFlash(e.type, frame);
       ctx.globalAlpha = Math.min(0.85, e.hitFlash * 8);
@@ -6698,6 +7154,20 @@ function render() {
       ctx.globalAlpha = 1;
     }
     ctx.restore();
+
+    if (e.inStasis) {
+      ctx.save();
+      ctx.strokeStyle = e.brokenOut ? '#fbbf24' : '#a855f7';
+      ctx.lineWidth = e.brokenOut ? 3 : 2;
+      ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 7, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+    if (e.rewardType && (e.isLegionSergeant || e.isLegionGeneral || e.isLegionHoard)) {
+      const rw = LEGION_REWARDS[e.rewardType] || LEGION_REWARDS.currency;
+      ctx.font = 'bold 14px Inter'; ctx.textAlign = 'center';
+      ctx.fillStyle = rw.color;
+      ctx.fillText(rw.icon, e.x, e.y - e.r - 30);
+    }
 
     // Subtle ailment status indicators
     if (e.burn > 0 || e.chill > 0 || e.shock > 0 || e.poison > 0) {
@@ -6851,6 +7321,51 @@ function drawLootTag(x, y, text, color, isDivine) {
   ctx.fillStyle = isDivine ? '#7c2d12' : color; ctx.fillText(text, x, y+1);
 }
 
+const MINIMAP_CUR_COLORS = {
+  divine:           { shape:'star',   color:'#fef08a', r:6 },
+  jeweller_perfect: { shape:'star',   color:'#fde047', r:6 },
+  coc_gem:          { shape:'star',   color:'#fb7185', r:6 },
+  exalted:          { shape:'circle', color:'#fb7185', r:4.5 },
+  jeweller_greater: { shape:'circle', color:'#60a5fa', r:4.2 },
+  uncut_gem:        { shape:'circle', color:'#38bdf8', r:4.0 },
+  chaos:            { shape:'circle', color:'#facc15', r:3.8 },
+  abyss_eye:        { shape:'circle', color:'#4ade80', r:3.8 },
+  breach_splinter:  { shape:'circle', color:'#c084fc', r:3.6 },
+  legion_splinter:  { shape:'circle', color:'#f59e0b', r:3.8 },
+  jeweller_lesser:  { shape:'circle', color:'#e2e8f0', r:3.6 },
+  alchemy:          { shape:'circle', color:'#fb923c', r:3.2 },
+  transmute:        { shape:'circle', color:'#93c5fd', r:3.0 }
+};
+
+function getMinimapLootMarker(l) {
+  if (!l || !passesLootFilter(l)) return null;
+  if (l.kind === 'currency') {
+    if (l.curId === 'gold') return null;
+    const spec = MINIMAP_CUR_COLORS[l.curId];
+    if (spec) return spec;
+    const c = CURRENCIES[l.curId];
+    if (!c) return null;
+    return c.tier >= 5 ? { shape:'star', color:c.beam || c.color, r:6 } : { shape:'circle', color:c.color, r:3.4 };
+  }
+  if (l.kind === 'item' && l.item) {
+    const it = l.item;
+    if (it.rarity === 'unique') {
+      const ut = it.utier ?? 2;
+      if (ut <= 1) return { shape:'star', color: ut === 0 ? '#fde047' : '#fb923c', r:6 };
+      return { shape:'circle', color:'#f97316', r:4.4 };
+    }
+    const lt = it.lootTier || 1;
+    if (it.rarity === 'rare') {
+      if (lt >= 5) return { shape:'star', color:'#f43f5e', r:6 };
+      if (lt === 4) return { shape:'circle', color:'#f59e0b', r:4.0 };
+      if (lt === 3) return { shape:'circle', color:'#a855f7', r:3.8 };
+      return { shape:'circle', color:'#facc15', r:3.2 };
+    }
+    if (it.rarity === 'magic' && lt >= 4) return { shape:'circle', color:'#60a5fa', r:3.0 };
+  }
+  return null;
+}
+
 function renderMinimap() {
   const mw = miniCanvas.width, mh = miniCanvas.height, sc = mw / runtime.mapW;
   miniCtx.fillStyle = '#06080e'; miniCtx.fillRect(0, 0, mw, mh);
@@ -6858,6 +7373,19 @@ function renderMinimap() {
   for (let y=0; y<runtime.mapH; y+=2) for (let x=0; x<runtime.mapW; x+=2)
     if (runtime.explored[y*runtime.mapW+x] && runtime.grid[y*runtime.mapW+x])
       miniCtx.fillRect(x*sc, y*sc, Math.max(1.6, sc*2), Math.max(1.6, sc*2));
+  const miniStars = [];
+  runtime.groundLoot.forEach(l => {
+    const m = getMinimapLootMarker(l);
+    if (!m) return;
+    const lx = (l.x/TILE_SIZE)*sc, ly = (l.y/TILE_SIZE)*sc;
+    if (m.shape === 'star') { miniStars.push({ x:lx, y:ly, color:m.color }); return; }
+    miniCtx.fillStyle = m.color;
+    miniCtx.beginPath(); miniCtx.arc(lx, ly, Math.max(1.8, m.r * 0.55), 0, Math.PI*2); miniCtx.fill();
+  });
+  if (miniStars.length) {
+    miniCtx.font = 'bold 9px Inter'; miniCtx.textAlign = 'center';
+    miniStars.forEach(s => { miniCtx.fillStyle = s.color; miniCtx.fillText('★', s.x, s.y + 3); });
+  }
   runtime.enemies.forEach(e => {
     if (e.isBoss || e.rarity==='rare') {
       miniCtx.fillStyle = e.isBoss ? '#ef4444' : '#facc15';
@@ -6868,6 +7396,7 @@ function renderMinimap() {
     runtime.leagues.breaches.forEach(b => { if (b.state!=='done') { miniCtx.fillStyle='#c084fc'; miniCtx.fillRect((b.x/TILE_SIZE)*sc-2,(b.y/TILE_SIZE)*sc-2,4,4); } });
     runtime.leagues.abysses.forEach(a => { if (a.state!=='done') { miniCtx.fillStyle='#4ade80'; miniCtx.fillRect((a.headX/TILE_SIZE)*sc-2,(a.headY/TILE_SIZE)*sc-2,4,4); } });
     runtime.leagues.rituals.forEach(r => { if (r.state!=='done') { miniCtx.fillStyle='#fb7185'; miniCtx.fillRect((r.x/TILE_SIZE)*sc-2,(r.y/TILE_SIZE)*sc-2,4,4); } });
+    (runtime.leagues.legions || []).forEach(l => { if (l.state!=='done') { miniCtx.fillStyle='#f59e0b'; miniCtx.fillRect((l.x/TILE_SIZE)*sc-2,(l.y/TILE_SIZE)*sc-2,4,4); } });
   }
   if (runtime.inAbyssDepths && runtime.depthsState) {
     [runtime.depthsState.entrancePortal, runtime.depthsState.exitPortal].filter(Boolean).forEach(pt => {
@@ -6916,12 +7445,25 @@ function renderTabOverlay() {
       if (x<runtime.mapW-1 && !runtime.grid[y*runtime.mapW+(x+1)]) ctx.fillRect(px+sc-1.3, py, 1.3, sc+0.5);
     }
   }
+  const tabStars = [];
   runtime.groundLoot.forEach(l => {
-    const high = (l.kind==='currency' && CURRENCIES[l.curId].tier>=3) || (l.kind==='item' && l.item.rarity==='unique');
-    if (!high) return;
-    ctx.fillStyle = l.kind==='item' ? '#fb923c' : '#fef08a'; ctx.font = 'bold 13px Inter'; ctx.textAlign = 'center';
-    ctx.fillText('★', ox+(l.x/TILE_SIZE)*sc, oy+(l.y/TILE_SIZE)*sc+4);
+    const m = getMinimapLootMarker(l);
+    if (!m) return;
+    const lx = ox + (l.x/TILE_SIZE)*sc, ly = oy + (l.y/TILE_SIZE)*sc;
+    if (lx < -16 || lx > cw + 16 || ly < -16 || ly > ch + 16) return;
+    if (m.shape === 'star') { tabStars.push({ x:lx, y:ly, color:m.color }); return; }
+    ctx.fillStyle = m.color;
+    ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(lx, ly, m.r, 0, Math.PI*2); ctx.fill(); ctx.stroke();
   });
+  if (tabStars.length) {
+    ctx.font = 'bold 14px Inter'; ctx.textAlign = 'center';
+    tabStars.forEach(s => {
+      ctx.fillStyle = 'rgba(0,0,0,0.85)'; ctx.fillText('★', s.x + 1, s.y + 5);
+      ctx.fillStyle = s.color; ctx.fillText('★', s.x, s.y + 4);
+    });
+  }
   runtime.enemies.forEach(e => {
     const tx = Math.floor(e.x/TILE_SIZE), ty = Math.floor(e.y/TILE_SIZE);
     if (e.isBoss) { ctx.font = '18px Inter'; ctx.textAlign = 'center'; ctx.fillText('💀', ox+(e.x/TILE_SIZE)*sc, oy+(e.y/TILE_SIZE)*sc+6); }
@@ -6934,6 +7476,7 @@ function renderTabOverlay() {
     runtime.leagues.breaches.forEach(b => { if (b.state!=='done') ctx.fillText('🟣', ox+(b.x/TILE_SIZE)*sc, oy+(b.y/TILE_SIZE)*sc+4); });
     runtime.leagues.abysses.forEach(a => { if (a.state!=='done') ctx.fillText('🟢', ox+(a.headX/TILE_SIZE)*sc, oy+(a.headY/TILE_SIZE)*sc+4); });
     runtime.leagues.rituals.forEach(r => { if (r.state!=='done') ctx.fillText('🩸', ox+(r.x/TILE_SIZE)*sc, oy+(r.y/TILE_SIZE)*sc+4); });
+    (runtime.leagues.legions || []).forEach(l => { if (l.state!=='done') ctx.fillText('⚔️', ox+(l.x/TILE_SIZE)*sc, oy+(l.y/TILE_SIZE)*sc+4); });
   }
   if (runtime.inAbyssDepths && runtime.depthsState) {
     ctx.font = '13px Inter'; ctx.textAlign = 'center';
@@ -7248,7 +7791,7 @@ function renderSkillsModal() {
               <div><div class="text-slate-400 text-[9px]">MANA / CD</div><b class="text-cyan-300">${m.manaCost} / ${m.effectiveCd.toFixed(2)}s</b></div>
             </div>
             <div class="flex gap-2">
-              <button onclick="unlockOrLevelSkill('${sid}')" ${(c.uncut_gem||0)<=0?'disabled':''} class="flex-1 arpg-btn rounded-lg py-1.5 text-xs font-bold text-cyan-200">⬆ Level Up (1 💠 Gem)</button>
+              <button onclick="unlockOrLevelSkill('${sid}')" ${(c.uncut_gem||0)<getSkillGemCost(state.unlockedSkills[sid]||1)?'disabled':''} class="flex-1 arpg-btn rounded-lg py-1.5 text-xs font-bold text-cyan-200">⬆ Level Up (${getSkillGemCost(state.unlockedSkills[sid]||1)} 💠 Gem${getSkillGemCost(state.unlockedSkills[sid]||1)>1?'s':''})</button>
               <button onclick="runtime.autoCast['${sid}']=!runtime.autoCast['${sid}'];updateHUD();renderSkillsModal()" class="arpg-btn rounded-lg px-3 py-1.5 text-xs font-bold ${isAuto?'text-emerald-300 border-emerald-400':'text-slate-300'}">${isAuto?'AUTO: ON':'AUTO: OFF'}</button>
             </div>` : '<div class="text-xs text-slate-400 italic py-2">Choose any unlocked skill from the dropdown above, or unlock new ones in the Skill Library tab.</div>'}
         </div>
@@ -7318,7 +7861,7 @@ function renderSkillsModal() {
         </div>
         <div class="flex gap-1">
           <button onclick="state.dashSkill='${d.id}';updateHUD();renderSkillsModal();saveGame()" class="flex-1 arpg-btn rounded py-1 text-[10.5px] font-bold ${sel?'text-emerald-300 border-emerald-400':'text-slate-200'}">${sel?'✓ Equipped':'Equip'}</button>
-          <button onclick="levelDashSkill('${d.id}')" ${(c.uncut_gem||0)<=0?'disabled':''} class="arpg-btn rounded px-2 py-1 text-[10.5px] font-bold text-cyan-300">⬆ 1💠</button>
+          <button onclick="levelDashSkill('${d.id}')" ${(c.uncut_gem||0)<getSkillGemCost(dLvl)?'disabled':''} class="arpg-btn rounded px-2 py-1 text-[10.5px] font-bold text-cyan-300">⬆ ${getSkillGemCost(dLvl)}💠</button>
         </div>
       </div>`;
     }).join('');
@@ -7347,7 +7890,7 @@ function renderSkillsModal() {
         </div>
         <div class="flex gap-1.5 mt-1">
           ${lvl > 0 ? `<button onclick="toggleAura('${au.id}')" ${canToggle?'':'disabled'} class="flex-1 arpg-btn rounded-lg py-1 text-[11px] font-bold ${active?'text-emerald-300 border-emerald-400':'text-slate-300'}">${active?'✓ ACTIVE':'OFF'}</button>` : ''}
-          <button onclick="unlockOrLevelAura('${au.id}')" ${(c.uncut_gem||0)<=0?'disabled':''} class="flex-1 arpg-btn rounded-lg py-1 text-[11px] font-semibold text-cyan-300">${lvl?'⬆ Level (1💠)':'✦ Unlock (1💠)'}</button>
+          <button onclick="unlockOrLevelAura('${au.id}')" ${(c.uncut_gem||0)<getSkillGemCost(lvl)?'disabled':''} class="flex-1 arpg-btn rounded-lg py-1 text-[11px] font-semibold text-cyan-300">${lvl?`⬆ Level (${getSkillGemCost(lvl)}💠)`:`✦ Unlock (${getSkillGemCost(0)}💠)`}</button>
         </div>
       </div>`;
     }).join('');
@@ -7378,8 +7921,8 @@ function renderSkillsModal() {
         <p class="text-[10.5px] text-slate-400 my-1.5 leading-snug">${sk.desc}</p>
       </div>
       <div class="flex gap-1.5 mt-1">
-        <button onclick="unlockOrLevelSkill('${sk.id}')" ${(c.uncut_gem||0)<=0?'disabled':''} class="flex-1 arpg-btn rounded-lg py-1 text-[11px] font-semibold ${lvl?'text-emerald-300':'text-cyan-300'}">
-          ${lvl ? '⬆ Level (1💠)' : '✦ Unlock (1💠)'}
+        <button onclick="unlockOrLevelSkill('${sk.id}')" ${(c.uncut_gem||0)<getSkillGemCost(lvl)?'disabled':''} class="flex-1 arpg-btn rounded-lg py-1 text-[11px] font-semibold ${lvl?'text-emerald-300':'text-cyan-300'}">
+          ${lvl ? `⬆ Level (${getSkillGemCost(lvl)}💠)` : `✦ Unlock (${getSkillGemCost(0)}💠)`}
         </button>
         ${lvl ? `<button onclick="equipSkillToSelectedSlot('${sk.id}')" class="arpg-btn rounded-lg px-2.5 py-1 text-[10.5px] font-bold text-amber-200">${equippedIdx >= 0 ? keys[equippedIdx] : `→ ${targetSlotName}`}</button>` : ''}
       </div>
@@ -7395,9 +7938,18 @@ function renderSkillsModal() {
   }
 }
 
+function getSkillGemCost(curLvl = 0) {
+  const lvl = Math.max(0, Math.floor(curLvl || 0));
+  if (lvl < 20) return 1;
+  if (lvl < 50) return 10;
+  return 100;
+}
+
 function unlockOrLevelSkill(sid) {
-  if ((state.currencies.uncut_gem || 0) <= 0) return;
-  state.currencies.uncut_gem--;
+  const curLvl = state.unlockedSkills[sid] || 0;
+  const cost = getSkillGemCost(curLvl);
+  if ((state.currencies.uncut_gem || 0) < cost) return false;
+  state.currencies.uncut_gem -= cost;
   if (!state.unlockedSkills[sid]) {
     state.unlockedSkills[sid] = 1;
     state.skillSupports[sid] = [];
@@ -7407,6 +7959,7 @@ function unlockOrLevelSkill(sid) {
   } else state.unlockedSkills[sid]++;
   audio.playDrop(3);
   updateHUD(); renderSkillsModal(); saveGame();
+  return true;
 }
 
 function addSkillSocket(sid) {
@@ -7421,8 +7974,10 @@ function addSkillSocket(sid) {
 }
 
 function unlockOrLevelAura(aid) {
-  if ((state.currencies.uncut_gem || 0) <= 0) return;
-  state.currencies.uncut_gem--;
+  const curLvl = (state.unlockedAuras && state.unlockedAuras[aid]) || 0;
+  const cost = getSkillGemCost(curLvl);
+  if ((state.currencies.uncut_gem || 0) < cost) return false;
+  state.currencies.uncut_gem -= cost;
   if (!state.unlockedAuras) state.unlockedAuras = {};
   if (!state.activeAuras) state.activeAuras = [];
   if (!state.unlockedAuras[aid]) {
@@ -7434,6 +7989,7 @@ function unlockOrLevelAura(aid) {
   }
   audio.playAuraToggle(true);
   updateHUD(); renderSkillsModal(); saveGame();
+  return true;
 }
 
 function toggleAura(aid) {
@@ -7454,12 +8010,15 @@ function toggleAura(aid) {
   updateHUD(); renderSkillsModal(); saveGame();
 }
 function levelDashSkill(dashId) {
-  if ((state.currencies.uncut_gem || 0) <= 0) return;
-  state.currencies.uncut_gem--;
   if (!state.dashLevels) state.dashLevels = {};
-  state.dashLevels[dashId] = (state.dashLevels[dashId] || 1) + 1;
+  const curLvl = state.dashLevels[dashId] || 1;
+  const cost = getSkillGemCost(curLvl);
+  if ((state.currencies.uncut_gem || 0) < cost) return false;
+  state.currencies.uncut_gem -= cost;
+  state.dashLevels[dashId] = curLvl + 1;
   audio.playDrop(3);
   updateHUD(); renderSkillsModal(); saveGame();
+  return true;
 }
 
 function bindHotbar(idx, sid) { state.hotbar[idx] = sid || null; updateHUD(); renderSkillsModal(); saveGame(); }
@@ -7569,6 +8128,7 @@ function craftItem(orb) {
   } else if (orb === 'divine') {
     if (it.rarity !== 'rare' && it.rarity !== 'unique') return false;
     state.currencies.divine--;
+    if (it.rarity === 'unique' && it.fx === 'mageblood') rollMagebloodLegacies(it);
     if (it.rarity === 'unique' && it.rollRanges) {
       Object.entries(it.rollRanges).forEach(([k, [mn, mx]]) => {
         it.stats[k] = mn + Math.floor(Math.random() * (mx - mn + 1));
@@ -7608,7 +8168,7 @@ function renderCraftBench() {
   const alchLabel = it.rarity === 'magic' ? '🟠 → Rare' : '🟠 Alch';
   const alchTip = it.rarity === 'magic' ? 'Upgrade Magic to Rare, keeping existing mods and adding +2 modifiers' : 'Upgrade Normal to Rare (4-5 mods)';
   const modListHtml = it.rarity === 'unique'
-    ? Object.entries(it.stats || {}).slice(0, 5).map(([k,v]) => `<div>• +${v} ${STAT_META[k]?.label || k}</div>`).join('')
+    ? (Object.entries(it.stats || {}).slice(0, 5).map(([k,v]) => `<div>• +${v} ${STAT_META[k]?.label || k}</div>`).join('') + (it.fx === 'mageblood' ? renderMagebloodLegacyHtml(it) : ''))
     : ([...(it.baseStat ? [it.baseStat] : []), ...(it.mods || [])]).map((m, mi) =>
         `<div class="${mi===0?'text-slate-200 font-semibold':'text-blue-200'}">• +${m.val} ${STAT_META[m.stat]?.label || m.stat} <span class="text-[9.5px] text-slate-500">(${m.min}–${m.max})</span></div>`
       ).join('');
@@ -7655,7 +8215,7 @@ function renderInvModal() {
   document.getElementById('charStatsBox').innerHTML = `
     <div>Life: <b class="text-red-300">${st.maxHp}</b> • ES: <b class="text-cyan-300">${st.maxEs}</b> • Mana: <b class="text-blue-300">${st.maxMp}</b></div>
     <div>Damage: <b class="text-amber-300">${st.dmg}</b> • Crit: <b class="text-yellow-300">${st.crit}% (${st.critMulti}%)</b></div>
-    <div>Cooldown Rec: <b class="text-rose-300">${Math.round(st.cdrMult*100)}%</b> • All Res: <b class="text-emerald-300">${st.res}%</b></div>
+    <div>Cooldown Rec: <b class="text-rose-300">${Math.round(st.cdrMult*100)}%</b> • All Res: <b class="text-emerald-300">${st.res}%${st.maxRes>75?` (Max ${st.maxRes}%)`:''}</b></div>
     <div>Proj: <b class="text-lime-300">+${st.extraProj} / Chain ${st.projChain} / Fork ${st.projFork}</b> • DoT: <b class="text-fuchsia-300">+${st.dotMulti}%</b></div>
     <div>On Kill: <b class="text-rose-300">+${st.lifeOnKill} HP</b> / <b class="text-sky-300">+${st.manaOnKill} MP</b> • Res Eff: <b class="text-purple-300">+${st.resEff}%</b></div>
     <div>IIQ: <b class="text-amber-200">+${st.iiq}%</b> • IIR: <b class="text-amber-200">+${st.iir}%</b> • Speed: <b class="text-cyan-200">${st.speed}</b></div>
@@ -7713,6 +8273,31 @@ function computeAffixTier(key, val, ilvl) {
   if (ratio >= 0.92) return 'T2';
   if (ratio >= 0.60) return 'T3';
   return 'T4';
+}
+
+function renderMagebloodLegacyHtml(it) {
+  if (!it || it.fx !== 'mageblood') return '';
+  normalizeItem(it);
+  const mb = getMagebloodSummary(it);
+  const rows = mb.legacies.map((id, idx) => {
+    const leg = MAGES_LEGACIES[id];
+    if (!leg) return '';
+    const isDup = mb.counts[id] > 1;
+    const isFirst = mb.legacies.indexOf(id) === idx;
+    const note = isDup ? (isFirst ? `<span class="text-amber-300 font-bold">×${mb.counts[id]} SCALED</span>` : `<span class="text-slate-400">(Dup → +${mb.dupPct}% All)</span>`) : '';
+    return `<div class="flex items-center justify-between gap-1.5 text-[10.5px] ${!isFirst?'opacity-75':''}">
+      <span style="color:${leg.color}">${leg.icon} <b>${leg.name}:</b> ${leg.desc}</span>${note}
+    </div>`;
+  }).join('');
+  return `<div class="poe-divider"></div>
+    <div class="space-y-0.5 bg-amber-950/25 border border-amber-500/35 rounded p-1.5">
+      <div class="flex justify-between text-[9.5px] font-bold text-amber-300 uppercase">
+        <span>Mage's Legacies (4 Slots)</span>
+        <span>${mb.dupCount} Dup → ×${mb.effectMult.toFixed(2)} Effect</span>
+      </div>
+      ${rows}
+      <div class="text-[10px] text-amber-200 font-semibold pt-0.5">All Mage's Legacies have ${mb.dupPct}% increased effect per duplicate</div>
+    </div>`;
 }
 
 function renderItemCardHtml(it, opts = {}) {
@@ -7784,6 +8369,7 @@ function renderItemCardHtml(it, opts = {}) {
     </div>
     <div class="p-2.5 text-[11px] space-y-1">
       ${affixRows || '<div class="text-slate-500 italic">No explicit modifiers</div>'}
+      ${it.fx === 'mageblood' ? renderMagebloodLegacyHtml(it) : ''}
       ${it.affix ? `<div class="poe-divider"></div><div class="text-orange-300 font-semibold text-[11px]">★ ${it.affix}</div>` : ''}
       ${flavor ? `<div class="poe-divider"></div><div class="poe-flavor">${flavor}</div>` : ''}
       ${deltaHtml}
@@ -8253,9 +8839,12 @@ function getLeagueBonuses(activePetIds = null) {
     abyssDensity:0, abyssXp:0, abyssPits:0, abyssTroveRolls:0, abyssEyeBonus:0, extraAbysses:0,
     abyssJewelBonus:0, abyssSpire:false, abyssGemTrove:false, abyssApex:false,
     ritualTribute:0, ritualPack:0, ritualDiscount:0, ritualFreeRerolls:0, extraRituals:0,
-    ritualSlots:0, ritualBoss:false, ritualHighTier:false, ritualApex:false
+    ritualSlots:0, ritualBoss:false, ritualHighTier:false, ritualApex:false,
+    legionDensity:0, legionDur:0, legionBreakMult:0, legionSplinter:0, legionIir:0,
+    legionHoards:0, legionExtraReward:0, extraLegions:0, legionSergeants:0,
+    legionGeneral:false, legionTierBoost:0, legionIiq:0, legionApex:false
   };
-  ['breach','abyss','ritual'].forEach(lk => {
+  ['breach','abyss','ritual','legion'].forEach(lk => {
     const alloc = state?.leagueTrees?.[lk] || [];
     (LEAGUE_TREES[lk] || []).forEach(n => {
       if (!alloc.includes(n.id) || !n.mod) return;
@@ -8305,16 +8894,214 @@ function spawnLeagueMob(x, y, mobType, rarity, tags = {}) {
   return mob;
 }
 
+function recordLeagueQuestProgress(leagueKey, statKey, val = 1, mode = 'add') {
+  if (!state || !LEAGUE_QUESTS[leagueKey]) return 0;
+  if (!state.leagueStats) state.leagueStats = createDefaultLeagueStats();
+  if (!Array.isArray(state.completedLeagueQuests)) state.completedLeagueQuests = [];
+  if (!state.leaguePoints) state.leaguePoints = { breach:1, abyss:1, ritual:1, legion:1 };
+  if (!state.leagueTrees) state.leagueTrees = { breach:[], abyss:[], ritual:[], legion:[] };
+
+  const prev = Number(state.leagueStats[statKey] || 0);
+  state.leagueStats[statKey] = mode === 'max' ? Math.max(prev, Number(val) || 0) : (prev + (Number(val) || 0));
+
+  let newlyDone = 0;
+  const maxTotal = (LEAGUE_TREES[leagueKey] || []).length;
+  const spent = (state.leagueTrees[leagueKey] || []).length;
+  LEAGUE_QUESTS[leagueKey].forEach(q => {
+    if (state.completedLeagueQuests.includes(q.id)) return;
+    if ((state.leagueStats[q.stat] || 0) >= q.target) {
+      state.completedLeagueQuests.push(q.id);
+      newlyDone++;
+      if (spent + (state.leaguePoints[leagueKey] || 0) < maxTotal) {
+        state.leaguePoints[leagueKey] = (state.leaguePoints[leagueKey] || 0) + 1;
+      }
+      audio?.playDrop?.(4);
+      showLootBanner(`🏆 QUEST COMPLETE: ${q.title} (+1 ${leagueKey.toUpperCase()} Point [L])`, 'text-amber-300');
+    }
+  });
+  return newlyDone;
+}
+
 function awardLeaguePoint(leagueKey, label) {
-  if (!state.leagueProgress) state.leagueProgress = { breach:0, abyss:0, ritual:0 };
-  if (!state.leaguePoints) state.leaguePoints = { breach:1, abyss:1, ritual:1 };
+  if (!state.leagueProgress) state.leagueProgress = { breach:0, abyss:0, ritual:0, legion:0 };
+  if (!state.leaguePoints) state.leaguePoints = { breach:1, abyss:1, ritual:1, legion:1 };
   state.leagueProgress[leagueKey] = (state.leagueProgress[leagueKey] || 0) + 1;
-  const spent = (state.leagueTrees?.[leagueKey] || []).length;
-  const maxTotal = LEAGUE_TREES[leagueKey].length;
-  if (spent + state.leaguePoints[leagueKey] < maxTotal) {
-    state.leaguePoints[leagueKey]++;
-    showLootBanner(`${label} (+1 ${leagueKey.toUpperCase()} Tree Point [L])`, 'text-fuchsia-300');
+  showLootBanner(label, 'text-fuchsia-300');
+}
+
+function dropLegionReward(x, y, rewardType = 'currency', opts = {}) {
+  const dropMult = Math.max(1, Math.round(opts.dropMult || 1));
+  const pets = opts.petIds || [];
+  const lb = typeof getLeagueBonuses === 'function' ? getLeagueBonuses(pets) : {};
+  const tierBoost = (lb.legionTierBoost || 0) + (opts.tierBoost || 0);
+  const rolls = 1 + (lb.legionExtraReward || 0);
+
+  for (let i = 0; i < rolls; i++) {
+    const ox = x + (Math.random() - 0.5) * 38, oy = y + (Math.random() - 0.5) * 38;
+    if (rewardType === 'splinter') {
+      const amt = (2 + Math.floor(Math.random() * 3)) * dropMult;
+      audio?.playDrop?.(CURRENCIES.legion_splinter.tier);
+      runtime.groundLoot.push({ kind:'currency', curId:'legion_splinter', amt, x, y, tx:ox, ty:oy, t:0 });
+      recordDropFeed({ kind:'currency', curId:'legion_splinter', amt });
+    } else if (rewardType === 'gem') {
+      const cid = Math.random() < 0.025 ? 'coc_gem' : 'uncut_gem';
+      if (cid === 'coc_gem') triggerDivineAlert('👑 [LEGION GEM] CAST ON CRIT SUPPORT! 👑', 'text-yellow-300');
+      audio?.playDrop?.(CURRENCIES[cid].tier, cid === 'coc_gem' ? 0 : null);
+      runtime.groundLoot.push({ kind:'currency', curId:cid, amt:dropMult, x, y, tx:ox, ty:oy, t:0 });
+      recordDropFeed({ kind:'currency', curId:cid, amt:dropMult });
+    } else if (rewardType === 'jeweller') {
+      const jr = Math.random();
+      const cid = jr < 0.02 ? 'jeweller_perfect' : jr < 0.16 ? 'jeweller_greater' : 'jeweller_lesser';
+      if (cid === 'jeweller_perfect') triggerDivineAlert("💎 [LEGION] PERFECT JEWELLER'S ORB!", 'text-yellow-200');
+      audio?.playDrop?.(CURRENCIES[cid].tier);
+      runtime.groundLoot.push({ kind:'currency', curId:cid, amt:dropMult, x, y, tx:ox, ty:oy, t:0 });
+      recordDropFeed({ kind:'currency', curId:cid, amt:dropMult });
+    } else if (rewardType === 'unique') {
+      dropLootAt(x, y, 2.4, { source:'legion', rarity:'unique', tierBoost: tierBoost + 0.5, petIds: pets, dropMult });
+      for (let d = 0; d < dropMult; d++) {
+        const it = makeItem(null, 'unique', runtime.monsterLevel + 1, tierBoost + 0.4);
+        const ut = UNIQUE_TIERS[it.utier ?? 3];
+        audio?.playDrop?.(ut.id <= 1 ? 5 : 3, it.utier);
+        if (it.utier === 0) triggerDivineAlert(`👑 [LEGION T0 UNIQUE] ${it.name}!`, 'text-yellow-300');
+        runtime.groundLoot.push({ kind:'item', item:it, x, y, tx:ox + d*12, ty:oy + d*10, t:0 });
+        recordDropFeed({ kind:'item', item:it });
+      }
+    } else if (rewardType === 'armor') {
+      dropLootAt(x, y, 2.2, { source:'legion', rarity:'rare', tierBoost: tierBoost + 0.35, petIds: pets, dropMult });
+    } else {
+      const cr = Math.random();
+      const cid = cr < (lb.legionApex ? 0.08 : 0.03) ? 'divine' : cr < 0.34 ? 'exalted' : cr < 0.72 ? 'chaos' : 'alchemy';
+      if (cid === 'divine') { audio?.playDivineDrop?.(); triggerDivineAlert('✦ [LEGION] DIVINE ORB DROPPED! ✦', 'text-amber-100'); }
+      else if (shouldPlayCurrencySound(cid)) audio?.playDrop?.(CURRENCIES[cid].tier);
+      runtime.groundLoot.push({ kind:'currency', curId:cid, amt:dropMult, x, y, tx:ox, ty:oy, t:0 });
+      recordDropFeed({ kind:'currency', curId:cid, amt:dropMult });
+    }
   }
+}
+
+function activateLegionMonolith(lg) {
+  if (!lg || lg.state !== 'dormant') return false;
+  const proc = (typeof rollLeagueDropProc === 'function') ? rollLeagueDropProc('legion', lg.x, lg.y) : { mult: 1, pets: [] };
+  lg.blessedPets = proc.pets;
+  lg.dropMult = proc.mult;
+  const lgLb = getLeagueBonuses(lg.blessedPets);
+  const dur = 13 + (lgLb.legionDur || 0);
+  lg.state = 'stasis';
+  lg.timer = dur;
+  lg.maxTimer = dur;
+
+  const rewardPool = ['currency', 'unique', 'gem', 'jeweller', 'splinter', 'armor'];
+  const soldierCnt = Math.round(24 * (1 + (lgLb.legionDensity || 0)));
+  const sgtTarget = Math.min(soldierCnt, 3 + (lgLb.legionSergeants || 0));
+  const breakDiv = 1 + (lgLb.legionBreakMult || 0);
+  let spawnedCount = 0;
+
+  for (let k = 0; k < soldierCnt; k++) {
+    const faction = k % 2 === 0 ? 'karui' : 'templar';
+    const baseAng = faction === 'karui' ? 0 : Math.PI;
+    const ang = baseAng + (Math.random() - 0.5) * Math.PI * 0.88;
+    const dist = 68 + Math.random() * (lg.radius * 0.78);
+    let sx = lg.x + Math.cos(ang) * dist, sy = lg.y + Math.sin(ang) * dist;
+    if (!isWalkable(sx, sy)) {
+      const alt = Math.random() * Math.PI * 2;
+      sx = lg.x + Math.cos(alt) * 75; sy = lg.y + Math.sin(alt) * 75;
+    }
+    if (!isWalkable(sx, sy)) { sx = lg.x; sy = lg.y; }
+    const isSgt = k < sgtTarget;
+    const rar = isSgt ? 'rare' : (k < sgtTarget + Math.floor(soldierCnt * 0.30) ? 'magic' : 'normal');
+    const mt = faction === 'karui' ? (k % 3 === 0 ? 'juggernaut' : 'vanguard') : (k % 3 === 0 ? 'archer' : 'cultist');
+    const rewardType = isSgt ? rewardPool[k % rewardPool.length] : null;
+    const rw = rewardType ? LEGION_REWARDS[rewardType] : null;
+    const mob = spawnLeagueMob(sx, sy, mt, rar, {
+      isLegion: true,
+      legionId: lg.id,
+      legionFaction: faction,
+      inStasis: true,
+      brokenOut: false,
+      isLegionSergeant: isSgt,
+      rewardType,
+      customName: isSgt ? `Legion Sergeant (${rw?.label || 'Reward'})` : undefined
+    });
+    const stasisHp = Math.max(10, Math.round((mob.maxHp * (isSgt ? 0.55 : 0.35)) / breakDiv));
+    mob.stasisHp = stasisHp;
+    mob.maxStasisHp = stasisHp;
+    spawnedCount++;
+  }
+
+  // Stationary War Hoards in stasis
+  const hoardCnt = 2 + (lgLb.legionHoards || 0);
+  for (let h = 0; h < hoardCnt; h++) {
+    const ang = (h / hoardCnt) * Math.PI * 2 + 0.45;
+    const dist = 115 + Math.random() * (lg.radius * 0.60);
+    let hx = lg.x + Math.cos(ang) * dist, hy = lg.y + Math.sin(ang) * dist;
+    if (!isWalkable(hx, hy)) { hx = lg.x + Math.cos(ang) * 70; hy = lg.y + Math.sin(ang) * 70; }
+    if (!isWalkable(hx, hy)) { hx = lg.x; hy = lg.y; }
+    const rType = rewardPool[(h * 2 + 1) % rewardPool.length];
+    const hMob = spawnLeagueMob(hx, hy, 'golem', 'normal', {
+      isLegion: true,
+      legionId: lg.id,
+      isLegionHoard: true,
+      inStasis: true,
+      brokenOut: false,
+      rewardType: rType,
+      mods: [],
+      customName: `War Hoard (${(LEGION_REWARDS[rType] || LEGION_REWARDS.currency).label})`
+    });
+    const hStasis = Math.max(12, Math.round((hMob.maxHp * 0.45) / breakDiv));
+    hMob.stasisHp = hStasis;
+    hMob.maxStasisHp = hStasis;
+    hMob.r = 18;
+    spawnedCount++;
+  }
+
+  // Optional Timeless General Boss
+  if (lgLb.legionGeneral || Math.random() < 0.28) {
+    const gAng = Math.random() * Math.PI * 2;
+    let gx = lg.x + Math.cos(gAng) * 185, gy = lg.y + Math.sin(gAng) * 185;
+    if (!isWalkable(gx, gy)) { gx = lg.x; gy = lg.y; }
+    const genName = Math.random() < 0.5 ? 'General Marceus Lioneye' : 'Viper Napuatzi';
+    const gMob = spawnLeagueMob(gx, gy, 'juggernaut', 'rare', {
+      isLegion: true,
+      legionId: lg.id,
+      legionFaction: 'templar',
+      isLegionGeneral: true,
+      isLeagueBoss: true,
+      inStasis: true,
+      brokenOut: false,
+      rewardType: Math.random() < 0.5 ? 'unique' : 'currency',
+      customName: genName
+    });
+    const gStasis = Math.max(30, Math.round((gMob.maxHp * 0.35) / breakDiv));
+    gMob.stasisHp = gStasis;
+    gMob.maxStasisHp = gStasis;
+    spawnedCount++;
+  }
+
+  lg.totalSpawned = spawnedCount;
+  recordLeagueQuestProgress('legion', 'legionOpened', 1);
+  audio.playRitualBell();
+  showLootBanner(
+    lg.dropMult > 1 ? `⚔️ TIMELESS MONOLITH SHATTERED! (${lg.dropMult}× ALL DROPS! Break Foes Out!)` : '⚔️ TIMELESS MONOLITH AWAKENED! Break Frozen Armies & Hoards!',
+    'text-amber-300'
+  );
+  updateHUD(); saveGame();
+  return true;
+}
+
+function openLegionHoard(lg, h) {
+  if (!h || h.opened) return false;
+  h.opened = true;
+  const pets = lg?.blessedPets || [];
+  const dropMult = Math.max(1, lg?.dropMult || 1);
+  dropLegionReward(h.x, h.y, h.rewardType || 'currency', { petIds: pets, dropMult, tierBoost: 0.25 });
+  const spl = (2 + Math.floor(Math.random() * 3)) * dropMult;
+  audio?.playDrop?.(CURRENCIES.legion_splinter.tier);
+  runtime.groundLoot.push({ kind:'currency', curId:'legion_splinter', amt:spl, x:h.x, y:h.y, tx:h.x + 20, ty:h.y + 14, t:0 });
+  recordDropFeed({ kind:'currency', curId:'legion_splinter', amt:spl });
+  runtime.effects.push({ type:'slam', x:h.x, y:h.y, r:85, life:0.32, maxLife:0.32, color:'#fbbf24' });
+  recordLeagueQuestProgress('legion', 'legionHoards', 1);
+  updateHUD(); saveGame();
+  return true;
 }
 
 function onLeagueEnemyKilled(e) {
@@ -8329,6 +9116,11 @@ function onLeagueEnemyKilled(e) {
         br.timer = Math.min(maxRemain, br.timer + ext);
       }
     }
+    recordLeagueQuestProgress('breach', 'breachKills', 1);
+    if (e.isLeagueBoss) recordLeagueQuestProgress('breach', 'breachBosses', 1);
+  }
+  if (e.isAbyss && !e.isAbyssBoss) {
+    recordLeagueQuestProgress('abyss', 'abyssKills', 1);
   }
   if (e.ritualGuardId) {
     const rt = runtime.leagues.rituals.find(r => r.id === e.ritualGuardId);
@@ -8347,8 +9139,21 @@ function onLeagueEnemyKilled(e) {
     const dropMult = Math.max(1, rt?.dropMult || 1);
     const trib = Math.round(tribBase * (1 + rtLb.ritualTribute)) * dropMult;
     runtime.ritual.tribute += trib;
+    recordLeagueQuestProgress('ritual', 'ritualKills', 1);
+    recordLeagueQuestProgress('ritual', 'ritualTotalTribute', trib);
     spawnFloater(e.x, e.y - 18, `+${trib} 🩸${dropMult>1?` (${dropMult}×!)`:''}`, '#fb7185', dropMult >= 3);
     updateHUD();
+  }
+  if (e.isLegion && e.legionId) {
+    const lg = (runtime.leagues?.legions || []).find(l => l.id === e.legionId);
+    if (lg) {
+      lg.kills = (lg.kills || 0) + 1;
+      if (e.rewardType) {
+        dropLegionReward(e.x, e.y, e.rewardType, { petIds: lg.blessedPets || [], dropMult: lg.dropMult || 1, tierBoost: e.isLegionGeneral ? 0.6 : 0 });
+      }
+    }
+    recordLeagueQuestProgress('legion', 'legionKills', 1);
+    if (e.isLegionGeneral) recordLeagueQuestProgress('legion', 'legionGenerals', 1);
   }
   if (e.isAbyssBoss && runtime.inAbyssDepths && runtime.depthsState && !runtime.depthsState.bossKilled) {
     runtime.depthsState.bossKilled = true;
@@ -8365,12 +9170,15 @@ function onLeagueEnemyKilled(e) {
     runtime.groundLoot.push({ kind:'currency', curId:'abyss_eye', amt:eyeAmt, x:e.x, y:e.y, tx:e.x-28, ty:e.y+18, t:0 });
     recordDropFeed({ kind:'currency', curId:'abyss_eye', amt:eyeAmt });
     const lr = Math.random();
-    const gemCid = lr < 0.03 ? 'jeweller_perfect' : lr < 0.15 ? 'jeweller_greater' : lr < 0.52 ? 'uncut_gem' : 'exalted';
+    const gemCid = lr < 0.015 ? 'jeweller_perfect' : lr < 0.09 ? 'jeweller_greater' : lr < 0.50 ? 'uncut_gem' : 'exalted';
     audio.playDrop(CURRENCIES[gemCid].tier);
     runtime.groundLoot.push({ kind:'currency', curId:gemCid, amt:dropMult, x:e.x, y:e.y, tx:e.x+28, ty:e.y+18, t:0 });
     recordDropFeed({ kind:'currency', curId:gemCid, amt:dropMult });
     ds.exitPortal = { x: e.x, y: e.y };
     runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:175, life:0.55, maxLife:0.55, color:'#34d399' });
+    recordLeagueQuestProgress('abyss', 'abyssKills', 1);
+    recordLeagueQuestProgress('abyss', 'abyssLiches', 1);
+    recordLeagueQuestProgress('abyss', 'abyssMaxTier', runtime.mapTier || 1, 'max');
     awardLeaguePoint('abyss', `💀 ABYSSAL LICH SLAIN!${dropMult>1?` (${dropMult}× HOARD!)`:''}`);
     showLootBanner('🌀 RETURN PORTAL OPENED! Press [F] or [T] to Return to Map!', 'text-cyan-300');
     saveGame();
@@ -8407,6 +9215,8 @@ function tryActivateRitualNearby() {
   }
   const abPortal = runtime.leagues?.abysses?.find(a => a.depthsPortal && !a.depthsPortal.entered && Math.hypot(a.depthsPortal.x - p.x, a.depthsPortal.y - p.y) < 125);
   if (abPortal) return enterAbyssalDepths(abPortal);
+  const lgDormant = (runtime.leagues?.legions || []).find(l => l.state === 'dormant' && Math.hypot(l.x - p.x, l.y - p.y) < 120);
+  if (lgDormant) return activateLegionMonolith(lgDormant);
   if (runtime.ritual.activeAltarId) return false;
   const rt = runtime.leagues.rituals.find(r => r.state === 'ready' && Math.hypot(r.x - p.x, r.y - p.y) < 110);
   return activateRitualAltar(rt);
@@ -8426,14 +9236,16 @@ function openAbyssTrove(ab) {
   runtime.groundLoot.push({ kind:'currency', curId:'abyss_eye', amt:eyeAmt, x:ab.trove.x, y:ab.trove.y, tx:ab.trove.x-22, ty:ab.trove.y+16, t:0 });
   recordDropFeed({ kind:'currency', curId:'abyss_eye', amt:eyeAmt });
   const tr = Math.random();
-  const perfC = lb.abyssJewelBonus ? 0.015 : 0.004;
-  const greatC = perfC + (lb.abyssJewelBonus ? 0.10 : 0.045);
+  const perfC = lb.abyssJewelBonus ? 0.009 : 0.0025;
+  const greatC = perfC + (lb.abyssJewelBonus ? 0.06 : 0.028);
   const gemC = greatC + (lb.abyssGemTrove ? 0.62 : 0.34);
   const cid = tr < perfC ? 'jeweller_perfect' : tr < greatC ? 'jeweller_greater' : tr < gemC ? 'uncut_gem' : (tr < gemC + 0.25 ? 'jeweller_lesser' : (tr < 0.78 ? 'chaos' : 'exalted'));
   audio.playDrop(CURRENCIES[cid].tier);
   runtime.groundLoot.push({ kind:'currency', curId:cid, amt:dropMult, x:ab.trove.x, y:ab.trove.y, tx:ab.trove.x+24, ty:ab.trove.y+12, t:0 });
   recordDropFeed({ kind:'currency', curId:cid, amt:dropMult });
   runtime.effects.push({ type:'slam', x:ab.trove.x, y:ab.trove.y, r:120, life:0.4, maxLife:0.4, color:'#a3e635' });
+  recordLeagueQuestProgress('abyss', 'abyssTroves', 1);
+  recordLeagueQuestProgress('abyss', 'abyssMaxTier', runtime.mapTier || 1, 'max');
   awardLeaguePoint('abyss', `🟢 ABYSSAL TROVE OPENED!${dropMult>1?` (${dropMult}× LOOT!)`:''}`);
   saveGame();
 }
@@ -8487,7 +9299,7 @@ function enterAbyssalDepths(ab) {
   runtime.enemies = []; runtime.projectiles = []; runtime.enemyProjs = [];
   runtime.hazards = []; runtime.effects = []; runtime.particles = [];
   runtime.groundLoot = []; runtime.props = []; runtime.portalPos = null; runtime.targetEnemy = null;
-  runtime.leagues = { breaches:[], abysses:[], rituals:[] };
+  runtime.leagues = { breaches:[], abysses:[], rituals:[], legions:[] };
 
   const chambers = [
     { x:4,  y:4,  w:9,  h:9,  cx:8,  cy:8  },
@@ -8550,6 +9362,7 @@ function enterAbyssalDepths(ab) {
   runtime.totalMapMobs = runtime.enemies.length;
   document.getElementById('zoneTitle').textContent = `Abyssal Depths (Subrealm • T${runtime.mapTier})`;
   document.getElementById('zoneSub').textContent = `Monster Lv. ${runtime.monsterLevel} • Slay the Abyssal Lich • [T] Return`;
+  recordLeagueQuestProgress('abyss', 'abyssDepths', 1);
   audio.playAbyssCrack();
   showLootBanner(`🟢 ENTERED ABYSSAL DEPTHS!${dropMult>1?` (${dropMult}× DROPS!)`:''}`, 'text-emerald-300');
   if (typeof Engine3D !== 'undefined' && Engine3D.active) Engine3D.rebuildLevel();
@@ -8613,6 +9426,7 @@ function updateLeagues(dt) {
       if (Math.hypot(p.x - br.x, p.y - br.y) < 48) {
         br.state = 'open';
         br.elapsed = 0;
+        recordLeagueQuestProgress('breach', 'breachOpened', 1);
         const proc = (typeof rollLeagueDropProc === 'function') ? rollLeagueDropProc('breach', br.x, br.y) : { mult: 1, pets: [] };
         br.blessedPets = proc.pets;
         br.dropMult = proc.mult;
@@ -8687,6 +9501,7 @@ function updateLeagues(dt) {
       br.hands.forEach(h => {
         if (!h.opened && Math.hypot(p.x - h.x, p.y - h.y) < 42) {
           h.opened = true;
+          recordLeagueQuestProgress('breach', 'breachHands', 1);
           dropLootAt(h.x, h.y, 1.5, { source:'breach', rarity:'magic', petIds: br.blessedPets || [], dropMult: br.dropMult || 1 });
         }
       });
@@ -8698,6 +9513,8 @@ function updateLeagues(dt) {
         const splinters = Math.max(1, Math.round((1 + br.kills / 22) * (1 + (brLb.breachSplinter || 0)))) * dup;
         state.currencies.breach_splinter = (state.currencies.breach_splinter || 0) + splinters;
         recordDropFeed({ kind:'currency', curId:'breach_splinter', amt:splinters });
+        recordLeagueQuestProgress('breach', 'breachCompleted', 1);
+        recordLeagueQuestProgress('breach', 'breachMaxTier', runtime.mapTier || 1, 'max');
         awardLeaguePoint('breach', `🟣 BREACH CLOSED (+${splinters} Splinters${dup>1?` • ${dup}× PET!`:''})`);
         updateHUD(); saveGame();
       }
@@ -8839,11 +9656,75 @@ function updateLeagues(dt) {
           runtime.ritual.activeAltarId = null;
           runtime.ritual.completed++;
           rollRitualOfferings();
+          recordLeagueQuestProgress('ritual', 'ritualCompleted', 1);
+          recordLeagueQuestProgress('ritual', 'ritualMaxTier', runtime.mapTier || 1, 'max');
           awardLeaguePoint('ritual', '🩸 RITUAL COMPLETE! Press [G] for Favors');
           updateHUD(); saveGame();
         }
       }
       hudMsg = `🩸 Blood Ritual Wave ${rt.wave}/${rt.maxWaves} • Tribute: ${runtime.ritual.tribute}`;
+    }
+  }
+
+  // 4) LEGION (Timeless Monolith Stasis Breakout -> Awakened Army Combat & War Hoards)
+  for (const lg of (runtime.leagues.legions || [])) {
+    if (lg.state === 'dormant') {
+      if (Math.hypot(p.x - lg.x, p.y - lg.y) < 54) activateLegionMonolith(lg);
+    } else if (lg.state === 'stasis') {
+      lg.timer = Math.max(0, lg.timer - dt);
+      hudMsg = `⚔️ Legion Stasis: ${Math.ceil(lg.timer)}s • Broken Out: ${lg.brokenCount}/${lg.totalSpawned}${(lg.dropMult||1)>1?` • ${lg.dropMult}× DROPS`:''}`;
+      if (lg.timer <= 0) {
+        lg.state = 'combat';
+        let releasedMobs = 0;
+        for (const e of runtime.enemies) {
+          if (!e.isLegion || e.legionId !== lg.id) continue;
+          if (!e.brokenOut) {
+            e.dead = true; // Never broken out: fades back into timeless stasis
+            continue;
+          }
+          if (e.isLegionHoard) {
+            lg.hoards.push({ id: e.id, x: e.x, y: e.y, rewardType: e.rewardType || 'currency', opened: false });
+            e.dead = true;
+            continue;
+          }
+          e.inStasis = false;
+          releasedMobs++;
+        }
+        audio?.playBreachOpen?.();
+        showLootBanner(
+          releasedMobs > 0 || lg.hoards.length > 0
+            ? `⚔️ STASIS SHATTERED! ${releasedMobs} Warriors Awakened • ${lg.hoards.length} War Hoards Freed!`
+            : '⚔️ Timeless Stasis Expired (Break out foes faster next time!)',
+          'text-amber-300'
+        );
+        if (releasedMobs === 0) {
+          lg.state = 'done';
+          recordLeagueQuestProgress('legion', 'legionCompleted', 1);
+          recordLeagueQuestProgress('legion', 'legionMaxTier', runtime.mapTier || 1, 'max');
+          awardLeaguePoint('legion', '⚔️ LEGION ENCOUNTER CLEARED!');
+          updateHUD(); saveGame();
+        }
+      }
+    } else if (lg.state === 'combat') {
+      const alive = runtime.enemies.filter(e => !e.dead && e.isLegion && e.legionId === lg.id && !e.inStasis).length;
+      hudMsg = `⚔️ Legion Combat: ${alive} Awakened Left • Hoards: ${(lg.hoards||[]).filter(h=>!h.opened).length}`;
+      if (alive === 0) {
+        lg.state = 'done';
+        const lgLb = getLeagueBonuses(lg.blessedPets || []);
+        const dup = Math.max(1, lg.dropMult || 1);
+        const spl = Math.max(1, Math.round((2 + (lg.kills || 0) / 14) * (1 + (lgLb.legionSplinter || 0)))) * dup;
+        state.currencies.legion_splinter = (state.currencies.legion_splinter || 0) + spl;
+        recordDropFeed({ kind:'currency', curId:'legion_splinter', amt:spl });
+        recordLeagueQuestProgress('legion', 'legionCompleted', 1);
+        recordLeagueQuestProgress('legion', 'legionMaxTier', runtime.mapTier || 1, 'max');
+        awardLeaguePoint('legion', `⚔️ LEGION CLEARED (+${spl} Timeless Splinters${dup>1?` • ${dup}× PET!`:''})`);
+        updateHUD(); saveGame();
+      }
+    }
+    if (lg.state === 'combat' || lg.state === 'done') {
+      (lg.hoards || []).forEach(h => {
+        if (!h.opened && Math.hypot(p.x - h.x, p.y - h.y) < 50) openLegionHoard(lg, h);
+      });
     }
   }
 
@@ -8909,8 +9790,8 @@ function rollRitualOfferings() {
       let curId = ['transmute','alchemy','chaos','chaos','jeweller_lesser'][Math.floor(Math.random() * 5)];
       if (Math.random() < 0.18) curId = 'uncut_gem';
       if (hr < (lb.ritualApex ? 0.012 : 0.004)) curId = 'coc_gem';
-      else if (hr < (lb.ritualHighTier ? 0.085 : 0.035)) curId = Math.random() < 0.88 ? 'divine' : 'jeweller_perfect';
-      else if (hr < (lb.ritualHighTier ? 0.22 : 0.11)) curId = Math.random() < 0.84 ? 'exalted' : 'jeweller_greater';
+      else if (hr < (lb.ritualHighTier ? 0.085 : 0.035)) curId = Math.random() < 0.93 ? 'divine' : 'jeweller_perfect';
+      else if (hr < (lb.ritualHighTier ? 0.22 : 0.11)) curId = Math.random() < 0.90 ? 'exalted' : 'jeweller_greater';
       const cur = CURRENCIES[curId];
       const baseCost = curId === 'coc_gem' ? 5400 : cur.tier >= 5 ? 3900 : curId === 'exalted' ? 1850 : curId === 'jeweller_greater' ? 1450 : cur.tier >= 3 ? 620 : 340;
       offers.push({ kind:'currency', curId, amt:1, cost: Math.round(baseCost * disc) });
@@ -9005,6 +9886,7 @@ function buyRitualOffer(idx) {
     });
   }
   runtime.ritual.offerings.splice(idx, 1);
+  recordLeagueQuestProgress('ritual', 'ritualPurchases', 1);
   hideTooltip(); updateHUD(); renderRitualModal(); saveGame();
 }
 
@@ -9053,7 +9935,7 @@ function renderAtlasModal() {
   document.getElementById('leaguePtsVal').textContent = pts;
   document.getElementById('leagueClearVal').textContent = (state.leagueProgress && state.leagueProgress[lk]) || 0;
 
-  ['breach','abyss','ritual'].forEach(k => {
+  ['breach','abyss','ritual','legion'].forEach(k => {
     const el = document.getElementById('tabLeague' + k.charAt(0).toUpperCase() + k.slice(1));
     if (el) el.classList.toggle('border-amber-300', k === lk);
   });
@@ -9081,6 +9963,33 @@ function renderAtlasModal() {
   }).join('');
 
   stage.innerHTML = `<svg class="absolute inset-0 w-full h-full pointer-events-none">${edges.join('')}</svg>${nodeHtml}`;
+
+  const qListEl = document.getElementById('atlasQuestList');
+  const qSumEl = document.getElementById('atlasQuestSummary');
+  if (qListEl) {
+    const quests = LEAGUE_QUESTS[lk] || [];
+    const doneSet = new Set(state.completedLeagueQuests || []);
+    const lStats = state.leagueStats || {};
+    let doneCount = 0;
+    qListEl.innerHTML = quests.map(q => {
+      const done = doneSet.has(q.id);
+      if (done) doneCount++;
+      const rawCur = Math.floor(Number(lStats[q.stat] || 0));
+      const curDisp = done ? q.target : Math.min(q.target, rawCur);
+      const pct = Math.min(100, Math.round((curDisp / Math.max(1, q.target)) * 100));
+      return `<div class="rounded-lg p-2 border ${done ? 'bg-emerald-950/35 border-emerald-500/45' : 'bg-black/45 border-slate-700/80'}">
+        <div class="flex items-center justify-between gap-2 text-[11px]">
+          <span class="font-bold ${done ? 'text-emerald-300' : 'text-amber-200'}">${done ? '✓ ' : '📜 '}${q.title}</span>
+          <span class="font-mono text-[10px] ${done ? 'text-emerald-300 font-bold' : 'text-amber-300'}">${done ? 'Claimed (+1 Pt)' : `${curDisp}/${q.target} (+1 Pt)`}</span>
+        </div>
+        <div class="text-[10px] text-slate-400 mb-1">${q.desc}</div>
+        <div class="w-full h-1.5 rounded-full bg-slate-900 overflow-hidden">
+          <div class="h-full ${done ? 'bg-emerald-400' : 'bg-amber-400'} transition-all" style="width:${pct}%"></div>
+        </div>
+      </div>`;
+    }).join('');
+    if (qSumEl) qSumEl.textContent = `${doneCount}/${quests.length} Completed`;
+  }
 }
 
 function showLeagueNodeTooltip(e, lk, nid) {
@@ -9103,8 +10012,9 @@ function showLeagueNodeTooltip(e, lk, nid) {
 }
 
 function allocLeagueNode(lk, nid) {
-  if (!state.leagueTrees) state.leagueTrees = { breach:[], abyss:[], ritual:[] };
-  if (!state.leaguePoints) state.leaguePoints = { breach:0, abyss:0, ritual:0 };
+  if (!state.leagueTrees) state.leagueTrees = { breach:[], abyss:[], ritual:[], legion:[] };
+  if (!state.leaguePoints) state.leaguePoints = { breach:0, abyss:0, ritual:0, legion:0 };
+  if (!state.leagueTrees[lk]) state.leagueTrees[lk] = [];
   const alloc = state.leagueTrees[lk], pts = state.leaguePoints[lk] || 0;
   const n = (LEAGUE_TREES[lk] || []).find(x => x.id === nid);
   if (!n || alloc.includes(nid) || pts <= 0) return;
@@ -9151,7 +10061,8 @@ function computePetBonusesForIds(petIds = []) {
     gemDropBoost:0, jewelDropBoost:0, cocDropBoost:0, perfJewelBoost:0,
     breachDensity:0, breachSplinter:0, breachTierBoost:0, breachDur:0, breachHands:0, extraBreaches:0,
     abyssDensity:0, abyssEyeBonus:0, abyssTroveRolls:0, abyssXp:0, abyssPits:0, abyssGemTrove:false,
-    ritualTribute:0, ritualDiscount:0, ritualUniqueBoost:0, ritualPack:0, ritualFreeRerolls:0, ritualSlots:0, ritualHighTier:false
+    ritualTribute:0, ritualDiscount:0, ritualUniqueBoost:0, ritualPack:0, ritualFreeRerolls:0, ritualSlots:0, ritualHighTier:false,
+    legionDensity:0, legionSplinter:0, legionTierBoost:0, legionDur:0, legionHoards:0, legionSergeants:0, extraLegions:0
   };
   if (!state || !Array.isArray(petIds)) return b;
   for (const pid of petIds) {
@@ -9177,6 +10088,10 @@ function computePetBonusesForIds(petIds = []) {
       if (c >= 2) b.ritualPack += 0.25;
       if (c >= 4) b.ritualFreeRerolls += 1;
       if (c >= 6) { b.ritualSlots += 2; b.ritualHighTier = true; b.ritualUniqueBoost += 0.25; }
+    } else if (pid === 'valkyria_legion') {
+      if (c >= 2) b.legionDur += 2;
+      if (c >= 4) b.legionHoards += 1;
+      if (c >= 6) b.extraLegions += 1;
     } else if (pid === 'aurelia_unique') {
       if (c >= 2) b.iir += 20;
       if (c >= 4) b.bossUniqueBoost += 0.35;
@@ -9205,6 +10120,10 @@ function computePetBonusesForIds(petIds = []) {
       if (c >= 2) b.ritualDiscount += 0.05;
       if (c >= 4) b.ritualTribute += 0.10;
       if (c >= 6) b.ritualSlots += 1;
+    } else if (pid === 'sera_legion') {
+      if (c >= 2) b.legionDensity += 0.10;
+      if (c >= 4) b.legionSergeants += 1;
+      if (c >= 6) b.legionHoards += 1;
     } else if (pid === 'pip_gold') {
       if (c >= 2) b.iir += 10;
       if (c >= 4) b.speed += 5;
@@ -9417,7 +10336,7 @@ function rollNonLegendaryReward() {
     const r = Math.random();
     let curId = 'chaos', amt = 1;
     if (r < 0.08) { curId = 'exalted'; amt = 1; }
-    else if (r < 0.11) { curId = 'jeweller_greater'; amt = 1; }
+    else if (r < 0.095) { curId = 'jeweller_greater'; amt = 1; }
     else if (r < 0.25) { curId = 'uncut_gem'; amt = 1; }
     else if (r < 0.36) { curId = 'jeweller_lesser'; amt = 1; }
     else if (r < 0.56) { curId = 'chaos'; amt = 1; }
@@ -9506,6 +10425,10 @@ const PET_MOD_LABELS = {
   ritualDiscount: ['-', '% Favor Cost'],
   ritualUniqueBoost: ['+', '% Ritual Uniques'],
   ritualPack: ['+', '% Ritual Pack'],
+  legionDensity: ['+', '% Legion Army Size'],
+  legionSplinter: ['+', '% Timeless Splinters'],
+  legionTierBoost: ['+', '% Legion T0/T1 Weight'],
+  legionDur: ['+', 's Stasis'],
   uniqueChance: ['+', '% Unique Chance'],
   uniqueTierBoost: ['+', '% T0/T1 Weight'],
   currencyMult: ['+', '% Currency Drops'],
@@ -9522,7 +10445,7 @@ function formatPetModsAtRank(pet, c) {
   const parts = [];
   Object.entries(pet.mods || {}).forEach(([k, v]) => {
     const [pre, suf] = PET_MOD_LABELS[k] || ['+', ` ${k}`];
-    const isInt = k === 'abyssTroveRolls' || k === 'iiq' || k === 'iir' || k === 'breachDur';
+    const isInt = k === 'abyssTroveRolls' || k === 'iiq' || k === 'iir' || k === 'breachDur' || k === 'legionDur';
     const disp = isInt ? Math.round(v * scale) : Math.round(v * scale * 100);
     parts.push(`${pre}${disp}${suf}`);
   });
@@ -9898,6 +10821,8 @@ function updateHUD() {
   document.getElementById('hudJewelP').textContent = c.jeweller_perfect || 0;
   document.getElementById('hudBreach').textContent = c.breach_splinter || 0;
   document.getElementById('hudAbyss').textContent = c.abyss_eye || 0;
+  const hudLegion = document.getElementById('hudLegion');
+  if (hudLegion) hudLegion.textContent = c.legion_splinter || 0;
   const hudCoC = document.getElementById('hudCoC');
   if (hudCoC) hudCoC.textContent = c.coc_gem || 0;
   document.getElementById('charInfoText').textContent = `Lv.${state.level} ${CLASSES[state.classId].name}`;
@@ -9979,7 +10904,10 @@ function updateBarsHUD() {
     const au = AURAS[aid];
     if (au) buffs.push(`<span class="px-1.5 py-0.5 rounded bg-purple-950/90 border border-purple-400/60 text-[10px] font-semibold" style="color:${au.color}">${au.icon} ${au.name}</span>`);
   });
-  if (p.hhBuffs.length) buffs.push(`<span class="px-2 py-0.5 rounded bg-orange-950/90 border border-orange-400 text-[10px] text-orange-200 font-bold">💀 HH ×${p.hhBuffs.length}</span>`);
+  if (p.hhBuffs.length) {
+    const hhTip = p.hhBuffs.map(b => `${b.name} (${Math.ceil(b.timer)}s)`).join(' • ');
+    buffs.push(`<span title="${hhTip}" class="px-2 py-0.5 rounded bg-orange-950/90 border border-orange-400 text-[10px] text-orange-200 font-bold">💀 HH ${p.hhBuffs.length}/${RARE_MODS.length}</span>`);
+  }
   if (p.buffShrine > 0) buffs.push(`<span class="px-2 py-0.5 rounded bg-cyan-950/90 border border-cyan-400 text-[10px] text-cyan-200 font-bold">⚡ Shrine ${Math.ceil(p.buffShrine)}s</span>`);
   if (p.eoTimer > 0) buffs.push(`<span class="px-2 py-0.5 rounded bg-amber-950/90 border border-amber-400 text-[10px] text-amber-200 font-bold">🔥 EO ${Math.ceil(p.eoTimer)}s</span>`);
   document.getElementById('buffBar').innerHTML = buffs.join('');
@@ -10020,6 +10948,16 @@ canvas.addEventListener('mousedown', e => {
         }
         if (ab.trove && !ab.trove.opened && Math.hypot(ab.trove.x-runtime.mouse.wx, ab.trove.y-runtime.mouse.wy) < 46 && Math.hypot(ab.trove.x-runtime.player.x, ab.trove.y-runtime.player.y) < 120) {
           openAbyssTrove(ab); return;
+        }
+      }
+      for (const lg of (runtime.leagues.legions || [])) {
+        if (lg.state === 'dormant' && Math.hypot(lg.x-runtime.mouse.wx, lg.y-runtime.mouse.wy) < 54 && Math.hypot(lg.x-runtime.player.x, lg.y-runtime.player.y) < 130) {
+          activateLegionMonolith(lg); return;
+        }
+        for (const h of (lg.hoards || [])) {
+          if (!h.opened && Math.hypot(h.x-runtime.mouse.wx, h.y-runtime.mouse.wy) < 46 && Math.hypot(h.x-runtime.player.x, h.y-runtime.player.y) < 120) {
+            openLegionHoard(lg, h); return;
+          }
         }
       }
     }
@@ -10099,8 +11037,9 @@ window.addEventListener('blur', () => { runtime.keys = {}; runtime.mouse.left = 
 function useFlask(type) {
   const p = runtime.player; if (p.flasks[type] <= 0) return;
   p.flasks[type]--;
-  if (type === 'hp') { p.hp = Math.min(p.maxHp, p.hp + p.maxHp*0.45); spawnFloater(p.x, p.y-24, '+LIFE', '#4ade80', false); }
-  else { p.mp = Math.min(p.maxMp, p.mp + p.maxMp*0.5); spawnFloater(p.x, p.y-24, '+MANA', '#60a5fa', false); }
+  const mbBoost = getPlayerStats().uniques.has('mageblood') ? 1.25 : 1.0;
+  if (type === 'hp') { p.hp = Math.min(p.maxHp, p.hp + p.maxHp*0.45*mbBoost); spawnFloater(p.x, p.y-24, '+LIFE', '#4ade80', false); }
+  else { p.mp = Math.min(p.maxMp, p.mp + p.maxMp*0.5*mbBoost); spawnFloater(p.x, p.y-24, '+MANA', '#60a5fa', false); }
   audio.playDash();
 }
 

@@ -2595,11 +2595,64 @@ function createDefaultLeagueStats() {
   };
 }
 
+const MAX_PLAYER_LEVEL = 100;
+const POE_HIGH_LVL_XP_DIV = { 95: 1.065, 96: 1.115, 97: 1.187, 98: 1.2825, 99: 1.40 };
+
+function getMonsterBaseXp(mlvl) {
+  const m = Math.max(1, Number(mlvl) || 1);
+  return Math.round(14 * Math.pow(m, 1.55) + 20 * m);
+}
+
+function getXpForNextLevel(level) {
+  const L = Math.max(1, Math.min(MAX_PLAYER_LEVEL, Math.floor(Number(level) || 1)));
+  if (L >= MAX_PLAYER_LEVEL) return 0;
+  const baseMob = getMonsterBaseXp(L);
+  const baseKills = 45 + 12 * L + 0.08 * L * L;
+  const endgameMult = L > 85 ? Math.pow(1.025, L - 85) : 1;
+  return Math.max(100, Math.round(baseMob * baseKills * endgameMult));
+}
+
+function getXpSafeZone(playerLevel) {
+  return 3 + Math.floor(Math.max(1, Math.floor(Number(playerLevel) || 1)) / 16);
+}
+
+function getEffectiveXpMonsterLevel(playerLevel, mapTier = 1, inDepths = false) {
+  const L = Math.max(1, Math.floor(Number(playerLevel) || 1));
+  const tier = Math.max(1, Math.min(16, Math.floor(Number(mapTier) || 1)));
+  const depthBonus = inDepths ? 2 : 0;
+  const tierCap = 67 + tier + depthBonus;
+  const areaLvl = L <= 68 ? Math.min(tierCap, L + (tier - 1) + depthBonus) : tierCap;
+  const effMlvl = areaLvl <= 70 ? areaLvl : 70 + (areaLvl - 70) * 0.72;
+  return { areaLvl, effMlvl };
+}
+
+function calcPoeXpMultiplier(playerLevel, effMlvl) {
+  const L = Math.max(1, Math.floor(Number(playerLevel) || 1));
+  if (L >= MAX_PLAYER_LEVEL) return 0;
+  const safeZone = getXpSafeZone(L);
+  const effDiff = Math.max(Math.abs(L - effMlvl) - safeZone, 0);
+  let mult = 1.0;
+  if (effDiff > 0) {
+    mult = Math.max(0.02, Math.pow((L + 5) / (L + 5 + Math.pow(effDiff, 2.5)), 1.5));
+  }
+  if (L >= 95 && POE_HIGH_LVL_XP_DIV[L]) {
+    mult /= POE_HIGH_LVL_XP_DIV[L];
+  }
+  return mult;
+}
+
+function getDeathXpLossPct(playerLevel) {
+  const L = Math.max(1, Math.floor(Number(playerLevel) || 1));
+  if (L >= MAX_PLAYER_LEVEL || L <= 45) return 0;
+  if (L <= 67) return 0.05;
+  return 0.10;
+}
+
 function createNewSave(classId) {
   const cls = CLASSES[classId] || CLASSES.berserker;
   return {
     classId: cls.id,
-    level: 1, xp: 0, nextXp: 220,
+    level: 1, xp: 0, nextXp: getXpForNextLevel(1),
     unspentPts: 2,
     allocatedNodes: [0, cls.startNode],
     maxTierUnlocked: 1,
@@ -2676,6 +2729,19 @@ function migrateSave(p) {
   if (!p.gacha) p.gacha = { featuredId: 'nyx_breach', pity: 0, guaranteedFeatured: false, totalPulls: 0 };
   p.deferredRituals = (typeof sanitizeDeferredRituals === 'function') ? sanitizeDeferredRituals(p.deferredRituals) : (Array.isArray(p.deferredRituals) ? p.deferredRituals : []);
   if (typeof p.unspentPts !== 'number') p.unspentPts = 0;
+  p.level = Math.max(1, Math.min(MAX_PLAYER_LEVEL, Math.floor(Number(p.level) || 1)));
+  const oldNext = Number(p.nextXp) || 220;
+  const expectedNext = getXpForNextLevel(p.level);
+  if (p.level >= MAX_PLAYER_LEVEL) {
+    p.xp = 0;
+    p.nextXp = 0;
+  } else if (oldNext !== expectedNext) {
+    const ratio = Math.max(0, Math.min(0.999, (Number(p.xp) || 0) / Math.max(1, oldNext)));
+    p.nextXp = expectedNext;
+    p.xp = Math.floor(expectedNext * ratio);
+  } else {
+    p.xp = Math.max(0, Math.min(expectedNext - 1, Math.floor(Number(p.xp) || 0)));
+  }
   if (!Array.isArray(LOOT_FILTER_ORDER) || !LOOT_FILTER_ORDER.includes(p.lootFilter)) p.lootFilter = 'all';
   p.autoCast = (p.autoCast && typeof p.autoCast === 'object' && !Array.isArray(p.autoCast)) ? { ...p.autoCast } : {};
   const rawNodes = Array.isArray(p.allocatedNodes)
@@ -4423,10 +4489,14 @@ function killEnemy(e) {
 
   const lb = typeof getLeagueBonuses === 'function' ? getLeagueBonuses(activePets) : {};
   const pb = typeof getPetBonuses === 'function' ? getPetBonuses({ petIds: activePets }) : {};
-  const xpScale = 1 + (runtime.monsterLevel - 1) * 0.14;
-  let baseXp = e.isBoss ? 145 : e.isLeagueBoss ? 85 : e.rarity==='rare' ? 24 : e.rarity==='magic' ? 9 : 4.5;
-  if (e.isAbyss) baseXp *= (1 + (lb.abyssXp || 0) + (e.isLeagueBoss && lb.abyssApex ? 1.5 : 0));
-  gainXp(Math.max(1, Math.round(baseXp * 3.0 * xpScale * (1 + (pb.xpBonus || 0)))));
+  if (state.level < MAX_PLAYER_LEVEL) {
+    const { effMlvl } = getEffectiveXpMonsterLevel(state.level, runtime.mapTier || 1, !!runtime.inAbyssDepths);
+    const xpMult = calcPoeXpMultiplier(state.level, effMlvl);
+    const rarMult = e.isBoss ? 22 : e.isLeagueBoss ? 12 : e.rarity === 'rare' ? 4.5 : e.rarity === 'magic' ? 2.2 : 1.0;
+    let rawXp = getMonsterBaseXp(effMlvl) * rarMult;
+    if (e.isAbyss) rawXp *= (1 + (lb.abyssXp || 0) + (e.isLeagueBoss && lb.abyssApex ? 1.5 : 0));
+    gainXp(Math.max(1, Math.round(rawXp * xpMult * (1 + (pb.xpBonus || 0)))));
+  }
 
   // Nerfed (~1/5th) Loot Rolls + IIQ/IIR + Mechanic-Scoped 2x/3x Pactspirit Drop Multiplier
   let extraIiq = 0, extraIir = 0;
@@ -4738,10 +4808,15 @@ function showLootBanner(text, colorCls) {
 }
 
 function gainXp(amt) {
+  if (state.level >= MAX_PLAYER_LEVEL) {
+    state.level = MAX_PLAYER_LEVEL; state.xp = 0; state.nextXp = 0;
+    return;
+  }
   state.xp += amt; let leveled = false;
-  while (state.xp >= state.nextXp) {
+  while (state.level < MAX_PLAYER_LEVEL && state.nextXp > 0 && state.xp >= state.nextXp) {
     state.xp -= state.nextXp; state.level++;
-    state.nextXp = Math.round(state.nextXp * 1.36);
+    state.nextXp = getXpForNextLevel(state.level);
+    if (state.level >= MAX_PLAYER_LEVEL) state.xp = 0;
     state.unspentPts++;
     leveled = true;
   }
@@ -4751,7 +4826,7 @@ function gainXp(amt) {
     runtime.player.es = runtime.player.maxEs = st.maxEs;
     runtime.player.mp = runtime.player.maxMp = st.effectiveMaxMp;
     runtime.effects.push({ type:'nova', x:runtime.player.x, y:runtime.player.y, r:200, life:0.6, maxLife:0.6, color:'#facc15' });
-    spawnFloater(runtime.player.x, runtime.player.y - 46, `LEVEL ${state.level}!`, '#facc15', true);
+    spawnFloater(runtime.player.x, runtime.player.y - 46, state.level >= MAX_PLAYER_LEVEL ? 'LEVEL 100 (MAX)!' : `LEVEL ${state.level}!`, '#facc15', true);
     audio.playLevelUp();
     document.getElementById('levelUpToast').classList.remove('hidden');
     updateHUD(); saveGame();
@@ -5397,6 +5472,14 @@ function damagePlayer(rawDmg, isDot=false) {
     spawnFloater(p.x, p.y - 28, `-${Math.round(dmg)}`, '#ef4444', false);
   }
   if (p.hp <= 0) {
+    const lossPct = getDeathXpLossPct(state.level);
+    let xpLossTag = '';
+    if (lossPct > 0 && state.nextXp > 0) {
+      const lost = Math.round(state.nextXp * lossPct);
+      state.xp = Math.max(0, (state.xp || 0) - lost);
+      xpLossTag = ` (-${Math.round(lossPct * 100)}% XP)`;
+      saveGame();
+    }
     if (runtime.inAbyssDepths && runtime.savedParentMap && runtime.depthsState) {
       const parentAb = runtime.savedParentMap.leagues?.abysses?.find(a => a.id === runtime.depthsState.abyssId);
       if (parentAb && parentAb.depthsPortal) {
@@ -5404,9 +5487,9 @@ function damagePlayer(rawDmg, isDot=false) {
         parentAb.depthsPortal.entered = true;
         parentAb.state = 'done';
       }
-      showLootBanner('💀 SLAIN IN ABYSSAL DEPTHS — PORTAL SEALED!', 'text-red-400');
+      showLootBanner(`💀 SLAIN IN ABYSSAL DEPTHS${xpLossTag} — PORTAL SEALED!`, 'text-red-400');
     } else {
-      showLootBanner('💀 YOU DIED — RETURNING TO HIDEOUT', 'text-red-400');
+      showLootBanner(`💀 YOU DIED${xpLossTag} — RETURNING TO HIDEOUT`, 'text-red-400');
     }
     enterHideout();
   }
@@ -8979,7 +9062,11 @@ function renderMapModal() {
   document.getElementById('mapTierVal').textContent = 'T' + cm.tier;
   const mlvl = state.level + (cm.tier-1)*2;
   const totals = computeMapTotals(cm.mods);
-  document.getElementById('mapMobEst').textContent = `Lv.${mlvl} • ~${Math.min(850, Math.round(450*(1+(cm.tier-1)*0.05+totals.pack/100)))} Mobs`;
+  const { areaLvl, effMlvl } = getEffectiveXpMonsterLevel(state.level, cm.tier, false);
+  const xpEffPct = state.level >= MAX_PLAYER_LEVEL ? 0 : Math.round(calcPoeXpMultiplier(state.level, effMlvl) * 100);
+  const deathLossPct = Math.round(getDeathXpLossPct(state.level) * 100);
+  const xpEffCls = state.level >= MAX_PLAYER_LEVEL ? 'text-amber-300' : xpEffPct >= 95 ? 'text-emerald-300' : xpEffPct >= 50 ? 'text-amber-300' : 'text-rose-300';
+  document.getElementById('mapMobEst').innerHTML = `Lv.${mlvl} • ~${Math.min(850, Math.round(450*(1+(cm.tier-1)*0.05+totals.pack/100)))} Mobs • <span class="${xpEffCls}">XP Eff: ${state.level>=MAX_PLAYER_LEVEL?'MAX':xpEffPct+'%'}</span> <span class="text-slate-400">(Area ${areaLvl}, Death -${deathLossPct}%)</span>`;
   document.getElementById('mapTotalsLine').textContent = `IIQ: +${totals.iiq}% • IIR: +${totals.iir}% • Pack Size: +${totals.pack}%`;
   const rb = document.getElementById('mapRarityBadge');
   rb.className = `text-[11px] px-2 py-0.5 rounded border uppercase font-bold rarity-${cm.rarity}`;
@@ -13602,7 +13689,8 @@ function updateHUD() {
   if (hudExpCoin) hudExpCoin.textContent = c.expedition_coin || 0;
   const hudCoC = document.getElementById('hudCoC');
   if (hudCoC) hudCoC.textContent = c.coc_gem || 0;
-  document.getElementById('charInfoText').textContent = `Lv.${state.level} ${CLASSES[state.classId].name}`;
+  const xpPctTxt = state.level >= MAX_PLAYER_LEVEL ? 'MAX' : `${((state.xp / Math.max(1, state.nextXp)) * 100).toFixed(1)}% XP`;
+  document.getElementById('charInfoText').textContent = `Lv.${state.level} ${CLASSES[state.classId].name} • ${xpPctTxt}`;
   const lf = LOOT_FILTERS[state.lootFilter] || LOOT_FILTERS.all;
   const lfBtn = document.getElementById('btnLootFilter');
   if (lfBtn) {
@@ -13671,7 +13759,10 @@ function updateBarsHUD() {
   const resOrb = document.getElementById('mpOrbReserved');
   if (resOrb) resOrb.style.height = `${mpResPct}%`;
   document.getElementById('mpText').textContent = `${Math.ceil(p.mp)}/${st.effectiveMaxMp}`;
-  document.getElementById('xpBarFill').style.width = `${Math.min(100, (state.xp/state.nextXp)*100)}%`;
+  document.getElementById('xpBarFill').style.width = state.level >= MAX_PLAYER_LEVEL ? '100%' : `${Math.min(100, (state.xp / Math.max(1, state.nextXp)) * 100)}%`;
+  const xpPctHud = state.level >= MAX_PLAYER_LEVEL ? 'MAX' : `${((state.xp / Math.max(1, state.nextXp)) * 100).toFixed(1)}% XP`;
+  const charInfoEl = document.getElementById('charInfoText');
+  if (charInfoEl) charInfoEl.textContent = `Lv.${state.level} ${CLASSES[state.classId].name} • ${xpPctHud}`;
   document.getElementById('flaskHpCharges').textContent = `${p.flasks.hp}/5`;
   document.getElementById('flaskMpCharges').textContent = `${p.flasks.mp}/5`;
 

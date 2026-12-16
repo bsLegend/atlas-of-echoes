@@ -3755,7 +3755,7 @@ function killEnemy(e) {
   const xpScale = 1 + (runtime.monsterLevel - 1) * 0.14;
   let baseXp = e.isBoss ? 145 : e.isLeagueBoss ? 85 : e.rarity==='rare' ? 24 : e.rarity==='magic' ? 9 : 4.5;
   if (e.isAbyss) baseXp *= (1 + (lb.abyssXp || 0) + (e.isLeagueBoss && lb.abyssApex ? 1.5 : 0));
-  gainXp(Math.max(1, Math.round(baseXp * xpScale * (1 + (pb.xpBonus || 0)))));
+  gainXp(Math.max(1, Math.round(baseXp * 1.5 * xpScale * (1 + (pb.xpBonus || 0)))));
 
   // Nerfed (~1/5th) Loot Rolls + IIQ/IIR + Mechanic-Scoped 2x/3x Pactspirit Drop Multiplier
   let extraIiq = 0, extraIir = 0;
@@ -3924,6 +3924,18 @@ function updateDropFeed(dt) {
   if (changed) renderDropFeed();
 }
 
+function cloneDroppedItem(it) {
+  if (!it || typeof it !== 'object') return it;
+  const cloneVal = (v) => Array.isArray(v)
+    ? v.map(cloneVal)
+    : (v && typeof v === 'object'
+      ? Object.entries(v).reduce((acc, [k, val]) => { acc[k] = cloneVal(val); return acc; }, {})
+      : v);
+  const copy = cloneVal(it);
+  copy.uid = 'i_' + (itemUid++) + '_' + Math.random().toString(36).slice(2, 6);
+  return copy;
+}
+
 function dropLootAt(x, y, rarityBonus=1, opts={}) {
   const ang = Math.random()*Math.PI*2, dist = 16 + Math.random()*44;
   const tx = x + Math.cos(ang)*dist, ty = y + Math.sin(ang)*dist;
@@ -4006,18 +4018,17 @@ function dropLootAt(x, y, rarityBonus=1, opts={}) {
     recordDropFeed({ kind:'currency', curId, amt });
   } else {
     const uniqMult = 1 + (pb.uniqueChance || 0);
-    let alertedUnique = false;
+    const r = Math.random() / Math.min(2.6, rarityBonus * uniqMult);
+    const rarity = r < 0.014 ? 'unique' : r < 0.24 ? 'rare' : r < 0.62 ? 'magic' : 'normal';
+    const baseItem = makeItem(null, rarity, runtime.monsterLevel, (opts.tierBoost || 0) + ((pb.t0WeightMult || 0) * 0.45), { rarityBonus });
+    if (rarity === 'unique') {
+      const ut = UNIQUE_TIERS[baseItem.utier ?? 3];
+      audio.playDrop(ut.id <= 1 ? 5 : 3, baseItem.utier);
+      if (baseItem.utier === 0) triggerDivineAlert(`👑 [T0 CHASE UNIQUE] ${baseItem.name}!`, 'text-yellow-300');
+      else showLootBanner(`✨ [${ut.label}] ${baseItem.name}!`, baseItem.utier===1 ? 'text-orange-300' : 'text-amber-300');
+    }
     for (let d = 0; d < dropMult; d++) {
-      const r = Math.random() / Math.min(2.6, rarityBonus * uniqMult);
-      const rarity = r < 0.014 ? 'unique' : r < 0.24 ? 'rare' : r < 0.62 ? 'magic' : 'normal';
-      const item = makeItem(null, rarity, runtime.monsterLevel, (opts.tierBoost || 0) + ((pb.t0WeightMult || 0) * 0.45), { rarityBonus });
-      if (rarity === 'unique' && !alertedUnique) {
-        alertedUnique = true;
-        const ut = UNIQUE_TIERS[item.utier ?? 3];
-        audio.playDrop(ut.id <= 1 ? 5 : 3, item.utier);
-        if (item.utier === 0) triggerDivineAlert(`👑 [T0 CHASE UNIQUE] ${item.name}!`, 'text-yellow-300');
-        else showLootBanner(`✨ [${ut.label}] ${item.name}!`, item.utier===1 ? 'text-orange-300' : 'text-amber-300');
-      }
+      const item = d === 0 ? baseItem : cloneDroppedItem(baseItem);
       const spreadX = d === 0 ? tx : tx + Math.cos(ang + d * 2.1) * (14 * d);
       const spreadY = d === 0 ? ty : ty + Math.sin(ang + d * 2.1) * (14 * d);
       runtime.groundLoot.push({ kind:'item', item, x, y, tx: spreadX, ty: spreadY, t:0 });
@@ -4251,7 +4262,12 @@ function update(dt) {
       pr.used = true; p.buffShrine = 18;
       spawnFloater(p.x, p.y-36, '⚡ DIVINE SHRINE!', '#38bdf8', true); audio.playDrop(3);
     } else if (pr.type==='chest' && !pr.opened && Math.hypot(pr.x-p.x, pr.y-p.y) < 46) {
-      pr.opened = true; dropLootAt(pr.x, pr.y, 1.5);
+      pr.opened = true;
+      if (runtime.inAbyssDepths && runtime.depthsState) {
+        dropLootAt(pr.x, pr.y, 1.5, { source:'abyss', petIds: runtime.depthsState.blessedPets || [], dropMult: runtime.depthsState.dropMult || 1 });
+      } else {
+        dropLootAt(pr.x, pr.y, 1.5);
+      }
     }
   });
 
@@ -9143,11 +9159,12 @@ function dropLegionReward(x, y, rewardType = 'currency', opts = {}) {
       recordDropFeed({ kind:'currency', curId:cid, amt:dropMult });
     } else if (rewardType === 'unique') {
       dropLootAt(x, y, 2.4, { source:'legion', rarity:'unique', tierBoost: tierBoost + 0.5, petIds: pets, dropMult });
+      const baseUniq = makeItem(null, 'unique', runtime.monsterLevel + 1, tierBoost + 0.4);
+      const ut = UNIQUE_TIERS[baseUniq.utier ?? 3];
+      audio?.playDrop?.(ut.id <= 1 ? 5 : 3, baseUniq.utier);
+      if (baseUniq.utier === 0) triggerDivineAlert(`👑 [LEGION T0 UNIQUE] ${baseUniq.name}!`, 'text-yellow-300');
       for (let d = 0; d < dropMult; d++) {
-        const it = makeItem(null, 'unique', runtime.monsterLevel + 1, tierBoost + 0.4);
-        const ut = UNIQUE_TIERS[it.utier ?? 3];
-        audio?.playDrop?.(ut.id <= 1 ? 5 : 3, it.utier);
-        if (it.utier === 0) triggerDivineAlert(`👑 [LEGION T0 UNIQUE] ${it.name}!`, 'text-yellow-300');
+        const it = d === 0 ? baseUniq : cloneDroppedItem(baseUniq);
         runtime.groundLoot.push({ kind:'item', item:it, x, y, tx:ox + d*12, ty:oy + d*10, t:0 });
         recordDropFeed({ kind:'item', item:it });
       }

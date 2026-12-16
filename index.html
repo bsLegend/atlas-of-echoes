@@ -472,11 +472,12 @@
             </div>
             <div id="mapTotalsLine" class="text-[11px] font-mono text-emerald-300 mb-2">IIQ: +0% • IIR: +0% • Pack Size: +0%</div>
             <div id="mapModList" class="text-xs space-y-1 min-h-[125px] text-slate-300 mb-3"></div>
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 mb-3">
-              <button onclick="craftMap('transmute')" class="arpg-btn rounded py-1.5 text-[11px] text-blue-300 font-semibold">🔷 Transmute</button>
-              <button onclick="craftMap('alchemy')" class="arpg-btn rounded py-1.5 text-[11px] text-amber-400 font-semibold">🟠 Alchemy</button>
-              <button onclick="craftMap('chaos')" class="arpg-btn rounded py-1.5 text-[11px] text-yellow-300 font-semibold">🟡 Chaos</button>
-              <button onclick="craftMap('exalted')" class="arpg-btn rounded py-1.5 text-[11px] text-rose-300 font-semibold">♦️ Exalted</button>
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 mb-3">
+              <button id="btnMapTransmute" onclick="craftMap('transmute')" class="arpg-btn rounded py-1.5 text-[11px] text-blue-300 font-semibold">🔷 Transmute</button>
+              <button id="btnMapAlchemy"   onclick="craftMap('alchemy')"   class="arpg-btn rounded py-1.5 text-[11px] text-amber-400 font-semibold">🟠 Alchemy</button>
+              <button id="btnMapChaos"     onclick="craftMap('chaos')"     class="arpg-btn rounded py-1.5 text-[11px] text-yellow-300 font-semibold">🟡 Chaos</button>
+              <button id="btnMapExalted"   onclick="craftMap('exalted')"   class="arpg-btn rounded py-1.5 text-[11px] text-rose-300 font-semibold">♦️ Exalted</button>
+              <button id="btnMapVaal"      onclick="craftMap('vaal')"      class="arpg-btn rounded py-1.5 text-[11px] text-red-400 border-red-500/50 font-semibold">🔴 Vaal</button>
             </div>
           </div>
           <button onclick="launchSelectedMap()" class="w-full py-2.5 rounded-lg font-arpg font-bold text-sm tracking-wider bg-gradient-to-r from-amber-700 via-amber-500 to-amber-700 text-black hover:brightness-110 shadow-lg">
@@ -2759,7 +2760,7 @@ function createNewSave(classId) {
     gacha: { featuredId: 'nyx_breach', pity: 0, guaranteedFeatured: false, totalPulls: 0 },
     deferredRituals: [],
     expeditionShop: [],
-    craftedMap: { biomeId: 'crypt', tier: 1, rarity: 'normal', mods: [] },
+    craftedMap: { biomeId: 'crypt', tier: 1, rarity: 'normal', mods: [], corrupted: false, vaalImplicit: null },
     shopStock: [],
     lootFilter: 'all',
     magnet: true,
@@ -2861,6 +2862,13 @@ function migrateSave(p) {
   if (!p.equippedLeaguePets) p.equippedLeaguePets = [null, null, null];
   if (!p.equippedStandardPets) p.equippedStandardPets = [null, null, null];
   if (!p.gacha) p.gacha = { featuredId: 'nyx_breach', pity: 0, guaranteedFeatured: false, totalPulls: 0 };
+  if (!p.craftedMap || typeof p.craftedMap !== 'object') {
+    p.craftedMap = { biomeId: 'crypt', tier: 1, rarity: 'normal', mods: [], corrupted: false, vaalImplicit: null };
+  } else {
+    p.craftedMap.mods = Array.isArray(p.craftedMap.mods) ? p.craftedMap.mods : [];
+    p.craftedMap.corrupted = !!p.craftedMap.corrupted;
+    p.craftedMap.vaalImplicit = p.craftedMap.vaalImplicit || null;
+  }
   p.deferredRituals = (typeof sanitizeDeferredRituals === 'function') ? sanitizeDeferredRituals(p.deferredRituals) : (Array.isArray(p.deferredRituals) ? p.deferredRituals : []);
   if (typeof p.unspentPts !== 'number') p.unspentPts = 0;
   p.level = Math.max(1, Math.min(MAX_PLAYER_LEVEL, Math.floor(Number(p.level) || 1)));
@@ -3676,8 +3684,15 @@ const MAP_MOD_POOL = [
   { id:'crit',    text:'Monster Crit: +30% Crit Chance & Multi',    mobCrit:30, iiq:22, iir:20 }
 ];
 
-function computeMapTotals(mods) {
-  const s = { pack:0, hp:0, dmg:0, turbo:0, multiproj:0, extraElem:null, extraRares:0, twinned:false, ground:null, elemWeak:0, mobCrit:0, iiq:0, iir:0 };
+const MAP_VAAL_IMPLICITS = [
+  { id:'vimp_iir',   text:'Vaal Implicit: +45% Item Rarity (IIR)', iir:45 },
+  { id:'vimp_iiq',   text:'Vaal Implicit: +28% Item Quantity (IIQ)', iiq:28 },
+  { id:'vimp_pack',  text:'Vaal Implicit: +24% Monster Pack Size', pack:24 },
+  { id:'vimp_cuniq', text:'Vaal Implicit: Rare Monsters have 12% chance to drop a Corrupted Unique', rareCorruptUniqChance:0.12, iir:15 }
+];
+
+function computeMapTotals(mods, vaalImplicit = null) {
+  const s = { pack:0, hp:0, dmg:0, turbo:0, multiproj:0, extraElem:null, extraRares:0, twinned:false, ground:null, elemWeak:0, mobCrit:0, iiq:0, iir:0, rareCorruptUniqChance:0 };
   mods.forEach(m => {
     s.pack += m.pack||0; s.hp += m.hp||0; s.dmg += m.dmg||0; s.turbo += m.turbo||0;
     s.multiproj += m.multiproj||0; if (m.extraElem) s.extraElem = m.extraElem;
@@ -3685,6 +3700,12 @@ function computeMapTotals(mods) {
     if (m.ground) s.ground = m.ground; s.elemWeak += m.elemWeak||0; s.mobCrit += m.mobCrit||0;
     s.iiq += m.iiq||0; s.iir += m.iir||0;
   });
+  if (vaalImplicit) {
+    s.pack += vaalImplicit.pack || 0;
+    s.iiq += vaalImplicit.iiq || 0;
+    s.iir += vaalImplicit.iir || 0;
+    s.rareCorruptUniqChance += vaalImplicit.rareCorruptUniqChance || 0;
+  }
   return s;
 }
 
@@ -3770,12 +3791,14 @@ function enterHideout() {
   runtime.inAbyssDepths = false;
   runtime.savedParentMap = null;
   runtime.depthsState = null;
+  runtime.mapCorrupted = false;
+  runtime.mapVaalImplicit = null;
   if (typeof Engine3D !== 'undefined' && Engine3D.active) Engine3D.rebuildLevel();
   updateHUD();
   updateBarsHUD();
 }
 
-function generateEndgameMap(biome, tier, mods) {
+function generateEndgameMap(biome, tier, mods, opts = {}) {
   runtime.inAbyssDepths = false;
   runtime.savedParentMap = null;
   runtime.depthsState = null;
@@ -3784,7 +3807,9 @@ function generateEndgameMap(biome, tier, mods) {
   runtime.mapTier = tier;
   runtime.monsterLevel = state.level + (tier - 1) * 2;
   runtime.mapMods = mods;
-  runtime.mapStats = computeMapTotals(mods);
+  runtime.mapCorrupted = !!opts.corrupted;
+  runtime.mapVaalImplicit = opts.vaalImplicit || null;
+  runtime.mapStats = computeMapTotals(mods, runtime.mapVaalImplicit);
   const ms = runtime.mapStats;
 
   runtime.mapW = MAP_TILES; runtime.mapH = MAP_TILES;
@@ -4057,9 +4082,12 @@ function generateEndgameMap(biome, tier, mods) {
   document.getElementById('hudMapIIQ').textContent = `IIQ: +${ms.iiq}%`;
   document.getElementById('hudMapIIR').textContent = `IIR: +${ms.iir}%`;
   document.getElementById('hudMapPack').textContent = `Pack: +${ms.pack}%`;
-  document.getElementById('hudMapModList').innerHTML = mods.length
-    ? mods.map(m => `<div>• ${m.text}</div>`).join('')
-    : '<div class="text-slate-500 italic">Normal Map (No Modifiers)</div>';
+  document.getElementById('hudMapModList').innerHTML =
+    (runtime.mapCorrupted ? '<div class="text-red-400 font-bold uppercase text-[9.5px]">🔴 CORRUPTED MAP</div>' : '') +
+    (runtime.mapVaalImplicit ? `<div class="text-red-300 font-semibold">• ${runtime.mapVaalImplicit.text}</div>` : '') +
+    (mods.length
+      ? mods.map(m => `<div>• ${m.text}</div>`).join('')
+      : (runtime.mapVaalImplicit ? '' : '<div class="text-slate-500 italic">Normal Map (No Modifiers)</div>'));
   if (typeof Engine3D !== 'undefined' && Engine3D.active) Engine3D.rebuildLevel();
 }
 
@@ -4888,7 +4916,7 @@ function killEnemy(e) {
 
   // Nerfed (~1/5th) Loot Rolls + IIQ/IIR + Mechanic-Scoped 2x/3x Pactspirit Drop Multiplier
   let extraIiq = 0, extraIir = 0;
-  if (e.isBreach) { extraIiq += (lb.breachIiq || 0) * 100; extraIir += (lb.breachIir || 0) * 100; }
+  if (e.isBreach) { extraIiq += 15 + (lb.breachIiq || 0) * 100; extraIir += 20 + (lb.breachIir || 0) * 100; }
   if (e.isAbyss && e.isLeagueBoss && lb.abyssApex) extraIir += 100;
   if (e.isLegion) { extraIiq += (lb.legionIiq || 0) * 100; extraIir += (lb.legionIir || 0) * 100; }
   if (e.isExpedition) { extraIiq += (lb.expeditionIiq || 0) * 100 + (e.expIiq || 0); extraIir += (lb.expeditionIir || 0) * 100 + (e.expIir || 0); }
@@ -4907,6 +4935,26 @@ function killEnemy(e) {
   const bossUniqBonus = e.isBoss ? (1 + (pb.bossUniqueBoost || 0)) : 1;
   for (let i=0; i<rolls; i++) {
     dropLootAt(e.x, e.y, (e.isBoss ? 2.0 : e.isLeagueBoss ? 1.8 : e.rarity==='rare' ? 1.35 : 1) * iirMult * bossUniqBonus, { source: dropSource, rarity: e.rarity, tierBoost, petIds: activePets, dropMult });
+  }
+  if (runtime.mode === 'map' && !runtime.inAbyssDepths && e.rarity === 'rare' && (runtime.mapStats?.rareCorruptUniqChance || 0) > 0 && Math.random() < runtime.mapStats.rareCorruptUniqChance) {
+    const baseCorruptUniq = makeItem(null, 'unique', runtime.monsterLevel, tierBoost);
+    baseCorruptUniq.corrupted = true;
+    if (Math.random() < 0.45) {
+      const imp = rollVaalImplicit(baseCorruptUniq.slot);
+      if (!Array.isArray(baseCorruptUniq.implicits)) baseCorruptUniq.implicits = [];
+      if (baseCorruptUniq.implicits.length === 0) baseCorruptUniq.implicits.push(imp);
+      else baseCorruptUniq.implicits[0] = imp;
+    }
+    const ut = UNIQUE_TIERS[baseCorruptUniq.utier ?? 3];
+    audio.playDrop(ut.id <= 1 ? 5 : 4, baseCorruptUniq.utier);
+    if (baseCorruptUniq.utier === 0) triggerDivineAlert(`👑🔴 [CORRUPTED T0 UNIQUE] ${baseCorruptUniq.name}!`, 'text-rose-300');
+    else showLootBanner(`🔴 [CORRUPTED UNIQUE] ${baseCorruptUniq.name}!`, 'text-red-300');
+    for (let d = 0; d < dropMult; d++) {
+      const item = d === 0 ? baseCorruptUniq : cloneDroppedItem(baseCorruptUniq);
+      const spreadX = e.x + Math.cos(d * 2.1) * (14 * d), spreadY = e.y + Math.sin(d * 2.1) * (14 * d);
+      runtime.groundLoot.push({ kind:'item', item, x: e.x, y: e.y, tx: spreadX, ty: spreadY, t: 0 });
+      recordDropFeed({ kind:'item', item });
+    }
   }
 }
 
@@ -5076,7 +5124,7 @@ function dropLootAt(x, y, rarityBonus=1, opts={}) {
   const dropMult = Math.max(1, Math.round(opts.dropMult || 1));
 
   // League-specific splinter/eye drops (always boosted by League Pet base stats + 2x/3x encounter proc!)
-  if (opts.source === 'breach' && Math.random() < (0.08 * (1 + (lb.breachSplinter || 0)))) {
+  if (opts.source === 'breach' && Math.random() < (0.095 * (1 + (lb.breachSplinter || 0)))) {
     const amt = dropMult;
     audio.playDrop(CURRENCIES.breach_splinter.tier);
     if (amt > 1) spawnFloater(x, y - 22, `✨ ${amt}× 🟣`, amt >= 3 ? '#f472b6' : '#fde047', amt >= 3);
@@ -9461,6 +9509,9 @@ function toggleAutoCast(sid) {
 // Map Device
 function renderMapModal() {
   const cm = state.craftedMap;
+  cm.mods = Array.isArray(cm.mods) ? cm.mods : [];
+  cm.corrupted = !!cm.corrupted;
+  cm.vaalImplicit = cm.vaalImplicit || null;
   document.getElementById('maxTierUnlocked').textContent = state.maxTierUnlocked;
   document.getElementById('mapTierSlider').max = state.maxTierUnlocked;
   if (cm.tier > state.maxTierUnlocked) cm.tier = state.maxTierUnlocked;
@@ -9472,26 +9523,53 @@ function renderMapModal() {
   document.getElementById('mapTierSlider').value = cm.tier;
   document.getElementById('mapTierVal').textContent = 'T' + cm.tier;
   const mlvl = state.level + (cm.tier-1)*2;
-  const totals = computeMapTotals(cm.mods);
+  const totals = computeMapTotals(cm.mods, cm.vaalImplicit);
   const { areaLvl, effMlvl } = getEffectiveXpMonsterLevel(state.level, cm.tier, false);
   const xpEffPct = state.level >= MAX_PLAYER_LEVEL ? 0 : Math.round(calcPoeXpMultiplier(state.level, effMlvl) * 100);
   const deathLossPct = Math.round(getDeathXpLossPct(state.level) * 100);
   const xpEffCls = state.level >= MAX_PLAYER_LEVEL ? 'text-amber-300' : xpEffPct >= 95 ? 'text-emerald-300' : xpEffPct >= 50 ? 'text-amber-300' : 'text-rose-300';
   document.getElementById('mapMobEst').innerHTML = `Lv.${mlvl} • ~${Math.min(850, Math.round(450*(1+(cm.tier-1)*0.05+totals.pack/100)))} Mobs • <span class="${xpEffCls}">XP Eff: ${state.level>=MAX_PLAYER_LEVEL?'MAX':xpEffPct+'%'}</span> <span class="text-slate-400">(Area ${areaLvl}, Death -${deathLossPct}%)</span>`;
-  document.getElementById('mapTotalsLine').textContent = `IIQ: +${totals.iiq}% • IIR: +${totals.iir}% • Pack Size: +${totals.pack}%`;
+  document.getElementById('mapTotalsLine').textContent = `IIQ: +${totals.iiq}% • IIR: +${totals.iir}% • Pack Size: +${totals.pack}%` +
+    (totals.rareCorruptUniqChance > 0 ? ` • Rare Corrupted Uniques: ${Math.round(totals.rareCorruptUniqChance*100)}%` : '');
   const rb = document.getElementById('mapRarityBadge');
-  rb.className = `text-[11px] px-2 py-0.5 rounded border uppercase font-bold rarity-${cm.rarity}`;
-  rb.textContent = cm.rarity;
-  document.getElementById('mapModList').innerHTML = cm.mods.length
+  rb.className = `text-[11px] px-2 py-0.5 rounded border uppercase font-bold rarity-${cm.rarity}${cm.corrupted ? ' border-red-500/70 text-red-300' : ''}`;
+  rb.textContent = cm.rarity + (cm.corrupted ? ' • CORRUPTED' : '');
+
+  const impHtml = cm.vaalImplicit
+    ? `<div class="text-red-300 font-semibold">🔴 ${cm.vaalImplicit.text}</div><div class="border-t border-red-500/30 my-1"></div>`
+    : '';
+  const modsHtml = cm.mods.length
     ? cm.mods.map(m => `<div class="text-amber-200">• ${m.text}</div>`).join('')
-    : '<div class="text-slate-500 italic">Normal Map. Use Orbs below to roll real gameplay modifiers!</div>';
+    : (cm.vaalImplicit ? '' : '<div class="text-slate-500 italic">Normal Map. Use Orbs below to roll real gameplay modifiers!</div>');
+  const corrBanner = cm.corrupted
+    ? '<div class="text-[10.5px] font-bold text-red-400 uppercase tracking-wider pt-1">🔴 Corrupted — Cannot be modified</div>'
+    : '';
+  document.getElementById('mapModList').innerHTML = impHtml + modsHtml + corrBanner;
+
+  const c = state.currencies || {};
+  const mapBtns = [
+    { id:'btnMapTransmute', orb:'transmute', label:'🔷 Transmute' },
+    { id:'btnMapAlchemy',   orb:'alchemy',   label:'🟠 Alchemy' },
+    { id:'btnMapChaos',     orb:'chaos',     label:'🟡 Chaos' },
+    { id:'btnMapExalted',   orb:'exalted',   label:'♦️ Exalted' },
+    { id:'btnMapVaal',      orb:'vaal',      label:'🔴 Vaal' }
+  ];
+  mapBtns.forEach(({ id, orb, label }) => {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    const cnt = c[orb] || 0;
+    btn.textContent = `${label} (${cnt})`;
+    btn.disabled = cm.corrupted || cnt < 1 || (orb === 'exalted' && cm.mods.length >= 6);
+  });
 }
 document.getElementById('mapTierSlider').oninput = e => { state.craftedMap.tier = parseInt(e.target.value, 10); renderMapModal(); };
 
 function craftMap(orb) {
-  if ((state.currencies[orb]||0) < 1) return;
-  state.currencies[orb]--;
   const cm = state.craftedMap;
+  if (!cm || cm.corrupted || (state.currencies[orb]||0) < 1) return false;
+  cm.mods = Array.isArray(cm.mods) ? cm.mods : [];
+  if (orb === 'exalted' && cm.mods.length >= 6) return false;
+  state.currencies[orb]--;
   const pickUnique = (arr) => {
     const avail = MAP_MOD_POOL.filter(m => !arr.some(x => x.id === m.id));
     return avail.length ? avail[Math.floor(Math.random()*avail.length)] : null;
@@ -9506,19 +9584,51 @@ function craftMap(orb) {
     for (let i=0; i<cnt; i++) { const m=pickUnique(cm.mods); if (m) cm.mods.push(m); }
   } else if (orb === 'exalted') {
     cm.rarity = 'rare';
-    if (cm.mods.length < 6) { const m=pickUnique(cm.mods); if (m) cm.mods.push(m); }
+    const m = pickUnique(cm.mods);
+    if (m) cm.mods.push(m);
+  } else if (orb === 'vaal') {
+    cm.corrupted = true;
+    const outcome = Math.floor(Math.random() * 4);
+    if (outcome === 0) {
+      cm.rarity = 'rare'; cm.mods = [];
+      const cnt = 4 + Math.floor(Math.random() * 3); // 4-6 affixes
+      for (let i = 0; i < cnt; i++) { const m = pickUnique(cm.mods); if (m) cm.mods.push(m); }
+      showLootBanner(`🔴 VAAL MAP: Corrupted & rerolled ${cm.mods.length} modifiers!`, 'text-red-300');
+    } else if (outcome === 1) {
+      let added = 0;
+      for (let i = 0; i < 2; i++) {
+        const m = pickUnique(cm.mods);
+        if (m) { cm.mods.push(m); added++; }
+      }
+      if (cm.mods.length >= 3) cm.rarity = 'rare';
+      else if (cm.mods.length >= 1 && cm.rarity === 'normal') cm.rarity = 'magic';
+      showLootBanner(`🔴 VAAL MAP: Corrupted & added +${added} explicit modifier${added === 1 ? '' : 's'}!`, 'text-red-300');
+    } else if (outcome === 2) {
+      cm.vaalImplicit = { ...MAP_VAAL_IMPLICITS[Math.floor(Math.random() * MAP_VAAL_IMPLICITS.length)] };
+      showLootBanner(`🔴 VAAL MAP: ${cm.vaalImplicit.text}!`, 'text-red-300');
+    } else {
+      cm.rarity = 'rare'; cm.mods = [];
+      for (let i = 0; i < 8; i++) { const m = pickUnique(cm.mods); if (m) cm.mods.push(m); }
+      showLootBanner('🔴 VAAL MAP: 8-MOD CORRUPTED MAP! Extreme risk & reward!', 'text-rose-300');
+    }
   }
   audio.playDrop(CURRENCIES[orb].tier);
   updateHUD(); renderMapModal(); saveGame();
+  return true;
 }
 function launchSelectedMap() {
-  const b = BIOMES.find(x => x.id === state.craftedMap.biomeId) || BIOMES[0];
-  const rolledMods = [...state.craftedMap.mods];
-  const tier = state.craftedMap.tier;
-  state.craftedMap.rarity = 'normal';
-  state.craftedMap.mods = [];
+  const cm = state.craftedMap;
+  const b = BIOMES.find(x => x.id === cm.biomeId) || BIOMES[0];
+  const rolledMods = [...(cm.mods || [])];
+  const tier = cm.tier;
+  const corrupted = !!cm.corrupted;
+  const vaalImplicit = cm.vaalImplicit ? { ...cm.vaalImplicit } : null;
+  cm.rarity = 'normal';
+  cm.mods = [];
+  cm.corrupted = false;
+  cm.vaalImplicit = null;
   saveGame();
-  generateEndgameMap(b, tier, rolledMods);
+  generateEndgameMap(b, tier, rolledMods, { corrupted, vaalImplicit });
   updateHUD();
   closeModal();
 }
@@ -11457,9 +11567,9 @@ function spawnLeagueMob(x, y, mobType, rarity, tags = {}) {
     }
   }
   const hasLichborn = abyssMods.some(m => m.id === 'lichborn');
-  const hp = baseHp * (isBoss ? 14 : isRare ? 4.2 : rarity==='magic' ? 2.0 : 1.15) * (hasLichborn ? 1.15 : 1) * (hasLMod('extra_life') ? 1.65 : 1) * (hasLMod('gargantuan') ? 1.55 : 1);
+  const hp = baseHp * (isBoss ? 14 : isRare ? 4.2 : rarity==='magic' ? 2.0 : 1.15) * (tags.isAfterlight ? 1.20 : 1) * (hasLichborn ? 1.15 : 1) * (hasLMod('extra_life') ? 1.65 : 1) * (hasLMod('gargantuan') ? 1.55 : 1);
   const hasLMagma = hasLMod('magma_barrier');
-  const esTotal = ((isBoss || hasLichborn) ? hp*0.22 : 0) + (hasLMod('arcane_es') ? hp*0.45 : 0) + (hasLMagma ? hp*0.35 : 0);
+  const esTotal = ((isBoss || hasLichborn) ? hp*0.22 : 0) + (tags.isAfterlight ? hp*0.10 : 0) + (hasLMod('arcane_es') ? hp*0.45 : 0) + (hasLMagma ? hp*0.35 : 0);
   const spd = (105 + Math.random()*35) * spdMult * (isBoss ? 1.15 : 1) * (hasLMod('hasted') ? 1.35 : 1) * (hasLMod('overcharged') ? 1.18 : 1);
   const label = tags.customName || (isRare ? `${RARE_PREFIX[Math.floor(Math.random()*RARE_PREFIX.length)]}${RARE_SUFFIX[Math.floor(Math.random()*RARE_SUFFIX.length)]} ${RARE_TITLE[Math.floor(Math.random()*RARE_TITLE.length)]}` : `${mobType.charAt(0).toUpperCase()+mobType.slice(1)}`);
   const mob = {
@@ -12850,6 +12960,8 @@ function enterAbyssalDepths(ab) {
     mapTier: runtime.mapTier,
     monsterLevel: runtime.monsterLevel,
     mapMods: runtime.mapMods,
+    mapCorrupted: runtime.mapCorrupted,
+    mapVaalImplicit: runtime.mapVaalImplicit,
     mapStats: runtime.mapStats,
     mapW: runtime.mapW,
     mapH: runtime.mapH,
@@ -12968,6 +13080,8 @@ function exitAbyssalDepths() {
   runtime.mapTier = s.mapTier;
   runtime.monsterLevel = s.monsterLevel;
   runtime.mapMods = s.mapMods;
+  runtime.mapCorrupted = !!s.mapCorrupted;
+  runtime.mapVaalImplicit = s.mapVaalImplicit || null;
   runtime.mapStats = s.mapStats;
   runtime.mapW = s.mapW;
   runtime.mapH = s.mapH;
@@ -13098,7 +13212,8 @@ function updateLeagues(dt) {
         if (!h.opened && Math.hypot(p.x - h.x, p.y - h.y) < 42) {
           h.opened = true;
           recordLeagueQuestProgress('breach', 'breachHands', 1);
-          dropLootAt(h.x, h.y, 1.5, { source:'breach', rarity:'magic', petIds: br.blessedPets || [], dropMult: br.dropMult || 1 });
+          dropLootAt(h.x, h.y, 1.75, { source:'breach', rarity:'magic', petIds: br.blessedPets || [], dropMult: br.dropMult || 1 });
+          if (Math.random() < 0.35) dropLootAt(h.x + (Math.random()-0.5)*16, h.y + (Math.random()-0.5)*16, 1.75, { source:'breach', rarity:'magic', petIds: br.blessedPets || [], dropMult: br.dropMult || 1 });
         }
       });
       hudMsg = `🟣 Breach: ${Math.max(0, Math.ceil(br.timer))}s/15s • Radius ${Math.round(br.radius)}px • ${br.kills} Kills${(br.dropMult||1)>1?` • ${br.dropMult}× DROPS`:''}`;
@@ -13106,7 +13221,7 @@ function updateLeagues(dt) {
         br.timer = 0;
         br.state = 'closing';
         const dup = Math.max(1, br.dropMult || 1);
-        const splinters = Math.max(1, Math.round((1 + br.kills / 22) * (1 + (brLb.breachSplinter || 0)))) * dup;
+        const splinters = Math.max(1, Math.round((1 + br.kills / 18) * (1 + (brLb.breachSplinter || 0)))) * dup;
         state.currencies.breach_splinter = (state.currencies.breach_splinter || 0) + splinters;
         recordDropFeed({ kind:'currency', curId:'breach_splinter', amt:splinters });
         recordLeagueQuestProgress('breach', 'breachCompleted', 1);

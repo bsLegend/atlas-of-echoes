@@ -1238,7 +1238,7 @@ const CLASSES = {
   necromancer:  { id:'necromancer',  name:'Necromancer',  icon:'💀', color:'#a855f7', startNode:510, desc:'Occult bone & soul reaper. Energy Shield, Chaos siphon, Bone Storm & Soul Harvest.', hp:126, mp:102, dmg:15, crit:7, speed:252, starter:'soul_vortex', dash:'phase_dash', starterAura:'discipline' }
 };
 
-// 14 Distinct Rare Monster Modifiers (all wired into combat + target bar)
+// 29 Distinct Rare Monster Modifiers (all wired into combat + target bar)
 const RARE_MODS = [
   { id:'hasted',     name:'Hasted',             color:'#38bdf8', desc:'+35% Move & Attack Speed' },
   { id:'extra_life', name:'Extra Life',         color:'#4ade80', desc:'+65% Maximum Life' },
@@ -1253,7 +1253,22 @@ const RARE_MODS = [
   { id:'corrupting', name:'Corrupting Blood',   color:'#dc2626', desc:'Applies stacking Bleed on hit' },
   { id:'volatile',   name:'Volatile Flameblood',color:'#f97316', desc:'Tracking fire orb on death' },
   { id:'deadeye',    name:'Deadeye',            color:'#a3e635', desc:'+2 Projectiles & high accuracy' },
-  { id:'arcane_es',  name:'Arcane Shield',      color:'#22d3ee', desc:'Protected by Energy Shield' }
+  { id:'arcane_es',  name:'Arcane Shield',      color:'#22d3ee', desc:'Protected by Energy Shield' },
+  { id:'echoist',         name:'Echoist',                color:'#a78bfa', desc:'Attacks & skills repeat with a rapid echo strike' },
+  { id:'bombardier',      name:'Bombardier',             color:'#f97316', desc:'Launches explosive mortar barrages' },
+  { id:'shroud_walker',   name:'Shroud Walker',          color:'#6366f1', desc:'Periodically blinks onto the hero in smoke' },
+  { id:'rejuvenating',    name:'Regenerates Life',       color:'#22c55e', desc:'Rapidly regenerates Maximum Life over time' },
+  { id:'gargantuan',      name:'Gargantuan',             color:'#f59e0b', desc:'Massive size, +55% Life & +25% Damage' },
+  { id:'magma_barrier',   name:'Magma Barrier',          color:'#ea580c', desc:'Molten shield erupts into fireballs when broken' },
+  { id:'storm_strider',   name:'Storm Strider',          color:'#facc15', desc:'Calls down lightning storms & resists Lightning' },
+  { id:'toxic',           name:'Toxic',                  color:'#84cc16', desc:'Chaos resistant; releases toxic globules on death' },
+  { id:'executioner',     name:'Executioner',            color:'#b91c1c', desc:'+55% Damage vs wounded hero & Cull immune' },
+  { id:'overcharged',     name:'Overcharged',            color:'#38bdf8', desc:'Empowered by Endurance, Frenzy & Power charges' },
+  { id:'elem_resistant',  name:'Elemental Resistant',    color:'#06b6d4', desc:'40% resistance to Fire, Cold & Lightning' },
+  { id:'heralding',       name:'Heralding Minions',      color:'#fb7185', desc:'Summons delayed lightning blasts on death' },
+  { id:'consecrator',     name:'Consecrator',            color:'#fef08a', desc:'Creates Consecrated Ground healing nearby allies' },
+  { id:'hinder',          name:'Hinderer',               color:'#8b5cf6', desc:'Hits hinder hero Movement Speed by 30%' },
+  { id:'siphons_flask',   name:'Drought Bringer',        color:'#d97706', desc:'Aura drains flask charges & +18% Damage' }
 ];
 const HH_MOD_STATS = {
   hasted:     { atkSpd:25, speed:30 },
@@ -1269,16 +1284,31 @@ const HH_MOD_STATS = {
   corrupting: { dotMulti:30, dmgPct:15 },
   volatile:   { dmgPct:22, explodePct:14 },
   deadeye:    { extraProj:1, crit:4 },
-  arcane_es:  { es:140, esPct:20 }
+  arcane_es:  { es:140, esPct:20 },
+  echoist:         { atkSpd:26, cdr:22, dmgPct:16 },
+  bombardier:      { aoe:26, extraProj:1, dmgPct:20 },
+  shroud_walker:   { speed:34, atkSpd:18, crit:4 },
+  rejuvenating:    { hpPct:18, hpRegen:35, lifeOnKill:20 },
+  gargantuan:      { hpPct:32, dmgPct:20, aoe:22 },
+  magma_barrier:   { armor:280, res:20, explodePct:12, dmgPct:16 },
+  storm_strider:   { speed:24, atkSpd:20, critMulti:30 },
+  toxic:           { dotMulti:35, dmgPct:18, res:12 },
+  executioner:     { dmgPct:32, critMulti:35, leech:3 },
+  overcharged:     { crit:8, atkSpd:20, physDr:10, dmgPct:20 },
+  elem_resistant:  { res:25, dmgPct:16, es:100 },
+  heralding:       { aoe:24, dmgPct:22, explodePct:10 },
+  consecrator:     { hpRegen:30, dmgPct:18, res:18 },
+  hinder:          { speed:24, dmgPct:18, dotMulti:20 },
+  siphons_flask:   { lifeOnKill:30, manaOnKill:25, dmgPct:20 }
 };
 const RARE_PREFIX = ['Dread','Blight','Storm','Blood','Ash','Void','Frost','Soul','Iron','Grim'];
 const RARE_SUFFIX = ['fang','reaver','maw','render','weaver','born','bane','caller','stalker','claw'];
 const RARE_TITLE  = ['the Undying','the Cruel','the Devourer','the Merciless','the Corrupted','the Relentless'];
 
-// 10 Equipment Slots & 38 Build-Changing Unique Items (with real wired-in effects!)
+// 10 Equipment Slots & 88 Build-Changing Unique Items (with real wired-in effects!)
 const EQUIP_SLOTS = ['weapon','offhand','helm','chest','gloves','boots','belt','ring1','ring2','amulet'];
 const UNIQUES = [
-  // Weapons (10)
+  // Weapons (20)
   { id:'cospri',      name:"Cospri's Malice",        slot:'weapon',  utier:1, dmg:18, crit:6, speed:18, fx:'cospri',     affix:'Melee Crits trigger Ice Nova!' },
   { id:'mjolner',     name:'Mjölner',                slot:'weapon',  utier:1, dmg:22, hp:30,            fx:'mjolner',    affix:'Hits trigger Arc Lightning!' },
   { id:'quill_rain',  name:'Quill Rain',             slot:'weapon',  utier:3, dmg:8,  atkSpd:100,       fx:'quill',      affix:'+100% Attack Speed, -25% Damage' },
@@ -1289,59 +1319,109 @@ const UNIQUES = [
   { id:'doomfletch',  name:'Doomfletch',             slot:'weapon',  utier:2, dmg:20, crit:5,           fx:'doomfletch', affix:'Adds 80% Phys as extra Random Element' },
   { id:'ngamahu',     name:"Ngamahu's Flame",        slot:'weapon',  utier:2, dmg:24, hp:35,            fx:'ngamahu',    affix:'Melee hits launch Molten Fireballs!' },
   { id:'poets_pen',   name:"The Poet's Pen",         slot:'weapon',  utier:2, dmg:16, atkSpd:20,        fx:'poet',       affix:'Attacks trigger Arc every 250ms!' },
-  // Offhand (4)
+  { id:'voidforge',   name:'Voidforge',              slot:'weapon',  utier:0, dmg:36, hp:85, aoe:22, crit:5, atkSpd:14, fx:'voidforge',     affix:'Gain +55% More Random Elemental Damage on all hits!' },
+  { id:'paradoxica',  name:'Paradoxica',             slot:'weapon',  utier:1, dmg:24, atkSpd:18, crit:5, dmgPct:20,     fx:'paradoxica',    affix:'Skills have 35% chance to deal Double Damage!' },
+  { id:'atziri_disf', name:"Atziri's Disfavour",     slot:'weapon',  utier:1, dmg:38, skillLvl:2, aoe:24, dotMulti:35,  fx:'atziri_disf',   affix:'+2 All Skill Levels, +24% AoE & +35% DoT Multiplier' },
+  { id:'arakaali_fang',name:"Arakaali's Fang",       slot:'weapon',  utier:1, dmg:21, atkSpd:22, dotMulti:45, explodePct:10, lifeOnKill:24, fx:'arakaali_fang', affix:'Raise Spiders: +45% DoT Multi, Poison on hit & Chaos burst on kill!' },
+  { id:'pledge_hands',name:'Pledge of Hands',        slot:'weapon',  utier:2, dmg:24, mp:140, dmgPct:48, aoe:28, mpRegen:16, fx:'pledge_hands', affix:'Greater Spell Echo: +48% Damage, +28% Area of Effect & +140 Mana' },
+  { id:'the_saviour', name:'The Saviour',            slot:'weapon',  utier:1, dmg:26, crit:6, atkSpd:16, critMulti:35,   fx:'the_saviour',   affix:'Reflection: Critical Strikes unleash a Mirage Echo bolt at foes!' },
+  { id:'deaths_opus', name:"Death's Opus",           slot:'weapon',  utier:2, dmg:22, crit:5, critMulti:75, extraProj:2, atkSpd:10, fx:'deaths_opus', affix:'+2 Additional Projectiles & +75% Critical Strike Multiplier!' },
+  { id:'cold_iron',   name:'Cold Iron Point',        slot:'weapon',  utier:2, dmg:16, skillLvl:3, dotMulti:25,          fx:'cold_iron',     affix:'+3 to Level of all Active Skills & +25% DoT Multiplier!' },
+  { id:'wasp_nest',   name:'Wasp Nest',              slot:'weapon',  utier:3, dmg:18, atkSpd:24, crit:5, dotMulti:32, leech:4, fx:'wasp_nest', affix:'Venomous Claw: Fast attacks, +32% DoT Multi & +4% Life Leech' },
+  { id:'sire_shards', name:'Sire of Shards',         slot:'weapon',  utier:2, dmg:20, extraProj:4, projChain:1, dmgPct:25, res:15, fx:'sire_shards', affix:'+4 Additional Projectiles & +1 Projectile Chain!' },
+  // Offhand (7)
   { id:'aegis',       name:'Aegis Aurora',           slot:'offhand', utier:2, es:90, armor:120, res:15, fx:'aegis',      affix:'Recover 25% ES when hit' },
   { id:'squire',      name:'The Squire',             slot:'offhand', utier:0, dmgPct:30, hp:35,         fx:'squire',     affix:'+30% More Damage for all skills' },
   { id:'prism',       name:'Prism Guardian',         slot:'offhand', utier:2, res:35, atkSpd:20, es:45, fx:'prism',      affix:'+35% All Res & +20% Cast/Atk Speed' },
   { id:'malig_lens',  name:"Maligaro's Lens",        slot:'offhand', utier:3, aoe:40, hp:30,            fx:'lens',       affix:'+40% Increased Area of Effect' },
-  // Body Armor (6)
+  { id:'atziri_refl', name:"Atziri's Reflection",    slot:'offhand', utier:1, es:145, eva:145, res:30, critMulti:35, dmgPct:22, fx:'atziri_refl', affix:'Golden Mirror: +145 ES, +30% All Res & +35% Crit Multiplier' },
+  { id:'svallin',     name:'Svallin',                slot:'offhand', utier:0, hp:85, armor:180, physDr:14, res:25, fx:'svallin', affix:'Lucky Block Bulwark: 25% chance to negate incoming hits completely!' },
+  { id:'rathpith',    name:'Rathpith Globe',         slot:'offhand', utier:1, es:125, hpPct:14, crit:7, dmgPct:36, hpRegen:18, fx:'rathpith', affix:'Blood Sacrifice: +14% Max Life, +7% Crit & +36% Global Damage' },
+  // Body Armor (12)
   { id:'inpulsa',     name:"Inpulsa's Broken Heart", slot:'chest',   utier:1, hp:70, dmgPct:20,         fx:'inpulsa',    affix:'Shocked enemies explode for 12% HP Lightning!' },
   { id:'tabula',      name:'Tabula Rasa',            slot:'chest',   utier:3, skillLvl:2,               fx:'tabula',     affix:'+2 to Level of all Active Skills!' },
   { id:'kaoms',       name:"Kaom's Heart",           slot:'chest',   utier:1, hp:500, dmgPct:40,        fx:'kaoms',      affix:'+500 Max Life & +40% Fire Damage' },
   { id:'shavs',       name:"Shavronne's Wrappings",  slot:'chest',   utier:1, es:220, dmgPct:35,        fx:'shavs',      affix:'+220 Energy Shield & +35% Spell Dmg' },
   { id:'carcass',     name:'Carcass Jack',           slot:'chest',   utier:2, hp:65, aoe:35, dmgPct:30, fx:'carcass',    affix:'+35% AoE & +30% AoE Damage' },
   { id:'belly',       name:'Belly of the Beast',     slot:'chest',   utier:2, hp:50, hpPct:35, res:15,  fx:'belly',      affix:'+35% Increased Maximum Life' },
-  // Helmets (4)
+  { id:'lightning_coil', name:'Lightning Coil',      slot:'chest',   utier:2, hp:70, eva:140, armor:140, physDr:18, res:-10, fx:'lightning_coil', affix:'Converts 30% of Physical hits to Lightning (+18% Phys DR)' },
+  { id:'cloak_defiance', name:'Cloak of Defiance',   slot:'chest',   utier:2, es:120, mp:140, mpRegen:22, resEff:12, fx:'cloak_defiance', affix:'Grants Mind Over Matter (30% of damage taken from Mana before Life)!' },
+  { id:'brass_dome',  name:'The Brass Dome',         slot:'chest',   utier:1, armor:650, physDr:12, res:20, fx:'brass_dome', affix:'+5% to Maximum All Resistances & Take No Extra Damage from Crits!' },
+  { id:'loreweave',   name:'Loreweave',              slot:'chest',   utier:1, hp:65, es:65, dmg:14, crit:5, dmgPct:28, res:25, fx:'loreweave', affix:'+3% to Maximum Elemental Resistances & All-Round Elemental Power' },
+  { id:'farruls_fur', name:"Farrul's Fur",           slot:'chest',   utier:1, hp:95, eva:220, atkSpd:16, frenzyOnHit:28, powerOnCrit:32, chargeDurPct:35, fx:'farruls_fur', affix:'Aspect of the Cat: Frenzy on Hit, Power on Crit & +16% Atk/Cast Speed' },
+  { id:'diallas',     name:"Dialla's Malefaction",   slot:'chest',   utier:1, es:110, skillLvl:2, cdr:15, aoe:18, fx:'diallas', affix:'+2 to Level of all Active Skills, +15% CDR & +18% Area of Effect' },
+  // Helmets (8)
   { id:'goldrim',     name:'Goldrim',                slot:'helm',    utier:3, res:40, eva:60,           fx:'goldrim',    affix:'+40% to All Elemental Resistances' },
   { id:'crown_eyes',  name:'Crown of Eyes',          slot:'helm',    utier:2, es:60, dmgPct:32, crit:3, fx:'crown_eyes', affix:'Spell Dmg bonuses apply to Attacks!' },
   { id:'starkonja',   name:"Starkonja's Head",       slot:'helm',    utier:3, hp:100, crit:6, atkSpd:15, fx:'starkonja',affix:'+100 Life, +6% Crit, +15% Atk Speed' },
   { id:'devoto',      name:"Devoto's Devotion",      slot:'helm',    utier:3, speed:45, atkSpd:18,      fx:'devoto',     affix:'+45 Move Speed & +18% Attack Speed' },
-  // Gloves (3)
+  { id:'inward_eye',  name:'Crown of the Inward Eye',slot:'helm',    utier:1, hp:65, hpPct:16, es:95, mp:75, dmgPct:26, fx:'inward_eye', affix:'Transfiguration of Soul, Body & Mind (+16% Max Life & +26% Damage)' },
+  { id:'heatshiver',  name:'Heatshiver',             slot:'helm',    utier:1, eva:110, mpRegen:14, res:18, crit:4, fx:'heatshiver', affix:'Deal +35% extra Fire damage to Chilled enemies!' },
+  { id:'abyssus',     name:'Abyssus',                slot:'helm',    utier:2, dmg:24, critMulti:105, armor:160, fx:'abyssus', affix:'+24 Flat Damage & +105% Crit Multi, but take 20% more hit damage' },
+  { id:'alpha_howl',  name:"Alpha's Howl",           slot:'helm',    utier:2, eva:160, res:20, speed:18, skillLvl:1, resEff:24, fx:'alpha_howl', affix:'+1 All Skill Levels & +24% Mana Reservation Efficiency' },
+  // Gloves (7)
   { id:'acuity',      name:"Atziri's Acuity",        slot:'gloves',  utier:1, hp:55, crit:5, leech:6,   fx:'acuity',     affix:'Life & Mana Leech from Crits is Instant!' },
   { id:'malig_glv',   name:"Maligaro's Virtuosity",  slot:'gloves',  utier:2, crit:4, critMulti:120,    fx:'maligaro',   affix:'Sets Critical Strike Multiplier to 300%!' },
   { id:'haemo',       name:'Haemophilia',            slot:'gloves',  utier:2, hp:40, dmgPct:20,         fx:'haemo',      affix:'Bleeding/Poisoned foes explode for 8% HP!' },
-  // Boots (3)
+  { id:'asenaths',    name:"Asenath's Gentle Touch", slot:'gloves',  utier:1, hp:65, mp:55, es:45, explodePct:12, dmgPct:16, fx:'asenaths', affix:'Enemies explode on death for 12% Max Life & hits Chill foes!' },
+  { id:'shadows_dust',name:'Shadows and Dust',       slot:'gloves',  utier:2, eva:95, es:45, crit:5, critMulti:42, speed:16, fx:'shadows_dust', affix:'Rampage Assassin: +5% Crit, +42% Crit Multi & +16 Move Speed' },
+  { id:'facebreaker', name:'Facebreaker',            slot:'gloves',  utier:2, critMulti:65, dmgPct:45, armor:80, fx:'facebreaker', affix:'+45% Global Damage & +65% Critical Strike Multiplier' },
+  { id:'thunderfist', name:'Thunderfist',            slot:'gloves',  utier:2, es:85, eva:85, dmg:14, atkSpd:16, dmgPct:24, fx:'thunderfist', affix:'Added Lightning Damage, +16% Atk/Cast Speed & 35% Shock on hit' },
+  // Boots (6)
   { id:'seven_league',name:'Seven-League Step',      slot:'boots',   utier:2, speed:95,                 fx:'seven',      affix:'+50% Movement Speed!' },
   { id:'ralakesh',    name:"Ralakesh's Impatience",  slot:'boots',   utier:1, speed:45, res:15,                 fx:'ralakesh',   affix:'Count as having Maximum Endurance, Frenzy & Power Charges!' },
   { id:'skyforth',    name:'Skyforth',               slot:'boots',   utier:1, speed:55, crit:6, mp:60,  fx:'skyforth',   affix:'+30% Move Speed, +6% Crit & Mana Leech' },
-  // Belts (3)
+  { id:'darkray',     name:'Darkray Vectors',        slot:'boots',   utier:2, eva:110, speed:42, maxFrenzy:1, frenzyOnKill:25, res:12, fx:'darkray', affix:'+1 Maximum Frenzy Charge, +25% Frenzy on Kill & +42 Move Speed' },
+  { id:'kaoms_roots', name:"Kaom's Roots",           slot:'boots',   utier:2, hp:195, hpPct:10, armor:160, physDr:8, fx:'kaoms_roots', affix:'Unwavering Titan: +195 Life, +8% Phys DR & Immune to Slows/Hinder' },
+  { id:'bubonic_trail',name:'Bubonic Trail',         slot:'boots',   utier:1, hp:80, speed:50, dmgPct:26, explodePct:10, fx:'bubonic_trail', affix:'Death Walk: +50 Move Speed & Slain enemies erupt for 10% Max Life' },
+  // Belts (9)
   { id:'headhunter',  name:'Headhunter',             slot:'belt',    utier:0, hp:75, dmgPct:20,         fx:'headhunter', affix:'Killing a Rare steals its unique mods (1 copy per mod, 20s duration, refreshes on re-steal)!' },
   { id:'mageblood',   name:'Mageblood',              slot:'belt',    utier:0, hp:60, fx:'mageblood',  affix:"Utility Belt: +25% Flask Recovery, auto-Life Flask (<45% HP) & 4 Mage's Legacies!" },
   { id:'dyadian',     name:'Dyadian Dawn',           slot:'belt',    utier:2, hp:80, dmgPct:25,         fx:'dyadian',    affix:'Ignites & DoTs deal 35% faster damage' },
-  // Amulets & Rings (5)
+  { id:'ryslatha',    name:"Ryslatha's Coil",        slot:'belt',    utier:1, hp:85, dmg:16, dmgPct:32, leech:3, fx:'ryslatha', affix:'Wild Strikes: +32% Damage & 50% chance for +25% More Hit Damage!' },
+  { id:'perseverance',name:'Perseverance',           slot:'belt',    utier:2, hp:65, armor:160, eva:160, atkSpd:18, speed:24, dmgPct:24, fx:'perseverance', affix:'Permanent Onslaught: +18% Atk/Cast Speed, +24 Move Speed & +24% Dmg' },
+  { id:'darkness_enth',name:'Darkness Enthroned',    slot:'belt',    utier:2, hp:95, dmg:14, crit:5, critMulti:38, res:18, fx:'darkness_enth', affix:'Abyssal Twin Sockets (+100% Effect): Massive Life, Crit & Flat Damage' },
+  { id:'arn_anguish', name:"Arn's Anguish",          slot:'belt',    utier:1, armor:180, res:20, maxEnd:1, endOnHit:25, dmgPct:30, fx:'arn_anguish', affix:'Brutal Charges: +1 Max Endurance Charge, +25% End on Hit & +30% Dmg' },
+  { id:'graven_secret',name:"Graven's Secret",       slot:'belt',    utier:1, es:110, res:20, maxPower:1, powerOnCrit:28, critMulti:35, fx:'graven_secret', affix:'Absorption Charges: +1 Max Power Charge, +28% Power on Crit & +110 ES' },
+  { id:'olesya_delight',name:"Olesya's Delight",     slot:'belt',    utier:1, eva:160, res:20, maxFrenzy:1, frenzyOnKill:28, dotMulti:32, atkSpd:14, fx:'olesya_delight', affix:'Affliction Charges: +1 Max Frenzy Charge, +28% Frenzy on Kill & +32% DoT' },
+  // Amulets & Rings (19)
   { id:'ashes',       name:'Ashes of the Stars',     slot:'amulet',  utier:0, skillLvl:1, cdr:25,       fx:'ashes',      affix:'+1 All Skill Levels & +25% Cooldown Recovery' },
   { id:'badge',       name:'Badge of Brotherhood',   slot:'amulet',  utier:1, cdr:20, speed:25, crit:4, fx:'badge',      affix:'+20% Cooldown Recovery & +4% Crit' },
+  { id:'astramentis', name:'Astramentis',            slot:'amulet',  utier:2, hp:90, mp:75, es:75, dmg:14, crit:4, armor:120, eva:120, fx:'astramentis', affix:'Supreme Attributes: Massive flat Life, Mana, ES, Damage & Defenses' },
+  { id:'omni',        name:'Crystallised Omniscience',slot:'amulet', utier:0, res:45, dmgPct:42, critMulti:45, atkSpd:16, fx:'omni', affix:'Omniscience: +45% All Res & Penetrates Enemy Defenses (+22% More Dmg)!' },
+  { id:'defiance_dest',name:'Defiance of Destiny',   slot:'amulet',  utier:0, hp:110, hpPct:12, res:25, hpRegen:28, physDr:10, fx:'defiance_dest', affix:'Recover 18% of Missing Life right before taking any hit!' },
+  { id:'stranglegasp',name:'Stranglegasp',           slot:'amulet',  utier:1, hp:60, dmgPct:28, crit:4, atkSpd:14, speed:18, res:20, fx:'stranglegasp', affix:'Quadruple Anointed: Broad offensive, speed & defensive mastery' },
+  { id:'presence_chay',name:'Presence of Chayula',   slot:'amulet',  utier:1, es:185, res:28, hpRegen:14, resEff:12, fx:'presence_chay', affix:'Chaos Presence: +185 Energy Shield, +28% All Res & +12% Res Eff' },
+  { id:'impresence',  name:'Impresence',             slot:'amulet',  utier:2, hp:75, dmg:12, dotMulti:32, resEff:18, hpRegen:16, fx:'impresence', affix:'Maddening Presence: +18% Reservation Efficiency & +32% DoT Multi' },
+  { id:'replica_df',  name:"Replica Dragonfang's Flight", slot:'amulet', utier:1, skillLvl:3, res:20, resEff:14, fx:'replica_df', affix:'+3 to Level of all Active Skills, +20% All Res & +14% Res Eff' },
   { id:'bereks',      name:"Berek's Respite",        slot:'ring1',   utier:2, dmgPct:22, res:15,        fx:'bereks',     affix:'Ignite & Shock proliferate on kill!' },
   { id:'ventors',     name:"Ventor's Gamble",        slot:'ring2',   utier:1, hp:55, res:20, iiq:35, iir:40, fx:'ventors',affix:'+35% IIQ, +40% IIR, +Life & Resists' },
-  { id:'praxis',      name:'Praxis',                 slot:'ring1',   utier:3, mp:65, manaCost:-10,      fx:'praxis',     affix:'-10 Mana Cost to all skills & +Mana Regen' }
+  { id:'praxis',      name:'Praxis',                 slot:'ring1',   utier:3, mp:65, manaCost:-10,      fx:'praxis',     affix:'-10 Mana Cost to all skills & +Mana Regen' },
+  { id:'nimis',       name:'Nimis',                  slot:'ring1',   utier:0, extraProj:2, projChain:1, dmgPct:30, atkSpd:14, fx:'nimis', affix:'Returning Projectiles: +2 Extra Projectiles, +1 Chain & +30% Damage!' },
+  { id:'original_sin',name:'Original Sin',           slot:'ring2',   utier:0, dmgPct:40, dotMulti:40, crit:5, res:20, fx:'original_sin', affix:'Pure Chaos Conversion: All hits deal +30% More Damage & Poison foes!' },
+  { id:'kalandra_touch',name:"Kalandra's Touch",     slot:'ring2',   utier:0, res:15, fx:'kalandra_touch', affix:'Reflects your other Ring: Duplicates all stats & implicits of your other equipped Ring!' },
+  { id:'call_brother',name:'Call of the Brotherhood',slot:'ring1',   utier:2, es:55, mp:55, mpRegen:16, res:22, crit:4, dmgPct:22, fx:'call_brother', affix:'Frost & Storm: 40% chance to Chill & Shock enemies on hit' },
+  { id:'ming_heart',  name:"Ming's Heart",           slot:'ring1',   utier:2, res:18, dmgPct:44, dotMulti:36, hpPct:-12, fx:'ming_heart', affix:'+44% Global Damage & +36% DoT Multi, -12% Maximum Life' },
+  { id:'taming',      name:'The Taming',             slot:'ring2',   utier:1, res:32, dmgPct:38, atkSpd:12, crit:4, fx:'taming', affix:'Elemental Mastery: +32% All Res & +14% More Damage per active Ailment on target!' },
+  { id:'death_rush',  name:'Death Rush',             slot:'ring1',   utier:2, hp:55, armor:110, lifeOnKill:28, atkSpd:16, speed:24, dmgPct:20, fx:'death_rush', affix:'Adrenaline on Kill: +28 Life on Kill, +16% Speed & +24 Move Speed' }
 ];
 
-// PoE 2 Mageblood ("Mage's Legacy" 14-item pool + duplicate scaling Divine sink)
+// PoE 2 Mageblood ("Mage's Legacy" 14-item pool +30% buffed base stats + duplicate scaling Divine sink)
 const MAGES_LEGACIES = {
-  amethyst:    { id:'amethyst',    name:'Legacy of Amethyst',    icon:'🟣', color:'#c084fc', desc:'+20% All Res & +60 Energy Shield',                 stats:{ res:20, es:60 } },
-  basalt:      { id:'basalt',      name:'Legacy of Basalt',      icon:'🪨', color:'#94a3b8', desc:'+80% Increased Armor & +4% Phys DR',               stats:{ armorPct:80, physDr:4 } },
-  bismuth:     { id:'bismuth',     name:'Legacy of Bismuth',     icon:'🌈', color:'#38bdf8', desc:'+35% to All Elemental Resistances',                stats:{ res:35 } },
-  diamond:     { id:'diamond',     name:'Legacy of Diamond',     icon:'💎', color:'#fde047', desc:'+5% Flat Crit Chance & +45% Crit Multiplier',      stats:{ crit:5, critMulti:45 } },
-  gold:        { id:'gold',        name:'Legacy of Gold',        icon:'🪙', color:'#fbbf24', desc:'+35% Item Rarity & +15% Item Quantity',            stats:{ iir:35, iiq:15 } },
-  granite:     { id:'granite',     name:'Legacy of Granite',     icon:'🛡️', color:'#cbd5e1', desc:'+650 to Armor',                                    stats:{ armor:650 } },
-  jade:        { id:'jade',        name:'Legacy of Jade',        icon:'🍃', color:'#4ade80', desc:'+650 to Evasion Rating',                           stats:{ eva:650 } },
-  quicksilver: { id:'quicksilver', name:'Legacy of Quicksilver', icon:'💨', color:'#7dd3fc', desc:'+45 Movement Speed',                               stats:{ speed:45 } },
-  ruby:        { id:'ruby',        name:'Legacy of Ruby',        icon:'🔴', color:'#f87171', desc:'+25% All Res & +4% Max Resistance Cap',            stats:{ res:25, maxRes:4 } },
-  sapphire:    { id:'sapphire',    name:'Legacy of Sapphire',    icon:'🔵', color:'#60a5fa', desc:'+25% All Res & +4% Max Resistance Cap',            stats:{ res:25, maxRes:4 } },
-  silver:      { id:'silver',      name:'Legacy of Silver',      icon:'⚡', color:'#e2e8f0', desc:'+22% Increased Attack & Cast Speed',               stats:{ atkSpd:22 } },
-  stibnite:    { id:'stibnite',    name:'Legacy of Stibnite',    icon:'🌫️', color:'#a7f3d0', desc:'+80% Increased Evasion & +6% Dodge',               stats:{ evaPct:80, dodge:6 } },
-  sulphur:     { id:'sulphur',     name:'Legacy of Sulphur',     icon:'☀️', color:'#fcd34d', desc:'+40% Damage & Consecrated Ground while stationary',stats:{ dmgPct:40, sulphurGround:true } },
-  topaz:       { id:'topaz',       name:'Legacy of Topaz',       icon:'🟡', color:'#fef08a', desc:'+25% All Res & +4% Max Resistance Cap',            stats:{ res:25, maxRes:4 } }
+  amethyst:    { id:'amethyst',    name:'Legacy of Amethyst',    icon:'🟣', color:'#c084fc', desc:'+26% All Res & +78 Energy Shield',                 stats:{ res:26, es:78 } },
+  basalt:      { id:'basalt',      name:'Legacy of Basalt',      icon:'🪨', color:'#94a3b8', desc:'+104% Increased Armor & +5% Phys DR',              stats:{ armorPct:104, physDr:5 } },
+  bismuth:     { id:'bismuth',     name:'Legacy of Bismuth',     icon:'🌈', color:'#38bdf8', desc:'+46% to All Elemental Resistances',                stats:{ res:46 } },
+  diamond:     { id:'diamond',     name:'Legacy of Diamond',     icon:'💎', color:'#fde047', desc:'+7% Flat Crit Chance & +59% Crit Multiplier',      stats:{ crit:7, critMulti:59 } },
+  gold:        { id:'gold',        name:'Legacy of Gold',        icon:'🪙', color:'#fbbf24', desc:'+46% Item Rarity & +20% Item Quantity',            stats:{ iir:46, iiq:20 } },
+  granite:     { id:'granite',     name:'Legacy of Granite',     icon:'🛡️', color:'#cbd5e1', desc:'+845 to Armor',                                    stats:{ armor:845 } },
+  jade:        { id:'jade',        name:'Legacy of Jade',        icon:'🍃', color:'#4ade80', desc:'+845 to Evasion Rating',                           stats:{ eva:845 } },
+  quicksilver: { id:'quicksilver', name:'Legacy of Quicksilver', icon:'💨', color:'#7dd3fc', desc:'+59 Movement Speed',                               stats:{ speed:59 } },
+  ruby:        { id:'ruby',        name:'Legacy of Ruby',        icon:'🔴', color:'#f87171', desc:'+33% All Res & +5% Max Resistance Cap',            stats:{ res:33, maxRes:5 } },
+  sapphire:    { id:'sapphire',    name:'Legacy of Sapphire',    icon:'🔵', color:'#60a5fa', desc:'+33% All Res & +5% Max Resistance Cap',            stats:{ res:33, maxRes:5 } },
+  silver:      { id:'silver',      name:'Legacy of Silver',      icon:'⚡', color:'#e2e8f0', desc:'+29% Increased Attack & Cast Speed',               stats:{ atkSpd:29 } },
+  stibnite:    { id:'stibnite',    name:'Legacy of Stibnite',    icon:'🌫️', color:'#a7f3d0', desc:'+104% Increased Evasion & +8% Dodge',              stats:{ evaPct:104, dodge:8 } },
+  sulphur:     { id:'sulphur',     name:'Legacy of Sulphur',     icon:'☀️', color:'#fcd34d', desc:'+52% Damage & Consecrated Ground while stationary',stats:{ dmgPct:52, sulphurGround:true } },
+  topaz:       { id:'topaz',       name:'Legacy of Topaz',       icon:'🟡', color:'#fef08a', desc:'+33% All Res & +5% Max Resistance Cap',            stats:{ res:33, maxRes:5 } }
 };
 const MAGES_LEGACY_KEYS = Object.keys(MAGES_LEGACIES);
 
@@ -1412,7 +1492,57 @@ const UNIQUE_FLAVOR = {
   badge:       '"Twin vows bind speed of foot to speed of thought."',
   bereks:      '"Fire feeds storm, storm feeds fire, until none survive."',
   ventors:     '"Fortune and ruin spin together on a gambler\'s brass ring."',
-  praxis:      '"Effortless mastery wastes neither breath nor mana."'
+  praxis:      '"Effortless mastery wastes neither breath nor mana."',
+  voidforge:   '"An empty star drinks blood and breathes every element."',
+  paradoxica:  '"Truth and lie strike together, doubling the wound."',
+  atziri_disf: '"Vaal steel remembers every queen\'s triumph in crimson."',
+  arakaali_fang:'"From silent silk, a thousand venomous children wake."',
+  pledge_hands:'"Words spoken twice echo louder than thunder."',
+  the_saviour: '"Stand beside yourself; one blade is never enough."',
+  deaths_opus: '"Three black arrows sing the final measure."',
+  cold_iron:   '"Forged without flame to sharpen every spell."',
+  wasp_nest:   '"One sting is warning; a swarm is certainty."',
+  sire_shards: '"A shattered prism scatters fury to every corner."',
+  atziri_refl: '"No curse survives a mirror forged for a queen."',
+  svallin:     '"Even fate turns aside when the ash-oak shield rises."',
+  rathpith:    '"Offer your pulse to the orb, and the orb answers in fire."',
+  lightning_coil:'"Better the storm sing your skin than steel pierce your heart."',
+  cloak_defiance:'"Let thought and will absorb the blow before flesh breaks."',
+  brass_dome:  '"No sudden strike pierces a fortress of living bronze."',
+  loreweave:   '"Ten thousand threads of gold bind the elements in check."',
+  farruls_fur: '"Silent as shadow, swift as the hunting beast."',
+  diallas:     '"Each gem answers a different colour of her madness."',
+  inward_eye:  '"When the third eye opens, body, mind, and soul strike as one."',
+  heatshiver:  '"Frost cracks first; flame finishes the ruin."',
+  abyssus:     '"Power without restraint invites ruin in equal measure."',
+  alpha_howl:  '"The pack hears the call and spares no breath."',
+  asenaths:    '"One touch steals haste and turns corpses to ruin."',
+  shadows_dust:'"Between heartbeat and shadow, the blade already fell."',
+  facebreaker: '"No weapon weighs down a fist tempered by fury."',
+  thunderfist: '"Knuckles wrapped in storm-cloud never strike softly."',
+  darkray:     '"Each surge of frenzy lifts the runner further off the earth."',
+  kaoms_roots: '"Stand as stone; neither frost nor terror moves you."',
+  bubonic_trail:'"Where the corpse-walker treads, graves open behind."',
+  astramentis: '"Every gift of flesh, spirit, and mind gathered in silver."',
+  omni:        '"When all paths are known, no resistance can stand."',
+  defiance_dest:'"Fate refuses to claim a heart still stubbornly beating."',
+  stranglegasp:'"Four vows knotted tightly around a single throat."',
+  presence_chay:'"Dreamers fear the void; the sleeper makes it armour."',
+  impresence:  '"A lingering dread weighs down every nearby soul."',
+  replica_df:  '"A stolen scale still burns with dragonfire mastery."',
+  ryslatha:    '"Wild fury swings between mercy and annihilation."',
+  perseverance:'"Endure both anvil and gale, and speed follows."',
+  darkness_enth:'"Twin abyssal eyes stare back with doubled hunger."',
+  arn_anguish: '"Turn steadfast patience into crushing brutality."',
+  graven_secret:'"Drink the arcane shock and turn peril into ward."',
+  olesya_delight:'"Pain and haste twine together in sweet venom."',
+  nimis:       '"Every arrow thrown into the void returns for a second claim."',
+  original_sin:'"All light fades into pure, unforgiving darkness."',
+  kalandra_touch:'"The lake remembers your other hand and doubles it."',
+  call_brother:'"Cold answers storm, and neither spares the prey."',
+  ming_heart:  '"Trade flesh for ruinous power."',
+  taming:      '"Three elements bound together strike far harder than one."',
+  death_rush:  '"Every kill feeds the rush to claim the next."'
 };
 
 const STAT_META = {
@@ -2267,7 +2397,7 @@ const runtime = {
   mapStats: { pack:0, hp:0, dmg:0, turbo:0, multiproj:0, extraElem:null, extraRares:0, twinned:false, ground:null, elemWeak:0, mobCrit:0, iiq:0, iir:0 },
   grid: null, mapW: HIDEOUT_TILES, mapH: HIDEOUT_TILES,
   chunks: new Map(), explored: null,
-  player: { x:700, y:700, hp:160, maxHp:160, es:0, maxEs:0, mp:80, maxMp:80, aimAng:0, walkT:0, swingT:0, dashCd:0, buffShrine:0, eoTimer:0, bleedT:0, flasks:{hp:5, mp:5}, hhBuffs:[], cocCds:{}, poetCd:0, esDelay:0, rfActive:false, rfTick:0, siphonBuffT:0, traumaStacks:0, traumaTimer:0, lastElem:null, trinityTimer:0, windBurstT:0, unleashSeals:3, unleashCd:0, soulCharges:0, soulChargeT:0, soulHarvStacks:0, soulHarvT:0, consecratedActive:false, recentHitTimer:0, hitVolleys:new Set(), stationaryT:0, sulphurCd:0, autoFlaskCd:0, charges:{ end:0, endT:0, frenzy:0, frenzyT:0, power:0, powerT:0 }, chargeGenCd:0 },
+  player: { x:700, y:700, hp:160, maxHp:160, es:0, maxEs:0, mp:80, maxMp:80, aimAng:0, walkT:0, swingT:0, dashCd:0, buffShrine:0, eoTimer:0, bleedT:0, hinderT:0, flasks:{hp:5, mp:5}, hhBuffs:[], cocCds:{}, poetCd:0, esDelay:0, rfActive:false, rfTick:0, siphonBuffT:0, traumaStacks:0, traumaTimer:0, lastElem:null, trinityTimer:0, windBurstT:0, unleashSeals:3, unleashCd:0, soulCharges:0, soulChargeT:0, soulHarvStacks:0, soulHarvT:0, consecratedActive:false, recentHitTimer:0, hitVolleys:new Set(), stationaryT:0, sulphurCd:0, autoFlaskCd:0, charges:{ end:0, endT:0, frenzy:0, frenzyT:0, power:0, powerT:0 }, chargeGenCd:0 },
   enemies: [], totalMapMobs: 0,
   projectiles: [], enemyProjs: [], hazards: [], effects: [], particles: [], floaters: [], groundLoot: [], props: [],
   spatial: new Map(),
@@ -2637,7 +2767,8 @@ function normalizeItem(it) {
 function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts={}) {
   const sc = 1 + (ilvl - 1) * 0.14;
   if (rarity === 'unique') {
-    const pool = UNIQUES.filter(u => !slot || u.slot === slot || (slot==='ring2' && u.slot==='ring1'));
+    const isRingSlot = sl => sl === 'ring1' || sl === 'ring2';
+    const pool = UNIQUES.filter(u => !slot || u.slot === slot || (isRingSlot(slot) && isRingSlot(u.slot)));
     // Weighted Unique Rarity Tier Roll (T0 Chase is ultra-rare, T3 is common unique)
     const availTiers = [0, 1, 2, 3].filter(t => pool.some(u => u.utier === t));
     const weights = availTiers.map(t => {
@@ -2659,7 +2790,7 @@ function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts={}) {
     if (u.es)  st.es  = Math.round(u.es  * sc);
     if (u.armor) st.armor = Math.round(u.armor * sc);
     if (u.eva) st.eva = Math.round(u.eva * sc);
-    ['crit','critMulti','speed','atkSpd','leech','dmgPct','hpPct','aoe','res','iiq','iir','cdr','skillLvl','manaCost'].forEach(k => { if (u[k]) st[k] = u[k]; });
+    ['crit','critMulti','speed','atkSpd','leech','dmgPct','hpPct','aoe','res','iiq','iir','cdr','skillLvl','manaCost','physDr','dotMulti','extraProj','projChain','projFork','explodePct','resEff','hpRegen','mpRegen','lifeOnKill','manaOnKill','esOnKill','maxEnd','maxFrenzy','maxPower','chargeDurPct','endOnHit','endOnKill','frenzyOnKill','frenzyOnHit','frenzyOnShatter','powerOnCrit','powerOnKill'].forEach(k => { if (u[k]) st[k] = u[k]; });
     const item = { uid:'u_'+(itemUid++)+'_'+Math.random().toString(36).slice(2,6), name:u.name, slot:u.slot, rarity:'unique', utier:u.utier, ilvl, stats:st, fx:u.fx, affix:u.affix, implicits:[], corrupted:false, bricked:false };
     return normalizeItem(item);
   }
@@ -2731,6 +2862,21 @@ function getPlayerStats() {
         }
       });
       addItemStatMap(impStats);
+    }
+    if (it.fx === 'kalandra_touch') {
+      const otherRing = s === 'ring1' ? state.equipped.ring2 : (s === 'ring2' ? state.equipped.ring1 : null);
+      if (otherRing && !otherRing.bricked && otherRing.fx !== 'kalandra_touch') {
+        addItemStatMap(otherRing.stats || {});
+        if (Array.isArray(otherRing.implicits) && otherRing.implicits.length) {
+          const otherImpStats = {};
+          otherRing.implicits.forEach(imp => {
+            if (imp && imp.stat && typeof imp.val === 'number') {
+              otherImpStats[imp.stat] = (otherImpStats[imp.stat] || 0) + imp.val;
+            }
+          });
+          addItemStatMap(otherImpStats);
+        }
+      }
     }
     if (it.fx === 'mageblood') {
       normalizeItem(it);
@@ -2811,6 +2957,7 @@ function getPlayerStats() {
       armor += hm.armor || 0; physDr += hm.physDr || 0; dotMulti += hm.dotMulti || 0;
       explodePct += hm.explodePct || 0; extraProj += hm.extraProj || 0;
       es += hm.es || 0; esPct += hm.esPct || 0;
+      cdr += hm.cdr || 0; hpRegen += hm.hpRegen || 0;
     });
   }
   if (runtime.player.buffShrine > 0) { dmgPct += 45; speed += 55; crit += 10; }
@@ -2820,6 +2967,10 @@ function getPlayerStats() {
   if (runtime.player.soulHarvStacks > 0) { dmgPct += runtime.player.soulHarvStacks * 5; atkSpd += runtime.player.soulHarvStacks * 3; }
   if (runtime.player.consecratedActive) dmgPct += 20;
   if (keystones.has('sanctuary')) { res += 12; hpRegen += 14; physDr += 6; }
+  if (uniques.has('cloak_defiance')) keystones.add('mom');
+  if (uniques.has('brass_dome')) maxRes += 5;
+  if (uniques.has('loreweave')) maxRes += 3;
+  if (!uniques.has('kaoms_roots') && (runtime.player.hinderT || 0) > 0) { speed = Math.round(speed * 0.70); }
   if (uniques.has('quill')) dmgPct -= 25;
   if (uniques.has('maligaro')) critMulti = 300;
   if (keystones.has('eo')) critMulti = 100;
@@ -2908,6 +3059,7 @@ function resetPlayerTempBuffs() {
   p.buffShrine = 0;
   p.eoTimer = 0;
   p.bleedT = 0;
+  p.hinderT = 0;
   p.rfActive = false;
   p.rfTick = 0;
   p.siphonBuffT = 0;
@@ -3047,17 +3199,20 @@ function generateEndgameMap(biome, tier, mods) {
       for (let m=0; m<cnt; m++) rMods.push(pool[m]);
     }
     const hasMod = id => rMods.some(m => m.id === id);
-    let hp = baseHp * (isRare ? 4.4 : rarity==='magic' ? 2.1 : 1.1) * (hasMod('extra_life') ? 1.65 : 1);
-    let es = hasMod('arcane_es') ? hp * 0.45 : 0;
-    let spd = (95 + Math.random()*35) * spdMult * (hasMod('hasted') ? 1.35 : 1);
+    let hp = baseHp * (isRare ? 4.4 : rarity==='magic' ? 2.1 : 1.1) * (hasMod('extra_life') ? 1.65 : 1) * (hasMod('gargantuan') ? 1.55 : 1);
+    const hasMagma = hasMod('magma_barrier');
+    let es = (hasMod('arcane_es') ? hp * 0.45 : 0) + (hasMagma ? hp * 0.35 : 0);
+    let spd = (95 + Math.random()*35) * spdMult * (hasMod('hasted') ? 1.35 : 1) * (hasMod('overcharged') ? 1.18 : 1);
+    const mobR = isRare ? (hasMod('gargantuan') ? 29 : 22) : 15;
+    const mobDmg = baseDmg * (isRare ? 1.45 : 1) * (hasMod('gargantuan') ? 1.25 : 1) * (hasMod('overcharged') ? 1.25 : 1) * (hasMod('siphons_flask') ? 1.18 : 1);
     const name = isRare
       ? `${RARE_PREFIX[Math.floor(Math.random()*RARE_PREFIX.length)]}${RARE_SUFFIX[Math.floor(Math.random()*RARE_SUFFIX.length)]} ${RARE_TITLE[Math.floor(Math.random()*RARE_TITLE.length)]}`
       : `${rarity==='magic'?'Arcane ':''}${mobType.charAt(0).toUpperCase()+mobType.slice(1)}`;
     runtime.enemies.push({
       id: spawned++, type: mobType, name, rarity, isBoss:false, ranged: (mobType==='archer'||mobType==='cultist'||mobType==='weaver'),
-      x: ex, y: ey, r: isRare ? 22 : 15, hp, maxHp: hp, es, maxEs: es,
-      dmg: baseDmg * (isRare ? 1.45 : 1), speed: spd, atkCd: Math.random()*0.8,
-      mods: rMods, soulStacks: 0, modTimer: 2.5,
+      x: ex, y: ey, r: mobR, hp, maxHp: hp, es, maxEs: es,
+      dmg: mobDmg, speed: spd, atkCd: Math.random()*0.8,
+      mods: rMods, magmaBarrierActive: hasMagma, soulStacks: 0, modTimer: 2.5,
       burn:0, chill:0, shock:0, poison:0, bleed:0, hitFlash:0
     });
   };
@@ -3705,8 +3860,22 @@ function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCombo=fal
 
   if (e.shock > 0) dmg *= 1.3;
   if (st.uniques.has('doomfletch')) dmg *= 1.45;
+  if (st.uniques.has('voidforge')) dmg *= 1.55;
+  if (st.uniques.has('omni')) dmg *= 1.22;
+  if (st.uniques.has('heatshiver') && e.chill > 0) dmg *= 1.35;
+  if (st.uniques.has('paradoxica') && Math.random() < 0.35) dmg *= 2.0;
+  if (st.uniques.has('ryslatha') && Math.random() < 0.50) dmg *= 1.25;
+  if (st.uniques.has('original_sin')) dmg *= 1.30;
+  if (st.uniques.has('taming')) {
+    const ails = (e.burn>0?1:0) + (e.chill>0?1:0) + (e.shock>0?1:0) + (e.poison>0?1:0);
+    if (ails > 0) dmg *= (1 + ails * 0.14);
+  }
   if (e.mods && e.mods.some(m=>m.id==='armored') && elem==='phys') dmg *= 0.6;
-  if (supps.includes('execute') && !e.isDummy && e.maxHp > 0 && e.hp < e.maxHp * 0.5) dmg *= 1.55;
+  if ((elem==='fire'||elem==='cold'||elem==='light') && e.mods?.some(m=>m.id==='elem_resistant')) dmg *= 0.60;
+  if (elem==='light' && e.mods?.some(m=>m.id==='storm_strider')) dmg *= 0.65;
+  if ((elem==='chaos'||elem==='poison') && e.mods?.some(m=>m.id==='toxic')) dmg *= 0.65;
+  if (e.mods?.some(m=>m.id==='overcharged')) dmg *= 0.85;
+  if (supps.includes('execute') && !e.isDummy && !e.mods?.some(m=>m.id==='executioner') && e.maxHp > 0 && e.hp < e.maxHp * 0.5) dmg *= 1.55;
   if (supps.includes('wind_burst')) runtime.player.windBurstT = 3.0;
 
   // Point Blank Keystone
@@ -3742,7 +3911,10 @@ function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCombo=fal
     if (elem==='cold' || supps.includes('cold')) e.chill = 3.5;
     if (elem==='light' || supps.includes('light') || (elem==='phys' && st.uniques.has('starforge'))) e.shock = 3.5;
   }
-  if (elem==='poison' || elem==='chaos' || supps.includes('poison')) e.poison = 4.5;
+  if (elem==='poison' || elem==='chaos' || supps.includes('poison') || st.uniques.has('arakaali_fang') || st.uniques.has('original_sin')) e.poison = Math.max(e.poison, 4.5);
+  if (st.uniques.has('asenaths')) e.chill = Math.max(e.chill, 2.5);
+  if (st.uniques.has('thunderfist') && Math.random() < 0.35) e.shock = Math.max(e.shock, 3.0);
+  if (st.uniques.has('call_brother') && Math.random() < 0.40) { e.chill = Math.max(e.chill, 3.0); e.shock = Math.max(e.shock, 3.0); }
 
   // CAST ON CRIT TRIGGER (Zero infinite recursion: !isTriggered)
   if (isCrit && !isTriggered && sourceSkillId && supps.includes('coc')) {
@@ -3751,6 +3923,10 @@ function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCombo=fal
 
   // Unique Item On-Hit / On-Crit Triggers
   if (!isTriggered && isCrit && st.uniques.has('cospri')) triggerCastOnCrit('cospri_fx', e);
+  if (!isTriggered && isCrit && st.uniques.has('the_saviour')) {
+    const sa = Math.atan2(e.y - runtime.player.y, e.x - runtime.player.x);
+    runtime.projectiles.push({ x:runtime.player.x, y:runtime.player.y, vx:Math.cos(sa)*620, vy:Math.sin(sa)*620, dmg:rawDmg*0.55, elem:'phys', supps:[], isTriggered:true, color:'#fde047', life:0.75, hitSet:new Set() });
+  }
   if (!isTriggered && st.uniques.has('mjolner') && Math.random()<0.35) {
     castSkill('arc', e.x, e.y, true, { x: runtime.player.x, y: runtime.player.y });
   }
@@ -3861,7 +4037,7 @@ function killEnemy(e) {
     }
   });
 
-  // Rare On-Death Modifiers (Frostweaver Nova & Volatile Flameblood)
+  // Rare On-Death Modifiers (Frostweaver, Volatile Flameblood, Toxic, Heralding Minions)
   if (e.mods) {
     if (e.mods.some(m=>m.id==='frost')) {
       runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:115, life:0.3, maxLife:0.3, color:'#7dd3fc' });
@@ -3869,6 +4045,16 @@ function killEnemy(e) {
     }
     if (e.mods.some(m=>m.id==='volatile')) {
       runtime.enemyProjs.push({ x:e.x, y:e.y, vx:0, vy:0, homing:true, speed:195, dmg:e.dmg*1.45, life:3.2, color:'#f97316', r:10 });
+    }
+    if (e.mods.some(m=>m.id==='toxic')) {
+      for (let k=0; k<2; k++) {
+        const ang = k * Math.PI + Math.random()*0.6;
+        runtime.enemyProjs.push({ x:e.x+Math.cos(ang)*16, y:e.y+Math.sin(ang)*16, vx:0, vy:0, homing:true, speed:175, dmg:e.dmg*1.1, life:3.0, color:'#84cc16', r:8 });
+      }
+    }
+    if (e.mods.some(m=>m.id==='heralding')) {
+      runtime.effects.push({ type:'telegraph', x:e.x, y:e.y, r:82, life:1.0, maxLife:1.0, dmg:e.dmg*1.25, color:'#fb7185' });
+      runtime.effects.push({ type:'telegraph', x:runtime.player.x, y:runtime.player.y, r:82, life:1.0, maxLife:1.0, dmg:e.dmg*1.25, color:'#fb7185' });
     }
   }
 
@@ -4410,6 +4596,7 @@ function update(dt) {
   }
   if (st.purityImmune) p.bleedT = 0;
   else if (p.bleedT > 0) { p.bleedT -= dt; p.hp -= p.maxHp * 0.03 * dt; }
+  p.hinderT = Math.max(0, (p.hinderT || 0) - dt);
 
   // Headhunter buff timers
   for (let i=p.hhBuffs.length-1; i>=0; i--) {
@@ -4556,6 +4743,68 @@ function update(dt) {
     if (e.mods && e.mods.length) {
       if (e.mods.some(m=>m.id==='berserk') && e.hp < e.maxHp*0.5) berserkMult = 1.45;
       if (e.mods.some(m=>m.id==='siphoner') && dist < 130 && dist > 55) p.mp = Math.max(0, p.mp - 16*dt);
+      if (e.mods.some(m=>m.id==='rejuvenating') && e.hp > 0 && e.hp < e.maxHp) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.032 * dt);
+      if (e.magmaBarrierActive && e.es <= 0) {
+        e.magmaBarrierActive = false;
+        runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:115, life:0.28, maxLife:0.28, color:'#ea580c' });
+        for (let k=0; k<5; k++) {
+          const a = (k / 5) * Math.PI * 2;
+          runtime.enemyProjs.push({ x:e.x, y:e.y, vx:Math.cos(a)*290, vy:Math.sin(a)*290, dmg:e.dmg*1.1, life:1.4, color:'#ea580c', r:6 });
+        }
+      }
+      if (e.mods.some(m=>m.id==='bombardier')) {
+        e.mortarCd = (e.mortarCd ?? 2.6) - dt;
+        if (e.mortarCd <= 0 && dist < 460) {
+          e.mortarCd = 3.4;
+          for (let k = 0; k < 3; k++) {
+            const ang = (k / 3) * Math.PI * 2 + Math.random() * 0.6;
+            const spread = 25 + Math.random() * 65;
+            runtime.effects.push({ type:'telegraph', x:p.x + Math.cos(ang)*spread, y:p.y + Math.sin(ang)*spread, r:58, life:0.9, maxLife:0.9, dmg:e.dmg*0.95, color:'#fb923c' });
+          }
+        }
+      }
+      if (e.mods.some(m=>m.id==='consecrator')) {
+        e.consCd = (e.consCd ?? 2.2) - dt;
+        if (e.consCd <= 0) {
+          e.consCd = 3.8;
+          runtime.effects.push({ type:'consecrated', x:e.x, y:e.y, r:105, life:3.2, maxLife:3.2 });
+        }
+        for (let oi = 0; oi < runtime.enemies.length; oi++) {
+          const o = runtime.enemies[oi];
+          if (!o || o.dead || o.hp >= o.maxHp) continue;
+          if (Math.hypot(o.x - e.x, o.y - e.y) <= 105) {
+            o.hp = Math.min(o.maxHp, o.hp + o.maxHp * 0.018 * dt);
+          }
+        }
+      }
+      if (e.mods.some(m=>m.id==='siphons_flask') && dist < 150) {
+        e.droughtCd = (e.droughtCd ?? 2.0) - dt;
+        if (e.droughtCd <= 0) {
+          e.droughtCd = 3.5;
+          if (p.flasks.hp > 0) p.flasks.hp--;
+          else if (p.flasks.mp > 0) p.flasks.mp--;
+        }
+      }
+      if (e.mods.some(m=>m.id==='shroud_walker')) {
+        e.blinkCd = (e.blinkCd ?? 3.0) - dt;
+        if (e.blinkCd <= 0 && dist > 95 && dist < 440) {
+          e.blinkCd = 4.5;
+          const ba = Math.random() * Math.PI * 2;
+          const bx = p.x + Math.cos(ba) * 52, by = p.y + Math.sin(ba) * 52;
+          if (isWalkable(bx, by)) {
+            spawnParticles(e.x, e.y, '#6366f1', 8);
+            e.x = bx; e.y = by;
+            runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:72, life:0.24, maxLife:0.24, color:'#6366f1' });
+          }
+        }
+      }
+      if (e.mods.some(m=>m.id==='storm_strider')) {
+        e.stormCd = (e.stormCd ?? 2.6) - dt;
+        if (e.stormCd <= 0 && dist < 420) {
+          e.stormCd = 3.2;
+          runtime.effects.push({ type:'telegraph', x:p.x, y:p.y, r:72, life:0.85, maxLife:0.85, dmg:e.dmg*1.1, color:'#fde047' });
+        }
+      }
       if (e.mods.some(m=>m.id==='mirage')) {
         e.modTimer -= dt;
         if (e.modTimer <= 0) {
@@ -4594,17 +4843,26 @@ function update(dt) {
     } else {
       e.atkCd -= dt * berserkMult;
       if (e.atkCd <= 0) {
-        e.atkCd = (e.ranged ? 1.5 : 1.0) / (1 + runtime.mapStats.turbo/100);
+        const hasEchoist = !!e.mods?.some(m=>m.id==='echoist');
+        e.atkCd = ((e.ranged ? 1.5 : 1.0) / (1 + runtime.mapStats.turbo/100)) * (hasEchoist ? 0.72 : 1);
+        const execMult = (e.mods?.some(m=>m.id==='executioner') && p.hp < p.maxHp * 0.55) ? 1.55 : 1;
+        const chargeCritMult = (e.mods?.some(m=>m.id==='overcharged') && Math.random() < 0.25) ? 1.35 : 1;
+        const hasHinder = !!e.mods?.some(m=>m.id==='hinder');
         if (e.ranged) {
           const baseA = Math.atan2(dy, dx);
           const projCnt = 1 + runtime.mapStats.multiproj + (e.mods?.some(m=>m.id==='deadeye') ? 2 : 0);
           const volleyId = ++runtime._volleySeq;
           for (let k=0; k<projCnt; k++) {
             const a = baseA + (k - (projCnt-1)/2)*0.22;
-            runtime.enemyProjs.push({ x:e.x, y:e.y, vx:Math.cos(a)*340, vy:Math.sin(a)*340, dmg:e.dmg, life:1.8, color:'#f43f5e', r:5, volleyId });
+            runtime.enemyProjs.push({ x:e.x, y:e.y, vx:Math.cos(a)*340, vy:Math.sin(a)*340, dmg:e.dmg * execMult * chargeCritMult, hinder:hasHinder, life:1.8, color:'#f43f5e', r:5, volleyId });
+          }
+          if (hasEchoist) {
+            runtime.enemyProjs.push({ x:e.x, y:e.y, vx:Math.cos(baseA)*390, vy:Math.sin(baseA)*390, dmg:e.dmg * execMult * chargeCritMult * 0.6, hinder:hasHinder, life:1.8, color:'#a78bfa', r:5 });
           }
         } else {
-          damagePlayer(e.dmg * berserkMult);
+          damagePlayer(e.dmg * berserkMult * execMult * chargeCritMult);
+          if (hasEchoist) damagePlayer(e.dmg * berserkMult * execMult * chargeCritMult * 0.55);
+          if (hasHinder) p.hinderT = 2.5;
           if (e.mods?.some(m=>m.id==='vampiric')) e.hp = Math.min(e.maxHp, e.hp + e.maxHp*0.06);
           if (e.mods?.some(m=>m.id==='corrupting')) p.bleedT = 3.5;
         }
@@ -4640,6 +4898,7 @@ function update(dt) {
         p.hitVolleys.add(ep.volleyId);
       }
       damagePlayer(ep.dmg);
+      if (ep.hinder) p.hinderT = 2.5;
       if (runtime.enemyProjs.length === 0) break;
       runtime.enemyProjs.splice(i, 1);
     }
@@ -4839,13 +5098,21 @@ function damagePlayer(rawDmg, isDot=false) {
   const effRes = Math.min(st.maxRes || 75, Math.max(-60, st.res || 0));
   let dmg = rawDmg * (1 - effRes / 100);
   if ((st.elemDr || 0) > 0) dmg *= (1 - Math.min(75, st.elemDr) / 100);
+  if (!isDot && st.uniques.has('svallin') && Math.random() < 0.25) {
+    spawnFloater(p.x, p.y - 26, '🛡️ BLOCKED', '#fde047', false);
+    return;
+  }
+  if (!isDot && st.uniques.has('defiance_dest') && p.hp > 0) {
+    p.hp = Math.min(p.maxHp, p.hp + (p.maxHp - p.hp) * 0.18);
+  }
   if (!isDot) {
     if ((st.endOnHit || 0) > 0 && Math.random() < (st.endOnHit / 100)) gainCharge('end', 1);
     const armorDr = st.armor > 0 ? Math.min(0.65, st.armor / (st.armor + 4 * Math.max(20, rawDmg) + 250)) : 0;
     const totalPhysDr = Math.min(0.75, armorDr + (st.physDr || 0) / 100);
     if (totalPhysDr > 0) dmg *= (1 - totalPhysDr);
   }
-  if (!isDot && runtime.mode==='map' && runtime.mapStats.mobCrit && Math.random()*100 < runtime.mapStats.mobCrit) dmg *= 1.35;
+  if (!isDot && !st.uniques.has('brass_dome') && runtime.mode==='map' && runtime.mapStats.mobCrit && Math.random()*100 < runtime.mapStats.mobCrit) dmg *= 1.35;
+  if (!isDot && st.uniques.has('abyssus')) dmg *= 1.20;
   if (!isDot) {
     if ((p.recentHitTimer || 0) > 0) dmg *= 0.50;
     p.recentHitTimer = 0.14;
@@ -6463,7 +6730,7 @@ const Engine3D = {
     const model = new THREE.Group();
     grp.add(model);
     const col = e.isLegionHoard ? '#f59e0b' : e.isBoss ? '#f97316' : e.isLegion ? (e.legionFaction === 'karui' ? '#ef4444' : '#38bdf8') : e.isBreach ? '#c084fc' : e.isAbyss ? '#4ade80' : e.rarity === 'rare' ? '#facc15' : e.rarity === 'magic' ? '#60a5fa' : '#94a3b8';
-    const sc = e.isBoss ? 2.15 : e.isLeagueBoss ? 1.55 : e.rarity === 'rare' ? 1.28 : 1.0;
+    const sc = (e.isBoss ? 2.15 : e.isLeagueBoss ? 1.55 : e.rarity === 'rare' ? 1.28 : 1.0) * (e.mods?.some(m=>m.id==='gargantuan') ? 1.28 : 1.0);
     const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.42, metalness: 0.35, emissive: '#000000', emissiveIntensity: 0 });
     const boneMat = this._mat('mob_bone', () => new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.5 }));
     const darkMat = this._mat('mob_dark', () => new THREE.MeshStandardMaterial({ color: '#1e1b2e', roughness: 0.5, metalness: 0.5 }));
@@ -6668,6 +6935,8 @@ const Engine3D = {
         if (rig.floater) rig.floater.rotation.z = t * 2.2;
       }
       if (e.hitFlash > 0) { rig.mat.emissive.set('#ffffff'); rig.mat.emissiveIntensity = 0.9; }
+      else if (e.mods?.some(m=>m.id==='consecrator')) { rig.mat.emissive.set('#fef08a'); rig.mat.emissiveIntensity = 0.35; }
+      else if (e.magmaBarrierActive) { rig.mat.emissive.set('#ea580c'); rig.mat.emissiveIntensity = 0.50; }
       else if (e.inStasis && e.brokenOut) { rig.mat.emissive.set('#fbbf24'); rig.mat.emissiveIntensity = 0.85; }
       else if (e.inStasis) { rig.mat.emissive.set('#9333ea'); rig.mat.emissiveIntensity = 0.48; }
       else if (e.burn > 0) { rig.mat.emissive.set('#f97316'); rig.mat.emissiveIntensity = 0.55; }
@@ -7179,6 +7448,22 @@ function render() {
     const overlayCull = Math.max(950, Math.round(980 / (runtime.cam.zoom || 1)));
     runtime.enemies.forEach(e => {
       if (e.dead || Math.hypot(e.x - runtime.player.x, e.y - runtime.player.y) > overlayCull) return;
+      if (e.mods && e.mods.length) {
+        const gs = worldToScreen(e.x, e.y, 2);
+        const z = runtime.cam.zoom || 1;
+        if (e.mods.some(m=>m.id==='siphoner')) {
+          ctx.save(); ctx.strokeStyle = 'rgba(96,165,250,0.58)'; ctx.lineWidth = 2.2; ctx.setLineDash([10, 6]);
+          ctx.beginPath(); ctx.ellipse(gs.x, gs.y, 130*z, 130*0.56*z, 0, 0, Math.PI*2); ctx.stroke(); ctx.restore();
+        }
+        if (e.mods.some(m=>m.id==='echoist')) {
+          ctx.save(); ctx.strokeStyle = 'rgba(167,139,250,0.58)'; ctx.lineWidth = 2.0; ctx.setLineDash([8, 5]);
+          ctx.beginPath(); ctx.ellipse(gs.x, gs.y, (e.r+16)*z, (e.r+16)*0.56*z, 0, 0, Math.PI*2); ctx.stroke(); ctx.restore();
+        }
+        if (e.mods.some(m=>m.id==='consecrator')) {
+          ctx.save(); ctx.strokeStyle = 'rgba(254,240,138,0.52)'; ctx.lineWidth = 2.0;
+          ctx.beginPath(); ctx.ellipse(gs.x, gs.y, 105*z, 105*0.56*z, 0, 0, Math.PI*2); ctx.stroke(); ctx.restore();
+        }
+      }
       if (e.rewardType && (e.isLegionSergeant || e.isLegionGeneral || e.isLegionHoard)) {
         const rw = LEGION_REWARDS[e.rewardType] || LEGION_REWARDS.currency;
         const rs = worldToScreen(e.x, e.y, e.isLeagueBoss ? 86 : 56);
@@ -7584,12 +7869,27 @@ function render() {
     ctx.fillStyle = 'rgba(0,0,0,0.48)';
     ctx.beginPath(); ctx.ellipse(e.x, e.y + e.r*0.72, e.r*0.95, e.r*0.36, 0, 0, Math.PI*2); ctx.fill();
 
-    // Mana Siphoner animated ring
+    // Mana Siphoner, Echoist, Consecrator & Magma Barrier animated rings
     if (e.mods?.some(m=>m.id==='siphoner')) {
       ctx.strokeStyle = 'rgba(96,165,250,0.65)'; ctx.lineWidth = 2.6;
       ctx.setLineDash([12, 8]); ctx.lineDashOffset = -t * 45;
       ctx.beginPath(); ctx.arc(e.x, e.y, 130, 0, Math.PI*2); ctx.stroke();
       ctx.setLineDash([]);
+    }
+    if (e.mods?.some(m=>m.id==='echoist')) {
+      ctx.strokeStyle = 'rgba(167,139,250,0.72)'; ctx.lineWidth = 2.0;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 14, 0, Math.PI*2); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    if (e.mods?.some(m=>m.id==='consecrator')) {
+      ctx.fillStyle = 'rgba(254,240,138,0.07)';
+      ctx.beginPath(); ctx.arc(e.x, e.y, 105, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = 'rgba(254,240,138,0.60)'; ctx.lineWidth = 2.0; ctx.stroke();
+    }
+    if (e.magmaBarrierActive) {
+      ctx.strokeStyle = 'rgba(234,88,12,0.85)'; ctx.lineWidth = 2.8;
+      ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 8, 0, Math.PI*2); ctx.stroke();
     }
     // Ornate Magic / Rare / Boss floor rune ring
     if (e.rarity === 'rare' || e.rarity === 'magic' || e.isBoss) {
@@ -8777,7 +9077,7 @@ function renderCraftBench() {
     ? `<div class="text-emerald-300/90 italic">• [Desecrated Slot] Replaces +${it.desecratedPending.replacedVal || '?'} ${STAT_META[it.desecratedPending.replacedStat]?.short || it.desecratedPending.replacedStat || 'Mod'}</div>`
     : '';
   const explicitListHtml = it.rarity === 'unique'
-    ? (Object.entries(it.stats || {}).slice(0, 5).map(([k,v]) => `<div>• +${v}${STAT_META[k]?.unit||''} ${STAT_META[k]?.label || k}</div>`).join('') + (it.fx === 'mageblood' ? renderMagebloodLegacyHtml(it) : ''))
+    ? (Object.entries(it.stats || {}).slice(0, 5).map(([k,v]) => `<div>• ${v>0?'+':''}${v}${STAT_META[k]?.unit||''} ${STAT_META[k]?.label || k}</div>`).join('') + (it.fx === 'mageblood' ? renderMagebloodLegacyHtml(it) : ''))
     : ([...(it.baseStat ? [it.baseStat] : []), ...(it.mods || [])]).map((m, mi) => {
         const isDesc = !!(mi > 0 && m.desecrated);
         return `<div class="${mi===0?'text-slate-200 font-semibold':isDesc?'text-emerald-300 font-semibold':'text-blue-200'}">• +${m.val}${STAT_META[m.stat]?.unit||''} ${STAT_META[m.stat]?.label || m.stat} ${isDesc ? '<span class="text-[9px] px-1 rounded bg-emerald-950/90 border border-emerald-500/50 text-emerald-300">Desecrated</span>' : `<span class="text-[9.5px] text-slate-500">(${m.min}–${m.max})</span>`}</div>`;
@@ -8902,6 +9202,7 @@ function equipItem(idx) {
   runtime.vaalConfirmPending = false;
   let targetSlot = it.slot;
   if (targetSlot === 'ring1' && state.equipped.ring1 && !state.equipped.ring2) targetSlot = 'ring2';
+  else if (targetSlot === 'ring2' && state.equipped.ring2 && !state.equipped.ring1) targetSlot = 'ring1';
   const old = state.equipped[targetSlot];
   state.equipped[targetSlot] = it; state.inventory.splice(idx, 1);
   if (old) state.inventory.push(old);
@@ -9084,6 +9385,7 @@ function showTooltip(e, it, opts = {}) {
   if (compare) {
     let targetSlot = it.slot;
     if (targetSlot === 'ring1' && state.equipped.ring1 && !state.equipped.ring2 && opts.hint === 'Click to Equip') targetSlot = 'ring2';
+    else if (targetSlot === 'ring2' && state.equipped.ring2 && !state.equipped.ring1 && opts.hint === 'Click to Equip') targetSlot = 'ring1';
     equippedItem = state.equipped[targetSlot] || null;
     if (!equippedItem) emptySlotCompare = true;
   }
@@ -9128,6 +9430,8 @@ function computeSkillMetrics(skillId, customSupps = null) {
   if (supps.includes('wind_burst')) baseDmg *= 1.12;
   if (supps.includes('execute')) baseDmg *= 1.27;
   if (st.uniques.has('doomfletch')) baseDmg *= 1.45;
+  if (st.uniques.has('voidforge')) baseDmg *= 1.55;
+  if (st.uniques.has('omni')) baseDmg *= 1.22;
   let effectiveElem = st.keystones.has('avatar_fire') ? 'fire' : sk.elem;
   if (supps.includes('brutality')) {
     if (effectiveElem === 'phys') baseDmg *= 1.45;
@@ -9156,7 +9460,7 @@ function computeSkillMetrics(skillId, customSupps = null) {
   const cocIcdMs = Math.round(cocIcd * 1000);
   const critsPerSec = castsPerSec * (critChance / 100) * (sk.type === 'proj' ? Math.min(2, projCount) : 1);
   const cocProcsPerSec = hasCoC ? Math.min(1 / cocIcd, critsPerSec) : 0;
-  const cocSpellBase = st.dmg * cocSpell.dmg * (1 + ((state.unlockedSkills[cocSpell.id] || 1) + st.skillLvl - 1) * 0.14) * (st.uniques.has('doomfletch') ? 1.45 : 1);
+  const cocSpellBase = st.dmg * cocSpell.dmg * (1 + ((state.unlockedSkills[cocSpell.id] || 1) + st.skillLvl - 1) * 0.14) * (st.uniques.has('doomfletch') ? 1.45 : 1) * (st.uniques.has('voidforge') ? 1.55 : 1) * (st.uniques.has('omni') ? 1.22 : 1);
   const cocSpellAvgHit = cocSpellBase * (1 + (st.crit / 100) * ((critMulti / 100) - 1));
   const cocEstDps = cocProcsPerSec * cocSpellAvgHit;
 
@@ -9637,6 +9941,7 @@ function spawnLeagueMob(x, y, mobType, rarity, tags = {}) {
     const cnt = isBoss ? 3 : (2 + Math.floor(Math.random()*2));
     for (let m = 0; m < cnt; m++) rMods.push(pool[m]);
   }
+  const hasLMod = id => rMods.some(m => m.id === id);
   const abyssMods = [];
   if (tags.isAbyss && (isRare || isBoss)) {
     const aPool = Object.values(ABYSSAL_MODS).sort(() => Math.random() - 0.5);
@@ -9647,16 +9952,18 @@ function spawnLeagueMob(x, y, mobType, rarity, tags = {}) {
     }
   }
   const hasLichborn = abyssMods.some(m => m.id === 'lichborn');
-  const hp = baseHp * (isBoss ? 14 : isRare ? 4.2 : rarity==='magic' ? 2.0 : 1.15) * (hasLichborn ? 1.15 : 1);
-  const spd = (105 + Math.random()*35) * spdMult * (isBoss ? 1.15 : 1);
+  const hp = baseHp * (isBoss ? 14 : isRare ? 4.2 : rarity==='magic' ? 2.0 : 1.15) * (hasLichborn ? 1.15 : 1) * (hasLMod('extra_life') ? 1.65 : 1) * (hasLMod('gargantuan') ? 1.55 : 1);
+  const hasLMagma = hasLMod('magma_barrier');
+  const esTotal = ((isBoss || hasLichborn) ? hp*0.22 : 0) + (hasLMod('arcane_es') ? hp*0.45 : 0) + (hasLMagma ? hp*0.35 : 0);
+  const spd = (105 + Math.random()*35) * spdMult * (isBoss ? 1.15 : 1) * (hasLMod('hasted') ? 1.35 : 1) * (hasLMod('overcharged') ? 1.18 : 1);
   const label = tags.customName || (isRare ? `${RARE_PREFIX[Math.floor(Math.random()*RARE_PREFIX.length)]}${RARE_SUFFIX[Math.floor(Math.random()*RARE_SUFFIX.length)]} ${RARE_TITLE[Math.floor(Math.random()*RARE_TITLE.length)]}` : `${mobType.charAt(0).toUpperCase()+mobType.slice(1)}`);
   const mob = {
     id: 500000 + Math.floor(Math.random()*1000000) + runtime.enemies.length,
     type: mobType, name: label, rarity: isBoss ? 'rare' : rarity, isBoss: false,
     ranged: (mobType==='archer'||mobType==='cultist'||mobType==='weaver'),
-    x, y, r: isBoss ? 28 : isRare ? 21 : 15, hp, maxHp: hp, es: (isBoss || hasLichborn) ? hp*0.22 : 0, maxEs: (isBoss || hasLichborn) ? hp*0.22 : 0,
-    dmg: baseDmg * (isBoss ? 1.6 : isRare ? 1.4 : 1), speed: spd, atkCd: 0.4,
-    mods: rMods, abyssMods, abyssCd: 1.8 + Math.random()*1.4, soulStacks: 0, modTimer: 2.5,
+    x, y, r: isBoss ? 28 : isRare ? (hasLMod('gargantuan') ? 28 : 21) : 15, hp, maxHp: hp, es: esTotal, maxEs: esTotal,
+    dmg: baseDmg * (isBoss ? 1.6 : isRare ? 1.4 : 1) * (hasLMod('gargantuan') ? 1.25 : 1) * (hasLMod('overcharged') ? 1.25 : 1) * (hasLMod('siphons_flask') ? 1.18 : 1), speed: spd, atkCd: 0.4,
+    mods: rMods, magmaBarrierActive: hasLMagma, abyssMods, abyssCd: 1.8 + Math.random()*1.4, soulStacks: 0, modTimer: 2.5,
     burn:0, chill:0, shock:0, poison:0, bleed:0, hitFlash:0,
     ...tags
   };

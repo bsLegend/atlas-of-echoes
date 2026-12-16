@@ -556,15 +556,15 @@
       </div>
     </div>
 
-    <!-- MASSIVE 509-NODE POE2-STYLE PASSIVE SKILL TREE MODAL -->
+    <!-- POETICS / POEPLANNER-STYLE 302-NODE PASSIVE SKILL TREE MODAL WITH MASTERIES -->
     <div id="modal-tree" class="modal-box hidden arpg-panel rounded-xl max-w-6xl w-full p-4 h-[88vh] flex flex-col">
       <div class="flex justify-between items-center mb-2 flex-wrap gap-2">
         <div>
-          <h2 id="treeModalTitle" class="font-arpg text-xl font-bold text-purple-300">🌳 PASSIVE SKILL TREE (509 NODES • 24 KEYSTONES)</h2>
-          <p class="text-xs text-slate-400">Drag to pan, scroll to zoom. Left-click connected node to allocate, right-click leaf node to refund. Points: <b id="treePts" class="text-amber-300 text-sm">0</b></p>
+          <h2 id="treeModalTitle" class="font-arpg text-xl font-bold text-purple-300">🌳 PASSIVE SKILL TREE (302 NODES • 25 KEYSTONES • 36 MASTERIES)</h2>
+          <p class="text-xs text-slate-400">Drag to pan, scroll to zoom. Left-click node/Mastery to allocate, right-click to refund. Points: <b id="treePts" class="text-amber-300 text-sm">0</b></p>
         </div>
         <div class="flex items-center gap-1.5 flex-wrap">
-          <input id="treeSearch" type="text" placeholder="Search (mana on kill, proj, crit, dot, blood magic...)" class="bg-black/80 border border-amber-500/40 rounded px-2.5 py-1 text-xs text-amber-100 w-56 focus:outline-none focus:border-amber-300" />
+          <input id="treeSearch" type="text" placeholder="Search (fire, mastery, conversion, crit, life, keystone...)" class="bg-black/80 border border-amber-500/40 rounded px-2.5 py-1 text-xs text-amber-100 w-56 focus:outline-none focus:border-amber-300" />
           <button onclick="zoomTree(1.2)" class="arpg-btn rounded px-2 py-1 text-xs">+</button>
           <button onclick="zoomTree(0.83)" class="arpg-btn rounded px-2 py-1 text-xs">−</button>
           <button onclick="centerTree()" class="arpg-btn rounded px-2 py-1 text-xs text-cyan-200">Center</button>
@@ -575,6 +575,7 @@
       <div class="relative flex-1 rounded-lg overflow-hidden border border-amber-500/30 bg-[#060810]">
         <canvas id="treeCanvas" class="w-full h-full block cursor-grab"></canvas>
         <div id="treeNodeHover" class="hidden absolute bottom-3 left-3 arpg-panel rounded-lg p-2.5 max-w-xs text-xs pointer-events-none"></div>
+        <div id="masteryPicker" class="hidden absolute inset-0 z-20 flex items-center justify-center bg-black/75 p-4"></div>
       </div>
     </div>
 
@@ -1430,12 +1431,12 @@ const PACTSPIRITS = {
 const COC_SPELLS = Object.values(SKILLS).filter(s => s.isSpell);
 
 const CLASSES = {
-  berserker:    { id:'berserker',    name:'Berserker',    icon:'🪓', color:'#ef4444', startNode:1,   desc:'Brutal melee vanguard. High life, Cyclone, Slams & Bleed.',  hp:165, mp:65,  dmg:16, crit:5,  speed:238, starter:'whirlwind',        dash:'leap_slam',   starterAura:'determination' },
-  ranger:       { id:'ranger',       name:'Ranger',       icon:'🏹', color:'#22c55e', startNode:2,   desc:'Agile marksman. Multi-arrow volleys, Chain & Frost/Light.', hp:132, mp:80,  dmg:14, crit:7,  speed:265, starter:'split_arrow',      dash:'blink_arrow', starterAura:'grace' },
-  elementalist: { id:'elementalist', name:'Elementalist', icon:'🔥', color:'#38bdf8', startNode:3,   desc:'Arcane weaver. Flame Wall, Ice Nova, Arc & Meteor combos.', hp:124, mp:105, dmg:15, crit:6,  speed:246, starter:'fireball',         dash:'flame_dash',  starterAura:'discipline' },
-  assassin:     { id:'assassin',     name:'Assassin',     icon:'🗡️', color:'#c084fc', startNode:4,   desc:'Shadow crit master. Built for Cast on Crit & Chaos/Poison.',hp:130, mp:82,  dmg:15, crit:10, speed:272, starter:'blade_vortex',     dash:'flicker',     starterAura:'precision' },
-  paladin:      { id:'paladin',      name:'Paladin',      icon:'🛡️', color:'#f59e0b', startNode:509, desc:'Radiant templar. Consecrated Ground, Hammer of the Gods, high Armor & Regen.', hp:160, mp:78, dmg:15, crit:6, speed:244, starter:'consecrated_nova', dash:'leap_slam', starterAura:'purity' },
-  necromancer:  { id:'necromancer',  name:'Necromancer',  icon:'💀', color:'#a855f7', startNode:510, desc:'Occult bone & soul reaper. Energy Shield, Chaos siphon, Bone Storm & Soul Harvest.', hp:126, mp:102, dmg:15, crit:7, speed:252, starter:'soul_vortex', dash:'phase_dash', starterAura:'discipline' }
+  berserker:    { id:'berserker',    name:'Berserker',    icon:'🪓', color:'#ef4444', startNode:1, desc:'Brutal melee vanguard. High life, Cyclone, Slams & Bleed.',  hp:165, mp:65,  dmg:16, crit:5,  speed:238, starter:'whirlwind',        dash:'leap_slam',   starterAura:'determination' },
+  ranger:       { id:'ranger',       name:'Ranger',       icon:'🏹', color:'#22c55e', startNode:2, desc:'Agile marksman. Multi-arrow volleys, Chain & Frost/Light.', hp:132, mp:80,  dmg:14, crit:7,  speed:265, starter:'split_arrow',      dash:'blink_arrow', starterAura:'grace' },
+  elementalist: { id:'elementalist', name:'Elementalist', icon:'🔥', color:'#38bdf8', startNode:3, desc:'Arcane weaver. Flame Wall, Ice Nova, Arc & Meteor combos.', hp:124, mp:105, dmg:15, crit:6,  speed:246, starter:'fireball',         dash:'flame_dash',  starterAura:'discipline' },
+  assassin:     { id:'assassin',     name:'Assassin',     icon:'🗡️', color:'#c084fc', startNode:4, desc:'Shadow crit master. Built for Cast on Crit & Chaos/Poison.',hp:130, mp:82,  dmg:15, crit:10, speed:272, starter:'blade_vortex',     dash:'flicker',     starterAura:'precision' },
+  paladin:      { id:'paladin',      name:'Paladin',      icon:'🛡️', color:'#f59e0b', startNode:5, desc:'Radiant templar. Consecrated Ground, Hammer of the Gods, high Armor & Regen.', hp:160, mp:78, dmg:15, crit:6, speed:244, starter:'consecrated_nova', dash:'leap_slam', starterAura:'purity' },
+  necromancer:  { id:'necromancer',  name:'Necromancer',  icon:'💀', color:'#a855f7', startNode:6, desc:'Occult bone & soul reaper. Energy Shield, Chaos siphon, Bone Storm & Soul Harvest.', hp:126, mp:102, dmg:15, crit:7, speed:252, starter:'soul_vortex', dash:'phase_dash', starterAura:'discipline' }
 };
 
 // 29 Distinct Rare Monster Modifiers (all wired into combat + target bar)
@@ -1804,367 +1805,471 @@ const STAT_META = {
 };
 
 // ============================================================================
-// 2. MASSIVE 509-NODE POE2-STYLE PASSIVE SKILL TREE WITH 24 KEYSTONES
+// 2. POEPLANNER-INSPIRED 302-NODE PASSIVE SKILL TREE & MASTERIES (DATA.JSON)
 // ============================================================================
+const MASTERY_POOLS = {
+  fire: {
+    id:'fire', name:'Fire Mastery', icon:'🔥', color:'#f97316',
+    effects: [
+      { id:'fire_conv',       desc:'40% of Physical Damage Converted to Fire Damage',                                  stats:{ convPhysToFire:40 } },
+      { id:'fire_l2f',        desc:'35% of Lightning Damage Converted to Fire Damage',                                 stats:{ convLightToFire:35 } },
+      { id:'fire_explode',    desc:'Burning Enemies you kill have 12% chance to Explode for 12% Max Life as Fire',     stats:{ masteryFlag:'fire_explode' } },
+      { id:'fire_dot',        desc:'+20% DoT Multiplier & +15% Fire Damage',                                           stats:{ dotMulti:20, fireDmgPct:15 } },
+      { id:'fire_regen',      desc:'Regenerate +1 Life/s per 2% All Elemental Resistance',                             stats:{ masteryFlag:'fire_res_regen' } },
+      { id:'fire_ignite_hit', desc:'+35% Fire Damage & +25% More Hit Damage against Burning Enemies',                  stats:{ fireDmgPct:35, masteryFlag:'fire_vs_burn' } }
+    ]
+  },
+  cold: {
+    id:'cold', name:'Cold Mastery', icon:'❄️', color:'#38bdf8',
+    effects: [
+      { id:'cold_conv',      desc:'40% of Physical Damage Converted to Cold Damage',        stats:{ convPhysToCold:40 } },
+      { id:'cold_l2c',       desc:'35% of Lightning Damage Converted to Cold Damage',       stats:{ convLightToCold:35 } },
+      { id:'cold_lvl',       desc:'+1 to Level of all Active Skills, -15% All Resistances', stats:{ skillLvl:1, res:-15 } },
+      { id:'cold_shatter',   desc:'+30% Frenzy Charge on Shatter & +25% Cold Damage',       stats:{ frenzyOnShatter:30, coldDmgPct:25 } },
+      { id:'cold_chill_dmg', desc:'+20% More Hit Damage against Chilled Enemies',           stats:{ masteryFlag:'cold_vs_chill' } },
+      { id:'cold_dot',       desc:'+25% DoT Multiplier & +10% All Elemental Resistances',   stats:{ dotMulti:25, res:10 } }
+    ]
+  },
+  lightning: {
+    id:'lightning', name:'Lightning Mastery', icon:'⚡', color:'#facc15',
+    effects: [
+      { id:'light_conv',       desc:'40% of Physical Damage Converted to Lightning Damage',                     stats:{ convPhysToLight:40 } },
+      { id:'light_shock_more', desc:'Shocked Enemies take +15% Additional Increased Damage (45% total)',          stats:{ masteryFlag:'light_max_shock' } },
+      { id:'light_crit',       desc:'+4% Crit Chance & +25% Crit Multi against Shocked Enemies',                stats:{ crit:4, masteryFlag:'light_shock_crit' } },
+      { id:'light_mana_dmg',   desc:'+1% Lightning Damage per 12 Maximum Mana',                                 stats:{ masteryFlag:'light_mana_scale' } },
+      { id:'light_chain',      desc:'+1 Additional Projectile Chain',                                          stats:{ projChain:1 } },
+      { id:'light_speed',      desc:'+16% Attack & Cast Speed & +15% Lightning Damage',                         stats:{ atkSpd:16, lightDmgPct:15 } }
+    ]
+  },
+  elemental: {
+    id:'elemental', name:'Elemental Mastery', icon:'🌈', color:'#fbbf24',
+    effects: [
+      { id:'elem_invert',  desc:'Hits have 25% chance to ignore Enemy Elemental Resistances',              stats:{ masteryFlag:'elem_invert' } },
+      { id:'elem_extra',   desc:'Hits deal +12% More Elemental Damage (Fire, Cold, Lightning)',            stats:{ masteryFlag:'elem_more_12' } },
+      { id:'elem_all_dmg', desc:'+22% Increased Fire, Cold, and Lightning Damage',                         stats:{ fireDmgPct:22, coldDmgPct:22, lightDmgPct:22 } },
+      { id:'elem_res_cap', desc:'+3% to Maximum Elemental Resistances & +10% All Res',                     stats:{ maxRes:3, res:10 } },
+      { id:'elem_ail_dmg', desc:'+10% More Hit Damage per Active Elemental Ailment on Target',               stats:{ masteryFlag:'elem_per_ail' } },
+      { id:'elem_aoe',     desc:'+15% Area of Effect & +15% Fire/Cold/Lightning Damage',                   stats:{ aoe:15, fireDmgPct:15, coldDmgPct:15, lightDmgPct:15 } }
+    ]
+  },
+  physical: {
+    id:'physical', name:'Physical Mastery', icon:'⚔️', color:'#cbd5e1',
+    effects: [
+      { id:'phys_ignore_arm', desc:'Hits ignore Enemy Armored Physical Damage Reduction',      stats:{ masteryFlag:'phys_ignore_arm' } },
+      { id:'phys_max_more',   desc:'+15% More Physical Damage',                                stats:{ masteryFlag:'phys_more_15' } },
+      { id:'phys_flat',       desc:'+18 Flat Damage & +20% Physical Damage',                   stats:{ dmg:18, physDmgPct:20 } },
+      { id:'phys_dr',         desc:'+8% Additional Physical Damage Reduction & +100 Armor',    stats:{ physDr:8, armor:100 } },
+      { id:'phys_bleed',      desc:'+28% DoT Multiplier & +15% Physical Damage',               stats:{ dotMulti:28, physDmgPct:15 } },
+      { id:'phys_aoe',        desc:'+20% Area of Effect & +22% Physical Damage',               stats:{ aoe:20, physDmgPct:22 } }
+    ]
+  },
+  chaos: {
+    id:'chaos', name:'Chaos Mastery', icon:'☠️', color:'#a855f7',
+    effects: [
+      { id:'chaos_conv',     desc:'35% of Elemental Damage Converted to Chaos Damage',         stats:{ convElemToChaos:35 } },
+      { id:'chaos_lvl',      desc:'+1 to Level of all Active Skills, -8% Maximum Life',        stats:{ skillLvl:1, hpPct:-8 } },
+      { id:'chaos_explode',  desc:'+12% Enemy Max Life Chaos Explode on Kill',                 stats:{ explodePct:12 } },
+      { id:'chaos_dot',      desc:'+30% DoT Multiplier & +20% Chaos Damage',                   stats:{ dotMulti:30, chaosDmgPct:20 } },
+      { id:'chaos_kill_rec', desc:'+25 Life on Kill & +18 Mana on Kill',                       stats:{ lifeOnKill:25, manaOnKill:18 } },
+      { id:'chaos_more',     desc:'+14% More Chaos Damage & Hits always Poison',               stats:{ masteryFlag:'chaos_more_14' } }
+    ]
+  },
+  life: {
+    id:'life', name:'Life Mastery', icon:'❤️', color:'#ef4444',
+    effects: [
+      { id:'life_flat',     desc:'+90 to Maximum Life',                                      stats:{ hp:90 } },
+      { id:'life_pct',      desc:'+15% Increased Maximum Life',                              stats:{ hpPct:15 } },
+      { id:'life_regen',    desc:'+28 Life Regenerated per Second',                          stats:{ hpRegen:28 } },
+      { id:'life_on_kill',  desc:'+30 Life Gained on Kill & +40 Max Life',                   stats:{ lifeOnKill:30, hp:40 } },
+      { id:'life_cost',     desc:'-4 Mana Cost of Skills & +6% Maximum Life',                stats:{ manaCost:-4, hpPct:6 } },
+      { id:'life_low_life', desc:'Count as Low Life at 55% HP or below & +8% Max Life',        stats:{ hpPct:8, masteryFlag:'life_low55' } }
+    ]
+  },
+  es: {
+    id:'es', name:'Energy Shield Mastery', icon:'🔷', color:'#22d3ee',
+    effects: [
+      { id:'es_flat',     desc:'+110 to Maximum Energy Shield',                               stats:{ es:110 } },
+      { id:'es_pct',      desc:'+18% Increased Maximum Energy Shield',                        stats:{ esPct:18 } },
+      { id:'es_regen',    desc:'Regenerate 3% of Maximum Energy Shield per Second',           stats:{ masteryFlag:'es_regen_3' } },
+      { id:'es_on_kill',  desc:'+32 Energy Shield Gained on Kill',                            stats:{ esOnKill:32 } },
+      { id:'es_phys_dr',  desc:'+10% Physical Damage Reduction while Energy Shield > 50%',    stats:{ masteryFlag:'es_full_dr' } },
+      { id:'es_recharge', desc:'+45% Faster Energy Shield Recharge Rate & +50 ES',             stats:{ es:50, esRecharge:45 } }
+    ]
+  },
+  mana: {
+    id:'mana', name:'Mana Mastery', icon:'💧', color:'#3b82f6',
+    effects: [
+      { id:'mana_regen',   desc:'+12 Mana Regenerated per Second & +40 Max Mana',   stats:{ mpRegen:12, mp:40 } },
+      { id:'mana_res_eff', desc:'+16% Increased Mana Reservation Efficiency',       stats:{ resEff:16 } },
+      { id:'mana_cost',    desc:'-5 Mana Cost of Skills',                         stats:{ manaCost:-5 } },
+      { id:'mana_on_kill', desc:'+24 Mana Gained on Kill & +50 Max Mana',           stats:{ manaOnKill:24, mp:50 } },
+      { id:'mana_cdr',     desc:'+15% Cooldown Recovery Rate & +45 Max Mana',       stats:{ cdr:15, mp:45 } },
+      { id:'mana_pool',    desc:'+90 Maximum Mana & +8 Mana/s Regen',               stats:{ mp:90, mpRegen:8 } }
+    ]
+  },
+  armour: {
+    id:'armour', name:'Armour Mastery', icon:'🛡️', color:'#fb923c',
+    effects: [
+      { id:'arm_flat',    desc:'+260 to Armor',                                           stats:{ armor:260 } },
+      { id:'arm_pct',     desc:'+30% Increased Armor',                                    stats:{ armorPct:30 } },
+      { id:'arm_max_res', desc:'+2% to Maximum Elemental Resistances & +100 Armor',       stats:{ maxRes:2, armor:100 } },
+      { id:'arm_phys_dr', desc:'+7% Additional Physical Damage Reduction',                stats:{ physDr:7 } },
+      { id:'arm_crit_dr', desc:'+5% Phys DR & +140 Armor',                                stats:{ armor:140, physDr:5 } },
+      { id:'arm_life',    desc:'+65 Max Life & +180 Armor',                               stats:{ hp:65, armor:180 } }
+    ]
+  },
+  evasion: {
+    id:'evasion', name:'Evasion Mastery', icon:'🍃', color:'#4ade80',
+    effects: [
+      { id:'eva_flat',   desc:'+260 to Evasion Rating',                              stats:{ eva:260 } },
+      { id:'eva_pct',    desc:'+30% Increased Evasion Rating',                       stats:{ evaPct:30 } },
+      { id:'eva_dodge',  desc:'+10% Dodge Chance',                                   stats:{ dodge:10 } },
+      { id:'eva_speed',  desc:'+24 Increased Movement Speed & +80 Evasion',          stats:{ speed:24, eva:80 } },
+      { id:'eva_atkspd', desc:'+14% Attack & Cast Speed & +100 Evasion',             stats:{ atkSpd:14, eva:100 } },
+      { id:'eva_res',    desc:'+15% All Elemental Resistances & +5% Dodge',          stats:{ res:15, dodge:5 } }
+    ]
+  },
+  critical: {
+    id:'critical', name:'Critical Mastery', icon:'🎯', color:'#fde047',
+    effects: [
+      { id:'crit_multi',   desc:'+40% to Critical Strike Multiplier',                     stats:{ critMulti:40 } },
+      { id:'crit_chance',  desc:'+5% to Critical Strike Chance',                          stats:{ crit:5 } },
+      { id:'crit_boss',    desc:'+45% Crit Multiplier against Bosses & Rares',            stats:{ masteryFlag:'crit_vs_boss' } },
+      { id:'crit_full_hp', desc:'+12% Flat Crit Chance against Enemies above 80% Life',   stats:{ masteryFlag:'crit_full_hp' } },
+      { id:'crit_power',   desc:'+35% Power Charge on Crit Chance & +20% Crit Multi',     stats:{ powerOnCrit:35, critMulti:20 } },
+      { id:'crit_cdr',     desc:'+14% Cooldown Recovery Rate & +2% Crit Chance',          stats:{ cdr:14, crit:2 } }
+    ]
+  },
+  dot: {
+    id:'dot', name:'Damage Over Time Mastery', icon:'🧪', color:'#86efac',
+    effects: [
+      { id:'dot_multi',      desc:'+30% to Damage Over Time Multiplier',              stats:{ dotMulti:30 } },
+      { id:'dot_aoe',        desc:'+18% Area of Effect & +18% DoT Multiplier',        stats:{ aoe:18, dotMulti:18 } },
+      { id:'dot_speed',      desc:'+12% Attack/Cast Speed & +18% DoT Multiplier',     stats:{ atkSpd:12, dotMulti:18 } },
+      { id:'dot_life',       desc:'+18 Life on Kill & +20% DoT Multiplier',           stats:{ lifeOnKill:18, dotMulti:20 } },
+      { id:'dot_chaos_fire', desc:'+22% Fire & Chaos Damage',                         stats:{ fireDmgPct:22, chaosDmgPct:22 } },
+      { id:'dot_def',        desc:'+12% All Res & +15 Life/s Regen',                  stats:{ res:12, hpRegen:15 } }
+    ]
+  },
+  projectile: {
+    id:'projectile', name:'Projectile Mastery', icon:'🏹', color:'#34d399',
+    effects: [
+      { id:'proj_extra', desc:'+1 Additional Projectile',                          stats:{ extraProj:1 } },
+      { id:'proj_chain', desc:'+1 Additional Projectile Chain',                    stats:{ projChain:1 } },
+      { id:'proj_fork',  desc:'+1 Projectile Fork',                                stats:{ projFork:1 } },
+      { id:'proj_dmg',   desc:'+22% Global Damage & +10% Attack/Cast Speed',       stats:{ dmgPct:22, atkSpd:10 } },
+      { id:'proj_speed', desc:'+20 Move Speed & +14% Attack/Cast Speed',           stats:{ speed:20, atkSpd:14 } },
+      { id:'proj_crit',  desc:'+4% Crit Chance & +25% Crit Multiplier',            stats:{ crit:4, critMulti:25 } }
+    ]
+  },
+  reservation: {
+    id:'reservation', name:'Reservation Mastery', icon:'✨', color:'#c084fc',
+    effects: [
+      { id:'res_eff',      desc:'+20% Increased Mana Reservation Efficiency',              stats:{ resEff:20 } },
+      { id:'res_per_aura', desc:'+10% Increased Global Damage per Active Aura/Herald',     stats:{ masteryFlag:'res_dmg_per_aura' } },
+      { id:'res_aura_eff', desc:'+15% Increased Effect of your Auras',                     stats:{ masteryFlag:'res_aura_eff_15' } },
+      { id:'res_max_res',  desc:'+2% Max Elemental Resistances & +10% Reservation Eff',    stats:{ maxRes:2, resEff:10 } },
+      { id:'res_cdr',      desc:'+16% Cooldown Recovery Rate & +8% Reservation Eff',       stats:{ cdr:16, resEff:8 } },
+      { id:'res_regen',    desc:'+10 Mana/s Regen & +15 Life/s Regen',                     stats:{ mpRegen:10, hpRegen:15 } }
+    ]
+  },
+  leech: {
+    id:'leech', name:'Leech Mastery', icon:'🩸', color:'#f43f5e',
+    effects: [
+      { id:'leech_pct',     desc:'+4% of Damage Leeched as Life',                    stats:{ leech:4 } },
+      { id:'leech_instant', desc:'+2% Life Leech & +18 Life on Kill',                stats:{ leech:2, lifeOnKill:18 } },
+      { id:'leech_dmg',     desc:'+22% Global Damage & +2% Life Leech',              stats:{ dmgPct:22, leech:2 } },
+      { id:'leech_def',     desc:'+160 Armor, +160 Evasion & +2% Life Leech',        stats:{ armor:160, eva:160, leech:2 } },
+      { id:'leech_mana',    desc:'+18 Mana on Kill & +18 Life on Kill',              stats:{ manaOnKill:18, lifeOnKill:18 } },
+      { id:'leech_hp',      desc:'+8% Max Life & +2% Life Leech',                    stats:{ hpPct:8, leech:2 } }
+    ]
+  },
+  charge: {
+    id:'charge', name:'Charge Mastery', icon:'⚡', color:'#f59e0b',
+    effects: [
+      { id:'chg_end',    desc:'+1 Maximum Endurance Charge & +20% End on Hit',                stats:{ maxEnd:1, endOnHit:20 } },
+      { id:'chg_frenzy', desc:'+1 Maximum Frenzy Charge & +20% Frenzy on Kill',              stats:{ maxFrenzy:1, frenzyOnKill:20 } },
+      { id:'chg_power',  desc:'+1 Maximum Power Charge & +20% Power on Crit',                stats:{ maxPower:1, powerOnCrit:20 } },
+      { id:'chg_dur',    desc:'+80% Increased Charge Duration',                               stats:{ chargeDurPct:80 } },
+      { id:'chg_dmg',    desc:'+6% Increased Global Damage per Active Charge',                stats:{ masteryFlag:'chg_dmg_per_charge' } },
+      { id:'chg_gen',    desc:'+20% End on Kill, +15% Frenzy on Hit & +20% Power on Kill',  stats:{ endOnKill:20, frenzyOnHit:15, powerOnKill:20 } }
+    ]
+  },
+  protection: {
+    id:'protection', name:'Protection Mastery', icon:'💠', color:'#06b6d4',
+    effects: [
+      { id:'prot_res',     desc:'+20% to All Elemental Resistances',                      stats:{ res:20 } },
+      { id:'prot_max_res', desc:'+3% to Maximum Elemental Resistances',                   stats:{ maxRes:3 } },
+      { id:'prot_hinder',  desc:'Immune to Chill & Hinder + +15 Move Speed',              stats:{ speed:15, masteryFlag:'prot_immune_slow' } },
+      { id:'prot_phys',    desc:'+6% Phys DR & +12% All Resistances',                     stats:{ physDr:6, res:12 } },
+      { id:'prot_iiq',     desc:'+12% Item Quantity & +25% Item Rarity',                  stats:{ iiq:12, iir:25 } },
+      { id:'prot_hybrid',  desc:'+50 Max Life, +50 Max ES & +10% All Res',                stats:{ hp:50, es:50, res:10 } }
+    ]
+  }
+};
+
+function getMasteryEffect(catId, effId) {
+  const pool = MASTERY_POOLS[catId];
+  return pool ? (pool.effects.find(e => e.id === effId) || null) : null;
+}
+
+function getAllocatedMasteryEffectIds(excludeNodeId = null) {
+  const used = new Set();
+  if (!state || !state.allocatedMasteries) return used;
+  const allocSet = new Set(state.allocatedNodes || []);
+  Object.entries(state.allocatedMasteries).forEach(([nidStr, effId]) => {
+    const nid = Number(nidStr);
+    if (excludeNodeId !== null && nid === excludeNodeId) return;
+    if (allocSet.has(nid) && effId) used.add(effId);
+  });
+  return used;
+}
+
 const PASSIVE_NODES = [];
-(function buildMassiveTree() {
+const PASSIVE_WHEELS = [];
+const PASSIVE_WHEEL_EDGES = new Set();
+(function buildPoETree() {
   let id = 0;
-  const add = (x, y, type, name, desc, stats, links=[], color=null) => {
-    const n = { id: id++, x: Math.round(x), y: Math.round(y), type, name, desc, stats, links: [...links], color };
+  const deg = d => (d * Math.PI) / 180;
+  const add = (x, y, type, name, desc, stats, links=[], color=null, extra={}) => {
+    const n = { id: id++, x: Math.round(x), y: Math.round(y), type, name, desc, stats, links: [...links], color, ...extra };
     PASSIVE_NODES.push(n);
     return n;
   };
   const link = (a, b) => {
+    if (a === b) return;
     if (!PASSIVE_NODES[a].links.includes(b)) PASSIVE_NODES[a].links.push(b);
     if (!PASSIVE_NODES[b].links.includes(a)) PASSIVE_NODES[b].links.push(a);
   };
-
-  // Center Origin (0) + 4 Class Starts (1..4 preserved for save compatibility)
-  add(0, 0, 'notable', 'Atlas Heart', '+20 Life, +8% Dmg, +4% All Res', { hp:20, dmgPct:8, res:4 });
-  add(-135, 105, 'start', 'Berserker Origin',    'Class Start: +28 Life, +10% Dmg, +20 Armor',  { hp:28, dmgPct:10, armor:20 }, [], '#ef4444'); // 1
-  add( 135, 105, 'start', 'Ranger Origin',       'Class Start: +12 Move Spd, +2% Crit, +20 Eva',{ speed:12, crit:2, eva:20 }, [], '#22c55e'); // 2
-  add(   0,-155, 'start', 'Elementalist Origin', 'Class Start: +28 Mana, +10% Dmg, +2 Mana/s',  { mp:28, dmgPct:10, mpRegen:2 },[], '#38bdf8'); // 3
-  add( 135,-105, 'start', 'Assassin Origin',     'Class Start: +2% Crit, +12% Crit Multi, +6% Speed',{ crit:2, critMulti:12, atkSpd:6 }, [], '#c084fc'); // 4
-  [1,2,3,4].forEach(c => link(0, c));
-
-  // Inner Highway Ring (24 nodes, radius 250) with varied modest travel stats
-  const ringStats = [
-    { mp:12, dmgPct:4 }, { es:14, mpRegen:1 }, { dmgPct:4, atkSpd:3 }, { crit:1, critMulti:6 },
-    { eva:18, speed:4 }, { hp:10, manaOnKill:2 }, { dmgPct:4, projChain:0, res:2 }, { hp:12, eva:16 },
-    { speed:5, atkSpd:3 }, { hp:12, dmgPct:4 }, { leech:1, hp:10 }, { armor:18, hp:12 },
-    { hp:14, hpRegen:2 }, { dmgPct:5, aoe:4 }, { armor:20, physDr:1 }, { hp:14, dmgPct:4 },
-    { lifeOnKill:3, hp:10 }, { hp:12, res:3 }, { dmgPct:4, dotMulti:4 }, { mp:12, manaCost:-1 },
-    { es:16, res:2 }, { cdr:3, atkSpd:3 }, { iiq:3, iir:6 }, { mp:14, hp:10 }
-  ];
-  const inner = [];
-  for (let i=0; i<24; i++) {
-    const a = (i/24)*Math.PI*2 - Math.PI/2;
-    const st = ringStats[i];
-    const n = add(Math.cos(a)*250, Math.sin(a)*250, 'minor', `Atlas Crossroads ${i+1}`, fmtStats(st), st);
-    inner.push(n.id);
-  }
-  for (let i=0; i<24; i++) link(inner[i], inner[(i+1)%24]);
-  link(3, inner[0]); link(3, inner[23]);
-  link(4, inner[3]); link(4, inner[4]);
-  link(2, inner[8]); link(2, inner[9]);
-  link(1, inner[15]); link(1, inner[16]); link(1, inner[18]);
-
-  // 24 Distinct Archetype Sectors x 20 nodes = 480 nodes + 29 core nodes = 509 Nodes Total!
-  const sectors = [
-    { name:'Arcane Lightning', color:'#fde047',
-      statA:{lightDmgPct:6, mp:8}, statB:{atkSpd:3, critMulti:6},
-      innerNot:{name:'Storm Weaver', desc:'+20% Lightning Dmg, +10% Crit Multi, +2% Crit', stats:{lightDmgPct:20, critMulti:10, crit:2}},
-      outerNotA:{name:'Arcing Bolts', desc:'+1 Projectile Chain, +16% Lightning Dmg, 40% Phys → Light', stats:{projChain:1, lightDmgPct:16, convPhysToLight:40}},
-      outerNotB:{name:'Crackling Focus', desc:'+18% Crit Multi, +10% Atk/Cast Speed', stats:{critMulti:18, atkSpd:10}},
-      wingNot:{name:'Lightning Rod', desc:'+22% Lightning Dmg, +4 Mana/s, +15% Crit Multi', stats:{lightDmgPct:22, mpRegen:4, critMulti:15}},
-      key:{name:'Elemental Overload', desc:'Crits grant +35% More Elem Dmg (6s), +10% Elem Dmg, Crit Multi = 100%', stats:{keystone:'eo', fireDmgPct:10, coldDmgPct:10, lightDmgPct:10}} },
-    { name:'Mana & Siphoning', color:'#38bdf8',
-      statA:{mp:14, mpRegen:1.5}, statB:{manaOnKill:2, coldDmgPct:5},
-      innerNot:{name:'Soul Conduit', desc:'+10 Mana on Kill, +4 Mana/s, +28 Mana', stats:{manaOnKill:10, mpRegen:4, mp:28}},
-      outerNotA:{name:'Arcane Efficiency', desc:'-2 Mana Cost of Skills, +8% Reservation Eff', stats:{manaCost:-2, resEff:8}},
-      outerNotB:{name:'Deep Thoughts', desc:'+45 Max Mana, +20% Cold Dmg, +5 Mana/s', stats:{mp:45, coldDmgPct:20, mpRegen:5}},
-      wingNot:{name:'Mana Vortex', desc:'+14 Mana on Kill, -2 Mana Cost, +25 Mana', stats:{manaOnKill:14, manaCost:-2, mp:25}},
-      key:{name:'Mind Over Matter', desc:'30% of damage taken from Mana before Life', stats:{keystone:'mom', mp:50}} },
-    { name:'Temporal Mastery', color:'#818cf8',
-      statA:{cdr:3, atkSpd:3}, statB:{atkSpd:3, speed:4},
-      innerNot:{name:'Chronomancer', desc:'+12% Cooldown Recovery, +8% Atk/Cast Speed', stats:{cdr:12, atkSpd:8}},
-      outerNotA:{name:'Alacrity', desc:'+14% Atk/Cast Speed, +12 Move Speed', stats:{atkSpd:14, speed:12}},
-      outerNotB:{name:'Time Dilation', desc:'+15% Cooldown Recovery, +12% AoE', stats:{cdr:15, aoe:12}},
-      wingNot:{name:'Twin Echoes', desc:'+10% Cooldown Rec, +10% Speed, +8% Dmg', stats:{cdr:10, atkSpd:10, dmgPct:8}},
-      key:{name:'Temporal Mastery', desc:'+35% Cooldown Recovery Rate (huge CoC & Dash boost!)', stats:{keystone:'temporal', cdr:35}} },
-    { name:'Critical Precision', color:'#facc15',
-      statA:{crit:1, critMulti:7}, statB:{critMulti:9, dmgPct:3},
-      innerNot:{name:'Heartseeker', desc:'+3% Crit Chance, +24% Crit Multi', stats:{crit:3, critMulti:24}},
-      outerNotA:{name:'Assassination', desc:'+3% Crit Chance, +28% Crit Multi', stats:{crit:3, critMulti:28}},
-      outerNotB:{name:'Lethal Focus', desc:'+18% Crit Multi, +12% DoT Multi, +10% Dmg', stats:{critMulti:18, dotMulti:12, dmgPct:10}},
-      wingNot:{name:'True Strike', desc:'+2% Crit Chance, +20% Crit Multi, +8% Speed', stats:{crit:2, critMulti:20, atkSpd:8}},
-      key:{name:'Perfect Agony', desc:'Crit Multiplier applies to Poison/Ignite/Bleed DoTs!', stats:{keystone:'perfect_agony', critMulti:25}} },
-    { name:'Shadow & Twin Cast', color:'#c084fc',
-      statA:{dmgPct:4, atkSpd:3}, statB:{critMulti:8, mp:8},
-      innerNot:{name:'Phantom Weaver', desc:'+16% Dmg, +10% Atk/Cast Speed, +15% Crit Multi', stats:{dmgPct:16, atkSpd:10, critMulti:15}},
-      outerNotA:{name:'Mastery of Echoes', desc:'+1 to Level of all Active Skills, +10% Dmg', stats:{skillLvl:1, dmgPct:10}},
-      outerNotB:{name:'Spell Cascade', desc:'+16% AoE, +12% Cooldown Recovery', stats:{aoe:16, cdr:12}},
-      wingNot:{name:'Shadow Fork', desc:'+1 Projectile Fork, +14% Dmg', stats:{projFork:1, dmgPct:14}},
-      key:{name:'Twin Cast', desc:'Active skills have 35% chance to repeat at 65% damage (+15% Mana Cost)', stats:{keystone:'twin_cast'}} },
-    { name:'Chaos & Obliteration', color:'#a855f7',
-      statA:{dotMulti:5, chaosDmgPct:6}, statB:{explodePct:2, lifeOnKill:3},
-      innerNot:{name:'Withered Touch', desc:'+18% DoT Multi, +20% Chaos Dmg', stats:{dotMulti:18, chaosDmgPct:20}},
-      outerNotA:{name:'Blight Detonation', desc:'Enemies have +10% Explode on Kill, +14% AoE', stats:{explodePct:10, aoe:14}},
-      outerNotB:{name:'Plague Harvest', desc:'+12 Life on Kill, +8 Mana on Kill, +15% DoT Multi', stats:{lifeOnKill:12, manaOnKill:8, dotMulti:15}},
-      wingNot:{name:'Atrophy', desc:'+22% DoT Multi, +18% Chaos Dmg, 35% Elem → Chaos', stats:{dotMulti:22, chaosDmgPct:18, convElemToChaos:35}},
-      key:{name:'Profane Bloom', desc:'40% chance for slain enemies to explode for 18% HP Chaos damage (+16% Chaos Dmg)', stats:{keystone:'obliterate_key', chaosDmgPct:16}} },
-    { name:'Venom & Low Life', color:'#22c55e',
-      statA:{dotMulti:5, chaosDmgPct:5}, statB:{crit:1, atkSpd:3},
-      innerNot:{name:'Fatal Toxins', desc:'+20% DoT Multi, +2% Crit, +16% Chaos Dmg', stats:{dotMulti:20, crit:2, chaosDmgPct:16}},
-      outerNotA:{name:'Toxic Fangs', desc:'+16% DoT Multi, +10% Atk/Cast Speed', stats:{dotMulti:16, atkSpd:10}},
-      outerNotB:{name:'Serpent Reflex', desc:'+12% Speed, +8 Mana on Kill, +16% Chaos Dmg', stats:{atkSpd:12, manaOnKill:8, chaosDmgPct:16}},
-      wingNot:{name:'Deep Venom', desc:'+18% DoT Multi, +2% Life Leech', stats:{dotMulti:18, leech:2}},
-      key:{name:'Pain Attunement', desc:'+40% More Spell Damage while on Low Life', stats:{keystone:'pain_attunement'}} },
-    { name:'Deadeye Volley', color:'#4ade80',
-      statA:{dmgPct:4, atkSpd:3}, statB:{speed:4, critMulti:6},
-      innerNot:{name:'Master Fletcher', desc:'+1 Extra Projectile, +12% Dmg', stats:{extraProj:1, dmgPct:12}},
-      outerNotA:{name:'Ricochet', desc:'+1 Projectile Chain, +12% Atk Speed', stats:{projChain:1, atkSpd:12}},
-      outerNotB:{name:'Splitting Volley', desc:'+1 Projectile Fork, +14% Crit Multi', stats:{projFork:1, critMulti:14}},
-      wingNot:{name:'Eagle Eye', desc:'+2% Crit, +20% Crit Multi, +10 Move Spd', stats:{crit:2, critMulti:20, speed:10}},
-      key:{name:'Point Blank', desc:'+40% Projectile Dmg up close, -20% far away', stats:{keystone:'point_blank'}} },
-    { name:'Windrunner Evasion', color:'#86efac',
-      statA:{eva:22, speed:4}, statB:{speed:5, dodge:2},
-      innerNot:{name:'Fleetfoot', desc:'+22 Move Speed, +65 Evasion, +4% Dodge', stats:{speed:22, eva:65, dodge:4}},
-      outerNotA:{name:'Graceful Blur', desc:'+8% Dodge Chance, +80 Evasion', stats:{dodge:8, eva:80}},
-      outerNotB:{name:'Zephyr Step', desc:'+18 Move Speed, +12% Atk/Cast Speed', stats:{speed:18, atkSpd:12}},
-      wingNot:{name:'Wind Ward', desc:'+5% Dodge, +6% All Res, +45 Evasion', stats:{dodge:5, res:6, eva:45}},
-      key:{name:'Acrobatics', desc:'35% Dodge Chance, -30% Armor/ES', stats:{keystone:'acrobatics', dodge:35}} },
-    { name:'Fortune & Iron Reflex', color:'#eab308',
-      statA:{iiq:3, iir:7}, statB:{eva:20, armor:20},
-      innerNot:{name:'Golden Touch', desc:'+14% Item Quantity, +25% Item Rarity', stats:{iiq:14, iir:25}},
-      outerNotA:{name:'Hoarder\'s Eye', desc:'+12% Item Quantity, +22% Rarity, +10 Move Spd', stats:{iiq:12, iir:22, speed:10}},
-      outerNotB:{name:'Steel Bulwark', desc:'+90 Armor, +90 Evasion, +6% All Res', stats:{armor:90, eva:90, res:6}},
-      wingNot:{name:'Plunderer', desc:'+8 Mana on Kill, +10 Life on Kill, +10% IIQ', stats:{manaOnKill:8, lifeOnKill:10, iiq:10}},
-      key:{name:'Iron Reflexes', desc:'Convert all Evasion into Armor (+120 Armor)', stats:{keystone:'iron_reflexes', armor:120}} },
-    { name:'Crimson Harvest', color:'#fb7185',
-      statA:{lifeOnKill:4, hp:12}, statB:{manaOnKill:3, leech:1},
-      innerNot:{name:'Soul Feeder', desc:'+18 Life on Kill, +12 Mana on Kill, +2% Leech', stats:{lifeOnKill:18, manaOnKill:12, leech:2}},
-      outerNotA:{name:'Vitality Siphon', desc:'+24 Life on Kill, +40 Max Life, +5 Life/s', stats:{lifeOnKill:24, hp:40, hpRegen:5}},
-      outerNotB:{name:'Essence Feast', desc:'+15 Mana on Kill, +15 ES on Kill, +5 Mana/s', stats:{manaOnKill:15, esOnKill:15, mpRegen:5}},
-      wingNot:{name:'Blood Thirst', desc:'+3% Life Leech, +14 Life on Kill', stats:{leech:3, lifeOnKill:14}},
-      key:{name:'Vaal Pact', desc:'Life Leech is Instant, Cannot Regenerate Life', stats:{keystone:'vaal_pact', leech:5}} },
-    { name:'Blood Magic & Vitality', color:'#f43f5e',
-      statA:{hp:20, hpRegen:2}, statB:{hpPct:3, lifeOnKill:4},
-      innerNot:{name:'Heart of Oak', desc:'+75 Max Life, +8% Max Life, +6 Life/s', stats:{hp:75, hpPct:8, hpRegen:6}},
-      outerNotA:{name:'Bloodlust', desc:'+20 Life on Kill, +8% Max Life', stats:{lifeOnKill:20, hpPct:8}},
-      outerNotB:{name:'Juggernaut Pulse', desc:'+85 Max Life, +10 Life/s, +4% All Res', stats:{hp:85, hpRegen:10, res:4}},
-      wingNot:{name:'Crimson Vigor', desc:'+60 Max Life, +8% Max Life, +12% Dmg', stats:{hp:60, hpPct:8, dmgPct:12}},
-      key:{name:'Blood Magic', desc:'Skills spend Life instead of Mana (50% reduced cost), +25% Max Life, +15 Life on Kill', stats:{keystone:'blood_magic'}} },
-    { name:'Titan Fortress', color:'#fb923c',
-      statA:{hp:22, armor:22}, statB:{armor:26, physDr:1},
-      innerNot:{name:'Constitution', desc:'+80 Max Life, +10% Max Life, +60 Armor', stats:{hp:80, hpPct:10, armor:60}},
-      outerNotA:{name:'Unbreakable', desc:'+120 Armor, +5% Phys Damage Reduction', stats:{armor:120, physDr:5}},
-      outerNotB:{name:'Stonewall', desc:'+70 Max Life, +8% All Res, +8 Life/s', stats:{hp:70, res:8, hpRegen:8}},
-      wingNot:{name:'Adamantine', desc:'+100 Armor, +4% Phys DR, +40 Life', stats:{armor:100, physDr:4, hp:40}},
-      key:{name:'Unwavering Stance', desc:'Cannot be Stunned or Chilled/Slowed (+60 Life)', stats:{keystone:'unwavering', hp:60}} },
-    { name:'Iron & Might', color:'#f97316',
-      statA:{armor:28, physDmgPct:6}, statB:{hp:16, armor:24},
-      innerNot:{name:'Armored Might', desc:'+110 Armor, +18% Phys Dmg, +4% Phys DR', stats:{armor:110, physDmgPct:18, physDr:4}},
-      outerNotA:{name:'Bastion of Steel', desc:'+150 Armor, +45 Max Life', stats:{armor:150, hp:45}},
-      outerNotB:{name:'Vanguard Force', desc:'+22% Phys Dmg, +10% Atk Speed, +50 Armor', stats:{physDmgPct:22, atkSpd:10, armor:50}},
-      wingNot:{name:'Colossus', desc:'+120 Armor, +8% Max Life', stats:{armor:120, hpPct:8}},
-      key:{name:'Iron Will', desc:'Gain +1% Global Damage per 18 Armor (+100 Armor)', stats:{keystone:'iron_will'}} },
-    { name:'Brutal Slams', color:'#ef4444',
-      statA:{physDmgPct:6, aoe:5}, statB:{dmg:3, hp:14},
-      innerNot:{name:'Earthshaker', desc:'+20% AoE, +20% Phys Dmg, +30 Life', stats:{aoe:20, physDmgPct:20, hp:30}},
-      outerNotA:{name:'Seismic Wave', desc:'+24% AoE, +18% Phys Dmg', stats:{aoe:24, physDmgPct:18}},
-      outerNotB:{name:'Heavy Handed', desc:'+18 Added Dmg, +22% Phys Dmg', stats:{dmg:18, physDmgPct:22}},
-      wingNot:{name:'Crushing Blow', desc:'+20% Phys Dmg, +15% Crit Multi, +12% AoE', stats:{physDmgPct:20, critMulti:15, aoe:12}},
-      key:{name:'Resolute Technique', desc:'Never miss, +25% More Attack Dmg, Cannot Crit', stats:{keystone:'rt', dmgPct:25}} },
-    { name:'Crimson Bleed', color:'#dc2626',
-      statA:{dotMulti:5, hp:14}, statB:{physDmgPct:6, dotMulti:4},
-      innerNot:{name:'Bloodletting', desc:'+18% DoT Multi, +20% Phys Dmg, +35 Life', stats:{dotMulti:18, physDmgPct:20, hp:35}},
-      outerNotA:{name:'Rupture', desc:'+22% DoT Multi, +2% Crit, +15% Crit Multi', stats:{dotMulti:22, crit:2, critMulti:15}},
-      outerNotB:{name:'Red River', desc:'+14 Life on Kill, +15% DoT Multi, +6 Life/s', stats:{lifeOnKill:14, dotMulti:15, hpRegen:6}},
-      wingNot:{name:'Laceration', desc:'+20% Phys Dmg, +16% DoT Multi, +8% Atk Spd', stats:{physDmgPct:20, dotMulti:16, atkSpd:8}},
-      key:{name:'Crimson Dance', desc:'Bleed & Poison can stack up to 8 times! (+18% Phys Dmg)', stats:{keystone:'crimson_dance', physDmgPct:18}} },
-    { name:'Berserker Fury', color:'#e11d48',
-      statA:{dmgPct:5, atkSpd:4}, statB:{critMulti:8, aoe:4},
-      innerNot:{name:'Relentless Fury', desc:'+16% Dmg, +12% Atk Speed, +15% Crit Multi', stats:{dmgPct:16, atkSpd:12, critMulti:15}},
-      outerNotA:{name:'Bloodthirsty', desc:'+14% Atk Speed, +16 Life on Kill', stats:{atkSpd:14, lifeOnKill:16}},
-      outerNotB:{name:'Executioner', desc:'+24% Crit Multi, +16% Dmg', stats:{critMulti:24, dmgPct:16}},
-      wingNot:{name:'Carnage', desc:'+15% Dmg, +12% AoE, +3% Life Leech', stats:{dmgPct:15, aoe:12, leech:3}},
-      key:{name:'Glass Cannon', desc:'+38% More Global Damage, +25% Crit Multi, -20% Max Life', stats:{keystone:'glass_cannon'}} },
-    { name:'Pyromancy', color:'#f59e0b',
-      statA:{fireDmgPct:6, res:3}, statB:{dotMulti:5, aoe:4},
-      innerNot:{name:'Breath of Flames', desc:'+24% Fire Dmg, 40% Phys → Fire, +10% All Res, +12% DoT Multi', stats:{fireDmgPct:24, convPhysToFire:40, res:10, dotMulti:12}},
-      outerNotA:{name:'Infernal Blaze', desc:'+20% DoT Multi, +18% AoE', stats:{dotMulti:20, aoe:18}},
-      outerNotB:{name:'Heart of Flame', desc:'+12% All Res, +20% Fire Dmg, +8 Life/s', stats:{res:12, fireDmgPct:20, hpRegen:8}},
-      wingNot:{name:'Solar Flare', desc:'+1 Extra Projectile, +18% Fire Dmg, 40% Light → Fire', stats:{extraProj:1, fireDmgPct:18, convLightToFire:40}},
-      key:{name:'Avatar of Fire', desc:'Convert all dmg to Fire, +30% Fire Dmg', stats:{keystone:'avatar_fire', fireDmgPct:30}} },
-    { name:'Prismatic Trinity', color:'#fbbf24',
-      statA:{res:3, fireDmgPct:4, coldDmgPct:4, lightDmgPct:4}, statB:{atkSpd:3, crit:1},
-      innerNot:{name:'Elemental Harmony', desc:'+10% All Res, +16% Fire/Cold/Light Dmg, +8% Speed', stats:{res:10, fireDmgPct:16, coldDmgPct:16, lightDmgPct:16, atkSpd:8}},
-      outerNotA:{name:'Prismatic Focus', desc:'+12% All Res, +2% Crit, +18% Crit Multi', stats:{res:12, crit:2, critMulti:18}},
-      outerNotB:{name:'Convergent Nova', desc:'+18% AoE, +14% Elem Dmg, 40% Cold → Fire, 25% Light → Fire, +10% CDR', stats:{aoe:18, fireDmgPct:14, coldDmgPct:14, lightDmgPct:14, convColdToFire:40, convLightToFire:25, cdr:10}},
-      wingNot:{name:'Archmage Spark', desc:'+1 to All Skill Levels, +8% All Res', stats:{skillLvl:1, res:8}},
-      key:{name:'Trinity', desc:'Alternating skill elements grants +32% More Damage for 4s', stats:{keystone:'trinity'}} },
-    { name:'Sovereign Auras', color:'#a78bfa',
-      statA:{resEff:4, mp:10}, statB:{res:3, mpRegen:1.5},
-      innerNot:{name:'Leadership', desc:'+15% Reservation Efficiency, +8% All Res, +10% AoE', stats:{resEff:15, res:8, aoe:10}},
-      outerNotA:{name:'Champion of Cause', desc:'+18% Reservation Efficiency, +6 Mana/s', stats:{resEff:18, mpRegen:6}},
-      outerNotB:{name:'Charismatic', desc:'+14% Reservation Efficiency, -2 Mana Cost, +8% Speed', stats:{resEff:14, manaCost:-2, atkSpd:8}},
-      wingNot:{name:'Banneret', desc:'+10% All Res, +12% Dmg, +8% Reservation Eff', stats:{res:10, dmgPct:12, resEff:8}},
-      key:{name:'Sovereign of Auras', desc:'+28% Mana Reservation Efficiency & +15% Aura Effect', stats:{keystone:'sovereign'}} },
-    { name:'Energy Bastion', color:'#22d3ee',
-      statA:{es:20, esPct:3}, statB:{esOnKill:4, mp:10},
-      innerNot:{name:'Arcane Focus', desc:'+65 Energy Shield, +10% Max ES, +22 Mana', stats:{es:65, esPct:10, mp:22}},
-      outerNotA:{name:'Soul Thief', desc:'+22 ES on Kill, +10 Mana on Kill, +45 ES', stats:{esOnKill:22, manaOnKill:10, es:45}},
-      outerNotB:{name:'Unnatural Calm', desc:'+75 Energy Shield, +10% All Res', stats:{es:75, res:10}},
-      wingNot:{name:'Aegis Mastery', desc:'+12% Max ES, +55 Energy Shield', stats:{esPct:12, es:55}},
-      key:{name:'Chaos Inoculation', desc:'Max Life = 1, Immune to Chaos/Poison, +60% More ES', stats:{keystone:'ci', esPct:60}} },
-    { name:'Wicked Ward', color:'#06b6d4',
-      statA:{es:22, res:2}, statB:{esPct:4, cdr:3},
-      innerNot:{name:'Arcane Bastion', desc:'+60 Energy Shield, +10% Max ES, +8% All Res', stats:{es:60, esPct:10, res:8}},
-      outerNotA:{name:'Quick Recovery', desc:'+14% Cooldown Rec, +50 ES, +18 ES on Kill', stats:{cdr:14, es:50, esOnKill:18}},
-      outerNotB:{name:'Ethereal Shroud', desc:'+12% Max ES, +4% Dodge, +40 ES', stats:{esPct:12, dodge:4, es:40}},
-      wingNot:{name:'Glacial Shield', desc:'+65 ES, +18% Cold Dmg, 40% Phys → Cold, 30% Light → Cold, +8% All Res', stats:{es:65, coldDmgPct:18, convPhysToCold:40, convLightToCold:30, res:8}},
-      key:{name:'Wicked Ward', desc:'ES recharge delay halved (1.5s) and +35% faster recharge (+80 ES)', stats:{keystone:'wicked_ward'}} },
-    { name:'Eldritch Battery', color:'#0ea5e9',
-      statA:{es:18, mp:14}, statB:{mpRegen:2, manaCost:-1},
-      innerNot:{name:'Mind Drinker', desc:'+14 Mana on Kill, +45 ES, +35 Mana', stats:{manaOnKill:14, es:45, mp:35}},
-      outerNotA:{name:'Spell Siphon', desc:'+16 ES on Kill, +12 Mana on Kill, +6 Mana/s', stats:{esOnKill:16, manaOnKill:12, mpRegen:6}},
-      outerNotB:{name:'Arcane Will', desc:'+20% Dmg, -3 Mana Cost, +40 ES', stats:{dmgPct:20, manaCost:-3, es:40}},
-      wingNot:{name:'Ether Weaver', desc:'+14% Atk/Cast Speed, +45 ES, +30 Mana', stats:{atkSpd:14, es:45, mp:30}},
-      key:{name:'Eldritch Battery', desc:'Energy Shield protects Mana; skills spend ES before Mana (+60 ES)', stats:{keystone:'eldritch_battery'}} },
-    { name:'Zealot Sanctum', color:'#67e8f9',
-      statA:{hpRegen:2, es:18}, statB:{es:20, res:3},
-      innerNot:{name:'Pious Path', desc:'+10 Life/s Regen, +55 ES, +8% All Res', stats:{hpRegen:10, es:55, res:8}},
-      outerNotA:{name:'Sanctified Body', desc:'+14 Life/s Regen, +16 Life on Kill, +45 ES', stats:{hpRegen:14, lifeOnKill:16, es:45}},
-      outerNotB:{name:'Faith & Steel', desc:'+70 ES, +75 Armor, +8% All Res', stats:{es:70, armor:75, res:8}},
-      wingNot:{name:'Templar Vow', desc:'+14% Dmg, +55 ES, +8 Life/s Regen', stats:{dmgPct:14, es:55, hpRegen:8}},
-      key:{name:"Zealot's Oath", desc:'Life Regen and Life on Kill apply to Energy Shield instead (+100 ES)', stats:{keystone:'zealots_oath'}} }
-  ];
-
-  const sectorRefs = [];
-  sectors.forEach((c, i) => {
-    const a = (i / 24) * Math.PI * 2 - Math.PI / 2;
-    const stepA = (Math.PI * 2) / 24;
-    const col = c.color;
-    const addS = (r, ang, type, name, desc, stats) => add(Math.cos(ang)*r, Math.sin(ang)*r, type, name, desc, stats, [], col);
-
-    const n0  = addS(355, a,               'minor',    `${c.name} Entry`,     fmtStats(c.statA), c.statA);
-    const n1  = addS(445, a - 0.068,       'minor',    `${c.name} Path I`,    fmtStats(c.statA), c.statA);
-    const n2  = addS(445, a + 0.068,       'minor',    `${c.name} Path II`,   fmtStats(c.statB), c.statB);
-    const n3  = addS(545, a - 0.072,       'minor',    `${c.name} Arc I`,     fmtStats(c.statB), c.statB);
-    const n4  = addS(545, a + 0.072,       'minor',    `${c.name} Arc II`,    fmtStats(c.statA), c.statA);
-    const n5  = addS(630, a,               'notable',  c.innerNot.name,       c.innerNot.desc,   c.innerNot.stats);
-    const n6  = addS(515, a + stepA * 0.5, 'minor',    `Mid Highway ${i+1}`,  '+12 Life, +8 Mana, +3% Dmg', { hp:12, mp:8, dmgPct:3 });
-    const n7  = addS(730, a,               'minor',    `${c.name} Reach`,     fmtStats(c.statA), c.statA);
-    const n8  = addS(825, a - 0.078,       'minor',    `${c.name} Vein I`,    fmtStats(c.statA), c.statA);
-    const n9  = addS(825, a + 0.078,       'minor',    `${c.name} Vein II`,   fmtStats(c.statB), c.statB);
-    const n10 = addS(925, a - 0.088,       'minor',    `${c.name} Crest I`,   fmtStats(c.statB), c.statB);
-    const n11 = addS(925, a + 0.088,       'minor',    `${c.name} Crest II`,  fmtStats(c.statA), c.statA);
-    const n12 = addS(1025, a - 0.060,      'notable',  c.outerNotA.name,      c.outerNotA.desc,  c.outerNotA.stats);
-    const n13 = addS(1025, a + 0.060,      'notable',  c.outerNotB.name,      c.outerNotB.desc,  c.outerNotB.stats);
-    const n14 = addS(1115, a,              'minor',    `${c.name} Conduit`,   fmtStats(c.statB), c.statB);
-    const n15 = addS(1225, a,              'keystone', c.key.name,            c.key.desc,        c.key.stats);
-    const n16 = addS(900,  a + stepA*0.5,  'minor',    `Outer Highway ${i+1}`,'+14 Life, +3% All Res', { hp:14, res:3 });
-    const n17 = addS(1010, a + stepA*0.5,  'minor',    `${c.name} Spur`,      fmtStats(c.statA), c.statA);
-    const n18 = addS(1120, a + stepA*0.4,  'minor',    `${c.name} Wing`,      fmtStats(c.statB), c.statB);
-    const n19 = addS(1120, a + stepA*0.6,  'notable',  c.wingNot.name,        c.wingNot.desc,    c.wingNot.stats);
-
-    link(inner[i], n0.id);
-    link(n0.id, n1.id); link(n0.id, n2.id);
-    link(n1.id, n3.id); link(n2.id, n4.id);
-    link(n3.id, n5.id); link(n4.id, n5.id);
-    link(n2.id, n6.id);
-    link(n5.id, n7.id);
-    link(n7.id, n8.id); link(n7.id, n9.id);
-    link(n8.id, n10.id); link(n9.id, n11.id);
-    link(n10.id, n12.id); link(n11.id, n13.id);
-    link(n12.id, n14.id); link(n13.id, n14.id);
-    link(n14.id, n15.id);
-    link(n9.id, n16.id);
-    link(n16.id, n17.id);
-    link(n17.id, n18.id); link(n17.id, n19.id); link(n18.id, n19.id);
-
-    sectorRefs.push({ n1: n1.id, n6: n6.id, n8: n8.id, n16: n16.id, n19: n19.id });
-  });
-
-  // Ring bridges linking all 24 sectors into an interconnected PoE2 web
-  for (let i=0; i<24; i++) {
-    const next = (i + 1) % 24;
-    link(sectorRefs[i].n6, sectorRefs[next].n1);
-    link(sectorRefs[i].n16, sectorRefs[next].n8);
-  }
-
-  // Append Paladin (509) & Necromancer (510) Starts + 2 Outer Archetype Wings (511..550 -> 551 nodes, 26 Keystones; 0..508 preserved!)
-  add(-135, -105, 'start', 'Paladin Origin', 'Class Start: +24 Life, +25 Armor, +6% All Res, +4 Life/s', { hp:24, armor:25, res:6, hpRegen:4 }, [], '#f59e0b'); // 509
-  add(   0,  155, 'start', 'Necromancer Origin', 'Class Start: +26 ES, +22 Mana, +10% DoT Multi, +3 Mana/s', { es:26, mp:22, dotMulti:10, mpRegen:3 }, [], '#a855f7'); // 510
-  link(0, 509); link(509, inner[19]); link(509, inner[20]);
-  link(0, 510); link(510, inner[11]); link(510, inner[12]);
-
-  const extraWings = [
-    {
-      name: 'Templar Bastion', color: '#f59e0b', anchorSector: 19,
-      ang: (19.5 / 24) * Math.PI * 2 - Math.PI / 2,
-      statA: { armor: 24, res: 3 }, statB: { hpRegen: 3, hp: 16 },
-      notA: { name: 'Sacred Bulwark', desc: '+45 Armor, +10% All Res, +4% Phys DR', stats: { armor: 45, res: 10, physDr: 4 } },
-      notB: { name: 'Radiant Zealot', desc: '+20% Fire Dmg, +8 Life/s Regen, +10% AoE', stats: { fireDmgPct: 20, hpRegen: 8, aoe: 10 } },
-      notC: { name: 'Divine Grace', desc: '+12% All Res, +30 Life, +8% Reservation Eff', stats: { res: 12, hp: 30, resEff: 8 } },
-      notD: { name: 'Holy Consecration', desc: '+22% AoE, +18% Fire Dmg, +10 Life on Kill', stats: { aoe: 22, fireDmgPct: 18, lifeOnKill: 10 } },
-      key:  { name: 'Divine Sanctuary', desc: '+12% All Res, +14 Life/s Regen & +6% Phys DR', stats: { keystone: 'sanctuary' } }
-    },
-    {
-      name: 'Grim Harvester', color: '#a855f7', anchorSector: 11,
-      ang: (11.5 / 24) * Math.PI * 2 - Math.PI / 2,
-      statA: { dotMulti: 6, es: 18 }, statB: { esOnKill: 6, mp: 14 },
-      notA: { name: 'Bone Tyrant', desc: '+22% Chaos Dmg, +18% DoT Multi, +30 ES', stats: { chaosDmgPct: 22, dotMulti: 18, es: 30 } },
-      notB: { name: 'Soul Feaster', desc: '+18 ES on Kill, +10 Mana on Kill, +8% Speed', stats: { esOnKill: 18, manaOnKill: 10, atkSpd: 8 } },
-      notC: { name: 'Ossuary Ward', desc: '+55 Energy Shield, +10% All Res, +12% Max ES', stats: { es: 55, res: 10, esPct: 12 } },
-      notD: { name: 'Occult Torrent', desc: '+1 Extra Projectile, +14% Cast/Atk Speed', stats: { extraProj: 1, atkSpd: 14 } },
-      key:  { name: 'Soul Harvester', desc: 'Kills grant Soul Surge (up to 10 stacks: +5% Dmg & +3% Speed per stack for 6s)', stats: { keystone: 'soul_harvest' } }
+  const closestNodeIn = (x, y, list) => {
+    let best = list[0], bestD = Infinity;
+    for (const o of list) {
+      const d = Math.hypot(o.x - x, o.y - y);
+      if (d < bestD) { bestD = d; best = o; }
     }
+    return best;
+  };
+
+  // 1) Core (0) + 6 Class Starts (1..6, hexagonal PoE layout)
+  add(0, 0, 'notable', 'Atlas Heart', '+20 Life, +8% Global Dmg, +4% All Res', { hp:20, dmgPct:8, res:4 });
+  const startSpecs = [
+    { idCheck:1, ang:150,  name:'Berserker Origin',    desc:'Class Start: +28 Life, +12% Phys Dmg, +25 Armor',       stats:{ hp:28, physDmgPct:12, armor:25 },          color:'#ef4444', spokeStats:{ hp:14, physDmgPct:5 } },
+    { idCheck:2, ang:30,   name:'Ranger Origin',       desc:'Class Start: +12 Move Spd, +2% Crit, +25 Evasion',      stats:{ speed:12, crit:2, eva:25 },              color:'#22c55e', spokeStats:{ eva:20, atkSpd:4 } },
+    { idCheck:3, ang:-90,  name:'Elementalist Origin', desc:'Class Start: +28 Mana, +20 ES, +2 Mana/s',              stats:{ mp:28, es:20, mpRegen:2 },               color:'#38bdf8', spokeStats:{ mp:14, fireDmgPct:4, coldDmgPct:4, lightDmgPct:4 } },
+    { idCheck:4, ang:-30,  name:'Assassin Origin',     desc:'Class Start: +2% Crit, +12% Crit Multi, +6% Speed',     stats:{ crit:2, critMulti:12, atkSpd:6 },        color:'#c084fc', spokeStats:{ crit:1, chaosDmgPct:5 } },
+    { idCheck:5, ang:-150, name:'Paladin Origin',      desc:'Class Start: +24 Life, +25 Armor, +6% All Res, +4/s',   stats:{ hp:24, armor:25, res:6, hpRegen:4 },     color:'#f59e0b', spokeStats:{ armor:22, res:3 } },
+    { idCheck:6, ang:90,   name:'Necromancer Origin',  desc:'Class Start: +26 ES, +22 Mana, +10% DoT Multi, +3 MP/s',stats:{ es:26, mp:22, dotMulti:10, mpRegen:3 },  color:'#a855f7', spokeStats:{ es:16, dotMulti:5 } }
   ];
-
-  extraWings.forEach(w => {
-    const a = w.ang, col = w.color;
-    const addW = (r, angOff, type, name, desc, stats) => add(Math.cos(a + angOff)*r, Math.sin(a + angOff)*r, type, name, desc, stats, [], col);
-    const w0  = addW(1020, 0,      'minor',    `${w.name} Gate`,     fmtStats(w.statA), w.statA);
-    const w1  = addW(1105,-0.045,  'minor',    `${w.name} Path I`,   fmtStats(w.statA), w.statA);
-    const w2  = addW(1105, 0.045,  'minor',    `${w.name} Path II`,  fmtStats(w.statB), w.statB);
-    const w3  = addW(1185,-0.055,  'minor',    `${w.name} Crest I`,  fmtStats(w.statB), w.statB);
-    const w4  = addW(1185, 0.055,  'minor',    `${w.name} Crest II`, fmtStats(w.statA), w.statA);
-    const w5  = addW(1265,-0.045,  'notable',  w.notA.name,          w.notA.desc,       w.notA.stats);
-    const w6  = addW(1265, 0.045,  'notable',  w.notB.name,          w.notB.desc,       w.notB.stats);
-    const w7  = addW(1345,-0.040,  'minor',    `${w.name} Pillar I`, fmtStats(w.statB), w.statB);
-    const w8  = addW(1345, 0.040,  'minor',    `${w.name} Pillar II`,fmtStats(w.statA), w.statA);
-    const w9  = addW(1415, 0,      'minor',    `${w.name} Nexus`,    fmtStats(w.statA), w.statA);
-    const w10 = addW(1485,-0.042,  'minor',    `${w.name} Spire I`,  fmtStats(w.statA), w.statA);
-    const w11 = addW(1485, 0.042,  'minor',    `${w.name} Spire II`, fmtStats(w.statB), w.statB);
-    const w12 = addW(1555,-0.036,  'notable',  w.notC.name,          w.notC.desc,       w.notC.stats);
-    const w13 = addW(1555, 0.036,  'notable',  w.notD.name,          w.notD.desc,       w.notD.stats);
-    const w14 = addW(1625,-0.030,  'minor',    `${w.name} Seal I`,   fmtStats(w.statB), w.statB);
-    const w15 = addW(1625, 0.030,  'minor',    `${w.name} Seal II`,  fmtStats(w.statA), w.statA);
-    const w16 = addW(1690, 0,      'minor',    `${w.name} Focus`,    fmtStats(w.statA), w.statA);
-    const w17 = addW(1755,-0.024,  'minor',    `${w.name} Edge I`,   fmtStats(w.statB), w.statB);
-    const w18 = addW(1755, 0.024,  'minor',    `${w.name} Edge II`,  fmtStats(w.statA), w.statA);
-    const w19 = addW(1830, 0,      'keystone', w.key.name,           w.key.desc,        w.key.stats);
-
-    link(sectorRefs[w.anchorSector].n16, w0.id);
-    link(w0.id, w1.id); link(w0.id, w2.id);
-    link(w1.id, w3.id); link(w2.id, w4.id);
-    link(w3.id, w5.id); link(w4.id, w6.id);
-    link(w5.id, w7.id); link(w6.id, w8.id);
-    link(w7.id, w9.id); link(w8.id, w9.id);
-    link(w9.id, w10.id); link(w9.id, w11.id);
-    link(w10.id, w12.id); link(w11.id, w13.id);
-    link(w12.id, w14.id); link(w13.id, w15.id);
-    link(w14.id, w16.id); link(w15.id, w16.id);
-    link(w16.id, w17.id); link(w16.id, w18.id);
-    link(w17.id, w19.id); link(w18.id, w19.id);
+  const starts = startSpecs.map(sp => {
+    const a = deg(sp.ang);
+    return add(Math.cos(a)*300, Math.sin(a)*300, 'start', sp.name, sp.desc, sp.stats, [], sp.color);
   });
 
-  // 9 Charge Mastery Clusters (2 Max per Charge Type = 6 Max Nodes + 3 Generation Notables; 36 nodes, IDs 551..586; Total = 587 nodes)
-  const chargeClusters = [
-    { sector: 15, kind:'end',    title:'Juggernaut Vigor',    color:'#ef4444', lead:{ chargeDurPct:14, hp:18 },      left:{ chargeDurPct:16, armor:28 },          right:{ endOnHit:14, endOnKill:14 },             not:{ name:'Disciple of the Unyielding', stats:{ maxEnd:1, physDr:4, armor:40 } } },
-    { sector: 17, kind:'end',    title:'Bastion Fortitude',   color:'#ef4444', lead:{ chargeDurPct:14, armor:24 },   left:{ endOnHit:14, hp:20 },                 right:{ endOnKill:16, hpRegen:5 },             not:{ name:'Stalwart Endurance',         stats:{ maxEnd:1, res:8, hp:30 } } },
-    { sector: 21, kind:'end',    title:'Templar Endurance',   color:'#ef4444', lead:{ endOnHit:12, res:4 },          left:{ chargeDurPct:18, hpRegen:6 },         right:{ endOnHit:14, endOnKill:16 },             not:{ name:'Sanctified Fortification',   stats:{ endOnHit:28, endOnKill:24, physDr:4, res:8 } } },
-    { sector:  5, kind:'frenzy', title:'Windrunner Tempo',    color:'#22c55e', lead:{ chargeDurPct:14, atkSpd:5 },   left:{ frenzyOnShatter:20, speed:8 },        right:{ frenzyOnKill:16, frenzyOnHit:10 },       not:{ name:'Disciple of the Slaughter',  stats:{ maxFrenzy:1, atkSpd:10, speed:12 } } },
-    { sector:  7, kind:'frenzy', title:'Gale Reflex',         color:'#22c55e', lead:{ chargeDurPct:14, eva:24 },     left:{ chargeDurPct:16, speed:10 },          right:{ frenzyOnKill:14, frenzyOnShatter:22 },   not:{ name:'Feral Celerity',             stats:{ maxFrenzy:1, dmgPct:14, eva:35 } } },
-    { sector:  9, kind:'frenzy', title:'Phantom Agility',     color:'#22c55e', lead:{ frenzyOnKill:12, speed:8 },    left:{ frenzyOnShatter:24, atkSpd:6 },       right:{ frenzyOnKill:18, frenzyOnHit:12 },       not:{ name:'Shattering Momentum',        stats:{ frenzyOnShatter:45, frenzyOnKill:28, atkSpd:10, coldDmgPct:18 } } },
-    { sector:  0, kind:'power',  title:'Arcane Supremacy',    color:'#38bdf8', lead:{ chargeDurPct:14, mp:18 },      left:{ chargeDurPct:16, critMulti:12 },      right:{ powerOnCrit:16, powerOnKill:14 },        not:{ name:'Disciple of the Forbidden',  stats:{ maxPower:1, crit:2, critMulti:18 } } },
-    { sector:  2, kind:'power',  title:'Storm Surge',         color:'#38bdf8', lead:{ chargeDurPct:14, crit:1 },     left:{ powerOnCrit:16, atkSpd:6 },           right:{ powerOnCrit:16, manaOnKill:8 },          not:{ name:'Overcharged Conduit',        stats:{ maxPower:1, critMulti:22, lightDmgPct:18 } } },
-    { sector: 23, kind:'power',  title:'Astral Conviction',   color:'#38bdf8', lead:{ powerOnCrit:14, es:22 },       left:{ chargeDurPct:18, esPct:8 },           right:{ powerOnCrit:18, powerOnKill:18 },        not:{ name:'Critical Confluence',        stats:{ powerOnCrit:42, powerOnKill:24, crit:3, es:36 } } }
-  ];
-  chargeClusters.forEach(cc => {
-    const a = ((cc.sector + 0.5) / 24) * Math.PI * 2 - Math.PI / 2;
-    const addC = (r, angOff, type, name, stats) => add(Math.cos(a + angOff) * r, Math.sin(a + angOff) * r, type, name, fmtStats(stats), stats, [], cc.color);
-    const c0 = addC(1235,  0,     'minor',   `${cc.title} Gate`,    cc.lead);
-    const c1 = addC(1325, -0.042, 'minor',   `${cc.title} Resolve`, cc.left);
-    const c2 = addC(1325,  0.042, 'minor',   `${cc.title} Spark`,   cc.right);
-    const c3 = addC(1415,  0,     'notable', cc.not.name,           cc.not.stats);
-    link(sectorRefs[cc.sector].n19, c0.id);
-    link(c0.id, c1.id); link(c0.id, c2.id);
-    link(c1.id, c3.id); link(c2.id, c3.id);
+  // 2) 6 Hub Spokes (R = 155) linking Center 0 <-> Class Starts 1..6
+  startSpecs.forEach((sp, i) => {
+    const a = deg(sp.ang);
+    const s = add(Math.cos(a)*155, Math.sin(a)*155, 'minor', `${sp.name.split(' ')[0]} Path`, fmtStats(sp.spokeStats), sp.spokeStats, [], sp.color);
+    link(0, s.id);
+    link(s.id, starts[i].id);
   });
-})(); // Total = 551 + 36 = 587 nodes & 26 Keystones!
+
+  // 3) Inner Attribute Highway Ring (18 nodes, R = 340) — 3 nodes per 60° arc between starts
+  const innerArcOrder = [-150, -90, -30, 30, 90, 150];
+  const innerStartIdx = [4, 2, 3, 1, 5, 0]; // matches startSpecs index for angles [-150,-90,-30,30,90,150]
+  const innerHighwayStats = [
+    { hp:14, armor:18 }, { mp:14, res:3 }, { es:16, mpRegen:1 },
+    { es:16, lightDmgPct:4 }, { mp:14, critMulti:6 }, { crit:1, chaosDmgPct:4 },
+    { crit:1, eva:18 }, { atkSpd:4, speed:5 }, { eva:18, coldDmgPct:4 },
+    { dotMulti:5, manaOnKill:3 }, { mp:14, chaosDmgPct:4 }, { hp:14, lifeOnKill:4 },
+    { hp:16, physDmgPct:4 }, { armor:22, leech:1 }, { hp:14, physDr:1 },
+    { armor:22, res:3 }, { hpRegen:3, fireDmgPct:4 }, { aoe:5, res:3 }
+  ];
+  const innerRing = [];
+  const innerMidpoints = [];
+  for (let s = 0; s < 6; s++) {
+    const baseDeg = innerArcOrder[s];
+    for (let k = 1; k <= 3; k++) {
+      const a = deg(baseDeg + k * 15);
+      const st = innerHighwayStats[(s * 3 + (k - 1)) % innerHighwayStats.length];
+      const n = add(Math.cos(a)*340, Math.sin(a)*340, 'minor', `Inner Highway`, fmtStats(st), st);
+      innerRing.push(n);
+      if (k === 2) innerMidpoints.push(n);
+    }
+  }
+  for (let i = 0; i < innerRing.length; i++) {
+    link(innerRing[i].id, innerRing[(i + 1) % innerRing.length].id);
+  }
+  for (let s = 0; s < 6; s++) {
+    const stNode = starts[innerStartIdx[s]];
+    link(stNode.id, innerRing[s * 3].id);
+    link(stNode.id, innerRing[((s * 3 - 1) + 18) % 18].id);
+  }
+
+  // 4) Outer Highway Ring (24 nodes, R = 760 every 15° starting at -165°) + 6 Radial Highway Bridges (R = 555)
+  const outerHighwayStats = [
+    { hp:16, res:3 }, { armor:24, hp:14 }, { es:18, mp:14 }, { atkSpd:4, speed:5 },
+    { crit:1, critMulti:8 }, { dotMulti:6, chaosDmgPct:5 }
+  ];
+  const outerRing = [];
+  const outerByDeg = {};
+  for (let i = 0; i < 24; i++) {
+    const angDeg = -165 + i * 15;
+    const a = deg(angDeg);
+    const st = outerHighwayStats[i % outerHighwayStats.length];
+    const n = add(Math.cos(a)*760, Math.sin(a)*760, 'minor', 'Outer Highway', fmtStats(st), st);
+    outerRing.push(n);
+    outerByDeg[angDeg] = n;
+  }
+  for (let i = 0; i < outerRing.length; i++) {
+    link(outerRing[i].id, outerRing[(i + 1) % outerRing.length].id);
+  }
+  const bridgeAngles = [-120, -60, 0, 60, 120, 180];
+  bridgeAngles.forEach((angDeg, idx) => {
+    const a = deg(angDeg);
+    const st = { hp:15, dmgPct:5, res:3 };
+    const br = add(Math.cos(a)*555, Math.sin(a)*555, 'minor', 'Crossroads Bridge', fmtStats(st), st);
+    link(innerMidpoints[idx].id, br.id);
+    link(br.id, outerByDeg[angDeg].id);
+  });
+
+  // 5) 36 PoE Cluster Wheels (18 categories x 2 clusters each = 216 nodes total, including 36 Mastery Sockets)
+  const clusterSpecs = [
+    // Elementalist (Top: -110, -90, -70)
+    { ring:'inner', ang:-110, cat:'es',        t1:{es:24, esPct:4},         t2:{es:18, mpRegen:2},     notA:{name:'Unnatural Calm',     stats:{es:65, esPct:14, res:10}},                                         notB:{name:'Foresight',           stats:{es:55, esPct:12, esOnKill:18}} },
+    { ring:'inner', ang:-90,  cat:'elemental', t1:{fireDmgPct:5, coldDmgPct:5, lightDmgPct:5}, t2:{res:3, critMulti:6}, notA:{name:'Storm Weaver', stats:{fireDmgPct:18, coldDmgPct:18, lightDmgPct:18, critMulti:15}}, notB:{name:'Ash, Frost and Storm', stats:{fireDmgPct:16, coldDmgPct:16, lightDmgPct:16, convColdToFire:40, convLightToFire:25}} },
+    { ring:'inner', ang:-70,  cat:'mana',      t1:{mp:20, mpRegen:2},       t2:{manaOnKill:3, cdr:4},  notA:{name:'Deep Thoughts',      stats:{mp:60, mpRegen:6, coldDmgPct:18}},                               notB:{name:'Arcane Capacitor',    stats:{mp:50, manaCost:-3, resEff:10}} },
+    { ring:'outer', ang:-110, cat:'cold',      t1:{coldDmgPct:8, aoe:4},    t2:{coldDmgPct:7, res:3},  notA:{name:'Breath of Rime',     stats:{coldDmgPct:26, dotMulti:18, aoe:14}},                              notB:{name:'Heart of Ice',        stats:{coldDmgPct:28, crit:2, critMulti:18}} },
+    { ring:'outer', ang:-90,  cat:'lightning', t1:{lightDmgPct:8, atkSpd:4},t2:{lightDmgPct:7, crit:1},notA:{name:'Crackling Speed',    stats:{lightDmgPct:26, atkSpd:14, critMulti:18}},                       notB:{name:'Heart of Thunder',    stats:{lightDmgPct:28, crit:3, mpRegen:4}} },
+    { ring:'outer', ang:-70,  cat:'fire',      t1:{fireDmgPct:8, dotMulti:5},t2:{fireDmgPct:7, aoe:5}, notA:{name:'Holy Fire',          stats:{fireDmgPct:26, dotMulti:20, res:10}},                              notB:{name:'Explosive Impact',    stats:{fireDmgPct:28, aoe:22}} },
+
+    // Assassin (Top-Right: -50, -30, -10)
+    { ring:'inner', ang:-50,  cat:'critical',  t1:{crit:2, critMulti:10},   t2:{critMulti:14, dmgPct:4},notA:{name:'Heartseeker',       stats:{crit:4, critMulti:32}},                                            notB:{name:'Throatseeker',        stats:{crit:3, critMulti:36}} },
+    { ring:'inner', ang:-30,  cat:'chaos',     t1:{chaosDmgPct:8, dotMulti:5},t2:{chaosDmgPct:7, hp:12},notA:{name:'Atrophy',          stats:{chaosDmgPct:24, dotMulti:22, convElemToChaos:35}},                notB:{name:'Heart of Darkness',   stats:{chaosDmgPct:28, dotMulti:18, manaOnKill:12}} },
+    { ring:'inner', ang:-10,  cat:'evasion',   t1:{eva:30, speed:5},        t2:{eva:28, dodge:2},      notA:{name:'Reflexes',           stats:{eva:110, dodge:6, speed:14}},                                      notB:{name:'Revenge of the Hunted',stats:{eva:95, hpPct:8, dodge:5}} },
+    { ring:'outer', ang:-50,  cat:'es',        t1:{es:26, esOnKill:6},      t2:{esPct:5, atkSpd:4},    notA:{name:'Essence Surge',      stats:{es:75, esPct:14, cdr:10}},                                         notB:{name:'Written in Blood',    stats:{es:65, hp:45, esOnKill:20}} },
+    { ring:'outer', ang:-30,  cat:'dot',       t1:{dotMulti:8, chaosDmgPct:5},t2:{dotMulti:7, atkSpd:4},notA:{name:'Dirty Techniques',  stats:{dotMulti:28, atkSpd:12, crit:2}},                                  notB:{name:'Dire Torment',        stats:{dotMulti:30, fireDmgPct:16, chaosDmgPct:16}} },
+    { ring:'outer', ang:-10,  cat:'charge',    t1:{chargeDurPct:16, powerOnCrit:14},t2:{powerOnKill:14, crit:1},notA:{name:'Disciple of the Forbidden',stats:{maxPower:1, crit:3, critMulti:22}},                 notB:{name:'Overcharged',         stats:{maxPower:1, powerOnCrit:28, lightDmgPct:20}} },
+
+    // Ranger (Bottom-Right: 10, 30, 50)
+    { ring:'inner', ang:10,   cat:'evasion',   t1:{eva:30, speed:6},        t2:{dodge:2, atkSpd:4},    notA:{name:'Fleetfoot',          stats:{speed:24, eva:80, dodge:5}},                                       notB:{name:'Freedom of Movement', stats:{speed:20, eva:90, res:8}} },
+    { ring:'inner', ang:30,   cat:'projectile',t1:{atkSpd:5, speed:5},      t2:{dmgPct:5, critMulti:8},notA:{name:'Piercing Shots',     stats:{dmgPct:18, atkSpd:12, projChain:1}},                               notB:{name:'Split Shot',          stats:{extraProj:1, atkSpd:10, projFork:1}} },
+    { ring:'inner', ang:50,   cat:'cold',      t1:{coldDmgPct:8, frenzyOnShatter:14},t2:{coldDmgPct:7, eva:24},notA:{name:'Fangs of Frost',stats:{coldDmgPct:24, convPhysToCold:40, convLightToCold:30}},              notB:{name:'Flash Freeze',        stats:{coldDmgPct:24, frenzyOnShatter:35, crit:2}} },
+    { ring:'outer', ang:10,   cat:'lightning', t1:{lightDmgPct:8, atkSpd:5},t2:{lightDmgPct:7, eva:24},notA:{name:'Arcing Blows',       stats:{lightDmgPct:24, projChain:1, convPhysToLight:40}},                  notB:{name:'Static Blows',        stats:{lightDmgPct:26, atkSpd:12, critMulti:20}} },
+    { ring:'outer', ang:30,   cat:'critical',  t1:{crit:2, speed:4},        t2:{critMulti:12, atkSpd:4},notA:{name:'Lethality',         stats:{crit:4, critMulti:30, atkSpd:10}},                                 notB:{name:'True Strike',         stats:{crit:3, critMulti:28, speed:14}} },
+    { ring:'outer', ang:50,   cat:'charge',    t1:{frenzyOnKill:14, atkSpd:4},t2:{chargeDurPct:16, speed:6},notA:{name:'Disciple of the Slaughter',stats:{maxFrenzy:1, atkSpd:14, speed:14}},                notB:{name:'Feral Celerity',      stats:{maxFrenzy:1, eva:70, frenzyOnKill:24}} },
+
+    // Necromancer (Bottom: 70, 90, 110)
+    { ring:'inner', ang:70,   cat:'mana',      t1:{mp:20, manaOnKill:4},    t2:{mpRegen:2, es:18},     notA:{name:'Dreamer',            stats:{mp:65, manaCost:-3, mpRegen:6}},                                 notB:{name:'Forethought',         stats:{mp:75, resEff:10, dmgPct:14}} },
+    { ring:'inner', ang:90,   cat:'chaos',     t1:{chaosDmgPct:8, dotMulti:5},t2:{chaosDmgPct:7, es:18},notA:{name:'Corruption',        stats:{chaosDmgPct:28, dotMulti:22, explodePct:8}},                       notB:{name:'Wasting',             stats:{chaosDmgPct:26, dotMulti:24, manaOnKill:12}} },
+    { ring:'inner', ang:110,  cat:'life',      t1:{hp:26, res:3},           t2:{hpPct:4, chaosDmgPct:5},notA:{name:'Purity of Flesh',   stats:{hp:75, hpPct:10, res:10}},                                         notB:{name:'Quick Recovery',      stats:{hp:65, hpRegen:12, mpRegen:5}} },
+    { ring:'outer', ang:70,   cat:'dot',       t1:{dotMulti:8, es:18},      t2:{dotMulti:7, hpRegen:3},notA:{name:'Growth and Decay',   stats:{dotMulti:28, hpRegen:12, lifeOnKill:16}},                        notB:{name:'Acrimony',            stats:{dotMulti:30, chaosDmgPct:20, aoe:12}} },
+    { ring:'outer', ang:90,   cat:'leech',     t1:{leech:1, lifeOnKill:5},  t2:{manaOnKill:4, dmgPct:5},notA:{name:'Vitality Void',     stats:{leech:3, lifeOnKill:20, hp:45}},                                   notB:{name:'Spirit Void',         stats:{leech:2, manaOnKill:18, mp:45}} },
+    { ring:'outer', ang:110,  cat:'reservation',t1:{resEff:5, mp:14},       t2:{resEff:4, es:20},      notA:{name:'Charisma',           stats:{resEff:18, atkSpd:10, speed:12}},                                notB:{name:'Leader of the Pack',  stats:{resEff:16, res:10, aoe:14}} },
+
+    // Berserker (Bottom-Left: 130, 150, 170)
+    { ring:'inner', ang:130,  cat:'physical',  t1:{physDmgPct:8, dmg:3},    t2:{physDmgPct:7, aoe:5},  notA:{name:'Vanquisher',         stats:{physDmgPct:28, dmg:14, aoe:14}},                                 notB:{name:'Bastion Breaker',     stats:{physDmgPct:26, critMulti:22, armor:80}} },
+    { ring:'inner', ang:150,  cat:'life',      t1:{hp:28, hpPct:4},         t2:{hp:24, hpRegen:3},     notA:{name:'Constitution',       stats:{hp:95, hpPct:12, armor:60}},                                       notB:{name:'Barbarism',           stats:{hp:80, hpPct:10, res:10, maxRes:2}} },
+    { ring:'inner', ang:170,  cat:'armour',    t1:{armor:38, hp:18},        t2:{armor:34, physDr:2},   notA:{name:'Juggernaut',         stats:{armor:150, hpPct:8, physDr:5}},                                  notB:{name:'Soul of Steel',       stats:{armor:165, res:10, maxRes:2, physDr:4}} },
+    { ring:'outer', ang:130,  cat:'leech',     t1:{leech:2, physDmgPct:6},  t2:{lifeOnKill:6, hp:18},  notA:{name:'Lust for Carnage',   stats:{leech:4, atkSpd:12, physDmgPct:18}},                             notB:{name:'Hematophagy',         stats:{leech:3, lifeOnKill:24, hp:55}} },
+    { ring:'outer', ang:150,  cat:'physical',  t1:{physDmgPct:8, atkSpd:4}, t2:{physDmgPct:7, dotMulti:6},notA:{name:'Relentless',        stats:{physDmgPct:28, atkSpd:12, hpRegen:10}},                            notB:{name:'Master of Blades',    stats:{physDmgPct:26, crit:3, critMulti:24}} },
+    { ring:'outer', ang:170,  cat:'fire',      t1:{fireDmgPct:8, armor:28}, t2:{fireDmgPct:7, res:3},  notA:{name:'Magmatic Strikes',   stats:{fireDmgPct:24, convPhysToFire:40, armor:75}},                    notB:{name:'Solar Flare',         stats:{fireDmgPct:24, extraProj:1, convLightToFire:40}} },
+
+    // Paladin (Top-Left: -170, -150, -130)
+    { ring:'inner', ang:-170, cat:'armour',    t1:{armor:38, physDr:1},    t2:{armor:32, res:3},      notA:{name:'Inexorable',         stats:{armor:140, physDr:5, endOnHit:18}},                              notB:{name:'Adamant',             stats:{armor:145, physDr:5, hp:55}} },
+    { ring:'inner', ang:-150, cat:'elemental', t1:{fireDmgPct:5, coldDmgPct:5, lightDmgPct:5}, t2:{res:4, hp:16}, notA:{name:'Divine Judgement', stats:{fireDmgPct:20, coldDmgPct:20, lightDmgPct:20, res:10}},   notB:{name:'Divine Fury',         stats:{fireDmgPct:18, coldDmgPct:18, lightDmgPct:18, aoe:16}} },
+    { ring:'inner', ang:-130, cat:'protection',t1:{res:5, hp:16},           t2:{res:4, armor:28},      notA:{name:'Prismatic Skin',     stats:{res:16, maxRes:3}},                                              notB:{name:'Anointed Flesh',      stats:{res:14, maxRes:2, hpRegen:10}} },
+    { ring:'outer', ang:-170, cat:'projectile',t1:{dmgPct:6, speed:5},      t2:{atkSpd:5, critMulti:8},notA:{name:'Longshot',           stats:{dmgPct:20, speed:16, atkSpd:10}},                                notB:{name:'Trick Shot',          stats:{dmgPct:18, extraProj:1, critMulti:20}} },
+    { ring:'outer', ang:-150, cat:'protection',t1:{res:5, es:20},           t2:{physDr:2, hpRegen:3},  notA:{name:'Nomadic Teachings',  stats:{res:18, maxRes:2, es:45}},                                       notB:{name:'Crystal Skin',        stats:{res:16, maxRes:2, physDr:4}} },
+    { ring:'outer', ang:-130, cat:'reservation',t1:{resEff:5, hp:16},      t2:{resEff:5, hpRegen:3},  notA:{name:'Sovereignty',        stats:{resEff:18, res:10, hp:40}},                                      notB:{name:'Champion of the Cause',stats:{resEff:16, aoe:16, mpRegen:6}} }
+  ];
+
+  const outerNotables = [];
+  clusterSpecs.forEach((cs, wIdx) => {
+    const pool = MASTERY_POOLS[cs.cat];
+    const col = pool.color;
+    const baseA = deg(cs.ang);
+    const ringR = cs.ring === 'inner' ? 555 : 965;
+    const wheelR = cs.ring === 'inner' ? 54 : 64;
+    const cx = Math.cos(baseA) * ringR;
+    const cy = Math.sin(baseA) * ringR;
+    const px = a => cx + Math.cos(a) * wheelR;
+    const py = a => cy + Math.sin(a) * wheelR;
+
+    const wEntry = add(px(baseA + Math.PI), py(baseA + Math.PI), 'minor', `${pool.name.replace(' Mastery','')} Entry`, fmtStats(cs.t1), cs.t1, [], col);
+    const wLeft  = add(px(baseA + 1.85),    py(baseA + 1.85),    'minor', `${cs.notA.name} Path`,                       fmtStats(cs.t2), cs.t2, [], col);
+    const wRight = add(px(baseA - 1.85),    py(baseA - 1.85),    'minor', `${cs.notB.name} Path`,                       fmtStats(cs.t2), cs.t2, [], col);
+    const wNotA  = add(px(baseA + 0.68),    py(baseA + 0.68),    'notable', cs.notA.name, fmtStats(cs.notA.stats), cs.notA.stats, [], col);
+    const wNotB  = add(px(baseA - 0.68),    py(baseA - 0.68),    'notable', cs.notB.name, fmtStats(cs.notB.stats), cs.notB.stats, [], col);
+    const wMast  = add(cx, cy, 'mastery', pool.name, `Allocate any Notable in this cluster first to unlock ${pool.name}`, {}, [], col, {
+      masteryCat: cs.cat,
+      clusterNotables: [wNotA.id, wNotB.id],
+      wheelId: wIdx
+    });
+
+    link(wEntry.id, wLeft.id);
+    link(wEntry.id, wRight.id);
+    link(wLeft.id, wNotA.id);
+    link(wRight.id, wNotB.id);
+    link(wNotA.id, wNotB.id);
+
+    const arcs = [
+      [wEntry.id, wLeft.id],
+      [wLeft.id,  wNotA.id],
+      [wNotA.id,  wNotB.id],
+      [wNotB.id,  wRight.id],
+      [wRight.id, wEntry.id]
+    ];
+    arcs.forEach(([a, b]) => PASSIVE_WHEEL_EDGES.add(Math.min(a,b) + '_' + Math.max(a,b)));
+    PASSIVE_WHEELS.push({
+      id: wIdx, cx: Math.round(cx), cy: Math.round(cy), r: wheelR, color: col,
+      masteryNodeId: wMast.id, cat: cs.cat, arcs
+    });
+
+    const anchor = cs.ring === 'inner' ? closestNodeIn(wEntry.x, wEntry.y, innerRing) : closestNodeIn(wEntry.x, wEntry.y, outerRing);
+    link(anchor.id, wEntry.id);
+    if (cs.ring === 'outer') {
+      outerNotables.push(wNotA, wNotB);
+    }
+  });
+
+  // 6) 25 Authentic Outer Keystones (R = 1175, placed in their PoE regions at 14.4° spacing)
+  const keystoneSpecs = [
+    { name:'Elemental Overload', desc:'Crits grant +35% More Elem Dmg (6s), +10% Fire/Cold/Light Dmg, Crit Multi = 100%', stats:{ keystone:'eo', fireDmgPct:10, coldDmgPct:10, lightDmgPct:10 }, color:'#fde047' },
+    { name:'Mind Over Matter',   desc:'30% of damage taken from Mana before Life (+50 Mana)',                            stats:{ keystone:'mom', mp:50 }, color:'#38bdf8' },
+    { name:'Chaos Inoculation',  desc:'Max Life = 1, Immune to Chaos/Poison, +60% Max Energy Shield',                      stats:{ keystone:'ci', esPct:60 }, color:'#22d3ee' },
+    { name:'Wicked Ward',        desc:'ES recharge delay halved (1.5s) and +35% faster recharge (+80 ES)',                 stats:{ keystone:'wicked_ward' }, color:'#06b6d4' },
+    { name:'Eldritch Battery',   desc:'Energy Shield protects Mana; skills spend ES before Mana (+60 ES)',                 stats:{ keystone:'eldritch_battery' }, color:'#0ea5e9' },
+    { name:'Perfect Agony',      desc:'Crit Multiplier applies to Poison/Ignite/Bleed DoTs! (+25% Crit Multi)',            stats:{ keystone:'perfect_agony', critMulti:25 }, color:'#facc15' },
+    { name:'Twin Cast',          desc:'Active skills have 35% chance to repeat at 65% damage (+15% Mana Cost)',           stats:{ keystone:'twin_cast' }, color:'#c084fc' },
+    { name:'Profane Bloom',      desc:'40% chance for slain enemies to explode for 18% HP Chaos damage (+16% Chaos Dmg)',  stats:{ keystone:'obliterate_key', chaosDmgPct:16 }, color:'#a855f7' },
+    { name:'Pain Attunement',    desc:'+40% More Spell Damage while on Low Life',                                          stats:{ keystone:'pain_attunement' }, color:'#22c55e' },
+    { name:'Acrobatics',         desc:'35% Dodge Chance, -30% Armor/ES',                                                   stats:{ keystone:'acrobatics', dodge:35 }, color:'#4ade80' },
+    { name:'Point Blank',        desc:'+40% Projectile Dmg up close, -20% far away',                                       stats:{ keystone:'point_blank' }, color:'#86efac' },
+    { name:'Iron Reflexes',      desc:'Convert all Evasion into Armor (+120 Armor)',                                       stats:{ keystone:'iron_reflexes', armor:120 }, color:'#eab308' },
+    { name:'Soul Harvester',     desc:'Kills grant Soul Surge (up to 10 stacks: +5% Dmg & +3% Speed per stack)',           stats:{ keystone:'soul_harvest' }, color:'#a855f7' },
+    { name:'Vaal Pact',          desc:'Life Leech is Instant, Cannot Regenerate Life',                                     stats:{ keystone:'vaal_pact', leech:5 }, color:'#fb7185' },
+    { name:'Blood Magic',        desc:'Skills spend Life instead of Mana (50% reduced cost), +25% Max Life, +15/kill',     stats:{ keystone:'blood_magic' }, color:'#f43f5e' },
+    { name:'Resolute Technique', desc:'Never miss, +25% More Attack Dmg, Cannot Crit',                                     stats:{ keystone:'rt', dmgPct:25 }, color:'#ef4444' },
+    { name:'Unwavering Stance',  desc:'Cannot be Stunned or Chilled/Slowed (+60 Life)',                                    stats:{ keystone:'unwavering', hp:60 }, color:'#fb923c' },
+    { name:'Crimson Dance',      desc:'Bleed & Poison can stack up to 8 times! (+18% Phys Dmg)',                           stats:{ keystone:'crimson_dance', physDmgPct:18 }, color:'#dc2626' },
+    { name:'Iron Will',          desc:'Gain +1% Global Damage per 18 Armor (+100 Armor)',                                  stats:{ keystone:'iron_will' }, color:'#f97316' },
+    { name:'Glass Cannon',       desc:'+38% More Global Damage, +25% Crit Multi, -20% Max Life',                           stats:{ keystone:'glass_cannon' }, color:'#e11d48' },
+    { name:'Avatar of Fire',     desc:'Convert all dmg to Fire, +30% Fire Dmg',                                            stats:{ keystone:'avatar_fire', fireDmgPct:30 }, color:'#f59e0b' },
+    { name:"Zealot's Oath",      desc:'Life Regen and Life on Kill apply to Energy Shield instead (+100 ES)',              stats:{ keystone:'zealots_oath' }, color:'#67e8f9' },
+    { name:'Divine Sanctuary',   desc:'+12% All Res, +14 Life/s Regen & +6% Phys DR',                                      stats:{ keystone:'sanctuary' }, color:'#f59e0b' },
+    { name:'Trinity',            desc:'Alternating skill elements grants +32% More Damage for 4s',                         stats:{ keystone:'trinity' }, color:'#fbbf24' },
+    { name:'Sovereign of Auras', desc:'+28% Mana Reservation Efficiency & +15% Aura Effect',                               stats:{ keystone:'sovereign' }, color:'#a78bfa' }
+  ];
+
+  keystoneSpecs.forEach((ks, i) => {
+    const a = deg(-90 + (i / keystoneSpecs.length) * 360);
+    const kx = Math.cos(a) * 1175;
+    const ky = Math.sin(a) * 1175;
+    const kn = add(kx, ky, 'keystone', ks.name, ks.desc, ks.stats, [], ks.color);
+    const parentNotable = closestNodeIn(kx, ky, outerNotables);
+    link(parentNotable.id, kn.id);
+  });
+})(); // Total = 302 Nodes (266 Passive Nodes + 36 Mastery Sockets) across 36 Wheels & 25 Keystones!
 
 function fmtStats(s) {
   const p = [];
@@ -2195,6 +2300,7 @@ function fmtStats(s) {
   if (s.leech) p.push(`+${s.leech}% Leech`);
   if (s.aoe) p.push(`+${s.aoe}% AoE`);
   if (s.res) p.push(`+${s.res}% All Res`);
+  if (s.maxRes) p.push(`+${s.maxRes}% Max Res`);
   if (s.armor) p.push(`+${s.armor} Armor`);
   if (s.eva) p.push(`+${s.eva} Evasion`);
   if (s.dodge) p.push(`+${s.dodge}% Dodge`);
@@ -2724,7 +2830,9 @@ function createNewSave(classId) {
     classId: cls.id,
     level: 1, xp: 0, nextXp: getXpForNextLevel(1),
     unspentPts: 2,
+    treeVersion: 2,
     allocatedNodes: [0, cls.startNode],
+    allocatedMasteries: {},
     maxTierUnlocked: 1,
     currencies: {
       gold: 350, transmute: 4, alchemy: 2, scouring: 2, chaos: 2, exalted: 0, divine: 0, vaal: 0,
@@ -2878,6 +2986,16 @@ function migrateSave(p) {
   }
   if (!Array.isArray(LOOT_FILTER_ORDER) || !LOOT_FILTER_ORDER.includes(p.lootFilter)) p.lootFilter = 'all';
   p.autoCast = (p.autoCast && typeof p.autoCast === 'object' && !Array.isArray(p.autoCast)) ? { ...p.autoCast } : {};
+  if (!p.allocatedMasteries || typeof p.allocatedMasteries !== 'object' || Array.isArray(p.allocatedMasteries)) {
+    p.allocatedMasteries = {};
+  }
+  if ((p.treeVersion || 1) < 2) {
+    const prevSpent = Array.isArray(p.allocatedNodes) ? Math.max(0, p.allocatedNodes.length - 2) : 0;
+    p.unspentPts = Math.max(0, (p.unspentPts || 0) + prevSpent);
+    p.allocatedNodes = [0, cls.startNode];
+    p.allocatedMasteries = {};
+    p.treeVersion = 2;
+  }
   const rawNodes = Array.isArray(p.allocatedNodes)
     ? p.allocatedNodes.filter(id => Number.isInteger(id) && id >= 0 && id < PASSIVE_NODES.length)
     : [0, cls.startNode];
@@ -2890,6 +3008,32 @@ function migrateSave(p) {
   if (removedOtherStarts > 0) p.unspentPts += removedOtherStarts;
   if (!p.allocatedNodes.includes(0)) p.allocatedNodes.unshift(0);
   if (!p.allocatedNodes.includes(cls.startNode)) p.allocatedNodes.push(cls.startNode);
+  p.allocatedNodes = Array.from(new Set(p.allocatedNodes));
+  const allocSet = new Set(p.allocatedNodes);
+  const usedMasteryEffs = new Set();
+  const cleanMasteries = {};
+  Object.entries(p.allocatedMasteries).forEach(([nidStr, effId]) => {
+    const nid = Number(nidStr);
+    const n = Number.isInteger(nid) ? PASSIVE_NODES[nid] : null;
+    const hasNotable = n && n.type === 'mastery' && Array.isArray(n.clusterNotables) && n.clusterNotables.some(cid => allocSet.has(cid));
+    const validEff = hasNotable && typeof getMasteryEffect === 'function' ? getMasteryEffect(n.masteryCat, effId) : null;
+    if (allocSet.has(nid) && validEff && !usedMasteryEffs.has(effId)) {
+      usedMasteryEffs.add(effId);
+      cleanMasteries[nid] = effId;
+    } else if (allocSet.has(nid) && n && n.type === 'mastery') {
+      allocSet.delete(nid);
+      p.unspentPts++;
+    }
+  });
+  p.allocatedMasteries = cleanMasteries;
+  p.allocatedNodes = p.allocatedNodes.filter(nid => {
+    const n = PASSIVE_NODES[nid];
+    if (n && n.type === 'mastery' && !cleanMasteries[nid]) {
+      p.unspentPts++;
+      return false;
+    }
+    return true;
+  });
 
   const backfillTier = (it) => {
     if (it && it.rarity === 'unique' && it.utier === undefined) {
@@ -3280,7 +3424,7 @@ function getPlayerStats() {
   let maxRes = 75, armorPct = 0, evaPct = 0, sulphurGround = false;
   let maxEnd = 3, maxFrenzy = 3, maxPower = 3, chargeDurPct = 0, elemDr = 0;
   let endOnHit = 0, endOnKill = 0, frenzyOnKill = 0, frenzyOnHit = 0, frenzyOnShatter = 0, powerOnCrit = 0, powerOnKill = 0;
-  const keystones = new Set(), uniques = new Set(), activeAuras = new Set();
+  const keystones = new Set(), uniques = new Set(), activeAuras = new Set(), masteryFlags = new Set();
 
   const addItemStatMap = (x) => {
     if (!x) return;
@@ -3344,16 +3488,16 @@ function getPlayerStats() {
     }
   });
 
-  state.allocatedNodes.forEach(nid => {
-    const n = PASSIVE_NODES[nid]; if (!n || !n.stats) return;
-    const x = n.stats;
+  const applyPassiveStats = (x) => {
+    if (!x) return;
     hp+=x.hp||0; mp+=x.mp||0; es+=x.es||0; dmg+=x.dmg||0; dmgPct+=x.dmgPct||0; hpPct+=x.hpPct||0; esPct+=x.esPct||0;
     physDmgPct+=x.physDmgPct||0; fireDmgPct+=x.fireDmgPct||0; coldDmgPct+=x.coldDmgPct||0; lightDmgPct+=x.lightDmgPct||0; chaosDmgPct+=x.chaosDmgPct||0;
     convPhysToFire+=x.convPhysToFire||0; convPhysToCold+=x.convPhysToCold||0; convPhysToLight+=x.convPhysToLight||0;
     convLightToCold+=x.convLightToCold||0; convLightToFire+=x.convLightToFire||0; convColdToFire+=x.convColdToFire||0; convElemToChaos+=x.convElemToChaos||0;
     crit+=x.crit||0; critMulti+=x.critMulti||0; speed+=x.speed||0; atkSpd+=x.atkSpd||0;
-    leech+=x.leech||0; extraProj+=x.extraProj||0; aoe+=x.aoe||0; res+=x.res||0;
-    armor+=x.armor||0; eva+=x.eva||0; cdr+=x.cdr||0; iiq+=x.iiq||0; iir+=x.iir||0; dodge+=x.dodge||0;
+    leech+=x.leech||0; extraProj+=x.extraProj||0; aoe+=x.aoe||0; res+=x.res||0; maxRes+=x.maxRes||0;
+    armor+=x.armor||0; eva+=x.eva||0; armorPct+=x.armorPct||0; evaPct+=x.evaPct||0;
+    cdr+=x.cdr||0; iiq+=x.iiq||0; iir+=x.iir||0; dodge+=x.dodge||0;
     skillLvl+=x.skillLvl||0; manaCost+=x.manaCost||0; physDr+=x.physDr||0;
     lifeOnKill+=x.lifeOnKill||0; manaOnKill+=x.manaOnKill||0; esOnKill+=x.esOnKill||0;
     hpRegen+=x.hpRegen||0; mpRegen+=x.mpRegen||0; dotMulti+=x.dotMulti||0;
@@ -3362,7 +3506,22 @@ function getPlayerStats() {
     chargeDurPct+=x.chargeDurPct||0; endOnHit+=x.endOnHit||0; endOnKill+=x.endOnKill||0;
     frenzyOnKill+=x.frenzyOnKill||0; frenzyOnHit+=x.frenzyOnHit||0; frenzyOnShatter+=x.frenzyOnShatter||0;
     powerOnCrit+=x.powerOnCrit||0; powerOnKill+=x.powerOnKill||0;
+    if (x.esRecharge) esRechargeMult += x.esRecharge / 100;
     if (x.keystone) keystones.add(x.keystone);
+    if (x.masteryFlag) masteryFlags.add(x.masteryFlag);
+  };
+
+  const allocSet = new Set(state.allocatedNodes || []);
+  state.allocatedNodes.forEach(nid => {
+    const n = PASSIVE_NODES[nid]; if (!n || n.type === 'mastery' || !n.stats) return;
+    applyPassiveStats(n.stats);
+  });
+  Object.entries(state.allocatedMasteries || {}).forEach(([nidStr, effId]) => {
+    const nid = Number(nidStr);
+    const n = Number.isInteger(nid) ? PASSIVE_NODES[nid] : null;
+    if (!n || n.type !== 'mastery' || !allocSet.has(nid)) return;
+    const eff = getMasteryEffect(n.masteryCat, effId);
+    if (eff && eff.stats) applyPassiveStats(eff.stats);
   });
 
   if (keystones.has('sovereign')) resEff += 28;
@@ -3372,7 +3531,7 @@ function getPlayerStats() {
   if (keystones.has('zealots_oath')) es += 100;
   if (keystones.has('glass_cannon')) { critMulti += 25; hpPct -= 20; }
   if (keystones.has('iron_will')) armor += 100;
-  const auraEffMult = keystones.has('sovereign') ? 1.15 : 1.0;
+  const auraEffMult = (keystones.has('sovereign') ? 1.15 : 1.0) * (masteryFlags.has('res_aura_eff_15') ? 1.15 : 1.0);
 
   // Passive Buffs / Auras (Mana Reservation scaled by Reservation Efficiency)
   (state.activeAuras || []).forEach(aid => {
@@ -3441,7 +3600,7 @@ function getPlayerStats() {
   if (uniques.has('cloak_defiance')) keystones.add('mom');
   if (uniques.has('brass_dome')) maxRes += 5;
   if (uniques.has('loreweave')) maxRes += 3;
-  if (!uniques.has('kaoms_roots') && (runtime.player.hinderT || 0) > 0) { speed = Math.round(speed * 0.70); }
+  if (!uniques.has('kaoms_roots') && !masteryFlags.has('prot_immune_slow') && (runtime.player.hinderT || 0) > 0) { speed = Math.round(speed * 0.70); }
   if (uniques.has('quill')) dmgPct -= 25;
   if (uniques.has('maligaro')) critMulti = 300;
   if (keystones.has('eo')) critMulti = 100;
@@ -3450,6 +3609,10 @@ function getPlayerStats() {
   if (keystones.has('iron_reflexes')) { armor += eva; eva = 0; }
   if (keystones.has('acrobatics')) { armor *= 0.7; es *= 0.7; }
   if (keystones.has('iron_will')) dmgPct += Math.floor(armor / 18);
+  if (masteryFlags.has('res_dmg_per_aura')) dmgPct += activeAuras.size * 10;
+  if (masteryFlags.has('fire_res_regen')) hpRegen += Math.floor(Math.max(0, res) / 2);
+  if (masteryFlags.has('light_mana_scale')) lightDmgPct += Math.floor(Math.max(0, mp) / 12);
+  if (masteryFlags.has('es_full_dr') && runtime.player.maxEs > 0 && runtime.player.es >= runtime.player.maxEs * 0.5) physDr += 10;
 
   // Pactspirit Standard Pet Bonuses (IIQ, IIR, Speed)
   const pb = typeof getPetBonuses === 'function' ? getPetBonuses() : {};
@@ -3469,6 +3632,7 @@ function getPlayerStats() {
   if (effEnd > 0) { physDr += effEnd * 4; elemDr += effEnd * 4; }
   if (effFrenzy > 0) { atkSpd += effFrenzy * 4; }
   if (effPower > 0) { crit = crit * (1 + effPower * 0.50); }
+  if (masteryFlags.has('chg_dmg_per_charge')) dmgPct += (effEnd + effFrenzy + effPower) * 6;
 
   maxRes = Math.min(90, maxRes);
   const maxHp = keystones.has('ci') ? 1 : Math.max(60, Math.round(hp * (1 + hpPct/100)));
@@ -3508,7 +3672,7 @@ function getPlayerStats() {
     },
     crit:finalCrit, critMulti, speed, spdMult, leech, extraProj, projChain, projFork, explodePct, resEff,
     lifeOnKill, manaOnKill, esOnKill, hpRegen, mpRegen, dotMulti,
-    aoe, res:Math.min(maxRes, res), armor:Math.round(armor), eva:Math.round(eva), dodge, cdrMult, iiq, iir, skillLvl, manaCost, keystones, uniques
+    aoe, res:Math.min(maxRes, res), armor:Math.round(armor), eva:Math.round(eva), dodge, cdrMult, iiq, iir, skillLvl, manaCost, keystones, uniques, masteryFlags
   };
 }
 
@@ -3606,7 +3770,7 @@ function computeSkillDamageBreakdown(skillId, st, supps = [], skLvl = 1, opts = 
   if (st.effFrenzy > 0) globalMoreMult *= (1 + st.effFrenzy * 0.04);
   if (st.keystones && st.keystones.has('glass_cannon')) globalMoreMult *= 1.38;
   if (st.keystones && st.keystones.has('trinity') && typeof runtime !== 'undefined' && runtime.player?.trinityTimer > 0) globalMoreMult *= 1.32;
-  if (sk.kind === 'spell' && st.keystones && st.keystones.has('pain_attunement') && typeof runtime !== 'undefined' && runtime.player && runtime.player.hp < runtime.player.maxHp * 0.35) globalMoreMult *= 1.4;
+  if (sk.kind === 'spell' && st.keystones && st.keystones.has('pain_attunement') && typeof runtime !== 'undefined' && runtime.player && runtime.player.hp < runtime.player.maxHp * (st.masteryFlags?.has('life_low55') ? 0.55 : 0.35)) globalMoreMult *= 1.4;
   if (supps.includes('echo')) globalMoreMult *= 1.18;
   if (supps.includes('gmp')) globalMoreMult *= 0.90;
   if (supps.includes('aoe')) globalMoreMult *= 1.15;
@@ -3632,6 +3796,13 @@ function computeSkillDamageBreakdown(skillId, st, supps = [], skLvl = 1, opts = 
     elemMoreMult.cold  *= 1.35;
     elemMoreMult.light *= 1.35;
   }
+  if (st.masteryFlags?.has('elem_more_12')) {
+    elemMoreMult.fire  *= 1.12;
+    elemMoreMult.cold  *= 1.12;
+    elemMoreMult.light *= 1.12;
+  }
+  if (st.masteryFlags?.has('phys_more_15')) elemMoreMult.phys *= 1.15;
+  if (st.masteryFlags?.has('chaos_more_14')) elemMoreMult.chaos *= 1.14;
 
   const dmgScale = opts.dmgScale ?? 1;
   const dmgMap = {};
@@ -4500,12 +4671,21 @@ function gainCharge(type, count = 1) {
 
 function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCombo=false, isTriggered=false, dmgMap=null) {
   const st = getPlayerStats();
-  const critChance = st.crit + (supps.includes('crit') ? 6 : 0) + (supps.includes('inspiration') ? 3 : 0) + (supps.includes('pcoc') ? 10 : 0);
-  const critMulti = (st.critMulti + (supps.includes('crit') ? 30 : 0)) / 100;
+  const fullHpBonus = (st.masteryFlags?.has('crit_full_hp') && !e.isDummy && e.maxHp > 0 && e.hp >= e.maxHp * 0.80) ? 12 : 0;
+  const critChance = st.crit + fullHpBonus + (supps.includes('crit') ? 6 : 0) + (supps.includes('inspiration') ? 3 : 0) + (supps.includes('pcoc') ? 10 : 0);
+  const critMulti = (st.critMulti + (supps.includes('crit') ? 30 : 0)) / 100
+    + ((e.shock > 0 && st.masteryFlags?.has('light_shock_crit')) ? 0.25 : 0)
+    + (((e.isBoss || e.rarity === 'rare') && st.masteryFlags?.has('crit_vs_boss')) ? 0.45 : 0);
   const isCrit = Math.random()*100 < critChance;
   let hitMult = (0.9 + Math.random()*0.2) * (isCrit ? critMulti : 1);
 
-  if (e.shock > 0) hitMult *= 1.3;
+  if (e.shock > 0) hitMult *= (st.masteryFlags?.has('light_max_shock') ? 1.45 : 1.3);
+  if (e.burn > 0 && st.masteryFlags?.has('fire_vs_burn')) hitMult *= 1.25;
+  if (e.chill > 0 && st.masteryFlags?.has('cold_vs_chill')) hitMult *= 1.20;
+  if (st.masteryFlags?.has('elem_per_ail')) {
+    const elemAilCnt = (e.burn > 0 ? 1 : 0) + (e.chill > 0 ? 1 : 0) + (e.shock > 0 ? 1 : 0);
+    if (elemAilCnt > 0) hitMult *= (1 + elemAilCnt * 0.10);
+  }
   if (st.uniques.has('doomfletch')) hitMult *= 1.45;
   if (st.uniques.has('voidforge')) hitMult *= 1.55;
   if (st.uniques.has('omni')) hitMult *= 1.22;
@@ -4528,10 +4708,11 @@ function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCombo=fal
   }
 
   let dmg = 0;
+  const invertElem = !!(st.masteryFlags?.has('elem_invert') && Math.random() < 0.25);
   if (dmgMap) {
-    const modArmored = !!(e.mods && e.mods.some(m=>m.id==='armored'));
-    const modElemRes = !!e.mods?.some(m=>m.id==='elem_resistant');
-    const modStorm   = !!e.mods?.some(m=>m.id==='storm_strider');
+    const modArmored = !!(e.mods && e.mods.some(m=>m.id==='armored')) && !st.masteryFlags?.has('phys_ignore_arm');
+    const modElemRes = !!e.mods?.some(m=>m.id==='elem_resistant') && !invertElem;
+    const modStorm   = !!e.mods?.some(m=>m.id==='storm_strider') && !invertElem;
     const modToxic   = !!e.mods?.some(m=>m.id==='toxic');
     if (e.expMods && e.expMods.length && isCrit) {
       for (const em of e.expMods) {
@@ -4550,7 +4731,8 @@ function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCombo=fal
       if (k === 'chaos' && modToxic) cDmg *= 0.65;
       if (e.expMods && e.expMods.length) {
         for (const em of e.expMods) {
-          if (em.danger?.drElem === k) cDmg *= (1 - (em.danger.drPct || 0.80));
+          const skipExpElem = invertElem && (k === 'fire' || k === 'cold' || k === 'light');
+          if (!skipExpElem && em.danger?.drElem === k) cDmg *= (1 - (em.danger.drPct || 0.80));
         }
       }
       dmg += cDmg;
@@ -4558,17 +4740,18 @@ function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCombo=fal
     if (e.expMods && e.expMods.length && preMitSum > 0) dmg = Math.max(1, dmg);
   } else {
     dmg = rawDmg * hitMult;
-    if (e.mods && e.mods.some(m=>m.id==='armored') && elem==='phys') dmg *= 0.6;
+    if (e.mods && e.mods.some(m=>m.id==='armored') && elem==='phys' && !st.masteryFlags?.has('phys_ignore_arm')) dmg *= 0.6;
     if (e.expMods && e.expMods.length) {
       const effElem = elem === 'poison' ? 'chaos' : elem;
       for (const em of e.expMods) {
-        if (em.danger?.drElem === effElem) dmg *= (1 - (em.danger.drPct || 0.80));
+        const skipExpElem = invertElem && (effElem === 'fire' || effElem === 'cold' || effElem === 'light');
+        if (!skipExpElem && em.danger?.drElem === effElem) dmg *= (1 - (em.danger.drPct || 0.80));
         if (isCrit && em.danger?.critDr) dmg *= (1 - em.danger.critDr * 0.55);
       }
       if (rawDmg > 0) dmg = Math.max(1, dmg);
     }
-    if ((elem==='fire'||elem==='cold'||elem==='light') && e.mods?.some(m=>m.id==='elem_resistant')) dmg *= 0.60;
-    if (elem==='light' && e.mods?.some(m=>m.id==='storm_strider')) dmg *= 0.65;
+    if (!invertElem && (elem==='fire'||elem==='cold'||elem==='light') && e.mods?.some(m=>m.id==='elem_resistant')) dmg *= 0.60;
+    if (!invertElem && elem==='light' && e.mods?.some(m=>m.id==='storm_strider')) dmg *= 0.65;
     if ((elem==='chaos'||elem==='poison') && e.mods?.some(m=>m.id==='toxic')) dmg *= 0.65;
   }
 
@@ -4605,7 +4788,7 @@ function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCombo=fal
     if (hasCold || supps.includes('cold')) e.chill = 3.5;
     if (hasLight || supps.includes('light') || (hasPhys && st.uniques.has('starforge'))) e.shock = 3.5;
   }
-  if (hasChaos || supps.includes('poison') || st.uniques.has('arakaali_fang') || st.uniques.has('original_sin')) e.poison = Math.max(e.poison, 4.5);
+  if (hasChaos || supps.includes('poison') || st.uniques.has('arakaali_fang') || st.uniques.has('original_sin') || st.masteryFlags?.has('chaos_more_14')) e.poison = Math.max(e.poison, 4.5);
   if (st.uniques.has('asenaths')) e.chill = Math.max(e.chill, 2.5);
   if (st.uniques.has('thunderfist') && Math.random() < 0.35) e.shock = Math.max(e.shock, 3.0);
   if (st.uniques.has('call_brother') && Math.random() < 0.40) { e.chill = Math.max(e.chill, 3.0); e.shock = Math.max(e.shock, 3.0); }
@@ -4812,6 +4995,16 @@ function killEnemy(e) {
     try {
       runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:120, life:0.25, maxLife:0.25, color:'#c084fc' });
       hitEnemiesInRadius(e.x, e.y, 120, e.maxHp * (expPct / 100), 'chaos', [], null, false, true);
+    } finally {
+      runtime._explodeDepth--;
+    }
+  }
+
+  if (runtime._explodeDepth < 2 && e.burn > 0 && st.masteryFlags?.has('fire_explode') && Math.random() < 0.12) {
+    runtime._explodeDepth++;
+    try {
+      runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:120, life:0.25, maxLife:0.25, color:'#fb923c' });
+      hitEnemiesInRadius(e.x, e.y, 120, e.maxHp * 0.12, 'fire', [], null, false, true);
     } finally {
       runtime._explodeDepth--;
     }
@@ -5277,6 +5470,7 @@ function update(dt) {
   }
   if (p.esDelay > 0) p.esDelay -= dt;
   else if (p.maxEs > 0) p.es = Math.min(p.maxEs, p.es + p.maxEs*0.18*st.esRechargeMult*dt);
+  if (p.maxEs > 0 && st.masteryFlags?.has('es_regen_3')) p.es = Math.min(p.maxEs, p.es + p.maxEs * 0.03 * dt);
 
   if (p.dashCd > 0) p.dashCd = Math.max(0, p.dashCd - dt);
   if (p.poetCd > 0) p.poetCd = Math.max(0, p.poetCd - dt);
@@ -5354,7 +5548,7 @@ function update(dt) {
   for (const hz of runtime.hazards) {
     if (Math.hypot(p.x-hz.x, p.y-hz.y) < hz.r) {
       if (hz.type === 'burn') damagePlayer(p.maxHp * 0.06 * dt, true);
-      if (hz.type === 'chill' && !st.keystones.has('unwavering') && !st.purityImmune) inChill = true;
+      if (hz.type === 'chill' && !st.keystones.has('unwavering') && !st.purityImmune && !st.masteryFlags?.has('prot_immune_slow')) inChill = true;
     }
   }
 
@@ -9418,6 +9612,7 @@ function closeModal() {
   runtime.hinekoraSelectedOrb = null;
   const drawer = document.getElementById('craftDrawer');
   if (drawer) drawer.classList.add('hidden');
+  document.getElementById('masteryPicker')?.classList.add('hidden');
   document.getElementById('modalBackdrop').classList.add('hidden');
   document.getElementById('modalBackdrop').classList.remove('flex');
   document.getElementById('itemTooltip').classList.add('hidden');
@@ -11185,7 +11380,7 @@ function bulkSell(mode) {
 }
 
 // ============================================================================
-// 11. INTERACTIVE 509-NODE PASSIVE SKILL TREE (PAN, ZOOM, SEARCH, REFUND)
+// 11. POEPLANNER-INSPIRED 302-NODE PASSIVE SKILL TREE & MASTERY SELECTOR
 // ============================================================================
 const treeCanvas = document.getElementById('treeCanvas');
 const tCtx = treeCanvas.getContext('2d');
@@ -11206,8 +11401,117 @@ function isOtherClassStartNode(n, classId = state?.classId) {
   return !!(n && n.type === 'start' && n.id !== myStart);
 }
 
+function canAllocateMasteryNode(n, allocSet = null) {
+  if (!n || n.type !== 'mastery' || !state) return false;
+  const set = allocSet || new Set(state.allocatedNodes || []);
+  if (set.has(n.id) || (state.unspentPts || 0) <= 0) return false;
+  if (!Array.isArray(n.clusterNotables) || !n.clusterNotables.some(nid => set.has(nid))) return false;
+  const pool = MASTERY_POOLS[n.masteryCat];
+  if (!pool) return false;
+  const used = getAllocatedMasteryEffectIds();
+  return pool.effects.some(eff => !used.has(eff.id));
+}
+
+function allocateMasteryEffect(nodeId, effectId) {
+  const n = PASSIVE_NODES[nodeId];
+  if (!canAllocateMasteryNode(n)) return false;
+  const eff = getMasteryEffect(n.masteryCat, effectId);
+  if (!eff) return false;
+  const used = getAllocatedMasteryEffectIds();
+  if (used.has(effectId)) return false;
+  if (!state.allocatedMasteries || typeof state.allocatedMasteries !== 'object') state.allocatedMasteries = {};
+  state.allocatedNodes.push(n.id);
+  state.allocatedMasteries[n.id] = effectId;
+  state.unspentPts--;
+  const ptsEl = document.getElementById('treePts');
+  if (ptsEl) ptsEl.textContent = state.unspentPts;
+  audio?.playDrop?.(2);
+  if ((state.unspentSkillPts || 0) <= 0 && state.unspentPts <= 0) {
+    document.getElementById('levelUpToast')?.classList.add('hidden');
+  }
+  closeMasteryPicker();
+  updateHUD(); renderTreeCanvas(); saveGame();
+  return true;
+}
+
+function refundMasteryNode(nodeId) {
+  const n = PASSIVE_NODES[nodeId];
+  if (!n || n.type !== 'mastery' || !state || !Array.isArray(state.allocatedNodes) || !state.allocatedNodes.includes(nodeId)) return false;
+  state.allocatedNodes = state.allocatedNodes.filter(id => id !== nodeId);
+  if (state.allocatedMasteries) delete state.allocatedMasteries[nodeId];
+  state.unspentPts++;
+  const ptsEl = document.getElementById('treePts');
+  if (ptsEl) ptsEl.textContent = state.unspentPts;
+  audio?.playDrop?.(1);
+  closeMasteryPicker();
+  updateHUD(); renderTreeCanvas(); saveGame();
+  return true;
+}
+
+function openMasteryPicker(nodeId) {
+  const n = PASSIVE_NODES[nodeId];
+  const box = document.getElementById('masteryPicker');
+  if (!n || n.type !== 'mastery' || !box || !state) return;
+  const pool = MASTERY_POOLS[n.masteryCat];
+  if (!pool) return;
+  const allocSet = new Set(state.allocatedNodes || []);
+  const isAlloc = allocSet.has(nodeId);
+  const activeEffId = isAlloc ? state.allocatedMasteries?.[nodeId] : null;
+  const usedElsewhere = getAllocatedMasteryEffectIds(nodeId);
+  const hasClusterNotable = Array.isArray(n.clusterNotables) && n.clusterNotables.some(nid => allocSet.has(nid));
+
+  box.onclick = e => { if (e.target === box) closeMasteryPicker(); };
+  box.innerHTML = `<div class="arpg-panel rounded-xl border-amber-400/60 max-w-md w-full p-4 space-y-2.5 shadow-2xl">
+    <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-700">
+      <div>
+        <div class="font-arpg font-bold text-base" style="color:${pool.color}">${pool.icon} ${pool.name}</div>
+        <div class="text-[11px] text-slate-400">${isAlloc ? 'Active Mastery Socket (1 pt spent)' : (hasClusterNotable ? 'Choose 1 Mastery passive bonus (Costs 1 pt)' : 'Allocate a Notable in this cluster first')}</div>
+      </div>
+      <button onclick="closeMasteryPicker()" class="arpg-btn rounded px-2 py-0.5 text-xs">✕</button>
+    </div>
+    <div class="space-y-1.5 max-h-[55vh] overflow-y-auto pr-1">
+      ${pool.effects.map(eff => {
+        const chosenHere = activeEffId === eff.id;
+        const takenOther = usedElsewhere.has(eff.id);
+        const canPick = !isAlloc && hasClusterNotable && !takenOther && (state.unspentPts || 0) > 0;
+        const cls = chosenHere
+          ? 'border-amber-400 bg-amber-950/50 text-amber-100'
+          : takenOther
+          ? 'border-slate-800 bg-black/40 text-slate-500 opacity-60 cursor-not-allowed'
+          : canPick
+          ? 'border-slate-600 bg-slate-900/80 hover:border-cyan-400 text-slate-100 cursor-pointer'
+          : 'border-slate-800 bg-black/40 text-slate-400 opacity-75 cursor-not-allowed';
+        const tag = chosenHere
+          ? '<span class="text-[9.5px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-500/25 text-amber-300 border border-amber-400/50">Active</span>'
+          : takenOther
+          ? '<span class="text-[9.5px] text-emerald-400/90 font-semibold">✓ Allocated in another cluster</span>'
+          : canPick
+          ? '<span class="text-[9.5px] text-cyan-300 font-semibold">Allocate (1 pt)</span>'
+          : '';
+        return `<button onclick="${canPick ? `allocateMasteryEffect(${nodeId}, '${eff.id}')` : ''}" ${canPick ? '' : 'disabled'} class="w-full text-left border rounded-lg px-2.5 py-2 transition flex flex-col gap-0.5 ${cls}">
+          <div class="text-xs font-medium">${eff.desc}</div>
+          ${tag ? `<div>${tag}</div>` : ''}
+        </button>`;
+      }).join('')}
+    </div>
+    <div class="flex justify-between items-center pt-1.5 border-t border-slate-800">
+      <div class="text-[11px] text-slate-400">Available Points: <b class="text-amber-300">${state.unspentPts || 0}</b></div>
+      <div class="flex gap-1.5">
+        ${isAlloc ? `<button onclick="refundMasteryNode(${nodeId})" class="arpg-btn rounded px-2.5 py-1 text-xs text-rose-300 border-rose-500/50">Refund Mastery (+1 pt)</button>` : ''}
+        <button onclick="closeMasteryPicker()" class="arpg-btn rounded px-3 py-1 text-xs">Close</button>
+      </div>
+    </div>
+  </div>`;
+  box.classList.remove('hidden');
+}
+
+function closeMasteryPicker() {
+  document.getElementById('masteryPicker')?.classList.add('hidden');
+}
+
 function canAllocatePassiveNode(n, allocSet = null) {
   if (!n || !state) return false;
+  if (n.type === 'mastery') return canAllocateMasteryNode(n, allocSet);
   const set = allocSet || new Set(state.allocatedNodes || []);
   if (set.has(n.id) || (state.unspentPts || 0) <= 0 || isOtherClassStartNode(n)) return false;
   return Array.isArray(n.links) && n.links.some(lid => set.has(lid));
@@ -11216,6 +11520,10 @@ function canAllocatePassiveNode(n, allocSet = null) {
 function allocatePassiveNode(nodeId) {
   const n = PASSIVE_NODES[nodeId];
   if (!canAllocatePassiveNode(n)) return false;
+  if (n.type === 'mastery') {
+    openMasteryPicker(n.id);
+    return false;
+  }
   state.allocatedNodes.push(n.id);
   state.unspentPts--;
   const ptsEl = document.getElementById('treePts');
@@ -11232,9 +11540,19 @@ function canRefundPassiveNode(nodeId) {
   if (!state || !Array.isArray(state.allocatedNodes)) return false;
   const n = PASSIVE_NODES[nodeId];
   if (!n || n.id === 0 || n.type === 'start' || !state.allocatedNodes.includes(nodeId)) return false;
+  if (n.type === 'mastery') return true;
   const remaining = new Set(state.allocatedNodes.filter(id => id !== nodeId));
-  if (remaining.size === 0) return true;
-  const roots = [0, CLASSES[state.classId]?.startNode].filter(id => remaining.has(id));
+  for (const remId of remaining) {
+    const rn = PASSIVE_NODES[remId];
+    if (rn && rn.type === 'mastery') {
+      if (!Array.isArray(rn.clusterNotables) || !rn.clusterNotables.some(cid => remaining.has(cid))) {
+        return false;
+      }
+    }
+  }
+  const remainingRegular = new Set([...remaining].filter(id => PASSIVE_NODES[id]?.type !== 'mastery'));
+  if (remainingRegular.size === 0) return true;
+  const roots = [0, CLASSES[state.classId]?.startNode].filter(id => remainingRegular.has(id));
   if (!roots.length) return false;
   const visited = new Set(roots);
   const queue = [...roots];
@@ -11243,16 +11561,18 @@ function canRefundPassiveNode(nodeId) {
     const curNode = PASSIVE_NODES[cur];
     if (!curNode || !Array.isArray(curNode.links)) continue;
     for (const lid of curNode.links) {
-      if (remaining.has(lid) && !visited.has(lid)) {
+      if (remainingRegular.has(lid) && !visited.has(lid)) {
         visited.add(lid);
         queue.push(lid);
       }
     }
   }
-  return visited.size === remaining.size;
+  return visited.size === remainingRegular.size;
 }
 
 function refundPassiveNode(nodeId) {
+  const n = PASSIVE_NODES[nodeId];
+  if (n && n.type === 'mastery') return refundMasteryNode(nodeId);
   if (!canRefundPassiveNode(nodeId)) return false;
   state.allocatedNodes = state.allocatedNodes.filter(id => id !== nodeId);
   state.unspentPts++;
@@ -11268,7 +11588,11 @@ function renderTreeCanvas() {
   treeCanvas.width = Math.max(300, r.width); treeCanvas.height = Math.max(240, r.height);
   if (!treeView.inited) { treeView.x = treeCanvas.width/2; treeView.y = treeCanvas.height/2; treeView.inited = true; }
   const titleEl = document.getElementById('treeModalTitle');
-  if (titleEl) titleEl.textContent = `🌳 PASSIVE SKILL TREE (${PASSIVE_NODES.length} NODES • ${PASSIVE_NODES.filter(n=>n.type==='keystone').length} KEYSTONES)`;
+  if (titleEl) {
+    const keyCnt = PASSIVE_NODES.filter(n => n.type === 'keystone').length;
+    const mastCnt = PASSIVE_NODES.filter(n => n.type === 'mastery').length;
+    titleEl.textContent = `🌳 PASSIVE SKILL TREE (${PASSIVE_NODES.length} NODES • ${keyCnt} KEYSTONES • ${mastCnt} MASTERIES)`;
+  }
 
   tCtx.fillStyle = '#060810'; tCtx.fillRect(0, 0, treeCanvas.width, treeCanvas.height);
   tCtx.save(); tCtx.translate(treeView.x, treeView.y); tCtx.scale(treeView.zoom, treeView.zoom);
@@ -11280,18 +11604,52 @@ function renderTreeCanvas() {
   const minWy = (-treeView.y) / treeView.zoom - pad;
   const maxWy = (treeCanvas.height - treeView.y) / treeView.zoom + pad;
 
+  // 1) PoEPlanner-style Circular Wheel Backdrops
+  PASSIVE_WHEELS.forEach(w => {
+    if (w.cx + w.r < minWx || w.cx - w.r > maxWx || w.cy + w.r < minWy || w.cy - w.r > maxWy) return;
+    tCtx.save();
+    tCtx.beginPath(); tCtx.arc(w.cx, w.cy, w.r, 0, Math.PI * 2);
+    tCtx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+    tCtx.fill();
+    tCtx.strokeStyle = (w.color || '#64748b') + '26';
+    tCtx.lineWidth = 1.5;
+    tCtx.stroke();
+    tCtx.restore();
+  });
+
+  // 2) Highway / Bridge / Keystone Straight Edges
   PASSIVE_NODES.forEach(n => {
     n.links.forEach(lid => {
       if (lid < n.id) return;
+      if (PASSIVE_WHEEL_EDGES.has(n.id + '_' + lid)) return;
       const o = PASSIVE_NODES[lid]; if (!o) return;
       if ((n.x < minWx && o.x < minWx) || (n.x > maxWx && o.x > maxWx) || (n.y < minWy && o.y < minWy) || (n.y > maxWy && o.y > maxWy)) return;
       const both = allocSet.has(n.id) && allocSet.has(o.id);
-      tCtx.strokeStyle = both ? '#facc15' : 'rgba(148,163,184,0.22)';
+      tCtx.strokeStyle = both ? '#facc15' : 'rgba(148,163,184,0.24)';
       tCtx.lineWidth = both ? 4.2 : 1.7;
       tCtx.beginPath(); tCtx.moveTo(n.x, n.y); tCtx.lineTo(o.x, o.y); tCtx.stroke();
     });
   });
 
+  // 3) Wheel Orbital Arc Edges
+  PASSIVE_WHEELS.forEach(w => {
+    if (w.cx + w.r < minWx || w.cx - w.r > maxWx || w.cy + w.r < minWy || w.cy - w.r > maxWy) return;
+    w.arcs.forEach(([idA, idB]) => {
+      const nA = PASSIVE_NODES[idA], nB = PASSIVE_NODES[idB];
+      if (!nA || !nB) return;
+      const angA = Math.atan2(nA.y - w.cy, nA.x - w.cx);
+      const angB = Math.atan2(nB.y - w.cy, nB.x - w.cx);
+      let diff = angB - angA;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      const both = allocSet.has(idA) && allocSet.has(idB);
+      tCtx.strokeStyle = both ? '#facc15' : 'rgba(148,163,184,0.32)';
+      tCtx.lineWidth = both ? 4.2 : 1.8;
+      tCtx.beginPath(); tCtx.arc(w.cx, w.cy, w.r, angA, angA + diff, diff < 0); tCtx.stroke();
+    });
+  });
+
+  // 4) Nodes + Center Mastery Sockets
   const q = treeView.search;
   const showLabels = treeView.zoom >= 0.45;
   PASSIVE_NODES.forEach(n => {
@@ -11299,12 +11657,47 @@ function renderTreeCanvas() {
     const alloc = allocSet.has(n.id);
     const lockedOtherStart = isOtherClassStartNode(n);
     const canAlloc = canAllocatePassiveNode(n, allocSet);
-    const match = q && (n.name.toLowerCase().includes(q) || n.desc.toLowerCase().includes(q));
-    const rad = n.type==='keystone' ? 24 : n.type==='notable' ? 17 : n.type==='start' ? 19 : 11;
+    const mPool = n.type === 'mastery' ? MASTERY_POOLS[n.masteryCat] : null;
+    const match = Boolean(q && (
+      n.name.toLowerCase().includes(q) ||
+      n.desc.toLowerCase().includes(q) ||
+      (mPool && mPool.effects.some(ef => ef.desc.toLowerCase().includes(q)))
+    ));
+    const rad = n.type==='keystone' ? 24 : n.type==='mastery' ? 19 : n.type==='start' ? 19 : n.type==='notable' ? 17 : 11;
+
     if (match) {
       tCtx.beginPath(); tCtx.arc(n.x, n.y, rad+11, 0, Math.PI*2);
       tCtx.fillStyle = 'rgba(250,204,21,0.40)'; tCtx.fill();
     }
+    if (n.type === 'mastery') {
+      const mUnlocked = canAlloc || alloc;
+      if (mUnlocked) {
+        tCtx.beginPath(); tCtx.arc(n.x, n.y, rad+6, 0, Math.PI*2);
+        tCtx.strokeStyle = alloc ? 'rgba(250,204,21,0.85)' : ((mPool?.color || '#38bdf8') + 'aa');
+        tCtx.lineWidth = 2.2; tCtx.stroke();
+      }
+      tCtx.beginPath(); tCtx.arc(n.x, n.y, rad, 0, Math.PI*2);
+      tCtx.fillStyle = alloc ? '#422006' : mUnlocked ? '#1e293b' : '#090d16';
+      tCtx.fill();
+      tCtx.strokeStyle = match ? '#fde047' : alloc ? (mPool?.color || '#facc15') : mUnlocked ? '#38bdf8' : '#334155';
+      tCtx.lineWidth = (treeView.hoverNode===n || match || mUnlocked) ? 3.0 : 1.6;
+      tCtx.stroke();
+      tCtx.font = '15px sans-serif';
+      tCtx.textAlign = 'center';
+      tCtx.textBaseline = 'middle';
+      tCtx.globalAlpha = mUnlocked ? 1.0 : 0.45;
+      tCtx.fillText(mPool?.icon || '✦', n.x, n.y + 1);
+      tCtx.globalAlpha = 1.0;
+      tCtx.textBaseline = 'alphabetic';
+      if (showLabels || match) {
+        tCtx.font = 'bold 10px sans-serif';
+        tCtx.textAlign = 'center';
+        tCtx.fillStyle = alloc ? '#fde68a' : mUnlocked ? '#bae6fd' : '#64748b';
+        tCtx.fillText(n.name, n.x, n.y + rad + 13);
+      }
+      return;
+    }
+
     if (n.type === 'keystone') {
       tCtx.beginPath(); tCtx.arc(n.x, n.y, rad+6, 0, Math.PI*2);
       tCtx.strokeStyle = alloc ? 'rgba(192,132,252,0.85)' : (n.color ? n.color + '55' : 'rgba(168,85,247,0.35)');
@@ -11339,14 +11732,23 @@ treeCanvas.addEventListener('mousedown', e => {
   const r = treeCanvas.getBoundingClientRect();
   const wx = (e.clientX - r.left - treeView.x) / treeView.zoom;
   const wy = (e.clientY - r.top - treeView.y) / treeView.zoom;
-  const hit = PASSIVE_NODES.find(n => Math.hypot(n.x-wx, n.y-wy) <= (n.type==='keystone'?26:18));
+  const hit = PASSIVE_NODES.find(n => Math.hypot(n.x-wx, n.y-wy) <= (n.type==='keystone'?26:n.type==='mastery'?21:18));
   if (e.button === 2 && hit && state.allocatedNodes.includes(hit.id)) {
     if (!refundPassiveNode(hit.id) && hit.id !== 0 && hit.type !== 'start') {
-      showLootBanner('🔒 Cannot refund travel node — refund dependent nodes first!', 'text-amber-300');
+      const allocSet = new Set(state.allocatedNodes);
+      const blocksMastery = PASSIVE_NODES.some(m => m.type === 'mastery' && allocSet.has(m.id) && m.clusterNotables?.includes(hit.id) && !m.clusterNotables.some(cid => cid !== hit.id && allocSet.has(cid)));
+      showLootBanner(blocksMastery ? '🔒 Refund this cluster\'s Mastery before refunding its last Notable!' : '🔒 Cannot refund travel node — refund dependent nodes first!', 'text-amber-300');
     }
     return;
   }
   if (e.button === 0 && hit) {
+    if (hit.type === 'mastery') {
+      const allocSet = new Set(state.allocatedNodes || []);
+      const hasNotable = Array.isArray(hit.clusterNotables) && hit.clusterNotables.some(cid => allocSet.has(cid));
+      if (allocSet.has(hit.id) || hasNotable) openMasteryPicker(hit.id);
+      else showLootBanner(`🔒 Allocate a Notable in this cluster first to unlock ${hit.name}!`, 'text-amber-300');
+      return;
+    }
     if (allocatePassiveNode(hit.id)) return;
     if (isOtherClassStartNode(hit)) return;
   }
@@ -11361,16 +11763,29 @@ treeCanvas.addEventListener('mousemove', e => {
   }
   const wx = (e.clientX - r.left - treeView.x) / treeView.zoom;
   const wy = (e.clientY - r.top - treeView.y) / treeView.zoom;
-  const found = PASSIVE_NODES.find(n => Math.hypot(n.x-wx, n.y-wy) <= (n.type==='keystone'?26:18));
+  const found = PASSIVE_NODES.find(n => Math.hypot(n.x-wx, n.y-wy) <= (n.type==='keystone'?26:n.type==='mastery'?21:18));
   if (found !== treeView.hoverNode) {
     treeView.hoverNode = found || null;
     const box = document.getElementById('treeNodeHover');
     if (found) {
       box.classList.remove('hidden');
-      box.innerHTML = `<div class="font-arpg font-bold text-sm ${found.type==='keystone'?'text-purple-300':'text-amber-300'}">${found.name}</div>
-        <div class="text-[10px] uppercase text-slate-400 mb-0.5">${found.type}</div>
-        <div class="text-slate-200">${found.desc}</div>
-        ${isOtherClassStartNode(found) ? '<div class="text-rose-400 font-semibold mt-1">🔒 Locked — Another class\'s starting node</div>' : (state.allocatedNodes.includes(found.id) && found.id !== 0 && found.type !== 'start' && !canRefundPassiveNode(found.id) ? '<div class="text-amber-400/90 mt-1">🔒 Travel node — refund dependent nodes first</div>' : '')}`;
+      if (found.type === 'mastery') {
+        const pool = MASTERY_POOLS[found.masteryCat];
+        const allocSet = new Set(state.allocatedNodes || []);
+        const isAlloc = allocSet.has(found.id);
+        const effId = isAlloc ? state.allocatedMasteries?.[found.id] : null;
+        const activeEff = effId ? getMasteryEffect(found.masteryCat, effId) : null;
+        const hasNotable = Array.isArray(found.clusterNotables) && found.clusterNotables.some(cid => allocSet.has(cid));
+        const used = getAllocatedMasteryEffectIds(found.id);
+        box.innerHTML = `<div class="font-arpg font-bold text-sm" style="color:${pool?.color||'#fde047'}">${pool?.icon||'✦'} ${found.name}</div>
+          <div class="text-[10px] uppercase text-slate-400 mb-0.5">Mastery Socket</div>
+          ${activeEff ? `<div class="text-amber-200 font-semibold">✓ Active: ${activeEff.desc}</div><div class="text-[10px] text-slate-400 mt-1">Right-click to refund (+1 pt)</div>` : `<div class="${hasNotable?'text-cyan-300':'text-slate-400'} mb-1">${hasNotable ? '✓ Unlocked — Left-click to choose Mastery bonus (1 pt)' : '🔒 Allocate a Notable in this cluster to unlock'}</div><div class="text-[10px] text-slate-300 space-y-0.5">${(pool?.effects||[]).slice(0,4).map(ef => `<div class="${used.has(ef.id)?'line-through opacity-50':''}">• ${ef.desc}</div>`).join('')}</div>`}`;
+      } else {
+        box.innerHTML = `<div class="font-arpg font-bold text-sm ${found.type==='keystone'?'text-purple-300':'text-amber-300'}">${found.name}</div>
+          <div class="text-[10px] uppercase text-slate-400 mb-0.5">${found.type}</div>
+          <div class="text-slate-200">${found.desc}</div>
+          ${isOtherClassStartNode(found) ? '<div class="text-rose-400 font-semibold mt-1">🔒 Locked — Another class\'s starting node</div>' : (state.allocatedNodes.includes(found.id) && found.id !== 0 && found.type !== 'start' && !canRefundPassiveNode(found.id) ? '<div class="text-amber-400/90 mt-1">🔒 Dependent node/Mastery allocated — refund dependents first</div>' : '')}`;
+      }
     } else box.classList.add('hidden');
     renderTreeCanvas();
   }
@@ -11384,6 +11799,8 @@ function respecTree() {
   state.currencies.gold -= 150;
   state.unspentPts += state.allocatedNodes.length - 2;
   state.allocatedNodes = [0, CLASSES[state.classId].startNode];
+  state.allocatedMasteries = {};
+  closeMasteryPicker();
   document.getElementById('treePts').textContent = state.unspentPts;
   updateHUD(); renderTreeCanvas(); saveGame();
 }

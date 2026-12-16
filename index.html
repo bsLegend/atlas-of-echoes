@@ -696,21 +696,19 @@
         <div id="atlasNodeHover" class="hidden absolute bottom-3 left-3 arpg-panel rounded-lg p-2.5 max-w-xs text-xs pointer-events-none"></div>
         <div id="atlasQuestsDrawer" class="hidden absolute top-2 right-2 bottom-2 w-80 sm:w-96 z-20 arpg-panel rounded-xl p-3 flex flex-col border-amber-500/50 bg-[#080b14]/95">
           <div class="flex items-center justify-between mb-2 pb-1.5 border-b border-slate-700/80">
-            <span class="text-xs font-bold uppercase tracking-wider text-amber-300">📜 Atlas Point Quests &amp; Tiers</span>
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-300">📜 Atlas Progression Quests</span>
             <button onclick="toggleAtlasQuests(false)" class="arpg-btn rounded px-2 py-0.5 text-[11px]">✕</button>
           </div>
           <div id="atlasQuestTierInfo" class="text-[11px] font-mono bg-black/50 border border-slate-700/80 rounded px-2.5 py-1.5 mb-2 text-cyan-200"></div>
           <div class="flex gap-1 flex-wrap mb-2">
-            <button id="tabLeagueBreach" onclick="setLeagueTab('breach')" class="arpg-btn rounded px-2 py-1 text-[11px] font-bold text-purple-300">🟣 Breach</button>
-            <button id="tabLeagueAbyss"  onclick="setLeagueTab('abyss')"  class="arpg-btn rounded px-2 py-1 text-[11px] font-bold text-emerald-300">🟢 Abyss</button>
-            <button id="tabLeagueRitual" onclick="setLeagueTab('ritual')" class="arpg-btn rounded px-2 py-1 text-[11px] font-bold text-rose-300">🩸 Ritual</button>
-            <button id="tabLeagueLegion" onclick="setLeagueTab('legion')" class="arpg-btn rounded px-2 py-1 text-[11px] font-bold text-amber-300">⚔️ Legion</button>
-            <button id="tabLeagueExpedition" onclick="setLeagueTab('expedition')" class="arpg-btn rounded px-2 py-1 text-[11px] font-bold text-sky-300">💣 Expedition</button>
-            <button id="tabLeagueAfterlight" onclick="setLeagueTab('afterlight')" class="arpg-btn rounded px-2 py-1 text-[11px] font-bold text-teal-300">🕯️ Afterlight</button>
+            <button id="aqFilter-all" onclick="setAtlasQuestFilter('all')" class="arpg-btn rounded px-2 py-1 text-[10.5px] font-bold text-slate-200">All (35)</button>
+            <button id="aqFilter-tiers" onclick="setAtlasQuestFilter('tiers')" class="arpg-btn rounded px-2 py-1 text-[10.5px] font-bold text-amber-200">Tiers (32)</button>
+            <button id="aqFilter-biomes" onclick="setAtlasQuestFilter('biomes')" class="arpg-btn rounded px-2 py-1 text-[10.5px] font-bold text-cyan-200">Biomes (20)</button>
+            <button id="aqFilter-endgame" onclick="setAtlasQuestFilter('endgame')" class="arpg-btn rounded px-2 py-1 text-[10.5px] font-bold text-rose-200">Endgame (8)</button>
           </div>
           <div class="flex items-center justify-between text-[11px] mb-1.5 text-slate-400">
-            <span>League Clears: <b id="leagueClearVal" class="text-slate-200">0</b></span>
-            <span id="atlasQuestSummary" class="font-mono text-emerald-300">0/8 Completed</span>
+            <span>Maps Cleared: <b id="leagueClearVal" class="text-slate-200">0</b></span>
+            <span id="atlasQuestSummary" class="font-mono text-emerald-300">0/60 Pts</span>
           </div>
           <div id="atlasQuestList" class="space-y-1.5 overflow-y-auto pr-1 flex-1"></div>
         </div>
@@ -1020,8 +1018,9 @@ const AURAS = {
 };
 
 const ATLAS_BASE_SPAWN_CHANCE = 10;
-const ATLAS_BASE_POINTS = 4;
-const ATLAS_MAX_POINTS = 120;
+const ATLAS_BASE_POINTS = 0;
+const ATLAS_MAX_POINTS = 60;
+const MAX_ATLAS_POINTS = ATLAS_MAX_POINTS;
 const ATLAS_LEAGUE_META = {
   breach:     { id:'breach',     name:'Breach',     icon:'🟣', color:'#c084fc', chanceKey:'breachChance' },
   abyss:      { id:'abyss',      name:'Abyss',      icon:'🟢', color:'#4ade80', chanceKey:'abyssChance' },
@@ -1506,68 +1505,49 @@ const ATLAS_NODE_MAP = _builtAtlas.nodeMap;
 const ATLAS_WHEELS = _builtAtlas.wheels;
 const ATLAS_WHEEL_EDGES = _builtAtlas.wheelEdges;
 
-const LEAGUE_QUESTS = {
-  breach: [
-    { id:'bq_1', title:'Touch the Rift',        desc:'Open 2 Breaches in maps',                 stat:'breachOpened',    target:2,   pts:1 },
-    { id:'bq_2', title:'Dreamer Slayer',        desc:'Slay 60 Breach monsters',                 stat:'breachKills',     target:60,  pts:1 },
-    { id:'bq_3', title:'Clasped Grasp',         desc:'Open 4 Clasped Breach Hands',             stat:'breachHands',     target:4,   pts:2 },
-    { id:'bq_4', title:'Rift Containment',      desc:'Complete 6 Breach encounters',            stat:'breachCompleted', target:6,   pts:2 },
-    { id:'bq_5', title:'Chayula Scourge',       desc:'Slay 250 Breach monsters',                stat:'breachKills',     target:250, pts:2 },
-    { id:'bq_6', title:'Deep Tear',             desc:'Complete a Breach in Tier 5+ Map',        stat:'breachMaxTier',   target:5,   pts:2 },
-    { id:'bq_7', title:'Breachlord Challenger', desc:'Defeat 2 Breachlord Echo bosses',         stat:'breachBosses',    target:2,   pts:2 },
-    { id:'bq_8', title:'Red Atlas Dominion',    desc:'Complete a Breach in Tier 10+ Map',       stat:'breachMaxTier',   target:10,  pts:2 }
-  ],
-  abyss: [
-    { id:'aq_1', title:'Plunder the Chasm',     desc:'Open 2 Abyssal Troves',                   stat:'abyssTroves',     target:2,   pts:1 },
-    { id:'aq_2', title:'Crawler Hunter',        desc:'Slay 60 Abyssal monsters',                stat:'abyssKills',      target:60,  pts:1 },
-    { id:'aq_3', title:'Descend Below',         desc:'Enter the Abyssal Depths Subrealm',       stat:'abyssDepths',     target:1,   pts:2 },
-    { id:'aq_4', title:'Lichbreaker',           desc:'Defeat Ulaman, Abyssal Lich once',        stat:'abyssLiches',     target:1,   pts:2 },
-    { id:'aq_5', title:'Fissure Purger',        desc:'Slay 250 Abyssal monsters',               stat:'abyssKills',      target:250, pts:2 },
-    { id:'aq_6', title:'Mid-Tier Cracks',       desc:'Clear Abyss Trove/Lich in Tier 5+ Map',   stat:'abyssMaxTier',    target:5,   pts:2 },
-    { id:'aq_7', title:'Stygian Conqueror',     desc:'Defeat Ulaman, Abyssal Lich 3 times',     stat:'abyssLiches',     target:3,   pts:2 },
-    { id:'aq_8', title:'Sovereign of Depths',   desc:'Clear Abyss Trove/Lich in Tier 10+ Map',  stat:'abyssMaxTier',    target:10,  pts:2 }
-  ],
-  ritual: [
-    { id:'rq_1', title:'Crimson Offering',      desc:'Complete 2 Blood Rituals',                stat:'ritualCompleted', target:2,   pts:1 },
-    { id:'rq_2', title:'Bloodbound Harvest',    desc:'Slay 60 Ritual monsters',                 stat:'ritualKills',     target:60,  pts:1 },
-    { id:'rq_3', title:'Patron of Favors',      desc:'Claim 3 Ritual Favor Store rewards',      stat:'ritualPurchases', target:3,   pts:2 },
-    { id:'rq_4', title:'Vessels Filled',        desc:'Complete 8 Blood Rituals',                stat:'ritualCompleted', target:8,   pts:2 },
-    { id:'rq_5', title:'Altar Executioner',     desc:'Slay 250 Ritual monsters',                stat:'ritualKills',     target:250, pts:2 },
-    { id:'rq_6', title:'Yellow Sacraments',     desc:'Complete a Ritual in Tier 5+ Map',        stat:'ritualMaxTier',   target:5,   pts:2 },
-    { id:'rq_7', title:'Ocean of Tribute',      desc:'Accumulate 5,000 total Ritual Tribute',   stat:'ritualTotalTribute', target:5000, pts:2 },
-    { id:'rq_8', title:'King in the Mists',     desc:'Complete a Ritual in Tier 10+ Map',       stat:'ritualMaxTier',   target:10,  pts:2 }
-  ],
-  legion: [
-    { id:'lq_1', title:'Awaken the Monolith',   desc:'Trigger 2 Timeless Monoliths',            stat:'legionOpened',    target:2,   pts:1 },
-    { id:'lq_2', title:'Shatter the Stasis',    desc:'Break 40 frozen foes/hoards from stasis', stat:'legionBreakouts', target:40,  pts:1 },
-    { id:'lq_3', title:'War Spoils',            desc:'Open 4 Legion War Hoards',                stat:'legionHoards',    target:4,   pts:2 },
-    { id:'lq_4', title:'Timeless Skirmish',     desc:'Complete 6 Legion encounters',            stat:'legionCompleted', target:6,   pts:2 },
-    { id:'lq_5', title:'Five-Army Breaker',     desc:'Slay 200 awakened Legion soldiers',       stat:'legionKills',     target:200, pts:2 },
-    { id:'lq_6', title:'Echoes of Karui',       desc:'Complete a Legion in Tier 5+ Map',        stat:'legionMaxTier',   target:5,   pts:2 },
-    { id:'lq_7', title:'Regicide of Eras',      desc:'Defeat 2 Timeless General bosses',        stat:'legionGenerals',  target:2,   pts:2 },
-    { id:'lq_8', title:'Unending Conflict',     desc:'Complete a Legion in Tier 10+ Map',       stat:'legionMaxTier',   target:10,  pts:2 }
-  ],
-  expedition: [
-    { id:'eq_1', title:'Light the Fuse',       desc:'Detonate 2 Expedition sites',             stat:'expeditionOpened',    target:2,  pts:1 },
-    { id:'eq_2', title:'Runic Excavator',      desc:'Slay 60 Expedition monsters',             stat:'expeditionKills',     target:60, pts:1 },
-    { id:'eq_3', title:'Unearthed Riches',     desc:'Open 6 Excavated Expedition Chests',      stat:'expeditionChests',    target:6,  pts:2 },
-    { id:'eq_4', title:'Remnant Scholar',      desc:'Detonate 10 Remnant Pillars',             stat:'expeditionRemnants',  target:10, pts:2 },
-    { id:'eq_5', title:'Kalguuran Trader',     desc:'Claim 3 offers from Kalguuran Exchange',  stat:'expeditionPurchases', target:3,  pts:2 },
-    { id:'eq_6', title:'Deep Excavation',      desc:'Complete an Expedition in Tier 5+ Map',   stat:'expeditionMaxTier',   target:5,  pts:2 },
-    { id:'eq_7', title:'Fall of Olroth',       desc:'Defeat Olroth, Origin of the Fall twice', stat:'expeditionBosses',    target:2,  pts:2 },
-    { id:'eq_8', title:'Sovereign of Kalguur', desc:'Complete an Expedition in Tier 10+ Map',  stat:'expeditionMaxTier',   target:10, pts:2 }
-  ],
-  afterlight: [
-    { id:'alq_1', title:'Carry the Lantern',   desc:'Complete 2 Afterlight Vigil Processions',     stat:'afterlightCleared',   target:2,  pts:1 },
-    { id:'alq_2', title:'Wraith Purger',       desc:'Slay 75 Afterlight Vigil Wraiths',            stat:'afterlightKills',     target:75, pts:1 },
-    { id:'alq_3', title:'Gilded Apparitions',  desc:'Slay 5 glowing Golden Wraiths',               stat:'afterlightGoldens',   target:5,  pts:2 },
-    { id:'alq_4', title:'Noble Escort',        desc:'Escort 3 Noble Coffins to their Reliquary',   stat:'afterlightNobles',    target:3,  pts:2 },
-    { id:'alq_5', title:'Storm of the Vigil',  desc:'Overcome 4 Vigil Anomaly ambushes',           stat:'afterlightAnomalies', target:4,  pts:2 },
-    { id:'alq_6', title:'Mourner of Echoes',   desc:'Complete an Afterlight in Tier 5+ Map',       stat:'afterlightMaxTier',   target:5,  pts:2 },
-    { id:'alq_7', title:'Bane of the Old One', desc:'Defeat 2 Old One Underworld Boss Wraiths',    stat:'afterlightBosses',    target:2,  pts:2 },
-    { id:'alq_8', title:'Sovereign of Vigil',  desc:'Complete an Afterlight in Tier 10+ Map',      stat:'afterlightMaxTier',   target:10, pts:2 }
-  ]
-};
+const ATLAS_QUESTS = [
+  // White Maps (T1-T5): 10 Points
+  { id:'aq_t1', section:'tiers', title:'Tier 1 Atlas',  desc:'Complete 1 Tier 1+ Map (Slay Boss)',              minTier:1,  minRarity:'normal', target:1,  pts:2 },
+  { id:'aq_t2', section:'tiers', title:'Tier 2 Atlas',  desc:'Complete 1 Tier 2+ Map (Slay Boss)',              minTier:2,  minRarity:'normal', target:1,  pts:2 },
+  { id:'aq_t3', section:'tiers', title:'Tier 3 Atlas',  desc:'Complete 2 Tier 3+ Maps',                         minTier:3,  minRarity:'normal', target:2,  pts:2 },
+  { id:'aq_t4', section:'tiers', title:'Tier 4 Atlas',  desc:'Complete 2 Tier 4+ Maps',                         minTier:4,  minRarity:'normal', target:2,  pts:2 },
+  { id:'aq_t5', section:'tiers', title:'Tier 5 Atlas',  desc:'Complete 3 Tier 5+ Magic+ Maps',                  minTier:5,  minRarity:'magic',  target:3,  pts:2 },
+  // Yellow Maps (T6-T9): 8 Points
+  { id:'aq_t6', section:'tiers', title:'Tier 6 Atlas',  desc:'Complete 4 Tier 6+ Magic+ Maps',                  minTier:6,  minRarity:'magic',  target:4,  pts:2 },
+  { id:'aq_t7', section:'tiers', title:'Tier 7 Atlas',  desc:'Complete 5 Tier 7+ Magic+ Maps',                  minTier:7,  minRarity:'magic',  target:5,  pts:2 },
+  { id:'aq_t8', section:'tiers', title:'Tier 8 Atlas',  desc:'Complete 6 Tier 8+ Rare+ Maps',                   minTier:8,  minRarity:'rare',   target:6,  pts:2 },
+  { id:'aq_t9', section:'tiers', title:'Tier 9 Atlas',  desc:'Complete 8 Tier 9+ Rare+ Maps',                   minTier:9,  minRarity:'rare',   target:8,  pts:2 },
+  // Red Maps (T10-T16): 14 Points (10 maps per tier milestone)
+  { id:'aq_t10', section:'tiers', title:'Tier 10 Atlas', desc:'Complete 10 Tier 10+ Rare+ Maps',                minTier:10, minRarity:'rare',   target:10, pts:2 },
+  { id:'aq_t11', section:'tiers', title:'Tier 11 Atlas', desc:'Complete 10 Tier 11+ Rare+ Maps',                minTier:11, minRarity:'rare',   target:10, pts:2 },
+  { id:'aq_t12', section:'tiers', title:'Tier 12 Atlas', desc:'Complete 10 Tier 12+ Rare+ Maps',                minTier:12, minRarity:'rare',   target:10, pts:2 },
+  { id:'aq_t13', section:'tiers', title:'Tier 13 Atlas', desc:'Complete 10 Tier 13+ Rare+ Maps',                minTier:13, minRarity:'rare',   target:10, pts:2 },
+  { id:'aq_t14', section:'tiers', title:'Tier 14 Atlas', desc:'Complete 10 Tier 14+ Rare+ Maps',                minTier:14, minRarity:'rare',   target:10, pts:2 },
+  { id:'aq_t15', section:'tiers', title:'Tier 15 Atlas', desc:'Complete 10 Tier 15+ Rare+ Maps',                minTier:15, minRarity:'rare',   target:10, pts:2 },
+  { id:'aq_t16', section:'tiers', title:'Tier 16 Atlas', desc:'Complete 10 Tier 16 Rare+ Maps',                 minTier:16, minRarity:'rare',   target:10, pts:2 },
+  // Biome Conquest (5 Biomes x 3 Brackets = 20 Points)
+  { id:'aq_bw_crypt',   section:'biomes', title:'White Sunken Crypt',   desc:'Complete Sunken Crypt in T1+',                minTier:1,  minRarity:'normal', biomeId:'crypt',   target:1, pts:1 },
+  { id:'aq_bw_foundry', section:'biomes', title:'White Molten Foundry', desc:'Complete Molten Foundry in T1+',              minTier:1,  minRarity:'normal', biomeId:'foundry', target:1, pts:1 },
+  { id:'aq_bw_tundra',  section:'biomes', title:'White Frozen Tundra',  desc:'Complete Frozen Tundra in T1+',               minTier:1,  minRarity:'normal', biomeId:'tundra',  target:1, pts:1 },
+  { id:'aq_bw_marsh',   section:'biomes', title:'White Plague Marsh',   desc:'Complete Plague Marsh in T1+',                minTier:1,  minRarity:'normal', biomeId:'marsh',   target:1, pts:1 },
+  { id:'aq_bw_citadel', section:'biomes', title:'White Astral Citadel', desc:'Complete Astral Citadel in T1+',              minTier:1,  minRarity:'normal', biomeId:'citadel', target:1, pts:1 },
+  { id:'aq_by_crypt',   section:'biomes', title:'Yellow Sunken Crypt',   desc:'Complete Sunken Crypt in T6+ Rare+',         minTier:6,  minRarity:'rare',   biomeId:'crypt',   target:1, pts:1 },
+  { id:'aq_by_foundry', section:'biomes', title:'Yellow Molten Foundry', desc:'Complete Molten Foundry in T6+ Rare+',       minTier:6,  minRarity:'rare',   biomeId:'foundry', target:1, pts:1 },
+  { id:'aq_by_tundra',  section:'biomes', title:'Yellow Frozen Tundra',  desc:'Complete Frozen Tundra in T6+ Rare+',        minTier:6,  minRarity:'rare',   biomeId:'tundra',  target:1, pts:1 },
+  { id:'aq_by_marsh',   section:'biomes', title:'Yellow Plague Marsh',   desc:'Complete Plague Marsh in T6+ Rare+',         minTier:6,  minRarity:'rare',   biomeId:'marsh',   target:1, pts:1 },
+  { id:'aq_by_citadel', section:'biomes', title:'Yellow Astral Citadel', desc:'Complete Astral Citadel in T6+ Rare+',       minTier:6,  minRarity:'rare',   biomeId:'citadel', target:1, pts:1 },
+  { id:'aq_br_crypt',   section:'biomes', title:'Red Sunken Crypt',   desc:'Complete Sunken Crypt in T11+ Corrupted Rare',   minTier:11, minRarity:'rare', corrupted:true, biomeId:'crypt',   target:1, pts:2 },
+  { id:'aq_br_foundry', section:'biomes', title:'Red Molten Foundry', desc:'Complete Molten Foundry in T11+ Corrupted Rare', minTier:11, minRarity:'rare', corrupted:true, biomeId:'foundry', target:1, pts:2 },
+  { id:'aq_br_tundra',  section:'biomes', title:'Red Frozen Tundra',  desc:'Complete Frozen Tundra in T11+ Corrupted Rare',  minTier:11, minRarity:'rare', corrupted:true, biomeId:'tundra',  target:1, pts:2 },
+  { id:'aq_br_marsh',   section:'biomes', title:'Red Plague Marsh',   desc:'Complete Plague Marsh in T11+ Corrupted Rare',   minTier:11, minRarity:'rare', corrupted:true, biomeId:'marsh',   target:1, pts:2 },
+  { id:'aq_br_citadel', section:'biomes', title:'Red Astral Citadel', desc:'Complete Astral Citadel in T11+ Corrupted Rare', minTier:11, minRarity:'rare', corrupted:true, biomeId:'citadel', target:1, pts:2 },
+  // Endgame Atlas Mastery (8 Points)
+  { id:'aq_corr11', section:'endgame', title:'Vaal Cartographer I',  desc:'Complete 10 Corrupted Rare T11+ Maps',         minTier:11, minRarity:'rare', corrupted:true, target:10, pts:2 },
+  { id:'aq_corr14', section:'endgame', title:'Vaal Cartographer II', desc:'Complete 10 Corrupted Rare T14+ Maps',         minTier:14, minRarity:'rare', corrupted:true, target:10, pts:2 },
+  { id:'aq_pin16',  section:'endgame', title:'Pinnacle Conqueror',   desc:'Defeat all 5 Biome Bosses on Tier 16',         kind:'all_biomes_t16',                     target:5,  pts:2 },
+  { id:'aq_eth16',  section:'endgame', title:'Echoes Eternal',       desc:'Complete 25 Tier 16 Maps',                     minTier:16, minRarity:'normal',               target:25, pts:2 }
+];
+const LEAGUE_QUESTS = { breach: [], abyss: [], ritual: [], legion: [], expedition: [], afterlight: [] };
 
 const AFTERLIGHT_COFFIN_TYPES = {
   standard:      { id:'standard',      name:'Vigil Coffin',         icon:'🕯️', color:'#2dd4bf', weight:38, rolls:8,  uniqueBoost:0.25, curBonus:2, rareFloor:3 },
@@ -3483,6 +3463,8 @@ const runtime = {
   mode: 'hideout',
   biome: BIOMES[0],
   mapTier: 1,
+  mapRarity: 'normal',
+  mapCompleted: false,
   monsterLevel: 1,
   mapMods: [],
   mapStats: { pack:0, hp:0, dmg:0, turbo:0, multiproj:0, extraElem:null, extraRares:0, twinned:false, ground:null, elemWeak:0, mobCrit:0, iiq:0, iir:0 },
@@ -3613,10 +3595,14 @@ function createNewSave(classId) {
     cocTriggers: { [cls.starter]: 'ice_nova' },
     unlockedAuras: { [cls.starterAura]: 1 },
     activeAuras: [cls.starterAura],
-    atlasTreeVersion: 2,
+    atlasTreeVersion: 3,
     atlasNodes: ['atlas_origin'],
-    atlasPoints: ATLAS_BASE_POINTS,
+    atlasPoints: 0,
     atlasClearedTiers: [],
+    atlasQuestProgress: {},
+    completedAtlasQuests: [],
+    atlasT16Biomes: [],
+    atlasMapsCompleted: 0,
     leagueProgress: { breach: 0, abyss: 0, ritual: 0, legion: 0, expedition: 0, afterlight: 0 },
     leagueStats: createDefaultLeagueStats(),
     completedLeagueQuests: [],
@@ -3635,15 +3621,11 @@ function createNewSave(classId) {
 }
 
 function getExpectedAtlasPoints(p) {
-  const doneSet = new Set(Array.isArray(p?.completedLeagueQuests) ? p.completedLeagueQuests : []);
-  let total = ATLAS_BASE_POINTS;
-  Object.values(LEAGUE_QUESTS).forEach(qList => {
-    (qList || []).forEach(q => {
-      if (doneSet.has(q.id)) total += (q.pts || 1);
-    });
+  const doneSet = new Set(Array.isArray(p?.completedAtlasQuests) ? p.completedAtlasQuests : []);
+  let total = 0;
+  ATLAS_QUESTS.forEach(q => {
+    if (doneSet.has(q.id)) total += (q.pts || 1);
   });
-  const cleared = Array.isArray(p?.atlasClearedTiers) ? p.atlasClearedTiers.length : 0;
-  total += cleared * 2;
   return Math.min(ATLAS_MAX_POINTS, total);
 }
 
@@ -3652,40 +3634,48 @@ function reconcileAtlasPoints(p) {
   if (!p.leagueStats || typeof p.leagueStats !== 'object') p.leagueStats = createDefaultLeagueStats();
   if (!Array.isArray(p.completedLeagueQuests)) p.completedLeagueQuests = [];
   if (!Array.isArray(p.atlasClearedTiers)) p.atlasClearedTiers = [];
-
-  Object.keys(LEAGUE_QUESTS).forEach(lk => {
-    (LEAGUE_QUESTS[lk] || []).forEach(q => {
-      if (!p.completedLeagueQuests.includes(q.id) && (Number(p.leagueStats[q.stat]) || 0) >= q.target) {
-        p.completedLeagueQuests.push(q.id);
-      }
-    });
-  });
-
-  const unlockedPriorMax = Math.min(16, Math.max(0, (Number(p.maxTierUnlocked) || 1) - 1));
-  const tierSet = new Set(
+  if (!p.atlasQuestProgress || typeof p.atlasQuestProgress !== 'object' || Array.isArray(p.atlasQuestProgress)) p.atlasQuestProgress = {};
+  if (!Array.isArray(p.completedAtlasQuests)) p.completedAtlasQuests = [];
+  if (!Array.isArray(p.atlasT16Biomes)) p.atlasT16Biomes = [];
+  p.atlasT16Biomes = Array.from(new Set(p.atlasT16Biomes.filter(id => BIOMES.some(b => b.id === id))));
+  p.atlasClearedTiers = Array.from(new Set(
     p.atlasClearedTiers
       .map(t => Math.floor(Number(t)))
       .filter(t => Number.isInteger(t) && t >= 1 && t <= 16)
-  );
-  for (let t = 1; t <= unlockedPriorMax; t++) tierSet.add(t);
-  p.atlasClearedTiers = Array.from(tierSet).sort((a, b) => a - b);
+  )).sort((a, b) => a - b);
+  p.atlasMapsCompleted = Math.max(0, Math.floor(Number(p.atlasMapsCompleted) || 0));
 
-  if (p.atlasTreeVersion !== 2) {
-    let legacySum = 0;
-    ['breach', 'abyss', 'ritual', 'legion', 'expedition', 'afterlight'].forEach(lk => {
-      const oldPts = (typeof p.leaguePoints?.[lk] === 'number' && Number.isFinite(p.leaguePoints[lk])) ? Math.max(0, Math.floor(p.leaguePoints[lk])) : 0;
-      const oldAlloc = Array.isArray(p.leagueTrees?.[lk]) ? p.leagueTrees[lk].length : 0;
-      legacySum += oldPts + oldAlloc;
-    });
-    const expectedTotal = getExpectedAtlasPoints(p);
-    const totalPts = Math.min(ATLAS_MAX_POINTS, Math.max(expectedTotal, legacySum));
-    p.atlasTreeVersion = 2;
+  let migrated = false;
+  if ((p.atlasTreeVersion || 1) < 3) {
+    const priorTiers = [...p.atlasClearedTiers];
+    const maxT = Math.max(1, Number(p.maxTierUnlocked) || 1);
+    p.atlasMapsCompleted = Math.max(0, maxT - 1, priorTiers.length);
     p.atlasNodes = ['atlas_origin'];
-    p.atlasPoints = totalPts;
+    p.atlasQuestProgress = {};
+    p.completedAtlasQuests = [];
+    p.atlasT16Biomes = [];
+    if (maxT >= 2 || priorTiers.includes(1)) {
+      p.atlasQuestProgress.aq_t1 = 1;
+      p.completedAtlasQuests.push('aq_t1');
+    }
+    if (maxT >= 3 || priorTiers.includes(2)) {
+      p.atlasQuestProgress.aq_t2 = 1;
+      p.completedAtlasQuests.push('aq_t2');
+    }
     delete p.leagueTrees;
     delete p.leaguePoints;
-    return totalPts;
+    p.atlasTreeVersion = 3;
+    migrated = true;
   }
+
+  p.atlasQuestProgress.aq_pin16 = p.atlasT16Biomes.length;
+  const doneSet = new Set(p.completedAtlasQuests.filter(id => ATLAS_QUESTS.some(q => q.id === id)));
+  ATLAS_QUESTS.forEach(q => {
+    const prog = Math.max(0, Math.floor(Number(p.atlasQuestProgress[q.id]) || 0));
+    p.atlasQuestProgress[q.id] = Math.min(q.target, prog);
+    if (prog >= q.target) doneSet.add(q.id);
+  });
+  p.completedAtlasQuests = Array.from(doneSet);
 
   const rawAlloc = Array.isArray(p.atlasNodes) ? p.atlasNodes : ['atlas_origin'];
   const validSet = new Set(['atlas_origin']);
@@ -3694,15 +3684,16 @@ function reconcileAtlasPoints(p) {
   });
   p.atlasNodes = Array.from(validSet);
 
-  const spent = Math.max(0, p.atlasNodes.length - 1);
-  const rawUnspent = (typeof p.atlasPoints === 'number' && Number.isFinite(p.atlasPoints)) ? Math.max(0, Math.floor(p.atlasPoints)) : 0;
-  const currentTotal = spent + rawUnspent;
   const expectedTotal = getExpectedAtlasPoints(p);
-  const targetTotal = Math.min(ATLAS_MAX_POINTS, Math.max(currentTotal, expectedTotal));
-  const newUnspent = Math.max(0, targetTotal - spent);
-  const delta = newUnspent - rawUnspent;
-  p.atlasPoints = newUnspent;
-  return Math.max(0, delta);
+  let spent = Math.max(0, p.atlasNodes.length - 1);
+  if (spent > expectedTotal) {
+    p.atlasNodes = ['atlas_origin'];
+    spent = 0;
+  }
+  const rawUnspent = (typeof p.atlasPoints === 'number' && Number.isFinite(p.atlasPoints)) ? Math.max(0, Math.floor(p.atlasPoints)) : 0;
+  p.atlasPoints = Math.max(0, expectedTotal - spent);
+  const delta = p.atlasPoints - rawUnspent;
+  return migrated ? 1 : Math.max(0, delta);
 }
 const reconcileLeagueTreePoints = reconcileAtlasPoints;
 
@@ -4761,6 +4752,8 @@ function enterHideout() {
   runtime.depthsState = null;
   runtime.mapCorrupted = false;
   runtime.mapVaalImplicit = null;
+  runtime.mapRarity = 'normal';
+  runtime.mapCompleted = false;
   if (typeof Engine3D !== 'undefined' && Engine3D.active) Engine3D.rebuildLevel();
   updateHUD();
   updateBarsHUD();
@@ -4791,6 +4784,8 @@ function generateEndgameMap(biome, tier, mods, opts = {}) {
   runtime.mapMods = mods;
   runtime.mapCorrupted = !!opts.corrupted;
   runtime.mapVaalImplicit = opts.vaalImplicit || null;
+  runtime.mapRarity = opts.rarity || (mods.length >= 3 ? 'rare' : mods.length >= 1 ? 'magic' : 'normal');
+  runtime.mapCompleted = false;
   runtime.mapStats = computeMapTotals(mods, runtime.mapVaalImplicit);
   const ms = runtime.mapStats;
 
@@ -5899,24 +5894,21 @@ function killEnemy(e) {
   }
 
   spawnParticles(e.x, e.y, e.isBoss ? '#facc15' : '#f97316', e.isBoss ? 28 : 8);
-  if (e.isBoss) {
+  if (e.isBoss && !runtime.inAbyssDepths) {
     runtime.cam.shake = 14;
     if (runtime.mapTier >= state.maxTierUnlocked && state.maxTierUnlocked < 16) {
       state.maxTierUnlocked++;
       showLootBanner(`🏆 BOSS SLAIN! TIER ${state.maxTierUnlocked} UNLOCKED!`, 'text-amber-300');
     }
-    if (runtime.mode === 'map' && runtime.mapTier >= 1 && runtime.mapTier <= 16) {
-      if (!Array.isArray(state.atlasClearedTiers)) state.atlasClearedTiers = [];
-      if (!state.atlasClearedTiers.includes(runtime.mapTier)) {
-        state.atlasClearedTiers.push(runtime.mapTier);
-        const spentAtlas = Math.max(0, (state.atlasNodes?.length || 1) - 1);
-        const roomAtlas = Math.max(0, ATLAS_MAX_POINTS - (spentAtlas + (state.atlasPoints || 0)));
-        const gainedAtlas = Math.min(2, roomAtlas);
-        if (gainedAtlas > 0) {
-          state.atlasPoints = (state.atlasPoints || 0) + gainedAtlas;
-          showLootBanner(`🗺️ ATLAS BONUS: Tier ${runtime.mapTier} Cleared (+${gainedAtlas} Atlas Pt${gainedAtlas>1?'s':''} [L])`, 'text-cyan-300');
-        }
-      }
+    const anyBossLeft = runtime.enemies.some(o => o !== e && !o.dead && o.isBoss);
+    if (runtime.mode === 'map' && !runtime.mapCompleted && !anyBossLeft && typeof recordAtlasMapCompletion === 'function') {
+      runtime.mapCompleted = true;
+      recordAtlasMapCompletion({
+        tier: runtime.mapTier || 1,
+        biomeId: runtime.biome?.id || 'crypt',
+        rarity: runtime.mapRarity || 'normal',
+        corrupted: !!runtime.mapCorrupted
+      });
     }
   }
   if (Math.random() < 0.20) runtime.player.flasks.hp = Math.min(5, runtime.player.flasks.hp + 1);
@@ -10717,6 +10709,7 @@ function launchSelectedMap() {
   const b = BIOMES.find(x => x.id === cm.biomeId) || BIOMES[0];
   const rolledMods = [...(cm.mods || [])];
   const tier = cm.tier;
+  const rarity = cm.rarity || 'normal';
   const corrupted = !!cm.corrupted;
   const vaalImplicit = cm.vaalImplicit ? { ...cm.vaalImplicit } : null;
   cm.rarity = 'normal';
@@ -10724,7 +10717,7 @@ function launchSelectedMap() {
   cm.corrupted = false;
   cm.vaalImplicit = null;
   saveGame();
-  generateEndgameMap(b, tier, rolledMods, { corrupted, vaalImplicit });
+  generateEndgameMap(b, tier, rolledMods, { rarity, corrupted, vaalImplicit });
   updateHUD();
   closeModal();
 }
@@ -12997,34 +12990,68 @@ function spawnLeagueMob(x, y, mobType, rarity, tags = {}) {
   return mob;
 }
 
-function recordLeagueQuestProgress(leagueKey, statKey, val = 1, mode = 'add') {
-  if (!state || !LEAGUE_QUESTS[leagueKey]) return 0;
-  if (!state.leagueStats) state.leagueStats = createDefaultLeagueStats();
-  if (!Array.isArray(state.completedLeagueQuests)) state.completedLeagueQuests = [];
-  if (!Array.isArray(state.atlasNodes)) state.atlasNodes = ['atlas_origin'];
-  if (typeof state.atlasPoints !== 'number') state.atlasPoints = ATLAS_BASE_POINTS;
+const RARITY_ORDER_MAP = { normal: 0, magic: 1, rare: 2 };
 
-  const prev = Number(state.leagueStats[statKey] || 0);
-  state.leagueStats[statKey] = mode === 'max' ? Math.max(prev, Number(val) || 0) : (prev + (Number(val) || 0));
+function recordAtlasMapCompletion({ tier = 1, biomeId = 'crypt', rarity = 'normal', corrupted = false } = {}) {
+  if (!state) return 0;
+  if (!state.atlasQuestProgress || typeof state.atlasQuestProgress !== 'object') state.atlasQuestProgress = {};
+  if (!Array.isArray(state.completedAtlasQuests)) state.completedAtlasQuests = [];
+  if (!Array.isArray(state.atlasT16Biomes)) state.atlasT16Biomes = [];
+  if (!Array.isArray(state.atlasClearedTiers)) state.atlasClearedTiers = [];
 
-  let newlyDone = 0;
-  const spent = Math.max(0, state.atlasNodes.length - 1);
-  LEAGUE_QUESTS[leagueKey].forEach(q => {
-    if (state.completedLeagueQuests.includes(q.id)) return;
-    if ((state.leagueStats[q.stat] || 0) >= q.target) {
-      state.completedLeagueQuests.push(q.id);
-      newlyDone++;
-      const qPts = q.pts || 1;
-      const roomLeft = Math.max(0, ATLAS_MAX_POINTS - (spent + (state.atlasPoints || 0)));
-      const gained = Math.min(qPts, roomLeft);
-      if (gained > 0) {
-        state.atlasPoints = (state.atlasPoints || 0) + gained;
+  const t = Math.max(1, Math.min(16, Math.floor(Number(tier) || 1)));
+  const rRank = RARITY_ORDER_MAP[rarity] ?? 0;
+  const isCorr = !!corrupted;
+
+  state.atlasMapsCompleted = (state.atlasMapsCompleted || 0) + 1;
+  if (!state.atlasClearedTiers.includes(t)) state.atlasClearedTiers.push(t);
+  if (t >= 16 && BIOMES.some(b => b.id === biomeId) && !state.atlasT16Biomes.includes(biomeId)) {
+    state.atlasT16Biomes.push(biomeId);
+  }
+
+  let ptsGainedTotal = 0;
+  const completedNow = [];
+
+  ATLAS_QUESTS.forEach(q => {
+    if (state.completedAtlasQuests.includes(q.id)) return;
+    if (q.kind === 'all_biomes_t16') {
+      state.atlasQuestProgress[q.id] = state.atlasT16Biomes.length;
+    } else {
+      const reqRank = RARITY_ORDER_MAP[q.minRarity || 'normal'] ?? 0;
+      const tierOk = t >= (q.minTier || 1);
+      const rarOk = rRank >= reqRank;
+      const corrOk = !q.corrupted || isCorr;
+      const bioOk = !q.biomeId || q.biomeId === biomeId;
+      if (tierOk && rarOk && corrOk && bioOk) {
+        state.atlasQuestProgress[q.id] = Math.min(q.target, (state.atlasQuestProgress[q.id] || 0) + 1);
       }
-      audio?.playDrop?.(4);
-      showLootBanner(`🏆 QUEST COMPLETE: ${q.title} (+${gained || qPts} Atlas Pt${(gained||qPts)>1?'s':''} [L])`, 'text-amber-300');
+    }
+    if ((state.atlasQuestProgress[q.id] || 0) >= q.target) {
+      state.completedAtlasQuests.push(q.id);
+      completedNow.push(q);
     }
   });
-  return newlyDone;
+
+  if (completedNow.length) {
+    const beforePts = state.atlasPoints || 0;
+    reconcileAtlasPoints(state);
+    ptsGainedTotal = Math.max(0, (state.atlasPoints || 0) - beforePts);
+    audio?.playDrop?.(4);
+    const names = completedNow.map(q => q.title).join(', ');
+    showLootBanner(`🏆 ATLAS QUEST COMPLETE: ${names} (+${ptsGainedTotal} Atlas Pt${ptsGainedTotal === 1 ? '' : 's'} [L])`, 'text-amber-300');
+  } else {
+    reconcileAtlasPoints(state);
+  }
+  if (typeof saveGame === 'function') saveGame();
+  return ptsGainedTotal;
+}
+
+function recordLeagueQuestProgress(leagueKey, statKey, val = 1, mode = 'add') {
+  if (!state) return 0;
+  if (!state.leagueStats) state.leagueStats = createDefaultLeagueStats();
+  const prev = Number(state.leagueStats[statKey] || 0);
+  state.leagueStats[statKey] = mode === 'max' ? Math.max(prev, Number(val) || 0) : (prev + (Number(val) || 0));
+  return 0;
 }
 
 function awardLeaguePoint(leagueKey, label) {
@@ -14372,6 +14399,8 @@ function enterAbyssalDepths(ab) {
     mapMods: runtime.mapMods,
     mapCorrupted: runtime.mapCorrupted,
     mapVaalImplicit: runtime.mapVaalImplicit,
+    mapRarity: runtime.mapRarity,
+    mapCompleted: runtime.mapCompleted,
     mapStats: runtime.mapStats,
     mapW: runtime.mapW,
     mapH: runtime.mapH,
@@ -14492,6 +14521,8 @@ function exitAbyssalDepths() {
   runtime.mapMods = s.mapMods;
   runtime.mapCorrupted = !!s.mapCorrupted;
   runtime.mapVaalImplicit = s.mapVaalImplicit || null;
+  runtime.mapRarity = s.mapRarity || 'normal';
+  runtime.mapCompleted = !!s.mapCompleted;
   runtime.mapStats = s.mapStats;
   runtime.mapW = s.mapW;
   runtime.mapH = s.mapH;
@@ -15140,6 +15171,7 @@ const aCtx = atlasCanvas ? atlasCanvas.getContext('2d') : null;
 const atlasView = { x:0, y:0, zoom:0.46, dragging:false, lx:0, ly:0, hoverNode:null, search:'', leagueFilter:null, inited:false, showQuests:false };
 
 function setLeagueTab(lk) { runtime.activeLeagueTab = lk; renderAtlasQuestsDrawer(); }
+function setAtlasQuestFilter(f) { runtime.atlasQuestFilter = f; renderAtlasQuestsDrawer(); }
 
 function setAtlasFilter(lk) {
   atlasView.leagueFilter = (atlasView.leagueFilter === lk) ? null : lk;
@@ -15243,36 +15275,40 @@ function respecAtlasTree() {
 }
 
 function renderAtlasQuestsDrawer() {
-  const lk = runtime.activeLeagueTab || 'breach';
-  const clearedTiers = Array.isArray(state.atlasClearedTiers) ? state.atlasClearedTiers.length : 0;
+  if (reconcileAtlasPoints(state) > 0) saveGame();
+  const filter = runtime.atlasQuestFilter || 'all';
+  ['all', 'tiers', 'biomes', 'endgame'].forEach(f => {
+    const fb = document.getElementById('aqFilter-' + f);
+    if (fb) fb.classList.toggle('border-amber-300', f === filter);
+  });
+
+  const doneSet = new Set(state.completedAtlasQuests || []);
+  const progObj = state.atlasQuestProgress || {};
+  let doneCount = 0;
+  let earnedPts = 0;
+  ATLAS_QUESTS.forEach(q => {
+    if (doneSet.has(q.id)) { doneCount++; earnedPts += (q.pts || 1); }
+  });
+
   const tierEl = document.getElementById('atlasQuestTierInfo');
-  if (tierEl) tierEl.textContent = `Map Boss Tiers Cleared: ${clearedTiers}/16 (+${clearedTiers * 2}/32 Atlas Pts)`;
+  if (tierEl) tierEl.textContent = `Maps Cleared: ${state.atlasMapsCompleted || 0} • Earned: ${earnedPts}/${ATLAS_MAX_POINTS} Atlas Pts`;
 
   const clrEl = document.getElementById('leagueClearVal');
-  if (clrEl) clrEl.textContent = (state.leagueProgress && state.leagueProgress[lk]) || 0;
-
-  ['breach','abyss','ritual','legion','expedition','afterlight'].forEach(k => {
-    const el = document.getElementById('tabLeague' + k.charAt(0).toUpperCase() + k.slice(1));
-    if (el) el.classList.toggle('border-amber-300', k === lk);
-  });
+  if (clrEl) clrEl.textContent = state.atlasMapsCompleted || 0;
 
   const qListEl = document.getElementById('atlasQuestList');
   const qSumEl = document.getElementById('atlasQuestSummary');
   if (!qListEl) return;
-  const quests = LEAGUE_QUESTS[lk] || [];
-  const doneSet = new Set(state.completedLeagueQuests || []);
-  const lStats = state.leagueStats || {};
-  let doneCount = 0;
-  qListEl.innerHTML = quests.map(q => {
+  const shown = ATLAS_QUESTS.filter(q => filter === 'all' || q.section === filter);
+  qListEl.innerHTML = shown.map(q => {
     const done = doneSet.has(q.id);
-    if (done) doneCount++;
-    const rawCur = Math.floor(Number(lStats[q.stat] || 0));
+    const rawCur = q.kind === 'all_biomes_t16' ? (state.atlasT16Biomes?.length || 0) : Math.floor(Number(progObj[q.id] || 0));
     const curDisp = done ? q.target : Math.min(q.target, rawCur);
     const pct = Math.min(100, Math.round((curDisp / Math.max(1, q.target)) * 100));
     const qPts = q.pts || 1;
     return `<div class="rounded-lg p-2 border ${done ? 'bg-emerald-950/35 border-emerald-500/45' : 'bg-black/45 border-slate-700/80'}">
       <div class="flex items-center justify-between gap-2 text-[11px]">
-        <span class="font-bold ${done ? 'text-emerald-300' : 'text-amber-200'}">${done ? '✓ ' : '📜 '}${q.title}</span>
+        <span class="font-bold ${done ? 'text-emerald-300' : 'text-amber-200'}">${done ? '✓ ' : '🗺️ '}${q.title}</span>
         <span class="font-mono text-[10px] ${done ? 'text-emerald-300 font-bold' : 'text-amber-300'}">${done ? `Claimed (+${qPts} Pt${qPts>1?'s':''})` : `${curDisp}/${q.target} (+${qPts} Pt${qPts>1?'s':''})`}</span>
       </div>
       <div class="text-[10px] text-slate-400 mb-1">${q.desc}</div>
@@ -15281,7 +15317,7 @@ function renderAtlasQuestsDrawer() {
       </div>
     </div>`;
   }).join('');
-  if (qSumEl) qSumEl.textContent = `${doneCount}/${quests.length} Completed`;
+  if (qSumEl) qSumEl.textContent = `${earnedPts}/${ATLAS_MAX_POINTS} Pts • ${doneCount}/${ATLAS_QUESTS.length}`;
 }
 
 function renderAtlasModal() {
@@ -15291,7 +15327,7 @@ function renderAtlasModal() {
   const ptsEl = document.getElementById('atlasPtsVal');
   if (ptsEl) ptsEl.textContent = state.atlasPoints || 0;
   const sumEl = document.getElementById('atlasAllocSummary');
-  if (sumEl) sumEl.textContent = `(${allocCount} Allocated • Base ${ATLAS_BASE_SPAWN_CHANCE}% Spawn)`;
+  if (sumEl) sumEl.textContent = `(${allocCount}/${ATLAS_MAX_POINTS} Allocated • Base ${ATLAS_BASE_SPAWN_CHANCE}% Spawn)`;
   const titleEl = document.getElementById('atlasModalTitle');
   if (titleEl) titleEl.textContent = `🌌 ATLAS PASSIVE TREE (${ATLAS_NODES.length} NODES • ${ATLAS_CLUSTERS.length} CLUSTERS)`;
 

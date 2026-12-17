@@ -2,7 +2,7 @@ import { EQUIP_SLOTS } from '../data/uniques';
 
 import { castDash, castSkill } from '../engine/combat';
 
-import { enterAbyssalDepths, exitAbyssalDepths, openAbyssTrove, openAbyssalChamberChest } from '../engine/leagues/abyss';
+import { exitAbyssalDepths, openAbyssTrove, openAbyssalChamberChest } from '../engine/leagues/abyss';
 
 import { activateAfterlightVigil, openAfterlightReliquary } from '../engine/leagues/afterlight';
 
@@ -97,9 +97,6 @@ export function initInput() {
           }
         }
         for (const ab of runtime.leagues.abysses) {
-          if (ab.depthsPortal && !ab.depthsPortal.entered && !ab.depthsPortal.locked && Math.hypot(ab.depthsPortal.x-runtime.mouse.wx, ab.depthsPortal.y-runtime.mouse.wy) < 54 && Math.hypot(ab.depthsPortal.x-runtime.player.x, ab.depthsPortal.y-runtime.player.y) < 135) {
-            enterAbyssalDepths(ab); return;
-          }
           if (ab.trove && !ab.trove.opened && Math.hypot(ab.trove.x-runtime.mouse.wx, ab.trove.y-runtime.mouse.wy) < 46 && Math.hypot(ab.trove.x-runtime.player.x, ab.trove.y-runtime.player.y) < 120) {
             openAbyssTrove(ab); return;
           }
@@ -130,14 +127,6 @@ export function initInput() {
           }
           if (al.reliquary && !al.reliquary.opened && Math.hypot(al.reliquary.x-runtime.mouse.wx, al.reliquary.y-runtime.mouse.wy) < 52 && Math.hypot(al.reliquary.x-runtime.player.x, al.reliquary.y-runtime.player.y) < 135) {
             openAfterlightReliquary(al); return;
-          }
-        }
-      }
-      if (runtime.inAbyssDepths && runtime.depthsState) {
-        const portals = [runtime.depthsState.exitPortal, runtime.depthsState.entrancePortal].filter(Boolean);
-        for (const pt of portals) {
-          if (Math.hypot(pt.x-runtime.mouse.wx, pt.y-runtime.mouse.wy) < 54 && Math.hypot(pt.x-runtime.player.x, pt.y-runtime.player.y) < 140) {
-            exitAbyssalDepths(); return;
           }
         }
       }

@@ -10,7 +10,7 @@ import { MAGES_LEGACIES, UNIQUE_FLAVOR, UNIQUE_TIERS, getMagebloodSummary } from
 
 import { getSkillSockets } from '../engine/combat';
 
-import { LOOT_TIERS, getItemIconHtml, isItemFractured, normalizeItem } from '../state/items';
+import { LOOT_TIERS, getDisplaySlotName, getItemIconHtml, isItemFractured, isRingSlot, normalizeItem } from '../state/items';
 
 import { computeSkillDamageBreakdown, getPlayerStats } from '../state/stats';
 
@@ -44,8 +44,19 @@ export function computeAffixTier(key, val, ilvl) {
   return 'T4';
 }
 
-export function renderMagebloodLegacyHtml(it) {
+export function renderMagebloodLegacyHtml(it, isCodexPreview = false) {
   if (!it || it.fx !== 'mageblood') return '';
+  if (isCodexPreview) {
+    return `<div class="poe-divider"></div>
+      <div class="space-y-0.5 bg-amber-950/25 border border-amber-500/35 rounded p-1.5">
+        <div class="flex justify-between text-[9.5px] font-bold text-amber-300 uppercase">
+          <span>Mage's Legacies (4 Random Slots)</span>
+          <span>+25–50% / Dup</span>
+        </div>
+        <div class="text-[10px] text-slate-200">Rolls 4 of 14 Legacies (Amethyst, Basalt, Bismuth, Diamond, Gold, Granite, Jade, Quicksilver, Ruby, Sapphire, Silver, Stibnite, Sulphur, Topaz).</div>
+        <div class="text-[10px] text-amber-200 font-semibold pt-0.5">All Mage's Legacies gain +25–50% increased effect per duplicate.</div>
+      </div>`;
+  }
   normalizeItem(it);
   const mb = getMagebloodSummary(it);
   const rows = mb.legacies.map((id, idx) => {
@@ -69,8 +80,22 @@ export function renderMagebloodLegacyHtml(it) {
     </div>`;
 }
 
-export function renderEternityModsHtml(it) {
+export function renderEternityModsHtml(it, isCodexPreview = false) {
   if (!it || it.fx !== 'eternity') return '';
+  if (isCodexPreview) {
+    return `<div class="poe-divider"></div>
+      <div class="space-y-0.5 bg-fuchsia-950/25 border border-fuchsia-500/40 rounded p-1.5 text-[10px]">
+        <div class="flex justify-between text-[9.5px] font-bold uppercase text-fuchsia-300">
+          <span>Wayfarer of Eternity (45s)</span>
+          <span>50% On Kill (75% Corrupted)</span>
+        </div>
+        <div class="text-amber-200">• <b>Eternal Morale</b> (Max 120–200): +2% Dmg, +0.5% Atk/Cast Spd &amp; +0.2% CDR / stack</div>
+        <div class="text-purple-200">• <b>Eternal Nightmare</b> (Max 120–200): +0.15% Crit, +1% Crit Multi &amp; +0.5% DoT Multi / stack</div>
+        <div class="text-cyan-200">• <b>Eternal Shadow</b> (Max 120–200): +0.5% AoE &amp; +0.6 Move Speed / stack</div>
+        <div class="text-emerald-200">• <b>Eternal Guard</b> (Max 120–200): +0.4% Armor, Evasion, ES, Max Life &amp; Max Mana / stack</div>
+        <div class="text-fuchsia-200 font-semibold">• <b>Eternal Reign</b> (50% Rare/Boss Kill → +1 stack (+2 Corrupted), Max 10): +10% More Dmg &amp; +5% Size / stack</div>
+      </div>`;
+  }
   normalizeItem(it);
   const caps = it.eternityCaps || { morale:160, nightmare:160, shadow:160, guard:160 };
   const isCorr = !!it.corrupted;
@@ -104,7 +129,7 @@ export function getItemEffectiveStats(it) {
 }
 
 export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
-  const { badgeLabel = null, compareTo = null, shopCost = null, hint = null } = opts;
+  const { badgeLabel = null, compareTo = null, shopCost = null, hint = null, showRollRanges = false, isCodexPreview = false } = opts;
   const sellVal = getSellValue(it);
   const entries = Object.entries(it.stats || {}).filter(([, v]) => v);
   const baseKey = it.slot === 'weapon' ? 'dmg' : it.slot === 'offhand' ? 'es' : 'hp';
@@ -157,11 +182,14 @@ export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
       const sign = Number(v) > 0 ? '+' : '';
       const isBase = (k === baseKey && entries.length > 1 && it.rarity !== 'unique');
       const isDesecrated = Boolean(it.mods?.some(m => m && m.desecrated && m.stat === k) || (it.desecratedMod && it.desecratedMod.stat === k && it.mods && !it.mods.some(m => !m.desecrated && m.stat === k)));
+      const rangeTag = (showRollRanges && it.rollRanges && it.rollRanges[k] && it.rollRanges[k][0] !== it.rollRanges[k][1])
+        ? `<span class="text-[9px] font-mono text-slate-400">(${it.rollRanges[k][0]}–${it.rollRanges[k][1]})</span>`
+        : '';
       const tierTag = isDesecrated
         ? `<span class="text-[9px] font-mono px-1 rounded bg-emerald-950/90 border border-emerald-500/60 text-emerald-300">Desecrated</span>`
         : (it.rarity === 'magic' || it.rarity === 'rare') && !isBase
         ? `<span class="text-[9px] font-mono px-1 rounded bg-black/70 border border-slate-700 text-slate-400">${meta.role[0]}•${computeAffixTier(k, v, it.ilvl || 1)}</span>`
-        : '';
+        : rangeTag;
       return `<div class="flex items-center justify-between gap-2 ${isBase ? 'text-slate-100 font-semibold' : isDesecrated ? 'text-emerald-300 font-semibold' : 'text-blue-200'}">
         <span>${sign}${v}${meta.unit} ${meta.label}</span>${tierTag}
       </div>`;
@@ -210,23 +238,25 @@ export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
   const ltSpec = (it.rarity !== 'unique' && (it.lootTier || 1) >= 2) ? LOOT_TIERS[it.lootTier] : null;
   const sTierBadge = ltSpec ? `<span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider mb-1 bg-black/80 border" style="color:${ltSpec.color};border-color:${ltSpec.color}88">SMART TIER ${ltSpec.id}</span>` : '';
   const fracBadge = isItemFractured(it) ? `<span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider mb-1 ml-1 bg-amber-950/90 border border-amber-400/70 text-amber-300">✴️ FRACTURED</span>` : '';
+  const lockBadge = it.locked ? `<span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider mb-1 ml-1 bg-amber-950/90 border border-amber-400/70 text-amber-300">🔒 LOCKED</span>` : '';
+  const slotLabel = getDisplaySlotName(it.slot);
 
   return `<div class="poe-card poe-card-${it.rarity} ${it.utier===0?'poe-card-utier0':''}">
     <div class="poe-hdr poe-hdr-${it.rarity} flex items-center gap-2.5 text-left">
       ${getItemIconHtml(it, 'w-12 h-12')}
       <div class="min-w-0 flex-1">
         ${badgeLabel ? `<div class="text-[9px] font-bold tracking-widest uppercase text-amber-200/80 mb-0.5">${badgeLabel}</div>` : ''}
-        ${uTierBadge}${sTierBadge}${fracBadge}
+        ${uTierBadge}${sTierBadge}${fracBadge}${lockBadge}
         <div class="font-arpg font-bold text-sm leading-tight truncate">${it.name}</div>
-        <div class="text-[10px] uppercase tracking-wider opacity-80 mt-0.5">${it.rarity} ${it.slot} • iLvl ${it.ilvl || 1}</div>
+        <div class="text-[10px] uppercase tracking-wider opacity-80 mt-0.5">${it.rarity} ${slotLabel} • ${isCodexPreview ? `Preview iLvl ${it.ilvl || 1}` : `iLvl ${it.ilvl || 1}`}</div>
       </div>
     </div>
     <div class="p-2.5 text-[11px] space-y-1">
       ${implicitsHtml}
       ${affixRows || '<div class="text-slate-500 italic">No explicit modifiers</div>'}
       ${pendingBanner || ''}
-      ${it.fx === 'mageblood' ? renderMagebloodLegacyHtml(it) : ''}
-      ${it.fx === 'eternity' ? renderEternityModsHtml(it) : ''}
+      ${it.fx === 'mageblood' ? renderMagebloodLegacyHtml(it, isCodexPreview) : ''}
+      ${it.fx === 'eternity' ? renderEternityModsHtml(it, isCodexPreview) : ''}
       ${it.affix ? `<div class="poe-divider"></div><div class="text-orange-300 font-semibold text-[11px]">★ ${it.affix}</div>` : ''}
       ${it.foreseeing ? `<div class="poe-divider"></div><div class="text-fuchsia-300 font-bold uppercase tracking-wider text-[10.5px]">🔮 Foreseeing</div>` : ''}
       ${it.mirrored ? `<div class="poe-divider"></div><div class="text-sky-300 font-bold uppercase tracking-wider text-[10.5px]">🪞 Mirrored</div>` : ''}
@@ -251,23 +281,50 @@ export function showTooltip(e, it, opts: Record<string, any> = {}) {
   let emptySlotCompare = false;
   if (compare) {
     let targetSlot = it.slot;
-    if (targetSlot === 'ring1' && state.equipped.ring1 && !state.equipped.ring2 && opts.hint === 'Click to Equip') targetSlot = 'ring2';
-    else if (targetSlot === 'ring2' && state.equipped.ring2 && !state.equipped.ring1 && opts.hint === 'Click to Equip') targetSlot = 'ring1';
+    if (isRingSlot(it.slot)) {
+      if (opts.compareSlot === 'ring1' || opts.compareSlot === 'ring2') {
+        targetSlot = opts.compareSlot;
+      } else if (!state.equipped.ring1) {
+        targetSlot = 'ring1';
+      } else if (!state.equipped.ring2) {
+        targetSlot = 'ring2';
+      } else {
+        targetSlot = 'ring1';
+      }
+    }
     equippedItem = state.equipped[targetSlot] || null;
     if (!equippedItem) emptySlotCompare = true;
+    const eqLabel = isRingSlot(it.slot)
+      ? (targetSlot === 'ring2' ? 'CURRENTLY EQUIPPED (RING 2)' : 'CURRENTLY EQUIPPED (RING 1)')
+      : 'CURRENTLY EQUIPPED';
+
+    let html = renderItemCardHtml(it, {
+      badgeLabel: equippedItem ? 'HOVERED ITEM' : null,
+      compareTo: equippedItem,
+      emptySlotCompare,
+      shopCost: opts.shopCost || null,
+      hint: opts.hint || null,
+      showRollRanges: !!opts.showRollRanges,
+      isCodexPreview: !!opts.isCodexPreview
+    });
+    if (equippedItem) {
+      html += renderItemCardHtml(equippedItem, { badgeLabel: eqLabel });
+    }
+    box.innerHTML = html;
+    box.classList.remove('hidden');
+    positionTooltip(e);
+    return;
   }
 
-  let html = renderItemCardHtml(it, {
-    badgeLabel: compare && equippedItem ? 'HOVERED ITEM' : null,
-    compareTo: equippedItem,
-    emptySlotCompare,
+  box.innerHTML = renderItemCardHtml(it, {
+    badgeLabel: null,
+    compareTo: null,
+    emptySlotCompare: false,
     shopCost: opts.shopCost || null,
-    hint: opts.hint || null
+    hint: opts.hint || null,
+    showRollRanges: !!opts.showRollRanges,
+    isCodexPreview: !!opts.isCodexPreview
   });
-  if (compare && equippedItem) {
-    html += renderItemCardHtml(equippedItem, { badgeLabel: 'CURRENTLY EQUIPPED' });
-  }
-  box.innerHTML = html;
   box.classList.remove('hidden');
   positionTooltip(e);
 }

@@ -168,6 +168,7 @@ export function initInput() {
     if (e.code === 'Escape') { toggleHudDrawer(null); closeModal(); return; }
     if (e.code === 'Tab') { e.preventDefault(); runtime.tabMap = !runtime.tabMap; document.getElementById('minimapBox').classList.toggle('hidden', runtime.tabMap); return; }
     if (e.code === 'KeyC' && runtime.modalOpen === 'stats') { closeModal(); return; }
+    if (e.code === 'KeyU' && runtime.modalOpen === 'codex') { closeModal(); return; }
     if (runtime.modalOpen) return;
     if (runtime.tabMap) {
       if (e.code === 'ArrowLeft' || e.code === 'ArrowRight' || e.code === 'ArrowUp' || e.code === 'ArrowDown') {
@@ -199,6 +200,7 @@ export function initInput() {
     else if (e.code === 'KeyC') openModal('stats');
     else if (e.code === 'KeyV') openModal('vendor');
     else if (e.code === 'KeyX') openModal('expedition');
+    else if (e.code === 'KeyU') openModal('codex');
     else if (e.code === 'KeyG' && runtime.mode === 'map' && runtime.ritual && (runtime.ritual.completed > 0 || runtime.ritual.tribute > 0)) openModal('ritual');
     else if (e.code === 'KeyF') tryActivateRitualNearby();
     else if (e.code === 'KeyT' && runtime.mode === 'map') { if (runtime.inAbyssDepths) exitAbyssalDepths(); else enterHideout(); }

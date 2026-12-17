@@ -43,7 +43,8 @@ import {
   selectHinekoraOrb,
   showHinekoraPreviewTooltip,
 } from './modals/crafting';
-import { equipItem } from './modals/invModal';
+import { equipItem, toggleItemLock, unequipItem } from './modals/invModal';
+import { setCodexSlotFilter, setCodexTierFilter, showCodexUniqueTooltip } from './modals/codexModal';
 import { buyShopItem, buyVault, bulkSell, rollShopStock, sellItem, setVendorTab } from './modals/vendorModal';
 import {
   centerAtlasTree,
@@ -96,11 +97,13 @@ function triggerTooltip(el: HTMLElement, ev: MouseEvent): void {
   } else if (kind === 'item-eq') {
     const slot = el.dataset.slot;
     const item = slot ? state?.equipped?.[slot] : null;
-    if (item) showTooltip(ev, item, { compare: false });
+    if (item) showTooltip(ev, item, { compare: false, hint: 'Click to Unequip • 🔨 to Craft' });
   } else if (kind === 'item-inv') {
     const idx = Number(el.dataset.idx);
     const item = state?.inventory?.[idx];
-    if (item) showTooltip(ev, item, { compare: true, hint: el.dataset.hint || 'Click card to Equip • 🔨 to Craft' });
+    if (item) showTooltip(ev, item, { compare: true, compareSlot: el.dataset.compareSlot, hint: el.dataset.hint || 'Click card to Equip • 🔒 to Lock • 🔨 to Craft' });
+  } else if (kind === 'item-codex') {
+    showCodexUniqueTooltip(ev, el.dataset.uid || '');
   } else if (kind === 'item-shop') {
     const idx = Number(el.dataset.idx);
     const entry = state?.shopStock?.[idx];
@@ -192,7 +195,11 @@ export function initDelegation(): void {
       case 'cancel-vaal': cancelVaalConfirm(); break;
       case 'craft-item': craftItem(arg); break;
       case 'request-vaal': requestVaalConfirm(); break;
-      case 'equip-item': equipItem(idx); break;
+      case 'equip-item': equipItem(idx, el.dataset.slot); break;
+      case 'unequip-item': unequipItem(el.dataset.slot || ''); break;
+      case 'toggle-item-lock': toggleItemLock(idx); break;
+      case 'set-codex-tier': setCodexTierFilter(arg); break;
+      case 'set-codex-slot': setCodexSlotFilter(arg); break;
       case 'set-vendor-tab': setVendorTab(arg); break;
       case 'roll-shop-stock': rollShopStock(arg === '1'); break;
       case 'buy-vault': buyVault(arg); break;
@@ -251,6 +258,9 @@ export function initDelegation(): void {
     if (el.dataset.context === 'toggle-autocast') {
       e.preventDefault();
       toggleAutoCast(el.dataset.id || '');
+    } else if (el.dataset.context === 'unequip-item') {
+      e.preventDefault();
+      unequipItem(el.dataset.slot || '');
     }
   });
 

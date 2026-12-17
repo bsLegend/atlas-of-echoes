@@ -35,6 +35,7 @@ export interface Item {
   bricked?: boolean;
   mirrored?: boolean;
   fractured?: boolean;
+  locked?: boolean;
   foreseeing?: Record<string, any> | null;
   legacies?: string[];
   eternityCaps?: Record<string, any>;

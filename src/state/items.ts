@@ -6,6 +6,15 @@ import { nextItemUid, state } from './store';
 
 
 
+export function isRingSlot(slot: string | null | undefined): boolean {
+  return slot === 'ring' || slot === 'ring1' || slot === 'ring2';
+}
+
+export function getDisplaySlotName(slot: string | null | undefined): string {
+  if (isRingSlot(slot)) return 'ring';
+  return slot || '';
+}
+
 export const ITEM_ICON_MAP = {
   weapon: 'assets/items/weapon.webp',
   offhand: 'assets/items/offhand.webp',
@@ -14,12 +23,13 @@ export const ITEM_ICON_MAP = {
   gloves: 'assets/items/gloves.webp',
   boots: 'assets/items/boots.webp',
   belt: 'assets/items/belt.webp',
+  ring: 'assets/items/ring.webp',
   ring1: 'assets/items/ring.webp',
   ring2: 'assets/items/ring2.webp',
   amulet: 'assets/items/amulet.webp'
 };
 
-export const ITEM_SLOT_EMOJI = { weapon:'⚔️', offhand:'🛡️', helm:'🪖', chest:'🦺', gloves:'🧤', boots:'🥾', belt:'🪢', ring1:'💍', ring2:'💎', amulet:'📿' };
+export const ITEM_SLOT_EMOJI = { weapon:'⚔️', offhand:'🛡️', helm:'🪖', chest:'🦺', gloves:'🧤', boots:'🥾', belt:'🪢', ring:'💍', ring1:'💍', ring2:'💎', amulet:'📿' };
 
 export function getItemIconHtml(it, sizeCls = 'w-11 h-11') {
   if (!it) return `<div class="${sizeCls} rounded-md border border-slate-800 bg-black/70 flex items-center justify-center text-slate-600 text-xs">—</div>`;
@@ -38,12 +48,16 @@ export function getItemIconHtml(it, sizeCls = 'w-11 h-11') {
   const brickCls = it.bricked ? 'grayscale opacity-50' : '';
   const mirrorImgCls = it.mirrored ? 'scale-x-[-1]' : '';
   const borderCls = it.bricked ? 'border-slate-600' : it.mirrored ? 'border-sky-400/80 ring-1 ring-sky-400/50' : it.fractured ? 'border-amber-400/80' : '';
-  const fracTag = (!it.bricked && it.fractured) ? '<span class="absolute top-0.5 right-0.5 text-[8px] leading-none">✴️</span>' : '';
+  const fracTag = (!it.bricked && it.fractured) ? '<span class="text-[8px] leading-none">✴️</span>' : '';
+  const lockTag = it.locked ? '<span class="text-[8px] leading-none bg-black/85 rounded px-0.5 border border-amber-400/70 text-amber-300" title="Locked">🔒</span>' : '';
+  const topRightBadges = (fracTag || lockTag)
+    ? `<span class="absolute top-0.5 right-0.5 flex items-center gap-0.5">${fracTag}${lockTag}</span>`
+    : '';
   const mirTag = it.mirrored ? '<span class="absolute bottom-0.5 left-0.5 text-[8px] leading-none">🪞</span>' : '';
   return `<div class="relative ${sizeCls} shrink-0 rounded-lg overflow-hidden border bg-black/80 flex items-center justify-center rarity-${it.rarity} ${borderCls}">
     <img src="${src}" alt="${it.name}" class="w-full h-full object-cover ${brickCls} ${mirrorImgCls}" data-img-fallback="next" />
     <span style="display:none" class="w-full h-full items-center justify-center text-lg ${brickCls} ${mirrorImgCls}">${fallback}</span>
-    ${topLeftBadge}${fracTag}${mirTag}${bottomRightBadge}
+    ${topLeftBadge}${topRightBadges}${mirTag}${bottomRightBadge}
   </div>`;
 }
 
@@ -138,7 +152,8 @@ export function computeBaseStatSpec(slot, rarity, ilvl) {
 
 export function rollAffixForSlot(slot, ilvl, excludeStats = [], lootTier = 1, classId = null) {
   const sc = 1 + Math.max(0, ilvl - 1) * 0.14;
-  let pool = ITEM_AFFIX_POOL.filter(a => !excludeStats.includes(a.stat) && a.slots.includes(slot));
+  const lookupSlot = slot === 'ring' ? 'ring1' : slot;
+  let pool = ITEM_AFFIX_POOL.filter(a => !excludeStats.includes(a.stat) && a.slots.includes(lookupSlot));
   if (!pool.length) pool = ITEM_AFFIX_POOL.filter(a => !excludeStats.includes(a.stat));
   if (!pool.length) pool = ITEM_AFFIX_POOL;
   const clsPref = CLASS_SMART_STATS[classId || (typeof state !== 'undefined' && state ? state.classId : null)] || [];
@@ -164,7 +179,8 @@ export function rollAffixForSlot(slot, ilvl, excludeStats = [], lootTier = 1, cl
 }
 
 export function rollVaalImplicit(slot) {
-  const pool = VAAL_IMPLICIT_POOL[slot] || VAAL_IMPLICIT_POOL.weapon;
+  const lookupSlot = slot === 'ring' ? 'ring1' : slot;
+  const pool = VAAL_IMPLICIT_POOL[lookupSlot] || VAAL_IMPLICIT_POOL.weapon;
   const totalW = pool.reduce((s, e) => s + e.weight, 0);
   let r = Math.random() * totalW, tpl = pool[pool.length - 1];
   for (let i = 0; i < pool.length; i++) {
@@ -199,6 +215,7 @@ export function normalizeItem(it) {
   if (typeof it.corrupted !== 'boolean') it.corrupted = false;
   if (typeof it.bricked !== 'boolean') it.bricked = false;
   if (typeof it.mirrored !== 'boolean') it.mirrored = false;
+  if (typeof it.locked !== 'boolean') it.locked = false;
   if (!it.foreseeing || typeof it.foreseeing.seed !== 'number') it.foreseeing = null;
   it.fractured = isItemFractured(it);
   if (it.rarity === 'unique') {
@@ -246,7 +263,6 @@ export function normalizeItem(it) {
 export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string, any> = {}) {
   const sc = 1 + (ilvl - 1) * 0.14;
   if (rarity === 'unique') {
-    const isRingSlot = sl => sl === 'ring1' || sl === 'ring2';
     const pool = UNIQUES.filter(u => !slot || u.slot === slot || (isRingSlot(slot) && isRingSlot(u.slot)));
     // Weighted Unique Rarity Tier Roll (T0 Chase is ultra-rare, T3 is common unique)
     const availTiers = [0, 1, 2, 3].filter(t => pool.some(u => u.utier === t));
@@ -270,7 +286,7 @@ export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string,
     if (u.armor) st.armor = Math.round(u.armor * sc);
     if (u.eva) st.eva = Math.round(u.eva * sc);
     ['crit','critMulti','speed','atkSpd','leech','dmgPct','physDmgPct','fireDmgPct','coldDmgPct','lightDmgPct','chaosDmgPct','convPhysToFire','convPhysToCold','convPhysToLight','convLightToCold','convLightToFire','convColdToFire','convElemToChaos','hpPct','aoe','res','iiq','iir','cdr','skillLvl','manaCost','physDr','dotMulti','extraProj','projChain','projFork','explodePct','resEff','hpRegen','mpRegen','lifeOnKill','manaOnKill','esOnKill','maxEnd','maxFrenzy','maxPower','chargeDurPct','endOnHit','endOnKill','frenzyOnKill','frenzyOnHit','frenzyOnShatter','powerOnCrit','powerOnKill'].forEach(k => { if (u[k]) st[k] = u[k]; });
-    const item = { uid:nextItemUid('u'), name:u.name, slot:u.slot, rarity:'unique', utier:u.utier, ilvl, stats:st, fx:u.fx, affix:u.affix, implicits:[], corrupted:false, bricked:false, mirrored:false, fractured:false, foreseeing:null };
+    const item = { uid:nextItemUid('u'), name:u.name, slot:u.slot, rarity:'unique', utier:u.utier, ilvl, stats:st, fx:u.fx, affix:u.affix, implicits:[], corrupted:false, bricked:false, mirrored:false, fractured:false, locked:false, foreseeing:null };
     return normalizeItem(item);
   }
   const s = slot || EQUIP_SLOTS[Math.floor(Math.random()*EQUIP_SLOTS.length)];
@@ -288,7 +304,7 @@ export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string,
     mods.push(rollAffixForSlot(s, ilvl, [baseStat.stat, ...mods.map(x => x.stat)], lootTier, clsId));
   }
   const pre = ['Fierce','Vampiric','Storm','Molten','Glacial','Blighted','Astral','Dread'];
-  const base = { weapon:'Blade', offhand:'Aegis', helm:'Crown', chest:'Plate', gloves:'Gauntlets', boots:'Greaves', belt:'Sash', ring1:'Band', ring2:'Signet', amulet:'Talisman' };
+  const base = { weapon:'Blade', offhand:'Aegis', helm:'Crown', chest:'Plate', gloves:'Gauntlets', boots:'Greaves', belt:'Sash', ring:'Band', ring1:'Band', ring2:'Signet', amulet:'Talisman' };
   const name = rarity==='normal' ? `Iron ${base[s]}` : `${pre[Math.floor(Math.random()*pre.length)]} ${base[s]}`;
   let isFractured = false;
   if (rarity === 'rare' && opts.allowFractured && mods.length >= 3 && Math.random() < FRACTURED_DROP_CHANCE) {
@@ -300,7 +316,7 @@ export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string,
       mods[fIdx2].fractured = true;
     }
   }
-  const item = { uid:nextItemUid('i'), name, slot:s, rarity, ilvl, lootTier, baseStat, mods, implicits:[], corrupted:false, bricked:false, mirrored:false, fractured:isFractured, foreseeing:null, stats:{} };
+  const item = { uid:nextItemUid('i'), name, slot:s, rarity, ilvl, lootTier, baseStat, mods, implicits:[], corrupted:false, bricked:false, mirrored:false, fractured:isFractured, locked:false, foreseeing:null, stats:{} };
   rebuildItemStats(item);
   return item;
 }

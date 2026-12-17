@@ -10,7 +10,7 @@ import { cloneDroppedItem } from '../../engine/loot';
 
 import { audio } from '../../render/audio';
 
-import { LOOT_TIERS, computeBaseStatSpec, getItemIconHtml, isItemFractured, normalizeItem, rebuildItemStats, rollAffixForSlot, rollVaalImplicit } from '../../state/items';
+import { LOOT_TIERS, computeBaseStatSpec, getDisplaySlotName, getItemIconHtml, isItemFractured, normalizeItem, rebuildItemStats, rollAffixForSlot, rollVaalImplicit } from '../../state/items';
 
 import { saveGame } from '../../state/save';
 
@@ -92,7 +92,7 @@ export function canApplyOrbToItem(it, orb) {
 
 export function applyOrbMutation(it, orb) {
   if (!canApplyOrbToItem(it, orb)) return { ok: false };
-  const baseMap = { weapon:'Blade', offhand:'Aegis', helm:'Crown', chest:'Plate', gloves:'Gauntlets', boots:'Greaves', belt:'Sash', ring1:'Band', ring2:'Signet', amulet:'Talisman' };
+  const baseMap = { weapon:'Blade', offhand:'Aegis', helm:'Crown', chest:'Plate', gloves:'Gauntlets', boots:'Greaves', belt:'Sash', ring:'Band', ring1:'Band', ring2:'Signet', amulet:'Talisman' };
   const pre = ['Fierce','Vampiric','Storm','Molten','Glacial','Blighted','Astral','Dread'];
   const ilvl = it.ilvl || Math.max(1, (typeof state !== 'undefined' && state ? state.level : 1));
   let bannerText = null, bannerCls = 'text-amber-300', vaalOutcome = null, fracturedMod = null;
@@ -652,7 +652,7 @@ export function renderCraftBench() {
       ${getItemIconHtml(it, 'w-12 h-12')}
       <div class="min-w-0 flex-1">
         <div class="font-bold text-sm truncate rarity-${it.rarity}">${it.name}</div>
-        <div class="text-[10.5px] text-slate-400 uppercase">${it.slot} • iLvl ${it.ilvl||1}${it.fractured ? ' • <span class="text-amber-300 font-bold">✴️ Fractured</span>' : ''}${it.foreseeing ? ' • <span class="text-fuchsia-300 font-bold">🔮 Foreseeing</span>' : ''}${isMirrored ? ' • <span class="text-sky-300 font-bold">🪞 Mirrored</span>' : ''}${isCorrupted ? ' • <span class="text-red-400 font-bold">Corrupted</span>' : ''}${it.bricked ? ' • <span class="text-rose-400 font-bold">Unusable</span>' : ''}</div>
+        <div class="text-[10.5px] text-slate-400 uppercase">${getDisplaySlotName(it.slot)} • iLvl ${it.ilvl||1}${it.fractured ? ' • <span class="text-amber-300 font-bold">✴️ Fractured</span>' : ''}${it.foreseeing ? ' • <span class="text-fuchsia-300 font-bold">🔮 Foreseeing</span>' : ''}${isMirrored ? ' • <span class="text-sky-300 font-bold">🪞 Mirrored</span>' : ''}${isCorrupted ? ' • <span class="text-red-400 font-bold">Corrupted</span>' : ''}${it.bricked ? ' • <span class="text-rose-400 font-bold">Unusable</span>' : ''}</div>
       </div>
     </div>
     <div class="text-[11px] space-y-1 bg-black/40 p-2.5 rounded-lg border border-slate-800/80 max-h-48 overflow-y-auto">${modListHtml || '<div class="text-slate-500 italic">No modifiers</div>'}</div>

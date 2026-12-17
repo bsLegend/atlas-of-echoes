@@ -117,6 +117,7 @@ export const VAAL_IMPLICIT_POOL = {
     { stat:'atkSpd', min:6,  max:10, weight:60  },
     { stat:'iir',    min:15, max:25, weight:60  }
   ],
+  ring: VAAL_RING_IMPLICITS,
   ring1: VAAL_RING_IMPLICITS,
   ring2: VAAL_RING_IMPLICITS,
   amulet: [

@@ -12,8 +12,6 @@ import { runtime, state } from '../../state/store';
 
 import { showLootBanner, updateHUD } from '../hud';
 
-import { playPullAnimation, pullActive } from '../pullAnimation';
-
 import { hideTooltip } from '../tooltip';
 
 
@@ -80,14 +78,21 @@ export function buyShopItem(idx) {
 
 export function buyVault(tier) {
   const cost = tier==='divine' ? {c:'divine',a:1} : tier==='unique' ? {c:'exalted',a:1} : {c:'chaos',a:2};
-  if (pullActive || (state.currencies[cost.c]||0) < cost.a || state.inventory.length >= 37) return;
-  const rolledItems = tier === 'rare' ? [makeItem(null, 'rare', state.level+1)]
-    : tier === 'unique' ? [makeItem(null, 'unique', state.level+2, 0.5)]
-    : [makeItem(null, 'unique', state.level+3, 1.8), makeItem(null, 'rare', state.level+2), makeItem(null, 'rare', state.level+2)];
+  if ((state.currencies[cost.c]||0) < cost.a || state.inventory.length >= 37) return;
   state.currencies[cost.c] -= cost.a;
-  state.inventory.push(...rolledItems);
-  hideTooltip(); updateHUD(); saveGame();
-  playPullAnimation(rolledItems);
+  if (tier==='rare') state.inventory.push(makeItem(null, 'rare', state.level+1));
+  else if (tier==='unique') {
+    const u = makeItem(null, 'unique', state.level+2, 0.5);
+    state.inventory.push(u);
+    audio.playDrop(4, u.utier);
+  } else {
+    const u = makeItem(null, 'unique', state.level+3, 1.8);
+    state.inventory.push(u, makeItem(null, 'rare', state.level+2), makeItem(null, 'rare', state.level+2));
+    audio.playDrop(5, u.utier);
+  }
+  if (tier==='rare') audio.playDrop(3, null);
+  showLootBanner('📦 VAULT OPENED! Check Inventory [I]', 'text-amber-300');
+  updateHUD(); saveGame();
 }
 
 export function getSellValue(it) {

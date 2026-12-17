@@ -8,7 +8,7 @@ import { audio } from '../../render/audio';
 
 import { SpriteBank } from '../../render/sprites';
 
-import { getItemIconHtml, makeItem } from '../../state/items';
+import { getDisplaySlotName, getItemIconHtml, makeItem } from '../../state/items';
 
 import { PACTSPIRIT_LOADOUT_COUNT, saveGame, syncPactspiritLoadouts } from '../../state/save';
 
@@ -16,7 +16,7 @@ import { runtime, state } from '../../state/store';
 
 import { showLootBanner, updateHUD } from '../hud';
 
-
+import { playPullAnimation, pullActive } from '../pullAnimation';
 
 export function getPetPortraitUrl(petId) {
   const ext = PACTSPIRITS[petId]?.imgExt || 'webp';
@@ -30,7 +30,9 @@ export function getPetFallbackDataUrl(petId) {
 
 export function getPetImgHtml(petId, cls = 'w-full h-full object-cover object-top', alt = '') {
   const src = getPetPortraitUrl(petId);
-  return `<img src="${src}" alt="${alt || petId}" class="${cls}" data-pet-fallback="${petId}" />`;
+  const pet = PACTSPIRITS[petId];
+  const frame = pet?.rarity === 'legendary' ? `style="--spirit:${pet.pal.accent}" data-legendary` : '';
+  return `<img loading="lazy" src="${src}" alt="${alt || petId}" class="${cls}" ${frame} data-pet-fallback="${petId}" />`;
 }
 
 export function showPetActivationBanner(petIds, scope = 'map', wx = null, wy = null, dropMult = 2) {
@@ -220,6 +222,7 @@ export function rollNonLegendaryReward() {
 }
 
 export function pullGacha(count, opts: Record<string, any> = {}) {
+  if (pullActive) return null;
   if (!state.gacha) state.gacha = { featuredId:'nyx_breach', pity:0, guaranteedFeatured:false, totalPulls:0 };
   const useExaltTen = count === 10 && opts.currency === 'exalted';
   const costCur = useExaltTen ? 'exalted' : (count === 10 ? 'divine' : 'exalted');
@@ -271,8 +274,14 @@ export function pullGacha(count, opts: Record<string, any> = {}) {
   }
 
   runtime.lastGachaResults = results;
-  updateHUD(); renderGachaModal(); saveGame();
-  if (!opts.skipAnim) startGachaAnimation(results);
+  updateHUD(); saveGame();
+  // Keep the new roster, pity and recent rewards hidden behind the entrance fade.
+  if (opts.skipAnim) renderGachaModal();
+  else playPullAnimation(results.map(r => ({
+    rarity: r.rarity, fakeOut: r.isFakeout,
+    card: renderGachaResultCard(r),
+    spotlight: r.rarity === 'legendary' ? renderLegendary(r) : undefined
+  })), renderGachaModal);
   return results;
 }
 
@@ -328,7 +337,7 @@ export function renderGachaModal() {
   badge.textContent = g.guaranteedFeatured ? '★ GUARANTEED FEATURED NEXT!' : '50/50 Ready';
   badge.className = `px-2 py-0.5 rounded bg-black/70 border text-[10.5px] font-bold ${g.guaranteedFeatured ? 'border-amber-400 text-amber-300' : 'border-pink-400/50 text-pink-200'}`;
 
-  // Banner list (3 Featured League Pactspirits)
+  // Featured League Pactspirits
   const featuredPets = Object.values(PACTSPIRITS).filter(p => p.category === 'league' && p.rarity === 'legendary');
   document.getElementById('gachaBannerList').innerHTML = featuredPets.map(p => {
     const sel = p.id === g.featuredId;
@@ -348,7 +357,7 @@ export function renderGachaModal() {
   const can1 = (state.currencies.exalted || 0) >= 50, can10Div = (state.currencies.divine || 0) >= 5, can10Ex = (state.currencies.exalted || 0) >= 500;
   document.getElementById('gachaFeaturedShowcase').innerHTML = `
     <div class="flex flex-col sm:flex-row gap-4 items-start">
-      <div class="w-36 h-48 shrink-0 rounded-xl overflow-hidden border-2 border-amber-400/70 bg-black/70 shadow-lg flex items-center justify-center">
+      <div class="featured-spirit">
         ${getPetImgHtml(feat.id, 'w-full h-full object-cover object-top', feat.name)}
       </div>
       <div class="flex-1 space-y-2 w-full">
@@ -373,7 +382,7 @@ export function renderGachaModal() {
   const resGrid = document.getElementById('gachaResultsGrid');
   if (runtime.lastGachaResults && runtime.lastGachaResults.length) {
     resWrap.classList.remove('hidden');
-    resGrid.innerHTML = runtime.lastGachaResults.map(r => renderGachaResultCard(r, true)).join('');
+    resGrid.innerHTML = runtime.lastGachaResults.map(renderGachaResultCard).join('');
   } else resWrap.classList.add('hidden');
 
   // Pactspirit Loadouts + 3 League + 3 Standard Slots
@@ -451,207 +460,55 @@ export function renderGachaModal() {
   }).join('');
 }
 
-export function renderGachaResultCard(r, compact = false) {
+function petResultLabel(r) {
+  if (r.status === 'new') return 'New Pactspirit';
+  if (r.status === 'max_refund') return 'C6 · +2 Exalted';
+  return `Constellation C${r.constellation}`;
+}
+
+export function renderGachaResultCard(r) {
+  let art: string, label: string, name: string, detail = '';
   if (r.kind === 'pet') {
-    const p = PACTSPIRITS[r.petId];
-    const tag = r.status === 'new' ? 'NEW!' : r.status === 'max_refund' ? 'C6 (+2♦️)' : `C${r.constellation} UP!`;
-    return `<div class="${r.rarity==='legendary'?'pet-card-leg':'pet-card-epic'} rounded-lg p-2 flex flex-col items-center text-center">
-      <div class="${compact?'w-14 h-16':'w-24 h-30'} rounded overflow-hidden border border-amber-400/60 bg-black/75 mb-1">
-        ${getPetImgHtml(r.petId, 'w-full h-full object-cover object-top', p.name)}
-      </div>
-      <div class="text-[9px] uppercase font-bold ${r.isFakeout?'text-yellow-300':'text-pink-200'}">${r.isFakeout?'⚡ FAKEOUT! ':''}${tag}</div>
-      <div class="text-[11px] font-bold truncate w-full" style="color:${p.pal.accent}">${p.name}</div>
-      ${r.is5050Loss ? '<div class="text-[9px] text-sky-300">50/50 Standard</div>' : ''}
-    </div>`;
-  }
-  if (r.kind === 'currency') {
-    const c = CURRENCIES[r.curId];
-    return `<div class="bg-black/65 border border-slate-700 rounded-lg p-2 flex flex-col items-center justify-center text-center min-h-[86px]">
-      <div class="text-xl">${c.icon}</div>
-      <div class="text-[10.5px] font-bold mt-1" style="color:${c.color}">${r.amt}× ${c.name}</div>
-    </div>`;
-  }
-  const it = r.item;
-  return `<div class="bg-black/65 border rounded-lg p-2 flex flex-col items-center justify-center text-center min-h-[86px] rarity-${it.rarity}">
-    ${getItemIconHtml(it, 'w-9 h-9')}
-    <div class="text-[9px] uppercase text-slate-400 mt-1">${it.rarity} ${it.slot}</div>
-    <div class="text-[10.5px] font-bold truncate w-full">${it.name}</div>
-    ${r.overflowGold ? `<div class="text-[9px] text-amber-300">Sold: ${r.overflowGold}g</div>` : ''}
-  </div>`;
-}
-
-export const gachaAnim: Record<string, any> = { active:false, timer:0, fakeoutDone:false, revealed:false, spotlight:false, results:[], rafId:null };
-
-export function startGachaAnimation(results) {
-  const overlay = document.getElementById('gachaAnimOverlay');
-  if (!overlay) return;
-  overlay.classList.remove('hidden');
-  document.getElementById('btnGachaSkip').classList.remove('hidden');
-  document.getElementById('btnGachaDone').classList.add('hidden');
-  document.getElementById('gachaRevealCard').innerHTML = '';
-
-  const hasFakeout = results.some(r => r.isFakeout);
-  const hasLeg = results.some(r => r.rarity === 'legendary');
-  const hasEpic = results.some(r => r.rarity === 'epic');
-
-  gachaAnim.active = true;
-  gachaAnim.timer = 0;
-  gachaAnim.fakeoutDone = false;
-  gachaAnim.revealed = false;
-  gachaAnim.spotlight = false;
-  gachaAnim.results = results;
-  gachaAnim.hasFakeout = hasFakeout;
-  gachaAnim.hasLeg = hasLeg;
-  gachaAnim.hasEpic = hasEpic;
-  gachaAnim.revealAt = hasFakeout ? 3.05 : 1.85;
-
-  const banner = document.getElementById('gachaAnimBanner');
-  banner.textContent = hasFakeout ? '✦ ASTRAL SIGNALS CONVERGING... ✦' : hasLeg ? '✦ CELESTIAL CONSTELLATION AWAKENING! ✦' : '✦ SUMMONING ECHOES... ✦';
-  banner.className = 'relative z-10 font-arpg font-bold text-2xl text-sky-200 tracking-widest mb-3 drop-shadow-lg';
-  audio.playGachaCharge();
-
-  if (gachaAnim.rafId && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(gachaAnim.rafId);
-  let prev = typeof performance !== 'undefined' ? performance.now() : Date.now();
-  const step = now => {
-    if (!gachaAnim.active) return;
-    const dt = Math.min(0.05, Math.max(0.016, (now - prev) / 1000));
-    prev = now;
-    gachaAnim.timer += dt;
-    drawGachaCanvas();
-    if (!gachaAnim.fakeoutDone && gachaAnim.hasFakeout && gachaAnim.timer >= 1.85) {
-      gachaAnim.fakeoutDone = true;
-      audio.playGachaFakeout();
-      overlay.classList.add('gacha-shake');
-      banner.textContent = '⚡ FATE SHATTERED — LEGENDARY FAKEOUT! ⚡';
-      banner.className = 'relative z-10 font-arpg font-bold text-2xl text-amber-300 tracking-widest mb-3 drop-shadow-lg';
-    }
-    if (!gachaAnim.revealed && gachaAnim.timer >= gachaAnim.revealAt) {
-      revealGachaCards();
-    }
-    gachaAnim.rafId = requestAnimationFrame(step);
-  };
-  gachaAnim.rafId = requestAnimationFrame(step);
-}
-
-export function drawGachaCanvas() {
-  const c = document.getElementById('gachaCanvas') as HTMLCanvasElement;
-  if (!c) return;
-  const ctx = c.getContext('2d');
-  if (!ctx) return;
-  const w = c.width = window.innerWidth || 1280, h = c.height = window.innerHeight || 720;
-  ctx.fillStyle = 'rgba(4,6,14,0.88)';
-  ctx.fillRect(0, 0, w, h);
-  const t = gachaAnim.timer;
-  const isGoldPhase = gachaAnim.revealed ? gachaAnim.hasLeg : (gachaAnim.hasFakeout ? gachaAnim.fakeoutDone : gachaAnim.hasLeg);
-  const col = isGoldPhase ? '#facc15' : (gachaAnim.hasEpic ? '#c084fc' : '#38bdf8');
-  const cx = w / 2, cy = h * 0.42;
-
-  ctx.save();
-  for (let i = 0; i < 24; i++) {
-    const a = (i / 24) * Math.PI * 2 + t * 0.35;
-    const r0 = 75 + ((t * 190 + i * 33) % 360);
-    ctx.strokeStyle = isGoldPhase ? 'rgba(250,204,21,0.35)' : 'rgba(56,189,248,0.28)';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
-    ctx.lineTo(cx + Math.cos(a) * (r0 + 28), cy + Math.sin(a) * (r0 + 28)); ctx.stroke();
-  }
-  ctx.restore();
-
-  if (t >= 1.05 && !gachaAnim.revealed) {
-    const prog = Math.min(1, (t - 1.05) / 0.8);
-    ctx.save();
-    const beamG = ctx.createLinearGradient(cx, 0, cx, cy);
-    beamG.addColorStop(0, 'rgba(255,255,255,0)'); beamG.addColorStop(1, col);
-    ctx.fillStyle = beamG;
-    ctx.fillRect(cx - 18 * prog, 0, 36 * prog, cy * prog);
-    ctx.restore();
-  }
-
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.rotate(t * (isGoldPhase ? 2.4 : 1.1));
-  ctx.strokeStyle = col;
-  ctx.lineWidth = isGoldPhase ? 3.2 : 2;
-  ctx.beginPath(); ctx.arc(0, 0, 128 + Math.sin(t * 7) * 7, 0, Math.PI * 2); ctx.stroke();
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2;
-    ctx.beginPath(); ctx.moveTo(Math.cos(a) * 52, Math.sin(a) * 52); ctx.lineTo(Math.cos(a) * 156, Math.sin(a) * 156); ctx.stroke();
-  }
-  ctx.rotate(-t * 2.1);
-  ctx.strokeStyle = isGoldPhase ? '#fb7185' : '#818cf8';
-  ctx.beginPath(); ctx.arc(0, 0, 86, 0, Math.PI * 2); ctx.stroke();
-
-  if (gachaAnim.hasFakeout && t >= 1.85 && !gachaAnim.revealed) {
-    ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3;
-    for (let k = 0; k < 7; k++) {
-      const a = k * 0.92;
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * 65, Math.sin(a) * 65);
-      ctx.lineTo(Math.cos(a + 0.3) * 145, Math.sin(a + 0.3) * 145); ctx.stroke();
-    }
-  }
-  ctx.restore();
-}
-
-export function showAllGachaResults() {
-  gachaAnim.spotlight = false;
-  document.getElementById('btnGachaDone').classList.remove('hidden');
-  const cols = gachaAnim.results.length > 1 ? 'grid grid-cols-2 sm:grid-cols-5 gap-2.5 w-full' : 'flex justify-center';
-  document.getElementById('gachaRevealCard').innerHTML = `<div class="${cols}">${gachaAnim.results.map(r => renderGachaResultCard(r, false)).join('')}</div>`;
-}
-
-export function revealGachaCards(forceGrid = false) {
-  gachaAnim.revealed = true;
-  document.getElementById('btnGachaSkip').classList.add('hidden');
-  document.getElementById('gachaAnimOverlay').classList.remove('gacha-shake');
-  const banner = document.getElementById('gachaAnimBanner');
-  const legHits = gachaAnim.results.filter(r => r.rarity === 'legendary');
-  if (gachaAnim.hasLeg) {
-    banner.textContent = legHits.length >= 2
-      ? `👑 ${legHits.length}× LEGENDARY JACKPOT! 👑`
-      : (gachaAnim.hasFakeout ? '👑 FAKEOUT LEGENDARY PACTSPIRIT! 👑' : '🌟 LEGENDARY PACTSPIRIT SUMMONED! 🌟');
-    banner.className = 'relative z-10 font-arpg font-bold text-2xl text-amber-300 tracking-widest mb-3 drop-shadow-lg';
-    audio.playDivineDrop();
+    const pet = PACTSPIRITS[r.petId];
+    art = getPetImgHtml(r.petId, 'summon-portrait', pet.name);
+    name = pet.name;
+    label = petResultLabel(r);
+    const pool = r.is5050Loss ? '50/50 Standard' : r.wonFeatured ? 'Featured' : 'Epic';
+    detail = r.isFakeout ? `Fakeout · ${pool}` : pool;
+  } else if (r.kind === 'currency') {
+    const currency = CURRENCIES[r.curId];
+    art = `<span>${currency.icon}</span>`;
+    name = currency.name;
+    label = `×${r.amt}`;
   } else {
-    banner.textContent = gachaAnim.hasEpic ? '✨ EPIC PACTSPIRIT SUMMONED ✨' : '💠 ECHO REWARDS OBTAINED 💠';
-    audio.playDrop(gachaAnim.hasEpic ? 4 : 3);
+    art = getItemIconHtml(r.item, 'w-14 h-14');
+    name = r.item.name;
+    label = `${r.item.rarity} ${getDisplaySlotName(r.item.slot)}`;
+    if (r.overflowGold) detail = `Sold for ${r.overflowGold} gold`;
   }
-  const legHit = !forceGrid && legHits[0];
-  if (legHit && gachaAnim.results.length > 1) {
-    gachaAnim.spotlight = true;
-    const p = PACTSPIRITS[legHit.petId];
-    const tag = legHit.status === 'new' ? 'NEW PACTSPIRIT!' : legHit.status === 'max_refund' ? 'C6 (+2♦️)' : `CONSTELLATION C${legHit.constellation}!`;
-    const multiBadge = legHits.length >= 2 ? `<div class="inline-block px-2 py-0.5 rounded bg-yellow-500/25 border border-yellow-300 text-[10.5px] font-bold text-yellow-200 mb-1">✦ ${legHits.length} LEGENDARIES IN THIS 10-PULL!</div>` : '';
-    document.getElementById('btnGachaDone').classList.add('hidden');
-    document.getElementById('gachaRevealCard').innerHTML = `
-      <div class="pet-card-leg rounded-2xl p-5 flex flex-col sm:flex-row items-center gap-5 max-w-xl w-full border-2 border-amber-300 shadow-2xl">
-        <div class="w-44 h-56 shrink-0 rounded-xl overflow-hidden border-2 border-amber-300 bg-black/80 shadow-xl">
-          ${getPetImgHtml(legHit.petId, 'w-full h-full object-cover object-top', p.name)}
-        </div>
-        <div class="flex-1 space-y-2 text-left">
-          ${multiBadge}
-          <div class="text-xs font-bold uppercase tracking-wider text-amber-300">${legHit.isFakeout?'⚡ FAKEOUT • ':''}${tag}</div>
-          <div class="font-arpg text-2xl font-bold" style="color:${p.pal.accent}">${p.name}</div>
-          <div class="flex gap-1">${renderConstellationPips(legHit.constellation)}</div>
-          <div class="text-xs text-slate-200">${p.desc}</div>
-          <button data-action="show-all-gacha" class="mt-2 arpg-btn rounded-lg px-4 py-2 text-xs font-bold text-amber-200">📋 View All ${gachaAnim.results.length} Pulls</button>
-        </div>
-      </div>`;
-    return;
-  }
-  showAllGachaResults();
+  return `<article class="summon-card summon-${r.rarity}">
+    <div class="summon-art">${art}</div>
+    <div class="summon-label">${label}</div>
+    <strong>${name}</strong>
+    ${detail ? `<small>${detail}</small>` : ''}
+  </article>`;
 }
 
-export function skipGachaAnimation() {
-  if (gachaAnim.hasFakeout && !gachaAnim.fakeoutDone) {
-    gachaAnim.fakeoutDone = true;
-    audio.playGachaFakeout();
-  }
-  revealGachaCards(true);
-}
-
-export function closeGachaAnimation() {
-  gachaAnim.active = false;
-  if (gachaAnim.rafId && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(gachaAnim.rafId);
-  const overlay = document.getElementById('gachaAnimOverlay');
-  if (overlay) { overlay.classList.add('hidden'); overlay.classList.remove('gacha-shake'); }
+function renderLegendary(r) {
+  const pet = PACTSPIRITS[r.petId];
+  const [name, epithet] = pet.name.split(', ');
+  return `<article class="summon-hero" style="--spirit:${pet.pal.accent}" hidden>
+    <div class="summon-figure">
+      <div class="summon-halo"></div>
+      <img src="${getPetPortraitUrl(pet.id)}" data-pet-fallback="${pet.id}" alt="" />
+    </div>
+    <div class="summon-copy">
+      <div class="summon-kicker">${r.is5050Loss ? '50/50 Standard' : 'Featured'} · Legendary</div>
+      <h2 class="font-arpg">${name}</h2>
+      <div class="summon-epithet font-arpg">${epithet}</div>
+      <div class="summon-stars" aria-label="Five stars">${'<span>★</span>'.repeat(5)}</div>
+      <div class="summon-rank">${petResultLabel(r)} <div>${renderConstellationPips(r.constellation)}</div></div>
+      <p>${pet.desc}</p>
+    </div>
+  </article>`;
 }

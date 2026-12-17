@@ -1,7 +1,4 @@
-import { STAT_META } from '../data/statsMeta';
 import { PULL_TIMING as time, startPullAudio } from '../render/audio';
-import { getDisplaySlotName, ITEM_ICON_MAP, ITEM_SLOT_EMOJI } from '../state/items';
-import type { Item } from '../types';
 
 export let pullActive = false;
 
@@ -12,12 +9,6 @@ const palettes = {
   4: { core: '#fffbeb', glow: '#f59e0b', accent: '#ff5500', flare: 2 },
   5: { core: '#ffffff', glow: '#fde047', accent: '#e879f9', flare: 2.5 }
 };
-
-function pullTier(item: Item) {
-  // Chase uniques are the game's existing prismatic gold drops.
-  if (item.rarity === 'divine' || item.rarity === 'mythic' || (item.rarity === 'unique' && item.utier === 0)) return 5;
-  return item.rarity === 'unique' ? 4 : item.rarity === 'rare' ? 3 : 2;
-}
 
 type Point = { x: number; y: number };
 const tau = Math.PI * 2;
@@ -326,81 +317,41 @@ function createSky(canvas: HTMLCanvasElement, tier: number, fakeOut: boolean) {
   return { resize, draw };
 }
 
-const nameDelay = 0.32;
-const firstRow = nameDelay + 2 * time.stagger;
-
-function buildCard(item: Item) {
-  const palette = palettes[pullTier(item)];
-  const card = document.createElement('article');
-  card.className = 'pull-card';
-  card.style.setProperty('--glow', palette.glow);
-  card.style.setProperty('--accent', palette.accent);
-  card.innerHTML = `
-    <div class="pull-art"><img alt="" data-img-fallback="next"><span style="display:none"></span></div>
-    <div class="pull-slot"></div>
-    <h2 class="font-arpg"></h2>
-    <div class="pull-badge"></div>`;
-  card.querySelector('img').src = ITEM_ICON_MAP[item.slot] || ITEM_ICON_MAP.weapon;
-  card.querySelector('span').textContent = ITEM_SLOT_EMOJI[item.slot] || '✦';
-  card.querySelector('.pull-slot').textContent = `${getDisplaySlotName(item.slot)} · Level ${item.ilvl}`;
-  function line(node: Element, value: string, delay: number) {
-    node.textContent = value;
-    node.classList.add('pull-line');
-    (node as HTMLElement).style.animationDelay = delay + 's';
-  }
-  line(card.querySelector('h2'), item.name, nameDelay);
-  const label = item.utier != null ? `${item.rarity} · T${item.utier}` : item.rarity;
-  line(card.querySelector('.pull-badge'), label, nameDelay + time.stagger);
-  const stats = item.baseStat && item.mods
-    ? [item.baseStat, ...item.mods].map(mod => [mod.stat, mod.val])
-    : Object.entries(item.stats);
-  const rows = stats.map(([key, value]) => {
-    const meta = STAT_META[key];
-    return `${value > 0 ? '+' : ''}${value}${meta?.unit || ''} ${meta?.label || key}`;
-  });
-  if (item.affix) rows.push(item.affix);
-  rows.forEach((value, i) => {
-    const row = document.createElement('p');
-    if (value === item.affix) row.className = 'pull-special';
-    line(row, value, firstRow + i * time.stagger);
-    card.append(row);
-  });
-  return { card, rows: rows.length };
+interface PullReward {
+  rarity: string;
+  fakeOut?: boolean;
+  card: string;
+  spotlight?: string;
 }
 
-export function playPullAnimation(items: Item[], onComplete?: () => void) {
+export function playPullAnimation(rewards: PullReward[], onComplete?: () => void) {
   if (pullActive) return;
-  if (!items.length) { onComplete?.(); return; }
-  const tier = Math.max(...items.map(pullTier));
-  const fakeOut = tier >= 4 && Math.random() < 0.12;
+  if (!rewards.length) { onComplete?.(); return; }
   const dialog = document.createElement('dialog');
   dialog.className = 'pull-overlay';
-  dialog.setAttribute('aria-label', 'Vault rewards');
+  dialog.setAttribute('aria-label', 'Pactspirit summon');
+  // Load all portraits during the flight, keeping the results out of sight until the reveal.
   dialog.innerHTML = `
     <canvas aria-hidden="true"></canvas>
     <button type="button" class="pull-skip">Skip <kbd>Esc</kbd></button>
+    ${rewards.map(r => r.spotlight || '').join('')}
     <section hidden>
-      <h1 class="font-arpg">Vault opened</h1>
-      <div class="pull-scroll"><div class="pull-grid"></div></div>
-      <footer>Added to inventory</footer>
-    </section>`;
-  const button = dialog.querySelector('button');
-  const section = dialog.querySelector('section');
-  const grid = dialog.querySelector<HTMLElement>('.pull-grid');
-  if (items.length > 3) grid.classList.add('pull-many');
-  let rows = 0;
-  for (const item of items) {
-    const result = buildCard(item);
-    grid.append(result.card);
-    rows = Math.max(rows, result.rows);
-  }
+      <h1 class="font-arpg">Summon results</h1>
+      <div class="pull-scroll"><div class="pull-grid">${rewards.map(r => r.card).join('')}</div></div>
+    </section>
+    <button type="button" class="pull-next" hidden></button>`;
+  const skip = dialog.querySelector<HTMLButtonElement>('.pull-skip');
+  const next = dialog.querySelector<HTMLButtonElement>('.pull-next');
+  const summary = dialog.querySelector('section');
+  const heroes = dialog.querySelectorAll<HTMLElement>('.summon-hero');
+  const tier = heroes.length > 1 ? 5 : heroes.length ? 4 : rewards.some(r => r.rarity === 'epic') ? 3 : 2;
+  const fakeOut = rewards.some(r => r.fakeOut);
   const scene = createSky(dialog.querySelector('canvas'), tier, fakeOut);
-  const revealDuration = firstRow + (rows - 1) * time.stagger + 0.2;
-  let revealStart = time.reveal;
-  let frame: number, start: number, sound: ReturnType<typeof startPullAudio>;
-  let impacted = false, ready = false;
   const events = new AbortController();
   const { signal } = events;
+  let frame: number, start: number, sound: ReturnType<typeof startPullAudio>;
+  let phase: 'flight' | 'silhouette' | 'portrait' | 'results' = 'flight';
+  let index = 0, impacted = false, phaseStart = 0, waitUntil = 0;
 
   function stopSound() {
     sound?.stopPullAudio();
@@ -417,35 +368,69 @@ export function playPullAnimation(items: Item[], onComplete?: () => void) {
     onComplete?.();
   }
 
-  function allowDismiss() {
-    ready = true;
-    button.innerHTML = 'Continue <kbd>Esc</kbd>';
-    dialog.querySelector('footer').textContent = 'Added to inventory · Click to continue';
+  function showResults() {
+    phase = 'results';
+    if (heroes[index]) heroes[index].hidden = true;
+    summary.hidden = false;
+    skip.hidden = true;
+    next.textContent = 'Continue';
+    next.hidden = false;
+    sound?.reveal(Math.min(5, rewards.length), 0.1);
+  }
+
+  function showHero(t: number) {
+    phase = 'silhouette';
+    phaseStart = t;
+    waitUntil = t + 3;
+    heroes[index].hidden = false;
+    next.hidden = true;
   }
 
   function advance() {
-    if (ready) { dismiss(); return; }
+    if (phase === 'results') return dismiss();
+    if (phase !== 'portrait') return;
+    if (rewards.length === 1) return dismiss();
+    if (index + 1 === heroes.length) return showResults();
+    heroes[index++].hidden = true;
+    showHero((performance.now() - start) / 1000);
+  }
+
+  function skipAhead() {
+    if (phase === 'results' || (phase === 'portrait' && rewards.length === 1)) return dismiss();
     stopSound();
     dialog.classList.add('pull-skipped');
-    start = performance.now() - (time.reveal + revealDuration) * 1000;
-    impacted = true;
-    section.hidden = false;
-    allowDismiss();
+    start = performance.now() - time.reveal * 1000;
+    showResults();
   }
 
   function animate(now: number) {
     const t = Math.max(0, (now - start) / 1000);
-    if (!impacted && t >= time.flash) {
-      impacted = true;
-      sound?.impact();
-    }
     scene.draw(t);
-    if (section.hidden && t >= time.reveal) {
-      revealStart = t;
-      section.hidden = false;
-      sound?.reveal(rows, firstRow);
+    if (phase === 'flight') {
+      if (!impacted && t >= time.flash) {
+        impacted = true;
+        sound?.impact();
+      }
+      if (t >= time.reveal) {
+        if (heroes.length) showHero(t);
+        else showResults();
+      }
+    } else if (phase === 'silhouette') {
+      const hero = heroes[index];
+      // On a slow connection give the art its full silhouette beat once loaded.
+      if (!hero.querySelector('img').complete && t < waitUntil) {
+        phaseStart = t;
+      } else if (t - phaseStart >= 0.68) {
+        phase = 'portrait';
+        hero.classList.add('in-color');
+        sound?.summon();
+        skip.hidden = rewards.length === 1;
+        next.textContent = rewards.length === 1 ? 'Continue'
+          : index + 1 < heroes.length ? `Next Legendary · ${index + 1} / ${heroes.length}`
+          : `View all ${rewards.length} rewards`;
+        next.hidden = false;
+      }
     }
-    if (!ready && t >= revealStart + revealDuration) allowDismiss();
     frame = requestAnimationFrame(animate);
   }
 
@@ -455,21 +440,25 @@ export function playPullAnimation(items: Item[], onComplete?: () => void) {
   dialog.addEventListener('close', dismiss, { signal });
   dialog.addEventListener('click', event => {
     event.stopPropagation();
-    if (ready || button.contains(event.target as Node)) advance();
+    if (skip.contains(event.target as Node)) skipAhead();
+    else advance();
   });
-  dialog.addEventListener('cancel', event => { event.preventDefault(); advance(); });
+  dialog.addEventListener('cancel', event => { event.preventDefault(); skipAhead(); });
   window.addEventListener('keydown', event => {
     event.stopImmediatePropagation();
     if (event.code === 'Escape' || event.code === 'Space' || event.key === 'Enter') {
       event.preventDefault();
-      if (!event.repeat && (ready || event.code === 'Escape')) advance();
+      if (!event.repeat) {
+        if (event.code === 'Escape') skipAhead();
+        else advance();
+      }
     }
   }, { capture: true, signal });
   window.addEventListener('resize', scene.resize, { signal });
   try {
     sound = startPullAudio(tier, fakeOut);
   } catch (error) {
-    console.warn('Vault audio unavailable', error);
+    console.warn('Pactspirit audio unavailable', error);
   }
   start = performance.now();
   frame = requestAnimationFrame(animate);

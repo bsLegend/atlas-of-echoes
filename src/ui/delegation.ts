@@ -76,15 +76,12 @@ import {
 import { buyRitualOffer, deferRitualOffer, rerollRitualOffers } from './modals/ritualModal';
 import { buyExpeditionOffer, rerollExpeditionShop } from './modals/expeditionModal';
 import {
-  closeGachaAnimation,
   equipPet,
   getPetFallbackDataUrl,
   pullGacha,
   selectBannerPet,
   selectPactspiritLoadout,
   setGachaTab,
-  showAllGachaResults,
-  skipGachaAnimation,
   unequipPet,
 } from './modals/gachaModal';
 import { selectStatsSkill, setStatsTab } from './modals/statsModal';
@@ -285,9 +282,6 @@ export function initDelegation(): void {
       }
       case 'unequip-pet': unequipPet(el.dataset.kind || '', idx); break;
       case 'equip-pet': equipPet(id); break;
-      case 'show-all-gacha': showAllGachaResults(); break;
-      case 'skip-gacha': skipGachaAnimation(); break;
-      case 'close-gacha': closeGachaAnimation(); break;
       case 'set-stats-tab': setStatsTab(arg); break;
       case 'select-stats-skill': selectStatsSkill(id); break;
       case 'outlaw-tab': setOutlawTab(arg); break;

@@ -744,17 +744,6 @@
     </div>
   </div>
 
-  <!-- FULL-SCREEN GACHA SUMMONING ANIMATION OVERLAY -->
-  <div id="gachaAnimOverlay" class="fixed inset-0 z-[65] hidden bg-black/92 flex flex-col items-center justify-center p-4">
-    <canvas id="gachaCanvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
-    <div id="gachaAnimBanner" class="relative z-10 font-arpg font-bold text-2xl text-amber-200 tracking-widest mb-3 drop-shadow-lg"></div>
-    <div id="gachaRevealCard" class="relative z-10 max-w-3xl w-full flex flex-col items-center"></div>
-    <div class="relative z-10 flex gap-3 mt-4">
-      <button id="btnGachaSkip" data-action="skip-gacha" class="arpg-btn rounded-lg px-4 py-1.5 text-xs font-bold text-slate-300">⏩ Skip</button>
-      <button id="btnGachaDone" data-action="close-gacha" class="hidden arpg-btn rounded-lg px-5 py-2 text-xs font-bold text-amber-200 border-amber-400">✦ Continue</button>
-    </div>
-  </div>
-
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

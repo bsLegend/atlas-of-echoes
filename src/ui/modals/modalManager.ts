@@ -40,6 +40,7 @@ export function openModal(id) {
     }
   }
   toggleHudDrawer(null);
+  document.getElementById('ringEquipPicker')?.classList.add('hidden');
   runtime.modalOpen = id;
   document.getElementById('modalBackdrop').classList.remove('hidden');
   document.getElementById('modalBackdrop').classList.add('flex');
@@ -76,6 +77,7 @@ export function closeModal() {
   const drawer = document.getElementById('craftDrawer');
   if (drawer) drawer.classList.add('hidden');
   document.getElementById('masteryPicker')?.classList.add('hidden');
+  document.getElementById('ringEquipPicker')?.classList.add('hidden');
   document.getElementById('modalBackdrop').classList.add('hidden');
   document.getElementById('modalBackdrop').classList.remove('flex');
   document.getElementById('itemTooltip').classList.add('hidden');

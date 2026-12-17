@@ -43,7 +43,7 @@ import {
   selectHinekoraOrb,
   showHinekoraPreviewTooltip,
 } from './modals/crafting';
-import { equipItem, toggleItemLock, unequipItem } from './modals/invModal';
+import { closeRingEquipPicker, equipItem, toggleItemLock, unequipItem } from './modals/invModal';
 import { setCodexSlotFilter, setCodexTierFilter, showCodexUniqueTooltip } from './modals/codexModal';
 import { buyShopItem, buyVault, bulkSell, rollShopStock, sellItem, setVendorTab } from './modals/vendorModal';
 import {
@@ -199,6 +199,7 @@ export function initDelegation(): void {
       case 'craft-item': craftItem(arg); break;
       case 'request-vaal': requestVaalConfirm(); break;
       case 'equip-item': equipItem(idx, el.dataset.slot); break;
+      case 'close-ring-picker': closeRingEquipPicker(); break;
       case 'unequip-item': unequipItem(el.dataset.slot || ''); break;
       case 'toggle-item-lock': toggleItemLock(idx); break;
       case 'set-codex-tier': setCodexTierFilter(arg); break;

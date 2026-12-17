@@ -32,6 +32,8 @@ import { showLootBanner, toggleHudDrawer, triggerDivineAlert, updateHUD, useFlas
 
 import { getCraftTargetItem } from './modals/crafting';
 
+import { closeRingEquipPicker, isRingEquipPickerOpen } from './modals/invModal';
+
 import { renderMapModal } from './modals/mapModal';
 
 import { closeModal, openModal } from './modals/modalManager';
@@ -165,7 +167,10 @@ export function initInput() {
       return;
     }
     audio.init(); runtime.keys[e.code] = true;
-    if (e.code === 'Escape') { toggleHudDrawer(null); closeModal(); return; }
+    if (e.code === 'Escape') {
+      if (isRingEquipPickerOpen()) { closeRingEquipPicker(); return; }
+      toggleHudDrawer(null); closeModal(); return;
+    }
     if (e.code === 'Tab') { e.preventDefault(); runtime.tabMap = !runtime.tabMap; document.getElementById('minimapBox').classList.toggle('hidden', runtime.tabMap); return; }
     if (e.code === 'KeyC' && runtime.modalOpen === 'stats') { closeModal(); return; }
     if (e.code === 'KeyU' && runtime.modalOpen === 'codex') { closeModal(); return; }

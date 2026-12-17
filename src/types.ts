@@ -39,6 +39,8 @@ export interface Item {
   foreseeing?: Record<string, any> | null;
   legacies?: string[];
   eternityCaps?: Record<string, any>;
+  grantedAuraId?: string;
+  grantedAuraLvl?: number;
   [key: string]: any;
 }
 
@@ -256,6 +258,51 @@ export interface Enemy {
   burstLeft?: number;
   burstTimer?: number;
   burstAngle?: number;
+  ashBurn?: number;
+  ashBurnDps?: number;
+  _lastOverkill?: number;
+  prideTime?: number;
+  [key: string]: any;
+}
+
+export interface Projectile {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  dmg: number;
+  dmgMap?: Record<string, any> | null;
+  elem: string;
+  supps?: string[];
+  skillId?: string | null;
+  isTriggered?: boolean;
+  canCombo?: boolean;
+  color?: string;
+  life: number;
+  ignited?: boolean;
+  pierces?: number;
+  canReturn?: boolean;
+  returning?: boolean;
+  chains?: number;
+  fork?: boolean;
+  hitSet: Set<any>;
+  castId?: number;
+  isFrostbolt?: boolean;
+  isTornadoPrimary?: boolean;
+  isTornadoSecondary?: boolean;
+  isBallLightning?: boolean;
+  isFreezingPulse?: boolean;
+  isWinterOrbProj?: boolean;
+  isEtherealKnife?: boolean;
+  targetX?: number;
+  targetY?: number;
+  pulseTimer?: number;
+  pulseRadius?: number;
+  aoeRadius?: number;
+  hitRadius?: number;
+  falloffMin?: number;
+  maxDist?: number;
+  distTraveled?: number;
   [key: string]: any;
 }
 
@@ -355,7 +402,7 @@ export interface RuntimeState {
   player: Record<string, any>;
   enemies: Enemy[];
   totalMapMobs: number;
-  projectiles: any[];
+  projectiles: Projectile[];
   enemyProjs: any[];
   hazards: any[];
   effects: any[];
@@ -393,5 +440,19 @@ export interface RuntimeState {
   vaalConfirmPending: boolean;
   craftOpen: boolean;
   hinekoraSelectedOrb: string | null;
+  winterOrbStages?: number;
+  winterOrbTimer?: number;
+  winterOrbDecayTimer?: number;
+  winterOrbFireCd?: number;
+  winterOrbChannelTimer?: number;
+  winterOrbSupps?: string[];
+  winterOrbLvl?: number;
+  prideActiveTimer?: number;
+  prideLvl?: number;
+  prideAoeMult?: number;
+  consecratedZones?: Array<{ x: number; y: number; r: number; t: number; maxT: number }>;
+  zealotryGroundCd?: number;
+  _castSeq?: number;
+  _castHits?: Map<number, Map<any, number>>;
   [key: string]: any;
 }

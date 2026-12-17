@@ -2,6 +2,8 @@ import { TILE_SIZE } from '../data/constants';
 
 import { CURRENCIES } from '../data/currencies';
 
+import { SKILLS } from '../data/skills';
+
 import { inferEnemyDmgType } from '../data/statsMeta';
 
 import { createEmptyEternityBuffs } from '../data/uniques';
@@ -24,7 +26,7 @@ import { canvas, screenToWorld } from '../render/canvas';
 
 import { panTabMap } from '../render/minimap';
 
-import { getElemBaseDmg, getPlayerStats, scaleDmgMap } from '../state/stats';
+import { computeSkillDamageBreakdown, getElemBaseDmg, getPlayerStats, scaleDmgMap } from '../state/stats';
 
 import { runtime, state } from '../state/store';
 
@@ -43,7 +45,7 @@ export function update(dt) {
   const p = runtime.player, st = getPlayerStats();
   p.maxHp = st.maxHp; p.maxEs = st.maxEs; p.maxMp = st.maxMp; p.effectiveMaxMp = st.effectiveMaxMp;
   p.mp = Math.min(st.effectiveMaxMp, p.mp + (10 + p.maxMp*0.045 + (st.mpRegen||0) + (p.siphonBuffT>0?18:0))*dt);
-  const hpRegenRate = p.maxHp*0.015 + (st.hpRegen||0);
+  const hpRegenRate = p.maxHp * (0.015 + (st.lifeRegenPct || 0) / 100) + (st.hpRegen || 0);
   if (st.keystones.has('zealots_oath')) {
     if (p.maxEs > 0) p.es = Math.min(p.maxEs, p.es + (hpRegenRate + 8)*dt);
   } else if (!st.keystones.has('vaal_pact')) {
@@ -91,7 +93,28 @@ export function update(dt) {
   if (p.consecratedActive) {
     const cgHeal = p.maxHp * 0.06 * dt;
     if (st.keystones.has('zealots_oath') && p.maxEs > 0) p.es = Math.min(p.maxEs, p.es + cgHeal);
-    else p.hp = Math.min(p.maxHp, p.hp + cgHeal);
+    else if (!st.keystones.has('vaal_pact')) p.hp = Math.min(p.maxHp, p.hp + cgHeal);
+  }
+  if ((runtime.zealotryGroundCd || 0) > 0) runtime.zealotryGroundCd = Math.max(0, runtime.zealotryGroundCd - dt);
+  if (Array.isArray(runtime.consecratedZones) && runtime.consecratedZones.length) {
+    let inZealotryZone = false;
+    for (let zi = runtime.consecratedZones.length - 1; zi >= 0; zi--) {
+      const cz = runtime.consecratedZones[zi];
+      cz.t -= dt;
+      if (cz.t <= 0) {
+        runtime.consecratedZones.splice(zi, 1);
+      } else if (Math.hypot(p.x - cz.x, p.y - cz.y) <= cz.r) {
+        inZealotryZone = true;
+      }
+    }
+    if (inZealotryZone) {
+      const zHeal = p.maxHp * 0.04 * dt;
+      if (st.keystones.has('zealots_oath') && p.maxEs > 0) p.es = Math.min(p.maxEs, p.es + zHeal);
+      else if (!st.keystones.has('vaal_pact')) p.hp = Math.min(p.maxHp, p.hp + zHeal);
+    }
+  }
+  if ((runtime.prideActiveTimer || 0) > 0) {
+    runtime.prideActiveTimer = Math.max(0, runtime.prideActiveTimer - dt);
   }
   if (p.rfActive && runtime.mode === 'map') {
     const selfBurn = p.maxHp * 0.042 * (1 - Math.min(st.maxRes || 75, st.res) / 100) * dt;
@@ -230,9 +253,75 @@ export function update(dt) {
       p.rfTick = 0.25;
       const rfLvl = (state.unlockedSkills.righteous_fire || 1) + st.skillLvl;
       const rfRad = 195 * (1 + st.aoe / 100);
-      const rfDotMult = (1 + (st.dotMulti || 0) / 100) * (st.keystones.has('perfect_agony') ? st.critMulti/100 : 1);
+      const rfDotMult = (1 + (st.dotMulti || 0) / 100) * (1 + (st.moreDot || 0) / 100) * (st.keystones.has('perfect_agony') ? st.critMulti/100 : 1);
       const rfDps = Math.max(getElemBaseDmg(st, 'fire') * 1.4, (p.maxHp + p.maxEs) * (0.28 + rfLvl * 0.035)) * rfDotMult;
       hitEnemiesInRadius(p.x, p.y, rfRad, rfDps * 0.25, 'fire', [], 'righteous_fire', false, true);
+    }
+  }
+
+  // Winter Orb Channel Decay & Auto-Firing
+  if ((runtime.winterOrbChannelTimer || 0) > 0) {
+    runtime.winterOrbChannelTimer = Math.max(0, runtime.winterOrbChannelTimer - dt);
+  }
+  if ((runtime.winterOrbStages || 0) > 0 && (runtime.winterOrbTimer || 0) > 0) {
+    const woDurMult = 1 + (st.skillDurationPct || 0) / 100;
+    runtime.winterOrbTimer -= dt;
+    if (runtime.winterOrbTimer <= 0) {
+      runtime.winterOrbStages = 0;
+      runtime.winterOrbTimer = 0;
+    } else {
+      const isChan = (runtime.winterOrbChannelTimer || 0) > 0;
+      if (!isChan) {
+        runtime.winterOrbDecayTimer = (runtime.winterOrbDecayTimer ?? 0.8 * woDurMult) - dt;
+        if (runtime.winterOrbDecayTimer <= 0) {
+          runtime.winterOrbStages = Math.max(0, (runtime.winterOrbStages || 0) - 1);
+          runtime.winterOrbDecayTimer = 0.8 * woDurMult;
+        }
+      }
+      runtime.winterOrbFireCd = (runtime.winterOrbFireCd || 0) - dt;
+      if (runtime.winterOrbFireCd <= 0 && runtime.winterOrbStages > 0) {
+        const baseInt = (0.75 / (1 + runtime.winterOrbStages * 0.12)) / Math.max(0.5, st.spdMult || 1);
+        runtime.winterOrbFireCd = Math.max(0.08, isChan ? baseInt * 0.5 : baseInt);
+        let woTarget: any = null;
+        let bestDist = 520;
+        const nearList = findEnemiesNear(p.x, p.y, 520, 40);
+        for (const cand of nearList) {
+          const cd = Math.hypot(cand.x - p.x, cand.y - p.y);
+          if (cd < bestDist) { bestDist = cd; woTarget = cand; }
+        }
+        if (!woTarget && runtime.mode === 'hideout') {
+          const dummy = runtime.props.find(pr => pr.type === 'dummy');
+          if (dummy && Math.hypot(dummy.x - p.x, dummy.y - p.y) <= 520) {
+            woTarget = { id: 'dummy', x: dummy.x, y: dummy.y, isDummy: true };
+          }
+        }
+        if (woTarget) {
+          const woSupps = runtime.winterOrbSupps || [];
+          const woLvl = runtime.winterOrbLvl || ((state.unlockedSkills?.winter_orb || 1) + (st.skillLvl || 0));
+          const woBd = computeSkillDamageBreakdown('winter_orb', st, woSupps, woLvl);
+          const woSk = SKILLS.winter_orb;
+          const woAoeMult = Math.max(0.45, 1 + st.aoe / 100 + (woSupps.includes('aoe') ? 0.35 : 0) - (woSupps.includes('conc') ? 0.28 : 0));
+          const woCnt = 1 + st.extraProj + (woSupps.includes('gmp') ? 2 : 0);
+          const ox = p.x, oy = p.y - 20;
+          const baseAng = Math.atan2(woTarget.y - oy, woTarget.x - ox);
+          for (let wi = 0; wi < woCnt; wi++) {
+            const a = baseAng + (wi - (woCnt - 1) / 2) * 0.16;
+            runtime.projectiles.push({
+              x: ox, y: oy, vx: Math.cos(a) * woSk.speed, vy: Math.sin(a) * woSk.speed,
+              dmg: woBd.totalDmg, dmgMap: { ...woBd.dmgMap }, elem: woBd.dominantElem,
+              supps: woSupps, skillId: 'winter_orb', isTriggered: true, color: woSk.color,
+              life: woSk.range / woSk.speed, ignited: false,
+              isWinterOrbProj: true, targetId: woTarget.id, aoeRadius: Math.round(55 * woAoeMult),
+              pierces: woSupps.includes('pierce') ? 3 : 0,
+              canReturn: woSupps.includes('return_proj'), returning: false,
+              chains: (woSupps.includes('chain') ? 2 : 0) + (st.projChain || 0),
+              fork: woSupps.includes('fork') || (st.projFork || 0) > 0,
+              hitSet: new Set()
+            });
+          }
+          audio.playFrostCast();
+        }
+      }
     }
   }
 
@@ -240,7 +329,8 @@ export function update(dt) {
   const hovered = findEnemiesNear(runtime.mouse.wx, runtime.mouse.wy, 42, 4).find(e => e.isBoss || e.rarity==='rare' || e.rarity==='magic');
   if (hovered) runtime.targetEnemy = hovered;
 
-  const dotMult = (1 + (st.dotMulti || 0) / 100) * (st.keystones.has('perfect_agony') ? (st.critMulti/100) : 1) * (st.uniques.has('dyadian') ? 1.35 : 1);
+  const dotMult = (1 + (st.dotMulti || 0) / 100) * (1 + (st.moreDot || 0) / 100) * (st.keystones.has('perfect_agony') ? (st.critMulti/100) : 1) * (st.uniques.has('dyadian') ? 1.35 : 1);
+  const prideRad = 220 * (runtime.prideAoeMult || (1 + (st.aoe || 0) / 100));
   const activeRangeSq = 1150 * 1150;
   for (let i=runtime.enemies.length-1; i>=0; i--) {
     const e = runtime.enemies[i];
@@ -255,11 +345,29 @@ export function update(dt) {
     }
 
     if (e.burn > 0) { e.burn -= dt; e.hp -= getElemBaseDmg(st, 'fire')*0.45*dotMult*dt; }
+    if (e.ashBurn > 0) {
+      e.ashBurn -= dt;
+      let ashTick = (e.ashBurnDps || 0) * dotMult * dt;
+      if (e.mods?.some(m => m.id === 'elem_resistant')) ashTick *= 0.60;
+      if (e.expMods && e.expMods.length) {
+        for (const em of e.expMods) {
+          if (em.danger?.drElem === 'fire') ashTick *= (1 - (em.danger.drPct || 0.80));
+        }
+      }
+      e.hp -= ashTick;
+      if (e.ashBurn <= 0) { e.ashBurn = 0; e.ashBurnDps = 0; }
+    }
     if (e.poison > 0) { e.poison -= dt; e.hp -= getElemBaseDmg(st, 'chaos')*0.42*dotMult*dt; }
     if (e.chill > 0) e.chill -= dt;
     if (e.shock > 0) e.shock -= dt;
     if (e.hitFlash > 0) e.hitFlash -= dt;
-    if (e.hp <= 0) { killEnemy(e); if (runtime.enemies.length === 0) break; continue; }
+    if (e.hp <= 0) { e._lastOverkill = 0; killEnemy(e); if (runtime.enemies.length === 0) break; continue; }
+
+    if ((runtime.prideActiveTimer || 0) > 0 && dist <= prideRad) {
+      e.prideTime = Math.min(4.0, (e.prideTime || 0) + dt);
+    } else if ((e.prideTime || 0) > 0) {
+      e.prideTime = Math.max(0, e.prideTime - 2.0 * dt);
+    }
 
     // Rare & Abyssal Monster Active Mechanics
     let berserkMult = 1;
@@ -520,7 +628,17 @@ export function update(dt) {
     }
   }
 
-  // Update Player Projectiles (Pierce, Bounce, Frost Orb Shards, Returning Projectiles)
+  // Update Player Projectiles (Pierce, Bounce, Frost Orb Shards, Returning Projectiles, New Skill Mechanics)
+  const getCastHitMap = (castId: number) => {
+    if (!runtime._castHits) runtime._castHits = new Map();
+    if (runtime._castHits.size > 160) {
+      const oldestKey = runtime._castHits.keys().next().value;
+      if (oldestKey !== undefined) runtime._castHits.delete(oldestKey);
+    }
+    let m = runtime._castHits.get(castId);
+    if (!m) { m = new Map(); runtime._castHits.set(castId, m); }
+    return m;
+  };
   for (let i=runtime.projectiles.length-1; i>=0; i--) {
     const pr = runtime.projectiles[i];
     if (pr.returning) {
@@ -528,7 +646,29 @@ export function update(dt) {
       const rSpd = Math.max(420, Math.hypot(pr.vx, pr.vy));
       pr.vx = Math.cos(aRet) * rSpd;
       pr.vy = Math.sin(aRet) * rSpd;
+    } else if (pr.isWinterOrbProj && pr.targetId) {
+      let tPos: { x: number; y: number } | null = null;
+      if (pr.targetId === 'dummy' && runtime.mode === 'hideout') {
+        const dmy = runtime.props.find(x => x.type === 'dummy');
+        if (dmy) tPos = dmy;
+      } else {
+        const te = runtime.enemies.find(x => x.id === pr.targetId && !x.dead);
+        if (te) tPos = te;
+      }
+      if (tPos) {
+        const spd = Math.hypot(pr.vx, pr.vy) || 640;
+        const curA = Math.atan2(pr.vy, pr.vx);
+        const desA = Math.atan2(tPos.y - pr.y, tPos.x - pr.x);
+        let diff = desA - curA;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        const maxTurn = 6.5 * dt;
+        const nxtA = curA + Math.max(-maxTurn, Math.min(maxTurn, diff));
+        pr.vx = Math.cos(nxtA) * spd;
+        pr.vy = Math.sin(nxtA) * spd;
+      }
     }
+    const prevX = pr.x, prevY = pr.y;
     const nxtX = pr.x + pr.vx * dt, nxtY = pr.y + pr.vy * dt;
     if (!pr.returning && (pr.bounces || 0) > 0 && !isWalkable(nxtX, nxtY)) {
       if (!isWalkable(nxtX, pr.y)) pr.vx = -pr.vx;
@@ -537,6 +677,9 @@ export function update(dt) {
       pr.bounces--;
     } else {
       pr.x = nxtX; pr.y = nxtY;
+    }
+    if (pr.isFreezingPulse) {
+      pr.distTraveled = (pr.distTraveled || 0) + Math.hypot(pr.x - prevX, pr.y - prevY);
     }
     pr.life -= dt;
 
@@ -556,17 +699,47 @@ export function update(dt) {
     }
 
     const hitWall = !pr.returning && (pr.bounces || 0) <= 0 && !isWalkable(pr.x, pr.y);
+    const tornadoReached = pr.isTornadoPrimary && (
+      Math.hypot((pr.targetX ?? pr.x) - pr.x, (pr.targetY ?? pr.y) - pr.y) <= Math.max(18, Math.hypot(pr.vx, pr.vy) * dt * 1.15)
+    );
+    if (pr.isTornadoPrimary && (tornadoReached || pr.life <= 0 || hitWall)) {
+      const dx = hitWall ? pr.x : (pr.targetX ?? pr.x);
+      const dy = hitWall ? pr.y : (pr.targetY ?? pr.y);
+      const secCnt = pr.secondaryCount || 3;
+      const detCastId = (runtime._castSeq = (runtime._castSeq || 0) + 1);
+      const offset = Math.random() * Math.PI * 2;
+      for (let k = 0; k < secCnt; k++) {
+        const sa = offset + (k / secCnt) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
+        runtime.projectiles.push({
+          x: dx, y: dy, vx: Math.cos(sa) * 760, vy: Math.sin(sa) * 760,
+          dmg: pr.dmg, dmgMap: pr.dmgMap ? { ...pr.dmgMap } : null, elem: pr.elem,
+          supps: pr.supps || [], skillId: pr.skillId, isTriggered: pr.isTriggered,
+          color: pr.color, life: 0.48, ignited: pr.ignited,
+          isTornadoSecondary: true, castId: detCastId,
+          pierces: pr.secondaryPierces || 0, canReturn: !!pr.secondaryCanReturn, returning: false,
+          chains: pr.secondaryChains || 0, fork: !!pr.secondaryFork, hitSet: new Set()
+        });
+      }
+      runtime.effects.push({ type: 'tornado_vortex', x: dx, y: dy, r: 44, life: 0.24, maxLife: 0.24, color: '#e2e8f0' });
+      audio.playWindBurst();
+      runtime.projectiles.splice(i, 1); continue;
+    }
     if (pr.life <= 0 || hitWall) {
       if (pr.isOrb) {
         const orbR = pr.orbRadius || 150;
         runtime.effects.push({ type:'nova', x:pr.x, y:pr.y, r:orbR, life:0.28, maxLife:0.28, color:'#7dd3fc' });
         hitEnemiesInRadius(pr.x, pr.y, orbR, pr.dmg * 1.35, 'cold', pr.supps || [], pr.skillId, true, pr.isTriggered, scaleDmgMap(pr.dmgMap, 1.35));
         audio.playShatter();
+      } else if (pr.isWinterOrbProj) {
+        const woR = pr.aoeRadius || 55;
+        runtime.effects.push({ type:'nova', x:pr.x, y:pr.y, r:woR, life:0.20, maxLife:0.20, color:'#38bdf8' });
+        hitEnemiesInRadius(pr.x, pr.y, woR, pr.dmg, pr.elem, pr.supps || [], pr.skillId, true, pr.isTriggered, pr.dmgMap || null);
       }
       if (pr.canReturn && !pr.returning) {
         pr.returning = true;
         pr.canReturn = false;
         pr.hitSet = new Set();
+        if (pr.isEtherealKnife || pr.isTornadoSecondary || pr.isBallLightning) pr.castId = (runtime._castSeq = (runtime._castSeq || 0) + 1);
         pr.dmg *= 0.75;
         if (pr.dmgMap) pr.dmgMap = scaleDmgMap(pr.dmgMap, 0.75);
         pr.life = 0.75;
@@ -591,19 +764,105 @@ export function update(dt) {
         }
       }
     }
+
+    if (pr.isBallLightning) {
+      pr.pulseTimer = (pr.pulseTimer ?? 0) - dt;
+      if (pr.pulseTimer <= 0) {
+        pr.pulseTimer += 0.15;
+        const pRad = pr.pulseRadius || 105;
+        const cMap = getCastHitMap(pr.castId || 0);
+        const now = runtime.animTime || 0;
+        const targets = findEnemiesNear(pr.x, pr.y, pRad, 40);
+        let zapped = false;
+        for (const tEnemy of targets) {
+          const lastT = cMap.get(tEnemy.id) ?? -99;
+          if (now - lastT >= 0.145) {
+            cMap.set(tEnemy.id, now);
+            runtime.effects.push({ type: 'beam', x1: pr.x, y1: pr.y, x2: tEnemy.x, y2: tEnemy.y, life: 0.12, maxLife: 0.12, color: '#60a5fa' });
+            applyDamage(tEnemy, pr.dmg, pr.elem, pr.supps, pr.skillId, pr.canCombo !== false, pr.isTriggered, pr.dmgMap || null);
+            zapped = true;
+          }
+        }
+        if (runtime.mode === 'hideout') {
+          const dummy = runtime.props.find(x => x.type === 'dummy');
+          if (dummy && Math.hypot(dummy.x - pr.x, dummy.y - pr.y) <= pRad + 24) {
+            const lastT = cMap.get('dummy') ?? -99;
+            if (now - lastT >= 0.145) {
+              cMap.set('dummy', now);
+              runtime.effects.push({ type: 'beam', x1: pr.x, y1: pr.y, x2: dummy.x, y2: dummy.y, life: 0.12, maxLife: 0.12, color: '#60a5fa' });
+              applyDamage({ isDummy:true, x:dummy.x, y:dummy.y }, pr.dmg, pr.elem, pr.supps, pr.skillId, pr.canCombo !== false, pr.isTriggered, pr.dmgMap || null);
+              zapped = true;
+            }
+          }
+        }
+        if (zapped) audio.playLightning();
+      }
+      continue;
+    }
+
+    const applyProjImpact = (target: any, targetId: any) => {
+      if ((pr.isEtherealKnife || pr.isTornadoSecondary) && pr.castId) {
+        const cMap = getCastHitMap(pr.castId);
+        if (cMap.has(targetId)) return;
+        cMap.set(targetId, 1);
+      }
+      if (pr.isWinterOrbProj) {
+        const woR = pr.aoeRadius || 55;
+        runtime.effects.push({ type:'nova', x:pr.x, y:pr.y, r:woR, life:0.20, maxLife:0.20, color:'#38bdf8' });
+        hitEnemiesInRadius(pr.x, pr.y, woR, pr.dmg, pr.elem, pr.supps || [], pr.skillId, true, pr.isTriggered, pr.dmgMap || null);
+        return;
+      }
+      let hitDmg = pr.dmg;
+      let hitMap = pr.dmgMap || null;
+      if (pr.isFreezingPulse) {
+        const ratio = Math.max(0, Math.min(1, (pr.distTraveled || 0) / Math.max(1, pr.maxDist || 480)));
+        const falloff = 1 - (1 - (pr.falloffMin ?? 0.5)) * ratio;
+        hitDmg = pr.dmg * falloff;
+        hitMap = pr.dmgMap ? scaleDmgMap(pr.dmgMap, falloff) : null;
+        if (!target.isDummy && ratio < 0.35 && !pr.supps?.includes('brutality')) {
+          target.chill = Math.max(target.chill || 0, 4.5);
+        }
+      } else if (pr.isFrostbolt && !target.isDummy && !pr.supps?.includes('brutality')) {
+        target.chill = Math.max(target.chill || 0, 4.0);
+      }
+      applyDamage(target, hitDmg, pr.elem, pr.supps, pr.skillId, pr.canCombo !== false, pr.isTriggered, hitMap);
+    };
+
+    const hitR = pr.hitRadius || 26;
     if (runtime.mode === 'hideout') {
       const dummy = runtime.props.find(x => x.type === 'dummy');
-      if (dummy && !pr.hitSet.has('dummy') && Math.hypot(dummy.x-pr.x, dummy.y-pr.y) < 30) {
-        pr.hitSet.add('dummy'); applyDamage({ isDummy:true, x:dummy.x, y:dummy.y }, pr.dmg, pr.elem, pr.supps, pr.skillId, pr.canCombo !== false, pr.isTriggered, pr.dmgMap || null);
-        if ((pr.pierces || 0) > 0) { pr.pierces--; continue; }
-        if (pr.canReturn && !pr.returning) { pr.returning = true; pr.canReturn = false; pr.hitSet = new Set(); pr.dmg *= 0.75; if (pr.dmgMap) pr.dmgMap = scaleDmgMap(pr.dmgMap, 0.75); pr.life = 0.75; continue; }
-        runtime.projectiles.splice(i, 1); continue;
+      if (dummy && !pr.hitSet.has('dummy') && Math.hypot(dummy.x-pr.x, dummy.y-pr.y) < hitR + 4) {
+        pr.hitSet.add('dummy');
+        applyProjImpact({ isDummy:true, x:dummy.x, y:dummy.y }, 'dummy');
+        if ((pr.pierces || 0) > 0) {
+          pr.pierces--;
+          if (!pr.isFreezingPulse && !pr.isFrostbolt && !pr.isTornadoPrimary) continue;
+        } else {
+          if (pr.canReturn && !pr.returning) {
+            pr.returning = true; pr.canReturn = false; pr.hitSet = new Set();
+            if (pr.isEtherealKnife || pr.isTornadoSecondary) pr.castId = (runtime._castSeq = (runtime._castSeq || 0) + 1);
+            pr.dmg *= 0.75; if (pr.dmgMap) pr.dmgMap = scaleDmgMap(pr.dmgMap, 0.75); pr.life = 0.75; continue;
+          }
+          runtime.projectiles.splice(i, 1); continue;
+        }
       }
     }
-    const hit = findEnemiesNear(pr.x, pr.y, 26, 4).find(e => !pr.hitSet.has(e.id));
+
+    const isWidePierce = !!(pr.isFreezingPulse || pr.isFrostbolt || pr.isTornadoPrimary);
+    if (isWidePierce) {
+      const hits = findEnemiesNear(pr.x, pr.y, hitR, 24).filter(e => !pr.hitSet.has(e.id));
+      for (const h of hits) {
+        pr.hitSet.add(h.id);
+        applyProjImpact(h, h.id);
+        if ((pr.pierces || 0) > 0) pr.pierces--;
+      }
+      continue;
+    }
+
+    const hit = findEnemiesNear(pr.x, pr.y, hitR, 4).find(e => !pr.hitSet.has(e.id));
     if (hit) {
       pr.hitSet.add(hit.id);
-      applyDamage(hit, pr.dmg, pr.elem, pr.supps, pr.skillId, pr.canCombo !== false, pr.isTriggered, pr.dmgMap || null);
+      applyProjImpact(hit, hit.id);
       if ((pr.pierces || 0) > 0) { pr.pierces--; continue; }
       if (pr.chains > 0) {
         pr.chains--;
@@ -622,6 +881,7 @@ export function update(dt) {
         pr.returning = true;
         pr.canReturn = false;
         pr.hitSet = new Set([hit.id]);
+        if (pr.isEtherealKnife || pr.isTornadoSecondary) pr.castId = (runtime._castSeq = (runtime._castSeq || 0) + 1);
         pr.dmg *= 0.75;
         if (pr.dmgMap) pr.dmgMap = scaleDmgMap(pr.dmgMap, 0.75);
         pr.life = 0.75;
@@ -640,7 +900,7 @@ export function update(dt) {
       ef.tick -= dt;
       if (ef.tick <= 0) {
         ef.tick = 0.35;
-        const dotScale = 1 + (st.dotMulti || 0) / 100;
+        const dotScale = (1 + (st.dotMulti || 0) / 100) * (1 + (st.moreDot || 0) / 100);
         const podDmg = ef.dmg * dotScale;
         const podMap = ef.dmgMap ? scaleDmgMap(ef.dmgMap, dotScale) : null;
         findEnemiesNear(ef.x, ef.y, ef.r + 20, 40).forEach(e => {

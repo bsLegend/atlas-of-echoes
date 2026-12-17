@@ -1,6 +1,6 @@
 import { CURRENCIES } from '../data/currencies';
 
-import { DASH_SKILLS, SKILLS } from '../data/skills';
+import { AURAS, DASH_SKILLS, SKILLS } from '../data/skills';
 
 import { ELEM_LIST, ELEM_META, STAT_META } from '../data/statsMeta';
 
@@ -112,6 +112,28 @@ export function renderEternityModsHtml(it, isCodexPreview = false) {
       <div class="text-cyan-200">• <b>Eternal Shadow</b> (Max ${caps.shadow}): +0.5% AoE &amp; +0.6 Move Speed / stack</div>
       <div class="text-emerald-200">• <b>Eternal Guard</b> (Max ${caps.guard}): +0.4% Armor, Evasion, ES, Max Life &amp; Max Mana / stack</div>
       <div class="text-fuchsia-200 font-semibold">• <b>Eternal Reign</b> (50% Rare/Boss Kill → +${reignGain} stack, Max 10): +10% More Dmg &amp; +5% Size / stack</div>
+    </div>`;
+}
+
+export function renderLoneWalkerHtml(it, isCodexPreview = false) {
+  if (!it || it.fx !== 'lone_walkers_boots') return '';
+  if (isCodexPreview) {
+    return `<div class="poe-divider"></div>
+      <div class="space-y-0.5 bg-amber-950/25 border border-amber-500/40 rounded p-1.5 text-[10px]">
+        <div class="text-amber-300 font-bold">✦ Grants Lv. 20 Random Aura (0% Mana Reservation)</div>
+        <div class="text-slate-200">• Automatically active while equipped &amp; counts toward 4+ Active Auras.</div>
+        <div class="text-amber-200">• +1% Increased Aura Effect per 3% of Total Mana Reserved (up to +30%).</div>
+      </div>`;
+  }
+  normalizeItem(it);
+  const au = it.grantedAuraId ? AURAS[it.grantedAuraId] : null;
+  const lvl = it.grantedAuraLvl || 20;
+  const auraLabel = au ? `${au.icon} ${au.name}` : (it.grantedAuraId || 'Random Aura');
+  return `<div class="poe-divider"></div>
+    <div class="space-y-0.5 bg-amber-950/25 border border-amber-500/40 rounded p-1.5 text-[10px]">
+      <div class="text-amber-300 font-bold">✦ Grants Lv. ${lvl} ${auraLabel} (0% Mana Reservation)</div>
+      <div class="text-slate-200">• Automatically active while equipped &amp; counts toward 4+ Active Auras.</div>
+      <div class="text-amber-200">• +1% Increased Aura Effect per 3% of Total Mana Reserved (up to +30%).</div>
     </div>`;
 }
 
@@ -257,6 +279,7 @@ export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
       ${pendingBanner || ''}
       ${it.fx === 'mageblood' ? renderMagebloodLegacyHtml(it, isCodexPreview) : ''}
       ${it.fx === 'eternity' ? renderEternityModsHtml(it, isCodexPreview) : ''}
+      ${it.fx === 'lone_walkers_boots' ? renderLoneWalkerHtml(it, isCodexPreview) : ''}
       ${it.affix ? `<div class="poe-divider"></div><div class="text-orange-300 font-semibold text-[11px]">★ ${it.affix}</div>` : ''}
       ${it.foreseeing ? `<div class="poe-divider"></div><div class="text-fuchsia-300 font-bold uppercase tracking-wider text-[10.5px]">🔮 Foreseeing</div>` : ''}
       ${it.mirrored ? `<div class="poe-divider"></div><div class="text-sky-300 font-bold uppercase tracking-wider text-[10.5px]">🪞 Mirrored</div>` : ''}
@@ -345,7 +368,10 @@ export function computeSkillMetrics(skillId, customSupps = null) {
   const baseDmg = bd.totalDmg;
   const effectiveElem = bd.dominantElem;
 
-  const critChance = st.keystones.has('rt') ? 0 : Math.max(0, Math.min(98, st.crit + (supps.includes('crit') ? 6 : 0) + (supps.includes('inspiration') ? 3 : 0)));
+  const isSpellSkill = !!(sk.kind === 'spell' || sk.isSpell || sk.tags?.includes('spell'));
+  let rawCrit = st.crit + (sk.baseCritBonus || 0) + (supps.includes('crit') ? 6 : 0) + (supps.includes('inspiration') ? 3 : 0);
+  if (isSpellSkill && (st.spellCritPct || 0) > 0) rawCrit *= (1 + st.spellCritPct / 100);
+  const critChance = st.keystones.has('rt') ? 0 : Math.max(0, Math.min(98, rawCrit));
   const critMulti = st.keystones.has('eo') ? 100 : (st.critMulti + (supps.includes('crit') ? 30 : 0));
   const expectedCritFactor = 1 + (critChance / 100) * ((critMulti / 100) - 1);
   const dmgMin = Math.round(baseDmg * 0.9);
@@ -353,12 +379,23 @@ export function computeSkillMetrics(skillId, customSupps = null) {
   const avgHit = baseDmg * expectedCritFactor * (supps.includes('unleash') ? 1.65 : 1);
 
   let projCount = 1;
-  if (sk.type === 'proj' || sk.type === 'spark' || sk.type === 'orb') {
+  if (sk.type === 'ethereal_knives') {
+    const baseEk = Math.min(13, 9 + Math.floor(Math.max(0, skLvl - 1) / 4));
+    projCount = baseEk + st.extraProj + (supps.includes('gmp') ? 2 : 0);
+    if (supps.includes('nova')) projCount = Math.max(14, projCount + 5);
+  } else if (sk.type === 'tornado_shot') {
+    projCount = (sk.proj || 1) + st.extraProj + (supps.includes('gmp') ? 2 : 0);
+    if (supps.includes('nova')) projCount = Math.max(6, projCount + 4);
+  } else if (sk.type === 'proj' || sk.type === 'spark' || sk.type === 'orb' || sk.type === 'winter_orb' || sk.type === 'ball_lightning' || sk.type === 'freezing_pulse' || sk.type === 'frostbolt') {
     projCount = (sk.proj || 1) + st.extraProj + (supps.includes('gmp') ? 2 : 0);
     if (supps.includes('nova')) projCount = Math.max(8, projCount + 5);
   }
   const aoeMult = Math.max(0.45, 1 + st.aoe / 100 + (supps.includes('aoe') ? 0.35 : 0) - (supps.includes('conc') ? 0.28 : 0));
-  const aoeRadius = (sk.type === 'slam' || sk.type === 'aoe' || sk.type === 'nova' || sk.type === 'wall' || sk.type === 'flicker' || sk.type === 'god_hammer' || sk.type === 'consecrate' || sk.type === 'soul_scythe') ? Math.round((sk.type==='flicker' ? 78 : sk.range) * aoeMult) : 0;
+  const aoeRadius = (sk.type === 'slam' || sk.type === 'aoe' || sk.type === 'nova' || sk.type === 'wall' || sk.type === 'flicker' || sk.type === 'god_hammer' || sk.type === 'consecrate' || sk.type === 'soul_scythe' || sk.type === 'pride')
+    ? Math.round((sk.type==='flicker' ? 78 : sk.range) * aoeMult)
+    : sk.type === 'winter_orb' ? Math.round(55 * aoeMult)
+    : sk.type === 'ball_lightning' ? Math.round(105 * aoeMult)
+    : 0;
 
   const hasCoC = supps.includes('coc');
   const cocSpellId = (state.cocTriggers && state.cocTriggers[skillId]) || 'ice_nova';
@@ -373,10 +410,12 @@ export function computeSkillMetrics(skillId, customSupps = null) {
   const cocSpellAvgHit = cocSpellBase * (1 + (st.crit / 100) * ((critMulti / 100) - 1));
   const cocEstDps = cocProcsPerSec * cocSpellAvgHit;
 
+  const isProjSkill = sk.type === 'proj' || sk.type === 'tornado_shot' || sk.type === 'ball_lightning' || sk.type === 'freezing_pulse' || sk.type === 'frostbolt';
   const singleDps = avgHit * castsPerSec;
-  const totalDps = (sk.type === 'proj' ? singleDps * Math.min(projCount, 3) : singleDps) + cocEstDps;
+  const totalDps = (sk.type === 'pride' ? 0 : isProjSkill ? singleDps * Math.min(projCount, 3) : singleDps) + cocEstDps;
 
   const combos = [];
+  if (sk.id === 'frostbolt') combos.push('💠 Cast Ice Nova near active Frostbolts to detonate from up to 2 orbs!');
   if ((bd.dmgMap.fire || 0) > 0 || supps.includes('fire')) combos.push('🔥 Ignites foes; Flame Wall grants +40% Fire to passing projectiles');
   if ((bd.dmgMap.cold || 0) > 0 || (bd.dmgMap.phys || 0) > 0 || supps.includes('cold')) combos.push('❄️ Phys/Cold hits on Chilled foes trigger Shatter AoE');
   if ((bd.dmgMap.light || 0) > 0 || supps.includes('light')) combos.push('⚡ Lightning/Crits on Shocked foes trigger Overload chain arcs');
@@ -443,7 +482,7 @@ export function showSkillTooltip(e, sid) {
         <div class="flex justify-between"><span class="text-slate-400">Rate:</span><span class="text-cyan-200">${m.castsPerSec.toFixed(2)}/s</span></div>
         <div class="flex justify-between"><span class="text-slate-400">Cooldown:</span><span class="text-slate-200">${m.effectiveCd.toFixed(2)}s</span></div>
         <div class="flex justify-between"><span class="text-slate-400">Mana:</span><span class="text-blue-300">${m.manaCost}</span></div>
-        ${sk.type==='proj' ? `<div class="flex justify-between"><span class="text-slate-400">Projectiles:</span><span class="text-emerald-300">${m.projCount}</span></div>` : ''}
+        ${(sk.type==='proj' || sk.type==='ethereal_knives' || sk.type==='tornado_shot' || sk.type==='ball_lightning' || sk.type==='freezing_pulse' || sk.type==='frostbolt' || sk.type==='winter_orb') ? `<div class="flex justify-between"><span class="text-slate-400">Projectiles:</span><span class="text-emerald-300">${m.projCount}</span></div>` : ''}
         ${m.aoeRadius>0 ? `<div class="flex justify-between"><span class="text-slate-400">AoE Radius:</span><span class="text-amber-300">${m.aoeRadius}px</span></div>` : ''}
       </div>
       ${breakdownHtml}

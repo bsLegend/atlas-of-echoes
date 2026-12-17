@@ -409,19 +409,21 @@ export function renderSkillsModal() {
   if (auraEl) {
     auraEl.innerHTML = Object.values(AURAS).map(au => {
       const lvl = (state.unlockedAuras && state.unlockedAuras[au.id]) || 0;
-      const active = (state.activeAuras || []).includes(au.id);
-      const effRes = getEffectiveAuraRes(au, st.resEff);
-      const canToggle = lvl > 0 && (active || st.reservedMpPct + effRes <= 90);
-      return `<div class="bg-black/60 border rounded-xl p-2.5 flex flex-col justify-between ${active ? 'border-purple-400 shadow-lg bg-purple-950/20' : lvl ? 'border-slate-700' : 'border-slate-800/80'}">
+      const isGranted = st.grantedAuraId === au.id;
+      const effLvl = st.effectiveAuraLevels?.[au.id] || lvl;
+      const active = isGranted || (state.activeAuras || []).includes(au.id);
+      const effRes = isGranted ? 0 : getEffectiveAuraRes(au, st.resEff);
+      const canToggle = !isGranted && lvl > 0 && (active || st.reservedMpPct + effRes <= 90);
+      return `<div class="bg-black/60 border rounded-xl p-2.5 flex flex-col justify-between ${isGranted ? 'border-amber-400 shadow-lg bg-amber-950/20' : active ? 'border-purple-400 shadow-lg bg-purple-950/20' : lvl ? 'border-slate-700' : 'border-slate-800/80'}">
         <div>
           <div class="flex justify-between items-center text-xs font-bold">
             <span style="color:${au.color}">${au.icon} ${au.name}</span>
-            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-purple-950/70 text-purple-200">${effRes}% MP</span>
+            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded ${isGranted ? 'bg-amber-950/80 text-amber-200 border border-amber-400/50' : 'bg-purple-950/70 text-purple-200'}">${effRes}% MP</span>
           </div>
-          <div class="text-[10.5px] text-slate-300 my-1.5">${au.desc}${lvl ? ` <b class="text-cyan-300">(Lv.${lvl} • ${lvl>1?`+${(lvl-1)*10}% eff`:'Base'})</b>` : ''}</div>
+          <div class="text-[10.5px] text-slate-300 my-1.5">${au.desc}${effLvl ? ` <b class="text-cyan-300">(Lv.${effLvl} • ${effLvl>1?`+${(effLvl-1)*10}% eff`:'Base'})</b>` : ''}${isGranted ? ` <span class="text-amber-300 font-semibold">• 👢 Lone Walker</span>` : ''}</div>
         </div>
         <div class="flex gap-1.5 mt-1">
-          ${lvl > 0 ? `<button data-action="toggle-aura" data-id="${au.id}" ${canToggle?'':'disabled'} class="flex-1 arpg-btn rounded-lg py-1 text-[11px] font-bold ${active?'text-emerald-300 border-emerald-400':'text-slate-300'}">${active?'✓ ACTIVE':'OFF'}</button>` : ''}
+          ${isGranted ? `<span class="flex-1 text-center rounded-lg py-1 text-[11px] font-bold bg-amber-950/50 border border-amber-400/60 text-amber-200">👢 GRANTED ACTIVE</span>` : lvl > 0 ? `<button data-action="toggle-aura" data-id="${au.id}" ${canToggle?'':'disabled'} class="flex-1 arpg-btn rounded-lg py-1 text-[11px] font-bold ${active?'text-emerald-300 border-emerald-400':'text-slate-300'}">${active?'✓ ACTIVE':'OFF'}</button>` : ''}
           <button data-action="unlock-level-aura" data-id="${au.id}" ${(c.uncut_gem||0)<getSkillGemCost(lvl)?'disabled':''} class="flex-1 arpg-btn rounded-lg py-1 text-[11px] font-semibold text-cyan-300">${lvl?`⬆ Level (${getSkillGemCost(lvl)}💠)`:`✦ Unlock (${getSkillGemCost(0)}💠)`}</button>
         </div>
       </div>`;
@@ -515,7 +517,8 @@ export function unlockOrLevelAura(aid) {
   if (!state.unlockedAuras[aid]) {
     state.unlockedAuras[aid] = 1;
     const st = getPlayerStats();
-    if (st.reservedMpPct + getEffectiveAuraRes(AURAS[aid], st.resEff) <= 90) state.activeAuras.push(aid);
+    const resCost = st.grantedAuraId === aid ? 0 : getEffectiveAuraRes(AURAS[aid], st.resEff);
+    if (st.reservedMpPct + resCost <= 90) state.activeAuras.push(aid);
   } else {
     state.unlockedAuras[aid]++;
   }
@@ -533,7 +536,8 @@ export function toggleAura(aid) {
     audio.playAuraToggle(false);
   } else {
     const st = getPlayerStats();
-    if (st.reservedMpPct + getEffectiveAuraRes(AURAS[aid], st.resEff) > 90) return;
+    const resCost = st.grantedAuraId === aid ? 0 : getEffectiveAuraRes(AURAS[aid], st.resEff);
+    if (st.reservedMpPct + resCost > 90) return;
     state.activeAuras.push(aid);
     audio.playAuraToggle(true);
   }

@@ -20,7 +20,7 @@ import { showLootBanner, updateHUD } from '../hud';
 
 import { renderInvModal } from './invModal';
 
-import { hideTooltip, positionTooltip, renderEternityModsHtml, renderItemCardHtml, renderMagebloodLegacyHtml } from '../tooltip';
+import { hideTooltip, positionTooltip, renderEternityModsHtml, renderItemCardHtml, renderLoneWalkerHtml, renderMagebloodLegacyHtml } from '../tooltip';
 
 
 
@@ -216,6 +216,9 @@ export function applyOrbMutation(it, orb) {
       const imp = rollVaalImplicit(it.slot);
       if (it.implicits.length === 0) it.implicits.push(imp);
       else it.implicits[Math.floor(Math.random() * it.implicits.length)] = imp;
+      if (it.fx === 'lone_walkers_boots') {
+        it.grantedAuraLvl = Math.max(it.grantedAuraLvl || 20, 20 + Math.floor(Math.random() * 6));
+      }
       const meta = STAT_META[imp.stat];
       bannerText = `🔴 VAAL CORRUPTION: +${imp.val}${meta?.unit || ''} ${meta?.short || imp.stat}!`;
       bannerCls = 'text-red-300';
@@ -224,6 +227,9 @@ export function applyOrbMutation(it, orb) {
       bannerText = `🔴 VAAL CORRUPTION: ${it.name} was BRICKED and is now Unusable!`;
       bannerCls = 'text-rose-400';
     } else {
+      if (it.fx === 'lone_walkers_boots') {
+        it.grantedAuraLvl = Math.max(it.grantedAuraLvl || 20, 20 + Math.floor(Math.random() * 6));
+      }
       bannerText = `🔴 VAAL CORRUPTION: ${it.name} was Corrupted with no effect.`;
       bannerCls = 'text-slate-300';
     }
@@ -279,6 +285,8 @@ export function applyForeseenSnapshot(it, outcomeItem) {
   if (snap.legacies) it.legacies = snap.legacies;
   if (typeof snap.legacyDupPct === 'number') it.legacyDupPct = snap.legacyDupPct;
   if (snap.eternityCaps) it.eternityCaps = { ...snap.eternityCaps };
+  if (snap.grantedAuraId) it.grantedAuraId = snap.grantedAuraId;
+  if (typeof snap.grantedAuraLvl === 'number') it.grantedAuraLvl = snap.grantedAuraLvl;
 }
 
 export function craftItem(orb) {
@@ -529,7 +537,7 @@ export function renderCraftBench() {
     : '';
   let explicitListHtml = '';
   if (it.rarity === 'unique') {
-    explicitListHtml = Object.entries(it.stats || {}).slice(0, 5).map(([k,v]) => `<div>• ${v>0?'+':''}${v}${STAT_META[k]?.unit||''} ${STAT_META[k]?.label || k}</div>`).join('') + (it.fx === 'mageblood' ? renderMagebloodLegacyHtml(it) : '') + (it.fx === 'eternity' ? renderEternityModsHtml(it) : '');
+    explicitListHtml = Object.entries(it.stats || {}).slice(0, 5).map(([k,v]) => `<div>• ${v>0?'+':''}${v}${STAT_META[k]?.unit||''} ${STAT_META[k]?.label || k}</div>`).join('') + (it.fx === 'mageblood' ? renderMagebloodLegacyHtml(it) : '') + (it.fx === 'eternity' ? renderEternityModsHtml(it) : '') + (it.fx === 'lone_walkers_boots' ? renderLoneWalkerHtml(it) : '');
   } else {
     const modRows = (it.mods || []).map(m => {
       const isFrac = !!m.fractured;
@@ -598,7 +606,8 @@ export function renderCraftBench() {
       const explicitLines = outIt.rarity === 'unique'
         ? (Object.entries(outIt.stats || {}).filter(([, v]) => v).map(([k, v]) => `<div class="text-amber-200">• ${Number(v) > 0 ? '+' : ''}${v}${STAT_META[k]?.unit || ''} ${STAT_META[k]?.short || STAT_META[k]?.label || k}</div>`).join('') +
            (outIt.fx === 'mageblood' ? renderMagebloodLegacyHtml(outIt) : '') +
-           (outIt.fx === 'eternity' ? renderEternityModsHtml(outIt) : ''))
+           (outIt.fx === 'eternity' ? renderEternityModsHtml(outIt) : '') +
+           (outIt.fx === 'lone_walkers_boots' ? renderLoneWalkerHtml(outIt) : ''))
         : (outIt.mods || []).map(m => `<div class="${m.fractured?'text-amber-300 font-semibold':'text-sky-200'}">• +${m.val}${STAT_META[m.stat]?.unit||''} ${STAT_META[m.stat]?.short||m.stat}${m.fractured?' [Fractured]':''}</div>`).join('');
       const modLines = (outIt.implicits || []).map(imp => `<div class="text-red-300">• +${imp.val}${STAT_META[imp.stat]?.unit||''} ${STAT_META[imp.stat]?.short||imp.stat} (Implicit)</div>`).join('') + explicitLines;
       previewSummaryHtml = `

@@ -57,7 +57,21 @@ export const runtime: RuntimeState = {
   _volleySeq: 0,
   vaalConfirmPending: false,
   craftOpen: false,
-  hinekoraSelectedOrb: null
+  hinekoraSelectedOrb: null,
+  winterOrbStages: 0,
+  winterOrbTimer: 0,
+  winterOrbDecayTimer: 0,
+  winterOrbFireCd: 0,
+  winterOrbChannelTimer: 0,
+  winterOrbSupps: [],
+  winterOrbLvl: 1,
+  prideActiveTimer: 0,
+  prideLvl: 1,
+  prideAoeMult: 1,
+  consecratedZones: [],
+  zealotryGroundCd: 0,
+  _castSeq: 0,
+  _castHits: new Map()
 };
 
 export function createDefaultLeagueStats() {

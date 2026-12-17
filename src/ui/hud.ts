@@ -355,12 +355,28 @@ export function updateBarsHUD() {
   document.getElementById('flaskHpCharges').textContent = `${p.flasks.hp}/5`;
   document.getElementById('flaskMpCharges').textContent = `${p.flasks.mp}/5`;
 
-  // Buffs (Auras, Headhunter, Shrine, Elemental Overload)
+  // Buffs (Auras, Headhunter, Shrine, Elemental Overload, Winter Orb, Pride)
   const buffs = [];
-  (state.activeAuras || []).forEach(aid => {
+  (Array.from(st.activeAuras || []) as string[]).forEach(aid => {
     const au = AURAS[aid];
-    if (au) buffs.push(`<span class="px-1.5 py-0.5 rounded bg-purple-950/90 border border-purple-400/60 text-[10px] font-semibold" style="color:${au.color}">${au.icon} ${au.name}</span>`);
+    if (!au) return;
+    const isGranted = st.grantedAuraId === aid;
+    const effLvl = st.effectiveAuraLevels?.[aid] || 1;
+    const badgeCls = isGranted
+      ? 'bg-amber-950/90 border-amber-400/80'
+      : 'bg-purple-950/90 border-purple-400/60';
+    const titleAttr = isGranted ? `title="Granted Lv.${effLvl} by Lone Walker's Boots (0% Mana Reservation)"` : '';
+    buffs.push(`<span ${titleAttr} class="px-1.5 py-0.5 rounded border text-[10px] font-semibold ${badgeCls}" style="color:${au.color}">${isGranted ? '👢' : ''}${au.icon} ${au.name}${isGranted ? ` Lv.${effLvl}` : ''}</span>`);
   });
+  if ((runtime.winterOrbStages || 0) > 0 && (runtime.winterOrbTimer || 0) > 0) {
+    buffs.push(`<span class="px-2 py-0.5 rounded bg-sky-950/90 border border-sky-400 text-[10px] text-sky-200 font-bold">❄️ Winter Orb ${runtime.winterOrbStages}/10 (${Math.ceil(runtime.winterOrbTimer)}s)</span>`);
+  }
+  if ((runtime.prideActiveTimer || 0) > 0) {
+    buffs.push(`<span class="px-2 py-0.5 rounded bg-red-950/90 border border-red-400 text-[10px] text-red-200 font-bold">👑 Pride ${Math.ceil(runtime.prideActiveTimer)}s</span>`);
+  }
+  if (Array.isArray(runtime.consecratedZones) && runtime.consecratedZones.some(cz => Math.hypot(p.x - cz.x, p.y - cz.y) <= cz.r)) {
+    buffs.push(`<span class="px-2 py-0.5 rounded bg-yellow-950/90 border border-yellow-400 text-[10px] text-yellow-200 font-bold">✨ Consecrated (+4% Regen)</span>`);
+  }
   if (p.hhBuffs.length) {
     const hhTip = p.hhBuffs.map(b => `${b.name} (${Math.ceil(b.timer)}s)`).join(' • ');
     buffs.push(`<span title="${hhTip}" class="px-2 py-0.5 rounded bg-orange-950/90 border border-orange-400 text-[10px] text-orange-200 font-bold">💀 HH ${p.hhBuffs.length}/${RARE_MODS.length}</span>`);

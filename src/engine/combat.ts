@@ -67,6 +67,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     audio.playAuraToggle(p.rfActive);
     return;
   }
+  if (sk.type === 'pride' && opts.fromAuto && (runtime.prideActiveTimer || 0) > 0.5) return;
 
   let manaCost = isTriggered ? 0 : Math.max(0, Math.round((sk.mana + st.manaCost) * (st.keystones.has('twin_cast') ? 1.15 : 1) * (supps.includes('inspiration') ? 0.70 : 1)));
   if (!isTriggered && manaCost > 0) {
@@ -105,6 +106,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
   const elem = bd.dominantElem;
 
   const aoeMult = Math.max(0.45, 1 + st.aoe/100 + (supps.includes('aoe') ? 0.35 : 0) - (supps.includes('conc') ? 0.28 : 0));
+  const durMult = 1 + (st.skillDurationPct || 0) / 100;
 
   // Trinity Keystone: alternating skill elements grants +32% More Damage
   if (!isTriggered && elem) {
@@ -113,16 +115,36 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
   }
 
   if (sk.type === 'wall') {
-    runtime.effects.push({ type:'wall', x:tx, y:ty, ang:ang+Math.PI/2, len:165*aoeMult, life:5.5, maxLife:5.5, dmg:baseDmg*0.5, dmgMap:scaleDmgMap(dmgMap, 0.5), tick:0, color:'#f97316' });
+    runtime.effects.push({ type:'wall', x:tx, y:ty, ang:ang+Math.PI/2, len:165*aoeMult, life:5.5*durMult, maxLife:5.5*durMult, dmg:baseDmg*0.5, dmgMap:scaleDmgMap(dmgMap, 0.5), tick:0, color:'#f97316' });
     audio.playDash();
   } else if (sk.type === 'slam' || sk.type === 'aoe' || sk.type === 'nova') {
     const rad = sk.range * aoeMult;
-    const cx = triggerOrigin ? triggerOrigin.x : (sk.type==='slam' ? p.x+Math.cos(ang)*70 : (sk.id==='rain_of_arrows'||sk.id==='meteor' ? tx : p.x));
-    const cy = triggerOrigin ? triggerOrigin.y : (sk.type==='slam' ? p.y+Math.sin(ang)*70 : (sk.id==='rain_of_arrows'||sk.id==='meteor' ? ty : p.y));
-    runtime.effects.push({ type: sk.type, x: cx, y: cy, r: rad, life: 0.26, maxLife: 0.26, color: sk.color });
-    if (sk.type === 'slam' || sk.id === 'meteor') { runtime.cam.shake = Math.max(runtime.cam.shake, 5); audio.playSlam(); }
-    else audio.playBow();
-    hitEnemiesInRadius(cx, cy, rad, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap);
+    if (sk.id === 'ice_nova') {
+      const fbs = runtime.projectiles
+        .filter(pr => pr.isFrostbolt && Math.hypot(pr.x - tx, pr.y - ty) <= 500)
+        .sort((a, b) => Math.hypot(a.x - tx, a.y - ty) - Math.hypot(b.x - tx, b.y - ty))
+        .slice(0, 2);
+      if (fbs.length > 0) {
+        audio.playShatter();
+        fbs.forEach(fb => {
+          runtime.effects.push({ type: 'nova', x: fb.x, y: fb.y, r: rad, life: 0.26, maxLife: 0.26, color: sk.color });
+          hitEnemiesInRadius(fb.x, fb.y, rad, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap);
+        });
+      } else {
+        const cx = triggerOrigin ? triggerOrigin.x : p.x;
+        const cy = triggerOrigin ? triggerOrigin.y : p.y;
+        runtime.effects.push({ type: sk.type, x: cx, y: cy, r: rad, life: 0.26, maxLife: 0.26, color: sk.color });
+        audio.playBow();
+        hitEnemiesInRadius(cx, cy, rad, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap);
+      }
+    } else {
+      const cx = triggerOrigin ? triggerOrigin.x : (sk.type==='slam' ? p.x+Math.cos(ang)*70 : (sk.id==='rain_of_arrows'||sk.id==='meteor' ? tx : p.x));
+      const cy = triggerOrigin ? triggerOrigin.y : (sk.type==='slam' ? p.y+Math.sin(ang)*70 : (sk.id==='rain_of_arrows'||sk.id==='meteor' ? ty : p.y));
+      runtime.effects.push({ type: sk.type, x: cx, y: cy, r: rad, life: 0.26, maxLife: 0.26, color: sk.color });
+      if (sk.type === 'slam' || sk.id === 'meteor') { runtime.cam.shake = Math.max(runtime.cam.shake, 5); audio.playSlam(); }
+      else audio.playBow();
+      hitEnemiesInRadius(cx, cy, rad, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap);
+    }
   } else if (sk.type === 'siphon') {
     const rad = sk.range * aoeMult;
     runtime.effects.push({ type:'siphon', x:p.x, y:p.y, r:rad, life:0.34, maxLife:0.34, color:sk.color });
@@ -169,7 +191,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
       const dist = k === 0 ? 18 : (44 + (k % 3) * 20);
       runtime.effects.push({
         type:'toxic_pod', x: tx + Math.cos(pAng)*dist, y: ty + Math.sin(pAng)*dist,
-        r: podR, life: 3.6, maxLife: 3.6, tick: 0.02, dmg: baseDmg * 0.55, dmgMap: podMap, elem, color: sk.color, supps, skillId
+        r: podR, life: 3.6*durMult, maxLife: 3.6*durMult, tick: 0.02, dmg: baseDmg * 0.55, dmgMap: podMap, elem, color: sk.color, supps, skillId
       });
     }
     audio.playBow();
@@ -221,7 +243,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     const cx = triggerOrigin ? triggerOrigin.x : (p.x + Math.cos(ang)*55);
     const cy = triggerOrigin ? triggerOrigin.y : (p.y + Math.sin(ang)*55);
     runtime.effects.push({ type:'slam', x:cx, y:cy, r:rad, life:0.28, maxLife:0.28, color:sk.color });
-    runtime.effects.push({ type:'consecrated', x:cx, y:cy, r:Math.round(175 * aoeMult), life:4.0, maxLife:4.0, color:'#fcd34d' });
+    runtime.effects.push({ type:'consecrated', x:cx, y:cy, r:Math.round(175 * aoeMult), life:4.0*durMult, maxLife:4.0*durMult, color:'#fcd34d' });
     runtime.cam.shake = Math.max(runtime.cam.shake, 4);
     audio.playSlam();
     hitEnemiesInRadius(cx, cy, rad, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap);
@@ -281,6 +303,132 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
       });
     }
     audio.playBow();
+  } else if (sk.type === 'ethereal_knives') {
+    const baseProj = Math.min(13, 9 + Math.floor(Math.max(0, skLvl - 1) / 4));
+    let count = baseProj + st.extraProj + (supps.includes('gmp') ? 2 : 0);
+    const isNova = supps.includes('nova');
+    if (isNova) count = Math.max(14, count + 5);
+    const cone = (70 * Math.PI) / 180;
+    const castId = (runtime._castSeq = (runtime._castSeq || 0) + 1);
+    for (let i = 0; i < count; i++) {
+      const a = isNova
+        ? (i / count) * Math.PI * 2
+        : ang + (count > 1 ? ((i / (count - 1)) - 0.5) * cone : 0);
+      runtime.projectiles.push({
+        x: ox, y: oy, vx: Math.cos(a) * sk.speed, vy: Math.sin(a) * sk.speed,
+        dmg: baseDmg, dmgMap: { ...dmgMap }, elem, supps, skillId, isTriggered, color: sk.color,
+        life: sk.range / sk.speed, ignited: false, isEtherealKnife: true, castId,
+        pierces: supps.includes('pierce') ? 3 : 0,
+        canReturn: supps.includes('return_proj'), returning: false,
+        chains: (supps.includes('chain') ? 2 : 0) + (st.projChain || 0),
+        fork: supps.includes('fork') || (st.projFork || 0) > 0,
+        hitSet: new Set()
+      });
+    }
+    audio.playKnifeFan();
+  } else if (sk.type === 'winter_orb') {
+    const bonusStages = (!isTriggered && !opts.fromUnleash && supps.includes('unleash') && (p.unleashSeals || 0) > 0) ? p.unleashSeals : 0;
+    if (bonusStages > 0) {
+      p.unleashSeals = 0;
+      p.unleashCd = 1.0;
+    }
+    runtime.winterOrbStages = Math.min(10, (runtime.winterOrbStages || 0) + 1 + bonusStages);
+    runtime.winterOrbTimer = 5.0 * durMult;
+    runtime.winterOrbDecayTimer = 0.8 * durMult;
+    runtime.winterOrbChannelTimer = Math.max(runtime.winterOrbChannelTimer || 0, Math.max(0.32, (sk.cd / st.spdMult) * 1.6));
+    runtime.winterOrbSupps = [...supps];
+    runtime.winterOrbLvl = skLvl;
+    audio.playFrostCast();
+    return;
+  } else if (sk.type === 'tornado_shot') {
+    let count = (sk.proj || 1) + st.extraProj + (supps.includes('gmp') ? 2 : 0);
+    const isNova = supps.includes('nova');
+    if (isNova) count = Math.max(6, count + 4);
+    const spread = isNova ? Math.PI * 2 : 0.14;
+    const rawDist = Math.hypot(tx - ox, ty - oy);
+    const targetDist = Math.max(40, Math.min(520, rawDist));
+    const secondaryCount = 3 + (skLvl >= 10 ? 1 : 0) + (skLvl >= 20 ? 1 : 0);
+    for (let i = 0; i < count; i++) {
+      const a = isNova ? (i / count) * Math.PI * 2 : ang + (i - (count - 1) / 2) * spread;
+      const ptx = ox + Math.cos(a) * targetDist;
+      const pty = oy + Math.sin(a) * targetDist;
+      runtime.projectiles.push({
+        x: ox, y: oy, vx: Math.cos(a) * sk.speed, vy: Math.sin(a) * sk.speed,
+        dmg: baseDmg, dmgMap: { ...dmgMap }, elem, supps, skillId, isTriggered, color: sk.color,
+        life: Math.max(0.08, targetDist / sk.speed) + 0.08, ignited: false,
+        isTornadoPrimary: true, targetX: ptx, targetY: pty, secondaryCount,
+        pierces: 9999, canReturn: false,
+        secondaryCanReturn: supps.includes('return_proj'),
+        secondaryPierces: supps.includes('pierce') ? 3 : 0,
+        secondaryChains: (supps.includes('chain') ? 2 : 0) + (st.projChain || 0),
+        secondaryFork: supps.includes('fork') || (st.projFork || 0) > 0,
+        chains: 0, fork: false, hitSet: new Set()
+      });
+    }
+    audio.playBow();
+  } else if (sk.type === 'ball_lightning') {
+    let count = (sk.proj || 1) + st.extraProj + (supps.includes('gmp') ? 2 : 0);
+    const isNova = supps.includes('nova');
+    if (isNova) count = Math.max(8, count + 5);
+    const spread = isNova ? Math.PI * 2 : 0.22;
+    const castId = (runtime._castSeq = (runtime._castSeq || 0) + 1);
+    const pulseRad = Math.round(105 * aoeMult);
+    for (let i = 0; i < count; i++) {
+      const a = isNova ? (i / count) * Math.PI * 2 : ang + (i - (count - 1) / 2) * spread;
+      runtime.projectiles.push({
+        x: ox, y: oy, vx: Math.cos(a) * sk.speed, vy: Math.sin(a) * sk.speed,
+        dmg: baseDmg, dmgMap: { ...dmgMap }, elem, supps, skillId, isTriggered, color: sk.color,
+        life: sk.range / sk.speed, ignited: false,
+        isBallLightning: true, castId, pulseTimer: 0.02, pulseRadius: pulseRad,
+        pierces: 9999, canReturn: supps.includes('return_proj'), returning: false,
+        chains: 0, fork: false, hitSet: new Set()
+      });
+    }
+    audio.playLightning();
+  } else if (sk.type === 'freezing_pulse') {
+    let count = (sk.proj || 1) + st.extraProj + (supps.includes('gmp') ? 2 : 0);
+    const isNova = supps.includes('nova');
+    if (isNova) count = Math.max(8, count + 5);
+    const spread = isNova ? Math.PI * 2 : 0.16;
+    for (let i = 0; i < count; i++) {
+      const a = isNova ? (i / count) * Math.PI * 2 : ang + (i - (count - 1) / 2) * spread;
+      runtime.projectiles.push({
+        x: ox, y: oy, vx: Math.cos(a) * sk.speed, vy: Math.sin(a) * sk.speed,
+        dmg: baseDmg, dmgMap: { ...dmgMap }, elem, supps, skillId, isTriggered, color: sk.color,
+        life: sk.range / sk.speed, ignited: false,
+        isFreezingPulse: true, hitRadius: 36, maxDist: sk.range, distTraveled: 0, falloffMin: 0.5,
+        pierces: 9999, canReturn: supps.includes('return_proj'), returning: false,
+        chains: 0, fork: false, hitSet: new Set()
+      });
+    }
+    audio.playFrostCast();
+  } else if (sk.type === 'frostbolt') {
+    let count = (sk.proj || 1) + st.extraProj + (supps.includes('gmp') ? 2 : 0);
+    const isNova = supps.includes('nova');
+    if (isNova) count = Math.max(8, count + 5);
+    const spread = isNova ? Math.PI * 2 : 0.20;
+    for (let i = 0; i < count; i++) {
+      const a = isNova ? (i / count) * Math.PI * 2 : ang + (i - (count - 1) / 2) * spread;
+      runtime.projectiles.push({
+        x: ox, y: oy, vx: Math.cos(a) * sk.speed, vy: Math.sin(a) * sk.speed,
+        dmg: baseDmg, dmgMap: { ...dmgMap }, elem, supps, skillId, isTriggered, color: sk.color,
+        life: sk.range / sk.speed, ignited: false,
+        isFrostbolt: true, hitRadius: 26,
+        pierces: 9999, canReturn: supps.includes('return_proj'), returning: false,
+        chains: 0, fork: false, hitSet: new Set()
+      });
+    }
+    audio.playFrostCast();
+  } else if (sk.type === 'pride') {
+    if (!isTriggered) runtime.skillCds[skillId] = Math.max(1.0, sk.cd / st.cdrMult);
+    runtime.prideActiveTimer = 8.0 * durMult;
+    runtime.prideLvl = skLvl;
+    runtime.prideAoeMult = aoeMult;
+    const rad = Math.round(220 * aoeMult);
+    runtime.effects.push({ type:'nova', x:p.x, y:p.y, r:rad, life:0.32, maxLife:0.32, color:'#dc2626' });
+    spawnFloater(p.x, p.y - 42, '👑 PRIDE ACTIVE', '#f87171', true);
+    audio.playPrideCast();
+    return;
   } else {
     // Projectile Skills
     let count = (sk.proj || 1) + st.extraProj + (supps.includes('gmp') ? 2 : 0);
@@ -407,8 +555,15 @@ export function gainCharge(type, count = 1) {
 export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCombo=false, isTriggered=false, dmgMap=null) {
   if (!e || e.dead || (e.inStasis && e.brokenOut)) return;
   const st = getPlayerStats();
+  const srcSk = sourceSkillId ? SKILLS[sourceSkillId] : null;
+  const isSpellHit = !!(srcSk && (srcSk.kind === 'spell' || srcSk.isSpell || srcSk.tags?.includes('spell')));
   const fullHpBonus = (st.masteryFlags?.has('crit_full_hp') && !e.isDummy && e.maxHp > 0 && e.hp >= e.maxHp * 0.80) ? 12 : 0;
-  const critChance = st.crit + fullHpBonus + (supps.includes('crit') ? 6 : 0) + (supps.includes('inspiration') ? 3 : 0) + (supps.includes('pcoc') ? 10 : 0);
+  let rawCrit = st.crit + (srcSk?.baseCritBonus || 0) + fullHpBonus + (supps.includes('crit') ? 6 : 0) + (supps.includes('inspiration') ? 3 : 0) + (supps.includes('pcoc') ? 10 : 0);
+  if (isSpellHit && (st.spellCritPct || 0) > 0) rawCrit *= (1 + st.spellCritPct / 100);
+  if (!e.isDummy && Array.isArray(runtime.consecratedZones) && runtime.consecratedZones.some(cz => Math.hypot(e.x - cz.x, e.y - cz.y) <= cz.r)) {
+    rawCrit *= 1.15;
+  }
+  const critChance = st.keystones.has('rt') ? 0 : Math.max(0, Math.min(98, rawCrit));
   const critMulti = (st.critMulti + (supps.includes('crit') ? 30 : 0)) / 100
     + ((e.shock > 0 && st.masteryFlags?.has('light_shock_crit')) ? 0.25 : 0)
     + (((e.isBoss || e.rarity === 'rare') && st.masteryFlags?.has('crit_vs_boss')) ? 0.45 : 0);
@@ -444,6 +599,13 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   }
 
   let dmg = 0;
+  let pridePhysMult = 1;
+  if (!e.isDummy && !e.inStasis && (e.prideTime || 0) > 0) {
+    const pLvl = runtime.prideLvl || ((state.unlockedSkills?.pride || 1) + (st.skillLvl || 0));
+    const initMult = Math.min(0.25, 0.15 + Math.max(0, pLvl - 1) * 0.005);
+    const maxMult = Math.min(0.50, 0.30 + Math.max(0, pLvl - 1) * 0.010);
+    pridePhysMult = 1 + initMult + (maxMult - initMult) * Math.min(1, e.prideTime / 4.0);
+  }
   const invertElem = !!(st.masteryFlags?.has('elem_invert') && Math.random() < 0.25);
   if (dmgMap) {
     const modArmored = !!(e.mods && e.mods.some(m=>m.id==='armored')) && !st.masteryFlags?.has('phys_ignore_arm');
@@ -461,6 +623,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
       if (comp <= 0) continue;
       preMitSum += comp;
       let cDmg = comp * hitMult;
+      if (k === 'phys') cDmg *= pridePhysMult;
       if (k === 'phys' && modArmored) cDmg *= 0.6;
       if ((k === 'fire' || k === 'cold' || k === 'light') && modElemRes) cDmg *= 0.60;
       if (k === 'light' && modStorm) cDmg *= 0.65;
@@ -476,6 +639,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
     if (e.expMods && e.expMods.length && preMitSum > 0) dmg = Math.max(1, dmg);
   } else {
     dmg = rawDmg * hitMult;
+    if (elem === 'phys') dmg *= pridePhysMult;
     if (e.mods && e.mods.some(m=>m.id==='armored') && elem==='phys' && !st.masteryFlags?.has('phys_ignore_arm')) dmg *= 0.6;
     if (e.expMods && e.expMods.length) {
       const effElem = elem === 'poison' ? 'chaos' : elem;
@@ -519,15 +683,28 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   const hasChaos = dmgMap ? (dmgMap.chaos || 0) > 0 : (elem === 'chaos' || elem === 'poison');
 
   // Apply Ailments (Brutality cannot inflict Elemental ailments)
+  const ailDurMult = 1 + (st.skillDurationPct || 0) / 100;
   if (!supps.includes('brutality')) {
-    if (hasFire || supps.includes('fire')) e.burn = 3.5;
-    if (hasCold || supps.includes('cold')) e.chill = 3.5;
-    if (hasLight || supps.includes('light') || (hasPhys && st.uniques.has('starforge'))) e.shock = 3.5;
+    if (hasFire || supps.includes('fire')) e.burn = Math.max(e.burn || 0, 3.5 * ailDurMult);
+    if (hasCold || supps.includes('cold')) e.chill = Math.max(e.chill || 0, 3.5);
+    if (hasLight || supps.includes('light') || (hasPhys && st.uniques.has('starforge'))) e.shock = Math.max(e.shock || 0, 3.5);
   }
-  if (hasChaos || supps.includes('poison') || st.uniques.has('arakaali_fang') || st.uniques.has('original_sin') || st.masteryFlags?.has('chaos_more_14')) e.poison = Math.max(e.poison, 4.5);
+  if (hasChaos || supps.includes('poison') || st.uniques.has('arakaali_fang') || st.uniques.has('original_sin') || st.masteryFlags?.has('chaos_more_14')) e.poison = Math.max(e.poison || 0, 4.5 * ailDurMult);
   if (st.uniques.has('asenaths')) e.chill = Math.max(e.chill, 2.5);
   if (st.uniques.has('thunderfist') && Math.random() < 0.35) e.shock = Math.max(e.shock, 3.0);
   if (st.uniques.has('call_brother') && Math.random() < 0.40) { e.chill = Math.max(e.chill, 3.0); e.shock = Math.max(e.shock, 3.0); }
+
+  // Zealotry Consecrated Ground Proc on Spell Hit vs Rare or Boss (3s ICD)
+  if (st.activeAuras.has('zealotry') && isSpellHit && !e.isDummy && !e.inStasis && (e.rarity === 'rare' || e.isBoss || e.isLeagueBoss) && (runtime.zealotryGroundCd || 0) <= 0) {
+    const procChance = (e.isBoss || e.isLeagueBoss) ? 0.25 : 0.10;
+    if (Math.random() < procChance) {
+      runtime.zealotryGroundCd = 3.0;
+      const zDur = 4.0 * ailDurMult;
+      const zRad = Math.round(90 * (1 + (st.aoe || 0) / 100));
+      if (!Array.isArray(runtime.consecratedZones)) runtime.consecratedZones = [];
+      runtime.consecratedZones.push({ x: e.x, y: e.y, r: zRad, t: zDur, maxT: zDur });
+    }
+  }
 
   // CAST ON CRIT TRIGGER (Zero infinite recursion: !isTriggered)
   if (isCrit && !isTriggered && sourceSkillId && supps.includes('coc')) {
@@ -630,8 +807,14 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   if (e.es > 0) {
     const abs = Math.min(e.es, dmg); e.es -= abs; dmg -= abs;
   }
+  const remHp = Math.max(0, e.hp);
   e.hp -= dmg; e.hitFlash = 0.10;
-  if (supps.includes('cull') && e.hp > 0 && e.hp < e.maxHp * 0.15) e.hp = 0;
+  let culled = false;
+  if (supps.includes('cull') && e.hp > 0 && e.hp < e.maxHp * 0.15) {
+    e.hp = 0;
+    culled = true;
+  }
+  e._lastOverkill = culled ? 0 : (e.hp <= 0 ? Math.max(0, dmg - remHp) : 0);
 
   // Life Leech (Instant with Vaal Pact or Atziri's Acuity)
   const leechPct = st.leech + (supps.includes('leech') ? 7 : 0);
@@ -755,7 +938,7 @@ export function killEnemy(e) {
     }
   }
 
-  // Passive Herald Procs (Herald of Ice / Herald of Thunder)
+  // Passive Herald Procs (Herald of Ice / Herald of Thunder / Herald of Ash)
   if (st.activeAuras.has('herald_ice') && e.chill > 0 && !e.isHeraldProc) {
     runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:110, life:0.24, maxLife:0.24, color:'#38bdf8' });
     hitEnemiesInRadius(e.x, e.y, 110, getElemBaseDmg(st, 'cold') * 1.15, 'cold', [], null, false, true);
@@ -766,6 +949,22 @@ export function killEnemy(e) {
       runtime.effects.push({ type:'beam', x1:e.x, y1:e.y, x2:nxt.x, y2:nxt.y, life:0.20, maxLife:0.20, color:'#fde047' });
       applyDamage(nxt, getElemBaseDmg(st, 'light') * 1.25, 'light', [], null, false, true);
     }
+  }
+  if (st.activeAuras.has('herald_ash') && !e.isHeraldProc && !e.isDummy && !e.inStasis && (e._lastOverkill || 0) > 0) {
+    const ashLvl = st.effectiveAuraLevels?.herald_ash || (state.unlockedAuras?.herald_ash || 1);
+    const rad = Math.round(115 * (1 + (st.aoe || 0) / 100));
+    const moreBurn = 1 + Math.min(30, Math.max(0, ashLvl - 1)) * 0.02;
+    const burnDps = e._lastOverkill * 0.25 * moreBurn;
+    const ashDur = 4.0 * (1 + (st.skillDurationPct || 0) / 100);
+    findEnemiesNear(e.x, e.y, rad, 80).forEach(n => {
+      if (n !== e && !n.dead && !n.inStasis && !n.isDummy) {
+        n.ashBurn = Math.max(n.ashBurn || 0, ashDur);
+        n.ashBurnDps = Math.max(n.ashBurnDps || 0, burnDps);
+      }
+    });
+    runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:rad, life:0.26, maxLife:0.26, color:'#ea580c' });
+    spawnParticles(e.x, e.y, '#ea580c', 8);
+    audio.playAshBurn();
   }
 
   spawnParticles(e.x, e.y, e.isBoss ? '#facc15' : '#f97316', e.isBoss ? 28 : 8);

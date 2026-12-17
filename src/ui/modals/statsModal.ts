@@ -223,6 +223,8 @@ export function renderStatsOffenceTab({ st, p, hotbarIds, activeSkillId, primary
   if (st.uniques.has('paradoxica')) moreMods.push('Paradoxica (35% Double Dmg)');
   if (st.uniques.has('ryslatha')) moreMods.push("Ryslatha's Coil (50% +25% More)");
   if (st.uniques.has('eternity') && (p.eternityBuffs?.reign || 0) > 0) moreMods.push(`Eternal Reign (+${p.eternityBuffs.reign * 10}% More)`);
+  if ((st.moreSpellDmg || 0) > 0) moreMods.push(`Zealotry (+${st.moreSpellDmg}% More Spell Dmg)`);
+  if ((st.moreDot || 0) > 0) moreMods.push(`Malevolence (+${st.moreDot}% More DoT)`);
 
   const convList = [
     ['Physical → Fire', st.conv?.physToFire],
@@ -257,13 +259,15 @@ export function renderStatsOffenceTab({ st, p, hotbarIds, activeSkillId, primary
         ${statRow('Active More Multipliers', `${moreMods.length}`, moreMods.length ? moreMods.join(' • ') : 'None active', moreMods.length ? 'text-emerald-300' : 'text-slate-400')}
       `)}
       ${statCard('Critical, Speed & Skill Modifiers', '⚡', 'text-yellow-300', `
-        ${statRow('Critical Strike Chance', `${st.crit}%`, critNotes[0] || 'Hard cap 98%', st.keystones.has('rt') ? 'text-slate-400' : 'text-yellow-300')}
+        ${statRow('Critical Strike Chance', `${st.crit}%`, (critNotes[0] || 'Hard cap 98%') + ((st.spellCritPct || 0) > 0 ? ` • +${st.spellCritPct}% Spell Crit` : ''), st.keystones.has('rt') ? 'text-slate-400' : 'text-yellow-300')}
         ${statRow('Critical Strike Multiplier', `${st.critMulti}%`, critNotes[1] || 'Base 175% + gear/passives', 'text-yellow-200')}
         ${statRow('Attack & Cast Speed', `${st.atkSpd >= 0 ? '+' : ''}${st.atkSpd}% (×${st.spdMult.toFixed(2)})`, st.effFrenzy > 0 ? `Includes +${st.effFrenzy * 4}% from Frenzy Charges` : 'Scales cooldowns & animation rate', 'text-sky-300')}
         ${statRow('Cooldown Recovery', `+${st.cdr || 0}% (×${st.cdrMult.toFixed(2)})`, `CoC ICD: ${Math.round((0.15 / st.cdrMult) * 1000)} ms • Dash & skills`, 'text-rose-300')}
         ${statRow('All Active Skill Levels', `+${st.skillLvl}`, 'Each level grants +14% Skill Base Damage', 'text-cyan-300')}
         ${statRow('Area of Effect', `${st.aoe >= 0 ? '+' : ''}${st.aoe}%`, 'Applies to Slams, Novas, Consecrate & AoE skills', 'text-lime-300')}
-        ${statRow('DoT Multiplier', `+${st.dotMulti}%`, 'Scales Ignite, Bleed, Poison & Burning trails', 'text-fuchsia-300')}
+        ${statRow('DoT Multiplier', `+${st.dotMulti}%`, (st.moreDot || 0) > 0 ? `Malevolence +${st.moreDot}% More DoT active` : 'Scales Ignite, Bleed, Poison & Burning trails', 'text-fuchsia-300')}
+        ${statRow('Skill Effect Duration', `+${st.skillDurationPct || 0}%`, 'Scales Winter Orb, Pride, Ground & DoT durations', 'text-lime-200')}
+        ${(st.physAsExtraFire || 0) > 0 ? statRow('Physical as Extra Fire', `+${st.physAsExtraFire}%`, 'Herald of Ash (applied before conversion)', 'text-orange-300') : ''}
         ${statRow('Enemy Explode on Kill', `${st.explodePct}%`, st.keystones.has('obliterate_key') ? '+18% Obliteration keystone active' : 'Corpse explosion % of monster Max Life', 'text-purple-300')}
       `)}
     </div>
@@ -305,7 +309,8 @@ export function renderStatsDefenceTab({ st, p, refLvl, refHit, armorPdr, evaChan
   const physEhp = Math.round(rawEhp / Math.max(0.10, 1 - combPdrRef / 100));
   const elemEhp = Math.round(rawEhp / Math.max(0.05, 1 - Math.min(95, combinedElemMit) / 100));
 
-  const hpRegenRate = (st.maxHp || 0) * 0.015 + (st.hpRegen || 0);
+  const baseRegenPct = 1.5 + (st.lifeRegenPct || 0);
+  const hpRegenRate = (st.maxHp || 0) * (baseRegenPct / 100) + (st.hpRegen || 0);
   const effectiveLifeRegen = (st.keystones.has('vaal_pact') || st.keystones.has('zealots_oath')) ? 0 : hpRegenRate;
   const esRechargeRate = (st.maxEs || 0) * 0.18 * (st.esRechargeMult || 1);
   const esRechargeDelay = st.keystones.has('wicked_ward') ? 1.5 : 3.0;
@@ -373,7 +378,7 @@ export function renderStatsDefenceTab({ st, p, refLvl, refHit, armorPdr, evaChan
 
     ${statCard('Recovery, Leech, Flasks & Immunities', '🧪', 'text-emerald-300', `
       <div class="grid grid-cols-1 md:grid-cols-2 gap-1.5">
-        ${statRow('Life Regeneration', `${effectiveLifeRegen.toFixed(1)} /s`, st.keystones.has('vaal_pact') ? 'Disabled by Vaal Pact' : st.keystones.has('zealots_oath') ? `Redirected to ES by Zealot's Oath (${hpRegenRate.toFixed(1)}/s)` : `1.5% Max Life + ${st.hpRegen} flat/s`, 'text-emerald-300')}
+        ${statRow('Life Regeneration', `${effectiveLifeRegen.toFixed(1)} /s`, st.keystones.has('vaal_pact') ? 'Disabled by Vaal Pact' : st.keystones.has('zealots_oath') ? `Redirected to ES by Zealot's Oath (${hpRegenRate.toFixed(1)}/s)` : `${baseRegenPct.toFixed(1)}% Max Life${(st.lifeRegenPct || 0) > 0 ? ' (incl. Vitality)' : ''} + ${st.hpRegen} flat/s`, 'text-emerald-300')}
         ${statRow('ES Recharge & Regen', `${esRechargeRate.toFixed(1)} /s (${esRechargeDelay.toFixed(1)}s delay)`, `${esExtraRegen > 0 ? `+ ${esExtraRegen.toFixed(1)}/s continuous ES regen • ` : ''}Recharge Mult ×${(st.esRechargeMult || 1).toFixed(2)}`, 'text-cyan-300')}
         ${statRow('Life Leech', `${st.leech}% of Hit`, `${(st.keystones.has('vaal_pact') || st.uniques.has('acuity')) ? 'Instant / Boosted Leech (55% cap factor)' : 'Standard Leech rate (22% per hit factor)'}`, 'text-rose-300')}
         ${statRow('Recovery on Kill', `+${st.lifeOnKill} HP / +${st.esOnKill} ES / +${st.manaOnKill} MP`, 'Triggered per monster slain', 'text-emerald-200')}
@@ -404,14 +409,15 @@ export function renderStatsOtherTab({ st, p, cls }) {
 
   const mpRegenRate = 10 + (st.maxMp || 0) * 0.045 + (st.mpRegen || 0) + ((p.siphonBuffT || 0) > 0 ? 18 : 0);
   const reservedMp = Math.max(0, st.maxMp - st.effectiveMaxMp);
-  const activeAuraIds: string[] = Array.from(st.activeAuras || []);
+  const activeAuraIds = Array.from(st.activeAuras || []) as string[];
   const aurasText = activeAuraIds.length
     ? activeAuraIds.map(aid => {
         const au = AURAS[aid];
         if (!au) return aid;
-        const lvl = (state.unlockedAuras && state.unlockedAuras[aid]) || 1;
-        const effResPct = typeof getEffectiveAuraRes === 'function' ? getEffectiveAuraRes(au, st.resEff) : au.res;
-        return `${au.icon} ${statsEscHtml(au.name)} Lv.${lvl} (${effResPct}%)`;
+        const lvl = st.effectiveAuraLevels?.[aid] || (state.unlockedAuras && state.unlockedAuras[aid]) || 1;
+        const isGranted = st.grantedAuraId === aid;
+        const effResPct = isGranted ? 0 : (typeof getEffectiveAuraRes === 'function' ? getEffectiveAuraRes(au, st.resEff) : au.res);
+        return `${isGranted ? '👢' : ''}${au.icon} ${statsEscHtml(au.name)} Lv.${lvl} (${effResPct}%${isGranted ? ' Lone Walker' : ''})`;
       }).join(' • ')
     : 'No Auras active';
 
@@ -466,6 +472,9 @@ export function renderStatsOtherTab({ st, p, cls }) {
   if (p.soulCharges > 0) tempBuffs.push(`Soul Charges ×${p.soulCharges}`);
   if (p.soulHarvStacks > 0) tempBuffs.push(`Soul Harvest ×${p.soulHarvStacks}`);
   if (p.consecratedActive || st.sulphurGround) tempBuffs.push('Consecrated Ground (+20% Dmg & Regen)');
+  if ((runtime.winterOrbStages || 0) > 0 && (runtime.winterOrbTimer || 0) > 0) tempBuffs.push(`Winter Orb ${runtime.winterOrbStages}/10 (${runtime.winterOrbTimer.toFixed(1)}s)`);
+  if ((runtime.prideActiveTimer || 0) > 0) tempBuffs.push(`Pride Presence (${runtime.prideActiveTimer.toFixed(1)}s)`);
+  if (Array.isArray(runtime.consecratedZones) && runtime.consecratedZones.some(cz => Math.hypot((p.x || 0) - cz.x, (p.y || 0) - cz.y) <= cz.r)) tempBuffs.push('Zealotry Consecrated Ground (+4% Regen)');
   if (Array.isArray(p.hhBuffs) && p.hhBuffs.length) tempBuffs.push(`Headhunter Mods ×${p.hhBuffs.length}`);
 
   const xpPct = state.nextXp > 0 ? Math.min(100, ((state.xp || 0) / state.nextXp) * 100) : 100;

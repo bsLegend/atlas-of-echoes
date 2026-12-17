@@ -78,6 +78,7 @@ export const UNIQUES = [
   { id:'darkray',     name:'Darkray Vectors',        slot:'boots',   utier:2, eva:110, speed:42, maxFrenzy:1, frenzyOnKill:25, res:12, fx:'darkray', affix:'+1 Maximum Frenzy Charge, +25% Frenzy on Kill & +42 Move Speed' },
   { id:'kaoms_roots', name:"Kaom's Roots",           slot:'boots',   utier:2, hp:195, hpPct:10, armor:160, physDr:8, fx:'kaoms_roots', affix:'Unwavering Titan: +195 Life, +8% Phys DR & Immune to Slows/Hinder' },
   { id:'bubonic_trail',name:'Bubonic Trail',         slot:'boots',   utier:1, hp:80, speed:50, chaosDmgPct:30, explodePct:10, fx:'bubonic_trail', affix:'Death Walk: +50 Move Speed & Slain enemies erupt for 10% Max Life' },
+  { id:'lone_walkers_boots', name:"Lone Walker's Boots", slot:'boots', utier:0, eva:425, speed:122, auraEffAt4Auras:22, auraEffPer3PctRes:1, rollRandomAura:true, fx:'lone_walkers_boots', affix:'Grants a random Lv. 20 Aura (0% Mana Res), +(15–30)% Aura Effect at 4+ Auras & +1% Aura Effect per 3% Mana Reserved!' },
   // Belts (9)
   { id:'headhunter',  name:'Headhunter',             slot:'belt',    utier:0, hp:75, dmgPct:20,         fx:'headhunter', affix:'Killing a Rare steals its unique mods (1 copy per mod, 20s duration, refreshes on re-steal)!' },
   { id:'mageblood',   name:'Mageblood',              slot:'belt',    utier:0, hp:60, fx:'mageblood',  affix:"Utility Belt: +25% Flask Recovery, auto-Life Flask (<45% HP) & 4 Mage's Legacies!" },
@@ -251,6 +252,7 @@ export const UNIQUE_FLAVOR = {
   darkray:     '"Each surge of frenzy lifts the runner further off the earth."',
   kaoms_roots: '"Stand as stone; neither frost nor terror moves you."',
   bubonic_trail:'"Where the corpse-walker treads, graves open behind."',
+  lone_walkers_boots:'"The road ahead is full of peril. A hero is always alone."',
   astramentis: '"Every gift of flesh, spirit, and mind gathered in silver."',
   omni:        '"When all paths are known, no resistance can stand."',
   defiance_dest:'"Fate refuses to claim a heart still stubbornly beating."',

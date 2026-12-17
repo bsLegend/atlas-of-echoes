@@ -438,5 +438,10 @@ export const audio = {
   playAfterlightBell(){ if (!this._canPlay('al_bell', 110)) return; this.playSubImpact(94, 40, 0.85, 0.22, 0, 'high'); this.playChime(293.66, 1.35, 0.11, { wet:0.85, partial:2.0, priority:'high' }); this.playChime(587.33, 1.15, 0.09, { wet:0.85, delay:0.09, priority:'high' }); },
   playAuraToggle(on){ if (!this._canPlay('aura', 60)) return; this.playChime(on ? 523.25 : 329.63, 0.28, 0.075, { wet:0.45, priority:'normal' }); },
   playGachaCharge(){ if (!this._canPlay('gcharge', 80)) return; this.playSubImpact(96, 38, 0.65, 0.19, 0, 'high'); [329.63, 440, 587.33].forEach((f,i)=>this.playChime(f, 0.75, 0.085, { wet:0.65, delay:i*0.09, priority:'high' })); },
-  playGachaFakeout(){ if (!this._canPlay('gfake', 80)) return; this.playSubImpact(128, 42, 0.9, 0.24, 0, 'high'); this.playNoise(0.22, 2600, 1.2, 'highpass', 0.12, 'high'); [523.25, 659.25, 783.99, 1046.5].forEach((f,i)=>this.playChime(f, 1.1, 0.11, { wet:0.80, delay:0.08+i*0.07, priority:'high' })); }
+  playGachaFakeout(){ if (!this._canPlay('gfake', 80)) return; this.playSubImpact(128, 42, 0.9, 0.24, 0, 'high'); this.playNoise(0.22, 2600, 1.2, 'highpass', 0.12, 'high'); [523.25, 659.25, 783.99, 1046.5].forEach((f,i)=>this.playChime(f, 1.1, 0.11, { wet:0.80, delay:0.08+i*0.07, priority:'high' })); },
+  playAshBurn(){ if (!this._canPlay('ash_burn', 95)) return; this.playSubImpact(118, 46, 0.28, 0.18, 0, 'low'); this.playNoise(0.16, 820*this._jit(), 1.0, 'bandpass', 0.10, 'low'); },
+  playFrostCast(){ if (!this._canPlay('frost_cast', 65)) return; this.playNoise(0.08, 3200*this._jit(), 1.5, 'highpass', 0.065, 'low'); this.playChime(880*this._jit(), 0.18, 0.045, { wet:0.42, cutoffMult:3.2, priority:'low' }); },
+  playKnifeFan(){ if (!this._canPlay('knife_fan', 60)) return; this.playTransient('shimmer', 0.055, 0, 0, 'low'); this.playNoise(0.07, 4200*this._jit(), 1.8, 'bandpass', 0.07, 'low'); },
+  playWindBurst(){ if (!this._canPlay('wind_burst', 75)) return; this.playNoise(0.14, 1400*this._jit(), 1.1, 'bandpass', 0.085, 'low'); },
+  playPrideCast(){ if (!this._canPlay('pride_cast', 120)) return; this.playSubImpact(96, 36, 0.55, 0.22, 0, 'normal'); this.playChime(293.66, 0.75, 0.09, { wet:0.65, partial:1.5, priority:'normal' }); }
 };

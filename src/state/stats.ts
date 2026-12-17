@@ -34,11 +34,12 @@ export function getPlayerStats(): Record<string, any> {
   let cdr = 0, iiq = 0, iir = 0, skillLvl = 0, manaCost = 0, dodge = 0;
   let reservedMpPct = 0, physDr = 0, esRechargeMult = 1, purityImmune = false;
   let lifeOnKill = 0, manaOnKill = 0, esOnKill = 0, hpRegen = 0, mpRegen = 0;
+  let lifeRegenPct = 0, physAsExtraFire = 0, moreDot = 0, skillDurationPct = 0, moreSpellDmg = 0, spellCritPct = 0;
   let dotMulti = 0, projChain = 0, projFork = 0, explodePct = 0, resEff = 0;
   let maxRes = 75, armorPct = 0, evaPct = 0, sulphurGround = false;
   let maxEnd = 3, maxFrenzy = 3, maxPower = 3, chargeDurPct = 0, elemDr = 0;
   let endOnHit = 0, endOnKill = 0, frenzyOnKill = 0, frenzyOnHit = 0, frenzyOnShatter = 0, powerOnCrit = 0, powerOnKill = 0;
-  const keystones = new Set(), uniques = new Set(), activeAuras = new Set(), masteryFlags = new Set();
+  const keystones = new Set(), uniques = new Set(), activeAuras = new Set<string>(), masteryFlags = new Set();
 
   const addItemStatMap = (x) => {
     if (!x) return;
@@ -145,14 +146,44 @@ export function getPlayerStats(): Record<string, any> {
   if (keystones.has('zealots_oath')) es += 100;
   if (keystones.has('glass_cannon')) { critMulti += 25; hpPct -= 20; }
   if (keystones.has('iron_will')) armor += 100;
-  const auraEffMult = (keystones.has('sovereign') ? 1.15 : 1.0) * (masteryFlags.has('res_aura_eff_15') ? 1.15 : 1.0);
 
-  // Passive Buffs / Auras (Mana Reservation scaled by Reservation Efficiency)
+  // Lone Walker's Boots: Granted Aura (0% Reservation, deduplicated) + Reservation/Aura-count Aura Effect
+  const equippedBoots = state.equipped?.boots;
+  const validBoots = (equippedBoots && !equippedBoots.bricked) ? equippedBoots : null;
+  if (validBoots && validBoots.fx === 'lone_walkers_boots') normalizeItem(validBoots);
+  const grantedAuraId: string | null = (validBoots && validBoots.grantedAuraId && AURAS[validBoots.grantedAuraId]) ? validBoots.grantedAuraId : null;
+  const grantedAuraLvl: number = grantedAuraId ? (validBoots.grantedAuraLvl || 20) : 0;
+  const loneWalkerBoots = (validBoots && validBoots.fx === 'lone_walkers_boots') ? validBoots : null;
+
+  const effectiveAuraLevels: Record<string, number> = {};
   (state.activeAuras || []).forEach(aid => {
     const au = AURAS[aid]; if (!au) return;
     activeAuras.add(aid);
-    reservedMpPct += getEffectiveAuraRes(au, resEff);
-    const lvl = (state.unlockedAuras && state.unlockedAuras[aid]) || 1;
+    const pLvl = (state.unlockedAuras && state.unlockedAuras[aid]) || 1;
+    if (aid === grantedAuraId) {
+      effectiveAuraLevels[aid] = Math.max(pLvl, grantedAuraLvl);
+    } else {
+      reservedMpPct += getEffectiveAuraRes(au, resEff);
+      effectiveAuraLevels[aid] = pLvl;
+    }
+  });
+  if (grantedAuraId && !activeAuras.has(grantedAuraId)) {
+    activeAuras.add(grantedAuraId);
+    effectiveAuraLevels[grantedAuraId] = grantedAuraLvl;
+  }
+  reservedMpPct = Math.min(90, reservedMpPct);
+
+  let auraEffPct = 0;
+  if (loneWalkerBoots) {
+    auraEffPct += Math.floor(reservedMpPct / 3);
+    if (activeAuras.size >= 4) auraEffPct += (loneWalkerBoots.stats?.auraEffAt4Auras || 22);
+  }
+  const auraEffMult = (keystones.has('sovereign') ? 1.15 : 1.0) * (masteryFlags.has('res_aura_eff_15') ? 1.15 : 1.0) * (1 + auraEffPct / 100);
+
+  // Passive Buffs / Auras (Mana Reservation scaled by Reservation Efficiency)
+  activeAuras.forEach(aid => {
+    const au = AURAS[aid]; if (!au) return;
+    const lvl = effectiveAuraLevels[aid] || 1;
     const sc = (1 + (lvl - 1) * 0.10) * auraEffMult;
     const x = au.stats || {};
     if (x.armor) armor += Math.round(x.armor * sc);
@@ -181,8 +212,14 @@ export function getPlayerStats(): Record<string, any> {
     if (x.physDr) physDr += Math.min(45, Math.floor(x.physDr * sc + 1e-6));
     if (x.esRecharge) esRechargeMult += (x.esRecharge * sc) / 100;
     if (x.immuneAil) purityImmune = true;
+    if (x.hpRegen) hpRegen += Math.round(x.hpRegen * sc);
+    if (x.lifeRegenPct) lifeRegenPct += Math.min(6, Number((x.lifeRegenPct * sc).toFixed(2)));
+    if (x.physAsExtraFire) physAsExtraFire += Math.min(50, Math.round(x.physAsExtraFire * sc));
+    if (x.moreDot) moreDot += Math.min(45, Math.round(x.moreDot * sc));
+    if (x.skillDurationPct) skillDurationPct += Math.min(40, Math.round(x.skillDurationPct * sc));
+    if (x.moreSpellDmg) moreSpellDmg += Math.min(40, Math.round(x.moreSpellDmg * sc));
+    if (x.spellCritPct) spellCritPct += Math.min(80, Math.round(x.spellCritPct * sc));
   });
-  reservedMpPct = Math.min(90, reservedMpPct);
 
   // Headhunter stolen unique Rare mods (max 1 active copy per mod ID) + Shrine + Elemental Overload
   if (Array.isArray(runtime.player.hhBuffs) && runtime.player.hhBuffs.length) {
@@ -306,7 +343,9 @@ export function getPlayerStats(): Record<string, any> {
     baseHp: Math.round(hp), baseEs: Math.round(es), baseMp: Math.round(mp), hpPct, esPct, mpPct,
     maxEnd, maxFrenzy, maxPower, effEnd, effFrenzy, effPower, chargeDurPct,
     endOnHit, endOnKill, frenzyOnKill, frenzyOnHit, frenzyOnShatter, powerOnCrit, powerOnKill,
-    esRechargeMult, purityImmune, activeAuras, auraEffMult, maxRes, rawRes: Math.round(res), elemWeakPenalty, sulphurGround,
+    esRechargeMult, purityImmune, activeAuras, auraEffMult, auraEffPct, grantedAuraId, grantedAuraLvl, effectiveAuraLevels,
+    physAsExtraFire, lifeRegenPct, moreDot, skillDurationPct, moreSpellDmg, spellCritPct,
+    maxRes, rawRes: Math.round(res), elemWeakPenalty, sulphurGround,
     dmg:finalDmg, rawFlatDmg:dmg, eoActive, dmgByElem, dmgPct, physDmgPct, fireDmgPct, coldDmgPct, lightDmgPct, chaosDmgPct,
     conv: {
       physToFire: convPhysToFire, physToCold: convPhysToCold, physToLight: convPhysToLight,
@@ -350,6 +389,9 @@ export function computeSkillDamageBreakdown(skillId, st, supps = [], skLvl = 1, 
   if (supps.includes('cold'))   flat.cold  += preExtra * 0.28;
   if (supps.includes('light'))  flat.light += preExtra * 0.28;
   if (supps.includes('poison')) flat.chaos += preExtra * 0.26;
+  if ((st.physAsExtraFire || 0) > 0 && flat.phys > 0) {
+    flat.fire += flat.phys * (st.physAsExtraFire / 100);
+  }
 
   // PoE one-way conversion pipeline: phys -> light -> cold -> fire -> chaos
   const c = st.conv || {};
@@ -404,6 +446,9 @@ export function computeSkillDamageBreakdown(skillId, st, supps = [], skLvl = 1, 
   if (st.keystones && st.keystones.has('glass_cannon')) globalMoreMult *= 1.38;
   if (st.keystones && st.keystones.has('trinity') && typeof runtime !== 'undefined' && runtime.player?.trinityTimer > 0) globalMoreMult *= 1.32;
   if (sk.kind === 'spell' && st.keystones && st.keystones.has('pain_attunement') && typeof runtime !== 'undefined' && runtime.player && runtime.player.hp < runtime.player.maxHp * (st.masteryFlags?.has('life_low55') ? 0.55 : 0.35)) globalMoreMult *= 1.4;
+  if ((sk.kind === 'spell' || sk.isSpell || sk.tags?.includes('spell')) && (st.moreSpellDmg || 0) > 0) {
+    globalMoreMult *= (1 + st.moreSpellDmg / 100);
+  }
   if (supps.includes('echo')) globalMoreMult *= 1.18;
   if (supps.includes('gmp')) globalMoreMult *= 0.90;
   if (supps.includes('aoe')) globalMoreMult *= 1.15;
@@ -497,4 +542,14 @@ export function resetPlayerTempBuffs() {
   p.chargeGenCd = 0;
   p.cocCds = {};
   runtime.skillCds = {};
+  runtime.winterOrbStages = 0;
+  runtime.winterOrbTimer = 0;
+  runtime.winterOrbDecayTimer = 0;
+  runtime.winterOrbFireCd = 0;
+  runtime.winterOrbChannelTimer = 0;
+  runtime.winterOrbSupps = [];
+  runtime.prideActiveTimer = 0;
+  runtime.consecratedZones = [];
+  runtime.zealotryGroundCd = 0;
+  runtime._castHits = new Map();
 }

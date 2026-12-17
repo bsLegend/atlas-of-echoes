@@ -14,6 +14,8 @@ import { detonateExpeditionCharge, openExpeditionChest } from './expedition';
 
 import { activateLegionMonolith, openLegionHoard, releaseLegionStasis } from './legion';
 
+import { updateOutlaws } from './outlaw';
+
 import { rollRitualOfferings } from './ritual';
 
 import { awardLeaguePoint, getLeagueBonuses, recordLeagueQuestProgress, spawnLeagueMob } from './shared';
@@ -469,6 +471,9 @@ export function updateLeagues(dt) {
       }
     }
   }
+
+  const olHud = updateOutlaws(dt, p);
+  if (olHud) hudMsg = olHud;
 
   const pill = document.getElementById('leagueHudPill');
   if (pill) {

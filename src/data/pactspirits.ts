@@ -114,6 +114,20 @@ export const PACTSPIRITS = {
     mods:{ afterlightDensity:0.20, afterlightIiq:0.15 },
     milestones:{ c2:'+20% Noble Coffin Chance', c4:'+3s Vigil Timer', c6:'+1 Reliquary Roll & +15% IIQ' }
   },
+  kira_outlaw: {
+    id:'kira_outlaw', name:'Kira, Cipher Outlaw', title:'TOWER Hacker', category:'league', league:'outlaw', rarity:'legendary', imgExt:'png',
+    desc:'+30% TOWER Coin/Token Drops & +20% Experimental Sequence Mod Weight.',
+    pal:{ hair:'#c2410c', hairHi:'#fb923c', eyes:'#38bdf8', skin:'#fde8e0', outfit:'#18181b', accent:'#fbbf24', motif:'crown' },
+    mods:{ outlawCoinBonus:0.30, outlawTokenBonus:0.30, outlawExpModBoost:0.20 },
+    milestones:{ c2:'+10% Hot Streak Chance', c4:'+1 Bounty Chest & +25% Keycards', c6:'+1 Extra Carjack Convoy' }
+  },
+  tessa_outlaw: {
+    id:'tessa_outlaw', name:'Tessa, Contraband Runner', title:'Outlaw Acolyte', category:'league', league:'outlaw', rarity:'epic', imgExt:'png',
+    desc:'+25% Outlaw Cargo IIQ & +20% Vault Keycard Drop Odds.',
+    pal:{ hair:'#991b1b', hairHi:'#f87171', eyes:'#facc15', skin:'#fde8de', outfit:'#27272a', accent:'#f59e0b', motif:'ribbons' },
+    mods:{ outlawIiq:0.25, outlawKeycardBoost:0.20 },
+    milestones:{ c2:'+15% TOWER Coin Drops', c4:'+1 Rare Enforcer', c6:'+1 Bounty Chest & +30% Exp. Mods' }
+  },
   pip_gold: {
     id:'pip_gold', name:'Pip, Gilded Neko', title:'Treasure Sprite', category:'standard', rarity:'epic',
     desc:'+35% Gold & +15% Global IIQ.',
@@ -167,6 +181,15 @@ export const PET_MOD_LABELS = {
   afterlightRolls: ['+', ' Reliquary Rolls'],
   afterlightDur: ['+', 's Vigil Timer'],
   extraAfterlights: ['+', ' Extra Afterlight Procession'],
+  outlawCoinBonus: ['+', '% TOWER Coins'],
+  outlawTokenBonus: ['+', '% TOWER Tokens'],
+  outlawExpModBoost: ['+', '% Experimental Mod Weight'],
+  outlawIiq: ['+', '% Outlaw IIQ'],
+  outlawKeycardBoost: ['+', '% Vault Keycard Odds'],
+  outlawHotStreakChance: ['+', '% Hot Streak Success'],
+  outlawExtraChests: ['+', ' Bonus Bounty Chests'],
+  outlawExtraEnforcers: ['+', ' Rare Enforcers'],
+  extraOutlawConvoys: ['+', ' Extra Carjack Convoy'],
   uniqueChance: ['+', '% Unique Chance'],
   uniqueTierBoost: ['+', '% T0/T1 Weight'],
   currencyMult: ['+', '% Currency Drops'],

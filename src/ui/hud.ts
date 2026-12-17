@@ -278,6 +278,14 @@ export function updateHUD() {
   if (hudExpArt) hudExpArt.textContent = String(c.expedition_artifact || 0);
   const hudExpCoin = document.getElementById('hudExpCoin');
   if (hudExpCoin) hudExpCoin.textContent = String(c.expedition_coin || 0);
+  const hudTCoin = document.getElementById('hudTowerCoin');
+  if (hudTCoin) hudTCoin.textContent = String(c.tower_coin || 0);
+  const hudTTok = document.getElementById('hudTowerToken');
+  if (hudTTok) hudTTok.textContent = String(c.tower_token || 0);
+  const hudVKey = document.getElementById('hudVaultKey');
+  if (hudVKey) hudVKey.textContent = String(c.vault_keycard || 0);
+  const hudBMod = document.getElementById('hudBaseMod');
+  if (hudBMod) hudBMod.textContent = String(c.base_mod || 0);
   const hudCoC = document.getElementById('hudCoC');
   if (hudCoC) hudCoC.textContent = String(c.coc_gem || 0);
   const xpPctTxt = state.level >= MAX_PLAYER_LEVEL ? 'MAX' : `${((state.xp / Math.max(1, state.nextXp)) * 100).toFixed(1)}% XP`;

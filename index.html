@@ -91,6 +91,10 @@
       <span title="Timeless Splinters" class="text-amber-300">⚔️ Legion: <b id="hudLegion">0</b></span>
       <span title="Kalguuran Artifacts" class="text-sky-300">🏺 Artifacts: <b id="hudExpArtifact">0</b></span>
       <span title="Exotic Coinage" class="text-cyan-200">🧭 Coinage: <b id="hudExpCoin">0</b></span>
+      <span title="TOWER Coins" class="text-amber-300">🪙 Coins: <b id="hudTowerCoin">0</b></span>
+      <span title="TOWER Tokens" class="text-amber-400">🎫 Tokens: <b id="hudTowerToken">0</b></span>
+      <span title="Vault Keycards" class="text-sky-300">🪪 Keycards: <b id="hudVaultKey">0</b></span>
+      <span title="Sequence Mod Chips (Base)" class="text-slate-300">💾 Base Mods: <b id="hudBaseMod">0</b></span>
     </div>
     <div class="flex flex-wrap gap-1 items-center">
       <button id="ritualTributeBtn" data-action="open-modal" data-arg="ritual" class="hidden arpg-btn rounded-md px-2.5 py-0.5 text-[11px] font-bold text-rose-300 border-rose-500/70">🩸 Tribute: <b id="hudTribute">0</b> [G]</button>
@@ -130,6 +134,7 @@
           <button data-action="open-modal" data-arg="vendor" class="arpg-btn rounded py-1 text-yellow-300 font-semibold">⚖️ Vendor [V]</button>
           <button data-action="open-modal" data-arg="expedition" class="col-span-2 arpg-btn rounded py-1 text-sky-300 font-semibold">🏺 Kalguuran Exchange [X]</button>
           <button data-action="open-modal" data-arg="realms" class="col-span-2 arpg-btn rounded py-1 text-purple-300 font-semibold">🌀 Boss Realms [O]</button>
+          <button data-action="open-modal" data-arg="outlaw" class="col-span-2 arpg-btn rounded py-1 text-amber-300 font-semibold">🪙 Black Market Fixer [N]</button>
           <button data-action="open-modal" data-arg="codex" class="col-span-2 arpg-btn rounded py-1 text-orange-300 font-semibold">📖 Unique Codex [U]</button>
         </div>
       </div>
@@ -707,6 +712,35 @@
       </div>
       <div id="codexSlotFilters" class="flex items-center gap-1 flex-wrap mb-3"></div>
       <div id="codexGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 overflow-y-auto pr-1 flex-1 content-start"></div>
+    </div>
+
+    <!-- BLACK MARKET FIXER (OUTLAW LEAGUE) MODAL -->
+    <div id="modal-outlaw" class="modal-box hidden arpg-panel rounded-xl max-w-5xl w-full p-5 max-h-[90vh] overflow-y-auto border-amber-400/50">
+      <div class="flex flex-wrap justify-between items-start gap-2 mb-3 pb-2.5 border-b border-amber-500/25">
+        <div>
+          <h2 class="font-arpg text-xl font-bold text-amber-300">🪙 BLACK MARKET FIXER — OUTLAW SYNDICATE</h2>
+          <p class="text-xs text-slate-400 mt-0.5">Install Syndicate Sequences onto Weapons/Offhands, risk TOWER Coins in Hot Streak Overclocking, or breach the Central Vault.</p>
+        </div>
+        <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs">✕ [ESC]</button>
+      </div>
+      <div id="outlawCurrencyRibbon" class="flex flex-wrap gap-1.5 mb-3"></div>
+      <div class="flex items-center gap-2 mb-3 border-b border-slate-800/90 pb-2.5">
+        <button id="outlawTabBtn-sequence"  data-action="outlaw-tab" data-arg="sequence"  class="tl-tab tl-tab-active rounded-lg px-4 py-1.5 text-xs font-bold tracking-wide">⚡ Sequence R&amp;D</button>
+        <button id="outlawTabBtn-hotstreak" data-action="outlaw-tab" data-arg="hotstreak" class="tl-tab rounded-lg px-4 py-1.5 text-xs font-bold tracking-wide">🔥 Hot Streak</button>
+        <button id="outlawTabBtn-vault"     data-action="outlaw-tab" data-arg="vault"     class="tl-tab rounded-lg px-4 py-1.5 text-xs font-bold tracking-wide">🏦 Central Vault</button>
+      </div>
+      <div id="outlawModalBody" class="space-y-3"></div>
+    </div>
+
+    <!-- OUTLAW CARJACK BOUNTY ORDER PICKER -->
+    <div id="modal-outlaw_bounty" class="modal-box hidden arpg-panel rounded-xl max-w-3xl w-full p-5 border-amber-400/60">
+      <div class="flex justify-between items-start gap-2 mb-3 pb-2 border-b border-amber-500/30">
+        <div>
+          <h2 class="font-arpg text-xl font-bold text-amber-300">🪙 BOUNTY 5 CARJACK — SELECT RAID ORDER</h2>
+          <p class="text-xs text-slate-400 mt-0.5">Choose a Syndicate directive to intercept the TOWER Co. Armored Convoy.</p>
+        </div>
+      </div>
+      <div id="outlawBountyChoices" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
     </div>
   </div>
 

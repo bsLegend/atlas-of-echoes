@@ -44,6 +44,9 @@ export function getPlayerStats(): Record<string, any> {
   let shrineImpenetrable = false, shrineExtraChaosPct = 0, shrineGloom = false, shrineInvuln = false;
   let dotMulti = 0, projChain = 0, projFork = 0, explodePct = 0, resEff = 0;
   let maxRes = 75, armorPct = 0, evaPct = 0, sulphurGround = false;
+  let seqPhysExtra = 0, seqMoreElem = 0, seqElemPen = 0, seqMoreDot = 0, seqSkillDur = 0, seqArcaneSurge = 0;
+  let seqMorePhys = 0, seqDoubleDmg = 0, seqExplodePct = 0, seqCull12 = 0, seqMeleeAoeDmg = 0, seqSpellLvl = 0, seqAttackLvl = 0;
+  let seqProjLongRange = 0, seqProjPierce = 0, seqProjSpd = 0, seqAuraEffPct = 0, seqMaxRes = 0, seqLifeEsRegen = 0, seqRecoupPct = 0, seqFreezeImmune = false;
   let maxEnd = 3, maxFrenzy = 3, maxPower = 3, chargeDurPct = 0, elemDr = 0;
   let endOnHit = 0, endOnKill = 0, frenzyOnKill = 0, frenzyOnHit = 0, frenzyOnShatter = 0, powerOnCrit = 0, powerOnKill = 0;
   const keystones = new Set(), uniques = new Set(), activeAuras = new Set<string>(), masteryFlags = new Set();
@@ -65,6 +68,13 @@ export function getPlayerStats(): Record<string, any> {
     chargeDurPct+=x.chargeDurPct||0; endOnHit+=x.endOnHit||0; endOnKill+=x.endOnKill||0;
     frenzyOnKill+=x.frenzyOnKill||0; frenzyOnHit+=x.frenzyOnHit||0; frenzyOnShatter+=x.frenzyOnShatter||0;
     powerOnCrit+=x.powerOnCrit||0; powerOnKill+=x.powerOnKill||0;
+    seqPhysExtra+=x.seqPhysExtra||0; seqMoreElem+=x.seqMoreElem||0; seqElemPen+=x.seqElemPen||0;
+    seqMoreDot+=x.seqMoreDot||0; seqSkillDur+=x.seqSkillDur||0; seqArcaneSurge+=x.seqArcaneSurge||0;
+    seqMorePhys+=x.seqMorePhys||0; seqDoubleDmg+=x.seqDoubleDmg||0; seqExplodePct+=x.seqExplodePct||0;
+    seqCull12+=x.seqCull12||0; seqMeleeAoeDmg+=x.seqMeleeAoeDmg||0; seqSpellLvl+=x.seqSpellLvl||0; seqAttackLvl+=x.seqAttackLvl||0;
+    seqProjLongRange+=x.seqProjLongRange||0; seqProjPierce+=x.seqProjPierce||0; seqProjSpd+=x.seqProjSpd||0;
+    seqAuraEffPct+=x.seqAuraEffPct||0; seqMaxRes+=x.seqMaxRes||0; seqLifeEsRegen+=x.seqLifeEsRegen||0; seqRecoupPct+=x.seqRecoupPct||0;
+    if (x.seqFreezeImmune) seqFreezeImmune = true;
   };
 
   EQUIP_SLOTS.forEach(s => {
@@ -180,7 +190,7 @@ export function getPlayerStats(): Record<string, any> {
   }
   reservedMpPct = Math.min(90, reservedMpPct);
 
-  let auraEffPct = 0;
+  let auraEffPct = seqAuraEffPct;
   if (loneWalkerBoots) {
     auraEffPct += Math.floor(reservedMpPct / 3);
     if (activeAuras.size >= 4) auraEffPct += (loneWalkerBoots.stats?.auraEffAt4Auras || 22);
@@ -368,6 +378,16 @@ export function getPlayerStats(): Record<string, any> {
   if (effPower > 0) { crit = crit * (1 + effPower * 0.50); }
   if (masteryFlags.has('chg_dmg_per_charge')) dmgPct += (effEnd + effFrenzy + effPower) * 6;
 
+  if (seqMoreDot > 0) moreDot += seqMoreDot;
+  if (seqSkillDur > 0) skillDurationPct += seqSkillDur;
+  if (seqArcaneSurge > 0 && (runtime.player.arcaneSurgeT || 0) > 0) moreSpellDmg += seqArcaneSurge;
+  if (seqExplodePct > 0) explodePct += seqExplodePct;
+  if (seqMeleeAoeDmg > 0) aoe += seqMeleeAoeDmg;
+  if (seqProjSpd > 0) atkSpd += seqProjSpd;
+  if (seqMaxRes > 0) maxRes += seqMaxRes;
+  if (seqLifeEsRegen > 0) lifeRegenPct += seqLifeEsRegen;
+  if (seqFreezeImmune) purityImmune = true;
+
   maxRes = Math.min(90, maxRes);
   const maxHp = keystones.has('ci') ? 1 : Math.max(60, Math.round(hp * (1 + hpPct/100)));
   const maxEs = Math.round(es * (1 + esPct/100));
@@ -383,6 +403,8 @@ export function getPlayerStats(): Record<string, any> {
     if (keystones.has('glass_cannon')) d = Math.round(d * 1.38);
     if (keystones.has('trinity') && runtime.player.trinityTimer > 0) d = Math.round(d * 1.32);
     if (isElem && eoActive) d = Math.round(d * 1.35);
+    if (isElem && seqMoreElem > 0) d = Math.round(d * (1 + seqMoreElem / 100));
+    if (elemKey === 'phys' && seqMorePhys > 0) d = Math.round(d * (1 + seqMorePhys / 100));
     if (shrineMoreDmg > 0) d = Math.round(d * (1 + shrineMoreDmg));
     return d;
   };
@@ -407,6 +429,9 @@ export function getPlayerStats(): Record<string, any> {
     shrineEffectMult, shrineProjSpeedMult, shrineMoreDmg, shrineKnockback, shrineDiamond, shrineEcho,
     shrineMassiveScale, shrineReplenishPct, shrineImpenetrable, shrineExtraChaosPct, shrineGloom, shrineInvuln,
     maxRes, rawRes: Math.round(res), elemWeakPenalty, sulphurGround,
+    seqPhysExtra, seqMoreElem, seqElemPen, seqMoreDot, seqArcaneSurge, seqMorePhys, seqDoubleDmg,
+    seqCull12, seqMeleeAoeDmg, seqSpellLvl, seqAttackLvl, seqProjLongRange, seqProjPierce, seqProjSpd,
+    seqEsRegenPct: seqLifeEsRegen, seqRecoupPct, seqFreezeImmune,
     dmg:finalDmg, rawFlatDmg:dmg, eoActive, dmgByElem, dmgPct, physDmgPct, fireDmgPct, coldDmgPct, lightDmgPct, chaosDmgPct,
     conv: {
       physToFire: convPhysToFire, physToCold: convPhysToCold, physToLight: convPhysToLight,
@@ -452,6 +477,10 @@ export function computeSkillDamageBreakdown(skillId, st, supps = [], skLvl = 1, 
   if (supps.includes('poison')) flat.chaos += preExtra * 0.26;
   if ((st.physAsExtraFire || 0) > 0 && flat.phys > 0) {
     flat.fire += flat.phys * (st.physAsExtraFire / 100);
+  }
+  if ((st.seqPhysExtra || 0) > 0 && flat.phys > 0) {
+    const share = flat.phys * (st.seqPhysExtra / 300);
+    flat.fire += share; flat.cold += share; flat.light += share;
   }
   if ((st.shrineExtraChaosPct || 0) > 0 && preExtra > 0) {
     flat.chaos += preExtra * (st.shrineExtraChaosPct / 100);
@@ -548,6 +577,14 @@ export function computeSkillDamageBreakdown(skillId, st, supps = [], skLvl = 1, 
   }
   if (st.masteryFlags?.has('phys_more_15')) elemMoreMult.phys *= 1.15;
   if (st.masteryFlags?.has('chaos_more_14')) elemMoreMult.chaos *= 1.14;
+  if ((st.seqMoreElem || 0) > 0) {
+    const mm = 1 + st.seqMoreElem / 100;
+    elemMoreMult.fire *= mm; elemMoreMult.cold *= mm; elemMoreMult.light *= mm;
+  }
+  if ((st.seqMorePhys || 0) > 0) elemMoreMult.phys *= (1 + st.seqMorePhys / 100);
+  if ((st.seqMeleeAoeDmg || 0) > 0 && (sk.kind === 'melee' || sk.tags?.includes('melee'))) {
+    globalMoreMult *= (1 + st.seqMeleeAoeDmg / 100);
+  }
 
   const dmgScale = opts.dmgScale ?? 1;
   const dmgMap: Record<string, any> = {};
@@ -623,4 +660,5 @@ export function resetPlayerTempBuffs() {
   runtime.activeShrines = {};
   runtime.pendingEchoCasts = [];
   p.freezeT = 0;
+  p.arcaneSurgeT = 0;
 }

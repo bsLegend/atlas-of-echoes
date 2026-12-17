@@ -14,6 +14,8 @@ import { openAbyssalChamberChest } from './leagues/abyss';
 
 import { openRealmChest } from './leagues/bossRealms';
 
+import { openVaultChamberChest } from './leagues/outlaw';
+
 import { updateLeagues } from './leagues/updateLeagues';
 
 import { updateStrongboxesAndShrines } from './mapEvents';
@@ -60,6 +62,8 @@ export function update(dt) {
   if (p.esDelay > 0) p.esDelay -= dt;
   else if (p.maxEs > 0) p.es = Math.min(p.maxEs, p.es + p.maxEs*0.18*st.esRechargeMult*dt);
   if (p.maxEs > 0 && st.masteryFlags?.has('es_regen_3')) p.es = Math.min(p.maxEs, p.es + p.maxEs * 0.03 * dt);
+  if (p.maxEs > 0 && (st.seqEsRegenPct || 0) > 0) p.es = Math.min(p.maxEs, p.es + p.maxEs * (st.seqEsRegenPct / 100) * dt);
+  if ((p.arcaneSurgeT || 0) > 0) p.arcaneSurgeT = Math.max(0, p.arcaneSurgeT - dt);
 
   if (p.dashCd > 0) p.dashCd = Math.max(0, p.dashCd - dt);
   if (p.poetCd > 0) p.poetCd = Math.max(0, p.poetCd - dt);
@@ -124,7 +128,7 @@ export function update(dt) {
   }
   if ((runtime._ashProcCd || 0) > 0) runtime._ashProcCd = Math.max(0, runtime._ashProcCd - dt);
   if ((p._invulnMsgCd || 0) > 0) p._invulnMsgCd = Math.max(0, p._invulnMsgCd - dt);
-  if ((p.freezeT || 0) > 0) p.freezeT = st.shrineImpenetrable ? 0 : Math.max(0, p.freezeT - dt);
+  if ((p.freezeT || 0) > 0) p.freezeT = (st.shrineImpenetrable || st.seqFreezeImmune) ? 0 : Math.max(0, p.freezeT - dt);
   if ((st.shrineReplenishPct || 0) > 0) {
     const repFrac = (st.shrineReplenishPct / 100) * dt;
     p.hp = Math.min(p.maxHp, p.hp + p.maxHp * repFrac);
@@ -268,6 +272,9 @@ export function update(dt) {
       openAbyssalChamberChest(pr);
     } else if (pr.type==='realm_chest' && !pr.opened && Math.hypot(pr.x-p.x, pr.y-p.y) < 50) {
       openRealmChest(pr);
+    } else if (pr.type==='vault_chest' && !pr.opened && Math.hypot(pr.x-p.x, pr.y-p.y) < 52) {
+      openVaultChamberChest(pr);
+    }
     }
   });
 
@@ -871,6 +878,12 @@ export function update(dt) {
         }
       } else if (pr.isFrostbolt && !target.isDummy && !pr.supps?.includes('brutality')) {
         target.chill = Math.max(target.chill || 0, 4.0);
+      }
+      if ((st.seqProjLongRange || 0) > 0) {
+        const lrFrac = Math.min(1, Math.hypot(pr.x - (pr.originX ?? p.x), pr.y - (pr.originY ?? p.y)) / 420);
+        const lrMult = 1 + (st.seqProjLongRange / 100) * lrFrac;
+        hitDmg *= lrMult;
+        if (hitMap) hitMap = scaleDmgMap(hitMap, lrMult);
       }
       applyDamage(target, hitDmg, pr.elem, pr.supps, pr.skillId, pr.canCombo !== false, pr.isTriggered, hitMap);
     };

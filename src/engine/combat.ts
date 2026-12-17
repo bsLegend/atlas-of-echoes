@@ -53,7 +53,8 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
   const p = runtime.player;
   const maxSock = getSkillSockets(skillId);
   const supps = isTriggered ? [] : (state.skillSupports[skillId] || []).slice(0, maxSock).filter(Boolean);
-  const skLvl = (state.unlockedSkills[skillId] || 1) + st.skillLvl;
+  const isSpellSkill = !!(sk.kind === 'spell' || sk.isSpell || sk.tags?.includes('spell'));
+  const skLvl = (state.unlockedSkills[skillId] || 1) + st.skillLvl + (isSpellSkill ? (st.seqSpellLvl || 0) : (st.seqAttackLvl || 0));
 
   // Toggle Righteous Fire aura skill
   if (sk.type === 'rf') {
@@ -107,7 +108,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
 
   const aoeMult = Math.max(0.45, 1 + st.aoe/100 + (supps.includes('aoe') ? 0.35 : 0) - (supps.includes('conc') ? 0.28 : 0));
   const durMult = 1 + (st.skillDurationPct || 0) / 100;
-  const projSpdMult = st.shrineProjSpeedMult || 1;
+  const projSpdMult = (st.shrineProjSpeedMult || 1) * (1 + (st.seqProjSpd || 0) / 100);
 
   // Trinity Keystone: alternating skill elements grants +32% More Damage
   if (!isTriggered && elem) {
@@ -281,7 +282,8 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
         x: ox, y: oy, vx: Math.cos(jitter)*spd, vy: Math.sin(jitter)*spd,
         dmg: baseDmg, dmgMap: { ...dmgMap }, elem, supps, skillId, isTriggered, color: sk.color,
         life: 1.45, ignited: false, bounces: 3,
-        pierces: (supps.includes('pierce') ? 3 : 0),
+        pierces: (supps.includes('pierce') ? 3 : 0) + (st.seqProjPierce || 0),
+        originX: ox, originY: oy,
         canReturn: supps.includes('return_proj'), returning: false,
         chains: (supps.includes('chain') ? 2 : 0) + (st.projChain || 0),
         fork: supps.includes('fork') || (st.projFork || 0) > 0,
@@ -323,6 +325,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
         dmg: baseDmg, dmgMap: { ...dmgMap }, elem, supps, skillId, isTriggered, color: sk.color,
         life: sk.range / spd, ignited: false, isEtherealKnife: true, castId,
         pierces: supps.includes('pierce') ? 3 : 0,
+        originX: ox, originY: oy,
         canReturn: supps.includes('return_proj'), returning: false,
         chains: (supps.includes('chain') ? 2 : 0) + (st.projChain || 0),
         fork: supps.includes('fork') || (st.projFork || 0) > 0,
@@ -451,7 +454,8 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
         x: ox, y: oy, vx: Math.cos(a)*spd, vy: Math.sin(a)*spd,
         dmg: baseDmg, dmgMap: { ...dmgMap }, elem, supps, skillId, isTriggered, color: sk.color,
         life: sk.range / spd, ignited: false,
-        pierces: (sk.pierces || 0) + (supps.includes('pierce') ? 3 : 0),
+        pierces: (sk.pierces || 0) + (supps.includes('pierce') ? 3 : 0) + (st.seqProjPierce || 0),
+        originX: ox, originY: oy,
         canReturn: supps.includes('return_proj'), returning: false,
         chains: (supps.includes('chain') ? 2 : 0) + (st.projChain || 0),
         fork: supps.includes('fork') || (st.projFork || 0) > 0,
@@ -586,7 +590,9 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
     + ((e.shock > 0 && st.masteryFlags?.has('light_shock_crit')) ? 0.25 : 0)
     + (((e.isBoss || e.rarity === 'rare') && st.masteryFlags?.has('crit_vs_boss')) ? 0.45 : 0);
   const isCrit = Math.random()*100 < critChance;
-  let hitMult = (0.9 + Math.random()*0.2) * (isCrit ? critMulti : 1);
+  const doubleDmgMult = ((st.seqDoubleDmg || 0) > 0 && Math.random() * 100 < st.seqDoubleDmg) ? 2.0 : 1.0;
+  let hitMult = (0.9 + Math.random()*0.2) * (isCrit ? critMulti : 1) * doubleDmgMult;
+  if (isSpellHit && (st.seqArcaneSurge || 0) > 0) runtime.player.arcaneSurgeT = 3.0;
 
   if (e.shock > 0) hitMult *= (st.masteryFlags?.has('light_max_shock') ? 1.45 : 1.3);
   if (e.burn > 0 && st.masteryFlags?.has('fire_vs_burn')) hitMult *= 1.25;
@@ -646,6 +652,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
       if ((k === 'fire' || k === 'cold' || k === 'light') && modElemRes) cDmg *= 0.60;
       if (k === 'light' && modStorm) cDmg *= 0.65;
       if (k === 'chaos' && modToxic) cDmg *= 0.65;
+      if ((k === 'fire' || k === 'cold' || k === 'light') && (st.seqElemPen || 0) > 0) cDmg *= (1 + st.seqElemPen / 100);
       if (e.expMods && e.expMods.length) {
         for (const em of e.expMods) {
           const skipExpElem = invertElem && (k === 'fire' || k === 'cold' || k === 'light');
@@ -671,6 +678,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
     if (!invertElem && (elem==='fire'||elem==='cold'||elem==='light') && e.mods?.some(m=>m.id==='elem_resistant')) dmg *= 0.60;
     if (!invertElem && elem==='light' && e.mods?.some(m=>m.id==='storm_strider')) dmg *= 0.65;
     if ((elem==='chaos'||elem==='poison') && e.mods?.some(m=>m.id==='toxic')) dmg *= 0.65;
+    if ((elem==='fire'||elem==='cold'||elem==='light') && (st.seqElemPen || 0) > 0) dmg *= (1 + st.seqElemPen / 100);
   }
 
   if (isCrit && st.keystones.has('eo')) runtime.player.eoTimer = 6.0;
@@ -821,10 +829,11 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   // Update Target Bar on Hit
   if (e.rarity === 'rare' || e.rarity === 'magic' || e.isBoss) runtime.targetEnemy = e;
 
-  // Unclaimed Shrine Monster Aura Mitigation
+  // Unclaimed Shrine Monster Aura Mitigation + Outlaw Armored Convoy DR
   if (e.shrineBuffId === 'shrine_divine') dmg *= 0.25;
   else if (e.shrineBuffId === 'shrine_impenetrable') dmg *= 0.60;
   else if (e.shrineBuffId === 'shrine_massive') dmg *= (1 / 1.40);
+  if (e.outlawDrMult && e.outlawDrMult < 1) dmg *= e.outlawDrMult;
 
   // Brutal Shrine knockback & micro-stun on direct hits against non-bosses
   if (!isTriggered && !e.isBoss && !e.isLeagueBoss && (st.shrineKnockback || 0) > 0) {
@@ -844,7 +853,8 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   const remHp = Math.max(0, e.hp);
   e.hp -= dmg; e.hitFlash = 0.10;
   let culled = false;
-  if (supps.includes('cull') && e.hp > 0 && e.hp < e.maxHp * 0.15) {
+  const cullThresh = Math.max(supps.includes('cull') ? 0.15 : 0, (st.seqCull12 || 0) / 100);
+  if (cullThresh > 0 && e.hp > 0 && e.hp < e.maxHp * cullThresh) {
     e.hp = 0;
     culled = true;
   }
@@ -1076,6 +1086,15 @@ export function killEnemy(e) {
     const alObj = runtime.leagues?.afterlights?.find(a => a.id === e.afterlightId);
     activePets = alObj?.blessedPets || [];
     dropMult = alObj?.dropMult || 1;
+  } else if (e.isOutlaw) {
+    if (runtime.inOutlawVault && runtime.outlawVaultState) {
+      activePets = runtime.outlawVaultState.blessedPets || [];
+      dropMult = runtime.outlawVaultState.dropMult || 1;
+    } else if (e.outlawId) {
+      const olObj = runtime.leagues?.outlaws?.find(o => o.id === e.outlawId);
+      activePets = olObj?.blessedPets || [];
+      dropMult = olObj?.dropMult || 1;
+    }
   }
 
   const lb = typeof getLeagueBonuses === 'function' ? getLeagueBonuses(activePets) : {};
@@ -1096,6 +1115,7 @@ export function killEnemy(e) {
   if (e.isLegion) { extraIiq += (lb.legionIiq || 0) * 100; extraIir += (lb.legionIir || 0) * 100; }
   if (e.isExpedition) { extraIiq += (lb.expeditionIiq || 0) * 100 + (e.expIiq || 0); extraIir += (lb.expeditionIir || 0) * 100 + (e.expIir || 0); }
   if (e.isAfterlight) { extraIiq += 30 + (lb.afterlightIiq || 0) * 100; extraIir += 55 + (lb.afterlightIir || 0) * 100 + (e.isGoldenWraith ? 140 : 0); }
+  if (e.isOutlaw) { extraIiq += 25 + (lb.outlawIiq || 0) * 100; extraIir += 35 + (lb.outlawIir || 0) * 100; }
   const iiqMult = 1 + ((runtime.mode==='map'?runtime.mapStats.iiq:0) + st.iiq + extraIiq) / 100;
   const iirMult = 1 + ((runtime.mode==='map'?runtime.mapStats.iir:0) + st.iir + extraIir) / 100;
   const baseRolls = e.isBoss ? (1 + (Math.random() < 0.25 ? 1 : 0) + (pb.bossExtraRoll || 0))
@@ -1105,8 +1125,8 @@ export function killEnemy(e) {
     : (Math.random() < 0.022 ? 1 : 0);
   const exactRolls = baseRolls * iiqMult * (1 + (pb.rollBonus || 0));
   const rolls = Math.floor(exactRolls) + (Math.random() < (exactRolls % 1) ? 1 : 0);
-  const dropSource = e.isBreach ? 'breach' : e.isAbyss ? 'abyss' : e.isLegion ? 'legion' : e.isExpedition ? 'expedition' : e.isAfterlight ? 'afterlight' : null;
-  const tierBoost = (pb.uniqueTierBoost || 0) + (e.isBreach ? (pb.breachTierBoost || 0) : 0) + (e.isLegion ? ((lb.legionTierBoost || 0) + (pb.legionTierBoost || 0)) : 0) + (e.isExpedition ? ((lb.expeditionTierBoost || 0) + (pb.expeditionTierBoost || 0) + (e.expUniqueBoost || 0)) : 0) + (e.isAfterlight ? (0.20 + (lb.afterlightTierBoost || 0) + (e.isGoldenWraith ? 0.35 : 0)) : 0) + (e.isBoss ? 0.6 : (e.isLeagueBoss ? (lb.breachApex ? 1.2 : 0.8) : 0));
+  const dropSource = e.isBreach ? 'breach' : e.isAbyss ? 'abyss' : e.isLegion ? 'legion' : e.isExpedition ? 'expedition' : e.isAfterlight ? 'afterlight' : e.isOutlaw ? 'outlaw' : null;
+  const tierBoost = (pb.uniqueTierBoost || 0) + (e.isBreach ? (pb.breachTierBoost || 0) : 0) + (e.isLegion ? ((lb.legionTierBoost || 0) + (pb.legionTierBoost || 0)) : 0) + (e.isExpedition ? ((lb.expeditionTierBoost || 0) + (pb.expeditionTierBoost || 0) + (e.expUniqueBoost || 0)) : 0) + (e.isAfterlight ? (0.20 + (lb.afterlightTierBoost || 0) + (e.isGoldenWraith ? 0.35 : 0)) : 0) + (e.isOutlaw ? (lb.outlawTierBoost || 0) : 0) + (e.isBoss ? 0.6 : (e.isLeagueBoss ? (lb.breachApex ? 1.2 : 0.8) : 0));
   const bossUniqBonus = e.isBoss ? (1 + (pb.bossUniqueBoost || 0)) : 1;
   for (let i=0; i<rolls; i++) {
     dropLootAt(e.x, e.y, (e.isBoss ? 2.0 : e.isLeagueBoss ? 1.8 : e.rarity==='rare' ? 1.35 : 1) * iirMult * bossUniqBonus, { source: dropSource, rarity: e.rarity, tierBoost, petIds: activePets, dropMult });
@@ -1225,6 +1245,9 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
   const hpDmg = dmg;
   const totalTaken = mAbs + eAbs + hpDmg;
   p.hp -= dmg;
+  if (!isDot && (st.seqRecoupPct || 0) > 0 && totalTaken > 0 && p.hp > 0) {
+    p.hp = Math.min(p.maxHp, p.hp + totalTaken * (st.seqRecoupPct / 100));
+  }
   if (st.uniques.has('aegis') && p.maxEs > 0 && !isDot) p.es = Math.min(p.maxEs, p.es + p.maxEs*0.25);
 
   if (runtime.mode === 'map' && totalTaken > 0) {
@@ -1314,6 +1337,11 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
       showLootBanner(`💀 SLAIN IN ABYSSAL DEPTHS${xpLossTag} — PORTAL SEALED!`, 'text-red-400');
     } else if (wasInBossRealm) {
       showLootBanner(`💀 SLAIN IN ${bossRealmName.toUpperCase()}${xpLossTag} — PORTAL CLOSED!`, 'text-red-400');
+    } else if (runtime.inOutlawVault) {
+      runtime.inOutlawVault = false;
+      runtime.outlawVaultState = null;
+      runtime.savedParentMap = null;
+      showLootBanner(`💀 SLAIN IN CENTRAL VAULT${xpLossTag} — VAULT SEALED!`, 'text-red-400');
     } else {
       showLootBanner(`💀 YOU DIED${xpLossTag} — RETURNING TO HIDEOUT`, 'text-red-400');
     }

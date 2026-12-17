@@ -34,7 +34,7 @@ export const LOOT_FILTERS = {
 
 export const VERY_STRICT_HIDE_CUR = new Set(['gold', 'transmute', 'alchemy', 'scouring', 'chaos', 'jeweller_lesser']);
 
-export const UBER_STRICT_SHOW_CUR = new Set(['exalted', 'divine', 'vaal', 'fracturing', 'hinekora', 'mirror', 'uncut_gem', 'jeweller_greater', 'jeweller_perfect', 'coc_gem', 'breach_splinter', 'abyss_eye', 'abyss_bone', 'ancient_bone', 'abyss_omen', 'legion_splinter', 'expedition_artifact', 'expedition_coin']);
+export const UBER_STRICT_SHOW_CUR = new Set(['exalted', 'divine', 'vaal', 'fracturing', 'hinekora', 'mirror', 'uncut_gem', 'jeweller_greater', 'jeweller_perfect', 'coc_gem', 'breach_splinter', 'abyss_eye', 'abyss_bone', 'ancient_bone', 'abyss_omen', 'legion_splinter', 'expedition_artifact', 'expedition_coin', 'tower_coin', 'tower_token', 'vault_keycard', 'base_mod', 'exp_mod_warlock', 'exp_mod_vanguard', 'exp_mod_sniper', 'exp_mod_tank']);
 
 export function passesLootFilter(entry, filterId = (typeof state !== 'undefined' && state ? state.lootFilter : 'all')) {
   if (!entry) return false;
@@ -120,6 +120,16 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {}) 
     recordDropFeed({ kind:'currency', curId:cid, amt });
     return;
   }
+  if (opts.source === 'outlaw' && Math.random() < 0.16) {
+    const cid = Math.random() < 0.65 ? 'tower_coin' : (Math.random() < 0.72 ? 'tower_token' : 'base_mod');
+    const coinScale = cid === 'tower_coin' ? (1 + (lb.outlawCoinBonus || 0)) : (cid === 'tower_token' ? (1 + (lb.outlawTokenBonus || 0)) : 1);
+    const amt = Math.max(1, Math.round(coinScale)) * dropMult;
+    audio.playDrop(CURRENCIES[cid].tier);
+    if (dropMult > 1) spawnFloater(x, y - 22, `✨ ${dropMult}× ${CURRENCIES[cid].icon}`, dropMult >= 3 ? '#f472b6' : '#fde047', dropMult >= 3);
+    runtime.groundLoot.push({ kind:'currency', curId:cid, amt, x, y, tx, ty, t:0 });
+    recordDropFeed({ kind:'currency', curId:cid, amt });
+    return;
+  }
 
   // Breach Rares bonus Gem/Jeweller roll
   if (opts.source === 'breach' && opts.rarity === 'rare' && Math.random() < (0.025 * (1 + (lb.breachGemBonus || 0)))) {
@@ -127,6 +137,16 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {}) 
     const amt = dropMult;
     audio.playDrop(CURRENCIES[cid].tier);
     if (amt > 1) spawnFloater(x, y - 22, `✨ ${amt}× ${CURRENCIES[cid].icon}`, amt >= 3 ? '#f472b6' : '#fde047', amt >= 3);
+    runtime.groundLoot.push({ kind:'currency', curId:cid, amt, x, y, tx, ty, t:0 });
+    recordDropFeed({ kind:'currency', curId:cid, amt });
+    return;
+  }
+  if (opts.source === 'outlaw' && Math.random() < 0.16) {
+    const cid = Math.random() < 0.65 ? 'tower_coin' : (Math.random() < 0.72 ? 'tower_token' : 'base_mod');
+    const coinScale = cid === 'tower_coin' ? (1 + (lb.outlawCoinBonus || 0)) : (cid === 'tower_token' ? (1 + (lb.outlawTokenBonus || 0)) : 1);
+    const amt = Math.max(1, Math.round(coinScale)) * dropMult;
+    audio.playDrop(CURRENCIES[cid].tier);
+    if (dropMult > 1) spawnFloater(x, y - 22, `✨ ${dropMult}× ${CURRENCIES[cid].icon}`, dropMult >= 3 ? '#f472b6' : '#fde047', dropMult >= 3);
     runtime.groundLoot.push({ kind:'currency', curId:cid, amt, x, y, tx, ty, t:0 });
     recordDropFeed({ kind:'currency', curId:cid, amt });
     return;

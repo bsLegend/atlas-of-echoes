@@ -19,7 +19,8 @@ import { showLootBanner, updateHUD } from '../hud';
 
 
 export function getPetPortraitUrl(petId) {
-  return `assets/pets/${petId}.webp`;
+  const ext = PACTSPIRITS[petId]?.imgExt || 'webp';
+  return `assets/pets/${petId}.${ext}`;
 }
 
 export function getPetFallbackDataUrl(petId) {
@@ -49,6 +50,7 @@ export function showPetActivationBanner(petIds, scope = 'map', wx = null, wy = n
     legion:     '⚔️ LEGION ENCOUNTER',
     expedition: '💣 EXPEDITION SITE',
     afterlight: '🕯️ AFTERLIGHT VIGIL',
+    outlaw:     '🪙 OUTLAW CARJACK',
     map:        '✦ ENCOUNTER'
   };
   const headerTxt = mult >= 3
@@ -279,7 +281,7 @@ export function formatPetModsAtRank(pet, c) {
   const parts = [];
   Object.entries(pet.mods || {}).forEach(([k, v]) => {
     const [pre, suf] = PET_MOD_LABELS[k] || ['+', ` ${k}`];
-    const isInt = k === 'abyssTroveRolls' || k === 'iiq' || k === 'iir' || k === 'breachDur' || k === 'legionDur' || k === 'expeditionExplosives' || k === 'expeditionRunicMarkers' || k === 'expeditionRemnants' || k === 'expeditionChests' || k === 'extraExpeditions' || k === 'afterlightRolls' || k === 'afterlightDur' || k === 'extraAfterlights';
+    const isInt = k === 'abyssTroveRolls' || k === 'iiq' || k === 'iir' || k === 'breachDur' || k === 'legionDur' || k === 'expeditionExplosives' || k === 'expeditionRunicMarkers' || k === 'expeditionRemnants' || k === 'expeditionChests' || k === 'extraExpeditions' || k === 'afterlightRolls' || k === 'afterlightDur' || k === 'extraAfterlights' || k === 'outlawExtraChests' || k === 'outlawExtraEnforcers' || k === 'extraOutlawConvoys';
     const disp = isInt ? Math.round(Number(v) * scale) : Math.round(Number(v) * scale * 100);
     parts.push(`${pre}${disp}${suf}`);
   });
@@ -415,7 +417,7 @@ export function renderGachaModal() {
 
   const pb = getPetBonuses({ preview: true });
   document.getElementById('petBonusSummary').textContent =
-    `Base Stats Always Active (Standard & League): +${Math.round(pb.iiq)}% IIQ • +${Math.round(pb.iir)}% IIR • +${Math.round((pb.uniqueChance||0)*100)}% Unique • +${Math.round((pb.currencyMult||0)*100)}% Currency • +${Math.round((pb.breachDensity||0)*100)}% Breach / +${Math.round((pb.abyssDensity||0)*100)}% Abyss / +${Math.round((pb.ritualTribute||0)*100)}% Ritual / +${Math.round((pb.expeditionArtifacts||0)*100)}% Expedition / +${Math.round((pb.afterlightDensity||0)*100)}% Afterlight`;
+    `Base Stats Always Active (Standard & League): +${Math.round(pb.iiq)}% IIQ • +${Math.round(pb.iir)}% IIR • +${Math.round((pb.uniqueChance||0)*100)}% Unique • +${Math.round((pb.currencyMult||0)*100)}% Currency • +${Math.round((pb.breachDensity||0)*100)}% Breach / +${Math.round((pb.abyssDensity||0)*100)}% Abyss / +${Math.round((pb.ritualTribute||0)*100)}% Ritual / +${Math.round((pb.expeditionArtifacts||0)*100)}% Expedition / +${Math.round((pb.afterlightDensity||0)*100)}% Afterlight / +${Math.round((pb.outlawIiq||0)*100)}% Outlaw`;
 
   // Owned Roster with explicit Current + Next Rank breakdown
   const allPets = Object.values(PACTSPIRITS);

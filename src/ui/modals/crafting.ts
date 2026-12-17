@@ -224,8 +224,10 @@ export function applyOrbMutation(it, orb) {
     vaalOutcome = outcome;
     if (outcome === 'implicit') {
       const imp = rollVaalImplicit(it.slot);
-      if (it.implicits.length === 0) it.implicits.push(imp);
-      else it.implicits[Math.floor(Math.random() * it.implicits.length)] = imp;
+      if (!Array.isArray(it.implicits)) it.implicits = [];
+      const nonSeqIdx = it.implicits.findIndex(x => x && !x.sequence);
+      if (nonSeqIdx >= 0) it.implicits[nonSeqIdx] = imp;
+      else it.implicits.push(imp);
       if (it.fx === 'lone_walkers_boots') {
         it.grantedAuraLvl = Math.max(it.grantedAuraLvl || 20, 20 + Math.floor(Math.random() * 6));
       }

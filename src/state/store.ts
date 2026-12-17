@@ -41,7 +41,7 @@ export const runtime: RuntimeState = {
   targetEnemy: null,
   dummyDps: createDefaultDummyDps(),
   portalPos: null,
-  leagues: { breaches:[], abysses:[], rituals:[], legions:[], expeditions:[], afterlights:[] },
+  leagues: { breaches:[], abysses:[], rituals:[], legions:[], expeditions:[], afterlights:[], outlaws:[] },
   ritual: { tribute:0, completed:0, activeAltarId:null, offerings:[], rerolls:0, freeRerolls:0 },
   activeLeagueTab: 'breach',
   activeSkillsTab: 'loadout',
@@ -78,7 +78,16 @@ export const runtime: RuntimeState = {
   activeShrines: {},
   strongboxes: [],
   pendingEchoCasts: [],
-  hoveredStrongboxId: null
+  hoveredStrongboxId: null,
+  outlawConvoys: [],
+  outlawChests: [],
+  outlawActiveBountyId: null,
+  outlawPendingConvoyId: null,
+  outlawPendingChoices: null,
+  inOutlawVault: false,
+  outlawVaultState: null,
+  outlawHotStreak: null,
+  outlawTargetItemUid: null
 };
 
 export function createDefaultLeagueStats() {
@@ -88,7 +97,8 @@ export function createDefaultLeagueStats() {
     ritualCompleted: 0, ritualKills: 0, ritualPurchases: 0, ritualTotalTribute: 0, ritualMaxTier: 0,
     legionOpened: 0, legionBreakouts: 0, legionHoards: 0, legionCompleted: 0, legionKills: 0, legionGenerals: 0, legionMaxTier: 0,
     expeditionOpened: 0, expeditionKills: 0, expeditionChests: 0, expeditionRemnants: 0, expeditionPurchases: 0, expeditionCompleted: 0, expeditionBosses: 0, expeditionMaxTier: 0,
-    afterlightCleared: 0, afterlightKills: 0, afterlightGoldens: 0, afterlightNobles: 0, afterlightAnomalies: 0, afterlightBosses: 0, afterlightMaxTier: 0
+    afterlightCleared: 0, afterlightKills: 0, afterlightGoldens: 0, afterlightNobles: 0, afterlightAnomalies: 0, afterlightBosses: 0, afterlightMaxTier: 0,
+    outlawCarjacks: 0, outlawKills: 0, outlawEnforcers: 0, outlawChests: 0, outlawSequences: 0, outlawHotStreaks: 0, outlawVaultsCleared: 0, outlawMaxTier: 0
   };
 }
 

@@ -5,6 +5,19 @@ import { enterBossRealm, type BossRealmId } from '../engine/leagues/bossRealms';
 import { craftStrongbox, openStrongbox } from '../engine/mapEvents';
 import { toggleHudDrawer, updateHUD } from './hud';
 import { closeModal, openModal } from './modals/modalManager';
+import {
+  executeEnterCentralVault,
+  executeOutlawApplySequence,
+  executeOutlawHotStreakCurrency,
+  executeOutlawHotStreakGear,
+  handleChooseOutlawBounty,
+  selectOutlawItem,
+  selectOutlawMod,
+  selectOutlawVaultTier,
+  setOutlawTab,
+  toggleOutlawDoubleDown,
+  toggleOutlawTokenBoost,
+} from './modals/outlawModal';
 import { selectClass } from './modals/classModal';
 import { craftMap, launchSelectedMap, renderMapModal } from './modals/mapModal';
 import {
@@ -277,6 +290,17 @@ export function initDelegation(): void {
       case 'close-gacha': closeGachaAnimation(); break;
       case 'set-stats-tab': setStatsTab(arg); break;
       case 'select-stats-skill': selectStatsSkill(id); break;
+      case 'outlaw-tab': setOutlawTab(arg); break;
+      case 'outlaw-pick-item': selectOutlawItem(id); break;
+      case 'outlaw-pick-mod': selectOutlawMod(id); break;
+      case 'outlaw-toggle-boost': toggleOutlawTokenBoost(); break;
+      case 'outlaw-apply-seq': executeOutlawApplySequence(); break;
+      case 'outlaw-hs-double': toggleOutlawDoubleDown(); break;
+      case 'outlaw-hs-cur': executeOutlawHotStreakCurrency(id); break;
+      case 'outlaw-hs-gear': executeOutlawHotStreakGear(); break;
+      case 'outlaw-vault-tier': selectOutlawVaultTier(idx); break;
+      case 'outlaw-vault-enter': executeEnterCentralVault(); break;
+      case 'outlaw-choose-bounty': handleChooseOutlawBounty(id); break;
     }
   });
 

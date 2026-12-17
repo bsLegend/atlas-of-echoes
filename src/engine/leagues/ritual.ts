@@ -10,6 +10,8 @@ import { activateExpedition, openExpeditionChest } from './expedition';
 
 import { activateLegionMonolith } from './legion';
 
+import { tryInteractOutlawNearby } from './outlaw';
+
 import { getLeagueBonuses } from './shared';
 
 import { enterHideout } from '../mapGen';
@@ -45,6 +47,7 @@ export function activateRitualAltar(rt) {
 }
 
 export function tryActivateRitualNearby() {
+  if (tryInteractOutlawNearby()) return true;
   if (runtime.mode !== 'map') return false;
   const p = runtime.player;
   if (runtime.inAbyssDepths && runtime.depthsState) {

@@ -30,4 +30,4 @@ Tailwind CSS and Three.js load via CDN in `index.html`; GitHub Pages deploys `di
 ## Definition of Done & Git Handoff
 - Run `npx tsc --noEmit` (0 errors) and `npm run build` (clean bundle).
 - Delete any temporary `agents/notes/<feature>.md` once its feature is complete.
-- Commit on the feature branch, run `git push -u origin <branch>`, and open a PR into `main` (or merge only if explicitly instructed).
+- Commit on the feature branch, run `git push -u origin <branch>`, and merge into `main`.

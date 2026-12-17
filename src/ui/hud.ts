@@ -6,9 +6,11 @@ import { CURRENCIES } from '../data/currencies';
 
 import { SHRINES, STRONGBOX_RARITY_META, STRONGBOX_TYPES } from '../data/mapEvents';
 
-import { RARE_MODS } from '../data/rareMods';
+import { HH_MOD_STATS, RARE_MODS } from '../data/rareMods';
 
 import { AURAS, HOTBAR_KEYS, SKILLS } from '../data/skills';
+
+import { STAT_META } from '../data/statsMeta';
 
 import { UNIQUE_TIERS } from '../data/uniques';
 
@@ -22,11 +24,13 @@ import { canvas, worldToScreen } from '../render/canvas';
 
 import { LOOT_TIERS } from '../state/items';
 
-import { getPlayerStats } from '../state/stats';
+import { getEffectiveAuraRes, getPlayerStats } from '../state/stats';
 
 import { createDefaultDummyDps, runtime, state } from '../state/store';
 
 import { openModal } from './modals/modalManager';
+
+import { syncActiveBuffTooltip, type HudBuffInfo } from './tooltip';
 
 
 
@@ -436,60 +440,10 @@ export function updateBarsHUD() {
     }
   }
 
-  // Buffs (Auras, Headhunter, Shrine, Elemental Overload, Winter Orb, Pride)
-  const buffs = [];
-  (Array.from(st.activeAuras || []) as string[]).forEach(aid => {
-    const au = AURAS[aid];
-    if (!au) return;
-    const isGranted = st.grantedAuraId === aid;
-    const effLvl = st.effectiveAuraLevels?.[aid] || 1;
-    const badgeCls = isGranted
-      ? 'bg-amber-950/90 border-amber-400/80'
-      : 'bg-purple-950/90 border-purple-400/60';
-    const titleAttr = isGranted ? `title="Granted Lv.${effLvl} by Lone Walker's Boots (0% Mana Reservation)"` : '';
-    buffs.push(`<span ${titleAttr} class="px-1.5 py-0.5 rounded border text-[10px] font-semibold ${badgeCls}" style="color:${au.color}">${isGranted ? '👢' : ''}${au.icon} ${au.name}${isGranted ? ` Lv.${effLvl}` : ''}</span>`);
-  });
-  if ((runtime.winterOrbStages || 0) > 0 && (runtime.winterOrbTimer || 0) > 0) {
-    buffs.push(`<span class="px-2 py-0.5 rounded bg-sky-950/90 border border-sky-400 text-[10px] text-sky-200 font-bold">❄️ Winter Orb ${runtime.winterOrbStages}/10 (${Math.ceil(runtime.winterOrbTimer)}s)</span>`);
-  }
-  if ((runtime.prideActiveTimer || 0) > 0) {
-    buffs.push(`<span class="px-2 py-0.5 rounded bg-red-950/90 border border-red-400 text-[10px] text-red-200 font-bold">👑 Pride ${Math.ceil(runtime.prideActiveTimer)}s</span>`);
-  }
-  if (Array.isArray(runtime.consecratedZones) && runtime.consecratedZones.some(cz => Math.hypot(p.x - cz.x, p.y - cz.y) <= cz.r)) {
-    buffs.push(`<span class="px-2 py-0.5 rounded bg-yellow-950/90 border border-yellow-400 text-[10px] text-yellow-200 font-bold">✨ Consecrated (+4% Regen)</span>`);
-  }
-  if (p.hhBuffs.length) {
-    const hhTip = p.hhBuffs.map(b => `${b.name} (${Math.ceil(b.timer)}s)`).join(' • ');
-    buffs.push(`<span title="${hhTip}" class="px-2 py-0.5 rounded bg-orange-950/90 border border-orange-400 text-[10px] text-orange-200 font-bold">💀 HH ${p.hhBuffs.length}/${RARE_MODS.length}</span>`);
-  }
-  if (st.uniques.has('eternity') && p.eternityBuffs) {
-    const eb = p.eternityBuffs;
-    if (eb.reign > 0) buffs.push(`<span title="Eternal Reign: +${eb.reign*10}% More Dmg & +${eb.reign*5}% Size (${Math.ceil(eb.reignT||0)}s)" class="px-2 py-0.5 rounded bg-fuchsia-950/90 border border-fuchsia-400 text-[10px] text-fuchsia-200 font-bold">👑 Reign ${eb.reign}/10 ${Math.ceil(eb.reignT||0)}s</span>`);
-    if (eb.morale > 0) buffs.push(`<span title="Eternal Morale: +${eb.morale*2}% Dmg, +${(eb.morale*0.5).toFixed(1)}% Speed, +${(eb.morale*0.2).toFixed(1)}% CDR (${Math.ceil(eb.moraleT||0)}s)" class="px-2 py-0.5 rounded bg-amber-950/90 border border-amber-400/75 text-[10px] text-amber-200 font-bold">∞ Morale ${eb.morale} ${Math.ceil(eb.moraleT||0)}s</span>`);
-    if (eb.nightmare > 0) buffs.push(`<span title="Eternal Nightmare: +${(eb.nightmare*0.15).toFixed(1)}% Crit, +${eb.nightmare}% Crit Multi, +${(eb.nightmare*0.5).toFixed(1)}% DoT (${Math.ceil(eb.nightmareT||0)}s)" class="px-2 py-0.5 rounded bg-purple-950/90 border border-purple-400/75 text-[10px] text-purple-200 font-bold">🌙 Night ${eb.nightmare} ${Math.ceil(eb.nightmareT||0)}s</span>`);
-    if (eb.shadow > 0) buffs.push(`<span title="Eternal Shadow: +${(eb.shadow*0.5).toFixed(1)}% AoE, +${Math.round(eb.shadow*0.6)} Move Speed (${Math.ceil(eb.shadowT||0)}s)" class="px-2 py-0.5 rounded bg-cyan-950/90 border border-cyan-400/75 text-[10px] text-cyan-200 font-bold">💨 Shadow ${eb.shadow} ${Math.ceil(eb.shadowT||0)}s</span>`);
-    if (eb.guard > 0) buffs.push(`<span title="Eternal Guard: +${(eb.guard*0.4).toFixed(1)}% Armor/Eva/ES/Life/Mana (${Math.ceil(eb.guardT||0)}s)" class="px-2 py-0.5 rounded bg-emerald-950/90 border border-emerald-400/75 text-[10px] text-emerald-200 font-bold">🛡️ Guard ${eb.guard} ${Math.ceil(eb.guardT||0)}s</span>`);
-  }
-  if (st.effEnd > 0) buffs.push(`<span class="px-2 py-0.5 rounded bg-red-950/90 border border-red-400/75 text-[10px] text-red-200 font-bold">🔴 End ${st.effEnd}/${st.maxEnd} ${st.uniques.has('ralakesh')?'MAX':Math.ceil(p.charges?.endT||0)+'s'}</span>`);
-  if (st.effFrenzy > 0) buffs.push(`<span class="px-2 py-0.5 rounded bg-emerald-950/90 border border-emerald-400/75 text-[10px] text-emerald-200 font-bold">🟢 Frenzy ${st.effFrenzy}/${st.maxFrenzy} ${st.uniques.has('ralakesh')?'MAX':Math.ceil(p.charges?.frenzyT||0)+'s'}</span>`);
-  if (st.effPower > 0) buffs.push(`<span class="px-2 py-0.5 rounded bg-sky-950/90 border border-sky-400/75 text-[10px] text-sky-200 font-bold">🔵 Power ${st.effPower}/${st.maxPower} ${st.uniques.has('ralakesh')?'MAX':Math.ceil(p.charges?.powerT||0)+'s'}</span>`);
-  if (p.buffShrine > 0) buffs.push(`<span class="px-2 py-0.5 rounded bg-cyan-950/90 border border-cyan-400 text-[10px] text-cyan-200 font-bold">⚡ Shrine ${Math.ceil(p.buffShrine)}s</span>`);
-  Object.values(runtime.activeShrines || {}).forEach((sb: any) => {
-    const sDef = SHRINES[sb.id];
-    if (!sDef || sb.t <= 0) return;
-    buffs.push(`<span title="${sDef.name}: ${sDef.playerDesc}" class="px-2 py-0.5 rounded bg-slate-950/90 border text-[10px] font-bold" style="border-color:${sDef.color};color:${sDef.color}">${sDef.icon} ${sDef.name.replace(' Shrine', '')} ${Math.ceil(sb.t)}s</span>`);
-  });
-  if ((p.freezeT || 0) > 0) {
-    buffs.push(`<span class="px-2 py-0.5 rounded bg-sky-950/95 border border-sky-300 text-[10px] text-sky-200 font-bold">❄️ FROZEN ${p.freezeT.toFixed(1)}s</span>`);
-  }
-  if (p.eoTimer > 0) buffs.push(`<span class="px-2 py-0.5 rounded bg-amber-950/90 border border-amber-400 text-[10px] text-amber-200 font-bold">🔥 EO ${Math.ceil(p.eoTimer)}s</span>`);
-  if ((p.momentumStacks || 0) > 0 && (p.momentumTimer || 0) > 0) {
-    buffs.push(`<span title="Momentum: +${p.momentumStacks * 6}% Move Speed & +${p.momentumStacks * 5}% More Damage" class="px-2 py-0.5 rounded bg-teal-950/90 border border-teal-400 text-[10px] text-teal-200 font-bold">💨 Momentum ×${p.momentumStacks} (${p.momentumTimer.toFixed(1)}s)</span>`);
-  }
-  if ((p.phaseDashT || 0) > 0) {
-    buffs.push(`<span title="Phase Dash: +25% Movement Speed" class="px-2 py-0.5 rounded bg-emerald-950/90 border border-emerald-400 text-[10px] text-emerald-200 font-bold">💨 Phasing ${p.phaseDashT.toFixed(1)}s</span>`);
-  }
-  document.getElementById('buffBar').innerHTML = buffs.join('');
+  const hudBuffs = buildHudBuffs(p, st);
+  const buffBarEl = document.getElementById('buffBar');
+  if (buffBarEl) reconcileBuffBar(buffBarEl, hudBuffs);
+  syncActiveBuffTooltip(hudBuffs);
 
   const sbPrompt = document.getElementById('strongboxPrompt');
   if (sbPrompt) {
@@ -521,4 +475,684 @@ export function useFlask(type) {
   if (type === 'hp') { p.hp = Math.min(p.maxHp, p.hp + p.maxHp*0.45*mbBoost); spawnFloater(p.x, p.y-24, '+LIFE', '#4ade80', false); }
   else { p.mp = Math.min(p.maxMp, p.mp + p.maxMp*0.5*mbBoost); spawnFloater(p.x, p.y-24, '+MANA', '#60a5fa', false); }
   audio.playDash();
+}
+
+function formatAuraBuffStats(au: Record<string, any>, sc: number): string[] {
+  const x = au.stats || {};
+  const lines: string[] = [];
+  if (x.armor) lines.push(`+${Math.round(x.armor * sc)} Armor`);
+  if (x.eva) lines.push(`+${Math.round(x.eva * sc)} Evasion Rating`);
+  if (x.es) lines.push(`+${Math.round(x.es * sc)} Maximum Energy Shield`);
+  if (x.dmg) lines.push(`+${Math.round(x.dmg * sc)} Added Physical & Spell Damage`);
+  if (x.dmgPct) lines.push(`+${Math.round(x.dmgPct * sc)}% Increased Global Damage`);
+  if (x.physDmgPct) lines.push(`+${Math.round(x.physDmgPct * sc)}% Increased Physical Damage`);
+  if (x.fireDmgPct) lines.push(`+${Math.round(x.fireDmgPct * sc)}% Increased Fire Damage`);
+  if (x.coldDmgPct) lines.push(`+${Math.round(x.coldDmgPct * sc)}% Increased Cold Damage`);
+  if (x.lightDmgPct) lines.push(`+${Math.round(x.lightDmgPct * sc)}% Increased Lightning Damage`);
+  if (x.chaosDmgPct) lines.push(`+${Math.round(x.chaosDmgPct * sc)}% Increased Chaos Damage`);
+  if (x.crit) {
+    const val = Math.floor(x.crit * sc + 1e-6);
+    if (val > 0) lines.push(`+${val}% Critical Strike Chance`);
+  }
+  if (x.critMulti) lines.push(`+${Math.round(x.critMulti * sc)}% Critical Strike Multiplier`);
+  if (x.atkSpd) lines.push(`+${Math.round(x.atkSpd * sc)}% Attack & Cast Speed`);
+  if (x.speed) lines.push(`+${Math.round(x.speed * sc)} Movement Speed`);
+  if (x.dodge) {
+    const val = Math.floor(x.dodge * sc + 1e-6);
+    if (val > 0) lines.push(`+${val}% Dodge Chance`);
+  }
+  if (x.res) lines.push(`+${Math.round(x.res * sc)}% All Elemental Resistances`);
+  if (x.physDr) {
+    const val = Math.min(45, Math.floor(x.physDr * sc + 1e-6));
+    if (val > 0) lines.push(`+${val}% Physical Damage Reduction`);
+  }
+  if (x.esRecharge) lines.push(`+${Math.round(x.esRecharge * sc)}% Faster Energy Shield Recharge`);
+  if (x.immuneAil) lines.push('Immune to Chill & Bleed');
+  if (x.hpRegen) lines.push(`+${Math.round(x.hpRegen * sc)} Life Regenerated per Second`);
+  if (x.lifeRegenPct) lines.push(`+${Math.min(6, Number((x.lifeRegenPct * sc).toFixed(2)))}% Max Life Regenerated per Second`);
+  if (x.physAsExtraFire) lines.push(`Gain +${Math.min(50, Math.round(x.physAsExtraFire * sc))}% Physical Damage as Extra Fire`);
+  if (x.moreDot) lines.push(`+${Math.min(45, Math.round(x.moreDot * sc))}% More Damage Over Time`);
+  if (x.skillDurationPct) lines.push(`+${Math.min(40, Math.round(x.skillDurationPct * sc))}% Increased Skill Effect Duration`);
+  if (x.moreSpellDmg) lines.push(`+${Math.min(40, Math.round(x.moreSpellDmg * sc))}% More Spell Damage`);
+  if (x.spellCritPct) lines.push(`+${Math.min(80, Math.round(x.spellCritPct * sc))}% Increased Spell Critical Strike Chance`);
+  if (x.herald === 'ice') lines.push('Chilled enemies shatter in a Cold AoE on kill');
+  if (x.herald === 'thunder') lines.push('Shocked enemies call lightning bolts on kill');
+  if (x.herald === 'ash') lines.push('Direct overkill burns nearby foes for 4s (does not chain)');
+  if (x.zealotryGround) lines.push('Creates Consecrated Ground when hitting Rares or Bosses');
+  return lines;
+}
+
+function formatShrineBuffStats(shrineId: string, mult: number, clsSpeed: number): string[] {
+  switch (shrineId) {
+    case 'shrine_accel':
+      return [
+        `+${Math.round(clsSpeed * 0.50 * mult)} Movement Speed (+${Math.round(50 * mult)}% Base)`,
+        `+${Math.round(50 * mult)}% Attack & Cast Speed`,
+        `+${Math.round(50 * mult)}% Projectile Speed`,
+      ];
+    case 'shrine_brutal':
+      return [
+        `+${Math.round(40 * mult)}% More Damage`,
+        `+${Math.round(25 * mult)}% Area of Effect`,
+        `+${Math.round(30 * mult)}% Knockback / Stun`,
+      ];
+    case 'shrine_diamond':
+      return ['100% Critical Strike Chance (Guaranteed Crits)'];
+    case 'shrine_echo':
+      return [
+        `+${Math.round(45 * mult)}% Attack & Cast Speed`,
+        'Skills Echo (1 repeat at 80% Damage)',
+      ];
+    case 'shrine_massive':
+      return [
+        `+${Math.round(40 * mult)}% Increased Maximum Life`,
+        `+${Math.round(40 * mult)}% Area of Effect`,
+        '1.25× Hero Size',
+      ];
+    case 'shrine_replenish':
+      return [`Regenerate ${Number((10 * mult).toFixed(1))}% Max Life, Mana & ES per Second`];
+    case 'shrine_impenetrable':
+      return [
+        `+${Math.round(100 * mult)}% Increased Armor & Evasion`,
+        `+${Math.round(25 * mult)}% Physical Damage Reduction`,
+        'Immune to Chill, Freeze & Stun',
+      ];
+    case 'shrine_gloom':
+      return [
+        `Gain +${Math.round(25 * mult)}% of Damage as Extra Chaos`,
+        'Slain foes explode for 15% Max HP Chaos AoE',
+      ];
+    case 'shrine_covetous':
+      return [
+        `+${Math.round(60 * mult)}% Increased Item Quantity (IIQ)`,
+        `+${Math.round(100 * mult)}% Increased Item Rarity (IIR)`,
+      ];
+    case 'shrine_divine':
+      return ['Invulnerable (Cannot take damage)'];
+    default:
+      return [SHRINES[shrineId]?.playerDesc || 'Active Shrine Buff'];
+  }
+}
+
+function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
+  const buffs: HudBuffInfo[] = [];
+  const clsSpeed = CLASSES[state.classId]?.speed || 240;
+
+  // Active Auras
+  (Array.from(st.activeAuras || []) as string[]).forEach(aid => {
+    const au = AURAS[aid];
+    if (!au) return;
+    const isGranted = st.grantedAuraId === aid;
+    const effLvl = st.effectiveAuraLevels?.[aid] || 1;
+    const auraEffMult = st.auraEffMult || 1;
+    const sc = (1 + (effLvl - 1) * 0.10) * auraEffMult;
+    const badgeCls = isGranted
+      ? 'bg-amber-950/90 border-amber-400/80'
+      : 'bg-purple-950/90 border-purple-400/60';
+    const notes: string[] = [];
+    if (isGranted) {
+      notes.push(`Granted Lv.${effLvl} by Lone Walker's Boots (0% Mana Reservation)`);
+    } else {
+      notes.push(`Mana Reserved: ${getEffectiveAuraRes(au, st.resEff || 0)}%`);
+    }
+    if (Math.abs(auraEffMult - 1) > 0.005) {
+      notes.push(`Aura Effect Multiplier: ×${auraEffMult.toFixed(2)}`);
+    }
+    buffs.push({
+      key: `aura:${aid}`,
+      label: `${isGranted ? '👢' : ''}${au.icon} ${au.name}${isGranted ? ` Lv.${effLvl}` : ''}`,
+      pillClass: `buff-pill pointer-events-auto px-1.5 py-0.5 rounded border text-[10px] font-semibold ${badgeCls}`,
+      textColor: au.color,
+      icon: au.icon,
+      title: `${au.name} (Lv.${effLvl})`,
+      category: isGranted ? 'Granted Aura' : 'Active Aura',
+      accentColor: au.color || '#c084fc',
+      stats: formatAuraBuffStats(au, sc),
+      notes,
+    });
+  });
+
+  // Winter Orb
+  if ((runtime.winterOrbStages || 0) > 0 && (runtime.winterOrbTimer || 0) > 0) {
+    const stages = runtime.winterOrbStages;
+    const sec = Math.ceil(runtime.winterOrbTimer);
+    buffs.push({
+      key: 'winter_orb',
+      label: `❄️ Winter Orb ${stages}/10 (${sec}s)`,
+      pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-sky-950/90 border border-sky-400 text-[10px] text-sky-200 font-bold',
+      icon: '❄️',
+      title: 'Winter Orb',
+      category: 'Channelling Buff',
+      accentColor: '#38bdf8',
+      duration: `${sec}s`,
+      stacks: `${stages}/10`,
+      stats: [
+        `+${stages * 12}% Projectile Fire Rate`,
+        'Auto-fires Cold AoE bolts at nearby enemies',
+      ],
+      notes: ['Fires at 2× rate while actively channelling'],
+    });
+  }
+
+  // Pride
+  if ((runtime.prideActiveTimer || 0) > 0) {
+    const sec = Math.ceil(runtime.prideActiveTimer);
+    const pLvl = runtime.prideLvl || ((state.unlockedSkills?.pride || 1) + (st.skillLvl || 0));
+    const initPct = Math.round(Math.min(0.25, 0.15 + Math.max(0, pLvl - 1) * 0.005) * 100);
+    const maxPct = Math.round(Math.min(0.50, 0.30 + Math.max(0, pLvl - 1) * 0.010) * 100);
+    buffs.push({
+      key: 'pride',
+      label: `👑 Pride ${sec}s`,
+      pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-red-950/90 border border-red-400 text-[10px] text-red-200 font-bold',
+      icon: '👑',
+      title: 'Pride',
+      category: 'War-Presence Aura',
+      accentColor: '#f87171',
+      duration: `${sec}s`,
+      stats: [
+        `Nearby foes take +${initPct}% → +${maxPct}% More Physical Damage`,
+      ],
+      notes: ['Ramps up over 4.0s while enemies remain inside the aura radius'],
+    });
+  }
+
+  // Consecrated Ground (Zealotry zone)
+  if (Array.isArray(runtime.consecratedZones) && runtime.consecratedZones.some(cz => Math.hypot(p.x - cz.x, p.y - cz.y) <= cz.r)) {
+    const regenTarget = st.keystones?.has('zealots_oath') ? 'Energy Shield' : 'Life';
+    buffs.push({
+      key: 'consecrated_zealotry',
+      label: '✨ Consecrated (+4% Regen)',
+      pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-yellow-950/90 border border-yellow-400 text-[10px] text-yellow-200 font-bold',
+      icon: '✨',
+      title: 'Consecrated Ground (Zealotry)',
+      category: 'Ground Effect',
+      accentColor: '#facc15',
+      stats: [
+        `+4% Max Life/s Regenerated as ${regenTarget}`,
+        '+15% More Critical Strike Chance vs foes on Consecrated Ground',
+      ],
+    });
+  }
+
+  // Consecrated Ground (Consecrated Slam / Sulphur)
+  if (p.consecratedActive) {
+    const regenTarget = st.keystones?.has('zealots_oath') ? 'Energy Shield' : 'Life';
+    buffs.push({
+      key: 'consecrated_slam',
+      label: '☀️ Consecrated Ground',
+      pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-amber-950/90 border border-amber-400 text-[10px] text-amber-200 font-bold',
+      icon: '☀️',
+      title: 'Consecrated Ground',
+      category: 'Ground Effect',
+      accentColor: '#fcd34d',
+      stats: [
+        '+20% Increased Global Damage',
+        `+6% Max Life/s Regenerated as ${regenTarget}`,
+      ],
+    });
+  }
+
+  // Headhunter
+  if (Array.isArray(p.hhBuffs) && p.hhBuffs.length) {
+    const seenHh = new Set<string>();
+    const totals: Record<string, number> = {};
+    const activeMods: string[] = [];
+    let maxTimer = 0;
+    p.hhBuffs.forEach((b: any) => {
+      if ((b.timer || 0) > maxTimer) maxTimer = b.timer || 0;
+      activeMods.push(`${b.name} (${Math.ceil(b.timer || 0)}s)`);
+      const k = b.id || b.name;
+      if (!k || seenHh.has(k)) return;
+      seenHh.add(k);
+      const hm: Record<string, number> = (b.id && (HH_MOD_STATS as Record<string, Record<string, number>>)[b.id]) || { dmgPct: 12, speed: 10 };
+      Object.entries(hm).forEach(([sk, sv]) => {
+        if (typeof sv === 'number' && sv !== 0) {
+          totals[sk] = (totals[sk] || 0) + sv;
+        }
+      });
+    });
+    const hhStats = Object.entries(totals).map(([sk, sv]) => {
+      const meta = (STAT_META as Record<string, { label: string; unit: string }>)[sk]
+        || (sk === 'esPct' ? { label: 'Increased Energy Shield', unit: '%' } : { label: sk.toUpperCase(), unit: '' });
+      const sign = sv > 0 ? '+' : '';
+      return `${sign}${sv}${meta.unit} ${meta.label}`;
+    });
+    buffs.push({
+      key: 'hh',
+      label: `💀 HH ${p.hhBuffs.length}/${RARE_MODS.length}`,
+      pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-orange-950/90 border border-orange-400 text-[10px] text-orange-200 font-bold',
+      icon: '💀',
+      title: 'Headhunter Stolen Mods',
+      category: 'Unique Buff',
+      accentColor: '#fb923c',
+      duration: maxTimer > 0 ? `${Math.ceil(maxTimer)}s max` : undefined,
+      stacks: `${p.hhBuffs.length}/${RARE_MODS.length}`,
+      stats: hhStats,
+      notes: activeMods.length ? [`Active Mods: ${activeMods.join(' • ')}`] : undefined,
+    });
+  }
+
+  // Wayfarer of Eternity
+  if (st.uniques.has('eternity') && p.eternityBuffs) {
+    const eb = p.eternityBuffs;
+    if (eb.reign > 0) {
+      const sec = Math.ceil(eb.reignT || 0);
+      buffs.push({
+        key: 'eternity:reign',
+        label: `👑 Reign ${eb.reign}/10 ${sec}s`,
+        pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-fuchsia-950/90 border border-fuchsia-400 text-[10px] text-fuchsia-200 font-bold',
+        icon: '👑',
+        title: 'Eternal Reign',
+        category: 'Wayfarer of Eternity',
+        accentColor: '#e879f9',
+        duration: `${sec}s`,
+        stacks: `${eb.reign}/10`,
+        stats: [
+          `+${eb.reign * 10}% More Damage`,
+          `+${eb.reign * 5}% Hero Size`,
+        ],
+      });
+    }
+    if (eb.morale > 0) {
+      const sec = Math.ceil(eb.moraleT || 0);
+      buffs.push({
+        key: 'eternity:morale',
+        label: `∞ Morale ${eb.morale} ${sec}s`,
+        pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-amber-950/90 border border-amber-400/75 text-[10px] text-amber-200 font-bold',
+        icon: '∞',
+        title: 'Eternal Morale',
+        category: 'Wayfarer of Eternity',
+        accentColor: '#fbbf24',
+        duration: `${sec}s`,
+        stacks: `×${eb.morale}`,
+        stats: [
+          `+${eb.morale * 2}% Increased Global Damage`,
+          `+${(eb.morale * 0.5).toFixed(1)}% Attack & Cast Speed`,
+          `+${(eb.morale * 0.2).toFixed(1)}% Cooldown Recovery`,
+        ],
+      });
+    }
+    if (eb.nightmare > 0) {
+      const sec = Math.ceil(eb.nightmareT || 0);
+      buffs.push({
+        key: 'eternity:nightmare',
+        label: `🌙 Night ${eb.nightmare} ${sec}s`,
+        pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-purple-950/90 border border-purple-400/75 text-[10px] text-purple-200 font-bold',
+        icon: '🌙',
+        title: 'Eternal Nightmare',
+        category: 'Wayfarer of Eternity',
+        accentColor: '#c084fc',
+        duration: `${sec}s`,
+        stacks: `×${eb.nightmare}`,
+        stats: [
+          `+${(eb.nightmare * 0.15).toFixed(2)}% Critical Strike Chance`,
+          `+${eb.nightmare}% Critical Strike Multiplier`,
+          `+${(eb.nightmare * 0.5).toFixed(1)}% DoT Multiplier`,
+        ],
+      });
+    }
+    if (eb.shadow > 0) {
+      const sec = Math.ceil(eb.shadowT || 0);
+      buffs.push({
+        key: 'eternity:shadow',
+        label: `💨 Shadow ${eb.shadow} ${sec}s`,
+        pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-cyan-950/90 border border-cyan-400/75 text-[10px] text-cyan-200 font-bold',
+        icon: '💨',
+        title: 'Eternal Shadow',
+        category: 'Wayfarer of Eternity',
+        accentColor: '#22d3ee',
+        duration: `${sec}s`,
+        stacks: `×${eb.shadow}`,
+        stats: [
+          `+${(eb.shadow * 0.5).toFixed(1)}% Area of Effect`,
+          `+${Math.round(eb.shadow * 0.6)} Movement Speed`,
+        ],
+      });
+    }
+    if (eb.guard > 0) {
+      const sec = Math.ceil(eb.guardT || 0);
+      buffs.push({
+        key: 'eternity:guard',
+        label: `🛡️ Guard ${eb.guard} ${sec}s`,
+        pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-emerald-950/90 border border-emerald-400/75 text-[10px] text-emerald-200 font-bold',
+        icon: '🛡️',
+        title: 'Eternal Guard',
+        category: 'Wayfarer of Eternity',
+        accentColor: '#34d399',
+        duration: `${sec}s`,
+        stacks: `×${eb.guard}`,
+        stats: [
+          `+${(eb.guard * 0.4).toFixed(1)}% Increased Armor & Evasion`,
+          `+${(eb.guard * 0.4).toFixed(1)}% Increased Max Life, Mana & ES`,
+        ],
+      });
+    }
+  }
+
+  // Charges
+  const hasRalakesh = st.uniques.has('ralakesh');
+  const hasChgDmg = st.masteryFlags?.has('chg_dmg_per_charge');
+  if (st.effEnd > 0) {
+    const dur = hasRalakesh ? 'MAX' : `${Math.ceil(p.charges?.endT || 0)}s`;
+    const stats = [
+      `+${st.effEnd * 4}% Physical Damage Reduction`,
+      `+${st.effEnd * 4}% Elemental Damage Reduction`,
+    ];
+    if (hasChgDmg) stats.push(`+${st.effEnd * 6}% Increased Global Damage (Charge Mastery)`);
+    buffs.push({
+      key: 'charge:end',
+      label: `🔴 End ${st.effEnd}/${st.maxEnd} ${dur}`,
+      pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-red-950/90 border border-red-400/75 text-[10px] text-red-200 font-bold',
+      icon: '🔴',
+      title: 'Endurance Charges',
+      category: 'Charge',
+      accentColor: '#f87171',
+      duration: hasRalakesh ? 'Permanent (Ralakesh)' : dur,
+      stacks: `${st.effEnd}/${st.maxEnd}`,
+      stats,
+      notes: hasRalakesh ? ["Ralakesh's Impatience: Counts as at Maximum Charges"] : undefined,
+    });
+  }
+  if (st.effFrenzy > 0) {
+    const dur = hasRalakesh ? 'MAX' : `${Math.ceil(p.charges?.frenzyT || 0)}s`;
+    const stats = [
+      `+${st.effFrenzy * 4}% Attack & Cast Speed`,
+      `+${st.effFrenzy * 4}% More Damage`,
+    ];
+    if (hasChgDmg) stats.push(`+${st.effFrenzy * 6}% Increased Global Damage (Charge Mastery)`);
+    buffs.push({
+      key: 'charge:frenzy',
+      label: `🟢 Frenzy ${st.effFrenzy}/${st.maxFrenzy} ${dur}`,
+      pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-emerald-950/90 border border-emerald-400/75 text-[10px] text-emerald-200 font-bold',
+      icon: '🟢',
+      title: 'Frenzy Charges',
+      category: 'Charge',
+      accentColor: '#34d399',
+      duration: hasRalakesh ? 'Permanent (Ralakesh)' : dur,
+      stacks: `${st.effFrenzy}/${st.maxFrenzy}`,
+      stats,
+      notes: hasRalakesh ? ["Ralakesh's Impatience: Counts as at Maximum Charges"] : undefined,
+    });
+  }
+  if (st.effPower > 0) {
+    const dur = hasRalakesh ? 'MAX' : `${Math.ceil(p.charges?.powerT || 0)}s`;
+    const stats = [
+      `+${st.effPower * 50}% Increased Critical Strike Chance`,
+    ];
+    if (hasChgDmg) stats.push(`+${st.effPower * 6}% Increased Global Damage (Charge Mastery)`);
+    buffs.push({
+      key: 'charge:power',
+      label: `🔵 Power ${st.effPower}/${st.maxPower} ${dur}`,
+      pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-sky-950/90 border border-sky-400/75 text-[10px] text-sky-200 font-bold',
+      icon: '🔵',
+      title: 'Power Charges',
+      category: 'Charge',
+      accentColor: '#38bdf8',
+      duration: hasRalakesh ? 'Permanent (Ralakesh)' : dur,
+      stacks: `${st.effPower}/${st.maxPower}`,
+      stats,
+      notes: hasRalakesh ? ["Ralakesh's Impatience: Counts as at Maximum Charges"] : undefined,
+    });
+  }
+
+  // Legacy Shrine
+  if (p.buffShrine > 0) {
+    const sec = Math.ceil(p.buffShrine);
+    buffs.push({
+      key: 'shrine_legacy',
+      label: `⚡ Shrine ${sec}s`,
+      pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-cyan-950/90 border border-cyan-400 text-[10px] text-cyan-200 font-bold',
+      icon: '⚡',
+      title: 'Shrine Buff',
+      category: 'Temporary Buff',
+      accentColor: '#22d3ee',
+      duration: `${sec}s`,
+      stats: [
+        '+45% Increased Global Damage',
+        '+55 Movement Speed',
+        '+10% Critical Strike Chance',
+      ],
+    });
+  }
+
+  // Reworked Shrines
+  const shrineMult = st.shrineEffectMult || 1;
+  Object.values(runtime.activeShrines || {}).forEach((sb: any) => {
+    const sDef = SHRINES[sb.id];
+    if (!sDef || sb.t <= 0) return;
+    const sec = Math.ceil(sb.t);
+    buffs.push({
+      key: `shrine:${sb.id}`,
+      label: `${sDef.icon} ${sDef.name.replace(' Shrine', '')} ${sec}s`,
+      pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-slate-950/90 border text-[10px] font-bold',
+      textColor: sDef.color,
+      borderColor: sDef.color,
+      icon: sDef.icon,
+      title: sDef.name,
+      category: 'Shrine Buff',
+      accentColor: sDef.color || '#38bdf8',
+      duration: `${sec}s`,
+      stats: formatShrineBuffStats(sb.id, shrineMult, clsSpeed),
+      notes: shrineMult > 1.001 ? [`Scaled by Atlas Shrine Effect (×${shrineMult.toFixed(2)})`] : undefined,
+    });
+  });
+
+  // Elemental Overload
+  if (p.eoTimer > 0) {
+    const sec = Math.ceil(p.eoTimer);
+    buffs.push({
+      key: 'eo',
+      label: `🔥 EO ${sec}s`,
+      pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-amber-950/90 border border-amber-400 text-[10px] text-amber-200 font-bold',
+      icon: '🔥',
+      title: 'Elemental Overload',
+      category: 'Keystone Buff',
+      accentColor: '#fbbf24',
+      duration: `${sec}s`,
+      stats: ['+35% More Elemental Damage (Fire, Cold & Lightning)'],
+    });
+  }
+
+  // Resonance Trinity
+  if ((p.trinityTimer || 0) > 0 && st.keystones?.has('trinity')) {
+    const sec = p.trinityTimer.toFixed(1);
+    buffs.push({
+      key: 'trinity',
+      label: `🌈 Trinity ${sec}s`,
+      pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-indigo-950/90 border border-indigo-400 text-[10px] text-indigo-200 font-bold',
+      icon: '🌈',
+      title: 'Resonance Trinity',
+      category: 'Keystone Buff',
+      accentColor: '#818cf8',
+      duration: `${sec}s`,
+      stats: ['+32% More Damage'],
+    });
+  }
+
+  // Arcane Surge
+  if ((st.seqArcaneSurge || 0) > 0 && (p.arcaneSurgeT || 0) > 0) {
+    const sec = p.arcaneSurgeT.toFixed(1);
+    buffs.push({
+      key: 'arcane_surge',
+      label: `✨ Arcane Surge ${sec}s`,
+      pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-sky-950/90 border border-sky-400 text-[10px] text-sky-200 font-bold',
+      icon: '✨',
+      title: 'Arcane Surge',
+      category: 'Sequence Buff',
+      accentColor: '#38bdf8',
+      duration: `${sec}s`,
+      stats: [
+        `+${st.seqArcaneSurge}% More Spell Damage`,
+        '+20% Attack & Cast Speed',
+      ],
+    });
+  }
+
+  // Wind Burst
+  if ((p.windBurstT || 0) > 0) {
+    const sec = p.windBurstT.toFixed(1);
+    buffs.push({
+      key: 'wind_burst',
+      label: `🍃 Wind Burst ${sec}s`,
+      pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-emerald-950/90 border border-emerald-400 text-[10px] text-emerald-200 font-bold',
+      icon: '🍃',
+      title: 'Wind Burst',
+      category: 'Support Buff',
+      accentColor: '#34d399',
+      duration: `${sec}s`,
+      stats: [
+        '+15% Attack & Cast Speed',
+        '+36 Movement Speed',
+      ],
+    });
+  }
+
+  // Momentum
+  if ((p.momentumStacks || 0) > 0 && (p.momentumTimer || 0) > 0) {
+    const sec = p.momentumTimer.toFixed(1);
+    buffs.push({
+      key: 'momentum',
+      label: `💨 Momentum ×${p.momentumStacks} (${sec}s)`,
+      pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-teal-950/90 border border-teal-400 text-[10px] text-teal-200 font-bold',
+      icon: '💨',
+      title: 'Momentum',
+      category: 'Support Buff',
+      accentColor: '#2dd4bf',
+      duration: `${sec}s`,
+      stacks: `×${p.momentumStacks}`,
+      stats: [
+        `+${p.momentumStacks * 6}% Increased Movement Speed`,
+        `+${p.momentumStacks * 5}% More Damage`,
+      ],
+    });
+  }
+
+  // Phase Dash / Phasing
+  if ((p.phaseDashT || 0) > 0) {
+    const sec = p.phaseDashT.toFixed(1);
+    buffs.push({
+      key: 'phase_dash',
+      label: `💨 Phasing ${sec}s`,
+      pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-emerald-950/90 border border-emerald-400 text-[10px] text-emerald-200 font-bold',
+      icon: '💨',
+      title: 'Phase Dash',
+      category: 'Movement Buff',
+      accentColor: '#34d399',
+      duration: `${sec}s`,
+      stats: [
+        '+25% Increased Movement Speed',
+        'Pass through enemies unobstructed',
+      ],
+    });
+  }
+
+  // Soul Charges
+  if ((p.soulCharges || 0) > 0) {
+    buffs.push({
+      key: 'soul_charges',
+      label: `👻 Soul Charges ×${p.soulCharges}`,
+      pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-violet-950/90 border border-violet-400 text-[10px] text-violet-200 font-bold',
+      icon: '👻',
+      title: 'Soul Charges',
+      category: 'Skill Buff',
+      accentColor: '#a78bfa',
+      duration: (p.soulChargeT || 0) > 0 ? `${p.soulChargeT.toFixed(1)}s` : undefined,
+      stacks: `×${p.soulCharges}`,
+      stats: [`+${p.soulCharges * 10}% Increased Global Damage`],
+    });
+  }
+
+  // Soul Harvest
+  if ((p.soulHarvStacks || 0) > 0) {
+    buffs.push({
+      key: 'soul_harvest',
+      label: `💀 Soul Harvest ×${p.soulHarvStacks}`,
+      pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-fuchsia-950/90 border border-fuchsia-400 text-[10px] text-fuchsia-200 font-bold',
+      icon: '💀',
+      title: 'Soul Harvest',
+      category: 'Skill Buff',
+      accentColor: '#e879f9',
+      duration: (p.soulHarvT || 0) > 0 ? `${p.soulHarvT.toFixed(1)}s` : undefined,
+      stacks: `×${p.soulHarvStacks}`,
+      stats: [
+        `+${p.soulHarvStacks * 5}% Increased Global Damage`,
+        `+${p.soulHarvStacks * 3}% Attack & Cast Speed`,
+      ],
+    });
+  }
+
+  // Debuffs: Frozen & Hindered
+  if ((p.freezeT || 0) > 0) {
+    const sec = p.freezeT.toFixed(1);
+    buffs.push({
+      key: 'frozen',
+      label: `❄️ FROZEN ${sec}s`,
+      pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-sky-950/95 border border-sky-300 text-[10px] text-sky-200 font-bold',
+      icon: '❄️',
+      title: 'Frozen',
+      category: 'Debuff',
+      accentColor: '#ef4444',
+      duration: `${sec}s`,
+      stats: ['Cannot move or use skills'],
+      isDebuff: true,
+    });
+  }
+  if (!st.uniques.has('kaoms_roots') && !st.masteryFlags?.has('prot_immune_slow') && !st.shrineImpenetrable && (p.hinderT || 0) > 0) {
+    const sec = p.hinderT.toFixed(1);
+    buffs.push({
+      key: 'hindered',
+      label: `🕸️ Hindered ${sec}s`,
+      pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-rose-950/95 border border-rose-400 text-[10px] text-rose-200 font-bold',
+      icon: '🕸️',
+      title: 'Hindered',
+      category: 'Debuff',
+      accentColor: '#f43f5e',
+      duration: `${sec}s`,
+      stats: ['-30% Movement Speed'],
+      isDebuff: true,
+    });
+  }
+
+  return buffs;
+}
+
+function reconcileBuffBar(barEl: HTMLElement, buffs: HudBuffInfo[]): void {
+  const existing = new Map<string, HTMLElement>();
+  for (let i = 0; i < barEl.children.length; i++) {
+    const child = barEl.children[i] as HTMLElement;
+    const key = child.dataset?.buffKey;
+    if (key) existing.set(key, child);
+  }
+
+  const nextKeys = new Set(buffs.map(b => b.key));
+  existing.forEach((node, key) => {
+    if (!nextKeys.has(key)) node.remove();
+  });
+
+  buffs.forEach((b, idx) => {
+    let el = existing.get(b.key);
+    if (!el) {
+      el = document.createElement('span');
+      el.dataset.tip = 'buff';
+      el.dataset.buffKey = b.key;
+    }
+    if (el.className !== b.pillClass) el.className = b.pillClass;
+    if (el.textContent !== b.label) el.textContent = b.label;
+
+    const nextColor = b.textColor || '';
+    if ((el.dataset.tc || '') !== nextColor) {
+      el.dataset.tc = nextColor;
+      el.style.color = nextColor;
+    }
+    const nextBorder = b.borderColor || '';
+    if ((el.dataset.bc || '') !== nextBorder) {
+      el.dataset.bc = nextBorder;
+      el.style.borderColor = nextBorder;
+    }
+
+    const curAtIdx = barEl.children[idx] || null;
+    if (curAtIdx !== el) {
+      barEl.insertBefore(el, curAtIdx);
+    }
+  });
 }

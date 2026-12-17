@@ -64,8 +64,8 @@
   </div>
 
   <!-- Top-Left: Sleek Torchlight Zone Header + Core Currencies + Collapsible Stash -->
-  <div class="fixed top-2.5 left-2.5 z-20 flex flex-col gap-1.5 pointer-events-auto max-w-[46vw]">
-    <div class="tl-panel px-3.5 py-2 flex items-center gap-3 flex-wrap border-l-4 border-l-orange-500">
+  <div id="topLeftHud" class="fixed top-2.5 left-2.5 z-20 flex flex-col items-start gap-1.5 pointer-events-none max-w-[46vw]">
+    <div id="zoneHeaderPanel" class="tl-panel px-3.5 py-2 flex items-center gap-3 flex-wrap border-l-4 border-l-orange-500 pointer-events-auto w-fit max-w-full">
       <div>
         <div id="zoneTitle" class="font-arpg font-bold text-sm text-amber-200 tracking-wide leading-tight">Sanctuary Hideout</div>
         <div id="zoneSub" class="text-[10.5px] text-cyan-300/85 font-medium">Endgame Hub • Lv. 1</div>
@@ -78,7 +78,7 @@
         <button data-action="toggle-hud-drawer" data-arg="currency" class="arpg-btn rounded px-2 py-0.5 text-[10.5px] font-sans font-bold text-amber-200">💼 Orbs ▾</button>
       </div>
     </div>
-    <div id="currencyDrawer" class="hidden tl-panel p-2.5 grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-1 text-[11px] font-mono">
+    <div id="currencyDrawer" class="hidden tl-panel p-2.5 grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-1 text-[11px] font-mono pointer-events-auto max-w-full">
       <span title="Transmutation" class="text-blue-400">🔷 Trans: <b id="hudTransmute">0</b></span>
       <span title="Alchemy" class="text-amber-400">🟠 Alch: <b id="hudAlchemy">0</b></span>
       <span title="Orb of Scouring" class="text-slate-300">🔘 Scour: <b id="hudScouring">0</b></span>
@@ -104,9 +104,9 @@
       <span title="Vault Keycards" class="text-sky-300">🪪 Keycards: <b id="hudVaultKey">0</b></span>
       <span title="Sequence Mod Chips (Base)" class="text-slate-300">💾 Base Mods: <b id="hudBaseMod">0</b></span>
     </div>
-    <div class="flex flex-wrap gap-1 items-center">
-      <button id="ritualTributeBtn" data-action="open-modal" data-arg="ritual" class="hidden arpg-btn rounded-md px-2.5 py-0.5 text-[11px] font-bold text-rose-300 border-rose-500/70">🩸 Tribute: <b id="hudTribute">0</b> [G]</button>
-      <div id="buffBar" class="flex flex-wrap gap-1 pointer-events-none"></div>
+    <div id="buffRow" class="flex flex-wrap gap-1 items-center max-w-full pointer-events-none">
+      <button id="ritualTributeBtn" data-action="open-modal" data-arg="ritual" class="hidden arpg-btn rounded-md px-2.5 py-0.5 text-[11px] font-bold text-rose-300 border-rose-500/70 pointer-events-auto">🩸 Tribute: <b id="hudTribute">0</b> [G]</button>
+      <div id="buffBar" class="flex flex-wrap gap-1 pointer-events-none min-w-0 max-w-full"></div>
     </div>
   </div>
 

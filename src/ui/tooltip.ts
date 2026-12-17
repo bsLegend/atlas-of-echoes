@@ -614,12 +614,112 @@ export function showSupportTooltip(e, suppId, linkedSkillId = null, slotIdx: num
   positionTooltip(e);
 }
 
+export interface HudBuffInfo {
+  key: string;
+  label: string;
+  pillClass: string;
+  textColor?: string;
+  borderColor?: string;
+  icon: string;
+  title: string;
+  category: string;
+  accentColor: string;
+  duration?: string;
+  stacks?: string;
+  stats: string[];
+  notes?: string[];
+  isDebuff?: boolean;
+}
+
+let activeBuffMap = new Map<string, HudBuffInfo>();
+let lastBuffTooltipHtml = '';
+
+function escBuffHtml(str: string): string {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function renderBuffTooltipHtml(b: HudBuffInfo): string {
+  const cardCls = b.isDebuff ? 'poe-card poe-card-debuff' : 'poe-card poe-card-buff';
+  const statCls = b.isDebuff ? 'text-rose-300' : 'text-emerald-300';
+  const subParts = [b.category, b.duration].filter(Boolean).map(p => escBuffHtml(p!));
+  const subLine = subParts.join(' • ');
+  const stackBadge = b.stacks
+    ? `<span class="shrink-0 px-1.5 py-0.5 rounded bg-black/65 border border-slate-600/70 text-[10px] font-mono text-amber-200">${escBuffHtml(b.stacks)}</span>`
+    : '';
+  const statsHtml = b.stats.length
+    ? b.stats.map(line => `<div class="${statCls} leading-snug">✦ ${escBuffHtml(line)}</div>`).join('')
+    : '<div class="text-slate-400 italic">Active effect</div>';
+  const notesHtml = b.notes && b.notes.length
+    ? `<div class="poe-divider"></div><div class="text-[10px] text-slate-300 space-y-0.5">${b.notes.map(n => `<div class="leading-snug">• ${escBuffHtml(n)}</div>`).join('')}</div>`
+    : '';
+
+  return `<div class="${cardCls}" style="border-color:${b.accentColor}">
+    <div class="poe-hdr text-left" style="background:linear-gradient(180deg, rgba(30,41,59,0.95), rgba(15,23,42,0.95)); border-bottom:1px solid ${b.accentColor}55">
+      <div class="flex items-center justify-between gap-2">
+        <div class="font-arpg font-bold text-sm leading-tight truncate" style="color:${b.accentColor}">${b.icon} ${escBuffHtml(b.title)}</div>
+        ${stackBadge}
+      </div>
+      ${subLine ? `<div class="text-[10px] uppercase tracking-wider text-slate-300 mt-0.5">${subLine}</div>` : ''}
+    </div>
+    <div class="p-2.5 text-[11px] space-y-1">
+      ${statsHtml}
+      ${notesHtml}
+    </div>
+  </div>`;
+}
+
+export function showBuffTooltip(e: MouseEvent, buffKey: string): void {
+  const b = activeBuffMap.get(buffKey);
+  if (!b) {
+    hideTooltip();
+    return;
+  }
+  const box = document.getElementById('itemTooltip');
+  if (!box) return;
+  box.dataset.mode = 'buff';
+  box.dataset.buffKey = buffKey;
+  const html = renderBuffTooltipHtml(b);
+  box.innerHTML = html;
+  lastBuffTooltipHtml = html;
+  box.classList.remove('hidden');
+  positionTooltip(e);
+}
+
+export function syncActiveBuffTooltip(buffs: HudBuffInfo[]): void {
+  const nextMap = new Map<string, HudBuffInfo>();
+  for (const b of buffs) {
+    nextMap.set(b.key, b);
+  }
+  activeBuffMap = nextMap;
+
+  const box = document.getElementById('itemTooltip');
+  if (!box || box.classList.contains('hidden') || box.dataset.mode !== 'buff') return;
+  const key = box.dataset.buffKey || '';
+  const info = activeBuffMap.get(key);
+  if (!info) {
+    hideTooltip();
+    return;
+  }
+  const html = renderBuffTooltipHtml(info);
+  if (html !== lastBuffTooltipHtml) {
+    box.innerHTML = html;
+    lastBuffTooltipHtml = html;
+  }
+}
+
 export function hideTooltip() {
   const box = document.getElementById('itemTooltip');
   if (box) {
     box.dataset.mode = '';
+    box.dataset.buffKey = '';
     box.classList.add('hidden');
   }
+  lastBuffTooltipHtml = '';
 }
 
 export function hideStrongboxTooltipIfActive() {
@@ -634,6 +734,7 @@ export function showStrongboxTooltip(sb: Record<string, any>, clientX: number, c
   if (!sb) return;
   const box = document.getElementById('itemTooltip');
   if (!box) return;
+  if (box.dataset.mode === 'buff' && !box.classList.contains('hidden')) return;
   const tMeta = STRONGBOX_TYPES[sb.boxType] || { icon: '📦', name: 'Strongbox', color: '#facc15', desc: '' };
   const rMeta = STRONGBOX_RARITY_META[sb.rarity] || STRONGBOX_RARITY_META.normal;
   const mods = sb.mods || [];

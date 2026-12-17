@@ -95,6 +95,7 @@ import { selectStatsSkill, setStatsTab } from './modals/statsModal';
 import {
   hideTooltip,
   positionTooltip,
+  showBuffTooltip,
   showSkillTooltip,
   showSupportTooltip,
   showTooltip,
@@ -114,6 +115,9 @@ function triggerTooltip(el: HTMLElement, ev: MouseEvent): void {
     const rawSlot = el.dataset.slotIdx;
     const slotIdx = rawSlot !== undefined && rawSlot !== '' ? Number(rawSlot) : null;
     if (gid) showSupportTooltip(ev, gid, el.dataset.sid || undefined, Number.isInteger(slotIdx) ? slotIdx : null);
+  } else if (kind === 'buff') {
+    const buffKey = el.dataset.buffKey || '';
+    if (buffKey) showBuffTooltip(ev, buffKey);
   } else if (kind === 'hinekora') {
     showHinekoraPreviewTooltip(ev);
   } else if (kind === 'item-eq') {

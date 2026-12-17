@@ -44,9 +44,9 @@ export function getPlayerStats(): Record<string, any> {
   let shrineImpenetrable = false, shrineExtraChaosPct = 0, shrineGloom = false, shrineInvuln = false;
   let dotMulti = 0, projChain = 0, projFork = 0, explodePct = 0, resEff = 0;
   let maxRes = 75, armorPct = 0, evaPct = 0, sulphurGround = false;
-  let seqPhysExtra = 0, seqMoreElem = 0, seqElemPen = 0, seqMoreDot = 0, seqSkillDur = 0, seqArcaneSurge = 0;
+  let seqPhysExtra = 0, seqMoreElem = 0, seqElemPen = 0, seqMoreDot = 0, seqSkillDur = 0, seqArcaneSurge = 0, seqNonChaosAsChaos = 0, seqAoeSpeed = 0;
   let seqMorePhys = 0, seqDoubleDmg = 0, seqExplodePct = 0, seqCull12 = 0, seqMeleeAoeDmg = 0, seqSpellLvl = 0, seqAttackLvl = 0;
-  let seqProjLongRange = 0, seqProjPierce = 0, seqProjSpd = 0, seqAuraEffPct = 0, seqMaxRes = 0, seqLifeEsRegen = 0, seqRecoupPct = 0, seqFreezeImmune = false;
+  let seqProjLongRange = 0, seqProjPierce = 0, seqProjSpd = 0, seqSniperFocus = 0, seqAuraEffPct = 0, seqMaxRes = 0, seqLifeEsRegen = 0, seqRecoupPct = 0, seqFortress = 0, seqFreezeImmune = false;
   let maxEnd = 3, maxFrenzy = 3, maxPower = 3, chargeDurPct = 0, elemDr = 0;
   let endOnHit = 0, endOnKill = 0, frenzyOnKill = 0, frenzyOnHit = 0, frenzyOnShatter = 0, powerOnCrit = 0, powerOnKill = 0;
   const keystones = new Set(), uniques = new Set(), activeAuras = new Set<string>(), masteryFlags = new Set();
@@ -70,11 +70,13 @@ export function getPlayerStats(): Record<string, any> {
     powerOnCrit+=x.powerOnCrit||0; powerOnKill+=x.powerOnKill||0;
     seqPhysExtra+=x.seqPhysExtra||0; seqMoreElem+=x.seqMoreElem||0; seqElemPen+=x.seqElemPen||0;
     seqMoreDot+=x.seqMoreDot||0; seqSkillDur+=x.seqSkillDur||0; seqArcaneSurge+=x.seqArcaneSurge||0;
+    seqNonChaosAsChaos+=x.seqNonChaosAsChaos||0; seqAoeSpeed+=x.seqAoeSpeed||0;
     seqMorePhys+=x.seqMorePhys||0; seqDoubleDmg+=x.seqDoubleDmg||0; seqExplodePct+=x.seqExplodePct||0;
     seqCull12+=x.seqCull12||0; seqMeleeAoeDmg+=x.seqMeleeAoeDmg||0; seqSpellLvl+=x.seqSpellLvl||0; seqAttackLvl+=x.seqAttackLvl||0;
-    seqProjLongRange+=x.seqProjLongRange||0; seqProjPierce+=x.seqProjPierce||0; seqProjSpd+=x.seqProjSpd||0;
+    seqProjLongRange+=x.seqProjLongRange||0; seqProjPierce+=x.seqProjPierce||0; seqProjSpd+=x.seqProjSpd||0; seqSniperFocus+=x.seqSniperFocus||0;
     seqAuraEffPct+=x.seqAuraEffPct||0; seqMaxRes+=x.seqMaxRes||0; seqLifeEsRegen+=x.seqLifeEsRegen||0; seqRecoupPct+=x.seqRecoupPct||0;
-    if (x.seqFreezeImmune) seqFreezeImmune = true;
+    seqFortress+=x.seqFortress||0;
+    if (x.seqFreezeImmune || (x.seqFortress || 0) > 0) seqFreezeImmune = true;
   };
 
   EQUIP_SLOTS.forEach(s => {
@@ -381,26 +383,45 @@ export function getPlayerStats(): Record<string, any> {
   if (effPower > 0) { crit = crit * (1 + effPower * 0.50); }
   if (masteryFlags.has('chg_dmg_per_charge')) dmgPct += (effEnd + effFrenzy + effPower) * 6;
 
+  if (seqAoeSpeed > 0) { aoe += seqAoeSpeed; speed += Math.round(seqAoeSpeed * 1.4); }
   if (seqMoreDot > 0) moreDot += seqMoreDot;
   if (seqSkillDur > 0) skillDurationPct += seqSkillDur;
-  if (seqArcaneSurge > 0 && (runtime.player.arcaneSurgeT || 0) > 0) moreSpellDmg += seqArcaneSurge;
+  if (seqArcaneSurge > 0 && (runtime.player.arcaneSurgeT || 0) > 0) { moreSpellDmg += seqArcaneSurge; atkSpd += 20; }
   if (seqExplodePct > 0) explodePct += seqExplodePct;
-  if (seqMeleeAoeDmg > 0) aoe += seqMeleeAoeDmg;
-  if (seqProjSpd > 0) atkSpd += seqProjSpd;
+  if (seqCull12 > 0) atkSpd += 15;
+  if (seqMeleeAoeDmg > 0) aoe += 35;
+  if (seqProjSpd > 0) { atkSpd += 20; seqProjPierce += 2; }
+  if (seqSniperFocus > 0) { crit += seqSniperFocus; projFork += 1; }
+  if (seqFortress > 0) { physDr += seqFortress; elemDr += seqFortress; seqFreezeImmune = true; }
   if (seqMaxRes > 0) maxRes += seqMaxRes;
   if (seqLifeEsRegen > 0) lifeRegenPct += seqLifeEsRegen;
   if (seqFreezeImmune) purityImmune = true;
 
-  maxRes = Math.min(90, maxRes);
-  const maxHp = keystones.has('ci') ? 1 : Math.max(60, Math.round(hp * (1 + hpPct/100)));
-  const maxEs = Math.round(es * (1 + esPct/100));
-  const maxMp = Math.max(40, Math.round(mp * (1 + mpPct / 100)));
-  const effectiveMaxMp = Math.max(8, Math.round(maxMp * (1 - reservedMpPct / 100)));
+  // Negative modifier safety clamps (Reflected Jewellery)
+  dmg = Math.max(0, dmg);
+  armor = Math.max(0, armor);
+  eva = Math.max(0, eva);
+  dodge = Math.max(0, dodge);
+  leech = Math.max(0, leech);
+  crit = Math.max(0, crit);
+  critMulti = Math.max(100, critMulti);
+  extraProj = Math.max(0, Math.round(extraProj));
+  projChain = Math.max(0, Math.round(projChain));
+  aoe = Math.max(-50, aoe);
+  hp = Math.max(1, hp);
+  mp = Math.max(1, mp);
+  es = Math.max(0, es);
+  speed = Math.max(Math.round((cls.speed || 240) * 0.35), speed);
+  maxRes = Math.min(90, Math.max(20, maxRes));
+  const maxHp = keystones.has('ci') ? 1 : Math.max(1, Math.round(hp * Math.max(0.05, 1 + hpPct / 100)));
+  const maxEs = Math.max(0, Math.round(es * Math.max(0, 1 + esPct / 100)));
+  const maxMp = Math.max(1, Math.round(mp * Math.max(0.05, 1 + mpPct / 100)));
+  const effectiveMaxMp = Math.max(1, Math.round(maxMp * (1 - reservedMpPct / 100)));
   const eoActive = runtime.player.eoTimer > 0 && keystones.has('eo');
   const etReign = (uniques.has('eternity') && runtime.player.eternityBuffs) ? (runtime.player.eternityBuffs.reign || 0) : 0;
   const computeTypedDmg = (elemKey, extraPct = 0) => {
     const isElem = elemKey === 'fire' || elemKey === 'cold' || elemKey === 'light';
-    let d = Math.max(5, Math.round(dmg * (1 + (dmgPct + extraPct) / 100)));
+    let d = Math.max(0, Math.round(dmg * Math.max(0.05, 1 + (dmgPct + extraPct) / 100)));
     if (effFrenzy > 0) d = Math.round(d * (1 + effFrenzy * 0.04));
     if (etReign > 0) d = Math.round(d * (1 + etReign * 0.10));
     if (keystones.has('glass_cannon')) d = Math.round(d * 1.38);
@@ -421,8 +442,8 @@ export function getPlayerStats(): Record<string, any> {
     chaos: computeTypedDmg('chaos', chaosDmgPct)
   };
   const finalCrit = shrineDiamond ? 100 : (keystones.has('rt') ? 0 : Math.max(0, Math.min(98, Number(crit.toFixed(1)))));
-  const cdrMult = 1 + cdr / 100;
-  const spdMult = 1 + atkSpd / 100;
+  const cdrMult = Math.max(0.25, 1 + cdr / 100);
+  const spdMult = Math.max(0.25, 1 + atkSpd / 100);
   return {
     maxHp, maxEs, maxMp, effectiveMaxMp, reservedMpPct, physDr: Math.min(75, physDr), elemDr: Math.min(75, elemDr),
     baseHp: Math.round(hp), baseEs: Math.round(es), baseMp: Math.round(mp), hpPct, esPct, mpPct,
@@ -433,9 +454,9 @@ export function getPlayerStats(): Record<string, any> {
     shrineEffectMult, shrineProjSpeedMult, shrineMoreDmg, shrineKnockback, shrineDiamond, shrineEcho,
     shrineMassiveScale, shrineReplenishPct, shrineImpenetrable, shrineExtraChaosPct, shrineGloom, shrineInvuln,
     maxRes, rawRes: Math.round(res), elemWeakPenalty, sulphurGround,
-    seqPhysExtra, seqMoreElem, seqElemPen, seqMoreDot, seqArcaneSurge, seqMorePhys, seqDoubleDmg,
-    seqCull12, seqMeleeAoeDmg, seqSpellLvl, seqAttackLvl, seqProjLongRange, seqProjPierce, seqProjSpd,
-    seqEsRegenPct: seqLifeEsRegen, seqRecoupPct, seqFreezeImmune,
+    seqPhysExtra, seqMoreElem, seqElemPen, seqMoreDot, seqArcaneSurge, seqNonChaosAsChaos, seqMorePhys, seqDoubleDmg,
+    seqCull12, seqMeleeAoeDmg, seqSpellLvl, seqAttackLvl, seqProjLongRange, seqProjPierce, seqProjSpd, seqSniperFocus,
+    seqEsRegenPct: seqLifeEsRegen, seqRecoupPct, seqFortress, seqFreezeImmune,
     dmg:finalDmg, rawFlatDmg:dmg, eoActive, momentumStacks, dmgByElem, dmgPct, physDmgPct, fireDmgPct, coldDmgPct, lightDmgPct, chaosDmgPct,
     conv: {
       physToFire: convPhysToFire, physToCold: convPhysToCold, physToLight: convPhysToLight,
@@ -515,6 +536,10 @@ export function computeSkillDamageBreakdown(skillId, st, rawSupps = [], skLvl = 
   if ((st.seqPhysExtra || 0) > 0 && flat.phys > 0) {
     const share = flat.phys * (st.seqPhysExtra / 300);
     flat.fire += share; flat.cold += share; flat.light += share;
+  }
+  if ((st.seqNonChaosAsChaos || 0) > 0) {
+    const nonChaos = flat.phys + flat.fire + flat.cold + flat.light;
+    flat.chaos += nonChaos * (st.seqNonChaosAsChaos / 100);
   }
   if ((st.shrineExtraChaosPct || 0) > 0 && preExtra > 0) {
     flat.chaos += preExtra * (st.shrineExtraChaosPct / 100);

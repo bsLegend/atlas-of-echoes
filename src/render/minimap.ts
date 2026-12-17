@@ -17,7 +17,10 @@ import { runtime } from '../state/store';
 export const MINIMAP_CUR_COLORS = {
   mirror:           { shape:'star',   color:'#38bdf8', r:7 },
   hinekora:         { shape:'star',   color:'#e879f9', r:6 },
+  reflecting_mist:  { shape:'star',   color:'#38bdf8', r:6 },
   fracturing:       { shape:'star',   color:'#fbbf24', r:6 },
+  volatile_vaal:    { shape:'star',   color:'#ef4444', r:6 },
+  vault_keycard:    { shape:'star',   color:'#38bdf8', r:5.5 },
   divine:           { shape:'star',   color:'#fef08a', r:6 },
   jeweller_perfect: { shape:'star',   color:'#fde047', r:6 },
   coc_gem:          { shape:'star',   color:'#fb7185', r:6 },

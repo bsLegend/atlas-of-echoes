@@ -38,6 +38,8 @@ export interface Item {
   corrupted?: boolean;
   bricked?: boolean;
   mirrored?: boolean;
+  reflectedMult?: number;
+  volatileCorrupted?: boolean;
   fractured?: boolean;
   locked?: boolean;
   foreseeing?: Record<string, any> | null;
@@ -326,7 +328,7 @@ export interface Enemy {
   strongboxId?: string;
   shrineBuffId?: string | null;
   isOutlaw?: boolean;
-  outlawId?: string;
+  outlawId?: number | string;
   outlawRole?: 'courier' | 'enforcer' | 'boss' | 'vault_guard' | 'vault_boss' | 'wagon';
   outlawVaultRoom?: number;
   [key: string]: any;
@@ -517,6 +519,7 @@ export interface RuntimeState {
   bossRealm: any;
   _volleySeq: number;
   vaalConfirmPending: boolean;
+  volatileConfirmPending?: boolean;
   craftOpen: boolean;
   hinekoraSelectedOrb: string | null;
   winterOrbStages?: number;

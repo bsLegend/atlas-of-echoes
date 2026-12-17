@@ -67,7 +67,7 @@ export function getLeagueBonuses(activePetIds: any = null, overrideAtlasNodes: s
     strongboxIiq:0, strongboxRareChance:0, extraStrongboxes:0, strongboxRareFloor:false, strongboxReopenChance:0,
     outlawChance:0, outlawCoinBonus:0, outlawTokenBonus:0, outlawIiq:0, outlawIir:0, outlawExtraChests:0,
     outlawPack:0, outlawExpModBoost:0, outlawTimerBonus:0, outlawExtraEnforcers:0, outlawKeycardBoost:0,
-    extraOutlawConvoyChance:0, extraOutlawConvoys:0, outlawSeqHighRoll:0, outlawHotStreakChance:0,
+    extraOutlawConvoyChance:0, extraOutlawConvoys:0, outlawSeqHighRoll:0,
     outlawTierBoost:0, outlawVaultLoot:0
   };
   const alloc = Array.isArray(overrideAtlasNodes) ? overrideAtlasNodes : getActiveAtlasNodes(state);

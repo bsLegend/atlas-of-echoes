@@ -100,9 +100,10 @@ export function createNewSave(classId) {
     maxTierUnlocked: 1,
     currencies: {
       gold: 350, transmute: 4, alchemy: 2, scouring: 2, chaos: 2, exalted: 0, divine: 0, vaal: 0,
-      fracturing: 0, hinekora: 0, mirror: 0,
+      fracturing: 0, reflecting_mist: 0, volatile_vaal: 0, hinekora: 0, mirror: 0,
       uncut_gem: 1, jeweller_lesser: 1, jeweller_greater: 0, jeweller_perfect: 0,
-      breach_splinter: 0, abyss_eye: 0, abyss_bone: 0, ancient_bone: 0, abyss_omen: 0, legion_splinter: 0, expedition_artifact: 0, expedition_coin: 0, coc_gem: 0
+      breach_splinter: 0, abyss_eye: 0, abyss_bone: 0, ancient_bone: 0, abyss_omen: 0, legion_splinter: 0, expedition_artifact: 0, expedition_coin: 0, coc_gem: 0,
+      tower_coin: 0, tower_token: 0, vault_keycard: 0, base_mod: 0, exp_mod_warlock: 0, exp_mod_vanguard: 0, exp_mod_sniper: 0, exp_mod_tank: 0
     },
     equipped: {
       weapon: makeItem('weapon', 'magic', 1), offhand: null,
@@ -322,7 +323,7 @@ export function migrateSave(p) {
   const cls = CLASSES[p.classId] || CLASSES.berserker;
   const curDef = {
     gold: 0, transmute: 0, alchemy: 0, scouring: 0, chaos: 0, exalted: 0, divine: 0, vaal: 0,
-    fracturing: 0, hinekora: 0, mirror: 0,
+    fracturing: 0, reflecting_mist: 0, volatile_vaal: 0, hinekora: 0, mirror: 0,
     uncut_gem: 1, jeweller_lesser: 1, jeweller_greater: 0, jeweller_perfect: 0,
     breach_splinter: 0, abyss_eye: 0, abyss_bone: 0, ancient_bone: 0, abyss_omen: 0, legion_splinter: 0, expedition_artifact: 0, expedition_coin: 0, coc_gem: 0,
     tower_coin: 0, tower_token: 0, vault_keycard: 0, base_mod: 0, exp_mod_warlock: 0, exp_mod_vanguard: 0, exp_mod_sniper: 0, exp_mod_tank: 0

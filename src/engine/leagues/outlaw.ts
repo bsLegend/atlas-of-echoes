@@ -5,6 +5,7 @@ import {
   EXP_MOD_IDS,
   OUTLAW_CHEST_TYPES,
   OUTLAW_RAID_EFFECTS,
+  SYNDICATE_SEQUENCES,
   rollSyndicateSequence
 } from '../../data/leagues';
 import { awardLeaguePoint, getLeagueBonuses, recordLeagueQuestProgress, spawnLeagueMob } from './shared';
@@ -14,7 +15,7 @@ import { rollLeagueDropProc } from '../pactspirits';
 import { spawnFloater } from '../update';
 import { audio } from '../../render/audio';
 import { Engine3D } from '../../render/engine3d';
-import { makeItem, normalizeItem, rebuildItemStats } from '../../state/items';
+import { makeItem, normalizeItem } from '../../state/items';
 import { saveGame } from '../../state/save';
 import { runtime, state } from '../../state/store';
 import { recordDropFeed, showLootBanner, triggerDivineAlert, updateHUD } from '../../ui/hud';
@@ -37,6 +38,7 @@ export function isSequenceEligibleSlot(slot: string) {
 export function dropOutlawCurrency(curId: string, amt: number, x: number, y: number, spread = 40) {
   const cur = CURRENCIES[curId];
   if (!cur || amt <= 0) return;
+  if (curId === 'vault_keycard' && runtime.inOutlawVault) return;
   audio?.playDrop?.(cur.tier);
   runtime.groundLoot.push({
     kind: 'currency', curId, amt,
@@ -52,6 +54,44 @@ export function rollExperimentalModId() {
   return EXP_MOD_IDS[Math.floor(Math.random() * EXP_MOD_IDS.length)];
 }
 
+function pickOutlawAmbushPos(cx: number, cy: number, minR = 150, maxR = 340) {
+  for (let t = 0; t < 16; t++) {
+    const a = Math.random() * Math.PI * 2;
+    const d = minR + Math.random() * Math.max(20, maxR - minR);
+    const gx = cx + Math.cos(a) * d;
+    const gy = cy + Math.sin(a) * d;
+    if (isWalkable(gx, gy)) return { x: gx, y: gy };
+  }
+  for (let t = 0; t < 10; t++) {
+    const a = Math.random() * Math.PI * 2;
+    const d = 80 + Math.random() * 280;
+    const gx = cx + Math.cos(a) * d;
+    const gy = cy + Math.sin(a) * d;
+    if (isWalkable(gx, gy)) return { x: gx, y: gy };
+  }
+  return isWalkable(cx, cy) ? { x: cx, y: cy } : null;
+}
+
+function spawnOutlawAmbushPack(cv: any, count: number, enforcerCount: number, minR = 150, maxR = 340) {
+  const mobPool = ['stalker', 'archer', 'cultist', 'vanguard'] as const;
+  for (let k = 0; k < count; k++) {
+    const pos = pickOutlawAmbushPos(cv.curX, cv.curY, minR, maxR);
+    if (!pos) continue;
+    const mt = mobPool[k % mobPool.length];
+    const rar = k < Math.max(2, Math.floor(count * 0.25)) ? 'magic' : 'normal';
+    spawnLeagueMob(pos.x, pos.y, mt, rar, {
+      isOutlaw: true, outlawId: cv.id, outlawRole: 'courier', customName: 'TOWER Convoy Raider'
+    });
+  }
+  for (let k = 0; k < enforcerCount; k++) {
+    const pos = pickOutlawAmbushPos(cv.curX, cv.curY, minR * 0.9, maxR);
+    if (!pos) continue;
+    spawnLeagueMob(pos.x, pos.y, k % 2 === 0 ? 'vanguard' : 'juggernaut', 'rare', {
+      isOutlaw: true, outlawId: cv.id, outlawRole: 'enforcer', customName: 'TOWER Syndicate Enforcer'
+    });
+  }
+}
+
 export function createOutlawConvoy(id: number, x: number, y: number, lb: Record<string, any> = {}) {
   const pts = [{ x, y }];
   for (let seg = 0; seg < 4; seg++) {
@@ -59,14 +99,14 @@ export function createOutlawConvoy(id: number, x: number, y: number, lb: Record<
     let px = prev.x, py = prev.y;
     for (let tries = 0; tries < 24; tries++) {
       const ang = Math.random() * Math.PI * 2;
-      const dist = 240 + Math.random() * 190;
+      const dist = 250 + Math.random() * 200;
       const tx = prev.x + Math.cos(ang) * dist;
       const ty = prev.y + Math.sin(ang) * dist;
       if (isWalkable(tx, ty)) { px = tx; py = ty; break; }
     }
     pts.push({ x: px, y: py });
   }
-  const baseDur = 28 * (1 + (lb.outlawTimerBonus || 0));
+  const baseDur = 30 * (1 + (lb.outlawTimerBonus || 0));
   return {
     id,
     x, y,
@@ -83,7 +123,8 @@ export function createOutlawConvoy(id: number, x: number, y: number, lb: Record<
     wagonMaxHp: 1,
     wagonHp: 1,
     kills: 0,
-    waveCd: 0.5,
+    waveCount: 0,
+    waveCd: 0.4,
     bonusSupplied: false,
     finaleSpawned: false,
     chests: [] as any[],
@@ -117,7 +158,8 @@ export function chooseOutlawBountyOrder(convoyId: number, effectId: string) {
   const eff = OUTLAW_RAID_EFFECTS.find(e => e.id === effectId) || OUTLAW_RAID_EFFECTS[0];
   cv.bountyOrder = eff;
   cv.state = 'escort';
-  cv.waveCd = 0.25;
+  cv.waveCd = 1.4;
+  cv.waveCount = 0;
   runtime.outlawPendingConvoyId = null;
   runtime.outlawPendingChoices = null;
   closeModal();
@@ -125,37 +167,20 @@ export function chooseOutlawBountyOrder(convoyId: number, effectId: string) {
   const lb = getLeagueBonuses(cv.blessedPets || []);
   recordLeagueQuestProgress('outlaw', 'outlawCarjacks', 1);
 
-  // Spawn initial armored TOWER Wagon entity (fleeing/escorted target along path)
   const wagon = spawnLeagueMob(cv.curX, cv.curY, 'golem', 'rare', {
     isOutlaw: true, outlawId: cv.id, outlawRole: 'wagon', customName: 'TOWER Armored Transport'
   });
-  wagon.hp *= 2.4;
+  wagon.hp *= 2.6;
   wagon.maxHp = wagon.hp;
   wagon.speed = 65 * (eff.speedMult || 1);
   wagon.outlawDrMult = eff.drMult || 1;
   cv.wagonHp = wagon.hp;
   cv.wagonMaxHp = wagon.maxHp;
 
-  // Initial Fleeing Couriers + Enforcer Guard
   const packMul = 1 + (lb.outlawPack || 0);
-  const courierCnt = Math.round(6 * packMul);
-  for (let k = 0; k < courierCnt; k++) {
-    const a = (k / Math.max(1, courierCnt)) * Math.PI * 2;
-    const gx = cv.curX + Math.cos(a) * 90, gy = cv.curY + Math.sin(a) * 90;
-    if (!isWalkable(gx, gy)) continue;
-    spawnLeagueMob(gx, gy, k % 2 === 0 ? 'stalker' : 'archer', k < 2 ? 'magic' : 'normal', {
-      isOutlaw: true, outlawId: cv.id, outlawRole: 'courier', customName: 'TOWER Contraband Courier'
-    });
-  }
-  const enfCnt = 1 + Math.round(lb.outlawExtraEnforcers || 0) + (eff.extraEscorts || 0);
-  for (let k = 0; k < enfCnt; k++) {
-    const a = (k / Math.max(1, enfCnt)) * Math.PI * 2 + 0.5;
-    const gx = cv.curX + Math.cos(a) * 110, gy = cv.curY + Math.sin(a) * 110;
-    if (!isWalkable(gx, gy)) continue;
-    spawnLeagueMob(gx, gy, 'vanguard', 'rare', {
-      isOutlaw: true, outlawId: cv.id, outlawRole: 'enforcer', customName: 'TOWER Syndicate Enforcer'
-    });
-  }
+  const initRaiders = Math.round(16 * packMul);
+  const initEnforcers = 3 + Math.round(lb.outlawExtraEnforcers || 0) + (eff.extraEscorts || 0);
+  spawnOutlawAmbushPack(cv, initRaiders, initEnforcers, 150, 340);
 
   showLootBanner(
     `🪙 CARJACK STARTED: ${eff.name.toUpperCase()}!${cv.dropMult > 1 ? ` (${cv.dropMult}× DROPS!)` : ''}`,
@@ -170,7 +195,7 @@ function spawnOutlawChestSet(cv: any, lb: Record<string, any>) {
   cv.chests = [];
   for (let k = 0; k < baseCnt; k++) {
     const ang = (k / Math.max(1, baseCnt)) * Math.PI * 2 + 0.4;
-    const dist = 42 + (k % 2) * 26;
+    const dist = 48 + (k % 2) * 30;
     let cx = cv.curX + Math.cos(ang) * dist;
     let cy = cv.curY + Math.sin(ang) * dist;
     if (!isWalkable(cx, cy)) { cx = cv.curX; cy = cv.curY; }
@@ -197,25 +222,25 @@ export function openOutlawChest(cv: any, ch: any) {
   const tokAmt = Math.max(1, Math.round((1 + meta.tier) * tokMult)) * dup;
   dropOutlawCurrency('tower_token', tokAmt, ch.x, ch.y, 44);
 
-  // Base Mod / Experimental Mod rolls
-  const modRoll = Math.random();
-  const expChance = Math.min(0.85, (meta.tier * 0.16) * (1 + (lb.outlawExpModBoost || 0) + (cv?.bountyOrder?.t0Boost || 0)));
-  if (modRoll < expChance) {
+  // Experimental R&D Mods are genuinely rare; Base Mod chips remain the workhorse drop
+  const expChance = Math.min(0.35, (0.025 * meta.tier) * (1 + (lb.outlawExpModBoost || 0) + (cv?.bountyOrder?.t0Boost || 0)));
+  if (Math.random() < expChance) {
     dropOutlawCurrency(rollExperimentalModId(), dup, ch.x, ch.y, 48);
   } else if (Math.random() < 0.72) {
     dropOutlawCurrency('base_mod', dup, ch.x, ch.y, 48);
   }
-  if (cv?.bountyOrder?.id === 'syndicate_ambush' && Math.random() < 0.50) {
+  if (cv?.bountyOrder?.id === 'syndicate_ambush' && Math.random() < 0.14) {
     dropOutlawCurrency(rollExperimentalModId(), dup, ch.x, ch.y, 48);
   }
 
-  // Vault Keycard roll
-  const keyChance = Math.min(0.85, (0.14 + meta.tier * 0.10) * (1 + (lb.outlawKeycardBoost || 0) + (cv?.bountyOrder?.t0Boost || 0)));
-  if (Math.random() < keyChance) {
-    dropOutlawCurrency('vault_keycard', dup, ch.x, ch.y, 46);
+  // Vault Keycards: scarce chase entry items, NEVER dropped inside Central Vault
+  if (!runtime.inOutlawVault) {
+    const keyChance = Math.min(0.28, (0.025 + meta.tier * 0.02) * (1 + (lb.outlawKeycardBoost || 0) + (cv?.bountyOrder?.t0Boost || 0) * 0.5));
+    if (Math.random() < keyChance) {
+      dropOutlawCurrency('vault_keycard', 1, ch.x, ch.y, 46);
+    }
   }
 
-  // Item loot drops
   const iiqMult = 1 + (lb.outlawIiq || 0) + (cv?.bountyOrder?.iiqBonus || 0);
   const rolls = Math.max(1, Math.round(meta.rolls * iiqMult));
   for (let i = 0; i < rolls; i++) {
@@ -261,7 +286,6 @@ export function updateOutlaws(dt: number, p: any) {
       const ord = cv.bountyOrder || OUTLAW_RAID_EFFECTS[0];
       cv.timer = Math.max(0, cv.timer - dt);
 
-      // Sync wagon position along waypoints or follow fleeing wagon entity
       const wagon = runtime.enemies.find(e => !e.dead && e.isOutlaw && e.outlawId === cv.id && e.outlawRole === 'wagon');
       if (cv.pts && cv.pts.length > 1) {
         const totalSegs = cv.pts.length - 1;
@@ -277,7 +301,6 @@ export function updateOutlaws(dt: number, p: any) {
         cv.curY = aPt.y + (bPt.y - aPt.y) * cv.segT;
         cv.progress = Math.max(cv.progress || 0, Math.min(1, (cv.segIdx + cv.segT) / totalSegs));
         if (wagon) {
-          // Move wagon toward current route head smoothly
           const dx = cv.curX - wagon.x, dy = cv.curY - wagon.y;
           const d = Math.hypot(dx, dy);
           if (d > 6) {
@@ -291,26 +314,22 @@ export function updateOutlaws(dt: number, p: any) {
 
       cv.waveCd -= dt;
       const aliveConvoy = runtime.enemies.filter(e => !e.dead && e.isOutlaw && e.outlawId === cv.id && e.outlawRole !== 'wagon').length;
-      if (cv.waveCd <= 0 && aliveConvoy < 26) {
-        cv.waveCd = 3.2;
-        const cnt = Math.round(3 * (1 + (lb.outlawPack || 0)));
-        for (let k = 0; k < cnt; k++) {
-          const ang = Math.random() * Math.PI * 2;
-          const tx = cv.curX + Math.cos(ang) * (85 + Math.random() * 65);
-          const ty = cv.curY + Math.sin(ang) * (85 + Math.random() * 65);
-          if (isWalkable(tx, ty)) {
-            spawnLeagueMob(tx, ty, k === 0 ? 'vanguard' : 'stalker', k === 0 ? 'magic' : 'normal', {
-              isOutlaw: true, outlawId: cv.id, outlawRole: 'courier', customName: 'TOWER Contraband Courier'
-            });
-          }
-        }
+      if (cv.waveCd <= 0 && aliveConvoy < 65) {
+        cv.waveCd = 2.2;
+        cv.waveCount = (cv.waveCount || 0) + 1;
+        const packMul = 1 + (lb.outlawPack || 0);
+        const cnt = Math.min(65 - aliveConvoy, Math.round((8 + Math.floor(Math.random() * 3)) * packMul));
+        const enf = cv.waveCount % 2 === 0 ? 1 : 0;
+        spawnOutlawAmbushPack(cv, cnt, enf, 160, 340);
       }
 
       if (!cv.bonusSupplied && cv.progress >= 0.50) {
         cv.bonusSupplied = true;
         const bonusBox = { id: `och_${cv.id}_mid`, chestType: 'bounty_silver', x: cv.curX, y: cv.curY, opened: false };
         cv.chests.push(bonusBox);
-        spawnFloater(cv.curX, cv.curY - 32, '💼 BONUS SUPPLY DROP!', '#38bdf8', true);
+        const packMul = 1 + (lb.outlawPack || 0);
+        spawnOutlawAmbushPack(cv, Math.round(10 * packMul), 2, 150, 320);
+        spawnFloater(cv.curX, cv.curY - 32, '💼 BONUS SUPPLY & AMBUSH!', '#38bdf8', true);
       }
 
       const wagonWrecked = !wagon || wagon.dead || wagon.hp <= 0;
@@ -322,12 +341,14 @@ export function updateOutlaws(dt: number, p: any) {
             isOutlaw: true, outlawId: cv.id, outlawRole: 'boss', isLeagueBoss: true, customName: 'Syndicate Captain Vane'
           });
           if (boss && ord.dmgMult) boss.dmg *= ord.dmgMult;
+          const packMul = 1 + (lb.outlawPack || 0);
+          spawnOutlawAmbushPack(cv, Math.round(10 * packMul), 2, 140, 300);
           audio?.playOutlawSiren?.();
-          spawnFloater(cv.curX, cv.curY - 40, '🚨 SYNDICATE CAPTAIN ARRIVES!', '#fb7185', true);
+          spawnFloater(cv.curX, cv.curY - 40, '🚨 SYNDICATE CAPTAIN & GUARD WAVE!', '#fb7185', true);
         }
       }
       const pct = Math.round((cv.progress || 0) * 100);
-      hudMsg = `🪙 Carjack Bounty 5 (${ord.name}): ${pct}% • ${Math.max(0, Math.ceil(cv.timer))}s • ${aliveConvoy} Escorts`;
+      hudMsg = `🪙 Carjack Bounty 5 (${ord.name}): ${pct}% • ${Math.max(0, Math.ceil(cv.timer))}s • ${aliveConvoy} Raiders`;
     } else if (cv.state === 'finale') {
       const aliveFinal = runtime.enemies.filter(e => !e.dead && e.isOutlaw && e.outlawId === cv.id && e.outlawRole !== 'wagon').length;
       hudMsg = `🪙 Carjack Finale: Defeat Syndicate Captain & ${aliveFinal} Remaining`;
@@ -390,7 +411,7 @@ export function applySequenceMod(itemUid: string, modCurId: string, useTokenBoos
     return { ok: false, msg: 'Sequence R&D can only be installed onto Weapons or Offhands.' };
   }
   if (it.rarity === 'unique') return { ok: false, msg: 'Unique items cannot hold Syndicate Sequences.' };
-  if (it.corrupted || it.bricked) return { ok: false, msg: 'Corrupted or Bricked gear cannot be modified.' };
+  if (it.corrupted || it.bricked || it.mirrored) return { ok: false, msg: 'Corrupted, Bricked, or Mirrored gear cannot be modified.' };
 
   if ((state.currencies[modCurId] || 0) < 1) {
     return { ok: false, msg: `Requires 1× ${CURRENCIES[modCurId]?.name || modCurId}.` };
@@ -442,83 +463,36 @@ export function applySequenceMod(itemUid: string, modCurId: string, useTokenBoos
   };
 }
 
-// === HOT STREAK OVERCLOCKING ===
-export function rollHotStreakCurrency(betType: 'divine' | 'exalted' | 'exp_mod', doubleDown = false) {
-  const costs: Record<string, { coins: number; curId: string; payout: number }> = {
-    exalted: { coins: 4, curId: 'exalted', payout: doubleDown ? 4 : 2 },
-    exp_mod: { coins: 5, curId: 'exp_random', payout: doubleDown ? 3 : 2 },
-    divine:  { coins: 8, curId: 'divine', payout: doubleDown ? 3 : 2 }
-  };
-  const spec = costs[betType] || costs.exalted;
-  const totalCost = spec.coins * (doubleDown ? 2 : 1);
-  if ((state.currencies.tower_coin || 0) < totalCost) {
-    return { ok: false, won: false, msg: `Need ${totalCost}× TOWER Coin (have ${state.currencies.tower_coin || 0}).` };
-  }
-  state.currencies.tower_coin -= totalCost;
-
-  const lb = getLeagueBonuses();
-  const winChance = Math.min(0.75, 0.44 + (doubleDown ? 0.05 : 0) + (lb.outlawHotStreakChance || 0));
-  const won = Math.random() < winChance;
-  state.leagueStats.outlawHotStreaks = (state.leagueStats.outlawHotStreaks || 0) + 1;
-  audio?.playHotStreakResult?.(won);
-
-  if (won) {
-    const rewardCur = spec.curId === 'exp_random' ? rollExperimentalModId() : spec.curId;
-    state.currencies[rewardCur] = (state.currencies[rewardCur] || 0) + spec.payout;
-    saveGame(); updateHUD();
-    return { ok: true, won: true, msg: `🔥 HOT STREAK WIN! Claimed ${spec.payout}× ${CURRENCIES[rewardCur]?.name || rewardCur}!` };
-  } else {
-    const consolation = doubleDown ? 3 : 1;
-    state.currencies.tower_token = (state.currencies.tower_token || 0) + consolation;
-    saveGame(); updateHUD();
-    return { ok: true, won: false, msg: `💨 Overheat! Syndicate seized the wager (Salvaged +${consolation} TOWER Token).` };
-  }
-}
-
-export function rollHotStreakGear(itemUid: string, confirmed = false) {
+export function rerollSequenceValue(itemUid: string) {
   const found = findOutlawItemByUid(itemUid);
-  if (!found || !found.item) return { ok: false, needsConfirm: false, msg: 'Select an item to Overclock.' };
+  if (!found || !found.item) return { ok: false, msg: 'Select a valid Weapon or Offhand first.' };
   const it = found.item;
-  if (it.rarity === 'unique') return { ok: false, needsConfirm: false, msg: 'Uniques cannot be Hot Streak Overclocked.' };
-  if (it.corrupted || it.bricked) return { ok: false, needsConfirm: false, msg: 'Corrupted or Bricked gear cannot be Overclocked.' };
-  if ((state.currencies.tower_coin || 0) < 6) return { ok: false, needsConfirm: false, msg: 'Need 6× TOWER Coin to Hot Streak Overclock.' };
-
-  if (!confirmed) {
-    return { ok: false, needsConfirm: true, msg: `Click CONFIRM OVERCLOCK to risk ${it.name} (Success upgrades mods & locks quality; Failure bricks the item!).` };
+  if (it.corrupted || it.bricked || it.mirrored) return { ok: false, msg: 'Corrupted or Mirrored gear cannot be modified.' };
+  const seq = Array.isArray(it.implicits) ? it.implicits.find((imp: any) => imp && imp.sequence) : null;
+  if (!seq) return { ok: false, msg: 'Item has no Syndicate Sequence installed yet.' };
+  if ((state.currencies.tower_coin || 0) < 6) {
+    return { ok: false, msg: `Requires 6× TOWER Coin (have ${state.currencies.tower_coin || 0}).` };
   }
-
+  const pool = SYNDICATE_SEQUENCES[String(seq.tier || 'basic')] || SYNDICATE_SEQUENCES.basic;
+  const tpl = pool.find(s => s.id === seq.id);
+  const mn = tpl ? tpl.min : (seq.min ?? seq.val);
+  const mx = tpl ? tpl.max : (seq.max ?? seq.val);
   state.currencies.tower_coin -= 6;
-  const lb = getLeagueBonuses();
-  const winChance = Math.min(0.76, 0.52 + (lb.outlawHotStreakChance || 0));
-  const won = Math.random() < winChance;
-  state.leagueStats.outlawHotStreaks = (state.leagueStats.outlawHotStreaks || 0) + 1;
-  audio?.playHotStreakResult?.(won);
-
-  if (won) {
-    const mods = (it.mods || []).filter((m: any) => m && typeof m.val === 'number');
-    let upgradedLabel = 'Stats Overclocked (+25%)';
-    if (mods.length > 0) {
-      const m = mods[Math.floor(Math.random() * mods.length)];
-      const boost = Math.max(1, Math.round(m.val * (0.22 + Math.random() * 0.16)));
-      m.val += boost;
-      if (m.max !== undefined) m.max = Math.max(m.max, m.val);
-      upgradedLabel = `+${boost} to ${m.stat?.toUpperCase() || 'AFFIX'}`;
-    }
-    it.lootTier = Math.min(5, (it.lootTier || 1) + 1);
-    it.corrupted = true;
-    rebuildItemStats(it);
-    normalizeItem(it);
-    saveGame(); updateHUD();
-    return { ok: true, won: true, msg: `🔥 OVERCLOCK SUCCEEDED! ${it.name}: ${upgradedLabel} (Tier T${it.lootTier}, Locked)!` };
-  } else {
-    it.corrupted = true;
-    it.bricked = true;
-    saveGame(); updateHUD();
-    return { ok: true, won: false, msg: `💥 OVERHEAT BRICKED! ${it.name} melted into useless scrap!` };
-  }
+  seq.min = mn;
+  seq.max = mx;
+  seq.val = Math.round(mn + Math.random() * (mx - mn));
+  normalizeItem(it);
+  audio?.playSequenceCraft?.();
+  saveGame();
+  updateHUD();
+  return {
+    ok: true,
+    seq,
+    msg: `Recalibrated Sequence on ${it.name}: +${seq.val}${seq.unit || ''} ${seq.label}!`
+  };
 }
 
-// === TOWER CO. CENTRAL VAULT SUBREALM ===
+// === TOWER CO. CENTRAL VAULT SUBREALM (NON-SUSTAINABLE: NO KEYCARD DROPS INSIDE) ===
 export function openVaultChamberChest(pr: any) {
   if (!pr || pr.opened) return false;
   pr.opened = true;
@@ -530,7 +504,7 @@ export function openVaultChamberChest(pr: any) {
 
   dropOutlawCurrency('tower_coin', (3 + vTier) * dup, pr.x, pr.y, 44);
   dropOutlawCurrency('tower_token', (2 + Math.floor(vTier / 2)) * dup, pr.x, pr.y, 44);
-  if (Math.random() < 0.45 + vTier * 0.08) {
+  if (Math.random() < 0.12 + vTier * 0.04) {
     dropOutlawCurrency(rollExperimentalModId(), dup, pr.x, pr.y, 48);
   }
   for (let i = 0; i < rolls; i++) {
@@ -587,7 +561,7 @@ export function enterCentralVault(requestedTier = 1) {
   const VW = 78, VH = 44;
   runtime.inOutlawVault = true;
   runtime.mode = 'map';
-  runtime.biome = BIOMES[4] || BIOMES[0]; // Astral Citadel high-tech steel palette
+  runtime.biome = BIOMES[4] || BIOMES[0];
   const baseTier = Math.max(runtime.mapTier || 1, state.maxTierUnlocked || 1, 1 + (vaultTier - 1) * 3);
   runtime.mapTier = Math.min(16, baseTier);
   runtime.monsterLevel = Math.max(state.level, 65 + (vaultTier - 1) * 3);
@@ -602,7 +576,6 @@ export function enterCentralVault(requestedTier = 1) {
   runtime.groundLoot = []; runtime.props = []; runtime.targetEnemy = null;
   runtime.leagues = { breaches: [], abysses: [], rituals: [], legions: [], expeditions: [], afterlights: [], outlaws: [] };
 
-  // Carve 5 linked Vault Chambers left-to-right
   const chambers: Array<{ x: number; y: number; w: number; h: number; cx: number; cy: number }> = [];
   const xs = [6, 20, 34, 48, 62];
   for (let i = 0; i < 5; i++) {
@@ -624,7 +597,7 @@ export function enterCentralVault(requestedTier = 1) {
 
   for (let ci = 1; ci < 4; ci++) {
     const ch = chambers[ci];
-    const cnt = 10 + vaultTier * 2;
+    const cnt = 12 + vaultTier * 2;
     for (let k = 0; k < cnt; k++) {
       const mx = (ch.x + 1 + Math.random() * (ch.w - 2)) * TILE_SIZE;
       const my = (ch.y + 1 + Math.random() * (ch.h - 2)) * TILE_SIZE;
@@ -643,11 +616,11 @@ export function enterCentralVault(requestedTier = 1) {
   spawnLeagueMob(bx, by, 'juggernaut', 'rare', {
     isOutlaw: true, isLeagueBoss: true, outlawRole: 'vault_boss', outlawVaultRoom: 4, customName: `Director Thorne (Vault T${vaultTier})`
   });
-  for (let k = 0; k < 8; k++) {
-    const a = (k / 8) * Math.PI * 2;
-    const gx = bx + Math.cos(a) * 120, gy = by + Math.sin(a) * 120;
+  for (let k = 0; k < 10; k++) {
+    const a = (k / 10) * Math.PI * 2;
+    const gx = bx + Math.cos(a) * 125, gy = by + Math.sin(a) * 125;
     if (isWalkable(gx, gy)) {
-      spawnLeagueMob(gx, gy, k % 2 === 0 ? 'archer' : 'vanguard', k < 2 ? 'rare' : 'magic', {
+      spawnLeagueMob(gx, gy, k % 2 === 0 ? 'archer' : 'vanguard', k < 3 ? 'rare' : 'magic', {
         isOutlaw: true, outlawRole: 'vault_guard', outlawVaultRoom: 4, customName: 'Vault Elite Praetorian'
       });
     }
@@ -722,10 +695,10 @@ export function onOutlawEnemyKilled(e: any) {
   }
 
   if (e.outlawRole === 'courier' || e.outlawRole === 'vault_guard') {
-    if (Math.random() < 0.35) {
+    if (Math.random() < 0.30) {
       dropOutlawCurrency('tower_coin', Math.max(1, Math.round(1 * (1 + (lb.outlawCoinBonus || 0)))) * dup, e.x, e.y, 34);
     }
-    if (Math.random() < 0.22) {
+    if (Math.random() < 0.14) {
       dropOutlawCurrency('base_mod', dup, e.x, e.y, 34);
     }
   }
@@ -736,15 +709,19 @@ export function onOutlawEnemyKilled(e: any) {
     dropOutlawCurrency('tower_coin', coinAmt, e.x, e.y, 44);
     dropOutlawCurrency('tower_token', (e.outlawRole === 'boss' ? 3 : 1) * dup, e.x, e.y, 44);
 
-    const expChance = Math.min(0.95, (e.outlawRole === 'boss' ? 0.65 : 0.30) * (1 + (lb.outlawExpModBoost || 0)));
+    // Rare Experimental Mods on Enforcers/Captain
+    const expChance = Math.min(0.45, (e.outlawRole === 'boss' ? 0.15 : 0.04) * (1 + (lb.outlawExpModBoost || 0)));
     if (Math.random() < expChance) {
       dropOutlawCurrency(rollExperimentalModId(), dup, e.x, e.y, 48);
-    } else if (Math.random() < 0.55) {
+    } else if (Math.random() < 0.48) {
       dropOutlawCurrency('base_mod', dup, e.x, e.y, 44);
     }
 
-    const kcChance = Math.min(0.80, (e.outlawRole === 'boss' ? 0.45 : 0.16) * (1 + (lb.outlawKeycardBoost || 0)));
-    if (Math.random() < kcChance) dropOutlawCurrency('vault_keycard', dup, e.x, e.y, 44);
+    // Keycards strictly outside Central Vault and far rarer so runs cannot sustain infinitely
+    if (!runtime.inOutlawVault) {
+      const kcChance = Math.min(0.32, (e.outlawRole === 'boss' ? 0.12 : 0.03) * (1 + (lb.outlawKeycardBoost || 0)));
+      if (Math.random() < kcChance) dropOutlawCurrency('vault_keycard', 1, e.x, e.y, 44);
+    }
   }
 
   if (e.outlawRole === 'vault_boss' && runtime.inOutlawVault && runtime.outlawVaultState && !runtime.outlawVaultState.bossKilled) {
@@ -759,7 +736,9 @@ export function onOutlawEnemyKilled(e: any) {
     dropOutlawCurrency('tower_coin', (8 + vTier * 3) * dup, e.x, e.y, 58);
     dropOutlawCurrency('tower_token', (4 + vTier) * dup, e.x, e.y, 58);
     dropOutlawCurrency(rollExperimentalModId(), dup, e.x, e.y, 54);
-    dropOutlawCurrency(rollExperimentalModId(), dup, e.x, e.y, 54);
+    if (vTier >= 4 && Math.random() < 0.25) {
+      dropOutlawCurrency(rollExperimentalModId(), dup, e.x, e.y, 54);
+    }
 
     const bossItem = makeItem(null, Math.random() < (0.45 + vTier * 0.08) ? 'unique' : 'rare', (runtime.monsterLevel || 70) + 2, 0.8 + (lb.outlawTierBoost || 0), { lootTier: Math.random() < 0.55 ? 5 : 4, rarityBonus: 3.2 });
     if (bossItem.rarity === 'unique' && bossItem.utier === 0) {

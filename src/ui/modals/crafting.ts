@@ -38,6 +38,7 @@ export function selectCraftItem(loc, key) {
   runtime.craftTarget = { loc, key };
   runtime.craftOpen = true;
   runtime.vaalConfirmPending = false;
+  runtime.volatileConfirmPending = false;
   runtime.hinekoraSelectedOrb = null;
   renderInvModal();
 }
@@ -46,6 +47,7 @@ export function closeCraftBench() {
   runtime.craftOpen = false;
   runtime.craftTarget = null;
   runtime.vaalConfirmPending = false;
+  runtime.volatileConfirmPending = false;
   runtime.hinekoraSelectedOrb = null;
   const drawer = document.getElementById('craftDrawer');
   if (drawer) drawer.classList.add('hidden');
@@ -79,7 +81,26 @@ export function makeSeededRng(seed) {
   };
 }
 
-export const HINEKORA_PREVIEW_ORBS = ['transmute', 'alchemy', 'scouring', 'chaos', 'exalted', 'divine', 'fracturing', 'vaal'];
+export const HINEKORA_PREVIEW_ORBS = ['transmute', 'alchemy', 'scouring', 'chaos', 'exalted', 'divine', 'fracturing', 'reflecting_mist', 'volatile_vaal', 'vaal'];
+
+export function isReflectingMistEligibleSlot(slot: string) {
+  return slot === 'ring' || slot === 'ring1' || slot === 'ring2' || slot === 'amulet';
+}
+
+export function rollSkewedPositiveCount(n: number): number {
+  const r = Math.random();
+  let posCount = Math.floor(n / 2);
+  if (n >= 6) {
+    posCount = r < 0.925 ? 3 : r < 0.97 ? 4 : r < 0.995 ? 5 : 6;
+  } else if (n === 5) {
+    posCount = r < 0.93 ? 3 : r < 0.99 ? 4 : 5;
+  } else if (n === 4) {
+    posCount = r < 0.88 ? 2 : r < 0.985 ? 3 : 4;
+  } else if (n >= 1) {
+    posCount = r < 0.85 ? Math.floor(n / 2) : n;
+  }
+  return Math.random() < 0.50 ? (n - posCount) : posCount;
+}
 
 export function canApplyOrbToItem(it, orb) {
   if (!it || it.mirrored) return false;
@@ -95,6 +116,8 @@ export function canApplyOrbToItem(it, orb) {
   if (orb === 'exalted') return it.rarity === 'rare' && modCount < 6;
   if (orb === 'divine') return it.rarity === 'rare' || it.rarity === 'unique';
   if (orb === 'fracturing') return it.rarity === 'rare' && !isItemFractured(it) && (it.mods?.length || 0) >= 4;
+  if (orb === 'reflecting_mist') return it.rarity === 'rare' && isReflectingMistEligibleSlot(it.slot) && Array.isArray(it.mods) && it.mods.length > 0;
+  if (orb === 'volatile_vaal') return it.rarity === 'unique';
   if (orb === 'hinekora') return (it.rarity === 'magic' || it.rarity === 'rare' || it.rarity === 'unique') && !it.foreseeing;
   if (orb === 'vaal') return true;
   return false;
@@ -245,6 +268,63 @@ export function applyOrbMutation(it, orb) {
       bannerText = `🔴 VAAL CORRUPTION: ${it.name} was Corrupted with no effect.`;
       bannerCls = 'text-slate-300';
     }
+  } else if (orb === 'reflecting_mist') {
+    const mult = Number((1.5 + Math.floor(Math.random() * 25) * 0.025).toFixed(3));
+    const n = it.mods.length;
+    const posCount = rollSkewedPositiveCount(n);
+    const idxs = Array.from({ length: n }, (_, idx) => idx).sort(() => Math.random() - 0.5);
+    const posSet = new Set(idxs.slice(0, posCount));
+    const twin = cloneDroppedItem(it);
+    twin.foreseeing = null;
+    delete twin.desecratedPending;
+    const origMods = it.mods.map(m => ({ ...m }));
+    it.mods = origMods.map((m, idx) => {
+      const mag = m.val === 0 ? 0 : Math.max(1, Math.floor(Math.abs(m.val) * mult));
+      const sign = posSet.has(idx) ? 1 : -1;
+      const newVal = sign * mag;
+      return { ...m, val: newVal, min: newVal, max: newVal };
+    });
+    twin.mods = origMods.map((m, idx) => {
+      const mag = m.val === 0 ? 0 : Math.max(1, Math.floor(Math.abs(m.val) * mult));
+      const sign = posSet.has(idx) ? -1 : 1;
+      const newVal = sign * mag;
+      return { ...m, val: newVal, min: newVal, max: newVal };
+    });
+    it.mirrored = true;
+    it.reflectedMult = mult;
+    twin.mirrored = true;
+    twin.reflectedMult = mult;
+    twin.name = `${twin.name} (Reflection)`;
+    rebuildItemStats(it);
+    rebuildItemStats(twin);
+    bannerText = `🪞 REFLECTING MIST (${mult.toFixed(2)}×): Created 2 opposite Mirrored Halves!`;
+    bannerCls = 'text-sky-300';
+    return { ok: true, bannerText, bannerCls, reflectedTwin: twin };
+  } else if (orb === 'volatile_vaal') {
+    if (Math.random() < 0.50) {
+      it.destroyed = true;
+      bannerText = `🩸 VOLATILE VAAL ORB DESTROYED ${it.name}!`;
+      bannerCls = 'text-rose-400';
+      return { ok: true, bannerText, bannerCls, volatileDestroyed: true };
+    }
+    it.corrupted = true;
+    it.volatileCorrupted = true;
+    normalizeItem(it);
+    if (it.fx === 'mageblood') rollMagebloodLegacies(it);
+    if (it.fx === 'eternity') rollEternityCaps(it);
+    Object.keys(it.stats || {}).forEach(k => {
+      const rawVal = it.stats[k];
+      if (typeof rawVal !== 'number') return;
+      const rr = it.rollRanges?.[k];
+      const divinedVal = (Array.isArray(rr) && typeof rr[0] === 'number' && typeof rr[1] === 'number')
+        ? (rr[0] + Math.floor(Math.random() * (rr[1] - rr[0] + 1)))
+        : rawVal;
+      const volMult = 0.78 + Math.floor(Math.random() * 45) * 0.01;
+      it.stats[k] = Math.round(divinedVal * volMult);
+    });
+    bannerText = `🩸 VOLATILE CORRUPTION SUCCEEDED on ${it.name}!`;
+    bannerCls = 'text-orange-300';
+    return { ok: true, bannerText, bannerCls, volatileDestroyed: false };
   } else {
     return { ok: false };
   }
@@ -273,7 +353,9 @@ export function getHinekoraPreview(it, orb) {
     bannerText: res.bannerText || null,
     bannerCls: res.bannerCls || 'text-amber-300',
     vaalOutcome: res.vaalOutcome || null,
-    fracturedMod: res.fracturedMod || null
+    fracturedMod: res.fracturedMod || null,
+    reflectedTwin: res.reflectedTwin || null,
+    volatileDestroyed: !!res.volatileDestroyed
   };
   it.foreseeing.previews[orb] = preview;
   return preview;
@@ -287,6 +369,9 @@ export function applyForeseenSnapshot(it, outcomeItem) {
   it.mods = Array.isArray(snap.mods) ? snap.mods : [];
   it.implicits = Array.isArray(snap.implicits) ? snap.implicits : [];
   it.corrupted = !!snap.corrupted;
+  it.volatileCorrupted = !!snap.volatileCorrupted;
+  it.mirrored = !!snap.mirrored;
+  if (typeof snap.reflectedMult === 'number') it.reflectedMult = snap.reflectedMult;
   it.bricked = !!snap.bricked;
   it.fractured = isItemFractured(snap);
   it.stats = snap.stats || {};
@@ -336,13 +421,25 @@ export function craftItem(orb) {
     return true;
   }
 
+  if (orb === 'reflecting_mist') {
+    if (!canApplyOrbToItem(it, 'reflecting_mist')) return false;
+    if ((state.inventory?.length || 0) >= 40) {
+      showLootBanner('Need at least 1 free inventory slot to hold both reflected halves.', 'text-amber-300');
+      return false;
+    }
+  }
+
   if (!canApplyOrbToItem(it, orb)) return false;
   let bannerText = null, bannerCls = 'text-amber-300';
+  let reflectedTwin: any = null;
+  let volatileDestroyed = false;
   if (it.foreseeing) {
     const prev = getHinekoraPreview(it, orb);
     if (!prev) return false;
     state.currencies[orb]--;
-    applyForeseenSnapshot(it, prev.outcomeItem);
+    volatileDestroyed = !!prev.volatileDestroyed;
+    reflectedTwin = prev.reflectedTwin ? cloneDroppedItem(prev.reflectedTwin) : null;
+    if (!volatileDestroyed) applyForeseenSnapshot(it, prev.outcomeItem);
     it.foreseeing = null;
     runtime.hinekoraSelectedOrb = null;
     bannerText = prev.bannerText;
@@ -353,8 +450,29 @@ export function craftItem(orb) {
     if (!res || !res.ok) return false;
     bannerText = res.bannerText;
     bannerCls = res.bannerCls;
+    reflectedTwin = res.reflectedTwin || null;
+    volatileDestroyed = !!res.volatileDestroyed;
   }
 
+  if (orb === 'reflecting_mist' && reflectedTwin) {
+    state.inventory.push(reflectedTwin);
+  }
+  if (orb === 'volatile_vaal' && volatileDestroyed) {
+    if (runtime.craftTarget?.loc === 'eq') {
+      state.equipped[runtime.craftTarget.key] = null;
+    } else if (runtime.craftTarget?.loc === 'inv') {
+      state.inventory.splice(Number(runtime.craftTarget.key), 1);
+    } else {
+      const eqSlot = EQUIP_SLOTS.find(s => state.equipped?.[s] === it);
+      if (eqSlot) state.equipped[eqSlot] = null;
+      else {
+        const invIdx = state.inventory.indexOf(it);
+        if (invIdx >= 0) state.inventory.splice(invIdx, 1);
+      }
+    }
+    runtime.craftTarget = null;
+    runtime.craftOpen = false;
+  }
   if (orb === 'vaal' && it.bricked) {
     const eqSlot = (runtime.craftTarget?.loc === 'eq' && state.equipped?.[runtime.craftTarget.key] === it)
       ? runtime.craftTarget.key
@@ -367,7 +485,14 @@ export function craftItem(orb) {
   }
   if (bannerText) showLootBanner(bannerText, bannerCls);
   runtime.vaalConfirmPending = false;
-  audio.playDrop(CURRENCIES[orb].tier);
+  runtime.volatileConfirmPending = false;
+  if (orb === 'reflecting_mist') audio?.playMirrorReflect?.();
+  else if (orb === 'volatile_vaal') {
+    if (volatileDestroyed) audio?.playVolatileDestroy?.();
+    else audio?.playVolatileSuccess?.();
+  } else {
+    audio.playDrop(CURRENCIES[orb].tier);
+  }
   hideTooltip(); updateHUD(); renderInvModal(); saveGame();
   return true;
 }
@@ -424,6 +549,27 @@ export function cancelVaalConfirm() {
 export function confirmVaalCraft() {
   runtime.vaalConfirmPending = false;
   return craftItem('vaal');
+}
+
+export function requestVolatileConfirm() {
+  const it = getCraftTargetItem();
+  if (!it) return false;
+  normalizeItem(it);
+  if (!canApplyOrbToItem(it, 'volatile_vaal') || (state.currencies?.volatile_vaal || 0) < 1) return false;
+  runtime.vaalConfirmPending = false;
+  runtime.volatileConfirmPending = true;
+  renderCraftBench();
+  return true;
+}
+
+export function cancelVolatileConfirm() {
+  runtime.volatileConfirmPending = false;
+  renderCraftBench();
+}
+
+export function confirmVolatileCraft() {
+  runtime.volatileConfirmPending = false;
+  return craftItem('volatile_vaal');
 }
 
 export function rollDesecratedChoices(it, isAncient = false) {
@@ -530,10 +676,13 @@ export function renderCraftBench() {
   const canEx    = !isLocked && canApplyOrbToItem(it, 'exalted')   && (c.exalted || 0) >= 1;
   const canDiv   = !isLocked && canApplyOrbToItem(it, 'divine')    && (c.divine || 0) >= 1;
   const canFrac  = !isLocked && canApplyOrbToItem(it, 'fracturing')&& (c.fracturing || 0) >= 1;
+  const canMist  = !isLocked && canApplyOrbToItem(it, 'reflecting_mist') && (c.reflecting_mist || 0) >= 1;
+  const canVolV  = !isLocked && canApplyOrbToItem(it, 'volatile_vaal') && (c.volatile_vaal || 0) >= 1;
   const canLock  = !isLocked && canApplyOrbToItem(it, 'hinekora')  && (c.hinekora || 0) >= 1;
   const canVaal  = !isLocked && canApplyOrbToItem(it, 'vaal')      && (c.vaal || 0) >= 1;
   const canMir   = !isMirrored && canApplyOrbToItem(it, 'mirror')    && (c.mirror || 0) >= 1;
   if (!canVaal) runtime.vaalConfirmPending = false;
+  if (!canVolV) runtime.volatileConfirmPending = false;
   const transLabel = it.rarity === 'magic' ? (modCount < 2 ? '🔷 Aug' : '🔷 Reroll') : '🔷 Trans';
   const transTip = it.rarity === 'magic' ? (modCount < 2 ? 'Add a 2nd Magic modifier' : 'Reroll Magic modifiers') : 'Upgrade Normal to Magic (1-2 mods)';
   const alchLabel = it.rarity === 'magic' ? '🟠 → Rare' : '🟠 Alch';
@@ -551,13 +700,20 @@ export function renderCraftBench() {
     : '';
   let explicitListHtml = '';
   if (it.rarity === 'unique') {
+    const showVolatilePreview = !!(runtime.volatileConfirmPending && canVolV);
     explicitListHtml = Object.entries(it.stats || {}).filter(([, v]) => v).map(([k, v]) => {
       const meta = STAT_META[k];
       const unit = meta?.unit || '';
       const rr = it.rollRanges?.[k];
-      return `<div class="flex items-baseline justify-between gap-2 text-amber-100">
+      const isOvercapped = !!(it.volatileCorrupted && Array.isArray(rr) && typeof rr[1] === 'number' && Number(v) > rr[1]);
+      const rangeBadge = showVolatilePreview && Array.isArray(rr) && typeof rr[0] === 'number' && typeof rr[1] === 'number'
+        ? `<span class="text-[9.5px] font-mono text-orange-400 font-bold shrink-0">(${Math.round(rr[0] * 0.78)}–${Math.round(rr[1] * 1.22)}${unit})</span>`
+        : showVolatilePreview
+        ? `<span class="text-[9.5px] font-mono text-orange-400 font-bold shrink-0">(${Math.round(Number(v) * 0.78)}–${Math.round(Number(v) * 1.22)}${unit})</span>`
+        : formatRollRangeBadge(rr?.[0], rr?.[1], unit);
+      return `<div class="flex items-baseline justify-between gap-2 ${isOvercapped ? 'text-orange-400 font-bold' : showVolatilePreview ? 'text-orange-200' : 'text-amber-100'}">
         <span>• ${Number(v) > 0 ? '+' : ''}${v}${unit} ${meta?.label || k}</span>
-        ${formatRollRangeBadge(rr?.[0], rr?.[1], unit)}
+        ${rangeBadge}
       </div>`;
     }).join('') + (it.fx === 'mageblood' ? renderMagebloodLegacyHtml(it, false, true) : '') + (it.fx === 'eternity' ? renderEternityModsHtml(it, false, true) : '') + (it.fx === 'lone_walkers_boots' ? renderLoneWalkerHtml(it) : '');
   } else {
@@ -656,9 +812,9 @@ export function renderCraftBench() {
         <div class="bg-black/65 border border-fuchsia-500/40 rounded p-1.5 text-[10px] space-y-0.5">
           <div class="flex justify-between font-bold text-fuchsia-200">
             <span>Foreseen: ${outIt.name} (${outIt.rarity.toUpperCase()})</span>
-            ${outIt.bricked ? '<span class="text-rose-400">BRICKED</span>' : outIt.corrupted ? '<span class="text-red-400">CORRUPTED</span>' : ''}
+            ${selPrev.volatileDestroyed ? '<span class="text-rose-400">DESTROYED</span>' : outIt.bricked ? '<span class="text-rose-400">BRICKED</span>' : outIt.mirrored ? `<span class="text-sky-300">MIRRORED (${Number(outIt.reflectedMult || 1).toFixed(2)}×)</span>` : outIt.corrupted ? '<span class="text-red-400">CORRUPTED</span>' : ''}
           </div>
-          ${modLines || '<div class="text-slate-400 italic">No explicit modifiers</div>'}
+          ${selPrev.volatileDestroyed ? '<div class="text-rose-300 font-semibold">⚠️ Warning: Volatile Vaal Orb will DESTROY this item!</div>' : (modLines || '<div class="text-slate-400 italic">No explicit modifiers</div>')}
         </div>
         <button data-action="apply-hinekora-orb" ${canApplySel?'':'disabled'} class="w-full arpg-btn rounded py-1 text-[10px] font-bold text-fuchsia-200 border-fuchsia-400/70">✨ Apply ${CURRENCIES[selOrb].icon} ${CURRENCIES[selOrb].name} (${c[selOrb]||0})</button>`;
     }
@@ -689,10 +845,19 @@ export function renderCraftBench() {
         <button data-action="cancel-vaal" class="arpg-btn rounded py-1 font-semibold text-slate-300">Cancel</button>
       </div>
     </div>` : '';
+  const volatileConfirmHtml = (runtime.volatileConfirmPending && canVolV) ? `
+    <div class="mt-2 p-2 rounded border border-orange-500/75 bg-red-950/60 space-y-1.5">
+      <div class="text-[10.5px] font-bold text-orange-300">🩸 Volatile Corrupt ${it.name}?</div>
+      <div class="text-[10px] text-slate-200">50% chance to DESTROY this Unique, or 50% chance to Corrupt &amp; Over-roll all mods (0.78×–1.22×). Click again to confirm.</div>
+      <div class="grid grid-cols-2 gap-1.5 text-[10px]">
+        <button data-action="confirm-volatile" class="arpg-btn rounded py-1 font-bold text-orange-200 border-orange-500/85">🩸 Confirm Volatile</button>
+        <button data-action="cancel-volatile" class="arpg-btn rounded py-1 font-semibold text-slate-300">Cancel</button>
+      </div>
+    </div>` : '';
   const lockedBannerHtml = isCorrupted
-    ? `<div class="mt-1.5 text-[10px] font-bold text-red-400 uppercase tracking-wider">Corrupted${it.bricked ? ' • Unusable (Bricked)' : ''} — Cannot be modified by orbs</div>`
+    ? `<div class="mt-1.5 text-[10px] font-bold text-red-400 uppercase tracking-wider">${it.volatileCorrupted ? 'CORRUPTED (VOLATILE)' : 'Corrupted'}${it.bricked ? ' • Unusable (Bricked)' : ''} — Cannot be modified by orbs</div>`
     : isMirrored
-    ? `<div class="mt-1.5 text-[10px] font-bold text-sky-300 uppercase tracking-wider">🪞 Mirrored — Cannot be modified by currency</div>`
+    ? `<div class="mt-1.5 text-[10px] font-bold text-sky-300 uppercase tracking-wider">🪞 Mirrored${it.reflectedMult ? ` (${Number(it.reflectedMult).toFixed(2)}×)` : ''} — Cannot be modified by currency</div>`
     : '';
   box.innerHTML = `
     <div class="flex items-center justify-between text-[10.5px] font-mono text-slate-300 uppercase">
@@ -714,13 +879,16 @@ export function renderCraftBench() {
       <button data-action="craft-item" data-arg="chaos"      ${canChaos?'':'disabled'} title="Reroll Rare modifiers (keeps Fractured)" class="arpg-btn rounded py-1.5 font-semibold text-yellow-300">🟡 Chaos (${c.chaos||0})</button>
       <button data-action="craft-item" data-arg="exalted"    ${canEx?'':'disabled'}    title="Add 1 modifier to Rare (up to 6)" class="arpg-btn rounded py-1.5 font-semibold text-rose-300">♦️ Exalt (${c.exalted||0})</button>
       <button data-action="craft-item" data-arg="divine"     ${canDiv?'':'disabled'}   title="Reroll non-fractured modifier values" class="arpg-btn rounded py-1.5 font-semibold text-amber-100">✦ Divine (${c.divine||0})</button>
-      <button data-action="craft-item" data-arg="fracturing" ${canFrac?'':'disabled'}  title="Lock 1 modifier permanently in gold (Rare with 4+ mods)" class="arpg-btn rounded py-1.5 font-semibold text-amber-300 border-amber-500/50">✴️ Frac (${c.fracturing||0})</button>
-      <button data-action="craft-item" data-arg="hinekora"   ${canLock?'':'disabled'}  title="Foresee the exact outcome of the next orb used" class="arpg-btn rounded py-1.5 font-semibold text-fuchsia-300 border-fuchsia-500/50">🔮 Lock (${c.hinekora||0})</button>
-      <button data-action="request-vaal"                     ${canVaal?'':'disabled'}  title="Corrupt item unpredictably (irreversible)" class="arpg-btn rounded py-1.5 font-semibold text-red-400 border-red-500/50">🔴 Vaal (${c.vaal||0})</button>
-      <button data-action="craft-item" data-arg="mirror"     ${canMir?'':'disabled'}   title="Create an unmodifiable mirrored duplicate in your backpack" class="col-span-3 arpg-btn rounded py-1.5 font-semibold text-sky-200 border-sky-400/50">🪞 Mirror of Kalandra (${c.mirror||0})</button>
+      <button data-action="craft-item" data-arg="fracturing"       ${canFrac?'':'disabled'}  title="Lock 1 modifier permanently in gold (Rare with 4+ mods)" class="arpg-btn rounded py-1.5 font-semibold text-amber-300 border-amber-500/50">✴️ Frac (${c.fracturing||0})</button>
+      <button data-action="craft-item" data-arg="hinekora"         ${canLock?'':'disabled'}  title="Foresee the exact outcome of the next orb used" class="arpg-btn rounded py-1.5 font-semibold text-fuchsia-300 border-fuchsia-500/50">🔮 Lock (${c.hinekora||0})</button>
+      <button data-action="request-vaal"                           ${canVaal?'':'disabled'}  title="Corrupt item unpredictably (irreversible)" class="arpg-btn rounded py-1.5 font-semibold text-red-400 border-red-500/50">🔴 Vaal (${c.vaal||0})</button>
+      <button data-action="craft-item" data-arg="reflecting_mist"  ${canMist?'':'disabled'}  title="Reflect Rare Ring/Amulet at 1.50×–2.10× into 2 opposite Mirrored copies" class="arpg-btn rounded py-1.5 font-semibold text-sky-300 border-sky-400/50">🪞 Mist (${c.reflecting_mist||0})</button>
+      <button data-action="request-volatile"                       ${canVolV?'':'disabled'}  title="50% Destroy Unique, 50% Corrupt + Divine & over-roll all mods (0.78×–1.22×)" class="arpg-btn rounded py-1.5 font-semibold text-orange-300 border-red-500/60">🩸 Volatile (${c.volatile_vaal||0})</button>
+      <button data-action="craft-item" data-arg="mirror"           ${canMir?'':'disabled'}   title="Create an unmodifiable mirrored duplicate in your backpack" class="arpg-btn rounded py-1.5 font-semibold text-sky-200 border-sky-400/50">🪞 Mirror (${c.mirror||0})</button>
     </div>
     ${hinekoraWinHtml}
     ${vaalConfirmHtml}
+    ${volatileConfirmHtml}
     ${lockedBannerHtml}
     ${wellHtml}`;
 }

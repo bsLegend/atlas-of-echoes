@@ -199,7 +199,13 @@ export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
       const sign = m.val > 0 ? '+' : '';
       const isFrac = !!m.fractured;
       const isDesecrated = !!m.desecrated;
-      const rowCls = isFrac ? 'text-amber-300 font-semibold' : isDesecrated ? 'text-emerald-300 font-semibold' : 'text-blue-200';
+      const isNeg = m.val < 0;
+      const isPosReflected = !!it.mirrored && !isNeg && (it.reflectedMult || 0) > 1;
+      const rowCls = isNeg
+        ? 'text-red-400 font-semibold'
+        : isPosReflected
+        ? 'text-sky-300 font-semibold'
+        : isFrac ? 'text-amber-300 font-semibold' : isDesecrated ? 'text-emerald-300 font-semibold' : 'text-blue-200';
       const modRangeTag = showRollRanges ? fmtRange(m.min, m.max, meta.unit) : '';
       const tierTag = [
         modRangeTag,
@@ -226,6 +232,7 @@ export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
       const isBase = (k === baseKey && entries.length > 1 && it.rarity !== 'unique');
       const isDesecrated = Boolean(it.mods?.some(m => m && m.desecrated && m.stat === k) || (it.desecratedMod && it.desecratedMod.stat === k && it.mods && !it.mods.some(m => !m.desecrated && m.stat === k)));
       const rr = it.rollRanges?.[k];
+      const isOvercapped = !!(it.volatileCorrupted && it.rarity === 'unique' && Array.isArray(rr) && typeof rr[1] === 'number' && Number(v) > rr[1]);
       const rangeTag = showRollRanges
         ? (Array.isArray(rr) && typeof rr[0] === 'number' && typeof rr[1] === 'number'
             ? (rr[0] === rr[1]
@@ -233,13 +240,20 @@ export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
                 : `<span class="text-[9px] font-mono text-slate-400">(${rr[0]}–${rr[1]}${meta.unit})</span>`)
             : `<span class="text-[9px] font-mono text-slate-500">(fixed)</span>`)
         : '';
-      const badgeTag = isDesecrated
+      const badgeTag = isOvercapped
+        ? `<span class="text-[9px] font-mono px-1 rounded bg-orange-950/90 border border-orange-400/70 text-orange-300">Volatile+</span>`
+        : isDesecrated
         ? `<span class="text-[9px] font-mono px-1 rounded bg-emerald-950/90 border border-emerald-500/60 text-emerald-300">Desecrated</span>`
         : (it.rarity === 'magic' || it.rarity === 'rare') && !isBase
         ? `<span class="text-[9px] font-mono px-1 rounded bg-black/70 border border-slate-700 text-slate-400">${meta.role[0]}•${computeAffixTier(k, v, it.ilvl || 1)}</span>`
         : '';
       const rightTag = [rangeTag, badgeTag].filter(Boolean).join('');
-      return `<div class="flex items-center justify-between gap-2 ${isBase ? 'text-slate-100 font-semibold' : isDesecrated ? 'text-emerald-300 font-semibold' : 'text-blue-200'}">
+      const rowColorCls = isOvercapped
+        ? 'text-orange-400 font-bold'
+        : Number(v) < 0
+        ? 'text-red-400 font-semibold'
+        : isBase ? 'text-slate-100 font-semibold' : isDesecrated ? 'text-emerald-300 font-semibold' : 'text-blue-200';
+      return `<div class="flex items-center justify-between gap-2 ${rowColorCls}">
         <span>${sign}${v}${meta.unit} ${meta.label}</span>${rightTag ? `<span class="shrink-0 flex items-center gap-1">${rightTag}</span>` : ''}
       </div>`;
     }).join('');
@@ -309,8 +323,8 @@ export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
       ${it.fx === 'lone_walkers_boots' ? renderLoneWalkerHtml(it, isCodexPreview) : ''}
       ${it.affix ? `<div class="poe-divider"></div><div class="text-orange-300 font-semibold text-[11px]">★ ${it.affix}</div>` : ''}
       ${it.foreseeing ? `<div class="poe-divider"></div><div class="text-fuchsia-300 font-bold uppercase tracking-wider text-[10.5px]">🔮 Foreseeing</div>` : ''}
-      ${it.mirrored ? `<div class="poe-divider"></div><div class="text-sky-300 font-bold uppercase tracking-wider text-[10.5px]">🪞 Mirrored</div>` : ''}
-      ${it.corrupted ? `<div class="poe-divider"></div><div class="text-red-500 font-bold uppercase tracking-wider text-[10.5px]">Corrupted</div>${it.bricked ? `<div class="text-rose-400 font-semibold uppercase tracking-wider text-[10px]">Unusable</div>` : ''}` : ''}
+      ${it.mirrored ? `<div class="poe-divider"></div><div class="text-sky-300 font-bold uppercase tracking-wider text-[10.5px]">🪞 Mirrored${it.reflectedMult ? ` • Reflected (${Number(it.reflectedMult).toFixed(2)}×)` : ''}</div>` : ''}
+      ${it.corrupted ? `<div class="poe-divider"></div><div class="text-red-500 font-bold uppercase tracking-wider text-[10.5px]">${it.volatileCorrupted ? 'CORRUPTED (VOLATILE)' : 'Corrupted'}</div>${it.bricked ? `<div class="text-rose-400 font-semibold uppercase tracking-wider text-[10px]">Unusable</div>` : ''}` : ''}
       ${flavor ? `<div class="poe-divider"></div><div class="poe-flavor">${flavor}</div>` : ''}
       ${deltaHtml}
       <div class="poe-divider"></div>

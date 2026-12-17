@@ -119,7 +119,7 @@ export const PACTSPIRITS = {
     desc:'+30% TOWER Coin/Token Drops & +20% Experimental Sequence Mod Weight.',
     pal:{ hair:'#c2410c', hairHi:'#fb923c', eyes:'#38bdf8', skin:'#fde8e0', outfit:'#18181b', accent:'#fbbf24', motif:'crown' },
     mods:{ outlawCoinBonus:0.30, outlawTokenBonus:0.30, outlawExpModBoost:0.20 },
-    milestones:{ c2:'+10% Hot Streak Chance', c4:'+1 Bounty Chest & +25% Keycards', c6:'+1 Extra Carjack Convoy' }
+    milestones:{ c2:'+20% Seq High-Roll & +25% IIQ', c4:'+1 Bounty Chest & +25% Keycards', c6:'+1 Extra Carjack Convoy' }
   },
   tessa_outlaw: {
     id:'tessa_outlaw', name:'Tessa, Contraband Runner', title:'Outlaw Acolyte', category:'league', league:'outlaw', rarity:'epic', imgExt:'png',
@@ -195,7 +195,7 @@ export const PET_MOD_LABELS = {
   outlawExpModBoost: ['+', '% Experimental Mod Weight'],
   outlawIiq: ['+', '% Outlaw IIQ'],
   outlawKeycardBoost: ['+', '% Vault Keycard Odds'],
-  outlawHotStreakChance: ['+', '% Hot Streak Success'],
+  outlawSeqHighRoll: ['+', '% Sequence High-Roll'],
   outlawExtraChests: ['+', ' Bonus Bounty Chests'],
   outlawExtraEnforcers: ['+', ' Rare Enforcers'],
   extraOutlawConvoys: ['+', ' Extra Carjack Convoy'],

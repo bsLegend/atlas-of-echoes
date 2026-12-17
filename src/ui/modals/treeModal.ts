@@ -16,7 +16,42 @@ export const treeCanvas = document.getElementById('treeCanvas') as HTMLCanvasEle
 
 export const tCtx = treeCanvas.getContext('2d')!;
 
-export const treeView: Record<string, any> = { x: 0, y: 0, zoom: 0.44, dragging: false, lx:0, ly:0, hoverNode: null, search: '', inited: false };
+export const treeView: Record<string, any> = {
+  x: 0, y: 0, zoom: 0.44,
+  dragging: false, dragMoved: false, dragStartX: 0, dragStartY: 0, downNode: null,
+  lx: 0, ly: 0, hoverNode: null, search: '', inited: false
+};
+
+function passiveEdgeKey(a: number, b: number): string {
+  return a < b ? `${a}_${b}` : `${b}_${a}`;
+}
+
+const PASSIVE_ARC_MAP = new Map<string, { cx: number; cy: number; r: number }>();
+PASSIVE_RINGS.forEach(rg => {
+  PASSIVE_ARC_MAP.set(passiveEdgeKey(rg.a, rg.b), { cx: 0, cy: 0, r: rg.r });
+});
+PASSIVE_WHEELS.forEach(w => {
+  w.arcs.forEach(([idA, idB]) => {
+    PASSIVE_ARC_MAP.set(passiveEdgeKey(idA, idB), { cx: w.cx, cy: w.cy, r: w.r });
+  });
+});
+
+function strokePassiveEdge(ctx: CanvasRenderingContext2D, nA: any, nB: any): void {
+  const arc = PASSIVE_ARC_MAP.get(passiveEdgeKey(nA.id, nB.id));
+  ctx.beginPath();
+  if (arc) {
+    const angA = Math.atan2(nA.y - arc.cy, nA.x - arc.cx);
+    const angB = Math.atan2(nB.y - arc.cy, nB.x - arc.cx);
+    let diff = angB - angA;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    ctx.arc(arc.cx, arc.cy, arc.r, angA, angA + diff, diff < 0);
+  } else {
+    ctx.moveTo(nA.x, nA.y);
+    ctx.lineTo(nB.x, nB.y);
+  }
+  ctx.stroke();
+}
 
 export function setTreeViewCentered() {
   const startId = CLASSES[state?.classId]?.startNode;
@@ -82,7 +117,7 @@ export function allocateMasteryEffect(nodeId, effectId) {
     document.getElementById('levelUpToast')?.classList.add('hidden');
   }
   closeMasteryPicker();
-  updateHUD(); renderTreeCanvas(); saveGame();
+  updateHUD(); updateTreeHoverBox(treeView.hoverNode); renderTreeCanvas(); saveGame();
   return true;
 }
 
@@ -96,7 +131,7 @@ export function refundMasteryNode(nodeId) {
   if (ptsEl) ptsEl.textContent = String(state.unspentPts);
   audio?.playDrop?.(1);
   closeMasteryPicker();
-  updateHUD(); renderTreeCanvas(); saveGame();
+  updateHUD(); updateTreeHoverBox(treeView.hoverNode); renderTreeCanvas(); saveGame();
   return true;
 }
 
@@ -184,7 +219,96 @@ export function allocatePassiveNode(nodeId) {
   if ((state.unspentSkillPts || 0) <= 0 && state.unspentPts <= 0) {
     document.getElementById('levelUpToast')?.classList.add('hidden');
   }
-  updateHUD(); renderTreeCanvas(); saveGame();
+  updateHUD(); updateTreeHoverBox(treeView.hoverNode); renderTreeCanvas(); saveGame();
+  return true;
+}
+
+/** Multi-source BFS finding shortest path from allocated nodes to targetId without traversing mastery or other class start nodes. */
+export function findShortestPassivePath(targetId: number, allocSet: Set<number> | null = null): number[] | null {
+  if (!state) return null;
+  const target = PASSIVE_NODES[targetId];
+  if (!target || target.type === 'mastery' || isOtherClassStartNode(target)) return null;
+  const set = allocSet || new Set<number>((state.allocatedNodes || []).map(Number));
+  if (set.has(targetId)) return null;
+
+  const seeds = allocSet ? [...allocSet] : (state.allocatedNodes || []).map(Number);
+  const parent = new Map<number, number | null>();
+  const queue: number[] = [];
+  for (const id of seeds) {
+    const sn = PASSIVE_NODES[id];
+    if (!sn || sn.type === 'mastery' || parent.has(id)) continue;
+    parent.set(id, null);
+    queue.push(id);
+  }
+
+  let head = 0;
+  let found = false;
+  while (head < queue.length && !found) {
+    const cur = queue[head++];
+    const curNode = PASSIVE_NODES[cur];
+    if (!curNode || !Array.isArray(curNode.links)) continue;
+    for (const lid of curNode.links) {
+      if (parent.has(lid)) continue;
+      const nextNode = PASSIVE_NODES[lid];
+      if (!nextNode || nextNode.type === 'mastery' || isOtherClassStartNode(nextNode)) continue;
+      parent.set(lid, cur);
+      if (lid === targetId) {
+        found = true;
+        break;
+      }
+      queue.push(lid);
+    }
+  }
+  if (!found) return null;
+
+  const path: number[] = [];
+  let cur: number | null = targetId;
+  while (cur !== null) {
+    path.push(cur);
+    cur = parent.get(cur) ?? null;
+  }
+  path.reverse();
+  return path.length >= 2 ? path : null;
+}
+
+/** Allocates every node along the shortest path to targetId if enough passive points are available. */
+export function allocatePassivePath(targetId: number): boolean {
+  if (!state) return false;
+  const n = PASSIVE_NODES[targetId];
+  if (!n || n.type === 'mastery' || isOtherClassStartNode(n)) return false;
+  const allocSet = new Set<number>((state.allocatedNodes || []).map(Number));
+  if (allocSet.has(targetId)) return false;
+
+  const path = findShortestPassivePath(targetId, allocSet);
+  if (!path || path.length < 2) return false;
+  const nodesToAllocate = path.slice(1);
+  const cost = nodesToAllocate.length;
+  const avail = state.unspentPts || 0;
+  if (avail < cost) {
+    showLootBanner(`Need ${cost} Passive Point${cost > 1 ? 's' : ''} to allocate path (Have ${avail})!`, 'text-rose-300');
+    return false;
+  }
+
+  let hasNotableOrKeystone = false;
+  for (const id of nodesToAllocate) {
+    if (!allocSet.has(id)) {
+      state.allocatedNodes.push(id);
+      allocSet.add(id);
+      const pn = PASSIVE_NODES[id];
+      if (pn && (pn.type === 'notable' || pn.type === 'keystone')) hasNotableOrKeystone = true;
+    }
+  }
+  state.unspentPts -= cost;
+  const ptsEl = document.getElementById('treePts');
+  if (ptsEl) ptsEl.textContent = String(state.unspentPts);
+  audio?.playDrop?.(hasNotableOrKeystone ? 4 : 2);
+  if ((state.unspentSkillPts || 0) <= 0 && state.unspentPts <= 0) {
+    document.getElementById('levelUpToast')?.classList.add('hidden');
+  }
+  updateHUD();
+  updateTreeHoverBox(treeView.hoverNode);
+  renderTreeCanvas();
+  saveGame();
   return true;
 }
 
@@ -231,7 +355,7 @@ export function refundPassiveNode(nodeId) {
   const ptsEl = document.getElementById('treePts');
   if (ptsEl) ptsEl.textContent = String(state.unspentPts);
   audio?.playDrop?.(1);
-  updateHUD(); renderTreeCanvas(); saveGame();
+  updateHUD(); updateTreeHoverBox(treeView.hoverNode); renderTreeCanvas(); saveGame();
   return true;
 }
 
@@ -249,7 +373,14 @@ export function renderTreeCanvas() {
   tCtx.fillStyle = '#060810'; tCtx.fillRect(0, 0, treeCanvas.width, treeCanvas.height);
   tCtx.save(); tCtx.translate(treeView.x, treeView.y); tCtx.scale(treeView.zoom, treeView.zoom);
 
-  const allocSet = new Set(state.allocatedNodes);
+  const allocSet = new Set<number>((state.allocatedNodes || []).map(Number));
+  const hoverNode = treeView.hoverNode;
+  const hoverPath = (hoverNode && hoverNode.type !== 'mastery' && !allocSet.has(hoverNode.id) && !isOtherClassStartNode(hoverNode))
+    ? findShortestPassivePath(hoverNode.id, allocSet)
+    : null;
+  const hoverPathCost = hoverPath ? hoverPath.length - 1 : 0;
+  const canAffordPath = hoverPath !== null && (state.unspentPts || 0) >= hoverPathCost;
+  const pathNodeSet = new Set<number>(hoverPath ? hoverPath.slice(1) : []);
   const pad = 120 / treeView.zoom;
   const minWx = (-treeView.x) / treeView.zoom - pad;
   const maxWx = (treeCanvas.width - treeView.x) / treeView.zoom + pad;
@@ -316,6 +447,29 @@ export function renderTreeCanvas() {
     });
   });
 
+  // 3.5) Shortest-Path Preview Edges for Hovered Unallocated Node
+  if (hoverPath && hoverPath.length >= 2) {
+    tCtx.save();
+    tCtx.lineCap = 'round';
+    tCtx.lineJoin = 'round';
+    tCtx.strokeStyle = canAffordPath ? 'rgba(34, 211, 238, 0.32)' : 'rgba(244, 63, 94, 0.28)';
+    tCtx.lineWidth = 9.5;
+    for (let i = 0; i < hoverPath.length - 1; i++) {
+      const nA = PASSIVE_NODES[hoverPath[i]];
+      const nB = PASSIVE_NODES[hoverPath[i + 1]];
+      if (nA && nB) strokePassiveEdge(tCtx, nA, nB);
+    }
+    tCtx.strokeStyle = canAffordPath ? '#22d3ee' : '#fb7185';
+    tCtx.lineWidth = canAffordPath ? 4.4 : 3.6;
+    if (!canAffordPath) tCtx.setLineDash([8, 6]);
+    for (let i = 0; i < hoverPath.length - 1; i++) {
+      const nA = PASSIVE_NODES[hoverPath[i]];
+      const nB = PASSIVE_NODES[hoverPath[i + 1]];
+      if (nA && nB) strokePassiveEdge(tCtx, nA, nB);
+    }
+    tCtx.restore();
+  }
+
   // 4) Nodes + Center Mastery Sockets
   const q = treeView.search;
   const showLabels = treeView.zoom >= 0.42;
@@ -324,6 +478,7 @@ export function renderTreeCanvas() {
     const alloc = allocSet.has(n.id);
     const lockedOtherStart = isOtherClassStartNode(n);
     const canAlloc = canAllocatePassiveNode(n, allocSet);
+    const inPath = pathNodeSet.has(n.id);
     const mPool = n.type === 'mastery' ? MASTERY_POOLS[n.masteryCat] : null;
     const match = Boolean(q && (
       n.name.toLowerCase().includes(q) ||
@@ -370,11 +525,16 @@ export function renderTreeCanvas() {
       tCtx.strokeStyle = alloc ? 'rgba(192,132,252,0.85)' : (n.color ? n.color + '55' : 'rgba(168,85,247,0.35)');
       tCtx.lineWidth = 2; tCtx.stroke();
     }
+    if (inPath) {
+      tCtx.beginPath(); tCtx.arc(n.x, n.y, rad + (hoverNode === n ? 8 : 6), 0, Math.PI * 2);
+      tCtx.fillStyle = canAffordPath ? 'rgba(34, 211, 238, 0.28)' : 'rgba(244, 63, 94, 0.24)';
+      tCtx.fill();
+    }
     tCtx.beginPath(); tCtx.arc(n.x, n.y, rad, 0, Math.PI*2);
     tCtx.fillStyle = alloc ? (n.type==='keystone'?'#a855f7':'#f59e0b') : lockedOtherStart ? '#090c14' : canAlloc ? '#1e293b' : '#0f172a';
     tCtx.fill();
-    tCtx.strokeStyle = match ? '#fde047' : alloc ? '#fef08a' : lockedOtherStart ? '#334155' : canAlloc ? '#38bdf8' : (n.type!=='minor' && n.color ? n.color+'aa' : '#475569');
-    tCtx.lineWidth = (treeView.hoverNode===n || match || canAlloc) ? 3.5 : (n.type==='minor' ? 1.5 : 2.3);
+    tCtx.strokeStyle = match ? '#fde047' : alloc ? '#fef08a' : lockedOtherStart ? '#334155' : inPath ? (canAffordPath ? '#22d3ee' : '#fb7185') : canAlloc ? '#38bdf8' : (n.type!=='minor' && n.color ? n.color+'aa' : '#475569');
+    tCtx.lineWidth = inPath ? (hoverNode === n ? 3.8 : 3.2) : (treeView.hoverNode===n || match || canAlloc) ? 3.5 : (n.type==='minor' ? 1.5 : 2.3);
     tCtx.stroke();
 
     if (lockedOtherStart) {
@@ -392,6 +552,35 @@ export function renderTreeCanvas() {
     }
   });
   tCtx.restore();
+
+  // 5) Screen-Space Shortest-Path Cost Pill
+  if (hoverPath && hoverNode) {
+    const hRad = hoverNode.type === 'keystone' ? 24 : hoverNode.type === 'start' ? 20 : hoverNode.type === 'mastery' ? 18 : hoverNode.type === 'notable' ? 15.5 : 9.5;
+    const label = canAffordPath
+      ? `${hoverPathCost} pt${hoverPathCost > 1 ? 's' : ''}`
+      : `${hoverPathCost}/${state.unspentPts || 0} pts`;
+    tCtx.save();
+    tCtx.font = 'bold 11px sans-serif';
+    const textW = tCtx.measureText(label).width;
+    const pillW = textW + 14;
+    const pillH = 20;
+    const sx = Math.max(pillW / 2 + 8, Math.min(treeCanvas.width - pillW / 2 - 8, hoverNode.x * treeView.zoom + treeView.x));
+    const sy = Math.max(pillH / 2 + 8, Math.min(treeCanvas.height - pillH / 2 - 8, hoverNode.y * treeView.zoom + treeView.y - (hRad * treeView.zoom + 16)));
+    const rx = sx - pillW / 2;
+    const ry = sy - pillH / 2;
+    tCtx.fillStyle = 'rgba(6, 10, 20, 0.92)';
+    tCtx.strokeStyle = canAffordPath ? '#22d3ee' : '#fb7185';
+    tCtx.lineWidth = 1.5;
+    tCtx.beginPath();
+    tCtx.roundRect(rx, ry, pillW, pillH, 6);
+    tCtx.fill();
+    tCtx.stroke();
+    tCtx.fillStyle = canAffordPath ? '#67e8f9' : '#fda4af';
+    tCtx.textAlign = 'center';
+    tCtx.textBaseline = 'middle';
+    tCtx.fillText(label, sx, sy + 0.5);
+    tCtx.restore();
+  }
 }
 
 export function getPassiveNodeHitRadius(n, zoom = (treeView.zoom || 1)) {
@@ -430,9 +619,52 @@ export function respecTree() {
   state.allocatedMasteries = {};
   closeMasteryPicker();
   document.getElementById('treePts').textContent = String(state.unspentPts);
-  updateHUD(); renderTreeCanvas(); saveGame();
+  updateHUD(); updateTreeHoverBox(treeView.hoverNode); renderTreeCanvas(); saveGame();
 }
 
+function updateTreeHoverBox(found: any): void {
+  const box = document.getElementById('treeNodeHover');
+  if (!box) return;
+  if (!found || !state) {
+    box.classList.add('hidden');
+    return;
+  }
+  box.classList.remove('hidden');
+  if (found.type === 'mastery') {
+    const pool = MASTERY_POOLS[found.masteryCat];
+    const allocSet = new Set(state.allocatedNodes || []);
+    const isAlloc = allocSet.has(found.id);
+    const effId = isAlloc ? state.allocatedMasteries?.[found.id] : null;
+    const activeEff = effId ? getMasteryEffect(found.masteryCat, effId) : null;
+    const hasNotable = Array.isArray(found.clusterNotables) && found.clusterNotables.some(cid => allocSet.has(cid));
+    const used = getAllocatedMasteryEffectIds(found.id);
+    box.innerHTML = `<div class="font-arpg font-bold text-sm" style="color:${pool?.color||'#fde047'}">${pool?.icon||'✦'} ${found.name}</div>
+      <div class="text-[10px] uppercase text-slate-400 mb-0.5">Mastery Socket</div>
+      ${activeEff ? `<div class="text-amber-200 font-semibold">✓ Active: ${activeEff.desc}</div><div class="text-[10px] text-slate-400 mt-1">Right-click to refund (+1 pt)</div>` : `<div class="${hasNotable?'text-cyan-300':'text-slate-400'} mb-1">${hasNotable ? '✓ Unlocked — Left-click to choose Mastery bonus (1 pt)' : '🔒 Allocate a Notable in this cluster to unlock'}</div><div class="text-[10px] text-slate-300 space-y-0.5">${(pool?.effects||[]).slice(0,4).map(ef => `<div class="${used.has(ef.id)?'line-through opacity-50':''}">• ${ef.desc}</div>`).join('')}</div>`}`;
+    return;
+  }
+  const allocSet = new Set<number>((state.allocatedNodes || []).map(Number));
+  const isAlloc = allocSet.has(found.id);
+  let statusNote = '';
+  if (isOtherClassStartNode(found)) {
+    statusNote = '<div class="text-rose-400 font-semibold mt-1">🔒 Locked — Another class\'s starting node</div>';
+  } else if (isAlloc && found.type !== 'start' && !canRefundPassiveNode(found.id)) {
+    statusNote = '<div class="text-amber-400/90 mt-1">🔒 Dependent node/Mastery allocated — refund dependents first</div>';
+  } else if (!isAlloc) {
+    const path = findShortestPassivePath(found.id, allocSet);
+    if (path) {
+      const cost = path.length - 1;
+      const avail = state.unspentPts || 0;
+      statusNote = avail >= cost
+        ? `<div class="text-cyan-300 font-semibold mt-1">✓ Click to allocate ${cost > 1 ? `path (${cost} pts)` : '(1 pt)'}</div>`
+        : `<div class="text-rose-400 font-semibold mt-1">✗ Requires ${cost} pt${cost > 1 ? 's' : ''} (Have ${avail})</div>`;
+    }
+  }
+  box.innerHTML = `<div class="font-arpg font-bold text-sm ${found.type==='keystone'?'text-purple-300':'text-amber-300'}">${found.name}</div>
+    <div class="text-[10px] uppercase text-slate-400 mb-0.5">${found.type}</div>
+    <div class="text-slate-200">${found.desc}</div>
+    ${statusNote}`;
+}
 
 export function initTreeInput() {
   document.getElementById('treeSearch').oninput = e => { treeView.search = (e.target as HTMLInputElement).value.trim().toLowerCase(); renderTreeCanvas(); };
@@ -450,29 +682,49 @@ export function initTreeInput() {
       }
       return;
     }
-    if (e.button === 0 && hit) {
-      if (hit.type === 'mastery') {
+    if (e.button === 0) {
+      treeView.dragging = true;
+      treeView.dragMoved = false;
+      treeView.dragStartX = e.clientX;
+      treeView.dragStartY = e.clientY;
+      treeView.downNode = hit || null;
+      treeView.lx = e.clientX;
+      treeView.ly = e.clientY;
+    }
+  });
+  window.addEventListener('mouseup', e => {
+    const wasDragging = treeView.dragging;
+    const wasMoved = treeView.dragMoved;
+    const clickedNode = treeView.downNode;
+    treeView.dragging = false;
+    treeView.dragMoved = false;
+    treeView.downNode = null;
+    if (wasDragging) treeCanvas.style.cursor = treeView.hoverNode ? 'pointer' : 'grab';
+    if (wasDragging && !wasMoved && e.button === 0 && clickedNode) {
+      if (clickedNode.type === 'mastery') {
         const allocSet = new Set(state.allocatedNodes || []);
-        const hasNotable = Array.isArray(hit.clusterNotables) && hit.clusterNotables.some(cid => allocSet.has(cid));
-        if (allocSet.has(hit.id) || hasNotable) openMasteryPicker(hit.id);
-        else showLootBanner(`🔒 Allocate a Notable in this cluster first to unlock ${hit.name}!`, 'text-amber-300');
+        const hasNotable = Array.isArray(clickedNode.clusterNotables) && clickedNode.clusterNotables.some(cid => allocSet.has(cid));
+        if (allocSet.has(clickedNode.id) || hasNotable) openMasteryPicker(clickedNode.id);
+        else showLootBanner(`🔒 Allocate a Notable in this cluster first to unlock ${clickedNode.name}!`, 'text-amber-300');
         return;
       }
-      if (allocatePassiveNode(hit.id)) return;
-      if (isOtherClassStartNode(hit)) return;
+      if (!isOtherClassStartNode(clickedNode)) {
+        allocatePassivePath(clickedNode.id);
+      }
     }
-    treeView.dragging = true; treeView.lx = e.clientX; treeView.ly = e.clientY;
-    treeCanvas.style.cursor = 'grabbing';
-  });
-  window.addEventListener('mouseup', () => {
-    if (treeView.dragging) treeCanvas.style.cursor = treeView.hoverNode ? 'pointer' : 'grab';
-    treeView.dragging = false;
   });
   treeCanvas.addEventListener('mousemove', e => {
     const r = treeCanvas.getBoundingClientRect();
     if (treeView.dragging) {
-      treeView.x += e.clientX - treeView.lx; treeView.y += e.clientY - treeView.ly;
-      treeView.lx = e.clientX; treeView.ly = e.clientY; renderTreeCanvas(); return;
+      if (!treeView.dragMoved && Math.hypot(e.clientX - treeView.dragStartX, e.clientY - treeView.dragStartY) > 5) {
+        treeView.dragMoved = true;
+        treeCanvas.style.cursor = 'grabbing';
+      }
+      if (treeView.dragMoved) {
+        treeView.x += e.clientX - treeView.lx; treeView.y += e.clientY - treeView.ly;
+        treeView.lx = e.clientX; treeView.ly = e.clientY; renderTreeCanvas();
+      }
+      return;
     }
     const wx = (e.clientX - r.left - treeView.x) / treeView.zoom;
     const wy = (e.clientY - r.top - treeView.y) / treeView.zoom;
@@ -480,27 +732,15 @@ export function initTreeInput() {
     if (found !== treeView.hoverNode) {
       treeView.hoverNode = found || null;
       treeCanvas.style.cursor = found ? 'pointer' : 'grab';
-      const box = document.getElementById('treeNodeHover');
-      if (found) {
-        box.classList.remove('hidden');
-        if (found.type === 'mastery') {
-          const pool = MASTERY_POOLS[found.masteryCat];
-          const allocSet = new Set(state.allocatedNodes || []);
-          const isAlloc = allocSet.has(found.id);
-          const effId = isAlloc ? state.allocatedMasteries?.[found.id] : null;
-          const activeEff = effId ? getMasteryEffect(found.masteryCat, effId) : null;
-          const hasNotable = Array.isArray(found.clusterNotables) && found.clusterNotables.some(cid => allocSet.has(cid));
-          const used = getAllocatedMasteryEffectIds(found.id);
-          box.innerHTML = `<div class="font-arpg font-bold text-sm" style="color:${pool?.color||'#fde047'}">${pool?.icon||'✦'} ${found.name}</div>
-            <div class="text-[10px] uppercase text-slate-400 mb-0.5">Mastery Socket</div>
-            ${activeEff ? `<div class="text-amber-200 font-semibold">✓ Active: ${activeEff.desc}</div><div class="text-[10px] text-slate-400 mt-1">Right-click to refund (+1 pt)</div>` : `<div class="${hasNotable?'text-cyan-300':'text-slate-400'} mb-1">${hasNotable ? '✓ Unlocked — Left-click to choose Mastery bonus (1 pt)' : '🔒 Allocate a Notable in this cluster to unlock'}</div><div class="text-[10px] text-slate-300 space-y-0.5">${(pool?.effects||[]).slice(0,4).map(ef => `<div class="${used.has(ef.id)?'line-through opacity-50':''}">• ${ef.desc}</div>`).join('')}</div>`}`;
-        } else {
-          box.innerHTML = `<div class="font-arpg font-bold text-sm ${found.type==='keystone'?'text-purple-300':'text-amber-300'}">${found.name}</div>
-            <div class="text-[10px] uppercase text-slate-400 mb-0.5">${found.type}</div>
-            <div class="text-slate-200">${found.desc}</div>
-            ${isOtherClassStartNode(found) ? '<div class="text-rose-400 font-semibold mt-1">🔒 Locked — Another class\'s starting node</div>' : (state.allocatedNodes.includes(found.id) && found.type !== 'start' && !canRefundPassiveNode(found.id) ? '<div class="text-amber-400/90 mt-1">🔒 Dependent node/Mastery allocated — refund dependents first</div>' : '')}`;
-        }
-      } else box.classList.add('hidden');
+      updateTreeHoverBox(found || null);
+      renderTreeCanvas();
+    }
+  });
+  treeCanvas.addEventListener('mouseleave', () => {
+    if (!treeView.dragging && treeView.hoverNode) {
+      treeView.hoverNode = null;
+      treeCanvas.style.cursor = 'grab';
+      updateTreeHoverBox(null);
       renderTreeCanvas();
     }
   });

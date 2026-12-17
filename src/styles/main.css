@@ -388,3 +388,51 @@ img[data-legendary] {
   .summon-stars { margin: 2px 0; }
   .pull-overlay section { padding: 12px 0 58px; }
 }
+
+/* Hotbar Cooldown Sweeps, Skill Tags & Support Picker */
+.skill-cd-overlay {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: conic-gradient(rgba(2, 6, 23, 0.80) var(--cd-deg, 0deg), transparent 0deg);
+}
+.skill-cd-overlay.skill-cd-gcd {
+  background: conic-gradient(rgba(8, 51, 68, 0.84) var(--cd-deg, 0deg), transparent 0deg);
+  box-shadow: inset 0 0 0 1.5px rgba(34, 211, 238, 0.65);
+}
+.skill-cd-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 800;
+  color: #f8fafc;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.98), 0 0 6px rgba(0, 0, 0, 0.95);
+  pointer-events: none;
+}
+.skill-tag-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 9999px;
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(100, 116, 139, 0.45);
+  color: #cbd5e1;
+}
+.skill-tag-pill-movement {
+  background: rgba(8, 51, 68, 0.72);
+  border-color: rgba(34, 211, 238, 0.65);
+  color: #a5f3fc;
+}
+.support-picker-item-equipped {
+  background: linear-gradient(180deg, rgba(6, 78, 59, 0.62) 0%, rgba(2, 44, 34, 0.82) 100%);
+  border-color: rgba(52, 211, 153, 0.88) !important;
+  box-shadow: 0 0 14px rgba(16, 185, 129, 0.28), inset 0 1px 0 rgba(167, 243, 208, 0.22);
+}

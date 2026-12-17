@@ -103,27 +103,30 @@ export interface ClassDef {
   [key: string]: any;
 }
 
+export type SkillTag =
+  | 'AoE' | 'Projectile' | 'Melee' | 'Bow' | 'Strike' | 'Slam'
+  | 'Trap' | 'Mine' | 'Minion' | 'Golem'
+  | 'Aura' | 'Herald' | 'Curse' | 'Hex' | 'Mark' | 'Warcry' | 'Guard'
+  | 'Stance' | 'Arcane' | 'Movement' | 'Travel' | 'Blink' | 'Duration'
+  | 'Attack' | 'Spell' | 'Support' | 'Trigger' | 'Channelling'
+  | 'Chaining' | 'Nova' | 'Orb';
+
 export interface SkillDef {
   id: string;
   name: string;
   icon: string;
-  col: string;
+  col?: string;
+  color?: string;
+  cls?: string;
+  kind?: string;
+  elem?: string;
+  dmg?: number;
+  range?: number;
   mana: number;
   cd: number;
   type: string;
   isSpell?: boolean;
-  desc?: string;
-  [key: string]: any;
-}
-
-export interface DashSkillDef {
-  id: string;
-  name: string;
-  icon: string;
-  col: string;
-  cd: number;
-  mana: number;
-  dist?: number;
+  tags: SkillTag[];
   desc?: string;
   [key: string]: any;
 }
@@ -131,10 +134,15 @@ export interface DashSkillDef {
 export interface SupportDef {
   id: string;
   name: string;
-  icon: string;
-  col: string;
+  short?: string;
+  icon?: string;
+  col?: string;
+  color?: string;
   desc: string;
   costMult?: number;
+  tags: SkillTag[];
+  supportedTags: SkillTag[];
+  excludedTags?: SkillTag[];
   [key: string]: any;
 }
 
@@ -392,8 +400,8 @@ export interface SaveState {
   unlockedSkills: Record<string, number>;
   skillSockets: Record<string, number>;
   hotbar: Array<string | null>;
-  dashSkill: string;
-  dashLevels: Record<string, number>;
+  dashSkill?: string;
+  dashLevels?: Record<string, number>;
   skillSupports: Record<string, Array<string | null>>;
   cocTriggers: Record<string, string>;
   unlockedAuras: Record<string, number>;
@@ -479,6 +487,9 @@ export interface RuntimeState {
   mouse: { x: number; y: number; wx: number; wy: number; left: boolean; right: boolean };
   keys: Record<string, boolean>;
   skillCds: Record<string, number>;
+  skillCdMax: Record<string, number>;
+  movementGlobalCooldown: number;
+  movementGlobalCooldownMax: number;
   autoCast: Record<string, boolean>;
   modalOpen: string | null;
   tabMap: boolean;
@@ -493,7 +504,7 @@ export interface RuntimeState {
   activeLeagueTab: string;
   activeSkillsTab: string;
   activeStatsTab: string;
-  inspectSkillSlot: number | string;
+  inspectSkillSlot: number;
   inspectStatsSkillId: string | null;
   skillLibFilter: string;
   dropFeed: any[];

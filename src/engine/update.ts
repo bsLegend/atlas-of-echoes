@@ -8,7 +8,7 @@ import { inferEnemyDmgType } from '../data/statsMeta';
 
 import { createEmptyEternityBuffs } from '../data/uniques';
 
-import { applyDamage, castDash, castSkill, computeEnemyHitBonus, damagePlayer, executeEnemyAttack, fireEnemyProjectile, killEnemy, pickStrafeDirection } from './combat';
+import { applyDamage, castSkill, computeEnemyHitBonus, damagePlayer, executeEnemyAttack, fireEnemyProjectile, killEnemy, pickStrafeDirection } from './combat';
 
 import { openAbyssalChamberChest } from './leagues/abyss';
 
@@ -32,7 +32,7 @@ import { canvas, screenToWorld } from '../render/canvas';
 
 import { panTabMap } from '../render/minimap';
 
-import { computeSkillDamageBreakdown, getElemBaseDmg, getPlayerStats, scaleDmgMap } from '../state/stats';
+import { computeSkillCastParams, computeSkillDamageBreakdown, getElemBaseDmg, getPlayerStats, scaleDmgMap } from '../state/stats';
 
 import { runtime, state } from '../state/store';
 
@@ -65,7 +65,15 @@ export function update(dt) {
   if (p.maxEs > 0 && (st.seqEsRegenPct || 0) > 0) p.es = Math.min(p.maxEs, p.es + p.maxEs * (st.seqEsRegenPct / 100) * dt);
   if ((p.arcaneSurgeT || 0) > 0) p.arcaneSurgeT = Math.max(0, p.arcaneSurgeT - dt);
 
-  if (p.dashCd > 0) p.dashCd = Math.max(0, p.dashCd - dt);
+  if ((runtime.movementGlobalCooldown || 0) > 0) {
+    runtime.movementGlobalCooldown = Math.max(0, runtime.movementGlobalCooldown - dt);
+    if (runtime.movementGlobalCooldown <= 0) runtime.movementGlobalCooldownMax = 0;
+  }
+  if ((p.phaseDashT || 0) > 0) p.phaseDashT = Math.max(0, p.phaseDashT - dt);
+  if ((p.momentumTimer || 0) > 0) {
+    p.momentumTimer = Math.max(0, p.momentumTimer - dt);
+    if (p.momentumTimer <= 0) p.momentumStacks = 0;
+  }
   if (p.poetCd > 0) p.poetCd = Math.max(0, p.poetCd - dt);
   if (p.swingT > 0) p.swingT = Math.max(0, p.swingT - dt);
   if (p.buffShrine > 0) p.buffShrine = Math.max(0, p.buffShrine - dt);
@@ -245,7 +253,7 @@ export function update(dt) {
     if (runtime.keys['KeyW'] && state.hotbar[2]) castSkill(state.hotbar[2], runtime.mouse.wx, runtime.mouse.wy);
     if (runtime.keys['KeyE'] && state.hotbar[3]) castSkill(state.hotbar[3], runtime.mouse.wx, runtime.mouse.wy);
     if (runtime.keys['KeyR'] && state.hotbar[4]) castSkill(state.hotbar[4], runtime.mouse.wx, runtime.mouse.wy);
-    if (runtime.keys['Space']) castDash();
+    if (runtime.keys['Space'] && state.hotbar[5]) castSkill(state.hotbar[5], runtime.mouse.wx, runtime.mouse.wy);
   }
   if (runtime.mode === 'map') {
     state.hotbar.forEach(sid => { if (sid && runtime.autoCast[sid]) castSkill(sid, runtime.mouse.wx, runtime.mouse.wy, false, null, 1, { fromAuto: true }); });
@@ -311,7 +319,11 @@ export function update(dt) {
     runtime.winterOrbChannelTimer = Math.max(0, runtime.winterOrbChannelTimer - dt);
   }
   if ((runtime.winterOrbStages || 0) > 0 && (runtime.winterOrbTimer || 0) > 0) {
-    const woDurMult = 1 + (st.skillDurationPct || 0) / 100;
+    const woSupps = runtime.winterOrbSupps || [];
+    const woLvl = runtime.winterOrbLvl || ((state.unlockedSkills?.winter_orb || 1) + (st.skillLvl || 0));
+    const woParams = computeSkillCastParams('winter_orb', st, woSupps, woLvl);
+    const woDurMult = woParams ? woParams.durMult : (1 + (st.skillDurationPct || 0) / 100);
+    const woSpdMult = woParams ? woParams.effSpdMult : (st.spdMult || 1);
     runtime.winterOrbTimer -= dt;
     if (runtime.winterOrbTimer <= 0) {
       runtime.winterOrbStages = 0;
@@ -327,7 +339,7 @@ export function update(dt) {
       }
       runtime.winterOrbFireCd = (runtime.winterOrbFireCd || 0) - dt;
       if (runtime.winterOrbFireCd <= 0 && runtime.winterOrbStages > 0) {
-        const baseInt = (0.75 / (1 + runtime.winterOrbStages * 0.12)) / Math.max(0.5, st.spdMult || 1);
+        const baseInt = (0.75 / (1 + runtime.winterOrbStages * 0.12)) / Math.max(0.5, woSpdMult);
         runtime.winterOrbFireCd = Math.max(0.08, isChan ? baseInt * 0.5 : baseInt);
         let woTarget: any = null;
         let bestDist = 520;
@@ -343,11 +355,9 @@ export function update(dt) {
           }
         }
         if (woTarget) {
-          const woSupps = runtime.winterOrbSupps || [];
-          const woLvl = runtime.winterOrbLvl || ((state.unlockedSkills?.winter_orb || 1) + (st.skillLvl || 0));
           const woBd = computeSkillDamageBreakdown('winter_orb', st, woSupps, woLvl);
           const woSk = SKILLS.winter_orb;
-          const woAoeMult = Math.max(0.45, 1 + st.aoe / 100 + (woSupps.includes('aoe') ? 0.35 : 0) - (woSupps.includes('conc') ? 0.28 : 0));
+          const woAoeMult = woParams ? woParams.aoeMult : Math.max(0.45, 1 + st.aoe / 100 + (woSupps.includes('aoe') ? 0.35 : 0) - (woSupps.includes('conc') ? 0.28 : 0));
           const woCnt = 1 + st.extraProj + (woSupps.includes('gmp') ? 2 : 0);
           const ox = p.x, oy = p.y - 20;
           const baseAng = Math.atan2(woTarget.y - oy, woTarget.x - ox);

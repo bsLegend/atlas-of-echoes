@@ -8,7 +8,7 @@ import { PACTSPIRITS } from '../../data/pactspirits';
 
 import { MASTERY_POOLS, PASSIVE_NODES, getMasteryEffect } from '../../data/passiveTree';
 
-import { AURAS, DASH_SKILLS, SKILLS } from '../../data/skills';
+import { AURAS, SKILLS } from '../../data/skills';
 
 import { ELEM_LIST, ELEM_META } from '../../data/statsMeta';
 
@@ -402,10 +402,12 @@ export function renderStatsOtherTab({ st, p, cls }) {
   const baseClsSpd = cls.speed || 240;
   const spdRatio = Math.round((st.speed / baseClsSpd) * 100);
   const hindered = !st.uniques.has('kaoms_roots') && !st.masteryFlags?.has('prot_immune_slow') && (p.hinderT || 0) > 0;
-  const dashId = state.dashSkill || cls.dash || 'flame_dash';
-  const dashObj = DASH_SKILLS[dashId] || { name: dashId, icon: '💨', cd: 2.0, range: 260 };
-  const dashLvl = (state.dashLevels && state.dashLevels[dashId]) || 1;
-  const dashCd = Math.max(0.45, dashObj.cd / Math.max(0.5, st.cdrMult || 1));
+  const movSkillIds = Array.from(new Set((state.hotbar || []).filter(sid => sid && SKILLS[sid]?.tags?.includes('Movement')))) as string[];
+  const primaryMovId = movSkillIds[0] || (state.hotbar?.[5] && SKILLS[state.hotbar[5]] ? state.hotbar[5] : null);
+  const movObj = primaryMovId ? SKILLS[primaryMovId] : null;
+  const movMetrics = primaryMovId ? computeSkillMetrics(primaryMovId) : null;
+  const movLvl = movMetrics ? movMetrics.skLvl : 1;
+  const movCd = movMetrics ? movMetrics.effectiveCd : 0;
   const lf = (typeof LOOT_FILTERS !== 'undefined' && LOOT_FILTERS[state.lootFilter]) || { label: 'ALL', desc: '' };
   const deathLossPct = typeof getDeathXpLossPct === 'function' ? Math.round(getDeathXpLossPct(state.level) * 100) : 0;
 
@@ -469,6 +471,8 @@ export function renderStatsOtherTab({ st, p, cls }) {
   const tempBuffs = [];
   if (p.buffShrine > 0) tempBuffs.push(`Shrine Buff (${p.buffShrine.toFixed(1)}s)`);
   if (p.windBurstT > 0) tempBuffs.push(`Wind Burst (${p.windBurstT.toFixed(1)}s)`);
+  if ((p.momentumStacks || 0) > 0 && (p.momentumTimer || 0) > 0) tempBuffs.push(`Momentum ×${p.momentumStacks} (+${p.momentumStacks * 6}% Speed, +${p.momentumStacks * 5}% More Dmg, ${p.momentumTimer.toFixed(1)}s)`);
+  if ((p.phaseDashT || 0) > 0) tempBuffs.push(`Phasing (+25% Speed, ${p.phaseDashT.toFixed(1)}s)`);
   if (p.eoTimer > 0 && st.keystones.has('eo')) tempBuffs.push(`Elemental Overload (${p.eoTimer.toFixed(1)}s)`);
   if (p.trinityTimer > 0 && st.keystones.has('trinity')) tempBuffs.push(`Trinity (${p.trinityTimer.toFixed(1)}s)`);
   if (p.soulCharges > 0) tempBuffs.push(`Soul Charges ×${p.soulCharges}`);
@@ -494,7 +498,7 @@ export function renderStatsOtherTab({ st, p, cls }) {
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
       ${statCard('Movement & Utility', '🏃', 'text-cyan-300', `
         ${statRow('Movement Speed', `${st.speed} (${spdRatio}%)`, hindered ? `Base ${baseClsSpd} • ⚠ Hindered −30% Speed` : `Class Base ${baseClsSpd}`, hindered ? 'text-rose-300' : 'text-cyan-300')}
-        ${statRow('Travel / Dash Skill', `${dashObj.icon} ${statsEscHtml(dashObj.name)} Lv.${dashLvl}`, `Cooldown ${dashCd.toFixed(2)}s • Range ${dashObj.range} px`, 'text-sky-300')}
+        ${statRow('Movement / Travel Skill', movObj ? `${movObj.icon} ${statsEscHtml(movObj.name)} Lv.${movLvl}` : 'None Slotted', movObj ? `Cooldown ${movCd.toFixed(2)}s • Range ${movObj.range} px • Shared Movement GCD` : 'Assign a Movement skill to any hotbar slot (e.g., SPACE)', movObj ? 'text-sky-300' : 'text-slate-400')}
         ${statRow('Loot Magnet & Filter', `${state.magnet !== false ? 'Magnet ON' : 'Magnet OFF'} • ${lf.label}`, lf.desc || 'Filter controls visible ground loot', 'text-emerald-300')}
         ${statRow('Map Death XP Penalty', `${deathLossPct}%`, state.level <= 45 ? 'Protected at Lv. 45 & below' : 'Lost on Atlas Map deaths (0% in Hideout)', deathLossPct > 0 ? 'text-amber-300' : 'text-emerald-300')}
       `)}

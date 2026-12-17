@@ -24,7 +24,7 @@ import { renderOutlawBountyModal, renderOutlawModal } from './outlawModal';
 
 import { renderRitualModal } from './ritualModal';
 
-import { closeGemSelectMenu, renderSkillsModal } from './skillsModal';
+import { closeGemSelectMenu, closeSupportPicker, renderSkillsModal } from './skillsModal';
 
 import { renderStatsModal } from './statsModal';
 
@@ -45,6 +45,7 @@ export function openModal(id) {
   }
   toggleHudDrawer(null);
   closeGemSelectMenu();
+  closeSupportPicker();
   document.getElementById('ringEquipPicker')?.classList.add('hidden');
   runtime.modalOpen = id;
   document.getElementById('modalBackdrop').classList.remove('hidden');
@@ -86,6 +87,7 @@ export function closeModal() {
   if (drawer) drawer.classList.add('hidden');
   document.getElementById('masteryPicker')?.classList.add('hidden');
   closeGemSelectMenu();
+  closeSupportPicker();
   document.getElementById('ringEquipPicker')?.classList.add('hidden');
   document.getElementById('modalBackdrop').classList.add('hidden');
   document.getElementById('modalBackdrop').classList.remove('flex');

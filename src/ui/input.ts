@@ -1,6 +1,6 @@
 import { EQUIP_SLOTS } from '../data/uniques';
 
-import { castDash, castSkill } from '../engine/combat';
+import { castSkill } from '../engine/combat';
 
 import { exitAbyssalDepths, openAbyssTrove, openAbyssalChamberChest } from '../engine/leagues/abyss';
 
@@ -44,7 +44,7 @@ import { renderMapModal } from './modals/mapModal';
 
 import { closeModal, openModal } from './modals/modalManager';
 
-import { closeGemSelectMenu, isGemSelectMenuOpen } from './modals/skillsModal';
+import { closeGemSelectMenu, closeSupportPicker, isGemSelectMenuOpen, isSupportPickerOpen } from './modals/skillsModal';
 
 
 
@@ -198,11 +198,15 @@ export function initInput() {
   window.addEventListener('mouseup', e => { if (e.button===0) runtime.mouse.left=false; if (e.button===2) runtime.mouse.right=false; });
   window.addEventListener('keydown', e => {
     if (document.activeElement && document.activeElement.tagName === 'INPUT') {
-      if (e.code === 'Escape') closeModal();
+      if (e.code === 'Escape') {
+        if (isSupportPickerOpen()) closeSupportPicker();
+        else closeModal();
+      }
       return;
     }
     audio.init(); runtime.keys[e.code] = true;
     if (e.code === 'Escape') {
+      if (isSupportPickerOpen()) { closeSupportPicker(); return; }
       if (isGemSelectMenuOpen()) { closeGemSelectMenu(); return; }
       if (isRingEquipPickerOpen()) { closeRingEquipPicker(); return; }
       toggleHudDrawer(null); closeModal(); return;
@@ -232,7 +236,7 @@ export function initInput() {
         e.preventDefault(); resetTabMapOffset(); return;
       }
     }
-    if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) castDash(); }
+    if (e.code === 'Space') { e.preventDefault(); if (!e.repeat && state.hotbar[5]) castSkill(state.hotbar[5], runtime.mouse.wx, runtime.mouse.wy); }
     else if (!e.repeat && e.code === 'KeyQ' && state.hotbar[1]) castSkill(state.hotbar[1], runtime.mouse.wx, runtime.mouse.wy);
     else if (!e.repeat && e.code === 'KeyW' && state.hotbar[2]) castSkill(state.hotbar[2], runtime.mouse.wx, runtime.mouse.wy);
     else if (!e.repeat && e.code === 'KeyE') {

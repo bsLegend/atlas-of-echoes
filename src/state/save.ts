@@ -12,6 +12,10 @@ import { PACTSPIRITS } from '../data/pactspirits';
 
 import { PASSIVE_NODES, getMasteryEffect } from '../data/passiveTree';
 
+import { SKILLS } from '../data/skills';
+
+import { SUPPORT_GEMS, getCompatibleSupports } from '../data/supports';
+
 import { EQUIP_SLOTS, UNIQUES } from '../data/uniques';
 
 import { sanitizeDeferredRituals } from '../engine/leagues/ritual';
@@ -103,12 +107,10 @@ export function createNewSave(classId) {
       ring1: null, ring2: null, amulet: null
     },
     inventory: [],
-    unlockedSkills: { [cls.starter]: 1 },
-    skillSockets: { [cls.starter]: 2 },
-    hotbar: [cls.starter, null, null, null, null],
-    dashSkill: cls.dash,
-    dashLevels: { flame_dash: 1, leap_slam: 1, blink_arrow: 1, flicker: 1, phase_dash: 1 },
-    skillSupports: { [cls.starter]: [] },
+    unlockedSkills: { [cls.starter]: 1, [cls.dash]: 1 },
+    skillSockets: { [cls.starter]: 2, [cls.dash]: 1 },
+    hotbar: [cls.starter, null, null, null, null, cls.dash],
+    skillSupports: { [cls.starter]: [], [cls.dash]: [] },
     cocTriggers: { [cls.starter]: 'ice_nova' },
     unlockedAuras: { [cls.starterAura]: 1 },
     activeAuras: [cls.starterAura],
@@ -328,11 +330,63 @@ export function migrateSave(p) {
   });
   p.currencies.coc_gem = Math.max(p.currencies.coc_gem || 0, existingCoC);
 
-  if (!p.skillSockets) p.skillSockets = {};
+  if (!p.unlockedSkills || typeof p.unlockedSkills !== 'object') p.unlockedSkills = { [cls.starter]: 1 };
+  if (!p.skillSockets || typeof p.skillSockets !== 'object') p.skillSockets = {};
+  if (!p.skillSupports || typeof p.skillSupports !== 'object') p.skillSupports = {};
+  if (!Array.isArray(p.hotbar)) p.hotbar = [cls.starter, null, null, null, null, null];
+  while (p.hotbar.length < 6) p.hotbar.push(null);
+  if (p.hotbar.length > 6) p.hotbar = p.hotbar.slice(0, 6);
+
+  // Migrate legacy dashSkill & dashLevels into unified active skills / hotbar slot 5 (SPACE)
+  if (p.dashLevels && typeof p.dashLevels === 'object') {
+    Object.entries(p.dashLevels).forEach(([did, lvl]) => {
+      if (!SKILLS[did]) return;
+      const numLvl = Math.max(1, Math.floor(Number(lvl) || 1));
+      if (numLvl > 1 || did === p.dashSkill) {
+        p.unlockedSkills[did] = Math.max(p.unlockedSkills[did] || 0, numLvl);
+        if (!p.skillSockets[did]) p.skillSockets[did] = 1;
+        if (!Array.isArray(p.skillSupports[did])) p.skillSupports[did] = [];
+      }
+    });
+  }
+  const legacyDash = (typeof p.dashSkill === 'string' && SKILLS[p.dashSkill]) ? p.dashSkill : null;
+  if (legacyDash) {
+    p.unlockedSkills[legacyDash] = Math.max(1, p.unlockedSkills[legacyDash] || 1);
+    if (!p.skillSockets[legacyDash]) p.skillSockets[legacyDash] = 1;
+    if (!Array.isArray(p.skillSupports[legacyDash])) p.skillSupports[legacyDash] = [];
+    if (!p.hotbar[5]) p.hotbar[5] = legacyDash;
+  } else if ((p.dashSkill !== undefined || p.dashLevels !== undefined) && !p.hotbar[5] && SKILLS[cls.dash]) {
+    p.unlockedSkills[cls.dash] = Math.max(1, p.unlockedSkills[cls.dash] || 1);
+    if (!p.skillSockets[cls.dash]) p.skillSockets[cls.dash] = 1;
+    if (!Array.isArray(p.skillSupports[cls.dash])) p.skillSupports[cls.dash] = [];
+    p.hotbar[5] = cls.dash;
+  }
+  delete p.dashSkill;
+  delete p.dashLevels;
+
   Object.keys(p.unlockedSkills || {}).forEach(sid => {
     if (!p.skillSockets[sid]) p.skillSockets[sid] = Math.max(1, (p.skillSupports?.[sid]?.filter(Boolean).length || 1));
   });
-  if (!p.dashLevels) p.dashLevels = { flame_dash: 1, leap_slam: 1, blink_arrow: 1, flicker: 1, phase_dash: 1 };
+
+  // Validate equipped supports against tag compatibility (single source of truth)
+  Object.entries(p.skillSupports || {}).forEach(([sid, rawArr]) => {
+    if (!Array.isArray(rawArr)) {
+      p.skillSupports[sid] = [];
+      return;
+    }
+    const sk = SKILLS[sid];
+    if (!sk) return;
+    const compatIds = new Set(getCompatibleSupports(sk).map(g => g.id));
+    const seen = new Set<string>();
+    const cleaned: string[] = [];
+    rawArr.forEach(gid => {
+      if (typeof gid === 'string' && gid && SUPPORT_GEMS[gid] && compatIds.has(gid) && !seen.has(gid)) {
+        seen.add(gid);
+        cleaned.push(gid);
+      }
+    });
+    p.skillSupports[sid] = cleaned;
+  });
   if (!p.unlockedAuras) p.unlockedAuras = { [cls.starterAura]: 1 };
   if (!p.activeAuras) p.activeAuras = [cls.starterAura];
   p.leagueProgress = { breach: 0, abyss: 0, ritual: 0, legion: 0, expedition: 0, afterlight: 0, outlaw: 0, ...(p.leagueProgress || {}) };

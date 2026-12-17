@@ -229,6 +229,16 @@
 
   <!-- Rich PoE-Style Hover Tooltip (Items, Comparison, Skills & Supports) -->
   <div id="gemSelectMenu" role="listbox" class="hidden fixed z-[45] max-h-64 overflow-y-auto rounded-lg bg-[#090d16] border border-cyan-400/55 shadow-[0_12px_32px_rgba(0,0,0,0.9)] p-1 space-y-0.5 text-left"></div>
+  <div id="supportPickerOverlay" class="hidden fixed inset-0 z-[46] bg-black/50 flex items-center justify-center p-3" data-action="close-support-picker">
+    <div id="supportPickerPanel" data-stop="1" class="tl-panel max-w-2xl w-full max-h-[82vh] flex flex-col p-4 border-t-2 border-t-emerald-400 shadow-[0_20px_60px_rgba(0,0,0,0.95)]">
+      <div id="supportPickerHeader" class="flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-slate-700/80"></div>
+      <div class="mb-2.5 flex items-center gap-2">
+        <input id="supportPickerSearch" data-input="support-picker-search" type="text" autocomplete="off" placeholder="Search compatible supports by name, description, or tag..." class="w-full bg-black/80 border border-cyan-500/45 focus:border-emerald-400 focus:outline-none rounded-lg px-3 py-1.5 text-xs text-slate-100 placeholder-slate-500" />
+      </div>
+      <div id="supportPickerNotice" class="hidden mb-2 px-2.5 py-1.5 rounded-lg bg-amber-950/60 border border-amber-400/60 text-[11px] text-amber-200 font-semibold"></div>
+      <div id="supportPickerList" class="grid grid-cols-1 sm:grid-cols-2 gap-2 overflow-y-auto pr-1 flex-1"></div>
+    </div>
+  </div>
   <div id="itemTooltip" class="fixed z-50 pointer-events-none hidden flex items-start gap-2.5 text-xs"></div>
 
   <!-- MODAL BACKDROP -->
@@ -244,7 +254,7 @@
       </div>
       <div id="classCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-3"></div>
       <div class="text-[11px] text-slate-400 bg-black/45 rounded-lg p-2.5 border border-amber-500/20">
-        <b class="text-amber-300">Controls:</b> Hold <b>Left-Click</b> (or WASD) to move • <b>Right-Click / Q / W / E / R</b> for skills (right-click a skill slot for Auto-Cast) • <b>Space</b> Dash • <b>Shift</b> Hold Position • <b>1 & 2</b> Flasks • <b>TAB</b> Translucent Map Overlay • <b>+ / -</b> Minimap Zoom • <b>T</b> Town Portal.
+        <b class="text-amber-300">Controls:</b> Hold <b>Left-Click</b> (or WASD) to move • <b>Right-Click / Q / W / E / R / Space</b> for active skills (right-click a skill slot for Auto-Cast) • <b>Shift</b> Hold Position • <b>1 & 2</b> Flasks • <b>TAB</b> Translucent Map Overlay • <b>+ / -</b> Minimap Zoom • <b>T</b> Town Portal.
       </div>
     </div>
 
@@ -316,31 +326,27 @@
       <!-- 3 Clean Sub-Menu Tabs -->
       <div class="flex items-center gap-2 mb-3 flex-wrap">
         <button id="skillsTabBtn-loadout" data-action="set-skills-tab" data-arg="loadout" class="tl-tab tl-tab-active rounded-lg px-4 py-1.5 text-xs font-bold">⚡ Active Loadout &amp; Sockets</button>
-        <button id="skillsTabBtn-library" data-action="set-skills-tab" data-arg="library" class="tl-tab rounded-lg px-4 py-1.5 text-xs font-bold">📚 Skill Library (27)</button>
+        <button id="skillsTabBtn-library" data-action="set-skills-tab" data-arg="library" class="tl-tab rounded-lg px-4 py-1.5 text-xs font-bold">📚 Skill Library (39)</button>
         <button id="skillsTabBtn-auras" data-action="set-skills-tab" data-arg="auras" class="tl-tab rounded-lg px-4 py-1.5 text-xs font-bold">🛡️ Passive Auras &amp; Mana</button>
       </div>
 
       <!-- TAB 1: Active Hotbar Selector + Focused Skill & Support Socket Inspector -->
       <div id="skillsTab-loadout" class="space-y-3">
         <div>
-          <div class="text-[11px] uppercase tracking-wider text-amber-200/90 font-bold mb-1.5">Click Any Skill Slot (RMB / Q / W / E / R) or Space Dash to Inspect &amp; Link Supports:</div>
+          <div class="text-[11px] uppercase tracking-wider text-amber-200/90 font-bold mb-1.5">Click Any Skill Slot (RMB / Q / W / E / R / SPACE) to Inspect &amp; Link Supports:</div>
           <div id="hotbarConfigGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2"></div>
         </div>
         <div id="skillInspectorPanel" class="bg-[#080c15]/90 border border-cyan-500/35 rounded-xl p-3.5"></div>
-        <div id="dashSelectorWrap" class="hidden bg-[#080c15]/90 border border-cyan-500/35 rounded-xl p-3.5">
-          <div class="text-xs font-bold text-cyan-200 mb-2">💨 Select &amp; Level Space Movement Skill</div>
-          <div id="dashSelector" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2"></div>
-        </div>
         <div class="text-[11px] text-amber-200/90 bg-amber-950/25 border border-amber-500/30 rounded-lg p-2">
           <b>PoE2 Elemental Combos:</b> 🔥 Projectiles through Flame Wall ignite (+40% Fire) • ❄️ Slam/Melee on Frozen = Shatter • ⚡ Lightning on Shocked = Overload Chain • ☠️ Chaos on Poisoned = Plague Burst.
         </div>
       </div>
 
-      <!-- TAB 2: Filterable 21-Skill Library & Support Quick Reference -->
+      <!-- TAB 2: Filterable Skill Library & Support Quick Reference -->
       <div id="skillsTab-library" class="hidden space-y-3">
         <div class="flex items-center justify-between flex-wrap gap-2">
           <div class="flex items-center gap-1.5">
-            <button id="skillLibFilter-all" data-action="set-skill-lib-filter" data-arg="all" class="tl-tab tl-tab-active rounded px-3 py-1 text-[11px] font-bold">All 27 Skills</button>
+            <button id="skillLibFilter-all" data-action="set-skill-lib-filter" data-arg="all" class="tl-tab tl-tab-active rounded px-3 py-1 text-[11px] font-bold">All 39 Skills</button>
             <button id="skillLibFilter-class" data-action="set-skill-lib-filter" data-arg="class" class="tl-tab rounded px-3 py-1 text-[11px] font-bold">★ Class Recommended</button>
             <button id="skillLibFilter-unlocked" data-action="set-skill-lib-filter" data-arg="unlocked" class="tl-tab rounded px-3 py-1 text-[11px] font-bold">✓ Unlocked Only</button>
           </div>

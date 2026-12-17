@@ -1,9 +1,8 @@
-import { saveGame } from '../state/save';
 import { runtime, state } from '../state/store';
-import { castDash, castSkill } from '../engine/combat';
+import { castSkill } from '../engine/combat';
 import { enterBossRealm, type BossRealmId } from '../engine/leagues/bossRealms';
 import { craftStrongbox, openStrongbox } from '../engine/mapEvents';
-import { toggleHudDrawer, updateHUD } from './hud';
+import { toggleHudDrawer } from './hud';
 import { closeModal, openModal } from './modals/modalManager';
 import {
   executeEnterCentralVault,
@@ -23,17 +22,19 @@ import { craftMap, launchSelectedMap, renderMapModal } from './modals/mapModal';
 import {
   addSkillSocket,
   closeGemSelectMenu,
+  closeSupportPicker,
   equipSkillToSelectedSlot,
   isGemSelectMenuOpen,
-  levelDashSkill,
+  openSupportPicker,
   pickGemOption,
-  renderSkillsModal,
   selectInspectSkill,
   setSkillLibFilter,
   setSkillsTab,
+  setSupportPickerSearch,
   toggleAura,
   toggleAutoCast,
   toggleGemSelectMenu,
+  toggleSupportInPicker,
   unlockOrLevelAura,
   unlockOrLevelSkill,
 } from './modals/skillsModal';
@@ -88,7 +89,6 @@ import { selectStatsSkill, setStatsTab } from './modals/statsModal';
 import {
   hideTooltip,
   positionTooltip,
-  showDashTooltip,
   showSkillTooltip,
   showSupportTooltip,
   showTooltip,
@@ -103,9 +103,6 @@ function triggerTooltip(el: HTMLElement, ev: MouseEvent): void {
   if (kind === 'skill') {
     const sid = el.dataset.sid;
     if (sid) showSkillTooltip(ev, sid);
-  } else if (kind === 'dash') {
-    const did = el.dataset.did || state?.dashSkill;
-    if (did) showDashTooltip(ev, did);
   } else if (kind === 'support') {
     const gid = el.dataset.gid;
     const rawSlot = el.dataset.slotIdx;
@@ -178,7 +175,16 @@ export function initDelegation(): void {
       case 'set-skills-tab': setSkillsTab(arg); break;
       case 'set-skill-lib-filter': setSkillLibFilter(arg); break;
       case 'select-inspect-skill':
-        selectInspectSkill(arg === 'dash' ? 'dash' : Number(arg));
+        selectInspectSkill(Number(arg));
+        break;
+      case 'open-support-picker':
+        openSupportPicker(el.dataset.sid || id);
+        break;
+      case 'close-support-picker':
+        closeSupportPicker();
+        break;
+      case 'toggle-support-picker-gem':
+        toggleSupportInPicker(el.dataset.sid || '', el.dataset.gid || '');
         break;
       case 'unlock-level-skill': unlockOrLevelSkill(id); break;
       case 'toggle-autocast': toggleAutoCast(id); break;
@@ -198,18 +204,10 @@ export function initDelegation(): void {
         });
         break;
       case 'add-skill-socket': addSkillSocket(id); break;
-      case 'equip-dash-skill':
-        state.dashSkill = id;
-        updateHUD();
-        renderSkillsModal();
-        saveGame();
-        break;
-      case 'level-dash-skill': levelDashSkill(id); break;
       case 'toggle-aura': toggleAura(id); break;
       case 'unlock-level-aura': unlockOrLevelAura(id); break;
       case 'equip-skill-slot': equipSkillToSelectedSlot(id); break;
       case 'cast-skill': castSkill(id, runtime.mouse.wx, runtime.mouse.wy); break;
-      case 'cast-dash': castDash(); break;
       case 'open-skills-slot':
         openModal('skills');
         selectInspectSkill(idx);
@@ -350,6 +348,14 @@ export function initDelegation(): void {
     }
     activeTipEl = null;
     hideTooltip();
+  });
+
+  document.addEventListener('input', (e) => {
+    const el = e.target instanceof HTMLInputElement ? e.target : null;
+    if (!el) return;
+    if (el.dataset.input === 'support-picker-search') {
+      setSupportPickerSearch(el.value);
+    }
   });
 
   document.addEventListener(

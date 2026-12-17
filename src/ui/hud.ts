@@ -8,7 +8,7 @@ import { SHRINES, STRONGBOX_RARITY_META, STRONGBOX_TYPES } from '../data/mapEven
 
 import { RARE_MODS } from '../data/rareMods';
 
-import { AURAS, DASH_SKILLS, SKILLS } from '../data/skills';
+import { AURAS, HOTBAR_KEYS, SKILLS } from '../data/skills';
 
 import { UNIQUE_TIERS } from '../data/uniques';
 
@@ -314,22 +314,31 @@ export function updateHUD() {
     } else tribBtn.classList.add('hidden');
   }
 
-  const keys = ['RMB','Q','W','E','R'];
-  const dash = DASH_SKILLS[state.dashSkill] || DASH_SKILLS.flame_dash;
-  document.getElementById('skillBar').innerHTML = state.hotbar.map((sid, i) => {
-    if (!sid) return `<button data-action="open-skills-slot" data-idx="${i}" class="tl-skill-btn relative w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center text-xs text-slate-500"><span>+</span><span class="absolute -bottom-1 left-1/2 -translate-x-1/2 text-[8.5px] bg-black/95 border border-slate-700 px-1 rounded font-mono">${keys[i]}</span></button>`;
-    const sk = SKILLS[sid], auto = runtime.autoCast[sid];
-    const hasCoC = (state.skillSupports[sid]||[]).includes('coc');
-    return `<button data-action="cast-skill" data-id="${sid}" data-context="toggle-autocast" data-tip="skill" data-sid="${sid}" class="tl-skill-btn relative w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center text-lg ${auto?'border-emerald-400 shadow-[0_0_14px_rgba(52,211,153,0.45)]':''}">
-      <span>${sk.icon}</span>
-      <span class="absolute -bottom-1 left-1/2 -translate-x-1/2 text-[8.5px] bg-black/95 border border-amber-500/40 px-1 rounded text-amber-200 font-mono">${keys[i]}</span>
-      ${hasCoC ? '<span class="absolute -top-1 -right-1 text-[8px] bg-rose-600 px-1 rounded text-white font-bold">CoC</span>' : ''}
-      ${auto ? '<span class="absolute -top-1 -left-1 text-[7.5px] bg-emerald-600 px-1 rounded text-white font-bold">A</span>' : ''}
-    </button>`;
-  }).join('') + `
-    <button data-action="cast-dash" data-tip="dash" class="tl-skill-btn relative w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center text-lg border-cyan-400/75">
-      <span>${dash.icon}</span><span class="absolute -bottom-1 left-1/2 -translate-x-1/2 text-[8px] bg-black/95 border border-cyan-500/50 px-1 rounded text-cyan-300 font-mono">SPC</span>
-    </button>`;
+  const barEl = document.getElementById('skillBar');
+  if (barEl) {
+    barEl.innerHTML = Array.from({ length: 6 }, (_, i) => {
+      const sid = state.hotbar?.[i] || null;
+      const keyLabel = HOTBAR_KEYS[i] || '';
+      const isSpaceSlot = i === 5;
+      if (!sid || !SKILLS[sid]) {
+        return `<button data-action="open-skills-slot" data-idx="${i}" class="tl-skill-btn relative w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center text-xs text-slate-500 ${isSpaceSlot ? 'border-cyan-400/55' : ''}"><span>+</span><span class="absolute -bottom-1 left-1/2 -translate-x-1/2 text-[8.5px] bg-black/95 border ${isSpaceSlot ? 'border-cyan-500/50 text-cyan-300' : 'border-slate-700'} px-1 rounded font-mono">${keyLabel}</span></button>`;
+      }
+      const sk = SKILLS[sid], auto = runtime.autoCast[sid];
+      const hasCoC = (state.skillSupports[sid] || []).includes('coc');
+      const isMov = !!sk.tags?.includes('Movement');
+      const borderCls = auto
+        ? 'border-emerald-400 shadow-[0_0_14px_rgba(52,211,153,0.45)]'
+        : (isSpaceSlot || isMov) ? 'border-cyan-400/75' : '';
+      return `<button data-hotbar-slot="${i}" data-action="cast-skill" data-id="${sid}" data-context="toggle-autocast" data-tip="skill" data-sid="${sid}" class="tl-skill-btn relative w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center text-lg ${borderCls}">
+        <span>${sk.icon}</span>
+        <span class="skill-cd-overlay hidden" data-cd-overlay="${i}"></span>
+        <span class="skill-cd-text hidden" data-cd-text="${i}"></span>
+        <span class="absolute -bottom-1 left-1/2 -translate-x-1/2 z-10 text-[8.5px] bg-black/95 border ${isSpaceSlot || isMov ? 'border-cyan-500/50 text-cyan-300' : 'border-amber-500/40 text-amber-200'} px-1 rounded font-mono">${keyLabel}</span>
+        ${hasCoC ? '<span class="absolute -top-1 -right-1 z-10 text-[8px] bg-rose-600 px-1 rounded text-white font-bold">CoC</span>' : ''}
+        ${auto ? '<span class="absolute -top-1 -left-1 z-10 text-[7.5px] bg-emerald-600 px-1 rounded text-white font-bold">A</span>' : ''}
+      </button>`;
+    }).join('');
+  }
 }
 
 export function updateBarsHUD() {
@@ -364,6 +373,39 @@ export function updateBarsHUD() {
   if (charInfoEl) charInfoEl.textContent = `Lv.${state.level} ${CLASSES[state.classId].name} • ${xpPctHud}`;
   document.getElementById('flaskHpCharges').textContent = `${p.flasks.hp}/5`;
   document.getElementById('flaskMpCharges').textContent = `${p.flasks.mp}/5`;
+
+  for (let i = 0; i < 6; i++) {
+    const ov = document.querySelector(`[data-cd-overlay="${i}"]`) as HTMLElement | null;
+    const txt = document.querySelector(`[data-cd-text="${i}"]`) as HTMLElement | null;
+    if (!ov || !txt) continue;
+    const sid = state.hotbar?.[i];
+    const sk = sid ? SKILLS[sid] : null;
+    if (!sk) {
+      ov.classList.add('hidden');
+      txt.classList.add('hidden');
+      continue;
+    }
+    const isMov = !!sk.tags?.includes('Movement');
+    const skillRem = runtime.skillCds?.[sid] || 0;
+    const skillMax = runtime.skillCdMax?.[sid] || sk.cd || 1;
+    const gcdRem = isMov ? (runtime.movementGlobalCooldown || 0) : 0;
+    const gcdMax = isMov ? (runtime.movementGlobalCooldownMax || 1) : 1;
+    const rem = Math.max(skillRem, gcdRem);
+    if (rem > 0.02) {
+      const usingGcd = isMov && gcdRem > 0 && gcdRem >= skillRem;
+      const maxCd = Math.max(0.05, usingGcd ? gcdMax : skillMax);
+      const deg = Math.min(360, Math.max(0, (rem / maxCd) * 360));
+      ov.style.setProperty('--cd-deg', `${deg.toFixed(1)}deg`);
+      ov.classList.toggle('skill-cd-gcd', usingGcd);
+      ov.classList.remove('hidden');
+      txt.textContent = rem >= 1 ? rem.toFixed(1) : rem.toFixed(1);
+      txt.classList.remove('hidden');
+    } else {
+      ov.classList.add('hidden');
+      ov.classList.remove('skill-cd-gcd');
+      txt.classList.add('hidden');
+    }
+  }
 
   // Buffs (Auras, Headhunter, Shrine, Elemental Overload, Winter Orb, Pride)
   const buffs = [];
@@ -412,6 +454,12 @@ export function updateBarsHUD() {
     buffs.push(`<span class="px-2 py-0.5 rounded bg-sky-950/95 border border-sky-300 text-[10px] text-sky-200 font-bold">❄️ FROZEN ${p.freezeT.toFixed(1)}s</span>`);
   }
   if (p.eoTimer > 0) buffs.push(`<span class="px-2 py-0.5 rounded bg-amber-950/90 border border-amber-400 text-[10px] text-amber-200 font-bold">🔥 EO ${Math.ceil(p.eoTimer)}s</span>`);
+  if ((p.momentumStacks || 0) > 0 && (p.momentumTimer || 0) > 0) {
+    buffs.push(`<span title="Momentum: +${p.momentumStacks * 6}% Move Speed & +${p.momentumStacks * 5}% More Damage" class="px-2 py-0.5 rounded bg-teal-950/90 border border-teal-400 text-[10px] text-teal-200 font-bold">💨 Momentum ×${p.momentumStacks} (${p.momentumTimer.toFixed(1)}s)</span>`);
+  }
+  if ((p.phaseDashT || 0) > 0) {
+    buffs.push(`<span title="Phase Dash: +25% Movement Speed" class="px-2 py-0.5 rounded bg-emerald-950/90 border border-emerald-400 text-[10px] text-emerald-200 font-bold">💨 Phasing ${p.phaseDashT.toFixed(1)}s</span>`);
+  }
   document.getElementById('buffBar').innerHTML = buffs.join('');
 
   const sbPrompt = document.getElementById('strongboxPrompt');

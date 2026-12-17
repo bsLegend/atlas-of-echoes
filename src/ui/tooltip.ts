@@ -2,7 +2,7 @@ import { CURRENCIES } from '../data/currencies';
 
 import { STRONGBOX_RARITY_META, STRONGBOX_TYPES } from '../data/mapEvents';
 
-import { AURAS, DASH_SKILLS, SKILLS } from '../data/skills';
+import { AURAS, SKILLS } from '../data/skills';
 
 import { ELEM_LIST, ELEM_META, STAT_META } from '../data/statsMeta';
 
@@ -14,7 +14,7 @@ import { getSkillSockets } from '../engine/combat';
 
 import { LOOT_TIERS, getDisplaySlotName, getItemIconHtml, isItemFractured, isRingSlot, normalizeItem } from '../state/items';
 
-import { computeSkillDamageBreakdown, getPlayerStats } from '../state/stats';
+import { computeSkillCastParams, computeSkillDamageBreakdown, getPlayerStats } from '../state/stats';
 
 import { state } from '../state/store';
 
@@ -384,20 +384,22 @@ export function computeSkillMetrics(skillId, customSupps = null) {
   if (!sk) return null;
   const st = getPlayerStats();
   const maxSock = getSkillSockets(skillId);
-  const supps = (customSupps || state.skillSupports[skillId] || []).slice(0, maxSock).filter(Boolean);
+  const rawSupps = customSupps ? customSupps.filter(Boolean) : (state.skillSupports[skillId] || []).slice(0, maxSock).filter(Boolean);
   const rawLvl = state.unlockedSkills[skillId] || 1;
-  const isSpellTip = !!(sk.kind === 'spell' || sk.isSpell || sk.tags?.includes('spell'));
+  const isSpellTip = !!(sk.kind === 'spell' || sk.isSpell || sk.tags?.includes('Spell'));
   const skLvl = rawLvl + st.skillLvl + (isSpellTip ? (st.seqSpellLvl || 0) : (st.seqAttackLvl || 0));
-  const manaCost = Math.max(0, Math.round((sk.mana + st.manaCost) * (supps.includes('inspiration') ? 0.70 : 1)));
-  const effectiveCd = Math.max(0.05, (sk.cd / st.spdMult) * (supps.includes('echo') ? 0.75 : 1));
+  const castParams = computeSkillCastParams(skillId, st, rawSupps, skLvl);
+  const supps = castParams.supps;
+  const manaCost = castParams.manaCost;
+  const effectiveCd = castParams.effectiveCd;
   const castsPerSec = 1 / effectiveCd;
 
   const bd = computeSkillDamageBreakdown(skillId, st, supps, skLvl, { forTooltip: true });
   const baseDmg = bd.totalDmg;
   const effectiveElem = bd.dominantElem;
 
-  const isSpellSkill = !!(sk.kind === 'spell' || sk.isSpell || sk.tags?.includes('spell'));
-  let rawCrit = st.crit + (sk.baseCritBonus || 0) + (supps.includes('crit') ? 6 : 0) + (supps.includes('inspiration') ? 3 : 0);
+  const isSpellSkill = castParams.isSpell;
+  let rawCrit = st.crit + (sk.baseCritBonus || 0) + (supps.includes('crit') ? 6 : 0) + (supps.includes('inspiration') ? 3 : 0) + (supps.includes('pcoc') ? 10 : 0);
   if (isSpellSkill && (st.spellCritPct || 0) > 0) rawCrit *= (1 + st.spellCritPct / 100);
   const critChance = st.keystones.has('rt') ? 0 : Math.max(0, Math.min(98, rawCrit));
   const critMulti = st.keystones.has('eo') ? 100 : (st.critMulti + (supps.includes('crit') ? 30 : 0));
@@ -414,13 +416,17 @@ export function computeSkillMetrics(skillId, customSupps = null) {
   } else if (sk.type === 'tornado_shot') {
     projCount = (sk.proj || 1) + st.extraProj + (supps.includes('gmp') ? 2 : 0);
     if (supps.includes('nova')) projCount = Math.max(6, projCount + 4);
+  } else if (sk.type === 'dash_blink_arrow') {
+    projCount = (sk.proj || 6) + st.extraProj + (supps.includes('gmp') ? 2 : 0);
   } else if (sk.type === 'proj' || sk.type === 'spark' || sk.type === 'orb' || sk.type === 'winter_orb' || sk.type === 'ball_lightning' || sk.type === 'freezing_pulse' || sk.type === 'frostbolt') {
     projCount = (sk.proj || 1) + st.extraProj + (supps.includes('gmp') ? 2 : 0);
     if (supps.includes('nova')) projCount = Math.max(8, projCount + 5);
   }
-  const aoeMult = Math.max(0.45, 1 + st.aoe / 100 + (supps.includes('aoe') ? 0.35 : 0) - (supps.includes('conc') ? 0.28 : 0));
+  const aoeMult = castParams.aoeMult;
   const aoeRadius = (sk.type === 'slam' || sk.type === 'aoe' || sk.type === 'nova' || sk.type === 'wall' || sk.type === 'flicker' || sk.type === 'god_hammer' || sk.type === 'consecrate' || sk.type === 'soul_scythe' || sk.type === 'pride')
     ? Math.round((sk.type==='flicker' ? 78 : sk.range) * aoeMult)
+    : (sk.type === 'dash_leap' || sk.type === 'dash_flicker') ? Math.round(135 * aoeMult)
+    : sk.type === 'dash_flame' ? Math.round(110 * aoeMult)
     : sk.type === 'winter_orb' ? Math.round(55 * aoeMult)
     : sk.type === 'ball_lightning' ? Math.round(105 * aoeMult)
     : 0;
@@ -438,9 +444,9 @@ export function computeSkillMetrics(skillId, customSupps = null) {
   const cocSpellAvgHit = cocSpellBase * (1 + (st.crit / 100) * ((critMulti / 100) - 1));
   const cocEstDps = cocProcsPerSec * cocSpellAvgHit;
 
-  const isProjSkill = sk.type === 'proj' || sk.type === 'tornado_shot' || sk.type === 'ball_lightning' || sk.type === 'freezing_pulse' || sk.type === 'frostbolt';
+  const isProjSkill = sk.type === 'proj' || sk.type === 'tornado_shot' || sk.type === 'ball_lightning' || sk.type === 'freezing_pulse' || sk.type === 'frostbolt' || sk.type === 'dash_blink_arrow';
   const singleDps = avgHit * castsPerSec;
-  const totalDps = (sk.type === 'pride' ? 0 : isProjSkill ? singleDps * Math.min(projCount, 3) : singleDps) + cocEstDps;
+  const totalDps = ((sk.type === 'pride' || sk.type === 'dash_phase' || (sk.dmg || 0) <= 0) ? 0 : isProjSkill ? singleDps * Math.min(projCount, 3) : singleDps) + cocEstDps;
 
   const combos = [];
   if (sk.id === 'frostbolt') combos.push('💠 Cast Ice Nova near active Frostbolts to detonate from up to 2 orbs!');
@@ -493,10 +499,16 @@ export function showSkillTooltip(e, sid) {
     return g ? `<div class="flex items-start justify-between gap-2 text-[10.5px]"><span class="font-bold" style="color:${g.color}">${g.short}: ${g.name}</span><span class="text-slate-300 text-right">${g.desc}</span></div>` : '';
   }).join('');
 
-  box.innerHTML = `<div class="poe-card poe-card-skill" style="width:308px">
+  const tagPillsHtml = Array.isArray(sk.tags) && sk.tags.length
+    ? `<div class="flex flex-wrap gap-1 justify-center mt-1">${sk.tags.map(t => `<span class="skill-tag-pill ${t === 'Movement' ? 'skill-tag-pill-movement' : ''}">${t}</span>`).join('')}</div>`
+    : '';
+  const isMovement = !!sk.tags?.includes('Movement');
+
+  box.innerHTML = `<div class="poe-card poe-card-skill" style="width:316px">
     <div class="poe-hdr poe-hdr-skill">
       <div class="font-arpg font-bold text-sm">${sk.icon} ${sk.name} <span class="text-xs font-mono text-amber-300">Lv.${m.skLvl}${m.bonusLvl>0?` (+${m.bonusLvl})`:''}</span></div>
-      <div class="text-[10px] uppercase tracking-wider text-cyan-200/80 mt-0.5">${sk.kind} • ${sk.type} • ${headerElemStr}</div>
+      <div class="text-[10px] uppercase tracking-wider text-cyan-200/80 mt-0.5">${sk.kind} • ${headerElemStr}</div>
+      ${tagPillsHtml}
     </div>
     <div class="p-2.5 text-[11px] space-y-1.5">
       <div class="bg-black/60 border border-cyan-500/30 rounded px-2.5 py-1.5 flex justify-between items-center">
@@ -510,7 +522,7 @@ export function showSkillTooltip(e, sid) {
         <div class="flex justify-between"><span class="text-slate-400">Rate:</span><span class="text-cyan-200">${m.castsPerSec.toFixed(2)}/s</span></div>
         <div class="flex justify-between"><span class="text-slate-400">Cooldown:</span><span class="text-slate-200">${m.effectiveCd.toFixed(2)}s</span></div>
         <div class="flex justify-between"><span class="text-slate-400">Mana:</span><span class="text-blue-300">${m.manaCost}</span></div>
-        ${(sk.type==='proj' || sk.type==='ethereal_knives' || sk.type==='tornado_shot' || sk.type==='ball_lightning' || sk.type==='freezing_pulse' || sk.type==='frostbolt' || sk.type==='winter_orb') ? `<div class="flex justify-between"><span class="text-slate-400">Projectiles:</span><span class="text-emerald-300">${m.projCount}</span></div>` : ''}
+        ${(sk.type==='proj' || sk.type==='ethereal_knives' || sk.type==='tornado_shot' || sk.type==='ball_lightning' || sk.type==='freezing_pulse' || sk.type==='frostbolt' || sk.type==='winter_orb' || sk.type==='dash_blink_arrow') ? `<div class="flex justify-between"><span class="text-slate-400">Projectiles:</span><span class="text-emerald-300">${m.projCount}</span></div>` : ''}
         ${m.aoeRadius>0 ? `<div class="flex justify-between"><span class="text-slate-400">AoE Radius:</span><span class="text-amber-300">${m.aoeRadius}px</span></div>` : ''}
       </div>
       ${breakdownHtml}
@@ -521,6 +533,7 @@ export function showSkillTooltip(e, sid) {
       </div>` : ''}
       <div class="poe-divider"></div>
       <div class="text-[10px] text-slate-300">${sk.desc}</div>
+      ${isMovement ? `<div class="text-[9.5px] text-cyan-300/90">⏱ Shares Movement Global Cooldown with other Movement skills</div>` : ''}
       ${m.combos.length ? `<div class="text-[10px] text-amber-200/90 space-y-0.5">${m.combos.slice(0,2).map(c=>`<div>${c}</div>`).join('')}</div>` : ''}
       <div class="text-[9.5px] text-center text-cyan-300/80 pt-0.5">Right-click hotbar slot to toggle Auto-Cast</div>
     </div>
@@ -564,49 +577,23 @@ export function showSupportTooltip(e, suppId, linkedSkillId = null, slotIdx: num
       </div>
       ${suppId==='coc' ? `<div class="text-[10px] text-rose-300">Live ICD: ${withGem.cocIcdMs}ms • Trigger: ${withGem.cocSpell.name}</div>` : ''}`;
   }
+  const tagPillsHtml = Array.isArray(g.tags) && g.tags.length
+    ? `<div class="flex flex-wrap gap-1 justify-center mt-1">${g.tags.map(t => `<span class="skill-tag-pill ${t === 'Movement' ? 'skill-tag-pill-movement' : ''}">${t}</span>`).join('')}</div>`
+    : '';
+  const supportsListHtml = Array.isArray(g.supportedTags) && g.supportedTags.length
+    ? `<div class="text-[10px] text-cyan-200/85"><b>Supports:</b> ${g.supportedTags.join(', ')}</div>`
+    : '';
   box.innerHTML = `<div class="poe-card poe-card-support">
     <div class="poe-hdr poe-hdr-support">
       <div class="font-arpg font-bold text-sm" style="color:${g.color}">${g.short} • ${g.name}</div>
       <div class="text-[10px] uppercase tracking-wider text-rose-200/80 mt-0.5">Support Gem • 0 Mana Multiplier</div>
+      ${tagPillsHtml}
     </div>
     <div class="p-2.5 text-[11px] space-y-1">
       <div class="text-slate-100 font-medium">${g.desc}</div>
-      <div class="text-[10px] text-slate-400">Socket into any of the 3 Support slots on a hotbar skill in [K] Skills.</div>
+      ${supportsListHtml}
+      <div class="text-[10px] text-slate-400">Equip in any unlocked Support slot on a compatible skill in [K] Skills.</div>
       ${linkHtml}
-    </div>
-  </div>`;
-  box.classList.remove('hidden');
-  positionTooltip(e);
-}
-
-export function showDashTooltip(e, dashId) {
-  const d = DASH_SKILLS[dashId] || DASH_SKILLS.flame_dash;
-  const st = getPlayerStats();
-  const rawLvl = (state.dashLevels && state.dashLevels[d.id]) || 1;
-  const effLvl = rawLvl + (st.skillLvl || 0);
-  const cdFactor = 1 + (effLvl - 1) * 0.09;
-  const dmgPct = Math.round((1 + (effLvl - 1) * 0.16) * 100);
-  const liveCd = Math.max(0.28, (d.cd / cdFactor) / st.cdrMult).toFixed(2);
-  const liveRange = Math.round(d.range);
-  const extra = {
-    flame_dash: 'Leaves a burning Flame Wall trail at destination.',
-    leap_slam:  `Slams down for ${Math.round(130*dmgPct/100)}% Physical AoE damage on arrival.`,
-    blink_arrow:`Fires 6 piercing Physical arrows (${dmgPct}% scale) on arrival.`,
-    flicker:    `Snaps to nearest enemy & strikes for ${Math.round(130*dmgPct/100)}% Physical AoE.`,
-    phase_dash: 'Ultra-low cooldown phase step through danger.'
-  }[d.id] || '';
-  const box = document.getElementById('itemTooltip');
-  box.innerHTML = `<div class="poe-card poe-card-skill">
-    <div class="poe-hdr poe-hdr-skill">
-      <div class="font-arpg font-bold text-sm">${d.icon} ${d.name} <span class="text-xs font-mono text-amber-300">Lv.${rawLvl}${st.skillLvl>0?` (+${st.skillLvl})`:''}</span></div>
-      <div class="text-[10px] uppercase tracking-wider text-cyan-200/80 mt-0.5">Movement Skill • SPACE</div>
-    </div>
-    <div class="p-2.5 text-[11px] space-y-1">
-      <div class="flex justify-between font-mono text-[10.5px]"><span class="text-slate-400">Cooldown:</span><span class="text-cyan-200">${liveCd}s (Base ${d.cd}s)</span></div>
-      <div class="flex justify-between font-mono text-[10.5px]"><span class="text-slate-400">Dash Range:</span><span class="text-amber-200">${liveRange}px</span></div>
-      <div class="flex justify-between font-mono text-[10.5px]"><span class="text-slate-400">Power Scale:</span><span class="text-emerald-300">${dmgPct}%</span></div>
-      <div class="poe-divider"></div>
-      <div class="text-slate-200">${extra}</div>
     </div>
   </div>`;
   box.classList.remove('hidden');

@@ -347,7 +347,7 @@ export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string,
   const base = { weapon:'Blade', offhand:'Aegis', helm:'Crown', chest:'Plate', gloves:'Gauntlets', boots:'Greaves', belt:'Sash', ring:'Band', ring1:'Band', ring2:'Signet', amulet:'Talisman' };
   const name = rarity==='normal' ? `Iron ${base[s]}` : `${pre[Math.floor(Math.random()*pre.length)]} ${base[s]}`;
   let isFractured = false;
-  if (rarity === 'rare' && opts.allowFractured && mods.length >= 3 && Math.random() < FRACTURED_DROP_CHANCE) {
+  if (rarity === 'rare' && opts.allowFractured && mods.length >= 3 && Math.random() < Math.min(0.85, FRACTURED_DROP_CHANCE + (opts.fracturedBonus || 0))) {
     const fIdx = Math.floor(Math.random() * mods.length);
     mods[fIdx].fractured = true;
     isFractured = true;

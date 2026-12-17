@@ -6,7 +6,7 @@ import { CURRENCIES } from '../../data/currencies';
 
 import { computeMonsterDamage, createEnemyAiFields, getMobArchetypeConfig } from '../../data/enemyArchetypes';
 
-import { ABYSSAL_MODS } from '../../data/leagues';
+import { ABYSSAL_MODS, getAfterlightEventMods } from '../../data/leagues';
 
 import { RARE_MODS, RARE_PREFIX, RARE_SUFFIX, RARE_TITLE } from '../../data/rareMods';
 
@@ -361,16 +361,17 @@ export function onLeagueEnemyKilled(e) {
     const pets = al?.blessedPets || [];
     const dropMult = Math.max(1, al?.dropMult || 1);
     const lb = getLeagueBonuses(pets);
+    const alMods = getAfterlightEventMods(al?.activeEvents);
     if (al) al.purgeCount = (al.purgeCount || 0) + 1;
     recordLeagueQuestProgress('afterlight', 'afterlightKills', 1);
     if (e.isGoldenWraith) {
       recordLeagueQuestProgress('afterlight', 'afterlightGoldens', 1);
       const gRolls = 3 + Math.round(lb.afterlightGoldenRolls || 0);
       for (let i = 0; i < gRolls; i++) {
-        dropLootAt(e.x, e.y, 2.6, { source:'afterlight', rarity:'rare', tierBoost: 0.65 + (lb.afterlightTierBoost || 0), petIds: pets, dropMult });
+        dropLootAt(e.x, e.y, 2.6, { source:'afterlight', rarity:'rare', tierBoost: 0.65 + (lb.afterlightTierBoost || 0), petIds: pets, dropMult, afterlightMods: alMods });
       }
-      for (let c = 0; c < 2; c++) dropAfterlightBaseCurrency(e.x, e.y, lb, dropMult, true);
-      const gItem = makeItem(null, Math.random() < 0.20 ? 'unique' : 'rare', (runtime.monsterLevel || 1) + 1, 0.55 + (lb.afterlightTierBoost || 0), { lootTier: Math.random() < 0.40 ? 4 : 3, rarityBonus: 2.7 });
+      dropAfterlightBaseCurrency(e.x, e.y, lb, dropMult, false, alMods);
+      const gItem = makeItem(null, Math.random() < 0.20 ? 'unique' : 'rare', (runtime.monsterLevel || 1) + 1, 0.55 + (lb.afterlightTierBoost || 0) + (alMods.tierBoost || 0), { lootTier: Math.random() < 0.40 ? 4 : 3, rarityBonus: 2.7, allowFractured: true, fracturedBonus: alMods.fracturedBonus || 0 });
       if (gItem.rarity === 'unique') {
         audio?.playDrop?.((gItem.utier ?? 3) <= 1 ? 5 : 4, gItem.utier ?? null);
         if (gItem.utier === 0) triggerDivineAlert(`👑 [GOLDEN WRAITH T0 UNIQUE] ${gItem.name}!`, 'text-yellow-300');
@@ -382,18 +383,19 @@ export function onLeagueEnemyKilled(e) {
       }
       spawnFloater(e.x, e.y - 26, `✨ GOLDEN WRAITH BURST!${dropMult>1?` (${dropMult}×!)`:''}`, '#fde047', true);
     } else if (e.isAfterlightAnomaly) {
-      dropLootAt(e.x, e.y, 2.4, { source:'afterlight', rarity:'rare', tierBoost: 0.45 + (lb.afterlightTierBoost || 0), petIds: pets, dropMult });
-      dropAfterlightBaseCurrency(e.x, e.y, lb, dropMult, false);
+      dropLootAt(e.x, e.y, 2.4, { source:'afterlight', rarity:'rare', tierBoost: 0.45 + (lb.afterlightTierBoost || 0), petIds: pets, dropMult, afterlightMods: alMods });
+      if (Math.random() < 0.35) dropAfterlightBaseCurrency(e.x, e.y, lb, dropMult, false, alMods);
     }
     if (e.isAfterlightBoss) {
       recordLeagueQuestProgress('afterlight', 'afterlightBosses', 1);
       const bossRolls = e.isTrueOldOne ? 7 : 5;
       for (let i = 0; i < bossRolls; i++) {
-        dropLootAt(e.x, e.y, 2.9, { source:'afterlight', rarity:'rare', tierBoost: 0.90 + (lb.afterlightTierBoost || 0), petIds: pets, dropMult });
+        dropLootAt(e.x, e.y, 2.9, { source:'afterlight', rarity:'rare', tierBoost: 0.90 + (lb.afterlightTierBoost || 0), petIds: pets, dropMult, afterlightMods: alMods });
       }
-      const bCurRolls = e.isTrueOldOne ? 3 : 2;
-      for (let c = 0; c < bCurRolls; c++) dropAfterlightBaseCurrency(e.x, e.y, lb, dropMult, true);
-      const bossLoot = makeItem(null, Math.random() < (e.isTrueOldOne ? 0.75 : 0.55) ? 'unique' : 'rare', (runtime.monsterLevel || 1) + 2, 0.9 + (lb.afterlightTierBoost || 0), { lootTier: e.isTrueOldOne ? 5 : 4, rarityBonus: 3.0 });
+      const bCurRolls = e.isTrueOldOne ? 2 : 1;
+      for (let c = 0; c < bCurRolls; c++) dropAfterlightBaseCurrency(e.x, e.y, lb, dropMult, true, alMods);
+      const bossUniqOdds = Math.min(0.92, (e.isTrueOldOne ? 0.75 : 0.55) * (alMods.uniqueMult > 1 ? 1.2 : 1));
+      const bossLoot = makeItem(null, Math.random() < bossUniqOdds ? 'unique' : 'rare', (runtime.monsterLevel || 1) + 2, 0.9 + (lb.afterlightTierBoost || 0) + (alMods.tierBoost || 0), { lootTier: e.isTrueOldOne ? 5 : 4, rarityBonus: 3.0, allowFractured: true, fracturedBonus: alMods.fracturedBonus || 0 });
       if (bossLoot.rarity === 'unique' && bossLoot.utier === 0) {
         audio?.playDrop?.(5, 0);
         triggerDivineAlert(`👑 [AFTERLIGHT T0 UNIQUE] ${bossLoot.name}!`, 'text-yellow-300');

@@ -39,11 +39,40 @@ export const DESECRATED_MOD_POOL = [
 ];
 
 export const AFTERLIGHT_COFFIN_TYPES = {
-  standard:      { id:'standard',      name:'Vigil Coffin',         icon:'🕯️', color:'#2dd4bf', weight:38, rolls:8,  uniqueBoost:0.25, curBonus:2, rareFloor:3 },
-  ghost_bride:   { id:'ghost_bride',   name:"Ghost Bride's Coffin", icon:'👰', color:'#f472b6', weight:21, rolls:10, uniqueBoost:0.85, curBonus:2, rareFloor:4 },
-  veteran:       { id:'veteran',       name:"Veteran's Coffin",     icon:'🛡️', color:'#60a5fa', weight:21, rolls:10, uniqueBoost:0.35, curBonus:2, rareFloor:4 },
-  gilded_hearse: { id:'gilded_hearse', name:'Gilded Hearse',        icon:'⚱️', color:'#fbbf24', weight:20, rolls:11, uniqueBoost:0.40, curBonus:5, rareFloor:4 }
+  standard:      { id:'standard',      name:'Vigil Coffin',         icon:'🕯️', color:'#2dd4bf', weight:62, rolls:8,  uniqueBoost:0.25, curBonus:1, rareFloor:3 },
+  ghost_bride:   { id:'ghost_bride',   name:"Ghost Bride's Coffin", icon:'👰', color:'#f472b6', weight:13, rolls:10, uniqueBoost:0.85, curBonus:1, rareFloor:4 },
+  veteran:       { id:'veteran',       name:"Veteran's Coffin",     icon:'🛡️', color:'#60a5fa', weight:13, rolls:10, uniqueBoost:0.35, curBonus:1, rareFloor:4 },
+  gilded_hearse: { id:'gilded_hearse', name:'Gilded Hearse',        icon:'⚱️', color:'#fbbf24', weight:12, rolls:11, uniqueBoost:0.40, curBonus:2, rareFloor:4 }
 };
+
+export const AFTERLIGHT_EVENTS = {
+  gilded_toll:    { id:'gilded_toll',    name:'Gilded Toll',       short:'+Currency',       icon:'🪙', color:'#fbbf24', kind:'golden',  subtitle:'Golden Wraith ambush — boosted Currency & Rare Orb odds for this Vigil!', mods:{ curChanceMult:1.25, highCurMult:1.45 } },
+  bridal_shroud:  { id:'bridal_shroud',  name:'Bridal Shroud',     short:'+Uniques',        icon:'👑', color:'#f472b6', kind:'anomaly', subtitle:'Anomaly pack — shifted toward Gear with +85% Unique & T0/T1 odds!', mods:{ curChanceMult:0.72, uniqueMult:1.85, tierBoost:0.45 } },
+  armory_requiem: { id:'armory_requiem', name:'Armory Requiem',    short:'+Rare Gear',      icon:'⚔️', color:'#60a5fa', kind:'anomaly', subtitle:'Anomaly pack — more Gear, +90% Rare & +20% Fractured odds!', mods:{ curChanceMult:0.62, rareMult:1.9, fracturedBonus:0.20, rareFloorBonus:1 } },
+  gemcutter_dirge:{ id:'gemcutter_dirge',name:"Gemcutter's Dirge", short:'+Gems/Jewellers', icon:'💎', color:'#38bdf8', kind:'anomaly', subtitle:"Anomaly pack — 2.2× Uncut Gem & Jeweller's Orb odds for this Vigil!", mods:{ gemJewelMult:2.2 } },
+  vaal_eclipse:   { id:'vaal_eclipse',   name:'Vaal Eclipse',      short:'+Crafting Orbs',  icon:'🔴', color:'#f87171', kind:'anomaly', subtitle:'Anomaly pack — boosted Vaal, Chaos, Exalted & Crafting Orb odds!', mods:{ curChanceMult:1.15, craftCurMult:1.9 } }
+};
+
+export function getAfterlightEventMods(eventIds: string[] = []) {
+  const acc = { curChanceMult:1, highCurMult:1, craftCurMult:1, gemJewelMult:1, uniqueMult:1, rareMult:1, tierBoost:0, fracturedBonus:0, rareFloorBonus:0 };
+  if (!Array.isArray(eventIds) || eventIds.length === 0) return acc;
+  for (const id of eventIds) {
+    const m = AFTERLIGHT_EVENTS[id]?.mods;
+    if (!m) continue;
+    if (m.curChanceMult) acc.curChanceMult *= m.curChanceMult;
+    if (m.highCurMult) acc.highCurMult *= m.highCurMult;
+    if (m.craftCurMult) acc.craftCurMult *= m.craftCurMult;
+    if (m.gemJewelMult) acc.gemJewelMult *= m.gemJewelMult;
+    if (m.uniqueMult) acc.uniqueMult *= m.uniqueMult;
+    if (m.rareMult) acc.rareMult *= m.rareMult;
+    if (m.tierBoost) acc.tierBoost += m.tierBoost;
+    if (m.fracturedBonus) acc.fracturedBonus += m.fracturedBonus;
+    if (m.rareFloorBonus) acc.rareFloorBonus += m.rareFloorBonus;
+  }
+  acc.curChanceMult = Math.min(1.5, Math.max(0.35, acc.curChanceMult));
+  acc.rareFloorBonus = Math.min(2, acc.rareFloorBonus);
+  return acc;
+}
 
 export const EXPEDITION_DANGER_MODS = [
   { id:'resist_fire',  name:'80% Less Fire Dmg Taken',            short:'-80% Fire Taken',  color:'#f97316', drElem:'fire',  drPct:0.80 },

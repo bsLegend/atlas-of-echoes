@@ -20,7 +20,7 @@ import { renderMapModal } from './mapModal';
 
 import { renderRealmsModal } from './realmsModal';
 
-import { renderOutlawBountyModal, renderOutlawModal } from './outlawModal';
+import { closeOutlawSequenceIndex, renderOutlawBountyModal, renderOutlawModal } from './outlawModal';
 
 import { renderRitualModal } from './ritualModal';
 
@@ -46,6 +46,7 @@ export function openModal(id) {
   toggleHudDrawer(null);
   closeGemSelectMenu();
   closeSupportPicker();
+  closeOutlawSequenceIndex();
   document.getElementById('ringEquipPicker')?.classList.add('hidden');
   runtime.modalOpen = id;
   document.getElementById('modalBackdrop').classList.remove('hidden');
@@ -89,6 +90,7 @@ export function closeModal() {
   document.getElementById('masteryPicker')?.classList.add('hidden');
   closeGemSelectMenu();
   closeSupportPicker();
+  closeOutlawSequenceIndex();
   document.getElementById('ringEquipPicker')?.classList.add('hidden');
   document.getElementById('modalBackdrop').classList.add('hidden');
   document.getElementById('modalBackdrop').classList.remove('flex');

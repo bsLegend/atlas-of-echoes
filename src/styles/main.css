@@ -464,6 +464,12 @@ img[data-legendary] {
   min-height: min(640px, 82vh);
   max-height: 82vh;
 }
+.outlaw-seq-index-panel {
+  width: min(768px, 94vw);
+  height: min(680px, 84vh);
+  min-height: min(680px, 84vh);
+  max-height: 84vh;
+}
 .support-picker-item-equipped {
   background: linear-gradient(180deg, rgba(6, 78, 59, 0.62) 0%, rgba(2, 44, 34, 0.82) 100%);
   border-color: rgba(52, 211, 153, 0.88) !important;

@@ -42,8 +42,18 @@ function getSeqBadgeHtml(it: any) {
   return `<span class="text-[10px] font-bold text-amber-300">⚡ [${String(seq.tier || 'basic').toUpperCase()}] +${seq.val}${seq.unit || ''} ${seq.label || STAT_META[seq.stat]?.short || seq.stat}</span>`;
 }
 
-function renderSequenceIndexOverlayHtml() {
-  if (!showSequenceIndex) return '';
+export function isOutlawSequenceIndexOpen(): boolean {
+  return showSequenceIndex;
+}
+
+export function renderOutlawSequenceIndex() {
+  const overlay = document.getElementById('outlawSequenceIndexOverlay');
+  const listEl = document.getElementById('outlawSequenceIndexList');
+  if (!overlay) return;
+  if (!showSequenceIndex) {
+    overlay.classList.add('hidden');
+    return;
+  }
   const sections: Array<{ key: string; title: string; color: string }> = [
     { key: 'basic',    title: '💾 Basic Sequences (Base Mod Chip)',         color: '#cbd5e1' },
     { key: 'warlock',  title: '🔮 Warlock Sequences (Warlock R&D Mod)',     color: '#c084fc' },
@@ -51,39 +61,29 @@ function renderSequenceIndexOverlayHtml() {
     { key: 'sniper',   title: '🎯 Sniper Sequences (Sniper R&D Mod)',       color: '#4ade80' },
     { key: 'tank',     title: '🛡️ Tank Sequences (Tank R&D Mod)',           color: '#60a5fa' }
   ];
-  return `
-    <div class="fixed inset-0 z-[70] bg-black/80 flex items-center justify-center p-4">
-      <div class="arpg-panel rounded-xl max-w-3xl w-full max-h-[84vh] flex flex-col p-4 border-amber-400/60 shadow-2xl">
-        <div class="flex items-center justify-between gap-2 pb-2.5 mb-3 border-b border-amber-500/25">
-          <div>
-            <h3 class="font-arpg text-base font-bold text-amber-300">📖 SYNDICATE SEQUENCE INDEX (WEAPONS &amp; OFFHANDS)</h3>
-            <p class="text-[11px] text-slate-400">All rollable Sequence implicits grouped by R&amp;D module tier. Only 1 Sequence may exist per item at a time.</p>
-          </div>
-          <button data-action="outlaw-close-index" class="arpg-btn rounded px-3 py-1 text-xs font-bold text-slate-200">✕ Close</button>
+  if (listEl) {
+    listEl.innerHTML = sections.map(sec => {
+      const list = SYNDICATE_SEQUENCES[sec.key] || [];
+      return `<div class="bg-black/50 border border-slate-800 rounded-lg p-2.5">
+        <div class="text-xs font-bold uppercase tracking-wider mb-2" style="color:${sec.color}">${sec.title}</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+          ${list.map(s => `<div class="px-2 py-1.5 rounded bg-black/65 border border-slate-800/90 flex items-center justify-between gap-2 text-[11px]">
+            <span class="text-slate-200 truncate">+<b style="color:${sec.color}">${s.min}${s.min !== s.max ? `–${s.max}` : ''}${s.unit || ''}</b> ${s.label}</span>
+            <span class="text-[9.5px] font-mono text-slate-500 shrink-0">${s.weight}w</span>
+          </div>`).join('')}
         </div>
-        <div class="overflow-y-auto pr-1 space-y-3">
-          ${sections.map(sec => {
-            const list = SYNDICATE_SEQUENCES[sec.key] || [];
-            return `<div class="bg-black/50 border border-slate-800 rounded-lg p-2.5">
-              <div class="text-xs font-bold uppercase tracking-wider mb-2" style="color:${sec.color}">${sec.title}</div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                ${list.map(s => `<div class="px-2 py-1.5 rounded bg-black/65 border border-slate-800/90 flex items-center justify-between gap-2 text-[11px]">
-                  <span class="text-slate-200 truncate">+<b style="color:${sec.color}">${s.min}${s.min !== s.max ? `–${s.max}` : ''}${s.unit || ''}</b> ${s.label}</span>
-                  <span class="text-[9.5px] font-mono text-slate-500 shrink-0">${s.weight}w</span>
-                </div>`).join('')}
-              </div>
-            </div>`;
-          }).join('')}
-        </div>
-      </div>
-    </div>`;
+      </div>`;
+    }).join('');
+    listEl.scrollTop = 0;
+  }
+  overlay.classList.remove('hidden');
 }
 
 export function setOutlawTab(tab: string) {
   if (tab === 'sequence' || tab === 'vault') {
     activeTab = tab;
     feedbackBanner = null;
-    showSequenceIndex = false;
+    closeOutlawSequenceIndex();
     renderOutlawModal();
   }
 }
@@ -105,12 +105,12 @@ export function toggleOutlawTokenBoost() {
 
 export function toggleOutlawSequenceIndex() {
   showSequenceIndex = !showSequenceIndex;
-  renderOutlawModal();
+  renderOutlawSequenceIndex();
 }
 
 export function closeOutlawSequenceIndex() {
   showSequenceIndex = false;
-  renderOutlawModal();
+  renderOutlawSequenceIndex();
 }
 
 export function selectOutlawVaultTier(tier: number) {
@@ -248,8 +248,7 @@ export function renderOutlawModal() {
             </button>
           </div>
         </div>
-      </div>
-      ${renderSequenceIndexOverlayHtml()}`;
+      </div>`;
   } else {
     const canBreach = (c.vault_keycard || 0) >= 1;
     body.innerHTML = `${bannerHtml}
@@ -283,6 +282,7 @@ export function renderOutlawModal() {
         </button>
       </div>`;
   }
+  renderOutlawSequenceIndex();
 }
 
 export function renderOutlawBountyModal() {

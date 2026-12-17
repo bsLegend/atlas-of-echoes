@@ -45,6 +45,8 @@ import { renderMapModal } from './modals/mapModal';
 
 import { closeModal, openModal } from './modals/modalManager';
 
+import { closeOutlawSequenceIndex, isOutlawSequenceIndexOpen } from './modals/outlawModal';
+
 import { closeGemSelectMenu, closeSupportPicker, isGemSelectMenuOpen, isSupportPickerOpen } from './modals/skillsModal';
 
 
@@ -209,6 +211,7 @@ export function initInput() {
     if (document.activeElement && document.activeElement.tagName === 'INPUT') {
       if (e.code === 'Escape') {
         if (isSupportPickerOpen()) closeSupportPicker();
+        else if (isOutlawSequenceIndexOpen()) closeOutlawSequenceIndex();
         else closeModal();
       }
       return;
@@ -216,6 +219,7 @@ export function initInput() {
     audio.init(); runtime.keys[e.code] = true;
     if (e.code === 'Escape') {
       if (isSupportPickerOpen()) { closeSupportPicker(); return; }
+      if (isOutlawSequenceIndexOpen()) { closeOutlawSequenceIndex(); return; }
       if (isGemSelectMenuOpen()) { closeGemSelectMenu(); return; }
       if (isRingEquipPickerOpen()) { closeRingEquipPicker(); return; }
       toggleHudDrawer(null); closeModal(); return;

@@ -10,6 +10,7 @@ import {
   executeOutlawApplySequence,
   executeOutlawRerollSequence,
   handleChooseOutlawBounty,
+  isOutlawSequenceIndexOpen,
   selectOutlawItem,
   selectOutlawMod,
   selectOutlawVaultTier,
@@ -155,6 +156,14 @@ export function initDelegation(): void {
       && !target?.closest('[data-action="open-support-picker"]')
     ) {
       closeSupportPicker();
+      return;
+    }
+    if (
+      isOutlawSequenceIndexOpen()
+      && !target?.closest('#outlawSequenceIndexPanel')
+      && !target?.closest('[data-action="outlaw-toggle-index"]')
+    ) {
+      closeOutlawSequenceIndex();
       return;
     }
     const el = target?.closest('[data-action]') as HTMLElement | null;

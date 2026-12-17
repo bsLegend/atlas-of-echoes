@@ -59,7 +59,8 @@ function enterOverrealm() {
   runtime.biome = OVERREALM_BIOME;
   runtime.mapW = runtime.mapH = SIZE;
   runtime.groundLoot = [];
-  // Roll once per entrance, including every subsequent floor and the Doorkeeper.
+  resetCombat();
+  // Roll after clearing map effects so the activation stays visible on floor one.
   const proc = rollLeagueDropProc('overrealm', CENTER, CENTER);
   runtime.overrealm = {
     blessedPets:proc.pets, dropMult:proc.mult,
@@ -97,7 +98,6 @@ function spawnAbnormality(x: number, y: number, rarity: string, role: Enemy['ove
 
 function startFloor(run: OverrealmRun) {
   const lb = getLeagueBonuses(run.blessedPets);
-  resetCombat();
   run.floor++;
   const floor = OVERREALM_FLOORS[run.floor - 1];
   run.progress = 0;
@@ -253,6 +253,7 @@ function resolveDoor(run: OverrealmRun) {
   if (run.progress < run.target) return exitOverrealm();
   if (Math.random() * 100 < run.advanceChance) {
     bankGroundLoot();
+    resetCombat();
     startFloor(run);
   } else if (run.floor === OVERREALM_FLOORS.length || Math.random() < 0.12) {
     resetCombat();

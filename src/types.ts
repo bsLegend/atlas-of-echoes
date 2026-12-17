@@ -496,7 +496,9 @@ export interface SaveState {
 }
 
 export interface OverrealmRun {
+  /** Legendary Pactspirits triggered at entry, retained through the Doorkeeper. */
   blessedPets: string[];
+  /** Run-wide Pactspirit multiplier before each drop's Bottled Shadow roll. */
   dropMult: number;
   floor: number;
   phase: 'hunt' | 'keeper' | 'cleared';

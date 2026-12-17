@@ -6,16 +6,16 @@ import { craftStrongbox, openStrongbox } from '../engine/mapEvents';
 import { toggleHudDrawer, updateHUD } from './hud';
 import { closeModal, openModal } from './modals/modalManager';
 import {
+  closeOutlawSequenceIndex,
   executeEnterCentralVault,
   executeOutlawApplySequence,
-  executeOutlawHotStreakCurrency,
-  executeOutlawHotStreakGear,
+  executeOutlawRerollSequence,
   handleChooseOutlawBounty,
   selectOutlawItem,
   selectOutlawMod,
   selectOutlawVaultTier,
   setOutlawTab,
-  toggleOutlawDoubleDown,
+  toggleOutlawSequenceIndex,
   toggleOutlawTokenBoost,
 } from './modals/outlawModal';
 import { selectClass } from './modals/classModal';
@@ -48,11 +48,14 @@ import {
 import {
   applyHinekoraSelectedOrb,
   cancelVaalConfirm,
+  cancelVolatileConfirm,
   closeCraftBench,
   confirmVaalCraft,
+  confirmVolatileCraft,
   craftItem,
   desecrateItem,
   requestVaalConfirm,
+  requestVolatileConfirm,
   rerollDesecratedChoices,
   revealDesecratedMod,
   selectCraftItem,
@@ -241,8 +244,11 @@ export function initDelegation(): void {
       case 'apply-hinekora-orb': applyHinekoraSelectedOrb(); break;
       case 'confirm-vaal': confirmVaalCraft(); break;
       case 'cancel-vaal': cancelVaalConfirm(); break;
+      case 'confirm-volatile': confirmVolatileCraft(); break;
+      case 'cancel-volatile': cancelVolatileConfirm(); break;
       case 'craft-item': craftItem(arg); break;
       case 'request-vaal': requestVaalConfirm(); break;
+      case 'request-volatile': requestVolatileConfirm(); break;
       case 'equip-item': equipItem(idx, el.dataset.slot); break;
       case 'close-ring-picker': closeRingEquipPicker(); break;
       case 'unequip-item': unequipItem(el.dataset.slot || ''); break;
@@ -295,9 +301,9 @@ export function initDelegation(): void {
       case 'outlaw-pick-mod': selectOutlawMod(id); break;
       case 'outlaw-toggle-boost': toggleOutlawTokenBoost(); break;
       case 'outlaw-apply-seq': executeOutlawApplySequence(); break;
-      case 'outlaw-hs-double': toggleOutlawDoubleDown(); break;
-      case 'outlaw-hs-cur': executeOutlawHotStreakCurrency(id); break;
-      case 'outlaw-hs-gear': executeOutlawHotStreakGear(); break;
+      case 'outlaw-reroll-seq': executeOutlawRerollSequence(); break;
+      case 'outlaw-toggle-index': toggleOutlawSequenceIndex(); break;
+      case 'outlaw-close-index': closeOutlawSequenceIndex(); break;
       case 'outlaw-vault-tier': selectOutlawVaultTier(idx); break;
       case 'outlaw-vault-enter': executeEnterCentralVault(); break;
       case 'outlaw-choose-bounty': handleChooseOutlawBounty(id); break;

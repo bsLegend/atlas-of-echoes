@@ -256,6 +256,10 @@ export function updateHUD() {
   if (hudVaal) hudVaal.textContent = String(c.vaal || 0);
   const hudFracturing = document.getElementById('hudFracturing');
   if (hudFracturing) hudFracturing.textContent = String(c.fracturing || 0);
+  const hudRefMist = document.getElementById('hudReflectingMist');
+  if (hudRefMist) hudRefMist.textContent = String(c.reflecting_mist || 0);
+  const hudVolVaal = document.getElementById('hudVolatileVaal');
+  if (hudVolVaal) hudVolVaal.textContent = String(c.volatile_vaal || 0);
   const hudHinekora = document.getElementById('hudHinekora');
   if (hudHinekora) hudHinekora.textContent = String(c.hinekora || 0);
   const hudMirror = document.getElementById('hudMirror');

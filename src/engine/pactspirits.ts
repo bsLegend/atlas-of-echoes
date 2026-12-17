@@ -22,7 +22,7 @@ export function computePetBonusesForIds(petIds: any[] = []): Record<string, any>
     legionDensity:0, legionSplinter:0, legionTierBoost:0, legionDur:0, legionHoards:0, legionSergeants:0, extraLegions:0,
     expeditionArtifacts:0, expeditionRadius:0, expeditionTierBoost:0, expeditionExplosives:0, expeditionPack:0, expeditionChests:0, expeditionCoinage:0, extraExpeditions:0, expeditionRemnants:0, expeditionRunicMarkers:0,
     afterlightDensity:0, afterlightNobleChance:0, afterlightTierBoost:0, afterlightGoldenChance:0, afterlightIiq:0, afterlightRolls:0, afterlightDur:0, extraAfterlights:0,
-    outlawCoinBonus:0, outlawTokenBonus:0, outlawExpModBoost:0, outlawIiq:0, outlawKeycardBoost:0, outlawHotStreakChance:0, outlawExtraChests:0, outlawExtraEnforcers:0, extraOutlawConvoys:0
+    outlawCoinBonus:0, outlawTokenBonus:0, outlawExpModBoost:0, outlawIiq:0, outlawKeycardBoost:0, outlawSeqHighRoll:0, outlawExtraChests:0, outlawExtraEnforcers:0, extraOutlawConvoys:0
   };
   if (!state || !Array.isArray(petIds)) return b;
   for (const pid of petIds) {
@@ -101,7 +101,7 @@ export function computePetBonusesForIds(petIds: any[] = []): Record<string, any>
       if (c >= 4) b.afterlightDur += 3;
       if (c >= 6) { b.afterlightRolls += 1; b.afterlightIiq += 0.15; }
     } else if (pid === 'kira_outlaw') {
-      if (c >= 2) b.outlawHotStreakChance += 0.10;
+      if (c >= 2) { b.outlawSeqHighRoll += 0.20; b.outlawIiq += 0.25; }
       if (c >= 4) { b.outlawExtraChests += 1; b.outlawKeycardBoost += 0.25; }
       if (c >= 6) b.extraOutlawConvoys += 1;
     } else if (pid === 'tessa_outlaw') {

@@ -57,6 +57,7 @@ export const runtime: RuntimeState = {
   bossRealm: null,
   _volleySeq: 0,
   vaalConfirmPending: false,
+  volatileConfirmPending: false,
   craftOpen: false,
   hinekoraSelectedOrb: null,
   winterOrbStages: 0,

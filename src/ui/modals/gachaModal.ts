@@ -19,7 +19,7 @@ import { showLootBanner, updateHUD } from '../hud';
 
 
 export function getPetPortraitUrl(petId) {
-  const ext = PACTSPIRITS[petId]?.imgExt || 'webp';
+  const ext = (PACTSPIRITS as Record<string, any>)[petId]?.imgExt || 'webp';
   return `assets/pets/${petId}.${ext}`;
 }
 

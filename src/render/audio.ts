@@ -452,7 +452,9 @@ export const audio = {
   playOutlawSiren(){ if (!this._canPlay('ol_siren', 180)) return; this.playSubImpact(92, 34, 0.85, 0.24, 0, 'high'); this.playChime(587.33, 0.35, 0.09, { wet:0.5, priority:'high' }); this.playChime(440, 0.45, 0.09, { wet:0.55, delay:0.12, priority:'high' }); },
   playOutlawCachePop(){ if (!this._canPlay('ol_cache', 110)) return; this.playSubImpact(106, 42, 0.72, 0.20, 0, 'high'); [523.25, 659.25, 783.99, 1046.5].forEach((f,i)=>this.playChime(f, 0.75, 0.085, { wet:0.65, delay:i*0.045, priority:'high' })); },
   playSequenceCraft(){ if (!this._canPlay('seq_craft', 120)) return; this.playSubImpact(116, 44, 0.75, 0.20, 0, 'high'); [440, 554.37, 659.25, 880].forEach((f,i)=>this.playChime(f, 0.85, 0.09, { wet:0.72, delay:i*0.05, priority:'high' })); },
-  playHotStreakResult(won){ if (!this._canPlay('ol_hs', 140)) return; if (won) { this.playSubImpact(118, 48, 0.9, 0.24, 0, 'high'); [523.25, 659.25, 783.99, 1046.5].forEach((f,i)=>this.playChime(f, 1.0, 0.10, { wet:0.78, delay:i*0.05, priority:'high' })); } else { this.playSubImpact(72, 24, 0.85, 0.22, 0, 'high'); this.playNoise(0.22, 480, 0.9, 'lowpass', 0.14, 'high'); } }
+  playMirrorReflect(){ if (!this._canPlay('mist_ref', 140)) return; this.playSubImpact(124, 48, 0.85, 0.22, 0, 'high'); this.playNoise(0.26, 4200, 1.4, 'highpass', 0.14, 'high'); [659.25, 880, 1174.66, 1567.98].forEach((f,i)=>this.playChime(f, 1.15, 0.095, { wet:0.85, delay:i*0.045, priority:'high' })); },
+  playVolatileDestroy(){ if (!this._canPlay('vol_dest', 140)) return; this.playSubImpact(64, 22, 0.95, 0.26, 0, 'high'); this.playNoise(0.32, 360, 0.9, 'lowpass', 0.20, 'high'); this.playChime(146.83, 0.7, 0.10, { wet:0.55, delay:0.05, priority:'high' }); },
+  playVolatileSuccess(){ if (!this._canPlay('vol_succ', 140)) return; this.playSubImpact(112, 44, 0.9, 0.24, 0, 'high'); [293.66, 440, 587.33, 880].forEach((f,i)=>this.playChime(f, 1.05, 0.10, { wet:0.78, delay:i*0.05, priority:'high' })); }
 };
 
 /** Each vault owns its gain sends, so skipping never mutes other game sounds. */

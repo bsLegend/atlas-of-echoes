@@ -19,11 +19,13 @@ export const CURRENCIES = {
   jeweller_greater: { id:'jeweller_greater', name:"Greater Jeweller's Orb",  icon:'🔵', color:'#60a5fa', beam:'#2563eb', tier:4 },
   divine:           { id:'divine',           name:'Divine Orb',              icon:'✦',  color:'#fff7ed', beam:'#fde047', tier:5 },
   fracturing:       { id:'fracturing',       name:'Fracturing Orb',          icon:'✴️', color:'#fbbf24', beam:'#f59e0b', tier:5 },
+  reflecting_mist:  { id:'reflecting_mist',  name:'Reflecting Mist',         icon:'🪞', color:'#38bdf8', beam:'#0ea5e9', tier:5, desc:'Reflects a Rare Ring or Amulet at 1.50×–2.10× multiplier, creating 2 opposite Mirrored halves.' },
+  volatile_vaal:    { id:'volatile_vaal',    name:'Volatile Vaal Orb',       icon:'🩸', color:'#ef4444', beam:'#dc2626', tier:5, desc:'Corrupts an uncorrupted Unique: 50% chance to DESTROY it, or 50% chance to Divine & over-roll every mod (0.78×–1.22×).' },
   hinekora:         { id:'hinekora',         name:"Hinekora's Lock",         icon:'🔮', color:'#e879f9', beam:'#c026d3', tier:5 },
   mirror:           { id:'mirror',           name:'Mirror of Kalandra',      icon:'🪞', color:'#e0f2fe', beam:'#38bdf8', tier:5 },
   jeweller_perfect: { id:'jeweller_perfect', name:"Perfect Jeweller's Orb",  icon:'💎', color:'#fef08a', beam:'#facc15', tier:5 },
   coc_gem:          { id:'coc_gem',          name:'Cast on Crit Support',    icon:'⚡', color:'#fb7185', beam:'#f43f5e', tier:5 },
-  tower_coin:       { id:'tower_coin',       name:'TOWER Coin',              icon:'🪙', color:'#fbbf24', beam:'#f59e0b', tier:3, desc:'Contraband scrip seized from TOWER Co. Convoys. Spend at the Black Market Fixer to trigger Hot Streak Overclocks.' },
+  tower_coin:       { id:'tower_coin',       name:'TOWER Coin',              icon:'🪙', color:'#fbbf24', beam:'#f59e0b', tier:3, desc:'Contraband scrip seized from TOWER Co. Convoys. Spend at the Black Market Fixer to reroll Sequence values.' },
   tower_token:      { id:'tower_token',      name:'TOWER Token',             icon:'🎫', color:'#f59e0b', beam:'#d97706', tier:3, desc:'Syndicate calibration token used to roll Base Sequences onto Weapons and Offhands at the Fixer R&D Bench.' },
   vault_keycard:    { id:'vault_keycard',    name:'Vault Keycard',           icon:'🪪', color:'#38bdf8', beam:'#0284c7', tier:4, desc:'Encrypted TOWER Co. Keycard unlocking entry into the 5-Chamber Central Vault subrealm.' },
   base_mod:         { id:'base_mod',         name:'Base Mod Chip',           icon:'💾', color:'#94a3b8', beam:'#64748b', tier:2, desc:'Standard Sequence R&D module. Installs a random Base Sequence onto a Weapon or Offhand.' },
@@ -39,7 +41,11 @@ export const SCOURING_DROP_WEIGHT = 36.0;
 
 export const FRACTURING_DROP_WEIGHT = DIVINE_DROP_WEIGHT / 10;
 
+export const VOLATILE_VAAL_DROP_WEIGHT = FRACTURING_DROP_WEIGHT;
+
 export const HINEKORA_DROP_WEIGHT = DIVINE_DROP_WEIGHT / 50;
+
+export const REFLECTING_MIST_DROP_WEIGHT = Math.sqrt(FRACTURING_DROP_WEIGHT * HINEKORA_DROP_WEIGHT);
 
 export const MIRROR_DROP_WEIGHT = DIVINE_DROP_WEIGHT / 200;
 

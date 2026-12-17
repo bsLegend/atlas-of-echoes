@@ -592,7 +592,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   const isCrit = Math.random()*100 < critChance;
   const doubleDmgMult = ((st.seqDoubleDmg || 0) > 0 && Math.random() * 100 < st.seqDoubleDmg) ? 2.0 : 1.0;
   let hitMult = (0.9 + Math.random()*0.2) * (isCrit ? critMulti : 1) * doubleDmgMult;
-  if (isSpellHit && (st.seqArcaneSurge || 0) > 0) runtime.player.arcaneSurgeT = 3.0;
+  if (isSpellHit && (st.seqArcaneSurge || 0) > 0) runtime.player.arcaneSurgeT = 4.0;
 
   if (e.shock > 0) hitMult *= (st.masteryFlags?.has('light_max_shock') ? 1.45 : 1.3);
   if (e.burn > 0 && st.masteryFlags?.has('fire_vs_burn')) hitMult *= 1.25;

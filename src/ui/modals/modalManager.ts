@@ -81,6 +81,7 @@ export function closeModal() {
   runtime.craftOpen = false;
   runtime.craftTarget = null;
   runtime.vaalConfirmPending = false;
+  runtime.volatileConfirmPending = false;
   runtime.hinekoraSelectedOrb = null;
   const drawer = document.getElementById('craftDrawer');
   if (drawer) drawer.classList.add('hidden');

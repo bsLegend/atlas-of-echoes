@@ -1,5 +1,5 @@
 import { CURRENCIES } from '../../data/currencies';
-import { EXP_MOD_IDS } from '../../data/leagues';
+import { EXP_MOD_IDS, SYNDICATE_SEQUENCES } from '../../data/leagues';
 import { STAT_META } from '../../data/statsMeta';
 import { EQUIP_SLOTS } from '../../data/uniques';
 import {
@@ -7,20 +7,17 @@ import {
   chooseOutlawBountyOrder,
   enterCentralVault,
   isSequenceEligibleSlot,
-  rollHotStreakCurrency,
-  rollHotStreakGear
+  rerollSequenceValue
 } from '../../engine/leagues/outlaw';
-import { getLeagueBonuses } from '../../engine/leagues/shared';
 import { getItemIconHtml } from '../../state/items';
 import { runtime, state } from '../../state/store';
 
-let activeTab: 'sequence' | 'hotstreak' | 'vault' = 'sequence';
+let activeTab: 'sequence' | 'vault' = 'sequence';
 let selectedItemUid: string | null = null;
 let selectedModCurId = 'base_mod';
 let useTokenBoost = false;
-let hsDoubleDown = false;
-let brickConfirmUid: string | null = null;
 let selectedVaultTier = 1;
+let showSequenceIndex = false;
 let feedbackBanner: { ok: boolean; msg: string } | null = null;
 
 function collectAllPlayerItems() {
@@ -35,24 +32,64 @@ function collectAllPlayerItems() {
   return out;
 }
 
+function getInstalledSequence(it: any) {
+  return (it?.implicits || []).find((x: any) => x && x.sequence) || null;
+}
+
 function getSeqBadgeHtml(it: any) {
-  const seq = (it?.implicits || []).find((x: any) => x && x.sequence);
+  const seq = getInstalledSequence(it);
   if (!seq) return '<span class="text-[10px] text-slate-500 italic">No Sequence Installed</span>';
   return `<span class="text-[10px] font-bold text-amber-300">⚡ [${String(seq.tier || 'basic').toUpperCase()}] +${seq.val}${seq.unit || ''} ${seq.label || STAT_META[seq.stat]?.short || seq.stat}</span>`;
 }
 
+function renderSequenceIndexOverlayHtml() {
+  if (!showSequenceIndex) return '';
+  const sections: Array<{ key: string; title: string; color: string }> = [
+    { key: 'basic',    title: '💾 Basic Sequences (Base Mod Chip)',         color: '#cbd5e1' },
+    { key: 'warlock',  title: '🔮 Warlock Sequences (Warlock R&D Mod)',     color: '#c084fc' },
+    { key: 'vanguard', title: '⚔️ Vanguard Sequences (Vanguard R&D Mod)',   color: '#f87171' },
+    { key: 'sniper',   title: '🎯 Sniper Sequences (Sniper R&D Mod)',       color: '#4ade80' },
+    { key: 'tank',     title: '🛡️ Tank Sequences (Tank R&D Mod)',           color: '#60a5fa' }
+  ];
+  return `
+    <div class="fixed inset-0 z-[70] bg-black/80 flex items-center justify-center p-4">
+      <div class="arpg-panel rounded-xl max-w-3xl w-full max-h-[84vh] flex flex-col p-4 border-amber-400/60 shadow-2xl">
+        <div class="flex items-center justify-between gap-2 pb-2.5 mb-3 border-b border-amber-500/25">
+          <div>
+            <h3 class="font-arpg text-base font-bold text-amber-300">📖 SYNDICATE SEQUENCE INDEX (WEAPONS &amp; OFFHANDS)</h3>
+            <p class="text-[11px] text-slate-400">All rollable Sequence implicits grouped by R&amp;D module tier. Only 1 Sequence may exist per item at a time.</p>
+          </div>
+          <button data-action="outlaw-close-index" class="arpg-btn rounded px-3 py-1 text-xs font-bold text-slate-200">✕ Close</button>
+        </div>
+        <div class="overflow-y-auto pr-1 space-y-3">
+          ${sections.map(sec => {
+            const list = SYNDICATE_SEQUENCES[sec.key] || [];
+            return `<div class="bg-black/50 border border-slate-800 rounded-lg p-2.5">
+              <div class="text-xs font-bold uppercase tracking-wider mb-2" style="color:${sec.color}">${sec.title}</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                ${list.map(s => `<div class="px-2 py-1.5 rounded bg-black/65 border border-slate-800/90 flex items-center justify-between gap-2 text-[11px]">
+                  <span class="text-slate-200 truncate">+<b style="color:${sec.color}">${s.min}${s.min !== s.max ? `–${s.max}` : ''}${s.unit || ''}</b> ${s.label}</span>
+                  <span class="text-[9.5px] font-mono text-slate-500 shrink-0">${s.weight}w</span>
+                </div>`).join('')}
+              </div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+    </div>`;
+}
+
 export function setOutlawTab(tab: string) {
-  if (tab === 'sequence' || tab === 'hotstreak' || tab === 'vault') {
+  if (tab === 'sequence' || tab === 'vault') {
     activeTab = tab;
-    brickConfirmUid = null;
     feedbackBanner = null;
+    showSequenceIndex = false;
     renderOutlawModal();
   }
 }
 
 export function selectOutlawItem(uid: string) {
   selectedItemUid = uid || null;
-  brickConfirmUid = null;
   renderOutlawModal();
 }
 
@@ -66,8 +103,13 @@ export function toggleOutlawTokenBoost() {
   renderOutlawModal();
 }
 
-export function toggleOutlawDoubleDown() {
-  hsDoubleDown = !hsDoubleDown;
+export function toggleOutlawSequenceIndex() {
+  showSequenceIndex = !showSequenceIndex;
+  renderOutlawModal();
+}
+
+export function closeOutlawSequenceIndex() {
+  showSequenceIndex = false;
   renderOutlawModal();
 }
 
@@ -84,24 +126,10 @@ export function executeOutlawApplySequence() {
   renderOutlawModal();
 }
 
-export function executeOutlawHotStreakCurrency(betType: string) {
-  const bet = (betType === 'divine' || betType === 'exp_mod') ? betType : 'exalted';
-  const res = rollHotStreakCurrency(bet, hsDoubleDown);
-  feedbackBanner = { ok: !!res.won, msg: res.msg };
-  renderOutlawModal();
-}
-
-export function executeOutlawHotStreakGear() {
+export function executeOutlawRerollSequence() {
   if (!selectedItemUid) return;
-  const confirmed = brickConfirmUid === selectedItemUid;
-  const res = rollHotStreakGear(selectedItemUid, confirmed);
-  if (res.needsConfirm) {
-    brickConfirmUid = selectedItemUid;
-    feedbackBanner = { ok: false, msg: res.msg };
-  } else {
-    brickConfirmUid = null;
-    feedbackBanner = { ok: !!res.won, msg: res.msg };
-  }
+  const res = rerollSequenceValue(selectedItemUid);
+  feedbackBanner = { ok: res.ok, msg: res.msg };
   renderOutlawModal();
 }
 
@@ -133,7 +161,7 @@ export function renderOutlawModal() {
     }).join('');
   }
 
-  ['sequence', 'hotstreak', 'vault'].forEach(t => {
+  ['sequence', 'vault'].forEach(t => {
     const btn = document.getElementById(`outlawTabBtn-${t}`);
     if (btn) btn.className = `tl-tab ${activeTab === t ? 'tl-tab-active' : ''} rounded-lg px-4 py-1.5 text-xs font-bold tracking-wide`;
   });
@@ -145,21 +173,21 @@ export function renderOutlawModal() {
     ? `<div class="p-2.5 rounded-lg border text-xs font-bold mb-3 ${feedbackBanner.ok ? 'bg-emerald-950/60 border-emerald-400/60 text-emerald-200' : 'bg-rose-950/60 border-rose-400/60 text-rose-200'}">${feedbackBanner.msg}</div>`
     : '';
 
-  const lb = getLeagueBonuses();
-
   if (activeTab === 'sequence') {
     const allItems = collectAllPlayerItems().filter(x =>
-      isSequenceEligibleSlot(x.slot) && x.item.rarity !== 'unique' && !x.item.corrupted && !x.item.bricked
+      isSequenceEligibleSlot(x.slot) && x.item.rarity !== 'unique' && !x.item.corrupted && !x.item.bricked && !x.item.mirrored
     );
     if (!selectedItemUid || !allItems.some(x => x.item.uid === selectedItemUid)) {
       selectedItemUid = allItems[0]?.item.uid || null;
     }
     const sel = allItems.find(x => x.item.uid === selectedItemUid)?.item || null;
+    const selSeq = sel ? getInstalledSequence(sel) : null;
     const modChoices = ['base_mod', ...EXP_MOD_IDS];
     if (!modChoices.includes(selectedModCurId)) selectedModCurId = 'base_mod';
     const hasChip = (c[selectedModCurId] || 0) >= 1;
     const hasTok = !useTokenBoost || (c.tower_token || 0) >= 2;
     const canApply = !!(sel && hasChip && hasTok);
+    const canReroll = !!(sel && selSeq && (c.tower_coin || 0) >= 6);
 
     body.innerHTML = `${bannerHtml}
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
@@ -183,7 +211,10 @@ export function renderOutlawModal() {
           </div>
         </div>
         <div class="lg:col-span-6 space-y-3 bg-black/45 border border-amber-500/25 rounded-xl p-3.5">
-          <div class="text-xs font-bold text-amber-200 uppercase tracking-wider">2. Select Syndicate Sequence Module</div>
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-xs font-bold text-amber-200 uppercase tracking-wider">2. Select Syndicate Sequence Module</div>
+            <button data-action="outlaw-toggle-index" class="arpg-btn rounded px-2.5 py-0.5 text-[10.5px] font-bold text-sky-200 border-sky-400/50">📖 Index</button>
+          </div>
           <div class="grid grid-cols-1 gap-1.5">
             ${modChoices.map(cid => {
               const m = CURRENCIES[cid];
@@ -208,76 +239,17 @@ export function renderOutlawModal() {
             <div>Current: ${getSeqBadgeHtml(sel)}</div>
             <div class="text-[10px] text-slate-400">Replaces any existing Sequence. Does NOT corrupt the item.</div>
           </div>` : ''}
-          <button data-action="outlaw-apply-seq" ${canApply ? '' : 'disabled'} class="w-full arpg-btn rounded-lg py-2 text-xs font-bold tracking-wider uppercase border-amber-400/75 text-amber-200">
-            ⚡ Install Syndicate Sequence
-          </button>
-        </div>
-      </div>`;
-  } else if (activeTab === 'hotstreak') {
-    const bonusPct = Math.round((lb.outlawHotStreakChance || 0) * 100);
-    const curOdds = Math.min(75, 44 + (hsDoubleDown ? 5 : 0) + bonusPct);
-    const gearOdds = Math.min(76, 52 + bonusPct);
-    const allGear = collectAllPlayerItems().filter(x =>
-      x.item.rarity !== 'unique' && !x.item.corrupted && !x.item.bricked
-    );
-    if (!selectedItemUid || !allGear.some(x => x.item.uid === selectedItemUid)) {
-      selectedItemUid = allGear[0]?.item.uid || null;
-    }
-    const gSel = allGear.find(x => x.item.uid === selectedItemUid)?.item || null;
-    const isConfirming = !!(gSel && brickConfirmUid === gSel.uid);
-    const mult = hsDoubleDown ? 2 : 1;
-
-    body.innerHTML = `${bannerHtml}
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div class="bg-black/45 border border-amber-500/30 rounded-xl p-3.5 space-y-3">
-          <div class="flex items-center justify-between">
-            <div class="text-xs font-bold text-amber-200 uppercase tracking-wider">🔥 Currency Overclock</div>
-            <span class="text-[11px] font-mono text-emerald-300">Success Odds: ${curOdds}%</span>
-          </div>
-          <button data-action="outlaw-hs-double" class="w-full arpg-btn rounded px-3 py-1.5 text-xs font-bold ${hsDoubleDown ? 'border-rose-400 text-rose-200 bg-rose-950/50' : 'text-slate-300'}">
-            ${hsDoubleDown ? '☑ DOUBLE DOWN ACTIVE (2× Cost & Payout, +5% Odds)' : '☐ Enable Double Down (2× Wager & Jackpot)'}
-          </button>
-          <div class="space-y-2">
-            ${[
-              { id:'exalted', label:'♦️ Exalted Orb Overclock', cost: 4 * mult, reward:`${2 * mult}× Exalted Orbs` },
-              { id:'exp_mod', label:'🔮 Experimental R&D Mod Overclock', cost: 5 * mult, reward:`${hsDoubleDown ? 3 : 2}× Experimental Mod` },
-              { id:'divine',  label:'✦ Divine Orb Overclock', cost: 8 * mult, reward:`${hsDoubleDown ? 3 : 2}× Divine Orbs` }
-            ].map(o => {
-              const can = (c.tower_coin || 0) >= o.cost;
-              return `<div class="p-2.5 rounded-lg bg-black/60 border border-slate-800 flex items-center justify-between gap-2">
-                <div>
-                  <div class="text-xs font-bold text-amber-100">${o.label}</div>
-                  <div class="text-[10.5px] text-slate-400">Win: <b class="text-emerald-300">${o.reward}</b> • Fail: Salvage TOWER Tokens</div>
-                </div>
-                <button data-action="outlaw-hs-cur" data-id="${o.id}" ${can ? '' : 'disabled'} class="arpg-btn rounded px-3 py-1.5 text-xs font-bold text-amber-300 shrink-0">
-                  Wager ${o.cost} 🪙
-                </button>
-              </div>`;
-            }).join('')}
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button data-action="outlaw-apply-seq" ${canApply ? '' : 'disabled'} class="arpg-btn rounded-lg py-2 text-xs font-bold tracking-wider uppercase border-amber-400/75 text-amber-200">
+              ⚡ Install Sequence
+            </button>
+            <button data-action="outlaw-reroll-seq" ${canReroll ? '' : 'disabled'} class="arpg-btn rounded-lg py-2 text-xs font-bold tracking-wider uppercase border-sky-400/60 text-sky-200">
+              🪙 Reroll Values (6 🪙)
+            </button>
           </div>
         </div>
-
-        <div class="bg-black/45 border border-rose-500/35 rounded-xl p-3.5 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <div class="text-xs font-bold text-rose-300 uppercase tracking-wider">⚡ Gear Overclock (6 🪙)</div>
-            <span class="text-[11px] font-mono text-amber-300">Win ${gearOdds}% / Brick ${100 - gearOdds}%</span>
-          </div>
-          <p class="text-[11px] text-slate-400">Overclocks a non-Unique uncorrupted item (+22–38% affix boost &amp; +1 Tier, locks item) — OR <b class="text-rose-400">BRICKS</b> it permanently on overheat!</p>
-          <div class="space-y-1 max-h-48 overflow-y-auto pr-1">
-            ${allGear.length ? allGear.map(x => {
-              const it = x.item;
-              const isSel = it.uid === selectedItemUid;
-              return `<button data-action="outlaw-pick-item" data-id="${it.uid}" class="w-full text-left p-1.5 rounded border flex items-center justify-between gap-2 ${isSel ? 'bg-rose-950/45 border-rose-400' : 'bg-black/55 border-slate-800'}">
-                <span class="text-xs font-bold truncate rarity-${it.rarity}">${it.name}</span>
-                <span class="text-[9.5px] font-mono text-slate-400 shrink-0">${x.sourceLabel}</span>
-              </button>`;
-            }).join('') : '<div class="text-xs text-slate-500 p-3">No eligible uncorrupted gear.</div>'}
-          </div>
-          <button data-action="outlaw-hs-gear" ${gSel && (c.tower_coin || 0) >= 6 ? '' : 'disabled'} class="w-full arpg-btn rounded-lg py-2 text-xs font-bold uppercase ${isConfirming ? 'border-rose-400 bg-rose-950/70 text-rose-200 animate-pulse' : 'border-amber-400/75 text-amber-200'}">
-            ${isConfirming ? `⚠️ CLICK TO CONFIRM OVERCLOCK (${gSel?.name})` : `🔥 Overclock Gear (6 🪙)`}
-          </button>
-        </div>
-      </div>`;
+      </div>
+      ${renderSequenceIndexOverlayHtml()}`;
   } else {
     const canBreach = (c.vault_keycard || 0) >= 1;
     body.innerHTML = `${bannerHtml}
@@ -285,7 +257,7 @@ export function renderOutlawModal() {
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 class="font-arpg text-base font-bold text-amber-300">🏦 TOWER Co. Central Vault (5-Chamber Subrealm)</h3>
-            <p class="text-xs text-slate-300 mt-0.5">Spend 1× 🪪 Vault Keycard to raid 5 heavily guarded Syndicate chambers ending with Director Thorne. Clearing a tier unlocks the next (up to Vault Tier 5).</p>
+            <p class="text-xs text-slate-300 mt-0.5">Spend 1× 🪪 Vault Keycard to raid 5 heavily guarded Syndicate chambers ending with Director Thorne. Vault Keycards never drop inside the Vault.</p>
           </div>
           <div class="text-right">
             <div class="text-[10px] text-slate-400 uppercase">Vault Keycards</div>
@@ -303,11 +275,11 @@ export function renderOutlawModal() {
           }).join('')}
         </div>
         <div class="p-3 rounded-lg bg-amber-950/20 border border-amber-500/25 text-xs text-slate-300 flex flex-wrap justify-between gap-2">
-          <span>• 4 Vault Contraband Safes guaranteed + Boss Director Hoard</span>
-          <span>• Guaranteed 2× Experimental R&amp;D Mods &amp; High T0 Unique odds</span>
+          <span>• 5 Vault Contraband Safes + Director Thorne Hoard</span>
+          <span>• Guaranteed Experimental R&amp;D Mod &amp; High T0 Unique odds</span>
         </div>
         <button data-action="outlaw-vault-enter" ${canBreach ? '' : 'disabled'} class="w-full arpg-btn rounded-lg py-2.5 text-sm font-bold tracking-wider uppercase border-amber-400 text-amber-200">
-          ${canBreach ? `🏦 BREACH CENTRAL VAULT TIER ${selectedVaultTier} (1× 🪪)` : '🪪 Requires 1× Vault Keycard (Drop from Carjack Enforcers/Chests)'}
+          ${canBreach ? `🏦 BREACH CENTRAL VAULT TIER ${selectedVaultTier} (1× 🪪)` : '🪪 Requires 1× Vault Keycard (Rare Drop from Map Carjacks)'}
         </button>
       </div>`;
   }

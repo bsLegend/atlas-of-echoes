@@ -275,7 +275,6 @@ export function update(dt) {
     } else if (pr.type==='vault_chest' && !pr.opened && Math.hypot(pr.x-p.x, pr.y-p.y) < 52) {
       openVaultChamberChest(pr);
     }
-    }
   });
 
   if (runtime.mode === 'map') {

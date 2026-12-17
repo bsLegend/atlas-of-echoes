@@ -55,6 +55,7 @@ export function enterHideout() {
     { type:'vendor',        x:cx-220, y:cy-25,  label:'Vendor Shop [V]' },
     { type:'well_of_souls',   x:cx-220, y:cy+120, label:'Well of Souls [Desecrate]' },
     { type:'expedition_camp', x:cx+220, y:cy+120, label:'Kalguuran Camp [X]' },
+    { type:'realm_altar',     x:cx,     y:cy+185, label:'Realm Altar [O]' },
     { type:'dummy',           x:cx+220, y:cy-25,  label:'Target Dummy', hitShake:0 },
     { type:'brazier',    x:cx-125, y:cy-155, seed:11, color:'#f59e0b' },
     { type:'brazier',    x:cx+125, y:cy-155, seed:23, color:'#f59e0b' },
@@ -82,6 +83,7 @@ export function enterHideout() {
   runtime.inAbyssDepths = false;
   runtime.savedParentMap = null;
   runtime.depthsState = null;
+  runtime.bossRealm = null;
   runtime.mapCorrupted = false;
   runtime.mapVaalImplicit = null;
   runtime.mapRarity = 'normal';
@@ -123,6 +125,7 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
   runtime.inAbyssDepths = false;
   runtime.savedParentMap = null;
   runtime.depthsState = null;
+  runtime.bossRealm = null;
   runtime.mode = 'map';
   runtime.biome = biome;
   runtime.mapTier = tier;

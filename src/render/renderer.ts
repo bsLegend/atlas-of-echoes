@@ -123,6 +123,19 @@ export function render() {
           drawWorldLabel(s.x, s.y, `${cm.icon} ${cm.name} (Click)`, cm.color);
         }
       });
+    } else if (runtime.bossRealm) {
+      const rCol = runtime.bossRealm.color || '#c084fc';
+      [runtime.bossRealm.entrancePortal, runtime.bossRealm.exitPortal].filter(Boolean).forEach(pt => {
+        const s = worldToScreen(pt.x, pt.y, 52);
+        drawWorldLabel(s.x, s.y, '🌀 Return to Hideout ([F] / [T])', rCol);
+      });
+      runtime.props.forEach(pr => {
+        if (pr.type === 'realm_chest' && !pr.opened) {
+          const isBreach = pr.realmId === 'breach';
+          const s = worldToScreen(pr.x, pr.y, 44);
+          drawWorldLabel(s.x, s.y, isBreach ? '🟣 Clasped Hand Hoard (Click)' : '⚔️ Eternal War Hoard (Click)', isBreach ? '#c084fc' : '#f59e0b');
+        }
+      });
     }
     const overlayCull = Math.max(950, Math.round(980 / (runtime.cam.zoom || 1)));
     const overlayCullSq = overlayCull * overlayCull;
@@ -439,6 +452,17 @@ export function render() {
       ctx.restore();
       drawWorldLabel(pt.x, pt.y - 42, '🌀 Return to Map ([F] / [T])', '#7dd3fc');
     });
+  } else if (runtime.bossRealm) {
+    const rCol = runtime.bossRealm.color || '#c084fc';
+    [runtime.bossRealm.entrancePortal, runtime.bossRealm.exitPortal].filter(Boolean).forEach(pt => {
+      ctx.drawImage(SpriteBank.getGlow(rCol, 0.65, 144), pt.x-72, pt.y-72);
+      ctx.save(); ctx.translate(pt.x, pt.y);
+      ctx.rotate(t * 2.2);
+      ctx.strokeStyle = rCol; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0, 0, 28, 0, Math.PI*1.5); ctx.stroke();
+      ctx.restore();
+      drawWorldLabel(pt.x, pt.y - 42, '🌀 Return to Hideout ([F] / [T])', rCol);
+    });
   }
 
   if (runtime.portalPos) {
@@ -488,6 +512,22 @@ export function render() {
       const sp = SpriteBank.getProp('expedition_camp');
       ctx.drawImage(sp, pr.x-sp.width/2, pr.y-sp.height/2);
       drawWorldLabel(pr.x, pr.y-48, pr.label, '#38bdf8');
+    } else if (pr.type === 'realm_altar') {
+      ctx.drawImage(SpriteBank.getGlow('#c084fc', 0.40, 144), pr.x-72, pr.y-72);
+      const sp = SpriteBank.getProp('realm_altar');
+      ctx.drawImage(sp, pr.x-sp.width/2, pr.y-sp.height/2);
+      ctx.save(); ctx.translate(pr.x, pr.y - 8); ctx.rotate(t * 1.3);
+      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, 24, 0, Math.PI * 1.3); ctx.stroke();
+      ctx.restore();
+      drawWorldLabel(pr.x, pr.y-52, pr.label, '#e879f9');
+    } else if (pr.type === 'realm_chest') {
+      const isBreach = pr.realmId === 'breach';
+      const col = isBreach ? '#c084fc' : '#f59e0b';
+      if (!pr.opened) ctx.drawImage(SpriteBank.getGlow(col, 0.45, 110), pr.x-55, pr.y-55);
+      const sp = SpriteBank.getProp(pr.opened ? 'chest_open' : 'realm_chest', pr.realmId);
+      ctx.drawImage(sp, pr.x-sp.width/2, pr.y-sp.height/2);
+      if (!pr.opened) drawWorldLabel(pr.x, pr.y-36, isBreach ? '🟣 Clasped Hand Hoard' : '⚔️ Eternal War Hoard', col);
     } else if (pr.type === 'abyss_chest') {
       const cm = (pr.chestType && ABYSS_CHEST_TYPES[pr.chestType]) || ABYSS_CHEST_TYPES.trove;
       if (!pr.opened) ctx.drawImage(SpriteBank.getGlow(cm.color, 0.45, 110), pr.x-55, pr.y-55);

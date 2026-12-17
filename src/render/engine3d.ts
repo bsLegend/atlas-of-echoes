@@ -396,7 +396,7 @@ export const Engine3D = {
     const isHideout = runtime.mode === 'hideout';
     const bId = isHideout ? 'hideout' : (runtime.biome?.id || 'crypt');
     const accent = isHideout ? '#38bdf8' : (runtime.biome?.accent || '#38bdf8');
-    const fogCol = isHideout ? '#0b101b' : (bId === 'foundry' ? '#170c09' : bId === 'tundra' ? '#09131d' : bId === 'marsh' ? '#08140c' : bId === 'citadel' ? '#150812' : '#090b12');
+    const fogCol = isHideout ? '#0b101b' : (bId === 'breach_domain' ? '#13071d' : bId === 'legion_domain' ? '#191107' : bId === 'foundry' ? '#170c09' : bId === 'tundra' ? '#09131d' : bId === 'marsh' ? '#08140c' : bId === 'citadel' ? '#150812' : '#090b12');
     this.scene.background = new THREE.Color(fogCol);
     this.scene.fog = new THREE.FogExp2(fogCol, isHideout ? 0.00042 : 0.00058);
 
@@ -471,6 +471,30 @@ export const Engine3D = {
         const lantern = new THREE.Mesh(new THREE.OctahedronGeometry(8, 0), new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#0ea5e9', emissiveIntensity: 1.1 }));
         lantern.position.set(12, 28, 0); grp.add(lantern);
         this.propObjs.push({ pr, grp, spin: lantern });
+      } else if (pr.type === 'realm_altar') {
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(28, 36, 16, 14), new THREE.MeshStandardMaterial({ color: '#1e1b4b', metalness: 0.7, roughness: 0.3 }));
+        base.position.y = 8; base.castShadow = true; grp.add(base);
+        const ring1 = new THREE.Mesh(new THREE.TorusGeometry(24, 2.5, 8, 24), new THREE.MeshStandardMaterial({ color: '#c084fc', emissive: '#9333ea', emissiveIntensity: 1.0 }));
+        ring1.position.y = 28; grp.add(ring1);
+        const ring2 = new THREE.Mesh(new THREE.TorusGeometry(17, 2.2, 8, 24), new THREE.MeshStandardMaterial({ color: '#f59e0b', emissive: '#d97706', emissiveIntensity: 1.0 }));
+        ring2.position.y = 32; grp.add(ring2);
+        const core = new THREE.Mesh(new THREE.OctahedronGeometry(8, 0), new THREE.MeshStandardMaterial({ color: '#e879f9', emissive: '#fbbf24', emissiveIntensity: 0.9 }));
+        core.position.y = 34; grp.add(core);
+        this.propObjs.push({ pr, grp, spin: ring1, spin2: ring2 });
+      } else if (pr.type === 'realm_chest') {
+        const isBreach = pr.realmId === 'breach';
+        const box = new THREE.Mesh(
+          new THREE.BoxGeometry(26, 18, 20),
+          new THREE.MeshStandardMaterial({
+            color: isBreach ? '#581c87' : '#78350f',
+            emissive: isBreach ? '#a855f7' : '#f59e0b',
+            emissiveIntensity: 0.55,
+            metalness: 0.6,
+            roughness: 0.3
+          })
+        );
+        box.position.y = 9; box.castShadow = true; grp.add(box);
+        this.propObjs.push({ pr, grp, box });
       } else if (pr.type === 'abyss_chest') {
         const box = new THREE.Mesh(new THREE.BoxGeometry(24, 16, 18), new THREE.MeshStandardMaterial({ color: '#14532d', emissive: '#166534', emissiveIntensity: 0.45, metalness: 0.55, roughness: 0.35 }));
         box.position.y = 8; box.castShadow = true; grp.add(box);
@@ -766,7 +790,7 @@ export const Engine3D = {
       if (po.spin) po.spin.rotation.y = t * 1.8;
       if (po.spin2) po.spin2.rotation.z = -t * 2.4;
       if (po.pr.type === 'shrine' && po.crystal) po.crystal.visible = !po.pr.used;
-      if ((po.pr.type === 'chest' || po.pr.type === 'abyss_chest') && po.box) po.box.scale.y = po.pr.opened ? 0.55 : 1.0;
+      if ((po.pr.type === 'chest' || po.pr.type === 'abyss_chest' || po.pr.type === 'realm_chest') && po.box) po.box.scale.y = po.pr.opened ? 0.55 : 1.0;
     });
 
     // Enemies (with facing, stride/wing/halo animation & status glows)
@@ -1303,7 +1327,7 @@ export const Engine3D = {
       });
     }
 
-    // Abyssal Depths Subrealm Return-to-Map Portals
+    // Abyssal Depths / Boss Realm Return Portals
     if (runtime.inAbyssDepths && runtime.depthsState) {
       [runtime.depthsState.entrancePortal, runtime.depthsState.exitPortal].filter(Boolean).forEach(pt => {
         if (Math.hypot(pt.x - p.x, pt.y - p.y) > cullR + 150) return;
@@ -1320,6 +1344,24 @@ export const Engine3D = {
         pBeam.scale.set(1.4, 175, 1.4);
         pBeam.position.set(pt.x, 87, pt.y);
         pBeam.material.color.set('#38bdf8');
+      });
+    } else if (runtime.bossRealm) {
+      const rCol = runtime.bossRealm.color || '#c084fc';
+      [runtime.bossRealm.entrancePortal, runtime.bossRealm.exitPortal].filter(Boolean).forEach(pt => {
+        if (Math.hypot(pt.x - p.x, pt.y - p.y) > cullR + 150) return;
+        const pulse = 1 + Math.sin(t * 4.8) * 0.12;
+        placeDisc(pt.x, 2.2, pt.y, 42 * pulse, rCol, 0.42);
+        placeRing(pt.x, 2.8, pt.y, 46 * pulse, rCol, 0.96);
+        const crM = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(crystalGeo, new THREE.MeshBasicMaterial({ color: rCol })));
+        crM.geometry = crystalGeo;
+        crM.rotation.set(0, -t * 2.2, 0);
+        crM.scale.set(1.2, 2.0, 1.2);
+        crM.position.set(pt.x, 30 + Math.sin(t * 3.5) * 4, pt.y);
+        crM.material.color.set(rCol);
+        const pBeam = this._ensurePoolMesh(this.beamMeshes, bCursor++, () => new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: rCol, transparent: true, opacity: 0.52, side: THREE.DoubleSide })));
+        pBeam.scale.set(1.4, 175, 1.4);
+        pBeam.position.set(pt.x, 87, pt.y);
+        pBeam.material.color.set(rCol);
       });
     }
 

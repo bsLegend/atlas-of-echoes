@@ -87,7 +87,7 @@ export function renderStatsModal() {
   if (titleEl) titleEl.innerHTML = `📊 CHARACTER SHEET <span class="text-sm font-sans font-semibold ml-1" style="color:${cls.color}">${cls.icon} ${statsEscHtml(cls.name)}</span>`;
   if (metaEl) {
     const xpPct = state.nextXp > 0 ? Math.min(100, Math.round(((state.xp || 0) / state.nextXp) * 100)) : 100;
-    const zoneLabel = runtime.mode === 'map' ? `${runtime.inAbyssDepths ? 'Abyssal Depths' : (runtime.biome?.name || 'Map')} (T${runtime.mapTier || 1} • Monster Lv.${refLvl})` : 'Sanctuary Hideout';
+    const zoneLabel = runtime.mode === 'map' ? `${runtime.inAbyssDepths ? 'Abyssal Depths' : runtime.bossRealm ? runtime.bossRealm.name : (runtime.biome?.name || 'Map')} (T${runtime.mapTier || 1} • Monster Lv.${refLvl})` : 'Sanctuary Hideout';
     metaEl.textContent = `Level ${state.level} (${xpPct}% XP) • ${zoneLabel} • ${state.allocatedNodes?.length || 0} Passives`;
   }
 

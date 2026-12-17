@@ -175,6 +175,13 @@ export function renderMinimap() {
       miniCtx.fillStyle = '#22d3ee';
       miniCtx.fillRect(mx-2.5, my-2.5, 5, 5);
     });
+  } else if (runtime.bossRealm) {
+    [runtime.bossRealm.entrancePortal, runtime.bossRealm.exitPortal].filter(Boolean).forEach(pt => {
+      const mx = toMx(pt.x), my = toMy(pt.y);
+      if (!inBounds(mx, my)) return;
+      miniCtx.fillStyle = runtime.bossRealm.color || '#c084fc';
+      miniCtx.fillRect(mx-2.5, my-2.5, 5, 5);
+    });
   }
   miniCtx.fillStyle = '#38bdf8';
   miniCtx.fillRect(toMx(runtime.player.x)-2, toMy(runtime.player.y)-2, 4, 4);
@@ -272,6 +279,11 @@ export function renderTabOverlay() {
   if (runtime.inAbyssDepths && runtime.depthsState) {
     ctx.font = '13px Inter'; ctx.textAlign = 'center';
     [runtime.depthsState.entrancePortal, runtime.depthsState.exitPortal].filter(Boolean).forEach(pt => {
+      ctx.fillText('🌀', ox+(pt.x/TILE_SIZE)*sc, oy+(pt.y/TILE_SIZE)*sc+4);
+    });
+  } else if (runtime.bossRealm) {
+    ctx.font = '13px Inter'; ctx.textAlign = 'center';
+    [runtime.bossRealm.entrancePortal, runtime.bossRealm.exitPortal].filter(Boolean).forEach(pt => {
       ctx.fillText('🌀', ox+(pt.x/TILE_SIZE)*sc, oy+(pt.y/TILE_SIZE)*sc+4);
     });
   }

@@ -12,6 +12,8 @@ import { applyDamage, castDash, castSkill, computeEnemyHitBonus, damagePlayer, e
 
 import { openAbyssalChamberChest } from './leagues/abyss';
 
+import { openRealmChest } from './leagues/bossRealms';
+
 import { updateLeagues } from './leagues/updateLeagues';
 
 import { dropLootAt } from './loot';
@@ -240,6 +242,8 @@ export function update(dt) {
       }
     } else if (pr.type==='abyss_chest' && !pr.opened && Math.hypot(pr.x-p.x, pr.y-p.y) < 50) {
       openAbyssalChamberChest(pr);
+    } else if (pr.type==='realm_chest' && !pr.opened && Math.hypot(pr.x-p.x, pr.y-p.y) < 50) {
+      openRealmChest(pr);
     }
   });
 

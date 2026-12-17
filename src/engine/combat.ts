@@ -968,7 +968,7 @@ export function killEnemy(e) {
   }
 
   spawnParticles(e.x, e.y, e.isBoss ? '#facc15' : '#f97316', e.isBoss ? 28 : 8);
-  if (e.isBoss && !runtime.inAbyssDepths) {
+  if (e.isBoss && !runtime.inAbyssDepths && !runtime.bossRealm) {
     runtime.cam.shake = 14;
     if (runtime.mapTier >= state.maxTierUnlocked && state.maxTierUnlocked < 16) {
       state.maxTierUnlocked++;
@@ -996,6 +996,9 @@ export function killEnemy(e) {
   if (runtime.inAbyssDepths && runtime.depthsState) {
     activePets = runtime.depthsState.blessedPets || [];
     dropMult = runtime.depthsState.dropMult || 1;
+  } else if (runtime.bossRealm) {
+    activePets = runtime.bossRealm.blessedPets || [];
+    dropMult = runtime.bossRealm.dropMult || 1;
   } else if (e.isBreach && e.breachId) {
     const brObj = runtime.leagues?.breaches?.find(b => b.id === e.breachId);
     activePets = brObj?.blessedPets || [];
@@ -1025,7 +1028,7 @@ export function killEnemy(e) {
   const lb = typeof getLeagueBonuses === 'function' ? getLeagueBonuses(activePets) : {};
   const pb = typeof getPetBonuses === 'function' ? getPetBonuses({ petIds: activePets }) : {};
   if (state.level < MAX_PLAYER_LEVEL) {
-    const { effMlvl } = getEffectiveXpMonsterLevel(state.level, runtime.mapTier || 1, !!runtime.inAbyssDepths);
+    const { effMlvl } = getEffectiveXpMonsterLevel(state.level, runtime.mapTier || 1, !!(runtime.inAbyssDepths || runtime.bossRealm));
     const xpMult = calcPoeXpMultiplier(state.level, effMlvl);
     const rarMult = e.isBoss ? 22 : e.isLeagueBoss ? 12 : e.rarity === 'rare' ? 4.5 : e.rarity === 'magic' ? 2.2 : 1.0;
     let rawXp = getMonsterBaseXp(effMlvl) * rarMult;
@@ -1055,7 +1058,7 @@ export function killEnemy(e) {
   for (let i=0; i<rolls; i++) {
     dropLootAt(e.x, e.y, (e.isBoss ? 2.0 : e.isLeagueBoss ? 1.8 : e.rarity==='rare' ? 1.35 : 1) * iirMult * bossUniqBonus, { source: dropSource, rarity: e.rarity, tierBoost, petIds: activePets, dropMult });
   }
-  if (runtime.mode === 'map' && !runtime.inAbyssDepths && e.rarity === 'rare' && (runtime.mapStats?.rareCorruptUniqChance || 0) > 0 && Math.random() < runtime.mapStats.rareCorruptUniqChance) {
+  if (runtime.mode === 'map' && !runtime.inAbyssDepths && !runtime.bossRealm && e.rarity === 'rare' && (runtime.mapStats?.rareCorruptUniqChance || 0) > 0 && Math.random() < runtime.mapStats.rareCorruptUniqChance) {
     const baseCorruptUniq = makeItem(null, 'unique', runtime.monsterLevel, tierBoost);
     baseCorruptUniq.corrupted = true;
     if (Math.random() < 0.45) {
@@ -1195,6 +1198,8 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
   if (p.hp <= 0) {
     const wasInMap = runtime.mode === 'map';
     const wasInDepths = !!runtime.inAbyssDepths;
+    const wasInBossRealm = !!runtime.bossRealm;
+    const bossRealmName = runtime.bossRealm?.name || 'Boss Realm';
     const lossPct = getDeathXpLossPct(state.level);
     let xpLossTag = '';
     let lostXp = 0;
@@ -1226,10 +1231,11 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
         total5s, hp5s, es5s, mp5s, byType,
         hitCount5s: winEvents.length,
         events: winEvents.slice(-12).reverse().map(ev => ({ ...ev, ago: Math.max(0, now - ev.t) })),
-        zone: wasInDepths ? 'Abyssal Depths' : (runtime.biome?.name || 'Atlas Map'),
+        zone: wasInDepths ? 'Abyssal Depths' : wasInBossRealm ? bossRealmName : (runtime.biome?.name || 'Atlas Map'),
         mapTier: runtime.mapTier || 1,
         monsterLevel: runtime.monsterLevel || state.level,
         inAbyssDepths: wasInDepths,
+        inBossRealm: wasInBossRealm,
         xpLost: lostXp,
         xpLossPct: lossPct,
         playerMaxHp: Math.round(p.maxHp || 0),
@@ -1245,6 +1251,8 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
         parentAb.state = 'done';
       }
       showLootBanner(`💀 SLAIN IN ABYSSAL DEPTHS${xpLossTag} — PORTAL SEALED!`, 'text-red-400');
+    } else if (wasInBossRealm) {
+      showLootBanner(`💀 SLAIN IN ${bossRealmName.toUpperCase()}${xpLossTag} — PORTAL CLOSED!`, 'text-red-400');
     } else {
       showLootBanner(`💀 YOU DIED${xpLossTag} — RETURNING TO HIDEOUT`, 'text-red-400');
     }

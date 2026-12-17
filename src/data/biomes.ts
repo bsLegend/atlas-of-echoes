@@ -7,3 +7,24 @@ export const BIOMES: BiomeDef[] = [
   { id:'marsh',    name:'Plague Marsh',    boss:'Xylar, Plague Weaver',     floor:['#152118','#1b2a1f','#111c14'], wall:'#2c4430', accent:'#4ade80', mobs:['stalker','juggernaut','archer','bats'] },
   { id:'citadel',  name:'Astral Citadel',  boss:'Aurelion, Void Architect', floor:['#21131b','#2a1721','#1a0f15'], wall:'#4b2436', accent:'#f43f5e', mobs:['weaver','cultist','juggernaut','revenant'] }
 ];
+
+export const REALM_BIOMES: Record<'breach' | 'legion', BiomeDef> = {
+  breach: {
+    id: 'breach_domain',
+    name: "Chayula's Rift Domain",
+    boss: 'Chayula, Who Dreamt',
+    floor: ['#1b0e26', '#241333', '#13091c'],
+    wall: '#4d1f73',
+    accent: '#c084fc',
+    mobs: ['weaver', 'stalker', 'cultist', 'bats']
+  },
+  legion: {
+    id: 'legion_domain',
+    name: 'Domain of Timeless Conflict',
+    boss: 'General Marceus, Eternal Lioneye',
+    floor: ['#261d12', '#302416', '#1c150c'],
+    wall: '#6e4e1f',
+    accent: '#f59e0b',
+    mobs: ['vanguard', 'archer', 'juggernaut', 'golem']
+  }
+};

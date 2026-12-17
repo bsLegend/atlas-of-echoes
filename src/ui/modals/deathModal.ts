@@ -15,7 +15,7 @@ export function renderDeathModal() {
     return;
   }
   const xpTag = s.xpLossPct > 0 ? ` • <span class="text-rose-400 font-semibold">-${Math.round(s.xpLossPct * 100)}% XP (-${s.xpLost})</span>` : '';
-  const depthsTag = s.inAbyssDepths ? ' • <span class="text-emerald-300 font-semibold">Abyssal Portal Sealed</span>' : '';
+  const depthsTag = s.inAbyssDepths ? ' • <span class="text-emerald-300 font-semibold">Abyssal Portal Sealed</span>' : s.inBossRealm ? ' • <span class="text-purple-300 font-semibold">Realm Portal Closed</span>' : '';
   if (metaEl) {
     metaEl.innerHTML = `${s.zone} (T${s.mapTier} • Monster Lv.${s.monsterLevel})${xpTag}${depthsTag}`;
   }

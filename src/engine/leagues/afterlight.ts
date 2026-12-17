@@ -1,6 +1,6 @@
 import { CURRENCIES } from '../../data/currencies';
 
-import { AFTERLIGHT_AURA_RADIUS, AFTERLIGHT_COFFIN_TYPES } from '../../data/leagues';
+import { AFTERLIGHT_COFFIN_TYPES } from '../../data/leagues';
 
 import { awardLeaguePoint, getLeagueBonuses, recordLeagueQuestProgress, spawnLeagueMob } from './shared';
 
@@ -93,7 +93,7 @@ export function createAfterlightProcession(id, sx, sy, lb: Record<string, any> =
     id, x: sx, y: sy, curX: sx, curY: sy,
     pts, segIdx: 0, segT: 0, progress: 0,
     coffinType, state: 'dormant', // dormant -> escort -> finale -> reward -> done
-    timer: dur, maxTimer: dur, auraR: AFTERLIGHT_AURA_RADIUS, inAura: false,
+    timer: dur, maxTimer: dur, auraR: 700, inAura: false,
     wave: 0, waveCd: 0.4, purgeCount: 0,
     anomalyDone: false, secondEventDone: false, bossSpawned: false,
     reliquary: null, blessedPets: [], dropMult: 1
@@ -183,7 +183,7 @@ export function spawnAfterlightWave(al, isAnomaly = false, opts: Record<string, 
   const rareSlots = isAnomaly ? anomRares : normalRares;
   const magicEnd = goldCount + rareSlots + Math.max(2, Math.round(cnt * 0.24));
   const anomalyTag = Math.random() < 0.5 ? 'Fissuring Executioner' : 'Vigil Flayer';
-  const maxSpawnR = Math.max(360, (al.auraR || AFTERLIGHT_AURA_RADIUS) - 60);
+  const maxSpawnR = Math.max(360, (al.auraR || 700) - 60);
   let spawnedGoldens = 0;
 
   for (let i = 0; i < cnt; i++) {

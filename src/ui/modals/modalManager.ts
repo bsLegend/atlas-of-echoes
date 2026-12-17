@@ -18,6 +18,8 @@ import { renderInvModal } from './invModal';
 
 import { renderMapModal } from './mapModal';
 
+import { renderRealmsModal } from './realmsModal';
+
 import { renderRitualModal } from './ritualModal';
 
 import { closeGemSelectMenu, renderSkillsModal } from './skillsModal';
@@ -56,6 +58,7 @@ export function openModal(id) {
   if (id === 'atlas') openAtlasModal();
   if (id === 'ritual') renderRitualModal();
   if (id === 'expedition') renderExpeditionModal();
+  if (id === 'realms') renderRealmsModal();
   if (id === 'gacha') renderGachaModal();
   if (id === 'death') renderDeathModal();
   if (id === 'stats') renderStatsModal();

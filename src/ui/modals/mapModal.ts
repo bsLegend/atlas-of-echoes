@@ -6,7 +6,7 @@ import { CURRENCIES } from '../../data/currencies';
 
 import { MAP_MOD_POOL, MAP_VAAL_IMPLICITS, computeMapTotals } from '../../data/mapMods';
 
-import { generateEndgameMap } from '../../engine/mapGen';
+import { generateEndgameMap, getTargetMonsters } from '../../engine/mapGen';
 
 import { audio } from '../../render/audio';
 
@@ -41,7 +41,7 @@ export function renderMapModal() {
   const xpEffPct = state.level >= MAX_PLAYER_LEVEL ? 0 : Math.round(calcPoeXpMultiplier(state.level, effMlvl) * 100);
   const deathLossPct = Math.round(getDeathXpLossPct(state.level) * 100);
   const xpEffCls = state.level >= MAX_PLAYER_LEVEL ? 'text-amber-300' : xpEffPct >= 95 ? 'text-emerald-300' : xpEffPct >= 50 ? 'text-amber-300' : 'text-rose-300';
-  document.getElementById('mapMobEst').innerHTML = `Lv.${mlvl} • ~${Math.min(850, Math.round(450*(1+(cm.tier-1)*0.05+totals.pack/100)))} Mobs • <span class="${xpEffCls}">XP Eff: ${state.level>=MAX_PLAYER_LEVEL?'MAX':xpEffPct+'%'}</span> <span class="text-slate-400">(Area ${areaLvl}, Death -${deathLossPct}%)</span>`;
+  document.getElementById('mapMobEst').innerHTML = `Lv.${mlvl} • ~${getTargetMonsters(cm.tier, totals.pack)} Mobs • <span class="${xpEffCls}">XP Eff: ${state.level>=MAX_PLAYER_LEVEL?'MAX':xpEffPct+'%'}</span> <span class="text-slate-400">(Area ${areaLvl}, Death -${deathLossPct}%)</span>`;
   document.getElementById('mapTotalsLine').textContent = `IIQ: +${totals.iiq}% • IIR: +${totals.iir}% • Pack Size: +${totals.pack}%` +
     (totals.rareCorruptUniqChance > 0 ? ` • Rare Corrupted Uniques: ${Math.round(totals.rareCorruptUniqChance*100)}%` : '');
   const rb = document.getElementById('mapRarityBadge');

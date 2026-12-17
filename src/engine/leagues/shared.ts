@@ -24,7 +24,7 @@ import { audio } from '../../render/audio';
 
 import { makeItem } from '../../state/items';
 
-import { reconcileAtlasPoints, saveGame } from '../../state/save';
+import { getActiveAtlasNodes, reconcileAtlasPoints, saveGame } from '../../state/save';
 
 import { createDefaultLeagueStats, runtime, state } from '../../state/store';
 
@@ -32,7 +32,7 @@ import { recordDropFeed, showLootBanner, triggerDivineAlert, updateHUD } from '.
 
 
 
-export function getLeagueBonuses(activePetIds: any = null): Record<string, any> {
+export function getLeagueBonuses(activePetIds: any = null, overrideAtlasNodes: string[] | null = null): Record<string, any> {
   const b: Record<string, any> = {
     atlasIiq:0, atlasIir:0,
     breachChance:0, abyssChance:0, ritualChance:0, legionChance:0, expeditionChance:0, afterlightChance:0,
@@ -56,7 +56,7 @@ export function getLeagueBonuses(activePetIds: any = null): Record<string, any> 
     afterlightRolls:0, afterlightTierBoost:0, extraAfterlights:0,
     afterlightBoss:false, afterlightTrueForm:0, afterlightReliquaryUpgrade:false, afterlightDoubleGolden:false
   };
-  const alloc = Array.isArray(state?.atlasNodes) ? state.atlasNodes : [];
+  const alloc = Array.isArray(overrideAtlasNodes) ? overrideAtlasNodes : getActiveAtlasNodes(state);
   alloc.forEach(nid => {
     const n = ATLAS_NODE_MAP[nid];
     if (!n || !n.mod) return;
@@ -144,6 +144,8 @@ export function recordAtlasMapCompletion({ tier = 1, biomeId = 'crypt', rarity =
     if (state.completedAtlasQuests.includes(q.id)) return;
     if (q.kind === 'all_biomes_t16') {
       state.atlasQuestProgress[q.id] = state.atlasT16Biomes.length;
+    } else if (q.kind === 'total_maps') {
+      state.atlasQuestProgress[q.id] = state.atlasMapsCompleted || 0;
     } else {
       const reqRank = RARITY_ORDER_MAP[q.minRarity || 'normal'] ?? 0;
       const tierOk = t >= (q.minTier || 1);

@@ -1,3 +1,5 @@
+import type { AtlasLoadout } from '../types';
+
 import { ATLAS_MAX_POINTS, ATLAS_NODE_MAP, ATLAS_QUESTS } from '../data/atlasTree';
 
 import { BIOMES } from '../data/biomes';
@@ -107,6 +109,8 @@ export function createNewSave(classId) {
     unlockedAuras: { [cls.starterAura]: 1 },
     activeAuras: [cls.starterAura],
     atlasTreeVersion: 3,
+    atlasLoadouts: createDefaultAtlasLoadouts(),
+    activeAtlasLoadout: 0,
     atlasNodes: ['atlas_origin'],
     atlasPoints: 0,
     atlasClearedTiers: [],
@@ -129,6 +133,24 @@ export function createNewSave(classId) {
     magnet: true,
     autoCast: {}
   };
+}
+
+export const ATLAS_LOADOUT_COUNT = 3;
+
+export function createDefaultAtlasLoadouts(): AtlasLoadout[] {
+  return Array.from({ length: ATLAS_LOADOUT_COUNT }, (_, i) => ({
+    name: `Loadout ${i + 1}`,
+    nodes: ['atlas_origin']
+  }));
+}
+
+export function getActiveAtlasNodes(p: any): string[] {
+  if (Array.isArray(p?.atlasLoadouts) && p.atlasLoadouts.length === ATLAS_LOADOUT_COUNT) {
+    const idx = Math.max(0, Math.min(ATLAS_LOADOUT_COUNT - 1, Math.floor(Number(p.activeAtlasLoadout) || 0)));
+    const nodes = p.atlasLoadouts[idx]?.nodes;
+    if (Array.isArray(nodes) && nodes.length) return nodes;
+  }
+  return Array.isArray(p?.atlasNodes) && p.atlasNodes.length ? p.atlasNodes : ['atlas_origin'];
 }
 
 export function getExpectedAtlasPoints(p) {
@@ -161,6 +183,8 @@ export function reconcileAtlasPoints(p) {
     const priorTiers = [...p.atlasClearedTiers];
     const maxT = Math.max(1, Number(p.maxTierUnlocked) || 1);
     p.atlasMapsCompleted = Math.max(0, maxT - 1, priorTiers.length);
+    p.atlasLoadouts = createDefaultAtlasLoadouts();
+    p.activeAtlasLoadout = 0;
     p.atlasNodes = ['atlas_origin'];
     p.atlasQuestProgress = {};
     p.completedAtlasQuests = [];
@@ -180,6 +204,8 @@ export function reconcileAtlasPoints(p) {
   }
 
   p.atlasQuestProgress.aq_pin16 = p.atlasT16Biomes.length;
+  p.atlasQuestProgress.aq_atlas100 = Math.max(Math.floor(Number(p.atlasQuestProgress.aq_atlas100) || 0), p.atlasMapsCompleted || 0);
+  p.atlasQuestProgress.aq_eth50 = Math.max(Math.floor(Number(p.atlasQuestProgress.aq_eth50) || 0), Math.floor(Number(p.atlasQuestProgress.aq_eth16) || 0));
   const doneSet = new Set(p.completedAtlasQuests.filter(id => ATLAS_QUESTS.some(q => q.id === id)));
   ATLAS_QUESTS.forEach(q => {
     const prog = Math.max(0, Math.floor(Number(p.atlasQuestProgress[q.id]) || 0));
@@ -188,19 +214,38 @@ export function reconcileAtlasPoints(p) {
   });
   p.completedAtlasQuests = Array.from(doneSet);
 
-  const rawAlloc = Array.isArray(p.atlasNodes) ? p.atlasNodes : ['atlas_origin'];
-  const validSet = new Set(['atlas_origin']);
-  rawAlloc.forEach(nid => {
-    if (typeof nid === 'string' && ATLAS_NODE_MAP[nid]) validSet.add(nid);
-  });
-  p.atlasNodes = Array.from(validSet);
-
   const expectedTotal = getExpectedAtlasPoints(p);
-  let spent = Math.max(0, p.atlasNodes.length - 1);
-  if (spent > expectedTotal) {
-    p.atlasNodes = ['atlas_origin'];
-    spent = 0;
+  const sanitizeNodes = (raw: any): string[] => {
+    const rawAlloc = Array.isArray(raw) ? raw : ['atlas_origin'];
+    const validSet = new Set<string>(['atlas_origin']);
+    rawAlloc.forEach(nid => {
+      if (typeof nid === 'string' && ATLAS_NODE_MAP[nid]) validSet.add(nid);
+    });
+    const list = Array.from(validSet);
+    const spent = Math.max(0, list.length - 1);
+    return spent > expectedTotal ? ['atlas_origin'] : list;
+  };
+
+  if (!Array.isArray(p.atlasLoadouts) || p.atlasLoadouts.length !== ATLAS_LOADOUT_COUNT) {
+    const defaults = createDefaultAtlasLoadouts();
+    defaults[0].nodes = sanitizeNodes(p.atlasNodes);
+    p.atlasLoadouts = defaults;
+    p.activeAtlasLoadout = 0;
+    migrated = true;
+  } else {
+    p.atlasLoadouts = p.atlasLoadouts.map((lo, idx) => ({
+      name: (lo && typeof lo.name === 'string' && lo.name.trim()) ? lo.name.trim() : `Loadout ${idx + 1}`,
+      nodes: sanitizeNodes(lo?.nodes)
+    }));
+    const rawIdx = Number(p.activeAtlasLoadout);
+    p.activeAtlasLoadout = Number.isFinite(rawIdx)
+      ? Math.max(0, Math.min(ATLAS_LOADOUT_COUNT - 1, Math.floor(rawIdx)))
+      : 0;
   }
+
+  const activeNodes = p.atlasLoadouts[p.activeAtlasLoadout].nodes;
+  p.atlasNodes = [...activeNodes];
+  const spent = Math.max(0, activeNodes.length - 1);
   const rawUnspent = (typeof p.atlasPoints === 'number' && Number.isFinite(p.atlasPoints)) ? Math.max(0, Math.floor(p.atlasPoints)) : 0;
   p.atlasPoints = Math.max(0, expectedTotal - spent);
   const delta = p.atlasPoints - rawUnspent;

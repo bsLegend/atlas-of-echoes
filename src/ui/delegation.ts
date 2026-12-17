@@ -47,7 +47,10 @@ import { equipItem } from './modals/invModal';
 import { buyShopItem, buyVault, bulkSell, rollShopStock, sellItem, setVendorTab } from './modals/vendorModal';
 import {
   centerAtlasTree,
+  discardAtlasChanges,
   respecAtlasTree,
+  saveAtlasChanges,
+  selectAtlasLoadout,
   setAtlasFilter,
   setAtlasQuestFilter,
   toggleAtlasQuests,
@@ -205,6 +208,9 @@ export function initDelegation(): void {
         toggleAtlasQuests(arg === 'false' ? false : null);
         break;
       case 'respec-atlas': respecAtlasTree(); break;
+      case 'select-atlas-loadout': selectAtlasLoadout(idx); break;
+      case 'save-atlas': saveAtlasChanges(); break;
+      case 'discard-atlas': discardAtlasChanges(); break;
       case 'set-atlas-quest-filter': setAtlasQuestFilter(arg); break;
       case 'set-atlas-filter': setAtlasFilter(arg); break;
       case 'reroll-ritual': rerollRitualOffers(); break;

@@ -684,7 +684,10 @@ export const Engine3D = {
     }
 
     if (e.isBoss || e.isLeagueBoss || e.rarity === 'rare') {
-      const ring = new THREE.Mesh(new THREE.RingGeometry(e.r + 3, e.r + 7, 24), new THREE.MeshBasicMaterial({ color: e.isBoss ? '#f97316' : '#facc15', side: THREE.DoubleSide }));
+      const ringCol = e.isBoss ? '#f97316' : '#facc15';
+      const ringGeo = this._geo(`mob_ring_${e.r}`, () => new THREE.RingGeometry(e.r + 3, e.r + 7, 24));
+      const ringMat = this._mat(`mob_ring_mat_${ringCol}`, () => new THREE.MeshBasicMaterial({ color: ringCol, side: THREE.DoubleSide }));
+      const ring = new THREE.Mesh(ringGeo, ringMat);
       ring.rotation.x = -Math.PI / 2; ring.position.y = 1.8; grp.add(ring);
     }
     this.dynGroup.add(grp);
@@ -707,6 +710,7 @@ export const Engine3D = {
     const z = runtime.cam.zoom || 1;
     const zDist = 1 / z;
     const cullR = Math.max(950, Math.round(980 * zDist));
+    const cullRSq = cullR * cullR;
     const shX = (runtime.cam.shake > 0.2 ? (Math.random() - 0.5) * runtime.cam.shake : 0);
     const shZ = (runtime.cam.shake > 0.2 ? (Math.random() - 0.5) * runtime.cam.shake : 0);
     this.cam.position.set(p.x + shX, 660 * zDist, p.y + 560 * zDist + shZ);
@@ -741,7 +745,8 @@ export const Engine3D = {
     for (let i = 0; i < runtime.enemies.length; i++) {
       const e = runtime.enemies[i];
       if (!e || e.dead) continue;
-      if (Math.hypot(e.x - p.x, e.y - p.y) > cullR) continue;
+      const ex = e.x - p.x, ey = e.y - p.y;
+      if (ex * ex + ey * ey > cullRSq) continue;
       activeIds.add(e.id);
       let rig = this.enemyPool.get(e.id);
       if (!rig) { rig = this._createEnemyRig(e); this.enemyPool.set(e.id, rig); }

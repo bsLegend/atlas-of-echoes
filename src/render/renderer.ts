@@ -44,7 +44,7 @@ export function render() {
       });
       runtime.leagues.abysses.forEach(ab => {
         if (ab.state === 'dormant') { const s = worldToScreen(ab.headX, ab.headY, 42); drawWorldLabel(s.x, s.y, '🟢 Abyssal Crack (Approach)', '#4ade80'); }
-        if (ab.depthsPortal && !ab.depthsPortal.entered && !ab.depthsPortal.locked) { const s = worldToScreen(ab.depthsPortal.x, ab.depthsPortal.y, 50); drawWorldLabel(s.x, s.y, '🌀 ABYSSAL DEPTHS (Click / [F])', '#34d399'); }
+        if (ab.depthsPortal && !ab.depthsPortal.entered && !ab.depthsPortal.locked) { const s = worldToScreen(ab.depthsPortal.x, ab.depthsPortal.y, 50); drawWorldLabel(s.x, s.y, '🌀 ABYSSAL DEPTHS ([F])', '#34d399'); }
         if (ab.trove && !ab.trove.opened) {
           const cm = (ab.trove.chestType && ABYSS_CHEST_TYPES[ab.trove.chestType]) || ABYSS_CHEST_TYPES.trove;
           const s = worldToScreen(ab.trove.x, ab.trove.y, 46); drawWorldLabel(s.x, s.y, `${cm.icon} ${cm.name} (Click)`, cm.color);
@@ -114,7 +114,7 @@ export function render() {
     if (runtime.inAbyssDepths && runtime.depthsState) {
       [runtime.depthsState.entrancePortal, runtime.depthsState.exitPortal].filter(Boolean).forEach(pt => {
         const s = worldToScreen(pt.x, pt.y, 52);
-        drawWorldLabel(s.x, s.y, '🌀 Return to Map (Click / [F] / [T])', '#38bdf8');
+        drawWorldLabel(s.x, s.y, '🌀 Return to Map ([F] / [T])', '#38bdf8');
       });
       runtime.props.forEach(pr => {
         if (pr.type === 'abyss_chest' && !pr.opened) {
@@ -287,7 +287,7 @@ export function render() {
           ctx.beginPath(); ctx.arc(0, 0, 32 - ring*7, 0, Math.PI*1.45); ctx.stroke();
         }
         ctx.restore();
-        drawWorldLabel(ab.depthsPortal.x, ab.depthsPortal.y - 44, '🌀 ABYSSAL DEPTHS (Click / [F])', '#34d399');
+        drawWorldLabel(ab.depthsPortal.x, ab.depthsPortal.y - 44, '🌀 ABYSSAL DEPTHS ([F])', '#34d399');
       }
     });
 
@@ -431,7 +431,7 @@ export function render() {
       ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(0, 0, 28, 0, Math.PI*1.5); ctx.stroke();
       ctx.restore();
-      drawWorldLabel(pt.x, pt.y - 42, '🌀 Return to Map (Click / [F] / [T])', '#7dd3fc');
+      drawWorldLabel(pt.x, pt.y - 42, '🌀 Return to Map ([F] / [T])', '#7dd3fc');
     });
   }
 

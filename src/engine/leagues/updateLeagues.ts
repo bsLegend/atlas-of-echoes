@@ -239,7 +239,7 @@ export function updateLeagues(dt) {
             ab.depthsPortal = { x: ab.headX, y: ab.headY, entered: false, locked: false, dropMult: ab.dropMult || 1, blessedPets: ab.blessedPets || [] };
             audio.playAbyssCrack(); audio.playDrop(4);
             spawnFloater(ab.headX, ab.headY - 40, '🌀 ABYSSAL DEPTHS PORTAL!', '#34d399', true);
-            showLootBanner('🟢 ABYSSAL DEPTHS OPENED! Click Portal or Press [F] to Descend!', 'text-emerald-300');
+            showLootBanner('🟢 ABYSSAL DEPTHS OPENED! Press [F] to Descend!', 'text-emerald-300');
           } else {
             const ct = rollAbyssChestType();
             const cm = ABYSS_CHEST_TYPES[ct] || ABYSS_CHEST_TYPES.trove;
@@ -252,7 +252,7 @@ export function updateLeagues(dt) {
     } else if (ab.state === 'trove' && ab.trove && !ab.trove.opened) {
       if (Math.hypot(p.x - ab.trove.x, p.y - ab.trove.y) < 48) openAbyssTrove(ab);
     } else if (ab.state === 'depths_portal' && ab.depthsPortal && !ab.depthsPortal.entered && !ab.depthsPortal.locked) {
-      hudMsg = '🌀 Abyssal Depths Portal Open Nearby ([F] or Click to Descend)';
+      hudMsg = '🌀 Abyssal Depths Portal Open Nearby ([F] to Descend)';
     }
   }
 

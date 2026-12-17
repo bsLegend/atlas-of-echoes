@@ -242,6 +242,18 @@
       <div id="supportPickerList" class="grid grid-cols-1 sm:grid-cols-2 gap-2 overflow-y-auto pr-1 flex-1 min-h-0 content-start auto-rows-max"></div>
     </div>
   </div>
+  <div id="outlawSequenceIndexOverlay" class="hidden fixed inset-0 z-[47] bg-black/80 flex items-center justify-center p-4">
+    <div id="outlawSequenceIndexPanel" class="arpg-panel outlaw-seq-index-panel rounded-xl flex flex-col p-4 border-amber-400/60 shadow-2xl">
+      <div class="flex items-center justify-between gap-2 pb-2.5 mb-3 border-b border-amber-500/25 shrink-0">
+        <div>
+          <h3 class="font-arpg text-base font-bold text-amber-300">📖 SYNDICATE SEQUENCE INDEX (WEAPONS &amp; OFFHANDS)</h3>
+          <p class="text-[11px] text-slate-400">All rollable Sequence implicits grouped by R&amp;D module tier. Only 1 Sequence may exist per item at a time.</p>
+        </div>
+        <button type="button" data-action="outlaw-close-index" class="arpg-btn rounded px-3 py-1 text-xs font-bold text-slate-200 shrink-0">✕ Close</button>
+      </div>
+      <div id="outlawSequenceIndexList" class="overflow-y-auto pr-1 space-y-3 flex-1 min-h-0"></div>
+    </div>
+  </div>
   <div id="itemTooltip" class="fixed z-50 pointer-events-none hidden flex items-start gap-2.5 text-xs"></div>
 
   <!-- MODAL BACKDROP -->

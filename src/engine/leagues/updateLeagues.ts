@@ -1,6 +1,5 @@
 import {
   ABYSS_CHEST_TYPES,
-  AFTERLIGHT_AURA_RADIUS,
   AFTERLIGHT_COFFIN_TYPES,
   MAX_BREACH_RADIUS,
   MAX_CONCURRENT_BREACH_MOBS,
@@ -47,9 +46,14 @@ export function updateLeagues(dt) {
     hudMsg = runtime.depthsState.bossKilled
       ? `🟢 Abyssal Depths Cleared • Use Portal / [F] / [T] to Return`
       : `🟢 Abyssal Depths Subrealm • ${aliveDepths} Abominations Left`;
+  } else if (runtime.bossRealm) {
+    const aliveRealm = runtime.enemies.filter(e => !e.dead).length;
+    hudMsg = runtime.bossRealm.bossKilled
+      ? `${runtime.bossRealm.icon} ${runtime.bossRealm.name} Cleared • Return to Hideout [F] / [T]`
+      : `${runtime.bossRealm.icon} ${runtime.bossRealm.name} • Slay ${runtime.bossRealm.bossName} (${aliveRealm} Left)`;
   }
 
-  // 1) BREACH (Strict 15-Second Hard Cap; Max 840px Radius; Max 100 Concurrent Alive Mobs + League Pet 2x/3x ALL Drops)
+  // 1) BREACH (Strict 15-Second Hard Cap; Max 1050px Radius; Max 100 Concurrent Alive Mobs + League Pet 2x/3x ALL Drops)
   for (const br of runtime.leagues.breaches) {
     if (br.state === 'closed') {
       if (Math.hypot(p.x - br.x, p.y - br.y) < 48) {
@@ -93,7 +97,7 @@ export function updateLeagues(dt) {
       const brLb = getLeagueBonuses(br.blessedPets || []);
       br.elapsed = (br.elapsed || 0) + dt;
       br.timer = Math.min(br.timer - dt, Math.max(0, 15 - br.elapsed));
-      // Expand Breach up to MAX_BREACH_RADIUS (1.2x Afterlight circle radius) until time runs out (15s max)
+      // Expand Breach up to MAX_BREACH_RADIUS (1050px) until time runs out (15s max)
       br.radius = Math.min(MAX_BREACH_RADIUS, br.radius + 126 * (1 + (brLb.breachRadius || 0)) * dt);
       br.spawnCd -= dt * (1 + (brLb.breachRate || 0));
       const activeBreachMobs = runtime.enemies.filter(e => !e.dead && e.isBreach).length;
@@ -391,7 +395,7 @@ export function updateLeagues(dt) {
       }
     } else if (al.state === 'escort') {
       const distToCoffin = Math.hypot(p.x - al.curX, p.y - al.curY);
-      al.inAura = distToCoffin <= (al.auraR || AFTERLIGHT_AURA_RADIUS);
+      al.inAura = distToCoffin <= (al.auraR || 700);
       al.timer -= dt;
       if (al.inAura && al.pts && al.pts.length > 1) {
         const totalSegs = al.pts.length - 1;

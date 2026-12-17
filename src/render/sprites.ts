@@ -754,6 +754,17 @@ export const SpriteBank = (() => {
       lg.addColorStop(0, '#e0f2fe'); lg.addColorStop(0.55, '#38bdf8'); lg.addColorStop(1, 'rgba(56,189,248,0)');
       g.fillStyle = lg; g.beginPath(); g.arc(0, -24, 16, 0, Math.PI*2); g.fill();
       paintShadedPoly(g, [[-7,-32],[7,-32],[5,-16],[-5,-16]], '#38bdf8', '#090b10', 1.3);
+    } else if (type === 'realm_altar') {
+      paintShadedPoly(g, [[-30,12],[30,12],[36,26],[-36,26]], '#1e1b4b', '#a855f7', 1.7);
+      paintShadedPoly(g, [[-22,-4],[22,-4],[28,12],[-28,12]], '#312e81', '#f59e0b', 1.5);
+      paintShadedPoly(g, [[-11,-24],[0,-38],[11,-24],[8,-4],[-8,-4]], '#a855f7', '#fbbf24', 1.6);
+      g.fillStyle = '#fde68a'; g.beginPath(); g.arc(0, -18, 4.5, 0, Math.PI * 2); g.fill();
+    } else if (type === 'realm_chest') {
+      const col = variant === 'breach' ? '#c084fc' : '#f59e0b';
+      const fill = variant === 'breach' ? '#3b0764' : '#451a03';
+      paintShadedPoly(g, [[-18,-4],[18,-4],[16,16],[-16,16]], fill, col, 1.8);
+      paintShadedPoly(g, [[-18,-4],[-12,-15],[12,-15],[18,-4]], '#1e1b4b', col, 1.6);
+      g.fillStyle = col; g.beginPath(); g.arc(0, -2, 4, 0, Math.PI * 2); g.fill();
     } else if (type === 'afterlight_lantern') {
       // Spectral Guiding Lantern pedestal emitting pale teal Afterlight flame
       paintShadedPoly(g, [[-14,16],[14,16],[20,26],[-20,26]], '#1e293b', '#2dd4bf', 1.5);
@@ -786,7 +797,9 @@ export const SpriteBank = (() => {
       foundry: { f1:'#291916', f2:'#1c110f', mortar:'#0e0807', wTop:'#543028', wFace:'#361c17', deep:'#110908', accent:'#f97316', detail:'magma' },
       tundra:  { f1:'#172736', f2:'#101c28', mortar:'#081018', wTop:'#375b75', wFace:'#213c50', deep:'#09131c', accent:'#7dd3fc', detail:'frost' },
       marsh:   { f1:'#17241a', f2:'#101a12', mortar:'#080e09', wTop:'#345239', wFace:'#203624', deep:'#09110a', accent:'#4ade80', detail:'moss' },
-      citadel: { f1:'#25141e', f2:'#190d14', mortar:'#0d060a', wTop:'#582a40', wFace:'#381828', deep:'#0d070b', accent:'#f43f5e', detail:'void' }
+      citadel: { f1:'#25141e', f2:'#190d14', mortar:'#0d060a', wTop:'#582a40', wFace:'#381828', deep:'#0d070b', accent:'#f43f5e', detail:'void' },
+      breach_domain: { f1:'#21102f', f2:'#150a20', mortar:'#0b0512', wTop:'#5b21b6', wFace:'#3b0764', deep:'#0c0514', accent:'#c084fc', detail:'void' },
+      legion_domain: { f1:'#2b2113', f2:'#1d160c', mortar:'#100b06', wTop:'#785322', wFace:'#4b3314', deep:'#120d07', accent:'#f59e0b', detail:'marble' }
     };
     const pal = palettes[biomeKey] || palettes.crypt;
 

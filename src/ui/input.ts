@@ -6,6 +6,8 @@ import { exitAbyssalDepths, openAbyssTrove, openAbyssalChamberChest } from '../e
 
 import { activateAfterlightVigil, openAfterlightReliquary } from '../engine/leagues/afterlight';
 
+import { openRealmChest } from '../engine/leagues/bossRealms';
+
 import { activateExpedition, openExpeditionChest } from '../engine/leagues/expedition';
 
 import { activateLegionMonolith, openLegionHoard } from '../engine/leagues/legion';
@@ -70,6 +72,7 @@ export function initInput() {
             if (pr.type === 'map_device') { openModal('map'); return; }
             if (pr.type === 'vendor') { openModal('vendor'); return; }
             if (pr.type === 'expedition_camp') { openModal('expedition'); return; }
+            if (pr.type === 'realm_altar') { openModal('realms'); return; }
             if (pr.type === 'well_of_souls') {
               if (!getCraftTargetItem()) {
                 const rareEq = EQUIP_SLOTS.find(s => state.equipped[s]?.rarity === 'rare');
@@ -90,6 +93,13 @@ export function initInput() {
         for (const pr of runtime.props) {
           if (pr.type === 'abyss_chest' && !pr.opened && Math.hypot(pr.x-runtime.mouse.wx, pr.y-runtime.mouse.wy) < 52 && Math.hypot(pr.x-runtime.player.x, pr.y-runtime.player.y) < 120) {
             openAbyssalChamberChest(pr); return;
+          }
+        }
+      }
+      if (runtime.mode === 'map' && runtime.bossRealm) {
+        for (const pr of runtime.props) {
+          if (pr.type === 'realm_chest' && !pr.opened && Math.hypot(pr.x-runtime.mouse.wx, pr.y-runtime.mouse.wy) < 52 && Math.hypot(pr.x-runtime.player.x, pr.y-runtime.player.y) < 120) {
+            openRealmChest(pr); return;
           }
         }
       }
@@ -179,6 +189,7 @@ export function initInput() {
     }
     if (e.code === 'Tab') { e.preventDefault(); runtime.tabMap = !runtime.tabMap; document.getElementById('minimapBox').classList.toggle('hidden', runtime.tabMap); return; }
     if (e.code === 'KeyC' && runtime.modalOpen === 'stats') { closeModal(); return; }
+    if (e.code === 'KeyO' && runtime.modalOpen === 'realms') { closeModal(); return; }
     if (e.code === 'KeyU' && runtime.modalOpen === 'codex') { closeModal(); return; }
     if (runtime.modalOpen) return;
     if (!e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -220,6 +231,7 @@ export function initInput() {
     else if (e.code === 'KeyC') openModal('stats');
     else if (e.code === 'KeyV') openModal('vendor');
     else if (e.code === 'KeyX') openModal('expedition');
+    else if (e.code === 'KeyO') openModal('realms');
     else if (e.code === 'KeyU') openModal('codex');
     else if (e.code === 'KeyG' && runtime.mode === 'map' && runtime.ritual && (runtime.ritual.completed > 0 || runtime.ritual.tribute > 0)) openModal('ritual');
     else if (e.code === 'KeyF') {

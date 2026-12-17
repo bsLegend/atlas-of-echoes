@@ -54,6 +54,7 @@ export const runtime: RuntimeState = {
   inAbyssDepths: false,
   savedParentMap: null,
   depthsState: null,
+  bossRealm: null,
   _volleySeq: 0,
   vaalConfirmPending: false,
   craftOpen: false,

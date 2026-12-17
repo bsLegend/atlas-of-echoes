@@ -4,11 +4,15 @@ import { enterAbyssalDepths, exitAbyssalDepths, openAbyssalChamberChest } from '
 
 import { activateAfterlightVigil, openAfterlightReliquary } from './afterlight';
 
+import { openRealmChest } from './bossRealms';
+
 import { activateExpedition, openExpeditionChest } from './expedition';
 
 import { activateLegionMonolith } from './legion';
 
 import { getLeagueBonuses } from './shared';
+
+import { enterHideout } from '../mapGen';
 
 import { rollLeagueDropProc } from '../pactspirits';
 
@@ -47,6 +51,16 @@ export function tryActivateRitualNearby() {
     const portals = [runtime.depthsState.exitPortal, runtime.depthsState.entrancePortal].filter(Boolean);
     if (portals.some(pt => Math.hypot(pt.x - p.x, pt.y - p.y) < 130)) {
       return exitAbyssalDepths();
+    }
+    return false;
+  }
+  if (runtime.bossRealm) {
+    const ch = runtime.props.find(pr => pr.type === 'realm_chest' && !pr.opened && Math.hypot(pr.x - p.x, pr.y - p.y) < 120);
+    if (ch) return openRealmChest(ch);
+    const portals = [runtime.bossRealm.exitPortal, runtime.bossRealm.entrancePortal].filter(Boolean);
+    if (portals.some(pt => Math.hypot(pt.x - p.x, pt.y - p.y) < 130)) {
+      enterHideout();
+      return true;
     }
     return false;
   }

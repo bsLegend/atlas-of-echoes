@@ -86,7 +86,7 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {}) 
   const dropMult = Math.max(1, Math.round(opts.dropMult || 1));
 
   // League-specific splinter/eye drops (always boosted by League Pet base stats + 2x/3x encounter proc!)
-  if (opts.source === 'breach' && Math.random() < (0.095 * (1 + (lb.breachSplinter || 0)))) {
+  if (opts.source === 'breach' && !opts.noSplinter && Math.random() < (0.095 * (1 + (lb.breachSplinter || 0)))) {
     const amt = dropMult;
     audio.playDrop(CURRENCIES.breach_splinter.tier);
     if (amt > 1) spawnFloater(x, y - 22, `✨ ${amt}× 🟣`, amt >= 3 ? '#f472b6' : '#fde047', amt >= 3);
@@ -102,7 +102,7 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {}) 
     recordDropFeed({ kind:'currency', curId:'abyss_eye', amt });
     return;
   }
-  if (opts.source === 'legion' && Math.random() < (0.09 * (1 + (lb.legionSplinter || 0)))) {
+  if (opts.source === 'legion' && !opts.noSplinter && Math.random() < (0.09 * (1 + (lb.legionSplinter || 0)))) {
     const amt = dropMult;
     audio.playDrop(CURRENCIES.legion_splinter.tier);
     if (amt > 1) spawnFloater(x, y - 22, `✨ ${amt}× ⚔️`, amt >= 3 ? '#f472b6' : '#fde047', amt >= 3);

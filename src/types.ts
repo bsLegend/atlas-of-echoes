@@ -488,6 +488,7 @@ export interface RuntimeState {
   inAbyssDepths: boolean;
   savedParentMap: any;
   depthsState: any;
+  bossRealm: any;
   _volleySeq: number;
   vaalConfirmPending: boolean;
   craftOpen: boolean;

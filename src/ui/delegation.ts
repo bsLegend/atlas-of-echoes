@@ -1,6 +1,7 @@
 import { saveGame } from '../state/save';
 import { runtime, state } from '../state/store';
 import { castDash, castSkill } from '../engine/combat';
+import { enterBossRealm, type BossRealmId } from '../engine/leagues/bossRealms';
 import { craftStrongbox, openStrongbox } from '../engine/mapEvents';
 import { toggleHudDrawer, updateHUD } from './hud';
 import { closeModal, openModal } from './modals/modalManager';
@@ -257,6 +258,9 @@ export function initDelegation(): void {
       case 'buy-ritual': buyRitualOffer(idx); break;
       case 'reroll-expedition': rerollExpeditionShop(); break;
       case 'buy-expedition': buyExpeditionOffer(idx); break;
+      case 'enter-boss-realm':
+        if (enterBossRealm(id as BossRealmId)) closeModal();
+        break;
       case 'set-gacha-tab': setGachaTab(arg); break;
       case 'select-pactspirit-loadout': selectPactspiritLoadout(idx); break;
       case 'select-banner-pet': selectBannerPet(id); break;

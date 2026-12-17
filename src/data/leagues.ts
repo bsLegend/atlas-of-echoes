@@ -73,9 +73,39 @@ export const EXPEDITION_CHEST_TIERS = {
   relic:  { id:'relic',  name:'Ancient Relic Vault', icon:'💎', color:'#fb7185', rolls:6, artMin:7, artMax:12 }
 };
 
-export const AFTERLIGHT_AURA_RADIUS = 700;
-export const MAX_BREACH_RADIUS = Math.round(AFTERLIGHT_AURA_RADIUS * 1.2); // 840px
+export const MAX_BREACH_RADIUS = 1050;
 export const MAX_CONCURRENT_BREACH_MOBS = 100;
+
+export const BOSS_REALMS = {
+  breach: {
+    id: 'breach',
+    name: "Chayula's Rift Domain",
+    shortName: 'Breach Domain',
+    bossName: 'Chayula, Who Dreamt',
+    bossSubtitle: 'Breachlord Sovereign',
+    currencyId: 'breach_splinter',
+    cost: 300,
+    icon: '🟣',
+    color: '#c084fc',
+    bannerCls: 'text-purple-300',
+    desc: 'Traverse three Breach-warped chambers guarded by Clasped Hands before confronting Chayula, Who Dreamt.',
+    dropSummary: 'Clasped Hands (gems/jewellers/Breach loot) • Chayula: guaranteed Unique + high-tier Rare, gems/jewellers & currency'
+  },
+  legion: {
+    id: 'legion',
+    name: 'Domain of Timeless Conflict',
+    shortName: 'Timeless Domain',
+    bossName: 'General Marceus, Eternal Lioneye',
+    bossSubtitle: 'Eternal Legion Commander',
+    currencyId: 'legion_splinter',
+    cost: 200,
+    icon: '⚔️',
+    color: '#f59e0b',
+    bannerCls: 'text-amber-300',
+    desc: 'Storm the Eternal Causeway through rewarded Legion platoons and War Hoards to challenge General Marceus.',
+    dropSummary: 'War Hoards & Rewarded Champions • Marceus: full 5-reward Legion burst + currency, Unique/Rare drops'
+  }
+} as const;
 
 export const LEGION_REWARDS = {
   currency: { id:'currency', icon:'🪙', label:'Currency', color:'#fbbf24' },

@@ -12,6 +12,8 @@ import { RARE_MODS, RARE_PREFIX, RARE_SUFFIX, RARE_TITLE } from '../../data/rare
 
 import { dropAfterlightBaseCurrency } from './afterlight';
 
+import { onBossRealmBossKilled } from './bossRealms';
+
 import { dropLegionReward } from './legion';
 
 import { cloneDroppedItem, dropLootAt } from '../loot';
@@ -224,6 +226,8 @@ export function onLeagueEnemyKilled(e) {
     }
     recordLeagueQuestProgress('breach', 'breachKills', 1);
     if (e.isLeagueBoss) recordLeagueQuestProgress('breach', 'breachBosses', 1);
+  } else if (e.inBossRealm === 'breach' && !e.isRealmBoss) {
+    recordLeagueQuestProgress('breach', 'breachKills', 1);
   }
   if (e.abyssInfluenced && e.abyssFeedId) {
     const abFeed = runtime.leagues?.abysses?.find(a => a.id === e.abyssFeedId);
@@ -291,6 +295,11 @@ export function onLeagueEnemyKilled(e) {
     }
     recordLeagueQuestProgress('legion', 'legionKills', 1);
     if (e.isLegionGeneral) recordLeagueQuestProgress('legion', 'legionGenerals', 1);
+  } else if (e.inBossRealm === 'legion' && !e.isRealmBoss) {
+    if (e.rewardType) {
+      dropLegionReward(e.x, e.y, e.rewardType, { petIds: runtime.bossRealm?.blessedPets || [], dropMult: runtime.bossRealm?.dropMult || 1, tierBoost: 0.45 });
+    }
+    recordLeagueQuestProgress('legion', 'legionKills', 1);
   }
   if (e.isExpedition && e.expeditionId) {
     const ex = (runtime.leagues?.expeditions || []).find(x => x.id === e.expeditionId);
@@ -437,4 +446,5 @@ export function onLeagueEnemyKilled(e) {
     showLootBanner('🌀 RETURN PORTAL OPENED! Press [F] or [T] to Return to Map!', 'text-cyan-300');
     saveGame();
   }
+  if (e.isRealmBoss) onBossRealmBossKilled(e);
 }

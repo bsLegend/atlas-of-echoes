@@ -386,6 +386,40 @@ export interface PactspiritLoadout {
   standard: Array<string | null>;
 }
 
+export type LeagueRunKey = 'breach' | 'abyss' | 'ritual' | 'legion' | 'expedition' | 'afterlight' | 'outlaw';
+
+export interface LeagueRunCounter {
+  started: number;
+  completed: number;
+}
+
+export interface CharacterTracker {
+  currencyDrops: Record<string, number>;
+  kills: {
+    total: number;
+    normal: number;
+    magic: number;
+    rare: number;
+    mapBoss: number;
+    leagueBoss: number;
+    realmBoss: number;
+  };
+  deaths: {
+    total: number;
+    maps: number;
+    abyssDepths: number;
+    bossRealms: number;
+    outlawVault: number;
+  };
+  leagueRuns: Record<LeagueRunKey, LeagueRunCounter>;
+  mapEvents: {
+    shrines: number;
+    strongboxes: number;
+  };
+  realmBossKills: Record<string, number>;
+  realmBossRuns: Record<string, number>;
+}
+
 export interface SaveState {
   classId: string;
   level: number;
@@ -420,6 +454,7 @@ export interface SaveState {
   atlasMapsCompleted: number;
   leagueProgress: Record<string, number>;
   leagueStats: Record<string, number>;
+  tracker: CharacterTracker;
   completedLeagueQuests: string[];
   outlaw?: {
     maxVaultTier: number;

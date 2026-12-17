@@ -20,6 +20,8 @@ import { saveGame } from '../../state/save';
 
 import { runtime } from '../../state/store';
 
+import { recordCurrencyDrop, recordLeagueRun } from '../../state/tracker';
+
 import { recordDropFeed, showLootBanner, triggerDivineAlert, updateHUD } from '../../ui/hud';
 
 
@@ -133,6 +135,7 @@ export function dropAfterlightBaseCurrency(x, y, _lb: Record<string, any> = {}, 
   else audio?.playDrop?.(CURRENCIES[curId].tier);
   if (mult > 1) spawnFloater(x, y - 22, `✨ ${mult}× ${CURRENCIES[curId].icon}`, mult >= 3 ? '#f472b6' : '#fde047', mult >= 3);
   runtime.groundLoot.push({ kind:'currency', curId, amt: totalAmt, x, y, tx: x + (Math.random()-0.5)*46, ty: y + (Math.random()-0.5)*44, t:0 });
+  recordCurrencyDrop(curId, totalAmt);
   recordDropFeed({ kind:'currency', curId, amt: totalAmt });
 }
 
@@ -171,6 +174,7 @@ export function activateAfterlightVigil(al) {
   al.dropMult = Math.max(1, proc.mult || 1);
   al.state = 'escort';
   al.waveCd = 0.35;
+  recordLeagueRun('afterlight', 'started');
   const cMeta = AFTERLIGHT_COFFIN_TYPES[al.coffinType] || AFTERLIGHT_COFFIN_TYPES.standard;
   audio?.playAfterlightLantern?.();
   runtime.effects.push({ type:'slam', x:al.x, y:al.y, r:135, life:0.55, maxLife:0.55, color:cMeta.color });
@@ -390,6 +394,7 @@ export function openAfterlightReliquary(al) {
   audio?.playAfterlightBell?.();
   runtime.effects.push({ type:'slam', x:rx, y:ry, r:120, life:0.55, maxLife:0.55, color:cMeta.color });
   recordLeagueQuestProgress('afterlight', 'afterlightCleared', 1);
+  recordLeagueRun('afterlight', 'completed');
   if (cMeta.id !== 'standard') recordLeagueQuestProgress('afterlight', 'afterlightNobles', 1);
   recordLeagueQuestProgress('afterlight', 'afterlightMaxTier', runtime.mapTier || 1, 'max');
   awardLeaguePoint('afterlight', `${cMeta.icon} AFTERLIGHT RELIQUARY OPENED (${totalRolls} Base Rolls${dropMult>1?` • ${dropMult}× PET!`:''})`);

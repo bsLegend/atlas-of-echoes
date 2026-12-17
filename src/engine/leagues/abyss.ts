@@ -22,6 +22,8 @@ import { saveGame } from '../../state/save';
 
 import { runtime } from '../../state/store';
 
+import { recordCurrencyDrop, recordLeagueRun } from '../../state/tracker';
+
 import { recordDropFeed, showLootBanner, updateHUD } from '../../ui/hud';
 
 
@@ -61,21 +63,25 @@ export function dropAbyssChestHoard(x, y, chestType = 'trove', opts: Record<stri
   const eyeAmt = (4 + Math.floor(Math.random() * 4)) * dropMult;
   audio.playDrop(CURRENCIES.abyss_eye.tier);
   runtime.groundLoot.push({ kind:'currency', curId:'abyss_eye', amt:eyeAmt, x, y, tx:x-24, ty:y+16, t:0 });
+  recordCurrencyDrop('abyss_eye', eyeAmt);
   recordDropFeed({ kind:'currency', curId:'abyss_eye', amt:eyeAmt });
 
   const boneAmt = (1 + Math.floor(Math.random() * 2)) * dropMult;
   audio.playDrop(CURRENCIES.abyss_bone.tier);
   runtime.groundLoot.push({ kind:'currency', curId:'abyss_bone', amt:boneAmt, x, y, tx:x-28, ty:y-16, t:0 });
+  recordCurrencyDrop('abyss_bone', boneAmt);
   recordDropFeed({ kind:'currency', curId:'abyss_bone', amt:boneAmt });
 
   if (Math.random() < (opts.inDepths ? 0.35 : 0.18)) {
     audio.playDrop(CURRENCIES.ancient_bone.tier);
     runtime.groundLoot.push({ kind:'currency', curId:'ancient_bone', amt:dropMult, x, y, tx:x+26, ty:y-18, t:0 });
+    recordCurrencyDrop('ancient_bone', dropMult);
     recordDropFeed({ kind:'currency', curId:'ancient_bone', amt:dropMult });
   }
   if (Math.random() < (cType === 'coffer' || cType === 'cache' ? 0.45 : 0.28)) {
     audio.playDrop(CURRENCIES.abyss_omen.tier);
     runtime.groundLoot.push({ kind:'currency', curId:'abyss_omen', amt:dropMult, x, y, tx:x-18, ty:y-24, t:0 });
+    recordCurrencyDrop('abyss_omen', dropMult);
     recordDropFeed({ kind:'currency', curId:'abyss_omen', amt:dropMult });
   }
 
@@ -93,6 +99,7 @@ export function dropAbyssChestHoard(x, y, chestType = 'trove', opts: Record<stri
   }
   audio.playDrop(CURRENCIES[cid].tier);
   runtime.groundLoot.push({ kind:'currency', curId:cid, amt:dropMult, x, y, tx:x+26, ty:y+14, t:0 });
+  recordCurrencyDrop(cid, dropMult);
   recordDropFeed({ kind:'currency', curId:cid, amt:dropMult });
 
   runtime.effects.push({ type:'slam', x, y, r:125, life:0.42, maxLife:0.42, color: cMeta.color });
@@ -109,6 +116,7 @@ export function openAbyssTrove(ab) {
   });
   recordLeagueQuestProgress('abyss', 'abyssTroves', 1);
   recordLeagueQuestProgress('abyss', 'abyssMaxTier', runtime.mapTier || 1, 'max');
+  recordLeagueRun('abyss', 'completed');
   awardLeaguePoint('abyss', `${cMeta.icon} ${cMeta.name.toUpperCase()} OPENED!${dropMult>1?` (${dropMult}× LOOT!)`:''}`);
   saveGame();
 }
@@ -248,6 +256,7 @@ export function enterAbyssalDepths(ab) {
   document.getElementById('zoneTitle').textContent = `Abyssal Depths (Subrealm • T${runtime.mapTier})`;
   document.getElementById('zoneSub').textContent = `Monster Lv. ${runtime.monsterLevel} • Slay the Abyssal Lich • [T] Return`;
   recordLeagueQuestProgress('abyss', 'abyssDepths', 1);
+  recordLeagueRun('abyss', 'completed');
   audio.playAbyssCrack();
   showLootBanner(`🟢 ENTERED ABYSSAL DEPTHS!${dropMult>1?` (${dropMult}× DROPS!)`:''}`, 'text-emerald-300');
   if (typeof Engine3D !== 'undefined' && Engine3D.active) Engine3D.rebuildLevel();

@@ -36,6 +36,8 @@ import { getActiveAtlasNodes, reconcileAtlasPoints, saveGame } from '../../state
 
 import { createDefaultLeagueStats, runtime, state } from '../../state/store';
 
+import { recordCurrencyDrop } from '../../state/tracker';
+
 import { recordDropFeed, showLootBanner, triggerDivineAlert, updateHUD } from '../../ui/hud';
 
 
@@ -265,6 +267,7 @@ export function onLeagueEnemyKilled(e) {
         const bCid = (isLich && Math.random() < 0.25) ? 'ancient_bone' : 'abyss_bone';
         audio?.playDrop?.(CURRENCIES[bCid].tier);
         runtime.groundLoot.push({ kind:'currency', curId:bCid, amt:dm, x:e.x, y:e.y, tx:e.x+(Math.random()-0.5)*36, ty:e.y+(Math.random()-0.5)*36, t:0 });
+        recordCurrencyDrop(bCid, dm);
         recordDropFeed({ kind:'currency', curId:bCid, amt:dm });
       }
     }
@@ -319,11 +322,13 @@ export function onLeagueEnemyKilled(e) {
       const artAmt = Math.max(1, Math.round(baseArt * (1 + (lb.expeditionArtifacts || 0)))) * dropMult;
       audio?.playDrop?.(CURRENCIES.expedition_artifact.tier);
       runtime.groundLoot.push({ kind:'currency', curId:'expedition_artifact', amt:artAmt, x:e.x, y:e.y, tx:e.x+(Math.random()-0.5)*34, ty:e.y+(Math.random()-0.5)*34, t:0 });
+      recordCurrencyDrop('expedition_artifact', artAmt);
       recordDropFeed({ kind:'currency', curId:'expedition_artifact', amt:artAmt });
     }
     if (e.isRunic && !e.isExpeditionBoss && Math.random() < Math.min(0.85, (0.14 + (e.expCoinChance || 0) * 0.25) * (1 + (lb.expeditionCoinage || 0)))) {
       audio?.playDrop?.(CURRENCIES.expedition_coin.tier);
       runtime.groundLoot.push({ kind:'currency', curId:'expedition_coin', amt:dropMult, x:e.x, y:e.y, tx:e.x+16, ty:e.y-14, t:0 });
+      recordCurrencyDrop('expedition_coin', dropMult);
       recordDropFeed({ kind:'currency', curId:'expedition_coin', amt:dropMult });
     }
     if (e.isExpeditionBoss) {
@@ -334,10 +339,12 @@ export function onLeagueEnemyKilled(e) {
       const olArt = (8 + Math.floor(Math.random() * 6)) * dropMult;
       audio?.playDrop?.(CURRENCIES.expedition_artifact.tier);
       runtime.groundLoot.push({ kind:'currency', curId:'expedition_artifact', amt:olArt, x:e.x, y:e.y, tx:e.x-26, ty:e.y+18, t:0 });
+      recordCurrencyDrop('expedition_artifact', olArt);
       recordDropFeed({ kind:'currency', curId:'expedition_artifact', amt:olArt });
       const olCoin = (1 + Math.floor(Math.random() * 2)) * dropMult;
       audio?.playDrop?.(CURRENCIES.expedition_coin.tier);
       runtime.groundLoot.push({ kind:'currency', curId:'expedition_coin', amt:olCoin, x:e.x, y:e.y, tx:e.x+26, ty:e.y+18, t:0 });
+      recordCurrencyDrop('expedition_coin', olCoin);
       recordDropFeed({ kind:'currency', curId:'expedition_coin', amt:olCoin });
       const bossItem = makeItem(null, Math.random() < 0.50 ? 'unique' : 'rare', (runtime.monsterLevel || 1) + 2, 0.8 + (lb.expeditionTierBoost || 0), { lootTier: Math.random() < 0.45 ? 5 : 4, rarityBonus: 3.0 });
       if (bossItem.rarity === 'unique' && bossItem.utier === 0) {
@@ -433,17 +440,21 @@ export function onLeagueEnemyKilled(e) {
     const eyeAmt = (5 + Math.floor(Math.random() * 4)) * dropMult;
     audio.playDrop(CURRENCIES.abyss_eye.tier);
     runtime.groundLoot.push({ kind:'currency', curId:'abyss_eye', amt:eyeAmt, x:e.x, y:e.y, tx:e.x-28, ty:e.y+18, t:0 });
+    recordCurrencyDrop('abyss_eye', eyeAmt);
     recordDropFeed({ kind:'currency', curId:'abyss_eye', amt:eyeAmt });
     audio.playDrop(CURRENCIES.abyss_bone.tier);
     runtime.groundLoot.push({ kind:'currency', curId:'abyss_bone', amt:2 * dropMult, x:e.x, y:e.y, tx:e.x-34, ty:e.y-16, t:0 });
+    recordCurrencyDrop('abyss_bone', 2 * dropMult);
     recordDropFeed({ kind:'currency', curId:'abyss_bone', amt:2 * dropMult });
     audio.playDrop(CURRENCIES.ancient_bone.tier);
     runtime.groundLoot.push({ kind:'currency', curId:'ancient_bone', amt:dropMult, x:e.x, y:e.y, tx:e.x+32, ty:e.y-18, t:0 });
+    recordCurrencyDrop('ancient_bone', dropMult);
     recordDropFeed({ kind:'currency', curId:'ancient_bone', amt:dropMult });
     const lr = Math.random();
     const gemCid = lr < 0.025 ? 'jeweller_perfect' : lr < 0.14 ? 'jeweller_greater' : lr < 0.55 ? 'uncut_gem' : 'exalted';
     audio.playDrop(CURRENCIES[gemCid].tier);
     runtime.groundLoot.push({ kind:'currency', curId:gemCid, amt:dropMult, x:e.x, y:e.y, tx:e.x+28, ty:e.y+18, t:0 });
+    recordCurrencyDrop(gemCid, dropMult);
     recordDropFeed({ kind:'currency', curId:gemCid, amt:dropMult });
     ds.exitPortal = { x: e.x, y: e.y };
     runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:175, life:0.55, maxLife:0.55, color:'#34d399' });

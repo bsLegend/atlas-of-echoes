@@ -35,6 +35,8 @@ import { saveGame } from '../../state/save';
 
 import { runtime, state } from '../../state/store';
 
+import { recordCurrencyDrop, recordLeagueRun } from '../../state/tracker';
+
 import { recordDropFeed, showLootBanner, updateHUD } from '../../ui/hud';
 
 
@@ -74,6 +76,7 @@ export function updateLeagues(dt) {
         br.state = 'open';
         br.elapsed = 0;
         recordLeagueQuestProgress('breach', 'breachOpened', 1);
+        recordLeagueRun('breach', 'started');
         const proc = (typeof rollLeagueDropProc === 'function') ? rollLeagueDropProc('breach', br.x, br.y) : { mult: 1, pets: [] };
         br.blessedPets = proc.pets;
         br.dropMult = proc.mult;
@@ -168,8 +171,10 @@ export function updateLeagues(dt) {
         const dup = Math.max(1, br.dropMult || 1);
         const splinters = Math.max(1, Math.round((1 + br.kills / 18) * (1 + (brLb.breachSplinter || 0)))) * dup;
         state.currencies.breach_splinter = (state.currencies.breach_splinter || 0) + splinters;
+        recordCurrencyDrop('breach_splinter', splinters);
         recordDropFeed({ kind:'currency', curId:'breach_splinter', amt:splinters });
         recordLeagueQuestProgress('breach', 'breachCompleted', 1);
+        recordLeagueRun('breach', 'completed');
         recordLeagueQuestProgress('breach', 'breachMaxTier', runtime.mapTier || 1, 'max');
         awardLeaguePoint('breach', `🟣 BREACH CLOSED (+${splinters} Splinters${dup>1?` • ${dup}× PET!`:''})`);
         updateHUD(); saveGame();
@@ -187,6 +192,7 @@ export function updateLeagues(dt) {
         ab.state = 'traveling';
         ab.pitIdx = 1;
         ab.runnerCd = 0.25;
+        recordLeagueRun('abyss', 'started');
         const proc = (typeof rollLeagueDropProc === 'function') ? rollLeagueDropProc('abyss', ab.headX, ab.headY) : { mult: 1, pets: [] };
         ab.blessedPets = proc.pets;
         ab.dropMult = proc.mult;
@@ -317,6 +323,7 @@ export function updateLeagues(dt) {
           runtime.ritual.completed++;
           rollRitualOfferings();
           recordLeagueQuestProgress('ritual', 'ritualCompleted', 1);
+          recordLeagueRun('ritual', 'completed');
           recordLeagueQuestProgress('ritual', 'ritualMaxTier', runtime.mapTier || 1, 'max');
           awardLeaguePoint('ritual', '🩸 RITUAL COMPLETE! Press [G] for Favors');
           updateHUD(); saveGame();
@@ -346,8 +353,10 @@ export function updateLeagues(dt) {
         const dup = Math.max(1, lg.dropMult || 1);
         const spl = Math.max(1, Math.round((2 + (lg.kills || 0) / 14) * (1 + (lgLb.legionSplinter || 0)))) * dup;
         state.currencies.legion_splinter = (state.currencies.legion_splinter || 0) + spl;
+        recordCurrencyDrop('legion_splinter', spl);
         recordDropFeed({ kind:'currency', curId:'legion_splinter', amt:spl });
         recordLeagueQuestProgress('legion', 'legionCompleted', 1);
+        recordLeagueRun('legion', 'completed');
         recordLeagueQuestProgress('legion', 'legionMaxTier', runtime.mapTier || 1, 'max');
         awardLeaguePoint('legion', `⚔️ LEGION CLEARED (+${spl} Timeless Splinters${dup>1?` • ${dup}× PET!`:''})`);
         updateHUD(); saveGame();
@@ -385,8 +394,10 @@ export function updateLeagues(dt) {
         const dup = Math.max(1, ex.dropMult || 1);
         const bonusArt = Math.max(2, Math.round((3 + (ex.activeMods?.length || 0)) * (1 + (exLb.expeditionArtifacts || 0)))) * dup;
         state.currencies.expedition_artifact = (state.currencies.expedition_artifact || 0) + bonusArt;
+        recordCurrencyDrop('expedition_artifact', bonusArt);
         recordDropFeed({ kind:'currency', curId:'expedition_artifact', amt:bonusArt });
         recordLeagueQuestProgress('expedition', 'expeditionCompleted', 1);
+        recordLeagueRun('expedition', 'completed');
         recordLeagueQuestProgress('expedition', 'expeditionMaxTier', runtime.mapTier || 1, 'max');
         awardLeaguePoint('expedition', `💣 EXPEDITION CLEARED (+${bonusArt} Artifacts • Press [X] for Exchange${dup>1?` • ${dup}× PET!`:''})`);
         updateHUD(); saveGame();

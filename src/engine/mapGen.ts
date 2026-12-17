@@ -24,6 +24,8 @@ import { Engine3D } from '../render/engine3d';
 
 import { getPlayerStats, resetPlayerTempBuffs } from '../state/stats';
 
+import { saveGame } from '../state/save';
+
 import { runtime, state } from '../state/store';
 
 import { resetDummyDps, updateBarsHUD, updateHUD } from '../ui/hud';
@@ -31,6 +33,7 @@ import { resetDummyDps, updateBarsHUD, updateHUD } from '../ui/hud';
 
 
 export function enterHideout() {
+  const wasInMap = runtime.mode === 'map';
   runtime.mode = 'hideout';
   runtime.mapW = HIDEOUT_TILES; runtime.mapH = HIDEOUT_TILES;
   runtime.grid = new Uint8Array(HIDEOUT_TILES*HIDEOUT_TILES);
@@ -107,6 +110,7 @@ export function enterHideout() {
   if (typeof Engine3D !== 'undefined' && Engine3D.active) Engine3D.rebuildLevel();
   updateHUD();
   updateBarsHUD();
+  if (wasInMap && state) saveGame();
 }
 
 export function computeMobBaseHp(mlvl, hpMult = 1) {

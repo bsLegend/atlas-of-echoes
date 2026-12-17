@@ -8,6 +8,7 @@ import { makeItem } from '../../state/items';
 import { saveGame } from '../../state/save';
 import { resetPlayerTempBuffs } from '../../state/stats';
 import { runtime, state } from '../../state/store';
+import { recordCurrencyDrop, recordRealmBossKill, recordRealmBossRun } from '../../state/tracker';
 import { recordDropFeed, resetDummyDps, showLootBanner, triggerDivineAlert, updateBarsHUD, updateHUD } from '../../ui/hud';
 import { cloneDroppedItem, dropLootAt } from '../loot';
 import { computeMobBaseHp, isWalkable } from '../mapGen';
@@ -56,6 +57,7 @@ export function enterBossRealm(realmId: BossRealmId): boolean {
   }
 
   state.currencies[def.currencyId] -= def.cost;
+  recordRealmBossRun(realmId);
   resetDummyDps();
   resetPlayerTempBuffs();
 
@@ -401,6 +403,7 @@ export function openRealmChest(pr: Record<string, any>): boolean {
     if (cid === 'jeweller_perfect') triggerDivineAlert("💎 [BREACH] PERFECT JEWELLER'S ORB!", 'text-yellow-200');
     audio.playDrop?.(CURRENCIES[cid].tier);
     runtime.groundLoot.push({ kind: 'currency', curId: cid, amt: dropMult, x: pr.x, y: pr.y, tx: pr.x + 18, ty: pr.y + 14, t: 0 });
+    recordCurrencyDrop(cid, dropMult);
     recordDropFeed({ kind: 'currency', curId: cid, amt: dropMult });
     spawnFloater(pr.x, pr.y - 26, '🟣 CLASPED HAND OPENED!', '#c084fc', true);
   } else {
@@ -424,6 +427,7 @@ export function onBossRealmBossKilled(e: Record<string, any>): void {
   if (!e?.isRealmBoss || !runtime.bossRealm || runtime.bossRealm.bossKilled) return;
   const br = runtime.bossRealm;
   br.bossKilled = true;
+  recordRealmBossKill(br.id);
   const def = BOSS_REALMS[br.id as BossRealmId];
   const dropMult = Math.max(1, br.dropMult || 1);
   const petIds = br.blessedPets || [];
@@ -444,6 +448,7 @@ export function onBossRealmBossKilled(e: Record<string, any>): void {
       audio.playDrop?.(CURRENCIES[curId].tier);
     }
     runtime.groundLoot.push({ kind: 'currency', curId, amt, x: e.x, y: e.y, tx: e.x + ox, ty: e.y + oy, t: 0 });
+    recordCurrencyDrop(curId, amt);
     recordDropFeed({ kind: 'currency', curId, amt });
   };
 

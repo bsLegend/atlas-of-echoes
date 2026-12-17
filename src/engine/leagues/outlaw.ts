@@ -18,6 +18,7 @@ import { Engine3D } from '../../render/engine3d';
 import { makeItem, normalizeItem } from '../../state/items';
 import { saveGame } from '../../state/save';
 import { runtime, state } from '../../state/store';
+import { recordCurrencyDrop, recordLeagueRun } from '../../state/tracker';
 import { recordDropFeed, showLootBanner, triggerDivineAlert, updateHUD } from '../../ui/hud';
 import { closeModal, openModal } from '../../ui/modals/modalManager';
 
@@ -47,6 +48,7 @@ export function dropOutlawCurrency(curId: string, amt: number, x: number, y: num
     ty: y + (Math.random() - 0.5) * spread,
     t: 0
   });
+  recordCurrencyDrop(curId, amt);
   recordDropFeed({ kind: 'currency', curId, amt });
 }
 
@@ -166,6 +168,7 @@ export function chooseOutlawBountyOrder(convoyId: number, effectId: string) {
 
   const lb = getLeagueBonuses(cv.blessedPets || []);
   recordLeagueQuestProgress('outlaw', 'outlawCarjacks', 1);
+  recordLeagueRun('outlaw', 'started');
 
   const wagon = spawnLeagueMob(cv.curX, cv.curY, 'golem', 'rare', {
     isOutlaw: true, outlawId: cv.id, outlawRole: 'wagon', customName: 'TOWER Armored Transport'
@@ -258,6 +261,7 @@ export function openOutlawChest(cv: any, ch: any) {
   if (cv && Array.isArray(cv.chests) && cv.chests.every((c: any) => c.opened) && cv.state !== 'done') {
     cv.state = 'done';
     recordLeagueQuestProgress('outlaw', 'outlawMaxTier', runtime.mapTier || 1, 'max');
+    recordLeagueRun('outlaw', 'completed');
     awardLeaguePoint('outlaw', `🪙 CARJACK BOUNTY 5 CLEARED!${dup > 1 ? ` (${dup}× PET!)` : ''}`);
   }
   updateHUD();

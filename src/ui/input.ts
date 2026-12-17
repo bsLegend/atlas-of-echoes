@@ -229,19 +229,21 @@ export function initInput() {
   };
   document.getElementById('btnTestAudio').onclick = () => {
     audio.init();
-    const seq = [
+    const seq: Array<{ tier: number; uniq?: number; rareT5?: boolean; label: string; col: string; flash?: boolean }> = [
       { tier:3, label:'🟡 Chaos Orb Drop', col:'text-yellow-300' },
       { tier:3, label:'💠 Uncut Skill Gem Drop', col:'text-cyan-300' },
       { tier:4, label:'♦️ Exalted Orb Drop', col:'text-rose-400' },
       { tier:2, uniq:3, label:'✨ [T3 UNIQUE] Tabula Rasa', col:'text-stone-300' },
       { tier:3, uniq:2, label:"✨ [T2 UNIQUE] Poet's Pen", col:'text-amber-300' },
+      { tier:4, rareT5:true, label:'🌟 [T5 RARE] Astral Blade', col:'text-rose-300' },
       { tier:4, uniq:1, label:'✨ [T1 VERY RARE] Cospri\'s Malice', col:'text-orange-400' },
       { tier:5, label:'✦ DIVINE ORB DROP! ✦', col:'text-amber-100', flash:true },
       { tier:5, uniq:0, label:'👑 [T0 GEM] CAST ON CRIT SUPPORT! 👑', col:'text-yellow-300', flash:true },
       { tier:5, uniq:0, label:'👑 [T0 CHASE UNIQUE] MAGEBLOOD! 👑', col:'text-yellow-300', flash:true }
     ];
     const s = seq[testDropIdx++ % seq.length];
-    audio.playDrop(s.tier, s.uniq !== undefined ? s.uniq : null);
+    if (s.rareT5) audio.playT1Drop();
+    else audio.playDrop(s.tier, s.uniq !== undefined ? s.uniq : null);
     if (s.flash) triggerDivineAlert(s.label, s.col); else showLootBanner(s.label, s.col);
   };
 }

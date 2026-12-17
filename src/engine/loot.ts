@@ -186,6 +186,8 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {}) 
       audio.playDrop(ut.id <= 1 ? 5 : 3, baseItem.utier);
       if (baseItem.utier === 0) triggerDivineAlert(`👑 [T0 CHASE UNIQUE] ${baseItem.name}!`, 'text-yellow-300');
       else showLootBanner(`✨ [${ut.label}] ${baseItem.name}!`, baseItem.utier===1 ? 'text-orange-300' : 'text-amber-300');
+    } else if (rarity === 'rare' && (baseItem.lootTier || 1) >= 5) {
+      audio.playT1Drop();
     }
     for (let d = 0; d < dropMult; d++) {
       const item = d === 0 ? baseItem : cloneDroppedItem(baseItem);

@@ -1,0 +1,23 @@
+# 001 — Architecture & Conventions
+
+## State & Persistence
+- `SaveState` and `RuntimeState` are defined in `src/types.ts` and exported from `src/state/store.ts`.
+- `state` is an ES module live binding updated only via `setState(...)`; `runtime` holds ephemeral map, entity, and UI state.
+- `src/state/save.ts` persists to `localStorage` using keys from `src/data/constants.ts`:
+  - `SAVE_KEY` (`'atlas_echoes_v5_complete'`) — validated and upgraded by `migrateSave`; `saveGame()` syncs `runtime.autoCast` into `state.autoCast`.
+  - `PREFS_KEY` (`'atlas_echoes_prefs_v1'`) — stores audio `volume`, `muted`, and `camZoom`.
+
+## Stats & Damage Stacking (`src/state/stats.ts`)
+- `getPlayerStats()` sums flat and `% increased` stats additively across class base + level, equipped non-bricked gear (incl. implicits, `kalandra_touch`, `mageblood`), passive tree + masteries, keystones, auras (`+10%` effect/lvl; reservation capped at `90%`), unique Headhunter mods, Eternity buffs, shrine/temp buffs, and Pactspirit bonuses.
+- `dmgByElem` computes `flat * (1 + (dmgPct + elemPct) / 100)`, then applies multiplicative `more` multipliers: Frenzy (`+4%`/charge), Eternity Reign (`+10%`/stack), Glass Cannon (`1.38x`), Trinity (`1.32x`), and Elemental Overload (`1.35x` elemental).
+- Charges: Endurance adds `+4%` Phys/Elem DR (each capped at `75%`); Power adds `+50%` inc crit/charge (final crit `0–98%`, or `0%` with `rt`); max res caps at `90%`; `ralakesh` counts charges as max.
+- `computeSkillDamageBreakdown()` applies elemental conversions and linked support gems.
+
+## UI Event Binding
+- **No inline HTML handlers** (`onclick`, `onchange`, `onmouseenter`, `onerror`, etc.) and **no `window.*` globals**.
+- `src/ui/delegation.ts` (`initDelegation()`) handles `click` (`data-action`), `change` (`data-change`), `contextmenu` (`data-context`), tooltips (`data-tip` via `mouseover`/`mousemove`/`mouseout`), and capture-phase `error` (`data-img-fallback`, `data-pet-fallback`).
+- Canvas, keyboard, and slider listeners are registered in `initInput()`, `initTreeInput()`, and `initAtlasInput()` from `src/main.ts`.
+
+## Visual, Audio & Controls Direction
+- Dark painterly 2D + toon-lit Three.js isometric aesthetic with procedural Web Audio (`src/render/audio.ts`) — **no 8-bit/chiptune style**.
+- Mouse-driven controls (with optional `WASD`) and levelable **dash skills** (`DASH_SKILLS` on `Space`) — **no dodge roll**.

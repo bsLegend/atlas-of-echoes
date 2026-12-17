@@ -444,7 +444,7 @@ export function renderStatsOtherTab({ st, p, cls }) {
   const petNames = equippedPets.length
     ? equippedPets.map(pid => {
         const pet = PACTSPIRITS[pid];
-        const rank = state.petsOwned?.[pid]?.copies || 1;
+        const rank = state.petsOwned?.[pid]?.constellation ?? 0;
         return pet ? `${statsEscHtml(pet.name)} (C${rank})` : pid;
       }).join(' • ')
     : 'None equipped';

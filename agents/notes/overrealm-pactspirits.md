@@ -1,4 +1,0 @@
-﻿- **Status** Ready for review
-- **Files Touched** src/types.ts, Overrealm, combat, Atlas, Pactspirit data and UI, portraits.
-- **Exposed Hooks/Types** OverrealmRun.blessedPets holds IDs of legendary Pactspirits triggered at entry. OverrealmRun.dropMult stores their 1x, 2x or 3x multiplier through the Doorkeeper, before Echo. Both are runtime only.
-- **Remaining Work** Merge after verification.

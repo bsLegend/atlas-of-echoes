@@ -84,6 +84,7 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {}) 
   const lb = typeof getLeagueBonuses === 'function' ? getLeagueBonuses(scopedPets) : {};
   const pb = typeof getPetBonuses === 'function' ? getPetBonuses({ petIds: scopedPets }) : {};
   const dropMult = Math.max(1, Math.round(opts.dropMult || 1));
+  const alMods = opts.afterlightMods || null;
 
   // League-specific splinter/eye drops (always boosted by League Pet base stats + 2x/3x encounter proc!)
   if (opts.source === 'breach' && !opts.noSplinter && Math.random() < (0.095 * (1 + (lb.breachSplinter || 0)))) {
@@ -152,25 +153,29 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {}) 
     return;
   }
 
-  const curChance = Math.min(0.93, 0.88 * (1 + (pb.currencyMult || 0) * 0.06));
+  const baseCurChance = opts.source === 'afterlight' ? 0.68 : 0.88;
+  const curChance = Math.min(0.93, Math.max(0.25, baseCurChance * (1 + (pb.currencyMult || 0) * 0.06) * (alMods?.curChanceMult || 1)));
   if (Math.random() < curChance) {
     const roll = Math.random() * 240 / (rarityBonus * (1 + (pb.currencyMult || 0) * 0.25));
     let curId = 'gold', amt = Math.round((8 + Math.floor(Math.random()*18) + runtime.monsterLevel*3) * (1 + (pb.goldBoost || 0)));
-    const divMult = 1 + (pb.highCurBoost || 0) + (pb.divineWeightBoost || 0);
+    const highCurM = alMods?.highCurMult || 1;
+    const craftCurM = alMods?.craftCurMult || 1;
+    const gemJewelM = alMods?.gemJewelMult || 1;
+    const divMult = (1 + (pb.highCurBoost || 0) + (pb.divineWeightBoost || 0)) * highCurM;
     const mirrorCut = MIRROR_DROP_WEIGHT * divMult;
     const hinekoraCut = mirrorCut + HINEKORA_DROP_WEIGHT * divMult;
-    const fractCut = hinekoraCut + FRACTURING_DROP_WEIGHT * divMult;
-    const cocCut = fractCut + 0.06 * (1 + (pb.gemDropBoost || 0) * 0.6 + (pb.cocDropBoost || 0));
+    const fractCut = hinekoraCut + FRACTURING_DROP_WEIGHT * divMult * (craftCurM > 1 ? 1.35 : 1);
+    const cocCut = fractCut + 0.06 * (1 + (pb.gemDropBoost || 0) * 0.6 + (pb.cocDropBoost || 0)) * gemJewelM;
     const divCut = cocCut + DIVINE_DROP_WEIGHT * divMult;
-    const perfCut = divCut + 0.025 * (1 + (pb.gemDropBoost || 0) + (pb.perfJewelBoost || 0));
-    const greatCut = perfCut + 0.36 * (1 + (pb.gemDropBoost || 0) + (pb.jewelDropBoost || 0));
-    const exCut = greatCut + 28.0 * (1 + (pb.highCurBoost || 0));
-    const vaalCut = exCut + VAAL_DROP_WEIGHT;
-    const gemCut = vaalCut + 6.8 * (1 + (pb.gemDropBoost || 0));
-    const lessCut = gemCut + 4.8 * (1 + (pb.gemDropBoost || 0) + (pb.jewelDropBoost || 0));
-    const chaosCut = lessCut + 31.0 * (1 + (pb.chaosAlchBoost || 0));
+    const perfCut = divCut + 0.025 * (1 + (pb.gemDropBoost || 0) + (pb.perfJewelBoost || 0)) * gemJewelM;
+    const greatCut = perfCut + 0.36 * (1 + (pb.gemDropBoost || 0) + (pb.jewelDropBoost || 0)) * gemJewelM;
+    const exCut = greatCut + 28.0 * (1 + (pb.highCurBoost || 0)) * Math.max(highCurM > 1 ? 1.25 : 1, craftCurM > 1 ? 1.4 : 1);
+    const vaalCut = exCut + VAAL_DROP_WEIGHT * craftCurM;
+    const gemCut = vaalCut + 6.8 * (1 + (pb.gemDropBoost || 0)) * gemJewelM;
+    const lessCut = gemCut + 4.8 * (1 + (pb.gemDropBoost || 0) + (pb.jewelDropBoost || 0)) * gemJewelM;
+    const chaosCut = lessCut + 31.0 * (1 + (pb.chaosAlchBoost || 0)) * craftCurM;
     const alchWeight = 36.0;
-    const alchScourCut = chaosCut + (alchWeight + SCOURING_DROP_WEIGHT) * (1 + (pb.chaosAlchBoost || 0));
+    const alchScourCut = chaosCut + (alchWeight + SCOURING_DROP_WEIGHT) * (1 + (pb.chaosAlchBoost || 0)) * craftCurM;
     const transCut = alchScourCut + 38.0;
     if (roll < mirrorCut)       { curId = 'mirror'; amt = 1; triggerDivineAlert('🪞✨ MIRROR OF KALANDRA DROPPED! ✨🪞', 'text-sky-200'); }
     else if (roll < hinekoraCut){ curId = 'hinekora'; amt = 1; triggerDivineAlert("🔮 HINEKORA'S LOCK DROPPED! 🔮", 'text-fuchsia-300'); }
@@ -200,9 +205,11 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {}) 
   } else {
     const uniqMult = 1 + (pb.uniqueChance || 0);
     const r = Math.random() / Math.min(2.6, rarityBonus * uniqMult);
-    const rarity = r < 0.014 ? 'unique' : r < 0.24 ? 'rare' : r < 0.62 ? 'magic' : 'normal';
+    const uniqCut = 0.014 * (alMods?.uniqueMult || 1);
+    const rareCut = Math.min(0.60, Math.max(uniqCut + 0.08, 0.24 * (alMods?.rareMult || 1)));
+    const rarity = r < uniqCut ? 'unique' : r < rareCut ? 'rare' : r < 0.62 ? 'magic' : 'normal';
     const allowFrac = rarity === 'rare' && (opts.rarity === 'rare' || opts.rarity === 'boss' || !!opts.source);
-    const baseItem = makeItem(null, rarity, runtime.monsterLevel, (opts.tierBoost || 0) + ((pb.t0WeightMult || 0) * 0.45), { rarityBonus, allowFractured: allowFrac });
+    const baseItem = makeItem(null, rarity, runtime.monsterLevel, (opts.tierBoost || 0) + (alMods?.tierBoost || 0) + ((pb.t0WeightMult || 0) * 0.45), { rarityBonus, allowFractured: allowFrac, fracturedBonus: alMods?.fracturedBonus || 0 });
     if (rarity === 'unique') {
       const ut = UNIQUE_TIERS[baseItem.utier ?? 3];
       audio.playDrop(ut.id <= 1 ? 5 : 3, baseItem.utier);

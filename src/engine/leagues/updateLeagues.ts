@@ -1,6 +1,7 @@
 import {
   ABYSS_CHEST_TYPES,
   AFTERLIGHT_COFFIN_TYPES,
+  AFTERLIGHT_EVENTS,
   MAX_BREACH_RADIUS,
   MAX_CONCURRENT_BREACH_MOBS,
   rollAbyssChestType
@@ -8,7 +9,7 @@ import {
 
 import { openAbyssTrove } from './abyss';
 
-import { activateAfterlightVigil, openAfterlightReliquary, spawnAfterlightBoss, spawnAfterlightWave } from './afterlight';
+import { activateAfterlightVigil, openAfterlightReliquary, spawnAfterlightBoss, spawnAfterlightWave, triggerAfterlightEvent } from './afterlight';
 
 import { detonateExpeditionCharge, openExpeditionChest } from './expedition';
 
@@ -435,29 +436,29 @@ export function updateLeagues(dt) {
         al.waveCd = 3.4;
       }
 
+      const isNoble = al.coffinType !== 'standard';
       if (!al.anomalyDone && al.progress >= 0.38) {
         al.anomalyDone = true;
-        spawnAfterlightWave(al, true);
+        if (Math.random() < (isNoble ? 0.32 : 0.22)) triggerAfterlightEvent(al);
       }
       if (!al.secondEventDone && al.progress >= 0.72) {
         al.secondEventDone = true;
-        if (al.coffinType !== 'standard' || Math.random() < 0.65) {
-          if (Math.random() < 0.50) spawnAfterlightWave(al, false, { goldenAmbush: true });
-          else spawnAfterlightWave(al, true);
-        }
+        if (Math.random() < (isNoble ? 0.22 : 0.14)) triggerAfterlightEvent(al);
       }
 
       if (al.progress >= 1 || al.timer <= 0) {
         al.state = 'finale';
-        const rollBoss = alLb.afterlightBoss || al.coffinType !== 'standard' || Math.random() < 0.65;
+        const rollBoss = alLb.afterlightBoss || Math.random() < (isNoble ? 0.70 : 0.45);
         if (rollBoss) spawnAfterlightBoss(al, alLb);
         else spawnAfterlightWave(al, false);
       }
       const pct = Math.round((al.progress || 0) * 100);
-      hudMsg = `${cMeta.icon} Afterlight Vigil (${cMeta.name}): ${pct}% • ${Math.max(0, Math.ceil(al.timer))}s • ${al.inAura ? 'Escorting' : 'PAUSED (Enter Aura)'}${al.purgeCount ? ` • ${al.purgeCount} Purged` : ''}${(al.dropMult||1)>1?` • ${al.dropMult}× DROPS`:''}`;
+      const evTags = (al.activeEvents || []).map((id: string) => AFTERLIGHT_EVENTS[id] ? `${AFTERLIGHT_EVENTS[id].icon} ${AFTERLIGHT_EVENTS[id].short}` : '').filter(Boolean).join(', ');
+      hudMsg = `${cMeta.icon} Afterlight Vigil (${cMeta.name}): ${pct}% • ${Math.max(0, Math.ceil(al.timer))}s • ${al.inAura ? 'Escorting' : 'PAUSED (Enter Aura)'}${al.purgeCount ? ` • ${al.purgeCount} Purged` : ''}${evTags ? ` • ${evTags}` : ''}${(al.dropMult||1)>1?` • ${al.dropMult}× DROPS`:''}`;
     } else if (al.state === 'finale') {
       const aliveFinal = runtime.enemies.filter(e => !e.dead && e.isAfterlight && e.afterlightId === al.id).length;
-      hudMsg = `${cMeta.icon} Afterlight Finale: Defeat ${aliveFinal} Remaining Wraith${aliveFinal===1?'':'s'}${(al.dropMult||1)>1?` • ${al.dropMult}× DROPS`:''}`;
+      const evTags = (al.activeEvents || []).map((id: string) => AFTERLIGHT_EVENTS[id] ? `${AFTERLIGHT_EVENTS[id].icon} ${AFTERLIGHT_EVENTS[id].short}` : '').filter(Boolean).join(', ');
+      hudMsg = `${cMeta.icon} Afterlight Finale: Defeat ${aliveFinal} Remaining Wraith${aliveFinal===1?'':'s'}${evTags ? ` • ${evTags}` : ''}${(al.dropMult||1)>1?` • ${al.dropMult}× DROPS`:''}`;
       if (aliveFinal === 0) {
         al.reliquary = { x: al.curX, y: al.curY, opened: false };
         al.state = 'reward';

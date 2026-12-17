@@ -6,6 +6,8 @@ import { passesLootFilter } from '../engine/loot';
 
 import { canvas, ctx, miniCanvas, miniCtx } from './canvas';
 
+import { savePrefs } from '../state/save';
+
 import { runtime } from '../state/store';
 
 
@@ -65,48 +67,133 @@ export function getMinimapLootMarker(l) {
   return null;
 }
 
+export const MINIMAP_ZOOM_MIN = 0.5;
+export const MINIMAP_ZOOM_MAX = 4.0;
+export const MINIMAP_ZOOM_STEPS = [0.5, 0.65, 0.8, 1, 1.25, 1.5, 2, 2.5, 3, 4];
+
+export function setMinimapZoom(z: number): number {
+  const num = Number(z);
+  const clamped = Math.max(MINIMAP_ZOOM_MIN, Math.min(MINIMAP_ZOOM_MAX, Number.isFinite(num) ? num : 1));
+  runtime.minimapZoom = clamped;
+  return clamped;
+}
+
+export function adjustMinimapZoom(dir: number): number {
+  const cur = runtime.minimapZoom || 1;
+  let next = cur;
+  if (dir > 0) {
+    next = MINIMAP_ZOOM_STEPS.find(s => s > cur + 1e-4) ?? MINIMAP_ZOOM_MAX;
+  } else if (dir < 0) {
+    for (let i = MINIMAP_ZOOM_STEPS.length - 1; i >= 0; i--) {
+      if (MINIMAP_ZOOM_STEPS[i] < cur - 1e-4) { next = MINIMAP_ZOOM_STEPS[i]; break; }
+    }
+  }
+  const z = setMinimapZoom(next);
+  savePrefs();
+  return z;
+}
+
 export function renderMinimap() {
-  const mw = miniCanvas.width, mh = miniCanvas.height, sc = mw / runtime.mapW;
+  const mw = miniCanvas.width, mh = miniCanvas.height;
   miniCtx.fillStyle = '#06080e'; miniCtx.fillRect(0, 0, mw, mh);
+  if (!runtime.grid || !runtime.explored || !runtime.mapW || !runtime.mapH) return;
+  const zoom = runtime.minimapZoom || 1;
+  const sc = (mw / runtime.mapW) * zoom;
+  const mapPxW = runtime.mapW * sc;
+  const mapPxH = runtime.mapH * sc;
+  const ptx = runtime.player.x / TILE_SIZE;
+  const pty = runtime.player.y / TILE_SIZE;
+  const ox = mapPxW <= mw ? (mw - mapPxW) / 2 : Math.min(0, Math.max(mw - mapPxW, mw / 2 - ptx * sc));
+  const oy = mapPxH <= mh ? (mh - mapPxH) / 2 : Math.min(0, Math.max(mh - mapPxH, mh / 2 - pty * sc));
+  const toMx = (wx: number) => ox + (wx / TILE_SIZE) * sc;
+  const toMy = (wy: number) => oy + (wy / TILE_SIZE) * sc;
+  const inBounds = (mx: number, my: number) => mx >= -8 && mx <= mw + 8 && my >= -8 && my <= mh + 8;
+
+  if (zoom < 1) {
+    miniCtx.strokeStyle = 'rgba(51,65,85,0.65)';
+    miniCtx.lineWidth = 1;
+    miniCtx.strokeRect(ox, oy, mapPxW, mapPxH);
+  }
+
   miniCtx.fillStyle = '#1e293b';
-  for (let y=0; y<runtime.mapH; y+=2) for (let x=0; x<runtime.mapW; x+=2)
-    if (runtime.explored[y*runtime.mapW+x] && runtime.grid[y*runtime.mapW+x])
-      miniCtx.fillRect(x*sc, y*sc, Math.max(1.6, sc*2), Math.max(1.6, sc*2));
+  const step = sc >= 2 ? 1 : 2;
+  const startX = Math.max(0, Math.floor(-ox / sc / step) * step);
+  const endX = Math.min(runtime.mapW - 1, Math.ceil((mw - ox) / sc));
+  const startY = Math.max(0, Math.floor(-oy / sc / step) * step);
+  const endY = Math.min(runtime.mapH - 1, Math.ceil((mh - oy) / sc));
+  const tileDraw = Math.max(1.6, sc * step);
+  for (let y = startY; y <= endY; y += step) {
+    for (let x = startX; x <= endX; x += step) {
+      if (runtime.explored[y * runtime.mapW + x] && runtime.grid[y * runtime.mapW + x]) {
+        miniCtx.fillRect(ox + x * sc, oy + y * sc, tileDraw, tileDraw);
+      }
+    }
+  }
+
   const miniStars = [];
   runtime.groundLoot.forEach(l => {
     const m = getMinimapLootMarker(l);
     if (!m) return;
-    const lx = (l.x/TILE_SIZE)*sc, ly = (l.y/TILE_SIZE)*sc;
+    const lx = toMx(l.x), ly = toMy(l.y);
+    if (!inBounds(lx, ly)) return;
     if (m.shape === 'star') { miniStars.push({ x:lx, y:ly, color:m.color }); return; }
     miniCtx.fillStyle = m.color;
     miniCtx.beginPath(); miniCtx.arc(lx, ly, Math.max(1.8, m.r * 0.55), 0, Math.PI*2); miniCtx.fill();
   });
   if (miniStars.length) {
+    miniCtx.save();
     miniCtx.font = 'bold 9px Inter'; miniCtx.textAlign = 'center';
     miniStars.forEach(s => { miniCtx.fillStyle = s.color; miniCtx.fillText('★', s.x, s.y + 3); });
+    miniCtx.restore();
   }
   runtime.enemies.forEach(e => {
     if (e.isBoss || e.rarity==='rare') {
+      const ex = toMx(e.x), ey = toMy(e.y);
+      if (!inBounds(ex, ey)) return;
       miniCtx.fillStyle = e.isBoss ? '#ef4444' : '#facc15';
-      miniCtx.fillRect((e.x/TILE_SIZE)*sc-1.5, (e.y/TILE_SIZE)*sc-1.5, e.isBoss?5:3, e.isBoss?5:3);
+      miniCtx.fillRect(ex-1.5, ey-1.5, e.isBoss?5:3, e.isBoss?5:3);
     }
   });
   if (runtime.mode === 'map' && runtime.leagues) {
-    runtime.leagues.breaches.forEach(b => { if (b.state!=='done') { miniCtx.fillStyle='#c084fc'; miniCtx.fillRect((b.x/TILE_SIZE)*sc-2,(b.y/TILE_SIZE)*sc-2,4,4); } });
-    runtime.leagues.abysses.forEach(a => { if (a.state!=='done') { miniCtx.fillStyle='#4ade80'; miniCtx.fillRect((a.headX/TILE_SIZE)*sc-2,(a.headY/TILE_SIZE)*sc-2,4,4); } });
-    runtime.leagues.rituals.forEach(r => { if (r.state!=='done') { miniCtx.fillStyle='#fb7185'; miniCtx.fillRect((r.x/TILE_SIZE)*sc-2,(r.y/TILE_SIZE)*sc-2,4,4); } });
-    (runtime.leagues.legions || []).forEach(l => { if (l.state!=='done') { miniCtx.fillStyle='#f59e0b'; miniCtx.fillRect((l.x/TILE_SIZE)*sc-2,(l.y/TILE_SIZE)*sc-2,4,4); } });
-    (runtime.leagues.expeditions || []).forEach(ex => { if (ex.state!=='done') { miniCtx.fillStyle='#38bdf8'; miniCtx.fillRect((ex.x/TILE_SIZE)*sc-2,(ex.y/TILE_SIZE)*sc-2,4,4); } });
-    (runtime.leagues.afterlights || []).forEach(al => { if (al.state!=='done') { miniCtx.fillStyle='#2dd4bf'; miniCtx.fillRect(((al.curX??al.x)/TILE_SIZE)*sc-2,((al.curY??al.y)/TILE_SIZE)*sc-2,4,4); } });
+    const drawMarker = (wx: number, wy: number, color: string) => {
+      const mx = toMx(wx), my = toMy(wy);
+      if (!inBounds(mx, my)) return;
+      miniCtx.fillStyle = color;
+      miniCtx.fillRect(mx - 2, my - 2, 4, 4);
+    };
+    runtime.leagues.breaches.forEach(b => { if (b.state!=='done') drawMarker(b.x, b.y, '#c084fc'); });
+    runtime.leagues.abysses.forEach(a => { if (a.state!=='done') drawMarker(a.headX, a.headY, '#4ade80'); });
+    runtime.leagues.rituals.forEach(r => { if (r.state!=='done') drawMarker(r.x, r.y, '#fb7185'); });
+    (runtime.leagues.legions || []).forEach(l => { if (l.state!=='done') drawMarker(l.x, l.y, '#f59e0b'); });
+    (runtime.leagues.expeditions || []).forEach(ex => { if (ex.state!=='done') drawMarker(ex.x, ex.y, '#38bdf8'); });
+    (runtime.leagues.afterlights || []).forEach(al => { if (al.state!=='done') drawMarker(al.curX??al.x, al.curY??al.y, '#2dd4bf'); });
   }
   if (runtime.inAbyssDepths && runtime.depthsState) {
     [runtime.depthsState.entrancePortal, runtime.depthsState.exitPortal].filter(Boolean).forEach(pt => {
+      const mx = toMx(pt.x), my = toMy(pt.y);
+      if (!inBounds(mx, my)) return;
       miniCtx.fillStyle = '#22d3ee';
-      miniCtx.fillRect((pt.x/TILE_SIZE)*sc-2.5, (pt.y/TILE_SIZE)*sc-2.5, 5, 5);
+      miniCtx.fillRect(mx-2.5, my-2.5, 5, 5);
     });
   }
   miniCtx.fillStyle = '#38bdf8';
-  miniCtx.fillRect((runtime.player.x/TILE_SIZE)*sc-2, (runtime.player.y/TILE_SIZE)*sc-2, 4, 4);
+  miniCtx.fillRect(toMx(runtime.player.x)-2, toMy(runtime.player.y)-2, 4, 4);
+
+  if (Math.abs(zoom - 1) > 0.01) {
+    const label = `${Math.round(zoom * 100)}%`;
+    miniCtx.save();
+    miniCtx.font = 'bold 9px monospace';
+    const tw = miniCtx.measureText(label).width;
+    const bw = tw + 8, bh = 13;
+    const bx = mw - bw - 3, by = 3;
+    miniCtx.fillStyle = 'rgba(6,8,14,0.78)';
+    miniCtx.fillRect(bx, by, bw, bh);
+    miniCtx.fillStyle = '#cbd5e1';
+    miniCtx.textAlign = 'right';
+    miniCtx.textBaseline = 'top';
+    miniCtx.fillText(label, mw - 7, by + 2);
+    miniCtx.restore();
+  }
 }
 
 export function panTabMap(dx, dy) {
@@ -123,7 +210,8 @@ export function resetTabMapOffset() {
 
 export function renderTabOverlay() {
   const cw = canvas.width, ch = canvas.height;
-  const sc = Math.min(cw, ch) * 0.78 / Math.max(24, Math.min(runtime.mapW, 64));
+  const zoom = runtime.minimapZoom || 1;
+  const sc = (Math.min(cw, ch) * 0.78 / Math.max(24, Math.min(runtime.mapW, 64))) * zoom;
   const ptx = runtime.player.x / TILE_SIZE, pty = runtime.player.y / TILE_SIZE;
   const anchorX = cw / 2 + (runtime.tabMapOffset?.x || 0);
   const anchorY = ch / 2 + (runtime.tabMapOffset?.y || 0);
@@ -199,6 +287,6 @@ export function renderTabOverlay() {
 
   ctx.font = '600 11px Inter'; ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(226,232,240,0.78)';
-  ctx.fillText('Arrow Keys: Shift Center • 0 / Home: Reset • Tab: Close', cw / 2, Math.max(24, ch - 126));
+  ctx.fillText(`Arrow Keys: Shift Center • +/-: Zoom (${Math.round(zoom * 100)}%) • 0 / Home: Reset • Tab: Close`, cw / 2, Math.max(24, ch - 126));
   ctx.restore();
 }

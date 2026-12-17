@@ -44,7 +44,7 @@ export function computeAffixTier(key, val, ilvl) {
   return 'T4';
 }
 
-export function renderMagebloodLegacyHtml(it, isCodexPreview = false) {
+export function renderMagebloodLegacyHtml(it, isCodexPreview = false, showRollRanges = false) {
   if (!it || it.fx !== 'mageblood') return '';
   if (isCodexPreview) {
     return `<div class="poe-divider"></div>
@@ -76,11 +76,11 @@ export function renderMagebloodLegacyHtml(it, isCodexPreview = false) {
         <span>${mb.dupCount} Dup → ×${mb.effectMult.toFixed(2)} Effect</span>
       </div>
       ${rows}
-      <div class="text-[10px] text-amber-200 font-semibold pt-0.5">All Mage's Legacies have ${mb.dupPct}% increased effect per duplicate</div>
+      <div class="text-[10px] text-amber-200 font-semibold pt-0.5">All Mage's Legacies have ${mb.dupPct}%${showRollRanges ? ' <span class="text-[9.5px] font-mono text-slate-400">(25–50%)</span>' : ''} increased effect per duplicate</div>
     </div>`;
 }
 
-export function renderEternityModsHtml(it, isCodexPreview = false) {
+export function renderEternityModsHtml(it, isCodexPreview = false, showRollRanges = false) {
   if (!it || it.fx !== 'eternity') return '';
   if (isCodexPreview) {
     return `<div class="poe-divider"></div>
@@ -101,16 +101,17 @@ export function renderEternityModsHtml(it, isCodexPreview = false) {
   const isCorr = !!it.corrupted;
   const pct = isCorr ? 75 : 50;
   const reignGain = isCorr ? 2 : 1;
+  const capRange = showRollRanges ? ' <span class="text-[9.5px] font-mono text-slate-400">(120–200)</span>' : '';
   return `<div class="poe-divider"></div>
     <div class="space-y-0.5 bg-fuchsia-950/25 border border-fuchsia-500/40 rounded p-1.5 text-[10px]">
       <div class="flex justify-between text-[9.5px] font-bold uppercase ${isCorr ? 'text-rose-300' : 'text-fuchsia-300'}">
         <span>Wayfarer of Eternity (45s)</span>
         <span>${isCorr ? 'CORRUPTED • ' : ''}${pct}% On Kill</span>
       </div>
-      <div class="text-amber-200">• <b>Eternal Morale</b> (Max ${caps.morale}): +2% Dmg, +0.5% Atk/Cast Spd &amp; +0.2% CDR / stack</div>
-      <div class="text-purple-200">• <b>Eternal Nightmare</b> (Max ${caps.nightmare}): +0.15% Crit, +1% Crit Multi &amp; +0.5% DoT Multi / stack</div>
-      <div class="text-cyan-200">• <b>Eternal Shadow</b> (Max ${caps.shadow}): +0.5% AoE &amp; +0.6 Move Speed / stack</div>
-      <div class="text-emerald-200">• <b>Eternal Guard</b> (Max ${caps.guard}): +0.4% Armor, Evasion, ES, Max Life &amp; Max Mana / stack</div>
+      <div class="text-amber-200">• <b>Eternal Morale</b> (Max ${caps.morale}${capRange}): +2% Dmg, +0.5% Atk/Cast Spd &amp; +0.2% CDR / stack</div>
+      <div class="text-purple-200">• <b>Eternal Nightmare</b> (Max ${caps.nightmare}${capRange}): +0.15% Crit, +1% Crit Multi &amp; +0.5% DoT Multi / stack</div>
+      <div class="text-cyan-200">• <b>Eternal Shadow</b> (Max ${caps.shadow}${capRange}): +0.5% AoE &amp; +0.6 Move Speed / stack</div>
+      <div class="text-emerald-200">• <b>Eternal Guard</b> (Max ${caps.guard}${capRange}): +0.4% Armor, Evasion, ES, Max Life &amp; Max Mana / stack</div>
       <div class="text-fuchsia-200 font-semibold">• <b>Eternal Reign</b> (50% Rare/Boss Kill → +${reignGain} stack, Max 10): +10% More Dmg &amp; +5% Size / stack</div>
     </div>`;
 }
@@ -168,12 +169,19 @@ export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
       }).join('') + '<div class="poe-divider"></div>')
     : '';
 
+  const fmtRange = (min, max, unit = '') => {
+    if (typeof min !== 'number' || typeof max !== 'number' || !Number.isFinite(min) || !Number.isFinite(max)) return '';
+    return min === max
+      ? `<span class="text-[9px] font-mono text-slate-400">(${min}${unit})</span>`
+      : `<span class="text-[9px] font-mono text-slate-400">(${min}–${max}${unit})</span>`;
+  };
   let affixRows = '';
   if (it.rarity !== 'unique' && it.baseStat && Array.isArray(it.mods)) {
     const bm = STAT_META[it.baseStat.stat] || { label: it.baseStat.stat.toUpperCase(), unit: '' };
+    const baseRangeTag = showRollRanges ? fmtRange(it.baseStat.min, it.baseStat.max, bm.unit) : '';
     const baseRow = `<div class="flex items-center justify-between gap-2 text-slate-100 font-semibold">
       <span>${it.baseStat.val > 0 ? '+' : ''}${it.baseStat.val}${bm.unit} ${bm.label}</span>
-      <span class="text-[9px] font-mono px-1 rounded bg-black/70 border border-slate-700 text-slate-400">BASE</span>
+      <span class="shrink-0 flex items-center gap-1">${baseRangeTag}<span class="text-[9px] font-mono px-1 rounded bg-black/70 border border-slate-700 text-slate-400">BASE</span></span>
     </div>`;
     const subRows = it.mods.map(m => {
       const meta = STAT_META[m.stat] || { label: m.stat.toUpperCase(), unit: '', role: 'Mod' };
@@ -181,15 +189,17 @@ export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
       const isFrac = !!m.fractured;
       const isDesecrated = !!m.desecrated;
       const rowCls = isFrac ? 'text-amber-300 font-semibold' : isDesecrated ? 'text-emerald-300 font-semibold' : 'text-blue-200';
+      const modRangeTag = showRollRanges ? fmtRange(m.min, m.max, meta.unit) : '';
       const tierTag = [
+        modRangeTag,
         isFrac ? `<span class="text-[9px] font-mono px-1 rounded bg-amber-950/90 border border-amber-400/70 text-amber-300">Fractured</span>` : '',
         isDesecrated ? `<span class="text-[9px] font-mono px-1 rounded bg-emerald-950/90 border border-emerald-500/60 text-emerald-300">Desecrated</span>` : '',
         (!isFrac && !isDesecrated && (it.rarity === 'magic' || it.rarity === 'rare'))
           ? `<span class="text-[9px] font-mono px-1 rounded bg-black/70 border border-slate-700 text-slate-400">${meta.role[0]}•${computeAffixTier(m.stat, m.val, it.ilvl || 1)}</span>`
           : ''
-      ].filter(Boolean).join(' ');
+      ].filter(Boolean).join('');
       return `<div class="flex items-center justify-between gap-2 ${rowCls}">
-        <span>${sign}${m.val}${meta.unit} ${meta.label}</span>${tierTag}
+        <span>${sign}${m.val}${meta.unit} ${meta.label}</span><span class="shrink-0 flex items-center gap-1">${tierTag}</span>
       </div>`;
     });
     if (it.desecratedPending) {
@@ -204,16 +214,22 @@ export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
       const sign = Number(v) > 0 ? '+' : '';
       const isBase = (k === baseKey && entries.length > 1 && it.rarity !== 'unique');
       const isDesecrated = Boolean(it.mods?.some(m => m && m.desecrated && m.stat === k) || (it.desecratedMod && it.desecratedMod.stat === k && it.mods && !it.mods.some(m => !m.desecrated && m.stat === k)));
-      const rangeTag = (showRollRanges && it.rollRanges && it.rollRanges[k] && it.rollRanges[k][0] !== it.rollRanges[k][1])
-        ? `<span class="text-[9px] font-mono text-slate-400">(${it.rollRanges[k][0]}–${it.rollRanges[k][1]})</span>`
+      const rr = it.rollRanges?.[k];
+      const rangeTag = showRollRanges
+        ? (Array.isArray(rr) && typeof rr[0] === 'number' && typeof rr[1] === 'number'
+            ? (rr[0] === rr[1]
+                ? `<span class="text-[9px] font-mono text-slate-400">(${rr[0]}${meta.unit})</span>`
+                : `<span class="text-[9px] font-mono text-slate-400">(${rr[0]}–${rr[1]}${meta.unit})</span>`)
+            : `<span class="text-[9px] font-mono text-slate-500">(fixed)</span>`)
         : '';
-      const tierTag = isDesecrated
+      const badgeTag = isDesecrated
         ? `<span class="text-[9px] font-mono px-1 rounded bg-emerald-950/90 border border-emerald-500/60 text-emerald-300">Desecrated</span>`
         : (it.rarity === 'magic' || it.rarity === 'rare') && !isBase
         ? `<span class="text-[9px] font-mono px-1 rounded bg-black/70 border border-slate-700 text-slate-400">${meta.role[0]}•${computeAffixTier(k, v, it.ilvl || 1)}</span>`
-        : rangeTag;
+        : '';
+      const rightTag = [rangeTag, badgeTag].filter(Boolean).join('');
       return `<div class="flex items-center justify-between gap-2 ${isBase ? 'text-slate-100 font-semibold' : isDesecrated ? 'text-emerald-300 font-semibold' : 'text-blue-200'}">
-        <span>${sign}${v}${meta.unit} ${meta.label}</span>${tierTag}
+        <span>${sign}${v}${meta.unit} ${meta.label}</span>${rightTag ? `<span class="shrink-0 flex items-center gap-1">${rightTag}</span>` : ''}
       </div>`;
     }).join('');
   }
@@ -277,8 +293,8 @@ export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
       ${implicitsHtml}
       ${affixRows || '<div class="text-slate-500 italic">No explicit modifiers</div>'}
       ${pendingBanner || ''}
-      ${it.fx === 'mageblood' ? renderMagebloodLegacyHtml(it, isCodexPreview) : ''}
-      ${it.fx === 'eternity' ? renderEternityModsHtml(it, isCodexPreview) : ''}
+      ${it.fx === 'mageblood' ? renderMagebloodLegacyHtml(it, isCodexPreview, showRollRanges) : ''}
+      ${it.fx === 'eternity' ? renderEternityModsHtml(it, isCodexPreview, showRollRanges) : ''}
       ${it.fx === 'lone_walkers_boots' ? renderLoneWalkerHtml(it, isCodexPreview) : ''}
       ${it.affix ? `<div class="poe-divider"></div><div class="text-orange-300 font-semibold text-[11px]">★ ${it.affix}</div>` : ''}
       ${it.foreseeing ? `<div class="poe-divider"></div><div class="text-fuchsia-300 font-bold uppercase tracking-wider text-[10.5px]">🔮 Foreseeing</div>` : ''}

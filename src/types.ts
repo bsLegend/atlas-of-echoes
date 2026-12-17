@@ -419,6 +419,7 @@ export interface RuntimeState {
   modalOpen: string | null;
   tabMap: boolean;
   tabMapOffset: { x: number; y: number };
+  minimapZoom: number;
   animTime: number;
   targetEnemy: Enemy | null;
   dummyDps: Record<string, any>;

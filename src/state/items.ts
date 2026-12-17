@@ -1,5 +1,7 @@
 import { FRACTURED_DROP_CHANCE, VAAL_IMPLICIT_POOL } from '../data/currencies';
 
+import { DESECRATED_MOD_POOL } from '../data/leagues';
+
 import { AURAS } from '../data/skills';
 
 import { EQUIP_SLOTS, UNIQUES, UNIQUE_TIERS, rollEternityCaps, rollMagebloodLegacies } from '../data/uniques';
@@ -243,14 +245,12 @@ export function normalizeItem(it) {
       if (it.stats.auraEffAt4Auras === undefined) it.stats.auraEffAt4Auras = 22;
       it.rollRanges = { eva: [350, 500], speed: [110, 135], auraEffAt4Auras: [15, 30] };
     }
-    if (!it.rollRanges) {
-      it.rollRanges = {};
-      Object.entries(it.stats || {}).forEach(([k, v]) => {
-        if (typeof v === 'number' && v > 0) {
-          it.rollRanges[k] = [Math.max(1, Math.round(v * 0.80)), Math.max(v + 1, Math.round(v * 1.22))];
-        }
-      });
-    }
+    if (!it.rollRanges || typeof it.rollRanges !== 'object') it.rollRanges = {};
+    Object.entries(it.stats || {}).forEach(([k, v]) => {
+      if (typeof v === 'number' && v > 0 && !Array.isArray(it.rollRanges[k])) {
+        it.rollRanges[k] = [Math.max(1, Math.round(v * 0.80)), Math.max(v + 1, Math.round(v * 1.22))];
+      }
+    });
     return it;
   }
   if (!it.baseStat) {
@@ -274,6 +274,21 @@ export function normalizeItem(it) {
     it.mods.push({ ...it.desecratedMod, desecrated: true });
     rebuildItemStats(it);
   }
+  it.mods.forEach(m => {
+    if (!m || typeof m.val !== 'number') return;
+    if (typeof m.min !== 'number' || typeof m.max !== 'number' || !Number.isFinite(m.min) || !Number.isFinite(m.max)) {
+      if (m.desecrated) {
+        const tpl = DESECRATED_MOD_POOL.find(t => t.stat === m.stat);
+        if (tpl) {
+          m.min = tpl.min;
+          m.max = tpl.max;
+          return;
+        }
+      }
+      m.min = Math.min(m.val, Math.max(1, Math.round(m.val * 0.7)));
+      m.max = Math.max(m.val, Math.round(m.val * 1.3));
+    }
+  });
   if (it.rarity !== 'unique' && !it.lootTier) it.lootTier = 1;
   return it;
 }

@@ -37,7 +37,7 @@ export const runtime: RuntimeState = {
   mouse: { x:0, y:0, wx:0, wy:0, left:false, right:false },
   keys: {},
   skillCds: {}, autoCast: {},
-  modalOpen: null, tabMap: false, tabMapOffset: { x: 0, y: 0 }, animTime: 0,
+  modalOpen: null, tabMap: false, tabMapOffset: { x: 0, y: 0 }, minimapZoom: 1, animTime: 0,
   targetEnemy: null,
   dummyDps: createDefaultDummyDps(),
   portalPos: null,

@@ -22,6 +22,8 @@ import { audio } from '../render/audio';
 
 import { setCameraZoom } from '../render/canvas';
 
+import { setMinimapZoom } from '../render/minimap';
+
 import { makeItem, normalizeItem } from './items';
 
 import { createDefaultLeagueStats, runtime, state } from './store';
@@ -444,7 +446,8 @@ export function savePrefs() {
     localStorage.setItem(PREFS_KEY, JSON.stringify({
       volume: typeof audio.volume === 'number' ? audio.volume : 0.75,
       muted: !!audio.muted,
-      camZoom: runtime?.cam?.targetZoom || 1
+      camZoom: runtime?.cam?.targetZoom || 1,
+      minimapZoom: runtime?.minimapZoom || 1
     }));
   } catch(e) {}
 }
@@ -464,6 +467,9 @@ export function applyPrefs(prefs) {
   if (typeof prefs.camZoom === 'number' && !Number.isNaN(prefs.camZoom) && typeof setCameraZoom === 'function') {
     const z = setCameraZoom(prefs.camZoom);
     runtime.cam.zoom = z;
+  }
+  if (typeof prefs.minimapZoom === 'number' && !Number.isNaN(prefs.minimapZoom) && typeof setMinimapZoom === 'function') {
+    setMinimapZoom(prefs.minimapZoom);
   }
 }
 

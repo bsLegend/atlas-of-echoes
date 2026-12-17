@@ -24,6 +24,16 @@ import { hideTooltip, positionTooltip, renderEternityModsHtml, renderItemCardHtm
 
 
 
+function formatRollRangeBadge(min: number | undefined, max: number | undefined, unit = ''): string {
+  if (typeof min !== 'number' || typeof max !== 'number' || !Number.isFinite(min) || !Number.isFinite(max)) {
+    return '<span class="text-[9.5px] font-mono text-slate-500 shrink-0">(fixed)</span>';
+  }
+  if (min === max) {
+    return `<span class="text-[9.5px] font-mono text-slate-400 shrink-0">(${min}${unit})</span>`;
+  }
+  return `<span class="text-[9.5px] font-mono text-slate-400 shrink-0">(${min}–${max}${unit})</span>`;
+}
+
 export function selectCraftItem(loc, key) {
   runtime.craftTarget = { loc, key };
   runtime.craftOpen = true;
@@ -376,10 +386,11 @@ export function showHinekoraPreviewTooltip(e) {
   if (!prev) return;
   const box = document.getElementById('itemTooltip');
   const curOrb = CURRENCIES[orb];
-  let html = renderItemCardHtml(it, { badgeLabel: 'CURRENT ITEM (FORESEEING)' });
+  let html = renderItemCardHtml(it, { badgeLabel: 'CURRENT ITEM (FORESEEING)', showRollRanges: true });
   html += renderItemCardHtml(prev.outcomeItem, {
     badgeLabel: `🔮 FORESEEN OUTCOME (${curOrb.icon} ${curOrb.name})`,
     compareTo: it,
+    showRollRanges: true,
     hint: prev.vaalOutcome === 'brick' ? '⚠️ Warning: Vaal Orb will BRICK this item!' : 'Hinekora Foresight — leave or switch orbs safely'
   });
   box.innerHTML = html;
@@ -528,8 +539,9 @@ export function renderCraftBench() {
   const implicitListHtml = (it.implicits || []).length
     ? (it.implicits.map(imp => {
         const meta = STAT_META[imp.stat];
-        const rangeTxt = imp.min !== imp.max ? ` <span class="text-[9.5px] text-slate-500">(${imp.min}–${imp.max})</span>` : '';
-        return `<div class="text-red-300 font-semibold">• +${imp.val}${meta?.unit || ''} ${meta?.label || imp.stat}${rangeTxt}</div>`;
+        const unit = meta?.unit || '';
+        const sign = imp.val > 0 ? '+' : '';
+        return `<div class="flex items-baseline justify-between gap-2 text-red-300 font-semibold"><span>• ${sign}${imp.val}${unit} ${meta?.label || imp.stat}</span>${formatRollRangeBadge(imp.min, imp.max, unit)}</div>`;
       }).join('') + '<div class="poe-divider"></div>')
     : '';
   const pendingRowHtml = it.desecratedPending
@@ -537,23 +549,35 @@ export function renderCraftBench() {
     : '';
   let explicitListHtml = '';
   if (it.rarity === 'unique') {
-    explicitListHtml = Object.entries(it.stats || {}).slice(0, 5).map(([k,v]) => `<div>• ${v>0?'+':''}${v}${STAT_META[k]?.unit||''} ${STAT_META[k]?.label || k}</div>`).join('') + (it.fx === 'mageblood' ? renderMagebloodLegacyHtml(it) : '') + (it.fx === 'eternity' ? renderEternityModsHtml(it) : '') + (it.fx === 'lone_walkers_boots' ? renderLoneWalkerHtml(it) : '');
+    explicitListHtml = Object.entries(it.stats || {}).filter(([, v]) => v).map(([k, v]) => {
+      const meta = STAT_META[k];
+      const unit = meta?.unit || '';
+      const rr = it.rollRanges?.[k];
+      return `<div class="flex items-baseline justify-between gap-2 text-amber-100">
+        <span>• ${Number(v) > 0 ? '+' : ''}${v}${unit} ${meta?.label || k}</span>
+        ${formatRollRangeBadge(rr?.[0], rr?.[1], unit)}
+      </div>`;
+    }).join('') + (it.fx === 'mageblood' ? renderMagebloodLegacyHtml(it, false, true) : '') + (it.fx === 'eternity' ? renderEternityModsHtml(it, false, true) : '') + (it.fx === 'lone_walkers_boots' ? renderLoneWalkerHtml(it) : '');
   } else {
     const modRows = (it.mods || []).map(m => {
       const isFrac = !!m.fractured;
       const isDesc = !!m.desecrated;
+      const meta = STAT_META[m.stat];
+      const unit = meta?.unit || '';
       const rowCls = isFrac ? 'text-amber-300 font-semibold' : isDesc ? 'text-emerald-300 font-semibold' : 'text-blue-200';
       const tags = [
         isFrac ? '<span class="text-[9px] px-1 rounded bg-amber-950/85 border border-amber-400/70 text-amber-300">Fractured</span>' : '',
         isDesc ? '<span class="text-[9px] px-1 rounded bg-emerald-950/90 border border-emerald-500/50 text-emerald-300">Desecrated</span>' : ''
-      ].filter(Boolean).join(' ');
-      return `<div class="${rowCls}">• +${m.val}${STAT_META[m.stat]?.unit||''} ${STAT_META[m.stat]?.label || m.stat} ${tags || `<span class="text-[9.5px] text-slate-500">(${m.min}–${m.max})</span>`}</div>`;
+      ].filter(Boolean).join('');
+      const rightBadges = `<span class="shrink-0 flex items-center gap-1">${tags}${formatRollRangeBadge(m.min, m.max, unit)}</span>`;
+      return `<div class="flex items-baseline justify-between gap-2 ${rowCls}"><span>• ${m.val > 0 ? '+' : ''}${m.val}${unit} ${meta?.label || m.stat}</span>${rightBadges}</div>`;
     });
     if (pendingRowHtml) {
       const pIdx = Number.isInteger(it.desecratedPending.replacedIdx) ? Math.max(0, Math.min(it.desecratedPending.replacedIdx, modRows.length)) : modRows.length;
       modRows.splice(pIdx, 0, pendingRowHtml);
     }
-    const baseRow = it.baseStat ? `<div class="text-slate-200 font-semibold">• +${it.baseStat.val}${STAT_META[it.baseStat.stat]?.unit||''} ${STAT_META[it.baseStat.stat]?.label || it.baseStat.stat} <span class="text-[9.5px] text-slate-500">(${it.baseStat.min}–${it.baseStat.max})</span></div>` : '';
+    const baseUnit = it.baseStat ? (STAT_META[it.baseStat.stat]?.unit || '') : '';
+    const baseRow = it.baseStat ? `<div class="flex items-baseline justify-between gap-2 text-slate-200 font-semibold"><span>• ${it.baseStat.val > 0 ? '+' : ''}${it.baseStat.val}${baseUnit} ${STAT_META[it.baseStat.stat]?.label || it.baseStat.stat}</span>${formatRollRangeBadge(it.baseStat.min, it.baseStat.max, baseUnit)}</div>` : '';
     explicitListHtml = baseRow + modRows.join('');
   }
   const modListHtml = implicitListHtml + explicitListHtml;
@@ -568,14 +592,14 @@ export function renderCraftBench() {
         <span class="font-bold text-emerald-300">🟢 Well of Souls (Replaces 1 Mod)</span>
         <span class="font-mono text-lime-200">🦴${c.abyss_bone||0} • 💀${c.ancient_bone||0} • 🌘${c.abyss_omen||0}</span>
       </div>
-      ${revealedMod ? `<div class="text-[10px] text-emerald-300/90">✓ Revealed: <b>+${revealedMod.val}${STAT_META[revealedMod.stat]?.unit||''} ${STAT_META[revealedMod.stat]?.short||revealedMod.stat}</b></div>`
+      ${revealedMod ? `<div class="flex items-baseline justify-between gap-2 text-[10px] text-emerald-300/90"><span>✓ Revealed: <b>+${revealedMod.val}${STAT_META[revealedMod.stat]?.unit||''} ${STAT_META[revealedMod.stat]?.short||revealedMod.stat}</b></span>${formatRollRangeBadge(revealedMod.min, revealedMod.max, STAT_META[revealedMod.stat]?.unit || '')}</div>`
       : it.desecratedPending ? `<div class="space-y-1">
           <div class="flex items-center justify-between text-[10px] text-emerald-200">
             <span>Replaced +${it.desecratedPending.replacedVal} ${STAT_META[it.desecratedPending.replacedStat]?.short||it.desecratedPending.replacedStat} — Reveal 1 of 3:</span>
             <button data-action="reroll-desecrated" ${canOmen?'':'disabled'} class="arpg-btn rounded px-1.5 py-0.5 text-[9.5px] text-teal-300 font-bold">🌘 Omen Reroll (${c.abyss_omen||0})</button>
           </div>
           <div class="grid grid-cols-1 gap-1">
-            ${(it.desecratedPending.choices||[]).map((ch, idx) => `<button data-action="reveal-desecrated" data-idx="${idx}" class="arpg-btn rounded px-2 py-1 text-left text-[10px] text-emerald-200 hover:border-emerald-400">✨ [${ch.title||'Abyss'}] +${ch.val}${STAT_META[ch.stat]?.unit||''} ${STAT_META[ch.stat]?.label||ch.stat}</button>`).join('')}
+            ${(it.desecratedPending.choices||[]).map((ch, idx) => `<button data-action="reveal-desecrated" data-idx="${idx}" class="arpg-btn rounded px-2 py-1 text-left text-[10px] text-emerald-200 hover:border-emerald-400 flex items-baseline justify-between gap-2"><span>✨ [${ch.title||'Abyss'}] +${ch.val}${STAT_META[ch.stat]?.unit||''} ${STAT_META[ch.stat]?.label||ch.stat}</span>${formatRollRangeBadge(ch.min, ch.max, STAT_META[ch.stat]?.unit || '')}</button>`).join('')}
           </div>
         </div>`
       : `<div class="grid grid-cols-2 gap-1 text-[10px]">
@@ -603,13 +627,29 @@ export function renderCraftBench() {
     let previewSummaryHtml = '';
     if (selPrev) {
       const outIt = selPrev.outcomeItem;
+      const outBaseLine = (outIt.rarity !== 'unique' && outIt.baseStat)
+        ? `<div class="flex items-baseline justify-between gap-2 text-slate-200"><span>• ${outIt.baseStat.val > 0 ? '+' : ''}${outIt.baseStat.val}${STAT_META[outIt.baseStat.stat]?.unit || ''} ${STAT_META[outIt.baseStat.stat]?.short || STAT_META[outIt.baseStat.stat]?.label || outIt.baseStat.stat}</span>${formatRollRangeBadge(outIt.baseStat.min, outIt.baseStat.max, STAT_META[outIt.baseStat.stat]?.unit || '')}</div>`
+        : '';
       const explicitLines = outIt.rarity === 'unique'
-        ? (Object.entries(outIt.stats || {}).filter(([, v]) => v).map(([k, v]) => `<div class="text-amber-200">• ${Number(v) > 0 ? '+' : ''}${v}${STAT_META[k]?.unit || ''} ${STAT_META[k]?.short || STAT_META[k]?.label || k}</div>`).join('') +
-           (outIt.fx === 'mageblood' ? renderMagebloodLegacyHtml(outIt) : '') +
-           (outIt.fx === 'eternity' ? renderEternityModsHtml(outIt) : '') +
+        ? (Object.entries(outIt.stats || {}).filter(([, v]) => v).map(([k, v]) => {
+             const meta = STAT_META[k];
+             const unit = meta?.unit || '';
+             const rr = outIt.rollRanges?.[k];
+             return `<div class="flex items-baseline justify-between gap-2 text-amber-200"><span>• ${Number(v) > 0 ? '+' : ''}${v}${unit} ${meta?.short || meta?.label || k}</span>${formatRollRangeBadge(rr?.[0], rr?.[1], unit)}</div>`;
+           }).join('') +
+           (outIt.fx === 'mageblood' ? renderMagebloodLegacyHtml(outIt, false, true) : '') +
+           (outIt.fx === 'eternity' ? renderEternityModsHtml(outIt, false, true) : '') +
            (outIt.fx === 'lone_walkers_boots' ? renderLoneWalkerHtml(outIt) : ''))
-        : (outIt.mods || []).map(m => `<div class="${m.fractured?'text-amber-300 font-semibold':'text-sky-200'}">• +${m.val}${STAT_META[m.stat]?.unit||''} ${STAT_META[m.stat]?.short||m.stat}${m.fractured?' [Fractured]':''}</div>`).join('');
-      const modLines = (outIt.implicits || []).map(imp => `<div class="text-red-300">• +${imp.val}${STAT_META[imp.stat]?.unit||''} ${STAT_META[imp.stat]?.short||imp.stat} (Implicit)</div>`).join('') + explicitLines;
+        : outBaseLine + (outIt.mods || []).map(m => {
+            const meta = STAT_META[m.stat];
+            const unit = meta?.unit || '';
+            return `<div class="flex items-baseline justify-between gap-2 ${m.fractured?'text-amber-300 font-semibold':'text-sky-200'}"><span>• +${m.val}${unit} ${meta?.short||m.stat}${m.fractured?' [Fractured]':''}</span>${formatRollRangeBadge(m.min, m.max, unit)}</div>`;
+          }).join('');
+      const modLines = (outIt.implicits || []).map(imp => {
+        const meta = STAT_META[imp.stat];
+        const unit = meta?.unit || '';
+        return `<div class="flex items-baseline justify-between gap-2 text-red-300"><span>• +${imp.val}${unit} ${meta?.short||imp.stat} (Implicit)</span>${formatRollRangeBadge(imp.min, imp.max, unit)}</div>`;
+      }).join('') + explicitLines;
       previewSummaryHtml = `
         <div class="bg-black/65 border border-fuchsia-500/40 rounded p-1.5 text-[10px] space-y-0.5">
           <div class="flex justify-between font-bold text-fuchsia-200">
@@ -664,7 +704,7 @@ export function renderCraftBench() {
         <div class="text-[10.5px] text-slate-400 uppercase">${getDisplaySlotName(it.slot)} • iLvl ${it.ilvl||1}${it.fractured ? ' • <span class="text-amber-300 font-bold">✴️ Fractured</span>' : ''}${it.foreseeing ? ' • <span class="text-fuchsia-300 font-bold">🔮 Foreseeing</span>' : ''}${isMirrored ? ' • <span class="text-sky-300 font-bold">🪞 Mirrored</span>' : ''}${isCorrupted ? ' • <span class="text-red-400 font-bold">Corrupted</span>' : ''}${it.bricked ? ' • <span class="text-rose-400 font-bold">Unusable</span>' : ''}</div>
       </div>
     </div>
-    <div class="text-[11px] space-y-1 bg-black/40 p-2.5 rounded-lg border border-slate-800/80 max-h-48 overflow-y-auto">${modListHtml || '<div class="text-slate-500 italic">No modifiers</div>'}</div>
+    <div class="text-[11px] space-y-1 bg-black/40 p-2.5 rounded-lg border border-slate-800/80 max-h-56 overflow-y-auto">${modListHtml || '<div class="text-slate-500 italic">No modifiers</div>'}</div>
     <div class="grid grid-cols-3 gap-1.5 text-[10.5px]">
       <button data-action="craft-item" data-arg="transmute"  ${canTrans?'':'disabled'} title="${transTip}" class="arpg-btn rounded py-1.5 font-semibold text-blue-300">${transLabel} (${c.transmute||0})</button>
       <button data-action="craft-item" data-arg="alchemy"    ${canAlch?'':'disabled'}  title="${alchTip}" class="arpg-btn rounded py-1.5 font-semibold text-amber-300">${alchLabel} (${c.alchemy||0})</button>

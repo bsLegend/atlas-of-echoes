@@ -22,7 +22,7 @@ import { audio } from '../render/audio';
 
 import { adjustCameraZoom, canvas, resizeCanvas, screenToWorld, worldToScreen } from '../render/canvas';
 
-import { panTabMap, resetTabMapOffset } from '../render/minimap';
+import { adjustMinimapZoom, panTabMap, resetTabMapOffset } from '../render/minimap';
 
 import { saveGame, savePrefs } from '../state/save';
 
@@ -167,6 +167,12 @@ export function initInput() {
     if (e.code === 'KeyC' && runtime.modalOpen === 'stats') { closeModal(); return; }
     if (e.code === 'KeyU' && runtime.modalOpen === 'codex') { closeModal(); return; }
     if (runtime.modalOpen) return;
+    if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+      const isZoomIn = e.key === '+' || e.code === 'NumpadAdd' || (e.key === '=' && e.code === 'Equal');
+      const isZoomOut = e.key === '-' || e.code === 'NumpadSubtract';
+      if (isZoomIn) { e.preventDefault(); adjustMinimapZoom(1); return; }
+      if (isZoomOut) { e.preventDefault(); adjustMinimapZoom(-1); return; }
+    }
     if (runtime.tabMap) {
       if (e.code === 'ArrowLeft' || e.code === 'ArrowRight' || e.code === 'ArrowUp' || e.code === 'ArrowDown') {
         e.preventDefault();

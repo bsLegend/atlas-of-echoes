@@ -431,9 +431,16 @@ export function renderAtlasModal() {
   const lb = getLeagueBonuses(null, draftNodes);
   const barEl = document.getElementById('atlasFilterBar');
   if (barEl) {
-    const chips = Object.values(ATLAS_LEAGUE_META).map(m => {
-      const pct = Math.min(100, ATLAS_BASE_SPAWN_CHANCE + (lb[m.chanceKey] || 0));
+    const chips = Object.values(ATLAS_LEAGUE_META).map((m: any) => {
       const active = atlasView.leagueFilter === m.id;
+      if (m.alwaysSpawn) {
+        const extra = m.id === 'shrine' ? (lb.extraShrines || 0) : (lb.extraStrongboxes || 0);
+        return `<button data-action="set-atlas-filter" data-arg="${m.id}" class="arpg-btn rounded px-2 py-0.5 flex items-center gap-1 transition ${active ? 'border-amber-300 bg-amber-950/50 ring-1 ring-amber-300' : ''}" style="color:${m.color}">
+          <span>${m.icon} ${m.name}</span>
+          <b class="text-cyan-300 font-mono">1–2${extra ? `+${extra}` : ''}</b>
+        </button>`;
+      }
+      const pct = Math.min(100, ATLAS_BASE_SPAWN_CHANCE + (lb[m.chanceKey] || 0));
       const is100 = pct >= 100;
       return `<button data-action="set-atlas-filter" data-arg="${m.id}" class="arpg-btn rounded px-2 py-0.5 flex items-center gap-1 transition ${active ? 'border-amber-300 bg-amber-950/50 ring-1 ring-amber-300' : ''}" style="color:${m.color}">
         <span>${m.icon} ${m.name}</span>

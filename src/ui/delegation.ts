@@ -1,6 +1,7 @@
 import { saveGame } from '../state/save';
 import { runtime, state } from '../state/store';
 import { castDash, castSkill } from '../engine/combat';
+import { craftStrongbox, openStrongbox } from '../engine/mapEvents';
 import { toggleHudDrawer, updateHUD } from './hud';
 import { closeModal, openModal } from './modals/modalManager';
 import { selectClass } from './modals/classModal';
@@ -145,6 +146,14 @@ export function initDelegation(): void {
     const idx = Number(el.dataset.idx);
 
     switch (action) {
+      case 'open-strongbox': {
+        const box = (runtime.strongboxes || []).find(b => b.id === id);
+        if (box) openStrongbox(box);
+        break;
+      }
+      case 'craft-strongbox':
+        craftStrongbox(id, el.dataset.orb || '');
+        break;
       case 'open-modal': openModal(arg); break;
       case 'close-modal': closeModal(); break;
       case 'toggle-hud-drawer': toggleHudDrawer(arg); break;

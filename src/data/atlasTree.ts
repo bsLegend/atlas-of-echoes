@@ -12,7 +12,9 @@ export const ATLAS_LEAGUE_META = {
   ritual:     { id:'ritual',     name:'Ritual',     icon:'🩸', color:'#fb7185', chanceKey:'ritualChance' },
   legion:     { id:'legion',     name:'Legion',     icon:'⚔️', color:'#f59e0b', chanceKey:'legionChance' },
   expedition: { id:'expedition', name:'Expedition', icon:'💣', color:'#38bdf8', chanceKey:'expeditionChance' },
-  afterlight: { id:'afterlight', name:'Afterlight', icon:'🕯️', color:'#2dd4bf', chanceKey:'afterlightChance' }
+  afterlight: { id:'afterlight', name:'Afterlight', icon:'🕯️', color:'#2dd4bf', chanceKey:'afterlightChance' },
+  shrine:     { id:'shrine',     name:'Shrines',    icon:'⛩️', color:'#38bdf8', chanceKey:'shrineAlways', alwaysSpawn:true },
+  strongbox:  { id:'strongbox',  name:'Strongboxes',icon:'📦', color:'#f59e0b', chanceKey:'strongboxAlways', alwaysSpawn:true }
 };
 
 export const ATLAS_CLUSTERS = [
@@ -361,6 +363,26 @@ export const ATLAS_CLUSTERS = [
       { suffix:'s2', type:'minor',   name:'True Vigil',     desc:'+25% True Form Boss chance & +15% Afterlight IIQ.',             mod:{ afterlightTrueForm:0.25, afterlightIiq:0.15 } },
       { suffix:'s3', type:'minor',   name:'Old One Awakening',desc:'Finales summon Old One of the Underworld (+10% True Form).',   mod:{ afterlightBoss:true, afterlightTrueForm:0.10 } },
       { suffix:'not',type:'notable', name:'Call of the Old One',desc:'Doubles Golden Wraith odds, +30% T0/T1 Odds & +25% IIQ/IIR.', mod:{ afterlightTierBoost:0.30, afterlightIiq:0.25, afterlightIir:0.25, afterlightDoubleGolden:true } }
+    ]
+  },
+
+  // === SHRINES & STRONGBOXES (Gateway Clusters) ===
+  {
+    id:'c_shrine_1', league:'shrine', isSpawn:false, name:'Echoes of Power', zone:1, cx:-200, cy:95, anchor:'hw_-200_-100',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Sacred Resonance', desc:'+15% Shrine Duration & +10% Shrine Effect.',                 mod:{ shrineDurationPct:15, shrineEffectPct:10 } },
+      { suffix:'s1', type:'minor',   name:'Enduring Blessing',desc:'+15% Shrine Duration.',                                      mod:{ shrineDurationPct:15 } },
+      { suffix:'s2', type:'minor',   name:'Magnified Grace',  desc:'+10% Shrine Effect.',                                        mod:{ shrineEffectPct:10 } },
+      { suffix:'not',type:'notable', name:'Echoes of Power',  desc:'Maps contain +1 Additional Shrine; claiming a Shrine has a 30% chance to grant a random second Shrine buff.', mod:{ extraShrines:1, shrineBonusChance:0.30 } }
+    ]
+  },
+  {
+    id:'c_strongbox_1', league:'strongbox', isSpawn:false, name:'Tamper-Proof', zone:1, cx:200, cy:95, anchor:'hw_200_-100',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Gilded Coffers',   desc:'+20% Strongbox Quantity & +15% chance for Strongboxes to be Rare.', mod:{ strongboxIiq:20, strongboxRareChance:15 } },
+      { suffix:'s1', type:'minor',   name:'Hoarder’s Locks',  desc:'+20% Strongbox Quantity.',                                   mod:{ strongboxIiq:20 } },
+      { suffix:'s2', type:'minor',   name:'Masterwork Chests',desc:'+15% chance for Strongboxes to be Rare.',                    mod:{ strongboxRareChance:15 } },
+      { suffix:'not',type:'notable', name:'Tamper-Proof',     desc:'Maps contain +1 Additional Strongbox; all Strongboxes are at least Rare and have a 15% chance to be openable a second time.', mod:{ extraStrongboxes:1, strongboxRareFloor:true, strongboxReopenChance:0.15 } }
     ]
   }
 ];

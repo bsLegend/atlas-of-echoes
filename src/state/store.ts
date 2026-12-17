@@ -29,7 +29,7 @@ export const runtime: RuntimeState = {
   mapStats: { pack:0, hp:0, dmg:0, turbo:0, multiproj:0, extraElem:null, extraRares:0, twinned:false, ground:null, elemWeak:0, mobCrit:0, iiq:0, iir:0 },
   grid: null, mapW: HIDEOUT_TILES, mapH: HIDEOUT_TILES,
   chunks: new Map(), explored: null,
-  player: { x:700, y:700, hp:160, maxHp:160, es:0, maxEs:0, mp:80, maxMp:80, aimAng:0, walkT:0, swingT:0, dashCd:0, buffShrine:0, eoTimer:0, bleedT:0, hinderT:0, flasks:{hp:5, mp:5}, hhBuffs:[], eternityBuffs:createEmptyEternityBuffs(), cocCds:{}, poetCd:0, esDelay:0, rfActive:false, rfTick:0, siphonBuffT:0, traumaStacks:0, traumaTimer:0, lastElem:null, trinityTimer:0, windBurstT:0, unleashSeals:3, unleashCd:0, soulCharges:0, soulChargeT:0, soulHarvStacks:0, soulHarvT:0, consecratedActive:false, recentHitTimer:0, hitVolleys:new Set(), stationaryT:0, sulphurCd:0, autoFlaskCd:0, charges:{ end:0, endT:0, frenzy:0, frenzyT:0, power:0, powerT:0 }, chargeGenCd:0 },
+  player: { x:700, y:700, hp:160, maxHp:160, es:0, maxEs:0, mp:80, maxMp:80, aimAng:0, walkT:0, swingT:0, dashCd:0, buffShrine:0, eoTimer:0, bleedT:0, hinderT:0, freezeT:0, flasks:{hp:5, mp:5}, hhBuffs:[], eternityBuffs:createEmptyEternityBuffs(), cocCds:{}, poetCd:0, esDelay:0, rfActive:false, rfTick:0, siphonBuffT:0, traumaStacks:0, traumaTimer:0, lastElem:null, trinityTimer:0, windBurstT:0, unleashSeals:3, unleashCd:0, soulCharges:0, soulChargeT:0, soulHarvStacks:0, soulHarvT:0, consecratedActive:false, recentHitTimer:0, hitVolleys:new Set(), stationaryT:0, sulphurCd:0, autoFlaskCd:0, charges:{ end:0, endT:0, frenzy:0, frenzyT:0, power:0, powerT:0 }, chargeGenCd:0 },
   enemies: [], totalMapMobs: 0,
   projectiles: [], enemyProjs: [], hazards: [], effects: [], particles: [], floaters: [], groundLoot: [], props: [],
   spatial: new Map(),
@@ -71,7 +71,13 @@ export const runtime: RuntimeState = {
   consecratedZones: [],
   zealotryGroundCd: 0,
   _castSeq: 0,
-  _castHits: new Map()
+  _castHits: new Map(),
+  _ashProcCd: 0,
+  shrines: [],
+  activeShrines: {},
+  strongboxes: [],
+  pendingEchoCasts: [],
+  hoveredStrongboxId: null
 };
 
 export function createDefaultLeagueStats() {

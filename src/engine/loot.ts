@@ -1,5 +1,7 @@
 import { CURRENCIES, DIVINE_DROP_WEIGHT, FRACTURING_DROP_WEIGHT, HINEKORA_DROP_WEIGHT, MIRROR_DROP_WEIGHT, SCOURING_DROP_WEIGHT, VAAL_DROP_WEIGHT, shouldPlayCurrencySound } from '../data/currencies';
 
+import { STRONGBOX_TYPES } from '../data/mapEvents';
+
 import { UNIQUE_TIERS } from '../data/uniques';
 
 import { getLeagueBonuses } from './leagues/shared';
@@ -199,5 +201,170 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {}) 
     if (dropMult > 1) {
       spawnFloater(x, y - 24, `✨ ${dropMult}× LOOT!`, dropMult >= 3 ? '#f472b6' : '#fde047', dropMult >= 3);
     }
+  }
+}
+
+function pushStrongboxItem(item: Record<string, any>, bx: number, by: number, isMirrored: boolean) {
+  if (!item) return;
+  const copies = isMirrored ? 2 : 1;
+  for (let c = 0; c < copies; c++) {
+    const out = c === 0 ? item : cloneDroppedItem(item);
+    if (c === 1) out.mirrored = true;
+    const ang = Math.random() * Math.PI * 2;
+    const dist = 24 + Math.random() * 68;
+    runtime.groundLoot.push({ kind: 'item', item: out, x: bx, y: by, tx: bx + Math.cos(ang) * dist, ty: by + Math.sin(ang) * dist, t: 0 });
+    recordDropFeed({ kind: 'item', item: out });
+  }
+  if (item.rarity === 'unique') {
+    const ut = UNIQUE_TIERS[item.utier ?? 3];
+    audio.playDrop(ut.id <= 1 ? 5 : 3, item.utier);
+    if (item.utier === 0) triggerDivineAlert(`👑 [T0 CHASE UNIQUE] ${item.name}!`, 'text-yellow-300');
+    else showLootBanner(`✨ [${ut.label}] ${item.name}!`, item.utier === 1 ? 'text-orange-300' : 'text-amber-300');
+  } else if (item.rarity === 'rare' && (item.lootTier || 1) >= 5) {
+    audio.playT1Drop();
+  }
+}
+
+function pushStrongboxCurrency(curId: string, amt: number, bx: number, by: number, isMirrored: boolean) {
+  const cur = CURRENCIES[curId];
+  if (!cur) return;
+  const finalAmt = amt * (isMirrored ? 2 : 1);
+  const ang = Math.random() * Math.PI * 2;
+  const dist = 22 + Math.random() * 66;
+  runtime.groundLoot.push({ kind: 'currency', curId, amt: finalAmt, x: bx, y: by, tx: bx + Math.cos(ang) * dist, ty: by + Math.sin(ang) * dist, t: 0 });
+  recordDropFeed({ kind: 'currency', curId, amt: finalAmt });
+  if (curId === 'coc_gem') audio.playDrop(5, 0);
+  else if (curId === 'divine' || curId === 'mirror' || curId === 'hinekora' || curId === 'fracturing') audio.playDivineDrop();
+  else if (shouldPlayCurrencySound(curId)) audio.playDrop(cur.tier, null);
+}
+
+export function dropStrongboxLoot(box: any) {
+  if (!box) return;
+  const lb = typeof getLeagueBonuses === 'function' ? getLeagueBonuses() : {};
+  const mods = box.mods || [];
+  let boxIiqPct = lb.strongboxIiq || 0;
+  let boxIirPct = 0;
+  let addItems = 0;
+  let hasGuarUnique = false;
+  let isMirrored = false;
+
+  for (const m of mods) {
+    if (m.id === 'mod_iiq') boxIiqPct += (m.val || 50);
+    else if (m.id === 'mod_iir') boxIirPct += (m.val || 100);
+    else if (m.id === 'mod_add_items') addItems += (m.val || 3);
+    else if (m.id === 'mod_guaranteed_unique') hasGuarUnique = true;
+    else if (m.id === 'mod_mirrored') isMirrored = true;
+  }
+
+  const rarityMult = box.rarity === 'unique' ? 2.2 : box.rarity === 'rare' ? 1.5 : box.rarity === 'magic' ? 1.2 : 1.0;
+  const iiqMult = (1 + boxIiqPct / 100) * rarityMult;
+  const effectiveIir = 1 + (boxIirPct / 100);
+  const mlvl = (runtime.monsterLevel || 1) + (box.rarity === 'rare' || box.rarity === 'unique' ? 1 : 0);
+  const scaleCount = (base: number) => Math.max(1, Math.round(base * iiqMult) + addItems);
+  const pickWeightedCur = (pool: Array<[string, number]>) => {
+    const total = pool.reduce((s, [, w]) => s + w, 0);
+    let r = Math.random() * total;
+    for (const [id, w] of pool) {
+      r -= w;
+      if (r <= 0) return id;
+    }
+    return pool[0][0];
+  };
+
+  const bType = box.boxType || 'box_armour';
+  const armourSlots = ['helm', 'chest', 'gloves', 'boots', 'offhand'];
+  const jewellerSlots = ['ring1', 'ring2', 'amulet', 'belt'];
+
+  if (bType === 'box_armour') {
+    const count = scaleCount(4 + Math.floor(Math.random() * 4));
+    for (let i = 0; i < count; i++) {
+      const slot = armourSlots[Math.floor(Math.random() * armourSlots.length)];
+      const rRoll = Math.random() / Math.min(3.5, effectiveIir * 1.5);
+      const rar = rRoll < 0.04 ? 'unique' : rRoll < 0.65 ? 'rare' : 'magic';
+      const it = makeItem(slot, rar, mlvl, 0.35 + (boxIirPct / 300), { lootTier: rar === 'rare' ? (Math.random() < 0.35 ? 4 : 3) : 2, rarityBonus: effectiveIir * 1.5, allowFractured: rar === 'rare' });
+      pushStrongboxItem(it, box.x, box.y, isMirrored);
+    }
+  } else if (bType === 'box_blacksmith') {
+    const count = scaleCount(3 + Math.floor(Math.random() * 4));
+    for (let i = 0; i < count; i++) {
+      const rRoll = Math.random() / Math.min(3.5, effectiveIir * 1.5);
+      const rar = rRoll < 0.045 ? 'unique' : rRoll < 0.68 ? 'rare' : 'magic';
+      const it = makeItem('weapon', rar, mlvl, 0.35 + (boxIirPct / 300), { lootTier: rar === 'rare' ? (Math.random() < 0.4 ? 4 : 3) : 2, rarityBonus: effectiveIir * 1.5, allowFractured: rar === 'rare' });
+      pushStrongboxItem(it, box.x, box.y, isMirrored);
+    }
+  } else if (bType === 'box_jeweller') {
+    const count = scaleCount(3 + Math.floor(Math.random() * 3));
+    for (let i = 0; i < count; i++) {
+      const slot = jewellerSlots[Math.floor(Math.random() * jewellerSlots.length)];
+      const rRoll = Math.random() / Math.min(3.5, effectiveIir);
+      const rar = rRoll < 0.05 ? 'unique' : rRoll < 0.72 ? 'rare' : 'magic';
+      const it = makeItem(slot, rar, mlvl, 0.4 + (boxIirPct / 280), { lootTier: rar === 'rare' ? (Math.random() < 0.4 ? 4 : 3) : 2, rarityBonus: effectiveIir, allowFractured: rar === 'rare' });
+      pushStrongboxItem(it, box.x, box.y, isMirrored);
+    }
+  } else if (bType === 'box_arcanist') {
+    const count = scaleCount(4 + Math.floor(Math.random() * 5));
+    const curPool: Array<[string, number]> = [
+      ['chaos', 30], ['alchemy', 22], ['scouring', 14], ['vaal', 12],
+      ['exalted', 22], ['jeweller_greater', 5], ['divine', 1.2], ['fracturing', 0.3], ['hinekora', 0.12]
+    ];
+    for (let i = 0; i < count; i++) {
+      pushStrongboxCurrency(pickWeightedCur(curPool), 1, box.x, box.y, isMirrored);
+    }
+  } else if (bType === 'box_gemcutter') {
+    const count = scaleCount(2 + Math.floor(Math.random() * 3));
+    for (let i = 0; i < count; i++) {
+      const r = Math.random();
+      const cid = r < 0.03 ? 'coc_gem' : r < 0.12 ? 'jeweller_perfect' : r < 0.35 ? 'jeweller_greater' : 'uncut_gem';
+      const amt = cid === 'uncut_gem' ? (1 + Math.floor(Math.random() * 2)) : 1;
+      pushStrongboxCurrency(cid, amt, box.x, box.y, isMirrored);
+    }
+  } else if (bType === 'box_cartographer') {
+    const count = scaleCount(2 + Math.floor(Math.random() * 3));
+    const fragPool: Array<[string, number]> = [
+      ['breach_splinter', 22], ['abyss_eye', 20], ['legion_splinter', 20], ['expedition_artifact', 20],
+      ['expedition_coin', 12], ['abyss_bone', 10], ['abyss_omen', 6], ['vaal', 14], ['chaos', 14]
+    ];
+    for (let i = 0; i < count; i++) {
+      const cid = pickWeightedCur(fragPool);
+      const amt = (cid === 'breach_splinter' || cid === 'legion_splinter' || cid === 'expedition_artifact') ? (1 + Math.floor(Math.random() * 2)) : 1;
+      pushStrongboxCurrency(cid, amt, box.x, box.y, isMirrored);
+    }
+  } else if (bType === 'box_echo') {
+    const count = scaleCount(2 + Math.floor(Math.random() * 3));
+    for (let i = 0; i < count; i++) {
+      const roll = Math.random();
+      if (roll < 0.45) {
+        const it = makeItem(null, 'unique', mlvl + 1, 0.75 + (boxIirPct / 250));
+        pushStrongboxItem(it, box.x, box.y, isMirrored);
+      } else if (roll < 0.80) {
+        const highCur: Array<[string, number]> = [
+          ['exalted', 36], ['divine', 8], ['vaal', 22], ['jeweller_greater', 16],
+          ['ancient_bone', 8], ['expedition_coin', 12], ['fracturing', 2.5], ['hinekora', 1.2], ['mirror', 0.35]
+        ];
+        pushStrongboxCurrency(pickWeightedCur(highCur), 1, box.x, box.y, isMirrored);
+      } else {
+        const it = makeItem(null, 'rare', mlvl + 1, 0.8, { lootTier: Math.random() < 0.5 ? 5 : 4, rarityBonus: 2.8, allowFractured: true });
+        pushStrongboxItem(it, box.x, box.y, isMirrored);
+      }
+    }
+  }
+
+  if (hasGuarUnique) {
+    const uSlot = bType === 'box_armour'
+      ? armourSlots[Math.floor(Math.random() * armourSlots.length)]
+      : bType === 'box_blacksmith'
+        ? 'weapon'
+        : bType === 'box_jeweller'
+          ? jewellerSlots[Math.floor(Math.random() * jewellerSlots.length)]
+          : null;
+    const gUniq = makeItem(uSlot, 'unique', mlvl + 1, 0.55 + (boxIirPct / 260));
+    pushStrongboxItem(gUniq, box.x, box.y, isMirrored);
+  }
+
+  if (isMirrored) {
+    spawnFloater(box.x, box.y - 44, '🪞 MIRRORED LOOT FOUNTAIN!', '#38bdf8', true);
+  } else {
+    const tMeta = STRONGBOX_TYPES[bType];
+    spawnFloater(box.x, box.y - 44, `${tMeta?.icon || '📦'} UNLOCKED!`, tMeta?.color || '#facc15', true);
   }
 }

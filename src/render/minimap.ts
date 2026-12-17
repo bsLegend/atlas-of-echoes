@@ -2,6 +2,8 @@ import { TILE_SIZE } from '../data/constants';
 
 import { CURRENCIES } from '../data/currencies';
 
+import { SHRINES, STRONGBOX_RARITY_META } from '../data/mapEvents';
+
 import { passesLootFilter } from '../engine/loot';
 
 import { canvas, ctx, miniCanvas, miniCtx } from './canvas';
@@ -168,6 +170,22 @@ export function renderMinimap() {
     (runtime.leagues.expeditions || []).forEach(ex => { if (ex.state!=='done') drawMarker(ex.x, ex.y, '#38bdf8'); });
     (runtime.leagues.afterlights || []).forEach(al => { if (al.state!=='done') drawMarker(al.curX??al.x, al.curY??al.y, '#2dd4bf'); });
   }
+  if (runtime.mode === 'map') {
+    (runtime.shrines || []).forEach(sh => {
+      if (sh.claimed) return;
+      const sx = toMx(sh.x), sy = toMy(sh.y);
+      if (!inBounds(sx, sy)) return;
+      miniCtx.fillStyle = SHRINES[sh.shrineId]?.color || '#38bdf8';
+      miniCtx.beginPath(); miniCtx.moveTo(sx, sy - 3.8); miniCtx.lineTo(sx + 3.8, sy); miniCtx.lineTo(sx, sy + 3.8); miniCtx.lineTo(sx - 3.8, sy); miniCtx.closePath(); miniCtx.fill();
+    });
+    (runtime.strongboxes || []).forEach(box => {
+      if (box.state === 'opened') return;
+      const bx = toMx(box.x), by = toMy(box.y);
+      if (!inBounds(bx, by)) return;
+      miniCtx.fillStyle = box.state === 'ambush' ? '#ef4444' : (STRONGBOX_RARITY_META[box.rarity]?.color || '#facc15');
+      miniCtx.fillRect(bx - 2.5, by - 2, 5, 4);
+    });
+  }
   if (runtime.inAbyssDepths && runtime.depthsState) {
     [runtime.depthsState.entrancePortal, runtime.depthsState.exitPortal].filter(Boolean).forEach(pt => {
       const mx = toMx(pt.x), my = toMy(pt.y);
@@ -268,6 +286,20 @@ export function renderTabOverlay() {
     (runtime.leagues.legions || []).forEach(l => { if (l.state!=='done') ctx.fillText('⚔️', ox+(l.x/TILE_SIZE)*sc, oy+(l.y/TILE_SIZE)*sc+4); });
     (runtime.leagues.expeditions || []).forEach(ex => { if (ex.state!=='done') ctx.fillText('💣', ox+(ex.x/TILE_SIZE)*sc, oy+(ex.y/TILE_SIZE)*sc+4); });
     (runtime.leagues.afterlights || []).forEach(al => { if (al.state!=='done') ctx.fillText('🕯️', ox+((al.curX??al.x)/TILE_SIZE)*sc, oy+((al.curY??al.y)/TILE_SIZE)*sc+4); });
+  }
+  if (runtime.mode === 'map') {
+    ctx.font = 'bold 12px Inter'; ctx.textAlign = 'center';
+    (runtime.shrines || []).forEach(sh => {
+      if (sh.claimed) return;
+      const sDef = SHRINES[sh.shrineId];
+      ctx.fillStyle = sDef?.color || '#38bdf8';
+      ctx.fillText(sDef?.icon || '⛩️', ox + (sh.x / TILE_SIZE) * sc, oy + (sh.y / TILE_SIZE) * sc + 4);
+    });
+    (runtime.strongboxes || []).forEach(box => {
+      if (box.state === 'opened') return;
+      ctx.fillStyle = box.state === 'ambush' ? '#ef4444' : (STRONGBOX_RARITY_META[box.rarity]?.color || '#facc15');
+      ctx.fillText('📦', ox + (box.x / TILE_SIZE) * sc, oy + (box.y / TILE_SIZE) * sc + 4);
+    });
   }
   if (runtime.inAbyssDepths && runtime.depthsState) {
     ctx.font = '13px Inter'; ctx.textAlign = 'center';

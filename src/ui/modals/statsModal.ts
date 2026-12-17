@@ -2,6 +2,8 @@ import { ATLAS_MAX_POINTS } from '../../data/atlasTree';
 
 import { CLASSES } from '../../data/classes';
 
+import { SHRINES } from '../../data/mapEvents';
+
 import { PACTSPIRITS } from '../../data/pactspirits';
 
 import { MASTERY_POOLS, PASSIVE_NODES, getMasteryEffect } from '../../data/passiveTree';
@@ -476,6 +478,10 @@ export function renderStatsOtherTab({ st, p, cls }) {
   if ((runtime.prideActiveTimer || 0) > 0) tempBuffs.push(`Pride Presence (${runtime.prideActiveTimer.toFixed(1)}s)`);
   if (Array.isArray(runtime.consecratedZones) && runtime.consecratedZones.some(cz => Math.hypot((p.x || 0) - cz.x, (p.y || 0) - cz.y) <= cz.r)) tempBuffs.push('Zealotry Consecrated Ground (+4% Regen)');
   if (Array.isArray(p.hhBuffs) && p.hhBuffs.length) tempBuffs.push(`Headhunter Mods ×${p.hhBuffs.length}`);
+  Object.values(runtime.activeShrines || {}).forEach((sb: any) => {
+    const sDef = SHRINES[sb.id];
+    if (sDef && sb.t > 0) tempBuffs.push(`${sDef.icon} ${sDef.name} (${sb.t.toFixed(1)}s)`);
+  });
 
   const xpPct = state.nextXp > 0 ? Math.min(100, ((state.xp || 0) / state.nextXp) * 100) : 100;
   const activeAtlasNodes = getActiveAtlasNodes(state);

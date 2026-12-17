@@ -8,6 +8,8 @@ import { computeMapTotals } from '../data/mapMods';
 
 import { MAX_BREACH_RADIUS } from '../data/leagues';
 
+import { rollRandomShrineId, rollStrongboxMods, rollStrongboxRarity, rollStrongboxTypeId } from '../data/mapEvents';
+
 import { RARE_MODS, RARE_PREFIX, RARE_SUFFIX, RARE_TITLE } from '../data/rareMods';
 
 import { createAfterlightProcession } from './leagues/afterlight';
@@ -45,6 +47,12 @@ export function enterHideout() {
   runtime.consecratedZones = [];
   runtime.zealotryGroundCd = 0;
   runtime._castHits = new Map();
+  runtime._ashProcCd = 0;
+  runtime.shrines = [];
+  runtime.activeShrines = {};
+  runtime.strongboxes = [];
+  runtime.pendingEchoCasts = [];
+  runtime.hoveredStrongboxId = null;
 
   for (let y=2; y<HIDEOUT_TILES-2; y++)
     for (let x=2; x<HIDEOUT_TILES-2; x++) runtime.grid[y*HIDEOUT_TILES+x] = 1;
@@ -154,6 +162,12 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
   runtime.consecratedZones = [];
   runtime.zealotryGroundCd = 0;
   runtime._castHits = new Map();
+  runtime._ashProcCd = 0;
+  runtime.shrines = [];
+  runtime.activeShrines = {};
+  runtime.strongboxes = [];
+  runtime.pendingEchoCasts = [];
+  runtime.hoveredStrongboxId = null;
 
   const rooms = [];
   for (let i=0; i<34; i++) {
@@ -265,7 +279,6 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
       runtime.hazards.push({ type: ms.ground, x: r.cx * TILE_SIZE, y: r.cy * TILE_SIZE, r: 95 + Math.random() * 55 });
     }
     if (i % 5 === 0) runtime.props.push({ type: 'chest', x: (r.cx + 1) * TILE_SIZE, y: (r.cy + 1) * TILE_SIZE, opened: false });
-    if (i % 7 === 0) runtime.props.push({ type: 'shrine', x: r.cx * TILE_SIZE, y: r.cy * TILE_SIZE, used: false });
     if (i % 2 === 0 && runtime.props.length < 48) {
       const bx = (r.x + (i % 4 === 0 ? 1 : r.w - 2)) * TILE_SIZE + 32;
       const by = (r.y + 1) * TILE_SIZE + 32;
@@ -301,6 +314,51 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
 
   // Spawn PoE2 League Mechanics: Breach, Abyss, Ritual, Legion
   const lb = getLeagueBonuses();
+
+  // Spawn Guarded Shrines (1-2 base + Atlas) & Strongboxes (1-2 base + Atlas)
+  const eventRooms = rooms.slice(1).filter(r => r !== bossRoom && Math.hypot((r.cx - startRoom.cx) * TILE_SIZE, (r.cy - startRoom.cy) * TILE_SIZE) > 360).sort(() => Math.random() - 0.5);
+  let evCursor = 0;
+  const nextEventRoom = () => eventRooms[evCursor++ % Math.max(1, eventRooms.length)] || rooms[1] || startRoom;
+
+  const shrineTarget = (1 + (Math.random() < 0.55 ? 1 : 0)) + Math.max(0, Math.round(lb.extraShrines || 0));
+  for (let si = 0; si < shrineTarget; si++) {
+    const rm = nextEventRoom();
+    const sx = rm.cx * TILE_SIZE + 32;
+    const sy = rm.cy * TILE_SIZE + 32;
+    if (!isWalkable(sx, sy)) continue;
+    const shrineId = rollRandomShrineId();
+    runtime.shrines.push({ id: `sh_${si + 1}`, shrineId, x: sx, y: sy, claimed: false });
+    const guardCount = 4 + Math.floor(Math.random() * 3); // 4-6 Magic/Normal guards + 1 Rare
+    const sMobType = biome.mobs[Math.floor(Math.random() * biome.mobs.length)];
+    spawnMob(sx + 38, sy + 24, sMobType, 'rare');
+    for (let g = 0; g < guardCount; g++) {
+      const a = (g / guardCount) * Math.PI * 2;
+      const gx = sx + Math.cos(a) * (75 + Math.random() * 55);
+      const gy = sy + Math.sin(a) * (75 + Math.random() * 55);
+      if (isWalkable(gx, gy)) spawnMob(gx, gy, sMobType, g < 2 ? 'magic' : 'normal');
+    }
+  }
+
+  const boxTarget = (1 + (Math.random() < 0.55 ? 1 : 0)) + Math.max(0, Math.round(lb.extraStrongboxes || 0));
+  for (let bi = 0; bi < boxTarget; bi++) {
+    const rm = nextEventRoom();
+    const bx = rm.cx * TILE_SIZE + 18;
+    const by = rm.cy * TILE_SIZE + 18;
+    if (!isWalkable(bx, by)) continue;
+    const boxType = rollStrongboxTypeId();
+    const rarity = rollStrongboxRarity(!!lb.strongboxRareFloor, lb.strongboxRareChance || 0);
+    const mods = rollStrongboxMods(rarity);
+    runtime.strongboxes.push({
+      id: `box_${bi + 1}`,
+      boxType,
+      rarity,
+      x: bx,
+      y: by,
+      state: 'closed',
+      mods,
+      guardsRemaining: 0
+    });
+  }
   runtime.mapBlessedPets = []; // Standard Drop Pets are always active passively without map popup
   runtime.leagues = { breaches:[], abysses:[], rituals:[], legions:[], expeditions:[], afterlights:[] };
   runtime.ritual = { tribute:0, completed:0, activeAltarId:null, offerings:[], rerolls:0, freeRerolls:lb.ritualFreeRerolls, blessedPets:[] };

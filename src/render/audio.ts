@@ -443,5 +443,8 @@ export const audio = {
   playFrostCast(){ if (!this._canPlay('frost_cast', 65)) return; this.playNoise(0.08, 3200*this._jit(), 1.5, 'highpass', 0.065, 'low'); this.playChime(880*this._jit(), 0.18, 0.045, { wet:0.42, cutoffMult:3.2, priority:'low' }); },
   playKnifeFan(){ if (!this._canPlay('knife_fan', 60)) return; this.playTransient('shimmer', 0.055, 0, 0, 'low'); this.playNoise(0.07, 4200*this._jit(), 1.8, 'bandpass', 0.07, 'low'); },
   playWindBurst(){ if (!this._canPlay('wind_burst', 75)) return; this.playNoise(0.14, 1400*this._jit(), 1.1, 'bandpass', 0.085, 'low'); },
-  playPrideCast(){ if (!this._canPlay('pride_cast', 120)) return; this.playSubImpact(96, 36, 0.55, 0.22, 0, 'normal'); this.playChime(293.66, 0.75, 0.09, { wet:0.65, partial:1.5, priority:'normal' }); }
+  playPrideCast(){ if (!this._canPlay('pride_cast', 120)) return; this.playSubImpact(96, 36, 0.55, 0.22, 0, 'normal'); this.playChime(293.66, 0.75, 0.09, { wet:0.65, partial:1.5, priority:'normal' }); },
+  playShrineClaim(){ if (!this._canPlay('shrine_claim', 120)) return; this.playSubImpact(100, 38, 0.85, 0.22, 0, 'high'); [392.0, 493.88, 587.33, 783.99].forEach((f,i)=>this.playChime(f, 1.0, 0.09, { wet:0.78, delay:i*0.055, priority:'high' })); },
+  playStrongboxOpen(){ if (!this._canPlay('box_open', 120)) return; this.playSubImpact(88, 32, 0.85, 0.26, 0, 'high'); this.playNoise(0.20, 640, 1.1, 'bandpass', 0.14, 'high'); this.playChime(220, 0.7, 0.10, { wet:0.6, partial:1.5, delay:0.06, priority:'high' }); },
+  playStrongboxUnlock(){ if (!this._canPlay('box_unlock', 120)) return; this.playSubImpact(110, 44, 0.9, 0.22, 0, 'high'); [329.63, 440, 523.25, 659.25].forEach((f,i)=>this.playChime(f, 0.95, 0.095, { wet:0.72, delay:i*0.05, priority:'high' })); }
 };

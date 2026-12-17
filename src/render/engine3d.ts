@@ -6,6 +6,8 @@ import { CURRENCIES } from '../data/currencies';
 
 import { ABYSS_CHEST_TYPES, AFTERLIGHT_COFFIN_TYPES, EXPEDITION_CHEST_TIERS } from '../data/leagues';
 
+import { SHRINES, SHRINE_AURA_RADIUS, STRONGBOX_RARITY_META, STRONGBOX_TYPES } from '../data/mapEvents';
+
 import { PACTSPIRITS } from '../data/pactspirits';
 
 import { AURAS } from '../data/skills';
@@ -53,6 +55,8 @@ export const Engine3D = {
   abyssMeshes: [],
   ritualMeshes: [],
   propObjs: [],
+  shrineObjs: [],
+  strongboxObjs: [],
   _tmpVec: null,
   _rayVec: null,
   _rayDir: null,
@@ -392,6 +396,8 @@ export const Engine3D = {
     this.enemyPool.forEach(obj => this.dynGroup.remove(obj.grp));
     this.enemyPool.clear();
     this.propObjs = [];
+    this.shrineObjs = [];
+    this.strongboxObjs = [];
 
     const isHideout = runtime.mode === 'hideout';
     const bId = isHideout ? 'hideout' : (runtime.biome?.id || 'crypt');
@@ -510,6 +516,40 @@ export const Engine3D = {
       this.worldGroup.add(pGrp);
       this.propObjs.push({ pr: { type: 'portal' }, grp: pGrp, spin: t1, spin2: t2 });
     }
+
+    // 3D Reworked Shrines & Strongboxes
+    if (runtime.mode === 'map') {
+      (runtime.shrines || []).forEach(sh => {
+        const sDef = SHRINES[sh.shrineId];
+        const col = sDef?.color || '#38bdf8';
+        const grp = new THREE.Group();
+        grp.position.set(sh.x, 0, sh.y);
+        const pillar = new THREE.Mesh(new THREE.CylinderGeometry(10, 16, 40, 6), new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.42 }));
+        pillar.position.y = 20; pillar.castShadow = true; grp.add(pillar);
+        const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(12, 0), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 1.25 }));
+        crystal.position.y = 52; grp.add(crystal);
+        this.worldGroup.add(grp);
+        this.shrineObjs.push({ sh, grp, crystal, col });
+      });
+      (runtime.strongboxes || []).forEach(box => {
+        const tDef = STRONGBOX_TYPES[box.boxType];
+        const rMeta = STRONGBOX_RARITY_META[box.rarity];
+        const grp = new THREE.Group();
+        grp.position.set(box.x, 0, box.y);
+        const body = new THREE.Mesh(
+          new THREE.BoxGeometry(28, 16, 22),
+          new THREE.MeshStandardMaterial({ color: '#334155', emissive: tDef?.color || '#facc15', emissiveIntensity: 0.25, metalness: 0.65, roughness: 0.35 })
+        );
+        body.position.y = 8; body.castShadow = true; grp.add(body);
+        const trimMat = new THREE.MeshBasicMaterial({ color: rMeta?.border || '#e2e8f0' });
+        const trim = new THREE.Mesh(new THREE.BoxGeometry(30, 3, 24), trimMat);
+        trim.position.y = 16.5; grp.add(trim);
+        const lockMesh = new THREE.Mesh(new THREE.OctahedronGeometry(6, 0), new THREE.MeshBasicMaterial({ color: '#ef4444' }));
+        lockMesh.position.y = 28; lockMesh.visible = false; grp.add(lockMesh);
+        this.worldGroup.add(grp);
+        this.strongboxObjs.push({ box, grp, body, trimMat, lockMesh });
+      });
+    }
   },
 
   _syncHero(t) {
@@ -519,7 +559,8 @@ export const Engine3D = {
     this.heroRig.root.position.set(p.x, heroBob * 0.5, p.y);
     const yaw = Math.PI / 2 - (p.aimAng || 0);
     this.heroRig.modelGrp.rotation.y = yaw;
-    const heroScale3D = 1 + (p.eternityBuffs?.reign || 0) * 0.05;
+    const stC = getPlayerStats();
+    const heroScale3D = (1 + (p.eternityBuffs?.reign || 0) * 0.05) * (stC.shrineMassiveScale || 1);
     this.heroRig.modelGrp.scale.setScalar(heroScale3D);
 
     const stride = (p.walkT > 0) ? Math.sin(p.walkT) * 0.55 : 0;
@@ -533,7 +574,6 @@ export const Engine3D = {
     if (this.heroRig.haloSpin) this.heroRig.haloSpin.rotation.z = t * 1.8;
 
     this.heroRig.esDome.visible = p.maxEs > 0 && p.es > 0;
-    const stC = getPlayerStats();
     const auras = Array.from(stC.activeAuras || []) as string[];
     if (auras.length && AURAS[auras[0]]) {
       this.heroRig.auraRing.visible = true;
@@ -768,6 +808,26 @@ export const Engine3D = {
       if (po.pr.type === 'shrine' && po.crystal) po.crystal.visible = !po.pr.used;
       if ((po.pr.type === 'chest' || po.pr.type === 'abyss_chest') && po.box) po.box.scale.y = po.pr.opened ? 0.55 : 1.0;
     });
+    this.shrineObjs.forEach(so => {
+      if (so.crystal) {
+        so.crystal.visible = !so.sh.claimed;
+        if (!so.sh.claimed) {
+          so.crystal.rotation.y = t * 2.2;
+          so.crystal.position.y = 52 + Math.sin(t * 3.5) * 3.5;
+        }
+      }
+    });
+    this.strongboxObjs.forEach(bo => {
+      const box = bo.box;
+      const rMeta = STRONGBOX_RARITY_META[box.rarity];
+      if (bo.trimMat) bo.trimMat.color.set(box.state === 'ambush' ? '#ef4444' : (rMeta?.border || '#e2e8f0'));
+      if (bo.body) bo.body.scale.y = box.state === 'opened' ? 0.55 : 1.0;
+      if (bo.lockMesh) {
+        bo.lockMesh.visible = box.state === 'ambush';
+        bo.lockMesh.rotation.y = t * 3.0;
+        bo.lockMesh.position.y = 28 + Math.sin(t * 6) * 2.5;
+      }
+    });
 
     // Enemies (with facing, stride/wing/halo animation & status glows)
     const activeIds = new Set();
@@ -783,6 +843,7 @@ export const Engine3D = {
       rig.grp.position.set(e.x, e.inStasis ? 0 : (e.type === 'bats' ? Math.sin(t * 7 + Number(e.id || 0)) * 4 : (e.type==='cultist'||e.type==='revenant') ? Math.sin(t * 4 + Number(e.id || 0)) * 2.5 : 0), e.y);
       rig.model.rotation.y = Math.atan2(p.x - e.x, p.y - e.y);
       if (e.aiState === 'lunge_windup') rig.model.scale.set(1.12, 0.82, 1.12);
+      else if (e.shrineBuffId === 'shrine_massive') rig.model.scale.set(1.2, 1.2, 1.2);
       else rig.model.scale.set(1, 1, 1);
       if (!e.inStasis) {
         if (rig.legs && rig.legs.length) {
@@ -804,6 +865,7 @@ export const Engine3D = {
       else if (e.burn > 0 || e.ashBurn > 0) { rig.mat.emissive.set(e.ashBurn > 0 ? '#ea580c' : '#f97316'); rig.mat.emissiveIntensity = e.ashBurn > 0 ? 0.65 : 0.55; }
       else if (e.chill > 0) { rig.mat.emissive.set('#38bdf8'); rig.mat.emissiveIntensity = 0.55; }
       else if (e.shock > 0) { rig.mat.emissive.set('#fde047'); rig.mat.emissiveIntensity = 0.55; }
+      else if (e.shrineBuffId && SHRINES[e.shrineBuffId]) { rig.mat.emissive.set(SHRINES[e.shrineBuffId].color); rig.mat.emissiveIntensity = 0.42; }
       else { rig.mat.emissiveIntensity = 0; }
     }
     for (const [id, rig] of this.enemyPool.entries()) {
@@ -1395,6 +1457,15 @@ export const Engine3D = {
         const a = Math.max(0.15, Math.min(1, cz.t / Math.max(0.1, cz.maxT || 4.0)));
         placeDisc(cz.x, 1.8, cz.y, cz.r, '#facc15', Math.min(0.28, a * 0.34));
         placeRing(cz.x, 2.5, cz.y, cz.r, '#fef08a', Math.min(0.92, a * 1.1));
+      });
+    }
+
+    if (runtime.mode === 'map' && Array.isArray(runtime.shrines)) {
+      runtime.shrines.forEach(sh => {
+        if (sh.claimed || Math.hypot(sh.x - p.x, sh.y - p.y) > cullR + SHRINE_AURA_RADIUS) return;
+        const col = SHRINES[sh.shrineId]?.color || '#38bdf8';
+        placeDisc(sh.x, 1.6, sh.y, SHRINE_AURA_RADIUS, col, 0.08 + Math.sin(t * 4) * 0.02);
+        placeRing(sh.x, 2.4, sh.y, SHRINE_AURA_RADIUS, col, 0.72);
       });
     }
 

@@ -6,6 +6,8 @@ import { CURRENCIES } from '../data/currencies';
 
 import { ABYSS_CHEST_TYPES, AFTERLIGHT_COFFIN_TYPES, EXPEDITION_CHEST_TIERS, LEGION_REWARDS } from '../data/leagues';
 
+import { SHRINES, SHRINE_AURA_RADIUS, STRONGBOX_RARITY_META, STRONGBOX_TYPES } from '../data/mapEvents';
+
 import { AURAS } from '../data/skills';
 
 import { UNIQUE_TIERS } from '../data/uniques';
@@ -111,6 +113,25 @@ export function render() {
         drawWorldLabel(s.x, s.y, pr.label, '#f3d299');
       });
     }
+    if (runtime.mode === 'map') {
+      (runtime.shrines || []).forEach(sh => {
+        if (sh.claimed || Math.hypot(sh.x - runtime.player.x, sh.y - runtime.player.y) > 950) return;
+        const sDef = SHRINES[sh.shrineId];
+        const s = worldToScreen(sh.x, sh.y, 64);
+        drawWorldLabel(s.x, s.y, `${sDef?.icon || '⛩️'} ${sDef?.name || 'Shrine'} [E]`, sDef?.color || '#38bdf8');
+      });
+      (runtime.strongboxes || []).forEach(box => {
+        if (box.state === 'opened' || Math.hypot(box.x - runtime.player.x, box.y - runtime.player.y) > 950) return;
+        const tDef = STRONGBOX_TYPES[box.boxType];
+        const rMeta = STRONGBOX_RARITY_META[box.rarity];
+        const s = worldToScreen(box.x, box.y, 46);
+        if (box.state === 'ambush') {
+          drawWorldLabel(s.x, s.y, `🔒 Guards Remaining: ${box.guardsRemaining ?? 0}`, '#ef4444');
+        } else {
+          drawWorldLabel(s.x, s.y, `${tDef?.icon || '📦'} ${tDef?.name || 'Strongbox'} [E]`, rMeta?.color || '#e2e8f0');
+        }
+      });
+    }
     if (runtime.inAbyssDepths && runtime.depthsState) {
       [runtime.depthsState.entrancePortal, runtime.depthsState.exitPortal].filter(Boolean).forEach(pt => {
         const s = worldToScreen(pt.x, pt.y, 52);
@@ -153,7 +174,14 @@ export function render() {
         ctx.fillStyle = '#000'; ctx.fillText(rw.icon, rs.x + 1, rs.y + 1);
         ctx.fillStyle = rw.color; ctx.fillText(rw.icon, rs.x, rs.y);
       }
-      if (e.inStasis) {
+      if (e.shrineBuffId && SHRINES[e.shrineBuffId]) {
+      ctx.save();
+      ctx.strokeStyle = SHRINES[e.shrineBuffId].color + 'aa';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 9, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+    if (e.inStasis) {
         const ss = worldToScreen(e.x, e.y, 40);
         const bw = 34;
         ctx.fillStyle = 'rgba(0,0,0,0.88)'; ctx.fillRect(ss.x - bw/2 - 1, ss.y - 1, bw + 2, 6);
@@ -531,6 +559,46 @@ export function render() {
     }
   });
 
+  // Reworked Shrines (Obelisk + Pulsing Beacon + r=240px Monster Buff Aura) & Strongboxes
+  if (runtime.mode === 'map') {
+    (runtime.shrines || []).forEach(sh => {
+      if (Math.hypot(sh.x - runtime.player.x, sh.y - runtime.player.y) > 950) return;
+      const sDef = SHRINES[sh.shrineId];
+      const col = sDef?.color || '#38bdf8';
+      if (!sh.claimed) {
+        ctx.save();
+        ctx.strokeStyle = col + '77'; ctx.lineWidth = 2.2;
+        ctx.setLineDash([12, 8]); ctx.lineDashOffset = -t * 28;
+        ctx.beginPath(); ctx.arc(sh.x, sh.y, SHRINE_AURA_RADIUS, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = col + '14';
+        ctx.beginPath(); ctx.arc(sh.x, sh.y, SHRINE_AURA_RADIUS, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        ctx.drawImage(SpriteBank.getGlow(col, 0.50, 128), sh.x - 64, sh.y - 64);
+      }
+      const sp = SpriteBank.getProp(sh.claimed ? 'shrine_used' : 'shrine_active');
+      const bob = sh.claimed ? 0 : Math.sin(t * 3.2) * 3;
+      ctx.drawImage(sp, sh.x - sp.width / 2, sh.y - sp.height / 2 + bob);
+      if (!sh.claimed) drawWorldLabel(sh.x, sh.y - 46, `${sDef?.icon || '⛩️'} ${sDef?.name || 'Shrine'}`, col);
+    });
+    (runtime.strongboxes || []).forEach(box => {
+      if (Math.hypot(box.x - runtime.player.x, box.y - runtime.player.y) > 950) return;
+      const tDef = STRONGBOX_TYPES[box.boxType];
+      const rMeta = STRONGBOX_RARITY_META[box.rarity];
+      const rCol = rMeta?.border || '#e2e8f0';
+      if (box.state !== 'opened') ctx.drawImage(SpriteBank.getGlow(tDef?.color || '#facc15', box.state === 'ambush' ? 0.55 : 0.38, 96), box.x - 48, box.y - 48);
+      const sp = SpriteBank.getProp(box.state === 'opened' ? 'chest_open' : 'chest_closed');
+      ctx.drawImage(sp, box.x - sp.width / 2, box.y - sp.height / 2);
+      ctx.save();
+      ctx.strokeStyle = box.state === 'ambush' ? '#ef4444' : rCol;
+      ctx.lineWidth = box.state === 'ambush' ? 2.6 : 2.0;
+      ctx.strokeRect(box.x - 18, box.y - 14, 36, 28);
+      ctx.restore();
+      if (box.state === 'ambush') drawWorldLabel(box.x, box.y - 36, `🔒 Guards Remaining: ${box.guardsRemaining ?? 0}`, '#ef4444');
+      else if (box.state === 'closed') drawWorldLabel(box.x, box.y - 34, `${tDef?.icon || '📦'} ${tDef?.name || 'Strongbox'}`, rCol);
+    });
+  }
+
   // 4) Ground Loot & Skybeams
   runtime.groundLoot.forEach(l => {
     if (l.x < runtime.cam.x-80 || l.x > runtime.cam.x+vw+80 || l.y < runtime.cam.y-80 || l.y > runtime.cam.y+vh+80) return;
@@ -763,9 +831,12 @@ export function render() {
     const sprite = e.isLegionHoard ? SpriteBank.getProp('legion_hoard') : (e.isBoss ? SpriteBank.getBoss(e.biomeId || runtime.biome.id) : SpriteBank.getEnemy(e.type, frame));
     const drawSize = e.isBoss ? 124 : e.isLegionHoard ? 64 : Math.round(e.r * 3.15);
 
+    const shrineScaleMob = e.shrineBuffId === 'shrine_massive' ? 1.2 : 1.0;
+    const facing = (runtime.player.x >= e.x ? 1 : -1) * shrineScaleMob;
+
     ctx.save();
     ctx.translate(e.x, e.y - (e.isBoss ? 12 : 4) + (e.inStasis ? 0 : bob));
-    ctx.scale(facing, 1);
+    ctx.scale(facing, shrineScaleMob);
     if (e.inStasis && !e.brokenOut) ctx.globalAlpha = 0.72;
     ctx.drawImage(sprite, -drawSize/2, -drawSize/2, drawSize, drawSize);
     ctx.globalAlpha = 1;
@@ -777,6 +848,13 @@ export function render() {
     }
     ctx.restore();
 
+    if (e.shrineBuffId && SHRINES[e.shrineBuffId]) {
+      ctx.save();
+      ctx.strokeStyle = SHRINES[e.shrineBuffId].color + 'aa';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 9, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
     if (e.inStasis) {
       ctx.save();
       ctx.strokeStyle = e.brokenOut ? '#fbbf24' : '#a855f7';
@@ -845,11 +923,19 @@ export function render() {
     }
   }
   if (p.buffShrine > 0) ctx.drawImage(SpriteBank.getGlow('#38bdf8', 0.45, 96), -48, -48);
+  if (stHero.shrineInvuln) {
+    ctx.strokeStyle = 'rgba(253,224,71,0.85)'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(0, -4, 30 + Math.sin(t * 8) * 2, 0, Math.PI * 2); ctx.stroke();
+  }
+  if ((p.freezeT || 0) > 0) {
+    ctx.strokeStyle = 'rgba(125,211,252,0.92)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(0, -4, 24, 0, Math.PI * 2); ctx.stroke();
+  }
   if (p.hhBuffs.length > 0) ctx.drawImage(SpriteBank.getGlow('#fb923c', 0.35, 96), -48, -48);
   const etBuffs = p.eternityBuffs || {};
   const etReign = etBuffs.reign || 0;
   const etAny = (etBuffs.morale || 0) + (etBuffs.nightmare || 0) + (etBuffs.shadow || 0) + (etBuffs.guard || 0) + etReign > 0;
-  const heroScale = 1 + etReign * 0.05;
+  const heroScale = (1 + etReign * 0.05) * (stHero.shrineMassiveScale || 1);
   if (etAny) ctx.drawImage(SpriteBank.getGlow('#e879f9', 0.35, 104), -52, -52);
   if (p.maxEs > 0 && p.es > 0) {
     ctx.strokeStyle = 'rgba(34,211,238,0.45)'; ctx.lineWidth = 1.8;

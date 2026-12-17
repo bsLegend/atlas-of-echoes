@@ -14,6 +14,8 @@ import { openAbyssalChamberChest } from './leagues/abyss';
 
 import { updateLeagues } from './leagues/updateLeagues';
 
+import { updateStrongboxesAndShrines } from './mapEvents';
+
 import { dropLootAt } from './loot';
 
 import { isWalkable } from './mapGen';
@@ -31,6 +33,8 @@ import { computeSkillDamageBreakdown, getElemBaseDmg, getPlayerStats, scaleDmgMa
 import { runtime, state } from '../state/store';
 
 import { recomputeDummyDps, resetDummyDps, updateBarsHUD, updateDropFeed, updateHUD, updateTargetBar, useFlask } from '../ui/hud';
+
+import { hideStrongboxTooltipIfActive, showStrongboxTooltip } from '../ui/tooltip';
 
 
 
@@ -116,6 +120,25 @@ export function update(dt) {
   if ((runtime.prideActiveTimer || 0) > 0) {
     runtime.prideActiveTimer = Math.max(0, runtime.prideActiveTimer - dt);
   }
+  if ((runtime._ashProcCd || 0) > 0) runtime._ashProcCd = Math.max(0, runtime._ashProcCd - dt);
+  if ((p._invulnMsgCd || 0) > 0) p._invulnMsgCd = Math.max(0, p._invulnMsgCd - dt);
+  if ((p.freezeT || 0) > 0) p.freezeT = st.shrineImpenetrable ? 0 : Math.max(0, p.freezeT - dt);
+  if ((st.shrineReplenishPct || 0) > 0) {
+    const repFrac = (st.shrineReplenishPct / 100) * dt;
+    p.hp = Math.min(p.maxHp, p.hp + p.maxHp * repFrac);
+    p.mp = Math.min(st.effectiveMaxMp, p.mp + st.effectiveMaxMp * repFrac);
+    if (p.maxEs > 0) p.es = Math.min(p.maxEs, p.es + p.maxEs * repFrac);
+  }
+  if (Array.isArray(runtime.pendingEchoCasts) && runtime.pendingEchoCasts.length) {
+    for (let ei = runtime.pendingEchoCasts.length - 1; ei >= 0; ei--) {
+      const ec = runtime.pendingEchoCasts[ei];
+      ec.t -= dt;
+      if (ec.t <= 0) {
+        runtime.pendingEchoCasts.splice(ei, 1);
+        castSkill(ec.skillId, ec.tx, ec.ty, true, { x: ec.ox, y: ec.oy }, ec.dmgScale, { fromEcho: true });
+      }
+    }
+  }
   if (p.rfActive && runtime.mode === 'map') {
     const selfBurn = p.maxHp * 0.042 * (1 - Math.min(st.maxRes || 75, st.res) / 100) * dt;
     p.hp -= selfBurn;
@@ -166,18 +189,20 @@ export function update(dt) {
   for (const hz of runtime.hazards) {
     if (Math.hypot(p.x-hz.x, p.y-hz.y) < hz.r) {
       if (hz.type === 'burn') damagePlayer(p.maxHp * 0.06 * dt, true, { dmgType:'fire', source:'Burning Ground' });
-      if (hz.type === 'chill' && !st.keystones.has('unwavering') && !st.purityImmune && !st.masteryFlags?.has('prot_immune_slow')) inChill = true;
+      if (hz.type === 'chill' && !st.keystones.has('unwavering') && !st.purityImmune && !st.shrineImpenetrable && !st.masteryFlags?.has('prot_immune_slow')) inChill = true;
     }
   }
 
   let mx = 0, my = 0;
-  if (runtime.keys['KeyW']) my -= 1;
-  if (runtime.keys['KeyS']) my += 1;
-  if (runtime.keys['KeyA']) mx -= 1;
-  if (runtime.keys['KeyD']) mx += 1;
-  if (mx===0 && my===0 && runtime.mouse.left && !runtime.keys['ShiftLeft'] && !runtime.keys['ShiftRight']) {
-    const dx = runtime.mouse.wx - p.x, dy = runtime.mouse.wy - p.y, dist = Math.hypot(dx, dy);
-    if (dist > 14) { mx = dx/dist; my = dy/dist; }
+  if ((p.freezeT || 0) <= 0) {
+    if (runtime.keys['KeyW']) my -= 1;
+    if (runtime.keys['KeyS']) my += 1;
+    if (runtime.keys['KeyA']) mx -= 1;
+    if (runtime.keys['KeyD']) mx += 1;
+    if (mx===0 && my===0 && runtime.mouse.left && !runtime.keys['ShiftLeft'] && !runtime.keys['ShiftRight']) {
+      const dx = runtime.mouse.wx - p.x, dy = runtime.mouse.wy - p.y, dist = Math.hypot(dx, dy);
+      if (dist > 14) { mx = dx/dist; my = dy/dist; }
+    }
   }
   if (p.sulphurCd > 0) p.sulphurCd = Math.max(0, p.sulphurCd - dt);
   if (mx!==0 || my!==0) {
@@ -208,12 +233,14 @@ export function update(dt) {
     }
   }
 
-  if (runtime.mouse.right && state.hotbar[0]) castSkill(state.hotbar[0], runtime.mouse.wx, runtime.mouse.wy);
-  if (runtime.keys['KeyQ'] && state.hotbar[1]) castSkill(state.hotbar[1], runtime.mouse.wx, runtime.mouse.wy);
-  if (runtime.keys['KeyW'] && state.hotbar[2]) castSkill(state.hotbar[2], runtime.mouse.wx, runtime.mouse.wy);
-  if (runtime.keys['KeyE'] && state.hotbar[3]) castSkill(state.hotbar[3], runtime.mouse.wx, runtime.mouse.wy);
-  if (runtime.keys['KeyR'] && state.hotbar[4]) castSkill(state.hotbar[4], runtime.mouse.wx, runtime.mouse.wy);
-  if (runtime.keys['Space']) castDash();
+  if ((p.freezeT || 0) <= 0) {
+    if (runtime.mouse.right && state.hotbar[0]) castSkill(state.hotbar[0], runtime.mouse.wx, runtime.mouse.wy);
+    if (runtime.keys['KeyQ'] && state.hotbar[1]) castSkill(state.hotbar[1], runtime.mouse.wx, runtime.mouse.wy);
+    if (runtime.keys['KeyW'] && state.hotbar[2]) castSkill(state.hotbar[2], runtime.mouse.wx, runtime.mouse.wy);
+    if (runtime.keys['KeyE'] && state.hotbar[3]) castSkill(state.hotbar[3], runtime.mouse.wx, runtime.mouse.wy);
+    if (runtime.keys['KeyR'] && state.hotbar[4]) castSkill(state.hotbar[4], runtime.mouse.wx, runtime.mouse.wy);
+    if (runtime.keys['Space']) castDash();
+  }
   if (runtime.mode === 'map') {
     state.hotbar.forEach(sid => { if (sid && runtime.autoCast[sid]) castSkill(sid, runtime.mouse.wx, runtime.mouse.wy, false, null, 1, { fromAuto: true }); });
   }
@@ -228,10 +255,7 @@ export function update(dt) {
 
   runtime.props.forEach(pr => {
     if (pr.hitShake > 0) pr.hitShake = Math.max(0, pr.hitShake - dt);
-    if (pr.type==='shrine' && !pr.used && Math.hypot(pr.x-p.x, pr.y-p.y) < 46) {
-      pr.used = true; p.buffShrine = 18;
-      spawnFloater(p.x, p.y-36, '⚡ DIVINE SHRINE!', '#38bdf8', true); audio.playDrop(3);
-    } else if (pr.type==='chest' && !pr.opened && Math.hypot(pr.x-p.x, pr.y-p.y) < 46) {
+    if (pr.type==='chest' && !pr.opened && Math.hypot(pr.x-p.x, pr.y-p.y) < 46) {
       pr.opened = true;
       if (runtime.inAbyssDepths && runtime.depthsState) {
         dropLootAt(pr.x, pr.y, 1.5, { source:'abyss', petIds: runtime.depthsState.blessedPets || [], dropMult: runtime.depthsState.dropMult || 1 });
@@ -243,7 +267,20 @@ export function update(dt) {
     }
   });
 
-  if (runtime.mode === 'map') updateLeagues(dt);
+  if (runtime.mode === 'map') {
+    updateLeagues(dt);
+    updateStrongboxesAndShrines(dt);
+    if (!runtime.modalOpen) {
+      const hoveredBox = (runtime.strongboxes || []).find(b => b.state === 'closed' && Math.hypot(b.x - runtime.mouse.wx, b.y - runtime.mouse.wy) <= 44);
+      if (hoveredBox) {
+        runtime.hoveredStrongboxId = hoveredBox.id;
+        showStrongboxTooltip(hoveredBox, runtime.mouse.x, runtime.mouse.y);
+      } else if (runtime.hoveredStrongboxId) {
+        runtime.hoveredStrongboxId = null;
+        hideStrongboxTooltipIfActive();
+      }
+    }
+  }
 
   rebuildSpatial();
 
@@ -347,7 +384,8 @@ export function update(dt) {
     if (e.burn > 0) { e.burn -= dt; e.hp -= getElemBaseDmg(st, 'fire')*0.45*dotMult*dt; }
     if (e.ashBurn > 0) {
       e.ashBurn -= dt;
-      let ashTick = (e.ashBurnDps || 0) * dotMult * dt;
+      const preAshHp = e.hp;
+      let ashTick = (e.ashBurnDps || 0) * (1 + (st.moreDot || 0) / 100) * dt;
       if (e.mods?.some(m => m.id === 'elem_resistant')) ashTick *= 0.60;
       if (e.expMods && e.expMods.length) {
         for (const em of e.expMods) {
@@ -355,6 +393,7 @@ export function update(dt) {
         }
       }
       e.hp -= ashTick;
+      if (preAshHp > 0 && e.hp <= 0) e._killedByAshBurn = true;
       if (e.ashBurn <= 0) { e.ashBurn = 0; e.ashBurnDps = 0; }
     }
     if (e.poison > 0) { e.poison -= dt; e.hp -= getElemBaseDmg(st, 'chaos')*0.42*dotMult*dt; }
@@ -363,6 +402,10 @@ export function update(dt) {
     if (e.hitFlash > 0) e.hitFlash -= dt;
     if (e.hp <= 0) { e._lastOverkill = 0; killEnemy(e); if (runtime.enemies.length === 0) break; continue; }
 
+    if (e.shrineBuffId === 'shrine_replenish' && e.hp > 0 && e.hp < e.maxHp) {
+      e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.04 * dt);
+    }
+
     if ((runtime.prideActiveTimer || 0) > 0 && dist <= prideRad) {
       e.prideTime = Math.min(4.0, (e.prideTime || 0) + dt);
     } else if ((e.prideTime || 0) > 0) {
@@ -370,7 +413,7 @@ export function update(dt) {
     }
 
     // Rare & Abyssal Monster Active Mechanics
-    let berserkMult = 1;
+    let berserkMult = e.shrineBuffId === 'shrine_accel' ? 1.35 : 1;
     if (e.mods && e.mods.length) {
       if (e.mods.some(m=>m.id==='berserk') && e.hp < e.maxHp*0.5) berserkMult = 1.45;
       if (e.mods.some(m=>m.id==='siphoner') && dist < 130 && dist > 55) p.mp = Math.max(0, p.mp - 16*dt);
@@ -621,7 +664,7 @@ export function update(dt) {
         if (p.hitVolleys.size > 48) p.hitVolleys.clear();
         p.hitVolleys.add(ep.volleyId);
       }
-      damagePlayer(ep.dmg, false, { dmgType: ep.dmgType || 'phys', source: ep.source || 'Enemy Projectile' });
+      damagePlayer(ep.dmg, false, { dmgType: ep.dmgType || 'phys', source: ep.source || 'Enemy Projectile', extraMobCrit: ep.extraMobCrit || 0 });
       if (ep.hinder) p.hinderT = 2.5;
       if (runtime.enemyProjs.length === 0) break;
       runtime.enemyProjs.splice(i, 1);
@@ -919,7 +962,11 @@ export function update(dt) {
         runtime.effects.push({ type:'slam', x:ef.x, y:ef.y, r:ef.r, life:0.25, maxLife:0.25, color:ef.color || '#dc2626' });
         runtime.cam.shake = Math.max(runtime.cam.shake, ef.r >= 100 ? 7 : 3);
         audio.playSlam();
-        if (Math.hypot(p.x-ef.x, p.y-ef.y) <= ef.r) damagePlayer(ef.dmg, false, { dmgType: ef.dmgType || 'phys', source: ef.source || 'Enemy Slam' });
+        if (Math.hypot(p.x-ef.x, p.y-ef.y) <= ef.r) {
+          damagePlayer(ef.dmg, false, { dmgType: ef.dmgType || 'phys', source: ef.source || 'Enemy Slam' });
+          if (ef.chillPlayer && !st.purityImmune && !st.shrineImpenetrable) p.hinderT = Math.max(p.hinderT || 0, 2.5);
+          if (ef.burnPlayer) spawnFloater(p.x, p.y - 42, '🔥 SCORCHED!', '#fb923c', false);
+        }
       } else if (ef.type === 'lunge_line') {
         // Visual wind-up telegraph expires cleanly
       } else if (ef.type === 'god_hammer') {

@@ -4,6 +4,8 @@ import { MAX_PLAYER_LEVEL } from '../data/constants';
 
 import { CURRENCIES } from '../data/currencies';
 
+import { SHRINES, STRONGBOX_RARITY_META, STRONGBOX_TYPES } from '../data/mapEvents';
+
 import { RARE_MODS } from '../data/rareMods';
 
 import { AURAS, DASH_SKILLS, SKILLS } from '../data/skills';
@@ -393,8 +395,38 @@ export function updateBarsHUD() {
   if (st.effFrenzy > 0) buffs.push(`<span class="px-2 py-0.5 rounded bg-emerald-950/90 border border-emerald-400/75 text-[10px] text-emerald-200 font-bold">🟢 Frenzy ${st.effFrenzy}/${st.maxFrenzy} ${st.uniques.has('ralakesh')?'MAX':Math.ceil(p.charges?.frenzyT||0)+'s'}</span>`);
   if (st.effPower > 0) buffs.push(`<span class="px-2 py-0.5 rounded bg-sky-950/90 border border-sky-400/75 text-[10px] text-sky-200 font-bold">🔵 Power ${st.effPower}/${st.maxPower} ${st.uniques.has('ralakesh')?'MAX':Math.ceil(p.charges?.powerT||0)+'s'}</span>`);
   if (p.buffShrine > 0) buffs.push(`<span class="px-2 py-0.5 rounded bg-cyan-950/90 border border-cyan-400 text-[10px] text-cyan-200 font-bold">⚡ Shrine ${Math.ceil(p.buffShrine)}s</span>`);
+  Object.values(runtime.activeShrines || {}).forEach((sb: any) => {
+    const sDef = SHRINES[sb.id];
+    if (!sDef || sb.t <= 0) return;
+    buffs.push(`<span title="${sDef.name}: ${sDef.playerDesc}" class="px-2 py-0.5 rounded bg-slate-950/90 border text-[10px] font-bold" style="border-color:${sDef.color};color:${sDef.color}">${sDef.icon} ${sDef.name.replace(' Shrine', '')} ${Math.ceil(sb.t)}s</span>`);
+  });
+  if ((p.freezeT || 0) > 0) {
+    buffs.push(`<span class="px-2 py-0.5 rounded bg-sky-950/95 border border-sky-300 text-[10px] text-sky-200 font-bold">❄️ FROZEN ${p.freezeT.toFixed(1)}s</span>`);
+  }
   if (p.eoTimer > 0) buffs.push(`<span class="px-2 py-0.5 rounded bg-amber-950/90 border border-amber-400 text-[10px] text-amber-200 font-bold">🔥 EO ${Math.ceil(p.eoTimer)}s</span>`);
   document.getElementById('buffBar').innerHTML = buffs.join('');
+
+  const sbPrompt = document.getElementById('strongboxPrompt');
+  if (sbPrompt) {
+    const nearBox = runtime.mode === 'map'
+      ? (runtime.strongboxes || []).find(b => b.state === 'closed' && Math.hypot(b.x - p.x, b.y - p.y) <= 130)
+      : null;
+    if (nearBox) {
+      const tMeta = STRONGBOX_TYPES[nearBox.boxType] || { icon: '📦', name: 'Strongbox' };
+      const rMeta = STRONGBOX_RARITY_META[nearBox.rarity] || STRONGBOX_RARITY_META.normal;
+      const canAlch = nearBox.rarity === 'normal' && (state.currencies?.alchemy || 0) >= 1;
+      const canChaos = (nearBox.rarity === 'rare' || nearBox.rarity === 'magic') && (state.currencies?.chaos || 0) >= 1;
+      sbPrompt.innerHTML = `<div class="arpg-panel rounded-lg px-3 py-1.5 border flex items-center gap-2 text-xs shadow-xl" style="border-color:${rMeta.border}">
+        <span class="font-bold" style="color:${rMeta.color}">${tMeta.icon} ${rMeta.label} ${tMeta.name}</span>
+        <button data-action="open-strongbox" data-id="${nearBox.id}" class="arpg-btn rounded px-2 py-0.5 text-[11px] font-bold text-amber-200 border-amber-400/70">[E] Open</button>
+        ${canAlch ? `<button data-action="craft-strongbox" data-id="${nearBox.id}" data-orb="alchemy" class="arpg-btn rounded px-2 py-0.5 text-[11px] font-bold text-orange-300 border-orange-400/60">🟠 Alch (${state.currencies.alchemy})</button>` : ''}
+        ${canChaos ? `<button data-action="craft-strongbox" data-id="${nearBox.id}" data-orb="chaos" class="arpg-btn rounded px-2 py-0.5 text-[11px] font-bold text-yellow-300 border-yellow-400/60">🟡 Chaos (${state.currencies.chaos})</button>` : ''}
+      </div>`;
+      sbPrompt.classList.remove('hidden');
+    } else {
+      sbPrompt.classList.add('hidden');
+    }
+  }
 }
 
 export function useFlask(type) {

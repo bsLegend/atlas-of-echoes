@@ -1,3 +1,5 @@
+import { ATLAS_NODE_MAP } from '../data/atlasTree';
+
 import { CLASSES } from '../data/classes';
 
 import { PASSIVE_NODES, getMasteryEffect } from '../data/passiveTree';
@@ -15,6 +17,8 @@ import { EQUIP_SLOTS, createEmptyEternityBuffs, getMagebloodSummary } from '../d
 import { getPetBonuses } from '../engine/pactspirits';
 
 import { normalizeItem } from './items';
+
+import { getActiveAtlasNodes } from './save';
 
 import { runtime, state } from './store';
 
@@ -35,6 +39,9 @@ export function getPlayerStats(): Record<string, any> {
   let reservedMpPct = 0, physDr = 0, esRechargeMult = 1, purityImmune = false;
   let lifeOnKill = 0, manaOnKill = 0, esOnKill = 0, hpRegen = 0, mpRegen = 0;
   let lifeRegenPct = 0, physAsExtraFire = 0, moreDot = 0, skillDurationPct = 0, moreSpellDmg = 0, spellCritPct = 0;
+  let shrineEffectPct = 0, shrineProjSpeedMult = 1, shrineMoreDmg = 0, shrineKnockback = 0;
+  let shrineDiamond = false, shrineEcho = false, shrineMassiveScale = 1, shrineReplenishPct = 0;
+  let shrineImpenetrable = false, shrineExtraChaosPct = 0, shrineGloom = false, shrineInvuln = false;
   let dotMulti = 0, projChain = 0, projFork = 0, explodePct = 0, resEff = 0;
   let maxRes = 75, armorPct = 0, evaPct = 0, sulphurGround = false;
   let maxEnd = 3, maxFrenzy = 3, maxPower = 3, chargeDurPct = 0, elemDr = 0;
@@ -267,6 +274,57 @@ export function getPlayerStats(): Record<string, any> {
     }
   }
   if (runtime.player.buffShrine > 0) { dmgPct += 45; speed += 55; crit += 10; }
+  // Reworked Shrines (Atlas-scaled effect)
+  const atlasAlloc = getActiveAtlasNodes(state);
+  atlasAlloc.forEach(anid => {
+    const an = ATLAS_NODE_MAP[anid];
+    if (an?.mod?.shrineEffectPct) shrineEffectPct += an.mod.shrineEffectPct;
+  });
+  const shrineEffectMult = 1 + shrineEffectPct / 100;
+  const activeShrines = runtime.activeShrines || {};
+  if (activeShrines.shrine_accel && activeShrines.shrine_accel.t > 0) {
+    speed += Math.round((cls.speed || 240) * 0.50 * shrineEffectMult);
+    atkSpd += Math.round(50 * shrineEffectMult);
+    shrineProjSpeedMult = 1 + 0.50 * shrineEffectMult;
+  }
+  if (activeShrines.shrine_brutal && activeShrines.shrine_brutal.t > 0) {
+    shrineMoreDmg += 0.40 * shrineEffectMult;
+    aoe += Math.round(25 * shrineEffectMult);
+    shrineKnockback += 0.30 * shrineEffectMult;
+  }
+  if (activeShrines.shrine_diamond && activeShrines.shrine_diamond.t > 0) {
+    shrineDiamond = true;
+    crit = 100;
+  }
+  if (activeShrines.shrine_echo && activeShrines.shrine_echo.t > 0) {
+    atkSpd += Math.round(45 * shrineEffectMult);
+    shrineEcho = true;
+  }
+  if (activeShrines.shrine_massive && activeShrines.shrine_massive.t > 0) {
+    hpPct += Math.round(40 * shrineEffectMult);
+    aoe += Math.round(40 * shrineEffectMult);
+    shrineMassiveScale = 1.25;
+  }
+  if (activeShrines.shrine_replenish && activeShrines.shrine_replenish.t > 0) {
+    shrineReplenishPct += 10 * shrineEffectMult;
+  }
+  if (activeShrines.shrine_impenetrable && activeShrines.shrine_impenetrable.t > 0) {
+    armorPct += Math.round(100 * shrineEffectMult);
+    evaPct += Math.round(100 * shrineEffectMult);
+    physDr += Math.round(25 * shrineEffectMult);
+    shrineImpenetrable = true;
+  }
+  if (activeShrines.shrine_gloom && activeShrines.shrine_gloom.t > 0) {
+    shrineExtraChaosPct += Math.round(25 * shrineEffectMult);
+    shrineGloom = true;
+  }
+  if (activeShrines.shrine_covetous && activeShrines.shrine_covetous.t > 0) {
+    iiq += Math.round(60 * shrineEffectMult);
+    iir += Math.round(100 * shrineEffectMult);
+  }
+  if (activeShrines.shrine_divine && activeShrines.shrine_divine.t > 0) {
+    shrineInvuln = true;
+  }
   if (runtime.player.windBurstT > 0) { atkSpd += 15; speed += 36; }
   if (runtime.player.soulCharges > 0) dmgPct += runtime.player.soulCharges * 10;
   if (runtime.player.soulHarvStacks > 0) { dmgPct += runtime.player.soulHarvStacks * 5; atkSpd += runtime.player.soulHarvStacks * 3; }
@@ -275,7 +333,7 @@ export function getPlayerStats(): Record<string, any> {
   if (uniques.has('cloak_defiance')) keystones.add('mom');
   if (uniques.has('brass_dome')) maxRes += 5;
   if (uniques.has('loreweave')) maxRes += 3;
-  if (!uniques.has('kaoms_roots') && !masteryFlags.has('prot_immune_slow') && (runtime.player.hinderT || 0) > 0) { speed = Math.round(speed * 0.70); }
+  if (!uniques.has('kaoms_roots') && !masteryFlags.has('prot_immune_slow') && !shrineImpenetrable && (runtime.player.hinderT || 0) > 0) { speed = Math.round(speed * 0.70); }
   if (uniques.has('quill')) dmgPct -= 25;
   if (uniques.has('maligaro')) critMulti = 300;
   if (keystones.has('eo')) critMulti = 100;
@@ -325,6 +383,7 @@ export function getPlayerStats(): Record<string, any> {
     if (keystones.has('glass_cannon')) d = Math.round(d * 1.38);
     if (keystones.has('trinity') && runtime.player.trinityTimer > 0) d = Math.round(d * 1.32);
     if (isElem && eoActive) d = Math.round(d * 1.35);
+    if (shrineMoreDmg > 0) d = Math.round(d * (1 + shrineMoreDmg));
     return d;
   };
   const finalDmg = computeTypedDmg('global', 0);
@@ -335,7 +394,7 @@ export function getPlayerStats(): Record<string, any> {
     light: computeTypedDmg('light', lightDmgPct),
     chaos: computeTypedDmg('chaos', chaosDmgPct)
   };
-  const finalCrit = keystones.has('rt') ? 0 : Math.max(0, Math.min(98, Number(crit.toFixed(1))));
+  const finalCrit = shrineDiamond ? 100 : (keystones.has('rt') ? 0 : Math.max(0, Math.min(98, Number(crit.toFixed(1)))));
   const cdrMult = 1 + cdr / 100;
   const spdMult = 1 + atkSpd / 100;
   return {
@@ -345,6 +404,8 @@ export function getPlayerStats(): Record<string, any> {
     endOnHit, endOnKill, frenzyOnKill, frenzyOnHit, frenzyOnShatter, powerOnCrit, powerOnKill,
     esRechargeMult, purityImmune, activeAuras, auraEffMult, auraEffPct, grantedAuraId, grantedAuraLvl, effectiveAuraLevels,
     physAsExtraFire, lifeRegenPct, moreDot, skillDurationPct, moreSpellDmg, spellCritPct,
+    shrineEffectMult, shrineProjSpeedMult, shrineMoreDmg, shrineKnockback, shrineDiamond, shrineEcho,
+    shrineMassiveScale, shrineReplenishPct, shrineImpenetrable, shrineExtraChaosPct, shrineGloom, shrineInvuln,
     maxRes, rawRes: Math.round(res), elemWeakPenalty, sulphurGround,
     dmg:finalDmg, rawFlatDmg:dmg, eoActive, dmgByElem, dmgPct, physDmgPct, fireDmgPct, coldDmgPct, lightDmgPct, chaosDmgPct,
     conv: {
@@ -391,6 +452,9 @@ export function computeSkillDamageBreakdown(skillId, st, supps = [], skLvl = 1, 
   if (supps.includes('poison')) flat.chaos += preExtra * 0.26;
   if ((st.physAsExtraFire || 0) > 0 && flat.phys > 0) {
     flat.fire += flat.phys * (st.physAsExtraFire / 100);
+  }
+  if ((st.shrineExtraChaosPct || 0) > 0 && preExtra > 0) {
+    flat.chaos += preExtra * (st.shrineExtraChaosPct / 100);
   }
 
   // PoE one-way conversion pipeline: phys -> light -> cold -> fire -> chaos
@@ -448,6 +512,9 @@ export function computeSkillDamageBreakdown(skillId, st, supps = [], skLvl = 1, 
   if (sk.kind === 'spell' && st.keystones && st.keystones.has('pain_attunement') && typeof runtime !== 'undefined' && runtime.player && runtime.player.hp < runtime.player.maxHp * (st.masteryFlags?.has('life_low55') ? 0.55 : 0.35)) globalMoreMult *= 1.4;
   if ((sk.kind === 'spell' || sk.isSpell || sk.tags?.includes('spell')) && (st.moreSpellDmg || 0) > 0) {
     globalMoreMult *= (1 + st.moreSpellDmg / 100);
+  }
+  if ((st.shrineMoreDmg || 0) > 0) {
+    globalMoreMult *= (1 + st.shrineMoreDmg);
   }
   if (supps.includes('echo')) globalMoreMult *= 1.18;
   if (supps.includes('gmp')) globalMoreMult *= 0.90;
@@ -552,4 +619,8 @@ export function resetPlayerTempBuffs() {
   runtime.consecratedZones = [];
   runtime.zealotryGroundCd = 0;
   runtime._castHits = new Map();
+  runtime._ashProcCd = 0;
+  runtime.activeShrines = {};
+  runtime.pendingEchoCasts = [];
+  p.freezeT = 0;
 }

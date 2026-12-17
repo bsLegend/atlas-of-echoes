@@ -1,5 +1,7 @@
 import { CURRENCIES } from '../data/currencies';
 
+import { STRONGBOX_RARITY_META, STRONGBOX_TYPES } from '../data/mapEvents';
+
 import { AURAS, DASH_SKILLS, SKILLS } from '../data/skills';
 
 import { ELEM_LIST, ELEM_META, STAT_META } from '../data/statsMeta';
@@ -601,4 +603,50 @@ export function showDashTooltip(e, dashId) {
   positionTooltip(e);
 }
 
-export function hideTooltip() { document.getElementById('itemTooltip').classList.add('hidden'); }
+export function hideTooltip() {
+  const box = document.getElementById('itemTooltip');
+  if (box) {
+    box.dataset.mode = '';
+    box.classList.add('hidden');
+  }
+}
+
+export function hideStrongboxTooltipIfActive() {
+  const box = document.getElementById('itemTooltip');
+  if (box && box.dataset.mode === 'strongbox') {
+    box.dataset.mode = '';
+    box.classList.add('hidden');
+  }
+}
+
+export function showStrongboxTooltip(sb: Record<string, any>, clientX: number, clientY: number) {
+  if (!sb) return;
+  const box = document.getElementById('itemTooltip');
+  if (!box) return;
+  const tMeta = STRONGBOX_TYPES[sb.boxType] || { icon: '📦', name: 'Strongbox', color: '#facc15', desc: '' };
+  const rMeta = STRONGBOX_RARITY_META[sb.rarity] || STRONGBOX_RARITY_META.normal;
+  const mods = sb.mods || [];
+  const dangers = mods.filter(m => m.kind === 'danger');
+  const rewards = mods.filter(m => m.kind === 'reward');
+  const dangerHtml = dangers.length
+    ? dangers.map(m => `<div class="text-rose-300">⚠ ${m.name} <span class="text-rose-200/75 text-[10px]">(${m.desc})</span></div>`).join('')
+    : '<div class="text-slate-400 italic">No Ambush Modifiers</div>';
+  const rewardHtml = rewards.length
+    ? rewards.map(m => `<div class="text-emerald-300">✦ ${m.desc}</div>`).join('')
+    : '';
+  box.dataset.mode = 'strongbox';
+  box.innerHTML = `<div class="poe-card poe-card-unique" style="border-color:${rMeta.border}">
+    <div class="poe-hdr" style="background:linear-gradient(180deg, rgba(30,41,59,0.95), rgba(15,23,42,0.95)); border-bottom:1px solid ${rMeta.border}55">
+      <div class="font-arpg font-bold text-sm" style="color:${rMeta.color}">${tMeta.icon} ${rMeta.label} ${tMeta.name}</div>
+      <div class="text-[10px] uppercase tracking-wider mt-0.5" style="color:${tMeta.color}">${tMeta.desc}</div>
+    </div>
+    <div class="p-2.5 text-[11px] space-y-1">
+      ${dangerHtml}
+      ${rewardHtml ? `<div class="poe-divider"></div>${rewardHtml}` : ''}
+      <div class="poe-divider"></div>
+      <div class="text-[10px] text-amber-200/85">Click or press [E] within 110px to Open • Defeat Guards to Unlock Loot</div>
+    </div>
+  </div>`;
+  box.classList.remove('hidden');
+  positionTooltip({ clientX, clientY });
+}

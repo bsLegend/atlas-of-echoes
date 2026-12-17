@@ -107,6 +107,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
 
   const aoeMult = Math.max(0.45, 1 + st.aoe/100 + (supps.includes('aoe') ? 0.35 : 0) - (supps.includes('conc') ? 0.28 : 0));
   const durMult = 1 + (st.skillDurationPct || 0) / 100;
+  const projSpdMult = st.shrineProjSpeedMult || 1;
 
   // Trinity Keystone: alternating skill elements grants +32% More Damage
   if (!isTriggered && elem) {
@@ -275,8 +276,9 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     if (supps.includes('nova')) count = Math.max(10, count + 5);
     for (let i=0; i<count; i++) {
       const jitter = (supps.includes('nova') ? (i/count)*Math.PI*2 : ang + (i - (count-1)/2)*0.22) + (Math.random()-0.5)*0.28;
+      const spd = sk.speed * projSpdMult;
       runtime.projectiles.push({
-        x: ox, y: oy, vx: Math.cos(jitter)*sk.speed, vy: Math.sin(jitter)*sk.speed,
+        x: ox, y: oy, vx: Math.cos(jitter)*spd, vy: Math.sin(jitter)*spd,
         dmg: baseDmg, dmgMap: { ...dmgMap }, elem, supps, skillId, isTriggered, color: sk.color,
         life: 1.45, ignited: false, bounces: 3,
         pierces: (supps.includes('pierce') ? 3 : 0),
@@ -293,10 +295,11 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     const spread = supps.includes('nova') ? Math.PI*2 : 0.24;
     for (let i=0; i<count; i++) {
       const a = supps.includes('nova') ? (i/count)*Math.PI*2 : ang + (i - (count-1)/2)*spread;
+      const spd = sk.speed * projSpdMult;
       runtime.projectiles.push({
-        x: ox, y: oy, vx: Math.cos(a)*sk.speed, vy: Math.sin(a)*sk.speed,
+        x: ox, y: oy, vx: Math.cos(a)*spd, vy: Math.sin(a)*spd,
         dmg: baseDmg, dmgMap: { ...dmgMap }, elem, supps, skillId, isTriggered, color: sk.color,
-        life: sk.range / sk.speed, ignited: false, isOrb: true, shardTick: 0.14,
+        life: sk.range / spd, ignited: false, isOrb: true, shardTick: 0.14,
         orbRadius: Math.round(150 * aoeMult), pierces: 99,
         canReturn: supps.includes('return_proj'), returning: false,
         chains: 0, fork: false, hitSet: new Set()
@@ -314,10 +317,11 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
       const a = isNova
         ? (i / count) * Math.PI * 2
         : ang + (count > 1 ? ((i / (count - 1)) - 0.5) * cone : 0);
+      const spd = sk.speed * projSpdMult;
       runtime.projectiles.push({
-        x: ox, y: oy, vx: Math.cos(a) * sk.speed, vy: Math.sin(a) * sk.speed,
+        x: ox, y: oy, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
         dmg: baseDmg, dmgMap: { ...dmgMap }, elem, supps, skillId, isTriggered, color: sk.color,
-        life: sk.range / sk.speed, ignited: false, isEtherealKnife: true, castId,
+        life: sk.range / spd, ignited: false, isEtherealKnife: true, castId,
         pierces: supps.includes('pierce') ? 3 : 0,
         canReturn: supps.includes('return_proj'), returning: false,
         chains: (supps.includes('chain') ? 2 : 0) + (st.projChain || 0),
@@ -332,7 +336,8 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
       p.unleashSeals = 0;
       p.unleashCd = 1.0;
     }
-    runtime.winterOrbStages = Math.min(10, (runtime.winterOrbStages || 0) + 1 + bonusStages);
+    const echoStage = (!isTriggered && st.shrineEcho) ? 1 : 0;
+    runtime.winterOrbStages = Math.min(10, (runtime.winterOrbStages || 0) + 1 + bonusStages + echoStage);
     runtime.winterOrbTimer = 5.0 * durMult;
     runtime.winterOrbDecayTimer = 0.8 * durMult;
     runtime.winterOrbChannelTimer = Math.max(runtime.winterOrbChannelTimer || 0, Math.max(0.32, (sk.cd / st.spdMult) * 1.6));
@@ -352,10 +357,11 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
       const a = isNova ? (i / count) * Math.PI * 2 : ang + (i - (count - 1) / 2) * spread;
       const ptx = ox + Math.cos(a) * targetDist;
       const pty = oy + Math.sin(a) * targetDist;
+      const spd = sk.speed * projSpdMult;
       runtime.projectiles.push({
-        x: ox, y: oy, vx: Math.cos(a) * sk.speed, vy: Math.sin(a) * sk.speed,
+        x: ox, y: oy, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
         dmg: baseDmg, dmgMap: { ...dmgMap }, elem, supps, skillId, isTriggered, color: sk.color,
-        life: Math.max(0.08, targetDist / sk.speed) + 0.08, ignited: false,
+        life: Math.max(0.08, targetDist / spd) + 0.08, ignited: false,
         isTornadoPrimary: true, targetX: ptx, targetY: pty, secondaryCount,
         pierces: 9999, canReturn: false,
         secondaryCanReturn: supps.includes('return_proj'),
@@ -375,10 +381,11 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     const pulseRad = Math.round(105 * aoeMult);
     for (let i = 0; i < count; i++) {
       const a = isNova ? (i / count) * Math.PI * 2 : ang + (i - (count - 1) / 2) * spread;
+      const spd = sk.speed * projSpdMult;
       runtime.projectiles.push({
-        x: ox, y: oy, vx: Math.cos(a) * sk.speed, vy: Math.sin(a) * sk.speed,
+        x: ox, y: oy, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
         dmg: baseDmg, dmgMap: { ...dmgMap }, elem, supps, skillId, isTriggered, color: sk.color,
-        life: sk.range / sk.speed, ignited: false,
+        life: sk.range / spd, ignited: false,
         isBallLightning: true, castId, pulseTimer: 0.02, pulseRadius: pulseRad,
         pierces: 9999, canReturn: supps.includes('return_proj'), returning: false,
         chains: 0, fork: false, hitSet: new Set()
@@ -392,10 +399,11 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     const spread = isNova ? Math.PI * 2 : 0.16;
     for (let i = 0; i < count; i++) {
       const a = isNova ? (i / count) * Math.PI * 2 : ang + (i - (count - 1) / 2) * spread;
+      const spd = sk.speed * projSpdMult;
       runtime.projectiles.push({
-        x: ox, y: oy, vx: Math.cos(a) * sk.speed, vy: Math.sin(a) * sk.speed,
+        x: ox, y: oy, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
         dmg: baseDmg, dmgMap: { ...dmgMap }, elem, supps, skillId, isTriggered, color: sk.color,
-        life: sk.range / sk.speed, ignited: false,
+        life: sk.range / spd, ignited: false,
         isFreezingPulse: true, hitRadius: 36, maxDist: sk.range, distTraveled: 0, falloffMin: 0.5,
         pierces: 9999, canReturn: supps.includes('return_proj'), returning: false,
         chains: 0, fork: false, hitSet: new Set()
@@ -409,10 +417,11 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     const spread = isNova ? Math.PI * 2 : 0.20;
     for (let i = 0; i < count; i++) {
       const a = isNova ? (i / count) * Math.PI * 2 : ang + (i - (count - 1) / 2) * spread;
+      const spd = sk.speed * projSpdMult;
       runtime.projectiles.push({
-        x: ox, y: oy, vx: Math.cos(a) * sk.speed, vy: Math.sin(a) * sk.speed,
+        x: ox, y: oy, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
         dmg: baseDmg, dmgMap: { ...dmgMap }, elem, supps, skillId, isTriggered, color: sk.color,
-        life: sk.range / sk.speed, ignited: false,
+        life: sk.range / spd, ignited: false,
         isFrostbolt: true, hitRadius: 26,
         pierces: 9999, canReturn: supps.includes('return_proj'), returning: false,
         chains: 0, fork: false, hitSet: new Set()
@@ -437,10 +446,11 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     const spread = isNova ? Math.PI*2 : 0.14;
     for (let i=0; i<count; i++) {
       const a = isNova ? (i/count)*Math.PI*2 : ang + (i - (count-1)/2)*spread;
+      const spd = sk.speed * projSpdMult;
       runtime.projectiles.push({
-        x: ox, y: oy, vx: Math.cos(a)*sk.speed, vy: Math.sin(a)*sk.speed,
+        x: ox, y: oy, vx: Math.cos(a)*spd, vy: Math.sin(a)*spd,
         dmg: baseDmg, dmgMap: { ...dmgMap }, elem, supps, skillId, isTriggered, color: sk.color,
-        life: sk.range / sk.speed, ignited: false,
+        life: sk.range / spd, ignited: false,
         pierces: (sk.pierces || 0) + (supps.includes('pierce') ? 3 : 0),
         canReturn: supps.includes('return_proj'), returning: false,
         chains: (supps.includes('chain') ? 2 : 0) + (st.projChain || 0),
@@ -449,6 +459,14 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
       });
     }
     if (elem === 'light') audio.playLightning(); else audio.playBow();
+  }
+
+  // Echoing Shrine: delayed 0.12s second execution at 80% damage
+  if (!isTriggered && !opts.fromEcho && !opts.fromUnleash && st.shrineEcho) {
+    if (!Array.isArray(runtime.pendingEchoCasts)) runtime.pendingEchoCasts = [];
+    if (runtime.pendingEchoCasts.length < 24) {
+      runtime.pendingEchoCasts.push({ t: 0.12, skillId, tx, ty, ox, oy, dmgScale: 0.80 * dmgScale });
+    }
   }
 
   // Unleash Support (consumes built Seals up to 3 for extra rapid repeats at 65% dmg)
@@ -563,7 +581,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   if (!e.isDummy && Array.isArray(runtime.consecratedZones) && runtime.consecratedZones.some(cz => Math.hypot(e.x - cz.x, e.y - cz.y) <= cz.r)) {
     rawCrit *= 1.15;
   }
-  const critChance = st.keystones.has('rt') ? 0 : Math.max(0, Math.min(98, rawCrit));
+  const critChance = st.shrineDiamond ? 100 : (st.keystones.has('rt') ? 0 : Math.max(0, Math.min(98, rawCrit)));
   const critMulti = (st.critMulti + (supps.includes('crit') ? 30 : 0)) / 100
     + ((e.shock > 0 && st.masteryFlags?.has('light_shock_crit')) ? 0.25 : 0)
     + (((e.isBoss || e.rarity === 'rare') && st.masteryFlags?.has('crit_vs_boss')) ? 0.45 : 0);
@@ -803,6 +821,22 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   // Update Target Bar on Hit
   if (e.rarity === 'rare' || e.rarity === 'magic' || e.isBoss) runtime.targetEnemy = e;
 
+  // Unclaimed Shrine Monster Aura Mitigation
+  if (e.shrineBuffId === 'shrine_divine') dmg *= 0.25;
+  else if (e.shrineBuffId === 'shrine_impenetrable') dmg *= 0.60;
+  else if (e.shrineBuffId === 'shrine_massive') dmg *= (1 / 1.40);
+
+  // Brutal Shrine knockback & micro-stun on direct hits against non-bosses
+  if (!isTriggered && !e.isBoss && !e.isLeagueBoss && (st.shrineKnockback || 0) > 0) {
+    const kDist = Math.hypot(e.x - runtime.player.x, e.y - runtime.player.y) || 1;
+    const push = 16 * st.shrineKnockback;
+    const kx = e.x + ((e.x - runtime.player.x) / kDist) * push;
+    const ky = e.y + ((e.y - runtime.player.y) / kDist) * push;
+    if (isWalkable(kx, e.y)) e.x = kx;
+    if (isWalkable(e.x, ky)) e.y = ky;
+    e.atkCd = Math.max(e.atkCd || 0, 0.22 * st.shrineKnockback);
+  }
+
   // Energy Shield absorbs damage first
   if (e.es > 0) {
     const abs = Math.min(e.es, dmg); e.es -= abs; dmg -= abs;
@@ -814,7 +848,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
     e.hp = 0;
     culled = true;
   }
-  e._lastOverkill = culled ? 0 : (e.hp <= 0 ? Math.max(0, dmg - remHp) : 0);
+  e._lastOverkill = (!isTriggered && !culled && !!sourceSkillId && e.hp <= 0) ? Math.max(0, dmg - remHp) : 0;
 
   // Life Leech (Instant with Vaal Pact or Atziri's Acuity)
   const leechPct = st.leech + (supps.includes('leech') ? 7 : 0);
@@ -938,6 +972,18 @@ export function killEnemy(e) {
     }
   }
 
+  // Gloom Shrine On-Kill Chaos Explosion (anti-loop protected)
+  if (st.shrineGloom && runtime._explodeDepth < 2 && !e.isHeraldProc && !e.isDummy && !e.inStasis) {
+    runtime._explodeDepth++;
+    try {
+      const gDmg = e.maxHp * 0.15 * (st.shrineEffectMult || 1);
+      runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:125, life:0.25, maxLife:0.25, color:'#6366f1' });
+      hitEnemiesInRadius(e.x, e.y, 125, gDmg, 'chaos', [], null, false, true);
+    } finally {
+      runtime._explodeDepth--;
+    }
+  }
+
   // Passive Herald Procs (Herald of Ice / Herald of Thunder / Herald of Ash)
   if (st.activeAuras.has('herald_ice') && e.chill > 0 && !e.isHeraldProc) {
     runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:110, life:0.24, maxLife:0.24, color:'#38bdf8' });
@@ -950,13 +996,16 @@ export function killEnemy(e) {
       applyDamage(nxt, getElemBaseDmg(st, 'light') * 1.25, 'light', [], null, false, true);
     }
   }
-  if (st.activeAuras.has('herald_ash') && !e.isHeraldProc && !e.isDummy && !e.inStasis && (e._lastOverkill || 0) > 0) {
+  if (st.activeAuras.has('herald_ash') && runtime._explodeDepth === 0 && !e.isHeraldProc && !e._killedByAshBurn && !e.isDummy && !e.inStasis && (e._lastOverkill || 0) > 0 && (runtime._ashProcCd || 0) <= 0) {
+    runtime._ashProcCd = 0.15;
     const ashLvl = st.effectiveAuraLevels?.herald_ash || (state.unlockedAuras?.herald_ash || 1);
-    const rad = Math.round(115 * (1 + (st.aoe || 0) / 100));
-    const moreBurn = 1 + Math.min(30, Math.max(0, ashLvl - 1)) * 0.02;
-    const burnDps = e._lastOverkill * 0.25 * moreBurn;
+    const cappedOverkill = Math.min(e._lastOverkill, (e.maxHp || 100) * 1.5);
+    const rad = Math.min(145, Math.round(90 * (1 + Math.min(80, st.aoe || 0) / 100)));
+    const moreBurn = 1 + Math.min(20, Math.max(0, ashLvl - 1)) * 0.015;
+    const rawBurnDps = cappedOverkill * 0.12 * moreBurn;
+    const burnDps = Math.min(rawBurnDps, (e.maxHp || 100) * 0.35);
     const ashDur = 4.0 * (1 + (st.skillDurationPct || 0) / 100);
-    findEnemiesNear(e.x, e.y, rad, 80).forEach(n => {
+    findEnemiesNear(e.x, e.y, rad, 12).forEach(n => {
       if (n !== e && !n.dead && !n.inStasis && !n.isDummy) {
         n.ashBurn = Math.max(n.ashBurn || 0, ashDur);
         n.ashBurnDps = Math.max(n.ashBurnDps || 0, burnDps);
@@ -965,6 +1014,10 @@ export function killEnemy(e) {
     runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:rad, life:0.26, maxLife:0.26, color:'#ea580c' });
     spawnParticles(e.x, e.y, '#ea580c', 8);
     audio.playAshBurn();
+  }
+  if (e.shrineBuffId === 'shrine_covetous' && !e.isDummy && Math.random() < 0.45) {
+    const goldAmt = Math.max(5, Math.round((10 + (runtime.monsterLevel || 1) * 3) * 0.25));
+    runtime.groundLoot.push({ kind: 'currency', curId: 'gold', amt: goldAmt, x: e.x, y: e.y, tx: e.x + (Math.random() - 0.5) * 32, ty: e.y + (Math.random() - 0.5) * 32, t: 0 });
   }
 
   spawnParticles(e.x, e.y, e.isBoss ? '#facc15' : '#f97316', e.isBoss ? 28 : 8);
@@ -1105,6 +1158,13 @@ export function gainXp(amt) {
 
 export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}) {
   const p = runtime.player, st = getPlayerStats();
+  if (st.shrineInvuln) {
+    if ((p._invulnMsgCd || 0) <= 0) {
+      spawnFloater(p.x, p.y - 30, '✨ DIVINE INVULN', '#fde047', false);
+      p._invulnMsgCd = 0.45;
+    }
+    return;
+  }
   const dmgType = PLAYER_DMG_TYPE_META[info?.dmgType] ? info.dmgType : 'phys';
   const source = info?.source || (isDot ? 'Damage over Time' : 'Monster Hit');
   let dmg = rawDmg;
@@ -1134,7 +1194,8 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
       const totalPhysDr = Math.min(0.75, armorDr + (st.physDr || 0) / 100);
       if (totalPhysDr > 0) dmg *= (1 - totalPhysDr);
     }
-    if (!isDot && !st.uniques.has('brass_dome') && runtime.mode==='map' && runtime.mapStats.mobCrit && Math.random()*100 < runtime.mapStats.mobCrit) {
+    const mobCritChance = ((runtime.mode === 'map' && runtime.mapStats.mobCrit) ? runtime.mapStats.mobCrit : 0) + (info?.extraMobCrit || 0);
+    if (!isDot && !st.uniques.has('brass_dome') && mobCritChance > 0 && Math.random() * 100 < mobCritChance) {
       dmg *= 1.35;
       isCrit = true;
     }
@@ -1292,7 +1353,9 @@ export function computeEnemyHitBonus(e: Record<string, any>, p: Record<string, a
     if (e.mods.some((m: any) => m.id === 'executioner') && p.hp < p.maxHp * 0.55) add += 0.35;
     if (e.mods.some((m: any) => m.id === 'overcharged') && Math.random() < 0.25) add += 0.25;
   }
-  return Math.min(1.65, 1 + add);
+  if (e.shrineBuffId === 'shrine_brutal') add += 0.35;
+  else if (e.shrineBuffId === 'shrine_gloom') add += 0.25;
+  return Math.min(2.0, 1 + add);
 }
 
 export function fireEnemyProjectile(
@@ -1316,7 +1379,8 @@ export function fireEnemyProjectile(
     r: opts.r ?? 5.5,
     volleyId: opts.volleyId,
     dmgType: opts.dmgType || 'phys',
-    source: opts.source || 'Enemy Projectile'
+    source: opts.source || 'Enemy Projectile',
+    extraMobCrit: opts.extraMobCrit || 0
   });
 }
 
@@ -1359,7 +1423,9 @@ export function executeEnemyAttack(
 ): void {
   const rarKey = e.isBoss ? 'boss' : (e.rarity || 'normal');
   const rarCdMult = RARITY_SKILL_CD_MULT[rarKey] ?? 1.0;
-  const turboMult = 1 + (runtime.mapStats?.turbo || 0) / 100;
+  const shrineAtkMult = e.shrineBuffId === 'shrine_accel' ? 1.35 : e.shrineBuffId === 'shrine_echo' ? 1.30 : 1.0;
+  const turboMult = (1 + (runtime.mapStats?.turbo || 0) / 100) * shrineAtkMult;
+  const extraMobCrit = e.shrineBuffId === 'shrine_diamond' ? 50 : 0;
   const hasEchoist = !!e.mods?.some((m: any) => m.id === 'echoist');
   const hasHinder = !!e.mods?.some((m: any) => m.id === 'hinder');
   const hasDeadeye = !!e.mods?.some((m: any) => m.id === 'deadeye');
@@ -1380,7 +1446,8 @@ export function executeEnemyAttack(
         r: 6,
         volleyId,
         dmgType: rDmgType,
-        source: `${e.name} (Boss Bolt)`
+        source: `${e.name} (Boss Bolt)`,
+        extraMobCrit
       });
     }
     if (hasEchoist) {
@@ -1411,7 +1478,7 @@ export function executeEnemyAttack(
       return;
     }
 
-    damagePlayer(hitDmg, false, { dmgType: mDmgType, source: `${e.name} (Fast Strike)` });
+    damagePlayer(hitDmg, false, { dmgType: mDmgType, source: `${e.name} (Fast Strike)`, extraMobCrit });
     if (runtime.mode !== 'map') return;
     if (hasEchoist) {
       damagePlayer(hitDmg * 0.55, false, { dmgType: mDmgType, source: `${e.name} (Echo Strike)` });
@@ -1442,7 +1509,8 @@ export function executeEnemyAttack(
             r: 5.5,
             volleyId,
             dmgType: rDmgType,
-            source: `${e.name} (Spread Shot)`
+            source: `${e.name} (Spread Shot)`,
+            extraMobCrit
           });
         }
       } else {
@@ -1471,7 +1539,8 @@ export function executeEnemyAttack(
           r: 5.5,
           volleyId,
           dmgType: rDmgType,
-          source: `${e.name} (Quick Shot)`
+          source: `${e.name} (Quick Shot)`,
+          extraMobCrit
         });
       }
       if (hasEchoist) {
@@ -1536,7 +1605,8 @@ export function executeEnemyAttack(
         r: 9,
         volleyId,
         dmgType: cDmgType,
-        source: `${e.name} (Arcane Orb)`
+        source: `${e.name} (Arcane Orb)`,
+        extraMobCrit
       });
     }
     if (hasEchoist) {

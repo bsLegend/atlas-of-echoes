@@ -14,6 +14,8 @@ import { activateRitualAltar, tryActivateRitualNearby } from '../engine/leagues/
 
 import { LOOT_FILTERS, LOOT_FILTER_ORDER, passesLootFilter } from '../engine/loot';
 
+import { claimShrine, openStrongbox, tryInteractMapEventNearby } from '../engine/mapEvents';
+
 import { enterHideout } from '../engine/mapGen';
 
 import { spawnFloater } from '../engine/update';
@@ -132,6 +134,18 @@ export function initInput() {
           }
         }
       }
+      if (runtime.mode === 'map') {
+        for (const sh of (runtime.shrines || [])) {
+          if (!sh.claimed && Math.hypot(sh.x - runtime.mouse.wx, sh.y - runtime.mouse.wy) < 54 && Math.hypot(sh.x - runtime.player.x, sh.y - runtime.player.y) <= 115) {
+            claimShrine(sh); return;
+          }
+        }
+        for (const box of (runtime.strongboxes || [])) {
+          if (box.state === 'closed' && Math.hypot(box.x - runtime.mouse.wx, box.y - runtime.mouse.wy) < 52 && Math.hypot(box.x - runtime.player.x, box.y - runtime.player.y) <= 115) {
+            openStrongbox(box); return;
+          }
+        }
+      }
       for (let i=runtime.groundLoot.length-1; i>=0; i--) {
         const l = runtime.groundLoot[i];
         if (!passesLootFilter(l)) continue;
@@ -190,7 +204,10 @@ export function initInput() {
     if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) castDash(); }
     else if (!e.repeat && e.code === 'KeyQ' && state.hotbar[1]) castSkill(state.hotbar[1], runtime.mouse.wx, runtime.mouse.wy);
     else if (!e.repeat && e.code === 'KeyW' && state.hotbar[2]) castSkill(state.hotbar[2], runtime.mouse.wx, runtime.mouse.wy);
-    else if (!e.repeat && e.code === 'KeyE' && state.hotbar[3]) castSkill(state.hotbar[3], runtime.mouse.wx, runtime.mouse.wy);
+    else if (!e.repeat && e.code === 'KeyE') {
+      if (runtime.mode === 'map' && tryInteractMapEventNearby()) return;
+      if (state.hotbar[3]) castSkill(state.hotbar[3], runtime.mouse.wx, runtime.mouse.wy);
+    }
     else if (!e.repeat && e.code === 'KeyR' && state.hotbar[4]) castSkill(state.hotbar[4], runtime.mouse.wx, runtime.mouse.wy);
     else if (e.code === 'Digit1') useFlask('hp');
     else if (e.code === 'Digit2') useFlask('mp');
@@ -205,7 +222,9 @@ export function initInput() {
     else if (e.code === 'KeyX') openModal('expedition');
     else if (e.code === 'KeyU') openModal('codex');
     else if (e.code === 'KeyG' && runtime.mode === 'map' && runtime.ritual && (runtime.ritual.completed > 0 || runtime.ritual.tribute > 0)) openModal('ritual');
-    else if (e.code === 'KeyF') tryActivateRitualNearby();
+    else if (e.code === 'KeyF') {
+      if (!tryInteractMapEventNearby()) tryActivateRitualNearby();
+    }
     else if (e.code === 'KeyT' && runtime.mode === 'map') { if (runtime.inAbyssDepths) exitAbyssalDepths(); else enterHideout(); }
   });
   window.addEventListener('keyup', e => { runtime.keys[e.code] = false; });

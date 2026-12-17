@@ -58,7 +58,9 @@ export function getLeagueBonuses(activePetIds: any = null, overrideAtlasNodes: s
     afterlightNobleChance:0, afterlightGoldenChance:0, afterlightGoldenRolls:0,
     afterlightAnomalyBonus:0, afterlightPurgeBonus:0, afterlightIiq:0, afterlightIir:0,
     afterlightRolls:0, afterlightTierBoost:0, extraAfterlights:0,
-    afterlightBoss:false, afterlightTrueForm:0, afterlightReliquaryUpgrade:false, afterlightDoubleGolden:false
+    afterlightBoss:false, afterlightTrueForm:0, afterlightReliquaryUpgrade:false, afterlightDoubleGolden:false,
+    shrineDurationPct:0, shrineEffectPct:0, extraShrines:0, shrineBonusChance:0,
+    strongboxIiq:0, strongboxRareChance:0, extraStrongboxes:0, strongboxRareFloor:false, strongboxReopenChance:0
   };
   const alloc = Array.isArray(overrideAtlasNodes) ? overrideAtlasNodes : getActiveAtlasNodes(state);
   alloc.forEach(nid => {
@@ -77,6 +79,8 @@ export function getLeagueBonuses(activePetIds: any = null, overrideAtlasNodes: s
       else if (pb[k]) b[k] += pb[k];
     });
   }
+  b.shrineDurationMult = 1 + (b.shrineDurationPct || 0) / 100;
+  b.shrineEffectMult = 1 + (b.shrineEffectPct || 0) / 100;
   return b;
 }
 

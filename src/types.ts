@@ -224,6 +224,54 @@ export interface TelegraphEffect {
   [key: string]: any;
 }
 
+export interface ShrineEntity {
+  id: string;
+  shrineId: string;
+  x: number;
+  y: number;
+  claimed: boolean;
+}
+
+export interface ActiveShrineBuff {
+  id: string;
+  t: number;
+  maxT: number;
+}
+
+export type StrongboxState = 'closed' | 'ambush' | 'opened';
+
+export interface StrongboxMod {
+  id: string;
+  kind: 'danger' | 'reward';
+  name: string;
+  desc: string;
+  val?: number;
+}
+
+export interface StrongboxEntity {
+  id: string;
+  boxType: string;
+  rarity: 'normal' | 'magic' | 'rare' | 'unique';
+  x: number;
+  y: number;
+  state: StrongboxState;
+  mods: StrongboxMod[];
+  guardsRemaining?: number;
+  streamPending?: boolean;
+  streamTimer?: number;
+  reopenedOnce?: boolean;
+}
+
+export interface PendingEchoCast {
+  t: number;
+  skillId: string;
+  tx: number;
+  ty: number;
+  ox: number;
+  oy: number;
+  dmgScale: number;
+}
+
 export interface Enemy {
   id: number | string;
   type: string;
@@ -261,7 +309,10 @@ export interface Enemy {
   ashBurn?: number;
   ashBurnDps?: number;
   _lastOverkill?: number;
+  _killedByAshBurn?: boolean;
   prideTime?: number;
+  strongboxId?: string;
+  shrineBuffId?: string | null;
   [key: string]: any;
 }
 
@@ -455,5 +506,11 @@ export interface RuntimeState {
   zealotryGroundCd?: number;
   _castSeq?: number;
   _castHits?: Map<number, Map<any, number>>;
+  _ashProcCd?: number;
+  shrines?: ShrineEntity[];
+  activeShrines?: Record<string, ActiveShrineBuff>;
+  strongboxes?: StrongboxEntity[];
+  pendingEchoCasts?: PendingEchoCast[];
+  hoveredStrongboxId?: string | null;
   [key: string]: any;
 }

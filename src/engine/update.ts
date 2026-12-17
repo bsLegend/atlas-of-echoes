@@ -6,7 +6,7 @@ import { inferEnemyDmgType } from '../data/statsMeta';
 
 import { createEmptyEternityBuffs } from '../data/uniques';
 
-import { applyDamage, castDash, castSkill, damagePlayer, killEnemy } from './combat';
+import { applyDamage, castDash, castSkill, computeEnemyHitBonus, damagePlayer, executeEnemyAttack, fireEnemyProjectile, killEnemy, pickStrafeDirection } from './combat';
 
 import { openAbyssalChamberChest } from './leagues/abyss';
 
@@ -356,43 +356,131 @@ export function update(dt) {
       }
     }
 
+    const aggroR = e.aggroRange || 620;
+    if (dist > aggroR && e.hp >= e.maxHp && e.aiState !== 'lunge_dash') {
+      e.aiState = 'idle';
+      continue;
+    }
+
+    if ((e.lungeCooldown || 0) > 0) e.lungeCooldown = Math.max(0, e.lungeCooldown - dt);
+    if ((e.skillCooldown || 0) > 0) e.skillCooldown = Math.max(0, e.skillCooldown - dt);
+    e.atkCd -= dt * berserkMult;
+
+    if ((e.burstLeft || 0) > 0) {
+      e.burstTimer = (e.burstTimer || 0) - dt;
+      if (e.burstTimer <= 0) {
+        const bAng = e.burstAngle ?? Math.atan2(dy, dx);
+        const bDmg = (e.dmg || 120) * computeEnemyHitBonus(e, p) * 0.82;
+        fireEnemyProjectile(e.x, e.y, bAng, 415, bDmg, {
+          hinder: !!e.mods?.some((m: any) => m.id === 'hinder'),
+          life: 1.7,
+          color: '#f59e0b',
+          r: 5.5,
+          dmgType: inferEnemyDmgType(e, 'ranged'),
+          source: `${e.name} (Burst Shot)`
+        });
+        e.burstLeft--;
+        e.burstTimer = 0.14;
+        if (e.burstLeft <= 0 && e.canStrafe) {
+          const sDir = pickStrafeDirection(e, p.x, p.y);
+          if (sDir) {
+            e.strafeDir = sDir;
+            e.aiState = 'strafe';
+            e.aiTimer = 0.45 + Math.random() * 0.40;
+          }
+        }
+      }
+    }
+
     const spd = e.speed * berserkMult * (e.chill > 0 ? 0.55 : 1);
-    const atkRange = e.ranged ? 320 : (e.r + 24);
-    if (dist > atkRange) {
-      const nx = e.x + (dx/dist)*spd*dt, ny = e.y + (dy/dist)*spd*dt;
-      if (isWalkable(nx, e.y)) e.x = nx;
-      if (isWalkable(e.x, ny)) e.y = ny;
+    const atkRange = e.combatRange || (e.ranged ? 340 : (e.r + 28));
+
+    if (e.aiState === 'lunge_windup') {
+      e.aiTimer = (e.aiTimer || 0) - dt;
+      if (e.aiTimer <= 0) {
+        e.aiState = 'lunge_dash';
+        e.aiTimer = 0.28 + Math.random() * 0.06;
+        e.lungeHitDone = false;
+      }
+    } else if (e.aiState === 'lunge_dash') {
+      e.aiTimer = (e.aiTimer || 0) - dt;
+      const lx = (e.lungeTargetX ?? p.x) - e.x;
+      const ly = (e.lungeTargetY ?? p.y) - e.y;
+      const lDist = Math.hypot(lx, ly);
+      const lungeSpd = Math.max(460, spd * 3.1);
+      if (lDist > 8) {
+        const nx = e.x + (lx / lDist) * lungeSpd * dt;
+        const ny = e.y + (ly / lDist) * lungeSpd * dt;
+        if (isWalkable(nx, e.y)) e.x = nx;
+        if (isWalkable(e.x, ny)) e.y = ny;
+      }
+      const curPDist = Math.hypot(p.x - e.x, p.y - e.y);
+      if (!e.lungeHitDone && curPDist <= e.r + 36) {
+        e.lungeHitDone = true;
+        const lungeDmg = (e.dmg || 120) * computeEnemyHitBonus(e, p) * 1.15;
+        damagePlayer(lungeDmg, false, { dmgType: inferEnemyDmgType(e, 'melee'), source: `${e.name} (Lunge Strike)` });
+        if (runtime.mode !== 'map') break;
+        runtime.effects.push({ type: 'nova', x: e.x, y: e.y, r: e.r + 34, life: 0.22, maxLife: 0.22, color: '#d97706' });
+      }
+      if (e.aiTimer <= 0 || lDist <= 10) {
+        e.aiState = 'chase';
+        e.lungeCooldown = 3.5 + Math.random() * 2.0;
+      }
+    } else if (e.aiState === 'strafe') {
+      e.aiTimer = (e.aiTimer || 0) - dt;
+      const sd = e.strafeDir;
+      if (sd) {
+        const strafeSpd = spd * 0.95;
+        const nx = e.x + sd.x * strafeSpd * dt;
+        const ny = e.y + sd.y * strafeSpd * dt;
+        let moved = false;
+        if (isWalkable(nx, e.y)) { e.x = nx; moved = true; }
+        if (isWalkable(e.x, ny)) { e.y = ny; moved = true; }
+        if (!moved) {
+          const alt = pickStrafeDirection(e, p.x, p.y);
+          if (alt) e.strafeDir = alt;
+          else e.aiTimer = 0;
+        }
+      } else {
+        e.aiTimer = 0;
+      }
+      if (e.aiTimer <= 0) {
+        e.aiState = 'chase';
+        e.strafeDir = null;
+      }
     } else {
-      e.atkCd -= dt * berserkMult;
-      if (e.atkCd <= 0) {
-        const hasEchoist = !!e.mods?.some(m=>m.id==='echoist');
-        e.atkCd = ((e.ranged ? 1.5 : 1.0) / (1 + runtime.mapStats.turbo/100)) * (hasEchoist ? 0.72 : 1);
-        const execMult = (e.mods?.some(m=>m.id==='executioner') && p.hp < p.maxHp * 0.55) ? 1.55 : 1;
-        const chargeCritMult = (e.mods?.some(m=>m.id==='overcharged') && Math.random() < 0.25) ? 1.35 : 1;
-        const hasHinder = !!e.mods?.some(m=>m.id==='hinder');
-        if (e.ranged) {
-          const rDmgType = inferEnemyDmgType(e, 'ranged');
-          const baseA = Math.atan2(dy, dx);
-          const projCnt = 1 + runtime.mapStats.multiproj + (e.mods?.some(m=>m.id==='deadeye') ? 2 : 0);
-          const volleyId = ++runtime._volleySeq;
-          for (let k=0; k<projCnt; k++) {
-            const a = baseA + (k - (projCnt-1)/2)*0.22;
-            runtime.enemyProjs.push({ x:e.x, y:e.y, vx:Math.cos(a)*340, vy:Math.sin(a)*340, dmg:e.dmg * execMult * chargeCritMult, hinder:hasHinder, life:1.8, color:'#f43f5e', r:5, volleyId, dmgType:rDmgType, source:`${e.name} (Projectile)` });
-          }
-          if (hasEchoist) {
-            runtime.enemyProjs.push({ x:e.x, y:e.y, vx:Math.cos(baseA)*390, vy:Math.sin(baseA)*390, dmg:e.dmg * execMult * chargeCritMult * 0.6, hinder:hasHinder, life:1.8, color:'#a78bfa', r:5, dmgType:rDmgType, source:`${e.name} (Echoist Bolt)` });
-          }
-        } else {
-          const mDmgType = inferEnemyDmgType(e, 'melee');
-          damagePlayer(e.dmg * berserkMult * execMult * chargeCritMult, false, { dmgType:mDmgType, source:`${e.name} (Melee)` });
+      if (e.canLunge && !e.isBoss && (e.lungeCooldown || 0) <= 0 && dist > e.r + 75 && dist < Math.min(aggroR, 380)) {
+        const lungeSpan = Math.min(260, dist + 20);
+        const tx = e.x + (dx / dist) * lungeSpan;
+        const ty = e.y + (dy / dist) * lungeSpan;
+        e.lungeTargetX = isWalkable(tx, ty) ? tx : p.x;
+        e.lungeTargetY = isWalkable(tx, ty) ? ty : p.y;
+        const windupDur = 0.32 + Math.random() * 0.12;
+        e.aiState = 'lunge_windup';
+        e.aiTimer = windupDur;
+        runtime.effects.push({
+          type: 'lunge_line',
+          x: e.x,
+          y: e.y,
+          x2: e.lungeTargetX,
+          y2: e.lungeTargetY,
+          r: e.r + 8,
+          life: windupDur,
+          maxLife: windupDur,
+          color: '#b45309'
+        });
+        continue;
+      }
+      if (dist > atkRange) {
+        e.aiState = 'chase';
+        const nx = e.x + (dx/dist)*spd*dt, ny = e.y + (dy/dist)*spd*dt;
+        if (isWalkable(nx, e.y)) e.x = nx;
+        if (isWalkable(e.x, ny)) e.y = ny;
+      } else {
+        e.aiState = 'attack';
+        if (e.atkCd <= 0) {
+          executeEnemyAttack(e, p, dx, dy, dist, berserkMult);
           if (runtime.mode !== 'map') break;
-          if (hasEchoist) {
-            damagePlayer(e.dmg * berserkMult * execMult * chargeCritMult * 0.55, false, { dmgType:mDmgType, source:`${e.name} (Echo Strike)` });
-            if (runtime.mode !== 'map') break;
-          }
-          if (hasHinder) p.hinderT = 2.5;
-          if (e.mods?.some(m=>m.id==='vampiric')) e.hp = Math.min(e.maxHp, e.hp + e.maxHp*0.06);
-          if (e.mods?.some(m=>m.id==='corrupting')) p.bleedT = 3.5;
         }
       }
     }
@@ -400,7 +488,7 @@ export function update(dt) {
       e.specialCd -= dt;
       if (e.specialCd <= 0) {
         e.specialCd = 3.8;
-        runtime.effects.push({ type:'telegraph', x:p.x, y:p.y, r:120, life:1.1, maxLife:1.1, dmg:e.dmg*1.75, dmgType:inferEnemyDmgType(e, 'slam'), source:`${e.name} (Boss Slam)` });
+        runtime.effects.push({ type:'telegraph', x:p.x, y:p.y, r:120, life:1.1, maxLife:1.1, dmg:e.dmg*1.75, color:'#b91c1c', dmgType:inferEnemyDmgType(e, 'slam'), source:`${e.name} (Boss Slam)` });
       }
     }
   }
@@ -568,9 +656,12 @@ export function update(dt) {
     }
     if (ef.life <= 0) {
       if (ef.type === 'telegraph') {
-        runtime.effects.push({ type:'slam', x:ef.x, y:ef.y, r:ef.r, life:0.25, maxLife:0.25, color:'#ef4444' });
-        runtime.cam.shake = 7; audio.playSlam();
+        runtime.effects.push({ type:'slam', x:ef.x, y:ef.y, r:ef.r, life:0.25, maxLife:0.25, color:ef.color || '#dc2626' });
+        runtime.cam.shake = Math.max(runtime.cam.shake, ef.r >= 100 ? 7 : 3);
+        audio.playSlam();
         if (Math.hypot(p.x-ef.x, p.y-ef.y) <= ef.r) damagePlayer(ef.dmg, false, { dmgType: ef.dmgType || 'phys', source: ef.source || 'Enemy Slam' });
+      } else if (ef.type === 'lunge_line') {
+        // Visual wind-up telegraph expires cleanly
       } else if (ef.type === 'god_hammer') {
         runtime.effects.push({ type:'slam', x:ef.x, y:ef.y, r:ef.r, life:0.35, maxLife:0.35, color:'#fbbf24' });
         runtime.cam.shake = Math.max(runtime.cam.shake, 10); audio.playSlam();

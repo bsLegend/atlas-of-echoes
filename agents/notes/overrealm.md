@@ -1,9 +1,0 @@
-- **Status** Ready for review. Tier 8 full clears averaged 35.86 ground drops over 350 seeded trials, between Breach (34.89) and Afterlight (40.36).
-- **Files Touched** `src/types.ts`, `src/data/`, `src/engine/`, `src/state/`, `src/render/`, `src/ui/`, `src/styles/main.css` and `index.html`.
-- **Exposed Hooks/Types**
-  - `Enemy.overrealmRole` marks pack, carrier, disturbance, hunter or keeper enemies.
-  - `RuntimeState.overrealm` holds a transient `OverrealmRun` or null. `floor`, `phase`, `seconds`, `progress`, `target` and `advanceChance` control timed floors and the finale.
-  - `OverrealmRun.shadows`, `iiq`, `iir` and `echo` track stacks and capped percentage bonuses. `disturbance` and `eventTimer` control hazards and boss attacks.
-  - `RuntimeState.leagues.overrealm` stores entry, clock, deeper and exit markers. `SaveState.leagueProgress.overrealm` counts returned runs with a contained floor.
-  - `SaveState.leagueStats` gains `overrealmRuns`, `overrealmKills`, `overrealmContained` (Dossier progress), `overrealmShadows`, `overrealmKeepers` and `overrealmMaxFloor`. Existing saves default these counters to zero.
-- **Remaining Work** Remove this temporary handoff before merging.

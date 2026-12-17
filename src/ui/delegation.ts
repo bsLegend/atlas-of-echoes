@@ -23,8 +23,10 @@ import {
   addSkillSocket,
   closeGemSelectMenu,
   closeSupportPicker,
+  cycleSupportPickerSort,
   equipSkillToSelectedSlot,
   isGemSelectMenuOpen,
+  isSupportPickerOpen,
   openSupportPicker,
   pickGemOption,
   selectInspectSkill,
@@ -144,6 +146,14 @@ export function initDelegation(): void {
     if (isGemSelectMenuOpen() && !target?.closest('#gemSelectMenu') && !target?.closest('[data-action="toggle-gem-menu"]')) {
       closeGemSelectMenu();
     }
+    if (
+      isSupportPickerOpen()
+      && !target?.closest('#supportPickerPanel')
+      && !target?.closest('[data-action="open-support-picker"]')
+    ) {
+      closeSupportPicker();
+      return;
+    }
     const el = target?.closest('[data-action]') as HTMLElement | null;
     if (!el) return;
     if (el.dataset.stop === '1') e.stopPropagation();
@@ -185,6 +195,9 @@ export function initDelegation(): void {
         break;
       case 'toggle-support-picker-gem':
         toggleSupportInPicker(el.dataset.sid || '', el.dataset.gid || '');
+        break;
+      case 'cycle-support-picker-sort':
+        cycleSupportPickerSort();
         break;
       case 'unlock-level-skill': unlockOrLevelSkill(id); break;
       case 'toggle-autocast': toggleAutoCast(id); break;

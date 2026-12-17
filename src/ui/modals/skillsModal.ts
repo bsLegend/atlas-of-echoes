@@ -22,9 +22,20 @@ let openGemMenuKey: string | null = null;
 let openGemMenuTrigger: HTMLElement | null = null;
 let gemMenuListenersBound = false;
 
+type SupportPickerSort = 'dps_desc' | 'dps_asc' | 'name_asc' | 'name_desc';
+
+const SUPPORT_SORT_ORDER: SupportPickerSort[] = ['dps_desc', 'dps_asc', 'name_asc', 'name_desc'];
+const SUPPORT_SORT_LABELS: Record<SupportPickerSort, string> = {
+  dps_desc: 'DPS DESC',
+  dps_asc: 'DPS ASC',
+  name_asc: 'Name ASC',
+  name_desc: 'Name DESC',
+};
+
 let supportPickerSkillId: string | null = null;
 let supportPickerSearch = '';
 let supportPickerNoticeText = '';
+let supportPickerSort: SupportPickerSort = 'dps_desc';
 
 export function isGemSelectMenuOpen(): boolean {
   return openGemMenuKey !== null;
@@ -127,32 +138,56 @@ function renderSupportPickerList(): void {
   const spareCoC = Math.max(0, ownedCoC - getUsedCoCCount(sid, -1));
   const query = supportPickerSearch.trim().toLowerCase();
 
-  const compatible = getCompatibleSupports(sk).filter(g => {
-    if (!query) return true;
-    const hay = [
-      g.name,
-      g.short || '',
-      g.desc,
-      ...(g.tags || [])
-    ].join(' ').toLowerCase();
-    return hay.includes(query);
-  });
+  const curMetrics = computeSkillMetrics(sid, equipped);
+  const curDps = curMetrics?.totalDps || 0;
 
-  compatible.sort((a, b) => {
-    const aEq = equippedSet.has(a.id) ? 0 : 1;
-    const bEq = equippedSet.has(b.id) ? 0 : 1;
+  const entries = getCompatibleSupports(sk)
+    .filter(g => {
+      if (!query) return true;
+      const hay = [
+        g.name,
+        g.short || '',
+        g.desc,
+        ...(g.tags || [])
+      ].join(' ').toLowerCase();
+      return hay.includes(query);
+    })
+    .map(gem => {
+      const isEquipped = equippedSet.has(gem.id);
+      let dpsDelta = 0;
+      if (isEquipped) {
+        const withoutDps = computeSkillMetrics(sid, equipped.filter(x => x !== gem.id))?.totalDps || 0;
+        dpsDelta = curDps - withoutDps;
+      } else {
+        const withDps = computeSkillMetrics(sid, [...equipped, gem.id])?.totalDps || 0;
+        dpsDelta = withDps - curDps;
+      }
+      return { gem, isEquipped, dpsDelta };
+    });
+
+  entries.sort((a, b) => {
+    const aEq = a.isEquipped ? 0 : 1;
+    const bEq = b.isEquipped ? 0 : 1;
     if (aEq !== bEq) return aEq - bEq;
-    if (aEq === 0) return equipped.indexOf(a.id) - equipped.indexOf(b.id);
-    return a.name.localeCompare(b.name);
+    switch (supportPickerSort) {
+      case 'dps_asc':
+        return (a.dpsDelta - b.dpsDelta) || a.gem.name.localeCompare(b.gem.name);
+      case 'name_asc':
+        return a.gem.name.localeCompare(b.gem.name);
+      case 'name_desc':
+        return b.gem.name.localeCompare(a.gem.name);
+      case 'dps_desc':
+      default:
+        return (b.dpsDelta - a.dpsDelta) || a.gem.name.localeCompare(b.gem.name);
+    }
   });
 
-  if (!compatible.length) {
+  if (!entries.length) {
     listEl.innerHTML = `<div class="col-span-full py-8 text-center text-xs text-slate-400 italic">No compatible support gems match "${supportPickerSearch.replace(/</g, '&lt;')}".</div>`;
     return;
   }
 
-  listEl.innerHTML = compatible.map(g => {
-    const isEquipped = equippedSet.has(g.id);
+  listEl.innerHTML = entries.map(({ gem: g, isEquipped, dpsDelta }) => {
     const isCoC = g.id === 'coc';
     const cocMissing = isCoC && !isEquipped && spareCoC <= 0;
     const blockedByFull = !isEquipped && linksFull;
@@ -164,6 +199,11 @@ function renderSupportPickerList(): void {
         : blockedByFull
           ? `<span class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-[10px] font-semibold text-slate-400 shrink-0">Links Full</span>`
           : `<span class="px-1.5 py-0.5 rounded bg-cyan-950/60 border border-cyan-500/40 text-[10px] font-semibold text-cyan-200 shrink-0">+ Equip</span>`;
+
+    const roundedDelta = Math.round(dpsDelta);
+    const deltaSign = roundedDelta > 0 ? '+' : '';
+    const deltaCls = roundedDelta > 0 ? 'text-emerald-300' : roundedDelta < 0 ? 'text-rose-300' : 'text-slate-400';
+    const deltaBadge = `<span class="font-mono text-[10px] font-bold shrink-0 ${deltaCls}">${deltaSign}${roundedDelta} DPS</span>`;
 
     const tagsHtml = (g.tags || []).map(t => `<span class="skill-tag-pill ${t === 'Movement' ? 'skill-tag-pill-movement' : ''}">${t}</span>`).join('');
     const cardCls = isEquipped
@@ -181,9 +221,24 @@ function renderSupportPickerList(): void {
         ${statusBadge}
       </div>
       <div class="text-[10.5px] leading-snug ${isEquipped ? 'text-emerald-100/90' : 'text-slate-300'}">${g.desc}</div>
-      <div class="flex flex-wrap gap-1 pt-0.5">${tagsHtml}</div>
+      <div class="flex items-center justify-between gap-2 pt-0.5">
+        <div class="flex flex-wrap gap-1 min-w-0">${tagsHtml}</div>
+        ${deltaBadge}
+      </div>
     </button>`;
   }).join('');
+}
+
+function updateSupportPickerSortBtn(): void {
+  const btn = document.getElementById('supportPickerSortBtn');
+  if (btn) btn.textContent = `⇅ Sort: ${SUPPORT_SORT_LABELS[supportPickerSort]}`;
+}
+
+export function cycleSupportPickerSort(): void {
+  const idx = SUPPORT_SORT_ORDER.indexOf(supportPickerSort);
+  supportPickerSort = SUPPORT_SORT_ORDER[(idx + 1) % SUPPORT_SORT_ORDER.length];
+  updateSupportPickerSortBtn();
+  renderSupportPickerList();
 }
 
 export function openSupportPicker(sid: string): void {
@@ -196,6 +251,7 @@ export function openSupportPicker(sid: string): void {
   const searchEl = document.getElementById('supportPickerSearch') as HTMLInputElement | null;
   if (!overlay) return;
   if (searchEl) searchEl.value = '';
+  updateSupportPickerSortBtn();
   renderSupportPickerHeader();
   renderSupportPickerList();
   overlay.classList.remove('hidden');

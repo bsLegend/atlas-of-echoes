@@ -229,14 +229,15 @@
 
   <!-- Rich PoE-Style Hover Tooltip (Items, Comparison, Skills & Supports) -->
   <div id="gemSelectMenu" role="listbox" class="hidden fixed z-[45] max-h-64 overflow-y-auto rounded-lg bg-[#090d16] border border-cyan-400/55 shadow-[0_12px_32px_rgba(0,0,0,0.9)] p-1 space-y-0.5 text-left"></div>
-  <div id="supportPickerOverlay" class="hidden fixed inset-0 z-[46] bg-black/50 flex items-center justify-center p-3" data-action="close-support-picker">
-    <div id="supportPickerPanel" data-stop="1" class="tl-panel max-w-2xl w-full max-h-[82vh] flex flex-col p-4 border-t-2 border-t-emerald-400 shadow-[0_20px_60px_rgba(0,0,0,0.95)]">
-      <div id="supportPickerHeader" class="flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-slate-700/80"></div>
-      <div class="mb-2.5 flex items-center gap-2">
-        <input id="supportPickerSearch" data-input="support-picker-search" type="text" autocomplete="off" placeholder="Search compatible supports by name, description, or tag..." class="w-full bg-black/80 border border-cyan-500/45 focus:border-emerald-400 focus:outline-none rounded-lg px-3 py-1.5 text-xs text-slate-100 placeholder-slate-500" />
+  <div id="supportPickerOverlay" class="hidden fixed inset-0 z-[46] bg-black/50 flex items-center justify-center p-3">
+    <div id="supportPickerPanel" class="tl-panel support-picker-panel flex flex-col p-4 border-t-2 border-t-emerald-400 shadow-[0_20px_60px_rgba(0,0,0,0.95)]">
+      <div id="supportPickerHeader" class="flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-slate-700/80 shrink-0"></div>
+      <div class="mb-2.5 flex items-center gap-2 shrink-0">
+        <input id="supportPickerSearch" data-input="support-picker-search" type="text" autocomplete="off" placeholder="Search compatible supports by name, description, or tag..." class="flex-1 min-w-0 bg-black/80 border border-cyan-500/45 focus:border-emerald-400 focus:outline-none rounded-lg px-3 py-1.5 text-xs text-slate-100 placeholder-slate-500" />
+        <button id="supportPickerSortBtn" type="button" data-action="cycle-support-picker-sort" class="arpg-btn rounded-lg px-3 py-1.5 text-xs font-bold text-amber-200 whitespace-nowrap shrink-0">⇅ Sort: DPS DESC</button>
       </div>
-      <div id="supportPickerNotice" class="hidden mb-2 px-2.5 py-1.5 rounded-lg bg-amber-950/60 border border-amber-400/60 text-[11px] text-amber-200 font-semibold"></div>
-      <div id="supportPickerList" class="grid grid-cols-1 sm:grid-cols-2 gap-2 overflow-y-auto pr-1 flex-1"></div>
+      <div id="supportPickerNotice" class="hidden mb-2 px-2.5 py-1.5 rounded-lg bg-amber-950/60 border border-amber-400/60 text-[11px] text-amber-200 font-semibold shrink-0"></div>
+      <div id="supportPickerList" class="grid grid-cols-1 sm:grid-cols-2 gap-2 overflow-y-auto pr-1 flex-1 min-h-0 content-start auto-rows-max"></div>
     </div>
   </div>
   <div id="itemTooltip" class="fixed z-50 pointer-events-none hidden flex items-start gap-2.5 text-xs"></div>

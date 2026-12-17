@@ -482,6 +482,20 @@ export function render() {
     });
   } else if (runtime.bossRealm) {
     const rCol = runtime.bossRealm.color || '#c084fc';
+    const ar = runtime.bossRealm.bossArena;
+    if (ar) {
+      ctx.save();
+      ctx.fillStyle = runtime.bossRealm.id === 'breach' ? 'rgba(192,132,252,0.08)' : 'rgba(245,158,11,0.08)';
+      ctx.beginPath(); ctx.arc(ar.x, ar.y, ar.radiusPx - 24, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = rCol;
+      ctx.globalAlpha = 0.72; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(ar.x, ar.y, ar.radiusPx - 24, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = 0.36; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(ar.x, ar.y, ar.radiusPx - 58, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = 0.42; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(ar.x, ar.y, 220, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
     [runtime.bossRealm.entrancePortal, runtime.bossRealm.exitPortal].filter(Boolean).forEach(pt => {
       ctx.drawImage(SpriteBank.getGlow(rCol, 0.65, 144), pt.x-72, pt.y-72);
       ctx.save(); ctx.translate(pt.x, pt.y);

@@ -47,10 +47,21 @@ export function updateLeagues(dt) {
       ? `🟢 Abyssal Depths Cleared • Use Portal / [F] / [T] to Return`
       : `🟢 Abyssal Depths Subrealm • ${aliveDepths} Abominations Left`;
   } else if (runtime.bossRealm) {
+    const br = runtime.bossRealm;
+    if (!br.arenaEntered && !br.bossKilled && br.bossArena) {
+      if (Math.hypot(p.x - br.bossArena.x, p.y - br.bossArena.y) <= br.bossArena.radiusPx - 80) {
+        br.arenaEntered = true;
+        audio.playBreachOpen?.();
+        showLootBanner(
+          `${br.icon} ENTERED ${br.bossName.toUpperCase()}'S ARENA!`,
+          br.id === 'breach' ? 'text-purple-300' : 'text-amber-300'
+        );
+      }
+    }
     const aliveRealm = runtime.enemies.filter(e => !e.dead).length;
-    hudMsg = runtime.bossRealm.bossKilled
-      ? `${runtime.bossRealm.icon} ${runtime.bossRealm.name} Cleared • Return to Hideout [F] / [T]`
-      : `${runtime.bossRealm.icon} ${runtime.bossRealm.name} • Slay ${runtime.bossRealm.bossName} (${aliveRealm} Left)`;
+    hudMsg = br.bossKilled
+      ? `${br.icon} ${br.name} Cleared • Return to Hideout [F] / [T]`
+      : `${br.icon} ${br.name} • Slay ${br.bossName} (${aliveRealm} Left)`;
   }
 
   // 1) BREACH (Strict 15-Second Hard Cap; Max 1050px Radius; Max 100 Concurrent Alive Mobs + League Pet 2x/3x ALL Drops)

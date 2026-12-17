@@ -1409,6 +1409,13 @@ export const Engine3D = {
       });
     } else if (runtime.bossRealm) {
       const rCol = runtime.bossRealm.color || '#c084fc';
+      const ar = runtime.bossRealm.bossArena;
+      if (ar && Math.hypot(ar.x - p.x, ar.y - p.y) < cullR + ar.radiusPx) {
+        placeDisc(ar.x, 1.2, ar.y, ar.radiusPx - 24, rCol, 0.08);
+        placeRing(ar.x, 1.8, ar.y, ar.radiusPx - 24, rCol, 0.72);
+        placeRing(ar.x, 2.0, ar.y, ar.radiusPx - 58, rCol, 0.36);
+        placeRing(ar.x, 2.1, ar.y, 220, rCol, 0.42);
+      }
       [runtime.bossRealm.entrancePortal, runtime.bossRealm.exitPortal].filter(Boolean).forEach(pt => {
         if (Math.hypot(pt.x - p.x, pt.y - p.y) > cullR + 150) return;
         const pulse = 1 + Math.sin(t * 4.8) * 0.12;

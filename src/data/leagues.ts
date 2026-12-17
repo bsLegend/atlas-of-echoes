@@ -88,7 +88,7 @@ export const BOSS_REALMS = {
     icon: '🟣',
     color: '#c084fc',
     bannerCls: 'text-purple-300',
-    desc: 'Traverse three Breach-warped chambers guarded by Clasped Hands before confronting Chayula, Who Dreamt.',
+    desc: 'Carve through a sprawling Breach-warped rift path and Clasped Hands before entering the circular Rift Arena of Chayula, Who Dreamt.',
     dropSummary: 'Clasped Hands (gems/jewellers/Breach loot) • Chayula: guaranteed Unique + high-tier Rare, gems/jewellers & currency'
   },
   legion: {
@@ -102,7 +102,7 @@ export const BOSS_REALMS = {
     icon: '⚔️',
     color: '#f59e0b',
     bannerCls: 'text-amber-300',
-    desc: 'Storm the Eternal Causeway through rewarded Legion platoons and War Hoards to challenge General Marceus.',
+    desc: 'March up the grand Eternal Causeway through three War Plazas and War Hoards to challenge General Marceus in the Timeless Colosseum Arena.',
     dropSummary: 'War Hoards & Rewarded Champions • Marceus: full 5-reward Legion burst + currency, Unique/Rare drops'
   }
 } as const;

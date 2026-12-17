@@ -10,39 +10,13 @@ import { resetPlayerTempBuffs } from '../../state/stats';
 import { runtime, state } from '../../state/store';
 import { recordDropFeed, resetDummyDps, showLootBanner, triggerDivineAlert, updateBarsHUD, updateHUD } from '../../ui/hud';
 import { cloneDroppedItem, dropLootAt } from '../loot';
-import { isWalkable } from '../mapGen';
+import { computeMobBaseHp, isWalkable } from '../mapGen';
 import { rollLeagueDropProc } from '../pactspirits';
 import { spawnFloater } from '../update';
 import { dropLegionReward } from './legion';
 import { awardLeaguePoint, getLeagueBonuses, recordLeagueQuestProgress, spawnLeagueMob } from './shared';
 
 export type BossRealmId = keyof typeof BOSS_REALMS;
-
-interface ChamberDef {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  cx: number;
-  cy: number;
-}
-
-const REALM_CHAMBERS: Record<BossRealmId, ChamberDef[]> = {
-  breach: [
-    { x: 3,  y: 31, w: 9,  h: 9,  cx: 7,  cy: 35 },
-    { x: 11, y: 23, w: 10, h: 9,  cx: 16, cy: 27 },
-    { x: 17, y: 14, w: 10, h: 9,  cx: 22, cy: 18 },
-    { x: 26, y: 14, w: 9,  h: 9,  cx: 30, cy: 18 },
-    { x: 27, y: 3,  w: 13, h: 12, cx: 33, cy: 9 }
-  ],
-  legion: [
-    { x: 17, y: 35, w: 9,  h: 6, cx: 21, cy: 38 },
-    { x: 15, y: 26, w: 13, h: 7, cx: 21, cy: 29 },
-    { x: 13, y: 17, w: 17, h: 7, cx: 21, cy: 20 },
-    { x: 15, y: 10, w: 13, h: 6, cx: 21, cy: 13 },
-    { x: 14, y: 2,  w: 15, h: 8, cx: 21, cy: 6 }
-  ]
-};
 
 /** Computes scaled tier and monster levels for summonable boss realms based on maxTierUnlocked. */
 export function getBossRealmTierInfo(): { tier: number; baseMlvl: number; bossMlvl: number } {
@@ -51,7 +25,21 @@ export function getBossRealmTierInfo(): { tier: number; baseMlvl: number; bossMl
   return { tier, baseMlvl, bossMlvl: baseMlvl + 3 };
 }
 
-/** Spends splinters from the Hideout and generates the themed Breach or Legion boss realm. */
+/** Deterministic pinnacle boss HP & ES scaling with both player level and highest unlocked tier. */
+export function computeBossRealmHp(playerLevel: number, tier: number, realmId: BossRealmId): { hp: number; es: number } {
+  const lvl = Math.max(1, Math.min(100, Number(playerLevel) || 1));
+  const t = Math.max(1, Math.min(16, Number(tier) || 1));
+  const bossMlvl = lvl + (t - 1) * 2 + 3;
+  const baseHp = computeMobBaseHp(bossMlvl, 1);
+  const tierScale = Math.pow(1.12, t - 1);
+  const levelScale = 1 + Math.pow(lvl / 50, 1.45);
+  const realmBonus = realmId === 'breach' ? 1.25 : 1.0;
+  const hp = Math.round(baseHp * 65 * tierScale * levelScale * realmBonus);
+  const es = Math.round(hp * 0.25);
+  return { hp, es };
+}
+
+/** Spends splinters from the Hideout and generates the themed ~5x Breach or Legion boss realm. */
 export function enterBossRealm(realmId: BossRealmId): boolean {
   const def = BOSS_REALMS[realmId];
   const biome = REALM_BIOMES[realmId];
@@ -72,7 +60,7 @@ export function enterBossRealm(realmId: BossRealmId): boolean {
   resetPlayerTempBuffs();
 
   const { tier, baseMlvl, bossMlvl } = getBossRealmTierInfo();
-  const RW = 44;
+  const RW = 100;
 
   runtime.inAbyssDepths = false;
   runtime.savedParentMap = null;
@@ -88,7 +76,7 @@ export function enterBossRealm(realmId: BossRealmId): boolean {
   runtime.mapCompleted = false;
   runtime.mapTime = 0;
   runtime.damageLog = [];
-  runtime.mapStats = { iiq: 45, iir: 65, pack: 0, hp: 20, dmg: 10, turbo: 0 };
+  runtime.mapStats = { iiq: 45, iir: 65, pack: 0, hp: 20 + tier * 6, dmg: 10, turbo: 0 };
   runtime.mapW = RW;
   runtime.mapH = RW;
   runtime.grid = new Uint8Array(RW * RW);
@@ -104,34 +92,100 @@ export function enterBossRealm(realmId: BossRealmId): boolean {
   runtime.props = [];
   runtime.portalPos = null;
   runtime.targetEnemy = null;
+  runtime._ashProcCd = 0;
+  runtime.shrines = [];
+  runtime.activeShrines = {};
+  runtime.strongboxes = [];
+  runtime.pendingEchoCasts = [];
+  runtime.hoveredStrongboxId = null;
   runtime.leagues = { breaches: [], abysses: [], rituals: [], legions: [], expeditions: [], afterlights: [] };
   runtime.ritual = { tribute: 0, completed: 0, activeAltarId: null, offerings: [], rerolls: 0, freeRerolls: 0 };
 
-  const chambers = REALM_CHAMBERS[realmId];
-  chambers.forEach(ch => {
-    for (let y = ch.y; y < ch.y + ch.h; y++) {
-      for (let x = ch.x; x < ch.x + ch.w; x++) runtime.grid[y * RW + x] = 1;
+  const clampTile = (v: number) => Math.max(2, Math.min(RW - 3, v));
+  const carveRect = (rx: number, ry: number, rw: number, rh: number) => {
+    const x0 = clampTile(rx), y0 = clampTile(ry);
+    const x1 = clampTile(rx + rw - 1), y1 = clampTile(ry + rh - 1);
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) runtime.grid[y * RW + x] = 1;
     }
-  });
-  for (let i = 1; i < chambers.length; i++) {
-    const a = chambers[i - 1], b = chambers[i];
-    let x = a.cx, y = a.cy;
-    while (x !== b.cx) {
-      for (let dy = -1; dy <= 1; dy++) {
-        runtime.grid[Math.max(2, Math.min(RW - 3, y + dy)) * RW + x] = 1;
+  };
+  const carveCircle = (cx: number, cy: number, rad: number) => {
+    const rSq = rad * rad;
+    const x0 = clampTile(cx - rad), x1 = clampTile(cx + rad);
+    const y0 = clampTile(cy - rad), y1 = clampTile(cy + rad);
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
+        const dx = x - cx, dy = y - cy;
+        if (dx * dx + dy * dy <= rSq) runtime.grid[y * RW + x] = 1;
       }
-      x += Math.sign(b.cx - x);
     }
-    while (y !== b.cy) {
-      for (let dx = -1; dx <= 1; dx++) {
-        runtime.grid[y * RW + Math.max(2, Math.min(RW - 3, x + dx))] = 1;
+  };
+  const carveCorridor = (x0: number, y0: number, x1: number, y1: number, halfW: number) => {
+    let x = x0, y = y0;
+    while (x !== x1) {
+      for (let dy = -halfW; dy <= halfW; dy++) {
+        runtime.grid[clampTile(y + dy) * RW + clampTile(x)] = 1;
       }
-      y += Math.sign(b.cy - y);
+      x += Math.sign(x1 - x);
     }
+    while (y !== y1) {
+      for (let dx = -halfW; dx <= halfW; dx++) {
+        runtime.grid[clampTile(y) * RW + clampTile(x + dx)] = 1;
+      }
+      y += Math.sign(y1 - y);
+    }
+  };
+
+  let startX = 0;
+  let startY = 0;
+  let bx = 0;
+  let by = 0;
+  const arenaRadiusTiles = 14;
+  const arenaRadiusPx = arenaRadiusTiles * TILE_SIZE;
+
+  const breachPath = [
+    { cx: 26, cy: 78, r: 9,  chest: false },
+    { cx: 22, cy: 62, r: 9,  chest: true },
+    { cx: 38, cy: 52, r: 10, chest: false },
+    { cx: 56, cy: 56, r: 9,  chest: true },
+    { cx: 64, cy: 40, r: 10, chest: false },
+    { cx: 54, cy: 24, r: 9,  chest: true }
+  ];
+  const legionPlazas = [
+    { x: 30, y: 69, w: 40, h: 13, cx: 50, cy: 75 },
+    { x: 26, y: 52, w: 48, h: 14, cx: 50, cy: 59 },
+    { x: 30, y: 36, w: 40, h: 13, cx: 50, cy: 42 }
+  ];
+
+  if (realmId === 'breach') {
+    const startPt = { cx: 12, cy: 86, r: 8 };
+    carveCircle(startPt.cx, startPt.cy, startPt.r);
+    let prev = { cx: startPt.cx, cy: startPt.cy };
+    for (const ch of breachPath) {
+      carveCircle(ch.cx, ch.cy, ch.r);
+      carveCorridor(prev.cx, prev.cy, ch.cx, ch.cy, 3);
+      prev = ch;
+    }
+    // Threshold gateway leading into the circular Breach Boss Arena
+    carveCorridor(61, 22, 68, 19, 2);
+    carveCircle(80, 18, arenaRadiusTiles);
+    startX = startPt.cx * TILE_SIZE + 32;
+    startY = startPt.cy * TILE_SIZE + 32;
+    bx = 80 * TILE_SIZE + 32;
+    by = 18 * TILE_SIZE + 32;
+  } else {
+    carveRect(42, 86, 16, 10);
+    carveRect(45, 36, 10, 52);
+    for (const pl of legionPlazas) carveRect(pl.x, pl.y, pl.w, pl.h);
+    // Colosseum threshold gate leading into the circular Legion Boss Arena
+    carveRect(47, 29, 6, 9);
+    carveCircle(50, 17, arenaRadiusTiles);
+    startX = 50 * TILE_SIZE + 32;
+    startY = 91 * TILE_SIZE + 32;
+    bx = 50 * TILE_SIZE + 32;
+    by = 17 * TILE_SIZE + 32;
   }
 
-  const startX = chambers[0].cx * TILE_SIZE + 32;
-  const startY = chambers[0].cy * TILE_SIZE + 32;
   runtime.player.x = startX;
   runtime.player.y = startY;
 
@@ -151,48 +205,105 @@ export function enterBossRealm(realmId: BossRealmId): boolean {
     blessedPets,
     bossKilled: false,
     entrancePortal: { x: startX, y: startY },
-    exitPortal: null
+    exitPortal: null,
+    bossArena: { x: bx, y: by, radiusPx: arenaRadiusPx },
+    arenaEntered: false
   };
 
   const lb = getLeagueBonuses(blessedPets);
   const densityBonus = realmId === 'breach' ? (lb.breachDensity || 0) : (lb.legionDensity || 0);
   const legionRewardPool = ['currency', 'unique', 'gem', 'jeweller', 'armor'];
 
-  for (let ci = 1; ci < chambers.length - 1; ci++) {
-    const ch = chambers[ci];
-    const cnt = Math.round(16 * (1 + densityBonus));
-    for (let k = 0; k < cnt; k++) {
-      const mx = (ch.x + 1 + Math.random() * (ch.w - 2)) * TILE_SIZE;
-      const my = (ch.y + 1 + Math.random() * (ch.h - 2)) * TILE_SIZE;
-      if (!isWalkable(mx, my)) continue;
-      const mt = biome.mobs[k % biome.mobs.length];
-      const rar = k < 3 ? 'rare' : k < 8 ? 'magic' : 'normal';
-      const tags: Record<string, any> = realmId === 'breach'
-        ? { isBreach: true, inBossRealm: 'breach' }
-        : {
-            isLegion: true,
-            inBossRealm: 'legion',
-            ...(k < 2 ? { rewardType: legionRewardPool[(ci + k) % legionRewardPool.length] } : {})
-          };
-      spawnLeagueMob(mx, my, mt, rar, tags);
-    }
-    runtime.props.push({
-      type: 'realm_chest',
-      realmId,
-      rewardType: realmId === 'legion' ? legionRewardPool[ci % legionRewardPool.length] : null,
-      x: ch.cx * TILE_SIZE + 32,
-      y: ch.cy * TILE_SIZE + 32,
-      opened: false
+  if (realmId === 'breach') {
+    let chestIdx = 0;
+    breachPath.forEach((ch, ci) => {
+      const cnt = Math.round(22 * (1 + densityBonus));
+      for (let k = 0; k < cnt; k++) {
+        const ang = Math.random() * Math.PI * 2;
+        const rad = Math.sqrt(Math.random()) * Math.max(1, ch.r - 1.5) * TILE_SIZE;
+        const mx = ch.cx * TILE_SIZE + 32 + Math.cos(ang) * rad;
+        const my = ch.cy * TILE_SIZE + 32 + Math.sin(ang) * rad;
+        if (!isWalkable(mx, my)) continue;
+        const mt = biome.mobs[k % biome.mobs.length];
+        const rar = k < 4 ? 'rare' : k < 10 ? 'magic' : 'normal';
+        spawnLeagueMob(mx, my, mt, rar, { isBreach: true, inBossRealm: 'breach' });
+      }
+      if (ch.chest) {
+        chestIdx++;
+        runtime.props.push({
+          type: 'realm_chest',
+          realmId: 'breach',
+          rewardType: null,
+          x: ch.cx * TILE_SIZE + 32,
+          y: ch.cy * TILE_SIZE + 32,
+          opened: false
+        });
+      }
+      const bOff = (ch.r - 2) * TILE_SIZE;
+      runtime.props.push(
+        { type: 'brazier', x: ch.cx * TILE_SIZE + 32 - bOff * 0.6, y: ch.cy * TILE_SIZE + 32 - bOff * 0.6, seed: (ci + 1) * 31, color: def.color },
+        { type: 'brazier', x: ch.cx * TILE_SIZE + 32 + bOff * 0.6, y: ch.cy * TILE_SIZE + 32 + bOff * 0.6, seed: (ci + 1) * 37, color: def.color }
+      );
     });
-    runtime.props.push(
-      { type: 'brazier', x: (ch.x + 1) * TILE_SIZE + 32, y: (ch.y + 1) * TILE_SIZE + 32, seed: ci * 31, color: def.color },
-      { type: 'brazier', x: (ch.x + ch.w - 2) * TILE_SIZE + 32, y: (ch.y + ch.h - 2) * TILE_SIZE + 32, seed: ci * 37, color: def.color }
-    );
+    // Threshold gate braziers
+    [
+      [63, 19], [63, 24], [66, 17], [66, 22]
+    ].forEach(([tx, ty], i) => {
+      runtime.props.push({ type: 'brazier', x: tx * TILE_SIZE + 32, y: ty * TILE_SIZE + 32, seed: 200 + i * 7, color: def.color });
+    });
+    void chestIdx;
+  } else {
+    legionPlazas.forEach((pl, ci) => {
+      const cnt = Math.round(38 * (1 + densityBonus));
+      for (let k = 0; k < cnt; k++) {
+        const mx = (pl.x + 1.5 + Math.random() * (pl.w - 3)) * TILE_SIZE;
+        const my = (pl.y + 1.5 + Math.random() * (pl.h - 3)) * TILE_SIZE;
+        if (!isWalkable(mx, my)) continue;
+        const mt = biome.mobs[k % biome.mobs.length];
+        const rar = k < 6 ? 'rare' : k < 16 ? 'magic' : 'normal';
+        spawnLeagueMob(mx, my, mt, rar, {
+          isLegion: true,
+          inBossRealm: 'legion',
+          ...(k < 3 ? { rewardType: legionRewardPool[(ci + k) % legionRewardPool.length] } : {})
+        });
+      }
+      runtime.props.push({
+        type: 'realm_chest',
+        realmId: 'legion',
+        rewardType: legionRewardPool[ci % legionRewardPool.length],
+        x: pl.cx * TILE_SIZE + 32,
+        y: pl.cy * TILE_SIZE + 32,
+        opened: false
+      });
+      runtime.props.push(
+        { type: 'brazier', x: (pl.x + 2) * TILE_SIZE + 32, y: (pl.y + 2) * TILE_SIZE + 32, seed: (ci + 1) * 29, color: def.color },
+        { type: 'brazier', x: (pl.x + pl.w - 3) * TILE_SIZE + 32, y: (pl.y + 2) * TILE_SIZE + 32, seed: (ci + 1) * 31, color: def.color },
+        { type: 'brazier', x: (pl.x + 2) * TILE_SIZE + 32, y: (pl.y + pl.h - 3) * TILE_SIZE + 32, seed: (ci + 1) * 37, color: def.color },
+        { type: 'brazier', x: (pl.x + pl.w - 3) * TILE_SIZE + 32, y: (pl.y + pl.h - 3) * TILE_SIZE + 32, seed: (ci + 1) * 41, color: def.color }
+      );
+    });
+    // Avenue patrols along the causeway
+    [84, 67, 50].forEach((ay, ai) => {
+      for (let k = 0; k < 12; k++) {
+        const mx = (46 + Math.random() * 8) * TILE_SIZE;
+        const my = (ay - 1.5 + Math.random() * 3) * TILE_SIZE;
+        if (!isWalkable(mx, my)) continue;
+        const rar = k < 2 ? 'rare' : k < 6 ? 'magic' : 'normal';
+        spawnLeagueMob(mx, my, biome.mobs[(k + ai) % biome.mobs.length], rar, { isLegion: true, inBossRealm: 'legion' });
+      }
+    });
+    // Symmetrical avenue & gate braziers
+    [83, 67, 50, 35, 30].forEach((byTile, i) => {
+      const lx = byTile <= 35 ? 47 : 46;
+      const rx = byTile <= 35 ? 52 : 53;
+      runtime.props.push(
+        { type: 'brazier', x: lx * TILE_SIZE + 32, y: byTile * TILE_SIZE + 32, seed: 300 + i * 11, color: def.color },
+        { type: 'brazier', x: rx * TILE_SIZE + 32, y: byTile * TILE_SIZE + 32, seed: 305 + i * 11, color: def.color }
+      );
+    });
   }
 
-  const bossCh = chambers[chambers.length - 1];
-  const bx = bossCh.cx * TILE_SIZE + 32;
-  const by = bossCh.cy * TILE_SIZE + 32;
+  // Boss + Deterministic Scaling + Arena Ring
   runtime.monsterLevel = bossMlvl;
   const boss = spawnLeagueMob(bx, by, realmId === 'breach' ? 'weaver' : 'juggernaut', 'rare', {
     isBoss: true,
@@ -201,25 +312,26 @@ export function enterBossRealm(realmId: BossRealmId): boolean {
     inBossRealm: realmId,
     ...(realmId === 'breach' ? { isBreach: true } : { isLegion: true, isLegionGeneral: true }),
     customName: def.bossName,
-    r: 36
+    r: 38
   });
-  boss.hp = Math.round(boss.hp * 1.6);
-  boss.maxHp = boss.hp;
-  boss.es = Math.round(boss.es * 1.4);
-  boss.maxEs = boss.es;
+  const scaled = computeBossRealmHp(state.level || 1, tier, realmId);
+  boss.hp = scaled.hp;
+  boss.maxHp = scaled.hp;
+  boss.es = scaled.es;
+  boss.maxEs = scaled.es;
   runtime.monsterLevel = baseMlvl;
 
   if (realmId === 'breach') {
     for (let k = 0; k < 12; k++) {
       const a = (k / 12) * Math.PI * 2;
-      const gx = bx + Math.cos(a) * 145;
-      const gy = by + Math.sin(a) * 145;
+      const gx = bx + Math.cos(a) * 240;
+      const gy = by + Math.sin(a) * 240;
       if (isWalkable(gx, gy)) {
         spawnLeagueMob(gx, gy, k % 2 === 0 ? 'stalker' : 'cultist', k < 3 ? 'rare' : 'magic', { isBreach: true, inBossRealm: 'breach' });
       }
     }
   } else {
-    const ltOffsets = [[-130, -45, 'unique'], [130, -45, 'currency']] as const;
+    const ltOffsets = [[-200, -90, 'unique'], [200, -90, 'currency']] as const;
     ltOffsets.forEach(([dx, dy, rType], idx) => {
       const lx = bx + dx, ly = by + dy;
       if (isWalkable(lx, ly)) {
@@ -233,20 +345,24 @@ export function enterBossRealm(realmId: BossRealmId): boolean {
     });
     for (let k = 0; k < 10; k++) {
       const a = (k / 10) * Math.PI * 2;
-      const gx = bx + Math.cos(a) * 145;
-      const gy = by + Math.sin(a) * 145;
+      const gx = bx + Math.cos(a) * 240;
+      const gy = by + Math.sin(a) * 240;
       if (isWalkable(gx, gy)) {
         spawnLeagueMob(gx, gy, k % 2 === 0 ? 'vanguard' : 'archer', 'magic', { isLegion: true, inBossRealm: 'legion' });
       }
     }
   }
 
-  runtime.props.push(
-    { type: 'brazier', x: (bossCh.x + 1) * TILE_SIZE + 32, y: (bossCh.y + 1) * TILE_SIZE + 32, seed: 83, color: def.color },
-    { type: 'brazier', x: (bossCh.x + bossCh.w - 2) * TILE_SIZE + 32, y: (bossCh.y + 1) * TILE_SIZE + 32, seed: 89, color: def.color },
-    { type: 'brazier', x: (bossCh.x + 1) * TILE_SIZE + 32, y: (bossCh.y + bossCh.h - 2) * TILE_SIZE + 32, seed: 91, color: def.color },
-    { type: 'brazier', x: (bossCh.x + bossCh.w - 2) * TILE_SIZE + 32, y: (bossCh.y + bossCh.h - 2) * TILE_SIZE + 32, seed: 97, color: def.color }
-  );
+  // Ring of 10 glowing braziers outlining the circular Boss Arena
+  const arenaBrazierRad = 12.2 * TILE_SIZE;
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2;
+    const ax = bx + Math.cos(a) * arenaBrazierRad;
+    const ay = by + Math.sin(a) * arenaBrazierRad;
+    if (isWalkable(ax, ay)) {
+      runtime.props.push({ type: 'brazier', x: ax, y: ay, seed: 400 + i * 13, color: def.color });
+    }
+  }
 
   runtime.totalMapMobs = runtime.enemies.length;
   document.getElementById('btnPortal')?.classList.remove('hidden');

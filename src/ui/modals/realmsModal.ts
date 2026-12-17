@@ -1,7 +1,14 @@
 import { CURRENCIES } from '../../data/currencies';
 import { BOSS_REALMS } from '../../data/leagues';
-import { getBossRealmTierInfo } from '../../engine/leagues/bossRealms';
+import { computeBossRealmHp, getBossRealmTierInfo, type BossRealmId } from '../../engine/leagues/bossRealms';
 import { runtime, state } from '../../state/store';
+
+function fmtHp(n: number): string {
+  if (n >= 1e9) return `${(n / 1e9).toFixed(2)}B`;
+  if (n >= 1e6) return `${(n / 1e6).toFixed(1)}M`;
+  if (n >= 1e3) return `${(n / 1e3).toFixed(1)}K`;
+  return String(Math.round(n));
+}
 
 export function renderRealmsModal(): void {
   if (!state) return;
@@ -28,6 +35,7 @@ export function renderRealmsModal(): void {
     const owned = state.currencies?.[r.currencyId] || 0;
     const hasEnough = owned >= r.cost;
     const canEnter = inHideout && hasEnough;
+    const { hp, es } = computeBossRealmHp(state.level || 1, tier, r.id as BossRealmId);
     return `<div class="bg-black/55 border rounded-xl p-4 flex flex-col justify-between gap-3" style="border-color:${r.color}66">
       <div class="space-y-2">
         <div class="flex items-start justify-between gap-2">
@@ -39,10 +47,13 @@ export function renderRealmsModal(): void {
             ${cur?.icon || ''} ${owned} / ${r.cost}
           </span>
         </div>
-        <div class="text-xs bg-black/45 border border-slate-800 rounded-lg px-2.5 py-1.5">
-          <span class="text-slate-400">Domain Boss:</span>
-          <b class="text-amber-200 ml-1">${r.bossName}</b>
-          <span class="text-[10.5px] text-slate-400 ml-1">(${r.bossSubtitle})</span>
+        <div class="text-xs bg-black/45 border border-slate-800 rounded-lg px-2.5 py-1.5 space-y-0.5">
+          <div>
+            <span class="text-slate-400">Domain Boss:</span>
+            <b class="text-amber-200 ml-1">${r.bossName}</b>
+            <span class="text-[10.5px] text-slate-400 ml-1">(${r.bossSubtitle})</span>
+          </div>
+          <div class="font-mono text-[10.5px] text-rose-300">HP: <b>${fmtHp(hp)}</b> <span class="text-cyan-300">+ ${fmtHp(es)} ES</span></div>
         </div>
         <p class="text-xs text-slate-300 leading-relaxed">${r.desc}</p>
         <div class="text-[11px] text-cyan-200/90 bg-cyan-950/25 border border-cyan-500/25 rounded-lg px-2.5 py-1.5 leading-snug">

@@ -1,3 +1,5 @@
+import { cancelPendingOutlawBounty } from '../../engine/leagues/outlaw';
+
 import { runtime, state } from '../../state/store';
 
 import { showLootBanner, toggleHudDrawer } from '../hud';
@@ -47,6 +49,7 @@ export function openModal(id) {
   closeGemSelectMenu();
   closeSupportPicker();
   closeOutlawSequenceIndex();
+  if (id !== 'outlaw_bounty') cancelPendingOutlawBounty();
   document.getElementById('ringEquipPicker')?.classList.add('hidden');
   runtime.modalOpen = id;
   document.getElementById('modalBackdrop').classList.remove('hidden');
@@ -91,6 +94,7 @@ export function closeModal() {
   closeGemSelectMenu();
   closeSupportPicker();
   closeOutlawSequenceIndex();
+  cancelPendingOutlawBounty();
   document.getElementById('ringEquipPicker')?.classList.add('hidden');
   document.getElementById('modalBackdrop').classList.add('hidden');
   document.getElementById('modalBackdrop').classList.remove('flex');

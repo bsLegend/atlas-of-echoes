@@ -1411,11 +1411,16 @@ export const Engine3D = {
           const cx = cv.state === 'dormant' ? cv.x : cv.curX;
           const cy = cv.state === 'dormant' ? cv.y : cv.curY;
           const col = cv.state === 'dormant' ? '#fbbf24' : '#f59e0b';
+          if (cv.state === 'escort' || cv.state === 'finale') {
+            const zCol = (cv.state === 'finale' || cv.inZone !== false) ? '#fbbf24' : '#94a3b8';
+            placeDisc(cx, 1.75, cy, cv.auraR || 560, zCol, (cv.state === 'escort' && cv.inZone === false) ? 0.02 : 0.045);
+            placeRing(cx, 2.35, cy, cv.auraR || 560, zCol, (cv.state === 'escort' && cv.inZone === false) ? 0.34 : 0.62);
+          }
           placeDisc(cx, 2.1, cy, 34, '#78350f', 0.42);
           placeRing(cx, 2.6, cy, 38, col, 0.92);
           const wag = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(unitBoxGeo, new THREE.MeshBasicMaterial({ color: col })));
           wag.geometry = unitBoxGeo;
-          wag.rotation.set(0, t * 0.6, 0);
+          wag.rotation.set(0, cv.state === 'dormant' ? t * 0.6 : -(cv.heading || 0), 0);
           wag.scale.set(28, 16, 18);
           wag.position.set(cx, 12, cy);
           wag.material.color.set(col);

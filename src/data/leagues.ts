@@ -181,7 +181,7 @@ export const OUTLAW_RAID_EFFECTS = [
   },
   {
     id:'armored_convoy', name:'Armored Convoy', icon:'🛡️', color:'#38bdf8',
-    desc:'Wagons take 25% less damage; Drops +1 Extra Bounty Chest',
+    desc:'Syndicate Escorts take 25% less damage; Drops +1 Extra Bounty Chest',
     iiqBonus: 0.25, dmgMult: 1.0, speedMult: 1.0, extraChests: 1, extraEscorts: 0, drMult: 0.75, t0Boost: 0
   },
   {

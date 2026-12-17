@@ -118,7 +118,8 @@ export function render() {
           drawWorldLabel(s.x, s.y, `🪙 Carjack Convoy (Bounty 5) [F]`, '#fbbf24');
         } else if (cv.state === 'escort' || cv.state === 'finale') {
           const s = worldToScreen(cv.curX, cv.curY, 44);
-          drawWorldLabel(s.x, s.y, `🪙 Carjack Convoy (${Math.round((cv.progress||0)*100)}%)`, '#fbbf24');
+          const holdTag = (cv.state === 'escort' && cv.inZone === false) ? ' • HOLD' : '';
+          drawWorldLabel(s.x, s.y, `🪙 Carjack Convoy (${Math.round((cv.progress||0)*100)}%${holdTag})`, '#fbbf24');
         }
         (cv.chests || []).forEach(ch => {
           if (ch.opened) return;
@@ -524,10 +525,18 @@ export function render() {
         ctx.drawImage(wSp, cv.x - wSp.width/2, cv.y - wSp.height/2);
         drawWorldLabel(cv.x, cv.y - 42, '🪙 Carjack Convoy (Bounty 5) [F]', '#fbbf24');
       } else if (cv.state === 'escort' || cv.state === 'finale') {
+        const inZ = cv.state === 'finale' || cv.inZone !== false;
+        ctx.save();
+        ctx.fillStyle = inZ ? 'rgba(251,191,36,0.04)' : 'rgba(148,163,184,0.02)';
+        ctx.strokeStyle = inZ ? 'rgba(251,191,36,0.60)' : 'rgba(148,163,184,0.38)';
+        ctx.lineWidth = 2.0;
+        ctx.beginPath(); ctx.arc(cv.curX, cv.curY, cv.auraR || 560, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+        ctx.restore();
         ctx.drawImage(SpriteBank.getGlow('#f59e0b', 0.42, 96), cv.curX-48, cv.curY-48);
         const wSp = SpriteBank.getProp('outlaw_wagon', '#f59e0b');
         ctx.drawImage(wSp, cv.curX - wSp.width/2, cv.curY - wSp.height/2 + Math.sin(t*5)*2);
-        drawWorldLabel(cv.curX, cv.curY - 40, `🪙 Carjack Convoy (${Math.round((cv.progress||0)*100)}%)`, '#fbbf24');
+        const holdTag = (cv.state === 'escort' && cv.inZone === false) ? ' • HOLD' : '';
+        drawWorldLabel(cv.curX, cv.curY - 40, `🪙 Carjack Convoy (${Math.round((cv.progress||0)*100)}%${holdTag})`, '#fbbf24');
       }
       (cv.chests || []).forEach(ch => {
         if (ch.opened) return;

@@ -6039,14 +6039,15 @@ function killEnemy(e) {
 const SILENT_CURRENCIES = new Set(['gold', 'transmute', 'alchemy']);
 function shouldPlayCurrencySound(curId) { return !!CURRENCIES[curId] && !SILENT_CURRENCIES.has(curId); }
 
-const LOOT_FILTER_ORDER = ['all', 'magic+', 'rare+', 'strict', 'very_strict', 'uber_strict'];
+const LOOT_FILTER_ORDER = ['all', 'magic+', 'rare+', 'strict', 'very_strict', 'uber_strict', 't0_currency'];
 const LOOT_FILTERS = {
   all:         { id:'all',         label:'ALL',      cls:'text-emerald-300', desc:'Show all gear & currencies' },
   'magic+':    { id:'magic+',    label:'MAGIC+',   cls:'text-sky-300',     desc:'Hide Normal gear' },
   'rare+':     { id:'rare+',     label:'RARE+',    cls:'text-amber-300',   desc:'Hide Normal & Magic (except T4+ Magic)' },
   strict:      { id:'strict',      label:'STRICT',   cls:'text-orange-300',  desc:'Show T2+ Rares, Uniques, Chaos+ & League currencies (hides T1 Rares, Transmute/Alch)' },
   very_strict: { id:'very_strict', label:'V.STRICT', cls:'text-rose-300',    desc:'Show T3+ Rares, Uniques, Exalted+/Gems/Greater+ Jewellers/League (hides Chaos/Lesser/Gold)' },
-  uber_strict: { id:'uber_strict', label:'UBER',     cls:'text-fuchsia-300', desc:'Endgame Uber Strict: T4+ Rares, T0-T2 Uniques, Exalt/Divine/Greater+ Jewellers/Gems/CoC/League only' }
+  uber_strict: { id:'uber_strict', label:'UBER',     cls:'text-fuchsia-300', desc:'Endgame Uber Strict: T4+ Rares, T0-T2 Uniques, Exalt/Divine/Greater+ Jewellers/Gems/CoC/League only' },
+  t0_currency: { id:'t0_currency', label:'T0+CUR',   cls:'text-yellow-300',  desc:'T0 Chase Only: Only T0 Uniques & all Currency (hides all other gear & non-T0 uniques)' }
 };
 const VERY_STRICT_HIDE_CUR = new Set(['gold', 'transmute', 'alchemy', 'scouring', 'chaos', 'jeweller_lesser']);
 const UBER_STRICT_SHOW_CUR = new Set(['exalted', 'divine', 'vaal', 'fracturing', 'hinekora', 'mirror', 'uncut_gem', 'jeweller_greater', 'jeweller_perfect', 'coc_gem', 'breach_splinter', 'abyss_eye', 'abyss_bone', 'ancient_bone', 'abyss_omen', 'legion_splinter', 'expedition_artifact', 'expedition_coin']);
@@ -6056,7 +6057,7 @@ function passesLootFilter(entry, filterId = (typeof state !== 'undefined' && sta
   const f = LOOT_FILTER_ORDER.includes(filterId) ? filterId : 'all';
   if (f === 'all') return true;
   if (entry.kind === 'currency') {
-    if (f === 'magic+' || f === 'rare+') return true;
+    if (f === 'magic+' || f === 'rare+' || f === 't0_currency') return true;
     if (f === 'strict') return entry.curId !== 'transmute' && entry.curId !== 'alchemy';
     if (f === 'very_strict') return !VERY_STRICT_HIDE_CUR.has(entry.curId);
     if (f === 'uber_strict') return UBER_STRICT_SHOW_CUR.has(entry.curId);
@@ -6064,7 +6065,11 @@ function passesLootFilter(entry, filterId = (typeof state !== 'undefined' && sta
   }
   if (entry.kind === 'item' && entry.item) {
     const it = entry.item, lt = it.lootTier || 1;
-    if (it.rarity === 'unique') return f === 'uber_strict' ? (it.utier ?? 3) <= 2 : true;
+    if (it.rarity === 'unique') {
+      if (f === 't0_currency') return (it.utier ?? 3) === 0;
+      return f === 'uber_strict' ? (it.utier ?? 3) <= 2 : true;
+    }
+    if (f === 't0_currency') return false;
     if (f === 'magic+') return it.rarity !== 'normal';
     if (f === 'rare+') return it.rarity === 'rare' || (it.rarity === 'magic' && lt >= 4);
     if (f === 'strict') return it.rarity === 'rare' && lt >= 2;

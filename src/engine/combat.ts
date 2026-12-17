@@ -10,6 +10,8 @@ import { ELEM_LIST, PLAYER_DMG_TYPE_META, inferEnemyDmgType } from '../data/stat
 
 import { ETERNITY_BUFF_DURATION, UNIQUE_TIERS, createEmptyEternityBuffs, getEternityBelt } from '../data/uniques';
 
+import { getAfterlightEventMods } from '../data/leagues';
+
 import { releaseLegionStasis } from './leagues/legion';
 
 import { getLeagueBonuses, onLeagueEnemyKilled, recordAtlasMapCompletion, recordLeagueQuestProgress } from './leagues/shared';
@@ -39,6 +41,8 @@ import { recomputeDummyDps, recordDropFeed, showLootBanner, triggerDivineAlert, 
 import { openModal } from '../ui/modals/modalManager';
 
 
+
+const FLAME_DASH_WALL_GAP = 14;
 
 export function getSkillSockets(sid) {
   return Math.max(1, Math.min(5, (state.skillSockets && state.skillSockets[sid]) || 1));
@@ -130,6 +134,8 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     if (p.lastElem && p.lastElem !== elem && st.keystones.has('trinity')) p.trinityTimer = 4.0;
     p.lastElem = elem;
   }
+
+  let primaryFlameDashChain: { anchorX: number; anchorY: number; ang: number; walls: any[] } | null = null;
 
   if (sk.type === 'wall') {
     runtime.effects.push({ type:'wall', x:tx, y:ty, ang:ang+Math.PI/2, len:165*aoeMult, life:5.5*durMult, maxLife:5.5*durMult, dmg:baseDmg*0.5, dmgMap:scaleDmgMap(dmgMap, 0.5), tick:0, color:'#f97316' });
@@ -460,25 +466,40 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     audio.playDash();
     let dashAng = ang;
     let targetRange = sk.range || 280;
-    if (sk.type === 'dash_flicker') {
-      let bestD = targetRange * 1.15, nearestTarget = null;
-      for (const e of runtime.enemies) {
-        if (e.dead || (e.inStasis && e.brokenOut)) continue;
-        const dist = Math.hypot(e.x - p.x, e.y - p.y);
-        if (dist < bestD) { bestD = dist; nearestTarget = e; }
-      }
-      if (nearestTarget) {
-        dashAng = Math.atan2(nearestTarget.y - p.y, nearestTarget.x - p.x);
-        targetRange = Math.max(24, bestD - 12);
-      }
-    }
     let nx = p.x, ny = p.y;
-    for (let i = 1; i <= 12; i++) {
-      const dtx = p.x + Math.cos(dashAng) * (targetRange * i / 12);
-      const dty = p.y + Math.sin(dashAng) * (targetRange * i / 12);
-      if (isWalkable(dtx, dty)) { nx = dtx; ny = dty; } else break;
+    if (sk.type === 'dash_flame' && isTriggered) {
+      if (opts.dashChain) {
+        dashAng = opts.dashChain.ang;
+        nx = opts.dashChain.anchorX;
+        ny = opts.dashChain.anchorY;
+      } else {
+        dashAng = ang;
+        nx = p.x;
+        ny = p.y;
+      }
+      if (Math.hypot(nx - ox, ny - oy) >= 4) {
+        runtime.effects.push({ type:'beam', x1:ox, y1:oy, x2:nx, y2:ny, life:0.22, maxLife:0.22, color:sk.color });
+      }
+    } else {
+      if (sk.type === 'dash_flicker') {
+        let bestD = targetRange * 1.15, nearestTarget = null;
+        for (const e of runtime.enemies) {
+          if (e.dead || (e.inStasis && e.brokenOut)) continue;
+          const dist = Math.hypot(e.x - p.x, e.y - p.y);
+          if (dist < bestD) { bestD = dist; nearestTarget = e; }
+        }
+        if (nearestTarget) {
+          dashAng = Math.atan2(nearestTarget.y - p.y, nearestTarget.x - p.x);
+          targetRange = Math.max(24, bestD - 12);
+        }
+      }
+      for (let i = 1; i <= 12; i++) {
+        const dtx = p.x + Math.cos(dashAng) * (targetRange * i / 12);
+        const dty = p.y + Math.sin(dashAng) * (targetRange * i / 12);
+        if (isWalkable(dtx, dty)) { nx = dtx; ny = dty; } else break;
+      }
+      runtime.effects.push({ type:'beam', x1:p.x, y1:p.y, x2:nx, y2:ny, life:0.22, maxLife:0.22, color:sk.color });
     }
-    runtime.effects.push({ type:'beam', x1:p.x, y1:p.y, x2:nx, y2:ny, life:0.22, maxLife:0.22, color:sk.color });
     if (!isTriggered) { p.x = nx; p.y = ny; p.aimAng = dashAng; }
     if (sk.type === 'dash_leap' || sk.type === 'dash_flicker') {
       const hitR = Math.round(135 * aoeMult);
@@ -486,11 +507,31 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
       audio.playSlam();
       hitEnemiesInRadius(nx, ny, hitR, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap);
     } else if (sk.type === 'dash_flame') {
-      runtime.effects.push({
-        type:'wall', x:nx, y:ny, ang:dashAng, len:Math.round(110 * aoeMult),
-        life:3.0 * durMult, maxLife:3.0 * durMult,
-        dmg:baseDmg * 0.5, dmgMap:scaleDmgMap(dmgMap, 0.5), tick:0, color:'#f97316'
-      });
+      const wallLen = Math.max(40, Math.round(110 * aoeMult));
+      const wall = {
+        type:'wall',
+        x: nx - Math.cos(dashAng) * (FLAME_DASH_WALL_GAP + wallLen * 0.5),
+        y: ny - Math.sin(dashAng) * (FLAME_DASH_WALL_GAP + wallLen * 0.5),
+        ang: dashAng, len: wallLen,
+        life: 3.0 * durMult, maxLife: 3.0 * durMult,
+        dmg: baseDmg * 0.5, dmgMap: scaleDmgMap(dmgMap, 0.5), tick: 0, color: '#f97316'
+      };
+      runtime.effects.push(wall);
+      if (opts.dashChain) {
+        opts.dashChain.walls.push(wall);
+        let cursor = FLAME_DASH_WALL_GAP;
+        const cosA = Math.cos(opts.dashChain.ang);
+        const sinA = Math.sin(opts.dashChain.ang);
+        for (let wi = opts.dashChain.walls.length - 1; wi >= 0; wi--) {
+          const w = opts.dashChain.walls[wi];
+          const half = w.len * 0.5;
+          w.x = opts.dashChain.anchorX - cosA * (cursor + half);
+          w.y = opts.dashChain.anchorY - sinA * (cursor + half);
+          cursor += w.len;
+        }
+      } else if (!isTriggered) {
+        primaryFlameDashChain = { anchorX: nx, anchorY: ny, ang: dashAng, walls: [wall] };
+      }
     } else if (sk.type === 'dash_blink_arrow') {
       const count = (sk.proj || 6) + st.extraProj + (supps.includes('gmp') ? 2 : 0);
       const spd = (sk.speed || 700) * projSpdMult;
@@ -552,14 +593,14 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     p.unleashCd = 1.0;
     spawnFloater(p.x, p.y - 46, `✨ UNLEASH x${seals}`, '#e879f9', false);
     for (let s = 0; s < seals; s++) {
-      castSkill(skillId, tx, ty, true, { x: ox, y: oy }, 0.65 * dmgScale, { fromUnleash: true });
+      castSkill(skillId, tx, ty, true, { x: ox, y: oy }, 0.65 * dmgScale, { fromUnleash: true, ...(primaryFlameDashChain ? { dashChain: primaryFlameDashChain } : {}) });
     }
   }
 
   // Twin Cast Keystone (35% chance to repeat non-triggered cast once at 65% damage)
   if (!isTriggered && st.keystones.has('twin_cast') && Math.random() < 0.35) {
     spawnFloater(p.x, p.y - 42, '✨ TWIN CAST', '#c084fc', false);
-    castSkill(skillId, tx, ty, true, { x: ox, y: oy }, 0.65);
+    castSkill(skillId, tx, ty, true, { x: ox, y: oy }, 0.65, primaryFlameDashChain ? { dashChain: primaryFlameDashChain } : {});
   }
 }
 
@@ -1081,6 +1122,7 @@ export function killEnemy(e) {
 
   let activePets = runtime.mapBlessedPets || [];
   let dropMult = 1;
+  let afterlightMods: Record<string, any> | null = null;
   if (runtime.inAbyssDepths && runtime.depthsState) {
     activePets = runtime.depthsState.blessedPets || [];
     dropMult = runtime.depthsState.dropMult || 1;
@@ -1111,6 +1153,7 @@ export function killEnemy(e) {
     const alObj = runtime.leagues?.afterlights?.find(a => a.id === e.afterlightId);
     activePets = alObj?.blessedPets || [];
     dropMult = alObj?.dropMult || 1;
+    afterlightMods = getAfterlightEventMods(alObj?.activeEvents);
   } else if (e.isOutlaw) {
     if (runtime.inOutlawVault && runtime.outlawVaultState) {
       activePets = runtime.outlawVaultState.blessedPets || [];
@@ -1139,7 +1182,7 @@ export function killEnemy(e) {
   if (e.isAbyss && e.isLeagueBoss && lb.abyssApex) extraIir += 100;
   if (e.isLegion) { extraIiq += (lb.legionIiq || 0) * 100; extraIir += (lb.legionIir || 0) * 100; }
   if (e.isExpedition) { extraIiq += (lb.expeditionIiq || 0) * 100 + (e.expIiq || 0); extraIir += (lb.expeditionIir || 0) * 100 + (e.expIir || 0); }
-  if (e.isAfterlight) { extraIiq += 30 + (lb.afterlightIiq || 0) * 100; extraIir += 55 + (lb.afterlightIir || 0) * 100 + (e.isGoldenWraith ? 140 : 0); }
+  if (e.isAfterlight) { extraIiq += 15 + (lb.afterlightIiq || 0) * 100; extraIir += 55 + (lb.afterlightIir || 0) * 100 + (e.isGoldenWraith ? 140 : 0); }
   if (e.isOutlaw) { extraIiq += 25 + (lb.outlawIiq || 0) * 100; extraIir += 35 + (lb.outlawIir || 0) * 100; }
   const iiqMult = 1 + ((runtime.mode==='map'?runtime.mapStats.iiq:0) + st.iiq + extraIiq) / 100;
   const iirMult = 1 + ((runtime.mode==='map'?runtime.mapStats.iir:0) + st.iir + extraIir) / 100;
@@ -1154,7 +1197,7 @@ export function killEnemy(e) {
   const tierBoost = (pb.uniqueTierBoost || 0) + (e.isBreach ? (pb.breachTierBoost || 0) : 0) + (e.isLegion ? ((lb.legionTierBoost || 0) + (pb.legionTierBoost || 0)) : 0) + (e.isExpedition ? ((lb.expeditionTierBoost || 0) + (pb.expeditionTierBoost || 0) + (e.expUniqueBoost || 0)) : 0) + (e.isAfterlight ? (0.20 + (lb.afterlightTierBoost || 0) + (e.isGoldenWraith ? 0.35 : 0)) : 0) + (e.isOutlaw ? (lb.outlawTierBoost || 0) : 0) + (e.isBoss ? 0.6 : (e.isLeagueBoss ? (lb.breachApex ? 1.2 : 0.8) : 0));
   const bossUniqBonus = e.isBoss ? (1 + (pb.bossUniqueBoost || 0)) : 1;
   for (let i=0; i<rolls; i++) {
-    dropLootAt(e.x, e.y, (e.isBoss ? 2.0 : e.isLeagueBoss ? 1.8 : e.rarity==='rare' ? 1.35 : 1) * iirMult * bossUniqBonus, { source: dropSource, rarity: e.rarity, tierBoost, petIds: activePets, dropMult });
+    dropLootAt(e.x, e.y, (e.isBoss ? 2.0 : e.isLeagueBoss ? 1.8 : e.rarity==='rare' ? 1.35 : 1) * iirMult * bossUniqBonus, { source: dropSource, rarity: e.rarity, tierBoost, petIds: activePets, dropMult, ...(afterlightMods ? { afterlightMods } : {}) });
   }
   if (runtime.mode === 'map' && !runtime.inAbyssDepths && !runtime.bossRealm && e.rarity === 'rare' && (runtime.mapStats?.rareCorruptUniqChance || 0) > 0 && Math.random() < runtime.mapStats.rareCorruptUniqChance) {
     const baseCorruptUniq = makeItem(null, 'unique', runtime.monsterLevel, tierBoost);

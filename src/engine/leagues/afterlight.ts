@@ -1,6 +1,6 @@
 import { CURRENCIES } from '../../data/currencies';
 
-import { AFTERLIGHT_COFFIN_TYPES } from '../../data/leagues';
+import { AFTERLIGHT_COFFIN_TYPES, AFTERLIGHT_EVENTS, getAfterlightEventMods } from '../../data/leagues';
 
 import { awardLeaguePoint, getLeagueBonuses, recordLeagueQuestProgress, spawnLeagueMob } from './shared';
 
@@ -96,27 +96,55 @@ export function createAfterlightProcession(id, sx, sy, lb: Record<string, any> =
     timer: dur, maxTimer: dur, auraR: 700, inAura: false,
     wave: 0, waveCd: 0.4, purgeCount: 0,
     anomalyDone: false, secondEventDone: false, bossSpawned: false,
+    activeEvents: [],
     reliquary: null, blessedPets: [], dropMult: 1
   };
 }
 
-export function dropAfterlightBaseCurrency(x, y, _lb: Record<string, any> = {}, dropMult = 1, highTier = false) {
+export function dropAfterlightBaseCurrency(x, y, _lb: Record<string, any> = {}, dropMult = 1, highTier = false, alMods: Record<string, any> | null = null) {
   const mult = Math.max(1, Math.round(dropMult || 1));
-  const r = Math.random();
-  let curId = 'chaos', amt = 1;
-  if (r < (highTier ? 0.045 : 0.015)) { curId = 'divine'; amt = 1; triggerDivineAlert('👑 [AFTERLIGHT] DIVINE ORB!', 'text-amber-200'); }
-  else if (r < (highTier ? 0.065 : 0.025)) { curId = 'jeweller_perfect'; amt = 1; triggerDivineAlert('💎 [AFTERLIGHT] PERFECT JEWELLER!', 'text-yellow-300'); }
-  else if (r < (highTier ? 0.14 : 0.06)) { curId = 'jeweller_greater'; amt = 1; }
-  else if (r < (highTier ? 0.28 : 0.15)) { curId = 'exalted'; amt = 1; }
-  else if (r < (highTier ? 0.42 : 0.28)) { curId = 'vaal'; amt = 1; }
-  else if (r < (highTier ? 0.62 : 0.48)) { curId = 'uncut_gem'; amt = 1; }
-  else if (r < (highTier ? 0.78 : 0.66)) { curId = 'jeweller_lesser'; amt = 1; }
-  else { curId = 'chaos'; amt = 1; }
-  const totalAmt = amt * mult;
-  audio?.playDrop?.(CURRENCIES[curId].tier);
+  const highM = alMods?.highCurMult || 1;
+  const craftM = alMods?.craftCurMult || 1;
+  const gemM = alMods?.gemJewelMult || 1;
+  const table: [string, number][] = [
+    ['divine',           (highTier ? 0.8 : 0.2) * highM],
+    ['jeweller_perfect', (highTier ? 0.4 : 0.2) * gemM],
+    ['jeweller_greater', (highTier ? 2.0 : 0.8) * gemM],
+    ['exalted',          (highTier ? 6.0 : 3.0) * Math.max(highM > 1 ? 1.25 : 1, craftM > 1 ? 1.4 : 1)],
+    ['vaal',             (highTier ? 5.0 : 3.5) * craftM],
+    ['uncut_gem',        (highTier ? 7.0 : 6.0) * gemM],
+    ['jeweller_lesser',  (highTier ? 7.0 : 6.0) * gemM],
+    ['chaos',            (highTier ? 24.0 : 22.0) * craftM],
+    ['alchemy',          (highTier ? 19.0 : 21.0) * craftM],
+    ['scouring',         (highTier ? 17.0 : 20.0) * craftM],
+    ['transmute',        highTier ? 11.8 : 17.3]
+  ];
+  const totalW = table.reduce((s, [, w]) => s + w, 0);
+  let r = Math.random() * totalW;
+  let curId = 'transmute';
+  for (const [cid, w] of table) {
+    r -= w;
+    if (r <= 0) { curId = cid; break; }
+  }
+  if (curId === 'divine') triggerDivineAlert('👑 [AFTERLIGHT] DIVINE ORB!', 'text-amber-200');
+  else if (curId === 'jeweller_perfect') triggerDivineAlert('💎 [AFTERLIGHT] PERFECT JEWELLER!', 'text-yellow-300');
+  const totalAmt = mult;
+  if (curId === 'divine') audio?.playDivineDrop?.();
+  else audio?.playDrop?.(CURRENCIES[curId].tier);
   if (mult > 1) spawnFloater(x, y - 22, `✨ ${mult}× ${CURRENCIES[curId].icon}`, mult >= 3 ? '#f472b6' : '#fde047', mult >= 3);
   runtime.groundLoot.push({ kind:'currency', curId, amt: totalAmt, x, y, tx: x + (Math.random()-0.5)*46, ty: y + (Math.random()-0.5)*44, t:0 });
   recordDropFeed({ kind:'currency', curId, amt: totalAmt });
+}
+
+export function triggerAfterlightEvent(al) {
+  if (!al) return null;
+  if (!Array.isArray(al.activeEvents)) al.activeEvents = [];
+  const pool = Object.values(AFTERLIGHT_EVENTS).filter(ev => !al.activeEvents.includes(ev.id));
+  if (pool.length === 0) return null;
+  const ev = pool[Math.floor(Math.random() * pool.length)];
+  al.activeEvents.push(ev.id);
+  spawnAfterlightWave(al, ev.kind === 'anomaly', { goldenAmbush: ev.kind === 'golden', event: ev });
+  return ev;
 }
 
 export function showAfterlightEventCue({ icon = '🕯️', title = 'AFTERLIGHT EVENT', subtitle = '', color = '#2dd4bf', wx = null, wy = null } = {}) {
@@ -174,7 +202,7 @@ export function spawnAfterlightWave(al, isAnomaly = false, opts: Record<string, 
   const goldenAmbush = !!opts.goldenAmbush;
   const baseCnt = isAnomaly ? 15 : goldenAmbush ? 14 : 13;
   const cnt = Math.max(10, Math.round(baseCnt * (1 + (lb.afterlightDensity || 0))));
-  const goldChance = Math.min(0.80, (isAnomaly ? 0.55 : 0.34) * (1 + (lb.afterlightGoldenChance || 0)));
+  const goldChance = Math.min(0.55, (isAnomaly ? 0.20 : 0.10) * (1 + (lb.afterlightGoldenChance || 0)));
   const goldCount = goldenAmbush
     ? (lb.afterlightDoubleGolden ? 2 : 1)
     : (Math.random() < goldChance ? ((lb.afterlightDoubleGolden && Math.random() < goldChance * 0.55) ? 2 : 1) : 0);
@@ -221,7 +249,17 @@ export function spawnAfterlightWave(al, isAnomaly = false, opts: Record<string, 
   al.wave++;
   const cMeta = AFTERLIGHT_COFFIN_TYPES[al.coffinType] || AFTERLIGHT_COFFIN_TYPES.standard;
   runtime.effects.push({ type:'slam', x:al.curX, y:al.curY, r:isAnomaly?135:85, life:0.42, maxLife:0.42, color:(goldenAmbush || spawnedGoldens>0)?'#fde047':isAnomaly?'#fbbf24':cMeta.color });
-  if (goldenAmbush) {
+  if (opts.event) {
+    if (isAnomaly) recordLeagueQuestProgress('afterlight', 'afterlightAnomalies', 1);
+    audio?.playAfterlightLantern?.();
+    showAfterlightEventCue({
+      icon: opts.event.icon,
+      title: `VIGIL EVENT: ${opts.event.name.toUpperCase()}!`,
+      subtitle: opts.event.subtitle,
+      color: opts.event.color,
+      wx: al.curX, wy: al.curY
+    });
+  } else if (goldenAmbush) {
     audio?.playAfterlightLantern?.();
     showAfterlightEventCue({
       icon: '✨',
@@ -245,7 +283,7 @@ export function spawnAfterlightWave(al, isAnomaly = false, opts: Record<string, 
     showAfterlightEventCue({
       icon: '✨',
       title: spawnedGoldens > 1 ? 'TWIN GOLDEN WRAITHS SPAWNED!' : 'GOLDEN WRAITH SPAWNED!',
-      subtitle: 'Slay the glowing Golden Wraith for bonus currency & rare gear!',
+      subtitle: 'Slay the glowing Golden Wraith for bonus loot & rare gear!',
       color: '#fde047',
       wx: al.curX, wy: al.curY
     });
@@ -255,7 +293,7 @@ export function spawnAfterlightWave(al, isAnomaly = false, opts: Record<string, 
 export function spawnAfterlightBoss(al, lb: Record<string, any> = {}) {
   if (!al || al.bossSpawned) return;
   al.bossSpawned = true;
-  const trueFormChance = Math.min(0.85, 0.30 + (lb.afterlightTrueForm || 0));
+  const trueFormChance = Math.min(0.80, 0.18 + (lb.afterlightTrueForm || 0));
   const isTrueForm = Math.random() < trueFormChance;
   const bossName = isTrueForm ? 'True Form of the Old One' : 'Old One of the Underworld';
   let bx = al.curX + 65, by = al.curY;
@@ -292,21 +330,22 @@ export function openAfterlightReliquary(al) {
   const cMeta = AFTERLIGHT_COFFIN_TYPES[al.coffinType] || AFTERLIGHT_COFFIN_TYPES.standard;
   const rx = al.reliquary.x, ry = al.reliquary.y;
 
+  const alMods = getAfterlightEventMods(al.activeEvents);
   const purgeBonus = Math.min(6, Math.floor((al.purgeCount || 0) / 6 * (1 + (lb.afterlightPurgeBonus || 0))));
   const totalRolls = cMeta.rolls + Math.round(lb.afterlightRolls || 0) + purgeBonus;
-  const tierBoost = 0.55 + (lb.afterlightTierBoost || 0) + cMeta.uniqueBoost + (lb.afterlightReliquaryUpgrade ? 0.30 : 0);
+  const tierBoost = 0.55 + (lb.afterlightTierBoost || 0) + cMeta.uniqueBoost + (lb.afterlightReliquaryUpgrade ? 0.30 : 0) + (alMods.tierBoost || 0);
 
   for (let i = 0; i < totalRolls; i++) {
     dropLootAt(rx, ry, cMeta.id === 'standard' ? 2.7 : 3.1, {
       source: 'afterlight',
       rarity: 'rare',
-      tierBoost, petIds: pets, dropMult
+      tierBoost, petIds: pets, dropMult, afterlightMods: alMods
     });
   }
 
-  const curRolls = (cMeta.curBonus || 2) + (cMeta.id === 'gilded_hearse' && lb.afterlightReliquaryUpgrade ? 2 : 0);
+  const curRolls = (cMeta.curBonus || 1) + (cMeta.id === 'gilded_hearse' && lb.afterlightReliquaryUpgrade ? 1 : 0);
   for (let k = 0; k < curRolls; k++) {
-    dropAfterlightBaseCurrency(rx, ry, lb, dropMult, cMeta.id !== 'standard' || !!lb.afterlightReliquaryUpgrade);
+    dropAfterlightBaseCurrency(rx, ry, lb, dropMult, cMeta.id !== 'standard' || !!lb.afterlightReliquaryUpgrade, alMods);
   }
 
   const dropMirroredItem = (it) => {
@@ -326,21 +365,25 @@ export function openAfterlightReliquary(al) {
     }
   };
 
-  const rareFloor = lb.afterlightReliquaryUpgrade ? Math.max(cMeta.rareFloor, 4) : cMeta.rareFloor;
+  const rareFloor = Math.min(5, (lb.afterlightReliquaryUpgrade ? Math.max(cMeta.rareFloor, 4) : cMeta.rareFloor) + (alMods.rareFloorBonus || 0));
+  const uniqBoostMult = alMods.uniqueMult > 1 ? 1.25 : 1;
+  const fracOpts = { allowFractured: true, fracturedBonus: alMods.fracturedBonus || 0 };
   if (cMeta.id === 'ghost_bride') {
-    const uniqOdds = Math.min(0.88, 0.65 + tierBoost * 0.25);
-    const brideItem = makeItem(null, Math.random() < uniqOdds ? 'unique' : 'rare', (runtime.monsterLevel || 1) + 2, 0.8 + tierBoost, { lootTier: Math.random() < 0.50 ? 5 : rareFloor, rarityBonus: 3.0 });
+    const uniqOdds = Math.min(0.92, (0.65 + tierBoost * 0.25) * uniqBoostMult);
+    const brideItem = makeItem(null, Math.random() < uniqOdds ? 'unique' : 'rare', (runtime.monsterLevel || 1) + 2, 0.8 + tierBoost, { lootTier: Math.random() < 0.50 ? 5 : rareFloor, rarityBonus: 3.0, ...fracOpts });
     dropMirroredItem(brideItem);
   } else if (cMeta.id === 'veteran') {
     for (let k = 0; k < 2; k++) {
-      const vetItem = makeItem(null, 'rare', (runtime.monsterLevel || 1) + 2, 0.65 + tierBoost, { lootTier: (lb.afterlightReliquaryUpgrade || k === 0) ? 5 : Math.max(4, rareFloor), rarityBonus: 2.9 });
+      const vetItem = makeItem(null, 'rare', (runtime.monsterLevel || 1) + 2, 0.65 + tierBoost, { lootTier: (lb.afterlightReliquaryUpgrade || k === 0) ? 5 : Math.max(4, rareFloor), rarityBonus: 2.9, ...fracOpts });
       dropMirroredItem(vetItem);
     }
   } else if (cMeta.id === 'gilded_hearse') {
-    const hearseItem = makeItem(null, Math.random() < 0.35 ? 'unique' : 'rare', (runtime.monsterLevel || 1) + 2, 0.65 + tierBoost, { lootTier: Math.random() < 0.40 ? 5 : 4, rarityBonus: 2.8 });
+    const uniqOdds = Math.min(0.92, 0.35 * uniqBoostMult);
+    const hearseItem = makeItem(null, Math.random() < uniqOdds ? 'unique' : 'rare', (runtime.monsterLevel || 1) + 2, 0.65 + tierBoost, { lootTier: Math.random() < 0.40 ? 5 : Math.max(4, rareFloor), rarityBonus: 2.8, ...fracOpts });
     dropMirroredItem(hearseItem);
   } else {
-    const stdItem = makeItem(null, Math.random() < 0.22 ? 'unique' : 'rare', (runtime.monsterLevel || 1) + 1, 0.55 + tierBoost, { lootTier: lb.afterlightReliquaryUpgrade ? 4 : rareFloor, rarityBonus: 2.6 });
+    const uniqOdds = Math.min(0.92, 0.22 * uniqBoostMult);
+    const stdItem = makeItem(null, Math.random() < uniqOdds ? 'unique' : 'rare', (runtime.monsterLevel || 1) + 1, 0.55 + tierBoost, { lootTier: lb.afterlightReliquaryUpgrade ? Math.max(4, rareFloor) : rareFloor, rarityBonus: 2.6, ...fracOpts });
     dropMirroredItem(stdItem);
   }
 

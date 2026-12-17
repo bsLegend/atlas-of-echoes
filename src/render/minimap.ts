@@ -1,6 +1,7 @@
 import { TILE_SIZE } from '../data/constants';
 
 import { CURRENCIES } from '../data/currencies';
+import { OVERREALM_MARKERS } from '../data/leagues';
 
 import { SHRINES, STRONGBOX_RARITY_META } from '../data/mapEvents';
 
@@ -155,7 +156,13 @@ export function renderMinimap() {
     if (e.isBoss || e.rarity==='rare') {
       const ex = toMx(e.x), ey = toMy(e.y);
       if (!inBounds(ex, ey)) return;
-      miniCtx.fillStyle = e.isBoss ? '#ef4444' : '#facc15';
+      if (e.overrealmRole === 'carrier' || e.overrealmRole === 'hunter') {
+        miniCtx.fillStyle = e.overrealmRole === 'carrier' ? '#60a5fa' : '#f472b6';
+        miniCtx.font = 'bold 11px Inter'; miniCtx.textAlign = 'center';
+        miniCtx.fillText('◆', ex, ey + 3);
+        return;
+      }
+      miniCtx.fillStyle = e.isBoss || e.overrealmRole === 'keeper' ? '#ef4444' : '#facc15';
       miniCtx.fillRect(ex-1.5, ey-1.5, e.isBoss?5:3, e.isBoss?5:3);
     }
   });
@@ -166,6 +173,11 @@ export function renderMinimap() {
       miniCtx.fillStyle = color;
       miniCtx.fillRect(mx - 2, my - 2, 4, 4);
     };
+    for (const { x, y, kind } of runtime.leagues.overrealm || []) {
+      drawMarker(x, y, OVERREALM_MARKERS[kind].color);
+      miniCtx.strokeStyle = OVERREALM_MARKERS[kind].color;
+      miniCtx.strokeRect(toMx(x)-4, toMy(y)-5, 8, 10);
+    }
     runtime.leagues.breaches.forEach(b => { if (b.state!=='done') drawMarker(b.x, b.y, '#c084fc'); });
     runtime.leagues.abysses.forEach(a => { if (a.state!=='done') drawMarker(a.headX, a.headY, '#4ade80'); });
     runtime.leagues.rituals.forEach(r => { if (r.state!=='done') drawMarker(r.x, r.y, '#fb7185'); });
@@ -296,12 +308,19 @@ export function renderTabOverlay() {
   runtime.enemies.forEach(e => {
     const tx = Math.floor(e.x/TILE_SIZE), ty = Math.floor(e.y/TILE_SIZE);
     if (e.isBoss) { ctx.font = '18px Inter'; ctx.textAlign = 'center'; ctx.fillText('💀', ox+(e.x/TILE_SIZE)*sc, oy+(e.y/TILE_SIZE)*sc+6); }
-    else if (e.rarity==='rare' && runtime.explored[ty*runtime.mapW+tx]) {
+    else if (e.overrealmRole === 'carrier' || e.overrealmRole === 'hunter' || e.overrealmRole === 'keeper') {
+      ctx.font = 'bold 14px Inter'; ctx.textAlign = 'center';
+      ctx.fillStyle = e.overrealmRole === 'carrier' ? '#60a5fa' : '#f472b6';
+      ctx.fillText('◆', ox+(e.x/TILE_SIZE)*sc, oy+(e.y/TILE_SIZE)*sc+4);
+    } else if (e.rarity==='rare' && runtime.explored[ty*runtime.mapW+tx]) {
       ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(ox+(e.x/TILE_SIZE)*sc, oy+(e.y/TILE_SIZE)*sc, 3.5, 0, Math.PI*2); ctx.fill();
     }
   });
   if (runtime.mode === 'map' && runtime.leagues) {
     ctx.font = '12px Inter'; ctx.textAlign = 'center';
+    for (const { x, y, kind } of runtime.leagues.overrealm || []) {
+      ctx.fillText(OVERREALM_MARKERS[kind].icon, ox+(x/TILE_SIZE)*sc, oy+(y/TILE_SIZE)*sc+4);
+    }
     runtime.leagues.breaches.forEach(b => { if (b.state!=='done') ctx.fillText('🟣', ox+(b.x/TILE_SIZE)*sc, oy+(b.y/TILE_SIZE)*sc+4); });
     runtime.leagues.abysses.forEach(a => { if (a.state!=='done') ctx.fillText('🟢', ox+(a.headX/TILE_SIZE)*sc, oy+(a.headY/TILE_SIZE)*sc+4); });
     runtime.leagues.rituals.forEach(r => { if (r.state!=='done') ctx.fillText('🩸', ox+(r.x/TILE_SIZE)*sc, oy+(r.y/TILE_SIZE)*sc+4); });

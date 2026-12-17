@@ -4,7 +4,7 @@ import { TILE_SIZE } from '../data/constants';
 
 import { CURRENCIES } from '../data/currencies';
 
-import { ABYSS_CHEST_TYPES, AFTERLIGHT_COFFIN_TYPES, EXPEDITION_CHEST_TIERS, OUTLAW_CHEST_TYPES } from '../data/leagues';
+import { ABYSS_CHEST_TYPES, AFTERLIGHT_COFFIN_TYPES, EXPEDITION_CHEST_TIERS, OUTLAW_CHEST_TYPES, OVERREALM_MARKERS } from '../data/leagues';
 
 import { SHRINES, SHRINE_AURA_RADIUS, STRONGBOX_RARITY_META, STRONGBOX_TYPES } from '../data/mapEvents';
 
@@ -1437,6 +1437,38 @@ export const Engine3D = {
           bMesh.material.color.set(cm.color);
         });
       });
+    }
+
+    for (const { x, y, kind } of runtime.leagues.overrealm || []) {
+      if (Math.hypot(x - p.x, y - p.y) > cullR + 150) continue;
+      const { color } = OVERREALM_MARKERS[kind];
+      const pulse = Math.sin(t * 3);
+      const clock = kind === 'clock';
+      placeDisc(x, 2, y, clock ? 24 : 46, '#4338ca', 0.45);
+      placeRing(x, 3, y, (clock ? 25 : 48) + pulse * 4, color, 0.85);
+      if (clock) {
+        const face = placeRing(x, 32, y, 18, color, 1);
+        face.rotation.set(0, 0, 0);
+        const hand = placeDisc(x, 32, y, 14, color, 0.9);
+        hand.scale.x = 2;
+        hand.rotation.set(0, 0, t * 2);
+      } else {
+        const slab = (offset, elevation, width, height, tint) => {
+          const mesh = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(unitBoxGeo, new THREE.MeshBasicMaterial()));
+          mesh.geometry = unitBoxGeo;
+          mesh.rotation.set(0, 0, 0);
+          mesh.position.set(x + offset, elevation, y);
+          mesh.scale.set(width, height, 7);
+          mesh.material.color.set(tint);
+        };
+        slab(0, 40, 48, 80, '#312e81');
+        slab(-27, 40, 6, 80, color);
+        slab(27, 40, 6, 80, color);
+        slab(0, 80, 68, 6, color);
+        const iris = placeRing(x, 42, y + 5, 14 + pulse * 3, color, 1);
+        iris.rotation.set(0, 0, 0);
+        iris.scale.y *= 1.65;
+      }
     }
 
     if (runtime.inOutlawVault && runtime.outlawVaultState) {

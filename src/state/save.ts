@@ -129,7 +129,7 @@ export function createNewSave(classId) {
     completedAtlasQuests: [],
     atlasT16Biomes: [],
     atlasMapsCompleted: 0,
-    leagueProgress: { breach: 0, abyss: 0, ritual: 0, legion: 0, expedition: 0, afterlight: 0 },
+    leagueProgress: { breach: 0, abyss: 0, ritual: 0, legion: 0, expedition: 0, afterlight: 0, overrealm: 0 },
     leagueStats: createDefaultLeagueStats(),
     completedLeagueQuests: [],
     petsOwned: {},
@@ -394,7 +394,7 @@ export function migrateSave(p) {
   });
   if (!p.unlockedAuras) p.unlockedAuras = { [cls.starterAura]: 1 };
   if (!p.activeAuras) p.activeAuras = [cls.starterAura];
-  p.leagueProgress = { breach: 0, abyss: 0, ritual: 0, legion: 0, expedition: 0, afterlight: 0, outlaw: 0, ...(p.leagueProgress || {}) };
+  p.leagueProgress = { breach: 0, abyss: 0, ritual: 0, legion: 0, expedition: 0, afterlight: 0, outlaw: 0, overrealm: 0, ...(p.leagueProgress || {}) };
   p.leagueStats = { ...createDefaultLeagueStats(), ...(p.leagueStats || {}) };
   if (!p.outlaw || typeof p.outlaw !== 'object') p.outlaw = { maxVaultTier: 1, hotStreakActive: null };
   if (p.outlaw.maxVaultTier === undefined) p.outlaw.maxVaultTier = 1;

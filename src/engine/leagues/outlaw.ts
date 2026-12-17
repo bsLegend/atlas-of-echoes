@@ -523,7 +523,7 @@ export function openVaultChamberChest(pr: any) {
 }
 
 export function enterCentralVault(requestedTier = 1) {
-  if (runtime.inOutlawVault || runtime.inAbyssDepths) return false;
+  if (runtime.inOutlawVault || runtime.inAbyssDepths || runtime.overrealm) return false;
   const maxUnlocked = Math.max(1, Math.min(5, state.outlaw?.maxVaultTier || 1));
   const vaultTier = Math.max(1, Math.min(maxUnlocked, Math.floor(requestedTier || 1)));
   if ((state.currencies.vault_keycard || 0) < 1) {

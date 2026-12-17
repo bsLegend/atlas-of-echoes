@@ -153,7 +153,7 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {}) 
     return;
   }
 
-  const baseCurChance = opts.source === 'afterlight' ? 0.68 : 0.88;
+  const baseCurChance = opts.source === 'afterlight' ? 0.68 : opts.source === 'overrealm' ? 0.76 : 0.88;
   const curChance = Math.min(0.93, Math.max(0.25, baseCurChance * (1 + (pb.currencyMult || 0) * 0.06) * (alMods?.curChanceMult || 1)));
   if (Math.random() < curChance) {
     const roll = Math.random() * 240 / (rarityBonus * (1 + (pb.currencyMult || 0) * 0.25));

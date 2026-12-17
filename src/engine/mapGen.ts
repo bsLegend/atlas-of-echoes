@@ -31,6 +31,7 @@ import { resetDummyDps, updateBarsHUD, updateHUD } from '../ui/hud';
 
 
 export function enterHideout() {
+  runtime.overrealm = null;
   runtime.mode = 'hideout';
   runtime.mapW = HIDEOUT_TILES; runtime.mapH = HIDEOUT_TILES;
   runtime.grid = new Uint8Array(HIDEOUT_TILES*HIDEOUT_TILES);
@@ -136,6 +137,7 @@ export function getTargetMonsters(tier: number, mapPackPct = 0): number {
 }
 
 export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> = {}) {
+  runtime.overrealm = null;
   resetDummyDps();
   runtime.inAbyssDepths = false;
   runtime.savedParentMap = null;
@@ -528,6 +530,11 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
     if (typeof createOutlawConvoy === 'function') {
       runtime.leagues.outlaws.push(createOutlawConvoy(i + 1, olX, olY, lb));
     }
+  }
+  if (rollMechanicCount(lb.overrealmChance, 0)) {
+    const room = takeRoom();
+    const x = (room.cx + 0.5) * TILE_SIZE, y = (room.cy + 0.5) * TILE_SIZE;
+    if (isWalkable(x, y)) runtime.leagues.overrealm = [{ x, y, kind: 'entry' }];
   }
   runtime.totalMapMobs = runtime.enemies.length;
 

@@ -16,6 +16,7 @@ import { detonateExpeditionCharge, openExpeditionChest } from './expedition';
 import { activateLegionMonolith, openLegionHoard, releaseLegionStasis } from './legion';
 
 import { updateOutlaws } from './outlaw';
+import { updateOverrealm } from './overrealm';
 
 import { rollRitualOfferings } from './ritual';
 
@@ -40,6 +41,11 @@ import { recordDropFeed, showLootBanner, updateHUD } from '../../ui/hud';
 
 
 export function updateLeagues(dt) {
+  if (runtime.overrealm) {
+    document.getElementById('leagueHudPill').classList.add('hidden');
+    updateOverrealm(dt);
+    return;
+  }
   const p = runtime.player;
   getLeagueBonuses();
   let hudMsg = '';
@@ -475,6 +481,10 @@ export function updateLeagues(dt) {
 
   const olHud = updateOutlaws(dt, p);
   if (olHud) hudMsg = olHud;
+  const door = runtime.leagues.overrealm?.[0];
+  if (door && Math.hypot(p.x - door.x, p.y - door.y) < 130) {
+    hudMsg = '🚪 [F] Enter Overrealm · Kill before time runs out · [T] Return with loot';
+  }
 
   const pill = document.getElementById('leagueHudPill');
   if (pill) {

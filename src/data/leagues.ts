@@ -145,6 +145,31 @@ export const LEGION_REWARDS = {
   armor:    { id:'armor',    icon:'🛡️', label:'Rare Gear',color:'#e2e8f0' }
 };
 
+// Overrealm bonuses use percentage points, like the Atlas travel nodes.
+export const OVERREALM_FLOORS = [
+  { seconds: 22, containment: 46, advance: 72, life: 1.00 },
+  { seconds: 20, containment: 50, advance: 52, life: 1.15 },
+  { seconds: 18, containment: 54, advance: 28, life: 1.30 },
+  { seconds: 16, containment: 58, advance: 0,  life: 1.45 }
+];
+export const OVERREALM_SHADOWS = [
+  { name: 'Plenty', stat: 'iiq', label: 'IIQ', amount: 10, cap: 60 },
+  { name: 'Lustre', stat: 'iir', label: 'IIR', amount: 15, cap: 90 },
+  { name: 'Reflection', stat: 'echo', label: 'duplicate chance', amount: 4, cap: 24 }
+] as const;
+export const OVERREALM_DOSSIER = {
+  clock: { at: 1, name: 'Reverse Clock (+4s on touch)' },
+  hunter: { at: 3, name: 'Doorhunter encounters' },
+  carrier: { at: 6, name: 'Second Shadow carrier' }
+};
+export const OVERREALM_DISTURBANCES = ['Fall', 'Resurrection', 'Imprisonment'] as const;
+export const OVERREALM_MARKERS = {
+  entry: { label: 'Overrealm Door [F]', color: '#a5b4fc', icon: '🚪' },
+  deeper: { label: 'Open Door [F]', color: '#a5b4fc', icon: '🚪' },
+  clock: { label: 'Reverse Clock · +4s', color: '#67e8f9', icon: '⏳' },
+  exit: { label: 'Return to Map [F]', color: '#fde68a', icon: '🚪' }
+};
+
 // === OUTLAW LEAGUE DATA ===
 export const EXP_MOD_IDS = ['exp_mod_warlock', 'exp_mod_vanguard', 'exp_mod_sniper', 'exp_mod_tank'] as const;
 

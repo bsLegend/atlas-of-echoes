@@ -7,6 +7,7 @@ export const ATLAS_MAX_POINTS = 80;
 export const MAX_ATLAS_POINTS = ATLAS_MAX_POINTS;
 
 export const ATLAS_LEAGUE_META = {
+  overrealm:  { id:'overrealm',  name:'Overrealm',  icon:'🚪', color:'#a5b4fc', chanceKey:'overrealmChance' },
   breach:     { id:'breach',     name:'Breach',     icon:'🟣', color:'#c084fc', chanceKey:'breachChance' },
   abyss:      { id:'abyss',      name:'Abyss',      icon:'🟢', color:'#4ade80', chanceKey:'abyssChance' },
   ritual:     { id:'ritual',     name:'Ritual',     icon:'🩸', color:'#fb7185', chanceKey:'ritualChance' },
@@ -19,6 +20,61 @@ export const ATLAS_LEAGUE_META = {
 };
 
 export const ATLAS_CLUSTERS = [
+  // Overrealm • doors on the left, Containment specializations on the right.
+  {
+    id:'c_or_sp1', league:'overrealm', isSpawn:true, name:'First Threshold', zone:1, cx:-940, cy:-220, anchor:'hw_-800_-100',
+    nodes:[
+      { suffix:'s0', type:'minor', name:'Pale Arch', desc:'+10% chance for an Overrealm Door.', mod:{ overrealmChance:10 } },
+      { suffix:'s1', type:'minor', name:'Lost Seconds', desc:'+10% Door chance and +1 second per floor.', mod:{ overrealmChance:10, overrealmTime:1 } },
+      { suffix:'s2', type:'minor', name:'Opalescence', desc:'+10% Door chance and +10% Overrealm IIR.', mod:{ overrealmChance:10, overrealmIir:10 } },
+      { suffix:'not', type:'notable', name:'First Threshold', desc:'+12% Door chance and +10% Overrealm IIQ.', mod:{ overrealmChance:12, overrealmIiq:10 } }
+    ]
+  },
+  {
+    id:'c_or_sp2', league:'overrealm', isSpawn:true, name:'Borrowed Time', zone:3, cx:-940, cy:-600, anchor:'hw_-800_-480',
+    nodes:[
+      { suffix:'s0', type:'minor', name:'Unseen Paths', desc:'+10% chance for an Overrealm Door.', mod:{ overrealmChance:10 } },
+      { suffix:'s1', type:'minor', name:'Fading Hours', desc:'+10% Door chance and +10% Overrealm IIR.', mod:{ overrealmChance:10, overrealmIir:10 } },
+      { suffix:'s2', type:'minor', name:'Afterimages', desc:'+10% Door chance and +5% Overrealm IIQ.', mod:{ overrealmChance:10, overrealmIiq:5 } },
+      { suffix:'not', type:'notable', name:'Borrowed Time', desc:'+12% Door chance and +3 seconds per floor.', mod:{ overrealmChance:12, overrealmTime:3 } }
+    ]
+  },
+  {
+    id:'c_or_sp3', league:'overrealm', isSpawn:true, name:'Open Secret', zone:5, cx:-940, cy:-980, anchor:'hw_-800_-860',
+    nodes:[
+      { suffix:'s0', type:'minor', name:'Hidden Lock', desc:'+10% chance for an Overrealm Door.', mod:{ overrealmChance:10 } },
+      { suffix:'s1', type:'minor', name:'Broken Seal', desc:'+10% Door chance and +10% Overrealm IIR.', mod:{ overrealmChance:10, overrealmIir:10 } },
+      { suffix:'s2', type:'minor', name:'Wax Impression', desc:'+10% Door chance and +5% Overrealm IIQ.', mod:{ overrealmChance:10, overrealmIiq:5 } },
+      { suffix:'not', type:'notable', name:'Open Secret', desc:'+12% Door chance. Start with one Bottled Shadow.', mod:{ overrealmChance:12, overrealmFirstShadow:true } }
+    ]
+  },
+  {
+    id:'c_or_ek1', league:'overrealm', isSpawn:false, name:'Containment Dossier', zone:2, cx:940, cy:-220, anchor:'hw_800_-100',
+    nodes:[
+      { suffix:'s0', type:'minor', name:'Index', desc:'+10% Overrealm IIR.', mod:{ overrealmIir:10 } },
+      { suffix:'s1', type:'minor', name:'Case Files', desc:'+10% Overrealm IIQ.', mod:{ overrealmIiq:10 } },
+      { suffix:'s2', type:'minor', name:'Anomaly Log', desc:'+15% chance of a Disturbance per floor and +10% Overrealm IIR.', mod:{ overrealmDisturbance:15, overrealmIir:10 } },
+      { suffix:'not', type:'notable', name:'Containment Dossier', desc:'+1 reward roll per contained floor.', mod:{ overrealmRolls:1 } }
+    ]
+  },
+  {
+    id:'c_or_ek2', league:'overrealm', isSpawn:false, name:'Dark Glass', zone:4, cx:940, cy:-600, anchor:'hw_800_-480',
+    nodes:[
+      { suffix:'s0', type:'minor', name:'Stopper', desc:'+5% chance for an empowered Bottled Shadow.', mod:{ overrealmEmpower:5 } },
+      { suffix:'s1', type:'minor', name:'Crystal Lens', desc:'+15% Overrealm IIR.', mod:{ overrealmIir:15 } },
+      { suffix:'s2', type:'minor', name:'Silver Flask', desc:'+10% Overrealm IIQ.', mod:{ overrealmIiq:10 } },
+      { suffix:'not', type:'notable', name:'Dark Glass', desc:'+15% chance for Bottled Shadows to grant double their bonus.', mod:{ overrealmEmpower:15 } }
+    ]
+  },
+  {
+    id:'c_or_ek3', league:'overrealm', isSpawn:false, name:'Master Key', zone:6, cx:940, cy:-980, anchor:'hw_800_-860',
+    nodes:[
+      { suffix:'s0', type:'minor', name:'Lockpick', desc:'+3% chance to advance after Containment.', mod:{ overrealmAdvance:3 } },
+      { suffix:'s1', type:'minor', name:'Keyhole', desc:'+10% Overrealm IIQ.', mod:{ overrealmIiq:10 } },
+      { suffix:'s2', type:'minor', name:'Latch', desc:'+15% Overrealm IIR.', mod:{ overrealmIir:15 } },
+      { suffix:'not', type:'notable', name:'Master Key', desc:'+7% chance to advance. The Doorkeeper drops 2 extra rewards.', mod:{ overrealmAdvance:7, overrealmKeeperRolls:2 } }
+    ]
+  },
   // === BREACH (3 Spawn + 3 Spec across Zones 1-6) ===
   {
     id:'c_br_sp1', league:'breach', isSpawn:true, name:'Waking the Rift', zone:1, cx:-800, cy:95, anchor:'hw_-800_-100',
@@ -513,7 +569,7 @@ export function buildAtlasTree() {
     }
   });
 
-  // 4) 36 Spread-Out League Clusters (4-5 nodes each, symmetric circular wheels)
+  // 4) League clusters (4-5 nodes each, symmetric circular wheels)
   ATLAS_CLUSTERS.forEach(cl => {
     const meta = ATLAS_LEAGUE_META[cl.league];
     const anc = nodeMap[cl.anchor];
@@ -622,4 +678,4 @@ export const ATLAS_QUESTS = [
   { id:'aq_atlas100',section:'endgame', title:'Atlas Sovereign',       desc:'Complete 100 Maps (Any Tier)',                 kind:'total_maps',                         target:100, pts:2 }
 ];
 
-export const LEAGUE_QUESTS = { breach: [], abyss: [], ritual: [], legion: [], expedition: [], afterlight: [], outlaw: [] };
+export const LEAGUE_QUESTS = { breach: [], abyss: [], ritual: [], legion: [], expedition: [], afterlight: [], outlaw: [], overrealm: [] };

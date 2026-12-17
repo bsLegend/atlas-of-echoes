@@ -13,6 +13,7 @@ import { ETERNITY_BUFF_DURATION, UNIQUE_TIERS, createEmptyEternityBuffs, getEter
 import { getAfterlightEventMods } from '../data/leagues';
 
 import { releaseLegionStasis } from './leagues/legion';
+import { overrealmDropMult } from './leagues/overrealm';
 
 import { getLeagueBonuses, onLeagueEnemyKilled, recordAtlasMapCompletion, recordLeagueQuestProgress } from './leagues/shared';
 
@@ -1178,6 +1179,11 @@ export function killEnemy(e) {
 
   // Nerfed (~1/5th) Loot Rolls + IIQ/IIR + Mechanic-Scoped 2x/3x Pactspirit Drop Multiplier
   let extraIiq = lb.atlasIiq || 0, extraIir = lb.atlasIir || 0;
+  const run = e.overrealmRole && runtime.overrealm;
+  if (run) {
+    extraIiq += 10 + (lb.overrealmIiq || 0) + run.iiq + (e.overrealmRole === 'disturbance' ? 50 : 0);
+    extraIir += 20 + (lb.overrealmIir || 0) + run.iir;
+  }
   if (e.isBreach) { extraIiq += 15 + (lb.breachIiq || 0) * 100; extraIir += 20 + (lb.breachIir || 0) * 100; }
   if (e.isAbyss && e.isLeagueBoss && lb.abyssApex) extraIir += 100;
   if (e.isLegion) { extraIiq += (lb.legionIiq || 0) * 100; extraIir += (lb.legionIir || 0) * 100; }
@@ -1193,11 +1199,11 @@ export function killEnemy(e) {
     : (Math.random() < 0.022 ? 1 : 0);
   const exactRolls = baseRolls * iiqMult * (1 + (pb.rollBonus || 0));
   const rolls = Math.floor(exactRolls) + (Math.random() < (exactRolls % 1) ? 1 : 0);
-  const dropSource = e.isBreach ? 'breach' : e.isAbyss ? 'abyss' : e.isLegion ? 'legion' : e.isExpedition ? 'expedition' : e.isAfterlight ? 'afterlight' : e.isOutlaw ? 'outlaw' : null;
+  const dropSource = run ? 'overrealm' : e.isBreach ? 'breach' : e.isAbyss ? 'abyss' : e.isLegion ? 'legion' : e.isExpedition ? 'expedition' : e.isAfterlight ? 'afterlight' : e.isOutlaw ? 'outlaw' : null;
   const tierBoost = (pb.uniqueTierBoost || 0) + (e.isBreach ? (pb.breachTierBoost || 0) : 0) + (e.isLegion ? ((lb.legionTierBoost || 0) + (pb.legionTierBoost || 0)) : 0) + (e.isExpedition ? ((lb.expeditionTierBoost || 0) + (pb.expeditionTierBoost || 0) + (e.expUniqueBoost || 0)) : 0) + (e.isAfterlight ? (0.20 + (lb.afterlightTierBoost || 0) + (e.isGoldenWraith ? 0.35 : 0)) : 0) + (e.isOutlaw ? (lb.outlawTierBoost || 0) : 0) + (e.isBoss ? 0.6 : (e.isLeagueBoss ? (lb.breachApex ? 1.2 : 0.8) : 0));
   const bossUniqBonus = e.isBoss ? (1 + (pb.bossUniqueBoost || 0)) : 1;
   for (let i=0; i<rolls; i++) {
-    dropLootAt(e.x, e.y, (e.isBoss ? 2.0 : e.isLeagueBoss ? 1.8 : e.rarity==='rare' ? 1.35 : 1) * iirMult * bossUniqBonus, { source: dropSource, rarity: e.rarity, tierBoost, petIds: activePets, dropMult, ...(afterlightMods ? { afterlightMods } : {}) });
+    dropLootAt(e.x, e.y, (e.isBoss ? 2.0 : e.isLeagueBoss ? 1.8 : e.rarity==='rare' ? 1.35 : 1) * iirMult * bossUniqBonus, { source: dropSource, rarity: e.rarity, tierBoost, petIds: activePets, dropMult: run ? overrealmDropMult(run) : dropMult, ...(afterlightMods ? { afterlightMods } : {}) });
   }
   if (runtime.mode === 'map' && !runtime.inAbyssDepths && !runtime.bossRealm && e.rarity === 'rare' && (runtime.mapStats?.rareCorruptUniqChance || 0) > 0 && Math.random() < runtime.mapStats.rareCorruptUniqChance) {
     const baseCorruptUniq = makeItem(null, 'unique', runtime.monsterLevel, tierBoost);

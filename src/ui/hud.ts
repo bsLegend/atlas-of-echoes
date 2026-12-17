@@ -345,7 +345,31 @@ export function updateHUD() {
   }
 }
 
+function updateOverrealmHUD() {
+  const run = runtime.overrealm;
+  const panel = document.getElementById('overrealmHud');
+  if (panel.hidden !== !run) panel.hidden = !run;
+  if (!run) return;
+  const set = (id: string, value: string) => {
+    const el = document.getElementById(id);
+    if (el.textContent !== value) el.textContent = value;
+  };
+  const filled = run.progress >= run.target;
+  const door = run.advanceChance ? `${run.advanceChance}% to advance` : 'Face the Doorkeeper';
+  set('overrealmFloor', `Floor ${run.floor}/4 · ${run.phase === 'hunt' ? run.disturbance || 'Containment' : 'Doorkeeper'}`);
+  set('overrealmTime', run.phase === 'hunt' ? `${Math.ceil(run.seconds)}s · [T] Return` : '[T] Return');
+  document.getElementById('overrealmFill').style.width = `${100 * run.progress / run.target}%`;
+  set('overrealmGoal', run.phase === 'cleared' ? '[F] Return to map with loot'
+    : run.phase === 'keeper' ? 'Defeat the Doorkeeper · Dodge the seals'
+    : filled ? `[F] Open now · ${door}`
+    : `Kill to contain · ${run.progress}/${run.target} · ${door}`);
+  set('overrealmShadows', run.shadows
+    ? `Bottled Shadows ×${run.shadows}  ·  +${run.iiq}% IIQ  ·  +${run.iir}% IIR  ·  ${run.echo}% duplicate`
+    : 'Hunt the blue ◆ Shadow Bearers for Bottled Shadows');
+}
+
 export function updateBarsHUD() {
+  updateOverrealmHUD();
   const p = runtime.player, st = getPlayerStats();
   document.getElementById('hpOrbFill').style.height = `${Math.max(0, (p.hp/p.maxHp)*100)}%`;
   document.getElementById('hpText').textContent = String(Math.ceil(p.hp));

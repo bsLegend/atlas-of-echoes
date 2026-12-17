@@ -810,6 +810,7 @@ export const SpriteBank = (() => {
   function bakeBiomeTiles(biomeKey) {
     if (biomeTiles.has(biomeKey)) return biomeTiles.get(biomeKey);
     const palettes = {
+      overrealm: { f1:'#1d2240', f2:'#101428', mortar:'#0d0f24', wTop:'#474b80', wFace:'#272952', deep:'#080a18', accent:'#a5b4fc', detail:'void' },
       hideout: { f1:'#1e2230', f2:'#171a26', mortar:'#0c0e16', wTop:'#3b4259', wFace:'#262b3b', deep:'#0b0d14', accent:'#f59e0b', detail:'marble' },
       crypt:   { f1:'#1c212b', f2:'#141821', mortar:'#090b11', wTop:'#384154', wFace:'#232938', deep:'#090c12', accent:'#38bdf8', detail:'runes' },
       foundry: { f1:'#291916', f2:'#1c110f', mortar:'#0e0807', wTop:'#543028', wFace:'#361c17', deep:'#110908', accent:'#f97316', detail:'magma' },

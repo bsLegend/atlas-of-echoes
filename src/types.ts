@@ -328,6 +328,7 @@ export interface Enemy {
   strongboxId?: string;
   shrineBuffId?: string | null;
   isOutlaw?: boolean;
+  overrealmRole?: 'pack' | 'carrier' | 'disturbance' | 'hunter' | 'keeper';
   outlawId?: number | string;
   outlawRole?: 'courier' | 'enforcer' | 'boss' | 'vault_guard' | 'vault_boss' | 'wagon';
   outlawVaultRoom?: number;
@@ -458,6 +459,21 @@ export interface SaveState {
   [key: string]: any;
 }
 
+export interface OverrealmRun {
+  floor: number;
+  phase: 'hunt' | 'keeper' | 'cleared';
+  seconds: number;
+  progress: number;
+  target: number;
+  shadows: number;
+  iiq: number;
+  iir: number;
+  echo: number;
+  advanceChance: number;
+  disturbance: 'Resurrection' | 'Fall' | 'Imprisonment' | null;
+  eventTimer: number;
+}
+
 export interface RuntimeState {
   mode: string;
   biome: BiomeDef;
@@ -514,6 +530,7 @@ export interface RuntimeState {
   dropFeed: any[];
   _dropFeedDirty: boolean;
   inAbyssDepths: boolean;
+  overrealm: OverrealmRun | null;
   savedParentMap: any;
   depthsState: any;
   bossRealm: any;

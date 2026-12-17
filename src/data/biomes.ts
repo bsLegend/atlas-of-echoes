@@ -8,6 +8,12 @@ export const BIOMES: BiomeDef[] = [
   { id:'citadel',  name:'Astral Citadel',  boss:'Aurelion, Void Architect', floor:['#21131b','#2a1721','#1a0f15'], wall:'#4b2436', accent:'#f43f5e', mobs:['weaver','cultist','juggernaut','revenant'] }
 ];
 
+export const OVERREALM_BIOME: BiomeDef = {
+  id:'overrealm', name:'Overrealm', boss:'The Doorkeeper',
+  floor:['#161934','#1d2240','#101428'], wall:'#373967', accent:'#a5b4fc',
+  mobs:['revenant','stalker','weaver','cultist','vanguard','bats']
+};
+
 export const REALM_BIOMES: Record<'breach' | 'legion', BiomeDef> = {
   breach: {
     id: 'breach_domain',

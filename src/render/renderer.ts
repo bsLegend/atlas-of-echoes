@@ -4,7 +4,7 @@ import { CHUNK_PX, CHUNK_TILES } from '../data/constants';
 
 import { CURRENCIES } from '../data/currencies';
 
-import { ABYSS_CHEST_TYPES, AFTERLIGHT_COFFIN_TYPES, EXPEDITION_CHEST_TIERS, LEGION_REWARDS, OUTLAW_CHEST_TYPES } from '../data/leagues';
+import { ABYSS_CHEST_TYPES, AFTERLIGHT_COFFIN_TYPES, EXPEDITION_CHEST_TIERS, LEGION_REWARDS, OUTLAW_CHEST_TYPES, OVERREALM_MARKERS } from '../data/leagues';
 
 import { SHRINES, SHRINE_AURA_RADIUS, STRONGBOX_RARITY_META, STRONGBOX_TYPES } from '../data/mapEvents';
 
@@ -41,6 +41,11 @@ export function render() {
     ctx.clearRect(0, 0, cw, ch);
     ctx.textAlign = 'center';
     if (runtime.mode === 'map' && runtime.leagues) {
+      for (const { x, y, kind } of runtime.leagues.overrealm || []) {
+        const s = worldToScreen(x, y, kind === 'clock' ? 70 : 105);
+        const marker = OVERREALM_MARKERS[kind];
+        drawWorldLabel(s.x, s.y, marker.label, marker.color);
+      }
       runtime.leagues.breaches.forEach(br => {
         if (br.state === 'closed') { const s = worldToScreen(br.x, br.y, 44); drawWorldLabel(s.x, s.y, '🟣 Breach Hand (Touch)', '#e879f9'); }
       });
@@ -193,6 +198,10 @@ export function render() {
       if (e.dead) return;
       const edx = e.x - runtime.player.x, edy = e.y - runtime.player.y;
       if (edx * edx + edy * edy > overlayCullSq) return;
+      if (e.overrealmRole === 'carrier' || e.overrealmRole === 'hunter' || e.overrealmRole === 'keeper') {
+        const s = worldToScreen(e.x, e.y, 74);
+        drawWorldLabel(s.x, s.y, `◆ ${e.name}`, e.overrealmRole === 'carrier' ? '#60a5fa' : '#f472b6');
+      }
       if (e.mods && e.mods.length) {
         const gs = worldToScreen(e.x, e.y, 2);
         const z = runtime.cam.zoom || 1;
@@ -529,6 +538,27 @@ export function render() {
         drawWorldLabel(ch.x, ch.y - 34, `${cm.icon} ${cm.name} [F]`, cm.color);
       });
     });
+  }
+
+  for (const { x, y, kind } of runtime.leagues.overrealm || []) {
+    const { color, label } = OVERREALM_MARKERS[kind];
+    ctx.drawImage(SpriteBank.getGlow(color, 0.6, 140), x-70, y-70);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = color;
+    ctx.fillStyle = '#1e1b4b';
+    if (kind === 'clock') {
+      ctx.beginPath(); ctx.arc(0, 0, 21, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+      ctx.rotate(t * 2);
+      ctx.beginPath(); ctx.moveTo(0, -16); ctx.lineTo(0, 0); ctx.lineTo(10, 0); ctx.stroke();
+    } else {
+      ctx.fillRect(-24, -32, 48, 64);
+      ctx.strokeRect(-24, -32, 48, 64);
+      ctx.beginPath(); ctx.ellipse(0, 0, 11 + 3*Math.sin(t*3), 21, 0, 0, Math.PI*2); ctx.stroke();
+    }
+    ctx.restore();
+    drawWorldLabel(x, y - 48, label, color);
   }
 
   if (runtime.inOutlawVault && runtime.outlawVaultState) {
@@ -1023,6 +1053,9 @@ export function render() {
     }
 
     // HP/ES Mini-bar + Compact Rare Mod Indicator
+    if (e.overrealmRole === 'carrier' || e.overrealmRole === 'hunter' || e.overrealmRole === 'keeper') {
+      drawWorldLabel(e.x, e.y - e.r - 43, `◆ ${e.name}`, e.overrealmRole === 'carrier' ? '#60a5fa' : '#f472b6');
+    }
     if (e.hp < e.maxHp || e.rarity === 'rare' || e.isBoss) {
       const bw = e.isBoss ? 78 : e.rarity==='rare' ? 48 : 30;
       const by = e.y - e.r - (e.isBoss ? 26 : 16);

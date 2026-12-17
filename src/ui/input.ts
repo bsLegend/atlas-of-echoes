@@ -13,6 +13,7 @@ import { openRealmChest } from '../engine/leagues/bossRealms';
 import { activateExpedition, openExpeditionChest } from '../engine/leagues/expedition';
 
 import { activateLegionMonolith, openLegionHoard } from '../engine/leagues/legion';
+import { exitOverrealm, interactOverrealm } from '../engine/leagues/overrealm';
 
 import { activateRitualAltar, tryActivateRitualNearby } from '../engine/leagues/ritual';
 
@@ -50,6 +51,13 @@ import { closeGemSelectMenu, closeSupportPicker, isGemSelectMenuOpen, isSupportP
 
 export let testDropIdx = 0;
 
+
+function usePortal() {
+  if (runtime.overrealm) exitOverrealm();
+  else if (runtime.inAbyssDepths) exitAbyssalDepths();
+  else if (runtime.inOutlawVault) exitCentralVault();
+  else enterHideout();
+}
 
 export function initInput() {
   window.addEventListener('resize', resizeCanvas);
@@ -114,6 +122,7 @@ export function initInput() {
         }
       }
       if (runtime.mode === 'map' && runtime.leagues) {
+        if (interactOverrealm(mw)) return;
         for (const rt of runtime.leagues.rituals) {
           if (Math.hypot(rt.x-runtime.mouse.wx, rt.y-runtime.mouse.wy) < 52 && Math.hypot(rt.x-runtime.player.x, rt.y-runtime.player.y) < 130) {
             if (rt.state === 'ready') { activateRitualAltar(rt); return; }
@@ -260,9 +269,11 @@ export function initInput() {
     else if (e.code === 'KeyU') openModal('codex');
     else if (e.code === 'KeyG' && runtime.mode === 'map' && runtime.ritual && (runtime.ritual.completed > 0 || runtime.ritual.tribute > 0)) openModal('ritual');
     else if (e.code === 'KeyF') {
+      if (e.repeat && runtime.overrealm) return;
+      if (interactOverrealm()) return;
       if (!tryInteractMapEventNearby()) tryActivateRitualNearby();
     }
-    else if (e.code === 'KeyT' && runtime.mode === 'map') { if (runtime.inAbyssDepths) exitAbyssalDepths(); else if (runtime.inOutlawVault) exitCentralVault(); else enterHideout(); }
+    else if (!e.repeat && e.code === 'KeyT' && runtime.mode === 'map') usePortal();
   });
   window.addEventListener('keyup', e => { runtime.keys[e.code] = false; });
   window.addEventListener('blur', () => { runtime.keys = {}; runtime.mouse.left = false; runtime.mouse.right = false; });
@@ -271,7 +282,7 @@ export function initInput() {
   document.getElementById('btnAudio').onclick = () => { audio.muted=!audio.muted; audio.setVolume(audio.volume); document.getElementById('btnAudio').textContent=audio.muted?'🔇':'🔊'; savePrefs(); };
   document.getElementById('volSlider').oninput = e => { audio.setVolume(parseInt((e.target as HTMLInputElement).value,10)/100); savePrefs(); };
   document.getElementById('btnTabMap').onclick = () => { runtime.tabMap=!runtime.tabMap; document.getElementById('minimapBox').classList.toggle('hidden', runtime.tabMap); };
-  document.getElementById('btnPortal').onclick = () => { if (runtime.inAbyssDepths) exitAbyssalDepths(); else if (runtime.inOutlawVault) exitCentralVault(); else enterHideout(); };
+  document.getElementById('btnPortal').onclick = usePortal;
   document.getElementById('btnClassSwitch').onclick = () => openModal('class');
   document.getElementById('btnMagnet').onclick = () => { state.magnet = state.magnet===false ? true : false; updateHUD(); saveGame(); };
   document.getElementById('btnLootFilter').onclick = () => {

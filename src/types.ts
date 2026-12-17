@@ -496,6 +496,8 @@ export interface SaveState {
 }
 
 export interface OverrealmRun {
+  blessedPets: string[];
+  dropMult: number;
   floor: number;
   phase: 'hunt' | 'keeper' | 'cleared';
   seconds: number;

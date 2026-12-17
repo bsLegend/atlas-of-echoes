@@ -808,6 +808,21 @@
         <div id="petRosterGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
       </div>
     </div>
+
+    <!-- MAP DEATH SUMMARY MODAL -->
+    <div id="modal-death" class="modal-box hidden arpg-panel rounded-xl max-w-2xl w-full p-5 max-h-[90vh] overflow-y-auto border-red-500/55">
+      <div class="flex justify-between items-start gap-2 mb-3 pb-2.5 border-b border-red-500/30">
+        <div>
+          <h2 class="font-arpg text-xl font-bold text-red-400">💀 YOU WERE SLAIN</h2>
+          <p id="deathZoneMeta" class="text-xs text-slate-400 mt-0.5"></p>
+        </div>
+        <button onclick="closeModal()" class="arpg-btn rounded px-3 py-1 text-xs">✕ [ESC]</button>
+      </div>
+      <div id="deathSummaryBody" class="space-y-3"></div>
+      <div class="flex justify-end mt-4 pt-2.5 border-t border-slate-800">
+        <button onclick="closeModal()" class="arpg-btn rounded px-4 py-1.5 text-xs font-bold text-amber-200 border-amber-500/50">Continue in Hideout [ESC]</button>
+      </div>
+    </div>
   </div>
 
   <!-- FULL-SCREEN GACHA SUMMONING ANIMATION OVERLAY -->
@@ -3459,12 +3474,51 @@ function updateDummyDpsPopup() {
   el.classList.remove('hidden');
 }
 
+const PLAYER_DMG_TYPE_META = {
+  phys:  { id:'phys',  label:'Physical',  icon:'⚔️', color:'#e2e8f0', bg:'rgba(148,163,184,0.16)', border:'rgba(148,163,184,0.45)' },
+  fire:  { id:'fire',  label:'Fire',      icon:'🔥', color:'#fb923c', bg:'rgba(249,115,22,0.18)',  border:'rgba(249,115,22,0.50)'  },
+  cold:  { id:'cold',  label:'Cold',      icon:'❄️', color:'#7dd3fc', bg:'rgba(56,189,248,0.18)',  border:'rgba(56,189,248,0.50)'  },
+  light: { id:'light', label:'Lightning', icon:'⚡', color:'#fde047', bg:'rgba(250,204,21,0.18)',  border:'rgba(250,204,21,0.50)'  },
+  chaos: { id:'chaos', label:'Chaos',     icon:'☠️', color:'#c084fc', bg:'rgba(168,85,247,0.18)',  border:'rgba(168,85,247,0.50)'  }
+};
+
+function inferEnemyDmgType(e, kind = 'attack') {
+  if (!e) return 'phys';
+  const mods = e.mods || [];
+  if (mods.some(m => m.id === 'flame' || m.id === 'volatile' || m.id === 'magma_barrier' || m.id === 'bombardier')) return 'fire';
+  if (mods.some(m => m.id === 'frost')) return 'cold';
+  if (mods.some(m => m.id === 'storm_strider' || m.id === 'mirage' || m.id === 'heralding' || m.id === 'overcharged')) return 'light';
+  if (mods.some(m => m.id === 'toxic')) return 'chaos';
+  if (e.isBoss) {
+    const bid = e.biomeId || runtime.biome?.id;
+    if (bid === 'foundry') return 'fire';
+    if (bid === 'tundra') return 'cold';
+    if (bid === 'citadel') return 'light';
+    if (bid === 'marsh') return 'chaos';
+    if (bid === 'crypt') return kind === 'slam' ? 'chaos' : 'phys';
+  }
+  if (e.type === 'cultist' || e.type === 'weaver') {
+    const ee = runtime.mapStats?.extraElem;
+    if (ee && PLAYER_DMG_TYPE_META[ee]) return ee;
+    const bid = runtime.biome?.id;
+    if (bid === 'foundry') return 'fire';
+    if (bid === 'tundra') return 'cold';
+    if (bid === 'citadel') return 'light';
+    return 'chaos';
+  }
+  if ((e.isAbyss || e.isBreach || e.isAfterlight) && (kind === 'ranged' || e.isLeagueBoss)) return 'chaos';
+  return 'phys';
+}
+
 const runtime = {
   mode: 'hideout',
   biome: BIOMES[0],
   mapTier: 1,
   mapRarity: 'normal',
   mapCompleted: false,
+  mapTime: 0,
+  damageLog: [],
+  lastDeathSummary: null,
   monsterLevel: 1,
   mapMods: [],
   mapStats: { pack:0, hp:0, dmg:0, turbo:0, multiproj:0, extraElem:null, extraRares:0, twinned:false, ground:null, elemWeak:0, mobCrit:0, iiq:0, iir:0 },
@@ -4754,6 +4808,7 @@ function enterHideout() {
   runtime.mapVaalImplicit = null;
   runtime.mapRarity = 'normal';
   runtime.mapCompleted = false;
+  runtime.damageLog = [];
   if (typeof Engine3D !== 'undefined' && Engine3D.active) Engine3D.rebuildLevel();
   updateHUD();
   updateBarsHUD();
@@ -4786,6 +4841,8 @@ function generateEndgameMap(biome, tier, mods, opts = {}) {
   runtime.mapVaalImplicit = opts.vaalImplicit || null;
   runtime.mapRarity = opts.rarity || (mods.length >= 3 ? 'rare' : mods.length >= 1 ? 'magic' : 'normal');
   runtime.mapCompleted = false;
+  runtime.mapTime = 0;
+  runtime.damageLog = [];
   runtime.mapStats = computeMapTotals(mods, runtime.mapVaalImplicit);
   const ms = runtime.mapStats;
 
@@ -5768,20 +5825,20 @@ function killEnemy(e) {
   if (e.mods) {
     if (e.mods.some(m=>m.id==='frost')) {
       runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:115, life:0.3, maxLife:0.3, color:'#7dd3fc' });
-      if (Math.hypot(runtime.player.x-e.x, runtime.player.y-e.y) < 115) damagePlayer(e.dmg*1.1);
+      if (Math.hypot(runtime.player.x-e.x, runtime.player.y-e.y) < 115) damagePlayer(e.dmg*1.1, false, { dmgType:'cold', source:`${e.name} (Frost Nova)` });
     }
     if (e.mods.some(m=>m.id==='volatile')) {
-      runtime.enemyProjs.push({ x:e.x, y:e.y, vx:0, vy:0, homing:true, speed:195, dmg:e.dmg*1.45, life:3.2, color:'#f97316', r:10 });
+      runtime.enemyProjs.push({ x:e.x, y:e.y, vx:0, vy:0, homing:true, speed:195, dmg:e.dmg*1.45, life:3.2, color:'#f97316', r:10, dmgType:'fire', source:`${e.name} (Volatile Flameblood)` });
     }
     if (e.mods.some(m=>m.id==='toxic')) {
       for (let k=0; k<2; k++) {
         const ang = k * Math.PI + Math.random()*0.6;
-        runtime.enemyProjs.push({ x:e.x+Math.cos(ang)*16, y:e.y+Math.sin(ang)*16, vx:0, vy:0, homing:true, speed:175, dmg:e.dmg*1.1, life:3.0, color:'#84cc16', r:8 });
+        runtime.enemyProjs.push({ x:e.x+Math.cos(ang)*16, y:e.y+Math.sin(ang)*16, vx:0, vy:0, homing:true, speed:175, dmg:e.dmg*1.1, life:3.0, color:'#84cc16', r:8, dmgType:'chaos', source:`${e.name} (Toxic Orb)` });
       }
     }
     if (e.mods.some(m=>m.id==='heralding')) {
-      runtime.effects.push({ type:'telegraph', x:e.x, y:e.y, r:82, life:1.0, maxLife:1.0, dmg:e.dmg*1.25, color:'#fb7185' });
-      runtime.effects.push({ type:'telegraph', x:runtime.player.x, y:runtime.player.y, r:82, life:1.0, maxLife:1.0, dmg:e.dmg*1.25, color:'#fb7185' });
+      runtime.effects.push({ type:'telegraph', x:e.x, y:e.y, r:82, life:1.0, maxLife:1.0, dmg:e.dmg*1.25, color:'#fb7185', dmgType:'light', source:`${e.name} (Heralding Totem)` });
+      runtime.effects.push({ type:'telegraph', x:runtime.player.x, y:runtime.player.y, r:82, life:1.0, maxLife:1.0, dmg:e.dmg*1.25, color:'#fb7185', dmgType:'light', source:`${e.name} (Heralding Totem)` });
     }
   }
 
@@ -6359,6 +6416,13 @@ function hitEnemiesInRadius(x, y, rad, dmg, elem, supps, sourceSkillId, canCombo
 }
 
 function update(dt) {
+  if (runtime.mode === 'map') {
+    runtime.mapTime = (runtime.mapTime || 0) + dt;
+    if (Array.isArray(runtime.damageLog) && runtime.damageLog.length) {
+      const cutoff = runtime.mapTime - 5.0;
+      while (runtime.damageLog.length && runtime.damageLog[0].t < cutoff) runtime.damageLog.shift();
+    }
+  }
   const p = runtime.player, st = getPlayerStats();
   p.maxHp = st.maxHp; p.maxEs = st.maxEs; p.maxMp = st.maxMp; p.effectiveMaxMp = st.effectiveMaxMp;
   p.mp = Math.min(st.effectiveMaxMp, p.mp + (10 + p.maxMp*0.045 + (st.mpRegen||0) + (p.siphonBuffT>0?18:0))*dt);
@@ -6421,7 +6485,7 @@ function update(dt) {
     }
   }
   if (st.purityImmune) p.bleedT = 0;
-  else if (p.bleedT > 0) { p.bleedT -= dt; p.hp -= p.maxHp * 0.03 * dt; }
+  else if (p.bleedT > 0) { p.bleedT -= dt; damagePlayer(p.maxHp * 0.03 * dt, true, { dmgType:'phys', source:'Corrupting Blood (Bleed)', bypassMitigation:true }); }
   p.hinderT = Math.max(0, (p.hinderT || 0) - dt);
 
   // Headhunter buff timers
@@ -6461,7 +6525,7 @@ function update(dt) {
   let inChill = false;
   for (const hz of runtime.hazards) {
     if (Math.hypot(p.x-hz.x, p.y-hz.y) < hz.r) {
-      if (hz.type === 'burn') damagePlayer(p.maxHp * 0.06 * dt, true);
+      if (hz.type === 'burn') damagePlayer(p.maxHp * 0.06 * dt, true, { dmgType:'fire', source:'Burning Ground' });
       if (hz.type === 'chill' && !st.keystones.has('unwavering') && !st.purityImmune && !st.masteryFlags?.has('prot_immune_slow')) inChill = true;
     }
   }
@@ -6589,7 +6653,7 @@ function update(dt) {
         runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:115, life:0.28, maxLife:0.28, color:'#ea580c' });
         for (let k=0; k<5; k++) {
           const a = (k / 5) * Math.PI * 2;
-          runtime.enemyProjs.push({ x:e.x, y:e.y, vx:Math.cos(a)*290, vy:Math.sin(a)*290, dmg:e.dmg*1.1, life:1.4, color:'#ea580c', r:6 });
+          runtime.enemyProjs.push({ x:e.x, y:e.y, vx:Math.cos(a)*290, vy:Math.sin(a)*290, dmg:e.dmg*1.1, life:1.4, color:'#ea580c', r:6, dmgType:'fire', source:`${e.name} (Magma Barrier)` });
         }
       }
       if (e.mods.some(m=>m.id==='bombardier')) {
@@ -6599,7 +6663,7 @@ function update(dt) {
           for (let k = 0; k < 3; k++) {
             const ang = (k / 3) * Math.PI * 2 + Math.random() * 0.6;
             const spread = 25 + Math.random() * 65;
-            runtime.effects.push({ type:'telegraph', x:p.x + Math.cos(ang)*spread, y:p.y + Math.sin(ang)*spread, r:58, life:0.9, maxLife:0.9, dmg:e.dmg*0.95, color:'#fb923c' });
+            runtime.effects.push({ type:'telegraph', x:p.x + Math.cos(ang)*spread, y:p.y + Math.sin(ang)*spread, r:58, life:0.9, maxLife:0.9, dmg:e.dmg*0.95, color:'#fb923c', dmgType:'fire', source:`${e.name} (Bombardier Mortar)` });
           }
         }
       }
@@ -6642,14 +6706,14 @@ function update(dt) {
         e.stormCd = (e.stormCd ?? 2.6) - dt;
         if (e.stormCd <= 0 && dist < 420) {
           e.stormCd = 3.2;
-          runtime.effects.push({ type:'telegraph', x:p.x, y:p.y, r:72, life:0.85, maxLife:0.85, dmg:e.dmg*1.1, color:'#fde047' });
+          runtime.effects.push({ type:'telegraph', x:p.x, y:p.y, r:72, life:0.85, maxLife:0.85, dmg:e.dmg*1.1, color:'#fde047', dmgType:'light', source:`${e.name} (Storm Strider)` });
         }
       }
       if (e.mods.some(m=>m.id==='mirage')) {
         e.modTimer -= dt;
         if (e.modTimer <= 0) {
           e.modTimer = 3.5;
-          runtime.effects.push({ type:'telegraph', x:p.x, y:p.y, r:65, life:0.9, maxLife:0.9, dmg:e.dmg*1.2 });
+          runtime.effects.push({ type:'telegraph', x:p.x, y:p.y, r:65, life:0.9, maxLife:0.9, dmg:e.dmg*1.2, dmgType:'light', source:`${e.name} (Lightning Mirage)` });
         }
       }
     }
@@ -6661,14 +6725,14 @@ function update(dt) {
       if (e.abyssCd <= 0 && dist < 380) {
         if (e.abyssMods.some(m => m.id === 'lightless_nova')) {
           e.abyssCd = 4.2;
-          runtime.effects.push({ type:'telegraph', x:e.x, y:e.y, r:88, life:0.85, maxLife:0.85, dmg:e.dmg*1.15, color:'#4ade80' });
+          runtime.effects.push({ type:'telegraph', x:e.x, y:e.y, r:88, life:0.85, maxLife:0.85, dmg:e.dmg*1.15, color:'#4ade80', dmgType:'chaos', source:`${e.name} (Lightless Nova)` });
         } else if (e.abyssMods.some(m => m.id === 'stygian_barrage')) {
           e.abyssCd = 3.4;
           const baseA = Math.atan2(dy, dx);
           const vId = ++runtime._volleySeq;
           for (let k = 0; k < 5; k++) {
             const a = baseA + (k - 2) * 0.28;
-            runtime.enemyProjs.push({ x:e.x, y:e.y, vx:Math.cos(a)*310, vy:Math.sin(a)*310, dmg:e.dmg*0.85, life:1.7, color:'#4ade80', r:5.5, volleyId:vId });
+            runtime.enemyProjs.push({ x:e.x, y:e.y, vx:Math.cos(a)*310, vy:Math.sin(a)*310, dmg:e.dmg*0.85, life:1.7, color:'#4ade80', r:5.5, volleyId:vId, dmgType:'chaos', source:`${e.name} (Stygian Barrage)` });
           }
         }
       }
@@ -6689,19 +6753,25 @@ function update(dt) {
         const chargeCritMult = (e.mods?.some(m=>m.id==='overcharged') && Math.random() < 0.25) ? 1.35 : 1;
         const hasHinder = !!e.mods?.some(m=>m.id==='hinder');
         if (e.ranged) {
+          const rDmgType = inferEnemyDmgType(e, 'ranged');
           const baseA = Math.atan2(dy, dx);
           const projCnt = 1 + runtime.mapStats.multiproj + (e.mods?.some(m=>m.id==='deadeye') ? 2 : 0);
           const volleyId = ++runtime._volleySeq;
           for (let k=0; k<projCnt; k++) {
             const a = baseA + (k - (projCnt-1)/2)*0.22;
-            runtime.enemyProjs.push({ x:e.x, y:e.y, vx:Math.cos(a)*340, vy:Math.sin(a)*340, dmg:e.dmg * execMult * chargeCritMult, hinder:hasHinder, life:1.8, color:'#f43f5e', r:5, volleyId });
+            runtime.enemyProjs.push({ x:e.x, y:e.y, vx:Math.cos(a)*340, vy:Math.sin(a)*340, dmg:e.dmg * execMult * chargeCritMult, hinder:hasHinder, life:1.8, color:'#f43f5e', r:5, volleyId, dmgType:rDmgType, source:`${e.name} (Projectile)` });
           }
           if (hasEchoist) {
-            runtime.enemyProjs.push({ x:e.x, y:e.y, vx:Math.cos(baseA)*390, vy:Math.sin(baseA)*390, dmg:e.dmg * execMult * chargeCritMult * 0.6, hinder:hasHinder, life:1.8, color:'#a78bfa', r:5 });
+            runtime.enemyProjs.push({ x:e.x, y:e.y, vx:Math.cos(baseA)*390, vy:Math.sin(baseA)*390, dmg:e.dmg * execMult * chargeCritMult * 0.6, hinder:hasHinder, life:1.8, color:'#a78bfa', r:5, dmgType:rDmgType, source:`${e.name} (Echoist Bolt)` });
           }
         } else {
-          damagePlayer(e.dmg * berserkMult * execMult * chargeCritMult);
-          if (hasEchoist) damagePlayer(e.dmg * berserkMult * execMult * chargeCritMult * 0.55);
+          const mDmgType = inferEnemyDmgType(e, 'melee');
+          damagePlayer(e.dmg * berserkMult * execMult * chargeCritMult, false, { dmgType:mDmgType, source:`${e.name} (Melee)` });
+          if (runtime.mode !== 'map') break;
+          if (hasEchoist) {
+            damagePlayer(e.dmg * berserkMult * execMult * chargeCritMult * 0.55, false, { dmgType:mDmgType, source:`${e.name} (Echo Strike)` });
+            if (runtime.mode !== 'map') break;
+          }
           if (hasHinder) p.hinderT = 2.5;
           if (e.mods?.some(m=>m.id==='vampiric')) e.hp = Math.min(e.maxHp, e.hp + e.maxHp*0.06);
           if (e.mods?.some(m=>m.id==='corrupting')) p.bleedT = 3.5;
@@ -6712,7 +6782,7 @@ function update(dt) {
       e.specialCd -= dt;
       if (e.specialCd <= 0) {
         e.specialCd = 3.8;
-        runtime.effects.push({ type:'telegraph', x:p.x, y:p.y, r:120, life:1.1, maxLife:1.1, dmg:e.dmg*1.75 });
+        runtime.effects.push({ type:'telegraph', x:p.x, y:p.y, r:120, life:1.1, maxLife:1.1, dmg:e.dmg*1.75, dmgType:inferEnemyDmgType(e, 'slam'), source:`${e.name} (Boss Slam)` });
       }
     }
   }
@@ -6737,7 +6807,7 @@ function update(dt) {
         if (p.hitVolleys.size > 48) p.hitVolleys.clear();
         p.hitVolleys.add(ep.volleyId);
       }
-      damagePlayer(ep.dmg);
+      damagePlayer(ep.dmg, false, { dmgType: ep.dmgType || 'phys', source: ep.source || 'Enemy Projectile' });
       if (ep.hinder) p.hinderT = 2.5;
       if (runtime.enemyProjs.length === 0) break;
       runtime.enemyProjs.splice(i, 1);
@@ -6882,7 +6952,7 @@ function update(dt) {
       if (ef.type === 'telegraph') {
         runtime.effects.push({ type:'slam', x:ef.x, y:ef.y, r:ef.r, life:0.25, maxLife:0.25, color:'#ef4444' });
         runtime.cam.shake = 7; audio.playSlam();
-        if (Math.hypot(p.x-ef.x, p.y-ef.y) <= ef.r) damagePlayer(ef.dmg);
+        if (Math.hypot(p.x-ef.x, p.y-ef.y) <= ef.r) damagePlayer(ef.dmg, false, { dmgType: ef.dmgType || 'phys', source: ef.source || 'Enemy Slam' });
       } else if (ef.type === 'god_hammer') {
         runtime.effects.push({ type:'slam', x:ef.x, y:ef.y, r:ef.r, life:0.35, maxLife:0.35, color:'#fbbf24' });
         runtime.cam.shake = Math.max(runtime.cam.shake, 10); audio.playSlam();
@@ -6953,36 +7023,46 @@ function update(dt) {
   updateDropFeed(dt);
 }
 
-function damagePlayer(rawDmg, isDot=false) {
+function damagePlayer(rawDmg, isDot=false, info={}) {
   const p = runtime.player, st = getPlayerStats();
-  if (!isDot && st.dodge > 0 && Math.random()*100 < st.dodge) {
-    spawnFloater(p.x, p.y-26, 'DODGE', '#38bdf8', false); return;
-  }
-  const evaChance = st.eva > 0 ? Math.min(60, (st.eva / (st.eva + 320 + (runtime.monsterLevel || 1) * 18)) * 100) : 0;
-  if (!isDot && evaChance > 0 && Math.random()*100 < evaChance) {
-    spawnFloater(p.x, p.y-26, 'EVADE', '#4ade80', false); return;
-  }
-  const effRes = Math.min(st.maxRes || 75, Math.max(-60, st.res || 0));
-  let dmg = rawDmg * (1 - effRes / 100);
-  if ((st.elemDr || 0) > 0) dmg *= (1 - Math.min(75, st.elemDr) / 100);
-  if (!isDot && st.uniques.has('svallin') && Math.random() < 0.25) {
-    spawnFloater(p.x, p.y - 26, '🛡️ BLOCKED', '#fde047', false);
-    return;
-  }
-  if (!isDot && st.uniques.has('defiance_dest') && p.hp > 0) {
-    p.hp = Math.min(p.maxHp, p.hp + (p.maxHp - p.hp) * 0.18);
-  }
-  if (!isDot) {
-    if ((st.endOnHit || 0) > 0 && Math.random() < (st.endOnHit / 100)) gainCharge('end', 1);
-    const armorDr = st.armor > 0 ? Math.min(0.65, st.armor / (st.armor + 4 * Math.max(20, rawDmg) + 250)) : 0;
-    const totalPhysDr = Math.min(0.75, armorDr + (st.physDr || 0) / 100);
-    if (totalPhysDr > 0) dmg *= (1 - totalPhysDr);
-  }
-  if (!isDot && !st.uniques.has('brass_dome') && runtime.mode==='map' && runtime.mapStats.mobCrit && Math.random()*100 < runtime.mapStats.mobCrit) dmg *= 1.35;
-  if (!isDot && st.uniques.has('abyssus')) dmg *= 1.20;
-  if (!isDot) {
-    if ((p.recentHitTimer || 0) > 0) dmg *= 0.50;
-    p.recentHitTimer = 0.14;
+  const dmgType = PLAYER_DMG_TYPE_META[info?.dmgType] ? info.dmgType : 'phys';
+  const source = info?.source || (isDot ? 'Damage over Time' : 'Monster Hit');
+  let dmg = rawDmg;
+  let isCrit = false;
+
+  if (!info?.bypassMitigation) {
+    if (!isDot && st.dodge > 0 && Math.random()*100 < st.dodge) {
+      spawnFloater(p.x, p.y-26, 'DODGE', '#38bdf8', false); return;
+    }
+    const evaChance = st.eva > 0 ? Math.min(60, (st.eva / (st.eva + 320 + (runtime.monsterLevel || 1) * 18)) * 100) : 0;
+    if (!isDot && evaChance > 0 && Math.random()*100 < evaChance) {
+      spawnFloater(p.x, p.y-26, 'EVADE', '#4ade80', false); return;
+    }
+    const effRes = Math.min(st.maxRes || 75, Math.max(-60, st.res || 0));
+    dmg = rawDmg * (1 - effRes / 100);
+    if ((st.elemDr || 0) > 0) dmg *= (1 - Math.min(75, st.elemDr) / 100);
+    if (!isDot && st.uniques.has('svallin') && Math.random() < 0.25) {
+      spawnFloater(p.x, p.y - 26, '🛡️ BLOCKED', '#fde047', false);
+      return;
+    }
+    if (!isDot && st.uniques.has('defiance_dest') && p.hp > 0) {
+      p.hp = Math.min(p.maxHp, p.hp + (p.maxHp - p.hp) * 0.18);
+    }
+    if (!isDot) {
+      if ((st.endOnHit || 0) > 0 && Math.random() < (st.endOnHit / 100)) gainCharge('end', 1);
+      const armorDr = st.armor > 0 ? Math.min(0.65, st.armor / (st.armor + 4 * Math.max(20, rawDmg) + 250)) : 0;
+      const totalPhysDr = Math.min(0.75, armorDr + (st.physDr || 0) / 100);
+      if (totalPhysDr > 0) dmg *= (1 - totalPhysDr);
+    }
+    if (!isDot && !st.uniques.has('brass_dome') && runtime.mode==='map' && runtime.mapStats.mobCrit && Math.random()*100 < runtime.mapStats.mobCrit) {
+      dmg *= 1.35;
+      isCrit = true;
+    }
+    if (!isDot && st.uniques.has('abyssus')) dmg *= 1.20;
+    if (!isDot) {
+      if ((p.recentHitTimer || 0) > 0) dmg *= 0.50;
+      p.recentHitTimer = 0.14;
+    }
   }
 
   if (st.keystones.has('wicked_ward')) {
@@ -6990,27 +7070,92 @@ function damagePlayer(rawDmg, isDot=false) {
   } else {
     p.esDelay = 3.0;
   }
+  let mAbs = 0;
   if (st.keystones.has('mom') && p.mp > 0) {
-    const mAbs = Math.min(p.mp, dmg * 0.3); p.mp -= mAbs; dmg -= mAbs;
+    mAbs = Math.min(p.mp, dmg * 0.3); p.mp -= mAbs; dmg -= mAbs;
   }
+  let eAbs = 0;
   if (!st.keystones.has('eldritch_battery') && p.es > 0) {
-    const eAbs = Math.min(p.es, dmg); p.es -= eAbs; dmg -= eAbs;
+    eAbs = Math.min(p.es, dmg); p.es -= eAbs; dmg -= eAbs;
   }
+  const hpDmg = dmg;
+  const totalTaken = mAbs + eAbs + hpDmg;
   p.hp -= dmg;
   if (st.uniques.has('aegis') && p.maxEs > 0 && !isDot) p.es = Math.min(p.maxEs, p.es + p.maxEs*0.25);
+
+  if (runtime.mode === 'map' && totalTaken > 0) {
+    const now = runtime.mapTime || 0;
+    if (!Array.isArray(runtime.damageLog)) runtime.damageLog = [];
+    const lastEv = runtime.damageLog[runtime.damageLog.length - 1];
+    if (isDot && lastEv && lastEv.isDot && lastEv.source === source && lastEv.dmgType === dmgType && (now - lastEv.t) <= 0.35) {
+      lastEv.rawDmg += rawDmg;
+      lastEv.totalTaken += totalTaken;
+      lastEv.hpDmg += hpDmg;
+      lastEv.esDmg += eAbs;
+      lastEv.mpDmg += mAbs;
+      lastEv.t = now;
+      lastEv.hpAfter = Math.max(0, p.hp);
+      lastEv.esAfter = Math.max(0, p.es);
+    } else {
+      runtime.damageLog.push({
+        t: now, source, dmgType, rawDmg, totalTaken,
+        hpDmg, esDmg: eAbs, mpDmg: mAbs,
+        isDot: !!isDot, isCrit,
+        hpAfter: Math.max(0, p.hp), esAfter: Math.max(0, p.es)
+      });
+    }
+    const cutoff = now - 5.0;
+    while (runtime.damageLog.length && runtime.damageLog[0].t < cutoff) runtime.damageLog.shift();
+  }
 
   if (!isDot) {
     runtime.cam.shake = Math.max(runtime.cam.shake, 4);
     spawnFloater(p.x, p.y - 28, `-${Math.round(dmg)}`, '#ef4444', false);
   }
   if (p.hp <= 0) {
+    const wasInMap = runtime.mode === 'map';
+    const wasInDepths = !!runtime.inAbyssDepths;
     const lossPct = getDeathXpLossPct(state.level);
     let xpLossTag = '';
+    let lostXp = 0;
     if (lossPct > 0 && state.nextXp > 0) {
-      const lost = Math.round(state.nextXp * lossPct);
-      state.xp = Math.max(0, (state.xp || 0) - lost);
+      lostXp = Math.round(state.nextXp * lossPct);
+      state.xp = Math.max(0, (state.xp || 0) - lostXp);
       xpLossTag = ` (-${Math.round(lossPct * 100)}% XP)`;
       saveGame();
+    }
+    if (wasInMap) {
+      const now = runtime.mapTime || 0;
+      const winEvents = (runtime.damageLog || []).filter(ev => (now - ev.t) <= 5.0);
+      const byType = { phys:0, fire:0, cold:0, light:0, chaos:0 };
+      let total5s = 0, hp5s = 0, es5s = 0, mp5s = 0;
+      winEvents.forEach(ev => {
+        const dtKey = byType[ev.dmgType] !== undefined ? ev.dmgType : 'phys';
+        byType[dtKey] += ev.totalTaken;
+        total5s += ev.totalTaken;
+        hp5s += ev.hpDmg;
+        es5s += ev.esDmg;
+        mp5s += ev.mpDmg;
+      });
+      const finalEv = winEvents.length ? winEvents[winEvents.length - 1] : {
+        t: now, source, dmgType, rawDmg, totalTaken, hpDmg, esDmg: eAbs, mpDmg: mAbs, isDot: !!isDot, isCrit, hpAfter: 0, esAfter: 0
+      };
+      runtime.lastDeathSummary = {
+        killingDmgType: finalEv.dmgType || dmgType,
+        lastHit: { ...finalEv },
+        total5s, hp5s, es5s, mp5s, byType,
+        hitCount5s: winEvents.length,
+        events: winEvents.slice(-12).reverse().map(ev => ({ ...ev, ago: Math.max(0, now - ev.t) })),
+        zone: wasInDepths ? 'Abyssal Depths' : (runtime.biome?.name || 'Atlas Map'),
+        mapTier: runtime.mapTier || 1,
+        monsterLevel: runtime.monsterLevel || state.level,
+        inAbyssDepths: wasInDepths,
+        xpLost: lostXp,
+        xpLossPct: lossPct,
+        playerMaxHp: Math.round(p.maxHp || 0),
+        playerMaxEs: Math.round(p.maxEs || 0),
+        mapTime: now
+      };
     }
     if (runtime.inAbyssDepths && runtime.savedParentMap && runtime.depthsState) {
       const parentAb = runtime.savedParentMap.leagues?.abysses?.find(a => a.id === runtime.depthsState.abyssId);
@@ -7024,6 +7169,7 @@ function damagePlayer(rawDmg, isDot=false) {
       showLootBanner(`💀 YOU DIED${xpLossTag} — RETURNING TO HIDEOUT`, 'text-red-400');
     }
     enterHideout();
+    if (wasInMap && typeof openModal === 'function') openModal('death');
   }
 }
 
@@ -10544,6 +10690,118 @@ function openModal(id) {
   if (id === 'ritual') renderRitualModal();
   if (id === 'expedition') renderExpeditionModal();
   if (id === 'gacha') renderGachaModal();
+  if (id === 'death') renderDeathModal();
+}
+
+function renderDeathModal() {
+  const s = runtime.lastDeathSummary;
+  const metaEl = document.getElementById('deathZoneMeta');
+  const bodyEl = document.getElementById('deathSummaryBody');
+  if (!bodyEl) return;
+  if (!s) {
+    if (metaEl) metaEl.textContent = '';
+    bodyEl.innerHTML = '<div class="text-xs text-slate-400">No map death data recorded.</div>';
+    return;
+  }
+  const xpTag = s.xpLossPct > 0 ? ` • <span class="text-rose-400 font-semibold">-${Math.round(s.xpLossPct * 100)}% XP (-${s.xpLost})</span>` : '';
+  const depthsTag = s.inAbyssDepths ? ' • <span class="text-emerald-300 font-semibold">Abyssal Portal Sealed</span>' : '';
+  if (metaEl) {
+    metaEl.innerHTML = `${s.zone} (T${s.mapTier} • Monster Lv.${s.monsterLevel})${xpTag}${depthsTag}`;
+  }
+
+  const killMeta = PLAYER_DMG_TYPE_META[s.killingDmgType] || PLAYER_DMG_TYPE_META.phys;
+  const lh = s.lastHit || {};
+  const lhMeta = PLAYER_DMG_TYPE_META[lh.dmgType] || killMeta;
+  const total5s = Math.max(0, s.total5s || 0);
+  const dps5s = total5s / 5;
+  const tags = [];
+  if (lh.isCrit) tags.push('<span class="px-1.5 py-0.5 rounded bg-red-500/25 border border-red-400/50 text-red-200 text-[10px] font-bold">CRIT</span>');
+  if (lh.isDot) tags.push('<span class="px-1.5 py-0.5 rounded bg-amber-500/25 border border-amber-400/50 text-amber-200 text-[10px] font-bold">DoT</span>');
+
+  const poolParts = [`<span class="text-rose-300">${Math.round(lh.hpDmg || 0)} Life</span>`];
+  if ((lh.esDmg || 0) >= 0.5) poolParts.push(`<span class="text-cyan-300">${Math.round(lh.esDmg)} ES</span>`);
+  if ((lh.mpDmg || 0) >= 0.5) poolParts.push(`<span class="text-sky-300">${Math.round(lh.mpDmg)} Mana</span>`);
+
+  const typeRows = Object.keys(PLAYER_DMG_TYPE_META)
+    .map(k => ({ k, val: s.byType?.[k] || 0, meta: PLAYER_DMG_TYPE_META[k] }))
+    .filter(r => r.val > 0)
+    .sort((a, b) => b.val - a.val);
+
+  const barSegments = total5s > 0
+    ? typeRows.map(r => {
+        const w = (r.val / total5s) * 100;
+        return `<div style="width:${w.toFixed(2)}%;background:${r.meta.color}" title="${r.meta.label}: ${Math.round(r.val)} (${Math.round(w)}%)"></div>`;
+      }).join('')
+    : '';
+
+  const breakdownHtml = typeRows.length
+    ? typeRows.map(r => {
+        const pct = total5s > 0 ? Math.round((r.val / total5s) * 100) : 0;
+        return `<div class="flex items-center justify-between text-xs py-1 px-2 rounded bg-black/40 border border-slate-800/90">
+          <div class="flex items-center gap-2">
+            <span>${r.meta.icon}</span>
+            <span class="font-semibold" style="color:${r.meta.color}">${r.meta.label}</span>
+          </div>
+          <div class="font-mono text-slate-200"><b>${Math.round(r.val)}</b> <span class="text-slate-400">(${pct}%)</span></div>
+        </div>`;
+      }).join('')
+    : '<div class="text-xs text-slate-400">No damage events captured in the 5s window.</div>';
+
+  const eventsHtml = (s.events || []).map(ev => {
+    const em = PLAYER_DMG_TYPE_META[ev.dmgType] || PLAYER_DMG_TYPE_META.phys;
+    const agoStr = ev.ago < 0.05 ? 'Fatal' : `-${ev.ago.toFixed(1)}s`;
+    const evFlags = `${ev.isCrit ? ' <b class="text-red-300">[CRIT]</b>' : ''}${ev.isDot ? ' <b class="text-amber-300">[DoT]</b>' : ''}`;
+    return `<div class="flex items-center justify-between gap-2 text-[11px] py-1 px-2 rounded bg-black/45 border border-slate-800/80">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="font-mono text-[10px] w-11 shrink-0 ${ev.ago < 0.05 ? 'text-red-400 font-bold' : 'text-slate-400'}">${agoStr}</span>
+        <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold shrink-0" style="color:${em.color};background:${em.bg};border:1px solid ${em.border}">${em.icon} ${em.label}</span>
+        <span class="text-slate-200 truncate">${ev.source}${evFlags}</span>
+      </div>
+      <span class="font-mono font-bold text-rose-300 shrink-0">-${Math.round(ev.totalTaken)}</span>
+    </div>`;
+  }).join('');
+
+  bodyEl.innerHTML = `
+    <div class="rounded-xl p-3.5 border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3" style="background:${killMeta.bg};border-color:${killMeta.border}">
+      <div>
+        <div class="text-[10px] uppercase tracking-wider text-slate-300 font-bold">Killing Damage Type</div>
+        <div class="text-lg font-arpg font-bold flex items-center gap-2 mt-0.5" style="color:${killMeta.color}">
+          <span>${killMeta.icon}</span>
+          <span>${killMeta.label} Damage</span>
+        </div>
+      </div>
+      <div class="sm:text-right">
+        <div class="text-[10px] uppercase tracking-wider text-slate-300 font-bold">Final Fatal Hit</div>
+        <div class="text-base font-mono font-bold text-red-200">-${Math.round(lh.totalTaken || 0)} Dmg <span class="text-xs font-normal text-slate-300">(Raw ${Math.round(lh.rawDmg || 0)})</span></div>
+      </div>
+    </div>
+
+    <div class="rounded-xl bg-black/55 border border-slate-700/80 p-3 space-y-1.5">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[10.5px] uppercase tracking-wider font-bold text-amber-300">⚔️ Last Hit Details</span>
+        <div class="flex items-center gap-1">${tags.join('')}</div>
+      </div>
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <div class="text-sm font-semibold text-slate-100">${lh.source || 'Unknown Source'}</div>
+        <span class="px-2 py-0.5 rounded text-[11px] font-semibold" style="color:${lhMeta.color};background:${lhMeta.bg};border:1px solid ${lhMeta.border}">${lhMeta.icon} ${lhMeta.label}</span>
+      </div>
+      <div class="text-[11px] text-slate-300 font-mono">Taken: ${poolParts.join(' • ')} <span class="text-slate-400">(Hero Pool: ${s.playerMaxHp} HP${s.playerMaxEs > 0 ? ` / ${s.playerMaxEs} ES` : ''})</span></div>
+    </div>
+
+    <div class="rounded-xl bg-black/55 border border-slate-700/80 p-3 space-y-2">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <span class="text-[10.5px] uppercase tracking-wider font-bold text-rose-300">📊 Damage Taken (Last 5.0s)</span>
+        <div class="font-mono text-xs text-slate-200"><b class="text-red-300 text-sm">${Math.round(total5s)}</b> Total • <span class="text-amber-300">${Math.round(dps5s)}/s</span> • ${s.hitCount5s || 0} Event${(s.hitCount5s||0)===1?'':'s'}</div>
+      </div>
+      ${barSegments ? `<div class="w-full h-2.5 rounded-full overflow-hidden flex bg-slate-900 border border-slate-800">${barSegments}</div>` : ''}
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">${breakdownHtml}</div>
+    </div>
+
+    <div class="rounded-xl bg-black/55 border border-slate-700/80 p-3 space-y-1.5">
+      <div class="text-[10.5px] uppercase tracking-wider font-bold text-slate-300">🕒 Incoming Damage Timeline (Last 5s)</div>
+      <div class="space-y-1 max-h-44 overflow-y-auto pr-1">${eventsHtml || '<div class="text-xs text-slate-500">None</div>'}</div>
+    </div>
+  `;
 }
 function closeModal() {
   runtime.modalOpen = null;

@@ -115,7 +115,7 @@ export const PACTSPIRITS = {
     milestones:{ c2:'+20% Noble Coffin Chance', c4:'+3s Vigil Timer', c6:'+1 Reliquary Roll & +15% IIQ' }
   },
   kira_outlaw: {
-    id:'kira_outlaw', name:'Kira, Cipher Outlaw', title:'TOWER Hacker', category:'league', league:'outlaw', rarity:'legendary', imgExt:'png',
+    id:'kira_outlaw', name:'Kira, Cipher Outlaw', title:'TOWER Hacker', category:'league', league:'outlaw', rarity:'legendary',
     desc:'+30% TOWER Coin/Token Drops & +20% Experimental Sequence Mod Weight.',
     pal:{ hair:'#c2410c', hairHi:'#fb923c', eyes:'#38bdf8', skin:'#fde8e0', outfit:'#18181b', accent:'#fbbf24', motif:'crown' },
     mods:{ outlawCoinBonus:0.30, outlawTokenBonus:0.30, outlawExpModBoost:0.20 },

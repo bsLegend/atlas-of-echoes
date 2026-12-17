@@ -19,8 +19,10 @@ import { showLootBanner, updateHUD } from '../hud';
 import { playPullAnimation, pullActive } from '../pullAnimation';
 
 export function getPetPortraitUrl(petId) {
-  const ext = PACTSPIRITS[petId]?.imgExt || 'webp';
-  return `assets/pets/${petId}.${ext}`;
+  const pet = PACTSPIRITS[petId];
+  // Legacy portraits have opaque backgrounds that would obscure the silhouette.
+  const version = pet?.rarity === 'legendary' ? '?v=2' : '';
+  return `assets/pets/${petId}.${pet?.imgExt || 'webp'}${version}`;
 }
 
 export function getPetFallbackDataUrl(petId) {

@@ -249,14 +249,14 @@ img[data-legendary] {
 
 .summon-hero {
   position: absolute; inset: 0; overflow: hidden;
-  background: radial-gradient(ellipse at 66% 40%, #fff8cc, #de9f48aa 31%, transparent 64%);
+  background: radial-gradient(ellipse at 50% 40%, #fff8cc, #de9f48aa 31%, transparent 64%);
 }
 .summon-hero.in-color {
   background: radial-gradient(ellipse at 66% 42%, var(--spirit), transparent 65%),
     linear-gradient(90deg, #070917ed, #0b0a23aa 40%, transparent);
 }
 .summon-figure {
-  position: absolute; width: min(60vw, 73vh); bottom: 0; left: 50%; transform: translateX(-50%);
+  position: absolute; width: min(60vw, 64.67vh); bottom: 0; left: 50%; transform: translateX(-50%);
   height: 97%; display: grid; align-items: end; justify-items: center;
   transition: left 460ms cubic-bezier(.15,.83,.3,1);
 }
@@ -269,7 +269,7 @@ img[data-legendary] {
   mask-composite: intersect;
 }
 .summon-halo {
-  position: absolute; top: 42%; width: 117%; aspect-ratio: 1; border-radius: 50%;
+  position: absolute; top: 42%; width: 130%; aspect-ratio: 1; border-radius: 50%;
   border: 1px solid #fff3bfac; outline: 1px solid #f3cf9380; outline-offset: 10px;
   background: repeating-conic-gradient(#fff8c6b3 0deg .18deg, transparent .3deg 15deg);
   animation: summon-orbit 84s linear infinite;

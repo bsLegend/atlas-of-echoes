@@ -28,6 +28,8 @@ import { initTreeInput } from './ui/modals/treeModal';
 
 import { initAtlasInput } from './ui/modals/atlasModal';
 
+import { initCodexInput } from './ui/modals/codexModal';
+
 
 
 export let lastTime = performance.now(), fpsFrames = 0, fpsTimer = 0;
@@ -51,6 +53,7 @@ export function boot() {
   initInput();
   initTreeInput();
   initAtlasInput();
+  initCodexInput();
   Engine3D.init();
   resizeCanvas();
   applyPrefs(loadPrefs());

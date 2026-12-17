@@ -4,7 +4,7 @@ import { UNIQUES } from '../../data/uniques';
 
 import { audio } from '../../render/audio';
 
-import { getItemIconHtml, makeItem } from '../../state/items';
+import { getDisplaySlotName, getItemIconHtml, isRingSlot, makeItem } from '../../state/items';
 
 import { saveGame } from '../../state/save';
 
@@ -29,7 +29,7 @@ export function rollShopStock(paid) {
     const r = (i === 5 && Math.random() < 0.45) ? 'unique' : i >= 3 ? 'rare' : 'magic';
     const item = makeItem(null, r, state.level, 0);
     if (item.rarity === 'unique' && item.utier === 0) {
-      const t2 = UNIQUES.find(u => u.utier >= 2 && u.slot === item.slot) || UNIQUES.find(u => u.utier === 3);
+      const t2 = UNIQUES.find(u => u.utier >= 2 && (u.slot === item.slot || (isRingSlot(u.slot) && isRingSlot(item.slot)))) || UNIQUES.find(u => u.utier === 3);
       if (t2) { item.name = t2.name; item.utier = t2.utier; item.fx = t2.fx; item.affix = t2.affix; }
     }
     const cost = r==='unique' ? { cur:'exalted', amt:3 } : r==='rare' ? { cur:'chaos', amt:2 } : { cur:'gold', amt:120 };
@@ -44,7 +44,7 @@ export function renderVendorModal() {
       <div class="flex items-center gap-2">
         ${getItemIconHtml(s.item, 'w-10 h-10')}
         <div class="min-w-0 flex-1">
-          <div class="text-[9px] uppercase text-slate-400">${s.item.slot} • iLvl ${s.item.ilvl}</div>
+          <div class="text-[9px] uppercase text-slate-400">${getDisplaySlotName(s.item.slot)} • iLvl ${s.item.ilvl}</div>
           <div class="font-bold text-xs truncate">${s.item.name}</div>
         </div>
       </div>
@@ -55,13 +55,16 @@ export function renderVendorModal() {
   document.getElementById('vendorSellGrid').innerHTML = state.inventory.length
     ? state.inventory.map((it, idx) => {
       const val = getSellValue(it);
-      return `<button data-action="sell-item" data-idx="${idx}" data-tip="item-inv" data-hint="Click to Sell" class="text-left bg-black/55 border rounded-lg p-2 text-xs rarity-${it.rarity} flex items-center gap-2">
-        ${getItemIconHtml(it, 'w-9 h-9')}
-        <div class="min-w-0 flex-1">
-          <div class="font-semibold truncate">${it.name}</div>
-          <div class="text-[10px] text-emerald-300 mt-0.5">Sell: ${val.label}</div>
-        </div>
-      </button>`;
+      return `<div data-tip="item-inv" data-idx="${idx}" data-hint="${it.locked ? 'Locked • Click 🔒 to Unlock' : 'Click to Sell • 🔒 to Lock'}" class="bg-black/55 border rounded-lg p-2 text-xs rarity-${it.rarity} ${it.locked ? 'ring-1 ring-amber-400/60 border-amber-400/75' : ''} flex items-center gap-2">
+        <button data-action="sell-item" data-idx="${idx}" class="flex items-center gap-2 flex-1 min-w-0 text-left">
+          ${getItemIconHtml(it, 'w-9 h-9')}
+          <div class="min-w-0 flex-1">
+            <div class="font-semibold truncate">${it.name}</div>
+            <div class="text-[10px] ${it.locked ? 'text-amber-300' : 'text-emerald-300'} mt-0.5">${it.locked ? '🔒 Locked' : 'Sell: ' + val.label}</div>
+          </div>
+        </button>
+        <button data-action="toggle-item-lock" data-idx="${idx}" data-stop="1" title="${it.locked ? 'Unlock item' : 'Lock item (protects from quick-sell)'}" class="arpg-btn rounded px-1.5 py-1 text-[10px] shrink-0 ${it.locked ? 'border-amber-400 text-amber-300 bg-amber-950/50' : 'text-slate-400'}">${it.locked ? '🔒' : '🔓'}</button>
+      </div>`;
     }).join('')
     : '<div class="col-span-full text-xs text-slate-500 italic py-6 text-center">No items in backpack.</div>';
 }
@@ -101,8 +104,16 @@ export function getSellValue(it) {
 
 export function sellItem(idx) {
   const it = state.inventory[idx]; if (!it) return;
+  if (it.locked) {
+    showLootBanner(`🔒 ${it.name} is locked! Unlock it first to sell.`, 'text-amber-300');
+    return;
+  }
   runtime.vaalConfirmPending = false;
   runtime.hinekoraSelectedOrb = null;
+  if (runtime.craftTarget?.loc === 'inv') {
+    runtime.craftTarget = null;
+    runtime.craftOpen = false;
+  }
   const v = getSellValue(it); state.currencies.gold += v.gold;
   if (v.amt > 0) state.currencies[v.cur] = (state.currencies[v.cur]||0) + v.amt;
   state.inventory.splice(idx, 1);
@@ -111,9 +122,53 @@ export function sellItem(idx) {
 
 export function bulkSell(mode) {
   let sold = 0;
-  for (let i=state.inventory.length-1; i>=0; i--) {
-    const r = state.inventory[i].rarity;
-    if ((mode==='magic'&&r==='magic') || (mode==='non-unique'&&r!=='unique')) { sellItem(i); sold++; }
+  let skippedLocked = 0;
+  let totalGold = 0;
+  const curTotals: Record<string, number> = {};
+  for (let i = state.inventory.length - 1; i >= 0; i--) {
+    const it = state.inventory[i];
+    if (!it) continue;
+    const r = it.rarity;
+    const matches = (mode === 'magic' && r === 'magic')
+      || (mode === 'rare' && r === 'rare')
+      || (mode === 'non-unique' && r !== 'unique')
+      || (mode === 'unique' && r === 'unique');
+    if (!matches) continue;
+    if (it.locked) {
+      skippedLocked++;
+      continue;
+    }
+    const v = getSellValue(it);
+    state.currencies.gold += v.gold;
+    totalGold += v.gold;
+    if (v.amt > 0) {
+      state.currencies[v.cur] = (state.currencies[v.cur] || 0) + v.amt;
+      curTotals[v.cur] = (curTotals[v.cur] || 0) + v.amt;
+    }
+    state.inventory.splice(i, 1);
+    sold++;
   }
-  if (sold > 0) showLootBanner(`Sold ${sold} items!`, 'text-emerald-300');
+  if (sold > 0) {
+    runtime.vaalConfirmPending = false;
+    runtime.hinekoraSelectedOrb = null;
+    if (runtime.craftTarget?.loc === 'inv') {
+      runtime.craftTarget = null;
+      runtime.craftOpen = false;
+    }
+    audio.playDrop(0);
+    hideTooltip();
+    updateHUD();
+    renderVendorModal();
+    saveGame();
+    const rewardParts = Object.entries(curTotals)
+      .map(([cid, amt]) => `+${amt} ${CURRENCIES[cid]?.icon || cid}`);
+    if (totalGold > 0) rewardParts.push(`+${totalGold} 🪙`);
+    const rewardSummary = rewardParts.join(' ');
+    const skipTxt = skippedLocked > 0 ? ` • ${skippedLocked} locked skipped` : '';
+    showLootBanner(`Sold ${sold} item${sold === 1 ? '' : 's'} (${rewardSummary})${skipTxt}`, 'text-emerald-300');
+  } else if (skippedLocked > 0) {
+    showLootBanner(`🔒 Skipped ${skippedLocked} locked item${skippedLocked === 1 ? '' : 's'} — unlock to quick-sell.`, 'text-amber-300');
+  } else {
+    showLootBanner('No matching items to sell.', 'text-slate-300');
+  }
 }

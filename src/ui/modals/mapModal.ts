@@ -1,3 +1,5 @@
+import { ATLAS_QUESTS } from '../../data/atlasTree';
+
 import { BIOMES } from '../../data/biomes';
 
 import { MAX_PLAYER_LEVEL } from '../../data/constants';
@@ -6,17 +8,99 @@ import { CURRENCIES } from '../../data/currencies';
 
 import { MAP_MOD_POOL, MAP_VAAL_IMPLICITS, computeMapTotals } from '../../data/mapMods';
 
+import { RARITY_ORDER_MAP } from '../../engine/leagues/shared';
+
 import { generateEndgameMap, getTargetMonsters } from '../../engine/mapGen';
+
+import { on } from '../../events';
 
 import { audio } from '../../render/audio';
 
-import { calcPoeXpMultiplier, getDeathXpLossPct, getEffectiveXpMonsterLevel, saveGame } from '../../state/save';
+import { calcPoeXpMultiplier, getDeathXpLossPct, getEffectiveXpMonsterLevel, reconcileAtlasPoints, saveGame } from '../../state/save';
 
-import { state } from '../../state/store';
+import { runtime, state } from '../../state/store';
 
 import { showLootBanner, updateHUD } from '../hud';
 
 import { closeModal } from './modalManager';
+
+on('atlas-quests-updated', () => {
+  if (runtime.modalOpen === 'map') renderMapAtlasQuests();
+});
+
+export function renderMapAtlasQuests() {
+  if (!state) return;
+  if (reconcileAtlasPoints(state) > 0) saveGame();
+  const listEl = document.getElementById('mapAtlasQuestsList');
+  const countEl = document.getElementById('mapAtlasQuestsCount');
+  if (!listEl) return;
+
+  const maxTier = Math.max(1, state.maxTierUnlocked || 1);
+  const doneSet = new Set(state.completedAtlasQuests || []);
+  const progObj = state.atlasQuestProgress || {};
+  const cm = state.craftedMap || { biomeId: 'crypt', tier: 1, rarity: 'normal', corrupted: false };
+  const cmRank = RARITY_ORDER_MAP[cm.rarity || 'normal'] ?? 0;
+
+  let nextLockedTier: number | null = null;
+  const availableUnfinished: Array<{ q: any; cur: number; matches: boolean }> = [];
+
+  ATLAS_QUESTS.forEach(q => {
+    if (doneSet.has(q.id)) return;
+    const cur = q.kind === 'all_biomes_t16'
+      ? (state.atlasT16Biomes?.length || 0)
+      : q.kind === 'total_maps'
+      ? Math.max(state.atlasMapsCompleted || 0, Math.floor(Number(progObj[q.id] || 0)))
+      : Math.floor(Number(progObj[q.id] || 0));
+    if (cur >= q.target) return;
+    const reqTier = q.kind === 'all_biomes_t16' ? 16 : (q.minTier || 1);
+    if (reqTier > maxTier) {
+      if (nextLockedTier === null || reqTier < nextLockedTier) nextLockedTier = reqTier;
+      return;
+    }
+    const matches = q.kind === 'all_biomes_t16'
+      ? ((cm.tier || 1) >= 16 && !(state.atlasT16Biomes || []).includes(cm.biomeId))
+      : q.kind === 'total_maps'
+      ? true
+      : ((cm.tier || 1) >= (q.minTier || 1)
+        && cmRank >= (RARITY_ORDER_MAP[q.minRarity || 'normal'] ?? 0)
+        && (!q.corrupted || !!cm.corrupted)
+        && (!q.biomeId || q.biomeId === cm.biomeId));
+    availableUnfinished.push({ q, cur, matches });
+  });
+
+  availableUnfinished.sort((a, b) => Number(b.matches) - Number(a.matches));
+
+  if (countEl) countEl.textContent = `${availableUnfinished.length} Active`;
+
+  if (!availableUnfinished.length) {
+    listEl.innerHTML = `<div class="rounded-lg bg-emerald-950/25 border border-emerald-500/35 p-3 text-center my-auto">
+      <div class="text-xs font-semibold text-emerald-300">All available Atlas quests completed!</div>
+      ${nextLockedTier ? `<div class="text-[10px] text-slate-400 mt-1">Unlock T${nextLockedTier} maps to reveal more quests.</div>` : ''}
+    </div>`;
+    return;
+  }
+
+  listEl.innerHTML = availableUnfinished.map(({ q, cur, matches }) => {
+    const pct = Math.min(100, Math.round((cur / Math.max(1, q.target)) * 100));
+    const qPts = q.pts || 1;
+    return `<div class="rounded-lg p-2 border ${matches ? 'bg-amber-950/35 border-amber-400/70' : 'bg-black/45 border-slate-700/80'}">
+      <div class="flex items-center justify-between gap-1.5 text-[10.5px]">
+        <span class="font-bold text-amber-200 truncate">${q.title}</span>
+        <div class="flex items-center gap-1 shrink-0">
+          ${matches ? '<span class="px-1 py-0.5 rounded bg-emerald-950/80 border border-emerald-400/60 text-emerald-300 text-[9px] font-bold">✓ Ready</span>' : ''}
+          <span class="font-mono text-[9.5px] text-amber-300">+${qPts} Pt${qPts > 1 ? 's' : ''}</span>
+        </div>
+      </div>
+      <div class="text-[10px] text-slate-300/90 mt-0.5 leading-snug">${q.desc}</div>
+      <div class="flex items-center gap-2 mt-1">
+        <div class="flex-1 h-1.5 rounded-full bg-slate-900 overflow-hidden">
+          <div class="h-full ${matches ? 'bg-emerald-400' : 'bg-amber-400'} transition-all" style="width:${pct}%"></div>
+        </div>
+        <span class="text-[9.5px] font-mono text-slate-300 shrink-0">${cur}/${q.target}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
 
 
 
@@ -74,6 +158,7 @@ export function renderMapModal() {
     btn.textContent = `${label} (${cnt})`;
     btn.disabled = cm.corrupted || cnt < 1 || (orb === 'exalted' && cm.mods.length >= 6);
   });
+  renderMapAtlasQuests();
 }
 
 export function craftMap(orb) {

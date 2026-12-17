@@ -6,6 +6,8 @@ import { discardAtlasChanges, hasUnsavedAtlasChanges, openAtlasModal } from './a
 
 import { renderClassModal } from './classModal';
 
+import { renderCodexModal } from './codexModal';
+
 import { renderDeathModal } from './deathModal';
 
 import { renderExpeditionModal } from './expeditionModal';
@@ -55,6 +57,7 @@ export function openModal(id) {
   if (id === 'gacha') renderGachaModal();
   if (id === 'death') renderDeathModal();
   if (id === 'stats') renderStatsModal();
+  if (id === 'codex') renderCodexModal();
 }
 
 export function closeModal() {

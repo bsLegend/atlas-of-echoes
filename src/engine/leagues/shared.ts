@@ -20,6 +20,8 @@ import { getPetBonuses } from '../pactspirits';
 
 import { spawnFloater } from '../update';
 
+import { emit } from '../../events';
+
 import { audio } from '../../render/audio';
 
 import { makeItem } from '../../state/items';
@@ -173,6 +175,7 @@ export function recordAtlasMapCompletion({ tier = 1, biomeId = 'crypt', rarity =
     reconcileAtlasPoints(state);
   }
   if (typeof saveGame === 'function') saveGame();
+  emit('atlas-quests-updated');
   return ptsGainedTotal;
 }
 

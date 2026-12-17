@@ -71,6 +71,7 @@ export function cloneDroppedItem(it) {
       : v);
   const copy = cloneVal(it);
   copy.uid = nextItemUid('i');
+  copy.locked = false;
   return copy;
 }
 

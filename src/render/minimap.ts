@@ -169,6 +169,10 @@ export function renderMinimap() {
     (runtime.leagues.legions || []).forEach(l => { if (l.state!=='done') drawMarker(l.x, l.y, '#f59e0b'); });
     (runtime.leagues.expeditions || []).forEach(ex => { if (ex.state!=='done') drawMarker(ex.x, ex.y, '#38bdf8'); });
     (runtime.leagues.afterlights || []).forEach(al => { if (al.state!=='done') drawMarker(al.curX??al.x, al.curY??al.y, '#2dd4bf'); });
+    (runtime.leagues.outlaws || []).forEach(cv => {
+      if (cv.state!=='done') drawMarker(cv.curX??cv.x, cv.curY??cv.y, '#fbbf24');
+      (cv.chests || []).forEach(ch => { if (!ch.opened) drawMarker(ch.x, ch.y, '#f59e0b'); });
+    });
   }
   if (runtime.mode === 'map') {
     (runtime.shrines || []).forEach(sh => {
@@ -191,6 +195,14 @@ export function renderMinimap() {
       const mx = toMx(pt.x), my = toMy(pt.y);
       if (!inBounds(mx, my)) return;
       miniCtx.fillStyle = '#22d3ee';
+      miniCtx.fillRect(mx-2.5, my-2.5, 5, 5);
+    });
+  }
+  if (runtime.inOutlawVault && runtime.outlawVaultState) {
+    [runtime.outlawVaultState.entrancePortal, runtime.outlawVaultState.exitPortal].filter(Boolean).forEach(pt => {
+      const mx = toMx(pt.x), my = toMy(pt.y);
+      if (!inBounds(mx, my)) return;
+      miniCtx.fillStyle = '#fbbf24';
       miniCtx.fillRect(mx-2.5, my-2.5, 5, 5);
     });
   }
@@ -286,6 +298,10 @@ export function renderTabOverlay() {
     (runtime.leagues.legions || []).forEach(l => { if (l.state!=='done') ctx.fillText('⚔️', ox+(l.x/TILE_SIZE)*sc, oy+(l.y/TILE_SIZE)*sc+4); });
     (runtime.leagues.expeditions || []).forEach(ex => { if (ex.state!=='done') ctx.fillText('💣', ox+(ex.x/TILE_SIZE)*sc, oy+(ex.y/TILE_SIZE)*sc+4); });
     (runtime.leagues.afterlights || []).forEach(al => { if (al.state!=='done') ctx.fillText('🕯️', ox+((al.curX??al.x)/TILE_SIZE)*sc, oy+((al.curY??al.y)/TILE_SIZE)*sc+4); });
+    (runtime.leagues.outlaws || []).forEach(cv => {
+      if (cv.state!=='done') ctx.fillText('🪙', ox+((cv.curX??cv.x)/TILE_SIZE)*sc, oy+((cv.curY??cv.y)/TILE_SIZE)*sc+4);
+      (cv.chests || []).forEach(ch => { if (!ch.opened) ctx.fillText('💼', ox+(ch.x/TILE_SIZE)*sc, oy+(ch.y/TILE_SIZE)*sc+4); });
+    });
   }
   if (runtime.mode === 'map') {
     ctx.font = 'bold 12px Inter'; ctx.textAlign = 'center';
@@ -305,6 +321,12 @@ export function renderTabOverlay() {
     ctx.font = '13px Inter'; ctx.textAlign = 'center';
     [runtime.depthsState.entrancePortal, runtime.depthsState.exitPortal].filter(Boolean).forEach(pt => {
       ctx.fillText('🌀', ox+(pt.x/TILE_SIZE)*sc, oy+(pt.y/TILE_SIZE)*sc+4);
+    });
+  }
+  if (runtime.inOutlawVault && runtime.outlawVaultState) {
+    ctx.font = '13px Inter'; ctx.textAlign = 'center';
+    [runtime.outlawVaultState.entrancePortal, runtime.outlawVaultState.exitPortal].filter(Boolean).forEach(pt => {
+      ctx.fillText('🏦', ox+(pt.x/TILE_SIZE)*sc, oy+(pt.y/TILE_SIZE)*sc+4);
     });
   }
   // Crisp non-rotating player diamond + crosshair reticle at screen anchor (keeps overlay strictly world North-up)

@@ -22,7 +22,15 @@ export const CURRENCIES = {
   hinekora:         { id:'hinekora',         name:"Hinekora's Lock",         icon:'🔮', color:'#e879f9', beam:'#c026d3', tier:5 },
   mirror:           { id:'mirror',           name:'Mirror of Kalandra',      icon:'🪞', color:'#e0f2fe', beam:'#38bdf8', tier:5 },
   jeweller_perfect: { id:'jeweller_perfect', name:"Perfect Jeweller's Orb",  icon:'💎', color:'#fef08a', beam:'#facc15', tier:5 },
-  coc_gem:          { id:'coc_gem',          name:'Cast on Crit Support',    icon:'⚡', color:'#fb7185', beam:'#f43f5e', tier:5 }
+  coc_gem:          { id:'coc_gem',          name:'Cast on Crit Support',    icon:'⚡', color:'#fb7185', beam:'#f43f5e', tier:5 },
+  tower_coin:       { id:'tower_coin',       name:'TOWER Coin',              icon:'🪙', color:'#fbbf24', beam:'#f59e0b', tier:3, desc:'Contraband scrip seized from TOWER Co. Convoys. Spend at the Black Market Fixer to trigger Hot Streak Overclocks.' },
+  tower_token:      { id:'tower_token',      name:'TOWER Token',             icon:'🎫', color:'#f59e0b', beam:'#d97706', tier:3, desc:'Syndicate calibration token used to roll Base Sequences onto Weapons and Offhands at the Fixer R&D Bench.' },
+  vault_keycard:    { id:'vault_keycard',    name:'Vault Keycard',           icon:'🪪', color:'#38bdf8', beam:'#0284c7', tier:4, desc:'Encrypted TOWER Co. Keycard unlocking entry into the 5-Chamber Central Vault subrealm.' },
+  base_mod:         { id:'base_mod',         name:'Base Mod Chip',           icon:'💾', color:'#94a3b8', beam:'#64748b', tier:2, desc:'Standard Sequence R&D module. Installs a random Base Sequence onto a Weapon or Offhand.' },
+  exp_mod_warlock:  { id:'exp_mod_warlock',  name:'Warlock R&D Mod',         icon:'🔮', color:'#c084fc', beam:'#a855f7', tier:4, desc:'Experimental Syndicate Sequence (Warlock). Rolls Spell, Elemental, DoT, or Arcane Surge Sequences on a Weapon or Offhand.' },
+  exp_mod_vanguard: { id:'exp_mod_vanguard', name:'Vanguard R&D Mod',        icon:'⚔️', color:'#f87171', beam:'#ef4444', tier:4, desc:'Experimental Syndicate Sequence (Vanguard). Rolls Physical, Melee AoE, Explode, or Culling Sequences on a Weapon or Offhand.' },
+  exp_mod_sniper:   { id:'exp_mod_sniper',   name:'Sniper R&D Mod',          icon:'🎯', color:'#4ade80', beam:'#22c55e', tier:4, desc:'Experimental Syndicate Sequence (Sniper). Rolls Attack, Crit, Double Damage, or Projectile Sequences on a Weapon or Offhand.' },
+  exp_mod_tank:     { id:'exp_mod_tank',     name:'Tank R&D Mod',            icon:'🛡️', color:'#60a5fa', beam:'#3b82f6', tier:4, desc:'Experimental Syndicate Sequence (Tank). Rolls Aura Effect, Max-Res, Regen, or Recoup Sequences on a Weapon or Offhand.' }
 };
 
 export const DIVINE_DROP_WEIGHT = 0.28;

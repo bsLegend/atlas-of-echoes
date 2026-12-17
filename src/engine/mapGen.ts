@@ -16,6 +16,8 @@ import { createAfterlightProcession } from './leagues/afterlight';
 
 import { createExpeditionSite } from './leagues/expedition';
 
+import { createOutlawConvoy } from './leagues/outlaw';
+
 import { getLeagueBonuses } from './leagues/shared';
 
 import { Engine3D } from '../render/engine3d';
@@ -63,6 +65,7 @@ export function enterHideout() {
     { type:'vendor',        x:cx-220, y:cy-25,  label:'Vendor Shop [V]' },
     { type:'well_of_souls',   x:cx-220, y:cy+120, label:'Well of Souls [Desecrate]' },
     { type:'expedition_camp', x:cx+220, y:cy+120, label:'Kalguuran Camp [X]' },
+    { type:'outlaw_fixer',    x:cx+220, y:cy+205, label:'Black Market Fixer [O]' },
     { type:'dummy',           x:cx+220, y:cy-25,  label:'Target Dummy', hitShake:0 },
     { type:'brazier',    x:cx-125, y:cy-155, seed:11, color:'#f59e0b' },
     { type:'brazier',    x:cx+125, y:cy-155, seed:23, color:'#f59e0b' },
@@ -85,11 +88,15 @@ export function enterHideout() {
   document.getElementById('targetBarWrap').classList.add('hidden');
   const lpill = document.getElementById('leagueHudPill');
   if (lpill) lpill.classList.add('hidden');
-  runtime.leagues = { breaches:[], abysses:[], rituals:[], legions:[], expeditions:[], afterlights:[] };
+  runtime.leagues = { breaches:[], abysses:[], rituals:[], legions:[], expeditions:[], afterlights:[], outlaws:[] };
   runtime.ritual = { tribute:0, completed:0, activeAltarId:null, offerings:[], rerolls:0, freeRerolls:0 };
   runtime.inAbyssDepths = false;
   runtime.savedParentMap = null;
   runtime.depthsState = null;
+  runtime.inOutlawVault = false;
+  runtime.outlawVaultState = null;
+  runtime.outlawPendingConvoyId = null;
+  runtime.outlawPendingChoices = null;
   runtime.mapCorrupted = false;
   runtime.mapVaalImplicit = null;
   runtime.mapRarity = 'normal';
@@ -131,6 +138,10 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
   runtime.inAbyssDepths = false;
   runtime.savedParentMap = null;
   runtime.depthsState = null;
+  runtime.inOutlawVault = false;
+  runtime.outlawVaultState = null;
+  runtime.outlawPendingConvoyId = null;
+  runtime.outlawPendingChoices = null;
   runtime.mode = 'map';
   runtime.biome = biome;
   runtime.mapTier = tier;
@@ -360,7 +371,7 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
     });
   }
   runtime.mapBlessedPets = []; // Standard Drop Pets are always active passively without map popup
-  runtime.leagues = { breaches:[], abysses:[], rituals:[], legions:[], expeditions:[], afterlights:[] };
+  runtime.leagues = { breaches:[], abysses:[], rituals:[], legions:[], expeditions:[], afterlights:[], outlaws:[] };
   runtime.ritual = { tribute:0, completed:0, activeAltarId:null, offerings:[], rerolls:0, freeRerolls:lb.ritualFreeRerolls, blessedPets:[] };
 
   const roomPool = rooms.slice(1).filter(r => r !== bossRoom).sort(() => Math.random() - 0.5);
@@ -502,6 +513,17 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
     if (!isWalkable(alX, alY)) continue;
     if (typeof createAfterlightProcession === 'function') {
       runtime.leagues.afterlights.push(createAfterlightProcession(i + 1, alX, alY, lb));
+    }
+  }
+
+  const extraConvoyProc = (lb.extraOutlawConvoys || 0) + (Math.random() < (lb.extraOutlawConvoyChance || 0) ? 1 : 0);
+  const outlawCount = rollMechanicCount(lb.outlawChance, extraConvoyProc, 1);
+  for (let i = 0; i < outlawCount; i++) {
+    const rm = takeRoom();
+    const olX = rm.cx * TILE_SIZE + 32, olY = rm.cy * TILE_SIZE + 32;
+    if (!isWalkable(olX, olY)) continue;
+    if (typeof createOutlawConvoy === 'function') {
+      runtime.leagues.outlaws.push(createOutlawConvoy(i + 1, olX, olY, lb));
     }
   }
   runtime.totalMapMobs = runtime.enemies.length;

@@ -14,6 +14,8 @@ import { dropAfterlightBaseCurrency } from './afterlight';
 
 import { dropLegionReward } from './legion';
 
+import { onOutlawEnemyKilled } from './outlaw';
+
 import { cloneDroppedItem, dropLootAt } from '../loot';
 
 import { computeMobBaseHp } from '../mapGen';
@@ -60,7 +62,11 @@ export function getLeagueBonuses(activePetIds: any = null, overrideAtlasNodes: s
     afterlightRolls:0, afterlightTierBoost:0, extraAfterlights:0,
     afterlightBoss:false, afterlightTrueForm:0, afterlightReliquaryUpgrade:false, afterlightDoubleGolden:false,
     shrineDurationPct:0, shrineEffectPct:0, extraShrines:0, shrineBonusChance:0,
-    strongboxIiq:0, strongboxRareChance:0, extraStrongboxes:0, strongboxRareFloor:false, strongboxReopenChance:0
+    strongboxIiq:0, strongboxRareChance:0, extraStrongboxes:0, strongboxRareFloor:false, strongboxReopenChance:0,
+    outlawChance:0, outlawCoinBonus:0, outlawTokenBonus:0, outlawIiq:0, outlawIir:0, outlawExtraChests:0,
+    outlawPack:0, outlawExpModBoost:0, outlawTimerBonus:0, outlawExtraEnforcers:0, outlawKeycardBoost:0,
+    extraOutlawConvoyChance:0, extraOutlawConvoys:0, outlawSeqHighRoll:0, outlawHotStreakChance:0,
+    outlawTierBoost:0, outlawVaultLoot:0
   };
   const alloc = Array.isArray(overrideAtlasNodes) ? overrideAtlasNodes : getActiveAtlasNodes(state);
   alloc.forEach(nid => {
@@ -437,4 +443,5 @@ export function onLeagueEnemyKilled(e) {
     showLootBanner('🌀 RETURN PORTAL OPENED! Press [F] or [T] to Return to Map!', 'text-cyan-300');
     saveGame();
   }
+  if (e.isOutlaw) onOutlawEnemyKilled(e);
 }

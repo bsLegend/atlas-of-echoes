@@ -161,12 +161,21 @@ export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
 
   const implicitsHtml = (Array.isArray(it.implicits) && it.implicits.length)
     ? (it.implicits.map(imp => {
-        const meta = STAT_META[imp.stat] || { label: imp.stat.toUpperCase(), unit: '' };
+        const meta = STAT_META[imp.stat] || { label: imp.label || imp.stat.toUpperCase(), unit: imp.unit || '' };
+        const unit = imp.unit !== undefined ? imp.unit : (meta.unit || '');
+        const label = imp.label || meta.label;
         const sign = imp.val > 0 ? '+' : '';
         const rangeTag = imp.min !== undefined && imp.max !== undefined && imp.min !== imp.max
-          ? `<span class="text-[9px] font-mono text-slate-400">(${imp.min}–${imp.max})</span>` : '';
+          ? `<span class="text-[9px] font-mono text-slate-400">(${imp.min}–${imp.max}${unit})</span>` : '';
+        if (imp.sequence) {
+          const seqTier = imp.tier ? `SEQ • ${String(imp.tier).toUpperCase()}` : 'SEQUENCE';
+          return `<div class="flex items-center justify-between gap-2 text-amber-300 font-semibold">
+            <span>⚡ ${sign}${imp.val}${unit} ${label}</span>
+            <span class="shrink-0 flex items-center gap-1">${rangeTag}<span class="text-[9px] font-mono px-1 rounded bg-amber-950/90 border border-amber-400/70 text-amber-200">${seqTier}</span></span>
+          </div>`;
+        }
         return `<div class="flex items-center justify-between gap-2 text-red-300 font-semibold">
-          <span>${sign}${imp.val}${meta.unit} ${meta.label}</span>${rangeTag}
+          <span>${sign}${imp.val}${unit} ${label}</span>${rangeTag}
         </div>`;
       }).join('') + '<div class="poe-divider"></div>')
     : '';
@@ -377,7 +386,8 @@ export function computeSkillMetrics(skillId, customSupps = null) {
   const maxSock = getSkillSockets(skillId);
   const supps = (customSupps || state.skillSupports[skillId] || []).slice(0, maxSock).filter(Boolean);
   const rawLvl = state.unlockedSkills[skillId] || 1;
-  const skLvl = rawLvl + st.skillLvl;
+  const isSpellTip = !!(sk.kind === 'spell' || sk.isSpell || sk.tags?.includes('spell'));
+  const skLvl = rawLvl + st.skillLvl + (isSpellTip ? (st.seqSpellLvl || 0) : (st.seqAttackLvl || 0));
   const manaCost = Math.max(0, Math.round((sk.mana + st.manaCost) * (supps.includes('inspiration') ? 0.70 : 1)));
   const effectiveCd = Math.max(0.05, (sk.cd / st.spdMult) * (supps.includes('echo') ? 0.75 : 1));
   const castsPerSec = 1 / effectiveCd;

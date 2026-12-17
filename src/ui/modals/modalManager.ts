@@ -18,6 +18,8 @@ import { renderInvModal } from './invModal';
 
 import { renderMapModal } from './mapModal';
 
+import { renderOutlawBountyModal, renderOutlawModal } from './outlawModal';
+
 import { renderRitualModal } from './ritualModal';
 
 import { closeGemSelectMenu, renderSkillsModal } from './skillsModal';
@@ -60,6 +62,8 @@ export function openModal(id) {
   if (id === 'death') renderDeathModal();
   if (id === 'stats') renderStatsModal();
   if (id === 'codex') renderCodexModal();
+  if (id === 'outlaw') renderOutlawModal();
+  if (id === 'outlaw_bounty') renderOutlawBountyModal();
 }
 
 export function closeModal() {

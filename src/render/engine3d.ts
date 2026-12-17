@@ -4,7 +4,7 @@ import { TILE_SIZE } from '../data/constants';
 
 import { CURRENCIES } from '../data/currencies';
 
-import { ABYSS_CHEST_TYPES, AFTERLIGHT_COFFIN_TYPES, EXPEDITION_CHEST_TIERS } from '../data/leagues';
+import { ABYSS_CHEST_TYPES, AFTERLIGHT_COFFIN_TYPES, EXPEDITION_CHEST_TIERS, OUTLAW_CHEST_TYPES } from '../data/leagues';
 
 import { SHRINES, SHRINE_AURA_RADIUS, STRONGBOX_RARITY_META, STRONGBOX_TYPES } from '../data/mapEvents';
 
@@ -477,6 +477,16 @@ export const Engine3D = {
         const lantern = new THREE.Mesh(new THREE.OctahedronGeometry(8, 0), new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#0ea5e9', emissiveIntensity: 1.1 }));
         lantern.position.set(12, 28, 0); grp.add(lantern);
         this.propObjs.push({ pr, grp, spin: lantern });
+      } else if (pr.type === 'outlaw_fixer') {
+        const desk = new THREE.Mesh(new THREE.BoxGeometry(46, 18, 28), new THREE.MeshStandardMaterial({ color: '#18181b', roughness: 0.5 }));
+        desk.position.y = 9; desk.castShadow = true; grp.add(desk);
+        const term = new THREE.Mesh(new THREE.OctahedronGeometry(9, 0), new THREE.MeshStandardMaterial({ color: '#fbbf24', emissive: '#d97706', emissiveIntensity: 1.15 }));
+        term.position.set(0, 28, 0); grp.add(term);
+        this.propObjs.push({ pr, grp, spin: term });
+      } else if (pr.type === 'vault_chest') {
+        const box = new THREE.Mesh(new THREE.BoxGeometry(24, 16, 18), new THREE.MeshStandardMaterial({ color: '#fbbf24', emissive: '#b45309', emissiveIntensity: 0.45, metalness: 0.7, roughness: 0.3 }));
+        box.position.y = 8; box.castShadow = true; grp.add(box);
+        this.propObjs.push({ pr, grp, box });
       } else if (pr.type === 'abyss_chest') {
         const box = new THREE.Mesh(new THREE.BoxGeometry(24, 16, 18), new THREE.MeshStandardMaterial({ color: '#14532d', emissive: '#166534', emissiveIntensity: 0.45, metalness: 0.55, roughness: 0.35 }));
         box.position.y = 8; box.castShadow = true; grp.add(box);
@@ -806,7 +816,7 @@ export const Engine3D = {
       if (po.spin) po.spin.rotation.y = t * 1.8;
       if (po.spin2) po.spin2.rotation.z = -t * 2.4;
       if (po.pr.type === 'shrine' && po.crystal) po.crystal.visible = !po.pr.used;
-      if ((po.pr.type === 'chest' || po.pr.type === 'abyss_chest') && po.box) po.box.scale.y = po.pr.opened ? 0.55 : 1.0;
+      if ((po.pr.type === 'chest' || po.pr.type === 'abyss_chest' || po.pr.type === 'vault_chest') && po.box) po.box.scale.y = po.pr.opened ? 0.55 : 1.0;
     });
     this.shrineObjs.forEach(so => {
       if (so.crystal) {
@@ -1362,6 +1372,65 @@ export const Engine3D = {
           rBeam.position.set(rx, 58, ry);
           rBeam.material.color.set(cMeta.color);
         }
+      });
+
+      // OUTLAW: Carjack Convoy Route, Wagon Beacon & Bounty Chests
+      (runtime.leagues.outlaws || []).forEach(cv => {
+        if (Math.hypot((cv.curX ?? cv.x) - p.x, (cv.curY ?? cv.y) - p.y) > 1350) return;
+        if (cv.pts && cv.pts.length > 1 && cv.state !== 'done') {
+          for (let k = 0; k < cv.pts.length - 1; k++) {
+            const p0 = cv.pts[k], p1 = cv.pts[k + 1];
+            placeBeam3D(p0.x, p0.y, p1.x, p1.y, 4, 2.2, '#fbbf24', cv.state === 'escort' ? 0.58 : 0.32);
+          }
+        }
+        if (cv.state === 'dormant' || cv.state === 'escort' || cv.state === 'finale') {
+          const cx = cv.state === 'dormant' ? cv.x : cv.curX;
+          const cy = cv.state === 'dormant' ? cv.y : cv.curY;
+          const col = cv.state === 'dormant' ? '#fbbf24' : '#f59e0b';
+          placeDisc(cx, 2.1, cy, 34, '#78350f', 0.42);
+          placeRing(cx, 2.6, cy, 38, col, 0.92);
+          const wag = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(unitBoxGeo, new THREE.MeshBasicMaterial({ color: col })));
+          wag.geometry = unitBoxGeo;
+          wag.rotation.set(0, t * 0.6, 0);
+          wag.scale.set(28, 16, 18);
+          wag.position.set(cx, 12, cy);
+          wag.material.color.set(col);
+          const lBeam = this._ensurePoolMesh(this.beamMeshes, bCursor++, () => new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.42, side: THREE.DoubleSide })));
+          lBeam.scale.set(1.0, 125, 1.0);
+          lBeam.position.set(cx, 62, cy);
+          lBeam.material.color.set(col);
+        }
+        (cv.chests || []).forEach(ch => {
+          if (ch.opened) return;
+          const cm = OUTLAW_CHEST_TYPES[ch.chestType] || OUTLAW_CHEST_TYPES.bounty_small;
+          placeDisc(ch.x, 2.1, ch.y, 26, cm.color, 0.38);
+          placeRing(ch.x, 2.6, ch.y, 30, cm.color, 0.92);
+          const bMesh = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(unitBoxGeo, new THREE.MeshBasicMaterial({ color: cm.color })));
+          bMesh.geometry = unitBoxGeo;
+          bMesh.rotation.set(0, 0.3, 0);
+          bMesh.scale.set(20, 15, 15);
+          bMesh.position.set(ch.x, 8.5, ch.y);
+          bMesh.material.color.set(cm.color);
+        });
+      });
+    }
+
+    if (runtime.inOutlawVault && runtime.outlawVaultState) {
+      [runtime.outlawVaultState.entrancePortal, runtime.outlawVaultState.exitPortal].filter(Boolean).forEach(pt => {
+        if (Math.hypot(pt.x - p.x, pt.y - p.y) > cullR + 150) return;
+        const pulse = 1 + Math.sin(t * 4.8) * 0.12;
+        placeDisc(pt.x, 2.2, pt.y, 42 * pulse, '#b45309', 0.48);
+        placeRing(pt.x, 2.8, pt.y, 46 * pulse, '#fbbf24', 0.96);
+        const crM = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(crystalGeo, new THREE.MeshBasicMaterial({ color: '#fbbf24' })));
+        crM.geometry = crystalGeo;
+        crM.rotation.set(0, -t * 2.2, 0);
+        crM.scale.set(1.2, 2.0, 1.2);
+        crM.position.set(pt.x, 30 + Math.sin(t * 3.5) * 4, pt.y);
+        crM.material.color.set('#fde047');
+        const pBeam = this._ensurePoolMesh(this.beamMeshes, bCursor++, () => new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: '#fbbf24', transparent: true, opacity: 0.52, side: THREE.DoubleSide })));
+        pBeam.scale.set(1.4, 175, 1.4);
+        pBeam.position.set(pt.x, 87, pt.y);
+        pBeam.material.color.set('#fbbf24');
       });
     }
 

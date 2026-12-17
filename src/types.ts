@@ -14,6 +14,8 @@ export interface ItemMod {
   desecrated?: boolean;
   unrevealed?: boolean;
   abyssal?: boolean;
+  sequence?: boolean;
+  unit?: string;
   [key: string]: any;
 }
 
@@ -313,6 +315,10 @@ export interface Enemy {
   prideTime?: number;
   strongboxId?: string;
   shrineBuffId?: string | null;
+  isOutlaw?: boolean;
+  outlawId?: string;
+  outlawRole?: 'courier' | 'enforcer' | 'boss' | 'vault_guard' | 'vault_boss' | 'wagon';
+  outlawVaultRoom?: number;
   [key: string]: any;
 }
 
@@ -403,6 +409,11 @@ export interface SaveState {
   leagueProgress: Record<string, number>;
   leagueStats: Record<string, number>;
   completedLeagueQuests: string[];
+  outlaw?: {
+    maxVaultTier: number;
+    hotStreakActive?: { itemUid?: string; tier?: number; type?: 'gear' | 'currency'; odds?: number } | null;
+    [key: string]: any;
+  };
   petsOwned: Record<string, any>;
   pactspiritLoadouts: PactspiritLoadout[];
   activePactspiritLoadout: number;
@@ -512,5 +523,14 @@ export interface RuntimeState {
   strongboxes?: StrongboxEntity[];
   pendingEchoCasts?: PendingEchoCast[];
   hoveredStrongboxId?: string | null;
+  outlawConvoys?: any[];
+  outlawChests?: any[];
+  outlawActiveBountyId?: string | null;
+  outlawPendingConvoyId?: string | null;
+  outlawPendingChoices?: any[] | null;
+  inOutlawVault?: boolean;
+  outlawVaultState?: any;
+  outlawHotStreak?: any;
+  outlawTargetItemUid?: string | null;
   [key: string]: any;
 }

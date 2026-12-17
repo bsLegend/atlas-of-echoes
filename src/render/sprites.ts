@@ -772,6 +772,24 @@ export const SpriteBank = (() => {
       paintShadedPoly(g, [[-20,-4],[20,-4],[18,16],[-18,16]], '#0f172a', col, 1.7);
       paintShadedPoly(g, [[-20,-4],[-14,-16],[14,-16],[20,-4]], '#1e293b', '#fde047', 1.6);
       g.fillStyle = col; g.beginPath(); g.arc(0, -4, 4.5, 0, Math.PI*2); g.fill();
+    } else if (type === 'outlaw_fixer') {
+      // Black Market Fixer workbench + golden holo-terminal
+      paintShadedPoly(g, [[-34,4],[34,4],[38,24],[-38,24]], '#27272a', '#fbbf24', 1.7);
+      paintShadedPoly(g, [[-28,-16],[28,-16],[32,4],[-32,4]], '#18181b', '#f59e0b', 1.6);
+      const lg = g.createRadialGradient(0, -24, 2, 0, -24, 17);
+      lg.addColorStop(0, '#fef9c3'); lg.addColorStop(0.55, '#fbbf24'); lg.addColorStop(1, 'rgba(251,191,36,0)');
+      g.fillStyle = lg; g.beginPath(); g.arc(0, -24, 17, 0, Math.PI*2); g.fill();
+      paintShadedPoly(g, [[-8,-32],[8,-32],[6,-16],[-6,-16]], '#f59e0b', '#090b10', 1.4);
+    } else if (type === 'outlaw_wagon') {
+      const col = variant || '#fbbf24';
+      paintShadedPoly(g, [[-28,-16],[28,-16],[32,8],[24,20],[-24,20],[-32,8]], '#18181b', col, 1.8);
+      paintShadedPoly(g, [[-18,-10],[18,-10],[20,4],[-20,4]], '#27272a', '#38bdf8', 1.3);
+      g.fillStyle = col; g.beginPath(); g.arc(-18, 18, 6, 0, Math.PI*2); g.arc(18, 18, 6, 0, Math.PI*2); g.fill();
+    } else if (type === 'outlaw_chest') {
+      const col = variant || '#fbbf24';
+      paintShadedPoly(g, [[-19,-2],[19,-2],[17,16],[-17,16]], '#18181b', col, 1.7);
+      paintShadedPoly(g, [[-19,-2],[-14,-15],[14,-15],[19,-2]], '#27272a', '#fde047', 1.5);
+      g.fillStyle = col; g.beginPath(); g.arc(0, -2, 4.5, 0, Math.PI*2); g.fill();
     }
 
     props.set(key, c);

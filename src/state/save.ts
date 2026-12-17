@@ -318,7 +318,8 @@ export function migrateSave(p) {
     gold: 0, transmute: 0, alchemy: 0, scouring: 0, chaos: 0, exalted: 0, divine: 0, vaal: 0,
     fracturing: 0, hinekora: 0, mirror: 0,
     uncut_gem: 1, jeweller_lesser: 1, jeweller_greater: 0, jeweller_perfect: 0,
-    breach_splinter: 0, abyss_eye: 0, abyss_bone: 0, ancient_bone: 0, abyss_omen: 0, legion_splinter: 0, expedition_artifact: 0, expedition_coin: 0, coc_gem: 0
+    breach_splinter: 0, abyss_eye: 0, abyss_bone: 0, ancient_bone: 0, abyss_omen: 0, legion_splinter: 0, expedition_artifact: 0, expedition_coin: 0, coc_gem: 0,
+    tower_coin: 0, tower_token: 0, vault_keycard: 0, base_mod: 0, exp_mod_warlock: 0, exp_mod_vanguard: 0, exp_mod_sniper: 0, exp_mod_tank: 0
   };
   p.currencies = { ...curDef, ...(p.currencies || {}) };
   let existingCoC = 0;
@@ -334,8 +335,10 @@ export function migrateSave(p) {
   if (!p.dashLevels) p.dashLevels = { flame_dash: 1, leap_slam: 1, blink_arrow: 1, flicker: 1, phase_dash: 1 };
   if (!p.unlockedAuras) p.unlockedAuras = { [cls.starterAura]: 1 };
   if (!p.activeAuras) p.activeAuras = [cls.starterAura];
-  p.leagueProgress = { breach: 0, abyss: 0, ritual: 0, legion: 0, expedition: 0, afterlight: 0, ...(p.leagueProgress || {}) };
+  p.leagueProgress = { breach: 0, abyss: 0, ritual: 0, legion: 0, expedition: 0, afterlight: 0, outlaw: 0, ...(p.leagueProgress || {}) };
   p.leagueStats = { ...createDefaultLeagueStats(), ...(p.leagueStats || {}) };
+  if (!p.outlaw || typeof p.outlaw !== 'object') p.outlaw = { maxVaultTier: 1, hotStreakActive: null };
+  if (p.outlaw.maxVaultTier === undefined) p.outlaw.maxVaultTier = 1;
   if (!Array.isArray(p.completedLeagueQuests)) p.completedLeagueQuests = [];
   reconcileAtlasPoints(p);
   if (!Array.isArray(p.expeditionShop)) p.expeditionShop = [];

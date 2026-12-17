@@ -85,3 +85,118 @@ export const LEGION_REWARDS = {
   splinter: { id:'splinter', icon:'⚔️', label:'Splinter', color:'#f59e0b' },
   armor:    { id:'armor',    icon:'🛡️', label:'Rare Gear',color:'#e2e8f0' }
 };
+
+// === OUTLAW LEAGUE DATA ===
+export const EXP_MOD_IDS = ['exp_mod_warlock', 'exp_mod_vanguard', 'exp_mod_sniper', 'exp_mod_tank'] as const;
+
+export const OUTLAW_RAID_EFFECTS = [
+  {
+    id:'loot_overcharge', name:'Loot Overcharge', icon:'💰', color:'#fbbf24',
+    desc:'Convoy Cargo IIQ +80%, Enemy Damage +25%',
+    iiqBonus: 0.80, dmgMult: 1.25, speedMult: 1.0, extraChests: 0, extraEscorts: 0, drMult: 1.0, t0Boost: 0
+  },
+  {
+    id:'armored_convoy', name:'Armored Convoy', icon:'🛡️', color:'#38bdf8',
+    desc:'Wagons take 25% less damage; Drops +1 Extra Bounty Chest',
+    iiqBonus: 0.25, dmgMult: 1.0, speedMult: 1.0, extraChests: 1, extraEscorts: 0, drMult: 0.75, t0Boost: 0
+  },
+  {
+    id:'turbo_escort', name:'Turbo Escort', icon:'⚡', color:'#a78bfa',
+    desc:'Convoy & Escorts +20% Speed; +50% Vault Keycard & Experimental Mod odds',
+    iiqBonus: 0.35, dmgMult: 1.15, speedMult: 1.20, extraChests: 0, extraEscorts: 0, drMult: 1.0, t0Boost: 0.50
+  },
+  {
+    id:'syndicate_ambush', name:'Syndicate Ambush', icon:'💀', color:'#fb7185',
+    desc:'+2 Rare Enforcers; Drops +1 Extra Experimental Mod & +100% T0/T1 Weight',
+    iiqBonus: 0.45, dmgMult: 1.20, speedMult: 1.0, extraChests: 0, extraEscorts: 2, drMult: 1.0, t0Boost: 1.00
+  }
+];
+
+export const OUTLAW_CHEST_TYPES = {
+  bounty_small:  { id:'bounty_small',  name:'TOWER Supply Crate',    icon:'📦', color:'#cbd5e1', tier:1, rolls:2, coinMin:2, coinMax:5  },
+  bounty_silver: { id:'bounty_silver', name:'Syndicate Lockbox',     icon:'💼', color:'#38bdf8', tier:2, rolls:4, coinMin:4, coinMax:8  },
+  bounty_gold:   { id:'bounty_gold',   name:'Vault Contraband Safe', icon:'🔐', color:'#fbbf24', tier:3, rolls:6, coinMin:7, coinMax:14 }
+};
+
+export interface SequenceDef {
+  id: string;
+  tier: 'basic' | 'warlock' | 'vanguard' | 'sniper' | 'tank';
+  slot?: 'weapon' | 'offhand' | 'both';
+  stat: string;
+  min: number;
+  max: number;
+  weight: number;
+  label: string;
+  unit?: string;
+}
+
+export const SYNDICATE_SEQUENCES: Record<string, SequenceDef[]> = {
+  basic: [
+    { id:'seq_b_dmgpct',   tier:'basic', slot:'both', stat:'dmgPct',      min:18, max:34, weight:100, label:'Increased Global Damage',      unit:'%' },
+    { id:'seq_b_atkspd',   tier:'basic', slot:'both', stat:'atkSpd',      min:10, max:18, weight:95,  label:'Increased Attack & Cast Speed',unit:'%' },
+    { id:'seq_b_crit',     tier:'basic', slot:'both', stat:'crit',        min:18, max:32, weight:90,  label:'to Critical Strike Chance',    unit:'%' },
+    { id:'seq_b_critm',    tier:'basic', slot:'both', stat:'critMulti',   min:16, max:28, weight:90,  label:'to Critical Strike Multiplier',unit:'%' },
+    { id:'seq_b_hp',       tier:'basic', slot:'both', stat:'hp',          min:35, max:65, weight:90,  label:'to Maximum Life',              unit:''  },
+    { id:'seq_b_es',       tier:'basic', slot:'both', stat:'es',          min:35, max:65, weight:85,  label:'to Maximum Energy Shield',     unit:''  },
+    { id:'seq_b_res',      tier:'basic', slot:'both', stat:'res',         min:10, max:18, weight:90,  label:'to All Elemental Resistances', unit:'%' },
+    { id:'seq_b_spd',      tier:'basic', slot:'both', stat:'speed',       min:8,  max:14, weight:85,  label:'Increased Movement Speed',     unit:''  },
+    { id:'seq_b_cdr',      tier:'basic', slot:'both', stat:'cdr',         min:8,  max:14, weight:75,  label:'Increased Cooldown Recovery',  unit:'%' },
+    { id:'seq_b_phys_ext', tier:'basic', slot:'both', stat:'seqPhysExtra',min:8,  max:14, weight:70,  label:'of Physical Damage as Extra Random Element', unit:'%' }
+  ],
+  warlock: [
+    { id:'seq_w_more_el',  tier:'warlock', slot:'both', stat:'seqMoreElem',   min:14, max:24, weight:95, label:'More Elemental Damage',              unit:'%' },
+    { id:'seq_w_el_pen',   tier:'warlock', slot:'both', stat:'seqElemPen',    min:10, max:16, weight:90, label:'Elemental Resistance Penetration',   unit:'%' },
+    { id:'seq_w_dot',      tier:'warlock', slot:'both', stat:'seqMoreDot',    min:16, max:26, weight:85, label:'More Damage over Time',              unit:'%' },
+    { id:'seq_w_dur',      tier:'warlock', slot:'both', stat:'seqSkillDur',   min:18, max:30, weight:80, label:'Increased Skill Effect Duration',    unit:'%' },
+    { id:'seq_w_spellvl',  tier:'warlock', slot:'both', stat:'seqSpellLvl',   min:1,  max:2,  weight:65, label:'to Level of all Spell Skills',       unit:''  },
+    { id:'seq_w_surge',    tier:'warlock', slot:'both', stat:'seqArcaneSurge',min:12, max:20, weight:85, label:'% Spell Damage on Arcane Surge Hit (3s)', unit:'%' }
+  ],
+  vanguard: [
+    { id:'seq_v_more_ph',  tier:'vanguard', slot:'both', stat:'seqMorePhys',   min:16, max:26, weight:95, label:'More Physical Damage',              unit:'%' },
+    { id:'seq_v_double',   tier:'vanguard', slot:'both', stat:'seqDoubleDmg',  min:12, max:20, weight:85, label:'Chance to Deal Double Damage',      unit:'%' },
+    { id:'seq_v_explode',  tier:'vanguard', slot:'both', stat:'seqExplodePct', min:6,  max:12, weight:75, label:'Enemies Explode for Max Life',      unit:'%' },
+    { id:'seq_v_cull',     tier:'vanguard', slot:'both', stat:'seqCull12',     min:10, max:15, weight:80, label:'% HP Culling Strike',               unit:'%' },
+    { id:'seq_v_melee_aoe',tier:'vanguard', slot:'both', stat:'seqMeleeAoeDmg',min:18, max:30, weight:85, label:'Increased Melee Damage & AoE',      unit:'%' },
+    { id:'seq_v_atklvl',   tier:'vanguard', slot:'both', stat:'seqAttackLvl',  min:1,  max:2,  weight:65, label:'to Level of all Attack Skills',     unit:''  }
+  ],
+  sniper: [
+    { id:'seq_s_critm',    tier:'sniper', slot:'both', stat:'critMulti',      min:35, max:60, weight:95, label:'to Critical Strike Multiplier',      unit:'%' },
+    { id:'seq_s_extproj',  tier:'sniper', slot:'both', stat:'extraProj',      min:1,  max:2,  weight:70, label:'Additional Projectiles',             unit:''  },
+    { id:'seq_s_chain',    tier:'sniper', slot:'both', stat:'projChain',      min:1,  max:1,  weight:75, label:'Additional Projectile Chain',        unit:''  },
+    { id:'seq_s_pierce',   tier:'sniper', slot:'both', stat:'seqProjPierce',  min:1,  max:2,  weight:85, label:'Additional Targets Pierced',         unit:''  },
+    { id:'seq_s_longrng',  tier:'sniper', slot:'both', stat:'seqProjLongRange',min:15,max:25, weight:90, label:'More Projectile Damage with Distance',unit:'%' },
+    { id:'seq_s_prjspd',   tier:'sniper', slot:'both', stat:'seqProjSpd',     min:18, max:32, weight:85, label:'Increased Projectile Speed & Atk Spd',unit:'%' }
+  ],
+  tank: [
+    { id:'seq_t_aura',     tier:'tank', slot:'both', stat:'seqAuraEffPct',  min:12, max:22, weight:90, label:'Increased Aura Effect',              unit:'%' },
+    { id:'seq_t_reseff',   tier:'tank', slot:'both', stat:'resEff',         min:10, max:16, weight:85, label:'Increased Mana Reservation Efficiency',unit:'%' },
+    { id:'seq_t_maxres',   tier:'tank', slot:'both', stat:'seqMaxRes',      min:2,  max:4,  weight:75, label:'to Maximum All Elemental Resistances',unit:'%' },
+    { id:'seq_t_regen',    tier:'tank', slot:'both', stat:'seqLifeEsRegen', min:2,  max:4,  weight:90, label:'Life & ES Regenerated per Second',   unit:'%' },
+    { id:'seq_t_recoup',   tier:'tank', slot:'both', stat:'seqRecoupPct',   min:15, max:25, weight:85, label:'of Hit Damage Recouped as Life',     unit:'%' },
+    { id:'seq_t_frzimm',   tier:'tank', slot:'both', stat:'seqFreezeImmune',min:1,  max:1,  weight:65, label:'Immune to Freeze & Chill',           unit:''  }
+  ]
+};
+
+export function rollSyndicateSequence(tier: 'basic' | 'warlock' | 'vanguard' | 'sniper' | 'tank' = 'basic', slot: 'weapon' | 'offhand' = 'weapon', maxRoll = false) {
+  const pool = (SYNDICATE_SEQUENCES[tier] || SYNDICATE_SEQUENCES.basic).filter(s => !s.slot || s.slot === 'both' || s.slot === slot);
+  const totalW = pool.reduce((a, b) => a + b.weight, 0) || 1;
+  let r = Math.random() * totalW;
+  let chosen = pool[0];
+  for (const s of pool) {
+    r -= s.weight;
+    if (r <= 0) { chosen = s; break; }
+  }
+  const val = maxRoll
+    ? chosen.max
+    : Math.round(chosen.min + Math.random() * (chosen.max - chosen.min));
+  return {
+    id: chosen.id,
+    tier: chosen.tier,
+    stat: chosen.stat,
+    val,
+    min: chosen.min,
+    max: chosen.max,
+    label: chosen.label,
+    unit: chosen.unit || ''
+  };
+}

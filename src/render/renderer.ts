@@ -4,7 +4,7 @@ import { CHUNK_PX, CHUNK_TILES } from '../data/constants';
 
 import { CURRENCIES } from '../data/currencies';
 
-import { ABYSS_CHEST_TYPES, AFTERLIGHT_COFFIN_TYPES, EXPEDITION_CHEST_TIERS, LEGION_REWARDS } from '../data/leagues';
+import { ABYSS_CHEST_TYPES, AFTERLIGHT_COFFIN_TYPES, EXPEDITION_CHEST_TIERS, LEGION_REWARDS, OUTLAW_CHEST_TYPES } from '../data/leagues';
 
 import { SHRINES, SHRINE_AURA_RADIUS, STRONGBOX_RARITY_META, STRONGBOX_TYPES } from '../data/mapEvents';
 
@@ -106,6 +106,22 @@ export function render() {
           drawWorldLabel(s.x, s.y, `${cm.icon} Afterlight Reliquary [F]`, cm.color);
         }
       });
+      (runtime.leagues.outlaws || []).forEach(cv => {
+        if (Math.hypot((cv.curX ?? cv.x) - runtime.player.x, (cv.curY ?? cv.y) - runtime.player.y) > 950) return;
+        if (cv.state === 'dormant') {
+          const s = worldToScreen(cv.x, cv.y, 52);
+          drawWorldLabel(s.x, s.y, `🪙 Carjack Convoy (Bounty 5) [F]`, '#fbbf24');
+        } else if (cv.state === 'escort' || cv.state === 'finale') {
+          const s = worldToScreen(cv.curX, cv.curY, 44);
+          drawWorldLabel(s.x, s.y, `🪙 Carjack Convoy (${Math.round((cv.progress||0)*100)}%)`, '#fbbf24');
+        }
+        (cv.chests || []).forEach(ch => {
+          if (ch.opened) return;
+          const cm = OUTLAW_CHEST_TYPES[ch.chestType] || OUTLAW_CHEST_TYPES.bounty_small;
+          const s = worldToScreen(ch.x, ch.y, 40);
+          drawWorldLabel(s.x, s.y, `${cm.icon} ${cm.name} [F]`, cm.color);
+        });
+      });
     } else if (runtime.mode === 'hideout') {
       runtime.props.forEach(pr => {
         if (!pr.label) return;
@@ -142,6 +158,19 @@ export function render() {
           const cm = (pr.chestType && ABYSS_CHEST_TYPES[pr.chestType]) || ABYSS_CHEST_TYPES.trove;
           const s = worldToScreen(pr.x, pr.y, 44);
           drawWorldLabel(s.x, s.y, `${cm.icon} ${cm.name} (Click)`, cm.color);
+        }
+      });
+    }
+    if (runtime.inOutlawVault && runtime.outlawVaultState) {
+      [runtime.outlawVaultState.entrancePortal, runtime.outlawVaultState.exitPortal].filter(Boolean).forEach(pt => {
+        const s = worldToScreen(pt.x, pt.y, 52);
+        drawWorldLabel(s.x, s.y, '🏦 Exit Central Vault ([F] / [T])', '#fbbf24');
+      });
+      runtime.props.forEach(pr => {
+        if (pr.type === 'vault_chest' && !pr.opened) {
+          const cm = OUTLAW_CHEST_TYPES[pr.chestType] || OUTLAW_CHEST_TYPES.bounty_gold;
+          const s = worldToScreen(pr.x, pr.y, 44);
+          drawWorldLabel(s.x, s.y, `${cm.icon} ${cm.name} [F]`, cm.color);
         }
       });
     }
@@ -455,6 +484,50 @@ export function render() {
         drawWorldLabel(rx, ry - 36, `${cm.icon} Afterlight Reliquary [F]`, cm.color);
       }
     });
+    // Outlaw Carjack Convoys & Bounty Chests
+    (runtime.leagues.outlaws || []).forEach(cv => {
+      if (cv.pts && cv.pts.length > 1 && cv.state !== 'done') {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(251,191,36,0.55)'; ctx.lineWidth = 2.4;
+        ctx.setLineDash([10, 6]);
+        ctx.beginPath(); ctx.moveTo(cv.pts[0].x, cv.pts[0].y);
+        for (let k = 1; k < cv.pts.length; k++) ctx.lineTo(cv.pts[k].x, cv.pts[k].y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+      if (cv.state === 'dormant') {
+        ctx.drawImage(SpriteBank.getGlow('#fbbf24', 0.50, 118), cv.x-59, cv.y-59);
+        const wSp = SpriteBank.getProp('outlaw_wagon', '#fbbf24');
+        ctx.drawImage(wSp, cv.x - wSp.width/2, cv.y - wSp.height/2);
+        drawWorldLabel(cv.x, cv.y - 42, '🪙 Carjack Convoy (Bounty 5) [F]', '#fbbf24');
+      } else if (cv.state === 'escort' || cv.state === 'finale') {
+        ctx.drawImage(SpriteBank.getGlow('#f59e0b', 0.42, 96), cv.curX-48, cv.curY-48);
+        const wSp = SpriteBank.getProp('outlaw_wagon', '#f59e0b');
+        ctx.drawImage(wSp, cv.curX - wSp.width/2, cv.curY - wSp.height/2 + Math.sin(t*5)*2);
+        drawWorldLabel(cv.curX, cv.curY - 40, `🪙 Carjack Convoy (${Math.round((cv.progress||0)*100)}%)`, '#fbbf24');
+      }
+      (cv.chests || []).forEach(ch => {
+        if (ch.opened) return;
+        const cm = OUTLAW_CHEST_TYPES[ch.chestType] || OUTLAW_CHEST_TYPES.bounty_small;
+        ctx.drawImage(SpriteBank.getGlow(cm.color, 0.48, 96), ch.x-48, ch.y-48);
+        const cSp = SpriteBank.getProp('outlaw_chest', cm.color);
+        ctx.drawImage(cSp, ch.x - cSp.width/2, ch.y - cSp.height/2);
+        drawWorldLabel(ch.x, ch.y - 34, `${cm.icon} ${cm.name} [F]`, cm.color);
+      });
+    });
+  }
+
+  if (runtime.inOutlawVault && runtime.outlawVaultState) {
+    [runtime.outlawVaultState.entrancePortal, runtime.outlawVaultState.exitPortal].filter(Boolean).forEach(pt => {
+      ctx.drawImage(SpriteBank.getGlow('#fbbf24', 0.65, 144), pt.x-72, pt.y-72);
+      ctx.save(); ctx.translate(pt.x, pt.y);
+      ctx.rotate(-t * 2.2);
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0, 0, 28, 0, Math.PI*1.5); ctx.stroke();
+      ctx.restore();
+      drawWorldLabel(pt.x, pt.y - 42, '🏦 Exit Central Vault ([F] / [T])', '#fbbf24');
+    });
   }
 
   if (runtime.inAbyssDepths && runtime.depthsState) {
@@ -516,6 +589,17 @@ export function render() {
       const sp = SpriteBank.getProp('expedition_camp');
       ctx.drawImage(sp, pr.x-sp.width/2, pr.y-sp.height/2);
       drawWorldLabel(pr.x, pr.y-48, pr.label, '#38bdf8');
+    } else if (pr.type === 'outlaw_fixer') {
+      ctx.drawImage(SpriteBank.getGlow('#fbbf24', 0.40, 144), pr.x-72, pr.y-72);
+      const sp = SpriteBank.getProp('outlaw_fixer');
+      ctx.drawImage(sp, pr.x-sp.width/2, pr.y-sp.height/2);
+      drawWorldLabel(pr.x, pr.y-48, pr.label, '#fbbf24');
+    } else if (pr.type === 'vault_chest') {
+      const cm = OUTLAW_CHEST_TYPES[pr.chestType] || OUTLAW_CHEST_TYPES.bounty_gold;
+      if (!pr.opened) ctx.drawImage(SpriteBank.getGlow(cm.color, 0.48, 110), pr.x-55, pr.y-55);
+      const sp = SpriteBank.getProp(pr.opened ? 'chest_open' : 'outlaw_chest', cm.color);
+      ctx.drawImage(sp, pr.x-sp.width/2, pr.y-sp.height/2);
+      if (!pr.opened) drawWorldLabel(pr.x, pr.y-36, `${cm.icon} ${cm.name}`, cm.color);
     } else if (pr.type === 'abyss_chest') {
       const cm = (pr.chestType && ABYSS_CHEST_TYPES[pr.chestType]) || ABYSS_CHEST_TYPES.trove;
       if (!pr.opened) ctx.drawImage(SpriteBank.getGlow(cm.color, 0.45, 110), pr.x-55, pr.y-55);

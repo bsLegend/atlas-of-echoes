@@ -311,8 +311,14 @@ export function openAfterlightReliquary(al) {
 
   const dropMirroredItem = (it) => {
     if (!it) return;
-    if (it.rarity === 'unique' && it.utier === 0) triggerDivineAlert(`👑 [${cMeta.name.toUpperCase()} T0 UNIQUE] ${it.name}!`, 'text-yellow-300');
-    else audio?.playDrop?.(it.rarity === 'unique' ? 4 : 3, it.utier ?? null);
+    if (it.rarity === 'unique' && it.utier === 0) {
+      audio?.playDrop?.(5, 0);
+      triggerDivineAlert(`👑 [${cMeta.name.toUpperCase()} T0 UNIQUE] ${it.name}!`, 'text-yellow-300');
+    } else if (it.rarity === 'rare' && (it.lootTier || 1) >= 5) {
+      audio?.playT1Drop?.();
+    } else {
+      audio?.playDrop?.(it.rarity === 'unique' ? 4 : 3, it.utier ?? null);
+    }
     for (let d = 0; d < dropMult; d++) {
       const copy = d === 0 ? it : cloneDroppedItem(it);
       runtime.groundLoot.push({ kind:'item', item:copy, x:rx, y:ry, tx:rx+(Math.random()-0.5)*68, ty:ry+(Math.random()-0.5)*56, t:0 });

@@ -3,6 +3,9 @@ export const audio = {
   toneLow:null, toneHigh:null, shaper:null, noiseBuf:null, decayNoiseBuf:null,
   muted:false, volume:0.75,
   _lastPlayed: Object.create(null), _voiceEnds: [],
+  _sampleBuffers: Object.create(null) as Record<string, AudioBuffer | null>,
+  _samplePromises: Object.create(null) as Record<string, Promise<AudioBuffer | null> | null>,
+  _sampleUrls: { t0: 'assets/audio/T0.mp3', t1: 'assets/audio/T1.mp3' } as Record<string, string>,
   _nowMs() { return typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now(); },
   _canPlay(key, minGapMs = 55) {
     const now = this._nowMs();
@@ -137,7 +140,61 @@ export const audio = {
       } else {
         this.delayBus.connect(this.wet);
       }
+      this._loadSample('t0');
+      this._loadSample('t1');
     } catch(e) {}
+  },
+  _loadSample(key: string): Promise<AudioBuffer | null> {
+    const url = this._sampleUrls[key];
+    if (!url || !this.ctx || typeof fetch !== 'function') return Promise.resolve(null);
+    if (this._sampleBuffers[key]) return Promise.resolve(this._sampleBuffers[key]);
+    if (this._samplePromises[key]) return this._samplePromises[key];
+    const p = fetch(url)
+      .then(res => (res.ok ? res.arrayBuffer() : Promise.reject(new Error(`HTTP ${res.status}`))))
+      .then(buf => this.ctx.decodeAudioData(buf.slice(0)))
+      .then(decoded => {
+        this._sampleBuffers[key] = decoded;
+        return decoded;
+      })
+      .catch(() => {
+        this._samplePromises[key] = null;
+        return null;
+      });
+    this._samplePromises[key] = p;
+    return p;
+  },
+  _playSample(key: string, fallbackFn?: () => void) {
+    if (this.muted) return;
+    this.init();
+    const url = this._sampleUrls[key];
+    const buf = this._sampleBuffers[key];
+    if (this.ctx && buf) {
+      const now = this.ctx.currentTime || 0;
+      const dur = Math.max(0.1, buf.duration || 1.0);
+      if (!this._claimVoice(now + dur + 0.05, 'high')) return;
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(1.0, now);
+      src.connect(g);
+      g.connect(this.master || this.ctx.destination);
+      this._cleanup(src, [src, g]);
+      src.start(now);
+      return;
+    }
+    if (this.ctx) this._loadSample(key);
+    if (url && typeof Audio === 'function') {
+      try {
+        const el = new Audio(url);
+        el.volume = Math.max(0, Math.min(1, typeof this.volume === 'number' ? this.volume : 0.75));
+        const playRes = el.play();
+        if (playRes && typeof playRes.catch === 'function') {
+          playRes.catch(() => { fallbackFn?.(); });
+        }
+        return;
+      } catch (e) {}
+    }
+    fallbackFn?.();
   },
   setVolume(v) { this.volume = v; if (this.master) this.master.gain.value = this.muted ? 0 : v; },
   _route(node, wetMix = 0.5, delayMix = 0, pan = 0) {
@@ -285,22 +342,11 @@ export const audio = {
     const isHighPriority = tier >= 4 || uniqueTier === 0 || uniqueTier === 1;
     if (!this._canPlay(`drop_${tier}_${uniqueTier ?? 'c'}`, isHighPriority ? 40 : 65)) return;
     if (uniqueTier === 0) {
-      // T0 CHASE UNIQUE: Deep gong + gothic choir bloom + golden shimmer
-      this.playSubImpact(88, 32, 1.35, 0.32, 0, 'high');
-      this.playTransient('shimmer', 0.11, 0.01, 0, 'high');
-      this.playChime(146.83, 2.2, 0.18, { wet:0.90, delaySend:0.42, partial:2.0, partialVol:0.45, cutoffMult:4.2, priority:'high' });
-      this.playChime(220.00, 1.9, 0.15, { wet:0.85, delaySend:0.38, delay:0.05, pan:-0.35, partial:1.5, priority:'high' });
-      this.playChime(293.66, 1.8, 0.15, { wet:0.90, delaySend:0.42, delay:0.09, pan:0.35, partial:2.0, priority:'high' });
-      this.playChoirPad([146.83, 220, 293.66, 369.99, 440], 2.1, 0.06, 0.06, 'high');
+      this.playT0Drop();
       return;
     }
     if (uniqueTier === 1) {
-      // T1 VERY RARE UNIQUE: Warm sub + stereo fifth-octave chord
-      this.playSubImpact(105, 42, 0.85, 0.24, 0, 'high');
-      this.playTransient('velvet', 0.08, 0, 0, 'high');
-      [164.81, 246.94, 329.63, 415.30].forEach((f, i) =>
-        this.playChime(f, 1.45, 0.13, { wet:0.82, delaySend:0.28, delay:i*0.045, pan:(i-1.5)*0.3, priority:'high' })
-      );
+      this.playT1Drop();
       return;
     }
     if (uniqueTier === 2) {
@@ -343,15 +389,31 @@ export const audio = {
       this.playDivineDrop();
     }
   },
-  playDivineDrop() {
-    if (!this._canPlay('divine', 40)) return;
-    // High-dopamine Divine Orb signature: chest sub-boom + metallic shimmer + rising D-major bell cascade + choir bloom
+  _playT1SynthFallback() {
+    this.playSubImpact(105, 42, 0.85, 0.24, 0, 'high');
+    this.playTransient('velvet', 0.08, 0, 0, 'high');
+    [164.81, 246.94, 329.63, 415.30].forEach((f, i) =>
+      this.playChime(f, 1.45, 0.13, { wet:0.82, delaySend:0.28, delay:i*0.045, pan:(i-1.5)*0.3, priority:'high' })
+    );
+  },
+  _playDivineSynthFallback() {
     this.playSubImpact(110, 34, 1.25, 0.34, 0, 'high');
     this.playTransient('shimmer', 0.12, 0.015, 0, 'high');
     [587.33, 880.00, 1174.66, 1479.98, 1760.00].forEach((f, i) =>
       this.playChime(f, 1.85, 0.15 - i*0.012, { wet:0.90, delaySend:0.42, delay:0.015 + i*0.055, pan:(i-2)*0.28, partial:2.0, partialVol:0.35, priority:'high' })
     );
     this.playChoirPad([293.66, 440.00, 587.33, 739.99], 1.75, 0.062, 0.05, 'high');
+  },
+  playT0Drop() {
+    if (!this._canPlay('t0_drop', 40)) return;
+    this._playSample('t0', () => this._playDivineSynthFallback());
+  },
+  playT1Drop() {
+    if (!this._canPlay('t1_drop', 40)) return;
+    this._playSample('t1', () => this._playT1SynthFallback());
+  },
+  playDivineDrop() {
+    this.playT0Drop();
   },
   playPetProc() {
     if (!this._canPlay('pet', 120)) return;

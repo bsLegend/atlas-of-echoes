@@ -308,8 +308,14 @@ export function onLeagueEnemyKilled(e) {
       runtime.groundLoot.push({ kind:'currency', curId:'expedition_coin', amt:olCoin, x:e.x, y:e.y, tx:e.x+26, ty:e.y+18, t:0 });
       recordDropFeed({ kind:'currency', curId:'expedition_coin', amt:olCoin });
       const bossItem = makeItem(null, Math.random() < 0.50 ? 'unique' : 'rare', (runtime.monsterLevel || 1) + 2, 0.8 + (lb.expeditionTierBoost || 0), { lootTier: Math.random() < 0.45 ? 5 : 4, rarityBonus: 3.0 });
-      if (bossItem.rarity === 'unique' && bossItem.utier === 0) triggerDivineAlert(`👑 [OLROTH T0 UNIQUE] ${bossItem.name}!`, 'text-yellow-300');
-      else audio?.playDrop?.(bossItem.rarity === 'unique' ? 4 : 4, bossItem.utier ?? null);
+      if (bossItem.rarity === 'unique' && bossItem.utier === 0) {
+        audio?.playDrop?.(5, 0);
+        triggerDivineAlert(`👑 [OLROTH T0 UNIQUE] ${bossItem.name}!`, 'text-yellow-300');
+      } else if (bossItem.rarity === 'rare' && (bossItem.lootTier || 1) >= 5) {
+        audio?.playT1Drop?.();
+      } else {
+        audio?.playDrop?.(4, bossItem.utier ?? null);
+      }
       for (let d = 0; d < dropMult; d++) {
         const copy = d === 0 ? bossItem : cloneDroppedItem(bossItem);
         runtime.groundLoot.push({ kind:'item', item:copy, x:e.x, y:e.y, tx:e.x+(Math.random()-0.5)*56, ty:e.y+(Math.random()-0.5)*50, t:0 });
@@ -333,6 +339,10 @@ export function onLeagueEnemyKilled(e) {
       }
       for (let c = 0; c < 2; c++) dropAfterlightBaseCurrency(e.x, e.y, lb, dropMult, true);
       const gItem = makeItem(null, Math.random() < 0.20 ? 'unique' : 'rare', (runtime.monsterLevel || 1) + 1, 0.55 + (lb.afterlightTierBoost || 0), { lootTier: Math.random() < 0.40 ? 4 : 3, rarityBonus: 2.7 });
+      if (gItem.rarity === 'unique') {
+        audio?.playDrop?.((gItem.utier ?? 3) <= 1 ? 5 : 4, gItem.utier ?? null);
+        if (gItem.utier === 0) triggerDivineAlert(`👑 [GOLDEN WRAITH T0 UNIQUE] ${gItem.name}!`, 'text-yellow-300');
+      }
       for (let d = 0; d < dropMult; d++) {
         const copy = d === 0 ? gItem : cloneDroppedItem(gItem);
         runtime.groundLoot.push({ kind:'item', item:copy, x:e.x, y:e.y, tx:e.x+(Math.random()-0.5)*50, ty:e.y+(Math.random()-0.5)*46, t:0 });
@@ -352,8 +362,14 @@ export function onLeagueEnemyKilled(e) {
       const bCurRolls = e.isTrueOldOne ? 3 : 2;
       for (let c = 0; c < bCurRolls; c++) dropAfterlightBaseCurrency(e.x, e.y, lb, dropMult, true);
       const bossLoot = makeItem(null, Math.random() < (e.isTrueOldOne ? 0.75 : 0.55) ? 'unique' : 'rare', (runtime.monsterLevel || 1) + 2, 0.9 + (lb.afterlightTierBoost || 0), { lootTier: e.isTrueOldOne ? 5 : 4, rarityBonus: 3.0 });
-      if (bossLoot.rarity === 'unique' && bossLoot.utier === 0) triggerDivineAlert(`👑 [AFTERLIGHT T0 UNIQUE] ${bossLoot.name}!`, 'text-yellow-300');
-      else audio?.playDrop?.(4, bossLoot.utier ?? null);
+      if (bossLoot.rarity === 'unique' && bossLoot.utier === 0) {
+        audio?.playDrop?.(5, 0);
+        triggerDivineAlert(`👑 [AFTERLIGHT T0 UNIQUE] ${bossLoot.name}!`, 'text-yellow-300');
+      } else if (bossLoot.rarity === 'rare' && (bossLoot.lootTier || 1) >= 5) {
+        audio?.playT1Drop?.();
+      } else {
+        audio?.playDrop?.(4, bossLoot.utier ?? null);
+      }
       for (let d = 0; d < dropMult; d++) {
         const copy = d === 0 ? bossLoot : cloneDroppedItem(bossLoot);
         runtime.groundLoot.push({ kind:'item', item:copy, x:e.x, y:e.y, tx:e.x+(Math.random()-0.5)*56, ty:e.y+(Math.random()-0.5)*50, t:0 });
@@ -373,7 +389,8 @@ export function onLeagueEnemyKilled(e) {
       dropLootAt(e.x, e.y, 2.8, { source:'abyss', rarity:'rare', tierBoost:1.05, petIds: dPets, dropMult });
     }
     const baseBossRare = makeItem(null, 'rare', (runtime.monsterLevel || 1) + 2, 1.0, { lootTier: Math.random() < 0.45 ? 5 : 4, rarityBonus: 3.0, allowFractured: true });
-    audio?.playDrop?.(4);
+    if ((baseBossRare.lootTier || 1) >= 5) audio?.playT1Drop?.();
+    else audio?.playDrop?.(4);
     for (let d = 0; d < dropMult; d++) {
       const twin = cloneDroppedItem(baseBossRare);
       runtime.groundLoot.push({ kind:'item', item:twin, x:e.x, y:e.y, tx:e.x+(Math.random()-0.5)*68, ty:e.y+(Math.random()-0.5)*58, t:0 });

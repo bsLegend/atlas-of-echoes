@@ -21,6 +21,8 @@ import { audio } from '../render/audio';
 
 import { saveGame } from '../state/save';
 
+import { getPlayerStats } from '../state/stats';
+
 import { runtime, state } from '../state/store';
 
 import { showLootBanner, updateHUD } from '../ui/hud';
@@ -158,8 +160,9 @@ export function openStrongbox(box: any): boolean {
   }
   if (hasFreeze) {
     const p = runtime.player;
-    const isImmune = p.shrineImpenetrable || state.equipped?.boots?.fx === 'kaoms_roots';
-    if (!isImmune && !runtime.activeShrines?.shrine_impenetrable) {
+    const st = getPlayerStats();
+    const isImmune = !!(st.shrineImpenetrable || st.purityImmune || st.uniques?.has('kaoms_roots'));
+    if (!isImmune) {
       p.freezeT = Math.max(p.freezeT || 0, 1.5);
       spawnFloater(p.x, p.y - 44, '❄️ FROZEN!', '#7dd3fc', true);
     } else {
@@ -204,7 +207,7 @@ export function craftStrongbox(boxId: string, orbId: string): boolean {
 
   const rMeta = STRONGBOX_RARITY_META[box.rarity];
   spawnFloater(box.x, box.y - 42, `${CURRENCIES[orbId]?.icon || '✦'} ${rMeta?.label || box.rarity}!`, rMeta?.color || '#facc15', true);
-  audio.playCraft?.();
+  audio.playDrop(2);
   updateHUD();
   saveGame();
   return true;

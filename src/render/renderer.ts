@@ -832,11 +832,10 @@ export function render() {
     const drawSize = e.isBoss ? 124 : e.isLegionHoard ? 64 : Math.round(e.r * 3.15);
 
     const shrineScaleMob = e.shrineBuffId === 'shrine_massive' ? 1.2 : 1.0;
-    const facing = (runtime.player.x >= e.x ? 1 : -1) * shrineScaleMob;
 
     ctx.save();
     ctx.translate(e.x, e.y - (e.isBoss ? 12 : 4) + (e.inStasis ? 0 : bob));
-    ctx.scale(facing, shrineScaleMob);
+    ctx.scale(facing * shrineScaleMob, shrineScaleMob);
     if (e.inStasis && !e.brokenOut) ctx.globalAlpha = 0.72;
     ctx.drawImage(sprite, -drawSize/2, -drawSize/2, drawSize, drawSize);
     ctx.globalAlpha = 1;

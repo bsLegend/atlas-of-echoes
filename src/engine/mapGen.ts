@@ -4,6 +4,8 @@ import { HIDEOUT_TILES, MAP_TILES, TILE_SIZE } from '../data/constants';
 
 import { computeMapTotals } from '../data/mapMods';
 
+import { MAX_BREACH_RADIUS } from '../data/leagues';
+
 import { RARE_MODS, RARE_PREFIX, RARE_SUFFIX, RARE_TITLE } from '../data/rareMods';
 
 import { createAfterlightProcession } from './leagues/afterlight';
@@ -294,7 +296,7 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
       const baseBreachDur = Math.min(15, 11 + (lb.breachDur || 0));
       runtime.leagues.breaches.push({
         id: i + 1, x: bx, y: by, state: 'closed',
-        radius: 26, maxR: Math.round(410 * (1 + lb.breachRadius)),
+        radius: 26, maxR: Math.min(MAX_BREACH_RADIUS, Math.round(410 * (1 + (lb.breachRadius || 0)))),
         timer: baseBreachDur, maxTimer: baseBreachDur, elapsed: 0,
         spawnCd: 0.4, kills: 0, bossSpawned: false, hands: [], blessedPets: [], dropMult: 1
       });

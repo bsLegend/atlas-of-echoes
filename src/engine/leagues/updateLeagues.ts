@@ -1,4 +1,11 @@
-import { ABYSS_CHEST_TYPES, AFTERLIGHT_COFFIN_TYPES, rollAbyssChestType } from '../../data/leagues';
+import {
+  ABYSS_CHEST_TYPES,
+  AFTERLIGHT_AURA_RADIUS,
+  AFTERLIGHT_COFFIN_TYPES,
+  MAX_BREACH_RADIUS,
+  MAX_CONCURRENT_BREACH_MOBS,
+  rollAbyssChestType
+} from '../../data/leagues';
 
 import { openAbyssTrove } from './abyss';
 
@@ -42,8 +49,7 @@ export function updateLeagues(dt) {
       : `🟢 Abyssal Depths Subrealm • ${aliveDepths} Abominations Left`;
   }
 
-  // 1) BREACH (Strict 15-Second Hard Cap; Max 40 Concurrent Alive Mobs + League Pet 2x/3x ALL Drops)
-  const MAX_CONCURRENT_BREACH_MOBS = 40;
+  // 1) BREACH (Strict 15-Second Hard Cap; Max 840px Radius; Max 100 Concurrent Alive Mobs + League Pet 2x/3x ALL Drops)
   for (const br of runtime.leagues.breaches) {
     if (br.state === 'closed') {
       if (Math.hypot(p.x - br.x, p.y - br.y) < 48) {
@@ -87,8 +93,8 @@ export function updateLeagues(dt) {
       const brLb = getLeagueBonuses(br.blessedPets || []);
       br.elapsed = (br.elapsed || 0) + dt;
       br.timer = Math.min(br.timer - dt, Math.max(0, 15 - br.elapsed));
-      // Infinite Breach expansion until time runs out (capped at 15s max)!
-      br.radius += 126 * (1 + (brLb.breachRadius || 0)) * dt;
+      // Expand Breach up to MAX_BREACH_RADIUS (1.2x Afterlight circle radius) until time runs out (15s max)
+      br.radius = Math.min(MAX_BREACH_RADIUS, br.radius + 126 * (1 + (brLb.breachRadius || 0)) * dt);
       br.spawnCd -= dt * (1 + (brLb.breachRate || 0));
       const activeBreachMobs = runtime.enemies.filter(e => !e.dead && e.isBreach).length;
       if (br.spawnCd <= 0 && activeBreachMobs < MAX_CONCURRENT_BREACH_MOBS) {
@@ -137,7 +143,7 @@ export function updateLeagues(dt) {
           if (Math.random() < 0.35) dropLootAt(h.x + (Math.random()-0.5)*16, h.y + (Math.random()-0.5)*16, 1.75, { source:'breach', rarity:'magic', petIds: br.blessedPets || [], dropMult: br.dropMult || 1 });
         }
       });
-      hudMsg = `🟣 Breach: ${Math.max(0, Math.ceil(br.timer))}s/15s • Radius ${Math.round(br.radius)}px • ${br.kills} Kills${(br.dropMult||1)>1?` • ${br.dropMult}× DROPS`:''}`;
+      hudMsg = `🟣 Breach: ${Math.max(0, Math.ceil(br.timer))}s/15s • Radius ${Math.round(br.radius)}/${MAX_BREACH_RADIUS}px • ${br.kills} Kills${(br.dropMult||1)>1?` • ${br.dropMult}× DROPS`:''}`;
       if (br.elapsed >= 15 || br.timer <= 0) {
         br.timer = 0;
         br.state = 'closing';
@@ -385,7 +391,7 @@ export function updateLeagues(dt) {
       }
     } else if (al.state === 'escort') {
       const distToCoffin = Math.hypot(p.x - al.curX, p.y - al.curY);
-      al.inAura = distToCoffin <= (al.auraR || 700);
+      al.inAura = distToCoffin <= (al.auraR || AFTERLIGHT_AURA_RADIUS);
       al.timer -= dt;
       if (al.inAura && al.pts && al.pts.length > 1) {
         const totalSegs = al.pts.length - 1;

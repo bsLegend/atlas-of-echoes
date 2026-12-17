@@ -4,6 +4,8 @@ import { BIOMES } from '../../data/biomes';
 
 import { CURRENCIES } from '../../data/currencies';
 
+import { computeMonsterDamage, createEnemyAiFields, getMobArchetypeConfig } from '../../data/enemyArchetypes';
+
 import { ABYSSAL_MODS } from '../../data/leagues';
 
 import { RARE_MODS, RARE_PREFIX, RARE_SUFFIX, RARE_TITLE } from '../../data/rareMods';
@@ -82,7 +84,6 @@ export function spawnLeagueMob(x, y, mobType, rarity, tags: Record<string, any> 
   const mlvl = runtime.monsterLevel, ms = runtime.mapStats;
   const spdMult = 1 + (ms.turbo || 0) / 100;
   const baseHp = computeMobBaseHp(mlvl, 1 + (ms.hp || 0) / 100);
-  const baseDmg = (11 + (mlvl-1)*4.2) * Math.pow(1.06, mlvl-1) * (1 + (ms.dmg||0)/100);
   const isRare = rarity === 'rare', isBoss = !!tags.isLeagueBoss;
   const rMods = [];
   if (isRare || isBoss) {
@@ -101,19 +102,31 @@ export function spawnLeagueMob(x, y, mobType, rarity, tags: Record<string, any> 
     }
   }
   const hasLichborn = abyssMods.some(m => m.id === 'lichborn');
-  const hp = baseHp * (isBoss ? 14 : isRare ? 4.2 : rarity==='magic' ? 2.0 : 1.15) * (tags.isAfterlight ? 1.20 : 1) * (hasLichborn ? 1.15 : 1) * (hasLMod('extra_life') ? 1.65 : 1) * (hasLMod('gargantuan') ? 1.55 : 1);
+  const arch = getMobArchetypeConfig(mobType);
+  const aiFields = createEnemyAiFields(mobType, isBoss);
+  const archHpMult = isBoss ? 1 : arch.hpMult;
+  const hp = baseHp * archHpMult * (isBoss ? 14 : isRare ? 4.2 : rarity==='magic' ? 2.0 : 1.15) * (tags.isAfterlight ? 1.20 : 1) * (hasLichborn ? 1.15 : 1) * (hasLMod('extra_life') ? 1.65 : 1) * (hasLMod('gargantuan') ? 1.55 : 1);
   const hasLMagma = hasLMod('magma_barrier');
   const esTotal = ((isBoss || hasLichborn) ? hp*0.22 : 0) + (tags.isAfterlight ? hp*0.10 : 0) + (hasLMod('arcane_es') ? hp*0.45 : 0) + (hasLMagma ? hp*0.35 : 0);
-  const spd = (105 + Math.random()*35) * spdMult * (isBoss ? 1.15 : 1) * (hasLMod('hasted') ? 1.35 : 1) * (hasLMod('overcharged') ? 1.18 : 1);
+  const spd = (105 + Math.random()*35) * arch.speedMult * spdMult * (isBoss ? 1.15 : 1) * (hasLMod('hasted') ? 1.35 : 1) * (hasLMod('overcharged') ? 1.18 : 1);
+  const mobR = isBoss ? 28 : isRare ? (hasLMod('gargantuan') ? 28 : 21) : 15;
+  const mobDmg = computeMonsterDamage({
+    tier: runtime.mapTier || 1,
+    rarity: isBoss ? 'league_boss' : rarity,
+    archetype: isBoss ? 'boss' : arch.archetype,
+    mapStats: ms,
+    mods: rMods
+  });
   const label = tags.customName || (isRare ? `${RARE_PREFIX[Math.floor(Math.random()*RARE_PREFIX.length)]}${RARE_SUFFIX[Math.floor(Math.random()*RARE_SUFFIX.length)]} ${RARE_TITLE[Math.floor(Math.random()*RARE_TITLE.length)]}` : `${mobType.charAt(0).toUpperCase()+mobType.slice(1)}`);
   const mob = {
     id: 500000 + Math.floor(Math.random()*1000000) + runtime.enemies.length,
     type: mobType, name: label, rarity: isBoss ? 'rare' : rarity, isBoss: false,
-    ranged: (mobType==='archer'||mobType==='cultist'||mobType==='weaver'),
-    x, y, r: isBoss ? 28 : isRare ? (hasLMod('gargantuan') ? 28 : 21) : 15, hp, maxHp: hp, es: esTotal, maxEs: esTotal,
-    dmg: baseDmg * (isBoss ? 1.6 : isRare ? 1.4 : 1) * (hasLMod('gargantuan') ? 1.25 : 1) * (hasLMod('overcharged') ? 1.25 : 1) * (hasLMod('siphons_flask') ? 1.18 : 1), speed: spd, atkCd: 0.4,
+    x, y, r: mobR, hp, maxHp: hp, es: esTotal, maxEs: esTotal,
+    dmg: mobDmg, speed: spd, atkCd: 0.4,
     mods: rMods, magmaBarrierActive: hasLMagma, abyssMods, abyssCd: 1.8 + Math.random()*1.4, soulStacks: 0, modTimer: 2.5,
     burn:0, chill:0, shock:0, poison:0, bleed:0, hitFlash:0,
+    ...aiFields,
+    combatRange: !isBoss && arch.archetype === 'melee' ? mobR + 28 : aiFields.combatRange,
     ...tags
   };
   runtime.enemies.push(mob);

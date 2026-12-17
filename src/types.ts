@@ -202,6 +202,26 @@ export interface PactspiritDef {
   [key: string]: any;
 }
 
+export type EnemyArchetype = 'melee' | 'ranged' | 'caster';
+
+export type EnemyAiState = 'idle' | 'chase' | 'attack' | 'lunge_windup' | 'lunge_dash' | 'strafe';
+
+export interface TelegraphEffect {
+  type: 'telegraph' | 'lunge_line';
+  x: number;
+  y: number;
+  x2?: number;
+  y2?: number;
+  r: number;
+  life: number;
+  maxLife: number;
+  dmg?: number;
+  dmgType?: string;
+  color?: string;
+  source?: string;
+  [key: string]: any;
+}
+
 export interface Enemy {
   id: number | string;
   type: string;
@@ -219,6 +239,23 @@ export interface Enemy {
   isBoss?: boolean;
   isDummy?: boolean;
   mods?: Array<{ id: string; [key: string]: any }>;
+  archetype?: EnemyArchetype;
+  aggroRange?: number;
+  combatRange?: number;
+  atkSpeedMult?: number;
+  canLunge?: boolean;
+  canStrafe?: boolean;
+  aiState?: EnemyAiState;
+  aiTimer?: number;
+  lungeCooldown?: number;
+  lungeTargetX?: number;
+  lungeTargetY?: number;
+  lungeHitDone?: boolean;
+  strafeDir?: { x: number; y: number } | null;
+  skillCooldown?: number;
+  burstLeft?: number;
+  burstTimer?: number;
+  burstAngle?: number;
   [key: string]: any;
 }
 

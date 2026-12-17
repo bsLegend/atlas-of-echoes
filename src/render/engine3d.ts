@@ -753,6 +753,8 @@ export const Engine3D = {
       rig.grp.visible = true;
       rig.grp.position.set(e.x, e.inStasis ? 0 : (e.type === 'bats' ? Math.sin(t * 7 + Number(e.id || 0)) * 4 : (e.type==='cultist'||e.type==='revenant') ? Math.sin(t * 4 + Number(e.id || 0)) * 2.5 : 0), e.y);
       rig.model.rotation.y = Math.atan2(p.x - e.x, p.y - e.y);
+      if (e.aiState === 'lunge_windup') rig.model.scale.set(1.12, 0.82, 1.12);
+      else rig.model.scale.set(1, 1, 1);
       if (!e.inStasis) {
         if (rig.legs && rig.legs.length) {
           const s = Math.sin(t * 9 + Number(e.id || 0)) * 0.45;
@@ -765,6 +767,7 @@ export const Engine3D = {
         if (rig.floater) rig.floater.rotation.z = t * 2.2;
       }
       if (e.hitFlash > 0) { rig.mat.emissive.set('#ffffff'); rig.mat.emissiveIntensity = 0.9; }
+      else if (e.aiState === 'lunge_windup') { rig.mat.emissive.set('#d97706'); rig.mat.emissiveIntensity = 0.55; }
       else if (e.mods?.some(m=>m.id==='consecrator')) { rig.mat.emissive.set('#fef08a'); rig.mat.emissiveIntensity = 0.35; }
       else if (e.magmaBarrierActive) { rig.mat.emissive.set('#ea580c'); rig.mat.emissiveIntensity = 0.50; }
       else if (e.inStasis && e.brokenOut) { rig.mat.emissive.set('#fbbf24'); rig.mat.emissiveIntensity = 0.85; }
@@ -1291,9 +1294,16 @@ export const Engine3D = {
         wCore.material.opacity = Math.min(0.85, a * 0.9);
       } else if (ef.type === 'telegraph') {
         const rad = Math.max(12, ef.r || 80);
-        placeDisc(ef.x, 2.2, ef.y, rad, '#ef4444', 0.28);
-        placeRing(ef.x, 3.0, ef.y, rad, '#ef4444', 0.92);
-        placeRing(ef.x, 3.6, ef.y, Math.max(4, rad * (1 - a)), '#fde047', 0.95);
+        const col = ef.color || '#dc2626';
+        placeDisc(ef.x, 2.2, ef.y, rad, col, 0.26);
+        placeRing(ef.x, 3.0, ef.y, rad, col, 0.90);
+        placeRing(ef.x, 3.6, ef.y, Math.max(4, rad * (1 - a)), '#f59e0b', 0.95);
+      } else if (ef.type === 'lunge_line') {
+        const x2 = ef.x2 ?? ef.x, y2 = ef.y2 ?? ef.y;
+        const col = ef.color || '#b45309';
+        placeBeam3D(ef.x, ef.y, x2, y2, 2.4, Math.max(12, (ef.r || 18) * 0.9), col, 0.26 + (1 - a) * 0.25);
+        placeBeam3D(ef.x, ef.y, x2, y2, 2.9, 3.2, '#f59e0b', 0.78);
+        placeRing(x2, 2.8, y2, ef.r || 22, '#d97706', 0.72);
       } else if (ef.type === 'toxic_pod') {
         const rad = Math.max(16, ef.r || 85);
         placeDisc(ef.x, 2.0, ef.y, rad, '#22c55e', Math.min(0.42, a * 0.45));

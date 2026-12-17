@@ -566,12 +566,43 @@ export function render() {
       ctx.stroke();
       ctx.restore();
     } else if (ef.type === 'telegraph') {
-      const tg = ctx.createRadialGradient(ef.x, ef.y, 4, ef.x, ef.y, ef.r);
-      tg.addColorStop(0, 'rgba(239,68,68,0.06)'); tg.addColorStop(1, 'rgba(239,68,68,0.34)');
-      ctx.fillStyle = tg; ctx.beginPath(); ctx.arc(ef.x, ef.y, ef.r, 0, Math.PI*2); ctx.fill();
-      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2.5; ctx.stroke();
-      ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2;
+      const col = ef.color || '#dc2626';
+      ctx.save();
+      ctx.globalAlpha = 0.24;
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(ef.x, ef.y, ef.r, 0, Math.PI*2); ctx.fill();
+      ctx.globalAlpha = 0.85;
+      ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.stroke();
+      ctx.globalAlpha = 0.92;
+      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2.0;
       ctx.beginPath(); ctx.arc(ef.x, ef.y, Math.max(2, ef.r*(1-a)), 0, Math.PI*2); ctx.stroke();
+      ctx.restore();
+    } else if (ef.type === 'lunge_line') {
+      const col = ef.color || '#b45309';
+      const x2 = ef.x2 ?? ef.x, y2 = ef.y2 ?? ef.y;
+      const ang = Math.atan2(y2 - ef.y, x2 - ef.x);
+      const len = Math.max(12, Math.hypot(x2 - ef.x, y2 - ef.y));
+      const halfW = Math.max(10, (ef.r || 18) * 0.65);
+      ctx.save();
+      ctx.translate(ef.x, ef.y);
+      ctx.rotate(ang);
+      ctx.globalAlpha = 0.22 + (1 - a) * 0.22;
+      ctx.fillStyle = col;
+      ctx.fillRect(0, -halfW, len, halfW * 2);
+      ctx.globalAlpha = 0.72;
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(0, -halfW); ctx.lineTo(len, -halfW);
+      ctx.moveTo(0, halfW); ctx.lineTo(len, halfW);
+      ctx.stroke();
+      ctx.restore();
+      ctx.save();
+      ctx.globalAlpha = 0.75;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2.0;
+      ctx.beginPath(); ctx.arc(x2, y2, Math.max(10, ef.r || 18), 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
     } else if (ef.type === 'beam') {
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       ctx.strokeStyle = ef.color; ctx.lineWidth = 4.5*a;

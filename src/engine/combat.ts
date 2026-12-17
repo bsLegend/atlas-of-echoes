@@ -1,10 +1,12 @@
 import { MAX_PLAYER_LEVEL } from '../data/constants';
 
+import { ENEMY_ARCHETYPES, RARITY_SKILL_CD_MULT } from '../data/enemyArchetypes';
+
 import { RARE_MODS } from '../data/rareMods';
 
 import { DASH_SKILLS, SKILLS } from '../data/skills';
 
-import { ELEM_LIST, PLAYER_DMG_TYPE_META } from '../data/statsMeta';
+import { ELEM_LIST, PLAYER_DMG_TYPE_META, inferEnemyDmgType } from '../data/statsMeta';
 
 import { ETERNITY_BUFF_DURATION, UNIQUE_TIERS, createEmptyEternityBuffs, getEternityBelt } from '../data/uniques';
 
@@ -1049,5 +1051,314 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
     }
     enterHideout();
     if (wasInMap && typeof openModal === 'function') openModal('death');
+  }
+}
+
+export function pickStrafeDirection(e: Record<string, any>, px: number, py: number): { x: number; y: number } | null {
+  const dirs = [
+    { x: -1, y: 0 },
+    { x: 1, y: 0 },
+    { x: 0, y: -1 },
+    { x: 0, y: 1 }
+  ];
+  const curDist = Math.hypot(px - e.x, py - e.y);
+  const arch = ENEMY_ARCHETYPES[e.archetype || 'ranged'] || ENEMY_ARCHETYPES.ranged;
+  const minPref = arch.preferredMinRange || 160;
+  const candidates: Array<{ dir: { x: number; y: number }; score: number }> = [];
+
+  for (let i = 0; i < dirs.length; i++) {
+    const d = dirs[i];
+    const tx1 = e.x + d.x * 56;
+    const ty1 = e.y + d.y * 56;
+    const tx2 = e.x + d.x * 104;
+    const ty2 = e.y + d.y * 104;
+    if (!isWalkable(tx1, ty1)) continue;
+    const canFar = isWalkable(tx2, ty2);
+    const nextDist = Math.hypot(px - tx1, py - ty1);
+    let score = Math.random() * 15;
+    if (canFar) score += 25;
+    if (nextDist >= minPref) score += 30;
+    else if (nextDist < curDist) score -= 25;
+    candidates.push({ dir: d, score });
+  }
+  if (!candidates.length) return null;
+  candidates.sort((a, b) => b.score - a.score);
+  return candidates[0].dir;
+}
+
+export function computeEnemyHitBonus(e: Record<string, any>, p: Record<string, any>): number {
+  let add = 0;
+  if (e.mods && e.mods.length) {
+    if (e.mods.some((m: any) => m.id === 'berserk') && e.hp < e.maxHp * 0.5) add += 0.30;
+    if (e.mods.some((m: any) => m.id === 'executioner') && p.hp < p.maxHp * 0.55) add += 0.35;
+    if (e.mods.some((m: any) => m.id === 'overcharged') && Math.random() < 0.25) add += 0.25;
+  }
+  return Math.min(1.65, 1 + add);
+}
+
+export function fireEnemyProjectile(
+  x: number,
+  y: number,
+  ang: number,
+  speed: number,
+  dmg: number,
+  opts: Record<string, any> = {}
+): void {
+  if (runtime.enemyProjs.length >= 180) return;
+  runtime.enemyProjs.push({
+    x,
+    y,
+    vx: Math.cos(ang) * speed,
+    vy: Math.sin(ang) * speed,
+    dmg,
+    hinder: !!opts.hinder,
+    life: opts.life ?? 1.8,
+    color: opts.color || '#f43f5e',
+    r: opts.r ?? 5.5,
+    volleyId: opts.volleyId,
+    dmgType: opts.dmgType || 'phys',
+    source: opts.source || 'Enemy Projectile'
+  });
+}
+
+export function spawnEnemyTelegraph(
+  x: number,
+  y: number,
+  r: number,
+  delay: number,
+  dmg: number,
+  dmgType: string,
+  source: string,
+  color = '#dc2626'
+): void {
+  let activeTelegraphs = 0;
+  for (let i = 0; i < runtime.effects.length; i++) {
+    if (runtime.effects[i]?.type === 'telegraph') activeTelegraphs++;
+  }
+  if (activeTelegraphs >= 36) return;
+  runtime.effects.push({
+    type: 'telegraph',
+    x,
+    y,
+    r,
+    life: delay,
+    maxLife: delay,
+    dmg,
+    dmgType,
+    color,
+    source
+  });
+}
+
+export function executeEnemyAttack(
+  e: Record<string, any>,
+  p: Record<string, any>,
+  dx: number,
+  dy: number,
+  dist: number,
+  _berserkMult = 1
+): void {
+  const rarKey = e.isBoss ? 'boss' : (e.rarity || 'normal');
+  const rarCdMult = RARITY_SKILL_CD_MULT[rarKey] ?? 1.0;
+  const turboMult = 1 + (runtime.mapStats?.turbo || 0) / 100;
+  const hasEchoist = !!e.mods?.some((m: any) => m.id === 'echoist');
+  const hasHinder = !!e.mods?.some((m: any) => m.id === 'hinder');
+  const hasDeadeye = !!e.mods?.some((m: any) => m.id === 'deadeye');
+  const echoCdMult = hasEchoist ? 0.72 : 1;
+  const hitDmg = (e.dmg || 120) * computeEnemyHitBonus(e, p);
+  const baseA = Math.atan2(dy, dx);
+
+  if (e.isBoss) {
+    const rDmgType = inferEnemyDmgType(e, 'ranged');
+    const projCnt = 1 + (runtime.mapStats?.multiproj || 0) + (hasDeadeye ? 2 : 0);
+    const volleyId = ++runtime._volleySeq;
+    for (let k = 0; k < projCnt; k++) {
+      const a = baseA + (k - (projCnt - 1) / 2) * 0.22;
+      fireEnemyProjectile(e.x, e.y, a, 340, hitDmg, {
+        hinder: hasHinder,
+        life: 1.8,
+        color: '#f43f5e',
+        r: 6,
+        volleyId,
+        dmgType: rDmgType,
+        source: `${e.name} (Boss Bolt)`
+      });
+    }
+    if (hasEchoist) {
+      fireEnemyProjectile(e.x, e.y, baseA, 390, hitDmg * 0.6, {
+        hinder: hasHinder,
+        life: 1.8,
+        color: '#a78bfa',
+        r: 6,
+        dmgType: rDmgType,
+        source: `${e.name} (Echoist Bolt)`
+      });
+    }
+    e.atkCd = (1.45 / turboMult) * echoCdMult * rarCdMult;
+    return;
+  }
+
+  const arch = e.archetype || (e.ranged ? 'ranged' : 'melee');
+  if (arch === 'melee') {
+    const mDmgType = inferEnemyDmgType(e, 'melee');
+    if ((e.skillCooldown || 0) <= 0 && dist <= (e.r + 95)) {
+      const cleaveR = e.rarity === 'rare' ? 86 : e.rarity === 'magic' ? 76 : 66;
+      const step = Math.min(28, Math.max(0, dist * 0.35));
+      const tx = e.x + Math.cos(baseA) * step;
+      const ty = e.y + Math.sin(baseA) * step;
+      spawnEnemyTelegraph(tx, ty, cleaveR, 0.68, hitDmg * 1.30, mDmgType, `${e.name} (Ground Cleave)`, '#b45309');
+      e.skillCooldown = (4.2 + Math.random() * 1.8) * rarCdMult;
+      e.atkCd = (0.85 / turboMult) * rarCdMult;
+      return;
+    }
+
+    damagePlayer(hitDmg, false, { dmgType: mDmgType, source: `${e.name} (Fast Strike)` });
+    if (runtime.mode !== 'map') return;
+    if (hasEchoist) {
+      damagePlayer(hitDmg * 0.55, false, { dmgType: mDmgType, source: `${e.name} (Echo Strike)` });
+      if (runtime.mode !== 'map') return;
+    }
+    if (hasHinder) p.hinderT = 2.5;
+    if (e.mods?.some((m: any) => m.id === 'vampiric')) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.06);
+    if (e.mods?.some((m: any) => m.id === 'corrupting')) p.bleedT = 3.5;
+    e.atkCd = (0.72 / turboMult) * echoCdMult * rarCdMult;
+    return;
+  }
+
+  if (arch === 'ranged') {
+    const rDmgType = inferEnemyDmgType(e, 'ranged');
+    const volleyId = ++runtime._volleySeq;
+    const extraProj = (runtime.mapStats?.multiproj || 0) + (hasDeadeye ? 2 : 0);
+
+    if ((e.skillCooldown || 0) <= 0) {
+      if (Math.random() < 0.50) {
+        const baseSpread = e.rarity === 'rare' ? 4 : e.rarity === 'magic' ? 3 : 2;
+        const projCnt = Math.min(7, baseSpread + extraProj);
+        for (let k = 0; k < projCnt; k++) {
+          const a = baseA + (k - (projCnt - 1) / 2) * 0.18;
+          fireEnemyProjectile(e.x, e.y, a, 385, hitDmg * 0.85, {
+            hinder: hasHinder,
+            life: 1.75,
+            color: '#ea580c',
+            r: 5.5,
+            volleyId,
+            dmgType: rDmgType,
+            source: `${e.name} (Spread Shot)`
+          });
+        }
+      } else {
+        fireEnemyProjectile(e.x, e.y, baseA, 415, hitDmg * 0.82, {
+          hinder: hasHinder,
+          life: 1.7,
+          color: '#f59e0b',
+          r: 5.5,
+          dmgType: rDmgType,
+          source: `${e.name} (Burst Shot)`
+        });
+        e.burstLeft = e.rarity === 'rare' ? 2 : 1;
+        e.burstTimer = 0.14;
+        e.burstAngle = baseA;
+      }
+      e.skillCooldown = (3.8 + Math.random() * 1.8) * rarCdMult;
+      e.atkCd = (1.05 / turboMult) * echoCdMult * rarCdMult;
+    } else {
+      const projCnt = Math.min(6, 1 + extraProj);
+      for (let k = 0; k < projCnt; k++) {
+        const a = baseA + (k - (projCnt - 1) / 2) * 0.20;
+        fireEnemyProjectile(e.x, e.y, a, 395, hitDmg, {
+          hinder: hasHinder,
+          life: 1.75,
+          color: '#f43f5e',
+          r: 5.5,
+          volleyId,
+          dmgType: rDmgType,
+          source: `${e.name} (Quick Shot)`
+        });
+      }
+      if (hasEchoist) {
+        fireEnemyProjectile(e.x, e.y, baseA, 425, hitDmg * 0.55, {
+          hinder: hasHinder,
+          life: 1.7,
+          color: '#a78bfa',
+          r: 5.5,
+          dmgType: rDmgType,
+          source: `${e.name} (Echoist Bolt)`
+        });
+      }
+      e.atkCd = (0.95 / turboMult) * echoCdMult * rarCdMult;
+    }
+
+    if (e.canStrafe && !(e.burstLeft > 0)) {
+      const sDir = pickStrafeDirection(e, p.x, p.y);
+      if (sDir) {
+        e.strafeDir = sDir;
+        e.aiState = 'strafe';
+        e.aiTimer = 0.45 + Math.random() * 0.40;
+      }
+    }
+    return;
+  }
+
+  // Caster archetype
+  const cDmgType = inferEnemyDmgType(e, 'ranged');
+  const volleyId = ++runtime._volleySeq;
+  const extraProj = (runtime.mapStats?.multiproj || 0) + (hasDeadeye ? 2 : 0);
+
+  if ((e.skillCooldown || 0) <= 0) {
+    if ((e.rarity === 'magic' || e.rarity === 'rare') && Math.random() < 0.42) {
+      const ringCount = e.rarity === 'rare' ? 8 : 6;
+      for (let k = 0; k < ringCount; k++) {
+        const a = baseA + (k / ringCount) * Math.PI * 2;
+        fireEnemyProjectile(e.x, e.y, a, 230, hitDmg * 0.85, {
+          hinder: hasHinder,
+          life: 2.0,
+          color: '#9333ea',
+          r: 7.5,
+          volleyId,
+          dmgType: cDmgType,
+          source: `${e.name} (Arcane Nova)`
+        });
+      }
+    } else {
+      const aoeR = e.rarity === 'rare' ? 88 : e.rarity === 'magic' ? 76 : 66;
+      const delay = 0.85 + Math.random() * 0.30;
+      spawnEnemyTelegraph(p.x, p.y, aoeR, delay, hitDmg * 1.25, cDmgType, `${e.name} (Arcane Eruption)`, '#7e22ce');
+    }
+    e.skillCooldown = (4.5 + Math.random() * 2.0) * rarCdMult;
+    e.atkCd = (1.55 / turboMult) * echoCdMult * rarCdMult;
+  } else {
+    const projCnt = Math.min(5, 1 + extraProj);
+    for (let k = 0; k < projCnt; k++) {
+      const a = baseA + (k - (projCnt - 1) / 2) * 0.24;
+      fireEnemyProjectile(e.x, e.y, a, 265, hitDmg, {
+        hinder: hasHinder,
+        life: 2.1,
+        color: '#a855f7',
+        r: 9,
+        volleyId,
+        dmgType: cDmgType,
+        source: `${e.name} (Arcane Orb)`
+      });
+    }
+    if (hasEchoist) {
+      fireEnemyProjectile(e.x, e.y, baseA, 295, hitDmg * 0.55, {
+        hinder: hasHinder,
+        life: 2.0,
+        color: '#c084fc',
+        r: 8,
+        dmgType: cDmgType,
+        source: `${e.name} (Echoist Orb)`
+      });
+    }
+    e.atkCd = (1.55 / turboMult) * echoCdMult * rarCdMult;
+  }
+
+  if (e.canStrafe) {
+    const sDir = pickStrafeDirection(e, p.x, p.y);
+    if (sDir) {
+      e.strafeDir = sDir;
+      e.aiState = 'strafe';
+      e.aiTimer = 0.45 + Math.random() * 0.40;
+    }
   }
 }

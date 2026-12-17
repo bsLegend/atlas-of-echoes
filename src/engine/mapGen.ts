@@ -2,6 +2,8 @@ import { ATLAS_BASE_SPAWN_CHANCE } from '../data/atlasTree';
 
 import { HIDEOUT_TILES, MAP_TILES, TILE_SIZE } from '../data/constants';
 
+import { computeMonsterDamage, createEnemyAiFields, getMobArchetypeConfig } from '../data/enemyArchetypes';
+
 import { computeMapTotals } from '../data/mapMods';
 
 import { RARE_MODS, RARE_PREFIX, RARE_SUFFIX, RARE_TITLE } from '../data/rareMods';
@@ -154,11 +156,9 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
   const mlvl = runtime.monsterLevel;
   const packModMult = 1 + Math.max(0, ms.pack || 0) / 100;
   const hpMult = 1 + ms.hp/100;
-  const dmgMult = 1 + ms.dmg/100;
   const spdMult = 1 + ms.turbo/100;
 
   const baseHp = computeMobBaseHp(mlvl, hpMult);
-  const baseDmg = (11 + (mlvl-1)*4.2) * Math.pow(1.06, mlvl-1) * dmgMult;
   const targetMobs = getTargetMonsters(tier, ms.pack);
   let spawned = 0;
 
@@ -171,21 +171,25 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
       for (let m=0; m<cnt; m++) rMods.push(pool[m]);
     }
     const hasMod = id => rMods.some(m => m.id === id);
-    let hp = baseHp * (isRare ? 4.4 : rarity==='magic' ? 2.1 : 1.1) * (hasMod('extra_life') ? 1.65 : 1) * (hasMod('gargantuan') ? 1.55 : 1);
+    const arch = getMobArchetypeConfig(mobType);
+    const aiFields = createEnemyAiFields(mobType, false);
+    let hp = baseHp * arch.hpMult * (isRare ? 4.4 : rarity==='magic' ? 2.1 : 1.1) * (hasMod('extra_life') ? 1.65 : 1) * (hasMod('gargantuan') ? 1.55 : 1);
     const hasMagma = hasMod('magma_barrier');
     let es = (hasMod('arcane_es') ? hp * 0.45 : 0) + (hasMagma ? hp * 0.35 : 0);
-    let spd = (95 + Math.random()*35) * spdMult * (hasMod('hasted') ? 1.35 : 1) * (hasMod('overcharged') ? 1.18 : 1);
+    let spd = (95 + Math.random()*35) * arch.speedMult * spdMult * (hasMod('hasted') ? 1.35 : 1) * (hasMod('overcharged') ? 1.18 : 1);
     const mobR = isRare ? (hasMod('gargantuan') ? 29 : 22) : 15;
-    const mobDmg = baseDmg * (isRare ? 1.45 : 1) * (hasMod('gargantuan') ? 1.25 : 1) * (hasMod('overcharged') ? 1.25 : 1) * (hasMod('siphons_flask') ? 1.18 : 1);
+    const mobDmg = computeMonsterDamage({ tier, rarity, archetype: arch.archetype, mapStats: ms, mods: rMods });
     const name = isRare
       ? `${RARE_PREFIX[Math.floor(Math.random()*RARE_PREFIX.length)]}${RARE_SUFFIX[Math.floor(Math.random()*RARE_SUFFIX.length)]} ${RARE_TITLE[Math.floor(Math.random()*RARE_TITLE.length)]}`
       : `${rarity==='magic'?'Arcane ':''}${mobType.charAt(0).toUpperCase()+mobType.slice(1)}`;
     runtime.enemies.push({
-      id: spawned++, type: mobType, name, rarity, isBoss:false, ranged: (mobType==='archer'||mobType==='cultist'||mobType==='weaver'),
+      id: spawned++, type: mobType, name, rarity, isBoss:false,
       x: ex, y: ey, r: mobR, hp, maxHp: hp, es, maxEs: es,
       dmg: mobDmg, speed: spd, atkCd: Math.random()*0.8,
       mods: rMods, magmaBarrierActive: hasMagma, soulStacks: 0, modTimer: 2.5,
-      burn:0, chill:0, shock:0, poison:0, bleed:0, hitFlash:0
+      burn:0, chill:0, shock:0, poison:0, bleed:0, hitFlash:0,
+      ...aiFields,
+      combatRange: arch.archetype === 'melee' ? mobR + 28 : aiFields.combatRange
     });
   };
 
@@ -257,16 +261,18 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
 
   // Spawn Map Boss (or TWO Bosses if Twinned!)
   const bossCount = ms.twinned ? 2 : 1;
+  const bossDmg = computeMonsterDamage({ tier, rarity: 'boss', archetype: 'boss', mapStats: ms });
   for (let b=0; b<bossCount; b++) {
     const bossHp = baseHp * 28;
     runtime.enemies.push({
       id: 99990 + b, type: 'boss', biomeId: biome.id, name: b===1 ? `${biome.boss} (Twin)` : biome.boss,
-      rarity:'boss', isBoss:true, ranged:true,
+      rarity:'boss', isBoss:true,
       x: bossRoom.cx*TILE_SIZE + 32 + (b===1?70:0), y: bossRoom.cy*TILE_SIZE + 32,
       r: 38, hp: bossHp, maxHp: bossHp, es: bossHp*0.2, maxEs: bossHp*0.2,
-      dmg: baseDmg * 2.2, speed: 120 * spdMult, atkCd: 1.4, specialCd: 3.6 + b*1.2,
+      dmg: bossDmg, speed: 120 * spdMult, atkCd: 1.4, specialCd: 3.6 + b*1.2,
       mods: [{ id:'boss_mod', name:'Map Boss', color:'#f59e0b' }],
-      burn:0, chill:0, shock:0, poison:0, bleed:0, hitFlash:0
+      burn:0, chill:0, shock:0, poison:0, bleed:0, hitFlash:0,
+      ...createEnemyAiFields('boss', true)
     });
   }
   runtime.totalMapMobs = runtime.enemies.length;
@@ -329,14 +335,20 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
         fedTags++;
       }
     });
+    const stalkerArch = getMobArchetypeConfig('stalker');
     for (let g = 0; g < 4; g++) {
       const a = (g / 4) * Math.PI * 2 + 0.3, gx = ax + Math.cos(a) * 85, gy = ay + Math.sin(a) * 85;
       if (!isWalkable(gx, gy)) continue;
+      const gRar = g === 0 ? 'magic' : 'normal';
+      const gHp = baseHp * stalkerArch.hpMult * (g === 0 ? 1.9 : 1.15);
       runtime.enemies.push({
-        id: 800000 + abId * 20 + g, type: 'stalker', name: 'Abyss-Touched Herald', rarity: g === 0 ? 'magic' : 'normal',
-        isBoss: false, ranged: false, x: gx, y: gy, r: 15, hp: baseHp * (g === 0 ? 1.9 : 1.15), maxHp: baseHp * (g === 0 ? 1.9 : 1.15),
-        es: 0, maxEs: 0, dmg: baseDmg, speed: 108 * spdMult, atkCd: 0.4, mods: [], soulStacks: 0, modTimer: 2,
-        burn:0, chill:0, shock:0, poison:0, bleed:0, hitFlash:0, abyssInfluenced: true, abyssFeedId: abId
+        id: 800000 + abId * 20 + g, type: 'stalker', name: 'Abyss-Touched Herald', rarity: gRar,
+        isBoss: false, x: gx, y: gy, r: 15, hp: gHp, maxHp: gHp,
+        es: 0, maxEs: 0,
+        dmg: computeMonsterDamage({ tier, rarity: gRar, archetype: stalkerArch.archetype, mapStats: ms }),
+        speed: 108 * stalkerArch.speedMult * spdMult, atkCd: 0.4, mods: [], soulStacks: 0, modTimer: 2,
+        burn:0, chill:0, shock:0, poison:0, bleed:0, hitFlash:0, abyssInfluenced: true, abyssFeedId: abId,
+        ...createEnemyAiFields('stalker', false)
       });
     }
     runtime.leagues.abysses.push({
@@ -362,13 +374,19 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
       const ang = (g / 14) * Math.PI * 2, gx = rx + Math.cos(ang) * 135, gy = ry + Math.sin(ang) * 135;
       if (!isWalkable(gx, gy)) continue;
       const mType = biome.mobs[g % biome.mobs.length];
+      const gRar = g < 2 ? 'magic' : 'normal';
+      const gArch = getMobArchetypeConfig(mType);
+      const gHp = baseHp * gArch.hpMult * (g < 2 ? 1.9 : 1.15);
       runtime.enemies.push({
-        id: spawned++, type: mType, name: 'Bloodsworn Guard', rarity: g < 2 ? 'magic' : 'normal',
-        isBoss: false, ranged: (mType === 'archer' || mType === 'cultist' || mType === 'weaver'),
-        x: gx, y: gy, r: 15, hp: baseHp * (g < 2 ? 1.9 : 1.15), maxHp: baseHp * (g < 2 ? 1.9 : 1.15),
-        es: 0, maxEs: 0, dmg: baseDmg, speed: 105 * spdMult, atkCd: Math.random() * 0.6,
+        id: spawned++, type: mType, name: 'Bloodsworn Guard', rarity: gRar,
+        isBoss: false,
+        x: gx, y: gy, r: 15, hp: gHp, maxHp: gHp,
+        es: 0, maxEs: 0,
+        dmg: computeMonsterDamage({ tier, rarity: gRar, archetype: gArch.archetype, mapStats: ms }),
+        speed: 105 * gArch.speedMult * spdMult, atkCd: Math.random() * 0.6,
         mods: [], soulStacks: 0, modTimer: 2, burn:0, chill:0, shock:0, poison:0, bleed:0, hitFlash:0,
-        ritualGuardId: altId
+        ritualGuardId: altId,
+        ...createEnemyAiFields(mType, false)
       });
     }
   }

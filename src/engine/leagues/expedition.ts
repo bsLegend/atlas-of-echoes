@@ -170,7 +170,7 @@ export function detonateExpeditionCharge(ex, chargeIdx) {
   const applyExpBuffs = (mob) => {
     if (cum.hpBonus > 0) { mob.hp *= (1 + cum.hpBonus); mob.maxHp *= (1 + cum.hpBonus); }
     if (cum.esBonus > 0) { const addEs = mob.maxHp * cum.esBonus; mob.es += addEs; mob.maxEs += addEs; }
-    if (cum.dmgBonus > 0) mob.dmg *= (1 + cum.dmgBonus);
+    if (cum.dmgBonus > 0) mob.dmg *= (1 + Math.min(0.80, cum.dmgBonus));
     if (cum.spdBonus > 0) mob.speed *= (1 + cum.spdBonus);
     if (dangerBadges.length) mob.mods = [...(mob.mods || []), ...dangerBadges.slice(0, 4)];
   };

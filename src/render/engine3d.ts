@@ -35,6 +35,7 @@ export const Engine3D = {
   heroClassId: null,
   heroPets: [],
   chargeOrbs: [],
+  winterOrbMesh: null,
   dirLight: null,
   rimLight: null,
   playerLight: null,
@@ -367,6 +368,22 @@ export const Engine3D = {
         this.chargeOrbs.push(orb);
       }
     }
+    if (!this.winterOrbMesh) {
+      const wGrp = new THREE.Group();
+      const crystal = new THREE.Mesh(
+        new THREE.OctahedronGeometry(7.5, 0),
+        new THREE.MeshStandardMaterial({ color: '#e0f2fe', emissive: '#38bdf8', emissiveIntensity: 1.2, roughness: 0.15 })
+      );
+      const halo = new THREE.Mesh(
+        new THREE.TorusGeometry(11.5, 1.2, 6, 20),
+        new THREE.MeshBasicMaterial({ color: '#7dd3fc', transparent: true, opacity: 0.85 })
+      );
+      halo.rotation.x = Math.PI / 2;
+      wGrp.add(crystal); wGrp.add(halo);
+      wGrp.visible = false;
+      this.dynGroup.add(wGrp);
+      this.winterOrbMesh = wGrp;
+    }
   },
 
   rebuildLevel() {
@@ -516,11 +533,24 @@ export const Engine3D = {
     if (this.heroRig.haloSpin) this.heroRig.haloSpin.rotation.z = t * 1.8;
 
     this.heroRig.esDome.visible = p.maxEs > 0 && p.es > 0;
-    const auras = state.activeAuras || [];
+    const stC = getPlayerStats();
+    const auras = Array.from(stC.activeAuras || []) as string[];
     if (auras.length && AURAS[auras[0]]) {
       this.heroRig.auraRing.visible = true;
       this.heroRig.auraRing.material.color.set(AURAS[auras[0]].color);
     } else this.heroRig.auraRing.visible = false;
+
+    if (this.winterOrbMesh) {
+      if ((runtime.winterOrbStages || 0) > 0 && (runtime.winterOrbTimer || 0) > 0) {
+        this.winterOrbMesh.visible = true;
+        const wSc = 0.75 + (runtime.winterOrbStages || 1) * 0.08;
+        this.winterOrbMesh.scale.setScalar(wSc);
+        this.winterOrbMesh.position.set(p.x + Math.cos(t * 2.2) * 14, 62 + Math.sin(t * 4.2) * 4, p.y + Math.sin(t * 2.2) * 14);
+        this.winterOrbMesh.rotation.y = t * 2.8;
+      } else {
+        this.winterOrbMesh.visible = false;
+      }
+    }
 
     const activePets = Array.from(new Set([...(state.equippedLeaguePets || []), ...(state.equippedStandardPets || [])].filter(Boolean)));
     this.heroPets.forEach((slot, idx) => {
@@ -534,7 +564,6 @@ export const Engine3D = {
       slot.grp.rotation.y = t * 2.2;
     });
 
-    const stC = getPlayerStats();
     const cColors = [];
     for (let i = 0; i < (stC.effEnd || 0); i++) cColors.push('#ef4444');
     for (let i = 0; i < (stC.effFrenzy || 0); i++) cColors.push('#22c55e');
@@ -772,7 +801,7 @@ export const Engine3D = {
       else if (e.magmaBarrierActive) { rig.mat.emissive.set('#ea580c'); rig.mat.emissiveIntensity = 0.50; }
       else if (e.inStasis && e.brokenOut) { rig.mat.emissive.set('#fbbf24'); rig.mat.emissiveIntensity = 0.85; }
       else if (e.inStasis) { rig.mat.emissive.set('#9333ea'); rig.mat.emissiveIntensity = 0.48; }
-      else if (e.burn > 0) { rig.mat.emissive.set('#f97316'); rig.mat.emissiveIntensity = 0.55; }
+      else if (e.burn > 0 || e.ashBurn > 0) { rig.mat.emissive.set(e.ashBurn > 0 ? '#ea580c' : '#f97316'); rig.mat.emissiveIntensity = e.ashBurn > 0 ? 0.65 : 0.55; }
       else if (e.chill > 0) { rig.mat.emissive.set('#38bdf8'); rig.mat.emissiveIntensity = 0.55; }
       else if (e.shock > 0) { rig.mat.emissive.set('#fde047'); rig.mat.emissiveIntensity = 0.55; }
       else { rig.mat.emissiveIntensity = 0; }
@@ -798,6 +827,30 @@ export const Engine3D = {
         const sc = 2.4 + Math.sin(t * 12) * 0.25;
         m.scale.set(sc, sc, sc);
         m.material.color.set('#bae6fd');
+      } else if (pr.isBallLightning) {
+        m.geometry = orbGeo;
+        const sc = 2.1 + Math.sin(t * 24) * 0.25;
+        m.scale.set(sc, sc, sc);
+        m.material.color.set('#60a5fa');
+      } else if (pr.isFreezingPulse) {
+        m.geometry = spearGeo;
+        const ratio = Math.max(0, Math.min(1, (pr.distTraveled || 0) / Math.max(1, pr.maxDist || 480)));
+        const wSc = 3.8 * (1 - ratio * 0.35);
+        m.scale.set(wSc, 0.75, 1.35);
+        m.material.color.set('#7dd3fc');
+      } else if (pr.isFrostbolt) {
+        m.geometry = orbGeo;
+        const sc = 2.0 + Math.sin(t * 14) * 0.18;
+        m.scale.set(sc, sc, sc);
+        m.material.color.set('#0ea5e9');
+      } else if (pr.isEtherealKnife) {
+        m.geometry = spearGeo;
+        m.scale.set(0.55, 0.55, 2.35);
+        m.material.color.set('#e2e8f0');
+      } else if (pr.isWinterOrbProj) {
+        m.geometry = orbGeo;
+        m.scale.set(1.35, 1.35, 1.35);
+        m.material.color.set('#38bdf8');
       } else if (pr.elem === 'fire' || pr.ignited) {
         const sc = pr.ignited ? 1.55 : 1.18 + Math.sin(t * 22) * 0.14;
         m.scale.set(sc * 0.9, sc * 0.9, sc * 1.45);
@@ -1319,6 +1372,10 @@ export const Engine3D = {
         placeDisc(ef.x, 1.8, ef.y, rad, '#f59e0b', Math.min(0.26, a * 0.34));
         placeRing(ef.x, 2.4, ef.y, rad, '#fcd34d', Math.min(0.88, a * 1.1));
         placeRing(ef.x, 3.0, ef.y, rad * 0.62, '#fef08a', Math.min(0.65, a * 0.9));
+      } else if (ef.type === 'tornado_vortex') {
+        const rad = Math.max(12, ef.r || 42);
+        placeRing(ef.x, 4.0, ef.y, rad * (1.2 - a * 0.4), '#e2e8f0', a * 0.9);
+        placeRing(ef.x, 5.2, ef.y, rad * 0.65, '#f8fafc', a * 0.85);
       } else if (ef.type === 'siphon') {
         const rad = Math.max(16, (ef.r || 200) * (1.05 - a * 0.72));
         placeDisc(ef.x ?? p.x, 2.4, ef.y ?? p.y, rad, '#0284c7', a * 0.28);
@@ -1331,6 +1388,23 @@ export const Engine3D = {
         placeRing(ef.x ?? p.x, 5.5, ef.y ?? p.y, rad, col, a * 0.92);
       }
     });
+
+    if (Array.isArray(runtime.consecratedZones)) {
+      runtime.consecratedZones.forEach(cz => {
+        if (Math.hypot(cz.x - p.x, cz.y - p.y) > cullR) return;
+        const a = Math.max(0.15, Math.min(1, cz.t / Math.max(0.1, cz.maxT || 4.0)));
+        placeDisc(cz.x, 1.8, cz.y, cz.r, '#facc15', Math.min(0.28, a * 0.34));
+        placeRing(cz.x, 2.5, cz.y, cz.r, '#fef08a', Math.min(0.92, a * 1.1));
+      });
+    }
+
+    if ((runtime.prideActiveTimer || 0) > 0) {
+      const stPr = getPlayerStats();
+      const prRad = 220 * (runtime.prideAoeMult || (1 + (stPr.aoe || 0) / 100));
+      placeDisc(p.x, 1.7, p.y, prRad, '#dc2626', 0.12 + Math.sin(t * 7) * 0.04);
+      placeRing(p.x, 3.0, p.y, prRad, '#dc2626', 0.85);
+      placeRing(p.x, 3.6, p.y, prRad * 0.92, '#facc15', 0.55);
+    }
 
     if (p.rfActive) {
       const stRf = getPlayerStats();

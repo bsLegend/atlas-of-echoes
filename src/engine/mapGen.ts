@@ -35,6 +35,16 @@ export function enterHideout() {
   runtime.enemies = []; runtime.projectiles = []; runtime.enemyProjs = [];
   runtime.hazards = []; runtime.effects = []; runtime.particles = [];
   runtime.groundLoot = []; runtime.props = []; runtime.portalPos = null; runtime.targetEnemy = null;
+  runtime.winterOrbStages = 0;
+  runtime.winterOrbTimer = 0;
+  runtime.winterOrbDecayTimer = 0;
+  runtime.winterOrbFireCd = 0;
+  runtime.winterOrbChannelTimer = 0;
+  runtime.winterOrbSupps = [];
+  runtime.prideActiveTimer = 0;
+  runtime.consecratedZones = [];
+  runtime.zealotryGroundCd = 0;
+  runtime._castHits = new Map();
 
   for (let y=2; y<HIDEOUT_TILES-2; y++)
     for (let x=2; x<HIDEOUT_TILES-2; x++) runtime.grid[y*HIDEOUT_TILES+x] = 1;
@@ -134,6 +144,16 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
   runtime.enemies = []; runtime.projectiles = []; runtime.enemyProjs = [];
   runtime.hazards = []; runtime.effects = []; runtime.particles = [];
   runtime.groundLoot = []; runtime.props = []; runtime.portalPos = null; runtime.targetEnemy = null;
+  runtime.winterOrbStages = 0;
+  runtime.winterOrbTimer = 0;
+  runtime.winterOrbDecayTimer = 0;
+  runtime.winterOrbFireCd = 0;
+  runtime.winterOrbChannelTimer = 0;
+  runtime.winterOrbSupps = [];
+  runtime.prideActiveTimer = 0;
+  runtime.consecratedZones = [];
+  runtime.zealotryGroundCd = 0;
+  runtime._castHits = new Map();
 
   const rooms = [];
   for (let i=0; i<34; i++) {

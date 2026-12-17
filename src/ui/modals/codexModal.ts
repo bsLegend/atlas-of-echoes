@@ -13,7 +13,7 @@ const FIXED_UNIQUE_STAT_KEYS = [
   'hpRegen', 'mpRegen', 'lifeOnKill', 'manaOnKill', 'esOnKill',
   'maxEnd', 'maxFrenzy', 'maxPower', 'chargeDurPct',
   'endOnHit', 'endOnKill', 'frenzyOnKill', 'frenzyOnHit', 'frenzyOnShatter',
-  'powerOnCrit', 'powerOnKill'
+  'powerOnCrit', 'powerOnKill', 'auraEffAt4Auras'
 ];
 
 const TIER_FILTERS = [
@@ -60,6 +60,14 @@ export function buildCodexPreviewItem(u: Record<string, any>) {
       rollRanges[k] = [Math.max(1, Math.round(v * 0.80)), Math.max(v + 1, Math.round(v * 1.22))];
     }
   });
+  if (u.fx === 'lone_walkers_boots') {
+    stats.eva = 425;
+    stats.speed = 122;
+    stats.auraEffAt4Auras = 22;
+    rollRanges.eva = [350, 500];
+    rollRanges.speed = [110, 135];
+    rollRanges.auraEffAt4Auras = [15, 30];
+  }
   return {
     uid: `codex_${u.id}`,
     name: u.name,

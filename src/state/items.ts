@@ -1,8 +1,19 @@
 import { FRACTURED_DROP_CHANCE, VAAL_IMPLICIT_POOL } from '../data/currencies';
 
+import { AURAS } from '../data/skills';
+
 import { EQUIP_SLOTS, UNIQUES, UNIQUE_TIERS, rollEternityCaps, rollMagebloodLegacies } from '../data/uniques';
 
 import { nextItemUid, state } from './store';
+
+export function rollLoneWalkerAura(it) {
+  if (!it) return it;
+  const keys = Object.keys(AURAS);
+  const picked = keys[Math.floor(Math.random() * keys.length)] || 'zealotry';
+  it.grantedAuraId = picked;
+  it.grantedAuraLvl = 20;
+  return it;
+}
 
 
 
@@ -225,6 +236,13 @@ export function normalizeItem(it) {
     if (it.fx === 'eternity' && (!it.eternityCaps || ['morale','nightmare','shadow','guard'].some(k => typeof it.eternityCaps[k] !== 'number'))) {
       rollEternityCaps(it);
     }
+    if (it.fx === 'lone_walkers_boots') {
+      if (!it.grantedAuraId || !AURAS[it.grantedAuraId]) rollLoneWalkerAura(it);
+      if (typeof it.grantedAuraLvl !== 'number') it.grantedAuraLvl = 20;
+      it.stats = it.stats || {};
+      if (it.stats.auraEffAt4Auras === undefined) it.stats.auraEffAt4Auras = 22;
+      it.rollRanges = { eva: [350, 500], speed: [110, 135], auraEffAt4Auras: [15, 30] };
+    }
     if (!it.rollRanges) {
       it.rollRanges = {};
       Object.entries(it.stats || {}).forEach(([k, v]) => {
@@ -285,8 +303,15 @@ export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string,
     if (u.es)  st.es  = Math.round(u.es  * sc);
     if (u.armor) st.armor = Math.round(u.armor * sc);
     if (u.eva) st.eva = Math.round(u.eva * sc);
-    ['crit','critMulti','speed','atkSpd','leech','dmgPct','physDmgPct','fireDmgPct','coldDmgPct','lightDmgPct','chaosDmgPct','convPhysToFire','convPhysToCold','convPhysToLight','convLightToCold','convLightToFire','convColdToFire','convElemToChaos','hpPct','aoe','res','iiq','iir','cdr','skillLvl','manaCost','physDr','dotMulti','extraProj','projChain','projFork','explodePct','resEff','hpRegen','mpRegen','lifeOnKill','manaOnKill','esOnKill','maxEnd','maxFrenzy','maxPower','chargeDurPct','endOnHit','endOnKill','frenzyOnKill','frenzyOnHit','frenzyOnShatter','powerOnCrit','powerOnKill'].forEach(k => { if (u[k]) st[k] = u[k]; });
-    const item = { uid:nextItemUid('u'), name:u.name, slot:u.slot, rarity:'unique', utier:u.utier, ilvl, stats:st, fx:u.fx, affix:u.affix, implicits:[], corrupted:false, bricked:false, mirrored:false, fractured:false, locked:false, foreseeing:null };
+    ['crit','critMulti','speed','atkSpd','leech','dmgPct','physDmgPct','fireDmgPct','coldDmgPct','lightDmgPct','chaosDmgPct','convPhysToFire','convPhysToCold','convPhysToLight','convLightToCold','convLightToFire','convColdToFire','convElemToChaos','hpPct','aoe','res','iiq','iir','cdr','skillLvl','manaCost','physDr','dotMulti','extraProj','projChain','projFork','explodePct','resEff','hpRegen','mpRegen','lifeOnKill','manaOnKill','esOnKill','maxEnd','maxFrenzy','maxPower','chargeDurPct','endOnHit','endOnKill','frenzyOnKill','frenzyOnHit','frenzyOnShatter','powerOnCrit','powerOnKill','auraEffAt4Auras'].forEach(k => { if (u[k]) st[k] = u[k]; });
+    const item: Record<string, any> = { uid:nextItemUid('u'), name:u.name, slot:u.slot, rarity:'unique', utier:u.utier, ilvl, stats:st, fx:u.fx, affix:u.affix, implicits:[], corrupted:false, bricked:false, mirrored:false, fractured:false, locked:false, foreseeing:null };
+    if (u.rollRandomAura || u.fx === 'lone_walkers_boots') {
+      st.eva = 350 + Math.floor(Math.random() * 151);
+      st.speed = 110 + Math.floor(Math.random() * 26);
+      st.auraEffAt4Auras = 15 + Math.floor(Math.random() * 16);
+      item.rollRanges = { eva: [350, 500], speed: [110, 135], auraEffAt4Auras: [15, 30] };
+      rollLoneWalkerAura(item);
+    }
     return normalizeItem(item);
   }
   const s = slot || EQUIP_SLOTS[Math.floor(Math.random()*EQUIP_SLOTS.length)];

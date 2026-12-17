@@ -57,7 +57,8 @@ export const STAT_META = {
   powerOnKill:    { label:'Power Charge on Kill Chance',         short:'Power on Kill',     unit:'%',  role:'Suffix', base:16 },
   maxEnd:         { label:'to Maximum Endurance Charges',        short:'Max Endurance',     unit:'',   role:'Suffix', base:1  },
   maxFrenzy:      { label:'to Maximum Frenzy Charges',           short:'Max Frenzy',        unit:'',   role:'Suffix', base:1  },
-  maxPower:       { label:'to Maximum Power Charges',            short:'Max Power',         unit:'',   role:'Suffix', base:1  }
+  maxPower:       { label:'to Maximum Power Charges',            short:'Max Power',         unit:'',   role:'Suffix', base:1  },
+  auraEffAt4Auras:{ label:'Increased Aura Effect while affected by 4+ Auras', short:'Aura Eff (4+ Auras)', unit:'%', role:'Prefix', base:20 }
 };
 
 export const PLAYER_DMG_TYPE_META = {

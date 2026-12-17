@@ -16,7 +16,135 @@ import { runtime, state } from '../../state/store';
 
 import { updateHUD } from '../hud';
 
-import { computeSkillMetrics } from '../tooltip';
+import { computeSkillMetrics, hideTooltip } from '../tooltip';
+
+let openGemMenuKey: string | null = null;
+let openGemMenuTrigger: HTMLElement | null = null;
+let gemMenuListenersBound = false;
+
+export function isGemSelectMenuOpen(): boolean {
+  return openGemMenuKey !== null;
+}
+
+export function closeGemSelectMenu(hideTip = true): void {
+  const menu = document.getElementById('gemSelectMenu');
+  if (openGemMenuKey === null && (!menu || menu.classList.contains('hidden'))) return;
+  openGemMenuKey = null;
+  if (openGemMenuTrigger) {
+    openGemMenuTrigger.setAttribute('aria-expanded', 'false');
+    openGemMenuTrigger = null;
+  }
+  if (menu) {
+    menu.classList.add('hidden');
+    menu.innerHTML = '';
+  }
+  if (hideTip) hideTooltip();
+}
+
+function bindGemMenuListeners(): void {
+  if (gemMenuListenersBound) return;
+  gemMenuListenersBound = true;
+  document.getElementById('modal-skills')?.addEventListener('scroll', () => {
+    if (openGemMenuKey !== null) closeGemSelectMenu();
+  }, { passive: true });
+  window.addEventListener('resize', () => {
+    if (openGemMenuKey !== null) closeGemSelectMenu();
+  });
+}
+
+export function toggleGemSelectMenu(
+  kind: string,
+  triggerEl: HTMLElement,
+  opts: { slot?: number; sid?: string; idx?: number } = {}
+): void {
+  bindGemMenuListeners();
+  let key = '';
+  if (kind === 'hotbar') key = `hotbar:${opts.slot ?? 0}`;
+  else if (kind === 'support') key = `support:${opts.sid || ''}:${opts.idx ?? 0}`;
+  else if (kind === 'coc') key = `coc:${opts.sid || ''}`;
+  else return;
+
+  if (openGemMenuKey === key) {
+    closeGemSelectMenu();
+    return;
+  }
+  closeGemSelectMenu(false);
+
+  const menu = document.getElementById('gemSelectMenu');
+  if (!menu) return;
+
+  let html = '';
+  if (kind === 'hotbar') {
+    const slot = Math.max(0, Math.min(4, Number(opts.slot) || 0));
+    const curSid = state.hotbar?.[slot] || '';
+    const unlockedList = Object.keys(state.unlockedSkills || {});
+    html = `<button type="button" role="option" aria-selected="${!curSid}" data-action="pick-gem-option" data-kind="hotbar" data-slot="${slot}" data-val="" class="w-full px-2.5 py-1.5 rounded text-xs text-left flex items-center justify-between gap-2 transition ${!curSid ? 'bg-amber-950/55 text-amber-200 font-bold' : 'text-slate-300 hover:bg-slate-800/80'}"><span>-- Empty Slot --</span></button>` +
+      unlockedList.map(u => {
+        const sk = SKILLS[u];
+        if (!sk) return '';
+        const sel = curSid === u;
+        const lvl = state.unlockedSkills[u] || 1;
+        return `<button type="button" role="option" aria-selected="${sel}" data-action="pick-gem-option" data-kind="hotbar" data-slot="${slot}" data-val="${u}" data-tip="skill" data-sid="${u}" class="w-full px-2.5 py-1.5 rounded text-xs text-left flex items-center justify-between gap-2 transition ${sel ? 'bg-amber-950/55 text-amber-200 font-bold' : 'text-amber-100 hover:bg-slate-800/80'}"><span class="truncate">${sk.icon} ${sk.name}</span><span class="text-[10px] font-mono text-cyan-300 shrink-0">Lv.${lvl}</span></button>`;
+      }).join('');
+  } else if (kind === 'support') {
+    const sid = opts.sid || '';
+    const si = Number(opts.idx) || 0;
+    const rawSupps = state.skillSupports?.[sid] || [];
+    const curGid = rawSupps[si] || '';
+    const ownedCoC = state.currencies?.coc_gem || 0;
+    const spareCoC = Math.max(0, ownedCoC - getUsedCoCCount(sid, si));
+    html = `<button type="button" role="option" aria-selected="${!curGid}" data-action="pick-gem-option" data-kind="support" data-target-sid="${sid}" data-idx="${si}" data-val="" class="w-full px-2 py-1.5 rounded text-[11px] text-left flex items-center justify-between gap-2 transition ${!curGid ? 'bg-cyan-950/55 text-cyan-200 font-bold' : 'text-slate-300 hover:bg-slate-800/80'}"><span>-- Empty Socket --</span></button>` +
+      Object.values(SUPPORT_GEMS).map(g => {
+        const isHere = curGid === g.id;
+        const isDup = !isHere && rawSupps.some((x, i) => x === g.id && i !== si);
+        const isCoC = g.id === 'coc';
+        const avail = isCoC ? (isHere || spareCoC > 0) : true;
+        const isDisabled = (isCoC && !avail) || isDup;
+        const label = isCoC
+          ? (avail ? `⚡ CoC: ${g.name} (${spareCoC} free)` : '🔒 CoC (T0 Drop Needed)')
+          : isDup
+            ? `${g.short}: ${g.name} (Linked)`
+            : `${g.short}: ${g.name}`;
+        return `<button type="button" role="option" aria-selected="${isHere}" ${isDisabled ? 'data-disabled="1" aria-disabled="true"' : ''} data-action="pick-gem-option" data-kind="support" data-target-sid="${sid}" data-idx="${si}" data-val="${g.id}" data-tip="support" data-gid="${g.id}" data-sid="${sid}" data-slot-idx="${si}" class="w-full px-2 py-1.5 rounded text-[11px] text-left flex items-center justify-between gap-2 transition ${isHere ? 'bg-cyan-950/55 text-cyan-100 font-bold' : isDisabled ? 'opacity-50 cursor-not-allowed text-slate-400 hover:bg-slate-900/70' : 'text-cyan-100 hover:bg-slate-800/80'}"><span class="flex items-center gap-1.5 truncate"><span class="w-2 h-2 rounded-full shrink-0" style="background:${g.color}"></span><span class="truncate">${label}</span></span>${isHere ? '<span class="text-[10px] text-emerald-300 shrink-0">✓</span>' : ''}</button>`;
+      }).join('');
+  } else {
+    const sid = opts.sid || '';
+    const curSpell = (state.cocTriggers && state.cocTriggers[sid]) || 'ice_nova';
+    html = COC_SPELLS.map(sp => {
+      const sel = curSpell === sp.id;
+      return `<button type="button" role="option" aria-selected="${sel}" data-action="pick-gem-option" data-kind="coc" data-target-sid="${sid}" data-val="${sp.id}" data-tip="skill" data-sid="${sp.id}" class="w-full px-2.5 py-1.5 rounded text-xs text-left flex items-center justify-between gap-2 transition ${sel ? 'bg-rose-950/60 text-amber-200 font-bold' : 'text-amber-100 hover:bg-slate-800/80'}"><span class="truncate">${sp.icon} ${sp.name}</span>${sel ? '<span class="text-[10px] text-emerald-300 shrink-0">✓</span>' : ''}</button>`;
+    }).join('');
+  }
+
+  menu.innerHTML = html;
+  menu.classList.remove('hidden');
+  const rect = triggerEl.getBoundingClientRect();
+  menu.style.minWidth = `${Math.max(Math.round(rect.width), 210)}px`;
+  const menuRect = menu.getBoundingClientRect();
+  const vh = window.innerHeight || 720;
+  const vw = window.innerWidth || 1280;
+  let top = rect.bottom + 4;
+  if (top + menuRect.height > vh - 10) top = Math.max(8, rect.top - menuRect.height - 4);
+  let left = rect.left;
+  if (left + menuRect.width > vw - 8) left = Math.max(8, vw - menuRect.width - 8);
+  menu.style.top = `${Math.round(top)}px`;
+  menu.style.left = `${Math.round(left)}px`;
+
+  openGemMenuKey = key;
+  openGemMenuTrigger = triggerEl;
+  triggerEl.setAttribute('aria-expanded', 'true');
+}
+
+export function pickGemOption(
+  kind: string,
+  val: string,
+  opts: { slot?: number; sid?: string; idx?: number } = {}
+): void {
+  closeGemSelectMenu();
+  if (kind === 'hotbar') bindHotbar(Number(opts.slot) || 0, val);
+  else if (kind === 'support' && opts.sid) setSupport(opts.sid, Number(opts.idx) || 0, val);
+  else if (kind === 'coc' && opts.sid) setCoCSpell(opts.sid, val);
+}
 
 
 
@@ -84,6 +212,7 @@ export function equipSkillToSelectedSlot(sid) {
 }
 
 export function renderSkillsModal() {
+  closeGemSelectMenu();
   const c = state.currencies;
   const activeTab = runtime.activeSkillsTab || 'loadout';
   ['loadout', 'library', 'auras'].forEach(t => {
@@ -100,8 +229,6 @@ export function renderSkillsModal() {
   if (cocEl) cocEl.textContent = `${getUsedCoCCount()}/${c.coc_gem||0}`;
 
   const keys = ['RMB','Q','W','E','R'];
-  const unlockedList = Object.keys(state.unlockedSkills || {});
-  const ownedCoC = c.coc_gem || 0;
   const inspectSlot = (runtime.inspectSkillSlot === 'dash' || (typeof runtime.inspectSkillSlot === 'number' && runtime.inspectSkillSlot >= 0 && runtime.inspectSkillSlot < 5))
     ? runtime.inspectSkillSlot : 0;
 
@@ -188,10 +315,10 @@ export function renderSkillsModal() {
           </div>
           <div>
             <label class="text-[10px] uppercase tracking-wider text-slate-400 block mb-1">Equip / Swap Skill in ${keys[inspectSlot]}:</label>
-            <select data-change="bind-hotbar" data-slot="${inspectSlot}" class="w-full bg-black border border-amber-500/40 rounded-lg px-2.5 py-1.5 text-xs text-amber-100">
-              <option value="">-- Empty Slot --</option>
-              ${unlockedList.map(u => `<option value="${u}" ${sid===u?'selected':''}>${SKILLS[u].icon} ${SKILLS[u].name} (Lv.${state.unlockedSkills[u]||1})</option>`).join('')}
-            </select>
+            <button type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" data-action="toggle-gem-menu" data-kind="hotbar" data-slot="${inspectSlot}" ${sid ? `data-tip="skill" data-sid="${sid}"` : ''} class="w-full bg-black border border-amber-500/40 hover:border-amber-400/80 rounded-lg px-2.5 py-1.5 text-xs text-amber-100 flex items-center justify-between gap-2 text-left">
+              <span class="truncate">${sk ? `${sk.icon} ${sk.name} (Lv.${state.unlockedSkills[sid]||1})` : '-- Empty Slot --'}</span>
+              <span class="text-[10px] text-amber-300/80 shrink-0">▾</span>
+            </button>
           </div>
           ${sid ? `
             <div class="text-xs text-slate-300 leading-snug">${sk.desc}</div>
@@ -224,32 +351,27 @@ export function renderSkillsModal() {
               }
               const gid = supps[si] || '';
               const gem = gid ? SUPPORT_GEMS[gid] : null;
-              const spareCoC = Math.max(0, ownedCoC - getUsedCoCCount(sid, si));
-              return `<div ${gem ? `data-tip="support" data-gid="${gid}" data-sid="${sid}"` : ''} class="rounded-lg border p-2 flex flex-col gap-1 bg-[#101626]" style="border-color:${gem ? gem.color + '88' : 'rgba(56,189,248,0.28)'}">
+              return `<div ${gem ? `data-tip="support" data-gid="${gid}" data-sid="${sid}" data-slot-idx="${si}"` : ''} class="rounded-lg border p-2 flex flex-col gap-1 bg-[#101626]" style="border-color:${gem ? gem.color + '88' : 'rgba(56,189,248,0.28)'}">
                 <div class="flex items-center justify-between text-[10px]">
                   <span class="font-bold" style="color:${gem ? gem.color : '#94a3b8'}">${gem ? `● ${gem.short} — ${gem.name}` : `○ Support Socket #${si+1}`}</span>
                 </div>
-                <select data-change="set-support" data-sid="${sid}" data-idx="${si}" class="w-full bg-black border border-slate-700 rounded px-1.5 py-1 text-[11px] text-cyan-100">
-                  <option value="">-- Empty Socket --</option>
-                  ${Object.values(SUPPORT_GEMS).map(g => {
-                    if (g.id === 'coc') {
-                      const isHere = supps[si] === 'coc';
-                      const avail = isHere || spareCoC > 0;
-                      return `<option value="coc" ${isHere?'selected':''} ${avail?'':'disabled'}>${avail ? `⚡ CoC: ${g.name} (${spareCoC} free)` : '🔒 CoC (T0 Drop Needed)'}</option>`;
-                    }
-                    return `<option value="${g.id}" ${supps[si]===g.id?'selected':''}>${g.short}: ${g.name}</option>`;
-                  }).join('')}
-                </select>
+                <button type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" data-action="toggle-gem-menu" data-kind="support" data-target-sid="${sid}" data-idx="${si}" class="w-full bg-black border border-slate-700 hover:border-cyan-400/70 rounded px-1.5 py-1 text-[11px] text-cyan-100 flex items-center justify-between gap-2 text-left">
+                  <span class="truncate">${gem ? `${gem.short}: ${gem.name}` : '-- Empty Socket --'}</span>
+                  <span class="text-[10px] text-cyan-300/80 shrink-0">▾</span>
+                </button>
               </div>`;
             }).join('')}
           </div>` : ''}
-          ${hasCoC ? `
-            <div class="p-2.5 rounded-xl bg-rose-950/45 border border-rose-500/60 flex items-center justify-between flex-wrap gap-2">
+          ${hasCoC ? (() => {
+            const cocSpellObj = COC_SPELLS.find(sp => sp.id === cocSpell) || COC_SPELLS[0];
+            return `<div class="p-2.5 rounded-xl bg-rose-950/45 border border-rose-500/60 flex items-center justify-between flex-wrap gap-2">
               <div class="text-xs font-bold text-rose-200">⚡ Cast on Crit Trigger Spell:</div>
-              <select data-change="set-coc-spell" data-sid="${sid}" class="bg-black border border-rose-400/60 rounded-lg px-2.5 py-1 text-xs text-amber-200">
-                ${COC_SPELLS.map(sp => `<option value="${sp.id}" ${cocSpell===sp.id?'selected':''}>${sp.icon} ${sp.name}</option>`).join('')}
-              </select>
-            </div>` : ''}
+              <button type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" data-action="toggle-gem-menu" data-kind="coc" data-target-sid="${sid}" data-tip="skill" data-sid="${cocSpellObj.id}" class="bg-black border border-rose-400/60 hover:border-rose-300 rounded-lg px-2.5 py-1 text-xs text-amber-200 flex items-center justify-between gap-2 min-w-[175px]">
+                <span class="truncate">${cocSpellObj.icon} ${cocSpellObj.name}</span>
+                <span class="text-[10px] text-rose-300/80 shrink-0">▾</span>
+              </button>
+            </div>`;
+          })() : ''}
         </div>
       </div>`;
     }
@@ -451,5 +573,6 @@ export function setSupport(sid, slotIdx, val) {
 export function setCoCSpell(sid, spellId) {
   if (!state.cocTriggers) state.cocTriggers = {};
   state.cocTriggers[sid] = spellId;
+  renderSkillsModal();
   saveGame();
 }

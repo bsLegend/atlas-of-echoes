@@ -422,6 +422,8 @@ export function renderStatsOtherTab({ st, p, cls }) {
   const mapIiq = runtime.mode === 'map' ? (runtime.mapStats?.iiq || 0) : 0;
   const mapIir = runtime.mode === 'map' ? (runtime.mapStats?.iir || 0) : 0;
   const equippedPets = [...(state.equippedLeaguePets || []), ...(state.equippedStandardPets || [])].filter(Boolean);
+  const activePetIdx = Math.max(0, Math.min(2, Math.floor(Number(state.activePactspiritLoadout) || 0)));
+  const activePetLoadoutName = state.pactspiritLoadouts?.[activePetIdx]?.name || `Loadout ${activePetIdx + 1}`;
   const petNames = equippedPets.length
     ? equippedPets.map(pid => {
         const pet = PACTSPIRITS[pid];
@@ -500,7 +502,7 @@ export function renderStatsOtherTab({ st, p, cls }) {
       ${statCard('Loot, Magic Find & Progression', '💎', 'text-amber-200', `
         ${statRow('Item Quantity (IIQ)', `+${st.iiq}%`, `Includes +${pb.iiq || 0}% Pets${mapIiq ? ` • +${mapIiq}% Map IIQ` : ''}`, 'text-amber-300')}
         ${statRow('Item Rarity (IIR)', `+${st.iir}%`, `Includes +${pb.iir || 0}% Pets${mapIir ? ` • +${mapIir}% Map IIR` : ''}`, 'text-amber-200')}
-        ${statRow(`Equipped Pactspirits (${equippedPets.length}/6)`, `+${pb.speed || 0} Pet Spd`, petNames, 'text-pink-300')}
+        ${statRow(`Equipped Pactspirits (${equippedPets.length}/6)`, `+${pb.speed || 0} Pet Spd`, `${statsEscHtml(activePetLoadoutName)} • ${petNames}`, 'text-pink-300')}
         ${statRow('Experience & Tree Points', `Lv.${state.level} (${xpPct.toFixed(1)}%)`, `${(state.xp || 0).toLocaleString()} / ${(state.nextXp || 0).toLocaleString()} XP • ${state.allocatedNodes?.length || 0} Nodes (${state.unspentPts || 0} Unspent)`, 'text-slate-100')}
         ${statRow('Atlas Progression', `${earnedAtlasPts} / ${ATLAS_MAX_POINTS} Pts`, `Loadout ${activeAtlasIdx + 1} (${allocatedAtlasCount} Allocated, ${unspentAtlasPts} Unspent) • Highest T${state.maxTierUnlocked || 1} • ${state.atlasMapsCompleted || 0} Maps Done`, 'text-fuchsia-300')}
       `)}

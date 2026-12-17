@@ -20,7 +20,7 @@ import { renderMapModal } from './mapModal';
 
 import { renderRitualModal } from './ritualModal';
 
-import { renderSkillsModal } from './skillsModal';
+import { closeGemSelectMenu, renderSkillsModal } from './skillsModal';
 
 import { renderStatsModal } from './statsModal';
 
@@ -40,6 +40,7 @@ export function openModal(id) {
     }
   }
   toggleHudDrawer(null);
+  closeGemSelectMenu();
   document.getElementById('ringEquipPicker')?.classList.add('hidden');
   runtime.modalOpen = id;
   document.getElementById('modalBackdrop').classList.remove('hidden');
@@ -77,6 +78,7 @@ export function closeModal() {
   const drawer = document.getElementById('craftDrawer');
   if (drawer) drawer.classList.add('hidden');
   document.getElementById('masteryPicker')?.classList.add('hidden');
+  closeGemSelectMenu();
   document.getElementById('ringEquipPicker')?.classList.add('hidden');
   document.getElementById('modalBackdrop').classList.add('hidden');
   document.getElementById('modalBackdrop').classList.remove('flex');

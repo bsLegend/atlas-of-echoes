@@ -7,17 +7,18 @@ import { selectClass } from './modals/classModal';
 import { craftMap, launchSelectedMap, renderMapModal } from './modals/mapModal';
 import {
   addSkillSocket,
-  bindHotbar,
+  closeGemSelectMenu,
   equipSkillToSelectedSlot,
+  isGemSelectMenuOpen,
   levelDashSkill,
+  pickGemOption,
   renderSkillsModal,
   selectInspectSkill,
-  setCoCSpell,
   setSkillLibFilter,
   setSkillsTab,
-  setSupport,
   toggleAura,
   toggleAutoCast,
+  toggleGemSelectMenu,
   unlockOrLevelAura,
   unlockOrLevelSkill,
 } from './modals/skillsModal';
@@ -65,6 +66,7 @@ import {
   getPetFallbackDataUrl,
   pullGacha,
   selectBannerPet,
+  selectPactspiritLoadout,
   setGachaTab,
   showAllGachaResults,
   skipGachaAnimation,
@@ -94,7 +96,9 @@ function triggerTooltip(el: HTMLElement, ev: MouseEvent): void {
     if (did) showDashTooltip(ev, did);
   } else if (kind === 'support') {
     const gid = el.dataset.gid;
-    if (gid) showSupportTooltip(ev, gid, el.dataset.sid || undefined);
+    const rawSlot = el.dataset.slotIdx;
+    const slotIdx = rawSlot !== undefined && rawSlot !== '' ? Number(rawSlot) : null;
+    if (gid) showSupportTooltip(ev, gid, el.dataset.sid || undefined, Number.isInteger(slotIdx) ? slotIdx : null);
   } else if (kind === 'hinekora') {
     showHinekoraPreviewTooltip(ev);
   } else if (kind === 'item-eq') {
@@ -128,6 +132,9 @@ export function initDelegation(): void {
 
   document.addEventListener('click', (e) => {
     const target = e.target instanceof Element ? e.target : null;
+    if (isGemSelectMenuOpen() && !target?.closest('#gemSelectMenu') && !target?.closest('[data-action="toggle-gem-menu"]')) {
+      closeGemSelectMenu();
+    }
     const el = target?.closest('[data-action]') as HTMLElement | null;
     if (!el) return;
     if (el.dataset.stop === '1') e.stopPropagation();
@@ -155,6 +162,21 @@ export function initDelegation(): void {
         break;
       case 'unlock-level-skill': unlockOrLevelSkill(id); break;
       case 'toggle-autocast': toggleAutoCast(id); break;
+      case 'toggle-gem-menu':
+        toggleGemSelectMenu(el.dataset.kind || '', el, {
+          slot: Number(el.dataset.slot),
+          sid: el.dataset.targetSid || el.dataset.sid || '',
+          idx,
+        });
+        break;
+      case 'pick-gem-option':
+        if (el.dataset.disabled === '1') break;
+        pickGemOption(el.dataset.kind || '', el.dataset.val ?? '', {
+          slot: Number(el.dataset.slot),
+          sid: el.dataset.targetSid || el.dataset.sid || '',
+          idx,
+        });
+        break;
       case 'add-skill-socket': addSkillSocket(id); break;
       case 'equip-dash-skill':
         state.dashSkill = id;
@@ -227,6 +249,7 @@ export function initDelegation(): void {
       case 'reroll-expedition': rerollExpeditionShop(); break;
       case 'buy-expedition': buyExpeditionOffer(idx); break;
       case 'set-gacha-tab': setGachaTab(arg); break;
+      case 'select-pactspirit-loadout': selectPactspiritLoadout(idx); break;
       case 'select-banner-pet': selectBannerPet(id); break;
       case 'pull-gacha': {
         const count = Number(el.dataset.count);
@@ -244,20 +267,6 @@ export function initDelegation(): void {
     }
   });
 
-  document.addEventListener('change', (e) => {
-    const target = e.target as HTMLSelectElement | null;
-    if (!target || !target.dataset) return;
-    const action = target.dataset.change;
-    if (!action) return;
-    if (action === 'bind-hotbar') {
-      bindHotbar(Number(target.dataset.slot), target.value);
-    } else if (action === 'set-support') {
-      setSupport(target.dataset.sid || '', Number(target.dataset.idx), target.value);
-    } else if (action === 'set-coc-spell') {
-      setCoCSpell(target.dataset.sid || '', target.value);
-    }
-  });
-
   document.addEventListener('contextmenu', (e) => {
     const target = e.target instanceof Element ? e.target : null;
     const el = target?.closest('[data-context]') as HTMLElement | null;
@@ -272,6 +281,10 @@ export function initDelegation(): void {
   });
 
   document.addEventListener('mouseover', (e) => {
+    if (activeTipEl && !activeTipEl.isConnected) {
+      activeTipEl = null;
+      hideTooltip();
+    }
     const target = e.target instanceof Element ? e.target : null;
     const tipEl = target?.closest('[data-tip]') as HTMLElement | null;
     if (tipEl === activeTipEl) return;
@@ -281,11 +294,21 @@ export function initDelegation(): void {
   });
 
   document.addEventListener('mousemove', (e) => {
+    if (activeTipEl && !activeTipEl.isConnected) {
+      activeTipEl = null;
+      hideTooltip();
+      return;
+    }
     if (activeTipEl) positionTooltip(e);
   });
 
   document.addEventListener('mouseout', (e) => {
     if (!activeTipEl) return;
+    if (!activeTipEl.isConnected) {
+      activeTipEl = null;
+      hideTooltip();
+      return;
+    }
     const rel = e.relatedTarget instanceof Node ? e.relatedTarget : null;
     if (rel && activeTipEl.contains(rel)) return;
     const nextTip = rel instanceof Element ? (rel.closest('[data-tip]') as HTMLElement | null) : null;

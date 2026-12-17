@@ -38,6 +38,8 @@ import { renderMapModal } from './modals/mapModal';
 
 import { closeModal, openModal } from './modals/modalManager';
 
+import { closeGemSelectMenu, isGemSelectMenuOpen } from './modals/skillsModal';
+
 
 
 export let testDropIdx = 0;
@@ -157,6 +159,7 @@ export function initInput() {
     }
     audio.init(); runtime.keys[e.code] = true;
     if (e.code === 'Escape') {
+      if (isGemSelectMenuOpen()) { closeGemSelectMenu(); return; }
       if (isRingEquipPickerOpen()) { closeRingEquipPicker(); return; }
       toggleHudDrawer(null); closeModal(); return;
     }

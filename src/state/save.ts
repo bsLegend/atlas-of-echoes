@@ -1,4 +1,4 @@
-import type { AtlasLoadout } from '../types';
+import type { AtlasLoadout, PactspiritLoadout } from '../types';
 
 import { ATLAS_MAX_POINTS, ATLAS_NODE_MAP, ATLAS_QUESTS } from '../data/atlasTree';
 
@@ -7,6 +7,8 @@ import { BIOMES } from '../data/biomes';
 import { CLASSES } from '../data/classes';
 
 import { MAX_PLAYER_LEVEL, POE_HIGH_LVL_XP_DIV, PREFS_KEY, SAVE_KEY } from '../data/constants';
+
+import { PACTSPIRITS } from '../data/pactspirits';
 
 import { PASSIVE_NODES, getMasteryEffect } from '../data/passiveTree';
 
@@ -122,6 +124,8 @@ export function createNewSave(classId) {
     leagueStats: createDefaultLeagueStats(),
     completedLeagueQuests: [],
     petsOwned: {},
+    pactspiritLoadouts: createDefaultPactspiritLoadouts(),
+    activePactspiritLoadout: 0,
     equippedLeaguePets: [null, null, null],
     equippedStandardPets: [null, null, null],
     gacha: { featuredId: 'nyx_breach', pity: 0, guaranteedFeatured: false, totalPulls: 0 },
@@ -136,6 +140,58 @@ export function createNewSave(classId) {
 }
 
 export const ATLAS_LOADOUT_COUNT = 3;
+
+export const PACTSPIRIT_LOADOUT_COUNT = 3;
+
+export function createDefaultPactspiritLoadouts(): PactspiritLoadout[] {
+  return Array.from({ length: PACTSPIRIT_LOADOUT_COUNT }, (_, i) => ({
+    name: `Loadout ${i + 1}`,
+    league: [null, null, null],
+    standard: [null, null, null]
+  }));
+}
+
+export function syncPactspiritLoadouts(p: any): void {
+  if (!p || typeof p !== 'object') return;
+  if (!Array.isArray(p.equippedLeaguePets)) p.equippedLeaguePets = [null, null, null];
+  if (!Array.isArray(p.equippedStandardPets)) p.equippedStandardPets = [null, null, null];
+
+  const sanitizeSlots = (raw: any, category: 'league' | 'standard'): Array<string | null> => {
+    const arr = Array.isArray(raw) ? raw : [];
+    const seen = new Set<string>();
+    const out: Array<string | null> = [null, null, null];
+    for (let i = 0; i < 3; i++) {
+      const pid = arr[i];
+      if (typeof pid === 'string' && PACTSPIRITS[pid]?.category === category && !seen.has(pid)) {
+        seen.add(pid);
+        out[i] = pid;
+      }
+    }
+    return out;
+  };
+
+  if (!Array.isArray(p.pactspiritLoadouts) || p.pactspiritLoadouts.length !== PACTSPIRIT_LOADOUT_COUNT) {
+    const defaults = createDefaultPactspiritLoadouts();
+    defaults[0].league = sanitizeSlots(p.equippedLeaguePets, 'league');
+    defaults[0].standard = sanitizeSlots(p.equippedStandardPets, 'standard');
+    p.pactspiritLoadouts = defaults;
+    p.activePactspiritLoadout = 0;
+  } else {
+    p.pactspiritLoadouts = p.pactspiritLoadouts.map((lo, idx) => ({
+      name: (lo && typeof lo.name === 'string' && lo.name.trim()) ? lo.name.trim() : `Loadout ${idx + 1}`,
+      league: sanitizeSlots(lo?.league, 'league'),
+      standard: sanitizeSlots(lo?.standard, 'standard')
+    }));
+    const rawIdx = Number(p.activePactspiritLoadout);
+    p.activePactspiritLoadout = Number.isFinite(rawIdx)
+      ? Math.max(0, Math.min(PACTSPIRIT_LOADOUT_COUNT - 1, Math.floor(rawIdx)))
+      : 0;
+  }
+
+  const active = p.pactspiritLoadouts[p.activePactspiritLoadout];
+  p.equippedLeaguePets = [...active.league];
+  p.equippedStandardPets = [...active.standard];
+}
 
 export function createDefaultAtlasLoadouts(): AtlasLoadout[] {
   return Array.from({ length: ATLAS_LOADOUT_COUNT }, (_, i) => ({
@@ -284,6 +340,7 @@ export function migrateSave(p) {
   if (!p.petsOwned) p.petsOwned = {};
   if (!p.equippedLeaguePets) p.equippedLeaguePets = [null, null, null];
   if (!p.equippedStandardPets) p.equippedStandardPets = [null, null, null];
+  syncPactspiritLoadouts(p);
   if (!p.gacha) p.gacha = { featuredId: 'nyx_breach', pity: 0, guaranteedFeatured: false, totalPulls: 0 };
   if (!p.craftedMap || typeof p.craftedMap !== 'object') {
     p.craftedMap = { biomeId: 'crypt', tier: 1, rarity: 'normal', mods: [], corrupted: false, vaalImplicit: null };

@@ -10,7 +10,7 @@ import { SpriteBank } from '../../render/sprites';
 
 import { getItemIconHtml, makeItem } from '../../state/items';
 
-import { saveGame } from '../../state/save';
+import { PACTSPIRIT_LOADOUT_COUNT, saveGame, syncPactspiritLoadouts } from '../../state/save';
 
 import { runtime, state } from '../../state/store';
 
@@ -115,7 +115,36 @@ export function selectBannerPet(petId) {
   renderGachaModal();
 }
 
+function ensurePactspiritLoadouts(): boolean {
+  if (!state) return false;
+  if (
+    !Array.isArray(state.pactspiritLoadouts) ||
+    state.pactspiritLoadouts.length !== PACTSPIRIT_LOADOUT_COUNT ||
+    !Number.isInteger(state.activePactspiritLoadout)
+  ) {
+    syncPactspiritLoadouts(state);
+  }
+  return true;
+}
+
+export function selectPactspiritLoadout(idx: number): boolean {
+  if (!ensurePactspiritLoadouts()) return false;
+  if (!Number.isInteger(idx) || idx < 0 || idx >= PACTSPIRIT_LOADOUT_COUNT) return false;
+  if (state.activePactspiritLoadout === idx) return false;
+  state.activePactspiritLoadout = idx;
+  const lo = state.pactspiritLoadouts[idx];
+  state.equippedLeaguePets = [...lo.league];
+  state.equippedStandardPets = [...lo.standard];
+  audio.playAuraToggle(true);
+  updateHUD();
+  renderGachaModal();
+  saveGame();
+  showLootBanner(`🐾 Active Pactspirit Loadout: ${lo.name}`, 'text-amber-300');
+  return true;
+}
+
 export function equipPet(petId) {
+  if (!ensurePactspiritLoadouts()) return;
   const pet = PACTSPIRITS[petId];
   const owned = state.petsOwned && state.petsOwned[petId];
   if (!pet || !owned) return;
@@ -124,14 +153,25 @@ export function equipPet(petId) {
   const emptyIdx = arr.findIndex(x => !x);
   if (emptyIdx >= 0) arr[emptyIdx] = petId;
   else arr[2] = petId;
+  const active = state.pactspiritLoadouts[state.activePactspiritLoadout];
+  if (active) {
+    active.league = [...state.equippedLeaguePets];
+    active.standard = [...state.equippedStandardPets];
+  }
   audio.playAuraToggle(true);
   updateHUD(); renderGachaModal(); saveGame();
 }
 
 export function unequipPet(category, slotIdx) {
+  if (!ensurePactspiritLoadouts()) return;
   const arr = category === 'league' ? state.equippedLeaguePets : state.equippedStandardPets;
   if (!arr || slotIdx < 0 || slotIdx >= 3) return;
   arr[slotIdx] = null;
+  const active = state.pactspiritLoadouts[state.activePactspiritLoadout];
+  if (active) {
+    active.league = [...state.equippedLeaguePets];
+    active.standard = [...state.equippedStandardPets];
+  }
   audio.playAuraToggle(false);
   updateHUD(); renderGachaModal(); saveGame();
 }
@@ -334,7 +374,25 @@ export function renderGachaModal() {
     resGrid.innerHTML = runtime.lastGachaResults.map(r => renderGachaResultCard(r, true)).join('');
   } else resWrap.classList.add('hidden');
 
-  // Pactspirit 3 League + 3 Standard Slots
+  // Pactspirit Loadouts + 3 League + 3 Standard Slots
+  ensurePactspiritLoadouts();
+  const activeIdx = Math.max(0, Math.min(PACTSPIRIT_LOADOUT_COUNT - 1, Math.floor(Number(state.activePactspiritLoadout) || 0)));
+  for (let i = 0; i < PACTSPIRIT_LOADOUT_COUNT; i++) {
+    const btn = document.getElementById(`pactspiritLoadoutBtn-${i}`) as HTMLButtonElement | null;
+    if (!btn) continue;
+    const lo = state.pactspiritLoadouts[i];
+    const ids = [...(lo?.league || []), ...(lo?.standard || [])].filter(Boolean) as string[];
+    const baseName = lo?.name || `Loadout ${i + 1}`;
+    btn.textContent = `${baseName} (${ids.length}/6)`;
+    btn.title = ids.length ? ids.map(pid => PACTSPIRITS[pid]?.name || pid).join(', ') : 'Empty';
+    const selected = activeIdx === i;
+    btn.className = `arpg-btn rounded px-2.5 py-1 text-xs font-semibold transition ${
+      selected
+        ? 'border-amber-300 bg-amber-950/60 text-amber-200 ring-1 ring-amber-300'
+        : 'text-slate-300 border-slate-700/80'
+    }`;
+  }
+
   const renderSlotGroup = (kind, arr) => arr.map((pid, idx) => {
     const pet = pid ? PACTSPIRITS[pid] : null;
     if (!pet) return `<div class="bg-black/55 border border-dashed border-slate-700 rounded-lg p-2.5 text-center text-[11px] text-slate-500 flex flex-col justify-center min-h-[112px]">Empty ${kind==='league'?'League':'Drop'} Slot #${idx+1}</div>`;

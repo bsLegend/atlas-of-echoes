@@ -227,6 +227,12 @@ export interface AtlasLoadout {
   nodes: string[];
 }
 
+export interface PactspiritLoadout {
+  name: string;
+  league: Array<string | null>;
+  standard: Array<string | null>;
+}
+
 export interface SaveState {
   classId: string;
   level: number;
@@ -263,6 +269,8 @@ export interface SaveState {
   leagueStats: Record<string, number>;
   completedLeagueQuests: string[];
   petsOwned: Record<string, any>;
+  pactspiritLoadouts: PactspiritLoadout[];
+  activePactspiritLoadout: number;
   equippedLeaguePets: Array<string | null>;
   equippedStandardPets: Array<string | null>;
   gacha: {

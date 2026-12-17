@@ -462,20 +462,38 @@ export function showSkillTooltip(e, sid) {
   positionTooltip(e);
 }
 
-export function showSupportTooltip(e, suppId, linkedSkillId = null) {
+export function showSupportTooltip(e, suppId, linkedSkillId = null, slotIdx: number | null = null) {
   const g = SUPPORT_GEMS[suppId];
   if (!g) return;
   const box = document.getElementById('itemTooltip');
   let linkHtml = '';
   if (linkedSkillId && SKILLS[linkedSkillId]) {
-    const withGem = computeSkillMetrics(linkedSkillId);
-    const withoutSupps = (state.skillSupports[linkedSkillId] || []).filter(x => x && x !== suppId);
-    const withoutGem = computeSkillMetrics(linkedSkillId, withoutSupps);
+    const maxSock = getSkillSockets(linkedSkillId);
+    const curSupps = (state.skillSupports[linkedSkillId] || []).slice(0, maxSock);
+    const isEquipped = curSupps.includes(suppId);
+    const hasSlot = Number.isInteger(slotIdx) && slotIdx >= 0 && slotIdx < maxSock;
+    const replacingId = hasSlot ? (curSupps[slotIdx] || '') : '';
+    let withGem;
+    let withoutGem;
+    let deltaLabel = 'DPS Impact:';
+    if (isEquipped) {
+      withGem = computeSkillMetrics(linkedSkillId, curSupps);
+      withoutGem = computeSkillMetrics(linkedSkillId, curSupps.filter(x => x && x !== suppId));
+    } else {
+      const previewSupps = curSupps.slice();
+      if (hasSlot) previewSupps[slotIdx] = suppId;
+      else previewSupps.push(suppId);
+      withGem = computeSkillMetrics(linkedSkillId, previewSupps);
+      withoutGem = computeSkillMetrics(linkedSkillId, curSupps);
+      deltaLabel = (replacingId && replacingId !== suppId && SUPPORT_GEMS[replacingId])
+        ? `vs ${SUPPORT_GEMS[replacingId].short}:`
+        : 'DPS if Socketed:';
+    }
     const dpsDelta = Math.round(withGem.totalDps - withoutGem.totalDps);
     linkHtml = `<div class="poe-divider"></div>
       <div class="text-[10px] uppercase text-slate-400 font-semibold">Interaction with ${SKILLS[linkedSkillId].name}</div>
       <div class="flex justify-between font-mono text-[10.5px] ${dpsDelta>=0?'delta-up':'delta-down'}">
-        <span>DPS Impact:</span><span>${dpsDelta>=0?'▲ +':'▼ '}${dpsDelta} DPS</span>
+        <span>${deltaLabel}</span><span>${dpsDelta>=0?'▲ +':'▼ '}${dpsDelta} DPS</span>
       </div>
       ${suppId==='coc' ? `<div class="text-[10px] text-rose-300">Live ICD: ${withGem.cocIcdMs}ms • Trigger: ${withGem.cocSpell.name}</div>` : ''}`;
   }

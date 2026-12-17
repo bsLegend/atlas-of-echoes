@@ -1,3 +1,5 @@
+export const PULL_TIMING = { descent: 0.55, turn: 1.85, crack: 2.2, upgrade: 2.28, hit: 2.65, flash: 2.7, reveal: 3.15, stagger: 0.07 };
+
 export const audio = {
   ctx:null, master:null, dry:null, wet:null, delayBus:null, reverb:null, comp:null, limiter:null,
   toneLow:null, toneHigh:null, shaper:null, noiseBuf:null, decayNoiseBuf:null,
@@ -448,3 +450,135 @@ export const audio = {
   playStrongboxOpen(){ if (!this._canPlay('box_open', 120)) return; this.playSubImpact(88, 32, 0.85, 0.26, 0, 'high'); this.playNoise(0.20, 640, 1.1, 'bandpass', 0.14, 'high'); this.playChime(220, 0.7, 0.10, { wet:0.6, partial:1.5, delay:0.06, priority:'high' }); },
   playStrongboxUnlock(){ if (!this._canPlay('box_unlock', 120)) return; this.playSubImpact(110, 44, 0.9, 0.22, 0, 'high'); [329.63, 440, 523.25, 659.25].forEach((f,i)=>this.playChime(f, 0.95, 0.095, { wet:0.72, delay:i*0.05, priority:'high' })); }
 };
+
+/** Each vault owns its gain sends, so skipping never mutes other game sounds. */
+export function startPullAudio(tier: number, fakeOut: boolean) {
+  if (audio.muted || audio.volume <= 0) return;
+  audio.init();
+  const ctx: AudioContext = audio.ctx;
+  if (!ctx || !audio.dry || !audio.wet || !audio.delayBus) return;
+
+  const time = PULL_TIMING;
+  const start = ctx.currentTime;
+  const dry = ctx.createGain(), wet = ctx.createGain(), delayBus = ctx.createGain();
+  dry.connect(audio.dry);
+  wet.connect(audio.wet);
+  delayBus.connect(audio.delayBus);
+  // Reuse the game's drop voicing with local sends and the synthesized Divine chord.
+  const mixer = { ...audio, dry, wet, delayBus, playDivineDrop: audio._playDivineSynthFallback };
+  const sources = new Set<AudioScheduledSourceNode>();
+
+  function play(source: AudioScheduledSourceNode, at: number, duration: number) {
+    sources.add(source);
+    source.onended = () => { source.disconnect(); sources.delete(source); };
+    source.start(at);
+    source.stop(at + duration);
+  }
+
+  function envelope(at: number, duration: number, peak: number, attack: number, reverb: number, pan = false) {
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0, at);
+    gain.gain.linearRampToValueAtTime(peak, at + attack);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + duration);
+    if (pan && ctx.createStereoPanner) {
+      const panner = ctx.createStereoPanner();
+      panner.pan.setValueAtTime(-0.8, at);
+      panner.pan.linearRampToValueAtTime(0.7, at + duration);
+      gain.connect(panner);
+      mixer._route(panner, reverb);
+    } else mixer._route(gain, reverb);
+    return gain;
+  }
+
+  function tone(type: OscillatorType, hz: number, at: number, duration: number, dest: AudioNode) {
+    const osc = ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.setValueAtTime(hz, at);
+    osc.connect(dest);
+    play(osc, at, duration);
+    return osc;
+  }
+
+  function noise(type: BiquadFilterType, from: number, to: number, at: number, duration: number, dest: AudioNode, sweepTime = duration) {
+    const source = ctx.createBufferSource();
+    source.buffer = audio.noiseBuf;
+    source.loop = true;
+    const filter = ctx.createBiquadFilter();
+    filter.type = type;
+    filter.Q.value = type === 'bandpass' ? 2.5 : 0.8;
+    filter.frequency.setValueAtTime(from, at);
+    filter.frequency.exponentialRampToValueAtTime(to, at + sweepTime);
+    source.connect(filter).connect(dest);
+    play(source, at, duration);
+  }
+
+  function bell(hz: number, at: number, ratio = 2.01, duration = 1.15) {
+    const carrier = tone('sine', hz, at, duration, envelope(at, duration, 0.085, 0.008, 1.25));
+    const depth = ctx.createGain();
+    depth.gain.setValueAtTime(hz * 0.58, at);
+    depth.gain.exponentialRampToValueAtTime(1, at + duration * 0.32);
+    depth.connect(carrier.frequency);
+    tone('sine', hz * ratio, at, duration, depth);
+  }
+
+  const pad = envelope(start, 2.6, 0.034, 1.05, 1.3);
+  for (const hz of [261.63, 392, 587.33]) {
+    tone('sine', hz, start, 2.6, pad);
+    tone('triangle', hz, start, 2.6, pad).detune.value = -6;
+  }
+  noise('bandpass', 200, 900, start, 1.95, envelope(start, 1.95, 0.22, 1.8, 0.85), 1.8);
+
+  const entry = start + time.descent, turn = start + time.turn;
+  const flight = time.flash - time.descent;
+  const wind = envelope(entry, flight, 0.24, flight - 0.18, 0.42, true);
+  noise('lowpass', 360, 3300, entry, flight, wind);
+  const sweep = envelope(entry, flight, 0.037, flight - 0.22, 0.72, true);
+  const lowpass = ctx.createBiquadFilter();
+  lowpass.frequency.value = 1500;
+  lowpass.connect(sweep);
+  for (const type of ['triangle', 'sawtooth'] as const) {
+    const pitch = tone(type, 220, entry, flight, lowpass).frequency;
+    pitch.exponentialRampToValueAtTime(520, turn);
+    pitch.setValueAtTime(520 * 1.5, turn + 0.004);
+    if (fakeOut) {
+      pitch.setValueAtTime(780, start + time.crack);
+      pitch.exponentialRampToValueAtTime(1170, start + time.upgrade);
+    }
+  }
+
+  const gold = [523, 659, 784, 1568];
+  const chord = tier === 2 ? [1046] : tier === 3 || fakeOut ? [1174, 1760] : gold;
+  chord.forEach(hz => bell(hz, turn));
+  if (fakeOut) {
+    const crack = start + time.crack;
+    noise('highpass', 4800, 4800, crack, 0.09, envelope(crack, 0.09, 0.19, 0.002, 0.55));
+    bell(2400, crack, 3.1, 0.22);
+    gold.forEach(hz => bell(hz, start + time.upgrade));
+  }
+
+  return {
+    impact() {
+      if (audio.muted) return;
+      const at = ctx.currentTime;
+      const sub = tone('sine', 120, at, 0.9, envelope(at, 0.9, 0.28, 0.01, 0));
+      sub.frequency.exponentialRampToValueAtTime(38, at + 0.9);
+      mixer.playDrop(tier);
+    },
+    reveal(rows: number, firstDelay: number) {
+      if (audio.muted) return;
+      // Simultaneous rows in a multi-pull share a pluck.
+      for (let i = 0; i < rows; i++) {
+        const at = ctx.currentTime + firstDelay + i * time.stagger;
+        tone('sine', [1760, 2093, 2349][i % 3], at, 0.06, envelope(at, 0.06, 0.05, 0.003, 0.48));
+      }
+    },
+    stopPullAudio() {
+      const end = ctx.currentTime + 0.035;
+      for (const bus of [dry, wet, delayBus]) {
+        bus.gain.setValueAtTime(1, ctx.currentTime);
+        bus.gain.linearRampToValueAtTime(0, end);
+      }
+      sources.forEach(source => source.stop(end));
+    }
+  };
+}

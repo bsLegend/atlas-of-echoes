@@ -210,3 +210,118 @@ html, body {
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: #0c0e16; }
 ::-webkit-scrollbar-thumb { background: #4a3d2b; border-radius: 3px; }
+
+/* Mystery Vault sky and reward cards */
+.pull-overlay {
+  position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;
+  padding: 0; margin: 0; border: 0; overflow: hidden; background: transparent;
+  color: #fffaed; text-align: center; overscroll-behavior: contain;
+}
+.pull-overlay::backdrop { background: transparent; }
+.pull-overlay canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  animation: pull-sky 550ms ease-out both;
+}
+.pull-skip {
+  position: absolute; top: 16px; right: 18px; z-index: 1;
+  background: #070b1ac9; color: #fff3d4; border: 1px solid #dcbf8866;
+  border-radius: 4px; padding: 7px 12px; font: 600 13px Inter, sans-serif; cursor: pointer;
+}
+.pull-skip:hover, .pull-skip:focus-visible { border-color: #ffe6af; background: #262134; }
+.pull-skip kbd { font: 11px Inter, sans-serif; color: #d3c7b1; margin-left: 9px; }
+.pull-overlay section:not([hidden]) {
+  position: relative; display: flex; flex-direction: column; justify-content: center;
+  height: 100%; padding: 54px 0 24px;
+}
+.pull-overlay h1 {
+  margin: 0; text-transform: uppercase; letter-spacing: 0.22em; font-weight: 600;
+  color: #ffedc5; font-size: clamp(16px, 2.4vw, 29px); text-shadow: 0 0 21px #ffbc5480;
+}
+.pull-overlay h1::before, .pull-overlay h1::after {
+  content: ''; display: inline-block; vertical-align: middle; width: 10vw; height: 1px;
+  margin: 0 2vw; background: linear-gradient(90deg, transparent, #f8d188);
+}
+.pull-overlay h1::after { transform: scaleX(-1); }
+.pull-overlay footer {
+  margin-top: 8px; font: 500 13px Inter, sans-serif; letter-spacing: 0.06em; color: #e4ddcd;
+}
+.pull-scroll { overflow: auto; overscroll-behavior: contain; }
+.pull-grid {
+  display: grid; width: min(94%, 1080px); margin: auto;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  justify-items: center; gap: 24px; padding: 42px 12px;
+}
+.pull-grid.pull-many {
+  width: min(97%, 1430px); gap: 15px; padding-block: 20px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr));
+}
+.pull-card {
+  position: relative; isolation: isolate; width: 100%; max-width: 368px;
+  padding: 26px 18px; border-radius: 6px; border: 1px solid var(--glow);
+  background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--glow) 33%, transparent), transparent 68%),
+    linear-gradient(#101528, #090c19 72%, #101121);
+  box-shadow: inset 0 0 25px #000b, 0 8px 26px #0008;
+  animation: pull-slam 320ms cubic-bezier(.16,.76,.25,1) both, pull-border 2.6s ease-in-out infinite alternate;
+}
+.pull-card::before {
+  content: ''; position: absolute; inset: 5px; pointer-events: none;
+  border: 1px solid #f4dda442; border-radius: 3px;
+  background: linear-gradient(112deg, transparent 38%, #75eaff24 45%, #fff9db77 50%, #ee82ff21 55%, transparent 62%)
+    100% 0 / 300% 100% no-repeat;
+  animation: pull-shimmer 890ms 150ms both;
+}
+.pull-card::after {
+  content: ''; position: absolute; inset: -44px 12% 100%;
+  background: linear-gradient(transparent, var(--glow)), linear-gradient(90deg, transparent, var(--accent), transparent);
+  mask-image: radial-gradient(ellipse at bottom, black, transparent 70%);
+  animation: pull-beam 1.8s ease-in-out infinite alternate;
+}
+.pull-art {
+  position: relative; width: clamp(82px, 15vh, 136px); aspect-ratio: 1; margin: 7px auto 23px;
+  display: grid; place-items: center; border: 1px solid var(--glow); border-radius: 50%;
+  box-shadow: 0 0 26px color-mix(in srgb, var(--glow) 48%, transparent);
+}
+.pull-art::before, .pull-art::after {
+  content: ''; position: absolute; inset: -7%; border-radius: 50%; border: 1px solid #ffe4ab73;
+}
+.pull-art::after { inset: 10%; border-radius: 0; transform: rotate(45deg); border-color: #ffe0ad; }
+.pull-art img, .pull-art span {
+  position: relative; width: 100%; height: 100%; object-fit: cover; border-radius: 50%;
+  z-index: 1; font-size: 44px; align-items: center; justify-content: center;
+}
+.pull-slot, .pull-badge { text-transform: uppercase; font: 700 11px Inter, sans-serif; letter-spacing: .16em; }
+.pull-slot { color: #d8d1c7; }
+.pull-card h2 { font-size: clamp(19px, 1.8vw, 26px); line-height: 1.2; margin: 8px 0; }
+.pull-badge {
+  display: inline-block; margin-bottom: 16px; padding: 5px 13px;
+  border-block: 1px solid var(--glow); color: color-mix(in srgb, var(--glow), white 50%);
+}
+.pull-card p { margin: 4px 0; font: 500 13px/1.45 Inter, sans-serif; color: #d4dff8; }
+.pull-card .pull-special { color: #ffda92; margin-top: 12px; text-wrap: balance; }
+.pull-line { animation: pull-affix 200ms ease-out both; }
+.pull-many .pull-card { padding: 12px; }
+.pull-many .pull-art { width: 54px; margin-bottom: 11px; }
+.pull-many .pull-card::after { top: -20px; }
+.pull-many h2 { font-size: 17px; margin: 5px 0; }
+.pull-many .pull-badge { margin-bottom: 6px; padding-block: 3px; }
+.pull-many p { font-size: 12px; margin: 2px 0; }
+.pull-skipped canvas, .pull-skipped .pull-line, .pull-skipped .pull-card::before { animation: none; }
+.pull-skipped .pull-card { animation-name: pull-border; animation-duration: 2.6s; animation-iteration-count: infinite; animation-direction: alternate; }
+@keyframes pull-sky { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pull-slam {
+  from { transform: scale(1.4); filter: brightness(4); opacity: 0; }
+  to { transform: scale(1); filter: brightness(1); opacity: 1; }
+}
+@keyframes pull-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes pull-affix { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: none; } }
+@keyframes pull-border {
+  from { box-shadow: inset 0 0 22px #0009, 0 0 12px color-mix(in srgb, var(--glow) 22%, transparent); }
+  to { box-shadow: inset 0 0 22px #0009, 0 0 28px color-mix(in srgb, var(--glow) 52%, transparent); }
+}
+@keyframes pull-beam { from { opacity: .4; transform: scaleY(.8); } to { opacity: .9; transform: scaleY(1.15); } }
+@media (max-height: 620px), (max-width: 620px) {
+  .pull-grid { padding: 24px 12px; }
+  .pull-card { padding: 14px; }
+  .pull-art { width: 68px; margin-bottom: 15px; }
+  .pull-overlay footer { font-size: 11px; }
+}

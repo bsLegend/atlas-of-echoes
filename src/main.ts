@@ -16,6 +16,8 @@ import { runtime, setState, state } from './state/store';
 
 import { updateHUD } from './ui/hud';
 
+import { pullActive } from './ui/pullAnimation';
+
 import { openModal } from './ui/modals/modalManager';
 
 import { rollShopStock } from './ui/modals/vendorModal';
@@ -36,7 +38,12 @@ export let lastTime = performance.now(), fpsFrames = 0, fpsTimer = 0;
 
 export function gameLoop(now) {
   const dt = Math.min(0.05, (now - lastTime) / 1000);
-  lastTime = now; runtime.animTime += dt;
+  lastTime = now;
+  if (pullActive) {
+    requestAnimationFrame(gameLoop);
+    return;
+  }
+  runtime.animTime += dt;
   fpsFrames++; fpsTimer += dt;
   if (fpsTimer >= 0.5) {
     document.getElementById('perfCounter').innerHTML = `<span class="text-emerald-400">${Math.round(fpsFrames/fpsTimer)} FPS</span><span>${runtime.enemies.length} Mobs</span>`;

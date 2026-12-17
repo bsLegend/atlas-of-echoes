@@ -144,6 +144,15 @@ export const PACTSPIRITS = {
   }
 };
 
+export const EPIC_PITY_LIMIT = 10;
+export const FEATURED_EPIC_CHANCE = 0.5;
+export const EPIC_PACTSPIRITS = Object.values(PACTSPIRITS).filter(p => p.rarity === 'epic');
+
+export function getFeaturedEpic(featuredId: string) {
+  const league = PACTSPIRITS[featuredId]?.league;
+  return EPIC_PACTSPIRITS.find(p => 'league' in p && p.league === league);
+}
+
 export const PET_TRIGGER_CHANCES = [0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.45];
 
 export const PET_MOD_LABELS = {

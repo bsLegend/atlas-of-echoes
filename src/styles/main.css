@@ -252,6 +252,7 @@ img[data-legendary] {
   background: radial-gradient(ellipse at 50% 40%, #fff8cc, #de9f48aa 31%, transparent 64%);
 }
 .summon-hero.in-color {
+  cursor: pointer;
   background: radial-gradient(ellipse at 66% 42%, var(--spirit), transparent 65%),
     linear-gradient(90deg, #070917ed, #0b0a23aa 40%, transparent);
 }
@@ -352,13 +353,14 @@ img[data-legendary] {
     100% 0 / 300% 100% no-repeat;
   animation: pull-shimmer 1.2s 340ms both;
 }
-.summon-art { height: clamp(78px, 16vh, 156px); display: grid; place-items: center; margin-bottom: 10px; }
-.summon-art > span { font-size: 40px; }
+.summon-art { height: clamp(98px, 22vh, 220px); max-width: 100%; display: grid; place-items: center; margin-bottom: 10px; }
+.summon-art > span { font-size: clamp(58px, 10vh, 88px); line-height: 1; }
 .summon-portrait { height: 100%; min-height: 0; aspect-ratio: 4/5; object-fit: cover; object-position: center top; border: 1px solid var(--glow); border-radius: 5px; }
 .summon-label { font: 700 11px Inter,sans-serif; text-transform: uppercase; letter-spacing: .08em; color: var(--glow); margin-bottom: 5px; }
 .summon-card small { margin-top: 4px; color: #c9d6ec; }
 #gachaResultsGrid .summon-card { font-size: 11px; padding: 10px 6px; }
-#gachaResultsGrid .summon-art { height: 68px; }
+#gachaResultsGrid .summon-art { height: 96px; }
+#gachaResultsGrid .summon-art > span { font-size: 60px; }
 #gachaResultsGrid .summon-label { font-size: 9px; }
 .pull-skipped canvas, .pull-skipped .summon-card, .pull-skipped .summon-card::before { animation: none; }
 @keyframes pull-sky { from { opacity: 0; } to { opacity: 1; } }
@@ -374,7 +376,7 @@ img[data-legendary] {
   .summon-figure, .in-color .summon-figure { width: 100%; height: 75%; top: 3%; left: 50%; }
   .summon-figure img { object-position: center top; }
   .summon-copy {
-    top: auto; bottom: 0; left: 0; width: 100%; padding: 90px 6vw 78px; transform: none;
+    top: auto; bottom: 0; left: 0; width: 100%; padding: 90px 6vw max(5vh, 20px); transform: none;
     text-align: center; background: linear-gradient(transparent, #09091cf5 31%, #07081a);
   }
   .summon-rank { justify-content: center; padding: 6px 0; }

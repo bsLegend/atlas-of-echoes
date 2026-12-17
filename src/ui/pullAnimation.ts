@@ -338,10 +338,9 @@ export function playPullAnimation(rewards: PullReward[], onComplete?: () => void
     <section hidden>
       <h1 class="font-arpg">Summon results</h1>
       <div class="pull-scroll"><div class="pull-grid">${rewards.map(r => r.card).join('')}</div></div>
-    </section>
-    <button type="button" class="pull-next" hidden></button>`;
+      <button type="button" class="pull-next">Continue</button>
+    </section>`;
   const skip = dialog.querySelector<HTMLButtonElement>('.pull-skip');
-  const next = dialog.querySelector<HTMLButtonElement>('.pull-next');
   const summary = dialog.querySelector('section');
   const heroes = dialog.querySelectorAll<HTMLElement>('.summon-hero');
   const tier = heroes.length > 1 ? 5 : heroes.length ? 4 : rewards.some(r => r.rarity === 'epic') ? 3 : 2;
@@ -373,8 +372,6 @@ export function playPullAnimation(rewards: PullReward[], onComplete?: () => void
     if (heroes[index]) heroes[index].hidden = true;
     summary.hidden = false;
     skip.hidden = true;
-    next.textContent = 'Continue';
-    next.hidden = false;
     sound?.reveal(Math.min(5, rewards.length), 0.1);
   }
 
@@ -383,7 +380,6 @@ export function playPullAnimation(rewards: PullReward[], onComplete?: () => void
     phaseStart = t;
     waitUntil = t + 3;
     heroes[index].hidden = false;
-    next.hidden = true;
   }
 
   function advance() {
@@ -425,10 +421,6 @@ export function playPullAnimation(rewards: PullReward[], onComplete?: () => void
         hero.classList.add('in-color');
         sound?.summon();
         skip.hidden = rewards.length === 1;
-        next.textContent = rewards.length === 1 ? 'Continue'
-          : index + 1 < heroes.length ? `Next Legendary · ${index + 1} / ${heroes.length}`
-          : `View all ${rewards.length} rewards`;
-        next.hidden = false;
       }
     }
     frame = requestAnimationFrame(animate);

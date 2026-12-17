@@ -8,7 +8,7 @@ import { CLASSES } from '../data/classes';
 
 import { MAX_PLAYER_LEVEL, POE_HIGH_LVL_XP_DIV, PREFS_KEY, SAVE_KEY } from '../data/constants';
 
-import { PACTSPIRITS } from '../data/pactspirits';
+import { EPIC_PITY_LIMIT, PACTSPIRITS } from '../data/pactspirits';
 
 import { PASSIVE_NODES, getMasteryEffect } from '../data/passiveTree';
 
@@ -33,6 +33,10 @@ import { makeItem, normalizeItem } from './items';
 import { createDefaultLeagueStats, runtime, state } from './store';
 
 
+
+export function createGachaState() {
+  return { featuredId: 'nyx_breach', pity: 0, epicPity: 0, guaranteedFeatured: false, totalPulls: 0 };
+}
 
 export function getMonsterBaseXp(mlvl) {
   const m = Math.max(1, Number(mlvl) || 1);
@@ -132,7 +136,7 @@ export function createNewSave(classId) {
     activePactspiritLoadout: 0,
     equippedLeaguePets: [null, null, null],
     equippedStandardPets: [null, null, null],
-    gacha: { featuredId: 'nyx_breach', pity: 0, guaranteedFeatured: false, totalPulls: 0 },
+    gacha: createGachaState(),
     deferredRituals: [],
     expeditionShop: [],
     craftedMap: { biomeId: 'crypt', tier: 1, rarity: 'normal', mods: [], corrupted: false, vaalImplicit: null },
@@ -400,7 +404,10 @@ export function migrateSave(p) {
   if (!p.equippedLeaguePets) p.equippedLeaguePets = [null, null, null];
   if (!p.equippedStandardPets) p.equippedStandardPets = [null, null, null];
   syncPactspiritLoadouts(p);
-  if (!p.gacha) p.gacha = { featuredId: 'nyx_breach', pity: 0, guaranteedFeatured: false, totalPulls: 0 };
+  if (!p.gacha) p.gacha = createGachaState();
+  if (!Number.isInteger(p.gacha.epicPity) || p.gacha.epicPity < 0 || p.gacha.epicPity >= EPIC_PITY_LIMIT) {
+    p.gacha.epicPity = 0;
+  }
   if (!p.craftedMap || typeof p.craftedMap !== 'object') {
     p.craftedMap = { biomeId: 'crypt', tier: 1, rarity: 'normal', mods: [], corrupted: false, vaalImplicit: null };
   } else {

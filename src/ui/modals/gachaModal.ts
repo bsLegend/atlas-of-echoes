@@ -1,6 +1,6 @@
 import { CURRENCIES } from '../../data/currencies';
 
-import { PACTSPIRITS, PET_MOD_LABELS } from '../../data/pactspirits';
+import { EPIC_PACTSPIRITS, EPIC_PITY_LIMIT, FEATURED_EPIC_CHANCE, getFeaturedEpic, PACTSPIRITS, PET_MOD_LABELS } from '../../data/pactspirits';
 
 import { getLeaguePetDupSpec, getPetBonuses } from '../../engine/pactspirits';
 
@@ -8,9 +8,7 @@ import { audio } from '../../render/audio';
 
 import { SpriteBank } from '../../render/sprites';
 
-import { getDisplaySlotName, getItemIconHtml, makeItem } from '../../state/items';
-
-import { PACTSPIRIT_LOADOUT_COUNT, saveGame, syncPactspiritLoadouts } from '../../state/save';
+import { createGachaState, PACTSPIRIT_LOADOUT_COUNT, saveGame, syncPactspiritLoadouts } from '../../state/save';
 
 import { runtime, state } from '../../state/store';
 
@@ -115,7 +113,7 @@ export function setGachaTab(tab) {
 }
 
 export function selectBannerPet(petId) {
-  if (!state.gacha) state.gacha = { featuredId:'nyx_breach', pity:0, guaranteedFeatured:false, totalPulls:0 };
+  state.gacha ??= createGachaState();
   state.gacha.featuredId = petId;
   saveGame();
   renderGachaModal();
@@ -198,34 +196,26 @@ export function grantGachaPet(petId) {
   return { status:'max_refund', constellation:6 };
 }
 
-export function rollNonLegendaryReward() {
-  if (Math.random() < 0.68) {
-    const r = Math.random();
-    let curId = 'chaos', amt = 1;
-    if (r < 0.08) { curId = 'exalted'; amt = 1; }
-    else if (r < 0.095) { curId = 'jeweller_greater'; amt = 1; }
-    else if (r < 0.25) { curId = 'uncut_gem'; amt = 1; }
-    else if (r < 0.36) { curId = 'jeweller_lesser'; amt = 1; }
-    else if (r < 0.56) { curId = 'chaos'; amt = 1; }
-    else if (r < 0.70) { curId = 'breach_splinter'; amt = 3; }
-    else if (r < 0.80) { curId = 'abyss_eye'; amt = 3; }
-    else if (r < 0.88) { curId = 'expedition_artifact'; amt = 4; }
-    else if (r < 0.94) { curId = Math.random() < 0.5 ? 'alchemy' : 'scouring'; amt = 2; }
-    else { curId = 'gold'; amt = 180; }
-    state.currencies[curId] = (state.currencies[curId] || 0) + amt;
-    return { kind:'currency', curId, amt, rarity:'rare' };
-  }
-  const rarity = Math.random() < 0.65 ? 'rare' : 'magic';
-  const item = makeItem(null, rarity, Math.max(runtime.monsterLevel || 1, state.level), 0);
-  let overflowGold = 0;
-  if (state.inventory.length < 40) state.inventory.push(item);
-  else { overflowGold = 45; state.currencies.gold = (state.currencies.gold || 0) + overflowGold; }
-  return { kind:'item', item, rarity, overflowGold };
+function rollCurrencyReward() {
+  const r = Math.random();
+  let curId = 'chaos', amt = 1;
+  if (r < 0.08) { curId = 'exalted'; amt = 1; }
+  else if (r < 0.095) { curId = 'jeweller_greater'; amt = 1; }
+  else if (r < 0.25) { curId = 'uncut_gem'; amt = 1; }
+  else if (r < 0.36) { curId = 'jeweller_lesser'; amt = 1; }
+  else if (r < 0.56) { curId = 'chaos'; amt = 1; }
+  else if (r < 0.70) { curId = 'breach_splinter'; amt = 3; }
+  else if (r < 0.80) { curId = 'abyss_eye'; amt = 3; }
+  else if (r < 0.88) { curId = 'expedition_artifact'; amt = 4; }
+  else if (r < 0.94) { curId = Math.random() < 0.5 ? 'alchemy' : 'scouring'; amt = 2; }
+  else { curId = 'gold'; amt = 180; }
+  state.currencies[curId] = (state.currencies[curId] || 0) + amt;
+  return { kind:'currency', curId, amt, rarity:'rare' };
 }
 
 export function pullGacha(count, opts: Record<string, any> = {}) {
   if (pullActive) return null;
-  if (!state.gacha) state.gacha = { featuredId:'nyx_breach', pity:0, guaranteedFeatured:false, totalPulls:0 };
+  state.gacha ??= createGachaState();
   const useExaltTen = count === 10 && opts.currency === 'exalted';
   const costCur = useExaltTen ? 'exalted' : (count === 10 ? 'divine' : 'exalted');
   const costAmt = useExaltTen ? 500 : (count === 10 ? 5 : 50);
@@ -238,15 +228,18 @@ export function pullGacha(count, opts: Record<string, any> = {}) {
 
   const featuredId = state.gacha.featuredId || 'nyx_breach';
   const stdLegs = Object.values(PACTSPIRITS).filter(p => p.category === 'standard' && p.rarity === 'legendary').map(p => p.id);
-  const epics = Object.values(PACTSPIRITS).filter(p => p.rarity === 'epic').map(p => p.id);
+  const featuredEpic = getFeaturedEpic(featuredId);
+  const otherEpics = EPIC_PACTSPIRITS.filter(p => p !== featuredEpic);
   const results = [];
 
   for (let i = 0; i < count; i++) {
     state.gacha.pity++;
     state.gacha.totalPulls++;
+    state.gacha.epicPity++;
+    const epicDue = state.gacha.epicPity >= EPIC_PITY_LIMIT;
     const softBonus = state.gacha.pity >= 28 ? (state.gacha.pity - 27) * 0.08 : 0;
     const isHardPity = state.gacha.pity >= 40;
-    const isLeg = isHardPity || Math.random() < (0.042 + softBonus);
+    const isLeg = isHardPity || (!epicDue && Math.random() < (0.042 + softBonus));
     if (isLeg) {
       state.gacha.pity = 0;
       let wonFeatured = false;
@@ -266,12 +259,17 @@ export function pullGacha(count, opts: Record<string, any> = {}) {
         kind:'pet', rarity:'legendary', petId, wonFeatured,
         is5050Loss: !wonFeatured, isFakeout, ...petInfo
       });
-    } else if (Math.random() < 0.15) {
-      const petId = epics[Math.floor(Math.random() * epics.length)];
-      const petInfo = grantGachaPet(petId);
-      results.push({ kind:'pet', rarity:'epic', petId, isFakeout:false, ...petInfo });
-    } else {
-      results.push(rollNonLegendaryReward());
+    }
+    // A Legendary never resets 4★ pity. Honor both hard guarantees if they coincide.
+    if (epicDue || (!isLeg && Math.random() < 0.15)) {
+      state.gacha.epicPity = 0;
+      const epic = featuredEpic && Math.random() < FEATURED_EPIC_CHANCE
+        ? featuredEpic
+        : otherEpics[Math.floor(Math.random() * otherEpics.length)];
+      const petInfo = grantGachaPet(epic.id);
+      results.push({ kind:'pet', rarity:'epic', petId:epic.id, wonFeatured:epic === featuredEpic, ...petInfo });
+    } else if (!isLeg) {
+      results.push(rollCurrencyReward());
     }
   }
 
@@ -331,12 +329,13 @@ export function renderPetConstellationTable(petId) {
 
 export function renderGachaModal() {
   if (!state) return;
-  const g = state.gacha || { featuredId:'nyx_breach', pity:0, guaranteedFeatured:false, totalPulls:0 };
+  const g = state.gacha ?? createGachaState();
   document.getElementById('gachaExalted').textContent = String(state.currencies.exalted || 0);
   document.getElementById('gachaDivine').textContent = String(state.currencies.divine || 0);
+  document.getElementById('gachaEpicPity').textContent = String(g.epicPity);
   document.getElementById('gachaPity').textContent = String(g.pity || 0);
   const badge = document.getElementById('gacha5050Badge');
-  badge.textContent = g.guaranteedFeatured ? '★ GUARANTEED FEATURED NEXT!' : '50/50 Ready';
+  badge.textContent = g.guaranteedFeatured ? 'Next 5★ guaranteed featured' : '5★ 50/50 Ready';
   badge.className = `px-2 py-0.5 rounded bg-black/70 border text-[10.5px] font-bold ${g.guaranteedFeatured ? 'border-amber-400 text-amber-300' : 'border-pink-400/50 text-pink-200'}`;
 
   // Featured League Pactspirits
@@ -355,12 +354,22 @@ export function renderGachaModal() {
   }).join('');
 
   const feat = PACTSPIRITS[g.featuredId] || PACTSPIRITS.nyx_breach;
+  const featuredEpic = getFeaturedEpic(feat.id);
   const fOwned = state.petsOwned?.[feat.id];
   const can1 = (state.currencies.exalted || 0) >= 50, can10Div = (state.currencies.divine || 0) >= 5, can10Ex = (state.currencies.exalted || 0) >= 500;
   document.getElementById('gachaFeaturedShowcase').innerHTML = `
     <div class="flex flex-col sm:flex-row gap-4 items-start">
-      <div class="featured-spirit">
-        ${getPetImgHtml(feat.id, 'w-full h-full object-cover object-top', feat.name)}
+      <div class="shrink-0 self-center text-center">
+        <div class="featured-spirit">
+          ${getPetImgHtml(feat.id, 'w-full h-full object-cover object-top', feat.name)}
+        </div>
+        ${featuredEpic ? `<div class="mt-3 flex items-center gap-2 rounded-lg border border-purple-400/40 bg-purple-950/40 p-1.5 text-left">
+          ${getPetImgHtml(featuredEpic.id, 'w-10 h-12 object-cover object-top rounded', featuredEpic.name)}
+          <div class="text-[10px] text-purple-200">
+            <div class="font-bold text-[11px]">4★ ${featuredEpic.name.split(',')[0]}</div>
+            ${FEATURED_EPIC_CHANCE * 100}% of 4★ drops
+          </div>
+        </div>` : ''}
       </div>
       <div class="flex-1 space-y-2 w-full">
         <div class="flex items-center justify-between flex-wrap gap-1">
@@ -475,18 +484,15 @@ export function renderGachaResultCard(r) {
     art = getPetImgHtml(r.petId, 'summon-portrait', pet.name);
     name = pet.name;
     label = petResultLabel(r);
-    const pool = r.is5050Loss ? '50/50 Standard' : r.wonFeatured ? 'Featured' : 'Epic';
+    const pool = r.rarity === 'epic'
+      ? (r.wonFeatured ? '4★ Featured' : '4★ Epic')
+      : (r.is5050Loss ? '5★ Standard · 50/50' : '5★ Featured');
     detail = r.isFakeout ? `Fakeout · ${pool}` : pool;
-  } else if (r.kind === 'currency') {
+  } else {
     const currency = CURRENCIES[r.curId];
     art = `<span>${currency.icon}</span>`;
     name = currency.name;
     label = `×${r.amt}`;
-  } else {
-    art = getItemIconHtml(r.item, 'w-14 h-14');
-    name = r.item.name;
-    label = `${r.item.rarity} ${getDisplaySlotName(r.item.slot)}`;
-    if (r.overflowGold) detail = `Sold for ${r.overflowGold} gold`;
   }
   return `<article class="summon-card summon-${r.rarity}">
     <div class="summon-art">${art}</div>

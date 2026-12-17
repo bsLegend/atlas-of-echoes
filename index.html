@@ -616,10 +616,11 @@
           <button id="tabGachaSummon" data-action="set-gacha-tab" data-arg="summon" class="arpg-btn rounded px-3 py-1.5 text-xs font-bold text-pink-300">🌟 Summon Banner</button>
           <button id="tabGachaPets" data-action="set-gacha-tab" data-arg="pets" class="arpg-btn rounded px-3 py-1.5 text-xs font-bold text-amber-300">🐾 Pactspirit Loadout (3+3)</button>
         </div>
-        <div class="flex items-center gap-3 text-xs font-mono">
+        <div class="flex items-center gap-3 text-xs font-mono flex-wrap">
           <span class="text-rose-300">♦️ <b id="gachaExalted">0</b></span>
           <span class="text-amber-100">✦ <b id="gachaDivine">0</b></span>
-          <span class="text-cyan-300">Pity: <b id="gachaPity">0</b>/40</span>
+          <span class="text-purple-300">4★ pity <b id="gachaEpicPity">0</b>/10</span>
+          <span class="text-amber-300">5★ pity <b id="gachaPity">0</b>/40</span>
           <span id="gacha5050Badge" class="px-2 py-0.5 rounded bg-black/70 border border-pink-400/50 text-[10.5px] font-bold">50/50 Ready</span>
         </div>
       </div>
@@ -630,7 +631,8 @@
             <div class="text-xs font-bold text-pink-200">Select Featured League Pactspirit:</div>
             <div id="gachaBannerList" class="space-y-1.5"></div>
             <div class="text-[10px] text-slate-400 bg-black/50 p-2 rounded border border-slate-800">
-              <b>50/50 Rule:</b> Legendary pulls have 50% chance to be the Featured League Pet or 50% to be a Standard Legendary Drop Pet. Losing 50/50 <b>guarantees</b> the Featured Pet next Legendary!
+              <p class="mb-1 text-purple-200">Every 10 pulls guarantee a 4★ Pactspirit. Singles count too.</p>
+              <p>Each 5★ has a 50% chance to be featured. A standard 5★ guarantees the next 5★ is featured.</p>
             </div>
           </div>
           <div id="gachaFeaturedShowcase" class="md:col-span-2 bg-black/55 border border-amber-500/40 rounded-xl p-3.5 flex flex-col justify-between"></div>

@@ -432,6 +432,8 @@ export interface SaveState {
   gacha: {
     featuredId: string;
     pity: number;
+    /** Consecutive pulls without a 4★, shared across Pactspirit banners. */
+    epicPity: number;
     guaranteedFeatured: boolean;
     totalPulls: number;
     [key: string]: any;

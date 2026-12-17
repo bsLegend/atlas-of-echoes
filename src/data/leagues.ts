@@ -73,6 +73,10 @@ export const EXPEDITION_CHEST_TIERS = {
   relic:  { id:'relic',  name:'Ancient Relic Vault', icon:'💎', color:'#fb7185', rolls:6, artMin:7, artMax:12 }
 };
 
+export const AFTERLIGHT_AURA_RADIUS = 700;
+export const MAX_BREACH_RADIUS = Math.round(AFTERLIGHT_AURA_RADIUS * 1.2); // 840px
+export const MAX_CONCURRENT_BREACH_MOBS = 100;
+
 export const LEGION_REWARDS = {
   currency: { id:'currency', icon:'🪙', label:'Currency', color:'#fbbf24' },
   unique:   { id:'unique',   icon:'✨', label:'Unique',   color:'#fb923c' },

@@ -253,7 +253,7 @@
           <div class="flex items-center justify-between bg-black/45 p-2.5 rounded-lg border border-amber-500/25 gap-2">
             <span class="text-xs font-semibold">Tier: <b id="mapTierVal" class="text-amber-300 text-sm">T1</b></span>
             <input id="mapTierSlider" type="range" min="1" max="16" value="1" class="w-32 accent-amber-500" />
-            <span id="mapMobEst" class="text-[11px] text-emerald-300 font-mono">Lv.1 • ~480 Mobs</span>
+            <span id="mapMobEst" class="text-[11px] text-emerald-300 font-mono">Lv.1 • ~1000 Mobs</span>
           </div>
         </div>
         <div class="flex flex-col justify-between bg-black/45 p-3.5 rounded-lg border border-amber-500/30">
@@ -477,8 +477,25 @@
           <button data-action="zoom-atlas" data-arg="0.83" class="arpg-btn rounded px-2 py-1 text-xs">−</button>
           <button data-action="center-atlas" class="arpg-btn rounded px-2 py-1 text-xs text-cyan-200">Center</button>
           <button id="btnToggleAtlasQuests" data-action="toggle-atlas-quests" class="arpg-btn rounded px-2.5 py-1 text-xs text-amber-200 border-amber-500/45">📜 Quests</button>
-          <button data-action="respec-atlas" class="arpg-btn rounded px-2.5 py-1 text-xs text-rose-300">Respec (150g)</button>
+          <button id="btnRespecAtlas" data-action="respec-atlas" class="arpg-btn rounded px-2.5 py-1 text-xs text-rose-300">Respec (150g)</button>
           <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs">✕ [ESC]</button>
+        </div>
+      </div>
+      <div id="atlasLockedBanner" class="hidden mb-2 px-3 py-1.5 rounded-lg bg-amber-950/75 border border-amber-400/70 text-amber-200 text-xs font-semibold flex items-center gap-2">
+        <span>🔒</span>
+        <span>Atlas Tree is locked while inside a map. Return to Hideout to switch or edit loadouts.</span>
+      </div>
+      <div id="atlasLoadoutBar" class="flex items-center justify-between gap-2 mb-2 flex-wrap bg-black/45 border border-slate-700/80 rounded-lg px-2.5 py-1.5">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="text-[10.5px] uppercase tracking-wider text-slate-400 font-bold mr-1">Loadouts:</span>
+          <button id="atlasLoadoutBtn-0" data-action="select-atlas-loadout" data-idx="0" class="arpg-btn rounded px-2.5 py-1 text-xs font-semibold">Loadout 1</button>
+          <button id="atlasLoadoutBtn-1" data-action="select-atlas-loadout" data-idx="1" class="arpg-btn rounded px-2.5 py-1 text-xs font-semibold">Loadout 2</button>
+          <button id="atlasLoadoutBtn-2" data-action="select-atlas-loadout" data-idx="2" class="arpg-btn rounded px-2.5 py-1 text-xs font-semibold">Loadout 3</button>
+        </div>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span id="atlasUnsavedBadge" class="hidden text-[10.5px] font-bold px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/60 text-amber-200">● Unsaved Changes</span>
+          <button id="btnSaveAtlas" data-action="save-atlas" class="arpg-btn rounded px-3 py-1 text-xs font-bold text-emerald-300 border-emerald-500/60">💾 Save Changes</button>
+          <button id="btnDiscardAtlas" data-action="discard-atlas" class="arpg-btn rounded px-3 py-1 text-xs font-bold text-slate-300 border-slate-600/80">↩️ Discard Changes</button>
         </div>
       </div>
       <div id="atlasFilterBar" class="flex items-center gap-1.5 mb-2 flex-wrap text-[11px]"></div>
@@ -492,14 +509,14 @@
           </div>
           <div id="atlasQuestTierInfo" class="text-[11px] font-mono bg-black/50 border border-slate-700/80 rounded px-2.5 py-1.5 mb-2 text-cyan-200"></div>
           <div class="flex gap-1 flex-wrap mb-2">
-            <button id="aqFilter-all" data-action="set-atlas-quest-filter" data-arg="all" class="arpg-btn rounded px-2 py-1 text-[10.5px] font-bold text-slate-200">All (35)</button>
-            <button id="aqFilter-tiers" data-action="set-atlas-quest-filter" data-arg="tiers" class="arpg-btn rounded px-2 py-1 text-[10.5px] font-bold text-amber-200">Tiers (32)</button>
-            <button id="aqFilter-biomes" data-action="set-atlas-quest-filter" data-arg="biomes" class="arpg-btn rounded px-2 py-1 text-[10.5px] font-bold text-cyan-200">Biomes (20)</button>
-            <button id="aqFilter-endgame" data-action="set-atlas-quest-filter" data-arg="endgame" class="arpg-btn rounded px-2 py-1 text-[10.5px] font-bold text-rose-200">Endgame (8)</button>
+            <button id="aqFilter-all" data-action="set-atlas-quest-filter" data-arg="all" class="arpg-btn rounded px-2 py-1 text-[10.5px] font-bold text-slate-200">All (38)</button>
+            <button id="aqFilter-tiers" data-action="set-atlas-quest-filter" data-arg="tiers" class="arpg-btn rounded px-2 py-1 text-[10.5px] font-bold text-amber-200">Tiers (40)</button>
+            <button id="aqFilter-biomes" data-action="set-atlas-quest-filter" data-arg="biomes" class="arpg-btn rounded px-2 py-1 text-[10.5px] font-bold text-cyan-200">Biomes (25)</button>
+            <button id="aqFilter-endgame" data-action="set-atlas-quest-filter" data-arg="endgame" class="arpg-btn rounded px-2 py-1 text-[10.5px] font-bold text-rose-200">Endgame (15)</button>
           </div>
           <div class="flex items-center justify-between text-[11px] mb-1.5 text-slate-400">
             <span>Maps Cleared: <b id="leagueClearVal" class="text-slate-200">0</b></span>
-            <span id="atlasQuestSummary" class="font-mono text-emerald-300">0/60 Pts</span>
+            <span id="atlasQuestSummary" class="font-mono text-emerald-300">0/80 Pts</span>
           </div>
           <div id="atlasQuestList" class="space-y-1.5 overflow-y-auto pr-1 flex-1"></div>
         </div>

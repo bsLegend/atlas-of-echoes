@@ -18,7 +18,7 @@ import { LOOT_FILTERS } from '../../engine/loot';
 
 import { getPetBonuses } from '../../engine/pactspirits';
 
-import { getDeathXpLossPct } from '../../state/save';
+import { getActiveAtlasNodes, getDeathXpLossPct, getExpectedAtlasPoints } from '../../state/save';
 
 import { getEffectiveAuraRes, getPlayerStats } from '../../state/stats';
 
@@ -467,6 +467,11 @@ export function renderStatsOtherTab({ st, p, cls }) {
   if (Array.isArray(p.hhBuffs) && p.hhBuffs.length) tempBuffs.push(`Headhunter Mods ×${p.hhBuffs.length}`);
 
   const xpPct = state.nextXp > 0 ? Math.min(100, ((state.xp || 0) / state.nextXp) * 100) : 100;
+  const activeAtlasNodes = getActiveAtlasNodes(state);
+  const earnedAtlasPts = getExpectedAtlasPoints(state);
+  const activeAtlasIdx = Math.max(0, Math.min(2, Math.floor(Number(state.activeAtlasLoadout) || 0)));
+  const allocatedAtlasCount = Math.max(0, activeAtlasNodes.length - 1);
+  const unspentAtlasPts = Math.max(0, earnedAtlasPts - allocatedAtlasCount);
 
   return `
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
@@ -497,7 +502,7 @@ export function renderStatsOtherTab({ st, p, cls }) {
         ${statRow('Item Rarity (IIR)', `+${st.iir}%`, `Includes +${pb.iir || 0}% Pets${mapIir ? ` • +${mapIir}% Map IIR` : ''}`, 'text-amber-200')}
         ${statRow(`Equipped Pactspirits (${equippedPets.length}/6)`, `+${pb.speed || 0} Pet Spd`, petNames, 'text-pink-300')}
         ${statRow('Experience & Tree Points', `Lv.${state.level} (${xpPct.toFixed(1)}%)`, `${(state.xp || 0).toLocaleString()} / ${(state.nextXp || 0).toLocaleString()} XP • ${state.allocatedNodes?.length || 0} Nodes (${state.unspentPts || 0} Unspent)`, 'text-slate-100')}
-        ${statRow('Atlas Progression', `${state.atlasPoints || 0} / ${ATLAS_MAX_POINTS} Pts`, `Highest Tier T${state.maxTierUnlocked || 1} • ${state.atlasMapsCompleted || 0} Maps Done • ${(state.atlasNodes || []).length} Atlas Nodes`, 'text-fuchsia-300')}
+        ${statRow('Atlas Progression', `${earnedAtlasPts} / ${ATLAS_MAX_POINTS} Pts`, `Loadout ${activeAtlasIdx + 1} (${allocatedAtlasCount} Allocated, ${unspentAtlasPts} Unspent) • Highest T${state.maxTierUnlocked || 1} • ${state.atlasMapsCompleted || 0} Maps Done`, 'text-fuchsia-300')}
       `)}
     </div>
 

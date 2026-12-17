@@ -125,8 +125,11 @@ export function render() {
       });
     }
     const overlayCull = Math.max(950, Math.round(980 / (runtime.cam.zoom || 1)));
+    const overlayCullSq = overlayCull * overlayCull;
     runtime.enemies.forEach(e => {
-      if (e.dead || Math.hypot(e.x - runtime.player.x, e.y - runtime.player.y) > overlayCull) return;
+      if (e.dead) return;
+      const edx = e.x - runtime.player.x, edy = e.y - runtime.player.y;
+      if (edx * edx + edy * edy > overlayCullSq) return;
       if (e.mods && e.mods.length) {
         const gs = worldToScreen(e.x, e.y, 2);
         const z = runtime.cam.zoom || 1;

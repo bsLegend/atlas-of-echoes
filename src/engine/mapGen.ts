@@ -91,6 +91,19 @@ export function computeMobBaseHp(mlvl, hpMult = 1) {
   return hp * hpMult;
 }
 
+export const MAX_MAP_MOBS = 3200;
+
+export function getBaseTargetMonsters(tier: number): number {
+  const t = Math.max(1, Math.min(16, Math.floor(Number(tier) || 1)));
+  return Math.round(1000 + ((t - 1) / 15) * 500);
+}
+
+export function getTargetMonsters(tier: number, mapPackPct = 0): number {
+  const base = getBaseTargetMonsters(tier);
+  const packModMult = 1 + Math.max(0, Number(mapPackPct) || 0) / 100;
+  return Math.min(MAX_MAP_MOBS, Math.round(base * packModMult));
+}
+
 export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> = {}) {
   resetDummyDps();
   runtime.inAbyssDepths = false;
@@ -139,14 +152,14 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
   rooms.forEach(r => { const d = Math.hypot(r.cx-startRoom.cx, r.cy-startRoom.cy); if (d > maxDist) { maxDist = d; bossRoom = r; } });
 
   const mlvl = runtime.monsterLevel;
-  const packMult = 1 + (tier-1)*0.05 + ms.pack/100;
+  const packModMult = 1 + Math.max(0, ms.pack || 0) / 100;
   const hpMult = 1 + ms.hp/100;
   const dmgMult = 1 + ms.dmg/100;
   const spdMult = 1 + ms.turbo/100;
 
   const baseHp = computeMobBaseHp(mlvl, hpMult);
   const baseDmg = (11 + (mlvl-1)*4.2) * Math.pow(1.06, mlvl-1) * dmgMult;
-  const targetMobs = Math.min(850, Math.round(450 * packMult));
+  const targetMobs = getTargetMonsters(tier, ms.pack);
   let spawned = 0;
 
   const spawnMob = (ex, ey, mobType, rarity) => {
@@ -176,31 +189,61 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
     });
   };
 
-  for (let i=1; i<rooms.length && spawned < targetMobs; i++) {
-    const r = rooms[i];
-    const packs = 2 + Math.floor(Math.random()*3);
-    for (let p=0; p<packs && spawned < targetMobs; p++) {
-      const px = (r.x+1+Math.random()*(r.w-2))*TILE_SIZE, py = (r.y+1+Math.random()*(r.h-2))*TILE_SIZE;
-      const packSize = Math.round((6 + Math.random()*7) * Math.min(1.6, packMult));
-      const mobType = biome.mobs[Math.floor(Math.random()*biome.mobs.length)];
-      const isRarePack = Math.random() < 0.24;
-      for (let k=0; k<packSize && spawned < targetMobs; k++) {
-        const ang = Math.random()*Math.PI*2, rad = Math.random()*95;
-        const ex = px + Math.cos(ang)*rad, ey = py + Math.sin(ang)*rad;
-        if (!isWalkable(ex, ey)) continue;
-        spawnMob(ex, ey, mobType, (k===0 && isRarePack) ? 'rare' : (Math.random()<0.16 ? 'magic' : 'normal'));
+  const spawnPackInRoom = (r: { x: number; y: number; w: number; h: number }, desiredCount: number) => {
+    const px = (r.x + 1 + Math.random() * Math.max(1, r.w - 2)) * TILE_SIZE;
+    const py = (r.y + 1 + Math.random() * Math.max(1, r.h - 2)) * TILE_SIZE;
+    const mobType = biome.mobs[Math.floor(Math.random() * biome.mobs.length)];
+    const isRarePack = Math.random() < 0.24;
+    for (let k = 0; k < desiredCount && spawned < targetMobs; k++) {
+      let ex = px, ey = py, placed = false;
+      for (let tries = 0; tries < 4; tries++) {
+        const ang = Math.random() * Math.PI * 2;
+        const rad = Math.sqrt(Math.random()) * 125;
+        const tx = px + Math.cos(ang) * rad;
+        const ty = py + Math.sin(ang) * rad;
+        if (isWalkable(tx, ty)) {
+          ex = tx;
+          ey = ty;
+          placed = true;
+          break;
+        }
       }
+      if (!placed && !isWalkable(ex, ey)) continue;
+      spawnMob(ex, ey, mobType, (k === 0 && isRarePack) ? 'rare' : (Math.random() < 0.16 ? 'magic' : 'normal'));
     }
-    // Burning / Chilled Ground Hazards from Map Modifiers
+  };
+
+  const roomCount = Math.max(1, rooms.length - 1);
+  const roomQuota = Math.max(12, Math.round(targetMobs / roomCount));
+  for (let i = 1; i < rooms.length && spawned < targetMobs; i++) {
+    const r = rooms[i];
+    const packs = Math.max(2, Math.round((2 + Math.random() * 1.5) * Math.min(1.6, packModMult)));
+    for (let p = 0; p < packs && spawned < targetMobs; p++) {
+      const packSize = Math.max(8, Math.round((roomQuota / packs) * (0.85 + Math.random() * 0.3)));
+      spawnPackInRoom(r, packSize);
+    }
+  }
+
+  // Bounded top-up pass so dense packs hit the tier target even if some wall retries miss
+  const shuffledRooms = rooms.slice(1).sort(() => Math.random() - 0.5);
+  for (let topUpIter = 0; topUpIter < 240 && spawned < targetMobs && shuffledRooms.length > 0; topUpIter++) {
+    const r = shuffledRooms[topUpIter % shuffledRooms.length];
+    const desired = Math.min(targetMobs - spawned, 10 + Math.floor(Math.random() * 9));
+    spawnPackInRoom(r, desired);
+  }
+
+  // Room hazards & interactive props (always placed regardless of mob quota)
+  for (let i = 1; i < rooms.length; i++) {
+    const r = rooms[i];
     if (ms.ground && Math.random() < 0.75) {
-      runtime.hazards.push({ type: ms.ground, x: r.cx*TILE_SIZE, y: r.cy*TILE_SIZE, r: 95 + Math.random()*55 });
+      runtime.hazards.push({ type: ms.ground, x: r.cx * TILE_SIZE, y: r.cy * TILE_SIZE, r: 95 + Math.random() * 55 });
     }
-    if (i % 5 === 0) runtime.props.push({ type:'chest', x:(r.cx+1)*TILE_SIZE, y:(r.cy+1)*TILE_SIZE, opened:false });
-    if (i % 7 === 0) runtime.props.push({ type:'shrine', x:r.cx*TILE_SIZE, y:r.cy*TILE_SIZE, used:false });
+    if (i % 5 === 0) runtime.props.push({ type: 'chest', x: (r.cx + 1) * TILE_SIZE, y: (r.cy + 1) * TILE_SIZE, opened: false });
+    if (i % 7 === 0) runtime.props.push({ type: 'shrine', x: r.cx * TILE_SIZE, y: r.cy * TILE_SIZE, used: false });
     if (i % 2 === 0 && runtime.props.length < 48) {
       const bx = (r.x + (i % 4 === 0 ? 1 : r.w - 2)) * TILE_SIZE + 32;
       const by = (r.y + 1) * TILE_SIZE + 32;
-      if (isWalkable(bx, by)) runtime.props.push({ type:'brazier', x:bx, y:by, seed:i*17+3, color:biome.accent });
+      if (isWalkable(bx, by)) runtime.props.push({ type: 'brazier', x: bx, y: by, seed: i * 17 + 3, color: biome.accent });
     }
   }
 

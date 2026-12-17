@@ -221,6 +221,11 @@ export interface Enemy {
   [key: string]: any;
 }
 
+export interface AtlasLoadout {
+  name: string;
+  nodes: string[];
+}
+
 export interface SaveState {
   classId: string;
   level: number;
@@ -244,6 +249,8 @@ export interface SaveState {
   unlockedAuras: Record<string, number>;
   activeAuras: string[];
   atlasTreeVersion: number;
+  atlasLoadouts: AtlasLoadout[];
+  activeAtlasLoadout: number;
   atlasNodes: string[];
   atlasPoints: number;
   atlasClearedTiers: number[];
@@ -310,7 +317,7 @@ export interface RuntimeState {
   floaters: any[];
   groundLoot: any[];
   props: any[];
-  spatial: Map<string, Enemy[]>;
+  spatial: Map<number, Enemy[]>;
   cam: { x: number; y: number; shake: number; zoom: number; targetZoom: number };
   mouse: { x: number; y: number; wx: number; wy: number; left: boolean; right: boolean };
   keys: Record<string, boolean>;

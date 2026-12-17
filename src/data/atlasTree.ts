@@ -2,7 +2,7 @@ export const ATLAS_BASE_SPAWN_CHANCE = 10;
 
 export const ATLAS_BASE_POINTS = 0;
 
-export const ATLAS_MAX_POINTS = 60;
+export const ATLAS_MAX_POINTS = 80;
 
 export const MAX_ATLAS_POINTS = ATLAS_MAX_POINTS;
 
@@ -506,35 +506,38 @@ export const ATLAS_QUESTS = [
   { id:'aq_t7', section:'tiers', title:'Tier 7 Atlas',  desc:'Complete 5 Tier 7+ Magic+ Maps',                  minTier:7,  minRarity:'magic',  target:5,  pts:2 },
   { id:'aq_t8', section:'tiers', title:'Tier 8 Atlas',  desc:'Complete 6 Tier 8+ Rare+ Maps',                   minTier:8,  minRarity:'rare',   target:6,  pts:2 },
   { id:'aq_t9', section:'tiers', title:'Tier 9 Atlas',  desc:'Complete 8 Tier 9+ Rare+ Maps',                   minTier:9,  minRarity:'rare',   target:8,  pts:2 },
-  // Red Maps (T10-T16): 14 Points (10 maps per tier milestone)
-  { id:'aq_t10', section:'tiers', title:'Tier 10 Atlas', desc:'Complete 10 Tier 10+ Rare+ Maps',                minTier:10, minRarity:'rare',   target:10, pts:2 },
-  { id:'aq_t11', section:'tiers', title:'Tier 11 Atlas', desc:'Complete 10 Tier 11+ Rare+ Maps',                minTier:11, minRarity:'rare',   target:10, pts:2 },
-  { id:'aq_t12', section:'tiers', title:'Tier 12 Atlas', desc:'Complete 10 Tier 12+ Rare+ Maps',                minTier:12, minRarity:'rare',   target:10, pts:2 },
-  { id:'aq_t13', section:'tiers', title:'Tier 13 Atlas', desc:'Complete 10 Tier 13+ Rare+ Maps',                minTier:13, minRarity:'rare',   target:10, pts:2 },
-  { id:'aq_t14', section:'tiers', title:'Tier 14 Atlas', desc:'Complete 10 Tier 14+ Rare+ Maps',                minTier:14, minRarity:'rare',   target:10, pts:2 },
-  { id:'aq_t15', section:'tiers', title:'Tier 15 Atlas', desc:'Complete 10 Tier 15+ Rare+ Maps',                minTier:15, minRarity:'rare',   target:10, pts:2 },
-  { id:'aq_t16', section:'tiers', title:'Tier 16 Atlas', desc:'Complete 10 Tier 16 Rare+ Maps',                 minTier:16, minRarity:'rare',   target:10, pts:2 },
-  // Biome Conquest (5 Biomes x 3 Brackets = 20 Points)
+  // Red Maps (T10-T16): 22 Points (10 maps per tier milestone)
+  { id:'aq_t10', section:'tiers', title:'Tier 10 Atlas', desc:'Complete 10 Tier 10+ Rare+ Maps',                minTier:10, minRarity:'rare',   target:10, pts:3 },
+  { id:'aq_t11', section:'tiers', title:'Tier 11 Atlas', desc:'Complete 10 Tier 11+ Rare+ Maps',                minTier:11, minRarity:'rare',   target:10, pts:3 },
+  { id:'aq_t12', section:'tiers', title:'Tier 12 Atlas', desc:'Complete 10 Tier 12+ Rare+ Maps',                minTier:12, minRarity:'rare',   target:10, pts:3 },
+  { id:'aq_t13', section:'tiers', title:'Tier 13 Atlas', desc:'Complete 10 Tier 13+ Rare+ Maps',                minTier:13, minRarity:'rare',   target:10, pts:3 },
+  { id:'aq_t14', section:'tiers', title:'Tier 14 Atlas', desc:'Complete 10 Tier 14+ Rare+ Maps',                minTier:14, minRarity:'rare',   target:10, pts:3 },
+  { id:'aq_t15', section:'tiers', title:'Tier 15 Atlas', desc:'Complete 10 Tier 15+ Rare+ Maps',                minTier:15, minRarity:'rare',   target:10, pts:3 },
+  { id:'aq_t16', section:'tiers', title:'Tier 16 Atlas', desc:'Complete 10 Tier 16 Rare+ Maps',                 minTier:16, minRarity:'rare',   target:10, pts:4 },
+  // Biome Conquest (5 Biomes x 3 Brackets = 25 Points)
   { id:'aq_bw_crypt',   section:'biomes', title:'White Sunken Crypt',   desc:'Complete Sunken Crypt in T1+',                minTier:1,  minRarity:'normal', biomeId:'crypt',   target:1, pts:1 },
   { id:'aq_bw_foundry', section:'biomes', title:'White Molten Foundry', desc:'Complete Molten Foundry in T1+',              minTier:1,  minRarity:'normal', biomeId:'foundry', target:1, pts:1 },
   { id:'aq_bw_tundra',  section:'biomes', title:'White Frozen Tundra',  desc:'Complete Frozen Tundra in T1+',               minTier:1,  minRarity:'normal', biomeId:'tundra',  target:1, pts:1 },
   { id:'aq_bw_marsh',   section:'biomes', title:'White Plague Marsh',   desc:'Complete Plague Marsh in T1+',                minTier:1,  minRarity:'normal', biomeId:'marsh',   target:1, pts:1 },
   { id:'aq_bw_citadel', section:'biomes', title:'White Astral Citadel', desc:'Complete Astral Citadel in T1+',              minTier:1,  minRarity:'normal', biomeId:'citadel', target:1, pts:1 },
-  { id:'aq_by_crypt',   section:'biomes', title:'Yellow Sunken Crypt',   desc:'Complete Sunken Crypt in T6+ Rare+',         minTier:6,  minRarity:'rare',   biomeId:'crypt',   target:1, pts:1 },
-  { id:'aq_by_foundry', section:'biomes', title:'Yellow Molten Foundry', desc:'Complete Molten Foundry in T6+ Rare+',       minTier:6,  minRarity:'rare',   biomeId:'foundry', target:1, pts:1 },
-  { id:'aq_by_tundra',  section:'biomes', title:'Yellow Frozen Tundra',  desc:'Complete Frozen Tundra in T6+ Rare+',        minTier:6,  minRarity:'rare',   biomeId:'tundra',  target:1, pts:1 },
-  { id:'aq_by_marsh',   section:'biomes', title:'Yellow Plague Marsh',   desc:'Complete Plague Marsh in T6+ Rare+',         minTier:6,  minRarity:'rare',   biomeId:'marsh',   target:1, pts:1 },
-  { id:'aq_by_citadel', section:'biomes', title:'Yellow Astral Citadel', desc:'Complete Astral Citadel in T6+ Rare+',       minTier:6,  minRarity:'rare',   biomeId:'citadel', target:1, pts:1 },
+  { id:'aq_by_crypt',   section:'biomes', title:'Yellow Sunken Crypt',   desc:'Complete Sunken Crypt in T6+ Rare+',         minTier:6,  minRarity:'rare',   biomeId:'crypt',   target:1, pts:2 },
+  { id:'aq_by_foundry', section:'biomes', title:'Yellow Molten Foundry', desc:'Complete Molten Foundry in T6+ Rare+',       minTier:6,  minRarity:'rare',   biomeId:'foundry', target:1, pts:2 },
+  { id:'aq_by_tundra',  section:'biomes', title:'Yellow Frozen Tundra',  desc:'Complete Frozen Tundra in T6+ Rare+',        minTier:6,  minRarity:'rare',   biomeId:'tundra',  target:1, pts:2 },
+  { id:'aq_by_marsh',   section:'biomes', title:'Yellow Plague Marsh',   desc:'Complete Plague Marsh in T6+ Rare+',         minTier:6,  minRarity:'rare',   biomeId:'marsh',   target:1, pts:2 },
+  { id:'aq_by_citadel', section:'biomes', title:'Yellow Astral Citadel', desc:'Complete Astral Citadel in T6+ Rare+',       minTier:6,  minRarity:'rare',   biomeId:'citadel', target:1, pts:2 },
   { id:'aq_br_crypt',   section:'biomes', title:'Red Sunken Crypt',   desc:'Complete Sunken Crypt in T11+ Corrupted Rare',   minTier:11, minRarity:'rare', corrupted:true, biomeId:'crypt',   target:1, pts:2 },
   { id:'aq_br_foundry', section:'biomes', title:'Red Molten Foundry', desc:'Complete Molten Foundry in T11+ Corrupted Rare', minTier:11, minRarity:'rare', corrupted:true, biomeId:'foundry', target:1, pts:2 },
   { id:'aq_br_tundra',  section:'biomes', title:'Red Frozen Tundra',  desc:'Complete Frozen Tundra in T11+ Corrupted Rare',  minTier:11, minRarity:'rare', corrupted:true, biomeId:'tundra',  target:1, pts:2 },
   { id:'aq_br_marsh',   section:'biomes', title:'Red Plague Marsh',   desc:'Complete Plague Marsh in T11+ Corrupted Rare',   minTier:11, minRarity:'rare', corrupted:true, biomeId:'marsh',   target:1, pts:2 },
   { id:'aq_br_citadel', section:'biomes', title:'Red Astral Citadel', desc:'Complete Astral Citadel in T11+ Corrupted Rare', minTier:11, minRarity:'rare', corrupted:true, biomeId:'citadel', target:1, pts:2 },
-  // Endgame Atlas Mastery (8 Points)
-  { id:'aq_corr11', section:'endgame', title:'Vaal Cartographer I',  desc:'Complete 10 Corrupted Rare T11+ Maps',         minTier:11, minRarity:'rare', corrupted:true, target:10, pts:2 },
-  { id:'aq_corr14', section:'endgame', title:'Vaal Cartographer II', desc:'Complete 10 Corrupted Rare T14+ Maps',         minTier:14, minRarity:'rare', corrupted:true, target:10, pts:2 },
-  { id:'aq_pin16',  section:'endgame', title:'Pinnacle Conqueror',   desc:'Defeat all 5 Biome Bosses on Tier 16',         kind:'all_biomes_t16',                     target:5,  pts:2 },
-  { id:'aq_eth16',  section:'endgame', title:'Echoes Eternal',       desc:'Complete 25 Tier 16 Maps',                     minTier:16, minRarity:'normal',               target:25, pts:2 }
+  // Endgame Atlas Mastery (15 Points)
+  { id:'aq_corr11',  section:'endgame', title:'Vaal Cartographer I',   desc:'Complete 10 Corrupted Rare T11+ Maps',         minTier:11, minRarity:'rare', corrupted:true, target:10,  pts:2 },
+  { id:'aq_corr14',  section:'endgame', title:'Vaal Cartographer II',  desc:'Complete 10 Corrupted Rare T14+ Maps',         minTier:14, minRarity:'rare', corrupted:true, target:10,  pts:2 },
+  { id:'aq_corr16',  section:'endgame', title:'Vaal Cartographer III', desc:'Complete 10 Corrupted Rare T16 Maps',          minTier:16, minRarity:'rare', corrupted:true, target:10,  pts:2 },
+  { id:'aq_pin16',   section:'endgame', title:'Pinnacle Conqueror',    desc:'Defeat all 5 Biome Bosses on Tier 16',         kind:'all_biomes_t16',                     target:5,   pts:3 },
+  { id:'aq_eth16',   section:'endgame', title:'Echoes Eternal',        desc:'Complete 25 Tier 16 Maps',                     minTier:16, minRarity:'normal',               target:25,  pts:2 },
+  { id:'aq_eth50',   section:'endgame', title:'Echoes of Eternity',    desc:'Complete 50 Tier 16 Maps',                     minTier:16, minRarity:'normal',               target:50,  pts:2 },
+  { id:'aq_atlas100',section:'endgame', title:'Atlas Sovereign',       desc:'Complete 100 Maps (Any Tier)',                 kind:'total_maps',                         target:100, pts:2 }
 ];
 
 export const LEAGUE_QUESTS = { breach: [], abyss: [], ritual: [], legion: [], expedition: [], afterlight: [] };

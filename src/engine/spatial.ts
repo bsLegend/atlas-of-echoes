@@ -4,22 +4,26 @@ import { runtime } from '../state/store';
 
 
 
+function spatialCellKey(gx: number, gy: number): number {
+  return (gx + 512) * 2048 + (gy + 512);
+}
+
 export function rebuildSpatial() {
   runtime.spatial.clear();
   for (let i=0; i<runtime.enemies.length; i++) {
     const e = runtime.enemies[i]; if (!e || e.dead || (e.inStasis && e.brokenOut)) continue;
-    const k = Math.floor(e.x/160)+','+Math.floor(e.y/160);
+    const k = spatialCellKey(Math.floor(e.x/160), Math.floor(e.y/160));
     let cell = runtime.spatial.get(k); if (!cell) { cell=[]; runtime.spatial.set(k, cell); }
     cell.push(e);
   }
 }
 
-export function findEnemiesNear(x, y, radius, limit=50) {
+export function findEnemiesNear(x, y, radius, limit=80) {
   const res = [], r2 = radius*radius;
   const minX=Math.floor((x-radius)/160), maxX=Math.floor((x+radius)/160);
   const minY=Math.floor((y-radius)/160), maxY=Math.floor((y+radius)/160);
   for (let gy=minY; gy<=maxY; gy++) for (let gx=minX; gx<=maxX; gx++) {
-    const cell = runtime.spatial.get(gx+','+gy); if (!cell) continue;
+    const cell = runtime.spatial.get(spatialCellKey(gx, gy)); if (!cell) continue;
     for (let i=0; i<cell.length; i++) {
       const e = cell[i]; if (!e || e.dead || (e.inStasis && e.brokenOut)) continue;
       const dx=e.x-x, dy=e.y-y;
@@ -30,7 +34,7 @@ export function findEnemiesNear(x, y, radius, limit=50) {
 }
 
 export function hitEnemiesInRadius(x, y, rad, dmg, elem, supps, sourceSkillId, canCombo, isTriggered=false, dmgMap=null) {
-  findEnemiesNear(x, y, rad+24, 60).forEach(e => applyDamage(e, dmg, elem, supps, sourceSkillId, canCombo, isTriggered, dmgMap));
+  findEnemiesNear(x, y, rad+24, 120).forEach(e => applyDamage(e, dmg, elem, supps, sourceSkillId, canCombo, isTriggered, dmgMap));
   if (runtime.mode === 'hideout') {
     const dummy = runtime.props.find(pr => pr.type === 'dummy');
     if (dummy && Math.hypot(dummy.x-x, dummy.y-y) <= rad+28)

@@ -1,8 +1,8 @@
 import { runtime, state } from '../../state/store';
 
-import { toggleHudDrawer } from '../hud';
+import { showLootBanner, toggleHudDrawer } from '../hud';
 
-import { renderAtlasModal } from './atlasModal';
+import { discardAtlasChanges, hasUnsavedAtlasChanges, openAtlasModal } from './atlasModal';
 
 import { renderClassModal } from './classModal';
 
@@ -29,6 +29,14 @@ import { renderVendorModal } from './vendorModal';
 
 
 export function openModal(id) {
+  if (runtime.modalOpen === 'atlas' && id !== 'atlas') {
+    if (hasUnsavedAtlasChanges()) {
+      discardAtlasChanges(true);
+      showLootBanner('↩️ Unsaved Atlas changes discarded.', 'text-slate-300');
+    } else {
+      discardAtlasChanges(true);
+    }
+  }
   toggleHudDrawer(null);
   runtime.modalOpen = id;
   document.getElementById('modalBackdrop').classList.remove('hidden');
@@ -41,7 +49,7 @@ export function openModal(id) {
   if (id === 'tree') { document.getElementById('treePts').textContent = String(state.unspentPts); renderTreeCanvas(); }
   if (id === 'inv') renderInvModal();
   if (id === 'vendor') renderVendorModal();
-  if (id === 'atlas') renderAtlasModal();
+  if (id === 'atlas') openAtlasModal();
   if (id === 'ritual') renderRitualModal();
   if (id === 'expedition') renderExpeditionModal();
   if (id === 'gacha') renderGachaModal();
@@ -50,6 +58,13 @@ export function openModal(id) {
 }
 
 export function closeModal() {
+  if (runtime.modalOpen === 'atlas') {
+    const hadUnsaved = hasUnsavedAtlasChanges();
+    discardAtlasChanges(true);
+    if (hadUnsaved) {
+      showLootBanner('↩️ Unsaved Atlas changes discarded.', 'text-slate-300');
+    }
+  }
   runtime.modalOpen = null;
   runtime.craftOpen = false;
   runtime.craftTarget = null;

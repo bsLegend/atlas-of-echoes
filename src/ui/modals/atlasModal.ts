@@ -1,10 +1,12 @@
+import type { AtlasLoadout } from '../../types';
+
 import { ATLAS_BASE_SPAWN_CHANCE, ATLAS_CLUSTERS, ATLAS_LEAGUE_META, ATLAS_MAX_POINTS, ATLAS_NODES, ATLAS_NODE_MAP, ATLAS_QUESTS, ATLAS_WHEELS, ATLAS_WHEEL_EDGES } from '../../data/atlasTree';
 
 import { getLeagueBonuses } from '../../engine/leagues/shared';
 
 import { audio } from '../../render/audio';
 
-import { reconcileAtlasPoints, saveGame } from '../../state/save';
+import { ATLAS_LOADOUT_COUNT, createDefaultAtlasLoadouts, getExpectedAtlasPoints, reconcileAtlasPoints, saveGame } from '../../state/save';
 
 import { runtime, state } from '../../state/store';
 
@@ -57,29 +59,168 @@ export function centerAtlasTree() {
   renderAtlasCanvas();
 }
 
+const ATLAS_RESPEC_GOLD_COST = 150;
+
+const atlasDraft: {
+  initialized: boolean;
+  draftActiveLoadout: number;
+  draftLoadouts: AtlasLoadout[];
+  respecedLoadouts: Set<number>;
+} = {
+  initialized: false,
+  draftActiveLoadout: 0,
+  draftLoadouts: [],
+  respecedLoadouts: new Set()
+};
+
+function cloneLoadouts(list: AtlasLoadout[]): AtlasLoadout[] {
+  return list.map((lo, idx) => ({
+    name: (lo && typeof lo.name === 'string' && lo.name.trim()) ? lo.name.trim() : `Loadout ${idx + 1}`,
+    nodes: Array.isArray(lo?.nodes) && lo.nodes.length ? [...lo.nodes] : ['atlas_origin']
+  }));
+}
+
+function getCommittedLoadouts(): AtlasLoadout[] {
+  if (Array.isArray(state?.atlasLoadouts) && state.atlasLoadouts.length === ATLAS_LOADOUT_COUNT) {
+    return state.atlasLoadouts;
+  }
+  const defaults = createDefaultAtlasLoadouts();
+  if (Array.isArray(state?.atlasNodes) && state.atlasNodes.length) {
+    defaults[0].nodes = [...state.atlasNodes];
+  }
+  return defaults;
+}
+
+export function isAtlasLocked(): boolean {
+  return runtime.mode !== 'hideout';
+}
+
+export function initAtlasDraft(): void {
+  if (!state) return;
+  if (reconcileAtlasPoints(state) > 0) saveGame();
+  atlasDraft.draftLoadouts = cloneLoadouts(getCommittedLoadouts());
+  atlasDraft.draftActiveLoadout = Math.max(0, Math.min(ATLAS_LOADOUT_COUNT - 1, Math.floor(Number(state.activeAtlasLoadout) || 0)));
+  atlasDraft.respecedLoadouts.clear();
+  atlasDraft.initialized = true;
+}
+
+function ensureAtlasDraftInitialized(): void {
+  if (!atlasDraft.initialized || atlasDraft.draftLoadouts.length !== ATLAS_LOADOUT_COUNT) {
+    initAtlasDraft();
+  }
+}
+
+export function getDraftActiveNodes(): string[] {
+  ensureAtlasDraftInitialized();
+  return atlasDraft.draftLoadouts[atlasDraft.draftActiveLoadout]?.nodes || ['atlas_origin'];
+}
+
+export function getDraftUnspentPoints(): number {
+  if (!state) return 0;
+  const maxEarned = getExpectedAtlasPoints(state);
+  const spent = Math.max(0, getDraftActiveNodes().length - 1);
+  return Math.max(0, maxEarned - spent);
+}
+
+function setsEqual(a: string[], b: string[]): boolean {
+  if (a.length !== b.length) return false;
+  const s = new Set(a);
+  return b.every(id => s.has(id));
+}
+
+export function hasUnsavedAtlasChanges(): boolean {
+  if (!state || !atlasDraft.initialized) return false;
+  const committedActive = Math.max(0, Math.min(ATLAS_LOADOUT_COUNT - 1, Math.floor(Number(state.activeAtlasLoadout) || 0)));
+  if (atlasDraft.draftActiveLoadout !== committedActive) return true;
+  const committed = getCommittedLoadouts();
+  for (let i = 0; i < ATLAS_LOADOUT_COUNT; i++) {
+    if (!setsEqual(atlasDraft.draftLoadouts[i]?.nodes || ['atlas_origin'], committed[i]?.nodes || ['atlas_origin'])) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function getPendingRespecGoldCost(extraIdx: number | null = null): number {
+  if (!state || !atlasDraft.initialized) return 0;
+  const committed = getCommittedLoadouts();
+  let count = 0;
+  for (let i = 0; i < ATLAS_LOADOUT_COUNT; i++) {
+    const wasRespeced = atlasDraft.respecedLoadouts.has(i) || extraIdx === i;
+    if (!wasRespeced) continue;
+    const committedNodes = committed[i]?.nodes || ['atlas_origin'];
+    const draftNodes = atlasDraft.draftLoadouts[i]?.nodes || ['atlas_origin'];
+    const changed = extraIdx === i ? true : !setsEqual(draftNodes, committedNodes);
+    if (committedNodes.length > 1 && changed) count++;
+  }
+  return count * ATLAS_RESPEC_GOLD_COST;
+}
+
+function updateAtlasHoverBox(found: any): void {
+  const box = document.getElementById('atlasNodeHover');
+  if (!box) return;
+  if (!found) {
+    box.classList.add('hidden');
+    return;
+  }
+  box.classList.remove('hidden');
+  const alloc = getDraftActiveNodes().includes(found.id);
+  const meta = found.league ? ATLAS_LEAGUE_META[found.league] : null;
+  const catLbl = meta ? `${meta.icon} ${meta.name} ${found.isSpawn ? 'Spawn Cluster' : 'Specialization'} (${found.type})` : found.type;
+  const lockedNote = isAtlasLocked() ? '<div class="text-amber-300 mt-1">🔒 Locked while inside a map</div>' : '';
+  const depNote = !isAtlasLocked() && alloc && found.id !== 'atlas_origin' && !canRefundAtlasNode(found.id)
+    ? '<div class="text-amber-400/90 mt-1">🔒 Travel node — refund dependent nodes first</div>'
+    : '';
+  box.innerHTML = `<div class="font-arpg font-bold text-sm" style="color:${found.color || '#fde047'}">${found.name}</div>
+    <div class="text-[10px] uppercase text-slate-400 mb-0.5">${catLbl} • ${alloc ? 'Allocated' : 'Unallocated'}</div>
+    <div class="text-slate-200">${found.desc}</div>
+    ${lockedNote}${depNote}`;
+}
+
+export function openAtlasModal(): void {
+  initAtlasDraft();
+  renderAtlasModal();
+}
+
+export function selectAtlasLoadout(idx: number): boolean {
+  if (isAtlasLocked()) {
+    showLootBanner('🔒 Atlas Tree is locked while inside a map. Return to Hideout to switch or edit loadouts.', 'text-amber-300');
+    return false;
+  }
+  if (!Number.isInteger(idx) || idx < 0 || idx >= ATLAS_LOADOUT_COUNT) return false;
+  ensureAtlasDraftInitialized();
+  atlasDraft.draftActiveLoadout = idx;
+  renderAtlasModal();
+  updateAtlasHoverBox(atlasView.hoverNode);
+  return true;
+}
+
 export function canAllocateAtlasNode(n, allocSet = null) {
-  if (!n || !state) return false;
-  const set = allocSet || new Set(state.atlasNodes || ['atlas_origin']);
-  if (set.has(n.id) || (state.atlasPoints || 0) <= 0) return false;
+  if (!n || !state || isAtlasLocked()) return false;
+  const set = allocSet || new Set(getDraftActiveNodes());
+  if (set.has(n.id) || getDraftUnspentPoints() <= 0) return false;
   return Array.isArray(n.links) && n.links.some(lid => set.has(lid));
 }
 
 export function allocateAtlasNode(nid) {
+  if (isAtlasLocked()) return false;
   const n = ATLAS_NODE_MAP[nid];
   if (!canAllocateAtlasNode(n)) return false;
-  if (!Array.isArray(state.atlasNodes)) state.atlasNodes = ['atlas_origin'];
-  state.atlasNodes.push(nid);
-  state.atlasPoints--;
+  ensureAtlasDraftInitialized();
+  const cur = atlasDraft.draftLoadouts[atlasDraft.draftActiveLoadout];
+  if (!cur) return false;
+  cur.nodes.push(nid);
   audio?.playDrop?.(n.type === 'notable' ? 4 : 2);
   renderAtlasModal();
-  saveGame();
+  updateAtlasHoverBox(atlasView.hoverNode);
   return true;
 }
 
 export function canRefundAtlasNode(nid) {
-  if (!state || !Array.isArray(state.atlasNodes) || nid === 'atlas_origin') return false;
-  if (!state.atlasNodes.includes(nid)) return false;
-  const remaining = new Set(state.atlasNodes.filter(id => id !== nid));
+  if (!state || isAtlasLocked() || nid === 'atlas_origin') return false;
+  const nodes = getDraftActiveNodes();
+  if (!nodes.includes(nid)) return false;
+  const remaining = new Set(nodes.filter(id => id !== nid));
   if (!remaining.has('atlas_origin')) return false;
   const visited = new Set(['atlas_origin']);
   const queue = ['atlas_origin'];
@@ -99,28 +240,66 @@ export function canRefundAtlasNode(nid) {
 
 export function refundAtlasNode(nid) {
   if (!canRefundAtlasNode(nid)) return false;
-  state.atlasNodes = state.atlasNodes.filter(id => id !== nid);
-  state.atlasPoints = (state.atlasPoints || 0) + 1;
+  ensureAtlasDraftInitialized();
+  const cur = atlasDraft.draftLoadouts[atlasDraft.draftActiveLoadout];
+  if (!cur) return false;
+  cur.nodes = cur.nodes.filter(id => id !== nid);
   audio?.playDrop?.(1);
   renderAtlasModal();
-  saveGame();
+  updateAtlasHoverBox(atlasView.hoverNode);
   return true;
 }
 
 export function respecAtlasTree() {
-  if (!state) return false;
+  if (!state || isAtlasLocked()) return false;
+  ensureAtlasDraftInitialized();
+  const idx = atlasDraft.draftActiveLoadout;
+  const cur = atlasDraft.draftLoadouts[idx];
+  if (!cur || cur.nodes.length <= 1) return false;
+  const committed = getCommittedLoadouts();
+  const committedHasAlloc = (committed[idx]?.nodes?.length || 1) > 1;
+  const prospectiveCost = getPendingRespecGoldCost(committedHasAlloc ? idx : null);
+  if ((state.currencies?.gold || 0) < prospectiveCost) {
+    showLootBanner(`Need ${prospectiveCost}g to respec!`, 'text-rose-300');
+    return false;
+  }
+  if (committedHasAlloc) atlasDraft.respecedLoadouts.add(idx);
+  cur.nodes = ['atlas_origin'];
+  renderAtlasModal();
+  updateAtlasHoverBox(atlasView.hoverNode);
+  return true;
+}
+
+export function saveAtlasChanges(): boolean {
+  if (!state || isAtlasLocked() || !hasUnsavedAtlasChanges()) return false;
+  const goldCost = getPendingRespecGoldCost();
+  if ((state.currencies?.gold || 0) < goldCost) {
+    showLootBanner(`Need ${goldCost}g to save Atlas respec!`, 'text-rose-300');
+    return false;
+  }
+  if (goldCost > 0) state.currencies.gold -= goldCost;
+  state.atlasLoadouts = cloneLoadouts(atlasDraft.draftLoadouts);
+  state.activeAtlasLoadout = atlasDraft.draftActiveLoadout;
   reconcileAtlasPoints(state);
-  const alloc = state.atlasNodes || ['atlas_origin'];
-  const refundCount = Math.max(0, alloc.length - 1);
-  if ((state.currencies?.gold || 0) < 150 || refundCount === 0) return false;
-  state.currencies.gold -= 150;
-  state.atlasPoints = (state.atlasPoints || 0) + refundCount;
-  state.atlasNodes = ['atlas_origin'];
-  reconcileAtlasPoints(state);
+  atlasDraft.respecedLoadouts.clear();
+  saveGame();
   updateHUD();
   renderAtlasModal();
-  saveGame();
+  updateAtlasHoverBox(atlasView.hoverNode);
+  showLootBanner(`✅ Saved Atlas Tree (Active: Loadout ${state.activeAtlasLoadout + 1})`, 'text-emerald-300');
   return true;
+}
+
+export function discardAtlasChanges(silent = false): void {
+  const hadChanges = hasUnsavedAtlasChanges();
+  initAtlasDraft();
+  if (runtime.modalOpen === 'atlas') {
+    renderAtlasModal();
+    updateAtlasHoverBox(atlasView.hoverNode);
+  }
+  if (!silent && hadChanges) {
+    showLootBanner('↩️ Discarded unsaved Atlas Tree changes.', 'text-slate-300');
+  }
 }
 
 export function renderAtlasQuestsDrawer() {
@@ -135,8 +314,22 @@ export function renderAtlasQuestsDrawer() {
   const progObj = state.atlasQuestProgress || {};
   let doneCount = 0;
   let earnedPts = 0;
+  const sectionPts: Record<string, number> = { tiers: 0, biomes: 0, endgame: 0 };
   ATLAS_QUESTS.forEach(q => {
-    if (doneSet.has(q.id)) { doneCount++; earnedPts += (q.pts || 1); }
+    const pts = q.pts || 1;
+    if (sectionPts[q.section] !== undefined) sectionPts[q.section] += pts;
+    if (doneSet.has(q.id)) { doneCount++; earnedPts += pts; }
+  });
+
+  const filterLabels: Record<string, string> = {
+    all: `All (${ATLAS_QUESTS.length})`,
+    tiers: `Tiers (${sectionPts.tiers})`,
+    biomes: `Biomes (${sectionPts.biomes})`,
+    endgame: `Endgame (${sectionPts.endgame})`
+  };
+  Object.entries(filterLabels).forEach(([f, label]) => {
+    const fb = document.getElementById('aqFilter-' + f);
+    if (fb) fb.textContent = label;
   });
 
   const tierEl = document.getElementById('atlasQuestTierInfo');
@@ -151,7 +344,11 @@ export function renderAtlasQuestsDrawer() {
   const shown = ATLAS_QUESTS.filter(q => filter === 'all' || q.section === filter);
   qListEl.innerHTML = shown.map(q => {
     const done = doneSet.has(q.id);
-    const rawCur = q.kind === 'all_biomes_t16' ? (state.atlasT16Biomes?.length || 0) : Math.floor(Number(progObj[q.id] || 0));
+    const rawCur = q.kind === 'all_biomes_t16'
+      ? (state.atlasT16Biomes?.length || 0)
+      : q.kind === 'total_maps'
+        ? (state.atlasMapsCompleted || 0)
+        : Math.floor(Number(progObj[q.id] || 0));
     const curDisp = done ? q.target : Math.min(q.target, rawCur);
     const pct = Math.min(100, Math.round((curDisp / Math.max(1, q.target)) * 100));
     const qPts = q.pts || 1;
@@ -171,16 +368,67 @@ export function renderAtlasQuestsDrawer() {
 
 export function renderAtlasModal() {
   if (!state) return;
-  if (reconcileAtlasPoints(state) > 0) saveGame();
-  const allocCount = Math.max(0, (state.atlasNodes?.length || 1) - 1);
+  ensureAtlasDraftInitialized();
+  const locked = isAtlasLocked();
+  const draftNodes = getDraftActiveNodes();
+  const draftUnspent = getDraftUnspentPoints();
+  const allocCount = Math.max(0, draftNodes.length - 1);
+  const unsaved = !locked && hasUnsavedAtlasChanges();
+  const respecCost = getPendingRespecGoldCost();
+
   const ptsEl = document.getElementById('atlasPtsVal');
-  if (ptsEl) ptsEl.textContent = String(state.atlasPoints || 0);
+  if (ptsEl) ptsEl.textContent = String(draftUnspent);
   const sumEl = document.getElementById('atlasAllocSummary');
   if (sumEl) sumEl.textContent = `(${allocCount}/${ATLAS_MAX_POINTS} Allocated • Base ${ATLAS_BASE_SPAWN_CHANCE}% Spawn)`;
   const titleEl = document.getElementById('atlasModalTitle');
   if (titleEl) titleEl.textContent = `🌌 ATLAS PASSIVE TREE (${ATLAS_NODES.length} NODES • ${ATLAS_CLUSTERS.length} CLUSTERS)`;
 
-  const lb = getLeagueBonuses();
+  const lockedBanner = document.getElementById('atlasLockedBanner');
+  if (lockedBanner) lockedBanner.classList.toggle('hidden', !locked);
+
+  const committedActive = Math.max(0, Math.min(ATLAS_LOADOUT_COUNT - 1, Math.floor(Number(state.activeAtlasLoadout) || 0)));
+  for (let i = 0; i < ATLAS_LOADOUT_COUNT; i++) {
+    const btn = document.getElementById(`atlasLoadoutBtn-${i}`) as HTMLButtonElement | null;
+    if (!btn) continue;
+    const lo = atlasDraft.draftLoadouts[i];
+    const spent = Math.max(0, (lo?.nodes?.length || 1) - 1);
+    const selected = atlasDraft.draftActiveLoadout === i;
+    const isCommitted = committedActive === i;
+    const baseName = lo?.name || `Loadout ${i + 1}`;
+    btn.textContent = `${baseName} (${spent}/${ATLAS_MAX_POINTS})${isCommitted && !selected ? ' ★' : ''}`;
+    btn.disabled = locked;
+    btn.className = `arpg-btn rounded px-2.5 py-1 text-xs font-semibold transition ${
+      selected
+        ? 'border-amber-300 bg-amber-950/60 text-amber-200 ring-1 ring-amber-300'
+        : 'text-slate-300 border-slate-700/80'
+    }${locked ? ' opacity-50 cursor-not-allowed' : ''}`;
+  }
+
+  const unsavedBadge = document.getElementById('atlasUnsavedBadge');
+  if (unsavedBadge) {
+    unsavedBadge.classList.toggle('hidden', !unsaved);
+    unsavedBadge.textContent = respecCost > 0 ? `● Unsaved Changes (${respecCost}g respec)` : '● Unsaved Changes';
+  }
+  const btnSave = document.getElementById('btnSaveAtlas') as HTMLButtonElement | null;
+  if (btnSave) {
+    btnSave.disabled = locked || !unsaved;
+    btnSave.classList.toggle('opacity-45', locked || !unsaved);
+    btnSave.classList.toggle('cursor-not-allowed', locked || !unsaved);
+  }
+  const btnDiscard = document.getElementById('btnDiscardAtlas') as HTMLButtonElement | null;
+  if (btnDiscard) {
+    btnDiscard.disabled = locked || !unsaved;
+    btnDiscard.classList.toggle('opacity-45', locked || !unsaved);
+    btnDiscard.classList.toggle('cursor-not-allowed', locked || !unsaved);
+  }
+  const btnRespec = document.getElementById('btnRespecAtlas') as HTMLButtonElement | null;
+  if (btnRespec) {
+    btnRespec.disabled = locked || allocCount === 0;
+    btnRespec.classList.toggle('opacity-45', locked || allocCount === 0);
+    btnRespec.classList.toggle('cursor-not-allowed', locked || allocCount === 0);
+  }
+
+  const lb = getLeagueBonuses(null, draftNodes);
   const barEl = document.getElementById('atlasFilterBar');
   if (barEl) {
     const chips = Object.values(ATLAS_LEAGUE_META).map(m => {
@@ -215,7 +463,7 @@ export function renderAtlasCanvas() {
   aCtx.translate(atlasView.x, atlasView.y);
   aCtx.scale(atlasView.zoom, atlasView.zoom);
 
-  const allocSet = new Set(state.atlasNodes || ['atlas_origin']);
+  const allocSet = new Set(getDraftActiveNodes());
   const pad = 120 / atlasView.zoom;
   const minWx = (-atlasView.x) / atlasView.zoom - pad;
   const maxWx = (atlasCanvas.width - atlasView.x) / atlasView.zoom + pad;
@@ -373,13 +621,16 @@ export function initAtlasInput() {
       const wx = (e.clientX - r.left - atlasView.x) / atlasView.zoom;
       const wy = (e.clientY - r.top - atlasView.y) / atlasView.zoom;
       const hit = findAtlasNodeAt(wx, wy);
-      if (e.button === 2 && hit && state?.atlasNodes?.includes(hit.id)) {
-        if (!refundAtlasNode(hit.id) && hit.id !== 'atlas_origin') {
+      const locked = isAtlasLocked();
+      if (e.button === 2 && hit && getDraftActiveNodes().includes(hit.id)) {
+        if (locked) {
+          showLootBanner('🔒 Atlas Tree is locked while inside a map. Return to Hideout to edit.', 'text-amber-300');
+        } else if (!refundAtlasNode(hit.id) && hit.id !== 'atlas_origin') {
           showLootBanner('🔒 Cannot refund travel node — refund dependent nodes first!', 'text-amber-300');
         }
         return;
       }
-      if (e.button === 0 && hit) {
+      if (e.button === 0 && hit && !locked) {
         if (allocateAtlasNode(hit.id)) return;
       }
       atlasView.dragging = true;
@@ -407,21 +658,7 @@ export function initAtlasInput() {
       if (found !== atlasView.hoverNode) {
         atlasView.hoverNode = found || null;
         atlasCanvas.style.cursor = found ? 'pointer' : 'grab';
-        const box = document.getElementById('atlasNodeHover');
-        if (box) {
-          if (found) {
-            box.classList.remove('hidden');
-            const alloc = state?.atlasNodes?.includes(found.id);
-            const meta = found.league ? ATLAS_LEAGUE_META[found.league] : null;
-            const catLbl = meta ? `${meta.icon} ${meta.name} ${found.isSpawn ? 'Spawn Cluster' : 'Specialization'} (${found.type})` : found.type;
-            box.innerHTML = `<div class="font-arpg font-bold text-sm" style="color:${found.color || '#fde047'}">${found.name}</div>
-              <div class="text-[10px] uppercase text-slate-400 mb-0.5">${catLbl} • ${alloc ? 'Allocated' : 'Unallocated'}</div>
-              <div class="text-slate-200">${found.desc}</div>
-              ${alloc && found.id !== 'atlas_origin' && !canRefundAtlasNode(found.id) ? '<div class="text-amber-400/90 mt-1">🔒 Travel node — refund dependent nodes first</div>' : ''}`;
-          } else {
-            box.classList.add('hidden');
-          }
-        }
+        updateAtlasHoverBox(found || null);
         renderAtlasCanvas();
       }
     });

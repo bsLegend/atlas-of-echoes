@@ -241,12 +241,14 @@ export function update(dt) {
   if (hovered) runtime.targetEnemy = hovered;
 
   const dotMult = (1 + (st.dotMulti || 0) / 100) * (st.keystones.has('perfect_agony') ? (st.critMulti/100) : 1) * (st.uniques.has('dyadian') ? 1.35 : 1);
+  const activeRangeSq = 1150 * 1150;
   for (let i=runtime.enemies.length-1; i>=0; i--) {
     const e = runtime.enemies[i];
     if (!e) continue;
     if (e.dead) { runtime.enemies.splice(i, 1); continue; }
-    const dx = p.x - e.x, dy = p.y - e.y, dist = Math.hypot(dx, dy);
-    if (dist > 1150) continue; // Dormant culling for 60fps
+    const dx = p.x - e.x, dy = p.y - e.y;
+    if (dx*dx + dy*dy > activeRangeSq) continue; // Dormant culling for 60fps
+    const dist = Math.hypot(dx, dy);
     if (e.inStasis) {
       if (e.hitFlash > 0) e.hitFlash -= dt;
       continue;
@@ -290,12 +292,11 @@ export function update(dt) {
           e.consCd = 3.8;
           runtime.effects.push({ type:'consecrated', x:e.x, y:e.y, r:105, life:3.2, maxLife:3.2 });
         }
-        for (let oi = 0; oi < runtime.enemies.length; oi++) {
-          const o = runtime.enemies[oi];
+        const nearAllies = findEnemiesNear(e.x, e.y, 105, 40);
+        for (let oi = 0; oi < nearAllies.length; oi++) {
+          const o = nearAllies[oi];
           if (!o || o.dead || o.hp >= o.maxHp) continue;
-          if (Math.hypot(o.x - e.x, o.y - e.y) <= 105) {
-            o.hp = Math.min(o.maxHp, o.hp + o.maxHp * 0.018 * dt);
-          }
+          o.hp = Math.min(o.maxHp, o.hp + o.maxHp * 0.018 * dt);
         }
       }
       if (e.mods.some(m=>m.id==='siphons_flask') && dist < 150) {

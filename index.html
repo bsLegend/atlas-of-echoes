@@ -1825,13 +1825,11 @@ const RARE_MODS = [
   { id:'soul_eater', name:'Soul Eater',         color:'#c084fc', desc:'Grows larger & faster on nearby deaths' },
   { id:'vampiric',   name:'Vampiric',           color:'#f43f5e', desc:'Leeches Life on hit' },
   { id:'mirage',     name:'Lightning Mirage',   color:'#fde047', desc:'Spawns delayed lightning strikes' },
-  { id:'frost',      name:'Frostweaver',        color:'#7dd3fc', desc:'Chills & Frost Nova on death' },
   { id:'flame',      name:'Flame Strider',      color:'#fb923c', desc:'Leaves burning trail' },
   { id:'siphoner',   name:'Mana Siphoner',      color:'#60a5fa', desc:'Draining blue aura ring' },
   { id:'berserk',    name:'Berserking',         color:'#ef4444', desc:'+45% Speed & Dmg below 50% HP' },
   { id:'armored',    name:'Armored',            color:'#94a3b8', desc:'40% Physical Damage Reduction' },
   { id:'corrupting', name:'Corrupting Blood',   color:'#dc2626', desc:'Applies stacking Bleed on hit' },
-  { id:'volatile',   name:'Volatile Flameblood',color:'#f97316', desc:'Tracking fire orb on death' },
   { id:'deadeye',    name:'Deadeye',            color:'#a3e635', desc:'+2 Projectiles & high accuracy' },
   { id:'arcane_es',  name:'Arcane Shield',      color:'#22d3ee', desc:'Protected by Energy Shield' },
   { id:'echoist',         name:'Echoist',                color:'#a78bfa', desc:'Attacks & skills repeat with a rapid echo strike' },
@@ -1841,11 +1839,10 @@ const RARE_MODS = [
   { id:'gargantuan',      name:'Gargantuan',             color:'#f59e0b', desc:'Massive size, +55% Life & +25% Damage' },
   { id:'magma_barrier',   name:'Magma Barrier',          color:'#ea580c', desc:'Molten shield erupts into fireballs when broken' },
   { id:'storm_strider',   name:'Storm Strider',          color:'#facc15', desc:'Calls down lightning storms & resists Lightning' },
-  { id:'toxic',           name:'Toxic',                  color:'#84cc16', desc:'Chaos resistant; releases toxic globules on death' },
+  { id:'toxic',           name:'Toxic',                  color:'#84cc16', desc:'35% Chaos Damage Reduction' },
   { id:'executioner',     name:'Executioner',            color:'#b91c1c', desc:'+55% Damage vs wounded hero & Cull immune' },
   { id:'overcharged',     name:'Overcharged',            color:'#38bdf8', desc:'Empowered by Endurance, Frenzy & Power charges' },
   { id:'elem_resistant',  name:'Elemental Resistant',    color:'#06b6d4', desc:'40% resistance to Fire, Cold & Lightning' },
-  { id:'heralding',       name:'Heralding Minions',      color:'#fb7185', desc:'Summons delayed lightning blasts on death' },
   { id:'consecrator',     name:'Consecrator',            color:'#fef08a', desc:'Creates Consecrated Ground healing nearby allies' },
   { id:'hinder',          name:'Hinderer',               color:'#8b5cf6', desc:'Hits hinder hero Movement Speed by 30%' },
   { id:'siphons_flask',   name:'Drought Bringer',        color:'#d97706', desc:'Aura drains flask charges & +18% Damage' }
@@ -5763,27 +5760,6 @@ function killEnemy(e) {
       runtime.effects.push({ type:'beam', x1:e.x, y1:e.y, x2:o.x, y2:o.y, life:0.2, maxLife:0.2, color:'#c084fc' });
     }
   });
-
-  // Rare On-Death Modifiers (Frostweaver, Volatile Flameblood, Toxic, Heralding Minions)
-  if (e.mods) {
-    if (e.mods.some(m=>m.id==='frost')) {
-      runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:115, life:0.3, maxLife:0.3, color:'#7dd3fc' });
-      if (Math.hypot(runtime.player.x-e.x, runtime.player.y-e.y) < 115) damagePlayer(e.dmg*1.1);
-    }
-    if (e.mods.some(m=>m.id==='volatile')) {
-      runtime.enemyProjs.push({ x:e.x, y:e.y, vx:0, vy:0, homing:true, speed:195, dmg:e.dmg*1.45, life:3.2, color:'#f97316', r:10 });
-    }
-    if (e.mods.some(m=>m.id==='toxic')) {
-      for (let k=0; k<2; k++) {
-        const ang = k * Math.PI + Math.random()*0.6;
-        runtime.enemyProjs.push({ x:e.x+Math.cos(ang)*16, y:e.y+Math.sin(ang)*16, vx:0, vy:0, homing:true, speed:175, dmg:e.dmg*1.1, life:3.0, color:'#84cc16', r:8 });
-      }
-    }
-    if (e.mods.some(m=>m.id==='heralding')) {
-      runtime.effects.push({ type:'telegraph', x:e.x, y:e.y, r:82, life:1.0, maxLife:1.0, dmg:e.dmg*1.25, color:'#fb7185' });
-      runtime.effects.push({ type:'telegraph', x:runtime.player.x, y:runtime.player.y, r:82, life:1.0, maxLife:1.0, dmg:e.dmg*1.25, color:'#fb7185' });
-    }
-  }
 
   // Unique On-Death Explosions (Inpulsa, Obliteration, Haemophilia) & Headhunter
   if (st.uniques.has('inpulsa') && e.shock > 0) {

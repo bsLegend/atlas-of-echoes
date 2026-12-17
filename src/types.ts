@@ -1,3 +1,5 @@
+import type { SequenceDef } from './data/leagues';
+
 export type Rarity = 'normal' | 'magic' | 'rare' | 'unique';
 
 export type StatsMap = Record<string, any>;
@@ -9,7 +11,7 @@ export interface ItemMod {
   val: number;
   min?: number;
   max?: number;
-  tier?: number;
+  tier?: number | SequenceDef['tier'];
   fractured?: boolean;
   desecrated?: boolean;
   unrevealed?: boolean;
@@ -527,7 +529,7 @@ export interface RuntimeState {
   outlawConvoys?: any[];
   outlawChests?: any[];
   outlawActiveBountyId?: string | null;
-  outlawPendingConvoyId?: string | null;
+  outlawPendingConvoyId?: number | null;
   outlawPendingChoices?: any[] | null;
   inOutlawVault?: boolean;
   outlawVaultState?: any;

@@ -10,6 +10,7 @@ import { recordLeagueRun } from '../../state/tracker';
 import { showLootBanner, updateHUD } from '../../ui/hud';
 import { dropLootAt } from '../loot';
 import { isWalkable } from '../mapGen';
+import { rollLeagueDropProc } from '../pactspirits';
 import { rebuildSpatial } from '../spatial';
 import { spawnFloater } from '../update';
 import { getLeagueBonuses, recordLeagueQuestProgress, spawnLeagueMob } from './shared';
@@ -58,13 +59,15 @@ function enterOverrealm() {
   runtime.biome = OVERREALM_BIOME;
   runtime.mapW = runtime.mapH = SIZE;
   runtime.groundLoot = [];
-  const lb = getLeagueBonuses();
+  // Roll once per entrance, including every subsequent floor and the Doorkeeper.
+  const proc = rollLeagueDropProc('overrealm', CENTER, CENTER);
   runtime.overrealm = {
+    blessedPets:proc.pets, dropMult:proc.mult,
     floor:0, phase:'hunt', seconds:0, progress:0, target:0, advanceChance:0,
     shadows:0, iiq:0, iir:0, echo:0, disturbance:null, eventTimer:0
   };
   recordLeagueRun('overrealm', 'started');
-  startFloor(runtime.overrealm, lb);
+  startFloor(runtime.overrealm);
 }
 
 function collectShadow(run: OverrealmRun, lb: Record<string, any>) {
@@ -92,7 +95,8 @@ function spawnAbnormality(x: number, y: number, rarity: string, role: Enemy['ove
   return mob;
 }
 
-function startFloor(run: OverrealmRun, lb: Record<string, any>) {
+function startFloor(run: OverrealmRun) {
+  const lb = getLeagueBonuses(run.blessedPets);
   resetCombat();
   run.floor++;
   const floor = OVERREALM_FLOORS[run.floor - 1];
@@ -141,7 +145,8 @@ function startFloor(run: OverrealmRun, lb: Record<string, any>) {
     runtime.props.push({ type:'brazier', x:x+dx*200, y:y+dy*200, seed:wing+31, color:'#a5b4fc' });
   }
   runtime.totalMapMobs = runtime.enemies.length;
-  if (run.floor >= 3 || (run.floor === 1 && lb.overrealmFirstShadow)) collectShadow(run, lb);
+  const startingShadows = run.floor === 1 ? lb.overrealmStartShadows : Number(run.floor >= 3);
+  for (let i = 0; i < startingShadows; i++) collectShadow(run, lb);
   const next = Object.values(OVERREALM_DOSSIER).find(entry => dossier < entry.at);
   document.getElementById('zoneTitle').textContent = `Overrealm · Floor ${run.floor}/4 · T${runtime.mapTier}`;
   document.getElementById('zoneSub').textContent = next ? `Dossier ${dossier}/${next.at} · ${next.name}` : 'Dossier complete · Hunt Shadow Bearers';
@@ -150,18 +155,18 @@ function startFloor(run: OverrealmRun, lb: Record<string, any>) {
 }
 
 export function overrealmDropMult(run: OverrealmRun) {
-  return Math.random() * 100 < run.echo ? 2 : 1;
+  return run.dropMult * (Math.random() * 100 < run.echo ? 2 : 1);
 }
 
 function reward(run: OverrealmRun, rolls: number, rarity: number) {
   // Fixed caches follow the Afterlight reliquary scale. Map and gear IIQ/IIR
   // already affect the regular monster drops through combat.ts.
-  const lb = getLeagueBonuses();
+  const lb = getLeagueBonuses(run.blessedPets);
   const count = Math.floor(rolls * (1 + (run.iiq + (lb.overrealmIiq || 0)) / 100) + Math.random());
   const bonus = rarity + (run.iir + (lb.overrealmIir || 0)) / 100;
   for (let i = 0; i < count; i++) {
     dropLootAt(runtime.player.x, runtime.player.y, bonus, {
-      source:'overrealm', rarity:'rare', tierBoost:0.15 * run.floor, dropMult:overrealmDropMult(run)
+      source:'overrealm', rarity:'rare', tierBoost:0.15 * run.floor, petIds:run.blessedPets, dropMult:overrealmDropMult(run)
     });
   }
 }
@@ -179,14 +184,14 @@ export function onOverrealmKill(e: Enemy) {
     runtime.enemyProjs = [];
     runtime.leagues.overrealm = [{ x:e.x, y:e.y, kind:'exit' }];
     recordLeagueQuestProgress('overrealm', 'overrealmKeepers');
-    reward(run, 5 + (getLeagueBonuses().overrealmKeeperRolls || 0), 2.9);
+    reward(run, 5 + getLeagueBonuses(run.blessedPets).overrealmKeeperRolls, 2.9);
     showLootBanner('DOORKEEPER SLAIN · [F] Return with loot', 'text-amber-300');
     audio.playStrongboxUnlock();
     saveGame();
     return;
   }
   if (run.phase !== 'hunt') return;
-  if (e.overrealmRole === 'carrier') collectShadow(run, getLeagueBonuses());
+  if (e.overrealmRole === 'carrier') collectShadow(run, getLeagueBonuses(run.blessedPets));
   if (e.overrealmRole === 'hunter') reward(run, 3, 2.5);
   if (run.disturbance === 'Resurrection' && e.overrealmRole === 'pack' && Math.random() < 0.25) {
     spawnAbnormality(e.x, e.y, 'normal', 'disturbance');
@@ -198,7 +203,7 @@ export function onOverrealmKill(e: Enemy) {
   recordLeagueQuestProgress('overrealm', 'overrealmContained');
   const unlock = Object.values(OVERREALM_DOSSIER).find(entry => state.leagueStats.overrealmContained === entry.at);
   if (unlock) document.getElementById('zoneSub').textContent = `Dossier unlocked · ${unlock.name}`;
-  const lb = getLeagueBonuses();
+  const lb = getLeagueBonuses(run.blessedPets);
   if (runtime.mapTier >= 4) collectShadow(run, lb);
   reward(run, 6 + (lb.overrealmRolls || 0), 2.2);
   const { x, y } = runtime.player;
@@ -248,7 +253,7 @@ function resolveDoor(run: OverrealmRun) {
   if (run.progress < run.target) return exitOverrealm();
   if (Math.random() * 100 < run.advanceChance) {
     bankGroundLoot();
-    startFloor(run, getLeagueBonuses());
+    startFloor(run);
   } else if (run.floor === OVERREALM_FLOORS.length || Math.random() < 0.12) {
     resetCombat();
     run.phase = 'keeper';

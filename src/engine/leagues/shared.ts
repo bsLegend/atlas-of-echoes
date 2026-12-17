@@ -68,7 +68,7 @@ export function getLeagueBonuses(activePetIds: any = null, overrideAtlasNodes: s
     afterlightBoss:false, afterlightTrueForm:0, afterlightReliquaryUpgrade:false, afterlightDoubleGolden:false,
     shrineDurationPct:0, shrineEffectPct:0, extraShrines:0, shrineBonusChance:0,
     overrealmChance:0, overrealmIiq:0, overrealmIir:0, overrealmTime:0, overrealmAdvance:0,
-    overrealmDisturbance:0, overrealmRolls:0, overrealmKeeperRolls:0, overrealmEmpower:0, overrealmFirstShadow:false,
+    overrealmDisturbance:0, overrealmRolls:0, overrealmKeeperRolls:0, overrealmEmpower:0, overrealmStartShadows:0,
     strongboxIiq:0, strongboxRareChance:0, extraStrongboxes:0, strongboxRareFloor:false, strongboxReopenChance:0,
     outlawChance:0, outlawCoinBonus:0, outlawTokenBonus:0, outlawIiq:0, outlawIir:0, outlawExtraChests:0,
     outlawPack:0, outlawExpModBoost:0, outlawTimerBonus:0, outlawExtraEnforcers:0, outlawKeycardBoost:0,

@@ -45,7 +45,7 @@ export const ATLAS_CLUSTERS = [
       { suffix:'s0', type:'minor', name:'Hidden Lock', desc:'+10% chance for an Overrealm Door.', mod:{ overrealmChance:10 } },
       { suffix:'s1', type:'minor', name:'Broken Seal', desc:'+10% Door chance and +10% Overrealm IIR.', mod:{ overrealmChance:10, overrealmIir:10 } },
       { suffix:'s2', type:'minor', name:'Wax Impression', desc:'+10% Door chance and +5% Overrealm IIQ.', mod:{ overrealmChance:10, overrealmIiq:5 } },
-      { suffix:'not', type:'notable', name:'Open Secret', desc:'+12% Door chance. Start with one Bottled Shadow.', mod:{ overrealmChance:12, overrealmFirstShadow:true } }
+      { suffix:'not', type:'notable', name:'Open Secret', desc:'+12% Door chance. Start with one Bottled Shadow.', mod:{ overrealmChance:12, overrealmStartShadows:1 } }
     ]
   },
   {

@@ -1128,7 +1128,11 @@ export function killEnemy(e) {
   let activePets = runtime.mapBlessedPets || [];
   let dropMult = 1;
   let afterlightMods: Record<string, any> | null = null;
-  if (runtime.inAbyssDepths && runtime.depthsState) {
+  const run = e.overrealmRole && runtime.overrealm;
+  if (run) {
+    activePets = run.blessedPets;
+    dropMult = run.dropMult;
+  } else if (runtime.inAbyssDepths && runtime.depthsState) {
     activePets = runtime.depthsState.blessedPets || [];
     dropMult = runtime.depthsState.dropMult || 1;
   } else if (runtime.bossRealm) {
@@ -1183,7 +1187,6 @@ export function killEnemy(e) {
 
   // Nerfed (~1/5th) Loot Rolls + IIQ/IIR + Mechanic-Scoped 2x/3x Pactspirit Drop Multiplier
   let extraIiq = lb.atlasIiq || 0, extraIir = lb.atlasIir || 0;
-  const run = e.overrealmRole && runtime.overrealm;
   if (run) {
     extraIiq += 10 + (lb.overrealmIiq || 0) + run.iiq + (e.overrealmRole === 'disturbance' ? 50 : 0);
     extraIir += 20 + (lb.overrealmIir || 0) + run.iir;

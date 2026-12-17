@@ -1,0 +1,301 @@
+import { saveGame } from '../state/save';
+import { runtime, state } from '../state/store';
+import { castDash, castSkill } from '../engine/combat';
+import { toggleHudDrawer, updateHUD } from './hud';
+import { closeModal, openModal } from './modals/modalManager';
+import { selectClass } from './modals/classModal';
+import { craftMap, launchSelectedMap, renderMapModal } from './modals/mapModal';
+import {
+  addSkillSocket,
+  bindHotbar,
+  equipSkillToSelectedSlot,
+  levelDashSkill,
+  renderSkillsModal,
+  selectInspectSkill,
+  setCoCSpell,
+  setSkillLibFilter,
+  setSkillsTab,
+  setSupport,
+  toggleAura,
+  toggleAutoCast,
+  unlockOrLevelAura,
+  unlockOrLevelSkill,
+} from './modals/skillsModal';
+import {
+  allocateMasteryEffect,
+  centerTree,
+  closeMasteryPicker,
+  refundMasteryNode,
+  respecTree,
+  zoomTree,
+} from './modals/treeModal';
+import {
+  applyHinekoraSelectedOrb,
+  cancelVaalConfirm,
+  closeCraftBench,
+  confirmVaalCraft,
+  craftItem,
+  desecrateItem,
+  requestVaalConfirm,
+  rerollDesecratedChoices,
+  revealDesecratedMod,
+  selectCraftItem,
+  selectHinekoraOrb,
+  showHinekoraPreviewTooltip,
+} from './modals/crafting';
+import { equipItem } from './modals/invModal';
+import { buyShopItem, buyVault, bulkSell, rollShopStock, sellItem, setVendorTab } from './modals/vendorModal';
+import {
+  centerAtlasTree,
+  respecAtlasTree,
+  setAtlasFilter,
+  setAtlasQuestFilter,
+  toggleAtlasQuests,
+  zoomAtlasTree,
+} from './modals/atlasModal';
+import { buyRitualOffer, deferRitualOffer, rerollRitualOffers } from './modals/ritualModal';
+import { buyExpeditionOffer, rerollExpeditionShop } from './modals/expeditionModal';
+import {
+  closeGachaAnimation,
+  equipPet,
+  getPetFallbackDataUrl,
+  pullGacha,
+  selectBannerPet,
+  setGachaTab,
+  showAllGachaResults,
+  skipGachaAnimation,
+  unequipPet,
+} from './modals/gachaModal';
+import { selectStatsSkill, setStatsTab } from './modals/statsModal';
+import {
+  hideTooltip,
+  positionTooltip,
+  showDashTooltip,
+  showSkillTooltip,
+  showSupportTooltip,
+  showTooltip,
+} from './tooltip';
+
+let activeTipEl: HTMLElement | null = null;
+let initialized = false;
+
+function triggerTooltip(el: HTMLElement, ev: MouseEvent): void {
+  const kind = el.dataset.tip;
+  if (!kind) return;
+  if (kind === 'skill') {
+    const sid = el.dataset.sid;
+    if (sid) showSkillTooltip(ev, sid);
+  } else if (kind === 'dash') {
+    const did = el.dataset.did || state?.dashSkill;
+    if (did) showDashTooltip(ev, did);
+  } else if (kind === 'support') {
+    const gid = el.dataset.gid;
+    if (gid) showSupportTooltip(ev, gid, el.dataset.sid || undefined);
+  } else if (kind === 'hinekora') {
+    showHinekoraPreviewTooltip(ev);
+  } else if (kind === 'item-eq') {
+    const slot = el.dataset.slot;
+    const item = slot ? state?.equipped?.[slot] : null;
+    if (item) showTooltip(ev, item, { compare: false });
+  } else if (kind === 'item-inv') {
+    const idx = Number(el.dataset.idx);
+    const item = state?.inventory?.[idx];
+    if (item) showTooltip(ev, item, { compare: true, hint: el.dataset.hint || 'Click card to Equip • 🔨 to Craft' });
+  } else if (kind === 'item-shop') {
+    const idx = Number(el.dataset.idx);
+    const entry = state?.shopStock?.[idx];
+    if (entry?.item) showTooltip(ev, entry.item, { compare: true, shopCost: entry.cost });
+  } else if (kind === 'item-expedition') {
+    const idx = Number(el.dataset.idx);
+    const entry = state?.expeditionShop?.[idx];
+    if (entry?.item) showTooltip(ev, entry.item, { compare: true });
+  } else if (kind === 'item-ritual') {
+    const idx = Number(el.dataset.idx);
+    const entry = runtime?.ritual?.offerings?.[idx];
+    if (entry?.item) showTooltip(ev, entry.item, { compare: true });
+  }
+}
+
+export function initDelegation(): void {
+  if (initialized) return;
+  initialized = true;
+
+  document.addEventListener('click', (e) => {
+    const target = e.target instanceof Element ? e.target : null;
+    const el = target?.closest('[data-action]') as HTMLElement | null;
+    if (!el) return;
+    if (el.dataset.stop === '1') e.stopPropagation();
+
+    const action = el.dataset.action;
+    const arg = el.dataset.arg || '';
+    const id = el.dataset.id || '';
+    const idx = Number(el.dataset.idx);
+
+    switch (action) {
+      case 'open-modal': openModal(arg); break;
+      case 'close-modal': closeModal(); break;
+      case 'toggle-hud-drawer': toggleHudDrawer(arg); break;
+      case 'select-class': selectClass(id); break;
+      case 'craft-map': craftMap(arg); break;
+      case 'launch-map': launchSelectedMap(); break;
+      case 'select-biome':
+        state.craftedMap.biomeId = id;
+        renderMapModal();
+        break;
+      case 'set-skills-tab': setSkillsTab(arg); break;
+      case 'set-skill-lib-filter': setSkillLibFilter(arg); break;
+      case 'select-inspect-skill':
+        selectInspectSkill(arg === 'dash' ? 'dash' : Number(arg));
+        break;
+      case 'unlock-level-skill': unlockOrLevelSkill(id); break;
+      case 'toggle-autocast': toggleAutoCast(id); break;
+      case 'add-skill-socket': addSkillSocket(id); break;
+      case 'equip-dash-skill':
+        state.dashSkill = id;
+        updateHUD();
+        renderSkillsModal();
+        saveGame();
+        break;
+      case 'level-dash-skill': levelDashSkill(id); break;
+      case 'toggle-aura': toggleAura(id); break;
+      case 'unlock-level-aura': unlockOrLevelAura(id); break;
+      case 'equip-skill-slot': equipSkillToSelectedSlot(id); break;
+      case 'cast-skill': castSkill(id, runtime.mouse.wx, runtime.mouse.wy); break;
+      case 'cast-dash': castDash(); break;
+      case 'open-skills-slot':
+        openModal('skills');
+        selectInspectSkill(idx);
+        break;
+      case 'zoom-tree': zoomTree(Number(arg)); break;
+      case 'center-tree': centerTree(); break;
+      case 'respec-tree': respecTree(); break;
+      case 'close-mastery-picker': closeMasteryPicker(); break;
+      case 'allocate-mastery':
+        allocateMasteryEffect(Number(el.dataset.node), el.dataset.eff || '');
+        break;
+      case 'refund-mastery':
+        refundMasteryNode(Number(el.dataset.node));
+        break;
+      case 'close-craft-bench': closeCraftBench(); break;
+      case 'select-craft-item': {
+        const loc = el.dataset.loc || '';
+        const rawKey = el.dataset.key || '';
+        selectCraftItem(loc, loc === 'inv' ? Number(rawKey) : rawKey);
+        break;
+      }
+      case 'reroll-desecrated': rerollDesecratedChoices(); break;
+      case 'reveal-desecrated': revealDesecratedMod(idx); break;
+      case 'desecrate-item': desecrateItem(el.dataset.ancient === '1'); break;
+      case 'select-hinekora-orb': selectHinekoraOrb(id); break;
+      case 'apply-hinekora-orb': applyHinekoraSelectedOrb(); break;
+      case 'confirm-vaal': confirmVaalCraft(); break;
+      case 'cancel-vaal': cancelVaalConfirm(); break;
+      case 'craft-item': craftItem(arg); break;
+      case 'request-vaal': requestVaalConfirm(); break;
+      case 'equip-item': equipItem(idx); break;
+      case 'set-vendor-tab': setVendorTab(arg); break;
+      case 'roll-shop-stock': rollShopStock(arg === '1'); break;
+      case 'buy-vault': buyVault(arg); break;
+      case 'buy-shop-item': buyShopItem(idx); break;
+      case 'sell-item': sellItem(idx); break;
+      case 'bulk-sell': bulkSell(arg); break;
+      case 'zoom-atlas': zoomAtlasTree(Number(arg)); break;
+      case 'center-atlas': centerAtlasTree(); break;
+      case 'toggle-atlas-quests':
+        toggleAtlasQuests(arg === 'false' ? false : null);
+        break;
+      case 'respec-atlas': respecAtlasTree(); break;
+      case 'set-atlas-quest-filter': setAtlasQuestFilter(arg); break;
+      case 'set-atlas-filter': setAtlasFilter(arg); break;
+      case 'reroll-ritual': rerollRitualOffers(); break;
+      case 'defer-ritual': deferRitualOffer(idx); break;
+      case 'buy-ritual': buyRitualOffer(idx); break;
+      case 'reroll-expedition': rerollExpeditionShop(); break;
+      case 'buy-expedition': buyExpeditionOffer(idx); break;
+      case 'set-gacha-tab': setGachaTab(arg); break;
+      case 'select-banner-pet': selectBannerPet(id); break;
+      case 'pull-gacha': {
+        const count = Number(el.dataset.count);
+        const cur = el.dataset.currency;
+        pullGacha(count, cur ? { currency: cur } : {});
+        break;
+      }
+      case 'unequip-pet': unequipPet(el.dataset.kind || '', idx); break;
+      case 'equip-pet': equipPet(id); break;
+      case 'show-all-gacha': showAllGachaResults(); break;
+      case 'skip-gacha': skipGachaAnimation(); break;
+      case 'close-gacha': closeGachaAnimation(); break;
+      case 'set-stats-tab': setStatsTab(arg); break;
+      case 'select-stats-skill': selectStatsSkill(id); break;
+    }
+  });
+
+  document.addEventListener('change', (e) => {
+    const target = e.target as HTMLSelectElement | null;
+    if (!target || !target.dataset) return;
+    const action = target.dataset.change;
+    if (!action) return;
+    if (action === 'bind-hotbar') {
+      bindHotbar(Number(target.dataset.slot), target.value);
+    } else if (action === 'set-support') {
+      setSupport(target.dataset.sid || '', Number(target.dataset.idx), target.value);
+    } else if (action === 'set-coc-spell') {
+      setCoCSpell(target.dataset.sid || '', target.value);
+    }
+  });
+
+  document.addEventListener('contextmenu', (e) => {
+    const target = e.target instanceof Element ? e.target : null;
+    const el = target?.closest('[data-context]') as HTMLElement | null;
+    if (!el) return;
+    if (el.dataset.context === 'toggle-autocast') {
+      e.preventDefault();
+      toggleAutoCast(el.dataset.id || '');
+    }
+  });
+
+  document.addEventListener('mouseover', (e) => {
+    const target = e.target instanceof Element ? e.target : null;
+    const tipEl = target?.closest('[data-tip]') as HTMLElement | null;
+    if (tipEl === activeTipEl) return;
+    activeTipEl = tipEl;
+    if (activeTipEl) triggerTooltip(activeTipEl, e);
+    else hideTooltip();
+  });
+
+  document.addEventListener('mousemove', (e) => {
+    if (activeTipEl) positionTooltip(e);
+  });
+
+  document.addEventListener('mouseout', (e) => {
+    if (!activeTipEl) return;
+    const rel = e.relatedTarget instanceof Node ? e.relatedTarget : null;
+    if (rel && activeTipEl.contains(rel)) return;
+    const nextTip = rel instanceof Element ? (rel.closest('[data-tip]') as HTMLElement | null) : null;
+    if (nextTip && nextTip !== activeTipEl) {
+      activeTipEl = nextTip;
+      triggerTooltip(activeTipEl, e);
+      return;
+    }
+    activeTipEl = null;
+    hideTooltip();
+  });
+
+  document.addEventListener(
+    'error',
+    (e) => {
+      const img = e.target as HTMLImageElement | null;
+      if (!img || img.tagName !== 'IMG' || img.dataset.fallbackApplied) return;
+      if (img.dataset.imgFallback === 'next') {
+        img.dataset.fallbackApplied = '1';
+        img.style.display = 'none';
+        const next = img.nextElementSibling as HTMLElement | null;
+        if (next) next.style.display = 'flex';
+      } else if (img.dataset.petFallback) {
+        img.dataset.fallbackApplied = '1';
+        img.src = getPetFallbackDataUrl(img.dataset.petFallback);
+      }
+    },
+    true
+  );
+}

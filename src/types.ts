@@ -1,0 +1,344 @@
+export type Rarity = 'normal' | 'magic' | 'rare' | 'unique';
+
+export type StatsMap = Record<string, any>;
+
+export interface ItemMod {
+  id: string;
+  label?: string;
+  stat?: string;
+  val: number;
+  min?: number;
+  max?: number;
+  tier?: number;
+  fractured?: boolean;
+  desecrated?: boolean;
+  unrevealed?: boolean;
+  abyssal?: boolean;
+  [key: string]: any;
+}
+
+export interface Item {
+  uid: string;
+  name: string;
+  slot: string;
+  rarity: Rarity | string;
+  ilvl: number;
+  lootTier?: number;
+  utier?: number;
+  stats: StatsMap;
+  baseStat?: Record<string, any>;
+  mods?: ItemMod[];
+  implicits?: ItemMod[];
+  fx?: string;
+  affix?: string;
+  corrupted?: boolean;
+  bricked?: boolean;
+  mirrored?: boolean;
+  fractured?: boolean;
+  foreseeing?: Record<string, any> | null;
+  legacies?: string[];
+  eternityCaps?: Record<string, any>;
+  [key: string]: any;
+}
+
+export interface MapMod {
+  id: string;
+  label?: string;
+  desc?: string;
+  pack?: number;
+  hp?: number;
+  dmg?: number;
+  turbo?: number;
+  multiproj?: number;
+  extraElem?: string;
+  extraRares?: number;
+  twinned?: boolean;
+  ground?: string;
+  elemWeak?: number;
+  mobCrit?: number;
+  iiq?: number;
+  iir?: number;
+  [key: string]: any;
+}
+
+export interface CurrencyDef {
+  id: string;
+  name: string;
+  icon: string;
+  col: string;
+  desc: string;
+  weight?: number;
+  [key: string]: any;
+}
+
+export interface BiomeDef {
+  id: string;
+  name: string;
+  floor: string | string[];
+  floor2?: string;
+  wall: string;
+  accent: string;
+  fog?: string;
+  [key: string]: any;
+}
+
+export interface ClassDef {
+  id: string;
+  name: string;
+  icon: string;
+  color: string;
+  desc: string;
+  starter: string;
+  dash: string;
+  starterAura: string;
+  startNode: number | string;
+  base?: StatsMap;
+  [key: string]: any;
+}
+
+export interface SkillDef {
+  id: string;
+  name: string;
+  icon: string;
+  col: string;
+  mana: number;
+  cd: number;
+  type: string;
+  isSpell?: boolean;
+  desc?: string;
+  [key: string]: any;
+}
+
+export interface DashSkillDef {
+  id: string;
+  name: string;
+  icon: string;
+  col: string;
+  cd: number;
+  mana: number;
+  dist?: number;
+  desc?: string;
+  [key: string]: any;
+}
+
+export interface SupportDef {
+  id: string;
+  name: string;
+  icon: string;
+  col: string;
+  desc: string;
+  costMult?: number;
+  [key: string]: any;
+}
+
+export interface AuraDef {
+  id: string;
+  name: string;
+  icon: string;
+  col: string;
+  res: number;
+  desc: string;
+  [key: string]: any;
+}
+
+export interface UniqueDef {
+  id?: string;
+  name: string;
+  slot: string;
+  utier: number;
+  stats: StatsMap;
+  fx?: string;
+  affix?: string;
+  [key: string]: any;
+}
+
+export interface PassiveNode {
+  id: number | string;
+  name: string;
+  type?: string;
+  kind?: string;
+  x: number;
+  y: number;
+  adj: Array<number | string>;
+  stats?: StatsMap;
+  classId?: string;
+  masteryCategory?: string;
+  icon?: string;
+  desc?: string;
+  [key: string]: any;
+}
+
+export interface PassiveWheel {
+  cx: number;
+  cy: number;
+  r: number;
+  nodes?: Array<number | string>;
+  [key: string]: any;
+}
+
+export interface AtlasNode {
+  id: string;
+  name: string;
+  league?: string;
+  type?: string;
+  x: number;
+  y: number;
+  adj: string[];
+  desc?: string;
+  stats?: StatsMap;
+  [key: string]: any;
+}
+
+export interface PactspiritDef {
+  id: string;
+  name: string;
+  rarity: string;
+  category: string;
+  league?: string;
+  title?: string;
+  desc?: string;
+  mods?: StatsMap;
+  [key: string]: any;
+}
+
+export interface Enemy {
+  id: number | string;
+  type: string;
+  name?: string;
+  x: number;
+  y: number;
+  vx?: number;
+  vy?: number;
+  r: number;
+  hp: number;
+  maxHp: number;
+  spd?: number;
+  dmg?: number;
+  rarity?: string;
+  isBoss?: boolean;
+  isDummy?: boolean;
+  mods?: Array<{ id: string; [key: string]: any }>;
+  [key: string]: any;
+}
+
+export interface SaveState {
+  classId: string;
+  level: number;
+  xp: number;
+  nextXp: number;
+  unspentPts: number;
+  treeVersion: number;
+  allocatedNodes: Array<number | string>;
+  allocatedMasteries: Record<string, any>;
+  maxTierUnlocked: number;
+  currencies: Record<string, number>;
+  equipped: Record<string, Item | null>;
+  inventory: Item[];
+  unlockedSkills: Record<string, number>;
+  skillSockets: Record<string, number>;
+  hotbar: Array<string | null>;
+  dashSkill: string;
+  dashLevels: Record<string, number>;
+  skillSupports: Record<string, Array<string | null>>;
+  cocTriggers: Record<string, string>;
+  unlockedAuras: Record<string, number>;
+  activeAuras: string[];
+  atlasTreeVersion: number;
+  atlasNodes: string[];
+  atlasPoints: number;
+  atlasClearedTiers: number[];
+  atlasQuestProgress: Record<string, number>;
+  completedAtlasQuests: string[];
+  atlasT16Biomes: string[];
+  atlasMapsCompleted: number;
+  leagueProgress: Record<string, number>;
+  leagueStats: Record<string, number>;
+  completedLeagueQuests: string[];
+  petsOwned: Record<string, any>;
+  equippedLeaguePets: Array<string | null>;
+  equippedStandardPets: Array<string | null>;
+  gacha: {
+    featuredId: string;
+    pity: number;
+    guaranteedFeatured: boolean;
+    totalPulls: number;
+    [key: string]: any;
+  };
+  deferredRituals: any[];
+  expeditionShop: any[];
+  craftedMap: {
+    biomeId: string;
+    tier: number;
+    rarity: string;
+    mods: MapMod[];
+    corrupted: boolean;
+    vaalImplicit: any;
+    [key: string]: any;
+  };
+  shopStock: any[];
+  lootFilter: string;
+  magnet: boolean;
+  autoCast: Record<string, boolean>;
+  [key: string]: any;
+}
+
+export interface RuntimeState {
+  mode: string;
+  biome: BiomeDef;
+  mapTier: number;
+  mapRarity: string;
+  mapCompleted: boolean;
+  mapTime: number;
+  damageLog: any[];
+  lastDeathSummary: any;
+  monsterLevel: number;
+  mapMods: MapMod[];
+  mapStats: Record<string, any>;
+  grid: Uint8Array | number[][] | null;
+  mapW: number;
+  mapH: number;
+  chunks: Map<string, any>;
+  explored: Uint8Array | null;
+  player: Record<string, any>;
+  enemies: Enemy[];
+  totalMapMobs: number;
+  projectiles: any[];
+  enemyProjs: any[];
+  hazards: any[];
+  effects: any[];
+  particles: any[];
+  floaters: any[];
+  groundLoot: any[];
+  props: any[];
+  spatial: Map<string, Enemy[]>;
+  cam: { x: number; y: number; shake: number; zoom: number; targetZoom: number };
+  mouse: { x: number; y: number; wx: number; wy: number; left: boolean; right: boolean };
+  keys: Record<string, boolean>;
+  skillCds: Record<string, number>;
+  autoCast: Record<string, boolean>;
+  modalOpen: string | null;
+  tabMap: boolean;
+  tabMapOffset: { x: number; y: number };
+  animTime: number;
+  targetEnemy: Enemy | null;
+  dummyDps: Record<string, any>;
+  portalPos: { x: number; y: number } | null;
+  leagues: Record<string, any[]>;
+  ritual: Record<string, any>;
+  activeLeagueTab: string;
+  activeSkillsTab: string;
+  activeStatsTab: string;
+  inspectSkillSlot: number | string;
+  inspectStatsSkillId: string | null;
+  skillLibFilter: string;
+  dropFeed: any[];
+  _dropFeedDirty: boolean;
+  inAbyssDepths: boolean;
+  savedParentMap: any;
+  depthsState: any;
+  _volleySeq: number;
+  vaalConfirmPending: boolean;
+  craftOpen: boolean;
+  hinekoraSelectedOrb: string | null;
+  [key: string]: any;
+}

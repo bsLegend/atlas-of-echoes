@@ -1,0 +1,510 @@
+import { CLASSES } from '../../data/classes';
+
+import { MASTERY_POOLS, PASSIVE_NODES, PASSIVE_RINGS, PASSIVE_WHEELS, PASSIVE_WHEEL_EDGES, getAllocatedMasteryEffectIds, getMasteryEffect } from '../../data/passiveTree';
+
+import { audio } from '../../render/audio';
+
+import { saveGame } from '../../state/save';
+
+import { state } from '../../state/store';
+
+import { showLootBanner, updateHUD } from '../hud';
+
+
+
+export const treeCanvas = document.getElementById('treeCanvas') as HTMLCanvasElement;
+
+export const tCtx = treeCanvas.getContext('2d')!;
+
+export const treeView: Record<string, any> = { x: 0, y: 0, zoom: 0.44, dragging: false, lx:0, ly:0, hoverNode: null, search: '', inited: false };
+
+export function setTreeViewCentered() {
+  const startId = CLASSES[state?.classId]?.startNode;
+  const sn = Number.isInteger(startId) ? PASSIVE_NODES[startId] : null;
+  if (sn) {
+    treeView.zoom = 0.44;
+    treeView.x = treeCanvas.width / 2 - sn.x * treeView.zoom;
+    treeView.y = treeCanvas.height / 2 - sn.y * treeView.zoom;
+  } else {
+    treeView.zoom = 0.24;
+    treeView.x = treeCanvas.width / 2;
+    treeView.y = treeCanvas.height / 2;
+  }
+  treeView.inited = true;
+}
+
+export function centerTree() {
+  setTreeViewCentered();
+  renderTreeCanvas();
+}
+
+export function zoomTree(f) {
+  const oldZ = treeView.zoom;
+  const newZ = Math.max(0.10, Math.min(1.8, oldZ * f));
+  const cx = treeCanvas.width / 2, cy = treeCanvas.height / 2;
+  treeView.x = cx - ((cx - treeView.x) / oldZ) * newZ;
+  treeView.y = cy - ((cy - treeView.y) / oldZ) * newZ;
+  treeView.zoom = newZ;
+  renderTreeCanvas();
+}
+
+export function isOtherClassStartNode(n, classId = state?.classId) {
+  const myStart = CLASSES[classId]?.startNode;
+  return !!(n && n.type === 'start' && n.id !== myStart);
+}
+
+export function canAllocateMasteryNode(n, allocSet = null) {
+  if (!n || n.type !== 'mastery' || !state) return false;
+  const set = allocSet || new Set(state.allocatedNodes || []);
+  if (set.has(n.id) || (state.unspentPts || 0) <= 0) return false;
+  if (!Array.isArray(n.clusterNotables) || !n.clusterNotables.some(nid => set.has(nid))) return false;
+  const pool = MASTERY_POOLS[n.masteryCat];
+  if (!pool) return false;
+  const used = getAllocatedMasteryEffectIds();
+  return pool.effects.some(eff => !used.has(eff.id));
+}
+
+export function allocateMasteryEffect(nodeId, effectId) {
+  const n = PASSIVE_NODES[nodeId];
+  if (!canAllocateMasteryNode(n)) return false;
+  const eff = getMasteryEffect(n.masteryCat, effectId);
+  if (!eff) return false;
+  const used = getAllocatedMasteryEffectIds();
+  if (used.has(effectId)) return false;
+  if (!state.allocatedMasteries || typeof state.allocatedMasteries !== 'object') state.allocatedMasteries = {};
+  state.allocatedNodes.push(n.id);
+  state.allocatedMasteries[n.id] = effectId;
+  state.unspentPts--;
+  const ptsEl = document.getElementById('treePts');
+  if (ptsEl) ptsEl.textContent = String(state.unspentPts);
+  audio?.playDrop?.(2);
+  if ((state.unspentSkillPts || 0) <= 0 && state.unspentPts <= 0) {
+    document.getElementById('levelUpToast')?.classList.add('hidden');
+  }
+  closeMasteryPicker();
+  updateHUD(); renderTreeCanvas(); saveGame();
+  return true;
+}
+
+export function refundMasteryNode(nodeId) {
+  const n = PASSIVE_NODES[nodeId];
+  if (!n || n.type !== 'mastery' || !state || !Array.isArray(state.allocatedNodes) || !state.allocatedNodes.includes(nodeId)) return false;
+  state.allocatedNodes = state.allocatedNodes.filter(id => id !== nodeId);
+  if (state.allocatedMasteries) delete state.allocatedMasteries[nodeId];
+  state.unspentPts++;
+  const ptsEl = document.getElementById('treePts');
+  if (ptsEl) ptsEl.textContent = String(state.unspentPts);
+  audio?.playDrop?.(1);
+  closeMasteryPicker();
+  updateHUD(); renderTreeCanvas(); saveGame();
+  return true;
+}
+
+export function openMasteryPicker(nodeId) {
+  const n = PASSIVE_NODES[nodeId];
+  const box = document.getElementById('masteryPicker');
+  if (!n || n.type !== 'mastery' || !box || !state) return;
+  const pool = MASTERY_POOLS[n.masteryCat];
+  if (!pool) return;
+  const allocSet = new Set(state.allocatedNodes || []);
+  const isAlloc = allocSet.has(nodeId);
+  const activeEffId = isAlloc ? state.allocatedMasteries?.[nodeId] : null;
+  const usedElsewhere = getAllocatedMasteryEffectIds(nodeId);
+  const hasClusterNotable = Array.isArray(n.clusterNotables) && n.clusterNotables.some(nid => allocSet.has(nid));
+
+  box.onclick = e => { if (e.target === box) closeMasteryPicker(); };
+  box.innerHTML = `<div class="arpg-panel rounded-xl border-amber-400/60 max-w-md w-full p-4 space-y-2.5 shadow-2xl">
+    <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-700">
+      <div>
+        <div class="font-arpg font-bold text-base" style="color:${pool.color}">${pool.icon} ${pool.name}</div>
+        <div class="text-[11px] text-slate-400">${isAlloc ? 'Active Mastery Socket (1 pt spent)' : (hasClusterNotable ? 'Choose 1 Mastery passive bonus (Costs 1 pt)' : 'Allocate a Notable in this cluster first')}</div>
+      </div>
+      <button data-action="close-mastery-picker" class="arpg-btn rounded px-2 py-0.5 text-xs">✕</button>
+    </div>
+    <div class="space-y-1.5 max-h-[55vh] overflow-y-auto pr-1">
+      ${pool.effects.map(eff => {
+        const chosenHere = activeEffId === eff.id;
+        const takenOther = usedElsewhere.has(eff.id);
+        const canPick = !isAlloc && hasClusterNotable && !takenOther && (state.unspentPts || 0) > 0;
+        const cls = chosenHere
+          ? 'border-amber-400 bg-amber-950/50 text-amber-100'
+          : takenOther
+          ? 'border-slate-800 bg-black/40 text-slate-500 opacity-60 cursor-not-allowed'
+          : canPick
+          ? 'border-slate-600 bg-slate-900/80 hover:border-cyan-400 text-slate-100 cursor-pointer'
+          : 'border-slate-800 bg-black/40 text-slate-400 opacity-75 cursor-not-allowed';
+        const tag = chosenHere
+          ? '<span class="text-[9.5px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-500/25 text-amber-300 border border-amber-400/50">Active</span>'
+          : takenOther
+          ? '<span class="text-[9.5px] text-emerald-400/90 font-semibold">✓ Allocated in another cluster</span>'
+          : canPick
+          ? '<span class="text-[9.5px] text-cyan-300 font-semibold">Allocate (1 pt)</span>'
+          : '';
+        return `<button ${canPick ? `data-action="allocate-mastery" data-node="${nodeId}" data-eff="${eff.id}"` : 'disabled'} class="w-full text-left border rounded-lg px-2.5 py-2 transition flex flex-col gap-0.5 ${cls}">
+          <div class="text-xs font-medium">${eff.desc}</div>
+          ${tag ? `<div>${tag}</div>` : ''}
+        </button>`;
+      }).join('')}
+    </div>
+    <div class="flex justify-between items-center pt-1.5 border-t border-slate-800">
+      <div class="text-[11px] text-slate-400">Available Points: <b class="text-amber-300">${state.unspentPts || 0}</b></div>
+      <div class="flex gap-1.5">
+        ${isAlloc ? `<button data-action="refund-mastery" data-node="${nodeId}" class="arpg-btn rounded px-2.5 py-1 text-xs text-rose-300 border-rose-500/50">Refund Mastery (+1 pt)</button>` : ''}
+        <button data-action="close-mastery-picker" class="arpg-btn rounded px-3 py-1 text-xs">Close</button>
+      </div>
+    </div>
+  </div>`;
+  box.classList.remove('hidden');
+}
+
+export function closeMasteryPicker() {
+  document.getElementById('masteryPicker')?.classList.add('hidden');
+}
+
+export function canAllocatePassiveNode(n, allocSet = null) {
+  if (!n || !state) return false;
+  if (n.type === 'mastery') return canAllocateMasteryNode(n, allocSet);
+  const set = allocSet || new Set(state.allocatedNodes || []);
+  if (set.has(n.id) || (state.unspentPts || 0) <= 0 || isOtherClassStartNode(n)) return false;
+  return Array.isArray(n.links) && n.links.some(lid => set.has(lid));
+}
+
+export function allocatePassiveNode(nodeId) {
+  const n = PASSIVE_NODES[nodeId];
+  if (!canAllocatePassiveNode(n)) return false;
+  if (n.type === 'mastery') {
+    openMasteryPicker(n.id);
+    return false;
+  }
+  state.allocatedNodes.push(n.id);
+  state.unspentPts--;
+  const ptsEl = document.getElementById('treePts');
+  if (ptsEl) ptsEl.textContent = String(state.unspentPts);
+  audio?.playDrop?.(2);
+  if ((state.unspentSkillPts || 0) <= 0 && state.unspentPts <= 0) {
+    document.getElementById('levelUpToast')?.classList.add('hidden');
+  }
+  updateHUD(); renderTreeCanvas(); saveGame();
+  return true;
+}
+
+export function canRefundPassiveNode(nodeId) {
+  if (!state || !Array.isArray(state.allocatedNodes)) return false;
+  const n = PASSIVE_NODES[nodeId];
+  if (!n || n.type === 'start' || !state.allocatedNodes.includes(nodeId)) return false;
+  if (n.type === 'mastery') return true;
+  const remaining = new Set(state.allocatedNodes.filter(id => id !== nodeId));
+  for (const remId of remaining) {
+    const rn = PASSIVE_NODES[remId];
+    if (rn && rn.type === 'mastery') {
+      if (!Array.isArray(rn.clusterNotables) || !rn.clusterNotables.some(cid => remaining.has(cid))) {
+        return false;
+      }
+    }
+  }
+  const remainingRegular = new Set([...remaining].filter(id => PASSIVE_NODES[id]?.type !== 'mastery'));
+  if (remainingRegular.size === 0) return true;
+  const roots = [CLASSES[state.classId]?.startNode].filter(id => Number.isInteger(id) && remainingRegular.has(id));
+  if (!roots.length) return false;
+  const visited = new Set(roots);
+  const queue = [...roots];
+  while (queue.length) {
+    const cur = queue.shift();
+    const curNode = PASSIVE_NODES[cur];
+    if (!curNode || !Array.isArray(curNode.links)) continue;
+    for (const lid of curNode.links) {
+      if (remainingRegular.has(lid) && !visited.has(lid)) {
+        visited.add(lid);
+        queue.push(lid);
+      }
+    }
+  }
+  return visited.size === remainingRegular.size;
+}
+
+export function refundPassiveNode(nodeId) {
+  const n = PASSIVE_NODES[nodeId];
+  if (n && n.type === 'mastery') return refundMasteryNode(nodeId);
+  if (!canRefundPassiveNode(nodeId)) return false;
+  state.allocatedNodes = state.allocatedNodes.filter(id => id !== nodeId);
+  state.unspentPts++;
+  const ptsEl = document.getElementById('treePts');
+  if (ptsEl) ptsEl.textContent = String(state.unspentPts);
+  audio?.playDrop?.(1);
+  updateHUD(); renderTreeCanvas(); saveGame();
+  return true;
+}
+
+export function renderTreeCanvas() {
+  const r = treeCanvas.getBoundingClientRect();
+  treeCanvas.width = Math.max(300, r.width); treeCanvas.height = Math.max(240, r.height);
+  if (!treeView.inited) setTreeViewCentered();
+  const titleEl = document.getElementById('treeModalTitle');
+  if (titleEl) {
+    const keyCnt = PASSIVE_NODES.filter(n => n.type === 'keystone').length;
+    const mastCnt = PASSIVE_NODES.filter(n => n.type === 'mastery').length;
+    titleEl.textContent = `🌳 PASSIVE SKILL TREE (${PASSIVE_NODES.length} NODES • ${keyCnt} KEYSTONES • ${mastCnt} MASTERIES)`;
+  }
+
+  tCtx.fillStyle = '#060810'; tCtx.fillRect(0, 0, treeCanvas.width, treeCanvas.height);
+  tCtx.save(); tCtx.translate(treeView.x, treeView.y); tCtx.scale(treeView.zoom, treeView.zoom);
+
+  const allocSet = new Set(state.allocatedNodes);
+  const pad = 120 / treeView.zoom;
+  const minWx = (-treeView.x) / treeView.zoom - pad;
+  const maxWx = (treeCanvas.width - treeView.x) / treeView.zoom + pad;
+  const minWy = (-treeView.y) / treeView.zoom - pad;
+  const maxWy = (treeCanvas.height - treeView.y) / treeView.zoom + pad;
+
+  // 1) PoEPlanner-style Circular Wheel Backdrops
+  PASSIVE_WHEELS.forEach(w => {
+    if (w.cx + w.r < minWx || w.cx - w.r > maxWx || w.cy + w.r < minWy || w.cy - w.r > maxWy) return;
+    tCtx.save();
+    tCtx.beginPath(); tCtx.arc(w.cx, w.cy, w.r, 0, Math.PI * 2);
+    tCtx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+    tCtx.fill();
+    tCtx.strokeStyle = (w.color || '#64748b') + '26';
+    tCtx.lineWidth = 1.5;
+    tCtx.stroke();
+    tCtx.restore();
+  });
+
+  // 2) Highway / Bridge / Keystone Straight Edges
+  PASSIVE_NODES.forEach(n => {
+    n.links.forEach(lid => {
+      if (lid < n.id) return;
+      if (PASSIVE_WHEEL_EDGES.has(n.id + '_' + lid)) return;
+      const o = PASSIVE_NODES[lid]; if (!o) return;
+      if ((n.x < minWx && o.x < minWx) || (n.x > maxWx && o.x > maxWx) || (n.y < minWy && o.y < minWy) || (n.y > maxWy && o.y > maxWy)) return;
+      const both = allocSet.has(n.id) && allocSet.has(o.id);
+      tCtx.strokeStyle = both ? '#facc15' : 'rgba(148,163,184,0.24)';
+      tCtx.lineWidth = both ? 4.2 : 1.7;
+      tCtx.beginPath(); tCtx.moveTo(n.x, n.y); tCtx.lineTo(o.x, o.y); tCtx.stroke();
+    });
+  });
+
+  // 3) Smooth Concentric Highway Ring Arcs + Wheel Orbital Arc Edges
+  PASSIVE_RINGS.forEach(rg => {
+    const nA = PASSIVE_NODES[rg.a], nB = PASSIVE_NODES[rg.b];
+    if (!nA || !nB) return;
+    if ((nA.x < minWx && nB.x < minWx) || (nA.x > maxWx && nB.x > maxWx) || (nA.y < minWy && nB.y < minWy) || (nA.y > maxWy && nB.y > maxWy)) return;
+    const angA = Math.atan2(nA.y, nA.x);
+    const angB = Math.atan2(nB.y, nB.x);
+    let diff = angB - angA;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    const both = allocSet.has(rg.a) && allocSet.has(rg.b);
+    tCtx.strokeStyle = both ? '#facc15' : 'rgba(148,163,184,0.26)';
+    tCtx.lineWidth = both ? 4.2 : 1.8;
+    tCtx.beginPath(); tCtx.arc(0, 0, rg.r, angA, angA + diff, diff < 0); tCtx.stroke();
+  });
+
+  PASSIVE_WHEELS.forEach(w => {
+    if (w.cx + w.r < minWx || w.cx - w.r > maxWx || w.cy + w.r < minWy || w.cy - w.r > maxWy) return;
+    w.arcs.forEach(([idA, idB]) => {
+      const nA = PASSIVE_NODES[idA], nB = PASSIVE_NODES[idB];
+      if (!nA || !nB) return;
+      const angA = Math.atan2(nA.y - w.cy, nA.x - w.cx);
+      const angB = Math.atan2(nB.y - w.cy, nB.x - w.cx);
+      let diff = angB - angA;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      const both = allocSet.has(idA) && allocSet.has(idB);
+      tCtx.strokeStyle = both ? '#facc15' : 'rgba(148,163,184,0.32)';
+      tCtx.lineWidth = both ? 4.2 : 1.8;
+      tCtx.beginPath(); tCtx.arc(w.cx, w.cy, w.r, angA, angA + diff, diff < 0); tCtx.stroke();
+    });
+  });
+
+  // 4) Nodes + Center Mastery Sockets
+  const q = treeView.search;
+  const showLabels = treeView.zoom >= 0.42;
+  PASSIVE_NODES.forEach(n => {
+    if (n.x < minWx || n.x > maxWx || n.y < minWy || n.y > maxWy) return;
+    const alloc = allocSet.has(n.id);
+    const lockedOtherStart = isOtherClassStartNode(n);
+    const canAlloc = canAllocatePassiveNode(n, allocSet);
+    const mPool = n.type === 'mastery' ? MASTERY_POOLS[n.masteryCat] : null;
+    const match = Boolean(q && (
+      n.name.toLowerCase().includes(q) ||
+      n.desc.toLowerCase().includes(q) ||
+      (mPool && mPool.effects.some(ef => ef.desc.toLowerCase().includes(q)))
+    ));
+    const rad = n.type==='keystone' ? 24 : n.type==='start' ? 20 : n.type==='mastery' ? 18 : n.type==='notable' ? 15.5 : 9.5;
+
+    if (match) {
+      tCtx.beginPath(); tCtx.arc(n.x, n.y, rad+11, 0, Math.PI*2);
+      tCtx.fillStyle = 'rgba(250,204,21,0.40)'; tCtx.fill();
+    }
+    if (n.type === 'mastery') {
+      const mUnlocked = canAlloc || alloc;
+      if (mUnlocked) {
+        tCtx.beginPath(); tCtx.arc(n.x, n.y, rad+6, 0, Math.PI*2);
+        tCtx.strokeStyle = alloc ? 'rgba(250,204,21,0.85)' : ((mPool?.color || '#38bdf8') + 'aa');
+        tCtx.lineWidth = 2.2; tCtx.stroke();
+      }
+      tCtx.beginPath(); tCtx.arc(n.x, n.y, rad, 0, Math.PI*2);
+      tCtx.fillStyle = alloc ? '#422006' : mUnlocked ? '#1e293b' : '#090d16';
+      tCtx.fill();
+      tCtx.strokeStyle = match ? '#fde047' : alloc ? (mPool?.color || '#facc15') : mUnlocked ? '#38bdf8' : '#334155';
+      tCtx.lineWidth = (treeView.hoverNode===n || match || mUnlocked) ? 3.0 : 1.6;
+      tCtx.stroke();
+      tCtx.font = '15px sans-serif';
+      tCtx.textAlign = 'center';
+      tCtx.textBaseline = 'middle';
+      tCtx.globalAlpha = mUnlocked ? 1.0 : 0.45;
+      tCtx.fillText(mPool?.icon || '✦', n.x, n.y + 1);
+      tCtx.globalAlpha = 1.0;
+      tCtx.textBaseline = 'alphabetic';
+      if (showLabels || match) {
+        tCtx.font = 'bold 10px sans-serif';
+        tCtx.textAlign = 'center';
+        tCtx.fillStyle = alloc ? '#fde68a' : mUnlocked ? '#bae6fd' : '#64748b';
+        tCtx.fillText(n.name, n.x, n.y + rad + 13);
+      }
+      return;
+    }
+
+    if (n.type === 'keystone') {
+      tCtx.beginPath(); tCtx.arc(n.x, n.y, rad+6, 0, Math.PI*2);
+      tCtx.strokeStyle = alloc ? 'rgba(192,132,252,0.85)' : (n.color ? n.color + '55' : 'rgba(168,85,247,0.35)');
+      tCtx.lineWidth = 2; tCtx.stroke();
+    }
+    tCtx.beginPath(); tCtx.arc(n.x, n.y, rad, 0, Math.PI*2);
+    tCtx.fillStyle = alloc ? (n.type==='keystone'?'#a855f7':'#f59e0b') : lockedOtherStart ? '#090c14' : canAlloc ? '#1e293b' : '#0f172a';
+    tCtx.fill();
+    tCtx.strokeStyle = match ? '#fde047' : alloc ? '#fef08a' : lockedOtherStart ? '#334155' : canAlloc ? '#38bdf8' : (n.type!=='minor' && n.color ? n.color+'aa' : '#475569');
+    tCtx.lineWidth = (treeView.hoverNode===n || match || canAlloc) ? 3.5 : (n.type==='minor' ? 1.5 : 2.3);
+    tCtx.stroke();
+
+    if (lockedOtherStart) {
+      tCtx.font = 'bold 12px sans-serif';
+      tCtx.textAlign = 'center';
+      tCtx.fillStyle = '#94a3b8';
+      tCtx.fillText('🔒', n.x, n.y + 4);
+    }
+
+    if ((showLabels || match) && n.type !== 'minor') {
+      tCtx.font = `bold ${n.type==='keystone'?13:11}px sans-serif`;
+      tCtx.textAlign = 'center';
+      tCtx.fillStyle = match ? '#fde047' : alloc ? '#fef3c7' : lockedOtherStart ? '#64748b' : '#cbd5e1';
+      tCtx.fillText(n.name, n.x, n.y + rad + 14);
+    }
+  });
+  tCtx.restore();
+}
+
+export function getPassiveNodeHitRadius(n, zoom = (treeView.zoom || 1)) {
+  const z = Math.max(0.2, zoom || 1);
+  const isKey = n.type === 'keystone';
+  const isNotable = n.type === 'notable' || n.type === 'start' || n.type === 'mastery';
+  const baseR = isKey ? 34 : isNotable ? 28 : 24;
+  const minScreenR = isKey ? 18 : isNotable ? 16 : 14;
+  const maxR = isKey ? 44 : isNotable ? 38 : 34;
+  return Math.min(maxR, Math.max(baseR, minScreenR / z));
+}
+
+export function findPassiveNodeAt(wx, wy, zoom = (treeView.zoom || 1)) {
+  let best = null, bestDist = Infinity;
+  for (let i = 0; i < PASSIVE_NODES.length; i++) {
+    const n = PASSIVE_NODES[i];
+    const d = Math.hypot(n.x - wx, n.y - wy);
+    const hitR = getPassiveNodeHitRadius(n, zoom);
+    if (d <= hitR && d < bestDist) {
+      best = n;
+      bestDist = d;
+    }
+  }
+  return best;
+}
+
+export function findTreeNodeAt(wx, wy, zoom = (treeView.zoom || 1)) {
+  return findPassiveNodeAt(wx, wy, zoom);
+}
+
+export function respecTree() {
+  if (state.currencies.gold < 150 || state.allocatedNodes.length <= 1) return;
+  state.currencies.gold -= 150;
+  state.unspentPts += state.allocatedNodes.length - 1;
+  state.allocatedNodes = [CLASSES[state.classId].startNode];
+  state.allocatedMasteries = {};
+  closeMasteryPicker();
+  document.getElementById('treePts').textContent = String(state.unspentPts);
+  updateHUD(); renderTreeCanvas(); saveGame();
+}
+
+
+export function initTreeInput() {
+  document.getElementById('treeSearch').oninput = e => { treeView.search = (e.target as HTMLInputElement).value.trim().toLowerCase(); renderTreeCanvas(); };
+  treeCanvas.addEventListener('contextmenu', e => e.preventDefault());
+  treeCanvas.addEventListener('mousedown', e => {
+    const r = treeCanvas.getBoundingClientRect();
+    const wx = (e.clientX - r.left - treeView.x) / treeView.zoom;
+    const wy = (e.clientY - r.top - treeView.y) / treeView.zoom;
+    const hit = findTreeNodeAt(wx, wy);
+    if (e.button === 2 && hit && state.allocatedNodes.includes(hit.id)) {
+      if (!refundPassiveNode(hit.id) && hit.type !== 'start') {
+        const allocSet = new Set(state.allocatedNodes);
+        const blocksMastery = PASSIVE_NODES.some(m => m.type === 'mastery' && allocSet.has(m.id) && m.clusterNotables?.includes(hit.id) && !m.clusterNotables.some(cid => cid !== hit.id && allocSet.has(cid)));
+        showLootBanner(blocksMastery ? '🔒 Refund this cluster\'s Mastery before refunding its last Notable!' : '🔒 Cannot refund travel node — refund dependent nodes first!', 'text-amber-300');
+      }
+      return;
+    }
+    if (e.button === 0 && hit) {
+      if (hit.type === 'mastery') {
+        const allocSet = new Set(state.allocatedNodes || []);
+        const hasNotable = Array.isArray(hit.clusterNotables) && hit.clusterNotables.some(cid => allocSet.has(cid));
+        if (allocSet.has(hit.id) || hasNotable) openMasteryPicker(hit.id);
+        else showLootBanner(`🔒 Allocate a Notable in this cluster first to unlock ${hit.name}!`, 'text-amber-300');
+        return;
+      }
+      if (allocatePassiveNode(hit.id)) return;
+      if (isOtherClassStartNode(hit)) return;
+    }
+    treeView.dragging = true; treeView.lx = e.clientX; treeView.ly = e.clientY;
+    treeCanvas.style.cursor = 'grabbing';
+  });
+  window.addEventListener('mouseup', () => {
+    if (treeView.dragging) treeCanvas.style.cursor = treeView.hoverNode ? 'pointer' : 'grab';
+    treeView.dragging = false;
+  });
+  treeCanvas.addEventListener('mousemove', e => {
+    const r = treeCanvas.getBoundingClientRect();
+    if (treeView.dragging) {
+      treeView.x += e.clientX - treeView.lx; treeView.y += e.clientY - treeView.ly;
+      treeView.lx = e.clientX; treeView.ly = e.clientY; renderTreeCanvas(); return;
+    }
+    const wx = (e.clientX - r.left - treeView.x) / treeView.zoom;
+    const wy = (e.clientY - r.top - treeView.y) / treeView.zoom;
+    const found = findTreeNodeAt(wx, wy);
+    if (found !== treeView.hoverNode) {
+      treeView.hoverNode = found || null;
+      treeCanvas.style.cursor = found ? 'pointer' : 'grab';
+      const box = document.getElementById('treeNodeHover');
+      if (found) {
+        box.classList.remove('hidden');
+        if (found.type === 'mastery') {
+          const pool = MASTERY_POOLS[found.masteryCat];
+          const allocSet = new Set(state.allocatedNodes || []);
+          const isAlloc = allocSet.has(found.id);
+          const effId = isAlloc ? state.allocatedMasteries?.[found.id] : null;
+          const activeEff = effId ? getMasteryEffect(found.masteryCat, effId) : null;
+          const hasNotable = Array.isArray(found.clusterNotables) && found.clusterNotables.some(cid => allocSet.has(cid));
+          const used = getAllocatedMasteryEffectIds(found.id);
+          box.innerHTML = `<div class="font-arpg font-bold text-sm" style="color:${pool?.color||'#fde047'}">${pool?.icon||'✦'} ${found.name}</div>
+            <div class="text-[10px] uppercase text-slate-400 mb-0.5">Mastery Socket</div>
+            ${activeEff ? `<div class="text-amber-200 font-semibold">✓ Active: ${activeEff.desc}</div><div class="text-[10px] text-slate-400 mt-1">Right-click to refund (+1 pt)</div>` : `<div class="${hasNotable?'text-cyan-300':'text-slate-400'} mb-1">${hasNotable ? '✓ Unlocked — Left-click to choose Mastery bonus (1 pt)' : '🔒 Allocate a Notable in this cluster to unlock'}</div><div class="text-[10px] text-slate-300 space-y-0.5">${(pool?.effects||[]).slice(0,4).map(ef => `<div class="${used.has(ef.id)?'line-through opacity-50':''}">• ${ef.desc}</div>`).join('')}</div>`}`;
+        } else {
+          box.innerHTML = `<div class="font-arpg font-bold text-sm ${found.type==='keystone'?'text-purple-300':'text-amber-300'}">${found.name}</div>
+            <div class="text-[10px] uppercase text-slate-400 mb-0.5">${found.type}</div>
+            <div class="text-slate-200">${found.desc}</div>
+            ${isOtherClassStartNode(found) ? '<div class="text-rose-400 font-semibold mt-1">🔒 Locked — Another class\'s starting node</div>' : (state.allocatedNodes.includes(found.id) && found.type !== 'start' && !canRefundPassiveNode(found.id) ? '<div class="text-amber-400/90 mt-1">🔒 Dependent node/Mastery allocated — refund dependents first</div>' : '')}`;
+        }
+      } else box.classList.add('hidden');
+      renderTreeCanvas();
+    }
+  });
+  treeCanvas.addEventListener('wheel', e => {
+    e.preventDefault(); zoomTree(e.deltaY < 0 ? 1.12 : 0.89);
+  }, { passive: false });
+}

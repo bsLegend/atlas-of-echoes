@@ -1,0 +1,1053 @@
+import { MAX_PLAYER_LEVEL } from '../data/constants';
+
+import { RARE_MODS } from '../data/rareMods';
+
+import { DASH_SKILLS, SKILLS } from '../data/skills';
+
+import { ELEM_LIST, PLAYER_DMG_TYPE_META } from '../data/statsMeta';
+
+import { ETERNITY_BUFF_DURATION, UNIQUE_TIERS, createEmptyEternityBuffs, getEternityBelt } from '../data/uniques';
+
+import { releaseLegionStasis } from './leagues/legion';
+
+import { getLeagueBonuses, onLeagueEnemyKilled, recordAtlasMapCompletion, recordLeagueQuestProgress } from './leagues/shared';
+
+import { cloneDroppedItem, dropLootAt } from './loot';
+
+import { enterHideout, isWalkable } from './mapGen';
+
+import { getPetBonuses } from './pactspirits';
+
+import { findEnemiesNear, hitEnemiesInRadius } from './spatial';
+
+import { spawnFloater, spawnParticles } from './update';
+
+import { audio } from '../render/audio';
+
+import { makeItem, normalizeItem, rollVaalImplicit } from '../state/items';
+
+import { calcPoeXpMultiplier, getDeathXpLossPct, getEffectiveXpMonsterLevel, getMonsterBaseXp, getXpForNextLevel, saveGame } from '../state/save';
+
+import { computeSkillDamageBreakdown, getElemBaseDmg, getPlayerStats, scaleDmgMap } from '../state/stats';
+
+import { runtime, state } from '../state/store';
+
+import { recomputeDummyDps, recordDropFeed, showLootBanner, triggerDivineAlert, updateHUD } from '../ui/hud';
+
+import { openModal } from '../ui/modals/modalManager';
+
+
+
+export function getSkillSockets(sid) {
+  return Math.max(1, Math.min(5, (state.skillSockets && state.skillSockets[sid]) || 1));
+}
+
+export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null, dmgScale=1, opts: Record<string, any> = {}) {
+  const sk = SKILLS[skillId];
+  if (!sk) return;
+  if (!isTriggered && (runtime.skillCds[skillId] || 0) > 0) return;
+
+  const st = getPlayerStats();
+  const p = runtime.player;
+  const maxSock = getSkillSockets(skillId);
+  const supps = isTriggered ? [] : (state.skillSupports[skillId] || []).slice(0, maxSock).filter(Boolean);
+  const skLvl = (state.unlockedSkills[skillId] || 1) + st.skillLvl;
+
+  // Toggle Righteous Fire aura skill
+  if (sk.type === 'rf') {
+    if (isTriggered) return;
+    if (opts.fromAuto && (p.rfActive || p.hp <= Math.max(4, p.maxHp * 0.12))) return;
+    p.rfActive = !p.rfActive;
+    p.rfTick = 0.05;
+    runtime.skillCds[skillId] = 0.6;
+    runtime.effects.push({ type:'nova', x:p.x, y:p.y, r:sk.range*(1+st.aoe/100), life:0.30, maxLife:0.30, color:sk.color });
+    spawnFloater(p.x, p.y - 42, p.rfActive ? '🔆 RIGHTEOUS FIRE ON' : 'RIGHTEOUS FIRE OFF', '#fb923c', true);
+    audio.playAuraToggle(p.rfActive);
+    return;
+  }
+
+  let manaCost = isTriggered ? 0 : Math.max(0, Math.round((sk.mana + st.manaCost) * (st.keystones.has('twin_cast') ? 1.15 : 1) * (supps.includes('inspiration') ? 0.70 : 1)));
+  if (!isTriggered && manaCost > 0) {
+    if (st.keystones.has('blood_magic')) {
+      const hpCost = Math.max(1, Math.round(manaCost * 0.5));
+      if (p.hp <= hpCost + 1) return;
+      p.hp -= hpCost;
+    } else if (st.keystones.has('eldritch_battery')) {
+      if (p.es + p.mp < manaCost) return;
+      const fromEs = Math.min(p.es, manaCost);
+      p.es -= fromEs;
+      p.mp -= (manaCost - fromEs);
+    } else {
+      if (p.mp < manaCost) return;
+      p.mp -= manaCost;
+    }
+  }
+  if (!isTriggered) {
+    runtime.skillCds[skillId] = (sk.cd / st.spdMult) * (supps.includes('echo') ? 0.75 : 1);
+  }
+
+  const ox = triggerOrigin ? triggerOrigin.x : p.x;
+  const oy = triggerOrigin ? triggerOrigin.y : p.y;
+  const ang = Math.atan2(ty - oy, tx - ox);
+  if (!isTriggered) { p.aimAng = Math.atan2(ty - p.y, tx - p.x); p.swingT = 0.2; }
+
+  // Poet's Pen Unique: attacks trigger Arc every 250ms
+  if (!isTriggered && sk.kind === 'attack' && st.uniques.has('poet') && p.poetCd <= 0) {
+    p.poetCd = 0.25 / st.cdrMult;
+    castSkill('arc', tx, ty, true, { x: p.x, y: p.y });
+  }
+
+  const bd = computeSkillDamageBreakdown(skillId, st, supps, skLvl, { dmgScale });
+  const baseDmg = bd.totalDmg;
+  const dmgMap = bd.dmgMap;
+  const elem = bd.dominantElem;
+
+  const aoeMult = Math.max(0.45, 1 + st.aoe/100 + (supps.includes('aoe') ? 0.35 : 0) - (supps.includes('conc') ? 0.28 : 0));
+
+  // Trinity Keystone: alternating skill elements grants +32% More Damage
+  if (!isTriggered && elem) {
+    if (p.lastElem && p.lastElem !== elem && st.keystones.has('trinity')) p.trinityTimer = 4.0;
+    p.lastElem = elem;
+  }
+
+  if (sk.type === 'wall') {
+    runtime.effects.push({ type:'wall', x:tx, y:ty, ang:ang+Math.PI/2, len:165*aoeMult, life:5.5, maxLife:5.5, dmg:baseDmg*0.5, dmgMap:scaleDmgMap(dmgMap, 0.5), tick:0, color:'#f97316' });
+    audio.playDash();
+  } else if (sk.type === 'slam' || sk.type === 'aoe' || sk.type === 'nova') {
+    const rad = sk.range * aoeMult;
+    const cx = triggerOrigin ? triggerOrigin.x : (sk.type==='slam' ? p.x+Math.cos(ang)*70 : (sk.id==='rain_of_arrows'||sk.id==='meteor' ? tx : p.x));
+    const cy = triggerOrigin ? triggerOrigin.y : (sk.type==='slam' ? p.y+Math.sin(ang)*70 : (sk.id==='rain_of_arrows'||sk.id==='meteor' ? ty : p.y));
+    runtime.effects.push({ type: sk.type, x: cx, y: cy, r: rad, life: 0.26, maxLife: 0.26, color: sk.color });
+    if (sk.type === 'slam' || sk.id === 'meteor') { runtime.cam.shake = Math.max(runtime.cam.shake, 5); audio.playSlam(); }
+    else audio.playBow();
+    hitEnemiesInRadius(cx, cy, rad, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap);
+  } else if (sk.type === 'siphon') {
+    const rad = sk.range * aoeMult;
+    runtime.effects.push({ type:'siphon', x:p.x, y:p.y, r:rad, life:0.34, maxLife:0.34, color:sk.color });
+    const hitTargets = findEnemiesNear(p.x, p.y, rad + 24, 60);
+    hitTargets.forEach(e => applyDamage(e, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap));
+    let totalHits = hitTargets.length;
+    if (runtime.mode === 'hideout') {
+      const dummy = runtime.props.find(pr => pr.type === 'dummy');
+      if (dummy && Math.hypot(dummy.x - p.x, dummy.y - p.y) <= rad + 28) {
+        applyDamage({ isDummy:true, x:dummy.x, y:dummy.y }, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap);
+        totalHits++;
+      }
+    }
+    const perHit = 12 + skLvl * 2 + Math.round(st.effectiveMaxMp * 0.05);
+    const gained = totalHits * perHit;
+    if (gained > 0) {
+      p.mp = Math.min(st.effectiveMaxMp, p.mp + gained);
+      p.siphonBuffT = 3.0;
+      spawnFloater(p.x, p.y - 34, `+${gained} MP`, '#38bdf8', false);
+    }
+    audio.playLightning();
+  } else if (sk.type === 'trauma') {
+    p.traumaStacks = Math.min(12, (p.traumaStacks || 0) + 1);
+    p.traumaTimer = 6.0;
+    const tMult = 1 + p.traumaStacks * 0.12;
+    const tDmg = baseDmg * tMult;
+    const tMap = scaleDmgMap(dmgMap, tMult);
+    const rad = sk.range * aoeMult * (1 + p.traumaStacks * 0.04);
+    const cx = p.x + Math.cos(ang) * 68, cy = p.y + Math.sin(ang) * 68;
+    const selfMit = Math.min(0.85, (st.armor / (st.armor + 450)) + (st.physDr / 100));
+    const selfDmg = Math.max(1, Math.round(p.traumaStacks * 5 * (1 - selfMit)));
+    if (runtime.mode === 'map' && p.hp > p.maxHp * 0.15) p.hp = Math.max(1, p.hp - selfDmg);
+    runtime.effects.push({ type:'slam', x:cx, y:cy, r:rad, life:0.28, maxLife:0.28, color:sk.color });
+    runtime.cam.shake = Math.max(runtime.cam.shake, 5);
+    audio.playSlam();
+    hitEnemiesInRadius(cx, cy, rad, tDmg, elem, supps, skillId, true, isTriggered, tMap);
+    spawnFloater(p.x, p.y - 38, `🦴 TRAUMA x${p.traumaStacks}`, '#fbbf24', false);
+  } else if (sk.type === 'toxic') {
+    const podCount = 3 + Math.min(5, st.extraProj + (supps.includes('gmp') ? 2 : 0));
+    const podR = Math.round(sk.range * 0.65 * aoeMult);
+    const podMap = scaleDmgMap(dmgMap, 0.55);
+    for (let k = 0; k < podCount; k++) {
+      const pAng = (k / podCount) * Math.PI * 2 + ang * 0.25;
+      const dist = k === 0 ? 18 : (44 + (k % 3) * 20);
+      runtime.effects.push({
+        type:'toxic_pod', x: tx + Math.cos(pAng)*dist, y: ty + Math.sin(pAng)*dist,
+        r: podR, life: 3.6, maxLife: 3.6, tick: 0.02, dmg: baseDmg * 0.55, dmgMap: podMap, elem, color: sk.color, supps, skillId
+      });
+    }
+    audio.playBow();
+  } else if (sk.type === 'chain') {
+    const targets = findEnemiesNear(tx, ty, 340, 5 + (supps.includes('chain')?2:0) + (st.projChain||0));
+    let lx = ox, ly = oy;
+    targets.forEach(e => {
+      runtime.effects.push({ type:'beam', x1:lx, y1:ly, x2:e.x, y2:e.y, life:0.18, maxLife:0.18, color:'#fde047' });
+      applyDamage(e, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap);
+      lx = e.x; ly = e.y;
+    });
+    if (targets.length) audio.playLightning();
+  } else if (sk.type === 'flicker') {
+    const searchDist = sk.range * (1 + (aoeMult - 1) * 0.45);
+    let nearest = null, bestD = searchDist;
+    for (const e of runtime.enemies) {
+      if (e.dead || (e.inStasis && e.brokenOut)) continue;
+      const dist = Math.hypot(e.x - p.x, e.y - p.y);
+      if (dist < bestD) { bestD = dist; nearest = e; }
+    }
+    let nx = p.x, ny = p.y;
+    if (nearest) {
+      const aTo = Math.atan2(nearest.y - p.y, nearest.x - p.x);
+      const stepD = Math.max(0, bestD - Math.max(18, nearest.r + 6));
+      const candX = p.x + Math.cos(aTo) * stepD, candY = p.y + Math.sin(aTo) * stepD;
+      if (isWalkable(candX, candY)) { nx = candX; ny = candY; }
+      else if (isWalkable(nearest.x, nearest.y)) { nx = nearest.x; ny = nearest.y; }
+    } else {
+      const step = Math.min(220, searchDist * 0.5);
+      for (let s = 1; s <= 6; s++) {
+        const cx = p.x + Math.cos(ang) * (step * s / 6), cy = p.y + Math.sin(ang) * (step * s / 6);
+        if (isWalkable(cx, cy)) { nx = cx; ny = cy; } else break;
+      }
+    }
+    runtime.effects.push({ type:'beam', x1:p.x, y1:p.y, x2:nx, y2:ny, life:0.20, maxLife:0.20, color:sk.color });
+    if (!isTriggered) { p.x = nx; p.y = ny; p.aimAng = Math.atan2((nearest ? nearest.y : ty) - p.y, (nearest ? nearest.x : tx) - p.x); }
+    const hitR = Math.round(78 * aoeMult);
+    runtime.effects.push({ type:'slam', x:nx, y:ny, r:hitR, life:0.18, maxLife:0.18, color:sk.color });
+    audio.playDash(); audio.playSlam();
+    if (nearest && !nearest.dead) applyDamage(nearest, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap);
+    hitEnemiesInRadius(nx, ny, hitR, baseDmg * 0.65, elem, supps, skillId, true, isTriggered, scaleDmgMap(dmgMap, 0.65));
+  } else if (sk.type === 'god_hammer') {
+    const cx = triggerOrigin ? triggerOrigin.x : tx, cy = triggerOrigin ? triggerOrigin.y : ty;
+    const rad = sk.range * aoeMult;
+    runtime.effects.push({ type:'god_hammer', x:cx, y:cy, r:rad, life:0.55, maxLife:0.55, dmg:baseDmg, dmgMap, elem, supps, skillId, isTriggered, color:sk.color });
+    audio.playGachaCharge();
+  } else if (sk.type === 'consecrate') {
+    const rad = sk.range * aoeMult;
+    const cx = triggerOrigin ? triggerOrigin.x : (p.x + Math.cos(ang)*55);
+    const cy = triggerOrigin ? triggerOrigin.y : (p.y + Math.sin(ang)*55);
+    runtime.effects.push({ type:'slam', x:cx, y:cy, r:rad, life:0.28, maxLife:0.28, color:sk.color });
+    runtime.effects.push({ type:'consecrated', x:cx, y:cy, r:Math.round(175 * aoeMult), life:4.0, maxLife:4.0, color:'#fcd34d' });
+    runtime.cam.shake = Math.max(runtime.cam.shake, 4);
+    audio.playSlam();
+    hitEnemiesInRadius(cx, cy, rad, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap);
+  } else if (sk.type === 'soul_scythe') {
+    const rad = sk.range * aoeMult;
+    const cx = triggerOrigin ? triggerOrigin.x : (p.x + Math.cos(ang)*65);
+    const cy = triggerOrigin ? triggerOrigin.y : (p.y + Math.sin(ang)*65);
+    runtime.effects.push({ type:'nova', x:cx, y:cy, r:rad, life:0.24, maxLife:0.24, color:sk.color });
+    const hitTargets = findEnemiesNear(cx, cy, rad + 24, 50);
+    hitTargets.forEach(e => applyDamage(e, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap));
+    let hitCnt = hitTargets.length;
+    if (runtime.mode === 'hideout') {
+      const dummy = runtime.props.find(pr => pr.type === 'dummy');
+      if (dummy && Math.hypot(dummy.x - cx, dummy.y - cy) <= rad + 28) {
+        applyDamage({ isDummy:true, x:dummy.x, y:dummy.y }, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap);
+        hitCnt++;
+      }
+    }
+    if (hitCnt > 0) {
+      const capped = Math.min(8, hitCnt);
+      p.hp = Math.min(p.maxHp, p.hp + capped * 5);
+      p.mp = Math.min(st.effectiveMaxMp, p.mp + capped * 4);
+      p.soulCharges = Math.min(5, (p.soulCharges || 0) + 1);
+      p.soulChargeT = 6.0;
+    }
+    audio.playBow();
+  } else if (sk.type === 'spark') {
+    let count = (sk.proj || 5) + st.extraProj + (supps.includes('gmp') ? 2 : 0);
+    if (supps.includes('nova')) count = Math.max(10, count + 5);
+    for (let i=0; i<count; i++) {
+      const jitter = (supps.includes('nova') ? (i/count)*Math.PI*2 : ang + (i - (count-1)/2)*0.22) + (Math.random()-0.5)*0.28;
+      runtime.projectiles.push({
+        x: ox, y: oy, vx: Math.cos(jitter)*sk.speed, vy: Math.sin(jitter)*sk.speed,
+        dmg: baseDmg, dmgMap: { ...dmgMap }, elem, supps, skillId, isTriggered, color: sk.color,
+        life: 1.45, ignited: false, bounces: 3,
+        pierces: (supps.includes('pierce') ? 3 : 0),
+        canReturn: supps.includes('return_proj'), returning: false,
+        chains: (supps.includes('chain') ? 2 : 0) + (st.projChain || 0),
+        fork: supps.includes('fork') || (st.projFork || 0) > 0,
+        hitSet: new Set()
+      });
+    }
+    audio.playLightning();
+  } else if (sk.type === 'orb') {
+    let count = (sk.proj || 1) + st.extraProj + (supps.includes('gmp') ? 2 : 0);
+    if (supps.includes('nova')) count = Math.max(6, count + 4);
+    const spread = supps.includes('nova') ? Math.PI*2 : 0.24;
+    for (let i=0; i<count; i++) {
+      const a = supps.includes('nova') ? (i/count)*Math.PI*2 : ang + (i - (count-1)/2)*spread;
+      runtime.projectiles.push({
+        x: ox, y: oy, vx: Math.cos(a)*sk.speed, vy: Math.sin(a)*sk.speed,
+        dmg: baseDmg, dmgMap: { ...dmgMap }, elem, supps, skillId, isTriggered, color: sk.color,
+        life: sk.range / sk.speed, ignited: false, isOrb: true, shardTick: 0.14,
+        orbRadius: Math.round(150 * aoeMult), pierces: 99,
+        canReturn: supps.includes('return_proj'), returning: false,
+        chains: 0, fork: false, hitSet: new Set()
+      });
+    }
+    audio.playBow();
+  } else {
+    // Projectile Skills
+    let count = (sk.proj || 1) + st.extraProj + (supps.includes('gmp') ? 2 : 0);
+    const isNova = supps.includes('nova');
+    if (isNova) count = Math.max(8, count + 5);
+    const spread = isNova ? Math.PI*2 : 0.14;
+    for (let i=0; i<count; i++) {
+      const a = isNova ? (i/count)*Math.PI*2 : ang + (i - (count-1)/2)*spread;
+      runtime.projectiles.push({
+        x: ox, y: oy, vx: Math.cos(a)*sk.speed, vy: Math.sin(a)*sk.speed,
+        dmg: baseDmg, dmgMap: { ...dmgMap }, elem, supps, skillId, isTriggered, color: sk.color,
+        life: sk.range / sk.speed, ignited: false,
+        pierces: (sk.pierces || 0) + (supps.includes('pierce') ? 3 : 0),
+        canReturn: supps.includes('return_proj'), returning: false,
+        chains: (supps.includes('chain') ? 2 : 0) + (st.projChain || 0),
+        fork: supps.includes('fork') || (st.projFork || 0) > 0,
+        hitSet: new Set()
+      });
+    }
+    if (elem === 'light') audio.playLightning(); else audio.playBow();
+  }
+
+  // Unleash Support (consumes built Seals up to 3 for extra rapid repeats at 65% dmg)
+  if (!isTriggered && !opts.fromUnleash && supps.includes('unleash') && (p.unleashSeals || 0) > 0) {
+    const seals = p.unleashSeals;
+    p.unleashSeals = 0;
+    p.unleashCd = 1.0;
+    spawnFloater(p.x, p.y - 46, `✨ UNLEASH x${seals}`, '#e879f9', false);
+    for (let s = 0; s < seals; s++) {
+      castSkill(skillId, tx, ty, true, { x: ox, y: oy }, 0.65 * dmgScale, { fromUnleash: true });
+    }
+  }
+
+  // Twin Cast Keystone (35% chance to repeat non-triggered cast once at 65% damage)
+  if (!isTriggered && st.keystones.has('twin_cast') && Math.random() < 0.35) {
+    spawnFloater(p.x, p.y - 42, '✨ TWIN CAST', '#c084fc', false);
+    castSkill(skillId, tx, ty, true, { x: ox, y: oy }, 0.65);
+  }
+}
+
+export function triggerCastOnCrit(sourceSkillId, targetEnemy) {
+  const st = getPlayerStats();
+  const icd = 0.15 / st.cdrMult; // 150ms base ICD scaled by Cooldown Recovery Rate!
+  const now = runtime.animTime;
+  if ((runtime.player.cocCds[sourceSkillId] || 0) > now) return;
+  runtime.player.cocCds[sourceSkillId] = now + icd;
+
+  const spellId = (state.cocTriggers && state.cocTriggers[sourceSkillId]) || 'ice_nova';
+  const sp = SKILLS[spellId] || SKILLS.ice_nova;
+
+  // Visual CoC Ring & Sound
+  runtime.effects.push({ type:'coc_ring', x:targetEnemy.x, y:targetEnemy.y, r:48, life:0.22, maxLife:0.22, color:'#f43f5e' });
+  spawnFloater(targetEnemy.x, targetEnemy.y - 44, `⚡ CoC: ${sp.name}`, '#fb7185', false);
+  audio.playCoC();
+  if (targetEnemy.isDummy) runtime.dummyDps.cocCount++;
+
+  // Fire triggered spell for 0 mana AT the crit enemy (or from player toward enemy for projectiles)
+  const origin = (sp.type === 'nova' || sp.type === 'aoe' || sp.type === 'slam')
+    ? { x: targetEnemy.x, y: targetEnemy.y }
+    : { x: runtime.player.x, y: runtime.player.y };
+  castSkill(sp.id, targetEnemy.x, targetEnemy.y, true, origin);
+}
+
+export function castDash() {
+  const p = runtime.player;
+  if (p.dashCd > 0) return;
+  const st = getPlayerStats();
+  const d = DASH_SKILLS[state.dashSkill] || DASH_SKILLS.flame_dash;
+  const dLvl = ((state.dashLevels && state.dashLevels[d.id]) || 1) + (st.skillLvl || 0);
+  const cdFactor = 1 + (dLvl - 1) * 0.09;
+  const dmgMult = 1 + (dLvl - 1) * 0.16;
+  p.dashCd = Math.max(0.28, (d.cd / cdFactor) / st.cdrMult);
+  audio.playDash();
+
+  let ang = Math.atan2(runtime.mouse.wy - p.y, runtime.mouse.wx - p.x);
+  let targetRange = d.range;
+  if (d.id === 'flicker') {
+    let bestD = targetRange * 1.15, nearestTarget = null;
+    for (const e of runtime.enemies) {
+      if (e.dead || (e.inStasis && e.brokenOut)) continue;
+      const dist = Math.hypot(e.x - p.x, e.y - p.y);
+      if (dist < bestD) { bestD = dist; nearestTarget = e; }
+    }
+    if (nearestTarget) {
+      ang = Math.atan2(nearestTarget.y - p.y, nearestTarget.x - p.x);
+      targetRange = Math.max(24, bestD - 12);
+    }
+  }
+  let nx = p.x, ny = p.y;
+  for (let i=1; i<=12; i++) {
+    const tx = p.x + Math.cos(ang)*(targetRange*i/12), ty = p.y + Math.sin(ang)*(targetRange*i/12);
+    if (isWalkable(tx, ty)) { nx = tx; ny = ty; } else break;
+  }
+  runtime.effects.push({ type:'beam', x1:p.x, y1:p.y, x2:nx, y2:ny, life:0.22, maxLife:0.22, color:d.color });
+  p.x = nx; p.y = ny;
+
+  if (d.id === 'leap_slam' || d.id === 'flicker') {
+    runtime.effects.push({ type:'slam', x:p.x, y:p.y, r:135, life:0.25, maxLife:0.25, color:d.color });
+    audio.playSlam();
+    hitEnemiesInRadius(p.x, p.y, 135, getElemBaseDmg(st, 'phys')*1.3*dmgMult, 'phys', [], null, false, true);
+  } else if (d.id === 'flame_dash') {
+    runtime.effects.push({ type:'wall', x:p.x, y:p.y, ang:ang, len:110, life:3.0, maxLife:3.0, dmg:getElemBaseDmg(st, 'fire')*0.45*dmgMult, tick:0, color:'#f97316' });
+  } else if (d.id === 'blink_arrow') {
+    for (let i=0; i<6; i++) {
+      const a = (i/6)*Math.PI*2;
+      runtime.projectiles.push({ x:p.x, y:p.y, vx:Math.cos(a)*700, vy:Math.sin(a)*700, dmg:getElemBaseDmg(st, 'phys')*0.85*dmgMult, elem:'phys', supps:[], canCombo:false, isTriggered:true, pierces:2, color:'#a3e635', life:0.5, hitSet:new Set() });
+    }
+  }
+}
+
+export function gainCharge(type, count = 1) {
+  const p = runtime.player;
+  if (!p.charges) p.charges = { end:0, endT:0, frenzy:0, frenzyT:0, power:0, powerT:0 };
+  const st = getPlayerStats();
+  const maxC = type === 'end' ? st.maxEnd : type === 'frenzy' ? st.maxFrenzy : st.maxPower;
+  const dur = 10 * (1 + (st.chargeDurPct || 0) / 100);
+  const prev = p.charges[type] || 0;
+  const next = Math.min(maxC, prev + count);
+  p.charges[type] = next;
+  p.charges[type + 'T'] = dur;
+  return next > prev;
+}
+
+export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCombo=false, isTriggered=false, dmgMap=null) {
+  if (!e || e.dead || (e.inStasis && e.brokenOut)) return;
+  const st = getPlayerStats();
+  const fullHpBonus = (st.masteryFlags?.has('crit_full_hp') && !e.isDummy && e.maxHp > 0 && e.hp >= e.maxHp * 0.80) ? 12 : 0;
+  const critChance = st.crit + fullHpBonus + (supps.includes('crit') ? 6 : 0) + (supps.includes('inspiration') ? 3 : 0) + (supps.includes('pcoc') ? 10 : 0);
+  const critMulti = (st.critMulti + (supps.includes('crit') ? 30 : 0)) / 100
+    + ((e.shock > 0 && st.masteryFlags?.has('light_shock_crit')) ? 0.25 : 0)
+    + (((e.isBoss || e.rarity === 'rare') && st.masteryFlags?.has('crit_vs_boss')) ? 0.45 : 0);
+  const isCrit = Math.random()*100 < critChance;
+  let hitMult = (0.9 + Math.random()*0.2) * (isCrit ? critMulti : 1);
+
+  if (e.shock > 0) hitMult *= (st.masteryFlags?.has('light_max_shock') ? 1.45 : 1.3);
+  if (e.burn > 0 && st.masteryFlags?.has('fire_vs_burn')) hitMult *= 1.25;
+  if (e.chill > 0 && st.masteryFlags?.has('cold_vs_chill')) hitMult *= 1.20;
+  if (st.masteryFlags?.has('elem_per_ail')) {
+    const elemAilCnt = (e.burn > 0 ? 1 : 0) + (e.chill > 0 ? 1 : 0) + (e.shock > 0 ? 1 : 0);
+    if (elemAilCnt > 0) hitMult *= (1 + elemAilCnt * 0.10);
+  }
+  if (st.uniques.has('doomfletch')) hitMult *= 1.45;
+  if (st.uniques.has('voidforge')) hitMult *= 1.55;
+  if (st.uniques.has('omni')) hitMult *= 1.22;
+  if (st.uniques.has('heatshiver') && e.chill > 0) hitMult *= 1.35;
+  if (st.uniques.has('paradoxica') && Math.random() < 0.35) hitMult *= 2.0;
+  if (st.uniques.has('ryslatha') && Math.random() < 0.50) hitMult *= 1.25;
+  if (st.uniques.has('original_sin')) hitMult *= 1.30;
+  if (st.uniques.has('taming')) {
+    const ails = (e.burn>0?1:0) + (e.chill>0?1:0) + (e.shock>0?1:0) + (e.poison>0?1:0);
+    if (ails > 0) hitMult *= (1 + ails * 0.14);
+  }
+  if (e.mods?.some(m=>m.id==='overcharged')) hitMult *= 0.85;
+  if (supps.includes('execute') && !e.isDummy && !e.mods?.some(m=>m.id==='executioner') && e.maxHp > 0 && e.hp < e.maxHp * 0.5) hitMult *= 1.55;
+  if (supps.includes('wind_burst')) runtime.player.windBurstT = 3.0;
+
+  // Point Blank Keystone
+  if (st.keystones.has('point_blank')) {
+    const dist = Math.hypot(e.x - runtime.player.x, e.y - runtime.player.y);
+    hitMult *= dist < 240 ? 1.4 : (dist > 420 ? 0.8 : 1.0);
+  }
+
+  let dmg = 0;
+  const invertElem = !!(st.masteryFlags?.has('elem_invert') && Math.random() < 0.25);
+  if (dmgMap) {
+    const modArmored = !!(e.mods && e.mods.some(m=>m.id==='armored')) && !st.masteryFlags?.has('phys_ignore_arm');
+    const modElemRes = !!e.mods?.some(m=>m.id==='elem_resistant') && !invertElem;
+    const modStorm   = !!e.mods?.some(m=>m.id==='storm_strider') && !invertElem;
+    const modToxic   = !!e.mods?.some(m=>m.id==='toxic');
+    if (e.expMods && e.expMods.length && isCrit) {
+      for (const em of e.expMods) {
+        if (em.danger?.critDr) hitMult *= (1 - em.danger.critDr * 0.55);
+      }
+    }
+    let preMitSum = 0;
+    for (const k of ELEM_LIST) {
+      const comp = dmgMap[k] || 0;
+      if (comp <= 0) continue;
+      preMitSum += comp;
+      let cDmg = comp * hitMult;
+      if (k === 'phys' && modArmored) cDmg *= 0.6;
+      if ((k === 'fire' || k === 'cold' || k === 'light') && modElemRes) cDmg *= 0.60;
+      if (k === 'light' && modStorm) cDmg *= 0.65;
+      if (k === 'chaos' && modToxic) cDmg *= 0.65;
+      if (e.expMods && e.expMods.length) {
+        for (const em of e.expMods) {
+          const skipExpElem = invertElem && (k === 'fire' || k === 'cold' || k === 'light');
+          if (!skipExpElem && em.danger?.drElem === k) cDmg *= (1 - (em.danger.drPct || 0.80));
+        }
+      }
+      dmg += cDmg;
+    }
+    if (e.expMods && e.expMods.length && preMitSum > 0) dmg = Math.max(1, dmg);
+  } else {
+    dmg = rawDmg * hitMult;
+    if (e.mods && e.mods.some(m=>m.id==='armored') && elem==='phys' && !st.masteryFlags?.has('phys_ignore_arm')) dmg *= 0.6;
+    if (e.expMods && e.expMods.length) {
+      const effElem = elem === 'poison' ? 'chaos' : elem;
+      for (const em of e.expMods) {
+        const skipExpElem = invertElem && (effElem === 'fire' || effElem === 'cold' || effElem === 'light');
+        if (!skipExpElem && em.danger?.drElem === effElem) dmg *= (1 - (em.danger.drPct || 0.80));
+        if (isCrit && em.danger?.critDr) dmg *= (1 - em.danger.critDr * 0.55);
+      }
+      if (rawDmg > 0) dmg = Math.max(1, dmg);
+    }
+    if (!invertElem && (elem==='fire'||elem==='cold'||elem==='light') && e.mods?.some(m=>m.id==='elem_resistant')) dmg *= 0.60;
+    if (!invertElem && elem==='light' && e.mods?.some(m=>m.id==='storm_strider')) dmg *= 0.65;
+    if ((elem==='chaos'||elem==='poison') && e.mods?.some(m=>m.id==='toxic')) dmg *= 0.65;
+  }
+
+  if (isCrit && st.keystones.has('eo')) runtime.player.eoTimer = 6.0;
+  if (!e.isDummy && !e.inStasis && (runtime.player.chargeGenCd || 0) <= 0) {
+    const pCritChance = (st.powerOnCrit || 0) + (supps.includes('pcoc') ? 40 : 0);
+    const eHitChance = (st.endOnHit || 0) + (supps.includes('ecom') ? 28 : 0);
+    if (isCrit && pCritChance > 0 && Math.random() < Math.min(0.95, pCritChance / 100)) {
+      gainCharge('power', 1);
+      runtime.player.chargeGenCd = 0.20;
+    } else if ((st.frenzyOnHit || 0) > 0 && Math.random() < Math.min(0.95, st.frenzyOnHit / 100)) {
+      gainCharge('frenzy', 1);
+      runtime.player.chargeGenCd = 0.25;
+    } else if (eHitChance > 0 && Math.random() < Math.min(0.95, eHitChance / 100)) {
+      gainCharge('end', 1);
+      runtime.player.chargeGenCd = 0.25;
+    }
+  }
+
+  // Snapshot pre-existing ailments so a single hit cannot simultaneously apply & detonate its own combo
+  const wasChilled = e.chill > 0;
+  const wasShocked = e.shock > 0;
+  const wasPoisoned = e.poison > 0;
+
+  const hasPhys  = dmgMap ? (dmgMap.phys  || 0) > 0 : elem === 'phys';
+  const hasFire  = dmgMap ? (dmgMap.fire  || 0) > 0 : elem === 'fire';
+  const hasCold  = dmgMap ? (dmgMap.cold  || 0) > 0 : elem === 'cold';
+  const hasLight = dmgMap ? (dmgMap.light || 0) > 0 : elem === 'light';
+  const hasChaos = dmgMap ? (dmgMap.chaos || 0) > 0 : (elem === 'chaos' || elem === 'poison');
+
+  // Apply Ailments (Brutality cannot inflict Elemental ailments)
+  if (!supps.includes('brutality')) {
+    if (hasFire || supps.includes('fire')) e.burn = 3.5;
+    if (hasCold || supps.includes('cold')) e.chill = 3.5;
+    if (hasLight || supps.includes('light') || (hasPhys && st.uniques.has('starforge'))) e.shock = 3.5;
+  }
+  if (hasChaos || supps.includes('poison') || st.uniques.has('arakaali_fang') || st.uniques.has('original_sin') || st.masteryFlags?.has('chaos_more_14')) e.poison = Math.max(e.poison, 4.5);
+  if (st.uniques.has('asenaths')) e.chill = Math.max(e.chill, 2.5);
+  if (st.uniques.has('thunderfist') && Math.random() < 0.35) e.shock = Math.max(e.shock, 3.0);
+  if (st.uniques.has('call_brother') && Math.random() < 0.40) { e.chill = Math.max(e.chill, 3.0); e.shock = Math.max(e.shock, 3.0); }
+
+  // CAST ON CRIT TRIGGER (Zero infinite recursion: !isTriggered)
+  if (isCrit && !isTriggered && sourceSkillId && supps.includes('coc')) {
+    triggerCastOnCrit(sourceSkillId, e);
+  }
+
+  // Unique Item On-Hit / On-Crit Triggers
+  if (!isTriggered && isCrit && st.uniques.has('cospri')) triggerCastOnCrit('cospri_fx', e);
+  if (!isTriggered && isCrit && st.uniques.has('the_saviour')) {
+    const sa = Math.atan2(e.y - runtime.player.y, e.x - runtime.player.x);
+    runtime.projectiles.push({ x:runtime.player.x, y:runtime.player.y, vx:Math.cos(sa)*620, vy:Math.sin(sa)*620, dmg:rawDmg*0.55, elem:'phys', supps:[], isTriggered:true, color:'#fde047', life:0.75, hitSet:new Set() });
+  }
+  if (!isTriggered && st.uniques.has('mjolner') && Math.random()<0.35) {
+    castSkill('arc', e.x, e.y, true, { x: runtime.player.x, y: runtime.player.y });
+  }
+  if (!isTriggered && st.uniques.has('ngamahu') && Math.random()<0.28) {
+    for (let k=0; k<3; k++) {
+      const a = Math.random()*Math.PI*2;
+      runtime.projectiles.push({ x:e.x, y:e.y, vx:Math.cos(a)*480, vy:Math.sin(a)*480, dmg:rawDmg*0.65, elem:'fire', supps:[], isTriggered:true, color:'#f97316', life:0.55, hitSet:new Set([e.id]) });
+    }
+  }
+
+  // PoE2 Cross-Skill Combos (requires pre-existing ailment from an earlier hit)
+  if (canCombo && wasChilled && (hasPhys || hasCold)) {
+    e.chill = 0;
+    spawnFloater(e.x, e.y - 34, '❄️ SHATTER!', '#7dd3fc', true);
+    runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:130, life:0.25, maxLife:0.25, color:'#7dd3fc' });
+    hitEnemiesInRadius(e.x, e.y, 130, rawDmg*0.9, 'cold', [], null, false, true);
+    audio.playShatter();
+    const shFrenzy = (st.frenzyOnShatter || 0) + (supps.includes('fcos') ? 55 : 0);
+    if (shFrenzy > 0 && Math.random() < Math.min(1, shFrenzy / 100)) gainCharge('frenzy', 1);
+  }
+  if (canCombo && wasShocked && (hasLight || isCrit)) {
+    e.shock = 0;
+    spawnFloater(e.x, e.y - 34, '⚡ OVERLOAD!', '#fde047', true);
+    findEnemiesNear(e.x, e.y, 195, 3).forEach(n => {
+      if (n !== e) {
+        runtime.effects.push({ type:'beam', x1:e.x, y1:e.y, x2:n.x, y2:n.y, life:0.18, maxLife:0.18, color:'#fde047' });
+        n.hp -= rawDmg * 0.75;
+      }
+    });
+    audio.playLightning();
+  }
+  if (canCombo && (hasChaos || hasFire) && wasPoisoned) {
+    e.poison = 0;
+    spawnFloater(e.x, e.y - 34, '☠️ PLAGUE BURST!', '#4ade80', true);
+    runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:120, life:0.25, maxLife:0.25, color:'#4ade80' });
+    hitEnemiesInRadius(e.x, e.y, 120, rawDmg*0.85, 'poison', [], null, false, true);
+    audio.playSlam();
+  }
+
+  if (isCrit) audio.playCrit();
+
+  if (e.isDummy) {
+    const d = runtime.dummyDps;
+    if (!d.visible) {
+      d.dmg = 0; d.timer = 0; d.display = 0; d.display5s = 0;
+      d.hits = []; d.activeTime = 0; d.cocCount = 0;
+    }
+    d.dmg += dmg;
+    d.hits.push({ t: d.elapsed, dmg });
+    d.idleTimer = 0;
+    d.visible = true;
+    recomputeDummyDps();
+    const dProp = runtime.props.find(pr => pr.type === 'dummy');
+    if (dProp) dProp.hitShake = 0.18;
+    spawnFloater(e.x + (Math.random()-0.5)*20, e.y - 26, Math.round(dmg), isCrit ? '#facc15' : '#ffffff', isCrit);
+    return;
+  }
+
+  // Legion Timeless Stasis breakout: damaging stasis entities fills/breaks their shell without killing them
+  if (e.inStasis) {
+    if (e.brokenOut) return;
+    e.hitFlash = 0.10;
+    e.stasisHp = (e.stasisHp ?? 1) - dmg;
+    spawnFloater(e.x + (Math.random()-0.5)*14, e.y - 20, Math.round(dmg), isCrit ? '#fde047' : '#e9d5ff', isCrit);
+    spawnParticles(e.x, e.y, '#c084fc', 3);
+    if (e.stasisHp <= 0) {
+      e.stasisHp = 0;
+      e.brokenOut = true;
+      e.burn = 0; e.chill = 0; e.shock = 0; e.poison = 0; e.hitFlash = 0;
+      const lg = runtime.leagues?.legions?.find(x => x.id === e.legionId);
+      if (lg) lg.brokenCount = (lg.brokenCount || 0) + 1;
+      if (typeof recordLeagueQuestProgress === 'function') recordLeagueQuestProgress('legion', 'legionBreakouts', 1);
+      runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:e.isLegionHoard ? 54 : 42, life:0.24, maxLife:0.24, color:'#fbbf24' });
+      spawnFloater(e.x, e.y - 34, e.isLegionHoard ? '📦 HOARD FREED!' : '⚔️ BROKEN OUT!', '#fbbf24', !!e.rewardType);
+      audio?.playDrop?.(e.rewardType ? 3 : 1);
+      if (lg && lg.state === 'stasis' && typeof releaseLegionStasis === 'function') {
+        const anyFrozen = runtime.enemies.some(o => !o.dead && o.isLegion && o.legionId === lg.id && o.inStasis && !o.brokenOut);
+        if (!anyFrozen) releaseLegionStasis(lg, true);
+      }
+    }
+    return;
+  }
+
+  // Update Target Bar on Hit
+  if (e.rarity === 'rare' || e.rarity === 'magic' || e.isBoss) runtime.targetEnemy = e;
+
+  // Energy Shield absorbs damage first
+  if (e.es > 0) {
+    const abs = Math.min(e.es, dmg); e.es -= abs; dmg -= abs;
+  }
+  e.hp -= dmg; e.hitFlash = 0.10;
+  if (supps.includes('cull') && e.hp > 0 && e.hp < e.maxHp * 0.15) e.hp = 0;
+
+  // Life Leech (Instant with Vaal Pact or Atziri's Acuity)
+  const leechPct = st.leech + (supps.includes('leech') ? 7 : 0);
+  if (leechPct > 0) {
+    const mult = (st.keystones.has('vaal_pact') || (isCrit && st.uniques.has('acuity'))) ? 0.55 : 0.22;
+    runtime.player.hp = Math.min(runtime.player.maxHp, runtime.player.hp + rawDmg * (leechPct/100) * mult);
+  }
+
+  spawnFloater(e.x + (Math.random()-0.5)*16, e.y - 20, Math.round(dmg), isCrit ? '#facc15' : '#f1f5f9', isCrit);
+  spawnParticles(e.x, e.y, isCrit ? '#facc15' : '#ef4444', isCrit ? 5 : 2);
+  e._lastSupps = supps;
+  if (e.hp <= 0) killEnemy(e);
+}
+
+export function killEnemy(e) {
+  if (e.dead) return;
+  e.dead = true;
+  if (runtime.targetEnemy === e) runtime.targetEnemy = null;
+  const st = getPlayerStats();
+
+  // Soul Eater: nearby Soul Eater rares absorb this soul!
+  findEnemiesNear(e.x, e.y, 260, 12).forEach(o => {
+    if (!o.dead && o.mods && o.mods.some(m=>m.id==='soul_eater') && o.soulStacks < 12) {
+      o.soulStacks++; o.speed *= 1.05; o.r = Math.min(34, o.r + 1);
+      runtime.effects.push({ type:'beam', x1:e.x, y1:e.y, x2:o.x, y2:o.y, life:0.2, maxLife:0.2, color:'#c084fc' });
+    }
+  });
+
+  // Unique On-Death Explosions (Inpulsa, Obliteration, Haemophilia) & Headhunter
+  if (st.uniques.has('inpulsa') && e.shock > 0) {
+    runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:125, life:0.25, maxLife:0.25, color:'#38bdf8' });
+    hitEnemiesInRadius(e.x, e.y, 125, e.maxHp*0.12, 'light', [], null, false, true);
+  }
+  if (st.uniques.has('oblit') && Math.random()<0.35) {
+    runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:115, life:0.25, maxLife:0.25, color:'#a855f7' });
+    hitEnemiesInRadius(e.x, e.y, 115, e.maxHp*0.20, 'chaos', [], null, false, true);
+  }
+  if (st.uniques.has('haemo') && e.poison > 0) {
+    runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:115, life:0.25, maxLife:0.25, color:'#ef4444' });
+    hitEnemiesInRadius(e.x, e.y, 115, e.maxHp*0.08, 'phys', [], null, false, true);
+  }
+  if (st.uniques.has('headhunter') && e.rarity === 'rare') {
+    const validMods = (e.mods || []).filter(m => m && m.id && m.id !== 'boss_mod');
+    let added = 0;
+    validMods.forEach(m => {
+      const existing = runtime.player.hhBuffs.find(b => b.id === m.id);
+      if (existing) {
+        existing.timer = 20;
+      } else {
+        runtime.player.hhBuffs.push({ id: m.id, name: m.name, color: m.color || '#fb923c', timer: 20 });
+        added++;
+      }
+    });
+    if (validMods.length) {
+      const msg = added > 0
+        ? `💀 HH +${added} MOD${added > 1 ? 'S' : ''}! (${runtime.player.hhBuffs.length}/${RARE_MODS.length})`
+        : `💀 HH REFRESHED (${runtime.player.hhBuffs.length}/${RARE_MODS.length})`;
+      spawnFloater(runtime.player.x, runtime.player.y - 42, msg, '#fb923c', true);
+    }
+  }
+  if (st.uniques.has('eternity')) {
+    const belt = getEternityBelt();
+    if (belt) normalizeItem(belt);
+    const eb = runtime.player.eternityBuffs = runtime.player.eternityBuffs || createEmptyEternityBuffs();
+    const isCorruptedEternity = !!belt?.corrupted;
+    const baseChance = isCorruptedEternity ? 0.75 : 0.50;
+    const caps = belt?.eternityCaps || { morale:160, nightmare:160, shadow:160, guard:160 };
+    ['morale', 'nightmare', 'shadow', 'guard'].forEach(k => {
+      if (Math.random() < baseChance) {
+        eb[k] = Math.min(caps[k] || 160, (eb[k] || 0) + 1);
+        eb[k + 'T'] = ETERNITY_BUFF_DURATION;
+      }
+    });
+    if ((e.rarity === 'rare' || e.isBoss || e.isLeagueBoss) && Math.random() < 0.50) {
+      const gain = isCorruptedEternity ? 2 : 1;
+      eb.reign = Math.min(10, (eb.reign || 0) + gain);
+      eb.reignT = ETERNITY_BUFF_DURATION;
+      spawnFloater(runtime.player.x, runtime.player.y - 46, `∞ ETERNAL REIGN (${eb.reign}/10)`, '#e879f9', true);
+    }
+  }
+
+  // Life, Mana & Energy Shield on Kill (+ Zealot's Oath redirect)
+  const p = runtime.player;
+  if (st.lifeOnKill > 0) {
+    if (st.keystones.has('zealots_oath') && p.maxEs > 0) p.es = Math.min(p.maxEs, p.es + st.lifeOnKill);
+    else p.hp = Math.min(p.maxHp, p.hp + st.lifeOnKill);
+  }
+  if (st.esOnKill > 0 && p.maxEs > 0) p.es = Math.min(p.maxEs, p.es + st.esOnKill);
+  if (st.manaOnKill > 0) p.mp = Math.min(st.effectiveMaxMp, p.mp + st.manaOnKill);
+  if (st.keystones.has('soul_harvest')) {
+    p.soulHarvStacks = Math.min(10, (p.soulHarvStacks || 0) + 1);
+    p.soulHarvT = 6.0;
+  }
+  const fKillChance = (st.frenzyOnKill || 0) + (e._lastSupps && e._lastSupps.includes('fcos') ? 25 : 0);
+  const eKillChance = (st.endOnKill || 0) + (e._lastSupps && e._lastSupps.includes('ecom') ? 22 : 0);
+  if (fKillChance > 0 && Math.random() < (fKillChance / 100)) gainCharge('frenzy', 1);
+  if (eKillChance > 0 && Math.random() < (eKillChance / 100)) gainCharge('end', 1);
+  if ((st.powerOnKill || 0) > 0 && Math.random() < (st.powerOnKill / 100)) gainCharge('power', 1);
+
+  // Passive Explode on Kill / Profane Bloom Keystone
+  const expPct = (st.explodePct || 0) + (st.keystones.has('obliterate_key') ? 18 : 0);
+  const expChance = st.keystones.has('obliterate_key') ? 0.40 : 0.28;
+  runtime._explodeDepth = runtime._explodeDepth || 0;
+  if (runtime._explodeDepth < 2 && expPct > 0 && Math.random() < expChance) {
+    runtime._explodeDepth++;
+    try {
+      runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:120, life:0.25, maxLife:0.25, color:'#c084fc' });
+      hitEnemiesInRadius(e.x, e.y, 120, e.maxHp * (expPct / 100), 'chaos', [], null, false, true);
+    } finally {
+      runtime._explodeDepth--;
+    }
+  }
+
+  if (runtime._explodeDepth < 2 && e.burn > 0 && st.masteryFlags?.has('fire_explode') && Math.random() < 0.12) {
+    runtime._explodeDepth++;
+    try {
+      runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:120, life:0.25, maxLife:0.25, color:'#fb923c' });
+      hitEnemiesInRadius(e.x, e.y, 120, e.maxHp * 0.12, 'fire', [], null, false, true);
+    } finally {
+      runtime._explodeDepth--;
+    }
+  }
+
+  // Passive Herald Procs (Herald of Ice / Herald of Thunder)
+  if (st.activeAuras.has('herald_ice') && e.chill > 0 && !e.isHeraldProc) {
+    runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:110, life:0.24, maxLife:0.24, color:'#38bdf8' });
+    hitEnemiesInRadius(e.x, e.y, 110, getElemBaseDmg(st, 'cold') * 1.15, 'cold', [], null, false, true);
+  }
+  if (st.activeAuras.has('herald_thunder') && e.shock > 0 && !e.isHeraldProc) {
+    const nxt = findEnemiesNear(e.x, e.y, 240, 2).find(n => n !== e && !n.dead);
+    if (nxt) {
+      runtime.effects.push({ type:'beam', x1:e.x, y1:e.y, x2:nxt.x, y2:nxt.y, life:0.20, maxLife:0.20, color:'#fde047' });
+      applyDamage(nxt, getElemBaseDmg(st, 'light') * 1.25, 'light', [], null, false, true);
+    }
+  }
+
+  spawnParticles(e.x, e.y, e.isBoss ? '#facc15' : '#f97316', e.isBoss ? 28 : 8);
+  if (e.isBoss && !runtime.inAbyssDepths) {
+    runtime.cam.shake = 14;
+    if (runtime.mapTier >= state.maxTierUnlocked && state.maxTierUnlocked < 16) {
+      state.maxTierUnlocked++;
+      showLootBanner(`🏆 BOSS SLAIN! TIER ${state.maxTierUnlocked} UNLOCKED!`, 'text-amber-300');
+    }
+    const anyBossLeft = runtime.enemies.some(o => o !== e && !o.dead && o.isBoss);
+    if (runtime.mode === 'map' && !runtime.mapCompleted && !anyBossLeft && typeof recordAtlasMapCompletion === 'function') {
+      runtime.mapCompleted = true;
+      recordAtlasMapCompletion({
+        tier: runtime.mapTier || 1,
+        biomeId: runtime.biome?.id || 'crypt',
+        rarity: runtime.mapRarity || 'normal',
+        corrupted: !!runtime.mapCorrupted
+      });
+    }
+  }
+  if (Math.random() < 0.20) runtime.player.flasks.hp = Math.min(5, runtime.player.flasks.hp + 1);
+  if (Math.random() < 0.20) runtime.player.flasks.mp = Math.min(5, runtime.player.flasks.mp + 1);
+
+  // League Kill Hooks (Breach / Abyss / Ritual)
+  if (typeof onLeagueEnemyKilled === 'function') onLeagueEnemyKilled(e);
+
+  let activePets = runtime.mapBlessedPets || [];
+  let dropMult = 1;
+  if (runtime.inAbyssDepths && runtime.depthsState) {
+    activePets = runtime.depthsState.blessedPets || [];
+    dropMult = runtime.depthsState.dropMult || 1;
+  } else if (e.isBreach && e.breachId) {
+    const brObj = runtime.leagues?.breaches?.find(b => b.id === e.breachId);
+    activePets = brObj?.blessedPets || [];
+    dropMult = brObj?.dropMult || 1;
+  } else if (e.abyssId) {
+    const abObj = runtime.leagues?.abysses?.find(a => a.id === e.abyssId);
+    activePets = abObj?.blessedPets || [];
+    dropMult = abObj?.dropMult || 1;
+  } else if (e.ritualWaveId) {
+    const rtObj = runtime.leagues?.rituals?.find(r => r.id === e.ritualWaveId);
+    activePets = rtObj?.blessedPets || [];
+    dropMult = rtObj?.dropMult || 1;
+  } else if (e.isLegion && e.legionId) {
+    const lgObj = runtime.leagues?.legions?.find(l => l.id === e.legionId);
+    activePets = lgObj?.blessedPets || [];
+    dropMult = lgObj?.dropMult || 1;
+  } else if (e.isExpedition && e.expeditionId) {
+    const exObj = runtime.leagues?.expeditions?.find(ex => ex.id === e.expeditionId);
+    activePets = exObj?.blessedPets || [];
+    dropMult = exObj?.dropMult || 1;
+  } else if (e.isAfterlight && e.afterlightId) {
+    const alObj = runtime.leagues?.afterlights?.find(a => a.id === e.afterlightId);
+    activePets = alObj?.blessedPets || [];
+    dropMult = alObj?.dropMult || 1;
+  }
+
+  const lb = typeof getLeagueBonuses === 'function' ? getLeagueBonuses(activePets) : {};
+  const pb = typeof getPetBonuses === 'function' ? getPetBonuses({ petIds: activePets }) : {};
+  if (state.level < MAX_PLAYER_LEVEL) {
+    const { effMlvl } = getEffectiveXpMonsterLevel(state.level, runtime.mapTier || 1, !!runtime.inAbyssDepths);
+    const xpMult = calcPoeXpMultiplier(state.level, effMlvl);
+    const rarMult = e.isBoss ? 22 : e.isLeagueBoss ? 12 : e.rarity === 'rare' ? 4.5 : e.rarity === 'magic' ? 2.2 : 1.0;
+    let rawXp = getMonsterBaseXp(effMlvl) * rarMult;
+    if (e.isAbyss) rawXp *= (1 + (lb.abyssXp || 0) + (e.isLeagueBoss && lb.abyssApex ? 1.5 : 0));
+    gainXp(Math.max(1, Math.round(rawXp * xpMult * (1 + (pb.xpBonus || 0)))));
+  }
+
+  // Nerfed (~1/5th) Loot Rolls + IIQ/IIR + Mechanic-Scoped 2x/3x Pactspirit Drop Multiplier
+  let extraIiq = lb.atlasIiq || 0, extraIir = lb.atlasIir || 0;
+  if (e.isBreach) { extraIiq += 15 + (lb.breachIiq || 0) * 100; extraIir += 20 + (lb.breachIir || 0) * 100; }
+  if (e.isAbyss && e.isLeagueBoss && lb.abyssApex) extraIir += 100;
+  if (e.isLegion) { extraIiq += (lb.legionIiq || 0) * 100; extraIir += (lb.legionIir || 0) * 100; }
+  if (e.isExpedition) { extraIiq += (lb.expeditionIiq || 0) * 100 + (e.expIiq || 0); extraIir += (lb.expeditionIir || 0) * 100 + (e.expIir || 0); }
+  if (e.isAfterlight) { extraIiq += 30 + (lb.afterlightIiq || 0) * 100; extraIir += 55 + (lb.afterlightIir || 0) * 100 + (e.isGoldenWraith ? 140 : 0); }
+  const iiqMult = 1 + ((runtime.mode==='map'?runtime.mapStats.iiq:0) + st.iiq + extraIiq) / 100;
+  const iirMult = 1 + ((runtime.mode==='map'?runtime.mapStats.iir:0) + st.iir + extraIir) / 100;
+  const baseRolls = e.isBoss ? (1 + (Math.random() < 0.25 ? 1 : 0) + (pb.bossExtraRoll || 0))
+    : e.isLeagueBoss ? (Math.random() < 0.80 ? 1 : 0)
+    : e.rarity === 'rare' ? (Math.random() < 0.40 ? 1 : 0)
+    : e.rarity === 'magic' ? (Math.random() < 0.11 ? 1 : 0)
+    : (Math.random() < 0.022 ? 1 : 0);
+  const exactRolls = baseRolls * iiqMult * (1 + (pb.rollBonus || 0));
+  const rolls = Math.floor(exactRolls) + (Math.random() < (exactRolls % 1) ? 1 : 0);
+  const dropSource = e.isBreach ? 'breach' : e.isAbyss ? 'abyss' : e.isLegion ? 'legion' : e.isExpedition ? 'expedition' : e.isAfterlight ? 'afterlight' : null;
+  const tierBoost = (pb.uniqueTierBoost || 0) + (e.isBreach ? (pb.breachTierBoost || 0) : 0) + (e.isLegion ? ((lb.legionTierBoost || 0) + (pb.legionTierBoost || 0)) : 0) + (e.isExpedition ? ((lb.expeditionTierBoost || 0) + (pb.expeditionTierBoost || 0) + (e.expUniqueBoost || 0)) : 0) + (e.isAfterlight ? (0.20 + (lb.afterlightTierBoost || 0) + (e.isGoldenWraith ? 0.35 : 0)) : 0) + (e.isBoss ? 0.6 : (e.isLeagueBoss ? (lb.breachApex ? 1.2 : 0.8) : 0));
+  const bossUniqBonus = e.isBoss ? (1 + (pb.bossUniqueBoost || 0)) : 1;
+  for (let i=0; i<rolls; i++) {
+    dropLootAt(e.x, e.y, (e.isBoss ? 2.0 : e.isLeagueBoss ? 1.8 : e.rarity==='rare' ? 1.35 : 1) * iirMult * bossUniqBonus, { source: dropSource, rarity: e.rarity, tierBoost, petIds: activePets, dropMult });
+  }
+  if (runtime.mode === 'map' && !runtime.inAbyssDepths && e.rarity === 'rare' && (runtime.mapStats?.rareCorruptUniqChance || 0) > 0 && Math.random() < runtime.mapStats.rareCorruptUniqChance) {
+    const baseCorruptUniq = makeItem(null, 'unique', runtime.monsterLevel, tierBoost);
+    baseCorruptUniq.corrupted = true;
+    if (Math.random() < 0.45) {
+      const imp = rollVaalImplicit(baseCorruptUniq.slot);
+      if (!Array.isArray(baseCorruptUniq.implicits)) baseCorruptUniq.implicits = [];
+      if (baseCorruptUniq.implicits.length === 0) baseCorruptUniq.implicits.push(imp);
+      else baseCorruptUniq.implicits[0] = imp;
+    }
+    const ut = UNIQUE_TIERS[baseCorruptUniq.utier ?? 3];
+    audio.playDrop(ut.id <= 1 ? 5 : 4, baseCorruptUniq.utier);
+    if (baseCorruptUniq.utier === 0) triggerDivineAlert(`👑🔴 [CORRUPTED T0 UNIQUE] ${baseCorruptUniq.name}!`, 'text-rose-300');
+    else showLootBanner(`🔴 [CORRUPTED UNIQUE] ${baseCorruptUniq.name}!`, 'text-red-300');
+    for (let d = 0; d < dropMult; d++) {
+      const item = d === 0 ? baseCorruptUniq : cloneDroppedItem(baseCorruptUniq);
+      const spreadX = e.x + Math.cos(d * 2.1) * (14 * d), spreadY = e.y + Math.sin(d * 2.1) * (14 * d);
+      runtime.groundLoot.push({ kind:'item', item, x: e.x, y: e.y, tx: spreadX, ty: spreadY, t: 0 });
+      recordDropFeed({ kind:'item', item });
+    }
+  }
+}
+
+export function gainXp(amt) {
+  if (state.level >= MAX_PLAYER_LEVEL) {
+    state.level = MAX_PLAYER_LEVEL; state.xp = 0; state.nextXp = 0;
+    return;
+  }
+  state.xp += amt; let leveled = false;
+  while (state.level < MAX_PLAYER_LEVEL && state.nextXp > 0 && state.xp >= state.nextXp) {
+    state.xp -= state.nextXp; state.level++;
+    state.nextXp = getXpForNextLevel(state.level);
+    if (state.level >= MAX_PLAYER_LEVEL) state.xp = 0;
+    state.unspentPts++;
+    leveled = true;
+  }
+  if (leveled) {
+    const st = getPlayerStats();
+    runtime.player.hp = runtime.player.maxHp = st.maxHp;
+    runtime.player.es = runtime.player.maxEs = st.maxEs;
+    runtime.player.mp = runtime.player.maxMp = st.effectiveMaxMp;
+    runtime.effects.push({ type:'nova', x:runtime.player.x, y:runtime.player.y, r:200, life:0.6, maxLife:0.6, color:'#facc15' });
+    spawnFloater(runtime.player.x, runtime.player.y - 46, state.level >= MAX_PLAYER_LEVEL ? 'LEVEL 100 (MAX)!' : `LEVEL ${state.level}!`, '#facc15', true);
+    audio.playLevelUp();
+    document.getElementById('levelUpToast').classList.remove('hidden');
+    updateHUD(); saveGame();
+  }
+}
+
+export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}) {
+  const p = runtime.player, st = getPlayerStats();
+  const dmgType = PLAYER_DMG_TYPE_META[info?.dmgType] ? info.dmgType : 'phys';
+  const source = info?.source || (isDot ? 'Damage over Time' : 'Monster Hit');
+  let dmg = rawDmg;
+  let isCrit = false;
+
+  if (!info?.bypassMitigation) {
+    if (!isDot && st.dodge > 0 && Math.random()*100 < st.dodge) {
+      spawnFloater(p.x, p.y-26, 'DODGE', '#38bdf8', false); return;
+    }
+    const evaChance = st.eva > 0 ? Math.min(60, (st.eva / (st.eva + 320 + (runtime.monsterLevel || 1) * 18)) * 100) : 0;
+    if (!isDot && evaChance > 0 && Math.random()*100 < evaChance) {
+      spawnFloater(p.x, p.y-26, 'EVADE', '#4ade80', false); return;
+    }
+    const effRes = Math.min(st.maxRes || 75, Math.max(-60, st.res || 0));
+    dmg = rawDmg * (1 - effRes / 100);
+    if ((st.elemDr || 0) > 0) dmg *= (1 - Math.min(75, st.elemDr) / 100);
+    if (!isDot && st.uniques.has('svallin') && Math.random() < 0.25) {
+      spawnFloater(p.x, p.y - 26, '🛡️ BLOCKED', '#fde047', false);
+      return;
+    }
+    if (!isDot && st.uniques.has('defiance_dest') && p.hp > 0) {
+      p.hp = Math.min(p.maxHp, p.hp + (p.maxHp - p.hp) * 0.18);
+    }
+    if (!isDot) {
+      if ((st.endOnHit || 0) > 0 && Math.random() < (st.endOnHit / 100)) gainCharge('end', 1);
+      const armorDr = st.armor > 0 ? Math.min(0.65, st.armor / (st.armor + 4 * Math.max(20, rawDmg) + 250)) : 0;
+      const totalPhysDr = Math.min(0.75, armorDr + (st.physDr || 0) / 100);
+      if (totalPhysDr > 0) dmg *= (1 - totalPhysDr);
+    }
+    if (!isDot && !st.uniques.has('brass_dome') && runtime.mode==='map' && runtime.mapStats.mobCrit && Math.random()*100 < runtime.mapStats.mobCrit) {
+      dmg *= 1.35;
+      isCrit = true;
+    }
+    if (!isDot && st.uniques.has('abyssus')) dmg *= 1.20;
+    if (!isDot) {
+      if ((p.recentHitTimer || 0) > 0) dmg *= 0.50;
+      p.recentHitTimer = 0.14;
+    }
+  }
+
+  if (st.keystones.has('wicked_ward')) {
+    if (p.esDelay <= 0) p.esDelay = 1.5;
+  } else {
+    p.esDelay = 3.0;
+  }
+  let mAbs = 0;
+  if (st.keystones.has('mom') && p.mp > 0) {
+    mAbs = Math.min(p.mp, dmg * 0.3); p.mp -= mAbs; dmg -= mAbs;
+  }
+  let eAbs = 0;
+  if (!st.keystones.has('eldritch_battery') && p.es > 0) {
+    eAbs = Math.min(p.es, dmg); p.es -= eAbs; dmg -= eAbs;
+  }
+  const hpDmg = dmg;
+  const totalTaken = mAbs + eAbs + hpDmg;
+  p.hp -= dmg;
+  if (st.uniques.has('aegis') && p.maxEs > 0 && !isDot) p.es = Math.min(p.maxEs, p.es + p.maxEs*0.25);
+
+  if (runtime.mode === 'map' && totalTaken > 0) {
+    const now = runtime.mapTime || 0;
+    if (!Array.isArray(runtime.damageLog)) runtime.damageLog = [];
+    const lastEv = runtime.damageLog[runtime.damageLog.length - 1];
+    if (isDot && lastEv && lastEv.isDot && lastEv.source === source && lastEv.dmgType === dmgType && (now - lastEv.t) <= 0.35) {
+      lastEv.rawDmg += rawDmg;
+      lastEv.totalTaken += totalTaken;
+      lastEv.hpDmg += hpDmg;
+      lastEv.esDmg += eAbs;
+      lastEv.mpDmg += mAbs;
+      lastEv.t = now;
+      lastEv.hpAfter = Math.max(0, p.hp);
+      lastEv.esAfter = Math.max(0, p.es);
+    } else {
+      runtime.damageLog.push({
+        t: now, source, dmgType, rawDmg, totalTaken,
+        hpDmg, esDmg: eAbs, mpDmg: mAbs,
+        isDot: !!isDot, isCrit,
+        hpAfter: Math.max(0, p.hp), esAfter: Math.max(0, p.es)
+      });
+    }
+    const cutoff = now - 5.0;
+    while (runtime.damageLog.length && runtime.damageLog[0].t < cutoff) runtime.damageLog.shift();
+  }
+
+  if (!isDot) {
+    runtime.cam.shake = Math.max(runtime.cam.shake, 4);
+    spawnFloater(p.x, p.y - 28, `-${Math.round(dmg)}`, '#ef4444', false);
+  }
+  if (p.hp <= 0) {
+    const wasInMap = runtime.mode === 'map';
+    const wasInDepths = !!runtime.inAbyssDepths;
+    const lossPct = getDeathXpLossPct(state.level);
+    let xpLossTag = '';
+    let lostXp = 0;
+    if (lossPct > 0 && state.nextXp > 0) {
+      lostXp = Math.round(state.nextXp * lossPct);
+      state.xp = Math.max(0, (state.xp || 0) - lostXp);
+      xpLossTag = ` (-${Math.round(lossPct * 100)}% XP)`;
+      saveGame();
+    }
+    if (wasInMap) {
+      const now = runtime.mapTime || 0;
+      const winEvents = (runtime.damageLog || []).filter(ev => (now - ev.t) <= 5.0);
+      const byType = { phys:0, fire:0, cold:0, light:0, chaos:0 };
+      let total5s = 0, hp5s = 0, es5s = 0, mp5s = 0;
+      winEvents.forEach(ev => {
+        const dtKey = byType[ev.dmgType] !== undefined ? ev.dmgType : 'phys';
+        byType[dtKey] += ev.totalTaken;
+        total5s += ev.totalTaken;
+        hp5s += ev.hpDmg;
+        es5s += ev.esDmg;
+        mp5s += ev.mpDmg;
+      });
+      const finalEv = winEvents.length ? winEvents[winEvents.length - 1] : {
+        t: now, source, dmgType, rawDmg, totalTaken, hpDmg, esDmg: eAbs, mpDmg: mAbs, isDot: !!isDot, isCrit, hpAfter: 0, esAfter: 0
+      };
+      runtime.lastDeathSummary = {
+        killingDmgType: finalEv.dmgType || dmgType,
+        lastHit: { ...finalEv },
+        total5s, hp5s, es5s, mp5s, byType,
+        hitCount5s: winEvents.length,
+        events: winEvents.slice(-12).reverse().map(ev => ({ ...ev, ago: Math.max(0, now - ev.t) })),
+        zone: wasInDepths ? 'Abyssal Depths' : (runtime.biome?.name || 'Atlas Map'),
+        mapTier: runtime.mapTier || 1,
+        monsterLevel: runtime.monsterLevel || state.level,
+        inAbyssDepths: wasInDepths,
+        xpLost: lostXp,
+        xpLossPct: lossPct,
+        playerMaxHp: Math.round(p.maxHp || 0),
+        playerMaxEs: Math.round(p.maxEs || 0),
+        mapTime: now
+      };
+    }
+    if (runtime.inAbyssDepths && runtime.savedParentMap && runtime.depthsState) {
+      const parentAb = runtime.savedParentMap.leagues?.abysses?.find(a => a.id === runtime.depthsState.abyssId);
+      if (parentAb && parentAb.depthsPortal) {
+        parentAb.depthsPortal.locked = true;
+        parentAb.depthsPortal.entered = true;
+        parentAb.state = 'done';
+      }
+      showLootBanner(`💀 SLAIN IN ABYSSAL DEPTHS${xpLossTag} — PORTAL SEALED!`, 'text-red-400');
+    } else {
+      showLootBanner(`💀 YOU DIED${xpLossTag} — RETURNING TO HIDEOUT`, 'text-red-400');
+    }
+    enterHideout();
+    if (wasInMap && typeof openModal === 'function') openModal('death');
+  }
+}

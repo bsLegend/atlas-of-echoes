@@ -1,0 +1,387 @@
+import { ATLAS_MAX_POINTS, ATLAS_NODE_MAP, ATLAS_QUESTS } from '../data/atlasTree';
+
+import { BIOMES } from '../data/biomes';
+
+import { CLASSES } from '../data/classes';
+
+import { MAX_PLAYER_LEVEL, POE_HIGH_LVL_XP_DIV, PREFS_KEY, SAVE_KEY } from '../data/constants';
+
+import { PASSIVE_NODES, getMasteryEffect } from '../data/passiveTree';
+
+import { EQUIP_SLOTS, UNIQUES } from '../data/uniques';
+
+import { sanitizeDeferredRituals } from '../engine/leagues/ritual';
+
+import { LOOT_FILTER_ORDER } from '../engine/loot';
+
+import { audio } from '../render/audio';
+
+import { setCameraZoom } from '../render/canvas';
+
+import { makeItem, normalizeItem } from './items';
+
+import { createDefaultLeagueStats, runtime, state } from './store';
+
+
+
+export function getMonsterBaseXp(mlvl) {
+  const m = Math.max(1, Number(mlvl) || 1);
+  return Math.round(14 * Math.pow(m, 1.55) + 20 * m);
+}
+
+export function getXpForNextLevel(level) {
+  const L = Math.max(1, Math.min(MAX_PLAYER_LEVEL, Math.floor(Number(level) || 1)));
+  if (L >= MAX_PLAYER_LEVEL) return 0;
+  const baseMob = getMonsterBaseXp(L);
+  const baseKills = 45 + 12 * L + 0.08 * L * L;
+  const endgameMult = L > 85 ? Math.pow(1.025, L - 85) : 1;
+  return Math.max(100, Math.round(baseMob * baseKills * endgameMult));
+}
+
+export function getXpSafeZone(playerLevel) {
+  return 3 + Math.floor(Math.max(1, Math.floor(Number(playerLevel) || 1)) / 16);
+}
+
+export function getEffectiveXpMonsterLevel(playerLevel, mapTier = 1, inDepths = false) {
+  const L = Math.max(1, Math.floor(Number(playerLevel) || 1));
+  const tier = Math.max(1, Math.min(16, Math.floor(Number(mapTier) || 1)));
+  const depthBonus = inDepths ? 2 : 0;
+  const tierCap = 67 + tier + depthBonus;
+  const areaLvl = L <= 68 ? Math.min(tierCap, L + (tier - 1) + depthBonus) : tierCap;
+  const effMlvl = areaLvl <= 70 ? areaLvl : 70 + (areaLvl - 70) * 0.72;
+  return { areaLvl, effMlvl };
+}
+
+export function calcPoeXpMultiplier(playerLevel, effMlvl) {
+  const L = Math.max(1, Math.floor(Number(playerLevel) || 1));
+  if (L >= MAX_PLAYER_LEVEL) return 0;
+  const safeZone = getXpSafeZone(L);
+  const effDiff = Math.max(Math.abs(L - effMlvl) - safeZone, 0);
+  let mult = 1.0;
+  if (effDiff > 0) {
+    mult = Math.max(0.02, Math.pow((L + 5) / (L + 5 + Math.pow(effDiff, 2.5)), 1.5));
+  }
+  if (L >= 95 && POE_HIGH_LVL_XP_DIV[L]) {
+    mult /= POE_HIGH_LVL_XP_DIV[L];
+  }
+  return mult;
+}
+
+export function getDeathXpLossPct(playerLevel) {
+  const L = Math.max(1, Math.floor(Number(playerLevel) || 1));
+  if (L >= MAX_PLAYER_LEVEL || L <= 45) return 0;
+  if (L <= 67) return 0.05;
+  return 0.10;
+}
+
+export function createNewSave(classId) {
+  const cls = CLASSES[classId] || CLASSES.berserker;
+  return {
+    classId: cls.id,
+    level: 1, xp: 0, nextXp: getXpForNextLevel(1),
+    unspentPts: 2,
+    treeVersion: 3,
+    allocatedNodes: [cls.startNode],
+    allocatedMasteries: {},
+    maxTierUnlocked: 1,
+    currencies: {
+      gold: 350, transmute: 4, alchemy: 2, scouring: 2, chaos: 2, exalted: 0, divine: 0, vaal: 0,
+      fracturing: 0, hinekora: 0, mirror: 0,
+      uncut_gem: 1, jeweller_lesser: 1, jeweller_greater: 0, jeweller_perfect: 0,
+      breach_splinter: 0, abyss_eye: 0, abyss_bone: 0, ancient_bone: 0, abyss_omen: 0, legion_splinter: 0, expedition_artifact: 0, expedition_coin: 0, coc_gem: 0
+    },
+    equipped: {
+      weapon: makeItem('weapon', 'magic', 1), offhand: null,
+      helm: makeItem('helm', 'normal', 1), chest: makeItem('chest', 'magic', 1),
+      gloves: null, boots: makeItem('boots', 'normal', 1), belt: null,
+      ring1: null, ring2: null, amulet: null
+    },
+    inventory: [],
+    unlockedSkills: { [cls.starter]: 1 },
+    skillSockets: { [cls.starter]: 2 },
+    hotbar: [cls.starter, null, null, null, null],
+    dashSkill: cls.dash,
+    dashLevels: { flame_dash: 1, leap_slam: 1, blink_arrow: 1, flicker: 1, phase_dash: 1 },
+    skillSupports: { [cls.starter]: [] },
+    cocTriggers: { [cls.starter]: 'ice_nova' },
+    unlockedAuras: { [cls.starterAura]: 1 },
+    activeAuras: [cls.starterAura],
+    atlasTreeVersion: 3,
+    atlasNodes: ['atlas_origin'],
+    atlasPoints: 0,
+    atlasClearedTiers: [],
+    atlasQuestProgress: {},
+    completedAtlasQuests: [],
+    atlasT16Biomes: [],
+    atlasMapsCompleted: 0,
+    leagueProgress: { breach: 0, abyss: 0, ritual: 0, legion: 0, expedition: 0, afterlight: 0 },
+    leagueStats: createDefaultLeagueStats(),
+    completedLeagueQuests: [],
+    petsOwned: {},
+    equippedLeaguePets: [null, null, null],
+    equippedStandardPets: [null, null, null],
+    gacha: { featuredId: 'nyx_breach', pity: 0, guaranteedFeatured: false, totalPulls: 0 },
+    deferredRituals: [],
+    expeditionShop: [],
+    craftedMap: { biomeId: 'crypt', tier: 1, rarity: 'normal', mods: [], corrupted: false, vaalImplicit: null },
+    shopStock: [],
+    lootFilter: 'all',
+    magnet: true,
+    autoCast: {}
+  };
+}
+
+export function getExpectedAtlasPoints(p) {
+  const doneSet = new Set(Array.isArray(p?.completedAtlasQuests) ? p.completedAtlasQuests : []);
+  let total = 0;
+  ATLAS_QUESTS.forEach(q => {
+    if (doneSet.has(q.id)) total += (q.pts || 1);
+  });
+  return Math.min(ATLAS_MAX_POINTS, total);
+}
+
+export function reconcileAtlasPoints(p) {
+  if (!p || typeof p !== 'object') return 0;
+  if (!p.leagueStats || typeof p.leagueStats !== 'object') p.leagueStats = createDefaultLeagueStats();
+  if (!Array.isArray(p.completedLeagueQuests)) p.completedLeagueQuests = [];
+  if (!Array.isArray(p.atlasClearedTiers)) p.atlasClearedTiers = [];
+  if (!p.atlasQuestProgress || typeof p.atlasQuestProgress !== 'object' || Array.isArray(p.atlasQuestProgress)) p.atlasQuestProgress = {};
+  if (!Array.isArray(p.completedAtlasQuests)) p.completedAtlasQuests = [];
+  if (!Array.isArray(p.atlasT16Biomes)) p.atlasT16Biomes = [];
+  p.atlasT16Biomes = Array.from(new Set(p.atlasT16Biomes.filter(id => BIOMES.some(b => b.id === id))));
+  p.atlasClearedTiers = (Array.from(new Set(
+    p.atlasClearedTiers
+      .map(t => Math.floor(Number(t)))
+      .filter(t => Number.isInteger(t) && t >= 1 && t <= 16)
+  )) as number[]).sort((a, b) => a - b);
+  p.atlasMapsCompleted = Math.max(0, Math.floor(Number(p.atlasMapsCompleted) || 0));
+
+  let migrated = false;
+  if ((p.atlasTreeVersion || 1) < 3) {
+    const priorTiers = [...p.atlasClearedTiers];
+    const maxT = Math.max(1, Number(p.maxTierUnlocked) || 1);
+    p.atlasMapsCompleted = Math.max(0, maxT - 1, priorTiers.length);
+    p.atlasNodes = ['atlas_origin'];
+    p.atlasQuestProgress = {};
+    p.completedAtlasQuests = [];
+    p.atlasT16Biomes = [];
+    if (maxT >= 2 || priorTiers.includes(1)) {
+      p.atlasQuestProgress.aq_t1 = 1;
+      p.completedAtlasQuests.push('aq_t1');
+    }
+    if (maxT >= 3 || priorTiers.includes(2)) {
+      p.atlasQuestProgress.aq_t2 = 1;
+      p.completedAtlasQuests.push('aq_t2');
+    }
+    delete p.leagueTrees;
+    delete p.leaguePoints;
+    p.atlasTreeVersion = 3;
+    migrated = true;
+  }
+
+  p.atlasQuestProgress.aq_pin16 = p.atlasT16Biomes.length;
+  const doneSet = new Set(p.completedAtlasQuests.filter(id => ATLAS_QUESTS.some(q => q.id === id)));
+  ATLAS_QUESTS.forEach(q => {
+    const prog = Math.max(0, Math.floor(Number(p.atlasQuestProgress[q.id]) || 0));
+    p.atlasQuestProgress[q.id] = Math.min(q.target, prog);
+    if (prog >= q.target) doneSet.add(q.id);
+  });
+  p.completedAtlasQuests = Array.from(doneSet);
+
+  const rawAlloc = Array.isArray(p.atlasNodes) ? p.atlasNodes : ['atlas_origin'];
+  const validSet = new Set(['atlas_origin']);
+  rawAlloc.forEach(nid => {
+    if (typeof nid === 'string' && ATLAS_NODE_MAP[nid]) validSet.add(nid);
+  });
+  p.atlasNodes = Array.from(validSet);
+
+  const expectedTotal = getExpectedAtlasPoints(p);
+  let spent = Math.max(0, p.atlasNodes.length - 1);
+  if (spent > expectedTotal) {
+    p.atlasNodes = ['atlas_origin'];
+    spent = 0;
+  }
+  const rawUnspent = (typeof p.atlasPoints === 'number' && Number.isFinite(p.atlasPoints)) ? Math.max(0, Math.floor(p.atlasPoints)) : 0;
+  p.atlasPoints = Math.max(0, expectedTotal - spent);
+  const delta = p.atlasPoints - rawUnspent;
+  return migrated ? 1 : Math.max(0, delta);
+}
+
+export const reconcileLeagueTreePoints = reconcileAtlasPoints;
+
+export function migrateSave(p) {
+  const cls = CLASSES[p.classId] || CLASSES.berserker;
+  const curDef = {
+    gold: 0, transmute: 0, alchemy: 0, scouring: 0, chaos: 0, exalted: 0, divine: 0, vaal: 0,
+    fracturing: 0, hinekora: 0, mirror: 0,
+    uncut_gem: 1, jeweller_lesser: 1, jeweller_greater: 0, jeweller_perfect: 0,
+    breach_splinter: 0, abyss_eye: 0, abyss_bone: 0, ancient_bone: 0, abyss_omen: 0, legion_splinter: 0, expedition_artifact: 0, expedition_coin: 0, coc_gem: 0
+  };
+  p.currencies = { ...curDef, ...(p.currencies || {}) };
+  let existingCoC = 0;
+  Object.values(p.skillSupports || {}).forEach(arr => {
+    if (Array.isArray(arr)) existingCoC += arr.filter(x => x === 'coc').length;
+  });
+  p.currencies.coc_gem = Math.max(p.currencies.coc_gem || 0, existingCoC);
+
+  if (!p.skillSockets) p.skillSockets = {};
+  Object.keys(p.unlockedSkills || {}).forEach(sid => {
+    if (!p.skillSockets[sid]) p.skillSockets[sid] = Math.max(1, (p.skillSupports?.[sid]?.filter(Boolean).length || 1));
+  });
+  if (!p.dashLevels) p.dashLevels = { flame_dash: 1, leap_slam: 1, blink_arrow: 1, flicker: 1, phase_dash: 1 };
+  if (!p.unlockedAuras) p.unlockedAuras = { [cls.starterAura]: 1 };
+  if (!p.activeAuras) p.activeAuras = [cls.starterAura];
+  p.leagueProgress = { breach: 0, abyss: 0, ritual: 0, legion: 0, expedition: 0, afterlight: 0, ...(p.leagueProgress || {}) };
+  p.leagueStats = { ...createDefaultLeagueStats(), ...(p.leagueStats || {}) };
+  if (!Array.isArray(p.completedLeagueQuests)) p.completedLeagueQuests = [];
+  reconcileAtlasPoints(p);
+  if (!Array.isArray(p.expeditionShop)) p.expeditionShop = [];
+  if (!p.petsOwned) p.petsOwned = {};
+  if (!p.equippedLeaguePets) p.equippedLeaguePets = [null, null, null];
+  if (!p.equippedStandardPets) p.equippedStandardPets = [null, null, null];
+  if (!p.gacha) p.gacha = { featuredId: 'nyx_breach', pity: 0, guaranteedFeatured: false, totalPulls: 0 };
+  if (!p.craftedMap || typeof p.craftedMap !== 'object') {
+    p.craftedMap = { biomeId: 'crypt', tier: 1, rarity: 'normal', mods: [], corrupted: false, vaalImplicit: null };
+  } else {
+    p.craftedMap.mods = Array.isArray(p.craftedMap.mods) ? p.craftedMap.mods : [];
+    p.craftedMap.corrupted = !!p.craftedMap.corrupted;
+    p.craftedMap.vaalImplicit = p.craftedMap.vaalImplicit || null;
+  }
+  p.deferredRituals = (typeof sanitizeDeferredRituals === 'function') ? sanitizeDeferredRituals(p.deferredRituals) : (Array.isArray(p.deferredRituals) ? p.deferredRituals : []);
+  if (typeof p.unspentPts !== 'number') p.unspentPts = 0;
+  p.level = Math.max(1, Math.min(MAX_PLAYER_LEVEL, Math.floor(Number(p.level) || 1)));
+  const oldNext = Number(p.nextXp) || 220;
+  const expectedNext = getXpForNextLevel(p.level);
+  if (p.level >= MAX_PLAYER_LEVEL) {
+    p.xp = 0;
+    p.nextXp = 0;
+  } else if (oldNext !== expectedNext) {
+    const ratio = Math.max(0, Math.min(0.999, (Number(p.xp) || 0) / Math.max(1, oldNext)));
+    p.nextXp = expectedNext;
+    p.xp = Math.floor(expectedNext * ratio);
+  } else {
+    p.xp = Math.max(0, Math.min(expectedNext - 1, Math.floor(Number(p.xp) || 0)));
+  }
+  if (!Array.isArray(LOOT_FILTER_ORDER) || !LOOT_FILTER_ORDER.includes(p.lootFilter)) p.lootFilter = 'all';
+  p.autoCast = (p.autoCast && typeof p.autoCast === 'object' && !Array.isArray(p.autoCast)) ? { ...p.autoCast } : {};
+  if (!p.allocatedMasteries || typeof p.allocatedMasteries !== 'object' || Array.isArray(p.allocatedMasteries)) {
+    p.allocatedMasteries = {};
+  }
+  if ((p.treeVersion || 1) < 3) {
+    const prevSpent = Array.isArray(p.allocatedNodes) ? Math.max(0, p.allocatedNodes.length - 2) : 0;
+    p.unspentPts = Math.max(0, (p.unspentPts || 0) + prevSpent);
+    p.allocatedNodes = [cls.startNode];
+    p.allocatedMasteries = {};
+    p.treeVersion = 3;
+  }
+  const rawNodes = Array.isArray(p.allocatedNodes)
+    ? p.allocatedNodes.filter(id => Number.isInteger(id) && id >= 0 && id < PASSIVE_NODES.length)
+    : [cls.startNode];
+  let removedOtherStarts = 0;
+  p.allocatedNodes = rawNodes.filter(id => {
+    const n = PASSIVE_NODES[id];
+    if (n && n.type === 'start' && id !== cls.startNode) { removedOtherStarts++; return false; }
+    return true;
+  });
+  if (removedOtherStarts > 0) p.unspentPts += removedOtherStarts;
+  if (!p.allocatedNodes.includes(cls.startNode)) p.allocatedNodes.unshift(cls.startNode);
+  p.allocatedNodes = Array.from(new Set(p.allocatedNodes));
+  const allocSet = new Set(p.allocatedNodes);
+  const usedMasteryEffs = new Set();
+  const cleanMasteries = {};
+  Object.entries(p.allocatedMasteries).forEach(([nidStr, effId]) => {
+    const nid = Number(nidStr);
+    const n = Number.isInteger(nid) ? PASSIVE_NODES[nid] : null;
+    const hasNotable = n && n.type === 'mastery' && Array.isArray(n.clusterNotables) && n.clusterNotables.some(cid => allocSet.has(cid));
+    const validEff = hasNotable && typeof getMasteryEffect === 'function' ? getMasteryEffect(n.masteryCat, effId) : null;
+    if (allocSet.has(nid) && validEff && !usedMasteryEffs.has(effId)) {
+      usedMasteryEffs.add(effId);
+      cleanMasteries[nid] = effId;
+    } else if (allocSet.has(nid) && n && n.type === 'mastery') {
+      allocSet.delete(nid);
+      p.unspentPts++;
+    }
+  });
+  p.allocatedMasteries = cleanMasteries;
+  p.allocatedNodes = p.allocatedNodes.filter(nid => {
+    const n = PASSIVE_NODES[nid];
+    if (n && n.type === 'mastery' && !cleanMasteries[nid]) {
+      p.unspentPts++;
+      return false;
+    }
+    return true;
+  });
+
+  const backfillTier = (it) => {
+    if (it && it.rarity === 'unique' && it.utier === undefined) {
+      const found = UNIQUES.find(u => u.fx === it.fx || u.name === it.name);
+      it.utier = found ? found.utier : 2;
+    }
+  };
+  EQUIP_SLOTS.forEach(s => backfillTier(p.equipped?.[s]));
+  (p.inventory || []).forEach(backfillTier);
+  (p.shopStock || []).forEach(e => backfillTier(e?.item));
+  const ensureNorm = (it) => { if (it && typeof normalizeItem === 'function') normalizeItem(it); };
+  EQUIP_SLOTS.forEach(s => ensureNorm(p.equipped?.[s]));
+  (p.inventory || []).forEach(ensureNorm);
+  (p.shopStock || []).forEach(e => ensureNorm(e?.item));
+  return p;
+}
+
+export function loadPrefs() {
+  try {
+    const raw = localStorage.getItem(PREFS_KEY);
+    if (!raw) return null;
+    const p = JSON.parse(raw);
+    return (p && typeof p === 'object') ? p : null;
+  } catch(e) { return null; }
+}
+
+export function savePrefs() {
+  try {
+    localStorage.setItem(PREFS_KEY, JSON.stringify({
+      volume: typeof audio.volume === 'number' ? audio.volume : 0.75,
+      muted: !!audio.muted,
+      camZoom: runtime?.cam?.targetZoom || 1
+    }));
+  } catch(e) {}
+}
+
+export function applyPrefs(prefs) {
+  if (!prefs || typeof prefs !== 'object') return;
+  if (typeof prefs.muted === 'boolean') audio.muted = prefs.muted;
+  if (typeof prefs.volume === 'number' && !Number.isNaN(prefs.volume)) {
+    audio.setVolume(Math.max(0, Math.min(1, prefs.volume)));
+  } else {
+    audio.setVolume(audio.volume);
+  }
+  const vs = document.getElementById('volSlider') as HTMLInputElement | null;
+  if (vs) vs.value = String(Math.round((audio.volume ?? 0.75) * 100));
+  const ba = document.getElementById('btnAudio');
+  if (ba) ba.textContent = audio.muted ? '🔇' : '🔊';
+  if (typeof prefs.camZoom === 'number' && !Number.isNaN(prefs.camZoom) && typeof setCameraZoom === 'function') {
+    const z = setCameraZoom(prefs.camZoom);
+    runtime.cam.zoom = z;
+  }
+}
+
+export function saveGame() {
+  try {
+    if (state) {
+      const cleanAuto = {};
+      Object.entries(runtime.autoCast || {}).forEach(([k, v]) => { if (v) cleanAuto[k] = true; });
+      state.autoCast = cleanAuto;
+    }
+    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+  } catch(e) {}
+}
+
+export function loadGame() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return null;
+    const p = JSON.parse(raw);
+    if (!p || !p.classId || !CLASSES[p.classId] || !p.hotbar || !p.cocTriggers) return null;
+    return migrateSave(p);
+  } catch(e) { return null; }
+}

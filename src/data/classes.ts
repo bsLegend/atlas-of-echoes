@@ -1,0 +1,8 @@
+export const CLASSES = {
+  berserker:    { id:'berserker',    name:'Berserker',    icon:'🪓', color:'#ef4444', startNode:0, desc:'Brutal melee vanguard. High life, Cyclone, Slams & Bleed.',  hp:165, mp:65,  dmg:16, crit:5,  speed:238, starter:'whirlwind',        dash:'leap_slam',   starterAura:'determination' },
+  ranger:       { id:'ranger',       name:'Ranger',       icon:'🏹', color:'#22c55e', startNode:1, desc:'Agile marksman. Multi-arrow volleys, Chain & Frost/Light.', hp:132, mp:80,  dmg:14, crit:7,  speed:265, starter:'split_arrow',      dash:'blink_arrow', starterAura:'grace' },
+  elementalist: { id:'elementalist', name:'Elementalist', icon:'🔥', color:'#38bdf8', startNode:2, desc:'Arcane weaver. Flame Wall, Ice Nova, Arc & Meteor combos.', hp:124, mp:105, dmg:15, crit:6,  speed:246, starter:'fireball',         dash:'flame_dash',  starterAura:'discipline' },
+  assassin:     { id:'assassin',     name:'Assassin',     icon:'🗡️', color:'#c084fc', startNode:3, desc:'Shadow crit master. Built for Cast on Crit & Chaos/Poison.',hp:130, mp:82,  dmg:15, crit:10, speed:272, starter:'blade_vortex',     dash:'flicker',     starterAura:'precision' },
+  paladin:      { id:'paladin',      name:'Paladin',      icon:'🛡️', color:'#f59e0b', startNode:4, desc:'Radiant templar. Consecrated Ground, Hammer of the Gods, high Armor & Regen.', hp:160, mp:78, dmg:15, crit:6, speed:244, starter:'consecrated_nova', dash:'leap_slam', starterAura:'purity' },
+  necromancer:  { id:'necromancer',  name:'Necromancer',  icon:'💀', color:'#a855f7', startNode:5, desc:'Occult bone & soul reaper. Energy Shield, Chaos siphon, Bone Storm & Soul Harvest.', hp:126, mp:102, dmg:15, crit:7, speed:252, starter:'soul_vortex', dash:'phase_dash', starterAura:'discipline' }
+};

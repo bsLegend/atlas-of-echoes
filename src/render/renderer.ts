@@ -1,0 +1,889 @@
+import { CLASSES } from '../data/classes';
+
+import { CHUNK_PX, CHUNK_TILES } from '../data/constants';
+
+import { CURRENCIES } from '../data/currencies';
+
+import { ABYSS_CHEST_TYPES, AFTERLIGHT_COFFIN_TYPES, EXPEDITION_CHEST_TIERS, LEGION_REWARDS } from '../data/leagues';
+
+import { AURAS } from '../data/skills';
+
+import { UNIQUE_TIERS } from '../data/uniques';
+
+import { passesLootFilter } from '../engine/loot';
+
+import { canvas, ctx, worldToScreen } from './canvas';
+
+import { getOrBakeChunk } from './chunks';
+
+import { Engine3D } from './engine3d';
+
+import { renderMinimap, renderTabOverlay } from './minimap';
+
+import { SpriteBank } from './sprites';
+
+import { LOOT_TIERS } from '../state/items';
+
+import { getPlayerStats } from '../state/stats';
+
+import { runtime, state } from '../state/store';
+
+import { updateDummyDpsPopup } from '../ui/hud';
+
+
+
+export function render() {
+  const cw = canvas.width, ch = canvas.height, t = runtime.animTime;
+  if (typeof Engine3D !== 'undefined' && Engine3D.active) {
+    Engine3D.syncAndRender(t);
+    ctx.clearRect(0, 0, cw, ch);
+    ctx.textAlign = 'center';
+    if (runtime.mode === 'map' && runtime.leagues) {
+      runtime.leagues.breaches.forEach(br => {
+        if (br.state === 'closed') { const s = worldToScreen(br.x, br.y, 44); drawWorldLabel(s.x, s.y, '🟣 Breach Hand (Touch)', '#e879f9'); }
+      });
+      runtime.leagues.abysses.forEach(ab => {
+        if (ab.state === 'dormant') { const s = worldToScreen(ab.headX, ab.headY, 42); drawWorldLabel(s.x, s.y, '🟢 Abyssal Crack (Approach)', '#4ade80'); }
+        if (ab.depthsPortal && !ab.depthsPortal.entered && !ab.depthsPortal.locked) { const s = worldToScreen(ab.depthsPortal.x, ab.depthsPortal.y, 50); drawWorldLabel(s.x, s.y, '🌀 ABYSSAL DEPTHS (Click / [F])', '#34d399'); }
+        if (ab.trove && !ab.trove.opened) {
+          const cm = (ab.trove.chestType && ABYSS_CHEST_TYPES[ab.trove.chestType]) || ABYSS_CHEST_TYPES.trove;
+          const s = worldToScreen(ab.trove.x, ab.trove.y, 46); drawWorldLabel(s.x, s.y, `${cm.icon} ${cm.name} (Click)`, cm.color);
+        }
+      });
+      runtime.leagues.rituals.forEach(rt => {
+        const s = worldToScreen(rt.x, rt.y, 54);
+        if (rt.state === 'guarded') drawWorldLabel(s.x, s.y, 'Ritual Altar (Clear Guards)', '#fda4af');
+        else if (rt.state === 'ready') drawWorldLabel(s.x, s.y, '🩸 Ritual Ready (Click / [F])', '#fb7185');
+        else if (rt.state === 'active') drawWorldLabel(s.x, s.y, `🩸 Wave ${rt.wave}/${rt.maxWaves}`, '#f43f5e');
+        else if (rt.state === 'done') drawWorldLabel(s.x, s.y, '🩸 Ritual Store (Click / [G])', '#fda4af');
+      });
+      (runtime.leagues.legions || []).forEach(lg => {
+        if (lg.state === 'dormant') {
+          const s = worldToScreen(lg.x, lg.y, 64);
+          drawWorldLabel(s.x, s.y, '⚔️ Timeless Monolith (Touch / [F])', '#fbbf24');
+        } else if (lg.state === 'stasis') {
+          const s = worldToScreen(lg.x, lg.y, 64);
+          drawWorldLabel(s.x, s.y, `⚔️ BREAKOUT ${Math.max(0, Math.ceil(lg.timer))}s (${lg.brokenCount}/${lg.totalSpawned})`, '#fde047');
+        }
+        (lg.hoards || []).forEach(h => {
+          if (h.opened) return;
+          const rw = LEGION_REWARDS[h.rewardType] || LEGION_REWARDS.currency;
+          const s = worldToScreen(h.x, h.y, 44);
+          drawWorldLabel(s.x, s.y, `${rw.icon} War Hoard (${rw.label})`, rw.color);
+        });
+      });
+      (runtime.leagues.expeditions || []).forEach(ex => {
+        if (Math.hypot(ex.x - runtime.player.x, ex.y - runtime.player.y) > 950) return;
+        if (ex.state === 'dormant') {
+          const s = worldToScreen(ex.x, ex.y, 52);
+          drawWorldLabel(s.x, s.y, `💣 Expedition Detonator (Click / [F])`, '#38bdf8');
+        }
+        (ex.remnants || []).forEach(rm => {
+          if (rm.detonated) return;
+          const s = worldToScreen(rm.x, rm.y, 48);
+          drawWorldLabel(s.x, s.y, `🗿 ${rm.reward.short} | ${rm.danger.short}`, rm.danger.color);
+        });
+        (ex.chests || []).forEach(ch => {
+          if (!ch.unearthed || ch.opened) return;
+          const cm = EXPEDITION_CHEST_TIERS[ch.tier] || EXPEDITION_CHEST_TIERS.normal;
+          const s = worldToScreen(ch.x, ch.y, 40);
+          drawWorldLabel(s.x, s.y, `${cm.icon} ${cm.name} (Click / [F])`, cm.color);
+        });
+      });
+      (runtime.leagues.afterlights || []).forEach(al => {
+        if (Math.hypot((al.curX ?? al.x) - runtime.player.x, (al.curY ?? al.y) - runtime.player.y) > 950) return;
+        const cm = AFTERLIGHT_COFFIN_TYPES[al.coffinType] || AFTERLIGHT_COFFIN_TYPES.standard;
+        if (al.state === 'dormant') {
+          const s = worldToScreen(al.x, al.y, 52);
+          drawWorldLabel(s.x, s.y, `🕯️ Afterlight Lantern (${cm.name}) [F]`, '#5eead4');
+        } else if (al.state === 'escort' || al.state === 'finale') {
+          const s = worldToScreen(al.curX, al.curY, 44);
+          drawWorldLabel(s.x, s.y, `${cm.icon} ${cm.name} (${Math.round((al.progress||0)*100)}%)`, cm.color);
+        } else if (al.reliquary && !al.reliquary.opened) {
+          const s = worldToScreen(al.reliquary.x, al.reliquary.y, 42);
+          drawWorldLabel(s.x, s.y, `${cm.icon} Afterlight Reliquary [F]`, cm.color);
+        }
+      });
+    } else if (runtime.mode === 'hideout') {
+      runtime.props.forEach(pr => {
+        if (!pr.label) return;
+        const s = worldToScreen(pr.x, pr.y, 50);
+        drawWorldLabel(s.x, s.y, pr.label, '#f3d299');
+      });
+    }
+    if (runtime.inAbyssDepths && runtime.depthsState) {
+      [runtime.depthsState.entrancePortal, runtime.depthsState.exitPortal].filter(Boolean).forEach(pt => {
+        const s = worldToScreen(pt.x, pt.y, 52);
+        drawWorldLabel(s.x, s.y, '🌀 Return to Map (Click / [F] / [T])', '#38bdf8');
+      });
+      runtime.props.forEach(pr => {
+        if (pr.type === 'abyss_chest' && !pr.opened) {
+          const cm = (pr.chestType && ABYSS_CHEST_TYPES[pr.chestType]) || ABYSS_CHEST_TYPES.trove;
+          const s = worldToScreen(pr.x, pr.y, 44);
+          drawWorldLabel(s.x, s.y, `${cm.icon} ${cm.name} (Click)`, cm.color);
+        }
+      });
+    }
+    const overlayCull = Math.max(950, Math.round(980 / (runtime.cam.zoom || 1)));
+    runtime.enemies.forEach(e => {
+      if (e.dead || Math.hypot(e.x - runtime.player.x, e.y - runtime.player.y) > overlayCull) return;
+      if (e.mods && e.mods.length) {
+        const gs = worldToScreen(e.x, e.y, 2);
+        const z = runtime.cam.zoom || 1;
+        if (e.mods.some(m=>m.id==='siphoner')) {
+          ctx.save(); ctx.strokeStyle = 'rgba(96,165,250,0.58)'; ctx.lineWidth = 2.2; ctx.setLineDash([10, 6]);
+          ctx.beginPath(); ctx.ellipse(gs.x, gs.y, 130*z, 130*0.56*z, 0, 0, Math.PI*2); ctx.stroke(); ctx.restore();
+        }
+        if (e.mods.some(m=>m.id==='echoist')) {
+          ctx.save(); ctx.strokeStyle = 'rgba(167,139,250,0.58)'; ctx.lineWidth = 2.0; ctx.setLineDash([8, 5]);
+          ctx.beginPath(); ctx.ellipse(gs.x, gs.y, (e.r+16)*z, (e.r+16)*0.56*z, 0, 0, Math.PI*2); ctx.stroke(); ctx.restore();
+        }
+        if (e.mods.some(m=>m.id==='consecrator')) {
+          ctx.save(); ctx.strokeStyle = 'rgba(254,240,138,0.52)'; ctx.lineWidth = 2.0;
+          ctx.beginPath(); ctx.ellipse(gs.x, gs.y, 105*z, 105*0.56*z, 0, 0, Math.PI*2); ctx.stroke(); ctx.restore();
+        }
+      }
+      if (e.rewardType && (e.isLegionSergeant || e.isLegionGeneral || e.isLegionHoard)) {
+        const rw = LEGION_REWARDS[e.rewardType] || LEGION_REWARDS.currency;
+        const rs = worldToScreen(e.x, e.y, e.isLeagueBoss ? 86 : 56);
+        ctx.font = 'bold 16px Inter, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillStyle = '#000'; ctx.fillText(rw.icon, rs.x + 1, rs.y + 1);
+        ctx.fillStyle = rw.color; ctx.fillText(rw.icon, rs.x, rs.y);
+      }
+      if (e.inStasis) {
+        const ss = worldToScreen(e.x, e.y, 40);
+        const bw = 34;
+        ctx.fillStyle = 'rgba(0,0,0,0.88)'; ctx.fillRect(ss.x - bw/2 - 1, ss.y - 1, bw + 2, 6);
+        ctx.fillStyle = e.brokenOut ? '#fbbf24' : '#a855f7';
+        const pct = e.brokenOut ? 1 : Math.max(0, 1 - (e.stasisHp || 0) / Math.max(1, e.maxStasisHp || 1));
+        ctx.fillRect(ss.x - bw/2, ss.y, bw * pct, 4);
+      } else if (e.hp < e.maxHp || e.rarity === 'rare' || e.isBoss) {
+        const s = worldToScreen(e.x, e.y, e.isBoss ? 72 : 42);
+        const bw = e.isBoss ? 84 : e.rarity === 'rare' ? 50 : 30;
+        ctx.fillStyle = 'rgba(0,0,0,0.88)'; ctx.fillRect(s.x - bw/2 - 1, s.y - 1, bw + 2, 6);
+        ctx.fillStyle = e.rarity === 'rare' ? '#facc15' : e.isBoss ? '#f97316' : '#ef4444';
+        ctx.fillRect(s.x - bw/2, s.y, bw * Math.max(0, e.hp / e.maxHp), 4);
+      }
+    });
+    runtime.groundLoot.forEach(l => {
+      if (Math.hypot(l.x - runtime.player.x, l.y - runtime.player.y) > overlayCull) return;
+      if (!passesLootFilter(l)) return;
+      const isCur = l.kind === 'currency';
+      const ut = !isCur && l.item.rarity === 'unique' ? UNIQUE_TIERS[l.item.utier ?? 2] : null;
+      const lt = !isCur && l.item.rarity !== 'unique' ? (l.item.lootTier || 1) : 1;
+      const tier = isCur ? CURRENCIES[l.curId].tier : (ut ? (ut.id===0?6:ut.id===1?5:ut.id===2?4:3) : lt>=5?5 : lt>=4?4 : l.item.rarity==='rare'?3:1);
+      const col = isCur ? CURRENCIES[l.curId].beam : (ut ? ut.beam : (lt>=3 ? LOOT_TIERS[lt].color : l.item.rarity==='rare'?'#facc15' : l.item.rarity==='magic'?'#60a5fa' : '#9ca3af'));
+      const uTag = ut && ut.id <= 1 ? `[T${ut.id}] ` : (lt >= 2 ? `[T${lt}] ` : '');
+      const label = isCur ? `${CURRENCIES[l.curId].icon} ${l.amt>1?l.amt+' ':''}${CURRENCIES[l.curId].name}` : `${uTag}${l.item.name}`;
+      const s = worldToScreen(l.x, l.y, 12);
+      drawLootTag(s.x, s.y, label, col, tier >= 5 || lt >= 5);
+    });
+    runtime.floaters.forEach(fl => {
+      const s = worldToScreen(fl.x, fl.y, 38);
+      ctx.font = fl.big ? 'bold 14px Cinzel, serif' : 'bold 11.5px Inter, sans-serif';
+      ctx.fillStyle = '#000'; ctx.fillText(fl.text, s.x + 1, s.y + 1);
+      ctx.fillStyle = fl.color; ctx.fillText(fl.text, s.x, s.y);
+    });
+    if (runtime.tabMap) renderTabOverlay(); else renderMinimap();
+    updateDummyDpsPopup();
+    return;
+  }
+
+  const z = runtime.cam.zoom || 1, vw = cw / z, vh = ch / z;
+  ctx.fillStyle = '#07090f'; ctx.fillRect(0, 0, cw, ch);
+  ctx.save(); ctx.scale(z, z); ctx.translate(-runtime.cam.x, -runtime.cam.y);
+
+  // 1) Cached Painterly Biome Chunks
+  const cMinX = Math.max(0, Math.floor(runtime.cam.x / CHUNK_PX));
+  const cMaxX = Math.min(Math.ceil(runtime.mapW / CHUNK_TILES)-1, Math.floor((runtime.cam.x + vw) / CHUNK_PX));
+  const cMinY = Math.max(0, Math.floor(runtime.cam.y / CHUNK_PX));
+  const cMaxY = Math.min(Math.ceil(runtime.mapH / CHUNK_TILES)-1, Math.floor((runtime.cam.y + vh) / CHUNK_PX));
+  for (let cy=cMinY; cy<=cMaxY; cy++) for (let cx=cMinX; cx<=cMaxX; cx++) ctx.drawImage(getOrBakeChunk(cx, cy), cx*CHUNK_PX, cy*CHUNK_PX);
+
+  // 2) Textured Fissured Burning / Chilled Ground Hazards
+  runtime.hazards.forEach((hz, idx) => {
+    if (hz.x < runtime.cam.x-hz.r || hz.x > runtime.cam.x+vw+hz.r || hz.y < runtime.cam.y-hz.r || hz.y > runtime.cam.y+vh+hz.r) return;
+    const isBurn = hz.type === 'burn';
+    const pulse = 0.85 + Math.sin(t * 3.5 + idx) * 0.15;
+    const g = ctx.createRadialGradient(hz.x, hz.y, 6, hz.x, hz.y, hz.r);
+    if (isBurn) {
+      g.addColorStop(0, `rgba(251,146,60,${0.42*pulse})`);
+      g.addColorStop(0.55, `rgba(234,88,12,${0.24*pulse})`);
+      g.addColorStop(1, 'rgba(124,45,18,0)');
+    } else {
+      g.addColorStop(0, `rgba(186,230,253,${0.40*pulse})`);
+      g.addColorStop(0.55, `rgba(56,189,248,${0.22*pulse})`);
+      g.addColorStop(1, 'rgba(12,74,110,0)');
+    }
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(hz.x, hz.y, hz.r, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = isBurn ? 'rgba(251,146,60,0.45)' : 'rgba(125,211,252,0.45)';
+    ctx.lineWidth = 1.6;
+    for (let s=0; s<4; s++) {
+      const a = (s/4)*Math.PI*2 + idx;
+      ctx.beginPath();
+      ctx.moveTo(hz.x + Math.cos(a)*hz.r*0.2, hz.y + Math.sin(a)*hz.r*0.2);
+      ctx.lineTo(hz.x + Math.cos(a+0.25)*hz.r*0.55, hz.y + Math.sin(a+0.25)*hz.r*0.55);
+      ctx.lineTo(hz.x + Math.cos(a-0.1)*hz.r*0.85, hz.y + Math.sin(a-0.1)*hz.r*0.85);
+      ctx.stroke();
+    }
+  });
+
+  // 3) Swirling Celestial Portal, League Encounters (Breach / Abyss / Ritual) & Painterly Props
+  if (runtime.mode === 'map' && runtime.leagues) {
+    // Breaches (expanding purple rifts & Clasped Hands)
+    runtime.leagues.breaches.forEach(br => {
+      if (br.state === 'open' || br.state === 'closing') {
+        const g = ctx.createRadialGradient(br.x, br.y, Math.max(8, br.radius*0.6), br.x, br.y, Math.max(12, br.radius));
+        g.addColorStop(0, 'rgba(88,28,135,0.06)'); g.addColorStop(0.75, 'rgba(168,85,247,0.22)'); g.addColorStop(1, 'rgba(232,121,249,0.52)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(br.x, br.y, br.radius, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = '#e879f9'; ctx.lineWidth = 2.6; ctx.stroke();
+        br.hands.forEach(h => {
+          if (h.opened) return;
+          const sp = SpriteBank.getProp('breach_hand');
+          ctx.drawImage(sp, h.x - sp.width/2, h.y - sp.height/2, sp.width*0.75, sp.height*0.75);
+        });
+      } else if (br.state === 'closed') {
+        ctx.drawImage(SpriteBank.getGlow('#c084fc', 0.45, 128), br.x-64, br.y-64);
+        const sp = SpriteBank.getProp('breach_hand');
+        ctx.drawImage(sp, br.x - sp.width/2, br.y - sp.height/2);
+        drawWorldLabel(br.x, br.y - 40, 'Breach Hand (Touch)', '#e879f9');
+      }
+    });
+
+    // Abysses (glowing green fissure trails, dormant cracks & Troves)
+    runtime.leagues.abysses.forEach(ab => {
+      if (ab.trail.length > 1) {
+        ctx.save(); ctx.strokeStyle = '#052e16'; ctx.lineWidth = 14; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.beginPath(); ctx.moveTo(ab.trail[0].x, ab.trail[0].y);
+        for (let k=1; k<ab.trail.length; k++) ctx.lineTo(ab.trail[k].x, ab.trail[k].y);
+        ctx.stroke();
+        ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 4; ctx.stroke();
+        ctx.restore();
+      }
+      if (ab.state === 'dormant' || ab.state === 'fighting') {
+        ctx.drawImage(SpriteBank.getGlow('#4ade80', 0.4, 128), ab.headX-64, ab.headY-64);
+        const sp = SpriteBank.getProp('abyss_crack');
+        ctx.drawImage(sp, ab.headX - sp.width/2, ab.headY - sp.height/2);
+        if (ab.state === 'dormant') drawWorldLabel(ab.headX, ab.headY - 36, 'Abyssal Crack (Approach)', '#4ade80');
+      }
+      if (ab.trove && !ab.trove.opened) {
+        const cm = (ab.trove.chestType && ABYSS_CHEST_TYPES[ab.trove.chestType]) || ABYSS_CHEST_TYPES.trove;
+        ctx.drawImage(SpriteBank.getGlow(cm.color, 0.55, 128), ab.trove.x-64, ab.trove.y-64);
+        const sp = SpriteBank.getProp('abyss_trove');
+        ctx.drawImage(sp, ab.trove.x - sp.width/2, ab.trove.y - sp.height/2);
+        drawWorldLabel(ab.trove.x, ab.trove.y - 38, `${cm.icon} ${cm.name} (Touch/Click)`, cm.color);
+      }
+      if (ab.depthsPortal && !ab.depthsPortal.entered && !ab.depthsPortal.locked) {
+        ctx.drawImage(SpriteBank.getGlow('#34d399', 0.72, 160), ab.depthsPortal.x-80, ab.depthsPortal.y-80);
+        ctx.save(); ctx.translate(ab.depthsPortal.x, ab.depthsPortal.y);
+        for (let ring=0; ring<3; ring++) {
+          ctx.rotate(t * (ring%2===0 ? 2.2 : -2.8));
+          ctx.strokeStyle = ring===0 ? '#4ade80' : ring===1 ? '#34d399' : '#bef264';
+          ctx.lineWidth = 3.2 - ring*0.6;
+          ctx.beginPath(); ctx.arc(0, 0, 32 - ring*7, 0, Math.PI*1.45); ctx.stroke();
+        }
+        ctx.restore();
+        drawWorldLabel(ab.depthsPortal.x, ab.depthsPortal.y - 44, '🌀 ABYSSAL DEPTHS (Click / [F])', '#34d399');
+      }
+    });
+
+    // Ritual Altars & Active Crimson Blood Ritual Arena
+    runtime.leagues.rituals.forEach(rt => {
+      if (rt.state === 'active') {
+        const rg = ctx.createRadialGradient(rt.x, rt.y, rt.r*0.5, rt.x, rt.y, rt.r);
+        rg.addColorStop(0, 'rgba(127,29,29,0.05)'); rg.addColorStop(1, 'rgba(225,29,72,0.34)');
+        ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(rt.x, rt.y, rt.r, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = '#fb7185'; ctx.lineWidth = 3; ctx.stroke();
+      }
+      if (rt.state === 'ready') ctx.drawImage(SpriteBank.getGlow('#f43f5e', 0.52, 128), rt.x-64, rt.y-64);
+      const sp = SpriteBank.getProp('ritual_altar');
+      ctx.drawImage(sp, rt.x - sp.width/2, rt.y - sp.height/2);
+      if (rt.state === 'guarded') drawWorldLabel(rt.x, rt.y - 46, 'Ritual Altar (Clear Guards)', '#fda4af');
+      else if (rt.state === 'ready') drawWorldLabel(rt.x, rt.y - 46, '🩸 Ritual Ready (Click / [F])', '#fb7185');
+      else if (rt.state === 'active') drawWorldLabel(rt.x, rt.y - 46, `🩸 Wave ${rt.wave}/${rt.maxWaves}`, '#f43f5e');
+      else if (rt.state === 'done') drawWorldLabel(rt.x, rt.y - 46, '🩸 Ritual Store (Click / [G])', '#fda4af');
+    });
+
+    // Timeless Legion Monoliths, Stasis Arena & Freed War Hoards
+    (runtime.leagues.legions || []).forEach(lg => {
+      if (lg.state === 'stasis') {
+        const lgG = ctx.createRadialGradient(lg.x, lg.y, lg.radius * 0.45, lg.x, lg.y, lg.radius);
+        lgG.addColorStop(0, 'rgba(107,33,168,0.06)'); lgG.addColorStop(1, 'rgba(245,158,11,0.28)');
+        ctx.fillStyle = lgG; ctx.beginPath(); ctx.arc(lg.x, lg.y, lg.radius, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.6; ctx.stroke();
+      }
+      if (lg.state !== 'done') {
+        if (lg.state === 'dormant') ctx.drawImage(SpriteBank.getGlow('#f59e0b', 0.50, 128), lg.x-64, lg.y-64);
+        const sp = SpriteBank.getProp('legion_monolith');
+        ctx.drawImage(sp, lg.x - sp.width/2, lg.y - sp.height/2);
+        if (lg.state === 'dormant') drawWorldLabel(lg.x, lg.y - 48, '⚔️ Timeless Monolith (Touch / [F])', '#fbbf24');
+        else if (lg.state === 'stasis') drawWorldLabel(lg.x, lg.y - 48, `⚔️ BREAKOUT ${Math.max(0, Math.ceil(lg.timer))}s (${lg.brokenCount}/${lg.totalSpawned})`, '#fde047');
+      }
+      (lg.hoards || []).forEach(h => {
+        if (h.opened) return;
+        ctx.drawImage(SpriteBank.getGlow('#fde047', 0.55, 112), h.x-56, h.y-56);
+        const hSp = SpriteBank.getProp('legion_hoard');
+        ctx.drawImage(hSp, h.x - hSp.width/2, h.y - hSp.height/2);
+        const rw = LEGION_REWARDS[h.rewardType] || LEGION_REWARDS.currency;
+        drawWorldLabel(h.x, h.y - 36, `${rw.icon} War Hoard (${rw.label})`, rw.color);
+      });
+    });
+
+    // Kalguuran Expedition Sites (Auto-Chain Preview, Remnants, Runic Skulls & Chests)
+    (runtime.leagues.expeditions || []).forEach(ex => {
+      if (ex.state !== 'done') {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(251,191,36,0.75)'; ctx.lineWidth = 2.2;
+        ctx.setLineDash([7, 6]);
+        ctx.beginPath(); ctx.moveTo(ex.x, ex.y);
+        (ex.explosives || []).forEach(ch => ctx.lineTo(ch.x, ch.y));
+        ctx.stroke();
+        ctx.setLineDash([]);
+        (ex.explosives || []).forEach(ch => {
+          if (ch.detonated) return;
+          ctx.fillStyle = 'rgba(56,189,248,0.08)';
+          ctx.strokeStyle = 'rgba(56,189,248,0.58)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.arc(ch.x, ch.y, ch.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        });
+        ctx.restore();
+        if (ex.state === 'dormant') ctx.drawImage(SpriteBank.getGlow('#38bdf8', 0.45, 112), ex.x-56, ex.y-56);
+        const detSp = SpriteBank.getProp('expedition_detonator');
+        ctx.drawImage(detSp, ex.x - detSp.width/2, ex.y - detSp.height/2);
+        if (ex.state === 'dormant') drawWorldLabel(ex.x, ex.y - 42, '💣 Expedition Detonator (Click / [F])', '#38bdf8');
+      }
+      (ex.remnants || []).forEach(rm => {
+        if (rm.detonated) return;
+        const rSp = SpriteBank.getProp('expedition_remnant');
+        ctx.drawImage(rSp, rm.x - rSp.width/2, rm.y - rSp.height/2);
+        drawWorldLabel(rm.x, rm.y - 44, `🗿 ${rm.reward.short} | ${rm.danger.short}`, rm.danger.color);
+      });
+      (ex.runicMarkers || []).forEach(rk => {
+        if (rk.unearthed) return;
+        const sSp = SpriteBank.getProp('expedition_skull');
+        ctx.drawImage(sSp, rk.x - sSp.width/2, rk.y - sSp.height/2);
+      });
+      (ex.chests || []).forEach(ch => {
+        if (ch.opened) return;
+        const cm = EXPEDITION_CHEST_TIERS[ch.tier] || EXPEDITION_CHEST_TIERS.normal;
+        const cSp = SpriteBank.getProp('expedition_chest', ch.tier);
+        if (ch.unearthed) {
+          ctx.drawImage(SpriteBank.getGlow(cm.color, 0.45, 96), ch.x-48, ch.y-48);
+          ctx.drawImage(cSp, ch.x - cSp.width/2, ch.y - cSp.height/2);
+          drawWorldLabel(ch.x, ch.y - 34, `${cm.icon} ${cm.name}`, cm.color);
+        } else {
+          ctx.save(); ctx.globalAlpha = 0.65;
+          ctx.drawImage(cSp, ch.x - cSp.width/2, ch.y - cSp.height/2, cSp.width*0.75, cSp.height*0.75);
+          ctx.restore();
+        }
+      });
+    });
+
+    // Afterlight Processions (Guiding Lantern, Waypoint Trail, Escort Aura, Noble Coffin & Reliquary)
+    (runtime.leagues.afterlights || []).forEach(al => {
+      const cm = AFTERLIGHT_COFFIN_TYPES[al.coffinType] || AFTERLIGHT_COFFIN_TYPES.standard;
+      if (al.pts && al.pts.length > 1 && al.state !== 'done') {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(45,212,191,0.52)'; ctx.lineWidth = 2.2;
+        ctx.setLineDash([8, 6]);
+        ctx.beginPath(); ctx.moveTo(al.pts[0].x, al.pts[0].y);
+        for (let k = 1; k < al.pts.length; k++) ctx.lineTo(al.pts[k].x, al.pts[k].y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+      if (al.state === 'dormant') {
+        ctx.drawImage(SpriteBank.getGlow('#2dd4bf', 0.48, 112), al.x-56, al.y-56);
+        const lSp = SpriteBank.getProp('afterlight_lantern');
+        ctx.drawImage(lSp, al.x - lSp.width/2, al.y - lSp.height/2);
+        drawWorldLabel(al.x, al.y - 42, `🕯️ Afterlight Lantern (${cm.name}) [F]`, '#5eead4');
+      } else if (al.state === 'escort' || al.state === 'finale') {
+        ctx.save();
+        ctx.fillStyle = al.inAura ? 'rgba(45,212,191,0.05)' : 'rgba(148,163,184,0.025)';
+        ctx.strokeStyle = al.inAura ? 'rgba(45,212,191,0.68)' : 'rgba(148,163,184,0.40)';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(al.curX, al.curY, al.auraR || 700, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+        ctx.restore();
+        const cSp = SpriteBank.getProp('afterlight_coffin', cm.color);
+        ctx.drawImage(SpriteBank.getGlow(cm.color, 0.42, 96), al.curX-48, al.curY-48);
+        ctx.drawImage(cSp, al.curX - cSp.width/2, al.curY - cSp.height/2 + Math.sin(t*4)*3);
+        drawWorldLabel(al.curX, al.curY - 40, `${cm.icon} ${cm.name} (${Math.round((al.progress||0)*100)}%)`, cm.color);
+      }
+      if (al.reliquary && !al.reliquary.opened) {
+        const rx = al.reliquary.x, ry = al.reliquary.y;
+        ctx.drawImage(SpriteBank.getGlow(cm.color, 0.50, 104), rx-52, ry-52);
+        const rSp = SpriteBank.getProp('afterlight_reliquary', cm.color);
+        ctx.drawImage(rSp, rx - rSp.width/2, ry - rSp.height/2);
+        drawWorldLabel(rx, ry - 36, `${cm.icon} Afterlight Reliquary [F]`, cm.color);
+      }
+    });
+  }
+
+  if (runtime.inAbyssDepths && runtime.depthsState) {
+    [runtime.depthsState.entrancePortal, runtime.depthsState.exitPortal].filter(Boolean).forEach(pt => {
+      ctx.drawImage(SpriteBank.getGlow('#38bdf8', 0.65, 144), pt.x-72, pt.y-72);
+      ctx.save(); ctx.translate(pt.x, pt.y);
+      ctx.rotate(t * 2.2);
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0, 0, 28, 0, Math.PI*1.5); ctx.stroke();
+      ctx.restore();
+      drawWorldLabel(pt.x, pt.y - 42, '🌀 Return to Map (Click / [F] / [T])', '#7dd3fc');
+    });
+  }
+
+  if (runtime.portalPos) {
+    const px = runtime.portalPos.x, py = runtime.portalPos.y;
+    ctx.drawImage(SpriteBank.getGlow('#38bdf8', 0.48, 128), px-64, py-64);
+    ctx.save(); ctx.translate(px, py);
+    for (let ring=0; ring<3; ring++) {
+      ctx.rotate(t * (ring%2===0 ? 1.8 : -2.4));
+      ctx.strokeStyle = ring===0 ? '#38bdf8' : ring===1 ? '#7dd3fc' : '#e0f2fe';
+      ctx.lineWidth = 3 - ring*0.6;
+      ctx.beginPath(); ctx.arc(0, 0, 28 - ring*6, 0, Math.PI*1.35); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  runtime.props.forEach(pr => {
+    if (pr.x < runtime.cam.x-150 || pr.x > runtime.cam.x+vw+150 || pr.y < runtime.cam.y-150 || pr.y > runtime.cam.y+vh+150) return;
+    if (pr.type === 'map_device') {
+      ctx.drawImage(SpriteBank.getGlow('#38bdf8', 0.35, 160), pr.x-80, pr.y-80);
+      const sp = SpriteBank.getProp('map_device');
+      ctx.drawImage(sp, pr.x-sp.width/2, pr.y-sp.height/2);
+      ctx.save(); ctx.translate(pr.x, pr.y);
+      ctx.rotate(t * 0.9);
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(0, 0, 30, 0, Math.PI*1.4); ctx.stroke();
+      ctx.rotate(-t * 2.1);
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI*1.2); ctx.stroke();
+      ctx.restore();
+      drawWorldLabel(pr.x, pr.y-60, pr.label, '#fbbf24');
+    } else if (pr.type === 'vendor') {
+      ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.ellipse(pr.x, pr.y+24, 44, 14, 0, 0, Math.PI*2); ctx.fill();
+      const sp = SpriteBank.getProp('vendor');
+      ctx.drawImage(sp, pr.x-sp.width/2, pr.y-sp.height/2);
+      drawWorldLabel(pr.x, pr.y-48, pr.label, '#facc15');
+    } else if (pr.type === 'well_of_souls') {
+      ctx.drawImage(SpriteBank.getGlow('#4ade80', 0.42, 160), pr.x-80, pr.y-80);
+      const sp = SpriteBank.getProp('well_of_souls');
+      ctx.drawImage(sp, pr.x-sp.width/2, pr.y-sp.height/2);
+      ctx.save(); ctx.translate(pr.x, pr.y - 6); ctx.rotate(t * 1.4);
+      ctx.strokeStyle = '#a3e635'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI*1.3); ctx.stroke();
+      ctx.restore();
+      drawWorldLabel(pr.x, pr.y-52, pr.label, '#4ade80');
+    } else if (pr.type === 'expedition_camp') {
+      ctx.drawImage(SpriteBank.getGlow('#38bdf8', 0.36, 144), pr.x-72, pr.y-72);
+      const sp = SpriteBank.getProp('expedition_camp');
+      ctx.drawImage(sp, pr.x-sp.width/2, pr.y-sp.height/2);
+      drawWorldLabel(pr.x, pr.y-48, pr.label, '#38bdf8');
+    } else if (pr.type === 'abyss_chest') {
+      const cm = (pr.chestType && ABYSS_CHEST_TYPES[pr.chestType]) || ABYSS_CHEST_TYPES.trove;
+      if (!pr.opened) ctx.drawImage(SpriteBank.getGlow(cm.color, 0.45, 110), pr.x-55, pr.y-55);
+      const sp = SpriteBank.getProp(pr.opened ? 'chest_open' : 'abyss_trove');
+      ctx.drawImage(sp, pr.x-sp.width/2, pr.y-sp.height/2);
+      if (!pr.opened) drawWorldLabel(pr.x, pr.y-36, `${cm.icon} ${cm.name}`, cm.color);
+    } else if (pr.type === 'dummy') {
+      const shakeX = pr.hitShake > 0 ? Math.sin(t*65)*4 : 0;
+      ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.ellipse(pr.x, pr.y+30, 24, 9, 0, 0, Math.PI*2); ctx.fill();
+      const sp = SpriteBank.getProp('dummy');
+      ctx.drawImage(sp, pr.x-sp.width/2 + shakeX, pr.y-sp.height/2);
+      drawWorldLabel(pr.x, pr.y-46, 'Target Dummy', '#f3d299');
+    } else if (pr.type === 'chest') {
+      const sp = SpriteBank.getProp(pr.opened ? 'chest_open' : 'chest_closed');
+      ctx.drawImage(sp, pr.x-sp.width/2, pr.y-sp.height/2);
+    } else if (pr.type === 'shrine') {
+      if (!pr.used) ctx.drawImage(SpriteBank.getGlow('#38bdf8', 0.45, 128), pr.x-64, pr.y-64);
+      const sp = SpriteBank.getProp(pr.used ? 'shrine_used' : 'shrine_active');
+      const bob = pr.used ? 0 : Math.sin(t*3.2)*3;
+      ctx.drawImage(sp, pr.x-sp.width/2, pr.y-sp.height/2 + bob);
+    } else if (pr.type === 'brazier') {
+      const col = pr.color || '#f59e0b';
+      const flicker = 0.88 + Math.sin(t*11 + pr.seed)*0.12;
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.55 * flicker;
+      const gl = SpriteBank.getGlow(col, 0.55, 192);
+      ctx.drawImage(gl, pr.x-96, pr.y-96);
+      ctx.restore();
+      const sp = SpriteBank.getProp('brazier', col);
+      ctx.drawImage(sp, pr.x-sp.width/2, pr.y-sp.height/2);
+      // Animated flickering flame tongue
+      ctx.save(); ctx.translate(pr.x, pr.y - 7);
+      const fh = 15 * flicker;
+      const fg = ctx.createRadialGradient(0, -fh*0.4, 1, 0, -fh*0.3, 12);
+      fg.addColorStop(0, '#fef08a'); fg.addColorStop(0.55, col); fg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = fg;
+      ctx.beginPath();
+      ctx.moveTo(-7, 2); ctx.quadraticCurveTo(-4, -fh*0.7, Math.sin(t*14+pr.seed)*3, -fh);
+      ctx.quadraticCurveTo(4, -fh*0.7, 7, 2); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+  });
+
+  // 4) Ground Loot & Skybeams
+  runtime.groundLoot.forEach(l => {
+    if (l.x < runtime.cam.x-80 || l.x > runtime.cam.x+vw+80 || l.y < runtime.cam.y-80 || l.y > runtime.cam.y+vh+80) return;
+    if (!passesLootFilter(l)) return;
+    const isCur = l.kind === 'currency';
+    const ut = !isCur && l.item.rarity === 'unique' ? UNIQUE_TIERS[l.item.utier ?? 2] : null;
+    const lt = !isCur && l.item.rarity !== 'unique' ? (l.item.lootTier || 1) : 1;
+    const tier = isCur ? CURRENCIES[l.curId].tier : (ut ? (ut.id===0?6 : ut.id===1?5 : ut.id===2?4 : 3) : lt>=5?5 : lt>=4?4 : l.item.rarity==='rare'?3 : l.item.rarity==='magic'?1 : 0);
+    const col = isCur ? CURRENCIES[l.curId].beam : (ut ? ut.beam : (lt>=3 ? LOOT_TIERS[lt].color : l.item.rarity==='rare'?'#facc15' : l.item.rarity==='magic'?'#60a5fa' : '#9ca3af'));
+    if (tier >= 2) {
+      const h = ut ? ut.beamH : (tier>=5 ? 270 : tier===4 ? 175 : tier===3 ? 110 : 60);
+      const g = ctx.createLinearGradient(l.x, l.y, l.x, l.y-h);
+      g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g; ctx.fillRect(l.x-(tier>=5?6:3), l.y-h, tier>=5?12:6, h);
+    }
+    const uTag = ut && ut.id <= 1 ? `[T${ut.id}] ` : (lt >= 2 ? `[T${lt}] ` : '');
+    const label = isCur ? `${CURRENCIES[l.curId].icon} ${l.amt>1?l.amt+' ':''}${CURRENCIES[l.curId].name}` : `${uTag}${l.item.name}`;
+    drawLootTag(l.x, l.y, label, col, tier>=5 || lt>=5);
+  });
+
+  // 5) Effects (Flame Wall curtains, pulsing telegraphs, radial bursts)
+  runtime.effects.forEach(ef => {
+    const a = Math.max(0, ef.life / ef.maxLife);
+    if (ef.type === 'wall') {
+      ctx.save(); ctx.translate(ef.x, ef.y); ctx.rotate(ef.ang);
+      const wg = ctx.createLinearGradient(0, -18, 0, 18);
+      wg.addColorStop(0, 'rgba(249,115,22,0)');
+      wg.addColorStop(0.5, 'rgba(251,146,60,0.72)');
+      wg.addColorStop(1, 'rgba(249,115,22,0)');
+      ctx.fillStyle = wg; ctx.fillRect(-ef.len/2, -18, ef.len, 36);
+      ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      const segs = 10;
+      for (let k=0; k<=segs; k++) {
+        const fx = -ef.len/2 + (k/segs)*ef.len;
+        const fy = Math.sin(t*14 + k*1.7) * 6;
+        if (k===0) ctx.moveTo(fx, fy); else ctx.lineTo(fx, fy);
+      }
+      ctx.stroke();
+      ctx.restore();
+    } else if (ef.type === 'telegraph') {
+      const tg = ctx.createRadialGradient(ef.x, ef.y, 4, ef.x, ef.y, ef.r);
+      tg.addColorStop(0, 'rgba(239,68,68,0.06)'); tg.addColorStop(1, 'rgba(239,68,68,0.34)');
+      ctx.fillStyle = tg; ctx.beginPath(); ctx.arc(ef.x, ef.y, ef.r, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(ef.x, ef.y, Math.max(2, ef.r*(1-a)), 0, Math.PI*2); ctx.stroke();
+    } else if (ef.type === 'beam') {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = ef.color; ctx.lineWidth = 4.5*a;
+      ctx.beginPath(); ctx.moveTo(ef.x1, ef.y1); ctx.lineTo(ef.x2, ef.y2); ctx.stroke();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6*a; ctx.stroke();
+      ctx.restore();
+    } else if (ef.type === 'toxic_pod') {
+      ctx.save(); ctx.globalAlpha = Math.min(1, a * 1.2);
+      const pg = ctx.createRadialGradient(ef.x, ef.y, 4, ef.x, ef.y, ef.r);
+      pg.addColorStop(0, 'rgba(168,85,247,0.34)'); pg.addColorStop(0.65, 'rgba(34,197,94,0.28)'); pg.addColorStop(1, 'rgba(34,197,94,0)');
+      ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(ef.x, ef.y, ef.r, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.restore();
+    } else if (ef.type === 'god_hammer') {
+      ctx.save();
+      const hg = ctx.createRadialGradient(ef.x, ef.y, 4, ef.x, ef.y, ef.r);
+      hg.addColorStop(0, 'rgba(251,191,36,0.08)'); hg.addColorStop(1, 'rgba(245,158,11,0.36)');
+      ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(ef.x, ef.y, ef.r, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.8; ctx.stroke();
+      ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(ef.x, ef.y, Math.max(6, ef.r * a), 0, Math.PI*2); ctx.stroke();
+      ctx.restore();
+    } else if (ef.type === 'consecrated') {
+      ctx.save(); ctx.globalAlpha = Math.min(1, a * 1.4);
+      const cg = ctx.createRadialGradient(ef.x, ef.y, 8, ef.x, ef.y, ef.r);
+      cg.addColorStop(0, 'rgba(254,240,138,0.28)'); cg.addColorStop(0.75, 'rgba(245,158,11,0.20)'); cg.addColorStop(1, 'rgba(245,158,11,0)');
+      ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(ef.x, ef.y, ef.r, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = '#fcd34d'; ctx.lineWidth = 2.2; ctx.stroke();
+      ctx.restore();
+    } else if (ef.type === 'siphon') {
+      const rad = Math.max(12, ef.r * (1.05 - a * 0.72));
+      ctx.save(); ctx.globalAlpha = a;
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(ef.x, ef.y, rad, 0, Math.PI*2); ctx.stroke();
+      ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(ef.x, ef.y, rad * 0.72, 0, Math.PI*2); ctx.stroke();
+      ctx.restore();
+    } else {
+      const rad = Math.max(2, ef.r*(1.15-a*0.35));
+      ctx.save(); ctx.globalAlpha = a;
+      const rg = ctx.createRadialGradient(ef.x, ef.y, rad*0.25, ef.x, ef.y, rad);
+      rg.addColorStop(0, 'rgba(255,255,255,0)');
+      rg.addColorStop(0.7, ef.color + '44');
+      rg.addColorStop(1, ef.color + 'bb');
+      ctx.fillStyle = rg;
+      ctx.beginPath(); ctx.arc(ef.x, ef.y, rad, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = ef.color; ctx.lineWidth = ef.type==='coc_ring' ? 2.5 : 3.5; ctx.stroke();
+      ctx.restore();
+    }
+  });
+
+  if (runtime.player.rfActive) {
+    const stRf = getPlayerStats();
+    const rfRad = 195 * (1 + (stRf.aoe || 0) / 100);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(251,146,60,0.88)'; ctx.lineWidth = 3;
+    ctx.setLineDash([14, 6]); ctx.lineDashOffset = -t * 50;
+    ctx.beginPath(); ctx.arc(runtime.player.x, runtime.player.y, rfRad, 0, Math.PI*2); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle = 'rgba(253,224,71,0.45)'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(runtime.player.x, runtime.player.y, rfRad * 0.85, 0, Math.PI*2); ctx.stroke();
+    ctx.restore();
+  }
+
+  // 6) Painterly 2D Enemies & Towering Biome Map Bosses
+  const p = runtime.player;
+  for (let i=0; i<runtime.enemies.length; i++) {
+    const e = runtime.enemies[i];
+    if (e.x < runtime.cam.x-130 || e.x > runtime.cam.x+vw+130 || e.y < runtime.cam.y-130 || e.y > runtime.cam.y+vh+130) continue;
+
+    // Contact shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.48)';
+    ctx.beginPath(); ctx.ellipse(e.x, e.y + e.r*0.72, e.r*0.95, e.r*0.36, 0, 0, Math.PI*2); ctx.fill();
+
+    // Mana Siphoner, Echoist, Consecrator & Magma Barrier animated rings
+    if (e.mods?.some(m=>m.id==='siphoner')) {
+      ctx.strokeStyle = 'rgba(96,165,250,0.65)'; ctx.lineWidth = 2.6;
+      ctx.setLineDash([12, 8]); ctx.lineDashOffset = -t * 45;
+      ctx.beginPath(); ctx.arc(e.x, e.y, 130, 0, Math.PI*2); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    if (e.mods?.some(m=>m.id==='echoist')) {
+      ctx.strokeStyle = 'rgba(167,139,250,0.72)'; ctx.lineWidth = 2.0;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 14, 0, Math.PI*2); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    if (e.mods?.some(m=>m.id==='consecrator')) {
+      ctx.fillStyle = 'rgba(254,240,138,0.07)';
+      ctx.beginPath(); ctx.arc(e.x, e.y, 105, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = 'rgba(254,240,138,0.60)'; ctx.lineWidth = 2.0; ctx.stroke();
+    }
+    if (e.magmaBarrierActive) {
+      ctx.strokeStyle = 'rgba(234,88,12,0.85)'; ctx.lineWidth = 2.8;
+      ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 8, 0, Math.PI*2); ctx.stroke();
+    }
+    // Golden Wraith / Afterlight spectral aura in 2D
+    if (e.isGoldenWraith) {
+      ctx.strokeStyle = 'rgba(253,224,71,0.92)'; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 9, 0, Math.PI*2); ctx.stroke();
+    } else if (e.isAfterlight) {
+      ctx.strokeStyle = 'rgba(45,212,191,0.72)'; ctx.lineWidth = 2.0;
+      ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 6, 0, Math.PI*2); ctx.stroke();
+    }
+    // Ornate Magic / Rare / Boss floor rune ring
+    if (e.rarity === 'rare' || e.rarity === 'magic' || e.isBoss) {
+      const rCol = e.isBoss ? '#f97316' : e.rarity==='rare' ? '#facc15' : '#3b82f6';
+      ctx.save(); ctx.translate(e.x, e.y + e.r*0.42);
+      if (e.isBoss || e.rarity==='rare') ctx.rotate(t * (e.isBoss ? 0.9 : 1.4));
+      ctx.strokeStyle = rCol; ctx.lineWidth = e.isBoss ? 2.8 : 1.8;
+      ctx.beginPath(); ctx.ellipse(0, 0, e.r+10, (e.r+10)*0.48, 0, 0, Math.PI*2); ctx.stroke();
+      ctx.restore();
+    }
+
+    const facing = (p.x >= e.x) ? 1 : -1;
+    const isFloat = e.type==='bats' || e.type==='revenant' || e.type==='weaver' || e.isBoss;
+    const bob = isFloat ? Math.sin(t*5.5 + Number(e.id || 0))*3.5 : Math.sin(t*8 + Number(e.id || 0))*1.8;
+    const frame = e.type==='bats' ? (Math.floor(t*8 + Number(e.id || 0)) % 2) : 0;
+    const sprite = e.isLegionHoard ? SpriteBank.getProp('legion_hoard') : (e.isBoss ? SpriteBank.getBoss(e.biomeId || runtime.biome.id) : SpriteBank.getEnemy(e.type, frame));
+    const drawSize = e.isBoss ? 124 : e.isLegionHoard ? 64 : Math.round(e.r * 3.15);
+
+    ctx.save();
+    ctx.translate(e.x, e.y - (e.isBoss ? 12 : 4) + (e.inStasis ? 0 : bob));
+    ctx.scale(facing, 1);
+    if (e.inStasis && !e.brokenOut) ctx.globalAlpha = 0.72;
+    ctx.drawImage(sprite, -drawSize/2, -drawSize/2, drawSize, drawSize);
+    ctx.globalAlpha = 1;
+    if (e.hitFlash > 0) {
+      const flashSp = e.isBoss ? SpriteBank.getBossFlash(e.biomeId || runtime.biome.id) : SpriteBank.getEnemyFlash(e.type, frame);
+      ctx.globalAlpha = Math.min(0.85, e.hitFlash * 8);
+      ctx.drawImage(flashSp, -drawSize/2, -drawSize/2, drawSize, drawSize);
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+
+    if (e.inStasis) {
+      ctx.save();
+      ctx.strokeStyle = e.brokenOut ? '#fbbf24' : '#a855f7';
+      ctx.lineWidth = e.brokenOut ? 3 : 2;
+      ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 7, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+    if (e.rewardType && (e.isLegionSergeant || e.isLegionGeneral || e.isLegionHoard)) {
+      const rw = LEGION_REWARDS[e.rewardType] || LEGION_REWARDS.currency;
+      ctx.font = 'bold 14px Inter'; ctx.textAlign = 'center';
+      ctx.fillStyle = rw.color;
+      ctx.fillText(rw.icon, e.x, e.y - e.r - 30);
+    }
+
+    // Subtle ailment status indicators
+    if (e.burn > 0 || e.chill > 0 || e.shock > 0 || e.poison > 0) {
+      ctx.save();
+      if (e.burn > 0) { ctx.strokeStyle = 'rgba(249,115,22,0.75)'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(e.x, e.y, e.r+3, 0, Math.PI*2); ctx.stroke(); }
+      if (e.chill > 0) { ctx.strokeStyle = 'rgba(125,211,252,0.8)'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(e.x, e.y, e.r+5, 0, Math.PI*2); ctx.stroke(); }
+      if (e.shock > 0) { ctx.strokeStyle = 'rgba(253,224,71,0.85)'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(e.x, e.y, e.r+7, 0, Math.PI*2); ctx.stroke(); }
+      if (e.poison > 0) { ctx.strokeStyle = 'rgba(74,222,128,0.75)'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(e.x, e.y, e.r+2, 0, Math.PI*2); ctx.stroke(); }
+      ctx.restore();
+    }
+
+    // HP/ES Mini-bar + Compact Rare Mod Indicator
+    if (e.hp < e.maxHp || e.rarity === 'rare' || e.isBoss) {
+      const bw = e.isBoss ? 78 : e.rarity==='rare' ? 48 : 30;
+      const by = e.y - e.r - (e.isBoss ? 26 : 16);
+      ctx.fillStyle = 'rgba(0,0,0,0.88)'; ctx.fillRect(e.x-bw/2-1, by-1, bw+2, 6);
+      ctx.fillStyle = e.rarity==='rare' ? '#facc15' : e.isBoss ? '#f97316' : '#ef4444';
+      ctx.fillRect(e.x-bw/2, by, bw*Math.max(0, e.hp/e.maxHp), 4);
+      if (e.maxEs > 0 && e.es > 0) {
+        ctx.fillStyle = '#22d3ee'; ctx.fillRect(e.x-bw/2, by-3, bw*(e.es/e.maxEs), 2);
+      }
+    }
+    if (e.rarity === 'rare' && e.mods && e.mods.length) {
+      ctx.font = 'bold 9.5px Inter'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#000'; ctx.fillText(e.mods.map(m=>m.name).slice(0,2).join(' • '), e.x+1, e.y - e.r - 22);
+      ctx.fillStyle = '#facc15'; ctx.fillText(e.mods.map(m=>m.name).slice(0,2).join(' • '), e.x, e.y - e.r - 23);
+    }
+  }
+
+  // 7) Painterly 2D Hero (Grounded Shadow, Buff Auras, Animated Cape/Body & Aimed Weapon)
+  const cls = CLASSES[state.classId];
+  const heroSp = SpriteBank.getHero(state.classId);
+  const heroFacing = Math.cos(p.aimAng) >= 0 ? 1 : -1;
+  const heroBob = Math.sin(p.walkT) * 2.2;
+
+  ctx.save(); ctx.translate(p.x, p.y);
+  // Contact shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.52)'; ctx.beginPath(); ctx.ellipse(0, 19, 20, 8, 0, 0, Math.PI*2); ctx.fill();
+  // Active buff halos + Passive Aura ring
+  if ((state.activeAuras || []).length > 0) {
+    const firstAu = AURAS[state.activeAuras[0]];
+    if (firstAu) {
+      ctx.strokeStyle = firstAu.color + '55'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.ellipse(0, 14, 26 + Math.sin(t*3)*2, 10.5, 0, 0, Math.PI*2); ctx.stroke();
+    }
+  }
+  if (p.buffShrine > 0) ctx.drawImage(SpriteBank.getGlow('#38bdf8', 0.45, 96), -48, -48);
+  if (p.hhBuffs.length > 0) ctx.drawImage(SpriteBank.getGlow('#fb923c', 0.35, 96), -48, -48);
+  const etBuffs = p.eternityBuffs || {};
+  const etReign = etBuffs.reign || 0;
+  const etAny = (etBuffs.morale || 0) + (etBuffs.nightmare || 0) + (etBuffs.shadow || 0) + (etBuffs.guard || 0) + etReign > 0;
+  const heroScale = 1 + etReign * 0.05;
+  if (etAny) ctx.drawImage(SpriteBank.getGlow('#e879f9', 0.35, 104), -52, -52);
+  if (p.maxEs > 0 && p.es > 0) {
+    ctx.strokeStyle = 'rgba(34,211,238,0.45)'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.ellipse(0, 14, 24, 10, 0, 0, Math.PI*2); ctx.stroke();
+  }
+  // Cape + Body (upright 3/4 flipped to aim direction)
+  ctx.save();
+  ctx.translate(0, -6 + heroBob);
+  ctx.scale(heroFacing * heroScale, heroScale);
+  ctx.drawImage(heroSp.cape, -30, -32, 60, 60);
+  ctx.drawImage(heroSp.body, -30, -32, 60, 60);
+  ctx.restore();
+
+  // Aimed Weapon + Attack Swing Arc
+  const swingOff = p.swingT > 0 ? Math.sin(p.swingT * 30) * 0.85 : 0;
+  ctx.save();
+  ctx.translate(0, -2 + heroBob*0.5);
+  ctx.rotate(p.aimAng + swingOff);
+  ctx.scale(heroScale, (heroFacing < 0 ? -1 : 1) * heroScale);
+  ctx.drawImage(heroSp.weapon, -10, -28, 56, 56);
+  if (p.swingT > 0) {
+    ctx.strokeStyle = cls.color; ctx.globalAlpha = Math.min(1, p.swingT * 4.5); ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.arc(14, 0, 30, -0.75, 0.75); ctx.stroke();
+  }
+  ctx.restore();
+  ctx.restore();
+
+  // Equipped Pactspirit Drop Pet Companions & PoE Charges orbiting Hero
+  const stHero = getPlayerStats();
+  const orbList = [];
+  for (let i = 0; i < (stHero.effEnd || 0); i++) orbList.push('#ef4444');
+  for (let i = 0; i < (stHero.effFrenzy || 0); i++) orbList.push('#22c55e');
+  for (let i = 0; i < (stHero.effPower || 0); i++) orbList.push('#38bdf8');
+  orbList.forEach((c, idx) => {
+    const a = t * 2.6 + (idx / Math.max(1, orbList.length)) * Math.PI * 2;
+    const cx = p.x + Math.cos(a) * 28, cy = p.y - 8 + Math.sin(a) * 14;
+    ctx.fillStyle = c;
+    ctx.beginPath(); ctx.arc(cx, cy, 3.6, 0, Math.PI * 2); ctx.fill();
+  });
+  const activePets = [...(state.equippedLeaguePets || []), ...(state.equippedStandardPets || [])].filter(Boolean);
+  activePets.forEach((pid, idx) => {
+    const orbAng = t * 1.35 + (idx / Math.max(1, activePets.length)) * Math.PI * 2;
+    const ox = p.x + Math.cos(orbAng) * 44, oy = p.y - 16 + Math.sin(orbAng) * 24 + Math.sin(t * 4 + idx) * 3.5;
+    const sp = SpriteBank.getPetCompanion(pid);
+    if (sp) ctx.drawImage(sp, ox - 17, oy - 17, 34, 34);
+  });
+
+  // 8) Directional Illustrated Projectiles, Particles & Floaters
+  runtime.projectiles.forEach(pr => {
+    const ang = Math.atan2(pr.vy, pr.vx);
+    ctx.save(); ctx.translate(pr.x, pr.y); ctx.rotate(ang);
+    if (pr.isOrb) {
+      const og = ctx.createRadialGradient(0, 0, 2, 0, 0, 18);
+      og.addColorStop(0, '#ffffff'); og.addColorStop(0.5, '#7dd3fc'); og.addColorStop(1, 'rgba(56,189,248,0)');
+      ctx.fillStyle = og; ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = '#bae6fd'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI*2); ctx.stroke();
+    } else if (pr.elem === 'fire' || pr.ignited) {
+      const fg = ctx.createRadialGradient(0, 0, 1, 0, 0, pr.ignited?13:10);
+      fg.addColorStop(0, '#fff'); fg.addColorStop(0.45, '#fb923c'); fg.addColorStop(1, 'rgba(234,88,12,0)');
+      ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(0, 0, pr.ignited?13:10, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath(); ctx.moveTo(9, 0); ctx.lineTo(-10, -4); ctx.lineTo(-6, 0); ctx.lineTo(-10, 4); ctx.closePath(); ctx.fill();
+    } else if (pr.elem === 'cold') {
+      ctx.fillStyle = '#e0f2fe'; ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(11, 0); ctx.lineTo(0, -4.5); ctx.lineTo(-10, 0); ctx.lineTo(0, 4.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else if (pr.elem === 'light') {
+      ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(-12, 0); ctx.lineTo(-3, -4); ctx.lineTo(4, 3); ctx.lineTo(12, 0); ctx.stroke();
+    } else if (pr.elem === 'chaos') {
+      const cg = ctx.createRadialGradient(0, 0, 1, 0, 0, 10);
+      cg.addColorStop(0, '#f5d0fe'); cg.addColorStop(0.5, '#a855f7'); cg.addColorStop(1, 'rgba(168,85,247,0)');
+      ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI*2); ctx.fill();
+    } else {
+      // Physical / Arrow / Shockwave fissure
+      ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(-11, 0); ctx.lineTo(8, 0); ctx.stroke();
+      ctx.fillStyle = pr.color || '#f8fafc';
+      ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(4, -3.5); ctx.lineTo(4, 3.5); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  });
+
+  runtime.enemyProjs.forEach(ep => {
+    const eg = ctx.createRadialGradient(ep.x, ep.y, 1, ep.x, ep.y, ep.r + 4);
+    eg.addColorStop(0, '#ffffff'); eg.addColorStop(0.45, ep.color); eg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = eg; ctx.beginPath(); ctx.arc(ep.x, ep.y, ep.r + 4, 0, Math.PI*2); ctx.fill();
+  });
+  runtime.particles.forEach(pt => {
+    ctx.fillStyle = pt.color; ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.sz*0.65, 0, Math.PI*2); ctx.fill();
+  });
+  ctx.textAlign = 'center';
+  runtime.floaters.forEach(fl => {
+    ctx.font = fl.big ? 'bold 14px Cinzel, serif' : 'bold 11.5px Inter, sans-serif';
+    ctx.fillStyle = '#000'; ctx.fillText(fl.text, fl.x+1, fl.y+1);
+    ctx.fillStyle = fl.color; ctx.fillText(fl.text, fl.x, fl.y);
+  });
+
+  ctx.restore();
+  if (runtime.tabMap) renderTabOverlay(); else renderMinimap();
+  updateDummyDpsPopup();
+}
+
+export function drawWorldLabel(x, y, text, color) {
+  ctx.font = 'bold 11px Inter'; ctx.textAlign = 'center';
+  const w = ctx.measureText(text).width + 12;
+  ctx.fillStyle = 'rgba(9,11,18,0.88)'; ctx.fillRect(x-w/2, y-12, w, 16);
+  ctx.strokeStyle = 'rgba(198,158,92,0.5)'; ctx.lineWidth = 1; ctx.strokeRect(x-w/2, y-12, w, 16);
+  ctx.fillStyle = color; ctx.fillText(text, x, y);
+}
+
+export function drawLootTag(x, y, text, color, isDivine) {
+  ctx.font = isDivine ? 'bold 12.5px Cinzel, serif' : '600 10.5px Inter'; ctx.textAlign = 'center';
+  const w = ctx.measureText(text).width + 12;
+  ctx.fillStyle = isDivine ? 'rgba(255,248,220,0.96)' : 'rgba(9,11,18,0.90)';
+  ctx.fillRect(x-w/2, y-11, w, 16);
+  ctx.strokeStyle = color; ctx.lineWidth = isDivine ? 2 : 1; ctx.strokeRect(x-w/2, y-11, w, 16);
+  ctx.fillStyle = isDivine ? '#7c2d12' : color; ctx.fillText(text, x, y+1);
+}

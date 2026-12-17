@@ -1,0 +1,540 @@
+export const ATLAS_BASE_SPAWN_CHANCE = 10;
+
+export const ATLAS_BASE_POINTS = 0;
+
+export const ATLAS_MAX_POINTS = 60;
+
+export const MAX_ATLAS_POINTS = ATLAS_MAX_POINTS;
+
+export const ATLAS_LEAGUE_META = {
+  breach:     { id:'breach',     name:'Breach',     icon:'🟣', color:'#c084fc', chanceKey:'breachChance' },
+  abyss:      { id:'abyss',      name:'Abyss',      icon:'🟢', color:'#4ade80', chanceKey:'abyssChance' },
+  ritual:     { id:'ritual',     name:'Ritual',     icon:'🩸', color:'#fb7185', chanceKey:'ritualChance' },
+  legion:     { id:'legion',     name:'Legion',     icon:'⚔️', color:'#f59e0b', chanceKey:'legionChance' },
+  expedition: { id:'expedition', name:'Expedition', icon:'💣', color:'#38bdf8', chanceKey:'expeditionChance' },
+  afterlight: { id:'afterlight', name:'Afterlight', icon:'🕯️', color:'#2dd4bf', chanceKey:'afterlightChance' }
+};
+
+export const ATLAS_CLUSTERS = [
+  // === BREACH (3 Spawn + 3 Spec across Zones 1-6) ===
+  {
+    id:'c_br_sp1', league:'breach', isSpawn:true, name:'Waking the Rift', zone:1, cx:-800, cy:95, anchor:'hw_-800_-100',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Rift Sense',     desc:'+8% chance for a Breach in Maps & +5% Breach Pack Density.',     mod:{ breachChance:8, breachDensity:0.05 } },
+      { suffix:'s1', type:'minor',   name:'Thinning Veil',  desc:'+8% chance for a Breach in Maps & +5% Breach Blast Radius.',    mod:{ breachChance:8, breachRadius:0.05 } },
+      { suffix:'s2', type:'minor',   name:'Wider Fracture', desc:'+8% chance for a Breach in Maps & +5% Breach Pack Density.',     mod:{ breachChance:8, breachDensity:0.05 } },
+      { suffix:'not',type:'notable', name:'Waking the Rift',desc:'+6% Breach chance, +10% Breach Density & +10% Breach Radius.',   mod:{ breachChance:6, breachDensity:0.10, breachRadius:0.10 } }
+    ]
+  },
+  {
+    id:'c_br_sp2', league:'breach', isSpawn:true, name:'Lingering Tear', zone:4, cx:600, cy:-670, anchor:'hw_600_-480',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Slow Collapse',  desc:'+8% chance for a Breach in Maps & +1s Breach Duration.',        mod:{ breachChance:8, breachDur:1 } },
+      { suffix:'s1', type:'minor',   name:'Rift Persistence',desc:'+8% chance for a Breach in Maps & +1s Breach Duration.',       mod:{ breachChance:8, breachDur:1 } },
+      { suffix:'s2', type:'minor',   name:'Unstable Tear',  desc:'+8% chance for a Breach in Maps & +0.15s Kill Extension.',      mod:{ breachChance:8, breachKillExt:0.15 } },
+      { suffix:'not',type:'notable', name:'Lingering Tear', desc:'+6% Breach chance, +4s Breach Duration & +0.35s Kill Extension.',mod:{ breachChance:6, breachDur:4, breachKillExt:0.35 } }
+    ]
+  },
+  {
+    id:'c_br_sp3', league:'breach', isSpawn:true, name:'Flash Breach', zone:6, cx:200, cy:-1050, anchor:'hw_200_-860',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Surge of Flesh', desc:'+8% chance for a Breach in Maps & +5% Breach Spawn Rate.',      mod:{ breachChance:8, breachRate:0.05 } },
+      { suffix:'s1', type:'minor',   name:'Crawling Swarm', desc:'+8% chance for a Breach in Maps & +5% Breach Spawn Rate.',      mod:{ breachChance:8, breachRate:0.05 } },
+      { suffix:'s2', type:'minor',   name:'Breach Herald',  desc:'+8% chance for a Breach in Maps & +6% Breach Pack Density.',    mod:{ breachChance:8, breachDensity:0.06 } },
+      { suffix:'not',type:'notable', name:'Flash Breach',   desc:'+6% Breach chance & +1 additional Breach (if map contains Breach).',mod:{ breachChance:6, extraBreaches:1 } }
+    ]
+  },
+  {
+    id:'c_br_ek1', league:'breach', isSpawn:false, name:"Chayula's Echoes", zone:2, cx:200, cy:-290, anchor:'hw_200_-100',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Fractured Dust', desc:'+12% Breach Splinter drops & +5% Breach Monster IIR.',          mod:{ breachSplinter:0.12, breachIir:0.05 } },
+      { suffix:'s1', type:'minor',   name:'Dreamer Shards', desc:'+12% Breach Splinter drops & +8% Breach Monster IIQ.',          mod:{ breachSplinter:0.12, breachIiq:0.08 } },
+      { suffix:'s2', type:'minor',   name:'Esh Sparks',     desc:'+10% Breach Monster IIR & +8% Breach Monster IIQ.',             mod:{ breachIir:0.10, breachIiq:0.08 } },
+      { suffix:'not',type:'notable', name:"Chayula's Echoes",desc:'+25% Breach Splinters, +15% Breach IIR & +12% Breach IIQ.',    mod:{ breachSplinter:0.25, breachIir:0.15, breachIiq:0.12 } }
+    ]
+  },
+  {
+    id:'c_br_ek2', league:'breach', isSpawn:false, name:'Riftbound Hands', zone:3, cx:-200, cy:-670, anchor:'hw_-200_-480',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Grasping Earth', desc:'+15% Breach Gem/Jeweller bonus & +6% Breach Monster IIQ.',      mod:{ breachGemBonus:0.15, breachIiq:0.06 } },
+      { suffix:'s1', type:'minor',   name:'Rift Hoarder',   desc:'+10% Breach Monster IIQ & +15% Breach Gem/Jeweller bonus.',     mod:{ breachIiq:0.10, breachGemBonus:0.15 } },
+      { suffix:'s2', type:'minor',   name:'Clasped Cache',  desc:'+1 additional Clasped Hand in each Breach.',                    mod:{ breachHands:1 } },
+      { suffix:'s3', type:'minor',   name:'Wombgift Touch', desc:'+20% Breach Gem/Jeweller bonus & +8% Breach Monster IIQ.',      mod:{ breachGemBonus:0.20, breachIiq:0.08 } },
+      { suffix:'not',type:'notable', name:'Riftbound Hands',desc:'+2 Clasped Breach Hands & +30% Gem/Jeweller weight inside Breaches.',mod:{ breachHands:2, breachGemBonus:0.30 } }
+    ]
+  },
+  {
+    id:'c_br_ek3', league:'breach', isSpawn:false, name:"Breachlord's Call", zone:5, cx:-200, cy:-1050, anchor:'hw_-200_-860',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Hive Frenzy',    desc:'+10% Breach Monster Spawn Rate & +6% Breach Monster IIQ.',      mod:{ breachRate:0.10, breachIiq:0.06 } },
+      { suffix:'s1', type:'minor',   name:'Protracted Siege',desc:'+10% Breach Monster Spawn Rate & +6% Breach Monster IIQ.',     mod:{ breachRate:0.10, breachIiq:0.06 } },
+      { suffix:'s2', type:'minor',   name:'Domain Herald',  desc:'+12% Breach Monster IIQ & +10% Breach Monster Spawn Rate.',     mod:{ breachIiq:0.12, breachRate:0.10 } },
+      { suffix:'s3', type:'minor',   name:'Riftlord Omen',  desc:'+10% Breach Monster IIQ.',                                      mod:{ breachIiq:0.10 } },
+      { suffix:'not',type:'notable', name:"Breachlord's Call",desc:'Breaches summon Esh, Breachlord Echo with guaranteed Uncut Gem & boosted T0/T1 odds.',mod:{ breachBoss:true, breachApex:true } }
+    ]
+  },
+
+  // === ABYSS (3 Spawn + 3 Spec across Zones 1-6) ===
+  {
+    id:'c_ab_sp1', league:'abyss', isSpawn:true, name:'Cracks in Reality', zone:2, cx:400, cy:95, anchor:'hw_400_-100',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Seismic Fissure',desc:'+8% chance for an Abyss in Maps & +5% Abyss Pack Size.',       mod:{ abyssChance:8, abyssDensity:0.05 } },
+      { suffix:'s1', type:'minor',   name:'Creeping Cracks',desc:'+8% chance for an Abyss in Maps & +5% Abyss Pack Size.',       mod:{ abyssChance:8, abyssDensity:0.05 } },
+      { suffix:'s2', type:'minor',   name:'Lightless Hunger',desc:'+8% chance for an Abyss in Maps & +10% Abyss Monster XP.',    mod:{ abyssChance:8, abyssXp:0.10 } },
+      { suffix:'not',type:'notable', name:'Cracks in Reality',desc:'+6% Abyss chance, +15% Abyss Pack Size & +15% Abyss Monster XP.',mod:{ abyssChance:6, abyssDensity:0.15, abyssXp:0.15 } }
+    ]
+  },
+  {
+    id:'c_ab_sp2', league:'abyss', isSpawn:true, name:'Deepening Chasm', zone:3, cx:-1020, cy:-860, anchor:'hw_-800_-860',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Pale Eyes',      desc:'+8% chance for an Abyss in Maps & +10% Abyssal Eye drops.',    mod:{ abyssChance:8, abyssEyeBonus:0.10 } },
+      { suffix:'s1', type:'minor',   name:'Subterranean Trail',desc:'+8% chance for an Abyss in Maps & +10% Abyssal Eye drops.', mod:{ abyssChance:8, abyssEyeBonus:0.10 } },
+      { suffix:'s2', type:'minor',   name:'Chasm Echo',     desc:'+8% chance for an Abyss in Maps & +8% Abyss Pack Size.',       mod:{ abyssChance:8, abyssDensity:0.08 } },
+      { suffix:'not',type:'notable', name:'Deepening Chasm',desc:'+6% Abyss chance, +1 extra Abyss Pit & +15% Abyssal Eyes.',     mod:{ abyssChance:6, abyssPits:1, abyssEyeBonus:0.15 } }
+    ]
+  },
+  {
+    id:'c_ab_sp3', league:'abyss', isSpawn:true, name:'Underground Sea', zone:5, cx:-1020, cy:-1240, anchor:'hw_-800_-1240',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Sunken Path',    desc:'+8% chance for an Abyss in Maps & +10% Abyss Monster XP.',      mod:{ abyssChance:8, abyssXp:0.10 } },
+      { suffix:'s1', type:'minor',   name:'Abyssal Army',   desc:'+8% chance for an Abyss in Maps & +10% Abyss Monster XP.',      mod:{ abyssChance:8, abyssXp:0.10 } },
+      { suffix:'s2', type:'minor',   name:'Darkness Well',  desc:'+8% chance for an Abyss in Maps & +15% Abyss Monster XP.',      mod:{ abyssChance:8, abyssXp:0.15 } },
+      { suffix:'not',type:'notable', name:'Underground Sea',desc:'+6% Abyss chance & +1 additional Abyss (if map contains Abyss).',mod:{ abyssChance:6, extraAbysses:1 } }
+    ]
+  },
+  {
+    id:'c_ab_ek1', league:'abyss', isSpawn:false, name:'Stygian Hoard', zone:1, cx:-400, cy:95, anchor:'hw_-400_-100',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Gilded Fissure', desc:'+15% Abyssal Eye drops & +10% Preserved/Ancient Bone drops.',   mod:{ abyssEyeBonus:0.15, abyssBoneBonus:0.10 } },
+      { suffix:'s1', type:'minor',   name:'Ancient Ossuary',desc:'+15% Preserved/Ancient Bone drops.',                            mod:{ abyssBoneBonus:0.15 } },
+      { suffix:'s2', type:'minor',   name:'Trove Tracker',  desc:'+15% Abyssal Eye drops & +10% Bone drops.',                     mod:{ abyssEyeBonus:0.15, abyssBoneBonus:0.10 } },
+      { suffix:'not',type:'notable', name:'Stygian Hoard',  desc:'Abyssal Troves drop +1 extra loot roll & +25% Abyssal Eyes.',   mod:{ abyssTroveRolls:1, abyssEyeBonus:0.25 } }
+    ]
+  },
+  {
+    id:'c_ab_ek2', league:'abyss', isSpawn:false, name:'Corrupted Depths', zone:4, cx:200, cy:-670, anchor:'hw_200_-480',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Sunken Jewels',  desc:'+15% Greater/Perfect Jeweller weight in Troves & +10% Abyss XP.',mod:{ abyssJewelBonus:0.15, abyssXp:0.10 } },
+      { suffix:'s1', type:'minor',   name:'Hollowed Orbs',  desc:'+20% Greater/Perfect Jeweller weight in Troves.',               mod:{ abyssJewelBonus:0.20 } },
+      { suffix:'s2', type:'minor',   name:'Awakened Depths',desc:'+15% Abyss Monster XP & +15% Jeweller weight in Troves.',       mod:{ abyssXp:0.15, abyssJewelBonus:0.15 } },
+      { suffix:'s3', type:'minor',   name:'Wellborn Relics',desc:'+15% Abyss Monster XP.',                                        mod:{ abyssXp:0.15 } },
+      { suffix:'not',type:'notable', name:'Corrupted Depths',desc:'Abyssal Troves guarantee a Rare+ item & an Uncut Skill Gem.',  mod:{ abyssGemTrove:true, abyssJewelBonus:0.20 } }
+    ]
+  },
+  {
+    id:'c_ab_ek3', league:'abyss', isSpawn:false, name:'Abyssal Sovereign', zone:6, cx:600, cy:-1050, anchor:'hw_600_-860',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Darkness Rising',desc:'+10% Abyss Pack Size & +10% Abyssal Eye drops.',                mod:{ abyssDensity:0.10, abyssEyeBonus:0.10 } },
+      { suffix:'s1', type:'minor',   name:'Servants of Well',desc:'+10% Abyss Pack Size & +10% Abyssal Eye drops.',               mod:{ abyssDensity:0.10, abyssEyeBonus:0.10 } },
+      { suffix:'s2', type:'minor',   name:'Reactive Swarm', desc:'+12% Abyss Pack Size.',                                         mod:{ abyssDensity:0.12 } },
+      { suffix:'s3', type:'minor',   name:'Chasm Throne',   desc:'+10% Abyssal Eye drops.',                                       mod:{ abyssEyeBonus:0.10 } },
+      { suffix:'not',type:'notable', name:'Abyssal Sovereign',desc:'Final Pit erupts Stygian Spire Boss (+100% Unique IIR & +150% XP).',mod:{ abyssSpire:true, abyssApex:true } }
+    ]
+  },
+
+  // === RITUAL (3 Spawn + 3 Spec across Zones 1-6) ===
+  {
+    id:'c_ri_sp1', league:'ritual', isSpawn:true, name:'Blood Sacrifice', zone:1, cx:-1020, cy:-100, anchor:'hw_-800_-100',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Altar Scent',    desc:'+8% chance for Ritual Altars in Maps & +8% Tribute gained.',    mod:{ ritualChance:8, ritualTribute:0.08 } },
+      { suffix:'s1', type:'minor',   name:'Crimson Chalice',desc:'+8% chance for Ritual Altars in Maps & +8% Ritual Pack Size.',  mod:{ ritualChance:8, ritualPack:0.08 } },
+      { suffix:'s2', type:'minor',   name:'Sacred Vein',    desc:'+8% chance for Ritual Altars in Maps & +8% Tribute gained.',    mod:{ ritualChance:8, ritualTribute:0.08 } },
+      { suffix:'not',type:'notable', name:'Blood Sacrifice',desc:'+6% Ritual chance, +20% Tribute & +12% Ritual monsters.',       mod:{ ritualChance:6, ritualTribute:0.20, ritualPack:0.12 } }
+    ]
+  },
+  {
+    id:'c_ri_sp2', league:'ritual', isSpawn:true, name:'Frugal Offerings', zone:4, cx:1020, cy:-860, anchor:'hw_800_-860',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Tithe of Ash',   desc:'+8% chance for Ritual Altars in Maps & -5% Favor cost.',        mod:{ ritualChance:8, ritualDiscount:0.05 } },
+      { suffix:'s1', type:'minor',   name:'Dark Haggling',  desc:'+8% chance for Ritual Altars in Maps & -5% Favor cost.',        mod:{ ritualChance:8, ritualDiscount:0.05 } },
+      { suffix:'s2', type:'minor',   name:'Exacting Tribute',desc:'+8% chance for Ritual Altars in Maps & -4% Favor cost.',       mod:{ ritualChance:8, ritualDiscount:0.04 } },
+      { suffix:'not',type:'notable', name:'Frugal Offerings',desc:'+6% Ritual chance & Ritual Favor Tribute costs reduced by 10%.',mod:{ ritualChance:6, ritualDiscount:0.10 } }
+    ]
+  },
+  {
+    id:'c_ri_sp3', league:'ritual', isSpawn:true, name:'Bloodied Ground', zone:5, cx:-600, cy:-1050, anchor:'hw_-600_-860',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Swelling Vessels',desc:'+8% chance for Ritual Altars in Maps & +8% Ritual monsters.',  mod:{ ritualChance:8, ritualPack:0.08 } },
+      { suffix:'s1', type:'minor',   name:'Dogmatic Fervour',desc:'+8% chance for Ritual Altars in Maps & +8% Ritual monsters.',  mod:{ ritualChance:8, ritualPack:0.08 } },
+      { suffix:'s2', type:'minor',   name:'Occult Devotion',desc:'+8% chance for Ritual Altars in Maps & +10% Tribute gained.',   mod:{ ritualChance:8, ritualTribute:0.10 } },
+      { suffix:'not',type:'notable', name:'Bloodied Ground',desc:'+6% Ritual chance & +1 additional Ritual Altar (if map has Ritual).',mod:{ ritualChance:6, extraRituals:1 } }
+    ]
+  },
+  {
+    id:'c_ri_ek1', league:'ritual', isSpawn:false, name:'Shifting Omens', zone:2, cx:800, cy:95, anchor:'hw_800_-100',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Exsanguination', desc:'+12% Tribute gained from Ritual monsters.',                     mod:{ ritualTribute:0.12 } },
+      { suffix:'s1', type:'minor',   name:'Sanguine Pact',  desc:'+12% Tribute gained from Ritual monsters.',                     mod:{ ritualTribute:0.12 } },
+      { suffix:'s2', type:'minor',   name:'Blood Pact',     desc:'+15% Tribute gained from Ritual Altars.',                       mod:{ ritualTribute:0.15 } },
+      { suffix:'not',type:'notable', name:'Shifting Omens', desc:'+1 Free Ritual Favor Reroll per map & +15% Tribute gained.',    mod:{ ritualFreeRerolls:1, ritualTribute:0.15 } }
+    ]
+  },
+  {
+    id:'c_ri_ek2', league:'ritual', isSpawn:false, name:'Nameless Seer', zone:3, cx:-1140, cy:-1050, anchor:'hw_-800_-1050',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Curated Relics', desc:'+1 extra Ritual Favor offering in the Favor window.',           mod:{ ritualSlots:1 } },
+      { suffix:'s1', type:'minor',   name:'Bountiful Altars',desc:'+1 extra Ritual Favor offering in the Favor window.',          mod:{ ritualSlots:1 } },
+      { suffix:'s2', type:'minor',   name:'Wildwood Wisps', desc:'+12% Ritual monster pack & -5% Favor cost.',                    mod:{ ritualPack:0.12, ritualDiscount:0.05 } },
+      { suffix:'s3', type:'minor',   name:'Burial Rites',   desc:'-5% Favor cost & +10% Tribute gained.',                         mod:{ ritualDiscount:0.05, ritualTribute:0.10 } },
+      { suffix:'not',type:'notable', name:'Nameless Seer',  desc:'Higher chance for Divine, Jewellers & Uniques in Ritual Favors.',mod:{ ritualHighTier:true } }
+    ]
+  },
+  {
+    id:'c_ri_ek3', league:'ritual', isSpawn:false, name:'King in the Mists', zone:6, cx:160, cy:-1440, anchor:'hw_200_-1240',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Crimson Tide',   desc:'+15% Tribute gained from Ritual Altars.',                       mod:{ ritualTribute:0.15 } },
+      { suffix:'s1', type:'minor',   name:'Mist Offering',  desc:'+15% Tribute gained from Ritual Altars.',                       mod:{ ritualTribute:0.15 } },
+      { suffix:'s2', type:'minor',   name:'Altar Champion', desc:'+15% Tribute gained & +1 Free Ritual Reroll.',                  mod:{ ritualTribute:0.15, ritualFreeRerolls:1 } },
+      { suffix:'s3', type:'minor',   name:'Throne of Blood',desc:'+15% Tribute gained.',                                          mod:{ ritualTribute:0.15 } },
+      { suffix:'not',type:'notable', name:'King in the Mists',desc:'Spawns Blood Champions (+25% Tribute & T0/T1 Unique Favor chance).',mod:{ ritualBoss:true, ritualApex:true, ritualTribute:0.25 } }
+    ]
+  },
+
+  // === LEGION (3 Spawn + 3 Spec across Zones 1-6) ===
+  {
+    id:'c_lg_sp1', league:'legion', isSpawn:true, name:'Timeless Conflict', zone:2, cx:1020, cy:-100, anchor:'hw_800_-100',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Monolith Echo',  desc:'+8% chance for a Legion in Maps & +6% Legion army density.',    mod:{ legionChance:8, legionDensity:0.06 } },
+      { suffix:'s1', type:'minor',   name:'Phalanx Ranks',  desc:'+8% chance for a Legion in Maps & +6% Legion army density.',    mod:{ legionChance:8, legionDensity:0.06 } },
+      { suffix:'s2', type:'minor',   name:'Legion Vanguard',desc:'+8% chance for a Legion in Maps & +1s Stasis Breakout time.',   mod:{ legionChance:8, legionDur:1 } },
+      { suffix:'not',type:'notable', name:'Timeless Conflict',desc:'+6% Legion chance, +15% Legion density & +1s Stasis duration.',mod:{ legionChance:6, legionDensity:0.15, legionDur:1 } }
+    ]
+  },
+  {
+    id:'c_lg_sp2', league:'legion', isSpawn:true, name:'Eternal Stasis', zone:3, cx:-1020, cy:-480, anchor:'hw_-800_-480',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Fractured Amber',desc:'+8% chance for a Legion in Maps & +1s Stasis Breakout time.',   mod:{ legionChance:8, legionDur:1 } },
+      { suffix:'s1', type:'minor',   name:'Prolonged Struggle',desc:'+8% chance for a Legion in Maps & +15% Stasis Breakout dmg.', mod:{ legionChance:8, legionBreakMult:0.15 } },
+      { suffix:'s2', type:'minor',   name:'Timeless Shell', desc:'+8% chance for a Legion in Maps & +1s Stasis Breakout time.',   mod:{ legionChance:8, legionDur:1 } },
+      { suffix:'not',type:'notable', name:'Eternal Stasis', desc:'+6% Legion chance, +4s Stasis time & +20% Stasis Breakout dmg.',mod:{ legionChance:6, legionDur:4, legionBreakMult:0.20 } }
+    ]
+  },
+  {
+    id:'c_lg_sp3', league:'legion', isSpawn:true, name:'Monumental Clash', zone:6, cx:1020, cy:-1240, anchor:'hw_800_-1240',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Brass Tokens',   desc:'+8% chance for a Legion in Maps & +10% Timeless Splinters.',    mod:{ legionChance:8, legionSplinter:0.10 } },
+      { suffix:'s1', type:'minor',   name:'Maraketh Drums', desc:'+8% chance for a Legion in Maps & +8% Legion army density.',    mod:{ legionChance:8, legionDensity:0.08 } },
+      { suffix:'s2', type:'minor',   name:'Era Banner',     desc:'+8% chance for a Legion in Maps & +10% Timeless Splinters.',    mod:{ legionChance:8, legionSplinter:0.10 } },
+      { suffix:'not',type:'notable', name:'Monumental Clash',desc:'+6% Legion chance & +1 additional Monolith (if map has Legion).',mod:{ legionChance:6, extraLegions:1 } }
+    ]
+  },
+  {
+    id:'c_lg_ek1', league:'legion', isSpawn:false, name:'Emblem Forging', zone:1, cx:-1140, cy:-290, anchor:'hw_-800_-290',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Karui Shards',   desc:'+15% Timeless Splinter drops & +10% Legion IIR.',               mod:{ legionSplinter:0.15, legionIir:0.10 } },
+      { suffix:'s1', type:'minor',   name:'Vaal Signets',   desc:'+10% Legion T0/T1 Unique odds & +10% Legion IIR.',              mod:{ legionTierBoost:0.10, legionIir:0.10 } },
+      { suffix:'s2', type:'minor',   name:'Templar Spoils', desc:'+10% Legion T0/T1 Unique odds & +10% Timeless Splinters.',      mod:{ legionTierBoost:0.10, legionSplinter:0.10 } },
+      { suffix:'not',type:'notable', name:'Emblem Forging', desc:'+25% Timeless Splinters, +10% Legion IIR & +15% T0/T1 Unique odds.',mod:{ legionSplinter:0.25, legionIir:0.10, legionTierBoost:0.15 } }
+    ]
+  },
+  {
+    id:'c_lg_ek2', league:'legion', isSpawn:false, name:'Warband & Vaults', zone:4, cx:1140, cy:-1050, anchor:'hw_800_-1050',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Extra Provisions',desc:'+1 extra Legion War Hoard & +6% Legion IIQ.',                  mod:{ legionHoards:1, legionIiq:0.06 } },
+      { suffix:'s1', type:'minor',   name:'Chain of Command',desc:'+1 extra Reward Sergeant & +6% Legion IIQ.',                   mod:{ legionSergeants:1, legionIiq:0.06 } },
+      { suffix:'s2', type:'minor',   name:'Maraketh Vaults',desc:'+1 extra War Hoard & +1 extra Reward Sergeant.',                mod:{ legionHoards:1, legionSergeants:1 } },
+      { suffix:'s3', type:'minor',   name:'Spoils of War',  desc:'+10% Legion T0/T1 Unique odds.',                                mod:{ legionTierBoost:0.10 } },
+      { suffix:'not',type:'notable', name:'Warband & Vaults',desc:'War Hoards & Sergeants grant +1 Bonus Reward & +15% T0/T1 odds.',mod:{ legionExtraReward:2, legionTierBoost:0.15 } }
+    ]
+  },
+  {
+    id:'c_lg_ek3', league:'legion', isSpawn:false, name:'Domain of Unending', zone:5, cx:-800, cy:-1440, anchor:'hw_-800_-1240',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Conqueror Bounty',desc:'+12% Legion Monster IIQ & +10% Legion Density.',               mod:{ legionIiq:0.12, legionDensity:0.10 } },
+      { suffix:'s1', type:'minor',   name:'Leader of Men',  desc:'+12% Legion Monster IIQ & +10% Legion Density.',                mod:{ legionIiq:0.12, legionDensity:0.10 } },
+      { suffix:'s2', type:'minor',   name:'Stained Relics', desc:'+15% Legion T0/T1 Unique odds & +10% Legion Density.',          mod:{ legionTierBoost:0.15, legionDensity:0.10 } },
+      { suffix:'s3', type:'minor',   name:'Generals of Gold',desc:'Every Legion guarantees a Timeless General Boss.',             mod:{ legionGeneral:true } },
+      { suffix:'not',type:'notable', name:'Domain of Unending',desc:'+25% Legion Density, +18% Legion IIQ & General Exalt/Divine bonus.',mod:{ legionDensity:0.25, legionIiq:0.18, legionApex:true } }
+    ]
+  },
+
+  // === EXPEDITION (3 Spawn + 3 Spec across Zones 1-6) ===
+  {
+    id:'c_ex_sp1', league:'expedition', isSpawn:true, name:'Kalguuran Survey', zone:1, cx:-600, cy:-290, anchor:'hw_-600_-100',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Blackpowder Kegs',desc:'+8% chance for an Expedition in Maps & +8% Blast Radius.',     mod:{ expeditionChance:8, expeditionRadius:0.08 } },
+      { suffix:'s1', type:'minor',   name:'Buried Runes',   desc:'+8% chance for an Expedition in Maps & +10% Artifacts.',        mod:{ expeditionChance:8, expeditionArtifacts:0.10 } },
+      { suffix:'s2', type:'minor',   name:'Survey Flags',   desc:'+8% chance for an Expedition in Maps & +8% Blast Radius.',      mod:{ expeditionChance:8, expeditionRadius:0.08 } },
+      { suffix:'not',type:'notable', name:'Kalguuran Survey',desc:'+6% Expedition chance, +15% Blast Radius & +15% Artifacts.',   mod:{ expeditionChance:6, expeditionRadius:0.15, expeditionArtifacts:0.15 } }
+    ]
+  },
+  {
+    id:'c_ex_sp2', league:'expedition', isSpawn:true, name:'Seismic Charge', zone:4, cx:1020, cy:-480, anchor:'hw_800_-480',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Heavy Powder',   desc:'+8% chance for an Expedition in Maps & +10% Expedition Pack.',  mod:{ expeditionChance:8, expeditionPack:0.10 } },
+      { suffix:'s1', type:'minor',   name:'Runic Awakening',desc:'+8% chance for an Expedition in Maps & +15% Expedition Pack.',  mod:{ expeditionChance:8, expeditionPack:0.15 } },
+      { suffix:'s2', type:'minor',   name:'Skull Markers',  desc:'+8% chance for an Expedition in Maps & +1 Runic Skull Marker.', mod:{ expeditionChance:8, expeditionRunicMarkers:1 } },
+      { suffix:'not',type:'notable', name:'Seismic Charge', desc:'+6% Expedition chance, +2 Runic Markers & +20% Expedition Pack.',mod:{ expeditionChance:6, expeditionRunicMarkers:2, expeditionPack:0.20 } }
+    ]
+  },
+  {
+    id:'c_ex_sp3', league:'expedition', isSpawn:true, name:'Second Dig Site', zone:6, cx:480, cy:-1440, anchor:'hw_400_-1240',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Ancient Relics', desc:'+8% chance for an Expedition in Maps & +15% Artifacts.',        mod:{ expeditionChance:8, expeditionArtifacts:0.15 } },
+      { suffix:'s1', type:'minor',   name:'Deep Trench',    desc:'+8% chance for an Expedition in Maps & +15% Expedition Pack.',  mod:{ expeditionChance:8, expeditionPack:0.15 } },
+      { suffix:'s2', type:'minor',   name:'Kalguur Charts', desc:'+8% chance for an Expedition in Maps & +15% Artifacts.',        mod:{ expeditionChance:8, expeditionArtifacts:0.15 } },
+      { suffix:'not',type:'notable', name:'Second Dig Site',desc:'+6% Expedition chance & +1 Extra Dig Site (if map has Expedition).',mod:{ expeditionChance:6, extraExpeditions:1 } }
+    ]
+  },
+  {
+    id:'c_ex_ek1', league:'expedition', isSpawn:false, name:'Shrewd Barter', zone:2, cx:1140, cy:-290, anchor:'hw_800_-290',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Sunken Coinage', desc:'+15% Exotic Coinage chance & +10% Artifacts.',                 mod:{ expeditionCoinage:0.15, expeditionArtifacts:0.10 } },
+      { suffix:'s1', type:'minor',   name:"Tujen's Ledger", desc:'+15% Exotic Coinage chance & +10% Expedition IIQ.',            mod:{ expeditionCoinage:0.15, expeditionIiq:0.10 } },
+      { suffix:'s2', type:'minor',   name:'Relic Appraisal',desc:'+15% Exotic Coinage chance & +10% Expedition IIR.',            mod:{ expeditionCoinage:0.15, expeditionIir:0.10 } },
+      { suffix:'not',type:'notable', name:'Shrewd Barter',  desc:'-15% Kalguuran Exchange Artifact costs & +2 Shop Slots.',       mod:{ expeditionDiscount:0.15, expeditionShopSlots:2 } }
+    ]
+  },
+  {
+    id:'c_ex_ek2', league:'expedition', isSpawn:false, name:'Runic Overcharge', zone:3, cx:-1140, cy:-670, anchor:'hw_-800_-670',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Runic Pillars',  desc:'+1 extra Remnant Pillar per Expedition site.',                  mod:{ expeditionRemnants:1 } },
+      { suffix:'s1', type:'minor',   name:'Marked Coffers', desc:'+1 Excavated Chest & +1 Runic Skull Marker per site.',          mod:{ expeditionChests:1, expeditionRunicMarkers:1 } },
+      { suffix:'s2', type:'minor',   name:"Tujen's Hoards", desc:'+35% Chest upgrade chance & +1 Chest loot roll.',               mod:{ expeditionChestTier:0.35, expeditionChestRolls:1 } },
+      { suffix:'s3', type:'minor',   name:'Nothing Ventured',desc:'+15% Expedition IIQ & +15% Expedition IIR.',                   mod:{ expeditionIiq:0.15, expeditionIir:0.15 } },
+      { suffix:'not',type:'notable', name:'Runic Overcharge',desc:'Remnant rewards are 50% stronger & +1 extra Runic Skull Marker.',mod:{ expeditionRemnantEffect:0.50, expeditionRunicMarkers:1 } }
+    ]
+  },
+  {
+    id:'c_ex_ek3', league:'expedition', isSpawn:false, name:"Olroth's Heir", zone:5, cx:-160, cy:-1440, anchor:'hw_-200_-1240',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Vorana Vanguard',desc:'+15% Expedition Pack Size & +15% Artifacts.',                   mod:{ expeditionPack:0.15, expeditionArtifacts:0.15 } },
+      { suffix:'s1', type:'minor',   name:'Uhtred Runes',   desc:'+15% Expedition IIR & +15% Artifacts.',                         mod:{ expeditionIir:0.15, expeditionArtifacts:0.15 } },
+      { suffix:'s2', type:'minor',   name:"Olroth's Awakening",desc:'Final blast summons Olroth, Origin of the Fall.',           mod:{ expeditionBoss:true } },
+      { suffix:'s3', type:'minor',   name:'Kalguur Hoard',  desc:'+20% Exotic Coinage chance & +15% Artifacts.',                  mod:{ expeditionCoinage:0.20, expeditionArtifacts:0.15 } },
+      { suffix:'not',type:'notable', name:"Olroth's Heir",  desc:'Runic markers spawn double Rares, +35% T0/T1 odds & +30% Artifacts.',mod:{ expeditionDoubleRunic:true, expeditionTierBoost:0.35, expeditionArtifacts:0.30 } }
+    ]
+  },
+
+  // === AFTERLIGHT (3 Spawn + 3 Spec across Zones 1-6) ===
+  {
+    id:'c_al_sp1', league:'afterlight', isSpawn:true, name:'Guiding Flame', zone:2, cx:600, cy:-290, anchor:'hw_600_-100',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Vigil Lantern',  desc:'+8% chance for Afterlight in Maps & +10% Wraith Density.',      mod:{ afterlightChance:8, afterlightDensity:0.10 } },
+      { suffix:'s1', type:'minor',   name:'Wraith Harvest', desc:'+8% chance for Afterlight in Maps & +10% Wraith Density.',      mod:{ afterlightChance:8, afterlightDensity:0.10 } },
+      { suffix:'s2', type:'minor',   name:'Silent Escort',  desc:'+8% chance for Afterlight in Maps & +10% Afterlight IIQ.',      mod:{ afterlightChance:8, afterlightIiq:0.10 } },
+      { suffix:'not',type:'notable', name:'Guiding Flame',  desc:'+6% Afterlight chance, +15% Wraith Density & +15% Afterlight IIQ.',mod:{ afterlightChance:6, afterlightDensity:0.15, afterlightIiq:0.15 } }
+    ]
+  },
+  {
+    id:'c_al_sp2', league:'afterlight', isSpawn:true, name:'Relentless Dirge', zone:3, cx:-600, cy:-670, anchor:'hw_-600_-480',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Lantern Oil',    desc:'+8% chance for Afterlight in Maps & +3s Vigil Timer.',          mod:{ afterlightChance:8, afterlightDur:3 } },
+      { suffix:'s1', type:'minor',   name:"Mourner's Pace", desc:'+8% chance for Afterlight in Maps & +15% Coffin Speed.',        mod:{ afterlightChance:8, afterlightSpeed:0.15 } },
+      { suffix:'s2', type:'minor',   name:'Vigil Cadence',  desc:'+8% chance for Afterlight in Maps & +2s Vigil Timer.',          mod:{ afterlightChance:8, afterlightDur:2 } },
+      { suffix:'not',type:'notable', name:'Relentless Dirge',desc:'+6% Afterlight chance, +25% Faster Wraith Surge & +15% IIQ.',   mod:{ afterlightChance:6, afterlightSurge:0.25, afterlightIiq:0.15 } }
+    ]
+  },
+  {
+    id:'c_al_sp3', league:'afterlight', isSpawn:true, name:'Twin Processions', zone:5, cx:-480, cy:-1440, anchor:'hw_-400_-1240',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Spectral Chime', desc:'+8% chance for Afterlight in Maps & +15% Wraith Density.',      mod:{ afterlightChance:8, afterlightDensity:0.15 } },
+      { suffix:'s1', type:'minor',   name:'Spectral Bounty',desc:'+8% chance for Afterlight in Maps & +20% Afterlight IIR.',      mod:{ afterlightChance:8, afterlightIir:0.20 } },
+      { suffix:'s2', type:'minor',   name:'Dusk Funeral',   desc:'+8% chance for Afterlight in Maps & +15% Afterlight IIR.',      mod:{ afterlightChance:8, afterlightIir:0.15 } },
+      { suffix:'not',type:'notable', name:'Twin Processions',desc:'+6% Afterlight chance & +1 Extra Procession (if map has Afterlight).',mod:{ afterlightChance:6, extraAfterlights:1 } }
+    ]
+  },
+  {
+    id:'c_al_ek1', league:'afterlight', isSpawn:false, name:'Noble Processions', zone:1, cx:-200, cy:-290, anchor:'hw_-200_-100',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Gilded Hearse',  desc:'+20% Noble Coffin chance & +15% Afterlight IIR.',               mod:{ afterlightNobleChance:0.20, afterlightIir:0.15 } },
+      { suffix:'s1', type:'minor',   name:'Vigil Anomalies',desc:'+1 Vigil Anomaly Rare & +25% Vigil Purge Bonus.',               mod:{ afterlightAnomalyBonus:1, afterlightPurgeBonus:0.25 } },
+      { suffix:'s2', type:'minor',   name:'Ghost Bride Veil',desc:'+20% Noble Coffin chance & +15% Afterlight IIR.',              mod:{ afterlightNobleChance:0.20, afterlightIir:0.15 } },
+      { suffix:'not',type:'notable', name:'Noble Processions',desc:'+35% Noble Coffin Chance (Ghost Bride, Veteran & Gilded Hearse).',mod:{ afterlightNobleChance:0.35, afterlightIir:0.20 } }
+    ]
+  },
+  {
+    id:'c_al_ek2', league:'afterlight', isSpawn:false, name:'Reliquary of Echoes', zone:4, cx:1140, cy:-670, anchor:'hw_800_-670',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Gilded Shroud',  desc:'+1 Afterlight Reliquary Roll & +15% Afterlight IIQ.',           mod:{ afterlightRolls:1, afterlightIiq:0.15 } },
+      { suffix:'s1', type:'minor',   name:'Deep Reliquary', desc:'+1 Afterlight Reliquary Roll & +15% Afterlight IIQ.',           mod:{ afterlightRolls:1, afterlightIiq:0.15 } },
+      { suffix:'s2', type:'minor',   name:'Golden Wraiths', desc:'+60% Golden Wraith Spawn Chance & +1 Golden Wraith Burst Roll.',mod:{ afterlightGoldenChance:0.60, afterlightGoldenRolls:1 } },
+      { suffix:'s3', type:'minor',   name:'Sunken Casket',  desc:'+15% Afterlight IIQ & +20% Afterlight IIR.',                    mod:{ afterlightIiq:0.15, afterlightIir:0.20 } },
+      { suffix:'not',type:'notable', name:'Reliquary of Echoes',desc:'+2 Afterlight Reliquary Rolls & upgrades Reliquary to high-tier gear.',mod:{ afterlightRolls:2, afterlightReliquaryUpgrade:true } }
+    ]
+  },
+  {
+    id:'c_al_ek3', league:'afterlight', isSpawn:false, name:'Call of the Old One', zone:6, cx:800, cy:-1440, anchor:'hw_800_-1240',
+    nodes:[
+      { suffix:'s0', type:'minor',   name:'Ancient Dirge',  desc:'+15% Afterlight T0/T1 Unique odds & +15% Afterlight IIR.',      mod:{ afterlightTierBoost:0.15, afterlightIir:0.15 } },
+      { suffix:'s1', type:'minor',   name:'Underworld Pact',desc:'+15% Afterlight T0/T1 Unique odds & +15% Afterlight IIQ.',      mod:{ afterlightTierBoost:0.15, afterlightIiq:0.15 } },
+      { suffix:'s2', type:'minor',   name:'True Vigil',     desc:'+25% True Form Boss chance & +15% Afterlight IIQ.',             mod:{ afterlightTrueForm:0.25, afterlightIiq:0.15 } },
+      { suffix:'s3', type:'minor',   name:'Old One Awakening',desc:'Finales summon Old One of the Underworld (+10% True Form).',   mod:{ afterlightBoss:true, afterlightTrueForm:0.10 } },
+      { suffix:'not',type:'notable', name:'Call of the Old One',desc:'Doubles Golden Wraith odds, +30% T0/T1 Odds & +25% IIQ/IIR.', mod:{ afterlightTierBoost:0.30, afterlightIiq:0.25, afterlightIir:0.25, afterlightDoubleGolden:true } }
+    ]
+  }
+];
+
+export function buildAtlasTree() {
+  const nodes = [];
+  const nodeMap = {};
+  const wheels = [];
+  const wheelEdges = new Set();
+  const cols = [-800, -400, 0, 400, 800];
+  const rows = [-100, -480, -860, -1240];
+  let travelIdx = 0;
+
+  const addNode = (spec) => {
+    const n = { links: [], ...spec };
+    nodes.push(n);
+    nodeMap[n.id] = n;
+    return n;
+  };
+  const linkNodes = (idA, idB, isWheelEdge = false) => {
+    const a = nodeMap[idA], b = nodeMap[idB];
+    if (!a || !b || a.id === b.id) return;
+    if (!a.links.includes(b.id)) a.links.push(b.id);
+    if (!b.links.includes(a.id)) b.links.push(a.id);
+    if (isWheelEdge) {
+      wheelEdges.add(a.id + '|' + b.id);
+      wheelEdges.add(b.id + '|' + a.id);
+    }
+  };
+  const makeTravelMod = (idx) => idx % 2 === 0
+    ? { name:'Item Quantity', desc:'+2% Increased Quantity of Items found in Maps.', mod:{ atlasIiq: 2 } }
+    : { name:'Item Rarity',   desc:'+2% Increased Rarity of Items found in Maps.',   mod:{ atlasIir: 2 } };
+
+  // 1) Root Origin + Entry Travel Node
+  addNode({ id:'atlas_origin', x:0, y:95, type:'origin', name:'Atlas Gateway', desc:'Starting point of the Atlas Passive Tree.', color:'#facc15', mod:{} });
+  const entryMeta = makeTravelMod(travelIdx++);
+  addNode({ id:'atlas_entry', x:0, y:0, type:'travel', name:entryMeta.name, desc:entryMeta.desc, color:'#94a3b8', mod:entryMeta.mod });
+
+  // 2) Highway Lattice Junctions (5 x 4 = 20)
+  rows.forEach(y => {
+    cols.forEach(x => {
+      const m = makeTravelMod(travelIdx++);
+      addNode({ id:`hw_${x}_${y}`, x, y, type:'travel', name:m.name, desc:m.desc, color:'#94a3b8', mod:m.mod });
+    });
+  });
+  linkNodes('atlas_origin', 'atlas_entry');
+  linkNodes('atlas_entry', 'hw_0_-100');
+
+  // 3) Horizontal & Vertical Midpoint Travel Nodes (16 + 15 = 31)
+  rows.forEach(y => {
+    for (let ci = 0; ci < cols.length - 1; ci++) {
+      const x1 = cols[ci], x2 = cols[ci + 1], mx = (x1 + x2) / 2;
+      const midId = `hw_${mx}_${y}`;
+      const m = makeTravelMod(travelIdx++);
+      addNode({ id:midId, x:mx, y, type:'travel', name:m.name, desc:m.desc, color:'#94a3b8', mod:m.mod });
+      linkNodes(`hw_${x1}_${y}`, midId);
+      linkNodes(midId, `hw_${x2}_${y}`);
+    }
+  });
+  cols.forEach(x => {
+    for (let ri = 0; ri < rows.length - 1; ri++) {
+      const y1 = rows[ri], y2 = rows[ri + 1], my = (y1 + y2) / 2;
+      const midId = `hw_${x}_${my}`;
+      const m = makeTravelMod(travelIdx++);
+      addNode({ id:midId, x, y:my, type:'travel', name:m.name, desc:m.desc, color:'#94a3b8', mod:m.mod });
+      linkNodes(`hw_${x}_${y1}`, midId);
+      linkNodes(midId, `hw_${x}_${y2}`);
+    }
+  });
+
+  // 4) 36 Spread-Out League Clusters (4-5 nodes each, symmetric circular wheels)
+  ATLAS_CLUSTERS.forEach(cl => {
+    const meta = ATLAS_LEAGUE_META[cl.league];
+    const anc = nodeMap[cl.anchor];
+    const angToAnchor = Math.atan2(anc.y - cl.cy, anc.x - cl.cx);
+    const wheelR = 52;
+    const isFive = cl.nodes.length === 5;
+    const specs = isFive
+      ? [
+          { off: 0,       rad: 52 },
+          { off: -1.10,   rad: 52 },
+          { off: -2.15,   rad: 52 },
+          { off: 1.57,    rad: 52 },
+          { off: Math.PI, rad: 52 }
+        ]
+      : [
+          { off: 0,          rad: 52 },
+          { off: -Math.PI/2, rad: 52 },
+          { off: Math.PI/2,  rad: 52 },
+          { off: Math.PI,    rad: 52 }
+        ];
+
+    const createdIds = cl.nodes.map((nd, idx) => {
+      const sp = specs[idx];
+      const ang = angToAnchor + sp.off;
+      const nid = `${cl.id}_${nd.suffix}`;
+      addNode({
+        id: nid,
+        x: Math.round(cl.cx + Math.cos(ang) * sp.rad),
+        y: Math.round(cl.cy + Math.sin(ang) * sp.rad),
+        type: nd.type === 'notable' ? 'notable' : 'minor',
+        clusterId: cl.id,
+        league: cl.league,
+        isSpawn: cl.isSpawn,
+        name: nd.name,
+        desc: nd.desc,
+        color: meta.color,
+        mod: nd.mod
+      });
+      return nid;
+    });
+
+    linkNodes(cl.anchor, createdIds[0]);
+    const arcs = isFive
+      ? [[createdIds[0], createdIds[1]], [createdIds[1], createdIds[2]], [createdIds[2], createdIds[4]], [createdIds[0], createdIds[3]], [createdIds[3], createdIds[4]]]
+      : [[createdIds[0], createdIds[1]], [createdIds[1], createdIds[3]], [createdIds[0], createdIds[2]], [createdIds[2], createdIds[3]]];
+    arcs.forEach(([aId, bId]) => linkNodes(aId, bId, true));
+    wheels.push({ id: cl.id, cx: cl.cx, cy: cl.cy, r: wheelR, league: cl.league, color: meta.color, icon: meta.icon, name: cl.name, isSpawn: cl.isSpawn, arcs });
+  });
+
+  return { nodes, nodeMap, wheels, wheelEdges };
+}
+
+export const _builtAtlas = buildAtlasTree();
+
+export const ATLAS_NODES = _builtAtlas.nodes;
+
+export const ATLAS_NODE_MAP = _builtAtlas.nodeMap;
+
+export const ATLAS_WHEELS = _builtAtlas.wheels;
+
+export const ATLAS_WHEEL_EDGES = _builtAtlas.wheelEdges;
+
+export const ATLAS_QUESTS = [
+  // White Maps (T1-T5): 10 Points
+  { id:'aq_t1', section:'tiers', title:'Tier 1 Atlas',  desc:'Complete 1 Tier 1+ Map (Slay Boss)',              minTier:1,  minRarity:'normal', target:1,  pts:2 },
+  { id:'aq_t2', section:'tiers', title:'Tier 2 Atlas',  desc:'Complete 1 Tier 2+ Map (Slay Boss)',              minTier:2,  minRarity:'normal', target:1,  pts:2 },
+  { id:'aq_t3', section:'tiers', title:'Tier 3 Atlas',  desc:'Complete 2 Tier 3+ Maps',                         minTier:3,  minRarity:'normal', target:2,  pts:2 },
+  { id:'aq_t4', section:'tiers', title:'Tier 4 Atlas',  desc:'Complete 2 Tier 4+ Maps',                         minTier:4,  minRarity:'normal', target:2,  pts:2 },
+  { id:'aq_t5', section:'tiers', title:'Tier 5 Atlas',  desc:'Complete 3 Tier 5+ Magic+ Maps',                  minTier:5,  minRarity:'magic',  target:3,  pts:2 },
+  // Yellow Maps (T6-T9): 8 Points
+  { id:'aq_t6', section:'tiers', title:'Tier 6 Atlas',  desc:'Complete 4 Tier 6+ Magic+ Maps',                  minTier:6,  minRarity:'magic',  target:4,  pts:2 },
+  { id:'aq_t7', section:'tiers', title:'Tier 7 Atlas',  desc:'Complete 5 Tier 7+ Magic+ Maps',                  minTier:7,  minRarity:'magic',  target:5,  pts:2 },
+  { id:'aq_t8', section:'tiers', title:'Tier 8 Atlas',  desc:'Complete 6 Tier 8+ Rare+ Maps',                   minTier:8,  minRarity:'rare',   target:6,  pts:2 },
+  { id:'aq_t9', section:'tiers', title:'Tier 9 Atlas',  desc:'Complete 8 Tier 9+ Rare+ Maps',                   minTier:9,  minRarity:'rare',   target:8,  pts:2 },
+  // Red Maps (T10-T16): 14 Points (10 maps per tier milestone)
+  { id:'aq_t10', section:'tiers', title:'Tier 10 Atlas', desc:'Complete 10 Tier 10+ Rare+ Maps',                minTier:10, minRarity:'rare',   target:10, pts:2 },
+  { id:'aq_t11', section:'tiers', title:'Tier 11 Atlas', desc:'Complete 10 Tier 11+ Rare+ Maps',                minTier:11, minRarity:'rare',   target:10, pts:2 },
+  { id:'aq_t12', section:'tiers', title:'Tier 12 Atlas', desc:'Complete 10 Tier 12+ Rare+ Maps',                minTier:12, minRarity:'rare',   target:10, pts:2 },
+  { id:'aq_t13', section:'tiers', title:'Tier 13 Atlas', desc:'Complete 10 Tier 13+ Rare+ Maps',                minTier:13, minRarity:'rare',   target:10, pts:2 },
+  { id:'aq_t14', section:'tiers', title:'Tier 14 Atlas', desc:'Complete 10 Tier 14+ Rare+ Maps',                minTier:14, minRarity:'rare',   target:10, pts:2 },
+  { id:'aq_t15', section:'tiers', title:'Tier 15 Atlas', desc:'Complete 10 Tier 15+ Rare+ Maps',                minTier:15, minRarity:'rare',   target:10, pts:2 },
+  { id:'aq_t16', section:'tiers', title:'Tier 16 Atlas', desc:'Complete 10 Tier 16 Rare+ Maps',                 minTier:16, minRarity:'rare',   target:10, pts:2 },
+  // Biome Conquest (5 Biomes x 3 Brackets = 20 Points)
+  { id:'aq_bw_crypt',   section:'biomes', title:'White Sunken Crypt',   desc:'Complete Sunken Crypt in T1+',                minTier:1,  minRarity:'normal', biomeId:'crypt',   target:1, pts:1 },
+  { id:'aq_bw_foundry', section:'biomes', title:'White Molten Foundry', desc:'Complete Molten Foundry in T1+',              minTier:1,  minRarity:'normal', biomeId:'foundry', target:1, pts:1 },
+  { id:'aq_bw_tundra',  section:'biomes', title:'White Frozen Tundra',  desc:'Complete Frozen Tundra in T1+',               minTier:1,  minRarity:'normal', biomeId:'tundra',  target:1, pts:1 },
+  { id:'aq_bw_marsh',   section:'biomes', title:'White Plague Marsh',   desc:'Complete Plague Marsh in T1+',                minTier:1,  minRarity:'normal', biomeId:'marsh',   target:1, pts:1 },
+  { id:'aq_bw_citadel', section:'biomes', title:'White Astral Citadel', desc:'Complete Astral Citadel in T1+',              minTier:1,  minRarity:'normal', biomeId:'citadel', target:1, pts:1 },
+  { id:'aq_by_crypt',   section:'biomes', title:'Yellow Sunken Crypt',   desc:'Complete Sunken Crypt in T6+ Rare+',         minTier:6,  minRarity:'rare',   biomeId:'crypt',   target:1, pts:1 },
+  { id:'aq_by_foundry', section:'biomes', title:'Yellow Molten Foundry', desc:'Complete Molten Foundry in T6+ Rare+',       minTier:6,  minRarity:'rare',   biomeId:'foundry', target:1, pts:1 },
+  { id:'aq_by_tundra',  section:'biomes', title:'Yellow Frozen Tundra',  desc:'Complete Frozen Tundra in T6+ Rare+',        minTier:6,  minRarity:'rare',   biomeId:'tundra',  target:1, pts:1 },
+  { id:'aq_by_marsh',   section:'biomes', title:'Yellow Plague Marsh',   desc:'Complete Plague Marsh in T6+ Rare+',         minTier:6,  minRarity:'rare',   biomeId:'marsh',   target:1, pts:1 },
+  { id:'aq_by_citadel', section:'biomes', title:'Yellow Astral Citadel', desc:'Complete Astral Citadel in T6+ Rare+',       minTier:6,  minRarity:'rare',   biomeId:'citadel', target:1, pts:1 },
+  { id:'aq_br_crypt',   section:'biomes', title:'Red Sunken Crypt',   desc:'Complete Sunken Crypt in T11+ Corrupted Rare',   minTier:11, minRarity:'rare', corrupted:true, biomeId:'crypt',   target:1, pts:2 },
+  { id:'aq_br_foundry', section:'biomes', title:'Red Molten Foundry', desc:'Complete Molten Foundry in T11+ Corrupted Rare', minTier:11, minRarity:'rare', corrupted:true, biomeId:'foundry', target:1, pts:2 },
+  { id:'aq_br_tundra',  section:'biomes', title:'Red Frozen Tundra',  desc:'Complete Frozen Tundra in T11+ Corrupted Rare',  minTier:11, minRarity:'rare', corrupted:true, biomeId:'tundra',  target:1, pts:2 },
+  { id:'aq_br_marsh',   section:'biomes', title:'Red Plague Marsh',   desc:'Complete Plague Marsh in T11+ Corrupted Rare',   minTier:11, minRarity:'rare', corrupted:true, biomeId:'marsh',   target:1, pts:2 },
+  { id:'aq_br_citadel', section:'biomes', title:'Red Astral Citadel', desc:'Complete Astral Citadel in T11+ Corrupted Rare', minTier:11, minRarity:'rare', corrupted:true, biomeId:'citadel', target:1, pts:2 },
+  // Endgame Atlas Mastery (8 Points)
+  { id:'aq_corr11', section:'endgame', title:'Vaal Cartographer I',  desc:'Complete 10 Corrupted Rare T11+ Maps',         minTier:11, minRarity:'rare', corrupted:true, target:10, pts:2 },
+  { id:'aq_corr14', section:'endgame', title:'Vaal Cartographer II', desc:'Complete 10 Corrupted Rare T14+ Maps',         minTier:14, minRarity:'rare', corrupted:true, target:10, pts:2 },
+  { id:'aq_pin16',  section:'endgame', title:'Pinnacle Conqueror',   desc:'Defeat all 5 Biome Bosses on Tier 16',         kind:'all_biomes_t16',                     target:5,  pts:2 },
+  { id:'aq_eth16',  section:'endgame', title:'Echoes Eternal',       desc:'Complete 25 Tier 16 Maps',                     minTier:16, minRarity:'normal',               target:25, pts:2 }
+];
+
+export const LEAGUE_QUESTS = { breach: [], abyss: [], ritual: [], legion: [], expedition: [], afterlight: [] };

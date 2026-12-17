@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>Zero-build Three.js isometric action RPG running right in your browser.</strong><br />
+  <strong>Vite + TypeScript + Three.js isometric action RPG running right in your browser.</strong><br />
   <a href="https://bslegend.github.io/atlas-of-echoes/">Play on GitHub Pages</a>
 </p>
 
@@ -30,4 +30,10 @@
 
 ## Run Locally
 
-Just open `index.html` in any modern browser (or serve the folder with any static file server). Saves persist automatically in `localStorage`.
+```bash
+npm install
+npm run dev      # Start Vite dev server
+npm run build    # Type-check (tsc) and bundle production dist/
+```
+
+Saves persist automatically in `localStorage`.

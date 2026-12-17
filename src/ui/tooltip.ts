@@ -1,0 +1,474 @@
+import { CURRENCIES } from '../data/currencies';
+
+import { DASH_SKILLS, SKILLS } from '../data/skills';
+
+import { ELEM_LIST, ELEM_META, STAT_META } from '../data/statsMeta';
+
+import { SUPPORT_GEMS } from '../data/supports';
+
+import { MAGES_LEGACIES, UNIQUE_FLAVOR, UNIQUE_TIERS, getMagebloodSummary } from '../data/uniques';
+
+import { getSkillSockets } from '../engine/combat';
+
+import { LOOT_TIERS, getItemIconHtml, isItemFractured, normalizeItem } from '../state/items';
+
+import { computeSkillDamageBreakdown, getPlayerStats } from '../state/stats';
+
+import { state } from '../state/store';
+
+import { getSellValue } from './modals/vendorModal';
+
+
+
+export function positionTooltip(e) {
+  const box = document.getElementById('itemTooltip');
+  if (!box || box.classList.contains('hidden')) return;
+  const pad = 14, vw = window.innerWidth || 1280, vh = window.innerHeight || 720;
+  const bw = box.offsetWidth || 300, bh = box.offsetHeight || 220;
+  let x = (e && typeof e.clientX === 'number' ? e.clientX : 200) + pad;
+  let y = (e && typeof e.clientY === 'number' ? e.clientY : 200) + pad;
+  if (x + bw + 8 > vw) x = Math.max(8, (e ? e.clientX : vw/2) - bw - pad);
+  if (y + bh + 8 > vh) y = Math.max(8, vh - bh - 10);
+  box.style.left = Math.round(x) + 'px';
+  box.style.top = Math.round(y) + 'px';
+}
+
+export function computeAffixTier(key, val, ilvl) {
+  const meta = STAT_META[key];
+  if (!meta) return 'T3';
+  const expected = Math.max(1, meta.base * (1 + Math.max(0, ilvl - 1) * 0.14));
+  const ratio = Math.abs(val) / expected;
+  if (ratio >= 1.28) return 'T1';
+  if (ratio >= 0.92) return 'T2';
+  if (ratio >= 0.60) return 'T3';
+  return 'T4';
+}
+
+export function renderMagebloodLegacyHtml(it) {
+  if (!it || it.fx !== 'mageblood') return '';
+  normalizeItem(it);
+  const mb = getMagebloodSummary(it);
+  const rows = mb.legacies.map((id, idx) => {
+    const leg = MAGES_LEGACIES[id];
+    if (!leg) return '';
+    const isDup = mb.counts[id] > 1;
+    const isFirst = mb.legacies.indexOf(id) === idx;
+    const note = isDup ? (isFirst ? `<span class="text-amber-300 font-bold">×${mb.counts[id]} SCALED</span>` : `<span class="text-slate-400">(Dup → +${mb.dupPct}% All)</span>`) : '';
+    return `<div class="flex items-center justify-between gap-1.5 text-[10.5px] ${!isFirst?'opacity-75':''}">
+      <span style="color:${leg.color}">${leg.icon} <b>${leg.name}:</b> ${leg.desc}</span>${note}
+    </div>`;
+  }).join('');
+  return `<div class="poe-divider"></div>
+    <div class="space-y-0.5 bg-amber-950/25 border border-amber-500/35 rounded p-1.5">
+      <div class="flex justify-between text-[9.5px] font-bold text-amber-300 uppercase">
+        <span>Mage's Legacies (4 Slots)</span>
+        <span>${mb.dupCount} Dup → ×${mb.effectMult.toFixed(2)} Effect</span>
+      </div>
+      ${rows}
+      <div class="text-[10px] text-amber-200 font-semibold pt-0.5">All Mage's Legacies have ${mb.dupPct}% increased effect per duplicate</div>
+    </div>`;
+}
+
+export function renderEternityModsHtml(it) {
+  if (!it || it.fx !== 'eternity') return '';
+  normalizeItem(it);
+  const caps = it.eternityCaps || { morale:160, nightmare:160, shadow:160, guard:160 };
+  const isCorr = !!it.corrupted;
+  const pct = isCorr ? 75 : 50;
+  const reignGain = isCorr ? 2 : 1;
+  return `<div class="poe-divider"></div>
+    <div class="space-y-0.5 bg-fuchsia-950/25 border border-fuchsia-500/40 rounded p-1.5 text-[10px]">
+      <div class="flex justify-between text-[9.5px] font-bold uppercase ${isCorr ? 'text-rose-300' : 'text-fuchsia-300'}">
+        <span>Wayfarer of Eternity (45s)</span>
+        <span>${isCorr ? 'CORRUPTED • ' : ''}${pct}% On Kill</span>
+      </div>
+      <div class="text-amber-200">• <b>Eternal Morale</b> (Max ${caps.morale}): +2% Dmg, +0.5% Atk/Cast Spd &amp; +0.2% CDR / stack</div>
+      <div class="text-purple-200">• <b>Eternal Nightmare</b> (Max ${caps.nightmare}): +0.15% Crit, +1% Crit Multi &amp; +0.5% DoT Multi / stack</div>
+      <div class="text-cyan-200">• <b>Eternal Shadow</b> (Max ${caps.shadow}): +0.5% AoE &amp; +0.6 Move Speed / stack</div>
+      <div class="text-emerald-200">• <b>Eternal Guard</b> (Max ${caps.guard}): +0.4% Armor, Evasion, ES, Max Life &amp; Max Mana / stack</div>
+      <div class="text-fuchsia-200 font-semibold">• <b>Eternal Reign</b> (50% Rare/Boss Kill → +${reignGain} stack, Max 10): +10% More Dmg &amp; +5% Size / stack</div>
+    </div>`;
+}
+
+export function getItemEffectiveStats(it) {
+  if (!it || it.bricked) return {};
+  const st = { ...(it.stats || {}) };
+  if (Array.isArray(it.implicits)) {
+    it.implicits.forEach(imp => {
+      if (imp && imp.stat && typeof imp.val === 'number') {
+        st[imp.stat] = (st[imp.stat] || 0) + imp.val;
+      }
+    });
+  }
+  return st;
+}
+
+export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
+  const { badgeLabel = null, compareTo = null, shopCost = null, hint = null } = opts;
+  const sellVal = getSellValue(it);
+  const entries = Object.entries(it.stats || {}).filter(([, v]) => v);
+  const baseKey = it.slot === 'weapon' ? 'dmg' : it.slot === 'offhand' ? 'es' : 'hp';
+
+  const implicitsHtml = (Array.isArray(it.implicits) && it.implicits.length)
+    ? (it.implicits.map(imp => {
+        const meta = STAT_META[imp.stat] || { label: imp.stat.toUpperCase(), unit: '' };
+        const sign = imp.val > 0 ? '+' : '';
+        const rangeTag = imp.min !== undefined && imp.max !== undefined && imp.min !== imp.max
+          ? `<span class="text-[9px] font-mono text-slate-400">(${imp.min}–${imp.max})</span>` : '';
+        return `<div class="flex items-center justify-between gap-2 text-red-300 font-semibold">
+          <span>${sign}${imp.val}${meta.unit} ${meta.label}</span>${rangeTag}
+        </div>`;
+      }).join('') + '<div class="poe-divider"></div>')
+    : '';
+
+  let affixRows = '';
+  if (it.rarity !== 'unique' && it.baseStat && Array.isArray(it.mods)) {
+    const bm = STAT_META[it.baseStat.stat] || { label: it.baseStat.stat.toUpperCase(), unit: '' };
+    const baseRow = `<div class="flex items-center justify-between gap-2 text-slate-100 font-semibold">
+      <span>${it.baseStat.val > 0 ? '+' : ''}${it.baseStat.val}${bm.unit} ${bm.label}</span>
+      <span class="text-[9px] font-mono px-1 rounded bg-black/70 border border-slate-700 text-slate-400">BASE</span>
+    </div>`;
+    const subRows = it.mods.map(m => {
+      const meta = STAT_META[m.stat] || { label: m.stat.toUpperCase(), unit: '', role: 'Mod' };
+      const sign = m.val > 0 ? '+' : '';
+      const isFrac = !!m.fractured;
+      const isDesecrated = !!m.desecrated;
+      const rowCls = isFrac ? 'text-amber-300 font-semibold' : isDesecrated ? 'text-emerald-300 font-semibold' : 'text-blue-200';
+      const tierTag = [
+        isFrac ? `<span class="text-[9px] font-mono px-1 rounded bg-amber-950/90 border border-amber-400/70 text-amber-300">Fractured</span>` : '',
+        isDesecrated ? `<span class="text-[9px] font-mono px-1 rounded bg-emerald-950/90 border border-emerald-500/60 text-emerald-300">Desecrated</span>` : '',
+        (!isFrac && !isDesecrated && (it.rarity === 'magic' || it.rarity === 'rare'))
+          ? `<span class="text-[9px] font-mono px-1 rounded bg-black/70 border border-slate-700 text-slate-400">${meta.role[0]}•${computeAffixTier(m.stat, m.val, it.ilvl || 1)}</span>`
+          : ''
+      ].filter(Boolean).join(' ');
+      return `<div class="flex items-center justify-between gap-2 ${rowCls}">
+        <span>${sign}${m.val}${meta.unit} ${meta.label}</span>${tierTag}
+      </div>`;
+    });
+    if (it.desecratedPending) {
+      const pIdx = Number.isInteger(it.desecratedPending.replacedIdx) ? Math.max(0, Math.min(it.desecratedPending.replacedIdx, subRows.length)) : subRows.length;
+      const repLbl = it.desecratedPending.replacedStat ? `Replaces +${it.desecratedPending.replacedVal}${STAT_META[it.desecratedPending.replacedStat]?.unit||''} ${STAT_META[it.desecratedPending.replacedStat]?.short||it.desecratedPending.replacedStat}` : 'Well of Souls Pending';
+      subRows.splice(pIdx, 0, `<div class="flex items-center justify-between gap-2 text-emerald-300/90 italic"><span>🦴 ${repLbl}</span><span class="text-[9px] font-mono px-1 rounded bg-emerald-950/90 border border-emerald-500/60 text-emerald-300">Unrevealed</span></div>`);
+    }
+    affixRows = baseRow + subRows.join('');
+  } else {
+    affixRows = entries.map(([k, v]) => {
+      const meta = STAT_META[k] || { label: k.toUpperCase(), unit: '', role: 'Mod' };
+      const sign = Number(v) > 0 ? '+' : '';
+      const isBase = (k === baseKey && entries.length > 1 && it.rarity !== 'unique');
+      const isDesecrated = Boolean(it.mods?.some(m => m && m.desecrated && m.stat === k) || (it.desecratedMod && it.desecratedMod.stat === k && it.mods && !it.mods.some(m => !m.desecrated && m.stat === k)));
+      const tierTag = isDesecrated
+        ? `<span class="text-[9px] font-mono px-1 rounded bg-emerald-950/90 border border-emerald-500/60 text-emerald-300">Desecrated</span>`
+        : (it.rarity === 'magic' || it.rarity === 'rare') && !isBase
+        ? `<span class="text-[9px] font-mono px-1 rounded bg-black/70 border border-slate-700 text-slate-400">${meta.role[0]}•${computeAffixTier(k, v, it.ilvl || 1)}</span>`
+        : '';
+      return `<div class="flex items-center justify-between gap-2 ${isBase ? 'text-slate-100 font-semibold' : isDesecrated ? 'text-emerald-300 font-semibold' : 'text-blue-200'}">
+        <span>${sign}${v}${meta.unit} ${meta.label}</span>${tierTag}
+      </div>`;
+    }).join('');
+  }
+  const pendingBanner = it.desecratedPending ? `<div class="text-[10px] font-bold text-emerald-300 bg-emerald-950/60 border border-emerald-500/40 rounded px-1.5 py-0.5 mt-1">🦴 Unrevealed Desecrated Modifier (Visit Well of Souls)</div>` : '';
+
+  let deltaHtml = '';
+  if (compareTo !== undefined && compareTo !== null) {
+    const effIt = getItemEffectiveStats(it);
+    const effCmp = getItemEffectiveStats(compareTo);
+    const allKeys = Array.from(new Set([...Object.keys(effIt), ...Object.keys(effCmp)]));
+    const diffs = allKeys.map(k => {
+      const a = effIt[k] || 0;
+      const b = effCmp[k] || 0;
+      return { k, d: a - b };
+    }).filter(x => x.d !== 0);
+    if (diffs.length) {
+      deltaHtml = `<div class="poe-divider"></div>
+        <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold mb-1">Stat Delta vs Equipped</div>
+        <div class="grid grid-cols-1 gap-0.5 font-mono text-[10.5px]">
+          ${diffs.map(({ k, d }) => {
+            const meta = STAT_META[k] || { short: k.toUpperCase(), unit: '' };
+            const better = meta.invertBetter ? d < 0 : d > 0;
+            const cls = better ? 'delta-up' : 'delta-down';
+            const arrow = better ? '▲' : '▼';
+            return `<div class="flex justify-between ${cls}"><span>${arrow} ${meta.short}</span><span>${d > 0 ? '+' : ''}${d}${meta.unit}</span></div>`;
+          }).join('')}
+        </div>`;
+    } else {
+      deltaHtml = `<div class="poe-divider"></div><div class="text-[10px] delta-same text-center">Identical stats to equipped</div>`;
+    }
+  } else if (opts.emptySlotCompare && !it.bricked) {
+    deltaHtml = `<div class="poe-divider"></div><div class="text-[10px] delta-up text-center font-semibold">▲ Slot Currently Empty (Pure Upgrade)</div>`;
+  }
+
+  const flavor = it.fx && UNIQUE_FLAVOR[it.fx] ? UNIQUE_FLAVOR[it.fx] : null;
+  const canAfford = shopCost ? (state.currencies[shopCost.cur] || 0) >= shopCost.amt : true;
+  const costHtml = shopCost
+    ? `<div class="flex justify-between items-center text-[10.5px] font-semibold ${canAfford ? 'text-amber-300' : 'text-rose-400'}">
+         <span>Buy Price</span><span>${shopCost.amt} ${CURRENCIES[shopCost.cur].icon} ${CURRENCIES[shopCost.cur].name}</span>
+       </div>` : '';
+
+  const ut = it.rarity === 'unique' ? UNIQUE_TIERS[it.utier ?? 2] : null;
+  const uTierBadge = ut ? `<span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider mb-1 utier-${ut.id}">${ut.label}</span>` : '';
+  const ltSpec = (it.rarity !== 'unique' && (it.lootTier || 1) >= 2) ? LOOT_TIERS[it.lootTier] : null;
+  const sTierBadge = ltSpec ? `<span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider mb-1 bg-black/80 border" style="color:${ltSpec.color};border-color:${ltSpec.color}88">SMART TIER ${ltSpec.id}</span>` : '';
+  const fracBadge = isItemFractured(it) ? `<span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider mb-1 ml-1 bg-amber-950/90 border border-amber-400/70 text-amber-300">✴️ FRACTURED</span>` : '';
+
+  return `<div class="poe-card poe-card-${it.rarity} ${it.utier===0?'poe-card-utier0':''}">
+    <div class="poe-hdr poe-hdr-${it.rarity} flex items-center gap-2.5 text-left">
+      ${getItemIconHtml(it, 'w-12 h-12')}
+      <div class="min-w-0 flex-1">
+        ${badgeLabel ? `<div class="text-[9px] font-bold tracking-widest uppercase text-amber-200/80 mb-0.5">${badgeLabel}</div>` : ''}
+        ${uTierBadge}${sTierBadge}${fracBadge}
+        <div class="font-arpg font-bold text-sm leading-tight truncate">${it.name}</div>
+        <div class="text-[10px] uppercase tracking-wider opacity-80 mt-0.5">${it.rarity} ${it.slot} • iLvl ${it.ilvl || 1}</div>
+      </div>
+    </div>
+    <div class="p-2.5 text-[11px] space-y-1">
+      ${implicitsHtml}
+      ${affixRows || '<div class="text-slate-500 italic">No explicit modifiers</div>'}
+      ${pendingBanner || ''}
+      ${it.fx === 'mageblood' ? renderMagebloodLegacyHtml(it) : ''}
+      ${it.fx === 'eternity' ? renderEternityModsHtml(it) : ''}
+      ${it.affix ? `<div class="poe-divider"></div><div class="text-orange-300 font-semibold text-[11px]">★ ${it.affix}</div>` : ''}
+      ${it.foreseeing ? `<div class="poe-divider"></div><div class="text-fuchsia-300 font-bold uppercase tracking-wider text-[10.5px]">🔮 Foreseeing</div>` : ''}
+      ${it.mirrored ? `<div class="poe-divider"></div><div class="text-sky-300 font-bold uppercase tracking-wider text-[10.5px]">🪞 Mirrored</div>` : ''}
+      ${it.corrupted ? `<div class="poe-divider"></div><div class="text-red-500 font-bold uppercase tracking-wider text-[10.5px]">Corrupted</div>${it.bricked ? `<div class="text-rose-400 font-semibold uppercase tracking-wider text-[10px]">Unusable</div>` : ''}` : ''}
+      ${flavor ? `<div class="poe-divider"></div><div class="poe-flavor">${flavor}</div>` : ''}
+      ${deltaHtml}
+      <div class="poe-divider"></div>
+      ${costHtml}
+      <div class="flex justify-between items-center text-[10px] text-slate-400">
+        <span>Vendor Value</span><span class="text-emerald-300 font-mono">${sellVal.label}</span>
+      </div>
+      ${hint ? `<div class="text-[9.5px] text-center text-cyan-300/90 pt-0.5">${hint}</div>` : ''}
+    </div>
+  </div>`;
+}
+
+export function showTooltip(e, it, opts: Record<string, any> = {}) {
+  if (!it) return;
+  const box = document.getElementById('itemTooltip');
+  const compare = opts.compare !== false;
+  let equippedItem = null;
+  let emptySlotCompare = false;
+  if (compare) {
+    let targetSlot = it.slot;
+    if (targetSlot === 'ring1' && state.equipped.ring1 && !state.equipped.ring2 && opts.hint === 'Click to Equip') targetSlot = 'ring2';
+    else if (targetSlot === 'ring2' && state.equipped.ring2 && !state.equipped.ring1 && opts.hint === 'Click to Equip') targetSlot = 'ring1';
+    equippedItem = state.equipped[targetSlot] || null;
+    if (!equippedItem) emptySlotCompare = true;
+  }
+
+  let html = renderItemCardHtml(it, {
+    badgeLabel: compare && equippedItem ? 'HOVERED ITEM' : null,
+    compareTo: equippedItem,
+    emptySlotCompare,
+    shopCost: opts.shopCost || null,
+    hint: opts.hint || null
+  });
+  if (compare && equippedItem) {
+    html += renderItemCardHtml(equippedItem, { badgeLabel: 'CURRENTLY EQUIPPED' });
+  }
+  box.innerHTML = html;
+  box.classList.remove('hidden');
+  positionTooltip(e);
+}
+
+export function computeSkillMetrics(skillId, customSupps = null) {
+  const sk = SKILLS[skillId];
+  if (!sk) return null;
+  const st = getPlayerStats();
+  const maxSock = getSkillSockets(skillId);
+  const supps = (customSupps || state.skillSupports[skillId] || []).slice(0, maxSock).filter(Boolean);
+  const rawLvl = state.unlockedSkills[skillId] || 1;
+  const skLvl = rawLvl + st.skillLvl;
+  const manaCost = Math.max(0, Math.round((sk.mana + st.manaCost) * (supps.includes('inspiration') ? 0.70 : 1)));
+  const effectiveCd = Math.max(0.05, (sk.cd / st.spdMult) * (supps.includes('echo') ? 0.75 : 1));
+  const castsPerSec = 1 / effectiveCd;
+
+  const bd = computeSkillDamageBreakdown(skillId, st, supps, skLvl, { forTooltip: true });
+  const baseDmg = bd.totalDmg;
+  const effectiveElem = bd.dominantElem;
+
+  const critChance = st.keystones.has('rt') ? 0 : Math.max(0, Math.min(98, st.crit + (supps.includes('crit') ? 6 : 0) + (supps.includes('inspiration') ? 3 : 0)));
+  const critMulti = st.keystones.has('eo') ? 100 : (st.critMulti + (supps.includes('crit') ? 30 : 0));
+  const expectedCritFactor = 1 + (critChance / 100) * ((critMulti / 100) - 1);
+  const dmgMin = Math.round(baseDmg * 0.9);
+  const dmgMax = Math.round(baseDmg * 1.1);
+  const avgHit = baseDmg * expectedCritFactor * (supps.includes('unleash') ? 1.65 : 1);
+
+  let projCount = 1;
+  if (sk.type === 'proj' || sk.type === 'spark' || sk.type === 'orb') {
+    projCount = (sk.proj || 1) + st.extraProj + (supps.includes('gmp') ? 2 : 0);
+    if (supps.includes('nova')) projCount = Math.max(8, projCount + 5);
+  }
+  const aoeMult = Math.max(0.45, 1 + st.aoe / 100 + (supps.includes('aoe') ? 0.35 : 0) - (supps.includes('conc') ? 0.28 : 0));
+  const aoeRadius = (sk.type === 'slam' || sk.type === 'aoe' || sk.type === 'nova' || sk.type === 'wall' || sk.type === 'flicker' || sk.type === 'god_hammer' || sk.type === 'consecrate' || sk.type === 'soul_scythe') ? Math.round((sk.type==='flicker' ? 78 : sk.range) * aoeMult) : 0;
+
+  const hasCoC = supps.includes('coc');
+  const cocSpellId = (state.cocTriggers && state.cocTriggers[skillId]) || 'ice_nova';
+  const cocSpell = SKILLS[cocSpellId] || SKILLS.ice_nova;
+  const cocIcd = 0.15 / st.cdrMult;
+  const cocIcdMs = Math.round(cocIcd * 1000);
+  const critsPerSec = castsPerSec * (critChance / 100) * (sk.type === 'proj' ? Math.min(2, projCount) : 1);
+  const cocProcsPerSec = hasCoC ? Math.min(1 / cocIcd, critsPerSec) : 0;
+  const cocLvl = (state.unlockedSkills[cocSpell.id] || 1) + st.skillLvl;
+  const cocBd = computeSkillDamageBreakdown(cocSpell.id, st, [], cocLvl, { forTooltip: true });
+  const cocSpellBase = cocBd ? cocBd.totalDmg : 5;
+  const cocSpellAvgHit = cocSpellBase * (1 + (st.crit / 100) * ((critMulti / 100) - 1));
+  const cocEstDps = cocProcsPerSec * cocSpellAvgHit;
+
+  const singleDps = avgHit * castsPerSec;
+  const totalDps = (sk.type === 'proj' ? singleDps * Math.min(projCount, 3) : singleDps) + cocEstDps;
+
+  const combos = [];
+  if ((bd.dmgMap.fire || 0) > 0 || supps.includes('fire')) combos.push('🔥 Ignites foes; Flame Wall grants +40% Fire to passing projectiles');
+  if ((bd.dmgMap.cold || 0) > 0 || (bd.dmgMap.phys || 0) > 0 || supps.includes('cold')) combos.push('❄️ Phys/Cold hits on Chilled foes trigger Shatter AoE');
+  if ((bd.dmgMap.light || 0) > 0 || supps.includes('light')) combos.push('⚡ Lightning/Crits on Shocked foes trigger Overload chain arcs');
+  if ((bd.dmgMap.chaos || 0) > 0 || (bd.dmgMap.fire || 0) > 0 || supps.includes('poison')) combos.push('☠️ Chaos/Fire hits on Poisoned foes trigger Plague Burst');
+
+  return {
+    sk, supps, rawLvl, skLvl, bonusLvl: st.skillLvl, manaCost, effectiveCd, castsPerSec,
+    dmgMin, dmgMax, avgHit, critChance, critMulti, projCount, aoeRadius, effectiveElem,
+    dmgMap: bd.dmgMap, shares: bd.shares, appliedConversions: bd.appliedConversions, brutalityBlocked: bd.brutalityBlocked,
+    hasCoC, cocSpell, cocIcdMs, cocProcsPerSec, cocSpellAvgHit, cocEstDps, singleDps, totalDps, combos
+  };
+}
+
+export function showSkillTooltip(e, sid) {
+  const m = computeSkillMetrics(sid);
+  if (!m) return;
+  const sk = m.sk;
+  const box = document.getElementById('itemTooltip');
+  const activeElems = ELEM_LIST.filter(k => (m.dmgMap?.[k] || 0) > 0.01).sort((a, b) => m.shares[b] - m.shares[a]);
+  const headerElemStr = activeElems.length
+    ? activeElems.map(k => `<span style="color:${ELEM_META[k].color}">${ELEM_META[k].icon} ${Math.round(m.shares[k])}%</span>`).join(' / ')
+    : `<span style="color:${ELEM_META[m.effectiveElem]?.color||'#fff'}">${m.effectiveElem}</span>`;
+  const barHtml = activeElems.length
+    ? `<div class="h-2 rounded overflow-hidden flex bg-black/70 border border-slate-700/80 my-1">${activeElems.map(k => `<div style="width:${m.shares[k].toFixed(2)}%;background:${ELEM_META[k].color}" title="${ELEM_META[k].name} ${Math.round(m.shares[k])}%"></div>`).join('')}</div>`
+    : '';
+  const elemRowsHtml = activeElems.map(k => {
+    const val = m.dmgMap[k] || 0;
+    const pct = m.shares[k] || 0;
+    const pctStr = pct > 0 && pct < 1 ? '<1%' : `${Math.round(pct)}%`;
+    return `<div class="flex items-center justify-between font-mono text-[10.5px]">
+      <span style="color:${ELEM_META[k].color}">${ELEM_META[k].icon} ${ELEM_META[k].name}</span>
+      <span class="text-slate-200">${Math.round(val*0.9)}–${Math.round(val*1.1)} <span class="font-bold" style="color:${ELEM_META[k].color}">(${pctStr})</span></span>
+    </div>`;
+  }).join('');
+  const convHtml = m.appliedConversions && m.appliedConversions.length
+    ? `<div class="text-[9.5px] text-amber-200/90 pt-0.5 border-t border-slate-800/80">🔄 Converted: ${m.appliedConversions.map(c => `${ELEM_META[c.from].icon}→${ELEM_META[c.to].icon} ${c.pct}%`).join(' • ')}</div>`
+    : '';
+  const brutalityWarnHtml = m.brutalityBlocked
+    ? `<div class="text-[10px] text-rose-400 font-semibold">⚠️ Brutality blocks all non-Physical damage!</div>`
+    : '';
+  const breakdownHtml = `<div class="bg-black/50 border border-slate-700/80 rounded px-2 py-1.5 space-y-0.5">
+    <div class="text-[10px] uppercase tracking-wider text-slate-300 font-semibold">Damage Type Breakdown</div>
+    ${barHtml}${elemRowsHtml || '<div class="text-[10px] text-slate-500 italic">0 Damage</div>'}${convHtml}${brutalityWarnHtml}
+  </div>`;
+  const suppLines = m.supps.map(gid => {
+    const g = SUPPORT_GEMS[gid];
+    return g ? `<div class="flex items-start justify-between gap-2 text-[10.5px]"><span class="font-bold" style="color:${g.color}">${g.short}: ${g.name}</span><span class="text-slate-300 text-right">${g.desc}</span></div>` : '';
+  }).join('');
+
+  box.innerHTML = `<div class="poe-card poe-card-skill" style="width:308px">
+    <div class="poe-hdr poe-hdr-skill">
+      <div class="font-arpg font-bold text-sm">${sk.icon} ${sk.name} <span class="text-xs font-mono text-amber-300">Lv.${m.skLvl}${m.bonusLvl>0?` (+${m.bonusLvl})`:''}</span></div>
+      <div class="text-[10px] uppercase tracking-wider text-cyan-200/80 mt-0.5">${sk.kind} • ${sk.type} • ${headerElemStr}</div>
+    </div>
+    <div class="p-2.5 text-[11px] space-y-1.5">
+      <div class="bg-black/60 border border-cyan-500/30 rounded px-2.5 py-1.5 flex justify-between items-center">
+        <span class="text-slate-300 font-semibold">Est. Effective DPS</span>
+        <span class="font-arpg font-bold text-base text-amber-300">${Math.round(m.totalDps).toLocaleString()}</span>
+      </div>
+      <div class="grid grid-cols-2 gap-x-3 gap-y-1 font-mono text-[10.5px]">
+        <div class="flex justify-between"><span class="text-slate-400">Hit Dmg:</span><span class="text-slate-100">${m.dmgMin}–${m.dmgMax}</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Avg Hit:</span><span class="text-amber-200">${Math.round(m.avgHit)}</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Crit:</span><span class="text-yellow-300">${m.critChance.toFixed(0)}% ×${(m.critMulti/100).toFixed(2)}</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Rate:</span><span class="text-cyan-200">${m.castsPerSec.toFixed(2)}/s</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Cooldown:</span><span class="text-slate-200">${m.effectiveCd.toFixed(2)}s</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Mana:</span><span class="text-blue-300">${m.manaCost}</span></div>
+        ${sk.type==='proj' ? `<div class="flex justify-between"><span class="text-slate-400">Projectiles:</span><span class="text-emerald-300">${m.projCount}</span></div>` : ''}
+        ${m.aoeRadius>0 ? `<div class="flex justify-between"><span class="text-slate-400">AoE Radius:</span><span class="text-amber-300">${m.aoeRadius}px</span></div>` : ''}
+      </div>
+      ${breakdownHtml}
+      ${suppLines ? `<div class="poe-divider"></div><div class="text-[10px] uppercase text-cyan-300 font-semibold">Linked Supports (${m.supps.length}/${getSkillSockets(sid)})</div><div class="space-y-0.5">${suppLines}</div>` : ''}
+      ${m.hasCoC ? `<div class="p-1.5 rounded bg-rose-950/45 border border-rose-500/50 text-[10.5px] space-y-0.5">
+        <div class="font-bold text-rose-300">⚡ Cast on Crit → ${m.cocSpell.icon} ${m.cocSpell.name}</div>
+        <div class="flex justify-between text-slate-300 font-mono"><span>ICD: ${m.cocIcdMs}ms</span><span>Est: ${m.cocProcsPerSec.toFixed(1)}/s (+${Math.round(m.cocEstDps)} DPS)</span></div>
+      </div>` : ''}
+      <div class="poe-divider"></div>
+      <div class="text-[10px] text-slate-300">${sk.desc}</div>
+      ${m.combos.length ? `<div class="text-[10px] text-amber-200/90 space-y-0.5">${m.combos.slice(0,2).map(c=>`<div>${c}</div>`).join('')}</div>` : ''}
+      <div class="text-[9.5px] text-center text-cyan-300/80 pt-0.5">Right-click hotbar slot to toggle Auto-Cast</div>
+    </div>
+  </div>`;
+  box.classList.remove('hidden');
+  positionTooltip(e);
+}
+
+export function showSupportTooltip(e, suppId, linkedSkillId = null) {
+  const g = SUPPORT_GEMS[suppId];
+  if (!g) return;
+  const box = document.getElementById('itemTooltip');
+  let linkHtml = '';
+  if (linkedSkillId && SKILLS[linkedSkillId]) {
+    const withGem = computeSkillMetrics(linkedSkillId);
+    const withoutSupps = (state.skillSupports[linkedSkillId] || []).filter(x => x && x !== suppId);
+    const withoutGem = computeSkillMetrics(linkedSkillId, withoutSupps);
+    const dpsDelta = Math.round(withGem.totalDps - withoutGem.totalDps);
+    linkHtml = `<div class="poe-divider"></div>
+      <div class="text-[10px] uppercase text-slate-400 font-semibold">Interaction with ${SKILLS[linkedSkillId].name}</div>
+      <div class="flex justify-between font-mono text-[10.5px] ${dpsDelta>=0?'delta-up':'delta-down'}">
+        <span>DPS Impact:</span><span>${dpsDelta>=0?'▲ +':'▼ '}${dpsDelta} DPS</span>
+      </div>
+      ${suppId==='coc' ? `<div class="text-[10px] text-rose-300">Live ICD: ${withGem.cocIcdMs}ms • Trigger: ${withGem.cocSpell.name}</div>` : ''}`;
+  }
+  box.innerHTML = `<div class="poe-card poe-card-support">
+    <div class="poe-hdr poe-hdr-support">
+      <div class="font-arpg font-bold text-sm" style="color:${g.color}">${g.short} • ${g.name}</div>
+      <div class="text-[10px] uppercase tracking-wider text-rose-200/80 mt-0.5">Support Gem • 0 Mana Multiplier</div>
+    </div>
+    <div class="p-2.5 text-[11px] space-y-1">
+      <div class="text-slate-100 font-medium">${g.desc}</div>
+      <div class="text-[10px] text-slate-400">Socket into any of the 3 Support slots on a hotbar skill in [K] Skills.</div>
+      ${linkHtml}
+    </div>
+  </div>`;
+  box.classList.remove('hidden');
+  positionTooltip(e);
+}
+
+export function showDashTooltip(e, dashId) {
+  const d = DASH_SKILLS[dashId] || DASH_SKILLS.flame_dash;
+  const st = getPlayerStats();
+  const rawLvl = (state.dashLevels && state.dashLevels[d.id]) || 1;
+  const effLvl = rawLvl + (st.skillLvl || 0);
+  const cdFactor = 1 + (effLvl - 1) * 0.09;
+  const dmgPct = Math.round((1 + (effLvl - 1) * 0.16) * 100);
+  const liveCd = Math.max(0.28, (d.cd / cdFactor) / st.cdrMult).toFixed(2);
+  const liveRange = Math.round(d.range);
+  const extra = {
+    flame_dash: 'Leaves a burning Flame Wall trail at destination.',
+    leap_slam:  `Slams down for ${Math.round(130*dmgPct/100)}% Physical AoE damage on arrival.`,
+    blink_arrow:`Fires 6 piercing Physical arrows (${dmgPct}% scale) on arrival.`,
+    flicker:    `Snaps to nearest enemy & strikes for ${Math.round(130*dmgPct/100)}% Physical AoE.`,
+    phase_dash: 'Ultra-low cooldown phase step through danger.'
+  }[d.id] || '';
+  const box = document.getElementById('itemTooltip');
+  box.innerHTML = `<div class="poe-card poe-card-skill">
+    <div class="poe-hdr poe-hdr-skill">
+      <div class="font-arpg font-bold text-sm">${d.icon} ${d.name} <span class="text-xs font-mono text-amber-300">Lv.${rawLvl}${st.skillLvl>0?` (+${st.skillLvl})`:''}</span></div>
+      <div class="text-[10px] uppercase tracking-wider text-cyan-200/80 mt-0.5">Movement Skill • SPACE</div>
+    </div>
+    <div class="p-2.5 text-[11px] space-y-1">
+      <div class="flex justify-between font-mono text-[10.5px]"><span class="text-slate-400">Cooldown:</span><span class="text-cyan-200">${liveCd}s (Base ${d.cd}s)</span></div>
+      <div class="flex justify-between font-mono text-[10.5px]"><span class="text-slate-400">Dash Range:</span><span class="text-amber-200">${liveRange}px</span></div>
+      <div class="flex justify-between font-mono text-[10.5px]"><span class="text-slate-400">Power Scale:</span><span class="text-emerald-300">${dmgPct}%</span></div>
+      <div class="poe-divider"></div>
+      <div class="text-slate-200">${extra}</div>
+    </div>
+  </div>`;
+  box.classList.remove('hidden');
+  positionTooltip(e);
+}
+
+export function hideTooltip() { document.getElementById('itemTooltip').classList.add('hidden'); }

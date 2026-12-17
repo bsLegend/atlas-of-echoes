@@ -1,0 +1,401 @@
+import { ATLAS_BASE_SPAWN_CHANCE } from '../data/atlasTree';
+
+import { HIDEOUT_TILES, MAP_TILES, TILE_SIZE } from '../data/constants';
+
+import { computeMapTotals } from '../data/mapMods';
+
+import { RARE_MODS, RARE_PREFIX, RARE_SUFFIX, RARE_TITLE } from '../data/rareMods';
+
+import { createAfterlightProcession } from './leagues/afterlight';
+
+import { createExpeditionSite } from './leagues/expedition';
+
+import { getLeagueBonuses } from './leagues/shared';
+
+import { Engine3D } from '../render/engine3d';
+
+import { getPlayerStats, resetPlayerTempBuffs } from '../state/stats';
+
+import { runtime, state } from '../state/store';
+
+import { resetDummyDps, updateBarsHUD, updateHUD } from '../ui/hud';
+
+
+
+export function enterHideout() {
+  runtime.mode = 'hideout';
+  runtime.mapW = HIDEOUT_TILES; runtime.mapH = HIDEOUT_TILES;
+  runtime.grid = new Uint8Array(HIDEOUT_TILES*HIDEOUT_TILES);
+  runtime.explored = new Uint8Array(HIDEOUT_TILES*HIDEOUT_TILES).fill(1);
+  runtime.chunks.clear();
+  runtime.enemies = []; runtime.projectiles = []; runtime.enemyProjs = [];
+  runtime.hazards = []; runtime.effects = []; runtime.particles = [];
+  runtime.groundLoot = []; runtime.props = []; runtime.portalPos = null; runtime.targetEnemy = null;
+
+  for (let y=2; y<HIDEOUT_TILES-2; y++)
+    for (let x=2; x<HIDEOUT_TILES-2; x++) runtime.grid[y*HIDEOUT_TILES+x] = 1;
+
+  const cx = Math.floor(HIDEOUT_TILES/2)*TILE_SIZE + 32, cy = Math.floor(HIDEOUT_TILES/2)*TILE_SIZE + 32;
+  runtime.props.push(
+    { type:'map_device',    x:cx,     y:cy-115, label:'Map Device [M]' },
+    { type:'vendor',        x:cx-220, y:cy-25,  label:'Vendor Shop [V]' },
+    { type:'well_of_souls',   x:cx-220, y:cy+120, label:'Well of Souls [Desecrate]' },
+    { type:'expedition_camp', x:cx+220, y:cy+120, label:'Kalguuran Camp [X]' },
+    { type:'dummy',           x:cx+220, y:cy-25,  label:'Target Dummy', hitShake:0 },
+    { type:'brazier',    x:cx-125, y:cy-155, seed:11, color:'#f59e0b' },
+    { type:'brazier',    x:cx+125, y:cy-155, seed:23, color:'#f59e0b' },
+    { type:'brazier',    x:cx-285, y:cy+85,  seed:37, color:'#f59e0b' },
+    { type:'brazier',    x:cx+285, y:cy+85,  seed:51, color:'#f59e0b' }
+  );
+  resetPlayerTempBuffs();
+  resetDummyDps();
+  const st = getPlayerStats();
+  runtime.player.x = cx; runtime.player.y = cy + 65;
+  runtime.player.hp = runtime.player.maxHp = st.maxHp;
+  runtime.player.es = runtime.player.maxEs = st.maxEs;
+  runtime.player.mp = runtime.player.maxMp = st.effectiveMaxMp;
+  runtime.player.flasks = { hp:5, mp:5 };
+
+  document.getElementById('zoneTitle').textContent = 'Sanctuary Hideout';
+  document.getElementById('zoneSub').textContent = `Endgame Hub • Player Lv. ${state.level}`;
+  document.getElementById('btnPortal').classList.add('hidden');
+  document.getElementById('activeMapModsPanel').classList.add('hidden');
+  document.getElementById('targetBarWrap').classList.add('hidden');
+  const lpill = document.getElementById('leagueHudPill');
+  if (lpill) lpill.classList.add('hidden');
+  runtime.leagues = { breaches:[], abysses:[], rituals:[], legions:[], expeditions:[], afterlights:[] };
+  runtime.ritual = { tribute:0, completed:0, activeAltarId:null, offerings:[], rerolls:0, freeRerolls:0 };
+  runtime.inAbyssDepths = false;
+  runtime.savedParentMap = null;
+  runtime.depthsState = null;
+  runtime.mapCorrupted = false;
+  runtime.mapVaalImplicit = null;
+  runtime.mapRarity = 'normal';
+  runtime.mapCompleted = false;
+  runtime.damageLog = [];
+  if (typeof Engine3D !== 'undefined' && Engine3D.active) Engine3D.rebuildLevel();
+  updateHUD();
+  updateBarsHUD();
+}
+
+export function computeMobBaseHp(mlvl, hpMult = 1) {
+  const m = Math.max(1, Number(mlvl) || 1);
+  // Piecewise-linear monster HP scaling (no exponential blowup at high mlvl)
+  let hp = 60;
+  hp += Math.min(m - 1, 9) * 85;                         // mlvl  1..10:    60 -> 825     (+85/lvl)
+  if (m > 10) hp += Math.min(m - 10, 15) * 450;          // mlvl 10..25:   825 -> 7,575   (+450/lvl)
+  if (m > 25) hp += Math.min(m - 25, 15) * 2400;         // mlvl 25..40:  7.6K -> 43.6K   (+2,400/lvl)
+  if (m > 40) hp += Math.min(m - 40, 15) * 10000;        // mlvl 40..55: 43.6K -> 193.6K  (+10,000/lvl)
+  if (m > 55) hp += Math.min(m - 55, 15) * 26000;        // mlvl 55..70:  194K -> 583.6K  (+26,000/lvl)
+  if (m > 70) hp += (m - 70) * 48000;                    // mlvl 70+:     +48,000/lvl linearly
+  return hp * hpMult;
+}
+
+export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> = {}) {
+  resetDummyDps();
+  runtime.inAbyssDepths = false;
+  runtime.savedParentMap = null;
+  runtime.depthsState = null;
+  runtime.mode = 'map';
+  runtime.biome = biome;
+  runtime.mapTier = tier;
+  runtime.monsterLevel = state.level + (tier - 1) * 2;
+  runtime.mapMods = mods;
+  runtime.mapCorrupted = !!opts.corrupted;
+  runtime.mapVaalImplicit = opts.vaalImplicit || null;
+  runtime.mapRarity = opts.rarity || (mods.length >= 3 ? 'rare' : mods.length >= 1 ? 'magic' : 'normal');
+  runtime.mapCompleted = false;
+  runtime.mapTime = 0;
+  runtime.damageLog = [];
+  runtime.mapStats = computeMapTotals(mods, runtime.mapVaalImplicit);
+  const ms = runtime.mapStats;
+
+  runtime.mapW = MAP_TILES; runtime.mapH = MAP_TILES;
+  runtime.grid = new Uint8Array(MAP_TILES*MAP_TILES);
+  runtime.explored = new Uint8Array(MAP_TILES*MAP_TILES);
+  runtime.chunks.clear();
+  runtime.enemies = []; runtime.projectiles = []; runtime.enemyProjs = [];
+  runtime.hazards = []; runtime.effects = []; runtime.particles = [];
+  runtime.groundLoot = []; runtime.props = []; runtime.portalPos = null; runtime.targetEnemy = null;
+
+  const rooms = [];
+  for (let i=0; i<34; i++) {
+    const rw = 8 + Math.floor(Math.random()*11), rh = 8 + Math.floor(Math.random()*11);
+    const rx = 3 + Math.floor(Math.random()*(MAP_TILES - rw - 6)), ry = 3 + Math.floor(Math.random()*(MAP_TILES - rh - 6));
+    rooms.push({ x:rx, y:ry, w:rw, h:rh, cx:Math.floor(rx+rw/2), cy:Math.floor(ry+rh/2) });
+    for (let y=ry; y<ry+rh; y++) for (let x=rx; x<rx+rw; x++) runtime.grid[y*MAP_TILES+x] = 1;
+  }
+  for (let i=1; i<rooms.length; i++) {
+    const a = rooms[i-1], b = rooms[i]; let x=a.cx, y=a.cy;
+    while (x !== b.cx) { for (let dy=-1; dy<=2; dy++) runtime.grid[Math.max(2,Math.min(MAP_TILES-3,y+dy))*MAP_TILES+x]=1; x+=Math.sign(b.cx-x); }
+    while (y !== b.cy) { for (let dx=-1; dx<=2; dx++) runtime.grid[y*MAP_TILES+Math.max(2,Math.min(MAP_TILES-3,x+dx))]=1; y+=Math.sign(b.cy-y); }
+  }
+
+  const startRoom = rooms[0];
+  runtime.player.x = startRoom.cx*TILE_SIZE + 32; runtime.player.y = startRoom.cy*TILE_SIZE + 32;
+  runtime.portalPos = { x: runtime.player.x, y: runtime.player.y - 68 };
+
+  let bossRoom = rooms[rooms.length-1], maxDist = 0;
+  rooms.forEach(r => { const d = Math.hypot(r.cx-startRoom.cx, r.cy-startRoom.cy); if (d > maxDist) { maxDist = d; bossRoom = r; } });
+
+  const mlvl = runtime.monsterLevel;
+  const packMult = 1 + (tier-1)*0.05 + ms.pack/100;
+  const hpMult = 1 + ms.hp/100;
+  const dmgMult = 1 + ms.dmg/100;
+  const spdMult = 1 + ms.turbo/100;
+
+  const baseHp = computeMobBaseHp(mlvl, hpMult);
+  const baseDmg = (11 + (mlvl-1)*4.2) * Math.pow(1.06, mlvl-1) * dmgMult;
+  const targetMobs = Math.min(850, Math.round(450 * packMult));
+  let spawned = 0;
+
+  const spawnMob = (ex, ey, mobType, rarity) => {
+    const isRare = rarity === 'rare';
+    const rMods = [];
+    if (isRare) {
+      const pool = [...RARE_MODS].sort(()=>Math.random()-0.5);
+      const cnt = 2 + Math.floor(Math.random()*3); // 2 to 4 mods
+      for (let m=0; m<cnt; m++) rMods.push(pool[m]);
+    }
+    const hasMod = id => rMods.some(m => m.id === id);
+    let hp = baseHp * (isRare ? 4.4 : rarity==='magic' ? 2.1 : 1.1) * (hasMod('extra_life') ? 1.65 : 1) * (hasMod('gargantuan') ? 1.55 : 1);
+    const hasMagma = hasMod('magma_barrier');
+    let es = (hasMod('arcane_es') ? hp * 0.45 : 0) + (hasMagma ? hp * 0.35 : 0);
+    let spd = (95 + Math.random()*35) * spdMult * (hasMod('hasted') ? 1.35 : 1) * (hasMod('overcharged') ? 1.18 : 1);
+    const mobR = isRare ? (hasMod('gargantuan') ? 29 : 22) : 15;
+    const mobDmg = baseDmg * (isRare ? 1.45 : 1) * (hasMod('gargantuan') ? 1.25 : 1) * (hasMod('overcharged') ? 1.25 : 1) * (hasMod('siphons_flask') ? 1.18 : 1);
+    const name = isRare
+      ? `${RARE_PREFIX[Math.floor(Math.random()*RARE_PREFIX.length)]}${RARE_SUFFIX[Math.floor(Math.random()*RARE_SUFFIX.length)]} ${RARE_TITLE[Math.floor(Math.random()*RARE_TITLE.length)]}`
+      : `${rarity==='magic'?'Arcane ':''}${mobType.charAt(0).toUpperCase()+mobType.slice(1)}`;
+    runtime.enemies.push({
+      id: spawned++, type: mobType, name, rarity, isBoss:false, ranged: (mobType==='archer'||mobType==='cultist'||mobType==='weaver'),
+      x: ex, y: ey, r: mobR, hp, maxHp: hp, es, maxEs: es,
+      dmg: mobDmg, speed: spd, atkCd: Math.random()*0.8,
+      mods: rMods, magmaBarrierActive: hasMagma, soulStacks: 0, modTimer: 2.5,
+      burn:0, chill:0, shock:0, poison:0, bleed:0, hitFlash:0
+    });
+  };
+
+  for (let i=1; i<rooms.length && spawned < targetMobs; i++) {
+    const r = rooms[i];
+    const packs = 2 + Math.floor(Math.random()*3);
+    for (let p=0; p<packs && spawned < targetMobs; p++) {
+      const px = (r.x+1+Math.random()*(r.w-2))*TILE_SIZE, py = (r.y+1+Math.random()*(r.h-2))*TILE_SIZE;
+      const packSize = Math.round((6 + Math.random()*7) * Math.min(1.6, packMult));
+      const mobType = biome.mobs[Math.floor(Math.random()*biome.mobs.length)];
+      const isRarePack = Math.random() < 0.24;
+      for (let k=0; k<packSize && spawned < targetMobs; k++) {
+        const ang = Math.random()*Math.PI*2, rad = Math.random()*95;
+        const ex = px + Math.cos(ang)*rad, ey = py + Math.sin(ang)*rad;
+        if (!isWalkable(ex, ey)) continue;
+        spawnMob(ex, ey, mobType, (k===0 && isRarePack) ? 'rare' : (Math.random()<0.16 ? 'magic' : 'normal'));
+      }
+    }
+    // Burning / Chilled Ground Hazards from Map Modifiers
+    if (ms.ground && Math.random() < 0.75) {
+      runtime.hazards.push({ type: ms.ground, x: r.cx*TILE_SIZE, y: r.cy*TILE_SIZE, r: 95 + Math.random()*55 });
+    }
+    if (i % 5 === 0) runtime.props.push({ type:'chest', x:(r.cx+1)*TILE_SIZE, y:(r.cy+1)*TILE_SIZE, opened:false });
+    if (i % 7 === 0) runtime.props.push({ type:'shrine', x:r.cx*TILE_SIZE, y:r.cy*TILE_SIZE, used:false });
+    if (i % 2 === 0 && runtime.props.length < 48) {
+      const bx = (r.x + (i % 4 === 0 ? 1 : r.w - 2)) * TILE_SIZE + 32;
+      const by = (r.y + 1) * TILE_SIZE + 32;
+      if (isWalkable(bx, by)) runtime.props.push({ type:'brazier', x:bx, y:by, seed:i*17+3, color:biome.accent });
+    }
+  }
+
+  // Extra Rares Map Modifier (+5 Additional Rare Packs)
+  for (let er=0; er<ms.extraRares; er++) {
+    const r = rooms[1 + Math.floor(Math.random()*(rooms.length-1))];
+    const mobType = biome.mobs[Math.floor(Math.random()*biome.mobs.length)];
+    spawnMob(r.cx*TILE_SIZE, r.cy*TILE_SIZE, mobType, 'rare');
+    for (let m=0; m<4; m++) spawnMob(r.cx*TILE_SIZE+(Math.random()-0.5)*70, r.cy*TILE_SIZE+(Math.random()-0.5)*70, mobType, 'magic');
+  }
+
+  // Spawn Map Boss (or TWO Bosses if Twinned!)
+  const bossCount = ms.twinned ? 2 : 1;
+  for (let b=0; b<bossCount; b++) {
+    const bossHp = baseHp * 28;
+    runtime.enemies.push({
+      id: 99990 + b, type: 'boss', biomeId: biome.id, name: b===1 ? `${biome.boss} (Twin)` : biome.boss,
+      rarity:'boss', isBoss:true, ranged:true,
+      x: bossRoom.cx*TILE_SIZE + 32 + (b===1?70:0), y: bossRoom.cy*TILE_SIZE + 32,
+      r: 38, hp: bossHp, maxHp: bossHp, es: bossHp*0.2, maxEs: bossHp*0.2,
+      dmg: baseDmg * 2.2, speed: 120 * spdMult, atkCd: 1.4, specialCd: 3.6 + b*1.2,
+      mods: [{ id:'boss_mod', name:'Map Boss', color:'#f59e0b' }],
+      burn:0, chill:0, shock:0, poison:0, bleed:0, hitFlash:0
+    });
+  }
+  runtime.totalMapMobs = runtime.enemies.length;
+
+  // Spawn PoE2 League Mechanics: Breach, Abyss, Ritual, Legion
+  const lb = getLeagueBonuses();
+  runtime.mapBlessedPets = []; // Standard Drop Pets are always active passively without map popup
+  runtime.leagues = { breaches:[], abysses:[], rituals:[], legions:[], expeditions:[], afterlights:[] };
+  runtime.ritual = { tribute:0, completed:0, activeAltarId:null, offerings:[], rerolls:0, freeRerolls:lb.ritualFreeRerolls, blessedPets:[] };
+
+  const roomPool = rooms.slice(1).filter(r => r !== bossRoom).sort(() => Math.random() - 0.5);
+  let rCursor = 0;
+  const takeRoom = () => roomPool[rCursor++ % Math.max(1, roomPool.length)] || rooms[1] || startRoom;
+  const rollMechanicCount = (bonusChancePct, extraIfPresent, baseCountWhenPresent = 1) => {
+    const chance = Math.max(0, Math.min(100, ATLAS_BASE_SPAWN_CHANCE + (bonusChancePct || 0)));
+    if ((Math.random() * 100) >= chance) return 0;
+    return baseCountWhenPresent + Math.max(0, Math.round(extraIfPresent || 0));
+  };
+
+  const breachCount = rollMechanicCount(lb.breachChance, lb.extraBreaches, 1);
+  for (let i = 0; i < breachCount; i++) {
+    const rm = takeRoom();
+    const bx = rm.cx * TILE_SIZE + 32, by = rm.cy * TILE_SIZE + 32;
+    if (isWalkable(bx, by)) {
+      const baseBreachDur = Math.min(15, 11 + (lb.breachDur || 0));
+      runtime.leagues.breaches.push({
+        id: i + 1, x: bx, y: by, state: 'closed',
+        radius: 26, maxR: Math.round(410 * (1 + lb.breachRadius)),
+        timer: baseBreachDur, maxTimer: baseBreachDur, elapsed: 0,
+        spawnCd: 0.4, kills: 0, bossSpawned: false, hands: [], blessedPets: [], dropMult: 1
+      });
+    }
+  }
+
+  const abyssCount = rollMechanicCount(lb.abyssChance, lb.extraAbysses, 1);
+  for (let i = 0; i < abyssCount; i++) {
+    const rm = takeRoom();
+    const ax = rm.cx * TILE_SIZE + 32, ay = rm.cy * TILE_SIZE + 32;
+    if (!isWalkable(ax, ay)) continue;
+    const numPits = 4 + lb.abyssPits;
+    const pts = [{ x: ax, y: ay }];
+    for (let p = 0; p < numPits; p++) {
+      const prev = pts[pts.length - 1];
+      let px = prev.x, py = prev.y;
+      for (let tries = 0; tries < 18; tries++) {
+        const ang = Math.random() * Math.PI * 2, d = 220 + Math.random() * 180;
+        const tx = prev.x + Math.cos(ang) * d, ty = prev.y + Math.sin(ang) * d;
+        if (isWalkable(tx, ty)) { px = tx; py = ty; break; }
+      }
+      pts.push({ x: px, y: py });
+    }
+    const abId = i + 1;
+    // Tag nearby biome packs as Abyss-Influenced so slaying them feeds Souls into this Fissure Pit
+    let fedTags = 0;
+    runtime.enemies.forEach(en => {
+      if (fedTags >= 10 || en.isBoss || en.ritualGuardId || en.abyssInfluenced) return;
+      if (Math.hypot(en.x - ax, en.y - ay) < 520) {
+        en.abyssInfluenced = true;
+        en.abyssFeedId = abId;
+        fedTags++;
+      }
+    });
+    for (let g = 0; g < 4; g++) {
+      const a = (g / 4) * Math.PI * 2 + 0.3, gx = ax + Math.cos(a) * 85, gy = ay + Math.sin(a) * 85;
+      if (!isWalkable(gx, gy)) continue;
+      runtime.enemies.push({
+        id: 800000 + abId * 20 + g, type: 'stalker', name: 'Abyss-Touched Herald', rarity: g === 0 ? 'magic' : 'normal',
+        isBoss: false, ranged: false, x: gx, y: gy, r: 15, hp: baseHp * (g === 0 ? 1.9 : 1.15), maxHp: baseHp * (g === 0 ? 1.9 : 1.15),
+        es: 0, maxEs: 0, dmg: baseDmg, speed: 108 * spdMult, atkCd: 0.4, mods: [], soulStacks: 0, modTimer: 2,
+        burn:0, chill:0, shock:0, poison:0, bleed:0, hitFlash:0, abyssInfluenced: true, abyssFeedId: abId
+      });
+    }
+    runtime.leagues.abysses.push({
+      id: abId, x: ax, y: ay, headX: ax, headY: ay,
+      pts, pitIdx: 0, state: 'dormant', trail: [{ x: ax, y: ay }],
+      soulsFed: 0, empoweredLevel: 0,
+      waveSpawned: false, pitWave: 0, trove: null, depthsPortal: null, blessedPets: [], dropMult: 1
+    });
+  }
+
+  const ritualCount = rollMechanicCount(lb.ritualChance, lb.extraRituals, 2);
+  for (let i = 0; i < ritualCount; i++) {
+    const rm = takeRoom();
+    const rx = rm.cx * TILE_SIZE + 32, ry = rm.cy * TILE_SIZE + 32;
+    if (!isWalkable(rx, ry)) continue;
+    const altId = i + 1;
+    runtime.leagues.rituals.push({
+      id: altId, x: rx, y: ry, state: 'guarded', // guarded -> ready -> active -> done
+      wave: 0, maxWaves: 3, waveCd: 0, r: 460, blessedPets: [], dropMult: 1
+    });
+    // Spawn initial guard pack tagged to this Ritual Altar
+    for (let g = 0; g < 14; g++) {
+      const ang = (g / 14) * Math.PI * 2, gx = rx + Math.cos(ang) * 135, gy = ry + Math.sin(ang) * 135;
+      if (!isWalkable(gx, gy)) continue;
+      const mType = biome.mobs[g % biome.mobs.length];
+      runtime.enemies.push({
+        id: spawned++, type: mType, name: 'Bloodsworn Guard', rarity: g < 2 ? 'magic' : 'normal',
+        isBoss: false, ranged: (mType === 'archer' || mType === 'cultist' || mType === 'weaver'),
+        x: gx, y: gy, r: 15, hp: baseHp * (g < 2 ? 1.9 : 1.15), maxHp: baseHp * (g < 2 ? 1.9 : 1.15),
+        es: 0, maxEs: 0, dmg: baseDmg, speed: 105 * spdMult, atkCd: Math.random() * 0.6,
+        mods: [], soulStacks: 0, modTimer: 2, burn:0, chill:0, shock:0, poison:0, bleed:0, hitFlash:0,
+        ritualGuardId: altId
+      });
+    }
+  }
+
+  const legionCount = rollMechanicCount(lb.legionChance, lb.extraLegions, 1);
+  for (let i = 0; i < legionCount; i++) {
+    const rm = takeRoom();
+    const lx = rm.cx * TILE_SIZE + 32, ly = rm.cy * TILE_SIZE + 32;
+    if (!isWalkable(lx, ly)) continue;
+    const baseDur = 13 + (lb.legionDur || 0);
+    runtime.leagues.legions.push({
+      id: i + 1, x: lx, y: ly, state: 'dormant', // dormant -> stasis -> combat -> done
+      timer: baseDur, maxTimer: baseDur, radius: 720,
+      brokenCount: 0, totalSpawned: 0, kills: 0, hoards: [],
+      blessedPets: [], dropMult: 1
+    });
+  }
+
+  const expeditionCount = rollMechanicCount(lb.expeditionChance, lb.extraExpeditions, 1);
+  for (let i = 0; i < expeditionCount; i++) {
+    const rm = takeRoom();
+    const exX = rm.cx * TILE_SIZE + 32, exY = rm.cy * TILE_SIZE + 32;
+    if (!isWalkable(exX, exY)) continue;
+    if (typeof createExpeditionSite === 'function') {
+      runtime.leagues.expeditions.push(createExpeditionSite(i + 1, exX, exY, lb));
+    }
+  }
+
+  const afterlightCount = rollMechanicCount(lb.afterlightChance, lb.extraAfterlights, 1);
+  for (let i = 0; i < afterlightCount; i++) {
+    const rm = takeRoom();
+    const alX = rm.cx * TILE_SIZE + 32, alY = rm.cy * TILE_SIZE + 32;
+    if (!isWalkable(alX, alY)) continue;
+    if (typeof createAfterlightProcession === 'function') {
+      runtime.leagues.afterlights.push(createAfterlightProcession(i + 1, alX, alY, lb));
+    }
+  }
+  runtime.totalMapMobs = runtime.enemies.length;
+
+  const st = getPlayerStats();
+  runtime.player.hp = runtime.player.maxHp = st.maxHp;
+  runtime.player.es = runtime.player.maxEs = st.maxEs;
+  runtime.player.mp = runtime.player.maxMp = st.maxMp;
+  runtime.player.rfActive = false; runtime.player.traumaStacks = 0;
+  runtime.player.recentHitTimer = 0; runtime.player.hitVolleys = new Set();
+  runtime.player.charges = { end:0, endT:0, frenzy:0, frenzyT:0, power:0, powerT:0 };
+  runtime.player.chargeGenCd = 0;
+  runtime.player.flasks = { hp:5, mp:5 };
+
+  document.getElementById('zoneTitle').textContent = `${biome.name} (Tier ${tier})`;
+  document.getElementById('zoneSub').textContent = `Monster Lv. ${mlvl} • ${ms.twinned?'Twinned Bosses!':biome.boss}`;
+  document.getElementById('btnPortal').classList.remove('hidden');
+
+  // Show Active Map Mods Panel on Top-Right
+  const panel = document.getElementById('activeMapModsPanel');
+  panel.classList.remove('hidden');
+  document.getElementById('hudMapIIQ').textContent = `IIQ: +${ms.iiq}%`;
+  document.getElementById('hudMapIIR').textContent = `IIR: +${ms.iir}%`;
+  document.getElementById('hudMapPack').textContent = `Pack: +${ms.pack}%`;
+  document.getElementById('hudMapModList').innerHTML =
+    (runtime.mapCorrupted ? '<div class="text-red-400 font-bold uppercase text-[9.5px]">🔴 CORRUPTED MAP</div>' : '') +
+    (runtime.mapVaalImplicit ? `<div class="text-red-300 font-semibold">• ${runtime.mapVaalImplicit.text}</div>` : '') +
+    (mods.length
+      ? mods.map(m => `<div>• ${m.text}</div>`).join('')
+      : (runtime.mapVaalImplicit ? '' : '<div class="text-slate-500 italic">Normal Map (No Modifiers)</div>'));
+  if (typeof Engine3D !== 'undefined' && Engine3D.active) Engine3D.rebuildLevel();
+}
+
+export function isWalkable(wx, wy) {
+  const tx = Math.floor(wx/TILE_SIZE), ty = Math.floor(wy/TILE_SIZE);
+  if (tx<0 || ty<0 || tx>=runtime.mapW || ty>=runtime.mapH) return false;
+  return runtime.grid[ty*runtime.mapW + tx] === 1;
+}

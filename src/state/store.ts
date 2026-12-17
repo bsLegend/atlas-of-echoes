@@ -1,0 +1,77 @@
+import type { RuntimeState, SaveState } from '../types';
+
+import { BIOMES } from '../data/biomes';
+
+import { HIDEOUT_TILES } from '../data/constants';
+
+import { createEmptyEternityBuffs } from '../data/uniques';
+
+
+
+export let state: SaveState = null as any;
+export function setState(next: SaveState) { state = next; }
+
+export function createDefaultDummyDps() {
+  return { dmg:0, timer:0, display:0, display5s:0, hits:[], elapsed:0, activeTime:0, idleTimer:99, visible:false, cocCount:0 };
+}
+
+export const runtime: RuntimeState = {
+  mode: 'hideout',
+  biome: BIOMES[0] as any,
+  mapTier: 1,
+  mapRarity: 'normal',
+  mapCompleted: false,
+  mapTime: 0,
+  damageLog: [],
+  lastDeathSummary: null,
+  monsterLevel: 1,
+  mapMods: [],
+  mapStats: { pack:0, hp:0, dmg:0, turbo:0, multiproj:0, extraElem:null, extraRares:0, twinned:false, ground:null, elemWeak:0, mobCrit:0, iiq:0, iir:0 },
+  grid: null, mapW: HIDEOUT_TILES, mapH: HIDEOUT_TILES,
+  chunks: new Map(), explored: null,
+  player: { x:700, y:700, hp:160, maxHp:160, es:0, maxEs:0, mp:80, maxMp:80, aimAng:0, walkT:0, swingT:0, dashCd:0, buffShrine:0, eoTimer:0, bleedT:0, hinderT:0, flasks:{hp:5, mp:5}, hhBuffs:[], eternityBuffs:createEmptyEternityBuffs(), cocCds:{}, poetCd:0, esDelay:0, rfActive:false, rfTick:0, siphonBuffT:0, traumaStacks:0, traumaTimer:0, lastElem:null, trinityTimer:0, windBurstT:0, unleashSeals:3, unleashCd:0, soulCharges:0, soulChargeT:0, soulHarvStacks:0, soulHarvT:0, consecratedActive:false, recentHitTimer:0, hitVolleys:new Set(), stationaryT:0, sulphurCd:0, autoFlaskCd:0, charges:{ end:0, endT:0, frenzy:0, frenzyT:0, power:0, powerT:0 }, chargeGenCd:0 },
+  enemies: [], totalMapMobs: 0,
+  projectiles: [], enemyProjs: [], hazards: [], effects: [], particles: [], floaters: [], groundLoot: [], props: [],
+  spatial: new Map(),
+  cam: { x:0, y:0, shake:0, zoom:1, targetZoom:1 },
+  mouse: { x:0, y:0, wx:0, wy:0, left:false, right:false },
+  keys: {},
+  skillCds: {}, autoCast: {},
+  modalOpen: null, tabMap: false, tabMapOffset: { x: 0, y: 0 }, animTime: 0,
+  targetEnemy: null,
+  dummyDps: createDefaultDummyDps(),
+  portalPos: null,
+  leagues: { breaches:[], abysses:[], rituals:[], legions:[], expeditions:[], afterlights:[] },
+  ritual: { tribute:0, completed:0, activeAltarId:null, offerings:[], rerolls:0, freeRerolls:0 },
+  activeLeagueTab: 'breach',
+  activeSkillsTab: 'loadout',
+  activeStatsTab: 'offence',
+  inspectSkillSlot: 0,
+  inspectStatsSkillId: null,
+  skillLibFilter: 'all',
+  dropFeed: [],
+  _dropFeedDirty: false,
+  inAbyssDepths: false,
+  savedParentMap: null,
+  depthsState: null,
+  _volleySeq: 0,
+  vaalConfirmPending: false,
+  craftOpen: false,
+  hinekoraSelectedOrb: null
+};
+
+export function createDefaultLeagueStats() {
+  return {
+    breachOpened: 0, breachKills: 0, breachHands: 0, breachCompleted: 0, breachBosses: 0, breachMaxTier: 0,
+    abyssTroves: 0, abyssKills: 0, abyssDepths: 0, abyssLiches: 0, abyssMaxTier: 0,
+    ritualCompleted: 0, ritualKills: 0, ritualPurchases: 0, ritualTotalTribute: 0, ritualMaxTier: 0,
+    legionOpened: 0, legionBreakouts: 0, legionHoards: 0, legionCompleted: 0, legionKills: 0, legionGenerals: 0, legionMaxTier: 0,
+    expeditionOpened: 0, expeditionKills: 0, expeditionChests: 0, expeditionRemnants: 0, expeditionPurchases: 0, expeditionCompleted: 0, expeditionBosses: 0, expeditionMaxTier: 0,
+    afterlightCleared: 0, afterlightKills: 0, afterlightGoldens: 0, afterlightNobles: 0, afterlightAnomalies: 0, afterlightBosses: 0, afterlightMaxTier: 0
+  };
+}
+
+let itemUid = 1;
+export function nextItemUid(prefix = 'i'): string {
+  return `${prefix}_${itemUid++}_${Math.random().toString(36).slice(2, 6)}`;
+}

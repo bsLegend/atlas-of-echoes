@@ -1,0 +1,513 @@
+import { ATLAS_MAX_POINTS } from '../../data/atlasTree';
+
+import { CLASSES } from '../../data/classes';
+
+import { PACTSPIRITS } from '../../data/pactspirits';
+
+import { MASTERY_POOLS, PASSIVE_NODES, getMasteryEffect } from '../../data/passiveTree';
+
+import { AURAS, DASH_SKILLS, SKILLS } from '../../data/skills';
+
+import { ELEM_LIST, ELEM_META } from '../../data/statsMeta';
+
+import { SUPPORT_GEMS } from '../../data/supports';
+
+import { EQUIP_SLOTS, MAGES_LEGACIES, getMagebloodSummary } from '../../data/uniques';
+
+import { LOOT_FILTERS } from '../../engine/loot';
+
+import { getPetBonuses } from '../../engine/pactspirits';
+
+import { getDeathXpLossPct } from '../../state/save';
+
+import { getEffectiveAuraRes, getPlayerStats } from '../../state/stats';
+
+import { runtime, state } from '../../state/store';
+
+import { computeSkillMetrics } from '../tooltip';
+
+
+
+export function statsEscHtml(v) {
+  return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+export function statRow(label, value, sub = '', valClass = 'text-slate-100') {
+  return `<div class="flex items-start justify-between gap-2 py-1 px-2 rounded bg-black/45 border border-slate-800/85 text-[11px]">
+    <div class="min-w-0">
+      <div class="text-slate-300 font-medium">${label}</div>
+      ${sub ? `<div class="text-[9.5px] text-slate-400 leading-tight mt-0.5">${sub}</div>` : ''}
+    </div>
+    <div class="font-mono font-bold text-right shrink-0 ${valClass}">${value}</div>
+  </div>`;
+}
+
+export function statCard(title, icon, accentClass, rowsHtml, subtitle = '') {
+  return `<div class="rounded-xl bg-black/55 border border-slate-700/80 p-3 space-y-2">
+    <div class="flex items-center justify-between gap-2 border-b border-slate-800/90 pb-1.5">
+      <div class="text-xs font-bold tracking-wide uppercase ${accentClass}">${icon} ${title}</div>
+      ${subtitle ? `<div class="text-[10px] text-slate-400 font-mono">${subtitle}</div>` : ''}
+    </div>
+    <div class="space-y-1">${rowsHtml}</div>
+  </div>`;
+}
+
+export function setStatsTab(tab) {
+  runtime.activeStatsTab = (tab === 'defence' || tab === 'other') ? tab : 'offence';
+  renderStatsModal();
+}
+
+export function selectStatsSkill(skillId) {
+  if (skillId && SKILLS[skillId]) {
+    runtime.inspectStatsSkillId = skillId;
+    renderStatsModal();
+  }
+}
+
+export function renderStatsModal() {
+  const modalEl = document.getElementById('modal-stats');
+  if (!modalEl) return;
+  const st = getPlayerStats();
+  const p = runtime.player || {};
+  const cls = CLASSES[state.classId] || CLASSES.berserker;
+  const tab = (runtime.activeStatsTab === 'defence' || runtime.activeStatsTab === 'other') ? runtime.activeStatsTab : 'offence';
+  runtime.activeStatsTab = tab;
+
+  const refLvl = runtime.mode === 'map' ? (runtime.monsterLevel || state.level || 1) : (state.level || 1);
+  const refHit = Math.round(20 + refLvl * 5);
+  const hotbarIds = (state.hotbar || []).filter(sid => sid && SKILLS[sid]);
+  if (!runtime.inspectStatsSkillId || !SKILLS[runtime.inspectStatsSkillId] || (hotbarIds.length && !hotbarIds.includes(runtime.inspectStatsSkillId))) {
+    runtime.inspectStatsSkillId = hotbarIds[0] || cls.starter || Object.keys(SKILLS)[0];
+  }
+  const activeSkillId = runtime.inspectStatsSkillId;
+  const primaryMetrics = activeSkillId ? computeSkillMetrics(activeSkillId) : null;
+
+  const titleEl = document.getElementById('statsModalTitle');
+  const metaEl = document.getElementById('statsModalMeta');
+  if (titleEl) titleEl.innerHTML = `📊 CHARACTER SHEET <span class="text-sm font-sans font-semibold ml-1" style="color:${cls.color}">${cls.icon} ${statsEscHtml(cls.name)}</span>`;
+  if (metaEl) {
+    const xpPct = state.nextXp > 0 ? Math.min(100, Math.round(((state.xp || 0) / state.nextXp) * 100)) : 100;
+    const zoneLabel = runtime.mode === 'map' ? `${runtime.inAbyssDepths ? 'Abyssal Depths' : (runtime.biome?.name || 'Map')} (T${runtime.mapTier || 1} • Monster Lv.${refLvl})` : 'Sanctuary Hideout';
+    metaEl.textContent = `Level ${state.level} (${xpPct}% XP) • ${zoneLabel} • ${state.allocatedNodes?.length || 0} Passives`;
+  }
+
+  ['offence', 'defence', 'other'].forEach(t => {
+    const btn = document.getElementById('statsTabBtn-' + t);
+    if (btn) btn.className = `tl-tab ${t === tab ? 'tl-tab-active' : ''} rounded-lg px-4 py-1.5 text-xs font-bold tracking-wide`;
+  });
+
+  const curHp = Math.max(0, Math.round(p.hp ?? st.maxHp));
+  const curEs = Math.max(0, Math.round(p.es ?? st.maxEs));
+  const effDodge = Math.max(0, Math.min(100, st.dodge || 0));
+  const evaChance = st.eva > 0 ? Math.min(60, (st.eva / (st.eva + 320 + refLvl * 18)) * 100) : 0;
+  const armorPdr = st.armor > 0 ? Math.min(65, (st.armor / (st.armor + 4 * Math.max(20, refHit) + 250)) * 100) : 0;
+  const effRes = Math.min(st.maxRes || 75, Math.max(-60, st.res || 0));
+
+  const ribbonEl = document.getElementById('statsVitalRibbon');
+  if (ribbonEl) {
+    ribbonEl.innerHTML = `
+      <div class="rounded-lg bg-black/55 border border-rose-500/35 px-3 py-2">
+        <div class="text-[9.5px] uppercase tracking-wider text-slate-400 font-bold">Vitality Pool</div>
+        <div class="font-mono text-xs font-bold text-rose-300 mt-0.5">${curHp} / ${st.maxHp} Life${st.maxEs > 0 ? ` <span class="text-cyan-300">+ ${curEs} / ${st.maxEs} ES</span>` : ''}</div>
+      </div>
+      <div class="rounded-lg bg-black/55 border border-amber-500/35 px-3 py-2">
+        <div class="text-[9.5px] uppercase tracking-wider text-slate-400 font-bold">${primaryMetrics ? statsEscHtml(primaryMetrics.sk.name) + ' DPS' : 'Base Damage'}</div>
+        <div class="font-mono text-xs font-bold text-amber-300 mt-0.5">${primaryMetrics ? `${Math.round(primaryMetrics.totalDps).toLocaleString()} DPS <span class="text-slate-400 font-normal">(${Math.round(primaryMetrics.avgHit)} hit)</span>` : `${st.dmg} Base`}</div>
+      </div>
+      <div class="rounded-lg bg-black/55 border border-emerald-500/35 px-3 py-2">
+        <div class="text-[9.5px] uppercase tracking-wider text-slate-400 font-bold">Mitigation & Avoid</div>
+        <div class="font-mono text-xs font-bold text-emerald-300 mt-0.5">${effRes}% Res • ${effDodge}% Dodge • ${Math.round(evaChance)}% Eva • ${Math.round(armorPdr)}% Arm</div>
+      </div>
+      <div class="rounded-lg bg-black/55 border border-sky-500/35 px-3 py-2">
+        <div class="text-[9.5px] uppercase tracking-wider text-slate-400 font-bold">Speed & Charges</div>
+        <div class="font-mono text-xs font-bold text-sky-300 mt-0.5">${st.speed} Spd • 🔴${st.effEnd} 🟢${st.effFrenzy} 🔵${st.effPower}</div>
+      </div>
+    `;
+  }
+
+  const ctx = { st, p, cls, refLvl, refHit, hotbarIds, activeSkillId, primaryMetrics, effDodge, evaChance, armorPdr, effRes };
+  const bodyEl = document.getElementById('statsModalBody');
+  if (!bodyEl) return;
+  if (tab === 'defence') bodyEl.innerHTML = renderStatsDefenceTab(ctx);
+  else if (tab === 'other') bodyEl.innerHTML = renderStatsOtherTab(ctx);
+  else bodyEl.innerHTML = renderStatsOffenceTab(ctx);
+}
+
+export function renderStatsOffenceTab({ st, p, hotbarIds, activeSkillId, primaryMetrics }) {
+  const skillButtonsHtml = hotbarIds.length
+    ? hotbarIds.map(sid => {
+        const sk = SKILLS[sid];
+        if (!sk) return '';
+        const isSel = sid === activeSkillId;
+        return `<button data-action="select-stats-skill" data-id="${sid}" class="arpg-btn rounded-lg px-2.5 py-1 text-[11px] font-semibold flex items-center gap-1.5 ${isSel ? 'ring-1 ring-amber-400 text-amber-200 border-amber-400/80' : 'text-slate-300'}">${sk.icon} ${statsEscHtml(sk.name)}</button>`;
+      }).join('')
+    : '<span class="text-xs text-slate-500 italic">No active skills slotted on hotbar.</span>';
+
+  let activeSkillHtml = '<div class="text-xs text-slate-400 italic">Select a skill to inspect combat calculations.</div>';
+  if (primaryMetrics) {
+    const m = primaryMetrics;
+    const activeElems = ELEM_LIST.filter(k => (m.dmgMap?.[k] || 0) > 0.01).sort((a, b) => (m.shares[b] || 0) - (m.shares[a] || 0));
+    const barHtml = activeElems.length
+      ? `<div class="h-2.5 rounded-full overflow-hidden flex bg-slate-950 border border-slate-700/80">${activeElems.map(k => `<div style="width:${m.shares[k].toFixed(2)}%;background:${ELEM_META[k].color}" title="${ELEM_META[k].name}: ${Math.round(m.shares[k])}%"></div>`).join('')}</div>`
+      : '';
+    const elemRows = activeElems.map(k => `
+      <div class="flex items-center justify-between text-[11px] py-0.5 px-2 rounded bg-black/40 border border-slate-800/80">
+        <span style="color:${ELEM_META[k].color}" class="font-semibold">${ELEM_META[k].icon} ${ELEM_META[k].name}</span>
+        <span class="font-mono text-slate-200">${Math.round(m.dmgMap[k])} <span class="text-slate-400">(${Math.round(m.shares[k])}%)</span></span>
+      </div>`).join('');
+    const suppBadges = m.supps.length
+      ? m.supps.map(gid => {
+          const g = SUPPORT_GEMS[gid];
+          return g ? `<span class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-[10px] font-semibold" style="color:${g.color}">${statsEscHtml(g.short)} ${statsEscHtml(g.name)}</span>` : '';
+        }).join('')
+      : '<span class="text-[10.5px] text-slate-500">No Support Gems linked</span>';
+    const convText = m.appliedConversions?.length
+      ? m.appliedConversions.map(c => `${ELEM_META[c.from]?.name || c.from} → ${ELEM_META[c.to]?.name || c.to} ${c.pct}%`).join(' • ')
+      : '';
+
+    activeSkillHtml = `
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+        <div class="space-y-1">
+          ${statRow('Skill Level', `${m.skLvl}${m.bonusLvl ? ` (${m.rawLvl} + ${m.bonusLvl})` : ''}`, `${m.sk.kind === 'spell' ? 'Spell' : 'Attack'} • Base Multiplier ${Math.round((m.sk.dmg || 1) * 100)}%`, 'text-cyan-300')}
+          ${statRow('Estimated Total DPS', `${Math.round(m.totalDps).toLocaleString()} DPS`, m.sk.type === 'proj' ? `Up to ${Math.min(m.projCount, 3)} shotgun/multi-hit factor + CoC` : 'Continuous cast/attack output', 'text-amber-300')}
+          ${statRow('Single-Hit DPS', `${Math.round(m.singleDps).toLocaleString()} DPS`, `Avg Crit-weighted Hit: ${Math.round(m.avgHit)}`, 'text-amber-200')}
+          ${statRow('Hit Damage Range', `${m.dmgMin} – ${m.dmgMax}`, `Base hit before crit (${m.effectiveElem.toUpperCase()} dominant)`, 'text-slate-100')}
+          ${statRow('Attack / Cast Rate', `${m.castsPerSec.toFixed(2)} /s`, `Effective Cooldown: ${(m.effectiveCd * 1000).toFixed(0)} ms`, 'text-sky-300')}
+          ${statRow('Skill Crit & Cost', `${m.critChance}% (${m.critMulti}%)`, `Resource Cost: ${m.manaCost} ${st.keystones.has('blood_magic') ? 'Life' : 'Mana'}`, 'text-yellow-300')}
+          ${m.projCount > 1 || m.sk.type === 'proj' ? statRow('Projectiles & AoE', `${m.projCount} Proj${m.aoeRadius ? ` • ${m.aoeRadius}px` : ''}`, `Chain +${st.projChain} • Fork +${st.projFork}`, 'text-lime-300') : (m.aoeRadius ? statRow('Area Radius', `${m.aoeRadius} px`, `+${st.aoe}% Area of Effect`, 'text-lime-300') : '')}
+          ${m.hasCoC ? statRow('Cast on Crit Trigger', `${m.cocSpell.icon} ${statsEscHtml(m.cocSpell.name)}`, `${m.cocProcsPerSec.toFixed(2)} procs/s (${m.cocIcdMs}ms ICD) → +${Math.round(m.cocEstDps).toLocaleString()} DPS`, 'text-rose-300') : ''}
+        </div>
+        <div class="rounded-lg bg-black/45 border border-slate-800/90 p-2.5 space-y-2">
+          <div class="text-[10.5px] uppercase tracking-wider font-bold text-amber-200">Damage Composition</div>
+          ${barHtml}
+          <div class="space-y-1">${elemRows || '<div class="text-xs text-slate-500">No hit damage.</div>'}</div>
+          ${convText ? `<div class="text-[10px] text-amber-300 font-mono">Converted: ${convText}</div>` : ''}
+          ${m.brutalityBlocked ? '<div class="text-[10px] text-rose-400 font-semibold">⚠ Brutality Support suppresses non-Physical damage.</div>' : ''}
+          <div class="pt-1 border-t border-slate-800/80">
+            <div class="text-[10px] uppercase tracking-wider text-slate-400 mb-1">Linked Supports (${m.supps.length})</div>
+            <div class="flex flex-wrap gap-1">${suppBadges}</div>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  const elemDamageRows = ELEM_LIST.map(k => {
+    const meta = ELEM_META[k];
+    const specPct = st[k + 'DmgPct'] || 0;
+    const totPct = (st.dmgPct || 0) + specPct;
+    return statRow(
+      `${meta.icon} ${meta.name} Hit Scaling`,
+      `${st.dmgByElem?.[k] ?? st.dmg} Base`,
+      `${specPct >= 0 ? '+' : ''}${specPct}% ${meta.name} + ${st.dmgPct >= 0 ? '+' : ''}${st.dmgPct}% Global = ${totPct >= 0 ? '+' : ''}${totPct}% Total Inc`,
+      'text-slate-100'
+    );
+  }).join('');
+
+  const moreMods = [];
+  if (st.effFrenzy > 0) moreMods.push(`Frenzy Charges (${st.effFrenzy}×4% = +${st.effFrenzy * 4}% More)`);
+  if (st.keystones.has('glass_cannon')) moreMods.push('Glass Cannon (+38% More Dmg)');
+  if (st.eoActive) moreMods.push('Elemental Overload Active (+35% More Elem)');
+  if (st.keystones.has('trinity')) moreMods.push(`Resonance Trinity (${(p.trinityTimer || 0) > 0 ? '+32% More ACTIVE' : 'Inactive'})`);
+  if (st.keystones.has('pain_attunement')) {
+    const llThresh = st.masteryFlags?.has('life_low55') ? 0.55 : 0.35;
+    const isLL = (p.hp || 0) < (p.maxHp || 1) * llThresh;
+    moreMods.push(`Pain Attunement Spells (${isLL ? '+40% More ACTIVE' : `Needs <${Math.round(llThresh * 100)}% HP`})`);
+  }
+  if (st.masteryFlags?.has('elem_more_12')) moreMods.push('Elemental Mastery (+12% More Elem)');
+  if (st.masteryFlags?.has('phys_more_15')) moreMods.push('Physical Mastery (+15% More Phys)');
+  if (st.masteryFlags?.has('chaos_more_14')) moreMods.push('Chaos Mastery (+14% More Chaos & Always Poison)');
+  if (st.uniques.has('doomfletch')) moreMods.push('Doomfletch (+45% More)');
+  if (st.uniques.has('voidforge')) moreMods.push('Voidforge (+55% More Elem)');
+  if (st.uniques.has('omni')) moreMods.push('Omniscience (+22% More)');
+  if (st.uniques.has('original_sin')) moreMods.push('Original Sin (+30% More Chaos)');
+  if (st.uniques.has('paradoxica')) moreMods.push('Paradoxica (35% Double Dmg)');
+  if (st.uniques.has('ryslatha')) moreMods.push("Ryslatha's Coil (50% +25% More)");
+  if (st.uniques.has('eternity') && (p.eternityBuffs?.reign || 0) > 0) moreMods.push(`Eternal Reign (+${p.eternityBuffs.reign * 10}% More)`);
+
+  const convList = [
+    ['Physical → Fire', st.conv?.physToFire],
+    ['Physical → Cold', st.conv?.physToCold],
+    ['Physical → Lightning', st.conv?.physToLight],
+    ['Lightning → Cold', st.conv?.lightToCold],
+    ['Lightning → Fire', st.conv?.lightToFire],
+    ['Cold → Fire', st.conv?.coldToFire],
+    ['Elemental → Chaos', st.conv?.elemToChaos]
+  ].filter(([, v]) => (v || 0) > 0);
+  const convRows = convList.map(([lbl, v]) => statRow(lbl, `${v}%`, 'One-way PoE conversion pipeline (Phys→Light→Cold→Fire→Chaos)', 'text-amber-300')).join('');
+
+  const critNotes = [];
+  if (st.keystones.has('rt')) critNotes.push('Resolute Technique (Never Crits)');
+  else if (st.effPower > 0) critNotes.push(`+${st.effPower * 50}% Inc from ${st.effPower} Power Charges`);
+  if (st.keystones.has('eo')) critNotes.push('Elemental Overload locks Crit Multi to 100%');
+  else if (st.uniques.has('maligaro')) critNotes.push("Maligaro's Virtuosity locks Crit Multi to 300%");
+
+  return `
+    <div class="rounded-xl bg-black/55 border border-amber-500/35 p-3 space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+        <div class="text-xs font-bold uppercase tracking-wider text-amber-300">🎯 Active Skill Breakdown</div>
+        <div class="flex flex-wrap gap-1.5">${skillButtonsHtml}</div>
+      </div>
+      ${activeSkillHtml}
+    </div>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+      ${statCard('Global & Typed Base Damage', '⚔️', 'text-amber-300', `
+        ${statRow('Raw Base Weapon / Class Dmg', `${Math.round(st.rawFlatDmg || 0)}`, 'Before % Increased & More multipliers', 'text-slate-100')}
+        ${statRow('Effective Global Base Hit', `${st.dmg}`, `${st.dmgPct >= 0 ? '+' : ''}${st.dmgPct}% Increased Global Damage`, 'text-amber-300')}
+        ${elemDamageRows}
+        ${statRow('Active More Multipliers', `${moreMods.length}`, moreMods.length ? moreMods.join(' • ') : 'None active', moreMods.length ? 'text-emerald-300' : 'text-slate-400')}
+      `)}
+      ${statCard('Critical, Speed & Skill Modifiers', '⚡', 'text-yellow-300', `
+        ${statRow('Critical Strike Chance', `${st.crit}%`, critNotes[0] || 'Hard cap 98%', st.keystones.has('rt') ? 'text-slate-400' : 'text-yellow-300')}
+        ${statRow('Critical Strike Multiplier', `${st.critMulti}%`, critNotes[1] || 'Base 175% + gear/passives', 'text-yellow-200')}
+        ${statRow('Attack & Cast Speed', `${st.atkSpd >= 0 ? '+' : ''}${st.atkSpd}% (×${st.spdMult.toFixed(2)})`, st.effFrenzy > 0 ? `Includes +${st.effFrenzy * 4}% from Frenzy Charges` : 'Scales cooldowns & animation rate', 'text-sky-300')}
+        ${statRow('Cooldown Recovery', `+${st.cdr || 0}% (×${st.cdrMult.toFixed(2)})`, `CoC ICD: ${Math.round((0.15 / st.cdrMult) * 1000)} ms • Dash & skills`, 'text-rose-300')}
+        ${statRow('All Active Skill Levels', `+${st.skillLvl}`, 'Each level grants +14% Skill Base Damage', 'text-cyan-300')}
+        ${statRow('Area of Effect', `${st.aoe >= 0 ? '+' : ''}${st.aoe}%`, 'Applies to Slams, Novas, Consecrate & AoE skills', 'text-lime-300')}
+        ${statRow('DoT Multiplier', `+${st.dotMulti}%`, 'Scales Ignite, Bleed, Poison & Burning trails', 'text-fuchsia-300')}
+        ${statRow('Enemy Explode on Kill', `${st.explodePct}%`, st.keystones.has('obliterate_key') ? '+18% Obliteration keystone active' : 'Corpse explosion % of monster Max Life', 'text-purple-300')}
+      `)}
+    </div>
+    ${statCard('Projectiles, Conversion & Combat Mechanics', '🏹', 'text-cyan-300', `
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-1.5">
+        ${statRow('Extra Projectiles', `+${st.extraProj}`, 'Added to projectile & orb skills', 'text-lime-300')}
+        ${statRow('Projectile Chain / Fork', `Chain +${st.projChain} / Fork +${st.projFork}`, 'Bounce & split after hitting targets', 'text-lime-200')}
+        ${statRow('Shock Effect', `${st.masteryFlags?.has('light_max_shock') ? '45%' : '30%'}`, st.masteryFlags?.has('light_max_shock') ? 'Lightning Mastery +15% max Shock active' : 'Base Shock increases target damage taken', 'text-yellow-300')}
+        ${statRow('Penetration & Special Hits', [
+          st.masteryFlags?.has('elem_invert') ? '25% Ignore Elem Res' : null,
+          st.masteryFlags?.has('phys_ignore_arm') ? 'Ignore Enemy Armour' : null,
+          st.keystones.has('twin_cast') ? '35% Twin Cast' : null,
+          st.keystones.has('point_blank') ? 'Point Blank (+35% Close)' : null,
+          st.keystones.has('avatar_fire') ? 'Avatar of Fire (100%→Fire)' : null
+        ].filter(Boolean).join(', ') || 'Standard', 'Special passive & keystone hit rules', 'text-cyan-200')}
+        ${convRows || statRow('Damage Conversion', 'None', 'No Phys/Elem conversion modifiers active', 'text-slate-400')}
+      </div>
+    `)}
+  `;
+}
+
+export function renderStatsDefenceTab({ st, p, refLvl, refHit, armorPdr, evaChance, effDodge, effRes }) {
+  const maxRes = st.maxRes || 75;
+  const rawRes = st.rawRes ?? effRes;
+  const overcap = rawRes - maxRes;
+  const overcapLabel = overcap >= 0 ? `<span class="text-emerald-300">(+${overcap}% Overcap)</span>` : `<span class="text-rose-400">(${overcap}% below ${maxRes}% cap)</span>`;
+  const elemDr = st.elemDr || 0;
+  const combinedElemMit = (1 - (1 - effRes / 100) * (1 - elemDr / 100)) * 100;
+
+  const pdrForHit = (hit) => st.armor > 0 ? Math.min(65, (st.armor / (st.armor + 4 * Math.max(20, hit) + 250)) * 100) : 0;
+  const combPdrRef = Math.min(75, armorPdr + (st.physDr || 0));
+  const blockChance = st.uniques.has('svallin') ? 25 : 0;
+  const combinedAvoid = (1 - (1 - effDodge / 100) * (1 - evaChance / 100) * (1 - blockChance / 100)) * 100;
+
+  const momActive = st.keystones.has('mom');
+  const momPool = momActive ? Math.min(st.effectiveMaxMp, Math.round(st.maxHp * 0.42)) : 0;
+  const shieldPool = st.keystones.has('eldritch_battery') ? 0 : st.maxEs;
+  const rawEhp = st.maxHp + shieldPool + momPool;
+  const physEhp = Math.round(rawEhp / Math.max(0.10, 1 - combPdrRef / 100));
+  const elemEhp = Math.round(rawEhp / Math.max(0.05, 1 - Math.min(95, combinedElemMit) / 100));
+
+  const hpRegenRate = (st.maxHp || 0) * 0.015 + (st.hpRegen || 0);
+  const effectiveLifeRegen = (st.keystones.has('vaal_pact') || st.keystones.has('zealots_oath')) ? 0 : hpRegenRate;
+  const esRechargeRate = (st.maxEs || 0) * 0.18 * (st.esRechargeMult || 1);
+  const esRechargeDelay = st.keystones.has('wicked_ward') ? 1.5 : 3.0;
+  const esExtraRegen = (st.keystones.has('zealots_oath') && st.maxEs > 0 ? hpRegenRate + 8 : 0) + (st.maxEs > 0 && st.masteryFlags?.has('es_regen_3') ? st.maxEs * 0.03 : 0);
+  const mbFlaskMult = st.uniques.has('mageblood') ? 1.25 : 1.0;
+
+  const resElements = [
+    { name: 'Fire Resistance', icon: '🔥', color: 'text-orange-300' },
+    { name: 'Cold Resistance', icon: '❄️', color: 'text-sky-300' },
+    { name: 'Lightning Resistance', icon: '⚡', color: 'text-yellow-300' },
+    { name: 'Chaos Resistance', icon: '☠️', color: 'text-purple-300', isChaos: true }
+  ];
+
+  const armorNotes = [];
+  if (st.keystones.has('iron_reflexes')) armorNotes.push('Iron Reflexes converted Evasion → Armour');
+  if (st.keystones.has('acrobatics')) armorNotes.push('Acrobatics −30% Armour');
+  if (!armorNotes.length) armorNotes.push(`+${st.armorPct || 0}% Increased Armour`);
+
+  const evaNotes = [];
+  if (st.keystones.has('iron_reflexes')) evaNotes.push('Iron Reflexes sets Evasion to 0');
+  else evaNotes.push(`+${st.evaPct || 0}% Increased Evasion`);
+
+  return `
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+      ${statCard('Resistances', '🛡️', 'text-emerald-300', `
+        ${statRow('All Elemental Resistances', `${effRes}% / ${maxRes}%`, `Uncapped ${rawRes}% ${overcapLabel}${st.elemWeakPenalty ? ` • <span class="text-rose-400">Map −${st.elemWeakPenalty}% Elem Weak</span>` : ''}`, effRes >= maxRes ? 'text-emerald-300' : 'text-amber-300')}
+        ${resElements.map(el => statRow(
+          `${el.icon} ${el.name}`,
+          el.isChaos && st.keystones.has('ci') ? '100% (CI)' : `${effRes}% <span class="text-slate-400 text-[10px]">(Max ${maxRes}%)</span>`,
+          el.isChaos && st.keystones.has('ci') ? 'Chaos Inoculation sets Max Life to 1' : `Uncapped ${rawRes}% • Scaled uniformly by All Res`,
+          el.color
+        )).join('')}
+        ${statRow('Maximum Resistance Cap', `${maxRes}%`, 'Base 75% (Hard Cap 90%)', 'text-cyan-300')}
+        ${statRow('Combined Elem Mitigation', `${combinedElemMit.toFixed(1)}%`, `${effRes}% Res + ${elemDr}% Endurance Elem DR (${st.effEnd} charges)`, 'text-emerald-200')}
+      `, `All Res ${effRes}%`)}
+
+      ${statCard('Armour & Physical Mitigation', '🪨', 'text-slate-200', `
+        ${statRow('Armour Rating', `${st.armor}`, armorNotes.join(' • '), 'text-slate-100')}
+        ${statRow(`Estimated Armour PDR (Lv.${refLvl})`, `${armorPdr.toFixed(1)}%`, `Against ~${refHit} raw hit damage (Armour cap 65%)`, 'text-amber-200')}
+        ${statRow('Additional Flat Physical DR', `${st.physDr}%`, `Gear/Passives + ${st.effEnd * 4}% from ${st.effEnd} Endurance Charges`, 'text-emerald-300')}
+        ${statRow(`Total Physical DR (Lv.${refLvl})`, `${combPdrRef.toFixed(1)}%`, `Armour + Flat Phys DR (Hard Cap 75%)`, 'text-amber-300')}
+        ${statRow('PDR by Hit Size (50 / 150 / 400)', `${pdrForHit(50).toFixed(0)}% / ${pdrForHit(150).toFixed(0)}% / ${pdrForHit(400).toFixed(0)}%`, 'Armour scales higher vs smaller hits', 'text-slate-300')}
+      `, `Armour ${st.armor}`)}
+
+      ${statCard('Avoidance: Dodge, Evasion & Block', '💨', 'text-sky-300', `
+        ${statRow('Dodge Chance', `${effDodge}%`, st.dodge > 100 ? `Raw ${st.dodge}% (capped at 100% vs hits)` : 'Avoids incoming hits completely (not DoT)', 'text-sky-300')}
+        ${statRow('Evasion Rating', `${st.eva}`, evaNotes.join(' • '), 'text-emerald-300')}
+        ${statRow(`Estimated Evade Chance (Lv.${refLvl})`, `${evaChance.toFixed(1)}%`, `Formula: eva / (eva + 320 + 18×Lv.${refLvl}), Cap 60%`, 'text-emerald-200')}
+        ${statRow('Attack / Hit Block Chance', `${blockChance}%`, st.uniques.has('svallin') ? 'Svallin Lucky Block active (25% chance to negate hits)' : 'Equip Svallin for Lucky Block', blockChance > 0 ? 'text-yellow-300' : 'text-slate-400')}
+        ${statRow('Combined Hit Avoidance', `${combinedAvoid.toFixed(1)}%`, 'Chance for any non-DoT hit to deal 0 damage', 'text-cyan-300')}
+      `, `${effDodge}% Dodge`)}
+
+      ${statCard('Pools & Effective Hit Pool (EHP)', '❤️', 'text-rose-300', `
+        ${statRow('Maximum Life', `${Math.max(0, Math.round(p.hp ?? st.maxHp))} / ${st.maxHp}`, st.keystones.has('ci') ? 'Locked to 1 by Chaos Inoculation' : `Base ${st.baseHp} • ${st.hpPct >= 0 ? '+' : ''}${st.hpPct}% Inc Max Life`, 'text-rose-300')}
+        ${statRow('Maximum Energy Shield', `${Math.max(0, Math.round(p.es ?? st.maxEs))} / ${st.maxEs}`, [
+          `Base ${st.baseEs} • +${st.esPct}% Inc`,
+          st.keystones.has('eldritch_battery') ? 'Eldritch Battery (Protects Mana casting)' : null,
+          st.keystones.has('acrobatics') ? 'Acrobatics −30% ES' : null
+        ].filter(Boolean).join(' • '), 'text-cyan-300')}
+        ${statRow('Mind Over Matter (Mana Pool)', `${st.effectiveMaxMp} / ${st.maxMp} Unreserved`, momActive ? 'ACTIVE: 30% of hit damage taken from Mana before Life' : 'Inactive (Allocate MoM or equip Cloak of Defiance)', momActive ? 'text-sky-300' : 'text-slate-400')}
+        ${statRow('Raw Hit Pool', `${rawEhp}`, `Life${shieldPool > 0 ? ' + ES' : ''}${momPool > 0 ? ' + MoM Buffer' : ''}`, 'text-slate-100')}
+        ${statRow('Mitigated EHP (Phys / Elem)', `${physEhp} / ${elemEhp}`, `After ${combPdrRef.toFixed(0)}% Phys DR / ${combinedElemMit.toFixed(0)}% Elem Mit`, 'text-amber-300')}
+      `)}
+    </div>
+
+    ${statCard('Recovery, Leech, Flasks & Immunities', '🧪', 'text-emerald-300', `
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-1.5">
+        ${statRow('Life Regeneration', `${effectiveLifeRegen.toFixed(1)} /s`, st.keystones.has('vaal_pact') ? 'Disabled by Vaal Pact' : st.keystones.has('zealots_oath') ? `Redirected to ES by Zealot's Oath (${hpRegenRate.toFixed(1)}/s)` : `1.5% Max Life + ${st.hpRegen} flat/s`, 'text-emerald-300')}
+        ${statRow('ES Recharge & Regen', `${esRechargeRate.toFixed(1)} /s (${esRechargeDelay.toFixed(1)}s delay)`, `${esExtraRegen > 0 ? `+ ${esExtraRegen.toFixed(1)}/s continuous ES regen • ` : ''}Recharge Mult ×${(st.esRechargeMult || 1).toFixed(2)}`, 'text-cyan-300')}
+        ${statRow('Life Leech', `${st.leech}% of Hit`, `${(st.keystones.has('vaal_pact') || st.uniques.has('acuity')) ? 'Instant / Boosted Leech (55% cap factor)' : 'Standard Leech rate (22% per hit factor)'}`, 'text-rose-300')}
+        ${statRow('Recovery on Kill', `+${st.lifeOnKill} HP / +${st.esOnKill} ES / +${st.manaOnKill} MP`, 'Triggered per monster slain', 'text-emerald-200')}
+        ${statRow('Life & Mana Flasks', `${Math.round(st.maxHp * 0.45 * mbFlaskMult)} HP / ${Math.round(st.effectiveMaxMp * 0.50 * mbFlaskMult)} MP`, `${p.flasks?.hp ?? 0} HP / ${p.flasks?.mp ?? 0} MP charges${st.uniques.has('mageblood') ? ' (Mageblood +25% & Auto <45%)' : ''}`, 'text-amber-200')}
+        ${statRow('Ailment & Crit Immunities', [
+          st.purityImmune ? 'Chill & Bleed Immune (Purity)' : null,
+          (st.uniques.has('kaoms_roots') || st.masteryFlags?.has('prot_immune_slow')) ? 'Slow/Hinder Immune' : null,
+          st.uniques.has('brass_dome') ? 'Crit Bonus Damage Immune' : null,
+          st.uniques.has('abyssus') ? '⚠ Abyssus +20% Hit Damage Taken' : null,
+          st.uniques.has('defiance_dest') ? 'Defiance: +18% Missing HP Pre-Hit' : null,
+          st.uniques.has('aegis') ? 'Aegis: +25% ES When Hit' : null
+        ].filter(Boolean).join(' • ') || 'Multi-Hit Grace (50% DR within 0.14s)', 'Active defensive special rules', 'text-cyan-200')}
+      </div>
+    `)}
+  `;
+}
+
+export function renderStatsOtherTab({ st, p, cls }) {
+  const baseClsSpd = cls.speed || 240;
+  const spdRatio = Math.round((st.speed / baseClsSpd) * 100);
+  const hindered = !st.uniques.has('kaoms_roots') && !st.masteryFlags?.has('prot_immune_slow') && (p.hinderT || 0) > 0;
+  const dashId = state.dashSkill || cls.dash || 'flame_dash';
+  const dashObj = DASH_SKILLS[dashId] || { name: dashId, icon: '💨', cd: 2.0, range: 260 };
+  const dashLvl = (state.dashLevels && state.dashLevels[dashId]) || 1;
+  const dashCd = Math.max(0.45, dashObj.cd / Math.max(0.5, st.cdrMult || 1));
+  const lf = (typeof LOOT_FILTERS !== 'undefined' && LOOT_FILTERS[state.lootFilter]) || { label: 'ALL', desc: '' };
+  const deathLossPct = typeof getDeathXpLossPct === 'function' ? Math.round(getDeathXpLossPct(state.level) * 100) : 0;
+
+  const mpRegenRate = 10 + (st.maxMp || 0) * 0.045 + (st.mpRegen || 0) + ((p.siphonBuffT || 0) > 0 ? 18 : 0);
+  const reservedMp = Math.max(0, st.maxMp - st.effectiveMaxMp);
+  const activeAuraIds: string[] = Array.from(st.activeAuras || []);
+  const aurasText = activeAuraIds.length
+    ? activeAuraIds.map(aid => {
+        const au = AURAS[aid];
+        if (!au) return aid;
+        const lvl = (state.unlockedAuras && state.unlockedAuras[aid]) || 1;
+        const effResPct = typeof getEffectiveAuraRes === 'function' ? getEffectiveAuraRes(au, st.resEff) : au.res;
+        return `${au.icon} ${statsEscHtml(au.name)} Lv.${lvl} (${effResPct}%)`;
+      }).join(' • ')
+    : 'No Auras active';
+
+  const chargeDur = 10 * (1 + (st.chargeDurPct || 0) / 100);
+  const hasRalakesh = st.uniques.has('ralakesh');
+
+  const pb: Record<string, any> = typeof getPetBonuses === 'function' ? getPetBonuses() : {};
+  const mapIiq = runtime.mode === 'map' ? (runtime.mapStats?.iiq || 0) : 0;
+  const mapIir = runtime.mode === 'map' ? (runtime.mapStats?.iir || 0) : 0;
+  const equippedPets = [...(state.equippedLeaguePets || []), ...(state.equippedStandardPets || [])].filter(Boolean);
+  const petNames = equippedPets.length
+    ? equippedPets.map(pid => {
+        const pet = PACTSPIRITS[pid];
+        const rank = state.petsOwned?.[pid]?.copies || 1;
+        return pet ? `${statsEscHtml(pet.name)} (C${rank})` : pid;
+      }).join(' • ')
+    : 'None equipped';
+
+  const keystoneItems = Array.from(st.keystones || []).map(kid => {
+    const node = PASSIVE_NODES.find(n => n.type === 'keystone' && n.stats?.keystone === kid);
+    const label = node ? `${node.name}: ${node.desc}` : kid;
+    return `<div class="text-[10.5px] text-amber-200 bg-black/40 border border-amber-500/25 rounded px-2 py-1">★ ${statsEscHtml(label)}</div>`;
+  });
+
+  const allocSet = new Set(state.allocatedNodes || []);
+  const masteryItems = Object.entries(state.allocatedMasteries || {}).map(([nidStr, effId]) => {
+    const nid = Number(nidStr);
+    const node = Number.isInteger(nid) ? PASSIVE_NODES[nid] : null;
+    if (!node || !allocSet.has(nid)) return '';
+    const pool = MASTERY_POOLS[node.masteryCat];
+    const eff = getMasteryEffect(node.masteryCat, effId);
+    if (!eff) return '';
+    return `<div class="text-[10.5px] text-fuchsia-200 bg-black/40 border border-fuchsia-500/25 rounded px-2 py-1">${pool?.icon || '✦'} <b>${statsEscHtml(pool?.name || node.masteryCat)}:</b> ${statsEscHtml(eff.desc)}</div>`;
+  }).filter(Boolean);
+
+  const uniqueItems = EQUIP_SLOTS.map(s => state.equipped?.[s]).filter(it => it && !it.bricked && it.fx).map(it => {
+    let extra = it.affix || '';
+    if (it.fx === 'mageblood' && typeof getMagebloodSummary === 'function') {
+      const mb = getMagebloodSummary(it);
+      extra = mb.legacies.map(id => MAGES_LEGACIES[id]?.name || id).join(', ');
+    }
+    return `<div class="text-[10.5px] text-orange-200 bg-black/40 border border-orange-500/25 rounded px-2 py-1"><b>${statsEscHtml(it.name)}:</b> <span class="text-slate-300">${statsEscHtml(extra)}</span></div>`;
+  });
+
+  const tempBuffs = [];
+  if (p.buffShrine > 0) tempBuffs.push(`Shrine Buff (${p.buffShrine.toFixed(1)}s)`);
+  if (p.windBurstT > 0) tempBuffs.push(`Wind Burst (${p.windBurstT.toFixed(1)}s)`);
+  if (p.eoTimer > 0 && st.keystones.has('eo')) tempBuffs.push(`Elemental Overload (${p.eoTimer.toFixed(1)}s)`);
+  if (p.trinityTimer > 0 && st.keystones.has('trinity')) tempBuffs.push(`Trinity (${p.trinityTimer.toFixed(1)}s)`);
+  if (p.soulCharges > 0) tempBuffs.push(`Soul Charges ×${p.soulCharges}`);
+  if (p.soulHarvStacks > 0) tempBuffs.push(`Soul Harvest ×${p.soulHarvStacks}`);
+  if (p.consecratedActive || st.sulphurGround) tempBuffs.push('Consecrated Ground (+20% Dmg & Regen)');
+  if (Array.isArray(p.hhBuffs) && p.hhBuffs.length) tempBuffs.push(`Headhunter Mods ×${p.hhBuffs.length}`);
+
+  const xpPct = state.nextXp > 0 ? Math.min(100, ((state.xp || 0) / state.nextXp) * 100) : 100;
+
+  return `
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+      ${statCard('Movement & Utility', '🏃', 'text-cyan-300', `
+        ${statRow('Movement Speed', `${st.speed} (${spdRatio}%)`, hindered ? `Base ${baseClsSpd} • ⚠ Hindered −30% Speed` : `Class Base ${baseClsSpd}`, hindered ? 'text-rose-300' : 'text-cyan-300')}
+        ${statRow('Travel / Dash Skill', `${dashObj.icon} ${statsEscHtml(dashObj.name)} Lv.${dashLvl}`, `Cooldown ${dashCd.toFixed(2)}s • Range ${dashObj.range} px`, 'text-sky-300')}
+        ${statRow('Loot Magnet & Filter', `${state.magnet !== false ? 'Magnet ON' : 'Magnet OFF'} • ${lf.label}`, lf.desc || 'Filter controls visible ground loot', 'text-emerald-300')}
+        ${statRow('Map Death XP Penalty', `${deathLossPct}%`, state.level <= 45 ? 'Protected at Lv. 45 & below' : 'Lost on Atlas Map deaths (0% in Hideout)', deathLossPct > 0 ? 'text-amber-300' : 'text-emerald-300')}
+      `)}
+
+      ${statCard('Mana, Auras & Reservation', '🔮', 'text-blue-300', `
+        ${statRow('Maximum & Unreserved Mana', `${st.effectiveMaxMp} / ${st.maxMp}`, `Base ${st.baseMp} • +${st.mpPct || 0}% Inc • ${reservedMp} Reserved (${st.reservedMpPct}%)`, 'text-blue-300')}
+        ${statRow('Mana Reservation Efficiency', `+${st.resEff}%`, `Reservation Cap 90% • Aura Effect ×${(st.auraEffMult || 1).toFixed(2)}`, 'text-purple-300')}
+        ${statRow('Mana Regeneration', `${mpRegenRate.toFixed(1)} /s`, `10 + 4.5% Max Mana + ${st.mpRegen} flat/s`, 'text-sky-300')}
+        ${statRow('Skill Mana Cost Mod', `${st.manaCost >= 0 ? '+' : ''}${st.manaCost}`, 'Flat mana added/subtracted before Inspiration (−30%)', 'text-slate-200')}
+        ${statRow(`Active Auras (${activeAuraIds.length})`, `${activeAuraIds.length} On`, aurasText, 'text-cyan-200')}
+      `)}
+
+      ${statCard('Charges & Generation', '💠', 'text-amber-300', `
+        ${statRow('🔴 Endurance Charges', `${st.effEnd} / ${st.maxEnd}`, `+4% Phys DR & +4% Elem DR per charge • On Hit ${st.endOnHit}% / Kill ${st.endOnKill}%`, 'text-red-300')}
+        ${statRow('🟢 Frenzy Charges', `${st.effFrenzy} / ${st.maxFrenzy}`, `+4% Atk Speed & +4% More Dmg each • Kill ${st.frenzyOnKill}% / Hit ${st.frenzyOnHit}% / Shatter ${st.frenzyOnShatter}%`, 'text-emerald-300')}
+        ${statRow('🔵 Power Charges', `${st.effPower} / ${st.maxPower}`, `+50% Inc Crit Chance per charge • On Crit ${st.powerOnCrit}% / Kill ${st.powerOnKill}%`, 'text-sky-300')}
+        ${statRow('Charge Duration & Ralakesh', `${chargeDur.toFixed(1)}s (+${st.chargeDurPct}%)`, hasRalakesh ? "Ralakesh's Impatience: Always count as Max Charges" : 'Base 10.0s duration before expiry', hasRalakesh ? 'text-amber-300' : 'text-slate-200')}
+      `)}
+
+      ${statCard('Loot, Magic Find & Progression', '💎', 'text-amber-200', `
+        ${statRow('Item Quantity (IIQ)', `+${st.iiq}%`, `Includes +${pb.iiq || 0}% Pets${mapIiq ? ` • +${mapIiq}% Map IIQ` : ''}`, 'text-amber-300')}
+        ${statRow('Item Rarity (IIR)', `+${st.iir}%`, `Includes +${pb.iir || 0}% Pets${mapIir ? ` • +${mapIir}% Map IIR` : ''}`, 'text-amber-200')}
+        ${statRow(`Equipped Pactspirits (${equippedPets.length}/6)`, `+${pb.speed || 0} Pet Spd`, petNames, 'text-pink-300')}
+        ${statRow('Experience & Tree Points', `Lv.${state.level} (${xpPct.toFixed(1)}%)`, `${(state.xp || 0).toLocaleString()} / ${(state.nextXp || 0).toLocaleString()} XP • ${state.allocatedNodes?.length || 0} Nodes (${state.unspentPts || 0} Unspent)`, 'text-slate-100')}
+        ${statRow('Atlas Progression', `${state.atlasPoints || 0} / ${ATLAS_MAX_POINTS} Pts`, `Highest Tier T${state.maxTierUnlocked || 1} • ${state.atlasMapsCompleted || 0} Maps Done • ${(state.atlasNodes || []).length} Atlas Nodes`, 'text-fuchsia-300')}
+      `)}
+    </div>
+
+    ${statCard('Active Keystones, Masteries, Uniques & Buffs', '🌟', 'text-amber-300', `
+      <div class="space-y-1.5">
+        ${tempBuffs.length ? `<div class="text-[10.5px] text-emerald-200 bg-emerald-950/35 border border-emerald-500/35 rounded px-2 py-1"><b>Temporary Buffs:</b> ${tempBuffs.join(' • ')}</div>` : ''}
+        ${keystoneItems.length ? keystoneItems.join('') : '<div class="text-[11px] text-slate-500">No Keystones active.</div>'}
+        ${masteryItems.length ? masteryItems.join('') : '<div class="text-[11px] text-slate-500">No Passive Masteries allocated.</div>'}
+        ${uniqueItems.length ? uniqueItems.join('') : '<div class="text-[11px] text-slate-500">No Unique item effects equipped.</div>'}
+      </div>
+    `)}
+  `;
+}

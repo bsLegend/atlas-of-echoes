@@ -1,0 +1,675 @@
+import { CURRENCIES, VAAL_OUTCOMES } from '../../data/currencies';
+
+import { DESECRATED_MOD_POOL } from '../../data/leagues';
+
+import { STAT_META } from '../../data/statsMeta';
+
+import { EQUIP_SLOTS, rollEternityCaps, rollMagebloodLegacies } from '../../data/uniques';
+
+import { cloneDroppedItem } from '../../engine/loot';
+
+import { audio } from '../../render/audio';
+
+import { LOOT_TIERS, computeBaseStatSpec, getItemIconHtml, isItemFractured, normalizeItem, rebuildItemStats, rollAffixForSlot, rollVaalImplicit } from '../../state/items';
+
+import { saveGame } from '../../state/save';
+
+import { runtime, state } from '../../state/store';
+
+import { showLootBanner, updateHUD } from '../hud';
+
+import { renderInvModal } from './invModal';
+
+import { hideTooltip, positionTooltip, renderEternityModsHtml, renderItemCardHtml, renderMagebloodLegacyHtml } from '../tooltip';
+
+
+
+export function selectCraftItem(loc, key) {
+  runtime.craftTarget = { loc, key };
+  runtime.craftOpen = true;
+  runtime.vaalConfirmPending = false;
+  runtime.hinekoraSelectedOrb = null;
+  renderInvModal();
+}
+
+export function closeCraftBench() {
+  runtime.craftOpen = false;
+  runtime.craftTarget = null;
+  runtime.vaalConfirmPending = false;
+  runtime.hinekoraSelectedOrb = null;
+  const drawer = document.getElementById('craftDrawer');
+  if (drawer) drawer.classList.add('hidden');
+  if (runtime.modalOpen === 'inv') renderInvModal();
+}
+
+export function getCraftTargetItem() {
+  const t = runtime.craftTarget;
+  if (!t) return null;
+  if (t.loc === 'eq') return state.equipped?.[t.key] || null;
+  if (t.loc === 'inv') return state.inventory?.[t.key] || null;
+  return null;
+}
+
+export function hashStr32(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+export function makeSeededRng(seed) {
+  let a = (seed >>> 0) || 1;
+  return function() {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export const HINEKORA_PREVIEW_ORBS = ['transmute', 'alchemy', 'scouring', 'chaos', 'exalted', 'divine', 'fracturing', 'vaal'];
+
+export function canApplyOrbToItem(it, orb) {
+  if (!it || it.mirrored) return false;
+  if (orb === 'mirror') return true;
+  if (it.corrupted) return false;
+  const modCount = it.rarity === 'unique'
+    ? Object.keys(it.stats || {}).length
+    : ((it.mods?.length || 0) + (it.desecratedPending ? 1 : 0));
+  if (orb === 'transmute') return it.rarity === 'normal' || it.rarity === 'magic';
+  if (orb === 'alchemy') return it.rarity === 'normal' || it.rarity === 'magic';
+  if (orb === 'scouring') return it.rarity === 'magic' || it.rarity === 'rare';
+  if (orb === 'chaos') return it.rarity === 'rare';
+  if (orb === 'exalted') return it.rarity === 'rare' && modCount < 6;
+  if (orb === 'divine') return it.rarity === 'rare' || it.rarity === 'unique';
+  if (orb === 'fracturing') return it.rarity === 'rare' && !isItemFractured(it) && (it.mods?.length || 0) >= 4;
+  if (orb === 'hinekora') return (it.rarity === 'magic' || it.rarity === 'rare' || it.rarity === 'unique') && !it.foreseeing;
+  if (orb === 'vaal') return true;
+  return false;
+}
+
+export function applyOrbMutation(it, orb) {
+  if (!canApplyOrbToItem(it, orb)) return { ok: false };
+  const baseMap = { weapon:'Blade', offhand:'Aegis', helm:'Crown', chest:'Plate', gloves:'Gauntlets', boots:'Greaves', belt:'Sash', ring1:'Band', ring2:'Signet', amulet:'Talisman' };
+  const pre = ['Fierce','Vampiric','Storm','Molten','Glacial','Blighted','Astral','Dread'];
+  const ilvl = it.ilvl || Math.max(1, (typeof state !== 'undefined' && state ? state.level : 1));
+  let bannerText = null, bannerCls = 'text-amber-300', vaalOutcome = null, fracturedMod = null;
+
+  if (orb === 'transmute') {
+    if (it.rarity === 'normal') {
+      it.rarity = 'magic';
+      const spec = computeBaseStatSpec(it.slot, 'magic', ilvl);
+      it.baseStat = { stat: spec.stat, min: spec.min, max: spec.max, val: spec.min + Math.floor(Math.random()*(spec.max-spec.min+1)) };
+      const cnt = 1 + Math.floor(Math.random() * 2);
+      it.mods = [];
+      for (let i = 0; i < cnt; i++) it.mods.push(rollAffixForSlot(it.slot, ilvl, [it.baseStat?.stat, ...it.mods.map(m => m.stat)].filter(Boolean)));
+      it.name = `${pre[Math.floor(Math.random()*pre.length)]} ${baseMap[it.slot] || 'Gear'}`;
+      rebuildItemStats(it);
+    } else if (it.rarity === 'magic') {
+      if (!Array.isArray(it.mods)) it.mods = [];
+      if (it.mods.length < 2) {
+        it.mods.push(rollAffixForSlot(it.slot, ilvl, [it.baseStat?.stat, ...it.mods.map(m => m.stat)].filter(Boolean)));
+      } else {
+        const fracMods = it.mods.filter(m => m && m.fractured);
+        if (fracMods.length > 0) {
+          it.mods = [...fracMods];
+          if (it.mods.length < 2) it.mods.push(rollAffixForSlot(it.slot, ilvl, [it.baseStat?.stat, ...it.mods.map(m => m.stat)].filter(Boolean)));
+        } else {
+          const cnt = 1 + Math.floor(Math.random() * 2);
+          it.mods = [];
+          for (let i = 0; i < cnt; i++) it.mods.push(rollAffixForSlot(it.slot, ilvl, [it.baseStat?.stat, ...it.mods.map(m => m.stat)].filter(Boolean)));
+        }
+        it.name = `${pre[Math.floor(Math.random()*pre.length)]} ${baseMap[it.slot] || 'Gear'}`;
+      }
+      rebuildItemStats(it);
+    } else return { ok: false };
+  } else if (orb === 'alchemy') {
+    if (it.rarity === 'normal') {
+      it.rarity = 'rare';
+      const spec = computeBaseStatSpec(it.slot, 'rare', ilvl);
+      it.baseStat = { stat: spec.stat, min: spec.min, max: spec.max, val: spec.min + Math.floor(Math.random()*(spec.max-spec.min+1)) };
+      const cnt = 4 + Math.floor(Math.random() * 2);
+      it.mods = [];
+      for (let i = 0; i < cnt; i++) it.mods.push(rollAffixForSlot(it.slot, ilvl, [it.baseStat?.stat, ...it.mods.map(m => m.stat)].filter(Boolean)));
+      it.name = `${pre[Math.floor(Math.random()*pre.length)]} ${baseMap[it.slot] || 'Relic'}`;
+      rebuildItemStats(it);
+    } else if (it.rarity === 'magic') {
+      it.rarity = 'rare';
+      const spec = computeBaseStatSpec(it.slot, 'rare', ilvl);
+      const prevVal = it.baseStat ? it.baseStat.val : spec.min;
+      const rolledBase = spec.min + Math.floor(Math.random()*(spec.max-spec.min+1));
+      it.baseStat = { stat: spec.stat, min: spec.min, max: spec.max, val: Math.max(prevVal, rolledBase) };
+      if (!Array.isArray(it.mods)) it.mods = [];
+      for (let i = 0; i < 2 && it.mods.length < 6; i++) {
+        it.mods.push(rollAffixForSlot(it.slot, ilvl, [it.baseStat?.stat, ...it.mods.map(m => m.stat)].filter(Boolean)));
+      }
+      it.name = `${pre[Math.floor(Math.random()*pre.length)]} ${baseMap[it.slot] || 'Relic'}`;
+      rebuildItemStats(it);
+    } else return { ok: false };
+  } else if (orb === 'scouring') {
+    const fracMods = (it.mods || []).filter(m => m && m.fractured);
+    it.mods = fracMods;
+    if (!fracMods.some(m => m.desecrated)) delete it.desecratedMod;
+    delete it.desecratedPending;
+    if (fracMods.length === 0) {
+      it.rarity = 'normal';
+      const spec = computeBaseStatSpec(it.slot, 'normal', ilvl);
+      const curVal = it.baseStat ? Math.max(spec.min, Math.min(spec.max, it.baseStat.val)) : spec.min;
+      it.baseStat = { stat: spec.stat, min: spec.min, max: spec.max, val: curVal };
+      it.name = `Iron ${baseMap[it.slot] || 'Gear'}`;
+    } else if (fracMods.length === 1) {
+      it.rarity = 'magic';
+      const spec = computeBaseStatSpec(it.slot, 'magic', ilvl);
+      const curVal = it.baseStat ? Math.max(spec.min, Math.min(spec.max, it.baseStat.val)) : spec.min;
+      it.baseStat = { stat: spec.stat, min: spec.min, max: spec.max, val: curVal };
+      it.name = `Fractured ${baseMap[it.slot] || 'Gear'}`;
+    } else {
+      it.rarity = 'rare';
+    }
+    it.fractured = fracMods.length > 0;
+    rebuildItemStats(it);
+    bannerText = `🔘 SCOURED: ${it.name} (${it.rarity.toUpperCase()}${fracMods.length ? `, ${fracMods.length} Fractured kept` : ''}).`;
+    bannerCls = 'text-slate-200';
+  } else if (orb === 'chaos') {
+    const fracMods = (it.mods || []).filter(m => m && m.fractured);
+    if (!fracMods.some(m => m.desecrated)) delete it.desecratedMod;
+    delete it.desecratedPending;
+    const cnt = Math.min(6, Math.max(fracMods.length + 1, 3 + Math.floor(Math.random() * 4)));
+    it.mods = [...fracMods];
+    while (it.mods.length < cnt) it.mods.push(rollAffixForSlot(it.slot, ilvl, [it.baseStat?.stat, ...it.mods.map(m => m.stat)].filter(Boolean)));
+    it.name = `${pre[Math.floor(Math.random()*pre.length)]} ${baseMap[it.slot] || 'Relic'}`;
+    it.fractured = fracMods.length > 0;
+    rebuildItemStats(it);
+  } else if (orb === 'exalted') {
+    if (!Array.isArray(it.mods)) it.mods = [];
+    it.mods.push(rollAffixForSlot(it.slot, ilvl, [it.baseStat?.stat, ...it.mods.map(m => m.stat)].filter(Boolean)));
+    rebuildItemStats(it);
+  } else if (orb === 'divine') {
+    if (it.rarity === 'unique' && it.fx === 'mageblood') rollMagebloodLegacies(it);
+    if (it.rarity === 'unique' && it.fx === 'eternity') rollEternityCaps(it);
+    if (it.rarity === 'unique' && it.rollRanges) {
+      Object.entries(it.rollRanges).forEach(([k, [mn, mx]]: [string, any]) => {
+        it.stats[k] = mn + Math.floor(Math.random() * (mx - mn + 1));
+      });
+    } else {
+      if (it.baseStat) it.baseStat.val = it.baseStat.min + Math.floor(Math.random() * (it.baseStat.max - it.baseStat.min + 1));
+      (it.mods || []).forEach(m => {
+        if (m && !m.fractured) m.val = m.min + Math.floor(Math.random() * (m.max - m.min + 1));
+      });
+      rebuildItemStats(it);
+    }
+  } else if (orb === 'fracturing') {
+    const fIdx = Math.floor(Math.random() * it.mods.length);
+    it.mods[fIdx].fractured = true;
+    it.fractured = true;
+    fracturedMod = it.mods[fIdx];
+    const meta = STAT_META[fracturedMod.stat];
+    bannerText = `✴️ FRACTURED: +${fracturedMod.val}${meta?.unit || ''} ${meta?.short || fracturedMod.stat} is permanently locked!`;
+    bannerCls = 'text-amber-300';
+  } else if (orb === 'vaal') {
+    it.corrupted = true;
+    const outcome = VAAL_OUTCOMES[Math.floor(Math.random() * VAAL_OUTCOMES.length)];
+    vaalOutcome = outcome;
+    if (outcome === 'implicit') {
+      const imp = rollVaalImplicit(it.slot);
+      if (it.implicits.length === 0) it.implicits.push(imp);
+      else it.implicits[Math.floor(Math.random() * it.implicits.length)] = imp;
+      const meta = STAT_META[imp.stat];
+      bannerText = `🔴 VAAL CORRUPTION: +${imp.val}${meta?.unit || ''} ${meta?.short || imp.stat}!`;
+      bannerCls = 'text-red-300';
+    } else if (outcome === 'brick') {
+      it.bricked = true;
+      bannerText = `🔴 VAAL CORRUPTION: ${it.name} was BRICKED and is now Unusable!`;
+      bannerCls = 'text-rose-400';
+    } else {
+      bannerText = `🔴 VAAL CORRUPTION: ${it.name} was Corrupted with no effect.`;
+      bannerCls = 'text-slate-300';
+    }
+  } else {
+    return { ok: false };
+  }
+  return { ok: true, bannerText, bannerCls, vaalOutcome, fracturedMod };
+}
+
+export function getHinekoraPreview(it, orb) {
+  if (!it || !it.foreseeing || !HINEKORA_PREVIEW_ORBS.includes(orb) || !canApplyOrbToItem(it, orb)) return null;
+  if (!it.foreseeing.previews) it.foreseeing.previews = {};
+  if (it.foreseeing.previews[orb]) return it.foreseeing.previews[orb];
+  const clone = cloneDroppedItem(it);
+  clone.uid = it.uid;
+  clone.foreseeing = null;
+  const origRandom = Math.random;
+  Math.random = makeSeededRng((it.foreseeing.seed ^ hashStr32(orb)) >>> 0);
+  let res;
+  try {
+    res = applyOrbMutation(clone, orb);
+  } finally {
+    Math.random = origRandom;
+  }
+  if (!res || !res.ok) return null;
+  const preview = {
+    orb,
+    outcomeItem: clone,
+    bannerText: res.bannerText || null,
+    bannerCls: res.bannerCls || 'text-amber-300',
+    vaalOutcome: res.vaalOutcome || null,
+    fracturedMod: res.fracturedMod || null
+  };
+  it.foreseeing.previews[orb] = preview;
+  return preview;
+}
+
+export function applyForeseenSnapshot(it, outcomeItem) {
+  const snap = cloneDroppedItem(outcomeItem);
+  it.rarity = snap.rarity;
+  it.name = snap.name;
+  it.baseStat = snap.baseStat || null;
+  it.mods = Array.isArray(snap.mods) ? snap.mods : [];
+  it.implicits = Array.isArray(snap.implicits) ? snap.implicits : [];
+  it.corrupted = !!snap.corrupted;
+  it.bricked = !!snap.bricked;
+  it.fractured = isItemFractured(snap);
+  it.stats = snap.stats || {};
+  if (snap.desecratedMod) it.desecratedMod = snap.desecratedMod;
+  else delete it.desecratedMod;
+  if (snap.desecratedPending) it.desecratedPending = snap.desecratedPending;
+  else delete it.desecratedPending;
+  if (snap.legacies) it.legacies = snap.legacies;
+  if (typeof snap.legacyDupPct === 'number') it.legacyDupPct = snap.legacyDupPct;
+  if (snap.eternityCaps) it.eternityCaps = { ...snap.eternityCaps };
+}
+
+export function craftItem(orb) {
+  const it = getCraftTargetItem();
+  if (!it || (state.currencies[orb] || 0) < 1) return false;
+  normalizeItem(it);
+  if (it.mirrored) return false;
+
+  if (orb === 'mirror') {
+    if (!canApplyOrbToItem(it, 'mirror')) return false;
+    state.currencies.mirror--;
+    const copy = cloneDroppedItem(it);
+    copy.mirrored = true;
+    copy.foreseeing = null;
+    delete copy.desecratedPending;
+    state.inventory.push(copy);
+    runtime.vaalConfirmPending = false;
+    showLootBanner(`🪞 MIRROR OF KALANDRA: Created a Mirrored duplicate of ${it.name}!`, 'text-sky-200');
+    audio.playDivineDrop();
+    hideTooltip(); updateHUD(); renderInvModal(); saveGame();
+    return true;
+  }
+
+  if (it.corrupted) return false;
+
+  if (orb === 'hinekora') {
+    if (!canApplyOrbToItem(it, 'hinekora')) return false;
+    state.currencies.hinekora--;
+    it.foreseeing = { seed: (Math.floor(Math.random() * 0x7fffffff) || 1), previews: {} };
+    runtime.hinekoraSelectedOrb = null;
+    runtime.vaalConfirmPending = false;
+    showLootBanner(`🔮 HINEKORA'S LOCK: ${it.name} is now Foreseeing! Hover it in the Foresight Window.`, 'text-fuchsia-300');
+    audio.playDrop(CURRENCIES.hinekora.tier);
+    hideTooltip(); updateHUD(); renderInvModal(); saveGame();
+    return true;
+  }
+
+  if (!canApplyOrbToItem(it, orb)) return false;
+  let bannerText = null, bannerCls = 'text-amber-300';
+  if (it.foreseeing) {
+    const prev = getHinekoraPreview(it, orb);
+    if (!prev) return false;
+    state.currencies[orb]--;
+    applyForeseenSnapshot(it, prev.outcomeItem);
+    it.foreseeing = null;
+    runtime.hinekoraSelectedOrb = null;
+    bannerText = prev.bannerText;
+    bannerCls = prev.bannerCls;
+  } else {
+    state.currencies[orb]--;
+    const res = applyOrbMutation(it, orb);
+    if (!res || !res.ok) return false;
+    bannerText = res.bannerText;
+    bannerCls = res.bannerCls;
+  }
+
+  if (orb === 'vaal' && it.bricked) {
+    const eqSlot = (runtime.craftTarget?.loc === 'eq' && state.equipped?.[runtime.craftTarget.key] === it)
+      ? runtime.craftTarget.key
+      : EQUIP_SLOTS.find(s => state.equipped?.[s] === it);
+    if (eqSlot) {
+      state.equipped[eqSlot] = null;
+      state.inventory.push(it);
+      runtime.craftTarget = { loc: 'inv', key: state.inventory.length - 1 };
+    }
+  }
+  if (bannerText) showLootBanner(bannerText, bannerCls);
+  runtime.vaalConfirmPending = false;
+  audio.playDrop(CURRENCIES[orb].tier);
+  hideTooltip(); updateHUD(); renderInvModal(); saveGame();
+  return true;
+}
+
+export function selectHinekoraOrb(orb) {
+  const it = getCraftTargetItem();
+  if (!it || !it.foreseeing || !canApplyOrbToItem(it, orb)) return false;
+  runtime.hinekoraSelectedOrb = orb;
+  renderCraftBench();
+  return true;
+}
+
+export function showHinekoraPreviewTooltip(e) {
+  const it = getCraftTargetItem();
+  const orb = runtime.hinekoraSelectedOrb;
+  if (!it || !it.foreseeing || !orb) return;
+  const prev = getHinekoraPreview(it, orb);
+  if (!prev) return;
+  const box = document.getElementById('itemTooltip');
+  const curOrb = CURRENCIES[orb];
+  let html = renderItemCardHtml(it, { badgeLabel: 'CURRENT ITEM (FORESEEING)' });
+  html += renderItemCardHtml(prev.outcomeItem, {
+    badgeLabel: `🔮 FORESEEN OUTCOME (${curOrb.icon} ${curOrb.name})`,
+    compareTo: it,
+    hint: prev.vaalOutcome === 'brick' ? '⚠️ Warning: Vaal Orb will BRICK this item!' : 'Hinekora Foresight — leave or switch orbs safely'
+  });
+  box.innerHTML = html;
+  box.classList.remove('hidden');
+  positionTooltip(e);
+}
+
+export function applyHinekoraSelectedOrb() {
+  const orb = runtime.hinekoraSelectedOrb;
+  if (!orb) return false;
+  return craftItem(orb);
+}
+
+export function requestVaalConfirm() {
+  const it = getCraftTargetItem();
+  if (!it) return false;
+  normalizeItem(it);
+  if (it.corrupted || (state.currencies?.vaal || 0) < 1) return false;
+  runtime.vaalConfirmPending = true;
+  renderCraftBench();
+  return true;
+}
+
+export function cancelVaalConfirm() {
+  runtime.vaalConfirmPending = false;
+  renderCraftBench();
+}
+
+export function confirmVaalCraft() {
+  runtime.vaalConfirmPending = false;
+  return craftItem('vaal');
+}
+
+export function rollDesecratedChoices(it, isAncient = false) {
+  const existingStats = new Set([it.baseStat?.stat, ...(it.mods || []).map(m => m.stat)]);
+  let pool = DESECRATED_MOD_POOL.filter(m => !existingStats.has(m.stat));
+  if (pool.length < 3) pool = [...DESECRATED_MOD_POOL];
+  const picked = [...pool].sort(() => Math.random() - 0.5).slice(0, 3);
+  return picked.map(tpl => {
+    const min = isAncient ? Math.min(tpl.max, Math.ceil((tpl.min + tpl.max) * 0.52)) : tpl.min;
+    const max = tpl.max;
+    const val = min + Math.floor(Math.random() * (max - min + 1));
+    return { stat: tpl.stat, min, max, val, desecrated: true, title: tpl.label };
+  });
+}
+
+export function desecrateItem(useAncient = false) {
+  const it = getCraftTargetItem();
+  if (!it) return false;
+  normalizeItem(it);
+  if (it.corrupted || it.mirrored || it.rarity !== 'rare' || it.desecratedMod || it.mods?.some(m => m && m.desecrated) || it.desecratedPending) return false;
+  const eligIndices = Array.isArray(it.mods) ? it.mods.map((m, i) => (m && !m.fractured) ? i : -1).filter(i => i >= 0) : [];
+  if (!eligIndices.length) return false;
+  const curKey = useAncient ? 'ancient_bone' : 'abyss_bone';
+  if ((state.currencies?.[curKey] || 0) < 1) return false;
+  state.currencies[curKey]--;
+  const remIdx = eligIndices[Math.floor(Math.random() * eligIndices.length)];
+  const [removed] = it.mods.splice(remIdx, 1);
+  it.foreseeing = null;
+  runtime.hinekoraSelectedOrb = null;
+  it.desecratedPending = {
+    isAncient: !!useAncient,
+    replacedIdx: remIdx,
+    replacedStat: removed.stat,
+    replacedVal: removed.val,
+    choices: rollDesecratedChoices(it, !!useAncient)
+  };
+  rebuildItemStats(it);
+  audio?.playAbyssCrack?.();
+  audio?.playDrop?.(4);
+  showLootBanner(`🦴 DESECRATED (Replaced +${removed.val} ${STAT_META[removed.stat]?.short || removed.stat})! Reveal 1 of 3 at Well of Souls.`, 'text-emerald-300');
+  updateHUD(); renderInvModal(); saveGame();
+  return true;
+}
+
+export function rerollDesecratedChoices() {
+  const it = getCraftTargetItem();
+  if (!it || it.corrupted || it.mirrored || !it.desecratedPending || (state.currencies?.abyss_omen || 0) < 1) return false;
+  state.currencies.abyss_omen--;
+  it.desecratedPending.choices = rollDesecratedChoices(it, !!it.desecratedPending.isAncient);
+  it.desecratedPending.echoed = true;
+  audio?.playDrop?.(4);
+  showLootBanner('🌘 OMEN OF ABYSSAL ECHOES: Revealed choices rerolled!', 'text-teal-300');
+  updateHUD(); renderInvModal(); saveGame();
+  return true;
+}
+
+export function revealDesecratedMod(choiceIdx = 0) {
+  const it = getCraftTargetItem();
+  if (!it || it.corrupted || it.mirrored || !it.desecratedPending || !Array.isArray(it.desecratedPending.choices)) return false;
+  const chosen = it.desecratedPending.choices[choiceIdx];
+  if (!chosen) return false;
+  const committed = { ...chosen, desecrated: true };
+  if (!Array.isArray(it.mods)) it.mods = [];
+  if (!it.desecratedPending.replacedStat && it.mods.length > 0) {
+    const nonDescIdx = it.mods.findIndex(m => m && !m.desecrated);
+    if (nonDescIdx >= 0) it.mods.splice(nonDescIdx, 1);
+  }
+  const insIdx = Number.isInteger(it.desecratedPending.replacedIdx)
+    ? Math.max(0, Math.min(it.desecratedPending.replacedIdx, it.mods.length))
+    : it.mods.length;
+  it.mods.splice(insIdx, 0, committed);
+  it.desecratedMod = committed;
+  delete it.desecratedPending;
+  rebuildItemStats(it);
+  audio?.playDrop?.(5);
+  showLootBanner(`✨ WELL OF SOULS: Revealed +${committed.val} ${STAT_META[committed.stat]?.short || committed.stat}!`, 'text-emerald-300');
+  updateHUD(); renderInvModal(); saveGame();
+  return true;
+}
+
+export function renderCraftBench() {
+  const drawer = document.getElementById('craftDrawer');
+  const box = document.getElementById('craftBenchPanel');
+  if (!box) return;
+  const it = getCraftTargetItem();
+  const c = state.currencies || {};
+  if (!runtime.craftOpen || !it) {
+    if (drawer) drawer.classList.add('hidden');
+    if (!it) runtime.craftOpen = false;
+    box.innerHTML = `<div class="text-[11px] text-slate-400 italic py-2">Click <b>🔨</b> on any equipped or backpack item to forge/reroll modifiers.</div>`;
+    return;
+  }
+  if (drawer) drawer.classList.remove('hidden');
+  normalizeItem(it);
+  const isCorrupted = !!it.corrupted;
+  const isMirrored = !!it.mirrored;
+  const isLocked = isCorrupted || isMirrored;
+  const hasDesecrated = Boolean(it.desecratedMod || it.mods?.some(m => m && m.desecrated));
+  const modCount = it.rarity === 'unique' ? Object.keys(it.stats || {}).length : ((it.mods?.length || 0) + (it.desecratedPending ? 1 : 0));
+  const canTrans = !isLocked && canApplyOrbToItem(it, 'transmute') && (c.transmute || 0) >= 1;
+  const canAlch  = !isLocked && canApplyOrbToItem(it, 'alchemy')   && (c.alchemy || 0) >= 1;
+  const canScour = !isLocked && canApplyOrbToItem(it, 'scouring')  && (c.scouring || 0) >= 1;
+  const canChaos = !isLocked && canApplyOrbToItem(it, 'chaos')     && (c.chaos || 0) >= 1;
+  const canEx    = !isLocked && canApplyOrbToItem(it, 'exalted')   && (c.exalted || 0) >= 1;
+  const canDiv   = !isLocked && canApplyOrbToItem(it, 'divine')    && (c.divine || 0) >= 1;
+  const canFrac  = !isLocked && canApplyOrbToItem(it, 'fracturing')&& (c.fracturing || 0) >= 1;
+  const canLock  = !isLocked && canApplyOrbToItem(it, 'hinekora')  && (c.hinekora || 0) >= 1;
+  const canVaal  = !isLocked && canApplyOrbToItem(it, 'vaal')      && (c.vaal || 0) >= 1;
+  const canMir   = !isMirrored && canApplyOrbToItem(it, 'mirror')    && (c.mirror || 0) >= 1;
+  if (!canVaal) runtime.vaalConfirmPending = false;
+  const transLabel = it.rarity === 'magic' ? (modCount < 2 ? '🔷 Aug' : '🔷 Reroll') : '🔷 Trans';
+  const transTip = it.rarity === 'magic' ? (modCount < 2 ? 'Add a 2nd Magic modifier' : 'Reroll Magic modifiers') : 'Upgrade Normal to Magic (1-2 mods)';
+  const alchLabel = it.rarity === 'magic' ? '🟠 → Rare' : '🟠 Alch';
+  const alchTip = it.rarity === 'magic' ? 'Upgrade Magic to Rare, keeping existing mods and adding +2 modifiers' : 'Upgrade Normal to Rare (4-5 mods)';
+  const implicitListHtml = (it.implicits || []).length
+    ? (it.implicits.map(imp => {
+        const meta = STAT_META[imp.stat];
+        const rangeTxt = imp.min !== imp.max ? ` <span class="text-[9.5px] text-slate-500">(${imp.min}–${imp.max})</span>` : '';
+        return `<div class="text-red-300 font-semibold">• +${imp.val}${meta?.unit || ''} ${meta?.label || imp.stat}${rangeTxt}</div>`;
+      }).join('') + '<div class="poe-divider"></div>')
+    : '';
+  const pendingRowHtml = it.desecratedPending
+    ? `<div class="text-emerald-300/90 italic">• [Desecrated Slot] Replaces +${it.desecratedPending.replacedVal || '?'} ${STAT_META[it.desecratedPending.replacedStat]?.short || it.desecratedPending.replacedStat || 'Mod'}</div>`
+    : '';
+  let explicitListHtml = '';
+  if (it.rarity === 'unique') {
+    explicitListHtml = Object.entries(it.stats || {}).slice(0, 5).map(([k,v]) => `<div>• ${v>0?'+':''}${v}${STAT_META[k]?.unit||''} ${STAT_META[k]?.label || k}</div>`).join('') + (it.fx === 'mageblood' ? renderMagebloodLegacyHtml(it) : '') + (it.fx === 'eternity' ? renderEternityModsHtml(it) : '');
+  } else {
+    const modRows = (it.mods || []).map(m => {
+      const isFrac = !!m.fractured;
+      const isDesc = !!m.desecrated;
+      const rowCls = isFrac ? 'text-amber-300 font-semibold' : isDesc ? 'text-emerald-300 font-semibold' : 'text-blue-200';
+      const tags = [
+        isFrac ? '<span class="text-[9px] px-1 rounded bg-amber-950/85 border border-amber-400/70 text-amber-300">Fractured</span>' : '',
+        isDesc ? '<span class="text-[9px] px-1 rounded bg-emerald-950/90 border border-emerald-500/50 text-emerald-300">Desecrated</span>' : ''
+      ].filter(Boolean).join(' ');
+      return `<div class="${rowCls}">• +${m.val}${STAT_META[m.stat]?.unit||''} ${STAT_META[m.stat]?.label || m.stat} ${tags || `<span class="text-[9.5px] text-slate-500">(${m.min}–${m.max})</span>`}</div>`;
+    });
+    if (pendingRowHtml) {
+      const pIdx = Number.isInteger(it.desecratedPending.replacedIdx) ? Math.max(0, Math.min(it.desecratedPending.replacedIdx, modRows.length)) : modRows.length;
+      modRows.splice(pIdx, 0, pendingRowHtml);
+    }
+    const baseRow = it.baseStat ? `<div class="text-slate-200 font-semibold">• +${it.baseStat.val}${STAT_META[it.baseStat.stat]?.unit||''} ${STAT_META[it.baseStat.stat]?.label || it.baseStat.stat} <span class="text-[9.5px] text-slate-500">(${it.baseStat.min}–${it.baseStat.max})</span></div>` : '';
+    explicitListHtml = baseRow + modRows.join('');
+  }
+  const modListHtml = implicitListHtml + explicitListHtml;
+  const hasNonFracMod = Array.isArray(it.mods) && it.mods.some(m => m && !m.fractured);
+  const canBone = !isLocked && it.rarity === 'rare' && !hasDesecrated && !it.desecratedPending && hasNonFracMod && (c.abyss_bone || 0) >= 1;
+  const canAncBone = !isLocked && it.rarity === 'rare' && !hasDesecrated && !it.desecratedPending && hasNonFracMod && (c.ancient_bone || 0) >= 1;
+  const canOmen = !isLocked && !!(it.desecratedPending && (c.abyss_omen || 0) >= 1);
+  const revealedMod = it.mods?.find(m => m && m.desecrated) || it.desecratedMod;
+  const wellHtml = it.rarity === 'rare' ? `
+    <div class="mt-2 pt-2 border-t border-emerald-500/30 space-y-1.5">
+      <div class="flex items-center justify-between text-[10px]">
+        <span class="font-bold text-emerald-300">🟢 Well of Souls (Replaces 1 Mod)</span>
+        <span class="font-mono text-lime-200">🦴${c.abyss_bone||0} • 💀${c.ancient_bone||0} • 🌘${c.abyss_omen||0}</span>
+      </div>
+      ${revealedMod ? `<div class="text-[10px] text-emerald-300/90">✓ Revealed: <b>+${revealedMod.val}${STAT_META[revealedMod.stat]?.unit||''} ${STAT_META[revealedMod.stat]?.short||revealedMod.stat}</b></div>`
+      : it.desecratedPending ? `<div class="space-y-1">
+          <div class="flex items-center justify-between text-[10px] text-emerald-200">
+            <span>Replaced +${it.desecratedPending.replacedVal} ${STAT_META[it.desecratedPending.replacedStat]?.short||it.desecratedPending.replacedStat} — Reveal 1 of 3:</span>
+            <button data-action="reroll-desecrated" ${canOmen?'':'disabled'} class="arpg-btn rounded px-1.5 py-0.5 text-[9.5px] text-teal-300 font-bold">🌘 Omen Reroll (${c.abyss_omen||0})</button>
+          </div>
+          <div class="grid grid-cols-1 gap-1">
+            ${(it.desecratedPending.choices||[]).map((ch, idx) => `<button data-action="reveal-desecrated" data-idx="${idx}" class="arpg-btn rounded px-2 py-1 text-left text-[10px] text-emerald-200 hover:border-emerald-400">✨ [${ch.title||'Abyss'}] +${ch.val}${STAT_META[ch.stat]?.unit||''} ${STAT_META[ch.stat]?.label||ch.stat}</button>`).join('')}
+          </div>
+        </div>`
+      : `<div class="grid grid-cols-2 gap-1 text-[10px]">
+          <button data-action="desecrate-item" data-ancient="0" ${canBone?'':'disabled'} title="Replaces 1 random modifier with an unrevealed Desecrated modifier" class="arpg-btn rounded py-1 font-semibold text-lime-300">🦴 Preserved Bone (${c.abyss_bone||0})</button>
+          <button data-action="desecrate-item" data-ancient="1" ${canAncBone?'':'disabled'} title="Replaces 1 random modifier with a high-tier unrevealed Desecrated modifier" class="arpg-btn rounded py-1 font-semibold text-emerald-300">💀 Ancient Bone (${c.ancient_bone||0})</button>
+        </div>`}
+    </div>` : '';
+  const craftTierTag = (it.rarity !== 'unique' && Number(it.lootTier || 1) >= 2)
+    ? ` <span style="color:${LOOT_TIERS[it.lootTier].color}">T${it.lootTier}</span>`
+    : '';
+  let hinekoraWinHtml = '';
+  if (!isLocked && it.foreseeing) {
+    const validPreviewOrbs = HINEKORA_PREVIEW_ORBS.filter(o => canApplyOrbToItem(it, o));
+    if (runtime.hinekoraSelectedOrb && !validPreviewOrbs.includes(runtime.hinekoraSelectedOrb)) {
+      runtime.hinekoraSelectedOrb = null;
+    }
+    const selOrb = runtime.hinekoraSelectedOrb;
+    const selPrev = selOrb ? getHinekoraPreview(it, selOrb) : null;
+    const canApplySel = !!(selOrb && (c[selOrb] || 0) >= 1);
+    const chipsHtml = validPreviewOrbs.map(o => {
+      const cur = CURRENCIES[o];
+      const activeCls = selOrb === o ? 'border-fuchsia-400 bg-fuchsia-950/80 text-fuchsia-200 ring-1 ring-fuchsia-400' : 'text-slate-300';
+      return `<button data-action="select-hinekora-orb" data-id="${o}" class="arpg-btn rounded px-1.5 py-0.5 text-[9.5px] font-semibold ${activeCls}">${cur.icon} ${cur.name.replace('Orb of ','').replace(' Orb','')} (${c[o]||0})</button>`;
+    }).join('');
+    let previewSummaryHtml = '';
+    if (selPrev) {
+      const outIt = selPrev.outcomeItem;
+      const explicitLines = outIt.rarity === 'unique'
+        ? (Object.entries(outIt.stats || {}).filter(([, v]) => v).map(([k, v]) => `<div class="text-amber-200">• ${Number(v) > 0 ? '+' : ''}${v}${STAT_META[k]?.unit || ''} ${STAT_META[k]?.short || STAT_META[k]?.label || k}</div>`).join('') +
+           (outIt.fx === 'mageblood' ? renderMagebloodLegacyHtml(outIt) : '') +
+           (outIt.fx === 'eternity' ? renderEternityModsHtml(outIt) : ''))
+        : (outIt.mods || []).map(m => `<div class="${m.fractured?'text-amber-300 font-semibold':'text-sky-200'}">• +${m.val}${STAT_META[m.stat]?.unit||''} ${STAT_META[m.stat]?.short||m.stat}${m.fractured?' [Fractured]':''}</div>`).join('');
+      const modLines = (outIt.implicits || []).map(imp => `<div class="text-red-300">• +${imp.val}${STAT_META[imp.stat]?.unit||''} ${STAT_META[imp.stat]?.short||imp.stat} (Implicit)</div>`).join('') + explicitLines;
+      previewSummaryHtml = `
+        <div class="bg-black/65 border border-fuchsia-500/40 rounded p-1.5 text-[10px] space-y-0.5">
+          <div class="flex justify-between font-bold text-fuchsia-200">
+            <span>Foreseen: ${outIt.name} (${outIt.rarity.toUpperCase()})</span>
+            ${outIt.bricked ? '<span class="text-rose-400">BRICKED</span>' : outIt.corrupted ? '<span class="text-red-400">CORRUPTED</span>' : ''}
+          </div>
+          ${modLines || '<div class="text-slate-400 italic">No explicit modifiers</div>'}
+        </div>
+        <button data-action="apply-hinekora-orb" ${canApplySel?'':'disabled'} class="w-full arpg-btn rounded py-1 text-[10px] font-bold text-fuchsia-200 border-fuchsia-400/70">✨ Apply ${CURRENCIES[selOrb].icon} ${CURRENCIES[selOrb].name} (${c[selOrb]||0})</button>`;
+    }
+    hinekoraWinHtml = `
+      <div id="hinekoraWindow" class="mt-2 p-2 rounded border border-fuchsia-500/70 bg-fuchsia-950/35 space-y-1.5">
+        <div class="flex items-center justify-between text-[10px]">
+          <span class="font-bold text-fuchsia-300">🔮 Hinekora's Foresight Window</span>
+          <span class="px-1 rounded bg-fuchsia-950 border border-fuchsia-400/50 text-fuchsia-200 text-[9px]">Foreseeing</span>
+        </div>
+        <div class="text-[9.5px] text-slate-300">Select a currency below, then hover the foreseeing item to inspect its exact next outcome without spending anything:</div>
+        <div class="flex flex-wrap gap-1">${chipsHtml}</div>
+        <div data-tip="hinekora" class="cursor-help flex items-center gap-2 p-1.5 rounded border border-fuchsia-400/60 bg-black/70 hover:border-fuchsia-300">
+          ${getItemIconHtml(it, 'w-8 h-8')}
+          <div class="min-w-0 flex-1">
+            <div class="text-[10px] font-bold text-fuchsia-200 truncate">${it.name}</div>
+            <div class="text-[9.5px] text-fuchsia-300/85">${selOrb ? `Hover here to preview ${CURRENCIES[selOrb].icon} ${CURRENCIES[selOrb].name}` : 'Pick a currency above, then hover here'}</div>
+          </div>
+        </div>
+        ${previewSummaryHtml}
+      </div>`;
+  }
+  const vaalConfirmHtml = (runtime.vaalConfirmPending && canVaal) ? `
+    <div class="mt-2 p-2 rounded border border-red-500/70 bg-red-950/55 space-y-1.5">
+      <div class="text-[10.5px] font-bold text-red-300">🔴 Corrupt ${it.name}?</div>
+      <div class="text-[10px] text-slate-200">This uses 1 Vaal Orb and cannot be undone (1/3 Implicit, 1/3 Bricked/Unusable, 1/3 No Effect).</div>
+      <div class="grid grid-cols-2 gap-1.5 text-[10px]">
+        <button data-action="confirm-vaal" class="arpg-btn rounded py-1 font-bold text-red-300 border-red-500/80">🔴 Corrupt Item</button>
+        <button data-action="cancel-vaal" class="arpg-btn rounded py-1 font-semibold text-slate-300">Cancel</button>
+      </div>
+    </div>` : '';
+  const lockedBannerHtml = isCorrupted
+    ? `<div class="mt-1.5 text-[10px] font-bold text-red-400 uppercase tracking-wider">Corrupted${it.bricked ? ' • Unusable (Bricked)' : ''} — Cannot be modified by orbs</div>`
+    : isMirrored
+    ? `<div class="mt-1.5 text-[10px] font-bold text-sky-300 uppercase tracking-wider">🪞 Mirrored — Cannot be modified by currency</div>`
+    : '';
+  box.innerHTML = `
+    <div class="flex items-center justify-between text-[10.5px] font-mono text-slate-300 uppercase">
+      <span>Rarity &amp; Affixes</span>
+      <span>${it.rarity}${craftTierTag} • ${it.rarity==='unique'?'Unique':modCount+'/6 Mods'}</span>
+    </div>
+    <div class="flex items-center gap-2.5 bg-black/55 p-2.5 rounded-lg border border-slate-700/80">
+      ${getItemIconHtml(it, 'w-12 h-12')}
+      <div class="min-w-0 flex-1">
+        <div class="font-bold text-sm truncate rarity-${it.rarity}">${it.name}</div>
+        <div class="text-[10.5px] text-slate-400 uppercase">${it.slot} • iLvl ${it.ilvl||1}${it.fractured ? ' • <span class="text-amber-300 font-bold">✴️ Fractured</span>' : ''}${it.foreseeing ? ' • <span class="text-fuchsia-300 font-bold">🔮 Foreseeing</span>' : ''}${isMirrored ? ' • <span class="text-sky-300 font-bold">🪞 Mirrored</span>' : ''}${isCorrupted ? ' • <span class="text-red-400 font-bold">Corrupted</span>' : ''}${it.bricked ? ' • <span class="text-rose-400 font-bold">Unusable</span>' : ''}</div>
+      </div>
+    </div>
+    <div class="text-[11px] space-y-1 bg-black/40 p-2.5 rounded-lg border border-slate-800/80 max-h-48 overflow-y-auto">${modListHtml || '<div class="text-slate-500 italic">No modifiers</div>'}</div>
+    <div class="grid grid-cols-3 gap-1.5 text-[10.5px]">
+      <button data-action="craft-item" data-arg="transmute"  ${canTrans?'':'disabled'} title="${transTip}" class="arpg-btn rounded py-1.5 font-semibold text-blue-300">${transLabel} (${c.transmute||0})</button>
+      <button data-action="craft-item" data-arg="alchemy"    ${canAlch?'':'disabled'}  title="${alchTip}" class="arpg-btn rounded py-1.5 font-semibold text-amber-300">${alchLabel} (${c.alchemy||0})</button>
+      <button data-action="craft-item" data-arg="scouring"   ${canScour?'':'disabled'} title="Remove all non-fractured modifiers" class="arpg-btn rounded py-1.5 font-semibold text-slate-200">🔘 Scour (${c.scouring||0})</button>
+      <button data-action="craft-item" data-arg="chaos"      ${canChaos?'':'disabled'} title="Reroll Rare modifiers (keeps Fractured)" class="arpg-btn rounded py-1.5 font-semibold text-yellow-300">🟡 Chaos (${c.chaos||0})</button>
+      <button data-action="craft-item" data-arg="exalted"    ${canEx?'':'disabled'}    title="Add 1 modifier to Rare (up to 6)" class="arpg-btn rounded py-1.5 font-semibold text-rose-300">♦️ Exalt (${c.exalted||0})</button>
+      <button data-action="craft-item" data-arg="divine"     ${canDiv?'':'disabled'}   title="Reroll non-fractured modifier values" class="arpg-btn rounded py-1.5 font-semibold text-amber-100">✦ Divine (${c.divine||0})</button>
+      <button data-action="craft-item" data-arg="fracturing" ${canFrac?'':'disabled'}  title="Lock 1 modifier permanently in gold (Rare with 4+ mods)" class="arpg-btn rounded py-1.5 font-semibold text-amber-300 border-amber-500/50">✴️ Frac (${c.fracturing||0})</button>
+      <button data-action="craft-item" data-arg="hinekora"   ${canLock?'':'disabled'}  title="Foresee the exact outcome of the next orb used" class="arpg-btn rounded py-1.5 font-semibold text-fuchsia-300 border-fuchsia-500/50">🔮 Lock (${c.hinekora||0})</button>
+      <button data-action="request-vaal"                     ${canVaal?'':'disabled'}  title="Corrupt item unpredictably (irreversible)" class="arpg-btn rounded py-1.5 font-semibold text-red-400 border-red-500/50">🔴 Vaal (${c.vaal||0})</button>
+      <button data-action="craft-item" data-arg="mirror"     ${canMir?'':'disabled'}   title="Create an unmodifiable mirrored duplicate in your backpack" class="col-span-3 arpg-btn rounded py-1.5 font-semibold text-sky-200 border-sky-400/50">🪞 Mirror of Kalandra (${c.mirror||0})</button>
+    </div>
+    ${hinekoraWinHtml}
+    ${vaalConfirmHtml}
+    ${lockedBannerHtml}
+    ${wellHtml}`;
+}

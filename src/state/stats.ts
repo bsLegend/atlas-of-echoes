@@ -1,0 +1,500 @@
+import { CLASSES } from '../data/classes';
+
+import { PASSIVE_NODES, getMasteryEffect } from '../data/passiveTree';
+
+import { HH_MOD_STATS } from '../data/rareMods';
+
+import { AURAS, SKILLS } from '../data/skills';
+
+import { ELEM_LIST } from '../data/statsMeta';
+
+import { SUPPORT_GEMS } from '../data/supports';
+
+import { EQUIP_SLOTS, createEmptyEternityBuffs, getMagebloodSummary } from '../data/uniques';
+
+import { getPetBonuses } from '../engine/pactspirits';
+
+import { normalizeItem } from './items';
+
+import { runtime, state } from './store';
+
+
+
+export function getEffectiveAuraRes(au, resEff = 0) {
+  return Math.max(5, Math.round(au.res / (1 + Math.max(0, resEff) / 100)));
+}
+
+export function getPlayerStats(): Record<string, any> {
+  const cls = CLASSES[state.classId], lvl = state.level;
+  let hp = cls.hp + (lvl-1)*24, mp = cls.mp + (lvl-1)*7, es = 0;
+  let dmg = cls.dmg + (lvl-1)*4.2, crit = cls.crit, critMulti = 175, speed = cls.speed, atkSpd = 0;
+  let leech = 1, dmgPct = 0, physDmgPct = 0, fireDmgPct = 0, coldDmgPct = 0, lightDmgPct = 0, chaosDmgPct = 0;
+  let convPhysToFire = 0, convPhysToCold = 0, convPhysToLight = 0, convLightToCold = 0, convLightToFire = 0, convColdToFire = 0, convElemToChaos = 0;
+  let hpPct = 0, esPct = 0, mpPct = 0, extraProj = 0, aoe = 0, res = 15, armor = 20, eva = 20;
+  let cdr = 0, iiq = 0, iir = 0, skillLvl = 0, manaCost = 0, dodge = 0;
+  let reservedMpPct = 0, physDr = 0, esRechargeMult = 1, purityImmune = false;
+  let lifeOnKill = 0, manaOnKill = 0, esOnKill = 0, hpRegen = 0, mpRegen = 0;
+  let dotMulti = 0, projChain = 0, projFork = 0, explodePct = 0, resEff = 0;
+  let maxRes = 75, armorPct = 0, evaPct = 0, sulphurGround = false;
+  let maxEnd = 3, maxFrenzy = 3, maxPower = 3, chargeDurPct = 0, elemDr = 0;
+  let endOnHit = 0, endOnKill = 0, frenzyOnKill = 0, frenzyOnHit = 0, frenzyOnShatter = 0, powerOnCrit = 0, powerOnKill = 0;
+  const keystones = new Set(), uniques = new Set(), activeAuras = new Set(), masteryFlags = new Set();
+
+  const addItemStatMap = (x) => {
+    if (!x) return;
+    hp+=x.hp||0; mp+=x.mp||0; es+=x.es||0; dmg+=x.dmg||0; crit+=x.crit||0; critMulti+=x.critMulti||0;
+    speed+=x.speed||0; atkSpd+=x.atkSpd||0; leech+=x.leech||0; dmgPct+=x.dmgPct||0; hpPct+=x.hpPct||0;
+    physDmgPct+=x.physDmgPct||0; fireDmgPct+=x.fireDmgPct||0; coldDmgPct+=x.coldDmgPct||0; lightDmgPct+=x.lightDmgPct||0; chaosDmgPct+=x.chaosDmgPct||0;
+    convPhysToFire+=x.convPhysToFire||0; convPhysToCold+=x.convPhysToCold||0; convPhysToLight+=x.convPhysToLight||0;
+    convLightToCold+=x.convLightToCold||0; convLightToFire+=x.convLightToFire||0; convColdToFire+=x.convColdToFire||0; convElemToChaos+=x.convElemToChaos||0;
+    aoe+=x.aoe||0; res+=x.res||0; armor+=x.armor||0; eva+=x.eva||0; cdr+=x.cdr||0;
+    iiq+=x.iiq||0; iir+=x.iir||0; skillLvl+=x.skillLvl||0; manaCost+=x.manaCost||0;
+    lifeOnKill+=x.lifeOnKill||0; manaOnKill+=x.manaOnKill||0; esOnKill+=x.esOnKill||0;
+    hpRegen+=x.hpRegen||0; mpRegen+=x.mpRegen||0; dotMulti+=x.dotMulti||0;
+    extraProj+=x.extraProj||0; projChain+=x.projChain||0; projFork+=x.projFork||0;
+    explodePct+=x.explodePct||0; resEff+=x.resEff||0; physDr+=x.physDr||0;
+    maxEnd+=x.maxEnd||0; maxFrenzy+=x.maxFrenzy||0; maxPower+=x.maxPower||0;
+    chargeDurPct+=x.chargeDurPct||0; endOnHit+=x.endOnHit||0; endOnKill+=x.endOnKill||0;
+    frenzyOnKill+=x.frenzyOnKill||0; frenzyOnHit+=x.frenzyOnHit||0; frenzyOnShatter+=x.frenzyOnShatter||0;
+    powerOnCrit+=x.powerOnCrit||0; powerOnKill+=x.powerOnKill||0;
+  };
+
+  EQUIP_SLOTS.forEach(s => {
+    const it = state.equipped[s]; if (!it || it.bricked) return;
+    if (it.fx) uniques.add(it.fx);
+    addItemStatMap(it.stats || {});
+    if (Array.isArray(it.implicits) && it.implicits.length) {
+      const impStats: Record<string, any> = {};
+      it.implicits.forEach(imp => {
+        if (imp && imp.stat && typeof imp.val === 'number') {
+          impStats[imp.stat] = (impStats[imp.stat] || 0) + imp.val;
+        }
+      });
+      addItemStatMap(impStats);
+    }
+    if (it.fx === 'kalandra_touch') {
+      const otherRing = s === 'ring1' ? state.equipped.ring2 : (s === 'ring2' ? state.equipped.ring1 : null);
+      if (otherRing && !otherRing.bricked && otherRing.fx !== 'kalandra_touch') {
+        addItemStatMap(otherRing.stats || {});
+        if (Array.isArray(otherRing.implicits) && otherRing.implicits.length) {
+          const otherImpStats: Record<string, any> = {};
+          otherRing.implicits.forEach(imp => {
+            if (imp && imp.stat && typeof imp.val === 'number') {
+              otherImpStats[imp.stat] = (otherImpStats[imp.stat] || 0) + imp.val;
+            }
+          });
+          addItemStatMap(otherImpStats);
+        }
+      }
+    }
+    if (it.fx === 'mageblood') {
+      normalizeItem(it);
+      const mb = getMagebloodSummary(it).stats;
+      hp+=mb.hp||0; mp+=mb.mp||0; es+=mb.es||0; crit+=mb.crit||0; critMulti+=mb.critMulti||0;
+      speed+=mb.speed||0; atkSpd+=mb.atkSpd||0; dmgPct+=mb.dmgPct||0; res+=mb.res||0;
+      physDmgPct+=mb.physDmgPct||0; fireDmgPct+=mb.fireDmgPct||0; coldDmgPct+=mb.coldDmgPct||0; lightDmgPct+=mb.lightDmgPct||0; chaosDmgPct+=mb.chaosDmgPct||0;
+      convPhysToFire+=mb.convPhysToFire||0; convPhysToCold+=mb.convPhysToCold||0; convPhysToLight+=mb.convPhysToLight||0;
+      convLightToCold+=mb.convLightToCold||0; convLightToFire+=mb.convLightToFire||0; convColdToFire+=mb.convColdToFire||0; convElemToChaos+=mb.convElemToChaos||0;
+      armor+=mb.armor||0; eva+=mb.eva||0; armorPct+=mb.armorPct||0; evaPct+=mb.evaPct||0;
+      dodge+=mb.dodge||0; physDr+=mb.physDr||0; iir+=mb.iir||0; iiq+=mb.iiq||0;
+      maxRes+=mb.maxRes||0;
+      if (mb.sulphurGround) sulphurGround = true;
+    }
+  });
+
+  const applyPassiveStats = (x) => {
+    if (!x) return;
+    hp+=x.hp||0; mp+=x.mp||0; es+=x.es||0; dmg+=x.dmg||0; dmgPct+=x.dmgPct||0; hpPct+=x.hpPct||0; esPct+=x.esPct||0;
+    physDmgPct+=x.physDmgPct||0; fireDmgPct+=x.fireDmgPct||0; coldDmgPct+=x.coldDmgPct||0; lightDmgPct+=x.lightDmgPct||0; chaosDmgPct+=x.chaosDmgPct||0;
+    convPhysToFire+=x.convPhysToFire||0; convPhysToCold+=x.convPhysToCold||0; convPhysToLight+=x.convPhysToLight||0;
+    convLightToCold+=x.convLightToCold||0; convLightToFire+=x.convLightToFire||0; convColdToFire+=x.convColdToFire||0; convElemToChaos+=x.convElemToChaos||0;
+    crit+=x.crit||0; critMulti+=x.critMulti||0; speed+=x.speed||0; atkSpd+=x.atkSpd||0;
+    leech+=x.leech||0; extraProj+=x.extraProj||0; aoe+=x.aoe||0; res+=x.res||0; maxRes+=x.maxRes||0;
+    armor+=x.armor||0; eva+=x.eva||0; armorPct+=x.armorPct||0; evaPct+=x.evaPct||0;
+    cdr+=x.cdr||0; iiq+=x.iiq||0; iir+=x.iir||0; dodge+=x.dodge||0;
+    skillLvl+=x.skillLvl||0; manaCost+=x.manaCost||0; physDr+=x.physDr||0;
+    lifeOnKill+=x.lifeOnKill||0; manaOnKill+=x.manaOnKill||0; esOnKill+=x.esOnKill||0;
+    hpRegen+=x.hpRegen||0; mpRegen+=x.mpRegen||0; dotMulti+=x.dotMulti||0;
+    projChain+=x.projChain||0; projFork+=x.projFork||0; explodePct+=x.explodePct||0; resEff+=x.resEff||0;
+    maxEnd+=x.maxEnd||0; maxFrenzy+=x.maxFrenzy||0; maxPower+=x.maxPower||0;
+    chargeDurPct+=x.chargeDurPct||0; endOnHit+=x.endOnHit||0; endOnKill+=x.endOnKill||0;
+    frenzyOnKill+=x.frenzyOnKill||0; frenzyOnHit+=x.frenzyOnHit||0; frenzyOnShatter+=x.frenzyOnShatter||0;
+    powerOnCrit+=x.powerOnCrit||0; powerOnKill+=x.powerOnKill||0;
+    if (x.esRecharge) esRechargeMult += x.esRecharge / 100;
+    if (x.keystone) keystones.add(x.keystone);
+    if (x.masteryFlag) masteryFlags.add(x.masteryFlag);
+  };
+
+  const allocSet = new Set(state.allocatedNodes || []);
+  state.allocatedNodes.forEach(nid => {
+    const n = PASSIVE_NODES[nid]; if (!n || n.type === 'mastery' || !n.stats) return;
+    applyPassiveStats(n.stats);
+  });
+  Object.entries(state.allocatedMasteries || {}).forEach(([nidStr, effId]) => {
+    const nid = Number(nidStr);
+    const n = Number.isInteger(nid) ? PASSIVE_NODES[nid] : null;
+    if (!n || n.type !== 'mastery' || !allocSet.has(nid)) return;
+    const eff = getMasteryEffect(n.masteryCat, effId);
+    if (eff && eff.stats) applyPassiveStats(eff.stats);
+  });
+
+  if (keystones.has('sovereign')) resEff += 28;
+  if (keystones.has('blood_magic')) { hpPct += 25; lifeOnKill += 15; }
+  if (keystones.has('eldritch_battery')) es += 60;
+  if (keystones.has('wicked_ward')) { es += 80; esRechargeMult += 0.35; }
+  if (keystones.has('zealots_oath')) es += 100;
+  if (keystones.has('glass_cannon')) { critMulti += 25; hpPct -= 20; }
+  if (keystones.has('iron_will')) armor += 100;
+  const auraEffMult = (keystones.has('sovereign') ? 1.15 : 1.0) * (masteryFlags.has('res_aura_eff_15') ? 1.15 : 1.0);
+
+  // Passive Buffs / Auras (Mana Reservation scaled by Reservation Efficiency)
+  (state.activeAuras || []).forEach(aid => {
+    const au = AURAS[aid]; if (!au) return;
+    activeAuras.add(aid);
+    reservedMpPct += getEffectiveAuraRes(au, resEff);
+    const lvl = (state.unlockedAuras && state.unlockedAuras[aid]) || 1;
+    const sc = (1 + (lvl - 1) * 0.10) * auraEffMult;
+    const x = au.stats || {};
+    if (x.armor) armor += Math.round(x.armor * sc);
+    if (x.eva) eva += Math.round(x.eva * sc);
+    if (x.es) es += Math.round(x.es * sc);
+    if (x.dmg) dmg += Math.round(x.dmg * sc);
+    if (x.dmgPct) dmgPct += Math.round(x.dmgPct * sc);
+    if (x.physDmgPct) physDmgPct += Math.round(x.physDmgPct * sc);
+    if (x.fireDmgPct) fireDmgPct += Math.round(x.fireDmgPct * sc);
+    if (x.coldDmgPct) coldDmgPct += Math.round(x.coldDmgPct * sc);
+    if (x.lightDmgPct) lightDmgPct += Math.round(x.lightDmgPct * sc);
+    if (x.chaosDmgPct) chaosDmgPct += Math.round(x.chaosDmgPct * sc);
+    if (x.convPhysToFire) convPhysToFire += Math.round(x.convPhysToFire * sc);
+    if (x.convPhysToCold) convPhysToCold += Math.round(x.convPhysToCold * sc);
+    if (x.convPhysToLight) convPhysToLight += Math.round(x.convPhysToLight * sc);
+    if (x.convLightToCold) convLightToCold += Math.round(x.convLightToCold * sc);
+    if (x.convLightToFire) convLightToFire += Math.round(x.convLightToFire * sc);
+    if (x.convColdToFire) convColdToFire += Math.round(x.convColdToFire * sc);
+    if (x.convElemToChaos) convElemToChaos += Math.round(x.convElemToChaos * sc);
+    if (x.crit) crit += Math.floor(x.crit * sc + 1e-6);
+    if (x.critMulti) critMulti += Math.round(x.critMulti * sc);
+    if (x.atkSpd) atkSpd += Math.round(x.atkSpd * sc);
+    if (x.speed) speed += Math.round(x.speed * sc);
+    if (x.dodge) dodge += Math.floor(x.dodge * sc + 1e-6);
+    if (x.res) res += Math.round(x.res * sc);
+    if (x.physDr) physDr += Math.min(45, Math.floor(x.physDr * sc + 1e-6));
+    if (x.esRecharge) esRechargeMult += (x.esRecharge * sc) / 100;
+    if (x.immuneAil) purityImmune = true;
+  });
+  reservedMpPct = Math.min(90, reservedMpPct);
+
+  // Headhunter stolen unique Rare mods (max 1 active copy per mod ID) + Shrine + Elemental Overload
+  if (Array.isArray(runtime.player.hhBuffs) && runtime.player.hhBuffs.length) {
+    const seenHh = new Set();
+    runtime.player.hhBuffs.forEach(b => {
+      const k = b.id || b.name;
+      if (!k || seenHh.has(k)) return;
+      seenHh.add(k);
+      const hm = (b.id && HH_MOD_STATS[b.id]) || { dmgPct:12, speed:10 };
+      dmgPct += hm.dmgPct || 0; atkSpd += hm.atkSpd || 0; speed += hm.speed || 0;
+      physDmgPct += hm.physDmgPct || 0; fireDmgPct += hm.fireDmgPct || 0; coldDmgPct += hm.coldDmgPct || 0; lightDmgPct += hm.lightDmgPct || 0; chaosDmgPct += hm.chaosDmgPct || 0;
+      convPhysToFire += hm.convPhysToFire || 0; convPhysToCold += hm.convPhysToCold || 0; convPhysToLight += hm.convPhysToLight || 0;
+      convLightToCold += hm.convLightToCold || 0; convLightToFire += hm.convLightToFire || 0; convColdToFire += hm.convColdToFire || 0; convElemToChaos += hm.convElemToChaos || 0;
+      hpPct += hm.hpPct || 0; aoe += hm.aoe || 0; leech += hm.leech || 0;
+      lifeOnKill += hm.lifeOnKill || 0; crit += hm.crit || 0; critMulti += hm.critMulti || 0;
+      res += hm.res || 0; mpRegen += hm.mpRegen || 0; manaOnKill += hm.manaOnKill || 0;
+      armor += hm.armor || 0; physDr += hm.physDr || 0; dotMulti += hm.dotMulti || 0;
+      explodePct += hm.explodePct || 0; extraProj += hm.extraProj || 0;
+      es += hm.es || 0; esPct += hm.esPct || 0;
+      cdr += hm.cdr || 0; hpRegen += hm.hpRegen || 0;
+    });
+  }
+  if (uniques.has('eternity') && runtime.player.eternityBuffs) {
+    const eb = runtime.player.eternityBuffs;
+    if (eb.morale > 0) {
+      dmgPct += eb.morale * 2;
+      atkSpd += eb.morale * 0.5;
+      cdr += eb.morale * 0.2;
+    }
+    if (eb.nightmare > 0) {
+      crit += eb.nightmare * 0.15;
+      critMulti += eb.nightmare * 1;
+      dotMulti += eb.nightmare * 0.5;
+    }
+    if (eb.shadow > 0) {
+      aoe += eb.shadow * 0.5;
+      speed += Math.round(eb.shadow * 0.6);
+    }
+    if (eb.guard > 0) {
+      armorPct += eb.guard * 0.4;
+      evaPct += eb.guard * 0.4;
+      esPct += eb.guard * 0.4;
+      hpPct += eb.guard * 0.4;
+      mpPct += eb.guard * 0.4;
+    }
+  }
+  if (runtime.player.buffShrine > 0) { dmgPct += 45; speed += 55; crit += 10; }
+  if (runtime.player.windBurstT > 0) { atkSpd += 15; speed += 36; }
+  if (runtime.player.soulCharges > 0) dmgPct += runtime.player.soulCharges * 10;
+  if (runtime.player.soulHarvStacks > 0) { dmgPct += runtime.player.soulHarvStacks * 5; atkSpd += runtime.player.soulHarvStacks * 3; }
+  if (runtime.player.consecratedActive) dmgPct += 20;
+  if (keystones.has('sanctuary')) { res += 12; hpRegen += 14; physDr += 6; }
+  if (uniques.has('cloak_defiance')) keystones.add('mom');
+  if (uniques.has('brass_dome')) maxRes += 5;
+  if (uniques.has('loreweave')) maxRes += 3;
+  if (!uniques.has('kaoms_roots') && !masteryFlags.has('prot_immune_slow') && (runtime.player.hinderT || 0) > 0) { speed = Math.round(speed * 0.70); }
+  if (uniques.has('quill')) dmgPct -= 25;
+  if (uniques.has('maligaro')) critMulti = 300;
+  if (keystones.has('eo')) critMulti = 100;
+  if (armorPct > 0) armor = Math.round(armor * (1 + armorPct / 100));
+  if (evaPct > 0) eva = Math.round(eva * (1 + evaPct / 100));
+  if (keystones.has('iron_reflexes')) { armor += eva; eva = 0; }
+  if (keystones.has('acrobatics')) { armor *= 0.7; es *= 0.7; }
+  if (keystones.has('iron_will')) dmgPct += Math.floor(armor / 18);
+  if (masteryFlags.has('res_dmg_per_aura')) dmgPct += activeAuras.size * 10;
+  if (masteryFlags.has('fire_res_regen')) hpRegen += Math.floor(Math.max(0, res) / 2);
+  if (masteryFlags.has('light_mana_scale')) lightDmgPct += Math.floor(Math.max(0, mp) / 12);
+  if (masteryFlags.has('es_full_dr') && runtime.player.maxEs > 0 && runtime.player.es >= runtime.player.maxEs * 0.5) physDr += 10;
+
+  // Pactspirit Standard Pet Bonuses (IIQ, IIR, Speed)
+  const pb = typeof getPetBonuses === 'function' ? getPetBonuses() : {};
+  iiq += pb.iiq || 0;
+  iir += pb.iir || 0;
+  speed += pb.speed || 0;
+
+  // Map Elemental Weakness
+  const elemWeakPenalty = (runtime.mode === 'map' && runtime.mapStats?.elemWeak) ? runtime.mapStats.elemWeak : 0;
+  if (elemWeakPenalty) res -= elemWeakPenalty;
+
+  // PoE Charges: Endurance (4% Phys & Elem DR), Frenzy (4% Speed & 4% More Dmg), Power (50% Inc Crit) + Ralakesh's Impatience
+  const ch = runtime.player.charges || { end:0, frenzy:0, power:0 };
+  const hasRalakesh = uniques.has('ralakesh');
+  const effEnd = hasRalakesh ? maxEnd : Math.min(maxEnd, ch.end || 0);
+  const effFrenzy = hasRalakesh ? maxFrenzy : Math.min(maxFrenzy, ch.frenzy || 0);
+  const effPower = hasRalakesh ? maxPower : Math.min(maxPower, ch.power || 0);
+  if (effEnd > 0) { physDr += effEnd * 4; elemDr += effEnd * 4; }
+  if (effFrenzy > 0) { atkSpd += effFrenzy * 4; }
+  if (effPower > 0) { crit = crit * (1 + effPower * 0.50); }
+  if (masteryFlags.has('chg_dmg_per_charge')) dmgPct += (effEnd + effFrenzy + effPower) * 6;
+
+  maxRes = Math.min(90, maxRes);
+  const maxHp = keystones.has('ci') ? 1 : Math.max(60, Math.round(hp * (1 + hpPct/100)));
+  const maxEs = Math.round(es * (1 + esPct/100));
+  const maxMp = Math.max(40, Math.round(mp * (1 + mpPct / 100)));
+  const effectiveMaxMp = Math.max(8, Math.round(maxMp * (1 - reservedMpPct / 100)));
+  const eoActive = runtime.player.eoTimer > 0 && keystones.has('eo');
+  const etReign = (uniques.has('eternity') && runtime.player.eternityBuffs) ? (runtime.player.eternityBuffs.reign || 0) : 0;
+  const computeTypedDmg = (elemKey, extraPct = 0) => {
+    const isElem = elemKey === 'fire' || elemKey === 'cold' || elemKey === 'light';
+    let d = Math.max(5, Math.round(dmg * (1 + (dmgPct + extraPct) / 100)));
+    if (effFrenzy > 0) d = Math.round(d * (1 + effFrenzy * 0.04));
+    if (etReign > 0) d = Math.round(d * (1 + etReign * 0.10));
+    if (keystones.has('glass_cannon')) d = Math.round(d * 1.38);
+    if (keystones.has('trinity') && runtime.player.trinityTimer > 0) d = Math.round(d * 1.32);
+    if (isElem && eoActive) d = Math.round(d * 1.35);
+    return d;
+  };
+  const finalDmg = computeTypedDmg('global', 0);
+  const dmgByElem = {
+    phys:  computeTypedDmg('phys',  physDmgPct),
+    fire:  computeTypedDmg('fire',  fireDmgPct),
+    cold:  computeTypedDmg('cold',  coldDmgPct),
+    light: computeTypedDmg('light', lightDmgPct),
+    chaos: computeTypedDmg('chaos', chaosDmgPct)
+  };
+  const finalCrit = keystones.has('rt') ? 0 : Math.max(0, Math.min(98, Number(crit.toFixed(1))));
+  const cdrMult = 1 + cdr / 100;
+  const spdMult = 1 + atkSpd / 100;
+  return {
+    maxHp, maxEs, maxMp, effectiveMaxMp, reservedMpPct, physDr: Math.min(75, physDr), elemDr: Math.min(75, elemDr),
+    baseHp: Math.round(hp), baseEs: Math.round(es), baseMp: Math.round(mp), hpPct, esPct, mpPct,
+    maxEnd, maxFrenzy, maxPower, effEnd, effFrenzy, effPower, chargeDurPct,
+    endOnHit, endOnKill, frenzyOnKill, frenzyOnHit, frenzyOnShatter, powerOnCrit, powerOnKill,
+    esRechargeMult, purityImmune, activeAuras, auraEffMult, maxRes, rawRes: Math.round(res), elemWeakPenalty, sulphurGround,
+    dmg:finalDmg, rawFlatDmg:dmg, eoActive, dmgByElem, dmgPct, physDmgPct, fireDmgPct, coldDmgPct, lightDmgPct, chaosDmgPct,
+    conv: {
+      physToFire: convPhysToFire, physToCold: convPhysToCold, physToLight: convPhysToLight,
+      lightToCold: convLightToCold, lightToFire: convLightToFire, coldToFire: convColdToFire, elemToChaos: convElemToChaos
+    },
+    crit:finalCrit, critMulti, speed, atkSpd, spdMult, leech, extraProj, projChain, projFork, explodePct, resEff,
+    lifeOnKill, manaOnKill, esOnKill, hpRegen, mpRegen, dotMulti,
+    aoe, res:Math.min(maxRes, res), armor:Math.round(armor), eva:Math.round(eva), armorPct, evaPct, dodge, cdr, cdrMult, iiq, iir, skillLvl, manaCost, keystones, uniques, masteryFlags
+  };
+}
+
+export function getElemBaseDmg(st, elem) {
+  const k = elem === 'poison' ? 'chaos' : elem;
+  return (st && st.dmgByElem && st.dmgByElem[k] != null) ? st.dmgByElem[k] : (st?.dmg || 5);
+}
+
+export function scaleDmgMap(dmgMap, factor) {
+  if (!dmgMap) return null;
+  const out: Record<string, any> = {};
+  for (const e of ELEM_LIST) out[e] = (dmgMap[e] || 0) * factor;
+  return out;
+}
+
+export function computeSkillDamageBreakdown(skillId, st, supps = [], skLvl = 1, opts: Record<string, any> = {}) {
+  const sk = SKILLS[skillId];
+  if (!sk) return null;
+  const lvlMult = 1 + (skLvl - 1) * 0.14;
+  const baseFlat = (st.rawFlatDmg || 10) * sk.dmg * lvlMult;
+  const flat = { phys: 0, fire: 0, cold: 0, light: 0, chaos: 0 };
+  flat[sk.elem] = baseFlat;
+
+  for (const gid of supps) {
+    const g = SUPPORT_GEMS[gid];
+    if (g && g.flatElem) {
+      flat[g.flatElem] += (g.flatBase + (skLvl - 1) * g.flatPerLvl) * sk.dmg;
+    }
+  }
+
+  const preExtra = flat.phys + flat.fire + flat.cold + flat.light + flat.chaos;
+  if (supps.includes('fire'))   flat.fire  += preExtra * 0.28;
+  if (supps.includes('cold'))   flat.cold  += preExtra * 0.28;
+  if (supps.includes('light'))  flat.light += preExtra * 0.28;
+  if (supps.includes('poison')) flat.chaos += preExtra * 0.26;
+
+  // PoE one-way conversion pipeline: phys -> light -> cold -> fire -> chaos
+  const c = st.conv || {};
+  const conv: Record<string, Record<string, number>> = {
+    phys:  { light: c.physToLight || 0, cold: c.physToCold || 0, fire: c.physToFire || 0 },
+    light: { cold: c.lightToCold || 0,  fire: c.lightToFire || 0, chaos: c.elemToChaos || 0 },
+    cold:  { fire: c.coldToFire || 0,   chaos: c.elemToChaos || 0 },
+    fire:  { chaos: c.elemToChaos || 0 }
+  };
+  for (const gid of supps) {
+    const g = SUPPORT_GEMS[gid];
+    if (g && g.conv && conv[g.conv.from]) {
+      conv[g.conv.from][g.conv.to] = (conv[g.conv.from][g.conv.to] || 0) + g.conv.pct;
+    }
+  }
+  if (st.keystones && st.keystones.has('avatar_fire')) {
+    conv.phys.fire  = (conv.phys.fire  || 0) + 100;
+    conv.cold.fire  = (conv.cold.fire  || 0) + 100;
+    conv.light.fire = (conv.light.fire || 0) + 100;
+  }
+
+  const appliedConversions = [];
+  for (const src of ['phys', 'light', 'cold', 'fire']) {
+    const outs = conv[src];
+    const entries = Object.entries(outs).filter(([, v]) => v > 0);
+    if (!entries.length) continue;
+    const totalOut = entries.reduce((s, [, v]) => s + v, 0);
+    const scale = totalOut > 100 ? (100 / totalOut) : 1;
+    const srcAmt = flat[src];
+    let movedTotal = 0;
+    for (const [dst, pct] of entries) {
+      const effPct = pct * scale;
+      if (effPct <= 0 || srcAmt <= 0) continue;
+      const moved = srcAmt * (effPct / 100);
+      flat[dst] += moved;
+      movedTotal += moved;
+      appliedConversions.push({ from: src, to: dst, pct: Math.round(effPct) });
+    }
+    flat[src] = Math.max(0, srcAmt - movedTotal);
+  }
+
+  let brutalityBlocked = false;
+  let brutalityBonus = false;
+  if (supps.includes('brutality')) {
+    brutalityBlocked = (flat.phys <= 0);
+    brutalityBonus = (flat.phys > 0);
+    flat.fire = flat.cold = flat.light = flat.chaos = 0;
+  }
+
+  let globalMoreMult = 1;
+  if (st.effFrenzy > 0) globalMoreMult *= (1 + st.effFrenzy * 0.04);
+  if (st.keystones && st.keystones.has('glass_cannon')) globalMoreMult *= 1.38;
+  if (st.keystones && st.keystones.has('trinity') && typeof runtime !== 'undefined' && runtime.player?.trinityTimer > 0) globalMoreMult *= 1.32;
+  if (sk.kind === 'spell' && st.keystones && st.keystones.has('pain_attunement') && typeof runtime !== 'undefined' && runtime.player && runtime.player.hp < runtime.player.maxHp * (st.masteryFlags?.has('life_low55') ? 0.55 : 0.35)) globalMoreMult *= 1.4;
+  if (supps.includes('echo')) globalMoreMult *= 1.18;
+  if (supps.includes('gmp')) globalMoreMult *= 0.90;
+  if (supps.includes('aoe')) globalMoreMult *= 1.15;
+  if (supps.includes('pierce')) globalMoreMult *= 1.16;
+  if (supps.includes('conc')) globalMoreMult *= 1.42;
+  if (supps.includes('inspiration')) globalMoreMult *= 1.16;
+  if (supps.includes('wind_burst')) globalMoreMult *= 1.12;
+  if (opts.forTooltip) {
+    if (supps.includes('execute')) globalMoreMult *= 1.27;
+    if (st.uniques && st.uniques.has('doomfletch')) globalMoreMult *= 1.45;
+    if (st.uniques && st.uniques.has('voidforge')) globalMoreMult *= 1.55;
+    if (st.uniques && st.uniques.has('omni')) globalMoreMult *= 1.22;
+  }
+
+  const elemMoreMult = { phys: 1, fire: 1, cold: 1, light: 1, chaos: 1 };
+  if (brutalityBonus) elemMoreMult.phys *= 1.45;
+  for (const gid of supps) {
+    const g = SUPPORT_GEMS[gid];
+    if (g && g.elemMore) elemMoreMult[g.elemMore.elem] *= g.elemMore.mult;
+  }
+  if (st.eoActive) {
+    elemMoreMult.fire  *= 1.35;
+    elemMoreMult.cold  *= 1.35;
+    elemMoreMult.light *= 1.35;
+  }
+  if (st.masteryFlags?.has('elem_more_12')) {
+    elemMoreMult.fire  *= 1.12;
+    elemMoreMult.cold  *= 1.12;
+    elemMoreMult.light *= 1.12;
+  }
+  if (st.masteryFlags?.has('phys_more_15')) elemMoreMult.phys *= 1.15;
+  if (st.masteryFlags?.has('chaos_more_14')) elemMoreMult.chaos *= 1.14;
+
+  const dmgScale = opts.dmgScale ?? 1;
+  const dmgMap: Record<string, any> = {};
+  let totalDmg = 0;
+  for (const e of ELEM_LIST) {
+    const incPct = (st.dmgPct || 0) + (st[e + 'DmgPct'] || 0);
+    const val = flat[e] > 0 ? flat[e] * Math.max(0.05, 1 + incPct / 100) * globalMoreMult * elemMoreMult[e] * dmgScale : 0;
+    dmgMap[e] = val;
+    totalDmg += val;
+  }
+
+  const shares: Record<string, any> = {};
+  let dominantElem = (st.keystones && st.keystones.has('avatar_fire')) ? 'fire' : sk.elem;
+  let bestShare = -1;
+  for (const e of ELEM_LIST) {
+    shares[e] = totalDmg > 0 ? (dmgMap[e] / totalDmg) * 100 : 0;
+    if (dmgMap[e] > bestShare && dmgMap[e] > 0) {
+      bestShare = dmgMap[e];
+      dominantElem = e;
+    }
+  }
+
+  return { dmgMap, totalDmg, shares, dominantElem, appliedConversions, brutalityBlocked };
+}
+
+export function resetPlayerTempBuffs() {
+  const p = runtime.player;
+  p.hhBuffs = [];
+  p.eternityBuffs = createEmptyEternityBuffs();
+  p.buffShrine = 0;
+  p.eoTimer = 0;
+  p.bleedT = 0;
+  p.hinderT = 0;
+  p.rfActive = false;
+  p.rfTick = 0;
+  p.siphonBuffT = 0;
+  p.traumaStacks = 0;
+  p.traumaTimer = 0;
+  p.lastElem = null;
+  p.trinityTimer = 0;
+  p.windBurstT = 0;
+  p.unleashSeals = 3;
+  p.unleashCd = 0;
+  p.soulCharges = 0;
+  p.soulChargeT = 0;
+  p.soulHarvStacks = 0;
+  p.soulHarvT = 0;
+  p.consecratedActive = false;
+  p.recentHitTimer = 0;
+  p.hitVolleys = new Set();
+  p.stationaryT = 0;
+  p.sulphurCd = 0;
+  p.autoFlaskCd = 0;
+  p.dashCd = 0;
+  p.poetCd = 0;
+  p.esDelay = 0;
+  p.swingT = 0;
+  p.charges = { end:0, endT:0, frenzy:0, frenzyT:0, power:0, powerT:0 };
+  p.chargeGenCd = 0;
+  p.cocCds = {};
+  runtime.skillCds = {};
+}

@@ -1,0 +1,64 @@
+import { runtime, state } from '../../state/store';
+
+import { toggleHudDrawer } from '../hud';
+
+import { renderAtlasModal } from './atlasModal';
+
+import { renderClassModal } from './classModal';
+
+import { renderDeathModal } from './deathModal';
+
+import { renderExpeditionModal } from './expeditionModal';
+
+import { renderGachaModal } from './gachaModal';
+
+import { renderInvModal } from './invModal';
+
+import { renderMapModal } from './mapModal';
+
+import { renderRitualModal } from './ritualModal';
+
+import { renderSkillsModal } from './skillsModal';
+
+import { renderStatsModal } from './statsModal';
+
+import { renderTreeCanvas } from './treeModal';
+
+import { renderVendorModal } from './vendorModal';
+
+
+
+export function openModal(id) {
+  toggleHudDrawer(null);
+  runtime.modalOpen = id;
+  document.getElementById('modalBackdrop').classList.remove('hidden');
+  document.getElementById('modalBackdrop').classList.add('flex');
+  document.querySelectorAll('.modal-box').forEach(b => b.classList.add('hidden'));
+  document.getElementById('modal-'+id).classList.remove('hidden');
+  if (id === 'class') renderClassModal();
+  if (id === 'map') renderMapModal();
+  if (id === 'skills') renderSkillsModal();
+  if (id === 'tree') { document.getElementById('treePts').textContent = String(state.unspentPts); renderTreeCanvas(); }
+  if (id === 'inv') renderInvModal();
+  if (id === 'vendor') renderVendorModal();
+  if (id === 'atlas') renderAtlasModal();
+  if (id === 'ritual') renderRitualModal();
+  if (id === 'expedition') renderExpeditionModal();
+  if (id === 'gacha') renderGachaModal();
+  if (id === 'death') renderDeathModal();
+  if (id === 'stats') renderStatsModal();
+}
+
+export function closeModal() {
+  runtime.modalOpen = null;
+  runtime.craftOpen = false;
+  runtime.craftTarget = null;
+  runtime.vaalConfirmPending = false;
+  runtime.hinekoraSelectedOrb = null;
+  const drawer = document.getElementById('craftDrawer');
+  if (drawer) drawer.classList.add('hidden');
+  document.getElementById('masteryPicker')?.classList.add('hidden');
+  document.getElementById('modalBackdrop').classList.add('hidden');
+  document.getElementById('modalBackdrop').classList.remove('flex');
+  document.getElementById('itemTooltip').classList.add('hidden');
+}

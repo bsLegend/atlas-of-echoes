@@ -1,0 +1,148 @@
+import { BIOMES } from '../../data/biomes';
+
+import { MAX_PLAYER_LEVEL } from '../../data/constants';
+
+import { CURRENCIES } from '../../data/currencies';
+
+import { MAP_MOD_POOL, MAP_VAAL_IMPLICITS, computeMapTotals } from '../../data/mapMods';
+
+import { generateEndgameMap } from '../../engine/mapGen';
+
+import { audio } from '../../render/audio';
+
+import { calcPoeXpMultiplier, getDeathXpLossPct, getEffectiveXpMonsterLevel, saveGame } from '../../state/save';
+
+import { state } from '../../state/store';
+
+import { showLootBanner, updateHUD } from '../hud';
+
+import { closeModal } from './modalManager';
+
+
+
+export function renderMapModal() {
+  const cm = state.craftedMap;
+  cm.mods = Array.isArray(cm.mods) ? cm.mods : [];
+  cm.corrupted = !!cm.corrupted;
+  cm.vaalImplicit = cm.vaalImplicit || null;
+  document.getElementById('maxTierUnlocked').textContent = String(state.maxTierUnlocked);
+  (document.getElementById('mapTierSlider') as HTMLInputElement).max = String(state.maxTierUnlocked);
+  if (cm.tier > state.maxTierUnlocked) cm.tier = state.maxTierUnlocked;
+
+  document.getElementById('biomeList').innerHTML = BIOMES.map(b => `
+    <button data-action="select-biome" data-id="${b.id}" class="text-left px-3 py-2 rounded-lg border text-xs transition ${cm.biomeId===b.id ? 'bg-amber-900/40 border-amber-400 text-amber-200' : 'bg-black/40 border-slate-700 text-slate-300'}">
+      <div class="font-bold">${b.name}</div><div class="text-[10px] text-slate-400">Boss: ${b.boss}</div>
+    </button>`).join('');
+  (document.getElementById('mapTierSlider') as HTMLInputElement).value = String(cm.tier);
+  document.getElementById('mapTierVal').textContent = 'T' + cm.tier;
+  const mlvl = state.level + (cm.tier-1)*2;
+  const totals = computeMapTotals(cm.mods, cm.vaalImplicit);
+  const { areaLvl, effMlvl } = getEffectiveXpMonsterLevel(state.level, cm.tier, false);
+  const xpEffPct = state.level >= MAX_PLAYER_LEVEL ? 0 : Math.round(calcPoeXpMultiplier(state.level, effMlvl) * 100);
+  const deathLossPct = Math.round(getDeathXpLossPct(state.level) * 100);
+  const xpEffCls = state.level >= MAX_PLAYER_LEVEL ? 'text-amber-300' : xpEffPct >= 95 ? 'text-emerald-300' : xpEffPct >= 50 ? 'text-amber-300' : 'text-rose-300';
+  document.getElementById('mapMobEst').innerHTML = `Lv.${mlvl} • ~${Math.min(850, Math.round(450*(1+(cm.tier-1)*0.05+totals.pack/100)))} Mobs • <span class="${xpEffCls}">XP Eff: ${state.level>=MAX_PLAYER_LEVEL?'MAX':xpEffPct+'%'}</span> <span class="text-slate-400">(Area ${areaLvl}, Death -${deathLossPct}%)</span>`;
+  document.getElementById('mapTotalsLine').textContent = `IIQ: +${totals.iiq}% • IIR: +${totals.iir}% • Pack Size: +${totals.pack}%` +
+    (totals.rareCorruptUniqChance > 0 ? ` • Rare Corrupted Uniques: ${Math.round(totals.rareCorruptUniqChance*100)}%` : '');
+  const rb = document.getElementById('mapRarityBadge');
+  rb.className = `text-[11px] px-2 py-0.5 rounded border uppercase font-bold rarity-${cm.rarity}${cm.corrupted ? ' border-red-500/70 text-red-300' : ''}`;
+  rb.textContent = cm.rarity + (cm.corrupted ? ' • CORRUPTED' : '');
+
+  const impHtml = cm.vaalImplicit
+    ? `<div class="text-red-300 font-semibold">🔴 ${cm.vaalImplicit.text}</div><div class="border-t border-red-500/30 my-1"></div>`
+    : '';
+  const modsHtml = cm.mods.length
+    ? cm.mods.map(m => `<div class="text-amber-200">• ${m.text}</div>`).join('')
+    : (cm.vaalImplicit ? '' : '<div class="text-slate-500 italic">Normal Map. Use Orbs below to roll real gameplay modifiers!</div>');
+  const corrBanner = cm.corrupted
+    ? '<div class="text-[10.5px] font-bold text-red-400 uppercase tracking-wider pt-1">🔴 Corrupted — Cannot be modified</div>'
+    : '';
+  document.getElementById('mapModList').innerHTML = impHtml + modsHtml + corrBanner;
+
+  const c = state.currencies || {};
+  const mapBtns = [
+    { id:'btnMapTransmute', orb:'transmute', label:'🔷 Transmute' },
+    { id:'btnMapAlchemy',   orb:'alchemy',   label:'🟠 Alchemy' },
+    { id:'btnMapChaos',     orb:'chaos',     label:'🟡 Chaos' },
+    { id:'btnMapExalted',   orb:'exalted',   label:'♦️ Exalted' },
+    { id:'btnMapVaal',      orb:'vaal',      label:'🔴 Vaal' }
+  ];
+  mapBtns.forEach(({ id, orb, label }) => {
+    const btn = document.getElementById(id) as HTMLButtonElement | null;
+    if (!btn) return;
+    const cnt = c[orb] || 0;
+    btn.textContent = `${label} (${cnt})`;
+    btn.disabled = cm.corrupted || cnt < 1 || (orb === 'exalted' && cm.mods.length >= 6);
+  });
+}
+
+export function craftMap(orb) {
+  const cm = state.craftedMap;
+  if (!cm || cm.corrupted || (state.currencies[orb]||0) < 1) return false;
+  cm.mods = Array.isArray(cm.mods) ? cm.mods : [];
+  if (orb === 'exalted' && cm.mods.length >= 6) return false;
+  state.currencies[orb]--;
+  const pickUnique = (arr) => {
+    const avail = MAP_MOD_POOL.filter(m => !arr.some(x => x.id === m.id));
+    return avail.length ? avail[Math.floor(Math.random()*avail.length)] : null;
+  };
+  if (orb === 'transmute') {
+    cm.rarity = 'magic'; cm.mods = [];
+    const cnt = 1 + Math.floor(Math.random()*2);
+    for (let i=0; i<cnt; i++) { const m=pickUnique(cm.mods); if (m) cm.mods.push(m); }
+  } else if (orb === 'alchemy' || orb === 'chaos') {
+    cm.rarity = 'rare'; cm.mods = [];
+    const cnt = 4 + Math.floor(Math.random()*2);
+    for (let i=0; i<cnt; i++) { const m=pickUnique(cm.mods); if (m) cm.mods.push(m); }
+  } else if (orb === 'exalted') {
+    cm.rarity = 'rare';
+    const m = pickUnique(cm.mods);
+    if (m) cm.mods.push(m);
+  } else if (orb === 'vaal') {
+    cm.corrupted = true;
+    const outcome = Math.floor(Math.random() * 4);
+    if (outcome === 0) {
+      cm.rarity = 'rare'; cm.mods = [];
+      const cnt = 4 + Math.floor(Math.random() * 3); // 4-6 affixes
+      for (let i = 0; i < cnt; i++) { const m = pickUnique(cm.mods); if (m) cm.mods.push(m); }
+      showLootBanner(`🔴 VAAL MAP: Corrupted & rerolled ${cm.mods.length} modifiers!`, 'text-red-300');
+    } else if (outcome === 1) {
+      let added = 0;
+      for (let i = 0; i < 2; i++) {
+        const m = pickUnique(cm.mods);
+        if (m) { cm.mods.push(m); added++; }
+      }
+      if (cm.mods.length >= 3) cm.rarity = 'rare';
+      else if (cm.mods.length >= 1 && cm.rarity === 'normal') cm.rarity = 'magic';
+      showLootBanner(`🔴 VAAL MAP: Corrupted & added +${added} explicit modifier${added === 1 ? '' : 's'}!`, 'text-red-300');
+    } else if (outcome === 2) {
+      cm.vaalImplicit = { ...MAP_VAAL_IMPLICITS[Math.floor(Math.random() * MAP_VAAL_IMPLICITS.length)] };
+      showLootBanner(`🔴 VAAL MAP: ${cm.vaalImplicit.text}!`, 'text-red-300');
+    } else {
+      cm.rarity = 'rare'; cm.mods = [];
+      for (let i = 0; i < 8; i++) { const m = pickUnique(cm.mods); if (m) cm.mods.push(m); }
+      showLootBanner('🔴 VAAL MAP: 8-MOD CORRUPTED MAP! Extreme risk & reward!', 'text-rose-300');
+    }
+  }
+  audio.playDrop(CURRENCIES[orb].tier);
+  updateHUD(); renderMapModal(); saveGame();
+  return true;
+}
+
+export function launchSelectedMap() {
+  const cm = state.craftedMap;
+  const b = BIOMES.find(x => x.id === cm.biomeId) || BIOMES[0];
+  const rolledMods = [...(cm.mods || [])];
+  const tier = cm.tier;
+  const rarity = cm.rarity || 'normal';
+  const corrupted = !!cm.corrupted;
+  const vaalImplicit = cm.vaalImplicit ? { ...cm.vaalImplicit } : null;
+  cm.rarity = 'normal';
+  cm.mods = [];
+  cm.corrupted = false;
+  cm.vaalImplicit = null;
+  saveGame();
+  generateEndgameMap(b, tier, rolledMods, { rarity, corrupted, vaalImplicit });
+  updateHUD();
+  closeModal();
+}

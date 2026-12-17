@@ -1,0 +1,107 @@
+import { runtime } from '../state/store';
+
+
+
+export const STAT_META = {
+  dmg:       { label:'Added Physical & Spell Damage', short:'Damage',           unit:'',  role:'Prefix', base:12 },
+  hp:        { label:'to Maximum Life',               short:'Max Life',         unit:'',  role:'Prefix', base:24 },
+  hpPct:     { label:'Increased Maximum Life',        short:'Max Life %',       unit:'%', role:'Prefix', base:15 },
+  es:        { label:'to Maximum Energy Shield',      short:'Energy Shield',    unit:'',  role:'Prefix', base:25 },
+  mp:        { label:'to Maximum Mana',               short:'Max Mana',         unit:'',  role:'Prefix', base:25 },
+  armor:     { label:'to Armor',                      short:'Armor',            unit:'',  role:'Prefix', base:40 },
+  eva:       { label:'to Evasion Rating',             short:'Evasion',          unit:'',  role:'Prefix', base:40 },
+  dmgPct:      { label:'Increased Global Damage',       short:'Global Dmg %',    unit:'%', role:'Prefix', base:18 },
+  physDmgPct:  { label:'Increased Physical Damage',     short:'Phys Dmg %',      unit:'%', role:'Prefix', base:20 },
+  fireDmgPct:  { label:'Increased Fire Damage',         short:'Fire Dmg %',      unit:'%', role:'Prefix', base:20 },
+  coldDmgPct:  { label:'Increased Cold Damage',         short:'Cold Dmg %',      unit:'%', role:'Prefix', base:20 },
+  lightDmgPct: { label:'Increased Lightning Damage',    short:'Lightning Dmg %', unit:'%', role:'Prefix', base:20 },
+  chaosDmgPct:     { label:'Increased Chaos Damage',                   short:'Chaos Dmg %',  unit:'%', role:'Prefix', base:20 },
+  convPhysToFire:  { label:'of Physical Damage Converted to Fire',      short:'Phys → Fire',  unit:'%', role:'Prefix', base:25 },
+  convPhysToCold:  { label:'of Physical Damage Converted to Cold',      short:'Phys → Cold',  unit:'%', role:'Prefix', base:25 },
+  convPhysToLight: { label:'of Physical Damage Converted to Lightning', short:'Phys → Light', unit:'%', role:'Prefix', base:25 },
+  convLightToCold: { label:'of Lightning Damage Converted to Cold',     short:'Light → Cold', unit:'%', role:'Prefix', base:25 },
+  convLightToFire: { label:'of Lightning Damage Converted to Fire',     short:'Light → Fire', unit:'%', role:'Prefix', base:25 },
+  convColdToFire:  { label:'of Cold Damage Converted to Fire',          short:'Cold → Fire',  unit:'%', role:'Prefix', base:25 },
+  convElemToChaos: { label:'of Elemental Damage Converted to Chaos',    short:'Elem → Chaos', unit:'%', role:'Prefix', base:25 },
+  aoe:       { label:'Increased Area of Effect',      short:'Area of Effect',   unit:'%', role:'Prefix', base:18 },
+  crit:      { label:'to Critical Strike Chance',     short:'Crit Chance',      unit:'%', role:'Suffix', base:6  },
+  critMulti: { label:'to Critical Strike Multiplier', short:'Crit Multiplier',  unit:'%', role:'Suffix', base:30 },
+  atkSpd:    { label:'Increased Attack & Cast Speed', short:'Atk/Cast Speed',   unit:'%', role:'Suffix', base:12 },
+  speed:     { label:'Increased Movement Speed',      short:'Move Speed',       unit:'',  role:'Suffix', base:12 },
+  res:       { label:'to All Elemental Resistances',  short:'All Resistances',  unit:'%', role:'Suffix', base:10 },
+  cdr:       { label:'Increased Cooldown Recovery',   short:'Cooldown Rec.',    unit:'%', role:'Suffix', base:8  },
+  leech:     { label:'of Damage Leeched as Life',     short:'Life Leech',       unit:'%', role:'Suffix', base:3  },
+  iiq:       { label:'Increased Item Quantity',       short:'Item Quantity',    unit:'%', role:'Suffix', base:18 },
+  iir:       { label:'Increased Item Rarity',         short:'Item Rarity',      unit:'%', role:'Suffix', base:25 },
+  skillLvl:   { label:'to Level of all Active Skills',       short:'All Skill Levels', unit:'',   role:'Prefix', base:1  },
+  manaCost:   { label:'Mana Cost of Skills',                 short:'Mana Cost',        unit:'',   role:'Suffix', base:5, invertBetter:true },
+  lifeOnKill: { label:'Life gained on Kill',                 short:'Life on Kill',     unit:'',   role:'Suffix', base:12 },
+  manaOnKill: { label:'Mana gained on Kill',                 short:'Mana on Kill',     unit:'',   role:'Suffix', base:8  },
+  esOnKill:   { label:'Energy Shield gained on Kill',        short:'ES on Kill',       unit:'',   role:'Suffix', base:12 },
+  hpRegen:    { label:'Life Regenerated per Second',         short:'Life Regen',       unit:'/s', role:'Suffix', base:8  },
+  mpRegen:    { label:'Mana Regenerated per Second',         short:'Mana Regen',       unit:'/s', role:'Suffix', base:6  },
+  dotMulti:   { label:'to Damage Over Time Multiplier',      short:'DoT Multi',        unit:'%',  role:'Prefix', base:18 },
+  extraProj:  { label:'Additional Projectiles',              short:'Extra Proj',       unit:'',   role:'Prefix', base:1  },
+  projChain:  { label:'Additional Projectile Chains',        short:'Proj Chain',       unit:'',   role:'Suffix', base:1  },
+  projFork:   { label:'Projectile Fork',                     short:'Proj Fork',        unit:'',   role:'Suffix', base:1  },
+  explodePct: { label:'Enemy Max Life Explode on Kill',      short:'Explode %',        unit:'%',  role:'Prefix', base:8  },
+  resEff:         { label:'Increased Mana Reservation Efficiency', short:'Reservation Eff.',  unit:'%',  role:'Suffix', base:12 },
+  physDr:         { label:'Additional Physical Damage Reduction',short:'Phys DR',           unit:'%',  role:'Suffix', base:4  },
+  chargeDurPct:   { label:'Increased Charge Duration',           short:'Charge Duration',   unit:'%',  role:'Suffix', base:20 },
+  endOnHit:       { label:'Endurance Charge on Hit Chance',      short:'End on Hit',        unit:'%',  role:'Suffix', base:14 },
+  endOnKill:      { label:'Endurance Charge on Kill Chance',     short:'End on Kill',       unit:'%',  role:'Suffix', base:16 },
+  frenzyOnKill:   { label:'Frenzy Charge on Kill Chance',        short:'Frenzy on Kill',    unit:'%',  role:'Suffix', base:16 },
+  frenzyOnHit:    { label:'Frenzy Charge on Hit Chance',         short:'Frenzy on Hit',     unit:'%',  role:'Suffix', base:10 },
+  frenzyOnShatter:{ label:'Frenzy Charge on Shatter Chance',     short:'Frenzy on Shatter', unit:'%',  role:'Suffix', base:30 },
+  powerOnCrit:    { label:'Power Charge on Crit Chance',         short:'Power on Crit',     unit:'%',  role:'Suffix', base:18 },
+  powerOnKill:    { label:'Power Charge on Kill Chance',         short:'Power on Kill',     unit:'%',  role:'Suffix', base:16 },
+  maxEnd:         { label:'to Maximum Endurance Charges',        short:'Max Endurance',     unit:'',   role:'Suffix', base:1  },
+  maxFrenzy:      { label:'to Maximum Frenzy Charges',           short:'Max Frenzy',        unit:'',   role:'Suffix', base:1  },
+  maxPower:       { label:'to Maximum Power Charges',            short:'Max Power',         unit:'',   role:'Suffix', base:1  }
+};
+
+export const PLAYER_DMG_TYPE_META = {
+  phys:  { id:'phys',  label:'Physical',  icon:'⚔️', color:'#e2e8f0', bg:'rgba(148,163,184,0.16)', border:'rgba(148,163,184,0.45)' },
+  fire:  { id:'fire',  label:'Fire',      icon:'🔥', color:'#fb923c', bg:'rgba(249,115,22,0.18)',  border:'rgba(249,115,22,0.50)'  },
+  cold:  { id:'cold',  label:'Cold',      icon:'❄️', color:'#7dd3fc', bg:'rgba(56,189,248,0.18)',  border:'rgba(56,189,248,0.50)'  },
+  light: { id:'light', label:'Lightning', icon:'⚡', color:'#fde047', bg:'rgba(250,204,21,0.18)',  border:'rgba(250,204,21,0.50)'  },
+  chaos: { id:'chaos', label:'Chaos',     icon:'☠️', color:'#c084fc', bg:'rgba(168,85,247,0.18)',  border:'rgba(168,85,247,0.50)'  }
+};
+
+export function inferEnemyDmgType(e, kind = 'attack') {
+  if (!e) return 'phys';
+  const mods = e.mods || [];
+  if (mods.some(m => m.id === 'flame' || m.id === 'volatile' || m.id === 'magma_barrier' || m.id === 'bombardier')) return 'fire';
+  if (mods.some(m => m.id === 'frost')) return 'cold';
+  if (mods.some(m => m.id === 'storm_strider' || m.id === 'mirage' || m.id === 'heralding' || m.id === 'overcharged')) return 'light';
+  if (mods.some(m => m.id === 'toxic')) return 'chaos';
+  if (e.isBoss) {
+    const bid = e.biomeId || runtime.biome?.id;
+    if (bid === 'foundry') return 'fire';
+    if (bid === 'tundra') return 'cold';
+    if (bid === 'citadel') return 'light';
+    if (bid === 'marsh') return 'chaos';
+    if (bid === 'crypt') return kind === 'slam' ? 'chaos' : 'phys';
+  }
+  if (e.type === 'cultist' || e.type === 'weaver') {
+    const ee = runtime.mapStats?.extraElem;
+    if (ee && PLAYER_DMG_TYPE_META[ee]) return ee;
+    const bid = runtime.biome?.id;
+    if (bid === 'foundry') return 'fire';
+    if (bid === 'tundra') return 'cold';
+    if (bid === 'citadel') return 'light';
+    return 'chaos';
+  }
+  if ((e.isAbyss || e.isBreach || e.isAfterlight) && (kind === 'ranged' || e.isLeagueBoss)) return 'chaos';
+  return 'phys';
+}
+
+export const ELEM_LIST = ['phys', 'fire', 'cold', 'light', 'chaos'];
+
+export const ELEM_META = {
+  phys:  { name:'Physical',  icon:'⚔️', color:'#cbd5e1' },
+  fire:  { name:'Fire',      icon:'🔥', color:'#fb923c' },
+  cold:  { name:'Cold',      icon:'❄️', color:'#38bdf8' },
+  light: { name:'Lightning', icon:'⚡', color:'#facc15' },
+  chaos: { name:'Chaos',     icon:'☠️', color:'#c084fc' }
+};

@@ -1,0 +1,240 @@
+import { EQUIP_SLOTS } from '../data/uniques';
+
+import { castDash, castSkill } from '../engine/combat';
+
+import { enterAbyssalDepths, exitAbyssalDepths, openAbyssTrove, openAbyssalChamberChest } from '../engine/leagues/abyss';
+
+import { activateAfterlightVigil, openAfterlightReliquary } from '../engine/leagues/afterlight';
+
+import { activateExpedition, openExpeditionChest } from '../engine/leagues/expedition';
+
+import { activateLegionMonolith, openLegionHoard } from '../engine/leagues/legion';
+
+import { activateRitualAltar, tryActivateRitualNearby } from '../engine/leagues/ritual';
+
+import { LOOT_FILTERS, LOOT_FILTER_ORDER, passesLootFilter } from '../engine/loot';
+
+import { enterHideout } from '../engine/mapGen';
+
+import { spawnFloater } from '../engine/update';
+
+import { audio } from '../render/audio';
+
+import { adjustCameraZoom, canvas, resizeCanvas, screenToWorld, worldToScreen } from '../render/canvas';
+
+import { panTabMap, resetTabMapOffset } from '../render/minimap';
+
+import { saveGame, savePrefs } from '../state/save';
+
+import { runtime, state } from '../state/store';
+
+import { showLootBanner, toggleHudDrawer, triggerDivineAlert, updateHUD, useFlask } from './hud';
+
+import { getCraftTargetItem } from './modals/crafting';
+
+import { renderMapModal } from './modals/mapModal';
+
+import { closeModal, openModal } from './modals/modalManager';
+
+
+
+export let testDropIdx = 0;
+
+
+export function initInput() {
+  window.addEventListener('resize', resizeCanvas);
+  document.getElementById('mapTierSlider').oninput = e => { state.craftedMap.tier = parseInt((e.target as HTMLInputElement).value, 10); renderMapModal(); };
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('wheel', e => {
+    if (runtime.modalOpen) return;
+    e.preventDefault();
+    adjustCameraZoom(e.deltaY);
+  }, { passive: false });
+  canvas.addEventListener('mousemove', e => { runtime.mouse.x = e.clientX; runtime.mouse.y = e.clientY; });
+  canvas.addEventListener('mousedown', e => {
+    audio.init();
+    runtime.mouse.x = e.clientX; runtime.mouse.y = e.clientY;
+    const mw = typeof screenToWorld === 'function' ? screenToWorld(e.clientX, e.clientY) : { x: e.clientX + runtime.cam.x, y: e.clientY + runtime.cam.y };
+    runtime.mouse.wx = mw.x; runtime.mouse.wy = mw.y;
+    if (e.button === 2) { runtime.mouse.right = true; return; }
+    if (e.button === 0) {
+      if (runtime.mode === 'hideout') {
+        for (const pr of runtime.props) {
+          if (Math.hypot(pr.x-runtime.mouse.wx, pr.y-runtime.mouse.wy) < 52) {
+            if (pr.type === 'map_device') { openModal('map'); return; }
+            if (pr.type === 'vendor') { openModal('vendor'); return; }
+            if (pr.type === 'expedition_camp') { openModal('expedition'); return; }
+            if (pr.type === 'well_of_souls') {
+              if (!getCraftTargetItem()) {
+                const rareEq = EQUIP_SLOTS.find(s => state.equipped[s]?.rarity === 'rare');
+                if (rareEq) runtime.craftTarget = { loc:'eq', key:rareEq };
+                else {
+                  const rareInv = (state.inventory || []).findIndex(it => it?.rarity === 'rare');
+                  if (rareInv >= 0) runtime.craftTarget = { loc:'inv', key:rareInv };
+                }
+              }
+              runtime.craftOpen = !!getCraftTargetItem();
+              openModal('inv');
+              return;
+            }
+          }
+        }
+      }
+      if (runtime.mode === 'map' && runtime.inAbyssDepths) {
+        for (const pr of runtime.props) {
+          if (pr.type === 'abyss_chest' && !pr.opened && Math.hypot(pr.x-runtime.mouse.wx, pr.y-runtime.mouse.wy) < 52 && Math.hypot(pr.x-runtime.player.x, pr.y-runtime.player.y) < 120) {
+            openAbyssalChamberChest(pr); return;
+          }
+        }
+      }
+      if (runtime.mode === 'map' && runtime.leagues) {
+        for (const rt of runtime.leagues.rituals) {
+          if (Math.hypot(rt.x-runtime.mouse.wx, rt.y-runtime.mouse.wy) < 52 && Math.hypot(rt.x-runtime.player.x, rt.y-runtime.player.y) < 130) {
+            if (rt.state === 'ready') { activateRitualAltar(rt); return; }
+            if (rt.state === 'done') { openModal('ritual'); return; }
+          }
+        }
+        for (const ab of runtime.leagues.abysses) {
+          if (ab.depthsPortal && !ab.depthsPortal.entered && !ab.depthsPortal.locked && Math.hypot(ab.depthsPortal.x-runtime.mouse.wx, ab.depthsPortal.y-runtime.mouse.wy) < 54 && Math.hypot(ab.depthsPortal.x-runtime.player.x, ab.depthsPortal.y-runtime.player.y) < 135) {
+            enterAbyssalDepths(ab); return;
+          }
+          if (ab.trove && !ab.trove.opened && Math.hypot(ab.trove.x-runtime.mouse.wx, ab.trove.y-runtime.mouse.wy) < 46 && Math.hypot(ab.trove.x-runtime.player.x, ab.trove.y-runtime.player.y) < 120) {
+            openAbyssTrove(ab); return;
+          }
+        }
+        for (const lg of (runtime.leagues.legions || [])) {
+          if (lg.state === 'dormant' && Math.hypot(lg.x-runtime.mouse.wx, lg.y-runtime.mouse.wy) < 54 && Math.hypot(lg.x-runtime.player.x, lg.y-runtime.player.y) < 130) {
+            activateLegionMonolith(lg); return;
+          }
+          for (const h of (lg.hoards || [])) {
+            if (!h.opened && Math.hypot(h.x-runtime.mouse.wx, h.y-runtime.mouse.wy) < 46 && Math.hypot(h.x-runtime.player.x, h.y-runtime.player.y) < 120) {
+              openLegionHoard(lg, h); return;
+            }
+          }
+        }
+        for (const ex of (runtime.leagues.expeditions || [])) {
+          if (ex.state === 'dormant' && Math.hypot(ex.x-runtime.mouse.wx, ex.y-runtime.mouse.wy) < 56 && Math.hypot(ex.x-runtime.player.x, ex.y-runtime.player.y) < 150) {
+            activateExpedition(ex); return;
+          }
+          for (const ch of (ex.chests || [])) {
+            if (ch.unearthed && !ch.opened && Math.hypot(ch.x-runtime.mouse.wx, ch.y-runtime.mouse.wy) < 48 && Math.hypot(ch.x-runtime.player.x, ch.y-runtime.player.y) < 130) {
+              openExpeditionChest(ex, ch); return;
+            }
+          }
+        }
+        for (const al of (runtime.leagues.afterlights || [])) {
+          if (al.state === 'dormant' && Math.hypot(al.x-runtime.mouse.wx, al.y-runtime.mouse.wy) < 56 && Math.hypot(al.x-runtime.player.x, al.y-runtime.player.y) < 150) {
+            activateAfterlightVigil(al); return;
+          }
+          if (al.reliquary && !al.reliquary.opened && Math.hypot(al.reliquary.x-runtime.mouse.wx, al.reliquary.y-runtime.mouse.wy) < 52 && Math.hypot(al.reliquary.x-runtime.player.x, al.reliquary.y-runtime.player.y) < 135) {
+            openAfterlightReliquary(al); return;
+          }
+        }
+      }
+      if (runtime.inAbyssDepths && runtime.depthsState) {
+        const portals = [runtime.depthsState.exitPortal, runtime.depthsState.entrancePortal].filter(Boolean);
+        for (const pt of portals) {
+          if (Math.hypot(pt.x-runtime.mouse.wx, pt.y-runtime.mouse.wy) < 54 && Math.hypot(pt.x-runtime.player.x, pt.y-runtime.player.y) < 140) {
+            exitAbyssalDepths(); return;
+          }
+        }
+      }
+      for (let i=runtime.groundLoot.length-1; i>=0; i--) {
+        const l = runtime.groundLoot[i];
+        if (!passesLootFilter(l)) continue;
+        const sp = typeof worldToScreen === 'function' ? worldToScreen(l.x, l.y, 12) : null;
+        const screenHit = sp && Math.hypot(sp.x - e.clientX, sp.y - e.clientY) < 42;
+        if (screenHit || Math.hypot(l.x-runtime.mouse.wx, l.y-runtime.mouse.wy) < 36) {
+          if (l.kind === 'currency') {
+            state.currencies[l.curId] = (state.currencies[l.curId]||0) + l.amt;
+            runtime.groundLoot.splice(i, 1); updateHUD(); saveGame(); return;
+          } else if (state.inventory.length < 40) {
+            state.inventory.push(l.item);
+            spawnFloater(runtime.player.x, runtime.player.y - 26, `+ ${l.item.name}`, '#facc15', false);
+            runtime.groundLoot.splice(i, 1); updateHUD(); saveGame(); return;
+          }
+        }
+      }
+      runtime.mouse.left = true;
+    }
+  });
+  window.addEventListener('mouseup', e => { if (e.button===0) runtime.mouse.left=false; if (e.button===2) runtime.mouse.right=false; });
+  window.addEventListener('keydown', e => {
+    if (document.activeElement && document.activeElement.tagName === 'INPUT') {
+      if (e.code === 'Escape') closeModal();
+      return;
+    }
+    audio.init(); runtime.keys[e.code] = true;
+    if (e.code === 'Escape') { toggleHudDrawer(null); closeModal(); return; }
+    if (e.code === 'Tab') { e.preventDefault(); runtime.tabMap = !runtime.tabMap; document.getElementById('minimapBox').classList.toggle('hidden', runtime.tabMap); return; }
+    if (e.code === 'KeyC' && runtime.modalOpen === 'stats') { closeModal(); return; }
+    if (runtime.modalOpen) return;
+    if (runtime.tabMap) {
+      if (e.code === 'ArrowLeft' || e.code === 'ArrowRight' || e.code === 'ArrowUp' || e.code === 'ArrowDown') {
+        e.preventDefault();
+        if (!e.repeat) {
+          const dx = e.code === 'ArrowLeft' ? -24 : e.code === 'ArrowRight' ? 24 : 0;
+          const dy = e.code === 'ArrowUp' ? -24 : e.code === 'ArrowDown' ? 24 : 0;
+          panTabMap(dx, dy);
+        }
+        return;
+      }
+      if (e.code === 'Digit0' || e.code === 'Numpad0' || e.code === 'Home') {
+        e.preventDefault(); resetTabMapOffset(); return;
+      }
+    }
+    if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) castDash(); }
+    else if (!e.repeat && e.code === 'KeyQ' && state.hotbar[1]) castSkill(state.hotbar[1], runtime.mouse.wx, runtime.mouse.wy);
+    else if (!e.repeat && e.code === 'KeyW' && state.hotbar[2]) castSkill(state.hotbar[2], runtime.mouse.wx, runtime.mouse.wy);
+    else if (!e.repeat && e.code === 'KeyE' && state.hotbar[3]) castSkill(state.hotbar[3], runtime.mouse.wx, runtime.mouse.wy);
+    else if (!e.repeat && e.code === 'KeyR' && state.hotbar[4]) castSkill(state.hotbar[4], runtime.mouse.wx, runtime.mouse.wy);
+    else if (e.code === 'Digit1') useFlask('hp');
+    else if (e.code === 'Digit2') useFlask('mp');
+    else if (e.code === 'KeyM') openModal('map');
+    else if (e.code === 'KeyK') openModal('skills');
+    else if (e.code === 'KeyP') openModal('tree');
+    else if (e.code === 'KeyL') openModal('atlas');
+    else if (e.code === 'KeyB') openModal('gacha');
+    else if (e.code === 'KeyI') openModal('inv');
+    else if (e.code === 'KeyC') openModal('stats');
+    else if (e.code === 'KeyV') openModal('vendor');
+    else if (e.code === 'KeyX') openModal('expedition');
+    else if (e.code === 'KeyG' && runtime.mode === 'map' && runtime.ritual && (runtime.ritual.completed > 0 || runtime.ritual.tribute > 0)) openModal('ritual');
+    else if (e.code === 'KeyF') tryActivateRitualNearby();
+    else if (e.code === 'KeyT' && runtime.mode === 'map') { if (runtime.inAbyssDepths) exitAbyssalDepths(); else enterHideout(); }
+  });
+  window.addEventListener('keyup', e => { runtime.keys[e.code] = false; });
+  window.addEventListener('blur', () => { runtime.keys = {}; runtime.mouse.left = false; runtime.mouse.right = false; });
+  document.getElementById('btnFlaskHp').onclick = () => useFlask('hp');
+  document.getElementById('btnFlaskMp').onclick = () => useFlask('mp');
+  document.getElementById('btnAudio').onclick = () => { audio.muted=!audio.muted; audio.setVolume(audio.volume); document.getElementById('btnAudio').textContent=audio.muted?'🔇':'🔊'; savePrefs(); };
+  document.getElementById('volSlider').oninput = e => { audio.setVolume(parseInt((e.target as HTMLInputElement).value,10)/100); savePrefs(); };
+  document.getElementById('btnTabMap').onclick = () => { runtime.tabMap=!runtime.tabMap; document.getElementById('minimapBox').classList.toggle('hidden', runtime.tabMap); };
+  document.getElementById('btnPortal').onclick = () => { if (runtime.inAbyssDepths) exitAbyssalDepths(); else enterHideout(); };
+  document.getElementById('btnClassSwitch').onclick = () => openModal('class');
+  document.getElementById('btnMagnet').onclick = () => { state.magnet = state.magnet===false ? true : false; updateHUD(); saveGame(); };
+  document.getElementById('btnLootFilter').onclick = () => {
+    const next = LOOT_FILTER_ORDER[(LOOT_FILTER_ORDER.indexOf(state.lootFilter || 'all') + 1) % LOOT_FILTER_ORDER.length];
+    state.lootFilter = next;
+    const lf = LOOT_FILTERS[next] || LOOT_FILTERS.all;
+    showLootBanner(`🔍 Loot Filter: ${lf.label} — ${lf.desc}`, lf.cls);
+    updateHUD(); saveGame();
+  };
+  document.getElementById('btnTestAudio').onclick = () => {
+    audio.init();
+    const seq = [
+      { tier:3, label:'🟡 Chaos Orb Drop', col:'text-yellow-300' },
+      { tier:3, label:'💠 Uncut Skill Gem Drop', col:'text-cyan-300' },
+      { tier:4, label:'♦️ Exalted Orb Drop', col:'text-rose-400' },
+      { tier:2, uniq:3, label:'✨ [T3 UNIQUE] Tabula Rasa', col:'text-stone-300' },
+      { tier:3, uniq:2, label:"✨ [T2 UNIQUE] Poet's Pen", col:'text-amber-300' },
+      { tier:4, uniq:1, label:'✨ [T1 VERY RARE] Cospri\'s Malice', col:'text-orange-400' },
+      { tier:5, label:'✦ DIVINE ORB DROP! ✦', col:'text-amber-100', flash:true },
+      { tier:5, uniq:0, label:'👑 [T0 GEM] CAST ON CRIT SUPPORT! 👑', col:'text-yellow-300', flash:true },
+      { tier:5, uniq:0, label:'👑 [T0 CHASE UNIQUE] MAGEBLOOD! 👑', col:'text-yellow-300', flash:true }
+    ];
+    const s = seq[testDropIdx++ % seq.length];
+    audio.playDrop(s.tier, s.uniq !== undefined ? s.uniq : null);
+    if (s.flash) triggerDivineAlert(s.label, s.col); else showLootBanner(s.label, s.col);
+  };
+}

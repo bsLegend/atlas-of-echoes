@@ -1,0 +1,116 @@
+import { PLAYER_DMG_TYPE_META } from '../../data/statsMeta';
+
+import { runtime } from '../../state/store';
+
+
+
+export function renderDeathModal() {
+  const s = runtime.lastDeathSummary;
+  const metaEl = document.getElementById('deathZoneMeta');
+  const bodyEl = document.getElementById('deathSummaryBody');
+  if (!bodyEl) return;
+  if (!s) {
+    if (metaEl) metaEl.textContent = '';
+    bodyEl.innerHTML = '<div class="text-xs text-slate-400">No map death data recorded.</div>';
+    return;
+  }
+  const xpTag = s.xpLossPct > 0 ? ` • <span class="text-rose-400 font-semibold">-${Math.round(s.xpLossPct * 100)}% XP (-${s.xpLost})</span>` : '';
+  const depthsTag = s.inAbyssDepths ? ' • <span class="text-emerald-300 font-semibold">Abyssal Portal Sealed</span>' : '';
+  if (metaEl) {
+    metaEl.innerHTML = `${s.zone} (T${s.mapTier} • Monster Lv.${s.monsterLevel})${xpTag}${depthsTag}`;
+  }
+
+  const killMeta = PLAYER_DMG_TYPE_META[s.killingDmgType] || PLAYER_DMG_TYPE_META.phys;
+  const lh = s.lastHit || {};
+  const lhMeta = PLAYER_DMG_TYPE_META[lh.dmgType] || killMeta;
+  const total5s = Math.max(0, s.total5s || 0);
+  const dps5s = total5s / 5;
+  const tags = [];
+  if (lh.isCrit) tags.push('<span class="px-1.5 py-0.5 rounded bg-red-500/25 border border-red-400/50 text-red-200 text-[10px] font-bold">CRIT</span>');
+  if (lh.isDot) tags.push('<span class="px-1.5 py-0.5 rounded bg-amber-500/25 border border-amber-400/50 text-amber-200 text-[10px] font-bold">DoT</span>');
+
+  const poolParts = [`<span class="text-rose-300">${Math.round(lh.hpDmg || 0)} Life</span>`];
+  if ((lh.esDmg || 0) >= 0.5) poolParts.push(`<span class="text-cyan-300">${Math.round(lh.esDmg)} ES</span>`);
+  if ((lh.mpDmg || 0) >= 0.5) poolParts.push(`<span class="text-sky-300">${Math.round(lh.mpDmg)} Mana</span>`);
+
+  const typeRows = Object.keys(PLAYER_DMG_TYPE_META)
+    .map(k => ({ k, val: s.byType?.[k] || 0, meta: PLAYER_DMG_TYPE_META[k] }))
+    .filter(r => r.val > 0)
+    .sort((a, b) => b.val - a.val);
+
+  const barSegments = total5s > 0
+    ? typeRows.map(r => {
+        const w = (r.val / total5s) * 100;
+        return `<div style="width:${w.toFixed(2)}%;background:${r.meta.color}" title="${r.meta.label}: ${Math.round(r.val)} (${Math.round(w)}%)"></div>`;
+      }).join('')
+    : '';
+
+  const breakdownHtml = typeRows.length
+    ? typeRows.map(r => {
+        const pct = total5s > 0 ? Math.round((r.val / total5s) * 100) : 0;
+        return `<div class="flex items-center justify-between text-xs py-1 px-2 rounded bg-black/40 border border-slate-800/90">
+          <div class="flex items-center gap-2">
+            <span>${r.meta.icon}</span>
+            <span class="font-semibold" style="color:${r.meta.color}">${r.meta.label}</span>
+          </div>
+          <div class="font-mono text-slate-200"><b>${Math.round(r.val)}</b> <span class="text-slate-400">(${pct}%)</span></div>
+        </div>`;
+      }).join('')
+    : '<div class="text-xs text-slate-400">No damage events captured in the 5s window.</div>';
+
+  const eventsHtml = (s.events || []).map(ev => {
+    const em = PLAYER_DMG_TYPE_META[ev.dmgType] || PLAYER_DMG_TYPE_META.phys;
+    const agoStr = ev.ago < 0.05 ? 'Fatal' : `-${ev.ago.toFixed(1)}s`;
+    const evFlags = `${ev.isCrit ? ' <b class="text-red-300">[CRIT]</b>' : ''}${ev.isDot ? ' <b class="text-amber-300">[DoT]</b>' : ''}`;
+    return `<div class="flex items-center justify-between gap-2 text-[11px] py-1 px-2 rounded bg-black/45 border border-slate-800/80">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="font-mono text-[10px] w-11 shrink-0 ${ev.ago < 0.05 ? 'text-red-400 font-bold' : 'text-slate-400'}">${agoStr}</span>
+        <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold shrink-0" style="color:${em.color};background:${em.bg};border:1px solid ${em.border}">${em.icon} ${em.label}</span>
+        <span class="text-slate-200 truncate">${ev.source}${evFlags}</span>
+      </div>
+      <span class="font-mono font-bold text-rose-300 shrink-0">-${Math.round(ev.totalTaken)}</span>
+    </div>`;
+  }).join('');
+
+  bodyEl.innerHTML = `
+    <div class="rounded-xl p-3.5 border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3" style="background:${killMeta.bg};border-color:${killMeta.border}">
+      <div>
+        <div class="text-[10px] uppercase tracking-wider text-slate-300 font-bold">Killing Damage Type</div>
+        <div class="text-lg font-arpg font-bold flex items-center gap-2 mt-0.5" style="color:${killMeta.color}">
+          <span>${killMeta.icon}</span>
+          <span>${killMeta.label} Damage</span>
+        </div>
+      </div>
+      <div class="sm:text-right">
+        <div class="text-[10px] uppercase tracking-wider text-slate-300 font-bold">Final Fatal Hit</div>
+        <div class="text-base font-mono font-bold text-red-200">-${Math.round(lh.totalTaken || 0)} Dmg <span class="text-xs font-normal text-slate-300">(Raw ${Math.round(lh.rawDmg || 0)})</span></div>
+      </div>
+    </div>
+
+    <div class="rounded-xl bg-black/55 border border-slate-700/80 p-3 space-y-1.5">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[10.5px] uppercase tracking-wider font-bold text-amber-300">⚔️ Last Hit Details</span>
+        <div class="flex items-center gap-1">${tags.join('')}</div>
+      </div>
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <div class="text-sm font-semibold text-slate-100">${lh.source || 'Unknown Source'}</div>
+        <span class="px-2 py-0.5 rounded text-[11px] font-semibold" style="color:${lhMeta.color};background:${lhMeta.bg};border:1px solid ${lhMeta.border}">${lhMeta.icon} ${lhMeta.label}</span>
+      </div>
+      <div class="text-[11px] text-slate-300 font-mono">Taken: ${poolParts.join(' • ')} <span class="text-slate-400">(Hero Pool: ${s.playerMaxHp} HP${s.playerMaxEs > 0 ? ` / ${s.playerMaxEs} ES` : ''})</span></div>
+    </div>
+
+    <div class="rounded-xl bg-black/55 border border-slate-700/80 p-3 space-y-2">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <span class="text-[10.5px] uppercase tracking-wider font-bold text-rose-300">📊 Damage Taken (Last 5.0s)</span>
+        <div class="font-mono text-xs text-slate-200"><b class="text-red-300 text-sm">${Math.round(total5s)}</b> Total • <span class="text-amber-300">${Math.round(dps5s)}/s</span> • ${s.hitCount5s || 0} Event${(s.hitCount5s||0)===1?'':'s'}</div>
+      </div>
+      ${barSegments ? `<div class="w-full h-2.5 rounded-full overflow-hidden flex bg-slate-900 border border-slate-800">${barSegments}</div>` : ''}
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">${breakdownHtml}</div>
+    </div>
+
+    <div class="rounded-xl bg-black/55 border border-slate-700/80 p-3 space-y-1.5">
+      <div class="text-[10.5px] uppercase tracking-wider font-bold text-slate-300">🕒 Incoming Damage Timeline (Last 5s)</div>
+      <div class="space-y-1 max-h-44 overflow-y-auto pr-1">${eventsHtml || '<div class="text-xs text-slate-500">None</div>'}</div>
+    </div>
+  `;
+}

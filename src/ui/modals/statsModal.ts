@@ -2,6 +2,10 @@ import { ATLAS_MAX_POINTS } from '../../data/atlasTree';
 
 import { CLASSES } from '../../data/classes';
 
+import { CURRENCIES } from '../../data/currencies';
+
+import { BOSS_REALMS } from '../../data/leagues';
+
 import { SHRINES } from '../../data/mapEvents';
 
 import { PACTSPIRITS } from '../../data/pactspirits';
@@ -25,6 +29,8 @@ import { getActiveAtlasNodes, getDeathXpLossPct, getExpectedAtlasPoints } from '
 import { getEffectiveAuraRes, getPlayerStats } from '../../state/stats';
 
 import { runtime, state } from '../../state/store';
+
+import { ensureTracker } from '../../state/tracker';
 
 import { computeSkillMetrics } from '../tooltip';
 
@@ -55,7 +61,7 @@ export function statCard(title, icon, accentClass, rowsHtml, subtitle = '') {
 }
 
 export function setStatsTab(tab) {
-  runtime.activeStatsTab = (tab === 'defence' || tab === 'other') ? tab : 'offence';
+  runtime.activeStatsTab = (tab === 'defence' || tab === 'other' || tab === 'tracker') ? tab : 'offence';
   renderStatsModal();
 }
 
@@ -72,7 +78,7 @@ export function renderStatsModal() {
   const st = getPlayerStats();
   const p = runtime.player || {};
   const cls = CLASSES[state.classId] || CLASSES.berserker;
-  const tab = (runtime.activeStatsTab === 'defence' || runtime.activeStatsTab === 'other') ? runtime.activeStatsTab : 'offence';
+  const tab = (runtime.activeStatsTab === 'defence' || runtime.activeStatsTab === 'other' || runtime.activeStatsTab === 'tracker') ? runtime.activeStatsTab : 'offence';
   runtime.activeStatsTab = tab;
 
   const refLvl = runtime.mode === 'map' ? (runtime.monsterLevel || state.level || 1) : (state.level || 1);
@@ -93,7 +99,7 @@ export function renderStatsModal() {
     metaEl.textContent = `Level ${state.level} (${xpPct}% XP) • ${zoneLabel} • ${state.allocatedNodes?.length || 0} Passives`;
   }
 
-  ['offence', 'defence', 'other'].forEach(t => {
+  ['offence', 'defence', 'other', 'tracker'].forEach(t => {
     const btn = document.getElementById('statsTabBtn-' + t);
     if (btn) btn.className = `tl-tab ${t === tab ? 'tl-tab-active' : ''} rounded-lg px-4 py-1.5 text-xs font-bold tracking-wide`;
   });
@@ -132,6 +138,7 @@ export function renderStatsModal() {
   if (!bodyEl) return;
   if (tab === 'defence') bodyEl.innerHTML = renderStatsDefenceTab(ctx);
   else if (tab === 'other') bodyEl.innerHTML = renderStatsOtherTab(ctx);
+  else if (tab === 'tracker') bodyEl.innerHTML = renderStatsTrackerTab();
   else bodyEl.innerHTML = renderStatsOffenceTab(ctx);
 }
 
@@ -535,5 +542,208 @@ export function renderStatsOtherTab({ st, p, cls }) {
         ${uniqueItems.length ? uniqueItems.join('') : '<div class="text-[11px] text-slate-500">No Unique item effects equipped.</div>'}
       </div>
     `)}
+  `;
+}
+
+export function renderStatsTrackerTab() {
+  const tr = ensureTracker();
+  if (!tr) return '';
+  const ls = state?.leagueStats || {};
+  const lr = tr.leagueRuns;
+
+  const totalKills = tr.kills.total || 0;
+  const totalBossKills = (tr.kills.mapBoss || 0) + (tr.kills.leagueBoss || 0) + (tr.kills.realmBoss || 0);
+  const totalDeaths = tr.deaths.total || 0;
+  const kdText = totalDeaths > 0 ? `${(totalKills / totalDeaths).toFixed(1)} K/D` : 'Deathless';
+
+  const leagueList = [
+    {
+      key: 'breach' as const,
+      icon: '🟣',
+      name: 'Breach',
+      color: 'text-purple-300',
+      sub: `Completed: ${lr.breach.completed.toLocaleString()} • Hands: ${(ls.breachHands || 0).toLocaleString()} • Kills: ${(ls.breachKills || 0).toLocaleString()} • Bosses: ${(ls.breachBosses || 0).toLocaleString()}`
+    },
+    {
+      key: 'abyss' as const,
+      icon: '🟢',
+      name: 'Abyss',
+      color: 'text-emerald-300',
+      sub: `Completed: ${lr.abyss.completed.toLocaleString()} • Troves/Chests: ${(ls.abyssTroves || 0).toLocaleString()} • Depths: ${(ls.abyssDepths || 0).toLocaleString()} • Liches: ${(ls.abyssLiches || 0).toLocaleString()}`
+    },
+    {
+      key: 'ritual' as const,
+      icon: '🩸',
+      name: 'Blood Ritual',
+      color: 'text-rose-300',
+      sub: `Completed: ${lr.ritual.completed.toLocaleString()} • Tribute: ${(ls.ritualTotalTribute || 0).toLocaleString()} • Purchases: ${(ls.ritualPurchases || 0).toLocaleString()}`
+    },
+    {
+      key: 'legion' as const,
+      icon: '⚔️',
+      name: 'Timeless Legion',
+      color: 'text-amber-300',
+      sub: `Completed: ${lr.legion.completed.toLocaleString()} • Hoards: ${(ls.legionHoards || 0).toLocaleString()} • Generals: ${(ls.legionGenerals || 0).toLocaleString()} • Kills: ${(ls.legionKills || 0).toLocaleString()}`
+    },
+    {
+      key: 'expedition' as const,
+      icon: '💣',
+      name: 'Expedition',
+      color: 'text-sky-300',
+      sub: `Completed: ${lr.expedition.completed.toLocaleString()} • Chests: ${(ls.expeditionChests || 0).toLocaleString()} • Remnants: ${(ls.expeditionRemnants || 0).toLocaleString()} • Olroth: ${(ls.expeditionBosses || 0).toLocaleString()}`
+    },
+    {
+      key: 'afterlight' as const,
+      icon: '🕯️',
+      name: 'Afterlight Vigil',
+      color: 'text-teal-300',
+      sub: `Completed: ${lr.afterlight.completed.toLocaleString()} • Nobles: ${(ls.afterlightNobles || 0).toLocaleString()} • Goldens: ${(ls.afterlightGoldens || 0).toLocaleString()} • Bosses: ${(ls.afterlightBosses || 0).toLocaleString()}`
+    },
+    {
+      key: 'overrealm' as const,
+      icon: '🚪',
+      name: 'Overrealm',
+      color: 'text-indigo-300',
+      sub: `${lr.overrealm.completed.toLocaleString()} completed • ${(ls.overrealmContained || 0).toLocaleString()} floors • ${(ls.overrealmShadows || 0).toLocaleString()} shadows • ${(ls.overrealmKeepers || 0).toLocaleString()} Doorkeepers`
+    },
+    {
+      key: 'outlaw' as const,
+      icon: '🪙',
+      name: 'Outlaw Carjack',
+      color: 'text-yellow-300',
+      sub: `Completed: ${lr.outlaw.completed.toLocaleString()} • Chests: ${(ls.outlawChests || 0).toLocaleString()} • Vaults Cleared: ${(ls.outlawVaultsCleared || 0).toLocaleString()}`
+    }
+  ];
+
+  const totalLeagueStarted = leagueList.reduce((acc, item) => acc + (lr[item.key]?.started || 0), 0);
+  const totalLeagueCompleted = leagueList.reduce((acc, item) => acc + (lr[item.key]?.completed || 0), 0);
+
+  const realms = Object.values(BOSS_REALMS);
+  const totalRealmBossKills = realms.reduce((acc, r) => acc + (tr.realmBossKills[r.id] || 0), 0);
+  const totalRealmBossRuns = realms.reduce((acc, r) => acc + (tr.realmBossRuns[r.id] || 0), 0);
+
+  const realmRowsHtml = realms.map(r => {
+    const kills = tr.realmBossKills[r.id] || 0;
+    const runs = tr.realmBossRuns[r.id] || 0;
+    const clearRate = runs > 0 ? ` • ${Math.round((kills / runs) * 100)}% Clear` : '';
+    return `<div class="rounded-lg bg-black/45 border border-slate-800/85 px-2.5 py-2 flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <div class="text-[11px] font-bold text-slate-100 truncate">${r.icon} ${statsEscHtml(r.bossName)}</div>
+        <div class="text-[9.5px] text-slate-400 truncate">${statsEscHtml(r.name)} • ${statsEscHtml(r.bossSubtitle)}</div>
+      </div>
+      <div class="text-right shrink-0">
+        <div class="font-mono text-xs font-bold" style="color:${r.color}">${kills.toLocaleString()} Killed</div>
+        <div class="font-mono text-[9.5px] text-slate-400">${runs.toLocaleString()} Entered${clearRate}</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  const allCurIds = Object.keys(CURRENCIES);
+  const coreIds = ['gold', 'transmute', 'alchemy', 'scouring', 'chaos', 'vaal', 'exalted', 'divine', 'fracturing', 'reflecting_mist', 'volatile_vaal', 'hinekora', 'mirror'];
+  const gemIds = ['uncut_gem', 'jeweller_lesser', 'jeweller_greater', 'jeweller_perfect', 'coc_gem'];
+  const knownSet = new Set([...coreIds, ...gemIds]);
+  const leagueBaseIds = [
+    'breach_splinter', 'abyss_eye', 'abyss_bone', 'ancient_bone', 'abyss_omen',
+    'legion_splinter', 'expedition_artifact', 'expedition_coin',
+    'tower_coin', 'tower_token', 'vault_keycard', 'base_mod',
+    'exp_mod_warlock', 'exp_mod_vanguard', 'exp_mod_sniper', 'exp_mod_tank'
+  ];
+  leagueBaseIds.forEach(id => knownSet.add(id));
+  const extraIds = allCurIds.filter(id => !knownSet.has(id));
+  const leagueCurIds = [...leagueBaseIds, ...extraIds];
+
+  const currencyMap = CURRENCIES as Record<string, { id: string; name: string; icon: string; color: string }>;
+  const curGroups = [
+    { title: 'Core & Crafting Orbs', ids: coreIds.filter(id => !!currencyMap[id]) },
+    { title: 'Gems & Jewellers', ids: gemIds.filter(id => !!currencyMap[id]) },
+    { title: 'League & Syndicate Currencies', ids: leagueCurIds.filter(id => !!currencyMap[id]) }
+  ];
+
+  let totalNonGoldDrops = 0;
+  let uniqueCurFound = 0;
+  allCurIds.forEach(cid => {
+    const cnt = tr.currencyDrops[cid] || 0;
+    if (cnt > 0) uniqueCurFound++;
+    if (cid !== 'gold') totalNonGoldDrops += cnt;
+  });
+
+  const renderCurGroup = (title: string, ids: string[]) => {
+    const tiles = ids.map(cid => {
+      const cur = currencyMap[cid];
+      const cnt = tr.currencyDrops[cid] || 0;
+      const hasAny = cnt > 0;
+      return `<div class="flex items-center justify-between gap-2 px-2 py-1.5 rounded bg-black/45 border ${hasAny ? 'border-slate-700/90' : 'border-slate-800/70 opacity-60'} text-[11px]">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="shrink-0">${cur.icon}</span>
+          <span class="truncate font-medium" style="color:${hasAny ? cur.color : '#94a3b8'}">${statsEscHtml(cur.name)}</span>
+        </div>
+        <span class="font-mono font-bold shrink-0 ${hasAny ? 'text-slate-100' : 'text-slate-500'}">${cnt.toLocaleString()}</span>
+      </div>`;
+    }).join('');
+    return `<div class="space-y-1.5">
+      <div class="text-[10px] uppercase tracking-wider font-bold text-slate-400">${title}</div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-1.5">${tiles}</div>
+    </div>`;
+  };
+
+  return `
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+      <div class="rounded-lg bg-black/55 border border-amber-500/35 px-3 py-2">
+        <div class="text-[9.5px] uppercase tracking-wider text-slate-400 font-bold">Total Kills</div>
+        <div class="font-mono text-xs font-bold text-amber-300 mt-0.5">${totalKills.toLocaleString()} <span class="text-slate-400 font-normal">(${totalBossKills.toLocaleString()} Bosses)</span></div>
+      </div>
+      <div class="rounded-lg bg-black/55 border border-rose-500/35 px-3 py-2">
+        <div class="text-[9.5px] uppercase tracking-wider text-slate-400 font-bold">Total Deaths</div>
+        <div class="font-mono text-xs font-bold ${totalDeaths > 0 ? 'text-rose-300' : 'text-emerald-300'} mt-0.5">${totalDeaths.toLocaleString()} <span class="text-slate-400 font-normal">(${kdText})</span></div>
+      </div>
+      <div class="rounded-lg bg-black/55 border border-fuchsia-500/35 px-3 py-2">
+        <div class="text-[9.5px] uppercase tracking-wider text-slate-400 font-bold">Map Mechanics Run</div>
+        <div class="font-mono text-xs font-bold text-fuchsia-300 mt-0.5">${totalLeagueStarted.toLocaleString()} Run <span class="text-slate-400 font-normal">(${totalLeagueCompleted.toLocaleString()} Done)</span></div>
+      </div>
+      <div class="rounded-lg bg-black/55 border border-purple-500/35 px-3 py-2">
+        <div class="text-[9.5px] uppercase tracking-wider text-slate-400 font-bold">Realm Altar Bosses</div>
+        <div class="font-mono text-xs font-bold text-purple-300 mt-0.5">${totalRealmBossKills.toLocaleString()} Slain <span class="text-slate-400 font-normal">(${totalRealmBossRuns.toLocaleString()} Portals)</span></div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+      ${statCard('Combat Record — Kills & Deaths', '💀', 'text-rose-300', `
+        ${statRow('Total Monsters Slain', totalKills.toLocaleString(), 'Lifetime kills across Maps, Subrealms & Boss Realms', 'text-amber-300')}
+        ${statRow('Normal / Magic / Rare Breakdown', `${(tr.kills.normal || 0).toLocaleString()} / ${(tr.kills.magic || 0).toLocaleString()} / ${(tr.kills.rare || 0).toLocaleString()}`, 'Non-boss monster kills by rarity', 'text-slate-200')}
+        ${statRow('Map Bosses Slain', (tr.kills.mapBoss || 0).toLocaleString(), `${(state.atlasMapsCompleted || 0).toLocaleString()} Atlas Maps Completed`, 'text-amber-200')}
+        ${statRow('League & Subrealm Bosses', (tr.kills.leagueBoss || 0).toLocaleString(), 'Breachlords, Liches, Olroth, Old Ones, Vault Bosses & Exiles', 'text-fuchsia-300')}
+        ${statRow('Realm Altar Bosses', (tr.kills.realmBoss || 0).toLocaleString(), 'Pinnacle bosses slain inside Realm Altar domains', 'text-purple-300')}
+        ${statRow('Total Deaths', totalDeaths.toLocaleString(), totalDeaths === 0 ? 'Deathless character so far!' : 'All player deaths across zones', totalDeaths > 0 ? 'text-rose-300' : 'text-emerald-300')}
+        ${statRow('Deaths by Zone', `${tr.deaths.maps} Map • ${tr.deaths.bossRealms} Realm • ${tr.deaths.abyssDepths} Depths • ${tr.deaths.outlawVault} Vault • ${tr.deaths.overrealm} Overrealm`, 'Atlas Maps / Realm Altar / Abyssal Depths / Central Vault / Overrealm', 'text-slate-300')}
+      `, `${totalKills.toLocaleString()} Kills`)}
+
+      ${statCard('Realm Altar — Boss Kills', '🌀', 'text-purple-300', `
+        <div class="space-y-1.5">${realmRowsHtml}</div>
+        ${statRow('Total Realm Altar Boss Kills', `${totalRealmBossKills.toLocaleString()} / ${totalRealmBossRuns.toLocaleString()} Portals`, 'Slain vs Domain Portals Entered', 'text-purple-200')}
+      `, `${totalRealmBossKills.toLocaleString()} Slain`)}
+    </div>
+
+    ${statCard('Map League Mechanics Run', '🌌', 'text-fuchsia-300', `
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-1.5">
+        ${leagueList.map(item => statRow(
+          `${item.icon} ${item.name}`,
+          `${lr[item.key].started.toLocaleString()} Run`,
+          item.sub,
+          item.color
+        )).join('')}
+        ${statRow(
+          '⛩️ Map Events',
+          `${(tr.mapEvents.shrines + tr.mapEvents.strongboxes).toLocaleString()} Total`,
+          `Shrines Claimed: ${tr.mapEvents.shrines.toLocaleString()} • Strongboxes Unlocked: ${tr.mapEvents.strongboxes.toLocaleString()}`,
+          'text-cyan-300'
+        )}
+      </div>
+    `, `${totalLeagueStarted.toLocaleString()} Run • ${totalLeagueCompleted.toLocaleString()} Done`)}
+
+    ${statCard('All Currency Drops', '💰', 'text-amber-300', `
+      <div class="space-y-3">
+        ${curGroups.map(g => renderCurGroup(g.title, g.ids)).join('')}
+      </div>
+    `, `${totalNonGoldDrops.toLocaleString()} Orbs & Frags • ${uniqueCurFound}/${allCurIds.length} Types`)}
   `;
 }

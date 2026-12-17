@@ -24,6 +24,8 @@ import { makeItem, normalizeItem } from '../../state/items';
 
 import { runtime, state } from '../../state/store';
 
+import { recordLeagueRun } from '../../state/tracker';
+
 import { showLootBanner } from '../../ui/hud';
 
 
@@ -33,6 +35,7 @@ export function activateRitualAltar(rt) {
   rt.state = 'active';
   rt.wave = 1;
   rt.waveCd = 0.2;
+  recordLeagueRun('ritual', 'started');
   const proc = (typeof rollLeagueDropProc === 'function') ? rollLeagueDropProc('ritual', rt.x, rt.y) : { mult: 1, pets: [] };
   rt.blessedPets = proc.pets;
   rt.dropMult = proc.mult;

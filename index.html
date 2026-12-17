@@ -693,7 +693,7 @@
       </div>
     </div>
 
-    <!-- FULL CHARACTER STATS MODAL (OFFENCE / DEFENCE / OTHER) -->
+    <!-- FULL CHARACTER STATS MODAL (OFFENCE / DEFENCE / OTHER / TRACKER) -->
     <div id="modal-stats" class="modal-box hidden arpg-panel rounded-xl max-w-4xl w-full p-5 max-h-[90vh] overflow-y-auto border-amber-400/45">
       <div class="flex flex-wrap justify-between items-start gap-2 mb-3 pb-2.5 border-b border-amber-500/25">
         <div>
@@ -706,10 +706,11 @@
         </div>
       </div>
       <div id="statsVitalRibbon" class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3"></div>
-      <div class="flex items-center gap-2 mb-3 border-b border-slate-800/90 pb-2.5">
+      <div class="flex flex-wrap items-center gap-2 mb-3 border-b border-slate-800/90 pb-2.5">
         <button id="statsTabBtn-offence" data-action="set-stats-tab" data-arg="offence" class="tl-tab tl-tab-active rounded-lg px-4 py-1.5 text-xs font-bold tracking-wide">⚔️ Offence</button>
         <button id="statsTabBtn-defence" data-action="set-stats-tab" data-arg="defence" class="tl-tab rounded-lg px-4 py-1.5 text-xs font-bold tracking-wide">🛡️ Defence</button>
         <button id="statsTabBtn-other"   data-action="set-stats-tab" data-arg="other"   class="tl-tab rounded-lg px-4 py-1.5 text-xs font-bold tracking-wide">✨ Other</button>
+        <button id="statsTabBtn-tracker" data-action="set-stats-tab" data-arg="tracker" class="tl-tab rounded-lg px-4 py-1.5 text-xs font-bold tracking-wide">📜 Tracker</button>
       </div>
       <div id="statsModalBody" class="space-y-3"></div>
     </div>

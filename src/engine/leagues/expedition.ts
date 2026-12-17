@@ -20,6 +20,8 @@ import { saveGame } from '../../state/save';
 
 import { runtime, state } from '../../state/store';
 
+import { recordCurrencyDrop, recordLeagueRun } from '../../state/tracker';
+
 import { recordDropFeed, showLootBanner, updateHUD } from '../../ui/hud';
 
 
@@ -128,6 +130,7 @@ export function activateExpedition(ex) {
   ex.blastTimer = 0.25;
   ex.activeMods = [];
   recordLeagueQuestProgress('expedition', 'expeditionOpened', 1);
+  recordLeagueRun('expedition', 'started');
   audio.playExpeditionFuse();
   showLootBanner(
     ex.dropMult > 1 ? `💣 EXPEDITION DETONATING! (${ex.dropMult}× ALL DROPS!)` : `💣 EXTREME ARCHAEOLOGY BLAST IGNITED!`,
@@ -260,12 +263,14 @@ export function openExpeditionChest(ex, ch) {
   const artAmt = Math.max(1, Math.round(artBase * (1 + (lb.expeditionArtifacts || 0) + cum.artifactMult))) * dropMult;
   audio.playDrop(CURRENCIES.expedition_artifact.tier);
   runtime.groundLoot.push({ kind:'currency', curId:'expedition_artifact', amt:artAmt, x:ch.x, y:ch.y, tx:ch.x + 18, ty:ch.y + 14, t:0 });
+  recordCurrencyDrop('expedition_artifact', artAmt);
   recordDropFeed({ kind:'currency', curId:'expedition_artifact', amt:artAmt });
 
   const coinChance = (ch.tier === 'relic' ? 0.65 : ch.tier === 'rare' ? 0.30 : 0.12) * (1 + (lb.expeditionCoinage || 0) + cum.coinChance);
   if (Math.random() < Math.min(0.95, coinChance)) {
     audio.playDrop(CURRENCIES.expedition_coin.tier);
     runtime.groundLoot.push({ kind:'currency', curId:'expedition_coin', amt:dropMult, x:ch.x, y:ch.y, tx:ch.x - 18, ty:ch.y + 16, t:0 });
+    recordCurrencyDrop('expedition_coin', dropMult);
     recordDropFeed({ kind:'currency', curId:'expedition_coin', amt:dropMult });
   }
 

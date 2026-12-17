@@ -37,6 +37,8 @@ import { computeSkillCastParams, computeSkillDamageBreakdown, getElemBaseDmg, ge
 
 import { runtime, state } from '../state/store';
 
+import { recordCurrencyDrop, recordEnemyKill, recordPlayerDeath } from '../state/tracker';
+
 import { recomputeDummyDps, recordDropFeed, showLootBanner, triggerDivineAlert, updateHUD } from '../ui/hud';
 
 import { openModal } from '../ui/modals/modalManager';
@@ -943,6 +945,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
 export function killEnemy(e) {
   if (e.dead) return;
   e.dead = true;
+  if (!e.isDummy) recordEnemyKill(e);
   if (runtime.targetEnemy === e) runtime.targetEnemy = null;
   const st = getPlayerStats();
 
@@ -1095,6 +1098,7 @@ export function killEnemy(e) {
   if (e.shrineBuffId === 'shrine_covetous' && !e.isDummy && Math.random() < 0.45) {
     const goldAmt = Math.max(5, Math.round((10 + (runtime.monsterLevel || 1) * 3) * 0.25));
     runtime.groundLoot.push({ kind: 'currency', curId: 'gold', amt: goldAmt, x: e.x, y: e.y, tx: e.x + (Math.random() - 0.5) * 32, ty: e.y + (Math.random() - 0.5) * 32, t: 0 });
+    recordCurrencyDrop('gold', goldAmt);
   }
 
   spawnParticles(e.x, e.y, e.isBoss ? '#facc15' : '#f97316', e.isBoss ? 28 : 8);
@@ -1357,6 +1361,7 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
     const wasInMap = runtime.mode === 'map';
     const wasInDepths = !!runtime.inAbyssDepths;
     const wasInBossRealm = !!runtime.bossRealm;
+    const wasInOutlawVault = !!runtime.inOutlawVault;
     const bossRealmName = runtime.bossRealm?.name || 'Boss Realm';
     const lossPct = getDeathXpLossPct(state.level);
     let xpLossTag = '';
@@ -1365,8 +1370,16 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
       lostXp = Math.round(state.nextXp * lossPct);
       state.xp = Math.max(0, (state.xp || 0) - lostXp);
       xpLossTag = ` (-${Math.round(lossPct * 100)}% XP)`;
-      saveGame();
     }
+    recordPlayerDeath(
+      wasInDepths ? 'abyssDepths'
+        : wasInBossRealm ? 'bossRealms'
+        : wasInOutlawVault ? 'outlawVault'
+        : runtime.overrealm ? 'overrealm'
+        : wasInMap ? 'maps'
+        : 'other'
+    );
+    saveGame();
     if (wasInMap) {
       const now = runtime.mapTime || 0;
       const winEvents = (runtime.damageLog || []).filter(ev => (now - ev.t) <= 5.0);

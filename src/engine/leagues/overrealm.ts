@@ -6,6 +6,7 @@ import { audio } from '../../render/audio';
 import { Engine3D } from '../../render/engine3d';
 import { saveGame } from '../../state/save';
 import { runtime, state } from '../../state/store';
+import { recordLeagueRun } from '../../state/tracker';
 import { showLootBanner, updateHUD } from '../../ui/hud';
 import { dropLootAt } from '../loot';
 import { isWalkable } from '../mapGen';
@@ -62,7 +63,7 @@ function enterOverrealm() {
     floor:0, phase:'hunt', seconds:0, progress:0, target:0, advanceChance:0,
     shadows:0, iiq:0, iir:0, echo:0, disturbance:null, eventTimer:0
   };
-  recordLeagueQuestProgress('overrealm', 'overrealmRuns');
+  recordLeagueRun('overrealm', 'started');
   startFloor(runtime.overrealm, lb);
 }
 
@@ -233,7 +234,10 @@ export function exitOverrealm() {
   document.getElementById('zoneSub').textContent = parent.sub;
   document.getElementById('leagueHudPill').classList.add('hidden');
   const completed = run.floor - (run.progress < run.target ? 1 : 0);
-  if (completed) state.leagueProgress.overrealm = (state.leagueProgress.overrealm || 0) + 1;
+  if (completed) {
+    recordLeagueRun('overrealm', 'completed');
+    state.leagueProgress.overrealm = (state.leagueProgress.overrealm || 0) + 1;
+  }
   const outcome = run.seconds <= 0 && run.progress < run.target ? 'Time expired' : 'Returned to map';
   showLootBanner(`${outcome} · Floors contained ${completed}/4 · Bottled Shadows ×${run.shadows}`, 'text-indigo-200');
   refreshMap();

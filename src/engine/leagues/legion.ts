@@ -22,6 +22,8 @@ import { saveGame } from '../../state/save';
 
 import { runtime } from '../../state/store';
 
+import { recordCurrencyDrop, recordLeagueRun } from '../../state/tracker';
+
 import { recordDropFeed, showLootBanner, triggerDivineAlert, updateHUD } from '../../ui/hud';
 
 
@@ -39,12 +41,14 @@ export function dropLegionReward(x, y, rewardType = 'currency', opts: Record<str
       const amt = (2 + Math.floor(Math.random() * 3)) * dropMult;
       audio?.playDrop?.(CURRENCIES.legion_splinter.tier);
       runtime.groundLoot.push({ kind:'currency', curId:'legion_splinter', amt, x, y, tx:ox, ty:oy, t:0 });
+      recordCurrencyDrop('legion_splinter', amt);
       recordDropFeed({ kind:'currency', curId:'legion_splinter', amt });
     } else if (rewardType === 'gem') {
       const cid = Math.random() < 0.025 ? 'coc_gem' : 'uncut_gem';
       if (cid === 'coc_gem') triggerDivineAlert('👑 [LEGION GEM] CAST ON CRIT SUPPORT! 👑', 'text-yellow-300');
       audio?.playDrop?.(CURRENCIES[cid].tier, cid === 'coc_gem' ? 0 : null);
       runtime.groundLoot.push({ kind:'currency', curId:cid, amt:dropMult, x, y, tx:ox, ty:oy, t:0 });
+      recordCurrencyDrop(cid, dropMult);
       recordDropFeed({ kind:'currency', curId:cid, amt:dropMult });
     } else if (rewardType === 'jeweller') {
       const jr = Math.random();
@@ -52,6 +56,7 @@ export function dropLegionReward(x, y, rewardType = 'currency', opts: Record<str
       if (cid === 'jeweller_perfect') triggerDivineAlert("💎 [LEGION] PERFECT JEWELLER'S ORB!", 'text-yellow-200');
       audio?.playDrop?.(CURRENCIES[cid].tier);
       runtime.groundLoot.push({ kind:'currency', curId:cid, amt:dropMult, x, y, tx:ox, ty:oy, t:0 });
+      recordCurrencyDrop(cid, dropMult);
       recordDropFeed({ kind:'currency', curId:cid, amt:dropMult });
     } else if (rewardType === 'unique') {
       dropLootAt(x, y, 2.4, { source:'legion', rarity:'unique', tierBoost: tierBoost + 0.5, petIds: pets, dropMult });
@@ -72,6 +77,7 @@ export function dropLegionReward(x, y, rewardType = 'currency', opts: Record<str
       if (cid === 'divine') { audio?.playDivineDrop?.(); triggerDivineAlert('✦ [LEGION] DIVINE ORB DROPPED! ✦', 'text-amber-100'); }
       else if (shouldPlayCurrencySound(cid)) audio?.playDrop?.(CURRENCIES[cid].tier);
       runtime.groundLoot.push({ kind:'currency', curId:cid, amt:dropMult, x, y, tx:ox, ty:oy, t:0 });
+      recordCurrencyDrop(cid, dropMult);
       recordDropFeed({ kind:'currency', curId:cid, amt:dropMult });
     }
   }
@@ -190,6 +196,7 @@ export function activateLegionMonolith(lg) {
 
   lg.totalSpawned = spawnedCount;
   recordLeagueQuestProgress('legion', 'legionOpened', 1);
+  recordLeagueRun('legion', 'started');
   audio.playRitualBell();
   showLootBanner(
     lg.dropMult > 1 ? `⚔️ TIMELESS MONOLITH SHATTERED! (${lg.dropMult}× ALL DROPS! Break Foes Out!)` : '⚔️ TIMELESS MONOLITH AWAKENED! Break Frozen Armies & Hoards!',
@@ -232,6 +239,7 @@ export function releaseLegionStasis(lg, earlyBreak = false) {
   if (releasedMobs === 0) {
     lg.state = 'done';
     recordLeagueQuestProgress('legion', 'legionCompleted', 1);
+    recordLeagueRun('legion', 'completed');
     recordLeagueQuestProgress('legion', 'legionMaxTier', runtime.mapTier || 1, 'max');
     awardLeaguePoint('legion', '⚔️ LEGION ENCOUNTER CLEARED!');
     updateHUD(); saveGame();
@@ -248,6 +256,7 @@ export function openLegionHoard(lg, h) {
   const spl = (2 + Math.floor(Math.random() * 3)) * dropMult;
   audio?.playDrop?.(CURRENCIES.legion_splinter.tier);
   runtime.groundLoot.push({ kind:'currency', curId:'legion_splinter', amt:spl, x:h.x, y:h.y, tx:h.x + 20, ty:h.y + 14, t:0 });
+  recordCurrencyDrop('legion_splinter', spl);
   recordDropFeed({ kind:'currency', curId:'legion_splinter', amt:spl });
   runtime.effects.push({ type:'slam', x:h.x, y:h.y, r:85, life:0.32, maxLife:0.32, color:'#fbbf24' });
   recordLeagueQuestProgress('legion', 'legionHoards', 1);

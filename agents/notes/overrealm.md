@@ -1,0 +1,4 @@
+- **Status** Ready for review with the new character tracker.
+- **Files Touched** `src/types.ts`, `src/state/tracker.ts`, `src/state/store.ts`, `src/engine/combat.ts`, `src/engine/leagues/overrealm.ts`, `src/engine/mapGen.ts`, `src/ui/modals/statsModal.ts`.
+- **Exposed Hooks/Types** `LeagueRunKey` adds `overrealm`. `CharacterTracker.leagueRuns.overrealm` replaces the pre-merge `leagueStats.overrealmRuns` count. Each door entered records a start. Returning with at least one contained floor records one completion. `CharacterTracker.deaths.overrealm` counts deaths in the subrealm. Legacy saves default these counters to zero.
+- **Remaining Work** Recheck tracker and remove this note before merging.

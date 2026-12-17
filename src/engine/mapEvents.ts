@@ -25,6 +25,8 @@ import { getPlayerStats } from '../state/stats';
 
 import { runtime, state } from '../state/store';
 
+import { recordMapEventRun } from '../state/tracker';
+
 import { showLootBanner, updateHUD } from '../ui/hud';
 
 import { hideStrongboxTooltipIfActive } from '../ui/tooltip';
@@ -67,6 +69,7 @@ function grantShrineBuffToPlayer(shrineId: string, durationMult: number, isBonus
 export function claimShrine(shrine: any): boolean {
   if (!shrine || shrine.claimed) return false;
   shrine.claimed = true;
+  recordMapEventRun('shrines');
 
   for (const e of runtime.enemies) {
     if (e && e.shrineBuffId === shrine.shrineId) e.shrineBuffId = null;
@@ -267,6 +270,7 @@ export function updateStrongboxesAndShrines(dt: number) {
       box.guardsRemaining = remaining;
       if (remaining === 0 && !box.streamPending) {
         dropStrongboxLoot(box);
+        recordMapEventRun('strongboxes');
         spawnParticles(box.x, box.y, '#facc15', 22);
         audio.playStrongboxUnlock();
         if (!box.reopenedOnce && (lb.strongboxReopenChance || 0) > 0 && Math.random() < lb.strongboxReopenChance) {

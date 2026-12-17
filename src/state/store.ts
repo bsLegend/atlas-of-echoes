@@ -94,7 +94,7 @@ export const runtime: RuntimeState = {
 
 export function createDefaultLeagueStats() {
   return {
-    overrealmRuns: 0, overrealmKills: 0, overrealmContained: 0, overrealmShadows: 0, overrealmKeepers: 0, overrealmMaxFloor: 0,
+    overrealmKills: 0, overrealmContained: 0, overrealmShadows: 0, overrealmKeepers: 0, overrealmMaxFloor: 0,
     breachOpened: 0, breachKills: 0, breachHands: 0, breachCompleted: 0, breachBosses: 0, breachMaxTier: 0,
     abyssTroves: 0, abyssKills: 0, abyssDepths: 0, abyssLiches: 0, abyssMaxTier: 0,
     ritualCompleted: 0, ritualKills: 0, ritualPurchases: 0, ritualTotalTribute: 0, ritualMaxTier: 0,

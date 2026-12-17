@@ -32,6 +32,8 @@ import { makeItem, normalizeItem } from './items';
 
 import { createDefaultLeagueStats, runtime, state } from './store';
 
+import { createDefaultTracker, sanitizeTracker } from './tracker';
+
 
 
 export function createGachaState() {
@@ -131,6 +133,7 @@ export function createNewSave(classId) {
     atlasMapsCompleted: 0,
     leagueProgress: { breach: 0, abyss: 0, ritual: 0, legion: 0, expedition: 0, afterlight: 0, overrealm: 0 },
     leagueStats: createDefaultLeagueStats(),
+    tracker: createDefaultTracker(),
     completedLeagueQuests: [],
     petsOwned: {},
     pactspiritLoadouts: createDefaultPactspiritLoadouts(),
@@ -396,6 +399,7 @@ export function migrateSave(p) {
   if (!p.activeAuras) p.activeAuras = [cls.starterAura];
   p.leagueProgress = { breach: 0, abyss: 0, ritual: 0, legion: 0, expedition: 0, afterlight: 0, outlaw: 0, overrealm: 0, ...(p.leagueProgress || {}) };
   p.leagueStats = { ...createDefaultLeagueStats(), ...(p.leagueStats || {}) };
+  p.tracker = sanitizeTracker(p.tracker, p.leagueStats);
   if (!p.outlaw || typeof p.outlaw !== 'object') p.outlaw = { maxVaultTier: 1, hotStreakActive: null };
   if (p.outlaw.maxVaultTier === undefined) p.outlaw.maxVaultTier = 1;
   if (!Array.isArray(p.completedLeagueQuests)) p.completedLeagueQuests = [];

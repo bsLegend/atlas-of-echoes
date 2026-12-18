@@ -85,8 +85,8 @@ export const SUPPORT_GEMS: Record<string, SupportDef> = {
   },
   fire: {
     id: 'fire', name: 'Added Fire / Conv', short: 'FIR', color: '#f97316',
-    extraElem: { elem: 'fire', pct: 28 }, enablesAilment: 'burn',
-    desc: '+28% of Base Dmg as Extra Fire & enables Ignite',
+    extraElem: { elem: 'fire', pct: 28 }, ailmentStats:{igniteChance:20},
+    desc: '+28% of Base Dmg as Extra Fire & +20% chance to Ignite',
     tags: ['Support', 'Attack', 'Spell'],
     supportedTags: DAMAGING_TAGS,
     excludedTags: UTILITY_EXCLUDED_TAGS
@@ -101,16 +101,16 @@ export const SUPPORT_GEMS: Record<string, SupportDef> = {
   },
   light: {
     id: 'light', name: 'Added Lightning', short: 'LGT', color: '#fef08a',
-    extraElem: { elem: 'light', pct: 28 }, enablesAilment: 'shock',
-    desc: '+28% of Base Dmg as Extra Lightning & enables Shock',
+    extraElem: { elem: 'light', pct: 28 }, ailmentStats:{shockChance:20},
+    desc: '+28% of Base Dmg as Extra Lightning & +20% chance to Shock',
     tags: ['Support', 'Attack', 'Spell'],
     supportedTags: DAMAGING_TAGS,
     excludedTags: UTILITY_EXCLUDED_TAGS
   },
   flat_fire: {
     id: 'flat_fire', name: 'Added Flat Fire', short: 'FFR', color: '#fb923c',
-    flatElem: 'fire', flatBase: 18, flatPerLvl: 6, enablesAilment: 'burn',
-    desc: 'Adds flat Fire Damage (scales with Skill Level) & enables Ignite',
+    flatElem: 'fire', flatBase: 18, flatPerLvl: 6, ailmentStats:{igniteChance:20},
+    desc: 'Adds flat Fire Damage (scales with Skill Level) & +20% chance to Ignite',
     tags: ['Support', 'Attack', 'Spell'],
     supportedTags: DAMAGING_TAGS,
     excludedTags: UTILITY_EXCLUDED_TAGS
@@ -125,16 +125,16 @@ export const SUPPORT_GEMS: Record<string, SupportDef> = {
   },
   flat_light: {
     id: 'flat_light', name: 'Added Flat Lightning', short: 'FLG', color: '#facc15',
-    flatElem: 'light', flatBase: 18, flatPerLvl: 6, enablesAilment: 'shock',
-    desc: 'Adds flat Lightning Damage (scales with Skill Level) & enables Shock',
+    flatElem: 'light', flatBase: 18, flatPerLvl: 6, ailmentStats:{shockChance:20},
+    desc: 'Adds flat Lightning Damage (scales with Skill Level) & +20% chance to Shock',
     tags: ['Support', 'Attack', 'Spell'],
     supportedTags: DAMAGING_TAGS,
     excludedTags: UTILITY_EXCLUDED_TAGS
   },
   flat_chaos: {
     id: 'flat_chaos', name: 'Added Flat Chaos', short: 'FCH', color: '#a855f7',
-    flatElem: 'chaos', flatBase: 18, flatPerLvl: 6, enablesAilment: 'poison',
-    desc: 'Adds flat Chaos Damage (scales with Skill Level) & enables Poison',
+    flatElem: 'chaos', flatBase: 18, flatPerLvl: 6, ailmentStats:{poisonChance:20},
+    desc: 'Adds flat Chaos Damage (scales with Skill Level) & +20% chance to Poison',
     tags: ['Support', 'Attack', 'Spell'],
     supportedTags: DAMAGING_TAGS,
     excludedTags: UTILITY_EXCLUDED_TAGS
@@ -195,9 +195,9 @@ export const SUPPORT_GEMS: Record<string, SupportDef> = {
     supportedTags: ['AoE', 'Slam', 'Nova', 'Orb']
   },
   poison: {
-    id: 'poison', name: 'Added Poison', short: 'PSN', color: '#22c55e',
-    extraElem: { elem: 'chaos', pct: 26 }, enablesAilment: 'poison',
-    desc: '+26% of Base Dmg as Extra Chaos & enables Poison',
+    id: 'poison', name: 'Chance to Poison', short: 'PSN', color: '#22c55e',
+    flatElem:'chaos', flatBase:18, flatPerLvl:6, ailmentStats:{poisonChance:40},
+    desc:'40% chance to Poison and added Chaos damage scaling with skill level',
     tags: ['Support', 'Duration'],
     supportedTags: ['Attack', 'Spell', 'Duration', 'Projectile', 'Melee', 'Bow', 'Strike', 'Slam', 'AoE', 'Nova', 'Orb', 'Channelling', 'Trap', 'Mine'],
     excludedTags: UTILITY_EXCLUDED_TAGS
@@ -524,18 +524,39 @@ export const SUPPORT_GEMS: Record<string, SupportDef> = {
     supportedTags: ['Attack', 'Spell', 'Projectile', 'AoE', 'Melee', 'Nova', 'Orb'],
     excludedTags: UTILITY_EXCLUDED_TAGS
   },
+  deadly_ailments: {
+    id:'deadly_ailments', name:'Deadly Ailments', short:'DLY', color:'#84cc16',
+    moreAilmentPct:45, hitMultiplier:0.2, desc:'45% more ailment damage, 80% less hit damage',
+    tags:['Support'], supportedTags:['Attack','Spell'], excludedTags:UTILITY_EXCLUDED_TAGS
+  },
+  overcharge: {
+    id:'overcharge', name:'Overcharge', short:'OVR', color:'#fde047',
+    shockDamageMultiplier:5, hitMultiplier:0.75, desc:'Shock and Sap as though dealing 400% more damage. 25% less hit damage',
+    tags:['Support'], supportedTags:['Attack','Spell'], excludedTags:UTILITY_EXCLUDED_TAGS
+  },
+  swift_affliction: {
+    id:'swift_affliction', name:'Swift Affliction', short:'SWF', color:'#84cc16',
+    moreDotPct:30, ailmentDurPct:-25, desc:'30% more damage over time, 25% reduced ailment duration',
+    tags:['Support','Duration'], supportedTags:['Attack','Spell'], excludedTags:UTILITY_EXCLUDED_TAGS
+  },
+  chance_to_bleed: {
+    id:'chance_to_bleed', name:'Chance to Bleed', short:'BLD', color:'#ef4444',
+    flatElem:'phys', flatBase:18, flatPerLvl:6, ailmentStats:{bleedChance:40},
+    desc:'40% chance to Bleed and added Physical damage scaling with skill level',
+    tags:['Support'], supportedTags:['Attack'], requiredTags:['Attack'], excludedTags:UTILITY_EXCLUDED_TAGS
+  },
   combustion: {
     id: 'combustion', name: 'Combustion', short: 'COM', color: '#f97316',
-    elemMore: { elem: 'fire', mult: 1.20 }, igniteChancePct: 25, combustionFireResPen: 15,
-    desc: '+20% More Fire Damage & +25% Chance to Ignite; Ignited enemies take +15% Increased Fire Damage (-15% Fire Res)',
+    elemMore: { elem: 'fire', mult: 1.20 }, igniteChancePct: 40, combustionFireResPen: 10,
+    desc: '+20% More Fire Damage & +40% Chance to Ignite. Ignited enemies have -10% Fire Resistance',
     tags: ['Support'],
     supportedTags: ['Attack', 'Spell', 'Projectile', 'AoE', 'Melee'],
     excludedTags: UTILITY_EXCLUDED_TAGS
   },
   unbound_ailments: {
     id: 'unbound_ailments', name: 'Unbound Ailments', short: 'UBA', color: '#6366f1',
-    moreDotPct: 30, ailmentDurPct: 40, nonDmgAilmentEffPct: 30,
-    desc: '+30% More Damage with Ailments, +40% Ailment Duration & +30% Effect of Chill and Shock',
+    moreAilmentPct:25, ailmentDurPct:45, nonDmgAilmentEffPct:40,
+    desc:'25% more ailment damage, 45% increased ailment duration and 40% increased non-damaging ailment effect',
     tags: ['Support', 'Duration'],
     supportedTags: ['Attack', 'Spell', 'Projectile', 'AoE', 'Melee', 'Duration'],
     excludedTags: UTILITY_EXCLUDED_TAGS
@@ -551,8 +572,8 @@ export const SUPPORT_GEMS: Record<string, SupportDef> = {
   },
   elem_prolif: {
     id: 'elem_prolif', name: 'Elemental Proliferation', short: 'PRL', color: '#a855f7',
-    prolifRadius: 150,
-    desc: 'Elemental Ailments inflicted by supported skills spread to nearby enemies within 150px',
+    prolifRadius:180, ailmentStats:{igniteChance:20,shockChance:20,freezeChance:20},
+    desc: 'Elemental ailments spread within 180px. +20% chance to Freeze, Shock and Ignite',
     tags: ['Support', 'AoE'],
     supportedTags: ['Attack', 'Spell', 'Projectile', 'AoE', 'Melee'],
     excludedTags: UTILITY_EXCLUDED_TAGS

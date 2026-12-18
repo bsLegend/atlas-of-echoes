@@ -908,9 +908,9 @@ export const Engine3D = {
       else if (e.magmaBarrierActive) { rig.mat.emissive.set('#ea580c'); rig.mat.emissiveIntensity = 0.50; }
       else if (e.inStasis && e.brokenOut) { rig.mat.emissive.set('#fbbf24'); rig.mat.emissiveIntensity = 0.85; }
       else if (e.inStasis) { rig.mat.emissive.set('#9333ea'); rig.mat.emissiveIntensity = 0.48; }
-      else if (e.burn > 0 || e.ashBurn > 0) { rig.mat.emissive.set(e.ashBurn > 0 ? '#ea580c' : '#f97316'); rig.mat.emissiveIntensity = e.ashBurn > 0 ? 0.65 : 0.55; }
-      else if (e.chill > 0) { rig.mat.emissive.set('#38bdf8'); rig.mat.emissiveIntensity = 0.55; }
-      else if (e.shock > 0) { rig.mat.emissive.set('#fde047'); rig.mat.emissiveIntensity = 0.55; }
+      else if (e.ailments?.isIgnited || e.ashBurn > 0) { rig.mat.emissive.set(e.ashBurn > 0 ? '#ea580c' : '#f97316'); rig.mat.emissiveIntensity = e.ashBurn > 0 ? 0.65 : 0.55; }
+      else if (e.ailments?.chillEffect > 0) { rig.mat.emissive.set('#38bdf8'); rig.mat.emissiveIntensity = 0.55; }
+      else if (e.ailments?.shockEffect > 0) { rig.mat.emissive.set('#fde047'); rig.mat.emissiveIntensity = 0.55; }
       else if (e.shrineBuffId && SHRINES[e.shrineBuffId]) { rig.mat.emissive.set(SHRINES[e.shrineBuffId].color); rig.mat.emissiveIntensity = 0.42; }
       else { rig.mat.emissiveIntensity = 0; }
     }

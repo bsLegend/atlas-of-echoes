@@ -1,3 +1,4 @@
+import { STAT_META } from './statsMeta';
 import { state } from '../state/store';
 
 
@@ -29,7 +30,7 @@ export const MASTERY_POOLS = {
     id:'lightning', name:'Lightning Mastery', icon:'⚡', color:'#facc15',
     effects: [
       { id:'light_conv',       desc:'40% of Physical Damage Converted to Lightning Damage',                     stats:{ convPhysToLight:40 } },
-      { id:'light_shock_more', desc:'Shocked Enemies take +15% Additional Increased Damage (45% total)',          stats:{ masteryFlag:'light_max_shock' } },
+      { id:'light_shock_more', desc:'15% increased Shock effect',          stats:{ masteryFlag:'light_max_shock' } },
       { id:'light_crit',       desc:'+4% Crit Chance & +25% Crit Multi against Shocked Enemies',                stats:{ crit:4, masteryFlag:'light_shock_crit' } },
       { id:'light_mana_dmg',   desc:'+1% Lightning Damage per 12 Maximum Mana',                                 stats:{ masteryFlag:'light_mana_scale' } },
       { id:'light_chain',      desc:'+1 Additional Projectile Chain',                                          stats:{ projChain:1 } },
@@ -336,7 +337,7 @@ export const PASSIVE_WHEEL_EDGES = new Set();
       mR:{ name:'Arcane Fire Path', stats:{ fireDmgPct:8, mp:18 } },
       nL:{ name:'Frost Walker',     stats:{ coldDmgPct:22, res:8, es:35 } },
       nR:{ name:'Fire Walker',      stats:{ fireDmgPct:22, res:8, mp:35 } },
-      gw:{ name:'Elemental Focus',  stats:{ fireDmgPct:16, coldDmgPct:16, lightDmgPct:16, crit:2, mpRegen:4 } }
+      gw:{ name:'Elemental Focus', stats:{nonDamagingAilmentEffect:25, ailmentDuration:15} }
     },
     {
       startIdx:3, ang:-30, color:'#c084fc',
@@ -510,7 +511,7 @@ export const PASSIVE_WHEEL_EDGES = new Set();
     { layer:'inner', ang:10,   cat:'projectile',  t1:{atkSpd:5, speed:5},       t2:{dmgPct:5, critMulti:8}, notA:{name:'Piercing Shots',     stats:{dmgPct:18, atkSpd:12, projChain:1}},                        notB:{name:'Split Shot',         stats:{extraProj:1, atkSpd:10, projFork:1}} },
     { layer:'inner', ang:30,   cat:'cold',        t1:{coldDmgPct:8, frenzyOnShatter:14}, t2:{coldDmgPct:7, eva:24}, notA:{name:'Fangs of Frost', stats:{coldDmgPct:24, convPhysToCold:40, convLightToCold:30}},    notB:{name:'Flash Freeze',       stats:{coldDmgPct:24, frenzyOnShatter:35, crit:2}} },
     { layer:'inner', ang:50,   cat:'charge',      t1:{chargeDurPct:16, powerOnCrit:14}, t2:{powerOnKill:14, crit:1}, notA:{name:'Disciple of the Forbidden', stats:{maxPower:1, crit:3, critMulti:22}},     notB:{name:'Overcharged',        stats:{maxPower:1, powerOnCrit:28, lightDmgPct:20}} },
-    { layer:'inner', ang:70,   cat:'dot',         t1:{dotMulti:8, chaosDmgPct:5},t2:{dotMulti:7, atkSpd:4}, notA:{name:'Dirty Techniques',   stats:{dotMulti:28, atkSpd:12, crit:2}},                           notB:{name:'Dire Torment',       stats:{dotMulti:30, fireDmgPct:16, chaosDmgPct:16}} },
+    { layer:'inner', ang:70,   cat:'dot',         t1:{dotMulti:8, chaosDmgPct:5},t2:{dotMulti:7, atkSpd:4}, notA:{name:'Dirty Techniques', stats:{bleedChance:25, poisonChance:25, physDotMulti:20, chaosDotMulti:20, fasterAilments:15}},                           notB:{name:'Dire Torment',       stats:{dotMulti:30, fireDmgPct:16, chaosDmgPct:16}} },
     { layer:'inner', ang:90,   cat:'leech',       t1:{leech:1, lifeOnKill:5},   t2:{manaOnKill:4, dmgPct:5},notA:{name:'Vitality Void',      stats:{leech:3, lifeOnKill:20, hp:45}},                            notB:{name:'Spirit Void',        stats:{leech:2, manaOnKill:18, mp:45}} },
     { layer:'inner', ang:110,  cat:'reservation', t1:{resEff:5, mp:14},        t2:{resEff:4, es:20},       notA:{name:'Charisma',           stats:{resEff:18, atkSpd:10, speed:12}},                         notB:{name:'Leader of the Pack', stats:{resEff:16, res:10, aoe:14}} },
     { layer:'inner', ang:130,  cat:'physical',    t1:{physDmgPct:8, dmg:3},     t2:{physDmgPct:7, aoe:5},   notA:{name:'Vanquisher',         stats:{physDmgPct:28, dmg:14, aoe:14}},                          notB:{name:'Bastion Breaker',    stats:{physDmgPct:26, critMulti:22, armor:80}} },
@@ -518,12 +519,12 @@ export const PASSIVE_WHEEL_EDGES = new Set();
     { layer:'inner', ang:170,  cat:'armour',      t1:{armor:38, hp:18},         t2:{armor:34, physDr:2},    notA:{name:'Juggernaut',         stats:{armor:150, hpPct:8, physDr:5}},                           notB:{name:'Soul of Steel',      stats:{armor:165, res:10, maxRes:2, physDr:4}} },
     { layer:'inner', ang:-170, cat:'fire',        t1:{fireDmgPct:8, dotMulti:5},t2:{fireDmgPct:7, aoe:5},   notA:{name:'Holy Fire',          stats:{fireDmgPct:26, dotMulti:20, res:10}},                       notB:{name:'Explosive Impact',   stats:{fireDmgPct:28, aoe:22}} },
     { layer:'inner', ang:-150, cat:'protection',  t1:{res:5, hp:16},            t2:{res:4, armor:28},       notA:{name:'Prismatic Skin',     stats:{res:16, maxRes:3}},                                       notB:{name:'Anointed Flesh',     stats:{res:14, maxRes:2, hpRegen:10}} },
-    { layer:'inner', ang:-130, cat:'lightning',   t1:{lightDmgPct:8, atkSpd:4}, t2:{lightDmgPct:7, crit:1}, notA:{name:'Arcing Blows',       stats:{lightDmgPct:24, projChain:1, convPhysToLight:40}},       notB:{name:'Static Blows',       stats:{lightDmgPct:26, atkSpd:12, critMulti:20}} },
+    { layer:'inner', ang:-130, cat:'lightning',   t1:{lightDmgPct:8, atkSpd:4}, t2:{lightDmgPct:7, crit:1}, notA:{name:'Arcing Blows',       stats:{lightDmgPct:24, projChain:1, convPhysToLight:40}},       notB:{name:'Static Blows', stats:{shockChance:20, shockEffectMod:30, sapEffectMod:30}} },
 
     // === LAYER B: 24 Mid-Outer Pass-Through Wheels (R = 900, every 15°) ===
     { layer:'mid', ang:-172.5, cat:'elemental',   t1:{fireDmgPct:5, coldDmgPct:5, lightDmgPct:5}, t2:{res:4, hp:16}, notA:{name:'Divine Judgement', stats:{fireDmgPct:20, coldDmgPct:20, lightDmgPct:20, res:10}}, notB:{name:'Divine Fury', stats:{fireDmgPct:18, coldDmgPct:18, lightDmgPct:18, aoe:16}} },
     { layer:'mid', ang:-157.5, cat:'protection',  t1:{res:5, es:20},            t2:{physDr:2, hpRegen:3},   notA:{name:'Nomadic Teachings',  stats:{res:18, maxRes:2, es:45}},                                notB:{name:'Crystal Skin',       stats:{res:16, maxRes:2, physDr:4}} },
-    { layer:'mid', ang:-142.5, cat:'cold',        t1:{coldDmgPct:8, aoe:4},     t2:{coldDmgPct:7, res:3},   notA:{name:'Breath of Rime',     stats:{coldDmgPct:26, dotMulti:18, aoe:14}},                       notB:{name:'Heart of Ice',       stats:{coldDmgPct:28, crit:2, critMulti:18}} },
+    { layer:'mid', ang:-142.5, cat:'cold',        t1:{coldDmgPct:8, aoe:4},     t2:{coldDmgPct:7, res:3},   notA:{name:'Breath of Rime', stats:{chillEffectMod:30, brittleEffectMod:30, freezeDuration:30}},                       notB:{name:'Heart of Ice',       stats:{coldDmgPct:28, crit:2, critMulti:18}} },
     { layer:'mid', ang:-127.5, cat:'reservation', t1:{resEff:5, hp:16},        t2:{resEff:5, hpRegen:3},   notA:{name:'Sovereignty',        stats:{resEff:18, res:10, hp:40}},                               notB:{name:'Champion of the Cause',stats:{resEff:16, aoe:16, mpRegen:6}} },
     { layer:'mid', ang:-112.5, cat:'es',          t1:{es:26, esOnKill:6},       t2:{esPct:5, atkSpd:4},     notA:{name:'Essence Surge',      stats:{es:75, esPct:14, cdr:10}},                                  notB:{name:'Written in Blood',   stats:{es:65, hp:45, esOnKill:20}} },
     { layer:'mid', ang:-97.5,  cat:'cold',        t1:{coldDmgPct:8, crit:1},    t2:{coldDmgPct:7, aoe:5},   notA:{name:'Fingers of Frost',   stats:{coldDmgPct:28, aoe:16, es:40}},                             notB:{name:'Winter Spirit',      stats:{coldDmgPct:24, convPhysToCold:40, res:8}} },
@@ -535,7 +536,7 @@ export const PASSIVE_WHEEL_EDGES = new Set();
     { layer:'mid', ang:-7.5,   cat:'critical',    t1:{crit:2, critMulti:10},    t2:{critMulti:14, atkSpd:4},notA:{name:'Arcane Potency',     stats:{crit:4, critMulti:34, mp:35}},                              notB:{name:'Doom Cast',          stats:{crit:3, critMulti:38, cdr:6}} },
     { layer:'mid', ang:7.5,    cat:'evasion',     t1:{eva:32, dodge:2},         t2:{speed:6, atkSpd:4},     notA:{name:'Survivalist',        stats:{eva:105, res:12, dodge:5}},                               notB:{name:'Entrench',           stats:{eva:95, dodge:8, physDr:3}} },
     { layer:'mid', ang:22.5,   cat:'projectile',  t1:{dmgPct:6, speed:5},       t2:{atkSpd:5, critMulti:8}, notA:{name:'Longshot',           stats:{dmgPct:20, speed:16, atkSpd:10}},                         notB:{name:'Trick Shot',         stats:{dmgPct:18, extraProj:1, critMulti:20}} },
-    { layer:'mid', ang:37.5,   cat:'lightning',   t1:{lightDmgPct:8, mp:16},    t2:{lightDmgPct:7, critMulti:10}, notA:{name:'Breath of Lightning',stats:{lightDmgPct:26, crit:2, speed:12}},                   notB:{name:'High Voltage',       stats:{lightDmgPct:28, crit:4, critMulti:20}} },
+    { layer:'mid', ang:37.5,   cat:'lightning',   t1:{lightDmgPct:8, mp:16},    t2:{lightDmgPct:7, critMulti:10}, notA:{name:'Breath of Lightning', stats:{shockChance:20, shockEffectMod:30, sapEffectMod:30}},                   notB:{name:'High Voltage',       stats:{lightDmgPct:28, crit:4, critMulti:20}} },
     { layer:'mid', ang:52.5,   cat:'charge',      t1:{frenzyOnKill:14, atkSpd:4},t2:{chargeDurPct:16, speed:6},notA:{name:'Disciple of the Slaughter',stats:{maxFrenzy:1, atkSpd:14, speed:14}},           notB:{name:'Frenetic',           stats:{maxFrenzy:1, eva:75, frenzyOnKill:24}} },
     { layer:'mid', ang:67.5,   cat:'mana',        t1:{mp:22, resEff:4},         t2:{mpRegen:3, dmgPct:4},   notA:{name:'Battle Rouse',       stats:{mp:65, mpRegen:6, armor:55}},                               notB:{name:'Prodigal Perfection',stats:{mp:80, dmgPct:18, cdr:8}} },
     { layer:'mid', ang:82.5,   cat:'chaos',       t1:{chaosDmgPct:8, dotMulti:5},t2:{chaosDmgPct:7, es:18}, notA:{name:'Corruption',         stats:{chaosDmgPct:28, dotMulti:22, explodePct:8}},                notB:{name:'Wasting',            stats:{chaosDmgPct:26, dotMulti:24, manaOnKill:12}} },
@@ -570,7 +571,7 @@ export const PASSIVE_WHEEL_EDGES = new Set();
     { layer:'outer', ang:127.5,  cat:'physical',    t1:{physDmgPct:8, dmg:4},     t2:{physDmgPct:8, atkSpd:4},notA:{name:'Veteran Soldier',    stats:{physDmgPct:28, dmg:14, hp:45}},                           notB:{name:'Force Shaper',       stats:{physDmgPct:26, convPhysToLight:30, critMulti:20}} },
     { layer:'outer', ang:142.5,  cat:'physical',    t1:{physDmgPct:9, crit:1},    t2:{physDmgPct:8, aoe:5},   notA:{name:'Cleaving',           stats:{physDmgPct:30, aoe:18, hp:40}},                           notB:{name:'Slaughter',          stats:{physDmgPct:28, atkSpd:14, lifeOnKill:18}} },
     { layer:'outer', ang:157.5,  cat:'armour',      t1:{armor:42, dmg:3},         t2:{armor:38, physDr:2},    notA:{name:'Command of Steel',   stats:{armor:165, dmgPct:16, physDr:4}},                         notB:{name:'Aggressive Bastion', stats:{armor:150, physDmgPct:22, endOnKill:20}} },
-    { layer:'outer', ang:172.5,  cat:'fire',        t1:{fireDmgPct:8, dotMulti:6},t2:{fireDmgPct:8, atkSpd:4},notA:{name:'Breath of Flames',   stats:{fireDmgPct:28, dotMulti:22, aoe:14}},                     notB:{name:'Burning Brutality',  stats:{fireDmgPct:30, physDmgPct:18, dotMulti:18}} }
+    { layer:'outer', ang:172.5,  cat:'fire',        t1:{fireDmgPct:8, dotMulti:6},t2:{fireDmgPct:8, atkSpd:4},notA:{name:'Breath of Flames', stats:{fireDotMulti:20, igniteChance:25, fasterIgnite:15}},                     notB:{name:'Burning Brutality',  stats:{fireDmgPct:30, physDmgPct:18, dotMulti:18}} }
   ];
 
   const midWheelsByIdx = {};
@@ -713,12 +714,12 @@ export const PASSIVE_WHEEL_EDGES = new Set();
     { ang:-120, corr:'-120', r:1375, name:"Zealot's Oath",      desc:'Life Regen and Life on Kill apply to Energy Shield instead (+100 ES)',              stats:{ keystone:'zealots_oath' }, color:'#67e8f9' },
     { ang:-109, corr:'-105', r:1380, name:'Wicked Ward',        desc:'ES recharge delay halved (1.5s) and +35% faster recharge (+80 ES)',                 stats:{ keystone:'wicked_ward' }, color:'#06b6d4' },
     { ang:-101, corr:'-105', r:1380, name:'Mind Over Matter',   desc:'30% of damage taken from Mana before Life (+50 Mana)',                            stats:{ keystone:'mom', mp:50 }, color:'#38bdf8' },
-    { ang:-90,  corr:'-90',  r:1375, name:'Elemental Overload', desc:'Crits grant +35% More Elem Dmg (6s), +10% Fire/Cold/Light Dmg, Crit Multi = 100%', stats:{ keystone:'eo', fireDmgPct:10, coldDmgPct:10, lightDmgPct:10 }, color:'#fde047' },
+    { ang:-90,  corr:'-90',  r:1375, name:'Elemental Overload', desc:'Skills deal 40% more elemental hit and ailment damage for 8s after they crit. Crits deal no extra damage.', stats:{ keystone:'eo' }, color:'#fde047' },
     { ang:-75,  corr:'-75',  r:1375, name:'Trinity',            desc:'Alternating skill elements grants +32% More Damage for 4s',                         stats:{ keystone:'trinity' }, color:'#fbbf24' },
     { ang:-60,  corr:'-60',  r:1375, name:'Eldritch Battery',   desc:'Energy Shield protects Mana; skills spend ES before Mana (+60 ES)',                 stats:{ keystone:'eldritch_battery' }, color:'#0ea5e9' },
     { ang:-45,  corr:'-45',  r:1375, name:'Chaos Inoculation',  desc:'Max Life = 1, Immune to Chaos/Poison, +60% Max Energy Shield',                      stats:{ keystone:'ci', esPct:60 }, color:'#22d3ee' },
     { ang:-30,  corr:'-30',  r:1375, name:'Twin Cast',          desc:'Active skills have 35% chance to repeat at 65% damage (+15% Mana Cost)',           stats:{ keystone:'twin_cast' }, color:'#c084fc' },
-    { ang:-15,  corr:'-15',  r:1375, name:'Perfect Agony',      desc:'Crit Multiplier applies to Poison/Ignite/Bleed DoTs! (+25% Crit Multi)',            stats:{ keystone:'perfect_agony', critMulti:25 }, color:'#facc15' },
+    { ang:-15,  corr:'-15',  r:1375, name:'Perfect Agony',      desc:'Critical multiplier applies to ailments from crits. 30% less hit damage.', stats:{ keystone:'perfect_agony' }, color:'#facc15' },
     { ang:0,    corr:'0',    r:1375, name:'Glass Cannon',       desc:'+38% More Global Damage, +25% Crit Multi, -20% Max Life',                           stats:{ keystone:'glass_cannon' }, color:'#e11d48' },
     { ang:15,   corr:'15',   r:1375, name:'Acrobatics',         desc:'35% Dodge Chance, -30% Armor/ES',                                                   stats:{ keystone:'acrobatics', dodge:35 }, color:'#4ade80' },
     { ang:30,   corr:'30',   r:1375, name:'Point Blank',        desc:'+40% Projectile Dmg up close, -20% far away',                                       stats:{ keystone:'point_blank' }, color:'#86efac' },
@@ -728,7 +729,7 @@ export const PASSIVE_WHEEL_EDGES = new Set();
     { ang:90,   corr:'90',   r:1375, name:'Soul Harvester',     desc:'Kills grant Soul Surge (up to 10 stacks: +5% Dmg & +3% Speed per stack)',           stats:{ keystone:'soul_harvest' }, color:'#a855f7' },
     { ang:105,  corr:'105',  r:1375, name:'Vaal Pact',          desc:'Life Leech is Instant, Cannot Regenerate Life',                                     stats:{ keystone:'vaal_pact', leech:5 }, color:'#fb7185' },
     { ang:120,  corr:'120',  r:1375, name:'Blood Magic',        desc:'Skills spend Life instead of Mana (50% reduced cost), +25% Max Life, +15/kill',     stats:{ keystone:'blood_magic' }, color:'#f43f5e' },
-    { ang:135,  corr:'135',  r:1375, name:'Crimson Dance',      desc:'Bleed & Poison can stack up to 8 times! (+18% Phys Dmg)',                           stats:{ keystone:'crimson_dance', physDmgPct:18 }, color:'#dc2626' },
+    { ang:135,  corr:'135',  r:1375, name:'Crimson Dance',      desc:'Up to 8 Bleeds. 50% less Bleed damage and no moving bonus.', stats:{ keystone:'crimson_dance' }, color:'#dc2626' },
     { ang:150,  corr:'150',  r:1375, name:'Resolute Technique', desc:'Never miss, +25% More Attack Dmg, Cannot Crit',                                     stats:{ keystone:'rt', dmgPct:25 }, color:'#ef4444' },
     { ang:165,  corr:'165',  r:1375, name:'Unwavering Stance',  desc:'Cannot be Stunned or Chilled/Slowed (+60 Life)',                                    stats:{ keystone:'unwavering', hp:60 }, color:'#fb923c' }
   ];
@@ -780,6 +781,10 @@ export function fmtStats(s) {
   if (s.esOnKill) p.push(`+${s.esOnKill} ES on Kill`);
   if (s.hpRegen) p.push(`+${s.hpRegen} Life/s`);
   if (s.mpRegen) p.push(`+${s.mpRegen} Mana/s`);
+  for (const key of Object.keys(s)) {
+    const meta = STAT_META[key];
+    if (meta?.role==='Passive') p.push('+'+s[key]+'% '+meta.label);
+  }
   if (s.dotMulti) p.push(`+${s.dotMulti}% DoT Multi`);
   if (s.extraProj) p.push(`+${s.extraProj} Extra Proj`);
   if (s.projChain) p.push(`+${s.projChain} Proj Chain`);

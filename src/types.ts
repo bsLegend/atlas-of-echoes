@@ -137,7 +137,41 @@ export type SkillTag =
   | 'Attack' | 'Spell' | 'Support' | 'Trigger' | 'Channelling'
   | 'Chaining' | 'Nova' | 'Orb';
 
+export type AilmentType = 'ignite'|'bleed'|'poison'|'shock'|'chill'|'freeze'|'scorch'|'brittle'|'sap';
+
+export interface AilmentInstance {
+  type: AilmentType;
+  magnitude: number;
+  remaining: number;
+  maxDuration: number;
+  aggravated?: boolean;
+  sourceCrit?: boolean;
+  combustion?: number;
+  aura?: boolean;
+}
+
+export interface EnemyAilmentState {
+  instances: AilmentInstance[];
+  shockEffect: number;
+  chillEffect: number;
+  scorchEffect: number;
+  brittleEffect: number;
+  sapEffect: number;
+  isFrozen: boolean;
+  isIgnited: boolean;
+  poisonStacks: number;
+  bleedStacks: number;
+  combustion: number;
+  crimsonDance?: boolean;
+  strikeTwice?: boolean;
+  heavySnows?: boolean;
+  lastX?: number;
+  lastY?: number;
+}
+
 export interface SkillDef {
+  isAttack?: boolean;
+  ailmentStats?: StatsMap;
   id: string;
   name: string;
   icon: string;
@@ -173,6 +207,10 @@ export interface SupportDef {
   moreDmg?: number;
   moreSpellDmg?: number;
   moreDotPct?: number;
+  moreAilmentPct?: number;
+  hitMultiplier?: number;
+  shockDamageMultiplier?: number;
+  ailmentStats?: StatsMap;
   elemMore?: { elem: 'phys' | 'fire' | 'cold' | 'light' | 'chaos'; mult: number };
   elemMoreMap?: Partial<Record<'phys' | 'fire' | 'cold' | 'light' | 'chaos', number>>;
   flatElem?: 'phys' | 'fire' | 'cold' | 'light' | 'chaos';
@@ -459,11 +497,7 @@ export interface Enemy {
   ashBurnDps?: number;
   maimT?: number;
   stunT?: number;
-  combustionT?: number;
-  shockEffect?: number;
-  chillSlowMult?: number;
-  burnMoreMult?: number;
-  poisonMoreMult?: number;
+  ailments?: EnemyAilmentState;
   _lastOverkill?: number;
   _killedByAshBurn?: boolean;
   prideTime?: number;

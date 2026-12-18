@@ -54,10 +54,22 @@ export function getPlayerStats(): Record<string, any> {
   let endOnHit = 0, endOnKill = 0, frenzyOnKill = 0, frenzyOnHit = 0, frenzyOnShatter = 0, powerOnCrit = 0, powerOnKill = 0;
   const keystones = new Set(), uniques = new Set(), activeAuras = new Set<string>(), masteryFlags = new Set();
 
+  const ailments = {
+    igniteChance:0, shockChance:0, freezeChance:0, scorchChance:0, brittleChance:0, sapChance:0, bleedChance:0, poisonChance:0,
+    nonDamagingAilmentEffect:0, shockEffectMod:0, chillEffectMod:0, scorchEffectMod:0, brittleEffectMod:0, sapEffectMod:0,
+    ailmentDuration:0, freezeDuration:0, igniteDuration:0, bleedDuration:0, poisonDuration:0,
+    ailmentDamage:0, dotDamage:0, bleedDamage:0, dotMultiplier:0, fireDotMulti:0, physDotMulti:0, chaosDotMulti:0,
+    fasterAilments:0, fasterIgnite:0, fasterBleed:0, fasterPoison:0,
+    allDamageCanIgnite:false, allDamageCanShock:false, allDamageCanChill:false, allDamageCanPoison:false
+  };
+  function addAilments(x) {
+    for (const key in ailments) if (x[key]) ailments[key] = typeof ailments[key]==='boolean' ? true : ailments[key]+x[key];
+  }
   const addItemStatMap = (x, implicit = false) => {
     if (asc.wisdomOfTheMaji) x = Object.fromEntries(Object.entries(x).map(([key,v]) =>
       [key, typeof v === 'number' && (implicit || /^(fire|cold|light|elem|res$|maxRes)/.test(key)) ? v*1.25 : v]));
     if (!x) return;
+    addAilments(x);
     hp+=x.hp||0; mp+=x.mp||0; es+=x.es||0; dmg+=x.dmg||0; crit+=x.crit||0; critMulti+=x.critMulti||0;
     speed+=x.speed||0; atkSpd+=x.atkSpd||0; leech+=x.leech||0; dmgPct+=x.dmgPct||0; hpPct+=x.hpPct||0;
     physDmgPct+=x.physDmgPct||0; fireDmgPct+=x.fireDmgPct||0; coldDmgPct+=x.coldDmgPct||0; lightDmgPct+=x.lightDmgPct||0; chaosDmgPct+=x.chaosDmgPct||0;
@@ -133,6 +145,7 @@ export function getPlayerStats(): Record<string, any> {
 
   const applyPassiveStats = (x) => {
     if (!x) return;
+    addAilments(x);
     hp+=x.hp||0; mp+=x.mp||0; es+=x.es||0; dmg+=x.dmg||0; dmgPct+=x.dmgPct||0; hpPct+=x.hpPct||0; esPct+=x.esPct||0;
     physDmgPct+=x.physDmgPct||0; fireDmgPct+=x.fireDmgPct||0; coldDmgPct+=x.coldDmgPct||0; lightDmgPct+=x.lightDmgPct||0; chaosDmgPct+=x.chaosDmgPct||0;
     convPhysToFire+=x.convPhysToFire||0; convPhysToCold+=x.convPhysToCold||0; convPhysToLight+=x.convPhysToLight||0;
@@ -488,7 +501,6 @@ export function getPlayerStats(): Record<string, any> {
     if (etReign > 0) d = Math.round(d * (1 + etReign * 0.10));
     if (keystones.has('glass_cannon')) d = Math.round(d * (1+0.38*keystoneEffect));
     if (keystones.has('trinity') && runtime.player.trinityTimer > 0) d = Math.round(d * (1+0.32*keystoneEffect));
-    if (isElem && eoActive) d = Math.round(d * (1+0.35*keystoneEffect));
     if (isElem && seqMoreElem > 0) d = Math.round(d * (1 + seqMoreElem / 100));
     if (elemKey === 'phys' && seqMorePhys > 0) d = Math.round(d * (1 + seqMorePhys / 100));
     if (momentumStacks > 0) d = Math.round(d * (1 + momentumStacks * 0.05));
@@ -506,7 +518,23 @@ export function getPlayerStats(): Record<string, any> {
   const finalCrit = shrineDiamond ? 100 : (keystones.has('rt') ? 0 : Math.max(0, Math.min(98, Number(crit.toFixed(1)))));
   const cdrMult = Math.max(0.25, 1 + cdr / 100);
   const spdMult = Math.max(0.25, 1 + atkSpd / 100);
+  ailments.dotMultiplier += dotMulti;
+  if (uniques.has('haemo')) { ailments.bleedChance += 25; ailments.bleedDamage += 30; }
+  if (uniques.has('legacy_fury')) ailments.scorchEffectMod += 40;
+  if (uniques.has('dyadian')) ailments.fasterAilments += 35;
+  if (uniques.has('thunderfist')) ailments.shockChance += 35;
+  if (uniques.has('call_brother')) ailments.shockChance += 40;
+  if (masteryFlags.has('light_max_shock')) ailments.shockEffectMod += 15;
+  if (asc.overwhelmingToxicity) ailments.fasterPoison += 35;
+  if (uniques.has('arakaali_fang') || uniques.has('original_sin') || masteryFlags.has('chaos_more_14')) ailments.poisonChance += 100;
+  ailments.allDamageCanChill ||= !!asc.shaperOfWinter || uniques.has('asenaths');
+  if (asc.shaperOfStorms) ailments.shockChance += 100;
+  ailments.allDamageCanShock ||= !!asc.shaperOfStorms;
+  ailments.allDamageCanPoison ||= uniques.has('volkuur');
   return {
+    ...ailments, secretsOfSuffering:uniques.has('interrogation'), elementalCanShock:uniques.has('yoke'),
+    physCanShock:uniques.has('starforge'), crimsonDance:keystones.has('crimson_dance'),
+    perfectAgony:keystones.has('perfect_agony'), elementalOverload:keystones.has('eo'),
     asc, keystoneEffect, maxDarkness, maxChaosRes, chaosRes, maxPhysDr, jadeDr, blockChance, manaShare, evasionDr,
     frenzyDamage, frenzySpeed, attackSpeedBonus:bonuses.rush, castSpeedBonus:bonuses.haste ? 35 : bonuses.cast,
     fullLife, season:bonuses.season, lifeRecovery:asc.graspingWounds ? 1.2 : 1,
@@ -541,10 +569,13 @@ export function getElemBaseDmg(st, elem) {
   return (st && st.dmgByElem && st.dmgByElem[k] != null) ? st.dmgByElem[k] : (st?.dmg || 5);
 }
 
-export function scaleDmgMap(dmgMap, factor) {
+// Enumerable symbol survives projectile spreads without appearing as a damage component.
+export const AILMENT_BASE = Symbol('converted base damage');
+export function scaleDmgMap(dmgMap, factor, baseFactor=factor) {
   if (!dmgMap) return null;
   const out: Record<string, any> = {};
   for (const e of ELEM_LIST) out[e] = (dmgMap[e] || 0) * factor;
+  if (dmgMap[AILMENT_BASE]) Object.assign(out,{[AILMENT_BASE]:scaleDmgMap(dmgMap[AILMENT_BASE],baseFactor)});
   return out;
 }
 
@@ -766,10 +797,12 @@ export function computeSkillDamageBreakdown(skillId, st, rawSupps = [], skLvl = 
     if (st.uniques && st.uniques.has('voidforge')) globalMoreMult *= 1.55;
     if (st.uniques && st.uniques.has('omni')) globalMoreMult *= 1.22;
   }
-  if (st.eoActive) {
-    elemMoreMult.fire  *= 1+0.35*(st.keystoneEffect ?? 1);
-    elemMoreMult.cold  *= 1+0.35*(st.keystoneEffect ?? 1);
-    elemMoreMult.light *= 1+0.35*(st.keystoneEffect ?? 1);
+  if (opts.forTooltip) {
+    if (st.perfectAgony) globalMoreMult *= 0.7;
+    for (const g of defs) globalMoreMult *= g.hitMultiplier ?? 1;
+    if (st.elementalOverload && runtime.player.eoSkills?.[skillId]>0) {
+      for (const k of ['fire','cold','light']) elemMoreMult[k] *= 1.4;
+    }
   }
   if (st.masteryFlags?.has('elem_more_12')) {
     elemMoreMult.fire  *= 1.12;
@@ -800,6 +833,7 @@ export function computeSkillDamageBreakdown(skillId, st, rawSupps = [], skLvl = 
 
   const extra = st.asc?.pyromanticPact ? 'fire' : st.season;
   if (extra && !defs.some(g=>g.onlyPhys)) {
+    flat[extra] += Object.values(flat).reduce((a,b)=>a+b,0)*0.15;
     dmgMap[extra] += totalDmg*0.15;
     totalDmg *= 1.15;
   }
@@ -814,7 +848,9 @@ export function computeSkillDamageBreakdown(skillId, st, rawSupps = [], skLvl = 
     }
   }
 
-  return { dmgMap, totalDmg, shares, dominantElem, appliedConversions, brutalityBlocked };
+  const base = scaleDmgMap(flat,opts.baseScale ?? dmgScale);
+  Object.assign(dmgMap,{[AILMENT_BASE]:base});
+  return { base, dmgMap, totalDmg, shares, dominantElem, appliedConversions, brutalityBlocked };
 }
 
 export function resetPlayerTempBuffs() {
@@ -823,6 +859,7 @@ export function resetPlayerTempBuffs() {
   p.eternityBuffs = createEmptyEternityBuffs();
   p.buffShrine = 0;
   p.eoTimer = 0;
+  p.eoSkills = {};
   p.exilePoison = p.exileVulnerability = 0;
   p.bleedT = 0;
   p.hinderT = 0;

@@ -1,4 +1,0 @@
-- **Status:** Ready for review
-- **Files Touched:** Delirium league, map generation, combat, loot, Atlas, Pactspirits, rendering, HUD, Map Device and save migration.
-- **Exposed Hooks/Types:** In src/types.ts, SaveState.delirium.maxSimulacrumWave stores the best cleared wave. SaveState.craftedMap uses MapItem with deliriousPct and deliriumRewards. RuntimeState.leagues.delirium holds the encounter, inSimulacrum and simulacrumState track the arena, lives and modifiers. Enemy.isDelirium identifies spawned demons and Enemy.deliriumMod names a fog modifier.
-- **Remaining Work:** Verify the final bundle and remove this note.

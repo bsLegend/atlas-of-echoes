@@ -145,7 +145,7 @@ export function createNewSave(classId) {
     gacha: createGachaState(),
     deferredRituals: [],
     expeditionShop: [],
-    craftedMap: { biomeId: 'crypt', tier: 1, rarity: 'normal', mods: [], corrupted: false, vaalImplicit: null },
+    craftedMap: { biomeId: BIOMES[0].id, tier: 1, rarity: 'normal', mods: [], corrupted: false, vaalImplicit: null },
     shopStock: [],
     lootFilter: 'all',
     magnet: true,
@@ -329,7 +329,33 @@ function migrateClass(p) {
   if (p?.classId === 'necromancer') p.classId = 'witch';
 }
 
+const legacyBiomes = new Map([
+  ['crypt','burial_chambers'], ['sunken_crypt','burial_chambers'],
+  ['foundry','canyon'], ['molten_foundry','canyon'],
+  ['tundra','glacier'], ['frozen_tundra','glacier'],
+  ['marsh','toxic_sewer'], ['plague_marsh','toxic_sewer'],
+  ['citadel','crimson_temple'], ['astral_citadel','crimson_temple']
+]);
+
+function migrateMapIds(p) {
+  const migrate = (id:string) => legacyBiomes.get(id) ?? id;
+  const quest = (id:string) => typeof id==='string'
+    ? id.replace(/^(aq_b[wyr]_)(.+)$/, (_,prefix,key)=>prefix+migrate(key)) : id;
+  if (Array.isArray(p.atlasT16Biomes)) p.atlasT16Biomes=p.atlasT16Biomes.map(migrate);
+  if (Array.isArray(p.completedAtlasQuests)) p.completedAtlasQuests=[...new Set(p.completedAtlasQuests.map(quest))];
+  for (const id of Object.keys(p.atlasQuestProgress || {})) {
+    const next=quest(id);
+    if (next===id) continue;
+    p.atlasQuestProgress[next]=Math.max(p.atlasQuestProgress[next] || 0,p.atlasQuestProgress[id]);
+    delete p.atlasQuestProgress[id];
+  }
+  for (const item of [p,p.craftedMap,p.activeMap,...(Array.isArray(p.inventory) ? p.inventory : [])]) {
+    if (item && typeof item==='object' && 'biomeId' in item) item.biomeId=migrate(item.biomeId);
+  }
+}
+
 export function migrateSave(p) {
+  if (p && typeof p==='object') migrateMapIds(p);
   migrateClass(p);
   const cls = CLASSES[p.classId] || CLASSES.berserker;
   const curDef = {
@@ -431,8 +457,9 @@ export function migrateSave(p) {
     p.gacha.epicPity = 0;
   }
   if (!p.craftedMap || typeof p.craftedMap !== 'object') {
-    p.craftedMap = { biomeId: 'crypt', tier: 1, rarity: 'normal', mods: [], corrupted: false, vaalImplicit: null };
+    p.craftedMap = { biomeId: BIOMES[0].id, tier: 1, rarity: 'normal', mods: [], corrupted: false, vaalImplicit: null };
   } else {
+    if (!BIOMES.some(b=>b.id===p.craftedMap.biomeId)) p.craftedMap.biomeId=BIOMES[0].id;
     p.craftedMap.mods = Array.isArray(p.craftedMap.mods) ? p.craftedMap.mods : [];
     p.craftedMap.corrupted = !!p.craftedMap.corrupted;
     p.craftedMap.vaalImplicit = p.craftedMap.vaalImplicit || null;

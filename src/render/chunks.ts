@@ -1,3 +1,4 @@
+import { BIOMES } from '../data/biomes';
 import { CHUNK_PX, CHUNK_TILES, HIDEOUT_TILES, TILE_SIZE } from '../data/constants';
 
 import { SpriteBank } from './sprites';
@@ -12,7 +13,7 @@ export function getOrBakeChunk(cx, cy) {
   const c = document.createElement('canvas'); c.width = CHUNK_PX; c.height = CHUNK_PX;
   const cx2 = c.getContext('2d');
   const isHideout = runtime.mode === 'hideout';
-  const tiles = SpriteBank.getBiomeTiles(isHideout ? 'hideout' : runtime.biome.id);
+  const tiles = SpriteBank.getBiomeTiles(isHideout ? 'hideout' : runtime.biome?.id || BIOMES[0].id);
   const mw = runtime.mapW, mh = runtime.mapH;
 
   for (let ly=0; ly<CHUNK_TILES; ly++) {

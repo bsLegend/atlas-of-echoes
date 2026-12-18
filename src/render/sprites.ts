@@ -1,3 +1,4 @@
+import { BIOMES, biomeTheme } from '../data/biomes';
 import { TILE_SIZE } from '../data/constants';
 
 import { PACTSPIRITS } from '../data/pactspirits';
@@ -492,11 +493,12 @@ export const SpriteBank = (() => {
   }
 
   function paintBoss(biomeId) {
+    const theme = biomeTheme(biomeId);
     const S = 256;
     const { canvas: c, ctx: g } = makeOffscreen(S, S);
     g.translate(128, 134);
 
-    if (biomeId === 'crypt') {
+    if (theme === 'runes') {
       // Malakor, Bone Sovereign — Crowned Lich-King with ossuary cloak, cyan phylactery & soul-scythe
       const cloakG = g.createLinearGradient(0, -60, 0, 95);
       cloakG.addColorStop(0, '#1e293b'); cloakG.addColorStop(0.5, '#0f172a'); cloakG.addColorStop(1, '#020617');
@@ -520,7 +522,7 @@ export const SpriteBank = (() => {
       const scG = g.createLinearGradient(54, -92, -16, -64);
       scG.addColorStop(0, '#38bdf8'); scG.addColorStop(0.6, '#e2e8f0'); scG.addColorStop(1, '#0284c7');
       paintShadedPoly(g, [[54,-92],[8,-102],[-24,-78],[14,-74],[52,-76]], scG, '#090b10', 2);
-    } else if (biomeId === 'foundry') {
+    } else if (theme === 'magma') {
       // Ignis, Molten Colossus — Obsidian titan split by lava fissures + giant forge-hammer
       const bodyG = g.createLinearGradient(-56, -60, 56, 70);
       bodyG.addColorStop(0, '#44403c'); bodyG.addColorStop(0.5, '#1c1917'); bodyG.addColorStop(1, '#0c0a09');
@@ -539,7 +541,7 @@ export const SpriteBank = (() => {
       // Giant forge hammer
       paintShadedPoly(g, [[56,-56],[94,-56],[94,-16],[56,-16]], '#57534e', '#f97316', 2);
       paintShadedPoly(g, [[72,-16],[78,-16],[78,84],[72,84]], '#451a03', '#090807', 1.8);
-    } else if (biomeId === 'tundra') {
+    } else if (theme === 'frost') {
       // Voryn, Frost Matriarch — Regal frost-queen wraith with glacier crown & ice-shard wings
       [-1, 1].forEach(d => {
         const iceG = g.createLinearGradient(0, -60, d*88, 20);
@@ -556,7 +558,7 @@ export const SpriteBank = (() => {
       // Frozen Rune-Spear
       paintShadedPoly(g, [[46,-88],[52,-88],[52,82],[46,82]], '#bae6fd', '#0369a1', 1.5);
       paintShadedPoly(g, [[40,-84],[49,-114],[58,-84],[49,-74]], '#ffffff', '#38bdf8', 1.8);
-    } else if (biomeId === 'marsh') {
+    } else if (theme === 'moss') {
       // Xylar, Plague Weaver — Colossal arachnid abomination with toxic venom sacs & 6 armored legs
       [-1, 1].forEach(d => {
         for (let k=0; k<3; k++) {
@@ -812,15 +814,10 @@ export const SpriteBank = (() => {
     const palettes = {
       overrealm: { f1:'#1d2240', f2:'#101428', mortar:'#0d0f24', wTop:'#474b80', wFace:'#272952', deep:'#080a18', accent:'#a5b4fc', detail:'void' },
       hideout: { f1:'#1e2230', f2:'#171a26', mortar:'#0c0e16', wTop:'#3b4259', wFace:'#262b3b', deep:'#0b0d14', accent:'#f59e0b', detail:'marble' },
-      crypt:   { f1:'#1c212b', f2:'#141821', mortar:'#090b11', wTop:'#384154', wFace:'#232938', deep:'#090c12', accent:'#38bdf8', detail:'runes' },
-      foundry: { f1:'#291916', f2:'#1c110f', mortar:'#0e0807', wTop:'#543028', wFace:'#361c17', deep:'#110908', accent:'#f97316', detail:'magma' },
-      tundra:  { f1:'#172736', f2:'#101c28', mortar:'#081018', wTop:'#375b75', wFace:'#213c50', deep:'#09131c', accent:'#7dd3fc', detail:'frost' },
-      marsh:   { f1:'#17241a', f2:'#101a12', mortar:'#080e09', wTop:'#345239', wFace:'#203624', deep:'#09110a', accent:'#4ade80', detail:'moss' },
-      citadel: { f1:'#25141e', f2:'#190d14', mortar:'#0d060a', wTop:'#582a40', wFace:'#381828', deep:'#0d070b', accent:'#f43f5e', detail:'void' },
       breach_domain: { f1:'#21102f', f2:'#150a20', mortar:'#0b0512', wTop:'#5b21b6', wFace:'#3b0764', deep:'#0c0514', accent:'#c084fc', detail:'void' },
       legion_domain: { f1:'#2b2113', f2:'#1d160c', mortar:'#100b06', wTop:'#785322', wFace:'#4b3314', deep:'#120d07', accent:'#f59e0b', detail:'marble' }
     };
-    const pal = palettes[biomeKey] || palettes.crypt;
+    const pal = palettes[biomeKey] || (BIOMES.find(b=>b.id===biomeKey) || BIOMES[0]).palette;
 
     const floors = [];
     for (let v = 0; v < 6; v++) {

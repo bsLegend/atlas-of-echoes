@@ -1,3 +1,4 @@
+import { LABEL_HEIGHT, lootLabels } from './lootLabels';
 import { CLASSES } from '../data/classes';
 
 import { CHUNK_PX, CHUNK_TILES } from '../data/constants';
@@ -112,6 +113,7 @@ function drawAilments(e, x:number, y:number) {
 
 export function render() {
   const cw = canvas.width, ch = canvas.height, t = runtime.animTime;
+  lootLabels.reset(cw, ch);
   // Compare visible enemy centers in pixels using this frame's camera.
   runtime.targetEnemy = null;
   let nearestSq = Infinity;
@@ -351,16 +353,7 @@ export function render() {
     });
     runtime.groundLoot.forEach(l => {
       if (Math.hypot(l.x - runtime.player.x, l.y - runtime.player.y) > overlayCull) return;
-      if (!passesLootFilter(l)) return;
-      const isItem = l.kind === 'item';
-      const ut = isItem && l.item.rarity === 'unique' ? UNIQUE_TIERS[l.item.utier ?? 2] : null;
-      const lt = isItem && l.item.rarity !== 'unique' ? (l.item.lootTier || 1) : 1;
-      const tier = l.kind === 'medium' ? 6 : !isItem ? CURRENCIES[l.curId].tier : (ut ? (ut.id===0?6:ut.id===1?5:ut.id===2?4:3) : lt>=5?5 : lt>=4?4 : l.item.rarity==='rare'?3:1);
-      const col = l.kind === 'medium' ? '#67e8f9' : !isItem ? CURRENCIES[l.curId].beam : (ut ? ut.beam : (lt>=3 ? LOOT_TIERS[lt].color : l.item.rarity==='rare'?'#facc15' : l.item.rarity==='magic'?'#60a5fa' : '#9ca3af'));
-      const uTag = ut && ut.id <= 1 ? `[T${ut.id}] ` : (lt >= 2 ? `[T${lt}] ` : '');
-      const label = l.kind === 'medium' ? l.label : !isItem ? `${CURRENCIES[l.curId].icon} ${l.amt>1?l.amt+' ':''}${CURRENCIES[l.curId].name}` : `${uTag}${l.item.name}`;
-      const s = worldToScreen(l.x, l.y, 12);
-      drawLootTag(s.x, s.y, label, col, tier >= 5 || lt >= 5, l.kind === 'medium');
+      if (passesLootFilter(l)) drawLootTag(l, 12);
     });
     if (Array.isArray(runtime.phantasms) && runtime.phantasms.length) {
       runtime.phantasms.forEach(ph => {
@@ -901,10 +894,13 @@ export function render() {
       g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = g; ctx.fillRect(l.x-(tier>=5?6:3), l.y-h, tier>=5?12:6, h);
     }
-    const uTag = ut && ut.id <= 1 ? `[T${ut.id}] ` : (lt >= 2 ? `[T${lt}] ` : '');
-    const label = l.kind === 'medium' ? l.label : !isItem ? `${CURRENCIES[l.curId].icon} ${l.amt>1?l.amt+' ':''}${CURRENCIES[l.curId].name}` : `${uTag}${l.item.name}`;
-    drawLootTag(l.x, l.y, label, col, tier>=5 || lt>=5, l.kind === 'medium');
   });
+  ctx.save();
+  ctx.resetTransform();
+  runtime.groundLoot.forEach(l => {
+    if (passesLootFilter(l)) drawLootTag(l, 0);
+  });
+  ctx.restore();
 
   // 5) Effects (Flame Wall curtains, pulsing telegraphs, radial bursts)
   const left = runtime.cam.x, top = runtime.cam.y;
@@ -1421,11 +1417,24 @@ export function drawWorldLabel(x, y, text, color) {
   ctx.fillStyle = color; ctx.fillText(text, x, y);
 }
 
-export function drawLootTag(x, y, text, color, isDivine, medium = false) {
+function drawLootTag(l, height: number) {
+  const pos = worldToScreen(l.x, l.y, height);
+  if (pos.x < 0 || pos.x > canvas.width || pos.y < 0 || pos.y > canvas.height) return;
+  const isItem = l.kind === 'item';
+  const ut = isItem && l.item.rarity === 'unique' ? UNIQUE_TIERS[l.item.utier ?? 2] : null;
+  const lt = isItem && l.item.rarity !== 'unique' ? (l.item.lootTier || 1) : 1;
+  const tier = l.kind === 'medium' ? 6 : !isItem ? CURRENCIES[l.curId].tier : (ut ? (ut.id===0?6:ut.id===1?5:ut.id===2?4:3) : lt>=5?5 : lt>=4?4 : l.item.rarity==='rare'?3:1);
+  const color = l.kind === 'medium' ? '#67e8f9' : !isItem ? CURRENCIES[l.curId].beam : (ut ? ut.beam : (lt>=3 ? LOOT_TIERS[lt].color : l.item.rarity==='rare'?'#facc15' : l.item.rarity==='magic'?'#60a5fa' : '#9ca3af'));
+  const uTag = ut && ut.id <= 1 ? `[T${ut.id}] ` : (lt >= 2 ? `[T${lt}] ` : '');
+  const text = l.kind === 'medium' ? l.label : !isItem ? `${CURRENCIES[l.curId].icon} ${l.amt>1?l.amt+' ':''}${CURRENCIES[l.curId].name}` : `${uTag}${l.item.name}`;
+  const isDivine = tier >= 5 || lt >= 5, medium = l.kind === 'medium';
   ctx.font = isDivine ? 'bold 12.5px Cinzel, serif' : '600 10.5px Inter'; ctx.textAlign = 'center';
-  const w = ctx.measureText(text).width + 12;
+  const w = Math.min(canvas.width - 8, Math.ceil(ctx.measureText(text).width) + 12);
+  const box = lootLabels.place(l, pos.x, pos.y - 3, w);
+  if (!box) return;
+  const { x, y } = box;
   ctx.fillStyle = medium ? '#040714' : isDivine ? 'rgba(255,248,220,0.96)' : 'rgba(9,11,18,0.90)';
-  ctx.fillRect(x-w/2, y-11, w, 16);
-  ctx.strokeStyle = color; ctx.lineWidth = isDivine ? 2 : 1; ctx.strokeRect(x-w/2, y-11, w, 16);
-  ctx.fillStyle = medium ? '#fde047' : isDivine ? '#7c2d12' : color; ctx.fillText(text, x, y+1);
+  ctx.fillRect(x-w/2, y-LABEL_HEIGHT/2, w, LABEL_HEIGHT);
+  ctx.strokeStyle = color; ctx.lineWidth = isDivine ? 2 : 1; ctx.strokeRect(x-w/2, y-LABEL_HEIGHT/2, w, LABEL_HEIGHT);
+  ctx.fillStyle = medium ? '#fde047' : isDivine ? '#7c2d12' : color; ctx.fillText(text, x, y+4, w-12);
 }

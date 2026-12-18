@@ -82,6 +82,8 @@ export function cloneDroppedItem(it) {
   return copy;
 }
 
+const CURRENCY_MERGE_RADIUS = TILE_SIZE * 1.25;
+
 // All sources append drops at t=0. Merge before scatter moves them apart,
 // keeping the first stack's animation, pickup delay and position.
 export function stackNewCurrency(loot: typeof runtime.groundLoot) {
@@ -95,7 +97,7 @@ export function stackNewCurrency(loot: typeof runtime.groundLoot) {
         const stack = loot[j];
         if (stack.kind !== 'currency' || stack.curId !== drop.curId) continue;
         const dx = stack.x - drop.x, dy = stack.y - drop.y;
-        if (dx * dx + dy * dy > TILE_SIZE * TILE_SIZE) continue;
+        if (dx * dx + dy * dy > CURRENCY_MERGE_RADIUS ** 2) continue;
         stack.amt += drop.amt;
         merged = true;
         break;

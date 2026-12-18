@@ -103,13 +103,13 @@ test('nearby currency stacks before scatter without changing other drops', () =>
   const loot = Array.from({length:15}, (_,i) => ({...exalt(i), tx:i%2 ? 80 : -80}));
   const gear = {kind:'item', t:0};
   loot.splice(5,0,gear);
-  loot.push({...exalt(0),curId:'chaos'},exalt(100));
+  loot.push({...exalt(0),curId:'chaos'},exalt(161));
   stackNewCurrency(loot);
   assert.deepEqual(loot.map(l=>l.amt),[15,undefined,1,1]);
   assert.equal(loot[1],gear);
   assert.equal(loot[2].curId,'chaos');
   loot.forEach(l=>l.t=1);
-  loot.push({...exalt(0),amt:3});
+  loot.push({...exalt(80),amt:3});
   stackNewCurrency(loot);
   stackNewCurrency(loot);
   assert.equal(loot.length,4);

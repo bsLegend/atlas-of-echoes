@@ -173,8 +173,8 @@ export function openStrongbox(box: any): boolean {
     }
   }
 
-  const basePacks = 2 + (Math.random() < 0.45 ? 1 : 0);
-  const guards = spawnStrongboxWave(box, basePacks, hasExtraRares ? 2 : 0, hasBossGuard);
+  const basePacks = 3 + (Math.random() < 0.45 ? 1 : 0);
+  const guards = spawnStrongboxWave(box, basePacks, hasExtraRares ? 3 : 1, hasBossGuard);
   box.guardsRemaining = guards;
   if (hasStream) {
     box.streamPending = true;

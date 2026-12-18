@@ -38,7 +38,7 @@ export function renderMapAtlasQuests() {
   const maxTier = Math.max(1, state.maxTierUnlocked || 1);
   const doneSet = new Set(state.completedAtlasQuests || []);
   const progObj = state.atlasQuestProgress || {};
-  const cm = state.craftedMap || { biomeId: BIOMES[0].id, tier: 1, rarity: 'normal', corrupted: false };
+  const cm = state.craftedMap || { tier: 1, rarity: 'normal', corrupted: false };
   const cmRank = RARITY_ORDER_MAP[cm.rarity || 'normal'] ?? 0;
 
   let nextLockedTier: number | null = null;
@@ -46,25 +46,20 @@ export function renderMapAtlasQuests() {
 
   ATLAS_QUESTS.forEach(q => {
     if (doneSet.has(q.id)) return;
-    const cur = q.kind === 'all_biomes_t16'
-      ? (state.atlasT16Biomes?.length || 0)
-      : q.kind === 'total_maps'
+    const cur = q.kind === 'total_maps'
       ? Math.max(state.atlasMapsCompleted || 0, Math.floor(Number(progObj[q.id] || 0)))
       : Math.floor(Number(progObj[q.id] || 0));
     if (cur >= q.target) return;
-    const reqTier = q.kind === 'all_biomes_t16' ? 16 : (q.minTier || 1);
+    const reqTier = q.minTier || 1;
     if (reqTier > maxTier) {
       if (nextLockedTier === null || reqTier < nextLockedTier) nextLockedTier = reqTier;
       return;
     }
-    const matches = q.kind === 'all_biomes_t16'
-      ? ((cm.tier || 1) >= 16 && !(state.atlasT16Biomes || []).includes(cm.biomeId))
-      : q.kind === 'total_maps'
+    const matches = q.kind === 'total_maps'
       ? true
       : ((cm.tier || 1) >= (q.minTier || 1)
         && cmRank >= (RARITY_ORDER_MAP[q.minRarity || 'normal'] ?? 0)
-        && (!q.corrupted || !!cm.corrupted)
-        && (!q.biomeId || q.biomeId === cm.biomeId));
+        && (!q.corrupted || !!cm.corrupted));
     availableUnfinished.push({ q, cur, matches });
   });
 
@@ -114,12 +109,12 @@ export function renderMapModal() {
   if (cm.tier > state.maxTierUnlocked) cm.tier = state.maxTierUnlocked;
 
   document.getElementById('biomeList').innerHTML = BIOMES.map(b => `
-    <button data-action="select-biome" data-id="${b.id}" class="text-left px-3 py-2 rounded-lg border text-xs transition ${cm.biomeId===b.id ? 'bg-amber-900/40 border-amber-400 text-amber-200' : 'bg-black/40 border-slate-700 text-slate-300'}">
+    <div class="px-3 py-2 rounded-lg border text-xs bg-black/40 border-slate-700 text-slate-300">
       <div class="flex items-center justify-between gap-1 font-bold">
         <span>${b.name}</span>
         <span class="rounded border border-white/15 bg-black/40 px-1.5 py-0.5 text-[10px]" style="color:${b.accent}">${LAYOUT_LABELS[b.layoutArchetype]}</span>
       </div><div class="text-[10px] text-slate-400">Boss: ${b.boss}</div>
-    </button>`).join('');
+    </div>`).join('');
   (document.getElementById('mapTierSlider') as HTMLInputElement).value = String(cm.tier);
   document.getElementById('mapTierVal').textContent = 'T' + cm.tier;
   document.getElementById('dialTier').textContent = 'T' + cm.tier;
@@ -221,7 +216,7 @@ export function craftMap(orb) {
 
 export function launchSelectedMap() {
   const cm = state.craftedMap;
-  const b = BIOMES.find(x => x.id === cm.biomeId) || BIOMES[0];
+  const b = BIOMES[Math.floor(Math.random() * BIOMES.length)];
   const rolledMods = [...(cm.mods || [])];
   const tier = cm.tier;
   const rarity = cm.rarity || 'normal';

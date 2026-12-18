@@ -62,17 +62,53 @@ for (const b of BIOMES) test(b.name+' has reproducible, connected floor and clea
   assert.ok(layouts.size>1);
 });
 
-test('old map items, conquest objectives and T16 completions survive migration', () => {
+test('migration retires biome selection and preserves conquest and T16 credit', () => {
   const save=createNewSave('berserker');
   save.craftedMap.biomeId='sunken_crypt';
   save.atlasT16Biomes=['crypt','frozen_tundra','marsh','foundry','astral_citadel','citadel'];
   save.completedAtlasQuests=['aq_bw_crypt'];
   save.atlasQuestProgress={aq_bw_crypt:1};
   const p=migrateSave(save);
-  assert.equal(p.craftedMap.biomeId,'burial_chambers');
+  assert.equal(p.craftedMap.biomeId,undefined);
   assert.deepEqual(p.atlasT16Biomes,['burial_chambers','glacier','toxic_sewer','canyon','crimson_temple']);
-  assert.ok(p.completedAtlasQuests.includes('aq_bw_burial_chambers'));
-  assert.equal(p.atlasQuestProgress.aq_bw_burial_chambers,1);
+  assert.ok(p.completedAtlasQuests.includes('aq_clear_white_1'));
+  assert.equal(p.atlasQuestProgress.aq_clear_white_5,1);
+  assert.ok(p.completedAtlasQuests.includes('aq_pin16'));
+});
+
+test('repeat layouts advance only eligible milestones and retain progress on reload', async () => {
+  const {setState}=await server.ssrLoadModule('/src/state/store.ts');
+  const {recordAtlasMapCompletion}=await server.ssrLoadModule('/src/engine/leagues/shared.ts');
+  const save=createNewSave('berserker');
+  setState(save);
+  for (let i=0;i<5;i++) recordAtlasMapCompletion({tier:16,biomeId:'dunes',rarity:'rare',corrupted:i<2});
+  clearTimeout(el._t);
+  const loaded=migrateSave(save);
+  assert.ok(loaded.completedAtlasQuests.includes('aq_pin16'));
+  assert.ok(loaded.completedAtlasQuests.includes('aq_clear_white_5'));
+  assert.ok(loaded.completedAtlasQuests.includes('aq_clear_yellow_5'));
+  assert.equal(loaded.atlasQuestProgress.aq_clear_red_5,2);
+});
+
+test('codex highlights override strict filters only for the chosen unique', async () => {
+  const {setState}=await server.ssrLoadModule('/src/state/store.ts');
+  const {UNIQUES}=await server.ssrLoadModule('/src/data/uniques.ts');
+  const {passesLootFilter}=await server.ssrLoadModule('/src/engine/loot.ts');
+  const {toggleUniqueHighlight}=await server.ssrLoadModule('/src/ui/modals/codexModal.ts');
+  const save=createNewSave('berserker');
+  setState(save);
+  assert.equal(new Set(UNIQUES.map(u=>u.fx)).size,UNIQUES.length);
+  const [a,b]=UNIQUES.filter(u=>u.utier===3);
+  const entry=u=>({kind:'item',item:{rarity:'unique',fx:u.fx,utier:u.utier}});
+  const button={setAttribute(){}};
+  toggleUniqueHighlight(a.id,button);
+  setState(migrateSave(JSON.parse(JSON.stringify(save))));
+  for (const filter of ['uber_strict','t0_currency']) {
+    assert.ok(passesLootFilter(entry(a),filter));
+    assert.ok(!passesLootFilter(entry(b),filter));
+  }
+  toggleUniqueHighlight(a.id,button);
+  assert.ok(!passesLootFilter(entry(a),'t0_currency'));
 });
 
 test('tier 16 maps fit full packs, league encounters and Abyss hops', async () => {
@@ -103,4 +139,32 @@ test('tier 16 maps fit full packs, league encounters and Abyss hops', async () =
       });
     }
   }
+});
+
+test('strongboxes add a rare guard and the faster convoy pays out on captain death', async () => {
+  const {runtime,setState}=await server.ssrLoadModule('/src/state/store.ts');
+  const {generateEndgameMap}=await server.ssrLoadModule('/src/engine/mapGen.ts');
+  const {openStrongbox}=await server.ssrLoadModule('/src/engine/mapEvents.ts');
+  const outlaw=await server.ssrLoadModule('/src/engine/leagues/outlaw.ts');
+  setState(createNewSave('berserker'));
+  generateEndgameMap(BIOMES[0],1,[],{mapSeed:42});
+  const {x,y}=runtime.player;
+  const box={id:'test',state:'closed',x,y,mods:[],rarity:'normal'};
+  assert.ok(openStrongbox(box));
+  const guards=runtime.enemies.filter(e=>e.strongboxId===box.id);
+  assert.ok(guards.length>=10);
+  assert.ok(guards.filter(e=>e.rarity==='rare').length>=2);
+
+  const cv=outlaw.createOutlawConvoy(99,x,y);
+  runtime.leagues.outlaws=[cv];
+  cv.state='escort';
+  for (let i=0;i<151 && cv.state==='escort';i++) {
+    outlaw.updateOutlaws(0.1,{x:cv.curX+600,y:cv.curY});
+  }
+  assert.equal(cv.state,'finale');
+  const captain=runtime.enemies.find(e=>e.outlawId===cv.id && e.outlawRole==='boss');
+  captain.dead=true;
+  outlaw.onOutlawEnemyKilled(captain);
+  assert.equal(cv.state,'reward');
+  assert.ok(cv.chests.length>=2);
 });

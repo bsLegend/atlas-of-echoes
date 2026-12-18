@@ -10,7 +10,7 @@
 ## Your first map
 
 1. **Choose a class.** Start as a Berserker, Ranger, Elementalist, Assassin, Druid, or Witch. Try your starting skill on the target dummy in the Sanctuary Hideout.
-2. **Open the Map Device** with `M`. Choose a biome and tier. You can start with a normal map or spend orbs to roll modifiers. Check the rewards and enemy bonuses before opening the portal.
+2. **Open the Map Device** with `M`. Choose a tier. The device picks a random biome when you open the map. You can start with a normal map or spend orbs to roll modifiers. Check the rewards and enemy bonuses before opening the portal.
 3. **Explore the map.** Activate encounters, collect gear, and take on the boss. Watch for Breaches, Abyssal Depths, Ritual altars, Legion armies, and Rogue Exiles. Overrealm doors lead to a timed hunt.
 4. **Develop your build.** Link supports and reserve mana for auras with `K`. Spend passive points with `P`. Use the Atlas tree with `L` to specialize in encounters and rewards.
 
@@ -27,7 +27,7 @@
 | `I` / `C` / `V` | Equipment and crafting / character stats / vendor and vault |
 | `K` / `P` / `L` | Skills and auras / passive tree / Atlas tree |
 | `M` / `O` | Map Device / boss realms |
-| `B` / `U` | Pactspirits / unique item codex |
+| `B` / `U` | Pactspirits / unique item codex (highlight a unique to show it through every loot filter) |
 | `G` / `X` / `N` | Ritual rewards / Kalguuran Exchange / Black Market Fixer |
 | `Esc` | Close the current menu |
 

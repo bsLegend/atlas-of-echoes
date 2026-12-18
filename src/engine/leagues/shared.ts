@@ -177,17 +177,14 @@ export function recordAtlasMapCompletion({ tier = 1, biomeId = BIOMES[0].id, rar
 
   ATLAS_QUESTS.forEach(q => {
     if (state.completedAtlasQuests.includes(q.id)) return;
-    if (q.kind === 'all_biomes_t16') {
-      state.atlasQuestProgress[q.id] = state.atlasT16Biomes.length;
-    } else if (q.kind === 'total_maps') {
+    if (q.kind === 'total_maps') {
       state.atlasQuestProgress[q.id] = state.atlasMapsCompleted || 0;
     } else {
       const reqRank = RARITY_ORDER_MAP[q.minRarity || 'normal'] ?? 0;
       const tierOk = t >= (q.minTier || 1);
       const rarOk = rRank >= reqRank;
       const corrOk = !q.corrupted || isCorr;
-      const bioOk = !q.biomeId || q.biomeId === biomeId;
-      if (tierOk && rarOk && corrOk && bioOk) {
+      if (tierOk && rarOk && corrOk) {
         state.atlasQuestProgress[q.id] = Math.min(q.target, (state.atlasQuestProgress[q.id] || 0) + 1);
       }
     }

@@ -1,5 +1,6 @@
 import { UNIQUE_FLAVOR, UNIQUE_TIERS, UNIQUES } from '../../data/uniques';
 import { getDisplaySlotName, getItemIconHtml, isRingSlot } from '../../state/items';
+import { saveGame } from '../../state/save';
 import { state } from '../../state/store';
 import { showTooltip } from '../tooltip';
 
@@ -101,6 +102,18 @@ export function showCodexUniqueTooltip(e: MouseEvent, uniqueId: string): void {
   });
 }
 
+export function toggleUniqueHighlight(id: string, button: HTMLElement) {
+  const unique = UNIQUES.find(u => u.id === id);
+  if (!unique) return;
+  const highlights = state.highlightedUniqueFx;
+  const active = !highlights.includes(unique.fx);
+  if (active) highlights.push(unique.fx);
+  else highlights.splice(highlights.indexOf(unique.fx), 1);
+  button.setAttribute('aria-pressed', String(active));
+  button.textContent = active ? '★ Highlighted' : '☆ Highlight';
+  saveGame();
+}
+
 export function setCodexTierFilter(tier: string): void {
   codexTierFilter = tier || 'all';
   renderCodexModal();
@@ -166,12 +179,14 @@ export function renderCodexModal(): void {
     ? filtered.map(u => {
       const preview = buildCodexPreviewItem(u);
       const ut = UNIQUE_TIERS[u.utier ?? 2];
+      const active = state.highlightedUniqueFx.includes(u.fx);
       const slotLabel = getDisplaySlotName(u.slot);
       return `<div data-tip="item-codex" data-uid="${u.id}" class="bg-black/60 border rounded-lg p-2.5 flex items-center gap-2.5 hover:brightness-115 transition rarity-unique ${u.utier === 0 ? 'border-yellow-400/75' : ''}">
         ${getItemIconHtml(preview, 'w-11 h-11')}
         <div class="min-w-0 flex-1">
           <div class="flex items-center justify-between gap-1.5">
             <span class="text-[9px] uppercase tracking-wider text-slate-400">${slotLabel}</span>
+            <button data-action="highlight-unique" data-id="${u.id}" aria-pressed="${active}" class="arpg-btn rounded px-1 text-[10px] text-amber-200">${active ? '★ Highlighted' : '☆ Highlight'}</button>
             <span class="text-[9px] font-bold px-1.5 py-0.5 rounded utier-${ut.id}">T${ut.id}</span>
           </div>
           <div class="font-arpg font-bold text-xs text-orange-300 truncate">${u.name}</div>

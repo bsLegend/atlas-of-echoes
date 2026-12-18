@@ -21,7 +21,7 @@ import {
 } from './modals/outlawModal';
 import { handleSlotAction } from './modals/charSelectModal';
 import { selectClass } from './modals/classModal';
-import { craftMap, launchSelectedMap, renderMapModal } from './modals/mapModal';
+import { craftMap, launchSelectedMap } from './modals/mapModal';
 import {
   addSkillSocket,
   closeGemSelectMenu,
@@ -68,7 +68,7 @@ import {
   showHinekoraPreviewTooltip,
 } from './modals/crafting';
 import { closeRingEquipPicker, equipItem, initEquipmentDrag, toggleItemLock, unequipItem } from './modals/invModal';
-import { setCodexSlotFilter, setCodexTierFilter, showCodexUniqueTooltip } from './modals/codexModal';
+import { toggleUniqueHighlight, setCodexSlotFilter, setCodexTierFilter, showCodexUniqueTooltip } from './modals/codexModal';
 import { buyShopItem, buyVault, bulkSell, rollShopStock, sellItem, setVendorTab } from './modals/vendorModal';
 import {
   centerAtlasTree,
@@ -205,10 +205,7 @@ export function initDelegation(): void {
       case 'select-class': selectClass(id); break;
       case 'craft-map': craftMap(arg); break;
       case 'launch-map': launchSelectedMap(); break;
-      case 'select-biome':
-        state.craftedMap.biomeId = id;
-        renderMapModal();
-        break;
+      case 'highlight-unique': toggleUniqueHighlight(id, el); break;
       case 'set-skills-tab': setSkillsTab(arg); break;
       case 'set-skill-lib-filter': setSkillLibFilter(arg); break;
       case 'select-inspect-skill':

@@ -155,9 +155,10 @@ export function createNewSave(classId) {
     gacha: createGachaState(),
     deferredRituals: [],
     expeditionShop: [],
-    craftedMap: { biomeId: BIOMES[0].id, tier: 1, rarity: 'normal', mods: [], corrupted: false, vaalImplicit: null },
+    craftedMap: { tier: 1, rarity: 'normal', mods: [], corrupted: false, vaalImplicit: null },
     shopStock: [],
     lootFilter: 'all',
+    highlightedUniqueFx: [],
     magnet: true,
     ownedActivationMediums: [], activationMediumUid: {}
   };
@@ -296,7 +297,19 @@ export function reconcileAtlasPoints(p) {
     migrated = true;
   }
 
-  p.atlasQuestProgress.aq_pin16 = p.atlasT16Biomes.length;
+  // Convert each distinct legacy conquest into one clear in its bracket.
+  const progress = p.atlasQuestProgress;
+  for (const [prefix, bracket] of Object.entries({ bw:'white', by:'yellow', br:'red' })) {
+    const ids = BIOMES.map(b => `aq_${prefix}_${b.id}`);
+    const clears = ids.filter(id => p.completedAtlasQuests.includes(id) || progress[id] >= 1).length;
+    if (!clears) continue;
+    for (let n = 1; n <= 5; n++) {
+      const key = `aq_clear_${bracket}_${n}`;
+      progress[key] = Math.max(progress[key] || 0, clears);
+    }
+    ids.forEach(id => delete progress[id]);
+  }
+  progress.aq_pin16 = Math.max(progress.aq_pin16 || 0, progress.aq_eth16 || 0, p.atlasT16Biomes.length);
   p.atlasQuestProgress.aq_atlas100 = Math.max(Math.floor(Number(p.atlasQuestProgress.aq_atlas100) || 0), p.atlasMapsCompleted || 0);
   p.atlasQuestProgress.aq_eth50 = Math.max(Math.floor(Number(p.atlasQuestProgress.aq_eth50) || 0), Math.floor(Number(p.atlasQuestProgress.aq_eth16) || 0));
   const doneSet = new Set(p.completedAtlasQuests.filter(id => ATLAS_QUESTS.some(q => q.id === id)));
@@ -502,9 +515,9 @@ export function migrateSave(p) {
     p.gacha.epicPity = 0;
   }
   if (!p.craftedMap || typeof p.craftedMap !== 'object') {
-    p.craftedMap = { biomeId: BIOMES[0].id, tier: 1, rarity: 'normal', mods: [], corrupted: false, vaalImplicit: null };
+    p.craftedMap = { tier: 1, rarity: 'normal', mods: [], corrupted: false, vaalImplicit: null };
   } else {
-    if (!BIOMES.some(b=>b.id===p.craftedMap.biomeId)) p.craftedMap.biomeId=BIOMES[0].id;
+    delete p.craftedMap.biomeId;
     p.craftedMap.mods = Array.isArray(p.craftedMap.mods) ? p.craftedMap.mods : [];
     p.craftedMap.corrupted = !!p.craftedMap.corrupted;
     p.craftedMap.vaalImplicit = p.craftedMap.vaalImplicit || null;
@@ -525,6 +538,8 @@ export function migrateSave(p) {
   } else {
     p.xp = Math.max(0, Math.min(expectedNext - 1, Math.floor(Number(p.xp) || 0)));
   }
+  p.highlightedUniqueFx = Array.isArray(p.highlightedUniqueFx)
+    ? [...new Set(p.highlightedUniqueFx.filter(fx => UNIQUES.some(u => u.fx === fx)))] : [];
   if (!Array.isArray(LOOT_FILTER_ORDER) || !LOOT_FILTER_ORDER.includes(p.lootFilter)) p.lootFilter = 'all';
   delete p.autoCast;
   delete p.autoAttack;

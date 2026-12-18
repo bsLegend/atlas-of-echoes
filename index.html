@@ -307,13 +307,14 @@
       </div>
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <div class="lg:col-span-4">
-          <div class="text-xs font-semibold text-amber-200 mb-2">1. Select Biome & Tier (Unlocked up to T<span id="maxTierUnlocked">1</span>)</div>
-          <div id="biomeList" class="max-h-80 overflow-y-auto pr-1 grid grid-cols-1 gap-1.5 mb-3"></div>
+          <div class="text-xs font-semibold text-amber-200 mb-2">1. Select Tier (Unlocked up to T<span id="maxTierUnlocked">1</span>)</div>
           <div class="flex items-center justify-between bg-black/45 p-2.5 rounded-lg border border-amber-500/25 gap-2">
             <span class="text-xs font-semibold">Tier: <b id="mapTierVal" class="text-amber-300 text-sm">T1</b></span>
             <input id="mapTierSlider" type="range" min="1" max="16" value="1" class="w-32 accent-amber-500" />
             <span id="mapMobEst" class="text-[11px] text-emerald-300 font-mono">Lv.1 • ~1000 Mobs</span>
           </div>
+          <p class="mt-3 mb-2 text-xs text-cyan-200">Opening a map picks a random biome from this list.</p>
+          <div id="biomeList" class="max-h-80 overflow-y-auto pr-1 grid grid-cols-1 gap-1.5 mb-3"></div>
         </div>
         <div class="lg:col-span-5 flex flex-col justify-between bg-black/45 p-3.5 rounded-lg border border-amber-500/30">
           <div>
@@ -325,7 +326,7 @@
             <div id="mapTotalsLine" class="text-[11px] font-mono text-emerald-300 mb-2">IIQ: +0% • IIR: +0% • Pack Size: +0%</div>
             <div id="mapModList" class="text-xs space-y-1 min-h-[125px] text-slate-300 mb-3"></div>
             <div class="grid grid-cols-2 sm:grid-cols-6 gap-1.5 mb-3">
-              <button id="btnExileMap" data-action="craft-map" data-arg="exile_map" title="Consume a Rogue Exile map to roll six modifiers on the selected biome and tier" class="arpg-btn rounded py-1.5 text-[11px] text-rose-300 font-semibold">Rare Map</button>
+              <button id="btnExileMap" data-action="craft-map" data-arg="exile_map" title="Consume a Rogue Exile map to roll six modifiers on the selected tier" class="arpg-btn rounded py-1.5 text-[11px] text-rose-300 font-semibold">Rare Map</button>
               <button id="btnMapTransmute" data-action="craft-map" data-arg="transmute" class="currency-icon coin-transmute arpg-btn rounded py-1.5 text-[11px] text-blue-300 font-semibold">Transmute</button>
               <button id="btnMapAlchemy"   data-action="craft-map" data-arg="alchemy"   class="currency-icon coin-alchemy arpg-btn rounded py-1.5 text-[11px] text-amber-400 font-semibold">Alchemy</button>
               <button id="btnMapChaos"     data-action="craft-map" data-arg="chaos"     class="currency-icon coin-chaos arpg-btn rounded py-1.5 text-[11px] text-yellow-300 font-semibold">Chaos</button>
@@ -586,7 +587,7 @@
           <div class="flex gap-1 flex-wrap mb-2">
             <button id="aqFilter-all" data-action="set-atlas-quest-filter" data-arg="all" class="arpg-btn rounded px-2 py-1 text-[10.5px] font-bold text-slate-200">All (38)</button>
             <button id="aqFilter-tiers" data-action="set-atlas-quest-filter" data-arg="tiers" class="arpg-btn rounded px-2 py-1 text-[10.5px] font-bold text-amber-200">Tiers (40)</button>
-            <button id="aqFilter-biomes" data-action="set-atlas-quest-filter" data-arg="biomes" class="arpg-btn rounded px-2 py-1 text-[10.5px] font-bold text-cyan-200">Biomes (25)</button>
+            <button id="aqFilter-clears" data-action="set-atlas-quest-filter" data-arg="clears" class="arpg-btn rounded px-2 py-1 text-[10.5px] font-bold text-cyan-200">Map Clears (25)</button>
             <button id="aqFilter-endgame" data-action="set-atlas-quest-filter" data-arg="endgame" class="arpg-btn rounded px-2 py-1 text-[10.5px] font-bold text-rose-200">Endgame (15)</button>
           </div>
           <div class="flex items-center justify-between text-[11px] mb-1.5 text-slate-400">
@@ -758,7 +759,7 @@
       <div class="flex justify-between items-center mb-3 flex-wrap gap-2">
         <div>
           <h2 class="font-arpg text-xl font-bold text-orange-300">UNIQUE ITEMS CODEX</h2>
-          <p class="text-xs text-slate-400">Browse all <b id="codexTotalCount" class="text-amber-200">0</b> droppable Uniques • Showing <b id="codexShowingCount" class="text-amber-200">0</b> • Hover any item for roll ranges &amp; effects.</p>
+          <p class="text-xs text-slate-400">Browse all <b id="codexTotalCount" class="text-amber-200">0</b> droppable Uniques • Showing <b id="codexShowingCount" class="text-amber-200">0</b> • Highlighted Uniques always pass your loot filter.</p>
         </div>
         <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs">✕ [ESC]</button>
       </div>

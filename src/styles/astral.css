@@ -193,8 +193,7 @@ body .poe-hdr-unique { color: #ffad68; background: radial-gradient(ellipse, #532
 #mapTotalsLine { text-align: center; padding: 7px 0; border-block: 1px solid var(--line); color: #94ddff; }
 #modal-map [data-action="launch-map"] { border: 1px solid #ffe4a8; background: linear-gradient(#f4daa2, #b79860); color: #151927; }
 #modal-map #mapAtlasQuestsSidebar { height: 520px; max-height: none; }
-#biomeList { height: 400px; max-height: none; align-content: start; }
-#biomeList .border-amber-400 { background: #473b29; border-color: var(--gold); }
+#biomeList { height: 360px; max-height: none; align-content: start; }
 
 /* Combat HUD */
 #topRightHud > :first-child { width: min(460px, 48vw); height: 44px; justify-content: center; }

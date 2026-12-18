@@ -55,6 +55,7 @@ export function passesLootFilter(entry, filterId = (typeof state !== 'undefined'
   if (entry.kind === 'item' && entry.item) {
     const it = entry.item, lt = it.lootTier || 1;
     if (it.rarity === 'unique') {
+      if (state?.highlightedUniqueFx?.includes(it.fx)) return true;
       if (f === 't0_currency') return (it.utier ?? 3) === 0;
       return f === 'uber_strict' ? (it.utier ?? 3) <= 2 : true;
     }
@@ -353,7 +354,7 @@ export function dropStrongboxLoot(box: any) {
   const lb = typeof getLeagueBonuses === 'function' ? getLeagueBonuses() : {};
   const mods = box.mods || [];
   let boxIiqPct = lb.strongboxIiq || 0;
-  let boxIirPct = 0;
+  let boxIirPct = 50;
   let addItems = 0;
   let hasGuarUnique = false;
   let isMirrored = false;
@@ -367,7 +368,7 @@ export function dropStrongboxLoot(box: any) {
   }
 
   const rarityMult = box.rarity === 'unique' ? 2.2 : box.rarity === 'rare' ? 1.5 : box.rarity === 'magic' ? 1.2 : 1.0;
-  const iiqMult = (1 + boxIiqPct / 100) * rarityMult;
+  const iiqMult = 1.5 * (1 + boxIiqPct / 100) * rarityMult;
   const effectiveIir = 1 + (boxIirPct / 100);
   const mlvl = (runtime.monsterLevel || 1) + (box.rarity === 'rare' || box.rarity === 'unique' ? 1 : 0);
   const scaleCount = (base: number) => Math.max(1, Math.round(base * iiqMult) + addItems);

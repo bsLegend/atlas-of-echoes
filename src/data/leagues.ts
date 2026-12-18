@@ -188,8 +188,8 @@ export const OUTLAW_RAID_EFFECTS = [
   },
   {
     id:'turbo_escort', name:'Turbo Escort', icon:'⚡', color:'#a78bfa',
-    desc:'Convoy & Escorts +20% Speed; +50% Vault Keycard & Experimental Mod odds',
-    iiqBonus: 0.35, dmgMult: 1.15, speedMult: 1.20, extraChests: 0, extraEscorts: 0, drMult: 1.0, t0Boost: 0.50
+    desc:'Convoy & Escorts +30% Speed; +50% Vault Keycard & Experimental Mod odds',
+    iiqBonus: 0.35, dmgMult: 1.15, speedMult: 1.30, extraChests: 0, extraEscorts: 0, drMult: 1.0, t0Boost: 0.50
   },
   {
     id:'syndicate_ambush', name:'Syndicate Ambush', icon:'💀', color:'#fb7185',

@@ -708,27 +708,21 @@ export const ATLAS_QUESTS = [
   { id:'aq_t14', section:'tiers', title:'Tier 14 Atlas', desc:'Complete 10 Tier 14+ Rare+ Maps',                minTier:14, minRarity:'rare',   target:10, pts:3 },
   { id:'aq_t15', section:'tiers', title:'Tier 15 Atlas', desc:'Complete 10 Tier 15+ Rare+ Maps',                minTier:15, minRarity:'rare',   target:10, pts:3 },
   { id:'aq_t16', section:'tiers', title:'Tier 16 Atlas', desc:'Complete 10 Tier 16 Rare+ Maps',                 minTier:16, minRarity:'rare',   target:10, pts:4 },
-  // Biome Conquest (5 Biomes x 3 Brackets = 25 Points)
-  { id:'aq_bw_burial_chambers',   section:'biomes', title:'White Burial Chambers',   desc:'Complete Burial Chambers in T1+',                minTier:1,  minRarity:'normal', biomeId:'burial_chambers',   target:1, pts:1 },
-  { id:'aq_bw_canyon', section:'biomes', title:'White Canyon', desc:'Complete Canyon in T1+',              minTier:1,  minRarity:'normal', biomeId:'canyon', target:1, pts:1 },
-  { id:'aq_bw_glacier',  section:'biomes', title:'White Glacier',  desc:'Complete Glacier in T1+',               minTier:1,  minRarity:'normal', biomeId:'glacier',  target:1, pts:1 },
-  { id:'aq_bw_toxic_sewer',   section:'biomes', title:'White Toxic Sewer',   desc:'Complete Toxic Sewer in T1+',                minTier:1,  minRarity:'normal', biomeId:'toxic_sewer',   target:1, pts:1 },
-  { id:'aq_bw_crimson_temple', section:'biomes', title:'White Crimson Temple', desc:'Complete Crimson Temple in T1+',              minTier:1,  minRarity:'normal', biomeId:'crimson_temple', target:1, pts:1 },
-  { id:'aq_by_burial_chambers',   section:'biomes', title:'Yellow Burial Chambers',   desc:'Complete Burial Chambers in T6+ Rare+',         minTier:6,  minRarity:'rare',   biomeId:'burial_chambers',   target:1, pts:2 },
-  { id:'aq_by_canyon', section:'biomes', title:'Yellow Canyon', desc:'Complete Canyon in T6+ Rare+',       minTier:6,  minRarity:'rare',   biomeId:'canyon', target:1, pts:2 },
-  { id:'aq_by_glacier',  section:'biomes', title:'Yellow Glacier',  desc:'Complete Glacier in T6+ Rare+',        minTier:6,  minRarity:'rare',   biomeId:'glacier',  target:1, pts:2 },
-  { id:'aq_by_toxic_sewer',   section:'biomes', title:'Yellow Toxic Sewer',   desc:'Complete Toxic Sewer in T6+ Rare+',         minTier:6,  minRarity:'rare',   biomeId:'toxic_sewer',   target:1, pts:2 },
-  { id:'aq_by_crimson_temple', section:'biomes', title:'Yellow Crimson Temple', desc:'Complete Crimson Temple in T6+ Rare+',       minTier:6,  minRarity:'rare',   biomeId:'crimson_temple', target:1, pts:2 },
-  { id:'aq_br_burial_chambers',   section:'biomes', title:'Red Burial Chambers',   desc:'Complete Burial Chambers in T11+ Corrupted Rare',   minTier:11, minRarity:'rare', corrupted:true, biomeId:'burial_chambers',   target:1, pts:2 },
-  { id:'aq_br_canyon', section:'biomes', title:'Red Canyon', desc:'Complete Canyon in T11+ Corrupted Rare', minTier:11, minRarity:'rare', corrupted:true, biomeId:'canyon', target:1, pts:2 },
-  { id:'aq_br_glacier',  section:'biomes', title:'Red Glacier',  desc:'Complete Glacier in T11+ Corrupted Rare',  minTier:11, minRarity:'rare', corrupted:true, biomeId:'glacier',  target:1, pts:2 },
-  { id:'aq_br_toxic_sewer',   section:'biomes', title:'Red Toxic Sewer',   desc:'Complete Toxic Sewer in T11+ Corrupted Rare',   minTier:11, minRarity:'rare', corrupted:true, biomeId:'toxic_sewer',   target:1, pts:2 },
-  { id:'aq_br_crimson_temple', section:'biomes', title:'Red Crimson Temple', desc:'Complete Crimson Temple in T11+ Corrupted Rare', minTier:11, minRarity:'rare', corrupted:true, biomeId:'crimson_temple', target:1, pts:2 },
+  // Five cumulative milestones per bracket, worth 25 points in total.
+  ...[
+    { id:'white', name:'White', minTier:1, minRarity:'normal', corrupted:false, pts:1 },
+    { id:'yellow', name:'Yellow', minTier:6, minRarity:'rare', corrupted:false, pts:2 },
+    { id:'red', name:'Red', minTier:11, minRarity:'rare', corrupted:true, pts:2 }
+  ].flatMap(b => [1, 2, 3, 4, 5].map(target => ({
+    ...b, id:`aq_clear_${b.id}_${target}`, section:'clears', kind:'clear', target,
+    title:`${b.name} Expedition ${target}`,
+    desc:`Complete ${target} ${b.corrupted ? 'Corrupted Rare ' : b.minRarity === 'rare' ? 'Rare+ ' : ''}T${b.minTier}+ Map${target === 1 ? '' : 's'}`
+  }))),
   // Endgame Atlas Mastery (15 Points)
   { id:'aq_corr11',  section:'endgame', title:'Vaal Cartographer I',   desc:'Complete 10 Corrupted Rare T11+ Maps',         minTier:11, minRarity:'rare', corrupted:true, target:10,  pts:2 },
   { id:'aq_corr14',  section:'endgame', title:'Vaal Cartographer II',  desc:'Complete 10 Corrupted Rare T14+ Maps',         minTier:14, minRarity:'rare', corrupted:true, target:10,  pts:2 },
   { id:'aq_corr16',  section:'endgame', title:'Vaal Cartographer III', desc:'Complete 10 Corrupted Rare T16 Maps',          minTier:16, minRarity:'rare', corrupted:true, target:10,  pts:2 },
-  { id:'aq_pin16',   section:'endgame', title:'Pinnacle Conqueror',    desc:'Defeat 5 distinct map bosses on Tier 16',         kind:'all_biomes_t16',                     target:5,   pts:3 },
+  { id:'aq_pin16',   section:'endgame', title:'Pinnacle Conqueror',    desc:'Complete 5 Tier 16 Maps', minTier:16, minRarity:'normal', target:5,   pts:3 },
   { id:'aq_eth16',   section:'endgame', title:'Echoes Eternal',        desc:'Complete 25 Tier 16 Maps',                     minTier:16, minRarity:'normal',               target:25,  pts:2 },
   { id:'aq_eth50',   section:'endgame', title:'Echoes of Eternity',    desc:'Complete 50 Tier 16 Maps',                     minTier:16, minRarity:'normal',               target:50,  pts:2 },
   { id:'aq_atlas100',section:'endgame', title:'Atlas Sovereign',       desc:'Complete 100 Maps (Any Tier)',                 kind:'total_maps',                         target:100, pts:2 }

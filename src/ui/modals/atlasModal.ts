@@ -423,7 +423,7 @@ export function discardAtlasChanges(silent = false): void {
 export function renderAtlasQuestsDrawer() {
   if (reconcileAtlasPoints(state) > 0) saveGame();
   const filter = runtime.atlasQuestFilter || 'all';
-  ['all', 'tiers', 'biomes', 'endgame'].forEach(f => {
+  ['all', 'tiers', 'clears', 'endgame'].forEach(f => {
     const fb = document.getElementById('aqFilter-' + f);
     if (fb) fb.classList.toggle('border-amber-300', f === filter);
   });
@@ -432,7 +432,7 @@ export function renderAtlasQuestsDrawer() {
   const progObj = state.atlasQuestProgress || {};
   let doneCount = 0;
   let earnedPts = 0;
-  const sectionPts: Record<string, number> = { tiers: 0, biomes: 0, endgame: 0 };
+  const sectionPts: Record<string, number> = { tiers: 0, clears: 0, endgame: 0 };
   ATLAS_QUESTS.forEach(q => {
     const pts = q.pts || 1;
     if (sectionPts[q.section] !== undefined) sectionPts[q.section] += pts;
@@ -442,7 +442,7 @@ export function renderAtlasQuestsDrawer() {
   const filterLabels: Record<string, string> = {
     all: `All (${ATLAS_QUESTS.length})`,
     tiers: `Tiers (${sectionPts.tiers})`,
-    biomes: `Biomes (${sectionPts.biomes})`,
+    clears: `Map Clears (${sectionPts.clears})`,
     endgame: `Endgame (${sectionPts.endgame})`
   };
   Object.entries(filterLabels).forEach(([f, label]) => {
@@ -462,11 +462,9 @@ export function renderAtlasQuestsDrawer() {
   const shown = ATLAS_QUESTS.filter(q => filter === 'all' || q.section === filter);
   qListEl.innerHTML = shown.map(q => {
     const done = doneSet.has(q.id);
-    const rawCur = q.kind === 'all_biomes_t16'
-      ? (state.atlasT16Biomes?.length || 0)
-      : q.kind === 'total_maps'
-        ? (state.atlasMapsCompleted || 0)
-        : Math.floor(Number(progObj[q.id] || 0));
+    const rawCur = q.kind === 'total_maps'
+      ? (state.atlasMapsCompleted || 0)
+      : Math.floor(Number(progObj[q.id] || 0));
     const curDisp = done ? q.target : Math.min(q.target, rawCur);
     const pct = Math.min(100, Math.round((curDisp / Math.max(1, q.target)) * 100));
     const qPts = q.pts || 1;

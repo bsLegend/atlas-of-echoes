@@ -738,7 +738,6 @@ export interface SaveState {
   deferredRituals: any[];
   expeditionShop: any[];
   craftedMap: {
-    biomeId: string;
     tier: number;
     rarity: string;
     mods: MapMod[];
@@ -748,6 +747,7 @@ export interface SaveState {
   };
   shopStock: any[];
   lootFilter: string;
+  highlightedUniqueFx: string[];
   magnet: boolean;
   ownedActivationMediums: ActivationMediumInstance[];
   activationMediumUid: Record<string, string>;

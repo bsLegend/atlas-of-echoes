@@ -146,7 +146,7 @@ export const LEGION_REWARDS = {
 };
 
 // Overrealm bonuses use percentage points, like the Atlas travel nodes.
-export const OVERREALM_PACK_SIZE = 18;
+export const OVERREALM_MAP_FRACTION = 0.5;
 export const OVERREALM_DAMAGE_MULT = { mob: 0.5, boss: 0.7 };
 export const OVERREALM_FLOORS = [
   { seconds: 22, containment: 46, advance: 72, life: 1.00 },

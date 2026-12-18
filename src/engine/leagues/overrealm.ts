@@ -1,7 +1,7 @@
 import type { Enemy, OverrealmRun } from '../../types';
 import { OVERREALM_BIOME } from '../../data/biomes';
 import { TILE_SIZE } from '../../data/constants';
-import { OVERREALM_DAMAGE_MULT, OVERREALM_DISTURBANCES, OVERREALM_DOSSIER, OVERREALM_FLOORS, OVERREALM_PACK_SIZE, OVERREALM_SHADOWS } from '../../data/leagues';
+import { OVERREALM_DAMAGE_MULT, OVERREALM_DISTURBANCES, OVERREALM_DOSSIER, OVERREALM_FLOORS, OVERREALM_MAP_FRACTION, OVERREALM_SHADOWS } from '../../data/leagues';
 import { audio } from '../../render/audio';
 import { Engine3D } from '../../render/engine3d';
 import { saveGame } from '../../state/save';
@@ -103,17 +103,23 @@ function spawnAbnormality(x: number, y: number, rarity: string, role: Enemy['ove
   return mob;
 }
 
-// Doors are at room centers. Follow open ground out from the door so each
-// pack starts in aggro range and can approach without crossing a wall.
-function spawnPoint(angle: number, radius: number) {
-  const { x, y } = runtime.savedParentMap.entry;
-  const dx = Math.cos(angle), dy = Math.sin(angle);
-  let distance = 0;
-  for (let d = TILE_SIZE / 2; d <= radius; d += TILE_SIZE / 2) {
-    if (!isWalkable(x + dx*d, y + dy*d)) break;
-    distance = d;
+function spawnFloorPacks(dossier: number) {
+  const { points, mapPackCount } = runtime.savedParentMap.entry;
+  const count = Math.min(points.length, Math.round(mapPackCount * OVERREALM_MAP_FRACTION));
+  const hunter = dossier >= OVERREALM_DOSSIER.hunter.at && Math.random() < 0.15;
+  // Sample across the full map with a fresh offset per floor. Points are
+  // nearest first so the timed objectives stay within the first few packs.
+  const objectiveSpacing = 15;
+  const offset = Math.random();
+  for (let i = 0; i < count; i++) {
+    const { x, y, rarity } = points[Math.floor((i + offset) * points.length / count)];
+    const carrier = i === 0 || (i === 2 * objectiveSpacing && dossier >= OVERREALM_DOSSIER.carrier.at);
+    const role = carrier ? 'carrier' : i === 3 * objectiveSpacing && hunter ? 'hunter' : 'pack';
+    spawnAbnormality(x, y, role === 'pack' ? rarity : 'rare', role);
+    if (i === objectiveSpacing && dossier >= OVERREALM_DOSSIER.clock.at) {
+      runtime.leagues.overrealm.push({ x, y, kind:'clock' });
+    }
   }
-  return { x:x + dx*distance, y:y + dy*distance };
 }
 
 function startFloor(run: OverrealmRun) {
@@ -134,20 +140,7 @@ function startFloor(run: OverrealmRun) {
   runtime.player.x = entry.x;
   runtime.player.y = entry.y;
   const dossier = state.leagueStats.overrealmContained;
-  const first = Math.random() * Math.PI * 2;
-  for (let pack = 0; pack < 4; pack++) {
-    const angle = first + pack * Math.PI / 2;
-    const carrier = pack === 0 || (pack === 2 && dossier >= OVERREALM_DOSSIER.carrier.at);
-    for (let i = 0; i < OVERREALM_PACK_SIZE; i++) {
-      const spread = ((i + Math.random()) / OVERREALM_PACK_SIZE - 0.5) * Math.PI / 2;
-      const { x, y } = spawnPoint(angle + spread, 192 + Math.random() * 384);
-      spawnAbnormality(x, y, i < 2 ? 'rare' : i < 5 ? 'magic' : 'normal',
-        i === 0 && carrier ? 'carrier' : 'pack');
-    }
-    const { x, y } = spawnPoint(angle, 448);
-    if (pack === 1 && dossier >= OVERREALM_DOSSIER.clock.at) runtime.leagues.overrealm.push({ x, y, kind:'clock' });
-    if (pack === 3 && dossier >= OVERREALM_DOSSIER.hunter.at && Math.random() < 0.15) spawnAbnormality(x, y, 'rare', 'hunter');
-  }
+  spawnFloorPacks(dossier);
   runtime.totalMapMobs = runtime.enemies.length;
   const startingShadows = run.floor === 1 ? lb.overrealmStartShadows : Number(run.floor >= 3);
   for (let i = 0; i < startingShadows; i++) collectShadow(run, lb);
@@ -274,8 +267,8 @@ function resolveDoor(run: OverrealmRun) {
     const entry = runtime.savedParentMap.entry;
     runtime.player.x = entry.x;
     runtime.player.y = entry.y;
-    const { x, y } = spawnPoint(-Math.PI / 2, 256);
-    spawnAbnormality(x, y, 'rare', 'keeper');
+    // Doors are centered in rooms at least eight tiles across.
+    spawnAbnormality(entry.x, entry.y - 4 * TILE_SIZE, 'rare', 'keeper');
     runtime.totalMapMobs = 1;
     rebuildSpatial();
     showLootBanner('THE DOORKEEPER · Dodge the seals', 'text-amber-300');

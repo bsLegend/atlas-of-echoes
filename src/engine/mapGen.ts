@@ -318,6 +318,8 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
     for (let m=0; m<4; m++) spawnMob(r.cx*TILE_SIZE+(Math.random()-0.5)*70, r.cy*TILE_SIZE+(Math.random()-0.5)*70, mobType, 'magic');
   }
 
+  const mapPackCount = runtime.enemies.length;
+
   // Spawn Map Boss (or TWO Bosses if Twinned!)
   const bossCount = ms.twinned ? 2 : 1;
   const bossDmg = computeMonsterDamage({ tier, rarity: 'boss', archetype: 'boss', mapStats: ms });
@@ -542,7 +544,15 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
   if (rollMechanicCount(lb.overrealmChance, 0)) {
     const room = takeRoom();
     const x = (room.cx + 0.5) * TILE_SIZE, y = (room.cy + 0.5) * TILE_SIZE;
-    if (isWalkable(x, y)) runtime.leagues.overrealm = [{ x, y, kind: 'entry' }];
+    if (isWalkable(x, y)) {
+      // Snapshot normal packs before anything moves or dies. Exclude the map
+      // bosses and league guards, and leave the arrival point clear.
+      const points = runtime.enemies.slice(0, mapPackCount)
+        .map(m => ({ x:m.x, y:m.y, rarity:m.rarity, distance:Math.hypot(m.x - x, m.y - y) }))
+        .filter(p => p.distance >= 160)
+        .sort((a, b) => a.distance - b.distance);
+      runtime.leagues.overrealm = [{ x, y, kind:'entry', points, mapPackCount }];
+    }
   }
   runtime.totalMapMobs = runtime.enemies.length;
 

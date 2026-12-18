@@ -1,4 +1,5 @@
 import './styles/main.css';
+import './styles/astral.css';
 
 import { enterHideout } from './engine/mapGen';
 

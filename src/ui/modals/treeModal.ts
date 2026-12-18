@@ -1,3 +1,4 @@
+import { drawNodeStar, drawStarfield } from './constellation';
 import { annexX, drawAnnex, findAnnexNode } from '../passiveTree';
 import { openAscendancyPicker } from '../ascendancyModal';
 import { passiveRefund } from '../../engine/treeRefund';
@@ -394,10 +395,10 @@ export function renderTreeCanvas() {
   if (titleEl) {
     const keyCnt = PASSIVE_NODES.filter(n => n.type === 'keystone').length;
     const mastCnt = PASSIVE_NODES.filter(n => n.type === 'mastery').length;
-    titleEl.textContent = `🌳 PASSIVE SKILL TREE (${PASSIVE_NODES.length} NODES • ${keyCnt} KEYSTONES • ${mastCnt} MASTERIES)`;
+    titleEl.textContent = `PASSIVE SKILL TREE (${PASSIVE_NODES.length} NODES • ${keyCnt} KEYSTONES • ${mastCnt} MASTERIES)`;
   }
 
-  tCtx.fillStyle = '#060810'; tCtx.fillRect(0, 0, treeCanvas.width, treeCanvas.height);
+  drawStarfield(tCtx);
   tCtx.save(); tCtx.translate(treeView.x, treeView.y); tCtx.scale(treeView.zoom, treeView.zoom);
 
   const allocSet = new Set<number>((state.allocatedNodes || []).map(Number));
@@ -436,7 +437,7 @@ export function renderTreeCanvas() {
       const o = PASSIVE_NODES[lid]; if (!o) return;
       if ((n.x < minWx && o.x < minWx) || (n.x > maxWx && o.x > maxWx) || (n.y < minWy && o.y < minWy) || (n.y > maxWy && o.y > maxWy)) return;
       const both = allocSet.has(n.id) && allocSet.has(o.id);
-      tCtx.strokeStyle = both ? '#facc15' : 'rgba(148,163,184,0.24)';
+      tCtx.strokeStyle = both ? '#ffe19c' : 'rgba(212,184,122,0.24)';
       tCtx.lineWidth = both ? 4.2 : 1.7;
       tCtx.beginPath(); tCtx.moveTo(n.x, n.y); tCtx.lineTo(o.x, o.y); tCtx.stroke();
     });
@@ -453,7 +454,7 @@ export function renderTreeCanvas() {
     while (diff > Math.PI) diff -= Math.PI * 2;
     while (diff < -Math.PI) diff += Math.PI * 2;
     const both = allocSet.has(rg.a) && allocSet.has(rg.b);
-    tCtx.strokeStyle = both ? '#facc15' : 'rgba(148,163,184,0.26)';
+    tCtx.strokeStyle = both ? '#ffe19c' : 'rgba(212,184,122,0.26)';
     tCtx.lineWidth = both ? 4.2 : 1.8;
     tCtx.beginPath(); tCtx.arc(0, 0, rg.r, angA, angA + diff, diff < 0); tCtx.stroke();
   });
@@ -469,7 +470,7 @@ export function renderTreeCanvas() {
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
       const both = allocSet.has(idA) && allocSet.has(idB);
-      tCtx.strokeStyle = both ? '#facc15' : 'rgba(148,163,184,0.32)';
+      tCtx.strokeStyle = both ? '#ffe19c' : 'rgba(212,184,122,0.32)';
       tCtx.lineWidth = both ? 4.2 : 1.8;
       tCtx.beginPath(); tCtx.arc(w.cx, w.cy, w.r, angA, angA + diff, diff < 0); tCtx.stroke();
     });
@@ -568,6 +569,7 @@ export function renderTreeCanvas() {
     tCtx.lineWidth = inPath ? (hoverNode === n ? 3.8 : 3.2) : (treeView.hoverNode===n || match || canAlloc) ? 3.5 : (n.type==='minor' ? 1.5 : 2.3);
     tCtx.stroke();
 
+    if (!lockedOtherStart) drawNodeStar(tCtx, n.x, n.y, rad, alloc, canAlloc);
     if (lockedOtherStart) {
       tCtx.font = 'bold 12px sans-serif';
       tCtx.textAlign = 'center';

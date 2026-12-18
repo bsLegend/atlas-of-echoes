@@ -1,3 +1,4 @@
+import { drawNodeStar, drawStarfield } from './constellation';
 import type { AtlasLoadout } from '../../types';
 
 import { ATLAS_BASE_SPAWN_CHANCE, ATLAS_CLUSTERS, ATLAS_LEAGUE_META, ATLAS_MAX_POINTS, ATLAS_NODES, ATLAS_NODE_MAP, ATLAS_QUESTS, ATLAS_WHEELS, ATLAS_WHEEL_EDGES } from '../../data/atlasTree';
@@ -498,7 +499,7 @@ export function renderAtlasModal() {
   const sumEl = document.getElementById('atlasAllocSummary');
   if (sumEl) sumEl.textContent = `(${allocCount}/${ATLAS_MAX_POINTS} Allocated • Base ${ATLAS_BASE_SPAWN_CHANCE}% Spawn)`;
   const titleEl = document.getElementById('atlasModalTitle');
-  if (titleEl) titleEl.textContent = `🌌 ATLAS PASSIVE TREE (${ATLAS_NODES.length} NODES • ${ATLAS_CLUSTERS.length} CLUSTERS)`;
+  if (titleEl) titleEl.textContent = `ATLAS PASSIVE TREE (${ATLAS_NODES.length} NODES • ${ATLAS_CLUSTERS.length} CLUSTERS)`;
 
   const lockedBanner = document.getElementById('atlasLockedBanner');
   if (lockedBanner) lockedBanner.classList.toggle('hidden', !locked);
@@ -581,8 +582,7 @@ export function renderAtlasCanvas() {
     return;
   }
 
-  aCtx.fillStyle = '#060810';
-  aCtx.fillRect(0, 0, atlasCanvas.width, atlasCanvas.height);
+  drawStarfield(aCtx);
   aCtx.save();
   aCtx.translate(atlasView.x, atlasView.y);
   aCtx.scale(atlasView.zoom, atlasView.zoom);
@@ -640,7 +640,7 @@ export function renderAtlasCanvas() {
       if (!o) return;
       if ((n.x < minWx && o.x < minWx) || (n.x > maxWx && o.x > maxWx) || (n.y < minWy && o.y < minWy) || (n.y > maxWy && o.y > maxWy)) return;
       const both = allocSet.has(n.id) && allocSet.has(o.id);
-      aCtx.strokeStyle = both ? '#facc15' : 'rgba(148,163,184,0.24)';
+      aCtx.strokeStyle = both ? '#ffe19c' : 'rgba(212,184,122,0.24)';
       aCtx.lineWidth = both ? 4.2 : 1.8;
       aCtx.beginPath();
       aCtx.moveTo(n.x, n.y);
@@ -664,7 +664,7 @@ export function renderAtlasCanvas() {
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
       const both = allocSet.has(idA) && allocSet.has(idB);
-      aCtx.strokeStyle = both ? '#facc15' : (w.color + '55');
+      aCtx.strokeStyle = both ? '#ffe19c' : (w.color + '55');
       aCtx.lineWidth = both ? 4.2 : 1.8;
       aCtx.beginPath();
       aCtx.arc(w.cx, w.cy, w.r, angA, angA + diff, diff < 0);
@@ -735,6 +735,7 @@ export function renderAtlasCanvas() {
     aCtx.lineWidth = inPath ? (hoverNode === n ? 3.8 : 3.2) : (atlasView.hoverNode === n || match || canAlloc) ? 3.2 : (n.type === 'notable' ? 2.4 : 1.5);
     aCtx.stroke();
 
+    if (n.type !== 'origin') drawNodeStar(aCtx, n.x, n.y, rad, alloc, canAlloc);
     if (n.type === 'origin') {
       aCtx.font = 'bold 13px sans-serif';
       aCtx.textAlign = 'center';

@@ -244,7 +244,7 @@ export function updateTargetBar() {
   if (!e || e.dead) { wrap.classList.add('hidden'); return; }
   wrap.classList.remove('hidden');
   const card = document.getElementById('targetBarCard');
-  card.className = `arpg-panel rounded-lg px-4 py-2 border-2 ${e.rogueExile?'border-rose-500':e.isBoss?'border-orange-500':e.rarity==='rare'?'border-yellow-400':'border-blue-400'}`;
+  card.dataset.rank = e.isBoss ? 'boss' : e.rarity;
   document.getElementById('targetName').textContent = e.name;
   document.getElementById('targetMeta').textContent = `Lv.${runtime.monsterLevel} • ${Math.ceil(e.hp)}/${Math.ceil(e.maxHp)} ${ascendancyDebuffs(e)}`;
   document.getElementById('targetHpFill').style.width = `${Math.max(0, (e.hp/e.maxHp)*100)}%`;
@@ -415,7 +415,7 @@ export function updateBarsHUD() {
   updateOverrealmHUD();
   const p = runtime.player, st = getPlayerStats();
   document.getElementById('hpOrbFill').style.height = `${Math.max(0, (p.hp/p.maxHp)*100)}%`;
-  document.getElementById('hpText').textContent = String(Math.ceil(p.hp));
+  document.getElementById('hpText').textContent = `${Math.ceil(p.hp)}/${p.maxHp}`;
   const llEl = document.getElementById('lowLifeVignette');
   if (llEl) {
     const vitalPct = (st.keystones.has('ci') && p.maxEs > 0)
@@ -511,8 +511,8 @@ export function updateBarsHUD() {
       sbPrompt.innerHTML = `<div class="arpg-panel rounded-lg px-3 py-1.5 border flex items-center gap-2 text-xs shadow-xl" style="border-color:${rMeta.border}">
         <span class="font-bold" style="color:${rMeta.color}">${tMeta.icon} ${rMeta.label} ${tMeta.name}</span>
         <button data-action="open-strongbox" data-id="${nearBox.id}" class="arpg-btn rounded px-2 py-0.5 text-[11px] font-bold text-amber-200 border-amber-400/70">[E] Open</button>
-        ${canAlch ? `<button data-action="craft-strongbox" data-id="${nearBox.id}" data-orb="alchemy" class="arpg-btn rounded px-2 py-0.5 text-[11px] font-bold text-orange-300 border-orange-400/60">🟠 Alch (${state.currencies.alchemy})</button>` : ''}
-        ${canChaos ? `<button data-action="craft-strongbox" data-id="${nearBox.id}" data-orb="chaos" class="arpg-btn rounded px-2 py-0.5 text-[11px] font-bold text-yellow-300 border-yellow-400/60">🟡 Chaos (${state.currencies.chaos})</button>` : ''}
+        ${canAlch ? `<button data-action="craft-strongbox" data-id="${nearBox.id}" data-orb="alchemy" class="currency-icon coin-alchemy arpg-btn rounded px-2 py-0.5 text-[11px] font-bold text-orange-300 border-orange-400/60">Alch (${state.currencies.alchemy})</button>` : ''}
+        ${canChaos ? `<button data-action="craft-strongbox" data-id="${nearBox.id}" data-orb="chaos" class="currency-icon coin-chaos arpg-btn rounded px-2 py-0.5 text-[11px] font-bold text-yellow-300 border-yellow-400/60">Chaos (${state.currencies.chaos})</button>` : ''}
       </div>`;
       sbPrompt.classList.remove('hidden');
     } else {

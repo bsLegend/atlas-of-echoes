@@ -68,7 +68,7 @@ import {
   selectHinekoraOrb,
   showHinekoraPreviewTooltip,
 } from './modals/crafting';
-import { closeRingEquipPicker, equipItem, toggleItemLock, unequipItem } from './modals/invModal';
+import { closeRingEquipPicker, equipItem, initEquipmentDrag, toggleItemLock, unequipItem } from './modals/invModal';
 import { setCodexSlotFilter, setCodexTierFilter, showCodexUniqueTooltip } from './modals/codexModal';
 import { buyShopItem, buyVault, bulkSell, rollShopStock, sellItem, setVendorTab } from './modals/vendorModal';
 import {
@@ -151,6 +151,7 @@ function triggerTooltip(el: HTMLElement, ev: MouseEvent): void {
 export function initDelegation(): void {
   if (initialized) return;
   initAscendancyToast();
+  initEquipmentDrag();
   initialized = true;
 
   document.addEventListener('click', (e) => {

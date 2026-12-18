@@ -1,0 +1,118 @@
+import { after, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'vite';
+
+const server = await createServer({
+  configFile: false, server: { middlewareMode: true, hmr: false, ws: false }, optimizeDeps: { noDiscovery: true },
+});
+after(() => server.close());
+const canvas = { getContext: () => ({}), style: {}, addEventListener() {} };
+globalThis.document = { getElementById: () => canvas, createElement: () => canvas, addEventListener() {} };
+globalThis.window = { addEventListener() {} };
+const save = await server.ssrLoadModule('/src/state/save.ts');
+const store = await server.ssrLoadModule('/src/state/store.ts');
+const { runtime } = store;
+let raw;
+globalThis.localStorage = { getItem: () => raw, setItem: (_, value) => { raw = value; } };
+
+test('legacy migration, slot isolation and reload', () => {
+  const hero = save.createNewSave('witch');
+  hero.level = 64;
+  hero.linkAtlasPactspirits = true;
+  hero.currencies.chaos = 42;
+  hero.inventory.push(hero.equipped.weapon);
+  hero.petsOwned.nyx_breach = { stars: 3 };
+  hero.gacha.pity = 9;
+  hero.completedAtlasQuests = ['aq_t1'];
+  hero.atlasQuestProgress.aq_t1 = 1;
+  hero.maxTierUnlocked = 12;
+  raw = JSON.stringify(hero);
+  store.setState(save.loadGame());
+  assert.equal(JSON.parse(raw).slots.length, 5);
+  assert.equal(JSON.parse(raw).slots[0].data.currencies.chaos, 42);
+  store.state.unspentPts = 13;
+  runtime.autoCast = { soul_vortex: true };
+  runtime.player.rage = 30;
+  runtime.skillCds.test = 5;
+  runtime.enemies.push({});
+  save.createCharacterInSlot(3, 'ranger');
+  assert.equal(store.state.level, 1);
+  assert.equal(store.state.linkAtlasPactspirits, false);
+  assert.deepEqual(store.state.petsOwned, {});
+  assert.equal(store.state.currencies.chaos, 0);
+  assert.equal(store.state.inventory.length, 0);
+  assert.equal(store.state.atlasPoints, 0);
+  assert.deepEqual(runtime.autoCast, {});
+  assert.equal(runtime.player.rage, 0);
+  assert.deepEqual(runtime.skillCds, {});
+  assert.equal(runtime.enemies.length, 0);
+  assert.equal(save.loadGame().classId, 'ranger');
+  assert.ok(save.switchToSlot(0));
+  assert.equal(store.state.level, 64);
+  assert.equal(store.state.linkAtlasPactspirits, true);
+  assert.equal(store.state.unspentPts, 13);
+  assert.equal(store.state.atlasPoints, 2);
+  assert.equal(store.state.maxTierUnlocked, 12);
+  assert.equal(store.state.gacha.pity, 9);
+  assert.deepEqual(runtime.autoCast, { soul_vortex: true });
+  assert.ok(save.copySlot(0));
+  const copy = save.getSaveContainer().slots[1].data;
+  assert.deepEqual(copy, store.state);
+  copy.inventory.length = 0;
+  copy.petsOwned.nyx_breach.stars++;
+  copy.currencies.chaos++;
+  copy.allocatedNodes.push(42);
+  copy.atlasLoadouts[0].nodes.push('extra');
+  assert.equal(store.state.inventory.length, 1);
+  assert.equal(store.state.petsOwned.nyx_breach.stars, 3);
+  assert.equal(store.state.currencies.chaos, 42);
+  assert.deepEqual(store.state.allocatedNodes, hero.allocatedNodes);
+  assert.deepEqual(store.state.atlasLoadouts, hero.atlasLoadouts);
+});
+
+test('first creation, full slots, deleted active fallback and empty file', () => {
+  raw = null;
+  assert.equal(save.loadGame(), null);
+  save.saveGame();
+  assert.equal(raw, null);
+  save.createCharacterInSlot(0, 'druid');
+  save.createCharacterInSlot(0, 'witch');
+  assert.equal(store.state.classId, 'druid');
+  assert.equal(save.copySlot(0, 0), false);
+  for (let i = 1; i < 5; i++) assert.ok(save.copySlot(0, i));
+  assert.equal(save.copySlot(0), false);
+  assert.equal(save.switchToSlot(5), false);
+  assert.ok(save.deleteSlot(2));
+  assert.equal(save.getSaveContainer().activeSlotIndex, 0);
+  for (const i of [0, 1, 3, 4]) {
+    assert.equal(save.getSaveContainer().activeSlotIndex, i);
+    assert.ok(save.deleteSlot(i));
+  }
+  save.saveGame();
+  assert.equal(save.loadGame(), null);
+  assert.deepEqual(JSON.parse(raw).slots, Array(5).fill(null));
+});
+
+test('another tab cannot silently lose its changes', () => {
+  raw = null;
+  save.loadGame();
+  save.createCharacterInSlot(0, 'druid');
+  const other = JSON.parse(raw);
+  other.slots[0].data.currencies.gold = 888;
+  raw = JSON.stringify(other);
+  assert.equal(save.deleteSlot(0), false);
+  save.saveGame();
+  assert.equal(JSON.parse(raw).slots[0].data.currencies.gold, 888);
+});
+
+test('short containers recover an occupied slot and failed writes leave it active', () => {
+  raw = JSON.stringify({ activeSlotIndex: 4, slots: [null, { data: save.createNewSave('witch') }] });
+  store.setState(save.loadGame());
+  assert.equal(save.getSaveContainer().activeSlotIndex, 1);
+  assert.equal(JSON.parse(raw).slots.length, 5);
+  localStorage.setItem = () => { throw Error('quota'); };
+  assert.equal(save.deleteSlot(1), false);
+  save.createCharacterInSlot(0, 'ranger');
+  assert.equal(store.state.classId, 'witch');
+  assert.equal(save.getSaveContainer().slots[0], null);
+});

@@ -339,7 +339,7 @@ export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string,
     : rarity === 'magic' ? (lootTier >= 3 ? 2 : (1 + Math.floor(Math.random() * 2)))
     : Math.min(6, Math.max(tierSpec.minRareMods, 3 + Math.floor(Math.random() * 4)));
   const mods = [];
-  const clsId = (typeof state !== 'undefined' && state) ? state.classId : null;
+  const clsId = opts.classId ?? state?.classId;
   for (let m = 0; m < modTarget; m++) {
     mods.push(rollAffixForSlot(s, ilvl, [baseStat.stat, ...mods.map(x => x.stat)], lootTier, clsId));
   }

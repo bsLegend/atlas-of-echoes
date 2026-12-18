@@ -288,7 +288,6 @@ export function initInput() {
   document.getElementById('volSlider').oninput = e => { audio.setVolume(parseInt((e.target as HTMLInputElement).value,10)/100); savePrefs(); };
   document.getElementById('btnTabMap').onclick = () => { runtime.tabMap=!runtime.tabMap; document.getElementById('minimapBox').classList.toggle('hidden', runtime.tabMap); };
   document.getElementById('btnPortal').onclick = usePortal;
-  document.getElementById('btnClassSwitch').onclick = () => openModal('class');
   document.getElementById('btnMagnet').onclick = () => { state.magnet = state.magnet===false ? true : false; updateHUD(); saveGame(); };
   document.getElementById('btnLootFilter').onclick = () => {
     const next = LOOT_FILTER_ORDER[(LOOT_FILTER_ORDER.indexOf(state.lootFilter || 'all') + 1) % LOOT_FILTER_ORDER.length];

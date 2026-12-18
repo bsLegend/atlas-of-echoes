@@ -6,7 +6,8 @@ import { showLootBanner, toggleHudDrawer } from '../hud';
 
 import { discardAtlasChanges, hasUnsavedAtlasChanges, openAtlasModal } from './atlasModal';
 
-import { renderClassModal } from './classModal';
+import { renderCharSelectModal } from './charSelectModal';
+import { needsFirstCharacter, renderClassModal } from './classModal';
 
 import { renderCodexModal } from './codexModal';
 
@@ -56,6 +57,7 @@ export function openModal(id) {
   document.getElementById('modalBackdrop').classList.add('flex');
   document.querySelectorAll('.modal-box').forEach(b => b.classList.add('hidden'));
   document.getElementById('modal-'+id).classList.remove('hidden');
+  if (id === 'characters') renderCharSelectModal();
   if (id === 'class') renderClassModal();
   if (id === 'map') renderMapModal();
   if (id === 'skills') renderSkillsModal();
@@ -75,6 +77,7 @@ export function openModal(id) {
 }
 
 export function closeModal() {
+  if (runtime.modalOpen === 'class' && needsFirstCharacter()) return;
   if (runtime.modalOpen === 'atlas') {
     const hadUnsaved = hasUnsavedAtlasChanges();
     discardAtlasChanges(true);

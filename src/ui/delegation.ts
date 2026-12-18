@@ -19,6 +19,7 @@ import {
   toggleOutlawSequenceIndex,
   toggleOutlawTokenBoost,
 } from './modals/outlawModal';
+import { handleSlotAction } from './modals/charSelectModal';
 import { selectClass } from './modals/classModal';
 import { craftMap, launchSelectedMap, renderMapModal } from './modals/mapModal';
 import {
@@ -194,6 +195,7 @@ export function initDelegation(): void {
       case 'open-modal': openModal(arg); break;
       case 'close-modal': closeModal(); break;
       case 'toggle-hud-drawer': toggleHudDrawer(arg); break;
+      case 'character-slot': handleSlotAction(arg, idx); break;
       case 'select-class': selectClass(id); break;
       case 'craft-map': craftMap(arg); break;
       case 'launch-map': launchSelectedMap(); break;

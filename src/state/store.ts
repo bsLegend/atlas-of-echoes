@@ -15,7 +15,7 @@ export function createDefaultDummyDps() {
   return { dmg:0, timer:0, display:0, display5s:0, hits:[], elapsed:0, activeTime:0, idleTimer:99, visible:false, cocCount:0 };
 }
 
-export const runtime: RuntimeState = {
+const createRuntime = (): RuntimeState => ({
   mode: 'hideout',
   biome: BIOMES[0],
   mapSeed: 0,
@@ -104,7 +104,20 @@ export const runtime: RuntimeState = {
   outlawVaultState: null,
   outlawHotStreak: null,
   outlawTargetItemUid: null
-};
+});
+
+export const runtime = createRuntime();
+
+export function resetCharacterRuntime() {
+  const { cam, minimapZoom } = runtime;
+  // Preserve the shared object identity while removing dynamically added fields.
+  for (const key of Object.keys(runtime)) delete runtime[key];
+  Object.assign(runtime, createRuntime());
+  runtime.cam.zoom = cam.zoom;
+  runtime.cam.targetZoom = cam.targetZoom;
+  runtime.minimapZoom = minimapZoom;
+  runtime._dropFeedDirty = true;
+}
 
 export function createDefaultLeagueStats() {
   return {

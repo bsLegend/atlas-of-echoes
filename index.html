@@ -130,7 +130,7 @@
           <button data-action="open-modal" data-arg="inv" class="arpg-btn rounded py-1 text-emerald-300 font-semibold">🎒 Gear & Craft [I]</button>
           <button data-action="open-modal" data-arg="skills" class="arpg-btn rounded py-1 text-cyan-300 font-semibold">⚡ Skills [K]</button>
           <button data-action="open-modal" data-arg="tree" class="arpg-btn rounded py-1 text-purple-300 font-semibold">🌳 Passives [P]</button>
-          <button id="btnClassSwitch" class="arpg-btn rounded py-1 text-slate-200 font-semibold">⚔️ Switch Hero</button>
+          <button id="btnClassSwitch" data-action="open-modal" data-arg="characters" class="arpg-btn rounded py-1 text-slate-200 font-semibold">⚔️ Change Char</button>
           <button data-action="open-modal" data-arg="stats" class="col-span-2 arpg-btn rounded py-1 text-amber-200 font-semibold">📊 Full Character Stats [C]</button>
         </div>
       </div>
@@ -266,6 +266,14 @@
 
   <!-- MODAL BACKDROP -->
   <div id="modalBackdrop" class="fixed inset-0 z-40 bg-black/70 backdrop-blur-[2px] hidden items-center justify-center p-3">
+    <div id="modal-characters" class="modal-box hidden arpg-panel rounded-xl p-5" role="dialog" aria-labelledby="charactersTitle">
+      <div class="flex justify-between items-center mb-3">
+        <h2 id="charactersTitle" class="font-arpg text-2xl font-bold text-amber-300">Character Saves</h2>
+        <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs text-slate-300">Close</button>
+      </div>
+      <div id="characterSlots"></div>
+    </div>
+
     <!-- CLASS SELECTION MODAL -->
     <div id="modal-class" class="modal-box hidden arpg-panel rounded-xl max-w-4xl w-full p-5 max-h-[90vh] overflow-y-auto">
       <div class="flex justify-between items-center mb-3">

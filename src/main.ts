@@ -10,15 +10,17 @@ import { Engine3D } from './render/engine3d';
 
 import { render } from './render/renderer';
 
-import { applyPrefs, createNewSave, loadGame, loadPrefs } from './state/save';
+import { applyPrefs, createNewSave, loadGame, loadPrefs, saveCurrentSlot } from './state/save';
 
 import { runtime, setState, state } from './state/store';
 
-import { updateHUD } from './ui/hud';
+import { showLootBanner } from './ui/hud';
+import { on } from './events';
 
 import { pullActive } from './ui/pullAnimation';
 
-import { openModal } from './ui/modals/modalManager';
+import { needsFirstCharacter, startCharacterCreation } from './ui/modals/classModal';
+import { closeModal } from './ui/modals/modalManager';
 
 import { rollShopStock } from './ui/modals/vendorModal';
 
@@ -55,6 +57,14 @@ export function gameLoop(now) {
 }
 
 
+function showCharacter() {
+  closeModal();
+  document.getElementById('minimapBox').classList.remove('hidden');
+  if (!state.shopStock?.length) rollShopStock(false);
+  enterHideout();
+  if (needsFirstCharacter()) startCharacterCreation(0);
+}
+
 export function boot() {
   initDelegation();
   initInput();
@@ -64,21 +74,12 @@ export function boot() {
   Engine3D.init();
   resizeCanvas();
   applyPrefs(loadPrefs());
-  const saved = loadGame();
-  if (saved) {
-    setState(saved);
-    runtime.autoCast = { ...(state.autoCast || {}) };
-    if (!state.shopStock || !state.shopStock.length) rollShopStock(false);
-    enterHideout();
-    updateHUD();
-  } else {
-    setState(createNewSave('berserker'));
-    runtime.autoCast = {};
-    rollShopStock(false);
-    enterHideout();
-    updateHUD();
-    openModal('class');
-  }
+  on<string>('save-message', message => showLootBanner(message, 'text-red-300'));
+  on('character-loaded', showCharacter);
+  window.addEventListener('pagehide', saveCurrentSlot);
+  setState(loadGame() ?? createNewSave('berserker'));
+  runtime.autoCast = { ...state.autoCast };
+  showCharacter();
   requestAnimationFrame(gameLoop);
 }
 

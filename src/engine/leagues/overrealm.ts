@@ -1,7 +1,7 @@
 import type { Enemy, OverrealmRun } from '../../types';
 import { OVERREALM_BIOME } from '../../data/biomes';
 import { TILE_SIZE } from '../../data/constants';
-import { OVERREALM_DISTURBANCES, OVERREALM_DOSSIER, OVERREALM_FLOORS, OVERREALM_SHADOWS } from '../../data/leagues';
+import { OVERREALM_DAMAGE_MULT, OVERREALM_DISTURBANCES, OVERREALM_DOSSIER, OVERREALM_FLOORS, OVERREALM_PACK_SIZE, OVERREALM_SHADOWS } from '../../data/leagues';
 import { audio } from '../../render/audio';
 import { Engine3D } from '../../render/engine3d';
 import { saveGame } from '../../state/save';
@@ -15,8 +15,6 @@ import { rebuildSpatial } from '../spatial';
 import { spawnFloater } from '../update';
 import { getLeagueBonuses, recordLeagueQuestProgress, spawnLeagueMob } from './shared';
 
-const SIZE = 33;
-const CENTER = SIZE * TILE_SIZE / 2;
 const pick = <T>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)];
 
 function resetCombat() {
@@ -37,7 +35,7 @@ function refreshMap() {
   updateHUD();
 }
 
-function enterOverrealm() {
+function enterOverrealm(entry: { x:number, y:number }) {
   // Retain the original map by reference. Tier, modifiers and player resources
   // stay live, while encounters and their timers are suspended.
   const { biome, mapW, mapH, grid, explored, chunks, enemies, totalMapMobs, props,
@@ -45,7 +43,7 @@ function enterOverrealm() {
   runtime.savedParentMap = {
     world: { biome, mapW, mapH, grid, explored, chunks, enemies, totalMapMobs, props,
       hazards, groundLoot, portalPos, leagues, ritual, shrines, strongboxes },
-    x: player.x, y: player.y,
+    x: player.x, y: player.y, entry,
     title: document.getElementById('zoneTitle').textContent,
     sub: document.getElementById('zoneSub').textContent
   };
@@ -57,11 +55,14 @@ function enterOverrealm() {
   runtime.hazards = [];
   runtime.portalPos = null;
   runtime.biome = OVERREALM_BIOME;
-  runtime.mapW = runtime.mapH = SIZE;
+  // Keep the map's collision grid and dimensions, with independent fog and scenery.
+  runtime.chunks = new Map();
+  runtime.explored = explored.slice();
+  runtime.props = props.filter(p => p.type === 'brazier').map(p => ({ ...p, color:OVERREALM_BIOME.accent }));
   runtime.groundLoot = [];
   resetCombat();
   // Roll after clearing map effects so the activation stays visible on floor one.
-  const proc = rollLeagueDropProc('overrealm', CENTER, CENTER);
+  const proc = rollLeagueDropProc('overrealm', entry.x, entry.y);
   runtime.overrealm = {
     blessedPets:proc.pets, dropMult:proc.mult,
     floor:0, phase:'hunt', seconds:0, progress:0, target:0, advanceChance:0,
@@ -93,7 +94,23 @@ function spawnAbnormality(x: number, y: number, rarity: string, role: Enemy['ove
   const life = OVERREALM_FLOORS[runtime.overrealm.floor - 1].life * (role === 'keeper' ? 1.5 : 1);
   mob.hp = mob.maxHp *= life;
   mob.es = mob.maxEs *= life;
+  mob.dmg *= boss ? OVERREALM_DAMAGE_MULT.boss : OVERREALM_DAMAGE_MULT.mob;
+  // Spread the first ranged volleys across the opening rush.
+  mob.atkCd += Math.random() * 1.2;
   return mob;
+}
+
+// Doors are at room centers. Follow open ground out from the door so each
+// pack starts in aggro range and can approach without crossing a wall.
+function spawnPoint(angle: number, radius: number) {
+  const { x, y } = runtime.savedParentMap.entry;
+  const dx = Math.cos(angle), dy = Math.sin(angle);
+  let distance = 0;
+  for (let d = TILE_SIZE / 2; d <= radius; d += TILE_SIZE / 2) {
+    if (!isWalkable(x + dx*d, y + dy*d)) break;
+    distance = d;
+  }
+  return { x:x + dx*distance, y:y + dy*distance };
 }
 
 function startFloor(run: OverrealmRun) {
@@ -105,44 +122,28 @@ function startFloor(run: OverrealmRun) {
   run.seconds = floor.seconds + (lb.overrealmTime || 0);
   run.advanceChance = floor.advance ? floor.advance + (lb.overrealmAdvance || 0) : 0;
   run.disturbance = Math.random() * 100 < 25 + (lb.overrealmDisturbance || 0) ? pick(OVERREALM_DISTURBANCES) : null;
-  run.eventTimer = 4;
+  run.eventTimer = 2;
   recordLeagueQuestProgress('overrealm', 'overrealmMaxFloor', run.floor, 'max');
-  runtime.chunks = new Map();
-  runtime.grid = new Uint8Array(SIZE * SIZE);
-  runtime.explored = new Uint8Array(SIZE * SIZE);
+  run.phase = 'hunt';
   runtime.enemies = [];
-  runtime.props = [];
   runtime.leagues.overrealm = [];
-  runtime.player.x = runtime.player.y = CENTER;
-
-  // Four connected wings. Keep a wide route back to the central boss arena.
-  const mid = Math.floor(SIZE / 2);
-  const carve = (cx: number, cy: number, radius: number) => {
-    for (let y = cy - radius; y <= cy + radius; y++) {
-      for (let x = cx - radius; x <= cx + radius; x++) runtime.grid[y * SIZE + x] = 1;
-    }
-  };
-  carve(mid, mid, 5);
+  const entry = runtime.savedParentMap.entry;
+  runtime.player.x = entry.x;
+  runtime.player.y = entry.y;
   const dossier = state.leagueStats.overrealmContained;
-  const first = Math.floor(Math.random() * 4);
-  for (let wing = 0; wing < 4; wing++) {
-    const angle = (first + wing) * Math.PI / 2;
-    const dx = Math.round(Math.cos(angle)), dy = Math.round(Math.sin(angle));
-    const distance = 8 + Math.floor(Math.random() * 3);
-    const offset = Math.floor(Math.random() * 7) - 3;
-    for (let i = 4; i <= distance; i++) carve(mid + dx*i, mid + dy*i, 2);
-    const cx = mid + dx*distance - dy*offset, cy = mid + dy*distance + dx*offset;
-    carve(cx, cy, 4);
-    const x = (cx + 0.5) * TILE_SIZE, y = (cy + 0.5) * TILE_SIZE;
-    const carrier = wing === 0 || (wing === 2 && dossier >= OVERREALM_DOSSIER.carrier.at);
-    for (let i = 0; i < 12; i++) {
-      const a = i * Math.PI / 6, r = 80 + Math.random() * 110;
-      spawnAbnormality(x + Math.cos(a)*r, y + Math.sin(a)*r, i < 2 ? 'rare' : i < 5 ? 'magic' : 'normal',
+  const first = Math.random() * Math.PI * 2;
+  for (let pack = 0; pack < 4; pack++) {
+    const angle = first + pack * Math.PI / 2;
+    const carrier = pack === 0 || (pack === 2 && dossier >= OVERREALM_DOSSIER.carrier.at);
+    for (let i = 0; i < OVERREALM_PACK_SIZE; i++) {
+      const spread = ((i + Math.random()) / OVERREALM_PACK_SIZE - 0.5) * Math.PI / 2;
+      const { x, y } = spawnPoint(angle + spread, 192 + Math.random() * 384);
+      spawnAbnormality(x, y, i < 2 ? 'rare' : i < 5 ? 'magic' : 'normal',
         i === 0 && carrier ? 'carrier' : 'pack');
     }
-    if (wing === 1 && dossier >= OVERREALM_DOSSIER.clock.at) runtime.leagues.overrealm.push({ x, y, kind:'clock' });
-    if (wing === 3 && dossier >= OVERREALM_DOSSIER.hunter.at && Math.random() < 0.15) spawnAbnormality(x, y, 'rare', 'hunter');
-    runtime.props.push({ type:'brazier', x:x+dx*200, y:y+dy*200, seed:wing+31, color:'#a5b4fc' });
+    const { x, y } = spawnPoint(angle, 448);
+    if (pack === 1 && dossier >= OVERREALM_DOSSIER.clock.at) runtime.leagues.overrealm.push({ x, y, kind:'clock' });
+    if (pack === 3 && dossier >= OVERREALM_DOSSIER.hunter.at && Math.random() < 0.15) spawnAbnormality(x, y, 'rare', 'hunter');
   }
   runtime.totalMapMobs = runtime.enemies.length;
   const startingShadows = run.floor === 1 ? lb.overrealmStartShadows : Number(run.floor >= 3);
@@ -171,18 +172,25 @@ function reward(run: OverrealmRun, rolls: number, rarity: number) {
   }
 }
 
+function openPortal(run: OverrealmRun) {
+  const kind = run.phase === 'hunt' && run.progress >= run.target ? 'deeper' : 'exit';
+  run.phase = 'cleared';
+  const { x, y } = runtime.player;
+  runtime.leagues.overrealm = [{ x, y, kind }];
+  // Cancel pending attacks without replacing an effects array being iterated.
+  for (const effect of runtime.effects) {
+    if (effect.type === 'telegraph') effect.type = 'nova';
+  }
+  runtime.enemyProjs = [];
+  audio.playRitualBell();
+}
+
 export function onOverrealmKill(e: Enemy) {
   const run = runtime.overrealm;
-  if (!run || !e.overrealmRole) return;
+  if (!run || run.phase === 'cleared' || !e.overrealmRole) return;
   recordLeagueQuestProgress('overrealm', 'overrealmKills');
   if (e.overrealmRole === 'keeper') {
-    run.phase = 'cleared';
-    // A player effect can kill the boss while update() is iterating this array.
-    for (const effect of runtime.effects) {
-      if (effect.type === 'telegraph') effect.type = 'nova';
-    }
-    runtime.enemyProjs = [];
-    runtime.leagues.overrealm = [{ x:e.x, y:e.y, kind:'exit' }];
+    openPortal(run);
     recordLeagueQuestProgress('overrealm', 'overrealmKeepers');
     reward(run, 5 + getLeagueBonuses(run.blessedPets).overrealmKeeperRolls, 2.9);
     showLootBanner('DOORKEEPER SLAIN · [F] Return with loot', 'text-amber-300');
@@ -196,20 +204,20 @@ export function onOverrealmKill(e: Enemy) {
   if (run.disturbance === 'Resurrection' && e.overrealmRole === 'pack' && Math.random() < 0.25) {
     spawnAbnormality(e.x, e.y, 'normal', 'disturbance');
   }
-  if (run.progress >= run.target) return;
-  run.progress = Math.min(run.target, run.progress + (e.rarity === 'rare' ? 4 : e.rarity === 'magic' ? 2 : 1));
-  if (run.progress < run.target) return;
+  if (run.progress < run.target) {
+    run.progress = Math.min(run.target, run.progress + (e.rarity === 'rare' ? 4 : e.rarity === 'magic' ? 2 : 1));
+    if (run.progress === run.target) rewardContainment(run);
+  }
+  if (!runtime.enemies.some(mob => !mob.dead)) openPortal(run);
+}
 
+function rewardContainment(run: OverrealmRun) {
   recordLeagueQuestProgress('overrealm', 'overrealmContained');
   const unlock = Object.values(OVERREALM_DOSSIER).find(entry => state.leagueStats.overrealmContained === entry.at);
   if (unlock) document.getElementById('zoneSub').textContent = `Dossier unlocked · ${unlock.name}`;
   const lb = getLeagueBonuses(run.blessedPets);
   if (runtime.mapTier >= 4) collectShadow(run, lb);
   reward(run, 6 + (lb.overrealmRolls || 0), 2.2);
-  const { x, y } = runtime.player;
-  const offset = [120, -120].find(dx => isWalkable(x + dx, y)) ?? 0;
-  runtime.leagues.overrealm.push({ x:x + offset, y, kind:'deeper' });
-  audio.playRitualBell();
   saveGame();
 }
 
@@ -250,7 +258,6 @@ export function exitOverrealm() {
 }
 
 function resolveDoor(run: OverrealmRun) {
-  if (run.progress < run.target) return exitOverrealm();
   if (Math.random() * 100 < run.advanceChance) {
     bankGroundLoot();
     resetCombat();
@@ -261,9 +268,11 @@ function resolveDoor(run: OverrealmRun) {
     run.eventTimer = 2;
     runtime.enemies = [];
     runtime.leagues.overrealm = [];
-    runtime.player.x = CENTER;
-    runtime.player.y = CENTER + 125;
-    spawnAbnormality(CENTER, CENTER - 125, 'rare', 'keeper');
+    const entry = runtime.savedParentMap.entry;
+    runtime.player.x = entry.x;
+    runtime.player.y = entry.y;
+    const { x, y } = spawnPoint(-Math.PI / 2, 256);
+    spawnAbnormality(x, y, 'rare', 'keeper');
     runtime.totalMapMobs = 1;
     rebuildSpatial();
     showLootBanner('THE DOORKEEPER · Dodge the seals', 'text-amber-300');
@@ -275,9 +284,9 @@ export function interactOverrealm(click?: { x:number, y:number }): boolean {
   const run = runtime.overrealm;
   const marker = runtime.leagues.overrealm?.find(m => m.kind !== 'clock');
   if (!marker || (click && Math.hypot(click.x - marker.x, click.y - marker.y) > 60)) return false;
-  if (run?.phase === 'cleared') exitOverrealm();
-  else if (run?.phase === 'hunt' && run.progress >= run.target) resolveDoor(run);
-  else if (!run && !runtime.savedParentMap && Math.hypot(runtime.player.x - marker.x, runtime.player.y - marker.y) < 130) enterOverrealm();
+  if (run?.phase === 'cleared' && marker.kind === 'exit') exitOverrealm();
+  else if (run?.phase === 'cleared' && marker.kind === 'deeper') resolveDoor(run);
+  else if (!run && !runtime.savedParentMap && Math.hypot(runtime.player.x - marker.x, runtime.player.y - marker.y) < 130) enterOverrealm(marker);
   else return false;
   return true;
 }
@@ -296,12 +305,17 @@ export function updateOverrealm(dt: number) {
       audio.playPetProc();
     }
     run.seconds = Math.max(0, run.seconds - dt);
-    if (!run.seconds) return resolveDoor(run);
+    if (!run.seconds) {
+      // Despawn survivors without awarding kills or automatically taking the door.
+      runtime.enemies = [];
+      runtime.targetEnemy = null;
+      return openPortal(run);
+    }
   }
   run.eventTimer -= dt;
   if (run.eventTimer > 0) return;
   const keeper = run.phase === 'keeper';
-  run.eventTimer = keeper ? 3 : 5;
+  run.eventTimer = keeper ? 3 : 2;
   if (!keeper && run.disturbance !== 'Fall' && run.disturbance !== 'Imprisonment') return;
   let damage = keeper ? runtime.enemies.find(e => !e.dead && e.overrealmRole === 'keeper')?.dmg : 0;
   if (!keeper) {

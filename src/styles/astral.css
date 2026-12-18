@@ -659,3 +659,26 @@ body:has(#deliriumHud:not(.hidden)) #rewardNotices { bottom: calc(var(--dock-cle
   #hideoutList { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
   #modal-hideout { padding: 12px; }
 }
+#modal-forge { --panel-height: 640px; font-size: 13px; color: #cbd5e1; }
+#forgeBody { padding: 0 6px; }
+#modal-forge small { color: var(--gold); letter-spacing: .12em; text-transform: uppercase; }
+#modal-forge p { margin: 7px 0; }
+#modal-forge .forge-banner {
+  background: radial-gradient(ellipse at bottom, #9a341252, transparent 80%), var(--midnight);
+  border-block: 1px solid var(--line); padding: 20px; margin-bottom: 12px; text-align: center;
+}
+#modal-forge h3 { font-size: 22px; color: #fde4b1; margin: 7px 0; }
+#modal-forge .forge-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,210px),1fr)); gap: 12px; margin: 14px 0; }
+#modal-forge .forge-grid button {
+  display: flex; flex-direction: column; align-items: center; gap: 9px; white-space: normal;
+  padding: 18px 10px; background: var(--glass); border: 1px solid var(--line); color: #cbd5e1;
+}
+#modal-forge .forge-grid strong { font-size: 17px; color: #fef3c7; }
+#modal-forge .forge-grid b { color: #fdba74; margin-top: auto; }
+#modal-forge .forge-grid em { font-style: normal; color: var(--cyan); }
+#modal-forge button:enabled:is(:hover,:focus-visible) { border-color: var(--cyan); }
+#modal-forge button:disabled { opacity: .7; cursor: default; }
+#modal-forge [data-arg="gate"]:disabled { border-color: var(--cyan); color: var(--cyan); opacity: 1; }
+#forgeActions { border-top: 1px solid var(--line); font-size: 12px; }
+#forgeActions .currency-icon { color: var(--gold); }
+#forgeActions button { margin-left: auto; color: var(--cyan); }

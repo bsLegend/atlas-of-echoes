@@ -60,7 +60,8 @@ export let testDropIdx = 0;
 
 
 function usePortal() {
-  if (runtime.inSimulacrum) exitSimulacrum();
+  if (runtime.forge) openModal('forge');
+  else if (runtime.inSimulacrum) exitSimulacrum();
   else if (runtime.overrealm) exitOverrealm();
   else if (runtime.inAbyssDepths) exitAbyssalDepths();
   else if (runtime.inOutlawVault) exitCentralVault();
@@ -315,6 +316,7 @@ export function initInput() {
     else if (e.code === 'KeyU') openModal('codex');
     else if (e.code === 'KeyG' && runtime.mode === 'map' && runtime.ritual && (runtime.ritual.completed > 0 || runtime.ritual.tribute > 0)) openModal('ritual');
     else if (e.code === 'KeyF') {
+      if (runtime.forge) { if (!e.repeat) openModal('forge'); return; }
       if (runtime.inSimulacrum) { if (!e.repeat) startWave(); return; }
       if (e.repeat && runtime.overrealm) return;
       if (interactOverrealm()) return;

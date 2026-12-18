@@ -15,6 +15,7 @@
   <div id="lowLifeVignette" class="low-life-vignette"></div>
 
   <div id="encounterHud" class="fixed z-30 pointer-events-none">
+    <button id="forgeHud" data-action="open-modal" data-arg="forge" class="hidden pointer-events-auto tl-panel text-xs py-2 text-amber-200"></button>
     <div id="targetBarWrap" class="hidden">
       <div id="targetBarCard">
         <div class="flex justify-between items-center text-xs mb-1">
@@ -681,15 +682,24 @@
     </div>
 
     <!-- REALM ALTAR — SUMMONABLE BOSS DOMAINS MODAL -->
+    <div id="modal-forge" class="modal-box hidden arpg-panel max-w-4xl w-full p-5 flex flex-col" role="dialog" aria-labelledby="forgeTitle">
+      <div class="flex items-center justify-between mb-3">
+        <h2 id="forgeTitle" class="font-arpg text-xl font-bold">The Great Forge</h2>
+        <button data-action="close-modal" class="arpg-btn px-3 py-1 text-xs">Close [Esc]</button>
+      </div>
+      <div id="forgeBody" class="flex-1 min-h-0 overflow-y-auto"></div>
+      <div id="forgeActions" class="flex items-center justify-between gap-2 pt-3"></div>
+    </div>
     <div id="modal-realms" class="modal-box hidden arpg-panel rounded-xl max-w-6xl w-full p-5 max-h-[90vh] overflow-y-auto border-purple-500/45">
       <div class="flex justify-between items-center mb-3 flex-wrap gap-2">
         <div>
           <h2 class="font-arpg text-xl font-bold text-purple-300">REALM ALTAR [O]</h2>
-          <p class="text-xs text-slate-400">Spend Splinters in your Hideout to enter a Boss Domain or challenge 15 waves in the Simulacrum.</p>
+          <p class="text-xs text-slate-400">Choose a Boss Domain, the Simulacrum or the Great Forge from your Hideout.</p>
         </div>
         <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs">✕ [ESC]</button>
       </div>
       <div id="realmsTierBanner" class="mb-3"></div>
+      <button data-action="open-modal" data-arg="forge" class="arpg-btn w-full py-3 mb-3 text-sm font-arpg">⚒ The Great Forge · 20 waves · Risk your War Chest</button>
       <div id="realmsGrid" class="grid grid-cols-1 lg:grid-cols-3 gap-4"></div>
     </div>
 

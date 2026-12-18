@@ -1,3 +1,4 @@
+import { forgeInlay } from './forgeFloor';
 import { sanctuaryFloor, buildStation } from './sanctuary';
 import { BIOMES, biomeTheme } from '../data/biomes';
 import { CLASSES } from '../data/classes';
@@ -479,6 +480,17 @@ export const Engine3D = {
     floor.position.set(worldW / 2, 0, worldH / 2);
     floor.receiveShadow = true;
     this.worldGroup.add(floor);
+    if (runtime.forge) {
+      const mat = this._mat('forge', () => {
+        const map = new THREE.CanvasTexture(forgeInlay());
+        map.colorSpace = THREE.SRGBColorSpace;
+        return new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false });
+      });
+      const inlay = new THREE.Mesh(floor.geometry, mat);
+      inlay.rotation.x = floor.rotation.x;
+      inlay.position.set(worldW / 2, .5, worldH / 2);
+      this.worldGroup.add(inlay);
+    }
 
     // Collect boundary wall tiles for fast InstancedMesh 3D walls
     const wallCoords = [];
@@ -865,9 +877,17 @@ export const Engine3D = {
     const heroStats = getPlayerStats();
     this._syncHero(t, heroStats);
 
+    if (runtime.forge) {
+      const map = this._matCache.forge.map;
+      if (map.image !== forgeInlay()) {
+        map.image = forgeInlay();
+        map.needsUpdate = true;
+      }
+    }
     // Update props animations
     this.propObjs.forEach(po => {
       if (po.pr.type === 'dummy') po.grp.rotation.z = po.pr.hitShake > 0 ? Math.sin(t*65)*.08 : 0;
+      if (runtime.forge && po.spin) po.spin.visible = po.pr.seed < runtime.forge.gates;
       if (po.spin) po.spin.rotation.y = t * 1.8;
       if (po.spin2) po.spin2.rotation.z = -t * 2.4;
       if (po.pr.type === 'shrine' && po.crystal) po.crystal.visible = !po.pr.used;

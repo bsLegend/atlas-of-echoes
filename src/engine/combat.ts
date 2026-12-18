@@ -1,3 +1,4 @@
+import { settleForge } from './leagues/forge';
 import { deliriousPct, deliriumMitigation, onDeliriumEnemyKilled, reviveInSimulacrum } from './leagues/delirium';
 import { linkedMedium } from '../state/mediums';
 import { MAX_PLAYER_LEVEL } from '../data/constants';
@@ -1640,9 +1641,12 @@ export function killEnemy(e) {
     const xpMult = calcPoeXpMultiplier(state.level, effMlvl);
     const rarMult = e.rogueExile ? 4.5 * 2.5 : e.isBoss ? 22 : e.isLeagueBoss ? 12 : e.rarity === 'rare' ? 4.5 : e.rarity === 'magic' ? 2.2 : 1.0;
     let rawXp = getMonsterBaseXp(effMlvl) * rarMult;
+    if (runtime.forge) rawXp *= 1 + .25 * (runtime.forge.heat - 1);
     if (e.isAbyss) rawXp *= (1 + (lb.abyssXp || 0) + (e.isLeagueBoss && lb.abyssApex ? 1.5 : 0));
     gainXp(Math.max(1, Math.round(rawXp * xpMult * (1 + (pb.xpBonus || 0)))));
   }
+
+  if (runtime.forge) return; // Wave rewards replace ordinary kill drops.
 
   // Nerfed (~1/5th) Loot Rolls + IIQ/IIR + Mechanic-Scoped 2x/3x Pactspirit Drop Multiplier
   let extraIiq = lb.atlasIiq || 0, extraIir = lb.atlasIir || 0;
@@ -1893,7 +1897,8 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
         total5s, hp5s, es5s, mp5s, byType,
         hitCount5s: winEvents.length,
         events: winEvents.slice(-12).reverse().map(ev => ({ ...ev, ago: Math.max(0, now - ev.t) })),
-        zone: wasInDepths ? 'Abyssal Depths' : wasInBossRealm ? bossRealmName : (runtime.biome?.name || 'Atlas Map'),
+        zone: runtime.forge ? `Forge wave ${runtime.forge.wave} · Chest ${runtime.forge.protected ? 'banked' : 'lost'} · ${runtime.forge.gold} gold kept`
+          : wasInDepths ? 'Abyssal Depths' : wasInBossRealm ? bossRealmName : (runtime.biome?.name || 'Atlas Map'),
         mapTier: runtime.mapTier || 1,
         monsterLevel: runtime.monsterLevel || state.level,
         inAbyssDepths: wasInDepths,
@@ -1906,7 +1911,8 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
       };
     }
     if (reviveInSimulacrum()) return;
-    if (runtime.inSimulacrum) {
+    if (runtime.forge) settleForge('death');
+    else if (runtime.inSimulacrum) {
       showLootBanner('Simulacrum failed · No portals remaining','text-red-400');
     } else if (runtime.inAbyssDepths && runtime.savedParentMap && runtime.depthsState) {
       const parentAb = runtime.savedParentMap.leagues?.abysses?.find(a => a.id === runtime.depthsState.abyssId);

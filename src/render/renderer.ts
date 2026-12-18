@@ -19,6 +19,7 @@ import { passesLootFilter } from '../engine/loot';
 
 import { canvas, ctx, worldToScreen } from './canvas';
 
+import { forgeInlay } from './forgeFloor';
 import { getOrBakeChunk } from './chunks';
 
 import { Engine3D } from './engine3d';
@@ -463,6 +464,8 @@ export function render() {
   const cMaxY = Math.min(Math.ceil(runtime.mapH / CHUNK_TILES)-1, Math.floor((runtime.cam.y + vh) / CHUNK_PX));
   for (let cy=cMinY; cy<=cMaxY; cy++) for (let cx=cMinX; cx<=cMaxX; cx++) ctx.drawImage(getOrBakeChunk(cx, cy), cx*CHUNK_PX, cy*CHUNK_PX);
 
+  if (runtime.forge) ctx.drawImage(forgeInlay(), 0, 0);
+
   // 2) Textured Fissured Burning / Chilled Ground Hazards
   runtime.hazards.forEach((hz, idx) => {
     if (hz.x < runtime.cam.x-hz.r || hz.x > runtime.cam.x+vw+hz.r || hz.y < runtime.cam.y-hz.r || hz.y > runtime.cam.y+vh+hz.r) return;
@@ -895,6 +898,7 @@ export function render() {
       const bob = pr.used ? 0 : Math.sin(t*3.2)*3;
       ctx.drawImage(sp, pr.x-sp.width/2, pr.y-sp.height/2 + bob);
     } else if (pr.type === 'brazier') {
+      if (runtime.forge && pr.seed >= runtime.forge.gates) return;
       const col = pr.color || '#f59e0b';
       const flicker = 0.88 + Math.sin(t*11 + pr.seed)*0.12;
       ctx.save(); ctx.globalCompositeOperation = 'lighter';

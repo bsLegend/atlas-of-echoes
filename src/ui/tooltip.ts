@@ -1,3 +1,5 @@
+import { linkedMedium } from '../state/mediums';
+import { ACTIVATION_MEDIUMS } from '../data/supports';
 import { CURRENCIES } from '../data/currencies';
 
 import { STRONGBOX_RARITY_META, STRONGBOX_TYPES } from '../data/mapEvents';
@@ -405,9 +407,10 @@ export function computeSkillMetrics(skillId, customSupps = null) {
   const castParams = computeSkillCastParams(skillId, st, rawSupps, skLvl);
   const supps = castParams.supps;
   const manaCost = castParams.manaCost;
-  const effectiveCd = castParams.effectiveCd;
+  const medium = linkedMedium(skillId);
+  const effectiveCd = Math.max(castParams.effectiveCd, castParams.windCooldown, medium?.triggerInterval || 0);
 
-  const bd = computeSkillDamageBreakdown(skillId, st, supps, skLvl, { forTooltip: true });
+  const bd = computeSkillDamageBreakdown(skillId, st, supps, skLvl, { forTooltip: true, dmgScale: 1 + (medium?.stillMoreDmg || 0) / 100 });
   const baseDmg = bd.totalDmg;
   const effectiveElem = bd.dominantElem;
 
@@ -530,7 +533,7 @@ export function computeSkillMetrics(skillId, customSupps = null) {
   if ((bd.dmgMap.chaos || 0) > 0 || (bd.dmgMap.fire || 0) > 0 || supps.includes('poison')) combos.push('☠️ Chaos/Fire hits on Poisoned foes trigger Plague Burst');
 
   return {
-    sk, supps, rawLvl, skLvl, bonusLvl: st.skillLvl, manaCost, effectiveCd, castsPerSec: hitsPerSec,
+    sk, medium, supps, rawLvl, skLvl, bonusLvl: st.skillLvl, manaCost, effectiveCd, castsPerSec: hitsPerSec,
     dmgMin, dmgMax, avgHit, critChance, critMulti, projCount, aoeRadius, effectiveElem,
     dmgMap: bd.dmgMap, shares: bd.shares, appliedConversions: bd.appliedConversions, brutalityBlocked: bd.brutalityBlocked,
     hasCoC, cocSpell, cocIcdMs, cocProcsPerSec, cocSpellAvgHit, cocEstDps, singleDps, totalDps, combos
@@ -599,6 +602,7 @@ export function showSkillTooltip(e, sid) {
         ${(sk.type==='proj' || sk.type==='ethereal_knives' || sk.type==='tornado_shot' || sk.type==='ball_lightning' || sk.type==='freezing_pulse' || sk.type==='frostbolt' || sk.type==='winter_orb' || sk.type==='dash_blink_arrow') ? `<div class="flex justify-between"><span class="text-slate-400">Projectiles:</span><span class="text-emerald-300">${m.projCount}</span></div>` : ''}
         ${m.aoeRadius>0 ? `<div class="flex justify-between"><span class="text-slate-400">AoE Radius:</span><span class="text-amber-300">${m.aoeRadius}px</span></div>` : ''}
       </div>
+      ${m.medium ? `<div class="text-cyan-200">[T${m.medium.tier}] ${ACTIVATION_MEDIUMS[m.medium.mediumId].name} · Trigger estimate${m.medium.mediumId === 'still_attack' ? ' while stationary' : ' · Manual damage −80%'}${m.medium.mediumId === 'rhythm' ? ' · Excludes movement bonus' : ''}</div>` : ''}
       ${breakdownHtml}
       ${suppLines ? `<div class="poe-divider"></div><div class="text-[10px] uppercase text-cyan-300 font-semibold">Linked Supports (${m.supps.length}/${getSkillSockets(sid)})</div><div class="space-y-0.5">${suppLines}</div>` : ''}
       ${m.hasCoC ? `<div class="p-1.5 rounded bg-rose-950/45 border border-rose-500/50 text-[10.5px] space-y-0.5">
@@ -609,7 +613,6 @@ export function showSkillTooltip(e, sid) {
       <div class="text-[10px] text-slate-300">${sk.desc}</div>
       ${isMovement ? `<div class="text-[9.5px] text-cyan-300/90">⏱ Shares Movement Global Cooldown with other Movement skills</div>` : ''}
       ${m.combos.length ? `<div class="text-[10px] text-amber-200/90 space-y-0.5">${m.combos.slice(0,2).map(c=>`<div>${c}</div>`).join('')}</div>` : ''}
-      <div class="text-[9.5px] text-center text-cyan-300/80 pt-0.5">Right-click hotbar slot to toggle Auto-Cast</div>
     </div>
   </div>`;
   box.classList.remove('hidden');

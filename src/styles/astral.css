@@ -13,6 +13,12 @@
   overflow: auto;
   overscroll-behavior: contain;
 }
+#modal-skills .medium-list {
+  max-height: 144px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#modal-skills .medium-list button { display: block; width: 100%; white-space: normal; }
 #modal-characters, #modal-class { --panel-height: 610px; }
 #modal-death, #modal-outlaw_bounty { --panel-height: 480px; }
 #modal-ascendancy, #modal-map, #modal-ritual, #modal-expedition { --panel-height: 696px; }

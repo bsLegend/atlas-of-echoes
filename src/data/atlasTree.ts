@@ -661,6 +661,20 @@ export function buildAtlasTree() {
     wheels.push({ id: cl.id, cx: cl.cx, cy: cl.cy, r: wheelR, league: cl.league, color: meta.color, icon: meta.icon, name: cl.name, isSpawn: cl.isSpawn, arcs });
   });
 
+  let previous = 'c_ex_ek2_not';
+  ['Ancient Mechanisms', 'Excavated Relics', 'Kalguuran Resonance'].forEach((name, i) => {
+    const pct = i === 2 ? 14 : 8;
+    const id = 'c_ex_ek2_medium_' + i;
+    addNode({
+      id, name, x: -1244 - i * 52, y: -670, clusterId:'c_ex_ek2', league:'expedition',
+      type: i === 2 ? 'notable' : 'minor', color: ATLAS_LEAGUE_META.expedition.color,
+      desc: 'Expedition encounters in your Maps have +' + pct + '% increased chance to drop Activation Mediums.',
+      mod: { activationMediumDropMod: pct / 100 }
+    });
+    linkNodes(previous, id);
+    previous = id;
+  });
+
   return { nodes, nodeMap, wheels, wheelEdges };
 }
 

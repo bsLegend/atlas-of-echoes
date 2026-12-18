@@ -1,3 +1,4 @@
+import { updateActivationMediums } from './activationMediums';
 import { TILE_SIZE } from '../data/constants';
 
 import { CURRENCIES } from '../data/currencies';
@@ -408,9 +409,6 @@ export function update(dt) {
     if (runtime.keys['KeyR'] && state.hotbar[4]) castSkill(state.hotbar[4], runtime.mouse.wx, runtime.mouse.wy);
     if (runtime.keys['Space'] && state.hotbar[5]) castSkill(state.hotbar[5], runtime.mouse.wx, runtime.mouse.wy);
   }
-  if (runtime.mode === 'map') {
-    state.hotbar.forEach(sid => { if (sid && runtime.autoCast[sid]) castSkill(sid, runtime.mouse.wx, runtime.mouse.wy, false, null, 1, { fromAuto: true }); });
-  }
 
   // Fog of War
   const ptx = Math.floor(p.x/TILE_SIZE), pty = Math.floor(p.y/TILE_SIZE);
@@ -454,6 +452,7 @@ export function update(dt) {
   }
 
   rebuildSpatial();
+  updateActivationMediums(dt);
 
   if (p.rfActive) {
     p.rfTick = (p.rfTick || 0) - dt;

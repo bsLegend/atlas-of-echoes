@@ -169,6 +169,23 @@ export interface EnemyAilmentState {
   lastY?: number;
 }
 
+export type ActivationMediumId = 'rhythm' | 'still_attack' | 'wind_rhythm';
+export type ActivationMediumTier = 1 | 2 | 3;
+
+export interface ActivationMediumInstance {
+  uid: string;
+  mediumId: ActivationMediumId;
+  tier: ActivationMediumTier;
+  triggerInterval?: number;
+  moveDmgPerStep?: number;
+  moveDmgCap?: number;
+  stillMoreDmg?: number;
+  stillDmgReduction?: number;
+  stillAtkSpeed?: number;
+  baseCooldown?: number;
+  castSpeedToCdr?: number;
+}
+
 export interface SkillDef {
   isAttack?: boolean;
   ailmentStats?: StatsMap;
@@ -728,7 +745,8 @@ export interface SaveState {
   shopStock: any[];
   lootFilter: string;
   magnet: boolean;
-  autoCast: Record<string, boolean>;
+  ownedActivationMediums: ActivationMediumInstance[];
+  activationMediumUid: Record<string, string>;
   [key: string]: any;
 }
 
@@ -795,7 +813,7 @@ export interface RuntimeState {
   skillChargeUseLock?: Record<string, number>;
   movementGlobalCooldown: number;
   movementGlobalCooldownMax: number;
-  autoCast: Record<string, boolean>;
+  resoluteReduction: number;
   modalOpen: string | null;
   tabMap: boolean;
   tabMapOffset: { x: number; y: number };

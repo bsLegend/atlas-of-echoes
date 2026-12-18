@@ -1,4 +1,4 @@
-import type { SkillDef, SkillTag, SupportDef } from '../types';
+import type { ActivationMediumInstance, ActivationMediumId, ActivationMediumTier, SkillDef, SkillTag, SupportDef } from '../types';
 
 export const ALL_SKILL_TAGS: readonly SkillTag[] = [
   'AoE', 'Projectile', 'Melee', 'Bow', 'Strike', 'Slam',
@@ -642,4 +642,36 @@ export function getCompatibleSupports(skill: SkillDef | null | undefined): Suppo
     out.push(gem);
   });
   return out;
+}
+
+// Separate from SUPPORT_GEMS, whose IDs are freely selectable in ordinary sockets.
+// Ranges use inclusive integer units. Intervals use tenths and conversion uses percent.
+const medium = { category: 'activation_medium', dropOnly: true, manaMultiplier: 1.0 } as const;
+type Rolls = Partial<Record<Exclude<keyof ActivationMediumInstance, 'uid'|'mediumId'|'tier'>, readonly [number, number]>>;
+export const ACTIVATION_MEDIUMS = {
+  rhythm: { ...medium, name: 'Rhythm', range: 480, tiers: {
+    3: { triggerInterval:[11,15], moveDmgPerStep:[2,2], moveDmgCap:[10,12] },
+    2: { triggerInterval:[6,10], moveDmgPerStep:[2,2], moveDmgCap:[14,16] },
+    1: { triggerInterval:[3,5], moveDmgPerStep:[3,3], moveDmgCap:[18,21] }
+  }},
+  still_attack: { ...medium, name: 'Still Attack', range: 600, tiers: {
+    3: { stillMoreDmg:[8,12], stillDmgReduction:[4,6], stillAtkSpeed:[5,5] },
+    2: { stillMoreDmg:[14,18], stillDmgReduction:[7,9], stillAtkSpeed:[10,10] },
+    1: { stillMoreDmg:[20,26], stillDmgReduction:[10,12], stillAtkSpeed:[15,15] }
+  }},
+  wind_rhythm: { ...medium, name: 'Wind Rhythm', range: 600, tiers: {
+    3: { baseCooldown:[8,8], castSpeedToCdr:[40,50] },
+    2: { baseCooldown:[7,7], castSpeedToCdr:[60,70] },
+    1: { baseCooldown:[6,6], castSpeedToCdr:[80,85] }
+  }}
+} satisfies Record<ActivationMediumId, typeof medium & {name:string; range:number; tiers:Record<ActivationMediumTier, Rolls>}>;
+
+export function mediumUnits(key: string) {
+  return key === 'castSpeedToCdr' ? 100 : key === 'triggerInterval' || key === 'baseCooldown' ? 10 : 1;
+}
+
+export function acceptsMedium(sk: SkillDef, id: ActivationMediumId) {
+  if (!sk || !(sk.dmg > 0) || sk.tags?.some(t => t === 'Aura' || t === 'Channelling')) return false;
+  if (id === 'rhythm') return !sk.tags?.includes('Movement') && !sk.type.startsWith('dash_');
+  return id === 'still_attack' ? sk.kind === 'attack' : id === 'wind_rhythm' && sk.kind === 'spell';
 }

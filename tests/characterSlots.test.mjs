@@ -31,7 +31,8 @@ test('legacy migration, slot isolation and reload', () => {
   assert.equal(JSON.parse(raw).slots.length, 5);
   assert.equal(JSON.parse(raw).slots[0].data.currencies.chaos, 42);
   store.state.unspentPts = 13;
-  runtime.autoCast = { soul_vortex: true };
+  store.state.ownedActivationMediums.push({ uid:'gem', mediumId:'wind_rhythm', tier:1, baseCooldown:0.6, castSpeedToCdr:0.82 });
+  store.state.activationMediumUid.soul_vortex = 'gem';
   runtime.player.rage = 30;
   runtime.skillCds.test = 5;
   runtime.enemies.push({});
@@ -42,7 +43,7 @@ test('legacy migration, slot isolation and reload', () => {
   assert.equal(store.state.currencies.chaos, 0);
   assert.equal(store.state.inventory.length, 0);
   assert.equal(store.state.atlasPoints, 0);
-  assert.deepEqual(runtime.autoCast, {});
+  assert.deepEqual(store.state.ownedActivationMediums, []);
   assert.equal(runtime.player.rage, 0);
   assert.deepEqual(runtime.skillCds, {});
   assert.equal(runtime.enemies.length, 0);
@@ -54,7 +55,7 @@ test('legacy migration, slot isolation and reload', () => {
   assert.equal(store.state.atlasPoints, 2);
   assert.equal(store.state.maxTierUnlocked, 12);
   assert.equal(store.state.gacha.pity, 9);
-  assert.deepEqual(runtime.autoCast, { soul_vortex: true });
+  assert.equal(store.state.activationMediumUid.soul_vortex, 'gem');
   assert.ok(save.copySlot(0));
   const copy = save.getSaveContainer().slots[1].data;
   assert.deepEqual(copy, store.state);

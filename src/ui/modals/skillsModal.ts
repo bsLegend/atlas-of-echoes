@@ -1,3 +1,6 @@
+import type { ActivationMediumInstance } from '../../types';
+import { ACTIVATION_MEDIUMS, acceptsMedium } from '../../data/supports';
+import { socketMedium } from '../../state/mediums';
 import { CURRENCIES } from '../../data/currencies';
 
 import { AURAS, COC_SPELLS, HOTBAR_LABELS, SKILLS } from '../../data/skills';
@@ -394,18 +397,40 @@ export function pickGemOption(
   else if (kind === 'coc' && opts.sid) setCoCSpell(opts.sid, val);
 }
 
-export function toggleAutoCast(sid) {
-  if (!sid) return false;
-  runtime.autoCast[sid] = !runtime.autoCast[sid];
-  if (state) {
-    if (!state.autoCast || typeof state.autoCast !== 'object') state.autoCast = {};
-    if (runtime.autoCast[sid]) state.autoCast[sid] = true;
-    else delete state.autoCast[sid];
-  }
-  updateHUD();
-  if (runtime.modalOpen === 'skills') renderSkillsModal();
+export function selectMedium(sid: string, index: number) {
+  const uid = index === -1 ? null : state.ownedActivationMediums[index]?.uid;
+  const selected = index === -1
+    ? state.ownedActivationMediums.findIndex(g => g.uid === state.activationMediumUid[sid])
+    : index;
+  if (uid === undefined || !socketMedium(sid, uid)) return;
   saveGame();
-  return !!runtime.autoCast[sid];
+  renderSkillsModal();
+  document.querySelectorAll<HTMLButtonElement>('.medium-list button')[selected]?.focus();
+  updateHUD();
+}
+
+function mediumStats(g: ActivationMediumInstance) {
+  if (g.mediumId === 'rhythm') return `Every ${g.triggerInterval}s within 480px · +${g.moveDmgPerStep}% more damage per 40px moved, up to +${g.moveDmgCap}% · 80% less manual damage`;
+  if (g.mediumId === 'wind_rhythm') return `Every ${g.baseCooldown}s within 600px · ${Math.round(g.castSpeedToCdr * 100)}% of cast speed bonuses apply to cooldown recovery · 80% less manual damage`;
+  return `After 0.1s stationary within 600px · +${g.stillAtkSpeed}% attack speed · Resolute Stance grants ${g.stillMoreDmg}% more attack damage and ${g.stillDmgReduction}% less physical and elemental damage taken`;
+}
+
+function mediumPicker(sid: string) {
+  const rows = state.ownedActivationMediums.map((gem, i) => {
+    const owner = Object.keys(state.activationMediumUid).find(id => state.activationMediumUid[id] === gem.uid);
+    const equipped = owner === sid;
+    const compatible = acceptsMedium(SKILLS[sid], gem.mediumId);
+    const action = equipped ? 'Remove' : owner ? 'Linked to ' + SKILLS[owner].name : compatible ? 'Socket' : 'Incompatible';
+    return `<button data-action="select-medium" data-id="${sid}" data-idx="${equipped ? -1 : i}"
+      ${!equipped && (owner || !compatible) ? 'disabled' : ''} class="arpg-btn w-full p-2 text-left rounded-lg text-[11px] leading-snug">
+      <span class="flex justify-between gap-2"><b class="text-amber-200">[T${gem.tier}] ${ACTIVATION_MEDIUMS[gem.mediumId].name}</b>
+      <span class="text-cyan-200">${action}</span></span><span class="block text-slate-300">${mediumStats(gem)}</span></button>`;
+  });
+  return `<div class="border-t border-slate-700 pt-2">
+    <div class="text-xs text-cyan-200 font-bold">Activation Medium · ${state.activationMediumUid[sid] ? 1 : 0}/1</div>
+    <div class="text-[11px] text-slate-400 mb-1">Expedition drops only · Triggers cost full mana</div>
+    <div class="medium-list space-y-1">${rows.join('') || '<span class="text-xs text-slate-400">No mediums collected</span>'}</div>
+  </div>`;
 }
 
 export function getUsedCoCCount(excludeSid = null, excludeSlot = -1) {
@@ -536,7 +561,6 @@ export function renderSkillsModal(keepSupportPicker = false) {
     const nextOrb = maxSock < 3 ? 'jeweller_lesser' : maxSock === 3 ? 'jeweller_greater' : 'jeweller_perfect';
     const nextOrbInfo = CURRENCIES[nextOrb];
     const canAddSock = sk && maxSock < 5 && (c[nextOrb] || 0) > 0;
-    const isAuto = sk && !!runtime.autoCast[sid];
     const compatCount = sk ? getCompatibleSupports(sk).length : 0;
     const skillTagsHtml = sk
       ? (sk.tags || []).map(t => `<span class="skill-tag-pill ${t === 'Movement' ? 'skill-tag-pill-movement' : ''}">${t}</span>`).join('')
@@ -571,8 +595,8 @@ export function renderSkillsModal(keepSupportPicker = false) {
           </div>
           <div class="flex gap-2">
             <button data-action="unlock-level-skill" data-id="${sid}" ${(c.uncut_gem||0)<getSkillGemCost(state.unlockedSkills[sid]||1)?'disabled':''} class="flex-1 arpg-btn rounded-lg py-1.5 text-xs font-bold text-cyan-200">⬆ Level Up (${getSkillGemCost(state.unlockedSkills[sid]||1)} 💠 Gem${getSkillGemCost(state.unlockedSkills[sid]||1)>1?'s':''})</button>
-            <button data-action="toggle-autocast" data-id="${sid}" class="arpg-btn rounded-lg px-3 py-1.5 text-xs font-bold ${isAuto?'text-emerald-300 border-emerald-400':'text-slate-300'}">${isAuto?'AUTO: ON':'AUTO: OFF'}</button>
-          </div>` : '<div class="text-xs text-slate-400 italic py-2">Choose any unlocked skill from the dropdown above, or unlock new ones in the Skill Library tab.</div>'}
+          </div>
+          ${mediumPicker(sid)}` : '<div class="text-xs text-slate-400 italic py-2">Choose any unlocked skill from the dropdown above, or unlock new ones in the Skill Library tab.</div>'}
       </div>
 
       <div class="md:col-span-7 space-y-2.5">

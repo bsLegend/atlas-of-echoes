@@ -1,3 +1,4 @@
+import { linkedMedium } from '../state/mediums';
 import { MAX_PLAYER_LEVEL } from '../data/constants';
 
 import { ENEMY_ARCHETYPES, RARITY_SKILL_CD_MULT } from '../data/enemyArchetypes';
@@ -214,7 +215,6 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
   // Toggle Righteous Fire aura skill
   if (sk.type === 'rf') {
     if (isTriggered) return;
-    if (opts.fromAuto && (p.rfActive || p.hp <= Math.max(4, p.maxHp * 0.12))) return;
     p.rfActive = !p.rfActive;
     p.rfTick = 0.05;
     runtime.skillCds[skillId] = 0.6;
@@ -226,14 +226,18 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     audio.playAuraToggle(p.rfActive);
     return;
   }
-  if (sk.type === 'pride' && opts.fromAuto && (runtime.prideActiveTimer || 0) > 0.5) return;
 
   let manaCost = isTriggered ? 0 : castParams.manaCost;
   let spentMana = false;
   if (!isTriggered && manaCost > 0) {
     const bloodCost = st.asc.sanguimancy ? manaCost*0.5 : 0;
     if (bloodCost && p.hp <= bloodCost) return;
-    if (st.asc.pyromanticPact) {
+    if (opts.fromMedium) {
+      // A medium always pays the full linked cost, even with resource substitution.
+      if (p.mp < manaCost) return;
+      p.mp -= manaCost;
+      spentMana = true;
+    } else if (st.asc.pyromanticPact) {
       const a = ascCombat();
       a.flame += manaCost;
       if (a.flame >= st.effectiveMaxMp) {
@@ -310,6 +314,10 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     castSkill('arc', tx, ty, true, { x: p.x, y: p.y });
   }
 
+  if (!isTriggered && !opts.fromMedium) {
+    const id = linkedMedium(skillId)?.mediumId;
+    if (id === 'rhythm' || id === 'wind_rhythm') dmgScale *= 0.2;
+  }
   let effDmgScale = dmgScale;
   let aoeBoostMult = 1;
   let isRuthless = !!opts.isRuthless;
@@ -837,8 +845,9 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
   // Twin Cast Keystone (35% chance to repeat non-triggered cast once at 65% damage)
   if (!isTriggered && !opts.isRepeat && st.keystones.has('twin_cast') && Math.random() < 0.35) {
     spawnFloater(p.x, p.y - 42, '✨ TWIN CAST', '#c084fc', false);
-    castSkill(skillId, tx, ty, true, { x: ox, y: oy }, 0.65, { isRepeat: true, ...(primaryFlameDashChain ? { dashChain: primaryFlameDashChain } : {}) });
+    castSkill(skillId, tx, ty, true, { x: ox, y: oy }, 0.65 * dmgScale, { isRepeat: true, ...(primaryFlameDashChain ? { dashChain: primaryFlameDashChain } : {}) });
   }
+  return castParams;
 }
 
 export function triggerCastOnCrit(sourceSkillId, targetEnemy) {
@@ -1760,6 +1769,9 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
       return;
     }
     dmg *= mitigateElements(dmgType,isDot,st);
+    if (runtime.resoluteReduction && ['phys','fire','cold','light'].includes(dmgType)) {
+      dmg *= 1 - runtime.resoluteReduction / 100;
+    }
     if (!isDot && st.uniques.has('defiance_dest') && p.hp > 0 && p.hp < p.maxHp) {
       p.hp = Math.min(Math.max(p.hp,p.maxHp), p.hp + (p.maxHp - p.hp) * 0.18);
     }

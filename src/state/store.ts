@@ -48,7 +48,7 @@ const createRuntime = (): RuntimeState => ({
   cam: { x:0, y:0, shake:0, zoom:1, targetZoom:1 },
   mouse: { x:0, y:0, wx:0, wy:0, left:false, right:false },
   keys: {},
-  skillCds: {}, skillCdMax: {}, skillCharges: {}, skillChargeMax: {}, skillChargeUseLock: {}, movementGlobalCooldown: 0, movementGlobalCooldownMax: 0, autoCast: {},
+  skillCds: {}, skillCdMax: {}, skillCharges: {}, skillChargeMax: {}, skillChargeUseLock: {}, movementGlobalCooldown: 0, movementGlobalCooldownMax: 0, resoluteReduction: 0,
   modalOpen: null, tabMap: false, tabMapOffset: { x: 0, y: 0 }, minimapZoom: 1, animTime: 0,
   targetEnemy: null,
   dummyDps: createDefaultDummyDps(),

@@ -1,3 +1,4 @@
+import { linkedMedium } from './mediums';
 import { ascendancyStats } from '../engine/ascendancyEffects';
 import { ascendancyFlags } from '../engine/ascendancy';
 import { ATLAS_NODE_MAP } from '../data/atlasTree';
@@ -626,6 +627,11 @@ export function computeSkillCastParams(skillId, st, rawSupps: string[] = [], skL
     }
   }
 
+  const medium = linkedMedium(skillId);
+  if (medium?.mediumId === 'still_attack') bonusSpdPct += medium.stillAtkSpeed;
+  if (medium?.mediumId === 'wind_rhythm') {
+    extraCdrPct += Math.max(0, (st.atkSpd || 0) + bonusSpdPct) * medium.castSpeedToCdr;
+  }
   const effSpdMult = Math.max(0.25, (1 + ((st.atkSpd || 0) + bonusSpdPct) / 100) * moreSpdMult);
   const durMult = Math.max(0.2, (1 + (st.skillDurationPct || 0) / 100) * suppDurMult);
   const aoeMult = Math.max(0.45, (1 + (st.aoe || 0) / 100 + aoeAddPct / 100) * aoeMoreMult);
@@ -649,6 +655,7 @@ export function computeSkillCastParams(skillId, st, rawSupps: string[] = [], skL
   }
   return {
     supps, isSpell, isAttack, isMovement, effSpdMult, moreSpdMult, durMult, aoeMult,
+    windCooldown: medium?.mediumId === 'wind_rhythm' ? medium.baseCooldown / totalCdrMult : 0,
     manaCost, costsLife, effectiveCd, stepCd, maxCharges: 1 + extraCharges, repeatCount, repeatDamageScale
   };
 }
@@ -892,6 +899,7 @@ export function resetPlayerTempBuffs() {
   p.charges = { end:0, endT:0, frenzy:0, frenzyT:0, power:0, powerT:0 };
   p.chargeGenCd = 0;
   p.cocCds = {};
+  runtime.resoluteReduction = 0;
   runtime.skillCds = {};
   runtime.skillCdMax = {};
   runtime.skillCharges = {};

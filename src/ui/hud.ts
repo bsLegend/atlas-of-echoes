@@ -382,20 +382,17 @@ export function updateHUD() {
       if (!sid || !SKILLS[sid]) {
         return `<button data-action="open-skills-slot" data-idx="${i}" class="tl-skill-btn relative w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center text-xs text-slate-500 ${isSpaceSlot ? 'border-cyan-400/55' : ''}"><span>+</span><span class="absolute -bottom-1 left-1/2 -translate-x-1/2 text-[8.5px] bg-black/95 border ${isSpaceSlot ? 'border-cyan-500/50 text-cyan-300' : 'border-slate-700'} px-1 rounded font-mono">${keyLabel}</span></button>`;
       }
-      const sk = SKILLS[sid], auto = runtime.autoCast[sid];
+      const sk = SKILLS[sid];
       const hasCoC = (state.skillSupports[sid] || []).includes('coc');
       const isMov = !!sk.tags?.includes('Movement');
-      const borderCls = auto
-        ? 'border-emerald-400 shadow-[0_0_14px_rgba(52,211,153,0.45)]'
-        : (isSpaceSlot || isMov) ? 'border-cyan-400/75' : '';
-      return `<button data-hotbar-slot="${i}" data-action="cast-skill" data-id="${sid}" data-context="toggle-autocast" data-tip="skill" data-sid="${sid}" class="tl-skill-btn relative w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center text-lg ${borderCls}">
+      const borderCls = (isSpaceSlot || isMov) ? 'border-cyan-400/75' : '';
+      return `<button data-hotbar-slot="${i}" data-action="cast-skill" data-id="${sid}" data-tip="skill" data-sid="${sid}" class="tl-skill-btn relative w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center text-lg ${borderCls}">
         <span>${sk.icon}</span>
         <span class="skill-cd-overlay hidden" data-cd-overlay="${i}"></span>
         <span class="skill-cd-text hidden" data-cd-text="${i}"></span>
         <span class="absolute -bottom-1 left-1/2 -translate-x-1/2 z-10 text-[8.5px] bg-black/95 border ${isSpaceSlot || isMov ? 'border-cyan-500/50 text-cyan-300' : 'border-amber-500/40 text-amber-200'} px-1 rounded font-mono">${keyLabel}</span>
         <span class="hidden absolute ${hasCoC ? '-bottom-0.5 -right-1.5' : '-top-1 -right-1'} z-10 text-[9px] bg-emerald-700/95 border border-emerald-300/70 px-1 rounded-full text-white font-mono font-bold" data-charge-badge="${i}"></span>
         ${hasCoC ? '<span class="absolute -top-1 -right-1 z-10 text-[8px] bg-rose-600 px-1 rounded text-white font-bold">CoC</span>' : ''}
-        ${auto ? '<span class="absolute -top-1 -left-1 z-10 text-[7.5px] bg-emerald-600 px-1 rounded text-white font-bold">A</span>' : ''}
       </button>`;
     }).join('');
     cooldownSlots.length = 0;
@@ -654,6 +651,11 @@ function formatShrineBuffStats(shrineId: string, mult: number, clsSpeed: number)
 
 function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
   const buffs: HudBuffInfo[] = [];
+  if (runtime.resoluteReduction) buffs.push({
+    key:'resolute', label:'Resolute Stance', title:'Resolute Stance', category:'Still Attack',
+    icon:'◆', accentColor:'#67e8f9', stats:[runtime.resoluteReduction + '% less Physical and Elemental Damage taken'],
+    pillClass:'buff-pill pointer-events-auto px-2 py-0.5 rounded border border-cyan-400/60 bg-black/80 text-[10px] text-cyan-200'
+  });
   const def = currentAscendancy();
   if (def) {
     const a = ascCombat();

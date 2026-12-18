@@ -200,6 +200,11 @@ export function initInput() {
         const sp = typeof worldToScreen === 'function' ? worldToScreen(l.x, l.y, 12) : null;
         const screenHit = sp && Math.hypot(sp.x - e.clientX, sp.y - e.clientY) < 42;
         if (screenHit || Math.hypot(l.x-runtime.mouse.wx, l.y-runtime.mouse.wy) < 36) {
+          if (l.kind === 'medium') {
+            state.ownedActivationMediums.push(l.gem);
+            spawnFloater(runtime.player.x, runtime.player.y-26, l.label, '#67e8f9', true);
+            runtime.groundLoot.splice(i, 1); updateHUD(); saveGame(); return;
+          }
           if (l.kind === 'currency') {
             state.currencies[l.curId] = (state.currencies[l.curId]||0) + l.amt;
             runtime.groundLoot.splice(i, 1); updateHUD(); saveGame(); return;

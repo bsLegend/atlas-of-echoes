@@ -33,11 +33,11 @@ export function findEnemiesNear(x, y, radius, limit=80) {
   return res;
 }
 
-export function hitEnemiesInRadius(x, y, rad, dmg, elem, supps, sourceSkillId, canCombo, isTriggered=false, dmgMap=null) {
-  findEnemiesNear(x, y, rad+24, 120).forEach(e => applyDamage(e, dmg, elem, supps, sourceSkillId, canCombo, isTriggered, dmgMap));
+export function hitEnemiesInRadius(x, y, rad, dmg, elem, supps, sourceSkillId, canCombo, isTriggered=false, dmgMap=null, hitOpts: Record<string, any> = {}) {
+  findEnemiesNear(x, y, rad+24, 120).forEach(e => applyDamage(e, dmg, elem, supps, sourceSkillId, canCombo, isTriggered, dmgMap, hitOpts));
   if (runtime.mode === 'hideout') {
     const dummy = runtime.props.find(pr => pr.type === 'dummy');
     if (dummy && Math.hypot(dummy.x-x, dummy.y-y) <= rad+28)
-      applyDamage({ isDummy:true, x:dummy.x, y:dummy.y }, dmg, elem, supps, sourceSkillId, canCombo, isTriggered, dmgMap);
+      applyDamage({ isDummy:true, x:dummy.x, y:dummy.y }, dmg, elem, supps, sourceSkillId, canCombo, isTriggered, dmgMap, hitOpts);
   }
 }

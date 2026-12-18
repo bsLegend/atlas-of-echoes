@@ -342,6 +342,7 @@ export function updateHUD() {
         <span class="skill-cd-overlay hidden" data-cd-overlay="${i}"></span>
         <span class="skill-cd-text hidden" data-cd-text="${i}"></span>
         <span class="absolute -bottom-1 left-1/2 -translate-x-1/2 z-10 text-[8.5px] bg-black/95 border ${isSpaceSlot || isMov ? 'border-cyan-500/50 text-cyan-300' : 'border-amber-500/40 text-amber-200'} px-1 rounded font-mono">${keyLabel}</span>
+        <span class="hidden absolute ${hasCoC ? '-bottom-0.5 -right-1.5' : '-top-1 -right-1'} z-10 text-[9px] bg-emerald-700/95 border border-emerald-300/70 px-1 rounded-full text-white font-mono font-bold" data-charge-badge="${i}"></span>
         ${hasCoC ? '<span class="absolute -top-1 -right-1 z-10 text-[8px] bg-rose-600 px-1 rounded text-white font-bold">CoC</span>' : ''}
         ${auto ? '<span class="absolute -top-1 -left-1 z-10 text-[7.5px] bg-emerald-600 px-1 rounded text-white font-bold">A</span>' : ''}
       </button>`;
@@ -410,28 +411,41 @@ export function updateBarsHUD() {
   for (let i = 0; i < 6; i++) {
     const ov = document.querySelector(`[data-cd-overlay="${i}"]`) as HTMLElement | null;
     const txt = document.querySelector(`[data-cd-text="${i}"]`) as HTMLElement | null;
+    const chBadge = document.querySelector(`[data-charge-badge="${i}"]`) as HTMLElement | null;
     if (!ov || !txt) continue;
     const sid = state.hotbar?.[i];
     const sk = sid ? SKILLS[sid] : null;
     if (!sk) {
       ov.classList.add('hidden');
       txt.classList.add('hidden');
+      if (chBadge) chBadge.classList.add('hidden');
       continue;
+    }
+    const maxCh = runtime.skillChargeMax?.[sid] || 1;
+    const curCh = maxCh > 1 ? (runtime.skillCharges?.[sid] ?? maxCh) : 1;
+    if (chBadge) {
+      if (maxCh > 1) {
+        chBadge.textContent = String(curCh);
+        chBadge.classList.remove('hidden');
+      } else {
+        chBadge.classList.add('hidden');
+      }
     }
     const isMov = !!sk.tags?.includes('Movement');
     const skillRem = runtime.skillCds?.[sid] || 0;
     const skillMax = runtime.skillCdMax?.[sid] || sk.cd || 1;
     const gcdRem = isMov ? (runtime.movementGlobalCooldown || 0) : 0;
     const gcdMax = isMov ? (runtime.movementGlobalCooldownMax || 1) : 1;
-    const rem = Math.max(skillRem, gcdRem);
+    const effectiveSkillRem = (maxCh > 1 && curCh > 0) ? 0 : skillRem;
+    const rem = Math.max(effectiveSkillRem, gcdRem);
     if (rem > 0.02) {
-      const usingGcd = isMov && gcdRem > 0 && gcdRem >= skillRem;
+      const usingGcd = isMov && gcdRem > 0 && gcdRem >= effectiveSkillRem;
       const maxCd = Math.max(0.05, usingGcd ? gcdMax : skillMax);
       const deg = Math.min(360, Math.max(0, (rem / maxCd) * 360));
       ov.style.setProperty('--cd-deg', `${deg.toFixed(1)}deg`);
       ov.classList.toggle('skill-cd-gcd', usingGcd);
       ov.classList.remove('hidden');
-      txt.textContent = rem >= 1 ? rem.toFixed(1) : rem.toFixed(1);
+      txt.textContent = rem.toFixed(1);
       txt.classList.remove('hidden');
     } else {
       ov.classList.add('hidden');
@@ -969,21 +983,177 @@ function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     });
   }
 
-  // Arcane Surge
-  if ((st.seqArcaneSurge || 0) > 0 && (p.arcaneSurgeT || 0) > 0) {
-    const sec = p.arcaneSurgeT.toFixed(1);
+  // Arcane Surge (Support and/or Sequence)
+  const seqArcaneOn = (st.seqArcaneSurge || 0) > 0 && (p.arcaneSurgeT || 0) > 0;
+  const suppArcaneOn = (p.arcaneSurgeBuffT || 0) > 0;
+  if (seqArcaneOn || suppArcaneOn) {
+    const remT = Math.max(seqArcaneOn ? (p.arcaneSurgeT || 0) : 0, suppArcaneOn ? (p.arcaneSurgeBuffT || 0) : 0);
+    const sec = remT.toFixed(1);
+    const totalMoreSpell = (seqArcaneOn ? st.seqArcaneSurge : 0) + (suppArcaneOn ? 20 : 0);
+    const arcaneStats = [`+${totalMoreSpell}% More Spell Damage`];
+    if (seqArcaneOn) arcaneStats.push('+20% Attack & Cast Speed (Sequence)');
+    if (suppArcaneOn) {
+      arcaneStats.push('+15% Cast Speed');
+      arcaneStats.push('+40% Mana Regeneration Rate');
+    }
     buffs.push({
       key: 'arcane_surge',
       label: `✨ Arcane Surge ${sec}s`,
       pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-sky-950/90 border border-sky-400 text-[10px] text-sky-200 font-bold',
       icon: '✨',
       title: 'Arcane Surge',
-      category: 'Sequence Buff',
+      category: suppArcaneOn ? 'Support Buff' : 'Sequence Buff',
       accentColor: '#38bdf8',
       duration: `${sec}s`,
+      stats: arcaneStats,
+    });
+  }
+
+  // Fortification
+  if ((st.fortifyStacks || 0) > 0 && (p.fortifyT || 0) > 0) {
+    const sec = p.fortifyT.toFixed(1);
+    buffs.push({
+      key: 'fortify',
+      label: `🛡️ Fortify ${st.fortifyStacks}/20 (${sec}s)`,
+      pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-red-950/90 border border-red-400 text-[10px] text-red-200 font-bold',
+      icon: '🛡️',
+      title: 'Fortification',
+      category: 'Support Buff',
+      accentColor: '#ef4444',
+      duration: `${sec}s`,
+      stacks: `${st.fortifyStacks}/20`,
+      stats: [`${st.fortifyStacks}% Less Hit Damage Taken`],
+    });
+  }
+
+  // Rage
+  if ((st.rage || 0) > 0) {
+    buffs.push({
+      key: 'rage',
+      label: `🔥 Rage ${st.rage}/50`,
+      pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-orange-950/90 border border-orange-400 text-[10px] text-orange-200 font-bold',
+      icon: '🔥',
+      title: 'Rage',
+      category: 'Support Buff',
+      accentColor: '#ea580c',
+      stacks: `${st.rage}/50`,
       stats: [
-        `+${st.seqArcaneSurge}% More Spell Damage`,
-        '+20% Attack & Cast Speed',
+        `+${st.rage}% More Attack Damage`,
+        `+${Math.round(st.rage * 0.5)}% Increased Attack Speed`,
+      ],
+    });
+  }
+
+  // Elusive
+  if ((st.elusiveEffect || 0) > 0 && (p.elusiveT || 0) > 0) {
+    const eff = Math.round(st.elusiveEffect);
+    const sec = p.elusiveT.toFixed(1);
+    buffs.push({
+      key: 'elusive',
+      label: `🌙 Elusive ${eff}% (${sec}s)`,
+      pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-emerald-950/90 border border-emerald-400 text-[10px] text-emerald-200 font-bold',
+      icon: '🌙',
+      title: 'Elusive',
+      category: 'Support Buff',
+      accentColor: '#10b981',
+      duration: `${sec}s`,
+      stacks: `${eff}%`,
+      stats: [
+        `+${Math.round(30 * st.elusiveEffect / 100)}% Dodge Chance`,
+        `+${Math.round(20 * st.elusiveEffect / 100)}% Base Movement Speed`,
+        '+80% Critical Strike Multiplier (Nightblade)',
+      ],
+    });
+  }
+
+  // Lifetap
+  if (st.lifetapActive && (p.lifetapT || 0) > 0) {
+    const sec = p.lifetapT.toFixed(1);
+    buffs.push({
+      key: 'lifetap',
+      label: `🩸 Lifetap ${sec}s`,
+      pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-rose-950/90 border border-rose-400 text-[10px] text-rose-200 font-bold',
+      icon: '🩸',
+      title: 'Lifetap',
+      category: 'Support Buff',
+      accentColor: '#e11d48',
+      duration: `${sec}s`,
+      stats: ['+20% More Damage'],
+    });
+  }
+
+  // Infusion
+  if (st.infusionActive && (p.infusionT || 0) > 0) {
+    const sec = p.infusionT.toFixed(1);
+    buffs.push({
+      key: 'infusion',
+      label: `🔮 Infusion ${sec}s`,
+      pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-violet-950/90 border border-violet-400 text-[10px] text-violet-200 font-bold',
+      icon: '🔮',
+      title: 'Infusion',
+      category: 'Support Buff',
+      accentColor: '#7c3aed',
+      duration: `${sec}s`,
+      stats: [
+        '+10% More Damage',
+        '10% Less Physical & Elemental Damage Taken',
+      ],
+    });
+  }
+
+  // Combat Rush
+  if (st.combatRushActive && (p.combatRushT || 0) > 0) {
+    const sec = p.combatRushT.toFixed(1);
+    buffs.push({
+      key: 'combat_rush',
+      label: `⚡ Combat Rush ${sec}s`,
+      pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-teal-950/90 border border-teal-400 text-[10px] text-teal-200 font-bold',
+      icon: '⚡',
+      title: 'Combat Rush',
+      category: 'Support Buff',
+      accentColor: '#34d399',
+      duration: `${sec}s`,
+      stats: [
+        '+10% Increased Movement Speed',
+        '+20% Movement Skill Speed & Cooldown Recovery',
+      ],
+    });
+  }
+
+  // Summoned Phantasms
+  if (Array.isArray(runtime.phantasms) && runtime.phantasms.length > 0) {
+    const cnt = runtime.phantasms.length;
+    buffs.push({
+      key: 'phantasms',
+      label: `👻 Phantasms ${cnt}/10`,
+      pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-purple-950/90 border border-purple-400 text-[10px] text-purple-200 font-bold',
+      icon: '👻',
+      title: 'Summoned Phantasms',
+      category: 'Minion',
+      accentColor: '#c084fc',
+      stacks: `${cnt}/10`,
+      stats: ['Fires homing physical projectiles at nearby enemies'],
+    });
+  }
+
+  // Fist of War indicator (when socketed on any hotbar skill)
+  const hasFowEquipped = (state.hotbar || []).some(sid => sid && (state.skillSupports?.[sid] || []).includes('fist_of_war'));
+  if (hasFowEquipped) {
+    const fowRem = p.fistOfWarCd || 0;
+    buffs.push({
+      key: 'fist_of_war',
+      label: fowRem > 0 ? `✊ FoW ${fowRem.toFixed(1)}s` : '✊ FoW READY',
+      pillClass: fowRem > 0
+        ? 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-slate-900/90 border border-slate-500 text-[10px] text-slate-300 font-bold'
+        : 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-amber-950/90 border border-amber-400 text-[10px] text-amber-200 font-bold',
+      icon: '✊',
+      title: 'Fist of War',
+      category: 'Support Cooldown',
+      accentColor: '#f97316',
+      duration: fowRem > 0 ? `${fowRem.toFixed(1)}s` : 'Ready',
+      stats: [
+        '+95% More Damage on next Slam',
+        '+60% More Area of Effect on next Slam',
       ],
     });
   }

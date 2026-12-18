@@ -28,66 +28,88 @@ export const SUPPORT_GEMS: Record<string, SupportDef> = {
   },
   gmp: {
     id: 'gmp', name: 'Greater Multi-Proj', short: 'GMP', color: '#38bdf8',
-    desc: '+2 Projectiles, -10% dmg',
+    extraProj: 4, moreDmg: 0.74,
+    desc: '+4 Projectiles, 26% Less Projectile Damage',
     tags: ['Support', 'Projectile'],
-    supportedTags: ['Projectile', 'Bow']
+    supportedTags: ['Projectile', 'Bow'],
+    requiredTags: ['Projectile']
   },
   chain: {
     id: 'chain', name: 'Chain Support', short: 'CHN', color: '#facc15',
-    desc: 'Projectiles chain +2 times',
+    extraChains: 2, moreDmg: 0.85,
+    desc: 'Projectiles chain +2 times, 15% Less Damage',
     tags: ['Support', 'Chaining', 'Projectile'],
     supportedTags: ['Projectile', 'Chaining', 'Strike', 'Arcane']
   },
   fork: {
     id: 'fork', name: 'Fork Support', short: 'FRK', color: '#4ade80',
-    desc: 'Projectiles fork into 2 on hit',
+    fork: true, moreDmg: 0.90,
+    desc: 'Projectiles fork into 2 on hit, 10% Less Damage',
     tags: ['Support', 'Projectile'],
-    supportedTags: ['Projectile', 'Bow']
+    supportedTags: ['Projectile', 'Bow'],
+    requiredTags: ['Projectile']
   },
   nova: {
     id: 'nova', name: 'Nova Ring', short: 'NOV', color: '#c084fc',
-    desc: 'Fires projectiles in 360° ring',
+    nova: true, moreDmg: 0.85,
+    desc: 'Fires projectiles in 360° ring (+4–5 Proj), 15% Less Damage',
     tags: ['Support', 'Projectile', 'Nova'],
-    supportedTags: ['Projectile', 'Bow']
+    supportedTags: ['Projectile', 'Bow'],
+    requiredTags: ['Projectile']
   },
   crit: {
     id: 'crit', name: 'Increased Crit', short: 'CRT', color: '#fde047',
-    desc: '+6% Flat Crit Chance & +30% Multi',
+    flatCrit: 6, critMulti: 30,
+    desc: '+6% Flat Crit Chance & +30% Crit Multiplier',
     tags: ['Support', 'Attack', 'Spell'],
     supportedTags: DAMAGING_TAGS,
     excludedTags: UTILITY_EXCLUDED_TAGS
   },
-  echo: {
-    id: 'echo', name: 'Echo / Multistrike', short: 'ECH', color: '#a78bfa',
-    desc: '25% faster cast/atk & +18% dmg',
-    tags: ['Support', 'Spell', 'Attack'],
-    supportedTags: ['Spell', 'Attack', 'Melee', 'Bow', 'Strike', 'Slam', 'Projectile', 'Arcane', 'Nova', 'Orb'],
-    excludedTags: [...UTILITY_EXCLUDED_TAGS, 'Channelling']
+  spell_echo: {
+    id: 'spell_echo', name: 'Spell Echo', short: 'ECHO', color: '#a78bfa',
+    moreDmg: 0.90, moreCastSpeed: 1.50, repeatCount: 1, repeatDamageScale: [1.0, 1.0],
+    desc: 'Supported Spells repeat 1 additional time; +50% More Cast Speed, 10% Less Damage',
+    tags: ['Support', 'Spell'],
+    supportedTags: ['Spell', 'Nova', 'Orb', 'AoE'],
+    requiredTags: ['Spell'],
+    excludedTags: ['Attack', 'Channelling', 'Trigger', 'Movement', 'Aura', 'Herald', 'Guard']
+  },
+  multistrike: {
+    id: 'multistrike', name: 'Multistrike', short: 'MST', color: '#f87171',
+    moreAttackSpeed: 1.40, repeatCount: 2, repeatDamageScale: [0.80, 1.20, 1.40],
+    desc: 'Supported Melee Attacks repeat 2 additional times (+40% More Melee Attack Speed; -20% / +20% / +40% More Damage per hit)',
+    tags: ['Support', 'Attack', 'Melee'],
+    supportedTags: ['Melee', 'Strike', 'Slam'],
+    requiredTags: ['Attack'],
+    excludedTags: ['Spell', 'Channelling', 'Trigger', 'Movement', 'Aura', 'Herald', 'Guard']
   },
   fire: {
     id: 'fire', name: 'Added Fire / Conv', short: 'FIR', color: '#f97316',
-    desc: '+28% of Base Dmg as Extra Fire & Ignite',
+    extraElem: { elem: 'fire', pct: 28 }, enablesAilment: 'burn',
+    desc: '+28% of Base Dmg as Extra Fire & enables Ignite',
     tags: ['Support', 'Attack', 'Spell'],
     supportedTags: DAMAGING_TAGS,
     excludedTags: UTILITY_EXCLUDED_TAGS
   },
   cold: {
     id: 'cold', name: 'Added Cold / Conv', short: 'CLD', color: '#7dd3fc',
-    desc: '+28% of Base Dmg as Extra Cold & Chill/Freeze',
+    extraElem: { elem: 'cold', pct: 28 }, enablesAilment: 'chill',
+    desc: '+28% of Base Dmg as Extra Cold & enables Chill',
     tags: ['Support', 'Attack', 'Spell'],
     supportedTags: DAMAGING_TAGS,
     excludedTags: UTILITY_EXCLUDED_TAGS
   },
   light: {
     id: 'light', name: 'Added Lightning', short: 'LGT', color: '#fef08a',
-    desc: '+28% of Base Dmg as Extra Lightning & Shock',
+    extraElem: { elem: 'light', pct: 28 }, enablesAilment: 'shock',
+    desc: '+28% of Base Dmg as Extra Lightning & enables Shock',
     tags: ['Support', 'Attack', 'Spell'],
     supportedTags: DAMAGING_TAGS,
     excludedTags: UTILITY_EXCLUDED_TAGS
   },
   flat_fire: {
     id: 'flat_fire', name: 'Added Flat Fire', short: 'FFR', color: '#fb923c',
-    flatElem: 'fire', flatBase: 18, flatPerLvl: 6,
+    flatElem: 'fire', flatBase: 18, flatPerLvl: 6, enablesAilment: 'burn',
     desc: 'Adds flat Fire Damage (scales with Skill Level) & enables Ignite',
     tags: ['Support', 'Attack', 'Spell'],
     supportedTags: DAMAGING_TAGS,
@@ -95,7 +117,7 @@ export const SUPPORT_GEMS: Record<string, SupportDef> = {
   },
   flat_cold: {
     id: 'flat_cold', name: 'Added Flat Cold', short: 'FCL', color: '#38bdf8',
-    flatElem: 'cold', flatBase: 18, flatPerLvl: 6,
+    flatElem: 'cold', flatBase: 18, flatPerLvl: 6, enablesAilment: 'chill',
     desc: 'Adds flat Cold Damage (scales with Skill Level) & enables Chill',
     tags: ['Support', 'Attack', 'Spell'],
     supportedTags: DAMAGING_TAGS,
@@ -103,7 +125,7 @@ export const SUPPORT_GEMS: Record<string, SupportDef> = {
   },
   flat_light: {
     id: 'flat_light', name: 'Added Flat Lightning', short: 'FLG', color: '#facc15',
-    flatElem: 'light', flatBase: 18, flatPerLvl: 6,
+    flatElem: 'light', flatBase: 18, flatPerLvl: 6, enablesAilment: 'shock',
     desc: 'Adds flat Lightning Damage (scales with Skill Level) & enables Shock',
     tags: ['Support', 'Attack', 'Spell'],
     supportedTags: DAMAGING_TAGS,
@@ -111,7 +133,7 @@ export const SUPPORT_GEMS: Record<string, SupportDef> = {
   },
   flat_chaos: {
     id: 'flat_chaos', name: 'Added Flat Chaos', short: 'FCH', color: '#a855f7',
-    flatElem: 'chaos', flatBase: 18, flatPerLvl: 6,
+    flatElem: 'chaos', flatBase: 18, flatPerLvl: 6, enablesAilment: 'poison',
     desc: 'Adds flat Chaos Damage (scales with Skill Level) & enables Poison',
     tags: ['Support', 'Attack', 'Spell'],
     supportedTags: DAMAGING_TAGS,
@@ -151,6 +173,7 @@ export const SUPPORT_GEMS: Record<string, SupportDef> = {
   },
   leech: {
     id: 'leech', name: 'Life Leech', short: 'LCH', color: '#ef4444',
+    leechPct: 7,
     desc: 'Leech 7% of hit damage as Life',
     tags: ['Support', 'Attack', 'Spell'],
     supportedTags: ['Attack', 'Spell', 'Projectile', 'Melee', 'Bow', 'Strike', 'Slam', 'AoE', 'Nova', 'Orb', 'Channelling', 'Trap', 'Mine'],
@@ -158,32 +181,38 @@ export const SUPPORT_GEMS: Record<string, SupportDef> = {
   },
   cull: {
     id: 'cull', name: 'Culling Strike', short: 'CUL', color: '#fb923c',
-    desc: 'Instantly slay enemies <15% HP',
-    tags: ['Support', 'Attack', 'Spell'],
-    supportedTags: DAMAGING_TAGS,
+    cullThreshold: 0.10, atkCastSpdPct: 10,
+    desc: 'Instantly executes (culls) enemies below 10% Life on hit; +10% Increased Attack & Cast Speed',
+    tags: ['Support'],
+    supportedTags: ['Attack', 'Spell', 'Projectile', 'Melee', 'AoE', 'Minion'],
     excludedTags: UTILITY_EXCLUDED_TAGS
   },
   aoe: {
     id: 'aoe', name: 'Increased AoE', short: 'AOE', color: '#fbbf24',
-    desc: '+35% Area Radius & +15% AoE Dmg',
+    aoePct: 35, moreDmg: 1.15,
+    desc: '+35% Area Radius & +15% More AoE Dmg',
     tags: ['Support', 'AoE'],
     supportedTags: ['AoE', 'Slam', 'Nova', 'Orb']
   },
   poison: {
     id: 'poison', name: 'Added Poison', short: 'PSN', color: '#22c55e',
-    desc: '+26% of Base Dmg as Extra Chaos & Poison',
+    extraElem: { elem: 'chaos', pct: 26 }, enablesAilment: 'poison',
+    desc: '+26% of Base Dmg as Extra Chaos & enables Poison',
     tags: ['Support', 'Duration'],
     supportedTags: ['Attack', 'Spell', 'Duration', 'Projectile', 'Melee', 'Bow', 'Strike', 'Slam', 'AoE', 'Nova', 'Orb', 'Channelling', 'Trap', 'Mine'],
     excludedTags: UTILITY_EXCLUDED_TAGS
   },
   pierce: {
     id: 'pierce', name: 'Pierce Support', short: 'PRC', color: '#93c5fd',
-    desc: 'Projectiles pierce +3 enemies & +16% Proj Dmg',
+    extraPierce: 3, moreDmg: 1.16,
+    desc: 'Projectiles pierce +3 enemies & +16% More Proj Dmg',
     tags: ['Support', 'Projectile'],
-    supportedTags: ['Projectile', 'Bow']
+    supportedTags: ['Projectile', 'Bow'],
+    requiredTags: ['Projectile']
   },
   conc: {
     id: 'conc', name: 'Concentrated Effect', short: 'CNC', color: '#f59e0b',
+    moreDmg: 1.42, aoePct: -28,
     desc: '+42% More AoE Dmg, -28% Area Radius',
     tags: ['Support', 'AoE'],
     supportedTags: ['AoE', 'Slam', 'Nova', 'Orb']
@@ -193,36 +222,43 @@ export const SUPPORT_GEMS: Record<string, SupportDef> = {
     desc: 'Builds up to 3 Seals (1/s); casting fires extra repeats at 65% dmg',
     tags: ['Support', 'Spell', 'Duration'],
     supportedTags: ['Spell', 'Arcane', 'Nova', 'Orb', 'Channelling'],
+    requiredTags: ['Spell'],
     excludedTags: ['Attack', ...UTILITY_EXCLUDED_TAGS, 'Movement']
   },
   brutality: {
     id: 'brutality', name: 'Brutality Support', short: 'BRT', color: '#dc2626',
-    desc: '+45% More Physical Dmg; cannot inflict Elemental ailments',
+    elemMore: { elem: 'phys', mult: 1.45 }, onlyPhys: true, cannotInflictElemAilments: true,
+    desc: '+45% More Physical Damage; cannot deal Elemental/Chaos Damage or inflict Elemental Ailments',
     tags: ['Support', 'Attack', 'Spell'],
     supportedTags: DAMAGING_TAGS,
     excludedTags: UTILITY_EXCLUDED_TAGS
   },
   inspiration: {
     id: 'inspiration', name: 'Inspiration Support', short: 'INS', color: '#60a5fa',
-    desc: '-30% Mana Cost, +16% Dmg & +3% Flat Crit',
+    manaCostMult: 0.70, moreDmg: 1.16, flatCrit: 3,
+    desc: '-30% Mana Cost, +16% More Dmg & +3% Flat Crit',
     tags: ['Support', 'Arcane'],
     supportedTags: ['Attack', 'Spell', 'Projectile', 'Melee', 'Bow', 'Strike', 'Slam', 'AoE', 'Nova', 'Orb', 'Channelling', 'Movement', 'Travel', 'Blink', 'Warcry', 'Guard', 'Trap', 'Mine']
   },
   return_proj: {
     id: 'return_proj', name: 'Returning Projectiles', short: 'RET', color: '#2dd4bf',
-    desc: 'Projectiles return to you at max range, hitting foes again (75% dmg)',
+    returningProjectiles: { returnDamageMult: 0.50 },
+    desc: 'Projectiles return to you after max range, terrain, or final target; returning projectiles deal 50% Less Damage',
     tags: ['Support', 'Projectile'],
-    supportedTags: ['Projectile', 'Bow']
+    supportedTags: ['Projectile', 'Bow'],
+    requiredTags: ['Projectile']
   },
   wind_burst: {
     id: 'wind_burst', name: 'Wind Burst', short: 'WND', color: '#86efac',
-    desc: 'Hits trigger Wind Surge (+15% Move & Atk/Cast Speed for 3s) & +12% Dmg',
+    moreDmg: 1.12, buffOnHit: 'wind_burst',
+    desc: 'Hits trigger Wind Surge (+15% Move & Atk/Cast Speed for 3s) & +12% More Dmg',
     tags: ['Support', 'Movement', 'Duration'],
     supportedTags: ['Attack', 'Spell', 'Projectile', 'Melee', 'Bow', 'Strike', 'Slam', 'AoE', 'Nova', 'Orb', 'Movement', 'Travel', 'Channelling'],
     excludedTags: UTILITY_EXCLUDED_TAGS
   },
   execute: {
     id: 'execute', name: 'Execute Support', short: 'EXE', color: '#fb7185',
+    executeThreshold: 0.50, executeMoreDmg: 1.55,
     desc: '+55% More Damage against enemies below 50% Life',
     tags: ['Support', 'Attack', 'Spell'],
     supportedTags: DAMAGING_TAGS,
@@ -230,7 +266,8 @@ export const SUPPORT_GEMS: Record<string, SupportDef> = {
   },
   pcoc: {
     id: 'pcoc', name: 'Power Charge on Crit', short: 'PCoC', color: '#38bdf8',
-    desc: '+40% chance to gain a Power Charge on Critical Strike & +10% Crit Chance',
+    flatCrit: 10,
+    desc: '+40% chance to gain a Power Charge on Critical Strike & +10% Flat Crit Chance',
     tags: ['Support', 'Arcane', 'Trigger'],
     supportedTags: ['Attack', 'Spell', 'Projectile', 'Melee', 'Bow', 'Strike', 'Slam', 'AoE', 'Nova', 'Orb', 'Channelling'],
     excludedTags: UTILITY_EXCLUDED_TAGS
@@ -251,35 +288,291 @@ export const SUPPORT_GEMS: Record<string, SupportDef> = {
   },
   faster_casting: {
     id: 'faster_casting', name: 'Faster Casting', short: 'FCT', color: '#38bdf8',
+    castSpdPct: 35,
     desc: '+35% Increased Cast Speed for supported Spells',
     tags: ['Support', 'Spell'],
     supportedTags: ['Spell', 'Arcane', 'Curse', 'Hex', 'Mark', 'Nova', 'Orb', 'Channelling'],
+    requiredTags: ['Spell'],
     excludedTags: ['Attack']
   },
   faster_attacks: {
     id: 'faster_attacks', name: 'Faster Attacks', short: 'FAT', color: '#4ade80',
+    atkSpdPct: 35,
     desc: '+35% Increased Attack Speed for supported Attacks',
     tags: ['Support', 'Attack'],
     supportedTags: ['Attack', 'Melee', 'Bow', 'Strike', 'Slam', 'Movement'],
+    requiredTags: ['Attack'],
     excludedTags: ['Spell']
   },
   less_duration: {
     id: 'less_duration', name: 'Less Duration', short: 'LDR', color: '#fb7185',
+    durMult: 0.65, cdMult: 0.80, moreDmg: 1.25,
     desc: '-35% Skill Duration, -20% Cooldown & Delay, +25% More Damage',
     tags: ['Support', 'Duration'],
     supportedTags: ['Duration', 'Movement', 'Travel', 'Blink', 'Trap', 'Mine', 'Guard', 'Warcry', 'Orb']
   },
   more_duration: {
     id: 'more_duration', name: 'More Duration', short: 'MDR', color: '#a78bfa',
+    durMult: 1.45,
     desc: '+45% More Skill Effect & Buff Duration',
     tags: ['Support', 'Duration'],
     supportedTags: ['Duration', 'Movement', 'Travel', 'Minion', 'Golem', 'Curse', 'Hex', 'Mark', 'Guard', 'Warcry', 'Aura', 'Orb']
   },
   momentum: {
     id: 'momentum', name: 'Momentum', short: 'MOM', color: '#2dd4bf',
+    atkCastSpdPct: 20,
     desc: '+20% Attack/Cast Speed; casting builds up to 5 Momentum (+6% Move Speed & +5% More Dmg/stack for 4s)',
     tags: ['Support', 'Movement', 'Duration'],
     supportedTags: ['Movement', 'Travel', 'Blink', 'Attack', 'Spell', 'Channelling']
+  },
+
+  // --- 28 New PoEDB Support Gems (with reworked return_proj & cull = 30 total) ---
+  // Strength / Red
+  ruthless: {
+    id: 'ruthless', name: 'Ruthless', short: 'RTH', color: '#ef4444',
+    everyNthHit: { n: 3, moreDamage: 1.85, stun: true },
+    desc: 'Every 3rd attack is a Ruthless Blow dealing +85% More Melee Damage with guaranteed heavy stun & knockback',
+    tags: ['Support', 'Attack', 'Melee', 'Strike', 'Slam'],
+    supportedTags: ['Melee', 'Strike', 'Slam'],
+    requiredTags: ['Attack'],
+    excludedTags: ['Spell', 'Movement', ...UTILITY_EXCLUDED_TAGS]
+  },
+  melee_splash: {
+    id: 'melee_splash', name: 'Melee Splash', short: 'SPL', color: '#f87171',
+    aoePct: 20, meleeSplash: { radius: 115, damageMult: 1.0 },
+    desc: 'Strike hits splash 100% damage in an AoE around the primary target (+20% Area Radius)',
+    tags: ['Support', 'Attack', 'Melee', 'Strike', 'AoE'],
+    supportedTags: ['Strike'],
+    requiredTags: ['Strike'],
+    excludedTags: ['Spell']
+  },
+  ancestral_call: {
+    id: 'ancestral_call', name: 'Ancestral Call', short: 'ANC', color: '#fb923c',
+    moreDmg: 0.90, ancestralTargets: 2,
+    desc: 'Supported Strike skills also target 2 additional nearby enemies simultaneously; 10% Less Damage',
+    tags: ['Support', 'Attack', 'Melee', 'Strike'],
+    supportedTags: ['Strike'],
+    requiredTags: ['Strike'],
+    excludedTags: ['Spell']
+  },
+  fist_of_war: {
+    id: 'fist_of_war', name: 'Fist of War', short: 'FoW', color: '#f97316',
+    cooldownBoost: { cooldown: 2.5, moreDamage: 1.95, moreAoe: 1.60 },
+    desc: 'Every 2.5s, your next Slam is Ancestrally Boosted: +95% More Damage & +60% More Area of Effect',
+    tags: ['Support', 'Attack', 'Melee', 'Slam', 'AoE'],
+    supportedTags: ['Slam'],
+    requiredTags: ['Slam'],
+    excludedTags: ['Spell', 'Movement']
+  },
+  pulverise: {
+    id: 'pulverise', name: 'Pulverise', short: 'PLV', color: '#dc2626',
+    moreDmg: 1.40, moreAoe: 1.30, moreAttackSpeed: 0.85,
+    desc: '+40% More Melee Area Damage & +30% More Area of Effect, 15% Less Attack Speed',
+    tags: ['Support', 'Attack', 'Melee', 'AoE'],
+    supportedTags: ['Melee', 'AoE', 'Slam'],
+    requiredTags: ['Melee', 'AoE'],
+    excludedTags: ['Spell', 'Bow', ...UTILITY_EXCLUDED_TAGS]
+  },
+  shockwave: {
+    id: 'shockwave', name: 'Shockwave', short: 'SHK', color: '#f59e0b',
+    triggerSkill: 'shockwave',
+    desc: 'Melee hits trigger a Shockwave Physical AoE burst around the target (1.0s recharge, up to 3 charges)',
+    tags: ['Support', 'Attack', 'Melee', 'AoE', 'Trigger'],
+    supportedTags: ['Melee', 'Strike', 'Slam'],
+    requiredTags: ['Melee'],
+    excludedTags: ['Spell', 'Movement']
+  },
+  fortify: {
+    id: 'fortify', name: 'Fortify', short: 'FRT', color: '#b91c1c',
+    moreDmg: 1.20, buffOnHit: 'fortify',
+    desc: '+20% More Melee Damage; melee hits grant Fortification stacks (max 20, 1% Less Hit Damage Taken per stack for 5s)',
+    tags: ['Support', 'Attack', 'Melee', 'Duration'],
+    supportedTags: ['Melee', 'Strike', 'Slam'],
+    requiredTags: ['Melee'],
+    excludedTags: ['Spell']
+  },
+  lifetap: {
+    id: 'lifetap', name: 'Lifetap', short: 'LFT', color: '#e11d48',
+    costsLife: true, buffOnHit: 'lifetap',
+    desc: 'Supported skill costs Life instead of Mana; spending Life grants Lifetap (+20% More Damage for 4s)',
+    tags: ['Support', 'Duration'],
+    supportedTags: ['Attack', 'Spell', 'Movement', 'Warcry', 'Guard'],
+    excludedTags: ['Aura', 'Herald']
+  },
+  maim: {
+    id: 'maim', name: 'Maim', short: 'MIM', color: '#991b1b',
+    elemMore: { elem: 'phys', mult: 1.25 }, maimChance: 0.50,
+    desc: '+25% More Physical Damage; hits have 50% chance to Maim (4s: -30% Move Speed, +15% Phys Damage Taken)',
+    tags: ['Support', 'Attack'],
+    supportedTags: ['Attack', 'Melee', 'Bow', 'Strike', 'Slam'],
+    requiredTags: ['Attack'],
+    excludedTags: ['Spell', ...UTILITY_EXCLUDED_TAGS]
+  },
+  rage: {
+    id: 'rage', name: 'Rage', short: 'RGE', color: '#ea580c',
+    buffOnHit: 'rage',
+    desc: 'Melee hits generate Rage (max 50, 0.4s ICD); each Rage grants +1% More Attack Damage & +0.5% Attack Speed',
+    tags: ['Support', 'Attack', 'Melee'],
+    supportedTags: ['Melee', 'Strike', 'Slam'],
+    requiredTags: ['Melee'],
+    excludedTags: ['Spell']
+  },
+
+  // Dexterity / Green
+  point_blank: {
+    id: 'point_blank', name: 'Point Blank', short: 'PBK', color: '#22c55e',
+    distanceScaling: { closeMult: 1.35, farMult: 0.75, closeDist: 160, farDist: 440 },
+    desc: 'Projectile Attacks deal up to +35% More Damage at close range, scaling down to 25% Less Damage at far range',
+    tags: ['Support', 'Attack', 'Projectile'],
+    supportedTags: ['Projectile', 'Bow'],
+    requiredTags: ['Attack', 'Projectile'],
+    excludedTags: ['Spell', ...UTILITY_EXCLUDED_TAGS]
+  },
+  barrage: {
+    id: 'barrage', name: 'Barrage', short: 'BRG', color: '#10b981',
+    extraProj: 3, moreDmg: 0.55, barrage: true, cdMult: 1.15,
+    desc: 'Fires +3 projectiles sequentially in a straight-line burst; 45% Less Damage & +15% Attack Time',
+    tags: ['Support', 'Attack', 'Bow', 'Projectile'],
+    supportedTags: ['Projectile', 'Bow'],
+    requiredTags: ['Attack', 'Projectile'],
+    excludedTags: ['Spell', 'Movement', ...UTILITY_EXCLUDED_TAGS]
+  },
+  volley: {
+    id: 'volley', name: 'Volley', short: 'VLY', color: '#4ade80',
+    extraProj: 2, moreDmg: 0.85, volley: true,
+    desc: 'Fires +2 additional projectiles in parallel lines beside you; 15% Less Projectile Damage',
+    tags: ['Support', 'Projectile'],
+    supportedTags: ['Projectile', 'Bow'],
+    requiredTags: ['Projectile'],
+    excludedTags: UTILITY_EXCLUDED_TAGS
+  },
+  vicious_proj: {
+    id: 'vicious_proj', name: 'Vicious Projectiles', short: 'VPR', color: '#16a34a',
+    elemMoreMap: { phys: 1.45, chaos: 1.45 }, moreDotPct: 45, moreAttackSpeed: 0.90,
+    desc: '+45% More Physical & Chaos Projectile Damage and +45% More DoT Damage; 10% Less Attack Speed',
+    tags: ['Support', 'Attack', 'Projectile'],
+    supportedTags: ['Projectile', 'Bow'],
+    requiredTags: ['Attack', 'Projectile'],
+    excludedTags: ['Spell', ...UTILITY_EXCLUDED_TAGS]
+  },
+  close_combat: {
+    id: 'close_combat', name: 'Close Combat', short: 'CLC', color: '#34d399',
+    distanceScaling: { closeMult: 1.45, farMult: 1.0, closeDist: 95, farDist: 220 }, buffOnHit: 'combat_rush',
+    desc: 'Deals up to +45% More Melee Damage at close range; hits grant Combat Rush (+20% Movement Skill Speed)',
+    tags: ['Support', 'Attack', 'Melee', 'Duration'],
+    supportedTags: ['Melee', 'Strike', 'Slam'],
+    requiredTags: ['Melee'],
+    excludedTags: ['Spell']
+  },
+  nightblade: {
+    id: 'nightblade', name: 'Nightblade', short: 'NBL', color: '#059669',
+    buffOnHit: 'elusive', elusiveCritMulti: 80,
+    desc: 'Critical strikes grant Elusive (up to 30% Dodge & +20% Move Speed decaying over 5s) & +80% Crit Multiplier while Elusive',
+    tags: ['Support', 'Attack'],
+    supportedTags: ['Melee', 'Strike', 'Attack'],
+    requiredTags: ['Attack'],
+    excludedTags: ['Spell', ...UTILITY_EXCLUDED_TAGS]
+  },
+  hypothermia: {
+    id: 'hypothermia', name: 'Hypothermia', short: 'HYP', color: '#38bdf8',
+    moreDmgVsChilled: 1.35, chillEffectPct: 20,
+    desc: '+35% More Damage against Chilled enemies & +20% Increased Chill Effect / Duration',
+    tags: ['Support', 'Duration'],
+    supportedTags: ['Attack', 'Spell', 'Projectile', 'AoE', 'Melee'],
+    excludedTags: UTILITY_EXCLUDED_TAGS
+  },
+  second_wind: {
+    id: 'second_wind', name: 'Second Wind', short: '2ND', color: '#6ee7b7',
+    extraCharges: 1, cooldownRecovery: 20,
+    desc: 'Supported cooldown skills gain +1 Maximum Charge & +20% Cooldown Recovery Rate',
+    tags: ['Support'],
+    supportedTags: ['Movement', 'Travel', 'Blink', 'Guard', 'Warcry', 'Spell', 'Attack'],
+    excludedTags: ['Channelling', 'Aura', 'Herald']
+  },
+
+  // Intelligence / Blue
+  spell_cascade: {
+    id: 'spell_cascade', name: 'Spell Cascade', short: 'CAS', color: '#60a5fa',
+    moreDmg: 0.75, moreAoe: 0.80, spellCascade: true,
+    desc: 'Supported AoE Spells also cast in front of and behind the target area (3 overlapping casts); 25% Less Damage & 20% Less AoE',
+    tags: ['Support', 'Spell', 'AoE'],
+    supportedTags: ['Spell', 'AoE', 'Curse', 'Hex'],
+    requiredTags: ['Spell', 'AoE'],
+    excludedTags: ['Attack', 'Channelling', 'Trigger', 'Movement', 'Aura', 'Herald', 'Guard']
+  },
+  arcane_surge: {
+    id: 'arcane_surge', name: 'Arcane Surge', short: 'ARS', color: '#38bdf8',
+    buffOnHit: 'arcane_surge',
+    desc: 'Spending Mana grants Arcane Surge (4s: +20% More Spell Damage, +15% Cast Speed & +40% Mana Regen)',
+    tags: ['Support', 'Arcane', 'Spell', 'Duration'],
+    supportedTags: ['Spell', 'Arcane', 'Movement', 'Blink', 'Curse'],
+    excludedTags: ['Attack', 'Aura', 'Herald']
+  },
+  efficacy: {
+    id: 'efficacy', name: 'Efficacy', short: 'EFF', color: '#818cf8',
+    moreSpellDmg: 1.20, moreDotPct: 25, durMult: 1.20,
+    desc: '+20% More Spell Damage, +25% More Damage over Time & +20% Increased Skill Effect Duration',
+    tags: ['Support', 'Duration'],
+    supportedTags: ['Spell', 'Duration', 'Orb', 'Curse', 'Hex', 'Trap', 'Mine'],
+    excludedTags: ['Herald', 'Guard']
+  },
+  elemental_focus: {
+    id: 'elemental_focus', name: 'Elemental Focus', short: 'ELF', color: '#2563eb',
+    elemMoreMap: { fire: 1.40, cold: 1.40, light: 1.40 }, cannotInflictElemAilments: true,
+    desc: '+40% More Elemental Damage; supported skills cannot inflict Elemental Ailments',
+    tags: ['Support'],
+    supportedTags: ['Attack', 'Spell', 'Projectile', 'AoE', 'Melee', 'Nova', 'Orb'],
+    excludedTags: UTILITY_EXCLUDED_TAGS
+  },
+  combustion: {
+    id: 'combustion', name: 'Combustion', short: 'COM', color: '#f97316',
+    elemMore: { elem: 'fire', mult: 1.20 }, igniteChancePct: 25, combustionFireResPen: 15,
+    desc: '+20% More Fire Damage & +25% Chance to Ignite; Ignited enemies take +15% Increased Fire Damage (-15% Fire Res)',
+    tags: ['Support'],
+    supportedTags: ['Attack', 'Spell', 'Projectile', 'AoE', 'Melee'],
+    excludedTags: UTILITY_EXCLUDED_TAGS
+  },
+  unbound_ailments: {
+    id: 'unbound_ailments', name: 'Unbound Ailments', short: 'UBA', color: '#6366f1',
+    moreDotPct: 30, ailmentDurPct: 40, nonDmgAilmentEffPct: 30,
+    desc: '+30% More Damage with Ailments, +40% Ailment Duration & +30% Effect of Chill and Shock',
+    tags: ['Support', 'Duration'],
+    supportedTags: ['Attack', 'Spell', 'Projectile', 'AoE', 'Melee', 'Duration'],
+    excludedTags: UTILITY_EXCLUDED_TAGS
+  },
+  infused_channelling: {
+    id: 'infused_channelling', name: 'Infused Channelling', short: 'INF', color: '#7c3aed',
+    moreDmg: 1.30, buffOnHit: 'infusion',
+    desc: '+30% More Channelling Damage; channelling for 0.8s grants Infusion (6s: +10% More Damage & 10% Less Phys/Elem Damage Taken)',
+    tags: ['Support', 'Channelling'],
+    supportedTags: ['Channelling'],
+    requiredTags: ['Channelling'],
+    excludedTags: UTILITY_EXCLUDED_TAGS
+  },
+  elem_prolif: {
+    id: 'elem_prolif', name: 'Elemental Proliferation', short: 'PRL', color: '#a855f7',
+    prolifRadius: 150,
+    desc: 'Elemental Ailments inflicted by supported skills spread to nearby enemies within 150px',
+    tags: ['Support', 'AoE'],
+    supportedTags: ['Attack', 'Spell', 'Projectile', 'AoE', 'Melee'],
+    excludedTags: UTILITY_EXCLUDED_TAGS
+  },
+  prismatic_burst: {
+    id: 'prismatic_burst', name: 'Prismatic Burst', short: 'PRB', color: '#ec4899',
+    triggerSkill: 'prismatic_burst',
+    desc: 'Supported Attacks trigger a Prismatic Burst AoE spell (0.5s CD) dealing random Fire, Cold, or Lightning damage',
+    tags: ['Support', 'Spell', 'AoE', 'Trigger'],
+    supportedTags: ['Attack', 'Melee', 'Bow', 'Projectile'],
+    requiredTags: ['Attack'],
+    excludedTags: ['Spell', ...UTILITY_EXCLUDED_TAGS]
+  },
+  summon_phantasm: {
+    id: 'summon_phantasm', name: 'Summon Phantasm', short: 'PHN', color: '#c084fc',
+    triggerSkill: 'summon_phantasm',
+    desc: 'Killing an enemy (50%) or hitting a Rare/Boss (20%) summons a Phantasm minion (max 10) firing homing physical bolts for 15s',
+    tags: ['Support', 'Minion', 'Duration'],
+    supportedTags: ['Attack', 'Spell', 'Minion', 'Golem'],
+    excludedTags: UTILITY_EXCLUDED_TAGS
   }
 };
 
@@ -296,11 +589,21 @@ Object.values(SUPPORT_GEMS).forEach(gem => {
   });
 });
 
+export function getSupportDefs(supps: string[] = []): SupportDef[] {
+  const out: SupportDef[] = [];
+  for (let i = 0; i < supps.length; i++) {
+    const g = SUPPORT_GEMS[supps[i]];
+    if (g) out.push(g);
+  }
+  return out;
+}
+
 export function isSupportCompatible(skill: SkillDef | null | undefined, suppId: string): boolean {
   if (!skill || !Array.isArray(skill.tags) || !skill.tags.length) return false;
   const gem = SUPPORT_GEMS[suppId];
   if (!gem) return false;
   if (gem.excludedTags && gem.excludedTags.some(t => skill.tags.includes(t))) return false;
+  if (gem.requiredTags && !gem.requiredTags.every(t => skill.tags.includes(t))) return false;
   return skill.tags.some(tag => SUPPORTS_BY_TAG[tag]?.includes(gem.id));
 }
 
@@ -314,6 +617,7 @@ export function getCompatibleSupports(skill: SkillDef | null | undefined): Suppo
   Object.values(SUPPORT_GEMS).forEach(gem => {
     if (!candidateIds.has(gem.id)) return;
     if (gem.excludedTags && gem.excludedTags.some(t => skill.tags.includes(t))) return;
+    if (gem.requiredTags && !gem.requiredTags.every(t => skill.tags.includes(t))) return;
     out.push(gem);
   });
   return out;

@@ -27,7 +27,7 @@ function syncPlayerVitals(): void {
   p.maxEs = st.maxEs;
   p.maxMp = st.maxMp;
   p.effectiveMaxMp = st.effectiveMaxMp;
-  p.hp = Math.min(p.maxHp, p.hp);
+  p.hp = Math.min(p.maxHp*(st.asc.sanguimancy ? 1.5 : 1), p.hp);
   p.es = Math.min(p.maxEs, p.es);
   p.mp = Math.min(p.effectiveMaxMp, p.mp);
 }

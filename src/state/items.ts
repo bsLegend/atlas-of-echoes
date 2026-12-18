@@ -87,8 +87,8 @@ export const CLASS_SMART_STATS = {
   ranger:       ['eva','speed','atkSpd','crit','critMulti','dotMulti','physDmgPct','lightDmgPct','coldDmgPct','chaosDmgPct','manaOnKill','res'],
   elementalist: ['mp','es','fireDmgPct','coldDmgPct','lightDmgPct','critMulti','cdr','mpRegen','manaOnKill','aoe','resEff','res'],
   assassin:     ['crit','critMulti','atkSpd','dotMulti','eva','speed','physDmgPct','chaosDmgPct','manaOnKill','lifeOnKill'],
-  paladin:      ['hp','armor','res','hpRegen','aoe','dmg','fireDmgPct','physDmgPct','cdr','lifeOnKill'],
-  necromancer:  ['es','mp','dotMulti','mpRegen','manaOnKill','chaosDmgPct','physDmgPct','crit','aoe','res']
+  druid:      ['hp','armor','res','hpRegen','aoe','dmg','fireDmgPct','physDmgPct','cdr','lifeOnKill'],
+  witch:  ['es','mp','dotMulti','mpRegen','manaOnKill','chaosDmgPct','physDmgPct','crit','aoe','res']
 };
 
 export function rollLootTier(rarity, ilvl = 1, rarityBonus = 1, tierBoost = 0) {

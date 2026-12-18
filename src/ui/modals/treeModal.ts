@@ -84,7 +84,7 @@ function clickAnnex(node, refund = false) {
   if (node.id === 'choose') return openAscendancyPicker();
   if (node.id === 'switch') {
     if (!confirm('Spend 5 Chaos Orbs to clear your Ascendancy and choose again?')) return;
-    if (!resetAscendancy()) return showLootBanner('Requires 5 Chaos Orbs in the Hideout.', 'text-amber-300');
+    if (!resetAscendancy()) return showLootBanner('Requires Hideout, 5 Chaos Orbs and all bonus passive points unspent.', 'text-amber-300');
     treeView.hoverNode = null;
   } else {
     const cost = ascendancyPath(node.id, refund).length;
@@ -92,7 +92,7 @@ function clickAnnex(node, refund = false) {
       showLootBanner(`Need ${cost} Ascendancy Point${cost === 1 ? '' : 's'} for this path. You have ${availablePoints()}.`, 'text-rose-300');
       return;
     }
-    if (!changeAscendancyNode(node.id, refund)) return;
+    if (!changeAscendancyNode(node.id, refund)) return showLootBanner('Refund the bonus passive points first.', 'text-rose-300');
     audio?.playDrop?.(refund ? 1 : node.type === 'major' ? 4 : 2);
   }
   updateHUD();

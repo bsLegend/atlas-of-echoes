@@ -227,6 +227,9 @@ function ascendancyDebuffs(e: Record<string,any>) {
   if (e.venom?.length) tags.push('Poison ×'+e.venom.length);
   if (e.wither>0) tags.push('Wither');
   if (e.deepBleeds?.length) tags.push('Bleed ×'+e.deepBleeds.length);
+  if (e.foresight>0) tags.push('Foresight');
+  if (e.bloodCurse>0) tags.push('Blood Curse');
+  if (e.vulnerability>0) tags.push('Vulnerable');
   if (e.timeFreeze>0) tags.push('Time Freeze');
   if (e.stunT>0) tags.push('Stunned');
   if (e.curse) tags.push('Fate '+Math.round(e.curse.stored));
@@ -421,11 +424,13 @@ export function updateBarsHUD() {
   const esEl = document.getElementById('esText');
   if (p.maxEs > 0) { esEl.classList.remove('hidden'); esEl.textContent = `${Math.ceil(p.es)} ES`; document.getElementById('esOrbRing').style.borderColor = 'rgba(34,211,238,0.75)'; }
   else { esEl.classList.add('hidden'); document.getElementById('esOrbRing').style.borderColor = 'rgba(34,211,238,0)'; }
+  const flame = st.asc.pyromanticPact;
+  const resource = flame ? ascCombat().flame : p.mp;
   const mpResPct = st.reservedMpPct || 0;
-  document.getElementById('mpOrbFill').style.height = `${Math.max(0, Math.min(100 - mpResPct, (p.mp/Math.max(1, p.maxMp))*100))}%`;
+  document.getElementById('mpOrbFill').style.height = `${Math.max(0, Math.min(100 - mpResPct, (resource/Math.max(1, p.maxMp))*100))}%`;
   const resOrb = document.getElementById('mpOrbReserved');
   if (resOrb) resOrb.style.height = `${mpResPct}%`;
-  document.getElementById('mpText').textContent = `${Math.ceil(p.mp)}/${st.effectiveMaxMp}`;
+  document.getElementById('mpText').textContent = `${flame ? "🔥 " : ""}${Math.ceil(resource)}/${st.effectiveMaxMp}`;
   document.getElementById('xpBarFill').style.width = state.level >= MAX_PLAYER_LEVEL ? '100%' : `${Math.min(100, (state.xp / Math.max(1, state.nextXp)) * 100)}%`;
   const xpPctHud = state.level >= MAX_PLAYER_LEVEL ? 'MAX' : `${((state.xp / Math.max(1, state.nextXp)) * 100).toFixed(1)}% XP`;
   const charInfoEl = document.getElementById('charInfoText');
@@ -509,11 +514,12 @@ export function updateBarsHUD() {
 
 export function useFlask(type) {
   const p = runtime.player; if (p.flasks[type] <= 0) return;
-  p.flasks[type]--;
   const stats = getPlayerStats();
-  const mbBoost = stats.uniques.has('mageblood') ? 1.25 : 1.0;
+  if (type === "mp" && stats.asc.pyromanticPact) return;
+  p.flasks[type]--;
+  const mbBoost = (stats.uniques.has('mageblood') ? 1.25 : 1.0)*(stats.asc.sacredFlow ? 1.2 : 1);
   if (state.ascendancyId) emit('ASCENDANCY_FLASK',{type,boost:mbBoost,damage:stats.dmgByElem.chaos});
-  if (type === 'hp') { p.hp = Math.min(p.maxHp, p.hp + p.maxHp*0.45*mbBoost); spawnFloater(p.x, p.y-24, '+LIFE', '#4ade80', false); }
+  if (type === 'hp') { p.hp = Math.min(Math.max(p.hp,p.maxHp), p.hp + p.maxHp*0.45*mbBoost*stats.lifeRecovery); spawnFloater(p.x, p.y-24, '+LIFE', '#4ade80', false); }
   else { p.mp = Math.min(p.maxMp, p.mp + p.maxMp*0.5*mbBoost); spawnFloater(p.x, p.y-24, '+MANA', '#60a5fa', false); }
   audio.playDash();
 }
@@ -628,6 +634,11 @@ function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
         category:def.name, icon:'✦', accentColor:def.themeColor, stats:[node.description],
         pillClass:'buff-pill pointer-events-auto px-2 py-0.5 rounded border border-amber-400/60 bg-black/80 text-[10px] text-amber-200' });
     };
+    add('demonicPossession','Demon Form '+(st.asc.masteredDarkness ? Math.floor(a.time-a.demonStart) : ''),'demon');
+    add('turningOfTheSeasons','Season '+st.season);
+    add('pyromanticPact','Infernal Flame '+a.flame);
+    for (const [elem,v] of Object.entries(a.adaptations))
+      if (v.until>a.time) add('reactiveGrowth',elem+' ×'+v.count);
     add('gatheringWinds','Tailwind ×'+a.tailwind,'wind');
     add('jadeHeritage','Jade ×'+a.jade+(a.guard>0 && a.timers.guard>a.time ? ' · Guard '+Math.ceil(a.guard) : ''));
     add('renlysFury','Fury','fury');
@@ -1080,13 +1091,13 @@ function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
   if ((st.rage || 0) > 0) {
     buffs.push({
       key: 'rage',
-      label: `🔥 Rage ${st.rage}/50`,
+      label: `🔥 Rage ${st.rage}/${st.asc.furiousWellspring ? 30 : 50}`,
       pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-orange-950/90 border border-orange-400 text-[10px] text-orange-200 font-bold',
       icon: '🔥',
       title: 'Rage',
       category: 'Support Buff',
       accentColor: '#ea580c',
-      stacks: `${st.rage}/50`,
+      stacks: `${st.rage}/${st.asc.furiousWellspring ? 30 : 50}`,
       stats: [
         `+${st.rage}% More Attack Damage`,
         `+${Math.round(st.rage * 0.5)}% Increased Attack Speed`,

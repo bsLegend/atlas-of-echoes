@@ -529,12 +529,13 @@ export interface CharacterTracker {
   realmBossRuns: Record<string, number>;
 }
 
-export type BaseClassId = 'berserker' | 'ranger' | 'elementalist' | 'assassin' | 'paladin' | 'necromancer';
+export type BaseClassId = 'berserker' | 'ranger' | 'elementalist' | 'assassin' | 'druid' | 'witch';
 export type AscendancyId =
   | 'titan' | 'warbringer'
   | 'deadeye' | 'pathfinder'
   | 'stormweaver' | 'chronomancer'
-  | 'nightblade' | 'acolyte_of_chayula';
+  | 'nightblade' | 'acolyte_of_chayula'
+  | 'infernalist' | 'blood_mage' | 'shaman' | 'oracle';
 
 export interface AscendancyNodeDef {
   id: string;

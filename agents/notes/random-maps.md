@@ -1,4 +1,0 @@
-- **Status** Ready for review
-- **Files Touched** `src/types.ts`, save migration, map device, Atlas quests, Codex, loot and encounters
-- **Exposed Hooks/Types** `SaveState.highlightedUniqueFx: string[]` stores per-character unique effect IDs that bypass loot filters. Removed `SaveState.craftedMap.biomeId` because the map device rolls the biome on launch.
-- **Remaining Work** Run final checks on the latest main.

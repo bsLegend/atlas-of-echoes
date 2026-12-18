@@ -14,6 +14,7 @@ import { LOOT_TIERS, computeBaseStatSpec, getDisplaySlotName, getItemIconHtml, i
 
 import { saveGame } from '../../state/save';
 
+import { inventoryCapacity } from '../../engine/ascendancy';
 import { runtime, state } from '../../state/store';
 
 import { showLootBanner, updateHUD } from '../hud';
@@ -423,7 +424,7 @@ export function craftItem(orb) {
 
   if (orb === 'reflecting_mist') {
     if (!canApplyOrbToItem(it, 'reflecting_mist')) return false;
-    if ((state.inventory?.length || 0) >= 40) {
+    if ((state.inventory?.length || 0) >= inventoryCapacity()) {
       showLootBanner('Need at least 1 free inventory slot to hold both reflected halves.', 'text-amber-300');
       return false;
     }

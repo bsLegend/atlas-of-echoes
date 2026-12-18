@@ -1,3 +1,6 @@
+import { annexX, drawAnnex, findAnnexNode } from '../passiveTree';
+import { openAscendancyPicker } from '../ascendancyModal';
+import { availablePoints, changeAscendancyNode, getTotalAscendancyPoints, resetAscendancy } from '../../engine/ascendancy';
 import { CLASSES } from '../../data/classes';
 
 import { MASTERY_POOLS, PASSIVE_NODES, PASSIVE_RINGS, PASSIVE_WHEELS, PASSIVE_WHEEL_EDGES, getAllocatedMasteryEffectIds, getMasteryEffect } from '../../data/passiveTree';
@@ -53,7 +56,44 @@ function strokePassiveEdge(ctx: CanvasRenderingContext2D, nA: any, nB: any): voi
   ctx.stroke();
 }
 
+let panFrame = 0;
+export function focusAscendancy() {
+  if (!state.ascendancyId && getTotalAscendancyPoints(state.level)) return openAscendancyPicker();
+  cancelAnimationFrame(panFrame);
+  treeView.hoverNode = null;
+  updateTreeHoverBox(null);
+  const { x, y, zoom } = treeView;
+  const z = Math.min(1.35, treeCanvas.height/646, treeCanvas.width/760);
+  const start = performance.now();
+  function pan(now: number) {
+    const fraction = Math.min(1,Math.max(0,(now-start)/430));
+    const t = 1 - (1-fraction)**3;
+    treeView.zoom = zoom + (z-zoom)*t;
+    treeView.x = x + (treeCanvas.width/2 - annexX*z - x)*t;
+    treeView.y = y + (treeCanvas.height/2 - y)*t;
+    renderTreeCanvas();
+    if (fraction < 1) panFrame = requestAnimationFrame(pan);
+  }
+  panFrame = requestAnimationFrame(pan);
+}
+
+function clickAnnex(node, refund = false) {
+  if (node.type === 'action' && refund) return;
+  if (node.id === 'choose') return openAscendancyPicker();
+  if (node.id === 'switch') {
+    if (!confirm('Spend 5 Chaos Orbs to clear your Ascendancy and choose again?')) return;
+    if (!resetAscendancy()) return showLootBanner('Requires 5 Chaos Orbs in the Hideout.', 'text-amber-300');
+    treeView.hoverNode = null;
+  } else if (!changeAscendancyNode(node.id, refund)) return;
+  updateHUD();
+  saveGame();
+  updateTreeHoverBox(treeView.hoverNode);
+  renderTreeCanvas();
+  if (!state.ascendancyId) openAscendancyPicker();
+}
+
 export function setTreeViewCentered() {
+  cancelAnimationFrame(panFrame);
   const startId = CLASSES[state?.classId]?.startNode;
   const sn = Number.isInteger(startId) ? PASSIVE_NODES[startId] : null;
   if (sn) {
@@ -74,6 +114,7 @@ export function centerTree() {
 }
 
 export function zoomTree(f) {
+  cancelAnimationFrame(panFrame);
   const oldZ = treeView.zoom;
   const newZ = Math.max(0.10, Math.min(1.8, oldZ * f));
   const cx = treeCanvas.width / 2, cy = treeCanvas.height / 2;
@@ -374,7 +415,7 @@ export function renderTreeCanvas() {
   tCtx.save(); tCtx.translate(treeView.x, treeView.y); tCtx.scale(treeView.zoom, treeView.zoom);
 
   const allocSet = new Set<number>((state.allocatedNodes || []).map(Number));
-  const hoverNode = treeView.hoverNode;
+  const hoverNode = treeView.hoverNode && !('ascendancyId' in treeView.hoverNode) ? treeView.hoverNode : null;
   const hoverPath = (hoverNode && hoverNode.type !== 'mastery' && !allocSet.has(hoverNode.id) && !isOtherClassStartNode(hoverNode))
     ? findShortestPassivePath(hoverNode.id, allocSet)
     : null;
@@ -551,6 +592,7 @@ export function renderTreeCanvas() {
       tCtx.fillText(n.name, n.x, n.y + rad + 14);
     }
   });
+  drawAnnex(tCtx, treeView.hoverNode, treeView.search);
   tCtx.restore();
 
   // 5) Screen-Space Shortest-Path Cost Pill
@@ -608,7 +650,7 @@ export function findPassiveNodeAt(wx, wy, zoom = (treeView.zoom || 1)) {
 }
 
 export function findTreeNodeAt(wx, wy, zoom = (treeView.zoom || 1)) {
-  return findPassiveNodeAt(wx, wy, zoom);
+  return findAnnexNode(wx, wy) ?? findPassiveNodeAt(wx, wy, zoom);
 }
 
 export function respecTree() {
@@ -630,6 +672,16 @@ function updateTreeHoverBox(found: any): void {
     return;
   }
   box.classList.remove('hidden');
+  if ('ascendancyId' in found) {
+    if (found.type === 'action') { box.classList.add('hidden'); return; }
+    const owned = state.allocatedAscendancyNodes.includes(found.id);
+    const tier = found.type === 'origin' ? 'Free Origin' : found.type === 'major' ? 'Major Notable' : 'Small Ascendancy';
+    const hint = !found.tier ? '' : owned ? (found.connections.slice(1).some(id => state.allocatedAscendancyNodes.includes(id))
+      ? 'Refund dependent nodes first' : 'Right-click to refund') : !state.allocatedAscendancyNodes.includes(found.connections[0])
+      ? 'Requires the previous node' : availablePoints() ? 'Left-click to spend 1 Ascendancy Point' : 'No Ascendancy Points available';
+    box.innerHTML = `<b class="text-amber-200">${found.name}</b> · ${tier}<p class="my-1">${found.description}</p><span class="text-amber-300">${hint}</span>`;
+    return;
+  }
   if (found.type === 'mastery') {
     const pool = MASTERY_POOLS[found.masteryCat];
     const allocSet = new Set(state.allocatedNodes || []);
@@ -673,7 +725,9 @@ export function initTreeInput() {
     const r = treeCanvas.getBoundingClientRect();
     const wx = (e.clientX - r.left - treeView.x) / treeView.zoom;
     const wy = (e.clientY - r.top - treeView.y) / treeView.zoom;
+    cancelAnimationFrame(panFrame);
     const hit = findTreeNodeAt(wx, wy);
+    if (e.button === 2 && hit && 'ascendancyId' in hit) return clickAnnex(hit,true);
     if (e.button === 2 && hit && state.allocatedNodes.includes(hit.id)) {
       if (!refundPassiveNode(hit.id) && hit.type !== 'start') {
         const allocSet = new Set(state.allocatedNodes);
@@ -701,6 +755,7 @@ export function initTreeInput() {
     treeView.downNode = null;
     if (wasDragging) treeCanvas.style.cursor = treeView.hoverNode ? 'pointer' : 'grab';
     if (wasDragging && !wasMoved && e.button === 0 && clickedNode) {
+      if ('ascendancyId' in clickedNode) return clickAnnex(clickedNode);
       if (clickedNode.type === 'mastery') {
         const allocSet = new Set(state.allocatedNodes || []);
         const hasNotable = Array.isArray(clickedNode.clusterNotables) && clickedNode.clusterNotables.some(cid => allocSet.has(cid));

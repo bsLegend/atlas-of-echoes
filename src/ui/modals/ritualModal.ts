@@ -11,6 +11,7 @@ import { getItemIconHtml, normalizeItem } from '../../state/items';
 import { saveGame } from '../../state/save';
 
 import { runtime, state } from '../../state/store';
+import { inventoryCapacity } from '../../engine/ascendancy';
 
 import { showLootBanner, updateHUD } from '../hud';
 
@@ -34,12 +35,12 @@ export function renderRitualModal() {
   const invCount = (state.inventory || []).length;
   grid.innerHTML = runtime.ritual.offerings.map((o, idx) => {
     const cost = Math.max(0, Math.round(Number(o.cost) || 0));
-    const invFull = o.kind === 'item' && invCount >= 40;
+    const invFull = o.kind === 'item' && invCount >= inventoryCapacity();
     const can = runtime.ritual.tribute >= cost && !invFull;
     const deferCost = Math.max(30, Math.round(cost * 0.15));
     const canDefer = runtime.ritual.tribute >= deferCost && (o.isDeferred || defCount < 4);
     const badge = o.isDeferred ? `<span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/40 font-bold">DEFERRED${(o.deferCount||1)>1?` ×${o.deferCount}`:''} -10%</span>` : '';
-    const claimLabel = invFull ? '🎒 Backpack Full (40/40)' : `Claim: ${cost} 🩸`;
+    const claimLabel = invFull ? `🎒 Backpack Full (${invCount}/${inventoryCapacity()})` : `Claim: ${cost} 🩸`;
     const deferBtn = `<button data-action="defer-ritual" data-idx="${idx}" ${canDefer?'':'disabled'} title="Pay 15% Tribute now to carry over & discount 10% in future Rituals" class="arpg-btn rounded px-2 py-1 text-[10.5px] font-semibold text-amber-200">⏳ ${deferCost}</button>`;
     if (o.kind === 'currency') {
       const c = CURRENCIES[o.curId];
@@ -78,8 +79,8 @@ export function buyRitualOffer(idx) {
   if (runtime.ritual.tribute < cost) return;
   if (o.kind === 'item') {
     if (!Array.isArray(state.inventory)) state.inventory = [];
-    if (state.inventory.length >= 40) {
-      showLootBanner('🎒 Backpack Full (40/40)! Sell or equip an item first.', 'text-rose-300');
+    if (state.inventory.length >= inventoryCapacity()) {
+      showLootBanner(`🎒 Backpack Full (${state.inventory.length}/${inventoryCapacity()})! Sell or equip an item first.`, 'text-rose-300');
       renderRitualModal();
       return;
     }

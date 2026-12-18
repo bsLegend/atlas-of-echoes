@@ -1,3 +1,4 @@
+import { reconcileAscendancy } from '../engine/ascendancy';
 import type { AtlasLoadout, PactspiritLoadout } from '../types';
 
 import { ATLAS_MAX_POINTS, ATLAS_NODE_MAP, ATLAS_QUESTS } from '../data/atlasTree';
@@ -94,6 +95,7 @@ export function createNewSave(classId) {
   const cls = CLASSES[classId] || CLASSES.berserker;
   return {
     classId: cls.id,
+    ascendancyId: null, allocatedAscendancyNodes: [],
     level: 1, xp: 0, nextXp: getXpForNextLevel(1),
     unspentPts: 2,
     treeVersion: 3,
@@ -433,6 +435,7 @@ export function migrateSave(p) {
   if (typeof p.unspentPts !== 'number') p.unspentPts = 0;
   p.level = Math.max(1, Math.min(MAX_PLAYER_LEVEL, Math.floor(Number(p.level) || 1)));
   const oldNext = Number(p.nextXp) || 220;
+  reconcileAscendancy(p);
   const expectedNext = getXpForNextLevel(p.level);
   if (p.level >= MAX_PLAYER_LEVEL) {
     p.xp = 0;

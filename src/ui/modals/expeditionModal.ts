@@ -13,6 +13,7 @@ import { getItemIconHtml, normalizeItem } from '../../state/items';
 import { saveGame } from '../../state/save';
 
 import { state } from '../../state/store';
+import { inventoryCapacity } from '../../engine/ascendancy';
 
 import { showLootBanner, updateHUD } from '../hud';
 
@@ -41,10 +42,10 @@ export function renderExpeditionModal() {
 
   grid.innerHTML = state.expeditionShop.map((o, idx) => {
     const cost = Math.max(1, Math.round(Number(o.cost) || 10));
-    const invFull = o.kind === 'item' && invCount >= 40;
+    const invFull = o.kind === 'item' && invCount >= inventoryCapacity();
     const can = art >= cost && !invFull;
     const vCls = vendorColors[o.vendor] || vendorColors.Tujen;
-    const btnLabel = invFull ? '🎒 Backpack Full (40/40)' : `Barter: ${cost} 🏺`;
+    const btnLabel = invFull ? `🎒 Backpack Full (${invCount}/${inventoryCapacity()})` : `Barter: ${cost} 🏺`;
     if (o.kind === 'currency') {
       const c = CURRENCIES[o.curId];
       return `<div class="bg-black/60 border border-sky-500/35 rounded-lg p-3 flex flex-col justify-between">
@@ -85,8 +86,8 @@ export function buyExpeditionOffer(idx) {
   if ((state.currencies.expedition_artifact || 0) < cost) return;
   if (o.kind === 'item') {
     if (!Array.isArray(state.inventory)) state.inventory = [];
-    if (state.inventory.length >= 40) {
-      showLootBanner('🎒 Backpack Full (40/40)! Sell or equip an item first.', 'text-rose-300');
+    if (state.inventory.length >= inventoryCapacity()) {
+      showLootBanner(`🎒 Backpack Full (${state.inventory.length}/${inventoryCapacity()})! Sell or equip an item first.`, 'text-rose-300');
       renderExpeditionModal();
       return;
     }

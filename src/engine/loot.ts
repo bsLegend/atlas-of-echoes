@@ -1,5 +1,6 @@
 import { CURRENCIES, DIVINE_DROP_WEIGHT, FRACTURING_DROP_WEIGHT, HINEKORA_DROP_WEIGHT, MIRROR_DROP_WEIGHT, REFLECTING_MIST_DROP_WEIGHT, SCOURING_DROP_WEIGHT, VAAL_DROP_WEIGHT, VOLATILE_VAAL_DROP_WEIGHT } from '../data/currencies';
 
+import { TILE_SIZE } from '../data/constants';
 import { STRONGBOX_TYPES } from '../data/mapEvents';
 
 import { UNIQUE_TIERS } from '../data/uniques';
@@ -79,6 +80,31 @@ export function cloneDroppedItem(it) {
   copy.uid = nextItemUid('i');
   copy.locked = false;
   return copy;
+}
+
+// All sources append drops at t=0. Merge before scatter moves them apart,
+// keeping the first stack's animation, pickup delay and position.
+export function stackNewCurrency(loot: typeof runtime.groundLoot) {
+  let kept = loot.length;
+  while (kept > 0 && loot[kept - 1].t === 0) kept--;
+  for (let i = kept; i < loot.length; i++) {
+    const drop = loot[i];
+    if (drop.kind === 'currency') {
+      let merged = false;
+      for (let j = kept - 1; j >= 0; j--) {
+        const stack = loot[j];
+        if (stack.kind !== 'currency' || stack.curId !== drop.curId) continue;
+        const dx = stack.x - drop.x, dy = stack.y - drop.y;
+        if (dx * dx + dy * dy > TILE_SIZE * TILE_SIZE) continue;
+        stack.amt += drop.amt;
+        merged = true;
+        break;
+      }
+      if (merged) continue;
+    }
+    loot[kept++] = drop;
+  }
+  loot.length = kept;
 }
 
 export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {}) {

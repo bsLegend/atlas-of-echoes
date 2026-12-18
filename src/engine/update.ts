@@ -25,7 +25,7 @@ import { updateLeagues } from './leagues/updateLeagues';
 
 import { updateStrongboxesAndShrines } from './mapEvents';
 
-import { dropLootAt } from './loot';
+import { dropLootAt, stackNewCurrency } from './loot';
 
 import { isWalkable } from './mapGen';
 
@@ -1223,6 +1223,7 @@ export function update(dt) {
   }
 
   let collectedCurrency = false;
+  stackNewCurrency(runtime.groundLoot);
   const magnetOn = state.magnet !== false;
   const pullRange = magnetOn ? 340 : 54;
   const pullDelay = magnetOn ? 0.55 : 0.28;

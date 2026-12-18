@@ -19,7 +19,7 @@ const { atlasRefund } = await load('engine/treeRefund');
 const { findShortestAtlasPath } = await load('ui/modals/atlasModal');
 const { getLeagueBonuses } = await load('engine/leagues/shared');
 const { killEnemy, executeEnemyAttack } = await load('engine/combat');
-const { dropExileLoot } = await load('engine/loot');
+const { dropExileLoot, stackNewCurrency } = await load('engine/loot');
 const { isWalkable } = await load('engine/placement');
 const { ROGUE_EXILES, EXILE_CONVERSIONS } = await load('data/rogueExiles');
 const { TILE_SIZE } = await load('data/constants');
@@ -96,6 +96,25 @@ test('Exceptional Giants split twice on real kills and inherit all rolls', () =>
   }
   assert.deepEqual(runtime.enemies.map(e=>e.rogueExile.giantStage),[2,1,1,0,0,0,0]);
   assert.ok(runtime.groundLoot.length >= 63);
+});
+
+test('nearby currency stacks before scatter without changing other drops', () => {
+  const exalt = x => ({kind:'currency', curId:'exalted', amt:1, x, y:0, t:0});
+  const loot = Array.from({length:15}, (_,i) => ({...exalt(i), tx:i%2 ? 80 : -80}));
+  const gear = {kind:'item', t:0};
+  loot.splice(5,0,gear);
+  loot.push({...exalt(0),curId:'chaos'},exalt(100));
+  stackNewCurrency(loot);
+  assert.deepEqual(loot.map(l=>l.amt),[15,undefined,1,1]);
+  assert.equal(loot[1],gear);
+  assert.equal(loot[2].curId,'chaos');
+  loot.forEach(l=>l.t=1);
+  loot.push({...exalt(0),amt:3});
+  stackNewCurrency(loot);
+  stackNewCurrency(loot);
+  assert.equal(loot.length,4);
+  assert.equal(loot[0].amt,18);
+  assert.equal(loot[0].t,1);
 });
 
 test('nine equipment slots, four conversions and separate cache', () => {

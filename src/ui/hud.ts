@@ -361,16 +361,16 @@ function updateOverrealmHUD() {
   };
   const filled = run.progress >= run.target;
   const door = run.advanceChance ? `${run.advanceChance}% to advance` : 'Face the Doorkeeper';
-  const stage = run.phase === 'cleared' ? (run.seconds ? 'Cleared' : 'Time expired')
+  const deeper = run.phase === 'cleared' && runtime.leagues.overrealm[0]?.kind === 'deeper';
+  const stage = run.phase === 'cleared' ? (!run.seconds && (deeper || !filled) ? 'Time expired' : 'Cleared')
     : run.phase === 'keeper' ? 'Doorkeeper' : run.disturbance || 'Containment';
   set('overrealmFloor', `Floor ${run.floor}/4 · ${stage}`);
   const petBonus = run.dropMult > 1 ? `${run.dropMult}× loot · ` : '';
   set('overrealmTime', petBonus + (run.phase === 'hunt' ? `${Math.ceil(run.seconds)}s · [T] Return` : '[T] Return'));
   document.getElementById('overrealmFill').style.width = `${100 * run.progress / run.target}%`;
-  const deeper = runtime.leagues.overrealm.some(marker => marker.kind === 'deeper');
   set('overrealmGoal', run.phase === 'cleared' ? (deeper ? `[F] Open door · ${door}` : '[F] Return to map with loot')
     : run.phase === 'keeper' ? 'Defeat the Doorkeeper · Dodge the seals'
-    : filled ? `Contained · Clear ${runtime.enemies.filter(e => !e.dead).length} remaining or survive until timeout`
+    : filled ? `Contained · ${runtime.enemies.filter(e => !e.dead).length} left · Clear all or survive the timer`
     : `Kill to contain · ${run.progress}/${run.target} · ${door}`);
   set('overrealmShadows', run.shadows
     ? `Bottled Shadows ×${run.shadows}  ·  +${run.iiq}% IIQ  ·  +${run.iir}% IIR  ·  ${run.echo}% duplicate`

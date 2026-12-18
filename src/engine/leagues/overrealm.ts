@@ -21,6 +21,8 @@ function resetCombat() {
   runtime.projectiles = [];
   runtime.enemyProjs = [];
   runtime.pendingEchoCasts = [];
+  runtime.pendingBarrageShots = [];
+  runtime.phantasms = [];
   runtime.effects = [];
   runtime.particles = [];
   runtime.floaters = [];
@@ -31,7 +33,8 @@ function resetCombat() {
 
 function refreshMap() {
   rebuildSpatial();
-  if (Engine3D.active) Engine3D.rebuildLevel();
+  // Later floors reuse the same terrain and scenery.
+  if (Engine3D.active && (!runtime.overrealm || runtime.overrealm.floor === 1)) Engine3D.rebuildLevel();
   updateHUD();
 }
 
@@ -326,7 +329,7 @@ export function updateOverrealm(dt: number) {
     runtime.totalMapMobs++;
   }
   if (damage && (keeper || run.disturbance === 'Fall')) {
-    runtime.effects.push({ type:'telegraph', x, y, r:110, life:1.15, maxLife:1.15, dmg:damage*1.35,
+    runtime.effects.push({ type:'telegraph', x, y, r:110, life:1.15, maxLife:1.15, dmg:damage*(keeper ? 1.35 : 0.9),
       color:'#e879f9', dmgType:'chaos', source:keeper ? 'Doorkeeper Seal' : 'Overrealm Fall' });
   }
 }

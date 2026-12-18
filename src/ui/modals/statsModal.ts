@@ -215,7 +215,7 @@ export function renderStatsOffenceTab({ st, p, hotbarIds, activeSkillId, primary
   const moreMods = [];
   if (st.effFrenzy > 0) moreMods.push(`Frenzy Charges (${st.effFrenzy}×${st.frenzyDamage}% = +${st.effFrenzy * st.frenzyDamage}% More)`);
   if (st.keystones.has('glass_cannon')) moreMods.push('Glass Cannon (+38% More Dmg)');
-  if (st.eoActive) moreMods.push('Elemental Overload Active (+35% More Elem)');
+  if (st.eoActive) moreMods.push('Elemental Overload Active (40% more elemental damage for skills that crit in the last 8s)');
   if (st.keystones.has('trinity')) moreMods.push(`Resonance Trinity (${(p.trinityTimer || 0) > 0 ? '+32% More ACTIVE' : 'Inactive'})`);
   if (st.keystones.has('pain_attunement')) {
     const llThresh = st.masteryFlags?.has('life_low55') ? 0.55 : 0.35;
@@ -284,7 +284,7 @@ export function renderStatsOffenceTab({ st, p, hotbarIds, activeSkillId, primary
       <div class="grid grid-cols-1 md:grid-cols-2 gap-1.5">
         ${statRow('Extra Projectiles', `+${st.extraProj}`, 'Added to projectile & orb skills', 'text-lime-300')}
         ${statRow('Projectile Chain / Fork', `Chain +${st.projChain} / Fork +${st.projFork}`, 'Bounce & split after hitting targets', 'text-lime-200')}
-        ${statRow('Shock Effect', `${st.masteryFlags?.has('light_max_shock') ? '45%' : '30%'}`, st.masteryFlags?.has('light_max_shock') ? 'Lightning Mastery +15% max Shock active' : 'Base Shock increases target damage taken', 'text-yellow-300')}
+        ${statRow('Increased Shock Effect', (st.shockEffectMod+st.nonDamagingAilmentEffect)+'%', 'Shock scales with damage against the target threshold. Effects below 5% are discarded. Cap 50%.', 'text-yellow-300')}
         ${statRow('Penetration & Special Hits', [
           st.masteryFlags?.has('elem_invert') ? '25% Ignore Elem Res' : null,
           st.masteryFlags?.has('phys_ignore_arm') ? 'Ignore Enemy Armour' : null,

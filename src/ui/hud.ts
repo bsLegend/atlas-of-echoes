@@ -85,7 +85,7 @@ export function updateDummyDpsPopup() {
     <div class="flex items-center justify-between gap-2 text-[9.5px] font-bold uppercase tracking-wider text-amber-300 border-b border-amber-500/25 pb-0.5 mb-1">
       <span>🎯 Dummy DPS</span>${cocBadge}
     </div>
-    <div class="text-[10px] text-amber-200">${state.ascendancyId ? ascendancyDebuffs(ascCombat().dummy) : ''}</div>
+    <div class="text-[10px] text-amber-200">${ascendancyDebuffs(ascCombat().dummy)}</div>
     <div class="grid grid-cols-2 gap-2.5 text-center">
       <div>
         <div class="text-[9px] uppercase text-slate-400 leading-none">1s DPS</div>
@@ -220,21 +220,26 @@ export function showLootBanner(text, colorCls) {
 }
 
 function ascendancyDebuffs(e: Record<string,any>) {
-  if (!e || !state.ascendancyId) return '';
+  if (!e) return '';
   const tags = [];
   if (e.fullyBroken) tags.push('Armour Broken');
   if (e.marked) tags.push('Marked'+(e.weakness ? ' · +'+e.weakness+'% Crit' : ''));
-  if (e.venom?.length) tags.push('Poison ×'+e.venom.length);
+  const a = e.ailments;
+  if (a?.poisonStacks) tags.push('Poison ?'+a.poisonStacks);
+  if (a?.bleedStacks) tags.push('Bleed ?'+a.bleedStacks);
+  if (a?.isIgnited) tags.push('Ignite');
+  if (a?.isFrozen) tags.push('Freeze');
+  if (a) for (const name of ['Shock','Chill','Scorch','Brittle','Sap']) {
+    const value = a[name.toLowerCase()+'Effect'];
+    if (value) tags.push(name+' '+Math.round(value*1000)/10+'%');
+  }
   if (e.wither>0) tags.push('Wither');
-  if (e.deepBleeds?.length) tags.push('Bleed ×'+e.deepBleeds.length);
   if (e.foresight>0) tags.push('Foresight');
   if (e.bloodCurse>0) tags.push('Blood Curse');
   if (e.vulnerability>0) tags.push('Vulnerable');
   if (e.timeFreeze>0) tags.push('Time Freeze');
   if (e.stunT>0) tags.push('Stunned');
   if (e.curse) tags.push('Fate '+Math.round(e.curse.stored));
-  if (e.shock>0) tags.push(e.secondShock>0 ? 'Shock ×2' : 'Shock');
-  if (e.chill>0) tags.push(e.secondChill>0 ? 'Chill ×2' : 'Chill');
   return tags.join(' · ');
 }
 
@@ -1033,7 +1038,7 @@ function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
       category: 'Keystone Buff',
       accentColor: '#fbbf24',
       duration: `${sec}s`,
-      stats: ['+35% More Elemental Damage (Fire, Cold & Lightning)'],
+      stats: ['40% more elemental damage for skills that crit in the last 8s'],
     });
   }
 

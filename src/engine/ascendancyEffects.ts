@@ -4,6 +4,8 @@ import { on } from '../events';
 import { state, runtime } from '../state/store';
 import { ascendancyFlags, currentAscendancy } from './ascendancy';
 import { findEnemiesNear, hitEnemiesInRadius } from './spatial';
+import { applyHitAilments, legacyScorch, spread, tickEnemyAilments } from './ailments';
+import type { Enemy } from '../types';
 import { applyDamage, castSkill, damagePlayer, gainCharge, recordDummyDamage } from './combat';
 import { spawnFloater } from './update';
 
@@ -250,9 +252,6 @@ export function onAscendancyHit(e, dmg: number, crit: boolean, spell: boolean, p
   if (f.sanguimancy && crit) remnant(e);
   if (f.vitalitySiphon && spell) a.leech.push({duration:2,dps:dmg*0.15/2});
   if (f.whispersOfTheFlesh && isElite(e)) e.bloodCurse = 5;
-  if (f.bloodBarbs && (spell || ['fire','cold','light'].some(k=>elem===k || map?.[k]>0))) {
-    e.deepBleeds = [{duration:3,dps:dmg*0.45}];
-  }
   if (!opts.spirit) a.combatUntil = a.time+5;
   if (f.crushingImpacts) {
     e.stunBuild = (e.stunBuild || 0) + 1.5*dmg;
@@ -297,24 +296,7 @@ export function onAscendancyHit(e, dmg: number, crit: boolean, spell: boolean, p
     }
     if (f.flickeringTempo && ready('flicker',0.5)) cutCooldown(state.hotbar[5],0.4);
     if (f.mistwalker) { p.elusiveEffect = 100; p.elusiveT = 5; }
-    if (f.arterialRupture) {
-      const bleeds: Stack[] = e.deepBleeds ??= [];
-      bleeds.push({ duration:3, dps:dmg*0.45 });
-      if (bleeds.length>3) bleeds.shift();
-    }
   }
-}
-
-function addPoison(e, poison: Stack) {
-  const stacks: Stack[] = e.venom ??= [];
-  stacks.push(poison);
-  stacks.sort((a,b) => b.dps-a.dps || b.duration-a.duration);
-  stacks.length = Math.min(2,stacks.length);
-  e.poison = Math.max(...stacks.map(s=>s.duration));
-}
-
-export function applyVenom(e, duration: number, dps: number) {
-  addPoison(e,{ duration:duration*0.65, dps:dps/0.65 });
 }
 
 on('ASCENDANCY_KILL', e => {
@@ -327,11 +309,12 @@ on('ASCENDANCY_KILL', e => {
     a.corpses.push({ x:e.x,y:e.y,until:a.time+8,damage:e.maxHp*0.25 });
     if (f.renlysFury && a.timers.afterCry > a.time) a.timers.fury = a.time+4;
   }
-  if (f.contagiousBlight && e.venom?.length) {
+  if (f.contagiousBlight && e.ailments?.poisonStacks) {
     pulse(e,220,'#a3e635');
-    for (const other of nearby(e,220)) for (const stack of e.venom) addPoison(other,{...stack});
+    const poison = e.ailments.instances.filter(i=>i.type==='poison').sort((x,y)=>y.magnitude-x.magnitude).slice(0,2);
+    for (const other of nearby(e,220)) if (other!==e) spread(other,poison);
   }
-  if (f.bloodletting && e.deepBleeds?.length) {
+  if (f.bloodletting && e.ailments?.bleedStacks) {
     pulse(e,135,'#f43f5e');
     hitEnemiesInRadius(e.x,e.y,135,e.maxHp*0.15,'phys',[],null,false,true);
   }
@@ -348,21 +331,13 @@ function tickStacks(stacks: Stack[], dt: number) {
   return total;
 }
 
-export function tickAscendancyTarget(e, dt: number, dotMult: number) {
+export function tickAscendancyTarget(e, dt: number) {
   let damage = 0;
   if (e.foresight>0) e.foresight -= dt;
   if (e.vulnerability>0) e.vulnerability -= dt;
   if (e.bloodCurse>0) e.bloodCurse -= dt;
   if (e.wither > 0) e.wither -= dt;
-  if (e.venom?.length) {
-    damage += tickStacks(e.venom,dt)*dotMult*(e.wither>0 ? 1.15 : 1);
-    e.poison = Math.max(0,...e.venom.map(s=>s.duration));
-  }
-  if (e.deepBleeds?.length) damage += tickStacks(e.deepBleeds,dt);
-  if (e.secondShock > 0) e.secondShock -= dt;
-  if (e.secondChill > 0) e.secondChill -= dt;
   if (e.curse) {
-    e.curse.stored += damage*0.15;
     e.curse.remaining -= dt;
     if (e.curse.remaining <= 0) {
       damage += e.curse.stored;
@@ -475,7 +450,7 @@ function updateCompanions(dt: number, st: StatsMap) {
       h.x += (p.x+85*Math.cos(angle)-h.x)*Math.min(1,dt*8);
       h.y += (p.y+85*Math.sin(angle)-h.y)*Math.min(1,dt*8);
       if (h.next<=a.time) {
-        for (const e of nearby(h,125)) e.burn = Math.max(e.burn||0,3.5);
+        for (const e of nearby(h,125)) applyHitAilments({enemy:e,base:{fire:st.rawFlatDmg*0.5},hit:{},stats:{...st,igniteChance:100}});
         h.next=a.time+0.5;
       }
     }
@@ -489,7 +464,7 @@ function updateCompanions(dt: number, st: StatsMap) {
       if (s.hp>0 && !(s.hitAt>a.time)) {
         const enemy = nearby(s,110).find(e=>e.dmg>0);
         if (enemy) {
-          s.hp -= enemy.dmg;
+          s.hp -= enemy.dmg*(1-(enemy.ailments?.sapEffect||0));
           s.hitAt = a.time+1;
           if (s.hp<=0 && f.eternalGrove) s.until = a.time+4;
         }
@@ -554,7 +529,20 @@ function updateFlames(dt: number, st: StatsMap) {
   });
 }
 
-export function tickAscendancy(dt: number, st: StatsMap, dotMult: number) {
+export function tickAscendancy(dt: number, st: StatsMap) {
+  const combat = ascCombat();
+  const d = combat.dummy as Enemy;
+  if (d) {
+    for (const key of ['stunT','maimT','timeFreeze']) if (d[key]>0) d[key]-=dt;
+    legacyScorch(d,st,Math.hypot(d.x-runtime.player.x,d.y-runtime.player.y)<=200);
+    const damage = tickEnemyAilments(d,dt,false,st);
+    if (damage) {
+      recordDummyDamage(damage);
+      if (d.curse) d.curse.stored += damage*0.15;
+    }
+    tickAscendancyTarget(d,dt);
+    if (!runtime.dummyDps.visible && !(d.foresight>0 || d.vulnerability>0) && !d.curse && !d.ailments?.instances.length) combat.dummy = null;
+  }
   if (!state.ascendancyId) return;
   const a = ascCombat(), p = runtime.player, f = st.asc;
   a.time += dt;
@@ -638,11 +626,4 @@ export function tickAscendancy(dt: number, st: StatsMap, dotMult: number) {
   updateCompanions(dt,st);
   if (f.wakingDream) updateFlames(dt,st);
   else a.orbs.length = 0;
-  if (a.dummy) {
-    const d = a.dummy;
-    for (const key of ['shock','chill','burn','stunT','maimT','timeFreeze']) if (d[key]>0) d[key]-=dt;
-    if (d.poison>0 && !d.venom?.length) d.poison-=dt;
-    tickAscendancyTarget(d,dt,dotMult);
-    if (!runtime.dummyDps.visible && !(d.foresight>0 || d.vulnerability>0) && !d.curse && !d.deepBleeds?.length && !d.venom?.length) a.dummy = null;
-  }
 }

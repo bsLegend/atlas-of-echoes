@@ -225,8 +225,8 @@ function ascendancyDebuffs(e: Record<string,any>) {
   if (e.fullyBroken) tags.push('Armour Broken');
   if (e.marked) tags.push('Marked'+(e.weakness ? ' · +'+e.weakness+'% Crit' : ''));
   const a = e.ailments;
-  if (a?.poisonStacks) tags.push('Poison ?'+a.poisonStacks);
-  if (a?.bleedStacks) tags.push('Bleed ?'+a.bleedStacks);
+  if (a?.poisonStacks) tags.push('Poison \u00D7'+a.poisonStacks);
+  if (a?.bleedStacks) tags.push('Bleed \u00D7'+a.bleedStacks);
   if (a?.isIgnited) tags.push('Ignite');
   if (a?.isFrozen) tags.push('Freeze');
   if (a) for (const name of ['Shock','Chill','Scorch','Brittle','Sap']) {

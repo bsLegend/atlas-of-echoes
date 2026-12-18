@@ -83,13 +83,18 @@ function drawAilments(e, x:number, y:number) {
   const detail = e.isBoss || e.isLeagueBoss || e.rogueExile;
   const effect = (value:number) => detail ? Math.round(value*100)+'%' : '';
   const badges = [
-    a.isIgnited && '??', a.bleedStacks && '??'+a.bleedStacks, a.poisonStacks && '??'+a.poisonStacks,
-    a.chillEffect && '??'+effect(a.chillEffect), a.isFrozen && '??', a.shockEffect && '?'+effect(a.shockEffect),
-    a.scorchEffect && '??'+effect(a.scorchEffect), a.brittleEffect && '??'+effect(a.brittleEffect),
-    a.sapEffect && '??'+effect(a.sapEffect)
+    a.isIgnited && '\u{1F525}',
+    a.bleedStacks && '\u{1FA78}'+a.bleedStacks,
+    a.poisonStacks && '\u2620\uFE0F'+a.poisonStacks,
+    a.chillEffect && '\u2744\uFE0F'+effect(a.chillEffect),
+    a.isFrozen && '\u{1F9CA}',
+    a.shockEffect && '\u26A1'+effect(a.shockEffect),
+    a.scorchEffect && '\u2600\uFE0F'+effect(a.scorchEffect),
+    a.brittleEffect && '\u{1F48E}'+effect(a.brittleEffect),
+    a.sapEffect && '\u{1F300}'+effect(a.sapEffect)
   ].filter(Boolean);
   ctx.save();
-  ctx.font = 'bold 11px Inter, sans-serif';
+  ctx.font = 'bold 11px Inter, "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   for (let i=0; i<badges.length; i+=5) {

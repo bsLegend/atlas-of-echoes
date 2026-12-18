@@ -1,3 +1,4 @@
+import { biomeTheme } from './biomes';
 import { runtime } from '../state/store';
 
 
@@ -77,20 +78,20 @@ export function inferEnemyDmgType(e, kind = 'attack') {
   if (mods.some(m => m.id === 'storm_strider' || m.id === 'mirage' || m.id === 'heralding' || m.id === 'overcharged')) return 'light';
   if (mods.some(m => m.id === 'toxic')) return 'chaos';
   if (e.isBoss) {
-    const bid = e.biomeId || runtime.biome?.id;
-    if (bid === 'foundry') return 'fire';
-    if (bid === 'tundra') return 'cold';
-    if (bid === 'citadel') return 'light';
-    if (bid === 'marsh') return 'chaos';
-    if (bid === 'crypt') return kind === 'slam' ? 'chaos' : 'phys';
+    const bid = biomeTheme(e.biomeId || runtime.biome?.id);
+    if (bid === 'magma') return 'fire';
+    if (bid === 'frost') return 'cold';
+    if (bid === 'void') return 'light';
+    if (bid === 'moss') return 'chaos';
+    if (bid === 'runes') return kind === 'slam' ? 'chaos' : 'phys';
   }
   if (e.type === 'cultist' || e.type === 'weaver') {
     const ee = runtime.mapStats?.extraElem;
     if (ee && PLAYER_DMG_TYPE_META[ee]) return ee;
-    const bid = runtime.biome?.id;
-    if (bid === 'foundry') return 'fire';
-    if (bid === 'tundra') return 'cold';
-    if (bid === 'citadel') return 'light';
+    const bid = biomeTheme(runtime.biome?.id);
+    if (bid === 'magma') return 'fire';
+    if (bid === 'frost') return 'cold';
+    if (bid === 'void') return 'light';
     return 'chaos';
   }
   if ((e.isAbyss || e.isBreach || e.isAfterlight) && (kind === 'ranged' || e.isLeagueBoss)) return 'chaos';

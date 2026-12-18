@@ -183,7 +183,7 @@ export function enterAbyssalDepths(ab) {
   const DW = 44;
   runtime.inAbyssDepths = true;
   runtime.mode = 'map';
-  runtime.biome = BIOMES[3] || BIOMES[0];
+  runtime.biome = BIOMES.find(b=>b.id==='toxic_sewer') || BIOMES[0];
   runtime.monsterLevel = runtime.savedParentMap.monsterLevel + 2;
   runtime.mapW = DW; runtime.mapH = DW;
   runtime.grid = new Uint8Array(DW * DW);

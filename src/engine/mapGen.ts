@@ -1,3 +1,4 @@
+import { clearance, generateLayout } from './layouts';
 import { ATLAS_BASE_SPAWN_CHANCE } from '../data/atlasTree';
 
 import { HIDEOUT_TILES, MAP_TILES, TILE_SIZE } from '../data/constants';
@@ -170,7 +171,6 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
   const ms = runtime.mapStats;
 
   runtime.mapW = MAP_TILES; runtime.mapH = MAP_TILES;
-  runtime.grid = new Uint8Array(MAP_TILES*MAP_TILES);
   runtime.explored = new Uint8Array(MAP_TILES*MAP_TILES);
   runtime.chunks.clear();
   runtime.enemies = []; runtime.projectiles = []; runtime.enemyProjs = [];
@@ -195,25 +195,14 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
   runtime.phantasms = [];
   runtime.hoveredStrongboxId = null;
 
-  const rooms = [];
-  for (let i=0; i<34; i++) {
-    const rw = 8 + Math.floor(Math.random()*11), rh = 8 + Math.floor(Math.random()*11);
-    const rx = 3 + Math.floor(Math.random()*(MAP_TILES - rw - 6)), ry = 3 + Math.floor(Math.random()*(MAP_TILES - rh - 6));
-    rooms.push({ x:rx, y:ry, w:rw, h:rh, cx:Math.floor(rx+rw/2), cy:Math.floor(ry+rh/2) });
-    for (let y=ry; y<ry+rh; y++) for (let x=rx; x<rx+rw; x++) runtime.grid[y*MAP_TILES+x] = 1;
-  }
-  for (let i=1; i<rooms.length; i++) {
-    const a = rooms[i-1], b = rooms[i]; let x=a.cx, y=a.cy;
-    while (x !== b.cx) { for (let dy=-1; dy<=2; dy++) runtime.grid[Math.max(2,Math.min(MAP_TILES-3,y+dy))*MAP_TILES+x]=1; x+=Math.sign(b.cx-x); }
-    while (y !== b.cy) { for (let dx=-1; dx<=2; dx++) runtime.grid[y*MAP_TILES+Math.max(2,Math.min(MAP_TILES-3,x+dx))]=1; y+=Math.sign(b.cy-y); }
-  }
-
-  const startRoom = rooms[0];
+  runtime.mapSeed = (opts.mapSeed ?? Math.floor(Math.random()*0x100000000)) >>> 0;
+  const { grid, rooms, startRoom, bossRoom } = generateLayout({
+    archetype: biome.layoutArchetype, variant: biome.layoutVariant, seed: runtime.mapSeed,
+    corridorWidth: biome.corridorWidth, obstacleDensity: biome.obstacleDensity
+  });
+  runtime.grid = grid;
   runtime.player.x = startRoom.cx*TILE_SIZE + 32; runtime.player.y = startRoom.cy*TILE_SIZE + 32;
   runtime.portalPos = { x: runtime.player.x, y: runtime.player.y - 68 };
-
-  let bossRoom = rooms[rooms.length-1], maxDist = 0;
-  rooms.forEach(r => { const d = Math.hypot(r.cx-startRoom.cx, r.cy-startRoom.cy); if (d > maxDist) { maxDist = d; bossRoom = r; } });
 
   const mlvl = runtime.monsterLevel;
   const packModMult = 1 + Math.max(0, ms.pack || 0) / 100;
@@ -343,14 +332,34 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
   // Spawn PoE2 League Mechanics: Breach, Abyss, Ritual, Legion
   const lb = getLeagueBonuses();
 
-  // Spawn Guarded Shrines (1-2 base + Atlas) & Strongboxes (1-2 base + Atlas)
-  const eventRooms = rooms.slice(1).filter(r => r !== bossRoom && Math.hypot((r.cx - startRoom.cx) * TILE_SIZE, (r.cy - startRoom.cy) * TILE_SIZE) > 360).sort(() => Math.random() - 0.5);
-  let evCursor = 0;
-  const nextEventRoom = () => eventRooms[evCursor++ % Math.max(1, eventRooms.length)] || rooms[1] || startRoom;
+  const rollMechanicCount = (bonusChancePct, extraIfPresent, baseCountWhenPresent = 1) => {
+    const chance = Math.max(0, Math.min(100, ATLAS_BASE_SPAWN_CHANCE + (bonusChancePct || 0)));
+    if ((Math.random() * 100) >= chance) return 0;
+    return baseCountWhenPresent + Math.max(0, Math.round(extraIfPresent || 0));
+  };
 
+  const legionCount = rollMechanicCount(lb.legionChance, lb.extraLegions, 1);
+  const ritualCount = rollMechanicCount(lb.ritualChance, lb.extraRituals, 2);
+  const breachCount = rollMechanicCount(lb.breachChance, lb.extraBreaches, 1);
+
+  // Assign the largest encounters first. Consume distinct anchors before reuse.
+  const available = rooms.slice(1).filter(r=>r!==bossRoom)
+    .map(room=>({room,space:clearance(grid,room),tie:Math.random()}))
+    .sort((a,b)=>b.space-a.space || a.tie-b.tie).map(entry=>entry.room);
+  const pool = [...available];
+  const reserve = (count:number) => Array.from({length:count}, (_,i)=>pool.shift() ?? available[i%available.length]);
+  const legionRooms = reserve(legionCount);
+  const ritualRooms = reserve(ritualCount);
+  const breachRooms = reserve(breachCount);
+  const takeRoom = () => {
+    if (!pool.length) pool.push(...available);
+    return pool.splice(Math.floor(Math.random()*pool.length),1)[0];
+  };
+
+  // Spawn guarded shrines and strongboxes in unclaimed rooms.
   const shrineTarget = (1 + (Math.random() < 0.55 ? 1 : 0)) + Math.max(0, Math.round(lb.extraShrines || 0));
   for (let si = 0; si < shrineTarget; si++) {
-    const rm = nextEventRoom();
+    const rm = takeRoom();
     const sx = rm.cx * TILE_SIZE + 32;
     const sy = rm.cy * TILE_SIZE + 32;
     if (!isWalkable(sx, sy)) continue;
@@ -369,7 +378,7 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
 
   const boxTarget = (1 + (Math.random() < 0.55 ? 1 : 0)) + Math.max(0, Math.round(lb.extraStrongboxes || 0));
   for (let bi = 0; bi < boxTarget; bi++) {
-    const rm = nextEventRoom();
+    const rm = takeRoom();
     const bx = rm.cx * TILE_SIZE + 18;
     const by = rm.cy * TILE_SIZE + 18;
     if (!isWalkable(bx, by)) continue;
@@ -391,18 +400,8 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
   runtime.leagues = { breaches:[], abysses:[], rituals:[], legions:[], expeditions:[], afterlights:[], outlaws:[] };
   runtime.ritual = { tribute:0, completed:0, activeAltarId:null, offerings:[], rerolls:0, freeRerolls:lb.ritualFreeRerolls, blessedPets:[] };
 
-  const roomPool = rooms.slice(1).filter(r => r !== bossRoom).sort(() => Math.random() - 0.5);
-  let rCursor = 0;
-  const takeRoom = () => roomPool[rCursor++ % Math.max(1, roomPool.length)] || rooms[1] || startRoom;
-  const rollMechanicCount = (bonusChancePct, extraIfPresent, baseCountWhenPresent = 1) => {
-    const chance = Math.max(0, Math.min(100, ATLAS_BASE_SPAWN_CHANCE + (bonusChancePct || 0)));
-    if ((Math.random() * 100) >= chance) return 0;
-    return baseCountWhenPresent + Math.max(0, Math.round(extraIfPresent || 0));
-  };
-
-  const breachCount = rollMechanicCount(lb.breachChance, lb.extraBreaches, 1);
   for (let i = 0; i < breachCount; i++) {
-    const rm = takeRoom();
+    const rm = breachRooms[i];
     const bx = rm.cx * TILE_SIZE + 32, by = rm.cy * TILE_SIZE + 32;
     if (isWalkable(bx, by)) {
       const baseBreachDur = Math.min(15, 11 + (lb.breachDur || 0));
@@ -424,13 +423,21 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
     const pts = [{ x: ax, y: ay }];
     for (let p = 0; p < numPits; p++) {
       const prev = pts[pts.length - 1];
-      let px = prev.x, py = prev.y;
-      for (let tries = 0; tries < 18; tries++) {
-        const ang = Math.random() * Math.PI * 2, d = 220 + Math.random() * 180;
-        const tx = prev.x + Math.cos(ang) * d, ty = prev.y + Math.sin(ang) * d;
-        if (isWalkable(tx, ty)) { px = tx; py = ty; break; }
+      // Sweep a full circle so a bad random direction cannot strand a pit in a wall.
+      const phase = Math.random() * Math.PI * 2;
+      for (let tries = 0; tries < 32; tries++) {
+        const angle = phase + tries * Math.PI / 16;
+        const d = 220 + Math.random() * 180;
+        const dx = Math.cos(angle)*d, dy = Math.sin(angle)*d;
+        if ([.25,.5,.75,1].every(t=>isWalkable(prev.x+t*dx,prev.y+t*dy))) {
+          pts.push({ x:prev.x+dx, y:prev.y+dy });
+          break;
+        }
       }
-      pts.push({ x: px, y: py });
+      if (pts.length===p+1) {
+        if (!p) break;
+        pts.push({ ...pts[p-1] });
+      }
     }
     const abId = i + 1;
     // Tag nearby biome packs as Abyss-Influenced so slaying them feeds Souls into this Fissure Pit
@@ -467,9 +474,8 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
     });
   }
 
-  const ritualCount = rollMechanicCount(lb.ritualChance, lb.extraRituals, 2);
   for (let i = 0; i < ritualCount; i++) {
-    const rm = takeRoom();
+    const rm = ritualRooms[i];
     const rx = rm.cx * TILE_SIZE + 32, ry = rm.cy * TILE_SIZE + 32;
     if (!isWalkable(rx, ry)) continue;
     const altId = i + 1;
@@ -499,9 +505,8 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
     }
   }
 
-  const legionCount = rollMechanicCount(lb.legionChance, lb.extraLegions, 1);
   for (let i = 0; i < legionCount; i++) {
-    const rm = takeRoom();
+    const rm = legionRooms[i];
     const lx = rm.cx * TILE_SIZE + 32, ly = rm.cy * TILE_SIZE + 32;
     if (!isWalkable(lx, ly)) continue;
     const baseDur = 13 + (lb.legionDur || 0);

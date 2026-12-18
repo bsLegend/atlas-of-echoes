@@ -80,7 +80,31 @@ export interface CurrencyDef {
   [key: string]: any;
 }
 
+export type LayoutArchetypeId = 'open_basin' | 'linear_strand' | 'concentric_mesa' | 'city_grid'
+  | 'tunnel_loop' | 'hybrid_zones' | 'indoor_cathedral' | 'cellular_cavern';
+
+export interface RoomAnchor {
+  x: number; y: number; w: number; h: number; cx: number; cy: number;
+}
+
+export interface GeneratedLayout {
+  grid: Uint8Array;
+  rooms: RoomAnchor[];
+  startRoom: RoomAnchor;
+  bossRoom: RoomAnchor;
+  floorCount: number;
+}
+
 export interface BiomeDef {
+  layoutArchetype?: LayoutArchetypeId;
+  layoutVariant?: string;
+  corridorWidth?: number;
+  obstacleDensity?: number;
+  floorColor?: string;
+  wallColor?: string;
+  accentColor?: string;
+  fogColor?: string;
+  ambientLight?: number;
   id: string;
   name: string;
   floor: string | string[];
@@ -663,6 +687,7 @@ export interface OverrealmRun {
 export interface RuntimeState {
   mode: string;
   biome: BiomeDef;
+  mapSeed: number;
   mapTier: number;
   mapRarity: string;
   mapCompleted: boolean;

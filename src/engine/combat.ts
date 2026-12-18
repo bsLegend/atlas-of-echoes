@@ -1596,7 +1596,7 @@ export function killEnemy(e) {
       runtime.mapCompleted = true;
       recordAtlasMapCompletion({
         tier: runtime.mapTier || 1,
-        biomeId: runtime.biome?.id || 'crypt',
+        biomeId: runtime.biome?.id || 'dunes',
         rarity: runtime.mapRarity || 'normal',
         corrupted: !!runtime.mapCorrupted
       });

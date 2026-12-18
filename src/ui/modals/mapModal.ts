@@ -1,6 +1,6 @@
 import { ATLAS_QUESTS } from '../../data/atlasTree';
 
-import { BIOMES } from '../../data/biomes';
+import { BIOMES, LAYOUT_LABELS } from '../../data/biomes';
 
 import { MAX_PLAYER_LEVEL } from '../../data/constants';
 
@@ -38,7 +38,7 @@ export function renderMapAtlasQuests() {
   const maxTier = Math.max(1, state.maxTierUnlocked || 1);
   const doneSet = new Set(state.completedAtlasQuests || []);
   const progObj = state.atlasQuestProgress || {};
-  const cm = state.craftedMap || { biomeId: 'crypt', tier: 1, rarity: 'normal', corrupted: false };
+  const cm = state.craftedMap || { biomeId: BIOMES[0].id, tier: 1, rarity: 'normal', corrupted: false };
   const cmRank = RARITY_ORDER_MAP[cm.rarity || 'normal'] ?? 0;
 
   let nextLockedTier: number | null = null;
@@ -115,7 +115,10 @@ export function renderMapModal() {
 
   document.getElementById('biomeList').innerHTML = BIOMES.map(b => `
     <button data-action="select-biome" data-id="${b.id}" class="text-left px-3 py-2 rounded-lg border text-xs transition ${cm.biomeId===b.id ? 'bg-amber-900/40 border-amber-400 text-amber-200' : 'bg-black/40 border-slate-700 text-slate-300'}">
-      <div class="font-bold">${b.name}</div><div class="text-[10px] text-slate-400">Boss: ${b.boss}</div>
+      <div class="flex items-center justify-between gap-1 font-bold">
+        <span>${b.name}</span>
+        <span class="rounded border border-white/15 bg-black/40 px-1.5 py-0.5 text-[10px]" style="color:${b.accent}">${LAYOUT_LABELS[b.layoutArchetype]}</span>
+      </div><div class="text-[10px] text-slate-400">Boss: ${b.boss}</div>
     </button>`).join('');
   (document.getElementById('mapTierSlider') as HTMLInputElement).value = String(cm.tier);
   document.getElementById('mapTierVal').textContent = 'T' + cm.tier;

@@ -17,7 +17,8 @@ export function createDefaultDummyDps() {
 
 export const runtime: RuntimeState = {
   mode: 'hideout',
-  biome: BIOMES[0] as any,
+  biome: BIOMES[0],
+  mapSeed: 0,
   mapTier: 1,
   mapRarity: 'normal',
   mapCompleted: false,

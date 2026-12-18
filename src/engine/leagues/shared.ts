@@ -154,7 +154,7 @@ export function spawnLeagueMob(x, y, mobType, rarity, tags: Record<string, any> 
 
 export const RARITY_ORDER_MAP = { normal: 0, magic: 1, rare: 2 };
 
-export function recordAtlasMapCompletion({ tier = 1, biomeId = 'crypt', rarity = 'normal', corrupted = false } = {}) {
+export function recordAtlasMapCompletion({ tier = 1, biomeId = BIOMES[0].id, rarity = 'normal', corrupted = false } = {}) {
   if (!state) return 0;
   if (!state.atlasQuestProgress || typeof state.atlasQuestProgress !== 'object') state.atlasQuestProgress = {};
   if (!Array.isArray(state.completedAtlasQuests)) state.completedAtlasQuests = [];

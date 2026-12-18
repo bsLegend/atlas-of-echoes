@@ -1,3 +1,4 @@
+import { BIOMES, biomeTheme } from '../data/biomes';
 import { CLASSES } from '../data/classes';
 
 import { TILE_SIZE } from '../data/constants';
@@ -123,6 +124,7 @@ export const Engine3D = {
 
       const hemi = new THREE.HemisphereLight(0x8bb8ff, 0x1a1426, 0.85);
       this.scene.add(hemi);
+      this.hemi = hemi;
 
       this.dirLight = new THREE.DirectionalLight(0xffe7c2, 1.45);
       this.dirLight.castShadow = true;
@@ -400,9 +402,10 @@ export const Engine3D = {
     this.strongboxObjs = [];
 
     const isHideout = runtime.mode === 'hideout';
-    const bId = isHideout ? 'hideout' : (runtime.biome?.id || 'crypt');
+    const bId = isHideout ? 'hideout' : (runtime.biome?.id || BIOMES[0].id);
     const accent = isHideout ? '#38bdf8' : (runtime.biome?.accent || '#38bdf8');
-    const fogCol = isHideout ? '#0b101b' : (bId === 'breach_domain' ? '#13071d' : bId === 'legion_domain' ? '#191107' : bId === 'foundry' ? '#170c09' : bId === 'tundra' ? '#09131d' : bId === 'marsh' ? '#08140c' : bId === 'citadel' ? '#150812' : '#090b12');
+    const fogCol = isHideout ? '#0b101b' : (bId === 'breach_domain' ? '#13071d' : bId === 'legion_domain' ? '#191107' : runtime.biome?.fogColor || '#090b12');
+    this.hemi.intensity = isHideout ? .85 : runtime.biome?.ambientLight ?? .85;
     this.scene.background = new THREE.Color(fogCol);
     this.scene.fog = new THREE.FogExp2(fogCol, isHideout ? 0.00042 : 0.00058);
 
@@ -669,7 +672,7 @@ export const Engine3D = {
     let floater = null;
 
     if (e.isBoss) {
-      const bId = e.biomeId || 'crypt';
+      const bId = biomeTheme(e.biomeId || runtime.biome?.id);
       const torso = new THREE.Mesh(this._lathe('boss_torso', [[9,0],[13,6],[10,16],[15,28],[10,36]], 12, 13, 10, 36), mat);
       torso.position.y = 22; torso.scale.set(1.2, 1.2, 1.2); torso.castShadow = true; model.add(torso);
       [-1, 1].forEach(d => {
@@ -684,13 +687,13 @@ export const Engine3D = {
         const eye = new THREE.Mesh(this._geo('eye_dot', () => new THREE.SphereGeometry(1.8, 6, 6)), eyeMat);
         eye.position.set(d * 3.8, 66, 8.5); model.add(eye);
       });
-      if (bId === 'tundra' || bId === 'citadel') {
+      if (bId === 'frost' || bId === 'void') {
         [-1, 1].forEach(d => {
           const w = new THREE.Mesh(this._geo('boss_wing', () => new THREE.ConeGeometry(12, 34, 4)), mat);
           w.position.set(d * 20, 48, -10); w.rotation.z = -d * 0.8; model.add(w); wings.push(w);
         });
       }
-      if (bId === 'foundry' || bId === 'crypt') {
+      if (bId === 'magma' || bId === 'runes') {
         [-1, 1].forEach(d => {
           const h = new THREE.Mesh(this._lathe('boss_horn', [[3,0],[2,8],[0.4,18]], 6, 3, 0.5, 18), eyeMat);
           h.position.set(d * 7, 73, 0); h.rotation.z = -d * 0.6; model.add(h);

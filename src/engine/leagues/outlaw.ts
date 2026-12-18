@@ -707,7 +707,7 @@ export function enterCentralVault(requestedTier = 1) {
   const VW = 78, VH = 44;
   runtime.inOutlawVault = true;
   runtime.mode = 'map';
-  runtime.biome = BIOMES[4] || BIOMES[0];
+  runtime.biome = BIOMES.find(b=>b.id==='crimson_temple') || BIOMES[0];
   const baseTier = Math.max(runtime.mapTier || 1, state.maxTierUnlocked || 1, 1 + (vaultTier - 1) * 3);
   runtime.mapTier = Math.min(16, baseTier);
   runtime.monsterLevel = Math.max(state.level, 65 + (vaultTier - 1) * 3);

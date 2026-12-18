@@ -26,7 +26,7 @@ import { dropLootAt } from '../loot';
 
 import { isWalkable } from '../mapGen';
 
-import { rollLeagueDropProc } from '../pactspirits';
+import { startLeagueEncounter } from '../pactspirits';
 
 import { spawnFloater } from '../update';
 
@@ -79,42 +79,43 @@ export function updateLeagues(dt) {
   for (const br of runtime.leagues.breaches) {
     if (br.state === 'closed') {
       if (Math.hypot(p.x - br.x, p.y - br.y) < 48) {
-        br.state = 'open';
-        br.elapsed = 0;
-        recordLeagueQuestProgress('breach', 'breachOpened', 1);
-        recordLeagueRun('breach', 'started');
-        const proc = (typeof rollLeagueDropProc === 'function') ? rollLeagueDropProc('breach', br.x, br.y) : { mult: 1, pets: [] };
-        br.blessedPets = proc.pets;
-        br.dropMult = proc.mult;
-        const brLb = getLeagueBonuses(br.blessedPets);
-        br.timer = Math.min(15, br.timer);
-        br.maxTimer = br.timer;
-        br.spawnCd = 0.22;
-        audio.playBreachOpen();
-        showLootBanner(br.dropMult > 1 ? `🟣 BREACH OPENED! (${br.dropMult}× ALL DROPS!)` : '🟣 BREACH OPENED! (15s Max)', 'text-purple-300');
-        const hCnt = 2 + (brLb.breachHands || 0);
-        for (let k = 0; k < hCnt; k++) {
-          const a = (k / hCnt) * Math.PI * 2 + 0.5, d = 110 + Math.random() * (br.maxR * 0.55);
-          const hx = br.x + Math.cos(a) * d, hy = br.y + Math.sin(a) * d;
-          if (isWalkable(hx, hy)) br.hands.push({ x: hx, y: hy, opened: false });
-        }
-        // Immediate opening Breach swarm spread across zone (clamped to MAX_CONCURRENT_BREACH_MOBS)
-        const aliveOnOpen = runtime.enemies.filter(e => !e.dead && e.isBreach).length;
-        const initCnt = Math.min(Math.round(10 * (1 + (brLb.breachDensity || 0))), Math.max(0, MAX_CONCURRENT_BREACH_MOBS - aliveOnOpen));
-        for (let k = 0; k < initCnt; k++) {
-          let sx = null, sy = null;
-          for (let tries = 0; tries < 4; tries++) {
-            const a = (k / Math.max(1, initCnt)) * Math.PI * 2 + Math.random() * 0.4 + tries * 0.9;
-            const d = tries >= 2 ? (55 + (k % 3) * 35) : (85 + (k % 4) * 55);
-            const tx = br.x + Math.cos(a) * d, ty = br.y + Math.sin(a) * d;
-            if (isWalkable(tx, ty)) { sx = tx; sy = ty; break; }
+        startLeagueEncounter('breach', br, proc => {
+          br.state = 'open';
+          br.elapsed = 0;
+          recordLeagueQuestProgress('breach', 'breachOpened', 1);
+          recordLeagueRun('breach', 'started');
+          br.blessedPets = proc.pets;
+          br.dropMult = proc.mult;
+          const brLb = getLeagueBonuses(br.blessedPets);
+          br.timer = Math.min(15, br.timer);
+          br.maxTimer = br.timer;
+          br.spawnCd = 0.22;
+          audio.playBreachOpen();
+          showLootBanner('🟣 BREACH OPENED! (15s Max)', 'text-purple-300');
+          const hCnt = 2 + (brLb.breachHands || 0);
+          for (let k = 0; k < hCnt; k++) {
+            const a = (k / hCnt) * Math.PI * 2 + 0.5, d = 110 + Math.random() * (br.maxR * 0.55);
+            const hx = br.x + Math.cos(a) * d, hy = br.y + Math.sin(a) * d;
+            if (isWalkable(hx, hy)) br.hands.push({ x: hx, y: hy, opened: false });
           }
-          if (sx === null && isWalkable(br.x, br.y)) { sx = br.x; sy = br.y; }
-          if (sx !== null) {
-            const mt = ['weaver','stalker','cultist','bats'][k % 4];
-            spawnLeagueMob(sx, sy, mt, k < 1 ? 'rare' : (k < 4 ? 'magic' : 'normal'), { isBreach:true, breachId:br.id });
+          // Immediate opening Breach swarm spread across zone (clamped to MAX_CONCURRENT_BREACH_MOBS)
+          const aliveOnOpen = runtime.enemies.filter(e => !e.dead && e.isBreach).length;
+          const initCnt = Math.min(Math.round(10 * (1 + (brLb.breachDensity || 0))), Math.max(0, MAX_CONCURRENT_BREACH_MOBS - aliveOnOpen));
+          for (let k = 0; k < initCnt; k++) {
+            let sx = null, sy = null;
+            for (let tries = 0; tries < 4; tries++) {
+              const a = (k / Math.max(1, initCnt)) * Math.PI * 2 + Math.random() * 0.4 + tries * 0.9;
+              const d = tries >= 2 ? (55 + (k % 3) * 35) : (85 + (k % 4) * 55);
+              const tx = br.x + Math.cos(a) * d, ty = br.y + Math.sin(a) * d;
+              if (isWalkable(tx, ty)) { sx = tx; sy = ty; break; }
+            }
+            if (sx === null && isWalkable(br.x, br.y)) { sx = br.x; sy = br.y; }
+            if (sx !== null) {
+              const mt = ['weaver','stalker','cultist','bats'][k % 4];
+              spawnLeagueMob(sx, sy, mt, k < 1 ? 'rare' : (k < 4 ? 'magic' : 'normal'), { isBreach:true, breachId:br.id });
+            }
           }
-        }
+        });
       }
     } else if (br.state === 'open') {
       const brLb = getLeagueBonuses(br.blessedPets || []);
@@ -195,15 +196,16 @@ export function updateLeagues(dt) {
   for (const ab of runtime.leagues.abysses) {
     if (ab.state === 'dormant') {
       if (Math.hypot(p.x - ab.headX, p.y - ab.headY) < 95) {
-        ab.state = 'traveling';
-        ab.pitIdx = 1;
-        ab.runnerCd = 0.25;
-        recordLeagueRun('abyss', 'started');
-        const proc = (typeof rollLeagueDropProc === 'function') ? rollLeagueDropProc('abyss', ab.headX, ab.headY) : { mult: 1, pets: [] };
-        ab.blessedPets = proc.pets;
-        ab.dropMult = proc.mult;
-        audio.playAbyssCrack();
-        showLootBanner(ab.dropMult > 1 ? `🟢 ABYSSAL CHASM AWAKENS! (${ab.dropMult}× ALL DROPS!)` : '🟢 AN ABYSSAL CHASM AWAKENS!', 'text-emerald-300');
+        startLeagueEncounter('abyss', { x: ab.headX, y: ab.headY }, proc => {
+          ab.state = 'traveling';
+          ab.pitIdx = 1;
+          ab.runnerCd = 0.25;
+          recordLeagueRun('abyss', 'started');
+          ab.blessedPets = proc.pets;
+          ab.dropMult = proc.mult;
+          audio.playAbyssCrack();
+          showLootBanner('🟢 AN ABYSSAL CHASM AWAKENS!', 'text-emerald-300');
+        });
       }
     } else if (ab.state === 'traveling') {
       const target = ab.pts[ab.pitIdx];

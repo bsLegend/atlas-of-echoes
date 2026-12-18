@@ -1671,7 +1671,7 @@ export function killEnemy(e) {
     dropLootAt(e.x, e.y, (e.isBoss ? 2.0 : e.isLeagueBoss ? 1.8 : e.rarity==='rare' ? 1.35 : 1) * iirMult * bossUniqBonus, { source: dropSource, rarity: e.rarity, tierBoost, petIds: activePets, dropMult: run ? overrealmDropMult(run) : dropMult, ...(afterlightMods ? { afterlightMods } : {}) });
   }
   if (runtime.mode === 'map' && !runtime.inAbyssDepths && !runtime.bossRealm && e.rarity === 'rare' && (runtime.mapStats?.rareCorruptUniqChance || 0) > 0 && Math.random() < runtime.mapStats.rareCorruptUniqChance) {
-    const baseCorruptUniq = makeItem(null, 'unique', runtime.monsterLevel, tierBoost);
+    const baseCorruptUniq = makeItem(null, 'unique', runtime.monsterLevel, tierBoost, { source: dropSource });
     baseCorruptUniq.corrupted = true;
     if (Math.random() < 0.45) {
       const imp = rollVaalImplicit(baseCorruptUniq.slot);

@@ -225,7 +225,7 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {}) 
     const rareCut = Math.min(0.60, Math.max(uniqCut + 0.08, 0.24 * (alMods?.rareMult || 1)));
     const rarity = r < uniqCut ? 'unique' : r < rareCut ? 'rare' : r < 0.62 ? 'magic' : 'normal';
     const allowFrac = rarity === 'rare' && (opts.rarity === 'rare' || opts.rarity === 'boss' || !!opts.source);
-    const baseItem = makeItem(null, rarity, runtime.monsterLevel, (opts.tierBoost || 0) + (alMods?.tierBoost || 0) + ((pb.t0WeightMult || 0) * 0.45), { rarityBonus, allowFractured: allowFrac, fracturedBonus: alMods?.fracturedBonus || 0 });
+    const baseItem = makeItem(null, rarity, runtime.monsterLevel, (opts.tierBoost || 0) + (alMods?.tierBoost || 0) + ((pb.t0WeightMult || 0) * 0.45), { source: opts.source, rarityBonus, allowFractured: allowFrac, fracturedBonus: alMods?.fracturedBonus || 0 });
     if (rarity === 'unique') {
       const ut = UNIQUE_TIERS[baseItem.utier ?? 3];
       audio.playDrop(ut.id <= 1 ? 5 : 3, baseItem.utier);

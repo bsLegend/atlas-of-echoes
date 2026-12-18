@@ -402,6 +402,94 @@ body .poe-hdr-unique { color: #ffad68; background: radial-gradient(ellipse, #532
 #combatNotices > * { max-width: 100%; }
 #ascToasts:empty { display: none; }
 #strongboxPrompt .arpg-panel { max-width: 100%; }
+#petCenterBanner {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  left: 50%;
+  top: 17%;
+  transform: translate(-50%, -50%);
+  width: min(660px, 94vw, 82dvh);
+  aspect-ratio: 3 / 1;
+  container-type: inline-size;
+  color: #ffebba;
+  filter: drop-shadow(0 5px 9px #020512ba);
+}
+.proc-plaque {
+  position: absolute;
+  inset: 24% 4% 12% 13%;
+  border: .45cqw double var(--gold);
+  border-radius: 2cqw 10cqw 10cqw 2cqw;
+  background:
+    linear-gradient(145deg, #7ccafa22 40%, transparent 40%),
+    radial-gradient(ellipse at 60% 100%, #344d72, #152039 62%, var(--midnight));
+  box-shadow: inset 0 0 2cqw #62caff99, 0 0 0 .4cqw #36261a, 0 0 0 .6cqw var(--gold);
+}
+.proc-plaque::before, .proc-portrait::before, .proc-mult::before {
+  content: '';
+  position: absolute;
+  inset: .65cqw;
+  border-radius: inherit;
+  border: 1px solid #ffe6ae80;
+}
+.proc-copy {
+  position: absolute;
+  inset: 0 11% 0 23%;
+  display: grid;
+  align-content: center;
+  text-align: center;
+  font: bold 4.65cqw/1.08 Georgia, serif;
+  text-shadow: 0 .3cqw .4cqw #421d00, 0 0 1.4cqw #ffa32a99;
+}
+.proc-copy div {
+  margin: 0 auto 1.2cqw;
+  padding: .3cqw 1cqw;
+  border-block: 1px solid var(--gold);
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  font: 700 1.8cqw Inter, sans-serif;
+  background: #070d21aa;
+}
+.proc-copy strong { color: #d3fff8; text-shadow: 0 0 1.3cqw #5dc5ff; }
+.proc-portrait, .proc-mult {
+  position: absolute;
+  border: .65cqw double #ffe3a3;
+  box-shadow: 0 0 0 .4cqw #785837, inset 0 0 1.4cqw #ffd77799;
+  background: radial-gradient(ellipse, var(--spirit, #8b6535), #14213c 74%);
+}
+.proc-portrait { inset: 4% 69% 3% 3%; border-radius: 50% / 39%; }
+.proc-portrait img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+  object-position: center top;
+}
+.proc-portrait::after, .proc-mult::after, .proc-plaque::after {
+  content: '✦';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font: 5cqw/1 Georgia, serif;
+  color: #d6faff;
+  text-shadow: 0 0 .7cqw var(--cyan), 0 0 1.6cqw var(--cyan);
+}
+.proc-portrait::after { text-shadow: 0 0 1cqw var(--cyan), 0 29.8cqw 0 #cefcff; }
+.proc-mult {
+  top: 5%;
+  right: 2%;
+  width: 14%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font: bold 7cqw/1 Georgia, serif;
+  text-shadow: 0 0 1cqw #ffb329, 0 0 2cqw #ffb329;
+}
+.proc-mult::after { color: #fff4bf; text-shadow: 0 0 1cqw orange; }
+
 #rewardNotices {
   left: 10px;
   bottom: var(--dock-clearance);

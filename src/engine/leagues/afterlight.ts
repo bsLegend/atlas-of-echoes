@@ -8,7 +8,7 @@ import { cloneDroppedItem, dropLootAt } from '../loot';
 
 import { isWalkable } from '../mapGen';
 
-import { rollLeagueDropProc } from '../pactspirits';
+import { startLeagueEncounter, type LeagueProc } from '../pactspirits';
 
 import { spawnFloater } from '../update';
 
@@ -169,7 +169,10 @@ export function showAfterlightEventCue({ icon = '🕯️', title = 'AFTERLIGHT E
 
 export function activateAfterlightVigil(al) {
   if (!al || al.state !== 'dormant') return false;
-  const proc = (typeof rollLeagueDropProc === 'function') ? rollLeagueDropProc('afterlight', al.x, al.y) : { mult: 1, pets: [] };
+  return startLeagueEncounter('afterlight', al, proc => startAfterlight(al, proc));
+}
+
+function startAfterlight(al, proc: LeagueProc) {
   al.blessedPets = proc.pets || [];
   al.dropMult = Math.max(1, proc.mult || 1);
   al.state = 'escort';
@@ -193,10 +196,9 @@ export function activateAfterlightVigil(al) {
     });
   }
   showLootBanner(
-    al.dropMult > 1 ? `🕯️ RITE OF VIGIL: ${cMeta.name.toUpperCase()} (${al.dropMult}× DROPS!)` : `🕯️ RITE OF VIGIL BEGUN: Escort ${cMeta.name}!`,
+    `🕯️ RITE OF VIGIL BEGUN: Escort ${cMeta.name}!`,
     'text-teal-300'
   );
-  return true;
 }
 
 export function spawnAfterlightWave(al, isAnomaly = false, opts: Record<string, any> = {}) {

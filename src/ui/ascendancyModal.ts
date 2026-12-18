@@ -1,11 +1,13 @@
+import type { AscendancyId } from '../types';
 import { on } from '../events';
 import { optionsFor, chooseAscendancy, getTotalAscendancyPoints } from '../engine/ascendancy';
 import { audio } from '../render/audio';
 import { openModal } from './modals/modalManager';
 import { focusAscendancy, treeDraft } from './modals/treeModal';
 
-export const crests = { titan:'⛰', warbringer:'⚒', deadeye:'◎', pathfinder:'⚗',
-  stormweaver:'ϟ', chronomancer:'⌛︎', nightblade:'⚔', acolyte_of_chayula:'☾' };
+export const crests: Record<AscendancyId, string> = { titan:'⛰', warbringer:'⚒', deadeye:'◎', pathfinder:'⚗',
+  stormweaver:'ϟ', chronomancer:'⌛︎', nightblade:'⚔', acolyte_of_chayula:'☾',
+  infernalist:'♨', blood_mage:'♦', shaman:'⚡︎', oracle:'✧' };
 
 export function initAscendancyToast() {
   on<number>('ASCENDANCY_MILESTONE_REACHED', level => {

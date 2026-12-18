@@ -12,7 +12,7 @@ import { recordCurrencyDrop, recordRealmBossKill, recordRealmBossRun } from '../
 import { recordDropFeed, resetDummyDps, showLootBanner, triggerDivineAlert, updateBarsHUD, updateHUD } from '../../ui/hud';
 import { cloneDroppedItem, dropLootAt } from '../loot';
 import { computeMobBaseHp, isWalkable } from '../mapGen';
-import { rollLeagueDropProc } from '../pactspirits';
+import { startLeagueEncounter, type LeagueProc } from '../pactspirits';
 import { spawnFloater } from '../update';
 import { dropLegionReward } from './legion';
 import { awardLeaguePoint, getLeagueBonuses, recordLeagueQuestProgress, spawnLeagueMob } from './shared';
@@ -56,6 +56,13 @@ export function enterBossRealm(realmId: BossRealmId): boolean {
     return false;
   }
 
+  return startLeagueEncounter(realmId, { x: runtime.player.x, y: runtime.player.y }, proc => startBossRealm(realmId, proc));
+}
+
+function startBossRealm(realmId: BossRealmId, proc: LeagueProc) {
+  const def = BOSS_REALMS[realmId];
+  const biome = REALM_BIOMES[realmId];
+  if (!(state.currencies[def.currencyId] >= def.cost)) return;
   state.currencies[def.currencyId] -= def.cost;
   recordRealmBossRun(realmId);
   resetDummyDps();
@@ -191,7 +198,6 @@ export function enterBossRealm(realmId: BossRealmId): boolean {
   runtime.player.x = startX;
   runtime.player.y = startY;
 
-  const proc = typeof rollLeagueDropProc === 'function' ? rollLeagueDropProc(realmId, startX, startY) : { mult: 1, pets: [] };
   const blessedPets = Array.isArray(proc.pets) ? [...proc.pets] : [];
   const dropMult = Math.max(1, proc.mult || 1);
   runtime.bossRealm = {
@@ -376,7 +382,7 @@ export function enterBossRealm(realmId: BossRealmId): boolean {
 
   audio.playBreachOpen?.();
   showLootBanner(
-    `${def.icon} ENTERED ${def.name.toUpperCase()}!${dropMult > 1 ? ` (${dropMult}× DROPS!)` : ''}`,
+    `${def.icon} ENTERED ${def.name.toUpperCase()}!`,
     def.bannerCls
   );
   if (typeof Engine3D !== 'undefined' && Engine3D.active) Engine3D.rebuildLevel();
@@ -505,7 +511,7 @@ export function onBossRealmBossKilled(e: Record<string, any>): void {
         : ['chaos', 5 + Math.floor(Math.random() * 4)];
     dropCur(curId, curAmt, 0, 24);
 
-    dropGear(makeItem(null, Math.random() < 0.65 ? 'unique' : 'rare', br.bossMonsterLevel, 0.85, { lootTier: Math.random() < 0.50 ? 5 : 4, rarityBonus: 3.0, allowFractured: true }));
+    dropGear(makeItem(null, Math.random() < 0.65 ? 'unique' : 'rare', br.bossMonsterLevel, 0.85, { source: 'legion', lootTier: Math.random() < 0.50 ? 5 : 4, rarityBonus: 3.0, allowFractured: true }));
     recordLeagueQuestProgress('legion', 'legionGenerals', 1);
     recordLeagueQuestProgress('legion', 'legionKills', 1);
     awardLeaguePoint('legion', `⚔️ ${def.bossName.toUpperCase()} SLAIN!${dropMult > 1 ? ` (${dropMult}× HOARD!)` : ''}`);

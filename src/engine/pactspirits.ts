@@ -167,10 +167,10 @@ export function getPetBonuses(opts: Record<string, any> = {}) {
   return computePetBonusesForIds(Array.from(new Set([...stdAlways, ...leagueAlways, ...extra].filter(Boolean))));
 }
 
-export function rollLeagueDropProc(scope, wx = null, wy = null) {
+function rollLeagueDropProc(scope: string): LeagueProc {
   if (!state || scope === 'map') return { mult: 1, pets: [] };
   const pool = (state.equippedLeaguePets || []).filter(pid => PACTSPIRITS[pid]?.league === scope && PACTSPIRITS[pid]?.rarity === 'legendary');
-  const hitPets = [];
+  const hitPets: string[] = [];
   let bestMult = 1;
   for (const pid of pool) {
     const owned = state.petsOwned?.[pid];
@@ -182,14 +182,39 @@ export function rollLeagueDropProc(scope, wx = null, wy = null) {
       hitPets.push(pid);
     }
   }
-  if (hitPets.length > 0 && bestMult > 1) {
-    showPetActivationBanner(hitPets, scope, wx, wy, bestMult);
-  }
   return { mult: bestMult, pets: hitPets };
 }
 
-export function rollPetActivation(scope, wx = null, wy = null) {
-  const res = rollLeagueDropProc(scope, wx, wy);
-  runtime.lastLeagueProcMult = res.mult;
-  return res.pets;
+export type LeagueProc = { mult: number, pets: string[] };
+let pending: { animation: Animation, valid: () => boolean, start: () => void } | null = null;
+
+export function startLeagueEncounter(scope: string, point: { x:number, y:number }, start: (proc: LeagueProc) => void) {
+  // Proximity checks repeat every frame. Reserve the roll until its banner finishes.
+  if (pending) return false;
+  const proc = rollLeagueDropProc(scope);
+  const animation = proc.mult > 1 && showPetActivationBanner(proc.pets, scope, point.x, point.y, proc.mult);
+  if (!animation) {
+    start(proc);
+  } else {
+    const { leagues, mode, grid } = runtime;
+    const character = state;
+    pending = {
+      animation, start: () => start(proc),
+      valid: () => state === character && runtime.leagues === leagues && runtime.mode === mode && runtime.grid === grid
+    };
+  }
+  return true;
+}
+
+// Resume on a simulation frame so a modal can still pause the encounter.
+export function updatePendingEncounter() {
+  if (!pending) return;
+  const { animation, valid, start } = pending;
+  if (!valid()) {
+    animation.cancel();
+    pending = null;
+  } else if (animation.playState === 'finished') {
+    pending = null;
+    start();
+  }
 }

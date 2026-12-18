@@ -16,7 +16,7 @@ import { getLeagueBonuses } from './shared';
 
 import { enterHideout } from '../mapGen';
 
-import { rollLeagueDropProc } from '../pactspirits';
+import { startLeagueEncounter, type LeagueProc } from '../pactspirits';
 
 import { audio } from '../../render/audio';
 
@@ -32,11 +32,14 @@ import { showLootBanner } from '../../ui/hud';
 
 export function activateRitualAltar(rt) {
   if (!rt || rt.state !== 'ready') return false;
+  return startLeagueEncounter('ritual', rt, proc => startRitual(rt, proc));
+}
+
+function startRitual(rt, proc: LeagueProc) {
   rt.state = 'active';
   rt.wave = 1;
   rt.waveCd = 0.2;
   recordLeagueRun('ritual', 'started');
-  const proc = (typeof rollLeagueDropProc === 'function') ? rollLeagueDropProc('ritual', rt.x, rt.y) : { mult: 1, pets: [] };
   rt.blessedPets = proc.pets;
   rt.dropMult = proc.mult;
   if (!Array.isArray(runtime.ritual.blessedPets)) runtime.ritual.blessedPets = [];
@@ -45,8 +48,7 @@ export function activateRitualAltar(rt) {
   runtime.ritual.freeRerolls = Math.max(runtime.ritual.freeRerolls || 0, baseLb.ritualFreeRerolls || 0);
   runtime.ritual.activeAltarId = rt.id;
   audio.playRitualBell();
-  showLootBanner(rt.dropMult > 1 ? `🩸 BLOOD RITUAL BEGUN! (${rt.dropMult}× DROPS!)` : '🩸 BLOOD RITUAL BEGUN! Survive 3 Waves!', 'text-rose-300');
-  return true;
+  showLootBanner('🩸 BLOOD RITUAL BEGUN! Survive 3 Waves!', 'text-rose-300');
 }
 
 export function tryActivateRitualNearby() {

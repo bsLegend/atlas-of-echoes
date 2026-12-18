@@ -10,7 +10,7 @@ import { cloneDroppedItem, dropLootAt } from '../loot';
 
 import { isWalkable } from '../mapGen';
 
-import { rollLeagueDropProc } from '../pactspirits';
+import { startLeagueEncounter, type LeagueProc } from '../pactspirits';
 
 import { rebuildSpatial } from '../spatial';
 
@@ -60,7 +60,7 @@ export function dropLegionReward(x, y, rewardType = 'currency', opts: Record<str
       recordDropFeed({ kind:'currency', curId:cid, amt:dropMult });
     } else if (rewardType === 'unique') {
       dropLootAt(x, y, 2.4, { source:'legion', rarity:'unique', tierBoost: tierBoost + 0.5, petIds: pets, dropMult });
-      const baseUniq = makeItem(null, 'unique', runtime.monsterLevel + 1, tierBoost + 0.4);
+      const baseUniq = makeItem(null, 'unique', runtime.monsterLevel + 1, tierBoost + 0.4, { source: 'legion' });
       const ut = UNIQUE_TIERS[baseUniq.utier ?? 3];
       audio?.playDrop?.(ut.id <= 1 ? 5 : 3, baseUniq.utier);
       if (baseUniq.utier === 0) triggerDivineAlert(`👑 [LEGION T0 UNIQUE] ${baseUniq.name}!`, 'text-yellow-300');
@@ -86,7 +86,10 @@ export function dropLegionReward(x, y, rewardType = 'currency', opts: Record<str
 
 export function activateLegionMonolith(lg) {
   if (!lg || lg.state !== 'dormant') return false;
-  const proc = (typeof rollLeagueDropProc === 'function') ? rollLeagueDropProc('legion', lg.x, lg.y) : { mult: 1, pets: [] };
+  return startLeagueEncounter('legion', lg, proc => startLegion(lg, proc));
+}
+
+function startLegion(lg, proc: LeagueProc) {
   lg.blessedPets = proc.pets;
   lg.dropMult = proc.mult;
   const lgLb = getLeagueBonuses(lg.blessedPets);
@@ -199,11 +202,10 @@ export function activateLegionMonolith(lg) {
   recordLeagueRun('legion', 'started');
   audio.playRitualBell();
   showLootBanner(
-    lg.dropMult > 1 ? `⚔️ TIMELESS MONOLITH SHATTERED! (${lg.dropMult}× ALL DROPS! Break Foes Out!)` : '⚔️ TIMELESS MONOLITH AWAKENED! Break Frozen Armies & Hoards!',
+    '⚔️ TIMELESS MONOLITH AWAKENED! Break Frozen Armies & Hoards!',
     'text-amber-300'
   );
   updateHUD(); saveGame();
-  return true;
 }
 
 export function releaseLegionStasis(lg, earlyBreak = false) {

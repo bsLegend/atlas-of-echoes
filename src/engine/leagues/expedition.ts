@@ -10,7 +10,7 @@ import { cloneDroppedItem, dropLootAt } from '../loot';
 
 import { isWalkable } from '../mapGen';
 
-import { rollLeagueDropProc } from '../pactspirits';
+import { startLeagueEncounter, type LeagueProc } from '../pactspirits';
 
 import { spawnFloater, spawnParticles } from '../update';
 
@@ -122,7 +122,10 @@ export function aggregateExpeditionMods(modsList: any[] = [], rewardScale = 1) {
 
 export function activateExpedition(ex) {
   if (!ex || ex.state !== 'dormant') return false;
-  const proc = (typeof rollLeagueDropProc === 'function') ? rollLeagueDropProc('expedition', ex.x, ex.y) : { mult: 1, pets: [] };
+  return startLeagueEncounter('expedition', ex, proc => startExpedition(ex, proc));
+}
+
+function startExpedition(ex, proc: LeagueProc) {
   ex.blessedPets = proc.pets;
   ex.dropMult = proc.mult;
   const exLb = getLeagueBonuses(ex.blessedPets);
@@ -135,11 +138,10 @@ export function activateExpedition(ex) {
   recordLeagueRun('expedition', 'started');
   audio.playExpeditionFuse();
   showLootBanner(
-    ex.dropMult > 1 ? `💣 EXPEDITION DETONATING! (${ex.dropMult}× ALL DROPS!)` : `💣 EXTREME ARCHAEOLOGY BLAST IGNITED!`,
+    `💣 EXTREME ARCHAEOLOGY BLAST IGNITED!`,
     'text-sky-300'
   );
   updateHUD(); saveGame();
-  return true;
 }
 
 export function detonateExpeditionCharge(ex, chargeIdx) {

@@ -11,7 +11,7 @@ import {
 import { awardLeaguePoint, getLeagueBonuses, recordLeagueQuestProgress, spawnLeagueMob } from './shared';
 import { cloneDroppedItem, dropLootAt } from '../loot';
 import { isWalkable } from '../mapGen';
-import { rollLeagueDropProc } from '../pactspirits';
+import { startLeagueEncounter, type LeagueProc } from '../pactspirits';
 import { spawnFloater } from '../update';
 import { audio } from '../../render/audio';
 import { Engine3D } from '../../render/engine3d';
@@ -260,8 +260,11 @@ export function cancelPendingOutlawBounty() {
 
 export function activateOutlawConvoy(cv: any) {
   if (!cv || cv.state !== 'dormant') return false;
+  return startLeagueEncounter('outlaw', cv, proc => startConvoy(cv, proc));
+}
+
+function startConvoy(cv, proc: LeagueProc) {
   cv.state = 'choosing';
-  const proc = (typeof rollLeagueDropProc === 'function') ? rollLeagueDropProc('outlaw', cv.x, cv.y) : { mult: 1, pets: [] };
   cv.blessedPets = proc.pets;
   cv.dropMult = proc.mult;
 
@@ -271,7 +274,6 @@ export function activateOutlawConvoy(cv: any) {
   audio?.playOutlawSiren?.();
   spawnFloater(cv.x, cv.y - 36, '🪙 CARJACK BOUNTY 5!', '#fbbf24', true);
   openModal('outlaw_bounty');
-  return true;
 }
 
 export function chooseOutlawBountyOrder(convoyId: number, effectId: string) {
@@ -300,7 +302,7 @@ export function chooseOutlawBountyOrder(convoyId: number, effectId: string) {
   spawnOutlawAmbushPack(cv, initRaiders, initEnforcers, true);
 
   showLootBanner(
-    `🪙 CARJACK STARTED: ${eff.name.toUpperCase()}!${cv.dropMult > 1 ? ` (${cv.dropMult}× DROPS!)` : ''}`,
+    `🪙 CARJACK STARTED: ${eff.name.toUpperCase()}!`,
     'text-amber-300'
   );
   updateHUD();
@@ -676,9 +678,14 @@ export function enterCentralVault(requestedTier = 1) {
     showLootBanner('🪪 Need 1× Vault Keycard to breach TOWER Co. Central Vault!', 'text-sky-300');
     return false;
   }
+  closeModal();
+  return startLeagueEncounter('outlaw', { x: runtime.player.x, y: runtime.player.y }, proc => startVault(vaultTier, proc));
+}
+
+function startVault(vaultTier: number, proc: LeagueProc) {
+  if (!(state.currencies.vault_keycard >= 1)) return;
   state.currencies.vault_keycard -= 1;
 
-  const proc = (typeof rollLeagueDropProc === 'function') ? rollLeagueDropProc('outlaw', runtime.player.x, runtime.player.y) : { mult: 1, pets: [] };
   const dropMult = Math.max(1, proc.mult || 1);
   const blessedPets = proc.pets || [];
 
@@ -703,7 +710,6 @@ export function enterCentralVault(requestedTier = 1) {
     zoneSub: document.getElementById('zoneSub')?.textContent || ''
   };
 
-  closeModal();
   const VW = 78, VH = 44;
   runtime.inOutlawVault = true;
   runtime.mode = 'map';
@@ -786,7 +792,7 @@ export function enterCentralVault(requestedTier = 1) {
   document.getElementById('zoneTitle')!.textContent = `TOWER Central Vault (Tier ${vaultTier})`;
   document.getElementById('zoneSub')!.textContent = `Monster Lv. ${runtime.monsterLevel} • Defeat Director Thorne • [T] / [F] Exit`;
   audio?.playOutlawSiren?.();
-  showLootBanner(`🏦 BREACHED TOWER CENTRAL VAULT TIER ${vaultTier}!${dropMult > 1 ? ` (${dropMult}× DROPS!)` : ''}`, 'text-amber-300');
+  showLootBanner(`🏦 BREACHED TOWER CENTRAL VAULT TIER ${vaultTier}!`, 'text-amber-300');
   if (typeof Engine3D !== 'undefined' && Engine3D.active) Engine3D.rebuildLevel();
   updateHUD(); saveGame();
   return true;

@@ -1,3 +1,4 @@
+import { updatePendingEncounter } from './pactspirits';
 import { updateActivationMediums } from './activationMediums';
 import { TILE_SIZE } from '../data/constants';
 
@@ -48,6 +49,8 @@ import { hideStrongboxTooltipIfActive, showStrongboxTooltip } from '../ui/toolti
 
 
 export function update(dt) {
+  updatePendingEncounter();
+  if (runtime.modalOpen) return;
   if (runtime.mode === 'map') {
     runtime.mapTime = (runtime.mapTime || 0) + dt;
     if (Array.isArray(runtime.damageLog) && runtime.damageLog.length) {

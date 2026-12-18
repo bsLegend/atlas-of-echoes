@@ -95,11 +95,6 @@ html, body {
   100% { opacity: 1; transform: translateX(0) scale(1); }
 }
 .tl-pet-toast { animation: petToastIn 0.22s ease-out; }
-@keyframes petCenterPop {
-  from { opacity: 0; transform: translateX(-8px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-.pet-banner-pop { animation: petCenterPop .25s ease-out; }
 .rarity-normal { color: #d6d3cd; border-color: #6b7280; }
 .rarity-magic  { color: #60a5fa; border-color: #3b82f6; }
 .rarity-rare   { color: #facc15; border-color: #eab308; }

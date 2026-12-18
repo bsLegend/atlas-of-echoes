@@ -46,38 +46,28 @@ export function showPetActivationBanner(petIds, scope = 'map', wx = null, wy = n
   const px = wx ?? runtime.player.x, py = wy ?? runtime.player.y;
   runtime.effects.push({ type:'slam', x:px, y:py, r:110, life:0.65, maxLife:0.65, color: mult >= 3 ? '#fde047' : firstPet.pal.accent });
 
-  const scopeLabels = {
-    breach:     '🟣 BREACH ENCOUNTER',
-    abyss:      '🟢 ABYSS ENCOUNTER',
-    ritual:     '🩸 RITUAL ENCOUNTER',
-    legion:     '⚔️ LEGION ENCOUNTER',
-    expedition: '💣 EXPEDITION SITE',
-    afterlight: '🕯️ AFTERLIGHT VIGIL',
-    outlaw:     '🪙 OUTLAW CARJACK',
-    overrealm:  '🚪 OVERREALM',
-    map:        '✦ ENCOUNTER'
+  const banner = document.getElementById('petCenterBanner');
+  if (!banner) return false;
+  const name = firstPet.name.split(',')[0];
+  banner.innerHTML = `
+    <div class="proc-plaque">
+      <div class="proc-copy">
+        <div>✧ &nbsp; ${name} · ${scope} &nbsp; ✧</div>
+        <span>Rewards from all<br>units are <strong>${mult === 3 ? 'tripled' : 'doubled'}</strong></span>
+      </div>
+    </div>
+    <div class="proc-portrait" style="--spirit:${firstPet.pal.accent}">
+      <img src="${getPetPortraitUrl(petIds[0])}" data-pet-fallback="${petIds[0]}" alt="${firstPet.name}">
+    </div>
+    <div class="proc-mult">×${mult}</div>`;
+  banner.classList.remove('hidden');
+  const fade = banner.animate([{ opacity: 1 }, { opacity: 0 }], {
+    delay: 3000, duration: 400, easing: 'ease-out', fill: 'both'
+  });
+  fade.onfinish = fade.oncancel = () => {
+    if (!banner.getAnimations().some(a => a !== fade && a.playState === 'running')) banner.classList.add('hidden');
   };
-  const bannerEl = document.getElementById('petCenterBanner');
-  if (bannerEl) {
-    const names = petIds.map(id => PACTSPIRITS[id]?.name).filter(Boolean).join(' · ');
-    bannerEl.innerHTML = `
-      <div class="arpg-panel flex items-center gap-2 p-2" style="border-color:${firstPet.pal.accent}">
-        ${getPetImgHtml(petIds[0], 'w-10 h-12 object-cover object-top rounded', firstPet.name)}
-        <div>
-          <div class="text-xs font-bold text-amber-200">${scopeLabels[scope] || scope} · ${mult}× drops</div>
-          <div class="text-xs text-slate-200">${names}</div>
-        </div>
-      </div>`;
-    bannerEl.classList.remove('hidden', 'pet-banner-pop');
-    bannerEl.classList.add('pet-banner-pop');
-    clearTimeout(bannerEl._t);
-    bannerEl._t = setTimeout(() => bannerEl.classList.add('hidden'), 4200);
-  }
-  return true;
-}
-
-export function triggerPetCue(petId, _msg, wx = null, wy = null, dropMult = 2) {
-  return showPetActivationBanner([petId], 'map', wx, wy, dropMult);
+  return fade;
 }
 
 export function renderConstellationPips(rank) {

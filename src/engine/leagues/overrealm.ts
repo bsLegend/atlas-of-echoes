@@ -10,7 +10,7 @@ import { recordLeagueRun } from '../../state/tracker';
 import { showLootBanner, updateHUD } from '../../ui/hud';
 import { dropLootAt } from '../loot';
 import { isWalkable } from '../mapGen';
-import { rollLeagueDropProc } from '../pactspirits';
+import { startLeagueEncounter, type LeagueProc } from '../pactspirits';
 import { rebuildSpatial } from '../spatial';
 import { spawnFloater } from '../update';
 import { getLeagueBonuses, recordLeagueQuestProgress, spawnLeagueMob } from './shared';
@@ -38,7 +38,7 @@ function refreshMap() {
   updateHUD();
 }
 
-function enterOverrealm(entry: { x:number, y:number }) {
+function enterOverrealm(entry: { x:number, y:number }, proc: LeagueProc) {
   // Retain the original map by reference. Tier, modifiers and player resources
   // stay live, while encounters and their timers are suspended.
   const { biome, mapW, mapH, grid, explored, chunks, enemies, totalMapMobs, props,
@@ -64,8 +64,6 @@ function enterOverrealm(entry: { x:number, y:number }) {
   runtime.props = props.filter(p => p.type === 'brazier').map(p => ({ ...p, color:OVERREALM_BIOME.accent }));
   runtime.groundLoot = [];
   resetCombat();
-  // Roll after clearing map effects so the activation stays visible on floor one.
-  const proc = rollLeagueDropProc('overrealm', entry.x, entry.y);
   runtime.overrealm = {
     blessedPets:proc.pets, dropMult:proc.mult,
     floor:0, phase:'hunt', seconds:0, floorKills:0, earlyFinishKills:0, progress:0, target:0, advanceChance:0,
@@ -298,7 +296,7 @@ export function interactOverrealm(click?: { x:number, y:number }): boolean {
   if (!marker || (click && Math.hypot(click.x - marker.x, click.y - marker.y) > 60)) return false;
   if (run?.phase === 'cleared' && marker.kind === 'exit') exitOverrealm();
   else if (run?.phase === 'cleared' && marker.kind === 'deeper') resolveDoor(run);
-  else if (!run && !runtime.savedParentMap && Math.hypot(runtime.player.x - marker.x, runtime.player.y - marker.y) < 130) enterOverrealm(marker);
+  else if (!run && !runtime.savedParentMap && Math.hypot(runtime.player.x - marker.x, runtime.player.y - marker.y) < 130) return startLeagueEncounter('overrealm', marker, proc => enterOverrealm(marker, proc));
   else return false;
   return true;
 }

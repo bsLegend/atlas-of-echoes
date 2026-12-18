@@ -370,7 +370,8 @@ function updateOverrealmHUD() {
   document.getElementById('overrealmFill').style.width = `${100 * run.progress / run.target}%`;
   set('overrealmGoal', run.phase === 'cleared' ? (deeper ? `[F] Open door · ${door}` : '[F] Return to map with loot')
     : run.phase === 'keeper' ? 'Defeat the Doorkeeper · Dodge the seals'
-    : filled ? `Contained · ${runtime.enemies.filter(e => !e.dead).length} left · Clear all or survive the timer`
+    : run.floorKills >= run.earlyFinishKills ? `[F] End floor early · ${run.floorKills} slain`
+    : filled ? `Contained · ${run.floorKills}/${run.earlyFinishKills} kills to unlock [F]`
     : `Kill to contain · ${run.progress}/${run.target} · ${door}`);
   set('overrealmShadows', run.shadows
     ? `Bottled Shadows ×${run.shadows}  ·  +${run.iiq}% IIQ  ·  +${run.iir}% IIR  ·  ${run.echo}% duplicate`

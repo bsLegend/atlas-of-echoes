@@ -1,4 +1,0 @@
-- **Status** Ready for verification
-- **Files Touched** src/types.ts, src/engine/leagues/overrealm.ts, src/ui/hud.ts
-- **Exposed Hooks/Types** OverrealmRun.floorKills counts unweighted kills on this floor. OverrealmRun.earlyFinishKills stores 30% of its initial monster population, rounded up. Both are runtime only.
-- **Remaining Work** Check keyboard input, transitions and builds.

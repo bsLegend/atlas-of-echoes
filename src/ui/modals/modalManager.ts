@@ -1,6 +1,6 @@
 import { cancelPendingOutlawBounty } from '../../engine/leagues/outlaw';
 
-import { runtime, state } from '../../state/store';
+import { runtime } from '../../state/store';
 
 import { showLootBanner, toggleHudDrawer } from '../hud';
 
@@ -31,13 +31,19 @@ import { closeGemSelectMenu, closeSupportPicker, renderSkillsModal } from './ski
 
 import { renderStatsModal } from './statsModal';
 
-import { renderTreeCanvas } from './treeModal';
+import { renderTreeCanvas, discardTreeChanges } from './treeModal';
 
 import { renderVendorModal } from './vendorModal';
 
 
 
+function leavingTree(next?: string) {
+  if ((runtime.modalOpen === 'tree' || runtime.modalOpen === 'ascendancy') && next !== 'tree' && next !== 'ascendancy')
+    discardTreeChanges(true);
+}
+
 export function openModal(id) {
+  leavingTree(id);
   if (runtime.modalOpen === 'atlas' && id !== 'atlas') {
     if (hasUnsavedAtlasChanges()) {
       discardAtlasChanges(true);
@@ -61,7 +67,7 @@ export function openModal(id) {
   if (id === 'class') renderClassModal();
   if (id === 'map') renderMapModal();
   if (id === 'skills') renderSkillsModal();
-  if (id === 'tree') { document.getElementById('treePts').textContent = String(state.unspentPts); renderTreeCanvas(); }
+  if (id === 'tree') renderTreeCanvas();
   if (id === 'inv') renderInvModal();
   if (id === 'vendor') renderVendorModal();
   if (id === 'atlas') openAtlasModal();
@@ -77,6 +83,7 @@ export function openModal(id) {
 }
 
 export function closeModal() {
+  leavingTree();
   if (runtime.modalOpen === 'class' && needsFirstCharacter()) return;
   if (runtime.modalOpen === 'atlas') {
     const hadUnsaved = hasUnsavedAtlasChanges();

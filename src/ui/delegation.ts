@@ -36,11 +36,10 @@ import {
   setSkillLibFilter,
   setSkillsTab,
   setSupportPickerSearch,
-  toggleAura,
+  inspectAura, editAura, changeSkillKey,
   selectMedium,
   toggleGemSelectMenu,
   toggleSupportInPicker,
-  unlockOrLevelAura,
   unlockOrLevelSkill,
 } from './modals/skillsModal';
 import {
@@ -48,7 +47,7 @@ import {
   centerTree, focusAscendancy,
   closeMasteryPicker,
   refundMasteryNode,
-  respecTree,
+  respecTree, saveTreeChanges, discardTreeChanges,
   zoomTree,
 } from './modals/treeModal';
 import {
@@ -245,8 +244,13 @@ export function initDelegation(): void {
         });
         break;
       case 'add-skill-socket': addSkillSocket(id); break;
-      case 'toggle-aura': toggleAura(id); break;
-      case 'unlock-level-aura': unlockOrLevelAura(id); break;
+      case 'reset-skill-keys': changeSkillKey(); break;
+      case 'inspect-aura': inspectAura(idx); break;
+      case 'equip-aura':
+      case 'link-aura':
+      case 'level-aura-support':
+      case 'toggle-aura':
+      case 'unlock-level-aura': editAura(action, id); break;
       case 'equip-skill-slot': equipSkillToSelectedSlot(id); break;
       case 'cast-skill': castSkill(id, runtime.mouse.wx, runtime.mouse.wy); break;
       case 'open-skills-slot':
@@ -258,6 +262,8 @@ export function initDelegation(): void {
       case 'pick-ascendancy': openAscendancyPicker(); break;
       case 'focus-ascendancy': focusAscendancy(); break;
       case 'center-tree': centerTree(); break;
+      case 'save-tree': saveTreeChanges(); break;
+      case 'discard-tree': discardTreeChanges(); break;
       case 'respec-tree': respecTree(); break;
       case 'close-mastery-picker': closeMasteryPicker(); break;
       case 'allocate-mastery':

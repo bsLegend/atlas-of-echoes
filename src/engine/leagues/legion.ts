@@ -1,4 +1,4 @@
-import { CURRENCIES, shouldPlayCurrencySound } from '../../data/currencies';
+import { CURRENCIES } from '../../data/currencies';
 
 import { LEGION_REWARDS } from '../../data/leagues';
 
@@ -73,9 +73,10 @@ export function dropLegionReward(x, y, rewardType = 'currency', opts: Record<str
       dropLootAt(x, y, 2.2, { source:'legion', rarity:'rare', tierBoost: tierBoost + 0.35, petIds: pets, dropMult });
     } else {
       const cr = Math.random();
-      const cid = cr < (lb.legionApex ? 0.08 : 0.03) ? 'divine' : cr < 0.34 ? 'exalted' : cr < 0.72 ? 'chaos' : (Math.random() < 0.5 ? 'alchemy' : 'scouring');
-      if (cid === 'divine') { audio?.playDivineDrop?.(); triggerDivineAlert('✦ [LEGION] DIVINE ORB DROPPED! ✦', 'text-amber-100'); }
-      else if (shouldPlayCurrencySound(cid)) audio?.playDrop?.(CURRENCIES[cid].tier);
+      const divineChance = lb.legionApex ? 0.08 : 0.03;
+      const cid = cr < divineChance ? 'divine' : cr < 2 * divineChance ? 'annulment' : cr < 0.34 ? 'exalted' : cr < 0.72 ? 'chaos' : (Math.random() < 0.5 ? 'alchemy' : 'scouring');
+      if (cid === 'divine') { triggerDivineAlert('✦ [LEGION] DIVINE ORB DROPPED! ✦', 'text-amber-100'); }
+      audio.playCurrencyDrop(cid);
       runtime.groundLoot.push({ kind:'currency', curId:cid, amt:dropMult, x, y, tx:ox, ty:oy, t:0 });
       recordCurrencyDrop(cid, dropMult);
       recordDropFeed({ kind:'currency', curId:cid, amt:dropMult });

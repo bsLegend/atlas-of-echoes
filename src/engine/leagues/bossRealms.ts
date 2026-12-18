@@ -1,6 +1,6 @@
 import { REALM_BIOMES } from '../../data/biomes';
 import { TILE_SIZE } from '../../data/constants';
-import { CURRENCIES, shouldPlayCurrencySound } from '../../data/currencies';
+import { CURRENCIES } from '../../data/currencies';
 import { BOSS_REALMS } from '../../data/leagues';
 import { Engine3D } from '../../render/engine3d';
 import { audio } from '../../render/audio';
@@ -435,17 +435,13 @@ export function onBossRealmBossKilled(e: Record<string, any>): void {
 
   const dropCur = (curId: string, baseAmt: number, ox: number, oy: number) => {
     const amt = Math.max(1, baseAmt) * dropMult;
+    audio.playCurrencyDrop(curId);
     if (curId === 'divine') {
-      audio.playDivineDrop?.();
       triggerDivineAlert(`✦ [${def.shortName.toUpperCase()}] DIVINE ORB DROPPED! ✦`, 'text-amber-100');
     } else if (curId === 'jeweller_perfect') {
-      audio.playDrop?.(CURRENCIES[curId].tier);
       triggerDivineAlert(`💎 [${def.shortName.toUpperCase()}] PERFECT JEWELLER'S ORB!`, 'text-yellow-200');
     } else if (curId === 'coc_gem') {
-      audio.playDrop?.(CURRENCIES[curId].tier, 0);
       triggerDivineAlert(`👑 [${def.shortName.toUpperCase()}] CAST ON CRIT SUPPORT! 👑`, 'text-yellow-300');
-    } else if (shouldPlayCurrencySound(curId)) {
-      audio.playDrop?.(CURRENCIES[curId].tier);
     }
     runtime.groundLoot.push({ kind: 'currency', curId, amt, x: e.x, y: e.y, tx: e.x + ox, ty: e.y + oy, t: 0 });
     recordCurrencyDrop(curId, amt);
@@ -482,8 +478,8 @@ export function onBossRealmBossKilled(e: Record<string, any>): void {
       dropCur(cid, amt, (g === 0 ? -28 : 28), -16);
     }
     const cr = Math.random();
-    const [curId, curAmt]: [string, number] = cr < 0.18
-      ? ['divine', 1 + (Math.random() < 0.25 ? 1 : 0)]
+    const [curId, curAmt]: [string, number] = cr < 0.36
+      ? [cr < 0.18 ? 'divine' : 'annulment', 1 + (Math.random() < 0.25 ? 1 : 0)]
       : cr < 0.70
         ? ['exalted', 4 + Math.floor(Math.random() * 4)]
         : ['chaos', 6 + Math.floor(Math.random() * 5)];
@@ -502,8 +498,8 @@ export function onBossRealmBossKilled(e: Record<string, any>): void {
       dropLootAt(e.x, e.y, 2.8, { source: 'legion', rarity: 'rare', tierBoost: 0.9, petIds, dropMult, noSplinter: true });
     }
     const cr = Math.random();
-    const [curId, curAmt]: [string, number] = cr < 0.12
-      ? ['divine', 1]
+    const [curId, curAmt]: [string, number] = cr < 0.24
+      ? [cr < 0.12 ? 'divine' : 'annulment', 1]
       : cr < 0.65
         ? ['exalted', 3 + Math.floor(Math.random() * 3)]
         : ['chaos', 5 + Math.floor(Math.random() * 4)];

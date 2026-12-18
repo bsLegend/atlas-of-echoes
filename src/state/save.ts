@@ -1,3 +1,6 @@
+import { normalizeAuras } from './auras';
+import { AURA_LIMIT, AURA_SUPPORTS } from '../data/auraSupports';
+import { DEFAULT_SKILL_KEYS, validSkillKeys } from '../data/skills';
 import { ACTIVATION_MEDIUMS, acceptsMedium, mediumUnits } from '../data/supports';
 import { reconcileAscendancy } from '../engine/ascendancy';
 import { emit } from '../events';
@@ -105,7 +108,7 @@ export function createNewSave(classId) {
     allocatedMasteries: {},
     maxTierUnlocked: 1,
     currencies: {
-      gold: 350, transmute: 0, alchemy: 0, scouring: 0, chaos: 0, exalted: 0, divine: 0, vaal: 0,
+      gold: 350, transmute: 0, alchemy: 0, scouring: 0, chaos: 0, exalted: 0, divine: 0, annulment: 0, vaal: 0,
       fracturing: 0, reflecting_mist: 0, volatile_vaal: 0, hinekora: 0, mirror: 0,
       uncut_gem: 1, jeweller_lesser: 0, jeweller_greater: 0, jeweller_perfect: 0,
       breach_splinter: 0, abyss_eye: 0, abyss_bone: 0, ancient_bone: 0, abyss_omen: 0, legion_splinter: 0, expedition_artifact: 0, expedition_coin: 0, coc_gem: 0,
@@ -120,11 +123,15 @@ export function createNewSave(classId) {
     inventory: [],
     unlockedSkills: { [cls.starter]: 1, [cls.dash]: 1 },
     skillSockets: { [cls.starter]: 2, [cls.dash]: 1 },
+    skillKeys: [...DEFAULT_SKILL_KEYS],
     hotbar: [cls.starter, null, null, null, null, cls.dash],
     skillSupports: { [cls.starter]: [], [cls.dash]: [] },
     cocTriggers: { [cls.starter]: 'ice_nova' },
     unlockedAuras: { [cls.starterAura]: 1 },
     activeAuras: [cls.starterAura],
+    auraSlots: [cls.starterAura, ...Array(AURA_LIMIT - 1).fill(null)],
+    auraSupports: {},
+    auraSupportLevels: Object.fromEntries(Object.keys(AURA_SUPPORTS).map(key => [key, 1])),
     atlasTreeVersion: 3,
     atlasLoadouts: createDefaultAtlasLoadouts(),
     activeAtlasLoadout: 0,
@@ -375,7 +382,7 @@ export function migrateSave(p) {
   migrateClass(p);
   const cls = CLASSES[p.classId] || CLASSES.berserker;
   const curDef = {
-    gold: 0, transmute: 0, alchemy: 0, scouring: 0, chaos: 0, exalted: 0, divine: 0, vaal: 0,
+    gold: 0, transmute: 0, alchemy: 0, scouring: 0, chaos: 0, exalted: 0, divine: 0, annulment: 0, vaal: 0,
     fracturing: 0, reflecting_mist: 0, volatile_vaal: 0, hinekora: 0, mirror: 0,
     uncut_gem: 1, jeweller_lesser: 1, jeweller_greater: 0, jeweller_perfect: 0,
     breach_splinter: 0, abyss_eye: 0, abyss_bone: 0, ancient_bone: 0, abyss_omen: 0, legion_splinter: 0, expedition_artifact: 0, expedition_coin: 0, coc_gem: 0,
@@ -391,6 +398,7 @@ export function migrateSave(p) {
   if (!p.unlockedSkills || typeof p.unlockedSkills !== 'object') p.unlockedSkills = { [cls.starter]: 1 };
   if (!p.skillSockets || typeof p.skillSockets !== 'object') p.skillSockets = {};
   if (!p.skillSupports || typeof p.skillSupports !== 'object') p.skillSupports = {};
+  if (!validSkillKeys(p.skillKeys)) p.skillKeys = [...DEFAULT_SKILL_KEYS];
   if (!Array.isArray(p.hotbar)) p.hotbar = [cls.starter, null, null, null, null, null];
   while (p.hotbar.length < 6) p.hotbar.push(null);
   if (p.hotbar.length > 6) p.hotbar = p.hotbar.slice(0, 6);
@@ -456,6 +464,7 @@ export function migrateSave(p) {
   });
   if (!p.unlockedAuras) p.unlockedAuras = { [cls.starterAura]: 1 };
   if (!p.activeAuras) p.activeAuras = [cls.starterAura];
+  normalizeAuras(p);
   p.leagueProgress = { breach: 0, abyss: 0, ritual: 0, legion: 0, expedition: 0, afterlight: 0, outlaw: 0, overrealm: 0, ...(p.leagueProgress || {}) };
   p.leagueStats = { ...createDefaultLeagueStats(), ...(p.leagueStats || {}) };
   p.tracker = sanitizeTracker(p.tracker, p.leagueStats);

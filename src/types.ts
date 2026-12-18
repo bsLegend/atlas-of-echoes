@@ -691,12 +691,16 @@ export interface SaveState {
   unlockedSkills: Record<string, number>;
   skillSockets: Record<string, number>;
   hotbar: Array<string | null>;
+  skillKeys: string[];
   dashSkill?: string;
   dashLevels?: Record<string, number>;
   skillSupports: Record<string, Array<string | null>>;
   cocTriggers: Record<string, string>;
   unlockedAuras: Record<string, number>;
   activeAuras: string[];
+  auraSlots: Array<string | null>;
+  auraSupports: Record<string, string[]>;
+  auraSupportLevels: Record<string, number>;
   atlasTreeVersion: number;
   atlasLoadouts: AtlasLoadout[];
   activeAtlasLoadout: number;

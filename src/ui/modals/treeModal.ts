@@ -18,6 +18,61 @@ import { showLootBanner, updateHUD } from '../hud';
 
 
 
+let draft: typeof state | null = null;
+let initialChaos = 0;
+let respecPending = false;
+
+export function treeDraft() {
+  if (!draft) {
+    initialChaos = state.currencies.chaos;
+    draft = { ...state, currencies: { ...state.currencies }, allocatedNodes: [...state.allocatedNodes],
+      allocatedMasteries: { ...state.allocatedMasteries }, allocatedAscendancyNodes: [...state.allocatedAscendancyNodes] };
+  }
+  return draft;
+}
+
+function treeChanges() {
+  const d = treeDraft();
+  const passive = d.allocatedNodes.length !== state.allocatedNodes.length ||
+    d.allocatedNodes.some(id => !state.allocatedNodes.includes(id) || d.allocatedMasteries[id] !== state.allocatedMasteries[id]);
+  const asc = d.ascendancyId !== state.ascendancyId || d.allocatedAscendancyNodes.length !== state.allocatedAscendancyNodes.length ||
+    d.allocatedAscendancyNodes.some(id => !state.allocatedAscendancyNodes.includes(id));
+  return { dirty: passive || asc, gold: passive && respecPending && state.allocatedNodes.length > 1 ? 150 : 0,
+    chaos: asc ? initialChaos - d.currencies.chaos : 0 };
+}
+
+export function discardTreeChanges(leaving = false) {
+  cancelAnimationFrame(panFrame);
+  treeView.dragging = false;
+  treeView.downNode = null;
+  const dirty = draft && treeChanges().dirty;
+  draft = null;
+  respecPending = false;
+  closeMasteryPicker();
+  treeView.hoverNode = null;
+  updateTreeHoverBox(null);
+  if (!leaving) renderTreeCanvas();
+  else if (dirty) showLootBanner('Unsaved Passive Tree changes discarded.', 'text-slate-300');
+}
+
+export function saveTreeChanges() {
+  const { dirty, gold, chaos } = treeChanges();
+  if (!dirty) return;
+  if (state.currencies.gold < gold || state.currencies.chaos < chaos)
+    return showLootBanner('Insufficient currency for this respec.', 'text-rose-300');
+  const { allocatedNodes, allocatedMasteries, allocatedAscendancyNodes, ascendancyId, unspentPts } = treeDraft();
+  Object.assign(state, { allocatedNodes, allocatedMasteries, allocatedAscendancyNodes, ascendancyId, unspentPts });
+  state.currencies.gold -= gold;
+  state.currencies.chaos -= chaos;
+  draft = null;
+  respecPending = false;
+  if (!state.unspentSkillPts && !unspentPts) document.getElementById('levelUpToast')?.classList.add('hidden');
+  saveGame();
+  updateHUD();
+  closeMasteryPicker();
+  renderTreeCanvas();
+}
+
 export const treeCanvas = document.getElementById('treeCanvas') as HTMLCanvasElement;
 
 export const tCtx = treeCanvas.getContext('2d')!;
@@ -61,7 +116,7 @@ function strokePassiveEdge(ctx: CanvasRenderingContext2D, nA: any, nB: any): voi
 
 let panFrame = 0;
 export function focusAscendancy() {
-  if (!state.ascendancyId && getTotalAscendancyPoints(state.level)) return openAscendancyPicker();
+  if (!treeDraft().ascendancyId && getTotalAscendancyPoints(treeDraft().level)) return openAscendancyPicker();
   cancelAnimationFrame(panFrame);
   treeView.hoverNode = null;
   updateTreeHoverBox(null);
@@ -85,22 +140,21 @@ function clickAnnex(node, refund = false) {
   if (node.id === 'choose') return openAscendancyPicker();
   if (node.id === 'switch') {
     if (!confirm('Spend 5 Chaos Orbs to clear your Ascendancy and choose again?')) return;
-    if (!resetAscendancy()) return showLootBanner('Requires Hideout, 5 Chaos Orbs and all bonus passive points unspent.', 'text-amber-300');
+    if (!resetAscendancy(treeDraft())) return showLootBanner('Requires Hideout, 5 Chaos Orbs and all bonus passive points unspent.', 'text-amber-300');
     treeView.hoverNode = null;
   } else {
-    const cost = ascendancyPath(node.id, refund).length;
-    if (!refund && cost > availablePoints()) {
-      showLootBanner(`Need ${cost} Ascendancy Point${cost === 1 ? '' : 's'} for this path. You have ${availablePoints()}.`, 'text-rose-300');
+    const cost = ascendancyPath(node.id, refund, treeDraft()).length;
+    if (!refund && cost > availablePoints(treeDraft())) {
+      showLootBanner(`Need ${cost} Ascendancy Point${cost === 1 ? '' : 's'} for this path. You have ${availablePoints(treeDraft())}.`, 'text-rose-300');
       return;
     }
-    if (!changeAscendancyNode(node.id, refund)) return showLootBanner('Refund the bonus passive points first.', 'text-rose-300');
+    if (!changeAscendancyNode(node.id, refund, treeDraft())) return showLootBanner('Refund the bonus passive points first.', 'text-rose-300');
     audio?.playDrop?.(refund ? 1 : node.type === 'major' ? 4 : 2);
   }
-  updateHUD();
-  saveGame();
+
   updateTreeHoverBox(treeView.hoverNode);
   renderTreeCanvas();
-  if (!state.ascendancyId) openAscendancyPicker();
+  if (!treeDraft().ascendancyId) openAscendancyPicker();
 }
 
 export function setTreeViewCentered() {
@@ -142,12 +196,12 @@ export function isOtherClassStartNode(n, classId = state?.classId) {
 
 export function canAllocateMasteryNode(n, allocSet = null) {
   if (!n || n.type !== 'mastery' || !state) return false;
-  const set = allocSet || new Set(state.allocatedNodes || []);
-  if (set.has(n.id) || (state.unspentPts || 0) <= 0) return false;
+  const set = allocSet || new Set(treeDraft().allocatedNodes || []);
+  if (set.has(n.id) || (treeDraft().unspentPts || 0) <= 0) return false;
   if (!Array.isArray(n.clusterNotables) || !n.clusterNotables.some(nid => set.has(nid))) return false;
   const pool = MASTERY_POOLS[n.masteryCat];
   if (!pool) return false;
-  const used = getAllocatedMasteryEffectIds();
+  const used = getAllocatedMasteryEffectIds(null, treeDraft());
   return pool.effects.some(eff => !used.has(eff.id));
 }
 
@@ -156,34 +210,27 @@ export function allocateMasteryEffect(nodeId, effectId) {
   if (!canAllocateMasteryNode(n)) return false;
   const eff = getMasteryEffect(n.masteryCat, effectId);
   if (!eff) return false;
-  const used = getAllocatedMasteryEffectIds();
+  const used = getAllocatedMasteryEffectIds(null, treeDraft());
   if (used.has(effectId)) return false;
-  if (!state.allocatedMasteries || typeof state.allocatedMasteries !== 'object') state.allocatedMasteries = {};
-  state.allocatedNodes.push(n.id);
-  state.allocatedMasteries[n.id] = effectId;
-  state.unspentPts--;
-  const ptsEl = document.getElementById('treePts');
-  if (ptsEl) ptsEl.textContent = String(state.unspentPts);
+  if (!treeDraft().allocatedMasteries || typeof treeDraft().allocatedMasteries !== 'object') treeDraft().allocatedMasteries = {};
+  treeDraft().allocatedNodes.push(n.id);
+  treeDraft().allocatedMasteries[n.id] = effectId;
+  treeDraft().unspentPts--;
   audio?.playDrop?.(2);
-  if ((state.unspentSkillPts || 0) <= 0 && state.unspentPts <= 0) {
-    document.getElementById('levelUpToast')?.classList.add('hidden');
-  }
   closeMasteryPicker();
-  updateHUD(); updateTreeHoverBox(treeView.hoverNode); renderTreeCanvas(); saveGame();
+  updateTreeHoverBox(treeView.hoverNode); renderTreeCanvas();
   return true;
 }
 
 export function refundMasteryNode(nodeId) {
   const n = PASSIVE_NODES[nodeId];
-  if (!n || n.type !== 'mastery' || !state || !Array.isArray(state.allocatedNodes) || !state.allocatedNodes.includes(nodeId)) return false;
-  state.allocatedNodes = state.allocatedNodes.filter(id => id !== nodeId);
-  if (state.allocatedMasteries) delete state.allocatedMasteries[nodeId];
-  state.unspentPts++;
-  const ptsEl = document.getElementById('treePts');
-  if (ptsEl) ptsEl.textContent = String(state.unspentPts);
+  if (!n || n.type !== 'mastery' || !state || !Array.isArray(treeDraft().allocatedNodes) || !treeDraft().allocatedNodes.includes(nodeId)) return false;
+  treeDraft().allocatedNodes = treeDraft().allocatedNodes.filter(id => id !== nodeId);
+  if (treeDraft().allocatedMasteries) delete treeDraft().allocatedMasteries[nodeId];
+  treeDraft().unspentPts++;
   audio?.playDrop?.(1);
   closeMasteryPicker();
-  updateHUD(); updateTreeHoverBox(treeView.hoverNode); renderTreeCanvas(); saveGame();
+  updateTreeHoverBox(treeView.hoverNode); renderTreeCanvas();
   return true;
 }
 
@@ -193,10 +240,10 @@ export function openMasteryPicker(nodeId) {
   if (!n || n.type !== 'mastery' || !box || !state) return;
   const pool = MASTERY_POOLS[n.masteryCat];
   if (!pool) return;
-  const allocSet = new Set(state.allocatedNodes || []);
+  const allocSet = new Set(treeDraft().allocatedNodes || []);
   const isAlloc = allocSet.has(nodeId);
-  const activeEffId = isAlloc ? state.allocatedMasteries?.[nodeId] : null;
-  const usedElsewhere = getAllocatedMasteryEffectIds(nodeId);
+  const activeEffId = isAlloc ? treeDraft().allocatedMasteries?.[nodeId] : null;
+  const usedElsewhere = getAllocatedMasteryEffectIds(nodeId, treeDraft());
   const hasClusterNotable = Array.isArray(n.clusterNotables) && n.clusterNotables.some(nid => allocSet.has(nid));
 
   box.onclick = e => { if (e.target === box) closeMasteryPicker(); };
@@ -212,7 +259,7 @@ export function openMasteryPicker(nodeId) {
       ${pool.effects.map(eff => {
         const chosenHere = activeEffId === eff.id;
         const takenOther = usedElsewhere.has(eff.id);
-        const canPick = !isAlloc && hasClusterNotable && !takenOther && (state.unspentPts || 0) > 0;
+        const canPick = !isAlloc && hasClusterNotable && !takenOther && (treeDraft().unspentPts || 0) > 0;
         const cls = chosenHere
           ? 'border-amber-400 bg-amber-950/50 text-amber-100'
           : takenOther
@@ -234,7 +281,7 @@ export function openMasteryPicker(nodeId) {
       }).join('')}
     </div>
     <div class="flex justify-between items-center pt-1.5 border-t border-slate-800">
-      <div class="text-[11px] text-slate-400">Available Points: <b class="text-amber-300">${state.unspentPts || 0}</b></div>
+      <div class="text-[11px] text-slate-400">Available Points: <b class="text-amber-300">${treeDraft().unspentPts || 0}</b></div>
       <div class="flex gap-1.5">
         ${isAlloc ? `<button data-action="refund-mastery" data-node="${nodeId}" class="arpg-btn rounded px-2.5 py-1 text-xs text-rose-300 border-rose-500/50">Refund Mastery (+1 pt)</button>` : ''}
         <button data-action="close-mastery-picker" class="arpg-btn rounded px-3 py-1 text-xs">Close</button>
@@ -251,8 +298,8 @@ export function closeMasteryPicker() {
 export function canAllocatePassiveNode(n, allocSet = null) {
   if (!n || !state) return false;
   if (n.type === 'mastery') return canAllocateMasteryNode(n, allocSet);
-  const set = allocSet || new Set(state.allocatedNodes || []);
-  if (set.has(n.id) || (state.unspentPts || 0) <= 0 || isOtherClassStartNode(n)) return false;
+  const set = allocSet || new Set(treeDraft().allocatedNodes || []);
+  if (set.has(n.id) || (treeDraft().unspentPts || 0) <= 0 || isOtherClassStartNode(n)) return false;
   return Array.isArray(n.links) && n.links.some(lid => set.has(lid));
 }
 
@@ -263,15 +310,10 @@ export function allocatePassiveNode(nodeId) {
     openMasteryPicker(n.id);
     return false;
   }
-  state.allocatedNodes.push(n.id);
-  state.unspentPts--;
-  const ptsEl = document.getElementById('treePts');
-  if (ptsEl) ptsEl.textContent = String(state.unspentPts);
+  treeDraft().allocatedNodes.push(n.id);
+  treeDraft().unspentPts--;
   audio?.playDrop?.(2);
-  if ((state.unspentSkillPts || 0) <= 0 && state.unspentPts <= 0) {
-    document.getElementById('levelUpToast')?.classList.add('hidden');
-  }
-  updateHUD(); updateTreeHoverBox(treeView.hoverNode); renderTreeCanvas(); saveGame();
+  updateTreeHoverBox(treeView.hoverNode); renderTreeCanvas();
   return true;
 }
 
@@ -280,10 +322,10 @@ export function findShortestPassivePath(targetId: number, allocSet: Set<number> 
   if (!state) return null;
   const target = PASSIVE_NODES[targetId];
   if (!target || target.type === 'mastery' || isOtherClassStartNode(target)) return null;
-  const set = allocSet || new Set<number>((state.allocatedNodes || []).map(Number));
+  const set = allocSet || new Set<number>((treeDraft().allocatedNodes || []).map(Number));
   if (set.has(targetId)) return null;
 
-  const seeds = allocSet ? [...allocSet] : (state.allocatedNodes || []).map(Number);
+  const seeds = allocSet ? [...allocSet] : (treeDraft().allocatedNodes || []).map(Number);
   const parent = new Map<number, number | null>();
   const queue: number[] = [];
   for (const id of seeds) {
@@ -328,14 +370,14 @@ export function allocatePassivePath(targetId: number): boolean {
   if (!state) return false;
   const n = PASSIVE_NODES[targetId];
   if (!n || n.type === 'mastery' || isOtherClassStartNode(n)) return false;
-  const allocSet = new Set<number>((state.allocatedNodes || []).map(Number));
+  const allocSet = new Set<number>((treeDraft().allocatedNodes || []).map(Number));
   if (allocSet.has(targetId)) return false;
 
   const path = findShortestPassivePath(targetId, allocSet);
   if (!path || path.length < 2) return false;
   const nodesToAllocate = path.slice(1);
   const cost = nodesToAllocate.length;
-  const avail = state.unspentPts || 0;
+  const avail = treeDraft().unspentPts || 0;
   if (avail < cost) {
     showLootBanner(`Need ${cost} Passive Point${cost > 1 ? 's' : ''} to allocate path (Have ${avail})!`, 'text-rose-300');
     return false;
@@ -344,28 +386,22 @@ export function allocatePassivePath(targetId: number): boolean {
   let hasNotableOrKeystone = false;
   for (const id of nodesToAllocate) {
     if (!allocSet.has(id)) {
-      state.allocatedNodes.push(id);
+      treeDraft().allocatedNodes.push(id);
       allocSet.add(id);
       const pn = PASSIVE_NODES[id];
       if (pn && (pn.type === 'notable' || pn.type === 'keystone')) hasNotableOrKeystone = true;
     }
   }
-  state.unspentPts -= cost;
-  const ptsEl = document.getElementById('treePts');
-  if (ptsEl) ptsEl.textContent = String(state.unspentPts);
+  treeDraft().unspentPts -= cost;
   audio?.playDrop?.(hasNotableOrKeystone ? 4 : 2);
-  if ((state.unspentSkillPts || 0) <= 0 && state.unspentPts <= 0) {
-    document.getElementById('levelUpToast')?.classList.add('hidden');
-  }
-  updateHUD();
   updateTreeHoverBox(treeView.hoverNode);
   renderTreeCanvas();
-  saveGame();
+
   return true;
 }
 
-function passiveRefundNodes(nodeId: number, allocated = new Set(state.allocatedNodes.map(Number))) {
-  return passiveRefund(allocated, CLASSES[state.classId].startNode, nodeId);
+function passiveRefundNodes(nodeId: number, allocated = new Set(treeDraft().allocatedNodes.map(Number))) {
+  return passiveRefund(allocated, CLASSES[treeDraft().classId].startNode, nodeId);
 }
 
 export function canRefundPassiveNode(nodeId: number) {
@@ -377,17 +413,24 @@ export function refundPassiveNode(nodeId: number) {
   if (PASSIVE_NODES[nodeId]?.type === 'mastery') return refundMasteryNode(nodeId);
   const refund = passiveRefundNodes(nodeId);
   if (!refund.size) return false;
-  state.allocatedNodes = state.allocatedNodes.filter(id => !refund.has(Number(id)));
-  for (const id of refund) delete state.allocatedMasteries?.[id];
-  state.unspentPts += refund.size;
-  const ptsEl = document.getElementById('treePts');
-  if (ptsEl) ptsEl.textContent = String(state.unspentPts);
+  treeDraft().allocatedNodes = treeDraft().allocatedNodes.filter(id => !refund.has(Number(id)));
+  for (const id of refund) delete treeDraft().allocatedMasteries?.[id];
+  treeDraft().unspentPts += refund.size;
   audio?.playDrop?.(1);
-  updateHUD(); updateTreeHoverBox(treeView.hoverNode); renderTreeCanvas(); saveGame();
+  updateTreeHoverBox(treeView.hoverNode); renderTreeCanvas();
   return true;
 }
 
 export function renderTreeCanvas() {
+  if (!state) return;
+  const { dirty, gold, chaos } = treeChanges();
+  document.getElementById('treePts').textContent = String(treeDraft().unspentPts);
+  const badge = document.getElementById('treeUnsavedBadge');
+  badge.textContent = 'Unsaved Changes' + (gold ? ' (150g)' : '') + (chaos ? ' (' + chaos + ' Chaos)' : '');
+  badge.classList.toggle('hidden', !dirty);
+  for (const id of ['btnSaveTree', 'btnDiscardTree']) {
+    (document.getElementById(id) as HTMLButtonElement).disabled = !dirty;
+  }
   const r = treeCanvas.getBoundingClientRect();
   treeCanvas.width = Math.max(300, r.width); treeCanvas.height = Math.max(240, r.height);
   if (!treeView.inited) setTreeViewCentered();
@@ -401,14 +444,14 @@ export function renderTreeCanvas() {
   drawStarfield(tCtx);
   tCtx.save(); tCtx.translate(treeView.x, treeView.y); tCtx.scale(treeView.zoom, treeView.zoom);
 
-  const allocSet = new Set<number>((state.allocatedNodes || []).map(Number));
+  const allocSet = new Set<number>((treeDraft().allocatedNodes || []).map(Number));
   const hoverNode = treeView.hoverNode && !('ascendancyId' in treeView.hoverNode) ? treeView.hoverNode : null;
   const hoverPath = (hoverNode && hoverNode.type !== 'mastery' && !allocSet.has(hoverNode.id) && !isOtherClassStartNode(hoverNode))
     ? findShortestPassivePath(hoverNode.id, allocSet)
     : null;
   const refund = hoverNode && allocSet.has(hoverNode.id) ? passiveRefundNodes(hoverNode.id, allocSet) : new Set<number>();
   const hoverPathCost = hoverPath ? hoverPath.length - 1 : 0;
-  const canAffordPath = hoverPath !== null && (state.unspentPts || 0) >= hoverPathCost;
+  const canAffordPath = hoverPath !== null && (treeDraft().unspentPts || 0) >= hoverPathCost;
   const pathNodeSet = new Set<number>(hoverPath ? hoverPath.slice(1) : []);
   const pad = 120 / treeView.zoom;
   const minWx = (-treeView.x) / treeView.zoom - pad;
@@ -584,10 +627,10 @@ export function renderTreeCanvas() {
       tCtx.fillText(n.name, n.x, n.y + rad + 14);
     }
   });
-  drawAnnex(tCtx, treeView.hoverNode, treeView.search);
+  drawAnnex(tCtx, treeView.hoverNode, treeView.search, treeDraft());
   if (hoverNode && (hoverPath || refund.size)) {
     const radius = hoverNode.type === 'keystone' ? 24 : hoverNode.type === 'mastery' ? 18 : hoverNode.type === 'notable' ? 15.5 : 9.5;
-    drawPointBadge(tCtx, hoverNode, radius, refund.size || hoverPathCost, state.unspentPts, refund.size > 0);
+    drawPointBadge(tCtx, hoverNode, radius, refund.size || hoverPathCost, treeDraft().unspentPts, refund.size > 0);
   }
   tCtx.restore();
 }
@@ -617,18 +660,17 @@ export function findPassiveNodeAt(wx, wy, zoom = (treeView.zoom || 1)) {
 }
 
 export function findTreeNodeAt(wx, wy, zoom = (treeView.zoom || 1)) {
-  return findAnnexNode(wx, wy) ?? findPassiveNodeAt(wx, wy, zoom);
+  return findAnnexNode(wx, wy, treeDraft()) ?? findPassiveNodeAt(wx, wy, zoom);
 }
 
 export function respecTree() {
-  if (state.currencies.gold < 150 || state.allocatedNodes.length <= 1) return;
-  state.currencies.gold -= 150;
-  state.unspentPts += state.allocatedNodes.length - 1;
-  state.allocatedNodes = [CLASSES[state.classId].startNode];
-  state.allocatedMasteries = {};
+  if (treeDraft().currencies.gold < 150 || treeDraft().allocatedNodes.length <= 1) return;
+  respecPending = true;
+  treeDraft().unspentPts += treeDraft().allocatedNodes.length - 1;
+  treeDraft().allocatedNodes = [CLASSES[treeDraft().classId].startNode];
+  treeDraft().allocatedMasteries = {};
   closeMasteryPicker();
-  document.getElementById('treePts').textContent = String(state.unspentPts);
-  updateHUD(); updateTreeHoverBox(treeView.hoverNode); renderTreeCanvas(); saveGame();
+  updateTreeHoverBox(treeView.hoverNode); renderTreeCanvas();
 }
 
 function updateTreeHoverBox(found: any): void {
@@ -641,30 +683,30 @@ function updateTreeHoverBox(found: any): void {
   box.classList.remove('hidden');
   if ('ascendancyId' in found) {
     if (found.type === 'action') { box.classList.add('hidden'); return; }
-    const owned = state.allocatedAscendancyNodes.includes(found.id);
+    const owned = treeDraft().allocatedAscendancyNodes.includes(found.id);
     const tier = found.type === 'origin' ? 'Free Origin' : found.type === 'major' ? 'Major Notable' : 'Small Ascendancy';
-    const cost = ascendancyPath(found.id, owned).length;
+    const cost = ascendancyPath(found.id, owned, treeDraft()).length;
     const amount = `${cost} Ascendancy Point${cost === 1 ? '' : 's'}`;
-    const hint = !cost ? '' : owned ? refundHint(cost) : cost <= availablePoints()
+    const hint = !cost ? '' : owned ? refundHint(cost) : cost <= availablePoints(treeDraft())
       ? `Left-click to allocate ${cost === 1 ? 'this node' : 'the path'} (${amount})`
-      : `Requires ${amount}. You have ${availablePoints()}.`;
+      : `Requires ${amount}. You have ${availablePoints(treeDraft())}.`;
     box.innerHTML = `<b class="text-amber-200">${found.name}</b> · ${tier}<p class="my-1">${found.description}</p><span class="text-amber-300">${hint}</span>`;
     return;
   }
   if (found.type === 'mastery') {
     const pool = MASTERY_POOLS[found.masteryCat];
-    const allocSet = new Set(state.allocatedNodes || []);
+    const allocSet = new Set(treeDraft().allocatedNodes || []);
     const isAlloc = allocSet.has(found.id);
-    const effId = isAlloc ? state.allocatedMasteries?.[found.id] : null;
+    const effId = isAlloc ? treeDraft().allocatedMasteries?.[found.id] : null;
     const activeEff = effId ? getMasteryEffect(found.masteryCat, effId) : null;
     const hasNotable = Array.isArray(found.clusterNotables) && found.clusterNotables.some(cid => allocSet.has(cid));
-    const used = getAllocatedMasteryEffectIds(found.id);
+    const used = getAllocatedMasteryEffectIds(found.id, treeDraft());
     box.innerHTML = `<div class="font-arpg font-bold text-sm" style="color:${pool?.color||'#fde047'}">${pool?.icon||'✦'} ${found.name}</div>
       <div class="text-[10px] uppercase text-slate-400 mb-0.5">Mastery Socket</div>
       ${activeEff ? `<div class="text-amber-200 font-semibold">✓ Active: ${activeEff.desc}</div><div class="text-[10px] text-slate-400 mt-1">Right-click to refund (+1 pt)</div>` : `<div class="${hasNotable?'text-cyan-300':'text-slate-400'} mb-1">${hasNotable ? '✓ Unlocked — Left-click to choose Mastery bonus (1 pt)' : '🔒 Allocate a Notable in this cluster to unlock'}</div><div class="text-[10px] text-slate-300 space-y-0.5">${(pool?.effects||[]).slice(0,4).map(ef => `<div class="${used.has(ef.id)?'line-through opacity-50':''}">• ${ef.desc}</div>`).join('')}</div>`}`;
     return;
   }
-  const allocSet = new Set<number>((state.allocatedNodes || []).map(Number));
+  const allocSet = new Set<number>((treeDraft().allocatedNodes || []).map(Number));
   const isAlloc = allocSet.has(found.id);
   let statusNote = '';
   if (isOtherClassStartNode(found)) {
@@ -675,7 +717,7 @@ function updateTreeHoverBox(found: any): void {
     const path = findShortestPassivePath(found.id, allocSet);
     if (path) {
       const cost = path.length - 1;
-      const avail = state.unspentPts || 0;
+      const avail = treeDraft().unspentPts || 0;
       statusNote = avail >= cost
         ? `<div class="text-cyan-300 font-semibold mt-1">✓ Click to allocate ${cost > 1 ? `path (${cost} pts)` : '(1 pt)'}</div>`
         : `<div class="text-rose-400 font-semibold mt-1">✗ Requires ${cost} pt${cost > 1 ? 's' : ''} (Have ${avail})</div>`;
@@ -697,7 +739,7 @@ export function initTreeInput() {
     cancelAnimationFrame(panFrame);
     const hit = findTreeNodeAt(wx, wy);
     if (e.button === 2 && hit && 'ascendancyId' in hit) return clickAnnex(hit,true);
-    if (e.button === 2 && hit && state.allocatedNodes.includes(hit.id)) {
+    if (e.button === 2 && hit && treeDraft().allocatedNodes.includes(hit.id)) {
       refundPassiveNode(hit.id);
       return;
     }
@@ -722,7 +764,7 @@ export function initTreeInput() {
     if (wasDragging && !wasMoved && e.button === 0 && clickedNode) {
       if ('ascendancyId' in clickedNode) return clickAnnex(clickedNode);
       if (clickedNode.type === 'mastery') {
-        const allocSet = new Set(state.allocatedNodes || []);
+        const allocSet = new Set(treeDraft().allocatedNodes || []);
         const hasNotable = Array.isArray(clickedNode.clusterNotables) && clickedNode.clusterNotables.some(cid => allocSet.has(cid));
         if (allocSet.has(clickedNode.id) || hasNotable) openMasteryPicker(clickedNode.id);
         else showLootBanner(`🔒 Allocate a Notable in this cluster first to unlock ${clickedNode.name}!`, 'text-amber-300');

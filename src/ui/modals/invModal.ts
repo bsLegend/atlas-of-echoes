@@ -19,7 +19,7 @@ import { renderVendorModal } from './vendorModal';
 
 import { getItemEffectiveStats, hideTooltip } from '../tooltip';
 
-function syncPlayerVitals(): void {
+export function syncPlayerVitals(): void {
   const st = getPlayerStats();
   const p = runtime.player;
   if (!p) return;

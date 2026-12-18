@@ -1,3 +1,5 @@
+import { CURRENCIES, shouldPlayCurrencySound } from '../data/currencies';
+
 export const PULL_TIMING = { descent: 0.55, turn: 1.85, crack: 2.2, upgrade: 2.28, hit: 2.65, flash: 2.7, reveal: 3.15, stagger: 0.07 };
 
 export const audio = {
@@ -338,6 +340,13 @@ export const audio = {
     this._cleanup(src, [src, flt, g, ...aux]);
     const offset = Math.random() * 0.35;
     src.start(t, offset, safeDur + 0.02); src.stop(t + safeDur + 0.02);
+  },
+  playCurrencyDrop(id: string) {
+    if (id === 'annulment') this.playT1Drop();
+    else if (shouldPlayCurrencySound(id)) this.playDrop(CURRENCIES[id].tier);
+  },
+  playItemUse(tier = 4) {
+    this.playDrop(Math.min(tier, 4));
   },
   playDrop(tier, uniqueTier = null) {
     if (uniqueTier === true) uniqueTier = 2;

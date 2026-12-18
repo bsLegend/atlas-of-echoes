@@ -309,6 +309,7 @@ export function rollExpeditionShop() {
       if (cr < 0.015) { curId = 'coc_gem'; amt = 1; baseCost = 120; }
       else if (cr < 0.08) { curId = 'divine'; amt = 1; baseCost = 85; }
       else if (cr < 0.13) { curId = 'jeweller_perfect'; amt = 1; baseCost = 92; }
+      else if (cr < 0.195) { curId = 'annulment'; amt = 1; baseCost = 85; }
       else if (cr < 0.30) { curId = 'exalted'; amt = 1; baseCost = 34; }
       else if (cr < 0.42) { curId = 'jeweller_greater'; amt = 1; baseCost = 28; }
       else if (cr < 0.62) { curId = 'uncut_gem'; amt = 2; baseCost = 18; }

@@ -1208,7 +1208,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
     if (Math.random() < procChance) {
       runtime.zealotryGroundCd = 3.0;
       const zDur = 4.0 * buffDuration;
-      const zRad = Math.round(90 * (1 + (st.aoe || 0) / 100));
+      const zRad = Math.round(90 * st.auraCosts.zealotry.multiplier * (1 + (st.aoe || 0) / 100));
       if (!Array.isArray(runtime.consecratedZones)) runtime.consecratedZones = [];
       runtime.consecratedZones.push({ x: e.x, y: e.y, r: zRad, t: zDur, maxT: zDur });
     }
@@ -1531,23 +1531,24 @@ export function killEnemy(e) {
 
   // Passive Herald Procs (Herald of Ice / Herald of Thunder / Herald of Ash)
   if (st.activeAuras.has('herald_ice') && e.ailments?.chillEffect > 0 && !e.isHeraldProc) {
-    runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:110, life:0.24, maxLife:0.24, color:'#38bdf8' });
-    hitEnemiesInRadius(e.x, e.y, 110, getElemBaseDmg(st, 'cold') * 1.15, 'cold', [], null, false, true);
+    const radius = 110 * st.auraCosts.herald_ice.multiplier;
+    runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:radius, life:0.24, maxLife:0.24, color:'#38bdf8' });
+    hitEnemiesInRadius(e.x, e.y, radius, getElemBaseDmg(st, 'cold') * 1.15 * st.auraCosts.herald_ice.multiplier, 'cold', [], null, false, true);
   }
   if (st.activeAuras.has('herald_thunder') && e.ailments?.shockEffect > 0 && !e.isHeraldProc) {
-    const nxt = findEnemiesNear(e.x, e.y, 240, 2).find(n => n !== e && !n.dead);
+    const nxt = findEnemiesNear(e.x, e.y, 240 * st.auraCosts.herald_thunder.multiplier, 2).find(n => n !== e && !n.dead);
     if (nxt) {
       runtime.effects.push({ type:'beam', x1:e.x, y1:e.y, x2:nxt.x, y2:nxt.y, life:0.20, maxLife:0.20, color:'#fde047' });
-      applyDamage(nxt, getElemBaseDmg(st, 'light') * 1.25, 'light', [], null, false, true);
+      applyDamage(nxt, getElemBaseDmg(st, 'light') * 1.25 * st.auraCosts.herald_thunder.multiplier, 'light', [], null, false, true);
     }
   }
   if (st.activeAuras.has('herald_ash') && runtime._explodeDepth === 0 && !e.isHeraldProc && !e._killedByAshBurn && !e.isDummy && !e.inStasis && (e._lastOverkill || 0) > 0 && (runtime._ashProcCd || 0) <= 0) {
     runtime._ashProcCd = 0.15;
     const ashLvl = st.effectiveAuraLevels?.herald_ash || (state.unlockedAuras?.herald_ash || 1);
     const cappedOverkill = Math.min(e._lastOverkill, (e.maxHp || 100) * 1.5);
-    const rad = Math.min(145, Math.round(90 * (1 + Math.min(80, st.aoe || 0) / 100)));
+    const rad = st.auraCosts.herald_ash.multiplier * Math.min(145, Math.round(90 * (1 + Math.min(80, st.aoe || 0) / 100)));
     const moreBurn = 1 + Math.min(20, Math.max(0, ashLvl - 1)) * 0.015;
-    const rawBurnDps = cappedOverkill * 0.12 * moreBurn;
+    const rawBurnDps = cappedOverkill * 0.12 * moreBurn * st.auraCosts.herald_ash.multiplier;
     const burnDps = Math.min(rawBurnDps, (e.maxHp || 100) * 0.35);
     const ashDur = 4.0 * (1 + (st.skillDurationPct || 0) / 100);
     findEnemiesNear(e.x, e.y, rad, 12).forEach(n => {

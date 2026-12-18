@@ -18,6 +18,7 @@ export const CURRENCIES = {
   exalted:          { id:'exalted',          name:'Exalted Orb',             icon:'♦️', color:'#fb7185', beam:'#e11d48', tier:4 },
   vaal:             { id:'vaal',             name:'Vaal Orb',                icon:'🔴', color:'#f87171', beam:'#dc2626', tier:4 },
   jeweller_greater: { id:'jeweller_greater', name:"Greater Jeweller's Orb",  icon:'🔵', color:'#60a5fa', beam:'#2563eb', tier:4 },
+  annulment:        { id:'annulment', name:'Orb of Annulment', icon:'◎', color:'#a5f3fc', beam:'#22d3ee', tier:5, desc:'Removes a random non-fractured modifier from a Magic or Rare item.' },
   divine:           { id:'divine',           name:'Divine Orb',              icon:'✦',  color:'#fff7ed', beam:'#fde047', tier:5 },
   fracturing:       { id:'fracturing',       name:'Fracturing Orb',          icon:'✴️', color:'#fbbf24', beam:'#f59e0b', tier:5 },
   reflecting_mist:  { id:'reflecting_mist',  name:'Reflecting Mist',         icon:'🪞', color:'#38bdf8', beam:'#0ea5e9', tier:5, desc:'Reflects a Rare Ring or Amulet at 1.50×–2.10× multiplier, creating 2 opposite Mirrored halves.' },

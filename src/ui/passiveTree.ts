@@ -1,7 +1,8 @@
 import { PASSIVE_NODES } from '../data/passiveTree';
 import { drawPointBadge, refundColor } from './treePreview';
 import { ascendancyPath, availablePoints, currentAscendancy, getTotalAscendancyPoints, optionsFor } from '../engine/ascendancy';
-import { runtime, state } from '../state/store';
+import type { SaveState } from '../types';
+import { runtime } from '../state/store';
 import { crests } from './ascendancyModal';
 
 export const annexX = Math.max(...PASSIVE_NODES.map(n => n.x)) + 600;
@@ -10,24 +11,24 @@ const choose = { id:'choose', type:'action', name:'Choose Ascendancy', ascendanc
 const respec = { id:'switch', type:'action', name:'Switch Ascendancy (5 Chaos Orbs)', ascendancyId:null };
 const radius = (type: string) => type === 'origin' ? 28 : type === 'major' ? 22 : 14;
 
-export function findAnnexNode(wx: number, y: number) {
+export function findAnnexNode(wx: number, y: number, state: SaveState) {
   const x = wx - annexX;
   if (Math.abs(x) > 310 || !getTotalAscendancyPoints(state.level) || !optionsFor(state.classId).length) return;
-  const def = currentAscendancy();
+  const def = currentAscendancy(state);
   if (!def) return Math.abs(x) <= 136 && Math.abs(y) < 20 ? choose : null;
   if (runtime.mode === 'hideout' && Math.abs(x) <= 136 && Math.abs(y-224) < 19) return respec;
   return def.nodes.find(n => Math.hypot(n.x-x,n.y-y) <= radius(n.type)+5);
 }
 
-export function drawAnnex(c: CanvasRenderingContext2D, hover: any, search: string) {
-  const def = currentAscendancy();
+export function drawAnnex(c: CanvasRenderingContext2D, hover: any, search: string, state: SaveState) {
+  const def = currentAscendancy(state);
   const badge = document.getElementById('ascPoints');
   const nav = document.getElementById('ascNav');
   const supported = optionsFor(state.classId).length > 0;
   badge.hidden = nav.hidden = !supported;
   if (!supported) return;
   const unlocked = getTotalAscendancyPoints(state.level) > 0;
-  const points = unlocked ? 'Ascendancy Points: ' + availablePoints() + ' / 8' : 'Unlocks at Lv. 25';
+  const points = unlocked ? 'Ascendancy Points: ' + availablePoints(state) + ' / 8' : 'Unlocks at Lv. 25';
   badge.textContent = points;
   badge.title = getTotalAscendancyPoints(state.level) + ' earned. The counter shows unspent points.';
   nav.classList.toggle('ascReady', unlocked && !def);
@@ -69,8 +70,8 @@ export function drawAnnex(c: CanvasRenderingContext2D, hover: any, search: strin
   if (def && runtime.mode === 'hideout') button(respec,224);
   const ids = state.allocatedAscendancyNodes;
   const refund = hover && ids.includes(hover.id);
-  const path = new Set(hover?.ascendancyId ? ascendancyPath(hover.id, refund) : []);
-  const available = availablePoints();
+  const path = new Set(hover?.ascendancyId ? ascendancyPath(hover.id, refund, state) : []);
+  const available = availablePoints(state);
   const affordable = path.size <= available;
   const pathColor = refund ? refundColor : affordable ? '#22d3ee' : '#fb7185';
   for (const n of def?.nodes ?? []) {

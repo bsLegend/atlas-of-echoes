@@ -82,6 +82,7 @@
       <span title="Alchemy" class="currency-icon coin-alchemy text-amber-400">Alch: <b id="hudAlchemy">0</b></span>
       <span title="Orb of Scouring" class="text-slate-300">🔘 Scour: <b id="hudScouring">0</b></span>
       <span title="Chaos" class="currency-icon coin-chaos text-yellow-300">Chaos: <b id="hudChaos">0</b></span>
+      <span title="Orb of Annulment" class="text-cyan-200">&#9678; Annul: <b id="hudAnnulment">0</b></span>
       <span title="Vaal Orbs" class="currency-icon coin-vaal text-red-400">Vaal: <b id="hudVaal">0</b></span>
       <span title="Fracturing Orbs" class="text-amber-300">✴️ Frac: <b id="hudFracturing">0</b></span>
       <span title="Reflecting Mist" class="text-sky-300">🪞 Mist: <b id="hudReflectingMist">0</b></span>
@@ -372,8 +373,13 @@
       <!-- TAB 1: Active Hotbar Selector + Focused Skill & Support Socket Inspector -->
       <div id="skillsTab-loadout" class="space-y-3">
         <div>
-          <div class="text-[11px] uppercase tracking-wider text-amber-200/90 font-bold mb-1.5">Click Any Skill Slot (RMB / Q / W / E / R / SPACE) to Inspect &amp; Link Supports:</div>
+          <div class="text-[11px] uppercase tracking-wider text-amber-200/90 font-bold mb-1.5">Select a skill slot to inspect and link supports</div>
           <div id="hotbarConfigGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2"></div>
+        </div>
+        <div class="flex flex-wrap gap-2 items-center text-xs">
+          <button id="bindSkillKey" class="arpg-btn px-3 py-1 text-cyan-200"></button>
+          <button data-action="reset-skill-keys" class="arpg-btn px-2 py-1">Reset keys</button>
+          <span id="skillKeyHint" aria-live="polite" class="text-slate-400">W also moves up. E interacts first. Duplicate bindings swap.</span>
         </div>
         <div id="skillInspectorPanel" class="bg-[#080c15]/90 border border-cyan-500/35 rounded-xl p-3.5"></div>
         <div class="text-[11px] text-amber-200/90 bg-amber-950/25 border border-amber-500/30 rounded-lg p-2">
@@ -400,16 +406,7 @@
 
       <!-- TAB 3: Passive Buffs & Mana Reservation Auras -->
       <div id="skillsTab-auras" class="hidden space-y-3">
-        <div class="bg-black/55 p-3 rounded-xl border border-purple-500/40">
-          <div class="flex items-center justify-between flex-wrap gap-2 mb-1.5">
-            <span class="text-xs font-bold text-purple-200">🛡️ Mana Reservation Gauge (Max 90% Reserved)</span>
-            <span id="auraReserveSummary" class="text-xs font-mono text-amber-300">Reserved: 0% / 90%</span>
-          </div>
-          <div class="w-full h-2.5 rounded-full bg-slate-950 border border-purple-500/40 overflow-hidden">
-            <div id="auraReserveBar" class="h-full bg-gradient-to-r from-purple-600 via-fuchsia-500 to-cyan-400 transition-all duration-200" style="width:0%"></div>
-          </div>
-        </div>
-        <div id="auraGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+        <div id="auraGrid" class="space-y-3 text-xs"></div>
       </div>
     </div>
 
@@ -433,6 +430,9 @@
           <button data-action="zoom-tree" data-arg="1.2" class="arpg-btn rounded px-2 py-1 text-xs">+</button>
           <button data-action="zoom-tree" data-arg="0.83" class="arpg-btn rounded px-2 py-1 text-xs">−</button>
           <button data-action="center-tree" class="arpg-btn rounded px-2 py-1 text-xs text-cyan-200">Center</button>
+          <span id="treeUnsavedBadge" class="hidden text-xs font-bold text-amber-300"></span>
+          <button id="btnSaveTree" data-action="save-tree" class="arpg-btn rounded px-3 py-1 text-xs font-bold text-emerald-300" disabled>Save Changes</button>
+          <button id="btnDiscardTree" data-action="discard-tree" class="arpg-btn rounded px-3 py-1 text-xs" disabled>Discard</button>
           <button data-action="respec-tree" class="arpg-btn rounded px-2.5 py-1 text-xs text-rose-300">Respec (150g)</button>
           <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs">✕ [ESC]</button>
         </div>

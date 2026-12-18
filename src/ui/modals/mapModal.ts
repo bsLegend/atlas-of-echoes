@@ -214,7 +214,7 @@ export function craftMap(orb) {
       showLootBanner('🔴 VAAL MAP: 8-MOD CORRUPTED MAP! Extreme risk & reward!', 'text-rose-300');
     }
   }
-  audio.playDrop(CURRENCIES[orb].tier);
+  audio.playItemUse(CURRENCIES[orb].tier);
   updateHUD(); renderMapModal(); saveGame();
   return true;
 }

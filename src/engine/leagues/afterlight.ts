@@ -109,6 +109,7 @@ export function dropAfterlightBaseCurrency(x, y, _lb: Record<string, any> = {}, 
   const craftM = alMods?.craftCurMult || 1;
   const gemM = alMods?.gemJewelMult || 1;
   const table: [string, number][] = [
+    ['annulment',        (highTier ? 0.8 : 0.2) * highM],
     ['divine',           (highTier ? 0.8 : 0.2) * highM],
     ['jeweller_perfect', (highTier ? 0.4 : 0.2) * gemM],
     ['jeweller_greater', (highTier ? 2.0 : 0.8) * gemM],
@@ -131,8 +132,7 @@ export function dropAfterlightBaseCurrency(x, y, _lb: Record<string, any> = {}, 
   if (curId === 'divine') triggerDivineAlert('👑 [AFTERLIGHT] DIVINE ORB!', 'text-amber-200');
   else if (curId === 'jeweller_perfect') triggerDivineAlert('💎 [AFTERLIGHT] PERFECT JEWELLER!', 'text-yellow-300');
   const totalAmt = mult;
-  if (curId === 'divine') audio?.playDivineDrop?.();
-  else audio?.playDrop?.(CURRENCIES[curId].tier);
+  audio.playCurrencyDrop(curId);
   if (mult > 1) spawnFloater(x, y - 22, `✨ ${mult}× ${CURRENCIES[curId].icon}`, mult >= 3 ? '#f472b6' : '#fde047', mult >= 3);
   runtime.groundLoot.push({ kind:'currency', curId, amt: totalAmt, x, y, tx: x + (Math.random()-0.5)*46, ty: y + (Math.random()-0.5)*44, t:0 });
   recordCurrencyDrop(curId, totalAmt);

@@ -402,12 +402,11 @@ export function update(dt) {
   }
 
   if ((p.freezeT || 0) <= 0) {
-    if (runtime.mouse.right && state.hotbar[0]) castSkill(state.hotbar[0], runtime.mouse.wx, runtime.mouse.wy);
-    if (runtime.keys['KeyQ'] && state.hotbar[1]) castSkill(state.hotbar[1], runtime.mouse.wx, runtime.mouse.wy);
-    if (runtime.keys['KeyW'] && state.hotbar[2]) castSkill(state.hotbar[2], runtime.mouse.wx, runtime.mouse.wy);
-    if (runtime.keys['KeyE'] && state.hotbar[3]) castSkill(state.hotbar[3], runtime.mouse.wx, runtime.mouse.wy);
-    if (runtime.keys['KeyR'] && state.hotbar[4]) castSkill(state.hotbar[4], runtime.mouse.wx, runtime.mouse.wy);
-    if (runtime.keys['Space'] && state.hotbar[5]) castSkill(state.hotbar[5], runtime.mouse.wx, runtime.mouse.wy);
+    for (let i = 0; i < state.hotbar.length; i++) {
+      const code = state.skillKeys[i];
+      const held = code === 'RMB' ? runtime.mouse.right : runtime.keys[code];
+      if (held && state.hotbar[i]) castSkill(state.hotbar[i], runtime.mouse.wx, runtime.mouse.wy);
+    }
   }
 
   // Fog of War

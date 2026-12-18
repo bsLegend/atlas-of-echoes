@@ -26,7 +26,7 @@ import { getPetBonuses } from '../../engine/pactspirits';
 
 import { getActiveAtlasNodes, getDeathXpLossPct, getExpectedAtlasPoints } from '../../state/save';
 
-import { getEffectiveAuraRes, getPlayerStats } from '../../state/stats';
+import { getPlayerStats } from '../../state/stats';
 
 import { runtime, state } from '../../state/store';
 
@@ -427,8 +427,8 @@ export function renderStatsOtherTab({ st, p, cls }) {
         if (!au) return aid;
         const lvl = st.effectiveAuraLevels?.[aid] || (state.unlockedAuras && state.unlockedAuras[aid]) || 1;
         const isGranted = st.grantedAuraId === aid;
-        const effResPct = isGranted ? 0 : (typeof getEffectiveAuraRes === 'function' ? getEffectiveAuraRes(au, st.resEff) : au.res);
-        return `${isGranted ? '👢' : ''}${au.icon} ${statsEscHtml(au.name)} Lv.${lvl} (${effResPct}%${isGranted ? ' Lone Walker' : ''})`;
+        const cost = st.auraCosts[aid];
+        return `${isGranted ? '👢' : ''}${au.icon} ${statsEscHtml(au.name)} Lv.${lvl} (${cost.mana}% MP + ${cost.life}% life${isGranted ? ' Lone Walker' : ''})`;
       }).join(' • ')
     : 'No Auras active';
 
@@ -639,7 +639,7 @@ export function renderStatsTrackerTab() {
   }).join('');
 
   const allCurIds = Object.keys(CURRENCIES);
-  const coreIds = ['gold', 'transmute', 'alchemy', 'scouring', 'chaos', 'vaal', 'exalted', 'divine', 'fracturing', 'reflecting_mist', 'volatile_vaal', 'hinekora', 'mirror'];
+  const coreIds = ['gold', 'transmute', 'alchemy', 'scouring', 'chaos', 'vaal', 'exalted', 'divine', 'annulment', 'fracturing', 'reflecting_mist', 'volatile_vaal', 'hinekora', 'mirror'];
   const gemIds = ['uncut_gem', 'jeweller_lesser', 'jeweller_greater', 'jeweller_perfect', 'coc_gem'];
   const knownSet = new Set([...coreIds, ...gemIds]);
   const leagueBaseIds = [

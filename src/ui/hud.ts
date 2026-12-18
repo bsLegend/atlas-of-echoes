@@ -11,7 +11,7 @@ import { SHRINES, STRONGBOX_RARITY_META, STRONGBOX_TYPES } from '../data/mapEven
 
 import { HH_MOD_STATS, RARE_MODS } from '../data/rareMods';
 
-import { AURAS, HOTBAR_KEYS, SKILLS } from '../data/skills';
+import { AURAS, skillKeyLabel, SKILLS } from '../data/skills';
 
 import { STAT_META } from '../data/statsMeta';
 
@@ -27,7 +27,7 @@ import { canvas, worldToScreen } from '../render/canvas';
 
 import { LOOT_TIERS } from '../state/items';
 
-import { getEffectiveAuraRes, getPlayerStats } from '../state/stats';
+import { getPlayerStats } from '../state/stats';
 
 import { createDefaultDummyDps, runtime, state } from '../state/store';
 
@@ -308,6 +308,7 @@ export function updateHUD() {
   document.getElementById('hudDivine').textContent = String(c.divine || 0);
   const hudVaal = document.getElementById('hudVaal');
   if (hudVaal) hudVaal.textContent = String(c.vaal || 0);
+  document.getElementById('hudAnnulment').textContent = String(c.annulment || 0);
   const hudFracturing = document.getElementById('hudFracturing');
   if (hudFracturing) hudFracturing.textContent = String(c.fracturing || 0);
   const hudRefMist = document.getElementById('hudReflectingMist');
@@ -377,7 +378,7 @@ export function updateHUD() {
   if (barEl) {
     barEl.innerHTML = Array.from({ length: 6 }, (_, i) => {
       const sid = state.hotbar?.[i] || null;
-      const keyLabel = HOTBAR_KEYS[i] || '';
+      const keyLabel = skillKeyLabel(state.skillKeys[i]);
       const isSpaceSlot = i === 5;
       if (!sid || !SKILLS[sid]) {
         return `<button data-action="open-skills-slot" data-idx="${i}" class="tl-skill-btn relative w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center text-xs text-slate-500 ${isSpaceSlot ? 'border-cyan-400/55' : ''}"><span>+</span><span class="absolute -bottom-1 left-1/2 -translate-x-1/2 text-[8.5px] bg-black/95 border ${isSpaceSlot ? 'border-cyan-500/50 text-cyan-300' : 'border-slate-700'} px-1 rounded font-mono">${keyLabel}</span></button>`;
@@ -692,7 +693,8 @@ function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     if (!au) return;
     const isGranted = st.grantedAuraId === aid;
     const effLvl = st.effectiveAuraLevels?.[aid] || 1;
-    const auraEffMult = st.auraEffMult || 1;
+    const cost = st.auraCosts[aid];
+    const auraEffMult = st.auraEffMult * cost.multiplier;
     const sc = (1 + (effLvl - 1) * 0.10) * auraEffMult;
     const badgeCls = isGranted
       ? 'bg-amber-950/90 border-amber-400/80'
@@ -701,7 +703,7 @@ function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     if (isGranted) {
       notes.push(`Granted Lv.${effLvl} by Lone Walker's Boots (0% Mana Reservation)`);
     } else {
-      notes.push(`Mana Reserved: ${getEffectiveAuraRes(au, st.resEff || 0)}%`);
+      notes.push(`Reserved: ${cost.mana}% mana, ${cost.life}% life`);
     }
     if (Math.abs(auraEffMult - 1) > 0.005) {
       notes.push(`Aura Effect Multiplier: ×${auraEffMult.toFixed(2)}`);

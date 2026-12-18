@@ -1,11 +1,8 @@
 import { on } from '../events';
 import { optionsFor, chooseAscendancy, getTotalAscendancyPoints } from '../engine/ascendancy';
-import { state } from '../state/store';
-import { saveGame } from '../state/save';
 import { audio } from '../render/audio';
-import { updateHUD } from './hud';
 import { openModal } from './modals/modalManager';
-import { focusAscendancy } from './modals/treeModal';
+import { focusAscendancy, treeDraft } from './modals/treeModal';
 
 export const crests = { titan:'⛰', warbringer:'⚒', deadeye:'◎', pathfinder:'⚗',
   stormweaver:'ϟ', chronomancer:'⌛︎', nightblade:'⚔', acolyte_of_chayula:'☾' };
@@ -22,8 +19,8 @@ export function initAscendancyToast() {
 }
 
 export function openAscendancyPicker() {
-  const options = optionsFor(state.classId);
-  if (!getTotalAscendancyPoints(state.level) || state.ascendancyId || !options.length) return;
+  const options = optionsFor(treeDraft().classId);
+  if (!getTotalAscendancyPoints(treeDraft().level) || treeDraft().ascendancyId || !options.length) return;
   document.getElementById('ascCards').innerHTML = options.map(d => {
     const majors = d.nodes.filter(n => n.type === 'major');
     const paths = majors.filter(n => n.tier === 2).map(n => {
@@ -41,10 +38,8 @@ export function openAscendancyPicker() {
 }
 
 export function ascend(id: string) {
-  const def = optionsFor(state.classId).find(d => d.id === id);
-  if (!def || !chooseAscendancy(def.id)) return;
-  saveGame();
-  updateHUD();
+  const def = optionsFor(treeDraft().classId).find(d => d.id === id);
+  if (!def || !chooseAscendancy(def.id, treeDraft())) return;
   audio.playAscendancy();
   openModal('tree');
   focusAscendancy();

@@ -88,11 +88,11 @@ export function buyRitualOffer(idx) {
   runtime.ritual.tribute -= cost;
   if (o.kind === 'currency') {
     state.currencies[o.curId] = (state.currencies[o.curId] || 0) + (o.amt || 1);
-    audio?.playDrop?.(CURRENCIES[o.curId]?.tier || 2);
+    audio?.playItemUse(CURRENCIES[o.curId]?.tier || 2);
   } else {
     const itemCopy = normalizeItem(JSON.parse(JSON.stringify(o.item)));
     state.inventory.push(itemCopy);
-    audio?.playDrop?.(itemCopy.rarity==='unique'?4:2, itemCopy.utier ?? null);
+    audio?.playItemUse(itemCopy.rarity==='unique'?4:2);
   }
   if (Array.isArray(state.deferredRituals) && state.deferredRituals.length) {
     state.deferredRituals = state.deferredRituals.filter(d => {

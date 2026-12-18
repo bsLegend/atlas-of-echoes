@@ -1,3 +1,4 @@
+import { resolveAuras } from './auras';
 import { linkedMedium } from './mediums';
 import { ascendancyStats } from '../engine/ascendancyEffects';
 import { ascendancyFlags } from '../engine/ascendancy';
@@ -27,10 +28,6 @@ import { runtime, state } from './store';
 
 
 
-export function getEffectiveAuraRes(au, resEff = 0) {
-  return Math.max(5, Math.round(au.res / (1 + Math.max(0, resEff) / 100)));
-}
-
 export function getPlayerStats(): Record<string, any> {
   const asc = ascendancyFlags();
   const cls = CLASSES[state.classId], lvl = state.level;
@@ -40,7 +37,7 @@ export function getPlayerStats(): Record<string, any> {
   let convPhysToFire = 0, convPhysToCold = 0, convPhysToLight = 0, convLightToCold = 0, convLightToFire = 0, convColdToFire = 0, convElemToChaos = 0;
   let hpPct = 0, esPct = 0, mpPct = 0, extraProj = 0, aoe = 0, res = 15, armor = 20, eva = 20;
   let cdr = 0, iiq = 0, iir = 0, skillLvl = 0, manaCost = 0, dodge = 0;
-  let reservedMpPct = 0, physDr = 0, esRechargeMult = 1, purityImmune = false;
+  let physDr = 0, esRechargeMult = 1, purityImmune = false;
   let lifeOnKill = 0, manaOnKill = 0, esOnKill = 0, hpRegen = 0, mpRegen = 0;
   let lifeRegenPct = 0, physAsExtraFire = 0, moreDot = 0, skillDurationPct = 0, moreSpellDmg = 0, spellCritPct = 0;
   let shrineEffectPct = 0, shrineProjSpeedMult = 1, shrineMoreDmg = 0, shrineKnockback = 0;
@@ -53,7 +50,7 @@ export function getPlayerStats(): Record<string, any> {
   let seqProjLongRange = 0, seqProjPierce = 0, seqProjSpd = 0, seqSniperFocus = 0, seqAuraEffPct = 0, seqMaxRes = 0, seqLifeEsRegen = 0, seqRecoupPct = 0, seqFortress = 0, seqFreezeImmune = false;
   let maxEnd = 3, maxFrenzy = 3, maxPower = 3, chargeDurPct = 0, elemDr = 0;
   let endOnHit = 0, endOnKill = 0, frenzyOnKill = 0, frenzyOnHit = 0, frenzyOnShatter = 0, powerOnCrit = 0, powerOnKill = 0;
-  const keystones = new Set(), uniques = new Set(), activeAuras = new Set<string>(), masteryFlags = new Set();
+  const keystones = new Set(), uniques = new Set(), masteryFlags = new Set();
 
   const ailments = {
     igniteChance:0, shockChance:0, freezeChance:0, scorchChance:0, brittleChance:0, sapChance:0, bleedChance:0, poisonChance:0,
@@ -218,23 +215,9 @@ export function getPlayerStats(): Record<string, any> {
   const grantedAuraLvl: number = grantedAuraId ? (validBoots.grantedAuraLvl || 20) : 0;
   const loneWalkerBoots = (validBoots && validBoots.fx === 'lone_walkers_boots') ? validBoots : null;
 
-  const effectiveAuraLevels: Record<string, number> = {};
-  (state.activeAuras || []).forEach(aid => {
-    const au = AURAS[aid]; if (!au) return;
-    activeAuras.add(aid);
-    const pLvl = (state.unlockedAuras && state.unlockedAuras[aid]) || 1;
-    if (aid === grantedAuraId) {
-      effectiveAuraLevels[aid] = Math.max(pLvl, grantedAuraLvl);
-    } else {
-      reservedMpPct += getEffectiveAuraRes(au, resEff);
-      effectiveAuraLevels[aid] = pLvl;
-    }
-  });
-  if (grantedAuraId && !activeAuras.has(grantedAuraId)) {
-    activeAuras.add(grantedAuraId);
-    effectiveAuraLevels[grantedAuraId] = grantedAuraLvl;
-  }
-  reservedMpPct = Math.min(90, reservedMpPct);
+  const lifeSeal = keystones.has('ci') ? 100 : asc.beidatsGaze ? 50 : asc.beidatsHand ? 25 : 0;
+  const { activeAuras, effectiveAuraLevels, auraCosts, reservedMpPct, reservedLifePct } =
+    resolveAuras(state, resEff, grantedAuraId, grantedAuraLvl, lifeSeal);
 
   let auraEffPct = seqAuraEffPct;
   if (loneWalkerBoots) {
@@ -247,7 +230,7 @@ export function getPlayerStats(): Record<string, any> {
   activeAuras.forEach(aid => {
     const au = AURAS[aid]; if (!au) return;
     const lvl = effectiveAuraLevels[aid] || 1;
-    const sc = (1 + (lvl - 1) * 0.10) * auraEffMult;
+    const sc = (1 + (lvl - 1) * 0.10) * auraEffMult * auraCosts[aid].multiplier;
     const x = au.stats || {};
     if (x.armor) armor += Math.round(x.armor * sc);
     if (x.eva) eva += Math.round(x.eva * sc);
@@ -476,7 +459,7 @@ export function getPlayerStats(): Record<string, any> {
   speed = Math.max(Math.round(cls.speed * (asc.relentlessPursuit ? 1 : 0.35)), bonuses.move ? Math.round(speed) : speed);
   maxRes = Math.min(90, Math.max(20, maxRes));
   const fullLife = keystones.has('ci') ? 1 : Math.max(1, Math.round(hp * Math.max(0.05, 1 + hpPct / 100) * (asc.mysteriousLineage ? 1.15 : 1)));
-  const maxHp = Math.max(1,Math.round(fullLife*(asc.beidatsGaze ? 0.5 : asc.beidatsHand ? 0.75 : 1)));
+  const maxHp = Math.max(1,Math.round(fullLife * (100 - reservedLifePct) / 100));
   if (asc.beidatsHand) { es += Math.floor(fullLife/5); esRechargeMult += 0.25; }
   if (asc.goreSpike && !keystones.has('eo')) critMulti += Math.floor(fullLife/40);
   const maxEs = Math.max(0, Math.round(es * Math.max(0, 1 + esPct / 100)));
@@ -541,7 +524,7 @@ export function getPlayerStats(): Record<string, any> {
     fullLife, season:bonuses.season, lifeRecovery:asc.graspingWounds ? 1.2 : 1,
     spellIncrease:bonuses.spell + (asc.beidatsGaze ? Math.floor(fullLife/40) : 0),
     spellCritBaseBonus:asc.sunderTheFlesh ? Math.max(0,15-cls.crit)*(1+effPower*0.5) : 0,
-    maxHp, maxEs, maxMp, effectiveMaxMp, reservedMpPct, physDr: Math.min(maxPhysDr, physDr), elemDr: Math.min(75, elemDr),
+    maxHp, maxEs, maxMp, effectiveMaxMp, reservedMpPct, reservedLifePct, auraCosts, physDr: Math.min(maxPhysDr, physDr), elemDr: Math.min(75, elemDr),
     baseHp: Math.round(hp), baseEs: Math.round(es), baseMp: Math.round(mp), hpPct, esPct, mpPct,
     maxEnd, maxFrenzy, maxPower, effEnd, effFrenzy, effPower, chargeDurPct,
     endOnHit, endOnKill, frenzyOnKill, frenzyOnHit, frenzyOnShatter, powerOnCrit, powerOnKill,

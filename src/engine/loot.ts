@@ -1,4 +1,4 @@
-import { CURRENCIES, DIVINE_DROP_WEIGHT, FRACTURING_DROP_WEIGHT, HINEKORA_DROP_WEIGHT, MIRROR_DROP_WEIGHT, REFLECTING_MIST_DROP_WEIGHT, SCOURING_DROP_WEIGHT, VAAL_DROP_WEIGHT, VOLATILE_VAAL_DROP_WEIGHT, shouldPlayCurrencySound } from '../data/currencies';
+import { CURRENCIES, DIVINE_DROP_WEIGHT, FRACTURING_DROP_WEIGHT, HINEKORA_DROP_WEIGHT, MIRROR_DROP_WEIGHT, REFLECTING_MIST_DROP_WEIGHT, SCOURING_DROP_WEIGHT, VAAL_DROP_WEIGHT, VOLATILE_VAAL_DROP_WEIGHT } from '../data/currencies';
 
 import { STRONGBOX_TYPES } from '../data/mapEvents';
 
@@ -37,7 +37,7 @@ export const LOOT_FILTERS = {
 
 export const VERY_STRICT_HIDE_CUR = new Set(['gold', 'transmute', 'alchemy', 'scouring', 'chaos', 'jeweller_lesser']);
 
-export const UBER_STRICT_SHOW_CUR = new Set(['exile_map', 'exalted', 'divine', 'vaal', 'fracturing', 'reflecting_mist', 'volatile_vaal', 'hinekora', 'mirror', 'uncut_gem', 'jeweller_greater', 'jeweller_perfect', 'coc_gem', 'breach_splinter', 'abyss_eye', 'abyss_bone', 'ancient_bone', 'abyss_omen', 'legion_splinter', 'expedition_artifact', 'expedition_coin', 'tower_coin', 'tower_token', 'vault_keycard', 'base_mod', 'exp_mod_warlock', 'exp_mod_vanguard', 'exp_mod_sniper', 'exp_mod_tank']);
+export const UBER_STRICT_SHOW_CUR = new Set(['exile_map', 'exalted', 'divine', 'annulment', 'vaal', 'fracturing', 'reflecting_mist', 'volatile_vaal', 'hinekora', 'mirror', 'uncut_gem', 'jeweller_greater', 'jeweller_perfect', 'coc_gem', 'breach_splinter', 'abyss_eye', 'abyss_bone', 'ancient_bone', 'abyss_omen', 'legion_splinter', 'expedition_artifact', 'expedition_coin', 'tower_coin', 'tower_token', 'vault_keycard', 'base_mod', 'exp_mod_warlock', 'exp_mod_vanguard', 'exp_mod_sniper', 'exp_mod_tank']);
 
 export function passesLootFilter(entry, filterId = (typeof state !== 'undefined' && state ? state.lootFilter : 'all')) {
   if (!entry) return false;
@@ -180,7 +180,8 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {}) 
     const volVaalCut = fractCut + VOLATILE_VAAL_DROP_WEIGHT * divMult * (craftCurM > 1 ? 1.35 : 1);
     const cocCut = volVaalCut + 0.06 * (1 + (pb.gemDropBoost || 0) * 0.6 + (pb.cocDropBoost || 0)) * gemJewelM;
     const divCut = cocCut + DIVINE_DROP_WEIGHT * divMult;
-    const perfCut = divCut + 0.025 * (1 + (pb.gemDropBoost || 0) + (pb.perfJewelBoost || 0)) * gemJewelM;
+    const annulCut = divCut + DIVINE_DROP_WEIGHT * divMult;
+    const perfCut = annulCut + 0.025 * (1 + (pb.gemDropBoost || 0) + (pb.perfJewelBoost || 0)) * gemJewelM;
     const greatCut = perfCut + 0.36 * (1 + (pb.gemDropBoost || 0) + (pb.jewelDropBoost || 0)) * gemJewelM;
     const exCut = greatCut + 28.0 * (1 + (pb.highCurBoost || 0)) * Math.max(highCurM > 1 ? 1.25 : 1, craftCurM > 1 ? 1.4 : 1);
     const vaalCut = exCut + VAAL_DROP_WEIGHT * craftCurM;
@@ -197,6 +198,7 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {}) 
     else if (roll < volVaalCut) { curId = 'volatile_vaal'; amt = 1; triggerDivineAlert('🩸 VOLATILE VAAL ORB DROPPED! 🩸', 'text-red-400'); }
     else if (roll < cocCut)     { curId = 'coc_gem'; amt = 1; triggerDivineAlert('👑 [T0 GEM] CAST ON CRIT SUPPORT! 👑', 'text-yellow-300'); }
     else if (roll < divCut)     { curId = 'divine'; amt = 1; triggerDivineAlert('✦ DIVINE ORB DROPPED! ✦', 'text-amber-100'); }
+    else if (roll < annulCut)   { curId = 'annulment'; amt = 1; }
     else if (roll < perfCut)    { curId = 'jeweller_perfect'; amt = 1; triggerDivineAlert("💎 PERFECT JEWELLER'S ORB!", 'text-yellow-200'); }
     else if (roll < greatCut)   { curId = 'jeweller_greater'; amt = 1; }
     else if (roll < exCut)      { curId = 'exalted'; amt = 1; }
@@ -211,9 +213,7 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {}) 
       amt *= dropMult;
       spawnFloater(x, y - 24, `✨ ${dropMult}× ${CURRENCIES[curId].icon}`, dropMult >= 3 ? '#f472b6' : '#fde047', dropMult >= 3);
     }
-    if (curId === 'coc_gem') audio.playDrop(5, 0);
-    else if (curId === 'divine' || curId === 'mirror' || curId === 'hinekora' || curId === 'fracturing' || curId === 'reflecting_mist' || curId === 'volatile_vaal') audio.playDivineDrop();
-    else if (shouldPlayCurrencySound(curId)) audio.playDrop(CURRENCIES[curId].tier, null);
+    audio.playCurrencyDrop(curId);
 
     runtime.groundLoot.push({ kind:'currency', curId, amt, x, y, tx, ty, t:0 });
     recordCurrencyDrop(curId, amt);
@@ -283,7 +283,7 @@ export function dropExileLoot(x:number, y:number, meta:RogueExileMeta, iiq = 1, 
     case 0: currency(orb(), 3 + Math.floor(Math.random()*4)); break;
     case 1: pushStrongboxItem(makeItem(null,'unique',level),x,y,false); break;
     case 2: currency('exile_map'); break;
-    case 3: currency(Math.random() < 0.8 ? 'exalted' : 'divine',2); break;
+    case 3: currency(Math.random() < 0.6 ? 'exalted' : Math.random() < 0.5 ? 'divine' : 'annulment',2); break;
   }
 }
 
@@ -317,9 +317,7 @@ function pushStrongboxCurrency(curId: string, amt: number, bx: number, by: numbe
   runtime.groundLoot.push({ kind: 'currency', curId, amt: finalAmt, x: bx, y: by, tx: bx + Math.cos(ang) * dist, ty: by + Math.sin(ang) * dist, t: 0 });
   recordCurrencyDrop(curId, finalAmt);
   recordDropFeed({ kind: 'currency', curId, amt: finalAmt });
-  if (curId === 'coc_gem') audio.playDrop(5, 0);
-  else if (curId === 'divine' || curId === 'mirror' || curId === 'hinekora' || curId === 'fracturing' || curId === 'reflecting_mist' || curId === 'volatile_vaal') audio.playDivineDrop();
-  else if (shouldPlayCurrencySound(curId)) audio.playDrop(cur.tier, null);
+  audio.playCurrencyDrop(curId);
 }
 
 export function dropStrongboxLoot(box: any) {
@@ -389,7 +387,7 @@ export function dropStrongboxLoot(box: any) {
     const count = scaleCount(4 + Math.floor(Math.random() * 5));
     const curPool: Array<[string, number]> = [
       ['chaos', 30], ['alchemy', 22], ['scouring', 14], ['vaal', 12],
-      ['exalted', 22], ['jeweller_greater', 5], ['divine', 1.2], ['fracturing', 0.3], ['volatile_vaal', 0.3], ['reflecting_mist', 0.19], ['hinekora', 0.12]
+      ['exalted', 22], ['jeweller_greater', 5], ['divine', 1.2], ['annulment', 1.2], ['fracturing', 0.3], ['volatile_vaal', 0.3], ['reflecting_mist', 0.19], ['hinekora', 0.12]
     ];
     for (let i = 0; i < count; i++) {
       pushStrongboxCurrency(pickWeightedCur(curPool), 1, box.x, box.y, isMirrored);
@@ -422,7 +420,7 @@ export function dropStrongboxLoot(box: any) {
         pushStrongboxItem(it, box.x, box.y, isMirrored);
       } else if (roll < 0.80) {
         const highCur: Array<[string, number]> = [
-          ['exalted', 36], ['divine', 8], ['vaal', 22], ['jeweller_greater', 16],
+          ['exalted', 36], ['divine', 8], ['annulment', 8], ['vaal', 22], ['jeweller_greater', 16],
           ['ancient_bone', 8], ['expedition_coin', 12], ['fracturing', 2.5], ['volatile_vaal', 2.5], ['reflecting_mist', 1.73], ['hinekora', 1.2], ['mirror', 0.35]
         ];
         pushStrongboxCurrency(pickWeightedCur(highCur), 1, box.x, box.y, isMirrored);

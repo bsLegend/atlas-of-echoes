@@ -82,7 +82,7 @@ export function makeSeededRng(seed) {
   };
 }
 
-export const HINEKORA_PREVIEW_ORBS = ['transmute', 'alchemy', 'scouring', 'chaos', 'exalted', 'divine', 'fracturing', 'reflecting_mist', 'volatile_vaal', 'vaal'];
+export const HINEKORA_PREVIEW_ORBS = ['transmute', 'alchemy', 'scouring', 'chaos', 'exalted', 'divine', 'annulment', 'fracturing', 'reflecting_mist', 'volatile_vaal', 'vaal'];
 
 export function isReflectingMistEligibleSlot(slot: string) {
   return slot === 'ring' || slot === 'ring1' || slot === 'ring2' || slot === 'amulet';
@@ -115,6 +115,8 @@ export function canApplyOrbToItem(it, orb) {
   if (orb === 'scouring') return it.rarity === 'magic' || it.rarity === 'rare';
   if (orb === 'chaos') return it.rarity === 'rare';
   if (orb === 'exalted') return it.rarity === 'rare' && modCount < 6;
+  if (orb === 'annulment') return (it.rarity === 'magic' || it.rarity === 'rare') &&
+    !it.desecratedPending && !!it.mods?.some(m => m && !m.fractured);
   if (orb === 'divine') return it.rarity === 'rare' || it.rarity === 'unique';
   if (orb === 'fracturing') return it.rarity === 'rare' && !isItemFractured(it) && (it.mods?.length || 0) >= 4;
   if (orb === 'reflecting_mist') return it.rarity === 'rare' && isReflectingMistEligibleSlot(it.slot) && Array.isArray(it.mods) && it.mods.length > 0;
@@ -220,6 +222,14 @@ export function applyOrbMutation(it, orb) {
     if (!Array.isArray(it.mods)) it.mods = [];
     it.mods.push(rollAffixForSlot(it.slot, ilvl, [it.baseStat?.stat, ...it.mods.map(m => m.stat)].filter(Boolean)));
     rebuildItemStats(it);
+  } else if (orb === 'annulment') {
+    const eligible = it.mods.filter(m => m && !m.fractured);
+    const removed = eligible[Math.floor(Math.random() * eligible.length)];
+    it.mods.splice(it.mods.indexOf(removed), 1);
+    if (removed.desecrated) delete it.desecratedMod;
+    rebuildItemStats(it);
+    bannerText = 'Annulled ' + (STAT_META[removed.stat]?.short || removed.stat);
+    bannerCls = 'text-cyan-200';
   } else if (orb === 'divine') {
     if (it.rarity === 'unique' && it.fx === 'mageblood') rollMagebloodLegacies(it);
     if (it.rarity === 'unique' && it.fx === 'eternity') rollEternityCaps(it);
@@ -403,7 +413,7 @@ export function craftItem(orb) {
     state.inventory.push(copy);
     runtime.vaalConfirmPending = false;
     showLootBanner(`🪞 MIRROR OF KALANDRA: Created a Mirrored duplicate of ${it.name}!`, 'text-sky-200');
-    audio.playDivineDrop();
+    audio.playItemUse();
     hideTooltip(); updateHUD(); renderInvModal(); saveGame();
     return true;
   }
@@ -417,7 +427,7 @@ export function craftItem(orb) {
     runtime.hinekoraSelectedOrb = null;
     runtime.vaalConfirmPending = false;
     showLootBanner(`🔮 HINEKORA'S LOCK: ${it.name} is now Foreseeing! Hover it in the Foresight Window.`, 'text-fuchsia-300');
-    audio.playDrop(CURRENCIES.hinekora.tier);
+    audio.playItemUse(CURRENCIES.hinekora.tier);
     hideTooltip(); updateHUD(); renderInvModal(); saveGame();
     return true;
   }
@@ -492,7 +502,7 @@ export function craftItem(orb) {
     if (volatileDestroyed) audio?.playVolatileDestroy?.();
     else audio?.playVolatileSuccess?.();
   } else {
-    audio.playDrop(CURRENCIES[orb].tier);
+    audio.playItemUse(CURRENCIES[orb].tier);
   }
   hideTooltip(); updateHUD(); renderInvModal(); saveGame();
   return true;
@@ -609,7 +619,7 @@ export function desecrateItem(useAncient = false) {
   };
   rebuildItemStats(it);
   audio?.playAbyssCrack?.();
-  audio?.playDrop?.(4);
+  audio?.playItemUse(4);
   showLootBanner(`🦴 DESECRATED (Replaced +${removed.val} ${STAT_META[removed.stat]?.short || removed.stat})! Reveal 1 of 3 at Well of Souls.`, 'text-emerald-300');
   updateHUD(); renderInvModal(); saveGame();
   return true;
@@ -621,7 +631,7 @@ export function rerollDesecratedChoices() {
   state.currencies.abyss_omen--;
   it.desecratedPending.choices = rollDesecratedChoices(it, !!it.desecratedPending.isAncient);
   it.desecratedPending.echoed = true;
-  audio?.playDrop?.(4);
+  audio?.playItemUse(4);
   showLootBanner('🌘 OMEN OF ABYSSAL ECHOES: Revealed choices rerolled!', 'text-teal-300');
   updateHUD(); renderInvModal(); saveGame();
   return true;
@@ -645,7 +655,7 @@ export function revealDesecratedMod(choiceIdx = 0) {
   it.desecratedMod = committed;
   delete it.desecratedPending;
   rebuildItemStats(it);
-  audio?.playDrop?.(5);
+  audio?.playItemUse(5);
   showLootBanner(`✨ WELL OF SOULS: Revealed +${committed.val} ${STAT_META[committed.stat]?.short || committed.stat}!`, 'text-emerald-300');
   updateHUD(); renderInvModal(); saveGame();
   return true;
@@ -675,6 +685,7 @@ export function renderCraftBench() {
   const canScour = !isLocked && canApplyOrbToItem(it, 'scouring')  && (c.scouring || 0) >= 1;
   const canChaos = !isLocked && canApplyOrbToItem(it, 'chaos')     && (c.chaos || 0) >= 1;
   const canEx    = !isLocked && canApplyOrbToItem(it, 'exalted')   && (c.exalted || 0) >= 1;
+  const canAnnul = !isLocked && canApplyOrbToItem(it, 'annulment') && c.annulment > 0;
   const canDiv   = !isLocked && canApplyOrbToItem(it, 'divine')    && (c.divine || 0) >= 1;
   const canFrac  = !isLocked && canApplyOrbToItem(it, 'fracturing')&& (c.fracturing || 0) >= 1;
   const canMist  = !isLocked && canApplyOrbToItem(it, 'reflecting_mist') && (c.reflecting_mist || 0) >= 1;
@@ -879,6 +890,7 @@ export function renderCraftBench() {
       <button data-action="craft-item" data-arg="scouring"   ${canScour?'':'disabled'} title="Remove all non-fractured modifiers" class="arpg-btn rounded py-1.5 font-semibold text-slate-200">🔘 Scour (${c.scouring||0})</button>
       <button data-action="craft-item" data-arg="chaos"      ${canChaos?'':'disabled'} title="Reroll Rare modifiers (keeps Fractured)" class="arpg-btn rounded py-1.5 font-semibold text-yellow-300">🟡 Chaos (${c.chaos||0})</button>
       <button data-action="craft-item" data-arg="exalted"    ${canEx?'':'disabled'}    title="Add 1 modifier to Rare (up to 6)" class="arpg-btn rounded py-1.5 font-semibold text-rose-300">♦️ Exalt (${c.exalted||0})</button>
+      <button data-action="craft-item" data-arg="annulment" ${canAnnul?'':'disabled'} title="Orb of Annulment: remove one random non-fractured modifier from a Magic or Rare item" class="arpg-btn rounded py-1.5 font-semibold text-cyan-200">&#9678; Annul (${c.annulment||0})</button>
       <button data-action="craft-item" data-arg="divine"     ${canDiv?'':'disabled'}   title="Reroll non-fractured modifier values" class="arpg-btn rounded py-1.5 font-semibold text-amber-100">✦ Divine (${c.divine||0})</button>
       <button data-action="craft-item" data-arg="fracturing"       ${canFrac?'':'disabled'}  title="Lock 1 modifier permanently in gold (Rare with 4+ mods)" class="arpg-btn rounded py-1.5 font-semibold text-amber-300 border-amber-500/50">✴️ Frac (${c.fracturing||0})</button>
       <button data-action="craft-item" data-arg="hinekora"         ${canLock?'':'disabled'}  title="Foresee the exact outcome of the next orb used" class="arpg-btn rounded py-1.5 font-semibold text-fuchsia-300 border-fuchsia-500/50">🔮 Lock (${c.hinekora||0})</button>

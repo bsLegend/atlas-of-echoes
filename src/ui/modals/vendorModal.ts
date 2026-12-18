@@ -74,7 +74,7 @@ export function buyShopItem(idx) {
   const e = state.shopStock[idx];
   if (!e || state.inventory.length >= inventoryCapacity() || (state.currencies[e.cost.cur]||0) < e.cost.amt) return;
   state.currencies[e.cost.cur] -= e.cost.amt; state.inventory.push(e.item); state.shopStock.splice(idx, 1);
-  hideTooltip(); audio.playDrop(2); updateHUD(); renderVendorModal(); saveGame();
+  hideTooltip(); audio.playItemUse(2); updateHUD(); renderVendorModal(); saveGame();
 }
 
 export function buyVault(tier) {
@@ -85,13 +85,13 @@ export function buyVault(tier) {
   else if (tier==='unique') {
     const u = makeItem(null, 'unique', state.level+2, 0.5);
     state.inventory.push(u);
-    audio.playDrop(4, u.utier);
+    audio.playItemUse(4);
   } else {
     const u = makeItem(null, 'unique', state.level+3, 1.8);
     state.inventory.push(u, makeItem(null, 'rare', state.level+2), makeItem(null, 'rare', state.level+2));
-    audio.playDrop(5, u.utier);
+    audio.playItemUse(5);
   }
-  if (tier==='rare') audio.playDrop(3, null);
+  if (tier==='rare') audio.playItemUse(3);
   showLootBanner('📦 VAULT OPENED! Check Inventory [I]', 'text-amber-300');
   updateHUD(); saveGame();
 }
@@ -118,7 +118,7 @@ export function sellItem(idx) {
   const v = getSellValue(it); state.currencies.gold += v.gold;
   if (v.amt > 0) state.currencies[v.cur] = (state.currencies[v.cur]||0) + v.amt;
   state.inventory.splice(idx, 1);
-  audio.playDrop(0); hideTooltip(); updateHUD(); renderVendorModal(); saveGame();
+  audio.playItemUse(0); hideTooltip(); updateHUD(); renderVendorModal(); saveGame();
 }
 
 export function bulkSell(mode) {
@@ -156,7 +156,7 @@ export function bulkSell(mode) {
       runtime.craftTarget = null;
       runtime.craftOpen = false;
     }
-    audio.playDrop(0);
+    audio.playItemUse(0);
     hideTooltip();
     updateHUD();
     renderVendorModal();

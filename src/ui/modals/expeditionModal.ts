@@ -95,11 +95,11 @@ export function buyExpeditionOffer(idx) {
   state.currencies.expedition_artifact -= cost;
   if (o.kind === 'currency') {
     state.currencies[o.curId] = (state.currencies[o.curId] || 0) + (o.amt || 1);
-    audio?.playDrop?.(CURRENCIES[o.curId]?.tier || 2);
+    audio?.playItemUse(CURRENCIES[o.curId]?.tier || 2);
   } else {
     const itemCopy = normalizeItem(cloneDroppedItem(o.item));
     state.inventory.push(itemCopy);
-    audio?.playDrop?.(itemCopy.rarity === 'unique' ? 4 : 2, itemCopy.utier ?? null);
+    audio?.playItemUse(itemCopy.rarity === 'unique' ? 4 : 2);
   }
   state.expeditionShop.splice(idx, 1);
   recordLeagueQuestProgress('expedition', 'expeditionPurchases', 1);

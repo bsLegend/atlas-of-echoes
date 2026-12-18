@@ -1,3 +1,4 @@
+import { skillKeyLabel } from '../data/skills';
 import { EQUIP_SLOTS } from '../data/uniques';
 
 import { castSkill } from '../engine/combat';
@@ -48,7 +49,7 @@ import { closeModal, openModal } from './modals/modalManager';
 
 import { closeOutlawSequenceIndex, isOutlawSequenceIndexOpen } from './modals/outlawModal';
 
-import { closeGemSelectMenu, closeSupportPicker, isGemSelectMenuOpen, isSupportPickerOpen } from './modals/skillsModal';
+import { changeSkillKey, closeGemSelectMenu, closeSupportPicker, isGemSelectMenuOpen, isSupportPickerOpen } from './modals/skillsModal';
 
 
 
@@ -219,7 +220,18 @@ export function initInput() {
     }
   });
   window.addEventListener('mouseup', e => { if (e.button===0) runtime.mouse.left=false; if (e.button===2) runtime.mouse.right=false; });
+  const binding = document.getElementById('bindSkillKey');
+  binding.addEventListener('focus', () => { binding.textContent = 'Press a key (Esc cancels)'; });
+  binding.addEventListener('blur', () => {
+    binding.textContent = 'Rebind ' + skillKeyLabel(state.skillKeys[runtime.inspectSkillSlot || 0]);
+  });
   window.addEventListener('keydown', e => {
+    if (runtime.modalOpen === 'skills' && document.activeElement === binding && e.code !== 'Tab') {
+      e.preventDefault();
+      if (e.code === 'Escape') binding.blur();
+      else if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) changeSkillKey(e.code);
+      return;
+    }
     if (document.activeElement && document.activeElement.tagName === 'INPUT') {
       if (e.code === 'Escape') {
         if (isSupportPickerOpen()) closeSupportPicker();
@@ -261,14 +273,15 @@ export function initInput() {
         e.preventDefault(); resetTabMapOffset(); return;
       }
     }
-    if (e.code === 'Space') { e.preventDefault(); if (!e.repeat && state.hotbar[5]) castSkill(state.hotbar[5], runtime.mouse.wx, runtime.mouse.wy); }
-    else if (!e.repeat && e.code === 'KeyQ' && state.hotbar[1]) castSkill(state.hotbar[1], runtime.mouse.wx, runtime.mouse.wy);
-    else if (!e.repeat && e.code === 'KeyW' && state.hotbar[2]) castSkill(state.hotbar[2], runtime.mouse.wx, runtime.mouse.wy);
-    else if (!e.repeat && e.code === 'KeyE') {
-      if (runtime.mode === 'map' && tryInteractMapEventNearby()) return;
-      if (state.hotbar[3]) castSkill(state.hotbar[3], runtime.mouse.wx, runtime.mouse.wy);
+    if (e.code === 'KeyE' && !e.repeat && runtime.mode === 'map' && tryInteractMapEventNearby()) {
+      runtime.keys[e.code] = false;
+      return;
     }
-    else if (!e.repeat && e.code === 'KeyR' && state.hotbar[4]) castSkill(state.hotbar[4], runtime.mouse.wx, runtime.mouse.wy);
+    const slot = state.skillKeys.indexOf(e.code);
+    if (slot >= 0) {
+      e.preventDefault();
+      if (!e.repeat && state.hotbar[slot]) castSkill(state.hotbar[slot], runtime.mouse.wx, runtime.mouse.wy);
+    }
     else if (e.code === 'Digit1') useFlask('hp');
     else if (e.code === 'Digit2') useFlask('mp');
     else if (e.code === 'KeyM') openModal('map');

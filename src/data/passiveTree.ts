@@ -209,11 +209,11 @@ export function getMasteryEffect(catId, effId) {
   return pool ? (pool.effects.find(e => e.id === effId) || null) : null;
 }
 
-export function getAllocatedMasteryEffectIds(excludeNodeId = null) {
+export function getAllocatedMasteryEffectIds(excludeNodeId = null, save = state) {
   const used = new Set();
-  if (!state || !state.allocatedMasteries) return used;
-  const allocSet = new Set(state.allocatedNodes || []);
-  Object.entries(state.allocatedMasteries).forEach(([nidStr, effId]) => {
+  if (!save || !save.allocatedMasteries) return used;
+  const allocSet = new Set(save.allocatedNodes || []);
+  Object.entries(save.allocatedMasteries).forEach(([nidStr, effId]) => {
     const nid = Number(nidStr);
     if (excludeNodeId !== null && nid === excludeNodeId) return;
     if (allocSet.has(nid) && effId) used.add(effId);

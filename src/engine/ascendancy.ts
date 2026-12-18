@@ -13,9 +13,9 @@ export function getSpentAscendancyPoints(ids: string[], def: AscendancyDef | nul
 
 const definitions = Object.values(ASCENDANCIES);
 export const optionsFor = (classId: string) => definitions.filter(d => d.baseClass === classId);
-export const currentAscendancy = () => ASCENDANCIES[state.ascendancyId] ?? null;
-export const availablePoints = () => getTotalAscendancyPoints(state.level) -
-  getSpentAscendancyPoints(state.allocatedAscendancyNodes, currentAscendancy());
+export const currentAscendancy = (save = state) => ASCENDANCIES[save.ascendancyId] ?? null;
+export const availablePoints = (save = state) => getTotalAscendancyPoints(save.level) -
+  getSpentAscendancyPoints(save.allocatedAscendancyNodes, currentAscendancy(save));
 
 export function checkAscendancyMilestone() {
   if (ASCENDANCY_MILESTONES.some(m => m === state.level) && optionsFor(state.classId).length)
@@ -36,49 +36,49 @@ export function reconcileAscendancy(save: SaveState) {
   save.allocatedAscendancyNodes = valid;
 }
 
-export function chooseAscendancy(id: AscendancyId) {
-  if (state.ascendancyId || !getTotalAscendancyPoints(state.level) ||
-      !optionsFor(state.classId).some(d => d.id === id)) return false;
-  state.ascendancyId = id;
-  reconcileAscendancy(state);
+export function chooseAscendancy(id: AscendancyId, save = state) {
+  if (save.ascendancyId || !getTotalAscendancyPoints(save.level) ||
+      !optionsFor(save.classId).some(d => d.id === id)) return false;
+  save.ascendancyId = id;
+  reconcileAscendancy(save);
   return true;
 }
 
 // Each branch is a single ordered path. Return only the nodes that would change.
-export function ascendancyPath(id: string, refund = false): string[] {
-  const def = currentAscendancy();
+export function ascendancyPath(id: string, refund = false, save = state): string[] {
+  const def = currentAscendancy(save);
   const target = def?.nodes.find(n => n.id === id);
-  const ids = state.allocatedAscendancyNodes;
+  const ids = save.allocatedAscendancyNodes;
   if (!target?.tier || ids.includes(id) !== refund) return [];
   return def.nodes.filter(n => n.branch === target.branch && ids.includes(n.id) === refund &&
     (refund ? n.tier >= target.tier : n.tier <= target.tier)).map(n => n.id);
 }
 
-function payPassiveDelta(ids: string[]) {
+function payPassiveDelta(ids: string[], save: SaveState) {
   const count = (nodes: string[]) => nodes.filter(id =>
     id === 'oracle_entwinedRealities' || id === 'oracle_theUnseenPath').length;
-  const delta = 2*(count(ids)-count(state.allocatedAscendancyNodes));
-  if (state.unspentPts + delta < 0) return false;
-  state.unspentPts += delta;
+  const delta = 2*(count(ids)-count(save.allocatedAscendancyNodes));
+  if (save.unspentPts + delta < 0) return false;
+  save.unspentPts += delta;
   return true;
 }
 
-export function changeAscendancyNode(id: string, refund = false) {
-  const path = ascendancyPath(id, refund);
-  if (!path.length || (!refund && path.length > availablePoints())) return false;
-  const ids = state.allocatedAscendancyNodes;
+export function changeAscendancyNode(id: string, refund = false, save = state) {
+  const path = ascendancyPath(id, refund, save);
+  if (!path.length || (!refund && path.length > availablePoints(save))) return false;
+  const ids = save.allocatedAscendancyNodes;
   const next = refund ? ids.filter(x => !path.includes(x)) : [...ids, ...path];
-  if (!payPassiveDelta(next)) return false;
-  state.allocatedAscendancyNodes = next;
+  if (!payPassiveDelta(next, save)) return false;
+  save.allocatedAscendancyNodes = next;
   return true;
 }
 
-export function resetAscendancy() {
-  if (!currentAscendancy() || runtime.mode !== 'hideout' || !(state.currencies.chaos >= 5)) return false;
-  if (!payPassiveDelta([])) return false;
-  state.currencies.chaos -= 5;
-  state.ascendancyId = null;
-  state.allocatedAscendancyNodes = [];
+export function resetAscendancy(save = state) {
+  if (!currentAscendancy(save) || runtime.mode !== 'hideout' || !(save.currencies.chaos >= 5)) return false;
+  if (!payPassiveDelta([], save)) return false;
+  save.currencies.chaos -= 5;
+  save.ascendancyId = null;
+  save.allocatedAscendancyNodes = [];
   return true;
 }
 

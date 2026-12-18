@@ -6,7 +6,7 @@ import { AURAS, SKILLS } from '../data/skills';
 
 import { ELEM_LIST, ELEM_META, STAT_META } from '../data/statsMeta';
 
-import { SUPPORT_GEMS } from '../data/supports';
+import { SUPPORT_GEMS, getSupportDefs } from '../data/supports';
 
 import { MAGES_LEGACIES, UNIQUE_FLAVOR, UNIQUE_TIERS, getMagebloodSummary } from '../data/uniques';
 
@@ -406,35 +406,83 @@ export function computeSkillMetrics(skillId, customSupps = null) {
   const supps = castParams.supps;
   const manaCost = castParams.manaCost;
   const effectiveCd = castParams.effectiveCd;
-  const castsPerSec = 1 / effectiveCd;
 
   const bd = computeSkillDamageBreakdown(skillId, st, supps, skLvl, { forTooltip: true });
   const baseDmg = bd.totalDmg;
   const effectiveElem = bd.dominantElem;
 
   const isSpellSkill = castParams.isSpell;
-  let rawCrit = st.crit + (sk.baseCritBonus || 0) + (supps.includes('crit') ? 6 : 0) + (supps.includes('inspiration') ? 3 : 0) + (supps.includes('pcoc') ? 10 : 0);
+  const suppDefs = getSupportDefs(supps);
+  let suppFlatCrit = 0;
+  let suppCritMulti = 0;
+  let suppElusiveCritMulti = 0;
+  let extraProj = 0;
+  let hasNova = false;
+  let hasBarrage = false;
+  let hasCascade = false;
+  let returnMult = 0;
+  let cullThresh = Math.max(0, (st.seqCull12 || 0) / 100);
+  let ruthlessAvgFactor = 1;
+  let fowAvgFactor = 1;
+  let hasShockwave = false;
+  let hasPrismatic = false;
+  let hasPhantasm = false;
+  let cannotInflictElem = false;
+
+  for (const g of suppDefs) {
+    if (g.flatCrit) suppFlatCrit += g.flatCrit;
+    if (g.critMulti) suppCritMulti += g.critMulti;
+    if (g.elusiveCritMulti) suppElusiveCritMulti += g.elusiveCritMulti;
+    if (g.extraProj) extraProj += g.extraProj;
+    if (g.nova) hasNova = true;
+    if (g.barrage) hasBarrage = true;
+    if (g.spellCascade) hasCascade = true;
+    if (g.returningProjectiles) returnMult = g.returningProjectiles.returnDamageMult;
+    if (g.cullThreshold) cullThresh = Math.max(cullThresh, g.cullThreshold);
+    if (g.everyNthHit) ruthlessAvgFactor *= (g.everyNthHit.n - 1 + g.everyNthHit.moreDamage) / g.everyNthHit.n;
+    if (g.cooldownBoost) fowAvgFactor *= 1 + (g.cooldownBoost.moreDamage - 1) * Math.min(1, effectiveCd / Math.max(0.2, g.cooldownBoost.cooldown / st.cdrMult));
+    if (g.triggerSkill === 'shockwave') hasShockwave = true;
+    if (g.triggerSkill === 'prismatic_burst') hasPrismatic = true;
+    if (g.triggerSkill === 'summon_phantasm') hasPhantasm = true;
+    if (g.cannotInflictElemAilments) cannotInflictElem = true;
+  }
+
+  let rawCrit = st.crit + (sk.baseCritBonus || 0) + suppFlatCrit;
   if (isSpellSkill && (st.spellCritPct || 0) > 0) rawCrit *= (1 + st.spellCritPct / 100);
   const critChance = st.keystones.has('rt') ? 0 : Math.max(0, Math.min(98, rawCrit));
-  const critMulti = st.keystones.has('eo') ? 100 : (st.critMulti + (supps.includes('crit') ? 30 : 0));
+  const elusiveBonus = ((st.elusiveEffect || 0) > 0 || supps.includes('nightblade')) ? suppElusiveCritMulti : 0;
+  const critMulti = st.keystones.has('eo') ? 100 : (st.critMulti + suppCritMulti + elusiveBonus);
   const expectedCritFactor = 1 + (critChance / 100) * ((critMulti / 100) - 1);
   const dmgMin = Math.round(baseDmg * 0.9);
   const dmgMax = Math.round(baseDmg * 1.1);
-  const avgHit = baseDmg * expectedCritFactor * (supps.includes('unleash') ? 1.65 : 1);
+
+  let repeatAvgFactor = 1;
+  if (castParams.repeatCount > 0 && castParams.repeatDamageScale.length > 0) {
+    let sum = 0;
+    for (let i = 0; i <= castParams.repeatCount; i++) sum += (castParams.repeatDamageScale[i] ?? 1.0);
+    repeatAvgFactor = sum / (1 + castParams.repeatCount);
+  }
+  const hitsPerSec = (1 + (castParams.repeatCount || 0)) / effectiveCd;
+  const avgHit = baseDmg * expectedCritFactor * repeatAvgFactor
+    * (supps.includes('unleash') ? 1.65 : 1)
+    * ruthlessAvgFactor * fowAvgFactor
+    * (hasCascade ? 1.85 : 1)
+    * (1 + returnMult)
+    * (cullThresh > 0 ? 1 / (1 - cullThresh) : 1);
 
   let projCount = 1;
   if (sk.type === 'ethereal_knives') {
     const baseEk = Math.min(13, 9 + Math.floor(Math.max(0, skLvl - 1) / 4));
-    projCount = baseEk + st.extraProj + (supps.includes('gmp') ? 2 : 0);
-    if (supps.includes('nova')) projCount = Math.max(14, projCount + 5);
+    projCount = baseEk + st.extraProj + extraProj;
+    if (hasNova) projCount = Math.max(14, projCount + 5);
   } else if (sk.type === 'tornado_shot') {
-    projCount = (sk.proj || 1) + st.extraProj + (supps.includes('gmp') ? 2 : 0);
-    if (supps.includes('nova')) projCount = Math.max(6, projCount + 4);
+    projCount = (sk.proj || 1) + st.extraProj + extraProj;
+    if (hasNova) projCount = Math.max(6, projCount + 4);
   } else if (sk.type === 'dash_blink_arrow') {
-    projCount = (sk.proj || 6) + st.extraProj + (supps.includes('gmp') ? 2 : 0);
+    projCount = (sk.proj || 6) + st.extraProj + extraProj;
   } else if (sk.type === 'proj' || sk.type === 'spark' || sk.type === 'orb' || sk.type === 'winter_orb' || sk.type === 'ball_lightning' || sk.type === 'freezing_pulse' || sk.type === 'frostbolt') {
-    projCount = (sk.proj || 1) + st.extraProj + (supps.includes('gmp') ? 2 : 0);
-    if (supps.includes('nova')) projCount = Math.max(8, projCount + 5);
+    projCount = (sk.proj || 1) + st.extraProj + extraProj;
+    if (hasNova) projCount = Math.max(8, projCount + 5);
   }
   const aoeMult = castParams.aoeMult;
   const aoeRadius = (sk.type === 'slam' || sk.type === 'aoe' || sk.type === 'nova' || sk.type === 'wall' || sk.type === 'flicker' || sk.type === 'god_hammer' || sk.type === 'consecrate' || sk.type === 'soul_scythe' || sk.type === 'pride')
@@ -450,7 +498,7 @@ export function computeSkillMetrics(skillId, customSupps = null) {
   const cocSpell = SKILLS[cocSpellId] || SKILLS.ice_nova;
   const cocIcd = 0.15 / st.cdrMult;
   const cocIcdMs = Math.round(cocIcd * 1000);
-  const critsPerSec = castsPerSec * (critChance / 100) * (sk.type === 'proj' ? Math.min(2, projCount) : 1);
+  const critsPerSec = hitsPerSec * (critChance / 100) * (sk.type === 'proj' ? Math.min(2, projCount) : 1);
   const cocProcsPerSec = hasCoC ? Math.min(1 / cocIcd, critsPerSec) : 0;
   const cocLvl = (state.unlockedSkills[cocSpell.id] || 1) + st.skillLvl;
   const cocBd = computeSkillDamageBreakdown(cocSpell.id, st, [], cocLvl, { forTooltip: true });
@@ -459,18 +507,22 @@ export function computeSkillMetrics(skillId, customSupps = null) {
   const cocEstDps = cocProcsPerSec * cocSpellAvgHit;
 
   const isProjSkill = sk.type === 'proj' || sk.type === 'tornado_shot' || sk.type === 'ball_lightning' || sk.type === 'freezing_pulse' || sk.type === 'frostbolt' || sk.type === 'dash_blink_arrow';
-  const singleDps = avgHit * castsPerSec;
-  const totalDps = ((sk.type === 'pride' || sk.type === 'dash_phase' || (sk.dmg || 0) <= 0) ? 0 : isProjSkill ? singleDps * Math.min(projCount, 3) : singleDps) + cocEstDps;
+  const singleDps = avgHit * hitsPerSec;
+  const projHitFactor = hasBarrage ? projCount : Math.min(projCount, 3);
+  const shockwaveDps = hasShockwave ? Math.min(1 * st.cdrMult, hitsPerSec) * (baseDmg * 1.65 * expectedCritFactor) : 0;
+  const prismaticDps = hasPrismatic ? Math.min(2 * st.cdrMult, hitsPerSec) * (st.dmg * 1.35 * (1 + (st.moreSpellDmg || 0) / 100) * expectedCritFactor) : 0;
+  const phantasmDps = hasPhantasm ? (st.dmg * 0.55 * 5) : 0;
+  const totalDps = ((sk.type === 'pride' || sk.type === 'dash_phase' || (sk.dmg || 0) <= 0) ? 0 : isProjSkill ? singleDps * projHitFactor : singleDps) + cocEstDps + shockwaveDps + prismaticDps + phantasmDps;
 
   const combos = [];
   if (sk.id === 'frostbolt') combos.push('💠 Cast Ice Nova near active Frostbolts to detonate from up to 2 orbs!');
-  if ((bd.dmgMap.fire || 0) > 0 || supps.includes('fire')) combos.push('🔥 Ignites foes; Flame Wall grants +40% Fire to passing projectiles');
-  if ((bd.dmgMap.cold || 0) > 0 || (bd.dmgMap.phys || 0) > 0 || supps.includes('cold')) combos.push('❄️ Phys/Cold hits on Chilled foes trigger Shatter AoE');
-  if ((bd.dmgMap.light || 0) > 0 || supps.includes('light')) combos.push('⚡ Lightning/Crits on Shocked foes trigger Overload chain arcs');
+  if (!cannotInflictElem && ((bd.dmgMap.fire || 0) > 0 || supps.includes('fire'))) combos.push('🔥 Ignites foes; Flame Wall grants +40% Fire to passing projectiles');
+  if (!cannotInflictElem && ((bd.dmgMap.cold || 0) > 0 || (bd.dmgMap.phys || 0) > 0 || supps.includes('cold'))) combos.push('❄️ Phys/Cold hits on Chilled foes trigger Shatter AoE');
+  if (!cannotInflictElem && ((bd.dmgMap.light || 0) > 0 || supps.includes('light'))) combos.push('⚡ Lightning/Crits on Shocked foes trigger Overload chain arcs');
   if ((bd.dmgMap.chaos || 0) > 0 || (bd.dmgMap.fire || 0) > 0 || supps.includes('poison')) combos.push('☠️ Chaos/Fire hits on Poisoned foes trigger Plague Burst');
 
   return {
-    sk, supps, rawLvl, skLvl, bonusLvl: st.skillLvl, manaCost, effectiveCd, castsPerSec,
+    sk, supps, rawLvl, skLvl, bonusLvl: st.skillLvl, manaCost, effectiveCd, castsPerSec: hitsPerSec,
     dmgMin, dmgMax, avgHit, critChance, critMulti, projCount, aoeRadius, effectiveElem,
     dmgMap: bd.dmgMap, shares: bd.shares, appliedConversions: bd.appliedConversions, brutalityBlocked: bd.brutalityBlocked,
     hasCoC, cocSpell, cocIcdMs, cocProcsPerSec, cocSpellAvgHit, cocEstDps, singleDps, totalDps, combos
@@ -597,15 +649,24 @@ export function showSupportTooltip(e, suppId, linkedSkillId = null, slotIdx: num
   const supportsListHtml = Array.isArray(g.supportedTags) && g.supportedTags.length
     ? `<div class="text-[10px] text-cyan-200/85"><b>Supports:</b> ${g.supportedTags.join(', ')}</div>`
     : '';
+  const requiresListHtml = Array.isArray(g.requiredTags) && g.requiredTags.length
+    ? `<div class="text-[10px] text-amber-200/85"><b>Requires:</b> ${g.requiredTags.join(' + ')}</div>`
+    : '';
+  const costLabel = g.costsLife
+    ? 'Costs Life Instead of Mana'
+    : g.manaCostMult
+      ? `${Math.round(g.manaCostMult * 100)}% Mana Cost`
+      : '0 Mana Multiplier';
   box.innerHTML = `<div class="poe-card poe-card-support">
     <div class="poe-hdr poe-hdr-support">
       <div class="font-arpg font-bold text-sm" style="color:${g.color}">${g.short} • ${g.name}</div>
-      <div class="text-[10px] uppercase tracking-wider text-rose-200/80 mt-0.5">Support Gem • 0 Mana Multiplier</div>
+      <div class="text-[10px] uppercase tracking-wider text-rose-200/80 mt-0.5">Support Gem • ${costLabel}</div>
       ${tagPillsHtml}
     </div>
     <div class="p-2.5 text-[11px] space-y-1">
       <div class="text-slate-100 font-medium">${g.desc}</div>
       ${supportsListHtml}
+      ${requiresListHtml}
       <div class="text-[10px] text-slate-400">Equip in any unlocked Support slot on a compatible skill in [K] Skills.</div>
       ${linkHtml}
     </div>

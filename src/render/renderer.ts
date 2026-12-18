@@ -267,6 +267,19 @@ export function render() {
       const s = worldToScreen(l.x, l.y, 12);
       drawLootTag(s.x, s.y, label, col, tier >= 5 || lt >= 5);
     });
+    if (Array.isArray(runtime.phantasms) && runtime.phantasms.length) {
+      runtime.phantasms.forEach(ph => {
+        const s = worldToScreen(ph.x, ph.y, 26);
+        const a = Math.max(0.25, Math.min(1, ph.life / Math.max(1, ph.maxLife || 15)));
+        ctx.save(); ctx.globalAlpha = a;
+        ctx.fillStyle = 'rgba(192,132,252,0.35)';
+        ctx.beginPath(); ctx.arc(s.x, s.y, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#e9d5ff';
+        ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(s.x, s.y, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      });
+    }
     runtime.floaters.forEach(fl => {
       const s = worldToScreen(fl.x, fl.y, 38);
       ctx.font = fl.big ? 'bold 14px Cinzel, serif' : 'bold 11.5px Inter, sans-serif';
@@ -1046,13 +1059,15 @@ export function render() {
     }
 
     // Subtle ailment status indicators
-    if (e.burn > 0 || e.ashBurn > 0 || e.chill > 0 || e.shock > 0 || e.poison > 0) {
+    if (e.burn > 0 || e.ashBurn > 0 || e.chill > 0 || e.shock > 0 || e.poison > 0 || (e.maimT || 0) > 0 || (e.stunT || 0) > 0) {
       ctx.save();
       if (e.burn > 0) { ctx.strokeStyle = 'rgba(249,115,22,0.75)'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(e.x, e.y, e.r+3, 0, Math.PI*2); ctx.stroke(); }
       if (e.ashBurn > 0) { ctx.strokeStyle = 'rgba(234,88,12,0.92)'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(e.x, e.y, e.r+6, 0, Math.PI*2); ctx.stroke(); }
       if (e.chill > 0) { ctx.strokeStyle = 'rgba(125,211,252,0.8)'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(e.x, e.y, e.r+5, 0, Math.PI*2); ctx.stroke(); }
       if (e.shock > 0) { ctx.strokeStyle = 'rgba(253,224,71,0.85)'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(e.x, e.y, e.r+7, 0, Math.PI*2); ctx.stroke(); }
       if (e.poison > 0) { ctx.strokeStyle = 'rgba(74,222,128,0.75)'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(e.x, e.y, e.r+2, 0, Math.PI*2); ctx.stroke(); }
+      if ((e.maimT || 0) > 0) { ctx.strokeStyle = 'rgba(220,38,38,0.85)'; ctx.lineWidth = 2.0; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.arc(e.x, e.y, e.r+8, 0, Math.PI*2); ctx.stroke(); ctx.setLineDash([]); }
+      if ((e.stunT || 0) > 0) { ctx.strokeStyle = 'rgba(251,191,36,0.95)'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(e.x, e.y - e.r - 8, 5, 0, Math.PI*2); ctx.stroke(); }
       ctx.restore();
     }
     if ((e.prideTime || 0) > 0) {
@@ -1173,6 +1188,18 @@ export function render() {
     const sp = SpriteBank.getPetCompanion(pid);
     if (sp) ctx.drawImage(sp, ox - 17, oy - 17, 34, 34);
   });
+  if (Array.isArray(runtime.phantasms) && runtime.phantasms.length) {
+    runtime.phantasms.forEach(ph => {
+      const a = Math.max(0.25, Math.min(1, ph.life / Math.max(1, ph.maxLife || 15)));
+      ctx.save(); ctx.globalAlpha = a;
+      const pg = ctx.createRadialGradient(ph.x, ph.y - 10, 1, ph.x, ph.y - 10, 15);
+      pg.addColorStop(0, '#ffffff'); pg.addColorStop(0.5, '#c084fc'); pg.addColorStop(1, 'rgba(168,85,247,0)');
+      ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(ph.x, ph.y - 10, 15, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f3e8ff'; ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(ph.x, ph.y - 10, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    });
+  }
 
   // 8) Directional Illustrated Projectiles, Particles & Floaters
   runtime.projectiles.forEach(pr => {
@@ -1214,6 +1241,12 @@ export function render() {
       const wg = ctx.createRadialGradient(0, 0, 1, 0, 0, 11);
       wg.addColorStop(0, '#ffffff'); wg.addColorStop(0.55, '#38bdf8'); wg.addColorStop(1, 'rgba(56,189,248,0)');
       ctx.fillStyle = wg; ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI*2); ctx.fill();
+    } else if (pr.isPhantasmProj) {
+      const pg = ctx.createRadialGradient(0, 0, 1, 0, 0, 10);
+      pg.addColorStop(0, '#ffffff'); pg.addColorStop(0.55, '#c084fc'); pg.addColorStop(1, 'rgba(192,132,252,0)');
+      ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#f3e8ff';
+      ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-6, -3); ctx.lineTo(-6, 3); ctx.closePath(); ctx.fill();
     } else if (pr.elem === 'fire' || pr.ignited) {
       const fg = ctx.createRadialGradient(0, 0, 1, 0, 0, pr.ignited?13:10);
       fg.addColorStop(0, '#fff'); fg.addColorStop(0.45, '#fb923c'); fg.addColorStop(1, 'rgba(234,88,12,0)');

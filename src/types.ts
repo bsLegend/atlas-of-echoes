@@ -144,7 +144,67 @@ export interface SupportDef {
   costMult?: number;
   tags: SkillTag[];
   supportedTags: SkillTag[];
+  requiredTags?: SkillTag[];
   excludedTags?: SkillTag[];
+  moreDmg?: number;
+  moreSpellDmg?: number;
+  moreDotPct?: number;
+  elemMore?: { elem: 'phys' | 'fire' | 'cold' | 'light' | 'chaos'; mult: number };
+  elemMoreMap?: Partial<Record<'phys' | 'fire' | 'cold' | 'light' | 'chaos', number>>;
+  flatElem?: 'phys' | 'fire' | 'cold' | 'light' | 'chaos';
+  flatBase?: number;
+  flatPerLvl?: number;
+  extraElem?: { elem: 'phys' | 'fire' | 'cold' | 'light' | 'chaos'; pct: number };
+  conv?: { from: 'phys' | 'fire' | 'cold' | 'light'; to: 'fire' | 'cold' | 'light' | 'chaos'; pct: number };
+  onlyPhys?: boolean;
+  cannotInflictElemAilments?: boolean;
+  enablesAilment?: 'burn' | 'chill' | 'shock' | 'poison';
+  flatCrit?: number;
+  critMulti?: number;
+  elusiveCritMulti?: number;
+  atkSpdPct?: number;
+  castSpdPct?: number;
+  atkCastSpdPct?: number;
+  moreAttackSpeed?: number;
+  moreCastSpeed?: number;
+  aoePct?: number;
+  moreAoe?: number;
+  durMult?: number;
+  cdMult?: number;
+  manaCostMult?: number;
+  costsLife?: boolean;
+  leechPct?: number;
+  extraProj?: number;
+  extraPierce?: number;
+  extraChains?: number;
+  fork?: boolean;
+  nova?: boolean;
+  barrage?: boolean;
+  volley?: boolean;
+  spellCascade?: boolean;
+  meleeSplash?: { radius: number; damageMult: number };
+  ancestralTargets?: number;
+  repeatCount?: number;
+  repeatDamageScale?: number[];
+  everyNthHit?: { n: number; moreDamage: number; stun?: boolean };
+  cooldownBoost?: { cooldown: number; moreDamage: number; moreAoe: number };
+  returningProjectiles?: { returnDamageMult: number };
+  distanceScaling?: { closeMult: number; farMult: number; closeDist?: number; farDist?: number };
+  extraCharges?: number;
+  cooldownRecovery?: number;
+  cullThreshold?: number;
+  executeThreshold?: number;
+  executeMoreDmg?: number;
+  moreDmgVsChilled?: number;
+  chillEffectPct?: number;
+  ailmentDurPct?: number;
+  nonDmgAilmentEffPct?: number;
+  maimChance?: number;
+  igniteChancePct?: number;
+  combustionFireResPen?: number;
+  prolifRadius?: number;
+  triggerSkill?: 'shockwave' | 'prismatic_burst' | 'summon_phantasm';
+  buffOnHit?: 'fortify' | 'rage' | 'elusive' | 'lifetap' | 'arcane_surge' | 'infusion' | 'wind_burst' | 'combat_rush';
   [key: string]: any;
 }
 
@@ -284,6 +344,41 @@ export interface PendingEchoCast {
   ox: number;
   oy: number;
   dmgScale: number;
+  keepSupps?: boolean;
+  autoTargetMelee?: boolean;
+  isRuthless?: boolean;
+  fromShrineEcho?: boolean;
+  cascadeOrigin?: { x: number; y: number };
+}
+
+export interface PendingBarrageShot {
+  t: number;
+  ang: number;
+  spd: number;
+  dmg: number;
+  dmgMap: Record<string, any> | null;
+  elem: string;
+  supps: string[];
+  skillId: string;
+  isTriggered: boolean;
+  color: string;
+  life: number;
+  pierces: number;
+  canReturn: boolean;
+  returnDamageMult: number;
+  chains: number;
+  fork: boolean;
+  extraFields?: Record<string, any>;
+}
+
+export interface PhantasmMinion {
+  id: number;
+  x: number;
+  y: number;
+  life: number;
+  maxLife: number;
+  fireCd: number;
+  orbitAng: number;
 }
 
 export interface Enemy {
@@ -322,6 +417,13 @@ export interface Enemy {
   burstAngle?: number;
   ashBurn?: number;
   ashBurnDps?: number;
+  maimT?: number;
+  stunT?: number;
+  combustionT?: number;
+  shockEffect?: number;
+  chillSlowMult?: number;
+  burnMoreMult?: number;
+  poisonMoreMult?: number;
   _lastOverkill?: number;
   _killedByAshBurn?: boolean;
   prideTime?: number;
@@ -353,10 +455,15 @@ export interface Projectile {
   pierces?: number;
   canReturn?: boolean;
   returning?: boolean;
+  returnDamageMult?: number;
   chains?: number;
   fork?: boolean;
   hitSet: Set<any>;
   castId?: number;
+  originX?: number;
+  originY?: number;
+  targetId?: any;
+  isPhantasmProj?: boolean;
   isFrostbolt?: boolean;
   isTornadoPrimary?: boolean;
   isTornadoSecondary?: boolean;
@@ -548,6 +655,9 @@ export interface RuntimeState {
   keys: Record<string, boolean>;
   skillCds: Record<string, number>;
   skillCdMax: Record<string, number>;
+  skillCharges?: Record<string, number>;
+  skillChargeMax?: Record<string, number>;
+  skillChargeUseLock?: Record<string, number>;
   movementGlobalCooldown: number;
   movementGlobalCooldownMax: number;
   autoCast: Record<string, boolean>;
@@ -598,6 +708,8 @@ export interface RuntimeState {
   activeShrines?: Record<string, ActiveShrineBuff>;
   strongboxes?: StrongboxEntity[];
   pendingEchoCasts?: PendingEchoCast[];
+  pendingBarrageShots?: PendingBarrageShot[];
+  phantasms?: PhantasmMinion[];
   hoveredStrongboxId?: string | null;
   outlawConvoys?: any[];
   outlawChests?: any[];

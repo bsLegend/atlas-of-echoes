@@ -4,6 +4,8 @@ import { CURRENCIES } from '../data/currencies';
 
 import { SKILLS } from '../data/skills';
 
+import { getSupportDefs } from '../data/supports';
+
 import { inferEnemyDmgType } from '../data/statsMeta';
 
 import { createEmptyEternityBuffs } from '../data/uniques';
@@ -52,7 +54,8 @@ export function update(dt) {
   }
   const p = runtime.player, st = getPlayerStats();
   p.maxHp = st.maxHp; p.maxEs = st.maxEs; p.maxMp = st.maxMp; p.effectiveMaxMp = st.effectiveMaxMp;
-  p.mp = Math.min(st.effectiveMaxMp, p.mp + (10 + p.maxMp*0.045 + (st.mpRegen||0) + (p.siphonBuffT>0?18:0))*dt);
+  const mpRegenMult = 1 + (st.arcaneSurgeManaRegen || 0) / 100;
+  p.mp = Math.min(st.effectiveMaxMp, p.mp + (10 + p.maxMp*0.045 + (st.mpRegen||0) + (p.siphonBuffT>0?18:0)) * mpRegenMult * dt);
   const hpRegenRate = p.maxHp * (0.015 + (st.lifeRegenPct || 0) / 100) + (st.hpRegen || 0);
   if (st.keystones.has('zealots_oath')) {
     if (p.maxEs > 0) p.es = Math.min(p.maxEs, p.es + (hpRegenRate + 8)*dt);
@@ -64,6 +67,42 @@ export function update(dt) {
   if (p.maxEs > 0 && st.masteryFlags?.has('es_regen_3')) p.es = Math.min(p.maxEs, p.es + p.maxEs * 0.03 * dt);
   if (p.maxEs > 0 && (st.seqEsRegenPct || 0) > 0) p.es = Math.min(p.maxEs, p.es + p.maxEs * (st.seqEsRegenPct / 100) * dt);
   if ((p.arcaneSurgeT || 0) > 0) p.arcaneSurgeT = Math.max(0, p.arcaneSurgeT - dt);
+  if ((p.arcaneSurgeBuffT || 0) > 0) p.arcaneSurgeBuffT = Math.max(0, p.arcaneSurgeBuffT - dt);
+  if ((p.lifetapT || 0) > 0) p.lifetapT = Math.max(0, p.lifetapT - dt);
+  if ((p.infusionT || 0) > 0) p.infusionT = Math.max(0, p.infusionT - dt);
+  if ((p.combatRushT || 0) > 0) p.combatRushT = Math.max(0, p.combatRushT - dt);
+  if ((p.fistOfWarCd || 0) > 0) p.fistOfWarCd = Math.max(0, p.fistOfWarCd - dt);
+  if ((p.shockwaveIcd || 0) > 0) p.shockwaveIcd = Math.max(0, p.shockwaveIcd - dt);
+  if ((p.shockwaveCharges ?? 3) < 3) {
+    p.shockwaveCd = (p.shockwaveCd || 0) - dt;
+    if (p.shockwaveCd <= 0) {
+      p.shockwaveCharges = Math.min(3, (p.shockwaveCharges ?? 0) + 1);
+      p.shockwaveCd = p.shockwaveCharges < 3 ? (1.0 / st.cdrMult) : 0;
+    }
+  }
+  if ((p.prismaticBurstCd || 0) > 0) p.prismaticBurstCd = Math.max(0, p.prismaticBurstCd - dt);
+  if ((p.phantasmSummonCd || 0) > 0) p.phantasmSummonCd = Math.max(0, p.phantasmSummonCd - dt);
+  if ((p.prolifFxCd || 0) > 0) p.prolifFxCd = Math.max(0, p.prolifFxCd - dt);
+  if ((p.rageGenCd || 0) > 0) p.rageGenCd = Math.max(0, p.rageGenCd - dt);
+  if ((p.fortifyT || 0) > 0) {
+    p.fortifyT = Math.max(0, p.fortifyT - dt);
+    if (p.fortifyT <= 0) p.fortifyStacks = 0;
+  }
+  if ((p.channelDecayT || 0) > 0) {
+    p.channelDecayT = Math.max(0, p.channelDecayT - dt);
+    if (p.channelDecayT <= 0) p.channelTime = 0;
+  }
+  if ((p.rageDecayDelay || 0) > 0) {
+    p.rageDecayDelay = Math.max(0, p.rageDecayDelay - dt);
+  } else if ((p.rage || 0) > 0) {
+    p.rage = Math.max(0, p.rage - 5 * dt);
+  }
+  if ((p.elusiveT || 0) > 0) {
+    p.elusiveT = Math.max(0, p.elusiveT - dt);
+    p.elusiveEffect = p.elusiveT > 0 ? Math.max(0, (p.elusiveT / 5.0) * 100) : 0;
+  } else {
+    p.elusiveEffect = 0;
+  }
 
   if ((runtime.movementGlobalCooldown || 0) > 0) {
     runtime.movementGlobalCooldown = Math.max(0, runtime.movementGlobalCooldown - dt);
@@ -149,7 +188,92 @@ export function update(dt) {
       ec.t -= dt;
       if (ec.t <= 0) {
         runtime.pendingEchoCasts.splice(ei, 1);
-        castSkill(ec.skillId, ec.tx, ec.ty, true, { x: ec.ox, y: ec.oy }, ec.dmgScale, { fromEcho: true });
+        let aimX = ec.tx, aimY = ec.ty;
+        if (ec.autoTargetMelee) {
+          let bestT: any = null, bestD = 230;
+          const nearT = findEnemiesNear(p.x, p.y, 230, 12);
+          for (const cand of nearT) {
+            const d = Math.hypot(cand.x - p.x, cand.y - p.y);
+            if (d < bestD) { bestD = d; bestT = cand; }
+          }
+          if (!bestT && runtime.mode === 'hideout') {
+            const dummy = runtime.props.find(pr => pr.type === 'dummy');
+            if (dummy && Math.hypot(dummy.x - p.x, dummy.y - p.y) <= 230) bestT = dummy;
+          }
+          if (bestT) { aimX = bestT.x; aimY = bestT.y; }
+        }
+        const origin = ec.cascadeOrigin || (ec.autoTargetMelee ? { x: p.x, y: p.y } : { x: ec.ox, y: ec.oy });
+        castSkill(ec.skillId, aimX, aimY, true, origin, ec.dmgScale, {
+          fromEcho: !ec.keepSupps,
+          fromShrineEcho: !!ec.fromShrineEcho,
+          keepSupps: !!ec.keepSupps,
+          isRepeat: !!ec.keepSupps,
+          isRuthless: !!ec.isRuthless,
+          autoTargetMelee: !!ec.autoTargetMelee,
+          ...(ec.cascadeOrigin ? { cascadeOrigin: ec.cascadeOrigin } : {})
+        });
+      }
+    }
+  }
+  if (Array.isArray(runtime.pendingBarrageShots) && runtime.pendingBarrageShots.length) {
+    for (let bi = runtime.pendingBarrageShots.length - 1; bi >= 0; bi--) {
+      const bs = runtime.pendingBarrageShots[bi];
+      bs.t -= dt;
+      if (bs.t <= 0) {
+        runtime.pendingBarrageShots.splice(bi, 1);
+        runtime.projectiles.push({
+          x: p.x, y: p.y, vx: Math.cos(bs.ang) * bs.spd, vy: Math.sin(bs.ang) * bs.spd,
+          dmg: bs.dmg, dmgMap: bs.dmgMap ? { ...bs.dmgMap } : null, elem: bs.elem,
+          supps: bs.supps, skillId: bs.skillId, isTriggered: bs.isTriggered, color: bs.color,
+          life: bs.life, ignited: false, pierces: bs.pierces, originX: p.x, originY: p.y,
+          canReturn: bs.canReturn, returning: false, returnDamageMult: bs.returnDamageMult,
+          chains: bs.chains, fork: bs.fork, hitSet: new Set(),
+          ...(bs.extraFields || {})
+        });
+        audio.playBow();
+      }
+    }
+  }
+  if (Array.isArray(runtime.phantasms) && runtime.phantasms.length) {
+    for (let pi = runtime.phantasms.length - 1; pi >= 0; pi--) {
+      const ph = runtime.phantasms[pi];
+      ph.life -= dt;
+      if (ph.life <= 0) {
+        runtime.phantasms.splice(pi, 1);
+        continue;
+      }
+      ph.orbitAng += dt * 1.9;
+      const ptx = p.x + Math.cos(ph.orbitAng + pi * 0.63) * 56;
+      const pty = p.y + Math.sin(ph.orbitAng + pi * 0.63) * 34 - 12;
+      ph.x += (ptx - ph.x) * Math.min(1, dt * 6);
+      ph.y += (pty - ph.y) * Math.min(1, dt * 6);
+      ph.fireCd -= dt;
+      if (ph.fireCd <= 0) {
+        ph.fireCd = 0.95;
+        let tgt: any = null;
+        let bestD = 500;
+        const nearPh = findEnemiesNear(ph.x, ph.y, 500, 24);
+        for (const cand of nearPh) {
+          const d = Math.hypot(cand.x - ph.x, cand.y - ph.y);
+          if (d < bestD) { bestD = d; tgt = cand; }
+        }
+        if (!tgt && runtime.mode === 'hideout') {
+          const dummy = runtime.props.find(pr => pr.type === 'dummy');
+          if (dummy && Math.hypot(dummy.x - ph.x, dummy.y - ph.y) <= 500) {
+            tgt = { id: 'dummy', x: dummy.x, y: dummy.y, isDummy: true };
+          }
+        }
+        if (tgt) {
+          const pa = Math.atan2(tgt.y - ph.y, tgt.x - ph.x);
+          const pSpd = 660;
+          runtime.projectiles.push({
+            x: ph.x, y: ph.y, vx: Math.cos(pa) * pSpd, vy: Math.sin(pa) * pSpd,
+            dmg: getElemBaseDmg(st, 'phys') * 0.55, dmgMap: null, elem: 'phys',
+            supps: [], skillId: null, isTriggered: true, color: '#e9d5ff',
+            life: 0.95, ignited: false, isPhantasmProj: true, targetId: tgt.id,
+            pierces: 0, chains: 0, fork: false, hitSet: new Set()
+          });
+        }
       }
     }
   }
@@ -191,7 +315,26 @@ export function update(dt) {
     p.autoFlaskCd = 1.5;
   }
 
-  Object.keys(runtime.skillCds).forEach(k => { if (runtime.skillCds[k]>0) runtime.skillCds[k]=Math.max(0, runtime.skillCds[k]-dt); });
+  if (runtime.skillChargeUseLock) {
+    Object.keys(runtime.skillChargeUseLock).forEach(k => {
+      if (runtime.skillChargeUseLock[k] > 0) runtime.skillChargeUseLock[k] = Math.max(0, runtime.skillChargeUseLock[k] - dt);
+    });
+  }
+  Object.keys(runtime.skillCds).forEach(k => {
+    if (runtime.skillCds[k] > 0) {
+      runtime.skillCds[k] = Math.max(0, runtime.skillCds[k] - dt);
+      const maxCh = runtime.skillChargeMax?.[k] || 1;
+      if (runtime.skillCds[k] <= 0 && maxCh > 1 && runtime.skillCharges) {
+        const cur = runtime.skillCharges[k] ?? 0;
+        if (cur < maxCh) {
+          runtime.skillCharges[k] = cur + 1;
+          if (runtime.skillCharges[k] < maxCh) {
+            runtime.skillCds[k] = runtime.skillCdMax?.[k] || 1;
+          }
+        }
+      }
+    }
+  });
 
   const mw = typeof screenToWorld === 'function' ? screenToWorld(runtime.mouse.x, runtime.mouse.y) : { x: runtime.mouse.x + runtime.cam.x, y: runtime.mouse.y + runtime.cam.y };
   runtime.mouse.wx = mw.x;
@@ -307,8 +450,20 @@ export function update(dt) {
     if (p.rfTick <= 0) {
       p.rfTick = 0.25;
       const rfLvl = (state.unlockedSkills.righteous_fire || 1) + st.skillLvl;
-      const rfRad = 195 * (1 + st.aoe / 100);
-      const rfDotMult = (1 + (st.dotMulti || 0) / 100) * (1 + (st.moreDot || 0) / 100) * (st.keystones.has('perfect_agony') ? st.critMulti/100 : 1);
+      const rfMaxSock = Math.max(1, Math.min(5, (state.skillSockets && state.skillSockets.righteous_fire) || 1));
+      const rfRawSupps = (state.skillSupports?.righteous_fire || []).slice(0, rfMaxSock).filter(Boolean);
+      const rfParams = computeSkillCastParams('righteous_fire', st, rfRawSupps, rfLvl);
+      const rfDefs = getSupportDefs(rfParams?.supps || []);
+      const rfRad = 195 * (rfParams ? rfParams.aoeMult : (1 + st.aoe / 100));
+      let rfSuppMult = 1;
+      for (const g of rfDefs) {
+        if (g.moreDmg) rfSuppMult *= g.moreDmg;
+        if (g.moreSpellDmg) rfSuppMult *= g.moreSpellDmg;
+        if (g.moreDotPct) rfSuppMult *= (1 + g.moreDotPct / 100);
+        if (g.elemMore?.elem === 'fire') rfSuppMult *= g.elemMore.mult;
+        if (g.elemMoreMap?.fire) rfSuppMult *= g.elemMoreMap.fire;
+      }
+      const rfDotMult = (1 + (st.dotMulti || 0) / 100) * (1 + (st.moreDot || 0) / 100) * (st.keystones.has('perfect_agony') ? st.critMulti/100 : 1) * rfSuppMult;
       const rfDps = Math.max(getElemBaseDmg(st, 'fire') * 1.4, (p.maxHp + p.maxEs) * (0.28 + rfLvl * 0.035)) * rfDotMult;
       hitEnemiesInRadius(p.x, p.y, rfRad, rfDps * 0.25, 'fire', [], 'righteous_fire', false, true);
     }
@@ -401,7 +556,11 @@ export function update(dt) {
       continue;
     }
 
-    if (e.burn > 0) { e.burn -= dt; e.hp -= getElemBaseDmg(st, 'fire')*0.45*dotMult*dt; }
+    if (e.burn > 0) {
+      e.burn -= dt;
+      e.hp -= getElemBaseDmg(st, 'fire') * 0.45 * dotMult * (e.burnMoreMult || 1) * ((e.combustionT || 0) > 0 ? 1.15 : 1) * dt;
+      if (e.burn <= 0) e.burnMoreMult = 1;
+    }
     if (e.ashBurn > 0) {
       e.ashBurn -= dt;
       const preAshHp = e.hp;
@@ -416,9 +575,22 @@ export function update(dt) {
       if (preAshHp > 0 && e.hp <= 0) e._killedByAshBurn = true;
       if (e.ashBurn <= 0) { e.ashBurn = 0; e.ashBurnDps = 0; }
     }
-    if (e.poison > 0) { e.poison -= dt; e.hp -= getElemBaseDmg(st, 'chaos')*0.42*dotMult*dt; }
-    if (e.chill > 0) e.chill -= dt;
-    if (e.shock > 0) e.shock -= dt;
+    if (e.poison > 0) {
+      e.poison -= dt;
+      e.hp -= getElemBaseDmg(st, 'chaos') * 0.42 * dotMult * (e.poisonMoreMult || 1) * dt;
+      if (e.poison <= 0) e.poisonMoreMult = 1;
+    }
+    if (e.chill > 0) {
+      e.chill -= dt;
+      if (e.chill <= 0) e.chillSlowMult = 0.55;
+    }
+    if (e.shock > 0) {
+      e.shock -= dt;
+      if (e.shock <= 0) e.shockEffect = 0.30;
+    }
+    if ((e.maimT || 0) > 0) e.maimT = Math.max(0, e.maimT - dt);
+    if ((e.combustionT || 0) > 0) e.combustionT = Math.max(0, e.combustionT - dt);
+    if ((e.stunT || 0) > 0) e.stunT = Math.max(0, e.stunT - dt);
     if (e.hitFlash > 0) e.hitFlash -= dt;
     if (e.hp <= 0) { e._lastOverkill = 0; killEnemy(e); if (runtime.enemies.length === 0) break; continue; }
 
@@ -563,7 +735,9 @@ export function update(dt) {
       }
     }
 
-    const spd = e.speed * berserkMult * (e.chill > 0 ? 0.55 : 1);
+    if ((e.stunT || 0) > 0) continue;
+
+    const spd = e.speed * berserkMult * (e.chill > 0 ? (e.chillSlowMult || 0.55) : 1) * ((e.maimT || 0) > 0 ? 0.70 : 1);
     const atkRange = e.combatRange || (e.ranged ? 340 : (e.r + 28));
 
     if (e.aiState === 'lunge_windup') {
@@ -709,7 +883,7 @@ export function update(dt) {
       const rSpd = Math.max(420, Math.hypot(pr.vx, pr.vy));
       pr.vx = Math.cos(aRet) * rSpd;
       pr.vy = Math.sin(aRet) * rSpd;
-    } else if (pr.isWinterOrbProj && pr.targetId) {
+    } else if ((pr.isWinterOrbProj || pr.isPhantasmProj) && pr.targetId) {
       let tPos: { x: number; y: number } | null = null;
       if (pr.targetId === 'dummy' && runtime.mode === 'hideout') {
         const dmy = runtime.props.find(x => x.type === 'dummy');
@@ -780,6 +954,7 @@ export function update(dt) {
           color: pr.color, life: 0.48, ignited: pr.ignited,
           isTornadoSecondary: true, castId: detCastId,
           pierces: pr.secondaryPierces || 0, canReturn: !!pr.secondaryCanReturn, returning: false,
+          returnDamageMult: pr.secondaryReturnDamageMult ?? 0.50,
           chains: pr.secondaryChains || 0, fork: !!pr.secondaryFork, hitSet: new Set()
         });
       }
@@ -799,12 +974,13 @@ export function update(dt) {
         hitEnemiesInRadius(pr.x, pr.y, woR, pr.dmg, pr.elem, pr.supps || [], pr.skillId, true, pr.isTriggered, pr.dmgMap || null);
       }
       if (pr.canReturn && !pr.returning) {
+        const retMult = pr.returnDamageMult ?? 0.50;
         pr.returning = true;
         pr.canReturn = false;
         pr.hitSet = new Set();
         if (pr.isEtherealKnife || pr.isTornadoSecondary || pr.isBallLightning) pr.castId = (runtime._castSeq = (runtime._castSeq || 0) + 1);
-        pr.dmg *= 0.75;
-        if (pr.dmgMap) pr.dmgMap = scaleDmgMap(pr.dmgMap, 0.75);
+        pr.dmg *= retMult;
+        if (pr.dmgMap) pr.dmgMap = scaleDmgMap(pr.dmgMap, retMult);
         pr.life = 0.75;
         continue;
       }
@@ -894,7 +1070,7 @@ export function update(dt) {
         hitDmg *= lrMult;
         if (hitMap) hitMap = scaleDmgMap(hitMap, lrMult);
       }
-      applyDamage(target, hitDmg, pr.elem, pr.supps, pr.skillId, pr.canCombo !== false, pr.isTriggered, hitMap);
+      applyDamage(target, hitDmg, pr.elem, pr.supps, pr.skillId, pr.canCombo !== false, pr.isTriggered, hitMap, { originX: pr.originX ?? p.x, originY: pr.originY ?? p.y });
     };
 
     const hitR = pr.hitRadius || 26;
@@ -908,9 +1084,10 @@ export function update(dt) {
           if (!pr.isFreezingPulse && !pr.isFrostbolt && !pr.isTornadoPrimary) continue;
         } else {
           if (pr.canReturn && !pr.returning) {
+            const retMult = pr.returnDamageMult ?? 0.50;
             pr.returning = true; pr.canReturn = false; pr.hitSet = new Set();
             if (pr.isEtherealKnife || pr.isTornadoSecondary) pr.castId = (runtime._castSeq = (runtime._castSeq || 0) + 1);
-            pr.dmg *= 0.75; if (pr.dmgMap) pr.dmgMap = scaleDmgMap(pr.dmgMap, 0.75); pr.life = 0.75; continue;
+            pr.dmg *= retMult; if (pr.dmgMap) pr.dmgMap = scaleDmgMap(pr.dmgMap, retMult); pr.life = 0.75; continue;
           }
           runtime.projectiles.splice(i, 1); continue;
         }
@@ -947,12 +1124,13 @@ export function update(dt) {
         [-0.42, 0.42].forEach(off => runtime.projectiles.push({ ...pr, dmgMap: pr.dmgMap ? { ...pr.dmgMap } : null, vx:Math.cos(baseA+off)*spd, vy:Math.sin(baseA+off)*spd, life:0.45, fork:false, hitSet:new Set(pr.hitSet) }));
       }
       if (pr.canReturn && !pr.returning) {
+        const retMult = pr.returnDamageMult ?? 0.50;
         pr.returning = true;
         pr.canReturn = false;
         pr.hitSet = new Set([hit.id]);
         if (pr.isEtherealKnife || pr.isTornadoSecondary) pr.castId = (runtime._castSeq = (runtime._castSeq || 0) + 1);
-        pr.dmg *= 0.75;
-        if (pr.dmgMap) pr.dmgMap = scaleDmgMap(pr.dmgMap, 0.75);
+        pr.dmg *= retMult;
+        if (pr.dmgMap) pr.dmgMap = scaleDmgMap(pr.dmgMap, retMult);
         pr.life = 0.75;
         continue;
       }
@@ -969,7 +1147,11 @@ export function update(dt) {
       ef.tick -= dt;
       if (ef.tick <= 0) {
         ef.tick = 0.35;
-        const dotScale = (1 + (st.dotMulti || 0) / 100) * (1 + (st.moreDot || 0) / 100);
+        let suppDotMult = 1;
+        for (const g of getSupportDefs(ef.supps || [])) {
+          if (g.moreDotPct) suppDotMult *= (1 + g.moreDotPct / 100);
+        }
+        const dotScale = (1 + (st.dotMulti || 0) / 100) * (1 + (st.moreDot || 0) / 100) * suppDotMult;
         const podDmg = ef.dmg * dotScale;
         const podMap = ef.dmgMap ? scaleDmgMap(ef.dmgMap, dotScale) : null;
         findEnemiesNear(ef.x, ef.y, ef.r + 20, 40).forEach(e => {
@@ -998,7 +1180,7 @@ export function update(dt) {
       } else if (ef.type === 'god_hammer') {
         runtime.effects.push({ type:'slam', x:ef.x, y:ef.y, r:ef.r, life:0.35, maxLife:0.35, color:'#fbbf24' });
         runtime.cam.shake = Math.max(runtime.cam.shake, 10); audio.playSlam();
-        hitEnemiesInRadius(ef.x, ef.y, ef.r, ef.dmg, ef.elem || 'fire', ef.supps || [], ef.skillId || 'hammer_of_gods', true, ef.isTriggered, ef.dmgMap || null);
+        hitEnemiesInRadius(ef.x, ef.y, ef.r, ef.dmg, ef.elem || 'fire', ef.supps || [], ef.skillId || 'hammer_of_gods', true, ef.isTriggered, ef.dmgMap || null, { isRuthless: !!ef.isRuthless });
       }
       runtime.effects.splice(i, 1);
     }

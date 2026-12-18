@@ -387,7 +387,16 @@ export function migrateSave(p) {
     const compatIds = new Set(getCompatibleSupports(sk).map(g => g.id));
     const seen = new Set<string>();
     const cleaned: string[] = [];
-    rawArr.forEach(gid => {
+    rawArr.forEach(rawGid => {
+      let gid = rawGid;
+      if (gid === 'echo') {
+        const isSpell = !!(sk.isSpell || sk.kind === 'spell' || sk.tags?.includes('Spell'));
+        const isMelee = !!(sk.tags && sk.tags.some(t => t === 'Melee' || t === 'Strike' || t === 'Slam'));
+        if (isSpell && compatIds.has('spell_echo')) gid = 'spell_echo';
+        else if (isMelee && compatIds.has('multistrike')) gid = 'multistrike';
+        else if (compatIds.has('faster_attacks')) gid = 'faster_attacks';
+        else if (compatIds.has('faster_casting')) gid = 'faster_casting';
+      }
       if (typeof gid === 'string' && gid && SUPPORT_GEMS[gid] && compatIds.has(gid) && !seen.has(gid)) {
         seen.add(gid);
         cleaned.push(gid);

@@ -58,6 +58,8 @@ export function enterHideout() {
   runtime.activeShrines = {};
   runtime.strongboxes = [];
   runtime.pendingEchoCasts = [];
+  runtime.pendingBarrageShots = [];
+  runtime.phantasms = [];
   runtime.hoveredStrongboxId = null;
 
   for (let y=2; y<HIDEOUT_TILES-2; y++)
@@ -187,6 +189,8 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
   runtime.activeShrines = {};
   runtime.strongboxes = [];
   runtime.pendingEchoCasts = [];
+  runtime.pendingBarrageShots = [];
+  runtime.phantasms = [];
   runtime.hoveredStrongboxId = null;
 
   const rooms = [];

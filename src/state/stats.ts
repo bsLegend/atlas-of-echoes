@@ -10,7 +10,7 @@ import { AURAS, SKILLS } from '../data/skills';
 
 import { ELEM_LIST } from '../data/statsMeta';
 
-import { SUPPORT_GEMS, getCompatibleSupports } from '../data/supports';
+import { SUPPORT_GEMS, getCompatibleSupports, getSupportDefs } from '../data/supports';
 
 import { EQUIP_SLOTS, createEmptyEternityBuffs, getMagebloodSummary } from '../data/uniques';
 
@@ -341,6 +341,24 @@ export function getPlayerStats(): Record<string, any> {
   if ((runtime.player.phaseDashT || 0) > 0) speed += Math.round(speed * 0.25);
   const momentumStacks = ((runtime.player.momentumTimer || 0) > 0 && (runtime.player.momentumStacks || 0) > 0) ? runtime.player.momentumStacks : 0;
   if (momentumStacks > 0) speed += Math.round(speed * momentumStacks * 0.06);
+  const rage = Math.max(0, Math.min(50, Math.floor(runtime.player.rage || 0)));
+  if (rage > 0) atkSpd += Math.round(rage * 0.5);
+  const elusiveEffect = (runtime.player.elusiveT || 0) > 0 ? Math.max(0, Math.min(100, runtime.player.elusiveEffect || 0)) : 0;
+  if (elusiveEffect > 0) {
+    const elFrac = elusiveEffect / 100;
+    dodge += Math.round(30 * elFrac);
+    speed += Math.round((cls.speed || 240) * 0.20 * elFrac);
+  }
+  const arcaneSurgeBuffActive = (runtime.player.arcaneSurgeBuffT || 0) > 0;
+  if (arcaneSurgeBuffActive) moreSpellDmg += 20;
+  const arcaneSurgeCastSpd = arcaneSurgeBuffActive ? 15 : 0;
+  const arcaneSurgeManaRegen = arcaneSurgeBuffActive ? 40 : 0;
+  const infusionActive = (runtime.player.infusionT || 0) > 0;
+  if (infusionActive) { physDr += 10; elemDr += 10; }
+  const fortifyStacks = (runtime.player.fortifyT || 0) > 0 ? Math.min(20, Math.max(0, Math.floor(runtime.player.fortifyStacks || 0))) : 0;
+  const combatRushActive = (runtime.player.combatRushT || 0) > 0;
+  if (combatRushActive) speed += Math.round((cls.speed || 240) * 0.10);
+  const lifetapActive = (runtime.player.lifetapT || 0) > 0;
   if (runtime.player.soulCharges > 0) dmgPct += runtime.player.soulCharges * 10;
   if (runtime.player.soulHarvStacks > 0) { dmgPct += runtime.player.soulHarvStacks * 5; atkSpd += runtime.player.soulHarvStacks * 3; }
   if (runtime.player.consecratedActive) dmgPct += 20;
@@ -458,6 +476,7 @@ export function getPlayerStats(): Record<string, any> {
     seqCull12, seqMeleeAoeDmg, seqSpellLvl, seqAttackLvl, seqProjLongRange, seqProjPierce, seqProjSpd, seqSniperFocus,
     seqEsRegenPct: seqLifeEsRegen, seqRecoupPct, seqFortress, seqFreezeImmune,
     dmg:finalDmg, rawFlatDmg:dmg, eoActive, momentumStacks, dmgByElem, dmgPct, physDmgPct, fireDmgPct, coldDmgPct, lightDmgPct, chaosDmgPct,
+    rage, elusiveEffect, arcaneSurgeCastSpd, arcaneSurgeManaRegen, infusionActive, fortifyStacks, combatRushActive, lifetapActive,
     conv: {
       physToFire: convPhysToFire, physToCold: convPhysToCold, physToLight: convPhysToLight,
       lightToCold: convLightToCold, lightToFire: convLightToFire, coldToFire: convColdToFire, elemToChaos: convElemToChaos
@@ -485,27 +504,71 @@ export function computeSkillCastParams(skillId, st, rawSupps: string[] = [], skL
   if (!sk) return null;
   const compatIds = new Set(getCompatibleSupports(sk).map(g => g.id));
   const supps = (rawSupps || []).filter(gid => gid && compatIds.has(gid));
+  const defs = getSupportDefs(supps);
   const isSpell = !!(sk.kind === 'spell' || sk.isSpell || sk.tags?.includes('Spell'));
   const isAttack = !!(sk.kind === 'attack' || sk.tags?.includes('Attack'));
   const isMovement = !!sk.tags?.includes('Movement');
-  const bonusSpdPct = (supps.includes('faster_casting') && isSpell ? 35 : 0)
-    + (supps.includes('faster_attacks') && isAttack ? 35 : 0)
-    + (supps.includes('momentum') ? 20 : 0);
-  const effSpdMult = Math.max(0.25, 1 + ((st.atkSpd || 0) + bonusSpdPct) / 100);
-  const durMult = Math.max(0.2, (1 + (st.skillDurationPct || 0) / 100) * (supps.includes('less_duration') ? 0.65 : 1) * (supps.includes('more_duration') ? 1.45 : 1));
-  const aoeMult = Math.max(0.45, 1 + (st.aoe || 0) / 100 + (supps.includes('aoe') ? 0.35 : 0) - (supps.includes('conc') ? 0.28 : 0));
-  const manaCost = Math.max(0, Math.round((sk.mana + (st.manaCost || 0)) * (st.keystones?.has('twin_cast') ? 1.15 : 1) * (supps.includes('inspiration') ? 0.70 : 1)));
+
+  let bonusSpdPct = (isSpell && st.arcaneSurgeCastSpd ? st.arcaneSurgeCastSpd : 0)
+    + (isMovement && st.combatRushActive ? 20 : 0);
+  let moreSpdMult = 1;
+  let suppDurMult = 1;
+  let aoeAddPct = 0;
+  let aoeMoreMult = 1;
+  let manaCostMult = 1;
+  let costsLife = false;
+  let cdMult = 1;
+  let extraCdrPct = 0;
+  let extraCharges = 0;
+  let repeatCount = 0;
+  let repeatDamageScale: number[] = [];
+
+  for (const g of defs) {
+    if (isAttack && g.atkSpdPct) bonusSpdPct += g.atkSpdPct;
+    if (isSpell && g.castSpdPct) bonusSpdPct += g.castSpdPct;
+    if (g.atkCastSpdPct) bonusSpdPct += g.atkCastSpdPct;
+    if (isAttack && g.moreAttackSpeed) moreSpdMult *= g.moreAttackSpeed;
+    if (isSpell && g.moreCastSpeed) moreSpdMult *= g.moreCastSpeed;
+    if (g.durMult) suppDurMult *= g.durMult;
+    if (g.aoePct) aoeAddPct += g.aoePct;
+    if (g.moreAoe) aoeMoreMult *= g.moreAoe;
+    if (g.manaCostMult) manaCostMult *= g.manaCostMult;
+    if (g.costsLife) costsLife = true;
+    if (g.cdMult) cdMult *= g.cdMult;
+    if (g.cooldownRecovery) extraCdrPct += g.cooldownRecovery;
+    if (g.extraCharges) extraCharges += g.extraCharges;
+    if (g.repeatCount && g.repeatCount > 0) {
+      repeatCount += g.repeatCount;
+      if (Array.isArray(g.repeatDamageScale) && !repeatDamageScale.length) {
+        repeatDamageScale = g.repeatDamageScale;
+      }
+    }
+  }
+
+  const effSpdMult = Math.max(0.25, (1 + ((st.atkSpd || 0) + bonusSpdPct) / 100) * moreSpdMult);
+  const durMult = Math.max(0.2, (1 + (st.skillDurationPct || 0) / 100) * suppDurMult);
+  const aoeMult = Math.max(0.45, (1 + (st.aoe || 0) / 100 + aoeAddPct / 100) * aoeMoreMult);
+  const manaCost = Math.max(0, Math.round((sk.mana + (st.manaCost || 0)) * (st.keystones?.has('twin_cast') ? 1.15 : 1) * manaCostMult));
+  const totalCdrMult = Math.max(0.25, (st.cdrMult || 1) + extraCdrPct / 100 + (isMovement && st.combatRushActive ? 0.20 : 0));
+
+  let stepCd: number;
   let effectiveCd: number;
   if (sk.type.startsWith('dash_')) {
     const cdFactor = 1 + (skLvl - 1) * 0.09;
     const spdRecovery = 1 + bonusSpdPct / 140;
-    effectiveCd = Math.max(0.25, ((sk.cd / cdFactor) / (Math.max(0.25, st.cdrMult || 1) * spdRecovery)) * (supps.includes('less_duration') ? 0.80 : 1));
+    effectiveCd = Math.max(0.25, ((sk.cd / cdFactor) / (totalCdrMult * spdRecovery)) * cdMult);
+    stepCd = effectiveCd;
   } else if (sk.type === 'pride') {
-    effectiveCd = Math.max(1.0, (sk.cd / Math.max(0.25, st.cdrMult || 1)) * (supps.includes('less_duration') ? 0.80 : 1));
+    effectiveCd = Math.max(1.0, (sk.cd / totalCdrMult) * cdMult);
+    stepCd = effectiveCd;
   } else {
-    effectiveCd = Math.max(0.05, (sk.cd / effSpdMult) * (supps.includes('echo') ? 0.75 : 1) * (supps.includes('less_duration') ? 0.80 : 1));
+    stepCd = Math.max(0.05, (sk.cd / effSpdMult) * cdMult / (1 + extraCdrPct / 100));
+    effectiveCd = stepCd * (1 + repeatCount);
   }
-  return { supps, isSpell, isAttack, isMovement, effSpdMult, durMult, aoeMult, manaCost, effectiveCd };
+  return {
+    supps, isSpell, isAttack, isMovement, effSpdMult, moreSpdMult, durMult, aoeMult,
+    manaCost, costsLife, effectiveCd, stepCd, maxCharges: 1 + extraCharges, repeatCount, repeatDamageScale
+  };
 }
 
 export function computeSkillDamageBreakdown(skillId, st, rawSupps = [], skLvl = 1, opts: Record<string, any> = {}) {
@@ -513,23 +576,26 @@ export function computeSkillDamageBreakdown(skillId, st, rawSupps = [], skLvl = 
   if (!sk) return null;
   const compatIds = new Set(getCompatibleSupports(sk).map(g => g.id));
   const supps = (rawSupps || []).filter(gid => gid && compatIds.has(gid));
+  const defs = getSupportDefs(supps);
+  const isSpell = !!(sk.kind === 'spell' || sk.isSpell || sk.tags?.includes('Spell'));
+  const isAttack = !!(sk.kind === 'attack' || sk.tags?.includes('Attack'));
   const lvlMult = 1 + (skLvl - 1) * 0.14;
   const baseFlat = (st.rawFlatDmg || 10) * sk.dmg * lvlMult;
   const flat = { phys: 0, fire: 0, cold: 0, light: 0, chaos: 0 };
   flat[sk.elem] = baseFlat;
 
-  for (const gid of supps) {
-    const g = SUPPORT_GEMS[gid];
-    if (g && g.flatElem) {
+  for (const g of defs) {
+    if (g.flatElem) {
       flat[g.flatElem] += (g.flatBase + (skLvl - 1) * g.flatPerLvl) * sk.dmg;
     }
   }
 
   const preExtra = flat.phys + flat.fire + flat.cold + flat.light + flat.chaos;
-  if (supps.includes('fire'))   flat.fire  += preExtra * 0.28;
-  if (supps.includes('cold'))   flat.cold  += preExtra * 0.28;
-  if (supps.includes('light'))  flat.light += preExtra * 0.28;
-  if (supps.includes('poison')) flat.chaos += preExtra * 0.26;
+  for (const g of defs) {
+    if (g.extraElem) {
+      flat[g.extraElem.elem] += preExtra * (g.extraElem.pct / 100);
+    }
+  }
   if ((st.physAsExtraFire || 0) > 0 && flat.phys > 0) {
     flat.fire += flat.phys * (st.physAsExtraFire / 100);
   }
@@ -586,10 +652,8 @@ export function computeSkillDamageBreakdown(skillId, st, rawSupps = [], skLvl = 
   }
 
   let brutalityBlocked = false;
-  let brutalityBonus = false;
-  if (supps.includes('brutality')) {
+  if (defs.some(g => g.onlyPhys)) {
     brutalityBlocked = (flat.phys <= 0);
-    brutalityBonus = (flat.phys > 0);
     flat.fire = flat.cold = flat.light = flat.chaos = 0;
   }
 
@@ -597,36 +661,59 @@ export function computeSkillDamageBreakdown(skillId, st, rawSupps = [], skLvl = 
   if (st.effFrenzy > 0) globalMoreMult *= (1 + st.effFrenzy * 0.04);
   if (st.keystones && st.keystones.has('glass_cannon')) globalMoreMult *= 1.38;
   if (st.keystones && st.keystones.has('trinity') && typeof runtime !== 'undefined' && runtime.player?.trinityTimer > 0) globalMoreMult *= 1.32;
-  if (sk.kind === 'spell' && st.keystones && st.keystones.has('pain_attunement') && typeof runtime !== 'undefined' && runtime.player && runtime.player.hp < runtime.player.maxHp * (st.masteryFlags?.has('life_low55') ? 0.55 : 0.35)) globalMoreMult *= 1.4;
-  if ((sk.kind === 'spell' || sk.isSpell || sk.tags?.includes('Spell')) && (st.moreSpellDmg || 0) > 0) {
+  if (isSpell && st.keystones && st.keystones.has('pain_attunement') && typeof runtime !== 'undefined' && runtime.player && runtime.player.hp < runtime.player.maxHp * (st.masteryFlags?.has('life_low55') ? 0.55 : 0.35)) globalMoreMult *= 1.4;
+  if (isSpell && (st.moreSpellDmg || 0) > 0) {
     globalMoreMult *= (1 + st.moreSpellDmg / 100);
   }
   if ((st.shrineMoreDmg || 0) > 0) {
     globalMoreMult *= (1 + st.shrineMoreDmg);
   }
-  if (supps.includes('echo')) globalMoreMult *= 1.18;
-  if (supps.includes('gmp')) globalMoreMult *= 0.90;
-  if (supps.includes('aoe')) globalMoreMult *= 1.15;
-  if (supps.includes('pierce')) globalMoreMult *= 1.16;
-  if (supps.includes('conc')) globalMoreMult *= 1.42;
-  if (supps.includes('inspiration')) globalMoreMult *= 1.16;
-  if (supps.includes('wind_burst')) globalMoreMult *= 1.12;
-  if (supps.includes('less_duration')) globalMoreMult *= 1.25;
+  for (const g of defs) {
+    if (g.moreDmg) globalMoreMult *= g.moreDmg;
+    if (g.moreSpellDmg && isSpell) globalMoreMult *= g.moreSpellDmg;
+  }
+  if (st.lifetapActive || (opts.forTooltip && supps.includes('lifetap'))) globalMoreMult *= 1.20;
+  if (st.infusionActive || (opts.forTooltip && supps.includes('infused_channelling'))) globalMoreMult *= 1.10;
+  const effRage = isAttack ? ((st.rage || 0) > 0 ? st.rage : (opts.forTooltip && supps.includes('rage') ? 25 : 0)) : 0;
+  if (effRage > 0) globalMoreMult *= (1 + effRage * 0.01);
+  if (opts.forTooltip && isSpell && supps.includes('arcane_surge') && !(typeof runtime !== 'undefined' && (runtime.player?.arcaneSurgeBuffT || 0) > 0)) {
+    globalMoreMult *= 1.20;
+  }
+
   const liveMom = (typeof runtime !== 'undefined' && (runtime.player?.momentumTimer || 0) > 0) ? (runtime.player?.momentumStacks || 0) : 0;
   const effMomStacks = (opts.forTooltip && supps.includes('momentum') && liveMom === 0) ? 3 : liveMom;
   if (effMomStacks > 0) globalMoreMult *= (1 + effMomStacks * 0.05);
+
+  const elemMoreMult = { phys: 1, fire: 1, cold: 1, light: 1, chaos: 1 };
+  for (const g of defs) {
+    if (g.elemMore) {
+      if (g.onlyPhys && brutalityBlocked) continue;
+      elemMoreMult[g.elemMore.elem] *= g.elemMore.mult;
+    }
+    if (g.elemMoreMap) {
+      for (const [ek, mult] of Object.entries(g.elemMoreMap)) {
+        if (mult) elemMoreMult[ek] *= mult;
+      }
+    }
+  }
+
   if (opts.forTooltip) {
-    if (supps.includes('execute')) globalMoreMult *= 1.27;
+    for (const g of defs) {
+      if (g.executeMoreDmg) globalMoreMult *= 1 + (g.executeMoreDmg - 1) * 0.5;
+      if (g.moreDmgVsChilled) {
+        const hasCold = sk.elem === 'cold' || flat.cold > 0 || supps.includes('cold') || supps.includes('flat_cold');
+        globalMoreMult *= hasCold ? g.moreDmgVsChilled : (1 + (g.moreDmgVsChilled - 1) * 0.5);
+      }
+      if (g.distanceScaling) {
+        const avgDistMult = (g.distanceScaling.closeMult + g.distanceScaling.farMult) * 0.5 + (g.distanceScaling.farMult < 1 ? 0.15 : 0.10);
+        globalMoreMult *= avgDistMult;
+      }
+      if (g.combustionFireResPen && (flat.fire > 0 || sk.elem === 'fire')) elemMoreMult.fire *= (1 + g.combustionFireResPen / 100);
+      if (g.maimChance && flat.phys > 0) elemMoreMult.phys *= 1.15;
+    }
     if (st.uniques && st.uniques.has('doomfletch')) globalMoreMult *= 1.45;
     if (st.uniques && st.uniques.has('voidforge')) globalMoreMult *= 1.55;
     if (st.uniques && st.uniques.has('omni')) globalMoreMult *= 1.22;
-  }
-
-  const elemMoreMult = { phys: 1, fire: 1, cold: 1, light: 1, chaos: 1 };
-  if (brutalityBonus) elemMoreMult.phys *= 1.45;
-  for (const gid of supps) {
-    const g = SUPPORT_GEMS[gid];
-    if (g && g.elemMore) elemMoreMult[g.elemMore.elem] *= g.elemMore.mult;
   }
   if (st.eoActive) {
     elemMoreMult.fire  *= 1.35;
@@ -712,6 +799,9 @@ export function resetPlayerTempBuffs() {
   p.cocCds = {};
   runtime.skillCds = {};
   runtime.skillCdMax = {};
+  runtime.skillCharges = {};
+  runtime.skillChargeMax = {};
+  runtime.skillChargeUseLock = {};
   runtime.movementGlobalCooldown = 0;
   runtime.movementGlobalCooldownMax = 0;
   runtime.winterOrbStages = 0;
@@ -727,6 +817,29 @@ export function resetPlayerTempBuffs() {
   runtime._ashProcCd = 0;
   runtime.activeShrines = {};
   runtime.pendingEchoCasts = [];
+  runtime.pendingBarrageShots = [];
+  runtime.phantasms = [];
   p.freezeT = 0;
   p.arcaneSurgeT = 0;
+  p.fortifyStacks = 0;
+  p.fortifyT = 0;
+  p.rage = 0;
+  p.rageGenCd = 0;
+  p.rageDecayDelay = 0;
+  p.elusiveEffect = 0;
+  p.elusiveT = 0;
+  p.lifetapT = 0;
+  p.arcaneSurgeBuffT = 0;
+  p.infusionT = 0;
+  p.channelTime = 0;
+  p.channelDecayT = 0;
+  p.combatRushT = 0;
+  p.fistOfWarCd = 0;
+  p.shockwaveCharges = 3;
+  p.shockwaveCd = 0;
+  p.shockwaveIcd = 0;
+  p.prismaticBurstCd = 0;
+  p.phantasmSummonCd = 0;
+  p.prolifFxCd = 0;
+  p.ruthlessCounts = {};
 }

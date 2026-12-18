@@ -56,6 +56,7 @@ import {
   cancelVaalConfirm,
   cancelVolatileConfirm,
   closeCraftBench,
+  openModifierIndex,
   confirmVaalCraft,
   confirmVolatileCraft,
   craftItem,
@@ -156,6 +157,10 @@ export function initDelegation(): void {
 
   document.addEventListener('click', (e) => {
     const target = e.target instanceof Element ? e.target : null;
+    if (target instanceof HTMLDialogElement && target.id === 'modifierIndex') {
+      target.close();
+      return;
+    }
     if (isGemSelectMenuOpen() && !target?.closest('#gemSelectMenu') && !target?.closest('[data-action="toggle-gem-menu"]')) {
       closeGemSelectMenu();
     }
@@ -272,6 +277,7 @@ export function initDelegation(): void {
       case 'refund-mastery':
         refundMasteryNode(Number(el.dataset.node));
         break;
+      case 'modifier-index': openModifierIndex(); break;
       case 'close-craft-bench': closeCraftBench(); break;
       case 'select-craft-item': {
         const loc = el.dataset.loc || '';

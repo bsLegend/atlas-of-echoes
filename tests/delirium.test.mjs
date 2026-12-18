@@ -125,6 +125,23 @@ test('five locked orbs, mitigation, immediate payout and boss Orb drops',()=>{
   assert.ok(runtime.groundLoot.some(l=>l.curId?.startsWith('delirium_orb')));
 });
 
+test('ordinary Delirium enemies drop splinters less often than before', t=>{
+  const save=map(16);
+  save.currencies.delirium_orb_currency=1;
+  craftMap('delirium_orb_currency');
+  generateEndgameMap(BIOMES[1],16,[],save.craftedMap);
+  const d=runtime.leagues.delirium;
+  const enemy={x:d.x,y:d.y,rarity:'normal',isDelirium:true};
+  let roll=0.03;
+  t.mock.method(Math,'random',()=>roll);
+  const count=()=>runtime.groundLoot.filter(l=>l.curId==='simulacrum_splinter').length;
+  onDeliriumEnemyKilled(enemy);
+  assert.equal(count(),0);
+  roll=0.02;
+  onDeliriumEnemyKilled(enemy);
+  assert.equal(count(),1);
+});
+
 test('Simulacrum charges once, preserves waves on death and restores the parent',()=>{
   const save=map(12);
   save.currencies.simulacrum_splinter=100;
@@ -185,7 +202,7 @@ test('Endless fog stays active, allows Orb drops and respects pet duplication',a
   d.dropMult=3;
   d.lb.deliriumOrbChance=100;
   onDeliriumEnemyKilled(boss);
-  assert.ok(runtime.groundLoot.some(l=>l.curId==='simulacrum_splinter' && l.amt===36));
+  assert.ok(runtime.groundLoot.some(l=>l.curId==='simulacrum_splinter' && l.amt===12));
   endDelirium();
   assert.ok(runtime.groundLoot.some(l=>l.curId?.startsWith('delirium_orb')));
 });

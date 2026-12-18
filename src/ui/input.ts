@@ -231,6 +231,7 @@ export function initInput() {
     binding.textContent = 'Rebind ' + skillKeyLabel(state.skillKeys[runtime.inspectSkillSlot || 0]);
   });
   window.addEventListener('keydown', e => {
+    if ((document.getElementById('modifierIndex') as HTMLDialogElement)?.open) return;
     if (runtime.modalOpen === 'skills' && document.activeElement === binding && e.code !== 'Tab') {
       e.preventDefault();
       if (e.code === 'Escape') binding.blur();

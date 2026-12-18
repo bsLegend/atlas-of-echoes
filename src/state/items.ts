@@ -163,12 +163,16 @@ export function computeBaseStatSpec(slot, rarity, ilvl) {
   return { stat:'hp', min:Math.max(8, Math.round(14*sc*mult)), max:Math.max(16, Math.round(32*sc*mult)) };
 }
 
-export function rollAffixForSlot(slot, ilvl, excludeStats = [], lootTier = 1, classId = null) {
-  const sc = 1 + Math.max(0, ilvl - 1) * 0.14;
+export function getAffixPool(slot: string, excludeStats: string[] = []) {
   const lookupSlot = slot === 'ring' ? 'ring1' : slot;
   let pool = ITEM_AFFIX_POOL.filter(a => !excludeStats.includes(a.stat) && a.slots.includes(lookupSlot));
   if (!pool.length) pool = ITEM_AFFIX_POOL.filter(a => !excludeStats.includes(a.stat));
   if (!pool.length) pool = ITEM_AFFIX_POOL;
+  return pool;
+}
+
+export function rollAffixForSlot(slot, ilvl, excludeStats = [], lootTier = 1, classId = null) {
+  const pool = getAffixPool(slot, excludeStats);
   const clsPref = CLASS_SMART_STATS[classId || (typeof state !== 'undefined' && state ? state.classId : null)] || [];
   let tpl = pool[Math.floor(Math.random() * pool.length)];
   if ((lootTier || 1) >= 2 && clsPref.length && pool.length > 1) {
@@ -180,6 +184,13 @@ export function rollAffixForSlot(slot, ilvl, excludeStats = [], lootTier = 1, cl
       if (r <= 0) { tpl = pool[i]; break; }
     }
   }
+  const { min, max } = getAffixRange(tpl, ilvl);
+  const val = rollLuckyRange(min, max, lootTier);
+  return { stat: tpl.stat, min, max, val };
+}
+
+export function getAffixRange(tpl: typeof ITEM_AFFIX_POOL[number], ilvl: number) {
+  const sc = 1 + Math.max(0, ilvl - 1) * 0.14;
   const mult = tpl.scaleIlvl ? sc : (1 + Math.min(0.65, Math.max(0, ilvl - 1) * 0.025));
   let min = Math.max(1, Math.round(tpl.min * mult));
   let max = Math.max(min + 1, Math.round(tpl.max * mult));
@@ -187,13 +198,16 @@ export function rollAffixForSlot(slot, ilvl, excludeStats = [], lootTier = 1, cl
     max = Math.min(tpl.maxCap, max);
     min = Math.min(max - 1, min);
   }
-  const val = rollLuckyRange(min, max, lootTier);
-  return { stat: tpl.stat, min, max, val };
+  return { stat: tpl.stat, min, max };
+}
+
+export function getVaalPool(slot: string) {
+  const lookupSlot = slot === 'ring' ? 'ring1' : slot;
+  return VAAL_IMPLICIT_POOL[lookupSlot] || VAAL_IMPLICIT_POOL.weapon;
 }
 
 export function rollVaalImplicit(slot) {
-  const lookupSlot = slot === 'ring' ? 'ring1' : slot;
-  const pool = VAAL_IMPLICIT_POOL[lookupSlot] || VAAL_IMPLICIT_POOL.weapon;
+  const pool = getVaalPool(slot);
   const totalW = pool.reduce((s, e) => s + e.weight, 0);
   let r = Math.random() * totalW, tpl = pool[pool.length - 1];
   for (let i = 0; i < pool.length; i++) {

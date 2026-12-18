@@ -267,6 +267,18 @@
       <div id="supportPickerList" class="grid grid-cols-1 sm:grid-cols-2 gap-2 overflow-y-auto pr-1 flex-1 min-h-0 content-start auto-rows-max"></div>
     </div>
   </div>
+  <dialog id="modifierIndex" aria-labelledby="modifierIndexTitle" class="m-auto bg-transparent p-0">
+    <div id="modifierIndexPanel" class="arpg-panel outlaw-seq-index-panel rounded-xl flex flex-col p-4 shadow-2xl">
+      <div class="flex items-center justify-between gap-2 pb-2.5 mb-3 border-b border-amber-500/25 shrink-0">
+        <div>
+          <h3 id="modifierIndexTitle" class="font-arpg text-base font-bold text-amber-300">📖 Modifier Index</h3>
+          <p id="modifierIndexItem" class="text-xs text-slate-300"></p>
+        </div>
+        <form method="dialog"><button class="arpg-btn rounded px-3 py-1 text-xs text-slate-200">✕ Close</button></form>
+      </div>
+      <div id="modifierIndexList" class="overflow-y-auto pr-1 space-y-3 flex-1 min-h-0"></div>
+    </div>
+  </dialog>
   <div id="outlawSequenceIndexOverlay" class="hidden fixed inset-0 z-[47] bg-black/80 flex items-center justify-center p-4">
     <div id="outlawSequenceIndexPanel" class="arpg-panel outlaw-seq-index-panel rounded-xl flex flex-col p-4 border-amber-400/60 shadow-2xl">
       <div class="flex items-center justify-between gap-2 pb-2.5 mb-3 border-b border-amber-500/25 shrink-0">
@@ -649,7 +661,7 @@
     </div>
 
     <!-- REALM ALTAR — SUMMONABLE BOSS DOMAINS MODAL -->
-    <div id="modal-realms" class="modal-box hidden arpg-panel rounded-xl max-w-4xl w-full p-5 max-h-[90vh] overflow-y-auto border-purple-500/45">
+    <div id="modal-realms" class="modal-box hidden arpg-panel rounded-xl max-w-6xl w-full p-5 max-h-[90vh] overflow-y-auto border-purple-500/45">
       <div class="flex justify-between items-center mb-3 flex-wrap gap-2">
         <div>
           <h2 class="font-arpg text-xl font-bold text-purple-300">REALM ALTAR [O]</h2>
@@ -658,8 +670,7 @@
         <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs">✕ [ESC]</button>
       </div>
       <div id="realmsTierBanner" class="mb-3"></div>
-      <button id="simulacrumEntry" data-action="enter-simulacrum" class="arpg-btn text-xs w-full py-2 mb-3"></button>
-      <div id="realmsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      <div id="realmsGrid" class="grid grid-cols-1 lg:grid-cols-3 gap-4"></div>
     </div>
 
     <!-- PACTSPIRIT GACHA & DROP PETS MODAL -->

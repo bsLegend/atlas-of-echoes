@@ -10,7 +10,7 @@ import { cloneDroppedItem } from '../../engine/loot';
 
 import { audio } from '../../render/audio';
 
-import { LOOT_TIERS, computeBaseStatSpec, getDisplaySlotName, getItemIconHtml, isItemFractured, normalizeItem, rebuildItemStats, rollAffixForSlot, rollVaalImplicit } from '../../state/items';
+import { LOOT_TIERS, computeBaseStatSpec, getAffixPool, getAffixRange, getVaalPool, getDisplaySlotName, getItemIconHtml, isItemFractured, normalizeItem, rebuildItemStats, rollAffixForSlot, rollVaalImplicit } from '../../state/items';
 
 import { saveGame } from '../../state/save';
 
@@ -583,13 +583,17 @@ export function confirmVolatileCraft() {
   return craftItem('volatile_vaal');
 }
 
+function ancientMinimum({ min, max }: { min: number; max: number }) {
+  return Math.min(max, Math.ceil((min + max) * 0.52));
+}
+
 export function rollDesecratedChoices(it, isAncient = false) {
   const existingStats = new Set([it.baseStat?.stat, ...(it.mods || []).map(m => m.stat)]);
   let pool = DESECRATED_MOD_POOL.filter(m => !existingStats.has(m.stat));
   if (pool.length < 3) pool = [...DESECRATED_MOD_POOL];
   const picked = [...pool].sort(() => Math.random() - 0.5).slice(0, 3);
   return picked.map(tpl => {
-    const min = isAncient ? Math.min(tpl.max, Math.ceil((tpl.min + tpl.max) * 0.52)) : tpl.min;
+    const min = isAncient ? ancientMinimum(tpl) : tpl.min;
     const max = tpl.max;
     const val = min + Math.floor(Math.random() * (max - min + 1));
     return { stat: tpl.stat, min, max, val, desecrated: true, title: tpl.label };
@@ -659,6 +663,54 @@ export function revealDesecratedMod(choiceIdx = 0) {
   showLootBanner(`✨ WELL OF SOULS: Revealed +${committed.val} ${STAT_META[committed.stat]?.short || committed.stat}!`, 'text-emerald-300');
   updateHUD(); renderInvModal(); saveGame();
   return true;
+}
+
+type ModifierRange = { stat: string; min: number; max: number; note?: string };
+
+function modifierSection(title: string, color: string, rows: ModifierRange[]) {
+  if (!rows.length) return '';
+  return `<section class="bg-black/50 border border-slate-800 rounded-lg p-2.5">
+    <h4 class="text-xs font-bold uppercase tracking-wider mb-2 ${color}">${title}</h4>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+      ${rows.map(({ stat, min, max, note }) => {
+        const meta = STAT_META[stat];
+        const range = min === max ? min : min + '–' + max;
+        return `<div class="px-2 py-1.5 rounded bg-black/65 border border-slate-800/90 flex items-center justify-between gap-2 text-[11px]">
+          <span class="text-slate-200"><b class="${color}">+${range}${meta?.unit || ''}</b> ${meta?.label || stat}</span>
+          ${note ? `<span class="font-mono text-[10px] text-slate-400 shrink-0">${note}</span>` : ''}
+        </div>`;
+      }).join('')}
+    </div>
+  </section>`;
+}
+
+export function openModifierIndex() {
+  const it = getCraftTargetItem();
+  if (!runtime.craftOpen || it?.rarity !== 'rare') return;
+  const dialog = document.getElementById('modifierIndex') as HTMLDialogElement;
+  const list = document.getElementById('modifierIndexList');
+  const ilvl = it.ilvl || Math.max(1, state.level || 1);
+  document.getElementById('modifierIndexItem').textContent =
+    `${it.name} · ${getDisplaySlotName(it.slot)} · iLvl ${ilvl}${it.corrupted || it.mirrored ? ' · Crafting locked' : ''}`;
+
+  const mods = it.mods || [];
+  const locked = mods.filter(m => m.fractured);
+  const excluded = [it.baseStat?.stat, ...locked.map(m => m.stat)].filter(Boolean);
+  const affixes = getAffixPool(it.slot, excluded).map(tpl => ({
+    ...getAffixRange(tpl, ilvl),
+    note: mods.some(m => m.stat === tpl.stat) ? 'On item' : ''
+  }));
+  const bones = DESECRATED_MOD_POOL.filter(m => !excluded.includes(m.stat));
+  list.innerHTML = [
+    modifierSection('Base stat · Divine Orb', 'text-slate-300', it.baseStat ? [{ stat: it.baseStat.stat, min: it.baseStat.min, max: it.baseStat.max }] : []),
+    modifierSection('Fractured · Locked', 'text-amber-300', locked.map(m => ({ stat: m.stat, min: m.val, max: m.val }))),
+    modifierSection('Rare affixes · Chaos rerolls, Exalted adds a missing stat', 'text-cyan-300', affixes),
+    modifierSection('Desecrated · Preserved Bone', 'text-emerald-300', bones),
+    modifierSection('Desecrated · Ancient Bone', 'text-teal-300', bones.map(m => ({ ...m, min: ancientMinimum(m) }))),
+    modifierSection('Corruption implicits · Vaal Orb', 'text-rose-300', getVaalPool(it.slot))
+  ].join('');
+  dialog.showModal();
+  list.scrollTop = 0;
 }
 
 export function renderCraftBench() {
@@ -873,7 +925,7 @@ export function renderCraftBench() {
     : '';
   box.innerHTML = `
     <div class="flex items-center justify-between text-[10.5px] font-mono text-slate-300 uppercase">
-      <span>Rarity &amp; Affixes</span>
+      ${it.rarity === 'rare' ? '<button type="button" data-action="modifier-index" aria-haspopup="dialog" class="arpg-btn rounded px-2 py-1 text-xs text-amber-200">📖 Modifier Index</button>' : '<span>Rarity &amp; Affixes</span>'}
       <span>${it.rarity}${craftTierTag} • ${it.rarity==='unique'?'Unique':modCount+'/6 Mods'}</span>
     </div>
     <div class="flex items-center gap-2.5 bg-black/55 p-2.5 rounded-lg border border-slate-700/80">

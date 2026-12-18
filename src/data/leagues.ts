@@ -105,6 +105,18 @@ export const EXPEDITION_CHEST_TIERS = {
 export const MAX_BREACH_RADIUS = 1050;
 export const MAX_CONCURRENT_BREACH_MOBS = 100;
 
+export const SIMULACRUM = {
+  id: 'simulacrum',
+  name: 'Simulacrum',
+  shortName: 'Delirium',
+  currencyId: 'simulacrum_splinter',
+  cost: 100,
+  icon: '💨',
+  color: '#cbd5e1',
+  desc: 'Survive 15 waves of escalating Delirium with six lives. Face Omniphobia and Kosis together in the final wave.',
+  dropSummary: 'Currency after every wave • Guaranteed Delirium Orb every fifth wave'
+} as const;
+
 export const BOSS_REALMS = {
   breach: {
     id: 'breach',

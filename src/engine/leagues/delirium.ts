@@ -1,6 +1,6 @@
 import { BIOMES } from '../../data/biomes';
 import { TILE_SIZE } from '../../data/constants';
-import { DELIRIUM_MONSTER_MODS, DELIRIUM_ORBS, DELIRIUM_REWARD_TYPES, SIMULACRUM_WAVE_MODS } from '../../data/leagues';
+import { DELIRIUM_MONSTER_MODS, DELIRIUM_ORBS, DELIRIUM_REWARD_TYPES, SIMULACRUM, SIMULACRUM_WAVE_MODS } from '../../data/leagues';
 import { computeMapTotals } from '../../data/mapMods';
 import { audio } from '../../render/audio';
 import { Engine3D } from '../../render/engine3d';
@@ -97,11 +97,13 @@ function currency(at:Point, curId:string, amount=1) {
   runtime.groundLoot.push({kind:'currency',curId,amt:amount*fog().dropMult,...scatter(at)});
 }
 
+const SPLINTER_RATE = 1 / 3;
+
 function splinters(at:Point, base:number, boss=false) {
   const {lb,mode}=fog();
   if (mode==='arena') return;
   const amount=base*(1+lb.deliriumSplinterMult)*(boss?1+lb.deliriumBossSplinters:1)*(mode==='map'?1.5:1);
-  currency(at,'simulacrum_splinter',Math.round(amount));
+  currency(at,'simulacrum_splinter',Math.max(1,Math.round(amount)));
 }
 
 function orb(at:Point, chance:number) {
@@ -151,7 +153,7 @@ export function endDelirium() {
   d.state='done';
   if (d.kills) {
     for (const t of d.tiles) for (let i=0;i<t.tier;i++) payout(runtime.player,t);
-    splinters(runtime.player,1+d.tiles[0].tier/2);
+    splinters(runtime.player,(1+d.tiles[0].tier/2)*SPLINTER_RATE);
     orb(runtime.player,Math.min(0.55,d.tiles[0].tier*0.07));
   }
   for (const e of runtime.enemies) if (e.isDelirium) e.dead=true;
@@ -165,11 +167,11 @@ export function onDeliriumEnemyKilled(e) {
   d.kills++;
   if (e.deliriumMod==='Vengeful Blast') blast(e,e,72,0.95,'chaos',0.85);
   if (e.deliriumBoss) {
-    splinters(e,4+Math.round(runtime.mapTier*0.375),true);
+    splinters(e,(4+Math.round(runtime.mapTier*0.375))*SPLINTER_RATE,true);
     orb(e,0.65);
     if (Math.random()<0.35) reward(e,'Unique');
     if (d.mode!=='arena') { tierUp(d); tierUp(d); }
-  } else if (e.isDelirium && d.mode!=='arena' && Math.random()<(d.mode==='map'?0.08:0.045)) {
+  } else if (e.isDelirium && d.mode!=='arena' && Math.random()<SPLINTER_RATE*(d.mode==='map'?0.08:0.045)) {
     splinters(e,2);
   }
   if (d.mode==='arena') return;
@@ -309,7 +311,7 @@ function refreshArena() {
 
 export function canEnterSimulacrum() {
   return runtime.mode==='hideout' && !runtime.savedParentMap && !runtime.bossRealm && !runtime.inSimulacrum &&
-    (state.currencies.simulacrum_splinter||0)>=100;
+    (state.currencies.simulacrum_splinter||0)>=SIMULACRUM.cost;
 }
 
 export function enterSimulacrum() {
@@ -324,7 +326,7 @@ export function enterSimulacrum() {
     x:player.x, y:player.y, title:document.getElementById('zoneTitle').textContent,
     sub:document.getElementById('zoneSub').textContent
   };
-  state.currencies.simulacrum_splinter-=100;
+  state.currencies.simulacrum_splinter-=SIMULACRUM.cost;
   const size=23, center=size*TILE_SIZE/2;
   const floor=new Uint8Array(size*size);
   const tier=Math.min(16,Math.max(11,state.maxTierUnlocked));

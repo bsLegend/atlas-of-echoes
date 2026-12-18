@@ -56,12 +56,14 @@ body .arpg-panel, body .tl-panel {
   box-shadow: inset 0 0 0 3px #0a101d, inset 0 0 0 4px #d4b87a36, 0 10px 28px #000a;
 }
 #modalBackdrop :is(.modal-box:not(#modal-inv), #gearPanel, #craftDrawer),
-#ringEquipPicker .arpg-panel, #masteryPicker .arpg-panel, #supportPickerPanel, #outlawSequenceIndexPanel {
+#ringEquipPicker .arpg-panel, #masteryPicker .arpg-panel, #supportPickerPanel, #outlawSequenceIndexPanel, #modifierIndexPanel {
   border: 1px solid transparent;
   border-image: url('./frame.svg') 25 / 25px;
   background: var(--glass);
   box-shadow: inset 0 0 60px #04071480, 0 18px 65px #000c;
 }
+#modifierIndex { max-width: 100vw; }
+#modifierIndex::backdrop { background: #000c; }
 #modalBackdrop h2 {
   color: #efdaaa;
   text-transform: uppercase;

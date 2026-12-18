@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import { createServer } from 'vite';
 
 const server = await createServer({
-  configFile: false, server: { middlewareMode: true, hmr: false }, optimizeDeps: { noDiscovery: true },
+  configFile: false, server: { middlewareMode: true, hmr: false, ws: false }, optimizeDeps: { noDiscovery: true },
 });
 after(() => server.close());
 const { ASCENDANCIES } = await server.ssrLoadModule('/src/data/ascendancies.ts');
 const { runtime, setState } = await server.ssrLoadModule('/src/state/store.ts');
 const {
-  changeAscendancyNode, chooseAscendancy, availablePoints, getTotalAscendancyPoints,
+  ascendancyPath, changeAscendancyNode, chooseAscendancy, availablePoints, getTotalAscendancyPoints,
   optionsFor, reconcileAscendancy, resetAscendancy, ascendancyFlags, inventoryCapacity,
 } = await server.ssrLoadModule('/src/engine/ascendancy.ts');
 
@@ -63,21 +63,31 @@ test('each class has two disjoint trees with four linear branches and eight dist
   assert.ok(!flags.has(undefined));
 });
 
-test('adjacent allocation, independent budgets, leaf refunds and safe migration', () => {
+test('whole paths, independent budgets, branch refunds and safe migration', () => {
   for (const def of Object.values(ASCENDANCIES)) {
     const save = character(def.baseClass);
     const [origin,...path] = def.nodes;
     assert.ok(chooseAscendancy(def.id));
     assert.deepEqual(save.allocatedAscendancyNodes,[origin.id]);
     assert.ok(!changeAscendancyNode(origin.id,true));
-    assert.ok(!changeAscendancyNode(path[1].id));
     assert.ok(!changeAscendancyNode('1'));
-    for (const n of path.slice(0,8)) assert.ok(changeAscendancyNode(n.id));
+    const first = path.slice(0,4).map(n=>n.id);
+    assert.deepEqual(ascendancyPath(path[3].id),first);
+    assert.ok(changeAscendancyNode(path[3].id));
+    assert.ok(changeAscendancyNode(path[5].id));
+    assert.deepEqual(ascendancyPath(path[7].id),[path[6].id,path[7].id]);
+    assert.ok(changeAscendancyNode(path[7].id));
     assert.equal(Object.keys(ascendancyFlags()).length,4);
     assert.ok(!changeAscendancyNode(path[8].id));
-    assert.ok(!changeAscendancyNode(path[6].id,true));
     assert.ok(changeAscendancyNode(path[7].id,true));
     assert.equal(availablePoints(),1);
+    assert.ok(changeAscendancyNode(path[5].id,true));
+    assert.equal(availablePoints(),3);
+    assert.deepEqual(ascendancyPath(path[0].id,true),first);
+    assert.ok(changeAscendancyNode(path[0].id,true));
+    assert.deepEqual(save.allocatedAscendancyNodes,[origin.id,path[4].id]);
+    assert.equal(availablePoints(),7);
+    assert.deepEqual(ascendancyFlags(),{});
     assert.equal(save.unspentPts,7);
     assert.deepEqual(save.allocatedNodes,[0]);
     save.level = 25;
@@ -89,6 +99,19 @@ test('adjacent allocation, independent budgets, leaf refunds and safe migration'
     assert.equal(save.ascendancyId,null);
     assert.deepEqual(save.allocatedAscendancyNodes,[]);
   }
+});
+
+test('an unaffordable Ascendancy path spends nothing, even with spare passive points', () => {
+  const save = character('berserker',25);
+  chooseAscendancy('titan');
+  const [origin,small,major,,end] = ASCENDANCIES.titan.nodes;
+  assert.ok(!changeAscendancyNode(end.id));
+  assert.deepEqual(save.allocatedAscendancyNodes,[origin.id]);
+  assert.ok(changeAscendancyNode(small.id));
+  assert.ok(!changeAscendancyNode(end.id));
+  assert.equal(availablePoints(),1);
+  assert.ok(changeAscendancyNode(major.id));
+  assert.equal(save.unspentPts,7);
 });
 
 test('switching requires Hideout and five Chaos Orbs, clears effects and restores the full budget', () => {

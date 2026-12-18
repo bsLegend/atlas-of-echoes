@@ -2,6 +2,8 @@ import type { AtlasLoadout } from '../../types';
 
 import { ATLAS_BASE_SPAWN_CHANCE, ATLAS_CLUSTERS, ATLAS_LEAGUE_META, ATLAS_MAX_POINTS, ATLAS_NODES, ATLAS_NODE_MAP, ATLAS_QUESTS, ATLAS_WHEELS, ATLAS_WHEEL_EDGES } from '../../data/atlasTree';
 
+import { atlasRefund } from '../../engine/treeRefund';
+import { drawPointBadge, drawRefundEdges, refundColor, refundHint } from '../treePreview';
 import { getLeagueBonuses } from '../../engine/leagues/shared';
 
 import { audio } from '../../render/audio';
@@ -202,9 +204,8 @@ function updateAtlasHoverBox(found: any): void {
   const meta = found.league ? ATLAS_LEAGUE_META[found.league] : null;
   const catLbl = meta ? `${meta.icon} ${meta.name} ${found.isSpawn ? 'Spawn Cluster' : 'Specialization'} (${found.type})` : found.type;
   const lockedNote = locked ? '<div class="text-amber-300 mt-1">🔒 Locked while inside a map</div>' : '';
-  const depNote = !locked && alloc && found.id !== 'atlas_origin' && !canRefundAtlasNode(found.id)
-    ? '<div class="text-amber-400/90 mt-1">🔒 Travel node — refund dependent nodes first</div>'
-    : '';
+  const refundCount = !locked && alloc ? atlasRefund(new Set(draftNodes), found.id).size : 0;
+  const depNote = refundCount ? `<div class="text-rose-300 font-semibold mt-1">${refundHint(refundCount)}</div>` : '';
   let pathNote = '';
   if (!alloc) {
     const path = findShortestAtlasPath(found.id, new Set<string>(draftNodes));
@@ -347,34 +348,20 @@ export function allocateAtlasPath(targetId: string): boolean {
   return true;
 }
 
-export function canRefundAtlasNode(nid) {
-  if (!state || isAtlasLocked() || nid === 'atlas_origin') return false;
-  const nodes = getDraftActiveNodes();
-  if (!nodes.includes(nid)) return false;
-  const remaining = new Set(nodes.filter(id => id !== nid));
-  if (!remaining.has('atlas_origin')) return false;
-  const visited = new Set(['atlas_origin']);
-  const queue = ['atlas_origin'];
-  while (queue.length) {
-    const cur = queue.shift();
-    const curNode = ATLAS_NODE_MAP[cur];
-    if (!curNode || !Array.isArray(curNode.links)) continue;
-    for (const lid of curNode.links) {
-      if (remaining.has(lid) && !visited.has(lid)) {
-        visited.add(lid);
-        queue.push(lid);
-      }
-    }
-  }
-  return visited.size === remaining.size;
+function atlasRefundNodes(nid: string) {
+  if (!state || isAtlasLocked()) return new Set<string>();
+  return atlasRefund(new Set(getDraftActiveNodes()), nid);
 }
 
-export function refundAtlasNode(nid) {
-  if (!canRefundAtlasNode(nid)) return false;
-  ensureAtlasDraftInitialized();
+export function canRefundAtlasNode(nid: string) {
+  return atlasRefundNodes(nid).size > 0;
+}
+
+export function refundAtlasNode(nid: string) {
+  const refund = atlasRefundNodes(nid);
+  if (!refund.size) return false;
   const cur = atlasDraft.draftLoadouts[atlasDraft.draftActiveLoadout];
-  if (!cur) return false;
-  cur.nodes = cur.nodes.filter(id => id !== nid);
+  cur.nodes = cur.nodes.filter(id => !refund.has(id));
   audio?.playDrop?.(1);
   renderAtlasModal();
   updateAtlasHoverBox(atlasView.hoverNode);
@@ -609,6 +596,7 @@ export function renderAtlasCanvas() {
   const hoverPathCost = hoverPath ? hoverPath.length - 1 : 0;
   const locked = isAtlasLocked();
   const avail = getDraftUnspentPoints();
+  const refund = !locked && hoverNode && allocSet.has(hoverNode.id) ? atlasRefund(allocSet, hoverNode.id) : new Set<string>();
   const canAffordPath = !locked && hoverPath !== null && avail >= hoverPathCost;
   const pathNodeSet = new Set<string>(hoverPath ? hoverPath.slice(1) : []);
   const pad = 120 / atlasView.zoom;
@@ -710,13 +698,16 @@ export function renderAtlasCanvas() {
     aCtx.restore();
   }
 
+  drawRefundEdges(aCtx, refund, allocSet, ATLAS_NODE_MAP, strokeAtlasEdge);
+
   // 4) Nodes
   const showLabels = atlasView.zoom >= 0.48;
   ATLAS_NODES.forEach(n => {
     if (n.x + 30 < minWx || n.x - 30 > maxWx || n.y + 30 < minWy || n.y - 30 > maxWy) return;
     const alloc = allocSet.has(n.id);
     const canAlloc = canAllocateAtlasNode(n, allocSet);
-    const inPath = pathNodeSet.has(n.id);
+    const removing = refund.has(n.id);
+    const inPath = pathNodeSet.has(n.id) || removing;
     const isFilterHit = lf && n.league === lf;
     const isSearchHit = Boolean(q && (n.name.toLowerCase().includes(q) || n.desc.toLowerCase().includes(q) || (n.league && n.league.includes(q))));
     const match = isSearchHit || isFilterHit;
@@ -739,9 +730,9 @@ export function renderAtlasCanvas() {
     }
     aCtx.beginPath();
     aCtx.arc(n.x, n.y, rad, 0, Math.PI * 2);
-    aCtx.fillStyle = alloc ? (n.type === 'origin' ? '#eab308' : n.type === 'notable' ? (n.color || '#f59e0b') : '#f59e0b') : canAlloc ? '#1e293b' : '#0f172a';
+    aCtx.fillStyle = removing ? '#be123c' : alloc ? (n.type === 'origin' ? '#eab308' : n.type === 'notable' ? (n.color || '#f59e0b') : '#f59e0b') : canAlloc ? '#1e293b' : '#0f172a';
     aCtx.fill();
-    aCtx.strokeStyle = isSearchHit ? '#fde047' : alloc ? '#fef08a' : inPath ? (canAffordPath ? '#22d3ee' : '#fb7185') : canAlloc ? '#38bdf8' : (n.color ? n.color + 'aa' : '#475569');
+    aCtx.strokeStyle = removing ? refundColor : isSearchHit ? '#fde047' : alloc ? '#fef08a' : inPath ? (canAffordPath ? '#22d3ee' : '#fb7185') : canAlloc ? '#38bdf8' : (n.color ? n.color + 'aa' : '#475569');
     aCtx.lineWidth = inPath ? (hoverNode === n ? 3.8 : 3.2) : (atlasView.hoverNode === n || match || canAlloc) ? 3.2 : (n.type === 'notable' ? 2.4 : 1.5);
     aCtx.stroke();
 
@@ -763,38 +754,11 @@ export function renderAtlasCanvas() {
     aCtx.restore();
   });
 
-  aCtx.restore();
-
-  // 5) Screen-Space Shortest-Path Cost Pill
-  if (hoverPath && hoverNode) {
-    const hRad = hoverNode.type === 'origin' ? 20 : hoverNode.type === 'notable' ? 16 : hoverNode.type === 'travel' ? 9 : 11;
-    const label = locked
-      ? `🔒 ${hoverPathCost} pt${hoverPathCost > 1 ? 's' : ''}`
-      : canAffordPath
-        ? `${hoverPathCost} pt${hoverPathCost > 1 ? 's' : ''}`
-        : `${hoverPathCost}/${avail} pts`;
-    aCtx.save();
-    aCtx.font = 'bold 11px sans-serif';
-    const textW = aCtx.measureText(label).width;
-    const pillW = textW + 14;
-    const pillH = 20;
-    const sx = Math.max(pillW / 2 + 8, Math.min(atlasCanvas.width - pillW / 2 - 8, hoverNode.x * atlasView.zoom + atlasView.x));
-    const sy = Math.max(pillH / 2 + 8, Math.min(atlasCanvas.height - pillH / 2 - 8, hoverNode.y * atlasView.zoom + atlasView.y - (hRad * atlasView.zoom + 16)));
-    const rx = sx - pillW / 2;
-    const ry = sy - pillH / 2;
-    aCtx.fillStyle = 'rgba(6, 10, 20, 0.92)';
-    aCtx.strokeStyle = canAffordPath ? '#22d3ee' : '#fb7185';
-    aCtx.lineWidth = 1.5;
-    aCtx.beginPath();
-    aCtx.roundRect(rx, ry, pillW, pillH, 6);
-    aCtx.fill();
-    aCtx.stroke();
-    aCtx.fillStyle = canAffordPath ? '#67e8f9' : '#fda4af';
-    aCtx.textAlign = 'center';
-    aCtx.textBaseline = 'middle';
-    aCtx.fillText(label, sx, sy + 0.5);
-    aCtx.restore();
+  if (hoverNode && (hoverPath || refund.size)) {
+    const radius = hoverNode.type === 'notable' ? 16 : hoverNode.type === 'travel' ? 9 : 11;
+    drawPointBadge(aCtx, hoverNode, radius, refund.size || hoverPathCost, avail, refund.size > 0, locked);
   }
+  aCtx.restore();
 }
 
 export function getAtlasNodeHitRadius(n, zoom = (atlasView.zoom || 1)) {
@@ -834,8 +798,8 @@ export function initAtlasInput() {
       if (e.button === 2 && hit && getDraftActiveNodes().includes(hit.id)) {
         if (locked) {
           showLootBanner('🔒 Atlas Tree is locked while inside a map. Return to Hideout to edit.', 'text-amber-300');
-        } else if (!refundAtlasNode(hit.id) && hit.id !== 'atlas_origin') {
-          showLootBanner('🔒 Cannot refund travel node — refund dependent nodes first!', 'text-amber-300');
+        } else {
+          refundAtlasNode(hit.id);
         }
         return;
       }

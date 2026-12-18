@@ -99,6 +99,18 @@ export function adjustMinimapZoom(dir: number): number {
   return z;
 }
 
+function exileSkull(c:CanvasRenderingContext2D,x:number,y:number) {
+  c.save();
+  c.fillStyle = '#be123c';
+  c.strokeStyle = '#fcd34d';
+  c.lineWidth = 1.5;
+  c.beginPath(); c.arc(x,y,7,0,Math.PI*2); c.fill(); c.stroke();
+  c.font = 'bold 12px "Segoe UI Symbol", sans-serif';
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillStyle = '#fef3c7'; c.fillText('☠︎',x,y);
+  c.restore();
+}
+
 export function renderMinimap() {
   const mw = miniCanvas.width, mh = miniCanvas.height;
   miniCtx.fillStyle = '#06080e'; miniCtx.fillRect(0, 0, mw, mh);
@@ -153,9 +165,10 @@ export function renderMinimap() {
     miniCtx.restore();
   }
   runtime.enemies.forEach(e => {
-    if (e.isBoss || e.rarity==='rare') {
+    if (e.rogueExile || e.isBoss || e.rarity==='rare') {
       const ex = toMx(e.x), ey = toMy(e.y);
       if (!inBounds(ex, ey)) return;
+      if (e.rogueExile) return exileSkull(miniCtx,ex,ey);
       if (e.overrealmRole === 'carrier' || e.overrealmRole === 'hunter') {
         miniCtx.fillStyle = e.overrealmRole === 'carrier' ? '#60a5fa' : '#f472b6';
         miniCtx.font = 'bold 11px Inter'; miniCtx.textAlign = 'center';
@@ -307,7 +320,8 @@ export function renderTabOverlay() {
   }
   runtime.enemies.forEach(e => {
     const tx = Math.floor(e.x/TILE_SIZE), ty = Math.floor(e.y/TILE_SIZE);
-    if (e.isBoss) { ctx.font = '18px Inter'; ctx.textAlign = 'center'; ctx.fillText('💀', ox+(e.x/TILE_SIZE)*sc, oy+(e.y/TILE_SIZE)*sc+6); }
+    if (e.rogueExile) exileSkull(ctx,ox+(e.x/TILE_SIZE)*sc,oy+(e.y/TILE_SIZE)*sc);
+    else if (e.isBoss) { ctx.font = '18px Inter'; ctx.textAlign = 'center'; ctx.fillText('💀', ox+(e.x/TILE_SIZE)*sc, oy+(e.y/TILE_SIZE)*sc+6); }
     else if (e.overrealmRole === 'carrier' || e.overrealmRole === 'hunter' || e.overrealmRole === 'keeper') {
       ctx.font = 'bold 14px Inter'; ctx.textAlign = 'center';
       ctx.fillStyle = e.overrealmRole === 'carrier' ? '#60a5fa' : '#f472b6';

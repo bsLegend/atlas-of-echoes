@@ -72,7 +72,7 @@ export function claimShrine(shrine: any): boolean {
   recordMapEventRun('shrines');
 
   for (const e of runtime.enemies) {
-    if (e && e.shrineBuffId === shrine.shrineId) e.shrineBuffId = null;
+    if (e && !e.rogueExile?.shrineBuff && e.shrineBuffId === shrine.shrineId) e.shrineBuffId = null;
   }
 
   const lb = getLeagueBonuses();
@@ -230,12 +230,12 @@ export function updateStrongboxesAndShrines(dt: number) {
       const nearMobs = findEnemiesNear(sh.x, sh.y, SHRINE_AURA_RADIUS, 60);
       for (const e of nearMobs) {
         if (!e || e.dead || e.inStasis || e.isDummy) continue;
-        e.shrineBuffId = sh.shrineId;
+        if (!e.rogueExile?.shrineBuff) e.shrineBuffId = sh.shrineId;
       }
     }
     // Strip aura cleanly from monsters that walked outside every unclaimed shrine radius
     for (const e of runtime.enemies) {
-      if (!e || e.dead || !e.shrineBuffId) continue;
+      if (!e || e.dead || e.rogueExile?.shrineBuff || !e.shrineBuffId) continue;
       const inAny = runtime.shrines.some(sh => !sh.claimed && sh.shrineId === e.shrineBuffId && Math.hypot(e.x - sh.x, e.y - sh.y) <= SHRINE_AURA_RADIUS);
       if (!inAny) e.shrineBuffId = null;
     }

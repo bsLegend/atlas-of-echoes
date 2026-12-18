@@ -405,7 +405,23 @@ export interface PhantasmMinion {
   orbitAng: number;
 }
 
+export type ExileRewardConversion = 'none' | 'all_currency' | 'all_jewellery' | 'all_corrupted' | 'high_quality';
+
+export interface RogueExileMeta {
+  exileId: string;
+  isBodyguard: boolean;
+  isPossessed: boolean;
+  hasAdditionalRewards: boolean;
+  isExceptional: boolean;
+  rewardConversion: ExileRewardConversion;
+  giantStage: 0 | 1 | 2;
+  shrineBuff?: string;
+  classId: string;
+  color: string;
+}
+
 export interface Enemy {
+  rogueExile?: RogueExileMeta;
   id: number | string;
   type: string;
   name?: string;

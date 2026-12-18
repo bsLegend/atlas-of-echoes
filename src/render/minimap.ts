@@ -313,20 +313,6 @@ export function renderTabOverlay() {
       if (x<runtime.mapW-1 && !runtime.grid[y*runtime.mapW+(x+1)]) ctx.fillRect(px+sc-1.3, py, 1.3, sc+0.5);
     }
   }
-  if (runtime.mode === 'hideout') {
-    ctx.textAlign = 'center';
-    ctx.font = 'bold 12px Inter';
-    for (const device of runtime.props) {
-      if (!device.label) continue;
-      const x = ox + device.x/TILE_SIZE*sc, y = oy + device.y/TILE_SIZE*sc;
-      const label = device.label.split(' [')[0];
-      const width = ctx.measureText(label).width + 8;
-      ctx.fillStyle = '#040714e6';
-      ctx.fillRect(x-width/2,y-9,width,18);
-      ctx.fillStyle = stationColors[device.type] || '#d4b87a';
-      ctx.fillText(label,x,y+4);
-    }
-  }
   const tabStars = [];
   runtime.groundLoot.forEach(l => {
     const m = getMinimapLootMarker(l);

@@ -195,6 +195,12 @@ export function initDelegation(): void {
         break;
       case 'open-modal': openModal(arg); break;
       case 'close-modal': closeModal(); break;
+      case 'toggle-buffs': {
+        const opening = el.getAttribute('aria-expanded') !== 'true';
+        toggleHudDrawer(null);
+        el.setAttribute('aria-expanded', String(opening));
+        break;
+      }
       case 'toggle-hud-drawer': toggleHudDrawer(arg); break;
       case 'character-slot': handleSlotAction(arg, idx); break;
       case 'select-class': selectClass(id); break;

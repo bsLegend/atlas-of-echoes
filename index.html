@@ -14,53 +14,51 @@
   <div id="divineFlash" class="divine-flash"></div>
   <div id="lowLifeVignette" class="low-life-vignette"></div>
 
-  <!-- Loot / Event Banner -->
-  <div id="lootBanner" class="fixed top-24 left-1/2 -translate-x-1/2 z-50 pointer-events-none hidden">
-    <div id="lootBannerInner" class="arpg-panel rounded-lg px-5 py-2 text-center border-2 border-amber-300 shadow-2xl"></div>
-  </div>
-
-  <!-- Big Fancy Center-Screen Pactspirit Trigger Banner -->
-  <div id="petCenterBanner" class="fixed top-[14%] left-1/2 z-50 pointer-events-none hidden max-w-xl w-[92vw]" style="transform:translateX(-50%)"></div>
-
-  <!-- Afterlight Special Event Pop-Up Cue -->
-  <div id="afterlightEventCue" class="fixed top-[22%] left-1/2 -translate-x-1/2 z-50 pointer-events-none hidden max-w-md w-[90vw]"></div>
-
-  <!-- Top-Center PoE-Style Target Frame (Rare / Magic / Boss + Modifiers) -->
-  <div id="targetBarWrap" class="fixed top-3 left-1/2 -translate-x-1/2 z-30 w-[92vw] max-w-lg hidden pointer-events-none">
-    <div id="targetBarCard">
-      <div class="flex justify-between items-center text-xs mb-1">
-        <span id="targetName" class="font-arpg font-bold text-amber-300 tracking-wider uppercase truncate">Monster</span>
-        <span id="targetMeta" class="text-[11px] font-mono text-slate-300 shrink-0 ml-2">Lv.1</span>
+  <div id="encounterHud" class="fixed z-30 pointer-events-none">
+    <div id="targetBarWrap" class="hidden">
+      <div id="targetBarCard">
+        <div class="flex justify-between items-center text-xs mb-1">
+          <span id="targetName" class="font-arpg font-bold text-amber-300 tracking-wider uppercase truncate">Monster</span>
+          <span id="targetMeta" class="text-[11px] font-mono text-slate-300 shrink-0 ml-2">Lv.1</span>
+        </div>
+        <div class="target-tracks">
+          <div id="targetHpFill" style="width:100%"></div>
+          <div id="targetEsFill" style="width:0%"></div>
+        </div>
+        <div id="targetMods" class="flex flex-wrap justify-center gap-1 mt-1.5"></div>
       </div>
-      <div class="target-tracks">
-        <div id="targetHpFill" style="width:100%"></div>
-        <div id="targetEsFill" style="width:0%"></div>
-      </div>
-      <div id="targetMods" class="flex flex-wrap justify-center gap-1 mt-1.5"></div>
     </div>
+    <div id="overrealmHud" hidden>
+      <div class="overrealm-header"><strong id="overrealmFloor"></strong><b id="overrealmTime"></b></div>
+      <div class="overrealm-track"><div id="overrealmFill"></div></div>
+      <div id="overrealmGoal"></div>
+      <div id="overrealmShadows"></div>
+    </div>
+    <div id="leagueHudPill" class="hidden">
+      <div id="leagueHudPillInner" class="arpg-panel rounded-full px-4 py-1 text-xs font-semibold border border-purple-400/60 shadow-lg"></div>
+    </div>
+    <div id="afterlightEventCue" class="hidden"></div>
   </div>
 
-  <!-- Target Dummy Foreground DPS Popup (above 3D/2D skill effects) -->
-  <div id="dummyDpsPopup" class="fixed z-30 pointer-events-none hidden" style="transform:translate(-50%,-100%)"></div>
+    <!-- Target Dummy Foreground DPS Popup (above 3D/2D skill effects) -->
+    <div id="dummyDpsPopup" class="fixed z-30 pointer-events-none hidden" style="transform:translate(-50%,-100%)"></div>
 
-  <!-- Top-Center League Event Banner -->
-  <div id="overrealmHud" hidden>
-    <div class="overrealm-header"><strong id="overrealmFloor"></strong><b id="overrealmTime"></b></div>
-    <div class="overrealm-track"><div id="overrealmFill"></div></div>
-    <div id="overrealmGoal"></div>
-    <div id="overrealmShadows"></div>
-  </div>
-  <div id="leagueHudPill" class="fixed top-20 left-1/2 -translate-x-1/2 z-20 hidden pointer-events-none">
-    <div id="leagueHudPillInner" class="arpg-panel rounded-full px-4 py-1 text-xs font-semibold border border-purple-400/60 shadow-lg"></div>
+  <div id="combatNotices" class="fixed z-30 pointer-events-none">
+    <div id="ascToasts"></div>
+    <div id="levelUpToast" class="hidden pointer-events-auto">
+      <div class="arpg-panel level-pulse rounded-full px-5 py-1.5 flex items-center gap-3 border-amber-400">
+        <span class="font-arpg font-bold text-sm text-amber-300">✦ LEVEL UP!</span>
+        <button data-action="open-modal" data-arg="skills" class="arpg-btn rounded-full px-3 py-0.5 text-xs font-semibold text-cyan-300">[K] Skills</button>
+        <button data-action="open-modal" data-arg="tree" class="arpg-btn rounded-full px-3 py-0.5 text-xs font-semibold text-purple-300">[P] Tree</button>
+      </div>
+    </div>
+    <div id="strongboxPrompt" class="hidden pointer-events-auto"></div>
   </div>
 
-  <!-- Non-blocking Level Up Toast -->
-  <div id="ascToasts"></div>
-  <div id="levelUpToast" class="fixed bottom-28 left-1/2 -translate-x-1/2 z-30 hidden">
-    <div class="arpg-panel level-pulse rounded-full px-5 py-1.5 flex items-center gap-3 border-amber-400">
-      <span class="font-arpg font-bold text-sm text-amber-300">✦ LEVEL UP!</span>
-      <button data-action="open-modal" data-arg="skills" class="arpg-btn rounded-full px-3 py-0.5 text-xs font-semibold text-cyan-300">[K] Skills</button>
-      <button data-action="open-modal" data-arg="tree" class="arpg-btn rounded-full px-3 py-0.5 text-xs font-semibold text-purple-300">[P] Tree</button>
+  <div id="rewardNotices" class="fixed z-50 pointer-events-none">
+    <div id="petCenterBanner" class="hidden"></div>
+    <div id="lootBanner" class="hidden">
+      <div id="lootBannerInner" class="arpg-panel rounded-lg px-5 py-2 text-center border-2 border-amber-300 shadow-2xl"></div>
     </div>
   </div>
 
@@ -107,7 +105,10 @@
     </div>
     <div id="buffRow" class="flex flex-wrap gap-1 items-center max-w-full pointer-events-none">
       <button id="ritualTributeBtn" data-action="open-modal" data-arg="ritual" class="hidden arpg-btn rounded-md px-2.5 py-0.5 text-[11px] font-bold text-rose-300 border-rose-500/70 pointer-events-auto">🩸 Tribute: <b id="hudTribute">0</b> [G]</button>
-      <div id="buffBar" class="flex flex-wrap gap-1 pointer-events-none min-w-0 max-w-full"></div>
+      <div id="buffSummary">
+        <button id="buffToggle" hidden class="arpg-btn pointer-events-auto" aria-expanded="false" aria-controls="buffBar" aria-label="Toggle effect details" title="Toggle effect details" data-action="toggle-buffs">All</button>
+        <div id="buffBar"></div>
+      </div>
     </div>
   </div>
 
@@ -148,7 +149,7 @@
         </div>
       </div>
       <div>
-        <div class="text-[9.5px] uppercase tracking-wider text-orange-300/90 font-bold mb-1">Utility & Audio</div>
+        <div class="text-[9.5px] uppercase tracking-wider text-orange-300/90 font-bold mb-1">Utility & Display</div>
         <div class="grid grid-cols-2 gap-1.5 mb-1.5">
           <button id="btnMagnet" class="arpg-btn rounded py-1 font-semibold text-amber-300">🧲 ON</button>
           <button id="btnLootFilter" class="arpg-btn rounded py-1 font-semibold text-emerald-300">🔍 ALL</button>
@@ -159,6 +160,10 @@
           <button id="btnAudio" class="text-xs px-0.5">🔊</button>
           <input id="volSlider" type="range" min="0" max="100" value="75" class="flex-1 accent-orange-400 h-1.5" />
         </div>
+        <label for="dockScale" class="flex items-center justify-between text-amber-200 mt-2">
+          Combat bar size <output id="dockScaleValue" for="dockScale">100%</output>
+        </label>
+        <input id="dockScale" type="range" min="65" max="150" step="5" value="100" class="w-full accent-amber-300" />
       </div>
     </div>
 
@@ -182,18 +187,17 @@
     <div id="petProcFeed" class="hidden"></div>
   </div>
 
-  <!-- Strongbox Quick-Interact & Craft Prompt -->
-  <div id="strongboxPrompt" class="fixed bottom-28 left-1/2 -translate-x-1/2 z-20 hidden pointer-events-auto"></div>
-
   <!-- Bottom HUD: Torchlight-Style Combat Dock (Orbs + Beveled Skill Bar + Bottom XP Rail) -->
   <div id="combatDock" class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-end gap-2 sm:gap-3 px-2 max-w-[98vw]">
-    <div class="tl-orb-glass relative w-16 h-16 sm:w-20 sm:h-20 rounded-full border-2 border-amber-400/85 bg-[#06080f] overflow-hidden shrink-0 shadow-[0_0_24px_rgba(239,68,68,0.45)]">
-      <div id="hpOrbFill" class="orb-hp absolute bottom-0 left-0 right-0 transition-all duration-100" style="height:100%"></div>
-      <div id="esOrbRing" class="absolute inset-0 rounded-full border-4 border-cyan-400/0 pointer-events-none"></div>
-      <div class="absolute inset-0 flex flex-col items-center justify-center text-[10px] sm:text-xs font-bold drop-shadow">
-        <span id="hpText">160</span>
-        <span id="esText" class="text-[9px] text-cyan-300 hidden">0 ES</span>
-        <span class="text-[8.5px] tracking-wider text-red-200/85">LIFE</span>
+    <div class="globe-frame">
+      <div class="tl-orb-glass relative w-16 h-16 sm:w-20 sm:h-20 rounded-full border-2 border-amber-400/85 bg-[#06080f] overflow-hidden shrink-0 shadow-[0_0_24px_rgba(239,68,68,0.45)]">
+        <div id="hpOrbFill" class="orb-hp absolute bottom-0 left-0 right-0 transition-all duration-100" style="height:100%"></div>
+        <div id="esOrbRing" class="absolute inset-0 rounded-full border-4 border-cyan-400/0 pointer-events-none"></div>
+        <div class="absolute inset-0 flex flex-col items-center justify-center text-[10px] sm:text-xs font-bold drop-shadow">
+          <span id="hpText">160</span>
+          <span id="esText" class="text-[9px] text-cyan-300 hidden">0 ES</span>
+          <span class="text-[8.5px] tracking-wider text-red-200/85">LIFE</span>
+        </div>
       </div>
     </div>
 
@@ -221,12 +225,14 @@
       </div>
     </div>
 
-    <div class="tl-orb-glass relative w-16 h-16 sm:w-20 sm:h-20 rounded-full border-2 border-amber-400/85 bg-[#06080f] overflow-hidden shrink-0 shadow-[0_0_24px_rgba(56,189,248,0.42)]">
-      <div id="mpOrbFill" class="orb-mp absolute bottom-0 left-0 right-0 transition-all duration-100" style="height:100%"></div>
-      <div id="mpOrbReserved" class="absolute top-0 left-0 right-0 bg-purple-950/85 border-b border-amber-400/80 pointer-events-none transition-all duration-150" style="height:0%"></div>
-      <div class="absolute inset-0 flex flex-col items-center justify-center text-[10px] sm:text-xs font-bold drop-shadow">
-        <span id="mpText">80</span>
-        <span class="text-[8.5px] tracking-wider text-blue-200/85">MANA</span>
+    <div class="globe-frame">
+      <div class="tl-orb-glass relative w-16 h-16 sm:w-20 sm:h-20 rounded-full border-2 border-amber-400/85 bg-[#06080f] overflow-hidden shrink-0 shadow-[0_0_24px_rgba(56,189,248,0.42)]">
+        <div id="mpOrbFill" class="orb-mp absolute bottom-0 left-0 right-0 transition-all duration-100" style="height:100%"></div>
+        <div id="mpOrbReserved" class="absolute top-0 left-0 right-0 bg-purple-950/85 border-b border-amber-400/80 pointer-events-none transition-all duration-150" style="height:0%"></div>
+        <div class="absolute inset-0 flex flex-col items-center justify-center text-[10px] sm:text-xs font-bold drop-shadow">
+          <span id="mpText">80</span>
+          <span class="text-[8.5px] tracking-wider text-blue-200/85">MANA</span>
+        </div>
       </div>
     </div>
   </div>
@@ -454,7 +460,7 @@
           <div class="flex justify-between items-center mb-3">
             <div>
               <h2 class="font-arpg text-xl font-bold text-emerald-300">Equipment &amp; Backpack</h2>
-              <p class="text-xs text-slate-400">Drag gear to a glowing slot or click to equip. Click equipped gear to remove it.</p>
+              <p class="text-xs text-slate-400">Drag gear between slots and backpack, or click to equip or remove.</p>
             </div>
             <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs">✕ [ESC]</button>
           </div>
@@ -472,7 +478,7 @@
                 <div id="charStatsBox" class="text-sm tabular-nums text-slate-300 divide-y divide-slate-700/70"></div>
               </div>
             </div>
-            <div class="lg:col-span-2 bg-black/45 p-3 rounded-lg border border-amber-500/25">
+            <div id="backpackPanel" class="lg:col-span-2 bg-black/45 p-3 rounded-lg border border-amber-500/25">
               <div class="flex justify-between items-center mb-2">
                 <span class="text-xs font-semibold text-amber-200">Backpack (<span id="invCount">0</span>/<span id="invCap">40</span>)</span>
                 <button data-action="open-modal" data-arg="vendor" class="arpg-btn rounded px-2 py-0.5 text-[11px] text-yellow-300">Vendor Shop ⚖️</button>

@@ -27,6 +27,11 @@
 - For currency art, pair `.currency-icon` with the matching sprite class such as `.coin-chaos`. Keep the amount and a readable name or accessible label.
 - Keep equipment and currency separate. One backpack cell holds one item. Both ring slots accept any ring. Keep a click alternative for dragging.
 
+## Combat HUD
+- Stack target and league information in `#encounterHud`, rewards in `#rewardNotices` and interactions in `#combatNotices`. Reserve `--dock-clearance` above the combat bar. Check simultaneous events at minimum and maximum size.
+- `setDockScale` in `src/state/save.ts` stores the preferred percentage as `dockScale` in browser preferences and fits the displayed bar to the viewport.
+- Add effects through `buildHudBuffs` in `src/ui/hud.ts`. Supply a short icon, a full label and structured stack or duration values for the compact view.
+
 ## Verification
 - Check empty, populated and overflowing states at desktop and smaller viewport sizes. Compare outer dimensions and check scrolling, focus, tooltips, close controls and shortcuts.
 - Run the TypeScript and build checks from `AGENTS.md`.

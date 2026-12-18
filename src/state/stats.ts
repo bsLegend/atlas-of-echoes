@@ -226,12 +226,17 @@ export function getPlayerStats(): Record<string, any> {
   }
   const auraEffMult = (keystones.has('sovereign') ? 1+0.15*keystoneEffect : 1.0) * (masteryFlags.has('res_aura_eff_15') ? 1.15 : 1.0) * (1 + auraEffPct / 100);
 
+  let pridePct = 0;
   // Passive Buffs / Auras (Mana Reservation scaled by Reservation Efficiency)
   activeAuras.forEach(aid => {
     const au = AURAS[aid]; if (!au) return;
     const lvl = effectiveAuraLevels[aid] || 1;
     const sc = (1 + (lvl - 1) * 0.10) * auraEffMult * auraCosts[aid].multiplier;
     const x = au.stats || {};
+    if (x.pride) {
+      // Preserve Pride's original level curve before applying aura effect.
+      pridePct = Math.min(25, x.pride + (lvl - 1) * 0.5) * auraEffMult * auraCosts[aid].multiplier;
+    }
     if (x.armor) armor += Math.round(x.armor * sc);
     if (x.eva) eva += Math.round(x.eva * sc);
     if (x.es) es += Math.round(x.es * sc);
@@ -528,6 +533,7 @@ export function getPlayerStats(): Record<string, any> {
     baseHp: Math.round(hp), baseEs: Math.round(es), baseMp: Math.round(mp), hpPct, esPct, mpPct,
     maxEnd, maxFrenzy, maxPower, effEnd, effFrenzy, effPower, chargeDurPct,
     endOnHit, endOnKill, frenzyOnKill, frenzyOnHit, frenzyOnShatter, powerOnCrit, powerOnKill,
+    pridePct, prideRadius: pridePct ? AURAS.pride.range * (1 + aoe / 100) : 0,
     esRechargeMult, purityImmune, activeAuras, auraEffMult, auraEffPct, grantedAuraId, grantedAuraLvl, effectiveAuraLevels,
     physAsExtraFire, lifeRegenPct, moreDot, skillDurationPct, moreSpellDmg, spellCritPct,
     shrineEffectMult, shrineProjSpeedMult, shrineMoreDmg, shrineKnockback, shrineDiamond, shrineEcho,
@@ -628,9 +634,6 @@ export function computeSkillCastParams(skillId, st, rawSupps: string[] = [], skL
     const cdFactor = 1 + (skLvl - 1) * 0.09;
     const spdRecovery = 1 + bonusSpdPct / 140;
     effectiveCd = Math.max(0.25, ((sk.cd / cdFactor) / (totalCdrMult * spdRecovery)) * cdMult);
-    stepCd = effectiveCd;
-  } else if (sk.type === 'pride') {
-    effectiveCd = Math.max(1.0, (sk.cd / totalCdrMult) * cdMult);
     stepCd = effectiveCd;
   } else {
     stepCd = Math.max(0.05, (sk.cd / effSpdMult) * cdMult / (1 + natureCdr + extraCdrPct / 100));
@@ -896,7 +899,6 @@ export function resetPlayerTempBuffs() {
   runtime.winterOrbFireCd = 0;
   runtime.winterOrbChannelTimer = 0;
   runtime.winterOrbSupps = [];
-  runtime.prideActiveTimer = 0;
   runtime.consecratedZones = [];
   runtime.zealotryGroundCd = 0;
   runtime._castHits = new Map();

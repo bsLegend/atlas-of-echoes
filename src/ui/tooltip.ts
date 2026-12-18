@@ -488,7 +488,7 @@ export function computeSkillMetrics(skillId, customSupps = null) {
     if (hasNova) projCount = Math.max(8, projCount + 5);
   }
   const aoeMult = castParams.aoeMult;
-  const aoeRadius = (sk.type === 'slam' || sk.type === 'aoe' || sk.type === 'nova' || sk.type === 'wall' || sk.type === 'flicker' || sk.type === 'god_hammer' || sk.type === 'consecrate' || sk.type === 'soul_scythe' || sk.type === 'pride')
+  const aoeRadius = (sk.type === 'slam' || sk.type === 'aoe' || sk.type === 'nova' || sk.type === 'wall' || sk.type === 'flicker' || sk.type === 'god_hammer' || sk.type === 'consecrate' || sk.type === 'soul_scythe')
     ? Math.round((sk.type==='flicker' ? 78 : sk.range) * aoeMult)
     : (sk.type === 'dash_leap' || sk.type === 'dash_flicker') ? Math.round(135 * aoeMult)
     : sk.type === 'dash_flame' ? Math.round(110 * aoeMult)
@@ -515,7 +515,7 @@ export function computeSkillMetrics(skillId, customSupps = null) {
   const shockwaveDps = hasShockwave ? Math.min(1 * st.cdrMult, hitsPerSec) * (baseDmg * 1.65 * expectedCritFactor) : 0;
   const prismaticDps = hasPrismatic ? Math.min(2 * st.cdrMult, hitsPerSec) * (st.dmg * 1.35 * (1 + (st.moreSpellDmg || 0) / 100) * expectedCritFactor) : 0;
   const phantasmDps = hasPhantasm ? (st.dmg * 0.55 * 5) : 0;
-  const totalDps = ((sk.type === 'pride' || sk.type === 'dash_phase' || (sk.dmg || 0) <= 0) ? 0 : isProjSkill ? singleDps * projHitFactor : singleDps) + cocEstDps + shockwaveDps + prismaticDps + phantasmDps;
+  const totalDps = ((sk.type === 'dash_phase' || (sk.dmg || 0) <= 0) ? 0 : isProjSkill ? singleDps * projHitFactor : singleDps) + cocEstDps + shockwaveDps + prismaticDps + phantasmDps;
 
   const combos = [];
   if (st.secretsOfSuffering && !cannotInflictElem) {

@@ -853,9 +853,6 @@ export interface RuntimeState {
   winterOrbChannelTimer?: number;
   winterOrbSupps?: string[];
   winterOrbLvl?: number;
-  prideActiveTimer?: number;
-  prideLvl?: number;
-  prideAoeMult?: number;
   consecratedZones?: Array<{ x: number; y: number; r: number; t: number; maxT: number }>;
   zealotryGroundCd?: number;
   _castSeq?: number;

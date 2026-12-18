@@ -1706,8 +1706,8 @@ export const Engine3D = {
       });
     }
 
-    if ((runtime.prideActiveTimer || 0) > 0) {
-      const prRad = 220 * (runtime.prideAoeMult || (1 + (heroStats.aoe || 0) / 100));
+    if (heroStats.prideRadius) {
+      const prRad = heroStats.prideRadius;
       placeDisc(p.x, 1.7, p.y, prRad, '#dc2626', 0.12 + Math.sin(t * 7) * 0.04);
       placeRing(p.x, 3.0, p.y, prRad, '#dc2626', 0.85);
       placeRing(p.x, 3.6, p.y, prRad * 0.92, '#facc15', 0.55);

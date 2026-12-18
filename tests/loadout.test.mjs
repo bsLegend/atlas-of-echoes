@@ -17,7 +17,7 @@ const { getPlayerStats } = await load('state/stats');
 const { resolveAuras, auraCost } = await load('state/auras');
 const { applyOrbMutation, canApplyOrbToItem, getHinekoraPreview, applyForeseenSnapshot } = await load('ui/modals/crafting');
 const { audio } = await load('render/audio');
-const { DEFAULT_SKILL_KEYS } = await load('data/skills');
+const { DEFAULT_SKILL_KEYS, SKILLS, AURAS } = await load('data/skills');
 const { treeDraft } = await load('ui/modals/treeModal');
 const { chooseAscendancy, optionsFor, changeAscendancyNode } = await load('engine/ascendancy');
 
@@ -133,4 +133,60 @@ test('draft allocations, mastery, Ascendancy and currency edits stay isolated', 
   assert.deepEqual(save.allocatedMasteries,{});
   assert.equal(save.allocatedAscendancyNodes.length,0);
   assert.equal(save.currencies.gold,350);
+});
+
+test('legacy Pride transfers its level and refunds sockets once without changing reservation', () => {
+  const save = createNewSave('berserker');
+  save.unlockedSkills.pride = 12;
+  save.hotbar[2] = 'pride';
+  save.skillSockets.pride = 5;
+  save.skillSupports.pride = ['increased_duration'];
+  save.cocTriggers.cleave = 'pride';
+  const before = {...save.currencies};
+  migrateSave(save);
+  migrateSave(save);
+  assert.equal(SKILLS.pride, undefined);
+  assert.equal(AURAS.pride.res, 35);
+  assert.equal(save.unlockedAuras.pride, 12);
+  assert.deepEqual(save.activeAuras, ['determination']);
+  assert.equal(save.hotbar[2], null);
+  assert.equal(save.unlockedSkills.pride, undefined);
+  assert.equal(save.skillSupports.pride, undefined);
+  assert.equal(save.skillSockets.pride, undefined);
+  assert.equal(save.cocTriggers.cleave, undefined);
+  assert.equal(save.currencies.jeweller_lesser, before.jeweller_lesser + 2);
+  assert.equal(save.currencies.jeweller_greater, before.jeweller_greater + 1);
+  assert.equal(save.currencies.jeweller_perfect, before.jeweller_perfect + 1);
+});
+
+test('Pride reserves mana and ramps only physical damage while active', async t => {
+  const { applyDamage } = await load('engine/combat');
+  const save = createNewSave('berserker');
+  save.unlockedAuras.pride = 1;
+  save.auraSlots[0] = 'pride';
+  save.activeAuras = ['pride'];
+  setState(migrateSave(save));
+  const stats = getPlayerStats();
+  assert.equal(stats.reservedMpPct, 35);
+  assert.equal(stats.prideRadius, 220 * (1 + stats.aoe / 100));
+  assert.equal(stats.pridePct, 15);
+  t.mock.method(Math,'random',()=>0.5);
+  const hit = (prideTime, elem='phys') => {
+    const target = { hp:10000, maxHp:10000, x:0, y:0, es:0, prideTime };
+    applyDamage(target,100,elem,[],'cleave');
+    return target.maxHp - target.hp;
+  };
+  const base = hit(0);
+  assert.ok(base > 0);
+  assert.ok(Math.abs(hit(2) / base - 1.225) < 1e-8);
+  assert.ok(Math.abs(hit(4) / base - 1.30) < 1e-8);
+  assert.equal(hit(4,'fire'),hit(0,'fire'));
+  save.unlockedAuras.pride = 25;
+  assert.equal(getPlayerStats().pridePct,25);
+  save.auraSupports.pride = ['amplification','restrain'];
+  assert.ok(getPlayerStats().pridePct > 25);
+  assert.ok(getPlayerStats().reservedMpPct < 35);
+  save.activeAuras = [];
+  assert.equal(getPlayerStats().prideRadius,0);
+  assert.equal(hit(4),base);
 });

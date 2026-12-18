@@ -717,7 +717,9 @@ function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
       title: `${au.name} (Lv.${effLvl})`,
       category: isGranted ? 'Granted Aura' : 'Active Aura',
       accentColor: au.color || '#c084fc',
-      stats: formatAuraBuffStats(au, sc),
+      stats: aid === 'pride'
+        ? [`Enemies within ${Math.round(st.prideRadius)}px take ${+st.pridePct.toFixed(2)}% → ${+(st.pridePct * 2).toFixed(2)}% more Physical Damage over 4s`]
+        : formatAuraBuffStats(au, sc),
       notes,
     });
   });
@@ -741,28 +743,6 @@ function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
         'Auto-fires Cold AoE bolts at nearby enemies',
       ],
       notes: ['Fires at 2× rate while actively channelling'],
-    });
-  }
-
-  // Pride
-  if ((runtime.prideActiveTimer || 0) > 0) {
-    const sec = Math.ceil(runtime.prideActiveTimer);
-    const pLvl = runtime.prideLvl || ((state.unlockedSkills?.pride || 1) + (st.skillLvl || 0));
-    const initPct = Math.round(Math.min(0.25, 0.15 + Math.max(0, pLvl - 1) * 0.005) * 100);
-    const maxPct = Math.round(Math.min(0.50, 0.30 + Math.max(0, pLvl - 1) * 0.010) * 100);
-    buffs.push({
-      key: 'pride',
-      label: `👑 Pride ${sec}s`,
-      pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-red-950/90 border border-red-400 text-[10px] text-red-200 font-bold',
-      icon: '👑',
-      title: 'Pride',
-      category: 'War-Presence Aura',
-      accentColor: '#f87171',
-      duration: `${sec}s`,
-      stats: [
-        `Nearby foes take +${initPct}% → +${maxPct}% More Physical Damage`,
-      ],
-      notes: ['Ramps up over 4.0s while enemies remain inside the aura radius'],
     });
   }
 

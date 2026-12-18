@@ -53,7 +53,6 @@ export function enterHideout() {
   runtime.winterOrbFireCd = 0;
   runtime.winterOrbChannelTimer = 0;
   runtime.winterOrbSupps = [];
-  runtime.prideActiveTimer = 0;
   runtime.consecratedZones = [];
   runtime.zealotryGroundCd = 0;
   runtime._castHits = new Map();
@@ -183,7 +182,6 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
   runtime.winterOrbFireCd = 0;
   runtime.winterOrbChannelTimer = 0;
   runtime.winterOrbSupps = [];
-  runtime.prideActiveTimer = 0;
   runtime.consecratedZones = [];
   runtime.zealotryGroundCd = 0;
   runtime._castHits = new Map();

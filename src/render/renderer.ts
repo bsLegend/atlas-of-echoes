@@ -1044,8 +1044,8 @@ export function render() {
   }
 
   const stHero = getPlayerStats();
-  if ((runtime.prideActiveTimer || 0) > 0) {
-    const prRad = 220 * (runtime.prideAoeMult || (1 + (stHero.aoe || 0) / 100));
+  if (stHero.prideRadius) {
+    const prRad = stHero.prideRadius;
     ctx.save();
     ctx.strokeStyle = 'rgba(220,38,38,0.80)'; ctx.lineWidth = 2.8;
     ctx.setLineDash([16, 7]); ctx.lineDashOffset = t * 35;

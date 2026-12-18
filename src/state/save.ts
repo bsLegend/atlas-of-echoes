@@ -464,6 +464,22 @@ export function migrateSave(p) {
   });
   if (!p.unlockedAuras) p.unlockedAuras = { [cls.starterAura]: 1 };
   if (!p.activeAuras) p.activeAuras = [cls.starterAura];
+  // Transfer the old active gem without reserving mana or replacing another aura.
+  if (p.unlockedSkills.pride > 0) {
+    p.unlockedAuras.pride = Math.max(p.unlockedAuras.pride || 0, Number(p.unlockedSkills.pride));
+    const sockets = p.skillSockets.pride;
+    if (sockets > 1) p.currencies.jeweller_lesser += Math.min(2, sockets - 1);
+    if (sockets >= 4) p.currencies.jeweller_greater++;
+    if (sockets >= 5) p.currencies.jeweller_perfect++;
+  }
+  delete p.unlockedSkills.pride;
+  delete p.skillSockets.pride;
+  delete p.skillSupports.pride;
+  delete p.cocTriggers?.pride;
+  for (const id of Object.keys(p.cocTriggers || {})) {
+    if (p.cocTriggers[id] === 'pride') delete p.cocTriggers[id];
+  }
+  p.hotbar = p.hotbar.map(id => id === 'pride' ? null : id);
   normalizeAuras(p);
   p.leagueProgress = { breach: 0, abyss: 0, ritual: 0, legion: 0, expedition: 0, afterlight: 0, outlaw: 0, overrealm: 0, ...(p.leagueProgress || {}) };
   p.leagueStats = { ...createDefaultLeagueStats(), ...(p.leagueStats || {}) };

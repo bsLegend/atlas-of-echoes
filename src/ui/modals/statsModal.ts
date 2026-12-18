@@ -275,7 +275,7 @@ export function renderStatsOffenceTab({ st, p, hotbarIds, activeSkillId, primary
         ${statRow('All Active Skill Levels', `+${st.skillLvl}`, 'Each level grants +14% Skill Base Damage', 'text-cyan-300')}
         ${statRow('Area of Effect', `${st.aoe >= 0 ? '+' : ''}${st.aoe}%`, 'Applies to Slams, Novas, Consecrate & AoE skills', 'text-lime-300')}
         ${statRow('DoT Multiplier', `+${st.dotMulti}%`, (st.moreDot || 0) > 0 ? `Malevolence +${st.moreDot}% More DoT active` : 'Scales Ignite, Bleed, Poison & Burning trails', 'text-fuchsia-300')}
-        ${statRow('Skill Effect Duration', `+${st.skillDurationPct || 0}%`, 'Scales Winter Orb, Pride, Ground & DoT durations', 'text-lime-200')}
+        ${statRow('Skill Effect Duration', `+${st.skillDurationPct || 0}%`, 'Scales Winter Orb, Ground & DoT durations', 'text-lime-200')}
         ${(st.physAsExtraFire || 0) > 0 ? statRow('Physical as Extra Fire', `+${st.physAsExtraFire}%`, 'Herald of Ash (applied before conversion)', 'text-orange-300') : ''}
         ${statRow('Enemy Explode on Kill', `${st.explodePct}%`, st.keystones.has('obliterate_key') ? '+18% Obliteration keystone active' : 'Corpse explosion % of monster Max Life', 'text-purple-300')}
       `)}
@@ -486,7 +486,6 @@ export function renderStatsOtherTab({ st, p, cls }) {
   if (p.soulHarvStacks > 0) tempBuffs.push(`Soul Harvest ×${p.soulHarvStacks}`);
   if (p.consecratedActive || st.sulphurGround) tempBuffs.push('Consecrated Ground (+20% Dmg & Regen)');
   if ((runtime.winterOrbStages || 0) > 0 && (runtime.winterOrbTimer || 0) > 0) tempBuffs.push(`Winter Orb ${runtime.winterOrbStages}/10 (${runtime.winterOrbTimer.toFixed(1)}s)`);
-  if ((runtime.prideActiveTimer || 0) > 0) tempBuffs.push(`Pride Presence (${runtime.prideActiveTimer.toFixed(1)}s)`);
   if (Array.isArray(runtime.consecratedZones) && runtime.consecratedZones.some(cz => Math.hypot((p.x || 0) - cz.x, (p.y || 0) - cz.y) <= cz.r)) tempBuffs.push('Zealotry Consecrated Ground (+4% Regen)');
   if (Array.isArray(p.hhBuffs) && p.hhBuffs.length) tempBuffs.push(`Headhunter Mods ×${p.hhBuffs.length}`);
   Object.values(runtime.activeShrines || {}).forEach((sb: any) => {

@@ -649,15 +649,6 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
       buildExtra: () => ({ isFrostbolt: true, hitRadius: 26 })
     });
     audio.playFrostCast();
-  } else if (sk.type === 'pride') {
-    runtime.prideActiveTimer = 8.0 * durMult;
-    runtime.prideLvl = skLvl;
-    runtime.prideAoeMult = aoeMult;
-    const rad = Math.round(220 * aoeMult);
-    runtime.effects.push({ type:'nova', x:p.x, y:p.y, r:rad, life:0.32, maxLife:0.32, color:'#dc2626' });
-    spawnFloater(p.x, p.y - 42, '👑 PRIDE ACTIVE', '#f87171', true);
-    audio.playPrideCast();
-    return;
   } else if (sk.type === 'dash_flame' || sk.type === 'dash_leap' || sk.type === 'dash_blink_arrow' || sk.type === 'dash_flicker' || sk.type === 'dash_phase') {
     audio.playDash();
     let dashAng = ang;
@@ -1072,13 +1063,9 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   }
 
   let dmg = 0;
-  let pridePhysMult = 1;
-  if (!e.isDummy && !e.inStasis && (e.prideTime || 0) > 0) {
-    const pLvl = runtime.prideLvl || ((state.unlockedSkills?.pride || 1) + (st.skillLvl || 0));
-    const initMult = Math.min(0.25, 0.15 + Math.max(0, pLvl - 1) * 0.005);
-    const maxMult = Math.min(0.50, 0.30 + Math.max(0, pLvl - 1) * 0.010);
-    pridePhysMult = 1 + initMult + (maxMult - initMult) * Math.min(1, e.prideTime / 4.0);
-  }
+  const pridePhysMult = st.pridePct && !e.isDummy && !e.inStasis && e.prideTime > 0
+    ? 1 + st.pridePct / 100 * (1 + Math.min(1, e.prideTime / 4))
+    : 1;
   const maimPhysMult = (e.maimT || 0) > 0 ? 1.15 : 1.0;
   const armored = !!e.mods?.some(m=>m.id==='armored');
   const armorMult = armourMultiplier(e,armored,st.masteryFlags.has('phys_ignore_arm'));

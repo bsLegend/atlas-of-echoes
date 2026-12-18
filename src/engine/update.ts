@@ -175,9 +175,6 @@ export function update(dt) {
       else if (!st.keystones.has('vaal_pact')) p.hp = Math.min(Math.max(p.hp,p.maxHp), p.hp + st.lifeRecovery * zHeal);
     }
   }
-  if ((runtime.prideActiveTimer || 0) > 0) {
-    runtime.prideActiveTimer = Math.max(0, runtime.prideActiveTimer - dt);
-  }
   if ((runtime._ashProcCd || 0) > 0) runtime._ashProcCd = Math.max(0, runtime._ashProcCd - dt);
   if ((p._invulnMsgCd || 0) > 0) p._invulnMsgCd = Math.max(0, p._invulnMsgCd - dt);
   if ((p.freezeT || 0) > 0) p.freezeT = (st.shrineImpenetrable || st.seqFreezeImmune) ? 0 : Math.max(0, p.freezeT - dt);
@@ -546,7 +543,6 @@ export function update(dt) {
   }
 
   tickAscendancy(dt,st);
-  const prideRad = 220 * (runtime.prideAoeMult || (1 + (st.aoe || 0) / 100));
   const modIds = new Set<string>();
   const activeRangeSq = 1150 * 1150;
   for (let i=runtime.enemies.length-1; i>=0; i--) {
@@ -555,7 +551,13 @@ export function update(dt) {
     if (e.exileSummon && (e.lifespan -= dt) <= 0) e.dead = true;
     if (e.dead) { runtime.enemies.splice(i, 1); continue; }
     const dx = p.x - e.x, dy = p.y - e.y;
-    const dormant = dx*dx + dy*dy > activeRangeSq;
+    const distanceSq = dx*dx + dy*dy;
+    if (st.prideRadius && !e.inStasis && distanceSq <= st.prideRadius ** 2) {
+      e.prideTime = Math.min(4, (e.prideTime || 0) + dt);
+    } else if (e.prideTime > 0) {
+      e.prideTime = st.prideRadius ? Math.max(0, e.prideTime - 2 * dt) : 0;
+    }
+    const dormant = distanceSq > activeRangeSq;
     if (dormant && !e.ailments?.instances.length) continue; // Dormant culling for 60fps
     const dist = Math.hypot(dx, dy);
     if (e.inStasis) {
@@ -607,12 +609,6 @@ export function update(dt) {
     const outgoing = (st.asc.shaperOfWinter && a?.chillEffect ? 0.85 : 1)*(1-(a?.sapEffect||0));
     if (e.shrineBuffId === 'shrine_replenish' && e.hp > 0 && e.hp < e.maxHp && !(e.bloodCurse>0)) {
       e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.04 * dt);
-    }
-
-    if ((runtime.prideActiveTimer || 0) > 0 && dist <= prideRad) {
-      e.prideTime = Math.min(4.0, (e.prideTime || 0) + dt);
-    } else if ((e.prideTime || 0) > 0) {
-      e.prideTime = Math.max(0, e.prideTime - 2.0 * dt);
     }
 
     // Rare & Abyssal Monster Active Mechanics

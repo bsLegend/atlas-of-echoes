@@ -1,3 +1,4 @@
+import { sanctuaryFloor, buildStation } from './sanctuary';
 import { BIOMES, biomeTheme } from '../data/biomes';
 import { CLASSES } from '../data/classes';
 
@@ -459,10 +460,15 @@ export const Engine3D = {
     this.scene.fog = new THREE.FogExp2(fogCol, isHideout ? 0.00042 : 0.00058);
 
     const worldW = runtime.mapW * TILE_SIZE, worldH = runtime.mapH * TILE_SIZE;
-    const floorTex = this._makeFloorTexture(bId);
+    const floorMat = isHideout ? this._mat('sanctuary', () => {
+      const map = new THREE.CanvasTexture(sanctuaryFloor(runtime.props));
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.anisotropy = 4;
+      return new THREE.MeshBasicMaterial({ map });
+    }) : new THREE.MeshStandardMaterial({ map: this._makeFloorTexture(bId), roughness: 0.82, metalness: 0.08 });
     const floor = new THREE.Mesh(
       new THREE.PlaneGeometry(worldW, worldH),
-      new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.82, metalness: 0.08 })
+      floorMat
     );
     floor.rotation.x = -Math.PI / 2;
     floor.position.set(worldW / 2, 0, worldH / 2);
@@ -501,44 +507,8 @@ export const Engine3D = {
     runtime.props.forEach(pr => {
       const grp = new THREE.Group();
       grp.position.set(pr.x, 0, pr.y);
-      if (pr.type === 'map_device') {
-        const base = new THREE.Mesh(new THREE.CylinderGeometry(36, 44, 14, 16), new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.7, roughness: 0.3 }));
-        base.position.y = 7; base.receiveShadow = true; grp.add(base);
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(28, 3, 10, 28), new THREE.MeshStandardMaterial({ color: '#f59e0b', emissive: '#38bdf8', emissiveIntensity: 0.9 }));
-        ring.position.y = 32; grp.add(ring);
-        this.propObjs.push({ pr, grp, spin: ring });
-      } else if (pr.type === 'vendor') {
-        const stall = new THREE.Mesh(new THREE.BoxGeometry(44, 24, 28), new THREE.MeshStandardMaterial({ color: '#78350f', roughness: 0.65 }));
-        stall.position.y = 12; stall.castShadow = true; grp.add(stall);
-        const canopy = new THREE.Mesh(new THREE.ConeGeometry(34, 18, 4), new THREE.MeshStandardMaterial({ color: '#b45309', roughness: 0.6 }));
-        canopy.position.y = 36; canopy.rotation.y = Math.PI / 4; grp.add(canopy);
-        this.propObjs.push({ pr, grp });
-      } else if (pr.type === 'well_of_souls') {
-        const basin = new THREE.Mesh(new THREE.CylinderGeometry(28, 34, 16, 12), new THREE.MeshStandardMaterial({ color: '#0f172a', metalness: 0.65, roughness: 0.35 }));
-        basin.position.y = 8; basin.castShadow = true; grp.add(basin);
-        const pool = new THREE.Mesh(new THREE.CylinderGeometry(22, 22, 2, 16), new THREE.MeshBasicMaterial({ color: '#4ade80' }));
-        pool.position.y = 16; grp.add(pool);
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(20, 2.2, 8, 24), new THREE.MeshStandardMaterial({ color: '#a3e635', emissive: '#22c55e', emissiveIntensity: 1.0 }));
-        ring.position.y = 30; grp.add(ring);
-        this.propObjs.push({ pr, grp, spin: ring });
-      } else if (pr.type === 'expedition_camp') {
-        const table = new THREE.Mesh(new THREE.BoxGeometry(44, 18, 26), new THREE.MeshStandardMaterial({ color: '#451a03', roughness: 0.65 }));
-        table.position.y = 9; table.castShadow = true; grp.add(table);
-        const crate = new THREE.Mesh(new THREE.BoxGeometry(16, 14, 16), new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.5, roughness: 0.4 }));
-        crate.position.set(-14, 24, 0); grp.add(crate);
-        const lantern = new THREE.Mesh(new THREE.OctahedronGeometry(8, 0), new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#0ea5e9', emissiveIntensity: 1.1 }));
-        lantern.position.set(12, 28, 0); grp.add(lantern);
-        this.propObjs.push({ pr, grp, spin: lantern });
-      } else if (pr.type === 'realm_altar') {
-        const base = new THREE.Mesh(new THREE.CylinderGeometry(28, 36, 16, 14), new THREE.MeshStandardMaterial({ color: '#1e1b4b', metalness: 0.7, roughness: 0.3 }));
-        base.position.y = 8; base.castShadow = true; grp.add(base);
-        const ring1 = new THREE.Mesh(new THREE.TorusGeometry(24, 2.5, 8, 24), new THREE.MeshStandardMaterial({ color: '#c084fc', emissive: '#9333ea', emissiveIntensity: 1.0 }));
-        ring1.position.y = 28; grp.add(ring1);
-        const ring2 = new THREE.Mesh(new THREE.TorusGeometry(17, 2.2, 8, 24), new THREE.MeshStandardMaterial({ color: '#f59e0b', emissive: '#d97706', emissiveIntensity: 1.0 }));
-        ring2.position.y = 32; grp.add(ring2);
-        const core = new THREE.Mesh(new THREE.OctahedronGeometry(8, 0), new THREE.MeshStandardMaterial({ color: '#e879f9', emissive: '#fbbf24', emissiveIntensity: 0.9 }));
-        core.position.y = 34; grp.add(core);
-        this.propObjs.push({ pr, grp, spin: ring1, spin2: ring2 });
+      if (isHideout) {
+        this.propObjs.push({ pr, grp, ...buildStation(this, grp, pr) });
       } else if (pr.type === 'realm_chest') {
         const isBreach = pr.realmId === 'breach';
         const box = new THREE.Mesh(
@@ -553,12 +523,6 @@ export const Engine3D = {
         );
         box.position.y = 9; box.castShadow = true; grp.add(box);
         this.propObjs.push({ pr, grp, box });
-      } else if (pr.type === 'outlaw_fixer') {
-        const desk = new THREE.Mesh(new THREE.BoxGeometry(46, 18, 28), new THREE.MeshStandardMaterial({ color: '#18181b', roughness: 0.5 }));
-        desk.position.y = 9; desk.castShadow = true; grp.add(desk);
-        const term = new THREE.Mesh(new THREE.OctahedronGeometry(9, 0), new THREE.MeshStandardMaterial({ color: '#fbbf24', emissive: '#d97706', emissiveIntensity: 1.15 }));
-        term.position.set(0, 28, 0); grp.add(term);
-        this.propObjs.push({ pr, grp, spin: term });
       } else if (pr.type === 'vault_chest') {
         const box = new THREE.Mesh(new THREE.BoxGeometry(24, 16, 18), new THREE.MeshStandardMaterial({ color: '#fbbf24', emissive: '#b45309', emissiveIntensity: 0.45, metalness: 0.7, roughness: 0.3 }));
         box.position.y = 8; box.castShadow = true; grp.add(box);
@@ -567,12 +531,6 @@ export const Engine3D = {
         const box = new THREE.Mesh(new THREE.BoxGeometry(24, 16, 18), new THREE.MeshStandardMaterial({ color: '#14532d', emissive: '#166534', emissiveIntensity: 0.45, metalness: 0.55, roughness: 0.35 }));
         box.position.y = 8; box.castShadow = true; grp.add(box);
         this.propObjs.push({ pr, grp, box });
-      } else if (pr.type === 'dummy') {
-        const post = new THREE.Mesh(new THREE.CylinderGeometry(8, 10, 40, 8), new THREE.MeshStandardMaterial({ color: '#9a3412', roughness: 0.6 }));
-        post.position.y = 20; post.castShadow = true; grp.add(post);
-        const head = new THREE.Mesh(new THREE.SphereGeometry(9, 10, 10), new THREE.MeshStandardMaterial({ color: '#fdba74', roughness: 0.5 }));
-        head.position.y = 44; grp.add(head);
-        this.propObjs.push({ pr, grp });
       } else if (pr.type === 'brazier') {
         const bowl = new THREE.Mesh(new THREE.CylinderGeometry(12, 8, 22, 8), new THREE.MeshStandardMaterial({ color: '#27272a', metalness: 0.6 }));
         bowl.position.y = 11; grp.add(bowl);
@@ -904,6 +862,7 @@ export const Engine3D = {
 
     // Update props animations
     this.propObjs.forEach(po => {
+      if (po.pr.type === 'dummy') po.grp.rotation.z = po.pr.hitShake > 0 ? Math.sin(t*65)*.08 : 0;
       if (po.spin) po.spin.rotation.y = t * 1.8;
       if (po.spin2) po.spin2.rotation.z = -t * 2.4;
       if (po.pr.type === 'shrine' && po.crystal) po.crystal.visible = !po.pr.used;

@@ -295,7 +295,7 @@ export function render() {
     } else if (runtime.mode === 'hideout') {
       runtime.props.forEach(pr => {
         if (!pr.label) return;
-        const s = worldToScreen(pr.x, pr.y, 50);
+        const s = worldToScreen(pr.x, pr.y, pr.type === 'map_device' ? 106 : pr.type === 'vendor' ? 100 : 84);
         drawWorldLabel(s.x, s.y, pr.label, '#f3d299');
       });
     }

@@ -47,6 +47,10 @@
 #zoneHeaderPanel > :first-child { width:100%; }
 #zoneHeaderPanel > :last-child { flex-wrap: wrap; }
 #minimapBox { width: 170px; height: 190px; }
+@media (max-width: 1050px), (max-aspect-ratio: 4/3) {
+  #minimapBox.in-hideout { width: 112px; height: 132px; }
+  #minimapBox.in-hideout canvas { width: 100%; height: auto; }
+}
 #modalBackdrop, .tl-panel, .arpg-panel { scrollbar-color: #9c865f #080d18; scrollbar-width: thin; }
 body .arpg-panel, body .tl-panel {
   background: var(--glass);

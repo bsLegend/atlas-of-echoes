@@ -620,38 +620,42 @@ export const SpriteBank = (() => {
       const stG = g.createRadialGradient(0, 0, 8, 0, 0, 56);
       stG.addColorStop(0, '#1e293b'); stG.addColorStop(0.7, '#334155'); stG.addColorStop(1, '#0f172a');
       g.fillStyle = stG; g.beginPath(); g.arc(0, 0, 54, 0, Math.PI*2); g.fill();
-      g.strokeStyle = '#d97706'; g.lineWidth = 3; g.stroke();
+      g.strokeStyle = '#d4b87a'; g.lineWidth = 3; g.stroke();
       g.strokeStyle = '#38bdf8'; g.lineWidth = 1.6;
       g.beginPath(); g.arc(0, 0, 38, 0, Math.PI*2); g.stroke();
       for (let i = 0; i < 6; i++) {
         const a = (i / 6) * Math.PI * 2;
         const px = Math.cos(a) * 46, py = Math.sin(a) * 46;
-        paintShadedPoly(g, [[px-6,py-8],[px+6,py-8],[px+7,py+6],[px-7,py+6]], '#78350f', '#fbbf24', 1.4);
+        paintShadedPoly(g, [[px-6,py-8],[px+6,py-8],[px+7,py+6],[px-7,py+6]], '#293754', '#e2c58a', 1.4);
         g.fillStyle = '#38bdf8'; g.beginPath(); g.arc(px, py-2, 2.5, 0, Math.PI*2); g.fill();
       }
     } else if (type === 'vendor') {
-      // Crimson-and-gold velvet merchant canopy + counter with flasks & relics
-      paintShadedPoly(g, [[-44,6],[44,6],[48,26],[-48,26]], '#451a03', '#d97706', 1.8);
+      // Indigo-and-gold velvet merchant canopy + counter with flasks & relics
+      paintShadedPoly(g, [[-44,6],[44,6],[48,26],[-48,26]], '#101d39', '#d4b87a', 1.8);
       // Canopy awning
       const awG = g.createLinearGradient(0, -40, 0, 4);
-      awG.addColorStop(0, '#991b1b'); awG.addColorStop(1, '#450a0a');
-      paintShadedPoly(g, [[-46,-10],[-34,-38],[34,-38],[46,-10],[38,0],[24,-6],[12,0],[0,-6],[-12,0],[-24,-6],[-38,0]], awG, '#fbbf24', 1.7);
+      awG.addColorStop(0, '#4454a4'); awG.addColorStop(1, '#450a0a');
+      paintShadedPoly(g, [[-46,-10],[-34,-38],[34,-38],[46,-10],[38,0],[24,-6],[12,0],[0,-6],[-12,0],[-24,-6],[-38,0]], awG, '#e2c58a', 1.7);
       // Hooded merchant silhouette behind counter
       paintShadedPoly(g, [[-12,-2],[0,-22],[12,-2],[10,8],[-10,8]], '#1e293b', '#090b10', 1.4);
+      g.fillStyle = '#ffefc0';
+      for (const x of [-5, 3]) g.fillRect(x,-5,2,3);
       // Gleaming flasks/relics on counter
       g.fillStyle = '#38bdf8'; g.beginPath(); g.arc(-22, 12, 4, 0, Math.PI*2); g.fill();
       g.fillStyle = '#ef4444'; g.beginPath(); g.arc(-11, 13, 3.8, 0, Math.PI*2); g.fill();
       g.fillStyle = '#facc15'; g.fillRect(10, 9, 14, 8);
     } else if (type === 'dummy') {
       // Iron-bound wooden post, straw-stuffed armored torso, steel pauldrons, bullseye crest
-      paintShadedPoly(g, [[-5,10],[5,10],[6,36],[-6,36]], '#78350f', '#090b10', 1.5);
-      paintShadedPoly(g, [[-26,-6],[26,-6],[26,0],[-26,0]], '#92400e', '#090b10', 1.4);
-      paintShadedPoly(g, [[-14,-18],[14,-18],[12,16],[-12,16]], '#a16207', '#090b10', 1.6);
+      paintShadedPoly(g, [[-5,10],[5,10],[6,36],[-6,36]], '#293754', '#090b10', 1.5);
+      paintShadedPoly(g, [[-26,-6],[26,-6],[26,0],[-26,0]], '#bd9054', '#090b10', 1.4);
+      paintShadedPoly(g, [[-14,-18],[14,-18],[12,16],[-12,16]], '#334875', '#090b10', 1.6);
       // Steel pauldrons & head
       paintShadedPoly(g, [[-22,-18],[-10,-18],[-12,-4],[-24,-6]], '#64748b', '#090b10', 1.3);
       paintShadedPoly(g, [[10,-18],[22,-18],[24,-6],[12,-4]], '#64748b', '#090b10', 1.3);
-      g.fillStyle = '#ca8a04'; g.beginPath(); g.arc(0, -28, 9, 0, Math.PI*2); g.fill();
+      g.fillStyle = '#d4b87a'; g.beginPath(); g.arc(0, -28, 9, 0, Math.PI*2); g.fill();
       g.strokeStyle = '#090b10'; g.lineWidth = 1.5; g.stroke();
+      g.fillStyle = '#090b10'; g.fillRect(-8,-30,16,4);
+      g.fillStyle = '#ffefc0'; g.beginPath(); g.arc(0,0,10,0,Math.PI*2); g.fill();
       // Bullseye
       g.fillStyle = '#dc2626'; g.beginPath(); g.arc(0, 0, 7, 0, Math.PI*2); g.fill();
       g.fillStyle = '#fef08a'; g.beginPath(); g.arc(0, 0, 2.8, 0, Math.PI*2); g.fill();

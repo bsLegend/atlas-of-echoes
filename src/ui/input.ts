@@ -91,7 +91,12 @@ export function initInput() {
     if (e.button === 0) {
       if (runtime.mode === 'hideout') {
         for (const pr of runtime.props) {
-          if (Math.hypot(pr.x-runtime.mouse.wx, pr.y-runtime.mouse.wy) < 52) {
+          if (!pr.label || pr.type === 'dummy') continue;
+          // The upper half of a tall station projects beyond its footprint.
+          const center = worldToScreen(pr.x, pr.y, 43);
+          const edge = worldToScreen(pr.x + 38, pr.y, 43);
+          if (Math.hypot(pr.x-mw.x, pr.y-mw.y) < 52 ||
+              Math.hypot(center.x-e.clientX, center.y-e.clientY) < edge.x-center.x) {
             if (pr.type === 'map_device') { openModal('map'); return; }
             if (pr.type === 'vendor') { openModal('vendor'); return; }
             if (pr.type === 'expedition_camp') { openModal('expedition'); return; }

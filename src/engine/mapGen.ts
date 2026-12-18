@@ -71,22 +71,22 @@ export function enterHideout() {
 
   const cx = Math.floor(HIDEOUT_TILES/2)*TILE_SIZE + 32, cy = Math.floor(HIDEOUT_TILES/2)*TILE_SIZE + 32;
   runtime.props.push(
-    { type:'map_device',    x:cx,     y:cy-115, label:'Map Device [M]' },
-    { type:'vendor',        x:cx-220, y:cy-25,  label:'Vendor Shop [V]' },
-    { type:'well_of_souls',   x:cx-220, y:cy+120, label:'Well of Souls [Desecrate]' },
-    { type:'expedition_camp', x:cx+220, y:cy+120, label:'Kalguuran Camp [X]' },
-    { type:'realm_altar',     x:cx,     y:cy+185, label:'Realm Altar [O]' },
-    { type:'outlaw_fixer',    x:cx+220, y:cy+205, label:'Black Market Fixer [N]' },
-    { type:'dummy',           x:cx+220, y:cy-25,  label:'Target Dummy', hitShake:0 },
-    { type:'brazier',    x:cx-125, y:cy-155, seed:11, color:'#f59e0b' },
-    { type:'brazier',    x:cx+125, y:cy-155, seed:23, color:'#f59e0b' },
-    { type:'brazier',    x:cx-285, y:cy+85,  seed:37, color:'#f59e0b' },
-    { type:'brazier',    x:cx+285, y:cy+85,  seed:51, color:'#f59e0b' }
+    { type:'map_device',      x:cx,     y:cy-130, label:'Map Device [M]' },
+    { type:'vendor',          x:cx-165, y:cy-110, label:'Vendor Shop [V]' },
+    { type:'dummy',           x:cx+165, y:cy-110, label:'Target Dummy', hitShake:0 },
+    { type:'well_of_souls',   x:cx-220, y:cy+18,  label:'Well of Souls [Desecrate]' },
+    { type:'expedition_camp', x:cx+220, y:cy+18,  label:'Kalguuran Camp [X]' },
+    { type:'realm_altar',     x:cx-125, y:cy+120, label:'Realm Altar [O]' },
+    { type:'outlaw_fixer',    x:cx+125, y:cy+120, label:'Black Market Fixer [N]' },
+    { type:'brazier', x:cx-91,  y:cy-187, seed:11, color:'#67e8f9' },
+    { type:'brazier', x:cx+91,  y:cy-187, seed:23, color:'#67e8f9' },
+    { type:'brazier', x:cx-246, y:cy+133, seed:37, color:'#67e8f9' },
+    { type:'brazier', x:cx+246, y:cy+133, seed:51, color:'#67e8f9' }
   );
   resetPlayerTempBuffs();
   resetDummyDps();
   const st = getPlayerStats();
-  runtime.player.x = cx; runtime.player.y = cy + 65;
+  runtime.player.x = cx; runtime.player.y = cy;
   runtime.player.hp = runtime.player.maxHp = st.maxHp;
   runtime.player.es = runtime.player.maxEs = st.maxEs;
   runtime.player.mp = runtime.player.maxMp = st.effectiveMaxMp;
@@ -94,6 +94,7 @@ export function enterHideout() {
 
   document.getElementById('zoneTitle').textContent = 'Sanctuary Hideout';
   document.getElementById('zoneSub').textContent = `Endgame Hub • Player Lv. ${state.level}`;
+  document.getElementById('minimapBox').classList.add('in-hideout');
   document.getElementById('btnPortal').classList.add('hidden');
   document.getElementById('activeMapModsPanel').classList.add('hidden');
   document.getElementById('targetBarWrap').classList.add('hidden');
@@ -583,6 +584,7 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
 
   document.getElementById('zoneTitle').textContent = `${biome.name} (Tier ${tier})`;
   document.getElementById('zoneSub').textContent = `Monster Lv. ${mlvl} • ${ms.twinned?'Twinned Bosses!':biome.boss}`;
+  document.getElementById('minimapBox').classList.remove('in-hideout');
   document.getElementById('btnPortal').classList.remove('hidden');
 
   // Show Active Map Mods Panel on Top-Right

@@ -11,7 +11,6 @@ const devices = [
   { type:'dummy',           x:225,  y:-135, label:'Target Dummy', hitShake:0 },
   { type:'well_of_souls',   x:-290, y:45,   label:'Well of Souls [Desecrate]' },
   { type:'expedition_camp', x:290,  y:45,   label:'Kalguuran Camp [X]' },
-  { type:'forge',           x:0,    y:160,  label:'The Great Forge' },
   { type:'realm_altar',     x:-177, y:152,  label:'Realm Altar [O]' },
   { type:'outlaw_fixer',    x:177,  y:152,  label:'Black Market Fixer [N]' },
   { type:'brazier', x:-115, y:-280, seed:11, color:'#67e8f9' },

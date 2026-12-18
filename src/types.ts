@@ -689,7 +689,6 @@ export interface MapItem {
 export interface SaveState {
   /** World positions keyed by stable hideout device ID, per character. */
   hideoutLayout?: Record<string, { x: number, y: number }>;
-  forgeBest?: number;
   delirium?: { maxSimulacrumWave: number };
   ascendancyId: AscendancyId | null;
   allocatedAscendancyNodes: string[];
@@ -837,7 +836,6 @@ export interface RuntimeState {
   dummyDps: Record<string, any>;
   portalPos: { x: number; y: number } | null;
   leagues: { breaches:any[], abysses:any[], rituals:any[], legions:any[], expeditions:any[], afterlights:any[], outlaws?:any[], overrealm?:any[], delirium?:any };
-  forge?: import('./engine/leagues/forge').ForgeRun | null;
   inSimulacrum?: boolean;
   simulacrumState?: { wave:number, lives:number, fighting:boolean, mods:string[] };
   ritual: Record<string, any>;

@@ -15,7 +15,6 @@
   <div id="lowLifeVignette" class="low-life-vignette"></div>
 
   <div id="encounterHud" class="fixed z-30 pointer-events-none">
-    <button id="forgeHud" data-action="open-modal" data-arg="forge" class="hidden pointer-events-auto tl-panel text-xs py-2 text-amber-200"></button>
     <div id="targetBarWrap" class="hidden">
       <div id="targetBarCard">
         <div class="flex justify-between items-center text-xs mb-1">
@@ -682,14 +681,6 @@
     </div>
 
     <!-- REALM ALTAR — SUMMONABLE BOSS DOMAINS MODAL -->
-    <div id="modal-forge" class="modal-box hidden arpg-panel max-w-4xl w-full p-5 flex flex-col" role="dialog" aria-labelledby="forgeTitle">
-      <div class="flex items-center justify-between mb-3">
-        <h2 id="forgeTitle" class="font-arpg text-xl font-bold">The Great Forge</h2>
-        <button data-action="close-modal" class="arpg-btn px-3 py-1 text-xs">Close [Esc]</button>
-      </div>
-      <div id="forgeBody" class="flex-1 min-h-0 overflow-y-auto"></div>
-      <div id="forgeActions" class="flex items-center justify-between gap-2 pt-3"></div>
-    </div>
     <div id="modal-realms" class="modal-box hidden arpg-panel rounded-xl max-w-6xl w-full p-5 max-h-[90vh] overflow-y-auto border-purple-500/45">
       <div class="flex justify-between items-center mb-3 flex-wrap gap-2">
         <div>

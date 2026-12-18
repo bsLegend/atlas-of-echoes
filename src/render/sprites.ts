@@ -760,15 +760,6 @@ export const SpriteBank = (() => {
       lg.addColorStop(0, '#e0f2fe'); lg.addColorStop(0.55, '#38bdf8'); lg.addColorStop(1, 'rgba(56,189,248,0)');
       g.fillStyle = lg; g.beginPath(); g.arc(0, -24, 16, 0, Math.PI*2); g.fill();
       paintShadedPoly(g, [[-7,-32],[7,-32],[5,-16],[-5,-16]], '#38bdf8', '#090b10', 1.3);
-    } else if (type === 'forge') {
-      paintShadedPoly(g, [[-26,9],[26,9],[34,23],[-34,23]], '#273450', '#ffae45', 2);
-      g.translate(-10,12); g.rotate(.48);
-      g.fillStyle = '#883812'; g.fillRect(-4,-43,8,44);
-      g.fillStyle = '#e2b363';
-      for (let y=0;y<35;y+=7) g.fillRect(-5,-y,10,2);
-      paintShadedPoly(g,[[-26,-51],[26,-51],[26,-32],[-26,-32]],'#334875','#ffda87',2);
-      for (const x of [-21,16]) g.fillRect(x,-53,5,23);
-      paintShadedPoly(g,[[0,-49],[6,-41],[0,-34],[-6,-41]],'#fb923c','#ffefc0',2);
     } else if (type === 'realm_altar') {
       paintShadedPoly(g, [[-30,12],[30,12],[36,26],[-36,26]], '#1e1b4b', '#a855f7', 1.7);
       paintShadedPoly(g, [[-22,-4],[22,-4],[28,12],[-28,12]], '#312e81', '#f59e0b', 1.5);

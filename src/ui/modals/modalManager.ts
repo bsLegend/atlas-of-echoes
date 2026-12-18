@@ -22,7 +22,6 @@ import { renderInvModal } from './invModal';
 
 import { renderMapModal } from './mapModal';
 
-import { renderForge } from './forgeModal';
 import { renderRealmsModal } from './realmsModal';
 
 import { closeOutlawSequenceIndex, renderOutlawBountyModal, renderOutlawModal } from './outlawModal';
@@ -45,7 +44,6 @@ function leavingTree(next?: string) {
 }
 
 export function openModal(id) {
-  if (id === 'map' && runtime.forge) id = 'forge';
   if (id === 'hideout' && runtime.mode !== 'hideout') return;
   leavingTree(id);
   if (runtime.modalOpen === 'atlas' && id !== 'atlas') {
@@ -78,7 +76,6 @@ export function openModal(id) {
   if (id === 'atlas') openAtlasModal();
   if (id === 'ritual') renderRitualModal();
   if (id === 'expedition') renderExpeditionModal();
-  if (id === 'forge') renderForge();
   if (id === 'realms') renderRealmsModal();
   if (id === 'gacha') renderGachaModal();
   if (id === 'death') renderDeathModal();

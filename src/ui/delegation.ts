@@ -1,5 +1,4 @@
 import { applyLayout, resetLayout, selectDevice } from './modals/hideoutModal';
-import { forgeAction } from './modals/forgeModal';
 import { endDelirium, enterSimulacrum } from '../engine/leagues/delirium';
 import { ascend, openAscendancyPicker, initAscendancyToast } from './ascendancyModal';
 import { runtime, state } from '../state/store';
@@ -216,7 +215,6 @@ export function initDelegation(): void {
       case 'select-class': selectClass(id); break;
       case 'craft-map': craftMap(arg); break;
       case 'end-delirium': endDelirium(); break;
-      case 'forge': forgeAction(arg, idx); break;
       case 'enter-simulacrum': if (enterSimulacrum()) closeModal(); break;
       case 'launch-map': launchSelectedMap(); break;
       case 'highlight-unique': toggleUniqueHighlight(id, el); break;

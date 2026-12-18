@@ -467,16 +467,6 @@ function updateDeliriumHUD() {
 export function updateBarsHUD() {
   const editHideout = document.getElementById('editHideout');
   if (editHideout.hidden !== (runtime.mode !== 'hideout')) editHideout.hidden = runtime.mode !== 'hideout';
-  const forge = runtime.forge;
-  document.getElementById('forgeHud').classList.toggle('hidden', !forge);
-  if (forge) {
-    const left = forge.queued + runtime.enemies.length;
-    const progress = forge.wave ? 'Wave ' + forge.wave + (forge.pending ? ' · ' + left + ' left' : ' cleared') : 'Choose a trial';
-    if (forge.coffer) setHudText('forgeHud', forge.coffer.opened
-      ? 'War Chest collected · [F] Spoils · [T] Leave' : 'War Chest at centre · [F] Open nearby');
-    else setHudText('forgeHud', '⚒ ' + progress +
-      ' · [F] Chest ' + (forge.protected ? 'protected' : 'at risk'));
-  }
   updateDeliriumHUD();
   updateOverrealmHUD();
   const p = runtime.player, st = getPlayerStats();

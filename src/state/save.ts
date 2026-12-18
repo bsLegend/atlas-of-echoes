@@ -108,7 +108,6 @@ export function createNewSave(classId) {
     allocatedNodes: [cls.startNode],
     allocatedMasteries: {},
     maxTierUnlocked: 1,
-    forgeBest: 0,
     currencies: {
       gold: 350, transmute: 0, alchemy: 0, scouring: 0, chaos: 0, exalted: 0, divine: 0, annulment: 0, vaal: 0,
       fracturing: 0, reflecting_mist: 0, volatile_vaal: 0, hinekora: 0, mirror: 0,
@@ -519,7 +518,6 @@ export function migrateSave(p) {
   if (!Number.isInteger(p.gacha.epicPity) || p.gacha.epicPity < 0 || p.gacha.epicPity >= EPIC_PITY_LIMIT) {
     p.gacha.epicPity = 0;
   }
-  p.forgeBest = Math.min(100, Math.max(0, p.forgeBest | 0));
   p.delirium = { maxSimulacrumWave: Math.min(15, Math.max(0, p.delirium?.maxSimulacrumWave | 0)) };
   if (!p.craftedMap || typeof p.craftedMap !== 'object') {
     p.craftedMap = { tier: 1, rarity: 'normal', mods: [], corrupted: false, vaalImplicit: null };

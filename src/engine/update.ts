@@ -15,7 +15,7 @@ import { inferEnemyDmgType } from '../data/statsMeta';
 import { createEmptyEternityBuffs } from '../data/uniques';
 
 import { tickAscendancy, tickAscendancyTarget } from './ascendancyEffects';
-import { applyDamage, castSkill, computeEnemyHitBonus, damagePlayer, executeEnemyAttack, fireEnemyProjectile, killEnemy, pickStrafeDirection, spawnEnemyTelegraph } from './combat';
+import { applyDamage, castSkill, computeEnemyHitBonus, damagePlayer, executeEnemyAttack, fireEnemyProjectile, killEnemy, pickStrafeDirection } from './combat';
 
 import { openAbyssalChamberChest } from './leagues/abyss';
 
@@ -23,7 +23,6 @@ import { openRealmChest } from './leagues/bossRealms';
 
 import { openVaultChamberChest } from './leagues/outlaw';
 
-import { updateForge } from './leagues/forge';
 import { updateLeagues } from './leagues/updateLeagues';
 
 import { updateStrongboxesAndShrines } from './mapEvents';
@@ -439,8 +438,7 @@ export function update(dt) {
   });
 
   if (runtime.mode === 'map') {
-    if (runtime.forge) updateForge(dt);
-    else updateLeagues(dt);
+    updateLeagues(dt);
     updateStrongboxesAndShrines(dt);
     if (!runtime.modalOpen) {
       const hoveredBox = (runtime.strongboxes || []).find(b => b.state === 'closed' && Math.hypot(b.x - runtime.mouse.wx, b.y - runtime.mouse.wy) <= 44);
@@ -614,12 +612,6 @@ export function update(dt) {
     timeScale *= actionSpeed(e)*(runtime.leagues.delirium?.speed||1);
     if (!timeScale) continue;
     const actionDt = dt*timeScale;
-    if (runtime.forge && e.isLeagueBoss && (e.hammerCd -= actionDt) <= 0) {
-      e.hammerCd = 4;
-      for (let i = -1; i <= 1; i++) {
-        spawnEnemyTelegraph(p.x + i * 145, p.y, 85, 1.1, e.dmg * 1.4, 'fire', 'Siege Hammer', '#f97316');
-      }
-    }
     if (runtime.leagues.delirium) updateNightmare(e,actionDt,dist);
     const outgoing = (1+deliriousPct(e)*0.003)*(st.asc.shaperOfWinter && a?.chillEffect ? 0.85 : 1)*(1-(a?.sapEffect||0));
     if (e.shrineBuffId === 'shrine_replenish' && e.hp > 0 && e.hp < e.maxHp && !(e.bloodCurse>0)) {

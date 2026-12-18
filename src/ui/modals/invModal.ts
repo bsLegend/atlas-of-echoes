@@ -53,23 +53,28 @@ export function renderInvModal() {
     </div>`;
   }).join('');
   renderCraftBench();
-  const convPairs = [
-    ['Phys→Fire', st.conv?.physToFire], ['Phys→Cold', st.conv?.physToCold], ['Phys→Light', st.conv?.physToLight],
-    ['Light→Cold', st.conv?.lightToCold], ['Light→Fire', st.conv?.lightToFire], ['Cold→Fire', st.conv?.coldToFire],
-    ['Elem→Chaos', st.conv?.elemToChaos]
-  ].filter(([, v]) => (Number(v) || 0) > 0);
-  const convLine = convPairs.length ? `<div class="text-[10px] text-amber-200/90">Conv: ${convPairs.map(([l, v]) => `<b>${l} ${v}%</b>`).join(' • ')}</div>` : '';
+  const stat = (label: string, value: number, color: string, suffix = '') =>
+    `<div class="flex flex-wrap items-baseline justify-between gap-x-1">
+      <dt>${label}</dt><dd class="font-bold ${color}">${value.toLocaleString()}${suffix}</dd>
+    </div>`;
   document.getElementById('charStatsBox').innerHTML = `
-    <div>Life: <b class="text-red-300">${st.maxHp}</b> • ES: <b class="text-cyan-300">${st.maxEs}</b> • Mana: <b class="text-blue-300">${st.maxMp}</b></div>
-    <div>Base Dmg: <b class="text-amber-300">${st.dmg}</b> • Crit: <b class="text-yellow-300">${st.crit}% (${st.critMulti}%)</b></div>
-    <div class="text-[10px]">Dmg%: <span class="text-slate-200">⚔️${st.physDmgPct}%</span> <span class="text-orange-300">🔥${st.fireDmgPct}%</span> <span class="text-sky-300">❄️${st.coldDmgPct}%</span> <span class="text-yellow-300">⚡${st.lightDmgPct}%</span> <span class="text-purple-300">☠️${st.chaosDmgPct}%</span>${st.dmgPct ? ` <span class="text-amber-200">(+${st.dmgPct}% All)</span>` : ''}</div>
-    ${convLine}
-    <div>Armor: <b class="text-slate-200">${st.armor}</b> • Eva: <b class="text-emerald-300">${st.eva}</b> • Dodge: <b class="text-sky-300">${Math.min(100, st.dodge)}%</b></div>
-    <div>Cooldown Rec: <b class="text-rose-300">${Math.round(st.cdrMult*100)}%</b> • All Res: <b class="text-emerald-300">${st.res}%${st.maxRes>75?` (Max ${st.maxRes}%)`:''}</b></div>
-    <div>Proj: <b class="text-lime-300">+${st.extraProj} / Chain ${st.projChain} / Fork ${st.projFork}</b> • DoT: <b class="text-fuchsia-300">+${st.dotMulti}%</b></div>
-    <div>On Kill: <b class="text-rose-300">+${st.lifeOnKill} HP</b> / <b class="text-sky-300">+${st.manaOnKill} MP</b> • Res Eff: <b class="text-purple-300">+${st.resEff}%</b></div>
-    <div>Charges: <b class="text-red-300">🔴 ${st.effEnd}/${st.maxEnd}</b> • <b class="text-emerald-300">🟢 ${st.effFrenzy}/${st.maxFrenzy}</b> • <b class="text-sky-300">🔵 ${st.effPower}/${st.maxPower}</b> <span class="text-slate-400">(${st.elemDr}% Elem DR)</span></div>
-    <div>IIQ: <b class="text-amber-200">+${st.iiq}%</b> • IIR: <b class="text-amber-200">+${st.iir}%</b> • Speed: <b class="text-cyan-200">${st.speed}</b></div>
+    <dl class="grid grid-cols-3 gap-2 rounded-t-md bg-slate-800/60 px-2 py-2 text-center">
+      <div><dt>Life</dt><dd class="text-base font-bold text-rose-300">${st.maxHp.toLocaleString()}</dd></div>
+      <div><dt>ES</dt><dd class="text-base font-bold text-cyan-300">${st.maxEs.toLocaleString()}</dd></div>
+      <div><dt>Mana</dt><dd class="text-base font-bold text-blue-300">${st.maxMp.toLocaleString()}</dd></div>
+    </dl>
+    <dl class="grid grid-cols-2 gap-x-5 gap-y-1 px-2 py-2">
+      ${stat('Armor', st.armor, 'text-slate-100')}
+      ${stat('Evasion', st.eva, 'text-emerald-300')}
+      ${stat('All Res', st.res, 'text-emerald-300', '%')}
+      ${stat('Crit', st.crit, 'text-yellow-300', '%')}
+    </dl>
+    <dl class="grid grid-cols-2 gap-x-5 gap-y-1 px-2 py-2">
+      ${stat('IIQ', st.iiq, 'text-amber-200', '%')}
+      ${stat('IIR', st.iir, 'text-amber-200', '%')}
+      ${stat('Kills', state.tracker.kills.total, 'text-slate-100')}
+      ${stat('Deaths', state.tracker.deaths.total, 'text-slate-100')}
+    </dl>
   `;
   document.getElementById('invCap').textContent = String(inventoryCapacity());
   document.getElementById('invCount').textContent = String(state.inventory.length);

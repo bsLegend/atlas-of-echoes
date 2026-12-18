@@ -456,10 +456,10 @@
               </div>
               <div>
                 <div class="flex items-center justify-between gap-2 mb-1.5">
-                  <div class="text-xs font-semibold text-amber-200">Character Stats</div>
-                  <button id="btnInvFullStats" data-action="open-modal" data-arg="stats" class="arpg-btn rounded px-2 py-0.5 text-[10.5px] font-bold text-amber-200 border-amber-400/55">📊 Full Stats [C]</button>
+                  <div class="text-sm font-semibold text-amber-200">Character Stats</div>
+                  <button id="btnInvFullStats" data-action="open-modal" data-arg="stats" class="arpg-btn rounded px-2 py-0.5 text-xs font-bold text-amber-200 border-amber-400/55">📊 Full Stats [C]</button>
                 </div>
-                <div id="charStatsBox" class="text-[11px] font-mono space-y-0.5 text-slate-300"></div>
+                <div id="charStatsBox" class="text-sm tabular-nums text-slate-300 divide-y divide-slate-700/70"></div>
               </div>
             </div>
             <div class="lg:col-span-2 bg-black/45 p-3 rounded-lg border border-amber-500/25">
@@ -682,7 +682,7 @@
             <button id="pactspiritLoadoutBtn-1" data-action="select-pactspirit-loadout" data-idx="1" class="arpg-btn rounded px-2.5 py-1 text-xs font-semibold">Loadout 2</button>
             <button id="pactspiritLoadoutBtn-2" data-action="select-pactspirit-loadout" data-idx="2" class="arpg-btn rounded px-2.5 py-1 text-xs font-semibold">Loadout 3</button>
           </div>
-          <span class="text-[10.5px] text-slate-400">Changes save automatically to the active loadout.</span>
+          <button id="toggleLoadoutLink" data-action="toggle-loadout-link" aria-pressed="false" class="arpg-btn rounded px-3 py-1 text-xs font-semibold text-slate-300 aria-pressed:text-emerald-300 aria-pressed:border-emerald-400 disabled:opacity-50 disabled:cursor-not-allowed">Link Atlas Tree: Off</button>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div class="bg-black/50 border border-purple-500/40 rounded-xl p-3">

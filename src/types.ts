@@ -613,6 +613,7 @@ export interface SaveState {
   atlasTreeVersion: number;
   atlasLoadouts: AtlasLoadout[];
   activeAtlasLoadout: number;
+  linkAtlasPactspirits: boolean;
   atlasNodes: string[];
   atlasPoints: number;
   atlasClearedTiers: number[];

@@ -1,5 +1,5 @@
 import { reconcileAscendancy } from '../engine/ascendancy';
-import type { AtlasLoadout, PactspiritLoadout } from '../types';
+import type { AtlasLoadout, PactspiritLoadout, SaveState } from '../types';
 
 import { ATLAS_MAX_POINTS, ATLAS_NODE_MAP, ATLAS_QUESTS } from '../data/atlasTree';
 
@@ -126,6 +126,7 @@ export function createNewSave(classId) {
     atlasTreeVersion: 3,
     atlasLoadouts: createDefaultAtlasLoadouts(),
     activeAtlasLoadout: 0,
+    linkAtlasPactspirits: false,
     atlasNodes: ['atlas_origin'],
     atlasPoints: 0,
     atlasClearedTiers: [],
@@ -202,9 +203,22 @@ export function syncPactspiritLoadouts(p: any): void {
       : 0;
   }
 
-  const active = p.pactspiritLoadouts[p.activePactspiritLoadout];
+  activatePactspirits(p, p.activePactspiritLoadout);
+}
+
+function activatePactspirits(p: SaveState, idx: number): void {
+  p.activePactspiritLoadout = idx;
+  const active = p.pactspiritLoadouts[idx];
   p.equippedLeaguePets = [...active.league];
   p.equippedStandardPets = [...active.standard];
+}
+
+export function activateLoadout(p: SaveState, source: 'atlas' | 'pactspirits', idx: number): void {
+  if (source === 'atlas' || p.linkAtlasPactspirits) {
+    p.activeAtlasLoadout = idx;
+    reconcileAtlasPoints(p);
+  }
+  if (source === 'pactspirits' || p.linkAtlasPactspirits) activatePactspirits(p, idx);
 }
 
 export function createDefaultAtlasLoadouts(): AtlasLoadout[] {
@@ -452,6 +466,10 @@ export function migrateSave(p) {
   if (!p.equippedLeaguePets) p.equippedLeaguePets = [null, null, null];
   if (!p.equippedStandardPets) p.equippedStandardPets = [null, null, null];
   syncPactspiritLoadouts(p);
+  p.linkAtlasPactspirits = p.linkAtlasPactspirits === true;
+  if (p.linkAtlasPactspirits && p.activeAtlasLoadout !== p.activePactspiritLoadout) {
+    activateLoadout(p, 'pactspirits', p.activePactspiritLoadout);
+  }
   if (!p.gacha) p.gacha = createGachaState();
   if (!Number.isInteger(p.gacha.epicPity) || p.gacha.epicPity < 0 || p.gacha.epicPity >= EPIC_PITY_LIMIT) {
     p.gacha.epicPity = 0;

@@ -68,7 +68,7 @@ function enterOverrealm(entry: { x:number, y:number }) {
   const proc = rollLeagueDropProc('overrealm', entry.x, entry.y);
   runtime.overrealm = {
     blessedPets:proc.pets, dropMult:proc.mult,
-    floor:0, phase:'hunt', seconds:0, progress:0, target:0, advanceChance:0,
+    floor:0, phase:'hunt', seconds:0, floorKills:0, earlyFinishKills:0, progress:0, target:0, advanceChance:0,
     shadows:0, iiq:0, iir:0, echo:0, disturbance:null, eventTimer:0
   };
   recordLeagueRun('overrealm', 'started');
@@ -142,6 +142,8 @@ function startFloor(run: OverrealmRun) {
   const dossier = state.leagueStats.overrealmContained;
   spawnFloorPacks(dossier);
   runtime.totalMapMobs = runtime.enemies.length;
+  run.floorKills = 0;
+  run.earlyFinishKills = Math.ceil(runtime.totalMapMobs * 0.30);
   const startingShadows = run.floor === 1 ? lb.overrealmStartShadows : Number(run.floor >= 3);
   for (let i = 0; i < startingShadows; i++) collectShadow(run, lb);
   const next = Object.values(OVERREALM_DOSSIER).find(entry => dossier < entry.at);
@@ -181,6 +183,14 @@ function openPortal(run: OverrealmRun) {
   audio.playRitualBell();
 }
 
+function endHunt(run: OverrealmRun) {
+  // Despawn survivors without awarding kills or automatically taking the door.
+  runtime.enemies = [];
+  runtime.targetEnemy = null;
+  rebuildSpatial();
+  openPortal(run);
+}
+
 export function onOverrealmKill(e: Enemy) {
   const run = runtime.overrealm;
   if (!run || run.phase === 'cleared' || !e.overrealmRole) return;
@@ -195,6 +205,7 @@ export function onOverrealmKill(e: Enemy) {
     return;
   }
   if (run.phase !== 'hunt') return;
+  run.floorKills++;
   if (e.overrealmRole === 'carrier') collectShadow(run, getLeagueBonuses(run.blessedPets));
   if (e.overrealmRole === 'hunter') reward(run, 3, 2.5);
   if (run.disturbance === 'Resurrection' && e.overrealmRole === 'pack' && Math.random() < 0.25) {
@@ -278,6 +289,11 @@ function resolveDoor(run: OverrealmRun) {
 export function interactOverrealm(click?: { x:number, y:number }): boolean {
   if (runtime.mode !== 'map') return false;
   const run = runtime.overrealm;
+  if (!click && run?.phase === 'hunt') {
+    if (run.floorKills >= run.earlyFinishKills) endHunt(run);
+    else showLootBanner(`Defeat 30% to end this floor early · ${run.floorKills}/${run.earlyFinishKills} kills`, 'text-indigo-200');
+    return true;
+  }
   const marker = runtime.leagues.overrealm?.find(m => m.kind !== 'clock');
   if (!marker || (click && Math.hypot(click.x - marker.x, click.y - marker.y) > 60)) return false;
   if (run?.phase === 'cleared' && marker.kind === 'exit') exitOverrealm();
@@ -301,12 +317,7 @@ export function updateOverrealm(dt: number) {
       audio.playPetProc();
     }
     run.seconds = Math.max(0, run.seconds - dt);
-    if (!run.seconds) {
-      // Despawn survivors without awarding kills or automatically taking the door.
-      runtime.enemies = [];
-      runtime.targetEnemy = null;
-      return openPortal(run);
-    }
+    if (!run.seconds) return endHunt(run);
   }
   run.eventTimer -= dt;
   if (run.eventTimer > 0) return;

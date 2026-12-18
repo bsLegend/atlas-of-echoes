@@ -610,6 +610,10 @@ export interface OverrealmRun {
   floor: number;
   phase: 'hunt' | 'keeper' | 'cleared';
   seconds: number;
+  /** Unweighted kills this floor, including reinforcements. */
+  floorKills: number;
+  /** Kill threshold for F, fixed when the floor spawns. */
+  earlyFinishKills: number;
   progress: number;
   target: number;
   shadows: number;

@@ -515,8 +515,16 @@ export function computeSkillMetrics(skillId, customSupps = null) {
   const totalDps = ((sk.type === 'pride' || sk.type === 'dash_phase' || (sk.dmg || 0) <= 0) ? 0 : isProjSkill ? singleDps * projHitFactor : singleDps) + cocEstDps + shockwaveDps + prismaticDps + phantasmDps;
 
   const combos = [];
+  if (st.secretsOfSuffering && !cannotInflictElem) {
+    combos.push('Critical hits can Scorch, Brittle and Sap instead of Ignite, Chill, Freeze and Shock');
+    cannotInflictElem = true;
+  }
+  for (const [key,label] of [['igniteChance','Ignite'],['shockChance','Shock'],['freezeChance','Freeze'],['bleedChance','Bleed'],['poisonChance','Poison']]) {
+    const bonus = sk.ailmentStats?.[key];
+    if (bonus && (!cannotInflictElem || label==='Bleed' || label==='Poison')) combos.push('Base skill bonus +'+bonus+'% chance to '+label);
+  }
   if (sk.id === 'frostbolt') combos.push('💠 Cast Ice Nova near active Frostbolts to detonate from up to 2 orbs!');
-  if (!cannotInflictElem && ((bd.dmgMap.fire || 0) > 0 || supps.includes('fire'))) combos.push('🔥 Ignites foes; Flame Wall grants +40% Fire to passing projectiles');
+  if (!cannotInflictElem && ((bd.dmgMap.fire || 0) > 0 || supps.includes('fire'))) combos.push('🔥 Flame Wall grants +40% Fire to passing projectiles');
   if (!cannotInflictElem && ((bd.dmgMap.cold || 0) > 0 || (bd.dmgMap.phys || 0) > 0 || supps.includes('cold'))) combos.push('❄️ Phys/Cold hits on Chilled foes trigger Shatter AoE');
   if (!cannotInflictElem && ((bd.dmgMap.light || 0) > 0 || supps.includes('light'))) combos.push('⚡ Lightning/Crits on Shocked foes trigger Overload chain arcs');
   if ((bd.dmgMap.chaos || 0) > 0 || (bd.dmgMap.fire || 0) > 0 || supps.includes('poison')) combos.push('☠️ Chaos/Fire hits on Poisoned foes trigger Plague Burst');

@@ -1,0 +1,192 @@
+import { after, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'vite';
+
+const server = await createServer({
+  configFile:false, server:{middlewareMode:true,hmr:false,ws:false}, optimizeDeps:{noDiscovery:true}
+});
+after(()=>server.close());
+const load = name => server.ssrLoadModule('/src/'+name+'.ts');
+const { applyHitAilments, tickEnemyAilments, getAilmentThreshold, actionSpeed, spread, taken } = await load('engine/ailments');
+const { getSupportDefs } = await load('data/supports');
+const canvas = { getContext:()=>({}), style:{}, addEventListener(){} };
+globalThis.document = {getElementById:()=>canvas,createElement:()=>canvas,addEventListener(){}};
+globalThis.window = {addEventListener(){}};
+const { createNewSave } = await load('state/save');
+const { setState,runtime } = await load('state/store');
+const { computeSkillDamageBreakdown,getPlayerStats,scaleDmgMap,AILMENT_BASE } = await load('state/stats');
+const { applyDamage } = await load('engine/combat');
+const { ascCombat,tickAscendancy } = await load('engine/ascendancyEffects');
+
+const { PASSIVE_NODES } = await load('data/passiveTree');
+const enemy = (props={}) => ({maxHp:1000,...props});
+const hit = (e,base,stats={},opts={}) => applyHitAilments({enemy:e,hit:base,base,stats,...opts});
+const close = (x,y) => assert.ok(Math.abs(x-y)<1e-8, x+' != '+y);
+
+test('threshold, post-mitigation damage, strict discard and caps',()=>{
+  for (const props of [{isBoss:true},{rogueExile:{}},{isPinnacleBoss:true}]) assert.equal(getAilmentThreshold(enemy(props)),350);
+  for (const rarity of ['normal','magic','rare']) assert.equal(getAilmentThreshold(enemy({rarity})),1000);
+  const e=enemy();
+  assert.deepEqual(hit(e,{light:1000,cold:1000},{},{hit:{light:1,cold:1},isCrit:true}),[]);
+  assert.equal(e.ailments.shockEffect,0);
+  hit(e,{light:10,cold:10},{shockEffectMod:50},{isCrit:true});
+  close(e.ailments.shockEffect,0.75*0.01**0.4);
+  close(e.ailments.chillEffect,0.5*0.01**0.4);
+  assert.equal(e.ailments.isFrozen,false);
+  hit(e,{light:1000,cold:1000},{},{isCrit:true});
+  close(e.ailments.shockEffect,0.5);
+  close(e.ailments.chillEffect,0.3);
+  assert.equal(actionSpeed(e),0);
+  tickEnemyAilments(e,3,false);
+  assert.equal(actionSpeed(e),1);
+});
+
+test('Freeze duration and boss floor',()=>{
+  const e=enemy({isBoss:true});
+  hit(e,{cold:17.5},{freezeChance:100});
+  close(e.ailments.instances.find(i=>i.type==='freeze').remaining,0.3);
+  close(actionSpeed(e),0.3);
+  tickEnemyAilments(e,0.3,false);
+  assert.equal(e.ailments.isFrozen,false);
+  hit(e,{cold:35},{freezeChance:100,freezeDuration:50});
+  close(e.ailments.instances.find(i=>i.type==='freeze').remaining,0.9);
+});
+
+test('Secrets replaces standard ailments and respects minima, caps and Elemental Focus',()=>{
+  const e=enemy(), s={secretsOfSuffering:true}, opts={isCrit:true};
+  const all={fire:1000,light:1000,cold:1000};
+  assert.deepEqual(hit(e,{fire:0.01,cold:1,light:0.1},s,opts),[]);
+  assert.deepEqual(hit(e,all,s,{...opts,supports:getSupportDefs(['elemental_focus'])}),[]);
+  assert.deepEqual(hit(e,all,s,opts).map(i=>i.type),['scorch','brittle','sap']);
+  close(e.ailments.scorchEffect,0.3);
+  close(e.ailments.brittleEffect,0.06);
+  close(e.ailments.sapEffect,0.2);
+  close(taken(e,true),1.15);
+  tickEnemyAilments(e,4,false);
+  close(taken(e,true),1);
+});
+
+test('Ignite snapshots base, strongest takes precedence and weaker resumes mid-frame',()=>{
+  const e=enemy();
+  hit(e,{fire:200},{igniteChance:100},{hit:{fire:9000}});
+  close(tickEnemyAilments(e,3,false),540);
+  hit(e,{fire:100},{igniteChance:100});
+  close(tickEnemyAilments(e,2,false),270);
+  close(tickEnemyAilments(e,5,false),180);
+  assert.equal(e.ailments.isIgnited,false);
+});
+
+test('Bleed requires attacks, ignores armour, respects movement, Aggravation and Crimson Dance',()=>{
+  const e=enemy({mods:[{id:'armored'}]}), opts={isAttack:true};
+  assert.deepEqual(hit(e,{phys:100},{bleedChance:100}),[]);
+  hit(e,{phys:100},{bleedChance:100},opts);
+  close(tickEnemyAilments(e,1,false),70);
+  close(tickEnemyAilments(e,1,true),210);
+  hit(e,{phys:100},{bleedChance:100,aggravated:true},opts);
+  close(tickEnemyAilments(e,1,false),210);
+  const d=enemy();
+  for(let n=1;n<=9;n++) hit(d,{phys:100*n},{bleedChance:100,crimsonDance:true},opts);
+  assert.equal(d.ailments.bleedStacks,8);
+  close(tickEnemyAilments(d,1,true),44*35);
+});
+
+test('Poison stacks independently without a cap and faster damage conserves total',()=>{
+  const e=enemy();
+  for(let i=0;i<120;i++) hit(e,{phys:50,chaos:50},{poisonChance:100,fasterPoison:100});
+  close(tickEnemyAilments(e,0.5,false),3600);
+  hit(e,{chaos:100},{poisonChance:100});
+  assert.equal(e.ailments.poisonStacks,121);
+  close(tickEnemyAilments(e,0.5,false),3615);
+  assert.equal(e.ailments.poisonStacks,1);
+  close(tickEnemyAilments(e,2,false),45);
+});
+
+test('critical multiplier, resistances, supports and proliferation',()=>{
+  const e=enemy({mods:[{id:'elem_resistant'}]});
+  const stacks=hit(e,{fire:100},{perfectAgony:true,fireDotMulti:20},{isCrit:true,critMultiplier:2,
+    supports:getSupportDefs(['deadly_ailments','unbound_ailments','combustion'])});
+  close(stacks[0].remaining,5.8);
+  const other=enemy();
+  spread(other,stacks);
+  const expected=90*2.2*1.45*1.25*1.2;
+  close(tickEnemyAilments(e,1,false),expected*0.7);
+  close(tickEnemyAilments(other,1,false),expected*1.1);
+  close(stacks[0].remaining,4.8);
+  close(hit(enemy(),{fire:100},{},{isCrit:true})[0].magnitude,135);
+});
+
+test('real skill hits keep their converted base and dummy ticks without ascendancy',()=>{
+  const save=createNewSave('elementalist');
+  setState(save);
+  const st=getPlayerStats();
+  const bd=computeSkillDamageBreakdown('fireball',st);
+  const boosted=computeSkillDamageBreakdown('fireball',{...st,spellIncrease:500,moreSpellDmg:100});
+  assert.ok(boosted.totalDmg>bd.totalDmg);
+  close(scaleDmgMap(boosted.dmgMap,0.5)[AILMENT_BASE].fire,bd.base.fire/2);
+  const dummy={isDummy:true,x:0,y:0};
+  const rand=Math.random;
+  try {
+    Math.random=()=>0.99;
+    applyDamage(dummy,boosted.totalDmg,'fire',['combustion','elem_prolif','fire'],'fireball',false,false,boosted.dmgMap);
+    const d=ascCombat().dummy;
+    assert.ok(d.ailments.isIgnited);
+    const before=runtime.dummyDps.dmg;
+    tickAscendancy(1,st);
+    close(runtime.dummyDps.dmg-before,d.ailments.instances[0].magnitude*1.1);
+  } finally { Math.random=rand; }
+});
+
+test('passive bonuses and unique flags reach combat stats',()=>{
+  const save=createNewSave('ranger');
+  setState(save);
+  for (const name of ['Breath of Rime','Breath of Flames','Static Blows','Dirty Techniques','Elemental Focus','Crimson Dance','Perfect Agony']) {
+    const n=PASSIVE_NODES.find(n=>n.name===name);
+    assert.ok(n.desc.length>5,name);
+    save.allocatedNodes.push(n.id);
+  }
+  save.equipped.amulet={fx:'interrogation'};
+  save.equipped.gloves={fx:'haemo'};
+  save.equipped.boots={fx:'legacy_fury'};
+  const s=getPlayerStats();
+  assert.ok(s.perfectAgony && s.crimsonDance && s.secretsOfSuffering);
+  assert.equal(s.bleedChance,50);
+  assert.equal(s.igniteChance,25);
+  assert.equal(s.shockEffectMod,30);
+  assert.equal(s.freezeDuration,30);
+  assert.equal(s.nonDamagingAilmentEffect,25);
+  assert.equal(s.scorchEffectMod,40);
+});
+
+test('Elemental Overload is skill-specific on the dummy, lasts 8s and disables critical bonus',()=>{
+  const save=createNewSave('elementalist');
+  save.allocatedNodes.push(PASSIVE_NODES.find(n=>n.name==='Elemental Overload').id);
+  setState(save);
+  const rand=Math.random;
+  runtime.player.eoSkills={};
+  try {
+    Math.random=()=>0;
+    const cast=id=>{
+      const before=runtime.dummyDps.dmg;
+      applyDamage({isDummy:true,x:0,y:0},100,'fire',[],id);
+      return runtime.dummyDps.dmg-before;
+    };
+    close(cast('fireball'),90);
+    close(cast('fireball'),126);
+    close(cast('meteor'),90);
+    assert.equal(runtime.player.eoSkills.fireball,8);
+    const ignites=ascCombat().dummy.ailments.instances;
+    close(ignites[1].magnitude,1.4*ignites[0].magnitude);
+  } finally { Math.random=rand; }
+});
+
+test('Overcharge scales Shock and Sap only, and Swift Affliction shortens poisons',()=>{
+  const e=enemy();
+  hit(e,{light:10,cold:10,chaos:100},{sapChance:100,shockChance:100,poisonChance:100},
+    {supports:getSupportDefs(['overcharge','swift_affliction'])});
+  close(e.ailments.shockEffect,0.5*0.05**0.4);
+  close(e.ailments.sapEffect,0.05**0.4/3);
+  close(e.ailments.chillEffect,0.5*0.01**0.4);
+  const poison=e.ailments.instances.find(i=>i.type==='poison');
+  close(poison.remaining,1.5);
+  close(poison.magnitude,39);
+});

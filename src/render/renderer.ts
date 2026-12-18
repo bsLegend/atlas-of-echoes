@@ -77,6 +77,33 @@ function exileLabel(e, x:number, y:number) {
   ctx.restore();
 }
 
+function drawAilments(e, x:number, y:number) {
+  const a = e.ailments;
+  if (!a?.instances.length) return;
+  const detail = e.isBoss || e.isLeagueBoss || e.rogueExile;
+  const effect = (value:number) => detail ? Math.round(value*100)+'%' : '';
+  const badges = [
+    a.isIgnited && '??', a.bleedStacks && '??'+a.bleedStacks, a.poisonStacks && '??'+a.poisonStacks,
+    a.chillEffect && '??'+effect(a.chillEffect), a.isFrozen && '??', a.shockEffect && '?'+effect(a.shockEffect),
+    a.scorchEffect && '??'+effect(a.scorchEffect), a.brittleEffect && '??'+effect(a.brittleEffect),
+    a.sapEffect && '??'+effect(a.sapEffect)
+  ].filter(Boolean);
+  ctx.save();
+  ctx.font = 'bold 11px Inter, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (let i=0; i<badges.length; i+=5) {
+    const row = badges.slice(i,i+5).join(' ');
+    const width = Math.ceil(ctx.measureText(row).width)+6;
+    ctx.fillStyle = 'rgba(4,7,20,0.87)';
+    ctx.fillRect(x-width/2,y-8,width,16);
+    ctx.fillStyle = '#fff4d8';
+    ctx.fillText(row,x,y);
+    y -= 17;
+  }
+  ctx.restore();
+}
+
 export function render() {
   const cw = canvas.width, ch = canvas.height, t = runtime.animTime;
   if (typeof Engine3D !== 'undefined' && Engine3D.active) {
@@ -283,8 +310,9 @@ export function render() {
         ctx.fillStyle = e.brokenOut ? '#fbbf24' : '#a855f7';
         const pct = e.brokenOut ? 1 : Math.max(0, 1 - (e.stasisHp || 0) / Math.max(1, e.maxStasisHp || 1));
         ctx.fillRect(ss.x - bw/2, ss.y, bw * pct, 4);
-      } else if (e.rogueExile || e.hp < e.maxHp || e.rarity === 'rare' || e.isBoss) {
+      } else if (e.ailments?.instances.length || e.rogueExile || e.hp < e.maxHp || e.rarity === 'rare' || e.isBoss) {
         const s = worldToScreen(e.x, e.y, e.rogueExile ? 2.6*e.r : e.isBoss ? 72 : 42);
+        drawAilments(e,s.x,s.y-(e.rogueExile ? 32 : e.prideTime>0 ? 28 : 12));
         if (e.rogueExile) exileLabel(e,s.x,s.y-5);
         const bw = e.isBoss ? 84 : e.rarity === 'rare' ? 50 : 30;
         ctx.fillStyle = 'rgba(0,0,0,0.88)'; ctx.fillRect(s.x - bw/2 - 1, s.y - 1, bw + 2, 6);
@@ -1114,14 +1142,14 @@ export function render() {
       ctx.fillText(rw.icon, e.x, e.y - e.r - 30);
     }
 
-    // Subtle ailment status indicators
-    if (e.burn > 0 || e.ashBurn > 0 || e.chill > 0 || e.shock > 0 || e.poison > 0 || (e.maimT || 0) > 0 || (e.stunT || 0) > 0) {
+    drawAilments(e,e.x,e.y-e.r-(e.rogueExile ? 58 : 40));
+    if (e.ailments?.isIgnited || e.ashBurn > 0 || e.ailments?.chillEffect > 0 || e.ailments?.shockEffect > 0 || e.ailments?.poisonStacks > 0 || (e.maimT || 0) > 0 || (e.stunT || 0) > 0) {
       ctx.save();
-      if (e.burn > 0) { ctx.strokeStyle = 'rgba(249,115,22,0.75)'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(e.x, e.y, e.r+3, 0, Math.PI*2); ctx.stroke(); }
+      if (e.ailments?.isIgnited) { ctx.strokeStyle = 'rgba(249,115,22,0.75)'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(e.x, e.y, e.r+3, 0, Math.PI*2); ctx.stroke(); }
       if (e.ashBurn > 0) { ctx.strokeStyle = 'rgba(234,88,12,0.92)'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(e.x, e.y, e.r+6, 0, Math.PI*2); ctx.stroke(); }
-      if (e.chill > 0) { ctx.strokeStyle = 'rgba(125,211,252,0.8)'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(e.x, e.y, e.r+5, 0, Math.PI*2); ctx.stroke(); }
-      if (e.shock > 0) { ctx.strokeStyle = 'rgba(253,224,71,0.85)'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(e.x, e.y, e.r+7, 0, Math.PI*2); ctx.stroke(); }
-      if (e.poison > 0) { ctx.strokeStyle = 'rgba(74,222,128,0.75)'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(e.x, e.y, e.r+2, 0, Math.PI*2); ctx.stroke(); }
+      if (e.ailments?.chillEffect > 0) { ctx.strokeStyle = 'rgba(125,211,252,0.8)'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(e.x, e.y, e.r+5, 0, Math.PI*2); ctx.stroke(); }
+      if (e.ailments?.shockEffect > 0) { ctx.strokeStyle = 'rgba(253,224,71,0.85)'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(e.x, e.y, e.r+7, 0, Math.PI*2); ctx.stroke(); }
+      if (e.ailments?.poisonStacks > 0) { ctx.strokeStyle = 'rgba(74,222,128,0.75)'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(e.x, e.y, e.r+2, 0, Math.PI*2); ctx.stroke(); }
       if ((e.maimT || 0) > 0) { ctx.strokeStyle = 'rgba(220,38,38,0.85)'; ctx.lineWidth = 2.0; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.arc(e.x, e.y, e.r+8, 0, Math.PI*2); ctx.stroke(); ctx.setLineDash([]); }
       if ((e.stunT || 0) > 0) { ctx.strokeStyle = 'rgba(251,191,36,0.95)'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(e.x, e.y - e.r - 8, 5, 0, Math.PI*2); ctx.stroke(); }
       ctx.restore();

@@ -1,0 +1,219 @@
+import type { AilmentInstance, AilmentType, Enemy, EnemyAilmentState, StatsMap, SupportDef } from '../types';
+export type { AilmentInstance, AilmentType, EnemyAilmentState } from '../types';
+
+export interface HitAilmentContext {
+  enemy: Enemy;
+  base: StatsMap;
+  hit: StatsMap;
+  stats?: StatsMap;
+  supports?: SupportDef[];
+  isCrit?: boolean;
+  isAttack?: boolean;
+  isSpell?: boolean;
+  critMultiplier?: number;
+  overload?: boolean;
+  random?: () => number;
+}
+
+export function getAilmentThreshold(e: Enemy) {
+  return e.maxHp * (e.isBoss || e.isLeagueBoss || e.rogueExile || e.isPinnacleBoss ? 0.35 : 1);
+}
+
+export function actionSpeed(e: Enemy) {
+  if (e.ailments?.isFrozen) return e.isBoss || e.isLeagueBoss || e.isPinnacleBoss ? 0.3 : 0;
+  return 1 - (e.ailments?.chillEffect || 0);
+}
+
+function refresh(a: EnemyAilmentState) {
+  a.shockEffect = a.chillEffect = a.scorchEffect = a.brittleEffect = a.sapEffect = 0;
+  a.poisonStacks = a.bleedStacks = a.combustion = 0;
+  a.isIgnited = a.isFrozen = false;
+  let secondShock = 0, secondChill = 0;
+  for (const i of a.instances) {
+    const m = i.magnitude;
+    switch (i.type) {
+      case 'ignite': a.isIgnited = true; a.combustion = Math.max(a.combustion,i.combustion || 0); break;
+      case 'poison': a.poisonStacks++; break;
+      case 'bleed': a.bleedStacks = Math.min(a.crimsonDance ? 8 : 1, a.bleedStacks+1); break;
+      case 'freeze': a.isFrozen = true; break;
+      case 'shock':
+        secondShock = Math.max(secondShock,Math.min(m,a.shockEffect));
+        a.shockEffect = Math.max(m,a.shockEffect); break;
+      case 'chill':
+        secondChill = Math.max(secondChill,Math.min(m,a.chillEffect));
+        a.chillEffect = Math.max(m,a.chillEffect); break;
+      case 'scorch': a.scorchEffect = Math.max(m,a.scorchEffect); break;
+      case 'brittle': a.brittleEffect = Math.max(m,a.brittleEffect); break;
+      case 'sap': a.sapEffect = Math.max(m,a.sapEffect); break;
+    }
+  }
+  if (a.strikeTwice) a.shockEffect = (a.shockEffect+secondShock)*0.75;
+  if (a.heavySnows) a.chillEffect = Math.min(0.45,(a.chillEffect+secondChill)/2);
+}
+
+function stateFor(e: Enemy) {
+  return e.ailments ??= { instances:[], lastX:e.x, lastY:e.y } as EnemyAilmentState;
+}
+
+export function spread(e: Enemy, instances: AilmentInstance[]) {
+  if (!instances.length) return;
+  const a = stateFor(e);
+  for (const i of instances) a.instances.push({...i});
+  refresh(a);
+}
+
+export function elementalCount(a?: EnemyAilmentState) {
+  return a ? +a.isIgnited + +a.isFrozen + Number(!!a.shockEffect) + Number(!!a.chillEffect)
+    + Number(!!a.scorchEffect) + Number(!!a.sapEffect) + Number(!!a.brittleEffect) : 0;
+}
+
+export function taken(e: Enemy, yoke = false) {
+  const a = e.ailments;
+  const count = yoke && a ? elementalCount(a) + Number(!!a.poisonStacks) + Number(!!a.bleedStacks) : 0;
+  return 1 + (a?.shockEffect || 0) + count*0.05 + (e.vulnerability>0 ? 0.2 : 0);
+}
+
+// coefficient, minimum, cap, seconds, non-hit default
+const effects = {
+  shock:[0.5,0.05,0.5,2,0.15], chill:[0.5,0.05,0.3,2,0.1],
+  scorch:[0.5,0.02,0.3,4,0.1], brittle:[0.1,0.01,0.06,4,0.02], sap:[1/3,0.02,0.2,4,0.06]
+};
+
+export function legacyScorch(e: Enemy, st: StatsMap, nearby: boolean) {
+  if (!nearby || !st.uniques.has('legacy_fury')) return;
+  const a = stateFor(e);
+  const magnitude = Math.min(0.3,effects.scorch[4]*(1+(st.scorchEffectMod+st.nonDamagingAilmentEffect)/100));
+  const aura = a.instances.find(i=>i.aura);
+  if (aura) { aura.remaining = 0.1; aura.magnitude = magnitude; }
+  else a.instances.push({type:'scorch',magnitude,remaining:0.1,maxDuration:0.1,aura:true});
+  refresh(a);
+}
+
+export function applyHitAilments(ctx: HitAilmentContext) {
+  const {enemy:e, base, hit, stats:s={}, supports=[], isCrit=false, random=Math.random} = ctx;
+  const a = stateFor(e);
+  const added: AilmentInstance[] = [];
+  const mods: StatsMap = {};
+  let more = 1, overcharge = 1, combustion = 0, blocked = false;
+  for (const g of supports) {
+    for (const [k,v] of Object.entries(g.ailmentStats || {})) mods[k] = (mods[k]||0)+v;
+    mods.igniteChance = (mods.igniteChance||0)+(g.igniteChancePct||0);
+    mods.ailmentDuration = (mods.ailmentDuration||0)+(g.ailmentDurPct||0);
+    mods.nonDamagingAilmentEffect = (mods.nonDamagingAilmentEffect||0)+(g.nonDmgAilmentEffPct||0);
+    mods.chillEffectMod = (mods.chillEffectMod||0)+(g.chillEffectPct||0);
+    more *= (1+(g.moreDotPct||0)/100)*(1+(g.moreAilmentPct||0)/100);
+    overcharge *= g.shockDamageMultiplier || 1;
+    combustion = Math.max(combustion,g.combustionFireResPen || 0);
+    blocked ||= !!g.cannotInflictElemAilments;
+  }
+  const stat = (k:string) => (s[k]||0)+(mods[k]||0);
+  const secrets = s.secretsOfSuffering;
+  a.crimsonDance = !!s.crimsonDance;
+  a.strikeTwice = !!s.asc?.strikeTwice;
+  a.heavySnows = !!s.asc?.heavySnows;
+  const duration = (type:string) => 1+(stat('ailmentDuration')+stat(type+'Duration'))/100;
+  function can(type:AilmentType, guaranteed=false) {
+    if (s.cannotInflict?.[type] || s['cannotInflict'+type[0].toUpperCase()+type.slice(1)]) return false;
+    const chance = stat(type+'Chance');
+    return guaranteed || chance>=100 || (chance>0 && random()*100<chance);
+  }
+  function add(type:AilmentType,magnitude:number,remaining:number) {
+    if (remaining>0 && magnitude>0) added.push({type,magnitude,remaining,maxDuration:remaining,sourceCrit:isCrit,
+      combustion:type==='ignite' ? combustion/100 : 0, aggravated:type==='bleed' && (s.aggravated || (isCrit && s.aggravateOnCrit))});
+  }
+  const elemental = (d:StatsMap) => (d.fire||0)+(d.cold||0)+(d.light||0);
+  const total = (d:StatsMap) => elemental(d)+(d.phys||0)+(d.chaos||0);
+  const t = getAilmentThreshold(e);
+  function effect(type:keyof typeof effects, damage:number, guaranteed:boolean) {
+    if (!(damage>0 && t>0) || !can(type,guaranteed)) return;
+    const [coef,min,cap,seconds] = effects[type];
+    const m = coef*(damage/t)**0.4*(1+(stat('nonDamagingAilmentEffect')+stat(type+'EffectMod'))/100);
+    if (m+1e-12>=min) add(type,Math.min(cap,Math.max(min,m)),seconds*duration(type));
+  }
+  if (!blocked) {
+    if (!secrets) {
+      const shock = s.allDamageCanShock ? total(hit) : (s.elementalCanShock ? elemental(hit) : hit.light||0)+(s.physCanShock ? hit.phys||0 : 0);
+      effect('shock',shock*overcharge,isCrit);
+      effect('chill',s.allDamageCanChill ? total(hit) : hit.cold,true);
+      if (hit.cold>0 && t>0 && can('freeze',isCrit)) {
+        const seconds = 6*hit.cold/t*duration('freeze');
+        if (seconds>=0.3) add('freeze',1,Math.min(3,seconds));
+      }
+    }
+    effect('scorch',hit.fire,secrets && isCrit);
+    effect('brittle',hit.cold,secrets && isCrit);
+    effect('sap',hit.light*overcharge,secrets && isCrit);
+  }
+  function dot(type:'ignite'|'bleed'|'poison', element:string, amount:number, rate:number, seconds:number) {
+    if (!(amount>0) || !can(type,type==='ignite' && isCrit)) return;
+    const crit = !isCrit || s.elementalOverload ? 0 : s.perfectAgony ? (ctx.critMultiplier ?? 1.75)-1 : 0.5;
+    const multi = 1+crit+(stat('dotMultiplier')+stat(element+'DotMulti'))/100;
+    const faster = 1+(stat('fasterAilments')+stat('faster'+type[0].toUpperCase()+type.slice(1)))/100;
+    const inc = stat('ailmentDamage')+stat('dotDamage')+stat(type+'Damage')+stat(element+'DmgPct')
+      + (type==='ignite' && s.uniques?.has('taming') ? 30*elementalCount(a) : 0);
+    let scale = more*(1+stat('moreDot')/100);
+    if (type==='ignite') {
+      if (s.masteryFlags?.has('elem_more_12')) scale *= 1.12;
+      scale *= 1+stat('seqMoreElem')/100;
+    } else if (type==='bleed') {
+      if (s.masteryFlags?.has('phys_more_15')) scale *= 1.15;
+      scale *= 1+stat('seqMorePhys')/100;
+    } else if (s.masteryFlags?.has('chaos_more_14')) scale *= 1.14;
+    if (type==='ignite' && ctx.overload) scale *= 1.4;
+    for (const g of supports) {
+      if (g.elemMore?.elem===element) scale *= g.elemMore.mult;
+      scale *= g.elemMoreMap?.[element] || 1;
+    }
+    add(type,amount*rate*(1+inc/100)*scale*multi*faster,seconds*duration(type)/faster);
+  }
+  if (!blocked && !secrets) dot('ignite','fire',s.allDamageCanIgnite ? total(base) : base.fire,0.9,4);
+  // Blood Barbs explicitly allows spells and elemental damage to bleed.
+  const barbs = s.asc?.bloodBarbs;
+  if (ctx.isAttack || (barbs && ctx.isSpell)) {
+    const amount = (base.phys||0)+(barbs ? elemental(base) : 0);
+    dot('bleed','phys',amount,a.crimsonDance ? 0.35 : 0.7,5);
+  }
+  dot('poison','chaos',s.allDamageCanPoison ? total(base) : (base.phys||0)+(base.chaos||0),0.3,2);
+  a.instances.push(...added);
+  refresh(a);
+  return added;
+}
+
+// Split at expirations so a weaker application takes over even within a long frame.
+export function tickEnemyAilments(e:Enemy, dt:number, moving:boolean, st:StatsMap={}) {
+  const a = e.ailments;
+  if (!a?.instances.length) return 0;
+  let damage = 0;
+  while (dt>0 && a.instances.length) {
+    let step = dt, ignite = 0, poison = 0, bleed = 0;
+    const dance = a.crimsonDance ? [] as number[] : null;
+    for (const i of a.instances) {
+      step = Math.min(step,i.remaining);
+      if (i.type==='ignite') ignite = Math.max(ignite,i.magnitude);
+      if (i.type==='poison') poison += i.magnitude;
+      if (i.type==='bleed') {
+        if (dance) dance.push(i.magnitude);
+        else bleed = Math.max(bleed,i.magnitude*(moving || i.aggravated ? 3 : 1));
+      }
+    }
+    if (dance) bleed = dance.sort((x,y)=>y-x).slice(0,8).reduce((x,y)=>x+y,0);
+    ignite *= (e.mods?.some(m=>m.id==='elem_resistant') ? 0.6 : 1)+a.scorchEffect+a.combustion;
+    poison *= (e.mods?.some(m=>m.id==='toxic') ? 0.65 : 1)*(e.wither>0 ? 1.15 : 1);
+    bleed *= 1-(e.physDr||0)/100;
+    for (const mod of e.expMods || []) {
+      const mult = 1-(mod.danger?.drPct ?? 0.8);
+      if (mod.danger?.drElem==='fire') ignite *= mult;
+      if (mod.danger?.drElem==='chaos') poison *= mult;
+      if (mod.danger?.drElem==='phys') bleed *= mult;
+    }
+    damage += (ignite+poison+bleed)*step*taken(e,st.uniques?.has('yoke'));
+    dt -= step;
+    let kept = 0;
+    for (const i of a.instances) if ((i.remaining-=step)>1e-10) a.instances[kept++] = i;
+    if (kept!==a.instances.length) {
+      a.instances.length = kept;
+      refresh(a);
+    }
+  }
+  return damage;
+}

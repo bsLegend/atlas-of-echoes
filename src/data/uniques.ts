@@ -66,7 +66,11 @@ export const UNIQUES = [
   // Gloves (7)
   { id:'acuity',      name:"Atziri's Acuity",        slot:'gloves',  utier:1, hp:55, crit:5, leech:6,   fx:'acuity',     affix:'Life & Mana Leech from Crits is Instant!' },
   { id:'malig_glv',   name:"Maligaro's Virtuosity",  slot:'gloves',  utier:2, crit:4, critMulti:120,    fx:'maligaro',   affix:'Sets Critical Strike Multiplier to 300%!' },
-  { id:'haemo',       name:'Haemophilia',            slot:'gloves',  utier:2, hp:40, physDmgPct:26,     fx:'haemo',      affix:'Bleeding/Poisoned foes explode for 8% HP!' },
+  { id:'interrogation', name:'The Interrogation', slot:'amulet', utier:1, crit:5, fx:'interrogation', affix:'Secrets of Suffering. Crits inflict Scorch, Brittle and Sap. Cannot Ignite, Chill, Freeze or Shock.' },
+  { id:'yoke', name:'Yoke of Suffering', slot:'amulet', utier:1, res:20, fx:'yoke', affix:'Elemental damage can Shock. Enemies take 5% increased damage per ailment type.' },
+  { id:'legacy_fury', name:'Legacy of Fury', slot:'boots', utier:1, speed:45, fx:'legacy_fury', affix:'Scorch nearby enemies. 40% increased Scorch effect. Scorched foes explode for 10% of life as Fire.' },
+  { id:'volkuur', name:"Volkuur's Guidance", slot:'gloves', utier:2, atkSpd:15, fx:'volkuur', affix:'Elemental damage can Poison.' },
+  { id:'haemo',       name:'Haemophilia',            slot:'gloves',  utier:2, hp:40, physDmgPct:26,     fx:'haemo',      affix:'25% chance to Bleed, 30% increased Bleed damage. Bleeding foes explode for 10% of life as Physical.' },
   { id:'asenaths',    name:"Asenath's Gentle Touch", slot:'gloves',  utier:1, hp:65, mp:55, es:45, explodePct:12, dmgPct:16, fx:'asenaths', affix:'Enemies explode on death for 12% Max Life & hits Chill foes!' },
   { id:'shadows_dust',name:'Shadows and Dust',       slot:'gloves',  utier:2, eva:95, es:45, crit:5, critMulti:42, speed:16, fx:'shadows_dust', affix:'Rampage Assassin: +5% Crit, +42% Crit Multi & +16 Move Speed' },
   { id:'facebreaker', name:'Facebreaker',            slot:'gloves',  utier:2, critMulti:65, physDmgPct:50, armor:80, fx:'facebreaker', affix:'+50% Physical Damage & +65% Critical Strike Multiplier' },
@@ -100,7 +104,7 @@ export const UNIQUES = [
   { id:'presence_chay',name:'Presence of Chayula',   slot:'amulet',  utier:1, es:185, res:28, hpRegen:14, resEff:12, fx:'presence_chay', affix:'Chaos Presence: +185 Energy Shield, +28% All Res & +12% Res Eff' },
   { id:'impresence',  name:'Impresence',             slot:'amulet',  utier:2, hp:75, dmg:12, dotMulti:32, resEff:18, hpRegen:16, fx:'impresence', affix:'Maddening Presence: +18% Reservation Efficiency & +32% DoT Multi' },
   { id:'replica_df',  name:"Replica Dragonfang's Flight", slot:'amulet', utier:1, skillLvl:3, res:20, resEff:14, fx:'replica_df', affix:'+3 to Level of all Active Skills, +20% All Res & +14% Res Eff' },
-  { id:'bereks',      name:"Berek's Respite",        slot:'ring1',   utier:2, fireDmgPct:26, lightDmgPct:26, convLightToFire:40, res:15, fx:'bereks', affix:'Converts 40% of Lightning Dmg to Fire; Ignite & Shock proliferate on kill!' },
+  { id:'bereks',      name:"Berek's Respite",        slot:'ring1',   utier:2, fireDmgPct:26, lightDmgPct:26, convLightToFire:40, res:15, fx:'bereks', affix:'Converts 40% of Lightning Dmg to Fire; Ignite & Shock spread 200px on kill!' },
   { id:'ventors',     name:"Ventor's Gamble",        slot:'ring2',   utier:1, hp:55, res:20, iiq:35, iir:40, fx:'ventors',affix:'+35% IIQ, +40% IIR, +Life & Resists' },
   { id:'praxis',      name:'Praxis',                 slot:'ring1',   utier:3, mp:65, manaCost:-10,      fx:'praxis',     affix:'-10 Mana Cost to all skills & +Mana Regen' },
   { id:'nimis',       name:'Nimis',                  slot:'ring1',   utier:0, extraProj:2, projChain:1, dmgPct:30, atkSpd:14, fx:'nimis', affix:'Returning Projectiles: +2 Extra Projectiles, +1 Chain & +30% Damage!' },
@@ -108,7 +112,7 @@ export const UNIQUES = [
   { id:'kalandra_touch',name:"Kalandra's Touch",     slot:'ring2',   utier:0, res:15, fx:'kalandra_touch', affix:'Reflects your other Ring: Duplicates all stats & implicits of your other equipped Ring!' },
   { id:'call_brother',name:'Call of the Brotherhood',slot:'ring1',   utier:2, es:55, mp:55, mpRegen:16, res:22, crit:4, coldDmgPct:26, lightDmgPct:26, convLightToCold:40, fx:'call_brother', affix:'Frost & Storm: Converts 40% of Lightning Dmg to Cold & 40% chance to Chill/Shock on hit' },
   { id:'ming_heart',  name:"Ming's Heart",           slot:'ring1',   utier:2, res:18, chaosDmgPct:48, dotMulti:36, hpPct:-12, fx:'ming_heart', affix:'+48% Chaos Damage & +36% DoT Multi, -12% Maximum Life' },
-  { id:'taming',      name:'The Taming',             slot:'ring2',   utier:1, res:32, fireDmgPct:38, coldDmgPct:38, lightDmgPct:38, atkSpd:12, crit:4, fx:'taming', affix:'Elemental Mastery: +32% All Res & +14% More Damage per active Ailment on target!' },
+  { id:'taming',      name:'The Taming',             slot:'ring2',   utier:1, res:32, fireDmgPct:38, coldDmgPct:38, lightDmgPct:38, atkSpd:12, crit:4, fx:'taming', affix:'Elemental Mastery: +32% All Res & 30% increased Elemental hit and ailment damage per Elemental ailment type.' },
   { id:'death_rush',  name:'Death Rush',             slot:'ring1',   utier:2, hp:55, armor:110, lifeOnKill:28, atkSpd:16, speed:24, dmgPct:20, fx:'death_rush', affix:'Adrenaline on Kill: +28 Life on Kill, +16% Speed & +24 Move Speed' }
 ];
 

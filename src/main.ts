@@ -79,7 +79,6 @@ export function boot() {
   on('character-loaded', showCharacter);
   window.addEventListener('pagehide', saveCurrentSlot);
   setState(loadGame() ?? createNewSave('berserker'));
-  runtime.autoCast = { ...state.autoCast };
   showCharacter();
   requestAnimationFrame(gameLoop);
 }

@@ -37,7 +37,7 @@ import {
   setSkillsTab,
   setSupportPickerSearch,
   toggleAura,
-  toggleAutoCast,
+  selectMedium,
   toggleGemSelectMenu,
   toggleSupportInPicker,
   unlockOrLevelAura,
@@ -228,7 +228,7 @@ export function initDelegation(): void {
         cycleSupportPickerSort();
         break;
       case 'unlock-level-skill': unlockOrLevelSkill(id); break;
-      case 'toggle-autocast': toggleAutoCast(id); break;
+      case 'select-medium': selectMedium(id, idx); break;
       case 'toggle-gem-menu':
         toggleGemSelectMenu(el.dataset.kind || '', el, {
           slot: Number(el.dataset.slot),
@@ -348,10 +348,7 @@ export function initDelegation(): void {
     const target = e.target instanceof Element ? e.target : null;
     const el = target?.closest('[data-context]') as HTMLElement | null;
     if (!el) return;
-    if (el.dataset.context === 'toggle-autocast') {
-      e.preventDefault();
-      toggleAutoCast(el.dataset.id || '');
-    } else if (el.dataset.context === 'unequip-item') {
+    if (el.dataset.context === 'unequip-item') {
       e.preventDefault();
       unequipItem(el.dataset.slot || '');
     }

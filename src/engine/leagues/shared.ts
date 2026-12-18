@@ -1,3 +1,4 @@
+import { dropExpeditionMedium } from './expedition';
 import { ATLAS_NODE_MAP, ATLAS_QUESTS } from '../../data/atlasTree';
 
 import { BIOMES } from '../../data/biomes';
@@ -58,7 +59,7 @@ export function getLeagueBonuses(activePetIds: any = null, overrideAtlasNodes: s
     legionDensity:0, legionDur:0, legionBreakMult:0, legionSplinter:0, legionIir:0,
     legionHoards:0, legionExtraReward:0, extraLegions:0, legionSergeants:0,
     legionGeneral:false, legionTierBoost:0, legionIiq:0, legionApex:false,
-    expeditionRadius:0, expeditionArtifacts:0, expeditionExplosives:0, expeditionIir:0,
+    activationMediumDropMod:0, expeditionRadius:0, expeditionArtifacts:0, expeditionExplosives:0, expeditionIir:0,
     expeditionIiq:0, expeditionCoinage:0, expeditionRemnants:0, expeditionChests:0,
     expeditionRunicMarkers:0, expeditionPack:0, extraExpeditions:0, expeditionChestTier:0,
     expeditionChestRolls:0, expeditionDiscount:0, expeditionShopSlots:0, expeditionBoss:false,
@@ -366,6 +367,9 @@ export function onLeagueEnemyKilled(e) {
         recordDropFeed({ kind:'item', item:copy });
       }
       showLootBanner(`👑 OLROTH, ORIGIN OF THE FALL SLAIN!${dropMult>1?` (${dropMult}× HOARD!)`:''}`, 'text-sky-300');
+    }
+    if (e.isExpeditionBoss || e.isRunic) {
+      dropExpeditionMedium(e.isExpeditionBoss ? 'boss' : 'runic', e.x, e.y, lb.activationMediumDropMod);
     }
   }
   if (e.isAfterlight && e.afterlightId) {

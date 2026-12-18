@@ -1,3 +1,5 @@
+import type { ActivationMediumId, ActivationMediumInstance } from '../../types';
+import { ACTIVATION_MEDIUMS, mediumUnits } from '../../data/supports';
 import { CURRENCIES } from '../../data/currencies';
 
 import { EXPEDITION_CHEST_TIERS, EXPEDITION_DANGER_MODS, EXPEDITION_REWARD_MODS } from '../../data/leagues';
@@ -18,7 +20,7 @@ import { makeItem } from '../../state/items';
 
 import { saveGame } from '../../state/save';
 
-import { runtime, state } from '../../state/store';
+import { nextItemUid, runtime, state } from '../../state/store';
 
 import { recordCurrencyDrop, recordLeagueRun } from '../../state/tracker';
 
@@ -284,6 +286,7 @@ export function openExpeditionChest(ex, ch) {
   }
 
   runtime.effects.push({ type:'slam', x:ch.x, y:ch.y, r:82, life:0.30, maxLife:0.30, color:meta.color });
+  dropExpeditionMedium('chest', ch.x, ch.y, lb.activationMediumDropMod);
   recordLeagueQuestProgress('expedition', 'expeditionChests', 1);
   updateHUD(); saveGame();
   return true;
@@ -328,4 +331,28 @@ export function rollExpeditionShop() {
   }
   state.expeditionShop = offers;
   return offers;
+}
+
+const mediumRates = { runic: 0.00008, chest: 0.00025, boss: 0.0025 };
+
+export function rollExpeditionMedium(source: keyof typeof mediumRates, atlasBonus = 0, random = Math.random) {
+  if (random() >= mediumRates[source] * (1 + Math.max(0, Math.min(0.30, atlasBonus)))) return null;
+  const roll = random();
+  const tier = roll < 0.65 ? 3 : roll < 0.92 ? 2 : 1;
+  const types = Object.keys(ACTIVATION_MEDIUMS) as ActivationMediumId[];
+  const mediumId = types[Math.floor(random() * types.length)];
+  const gem: ActivationMediumInstance = { uid:nextItemUid('medium'), mediumId, tier };
+  for (const [key, [min, max]] of Object.entries(ACTIVATION_MEDIUMS[mediumId].tiers[tier])) {
+    gem[key] = (min + Math.floor(random() * (max - min + 1))) / mediumUnits(key);
+  }
+  return gem;
+}
+
+export function dropExpeditionMedium(source: keyof typeof mediumRates, x: number, y: number, atlasBonus: number) {
+  const gem = rollExpeditionMedium(source, atlasBonus);
+  if (!gem) return;
+  const label = '[T' + gem.tier + '] Activation Medium: ' + ACTIVATION_MEDIUMS[gem.mediumId].name;
+  runtime.groundLoot.push({kind:'medium', gem, label, x, y, tx:x, ty:y-48, t:0});
+  audio.playDrop(6, 0);
+  showLootBanner(label, 'text-cyan-200');
 }

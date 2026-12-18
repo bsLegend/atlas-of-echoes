@@ -351,15 +351,15 @@ export function render() {
     runtime.groundLoot.forEach(l => {
       if (Math.hypot(l.x - runtime.player.x, l.y - runtime.player.y) > overlayCull) return;
       if (!passesLootFilter(l)) return;
-      const isCur = l.kind === 'currency';
-      const ut = !isCur && l.item.rarity === 'unique' ? UNIQUE_TIERS[l.item.utier ?? 2] : null;
-      const lt = !isCur && l.item.rarity !== 'unique' ? (l.item.lootTier || 1) : 1;
-      const tier = isCur ? CURRENCIES[l.curId].tier : (ut ? (ut.id===0?6:ut.id===1?5:ut.id===2?4:3) : lt>=5?5 : lt>=4?4 : l.item.rarity==='rare'?3:1);
-      const col = isCur ? CURRENCIES[l.curId].beam : (ut ? ut.beam : (lt>=3 ? LOOT_TIERS[lt].color : l.item.rarity==='rare'?'#facc15' : l.item.rarity==='magic'?'#60a5fa' : '#9ca3af'));
+      const isItem = l.kind === 'item';
+      const ut = isItem && l.item.rarity === 'unique' ? UNIQUE_TIERS[l.item.utier ?? 2] : null;
+      const lt = isItem && l.item.rarity !== 'unique' ? (l.item.lootTier || 1) : 1;
+      const tier = l.kind === 'medium' ? 6 : !isItem ? CURRENCIES[l.curId].tier : (ut ? (ut.id===0?6:ut.id===1?5:ut.id===2?4:3) : lt>=5?5 : lt>=4?4 : l.item.rarity==='rare'?3:1);
+      const col = l.kind === 'medium' ? '#67e8f9' : !isItem ? CURRENCIES[l.curId].beam : (ut ? ut.beam : (lt>=3 ? LOOT_TIERS[lt].color : l.item.rarity==='rare'?'#facc15' : l.item.rarity==='magic'?'#60a5fa' : '#9ca3af'));
       const uTag = ut && ut.id <= 1 ? `[T${ut.id}] ` : (lt >= 2 ? `[T${lt}] ` : '');
-      const label = isCur ? `${CURRENCIES[l.curId].icon} ${l.amt>1?l.amt+' ':''}${CURRENCIES[l.curId].name}` : `${uTag}${l.item.name}`;
+      const label = l.kind === 'medium' ? l.label : !isItem ? `${CURRENCIES[l.curId].icon} ${l.amt>1?l.amt+' ':''}${CURRENCIES[l.curId].name}` : `${uTag}${l.item.name}`;
       const s = worldToScreen(l.x, l.y, 12);
-      drawLootTag(s.x, s.y, label, col, tier >= 5 || lt >= 5);
+      drawLootTag(s.x, s.y, label, col, tier >= 5 || lt >= 5, l.kind === 'medium');
     });
     if (Array.isArray(runtime.phantasms) && runtime.phantasms.length) {
       runtime.phantasms.forEach(ph => {
@@ -889,11 +889,11 @@ export function render() {
   runtime.groundLoot.forEach(l => {
     if (l.x < runtime.cam.x-80 || l.x > runtime.cam.x+vw+80 || l.y < runtime.cam.y-80 || l.y > runtime.cam.y+vh+80) return;
     if (!passesLootFilter(l)) return;
-    const isCur = l.kind === 'currency';
-    const ut = !isCur && l.item.rarity === 'unique' ? UNIQUE_TIERS[l.item.utier ?? 2] : null;
-    const lt = !isCur && l.item.rarity !== 'unique' ? (l.item.lootTier || 1) : 1;
-    const tier = isCur ? CURRENCIES[l.curId].tier : (ut ? (ut.id===0?6 : ut.id===1?5 : ut.id===2?4 : 3) : lt>=5?5 : lt>=4?4 : l.item.rarity==='rare'?3 : l.item.rarity==='magic'?1 : 0);
-    const col = isCur ? CURRENCIES[l.curId].beam : (ut ? ut.beam : (lt>=3 ? LOOT_TIERS[lt].color : l.item.rarity==='rare'?'#facc15' : l.item.rarity==='magic'?'#60a5fa' : '#9ca3af'));
+    const isItem = l.kind === 'item';
+    const ut = isItem && l.item.rarity === 'unique' ? UNIQUE_TIERS[l.item.utier ?? 2] : null;
+    const lt = isItem && l.item.rarity !== 'unique' ? (l.item.lootTier || 1) : 1;
+    const tier = l.kind === 'medium' ? 6 : !isItem ? CURRENCIES[l.curId].tier : (ut ? (ut.id===0?6 : ut.id===1?5 : ut.id===2?4 : 3) : lt>=5?5 : lt>=4?4 : l.item.rarity==='rare'?3 : l.item.rarity==='magic'?1 : 0);
+    const col = l.kind === 'medium' ? '#67e8f9' : !isItem ? CURRENCIES[l.curId].beam : (ut ? ut.beam : (lt>=3 ? LOOT_TIERS[lt].color : l.item.rarity==='rare'?'#facc15' : l.item.rarity==='magic'?'#60a5fa' : '#9ca3af'));
     if (tier >= 2) {
       const h = ut ? ut.beamH : (tier>=5 ? 270 : tier===4 ? 175 : tier===3 ? 110 : 60);
       const g = ctx.createLinearGradient(l.x, l.y, l.x, l.y-h);
@@ -901,8 +901,8 @@ export function render() {
       ctx.fillStyle = g; ctx.fillRect(l.x-(tier>=5?6:3), l.y-h, tier>=5?12:6, h);
     }
     const uTag = ut && ut.id <= 1 ? `[T${ut.id}] ` : (lt >= 2 ? `[T${lt}] ` : '');
-    const label = isCur ? `${CURRENCIES[l.curId].icon} ${l.amt>1?l.amt+' ':''}${CURRENCIES[l.curId].name}` : `${uTag}${l.item.name}`;
-    drawLootTag(l.x, l.y, label, col, tier>=5 || lt>=5);
+    const label = l.kind === 'medium' ? l.label : !isItem ? `${CURRENCIES[l.curId].icon} ${l.amt>1?l.amt+' ':''}${CURRENCIES[l.curId].name}` : `${uTag}${l.item.name}`;
+    drawLootTag(l.x, l.y, label, col, tier>=5 || lt>=5, l.kind === 'medium');
   });
 
   // 5) Effects (Flame Wall curtains, pulsing telegraphs, radial bursts)
@@ -1420,11 +1420,11 @@ export function drawWorldLabel(x, y, text, color) {
   ctx.fillStyle = color; ctx.fillText(text, x, y);
 }
 
-export function drawLootTag(x, y, text, color, isDivine) {
+export function drawLootTag(x, y, text, color, isDivine, medium = false) {
   ctx.font = isDivine ? 'bold 12.5px Cinzel, serif' : '600 10.5px Inter'; ctx.textAlign = 'center';
   const w = ctx.measureText(text).width + 12;
-  ctx.fillStyle = isDivine ? 'rgba(255,248,220,0.96)' : 'rgba(9,11,18,0.90)';
+  ctx.fillStyle = medium ? '#040714' : isDivine ? 'rgba(255,248,220,0.96)' : 'rgba(9,11,18,0.90)';
   ctx.fillRect(x-w/2, y-11, w, 16);
   ctx.strokeStyle = color; ctx.lineWidth = isDivine ? 2 : 1; ctx.strokeRect(x-w/2, y-11, w, 16);
-  ctx.fillStyle = isDivine ? '#7c2d12' : color; ctx.fillText(text, x, y+1);
+  ctx.fillStyle = medium ? '#fde047' : isDivine ? '#7c2d12' : color; ctx.fillText(text, x, y+1);
 }

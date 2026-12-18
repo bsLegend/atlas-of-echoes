@@ -19,7 +19,7 @@
 | Input | Action |
 | --- | --- |
 | Left click or `WASD` | Move |
-| Right click, `Q`, `W`, `E`, `R` | Cast a skill. Right-click a skill on the bar to toggle autocast |
+| Right click, `Q`, `W`, `E`, `R` | Cast a skill. For automatic use, socket an Expedition Activation Medium in the Skills menu |
 | `Space` | Use the movement skill |
 | `1` / `2` | Life flask / mana flask |
 | `F` / `T` | Interact with an encounter / leave the current area |

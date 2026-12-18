@@ -1,3 +1,4 @@
+import { ACTIVATION_MEDIUMS, acceptsMedium, mediumUnits } from '../data/supports';
 import { reconcileAscendancy } from '../engine/ascendancy';
 import { emit } from '../events';
 import { MAX_SAVE_SLOTS, type BaseClassId, type CharacterSaveSlot, type SaveFileContainer, type SaveState, type AtlasLoadout, type PactspiritLoadout } from '../types';
@@ -151,7 +152,7 @@ export function createNewSave(classId) {
     shopStock: [],
     lootFilter: 'all',
     magnet: true,
-    autoCast: {}
+    ownedActivationMediums: [], activationMediumUid: {}
   };
 }
 
@@ -500,7 +501,29 @@ export function migrateSave(p) {
     p.xp = Math.max(0, Math.min(expectedNext - 1, Math.floor(Number(p.xp) || 0)));
   }
   if (!Array.isArray(LOOT_FILTER_ORDER) || !LOOT_FILTER_ORDER.includes(p.lootFilter)) p.lootFilter = 'all';
-  p.autoCast = (p.autoCast && typeof p.autoCast === 'object' && !Array.isArray(p.autoCast)) ? { ...p.autoCast } : {};
+  delete p.autoCast;
+  delete p.autoAttack;
+  const owned = new Map();
+  for (const gem of Array.isArray(p.ownedActivationMediums) ? p.ownedActivationMediums : []) {
+    if (typeof gem?.uid !== 'string' || !gem.uid || ![1,2,3].includes(gem.tier)) continue;
+    const ranges = ACTIVATION_MEDIUMS[gem.mediumId]?.tiers?.[gem.tier];
+    if (!ranges || !Object.keys(ranges).every(key => {
+      const [min, max] = ranges[key];
+      const value = gem[key];
+      return Number.isFinite(value) && value >= min / mediumUnits(key) && value <= max / mediumUnits(key);
+    })) continue;
+    owned.set(gem.uid, gem);
+  }
+  p.ownedActivationMediums = [...owned.values()];
+  const links = p.activationMediumUid;
+  p.activationMediumUid = {};
+  for (const sk of Object.values(SKILLS)) {
+    const gem = owned.get(links?.[sk.id]);
+    if (gem && p.unlockedSkills[sk.id] && acceptsMedium(sk, gem.mediumId)) {
+      p.activationMediumUid[sk.id] = gem.uid;
+      owned.delete(gem.uid);
+    }
+  }
   if (!p.allocatedMasteries || typeof p.allocatedMasteries !== 'object' || Array.isArray(p.allocatedMasteries)) {
     p.allocatedMasteries = {};
   }
@@ -707,10 +730,6 @@ function snapshot(): SaveFileContainer {
   const { activeSlotIndex: index, slots } = container;
   const slot = slots[index];
   if (!slot || !state) return container;
-  state.autoCast = {};
-  for (const [key, enabled] of Object.entries(runtime.autoCast)) {
-    if (enabled) state.autoCast[key] = true;
-  }
   const next = slots.slice();
   next[index] = { meta: { ...slot.meta, lastPlayedAt: Date.now() }, data: state };
   return { ...container, slots: next };
@@ -729,7 +748,7 @@ function activate(next: SaveFileContainer, index: number): boolean {
   if (!persist({ ...next, slots, activeSlotIndex: index })) return false;
   resetCharacterRuntime();
   setState(slot?.data ?? createNewSave('berserker'));
-  runtime.autoCast = { ...state.autoCast };
+  runtime.resoluteReduction = 0;
   emit('character-loaded');
   return true;
 }

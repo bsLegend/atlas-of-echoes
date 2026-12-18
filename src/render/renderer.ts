@@ -1,3 +1,4 @@
+import { deliriousPct } from '../engine/leagues/delirium';
 import { LABEL_HEIGHT, lootLabels } from './lootLabels';
 import { CLASSES } from '../data/classes';
 
@@ -107,6 +108,69 @@ function drawAilments(e, x:number, y:number) {
     ctx.fillStyle = '#fff4d8';
     ctx.fillText(row,x,y);
     y -= 17;
+  }
+  ctx.restore();
+}
+
+function drawMist() {
+  const d=runtime.leagues?.delirium;
+  if (!d || d.state==='done') return;
+  const w=canvas.width,h=canvas.height,t=runtime.animTime;
+  ctx.save();
+  if (deliriousPct(runtime.player)) {
+    const veil=ctx.createRadialGradient(w/2,h/2,0,w/2,h/2,Math.hypot(w,h)/2);
+    veil.addColorStop(0,'rgba(148,163,184,0.03)');
+    veil.addColorStop(1,'rgba(148,163,184,0.22)');
+    ctx.fillStyle=veil;
+    ctx.fillRect(0,0,w,h);
+    const plume=ctx.createRadialGradient(0,0,0,0,0,1);
+    plume.addColorStop(0,'rgba(226,232,240,0.10)');
+    plume.addColorStop(1,'rgba(148,163,184,0)');
+    ctx.fillStyle=plume;
+    for (let i=0;i<9;i++) {
+      ctx.save();
+      ctx.translate((t*(16+i)+i*457)%(w+600)-300,h*(0.1+i/10)+32*Math.sin(i+t*0.4));
+      ctx.rotate(0.13*Math.cos(i+t*0.2));
+      ctx.scale(320,48);
+      ctx.fillRect(-1,-1,2,2);
+      ctx.restore();
+    }
+  }
+  ctx.shadowBlur=10;
+  ctx.shadowColor='#c084fc';
+  ctx.strokeStyle='#e2e8f0';
+  ctx.lineWidth=2;
+  if (d.state==='active' && d.mode==='mirror') {
+    for (const r of [d.innerR,d.outerR]) {
+      if (!r || Math.abs(Math.hypot(runtime.player.x-d.x,runtime.player.y-d.y)-r)>Math.hypot(w,h)*2) continue;
+      ctx.beginPath();
+      for (let i=0;i<=200;i++) {
+        const a=i*Math.PI/100;
+        const pos=worldToScreen(d.x+r*Math.cos(a),d.y+r*Math.sin(a),3);
+        ctx.lineTo(pos.x,pos.y);
+      }
+      ctx.stroke();
+    }
+  } else if (d.state==='dormant' || (d.mode==='arena' && !runtime.simulacrumState.fighting)) {
+    const pos=worldToScreen(d.x,d.y,32);
+    ctx.translate(pos.x,pos.y+Math.sin(t*2)*3);
+    const silver=ctx.createLinearGradient(-24,-30,24,30);
+    silver.addColorStop(0,'#e2e8f0'); silver.addColorStop(0.44,'#475569');
+    silver.addColorStop(0.55,'#1e1b4b'); silver.addColorStop(1,'#c084fc');
+    ctx.fillStyle=silver;
+    ctx.beginPath();
+    if (d.mode==='arena') {
+      ctx.moveTo(0,-37); ctx.lineTo(20,0); ctx.lineTo(0,37); ctx.lineTo(-20,0); ctx.closePath();
+    } else ctx.ellipse(0,0,24,37,0,0,Math.PI*2);
+    ctx.fill(); ctx.stroke();
+    ctx.lineWidth=1;
+    for (let i=0;i<7;i++) {
+      const a=i*0.898;
+      ctx.beginPath(); ctx.moveTo(-4,-6); ctx.lineTo(10*Math.cos(a+0.3),16*Math.sin(a+0.3));
+      ctx.lineTo(24*Math.cos(a),37*Math.sin(a)); ctx.stroke();
+    }
+    const s=runtime.simulacrumState;
+    drawWorldLabel(0,-50,s?(s.wave===15?'Simulacrum complete [T]':'Simulacrum Beacon [F]'):'Mirror of Delirium','#e2e8f0');
   }
   ctx.restore();
 }
@@ -381,6 +445,7 @@ export function render() {
       ctx.fillStyle = '#000'; ctx.fillText(fl.text, s.x + 1, s.y + 1);
       ctx.fillStyle = fl.color; ctx.fillText(fl.text, s.x, s.y);
     });
+    drawMist();
     if (runtime.tabMap) renderTabOverlay(); else renderMinimap();
     updateTargetBar();
     updateDummyDpsPopup();
@@ -1143,7 +1208,7 @@ export function render() {
     const frame = e.type==='bats' ? (Math.floor(t*8 + Number(e.id || 0)) % 2) : 0;
     const hero = e.rogueExile && SpriteBank.getHero(e.rogueExile.classId);
     const sprite = hero ? hero.body : e.isLegionHoard ? SpriteBank.getProp('legion_hoard') : (e.isBoss ? SpriteBank.getBoss(e.biomeId || runtime.biome.id) : SpriteBank.getEnemy(e.type, frame));
-    const drawSize = e.isBoss ? 124 : e.isLegionHoard ? 64 : Math.round(e.r * 3.15);
+    const drawSize = e.deliriumBoss==='kosis'?132:e.isBoss ? 124 : e.isLegionHoard ? 64 : Math.round(e.r * 3.15);
 
     const shrineScaleMob = e.shrineBuffId === 'shrine_massive' ? 1.2 : 1.0;
 
@@ -1151,6 +1216,12 @@ export function render() {
     ctx.translate(e.x, e.y - (e.isBoss ? 12 : 4) + (e.inStasis ? 0 : bob));
     ctx.scale(facing * shrineScaleMob, shrineScaleMob);
     if (e.inStasis && !e.brokenOut) ctx.globalAlpha = 0.72;
+    if (e.isDelirium) {
+      ctx.globalAlpha=e.deliriumBoss?0.94:0.72;
+      ctx.filter='grayscale(0.92) brightness(1.5)';
+      ctx.shadowColor=e.deliriumBoss?'#c084fc':'#e2e8f0';
+      ctx.shadowBlur=14;
+    }
     if (hero) ctx.drawImage(hero.cape,-drawSize/2,-drawSize/2,drawSize,drawSize);
     ctx.drawImage(sprite, -drawSize/2, -drawSize/2, drawSize, drawSize);
     if (hero) ctx.drawImage(hero.weapon,-drawSize/6,-drawSize/2,drawSize,drawSize);
@@ -1417,6 +1488,7 @@ export function render() {
   });
 
   ctx.restore();
+  drawMist();
   if (runtime.tabMap) renderTabOverlay(); else renderMinimap();
   updateTargetBar();
   updateDummyDpsPopup();

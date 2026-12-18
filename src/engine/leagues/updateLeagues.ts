@@ -1,3 +1,4 @@
+import { updateDelirium } from './delirium';
 import {
   ABYSS_CHEST_TYPES,
   AFTERLIGHT_COFFIN_TYPES,
@@ -59,7 +60,7 @@ export function updateLeagues(dt) {
     return;
   }
   const p = runtime.player;
-  getLeagueBonuses();
+  updateDelirium(dt);
   let hudMsg = '';
 
   if (runtime.inAbyssDepths && runtime.depthsState) {

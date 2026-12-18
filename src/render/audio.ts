@@ -445,6 +445,17 @@ export const audio = {
       this.playChime(f, 2.8, 0.12, { wet:0.94, delay:i*0.095, pan:(i-2.5)*0.14, priority:'high' }));
   },
   playLevelUp()   { if (!this._canPlay('lvl', 120)) return; this.playSubImpact(104, 48, 0.95, 0.22, 0, 'high'); [261.6,329.6,392,523.3,659.3].forEach((f,i)=>this.playChime(f, 1.15, 0.10, { wet:0.75, delay:i*0.06, pan:(i-2)*0.22, priority:'high' })); },
+  playDeliriumStart() {
+    this.playChoirPad([73.42, 110, 155.56], 2.4, 0.045, 0, 'high');
+    [1760, 2489, 3729, 1244, 880].forEach((f,i)=>this.playChime(f, 1.15, 0.055, { wet:0.85, delay:i*0.036 }));
+  },
+  playDeliriumTierUp() {
+    if (!this._canPlay('delirium', 150)) return;
+    [740, 1109].forEach((f,i)=>this.playChime(f, 0.85, 0.06, { wet:0.65, delay:i*0.08 }));
+  },
+  playDeliriumEnd() {
+    [622, 466, 311].forEach((f,i)=>this.playChime(f, 2, 0.08/(i+1), { wet:0.95, delay:i*0.23 }));
+  },
   playBreachOpen(){ if (!this._canPlay('breach', 120)) return; this.playSubImpact(84, 34, 0.9, 0.24, 0, 'high'); this.playChoirPad([174.61, 207.65, 261.63], 1.1, 0.048, 0.02, 'high'); },
   playAbyssCrack(){ if (!this._canPlay('abyss', 120)) return; this.playSubImpact(96, 30, 0.75, 0.24, 0, 'high'); this.playNoise(0.24, 520, 0.9, 'lowpass', 0.14, 'high'); },
   playRitualBell(){ if (!this._canPlay('ritual', 120)) return; this.playSubImpact(92, 40, 0.85, 0.22, 0, 'high'); this.playChime(196, 1.5, 0.14, { wet:0.85, partial:2.41, priority:'high' }); this.playChime(293.66, 1.3, 0.10, { wet:0.85, delay:0.08, priority:'high' }); },

@@ -1,3 +1,5 @@
+import { deliriousPct, deliriumMitigation, sweepHitsPlayer, updateNightmare } from './leagues/delirium';
+import { fits } from './placement';
 import { updatePendingEncounter } from './pactspirits';
 import { updateActivationMediums } from './activationMediums';
 import { TILE_SIZE } from '../data/constants';
@@ -591,6 +593,7 @@ export function update(dt) {
       if (preAshHp > 0 && e.hp <= 0) e._killedByAshBurn = true;
       if (e.ashBurn <= 0) { e.ashBurn = 0; e.ashBurnDps = 0; }
     }
+    if (beforeDots>e.hp) e.hp=beforeDots-(beforeDots-e.hp)*deliriumMitigation(e);
     if (e.rogueExile?.isBodyguard) e.hp += (beforeDots-e.hp)*0.35;
     if (e.curse) e.curse.stored += (beforeDots-e.hp)*0.15;
     if (state.ascendancyId) tickAscendancyTarget(e,dt);
@@ -606,10 +609,11 @@ export function update(dt) {
       if (!e.isBoss && !e.isLeagueBoss) continue;
       timeScale = 0.4;
     }
-    timeScale *= actionSpeed(e);
+    timeScale *= actionSpeed(e)*(runtime.leagues.delirium?.speed||1);
     if (!timeScale) continue;
     const actionDt = dt*timeScale;
-    const outgoing = (st.asc.shaperOfWinter && a?.chillEffect ? 0.85 : 1)*(1-(a?.sapEffect||0));
+    if (runtime.leagues.delirium) updateNightmare(e,actionDt,dist);
+    const outgoing = (1+deliriousPct(e)*0.003)*(st.asc.shaperOfWinter && a?.chillEffect ? 0.85 : 1)*(1-(a?.sapEffect||0));
     if (e.shrineBuffId === 'shrine_replenish' && e.hp > 0 && e.hp < e.maxHp && !(e.bloodCurse>0)) {
       e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.04 * dt);
     }
@@ -859,6 +863,11 @@ export function update(dt) {
     if (runtime.enemyProjs.length === 0) break;
     const ep = runtime.enemyProjs[i];
     if (!ep) continue;
+    if (ep.orbit) {
+      ep.angle+=dt*3;
+      ep.x=ep.orbit.x+Math.cos(ep.angle)*115;
+      ep.y=ep.orbit.y+Math.sin(ep.angle)*115;
+    }
     if (ep.homing) {
       const a = Math.atan2(p.y-ep.y, p.x-ep.x);
       ep.vx = Math.cos(a)*ep.speed; ep.vy = Math.sin(a)*ep.speed;
@@ -1177,6 +1186,10 @@ export function update(dt) {
 
   for (let i=runtime.effects.length-1; i>=0; i--) {
     const ef = runtime.effects[i]; ef.life -= dt;
+    if (ef.sweep && sweepHitsPlayer(ef)) {
+      damagePlayer(ef.dmg,false,{dmgType:'light',source:ef.source});
+      if (runtime.mode!=='map') break;
+    }
     if (ef.type === 'wall') {
       ef.tick -= dt;
       if (ef.tick <= 0) { ef.tick = 0.4; hitEnemiesInRadius(ef.x, ef.y, 75, ef.dmg, 'fire', ef.supps || [], ef.skillId, false, true, ef.dmgMap || null); }
@@ -1203,11 +1216,15 @@ export function update(dt) {
     }
     if (ef.life <= 0) {
       if (ef.type === 'telegraph') {
+        if (ef.dashEnemy && !ef.dashEnemy.dead && fits(ef.x,ef.y,ef.dashEnemy.r)) {
+          ef.dashEnemy.x=ef.x; ef.dashEnemy.y=ef.y;
+        }
         runtime.effects.push({ type:'slam', x:ef.x, y:ef.y, r:ef.r, life:0.25, maxLife:0.25, color:ef.color || '#dc2626' });
         runtime.cam.shake = Math.max(runtime.cam.shake, ef.r >= 100 ? 7 : 3);
         audio.playSlam();
         if (Math.hypot(p.x-ef.x, p.y-ef.y) <= ef.r) {
           damagePlayer(ef.dmg, false, { dmgType: ef.dmgType || 'phys', source: ef.source || 'Enemy Slam', extraMobCrit:ef.extraMobCrit });
+          if (runtime.mode!=='map') break;
           if (ef.chillPlayer && !st.purityImmune && !st.shrineImpenetrable) p.hinderT = Math.max(p.hinderT || 0, 2.5);
           if (ef.burnPlayer) spawnFloater(p.x, p.y - 42, '🔥 SCORCHED!', '#fb923c', false);
         }

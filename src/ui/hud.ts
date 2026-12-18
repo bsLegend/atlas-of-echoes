@@ -1,3 +1,5 @@
+import { DELIRIUM_ORBS } from '../data/leagues';
+import { deliriousPct } from '../engine/leagues/delirium';
 import { currentAscendancy, optionsFor, getTotalAscendancyPoints } from '../engine/ascendancy';
 import { ascCombat } from '../engine/ascendancyEffects';
 import { emit } from '../events';
@@ -263,6 +265,9 @@ export function updateTargetBar() {
   document.getElementById('targetHpFill').style.width = `${Math.max(0, (e.hp/e.maxHp)*100)}%`;
   document.getElementById('targetEsFill').style.width = e.maxEs > 0 ? `${Math.max(0, (e.es/e.maxEs)*100)}%` : '0%';
   const tags = (e.mods || []).map(({name,color}) => ({name,color}));
+  const mist = Math.round(deliriousPct(e));
+  if (mist) tags.push({name:mist+'% Delirious',color:'#e2e8f0'});
+  if (mist && e.deliriumMod) tags.push({name:e.deliriumMod,color:'#c084fc'});
   const exile = e.rogueExile;
   if (exile) {
     if (exile.isBodyguard) tags.push({name:'Bodyguard',color:'#fda4af'});
@@ -323,6 +328,8 @@ export function updateHUD() {
   document.getElementById('hudJewelL').textContent = String(c.jeweller_lesser || 0);
   document.getElementById('hudJewelG').textContent = String(c.jeweller_greater || 0);
   document.getElementById('hudJewelP').textContent = String(c.jeweller_perfect || 0);
+  setHudText('hudSplinters',String(c.simulacrum_splinter||0));
+  setHudText('hudMistOrbs',String(Object.keys(DELIRIUM_ORBS).reduce((sum,key)=>sum+(c[key]||0),0)));
   document.getElementById('hudBreach').textContent = String(c.breach_splinter || 0);
   document.getElementById('hudAbyss').textContent = String(c.abyss_eye || 0);
   const hudBones = document.getElementById('hudBones');
@@ -428,7 +435,37 @@ function updateOverrealmHUD() {
     : 'Hunt the blue ◆ Shadow Bearers for Bottled Shadows');
 }
 
+function updateDeliriumHUD() {
+  const panel=document.getElementById('deliriumHud'), d=runtime.leagues?.delirium;
+  const active=d?.state==='active';
+  panel.classList.toggle('hidden',!active);
+  document.body.classList.toggle('in-mist',!!deliriousPct(runtime.player));
+  if (!active) return;
+  const s=runtime.simulacrumState;
+  const pct=Math.round(deliriousPct(runtime.player));
+  panel.querySelector('button').classList.toggle('hidden',d.mode!=='mirror');
+  setHudText('mistStatus','🌫️ '+pct+'% Delirious'+(s?' · Wave '+s.wave+'/15 · '+s.lives+' portals':''));
+  const tiles=document.getElementById('mistTiles');
+  const labels=d.tiles.map(t=>t.type+(t.bonus?' + '+t.bonus:'')+(s?'':' · '+t.tier));
+  if (tiles.dataset.labels!==labels.join('|')) {
+    tiles.dataset.labels=labels.join('|');
+    tiles.replaceChildren(...labels.map(label=>{
+      const span=document.createElement('span');
+      span.textContent=span.title=label;
+      return span;
+    }));
+  }
+  const left=s?runtime.enemies.filter(e=>!e.dead).length:0;
+  const progress=s?(s.wave ? 1-left/Math.max(1,runtime.totalMapMobs) : 0):d.progress/d.cost;
+  document.getElementById('mistProgress').style.width=Math.max(0,100*progress)+'%';
+  setHudText('mistHint',s ? (s.fighting ? left+' left · '+[...new Set(s.mods)].map(m=>m+' ×'+s.mods.filter(x=>x===m).length).join(' · ')
+    : s.wave===15?'Complete · [T] Return':'[F] Start wave '+(s.wave+1)) :
+    d.mode==='map'?'Permanent fog · Loot drops each tier':d.paused?'Fog paused':!pct?'Return to fog · '+d.outOfFogTimer.toFixed(1)+'s':
+    d.lb.deliriumEndless?'Endless fog':d.innerR?'Stay ahead of the silver ring':'Fog recedes in '+Math.ceil(18+d.lb.deliriumDelay-d.elapsed)+'s');
+}
+
 export function updateBarsHUD() {
+  updateDeliriumHUD();
   updateOverrealmHUD();
   const p = runtime.player, st = getPlayerStats();
   document.getElementById('hpOrbFill').style.height = `${Math.max(0, (p.hp/p.maxHp)*100)}%`;

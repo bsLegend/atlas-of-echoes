@@ -128,6 +128,7 @@ export function applyHitAilments(ctx: HitAilmentContext) {
     return guaranteed || chance>=100 || (chance>0 && random()*100<chance);
   }
   function add(type:AilmentType,magnitude:number,remaining:number) {
+    magnitude *= 1-(e.ailmentResistance||0);
     if (remaining>0 && magnitude>0) added.push({type,magnitude,remaining,maxDuration:remaining,sourceCrit:isCrit,
       combustion:type==='ignite' ? combustion/100 : 0, aggravated:type==='bleed' && (s.aggravated || (isCrit && s.aggravateOnCrit))});
   }

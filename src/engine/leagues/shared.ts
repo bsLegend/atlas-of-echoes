@@ -1,3 +1,4 @@
+import { DELIRIUM_BONUSES } from "../../data/leagues";
 import { dropExpeditionMedium } from './expedition';
 import { ATLAS_NODE_MAP, ATLAS_QUESTS } from '../../data/atlasTree';
 
@@ -73,6 +74,7 @@ export function getLeagueBonuses(activePetIds: any = null, overrideAtlasNodes: s
     overrealmChance:0, overrealmIiq:0, overrealmIir:0, overrealmTime:0, overrealmAdvance:0,
     overrealmDisturbance:0, overrealmRolls:0, overrealmKeeperRolls:0, overrealmEmpower:0, overrealmStartShadows:0,
     strongboxIiq:0, strongboxRareChance:0, extraStrongboxes:0, strongboxRareFloor:false, strongboxReopenChance:0,
+    ...DELIRIUM_BONUSES,
     outlawChance:0, outlawCoinBonus:0, outlawTokenBonus:0, outlawIiq:0, outlawIir:0, outlawExtraChests:0,
     outlawPack:0, outlawExpModBoost:0, outlawTimerBonus:0, outlawExtraEnforcers:0, outlawKeycardBoost:0,
     extraOutlawConvoyChance:0, extraOutlawConvoys:0, outlawSeqHighRoll:0,

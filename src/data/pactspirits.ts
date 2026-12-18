@@ -114,6 +114,20 @@ export const PACTSPIRITS = {
     mods:{ afterlightDensity:0.20, afterlightIiq:0.15 },
     milestones:{ c2:'+20% Noble Coffin Chance', c4:'+3s Vigil Timer', c6:'+1 Reliquary Roll & +15% IIQ' }
   },
+  morwen_delirium: {
+    id:'morwen_delirium', name:'Morwen, Mirror Wraith', title:'Delirium Pactspirit', category:'league', league:'delirium', rarity:'legendary',
+    desc:'+35% Splinters, +30% Reward Progress & +25% Delirium Orb Chance.',
+    pal:{ hair:'#e2e8f0', hairHi:'#ffffff', eyes:'#c084fc', skin:'#ede9fe', outfit:'#1e1b4b', accent:'#c084fc', motif:'crown' },
+    mods:{"deliriumSplinterMult":0.35,"deliriumProgress":0.3,"deliriumOrbChance":0.25},
+    milestones:{ c2:'35% chance for an extra Mirror tile', c4:'+50% Boss Chance & +25% Splinters', c6:'40% slower fog & +1 Mirror tile' }
+  },
+  veyra_delirium: {
+    id:'veyra_delirium', name:'Veyra, Fog Echo', title:'Delirium Acolyte', category:'league', league:'delirium', rarity:'epic',
+    desc:'+20% Splinters & 15% slower fog.',
+    pal:{ hair:'#94a3b8', hairHi:'#ffffff', eyes:'#c084fc', skin:'#ede9fe', outfit:'#1e1b4b', accent:'#c084fc', motif:'ribbons' },
+    mods:{"deliriumSplinterMult":0.2,"deliriumPersist":0.15},
+    milestones:{ c2:'+15% Reward Progress', c4:'+20% Delirium Orb Chance', c6:'+25% Splinters & +4s Fog Delay' }
+  },
   kira_outlaw: {
     id:'kira_outlaw', name:'Kira, Cipher Outlaw', title:'TOWER Hacker', category:'league', league:'outlaw', rarity:'legendary',
     desc:'+30% TOWER Coin/Token Drops & +20% Experimental Sequence Mod Weight.',
@@ -204,6 +218,10 @@ export const PET_MOD_LABELS = {
   afterlightRolls: ['+', ' Reliquary Rolls'],
   afterlightDur: ['+', 's Vigil Timer'],
   extraAfterlights: ['+', ' Extra Afterlight Procession'],
+  deliriumSplinterMult: ['+', '% Simulacrum Splinters'],
+  deliriumProgress: ['+', '% Delirium Progress'],
+  deliriumOrbChance: ['+', '% Delirium Orb Chance'],
+  deliriumPersist: ['+', '% Slower Fog'],
   outlawCoinBonus: ['+', '% TOWER Coins'],
   outlawTokenBonus: ['+', '% TOWER Tokens'],
   outlawExpModBoost: ['+', '% Experimental Mod Weight'],

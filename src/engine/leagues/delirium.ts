@@ -1,0 +1,432 @@
+import { BIOMES } from '../../data/biomes';
+import { TILE_SIZE } from '../../data/constants';
+import { DELIRIUM_MONSTER_MODS, DELIRIUM_ORBS, DELIRIUM_REWARD_TYPES, SIMULACRUM_WAVE_MODS } from '../../data/leagues';
+import { computeMapTotals } from '../../data/mapMods';
+import { audio } from '../../render/audio';
+import { Engine3D } from '../../render/engine3d';
+import { makeItem } from '../../state/items';
+import { saveGame } from '../../state/save';
+import { runtime, state } from '../../state/store';
+import { showLootBanner, updateHUD } from '../../ui/hud';
+import { startLeagueEncounter } from '../pactspirits';
+import { rebuildSpatial } from '../spatial';
+import { getLeagueBonuses, spawnLeagueMob } from './shared';
+
+type Point = { x:number, y:number } | Record<string, number>;
+const distance = (a:Point, b:Point) => Math.hypot(a.x-b.x, a.y-b.y);
+const pick = <T>(list:T[]) => list[Math.floor(Math.random()*list.length)];
+const fog = () => runtime.leagues?.delirium;
+
+function newFog(origin:Point, mode:'mirror'|'map'|'arena', pct=0) {
+  return runtime.leagues.delirium = {
+    x:origin.x, y:origin.y, mode, state:'dormant', pct, innerR:0, outerR:mode==='mirror'?96:Infinity,
+    elapsed:0, outOfFogTimer:5, paused:false, radius:1, packCd:2, packs:0,
+    progress:0, cost:80, tiles:[], kills:0, dropMult:1, blessedPets:[], bossRoll:Math.random(), bossSpawned:false,
+    lb:getLeagueBonuses()
+  };
+}
+
+// Follow the shortest walkable route to the boss through the opening corridor.
+export function mirrorPosition(goal:Point) {
+  const { grid, mapW:w, player:p } = runtime;
+  const start = Math.floor(p.y/TILE_SIZE)*w + Math.floor(p.x/TILE_SIZE);
+  const target = Math.floor(goal.y/TILE_SIZE)*w + Math.floor(goal.x/TILE_SIZE);
+  const prev = new Int32Array(grid.length).fill(-1);
+  const queue = [start];
+  prev[start] = start;
+  for (let i=0; i<queue.length && prev[target]<0; i++) {
+    const at = queue[i];
+    for (const n of [at-1, at+1, at-w, at+w]) {
+      if (grid[n]===1 && prev[n]===-1) { prev[n]=at; queue.push(n); }
+    }
+  }
+  const center = (i:number) => ({ x:(i%w+0.5)*TILE_SIZE, y:(Math.floor(i/w)+0.5)*TILE_SIZE });
+  let at = prev[target]>=0 ? target : queue[queue.length-1];
+  while (at!==start && distance(center(at),p)>260) at=prev[at];
+  return center(at);
+}
+
+export function prepareDelirium(goal:Point, rewards:string[]=[]) {
+  const d = newFog(mirrorPosition(goal), rewards.length?'map':'mirror', rewards.length*20);
+  for (const e of runtime.enemies) d.radius=Math.max(d.radius,distance(d,e));
+  if (rewards.length) activateDelirium(rewards);
+}
+
+function tile(d, type=pick(DELIRIUM_REWARD_TYPES), tier=1) {
+  const bonus = Math.random()<d.lb.deliriumHoarder ? pick(DELIRIUM_REWARD_TYPES.filter(t=>t!==type)) : null;
+  return { type, tier, bonus };
+}
+
+export function activateDelirium(rewards:string[]=[]) {
+  const d=fog();
+  if (!d || d.state!=='dormant') return false;
+  d.rewards=rewards;
+  return startLeagueEncounter('delirium', d, proc=>{
+    d.dropMult=proc.mult;
+    d.blessedPets=proc.pets;
+    d.lb=getLeagueBonuses(proc.pets);
+    d.state='active';
+    if (d.mode==='mirror') {
+      runtime.effects.push({type:'nova',x:d.x,y:d.y,r:95,life:0.45,maxLife:0.45,color:'#e2e8f0'});
+      const count=1+d.lb.deliriumBonusTile+Number(Math.random()<d.lb.deliriumExtraReward);
+      d.tiles=Array.from({length:count},()=>tile(d));
+    } else d.tiles=rewards.map(type=>tile(d,type,0));
+    audio.playDeliriumStart();
+  });
+}
+
+export function deliriousPct(at:Point) {
+  const d=fog();
+  if (d?.state!=='active') return 0;
+  if (d.mode!=='mirror') return d.pct;
+  const r=distance(at,d);
+  if (r<d.innerR || r>d.outerR) return 0;
+  return Math.min(100,10+90*r/d.radius*(1+d.lb.deliriumDifficulty));
+}
+
+export function deliriumMitigation(e) {
+  return 1-deliriousPct(e)*(e.isBoss || e.isLeagueBoss || e.rarity==='rare' ? 0.0065 : 0.0072);
+}
+
+function scatter({x,y}:Point) {
+  const a=Math.random()*Math.PI*2, r=20+Math.random()*65;
+  return { x,y,tx:x+Math.cos(a)*r,ty:y+Math.sin(a)*r,t:0 };
+}
+
+function currency(at:Point, curId:string, amount=1) {
+  runtime.groundLoot.push({kind:'currency',curId,amt:amount*fog().dropMult,...scatter(at)});
+}
+
+function splinters(at:Point, base:number, boss=false) {
+  const {lb,mode}=fog();
+  const amount=base*(1+lb.deliriumSplinterMult)*(boss?1+lb.deliriumBossSplinters:1)*(mode==='map'?1.5:1);
+  currency(at,'simulacrum_splinter',Math.round(amount));
+}
+
+function orb(at:Point, chance:number) {
+  const {mode,lb}=fog();
+  if (mode==='map' || (mode==='mirror' && lb.deliriumEndless)) return;
+  if (Math.random()<chance*(1+lb.deliriumOrbChance)) currency(at,pick(Object.keys(DELIRIUM_ORBS)));
+}
+
+function reward(at:Point, type:string) {
+  const d=fog();
+  switch (type) {
+    case 'Currency': return currency(at,pick(['chaos','chaos','alchemy','vaal','exalted']),2);
+    case 'Gems': return currency(at,Math.random()<0.85?'uncut_gem':'jeweller_greater');
+    case 'Maps & Fragments':
+      reward(at,'League Fragments');
+      return reward(at,'Maps');
+    case 'Maps': return currency(at,'exile_map');
+    case 'League Fragments': return currency(at,pick(['breach_splinter','abyss_eye','expedition_artifact','tower_coin']),3);
+  }
+  const slot=type==='Weapons'?'weapon':type==='Armour'?pick(['helm','gloves','chest','boots']):
+    type==='Jewellery'?pick(['amulet','ring1','belt']):null;
+  for (let i=0;i<d.dropMult;i++) {
+    const item=makeItem(slot,type==='Unique'?'unique':'rare',runtime.monsterLevel+1,d.lb.deliriumTierBoost,
+      {lootTier:4,rarityBonus:2.5,allowFractured:true});
+    runtime.groundLoot.push({kind:'item',item,...scatter(at)});
+  }
+}
+
+function payout(at:Point, t) {
+  reward(at,t.type);
+  if (t.bonus) reward(at,t.bonus);
+}
+
+function tierUp(d) {
+  for (const t of d.tiles) {
+    t.tier++;
+    if (d.mode==='map') payout(runtime.player,t);
+  }
+  const tier=d.tiles[0].tier;
+  if (d.mode==='mirror' && [3,5,7].includes(tier) && d.tiles.length<4) d.tiles.push(tile(d));
+  d.cost+=45;
+  audio.playDeliriumTierUp();
+}
+
+export function endDelirium() {
+  const d=fog();
+  if (d?.mode!=='mirror' || d.state!=='active') return;
+  d.state='done';
+  if (d.kills) {
+    for (const t of d.tiles) for (let i=0;i<t.tier;i++) payout(runtime.player,t);
+    splinters(runtime.player,2+d.tiles[0].tier);
+    orb(runtime.player,Math.min(0.55,d.tiles[0].tier*0.07));
+  }
+  for (const e of runtime.enemies) if (e.isDelirium) e.dead=true;
+  runtime.effects.push({type:'nova',x:runtime.player.x,y:runtime.player.y,r:180,life:0.6,maxLife:0.6,color:'#e2e8f0'});
+  audio.playDeliriumEnd();
+}
+
+export function onDeliriumEnemyKilled(e) {
+  const d=fog(), pct=deliriousPct(e);
+  if (!pct) return;
+  d.kills++;
+  if (e.deliriumMod==='Vengeful Blast') blast(e,e,72,0.95,'chaos',0.85);
+  if (e.deliriumBoss) {
+    // Six guaranteed arena bosses should not refund the full entry price by default.
+    const base=d.mode==='arena' ? 8+Math.floor(runtime.simulacrumState.wave/5) : 8+Math.round(runtime.mapTier*0.75);
+    splinters(e,base,true);
+    orb(e,0.65);
+    if (Math.random()<0.35) reward(e,'Unique');
+    if (d.mode!=='arena') { tierUp(d); tierUp(d); }
+  } else if (e.isDelirium && d.mode!=='arena' && Math.random()<(d.mode==='map'?0.16:0.09)) {
+    splinters(e,2);
+  }
+  if (d.mode==='arena') return;
+  const value=e.isBoss || e.isLeagueBoss ? 25 : e.rarity==='rare'?8:e.rarity==='magic'?3:1;
+  d.progress+=value*(1+d.lb.deliriumProgress);
+  while (d.progress>=d.cost) { d.progress-=d.cost; tierUp(d); }
+}
+
+function boss(at:Point, kosis:boolean) {
+  const name=kosis?'Kosis, The Revelation':'Omniphobia, Fear Manifest';
+  const e=spawnLeagueMob(at.x,at.y,kosis?'juggernaut':'revenant','rare',{
+    isDelirium:true, isLeagueBoss:true, customName:name, deliriumBoss:kosis?'kosis':'omniphobia',
+    archetype:'melee', ranged:false, combatRange:65, speed:kosis?90:182, nightmareCd:1.6
+  });
+  if (kosis) e.es=e.maxEs=e.maxHp*0.55;
+  showLootBanner(name,'text-purple-300');
+}
+
+function blast(e, at:Point, r:number, life:number, dmgType:string, scale:number, extra={}) {
+  runtime.effects.push({type:'telegraph',x:at.x,y:at.y,r,life,maxLife:life,dmgType,
+    dmg:e.dmg*scale*(1+deliriousPct(e)*0.003),source:e.deliriumMod || e.name,color:'#c084fc',...extra});
+}
+
+function radial(at:Point,a:number,r:number) {
+  return {x:at.x+Math.cos(a)*r,y:at.y+Math.sin(a)*r};
+}
+
+export function updateNightmare(e,dt:number,dist:number) {
+  if (dist>620 || !deliriousPct(e)) return;
+  if (!e.deliriumRolled) {
+    e.deliriumRolled=true;
+    if (!e.isBoss && !e.isLeagueBoss && Math.random()<(e.isDelirium?0.25:0.06)) e.deliriumMod=pick(DELIRIUM_MONSTER_MODS);
+  }
+  if (!e.deliriumBoss && (!e.deliriumMod || e.deliriumMod==='Vengeful Blast')) return;
+  const p=runtime.player, a=Math.atan2(p.y-e.y,p.x-e.x);
+  e.nightmareCd=(e.nightmareCd??2)-dt;
+  if (e.nightmareCd>0) return;
+  e.nightmareCd=e.deliriumBoss?3.8:5;
+  e.alternate=!e.alternate;
+  if (e.deliriumBoss==='omniphobia') {
+    if (e.alternate) {
+      runtime.effects.push({type:'lunge_line',x:e.x,y:e.y,x2:p.x,y2:p.y,r:24,life:0.95,maxLife:0.95,color:'#c084fc'});
+      blast(e,p,95,0.95,'chaos',1.3,{dashEnemy:e});
+    }
+    else for (let i=0;i<10;i++) blast(e,radial(e,i*Math.PI/5,145),46,1,'chaos',0.85);
+  } else if (e.deliriumBoss==='kosis' && !e.alternate) {
+    for (let i=0;i<4;i++) blast(e,radial(p,i*Math.PI/2,80),86,1.3+i*0.22,'chaos',0.8);
+  } else if (e.deliriumMod==='Winter Whorl') {
+    for (let i=0;i<4;i++) runtime.enemyProjs.push({x:e.x,y:e.y,vx:0,vy:0,orbit:e,angle:i*Math.PI/2,
+      life:3,r:7,dmg:e.dmg*0.55*(1+deliriousPct(e)*0.003),color:'#bae6fd',dmgType:'cold',source:e.deliriumMod});
+  } else {
+    if (e.deliriumBoss==='kosis') {
+      // Hold two warning lines for 0.9s, then sweep across the original target.
+      for (const side of [-1,1]) {
+        const tip=radial(e,a+side*0.55,570);
+        runtime.effects.push({type:'lunge_line',x:e.x,y:e.y,x2:tip.x,y2:tip.y,r:26,life:2,maxLife:2,
+          sweep:side,angle:a,color:'#94a3b8',dmg:e.dmg*0.7*(1+deliriousPct(e)*0.003),source:e.name});
+      }
+    } else for (let i=1;i<=8;i++) blast(e,radial(e,a,i*65),36,0.8+i*0.09,'light',0.58);
+  }
+}
+
+export function sweepHitsPlayer(beam) {
+  if (beam.life>1.1) return false;
+  const angle=beam.angle+beam.sweep*(beam.life-0.55);
+  const tip=radial(beam,angle,570);
+  beam.x2=tip.x; beam.y2=tip.y; beam.color='#c084fc';
+  const dx=runtime.player.x-beam.x, dy=runtime.player.y-beam.y;
+  const along=dx*Math.cos(angle)+dy*Math.sin(angle);
+  if (beam.hit || along<0 || along>570 || Math.abs(dx*Math.sin(angle)-dy*Math.cos(angle))>beam.r) return false;
+  beam.hit=true;
+  return true;
+}
+
+function engaged() {
+  const l=runtime.leagues;
+  return l.breaches.some(b=>b.state==='open') || l.abysses.some(b=>['traveling','fighting'].includes(b.state))
+    || l.rituals.some(b=>b.state==='active') || l.legions.some(b=>['stasis','combat'].includes(b.state))
+    || l.expeditions.some(b=>['detonating','combat'].includes(b.state))
+    || l.outlaws?.some(b=>['escort','finale'].includes(b.state)) || runtime.strongboxes.some(b=>b.state==='ambush')
+    || runtime.enemies.some(e=>!e.dead && (e.isBoss || e.deliriumBoss) && distance(e,runtime.player)<620);
+}
+
+function demon(at:Point, rare=false) {
+  return spawnLeagueMob(at.x,at.y,pick(['revenant','cultist','stalker']),rare?'rare':Math.random()<0.2?'magic':'normal',
+    {isDelirium:true,customName:'Delirium Demon'});
+}
+
+export function updateDelirium(dt:number) {
+  const d=fog(), p=runtime.player;
+  if (!d || d.state==='done') return;
+  if (d.state==='dormant') {
+    if (d.mode!=='mirror' || distance(p,d)<=55) activateDelirium(d.rewards);
+    return;
+  }
+  if (d.mode==='arena') {
+    const s=runtime.simulacrumState;
+    d.protection=Math.max(0,(d.protection||0)-dt);
+    if (s.fighting && !runtime.enemies.some(e=>!e.dead)) completeWave();
+    return;
+  }
+  if (d.mode==='mirror') {
+    d.outerR+=450*dt;
+    d.paused=engaged();
+    if (!d.paused && !d.lb.deliriumEndless) {
+      d.elapsed+=dt;
+      d.innerR=Math.max(0,d.elapsed-18-d.lb.deliriumDelay)*38/(1+d.lb.deliriumPersist);
+      if (!deliriousPct(p)) d.outOfFogTimer-=dt;
+      if (d.outOfFogTimer<=0) return endDelirium();
+    }
+  }
+  const pct=deliriousPct(p);
+  if (!pct) return;
+  d.outOfFogTimer=5;
+  // A single shared roll gives the cumulative chance at the deepest point reached.
+  if (!d.bossSpawned && (d.mode==='map' || pct>=40) &&
+      ((d.lb.deliriumGuarantee && pct>=40) || d.bossRoll<pct*0.0065*(1+d.lb.deliriumBossChance))) {
+    d.bossSpawned=true;
+    boss(radial(p,Math.atan2(p.y-d.y,p.x-d.x),190),runtime.mapTier>=11 && Math.random()<0.5);
+  }
+  d.packCd-=dt;
+  if (d.packCd<=0 && d.packs<20 && d.packs<=Math.floor(d.kills/20)+2) {
+    d.packCd=5;
+    d.packs++;
+    const center=radial(p,Math.random()*Math.PI*2,205);
+    for (let i=0;i<5;i++) demon(radial(center,i*1.257,52));
+  }
+}
+
+function refreshArena() {
+  rebuildSpatial();
+  if (Engine3D.active) Engine3D.rebuildLevel();
+  updateHUD();
+  saveGame();
+}
+
+export function canEnterSimulacrum() {
+  return !runtime.savedParentMap && !runtime.bossRealm && !runtime.inSimulacrum &&
+    (state.currencies.simulacrum_splinter||0)>=100;
+}
+
+export function enterSimulacrum() {
+  if (!canEnterSimulacrum()) return false;
+  const { mode, biome, mapTier, monsterLevel, mapMods, mapStats, mapTime, mapCompleted, mapCorrupted,
+    mapVaalImplicit, mapRarity, mapW, mapH, grid, explored, chunks, enemies, totalMapMobs, props,
+    hazards, groundLoot, portalPos, leagues, ritual, shrines, activeShrines, strongboxes, player }=runtime;
+  runtime.savedParentMap={
+    world:{ mode, biome, mapTier, monsterLevel, mapMods, mapStats, mapTime, mapCompleted, mapCorrupted,
+      mapVaalImplicit, mapRarity, mapW, mapH, grid, explored, chunks, enemies, totalMapMobs, props,
+      hazards, groundLoot, portalPos, leagues, ritual, shrines, activeShrines, strongboxes },
+    x:player.x, y:player.y, title:document.getElementById('zoneTitle').textContent,
+    sub:document.getElementById('zoneSub').textContent
+  };
+  state.currencies.simulacrum_splinter-=100;
+  const size=23, center=size*TILE_SIZE/2;
+  const floor=new Uint8Array(size*size);
+  const tier=Math.min(16,Math.max(11,state.maxTierUnlocked));
+  Object.assign(runtime,{
+    inSimulacrum:true,simulacrumState:{wave:0,lives:6,fighting:false,mods:[]},
+    mode:'map',biome:BIOMES.find(b=>b.id==='crimson_temple'),mapTier:tier,monsterLevel:state.level+2*(tier-1),
+    mapMods:[],mapStats:computeMapTotals([]),mapTime:0,mapCompleted:false,mapCorrupted:false,mapVaalImplicit:null,mapRarity:'normal',
+    mapW:size,mapH:size,grid:floor,explored:new Uint8Array(size*size).fill(1),chunks:new Map(),
+    enemies:[],totalMapMobs:0,props:[],hazards:[],groundLoot:[],portalPos:null,shrines:[],activeShrines:{},strongboxes:[],
+    ritual:{tribute:0,completed:0,activeAltarId:null,offerings:[],rerolls:0,freeRerolls:0},
+    leagues:{breaches:[],abysses:[],rituals:[],legions:[],expeditions:[],afterlights:[],outlaws:[]}
+  });
+  clearAttacks();
+  for (let y=2;y<size-2;y++) for (let x=2;x<size-2;x++) {
+    const dx=Math.abs(x-11), dy=Math.abs(y-11);
+    if (dx+dy<=14 && !(dx===6 && dy===6)) floor[y*size+x]=1;
+    if (dx===6 && dy===5) runtime.props.push({type:'brazier',x:(x+0.5)*TILE_SIZE,y:(y+0.5)*TILE_SIZE,seed:x+y,color:'#c084fc'});
+  }
+  player.x=center; player.y=center+380;
+  newFog({x:center,y:center},'arena',20);
+  activateDelirium();
+  document.getElementById('zoneTitle').textContent='Simulacrum · T'+tier;
+  document.getElementById('zoneSub').textContent='[F] Start wave · [T] Leave arena';
+  document.getElementById('btnPortal').classList.remove('hidden');
+  document.getElementById('activeMapModsPanel').classList.add('hidden');
+  refreshArena();
+  return true;
+}
+
+function clearAttacks() {
+  Object.assign(runtime,{projectiles:[],enemyProjs:[],pendingEchoCasts:[],pendingBarrageShots:[],
+    phantasms:[],effects:[],particles:[],floaters:[],consecratedZones:[],targetEnemy:null});
+}
+
+export function exitSimulacrum() {
+  const parent=runtime.savedParentMap;
+  if (!runtime.inSimulacrum || !parent) return;
+  clearAttacks();
+  Object.assign(runtime,parent.world,{savedParentMap:null,inSimulacrum:false,simulacrumState:null});
+  runtime.player.x=parent.x; runtime.player.y=parent.y;
+  document.getElementById('zoneTitle').textContent=parent.title;
+  document.getElementById('zoneSub').textContent=parent.sub;
+  for (const id of ['btnPortal','activeMapModsPanel']) document.getElementById(id).classList.toggle('hidden',runtime.mode!=='map');
+  refreshArena();
+}
+
+export function startWave() {
+  const s=runtime.simulacrumState, d=fog();
+  if (!s || s.fighting || s.wave>=15 || d.state!=='active') return false;
+  s.fighting=true;
+  const wave=++s.wave;
+  d.pct=Math.round(20+80*(wave-1)/14);
+  s.mods.push(pick(SIMULACRUM_WAVE_MODS));
+  const stacks=(i:number)=>s.mods.filter(m=>m===SIMULACRUM_WAVE_MODS[i]).length;
+  runtime.mapStats.mobCrit=stacks(1)*2;
+  d.extraLightning=stacks(0)*0.04;
+  d.speed=1+stacks(2)*0.04;
+  d.tiles=Array.from({length:3+Math.floor(Math.random()*4)},()=>tile(d));
+  const count=12+wave*2;
+  for (let i=0;i<count;i++) demon(radial(d,i*2.4,300+Math.random()*180),i%9===0);
+  if ([8,12,15].includes(wave)) boss(radial(d,0,350),false);
+  if ([10,14,15].includes(wave)) boss(radial(d,Math.PI,350),true);
+  for (const e of runtime.enemies) if (!e.dead) {
+    e.ailmentResistance=Math.min(0.5,stacks(3)*0.06);
+  }
+  runtime.totalMapMobs=count+Number([8,10,12,14,15].includes(wave))+Number(wave===15);
+  rebuildSpatial();
+  audio.playDeliriumStart();
+  return true;
+}
+
+function completeWave() {
+  const s=runtime.simulacrumState, d=fog();
+  s.fighting=false;
+  clearAttacks();
+  for (const t of d.tiles) payout(d,t);
+  for (let i=0;i<2+Math.floor(s.wave/5);i++) reward(d,'Currency');
+  reward(d,'Gear');
+  orb(d,s.wave%5===0?1:0.18);
+  state.delirium={maxSimulacrumWave:Math.max(state.delirium?.maxSimulacrumWave||0,s.wave)};
+  showLootBanner(s.wave===15?'Simulacrum complete · [T] Return':'Wave '+s.wave+' cleared · [F] Continue','text-purple-300');
+  audio.playDeliriumEnd();
+  saveGame();
+}
+
+export function reviveInSimulacrum() {
+  const s=runtime.simulacrumState;
+  if (!s || --s.lives<=0) return false;
+  const p=runtime.player, d=fog();
+  p.x=d.x; p.y=d.y+380;
+  p.hp=p.maxHp; p.es=p.maxEs; p.mp=p.maxMp;
+  p.bleedT=p.exilePoison=0;
+  d.protection=3;
+  showLootBanner('Simulacrum · '+s.lives+' portals remaining','text-purple-300');
+  return true;
+}
+
+export function interactDelirium(x:number,y:number) {
+  const d=fog();
+  if (!d || distance(d,{x,y})>80) return false;
+  if (d.mode==='arena') return startWave();
+  if (d.state!=='dormant') return false;
+  return d.mode==='mirror' && activateDelirium();
+}

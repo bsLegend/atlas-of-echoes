@@ -1,3 +1,4 @@
+import { interactDelirium, exitSimulacrum, startWave } from '../engine/leagues/delirium';
 import { lootLabels } from '../render/lootLabels';
 import { skillKeyLabel } from '../data/skills';
 import { EQUIP_SLOTS } from '../data/uniques';
@@ -58,7 +59,8 @@ export let testDropIdx = 0;
 
 
 function usePortal() {
-  if (runtime.overrealm) exitOverrealm();
+  if (runtime.inSimulacrum) exitSimulacrum();
+  else if (runtime.overrealm) exitOverrealm();
   else if (runtime.inAbyssDepths) exitAbyssalDepths();
   else if (runtime.inOutlawVault) exitCentralVault();
   else enterHideout();
@@ -111,6 +113,7 @@ export function initInput() {
           }
         }
       }
+      if (interactDelirium(runtime.mouse.wx,runtime.mouse.wy)) return;
       if (runtime.mode === 'map' && runtime.inAbyssDepths) {
         for (const pr of runtime.props) {
           if (pr.type === 'abyss_chest' && !pr.opened && Math.hypot(pr.x-runtime.mouse.wx, pr.y-runtime.mouse.wy) < 52 && Math.hypot(pr.x-runtime.player.x, pr.y-runtime.player.y) < 120) {
@@ -300,6 +303,7 @@ export function initInput() {
     else if (e.code === 'KeyU') openModal('codex');
     else if (e.code === 'KeyG' && runtime.mode === 'map' && runtime.ritual && (runtime.ritual.completed > 0 || runtime.ritual.tribute > 0)) openModal('ritual');
     else if (e.code === 'KeyF') {
+      if (runtime.inSimulacrum) { if (!e.repeat) startWave(); return; }
       if (e.repeat && runtime.overrealm) return;
       if (interactOverrealm()) return;
       if (!tryInteractMapEventNearby()) tryActivateRitualNearby();

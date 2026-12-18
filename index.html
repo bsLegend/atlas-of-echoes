@@ -43,6 +43,14 @@
     <!-- Target Dummy Foreground DPS Popup (above 3D/2D skill effects) -->
     <div id="dummyDpsPopup" class="fixed z-30 pointer-events-none hidden" style="transform:translate(-50%,-100%)"></div>
 
+  <section id="deliriumHud" class="hidden fixed z-30 tl-panel" aria-label="Delirium">
+    <div class="flex items-center justify-between"><strong id="mistStatus"></strong>
+      <button data-action="end-delirium" class="arpg-btn px-2 py-1">End Delirium</button>
+    </div>
+    <div id="mistTiles"></div>
+    <div class="bg-slate-950"><div id="mistProgress"></div></div>
+    <div id="mistHint"></div>
+  </section>
   <div id="combatNotices" class="fixed z-30 pointer-events-none">
     <div id="ascToasts"></div>
     <div id="levelUpToast" class="hidden pointer-events-auto">
@@ -92,6 +100,8 @@
       <span title="Uncut Skill Gems" class="text-cyan-300">💠 Gems: <b id="hudGem">0</b></span>
       <span title="Cast on Crit Copies" class="text-rose-300">⚡ CoC: <b id="hudCoC">0</b></span>
       <span title="Jeweller Orbs" class="text-slate-200">⚪<b id="hudJewelL">0</b> / 🔵<b id="hudJewelG">0</b> / 💎<b id="hudJewelP">0</b></span>
+      <span title="100 Splinters open the Simulacrum at the Map Device">🪞 Splinters: <b id="hudSplinters">0</b></span>
+      <span title="Apply up to five at the Map Device">🌫️ Orbs: <b id="hudMistOrbs">0</b></span>
       <span title="Breach Splinters" class="text-purple-300">🟣 Breach: <b id="hudBreach">0</b></span>
       <span title="Abyss Eyes" class="text-emerald-300">🟢 Eyes: <b id="hudAbyss">0</b></span>
       <span title="Preserved & Ancient Bones" class="text-lime-300">🦴 Bones: <b id="hudBones">0</b>/<b id="hudAncientBones">0</b></span>
@@ -314,6 +324,7 @@
             <span id="mapMobEst" class="text-[11px] text-emerald-300 font-mono">Lv.1 • ~1000 Mobs</span>
           </div>
           <p class="mt-3 mb-2 text-xs text-cyan-200">Opening a map picks a random biome from this list.</p>
+          <button id="simulacrumEntry" data-action="enter-simulacrum" class="arpg-btn text-xs w-full py-2 mb-2"></button>
           <div id="biomeList" class="max-h-80 overflow-y-auto pr-1 grid grid-cols-1 gap-1.5 mb-3"></div>
         </div>
         <div class="lg:col-span-5 flex flex-col justify-between bg-black/45 p-3.5 rounded-lg border border-amber-500/30">
@@ -334,6 +345,7 @@
               <button id="btnMapVaal"      data-action="craft-map" data-arg="vaal"      class="currency-icon coin-vaal arpg-btn rounded py-1.5 text-[11px] text-red-400 border-red-500/50 font-semibold">Vaal</button>
             </div>
           </div>
+          <div id="mistCraft" class="mb-2"></div>
           <button data-action="launch-map" class="w-full py-2.5 rounded-lg font-arpg font-bold text-sm tracking-wider bg-gradient-to-r from-amber-700 via-amber-500 to-amber-700 text-black hover:brightness-110 shadow-lg">
             OPEN MAP PORTAL
           </button>

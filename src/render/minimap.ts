@@ -199,6 +199,8 @@ export function renderMinimap() {
     (runtime.leagues.legions || []).forEach(l => { if (l.state!=='done') drawMarker(l.x, l.y, '#f59e0b'); });
     (runtime.leagues.expeditions || []).forEach(ex => { if (ex.state!=='done') drawMarker(ex.x, ex.y, '#38bdf8'); });
     (runtime.leagues.afterlights || []).forEach(al => { if (al.state!=='done') drawMarker(al.curX??al.x, al.curY??al.y, '#2dd4bf'); });
+    const mist=runtime.leagues.delirium;
+    if (mist && (mist.state==='dormant' || mist.mode==='arena')) drawMarker(mist.x,mist.y,'#e2e8f0');
     (runtime.leagues.outlaws || []).forEach(cv => {
       if (cv.state!=='done') drawMarker(cv.curX??cv.x, cv.curY??cv.y, '#fbbf24');
       (cv.chests || []).forEach(ch => { if (!ch.opened) drawMarker(ch.x, ch.y, '#f59e0b'); });
@@ -343,6 +345,8 @@ export function renderTabOverlay() {
     (runtime.leagues.legions || []).forEach(l => { if (l.state!=='done') ctx.fillText('⚔️', ox+(l.x/TILE_SIZE)*sc, oy+(l.y/TILE_SIZE)*sc+4); });
     (runtime.leagues.expeditions || []).forEach(ex => { if (ex.state!=='done') ctx.fillText('💣', ox+(ex.x/TILE_SIZE)*sc, oy+(ex.y/TILE_SIZE)*sc+4); });
     (runtime.leagues.afterlights || []).forEach(al => { if (al.state!=='done') ctx.fillText('🕯️', ox+((al.curX??al.x)/TILE_SIZE)*sc, oy+((al.curY??al.y)/TILE_SIZE)*sc+4); });
+    const mist=runtime.leagues.delirium;
+    if (mist && (mist.state==='dormant' || mist.mode==='arena')) ctx.fillText('🪞',ox+mist.x/TILE_SIZE*sc,oy+mist.y/TILE_SIZE*sc+4);
     (runtime.leagues.outlaws || []).forEach(cv => {
       if (cv.state!=='done') ctx.fillText('🪙', ox+((cv.curX??cv.x)/TILE_SIZE)*sc, oy+((cv.curY??cv.y)/TILE_SIZE)*sc+4);
       (cv.chests || []).forEach(ch => { if (!ch.opened) ctx.fillText('💼', ox+(ch.x/TILE_SIZE)*sc, oy+(ch.y/TILE_SIZE)*sc+4); });

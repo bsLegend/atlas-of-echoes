@@ -18,6 +18,8 @@ import { createExpeditionSite } from './leagues/expedition';
 
 import { createOutlawConvoy } from './leagues/outlaw';
 
+import { addEnemy, isWalkable } from './placement';
+
 import { getLeagueBonuses } from './leagues/shared';
 
 import { Engine3D } from '../render/engine3d';
@@ -242,7 +244,7 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
     const name = isRare
       ? `${RARE_PREFIX[Math.floor(Math.random()*RARE_PREFIX.length)]}${RARE_SUFFIX[Math.floor(Math.random()*RARE_SUFFIX.length)]} ${RARE_TITLE[Math.floor(Math.random()*RARE_TITLE.length)]}`
       : `${rarity==='magic'?'Arcane ':''}${mobType.charAt(0).toUpperCase()+mobType.slice(1)}`;
-    runtime.enemies.push({
+    addEnemy({
       id: spawned++, type: mobType, name, rarity, isBoss:false,
       x: ex, y: ey, r: mobR, hp, maxHp: hp, es, maxEs: es,
       dmg: mobDmg, speed: spd, atkCd: Math.random()*0.8,
@@ -325,7 +327,7 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
   const bossDmg = computeMonsterDamage({ tier, rarity: 'boss', archetype: 'boss', mapStats: ms });
   for (let b=0; b<bossCount; b++) {
     const bossHp = baseHp * 28;
-    runtime.enemies.push({
+    addEnemy({
       id: 99990 + b, type: 'boss', biomeId: biome.id, name: b===1 ? `${biome.boss} (Twin)` : biome.boss,
       rarity:'boss', isBoss:true,
       x: bossRoom.cx*TILE_SIZE + 32 + (b===1?70:0), y: bossRoom.cy*TILE_SIZE + 32,
@@ -447,7 +449,7 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
       if (!isWalkable(gx, gy)) continue;
       const gRar = g === 0 ? 'magic' : 'normal';
       const gHp = baseHp * stalkerArch.hpMult * (g === 0 ? 1.9 : 1.15);
-      runtime.enemies.push({
+      addEnemy({
         id: 800000 + abId * 20 + g, type: 'stalker', name: 'Abyss-Touched Herald', rarity: gRar,
         isBoss: false, x: gx, y: gy, r: 15, hp: gHp, maxHp: gHp,
         es: 0, maxEs: 0,
@@ -483,7 +485,7 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
       const gRar = g < 2 ? 'magic' : 'normal';
       const gArch = getMobArchetypeConfig(mType);
       const gHp = baseHp * gArch.hpMult * (g < 2 ? 1.9 : 1.15);
-      runtime.enemies.push({
+      addEnemy({
         id: spawned++, type: mType, name: 'Bloodsworn Guard', rarity: gRar,
         isBoss: false,
         x: gx, y: gy, r: 15, hp: gHp, maxHp: gHp,
@@ -585,8 +587,4 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
   if (typeof Engine3D !== 'undefined' && Engine3D.active) Engine3D.rebuildLevel();
 }
 
-export function isWalkable(wx, wy) {
-  const tx = Math.floor(wx/TILE_SIZE), ty = Math.floor(wy/TILE_SIZE);
-  if (tx<0 || ty<0 || tx>=runtime.mapW || ty>=runtime.mapH) return false;
-  return runtime.grid[ty*runtime.mapW + tx] === 1;
-}
+export { isWalkable } from './placement';

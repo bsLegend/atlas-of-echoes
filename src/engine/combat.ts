@@ -21,7 +21,8 @@ import { getLeagueBonuses, onLeagueEnemyKilled, recordAtlasMapCompletion, record
 
 import { cloneDroppedItem, dropLootAt } from './loot';
 
-import { enterHideout, isWalkable } from './mapGen';
+import { enterHideout } from './mapGen';
+import { isWalkable, movementLanding } from './placement';
 
 import { getPetBonuses } from './pactspirits';
 
@@ -480,10 +481,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
       else if (isWalkable(nearest.x, nearest.y)) { nx = nearest.x; ny = nearest.y; }
     } else {
       const step = Math.min(220, searchDist * 0.5);
-      for (let s = 1; s <= 6; s++) {
-        const cx = p.x + Math.cos(ang) * (step * s / 6), cy = p.y + Math.sin(ang) * (step * s / 6);
-        if (isWalkable(cx, cy)) { nx = cx; ny = cy; } else break;
-      }
+      ({ x: nx, y: ny } = movementLanding(p.x, p.y, ang, step));
     }
     runtime.effects.push({ type:'beam', x1:p.x, y1:p.y, x2:nx, y2:ny, life:0.20, maxLife:0.20, color:sk.color });
     if (!isTriggered || opts.autoTargetMelee) { p.x = nx; p.y = ny; p.aimAng = Math.atan2((nearest ? nearest.y : ty) - p.y, (nearest ? nearest.x : tx) - p.x); }
@@ -680,11 +678,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
           targetRange = Math.max(24, bestD - 12);
         }
       }
-      for (let i = 1; i <= 12; i++) {
-        const dtx = p.x + Math.cos(dashAng) * (targetRange * i / 12);
-        const dty = p.y + Math.sin(dashAng) * (targetRange * i / 12);
-        if (isWalkable(dtx, dty)) { nx = dtx; ny = dty; } else break;
-      }
+      ({ x: nx, y: ny } = movementLanding(p.x, p.y, dashAng, targetRange));
       runtime.effects.push({ type:'beam', x1:p.x, y1:p.y, x2:nx, y2:ny, life:0.22, maxLife:0.22, color:sk.color });
     }
     if (!isTriggered) { p.x = nx; p.y = ny; p.aimAng = dashAng; }

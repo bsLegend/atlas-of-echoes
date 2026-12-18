@@ -21,6 +21,8 @@ import { onOverrealmKill } from './overrealm';
 
 import { cloneDroppedItem, dropLootAt } from '../loot';
 
+import { addEnemy } from '../placement';
+
 import { computeMobBaseHp } from '../mapGen';
 
 import { getPetBonuses } from '../pactspirits';
@@ -146,7 +148,7 @@ export function spawnLeagueMob(x, y, mobType, rarity, tags: Record<string, any> 
     combatRange: !isBoss && arch.archetype === 'melee' ? mobR + 28 : aiFields.combatRange,
     ...tags
   };
-  runtime.enemies.push(mob);
+  addEnemy(mob);
   return mob;
 }
 

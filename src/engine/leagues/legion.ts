@@ -159,7 +159,7 @@ export function activateLegionMonolith(lg) {
     const hMob = spawnLeagueMob(pos.x, pos.y, 'golem', 'normal', {
       isLegion: true,
       legionId: lg.id,
-      isLegionHoard: true,
+      isLegionHoard: true, r: 18,
       inStasis: true,
       brokenOut: false,
       rewardType: rType,
@@ -169,7 +169,6 @@ export function activateLegionMonolith(lg) {
     const hStasis = Math.max(12, Math.round((hMob.maxHp * 0.42) / breakDiv));
     hMob.stasisHp = hStasis;
     hMob.maxStasisHp = hStasis;
-    hMob.r = 18;
     spawnedCount++;
   }
 

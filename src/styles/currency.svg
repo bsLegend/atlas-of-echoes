@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="224" height="32" viewBox="0 0 224 32">
+  <defs>
+    <linearGradient id="gold" x2=".4" y2="1">
+      <stop stop-color="#fff5c3"/><stop offset=".35" stop-color="#efc474"/>
+      <stop offset=".7" stop-color="#936232"/><stop offset="1" stop-color="#f6db8b"/>
+    </linearGradient>
+    <radialGradient id="blue" cx=".35" cy=".27" r=".75">
+      <stop stop-color="#effaff"/><stop offset=".2" stop-color="#86caff"/>
+      <stop offset=".57" stop-color="#485aba"/><stop offset="1" stop-color="#141335"/>
+    </radialGradient>
+    <g id="coin" stroke="#674421">
+      <rect x="-9" y="-2" width="18" height="6" rx="3" fill="url(#gold)"/>
+      <ellipse rx="9" ry="3" cy="-2" fill="#efd07c"/>
+      <ellipse rx="6" ry="1.5" cy="-2" fill="#a97733"/>
+    </g>
+    <path id="star" d="M0-15 3-6 10-10 6-3 15 0 6 3 10 10 3 6 0 15-3 6-10 10-6 3-15 0-6-3-10-10-3-6Z"/>
+  </defs>
+  <use href="#coin" x="11" y="23"/><use href="#coin" x="11" y="18"/>
+  <use href="#coin" x="11" y="13"/><use href="#coin" x="11" y="8"/>
+  <use href="#coin" x="22" y="25"/><use href="#coin" x="22" y="20"/>
+  <g stroke="url(#gold)" stroke-width="1.6" fill="url(#blue)">
+    <g transform="translate(48 16) rotate(34)">
+      <path d="M-4-10V-13H4V-10L3-6 8-2V10L4 14H-4L-8 10V-2L-3-6Z"/>
+      <path d="M-6-9H6M-7 0H7M-7 9H7"/>
+    </g>
+    <g transform="translate(80 16) rotate(30)">
+      <path d="M-4-14H4V-6A10 10 0 1 1-4-6Z"/>
+      <path d="M-5-11H5M-5-8H5"/>
+    </g>
+  </g>
+  <g fill="url(#gold)" stroke="#623f20">
+    <g transform="translate(112 16)">
+      <path d="M0-14Q16-14 12 4L6 13H-6L-12 4Q-16-14 0-14Z"/>
+      <path d="M-10-5-2-2-4 3-9 1ZM10-5 2-2 4 3 9 1ZM-2 7H2V13H-2Z" fill="#211915"/>
+      <path d="M0-14V3M-5 7V12M5 7V12" fill="none"/>
+    </g>
+    <use href="#star" x="144" y="16"/>
+    <circle cx="144" cy="16" r="6"/><path d="M144 11 147 16 144 21 141 16Z" fill="#ffeeb8"/>
+    <circle cx="176" cy="16" r="14"/><circle cx="176" cy="16" r="11"/>
+    <use href="#star" transform="translate(176 16) scale(.67)"/>
+    <path d="M208 1 220 9 218 22 208 31 198 22 196 9Z" fill="#9e1236" stroke="#f59768"/>
+    <path d="M208 1 213 12 208 31 202 12Z" fill="#ff4359"/>
+  </g>
+</svg>

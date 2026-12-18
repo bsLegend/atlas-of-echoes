@@ -38,17 +38,65 @@ function formatEquippedSlotLabel(slot: string): string {
   return slot;
 }
 
+function fitsSlot(itemSlot: string, slot: string): boolean {
+  return EQUIP_SLOTS.includes(slot) && (itemSlot === slot || (isRingSlot(itemSlot) && isRingSlot(slot)));
+}
+
+export function initEquipmentDrag(): void {
+  const grid = document.getElementById('invGrid');
+  const slots = document.getElementById('equippedSlots');
+  let dragged: (typeof state.inventory)[number] | null = null;
+  const clear = () => {
+    dragged = null;
+    slots.querySelectorAll('.compatible').forEach(el => el.classList.remove('compatible', 'over'));
+  };
+  const destination = (e: DragEvent) =>
+    e.target instanceof Element ? e.target.closest<HTMLElement>('.gear-slot.compatible') : null;
+
+  grid.addEventListener('dragstart', e => {
+    const card = e.target instanceof Element && e.target.closest<HTMLElement>('[data-tip="item-inv"]');
+    const item = card && state.inventory[Number(card.dataset.idx)];
+    if (!item || item.bricked || !e.dataTransfer) {
+      e.preventDefault();
+      return;
+    }
+    hideTooltip();
+    dragged = item;
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('application/x-atlas-gear', item.slot);
+    const icon = card.querySelector('img');
+    if (icon) e.dataTransfer.setDragImage(icon, 22, 22);
+    slots.querySelectorAll<HTMLElement>('.gear-slot').forEach(el => {
+      el.classList.toggle('compatible', fitsSlot(item.slot, el.dataset.slot));
+    });
+    card.addEventListener('dragend', clear, { once: true });
+  });
+  slots.addEventListener('dragenter', e => destination(e)?.classList.add('over'));
+  slots.addEventListener('dragover', e => {
+    const target = destination(e);
+    if (!dragged || !target) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+  });
+  slots.addEventListener('dragleave', e => destination(e)?.classList.remove('over'));
+  slots.addEventListener('drop', e => {
+    const slot = destination(e)?.dataset.slot;
+    if (!dragged || !slot) return;
+    e.preventDefault();
+    const index = state.inventory.indexOf(dragged);
+    clear();
+    if (index >= 0 && runtime.modalOpen === 'inv') equipItem(index, slot);
+  });
+}
+
 export function renderInvModal() {
   const st = getPlayerStats();
   document.getElementById('equippedSlots').innerHTML = EQUIP_SLOTS.map(s => {
     const it = state.equipped[s];
     const isCraftSel = runtime.craftTarget?.loc === 'eq' && runtime.craftTarget?.key === s;
-    return `<div ${it ? `data-action="unequip-item" data-slot="${s}" data-context="unequip-item" data-tip="item-eq"` : ''} class="bg-black/60 border rounded-lg p-1.5 text-[11px] flex items-center gap-1.5 ${it ? 'cursor-pointer hover:brightness-115' : ''} ${isCraftSel?'ring-1 ring-cyan-400':''} ${it ? 'rarity-'+it.rarity : 'border-slate-700 text-slate-500'}">
-      ${getItemIconHtml(it, 'w-9 h-9')}
-      <div class="flex-1 min-w-0">
-        <div class="text-[8.5px] uppercase text-slate-400">${formatEquippedSlotLabel(s)}${it?.mirrored ? ' • <span class="text-sky-300 font-bold">Mirrored</span>' : ''}${it?.corrupted ? ' • <span class="text-red-400 font-bold">Corrupted</span>' : ''}</div>
-        <div class="font-semibold truncate text-[10.5px]">${it ? it.name : 'Empty'}</div>
-      </div>
+    return `<div data-slot="${s}" ${it ? 'data-action="unequip-item" data-context="unequip-item" data-tip="item-eq"' : ''} class="gear-slot ${isCraftSel?'ring-1 ring-cyan-400':''} ${it ? 'cursor-pointer rarity-'+it.rarity : 'vacant'}">
+      ${getItemIconHtml(it || { slot: s, rarity: 'normal', name: '' }, 'gear-icon')}
+      <span>${formatEquippedSlotLabel(s)}${it?.corrupted ? ' • C' : ''}</span>
       ${it ? `<button data-action="select-craft-item" data-loc="eq" data-key="${s}" data-stop="1" title="Select for Crafting" class="arpg-btn rounded px-1 py-0.5 text-[10px]">🔨</button>` : ''}
     </div>`;
   }).join('');
@@ -79,28 +127,29 @@ export function renderInvModal() {
       ${stat('Deaths', state.tracker.deaths.total, 'text-slate-100')}
     </dl>
   `;
-  document.getElementById('invCap').textContent = String(inventoryCapacity());
+  const capacity = inventoryCapacity();
+  document.getElementById('invCap').textContent = String(capacity);
   document.getElementById('invCount').textContent = String(state.inventory.length);
-  document.getElementById('invGrid').innerHTML = state.inventory.length
-    ? state.inventory.map((it, idx) => {
-      const isCraftSel = runtime.craftTarget?.loc === 'inv' && runtime.craftTarget?.key === idx;
-      const lockCls = it.locked ? 'border-amber-400/75' : '';
-      return `<div class="relative bg-black/60 border rounded-lg p-2 text-xs hover:brightness-115 flex flex-col justify-between gap-1.5 ${isCraftSel?'ring-1 ring-cyan-400':''} ${lockCls} rarity-${it.rarity}" data-tip="item-inv" data-idx="${idx}" data-hint="Click card to Equip • 🔒 to Lock • 🔨 to Craft">
-        <div data-action="equip-item" data-idx="${idx}" class="cursor-pointer flex items-center gap-2">
-          ${getItemIconHtml(it, 'w-11 h-11')}
-          <div class="min-w-0 flex-1">
-            <div class="text-[9px] uppercase text-slate-400">${getDisplaySlotName(it.slot)} • iLvl ${it.ilvl||1}${it.fractured ? ' • <span class="text-amber-300 font-bold">Fractured</span>' : ''}${it.mirrored ? ' • <span class="text-sky-300 font-bold">Mirrored</span>' : ''}${it.corrupted ? ' • <span class="text-red-400 font-bold">Corrupted</span>' : ''}${it.bricked ? ' • <span class="text-rose-400 font-bold">Unusable</span>' : ''}</div>
-            <div class="font-semibold truncate text-[11px]">${it.name}</div>
-          </div>
+  const cards = state.inventory.map((it, idx) => {
+    const isCraftSel = runtime.craftTarget?.loc === 'inv' && runtime.craftTarget?.key === idx;
+    const lockCls = it.locked ? 'border-amber-400/75' : '';
+    return `<div class="relative bg-black/60 border rounded-lg p-2 text-xs hover:brightness-115 flex flex-col justify-between gap-1.5 ${isCraftSel?'ring-1 ring-cyan-400':''} ${lockCls} rarity-${it.rarity}" draggable="${!it.bricked}" data-tip="item-inv" data-idx="${idx}" data-hint="Drag or click to equip • 🔒 to Lock • 🔨 to Craft">
+      <div data-action="equip-item" data-idx="${idx}" class="cursor-pointer flex items-center gap-2">
+        ${getItemIconHtml(it, 'w-11 h-11')}
+        <div class="min-w-0 flex-1">
+          <div class="text-[9px] uppercase text-slate-400">${getDisplaySlotName(it.slot)} • iLvl ${it.ilvl||1}${it.fractured ? ' • <span class="text-amber-300 font-bold">Fractured</span>' : ''}${it.mirrored ? ' • <span class="text-sky-300 font-bold">Mirrored</span>' : ''}${it.corrupted ? ' • <span class="text-red-400 font-bold">Corrupted</span>' : ''}${it.bricked ? ' • <span class="text-rose-400 font-bold">Unusable</span>' : ''}</div>
+          <div class="font-semibold truncate text-[11px]">${it.name}</div>
         </div>
-        <div class="flex gap-1">
-          <button data-action="equip-item" data-idx="${idx}" data-stop="1" class="flex-1 arpg-btn rounded py-0.5 text-[10px] font-semibold ${it.bricked ? 'text-rose-400 opacity-75' : 'text-emerald-200'}">${it.bricked ? 'Unusable' : 'Equip'}</button>
-          <button data-action="toggle-item-lock" data-idx="${idx}" data-stop="1" title="${it.locked ? 'Unlock item' : 'Lock item (protects from quick-sell)'}" class="arpg-btn rounded px-1.5 py-0.5 text-[10px] ${it.locked ? 'border-amber-400 text-amber-300 bg-amber-950/50' : 'text-slate-400'}">${it.locked ? '🔒' : '🔓'}</button>
-          <button data-action="select-craft-item" data-loc="inv" data-key="${idx}" data-stop="1" class="arpg-btn rounded px-2 py-0.5 text-[10px] text-cyan-200">🔨</button>
-        </div>
-      </div>`;
-    }).join('')
-    : '<div class="col-span-full text-xs text-slate-500 italic py-6 text-center">Backpack is empty.</div>';
+      </div>
+      <div class="flex gap-1">
+        <button data-action="equip-item" data-idx="${idx}" data-stop="1" class="flex-1 arpg-btn rounded py-0.5 text-[10px] font-semibold ${it.bricked ? 'text-rose-400 opacity-75' : 'text-emerald-200'}">${it.bricked ? 'Unusable' : 'Equip'}</button>
+        <button data-action="toggle-item-lock" data-idx="${idx}" data-stop="1" title="${it.locked ? 'Unlock item' : 'Lock item (protects from quick-sell)'}" class="arpg-btn rounded px-1.5 py-0.5 text-[10px] ${it.locked ? 'border-amber-400 text-amber-300 bg-amber-950/50' : 'text-slate-400'}">${it.locked ? '🔒' : '🔓'}</button>
+        <button data-action="select-craft-item" data-loc="inv" data-key="${idx}" data-stop="1" class="arpg-btn rounded px-2 py-0.5 text-[10px] text-cyan-200">🔨</button>
+      </div>
+    </div>`;
+  }).join('');
+  const vacant = '<div class="empty-cell" aria-hidden="true"></div>';
+  document.getElementById('invGrid').innerHTML = cards + vacant.repeat(Math.max(0, capacity - state.inventory.length));
 }
 
 function buildRingDeltaHtml(newItem: Record<string, any>, curItem: Record<string, any>): string {
@@ -227,6 +276,7 @@ export function unequipItem(slot: string): boolean {
 
 export function equipItem(idx: number, forcedSlot?: string): boolean {
   const it = state.inventory[idx]; if (!it) return false;
+  if (forcedSlot && !fitsSlot(it.slot, forcedSlot)) return false;
   if (it.bricked) {
     showLootBanner(`🔴 ${it.name} is bricked and cannot be equipped!`, 'text-red-400');
     return false;

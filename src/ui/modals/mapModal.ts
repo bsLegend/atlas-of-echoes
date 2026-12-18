@@ -122,6 +122,7 @@ export function renderMapModal() {
     </button>`).join('');
   (document.getElementById('mapTierSlider') as HTMLInputElement).value = String(cm.tier);
   document.getElementById('mapTierVal').textContent = 'T' + cm.tier;
+  document.getElementById('dialTier').textContent = 'T' + cm.tier;
   const mlvl = state.level + (cm.tier-1)*2;
   const totals = computeMapTotals(cm.mods, cm.vaalImplicit);
   const { areaLvl, effMlvl } = getEffectiveXpMonsterLevel(state.level, cm.tier, false);
@@ -148,11 +149,11 @@ export function renderMapModal() {
 
   const c = state.currencies || {};
   const mapBtns = [
-    { id:'btnMapTransmute', orb:'transmute', label:'🔷 Transmute' },
-    { id:'btnMapAlchemy',   orb:'alchemy',   label:'🟠 Alchemy' },
-    { id:'btnMapChaos',     orb:'chaos',     label:'🟡 Chaos' },
-    { id:'btnMapExalted',   orb:'exalted',   label:'♦️ Exalted' },
-    { id:'btnMapVaal',      orb:'vaal',      label:'🔴 Vaal' }
+    { id:'btnMapTransmute', orb:'transmute', label:'Transmute' },
+    { id:'btnMapAlchemy',   orb:'alchemy',   label:'Alchemy' },
+    { id:'btnMapChaos',     orb:'chaos',     label:'Chaos' },
+    { id:'btnMapExalted',   orb:'exalted',   label:'Exalted' },
+    { id:'btnMapVaal',      orb:'vaal',      label:'Vaal' }
   ];
   mapBtns.forEach(({ id, orb, label }) => {
     const btn = document.getElementById(id) as HTMLButtonElement | null;

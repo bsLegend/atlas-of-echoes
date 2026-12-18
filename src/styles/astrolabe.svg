@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-110 -110 220 220" fill="none" stroke="#d4b87a">
+  <defs>
+    <radialGradient id="glass"><stop stop-color="#293b53"/><stop offset="1" stop-color="#040714"/></radialGradient>
+    <path id="ray" d="M-9-24 0-90 9-24 0-6Z M0-90V-6" fill="#132134"/>
+    <g id="axis">
+      <path d="M-5-94 0-108 5-94Z" fill="#e1c98b"/>
+      <use href="#ray"/>
+      <circle cy="-85" r="13" fill="url(#glass)"/>
+      <circle cy="-85" r="11"/>
+      <path d="M0-94 2-87 8-85 2-83 0-76-2-83-8-85-2-87Z" fill="#f3deb1"/>
+      <use href="#ray" transform="rotate(45) scale(.8)"/>
+      <circle cx="60" cy="-60" r="7" fill="url(#glass)"/>
+      <circle cx="60" cy="-60" r="3" fill="#38bdf8" stroke="#cbf6ff"/>
+    </g>
+  </defs>
+  <circle r="96"/><circle r="91" stroke-dasharray="1 3"/><circle r="85"/>
+  <circle r="65"/><circle r="61"/><circle r="47" stroke-dasharray="16 3 1 3"/>
+  <path d="M-85 0 0-85 85 0 0 85Z M-60-60H60V60H-60Z" opacity=".55"/>
+  <use href="#axis"/><use href="#axis" transform="rotate(90)"/>
+  <use href="#axis" transform="rotate(180)"/><use href="#axis" transform="rotate(270)"/>
+  <circle r="34" fill="url(#glass)"/><circle r="30"/>
+</svg>

@@ -56,31 +56,8 @@ html, body {
 #overrealmFill { height:100%; border-radius:3px; background:linear-gradient(90deg, #818cf8, #67e8f9); box-shadow:0 0 9px #67e8f970; }
 #overrealmShadows { color:#a5b4fc; font-size:11px; }
 
-.arpg-panel {
-  background: linear-gradient(168deg, rgba(16,22,36,0.96) 0%, rgba(10,13,22,0.98) 65%, rgba(6,8,14,0.99) 100%);
-  border: 1px solid rgba(245, 158, 11, 0.44);
-  box-shadow: 0 12px 36px rgba(0,0,0,0.88), inset 0 1px 0 rgba(125,211,252,0.16), inset 0 -1px 0 rgba(0,0,0,0.75);
-  backdrop-filter: blur(10px);
-}
-.tl-panel {
-  background: linear-gradient(170deg, rgba(19,26,43,0.96) 0%, rgba(11,15,25,0.98) 70%, rgba(7,9,16,0.99) 100%);
-  border: 1px solid rgba(249, 115, 22, 0.48);
-  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
-  box-shadow: 0 14px 36px rgba(0,0,0,0.9), inset 0 1px 0 rgba(251,191,36,0.22);
-}
-.tl-tab {
-  background: rgba(15, 20, 34, 0.85);
-  border: 1px solid rgba(148, 163, 184, 0.25);
-  color: #94a3b8;
-  transition: all 0.14s ease;
-}
-.tl-tab:hover { color: #e2e8f0; border-color: rgba(56, 189, 248, 0.55); }
-.tl-tab-active {
-  background: linear-gradient(180deg, rgba(234,88,12,0.32) 0%, rgba(15,23,42,0.95) 100%);
-  border: 1px solid rgba(251, 191, 36, 0.85);
-  color: #fef08a;
-  box-shadow: 0 0 14px rgba(249,115,22,0.28), inset 0 -2px 0 #f97316;
-}
+.arpg-panel { backdrop-filter: blur(10px); }
+.tl-tab { color: #94a3b8; transition: all 0.14s ease; }
 .tl-skill-btn {
   background: radial-gradient(circle at 50% 25%, #232c42 0%, #101522 72%, #090c14 100%);
   border: 1.5px solid rgba(251, 191, 36, 0.55);
@@ -96,18 +73,8 @@ html, body {
   background: linear-gradient(90deg, #b45309 0%, #f59e0b 55%, #fde047 100%);
   box-shadow: 0 0 12px rgba(250, 204, 21, 0.75);
 }
-.arpg-btn {
-  background: linear-gradient(180deg, #273046 0%, #161c2c 54%, #0d111b 100%);
-  border: 1px solid rgba(245,158,11,0.48);
-  box-shadow: 0 3px 10px rgba(0,0,0,0.68), inset 0 1px 0 rgba(255,236,184,0.18), inset 0 -2px 0 rgba(0,0,0,0.48);
-  transition: all 0.14s ease;
-}
-.arpg-btn:hover:not(:disabled) {
-  background: linear-gradient(180deg, #3c3229 0%, #241b14 60%, #16100b 100%);
-  border-color: #fde047;
-  box-shadow: 0 0 14px rgba(250,204,21,0.34), inset 0 1px 0 rgba(255,245,205,0.32);
-  transform: translateY(-1px);
-}
+.arpg-btn { transition: all 0.14s ease; }
+.arpg-btn:hover:enabled { transform: translateY(-1px); }
 .arpg-btn:disabled { opacity: 0.42; cursor: not-allowed; }
 @keyframes orbWave {
   0%, 100% { filter: brightness(1.0); }

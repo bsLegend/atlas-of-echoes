@@ -444,7 +444,7 @@ function updateDeliriumHUD() {
   const s=runtime.simulacrumState;
   const pct=Math.round(deliriousPct(runtime.player));
   panel.querySelector('button').classList.toggle('hidden',d.mode!=='mirror');
-  setHudText('mistStatus','🌫️ '+pct+'% Delirious'+(s?' · Wave '+s.wave+'/15 · '+s.lives+' portals':''));
+  setHudText('mistStatus','💨 '+pct+'% Delirious'+(s?' · Wave '+s.wave+'/15 · '+s.lives+' portals':''));
   const tiles=document.getElementById('mistTiles');
   const labels=d.tiles.map(t=>t.type+(t.bonus?' + '+t.bonus:'')+(s?'':' · '+t.tier));
   if (tiles.dataset.labels!==labels.join('|')) {

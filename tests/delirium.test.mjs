@@ -7,16 +7,16 @@ const server = await createServer({
 });
 const el = {getContext:()=>({}),style:{},classList:{toggle(){},remove(){},add(){},contains:()=>true},addEventListener(){}};
 const banner = {};
-globalThis.document = {body:el,querySelector:()=>null,querySelectorAll:()=>[],getElementById:id=>id==='lootBannerInner' ? banner : el,createElement:()=>el,addEventListener(){}};
+globalThis.document = {body:el,querySelector:()=>null,querySelectorAll:()=>[],getElementById:id=>id==='buffBar' ? null : id==='lootBannerInner' ? banner : el,createElement:()=>el,addEventListener(){}};
 globalThis.window = {addEventListener(){}};
 after(() => { clearTimeout(el._t); return server.close(); });
 const load = path => server.ssrLoadModule('/src/'+path+'.ts');
 const { createNewSave } = await load('state/save');
 const { runtime, setState } = await load('state/store');
 
-const { generateEndgameMap, isWalkable } = await load('engine/mapGen');
+const { generateEndgameMap, enterHideout, isWalkable } = await load('engine/mapGen');
 const { BIOMES } = await load('data/biomes');
-const { ATLAS_CLUSTERS, ATLAS_NODE_MAP } = await load('data/atlasTree');
+const { ATLAS_CLUSTERS, ATLAS_NODE_MAP, ATLAS_BASE_SPAWN_CHANCE } = await load('data/atlasTree');
 const { DELIRIUM_ORBS } = await load('data/leagues');
 const { craftMap } = await load('ui/modals/mapModal');
 const { computeEnemyHitBonus } = await load('engine/combat');
@@ -37,6 +37,33 @@ test('Delirium wheels are connected and at least 200px from existing clusters',(
     assert.ok(ATLAS_NODE_MAP[w.anchor].links.includes(w.id+'_s0'));
     for (const c of ATLAS_CLUSTERS) if (c!==w) assert.ok(Math.hypot(w.cx-c.cx,w.cy-c.cy)>=200);
   }
+});
+
+test('Travel links stay outside league wheels, including the Expedition extension',()=>{
+  for (const a of Object.values(ATLAS_NODE_MAP)) {
+    if (a.type!=='travel') continue;
+    for (const id of a.links) {
+      const b=ATLAS_NODE_MAP[id], dx=b.x-a.x, dy=b.y-a.y;
+      for (const w of ATLAS_CLUSTERS) {
+        if (w.id===b.clusterId) continue;
+        const t=Math.max(0,Math.min(1,((w.cx-a.x)*dx+(w.cy-a.y)*dy)/(dx*dx+dy*dy)));
+        assert.ok(Math.hypot(w.cx-a.x-t*dx,w.cy-a.y-t*dy)>=80,a.id+' crosses '+w.id);
+      }
+    }
+    for (const b of Object.values(ATLAS_NODE_MAP)) {
+      if (b!==a) assert.ok(Math.hypot(a.x-b.x,a.y-b.y)>=45,a.id+' overlaps '+b.id);
+    }
+  }
+});
+
+test('All Delirium spawn wheels guarantee a Mirror',()=>{
+  const save=map();
+  save.atlasLoadouts[0].nodes=['atlas_origin',...Object.values(ATLAS_NODE_MAP)
+    .filter(n=>n.league==='delirium' && n.isSpawn).map(n=>n.id)];
+  generateEndgameMap(BIOMES[0],1,[],{mapSeed:42});
+  const d=runtime.leagues.delirium;
+  assert.equal(d.mode,'mirror');
+  assert.equal(ATLAS_BASE_SPAWN_CHANCE+d.lb.deliriumChance,100);
 });
 
 test('Mirror spawns on floor, pauses for combat, resets grace and pays out once',()=>{
@@ -74,7 +101,7 @@ test('Mirror spawns on floor, pauses for combat, resets grace and pays out once'
   assert.equal(runtime.groundLoot.length,drops);
 });
 
-test('five locked orbs, mitigation, immediate payout and no orb recycling',()=>{
+test('five locked orbs, mitigation, immediate payout and boss Orb drops',()=>{
   const save=map(16);
   for (const id of Object.keys(DELIRIUM_ORBS)) {
     save.currencies[id]=2;
@@ -95,11 +122,14 @@ test('five locked orbs, mitigation, immediate payout and no orb recycling',()=>{
   onDeliriumEnemyKilled({...e,isLeagueBoss:true,deliriumBoss:'kosis'});
   assert.equal(d.tiles[0].tier,2);
   assert.ok(runtime.groundLoot.length>=11);
-  assert.ok(!runtime.groundLoot.some(l=>l.curId?.startsWith('delirium_orb')));
+  assert.ok(runtime.groundLoot.some(l=>l.curId?.startsWith('delirium_orb')));
 });
 
 test('Simulacrum charges once, preserves waves on death and restores the parent',()=>{
   const save=map(12);
+  save.currencies.simulacrum_splinter=100;
+  assert.equal(enterSimulacrum(),false);
+  enterHideout();
   const parent=runtime.grid;
   save.currencies.simulacrum_splinter=99;
   assert.equal(enterSimulacrum(),false);
@@ -120,9 +150,11 @@ test('Simulacrum charges once, preserves waves on death and restores the parent'
       assert.equal(runtime.enemies,current);
     }
     const before=runtime.groundLoot.length;
+    for (const enemy of runtime.enemies) onDeliriumEnemyKilled(enemy);
     runtime.enemies=[];
     updateDelirium(0.1);
     assert.ok(runtime.groundLoot.length>before);
+    assert.ok(!runtime.groundLoot.some(l=>l.curId==='simulacrum_splinter'));
     assert.equal(save.delirium.maxSimulacrumWave,wave);
   }
   assert.equal(deliriousPct(runtime.player),100);
@@ -132,7 +164,7 @@ test('Simulacrum charges once, preserves waves on death and restores the parent'
   assert.equal(runtime.inSimulacrum,false);
 });
 
-test('Endless fog stays active, blocks Orb drops and respects pet duplication',async()=>{
+test('Endless fog stays active, allows Orb drops and respects pet duplication',async()=>{
   const save=map();
   save.atlasLoadouts[0].nodes=['atlas_origin','c_dl_sp3_not','c_dl_ek1_not'];
   save.petsOwned.veyra_delirium={count:7,constellation:6};
@@ -153,9 +185,9 @@ test('Endless fog stays active, blocks Orb drops and respects pet duplication',a
   d.dropMult=3;
   d.lb.deliriumOrbChance=100;
   onDeliriumEnemyKilled(boss);
-  assert.ok(runtime.groundLoot.some(l=>l.curId==='simulacrum_splinter' && l.amt>=24));
+  assert.ok(runtime.groundLoot.some(l=>l.curId==='simulacrum_splinter' && l.amt===36));
   endDelirium();
-  assert.ok(!runtime.groundLoot.some(l=>l.curId?.startsWith('delirium_orb')));
+  assert.ok(runtime.groundLoot.some(l=>l.curId?.startsWith('delirium_orb')));
 });
 
 test('Kosis beams have a safe windup and hit at most once per sweep',()=>{

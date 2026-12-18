@@ -1,5 +1,4 @@
 import { DELIRIUM_ORBS } from '../../data/leagues';
-import { canEnterSimulacrum } from '../../engine/leagues/delirium';
 import { ATLAS_QUESTS } from '../../data/atlasTree';
 
 import { BIOMES, LAYOUT_LABELS } from '../../data/biomes';
@@ -145,9 +144,6 @@ export function renderMapModal() {
   document.getElementById('mapModList').innerHTML = impHtml + modsHtml + corrBanner;
 
   const c = state.currencies || {};
-  const entry=document.getElementById('simulacrumEntry') as HTMLButtonElement;
-  entry.disabled=!canEnterSimulacrum();
-  entry.textContent='🌫️ Enter Simulacrum · '+(c.simulacrum_splinter||0)+'/100 Splinters · Best '+(state.delirium?.maxSimulacrumWave||0)+'/15';
   const rewards=cm.deliriumRewards||[];
   const badge=rewards.length ? cm.deliriousPct+'% Delirious ['+rewards.join(', ')+']' : 'Delirium Orbs · +20% each · permanent fog';
   const craft=document.getElementById('mistCraft');
@@ -157,7 +153,7 @@ export function renderMapModal() {
       const disabled=cm.corrupted || rewards.length>=5 || count<1;
       return '<button class="arpg-btn text-[10px] py-1" title="'+cur.name+' · '+label+' · +20% Delirious" data-action="craft-map" data-arg="'+id+'" '+(disabled?'disabled':'')+'>'+cur.icon+' '+label.split(' ')[0]+' ×'+count+'</button>';
     }).join('')+'</div>';
-  if (craft.firstElementChild) craft.firstElementChild.textContent='🌫️ '+badge;
+  if (craft.firstElementChild) craft.firstElementChild.textContent='💨 '+badge;
   const mapBtns = [
     { id:'btnExileMap', orb:'exile_map', label:'Rare Map' },
     { id:'btnMapTransmute', orb:'transmute', label:'Transmute' },

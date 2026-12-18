@@ -1,3 +1,4 @@
+import { canEnterSimulacrum } from '../../engine/leagues/delirium';
 import { CURRENCIES } from '../../data/currencies';
 import { BOSS_REALMS } from '../../data/leagues';
 import { computeBossRealmHp, getBossRealmTierInfo, type BossRealmId } from '../../engine/leagues/bossRealms';
@@ -19,6 +20,10 @@ export function renderRealmsModal(): void {
   const { tier, baseMlvl, bossMlvl } = getBossRealmTierInfo();
   const inHideout = runtime.mode === 'hideout';
 
+  const entry = document.getElementById('simulacrumEntry') as HTMLButtonElement;
+  entry.disabled = !canEnterSimulacrum();
+  entry.textContent = `💨 Enter Simulacrum · ${state.currencies.simulacrum_splinter || 0}/100 Splinters · Best wave ${state.delirium?.maxSimulacrumWave || 0}/15`;
+
   if (bannerEl) {
     bannerEl.innerHTML = inHideout
       ? `<div class="bg-black/50 border border-purple-500/35 rounded-lg px-3.5 py-2 flex items-center justify-between flex-wrap gap-2 text-xs">
@@ -26,7 +31,7 @@ export function renderRealmsModal(): void {
           <span class="font-mono text-cyan-200">Chamber Lv. <b>${baseMlvl}</b> • Boss Lv. <b class="text-rose-300">${bossMlvl}</b> • +45% IIQ / +65% IIR</span>
         </div>`
       : `<div class="bg-amber-950/60 border border-amber-400/60 rounded-lg px-3.5 py-2 text-xs font-semibold text-amber-200">
-          🔒 Return to Hideout to open a Boss Realm portal.
+          🔒 Return to Hideout to enter a realm.
         </div>`;
   }
 

@@ -99,13 +99,13 @@ function currency(at:Point, curId:string, amount=1) {
 
 function splinters(at:Point, base:number, boss=false) {
   const {lb,mode}=fog();
+  if (mode==='arena') return;
   const amount=base*(1+lb.deliriumSplinterMult)*(boss?1+lb.deliriumBossSplinters:1)*(mode==='map'?1.5:1);
   currency(at,'simulacrum_splinter',Math.round(amount));
 }
 
 function orb(at:Point, chance:number) {
-  const {mode,lb}=fog();
-  if (mode==='map' || (mode==='mirror' && lb.deliriumEndless)) return;
+  const {lb}=fog();
   if (Math.random()<chance*(1+lb.deliriumOrbChance)) currency(at,pick(Object.keys(DELIRIUM_ORBS)));
 }
 
@@ -151,7 +151,7 @@ export function endDelirium() {
   d.state='done';
   if (d.kills) {
     for (const t of d.tiles) for (let i=0;i<t.tier;i++) payout(runtime.player,t);
-    splinters(runtime.player,2+d.tiles[0].tier);
+    splinters(runtime.player,1+d.tiles[0].tier/2);
     orb(runtime.player,Math.min(0.55,d.tiles[0].tier*0.07));
   }
   for (const e of runtime.enemies) if (e.isDelirium) e.dead=true;
@@ -165,16 +165,15 @@ export function onDeliriumEnemyKilled(e) {
   d.kills++;
   if (e.deliriumMod==='Vengeful Blast') blast(e,e,72,0.95,'chaos',0.85);
   if (e.deliriumBoss) {
-    // Six guaranteed arena bosses should not refund the full entry price by default.
-    const base=d.mode==='arena' ? 8+Math.floor(runtime.simulacrumState.wave/5) : 8+Math.round(runtime.mapTier*0.75);
-    splinters(e,base,true);
+    splinters(e,4+Math.round(runtime.mapTier*0.375),true);
     orb(e,0.65);
     if (Math.random()<0.35) reward(e,'Unique');
     if (d.mode!=='arena') { tierUp(d); tierUp(d); }
-  } else if (e.isDelirium && d.mode!=='arena' && Math.random()<(d.mode==='map'?0.16:0.09)) {
+  } else if (e.isDelirium && d.mode!=='arena' && Math.random()<(d.mode==='map'?0.08:0.045)) {
     splinters(e,2);
   }
   if (d.mode==='arena') return;
+  if (e.isBoss && !e.deliriumBoss) orb(e,0.2);
   const value=e.isBoss || e.isLeagueBoss ? 25 : e.rarity==='rare'?8:e.rarity==='magic'?3:1;
   d.progress+=value*(1+d.lb.deliriumProgress);
   while (d.progress>=d.cost) { d.progress-=d.cost; tierUp(d); }
@@ -309,7 +308,7 @@ function refreshArena() {
 }
 
 export function canEnterSimulacrum() {
-  return !runtime.savedParentMap && !runtime.bossRealm && !runtime.inSimulacrum &&
+  return runtime.mode==='hideout' && !runtime.savedParentMap && !runtime.bossRealm && !runtime.inSimulacrum &&
     (state.currencies.simulacrum_splinter||0)>=100;
 }
 

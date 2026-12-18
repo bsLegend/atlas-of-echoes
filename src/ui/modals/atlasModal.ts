@@ -74,7 +74,7 @@ export function toggleAtlasQuests(force = null) {
 export function zoomAtlasTree(f) {
   if (!atlasCanvas) return;
   const w = atlasCanvas.width || 900, h = atlasCanvas.height || 520;
-  const nz = Math.max(0.28, Math.min(1.85, atlasView.zoom * f));
+  const nz = Math.max(0.2, Math.min(1.85, atlasView.zoom * f));
   const sc = nz / atlasView.zoom;
   atlasView.x = (w / 2) - ((w / 2) - atlasView.x) * sc;
   atlasView.y = (h / 2) - ((h / 2) - atlasView.y) * sc;
@@ -86,8 +86,9 @@ export function centerAtlasTree() {
   if (!atlasCanvas) return;
   const w = Math.max(300, atlasCanvas.width || 900);
   const h = Math.max(240, atlasCanvas.height || 520);
-  const fitZ = Math.min((w - 50) / 2980, (h - 40) / 1870);
-  atlasView.zoom = Math.max(0.28, Math.min(0.68, fitZ));
+  const span = 2 * Math.max(...ATLAS_WHEELS.map(wheel => Math.abs(wheel.cx) + wheel.r));
+  const fitZ = Math.min((w - 50) / span, (h - 40) / 1870);
+  atlasView.zoom = Math.max(0.2, Math.min(0.68, fitZ));
   atlasView.x = w / 2;
   atlasView.y = h / 2 + 765 * atlasView.zoom;
   atlasView.inited = true;

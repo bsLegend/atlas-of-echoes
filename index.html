@@ -100,8 +100,8 @@
       <span title="Uncut Skill Gems" class="text-cyan-300">💠 Gems: <b id="hudGem">0</b></span>
       <span title="Cast on Crit Copies" class="text-rose-300">⚡ CoC: <b id="hudCoC">0</b></span>
       <span title="Jeweller Orbs" class="text-slate-200">⚪<b id="hudJewelL">0</b> / 🔵<b id="hudJewelG">0</b> / 💎<b id="hudJewelP">0</b></span>
-      <span title="100 Splinters open the Simulacrum at the Map Device">🪞 Splinters: <b id="hudSplinters">0</b></span>
-      <span title="Apply up to five at the Map Device">🌫️ Orbs: <b id="hudMistOrbs">0</b></span>
+      <span title="100 Splinters open the Simulacrum at the Realm Altar">💨 Splinters: <b id="hudSplinters">0</b></span>
+      <span title="Apply up to five at the Map Device">💨 Orbs: <b id="hudMistOrbs">0</b></span>
       <span title="Breach Splinters" class="text-purple-300">🟣 Breach: <b id="hudBreach">0</b></span>
       <span title="Abyss Eyes" class="text-emerald-300">🟢 Eyes: <b id="hudAbyss">0</b></span>
       <span title="Preserved & Ancient Bones" class="text-lime-300">🦴 Bones: <b id="hudBones">0</b>/<b id="hudAncientBones">0</b></span>
@@ -324,7 +324,6 @@
             <span id="mapMobEst" class="text-[11px] text-emerald-300 font-mono">Lv.1 • ~1000 Mobs</span>
           </div>
           <p class="mt-3 mb-2 text-xs text-cyan-200">Opening a map picks a random biome from this list.</p>
-          <button id="simulacrumEntry" data-action="enter-simulacrum" class="arpg-btn text-xs w-full py-2 mb-2"></button>
           <div id="biomeList" class="max-h-80 overflow-y-auto pr-1 grid grid-cols-1 gap-1.5 mb-3"></div>
         </div>
         <div class="lg:col-span-5 flex flex-col justify-between bg-black/45 p-3.5 rounded-lg border border-amber-500/30">
@@ -653,12 +652,13 @@
     <div id="modal-realms" class="modal-box hidden arpg-panel rounded-xl max-w-4xl w-full p-5 max-h-[90vh] overflow-y-auto border-purple-500/45">
       <div class="flex justify-between items-center mb-3 flex-wrap gap-2">
         <div>
-          <h2 class="font-arpg text-xl font-bold text-purple-300">REALM ALTAR — BOSS DOMAINS [O]</h2>
-          <p class="text-xs text-slate-400">Consume Breach or Timeless Splinters in Hideout to open a themed Boss Domain scaled to your highest unlocked tier.</p>
+          <h2 class="font-arpg text-xl font-bold text-purple-300">REALM ALTAR [O]</h2>
+          <p class="text-xs text-slate-400">Spend Splinters in your Hideout to enter a Boss Domain or challenge 15 waves in the Simulacrum.</p>
         </div>
         <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs">✕ [ESC]</button>
       </div>
       <div id="realmsTierBanner" class="mb-3"></div>
+      <button id="simulacrumEntry" data-action="enter-simulacrum" class="arpg-btn text-xs w-full py-2 mb-3"></button>
       <div id="realmsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
     </div>
 

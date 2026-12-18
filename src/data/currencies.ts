@@ -1,5 +1,5 @@
 export const CURRENCIES = {
-  simulacrum_splinter: { id:'simulacrum_splinter', name:'Simulacrum Splinter', icon:'🪞', color:'#cbd5e1', beam:'#94a3b8', tier:3 },
+  simulacrum_splinter: { id:'simulacrum_splinter', name:'Simulacrum Splinter', icon:'💨', color:'#cbd5e1', beam:'#94a3b8', tier:3 },
   delirium_orb_currency: { id:'delirium_orb_currency', name:'Fine Delirium Orb', icon:'⚪', color:'#eab308', beam:'#ca8a04', tier:4 },
   delirium_orb_unique: { id:'delirium_orb_unique', name:'Singular Delirium Orb', icon:'🟠', color:'#f97316', beam:'#ea580c', tier:4 },
   delirium_orb_gem: { id:'delirium_orb_gem', name:'Thaumaturge’s Delirium Orb', icon:'💎', color:'#06b6d4', beam:'#0891b2', tier:4 },

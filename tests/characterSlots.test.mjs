@@ -18,6 +18,7 @@ globalThis.localStorage = { getItem: () => raw, setItem: (_, value) => { raw = v
 test('legacy migration, slot isolation and reload', () => {
   const hero = save.createNewSave('witch');
   hero.level = 64;
+  hero.linkAtlasPactspirits = true;
   hero.currencies.chaos = 42;
   hero.inventory.push(hero.equipped.weapon);
   hero.petsOwned.nyx_breach = { stars: 3 };
@@ -36,6 +37,7 @@ test('legacy migration, slot isolation and reload', () => {
   runtime.enemies.push({});
   save.createCharacterInSlot(3, 'ranger');
   assert.equal(store.state.level, 1);
+  assert.equal(store.state.linkAtlasPactspirits, false);
   assert.deepEqual(store.state.petsOwned, {});
   assert.equal(store.state.currencies.chaos, 0);
   assert.equal(store.state.inventory.length, 0);
@@ -47,6 +49,7 @@ test('legacy migration, slot isolation and reload', () => {
   assert.equal(save.loadGame().classId, 'ranger');
   assert.ok(save.switchToSlot(0));
   assert.equal(store.state.level, 64);
+  assert.equal(store.state.linkAtlasPactspirits, true);
   assert.equal(store.state.unspentPts, 13);
   assert.equal(store.state.atlasPoints, 2);
   assert.equal(store.state.maxTierUnlocked, 12);

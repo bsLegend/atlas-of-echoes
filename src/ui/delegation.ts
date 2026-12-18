@@ -90,6 +90,7 @@ import {
   pullGacha,
   selectBannerPet,
   selectPactspiritLoadout,
+  toggleLoadoutLink,
   setGachaTab,
   unequipPet,
 } from './modals/gachaModal';
@@ -309,6 +310,7 @@ export function initDelegation(): void {
         if (enterBossRealm(id as BossRealmId)) closeModal();
         break;
       case 'set-gacha-tab': setGachaTab(arg); break;
+      case 'toggle-loadout-link': toggleLoadoutLink(); break;
       case 'select-pactspirit-loadout': selectPactspiritLoadout(idx); break;
       case 'select-banner-pet': selectBannerPet(id); break;
       case 'pull-gacha': {

@@ -8,8 +8,9 @@ import { audio } from '../../render/audio';
 
 import { SpriteBank } from '../../render/sprites';
 
-import { createGachaState, PACTSPIRIT_LOADOUT_COUNT, saveGame, syncPactspiritLoadouts } from '../../state/save';
+import { activateLoadout, createGachaState, PACTSPIRIT_LOADOUT_COUNT, saveGame, syncPactspiritLoadouts } from '../../state/save';
 
+import { isAtlasLocked } from './atlasModal';
 import { runtime, state } from '../../state/store';
 
 import { showLootBanner, updateHUD } from '../hud';
@@ -132,14 +133,22 @@ function ensurePactspiritLoadouts(): boolean {
   return true;
 }
 
+export function toggleLoadoutLink(): void {
+  if (!ensurePactspiritLoadouts() || (!state.linkAtlasPactspirits && isAtlasLocked())) return;
+  state.linkAtlasPactspirits = !state.linkAtlasPactspirits;
+  if (state.linkAtlasPactspirits) activateLoadout(state, 'pactspirits', state.activePactspiritLoadout);
+  saveGame();
+  updateHUD();
+  renderGachaModal();
+}
+
 export function selectPactspiritLoadout(idx: number): boolean {
   if (!ensurePactspiritLoadouts()) return false;
   if (!Number.isInteger(idx) || idx < 0 || idx >= PACTSPIRIT_LOADOUT_COUNT) return false;
   if (state.activePactspiritLoadout === idx) return false;
-  state.activePactspiritLoadout = idx;
+  if (state.linkAtlasPactspirits && isAtlasLocked()) return false;
+  activateLoadout(state, 'pactspirits', idx);
   const lo = state.pactspiritLoadouts[idx];
-  state.equippedLeaguePets = [...lo.league];
-  state.equippedStandardPets = [...lo.standard];
   audio.playAuraToggle(true);
   updateHUD();
   renderGachaModal();
@@ -400,6 +409,14 @@ export function renderGachaModal() {
 
   // Pactspirit Loadouts + 3 League + 3 Standard Slots
   ensurePactspiritLoadouts();
+  const link = document.getElementById('toggleLoadoutLink') as HTMLButtonElement;
+  const linked = state.linkAtlasPactspirits;
+  const locked = isAtlasLocked();
+  link.disabled = locked && !linked;
+  link.setAttribute('aria-pressed', String(linked));
+  link.textContent = linked ? 'Link Atlas Tree: On' : 'Link Atlas Tree: Off';
+  link.title = locked ? 'Return to Hideout to link or switch paired loadouts.'
+    : 'Match Atlas to this Pactspirit slot. Saving an Atlas loadout also switches Pactspirits.';
   const activeIdx = Math.max(0, Math.min(PACTSPIRIT_LOADOUT_COUNT - 1, Math.floor(Number(state.activePactspiritLoadout) || 0)));
   for (let i = 0; i < PACTSPIRIT_LOADOUT_COUNT; i++) {
     const btn = document.getElementById(`pactspiritLoadoutBtn-${i}`) as HTMLButtonElement | null;
@@ -409,8 +426,10 @@ export function renderGachaModal() {
     const baseName = lo?.name || `Loadout ${i + 1}`;
     btn.textContent = `${baseName} (${ids.length}/6)`;
     btn.title = ids.length ? ids.map(pid => PACTSPIRITS[pid]?.name || pid).join(', ') : 'Empty';
+    btn.disabled = linked && locked;
+    if (btn.disabled) btn.title = link.title;
     const selected = activeIdx === i;
-    btn.className = `arpg-btn rounded px-2.5 py-1 text-xs font-semibold transition ${
+    btn.className = `arpg-btn rounded px-2.5 py-1 text-xs font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed ${
       selected
         ? 'border-amber-300 bg-amber-950/60 text-amber-200 ring-1 ring-amber-300'
         : 'text-slate-300 border-slate-700/80'

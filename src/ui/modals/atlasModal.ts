@@ -8,7 +8,7 @@ import { getLeagueBonuses } from '../../engine/leagues/shared';
 
 import { audio } from '../../render/audio';
 
-import { ATLAS_LOADOUT_COUNT, createDefaultAtlasLoadouts, getExpectedAtlasPoints, reconcileAtlasPoints, saveGame } from '../../state/save';
+import { activateLoadout, ATLAS_LOADOUT_COUNT, createDefaultAtlasLoadouts, getExpectedAtlasPoints, reconcileAtlasPoints, saveGame } from '../../state/save';
 
 import { runtime, state } from '../../state/store';
 
@@ -397,8 +397,7 @@ export function saveAtlasChanges(): boolean {
   }
   if (goldCost > 0) state.currencies.gold -= goldCost;
   state.atlasLoadouts = cloneLoadouts(atlasDraft.draftLoadouts);
-  state.activeAtlasLoadout = atlasDraft.draftActiveLoadout;
-  reconcileAtlasPoints(state);
+  activateLoadout(state, 'atlas', atlasDraft.draftActiveLoadout);
   atlasDraft.respecedLoadouts.clear();
   saveGame();
   updateHUD();

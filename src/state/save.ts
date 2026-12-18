@@ -324,7 +324,13 @@ export function reconcileAtlasPoints(p) {
 
 export const reconcileLeagueTreePoints = reconcileAtlasPoints;
 
+function migrateClass(p) {
+  if (p?.classId === 'paladin') p.classId = 'druid';
+  if (p?.classId === 'necromancer') p.classId = 'witch';
+}
+
 export function migrateSave(p) {
+  migrateClass(p);
   const cls = CLASSES[p.classId] || CLASSES.berserker;
   const curDef = {
     gold: 0, transmute: 0, alchemy: 0, scouring: 0, chaos: 0, exalted: 0, divine: 0, vaal: 0,
@@ -570,6 +576,7 @@ export function loadGame() {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return null;
     const p = JSON.parse(raw);
+    migrateClass(p);
     if (!p || !p.classId || !CLASSES[p.classId] || !p.hotbar || !p.cocTriggers) return null;
     return migrateSave(p);
   } catch(e) { return null; }

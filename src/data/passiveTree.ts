@@ -261,8 +261,8 @@ export const PASSIVE_WHEEL_EDGES = new Set();
     { idCheck:1, ang:30,   name:'Ranger Origin',       desc:'Class Start: +12 Move Spd, +2% Crit, +25 Evasion',      stats:{ speed:12, crit:2, eva:25 },              color:'#22c55e' },
     { idCheck:2, ang:-90,  name:'Elementalist Origin', desc:'Class Start: +28 Mana, +20 ES, +2 Mana/s',              stats:{ mp:28, es:20, mpRegen:2 },               color:'#38bdf8' },
     { idCheck:3, ang:-30,  name:'Assassin Origin',     desc:'Class Start: +2% Crit, +12% Crit Multi, +6% Speed',     stats:{ crit:2, critMulti:12, atkSpd:6 },        color:'#c084fc' },
-    { idCheck:4, ang:-150, name:'Paladin Origin',      desc:'Class Start: +24 Life, +25 Armor, +6% All Res, +4/s',   stats:{ hp:24, armor:25, res:6, hpRegen:4 },     color:'#f59e0b' },
-    { idCheck:5, ang:90,   name:'Necromancer Origin',  desc:'Class Start: +26 ES, +22 Mana, +10% DoT Multi, +3 MP/s',stats:{ es:26, mp:22, dotMulti:10, mpRegen:3 },  color:'#a855f7' }
+    { idCheck:4, ang:-150, name:'Druid Origin',      desc:'Class Start: +24 Life, +25 Armor, +6% All Res, +4/s',   stats:{ hp:24, armor:25, res:6, hpRegen:4 },     color:'#f59e0b' },
+    { idCheck:5, ang:90,   name:'Witch Origin',  desc:'Class Start: +26 ES, +22 Mana, +10% DoT Multi, +3 MP/s',stats:{ es:26, mp:22, dotMulti:10, mpRegen:3 },  color:'#a855f7' }
   ];
   const starts = startSpecs.map(sp => {
     const a = deg(sp.ang);

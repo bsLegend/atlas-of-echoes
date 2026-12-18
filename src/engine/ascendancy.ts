@@ -54,16 +54,28 @@ export function ascendancyPath(id: string, refund = false): string[] {
     (refund ? n.tier >= target.tier : n.tier <= target.tier)).map(n => n.id);
 }
 
+function payPassiveDelta(ids: string[]) {
+  const count = (nodes: string[]) => nodes.filter(id =>
+    id === 'oracle_entwinedRealities' || id === 'oracle_theUnseenPath').length;
+  const delta = 2*(count(ids)-count(state.allocatedAscendancyNodes));
+  if (state.unspentPts + delta < 0) return false;
+  state.unspentPts += delta;
+  return true;
+}
+
 export function changeAscendancyNode(id: string, refund = false) {
   const path = ascendancyPath(id, refund);
   if (!path.length || (!refund && path.length > availablePoints())) return false;
   const ids = state.allocatedAscendancyNodes;
-  state.allocatedAscendancyNodes = refund ? ids.filter(x => !path.includes(x)) : [...ids, ...path];
+  const next = refund ? ids.filter(x => !path.includes(x)) : [...ids, ...path];
+  if (!payPassiveDelta(next)) return false;
+  state.allocatedAscendancyNodes = next;
   return true;
 }
 
 export function resetAscendancy() {
   if (!currentAscendancy() || runtime.mode !== 'hideout' || !(state.currencies.chaos >= 5)) return false;
+  if (!payPassiveDelta([])) return false;
   state.currencies.chaos -= 5;
   state.ascendancyId = null;
   state.allocatedAscendancyNodes = [];

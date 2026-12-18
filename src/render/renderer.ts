@@ -56,7 +56,10 @@ function drawAscendancyActors(projected: boolean) {
     ctx.fillText(icon || '✦',pos.x,y);
   }
   for (const o of a.orbs) draw(o,o.color);
-  for (const s of a.spirits) draw(s,'#6ee7b7','⚒');
+  for (const s of a.spirits) {
+    if (state.ascendancyId==='infernalist') draw(s,'#e85d2a','🐺');
+    else draw(s,'#6ee7b7','⚒');
+  }
   if (a.mirage) draw(a.mirage,'#fde68a','◎');
   if (a.clone) draw(a.clone,'#fa799f','⚔');
   ctx.restore();

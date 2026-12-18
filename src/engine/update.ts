@@ -55,13 +55,14 @@ export function update(dt) {
   }
   const p = runtime.player, st = getPlayerStats();
   p.maxHp = st.maxHp; p.maxEs = st.maxEs; p.maxMp = st.maxMp; p.effectiveMaxMp = st.effectiveMaxMp;
-  const mpRegenMult = 1 + (st.arcaneSurgeManaRegen || 0) / 100;
-  p.mp = Math.min(st.effectiveMaxMp, p.mp + (10 + p.maxMp*0.045 + (st.mpRegen||0) + (p.siphonBuffT>0?18:0)) * mpRegenMult * dt);
+  p.hp = Math.min(p.hp,p.maxHp*(st.asc.sanguimancy ? 1.5 : 1));
+  const mpRegenMult = (st.asc.harmonyWithin ? 1.25 : 1) + (st.arcaneSurgeManaRegen || 0) / 100;
+  p.mp = st.asc.pyromanticPact ? 0 : Math.min(st.effectiveMaxMp, p.mp + (10 + p.maxMp*0.045 + (st.mpRegen||0) + (p.siphonBuffT>0?18:0)) * mpRegenMult * dt);
   const hpRegenRate = p.maxHp * (0.015 + (st.lifeRegenPct || 0) / 100) + (st.hpRegen || 0);
   if (st.keystones.has('zealots_oath')) {
     if (p.maxEs > 0) p.es = Math.min(p.maxEs, p.es + (hpRegenRate + 8)*dt);
   } else if (!st.keystones.has('vaal_pact')) {
-    p.hp = Math.min(p.maxHp, p.hp + hpRegenRate*dt);
+    p.hp = Math.min(Math.max(p.hp,p.maxHp), p.hp + st.lifeRecovery * hpRegenRate*dt);
   }
   if (p.esDelay > 0) p.esDelay -= dt;
   else if (p.maxEs > 0) p.es = Math.min(p.maxEs, p.es + p.maxEs*0.18*st.esRechargeMult*dt);
@@ -95,7 +96,7 @@ export function update(dt) {
   }
   if ((p.rageDecayDelay || 0) > 0) {
     p.rageDecayDelay = Math.max(0, p.rageDecayDelay - dt);
-  } else if ((p.rage || 0) > 0) {
+  } else if (!st.asc.furiousWellspring && (p.rage || 0) > 0) {
     p.rage = Math.max(0, p.rage - 5 * dt);
   }
   if ((p.elusiveT || 0) > 0) {
@@ -151,7 +152,7 @@ export function update(dt) {
   if (p.consecratedActive) {
     const cgHeal = p.maxHp * 0.06 * dt;
     if (st.keystones.has('zealots_oath') && p.maxEs > 0) p.es = Math.min(p.maxEs, p.es + cgHeal);
-    else if (!st.keystones.has('vaal_pact')) p.hp = Math.min(p.maxHp, p.hp + cgHeal);
+    else if (!st.keystones.has('vaal_pact')) p.hp = Math.min(Math.max(p.hp,p.maxHp), p.hp + st.lifeRecovery * cgHeal);
   }
   if ((runtime.zealotryGroundCd || 0) > 0) runtime.zealotryGroundCd = Math.max(0, runtime.zealotryGroundCd - dt);
   if (Array.isArray(runtime.consecratedZones) && runtime.consecratedZones.length) {
@@ -168,7 +169,7 @@ export function update(dt) {
     if (inZealotryZone) {
       const zHeal = p.maxHp * 0.04 * dt;
       if (st.keystones.has('zealots_oath') && p.maxEs > 0) p.es = Math.min(p.maxEs, p.es + zHeal);
-      else if (!st.keystones.has('vaal_pact')) p.hp = Math.min(p.maxHp, p.hp + zHeal);
+      else if (!st.keystones.has('vaal_pact')) p.hp = Math.min(Math.max(p.hp,p.maxHp), p.hp + st.lifeRecovery * zHeal);
     }
   }
   if ((runtime.prideActiveTimer || 0) > 0) {
@@ -179,7 +180,7 @@ export function update(dt) {
   if ((p.freezeT || 0) > 0) p.freezeT = (st.shrineImpenetrable || st.seqFreezeImmune) ? 0 : Math.max(0, p.freezeT - dt);
   if ((st.shrineReplenishPct || 0) > 0) {
     const repFrac = (st.shrineReplenishPct / 100) * dt;
-    p.hp = Math.min(p.maxHp, p.hp + p.maxHp * repFrac);
+    p.hp = Math.min(Math.max(p.hp,p.maxHp), p.hp + st.lifeRecovery * p.maxHp * repFrac);
     p.mp = Math.min(st.effectiveMaxMp, p.mp + st.effectiveMaxMp * repFrac);
     if (p.maxEs > 0) p.es = Math.min(p.maxEs, p.es + p.maxEs * repFrac);
   }
@@ -608,7 +609,7 @@ export function update(dt) {
     }
     const actionDt = dt*timeScale;
     const outgoing = st.asc.shaperOfWinter && e.chill>0 ? 0.85 : 1;
-    if (e.shrineBuffId === 'shrine_replenish' && e.hp > 0 && e.hp < e.maxHp) {
+    if (e.shrineBuffId === 'shrine_replenish' && e.hp > 0 && e.hp < e.maxHp && !(e.bloodCurse>0)) {
       e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.04 * dt);
     }
 
@@ -623,7 +624,7 @@ export function update(dt) {
     if (e.mods && e.mods.length) {
       if (e.mods.some(m=>m.id==='berserk') && e.hp < e.maxHp*0.5) berserkMult = 1.45;
       if (e.mods.some(m=>m.id==='siphoner') && dist < 130 && dist > 55) p.mp = Math.max(0, p.mp - 16*dt);
-      if (e.mods.some(m=>m.id==='rejuvenating') && e.hp > 0 && e.hp < e.maxHp) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.032 * dt);
+      if (e.mods.some(m=>m.id==='rejuvenating') && e.hp > 0 && e.hp < e.maxHp && !(e.bloodCurse>0)) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.032 * dt);
       if (e.magmaBarrierActive && e.es <= 0) {
         e.magmaBarrierActive = false;
         runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:115, life:0.28, maxLife:0.28, color:'#ea580c' });
@@ -653,7 +654,7 @@ export function update(dt) {
         for (let oi = 0; oi < nearAllies.length; oi++) {
           const o = nearAllies[oi];
           if (!o || o.dead || o.hp >= o.maxHp) continue;
-          o.hp = Math.min(o.maxHp, o.hp + o.maxHp * 0.018 * dt);
+          if (!(o.bloodCurse>0)) o.hp = Math.min(o.maxHp, o.hp + o.maxHp * 0.018 * dt);
         }
       }
       if (e.mods.some(m=>m.id==='siphons_flask') && dist < 150) {
@@ -752,7 +753,7 @@ export function update(dt) {
     if ((e.stunT || 0) > 0) continue;
 
     const chillMult = st.asc.heavySnows ? Math.max(0.55,1-(1-(e.chillSlowMult || 0.55))*(e.secondChill>0 ? 1 : 0.5)) : e.chillSlowMult || 0.55;
-    const spd = e.speed * berserkMult * timeScale * (e.chill > 0 ? chillMult : 1) * ((e.maimT || 0) > 0 ? 0.70 : 1);
+    const spd = e.vulnerability>0 ? 0 : e.speed * berserkMult * timeScale * (e.chill > 0 ? chillMult : 1) * ((e.maimT || 0) > 0 ? 0.70 : 1);
     const atkRange = e.combatRange || (e.ranged ? 340 : (e.r + 28));
 
     if (e.aiState === 'lunge_windup') {
@@ -767,7 +768,7 @@ export function update(dt) {
       const lx = (e.lungeTargetX ?? p.x) - e.x;
       const ly = (e.lungeTargetY ?? p.y) - e.y;
       const lDist = Math.hypot(lx, ly);
-      const lungeSpd = Math.max(460, spd * 3.1);
+      const lungeSpd = e.vulnerability>0 ? 0 : Math.max(460, spd * 3.1);
       if (lDist > 8) {
         const nx = e.x + (lx / lDist) * lungeSpd * dt;
         const ny = e.y + (ly / lDist) * lungeSpd * dt;

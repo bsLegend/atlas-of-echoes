@@ -8,7 +8,7 @@ import { applyDamage, castSkill, damagePlayer, gainCharge, recordDummyDamage } f
 import { spawnFloater } from './update';
 
 type Point = { x: number, y: number };
-type Actor = Point & { until: number, next: number, hp: number };
+type Actor = Point & { hitAt?:number, until: number, next: number, hp: number };
 type Stack = { duration: number, dps: number };
 
 function freshCombat() {
@@ -16,6 +16,7 @@ function freshCombat() {
     grid:runtime.grid, owner:state, id:state.ascendancyId, time:0,
     timers:{} as Record<string, number>, dummy:null as StatsMap | null,
     jade:0, guard:0, darkness:null as number | null, tailwind:0, flames:0,
+    demonStart:0, flame:0, adaptations:{} as Record<string,{until:number,count:number}>,
     slams:0, heavy:0, spells:0, lastDamage:0, combatUntil:0,
     history:[] as { t:number, hp:number, mp:number }[],
     stagger:[] as Stack[], leech:[] as Stack[],
@@ -75,13 +76,41 @@ export function ascendancyStats(apply: (stats: StatsMap) => void) {
   apply({ extraProj:f.endlessMunitions ? 1 : 0, cdr:(f.renlysFury ? 25 : 0) + (haste ? 25 : 0),
     aoe:focus ? 40 : 0, evaPct:tail*3, atkSpd:tail*2,
     crit:f.flickeringTempo && a.timers.tempo > a.time ? 25 : 0 });
-  return { jade:a.jade, haste, focus, rush, move:tail*2 + rush + (f.runningAssault ? 15 : 0) };
+  const demon = f.demonicPossession && a.timers.demon > a.time;
+  const stacks = demon && f.masteredDarkness ? Math.floor(a.time-a.demonStart) : 0;
+  return { spell:demon ? 30+6*stacks : 0, cast:demon ? 20+2*stacks : 0,
+    adapted:f.avatarOfEvolution && Object.values(a.adaptations).some(v=>v.until>a.time),
+    season:f.turningOfTheSeasons ? seasonAt(a.time) : null, jade:a.jade, haste, focus, rush, move:(demon ? 15 : 0)+tail*2 + rush + (f.runningAssault ? 15 : 0) };
+}
+
+function seasonAt(time: number) {
+  return ['fire','cold','light'][Math.floor(time/4)%3];
+}
+
+function demonForm() {
+  const a = ascCombat();
+  if (a.timers.demon>a.time || !ready('possession',8)) return;
+  a.demonStart = a.time;
+  a.timers.demon = a.time+6;
+  a.timers.cycle = a.time+10;
+  pulse(runtime.player,140,'#e85d2a','Demon Form');
+}
+
+function remnant(at: Point) {
+  if (!ready('remnant',1)) return;
+  const p = runtime.player;
+  p.hp = Math.min(p.maxHp*1.5,p.hp+p.maxHp*0.08*(ascendancyFlags().graspingWounds ? 1.2 : 1));
+  pulse(at,50,'#b91c3c','Life Remnant');
 }
 
 function summonSpirit() {
   const a = ascCombat(), p = runtime.player;
-  const max = ascendancyFlags().woodenWall ? 3 : 2;
-  if (a.spirits.length >= max) a.spirits.shift();
+  const f = ascendancyFlags();
+  const max = f.woodenWall || f.unnamedHeartwood ? 3 : 2;
+  if (a.spirits.length >= max) {
+    if (f.unnamedHeartwood) return;
+    a.spirits.shift();
+  }
   a.spirits.push({ x:p.x, y:p.y, next:a.time, hp:p.maxHp*0.5, until:a.time+15 });
   pulse(p,85,'#7dd3ac','Answered Call');
 }
@@ -133,6 +162,11 @@ export function queueAftershocks(sk: SkillDef, at: Point, angle: number, r: numb
 on('ASCENDANCY_SKILL_USED', ({ sk, tx, ty, damage }) => {
   const f = ascendancyFlags(), a = ascCombat(), p = runtime.player;
   const dash = sk.tags.includes('Movement');
+  if (dash && f.demonicPossession) demonForm();
+  if (f.convergingPaths && (dash || sk.cd>0) && ready('moment',6)) {
+    for (const e of nearby(p,260)) e.vulnerability = 2;
+    pulse(p,260,'#7c6ee6','Vulnerability');
+  }
   if (damage > 0) a.lastDamage = damage;
   if (f.gatheringWinds) {
     a.tailwind = Math.min(10, (a.timers.wind > a.time ? a.tailwind : 0)+1);
@@ -140,7 +174,7 @@ on('ASCENDANCY_SKILL_USED', ({ sk, tx, ty, damage }) => {
   }
   if (f.warcallersBellow && (dash || sk.tags.includes('Aura') || sk.tags.includes('Guard') || sk.type === 'siphon')) warcry();
   if (dash) {
-    if (f.answeredCall) summonSpirit();
+    if (f.answeredCall || f.unnamedHeartwood) summonSpirit();
     if (f.mirageDeadeye && ready('mirage',5)) a.mirage = { x:p.x,y:p.y,next:a.time,until:a.time+4,hp:1 };
     if (f.shadowClone) a.clone = { x:p.x,y:p.y,next:a.time,until:a.time+3,hp:1 };
     if (f.flickeringTempo) a.timers.tempo = a.time+2;
@@ -213,6 +247,12 @@ export function armourMultiplier(e, armored: boolean, ignore: boolean) {
 export function onAscendancyHit(e, dmg: number, crit: boolean, spell: boolean, projectile: boolean,
   raw: number, elem: string, map: StatsMap, opts: StatsMap) {
   const a = ascCombat(), f = ascendancyFlags(), p = runtime.player;
+  if (f.sanguimancy && crit) remnant(e);
+  if (f.vitalitySiphon && spell) a.leech.push({duration:2,dps:dmg*0.15/2});
+  if (f.whispersOfTheFlesh && isElite(e)) e.bloodCurse = 5;
+  if (f.bloodBarbs && (spell || ['fire','cold','light'].some(k=>elem===k || map?.[k]>0))) {
+    e.deepBleeds = [{duration:3,dps:dmg*0.45}];
+  }
   if (!opts.spirit) a.combatUntil = a.time+5;
   if (f.crushingImpacts) {
     e.stunBuild = (e.stunBuild || 0) + 1.5*dmg;
@@ -279,6 +319,9 @@ export function applyVenom(e, duration: number, dps: number) {
 
 on('ASCENDANCY_KILL', e => {
   const f = ascendancyFlags(), a = ascCombat();
+  if (f.sanguimancy) remnant(e);
+  if (f.masteredDarkness && a.timers.demon>a.time)
+    a.timers.demon = Math.min(a.demonStart+12,a.timers.demon+0.5);
   if (f.avidity) frenzy();
   if (f.warcallersBellow) {
     a.corpses.push({ x:e.x,y:e.y,until:a.time+8,damage:e.maxHp*0.25 });
@@ -307,6 +350,9 @@ function tickStacks(stacks: Stack[], dt: number) {
 
 export function tickAscendancyTarget(e, dt: number, dotMult: number) {
   let damage = 0;
+  if (e.foresight>0) e.foresight -= dt;
+  if (e.vulnerability>0) e.vulnerability -= dt;
+  if (e.bloodCurse>0) e.bloodCurse -= dt;
   if (e.wither > 0) e.wither -= dt;
   if (e.venom?.length) {
     damage += tickStacks(e.venom,dt)*dotMult*(e.wither>0 ? 1.15 : 1);
@@ -333,10 +379,38 @@ export function tickAscendancyTarget(e, dt: number, dotMult: number) {
 export function handleLeech(value: number, strong: boolean) {
   const f = ascendancyFlags(), p = runtime.player;
   const amount = value * (strong ? 0.55 : 0.22);
+  if (f.vitalitySiphon && !strong) {
+    ascCombat().leech.push({duration:2,dps:amount/2});
+    return;
+  }
   const instant = f.ravenousDoubt ? amount*0.35 : amount;
-  p.hp = Math.min(p.maxHp,p.hp+instant);
+  p.hp = Math.min(Math.max(p.hp,p.maxHp),p.hp+instant*(f.graspingWounds ? 1.2 : 1));
   if (f.sapOfNightmares) p.es = Math.min(p.maxEs,p.es+instant);
   if (f.ravenousDoubt) ascCombat().leech.push({ duration:2,dps:(amount-instant)/2 });
+}
+
+export function mitigateElements(type: string, dot: boolean, st: StatsMap) {
+  const f = st.asc, a = ascCombat();
+  function portion(elem: string) {
+    const elemental = ['fire','cold','light'].includes(elem);
+    const res = elem==='chaos' ? st.chaosRes : elem==='fire' && f.alteredFlesh
+      ? Math.min(90,st.maxRes+4,st.rawRes) : st.res;
+    let mult = 1-Math.max(-60,res)/100;
+    if (elemental && f.reactiveGrowth) {
+      const current = a.adaptations[elem];
+      const count = current?.until>a.time ? current.count : 0;
+      mult *= 0.9*(1-0.1*count);
+      if (!dot) a.adaptations[elem] = {count:Math.min(3,count+1),until:a.time+6};
+    }
+    return mult;
+  }
+  if (!dot && type==='phys' && f.avatarOfEvolution)
+    return 0.85*portion(type)+0.05*(portion('fire')+portion('cold')+portion('light'));
+  if (!dot && f.alteredFlesh && ['phys','cold','light'].includes(type)) {
+    const share = type==='phys' ? 0.15 : 0.20;
+    return (1-share)*portion(type)+share*portion('fire');
+  }
+  return portion(type);
 }
 
 export function absorbAscendancyDamage(dmg: number, dot: boolean, st: StatsMap) {
@@ -347,6 +421,14 @@ export function absorbAscendancyDamage(dmg: number, dot: boolean, st: StatsMap) 
       a.guard = p.maxHp*0.04*a.jade;
       a.jade = 0; a.timers.guard = a.time+3;
       pulse(p,110,'#6ee7b7','Jade Guard');
+    }
+    if (f.loyalHellhound) {
+      const hound = a.spirits.find(s=>s.hp>0);
+      if (hound) { hound.hp -= dmg*0.2; dmg *= 0.8; }
+    }
+    if (f.graspingWounds) {
+      a.stagger.push({duration:4,dps:dmg*0.25/4});
+      dmg *= 0.75;
     }
     if (f.woodenWall && a.spirits.length) {
       const share = dmg*0.25/a.spirits.length;
@@ -375,12 +457,45 @@ export function absorbAscendancyDamage(dmg: number, dot: boolean, st: StatsMap) 
 
 function updateCompanions(dt: number, st: StatsMap) {
   const a = ascCombat(), f = st.asc, p = runtime.player;
-  if (f.answeredCall) {
+  if (f.loyalHellhound) {
+    const count = f.loyalPack ? 3 : 1;
+    a.spirits.length = Math.min(count,a.spirits.length);
+    while (a.spirits.length<count)
+      a.spirits.push({x:p.x,y:p.y,hp:st.fullLife/2,next:a.time,until:a.time+5});
+    for (const [i,h] of a.spirits.entries()) {
+      if (h.hp<=0 || h.until<=a.time) {
+        if (f.loyalPack) {
+          pulse(h,150,'#e85d2a');
+          hitEnemiesInRadius(h.x,h.y,150,st.fullLife*0.15*(1+(f.beidatsGaze ? Math.floor(st.fullLife/40) : 0)/100),'fire',[],null,false,true,null,{spirit:true});
+        }
+        h.until = a.time+5;
+        if (h.hp<=0) { h.hp=st.fullLife/2; h.x=p.x; h.y=p.y; }
+      }
+      const angle = a.time+i*2*Math.PI/count;
+      h.x += (p.x+85*Math.cos(angle)-h.x)*Math.min(1,dt*8);
+      h.y += (p.y+85*Math.sin(angle)-h.y)*Math.min(1,dt*8);
+      if (h.next<=a.time) {
+        for (const e of nearby(h,125)) e.burn = Math.max(e.burn||0,3.5);
+        h.next=a.time+0.5;
+      }
+    }
+  } else if (f.answeredCall || f.unnamedHeartwood) {
     if (a.combatUntil > a.time) {
       a.timers.summon ??= a.time+5;
       if (a.time >= a.timers.summon) { summonSpirit(); a.timers.summon = a.time+5; }
     } else delete a.timers.summon;
-    a.spirits = a.spirits.filter(s=>s.until>a.time && s.hp>0);
+    // Spirits take a separate hit each second while in melee range.
+    if (f.unnamedHeartwood) for (const s of a.spirits) {
+      if (s.hp>0 && !(s.hitAt>a.time)) {
+        const enemy = nearby(s,110).find(e=>e.dmg>0);
+        if (enemy) {
+          s.hp -= enemy.dmg;
+          s.hitAt = a.time+1;
+          if (s.hp<=0 && f.eternalGrove) s.until = a.time+4;
+        }
+      }
+    }
+    a.spirits = a.spirits.filter(s=>s.until>a.time && (s.hp>0 || f.eternalGrove));
     a.spirits.forEach((s,i) => {
       const target = nearby(p,420)[0];
       const tx = target?.x ?? p.x+60*Math.cos(a.time+i*2);
@@ -389,9 +504,9 @@ function updateCompanions(dt: number, st: StatsMap) {
       const step = Math.min(1,dt*450/Math.max(1,distance));
       s.x += (tx-s.x)*step; s.y += (ty-s.y)*step;
       if (target && s.next<=a.time && distance<110) {
-        s.next = a.time+1;
+        s.next = a.time+(f.unnamedHeartwood ? 0.8 : 1);
         pulse(s,120,'#6ee7b7');
-        hitEnemiesInRadius(s.x,s.y,120,(a.lastDamage || st.dmg)*0.65,'phys',[],null,false,true,null,{spirit:true});
+        hitEnemiesInRadius(s.x,s.y,120,(a.lastDamage || st.dmg)*0.65*(f.eternalGrove && s.hp<=p.maxHp*0.25 ? 1.3 : 1),'phys',[],null,false,true,null,{spirit:true});
       }
     });
   } else a.spirits.length = 0;
@@ -443,12 +558,43 @@ export function tickAscendancy(dt: number, st: StatsMap, dotMult: number) {
   if (!state.ascendancyId) return;
   const a = ascCombat(), p = runtime.player, f = st.asc;
   a.time += dt;
+  if (f.demonicPossession) {
+    a.timers.cycle ??= 10;
+    if (a.time>=a.timers.cycle) demonForm();
+    if (a.timers.demon>a.time && p.hp>1) p.hp = Math.max(1,p.hp-st.fullLife*0.02*dt);
+  }
+  if (!f.pyromanticPact) a.flame = 0;
+  if (f.furiousWellspring) {
+    const regen = (1+st.mpRegen/(10+p.maxMp*0.045))*(1+st.arcaneSurgeManaRegen/100);
+    p.rage = Math.min(30,(p.rage||0)+1.8*regen*dt);
+  }
+  if (f.fatefulVision && ready('scan',0.2) && !(a.timers.vision>a.time)) {
+    const target = nearby(p,600).find(isElite);
+    if (target) {
+      a.timers.vision = a.time+4;
+      target.foresight = 3;
+      pulse(target,85,'#7c6ee6','Foresight');
+    }
+  }
+  if (f.bringerOfTheApocalypse && a.combatUntil>a.time) {
+    a.timers.calamity ??= a.time+3.5;
+    if (a.time>=a.timers.calamity) {
+      const target = nearby(p,600)[0];
+      if (target) {
+        const elem = seasonAt(a.time);
+        const [color,label] = {fire:['#e85d2a','Meteor'],cold:['#7dd3fc','Ice Nova'],light:['#fde047','Lightning Strike']}[elem];
+        pulse(target,180,color,label);
+        hitEnemiesInRadius(target.x,target.y,180,st.dmgByElem[elem]*1.2,elem,[],null,false,true);
+        a.timers.calamity = a.time+3.5;
+      }
+    }
+  } else delete a.timers.calamity;
   if (f.footprintsInTheSand) {
     while (a.history.length && a.history[0].t < a.time-3) a.history.shift();
     a.history.push({ t:a.time,hp:p.hp,mp:p.mp });
   }
   if (a.stagger.length) {
-    damagePlayer(tickStacks(a.stagger,dt),true,{ bypassMitigation:true,source:'Temporal Stagger' });
+    damagePlayer(tickStacks(a.stagger,dt),true,{ bypassMitigation:true,source:f.graspingWounds ? 'Grasping Wounds' : 'Temporal Stagger' });
     if (a.grid !== runtime.grid) return;
   }
   if (f.jadeHeritage && Math.floor(a.time)>Math.floor(a.time-dt)) a.jade = Math.min(10,a.jade+1);
@@ -458,8 +604,8 @@ export function tickAscendancy(dt: number, st: StatsMap, dotMult: number) {
   }
   if (a.leech.length) {
     const amount = tickStacks(a.leech,dt);
-    p.hp = Math.min(p.maxHp,p.hp+amount);
-    p.es = Math.min(p.maxEs,p.es+amount);
+    p.hp = Math.min(Math.max(p.hp,p.maxHp),p.hp+amount*st.lifeRecovery);
+    if (f.sapOfNightmares) p.es = Math.min(p.maxEs,p.es+amount);
   }
   if (f.enduringElixirs) {
     for (const key of ['hp','mp']) {
@@ -497,6 +643,6 @@ export function tickAscendancy(dt: number, st: StatsMap, dotMult: number) {
     for (const key of ['shock','chill','burn','stunT','maimT','timeFreeze']) if (d[key]>0) d[key]-=dt;
     if (d.poison>0 && !d.venom?.length) d.poison-=dt;
     tickAscendancyTarget(d,dt,dotMult);
-    if (!runtime.dummyDps.visible && !d.curse && !d.deepBleeds?.length && !d.venom?.length) a.dummy = null;
+    if (!runtime.dummyDps.visible && !(d.foresight>0 || d.vulnerability>0) && !d.curse && !d.deepBleeds?.length && !d.venom?.length) a.dummy = null;
   }
 }

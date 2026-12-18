@@ -187,7 +187,7 @@ export const Engine3D = {
     const g = new THREE.Group();
 
     const bodyMat = this._mat(`hero_body_${classId}`, () => new THREE.MeshStandardMaterial({ color: cls.color || '#f97316', roughness: 0.34, metalness: 0.32, emissive: cls.color || '#7c2d12', emissiveIntensity: 0.14 }));
-    const armorMat = this._mat(`hero_armor_${classId}`, () => new THREE.MeshStandardMaterial({ color: classId==='ranger'?'#134e4a':classId==='elementalist'?'#1e1b4b':classId==='assassin'?'#271738':classId==='paladin'?'#78350f':classId==='necromancer'?'#1a102b':'#1f2937', roughness: 0.38, metalness: 0.65 }));
+    const armorMat = this._mat(`hero_armor_${classId}`, () => new THREE.MeshStandardMaterial({ color: classId==='ranger'?'#134e4a':classId==='elementalist'?'#1e1b4b':classId==='assassin'?'#271738':classId==='druid'?'#78350f':classId==='witch'?'#1a102b':'#1f2937', roughness: 0.38, metalness: 0.65 }));
     const trimMat = this._mat('hero_gold_trim', () => new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.24, metalness: 0.85, emissive: '#78350f', emissiveIntensity: 0.25 }));
     const steelMat = this._mat('hero_steel', () => new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.22, metalness: 0.88 }));
     const skinMat = this._mat('hero_skin', () => new THREE.MeshStandardMaterial({ color: '#f1c7ad', roughness: 0.58 }));
@@ -267,12 +267,12 @@ export const Engine3D = {
       crown.position.y = 51.5; modelGrp.add(crown);
       haloSpin = new THREE.Mesh(this._geo('elem_halo', () => new THREE.TorusGeometry(13.5, 1.1, 8, 24)), glowMat);
       haloSpin.position.set(0, 44, -7); modelGrp.add(haloSpin);
-    } else if (classId === 'paladin') {
+    } else if (classId === 'druid') {
       const helm = new THREE.Mesh(this._lathe('pala_helm', [[7.8,0],[8.4,4],[6.5,10],[1.5,13]], 10, 8, 5, 13), trimMat);
       helm.position.y = 44; modelGrp.add(helm);
       haloSpin = new THREE.Mesh(this._geo('pala_halo', () => new THREE.TorusGeometry(13.5, 1.2, 8, 24)), glowMat);
       haloSpin.position.set(0, 46, -6); modelGrp.add(haloSpin);
-    } else if (classId === 'necromancer') {
+    } else if (classId === 'witch') {
       const crown = new THREE.Mesh(this._geo('necro_cowl', () => new THREE.ConeGeometry(9.6, 14, 8)), armorMat);
       crown.position.set(0, 50, -1); crown.rotation.x = -0.18; modelGrp.add(crown);
       const hornGeo = this._lathe('necro_horn', [[2.0,0],[1.5,5],[0.4,14]], 6, 2, 0.4, 14);
@@ -318,14 +318,14 @@ export const Engine3D = {
       shaft.position.set(14, 4, 12); shaft.rotation.x = Math.PI * 0.18; weaponPivot.add(shaft);
       const orb = new THREE.Mesh(this._geo('stf_orb', () => new THREE.OctahedronGeometry(5.5, 0)), glowMat);
       orb.position.set(14, 24, 23); weaponPivot.add(orb);
-    } else if (classId === 'paladin') {
+    } else if (classId === 'druid') {
       const haft = new THREE.Mesh(this._geo('ham_shaft', () => new THREE.CylinderGeometry(1.5, 1.5, 36, 8)), trimMat);
       haft.position.set(13, 2, 12); haft.rotation.x = Math.PI * 0.36; weaponPivot.add(haft);
       const headM = new THREE.Mesh(this._geo('ham_head', () => new THREE.BoxGeometry(11, 10, 18)), trimMat);
       headM.position.set(13, 14, 24); headM.castShadow = true; weaponPivot.add(headM);
       const shield = new THREE.Mesh(this._geo('pala_shield', () => new THREE.BoxGeometry(4, 20, 16)), glowMat);
       shield.position.set(-14, 2, 10); weaponPivot.add(shield);
-    } else if (classId === 'necromancer') {
+    } else if (classId === 'witch') {
       const shaft = new THREE.Mesh(this._geo('scy_shaft', () => new THREE.CylinderGeometry(1.3, 1.6, 44, 8)), armorMat);
       shaft.position.set(14, 4, 12); shaft.rotation.x = Math.PI * 0.22; weaponPivot.add(shaft);
       const blade = new THREE.Mesh(this._geo('scy_blade', () => new THREE.BoxGeometry(3, 5, 22)), steelMat);

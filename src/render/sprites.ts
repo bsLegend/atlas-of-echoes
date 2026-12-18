@@ -300,7 +300,7 @@ export const SpriteBank = (() => {
         paintShadedPoly(wg, [[4,dy-2],[16,dy-2],[16,dy+2],[4,dy+2]], '#a855f7', '#090b10', 1.1);
         paintShadedPoly(wg, [[16,dy-3],[44,dy-5],[58,dy+(idx===0?-1:2)],[40,dy+4],[16,dy+3]], dg, '#090b10', 1.3);
       });
-    } else if (classId === 'paladin') {
+    } else if (classId === 'druid') {
       // Radiant gilded cape
       const cGrad = cg.createLinearGradient(0, -18, 0, 44);
       cGrad.addColorStop(0, '#f59e0b'); cGrad.addColorStop(0.6, '#92400e'); cGrad.addColorStop(1, '#451a03');
@@ -322,7 +322,7 @@ export const SpriteBank = (() => {
       paintShadedPoly(wg, [[-6,-2.5],[68,-2.5],[68,2.5],[-6,2.5]], '#78350f', '#090b10', 1.3);
       paintShadedPoly(wg, [[52,-18],[76,-16],[76,16],[52,18]], '#fbbf24', '#090b10', 1.5);
       wg.fillStyle = '#fef08a'; wg.fillRect(60, -12, 8, 24);
-    } else if (classId === 'necromancer') {
+    } else if (classId === 'witch') {
       // Occult tattered violet death-shroud
       const cGrad = cg.createLinearGradient(0, -18, 0, 46);
       cGrad.addColorStop(0, '#581c87'); cGrad.addColorStop(0.55, '#1e1b2e'); cGrad.addColorStop(1, '#050508');

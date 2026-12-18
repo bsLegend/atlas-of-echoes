@@ -42,6 +42,16 @@ import { recordDropFeed, showLootBanner, updateHUD } from '../../ui/hud';
 
 
 
+function remainingBreachSlots(breachId: number) {
+  let slots = MAX_CONCURRENT_BREACH_MOBS;
+  for (const e of runtime.enemies) {
+    if (e.dead || !e.isBreach || e.breachId !== breachId) continue;
+    slots--;
+    if (slots === 0) break;
+  }
+  return slots;
+}
+
 export function updateLeagues(dt) {
   if (runtime.overrealm) {
     document.getElementById('leagueHudPill').classList.add('hidden');
@@ -99,8 +109,7 @@ export function updateLeagues(dt) {
             if (isWalkable(hx, hy)) br.hands.push({ x: hx, y: hy, opened: false });
           }
           // Immediate opening Breach swarm spread across zone (clamped to MAX_CONCURRENT_BREACH_MOBS)
-          const aliveOnOpen = runtime.enemies.filter(e => !e.dead && e.isBreach).length;
-          const initCnt = Math.min(Math.round(10 * (1 + (brLb.breachDensity || 0))), Math.max(0, MAX_CONCURRENT_BREACH_MOBS - aliveOnOpen));
+          const initCnt = Math.min(Math.round(10 * (1 + (brLb.breachDensity || 0))), remainingBreachSlots(br.id));
           for (let k = 0; k < initCnt; k++) {
             let sx = null, sy = null;
             for (let tries = 0; tries < 4; tries++) {
@@ -124,12 +133,12 @@ export function updateLeagues(dt) {
       // Expand Breach up to MAX_BREACH_RADIUS (1050px) until time runs out (15s max)
       br.radius = Math.min(MAX_BREACH_RADIUS, br.radius + 126 * (1 + (brLb.breachRadius || 0)) * dt);
       br.spawnCd -= dt * (1 + (brLb.breachRate || 0));
-      const activeBreachMobs = runtime.enemies.filter(e => !e.dead && e.isBreach).length;
-      if (br.spawnCd <= 0 && activeBreachMobs < MAX_CONCURRENT_BREACH_MOBS) {
+      const slots = br.spawnCd <= 0 ? remainingBreachSlots(br.id) : 0;
+      if (slots > 0) {
         br.spawnCd = 0.24;
         const packN = Math.min(
           Math.round((4 + Math.random() * 2) * (1 + (brLb.breachDensity || 0))),
-          MAX_CONCURRENT_BREACH_MOBS - activeBreachMobs
+          slots
         );
         const maxSpread = Math.max(150, br.radius * 0.92);
         const minSpread = Math.min(95, maxSpread * 0.20);

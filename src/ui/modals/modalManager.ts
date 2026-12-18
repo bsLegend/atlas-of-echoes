@@ -1,3 +1,4 @@
+import { openHideoutEditor } from './hideoutModal';
 import { cancelPendingOutlawBounty } from '../../engine/leagues/outlaw';
 
 import { runtime } from '../../state/store';
@@ -43,6 +44,7 @@ function leavingTree(next?: string) {
 }
 
 export function openModal(id) {
+  if (id === 'hideout' && runtime.mode !== 'hideout') return;
   leavingTree(id);
   if (runtime.modalOpen === 'atlas' && id !== 'atlas') {
     if (hasUnsavedAtlasChanges()) {
@@ -63,6 +65,7 @@ export function openModal(id) {
   document.getElementById('modalBackdrop').classList.add('flex');
   document.querySelectorAll('.modal-box').forEach(b => b.classList.add('hidden'));
   document.getElementById('modal-'+id).classList.remove('hidden');
+  if (id === 'hideout') openHideoutEditor();
   if (id === 'characters') renderCharSelectModal();
   if (id === 'class') renderClassModal();
   if (id === 'map') renderMapModal();

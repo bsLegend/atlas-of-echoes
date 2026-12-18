@@ -1,3 +1,4 @@
+import { center as hideoutCenter, createLayout } from '../data/hideout';
 import { prepareDelirium } from './leagues/delirium';
 import { spawnExiles } from './rogueExiles';
 import { clearance, generateLayout } from './layouts';
@@ -69,24 +70,11 @@ export function enterHideout() {
   for (let y=2; y<HIDEOUT_TILES-2; y++)
     for (let x=2; x<HIDEOUT_TILES-2; x++) runtime.grid[y*HIDEOUT_TILES+x] = 1;
 
-  const cx = Math.floor(HIDEOUT_TILES/2)*TILE_SIZE + 32, cy = Math.floor(HIDEOUT_TILES/2)*TILE_SIZE + 32;
-  runtime.props.push(
-    { type:'map_device',      x:cx,     y:cy-130, label:'Map Device [M]' },
-    { type:'vendor',          x:cx-165, y:cy-110, label:'Vendor Shop [V]' },
-    { type:'dummy',           x:cx+165, y:cy-110, label:'Target Dummy', hitShake:0 },
-    { type:'well_of_souls',   x:cx-220, y:cy+18,  label:'Well of Souls [Desecrate]' },
-    { type:'expedition_camp', x:cx+220, y:cy+18,  label:'Kalguuran Camp [X]' },
-    { type:'realm_altar',     x:cx-125, y:cy+120, label:'Realm Altar [O]' },
-    { type:'outlaw_fixer',    x:cx+125, y:cy+120, label:'Black Market Fixer [N]' },
-    { type:'brazier', x:cx-91,  y:cy-187, seed:11, color:'#67e8f9' },
-    { type:'brazier', x:cx+91,  y:cy-187, seed:23, color:'#67e8f9' },
-    { type:'brazier', x:cx-246, y:cy+133, seed:37, color:'#67e8f9' },
-    { type:'brazier', x:cx+246, y:cy+133, seed:51, color:'#67e8f9' }
-  );
+  runtime.props = createLayout(state.hideoutLayout);
   resetPlayerTempBuffs();
   resetDummyDps();
   const st = getPlayerStats();
-  runtime.player.x = cx; runtime.player.y = cy;
+  runtime.player.x = runtime.player.y = hideoutCenter;
   runtime.player.hp = runtime.player.maxHp = st.maxHp;
   runtime.player.es = runtime.player.maxEs = st.maxEs;
   runtime.player.mp = runtime.player.maxMp = st.effectiveMaxMp;

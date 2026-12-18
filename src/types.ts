@@ -687,6 +687,8 @@ export interface MapItem {
 }
 
 export interface SaveState {
+  /** World positions keyed by stable hideout device ID, per character. */
+  hideoutLayout?: Record<string, { x: number, y: number }>;
   delirium?: { maxSimulacrumWave: number };
   ascendancyId: AscendancyId | null;
   allocatedAscendancyNodes: string[];

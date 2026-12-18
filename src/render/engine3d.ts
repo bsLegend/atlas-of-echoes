@@ -460,12 +460,17 @@ export const Engine3D = {
     this.scene.fog = new THREE.FogExp2(fogCol, isHideout ? 0.00042 : 0.00058);
 
     const worldW = runtime.mapW * TILE_SIZE, worldH = runtime.mapH * TILE_SIZE;
+    const chart = isHideout ? sanctuaryFloor(runtime.props) : null;
     const floorMat = isHideout ? this._mat('sanctuary', () => {
-      const map = new THREE.CanvasTexture(sanctuaryFloor(runtime.props));
+      const map = new THREE.CanvasTexture(chart);
       map.colorSpace = THREE.SRGBColorSpace;
       map.anisotropy = 4;
       return new THREE.MeshBasicMaterial({ map });
     }) : new THREE.MeshStandardMaterial({ map: this._makeFloorTexture(bId), roughness: 0.82, metalness: 0.08 });
+    if (isHideout && floorMat.map.image !== chart) {
+      floorMat.map.image = chart;
+      floorMat.map.needsUpdate = true;
+    }
     const floor = new THREE.Mesh(
       new THREE.PlaneGeometry(worldW, worldH),
       floorMat

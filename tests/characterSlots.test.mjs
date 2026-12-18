@@ -31,6 +31,7 @@ test('legacy migration, slot isolation and reload', () => {
   assert.equal(JSON.parse(raw).slots.length, 5);
   assert.equal(JSON.parse(raw).slots[0].data.currencies.chaos, 42);
   store.state.unspentPts = 13;
+  store.state.hideoutLayout = { vendor: {x: 413, y: 712} };
   store.state.ownedActivationMediums.push({ uid:'gem', mediumId:'wind_rhythm', tier:1, baseCooldown:0.6, castSpeedToCdr:0.82 });
   store.state.activationMediumUid.soul_vortex = 'gem';
   runtime.player.rage = 30;
@@ -38,6 +39,7 @@ test('legacy migration, slot isolation and reload', () => {
   runtime.enemies.push({});
   save.createCharacterInSlot(3, 'ranger');
   assert.equal(store.state.level, 1);
+  assert.equal(store.state.hideoutLayout, undefined);
   assert.equal(store.state.linkAtlasPactspirits, false);
   assert.deepEqual(store.state.petsOwned, {});
   assert.equal(store.state.currencies.chaos, 0);
@@ -52,6 +54,7 @@ test('legacy migration, slot isolation and reload', () => {
   assert.equal(store.state.level, 64);
   assert.equal(store.state.linkAtlasPactspirits, true);
   assert.equal(store.state.unspentPts, 13);
+  assert.deepEqual(store.state.hideoutLayout, { vendor: {x: 413, y: 712} });
   assert.equal(store.state.atlasPoints, 2);
   assert.equal(store.state.maxTierUnlocked, 12);
   assert.equal(store.state.gacha.pity, 9);

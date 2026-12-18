@@ -465,6 +465,8 @@ function updateDeliriumHUD() {
 }
 
 export function updateBarsHUD() {
+  const editHideout = document.getElementById('editHideout');
+  if (editHideout.hidden !== (runtime.mode !== 'hideout')) editHideout.hidden = runtime.mode !== 'hideout';
   updateDeliriumHUD();
   updateOverrealmHUD();
   const p = runtime.player, st = getPlayerStats();

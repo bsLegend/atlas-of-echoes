@@ -1,3 +1,4 @@
+import { applyLayout, resetLayout, selectDevice } from './modals/hideoutModal';
 import { endDelirium, enterSimulacrum } from '../engine/leagues/delirium';
 import { ascend, openAscendancyPicker, initAscendancyToast } from './ascendancyModal';
 import { runtime, state } from '../state/store';
@@ -198,6 +199,9 @@ export function initDelegation(): void {
       case 'craft-strongbox':
         craftStrongbox(id, el.dataset.orb || '');
         break;
+      case 'hideout-select': selectDevice(arg); break;
+      case 'hideout-reset': resetLayout(); break;
+      case 'hideout-save': if (applyLayout()) closeModal(); break;
       case 'open-modal': openModal(arg); break;
       case 'close-modal': closeModal(); break;
       case 'toggle-buffs': {

@@ -783,8 +783,8 @@ function snapshot(): SaveFileContainer {
   return { ...container, slots: next };
 }
 
-export function saveCurrentSlot(): void {
-  if (container.slots[container.activeSlotIndex]) persist(snapshot());
+export function saveCurrentSlot(): boolean {
+  return !!container.slots[container.activeSlotIndex] && persist(snapshot());
 }
 
 export const saveGame = saveCurrentSlot;

@@ -614,3 +614,48 @@ body:has(#deliriumHud:not(.hidden)) #rewardNotices { bottom: calc(var(--dock-cle
 @media (max-width: 1400px) {
   body:has(#deliriumHud:not(.hidden)) #combatNotices { bottom: calc(var(--dock-clearance) + 124px); }
 }
+
+/* Hideout layout editor */
+#modal-hideout {
+  width: min(940px, 96vw);
+  --panel-height: 800px;
+}
+#modal-hideout:not(.hidden) {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 14px;
+}
+.hideout-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 196px;
+  min-height: 0;
+  gap: 16px;
+  container-type: size;
+}
+#hideoutPlan {
+  place-self: center;
+  width: min(100%, 100cqh);
+  aspect-ratio: 1;
+  outline: 1px solid var(--line);
+  cursor: crosshair;
+  touch-action: none;
+}
+#hideoutList button {
+  display: block;
+  width: 100%;
+  margin-bottom: 4px;
+  padding: 4px 10px;
+  text-align: left;
+  font-size: 12px;
+}
+#hideoutList button[aria-pressed=true] {
+  border-color: var(--cyan);
+  color: #a5f3fc;
+  background: #12324b;
+}
+@media (max-width: 650px) {
+  .hideout-workspace { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) 130px; }
+  #hideoutPlan { width: min(100%, 100cqh - 146px); }
+  #hideoutList { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
+  #modal-hideout { padding: 12px; }
+}

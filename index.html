@@ -74,6 +74,7 @@
   <div id="topLeftHud" class="fixed top-2.5 left-2.5 z-20 flex flex-col items-start gap-1.5 pointer-events-none max-w-[46vw]">
     <div id="zoneHeaderPanel" class="tl-panel px-3.5 py-2 flex items-center gap-3 flex-wrap border-l-4 border-l-orange-500 pointer-events-auto w-fit max-w-full">
       <div>
+        <button id="editHideout" hidden data-action="open-modal" data-arg="hideout" class="float-right arpg-btn px-2 py-1 text-[11px] font-bold text-cyan-200">Edit Hideout</button>
         <div id="zoneTitle" class="font-arpg font-bold text-sm text-amber-200 tracking-wide leading-tight">Sanctuary Hideout</div>
         <div id="zoneSub" class="text-[10.5px] text-cyan-300/85 font-medium">Endgame Hub • Lv. 1</div>
       </div>
@@ -319,6 +320,25 @@
     </div>
 
     <!-- MAP DEVICE MODAL -->
+    <div id="modal-hideout" class="modal-box hidden arpg-panel p-5" role="dialog" aria-labelledby="hideoutTitle">
+      <div class="flex items-center justify-between gap-2">
+        <h2 id="hideoutTitle" class="font-arpg font-bold text-lg">Edit Hideout</h2>
+        <button class="arpg-btn px-3 py-1 text-xs" data-action="close-modal">Cancel [Esc]</button>
+      </div>
+      <div class="hideout-workspace">
+        <canvas id="hideoutPlan" aria-label="Hideout floor plan"></canvas>
+        <div class="flex flex-col gap-2 min-h-0">
+          <p class="text-xs text-slate-300">Drag a device or select one and click the floor. Changes apply to this character.</p>
+          <div id="hideoutList" class="flex-1 min-h-0 overflow-y-auto"></div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 text-xs">
+        <span id="hideoutHint" class="flex-1 text-cyan-200" role="status"></span>
+        <button class="arpg-btn px-3 py-2" data-action="hideout-reset">Reset layout</button>
+        <button class="arpg-btn px-3 py-2 font-bold text-cyan-200" data-action="hideout-save">Save layout</button>
+      </div>
+    </div>
+
     <div id="modal-map" class="modal-box hidden arpg-panel rounded-xl max-w-6xl w-full p-5 max-h-[90vh] overflow-y-auto">
       <div class="flex justify-between items-center mb-3">
         <div>

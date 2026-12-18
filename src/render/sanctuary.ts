@@ -1,22 +1,31 @@
+import { radius as deviceRadius, center } from '../data/hideout';
 import { HIDEOUT_TILES, TILE_SIZE } from '../data/constants';
 
 const tau = Math.PI * 2;
 const gold = '#d4b87a';
 const cyan = '#38bdf8';
 const ink = '#070e20';
-const accents = {
+export const stationColors = {
   map_device: cyan, vendor: '#ffcb72', dummy: '#fb486b', well_of_souls: '#59f3bf',
   expedition_camp: '#67d8ff', realm_altar: '#c084fc', outlaw_fixer: '#ff844b'
 };
 
 let chart: HTMLCanvasElement;
+let chartKey = '';
 
-// Bake the same chart once for the WebGL plane and the Canvas terrain chunks.
+// Both renderers use the same baked chart until the layout changes.
 export function sanctuaryFloor(props) {
-  if (chart) return chart;
+  const key = JSON.stringify(props.map(p => [p.id, p.x, p.y]));
+  if (chartKey !== key) {
+    chart = drawChart(props);
+    chartKey = key;
+  }
+  return chart;
+}
+
+export function drawChart(props) {
   const size = HIDEOUT_TILES * TILE_SIZE;
-  const center = (Math.floor(HIDEOUT_TILES / 2) + .5) * TILE_SIZE;
-  chart = document.createElement('canvas');
+  const chart = document.createElement('canvas');
   chart.width = chart.height = size;
   const g = chart.getContext('2d')!;
   g.translate(center, center);
@@ -112,8 +121,8 @@ export function sanctuaryFloor(props) {
   for (const pr of props) {
     g.save();
     g.translate(pr.x-center, pr.y-center);
-    const color = accents[pr.type] || pr.color;
-    const radius = pr.type === 'brazier' ? 18 : pr.type === 'map_device' ? 60 : 46;
+    const color = stationColors[pr.type] || pr.color;
+    const radius = deviceRadius(pr.type);
     halo(0,0,radius*1.8,color+'66');
     circle(radius+4,gold+'99');
     circle(radius,gold,1.5,ink);
@@ -130,7 +139,7 @@ export function sanctuaryFloor(props) {
 
 export function buildStation(engine, group, prop) {
   const { type } = prop;
-  const accent = accents[type] || prop.color;
+  const accent = stationColors[type] || prop.color;
   const slate = '#334875';
   const brass = '#bd9054';
   const light = '#ffefc0';

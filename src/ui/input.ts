@@ -1,3 +1,4 @@
+import { initHideoutEditor } from './modals/hideoutModal';
 import { interactDelirium, exitSimulacrum, startWave } from '../engine/leagues/delirium';
 import { lootLabels } from '../render/lootLabels';
 import { skillKeyLabel } from '../data/skills';
@@ -67,6 +68,7 @@ function usePortal() {
 }
 
 export function initInput() {
+  initHideoutEditor();
   window.addEventListener('resize', () => {
     resizeCanvas();
     setDockScale();
@@ -236,6 +238,10 @@ export function initInput() {
     binding.textContent = 'Rebind ' + skillKeyLabel(state.skillKeys[runtime.inspectSkillSlot || 0]);
   });
   window.addEventListener('keydown', e => {
+    if (runtime.modalOpen === 'hideout') {
+      if (e.code === 'Escape') closeModal();
+      return;
+    }
     if ((document.getElementById('modifierIndex') as HTMLDialogElement)?.open) return;
     if (runtime.modalOpen === 'skills' && document.activeElement === binding && e.code !== 'Tab') {
       e.preventDefault();

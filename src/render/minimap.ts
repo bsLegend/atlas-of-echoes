@@ -1,3 +1,4 @@
+import { stationColors } from './sanctuary';
 import { TILE_SIZE } from '../data/constants';
 
 import { CURRENCIES } from '../data/currencies';
@@ -245,6 +246,15 @@ export function renderMinimap() {
       miniCtx.fillRect(mx-2.5, my-2.5, 5, 5);
     });
   }
+  if (runtime.mode === 'hideout') {
+    for (const device of runtime.props) {
+      if (!device.label) continue;
+      miniCtx.fillStyle = stationColors[device.type] || '#d4b87a';
+      miniCtx.beginPath();
+      miniCtx.arc(toMx(device.x), toMy(device.y), 2.5, 0, Math.PI * 2);
+      miniCtx.fill();
+    }
+  }
   miniCtx.fillStyle = '#38bdf8';
   miniCtx.fillRect(toMx(runtime.player.x)-2, toMy(runtime.player.y)-2, 4, 4);
 
@@ -301,6 +311,20 @@ export function renderTabOverlay() {
       if (y<runtime.mapH-1 && !runtime.grid[(y+1)*runtime.mapW+x]) ctx.fillRect(px, py+sc-1.3, sc+0.5, 1.3);
       if (x>0 && !runtime.grid[y*runtime.mapW+(x-1)]) ctx.fillRect(px, py, 1.3, sc+0.5);
       if (x<runtime.mapW-1 && !runtime.grid[y*runtime.mapW+(x+1)]) ctx.fillRect(px+sc-1.3, py, 1.3, sc+0.5);
+    }
+  }
+  if (runtime.mode === 'hideout') {
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 12px Inter';
+    for (const device of runtime.props) {
+      if (!device.label) continue;
+      const x = ox + device.x/TILE_SIZE*sc, y = oy + device.y/TILE_SIZE*sc;
+      const label = device.label.split(' [')[0];
+      const width = ctx.measureText(label).width + 8;
+      ctx.fillStyle = '#040714e6';
+      ctx.fillRect(x-width/2,y-9,width,18);
+      ctx.fillStyle = stationColors[device.type] || '#d4b87a';
+      ctx.fillText(label,x,y+4);
     }
   }
   const tabStars = [];

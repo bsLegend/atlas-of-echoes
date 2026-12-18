@@ -1,3 +1,4 @@
+import { prepareDelirium } from './leagues/delirium';
 import { spawnExiles } from './rogueExiles';
 import { clearance, generateLayout } from './layouts';
 import { ATLAS_BASE_SPAWN_CHANCE } from '../data/atlasTree';
@@ -100,6 +101,7 @@ export function enterHideout() {
   if (lpill) lpill.classList.add('hidden');
   runtime.leagues = { breaches:[], abysses:[], rituals:[], legions:[], expeditions:[], afterlights:[], outlaws:[] };
   runtime.ritual = { tribute:0, completed:0, activeAltarId:null, offerings:[], rerolls:0, freeRerolls:0 };
+  runtime.inSimulacrum=false; runtime.simulacrumState=null;
   runtime.inAbyssDepths = false;
   runtime.savedParentMap = null;
   runtime.depthsState = null;
@@ -148,6 +150,7 @@ export function getTargetMonsters(tier: number, mapPackPct = 0): number {
 export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> = {}) {
   runtime.overrealm = null;
   resetDummyDps();
+  runtime.inSimulacrum=false; runtime.simulacrumState=null;
   runtime.inAbyssDepths = false;
   runtime.savedParentMap = null;
   runtime.depthsState = null;
@@ -562,6 +565,9 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
         .sort((a, b) => a.distance - b.distance);
       runtime.leagues.overrealm = [{ x, y, kind:'entry', points, mapPackCount }];
     }
+  }
+  if (opts.deliriousPct>0 || rollMechanicCount(lb.deliriumChance,0,1)) {
+    prepareDelirium(boss,opts.deliriumRewards);
   }
   runtime.totalMapMobs = runtime.enemies.length;
 

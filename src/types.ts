@@ -476,6 +476,8 @@ export interface RogueExileMeta {
 }
 
 export interface Enemy {
+  isDelirium?: boolean;
+  deliriumMod?: string;
   rogueExile?: RogueExileMeta;
   id: number | string;
   type: string;
@@ -673,7 +675,19 @@ export interface SaveFileContainer {
   slots: (CharacterSaveSlot | null)[];
 }
 
+export interface MapItem {
+  tier: number;
+  rarity: string;
+  mods: MapMod[];
+  corrupted: boolean;
+  vaalImplicit: any;
+  deliriousPct?: number;
+  deliriumRewards?: string[];
+  [key: string]: any;
+}
+
 export interface SaveState {
+  delirium?: { maxSimulacrumWave: number };
   ascendancyId: AscendancyId | null;
   allocatedAscendancyNodes: string[];
   classId: string;
@@ -737,14 +751,7 @@ export interface SaveState {
   };
   deferredRituals: any[];
   expeditionShop: any[];
-  craftedMap: {
-    tier: number;
-    rarity: string;
-    mods: MapMod[];
-    corrupted: boolean;
-    vaalImplicit: any;
-    [key: string]: any;
-  };
+  craftedMap: MapItem;
   shopStock: any[];
   lootFilter: string;
   highlightedUniqueFx: string[];
@@ -826,7 +833,9 @@ export interface RuntimeState {
   targetEnemy: Enemy | null;
   dummyDps: Record<string, any>;
   portalPos: { x: number; y: number } | null;
-  leagues: Record<string, any[]>;
+  leagues: { breaches:any[], abysses:any[], rituals:any[], legions:any[], expeditions:any[], afterlights:any[], outlaws?:any[], overrealm?:any[], delirium?:any };
+  inSimulacrum?: boolean;
+  simulacrumState?: { wave:number, lives:number, fighting:boolean, mods:string[] };
   ritual: Record<string, any>;
   activeLeagueTab: string;
   activeSkillsTab: string;

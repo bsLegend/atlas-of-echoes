@@ -86,8 +86,8 @@ export function centerAtlasTree() {
   if (!atlasCanvas) return;
   const w = Math.max(300, atlasCanvas.width || 900);
   const h = Math.max(240, atlasCanvas.height || 520);
-  const fitZ = Math.min((w - 50) / 2450, (h - 40) / 1870);
-  atlasView.zoom = Math.max(0.32, Math.min(0.68, fitZ));
+  const fitZ = Math.min((w - 50) / 2980, (h - 40) / 1870);
+  atlasView.zoom = Math.max(0.28, Math.min(0.68, fitZ));
   atlasView.x = w / 2;
   atlasView.y = h / 2 + 765 * atlasView.zoom;
   atlasView.inited = true;

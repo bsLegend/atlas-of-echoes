@@ -1,3 +1,5 @@
+import { DELIRIUM_ORBS } from '../../data/leagues';
+import { canEnterSimulacrum } from '../../engine/leagues/delirium';
 import { ATLAS_QUESTS } from '../../data/atlasTree';
 
 import { BIOMES, LAYOUT_LABELS } from '../../data/biomes';
@@ -143,6 +145,19 @@ export function renderMapModal() {
   document.getElementById('mapModList').innerHTML = impHtml + modsHtml + corrBanner;
 
   const c = state.currencies || {};
+  const entry=document.getElementById('simulacrumEntry') as HTMLButtonElement;
+  entry.disabled=!canEnterSimulacrum();
+  entry.textContent='🌫️ Enter Simulacrum · '+(c.simulacrum_splinter||0)+'/100 Splinters · Best '+(state.delirium?.maxSimulacrumWave||0)+'/15';
+  const rewards=cm.deliriumRewards||[];
+  const badge=rewards.length ? cm.deliriousPct+'% Delirious ['+rewards.join(', ')+']' : 'Delirium Orbs · +20% each · permanent fog';
+  const craft=document.getElementById('mistCraft');
+  craft.innerHTML='<div class="text-xs mb-1"></div><div class="grid grid-cols-5 gap-1">'+
+    Object.entries(DELIRIUM_ORBS).map(([id,label])=>{
+      const cur=CURRENCIES[id], count=c[id]||0;
+      const disabled=cm.corrupted || rewards.length>=5 || count<1;
+      return '<button class="arpg-btn text-[10px] py-1" title="'+cur.name+' · '+label+' · +20% Delirious" data-action="craft-map" data-arg="'+id+'" '+(disabled?'disabled':'')+'>'+cur.icon+' '+label.split(' ')[0]+' ×'+count+'</button>';
+    }).join('')+'</div>';
+  if (craft.firstElementChild) craft.firstElementChild.textContent='🌫️ '+badge;
   const mapBtns = [
     { id:'btnExileMap', orb:'exile_map', label:'Rare Map' },
     { id:'btnMapTransmute', orb:'transmute', label:'Transmute' },
@@ -166,6 +181,12 @@ export function craftMap(orb) {
   if (!cm || cm.corrupted || (state.currencies[orb]||0) < 1) return false;
   cm.mods = Array.isArray(cm.mods) ? cm.mods : [];
   if (orb === 'exalted' && cm.mods.length >= 6) return false;
+  if (Object.hasOwn(DELIRIUM_ORBS,orb)) {
+    const rewards=cm.deliriumRewards??=[];
+    if (rewards.length>=5) return false;
+    rewards.push(DELIRIUM_ORBS[orb]);
+    cm.deliriousPct=rewards.length*20;
+  }
   state.currencies[orb]--;
   const pickUnique = (arr) => {
     const avail = MAP_MOD_POOL.filter(m => !arr.some(x => x.id === m.id));
@@ -226,8 +247,11 @@ export function launchSelectedMap() {
   cm.mods = [];
   cm.corrupted = false;
   cm.vaalImplicit = null;
+  const {deliriousPct,deliriumRewards}=cm;
+  delete cm.deliriousPct;
+  delete cm.deliriumRewards;
   saveGame();
-  generateEndgameMap(b, tier, rolledMods, { rarity, corrupted, vaalImplicit });
+  generateEndgameMap(b, tier, rolledMods, { rarity, corrupted, vaalImplicit, deliriousPct, deliriumRewards });
   updateHUD();
   closeModal();
 }

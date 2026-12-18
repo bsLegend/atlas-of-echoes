@@ -19,6 +19,7 @@ import { playPullAnimation, pullActive } from '../pullAnimation';
 
 export function getPetPortraitUrl(petId) {
   const pet = (PACTSPIRITS as Record<string, any>)[petId];
+  if (pet?.league==='delirium') return getPetFallbackDataUrl(petId);
   // Legacy portraits have opaque backgrounds that would obscure the silhouette.
   const version = pet?.rarity === 'legendary' ? '?v=2' : '';
   return `assets/pets/${petId}.${pet?.imgExt || 'webp'}${version}`;

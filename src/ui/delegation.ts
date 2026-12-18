@@ -1,3 +1,4 @@
+import { endDelirium, enterSimulacrum } from '../engine/leagues/delirium';
 import { ascend, openAscendancyPicker, initAscendancyToast } from './ascendancyModal';
 import { runtime, state } from '../state/store';
 import { castSkill } from '../engine/combat';
@@ -204,6 +205,8 @@ export function initDelegation(): void {
       case 'character-slot': handleSlotAction(arg, idx); break;
       case 'select-class': selectClass(id); break;
       case 'craft-map': craftMap(arg); break;
+      case 'end-delirium': endDelirium(); break;
+      case 'enter-simulacrum': if (enterSimulacrum()) closeModal(); break;
       case 'launch-map': launchSelectedMap(); break;
       case 'highlight-unique': toggleUniqueHighlight(id, el); break;
       case 'set-skills-tab': setSkillsTab(arg); break;

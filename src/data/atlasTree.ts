@@ -17,6 +17,7 @@ export const ATLAS_LEAGUE_META = {
   afterlight: { id:'afterlight', name:'Afterlight', icon:'🕯️', color:'#2dd4bf', chanceKey:'afterlightChance' },
   shrine:     { id:'shrine',     name:'Shrines',    icon:'⛩️', color:'#38bdf8', chanceKey:'shrineAlways', alwaysSpawn:true },
   strongbox:  { id:'strongbox',  name:'Strongboxes',icon:'📦', color:'#f59e0b', chanceKey:'strongboxAlways', alwaysSpawn:true },
+  delirium:   { id:'delirium', name:'Delirium', icon:'🌫️', color:'#94a3b8', chanceKey:'deliriumChance' },
   outlaw:     { id:'outlaw',     name:'Outlaw',     icon:'🪙', color:'#fbbf24', chanceKey:'outlawChance' }
 };
 
@@ -485,7 +486,56 @@ export const ATLAS_CLUSTERS = [
     ]
   },
 
-  // === OUTLAW (3 Spawn + 3 Spec across outer Zones — zero travel nodes inside wheels) ===
+  // Delirium uses the outer highway extensions.
+  {
+    id:'c_dl_sp1', league:'delirium', isSpawn:true, name:'Creeping Mist', zone:1,
+    cx:-1410, cy:-290, anchor:'hw_-1260_-290',
+    nodes:[
+      ...['s0','s1','s2'].map(suffix => ({ suffix, type:'minor', name:'Creeping Mist • Delirium', desc:'+8% Mirror chance and +10% reward progress.', mod:{ deliriumChance:8, deliriumProgress:0.1 } })),
+      { suffix:'not', type:'notable', name:'Creeping Mist', desc:'+6% Mirror chance, +25% reward progress and 5s more fog delay.', mod:{ deliriumChance:6, deliriumProgress:0.25, deliriumDelay:5 } }
+    ]
+  },
+  {
+    id:'c_dl_sp2', league:'delirium', isSpawn:true, name:'Lingering Fog', zone:3,
+    cx:-1410, cy:-670, anchor:'hw_-1260_-670',
+    nodes:[
+      ...['s0','s1','s2'].map(suffix => ({ suffix, type:'minor', name:'Lingering Fog • Delirium', desc:'+8% Mirror chance and 10% slower dissipation.', mod:{ deliriumChance:8, deliriumPersist:0.1 } })),
+      { suffix:'not', type:'notable', name:'Lingering Fog', desc:'+6% Mirror chance, 30% slower dissipation and 20% chance for another starting tile.', mod:{ deliriumChance:6, deliriumPersist:0.3, deliriumExtraReward:0.2 } }
+    ]
+  },
+  {
+    id:'c_dl_sp3', league:'delirium', isSpawn:true, name:'Unending Nightmare', zone:5,
+    cx:-1410, cy:-1050, anchor:'hw_-1260_-1050',
+    nodes:[
+      ...['s0','s1','s2'].map(suffix => ({ suffix, type:'minor', name:'Unending Nightmare • Delirium', desc:'+8% Mirror chance and +12% Splinters.', mod:{ deliriumChance:8, deliriumSplinterMult:0.12 } })),
+      { suffix:'not', type:'notable', name:'Unending Nightmare', desc:'Fog never dissipates. Maps cannot drop Delirium Orbs. +30% Splinters.', mod:{ deliriumEndless:true, deliriumSplinterMult:0.3 } }
+    ]
+  },
+  {
+    id:'c_dl_ek1', league:'delirium', isSpawn:false, name:'Delusions of Persecution', zone:2,
+    cx:1410, cy:-290, anchor:'hw_1260_-290',
+    nodes:[
+      ...['s0','s1','s2'].map(suffix => ({ suffix, type:'minor', name:'Delusions of Persecution • Delirium', desc:'+30% boss chance and +15% Splinters.', mod:{ deliriumBossChance:0.3, deliriumSplinterMult:0.15 } })),
+      { suffix:'not', type:'notable', name:'Delusions of Persecution', desc:'+100% boss chance, guaranteed at 40% Delirious. Bosses drop 50% more Splinters.', mod:{ deliriumBossChance:1, deliriumGuarantee:true, deliriumBossSplinters:0.5 } }
+    ]
+  },
+  {
+    id:'c_dl_ek2', league:'delirium', isSpawn:false, name:'Compulsive Hoarder', zone:4,
+    cx:1410, cy:-670, anchor:'hw_1260_-670',
+    nodes:[
+      ...['s0','s1','s2'].map(suffix => ({ suffix, type:'minor', name:'Compulsive Hoarder • Delirium', desc:'+15% Orb chance and +15% reward progress.', mod:{ deliriumOrbChance:0.15, deliriumProgress:0.15 } })),
+      { suffix:'not', type:'notable', name:'Compulsive Hoarder', desc:'35% chance for a bonus reward type per tile and +50% Orb chance.', mod:{ deliriumHoarder:0.35, deliriumOrbChance:0.5 } }
+    ]
+  },
+  {
+    id:'c_dl_ek3', league:'delirium', isSpawn:false, name:'Pathological', zone:6,
+    cx:1410, cy:-1050, anchor:'hw_1260_-1050',
+    nodes:[
+      ...['s0','s1','s2'].map(suffix => ({ suffix, type:'minor', name:'Pathological • Delirium', desc:'10% faster difficulty scaling and +15% Delirium IIQ.', mod:{ deliriumDifficulty:0.1, deliriumIiq:0.15 } })),
+      { suffix:'not', type:'notable', name:'Pathological', desc:'25% faster difficulty scaling, +35% Delirium IIQ and +20% T0/T1 odds for bosses and rewards.', mod:{ deliriumDifficulty:0.25, deliriumIiq:0.35, deliriumTierBoost:0.2 } }
+    ]
+  },
+  // Outlaw
   {
     id:'c_ol_sp1', league:'outlaw', isSpawn:true, name:'Carjack Ambush', zone:1, cx:-600, cy:95, anchor:'hw_-600_-100',
     nodes:[
@@ -610,6 +660,18 @@ export function buildAtlasTree() {
       linkNodes(midId, `hw_${x}_${y2}`);
     }
   });
+
+  // Extend the highway around the occupied outer wheels.
+  for (const sign of [-1, 1]) {
+    let previous = 'hw_' + (800 * sign) + '_-100';
+    for (const y of [-100, -290, -670, -1050, -1240]) {
+      const x = sign * 1260, id = 'hw_' + x + '_' + y;
+      addNode({ id, x, y, type:'travel', color:'#94a3b8', ...makeTravelMod(travelIdx++) });
+      linkNodes(previous, id);
+      previous = id;
+    }
+    linkNodes(previous, 'hw_' + (800 * sign) + '_-1240');
+  }
 
   // 4) League clusters (4-5 nodes each, symmetric circular wheels)
   ATLAS_CLUSTERS.forEach(cl => {

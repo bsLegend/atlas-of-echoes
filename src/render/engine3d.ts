@@ -708,18 +708,25 @@ export const Engine3D = {
     const grp = new THREE.Group();
     const model = new THREE.Group();
     grp.add(model);
-    const col = e.rogueExile ? e.rogueExile.color : e.isLegionHoard ? '#f59e0b' : e.isGoldenWraith ? '#fde047' : e.isBoss ? '#f97316' : e.isAfterlight ? (e.isAfterlightBoss ? '#f472b6' : '#2dd4bf') : e.isExpedition ? (e.isRunic ? '#38bdf8' : '#7dd3fc') : e.isLegion ? (e.legionFaction === 'karui' ? '#ef4444' : '#38bdf8') : e.isBreach ? '#c084fc' : e.isAbyss ? '#4ade80' : e.rarity === 'rare' ? '#facc15' : e.rarity === 'magic' ? '#60a5fa' : '#94a3b8';
-    const sc = (e.isBoss ? 2.15 : e.isLeagueBoss ? 1.55 : e.rarity === 'rare' ? 1.28 : 1.0) * (e.mods?.some(m=>m.id==='gargantuan') ? 1.28 : 1.0);
+    const col = e.isDelirium ? (e.deliriumBoss==='kosis'?'#6b21a8':'#cbd5e1') : e.rogueExile ? e.rogueExile.color : e.isLegionHoard ? '#f59e0b' : e.isGoldenWraith ? '#fde047' : e.isBoss ? '#f97316' : e.isAfterlight ? (e.isAfterlightBoss ? '#f472b6' : '#2dd4bf') : e.isExpedition ? (e.isRunic ? '#38bdf8' : '#7dd3fc') : e.isLegion ? (e.legionFaction === 'karui' ? '#ef4444' : '#38bdf8') : e.isBreach ? '#c084fc' : e.isAbyss ? '#4ade80' : e.rarity === 'rare' ? '#facc15' : e.rarity === 'magic' ? '#60a5fa' : '#94a3b8';
+    const sc = (e.deliriumBoss==='kosis'?2.15:e.isBoss ? 2.15 : e.isLeagueBoss ? 1.55 : e.rarity === 'rare' ? 1.28 : 1.0) * (e.mods?.some(m=>m.id==='gargantuan') ? 1.28 : 1.0);
     const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.42, metalness: 0.35, emissive: e.isGoldenWraith ? '#ca8a04' : '#000000', emissiveIntensity: e.isGoldenWraith ? 0.45 : 0 });
+    if (e.isDelirium) { mat.transparent=true; mat.opacity=e.deliriumBoss?0.92:0.68; }
     const boneMat = this._mat('mob_bone', () => new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.5 }));
     const darkMat = this._mat('mob_dark', () => new THREE.MeshStandardMaterial({ color: '#1e1b2e', roughness: 0.5, metalness: 0.5 }));
-    const eyeCol = e.isBoss ? '#fde047' : e.isGoldenWraith ? '#fef08a' : e.isAfterlight ? '#5eead4' : e.isExpedition ? '#67e8f9' : e.isLegion ? '#fbbf24' : e.isBreach ? '#f0abfc' : e.isAbyss ? '#86efac' : '#f43f5e';
+    const eyeCol = e.isDelirium?'#c084fc':e.isBoss ? '#fde047' : e.isGoldenWraith ? '#fef08a' : e.isAfterlight ? '#5eead4' : e.isExpedition ? '#67e8f9' : e.isLegion ? '#fbbf24' : e.isBreach ? '#f0abfc' : e.isAbyss ? '#86efac' : '#f43f5e';
     const eyeMat = this._mat(`mob_eye_${eyeCol}`, () => new THREE.MeshBasicMaterial({ color: eyeCol }));
 
     const legs = [], wings = [];
     let floater = null;
 
-    if (e.isBoss) {
+    if (e.deliriumBoss) {
+      const halo=new THREE.Mesh(this._geo('nightmare_halo',()=>new THREE.TorusGeometry(24,1.3,6,36)),eyeMat);
+      halo.position.set(0,51,-13);
+      halo.rotation.x=e.deliriumBoss==='kosis'?0:1.1;
+      model.add(halo);
+    }
+    if (e.isBoss || e.deliriumBoss) {
       const bId = biomeTheme(e.biomeId || runtime.biome?.id);
       const torso = new THREE.Mesh(this._lathe('boss_torso', [[9,0],[13,6],[10,16],[15,28],[10,36]], 12, 13, 10, 36), mat);
       torso.position.y = 22; torso.scale.set(1.2, 1.2, 1.2); torso.castShadow = true; model.add(torso);
@@ -1461,6 +1468,11 @@ export const Engine3D = {
       });
 
       // OUTLAW: Carjack Convoy Route, Wagon Beacon & Bounty Chests
+      const mist=runtime.leagues.delirium;
+      if (mist && (mist.state==='dormant' || mist.mode==='arena')) {
+        placeRing(mist.x,2.4,mist.y,44+Math.sin(t*3)*4,'#e2e8f0',0.95);
+        placeDisc(mist.x,2,mist.y,40,'#c084fc',0.4);
+      }
       (runtime.leagues.outlaws || []).forEach(cv => {
         if (Math.hypot((cv.curX ?? cv.x) - p.x, (cv.curY ?? cv.y) - p.y) > 1350) return;
         if (cv.pts && cv.pts.length > 1 && cv.state !== 'done') {

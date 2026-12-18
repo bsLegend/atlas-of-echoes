@@ -585,3 +585,26 @@ body:has(#modalBackdrop:not(.hidden)) #rewardNotices {
   #dropFeed { --feed-top: 300px; }
   body:has(#activeMapModsPanel:not(.hidden)) #dropFeed { --feed-top: 414px; }
 }
+
+/* Delirium */
+#deliriumHud {
+  left: 12px; bottom: var(--dock-clearance); width: min(390px, 94vw); height: 118px;
+  padding: 8px 10px; font-size: 11px; color: #e2e8f0; border: 1px solid #94a3b8;
+  background: linear-gradient(115deg, #1e1b4bf2, #040714ed); pointer-events: none;
+}
+#deliriumHud button { pointer-events: auto; }
+#mistTiles { display: flex; flex-wrap: wrap; gap: 4px; margin: 5px 0; }
+#mistTiles span { padding: 2px 6px; background: #94a3b824; border-left: 2px solid #c084fc; font-size: 10px; }
+#mistProgress { height: 3px; background: linear-gradient(90deg, #c084fc, #e2e8f0); }
+#mistHint { margin-top: 4px; color: #cbd5e1; font-size: 10px; }
+.in-mist #gameCanvas, .in-mist #glCanvas { filter: saturate(.72); }
+#mistCraft { color: #e2e8f0; }
+#modal-map #mistCraft button { min-width: 0; white-space: normal; }
+#modal-map .map-dial { height: 100px; }
+
+body:has(#deliriumHud:not(.hidden)) #rewardNotices { bottom: calc(var(--dock-clearance) + 124px); }
+#mistTiles { max-height: 44px; overflow-y: auto; pointer-events: auto; }
+#mistTiles span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 48%; }
+@media (max-width: 1400px) {
+  body:has(#deliriumHud:not(.hidden)) #combatNotices { bottom: calc(var(--dock-clearance) + 124px); }
+}

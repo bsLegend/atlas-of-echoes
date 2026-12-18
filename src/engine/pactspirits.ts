@@ -1,3 +1,4 @@
+import { DELIRIUM_BONUSES } from "../data/leagues";
 import { PACTSPIRITS, PET_TRIGGER_CHANCES } from '../data/pactspirits';
 
 import { runtime, state } from '../state/store';
@@ -24,6 +25,7 @@ export function computePetBonusesForIds(petIds: any[] = []): Record<string, any>
     legionDensity:0, legionSplinter:0, legionTierBoost:0, legionDur:0, legionHoards:0, legionSergeants:0, extraLegions:0,
     expeditionArtifacts:0, expeditionRadius:0, expeditionTierBoost:0, expeditionExplosives:0, expeditionPack:0, expeditionChests:0, expeditionCoinage:0, extraExpeditions:0, expeditionRemnants:0, expeditionRunicMarkers:0,
     afterlightDensity:0, afterlightNobleChance:0, afterlightTierBoost:0, afterlightGoldenChance:0, afterlightIiq:0, afterlightRolls:0, afterlightDur:0, extraAfterlights:0,
+    ...DELIRIUM_BONUSES,
     outlawCoinBonus:0, outlawTokenBonus:0, outlawExpModBoost:0, outlawIiq:0, outlawKeycardBoost:0, outlawSeqHighRoll:0, outlawExtraChests:0, outlawExtraEnforcers:0, extraOutlawConvoys:0
   };
   if (!state || !Array.isArray(petIds)) return b;
@@ -110,6 +112,14 @@ export function computePetBonusesForIds(petIds: any[] = []): Record<string, any>
       if (c >= 2) b.overrealmTime += 2;
       if (c >= 4) b.overrealmEmpower += 10;
       if (c >= 6) { b.overrealmIiq += 10; b.overrealmKeeperRolls += 1; }
+    } else if (pid === 'morwen_delirium') {
+      if (c >= 2) b.deliriumExtraReward += 0.35;
+      if (c >= 4) { b.deliriumBossChance += 0.50; b.deliriumSplinterMult += 0.25; }
+      if (c >= 6) { b.deliriumPersist += 0.40; b.deliriumBonusTile++; }
+    } else if (pid === 'veyra_delirium') {
+      if (c >= 2) b.deliriumProgress += 0.15;
+      if (c >= 4) b.deliriumOrbChance += 0.20;
+      if (c >= 6) { b.deliriumSplinterMult += 0.25; b.deliriumDelay += 4; }
     } else if (pid === 'kira_outlaw') {
       if (c >= 2) { b.outlawSeqHighRoll += 0.20; b.outlawIiq += 0.25; }
       if (c >= 4) { b.outlawExtraChests += 1; b.outlawKeycardBoost += 0.25; }

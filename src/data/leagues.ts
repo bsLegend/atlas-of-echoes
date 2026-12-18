@@ -286,3 +286,17 @@ export function rollSyndicateSequence(tier: 'basic' | 'warlock' | 'vanguard' | '
     unit: chosen.unit || ''
   };
 }
+
+export const DELIRIUM_REWARD_TYPES = ['Currency','Weapons','Armour','Jewellery','Unique','Gems','Maps','League Fragments'];
+export const DELIRIUM_ORBS = {
+  delirium_orb_currency:'Currency', delirium_orb_unique:'Unique', delirium_orb_gem:'Gems',
+  delirium_orb_map:'Maps & Fragments', delirium_orb_gear:'Gear'
+};
+export const DELIRIUM_MONSTER_MODS = ['Vengeful Blast', 'Cascading Storm', 'Winter Whorl'];
+export const SIMULACRUM_WAVE_MODS = ['Extra lightning', 'Critical strikes', 'Action speed', 'Ailment resistance'];
+export const DELIRIUM_BONUSES = {
+  deliriumChance:0, deliriumProgress:0, deliriumDelay:0, deliriumPersist:0, deliriumExtraReward:0,
+  deliriumEndless:false, deliriumBossChance:0, deliriumSplinterMult:0, deliriumBossSplinters:0,
+  deliriumOrbChance:0, deliriumDifficulty:0, deliriumIiq:0, deliriumTierBoost:0, deliriumGuarantee:false,
+  deliriumBonusTile:0, deliriumHoarder:0
+};

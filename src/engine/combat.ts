@@ -1,3 +1,4 @@
+import { deliriousPct, deliriumMitigation, onDeliriumEnemyKilled, reviveInSimulacrum } from './leagues/delirium';
 import { linkedMedium } from '../state/mediums';
 import { MAX_PLAYER_LEVEL } from '../data/constants';
 
@@ -1110,6 +1111,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
     if (e.expMods && e.expMods.length && preMitSum > 0) dmg = Math.max(1, dmg);
   }
 
+  dmg *= deliriumMitigation(e);
   if (isCrit && st.elementalOverload && sourceSkillId) {
     (p.eoSkills ??= {})[sourceSkillId] = p.eoTimer = 8;
   }
@@ -1576,6 +1578,7 @@ export function killEnemy(e) {
   if (Math.random() < 0.20) runtime.player.flasks.mp = Math.min(5, runtime.player.flasks.mp + 1);
 
   // League Kill Hooks (Breach / Abyss / Ritual)
+  onDeliriumEnemyKilled(e);
   if (typeof onLeagueEnemyKilled === 'function') onLeagueEnemyKilled(e);
 
   let activePets = runtime.mapBlessedPets || [];
@@ -1591,6 +1594,9 @@ export function killEnemy(e) {
   } else if (runtime.bossRealm) {
     activePets = runtime.bossRealm.blessedPets || [];
     dropMult = runtime.bossRealm.dropMult || 1;
+  } else if (e.isDelirium && runtime.leagues.delirium) {
+    activePets = runtime.leagues.delirium.blessedPets;
+    dropMult = runtime.leagues.delirium.dropMult;
   } else if (e.isBreach && e.breachId) {
     const brObj = runtime.leagues?.breaches?.find(b => b.id === e.breachId);
     activePets = brObj?.blessedPets || [];
@@ -1651,6 +1657,9 @@ export function killEnemy(e) {
   if (e.isAfterlight) { extraIiq += 15 + (lb.afterlightIiq || 0) * 100; extraIir += 55 + (lb.afterlightIir || 0) * 100 + (e.isGoldenWraith ? 140 : 0); }
   if (e.isOutlaw) { extraIiq += 25 + (lb.outlawIiq || 0) * 100; extraIir += 35 + (lb.outlawIir || 0) * 100; }
   if (st.asc.colossalCapacity && isElite(e)) extraIiq += 15;
+  const mist=deliriousPct(e);
+  extraIiq+=mist*1.2+(mist?lb.deliriumIiq*100:0);
+  extraIir+=mist*2;
   const iiqMult = 1 + ((runtime.mode==='map'?runtime.mapStats.iiq:0) + st.iiq + extraIiq) / 100;
   const iirMult = 1 + ((runtime.mode==='map'?runtime.mapStats.iir:0) + st.iir + extraIir) / 100;
   if (e.rogueExile) {
@@ -1664,8 +1673,8 @@ export function killEnemy(e) {
     : (Math.random() < 0.022 ? 1 : 0);
   const exactRolls = baseRolls * iiqMult * (1 + (pb.rollBonus || 0));
   const rolls = Math.floor(exactRolls) + (Math.random() < (exactRolls % 1) ? 1 : 0);
-  const dropSource = run ? 'overrealm' : e.isBreach ? 'breach' : e.isAbyss ? 'abyss' : e.isLegion ? 'legion' : e.isExpedition ? 'expedition' : e.isAfterlight ? 'afterlight' : e.isOutlaw ? 'outlaw' : null;
-  const tierBoost = (pb.uniqueTierBoost || 0) + (e.isBreach ? (pb.breachTierBoost || 0) : 0) + (e.isLegion ? ((lb.legionTierBoost || 0) + (pb.legionTierBoost || 0)) : 0) + (e.isExpedition ? ((lb.expeditionTierBoost || 0) + (pb.expeditionTierBoost || 0) + (e.expUniqueBoost || 0)) : 0) + (e.isAfterlight ? (0.20 + (lb.afterlightTierBoost || 0) + (e.isGoldenWraith ? 0.35 : 0)) : 0) + (e.isOutlaw ? (lb.outlawTierBoost || 0) : 0) + (e.isBoss ? 0.6 : (e.isLeagueBoss ? (lb.breachApex ? 1.2 : 0.8) : 0));
+  const dropSource = run ? 'overrealm' : e.isDelirium ? 'delirium' : e.isBreach ? 'breach' : e.isAbyss ? 'abyss' : e.isLegion ? 'legion' : e.isExpedition ? 'expedition' : e.isAfterlight ? 'afterlight' : e.isOutlaw ? 'outlaw' : null;
+  const tierBoost = (e.deliriumBoss?lb.deliriumTierBoost:0) + (pb.uniqueTierBoost || 0) + (e.isBreach ? (pb.breachTierBoost || 0) : 0) + (e.isLegion ? ((lb.legionTierBoost || 0) + (pb.legionTierBoost || 0)) : 0) + (e.isExpedition ? ((lb.expeditionTierBoost || 0) + (pb.expeditionTierBoost || 0) + (e.expUniqueBoost || 0)) : 0) + (e.isAfterlight ? (0.20 + (lb.afterlightTierBoost || 0) + (e.isGoldenWraith ? 0.35 : 0)) : 0) + (e.isOutlaw ? (lb.outlawTierBoost || 0) : 0) + (e.isBoss ? 0.6 : (e.isLeagueBoss ? (lb.breachApex ? 1.2 : 0.8) : 0));
   const bossUniqBonus = e.isBoss ? (1 + (pb.bossUniqueBoost || 0)) : 1;
   for (let i=0; i<rolls; i++) {
     dropLootAt(e.x, e.y, (e.isBoss ? 2.0 : e.isLeagueBoss ? 1.8 : e.rarity==='rare' ? 1.35 : 1) * iirMult * bossUniqBonus, { source: dropSource, rarity: e.rarity, tierBoost, petIds: activePets, dropMult: run ? overrealmDropMult(run) : dropMult, ...(afterlightMods ? { afterlightMods } : {}) });
@@ -1722,6 +1731,7 @@ export function gainXp(amt) {
 export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}) {
   combatRevision++;
   const p = runtime.player, st = getPlayerStats();
+  if (runtime.leagues?.delirium?.protection>0) return;
   if (st.shrineInvuln) {
     if ((p._invulnMsgCd || 0) <= 0) {
       spawnFloater(p.x, p.y - 30, '✨ DIVINE INVULN', '#fde047', false);
@@ -1756,7 +1766,9 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
       spawnFloater(p.x, p.y - 26, '🛡️ BLOCKED', '#fde047', false);
       return;
     }
+    const lightning = !isDot && runtime.inSimulacrum ? dmg*(runtime.leagues.delirium.extraLightning||0) : 0;
     dmg *= mitigateElements(dmgType,isDot,st);
+    if (lightning) dmg += lightning*mitigateElements('light',false,st);
     if (runtime.resoluteReduction && ['phys','fire','cold','light'].includes(dmgType)) {
       dmg *= 1 - runtime.resoluteReduction / 100;
     }
@@ -1893,7 +1905,10 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
         mapTime: now
       };
     }
-    if (runtime.inAbyssDepths && runtime.savedParentMap && runtime.depthsState) {
+    if (reviveInSimulacrum()) return;
+    if (runtime.inSimulacrum) {
+      showLootBanner('Simulacrum failed · No portals remaining','text-red-400');
+    } else if (runtime.inAbyssDepths && runtime.savedParentMap && runtime.depthsState) {
       const parentAb = runtime.savedParentMap.leagues?.abysses?.find(a => a.id === runtime.depthsState.abyssId);
       if (parentAb && parentAb.depthsPortal) {
         parentAb.depthsPortal.locked = true;
@@ -1957,7 +1972,7 @@ export function computeEnemyHitBonus(e: Record<string, any>, p: Record<string, a
   }
   if (e.shrineBuffId === 'shrine_brutal') add += 0.35;
   else if (e.shrineBuffId === 'shrine_gloom') add += 0.25;
-  return Math.min(2.0, 1 + add)*(1-(e.ailments?.sapEffect||0))*(ascendancyFlags().shaperOfWinter && e.ailments?.chillEffect > 0 ? 0.85 : 1);
+  return (1+deliriousPct(e)*0.003)*Math.min(2.0, 1 + add)*(1-(e.ailments?.sapEffect||0))*(ascendancyFlags().shaperOfWinter && e.ailments?.chillEffect > 0 ? 0.85 : 1);
 }
 
 export function fireEnemyProjectile(
@@ -2157,7 +2172,7 @@ export function executeEnemyAttack(
 
   const arch = e.archetype || (e.ranged ? 'ranged' : 'melee');
   if (arch === 'melee') {
-    const mDmgType = inferEnemyDmgType(e, 'melee');
+    const mDmgType = e.deliriumBoss==='omniphobia'?'chaos':inferEnemyDmgType(e, 'melee');
     if ((e.skillCooldown || 0) <= 0 && dist <= (e.r + 95)) {
       const cleaveR = e.rarity === 'rare' ? 86 : e.rarity === 'magic' ? 76 : 66;
       const step = Math.min(28, Math.max(0, dist * 0.35));
@@ -2177,7 +2192,7 @@ export function executeEnemyAttack(
     }
     if (hasHinder) p.hinderT = 2.5;
     if (!(e.bloodCurse>0) && e.mods?.some((m: any) => m.id === 'vampiric')) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.06);
-    if (e.mods?.some((m: any) => m.id === 'corrupting')) { p.bleedT = 3.5; p.bleedScale = 1-(e.ailments?.sapEffect||0); }
+    if (e.deliriumBoss==='omniphobia' || e.mods?.some((m: any) => m.id === 'corrupting')) { p.bleedT = 3.5; p.bleedScale = 1-(e.ailments?.sapEffect||0); }
     e.atkCd = (0.72 / turboMult) * echoCdMult * rarCdMult;
     return;
   }

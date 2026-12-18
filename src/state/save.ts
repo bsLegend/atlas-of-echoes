@@ -1,3 +1,4 @@
+import { DELIRIUM_ORBS } from '../data/leagues';
 import { normalizeAuras } from './auras';
 import { AURA_LIMIT, AURA_SUPPORTS } from '../data/auraSupports';
 import { DEFAULT_SKILL_KEYS, validSkillKeys } from '../data/skills';
@@ -112,6 +113,7 @@ export function createNewSave(classId) {
       fracturing: 0, reflecting_mist: 0, volatile_vaal: 0, hinekora: 0, mirror: 0,
       uncut_gem: 1, jeweller_lesser: 0, jeweller_greater: 0, jeweller_perfect: 0,
       breach_splinter: 0, abyss_eye: 0, abyss_bone: 0, ancient_bone: 0, abyss_omen: 0, legion_splinter: 0, expedition_artifact: 0, expedition_coin: 0, coc_gem: 0,
+      simulacrum_splinter: 0, delirium_orb_currency: 0, delirium_orb_unique: 0, delirium_orb_gem: 0, delirium_orb_map: 0, delirium_orb_gear: 0,
       tower_coin: 0, tower_token: 0, vault_keycard: 0, base_mod: 0, exp_mod_warlock: 0, exp_mod_vanguard: 0, exp_mod_sniper: 0, exp_mod_tank: 0
     },
     equipped: {
@@ -155,6 +157,7 @@ export function createNewSave(classId) {
     gacha: createGachaState(),
     deferredRituals: [],
     expeditionShop: [],
+    delirium: { maxSimulacrumWave: 0 },
     craftedMap: { tier: 1, rarity: 'normal', mods: [], corrupted: false, vaalImplicit: null },
     shopStock: [],
     lootFilter: 'all',
@@ -399,6 +402,7 @@ export function migrateSave(p) {
     fracturing: 0, reflecting_mist: 0, volatile_vaal: 0, hinekora: 0, mirror: 0,
     uncut_gem: 1, jeweller_lesser: 1, jeweller_greater: 0, jeweller_perfect: 0,
     breach_splinter: 0, abyss_eye: 0, abyss_bone: 0, ancient_bone: 0, abyss_omen: 0, legion_splinter: 0, expedition_artifact: 0, expedition_coin: 0, coc_gem: 0,
+    simulacrum_splinter: 0, delirium_orb_currency: 0, delirium_orb_unique: 0, delirium_orb_gem: 0, delirium_orb_map: 0, delirium_orb_gear: 0,
     tower_coin: 0, tower_token: 0, vault_keycard: 0, base_mod: 0, exp_mod_warlock: 0, exp_mod_vanguard: 0, exp_mod_sniper: 0, exp_mod_tank: 0
   };
   p.currencies = { ...curDef, ...(p.currencies || {}) };
@@ -514,10 +518,14 @@ export function migrateSave(p) {
   if (!Number.isInteger(p.gacha.epicPity) || p.gacha.epicPity < 0 || p.gacha.epicPity >= EPIC_PITY_LIMIT) {
     p.gacha.epicPity = 0;
   }
+  p.delirium = { maxSimulacrumWave: Math.min(15, Math.max(0, p.delirium?.maxSimulacrumWave | 0)) };
   if (!p.craftedMap || typeof p.craftedMap !== 'object') {
     p.craftedMap = { tier: 1, rarity: 'normal', mods: [], corrupted: false, vaalImplicit: null };
   } else {
     delete p.craftedMap.biomeId;
+    const rewards=p.craftedMap.deliriumRewards;
+    p.craftedMap.deliriumRewards=Array.isArray(rewards) ? rewards.filter(r=>Object.values(DELIRIUM_ORBS).includes(r)).slice(0,5) : [];
+    p.craftedMap.deliriousPct=p.craftedMap.deliriumRewards.length*20;
     p.craftedMap.mods = Array.isArray(p.craftedMap.mods) ? p.craftedMap.mods : [];
     p.craftedMap.corrupted = !!p.craftedMap.corrupted;
     p.craftedMap.vaalImplicit = p.craftedMap.vaalImplicit || null;

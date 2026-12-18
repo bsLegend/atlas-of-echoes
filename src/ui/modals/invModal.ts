@@ -67,7 +67,10 @@ export function renderInvModal() {
       ${stat('Armor', st.armor, 'text-slate-100')}
       ${stat('Evasion', st.eva, 'text-emerald-300')}
       ${stat('All Res', st.res, 'text-emerald-300', '%')}
-      ${stat('Crit', st.crit, 'text-yellow-300', '%')}
+    </dl>
+    <dl class="grid grid-cols-2 gap-x-5 px-2 py-2">
+      ${stat('Crit Chance', st.crit, 'text-yellow-300', '%')}
+      ${stat('Crit Multi', st.critMulti, 'text-yellow-200', '%')}
     </dl>
     <dl class="grid grid-cols-2 gap-x-5 gap-y-1 px-2 py-2">
       ${stat('IIQ', st.iiq, 'text-amber-200', '%')}

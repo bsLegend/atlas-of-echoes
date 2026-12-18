@@ -40,7 +40,7 @@ import { AILMENT_BASE, computeSkillCastParams, computeSkillDamageBreakdown, getE
 
 import { runtime, state } from '../state/store';
 
-import { recomputeDummyDps, resetDummyDps, updateBarsHUD, updateDropFeed, updateHUD, updateTargetBar, useFlask } from '../ui/hud';
+import { recomputeDummyDps, resetDummyDps, updateBarsHUD, updateDropFeed, updateHUD, useFlask } from '../ui/hud';
 
 import { hideStrongboxTooltipIfActive, showStrongboxTooltip } from '../ui/tooltip';
 
@@ -546,10 +546,6 @@ export function update(dt) {
       }
     }
   }
-
-  // Hover detection for Top-Center Target Bar
-  const hovered = findEnemiesNear(runtime.mouse.wx, runtime.mouse.wy, 42, 4).find(e => e.rogueExile || e.isBoss || e.rarity==='rare' || e.rarity==='magic');
-  if (hovered) runtime.targetEnemy = hovered;
 
   tickAscendancy(dt,st);
   const prideRad = 220 * (runtime.prideAoeMult || (1 + (st.aoe || 0) / 100));
@@ -1294,7 +1290,6 @@ export function update(dt) {
     runtime.cam.shake = Math.max(0, runtime.cam.shake - dt*28);
   }
   updateBarsHUD();
-  updateTargetBar();
   updateDropFeed(dt);
 }
 

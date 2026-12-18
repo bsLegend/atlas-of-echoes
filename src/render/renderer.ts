@@ -31,7 +31,8 @@ import { getPlayerStats } from '../state/stats';
 
 import { runtime, state } from '../state/store';
 
-import { updateDummyDpsPopup } from '../ui/hud';
+import { updateDummyDpsPopup, updateTargetBar } from '../ui/hud';
+import type { Enemy } from '../types';
 
 
 
@@ -111,6 +112,21 @@ function drawAilments(e, x:number, y:number) {
 
 export function render() {
   const cw = canvas.width, ch = canvas.height, t = runtime.animTime;
+  // Compare visible enemy centers in pixels using this frame's camera.
+  runtime.targetEnemy = null;
+  let nearestSq = Infinity;
+  function considerTarget(e: Enemy, height = 0) {
+    if (e.dead || e.hp <= 0) return;
+    const { x, y } = worldToScreen(e.x, e.y, height);
+    if (x < 0 || x >= cw || y < 0 || y >= ch) return;
+    const dx = x - runtime.mouse.x, dy = y - runtime.mouse.y;
+    const distanceSq = dx * dx + dy * dy;
+    if (distanceSq < nearestSq) {
+      nearestSq = distanceSq;
+      runtime.targetEnemy = e;
+    }
+  }
+
   if (typeof Engine3D !== 'undefined' && Engine3D.active) {
     Engine3D.syncAndRender(t);
     ctx.clearRect(0, 0, cw, ch);
@@ -274,6 +290,7 @@ export function render() {
       if (e.dead) return;
       const edx = e.x - runtime.player.x, edy = e.y - runtime.player.y;
       if (edx * edx + edy * edy > overlayCullSq) return;
+      considerTarget(e, e.r);
       if (e.overrealmRole === 'carrier' || e.overrealmRole === 'hunter' || e.overrealmRole === 'keeper') {
         const s = worldToScreen(e.x, e.y, 74);
         drawWorldLabel(s.x, s.y, `◆ ${e.name}`, e.overrealmRole === 'carrier' ? '#60a5fa' : '#f472b6');
@@ -365,6 +382,7 @@ export function render() {
       ctx.fillStyle = fl.color; ctx.fillText(fl.text, s.x, s.y);
     });
     if (runtime.tabMap) renderTabOverlay(); else renderMinimap();
+    updateTargetBar();
     updateDummyDpsPopup();
     return;
   }
@@ -1055,6 +1073,7 @@ export function render() {
   for (let i=0; i<runtime.enemies.length; i++) {
     const e = runtime.enemies[i];
     if (e.x < runtime.cam.x-130 || e.x > runtime.cam.x+vw+130 || e.y < runtime.cam.y-130 || e.y > runtime.cam.y+vh+130) continue;
+    considerTarget(e);
 
     // Contact shadow
     ctx.fillStyle = 'rgba(0,0,0,0.48)';
@@ -1389,6 +1408,7 @@ export function render() {
 
   ctx.restore();
   if (runtime.tabMap) renderTabOverlay(); else renderMinimap();
+  updateTargetBar();
   updateDummyDpsPopup();
 }
 

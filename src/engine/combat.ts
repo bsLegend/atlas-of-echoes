@@ -1292,9 +1292,6 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
     return;
   }
 
-  // Update Target Bar on Hit
-  if (e.rogueExile || e.rarity === 'rare' || e.rarity === 'magic' || e.isBoss) runtime.targetEnemy = e;
-
   // Brutal Shrine or Ruthless Blow knockback & stun on direct hits
   if (!isTriggered && !e.isDummy && !e.inStasis && ((st.shrineKnockback || 0) > 0 && !e.isBoss && !e.isLeagueBoss || hitOpts.isRuthless)) {
     const kDist = Math.hypot(e.x - p.x, e.y - p.y) || 1;

@@ -1,20 +1,21 @@
 import { CLASSES } from '../../data/classes';
+import { createCharacterInSlot, getSaveContainer } from '../../state/save';
+import type { BaseClassId } from '../../types';
+import { openModal } from './modalManager';
 
-import { enterHideout } from '../../engine/mapGen';
+let pendingCreateSlotIndex = 0;
 
-import { createNewSave, saveGame } from '../../state/save';
+export function startCharacterCreation(index: number) {
+  pendingCreateSlotIndex = index;
+  openModal('class');
+}
 
-import { runtime, setState } from '../../state/store';
-
-import { updateHUD } from '../hud';
-
-import { closeModal } from './modalManager';
-
-import { rollShopStock } from './vendorModal';
-
-
+export function needsFirstCharacter() {
+  return !getSaveContainer().slots.some(Boolean);
+}
 
 export function renderClassModal() {
+  document.querySelector('#modal-class [data-action="close-modal"]').classList.toggle('hidden', needsFirstCharacter());
   document.getElementById('classCards').innerHTML = Object.values(CLASSES).map(c => `
     <div class="bg-black/55 border border-amber-500/35 rounded-xl p-3.5 flex flex-col justify-between hover:border-amber-300 transition">
       <div>
@@ -31,7 +32,6 @@ export function renderClassModal() {
   `).join('');
 }
 
-export function selectClass(cid) {
-  runtime.autoCast = {};
-  setState(createNewSave(cid)); rollShopStock(false); enterHideout(); updateHUD(); saveGame(); closeModal();
+export function selectClass(cid: string) {
+  createCharacterInSlot(pendingCreateSlotIndex, cid as BaseClassId);
 }

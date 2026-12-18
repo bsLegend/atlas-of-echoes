@@ -1,5 +1,6 @@
 import { reconcileAscendancy } from '../engine/ascendancy';
-import type { AtlasLoadout, PactspiritLoadout } from '../types';
+import { emit } from '../events';
+import { MAX_SAVE_SLOTS, type BaseClassId, type CharacterSaveSlot, type SaveFileContainer, type SaveState, type AtlasLoadout, type PactspiritLoadout } from '../types';
 
 import { ATLAS_MAX_POINTS, ATLAS_NODE_MAP, ATLAS_QUESTS } from '../data/atlasTree';
 
@@ -31,7 +32,7 @@ import { setMinimapZoom } from '../render/minimap';
 
 import { makeItem, normalizeItem } from './items';
 
-import { createDefaultLeagueStats, runtime, state } from './store';
+import { createDefaultLeagueStats, resetCharacterRuntime, runtime, setState, state } from './store';
 
 import { createDefaultTracker, sanitizeTracker } from './tracker';
 
@@ -103,16 +104,16 @@ export function createNewSave(classId) {
     allocatedMasteries: {},
     maxTierUnlocked: 1,
     currencies: {
-      gold: 350, transmute: 4, alchemy: 2, scouring: 2, chaos: 2, exalted: 0, divine: 0, vaal: 0,
+      gold: 350, transmute: 0, alchemy: 0, scouring: 0, chaos: 0, exalted: 0, divine: 0, vaal: 0,
       fracturing: 0, reflecting_mist: 0, volatile_vaal: 0, hinekora: 0, mirror: 0,
-      uncut_gem: 1, jeweller_lesser: 1, jeweller_greater: 0, jeweller_perfect: 0,
+      uncut_gem: 1, jeweller_lesser: 0, jeweller_greater: 0, jeweller_perfect: 0,
       breach_splinter: 0, abyss_eye: 0, abyss_bone: 0, ancient_bone: 0, abyss_omen: 0, legion_splinter: 0, expedition_artifact: 0, expedition_coin: 0, coc_gem: 0,
       tower_coin: 0, tower_token: 0, vault_keycard: 0, base_mod: 0, exp_mod_warlock: 0, exp_mod_vanguard: 0, exp_mod_sniper: 0, exp_mod_tank: 0
     },
     equipped: {
-      weapon: makeItem('weapon', 'magic', 1), offhand: null,
-      helm: makeItem('helm', 'normal', 1), chest: makeItem('chest', 'magic', 1),
-      gloves: null, boots: makeItem('boots', 'normal', 1), belt: null,
+      weapon: makeItem('weapon', 'magic', 1, 0, { classId: cls.id }), offhand: null,
+      helm: makeItem('helm', 'normal', 1, 0, { classId: cls.id }), chest: makeItem('chest', 'magic', 1, 0, { classId: cls.id }),
+      gloves: null, boots: makeItem('boots', 'normal', 1, 0, { classId: cls.id }), belt: null,
       ring1: null, ring2: null, amulet: null
     },
     inventory: [],
@@ -587,24 +588,150 @@ export function applyPrefs(prefs) {
   }
 }
 
-export function saveGame() {
-  try {
-    if (state) {
-      const cleanAuto = {};
-      Object.entries(runtime.autoCast || {}).forEach(([k, v]) => { if (v) cleanAuto[k] = true; });
-      state.autoCast = cleanAuto;
-    }
-    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
-  } catch(e) {}
+function emptyContainer(): SaveFileContainer {
+  return { version: 6, activeSlotIndex: 0, slots: Array(MAX_SAVE_SLOTS).fill(null) };
 }
 
-export function loadGame() {
+let container = emptyContainer();
+let readFailed = false;
+let lastStored: string | null = null;
+
+export function getSaveContainer(): SaveFileContainer {
+  return container;
+}
+
+function makeSlot(slotIndex: number, data: SaveState): CharacterSaveSlot {
+  const now = Date.now();
+  return { meta: { slotIndex, createdAt: now, lastPlayedAt: now }, data };
+}
+
+// Publish slot changes only after storage accepts the entire file.
+function persist(next: SaveFileContainer): boolean {
+  if (readFailed) {
+    emit('save-message', 'Cannot overwrite an unreadable save. Check browser storage and reload.');
+    return false;
+  }
+  try {
+    if (localStorage.getItem(SAVE_KEY) !== lastStored) {
+      emit('save-message', 'Saves changed in another tab. Reload before continuing.');
+      return false;
+    }
+    const raw = JSON.stringify(next);
+    localStorage.setItem(SAVE_KEY, raw);
+    lastStored = raw;
+    container = next;
+    return true;
+  } catch {
+    emit('save-message', 'Save failed. Check available browser storage.');
+    return false;
+  }
+}
+
+export function loadSaveContainer(): SaveFileContainer {
+  container = emptyContainer();
+  readFailed = false;
   try {
     const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return null;
-    const p = JSON.parse(raw);
-    migrateClass(p);
-    if (!p || !p.classId || !CLASSES[p.classId] || !p.hotbar || !p.cocTriggers) return null;
-    return migrateSave(p);
-  } catch(e) { return null; }
+    lastStored = raw;
+    if (!raw) return container;
+    const parsed = JSON.parse(raw);
+    const legacy = !Array.isArray(parsed.slots);
+    const slots = legacy ? [makeSlot(0, parsed)] : parsed.slots;
+    if (slots.slice(MAX_SAVE_SLOTS).some(Boolean)) throw Error('Too many characters');
+    const next = emptyContainer();
+    slots.slice(0, MAX_SAVE_SLOTS).forEach((slot, i) => {
+      if (!slot) return;
+      const data = slot.data;
+      migrateClass(data);
+      if (!Object.hasOwn(CLASSES, data.classId) || !data.hotbar || !data.cocTriggers) {
+        throw Error('Invalid character');
+      }
+      const entry = makeSlot(i, migrateSave(data));
+      entry.meta = { ...entry.meta, ...slot.meta, slotIndex: i };
+      next.slots[i] = entry;
+    });
+    const active = parsed.activeSlotIndex;
+    next.activeSlotIndex = !legacy && Number.isInteger(active) && next.slots[active]
+      ? active : Math.max(0, next.slots.findIndex(Boolean));
+    container = next;
+    if (legacy || slots.length !== MAX_SAVE_SLOTS || active !== next.activeSlotIndex) persist(next);
+  } catch {
+    readFailed = true;
+    emit('save-message', 'Could not read character saves. Existing data was preserved.');
+  }
+  return container;
+}
+
+export function loadGame(): SaveState | null {
+  const file = loadSaveContainer();
+  return file.slots[file.activeSlotIndex]?.data ?? null;
+}
+
+function snapshot(): SaveFileContainer {
+  const { activeSlotIndex: index, slots } = container;
+  const slot = slots[index];
+  if (!slot || !state) return container;
+  state.autoCast = {};
+  for (const [key, enabled] of Object.entries(runtime.autoCast)) {
+    if (enabled) state.autoCast[key] = true;
+  }
+  const next = slots.slice();
+  next[index] = { meta: { ...slot.meta, lastPlayedAt: Date.now() }, data: state };
+  return { ...container, slots: next };
+}
+
+export function saveCurrentSlot(): void {
+  if (container.slots[container.activeSlotIndex]) persist(snapshot());
+}
+
+export const saveGame = saveCurrentSlot;
+
+function activate(next: SaveFileContainer, index: number): boolean {
+  const slots = next.slots.slice();
+  const slot = slots[index];
+  if (slot) slots[index] = { ...slot, meta: { ...slot.meta, lastPlayedAt: Date.now() } };
+  if (!persist({ ...next, slots, activeSlotIndex: index })) return false;
+  resetCharacterRuntime();
+  setState(slot?.data ?? createNewSave('berserker'));
+  runtime.autoCast = { ...state.autoCast };
+  emit('character-loaded');
+  return true;
+}
+
+export function switchToSlot(index: number): boolean {
+  if (!Number.isInteger(index) || !container.slots[index]) return false;
+  return activate(snapshot(), index);
+}
+
+export function createCharacterInSlot(index: number, classId: BaseClassId): void {
+  if (!Number.isInteger(index) || container.slots[index] !== null || !Object.hasOwn(CLASSES, classId)) return;
+  const next = snapshot();
+  const slots = next.slots.slice();
+  slots[index] = makeSlot(index, createNewSave(classId));
+  activate({ ...next, slots }, index);
+}
+
+export function copySlot(sourceIndex: number, targetIndex?: number): boolean {
+  const index = targetIndex ?? container.slots.indexOf(null);
+  if (index === -1) {
+    emit('save-message', 'No empty save slot available to copy into.');
+    return false;
+  }
+  if (!Number.isInteger(index) || container.slots[index] !== null || !Number.isInteger(sourceIndex)) return false;
+  const next = snapshot();
+  const source = next.slots[sourceIndex];
+  if (!source) return false;
+  const slots = next.slots.slice();
+  slots[index] = makeSlot(index, structuredClone(source.data));
+  return persist({ ...next, slots });
+}
+
+export function deleteSlot(index: number): boolean {
+  if (!Number.isInteger(index) || !container.slots[index]) return false;
+  const active = index === container.activeSlotIndex;
+  const next = active ? container : snapshot();
+  const slots = next.slots.slice();
+  slots[index] = null;
+  if (!active) return persist({ ...next, slots });
+  return activate({ ...next, slots }, Math.max(0, slots.findIndex(Boolean)));
 }

@@ -1,0 +1,64 @@
+import { ASCENDANCIES } from '../../data/ascendancies';
+import { CLASSES } from '../../data/classes';
+import { copySlot, deleteSlot, getSaveContainer, switchToSlot } from '../../state/save';
+import { showLootBanner } from '../hud';
+import { startCharacterCreation } from './classModal';
+
+function lastPlayed(time: number) {
+  const minutes = Math.floor((Date.now() - time) / 60000);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes}m ago`;
+  if (minutes < 1440) return `${Math.floor(minutes / 60)}h ago`;
+  return `${Math.floor(minutes / 1440)}d ago`;
+}
+
+export function renderCharSelectModal() {
+  const { slots, activeSlotIndex } = getSaveContainer();
+  const full = !slots.includes(null);
+  document.getElementById('characterSlots').innerHTML = slots.map((slot, i) => {
+    const action = (arg: string) => `data-action="character-slot" data-arg="${arg}" data-idx="${i}"`;
+    const number = `<span class="slot-number">Slot ${i + 1}</span>`;
+    if (!slot) return `<button class="save-slot empty" ${action('create')}>${number}
+      <span><strong>＋ Empty Save Slot</strong><small>Click to create a new character</small></span>
+    </button>`;
+    const { data, meta } = slot;
+    const cls = CLASSES[data.classId];
+    const asc = ASCENDANCIES[data.ascendancyId];
+    const active = i === activeSlotIndex;
+    const amount = (key: string) => Number(data.currencies[key] || 0).toLocaleString();
+    return `<section class="save-slot ${active ? 'current' : ''}">${number}
+      <div>
+        <strong>${cls.icon} ${cls.name}${asc ? ' — ' + asc.name : ''}</strong>
+        <small>Lv. ${data.level} · T${Number(data.maxTierUnlocked) || 1} · ${Object.keys(data.petsOwned).length} Pactspirits · ${lastPlayed(meta.lastPlayedAt)}</small>
+        <small>${amount('gold')} Gold · ${amount('chaos')} Chaos · ${amount('divine')} Divine</small>
+      </div>
+      <div class="slot-actions">
+        ${active ? '<span>Active</span>' : `<button ${action('play')}>Play</button>`}
+        <button ${action('copy')} ${full ? 'disabled' : ''}>Copy</button>
+        <button ${action('delete')}>Delete</button>
+      </div>
+    </section>`;
+  }).join('');
+}
+
+export function handleSlotAction(action: string, index: number) {
+  const { slots, activeSlotIndex } = getSaveContainer();
+  const slot = slots[index];
+  if (!slot) {
+    if (action === 'create' && slot === null) startCharacterCreation(index);
+    return;
+  }
+  if (action === 'play' && index !== activeSlotIndex) switchToSlot(index);
+  if (action === 'copy') {
+    const target = slots.indexOf(null);
+    if (copySlot(index)) {
+      renderCharSelectModal();
+      showLootBanner(`Character copied to Slot ${target + 1}.`, 'text-emerald-300');
+    }
+  }
+  if (action === 'delete') {
+    const { level, classId } = slot.data;
+    if (!confirm(`Delete Lv. ${level} ${CLASSES[classId].name} in Slot ${index + 1}? This cannot be undone.`)) return;
+    if (deleteSlot(index) && index !== activeSlotIndex) renderCharSelectModal();
+  }
+}

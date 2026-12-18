@@ -586,6 +586,26 @@ export interface AscendancyDef {
   nodes: AscendancyNodeDef[];
 }
 
+export const MAX_SAVE_SLOTS = 5;
+
+export interface CharacterSlotMeta {
+  slotIndex: number;
+  createdAt: number;
+  lastPlayedAt: number;
+  characterName?: string;
+}
+
+export interface CharacterSaveSlot {
+  meta: CharacterSlotMeta;
+  data: SaveState;
+}
+
+export interface SaveFileContainer {
+  version: number;
+  activeSlotIndex: number;
+  slots: (CharacterSaveSlot | null)[];
+}
+
 export interface SaveState {
   ascendancyId: AscendancyId | null;
   allocatedAscendancyNodes: string[];

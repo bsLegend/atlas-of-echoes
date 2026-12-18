@@ -44,17 +44,21 @@ export function chooseAscendancy(id: AscendancyId) {
   return true;
 }
 
-export function changeAscendancyNode(id: string, refund = false) {
-  const node = currentAscendancy()?.nodes.find(n => n.id === id);
+// Each branch is a single ordered path. Return only the nodes that would change.
+export function ascendancyPath(id: string, refund = false): string[] {
+  const def = currentAscendancy();
+  const target = def?.nodes.find(n => n.id === id);
   const ids = state.allocatedAscendancyNodes;
-  if (!node?.tier) return false;
-  if (refund) {
-    if (!ids.includes(id) || node.connections.slice(1).some(next => ids.includes(next))) return false;
-    state.allocatedAscendancyNodes = ids.filter(x => x !== id);
-  } else {
-    if (availablePoints() <= 0 || ids.includes(id) || !ids.includes(node.connections[0])) return false;
-    state.allocatedAscendancyNodes = [...ids, id];
-  }
+  if (!target?.tier || ids.includes(id) !== refund) return [];
+  return def.nodes.filter(n => n.branch === target.branch && ids.includes(n.id) === refund &&
+    (refund ? n.tier >= target.tier : n.tier <= target.tier)).map(n => n.id);
+}
+
+export function changeAscendancyNode(id: string, refund = false) {
+  const path = ascendancyPath(id, refund);
+  if (!path.length || (!refund && path.length > availablePoints())) return false;
+  const ids = state.allocatedAscendancyNodes;
+  state.allocatedAscendancyNodes = refund ? ids.filter(x => !path.includes(x)) : [...ids, ...path];
   return true;
 }
 

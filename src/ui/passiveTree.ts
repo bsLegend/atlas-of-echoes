@@ -1,5 +1,6 @@
 import { PASSIVE_NODES } from '../data/passiveTree';
-import { availablePoints, currentAscendancy, getTotalAscendancyPoints, optionsFor } from '../engine/ascendancy';
+import { drawPointBadge, refundColor } from './treePreview';
+import { ascendancyPath, availablePoints, currentAscendancy, getTotalAscendancyPoints, optionsFor } from '../engine/ascendancy';
 import { runtime, state } from '../state/store';
 import { crests } from './ascendancyModal';
 
@@ -67,20 +68,36 @@ export function drawAnnex(c: CanvasRenderingContext2D, hover: any, search: strin
   if (!def && unlocked) button(choose,0);
   if (def && runtime.mode === 'hideout') button(respec,224);
   const ids = state.allocatedAscendancyNodes;
+  const refund = hover && ids.includes(hover.id);
+  const path = new Set(hover?.ascendancyId ? ascendancyPath(hover.id, refund) : []);
+  const available = availablePoints();
+  const affordable = path.size <= available;
+  const pathColor = refund ? refundColor : affordable ? '#22d3ee' : '#fb7185';
   for (const n of def?.nodes ?? []) {
     if (!n.tier) continue;
     const parent = def.nodes.find(p => p.id === n.connections[0]);
-    c.strokeStyle = ids.includes(n.id) ? gold : color+'60'; c.lineWidth = 4;
+    c.save();
+    c.strokeStyle = ids.includes(n.id) ? gold : color+'60';
+    c.lineWidth = 4;
+    if (path.has(n.id)) {
+      c.lineWidth = 5;
+      c.strokeStyle = refund ? '#fb7185' : pathColor;
+      c.shadowColor = c.strokeStyle;
+      c.shadowBlur = 7;
+      if (!refund && !affordable) c.setLineDash([8,6]);
+    }
     c.beginPath(); c.moveTo(parent.x,parent.y); c.lineTo(n.x,n.y); c.stroke();
+    c.restore();
   }
   for (const n of def?.nodes ?? []) {
-    const owned = ids.includes(n.id), next = ids.includes(n.connections[0]) && availablePoints() > 0;
+    const owned = ids.includes(n.id), next = ids.includes(n.connections[0]) && available > 0;
+    const inPath = path.has(n.id);
     const lit = hover === n || (search && (n.name+' '+n.description).toLowerCase().includes(search));
     const r = radius(n.type);
     c.save(); c.translate(n.x,n.y);
-    const edge = lit ? '#ffffff' : owned ? gold : next ? color : '#777d90';
-    if (owned || lit) { c.shadowBlur = 16; c.shadowColor = color; }
-    c.fillStyle = owned ? color : '#101321';
+    const edge = inPath ? pathColor : lit ? '#ffffff' : owned ? gold : next ? color : '#777d90';
+    if (inPath || owned || lit) { c.shadowBlur = 16; c.shadowColor = inPath ? pathColor : color; }
+    c.fillStyle = inPath ? (refund ? '#be123c' : affordable ? '#164e63' : '#4c0519') : owned ? color : '#101321';
     if (n.tier) {
       ring(r,edge,3); c.fill(); ring(r-4,edge);
       if (n.type === 'major') ring(r+4,edge);
@@ -89,7 +106,7 @@ export function drawAnnex(c: CanvasRenderingContext2D, hover: any, search: strin
       c.fillRect(-20,-20,40,40); c.strokeRect(-20,-20,40,40); c.restore();
     }
     c.shadowBlur = 0;
-    label(!n.tier ? crests[def.id] : n.type === 'small' ? '✦' : n.tier === 2 ? 'Ⅰ' : 'Ⅱ',1,n.type === 'small'?12:21,owned?'#100e18':edge);
+    label(!n.tier ? crests[def.id] : n.type === 'small' ? '✦' : n.tier === 2 ? 'Ⅰ' : 'Ⅱ',1,n.type === 'small'?12:21,owned && !inPath ? '#100e18' : edge);
     if (n.type === 'major') {
       c.textAlign = n.x > 0 ? 'left' : 'right';
       c.font = 'bold 14px Georgia, serif';
@@ -104,5 +121,6 @@ export function drawAnnex(c: CanvasRenderingContext2D, hover: any, search: strin
     }
     c.restore();
   }
+  if (path.size) drawPointBadge(c, hover, radius(hover.type), path.size, available, refund);
   c.restore();
 }

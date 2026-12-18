@@ -1,6 +1,8 @@
 import { annexX, drawAnnex, findAnnexNode } from '../passiveTree';
 import { openAscendancyPicker } from '../ascendancyModal';
-import { availablePoints, changeAscendancyNode, getTotalAscendancyPoints, resetAscendancy } from '../../engine/ascendancy';
+import { passiveRefund } from '../../engine/treeRefund';
+import { drawPointBadge, drawRefundEdges, refundColor, refundHint } from '../treePreview';
+import { ascendancyPath, availablePoints, changeAscendancyNode, getTotalAscendancyPoints, resetAscendancy } from '../../engine/ascendancy';
 import { CLASSES } from '../../data/classes';
 
 import { MASTERY_POOLS, PASSIVE_NODES, PASSIVE_RINGS, PASSIVE_WHEELS, PASSIVE_WHEEL_EDGES, getAllocatedMasteryEffectIds, getMasteryEffect } from '../../data/passiveTree';
@@ -84,7 +86,15 @@ function clickAnnex(node, refund = false) {
     if (!confirm('Spend 5 Chaos Orbs to clear your Ascendancy and choose again?')) return;
     if (!resetAscendancy()) return showLootBanner('Requires 5 Chaos Orbs in the Hideout.', 'text-amber-300');
     treeView.hoverNode = null;
-  } else if (!changeAscendancyNode(node.id, refund)) return;
+  } else {
+    const cost = ascendancyPath(node.id, refund).length;
+    if (!refund && cost > availablePoints()) {
+      showLootBanner(`Need ${cost} Ascendancy Point${cost === 1 ? '' : 's'} for this path. You have ${availablePoints()}.`, 'text-rose-300');
+      return;
+    }
+    if (!changeAscendancyNode(node.id, refund)) return;
+    audio?.playDrop?.(refund ? 1 : node.type === 'major' ? 4 : 2);
+  }
   updateHUD();
   saveGame();
   updateTreeHoverBox(treeView.hoverNode);
@@ -353,46 +363,22 @@ export function allocatePassivePath(targetId: number): boolean {
   return true;
 }
 
-export function canRefundPassiveNode(nodeId) {
-  if (!state || !Array.isArray(state.allocatedNodes)) return false;
-  const n = PASSIVE_NODES[nodeId];
-  if (!n || n.type === 'start' || !state.allocatedNodes.includes(nodeId)) return false;
-  if (n.type === 'mastery') return true;
-  const remaining = new Set(state.allocatedNodes.filter(id => id !== nodeId));
-  for (const remId of remaining) {
-    const rn = PASSIVE_NODES[remId];
-    if (rn && rn.type === 'mastery') {
-      if (!Array.isArray(rn.clusterNotables) || !rn.clusterNotables.some(cid => remaining.has(cid))) {
-        return false;
-      }
-    }
-  }
-  const remainingRegular = new Set([...remaining].filter(id => PASSIVE_NODES[id]?.type !== 'mastery'));
-  if (remainingRegular.size === 0) return true;
-  const roots = [CLASSES[state.classId]?.startNode].filter(id => Number.isInteger(id) && remainingRegular.has(id));
-  if (!roots.length) return false;
-  const visited = new Set(roots);
-  const queue = [...roots];
-  while (queue.length) {
-    const cur = queue.shift();
-    const curNode = PASSIVE_NODES[cur];
-    if (!curNode || !Array.isArray(curNode.links)) continue;
-    for (const lid of curNode.links) {
-      if (remainingRegular.has(lid) && !visited.has(lid)) {
-        visited.add(lid);
-        queue.push(lid);
-      }
-    }
-  }
-  return visited.size === remainingRegular.size;
+function passiveRefundNodes(nodeId: number, allocated = new Set(state.allocatedNodes.map(Number))) {
+  return passiveRefund(allocated, CLASSES[state.classId].startNode, nodeId);
 }
 
-export function refundPassiveNode(nodeId) {
-  const n = PASSIVE_NODES[nodeId];
-  if (n && n.type === 'mastery') return refundMasteryNode(nodeId);
-  if (!canRefundPassiveNode(nodeId)) return false;
-  state.allocatedNodes = state.allocatedNodes.filter(id => id !== nodeId);
-  state.unspentPts++;
+export function canRefundPassiveNode(nodeId: number) {
+  return !!state && passiveRefundNodes(nodeId).size > 0;
+}
+
+export function refundPassiveNode(nodeId: number) {
+  if (!state) return false;
+  if (PASSIVE_NODES[nodeId]?.type === 'mastery') return refundMasteryNode(nodeId);
+  const refund = passiveRefundNodes(nodeId);
+  if (!refund.size) return false;
+  state.allocatedNodes = state.allocatedNodes.filter(id => !refund.has(Number(id)));
+  for (const id of refund) delete state.allocatedMasteries?.[id];
+  state.unspentPts += refund.size;
   const ptsEl = document.getElementById('treePts');
   if (ptsEl) ptsEl.textContent = String(state.unspentPts);
   audio?.playDrop?.(1);
@@ -419,6 +405,7 @@ export function renderTreeCanvas() {
   const hoverPath = (hoverNode && hoverNode.type !== 'mastery' && !allocSet.has(hoverNode.id) && !isOtherClassStartNode(hoverNode))
     ? findShortestPassivePath(hoverNode.id, allocSet)
     : null;
+  const refund = hoverNode && allocSet.has(hoverNode.id) ? passiveRefundNodes(hoverNode.id, allocSet) : new Set<number>();
   const hoverPathCost = hoverPath ? hoverPath.length - 1 : 0;
   const canAffordPath = hoverPath !== null && (state.unspentPts || 0) >= hoverPathCost;
   const pathNodeSet = new Set<number>(hoverPath ? hoverPath.slice(1) : []);
@@ -511,6 +498,8 @@ export function renderTreeCanvas() {
     tCtx.restore();
   }
 
+  drawRefundEdges(tCtx, refund, allocSet, PASSIVE_NODES, strokePassiveEdge);
+
   // 4) Nodes + Center Mastery Sockets
   const q = treeView.search;
   const showLabels = treeView.zoom >= 0.42;
@@ -519,7 +508,8 @@ export function renderTreeCanvas() {
     const alloc = allocSet.has(n.id);
     const lockedOtherStart = isOtherClassStartNode(n);
     const canAlloc = canAllocatePassiveNode(n, allocSet);
-    const inPath = pathNodeSet.has(n.id);
+    const removing = refund.has(n.id);
+    const inPath = pathNodeSet.has(n.id) || removing;
     const mPool = n.type === 'mastery' ? MASTERY_POOLS[n.masteryCat] : null;
     const match = Boolean(q && (
       n.name.toLowerCase().includes(q) ||
@@ -536,13 +526,13 @@ export function renderTreeCanvas() {
       const mUnlocked = canAlloc || alloc;
       if (mUnlocked) {
         tCtx.beginPath(); tCtx.arc(n.x, n.y, rad+6, 0, Math.PI*2);
-        tCtx.strokeStyle = alloc ? 'rgba(250,204,21,0.85)' : ((mPool?.color || '#38bdf8') + 'aa');
+        tCtx.strokeStyle = removing ? refundColor : alloc ? 'rgba(250,204,21,0.85)' : ((mPool?.color || '#38bdf8') + 'aa');
         tCtx.lineWidth = 2.2; tCtx.stroke();
       }
       tCtx.beginPath(); tCtx.arc(n.x, n.y, rad, 0, Math.PI*2);
-      tCtx.fillStyle = alloc ? '#422006' : mUnlocked ? '#1e293b' : '#090d16';
+      tCtx.fillStyle = removing ? '#881337' : alloc ? '#422006' : mUnlocked ? '#1e293b' : '#090d16';
       tCtx.fill();
-      tCtx.strokeStyle = match ? '#fde047' : alloc ? (mPool?.color || '#facc15') : mUnlocked ? '#38bdf8' : '#334155';
+      tCtx.strokeStyle = removing ? refundColor : match ? '#fde047' : alloc ? (mPool?.color || '#facc15') : mUnlocked ? '#38bdf8' : '#334155';
       tCtx.lineWidth = (treeView.hoverNode===n || match || mUnlocked) ? 3.0 : 1.6;
       tCtx.stroke();
       tCtx.font = '15px sans-serif';
@@ -572,9 +562,9 @@ export function renderTreeCanvas() {
       tCtx.fill();
     }
     tCtx.beginPath(); tCtx.arc(n.x, n.y, rad, 0, Math.PI*2);
-    tCtx.fillStyle = alloc ? (n.type==='keystone'?'#a855f7':'#f59e0b') : lockedOtherStart ? '#090c14' : canAlloc ? '#1e293b' : '#0f172a';
+    tCtx.fillStyle = removing ? '#be123c' : alloc ? (n.type==='keystone'?'#a855f7':'#f59e0b') : lockedOtherStart ? '#090c14' : canAlloc ? '#1e293b' : '#0f172a';
     tCtx.fill();
-    tCtx.strokeStyle = match ? '#fde047' : alloc ? '#fef08a' : lockedOtherStart ? '#334155' : inPath ? (canAffordPath ? '#22d3ee' : '#fb7185') : canAlloc ? '#38bdf8' : (n.type!=='minor' && n.color ? n.color+'aa' : '#475569');
+    tCtx.strokeStyle = removing ? refundColor : match ? '#fde047' : alloc ? '#fef08a' : lockedOtherStart ? '#334155' : inPath ? (canAffordPath ? '#22d3ee' : '#fb7185') : canAlloc ? '#38bdf8' : (n.type!=='minor' && n.color ? n.color+'aa' : '#475569');
     tCtx.lineWidth = inPath ? (hoverNode === n ? 3.8 : 3.2) : (treeView.hoverNode===n || match || canAlloc) ? 3.5 : (n.type==='minor' ? 1.5 : 2.3);
     tCtx.stroke();
 
@@ -593,36 +583,11 @@ export function renderTreeCanvas() {
     }
   });
   drawAnnex(tCtx, treeView.hoverNode, treeView.search);
-  tCtx.restore();
-
-  // 5) Screen-Space Shortest-Path Cost Pill
-  if (hoverPath && hoverNode) {
-    const hRad = hoverNode.type === 'keystone' ? 24 : hoverNode.type === 'start' ? 20 : hoverNode.type === 'mastery' ? 18 : hoverNode.type === 'notable' ? 15.5 : 9.5;
-    const label = canAffordPath
-      ? `${hoverPathCost} pt${hoverPathCost > 1 ? 's' : ''}`
-      : `${hoverPathCost}/${state.unspentPts || 0} pts`;
-    tCtx.save();
-    tCtx.font = 'bold 11px sans-serif';
-    const textW = tCtx.measureText(label).width;
-    const pillW = textW + 14;
-    const pillH = 20;
-    const sx = Math.max(pillW / 2 + 8, Math.min(treeCanvas.width - pillW / 2 - 8, hoverNode.x * treeView.zoom + treeView.x));
-    const sy = Math.max(pillH / 2 + 8, Math.min(treeCanvas.height - pillH / 2 - 8, hoverNode.y * treeView.zoom + treeView.y - (hRad * treeView.zoom + 16)));
-    const rx = sx - pillW / 2;
-    const ry = sy - pillH / 2;
-    tCtx.fillStyle = 'rgba(6, 10, 20, 0.92)';
-    tCtx.strokeStyle = canAffordPath ? '#22d3ee' : '#fb7185';
-    tCtx.lineWidth = 1.5;
-    tCtx.beginPath();
-    tCtx.roundRect(rx, ry, pillW, pillH, 6);
-    tCtx.fill();
-    tCtx.stroke();
-    tCtx.fillStyle = canAffordPath ? '#67e8f9' : '#fda4af';
-    tCtx.textAlign = 'center';
-    tCtx.textBaseline = 'middle';
-    tCtx.fillText(label, sx, sy + 0.5);
-    tCtx.restore();
+  if (hoverNode && (hoverPath || refund.size)) {
+    const radius = hoverNode.type === 'keystone' ? 24 : hoverNode.type === 'mastery' ? 18 : hoverNode.type === 'notable' ? 15.5 : 9.5;
+    drawPointBadge(tCtx, hoverNode, radius, refund.size || hoverPathCost, state.unspentPts, refund.size > 0);
   }
+  tCtx.restore();
 }
 
 export function getPassiveNodeHitRadius(n, zoom = (treeView.zoom || 1)) {
@@ -676,9 +641,11 @@ function updateTreeHoverBox(found: any): void {
     if (found.type === 'action') { box.classList.add('hidden'); return; }
     const owned = state.allocatedAscendancyNodes.includes(found.id);
     const tier = found.type === 'origin' ? 'Free Origin' : found.type === 'major' ? 'Major Notable' : 'Small Ascendancy';
-    const hint = !found.tier ? '' : owned ? (found.connections.slice(1).some(id => state.allocatedAscendancyNodes.includes(id))
-      ? 'Refund dependent nodes first' : 'Right-click to refund') : !state.allocatedAscendancyNodes.includes(found.connections[0])
-      ? 'Requires the previous node' : availablePoints() ? 'Left-click to spend 1 Ascendancy Point' : 'No Ascendancy Points available';
+    const cost = ascendancyPath(found.id, owned).length;
+    const amount = `${cost} Ascendancy Point${cost === 1 ? '' : 's'}`;
+    const hint = !cost ? '' : owned ? refundHint(cost) : cost <= availablePoints()
+      ? `Left-click to allocate ${cost === 1 ? 'this node' : 'the path'} (${amount})`
+      : `Requires ${amount}. You have ${availablePoints()}.`;
     box.innerHTML = `<b class="text-amber-200">${found.name}</b> · ${tier}<p class="my-1">${found.description}</p><span class="text-amber-300">${hint}</span>`;
     return;
   }
@@ -700,8 +667,8 @@ function updateTreeHoverBox(found: any): void {
   let statusNote = '';
   if (isOtherClassStartNode(found)) {
     statusNote = '<div class="text-rose-400 font-semibold mt-1">🔒 Locked — Another class\'s starting node</div>';
-  } else if (isAlloc && found.type !== 'start' && !canRefundPassiveNode(found.id)) {
-    statusNote = '<div class="text-amber-400/90 mt-1">🔒 Dependent node/Mastery allocated — refund dependents first</div>';
+  } else if (isAlloc && found.type !== 'start') {
+    statusNote = `<div class="text-rose-300 font-semibold mt-1">${refundHint(passiveRefundNodes(found.id, allocSet).size)}</div>`;
   } else if (!isAlloc) {
     const path = findShortestPassivePath(found.id, allocSet);
     if (path) {
@@ -729,11 +696,7 @@ export function initTreeInput() {
     const hit = findTreeNodeAt(wx, wy);
     if (e.button === 2 && hit && 'ascendancyId' in hit) return clickAnnex(hit,true);
     if (e.button === 2 && hit && state.allocatedNodes.includes(hit.id)) {
-      if (!refundPassiveNode(hit.id) && hit.type !== 'start') {
-        const allocSet = new Set(state.allocatedNodes);
-        const blocksMastery = PASSIVE_NODES.some(m => m.type === 'mastery' && allocSet.has(m.id) && m.clusterNotables?.includes(hit.id) && !m.clusterNotables.some(cid => cid !== hit.id && allocSet.has(cid)));
-        showLootBanner(blocksMastery ? '🔒 Refund this cluster\'s Mastery before refunding its last Notable!' : '🔒 Cannot refund travel node — refund dependent nodes first!', 'text-amber-300');
-      }
+      refundPassiveNode(hit.id);
       return;
     }
     if (e.button === 0) {

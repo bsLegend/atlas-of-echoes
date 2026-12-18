@@ -36,3 +36,29 @@ test('full rows leave existing labels intact', () => {
   assert.equal(labels.place({}, 60, 10, 112), null);
   assert.equal(labels.hit(60, 10), first.drop);
 });
+
+test('stacked labels follow fractional camera motion in both directions', () => {
+  const labels = new LootLabels();
+  const drops = [{}, {}, {}, {}];
+  let initial;
+  for (const dy of [0, 0.25, 1, 9.9, 10.1, 21, 10, 0, -0.75, -24, 0]) {
+    labels.reset(800, 600);
+    const boxes = drops.map(drop => labels.place(drop, 400, 300 + dy, 120));
+    initial ??= boxes;
+    for (const [i, box] of boxes.entries()) {
+      assert.ok(Math.abs(box.y - initial[i].y - dy) < 1e-6);
+      assert.equal(labels.hit(box.x, box.y), drops[i]);
+    }
+  }
+});
+
+test('small perspective changes keep overlapping labels on the same side', () => {
+  const labels = new LootLabels();
+  const a = {}, b = {};
+  for (const delta of [0, 0.1, -0.1, 0.2]) {
+    labels.reset(800, 600);
+    const first = labels.place(a, 400, 300, 120);
+    const second = labels.place(b, 401, 300 + delta, 120);
+    assert.equal(first.y - second.y, LABEL_HEIGHT + 4);
+  }
+});

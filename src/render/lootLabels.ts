@@ -1,49 +1,73 @@
 const GAP = 4;
 export const LABEL_HEIGHT = 16;
+const EPSILON = 1e-7;
 const STEP = LABEL_HEIGHT + GAP;
 
-type Gap = { left: number, right: number };
 type Label = { drop: object, x: number, y: number, width: number };
 
 export class LootLabels {
-  private rows: Gap[][] = [];
+  private width = 0;
+  private height = 0;
   private labels: Label[] = [];
+  private offsets = new WeakMap<object, number>();
 
   reset(width: number, height: number) {
     this.labels.length = 0;
-    this.rows = Array.from({ length: Math.floor(height / STEP) },
-      () => [{ left: GAP, right: width - GAP }]);
+    this.width = width;
+    this.height = height;
   }
 
-  // Keep the closest free span, preferring vertical shifts over moving sideways.
   place(drop: object, x: number, y: number, width: number) {
-    let best = Infinity, row = -1, index = -1, center = x;
-    const half = width / 2;
-    for (let r = 0; r < this.rows.length; r++) {
-      const dy = (r + 0.5) * STEP - y;
-      if (dy * dy >= best) continue;
-      const spans = this.rows[r];
-      for (let i = 0; i < spans.length; i++) {
-        const { left, right } = spans[i];
-        if (right - left < width) continue;
-        const cx = Math.max(left + half, Math.min(x, right - half));
-        const score = dy * dy + 2 * (cx - x) ** 2;
-        if (score < best) {
+    const left = GAP + width / 2, right = this.width - left;
+    if (left > right) return null;
+    const center = Math.max(left, Math.min(x, right));
+    const previous = this.offsets.get(drop) ?? 0;
+    let best = Infinity, bx = center, by = y;
+
+    // Scan in ascending Y so each gap follows the projected drops, not a screen grid.
+    const tryColumn = (cx: number) => {
+      if (cx < left || cx > right) return;
+      const horizontal = 2 * (cx - center) ** 2;
+      if (horizontal >= best) return;
+      let top = STEP / 2;
+      const bottom = this.height - STEP / 2;
+      const tryGap = (end: number) => {
+        if (top > end + EPSILON) return;
+        const cy = Math.max(top, Math.min(y, end));
+        const dy = cy - y;
+        // Keep close calls on the same side as perspective changes.
+        const score = horizontal + dy * dy + 0.1 * (dy - previous) ** 2;
+        if (score < best - EPSILON) {
           best = score;
-          row = r;
-          index = i;
-          center = cx;
+          bx = cx;
+          by = cy;
         }
+      };
+      for (const other of this.labels) {
+        if (Math.abs(other.x - cx) >= (width + other.width) / 2 + GAP - EPSILON) continue;
+        tryGap(other.y - STEP);
+        top = other.y + STEP;
       }
+      tryGap(bottom);
+    };
+
+    tryColumn(center);
+    // For tall piles also consider the free space beside existing labels.
+    if (best > (width / 2) ** 2) {
+      const columns = new Set<number>();
+      for (const other of this.labels) {
+        const dx = (width + other.width) / 2 + GAP;
+        columns.add(other.x - dx);
+        columns.add(other.x + dx);
+      }
+      for (const column of columns) tryColumn(column);
     }
-    if (row < 0) return null;
-    const spans = this.rows[row];
-    const { left, right } = spans[index];
-    spans.splice(index, 1);
-    if (center - half - GAP > left) spans.push({ left, right: center - half - GAP });
-    if (center + half + GAP < right) spans.push({ left: center + half + GAP, right });
-    const label = { drop, x: center, y: (row + 0.5) * STEP, width };
-    this.labels.push(label);
+    if (!Number.isFinite(best)) return null;
+    const label = { drop, x: bx, y: by, width };
+    this.offsets.set(drop, by - y);
+    let index = this.labels.length;
+    while (index && this.labels[index - 1].y > by) index--;
+    this.labels.splice(index, 0, label);
     return label;
   }
 

@@ -1,4 +1,4 @@
-import { applyDamage } from './combat';
+import { applyDamage, createHitBatch } from './combat';
 
 import { runtime } from '../state/store';
 
@@ -8,12 +8,17 @@ function spatialCellKey(gx: number, gy: number): number {
   return (gx + 512) * 2048 + (gy + 512);
 }
 
+const spareCells: (typeof runtime.enemies)[] = [];
 export function rebuildSpatial() {
+  for (const cell of runtime.spatial.values()) {
+    cell.length = 0;
+    spareCells.push(cell);
+  }
   runtime.spatial.clear();
   for (let i=0; i<runtime.enemies.length; i++) {
     const e = runtime.enemies[i]; if (!e || e.dead || (e.inStasis && e.brokenOut)) continue;
     const k = spatialCellKey(Math.floor(e.x/160), Math.floor(e.y/160));
-    let cell = runtime.spatial.get(k); if (!cell) { cell=[]; runtime.spatial.set(k, cell); }
+    let cell = runtime.spatial.get(k); if (!cell) { cell=spareCells.pop() ?? []; runtime.spatial.set(k, cell); }
     cell.push(e);
   }
 }
@@ -34,7 +39,10 @@ export function findEnemiesNear(x, y, radius, limit=80) {
 }
 
 export function hitEnemiesInRadius(x, y, rad, dmg, elem, supps, sourceSkillId, canCombo, isTriggered=false, dmgMap=null, hitOpts: Record<string, any> = {}) {
-  findEnemiesNear(x, y, rad+24, 120).forEach(e => applyDamage(e, dmg, elem, supps, sourceSkillId, canCombo, isTriggered, dmgMap, hitOpts));
+  // Snapshot targets before any nested hits, movement or death effects.
+  const targets = findEnemiesNear(x, y, rad+24, 120);
+  const batch = targets.length > 1 ? createHitBatch(supps) : undefined;
+  for (const e of targets) applyDamage(e, dmg, elem, supps, sourceSkillId, canCombo, isTriggered, dmgMap, hitOpts, batch);
   if (runtime.mode === 'hideout') {
     const dummy = runtime.props.find(pr => pr.type === 'dummy');
     if (dummy && Math.hypot(dummy.x-x, dummy.y-y) <= rad+28)

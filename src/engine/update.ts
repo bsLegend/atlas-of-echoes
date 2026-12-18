@@ -553,6 +553,7 @@ export function update(dt) {
 
   tickAscendancy(dt,st);
   const prideRad = 220 * (runtime.prideAoeMult || (1 + (st.aoe || 0) / 100));
+  const modIds = new Set<string>();
   const activeRangeSq = 1150 * 1150;
   for (let i=runtime.enemies.length-1; i>=0; i--) {
     const e = runtime.enemies[i];
@@ -623,9 +624,11 @@ export function update(dt) {
     // Rare & Abyssal Monster Active Mechanics
     let berserkMult = e.shrineBuffId === 'shrine_accel' ? 1.35 : 1;
     if (e.mods && e.mods.length) {
-      if (e.mods.some(m=>m.id==='berserk') && e.hp < e.maxHp*0.5) berserkMult = 1.45;
-      if (e.mods.some(m=>m.id==='siphoner') && dist < 130 && dist > 55) p.mp = Math.max(0, p.mp - 16*dt);
-      if (e.mods.some(m=>m.id==='rejuvenating') && e.hp > 0 && e.hp < e.maxHp && !(e.bloodCurse>0)) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.032 * dt);
+      modIds.clear();
+      for (const mod of e.mods) modIds.add(mod.id);
+      if (modIds.has('berserk') && e.hp < e.maxHp*0.5) berserkMult = 1.45;
+      if (modIds.has('siphoner') && dist < 130 && dist > 55) p.mp = Math.max(0, p.mp - 16*dt);
+      if (modIds.has('rejuvenating') && e.hp > 0 && e.hp < e.maxHp && !(e.bloodCurse>0)) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.032 * dt);
       if (e.magmaBarrierActive && e.es <= 0) {
         e.magmaBarrierActive = false;
         runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:115, life:0.28, maxLife:0.28, color:'#ea580c' });
@@ -634,7 +637,7 @@ export function update(dt) {
           runtime.enemyProjs.push({ x:e.x, y:e.y, vx:Math.cos(a)*290, vy:Math.sin(a)*290, dmg:e.dmg*outgoing*1.1, life:1.4, color:'#ea580c', r:6, dmgType:'fire', source:`${e.name} (Magma Barrier)` });
         }
       }
-      if (e.mods.some(m=>m.id==='bombardier')) {
+      if (modIds.has('bombardier')) {
         e.mortarCd = (e.mortarCd ?? 2.6) - actionDt;
         if (e.mortarCd <= 0 && dist < 460) {
           e.mortarCd = 3.4;
@@ -645,7 +648,7 @@ export function update(dt) {
           }
         }
       }
-      if (e.mods.some(m=>m.id==='consecrator')) {
+      if (modIds.has('consecrator')) {
         e.consCd = (e.consCd ?? 2.2) - actionDt;
         if (e.consCd <= 0) {
           e.consCd = 3.8;
@@ -658,7 +661,7 @@ export function update(dt) {
           if (!(o.bloodCurse>0)) o.hp = Math.min(o.maxHp, o.hp + o.maxHp * 0.018 * dt);
         }
       }
-      if (e.mods.some(m=>m.id==='siphons_flask') && dist < 150) {
+      if (modIds.has('siphons_flask') && dist < 150) {
         e.droughtCd = (e.droughtCd ?? 2.0) - actionDt;
         if (e.droughtCd <= 0) {
           e.droughtCd = 3.5;
@@ -666,7 +669,7 @@ export function update(dt) {
           else if (p.flasks.mp > 0) p.flasks.mp--;
         }
       }
-      if (e.mods.some(m=>m.id==='shroud_walker')) {
+      if (modIds.has('shroud_walker')) {
         e.blinkCd = (e.blinkCd ?? 3.0) - actionDt;
         if (e.blinkCd <= 0 && dist > 95 && dist < 440) {
           e.blinkCd = 4.5;
@@ -679,14 +682,14 @@ export function update(dt) {
           }
         }
       }
-      if (e.mods.some(m=>m.id==='storm_strider')) {
+      if (modIds.has('storm_strider')) {
         e.stormCd = (e.stormCd ?? 2.6) - actionDt;
         if (e.stormCd <= 0 && dist < 420) {
           e.stormCd = 3.2;
           runtime.effects.push({ type:'telegraph', x:p.x, y:p.y, r:72, life:0.85, maxLife:0.85, dmg:e.dmg*outgoing*1.1, color:'#fde047', dmgType:'light', source:`${e.name} (Storm Strider)` });
         }
       }
-      if (e.mods.some(m=>m.id==='mirage')) {
+      if (modIds.has('mirage')) {
         e.modTimer -= actionDt;
         if (e.modTimer <= 0) {
           e.modTimer = 3.5;
@@ -897,6 +900,11 @@ export function update(dt) {
     if (!m) { m = new Map(); runtime._castHits.set(castId, m); }
     return m;
   };
+  // Projectile impacts can append new walls and spawn enemies during this loop.
+  let effects = runtime.effects, scanned = 0;
+  const walls: typeof runtime.effects = [];
+  let enemies = runtime.enemies, indexed = 0;
+  const targetsById = new Map<number | string, typeof enemies[number]>();
   for (let i=runtime.projectiles.length-1; i>=0; i--) {
     const pr = runtime.projectiles[i];
     if (pr.returning) {
@@ -910,8 +918,18 @@ export function update(dt) {
         const dmy = runtime.props.find(x => x.type === 'dummy');
         if (dmy) tPos = dmy;
       } else {
-        const te = runtime.enemies.find(x => x.id === pr.targetId && !x.dead);
-        if (te) tPos = te;
+        if (enemies !== runtime.enemies || indexed > enemies.length) {
+          enemies = runtime.enemies;
+          targetsById.clear();
+          indexed = 0;
+        }
+        // Stop once the target is found. A lone homing shot need not index the whole map.
+        while (!targetsById.has(pr.targetId) && indexed < enemies.length) {
+          const enemy = enemies[indexed++];
+          if (!enemy.dead) targetsById.set(enemy.id, enemy);
+        }
+        const te = targetsById.get(pr.targetId);
+        if (te && !te.dead) tPos = te;
       }
       if (tPos) {
         const spd = Math.hypot(pr.vx, pr.vy) || 640;
@@ -1012,8 +1030,16 @@ export function update(dt) {
     }
 
     if (!pr.ignited) {
-      for (const ef of runtime.effects) {
-        if (ef.type === 'wall' && Math.hypot(ef.x-pr.x, ef.y-pr.y) < 72) {
+      if (effects !== runtime.effects || scanned > effects.length) {
+        effects = runtime.effects;
+        walls.length = scanned = 0;
+      }
+      while (scanned < effects.length) {
+        const effect = effects[scanned++];
+        if (effect.type === 'wall') walls.push(effect);
+      }
+      for (const ef of walls) {
+        if (Math.hypot(ef.x-pr.x, ef.y-pr.y) < 72) {
           pr.ignited = true;
           const extraFire = pr.dmg * 0.40;
           if (!pr.dmgMap) pr.dmgMap = { phys:0, fire:0, cold:0, light:0, chaos:0, [pr.elem || 'phys']: pr.dmg };
@@ -1203,6 +1229,7 @@ export function update(dt) {
     }
   }
 
+  let collectedCurrency = false;
   const magnetOn = state.magnet !== false;
   const pullRange = magnetOn ? 340 : 54;
   const pullDelay = magnetOn ? 0.55 : 0.28;
@@ -1224,19 +1251,26 @@ export function update(dt) {
       if ((dist - step) < (magnetOn ? 30 : 28)) {
         state.currencies[l.curId] = (state.currencies[l.curId]||0) + l.amt;
         spawnFloater(p.x, p.y-26, `+${l.amt} ${CURRENCIES[l.curId].icon}`, CURRENCIES[l.curId].color, false);
-        runtime.groundLoot.splice(i, 1); updateHUD();
+        runtime.groundLoot.splice(i, 1); collectedCurrency = true;
       }
     }
   }
 
-  for (let i=runtime.particles.length-1; i>=0; i--) {
+  if (collectedCurrency) updateHUD();
+
+  // Compact in draw order without shifting the tail for each expiry.
+  let kept = 0;
+  for (let i=0; i<runtime.particles.length; i++) {
     const pt = runtime.particles[i]; pt.x+=pt.vx*dt; pt.y+=pt.vy*dt; pt.life-=dt;
-    if (pt.life<=0) runtime.particles.splice(i, 1);
+    if (pt.life>0) runtime.particles[kept++] = pt;
   }
-  for (let i=runtime.floaters.length-1; i>=0; i--) {
+  runtime.particles.length = kept;
+  kept = 0;
+  for (let i=0; i<runtime.floaters.length; i++) {
     const fl = runtime.floaters[i]; fl.y-=36*dt; fl.life-=dt;
-    if (fl.life<=0) runtime.floaters.splice(i, 1);
+    if (fl.life>0) runtime.floaters[kept++] = fl;
   }
+  runtime.floaters.length = kept;
 
   const dDps = runtime.dummyDps;
   dDps.elapsed += dt;

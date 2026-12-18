@@ -27,7 +27,56 @@ import { runtime, state } from '../state/store';
 
 
 
+// Group simultaneous cosmetic effects by opacity. Reuse fixed-size chunks
+// across frames so a large burst needs no resizing or per-effect materials.
+function effectBatch(group, geometry, materialOptions) {
+  const capacity = 128;
+  const pool = [];
+  const active = new Map<number, any>();
+  const transform = new THREE.Object3D();
+  const tint = new THREE.Color();
+  let used = 0;
+  return {
+    begin() {
+      for (let i = 0; i < used; i++) pool[i].visible = false;
+      active.clear();
+      used = 0;
+    },
+    add(x, y, z, rx, ry, sx, sy, sz, color, opacity) {
+      let mesh = active.get(opacity);
+      if (!mesh || mesh.count === capacity) {
+        mesh = pool[used++];
+        if (!mesh) {
+          const material = new THREE.MeshBasicMaterial({ transparent:true, ...materialOptions });
+          mesh = new THREE.InstancedMesh(geometry,material,capacity);
+          mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+          group.add(mesh);
+          pool.push(mesh);
+        }
+        mesh.visible = true;
+        mesh.count = 0;
+        mesh.material.opacity = opacity;
+        active.set(opacity,mesh);
+      }
+      transform.position.set(x,y,z);
+      transform.rotation.set(rx,ry,0);
+      transform.scale.set(sx,sy,sz);
+      transform.updateMatrix();
+      mesh.setMatrixAt(mesh.count,transform.matrix);
+      mesh.setColorAt(mesh.count++,tint.set(color));
+    },
+    finish() {
+      for (let i = 0; i < used; i++) {
+        const mesh = pool[i];
+        mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true;
+        mesh.computeBoundingSphere();
+      }
+    }
+  };
+}
+
 export const Engine3D = {
+  effectBatches: null,
   active: false,
   scene: null,
   cam: null,
@@ -589,14 +638,13 @@ export const Engine3D = {
     }
   },
 
-  _syncHero(t) {
+  _syncHero(t, stC) {
     if (this.heroClassId !== state.classId) this._buildHeroRig(state.classId);
     const p = runtime.player;
     const heroBob = Math.sin(p.walkT || 0) * 2.2;
     this.heroRig.root.position.set(p.x, heroBob * 0.5, p.y);
     const yaw = Math.PI / 2 - (p.aimAng || 0);
     this.heroRig.modelGrp.rotation.y = yaw;
-    const stC = getPlayerStats();
     const heroScale3D = (1 + (p.eternityBuffs?.reign || 0) * 0.05) * (stC.shrineMassiveScale || 1);
     this.heroRig.modelGrp.scale.setScalar(heroScale3D);
 
@@ -844,7 +892,8 @@ export const Engine3D = {
     }
     this.playerLight.position.set(p.x, 65, p.y);
 
-    this._syncHero(t);
+    const heroStats = getPlayerStats();
+    this._syncHero(t, heroStats);
 
     // Update props animations
     this.propObjs.forEach(po => {
@@ -1553,12 +1602,24 @@ export const Engine3D = {
     }
 
     // 3) Upgraded 3D Skill Effects (Beams, Blazing Flame Walls, Boss Telegraphs & Filled Shockwaves)
+    const batches = this.effectBatches ??= {
+      beams: effectBatch(this.dynGroup,unitBoxGeo,{}),
+      discs: effectBatch(this.dynGroup,discGeo,{side:THREE.DoubleSide,depthWrite:false}),
+      rings: effectBatch(this.dynGroup,ringGeo,{side:THREE.DoubleSide})
+    };
+    batches.beams.begin();
+    batches.discs.begin();
+    batches.rings.begin();
     runtime.effects.forEach(ef => {
       const a = Math.max(0.05, ef.life / ef.maxLife);
       if (ef.type === 'beam') {
         const col = ef.color || '#fde047';
-        placeBeam3D(ef.x1, ef.y1, ef.x2, ef.y2, 22, Math.max(2.5, 8 * a), col, a * 0.88);
-        placeBeam3D(ef.x1, ef.y1, ef.x2, ef.y2, 22, Math.max(1.2, 3.2 * a), '#ffffff', a * 0.95);
+        const dx = ef.x2 - ef.x1, dz = ef.y2 - ef.y1;
+        const x = ef.x1 + dx/2, z = ef.y1 + dz/2;
+        const len = Math.max(4, Math.hypot(dx,dz)), angle = Math.atan2(dx,dz);
+        const outer = Math.max(2.5,8*a), inner = Math.max(1.2,3.2*a);
+        batches.beams.add(x,22,z,0,angle,outer,outer*0.7,len,col,a*0.88);
+        batches.beams.add(x,22,z,0,angle,inner,inner*0.7,len,'#ffffff',a*0.95);
       } else if (ef.type === 'wall') {
         const wLen = Math.max(40, ef.len || 160);
         const wH = 34 + Math.sin(t * 14) * 5;
@@ -1613,10 +1674,18 @@ export const Engine3D = {
       } else {
         const rad = Math.max(8, (ef.r || 45) * (1.14 - a * 0.32));
         const col = ef.color || '#38bdf8';
-        placeDisc(ef.x ?? p.x, 2.8, ef.y ?? p.y, rad, col, a * 0.34);
-        placeRing(ef.x ?? p.x, 5.5, ef.y ?? p.y, rad, col, a * 0.92);
+        if (ef.type === 'nova') {
+          batches.discs.add(ef.x ?? p.x,2.8,ef.y ?? p.y,-Math.PI/2,0,rad,rad,1,col,a*0.34);
+          batches.rings.add(ef.x ?? p.x,5.5,ef.y ?? p.y,-Math.PI/2,0,rad,rad,1,col,a*0.92);
+        } else {
+          placeDisc(ef.x ?? p.x, 2.8, ef.y ?? p.y, rad, col, a * 0.34);
+          placeRing(ef.x ?? p.x, 5.5, ef.y ?? p.y, rad, col, a * 0.92);
+        }
       }
     });
+    batches.beams.finish();
+    batches.discs.finish();
+    batches.rings.finish();
 
     if (Array.isArray(runtime.consecratedZones)) {
       runtime.consecratedZones.forEach(cz => {
@@ -1637,16 +1706,14 @@ export const Engine3D = {
     }
 
     if ((runtime.prideActiveTimer || 0) > 0) {
-      const stPr = getPlayerStats();
-      const prRad = 220 * (runtime.prideAoeMult || (1 + (stPr.aoe || 0) / 100));
+      const prRad = 220 * (runtime.prideAoeMult || (1 + (heroStats.aoe || 0) / 100));
       placeDisc(p.x, 1.7, p.y, prRad, '#dc2626', 0.12 + Math.sin(t * 7) * 0.04);
       placeRing(p.x, 3.0, p.y, prRad, '#dc2626', 0.85);
       placeRing(p.x, 3.6, p.y, prRad * 0.92, '#facc15', 0.55);
     }
 
     if (p.rfActive) {
-      const stRf = getPlayerStats();
-      const rfRad = 195 * (1 + (stRf.aoe || 0) / 100);
+      const rfRad = 195 * (1 + (heroStats.aoe || 0) / 100);
       placeDisc(p.x, 1.9, p.y, rfRad, '#ea580c', 0.18 + Math.sin(t * 9) * 0.05);
       placeRing(p.x, 3.2, p.y, rfRad, '#fb923c', 0.92);
       placeRing(p.x, 3.8, p.y, rfRad * 0.82, '#fde047', 0.65);

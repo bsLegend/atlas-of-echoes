@@ -24,12 +24,18 @@ export function actionSpeed(e: Enemy) {
   return 1 - (e.ailments?.chillEffect || 0);
 }
 
-function refresh(a: EnemyAilmentState) {
-  a.shockEffect = a.chillEffect = a.scorchEffect = a.brittleEffect = a.sapEffect = 0;
-  a.poisonStacks = a.bleedStacks = a.combustion = 0;
-  a.isIgnited = a.isFrozen = false;
+function refresh(a: EnemyAilmentState, start = 0) {
+  // Standard effects accumulate by max/count. The two strongest effects
+  // must be reconstructed for Strike Twice and Heavy Snows.
+  if (a.strikeTwice || a.heavySnows) start = 0;
+  if (!start) {
+    a.shockEffect = a.chillEffect = a.scorchEffect = a.brittleEffect = a.sapEffect = 0;
+    a.poisonStacks = a.bleedStacks = a.combustion = 0;
+    a.isIgnited = a.isFrozen = false;
+  }
   let secondShock = 0, secondChill = 0;
-  for (const i of a.instances) {
+  for (let index = start; index < a.instances.length; index++) {
+    const i = a.instances[index];
     const m = i.magnitude;
     switch (i.type) {
       case 'ignite': a.isIgnited = true; a.combustion = Math.max(a.combustion,i.combustion || 0); break;
@@ -58,8 +64,9 @@ function stateFor(e: Enemy) {
 export function spread(e: Enemy, instances: AilmentInstance[]) {
   if (!instances.length) return;
   const a = stateFor(e);
+  const start = a.instances.length;
   for (const i of instances) a.instances.push({...i});
-  refresh(a);
+  refresh(a,start);
 }
 
 export function elementalCount(a?: EnemyAilmentState) {
@@ -84,6 +91,7 @@ export function legacyScorch(e: Enemy, st: StatsMap, nearby: boolean) {
   const a = stateFor(e);
   const magnitude = Math.min(0.3,effects.scorch[4]*(1+(st.scorchEffectMod+st.nonDamagingAilmentEffect)/100));
   const aura = a.instances.find(i=>i.aura);
+  if (aura && aura.magnitude === magnitude) { aura.remaining = 0.1; return; }
   if (aura) { aura.remaining = 0.1; aura.magnitude = magnitude; }
   else a.instances.push({type:'scorch',magnitude,remaining:0.1,maxDuration:0.1,aura:true});
   refresh(a);
@@ -108,6 +116,8 @@ export function applyHitAilments(ctx: HitAilmentContext) {
   }
   const stat = (k:string) => (s[k]||0)+(mods[k]||0);
   const secrets = s.secretsOfSuffering;
+  const rulesChanged = a.crimsonDance !== !!s.crimsonDance ||
+    a.strikeTwice !== !!s.asc?.strikeTwice || a.heavySnows !== !!s.asc?.heavySnows;
   a.crimsonDance = !!s.crimsonDance;
   a.strikeTwice = !!s.asc?.strikeTwice;
   a.heavySnows = !!s.asc?.heavySnows;
@@ -174,8 +184,9 @@ export function applyHitAilments(ctx: HitAilmentContext) {
     dot('bleed','phys',amount,a.crimsonDance ? 0.35 : 0.7,5);
   }
   dot('poison','chaos',s.allDamageCanPoison ? total(base) : (base.phys||0)+(base.chaos||0),0.3,2);
-  a.instances.push(...added);
-  refresh(a);
+  const start = a.instances.length;
+  if (added.length) a.instances.push(...added);
+  if (added.length || rulesChanged) refresh(a,rulesChanged ? 0 : start);
   return added;
 }
 

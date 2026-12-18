@@ -888,7 +888,16 @@ export function render() {
   });
 
   // 5) Effects (Flame Wall curtains, pulsing telegraphs, radial bursts)
+  const left = runtime.cam.x, top = runtime.cam.y;
+  const right = left + vw, bottom = top + vh;
   runtime.effects.forEach(ef => {
+    if (ef.type === 'nova') {
+      const pad = ef.r * 1.15 + 5;
+      if (ef.x < left-pad || ef.x > right+pad || ef.y < top-pad || ef.y > bottom+pad) return;
+    } else if (ef.type === 'beam') {
+      if (Math.max(ef.x1,ef.x2) < left-4 || Math.min(ef.x1,ef.x2) > right+4 ||
+          Math.max(ef.y1,ef.y2) < top-4 || Math.min(ef.y1,ef.y2) > bottom+4) return;
+    }
     const a = Math.max(0, ef.life / ef.maxLife);
     if (ef.type === 'wall') {
       ctx.save(); ctx.translate(ef.x, ef.y); ctx.rotate(ef.ang);
@@ -1016,9 +1025,9 @@ export function render() {
     });
   }
 
+  const stHero = getPlayerStats();
   if ((runtime.prideActiveTimer || 0) > 0) {
-    const stPr = getPlayerStats();
-    const prRad = 220 * (runtime.prideAoeMult || (1 + (stPr.aoe || 0) / 100));
+    const prRad = 220 * (runtime.prideAoeMult || (1 + (stHero.aoe || 0) / 100));
     ctx.save();
     ctx.strokeStyle = 'rgba(220,38,38,0.80)'; ctx.lineWidth = 2.8;
     ctx.setLineDash([16, 7]); ctx.lineDashOffset = t * 35;
@@ -1030,8 +1039,7 @@ export function render() {
   }
 
   if (runtime.player.rfActive) {
-    const stRf = getPlayerStats();
-    const rfRad = 195 * (1 + (stRf.aoe || 0) / 100);
+    const rfRad = 195 * (1 + (stHero.aoe || 0) / 100);
     ctx.save();
     ctx.strokeStyle = 'rgba(251,146,60,0.88)'; ctx.lineWidth = 3;
     ctx.setLineDash([14, 6]); ctx.lineDashOffset = -t * 50;
@@ -1196,7 +1204,6 @@ export function render() {
   ctx.save(); ctx.translate(p.x, p.y);
   // Contact shadow
   ctx.fillStyle = 'rgba(0,0,0,0.52)'; ctx.beginPath(); ctx.ellipse(0, 19, 20, 8, 0, 0, Math.PI*2); ctx.fill();
-  const stHero = getPlayerStats();
   // Active buff halos + Passive Aura ring
   const activeAuraArr = Array.from(stHero.activeAuras || []) as string[];
   if (activeAuraArr.length > 0) {
@@ -1369,6 +1376,7 @@ export function render() {
     ctx.fillStyle = eg; ctx.beginPath(); ctx.arc(ep.x, ep.y, ep.r + 4, 0, Math.PI*2); ctx.fill();
   });
   runtime.particles.forEach(pt => {
+    if (pt.x < left-pt.sz || pt.x > right+pt.sz || pt.y < top-pt.sz || pt.y > bottom+pt.sz) return;
     ctx.fillStyle = pt.color; ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.sz*0.65, 0, Math.PI*2); ctx.fill();
   });
   ctx.textAlign = 'center';

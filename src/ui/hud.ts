@@ -243,6 +243,14 @@ function ascendancyDebuffs(e: Record<string,any>) {
   return tags.join(' · ');
 }
 
+function setHudText(id: string, value: string) {
+  const el = document.getElementById(id);
+  if (el && el.textContent !== value) el.textContent = value;
+}
+
+let lastTargetMods: string;
+const cooldownSlots: { ov: HTMLElement, txt: HTMLElement, chBadge: HTMLElement }[] = [];
+
 export function updateTargetBar() {
   const wrap = document.getElementById('targetBarWrap');
   const e = runtime.targetEnemy;
@@ -250,8 +258,8 @@ export function updateTargetBar() {
   wrap.classList.remove('hidden');
   const card = document.getElementById('targetBarCard');
   card.dataset.rank = e.isBoss ? 'boss' : e.rarity;
-  document.getElementById('targetName').textContent = e.name;
-  document.getElementById('targetMeta').textContent = `Lv.${runtime.monsterLevel} • ${Math.ceil(e.hp)}/${Math.ceil(e.maxHp)} ${ascendancyDebuffs(e)}`;
+  setHudText('targetName', e.name);
+  setHudText('targetMeta', `Lv.${runtime.monsterLevel} • ${Math.ceil(e.hp)}/${Math.ceil(e.maxHp)} ${ascendancyDebuffs(e)}`);
   document.getElementById('targetHpFill').style.width = `${Math.max(0, (e.hp/e.maxHp)*100)}%`;
   document.getElementById('targetEsFill').style.width = e.maxEs > 0 ? `${Math.max(0, (e.es/e.maxEs)*100)}%` : '0%';
   const tags = (e.mods || []).map(({name,color}) => ({name,color}));
@@ -263,9 +271,13 @@ export function updateTargetBar() {
     if (exile.isExceptional) tags.push({name:'Exceptional · '+exile.shrineBuff.slice(7),color:'#fbbf24'});
     if (exile.hasAdditionalRewards) tags.push({name:'Additional Rewards',color:'#fde68a'});
   }
-  document.getElementById('targetMods').innerHTML = tags.map(m =>
+  const markup = tags.map(m =>
     `<span class="px-1.5 py-0.5 rounded bg-black/75 border text-[10px] font-semibold" style="color:${m.color};border-color:${m.color}66">${m.name}</span>`
   ).join('');
+  if (lastTargetMods !== markup) {
+    document.getElementById('targetMods').innerHTML = markup;
+    lastTargetMods = markup;
+  }
 }
 
 export function toggleHudDrawer(which) {
@@ -386,6 +398,7 @@ export function updateHUD() {
         ${auto ? '<span class="absolute -top-1 -left-1 z-10 text-[7.5px] bg-emerald-600 px-1 rounded text-white font-bold">A</span>' : ''}
       </button>`;
     }).join('');
+    cooldownSlots.length = 0;
   }
 }
 
@@ -421,7 +434,7 @@ export function updateBarsHUD() {
   updateOverrealmHUD();
   const p = runtime.player, st = getPlayerStats();
   document.getElementById('hpOrbFill').style.height = `${Math.max(0, (p.hp/p.maxHp)*100)}%`;
-  document.getElementById('hpText').textContent = `${Math.ceil(p.hp)}/${p.maxHp}`;
+  setHudText('hpText', `${Math.ceil(p.hp)}/${p.maxHp}`);
   const llEl = document.getElementById('lowLifeVignette');
   if (llEl) {
     const vitalPct = (st.keystones.has('ci') && p.maxEs > 0)
@@ -445,19 +458,21 @@ export function updateBarsHUD() {
   document.getElementById('mpOrbFill').style.height = `${Math.max(0, Math.min(100 - mpResPct, (resource/Math.max(1, p.maxMp))*100))}%`;
   const resOrb = document.getElementById('mpOrbReserved');
   if (resOrb) resOrb.style.height = `${mpResPct}%`;
-  document.getElementById('mpText').textContent = `${flame ? "🔥 " : ""}${Math.ceil(resource)}/${st.effectiveMaxMp}`;
+  setHudText('mpText', `${flame ? "🔥 " : ""}${Math.ceil(resource)}/${st.effectiveMaxMp}`);
   document.getElementById('xpBarFill').style.width = state.level >= MAX_PLAYER_LEVEL ? '100%' : `${Math.min(100, (state.xp / Math.max(1, state.nextXp)) * 100)}%`;
   const xpPctHud = state.level >= MAX_PLAYER_LEVEL ? 'MAX' : `${((state.xp / Math.max(1, state.nextXp)) * 100).toFixed(1)}% XP`;
-  const charInfoEl = document.getElementById('charInfoText');
-  if (charInfoEl) charInfoEl.textContent = `Lv.${state.level} ${currentAscendancy()?.name ?? CLASSES[state.classId].name} • ${xpPctHud}`;
-  document.getElementById('flaskHpCharges').textContent = `${p.flasks.hp}/5`;
-  document.getElementById('flaskMpCharges').textContent = `${p.flasks.mp}/5`;
+  setHudText('charInfoText', `Lv.${state.level} ${currentAscendancy()?.name ?? CLASSES[state.classId].name} • ${xpPctHud}`);
+  setHudText('flaskHpCharges', `${p.flasks.hp}/5`);
+  setHudText('flaskMpCharges', `${p.flasks.mp}/5`);
 
   for (let i = 0; i < 6; i++) {
-    const ov = document.querySelector(`[data-cd-overlay="${i}"]`) as HTMLElement | null;
-    const txt = document.querySelector(`[data-cd-text="${i}"]`) as HTMLElement | null;
-    const chBadge = document.querySelector(`[data-charge-badge="${i}"]`) as HTMLElement | null;
-    if (!ov || !txt) continue;
+    const slot = cooldownSlots[i] ??= {
+      ov: document.querySelector(`[data-cd-overlay="${i}"]`),
+      txt: document.querySelector(`[data-cd-text="${i}"]`),
+      chBadge: document.querySelector(`[data-charge-badge="${i}"]`)
+    };
+    if (!slot?.ov || !slot.txt) continue;
+    const { ov, txt, chBadge } = slot;
     const sid = state.hotbar?.[i];
     const sk = sid ? SKILLS[sid] : null;
     if (!sk) {
@@ -470,7 +485,7 @@ export function updateBarsHUD() {
     const curCh = maxCh > 1 ? (runtime.skillCharges?.[sid] ?? maxCh) : 1;
     if (chBadge) {
       if (maxCh > 1) {
-        chBadge.textContent = String(curCh);
+        if (chBadge.textContent !== String(curCh)) chBadge.textContent = String(curCh);
         chBadge.classList.remove('hidden');
       } else {
         chBadge.classList.add('hidden');
@@ -490,7 +505,8 @@ export function updateBarsHUD() {
       ov.style.setProperty('--cd-deg', `${deg.toFixed(1)}deg`);
       ov.classList.toggle('skill-cd-gcd', usingGcd);
       ov.classList.remove('hidden');
-      txt.textContent = rem.toFixed(1);
+      const label = rem.toFixed(1);
+      if (txt.textContent !== label) txt.textContent = label;
       txt.classList.remove('hidden');
     } else {
       ov.classList.add('hidden');

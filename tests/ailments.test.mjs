@@ -15,13 +15,78 @@ globalThis.window = {addEventListener(){}};
 const { createNewSave } = await load('state/save');
 const { setState,runtime } = await load('state/store');
 const { computeSkillDamageBreakdown,getPlayerStats,scaleDmgMap,AILMENT_BASE } = await load('state/stats');
-const { applyDamage } = await load('engine/combat');
+const { applyDamage, createHitBatch, killEnemy } = await load('engine/combat');
+const { rebuildSpatial, findEnemiesNear, hitEnemiesInRadius } = await load('engine/spatial');
 const { ascCombat,tickAscendancy } = await load('engine/ascendancyEffects');
 
 const { PASSIVE_NODES } = await load('data/passiveTree');
 const enemy = (props={}) => ({maxHp:1000,...props});
 const hit = (e,base,stats={},opts={}) => applyHitAilments({enemy:e,hit:base,base,stats,...opts});
 const close = (x,y) => assert.ok(Math.abs(x-y)<1e-8, x+' != '+y);
+
+test('area hits reuse stats until a charge, buff or kill changes combat state',()=>{
+  setState(createNewSave('elementalist'));
+  const p = runtime.player;
+  const { charges, rage } = p;
+  try {
+    p.charges = { end:0, frenzy:0, power:0 };
+    p.rage = 0;
+    const batch = createHitBatch(['combustion']);
+    const first = batch.stats();
+    assert.equal(batch.stats(),first);
+    p.charges.power++;
+    assert.equal(batch.stats().effPower,1);
+    p.rage = 3;
+    const buffed = batch.stats();
+    assert.equal(buffed.rage,3);
+    killEnemy({exileSummon:true});
+    assert.notEqual(batch.stats(),buffed);
+  } finally { Object.assign(p,{ charges, rage }); }
+});
+
+test('overlapping Shatters hit every target and rebuilding cells removes stale targets',()=>{
+  setState(createNewSave('elementalist'));
+  const { enemies, mode, effects, floaters } = runtime;
+  const rand = Math.random;
+  try {
+    Math.random = ()=>0.99;
+    runtime.mode = 'map';
+    runtime.effects = [];
+    runtime.floaters = [];
+    runtime.enemies = Array.from({length:8},(_,id)=>enemy({
+      id,x:156+id,y:5,hp:100000,maxHp:100000,mods:[],rarity:'normal'
+    }));
+    rebuildSpatial();
+    for (const e of runtime.enemies) spread(e,[{type:'chill',magnitude:0.2,remaining:2,maxDuration:2}]);
+    const reference = structuredClone(runtime.enemies[0]);
+    applyDamage(reference,100,'cold',[],null,false,false,{cold:100});
+    for (let i=0; i<8; i++) applyDamage(reference,90,'cold',[],null,false,true,{cold:90});
+    hitEnemiesInRadius(160,5,80,100,'cold',[],null,true,false,{cold:100});
+    assert.equal(runtime.effects.filter(ef=>ef.type==='nova').length,8);
+    for (const e of runtime.enemies) close(e.hp,reference.hp);
+    runtime.enemies[0].dead = true;
+    runtime.enemies[1].x = 800;
+    rebuildSpatial();
+    assert.deepEqual(findEnemiesNear(160,5,80),runtime.enemies.slice(2));
+    assert.deepEqual(findEnemiesNear(800,5,80),[runtime.enemies[1]]);
+  } finally {
+    Math.random = rand;
+    Object.assign(runtime,{ enemies, mode, effects, floaters });
+    rebuildSpatial();
+  }
+});
+
+test('incremental spread retains weaker effects when the strongest expires',()=>{
+  const e = enemy();
+  for (const [magnitude,remaining] of [[0.2,2],[0.4,1],[0.1,3]]) {
+    spread(e,[{type:'shock',magnitude,remaining,maxDuration:remaining}]);
+  }
+  close(e.ailments.shockEffect,0.4);
+  tickEnemyAilments(e,1,false);
+  close(e.ailments.shockEffect,0.2);
+  tickEnemyAilments(e,1,false);
+  close(e.ailments.shockEffect,0.1);
+});
 
 test('threshold, post-mitigation damage, strict discard and caps',()=>{
   for (const props of [{isBoss:true},{rogueExile:{}},{isPinnacleBoss:true}]) assert.equal(getAilmentThreshold(enemy(props)),350);

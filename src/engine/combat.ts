@@ -179,6 +179,7 @@ function spawnProjectilePattern(opts: {
 }
 
 export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null, dmgScale=1, opts: Record<string, any> = {}) {
+  combatRevision++;
   const sk = SKILLS[skillId];
   if (!sk) return;
   const st = getPlayerStats();
@@ -889,11 +890,48 @@ export function recordDummyDamage(dmg: number) {
   recomputeDummyDps();
 }
 
-export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCombo=false, isTriggered=false, dmgMap=null, hitOpts: Record<string, any> = {}) {
+// A batch lives only for one synchronous radius query. Gear, passives and
+// timers cannot tick between targets, but hit procs can change player stats.
+// Nested casts and incoming damage may alter ascendancy bonuses. Kills can
+// also grant Headhunter/Eternity mods, levels or change the map.
+let combatRevision = 0;
+const hitStatInputs = [
+  'rage', 'momentumTimer', 'momentumStacks', 'elusiveT', 'elusiveEffect',
+  'arcaneSurgeBuffT', 'arcaneSurgeT', 'infusionT', 'fortifyT', 'fortifyStacks',
+  'combatRushT', 'lifetapT', 'soulCharges', 'soulHarvStacks', 'consecratedActive',
+  'windBurstT', 'phaseDashT', 'buffShrine', 'hinderT', 'swingT', 'es', 'maxEs',
+  'mp', 'eoTimer', 'trinityTimer'
+] as const;
+
+export function createHitBatch(supps: string[]) {
+  const values = [];
+  let previous: ReturnType<typeof getPlayerStats>;
+  let revision = -1, end, frenzy, power;
+  return {
+    supports: getSupportDefs(supps),
+    stats() {
+      const p = runtime.player, ch = p.charges;
+      let changed = revision !== combatRevision || end !== ch?.end ||
+        frenzy !== ch?.frenzy || power !== ch?.power;
+      for (let i = 0; i < hitStatInputs.length; i++) {
+        const value = p[hitStatInputs[i]];
+        if (values[i] !== value) { values[i] = value; changed = true; }
+      }
+      if (changed) {
+        revision = combatRevision;
+        end = ch?.end; frenzy = ch?.frenzy; power = ch?.power;
+        previous = getPlayerStats();
+      }
+      return previous;
+    }
+  };
+}
+
+export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCombo=false, isTriggered=false, dmgMap=null, hitOpts: Record<string, any> = {}, batch?: ReturnType<typeof createHitBatch>) {
   if (!e || e.dead || (e.inStasis && e.brokenOut)) return;
-  const st = getPlayerStats();
+  const st = batch ? batch.stats() : getPlayerStats();
   const p = runtime.player;
-  const suppDefs = getSupportDefs(supps);
+  const suppDefs = batch?.supports ?? getSupportDefs(supps);
   const asc = st.asc;
   if (e.isDummy) e = persistentDummy(e);
   legacyScorch(e,st,Math.hypot(e.x-p.x,e.y-p.y)<=200);
@@ -1107,14 +1145,15 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
 
   // Apply Ailments (Brutality & Elemental Focus cannot inflict Elemental ailments)
   const buffDuration = (1 + (st.skillDurationPct || 0) / 100) * (supps.includes('less_duration') ? 0.65 : 1) * (supps.includes('more_duration') ? 1.45 : 1);
-  const stats = { ...st };
+  const stats = srcSk?.ailmentStats || (asc.arterialRupture && isCrit) || (asc.bloodBarbs && isSpellHit)
+    ? { ...st } : st;
   const base = components[AILMENT_BASE] || components;
   const baseTotal = ELEM_LIST.reduce((sum,k)=>sum+(base[k]||0),0);
   // Secondary skills inherit the original converted base, never the scaled hit.
   const secondary = (type:string, factor:number) => ({
     [type]:rawDmg*factor, [AILMENT_BASE]:{[type]:baseTotal*factor}
   });
-  for (const [k,v] of Object.entries<number>(srcSk?.ailmentStats || {})) stats[k] = (stats[k]||0)+v;
+  if (srcSk?.ailmentStats) for (const [k,v] of Object.entries<number>(srcSk.ailmentStats)) stats[k] = (stats[k]||0)+v;
   if (asc.arterialRupture && isCrit) {
     stats.bleedChance = 100;
     stats.aggravateOnCrit = true;
@@ -1125,7 +1164,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   if (prolifRadius && !e.isDummy && !e.inStasis && added.length) {
     const pRad = prolifRadius;
     const elemental = added.filter(i=>i.type!=='poison' && i.type!=='bleed');
-    for (const o of findEnemiesNear(e.x,e.y,pRad,Infinity)) {
+    if (elemental.length) for (const o of findEnemiesNear(e.x,e.y,pRad,Infinity)) {
       if (o!==e && !o.dead && !o.inStasis) spread(o,elemental);
     }
     if ((p.prolifFxCd || 0) <= 0) {
@@ -1348,6 +1387,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
 
 export function killEnemy(e) {
   if (e.dead) return;
+  combatRevision++;
   e.dead = true;
   if (e.exileSummon) return;
   if (e.rogueExile) splitExile(e);
@@ -1686,6 +1726,7 @@ export function gainXp(amt) {
 }
 
 export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}) {
+  combatRevision++;
   const p = runtime.player, st = getPlayerStats();
   if (st.shrineInvuln) {
     if ((p._invulnMsgCd || 0) <= 0) {

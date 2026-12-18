@@ -289,6 +289,11 @@ export function update(dt) {
   }
   if (st.purityImmune) p.bleedT = 0;
   else if (p.bleedT > 0) { p.bleedT -= dt; damagePlayer(p.maxHp * 0.03 * dt, true, { dmgType:'phys', source:'Corrupting Blood (Bleed)', bypassMitigation:true }); }
+  p.exileVulnerability = Math.max(0,(p.exileVulnerability || 0)-dt);
+  if (p.exilePoison > 0) {
+    p.exilePoison -= dt;
+    if (!st.purityImmune) damagePlayer(p.maxHp*0.025*dt,true,{ dmgType:'chaos', source:'Poison Shot' });
+  }
   p.hinderT = Math.max(0, (p.hinderT || 0) - dt);
 
   // Headhunter buff timers
@@ -541,7 +546,7 @@ export function update(dt) {
   }
 
   // Hover detection for Top-Center Target Bar
-  const hovered = findEnemiesNear(runtime.mouse.wx, runtime.mouse.wy, 42, 4).find(e => e.isBoss || e.rarity==='rare' || e.rarity==='magic');
+  const hovered = findEnemiesNear(runtime.mouse.wx, runtime.mouse.wy, 42, 4).find(e => e.rogueExile || e.isBoss || e.rarity==='rare' || e.rarity==='magic');
   if (hovered) runtime.targetEnemy = hovered;
 
   const dotMult = (1 + (st.dotMulti || 0) / 100) * (1 + (st.moreDot || 0) / 100) * (st.keystones.has('perfect_agony') ? (st.critMulti/100) : 1) * (st.uniques.has('dyadian') ? 1.35 : 1);
@@ -551,6 +556,7 @@ export function update(dt) {
   for (let i=runtime.enemies.length-1; i>=0; i--) {
     const e = runtime.enemies[i];
     if (!e) continue;
+    if (e.exileSummon && (e.lifespan -= dt) <= 0) e.dead = true;
     if (e.dead) { runtime.enemies.splice(i, 1); continue; }
     const dx = p.x - e.x, dy = p.y - e.y;
     if (dx*dx + dy*dy > activeRangeSq) continue; // Dormant culling for 60fps
@@ -585,6 +591,7 @@ export function update(dt) {
       e.hp -= getElemBaseDmg(st, 'chaos') * 0.42 * dotMult * (e.poisonMoreMult || 1) * dt;
       if (e.poison <= 0) e.poisonMoreMult = 1;
     }
+    if (e.rogueExile?.isBodyguard) e.hp += (beforeDots-e.hp)*0.35;
     if (e.curse) e.curse.stored += (beforeDots-e.hp)*0.15;
     if (state.ascendancyId) tickAscendancyTarget(e,dt,dotMult);
     if (e.chill > 0) {
@@ -722,6 +729,10 @@ export function update(dt) {
 
     if ((e.lungeCooldown || 0) > 0) e.lungeCooldown = Math.max(0, e.lungeCooldown - actionDt);
     if ((e.skillCooldown || 0) > 0) e.skillCooldown = Math.max(0, e.skillCooldown - actionDt);
+    if (e.rogueExile?.exileId === 'igna' && dist < 118) {
+      damagePlayer(e.dmg*0.4*dt,true,{ dmgType:'fire', source:'Igna Phoenix (Righteous Fire)' });
+      if (runtime.mode !== 'map') break;
+    }
     e.atkCd -= actionDt * berserkMult;
 
     if ((e.burstLeft || 0) > 0) {
@@ -875,6 +886,7 @@ export function update(dt) {
         p.hitVolleys.add(ep.volleyId);
       }
       damagePlayer(ep.dmg, false, { dmgType: ep.dmgType || 'phys', source: ep.source || 'Enemy Projectile', extraMobCrit: ep.extraMobCrit || 0 });
+      if (ep.poison) p.exilePoison = 3;
       if (ep.hinder) p.hinderT = 2.5;
       if (runtime.enemyProjs.length === 0) break;
       runtime.enemyProjs.splice(i, 1);
@@ -1187,7 +1199,7 @@ export function update(dt) {
         runtime.cam.shake = Math.max(runtime.cam.shake, ef.r >= 100 ? 7 : 3);
         audio.playSlam();
         if (Math.hypot(p.x-ef.x, p.y-ef.y) <= ef.r) {
-          damagePlayer(ef.dmg, false, { dmgType: ef.dmgType || 'phys', source: ef.source || 'Enemy Slam' });
+          damagePlayer(ef.dmg, false, { dmgType: ef.dmgType || 'phys', source: ef.source || 'Enemy Slam', extraMobCrit:ef.extraMobCrit });
           if (ef.chillPlayer && !st.purityImmune && !st.shrineImpenetrable) p.hinderT = Math.max(p.hinderT || 0, 2.5);
           if (ef.burnPlayer) spawnFloater(p.x, p.y - 42, '🔥 SCORCHED!', '#fb923c', false);
         }

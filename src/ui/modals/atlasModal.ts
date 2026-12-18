@@ -86,10 +86,10 @@ export function centerAtlasTree() {
   if (!atlasCanvas) return;
   const w = Math.max(300, atlasCanvas.width || 900);
   const h = Math.max(240, atlasCanvas.height || 520);
-  const fitZ = Math.min((w - 50) / 2450, (h - 40) / 1680);
+  const fitZ = Math.min((w - 50) / 2450, (h - 40) / 1870);
   atlasView.zoom = Math.max(0.32, Math.min(0.68, fitZ));
   atlasView.x = w / 2;
-  atlasView.y = h / 2 + 670 * atlasView.zoom;
+  atlasView.y = h / 2 + 765 * atlasView.zoom;
   atlasView.inited = true;
   renderAtlasCanvas();
 }
@@ -558,7 +558,7 @@ export function renderAtlasModal() {
           <b class="text-cyan-300 font-mono">1–2${extra ? `+${extra}` : ''}</b>
         </button>`;
       }
-      const pct = Math.min(100, ATLAS_BASE_SPAWN_CHANCE + (lb[m.chanceKey] || 0));
+      const pct = Math.min(m.id === 'exile' ? Infinity : 100, ATLAS_BASE_SPAWN_CHANCE + (lb[m.chanceKey] || 0));
       const is100 = pct >= 100;
       return `<button data-action="set-atlas-filter" data-arg="${m.id}" class="arpg-btn rounded px-2 py-0.5 flex items-center gap-1 transition ${active ? 'border-amber-300 bg-amber-950/50 ring-1 ring-amber-300' : ''}" style="color:${m.color}">
         <span>${m.icon} ${m.name}</span>

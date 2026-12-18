@@ -65,6 +65,18 @@ function drawAscendancyActors(projected: boolean) {
   ctx.restore();
 }
 
+function exileLabel(e, x:number, y:number) {
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 12px Inter, sans-serif';
+  ctx.strokeStyle = '#230512';
+  ctx.lineWidth = 3;
+  ctx.fillStyle = e.rogueExile.isPossessed ? '#86efac' : '#fde68a';
+  ctx.strokeText(e.name,x,y);
+  ctx.fillText(e.name,x,y);
+  ctx.restore();
+}
+
 export function render() {
   const cw = canvas.width, ch = canvas.height, t = runtime.animTime;
   if (typeof Engine3D !== 'undefined' && Engine3D.active) {
@@ -271,8 +283,9 @@ export function render() {
         ctx.fillStyle = e.brokenOut ? '#fbbf24' : '#a855f7';
         const pct = e.brokenOut ? 1 : Math.max(0, 1 - (e.stasisHp || 0) / Math.max(1, e.maxStasisHp || 1));
         ctx.fillRect(ss.x - bw/2, ss.y, bw * pct, 4);
-      } else if (e.hp < e.maxHp || e.rarity === 'rare' || e.isBoss) {
-        const s = worldToScreen(e.x, e.y, e.isBoss ? 72 : 42);
+      } else if (e.rogueExile || e.hp < e.maxHp || e.rarity === 'rare' || e.isBoss) {
+        const s = worldToScreen(e.x, e.y, e.rogueExile ? 2.6*e.r : e.isBoss ? 72 : 42);
+        if (e.rogueExile) exileLabel(e,s.x,s.y-5);
         const bw = e.isBoss ? 84 : e.rarity === 'rare' ? 50 : 30;
         ctx.fillStyle = 'rgba(0,0,0,0.88)'; ctx.fillRect(s.x - bw/2 - 1, s.y - 1, bw + 2, 6);
         ctx.fillStyle = e.rarity === 'rare' ? '#facc15' : e.isBoss ? '#f97316' : '#ef4444';
@@ -1036,6 +1049,14 @@ export function render() {
       ctx.strokeStyle = 'rgba(45,212,191,0.72)'; ctx.lineWidth = 2.0;
       ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 6, 0, Math.PI*2); ctx.stroke();
     }
+    if (e.rogueExile) {
+      ctx.save();
+      ctx.strokeStyle = ctx.shadowColor = e.rogueExile.isPossessed ? '#34ff99' : '#ff1744';
+      ctx.shadowBlur = 12;
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(e.x,e.y+e.r,e.r+9,e.r*0.52,0,0,Math.PI*2); ctx.stroke();
+      ctx.restore();
+    }
     // Ornate Magic / Rare / Boss floor rune ring
     if (e.rarity === 'rare' || e.rarity === 'magic' || e.isBoss) {
       const rCol = e.isBoss ? '#f97316' : e.rarity==='rare' ? '#facc15' : '#3b82f6';
@@ -1050,7 +1071,8 @@ export function render() {
     const isFloat = e.type==='bats' || e.type==='revenant' || e.type==='weaver' || e.isBoss;
     const bob = isFloat ? Math.sin(t*5.5 + Number(e.id || 0))*3.5 : Math.sin(t*8 + Number(e.id || 0))*1.8;
     const frame = e.type==='bats' ? (Math.floor(t*8 + Number(e.id || 0)) % 2) : 0;
-    const sprite = e.isLegionHoard ? SpriteBank.getProp('legion_hoard') : (e.isBoss ? SpriteBank.getBoss(e.biomeId || runtime.biome.id) : SpriteBank.getEnemy(e.type, frame));
+    const hero = e.rogueExile && SpriteBank.getHero(e.rogueExile.classId);
+    const sprite = hero ? hero.body : e.isLegionHoard ? SpriteBank.getProp('legion_hoard') : (e.isBoss ? SpriteBank.getBoss(e.biomeId || runtime.biome.id) : SpriteBank.getEnemy(e.type, frame));
     const drawSize = e.isBoss ? 124 : e.isLegionHoard ? 64 : Math.round(e.r * 3.15);
 
     const shrineScaleMob = e.shrineBuffId === 'shrine_massive' ? 1.2 : 1.0;
@@ -1059,10 +1081,12 @@ export function render() {
     ctx.translate(e.x, e.y - (e.isBoss ? 12 : 4) + (e.inStasis ? 0 : bob));
     ctx.scale(facing * shrineScaleMob, shrineScaleMob);
     if (e.inStasis && !e.brokenOut) ctx.globalAlpha = 0.72;
+    if (hero) ctx.drawImage(hero.cape,-drawSize/2,-drawSize/2,drawSize,drawSize);
     ctx.drawImage(sprite, -drawSize/2, -drawSize/2, drawSize, drawSize);
+    if (hero) ctx.drawImage(hero.weapon,-drawSize/6,-drawSize/2,drawSize,drawSize);
     ctx.globalAlpha = 1;
     if (e.hitFlash > 0) {
-      const flashSp = e.isBoss ? SpriteBank.getBossFlash(e.biomeId || runtime.biome.id) : SpriteBank.getEnemyFlash(e.type, frame);
+      const flashSp = hero ? hero.body : e.isBoss ? SpriteBank.getBossFlash(e.biomeId || runtime.biome.id) : SpriteBank.getEnemyFlash(e.type, frame);
       ctx.globalAlpha = Math.min(0.85, e.hitFlash * 8);
       ctx.drawImage(flashSp, -drawSize/2, -drawSize/2, drawSize, drawSize);
       ctx.globalAlpha = 1;
@@ -1112,7 +1136,8 @@ export function render() {
     if (e.overrealmRole === 'carrier' || e.overrealmRole === 'hunter' || e.overrealmRole === 'keeper') {
       drawWorldLabel(e.x, e.y - e.r - 43, `◆ ${e.name}`, e.overrealmRole === 'carrier' ? '#60a5fa' : '#f472b6');
     }
-    if (e.hp < e.maxHp || e.rarity === 'rare' || e.isBoss) {
+    if (e.rogueExile) exileLabel(e,e.x,e.y-e.r*1.6-15);
+    if (e.rogueExile || e.hp < e.maxHp || e.rarity === 'rare' || e.isBoss) {
       const bw = e.isBoss ? 78 : e.rarity==='rare' ? 48 : 30;
       const by = e.y - e.r - (e.isBoss ? 26 : 16);
       ctx.fillStyle = 'rgba(0,0,0,0.88)'; ctx.fillRect(e.x-bw/2-1, by-1, bw+2, 6);

@@ -12,7 +12,8 @@ import { spawnFloater } from './update';
 
 import { audio } from '../render/audio';
 
-import { makeItem } from '../state/items';
+import type { RogueExileMeta } from '../types';
+import { makeItem, rollVaalImplicit } from '../state/items';
 
 import { nextItemUid, runtime, state } from '../state/store';
 
@@ -36,7 +37,7 @@ export const LOOT_FILTERS = {
 
 export const VERY_STRICT_HIDE_CUR = new Set(['gold', 'transmute', 'alchemy', 'scouring', 'chaos', 'jeweller_lesser']);
 
-export const UBER_STRICT_SHOW_CUR = new Set(['exalted', 'divine', 'vaal', 'fracturing', 'reflecting_mist', 'volatile_vaal', 'hinekora', 'mirror', 'uncut_gem', 'jeweller_greater', 'jeweller_perfect', 'coc_gem', 'breach_splinter', 'abyss_eye', 'abyss_bone', 'ancient_bone', 'abyss_omen', 'legion_splinter', 'expedition_artifact', 'expedition_coin', 'tower_coin', 'tower_token', 'vault_keycard', 'base_mod', 'exp_mod_warlock', 'exp_mod_vanguard', 'exp_mod_sniper', 'exp_mod_tank']);
+export const UBER_STRICT_SHOW_CUR = new Set(['exile_map', 'exalted', 'divine', 'vaal', 'fracturing', 'reflecting_mist', 'volatile_vaal', 'hinekora', 'mirror', 'uncut_gem', 'jeweller_greater', 'jeweller_perfect', 'coc_gem', 'breach_splinter', 'abyss_eye', 'abyss_bone', 'ancient_bone', 'abyss_omen', 'legion_splinter', 'expedition_artifact', 'expedition_coin', 'tower_coin', 'tower_token', 'vault_keycard', 'base_mod', 'exp_mod_warlock', 'exp_mod_vanguard', 'exp_mod_sniper', 'exp_mod_tank']);
 
 export function passesLootFilter(entry, filterId = (typeof state !== 'undefined' && state ? state.lootFilter : 'all')) {
   if (!entry) return false;
@@ -242,6 +243,46 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {}) 
     if (dropMult > 1) {
       spawnFloater(x, y - 24, `✨ ${dropMult}× LOOT!`, dropMult >= 3 ? '#f472b6' : '#fde047', dropMult >= 3);
     }
+  }
+}
+
+const exileSlots = ['weapon','offhand','helm','chest','gloves','boots','belt','amulet','ring'];
+const exileOrbs = ['alchemy','chaos','scouring','vaal','exalted'];
+
+export function dropExileLoot(x:number, y:number, meta:RogueExileMeta, iiq = 1, iir = 1) {
+  const quantity = iiq + meta.giantStage * 0.5 + (meta.isPossessed ? 0.5 : 0);
+  const rarityBonus = iir + 1.5 + (meta.isPossessed ? 0.5 : 0);
+  const conversion = meta.rewardConversion;
+  const orb = () => exileOrbs[Math.floor(Math.random()*exileOrbs.length)];
+  const currency = (id:string, amount = 1) => pushStrongboxCurrency(id,amount,x,y,false);
+  const level = runtime.monsterLevel;
+  for (const slot of exileSlots) {
+    const copies = Math.max(1, Math.floor(quantity) + Number(Math.random() < quantity % 1));
+    for (let i=0; i<copies; i++) {
+      if (conversion === 'all_currency') {
+        currency(orb());
+        continue;
+      }
+      const jewellery = conversion === 'all_jewellery';
+      const quality = conversion === 'high_quality';
+      const target = jewellery ? (Math.random() < 0.5 ? 'amulet' : 'ring') : slot;
+      const roll = Math.random();
+      const rarity = !quality && roll < Math.min(0.18, 0.015 * rarityBonus) ? 'unique'
+        : jewellery || quality || roll < 0.22 * rarityBonus ? 'rare' : 'magic';
+      const item = makeItem(target,rarity,level,0,{ rarityBonus, lootTier:quality ? 5 : undefined });
+      if (conversion === 'all_corrupted') {
+        item.corrupted = true;
+        item.implicits.push(rollVaalImplicit(item.slot));
+      }
+      pushStrongboxItem(item,x,y,false);
+    }
+  }
+  if (!meta.hasAdditionalRewards) return;
+  switch (Math.floor(Math.random()*4)) {
+    case 0: currency(orb(), 3 + Math.floor(Math.random()*4)); break;
+    case 1: pushStrongboxItem(makeItem(null,'unique',level),x,y,false); break;
+    case 2: currency('exile_map'); break;
+    case 3: currency(Math.random() < 0.8 ? 'exalted' : 'divine',2); break;
   }
 }
 

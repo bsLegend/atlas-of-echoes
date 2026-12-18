@@ -1,3 +1,4 @@
+import { spawnExiles } from './rogueExiles';
 import { clearance, generateLayout } from './layouts';
 import { ATLAS_BASE_SPAWN_CHANCE } from '../data/atlasTree';
 
@@ -31,7 +32,7 @@ import { saveGame } from '../state/save';
 
 import { runtime, state } from '../state/store';
 
-import { resetDummyDps, updateBarsHUD, updateHUD } from '../ui/hud';
+import { showLootBanner, resetDummyDps, updateBarsHUD, updateHUD } from '../ui/hud';
 
 
 
@@ -327,10 +328,13 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
       ...createEnemyAiFields('boss', true)
     });
   }
-  runtime.totalMapMobs = runtime.enemies.length;
+  const boss = runtime.enemies.find(e => e.isBoss)!;
 
   // Spawn PoE2 League Mechanics: Breach, Abyss, Ritual, Legion
   const lb = getLeagueBonuses();
+
+  const invasion = spawnExiles(rooms.filter(r => r !== startRoom && r !== bossRoom), boss, lb, baseHp);
+  if (invasion) showLootBanner('Anarchy! 20 Rogue Exiles have invaded this map!', 'text-red-400');
 
   const rollMechanicCount = (bonusChancePct, extraIfPresent, baseCountWhenPresent = 1) => {
     const chance = Math.max(0, Math.min(100, ATLAS_BASE_SPAWN_CHANCE + (bonusChancePct || 0)));
@@ -443,7 +447,7 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
     // Tag nearby biome packs as Abyss-Influenced so slaying them feeds Souls into this Fissure Pit
     let fedTags = 0;
     runtime.enemies.forEach(en => {
-      if (fedTags >= 10 || en.isBoss || en.ritualGuardId || en.abyssInfluenced) return;
+      if (fedTags >= 10 || en.rogueExile || en.isBoss || en.ritualGuardId || en.abyssInfluenced) return;
       if (Math.hypot(en.x - ax, en.y - ay) < 520) {
         en.abyssInfluenced = true;
         en.abyssFeedId = abId;

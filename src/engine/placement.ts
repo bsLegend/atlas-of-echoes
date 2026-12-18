@@ -21,7 +21,7 @@ export function movementLanding(x: number, y: number, angle: number, range: numb
   return { x, y };
 }
 
-function fits(x: number, y: number, r: number) {
+export function fits(x: number, y: number, r: number) {
   for (let ty = Math.floor((y - r) / TILE_SIZE); ty * TILE_SIZE < y + r; ty++) {
     for (let tx = Math.floor((x - r) / TILE_SIZE); tx * TILE_SIZE < x + r; tx++) {
       if (!isFloor(tx, ty)) return false;

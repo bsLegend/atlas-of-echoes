@@ -225,7 +225,7 @@ on('ASCENDANCY_FLASK', ({ type, boost, damage }) => {
 });
 
 function frenzy() { gainCharge('frenzy', Math.random()<0.5 ? 2 : 1); }
-export function isElite(e) { return e.isBoss || e.isLeagueBoss || e.rarity === 'rare' || e.isDummy; }
+export function isElite(e) { return e.isBoss || e.isLeagueBoss || !!e.rogueExile || e.rarity === 'rare' || e.isDummy; }
 
 export function extraChaos(f: StatsMap, maxDarkness: number) {
   const a = ascCombat();
@@ -372,7 +372,7 @@ export function tickAscendancyTarget(e, dt: number, dotMult: number) {
   }
   if (damage > 0) {
     if (e.isDummy) recordDummyDamage(damage);
-    else e.hp -= damage;
+    else e.hp -= damage * (e.rogueExile?.isBodyguard ? 0.65 : 1);
   }
 }
 

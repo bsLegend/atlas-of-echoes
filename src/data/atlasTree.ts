@@ -7,6 +7,7 @@ export const ATLAS_MAX_POINTS = 80;
 export const MAX_ATLAS_POINTS = ATLAS_MAX_POINTS;
 
 export const ATLAS_LEAGUE_META = {
+  exile: { id:'exile', name:'Rogue Exiles', icon:'☠', color:'#ff647c', chanceKey:'exileChance' },
   overrealm:  { id:'overrealm',  name:'Overrealm',  icon:'🚪', color:'#a5b4fc', chanceKey:'overrealmChance' },
   breach:     { id:'breach',     name:'Breach',     icon:'🟣', color:'#c084fc', chanceKey:'breachChance' },
   abyss:      { id:'abyss',      name:'Abyss',      icon:'🟢', color:'#4ade80', chanceKey:'abyssChance' },
@@ -19,7 +20,48 @@ export const ATLAS_LEAGUE_META = {
   outlaw:     { id:'outlaw',     name:'Outlaw',     icon:'🪙', color:'#fbbf24', chanceKey:'outlawChance' }
 };
 
+const exileChance = { type:'minor', name:'Rogue Exile Chance', desc:'+25% Surpassing Chance for a Rogue Exile. Each full 100% guarantees one.', mod:{ exileChance:25 } };
+const exilePair = { type:'minor', name:'Rogue Exile Pair Chance', desc:'+6% chance for Wild Rogue Exiles to appear in pairs.', mod:{ exilePairChance:6 } };
+const exileGuard = { type:'minor', name:'Rogue Exile Bodyguard Chance', desc:'+8% chance for two Rogue Exile Bodyguards at the Map Boss.', mod:{ exileBodyguardChance:8 } };
+const exileRarity = { type:'minor', name:'Rogue Exile Item Rarity', desc:'+15% Item Rarity from Wild Rogue Exiles.', mod:{ exileIir:15 } };
+
 export const ATLAS_CLUSTERS = [
+  {
+    id:'c_exile_anarchy', league:'exile', isSpawn:true, name:'Anarchy', zone:6, cx:-620, cy:-1630, anchor:'hw_-600_-1240',
+    nodes:[
+      { ...exileChance, suffix:'s0' }, { ...exilePair, suffix:'s1' },
+      { suffix:'not1', type:'notable', name:'Seeing Double', desc:'+20% chance for Wild Rogue Exiles to appear in pairs.', mod:{ exilePairChance:20 } },
+      { ...exilePair, suffix:'s2' },
+      { suffix:'not2', type:'notable', name:'Unexpected Stranger', desc:'+60% Surpassing Chance for a Rogue Exile.', mod:{ exileChance:60 } }
+    ]
+  },
+  {
+    id:'c_exile_guard', league:'exile', isSpawn:false, name:'Royal Guard', zone:6, cx:-310, cy:-1630, anchor:'hw_-400_-1240',
+    nodes:[
+      { ...exileChance, suffix:'s0' }, { ...exileGuard, suffix:'s1' },
+      { suffix:'not1', type:'notable', name:'Ruckus', desc:'8% chance for 20 additional Rogue Exiles.', mod:{ exileRuckusChance:8 } },
+      { ...exileGuard, suffix:'s2' },
+      { suffix:'not2', type:'notable', name:'Royal Guard', desc:'+20% chance for two Rogue Exile Bodyguards at the Map Boss. Bodyguards take 35% less damage and drop Additional Rewards.', mod:{ exileBodyguardChance:20 } }
+    ]
+  },
+  {
+    id:'c_exile_trade', league:'exile', isSpawn:false, name:'Rogue Trader', zone:6, cx:310, cy:-1630, anchor:'hw_400_-1240',
+    nodes:[
+      { ...exileChance, suffix:'s0' }, { ...exileRarity, suffix:'s1' },
+      { suffix:'not1', type:'notable', name:'Exiled Will', desc:'Wild Rogue Exiles are Possessed (+25% speed, +30% damage, +50% quantity and rarity).', mod:{ exilePossessed:true } },
+      { ...exileRarity, suffix:'s2' },
+      { suffix:'not2', type:'notable', name:'Rogue Trader', desc:'Rogue Exiles have 100% more Life. Wild Rogue Exiles have a 50% chance for Additional Rewards.', mod:{ exileTrader:true } }
+    ]
+  },
+  {
+    id:'c_exile_giants', league:'exile', isSpawn:false, name:'Titanic Lineage', zone:6, cx:620, cy:-1630, anchor:'hw_600_-1240',
+    nodes:[
+      { ...exileChance, suffix:'s0' }, { ...exileChance, suffix:'s1' },
+      { suffix:'not1', type:'notable', name:'Arch Enemy', desc:'10% chance for Exceptional Rogue Exiles in Tier 12+ Maps with a Shrine, two Rare modifiers, Possession and hidden loot conversion.', mod:{ exileExceptionalChance:10 } },
+      { ...exileChance, suffix:'s2' },
+      { suffix:'not2', type:'notable', name:'Titanic Lineage', desc:'12% chance for Wild Rogue Exiles to be Giants, splitting twice on death.', mod:{ exileGiantChance:12 } }
+    ]
+  },
   // Overrealm • doors on the left, Containment specializations on the right.
   {
     id:'c_or_sp1', league:'overrealm', isSpawn:true, name:'First Threshold', zone:1, cx:-940, cy:-220, anchor:'hw_-800_-100',

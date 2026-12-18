@@ -249,7 +249,16 @@ export function updateTargetBar() {
   document.getElementById('targetMeta').textContent = `Lv.${runtime.monsterLevel} • ${Math.ceil(e.hp)}/${Math.ceil(e.maxHp)} ${ascendancyDebuffs(e)}`;
   document.getElementById('targetHpFill').style.width = `${Math.max(0, (e.hp/e.maxHp)*100)}%`;
   document.getElementById('targetEsFill').style.width = e.maxEs > 0 ? `${Math.max(0, (e.es/e.maxEs)*100)}%` : '0%';
-  document.getElementById('targetMods').innerHTML = (e.mods||[]).map(m =>
+  const tags = (e.mods || []).map(({name,color}) => ({name,color}));
+  const exile = e.rogueExile;
+  if (exile) {
+    if (exile.isBodyguard) tags.push({name:'Bodyguard',color:'#fda4af'});
+    if (exile.giantStage) tags.push({name:'Giant',color:'#fbbf24'});
+    if (exile.isPossessed) tags.push({name:'Possessed',color:'#34d399'});
+    if (exile.isExceptional) tags.push({name:'Exceptional · '+exile.shrineBuff.slice(7),color:'#fbbf24'});
+    if (exile.hasAdditionalRewards) tags.push({name:'Additional Rewards',color:'#fde68a'});
+  }
+  document.getElementById('targetMods').innerHTML = tags.map(m =>
     `<span class="px-1.5 py-0.5 rounded bg-black/75 border text-[10px] font-semibold" style="color:${m.color};border-color:${m.color}66">${m.name}</span>`
   ).join('');
 }

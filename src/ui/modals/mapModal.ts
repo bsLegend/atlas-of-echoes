@@ -149,6 +149,7 @@ export function renderMapModal() {
 
   const c = state.currencies || {};
   const mapBtns = [
+    { id:'btnExileMap', orb:'exile_map', label:'Rare Map' },
     { id:'btnMapTransmute', orb:'transmute', label:'Transmute' },
     { id:'btnMapAlchemy',   orb:'alchemy',   label:'Alchemy' },
     { id:'btnMapChaos',     orb:'chaos',     label:'Chaos' },
@@ -179,9 +180,9 @@ export function craftMap(orb) {
     cm.rarity = 'magic'; cm.mods = [];
     const cnt = 1 + Math.floor(Math.random()*2);
     for (let i=0; i<cnt; i++) { const m=pickUnique(cm.mods); if (m) cm.mods.push(m); }
-  } else if (orb === 'alchemy' || orb === 'chaos') {
+  } else if (orb === 'alchemy' || orb === 'chaos' || orb === 'exile_map') {
     cm.rarity = 'rare'; cm.mods = [];
-    const cnt = 4 + Math.floor(Math.random()*2);
+    const cnt = orb === 'exile_map' ? 6 : 4 + Math.floor(Math.random()*2);
     for (let i=0; i<cnt; i++) { const m=pickUnique(cm.mods); if (m) cm.mods.push(m); }
   } else if (orb === 'exalted') {
     cm.rarity = 'rare';

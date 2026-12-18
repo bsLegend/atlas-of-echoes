@@ -823,6 +823,7 @@ export function resetPlayerTempBuffs() {
   p.eternityBuffs = createEmptyEternityBuffs();
   p.buffShrine = 0;
   p.eoTimer = 0;
+  p.exilePoison = p.exileVulnerability = 0;
   p.bleedT = 0;
   p.hinderT = 0;
   p.rfActive = false;

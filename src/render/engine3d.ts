@@ -660,7 +660,7 @@ export const Engine3D = {
     const grp = new THREE.Group();
     const model = new THREE.Group();
     grp.add(model);
-    const col = e.isLegionHoard ? '#f59e0b' : e.isGoldenWraith ? '#fde047' : e.isBoss ? '#f97316' : e.isAfterlight ? (e.isAfterlightBoss ? '#f472b6' : '#2dd4bf') : e.isExpedition ? (e.isRunic ? '#38bdf8' : '#7dd3fc') : e.isLegion ? (e.legionFaction === 'karui' ? '#ef4444' : '#38bdf8') : e.isBreach ? '#c084fc' : e.isAbyss ? '#4ade80' : e.rarity === 'rare' ? '#facc15' : e.rarity === 'magic' ? '#60a5fa' : '#94a3b8';
+    const col = e.rogueExile ? e.rogueExile.color : e.isLegionHoard ? '#f59e0b' : e.isGoldenWraith ? '#fde047' : e.isBoss ? '#f97316' : e.isAfterlight ? (e.isAfterlightBoss ? '#f472b6' : '#2dd4bf') : e.isExpedition ? (e.isRunic ? '#38bdf8' : '#7dd3fc') : e.isLegion ? (e.legionFaction === 'karui' ? '#ef4444' : '#38bdf8') : e.isBreach ? '#c084fc' : e.isAbyss ? '#4ade80' : e.rarity === 'rare' ? '#facc15' : e.rarity === 'magic' ? '#60a5fa' : '#94a3b8';
     const sc = (e.isBoss ? 2.15 : e.isLeagueBoss ? 1.55 : e.rarity === 'rare' ? 1.28 : 1.0) * (e.mods?.some(m=>m.id==='gargantuan') ? 1.28 : 1.0);
     const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.42, metalness: 0.35, emissive: e.isGoldenWraith ? '#ca8a04' : '#000000', emissiveIntensity: e.isGoldenWraith ? 0.45 : 0 });
     const boneMat = this._mat('mob_bone', () => new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.5 }));
@@ -789,12 +789,20 @@ export const Engine3D = {
       }
     }
 
-    if (e.isBoss || e.isLeagueBoss || e.rarity === 'rare') {
-      const ringCol = e.isBoss ? '#f97316' : '#facc15';
+    if (e.rogueExile || e.isBoss || e.isLeagueBoss || e.rarity === 'rare') {
+      const ringCol = e.rogueExile ? (e.rogueExile.isPossessed ? '#34ff99' : '#ff1744') : e.isBoss ? '#f97316' : '#facc15';
       const ringGeo = this._geo(`mob_ring_${e.r}`, () => new THREE.RingGeometry(e.r + 3, e.r + 7, 24));
       const ringMat = this._mat(`mob_ring_mat_${ringCol}`, () => new THREE.MeshBasicMaterial({ color: ringCol, side: THREE.DoubleSide }));
       const ring = new THREE.Mesh(ringGeo, ringMat);
       ring.rotation.x = -Math.PI / 2; ring.position.y = 1.8; grp.add(ring);
+      if (e.rogueExile) {
+        const glow = new THREE.Mesh(ringGeo, this._mat('exile_glow_'+ringCol, () =>
+          new THREE.MeshBasicMaterial({color:ringCol, transparent:true, opacity:0.35, blending:THREE.AdditiveBlending, side:THREE.DoubleSide})));
+        glow.rotation.x = -Math.PI/2;
+        glow.position.y = 2;
+        glow.scale.setScalar(1.16);
+        grp.add(glow);
+      }
     }
     this.dynGroup.add(grp);
     return { grp, model, mat, legs, wings, floater };
@@ -882,6 +890,7 @@ export const Engine3D = {
       if (e.aiState === 'lunge_windup') rig.model.scale.set(1.12, 0.82, 1.12);
       else if (e.shrineBuffId === 'shrine_massive') rig.model.scale.set(1.2, 1.2, 1.2);
       else rig.model.scale.set(1, 1, 1);
+      if (e.rogueExile) rig.model.scale.multiplyScalar(1 + 0.3*e.rogueExile.giantStage);
       if (!e.inStasis) {
         if (rig.legs && rig.legs.length) {
           const s = Math.sin(t * 9 + Number(e.id || 0)) * 0.45;

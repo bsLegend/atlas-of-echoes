@@ -62,7 +62,7 @@ export function showPetActivationBanner(petIds, scope = 'map', wx = null, wy = n
     <div class="proc-mult">×${mult}</div>`;
   banner.classList.remove('hidden');
   const fade = banner.animate([{ opacity: 1 }, { opacity: 0 }], {
-    delay: 3000, duration: 400, easing: 'ease-out', fill: 'both'
+    delay: 2000, duration: 400, easing: 'ease-out', fill: 'both'
   });
   fade.onfinish = fade.oncancel = () => {
     if (!banner.getAnimations().some(a => a !== fade && a.playState === 'running')) banner.classList.add('hidden');

@@ -14,13 +14,6 @@
 3. **Explore the map.** Activate encounters, collect gear, and take on the boss. Watch for Breaches, Abyssal Depths, Ritual altars, Legion armies, and Rogue Exiles. Overrealm doors lead to a timed hunt.
 4. **Develop your build.** Link supports and reserve mana for auras with `K`. Spend passive points with `P`. Use the Atlas tree with `L` to specialize in encounters and rewards.
 
-## Gear and combat HUD
-
-- **Equipment.** Press `I` and drag an item onto a glowing slot. Rings fit either ring slot. Drop equipped gear anywhere in the backpack to remove it. Clicking also works. Each item takes one cell.
-- **Crafting.** Use the hammer on an item to open the bench. Lock gear to protect it from quick selling. Open **Orbs** in the upper left to view currency separately.
-- **Active effects.** Hover an icon for details. Debuffs appear first. Select **All** or the **+** count to expand the list with names, stacks, and timers.
-- **Combat bar.** Open **Menu → Combat bar size** to scale the skills and globes together from 65% to 150%. The bar fits smaller windows automatically.
-
 ## Controls
 
 | Input | Action |

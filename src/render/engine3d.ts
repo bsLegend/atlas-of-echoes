@@ -1412,9 +1412,11 @@ export const Engine3D = {
           const cy = cv.state === 'dormant' ? cv.y : cv.curY;
           const col = cv.state === 'dormant' ? '#fbbf24' : '#f59e0b';
           if (cv.state === 'escort' || cv.state === 'finale') {
-            const zCol = (cv.state === 'finale' || cv.inZone !== false) ? '#fbbf24' : '#94a3b8';
-            placeDisc(cx, 1.75, cy, cv.auraR || 560, zCol, (cv.state === 'escort' && cv.inZone === false) ? 0.02 : 0.045);
-            placeRing(cx, 2.35, cy, cv.auraR || 560, zCol, (cv.state === 'escort' && cv.inZone === false) ? 0.34 : 0.62);
+            const holding = cv.state === 'escort' && cv.inZone === false;
+            const surging = cv.state === 'escort' && !holding && !!cv.overdriveMode;
+            const zCol = holding ? '#94a3b8' : (surging ? '#fb923c' : '#fbbf24');
+            placeDisc(cx, 1.75, cy, cv.auraR || 720, zCol, holding ? 0.02 : (surging ? 0.06 : 0.045));
+            placeRing(cx, 2.35, cy, cv.auraR || 720, zCol, holding ? 0.34 : (surging ? 0.78 : 0.62));
           }
           placeDisc(cx, 2.1, cy, 34, '#78350f', 0.42);
           placeRing(cx, 2.6, cy, 38, col, 0.92);

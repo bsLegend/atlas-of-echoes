@@ -65,7 +65,8 @@ function hasClearWalkablePath(x0: number, y0: number, x1: number, y1: number) {
 
 function applyOutlawOrderMods(mob: any, ord: any) {
   if (!mob) return;
-  mob.aggroRange = 1150;
+  mob.aggroRange = 1400;
+  mob.speed *= 1.18;
   if (!ord) return;
   if (ord.dmgMult && ord.dmgMult !== 1) mob.dmg *= ord.dmgMult;
   if (ord.drMult && ord.drMult < 1) mob.outlawDrMult = ord.drMult;
@@ -78,10 +79,10 @@ function pickOutlawSquadAnchor(
   existingAnchors: Array<{ x: number; y: number }>,
   preferForward = true
 ) {
-  const auraR = cv.auraR || 560;
+  const auraR = cv.auraR || 720;
   const usePlayerBlend = p && Math.hypot(p.x - cv.curX, p.y - cv.curY) <= auraR;
-  const fx = usePlayerBlend ? cv.curX * 0.7 + p.x * 0.3 : cv.curX;
-  const fy = usePlayerBlend ? cv.curY * 0.7 + p.y * 0.3 : cv.curY;
+  const fx = usePlayerBlend ? cv.curX * 0.55 + p.x * 0.45 : cv.curX;
+  const fy = usePlayerBlend ? cv.curY * 0.55 + p.y * 0.45 : cv.curY;
   const heading = cv.heading ?? 0;
   const farFromOthers = (tx: number, ty: number, sep: number) =>
     existingAnchors.every(a => Math.hypot(tx - a.x, ty - a.y) >= sep);
@@ -89,41 +90,41 @@ function pickOutlawSquadAnchor(
     !p || Math.hypot(tx - p.x, ty - p.y) >= minP;
 
   for (let t = 0; t < 18; t++) {
-    const a = preferForward ? heading + (Math.random() - 0.5) * 3.7 : Math.random() * Math.PI * 2;
-    const d = 270 + Math.random() * 220;
+    const a = preferForward ? heading + (Math.random() - 0.5) * 3.4 : Math.random() * Math.PI * 2;
+    const d = 175 + Math.random() * 155;
     const tx = fx + Math.cos(a) * d;
     const ty = fy + Math.sin(a) * d;
-    if (hasClearWalkablePath(cv.curX, cv.curY, tx, ty) && farFromPlayer(tx, ty, 220) && farFromOthers(tx, ty, 170)) {
+    if (hasClearWalkablePath(cv.curX, cv.curY, tx, ty) && farFromPlayer(tx, ty, 165) && farFromOthers(tx, ty, 130)) {
       return { x: tx, y: ty };
     }
   }
   for (let t = 0; t < 14; t++) {
     const a = Math.random() * Math.PI * 2;
-    const d = 210 + Math.random() * 210;
+    const d = 140 + Math.random() * 130;
     const tx = fx + Math.cos(a) * d;
     const ty = fy + Math.sin(a) * d;
-    if (hasClearWalkablePath(cv.curX, cv.curY, tx, ty) && farFromPlayer(tx, ty, 175) && farFromOthers(tx, ty, 120)) {
+    if (hasClearWalkablePath(cv.curX, cv.curY, tx, ty) && farFromPlayer(tx, ty, 130) && farFromOthers(tx, ty, 100)) {
       return { x: tx, y: ty };
     }
   }
   for (let t = 0; t < 10; t++) {
     const a = Math.random() * Math.PI * 2;
-    const d = 145 + Math.random() * 165;
+    const d = 110 + Math.random() * 100;
     const tx = fx + Math.cos(a) * d;
     const ty = fy + Math.sin(a) * d;
-    if (isWalkable(tx, ty) && isWalkable((cv.curX + tx) * 0.5, (cv.curY + ty) * 0.5) && farFromPlayer(tx, ty, 120)) {
+    if (isWalkable(tx, ty) && isWalkable((cv.curX + tx) * 0.5, (cv.curY + ty) * 0.5) && farFromPlayer(tx, ty, 95)) {
       return { x: tx, y: ty };
     }
   }
   for (const dir of [heading, heading + Math.PI]) {
-    const tx = cv.curX + Math.cos(dir) * 160;
-    const ty = cv.curY + Math.sin(dir) * 160;
+    const tx = cv.curX + Math.cos(dir) * 130;
+    const ty = cv.curY + Math.sin(dir) * 130;
     if (isWalkable(tx, ty)) return { x: tx, y: ty };
   }
   return isWalkable(cv.curX, cv.curY) ? { x: cv.curX, y: cv.curY } : null;
 }
 
-function pickPackMemberPos(anchor: { x: number; y: number }, minJitter = 18, maxJitter = 72) {
+function pickPackMemberPos(anchor: { x: number; y: number }, minJitter = 14, maxJitter = 56) {
   for (let t = 0; t < 8; t++) {
     const a = Math.random() * Math.PI * 2;
     const d = minJitter + Math.random() * Math.max(4, maxJitter - minJitter);
@@ -171,6 +172,22 @@ function spawnOutlawAmbushPack(cv: any, count: number, enforcerCount: number, pr
   }
 }
 
+function advanceConvoyAlongRoute(cv: any, deltaProgress: number) {
+  if (!cv || !cv.pts || cv.pts.length < 2 || deltaProgress <= 0) return;
+  const totalSegs = cv.pts.length - 1;
+  cv.segT = (cv.segT || 0) + deltaProgress * totalSegs;
+  while (cv.segT >= 1 && cv.segIdx < totalSegs - 1) {
+    cv.segT -= 1;
+    cv.segIdx++;
+  }
+  if (cv.segIdx >= totalSegs - 1 && cv.segT >= 1) cv.segT = 1;
+  const aPt = cv.pts[cv.segIdx], bPt = cv.pts[Math.min(totalSegs, cv.segIdx + 1)];
+  cv.curX = aPt.x + (bPt.x - aPt.x) * cv.segT;
+  cv.curY = aPt.y + (bPt.y - aPt.y) * cv.segT;
+  cv.heading = Math.atan2(bPt.y - aPt.y, bPt.x - aPt.x);
+  cv.progress = Math.max(cv.progress || 0, Math.min(1, (cv.segIdx + cv.segT) / totalSegs));
+}
+
 export function createOutlawConvoy(id: number, x: number, y: number, lb: Record<string, any> = {}) {
   const pts = [{ x, y }];
   let curAng = Math.random() * Math.PI * 2;
@@ -183,7 +200,7 @@ export function createOutlawConvoy(id: number, x: number, y: number, lb: Record<
     }
     if (sc > bestScore) { bestScore = sc; curAng = a; }
   }
-  for (let seg = 0; seg < 5; seg++) {
+  for (let seg = 0; seg < 3; seg++) {
     const prev = pts[pts.length - 1];
     let wx = prev.x, wy = prev.y, found = false;
     for (let tries = 0; tries < 10 && !found; tries++) {
@@ -211,7 +228,7 @@ export function createOutlawConvoy(id: number, x: number, y: number, lb: Record<
     curAng = Math.atan2(wy - prev.y, wx - prev.x);
     pts.push({ x: wx, y: wy });
   }
-  const baseDur = 45 * (1 + (lb.outlawTimerBonus || 0));
+  const baseDur = 30 * (1 + (lb.outlawTimerBonus || 0));
   const initHeading = pts.length > 1 ? Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x) : 0;
   return {
     id,
@@ -222,12 +239,16 @@ export function createOutlawConvoy(id: number, x: number, y: number, lb: Record<
     segT: 0,
     progress: 0,
     heading: initHeading,
-    auraR: 560,
+    auraR: 720,
     inZone: true,
     state: 'dormant', // dormant -> choosing -> escort -> finale -> reward -> done
     timer: baseDur,
     maxTimer: baseDur,
     bonusTimeAdded: 0,
+    overdriveTimer: 0,
+    overdriveStacks: 0,
+    overdriveMode: '' as '' | 'overdrive' | 'throttle',
+    captainKilled: false,
     promptCd: 0,
     bountyLevel: 5,
     bountyOrder: null as any,
@@ -283,9 +304,13 @@ export function chooseOutlawBountyOrder(convoyId: number, effectId: string) {
   const eff = OUTLAW_RAID_EFFECTS.find(e => e.id === effectId) || OUTLAW_RAID_EFFECTS[0];
   cv.bountyOrder = eff;
   cv.state = 'escort';
-  cv.waveCd = 1.8;
+  cv.waveCd = 1.0;
   cv.waveCount = 0;
   cv.inZone = true;
+  cv.overdriveTimer = 0;
+  cv.overdriveStacks = 0;
+  cv.overdriveMode = '';
+  cv.captainKilled = false;
   runtime.outlawPendingConvoyId = null;
   runtime.outlawPendingChoices = null;
   closeModal();
@@ -383,6 +408,16 @@ export function openOutlawChest(cv: any, ch: any) {
   return true;
 }
 
+function completeOutlawFinale(cv: any, lb: Record<string, any>) {
+  if (!cv || cv.state !== 'finale') return;
+  const midBonus = (cv.chests || []).filter((c: any) => c.id.endsWith('_mid') && !c.opened);
+  spawnOutlawChestSet(cv, lb);
+  if (midBonus.length) cv.chests.push(...midBonus);
+  runtime.effects.push({ type: 'nova', x: cv.curX, y: cv.curY, r: 165, life: 0.45, maxLife: 0.45, color: '#fbbf24' });
+  cv.state = 'reward';
+  cv.overdriveMode = '';
+}
+
 export function updateOutlaws(dt: number, p: any) {
   let hudMsg = '';
   if (runtime.inOutlawVault && runtime.outlawVaultState) {
@@ -404,84 +439,102 @@ export function updateOutlaws(dt: number, p: any) {
     } else if (cv.state === 'escort') {
       const ord = cv.bountyOrder || OUTLAW_RAID_EFFECTS[0];
       const distToConvoy = Math.hypot(p.x - cv.curX, p.y - cv.curY);
-      cv.inZone = distToConvoy <= (cv.auraR || 560);
+      cv.inZone = distToConvoy <= (cv.auraR || 720);
       cv.timer = Math.max(0, cv.timer - dt * (cv.inZone ? 1 : 0.5));
 
-      if (cv.inZone && cv.pts && cv.pts.length > 1) {
-        const totalSegs = cv.pts.length - 1;
-        const speedMul = (1.0 * (ord.speedMult || 1)) * dt / 8.0;
-        cv.segT += speedMul;
-        while (cv.segT >= 1 && cv.segIdx < totalSegs - 1) {
-          cv.segT -= 1;
-          cv.segIdx++;
-        }
-        if (cv.segIdx >= totalSegs - 1 && cv.segT >= 1) cv.segT = 1;
-        const aPt = cv.pts[cv.segIdx], bPt = cv.pts[Math.min(totalSegs, cv.segIdx + 1)];
-        cv.curX = aPt.x + (bPt.x - aPt.x) * cv.segT;
-        cv.curY = aPt.y + (bPt.y - aPt.y) * cv.segT;
-        cv.heading = Math.atan2(bPt.y - aPt.y, bPt.x - aPt.x);
-        cv.progress = Math.max(cv.progress || 0, Math.min(1, (cv.segIdx + cv.segT) / totalSegs));
+      const aliveConvoy = runtime.enemies.filter(e => !e.dead && e.isOutlaw && e.outlawId === cv.id && e.outlawRole !== 'wagon').length;
+      cv.overdriveTimer = Math.max(0, (cv.overdriveTimer || 0) - dt);
+      if (cv.overdriveTimer <= 0 && (cv.overdriveStacks || 0) > 0) {
+        cv.overdriveStacks = Math.max(0, cv.overdriveStacks - dt * 4);
+      }
+      const stackMult = (cv.overdriveTimer || 0) > 0 ? (1 + Math.min(0.65, (cv.overdriveStacks || 0) * 0.065)) : 1;
+      const fullThrottle = aliveConvoy <= 5;
+      const paceMult = fullThrottle ? Math.max(2.25, stackMult) : stackMult;
+      cv.overdriveMode = !cv.inZone ? '' : (fullThrottle ? 'throttle' : (stackMult > 1.05 ? 'overdrive' : ''));
+
+      if (cv.inZone) {
+        advanceConvoyAlongRoute(cv, (1 / 15.0) * (ord.speedMult || 1) * paceMult * dt);
       }
 
-      const aliveConvoy = runtime.enemies.filter(e => !e.dead && e.isOutlaw && e.outlawId === cv.id && e.outlawRole !== 'wagon').length;
-      const surgeRate = aliveConvoy <= 5 ? 2.6 : 1.0;
+      const surgeRate = aliveConvoy <= 6 ? 4.5 : (aliveConvoy <= 12 ? 1.8 : 1.0);
       cv.waveCd -= dt * surgeRate;
       const packMul = 1 + (lb.outlawPack || 0);
-      if (cv.waveCd <= 0 && aliveConvoy < 55) {
-        cv.waveCd = 3.2;
+      if (cv.waveCd <= 0 && aliveConvoy < 60) {
+        cv.waveCd = 2.2;
         cv.waveCount = (cv.waveCount || 0) + 1;
-        const cnt = Math.min(55 - aliveConvoy, Math.round((7 + Math.floor(Math.random() * 3)) * packMul));
+        const cnt = Math.min(60 - aliveConvoy, Math.round((8 + Math.floor(Math.random() * 3)) * packMul));
         const enf = cv.waveCount % 2 === 0 ? 1 : 0;
         spawnOutlawAmbushPack(cv, cnt, enf, true);
       }
 
-      if (!cv.surge1Done && cv.progress >= 0.30) {
+      if (!cv.surge1Done && cv.progress >= 0.33) {
         cv.surge1Done = true;
-        spawnOutlawAmbushPack(cv, Math.round(8 * packMul), 1, true);
+        spawnOutlawAmbushPack(cv, Math.round(9 * packMul), 1, true);
         spawnFloater(cv.curX, cv.curY - 34, '🚨 ROADBLOCK AMBUSH!', '#f97316', true);
       }
 
-      if (!cv.bonusSupplied && cv.progress >= 0.50) {
+      if (!cv.bonusSupplied && cv.progress >= 0.55) {
         cv.bonusSupplied = true;
         const bonusBox = { id: `och_${cv.id}_mid`, chestType: 'bounty_silver', x: cv.curX, y: cv.curY, opened: false };
         cv.chests.push(bonusBox);
-        spawnOutlawAmbushPack(cv, Math.round(9 * packMul), 2, true);
+        spawnOutlawAmbushPack(cv, Math.round(10 * packMul), 2, true);
         spawnFloater(cv.curX, cv.curY - 34, '💼 BONUS SUPPLY & AMBUSH!', '#38bdf8', true);
       }
 
-      if (!cv.surge2Done && cv.progress >= 0.75) {
+      if (!cv.surge2Done && cv.progress >= 0.78) {
         cv.surge2Done = true;
-        spawnOutlawAmbushPack(cv, Math.round(8 * packMul), 1, true);
+        spawnOutlawAmbushPack(cv, Math.round(9 * packMul), 2, true);
         spawnFloater(cv.curX, cv.curY - 34, '🚨 SYNDICATE INTERCEPT!', '#fb923c', true);
       }
 
       for (const ch of (cv.chests || [])) {
-        if (!ch.opened && Math.hypot(p.x - ch.x, p.y - ch.y) < 56) openOutlawChest(cv, ch);
+        if (!ch.opened && Math.hypot(p.x - ch.x, p.y - ch.y) < 72) openOutlawChest(cv, ch);
       }
 
       if (cv.progress >= 1 || cv.timer <= 0) {
         cv.state = 'finale';
         cv.finaleTime = 0;
+        cv.overdriveMode = '';
         if (!cv.finaleSpawned) {
           cv.finaleSpawned = true;
+          const existingUnits = runtime.enemies.filter(e => !e.dead && e.isOutlaw && e.outlawId === cv.id && e.outlawRole !== 'wagon');
+          for (const e of existingUnits) {
+            e.aggroRange = 1600;
+            if (Math.hypot(e.x - cv.curX, e.y - cv.curY) > 520) {
+              const nearPos = pickOutlawSquadAnchor(cv, p, [], false);
+              if (nearPos) {
+                e.x = nearPos.x;
+                e.y = nearPos.y;
+                runtime.effects.push({ type: 'nova', x: nearPos.x, y: nearPos.y, r: 44, life: 0.28, maxLife: 0.28, color: '#fbbf24' });
+              }
+            }
+          }
           const bossPos = pickOutlawSquadAnchor(cv, p, [], true) || { x: cv.curX, y: cv.curY };
           const boss = spawnLeagueMob(bossPos.x, bossPos.y, 'juggernaut', 'rare', {
             isOutlaw: true, outlawId: cv.id, outlawRole: 'boss', isLeagueBoss: true, customName: 'Syndicate Captain Vane'
           });
           applyOutlawOrderMods(boss, ord);
+          if (boss) boss.aggroRange = 1600;
           spawnOutlawAmbushPack(cv, Math.round(8 * packMul), 2, false);
           audio?.playOutlawSiren?.();
           spawnFloater(cv.curX, cv.curY - 40, '🚨 SYNDICATE CAPTAIN & GUARD WAVE!', '#fb7185', true);
         }
       }
       const pct = Math.round((cv.progress || 0) * 100);
-      hudMsg = `🪙 Carjack (${ord.name}): ${pct}% • ${Math.max(0, Math.ceil(cv.timer))}s • ${cv.inZone ? `${aliveConvoy} Raiders` : 'HOLDING — Return to Convoy'}${cv.dropMult > 1 ? ` • ${cv.dropMult}× DROPS` : ''}`;
+      const paceTag = !cv.inZone
+        ? 'HOLDING — Return to Convoy'
+        : (cv.overdriveMode === 'throttle'
+          ? `🔥 FULL THROTTLE • ${aliveConvoy} Raiders`
+          : (cv.overdriveMode === 'overdrive'
+            ? `⚡ OVERDRIVE • ${aliveConvoy} Raiders`
+            : `${aliveConvoy} Raiders`));
+      hudMsg = `🪙 Carjack (${ord.name}): ${pct}% • ${Math.max(0, Math.ceil(cv.timer))}s • ${paceTag}${cv.dropMult > 1 ? ` • ${cv.dropMult}× DROPS` : ''}`;
     } else if (cv.state === 'finale') {
       cv.finaleTime = (cv.finaleTime || 0) + dt;
       const aliveUnits = runtime.enemies.filter(e => !e.dead && e.isOutlaw && e.outlawId === cv.id && e.outlawRole !== 'wagon');
       for (const e of aliveUnits) {
-        e.aggroRange = Math.max(e.aggroRange || 0, 1350);
-        if (cv.finaleTime > 4 && Math.hypot(e.x - p.x, e.y - p.y) > 850 && Math.hypot(e.x - cv.curX, e.y - cv.curY) > 850) {
+        e.aggroRange = Math.max(e.aggroRange || 0, 1600);
+        if (cv.finaleTime > 2.0 && Math.hypot(e.x - p.x, e.y - p.y) > 600 && Math.hypot(e.x - cv.curX, e.y - cv.curY) > 600) {
           const nearPos = pickOutlawSquadAnchor(cv, p, [], false);
           if (nearPos) {
             e.x = nearPos.x;
@@ -491,18 +544,12 @@ export function updateOutlaws(dt: number, p: any) {
         }
       }
       for (const ch of (cv.chests || [])) {
-        if (!ch.opened && Math.hypot(p.x - ch.x, p.y - ch.y) < 56) openOutlawChest(cv, ch);
+        if (!ch.opened && Math.hypot(p.x - ch.x, p.y - ch.y) < 72) openOutlawChest(cv, ch);
       }
-      const aliveFinal = aliveUnits.length;
       const captainAlive = aliveUnits.some(e => e.outlawRole === 'boss');
-      hudMsg = captainAlive
-        ? `🪙 Carjack Finale: Defeat Syndicate Captain & ${aliveFinal} Remaining`
-        : `🪙 Carjack Finale: Clear ${aliveFinal} Remaining Syndicate Guard${aliveFinal === 1 ? '' : 's'}`;
-      if (aliveFinal === 0) {
-        const midBonus = (cv.chests || []).filter((c: any) => c.id.endsWith('_mid') && !c.opened);
-        spawnOutlawChestSet(cv, lb);
-        if (midBonus.length) cv.chests.push(...midBonus);
-        cv.state = 'reward';
+      hudMsg = `🪙 Carjack Finale: Defeat Syndicate Captain Vane! (${aliveUnits.length} Guards)`;
+      if (cv.captainKilled || !captainAlive) {
+        completeOutlawFinale(cv, lb);
       }
     } else if (cv.state === 'reward') {
       const unopened = (cv.chests || []).filter((c: any) => !c.opened);
@@ -511,7 +558,7 @@ export function updateOutlaws(dt: number, p: any) {
       } else {
         hudMsg = `💼 Carjack Loot Ready! (${unopened.length} Chest${unopened.length === 1 ? '' : 's'} Left — Walk Close or [F])`;
         for (const ch of unopened) {
-          if (Math.hypot(p.x - ch.x, p.y - ch.y) < 56) openOutlawChest(cv, ch);
+          if (Math.hypot(p.x - ch.x, p.y - ch.y) < 72) openOutlawChest(cv, ch);
         }
       }
     }
@@ -835,11 +882,26 @@ export function onOutlawEnemyKilled(e: any) {
   if (cv) cv.kills = (cv.kills || 0) + 1;
   recordLeagueQuestProgress('outlaw', 'outlawKills', 1);
 
-  if (e.outlawRole === 'enforcer' && cv && cv.state === 'escort' && (cv.bonusTimeAdded || 0) < 15) {
-    const add = Math.min(2.5, 15 - (cv.bonusTimeAdded || 0));
-    cv.bonusTimeAdded = (cv.bonusTimeAdded || 0) + add;
-    cv.timer = Math.min(cv.maxTimer || 45, cv.timer + add);
-    spawnFloater(e.x, e.y - 34, `+${add.toFixed(1)}s HEIST TIME`, '#fde047', false);
+  if (cv && cv.state === 'escort') {
+    cv.overdriveTimer = 2.6;
+    cv.overdriveStacks = Math.min(10, (cv.overdriveStacks || 0) + (e.outlawRole === 'enforcer' ? 3 : 1));
+    if (e.outlawRole === 'courier') {
+      advanceConvoyAlongRoute(cv, 0.006);
+    } else if (e.outlawRole === 'enforcer') {
+      advanceConvoyAlongRoute(cv, 0.045);
+      if ((cv.bonusTimeAdded || 0) < 10) {
+        const add = Math.min(2.0, 10 - (cv.bonusTimeAdded || 0));
+        cv.bonusTimeAdded = (cv.bonusTimeAdded || 0) + add;
+        cv.timer = Math.min(cv.maxTimer || 30, cv.timer + add);
+      }
+      spawnFloater(e.x, e.y - 34, '⚡ +4.5% HIJACK OVERDRIVE!', '#fde047', false);
+    }
+  }
+
+  if (cv && cv.state === 'finale' && e.outlawRole === 'boss') {
+    cv.captainKilled = true;
+    spawnFloater(e.x, e.y - 38, '👑 CAPTAIN DOWN! CARGO UNLOCKED!', '#fbbf24', true);
+    completeOutlawFinale(cv, lb);
   }
 
   if (e.outlawRole === 'wagon') {

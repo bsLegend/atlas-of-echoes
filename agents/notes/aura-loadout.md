@@ -1,4 +1,0 @@
-- **Status** In verification on feat/aura-loadout.
-- **Files Touched** src/types.ts, src/state/save.ts, src/state/auras.ts, src/data/auraSupports.ts and their UI and combat consumers.
-- **Exposed Hooks/Types** SaveState.skillKeys holds six per-character KeyboardEvent codes or RMB for slot zero. SaveState.auraSlots holds five aura IDs or nulls. SaveState.auraSupports maps aura IDs to up to three distinct aura support IDs. SaveState.auraSupportLevels stores shared levels from 1 to 20. SaveState.activeAuras retains enabled IDs and resolveAuras computes actual effects including equipment and reservation limits.
-- **Remaining Work** Run final checks and remove this note.

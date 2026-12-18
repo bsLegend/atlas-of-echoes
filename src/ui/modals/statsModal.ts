@@ -213,7 +213,7 @@ export function renderStatsOffenceTab({ st, p, hotbarIds, activeSkillId, primary
   }).join('');
 
   const moreMods = [];
-  if (st.effFrenzy > 0) moreMods.push(`Frenzy Charges (${st.effFrenzy}×4% = +${st.effFrenzy * 4}% More)`);
+  if (st.effFrenzy > 0) moreMods.push(`Frenzy Charges (${st.effFrenzy}×${st.frenzyDamage}% = +${st.effFrenzy * st.frenzyDamage}% More)`);
   if (st.keystones.has('glass_cannon')) moreMods.push('Glass Cannon (+38% More Dmg)');
   if (st.eoActive) moreMods.push('Elemental Overload Active (+35% More Elem)');
   if (st.keystones.has('trinity')) moreMods.push(`Resonance Trinity (${(p.trinityTimer || 0) > 0 ? '+32% More ACTIVE' : 'Inactive'})`);
@@ -270,7 +270,7 @@ export function renderStatsOffenceTab({ st, p, hotbarIds, activeSkillId, primary
       ${statCard('Critical, Speed & Skill Modifiers', '⚡', 'text-yellow-300', `
         ${statRow('Critical Strike Chance', `${st.crit}%`, (critNotes[0] || 'Hard cap 98%') + ((st.spellCritPct || 0) > 0 ? ` • +${st.spellCritPct}% Spell Crit` : ''), st.keystones.has('rt') ? 'text-slate-400' : 'text-yellow-300')}
         ${statRow('Critical Strike Multiplier', `${st.critMulti}%`, critNotes[1] || 'Base 175% + gear/passives', 'text-yellow-200')}
-        ${statRow('Attack & Cast Speed', `${st.atkSpd >= 0 ? '+' : ''}${st.atkSpd}% (×${st.spdMult.toFixed(2)})`, st.effFrenzy > 0 ? `Includes +${st.effFrenzy * 4}% from Frenzy Charges` : 'Scales cooldowns & animation rate', 'text-sky-300')}
+        ${statRow('Attack & Cast Speed', `${st.atkSpd >= 0 ? '+' : ''}${st.atkSpd}% (×${st.spdMult.toFixed(2)})`, st.effFrenzy > 0 ? `Includes +${st.effFrenzy * st.frenzySpeed}% from Frenzy Charges` : 'Scales cooldowns & animation rate', 'text-sky-300')}
         ${statRow('Cooldown Recovery', `+${st.cdr || 0}% (×${st.cdrMult.toFixed(2)})`, `CoC ICD: ${Math.round((0.15 / st.cdrMult) * 1000)} ms • Dash & skills`, 'text-rose-300')}
         ${statRow('All Active Skill Levels', `+${st.skillLvl}`, 'Each level grants +14% Skill Base Damage', 'text-cyan-300')}
         ${statRow('Area of Effect', `${st.aoe >= 0 ? '+' : ''}${st.aoe}%`, 'Applies to Slams, Novas, Consecrate & AoE skills', 'text-lime-300')}
@@ -304,15 +304,15 @@ export function renderStatsDefenceTab({ st, p, refLvl, refHit, armorPdr, evaChan
   const overcap = rawRes - maxRes;
   const overcapLabel = overcap >= 0 ? `<span class="text-emerald-300">(+${overcap}% Overcap)</span>` : `<span class="text-rose-400">(${overcap}% below ${maxRes}% cap)</span>`;
   const elemDr = st.elemDr || 0;
-  const combinedElemMit = (1 - (1 - effRes / 100) * (1 - elemDr / 100)) * 100;
+  const combinedElemMit = (1 - (1 - effRes / 100) * (1 - elemDr / 100) * (1 - st.evasionDr / 100)) * 100;
 
   const pdrForHit = (hit) => st.armor > 0 ? Math.min(65, (st.armor / (st.armor + 4 * Math.max(20, hit) + 250)) * 100) : 0;
-  const combPdrRef = Math.min(75, armorPdr + (st.physDr || 0));
-  const blockChance = st.uniques.has('svallin') ? 25 : 0;
-  const combinedAvoid = (1 - (1 - effDodge / 100) * (1 - evaChance / 100) * (1 - blockChance / 100)) * 100;
+  const combPdrRef = Math.min(st.maxPhysDr, armorPdr + st.physDr + st.jadeDr);
+  const blockChance = st.blockChance;
+  const combinedAvoid = (1 - (1 - effDodge / 100) * (1 - evaChance / 100) * (1 - blockChance / 100 * (st.asc.turtleCharm ? 0.85 : 1))) * 100;
 
-  const momActive = st.keystones.has('mom');
-  const momPool = momActive ? Math.min(st.effectiveMaxMp, Math.round(st.maxHp * 0.42)) : 0;
+  const momActive = st.manaShare > 0;
+  const momPool = momActive ? Math.min(st.effectiveMaxMp, Math.round(st.maxHp * st.manaShare / (1 - st.manaShare))) : 0;
   const shieldPool = st.keystones.has('eldritch_battery') ? 0 : st.maxEs;
   const rawEhp = st.maxHp + shieldPool + momPool;
   const physEhp = Math.round(rawEhp / Math.max(0.10, 1 - combPdrRef / 100));
@@ -348,19 +348,19 @@ export function renderStatsDefenceTab({ st, p, refLvl, refHit, armorPdr, evaChan
         ${statRow('All Elemental Resistances', `${effRes}% / ${maxRes}%`, `Uncapped ${rawRes}% ${overcapLabel}${st.elemWeakPenalty ? ` • <span class="text-rose-400">Map −${st.elemWeakPenalty}% Elem Weak</span>` : ''}`, effRes >= maxRes ? 'text-emerald-300' : 'text-amber-300')}
         ${resElements.map(el => statRow(
           `${el.icon} ${el.name}`,
-          el.isChaos && st.keystones.has('ci') ? '100% (CI)' : `${effRes}% <span class="text-slate-400 text-[10px]">(Max ${maxRes}%)</span>`,
-          el.isChaos && st.keystones.has('ci') ? 'Chaos Inoculation sets Max Life to 1' : `Uncapped ${rawRes}% • Scaled uniformly by All Res`,
+          el.isChaos && st.keystones.has('ci') ? '100% (CI)' : `${el.isChaos ? st.chaosRes : effRes}% <span class="text-slate-400 text-[10px]">(Max ${el.isChaos ? st.maxChaosRes : maxRes}%)</span>`,
+          el.isChaos && st.keystones.has('ci') ? 'Chaos Inoculation sets Max Life to 1' : el.isChaos && st.asc.ravenousDoubt ? 'Ravenous Doubt grants +25% and raises the cap by 5%' : `Uncapped ${rawRes}% • Scaled uniformly by All Res`,
           el.color
         )).join('')}
         ${statRow('Maximum Resistance Cap', `${maxRes}%`, 'Base 75% (Hard Cap 90%)', 'text-cyan-300')}
-        ${statRow('Combined Elem Mitigation', `${combinedElemMit.toFixed(1)}%`, `${effRes}% Res + ${elemDr}% Endurance Elem DR (${st.effEnd} charges)`, 'text-emerald-200')}
+        ${statRow('Combined Elem Mitigation', `${combinedElemMit.toFixed(1)}%`, `${effRes}% Res + ${elemDr}% Endurance Elem DR (${st.effEnd} charges)${st.evasionDr ? ` + ${st.evasionDr.toFixed(1)}% from Evasion` : ''}`, 'text-emerald-200')}
       `, `All Res ${effRes}%`)}
 
       ${statCard('Armour & Physical Mitigation', '🪨', 'text-slate-200', `
         ${statRow('Armour Rating', `${st.armor}`, armorNotes.join(' • '), 'text-slate-100')}
         ${statRow(`Estimated Armour PDR (Lv.${refLvl})`, `${armorPdr.toFixed(1)}%`, `Against ~${refHit} raw hit damage (Armour cap 65%)`, 'text-amber-200')}
-        ${statRow('Additional Flat Physical DR', `${st.physDr}%`, `Gear/Passives + ${st.effEnd * 4}% from ${st.effEnd} Endurance Charges`, 'text-emerald-300')}
-        ${statRow(`Total Physical DR (Lv.${refLvl})`, `${combPdrRef.toFixed(1)}%`, `Armour + Flat Phys DR (Hard Cap 75%)`, 'text-amber-300')}
+        ${statRow('Additional Flat Physical DR', `${st.physDr + st.jadeDr}%`, `Gear/Passives + ${st.jadeDr}% Jade + ${st.effEnd * 4}% from ${st.effEnd} Endurance Charges`, 'text-emerald-300')}
+        ${statRow(`Total Physical DR (Lv.${refLvl})`, `${combPdrRef.toFixed(1)}%`, `Armour + Flat Phys DR (Hard Cap ${st.maxPhysDr}%)`, 'text-amber-300')}
         ${statRow('PDR by Hit Size (50 / 150 / 400)', `${pdrForHit(50).toFixed(0)}% / ${pdrForHit(150).toFixed(0)}% / ${pdrForHit(400).toFixed(0)}%`, 'Armour scales higher vs smaller hits', 'text-slate-300')}
       `, `Armour ${st.armor}`)}
 
@@ -368,7 +368,7 @@ export function renderStatsDefenceTab({ st, p, refLvl, refHit, armorPdr, evaChan
         ${statRow('Dodge Chance', `${effDodge}%`, st.dodge > 100 ? `Raw ${st.dodge}% (capped at 100% vs hits)` : 'Avoids incoming hits completely (not DoT)', 'text-sky-300')}
         ${statRow('Evasion Rating', `${st.eva}`, evaNotes.join(' • '), 'text-emerald-300')}
         ${statRow(`Estimated Evade Chance (Lv.${refLvl})`, `${evaChance.toFixed(1)}%`, `Formula: eva / (eva + 320 + 18×Lv.${refLvl}), Cap 60%`, 'text-emerald-200')}
-        ${statRow('Attack / Hit Block Chance', `${blockChance}%`, st.uniques.has('svallin') ? 'Svallin Lucky Block active (25% chance to negate hits)' : 'Equip Svallin for Lucky Block', blockChance > 0 ? 'text-yellow-300' : 'text-slate-400')}
+        ${statRow('Attack / Hit Block Chance', `${blockChance}%`, st.asc.turtleCharm ? 'Blocked hits deal 15% damage' : st.uniques.has('svallin') ? 'Svallin Lucky Block active (25% chance to negate hits)' : 'Equip Svallin for Lucky Block', blockChance > 0 ? 'text-yellow-300' : 'text-slate-400')}
         ${statRow('Combined Hit Avoidance', `${combinedAvoid.toFixed(1)}%`, 'Chance for any non-DoT hit to deal 0 damage', 'text-cyan-300')}
       `, `${effDodge}% Dodge`)}
 
@@ -379,7 +379,7 @@ export function renderStatsDefenceTab({ st, p, refLvl, refHit, armorPdr, evaChan
           st.keystones.has('eldritch_battery') ? 'Eldritch Battery (Protects Mana casting)' : null,
           st.keystones.has('acrobatics') ? 'Acrobatics −30% ES' : null
         ].filter(Boolean).join(' • '), 'text-cyan-300')}
-        ${statRow('Mind Over Matter (Mana Pool)', `${st.effectiveMaxMp} / ${st.maxMp} Unreserved`, momActive ? 'ACTIVE: 30% of hit damage taken from Mana before Life' : 'Inactive (Allocate MoM or equip Cloak of Defiance)', momActive ? 'text-sky-300' : 'text-slate-400')}
+        ${statRow('Mind Over Matter (Mana Pool)', `${st.effectiveMaxMp} / ${st.maxMp} Unreserved`, momActive ? `Active at ${Math.round(st.manaShare*100)}% of damage taken from Mana before Life` : 'Inactive (Allocate MoM or equip Cloak of Defiance)', momActive ? 'text-sky-300' : 'text-slate-400')}
         ${statRow('Raw Hit Pool', `${rawEhp}`, `Life${shieldPool > 0 ? ' + ES' : ''}${momPool > 0 ? ' + MoM Buffer' : ''}`, 'text-slate-100')}
         ${statRow('Mitigated EHP (Phys / Elem)', `${physEhp} / ${elemEhp}`, `After ${combPdrRef.toFixed(0)}% Phys DR / ${combinedElemMit.toFixed(0)}% Elem Mit`, 'text-amber-300')}
       `)}
@@ -520,7 +520,7 @@ export function renderStatsOtherTab({ st, p, cls }) {
 
       ${statCard('Charges & Generation', '💠', 'text-amber-300', `
         ${statRow('🔴 Endurance Charges', `${st.effEnd} / ${st.maxEnd}`, `+4% Phys DR & +4% Elem DR per charge • On Hit ${st.endOnHit}% / Kill ${st.endOnKill}%`, 'text-red-300')}
-        ${statRow('🟢 Frenzy Charges', `${st.effFrenzy} / ${st.maxFrenzy}`, `+4% Atk Speed & +4% More Dmg each • Kill ${st.frenzyOnKill}% / Hit ${st.frenzyOnHit}% / Shatter ${st.frenzyOnShatter}%`, 'text-emerald-300')}
+        ${statRow('🟢 Frenzy Charges', `${st.effFrenzy} / ${st.maxFrenzy}`, `+${st.frenzySpeed}% Atk Speed & +${st.frenzyDamage}% More Dmg each • Kill ${st.frenzyOnKill}% / Hit ${st.frenzyOnHit}% / Shatter ${st.frenzyOnShatter}%`, 'text-emerald-300')}
         ${statRow('🔵 Power Charges', `${st.effPower} / ${st.maxPower}`, `+50% Inc Crit Chance per charge • On Crit ${st.powerOnCrit}% / Kill ${st.powerOnKill}%`, 'text-sky-300')}
         ${statRow('Charge Duration & Ralakesh', `${chargeDur.toFixed(1)}s (+${st.chargeDurPct}%)`, hasRalakesh ? "Ralakesh's Impatience: Always count as Max Charges" : 'Base 10.0s duration before expiry', hasRalakesh ? 'text-amber-300' : 'text-slate-200')}
       `)}

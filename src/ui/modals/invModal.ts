@@ -9,6 +9,7 @@ import { saveGame } from '../../state/save';
 import { getPlayerStats } from '../../state/stats';
 
 import { runtime, state } from '../../state/store';
+import { inventoryCapacity } from '../../engine/ascendancy';
 
 import { showLootBanner, updateBarsHUD, updateHUD } from '../hud';
 
@@ -70,6 +71,7 @@ export function renderInvModal() {
     <div>Charges: <b class="text-red-300">🔴 ${st.effEnd}/${st.maxEnd}</b> • <b class="text-emerald-300">🟢 ${st.effFrenzy}/${st.maxFrenzy}</b> • <b class="text-sky-300">🔵 ${st.effPower}/${st.maxPower}</b> <span class="text-slate-400">(${st.elemDr}% Elem DR)</span></div>
     <div>IIQ: <b class="text-amber-200">+${st.iiq}%</b> • IIR: <b class="text-amber-200">+${st.iir}%</b> • Speed: <b class="text-cyan-200">${st.speed}</b></div>
   `;
+  document.getElementById('invCap').textContent = String(inventoryCapacity());
   document.getElementById('invCount').textContent = String(state.inventory.length);
   document.getElementById('invGrid').innerHTML = state.inventory.length
     ? state.inventory.map((it, idx) => {
@@ -194,8 +196,8 @@ export function openRingEquipPicker(idx: number): void {
 export function unequipItem(slot: string): boolean {
   const it = state.equipped[slot];
   if (!it) return false;
-  if (state.inventory.length >= 40) {
-    showLootBanner('🎒 Backpack is full (40/40)! Make space to unequip.', 'text-rose-400');
+  if (state.inventory.length >= inventoryCapacity()) {
+    showLootBanner(`🎒 Backpack is full (${state.inventory.length}/${inventoryCapacity()})! Make space to unequip.`, 'text-rose-400');
     return false;
   }
   closeRingEquipPicker();

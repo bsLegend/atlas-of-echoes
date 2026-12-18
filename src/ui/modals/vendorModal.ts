@@ -9,6 +9,7 @@ import { getDisplaySlotName, getItemIconHtml, isRingSlot, makeItem } from '../..
 import { saveGame } from '../../state/save';
 
 import { runtime, state } from '../../state/store';
+import { inventoryCapacity } from '../../engine/ascendancy';
 
 import { showLootBanner, updateHUD } from '../hud';
 
@@ -71,14 +72,14 @@ export function renderVendorModal() {
 
 export function buyShopItem(idx) {
   const e = state.shopStock[idx];
-  if (!e || state.inventory.length >= 40 || (state.currencies[e.cost.cur]||0) < e.cost.amt) return;
+  if (!e || state.inventory.length >= inventoryCapacity() || (state.currencies[e.cost.cur]||0) < e.cost.amt) return;
   state.currencies[e.cost.cur] -= e.cost.amt; state.inventory.push(e.item); state.shopStock.splice(idx, 1);
   hideTooltip(); audio.playDrop(2); updateHUD(); renderVendorModal(); saveGame();
 }
 
 export function buyVault(tier) {
   const cost = tier==='divine' ? {c:'divine',a:1} : tier==='unique' ? {c:'exalted',a:1} : {c:'chaos',a:2};
-  if ((state.currencies[cost.c]||0) < cost.a || state.inventory.length >= 37) return;
+  if ((state.currencies[cost.c]||0) < cost.a || state.inventory.length + (tier === 'divine' ? 3 : 1) > inventoryCapacity()) return;
   state.currencies[cost.c] -= cost.a;
   if (tier==='rare') state.inventory.push(makeItem(null, 'rare', state.level+1));
   else if (tier==='unique') {

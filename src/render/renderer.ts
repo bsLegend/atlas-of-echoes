@@ -12,6 +12,7 @@ import { AURAS } from '../data/skills';
 
 import { UNIQUE_TIERS } from '../data/uniques';
 
+import { ascCombat } from '../engine/ascendancyEffects';
 import { passesLootFilter } from '../engine/loot';
 
 import { canvas, ctx, worldToScreen } from './canvas';
@@ -33,6 +34,33 @@ import { runtime, state } from '../state/store';
 import { updateDummyDpsPopup } from '../ui/hud';
 
 
+
+function drawAscendancyActors(projected: boolean) {
+  if (!state?.ascendancyId) return;
+  const a = ascCombat();
+  ctx.save();
+  function draw(at: { x:number, y:number }, color: string, icon = '') {
+    const pos = projected ? worldToScreen(at.x,at.y,24) : at;
+    const y = pos.y + 3*Math.sin(a.time*4 + at.x);
+    const r = icon ? 15 : 9;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = icon ? '#101627e6' : color;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(pos.x,y,r,0,Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = icon ? color : '#ffffff';
+    ctx.font = 'bold 18px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(icon || '✦',pos.x,y);
+  }
+  for (const o of a.orbs) draw(o,o.color);
+  for (const s of a.spirits) draw(s,'#6ee7b7','⚒');
+  if (a.mirage) draw(a.mirage,'#fde68a','◎');
+  if (a.clone) draw(a.clone,'#fa799f','⚔');
+  ctx.restore();
+}
 
 export function render() {
   const cw = canvas.width, ch = canvas.height, t = runtime.animTime;
@@ -280,6 +308,7 @@ export function render() {
         ctx.restore();
       });
     }
+    drawAscendancyActors(true);
     runtime.floaters.forEach(fl => {
       const s = worldToScreen(fl.x, fl.y, 38);
       ctx.font = fl.big ? 'bold 14px Cinzel, serif' : 'bold 11.5px Inter, sans-serif';
@@ -1282,6 +1311,7 @@ export function render() {
     ctx.fillStyle = pt.color; ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.sz*0.65, 0, Math.PI*2); ctx.fill();
   });
   ctx.textAlign = 'center';
+  drawAscendancyActors(false);
   runtime.floaters.forEach(fl => {
     ctx.font = fl.big ? 'bold 14px Cinzel, serif' : 'bold 11.5px Inter, sans-serif';
     ctx.fillStyle = '#000'; ctx.fillText(fl.text, fl.x+1, fl.y+1);

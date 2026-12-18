@@ -1,3 +1,4 @@
+import { ascend, openAscendancyPicker, initAscendancyToast } from './ascendancyModal';
 import { runtime, state } from '../state/store';
 import { castSkill } from '../engine/combat';
 import { enterBossRealm, type BossRealmId } from '../engine/leagues/bossRealms';
@@ -43,7 +44,7 @@ import {
 } from './modals/skillsModal';
 import {
   allocateMasteryEffect,
-  centerTree,
+  centerTree, focusAscendancy,
   closeMasteryPicker,
   refundMasteryNode,
   respecTree,
@@ -147,6 +148,7 @@ function triggerTooltip(el: HTMLElement, ev: MouseEvent): void {
 
 export function initDelegation(): void {
   if (initialized) return;
+  initAscendancyToast();
   initialized = true;
 
   document.addEventListener('click', (e) => {
@@ -242,6 +244,9 @@ export function initDelegation(): void {
         selectInspectSkill(idx);
         break;
       case 'zoom-tree': zoomTree(Number(arg)); break;
+      case 'ascend': ascend(arg); break;
+      case 'pick-ascendancy': openAscendancyPicker(); break;
+      case 'focus-ascendancy': focusAscendancy(); break;
       case 'center-tree': centerTree(); break;
       case 'respec-tree': respecTree(); break;
       case 'close-mastery-picker': closeMasteryPicker(); break;

@@ -1,3 +1,6 @@
+import { currentAscendancy, optionsFor, getTotalAscendancyPoints } from '../engine/ascendancy';
+import { ascCombat } from '../engine/ascendancyEffects';
+import { emit } from '../events';
 import { CLASSES } from '../data/classes';
 
 import { MAX_PLAYER_LEVEL } from '../data/constants';
@@ -82,6 +85,7 @@ export function updateDummyDpsPopup() {
     <div class="flex items-center justify-between gap-2 text-[9.5px] font-bold uppercase tracking-wider text-amber-300 border-b border-amber-500/25 pb-0.5 mb-1">
       <span>🎯 Dummy DPS</span>${cocBadge}
     </div>
+    <div class="text-[10px] text-amber-200">${state.ascendancyId ? ascendancyDebuffs(ascCombat().dummy) : ''}</div>
     <div class="grid grid-cols-2 gap-2.5 text-center">
       <div>
         <div class="text-[9px] uppercase text-slate-400 leading-none">1s DPS</div>
@@ -215,6 +219,22 @@ export function showLootBanner(text, colorCls) {
   wrap._t = setTimeout(()=>wrap.classList.add('hidden'), 2800);
 }
 
+function ascendancyDebuffs(e: Record<string,any>) {
+  if (!e || !state.ascendancyId) return '';
+  const tags = [];
+  if (e.fullyBroken) tags.push('Armour Broken');
+  if (e.marked) tags.push('Marked'+(e.weakness ? ' · +'+e.weakness+'% Crit' : ''));
+  if (e.venom?.length) tags.push('Poison ×'+e.venom.length);
+  if (e.wither>0) tags.push('Wither');
+  if (e.deepBleeds?.length) tags.push('Bleed ×'+e.deepBleeds.length);
+  if (e.timeFreeze>0) tags.push('Time Freeze');
+  if (e.stunT>0) tags.push('Stunned');
+  if (e.curse) tags.push('Fate '+Math.round(e.curse.stored));
+  if (e.shock>0) tags.push(e.secondShock>0 ? 'Shock ×2' : 'Shock');
+  if (e.chill>0) tags.push(e.secondChill>0 ? 'Chill ×2' : 'Chill');
+  return tags.join(' · ');
+}
+
 export function updateTargetBar() {
   const wrap = document.getElementById('targetBarWrap');
   const e = runtime.targetEnemy;
@@ -223,7 +243,7 @@ export function updateTargetBar() {
   const card = document.getElementById('targetBarCard');
   card.className = `arpg-panel rounded-lg px-4 py-2 border-2 ${e.isBoss?'border-orange-500':e.rarity==='rare'?'border-yellow-400':'border-blue-400'}`;
   document.getElementById('targetName').textContent = e.name;
-  document.getElementById('targetMeta').textContent = `Lv.${runtime.monsterLevel} • ${Math.ceil(e.hp)}/${Math.ceil(e.maxHp)}`;
+  document.getElementById('targetMeta').textContent = `Lv.${runtime.monsterLevel} • ${Math.ceil(e.hp)}/${Math.ceil(e.maxHp)} ${ascendancyDebuffs(e)}`;
   document.getElementById('targetHpFill').style.width = `${Math.max(0, (e.hp/e.maxHp)*100)}%`;
   document.getElementById('targetEsFill').style.width = e.maxEs > 0 ? `${Math.max(0, (e.es/e.maxEs)*100)}%` : '0%';
   document.getElementById('targetMods').innerHTML = (e.mods||[]).map(m =>
@@ -297,7 +317,7 @@ export function updateHUD() {
   const hudCoC = document.getElementById('hudCoC');
   if (hudCoC) hudCoC.textContent = String(c.coc_gem || 0);
   const xpPctTxt = state.level >= MAX_PLAYER_LEVEL ? 'MAX' : `${((state.xp / Math.max(1, state.nextXp)) * 100).toFixed(1)}% XP`;
-  document.getElementById('charInfoText').textContent = `Lv.${state.level} ${CLASSES[state.classId].name} • ${xpPctTxt}`;
+  document.getElementById('charInfoText').textContent = `Lv.${state.level} ${currentAscendancy()?.name ?? CLASSES[state.classId].name} • ${xpPctTxt}`;
   const lf = LOOT_FILTERS[state.lootFilter] || LOOT_FILTERS.all;
   const lfBtn = document.getElementById('btnLootFilter');
   if (lfBtn) {
@@ -310,6 +330,7 @@ export function updateHUD() {
   const skBadge = document.getElementById('unspentSkillsBadge');
   if ((c.uncut_gem || 0) > 0) { skBadge.classList.remove('hidden'); skBadge.textContent = `${c.uncut_gem} 💠 [K]`; skBadge.onclick = ()=>openModal('skills'); }
   else skBadge.classList.add('hidden');
+  document.getElementById('ascChoose').hidden = !!state.ascendancyId || !getTotalAscendancyPoints(state.level) || !optionsFor(state.classId).length;
   const ptBadge = document.getElementById('unspentPtsBadge');
   if (state.unspentPts > 0) { ptBadge.classList.remove('hidden'); ptBadge.textContent = `${state.unspentPts} Pt [P]`; ptBadge.onclick = ()=>openModal('tree'); }
   else ptBadge.classList.add('hidden');
@@ -408,7 +429,7 @@ export function updateBarsHUD() {
   document.getElementById('xpBarFill').style.width = state.level >= MAX_PLAYER_LEVEL ? '100%' : `${Math.min(100, (state.xp / Math.max(1, state.nextXp)) * 100)}%`;
   const xpPctHud = state.level >= MAX_PLAYER_LEVEL ? 'MAX' : `${((state.xp / Math.max(1, state.nextXp)) * 100).toFixed(1)}% XP`;
   const charInfoEl = document.getElementById('charInfoText');
-  if (charInfoEl) charInfoEl.textContent = `Lv.${state.level} ${CLASSES[state.classId].name} • ${xpPctHud}`;
+  if (charInfoEl) charInfoEl.textContent = `Lv.${state.level} ${currentAscendancy()?.name ?? CLASSES[state.classId].name} • ${xpPctHud}`;
   document.getElementById('flaskHpCharges').textContent = `${p.flasks.hp}/5`;
   document.getElementById('flaskMpCharges').textContent = `${p.flasks.mp}/5`;
 
@@ -489,7 +510,9 @@ export function updateBarsHUD() {
 export function useFlask(type) {
   const p = runtime.player; if (p.flasks[type] <= 0) return;
   p.flasks[type]--;
-  const mbBoost = getPlayerStats().uniques.has('mageblood') ? 1.25 : 1.0;
+  const stats = getPlayerStats();
+  const mbBoost = stats.uniques.has('mageblood') ? 1.25 : 1.0;
+  if (state.ascendancyId) emit('ASCENDANCY_FLASK',{type,boost:mbBoost,damage:stats.dmgByElem.chaos});
   if (type === 'hp') { p.hp = Math.min(p.maxHp, p.hp + p.maxHp*0.45*mbBoost); spawnFloater(p.x, p.y-24, '+LIFE', '#4ade80', false); }
   else { p.mp = Math.min(p.maxMp, p.mp + p.maxMp*0.5*mbBoost); spawnFloater(p.x, p.y-24, '+MANA', '#60a5fa', false); }
   audio.playDash();
@@ -594,6 +617,29 @@ function formatShrineBuffStats(shrineId: string, mult: number, clsSpeed: number)
 
 function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
   const buffs: HudBuffInfo[] = [];
+  const def = currentAscendancy();
+  if (def) {
+    const a = ascCombat();
+    const add = (flag: string, label: string, timer?: string) => {
+      if (!st.asc[flag] || (timer && !(a.timers[timer]>a.time))) return;
+      const node = def.nodes.find(n=>n.effectFlag===flag);
+      const duration = timer ? Math.ceil(a.timers[timer]-a.time)+'s' : '';
+      buffs.push({ key:'asc_'+flag, label:'✦ '+label+' '+duration, title:node.name, duration,
+        category:def.name, icon:'✦', accentColor:def.themeColor, stats:[node.description],
+        pillClass:'buff-pill pointer-events-auto px-2 py-0.5 rounded border border-amber-400/60 bg-black/80 text-[10px] text-amber-200' });
+    };
+    add('gatheringWinds','Tailwind ×'+a.tailwind,'wind');
+    add('jadeHeritage','Jade ×'+a.jade+(a.guard>0 && a.timers.guard>a.time ? ' · Guard '+Math.ceil(a.guard) : ''));
+    add('renlysFury','Fury','fury');
+    add('coupDeGrace','Execution','execute');
+    add('flickeringTempo','Tempo','tempo');
+    add('wakingDream','Flames ×'+a.flames,'flames');
+    add('quicksandHourglass',(a.time%10<5 ? 'Haste ' : 'Focus ')+Math.ceil(5-a.time%5)+'s');
+    add('embraceTheDarkness','Darkness '+Math.ceil(a.darkness ?? st.maxDarkness)+'/'+st.maxDarkness);
+    add('constantGale','Arcane Surge +'+Math.round(st.arcaneSurgeCastSpd)+'%');
+    if (a.stagger.length) add('phasedForm','Stagger '+Math.ceil(a.stagger.reduce((v,s)=>v+s.dps*s.duration,0)));
+    if (a.flask.hp>0 || a.flask.mp>0) add('enduringElixirs','Elixir '+Math.ceil(Math.max(a.flask.hp,a.flask.mp))+'s');
+  }
   const clsSpeed = CLASSES[state.classId]?.speed || 240;
 
   // Active Auras
@@ -874,8 +920,8 @@ function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
   if (st.effFrenzy > 0) {
     const dur = hasRalakesh ? 'MAX' : `${Math.ceil(p.charges?.frenzyT || 0)}s`;
     const stats = [
-      `+${st.effFrenzy * 4}% Attack & Cast Speed`,
-      `+${st.effFrenzy * 4}% More Damage`,
+      `+${st.effFrenzy * st.frenzySpeed}% Attack & Cast Speed`,
+      `+${st.effFrenzy * st.frenzyDamage}% More Damage`,
     ];
     if (hasChgDmg) stats.push(`+${st.effFrenzy * 6}% Increased Global Damage (Charge Mastery)`);
     buffs.push({
@@ -1063,8 +1109,8 @@ function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
       duration: `${sec}s`,
       stacks: `${eff}%`,
       stats: [
-        `+${Math.round(30 * st.elusiveEffect / 100)}% Dodge Chance`,
-        `+${Math.round(20 * st.elusiveEffect / 100)}% Base Movement Speed`,
+        `+${Math.round((st.asc.mistwalker ? 20 : 30) * st.elusiveEffect / 100)}% Dodge Chance`,
+        `+${Math.round((st.asc.mistwalker ? 25 : 20) * st.elusiveEffect / 100)}% Base Movement Speed`,
         '+80% Critical Strike Multiplier (Nightblade)',
       ],
     });

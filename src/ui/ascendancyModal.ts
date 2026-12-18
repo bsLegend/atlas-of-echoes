@@ -1,0 +1,51 @@
+import { on } from '../events';
+import { optionsFor, chooseAscendancy, getTotalAscendancyPoints } from '../engine/ascendancy';
+import { state } from '../state/store';
+import { saveGame } from '../state/save';
+import { audio } from '../render/audio';
+import { updateHUD } from './hud';
+import { openModal } from './modals/modalManager';
+import { focusAscendancy } from './modals/treeModal';
+
+export const crests = { titan:'⛰', warbringer:'⚒', deadeye:'◎', pathfinder:'⚗',
+  stormweaver:'ϟ', chronomancer:'⌛︎', nightblade:'⚔', acolyte_of_chayula:'☾' };
+
+export function initAscendancyToast() {
+  on<number>('ASCENDANCY_MILESTONE_REACHED', level => {
+    const toast = document.createElement('div');
+    toast.textContent = level === 25
+      ? 'Ascendancy Unlocked! +2 Ascendancy Points — Open the Passive Tree (P) to choose your Ascendancy.'
+      : '+2 Ascendancy Points Earned! (' + getTotalAscendancyPoints(level) + '/8 total)';
+    document.getElementById('ascToasts').append(toast);
+    setTimeout(() => toast.remove(), 6500);
+  });
+}
+
+export function openAscendancyPicker() {
+  const options = optionsFor(state.classId);
+  if (!getTotalAscendancyPoints(state.level) || state.ascendancyId || !options.length) return;
+  document.getElementById('ascCards').innerHTML = options.map(d => {
+    const majors = d.nodes.filter(n => n.type === 'major');
+    const paths = majors.filter(n => n.tier === 2).map(n => {
+      const end = majors.find(x => x.branch === n.branch && x.tier === 4);
+      return `<li title="${n.description}&#10;${end.description}">${n.name} <span>→</span> ${end.name}</li>`;
+    }).join('');
+    return `<article style="--accent:${d.themeColor}">
+      <div class="ascCrest"><span>${crests[d.id]}</span></div>
+      <h3 class="font-arpg">${d.name}</h3><strong>${d.title}</strong>
+      <p>${d.description}</p><ul>${paths}</ul>
+      <button class="arpg-btn" data-action="ascend" data-arg="${d.id}">Ascend as ${d.name}</button>
+    </article>`;
+  }).join('');
+  openModal('ascendancy');
+}
+
+export function ascend(id: string) {
+  const def = optionsFor(state.classId).find(d => d.id === id);
+  if (!def || !chooseAscendancy(def.id)) return;
+  saveGame();
+  updateHUD();
+  audio.playAscendancy();
+  openModal('tree');
+  focusAscendancy();
+}

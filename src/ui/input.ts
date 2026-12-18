@@ -34,6 +34,7 @@ import { adjustMinimapZoom, panTabMap, resetTabMapOffset } from '../render/minim
 import { saveGame, savePrefs } from '../state/save';
 
 import { runtime, state } from '../state/store';
+import { inventoryCapacity } from '../engine/ascendancy';
 
 import { showLootBanner, toggleHudDrawer, triggerDivineAlert, updateHUD, useFlask } from './hud';
 
@@ -196,7 +197,7 @@ export function initInput() {
           if (l.kind === 'currency') {
             state.currencies[l.curId] = (state.currencies[l.curId]||0) + l.amt;
             runtime.groundLoot.splice(i, 1); updateHUD(); saveGame(); return;
-          } else if (state.inventory.length < 40) {
+          } else if (state.inventory.length < inventoryCapacity()) {
             state.inventory.push(l.item);
             spawnFloater(runtime.player.x, runtime.player.y - 26, `+ ${l.item.name}`, '#facc15', false);
             runtime.groundLoot.splice(i, 1); updateHUD(); saveGame(); return;

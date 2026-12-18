@@ -529,7 +529,41 @@ export interface CharacterTracker {
   realmBossRuns: Record<string, number>;
 }
 
+export type BaseClassId = 'berserker' | 'ranger' | 'elementalist' | 'assassin' | 'paladin' | 'necromancer';
+export type AscendancyId =
+  | 'titan' | 'warbringer'
+  | 'deadeye' | 'pathfinder'
+  | 'stormweaver' | 'chronomancer'
+  | 'nightblade' | 'acolyte_of_chayula';
+
+export interface AscendancyNodeDef {
+  id: string;
+  ascendancyId: AscendancyId;
+  name: string;
+  type: 'origin' | 'small' | 'major';
+  branch: number;
+  tier: 0 | 1 | 2 | 3 | 4;
+  x: number;
+  y: number;
+  connections: string[];
+  description: string;
+  stats?: Record<string, number>;
+  effectFlag?: string;
+}
+
+export interface AscendancyDef {
+  id: AscendancyId;
+  baseClass: BaseClassId;
+  name: string;
+  title: string;
+  themeColor: string;
+  description: string;
+  nodes: AscendancyNodeDef[];
+}
+
 export interface SaveState {
+  ascendancyId: AscendancyId | null;
+  allocatedAscendancyNodes: string[];
   classId: string;
   level: number;
   xp: number;

@@ -519,7 +519,7 @@ export function migrateSave(p) {
   if (!Number.isInteger(p.gacha.epicPity) || p.gacha.epicPity < 0 || p.gacha.epicPity >= EPIC_PITY_LIMIT) {
     p.gacha.epicPity = 0;
   }
-  p.forgeBest = Math.min(20, Math.max(0, p.forgeBest | 0));
+  p.forgeBest = Math.min(100, Math.max(0, p.forgeBest | 0));
   p.delirium = { maxSimulacrumWave: Math.min(15, Math.max(0, p.delirium?.maxSimulacrumWave | 0)) };
   if (!p.craftedMap || typeof p.craftedMap !== 'object') {
     p.craftedMap = { tier: 1, rarity: 'normal', mods: [], corrupted: false, vaalImplicit: null };

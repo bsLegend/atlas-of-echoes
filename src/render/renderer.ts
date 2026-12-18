@@ -176,6 +176,21 @@ function drawMist() {
   ctx.restore();
 }
 
+function drawForgeChestLabel(x: number, y: number) {
+  const run = runtime.forge;
+  if (!run.coffer.opened) {
+    drawWorldLabel(x, y, 'War Chest · Click or [F]', '#ffce80');
+    return;
+  }
+  drawWorldLabel(x, y, 'Collected · [T] Leave', '#bef8db');
+  const loot = Object.entries(run.chest);
+  loot.forEach(([id, n], i) => {
+    const cur = CURRENCIES[id];
+    const side = i % 2 ? 1 : -1;
+    drawWorldLabel(x + side * 103, y + 34 + Math.floor(i / 2) * 21, '+' + n + ' ' + cur.name, cur.color);
+  });
+}
+
 export function render() {
   const cw = canvas.width, ch = canvas.height, t = runtime.animTime;
   lootLabels.reset(cw, ch);
@@ -198,6 +213,11 @@ export function render() {
   if (typeof Engine3D !== 'undefined' && Engine3D.active) {
     Engine3D.syncAndRender(t);
     ctx.clearRect(0, 0, cw, ch);
+    const chest = runtime.forge?.coffer;
+    if (chest) {
+      const pos = worldToScreen(chest.x, chest.y, 74);
+      drawForgeChestLabel(pos.x, pos.y);
+    }
     ctx.textAlign = 'center';
     if (runtime.mode === 'map' && runtime.leagues) {
       for (const { x, y, kind } of runtime.leagues.overrealm || []) {
@@ -296,7 +316,7 @@ export function render() {
     } else if (runtime.mode === 'hideout') {
       runtime.props.forEach(pr => {
         if (!pr.label) return;
-        const s = worldToScreen(pr.x, pr.y, pr.type === 'map_device' ? 106 : pr.type === 'vendor' ? 100 : 84);
+        const s = worldToScreen(pr.x, pr.y, pr.type === 'map_device' || pr.type === 'forge' ? 106 : pr.type === 'vendor' ? 100 : 84);
         drawWorldLabel(s.x, s.y, pr.label, '#f3d299');
       });
     }
@@ -850,6 +870,11 @@ export function render() {
       const sp = SpriteBank.getProp('expedition_camp');
       ctx.drawImage(sp, pr.x-sp.width/2, pr.y-sp.height/2);
       drawWorldLabel(pr.x, pr.y-48, pr.label, '#38bdf8');
+    } else if (pr.type === 'forge') {
+      ctx.drawImage(SpriteBank.getGlow('#fb923c', .45, 144), pr.x-72, pr.y-72);
+      const sp = SpriteBank.getProp('forge');
+      ctx.drawImage(sp, pr.x-sp.width/2, pr.y-sp.height/2);
+      drawWorldLabel(pr.x, pr.y-52, pr.label, '#ffce80');
     } else if (pr.type === 'realm_altar') {
       ctx.drawImage(SpriteBank.getGlow('#c084fc', 0.40, 144), pr.x-72, pr.y-72);
       const sp = SpriteBank.getProp('realm_altar');
@@ -859,6 +884,11 @@ export function render() {
       ctx.beginPath(); ctx.arc(0, 0, 24, 0, Math.PI * 1.3); ctx.stroke();
       ctx.restore();
       drawWorldLabel(pr.x, pr.y-52, pr.label, '#e879f9');
+    } else if (pr.type === 'forge_chest') {
+      ctx.drawImage(SpriteBank.getGlow('#f59e0b', .6, 160), pr.x-80, pr.y-80);
+      const sp = SpriteBank.getProp(pr.opened ? 'chest_open' : 'realm_chest');
+      ctx.drawImage(sp, pr.x-72, pr.y-72, 144, 144);
+      drawForgeChestLabel(pr.x, pr.y-52);
     } else if (pr.type === 'realm_chest') {
       const isBreach = pr.realmId === 'breach';
       const col = isBreach ? '#c084fc' : '#f59e0b';

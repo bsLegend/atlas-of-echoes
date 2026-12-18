@@ -7,7 +7,7 @@ const cyan = '#38bdf8';
 const ink = '#070e20';
 export const stationColors = {
   map_device: cyan, vendor: '#ffcb72', dummy: '#fb486b', well_of_souls: '#59f3bf',
-  expedition_camp: '#67d8ff', realm_altar: '#c084fc', outlaw_fixer: '#ff844b'
+  forge: '#ffae45', expedition_camp: '#67d8ff', realm_altar: '#c084fc', outlaw_fixer: '#ff844b'
 };
 
 let chart: HTMLCanvasElement;
@@ -215,6 +215,24 @@ export function buildStation(engine, group, prop) {
     ring(27,21,1,accent);
     parts.spin = jewel(0,45,0,9,accent);
     for (const x of [-19,19]) jewel(x,39,-10,3,light);
+  } else if (type === 'forge') {
+    ring(13,24,2,accent);
+    const hammer = new THREE.Group();
+    group.add(hammer);
+    hammer.position.set(-11,15,0);
+    hammer.rotation.z = -.48;
+    function forgeBlock(x,y,w,h,d,color) {
+      const part = block(x,y,0,w,h,d,color);
+      hammer.add(part);
+    }
+    forgeBlock(0,22,8,46,8,'#863d24');
+    for (const y of [2,10,18,26,34]) forgeBlock(0,y,10,3,10,brass);
+    forgeBlock(0,49,46,20,20,slate);
+    for (const side of [-1,1]) {
+      forgeBlock(side*19,49,6,24,23,gold);
+      forgeBlock(side*25,49,6,21,21,ink);
+    }
+    hammer.add(jewel(0,49,12,6,accent));
   } else if (type === 'realm_altar') {
     for (const x of [-23,23]) {
       block(x,30,0,8,40,10,slate).rotation.z = -x/80;

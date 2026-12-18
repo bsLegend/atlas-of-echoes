@@ -14,7 +14,7 @@ test('legacy characters get every station and four individually movable braziers
   assert.deepEqual(layout, hideoutDefaults);
   assert.equal(new Set(layout.map(d => d.id)).size, layout.length);
   assert.equal(layout.filter(d => d.type === 'brazier').length, 4);
-  for (const id of ['vendor','dummy','map_device','realm_altar','expedition_camp','outlaw_fixer','well_of_souls'])
+  for (const id of ['vendor','dummy','map_device','forge','realm_altar','expedition_camp','outlaw_fixer','well_of_souls'])
     assert.ok(layout.some(d => d.id === id));
   for (const device of layout) assert.equal(placementError(layout,device,device),'');
   layout[0].x++;

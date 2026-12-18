@@ -1,6 +1,7 @@
 import { BIOMES } from '../../data/biomes';
 import { TILE_SIZE } from '../../data/constants';
-import { FORGE, TRIALS, type Boon, type ForgeOrb } from '../../data/forge';
+import { audio } from '../../render/audio';
+import { FORGE, FORGE_MILESTONES, TRIALS, type Boon, type ForgeOrb } from '../../data/forge';
 import { computeMapTotals } from '../../data/mapMods';
 import { Engine3D } from '../../render/engine3d';
 import { saveGame } from '../../state/save';
@@ -24,6 +25,7 @@ export interface ForgeRun {
   queued: number;
   timer: number;
   chest: Partial<Record<ForgeOrb, number>>;
+  coffer?: { type: 'forge_chest', x: number, y: number, opened: boolean };
   gold: number;
   bonus: number;
   protected: boolean;
@@ -39,25 +41,41 @@ const gates = [0, 3, 1, 4, 2, 5].map(i => ({
 }));
 
 export function bossChance(run: ForgeRun, wave: number) {
-  return run.bossWave || wave % 5 ? 0 : Math.min(100, wave * 5 + (run.summoned ? 40 : 0));
+  return run.bossWave || wave % 5 ? 0 : Math.min(100, wave + (run.summoned ? 40 : 0));
+}
+
+export function forgeClears() {
+  // Echoes Eternal tracks all T16 clears up to 25, including repeats.
+  const progress = state.atlasQuestProgress;
+  const done = state.completedAtlasQuests;
+  return Math.min(FORGE.requiredClears, Math.max(progress.aq_eth16 || 0, progress.aq_t16 || 0,
+    progress.aq_pin16 || 0, state.atlasT16Biomes.length,
+    done.includes('aq_eth16') || done.includes('aq_t16') ? FORGE.requiredClears : 0));
+}
+
+export function forgeRewards(run: ForgeRun, wave: number) {
+  const scale = 1 + .5 * (run.heat - 1) + run.bonus;
+  const chaos = Math.floor((12 + wave) * scale);
+  const milestone = FORGE_MILESTONES[wave];
+  return { chaos, milestone, scale: scale * (1 + (wave - 1) / 25) };
 }
 
 function rollOffers(run: ForgeRun): Offer[] {
   const pool = [...TRIALS];
   const wave = run.wave + 1;
-  const scale = 1 + .5 * (run.heat - 1) + run.bonus + .05 * (wave - 1);
-  const boon: Boon = !run.protected && Math.random() < .25 ? 'ward'
-    : !run.summoned && !run.bossWave && wave < 15 && Math.random() < .4 ? 'summon' : 'bounty';
+  const { scale } = forgeRewards(run, wave);
+  const boon: Boon = !run.protected && Math.random() < .04 ? 'ward'
+    : !run.summoned && !run.bossWave && wave < 60 && Math.random() < .4 ? 'summon' : 'bounty';
   const pick = () => pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
   return [
-    { trial: pick(), until: wave, orb: Math.random() < .5 ? 'alchemy' : 'chaos', amount: Math.floor(2 * scale) },
-    { trial: pick(), until: Math.min(wave + 2, FORGE.waves), orb: Math.random() < .5 ? 'vaal' : 'chaos', amount: Math.floor(4 * scale) },
-    { trial: pick(), until: FORGE.waves, orb: 'exalted', amount: Math.floor(scale), boon: wave === FORGE.waves ? undefined : boon }
+    { trial: pick(), until: wave, orb: Math.random() < .5 ? 'vaal' : 'exalted', amount: Math.floor(4 * scale) },
+    { trial: pick(), until: Math.min(wave + 2, FORGE.waves), orb: Math.random() < .5 ? 'annulment' : 'exalted', amount: Math.floor(7 * scale) },
+    { trial: pick(), until: FORGE.waves, orb: 'divine', amount: Math.floor(scale), boon: wave === FORGE.waves ? undefined : boon }
   ];
 }
 
 export function canEnterForge() {
-  return runtime.mode === 'hideout' && !runtime.forge && state.maxTierUnlocked >= FORGE.tier &&
+  return runtime.mode === 'hideout' && !runtime.forge && forgeClears() >= FORGE.requiredClears &&
     state.currencies.alchemy >= FORGE.cost;
 }
 
@@ -70,7 +88,7 @@ export function enterForge(heat: number) {
   run.offers = rollOffers(run);
   state.currencies.alchemy -= FORGE.cost;
   enterHideout(); // Discard training effects and restore flasks before the first wave.
-  const tier = state.maxTierUnlocked;
+  const tier = 16;
   const grid = new Uint8Array(size * size);
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     if (Math.hypot(x - 8, y - 8) <= 7) grid[y * size + x] = 1;
@@ -98,15 +116,22 @@ function total(run: ForgeRun, key: 'life' | 'speed' | 'damage' | 'count' | 'rare
   return run.active.reduce((sum, o) => sum + (o.trial[key] || 0), 0);
 }
 
+export function forgeDifficulty(run: ForgeRun, wave: number) {
+  return {
+    life: (1 + .1 * (wave - 1)) * (1 + .6 * (run.heat - 1)) * (1 + total(run, 'life')),
+    damage: (1 + .03 * (wave - 1)) * (1 + .2 * (run.heat - 1)) * (1 + total(run, 'damage'))
+  };
+}
+
 export function startForgeWave(index: number) {
   const run = runtime.forge;
-  if (!run || run.pending || !run.offers[index] || run.wave >= FORGE.waves) return false;
+  if (!run || run.coffer || run.pending || !run.offers[index] || run.wave >= FORGE.waves) return false;
   run.pending = run.offers[index];
   run.active.push(run.pending);
   run.offers = [];
   run.wave++;
   if (Math.random() * 100 < bossChance(run, run.wave)) run.bossWave = run.wave;
-  run.queued = 14 + run.wave * 2 + total(run, 'count') + total(run, 'rares');
+  run.queued = Math.min(290, 22 + run.wave + total(run, 'count') + total(run, 'rares'));
   runtime.totalMapMobs = run.queued + Number(run.bossWave === run.wave);
   run.timer = 0;
   return true;
@@ -119,11 +144,11 @@ function spawn(run: ForgeRun, gate: number, boss = false) {
   const types = runtime.biome.mobs;
   const mob = spawnLeagueMob(pos.x, pos.y, boss ? 'juggernaut' : types[Math.floor(Math.random() * types.length)],
     rarity, { aggroRange: 1500, ...(boss ? { isLeagueBoss: true, hammerCd: 2, customName: 'Vorr, the Siege Smith' } : {}) });
-  const life = (1 + .1 * (run.wave - 1)) * (1 + .6 * (run.heat - 1)) * (1 + total(run, 'life'));
+  const { life, damage } = forgeDifficulty(run, run.wave);
   mob.hp = mob.maxHp *= life;
   mob.es = mob.maxEs *= life;
-  mob.speed *= 1 + total(run, 'speed');
-  mob.dmg *= (1 + .03 * (run.wave - 1)) * (1 + .2 * (run.heat - 1)) * (1 + total(run, 'damage'));
+  mob.speed *= 1 + Math.min(2, total(run, 'speed'));
+  mob.dmg *= damage;
 }
 
 function grant(id: string, amount: number) {
@@ -136,17 +161,21 @@ export function updateForge(dt: number) {
   if (!run?.pending) return;
   if (run.queued) {
     run.timer -= dt;
-    if (run.timer > 0) return;
+    if (run.timer > 0 || runtime.enemies.length >= 100) return;
     if (run.bossWave === run.wave && run.queued === runtime.totalMapMobs - 1) spawn(run, 0, true);
     for (let i = 0; i < run.gates && run.queued; i++, run.queued--) spawn(run, i);
-    run.timer = .65;
+    run.timer = .6 - .0025 * run.wave;
     return;
   }
   if (runtime.enemies.some(e => !e.dead)) return;
   const { orb, amount, boon } = run.pending;
   run.pending = undefined;
-  run.chest[orb] = (run.chest[orb] || 0) + amount;
-  if (run.bossWave === run.wave) run.chest.divine = run.heat;
+  const { chaos, milestone } = forgeRewards(run, run.wave);
+  const add = (id: ForgeOrb, n: number) => { run.chest[id] = (run.chest[id] || 0) + n; };
+  add('chaos', chaos);
+  add(orb, amount);
+  if (milestone) add(...milestone);
+  if (run.bossWave === run.wave) add('divine', 5 * run.heat);
   if (boon === 'ward') run.protected = true;
   if (boon === 'summon') run.summoned = true;
   if (boon === 'bounty') run.bonus += .25;
@@ -160,16 +189,60 @@ export function updateForge(dt: number) {
   runtime.player.bleedT = runtime.player.exilePoison = 0;
   saveGame();
   updateHUD();
-  openModal('forge');
+  if (run.wave === FORGE.waves) summonChest();
+  else openModal('forge');
 }
 
-export function settleForge(outcome: 'bank' | 'death' | 'retreat' = 'bank') {
+export function summonChest() {
   const run = runtime.forge;
-  if (!run || (outcome === 'bank' && run.pending)) return;
-  const keep = outcome === 'bank' || (outcome === 'death' && run.protected);
-  if (keep) for (const [id, amount] of Object.entries(run.chest)) grant(id, amount);
+  if (!run?.wave || run.pending || run.coffer) return false;
+  run.offers = [];
+  run.active = [];
+  // Keep the lid clear of a player fighting directly on the centre seal.
+  const dx = runtime.player.x - center, dy = runtime.player.y - center;
+  const offset = Math.hypot(dx, dy) < 70 ? (dy < 0 ? 90 : -90) : 0;
+  run.coffer = { type: 'forge_chest', x: center, y: center + offset, opened: false };
+  runtime.props.push(run.coffer);
+  document.getElementById('zoneSub').textContent = 'Open the War Chest at the centre [F]';
+  if (Engine3D.active) Engine3D.rebuildLevel();
+  showLootBanner('Wave ' + run.wave + ' cleared · Your War Chest awaits', 'text-amber-300');
+  return true;
+}
+
+function payChest(run: ForgeRun) {
+  for (const [id, amount] of Object.entries(run.chest)) grant(id, amount);
+}
+
+export function openForgeChest() {
+  const run = runtime.forge;
+  const chest = run?.coffer;
+  if (!chest || chest.opened) return false;
+  if (Math.hypot(runtime.player.x - chest.x, runtime.player.y - chest.y) > 125) {
+    showLootBanner('Move closer to the War Chest at the centre', 'text-amber-300');
+    return false;
+  }
+  chest.opened = true;
+  payChest(run);
+  saveGame();
+  updateHUD();
+  document.getElementById('zoneSub').textContent = '[F] View spoils · [T] Return to Hideout';
+  audio.playDrop(5);
+  for (let i = 0; i < 50; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    runtime.particles.push({ x: chest.x, y: chest.y, vx: Math.cos(angle) * 145, vy: Math.sin(angle) * 145,
+      color: i % 2 ? '#fbbf24' : '#fff1be', life: .35 + Math.random() * .6, sz: 4 });
+  }
+  showLootBanner('War Chest collected · [F] View spoils · [T] Return', 'text-amber-300');
+  return true;
+}
+
+export function settleForge(outcome: 'exit' | 'death' | 'retreat' = 'exit') {
+  const run = runtime.forge;
+  if (!run || (outcome === 'exit' && run.wave && !run.coffer?.opened)) return;
+  const keep = run.coffer?.opened || (outcome === 'death' && run.protected);
+  if (keep && !run.coffer?.opened) payChest(run);
   runtime.forge = null;
-  showLootBanner('Forge · ' + (keep ? 'Chest banked' : 'Chest lost') + ' · ' + run.gold + ' gold kept',
+  if (run.wave) showLootBanner('Forge · ' + (keep ? 'Chest banked' : 'Chest lost') + ' · ' + run.gold + ' gold kept',
     keep ? 'text-amber-300' : 'text-red-400');
   if (outcome !== 'death') enterHideout();
 }

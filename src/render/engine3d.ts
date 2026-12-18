@@ -526,6 +526,30 @@ export const Engine3D = {
       grp.position.set(pr.x, 0, pr.y);
       if (isHideout) {
         this.propObjs.push({ pr, grp, ...buildStation(this, grp, pr) });
+      } else if (pr.type === 'forge_chest') {
+        const panel = (parent, x, y, z, w, h, d, color) => {
+          const mat = this._mat('coffer_' + color, () => new THREE.MeshStandardMaterial({
+            color, emissive: color, emissiveIntensity: .45, metalness: .55, roughness: .35
+          }));
+          const mesh = new THREE.Mesh(this._geo('coffer', () => new THREE.BoxGeometry()), mat);
+          mesh.position.set(x,y,z);
+          mesh.scale.set(w,h,d);
+          parent.add(mesh);
+        };
+        const gold = '#ffc455';
+        const lid = new THREE.Group();
+        lid.position.set(0,24,-17);
+        grp.add(lid);
+        panel(grp,0,12,0,56,24,34,'#50251b');
+        panel(grp,0,24,0,56,2,34,'#fff5b2');
+        panel(lid,0,6,17,56,12,34,'#813719');
+        for (const x of [-23,23]) {
+          panel(grp,x,12,0,5,25,36,gold);
+          panel(lid,x,6,17,5,14,36,gold);
+        }
+        panel(grp,0,3,0,59,5,37,gold);
+        panel(lid,0,1,35,10,12,3,gold);
+        this.propObjs.push({ pr, grp, lid });
       } else if (pr.type === 'realm_chest') {
         const isBreach = pr.realmId === 'breach';
         const box = new THREE.Mesh(
@@ -888,6 +912,7 @@ export const Engine3D = {
     this.propObjs.forEach(po => {
       if (po.pr.type === 'dummy') po.grp.rotation.z = po.pr.hitShake > 0 ? Math.sin(t*65)*.08 : 0;
       if (runtime.forge && po.spin) po.spin.visible = po.pr.seed < runtime.forge.gates;
+      if (po.lid && po.pr.opened) po.lid.rotation.x = Math.max(-1.85, po.lid.rotation.x - .13);
       if (po.spin) po.spin.rotation.y = t * 1.8;
       if (po.spin2) po.spin2.rotation.z = -t * 2.4;
       if (po.pr.type === 'shrine' && po.crystal) po.crystal.visible = !po.pr.used;

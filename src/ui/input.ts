@@ -1,4 +1,5 @@
 import { initHideoutEditor } from './modals/hideoutModal';
+import { openForgeChest, settleForge } from '../engine/leagues/forge';
 import { interactDelirium, exitSimulacrum, startWave } from '../engine/leagues/delirium';
 import { lootLabels } from '../render/lootLabels';
 import { skillKeyLabel } from '../data/skills';
@@ -60,7 +61,8 @@ export let testDropIdx = 0;
 
 
 function usePortal() {
-  if (runtime.forge) openModal('forge');
+  if (runtime.forge?.coffer?.opened) settleForge();
+  else if (runtime.forge) openModal('forge');
   else if (runtime.inSimulacrum) exitSimulacrum();
   else if (runtime.overrealm) exitOverrealm();
   else if (runtime.inAbyssDepths) exitAbyssalDepths();
@@ -103,6 +105,7 @@ export function initInput() {
             if (pr.type === 'map_device') { openModal('map'); return; }
             if (pr.type === 'vendor') { openModal('vendor'); return; }
             if (pr.type === 'expedition_camp') { openModal('expedition'); return; }
+            if (pr.type === 'forge') { openModal('forge'); return; }
             if (pr.type === 'realm_altar') { openModal('realms'); return; }
             if (pr.type === 'outlaw_fixer') { openModal('outlaw'); return; }
             if (pr.type === 'well_of_souls') {
@@ -120,6 +123,11 @@ export function initInput() {
             }
           }
         }
+      }
+      const chest = runtime.forge?.coffer;
+      if (chest && !chest.opened && Math.hypot(mw.x-chest.x, mw.y-chest.y) < 54) {
+        openForgeChest();
+        return;
       }
       if (interactDelirium(runtime.mouse.wx,runtime.mouse.wy)) return;
       if (runtime.mode === 'map' && runtime.inAbyssDepths) {
@@ -267,6 +275,11 @@ export function initInput() {
       toggleHudDrawer(null); closeModal(); return;
     }
     if (e.code === 'Tab') { e.preventDefault(); runtime.tabMap = !runtime.tabMap; document.getElementById('minimapBox').classList.toggle('hidden', runtime.tabMap); return; }
+    if (e.code === 'KeyT' && runtime.modalOpen === 'forge' && runtime.forge?.coffer?.opened) {
+      closeModal();
+      settleForge();
+      return;
+    }
     if (e.code === 'KeyC' && runtime.modalOpen === 'stats') { closeModal(); return; }
     if (e.code === 'KeyO' && runtime.modalOpen === 'realms') { closeModal(); return; }
     if (e.code === 'KeyU' && runtime.modalOpen === 'codex') { closeModal(); return; }
@@ -316,7 +329,12 @@ export function initInput() {
     else if (e.code === 'KeyU') openModal('codex');
     else if (e.code === 'KeyG' && runtime.mode === 'map' && runtime.ritual && (runtime.ritual.completed > 0 || runtime.ritual.tribute > 0)) openModal('ritual');
     else if (e.code === 'KeyF') {
-      if (runtime.forge) { if (!e.repeat) openModal('forge'); return; }
+      if (runtime.forge) {
+        if (e.repeat) return;
+        if (runtime.forge.coffer && !runtime.forge.coffer.opened) openForgeChest();
+        else openModal('forge');
+        return;
+      }
       if (runtime.inSimulacrum) { if (!e.repeat) startWave(); return; }
       if (e.repeat && runtime.overrealm) return;
       if (interactOverrealm()) return;

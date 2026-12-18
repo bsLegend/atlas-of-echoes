@@ -34,6 +34,7 @@ export function forgeInlay() {
     c.fillRect(250, -1, i % 4 ? 4 : 12, 2);
   }
   for (const gate of runtime.props) {
+    if (gate.type !== 'brazier') continue;
     const lit = gate.seed < count;
     c.save();
     c.rotate(Math.atan2(gate.y - mid, gate.x - mid));

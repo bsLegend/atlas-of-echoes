@@ -472,7 +472,9 @@ export function updateBarsHUD() {
   if (forge) {
     const left = forge.queued + runtime.enemies.length;
     const progress = forge.wave ? 'Wave ' + forge.wave + (forge.pending ? ' · ' + left + ' left' : ' cleared') : 'Choose a trial';
-    setHudText('forgeHud', '⚒ ' + progress +
+    if (forge.coffer) setHudText('forgeHud', forge.coffer.opened
+      ? 'War Chest collected · [F] Spoils · [T] Leave' : 'War Chest at centre · [F] Open nearby');
+    else setHudText('forgeHud', '⚒ ' + progress +
       ' · [F] Chest ' + (forge.protected ? 'protected' : 'at risk'));
   }
   updateDeliriumHUD();

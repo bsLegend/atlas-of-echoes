@@ -43,49 +43,69 @@ function fitsSlot(itemSlot: string, slot: string): boolean {
 }
 
 export function initEquipmentDrag(): void {
-  const grid = document.getElementById('invGrid');
-  const slots = document.getElementById('equippedSlots');
+  const panel = document.getElementById('gearPanel');
+  const backpack = document.getElementById('backpackPanel');
   let dragged: (typeof state.inventory)[number] | null = null;
+  let sourceSlot: string | undefined;
   const clear = () => {
     dragged = null;
-    slots.querySelectorAll('.compatible').forEach(el => el.classList.remove('compatible', 'over'));
+    sourceSlot = undefined;
+    panel.querySelectorAll('.compatible').forEach(el => el.classList.remove('compatible', 'over'));
   };
   const destination = (e: DragEvent) =>
-    e.target instanceof Element ? e.target.closest<HTMLElement>('.gear-slot.compatible') : null;
+    e.target instanceof Element ? e.target.closest<HTMLElement>('.compatible') : null;
 
-  grid.addEventListener('dragstart', e => {
-    const card = e.target instanceof Element && e.target.closest<HTMLElement>('[data-tip="item-inv"]');
-    const item = card && state.inventory[Number(card.dataset.idx)];
-    if (!item || item.bricked || !e.dataTransfer) {
+  panel.addEventListener('dragstart', e => {
+    const card = e.target instanceof Element && e.target.closest<HTMLElement>('[data-tip="item-inv"], .gear-slot');
+    if (!card || !e.dataTransfer) {
+      e.preventDefault();
+      return;
+    }
+    const slot = card.dataset.slot;
+    const item = slot ? state.equipped[slot] : state.inventory[Number(card.dataset.idx)];
+    if (!item || (!slot && item.bricked)) {
       e.preventDefault();
       return;
     }
     hideTooltip();
     dragged = item;
+    sourceSlot = slot;
     e.dataTransfer.effectAllowed = 'move';
     e.dataTransfer.setData('application/x-atlas-gear', item.slot);
     const icon = card.querySelector('img');
     if (icon) e.dataTransfer.setDragImage(icon, 22, 22);
-    slots.querySelectorAll<HTMLElement>('.gear-slot').forEach(el => {
-      el.classList.toggle('compatible', fitsSlot(item.slot, el.dataset.slot));
-    });
+    if (slot) {
+      backpack.classList.add('compatible');
+    } else {
+      panel.querySelectorAll<HTMLElement>('.gear-slot').forEach(el => {
+        el.classList.toggle('compatible', fitsSlot(item.slot, el.dataset.slot));
+      });
+    }
     card.addEventListener('dragend', clear, { once: true });
   });
-  slots.addEventListener('dragenter', e => destination(e)?.classList.add('over'));
-  slots.addEventListener('dragover', e => {
-    const target = destination(e);
-    if (!dragged || !target) return;
+  panel.addEventListener('dragenter', e => destination(e)?.classList.add('over'));
+  panel.addEventListener('dragover', e => {
+    if (!dragged || !destination(e)) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
   });
-  slots.addEventListener('dragleave', e => destination(e)?.classList.remove('over'));
-  slots.addEventListener('drop', e => {
-    const slot = destination(e)?.dataset.slot;
-    if (!dragged || !slot) return;
+  panel.addEventListener('dragleave', e => {
+    const target = destination(e);
+    if (!(e.relatedTarget instanceof Node && target?.contains(e.relatedTarget))) target?.classList.remove('over');
+  });
+  panel.addEventListener('drop', e => {
+    const target = destination(e);
+    if (!dragged || !target) return;
     e.preventDefault();
-    const index = state.inventory.indexOf(dragged);
+    const item = dragged, slot = sourceSlot;
     clear();
-    if (index >= 0 && runtime.modalOpen === 'inv') equipItem(index, slot);
+    if (runtime.modalOpen !== 'inv') return;
+    if (slot && target === backpack && state.equipped[slot] === item) {
+      unequipItem(slot);
+    } else if (!slot && target.dataset.slot) {
+      const index = state.inventory.indexOf(item);
+      if (index >= 0) equipItem(index, target.dataset.slot);
+    }
   });
 }
 
@@ -94,7 +114,7 @@ export function renderInvModal() {
   document.getElementById('equippedSlots').innerHTML = EQUIP_SLOTS.map(s => {
     const it = state.equipped[s];
     const isCraftSel = runtime.craftTarget?.loc === 'eq' && runtime.craftTarget?.key === s;
-    return `<div data-slot="${s}" ${it ? 'data-action="unequip-item" data-context="unequip-item" data-tip="item-eq"' : ''} class="gear-slot ${isCraftSel?'ring-1 ring-cyan-400':''} ${it ? 'cursor-pointer rarity-'+it.rarity : 'vacant'}">
+    return `<div draggable="${!!it}" data-slot="${s}" ${it ? 'data-action="unequip-item" data-context="unequip-item" data-tip="item-eq"' : ''} class="gear-slot ${isCraftSel?'ring-1 ring-cyan-400':''} ${it ? 'cursor-pointer rarity-'+it.rarity : 'vacant'}">
       ${getItemIconHtml(it || { slot: s, rarity: 'normal', name: '' }, 'gear-icon')}
       <span>${formatEquippedSlotLabel(s)}${it?.corrupted ? ' • C' : ''}</span>
       ${it ? `<button data-action="select-craft-item" data-loc="eq" data-key="${s}" data-stop="1" title="Select for Crafting" class="arpg-btn rounded px-1 py-0.5 text-[10px]">🔨</button>` : ''}

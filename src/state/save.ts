@@ -574,11 +574,28 @@ export function loadPrefs() {
   } catch(e) { return null; }
 }
 
+let dockScale = 100;
+
+export function setDockScale(percent = dockScale) {
+  dockScale = Number.isFinite(percent) ? Math.min(150, Math.max(65, Math.round(percent))) : 100;
+  const slider = document.getElementById('dockScale') as HTMLInputElement;
+  slider.value = String(dockScale);
+  // Reserve room for the compass tips and leave the middle of short screens clear.
+  const scale = Math.min(dockScale / 100, innerWidth / 824, innerHeight / 540);
+  const root = document.documentElement;
+  root.style.setProperty('--dock-scale', String(scale));
+  root.classList.toggle('feed-beside-dock', innerWidth >= 818 * scale + 510);
+  const fitted = Math.round(scale * 100);
+  document.getElementById('dockScaleValue').textContent = fitted < dockScale
+    ? dockScale + '% (fits at ' + fitted + '%)' : dockScale + '%';
+}
+
 export function savePrefs() {
   try {
     localStorage.setItem(PREFS_KEY, JSON.stringify({
       volume: typeof audio.volume === 'number' ? audio.volume : 0.75,
       muted: !!audio.muted,
+      dockScale,
       camZoom: runtime?.cam?.targetZoom || 1,
       minimapZoom: runtime?.minimapZoom || 1
     }));
@@ -586,6 +603,7 @@ export function savePrefs() {
 }
 
 export function applyPrefs(prefs) {
+  setDockScale(prefs?.dockScale ?? 100);
   if (!prefs || typeof prefs !== 'object') return;
   if (typeof prefs.muted === 'boolean') audio.muted = prefs.muted;
   if (typeof prefs.volume === 'number' && !Number.isNaN(prefs.volume)) {

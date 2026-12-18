@@ -27,8 +27,8 @@
   align-content: start;
 }
 #gemSelectMenu { width: min(320px, 94vw); height: min(256px, 75dvh); }
-#tlMenuDrawer { height: min(510px, 78dvh); }
-#currencyDrawer { width: 510px; height: min(212px, 60dvh); }
+#tlMenuDrawer { height: min(566px, 100dvh - var(--dock-clearance) - 96px); }
+#currencyDrawer { width: 450px; height: min(212px, 60dvh); }
 #activeMapModsPanel { height: 160px; }
 #zoneHeaderPanel { width: 360px; height: 80px; gap: 5px 12px; }
 #zoneHeaderPanel > :nth-child(2) { display:none; }
@@ -111,7 +111,8 @@ body .poe-hdr-unique { color: #ffad68; background: radial-gradient(ellipse, #532
 #invGrid .empty-cell { border: 1px solid #71819e45; background: #10192788; border-radius: 3px; }
 #invGrid > [data-tip] { border-radius: 3px; background: linear-gradient(150deg,#1c2738,#080c16); }
 #invGrid [draggable="true"] { cursor: grab; }
-#invGrid img { pointer-events: none; }
+#gearPanel img { pointer-events: none; }
+#backpackPanel.compatible > * { pointer-events: none; }
 #invGrid > [data-tip]:hover { background: #263248; }
 #equippedSlots {
   display: grid;
@@ -151,8 +152,8 @@ body .poe-hdr-unique { color: #ffad68; background: radial-gradient(ellipse, #532
 .gear-slot .gear-icon { width: min(100%, 48px); aspect-ratio: 1; background: none; border: none; box-shadow:none; }
 .gear-slot.vacant .gear-icon { opacity: .29; filter: grayscale(1); mix-blend-mode: screen; }
 .gear-slot button { position: absolute; top: -3px; right: -3px; }
-.gear-slot.compatible { color: #b9f4ff; border-color: #38bdf8; box-shadow: 0 0 14px #38bdf8aa, inset 0 0 12px #38bdf85e; }
-.gear-slot.over { background: #165476; outline: 2px solid #fff4cf; }
+#backpackPanel.compatible, .gear-slot.compatible { color: #b9f4ff; border-color: #38bdf8; box-shadow: 0 0 14px #38bdf8aa, inset 0 0 12px #38bdf85e; }
+#backpackPanel.over, .gear-slot.over { background: #165476; outline: 2px solid #fff4cf; }
 .gear-slot.compatible > * { pointer-events: none; }
 @media (max-width: 1437px) {
   #modal-inv > :first-child { position: relative; }
@@ -186,13 +187,13 @@ body .poe-hdr-unique { color: #ffad68; background: radial-gradient(ellipse, #532
 /* Combat HUD */
 #topRightHud > :first-child { width: min(460px, 48vw); height: 44px; justify-content: center; }
 #topRightHud > :first-child button { padding-inline: 8px; color: #efdba8; }
-#targetBarWrap { width: min(550px, calc(100vw - 1000px)); max-width: none; }
-#targetBarCard { height: 94px; text-align: center; filter: drop-shadow(0 3px 4px #000); }
+#targetBarWrap { width: 100%; }
+#targetBarCard { min-height: 64px; text-align: center; filter: drop-shadow(0 3px 4px #000); }
 #targetBarCard > :first-child {
   margin: 0 auto -1px;
   width: 90%;
-  height: 29px;
-  padding: 0 7%;
+  min-height: 29px;
+  padding: 3px 4%;
   justify-content: center;
   background: linear-gradient(90deg, transparent, #121826 9% 91%, transparent);
   border-top: 1px solid var(--gold);
@@ -226,40 +227,46 @@ body .poe-hdr-unique { color: #ffad68; background: radial-gradient(ellipse, #532
 .target-tracks::after { right: -19px; }
 #targetEsFill, #targetHpFill { max-width: 100%; transition: width 75ms; }
 #targetEsFill {
+  position: absolute;
+  top: 2px;
   height: 7px;
   background: linear-gradient(#cdfaff, #38bdf8, #186689);
   box-shadow: 0 0 9px #38bdf8;
 }
 #targetHpFill {
-  position: absolute;
-  bottom: 1px;
+  position: static;
+  margin-top: 8px;
   height: 11px;
   background: linear-gradient(#ff7692, var(--crimson) 30%, #840f32);
   box-shadow: inset -3px 0 4px #ffc0c9;
 }
-#targetHpFill::after {
+.target-tracks > #targetHpFill::after {
   content: '';
   position: absolute;
-  width: min(544px, calc(100vw - 1006px));
-  inset: 0 auto 0 0;
+  width: calc(100% - 4px);
+  inset: auto auto 1px 2px;
+  height: 11px;
   background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 6 - 3px), #492b22 calc(100% / 6 - 3px), var(--gold) calc(100% / 6));
 }
 #combatDock {
-  bottom: 19px;
-  width: 760px;
+  transform: translateX(-50%) scale(var(--dock-scale));
+  bottom: 12px;
+  width: 818px;
   max-width: none;
-  height: 116px;
+  height: 150px;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 0;
   transform-origin: bottom center;
 }
 #combatDock .tl-panel {
+  position: relative;
+  margin-top: 20px;
   width: 493px;
   height: 104px;
   padding: 9px 14px 14px;
   flex: none;
-  border-image: url('./frame.svg') 25 / 15px;
+  border-block: 3px double var(--gold);
 }
 #combatDock .tl-panel > :first-child { height: 23px; white-space: nowrap; gap: 4px; overflow-x: auto; }
 #combatDock .tl-panel > :last-child { flex-wrap: nowrap; }
@@ -271,8 +278,8 @@ body .poe-hdr-unique { color: #ffad68; background: radial-gradient(ellipse, #532
 #skillBar button:last-child { width: 75px; }
 #skillBar button > .font-mono { bottom: -9px; font-size: 10px; color: #efd7a1; }
 #combatDock .tl-orb-glass {
-  width: 106px;
-  height: 106px;
+  width: 110px;
+  height: 110px;
   border: 3px double var(--gold);
   box-shadow: 0 0 0 4px #060e1a, 0 0 0 5px var(--gold), 0 0 0 9px #0f172ae6, 0 0 0 10px #aa905f, 0 0 25px #000;
   text-shadow: 0 2px 3px #000, 0 1px 5px #000;
@@ -286,7 +293,6 @@ body .poe-hdr-unique { color: #ffad68; background: radial-gradient(ellipse, #532
 #hpOrbFill { background: radial-gradient(ellipse at 55% 41%, #ff5a47, #c01135 48%, #450620 80%); }
 #mpOrbFill { background: radial-gradient(ellipse at 55% 41%, #50c2fa, #154894 52%, #041236 80%); }
 #xpBarFill { background: linear-gradient(#c3efff, #38bdf8, #14597a); box-shadow: 0 0 8px #38bdf8; }
-#levelUpToast, #strongboxPrompt { bottom: 150px; }
 #strongboxPrompt .arpg-panel {
   width: min(460px, 94vw);
   height: 54px;
@@ -294,35 +300,11 @@ body .poe-hdr-unique { color: #ffad68; background: radial-gradient(ellipse, #532
   overflow: auto;
 }
 #overrealmHud {
-  height: 106px;
+  min-height: 106px;
   background: var(--glass);
   border-color: var(--gold);
 }
 #overrealmFill { background: linear-gradient(90deg, #2275af, var(--cyan)); }
-#leagueHudPillInner { width: min(450px, 64vw); height: 42px; text-align: center; }
-@media (max-width: 700px) {
-  #overrealmHud { width: 90vw; height: 130px; }
-}
-@media (max-width: 1360px) {
-  #targetBarWrap { top: 98px; width: 40vw; }
-  #targetHpFill::after { width: calc(40vw - 6px); }
-  body:has(#targetBarWrap:not(.hidden)) :is(#overrealmHud, #leagueHudPill) { top: 186px; }
-  #lootBanner { top: 12px; }
-}
-@media (max-width: 960px) {
-  #topRightHud > :first-child { height: 78px; overflow: auto; }
-  #targetBarWrap { width: 52vw; }
-  #targetHpFill::after { width: calc(52vw - 6px); }
-  #targetMeta { font-size: 9px; }
-  #targetName { font-size: 11px; }
-}
-@media (max-width: 760px) {
-  #combatDock { transform: translateX(-50%) scale(.75); }
-}
-@media (max-width: 560px) {
-  #combatDock { transform: translateX(-50%) scale(.5); }
-}
-
 /* Currency sprite, one 32px cell per orb. */
 .currency-icon {
   display: flex;
@@ -346,3 +328,161 @@ body .poe-hdr-unique { color: #ffad68; background: radial-gradient(ellipse, #532
   background: url('./currency.svg') var(--coin) center / 700% 100% no-repeat;
 }
 #modal-map [data-action="craft-map"]::before { width: 22px; height: 22px; }
+
+/* The combat bar and both prompt areas share one fitted scale. */
+:root {
+  --dock-scale: 1;
+  --dock-clearance: calc(22px + 164px * var(--dock-scale));
+  --side-width: min(320px, 26vw);
+}
+.globe-frame {
+  position: relative;
+  flex: 0 0 144px;
+  height: 144px;
+  display: grid;
+  place-items: center;
+  z-index: 1;
+}
+.globe-frame::after {
+  content: '';
+  position: absolute;
+  inset: -14px;
+  background: url('./globe.svg') center / contain no-repeat;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px #000b);
+}
+.globe-frame:last-child::after { transform: scaleX(-1); }
+#combatDock .tl-panel::before {
+  content: '✦';
+  position: absolute;
+  left: 50%;
+  top: -18px;
+  width: 32px;
+  transform: translateX(-50%);
+  text-align: center;
+  font: 24px/30px Georgia, serif;
+  color: #ffe6a9;
+  border-radius: 50%;
+  border: 1px solid var(--gold);
+  background: radial-gradient(#4b3b29, #080f1c);
+  box-shadow: 0 0 0 3px #0c1423, 0 0 0 4px #a28a56;
+}
+#combatDock .tl-skill-btn:where(:not([class*="border-cyan"]):not([class*="border-emerald"])) { border-color: #b19d75; }
+#combatDock .tl-skill-btn:hover { border-color: var(--cyan); }
+
+/* Encounter information grows down, contextual actions grow up. */
+#encounterHud, #combatNotices, #rewardNotices {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+}
+#encounterHud, #combatNotices {
+  left: 50%;
+  transform: translateX(-50%);
+}
+#encounterHud { top: 12px; width: clamp(330px, 100vw - 1000px, 550px); }
+#encounterHud > :not(#targetBarWrap) { width: min(100%, 450px); }
+#targetMeta { flex-shrink: 1; text-align: right; line-height: 12px; }
+#targetName { min-width: 35%; }
+#leagueHudPillInner { min-height: 34px; text-align: center; }
+#combatNotices { bottom: var(--dock-clearance); width: min(470px, 44vw); }
+#combatNotices > * { max-width: 100%; }
+#ascToasts:empty { display: none; }
+#strongboxPrompt .arpg-panel { max-width: 100%; }
+#rewardNotices {
+  left: 10px;
+  bottom: var(--dock-clearance);
+  width: var(--side-width);
+  align-items: stretch;
+}
+#lootBannerInner { padding: 9px 12px; overflow-wrap: anywhere; }
+#lootBannerInner > div { font-size: 13px; line-height: 1.4; }
+#dropFeed {
+  --feed-top: 260px;
+  --feed-bottom: var(--dock-clearance);
+  width: min(236px, 24vw);
+  bottom: var(--feed-bottom);
+  max-height: max(0px, calc(100dvh - var(--feed-bottom) - var(--feed-top)));
+  overflow: hidden;
+  justify-content: flex-end;
+}
+#dropFeed > * { flex: none; }
+body:has(#activeMapModsPanel:not(.hidden)) #dropFeed {
+  --feed-top: 430px;
+}
+#topRightHud:has(#tlMenuDrawer:not(.hidden)) :is(#minimapBox, #activeMapModsPanel),
+body:has(#tlMenuDrawer:not(.hidden)) #dropFeed { display: none; }
+
+/* Compact active effects with an optional scrollable list. */
+#buffRow { flex-direction: column; align-items: start; }
+#buffSummary { display: flex; align-items: start; gap: 5px; }
+#buffToggle { width: 42px; height: 37px; font-size: 11px; color: #f1d599; }
+#buffBar { display: flex; gap: 4px; }
+#buffToggle[aria-expanded="false"] + #buffBar .buff-pill {
+  display: grid;
+  width: 36px;
+  height: 37px;
+  padding: 0;
+  place-content: center;
+  text-align: center;
+  font: 16px/19px Inter, sans-serif;
+}
+#buffToggle[aria-expanded="false"] + #buffBar .buff-pill:not([data-counter=""])::after {
+  content: attr(data-counter);
+  font: bold 10px/12px Inter, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+#buffBar [data-debuff] { border-color: #fb7185; box-shadow: inset 0 0 8px #f43f5e80; }
+#buffToggle[aria-expanded="true"] + #buffBar {
+  flex-direction: column;
+  width: min(240px, 32vw);
+  height: min(260px, 34dvh);
+  max-height: max(85px, calc(100dvh - var(--dock-clearance) - 285px));
+  overflow: auto;
+  pointer-events: auto;
+  background: var(--glass);
+  padding: 6px;
+  border: 1px solid var(--line);
+}
+#buffToggle[aria-expanded="true"] + #buffBar .buff-pill { flex: none; white-space: normal; font-size: 11px; }
+@media (max-width: 1329px) {
+  #encounterHud { top: 98px; width: min(450px, 100vw - 660px); }
+  #currencyDrawer { width: 300px; grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 1080px) {
+  #encounterHud { width: 38vw; }
+  #targetMeta { font-size: 9px; }
+  #targetName { font-size: 11px; }
+  #buffToggle[aria-expanded="false"] + #buffBar { flex-wrap: wrap; max-width: calc(26vw - 45px); }
+  #buffToggle[aria-expanded="true"] + #buffBar { width: calc(26vw - 45px); }
+  #activeMapModsPanel, #currencyDrawer { max-width: 26vw; }
+  #topRightHud > :first-child { height: 78px; overflow: auto; }
+  #overrealmHud { font-size: 10px; }
+  #tlMenuDrawer { width: 26vw; }
+  #levelUpToast > div { flex-wrap: wrap; gap: 3px; }
+}
+@media (max-width: 720px) {
+  #minimapBox { width: 25vw; height: calc(25vw + 20px); }
+  #minimapCanvas { width: 100%; height: auto; }
+  #buffSummary { flex-direction: column; }
+  #buffToggle[aria-expanded] + #buffBar { width: 26vw; max-width: 26vw; }
+  #currencyDrawer { grid-template-columns: 1fr; }
+}
+
+.feed-beside-dock #dropFeed { --feed-bottom: 14px; }
+body:has(#modalBackdrop:not(.hidden)) #rewardNotices {
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  width: min(520px, 94vw);
+}
+@media (max-height: 800px), (max-width: 1080px) {
+  #activeMapModsPanel { height: 108px; }
+  #hudMapModList { max-height: 67px; }
+  body:has(#activeMapModsPanel:not(.hidden)) #dropFeed { --feed-top: 382px; }
+}
+@media (max-width: 1080px) {
+  #dropFeed { --feed-top: 300px; }
+  body:has(#activeMapModsPanel:not(.hidden)) #dropFeed { --feed-top: 414px; }
+}

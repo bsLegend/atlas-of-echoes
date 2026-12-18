@@ -31,7 +31,7 @@ import { adjustCameraZoom, canvas, resizeCanvas, screenToWorld, worldToScreen } 
 
 import { adjustMinimapZoom, panTabMap, resetTabMapOffset } from '../render/minimap';
 
-import { saveGame, savePrefs } from '../state/save';
+import { saveGame, savePrefs, setDockScale } from '../state/save';
 
 import { runtime, state } from '../state/store';
 import { inventoryCapacity } from '../engine/ascendancy';
@@ -63,7 +63,13 @@ function usePortal() {
 }
 
 export function initInput() {
-  window.addEventListener('resize', resizeCanvas);
+  window.addEventListener('resize', () => {
+    resizeCanvas();
+    setDockScale();
+  });
+  const scaleSlider = document.getElementById('dockScale') as HTMLInputElement;
+  scaleSlider.addEventListener('input', () => setDockScale(scaleSlider.valueAsNumber));
+  scaleSlider.addEventListener('change', savePrefs);
   document.getElementById('mapTierSlider').oninput = e => { state.craftedMap.tier = parseInt((e.target as HTMLInputElement).value, 10); renderMapModal(); };
   canvas.addEventListener('contextmenu', e => e.preventDefault());
   canvas.addEventListener('wheel', e => {

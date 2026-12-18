@@ -269,6 +269,7 @@ export function updateTargetBar() {
 }
 
 export function toggleHudDrawer(which) {
+  document.getElementById('buffToggle').setAttribute('aria-expanded', 'false');
   const cur = document.getElementById('currencyDrawer');
   const menu = document.getElementById('tlMenuDrawer');
   if (which === 'currency') {
@@ -1358,10 +1359,20 @@ function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     });
   }
 
-  return buffs;
+  // Keep dangerous effects first without reordering timers on every tick.
+  const priority = (b: HudBuffInfo) => b.isDebuff ? 0 : b.stacks ? 1 : b.duration ? 2 : 3;
+  return buffs.sort((a, b) => priority(a) - priority(b));
 }
 
 function reconcileBuffBar(barEl: HTMLElement, buffs: HudBuffInfo[]): void {
+  const toggle = document.getElementById('buffToggle');
+  if (!buffs.length && !toggle.hidden) toggle.setAttribute('aria-expanded', 'false');
+  const expanded = toggle.getAttribute('aria-expanded') === 'true';
+  const limit = innerWidth < 1000 ? 4 : 6;
+  const summary = expanded ? 'Close' : buffs.length > limit ? '+' + (buffs.length - limit) : 'All';
+  if (toggle.textContent !== summary) toggle.textContent = summary;
+  if (toggle.hidden !== !buffs.length) toggle.hidden = !buffs.length;
+  if (!expanded) buffs = buffs.slice(0, limit);
   const existing = new Map<string, HTMLElement>();
   for (let i = 0; i < barEl.children.length; i++) {
     const child = barEl.children[i] as HTMLElement;
@@ -1382,7 +1393,12 @@ function reconcileBuffBar(barEl: HTMLElement, buffs: HudBuffInfo[]): void {
       el.dataset.buffKey = b.key;
     }
     if (el.className !== b.pillClass) el.className = b.pillClass;
-    if (el.textContent !== b.label) el.textContent = b.label;
+    const counter = b.stacks?.split('/')[0] || b.duration?.match(/^\d+(?:\.\d+)?s/)?.[0] || '';
+    const label = expanded ? b.label : b.icon;
+    if (el.textContent !== label) el.textContent = label;
+    if (el.dataset.counter !== counter) el.dataset.counter = counter;
+    if (el.getAttribute('aria-label') !== b.label) el.setAttribute('aria-label', b.label);
+    if (b.isDebuff && !el.dataset.debuff) el.dataset.debuff = 'true';
 
     const nextColor = b.textColor || '';
     if ((el.dataset.tc || '') !== nextColor) {

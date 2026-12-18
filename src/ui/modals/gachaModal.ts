@@ -57,36 +57,15 @@ export function showPetActivationBanner(petIds, scope = 'map', wx = null, wy = n
     overrealm:  '🚪 OVERREALM',
     map:        '✦ ENCOUNTER'
   };
-  const headerTxt = mult >= 3
-    ? `👑 TRIPLE DROPS ACTIVATED! (3× ALL DROPS) 👑`
-    : `✦ DOUBLE DROPS ACTIVATED! (2× ALL DROPS) ✦`;
-  const subHeader = `${scopeLabels[scope] || '✦ ENCOUNTER'} • ALL ITEMS, CURRENCIES & REWARDS ${mult >= 3 ? 'TRIPLED (3×)' : 'DOUBLED (2×)'}!`;
-  const cardsHtml = petIds.map(pid => {
-    const pet = PACTSPIRITS[pid];
-    if (!pet) return '';
-    const c = state.petsOwned?.[pid]?.constellation || 0;
-    const spec = getLeaguePetDupSpec(c);
-    return `<div class="flex items-center gap-3.5 bg-black/80 border-2 rounded-xl px-4 py-2.5 shadow-xl" style="border-color:${mult>=3?'#fde047':pet.pal.accent}">
-      <div class="w-20 h-26 sm:w-24 sm:h-32 shrink-0 rounded-lg overflow-hidden border-2 border-amber-300 shadow-lg bg-black">${getPetImgHtml(pid, 'w-full h-full object-cover object-top', pet.name)}</div>
-      <div class="text-left min-w-0 flex-1">
-        <div class="flex items-center gap-1.5 flex-wrap">
-          <span class="px-2 py-0.5 rounded ${mult>=3?'bg-pink-500/30 border-pink-300 text-pink-200':'bg-amber-500/25 border-amber-300/70 text-amber-200'} border text-[10.5px] font-bold">C${c} • ${spec.label}</span>
-        </div>
-        <div class="font-arpg font-bold text-base sm:text-lg leading-tight mt-1" style="color:${pet.pal.accent}">${pet.name}</div>
-        <div class="text-[11.5px] font-bold ${mult>=3?'text-yellow-300':'text-cyan-300'} mt-0.5">${mult}× ALL Drops Active for this ${scope.toUpperCase()}!</div>
-      </div>
-    </div>`;
-  }).join('');
-
   const bannerEl = document.getElementById('petCenterBanner');
   if (bannerEl) {
+    const names = petIds.map(id => PACTSPIRITS[id]?.name).filter(Boolean).join(' · ');
     bannerEl.innerHTML = `
-      <div class="relative tl-panel arpg-panel rounded-2xl p-4 border-2 shadow-2xl overflow-hidden text-center" style="border-color:${mult>=3?'#fde047':firstPet.pal.accent}; box-shadow:0 0 48px ${mult>=3?'rgba(250,204,21,0.45)':firstPet.pal.accent+'55'}, 0 18px 46px rgba(0,0,0,0.95)">
-        <div class="pet-banner-rays absolute -inset-16 opacity-75 pointer-events-none"></div>
-        <div class="relative z-10">
-          <div class="font-arpg font-extrabold text-base sm:text-xl tracking-wider ${mult>=3?'text-yellow-300':'text-amber-200'} drop-shadow">${headerTxt}</div>
-          <div class="text-[11px] font-semibold text-cyan-200 tracking-wide mb-2.5">${subHeader}</div>
-          <div class="flex flex-col sm:flex-row justify-center gap-2.5">${cardsHtml}</div>
+      <div class="arpg-panel flex items-center gap-2 p-2" style="border-color:${firstPet.pal.accent}">
+        ${getPetImgHtml(petIds[0], 'w-10 h-12 object-cover object-top rounded', firstPet.name)}
+        <div>
+          <div class="text-xs font-bold text-amber-200">${scopeLabels[scope] || scope} · ${mult}× drops</div>
+          <div class="text-xs text-slate-200">${names}</div>
         </div>
       </div>`;
     bannerEl.classList.remove('hidden', 'pet-banner-pop');

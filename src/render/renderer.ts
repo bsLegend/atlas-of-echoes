@@ -117,6 +117,7 @@ export function render() {
   let nearestSq = Infinity;
   function considerTarget(e: Enemy, height = 0) {
     if (e.dead || e.hp <= 0) return;
+    if (!e.isBoss && !e.isLeagueBoss && e.rarity !== 'rare') return;
     const { x, y } = worldToScreen(e.x, e.y, height);
     if (x < 0 || x >= cw || y < 0 || y >= ch) return;
     const dx = x - runtime.mouse.x, dy = y - runtime.mouse.y;

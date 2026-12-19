@@ -111,7 +111,7 @@ export function renderStatsModal() {
   const effDodge = Math.max(0, Math.min(100, st.dodge || 0));
   const evaChance = st.eva > 0 ? Math.min(60, (st.eva / (st.eva + 320 + refLvl * 18)) * 100) : 0;
   const armorPdr = st.armor > 0 ? Math.min(65, (st.armor / (st.armor + 4 * Math.max(20, refHit) + 250)) * 100) : 0;
-  const effRes = Math.min(st.maxRes || 75, Math.max(-60, st.res || 0));
+  const effRes = Math.min(st.maxRes || 75, Math.max(-60, Math.min(...Object.values(st.elementRes) as number[])));
 
   const ribbonEl = document.getElementById('statsVitalRibbon');
   if (ribbonEl) {
@@ -302,7 +302,7 @@ export function renderStatsOffenceTab({ st, p, hotbarIds, activeSkillId, primary
 
 export function renderStatsDefenceTab({ st, p, refLvl, refHit, armorPdr, evaChance, effDodge, effRes }) {
   const maxRes = st.maxRes || 75;
-  const rawRes = st.rawRes ?? effRes;
+  const rawRes = Math.min(...Object.values(st.rawElementRes) as number[]);
   const overcap = rawRes - maxRes;
   const overcapLabel = overcap >= 0 ? `<span class="text-emerald-300">(+${overcap}% Overcap)</span>` : `<span class="text-rose-400">(${overcap}% below ${maxRes}% cap)</span>`;
   const elemDr = st.elemDr || 0;
@@ -329,9 +329,9 @@ export function renderStatsDefenceTab({ st, p, refLvl, refHit, armorPdr, evaChan
   const mbFlaskMult = st.uniques.has('mageblood') ? 1.25 : 1.0;
 
   const resElements = [
-    { name: 'Fire Resistance', icon: '🔥', color: 'text-orange-300' },
-    { name: 'Cold Resistance', icon: '❄️', color: 'text-sky-300' },
-    { name: 'Lightning Resistance', icon: '⚡', color: 'text-yellow-300' },
+    { key:'fire', name: 'Fire Resistance', icon: '🔥', color: 'text-orange-300' },
+    { key:'cold', name: 'Cold Resistance', icon: '❄️', color: 'text-sky-300' },
+    { key:'light', name: 'Lightning Resistance', icon: '⚡', color: 'text-yellow-300' },
     { name: 'Chaos Resistance', icon: '☠️', color: 'text-purple-300', isChaos: true }
   ];
 
@@ -347,16 +347,16 @@ export function renderStatsDefenceTab({ st, p, refLvl, refHit, armorPdr, evaChan
   return `
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
       ${statCard('Resistances', '🛡️', 'text-emerald-300', `
-        ${statRow('All Elemental Resistances', `${effRes}% / ${maxRes}%`, `Uncapped ${rawRes}% ${overcapLabel}${st.elemWeakPenalty ? ` • <span class="text-rose-400">Map −${st.elemWeakPenalty}% Elem Weak</span>` : ''}`, effRes >= maxRes ? 'text-emerald-300' : 'text-amber-300')}
+        ${statRow('Lowest Elemental Resistance', `${effRes}% / ${maxRes}%`, `Uncapped ${rawRes}% ${overcapLabel}${st.elemWeakPenalty ? ` • <span class="text-rose-400">Map −${st.elemWeakPenalty}% Elem Weak</span>` : ''}`, effRes >= maxRes ? 'text-emerald-300' : 'text-amber-300')}
         ${resElements.map(el => statRow(
           `${el.icon} ${el.name}`,
-          el.isChaos && st.keystones.has('ci') ? '100% (CI)' : `${el.isChaos ? st.chaosRes : effRes}% <span class="text-slate-400 text-[10px]">(Max ${el.isChaos ? st.maxChaosRes : maxRes}%)</span>`,
-          el.isChaos && st.keystones.has('ci') ? 'Chaos Inoculation sets Max Life to 1' : el.isChaos && st.asc.ravenousDoubt ? 'Ravenous Doubt grants +25% and raises the cap by 5%' : `Uncapped ${rawRes}% • Scaled uniformly by All Res`,
+          el.isChaos && st.keystones.has('ci') ? '100% (CI)' : `${el.isChaos ? st.chaosRes : st.elementRes[el.key]}% <span class="text-slate-400 text-[10px]">(Max ${el.isChaos ? st.maxChaosRes : maxRes}%)</span>`,
+          el.isChaos && st.keystones.has('ci') ? 'Chaos Inoculation sets Max Life to 1' : el.isChaos && st.asc.ravenousDoubt ? 'Ravenous Doubt grants +25% and raises the cap by 5%' : el.isChaos ? 'Chaos mitigation' : `Uncapped ${st.rawElementRes[el.key]}%`,
           el.color
         )).join('')}
         ${statRow('Maximum Resistance Cap', `${maxRes}%`, 'Base 75% (Hard Cap 90%)', 'text-cyan-300')}
         ${statRow('Combined Elem Mitigation', `${combinedElemMit.toFixed(1)}%`, `${effRes}% Res + ${elemDr}% Endurance Elem DR (${st.effEnd} charges)${st.evasionDr ? ` + ${st.evasionDr.toFixed(1)}% from Evasion` : ''}`, 'text-emerald-200')}
-      `, `All Res ${effRes}%`)}
+      `, `Lowest ${effRes}%`)}
 
       ${statCard('Armour & Physical Mitigation', '🪨', 'text-slate-200', `
         ${statRow('Armour Rating', `${st.armor}`, armorNotes.join(' • '), 'text-slate-100')}
@@ -370,7 +370,7 @@ export function renderStatsDefenceTab({ st, p, refLvl, refHit, armorPdr, evaChan
         ${statRow('Dodge Chance', `${effDodge}%`, st.dodge > 100 ? `Raw ${st.dodge}% (capped at 100% vs hits)` : 'Avoids incoming hits completely (not DoT)', 'text-sky-300')}
         ${statRow('Evasion Rating', `${st.eva}`, evaNotes.join(' • '), 'text-emerald-300')}
         ${statRow(`Estimated Evade Chance (Lv.${refLvl})`, `${evaChance.toFixed(1)}%`, `Formula: eva / (eva + 320 + 18×Lv.${refLvl}), Cap 60%`, 'text-emerald-200')}
-        ${statRow('Attack / Hit Block Chance', `${blockChance}%`, st.asc.turtleCharm ? 'Blocked hits deal 15% damage' : st.uniques.has('svallin') ? 'Svallin Lucky Block active (25% chance to negate hits)' : 'Equip Svallin for Lucky Block', blockChance > 0 ? 'text-yellow-300' : 'text-slate-400')}
+        ${statRow('Attack / Hit Block Chance', `${blockChance}%`, st.asc.turtleCharm ? 'Blocked hits deal 15% damage' : 'Blocked hits deal no damage', blockChance > 0 ? 'text-yellow-300' : 'text-slate-400')}
         ${statRow('Combined Hit Avoidance', `${combinedAvoid.toFixed(1)}%`, 'Chance for any non-DoT hit to deal 0 damage', 'text-cyan-300')}
       `, `${effDodge}% Dodge`)}
 
@@ -420,7 +420,7 @@ export function renderStatsOtherTab({ st, p, cls }) {
   const lf = (typeof LOOT_FILTERS !== 'undefined' && LOOT_FILTERS[state.lootFilter]) || { label: 'ALL', desc: '' };
   const deathLossPct = typeof getDeathXpLossPct === 'function' ? Math.round(getDeathXpLossPct(state.level) * 100) : 0;
 
-  const mpRegenRate = 10 + (st.maxMp || 0) * 0.045 + (st.mpRegen || 0) + ((p.siphonBuffT || 0) > 0 ? 18 : 0);
+  const mpRegenRate = st.mpRegenMult * (10 + (st.maxMp || 0) * 0.045 + (st.mpRegen || 0) + ((p.siphonBuffT || 0) > 0 ? 18 : 0));
   const reservedMp = Math.max(0, st.maxMp - st.effectiveMaxMp);
   const activeAuraIds = Array.from(st.activeAuras || []) as string[];
   const aurasText = activeAuraIds.length

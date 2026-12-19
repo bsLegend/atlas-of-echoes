@@ -78,6 +78,39 @@ export const STAT_META = {
   auraEffAt4Auras:{ label:'Increased Aura Effect while affected by 4+ Auras', short:'Aura Eff (4+ Auras)', unit:'%', role:'Prefix', base:20 }
 };
 
+const gearLabels = {
+  str:'Strength', dex:'Dexterity', int:'Intelligence', allAttributes:'All Attributes', accuracy:'Accuracy Rating',
+  fireRes:'%Fire Resistance', coldRes:'%Cold Resistance', lightRes:'%Lightning Resistance', chaosRes:'%Chaos Resistance',
+  elemRes:'%All Elemental Resistances', maxRes:'%Maximum Elemental Resistances',
+  armorPct:'%Increased Armour', evaPct:'%Increased Evasion', esPct:'%Increased Energy Shield',
+  hybridLife:'Life and twice as much Armour', hybridPhys:'%Physical Damage and triple Accuracy',
+  moveSpeed:'%Increased Movement Speed', avoidSlow:'%Chance to Avoid Chill, Freeze and Slow',
+  ailmentReduction:'%Reduced Ailment Duration', block:'%Block Chance', lifeOnHit:'Life on Attack Hit',
+  physLeech:'%Physical Damage Leeched as Life', physManaLeech:'%Physical Damage Leeched as Mana',
+  manaLeech:'%Damage Leeched as Mana', manaRegenRate:'%Mana Regeneration Rate',
+  attackSpeed:'%Increased Attack Speed', castSpeed:'%Increased Cast Speed',
+  localPhys:'%Increased Weapon Physical Damage', elementalAttack:'%Elemental Damage with Attacks',
+  attackCrit:'%Attack Critical Chance', spellCrit:'%Spell Critical Chance', bowCrit:'%Bow Critical Chance',
+  bowMulti:'%Bow Critical Multiplier', spellDamage:'%Spell Damage', bowDamage:'%Bow Damage',
+  projectileSpeed:'%Projectile Speed', projectileDamage:'%Projectile Damage', slamDamage:'%Slam Damage',
+  extraElemental:'%Damage as Extra Elemental Damage', extraChaos:'%Damage as Extra Chaos Damage',
+  flaskRecovery:'%Life and Mana Flask Recovery', flaskDuration:'%Flask Effect Duration',
+  flaskSaving:'%Chance to Save a Flask Charge', flaskGain:'%Increased Flask Charges Gained',
+  stunChance:'%Chance to Stun', poisonChance:'%Chance to Poison', bleedChance:'%Chance to Bleed', pierce:'Pierce'
+};
+for (const k of ['spell','projectile','melee','minion','elemental','chaos'])
+  gearLabels[k+'Level'] = 'Level of all '+k[0].toUpperCase()+k.slice(1)+' Skills';
+for (const [k,name] of Object.entries({phys:'Physical',fire:'Fire',cold:'Cold',light:'Lightning',chaos:'Chaos'})) {
+  gearLabels[k+'Flat'] = 'Added '+name+' Damage';
+  gearLabels[k+'Attack'] = 'Added '+name+' Damage to Attacks';
+  gearLabels[k+'Spell'] = 'Added '+name+' Damage to Spells';
+  gearLabels[k+'SpellPct'] = '%Increased '+name+' Spell Damage';
+}
+for (const [k,text] of Object.entries(gearLabels)) {
+  const label = text.replace(/^%/,'');
+  STAT_META[k] ??= {label,short:label,unit:text.startsWith('%') ? '%' : ''};
+}
+
 export const PLAYER_DMG_TYPE_META = {
   phys:  { id:'phys',  label:'Physical',  icon:'⚔️', color:'#e2e8f0', bg:'rgba(148,163,184,0.16)', border:'rgba(148,163,184,0.45)' },
   fire:  { id:'fire',  label:'Fire',      icon:'🔥', color:'#fb923c', bg:'rgba(249,115,22,0.18)',  border:'rgba(249,115,22,0.50)'  },

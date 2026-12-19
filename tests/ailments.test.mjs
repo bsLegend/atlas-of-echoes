@@ -225,7 +225,7 @@ test('real skill hits keep their converted base and dummy ticks without ascendan
     assert.ok(d.ailments.isIgnited);
     const before=runtime.dummyDps.dmg;
     tickAscendancy(1,st);
-    close(runtime.dummyDps.dmg-before,d.ailments.instances[0].magnitude*1.1);
+    close(runtime.dummyDps.dmg-before,d.ailments.instances.find(i=>i.type==='ignite').magnitude*1.1);
   } finally { Math.random=rand; }
 });
 
@@ -237,6 +237,7 @@ test('passive bonuses and unique flags reach combat stats',()=>{
     assert.ok(n.desc.length>5,name);
     save.allocatedNodes.push(n.id);
   }
+  save.equipped.weapon = null; // Isolate passives from random bow ailments.
   save.equipped.amulet={fx:'interrogation'};
   save.equipped.gloves={fx:'haemo'};
   save.equipped.boots={fx:'legacy_fury'};

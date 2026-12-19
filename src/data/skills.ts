@@ -61,7 +61,7 @@ export const SKILLS: Record<string, SkillDef> = {
   hammer_of_gods:  { id:'hammer_of_gods',  name:'Hammer of the Gods', icon:'🔨', cls:'druid',   kind:'attack', type:'god_hammer', elem:'fire', dmg:3.20, mana:18, cd:1.35, range:220, color:'#fbbf24', tags:['Attack','Melee','Slam','AoE','Duration'], desc:'Calls down a colossal radiant warhammer after 0.55s for devastating Fire AoE.' },
   consecrated_nova:{ id:'consecrated_nova',name:'Consecrated Slam',icon:'☀️', cls:'druid',      kind:'attack', type:'consecrate', elem:'fire', dmg:1.45, mana:10, cd:0.42, range:185, color:'#fcd34d', tags:['Attack','Melee','Slam','AoE','Duration'], desc:'Holy slam creating 4s Consecrated Ground (+6% Max Life/s regen & +20% Damage while inside).' },
   soul_vortex:     { id:'soul_vortex',     name:'Soul Scythe',     icon:'💀', cls:'witch',  kind:'spell', isSpell:true, type:'soul_scythe', elem:'chaos', dmg:1.30, mana:9, cd:0.32, range:185, color:'#a855f7', tags:['Spell','Arcane','AoE','Duration'], desc:'Reaping spectral arc that steals Life & Mana on hit and builds Soul Charges (up to 5, +10% Dmg each).' },
-  skeletal_volley: { id:'skeletal_volley', name:'Bone Storm',      icon:'🦴', cls:'witch',  kind:'spell', isSpell:true, type:'proj', elem:'phys', dmg:1.05, mana:11, cd:0.30, range:560, proj:4, speed:760, pierces:2, color:'#e2e8f0', tags:['Spell','Projectile'], desc:'Spiral barrage of piercing bone spears that shred armored packs.' },
+  skeletal_volley: { id:'skeletal_volley', name:'Bone Storm',      icon:'🦴', cls:'witch',  kind:'spell', isSpell:true, type:'proj', elem:'phys', dmg:1.05, mana:11, cd:0.30, range:560, proj:4, speed:760, pierces:2, color:'#e2e8f0', tags:['Spell','Projectile','Minion'], desc:'Spiral barrage of piercing bone spears that shred armored packs.' },
   ethereal_knives: { id:'ethereal_knives', name:'Ethereal Knives', icon:'🗡️', cls:'assassin',     kind:'spell', isSpell:true, type:'ethereal_knives', elem:'phys', tags:['Spell','Projectile'], dmg:1.22, baseCritBonus:1, mana:9, cd:0.30, range:420, proj:9, speed:680, color:'#cbd5e1', desc:'Fires a wide fan of 9+ fast physical blades (+1 per 4 levels, max 13 base). Max 1 hit per cast per foe.' },
   winter_orb:      { id:'winter_orb',      name:'Winter Orb',      icon:'❄️', cls:'elementalist', kind:'spell', isSpell:true, type:'winter_orb', elem:'cold', tags:['Spell','Projectile','Orb','AoE','Channelling','Duration'], dmg:0.95, mana:7, cd:0.22, range:520, proj:1, speed:640, color:'#38bdf8', desc:'Channel to build up to 10 Stages. Hovering frost orb auto-fires Cold AoE bolts while moving (2× rate while channeling).' },
   tornado_shot:    { id:'tornado_shot',    name:'Tornado Shot',    icon:'🌪️', cls:'ranger',       kind:'attack', type:'tornado_shot', elem:'phys', tags:['Attack','Bow','Projectile'], dmg:1.10, mana:10, cd:0.28, range:520, proj:1, speed:820, color:'#e2e8f0', desc:'Piercing primary arrow flies to cursor and bursts into 3+ secondary arrows in 360° (+1 at Lv.10 & Lv.20).' },
@@ -87,4 +87,24 @@ for (const sk of Object.values(SKILLS)) {
   }
 }
 
+for (const sk of Object.values(SKILLS)) {
+  if (sk.id === 'phase_dash' || sk.id === 'flame_dash') continue;
+  sk.requiredWeaponTypes = sk.kind === 'spell' ? ['wand_1h','staff_2h','sceptre_1h','dagger']
+    : sk.cls === 'ranger' ? ['bow']
+    : sk.cls === 'assassin' ? ['dagger','claw','sword_1h']
+    : ['sword_1h','axe_1h','mace_1h','sword_2h','axe_2h','mace_2h','staff_2h'];
+}
+
 export const COC_SPELLS = Object.values(SKILLS).filter(s => s.isSpell && s.tags.includes('Spell') && !s.tags.includes('Movement') && s.type !== 'rf');
+
+export function gearSkillLevel(sk:SkillDef, st) {
+  const g = st.gear || {};
+  const spell = sk.kind === 'spell';
+  let level = (st.skillLvl || 0) + (spell ? (st.seqSpellLvl || 0)+(g.spellLevel || 0) : st.seqAttackLvl || 0);
+  if (sk.tags.includes('Melee')) level += g.meleeLevel || 0;
+  if (sk.tags.includes('Projectile')) level += g.projectileLevel || 0;
+  if (sk.tags.includes('Minion')) level += g.minionLevel || 0;
+  if (['fire','cold','light'].includes(sk.elem)) level += g.elementalLevel || 0;
+  if (sk.elem === 'chaos') level += g.chaosLevel || 0;
+  return level;
+}

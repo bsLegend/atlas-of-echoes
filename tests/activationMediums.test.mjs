@@ -57,7 +57,7 @@ test('Expedition source thresholds, Atlas links, cap and tier boundaries',()=>{
 
 const p = runtime.player;
 function setup(sid,gem) {
-  const hero = createNewSave('elementalist');
+  const hero = createNewSave(sid === 'split_arrow' ? 'ranger' : 'elementalist');
   hero.hotbar = [sid,sid];
   hero.unlockedSkills[sid] = 1;
   hero.ownedActivationMediums = [gem];

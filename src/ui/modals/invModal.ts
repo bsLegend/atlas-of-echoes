@@ -1,3 +1,4 @@
+import { fitsOffhand } from '../../data/weapons';
 import { discardGem, gemDefinitions } from '../../state/gems';
 import { MAX_GEM_INVENTORY_SIZE } from '../../data/constants';
 import { SKILLS } from '../../data/skills';
@@ -90,7 +91,9 @@ function formatEquippedSlotLabel(slot: string): string {
   return slot;
 }
 
-function fitsSlot(itemSlot: string, slot: string): boolean {
+function fitsSlot(item, slot: string): boolean {
+  if (slot === 'offhand') return fitsOffhand(state.classId,state.equipped.weapon,item);
+  const itemSlot = item.slot;
   return EQUIP_SLOTS.includes(slot) && (itemSlot === slot || (isRingSlot(itemSlot) && isRingSlot(slot)));
 }
 
@@ -130,7 +133,7 @@ export function initEquipmentDrag(): void {
       if (!gemsVisible) backpack.classList.add('compatible');
     } else {
       panel.querySelectorAll<HTMLElement>('.gear-slot').forEach(el => {
-        el.classList.toggle('compatible', fitsSlot(item.slot, el.dataset.slot));
+        el.classList.toggle('compatible', fitsSlot(item, el.dataset.slot));
       });
     }
     card.addEventListener('dragend', clear, { once: true });
@@ -168,7 +171,7 @@ export function renderInvModal() {
     const isCraftSel = runtime.craftTarget?.loc === 'eq' && runtime.craftTarget?.key === s;
     return `<div draggable="${!!it}" data-slot="${s}" ${it ? 'data-action="unequip-item" data-context="unequip-item" data-tip="item-eq"' : ''} class="gear-slot ${isCraftSel?'ring-1 ring-cyan-400':''} ${it ? 'cursor-pointer rarity-'+it.rarity : 'vacant'}">
       ${getItemIconHtml(it || { slot: s, rarity: 'normal', name: '' }, 'gear-icon')}
-      <span>${formatEquippedSlotLabel(s)}${it?.corrupted ? ' • C' : ''}</span>
+      <span>${s === 'offhand' && state.equipped.weapon?.handedness === '2h' ? (state.equipped.weapon.weaponType === 'bow' ? 'Quiver' : 'Both hands') : formatEquippedSlotLabel(s)}${it?.corrupted ? ' • C' : ''}</span>
       ${it ? `<button data-action="select-craft-item" data-loc="eq" data-key="${s}" data-stop="1" title="Select for Crafting" class="arpg-btn rounded px-1 py-0.5 text-[10px]">🔨</button>` : ''}
     </div>`;
   }).join('');
@@ -186,7 +189,8 @@ export function renderInvModal() {
     <dl class="grid grid-cols-2 gap-x-5 gap-y-1 px-2 py-2">
       ${stat('Armor', st.armor, 'text-slate-100')}
       ${stat('Evasion', st.eva, 'text-emerald-300')}
-      ${stat('All Res', st.res, 'text-emerald-300', '%')}
+      ${['fire','cold','light'].map(k=>stat(k === 'light' ? 'Lightning Res' : k+' Res', st.elementRes[k], 'text-emerald-300', '%')).join('')}
+      ${stat('Chaos Res',st.chaosRes,'text-purple-300','%')}
     </dl>
     <dl class="grid grid-cols-2 gap-x-5 px-2 py-2">
       ${stat('Crit Chance', st.crit, 'text-yellow-300', '%')}
@@ -219,6 +223,7 @@ export function renderInvModal() {
         </div>
       </div>
       <div class="flex gap-1">
+        ${it.weaponType && fitsSlot(it,'offhand') ? `<button data-action="equip-item" data-slot="offhand" data-idx="${idx}" data-stop="1" class="arpg-btn text-[10px]">Offhand</button>` : ''}
         <button data-action="equip-item" data-idx="${idx}" data-stop="1" class="flex-1 arpg-btn rounded py-0.5 text-[10px] font-semibold ${it.bricked ? 'text-rose-400 opacity-75' : 'text-emerald-200'}">${it.bricked ? 'Unusable' : 'Equip'}</button>
         <button data-action="toggle-item-lock" data-idx="${idx}" data-stop="1" title="${it.locked ? 'Unlock item' : 'Lock item (protects from quick-sell)'}" class="arpg-btn rounded px-1.5 py-0.5 text-[10px] ${it.locked ? 'border-amber-400 text-amber-300 bg-amber-950/50' : 'text-slate-400'}">${it.locked ? '🔒' : '🔓'}</button>
         <button data-action="select-craft-item" data-loc="inv" data-key="${idx}" data-stop="1" class="arpg-btn rounded px-2 py-0.5 text-[10px] text-cyan-200">🔨</button>
@@ -330,13 +335,19 @@ export function openRingEquipPicker(idx: number): void {
 export function unequipItem(slot: string): boolean {
   const it = state.equipped[slot];
   if (!it) return false;
-  if (state.inventory.length >= inventoryCapacity()) {
+  const paired = slot === 'weapon' && state.equipped.offhand;
+  if (state.inventory.length + (paired ? 2 : 1) > inventoryCapacity()) {
     showLootBanner(`🎒 Backpack is full (${state.inventory.length}/${inventoryCapacity()})! Make space to unequip.`, 'text-rose-400');
     return false;
   }
   closeRingEquipPicker();
   runtime.vaalConfirmPending = false;
   runtime.hinekoraSelectedOrb = null;
+  if (paired) {
+    state.inventory.push(paired);
+    state.equipped.offhand = null;
+    if (runtime.craftTarget?.key === 'offhand') runtime.craftTarget = null;
+  }
   state.equipped[slot] = null;
   state.inventory.push(it);
   if (runtime.craftTarget?.loc === 'eq' && runtime.craftTarget?.key === slot) {
@@ -353,7 +364,10 @@ export function unequipItem(slot: string): boolean {
 
 export function equipItem(idx: number, forcedSlot?: string): boolean {
   const it = state.inventory[idx]; if (!it) return false;
-  if (forcedSlot && !fitsSlot(it.slot, forcedSlot)) return false;
+  if (!fitsSlot(it,forcedSlot || it.slot)) {
+    showLootBanner(it.offhandType === 'quiver' ? 'Requires Bow' : 'Incompatible offhand', 'text-rose-400');
+    return false;
+  }
   if (it.bricked) {
     showLootBanner(`🔴 ${it.name} is bricked and cannot be equipped!`, 'text-red-400');
     return false;
@@ -365,7 +379,7 @@ export function equipItem(idx: number, forcedSlot?: string): boolean {
   closeRingEquipPicker();
   runtime.vaalConfirmPending = false;
   runtime.hinekoraSelectedOrb = null;
-  let targetSlot = it.slot;
+  let targetSlot = forcedSlot || it.slot;
   if (isRingSlot(it.slot)) {
     if (forcedSlot === 'ring1' || forcedSlot === 'ring2') {
       targetSlot = forcedSlot;
@@ -378,6 +392,16 @@ export function equipItem(idx: number, forcedSlot?: string): boolean {
     }
   }
   const old = state.equipped[targetSlot];
+  const off = state.equipped.offhand;
+  if (targetSlot === 'weapon' && off && !fitsOffhand(state.classId,it,off)) {
+    if (old && state.inventory.length >= inventoryCapacity()) {
+      showLootBanner('Make space for your offhand first.', 'text-rose-400');
+      return false;
+    }
+    state.inventory.push(off);
+    state.equipped.offhand = null;
+    runtime.craftTarget = null;
+  }
   state.equipped[targetSlot] = it; state.inventory.splice(idx, 1);
   if (old) state.inventory.push(old);
   if (runtime.craftTarget?.loc === 'inv') {

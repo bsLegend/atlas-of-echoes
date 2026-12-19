@@ -1,0 +1,86 @@
+﻿import type { AffixTierDef } from '../types';
+
+const res = 'fireRes coldRes lightRes chaosRes';
+const attributes = 'str dex int';
+const def = 'armor eva es armorPct evaPct esPct';
+const flat = 'physAttack fireAttack coldAttack lightAttack';
+const pools: Record<string,[string,string]> = {
+  chest:['hp '+def+' hybridLife', res+' physDr hpRegen '+attributes+' ailmentReduction'],
+  helm:['hp mp '+def+' iir spellLevel projectileLevel meleeLevel', res+' accuracy '+attributes+' cdr'],
+  gloves:[flat+' hp '+def+' physLeech physManaLeech', 'attackSpeed accuracy '+res+' '+attributes],
+  boots:['moveSpeed hp mp '+def, res+' '+attributes+' hpRegen avoidSlow'],
+  amulet:['hp es armorPct evaPct esPct spellDamage physFlat fireFlat coldFlat lightFlat iir meleeLevel projectileLevel spellLevel minionLevel skillLvl',
+    'allAttributes '+attributes+' crit critMulti elemRes '+res+' castSpeed manaRegenRate'],
+  ring:['hp mp es '+flat+' elementalAttack iir',res+' elemRes '+attributes+' castSpeed attackSpeed accuracy manaRegenRate lifeOnKill manaOnKill'],
+  belt:['hp es armor elementalAttack flaskRecovery',res+' str flaskDuration flaskSaving flaskGain hpRegen'],
+  attack:['localPhys '+flat+' chaosAttack hybridPhys elementalAttack','attackSpeed attackCrit critMulti accuracy leech manaLeech '+attributes],
+  caster:['spellDamage fireSpellPct coldSpellPct lightSpellPct chaosSpellPct physSpellPct fireSpell coldSpell lightSpell mp elementalLevel chaosLevel minionLevel spellLevel',
+    'castSpeed spellCrit critMulti manaRegenRate int extraElemental extraChaos'],
+  shield:['hp '+def+' block',res+' elemRes maxRes physDr '+attributes],
+  quiver:['hp '+flat+' bowDamage projectileSpeed','attackSpeed bowCrit bowMulti dex accuracy extraProj pierce'],
+  focus:['es esPct spellDamage mp spellLevel minionLevel','castSpeed spellCrit '+res+' manaRegenRate int']
+};
+
+// First value is the floor, followed by inclusive ceilings in T5 to T1 order.
+const bounds: Record<string,number[]> = {
+  hp:[12,28,48,70,95,125], mp:[10,24,40,58,80,105], es:[8,20,36,55,80,110],
+  armor:[20,55,110,175,250,350], eva:[20,55,110,175,250,350],
+  moveSpeed:[10,10,15,20,25,35], localPhys:[15,30,55,85,120,165],
+  accuracy:[20,60,130,220,330,480], hybridLife:[5,12,20,30,40,55],
+  elemRes:[2,4,6,9,12,15], allAttributes:[2,5,8,11,14,18],
+  block:[1,3,5,7,10,14], hpRegen:[1,4,8,14,20,28]
+};
+for (const k of res.split(' ')) bounds[k] = [10,15,22,29,36,42];
+for (const k of 'physDr crit attackCrit spellCrit bowCrit leech manaLeech physLeech physManaLeech'.split(' '))
+  bounds[k] = [1,1,2,3,4,5];
+for (const k of 'attackSpeed castSpeed cdr extraElemental extraChaos'.split(' ')) bounds[k] = [2,5,8,12,16,20];
+
+function tiersFor(stat:string, pool:string, staff:boolean): AffixTierDef[] {
+  if (stat === 'extraProj' || stat === 'pierce') return [{tier:1,minILvl:78,min:1,max:1,weight:1}];
+  if (stat.endsWith('Level') || stat === 'skillLvl' || stat === 'maxRes') return [
+    {tier:2,minILvl:50,min:1,max:1,weight:4},
+    {tier:1,minILvl:78,min:2,max:staff ? 3 : 2,weight:1}
+  ];
+  const b = bounds[stat] || [3,8,14,21,30,40];
+  const scale = (['chest','shield'].includes(pool) && def.split(' ').includes(stat)) ||
+    (pool === 'chest' && stat === 'hp') || (pool === 'focus' && stat.startsWith('es')) ? 2 : 1;
+  return [1,20,40,60,78].map((minILvl,i)=>({
+    tier:5-i, minILvl, min:b[i]*scale+(i ? 1 : 0), max:b[i+1]*scale, weight:[100,70,42,19,6][i]
+  }));
+}
+
+export function family(stat:string) {
+  return stat.endsWith('Level') || stat === 'skillLvl' ? 'skillLevel' : stat;
+}
+
+function buildPool(key:string, weapon:string, base:string) {
+  let [prefix,suffix] = pools[key];
+  if (key === 'helm' && base === 'int') suffix += ' crit';
+  if (key === 'gloves' && ['int','dex'].includes(base)) suffix += ' critMulti';
+  if (key === 'shield' && base === 'int') { prefix += ' spellDamage'; suffix += ' spellCrit'; }
+  if (key === 'attack') {
+    if (weapon === 'bow') prefix += ' projectileLevel';
+    else if (weapon.endsWith('_2h')) prefix += ' meleeLevel';
+    if (['bow','claw','dagger'].includes(weapon)) suffix += ' poisonChance bleedChance';
+  }
+  return [prefix,suffix].flatMap((list,i)=>list.split(' ').map(stat=>({
+    stat, kind:i ? 'suffix' : 'prefix', affixId:family(stat), tiers:tiersFor(stat,key,weapon === 'staff_2h')
+  })));
+}
+const cache = new Map<string,ReturnType<typeof buildPool>>();
+export function affixPool(it) {
+  const key = it.slot === 'weapon' ? (it.tags.includes('caster') ? 'caster' : 'attack')
+    : it.offhandType || (it.slot.startsWith('ring') ? 'ring' : it.slot);
+  const id = [key,it.weaponType,it.defenceBase].join('/');
+  if (!cache.has(id)) cache.set(id,buildPool(key,it.weaponType,it.defenceBase));
+  return cache.get(id);
+}
+
+export const CLASS_SMART_STATS = {
+  berserker:['hp','armor','localPhys','physAttack','attackSpeed','hpRegen','meleeLevel','str'],
+  ranger:['eva','moveSpeed','attackSpeed','bowDamage','bowMulti','bowCrit','projectileLevel','dex'],
+  elementalist:['mp','es','spellDamage','critMulti','cdr','manaRegenRate','castSpeed','elementalLevel'],
+  assassin:['attackCrit','critMulti','attackSpeed','eva','moveSpeed','chaosAttack','poisonChance','lifeOnKill'],
+  druid:['hp','armor','hpRegen','physAttack','spellDamage','meleeLevel','cdr','lifeOnKill'],
+  witch:['es','mp','manaRegenRate','manaOnKill','chaosSpellPct','physSpellPct','spellCrit','minionLevel']
+};

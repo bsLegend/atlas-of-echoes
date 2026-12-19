@@ -64,10 +64,12 @@ export function getPlayerStats(): Record<string, any> {
   function addAilments(x) {
     for (const key in ailments) if (x[key]) ailments[key] = typeof ailments[key]==='boolean' ? true : ailments[key]+x[key];
   }
+  const gear: Record<string,number> = {};
   const addItemStatMap = (x, implicit = false) => {
     if (asc.wisdomOfTheMaji) x = Object.fromEntries(Object.entries(x).map(([key,v]) =>
       [key, typeof v === 'number' && (implicit || /^(fire|cold|light|elem|res$|maxRes)/.test(key)) ? v*1.25 : v]));
     if (!x) return;
+    for (const key in x) if (typeof x[key] === 'number') gear[key] = (gear[key] || 0)+x[key];
     addAilments(x);
     hp+=x.hp||0; mp+=x.mp||0; es+=x.es||0; dmg+=x.dmg||0; crit+=x.crit||0; critMulti+=x.critMulti||0;
     speed+=x.speed||0; atkSpd+=x.atkSpd||0; leech+=x.leech||0; dmgPct+=x.dmgPct||0; hpPct+=x.hpPct||0;
@@ -417,6 +419,19 @@ export function getPlayerStats(): Record<string, any> {
   if (uniques.has('quill')) dmgPct -= 25;
   if (uniques.has('maligaro')) critMulti = 300;
   if (keystones.has('eo')) critMulti = 100;
+  const str = (gear.str || 0)+(gear.allAttributes || 0);
+  const dex = (gear.dex || 0)+(gear.allAttributes || 0);
+  const int = (gear.int || 0)+(gear.allAttributes || 0);
+  hp += Math.floor(str/2);
+  mp += Math.floor(int/2);
+  esPct += (gear.esPct || 0)+int/5;
+  armorPct += gear.armorPct || 0;
+  evaPct += (gear.evaPct || 0)+dex/5;
+  maxRes += gear.maxRes || 0;
+  speed *= 1+(gear.moveSpeed || 0)/100;
+  seqProjPierce += gear.pierce || 0;
+  const dual = state.equipped.weapon?.handedness === '1h' && state.equipped.offhand?.handedness === '1h'
+    && !state.equipped.weapon.bricked && !state.equipped.offhand.bricked;
   if (armorPct > 0) armor = Math.round(armor * (1 + armorPct / 100));
   if (evaPct > 0) eva = Math.round(eva * (1 + evaPct / 100));
   if (keystones.has('iron_reflexes')) { armor += eva; eva = 0; }
@@ -491,9 +506,11 @@ export function getPlayerStats(): Record<string, any> {
   const arcaneSurgeManaRegen = Math.max(asc.constantGale ? 30*surge : 0,arcaneSurgeBuffActive ? 40 : 0);
   const maxPhysDr = asc.stoneSkin ? 77 : 75;
   const jadeDr = asc.jadeHeritage ? bonuses.jade*1.5 : 0;
-  const maxChaosRes = Math.min(90,maxRes+(asc.ravenousDoubt ? 5 : 0));
-  const chaosRes = Math.max(-60,Math.min(maxChaosRes,res+(asc.ravenousDoubt ? 25 : 0)));
-  const blockChance = Math.min(75,(asc.turtleCharm ? 20 : 0)+(uniques.has('svallin') ? 25 : 0));
+  const maxChaosRes = Math.min(90,maxRes-(gear.maxRes || 0)+(asc.ravenousDoubt ? 5 : 0));
+  const rawElementRes = Object.fromEntries(['fire','cold','light'].map(k=>[k,res+(gear.elemRes || 0)+(gear[k+'Res'] || 0)]));
+  const elementRes = Object.fromEntries(Object.entries(rawElementRes).map(([k,v])=>[k,Math.min(maxRes,v)]));
+  const chaosRes = Math.max(-60,Math.min(maxChaosRes,res+(gear.chaosRes || 0)+(asc.ravenousDoubt ? 25 : 0)));
+  const blockChance = Math.min(75,(gear.block || 0)+(asc.turtleCharm ? 20 : 0)+(uniques.has('svallin') ? 25 : 0));
   const manaShare = (keystones.has('mom') ? 0.3 : 0)+(asc.forceOfWill ? 0.2 : 0);
   const evasionDr = asc.sustainablePractices ? Math.min(40,50*eva/(eva+320+(runtime.monsterLevel || 1)*18)) : 0;
   const eoActive = runtime.player.eoTimer > 0 && keystones.has('eo');
@@ -540,10 +557,14 @@ export function getPlayerStats(): Record<string, any> {
     physCanShock:uniques.has('starforge'), crimsonDance:keystones.has('crimson_dance'),
     perfectAgony:keystones.has('perfect_agony'), elementalOverload:keystones.has('eo'),
     asc, keystoneEffect, maxDarkness, maxChaosRes, chaosRes, maxPhysDr, jadeDr, blockChance, manaShare, evasionDr,
-    frenzyDamage, frenzySpeed, attackSpeedBonus:bonuses.rush, castSpeedBonus:bonuses.haste ? 35 : bonuses.cast,
+    gear, dual, elementRes, rawElementRes,
+    mpRegenMult:(gear.manaRegenRate || 0)/100 + (asc.harmonyWithin ? 1.25 : 1) + arcaneSurgeManaRegen/100,
+    attackCrit:(gear.attackCrit || 0)+(gear.bowCrit || 0)+((gear.accuracy || 0)+dex*2)/100,
+    frenzyDamage, frenzySpeed, attackSpeedBonus:bonuses.rush+(gear.attackSpeed || 0),
+    castSpeedBonus:(bonuses.haste ? 35 : bonuses.cast)+(gear.castSpeed || 0),
     fullLife, season:bonuses.season, lifeRecovery:asc.graspingWounds ? 1.2 : 1,
-    spellIncrease:bonuses.spell + (asc.beidatsGaze ? Math.floor(fullLife/40) : 0),
-    spellCritBaseBonus:asc.sunderTheFlesh ? Math.max(0,15-cls.crit)*(1+effPower*0.5) : 0,
+    spellIncrease:(gear.spellDamage || 0)+bonuses.spell + (asc.beidatsGaze ? Math.floor(fullLife/40) : 0),
+    spellCritBaseBonus:(gear.spellCrit || 0)+(asc.sunderTheFlesh ? Math.max(0,15-cls.crit)*(1+effPower*0.5) : 0),
     maxHp, maxEs, maxMp, effectiveMaxMp, reservedMpPct, reservedLifePct, auraCosts, physDr: Math.min(maxPhysDr, physDr), elemDr: Math.min(75, elemDr),
     baseHp: Math.round(hp), baseEs: Math.round(es), baseMp: Math.round(mp), hpPct, esPct, mpPct,
     maxEnd, maxFrenzy, maxPower, effEnd, effFrenzy, effPower, chargeDurPct,
@@ -628,7 +649,7 @@ export function computeSkillCastParams(skillId, st, rawSupps: string[] = [], skL
   if (medium?.mediumId === 'wind_rhythm') {
     extraCdrPct += Math.max(0, (st.atkSpd || 0) + bonusSpdPct) * medium.castSpeedToCdr;
   }
-  const effSpdMult = Math.max(0.25, (1 + ((st.atkSpd || 0) + bonusSpdPct) / 100) * moreSpdMult);
+  const effSpdMult = Math.max(0.25, (1 + ((st.atkSpd || 0) + bonusSpdPct) / 100) * moreSpdMult * (isAttack && st.dual ? 1.1 : 1));
   const durMult = Math.max(0.2, (1 + (st.skillDurationPct || 0) / 100) * suppDurMult);
   const aoeMult = Math.max(0.45, (1 + (st.aoe || 0) / 100 + aoeAddPct / 100) * aoeMoreMult);
   const manaCost = Math.max(0, Math.round((sk.mana + (st.manaCost || 0)) * (st.keystones?.has('twin_cast') ? 1.15 : 1) * manaCostMult));
@@ -744,4 +765,8 @@ export function resetPlayerTempBuffs() {
   p.phantasmSummonCd = 0;
   p.prolifFxCd = 0;
   p.ruthlessCounts = {};
+}
+
+export function avoidsSlow(st) {
+  return !!st.gear.avoidSlow && Math.random()*100 < st.gear.avoidSlow;
 }

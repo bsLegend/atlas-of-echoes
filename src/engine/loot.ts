@@ -339,7 +339,7 @@ export function dropExileLoot(x:number, y:number, meta:RogueExileMeta, iiq = 1, 
   const conversion = meta.rewardConversion;
   const orb = () => exileOrbs[Math.floor(Math.random()*exileOrbs.length)];
   const currency = (id:string, amount = 1) => pushStrongboxCurrency(id,amount,x,y,false);
-  const level = runtime.monsterLevel;
+  const level = runtime.monsterLevel+2;
   for (const slot of exileSlots) {
     const copies = Math.max(1, Math.floor(quantity) + Number(Math.random() < quantity % 1));
     for (let i=0; i<copies; i++) {

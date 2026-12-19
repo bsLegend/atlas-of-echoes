@@ -22,6 +22,10 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
   const baseFlat = (st.rawFlatDmg || 10) * sk.dmg * lvlMult;
   const flat = { phys: 0, fire: 0, cold: 0, light: 0, chaos: 0 };
   flat[sk.elem] = baseFlat;
+  const gear = st.gear || {};
+  for (const e of ELEM_LIST) {
+    flat[e] += ((gear[e+'Flat'] || 0)+(gear[e+(isSpell ? 'Spell' : 'Attack')] || 0))*sk.dmg*lvlMult;
+  }
 
   for (const g of defs) {
     if (g.flatElem) {
@@ -35,6 +39,8 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
       flat[g.extraElem.elem] += preExtra * (g.extraElem.pct / 100);
     }
   }
+  if (gear.extraElemental) for (const e of ['fire','cold','light']) flat[e] += preExtra*gear.extraElemental/300;
+  if (gear.extraChaos) flat.chaos += preExtra*gear.extraChaos/100;
   if ((st.physAsExtraFire || 0) > 0 && flat.phys > 0) {
     flat.fire += flat.phys * (st.physAsExtraFire / 100);
   }
@@ -181,7 +187,11 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
   const dmgMap: Record<string, any> = {};
   let totalDmg = 0;
   for (const e of ELEM_LIST) {
-    const incPct = (isSpell ? st.spellIncrease || 0 : 0) + (st.dmgPct || 0) + (st[e + 'DmgPct'] || 0);
+    const incPct = (isSpell ? gear[e+'SpellPct'] || 0 : ['fire','light','cold'].includes(e) ? gear.elementalAttack || 0 : 0)
+      + (sk.tags.includes('Projectile') ? gear.projectileDamage || 0 : 0)
+      + (sk.tags.includes('Slam') ? gear.slamDamage || 0 : 0)
+      + (sk.requiredWeaponTypes?.includes('bow') ? gear.bowDamage || 0 : 0)
+      + (isSpell ? st.spellIncrease || 0 : 0) + (st.dmgPct || 0) + (st[e + 'DmgPct'] || 0);
     const val = flat[e] > 0 ? flat[e] * Math.max(0.05, 1 + incPct / 100) * globalMoreMult * elemMoreMult[e] * dmgScale : 0;
     const champion = st.asc?.druidicChampion && (isSpell || ['fire','cold','light'].includes(e));
     dmgMap[e] = val * (champion ? 1 + Math.floor(st.rage/2)/100 : 1);

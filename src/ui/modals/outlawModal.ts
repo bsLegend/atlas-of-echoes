@@ -39,7 +39,7 @@ function getInstalledSequence(it: any) {
 function getSeqBadgeHtml(it: any) {
   const seq = getInstalledSequence(it);
   if (!seq) return '<span class="text-[10px] text-slate-500 italic">No Sequence Installed</span>';
-  return `<span class="text-[10px] font-bold text-amber-300">⚡ [${String(seq.tier || 'basic').toUpperCase()}] +${seq.val}${seq.unit || ''} ${seq.label || STAT_META[seq.stat]?.short || seq.stat}</span>`;
+  return `<span class="text-[10px] font-bold text-amber-300">⚡ [${String(seq.sequenceTier || seq.tier || 'basic').toUpperCase()}] +${seq.val}${seq.unit || ''} ${seq.label || STAT_META[seq.stat]?.short || seq.stat}</span>`;
 }
 
 export function isOutlawSequenceIndexOpen(): boolean {

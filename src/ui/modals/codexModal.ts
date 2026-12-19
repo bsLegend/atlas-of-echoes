@@ -1,3 +1,4 @@
+import { identifyBase, uniqueWeapons } from '../../data/weapons';
 import { UNIQUE_FLAVOR, UNIQUE_TIERS, UNIQUES } from '../../data/uniques';
 import { getDisplaySlotName, getItemIconHtml, isRingSlot } from '../../state/items';
 import { saveGame } from '../../state/save';
@@ -94,6 +95,8 @@ export function showCodexUniqueTooltip(e: MouseEvent, uniqueId: string): void {
   const u = UNIQUES.find(x => x.id === uniqueId);
   if (!u) return;
   const preview = buildCodexPreviewItem(u);
+  if (preview.slot === 'weapon') Object.assign(preview,{weaponType:uniqueWeapons[u.id] || 'sword_1h'});
+  identifyBase(preview);
   showTooltip(e, preview, {
     compare: false,
     showRollRanges: true,

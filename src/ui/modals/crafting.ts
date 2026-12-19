@@ -1,3 +1,5 @@
+import { affixPool, family } from '../../data/affixes';
+import { weapons } from '../../data/weapons';
 import { CURRENCIES, VAAL_OUTCOMES } from '../../data/currencies';
 
 import { DESECRATED_MOD_POOL } from '../../data/leagues';
@@ -10,7 +12,7 @@ import { cloneDroppedItem } from '../../engine/loot';
 
 import { audio } from '../../render/audio';
 
-import { LOOT_TIERS, computeBaseStatSpec, getAffixPool, getAffixRange, getVaalPool, getDisplaySlotName, getItemIconHtml, isItemFractured, normalizeItem, rebuildItemStats, rollAffixForSlot, rollVaalImplicit } from '../../state/items';
+import { LOOT_TIERS, fillAffixes, getVaalPool, getDisplaySlotName, getItemIconHtml, isItemFractured, normalizeItem, rebuildItemStats, rollVaalImplicit } from '../../state/items';
 
 import { saveGame } from '../../state/save';
 
@@ -110,14 +112,14 @@ export function canApplyOrbToItem(it, orb) {
   const modCount = it.rarity === 'unique'
     ? Object.keys(it.stats || {}).length
     : ((it.mods?.length || 0) + (it.desecratedPending ? 1 : 0));
-  if (orb === 'transmute') return it.rarity === 'normal' || it.rarity === 'magic';
-  if (orb === 'alchemy') return it.rarity === 'normal' || it.rarity === 'magic';
+  if (orb === 'transmute') return it.rarity === 'normal';
+  if (orb === 'alchemy') return it.rarity === 'normal';
   if (orb === 'scouring') return it.rarity === 'magic' || it.rarity === 'rare';
   if (orb === 'chaos') return it.rarity === 'rare';
   if (orb === 'exalted') return it.rarity === 'rare' && modCount < 6;
   if (orb === 'annulment') return (it.rarity === 'magic' || it.rarity === 'rare') &&
     !it.desecratedPending && !!it.mods?.some(m => m && !m.fractured);
-  if (orb === 'divine') return it.rarity === 'rare' || it.rarity === 'unique';
+  if (orb === 'divine') return true;
   if (orb === 'fracturing') return it.rarity === 'rare' && !isItemFractured(it) && (it.mods?.length || 0) >= 4;
   if (orb === 'reflecting_mist') return it.rarity === 'rare' && isReflectingMistEligibleSlot(it.slot) && Array.isArray(it.mods) && it.mods.length > 0;
   if (orb === 'volatile_vaal') return it.rarity === 'unique';
@@ -130,60 +132,17 @@ export function applyOrbMutation(it, orb) {
   if (!canApplyOrbToItem(it, orb)) return { ok: false };
   const baseMap = { weapon:'Blade', offhand:'Aegis', helm:'Crown', chest:'Plate', gloves:'Gauntlets', boots:'Greaves', belt:'Sash', ring:'Band', ring1:'Band', ring2:'Signet', amulet:'Talisman' };
   const pre = ['Fierce','Vampiric','Storm','Molten','Glacial','Blighted','Astral','Dread'];
-  const ilvl = it.ilvl || Math.max(1, (typeof state !== 'undefined' && state ? state.level : 1));
+  if (it.slot) normalizeItem(it);
+  if (it.weaponType) baseMap.weapon = weapons[it.weaponType][0];
+  if (it.offhandType) baseMap.offhand = it.offhandType[0].toUpperCase()+it.offhandType.slice(1);
   let bannerText = null, bannerCls = 'text-amber-300', vaalOutcome = null, fracturedMod = null;
 
-  if (orb === 'transmute') {
-    if (it.rarity === 'normal') {
-      it.rarity = 'magic';
-      const spec = computeBaseStatSpec(it.slot, 'magic', ilvl);
-      it.baseStat = { stat: spec.stat, min: spec.min, max: spec.max, val: spec.min + Math.floor(Math.random()*(spec.max-spec.min+1)) };
-      const cnt = 1 + Math.floor(Math.random() * 2);
-      it.mods = [];
-      for (let i = 0; i < cnt; i++) it.mods.push(rollAffixForSlot(it.slot, ilvl, [it.baseStat?.stat, ...it.mods.map(m => m.stat)].filter(Boolean)));
-      it.name = `${pre[Math.floor(Math.random()*pre.length)]} ${baseMap[it.slot] || 'Gear'}`;
-      rebuildItemStats(it);
-    } else if (it.rarity === 'magic') {
-      if (!Array.isArray(it.mods)) it.mods = [];
-      if (it.mods.length < 2) {
-        it.mods.push(rollAffixForSlot(it.slot, ilvl, [it.baseStat?.stat, ...it.mods.map(m => m.stat)].filter(Boolean)));
-      } else {
-        const fracMods = it.mods.filter(m => m && m.fractured);
-        if (fracMods.length > 0) {
-          it.mods = [...fracMods];
-          if (it.mods.length < 2) it.mods.push(rollAffixForSlot(it.slot, ilvl, [it.baseStat?.stat, ...it.mods.map(m => m.stat)].filter(Boolean)));
-        } else {
-          const cnt = 1 + Math.floor(Math.random() * 2);
-          it.mods = [];
-          for (let i = 0; i < cnt; i++) it.mods.push(rollAffixForSlot(it.slot, ilvl, [it.baseStat?.stat, ...it.mods.map(m => m.stat)].filter(Boolean)));
-        }
-        it.name = `${pre[Math.floor(Math.random()*pre.length)]} ${baseMap[it.slot] || 'Gear'}`;
-      }
-      rebuildItemStats(it);
-    } else return { ok: false };
-  } else if (orb === 'alchemy') {
-    if (it.rarity === 'normal') {
-      it.rarity = 'rare';
-      const spec = computeBaseStatSpec(it.slot, 'rare', ilvl);
-      it.baseStat = { stat: spec.stat, min: spec.min, max: spec.max, val: spec.min + Math.floor(Math.random()*(spec.max-spec.min+1)) };
-      const cnt = 4 + Math.floor(Math.random() * 2);
-      it.mods = [];
-      for (let i = 0; i < cnt; i++) it.mods.push(rollAffixForSlot(it.slot, ilvl, [it.baseStat?.stat, ...it.mods.map(m => m.stat)].filter(Boolean)));
-      it.name = `${pre[Math.floor(Math.random()*pre.length)]} ${baseMap[it.slot] || 'Relic'}`;
-      rebuildItemStats(it);
-    } else if (it.rarity === 'magic') {
-      it.rarity = 'rare';
-      const spec = computeBaseStatSpec(it.slot, 'rare', ilvl);
-      const prevVal = it.baseStat ? it.baseStat.val : spec.min;
-      const rolledBase = spec.min + Math.floor(Math.random()*(spec.max-spec.min+1));
-      it.baseStat = { stat: spec.stat, min: spec.min, max: spec.max, val: Math.max(prevVal, rolledBase) };
-      if (!Array.isArray(it.mods)) it.mods = [];
-      for (let i = 0; i < 2 && it.mods.length < 6; i++) {
-        it.mods.push(rollAffixForSlot(it.slot, ilvl, [it.baseStat?.stat, ...it.mods.map(m => m.stat)].filter(Boolean)));
-      }
-      it.name = `${pre[Math.floor(Math.random()*pre.length)]} ${baseMap[it.slot] || 'Relic'}`;
-      rebuildItemStats(it);
-    } else return { ok: false };
+  if (orb === 'transmute' || orb === 'alchemy') {
+    it.rarity = orb === 'alchemy' ? 'rare' : 'magic';
+    it.mods = [];
+    fillAffixes(it,it.rarity === 'rare' ? 4+Math.floor(Math.random()*3) : 1+Math.floor(Math.random()*2));
+    it.name = pre[Math.floor(Math.random()*pre.length)]+' '+baseMap[it.slot];
+    rebuildItemStats(it);
   } else if (orb === 'scouring') {
     const fracMods = (it.mods || []).filter(m => m && m.fractured);
     it.mods = fracMods;
@@ -191,15 +150,9 @@ export function applyOrbMutation(it, orb) {
     delete it.desecratedPending;
     if (fracMods.length === 0) {
       it.rarity = 'normal';
-      const spec = computeBaseStatSpec(it.slot, 'normal', ilvl);
-      const curVal = it.baseStat ? Math.max(spec.min, Math.min(spec.max, it.baseStat.val)) : spec.min;
-      it.baseStat = { stat: spec.stat, min: spec.min, max: spec.max, val: curVal };
       it.name = `Iron ${baseMap[it.slot] || 'Gear'}`;
     } else if (fracMods.length === 1) {
       it.rarity = 'magic';
-      const spec = computeBaseStatSpec(it.slot, 'magic', ilvl);
-      const curVal = it.baseStat ? Math.max(spec.min, Math.min(spec.max, it.baseStat.val)) : spec.min;
-      it.baseStat = { stat: spec.stat, min: spec.min, max: spec.max, val: curVal };
       it.name = `Fractured ${baseMap[it.slot] || 'Gear'}`;
     } else {
       it.rarity = 'rare';
@@ -212,15 +165,15 @@ export function applyOrbMutation(it, orb) {
     const fracMods = (it.mods || []).filter(m => m && m.fractured);
     if (!fracMods.some(m => m.desecrated)) delete it.desecratedMod;
     delete it.desecratedPending;
-    const cnt = Math.min(6, Math.max(fracMods.length + 1, 3 + Math.floor(Math.random() * 4)));
+    const cnt = Math.min(6, Math.max(fracMods.length + 1, 4 + Math.floor(Math.random() * 3)));
     it.mods = [...fracMods];
-    while (it.mods.length < cnt) it.mods.push(rollAffixForSlot(it.slot, ilvl, [it.baseStat?.stat, ...it.mods.map(m => m.stat)].filter(Boolean)));
+    fillAffixes(it,cnt);
     it.name = `${pre[Math.floor(Math.random()*pre.length)]} ${baseMap[it.slot] || 'Relic'}`;
     it.fractured = fracMods.length > 0;
     rebuildItemStats(it);
   } else if (orb === 'exalted') {
     if (!Array.isArray(it.mods)) it.mods = [];
-    it.mods.push(rollAffixForSlot(it.slot, ilvl, [it.baseStat?.stat, ...it.mods.map(m => m.stat)].filter(Boolean)));
+    fillAffixes(it,it.mods.length+1);
     rebuildItemStats(it);
   } else if (orb === 'annulment') {
     const eligible = it.mods.filter(m => m && !m.fractured);
@@ -231,7 +184,8 @@ export function applyOrbMutation(it, orb) {
     bannerText = 'Annulled ' + (STAT_META[removed.stat]?.short || removed.stat);
     bannerCls = 'text-cyan-200';
   } else if (orb === 'divine') {
-    if (it.rarity === 'unique' && it.fx === 'mageblood') rollMagebloodLegacies(it);
+    for (const imp of it.implicits || []) imp.value = imp.val = imp.min + Math.floor(Math.random()*(imp.max-imp.min+1));
+    if (it.fx === 'mageblood') it.legacyDupPct = 25+Math.floor(Math.random()*26);
     if (it.rarity === 'unique' && it.fx === 'eternity') rollEternityCaps(it);
     if (it.rarity === 'unique' && it.rollRanges) {
       Object.entries(it.rollRanges).forEach(([k, [mn, mx]]: [string, any]) => {
@@ -240,7 +194,7 @@ export function applyOrbMutation(it, orb) {
     } else {
       if (it.baseStat) it.baseStat.val = it.baseStat.min + Math.floor(Math.random() * (it.baseStat.max - it.baseStat.min + 1));
       (it.mods || []).forEach(m => {
-        if (m && !m.fractured) m.val = m.min + Math.floor(Math.random() * (m.max - m.min + 1));
+        if (m) m.val = m.min + Math.floor(Math.random() * (m.max - m.min + 1));
       });
       rebuildItemStats(it);
     }
@@ -259,7 +213,7 @@ export function applyOrbMutation(it, orb) {
     if (outcome === 'implicit') {
       const imp = rollVaalImplicit(it.slot);
       if (!Array.isArray(it.implicits)) it.implicits = [];
-      const nonSeqIdx = it.implicits.findIndex(x => x && !x.sequence);
+      const nonSeqIdx = it.implicits.findIndex(x => x && !x.sequence && x.source !== 'base');
       if (nonSeqIdx >= 0) it.implicits[nonSeqIdx] = imp;
       else it.implicits.push(imp);
       if (it.fx === 'lone_walkers_boots') {
@@ -494,6 +448,10 @@ export function craftItem(orb) {
       runtime.craftTarget = { loc: 'inv', key: state.inventory.length - 1 };
     }
   }
+  if (!state.equipped.weapon && state.equipped.offhand) {
+    state.inventory.push(state.equipped.offhand);
+    state.equipped.offhand = null;
+  }
   if (bannerText) showLootBanner(bannerText, bannerCls);
   runtime.vaalConfirmPending = false;
   runtime.volatileConfirmPending = false;
@@ -587,16 +545,25 @@ function ancientMinimum({ min, max }: { min: number; max: number }) {
   return Math.min(max, Math.ceil((min + max) * 0.52));
 }
 
+function bonePool(it) {
+  return DESECRATED_MOD_POOL.filter(m=>{
+    if (m.stat === 'speed') return it.slot === 'boots';
+    if (m.stat === 'extraProj') return it.offhandType === 'quiver' && it.itemLevel >= 78;
+    if (m.stat === 'skillLvl') return it.slot === 'amulet' && it.itemLevel >= 50;
+    return true;
+  }).map(m=>m.stat === 'skillLvl' && it.itemLevel < 78 ? {...m,max:1} : m);
+}
+
 export function rollDesecratedChoices(it, isAncient = false) {
-  const existingStats = new Set([it.baseStat?.stat, ...(it.mods || []).map(m => m.stat)]);
-  let pool = DESECRATED_MOD_POOL.filter(m => !existingStats.has(m.stat));
-  if (pool.length < 3) pool = [...DESECRATED_MOD_POOL];
+  const existingStats = new Set((it.mods || []).map(m=>m.affixId));
+  const pool = bonePool(it).filter(m=>!existingStats.has(family(m.stat)));
   const picked = [...pool].sort(() => Math.random() - 0.5).slice(0, 3);
   return picked.map(tpl => {
     const min = isAncient ? ancientMinimum(tpl) : tpl.min;
     const max = tpl.max;
     const val = min + Math.floor(Math.random() * (max - min + 1));
-    return { stat: tpl.stat, min, max, val, desecrated: true, title: tpl.label };
+    const tier = tpl.stat === 'skillLvl' ? 3-val : tpl.stat === 'extraProj' ? 1 : 3;
+    return { stat: tpl.stat, tier, min:tier === 3 ? min : val, max:tier === 3 ? max : val, val, desecrated: true, title: tpl.label };
   });
 }
 
@@ -696,11 +663,11 @@ export function openModifierIndex() {
   const mods = it.mods || [];
   const locked = mods.filter(m => m.fractured);
   const excluded = [it.baseStat?.stat, ...locked.map(m => m.stat)].filter(Boolean);
-  const affixes = getAffixPool(it.slot, excluded).map(tpl => ({
-    ...getAffixRange(tpl, ilvl),
-    note: mods.some(m => m.stat === tpl.stat) ? 'On item' : ''
-  }));
-  const bones = DESECRATED_MOD_POOL.filter(m => !excluded.includes(m.stat));
+  const affixes = affixPool(it).filter(a=>!locked.some(m=>m.affixId === a.affixId))
+    .flatMap(a=>a.tiers.filter(t=>t.minILvl<=ilvl).map(t=>({
+      stat:a.stat,min:t.min,max:t.max,note:a.kind+' T'+t.tier
+    })));
+  const bones = bonePool(it).filter(m => !excluded.includes(m.stat));
   list.innerHTML = [
     modifierSection('Base stat · Divine Orb', 'text-slate-300', it.baseStat ? [{ stat: it.baseStat.stat, min: it.baseStat.min, max: it.baseStat.max }] : []),
     modifierSection('Fractured · Locked', 'text-amber-300', locked.map(m => ({ stat: m.stat, min: m.val, max: m.val }))),
@@ -747,10 +714,8 @@ export function renderCraftBench() {
   const canMir   = !isMirrored && canApplyOrbToItem(it, 'mirror')    && (c.mirror || 0) >= 1;
   if (!canVaal) runtime.vaalConfirmPending = false;
   if (!canVolV) runtime.volatileConfirmPending = false;
-  const transLabel = it.rarity === 'magic' ? (modCount < 2 ? '🔷 Aug' : '🔷 Reroll') : '🔷 Trans';
-  const transTip = it.rarity === 'magic' ? (modCount < 2 ? 'Add a 2nd Magic modifier' : 'Reroll Magic modifiers') : 'Upgrade Normal to Magic (1-2 mods)';
-  const alchLabel = it.rarity === 'magic' ? '🟠 → Rare' : '🟠 Alch';
-  const alchTip = it.rarity === 'magic' ? 'Upgrade Magic to Rare, keeping existing mods and adding +2 modifiers' : 'Upgrade Normal to Rare (4-5 mods)';
+  const transLabel = 'Transmute', transTip = 'Upgrade Normal to Magic (1-2 mods)';
+  const alchLabel = 'Alchemy', alchTip = 'Upgrade Normal to Rare (4-6 mods)';
   const implicitListHtml = (it.implicits || []).length
     ? (it.implicits.map(imp => {
         const meta = STAT_META[imp.stat];
@@ -788,6 +753,7 @@ export function renderCraftBench() {
       const unit = meta?.unit || '';
       const rowCls = isFrac ? 'text-amber-300 font-semibold' : isDesc ? 'text-emerald-300 font-semibold' : 'text-blue-200';
       const tags = [
+        '<span class="text-[9px] text-slate-400">'+m.kind+' T'+m.tier+'</span>',
         isFrac ? '<span class="text-[9px] px-1 rounded bg-amber-950/85 border border-amber-400/70 text-amber-300">Fractured</span>' : '',
         isDesc ? '<span class="text-[9px] px-1 rounded bg-emerald-950/90 border border-emerald-500/50 text-emerald-300">Desecrated</span>' : ''
       ].filter(Boolean).join('');
@@ -830,7 +796,7 @@ export function renderCraftBench() {
         </div>`}
     </div>` : '';
   const craftTierTag = (it.rarity !== 'unique' && Number(it.lootTier || 1) >= 2)
-    ? ` <span style="color:${LOOT_TIERS[it.lootTier].color}">T${it.lootTier}</span>`
+    ? ` <span style="color:${LOOT_TIERS[it.lootTier].color}">Q${it.lootTier}</span>`
     : '';
   let hinekoraWinHtml = '';
   if (!isLocked && it.foreseeing) {
@@ -943,7 +909,7 @@ export function renderCraftBench() {
       <button data-action="craft-item" data-arg="chaos"      ${canChaos?'':'disabled'} title="Reroll Rare modifiers (keeps Fractured)" class="arpg-btn rounded py-1.5 font-semibold text-yellow-300">🟡 Chaos (${c.chaos||0})</button>
       <button data-action="craft-item" data-arg="exalted"    ${canEx?'':'disabled'}    title="Add 1 modifier to Rare (up to 6)" class="arpg-btn rounded py-1.5 font-semibold text-rose-300">♦️ Exalt (${c.exalted||0})</button>
       <button data-action="craft-item" data-arg="annulment" ${canAnnul?'':'disabled'} title="Orb of Annulment: remove one random non-fractured modifier from a Magic or Rare item" class="arpg-btn rounded py-1.5 font-semibold text-cyan-200">&#9678; Annul (${c.annulment||0})</button>
-      <button data-action="craft-item" data-arg="divine"     ${canDiv?'':'disabled'}   title="Reroll non-fractured modifier values" class="arpg-btn rounded py-1.5 font-semibold text-amber-100">✦ Divine (${c.divine||0})</button>
+      <button data-action="craft-item" data-arg="divine"     ${canDiv?'':'disabled'}   title="Reroll all values within their current tiers" class="arpg-btn rounded py-1.5 font-semibold text-amber-100">✦ Divine (${c.divine||0})</button>
       <button data-action="craft-item" data-arg="fracturing"       ${canFrac?'':'disabled'}  title="Lock 1 modifier permanently in gold (Rare with 4+ mods)" class="arpg-btn rounded py-1.5 font-semibold text-amber-300 border-amber-500/50">✴️ Frac (${c.fracturing||0})</button>
       <button data-action="craft-item" data-arg="hinekora"         ${canLock?'':'disabled'}  title="Foresee the exact outcome of the next orb used" class="arpg-btn rounded py-1.5 font-semibold text-fuchsia-300 border-fuchsia-500/50">🔮 Lock (${c.hinekora||0})</button>
       <button data-action="request-vaal"                           ${canVaal?'':'disabled'}  title="Corrupt item unpredictably (irreversible)" class="arpg-btn rounded py-1.5 font-semibold text-red-400 border-red-500/50">🔴 Vaal (${c.vaal||0})</button>

@@ -1,3 +1,4 @@
+import { weaponError, weapons } from '../data/weapons';
 import { cocLinks, cocTiming } from '../engine/castOnCrit';
 import { AURA_SUPPORTS } from '../data/auraSupports';
 import type { ActivationMediumInstance } from '../types';
@@ -7,7 +8,7 @@ import { CURRENCIES } from '../data/currencies';
 
 import { STRONGBOX_RARITY_META, STRONGBOX_TYPES } from '../data/mapEvents';
 
-import { AURAS, SKILLS } from '../data/skills';
+import { AURAS, gearSkillLevel, SKILLS } from '../data/skills';
 
 import { ELEM_LIST, ELEM_META, STAT_META } from '../data/statsMeta';
 
@@ -38,17 +39,6 @@ export function positionTooltip(e) {
   if (y + bh + 8 > vh) y = Math.max(8, vh - bh - 10);
   box.style.left = Math.round(x) + 'px';
   box.style.top = Math.round(y) + 'px';
-}
-
-export function computeAffixTier(key, val, ilvl) {
-  const meta = STAT_META[key];
-  if (!meta) return 'T3';
-  const expected = Math.max(1, meta.base * (1 + Math.max(0, ilvl - 1) * 0.14));
-  const ratio = Math.abs(val) / expected;
-  if (ratio >= 1.28) return 'T1';
-  if (ratio >= 0.92) return 'T2';
-  if (ratio >= 0.60) return 'T3';
-  return 'T4';
 }
 
 export function renderMagebloodLegacyHtml(it, isCodexPreview = false, showRollRanges = false) {
@@ -164,72 +154,24 @@ export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
   const entries = Object.entries(it.stats || {}).filter(([, v]) => v);
   const baseKey = it.slot === 'weapon' ? 'dmg' : it.slot === 'offhand' ? 'es' : 'hp';
 
-  const implicitsHtml = (Array.isArray(it.implicits) && it.implicits.length)
-    ? (it.implicits.map(imp => {
-        const meta = STAT_META[imp.stat] || { label: imp.label || imp.stat.toUpperCase(), unit: imp.unit || '' };
-        const unit = imp.unit !== undefined ? imp.unit : (meta.unit || '');
-        const label = imp.label || meta.label;
-        const sign = imp.val > 0 ? '+' : '';
-        const rangeTag = imp.min !== undefined && imp.max !== undefined && imp.min !== imp.max
-          ? `<span class="text-[9px] font-mono text-slate-400">(${imp.min}–${imp.max}${unit})</span>` : '';
-        if (imp.sequence) {
-          const seqTier = imp.tier ? `SEQ • ${String(imp.tier).toUpperCase()}` : 'SEQUENCE';
-          return `<div class="flex items-center justify-between gap-2 text-amber-300 font-semibold">
-            <span>⚡ ${sign}${imp.val}${unit} ${label}</span>
-            <span class="shrink-0 flex items-center gap-1">${rangeTag}<span class="text-[9px] font-mono px-1 rounded bg-amber-950/90 border border-amber-400/70 text-amber-200">${seqTier}</span></span>
-          </div>`;
-        }
-        return `<div class="flex items-center justify-between gap-2 text-red-300 font-semibold">
-          <span>${sign}${imp.val}${unit} ${label}</span>${rangeTag}
-        </div>`;
-      }).join('') + '<div class="poe-divider"></div>')
-    : '';
-
-  const fmtRange = (min, max, unit = '') => {
-    if (typeof min !== 'number' || typeof max !== 'number' || !Number.isFinite(min) || !Number.isFinite(max)) return '';
-    return min === max
-      ? `<span class="text-[9px] font-mono text-slate-400">(${min}${unit})</span>`
-      : `<span class="text-[9px] font-mono text-slate-400">(${min}–${max}${unit})</span>`;
-  };
-  let affixRows = '';
-  if (it.rarity !== 'unique' && it.baseStat && Array.isArray(it.mods)) {
-    const bm = STAT_META[it.baseStat.stat] || { label: it.baseStat.stat.toUpperCase(), unit: '' };
-    const baseRangeTag = showRollRanges ? fmtRange(it.baseStat.min, it.baseStat.max, bm.unit) : '';
-    const baseRow = `<div class="flex items-center justify-between gap-2 text-slate-100 font-semibold">
-      <span>${it.baseStat.val > 0 ? '+' : ''}${it.baseStat.val}${bm.unit} ${bm.label}</span>
-      <span class="shrink-0 flex items-center gap-1">${baseRangeTag}<span class="text-[9px] font-mono px-1 rounded bg-black/70 border border-slate-700 text-slate-400">BASE</span></span>
+  function row(m, implicit=false) {
+    const meta = STAT_META[m.stat] || {};
+    const kind = implicit ? 'IMPLICIT' : (m.kind || 'prefix').toUpperCase();
+    const tier = implicit ? 'I' : 'T'+m.tier;
+    const range = showRollRanges && m.min != null && m.max != null && m.min !== m.max ? '('+m.min+'-'+m.max+')' : '';
+    const mark = m.fractured ? 'Fractured ' : m.desecrated ? 'Desecrated ' : m.sequence ? 'Sequence '+(m.sequenceTier || m.tier)+' ' : '';
+    const color = m.val < 0 || m.source === 'corruption' ? 'text-rose-300' : m.fractured || m.sequence ? 'text-amber-300' : implicit ? 'text-slate-200' : 'text-blue-200';
+    return `<div class="flex items-baseline gap-2 ${color}">
+      ${showRollRanges ? '<span class="w-12 shrink-0 text-[9px] text-slate-400">'+kind+'</span>' : ''}
+      <span class="flex-1">${mark}${m.val > 0 ? '+' : ''}${m.val}${range}${m.unit ?? meta.unit ?? ''} ${m.label || meta.label || m.stat}</span>
+      ${showRollRanges ? '<b class="font-mono" style="color:'+(tier === 'T1' ? '#f7e1a0' : '#94a3b8')+'">'+tier+'</b>' : ''}
     </div>`;
-    const subRows = it.mods.map(m => {
-      const meta = STAT_META[m.stat] || { label: m.stat.toUpperCase(), unit: '', role: 'Mod' };
-      const sign = m.val > 0 ? '+' : '';
-      const isFrac = !!m.fractured;
-      const isDesecrated = !!m.desecrated;
-      const isNeg = m.val < 0;
-      const isPosReflected = !!it.mirrored && !isNeg && (it.reflectedMult || 0) > 1;
-      const rowCls = isNeg
-        ? 'text-red-400 font-semibold'
-        : isPosReflected
-        ? 'text-sky-300 font-semibold'
-        : isFrac ? 'text-amber-300 font-semibold' : isDesecrated ? 'text-emerald-300 font-semibold' : 'text-blue-200';
-      const modRangeTag = showRollRanges ? fmtRange(m.min, m.max, meta.unit) : '';
-      const tierTag = [
-        modRangeTag,
-        isFrac ? `<span class="text-[9px] font-mono px-1 rounded bg-amber-950/90 border border-amber-400/70 text-amber-300">Fractured</span>` : '',
-        isDesecrated ? `<span class="text-[9px] font-mono px-1 rounded bg-emerald-950/90 border border-emerald-500/60 text-emerald-300">Desecrated</span>` : '',
-        (!isFrac && !isDesecrated && (it.rarity === 'magic' || it.rarity === 'rare'))
-          ? `<span class="text-[9px] font-mono px-1 rounded bg-black/70 border border-slate-700 text-slate-400">${meta.role[0]}•${computeAffixTier(m.stat, m.val, it.ilvl || 1)}</span>`
-          : ''
-      ].filter(Boolean).join('');
-      return `<div class="flex items-center justify-between gap-2 ${rowCls}">
-        <span>${sign}${m.val}${meta.unit} ${meta.label}</span><span class="shrink-0 flex items-center gap-1">${tierTag}</span>
-      </div>`;
-    });
-    if (it.desecratedPending) {
-      const pIdx = Number.isInteger(it.desecratedPending.replacedIdx) ? Math.max(0, Math.min(it.desecratedPending.replacedIdx, subRows.length)) : subRows.length;
-      const repLbl = it.desecratedPending.replacedStat ? `Replaces +${it.desecratedPending.replacedVal}${STAT_META[it.desecratedPending.replacedStat]?.unit||''} ${STAT_META[it.desecratedPending.replacedStat]?.short||it.desecratedPending.replacedStat}` : 'Well of Souls Pending';
-      subRows.splice(pIdx, 0, `<div class="flex items-center justify-between gap-2 text-emerald-300/90 italic"><span>🦴 ${repLbl}</span><span class="text-[9px] font-mono px-1 rounded bg-emerald-950/90 border border-emerald-500/60 text-emerald-300">Unrevealed</span></div>`);
-    }
-    affixRows = baseRow + subRows.join('');
+  }
+  const implicitRows = [...(it.baseStat && it.rarity !== 'unique' ? [it.baseStat] : []),...(it.implicits || [])];
+  const implicitsHtml = implicitRows.length ? implicitRows.map(m=>row(m,true)).join('')+'<div class="poe-divider"></div>' : '';
+  let affixRows = '';
+  if (it.rarity !== 'unique' && Array.isArray(it.mods)) {
+    affixRows = [...(it.prefixes || it.mods),...(it.suffixes || [])].map(m=>row(m)).join('');
   } else {
     affixRows = entries.map(([k, v]) => {
       const meta = STAT_META[k] || { label: k.toUpperCase(), unit: '', role: 'Mod' };
@@ -238,28 +180,20 @@ export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
       const isDesecrated = Boolean(it.mods?.some(m => m && m.desecrated && m.stat === k) || (it.desecratedMod && it.desecratedMod.stat === k && it.mods && !it.mods.some(m => !m.desecrated && m.stat === k)));
       const rr = it.rollRanges?.[k];
       const isOvercapped = !!(it.volatileCorrupted && it.rarity === 'unique' && Array.isArray(rr) && typeof rr[1] === 'number' && Number(v) > rr[1]);
-      const rangeTag = showRollRanges
-        ? (Array.isArray(rr) && typeof rr[0] === 'number' && typeof rr[1] === 'number'
-            ? (rr[0] === rr[1]
-                ? `<span class="text-[9px] font-mono text-slate-400">(${rr[0]}${meta.unit})</span>`
-                : `<span class="text-[9px] font-mono text-slate-400">(${rr[0]}–${rr[1]}${meta.unit})</span>`)
-            : `<span class="text-[9px] font-mono text-slate-500">(fixed)</span>`)
-        : '';
+      const rangeTag = showRollRanges && Array.isArray(rr) && rr[0] !== rr[1] ? '('+rr[0]+'-'+rr[1]+')' : '';
       const badgeTag = isOvercapped
         ? `<span class="text-[9px] font-mono px-1 rounded bg-orange-950/90 border border-orange-400/70 text-orange-300">Volatile+</span>`
         : isDesecrated
         ? `<span class="text-[9px] font-mono px-1 rounded bg-emerald-950/90 border border-emerald-500/60 text-emerald-300">Desecrated</span>`
-        : (it.rarity === 'magic' || it.rarity === 'rare') && !isBase
-        ? `<span class="text-[9px] font-mono px-1 rounded bg-black/70 border border-slate-700 text-slate-400">${meta.role[0]}•${computeAffixTier(k, v, it.ilvl || 1)}</span>`
         : '';
-      const rightTag = [rangeTag, badgeTag].filter(Boolean).join('');
+      const rightTag = badgeTag;
       const rowColorCls = isOvercapped
         ? 'text-orange-400 font-bold'
         : Number(v) < 0
         ? 'text-red-400 font-semibold'
         : isBase ? 'text-slate-100 font-semibold' : isDesecrated ? 'text-emerald-300 font-semibold' : 'text-blue-200';
       return `<div class="flex items-center justify-between gap-2 ${rowColorCls}">
-        <span>${sign}${v}${meta.unit} ${meta.label}</span>${rightTag ? `<span class="shrink-0 flex items-center gap-1">${rightTag}</span>` : ''}
+        <span>${sign}${v}${rangeTag}${meta.unit} ${meta.label}</span>${rightTag ? `<span class="shrink-0 flex items-center gap-1">${rightTag}</span>` : ''}
       </div>`;
     }).join('');
   }
@@ -304,10 +238,13 @@ export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
   const ut = it.rarity === 'unique' ? UNIQUE_TIERS[it.utier ?? 2] : null;
   const uTierBadge = ut ? `<span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider mb-1 utier-${ut.id}">${ut.label}</span>` : '';
   const ltSpec = (it.rarity !== 'unique' && (it.lootTier || 1) >= 2) ? LOOT_TIERS[it.lootTier] : null;
-  const sTierBadge = ltSpec ? `<span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider mb-1 bg-black/80 border" style="color:${ltSpec.color};border-color:${ltSpec.color}88">SMART TIER ${ltSpec.id}</span>` : '';
+  const sTierBadge = ltSpec ? `<span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider mb-1 bg-black/80 border" style="color:${ltSpec.color};border-color:${ltSpec.color}88">QUALITY ${ltSpec.id}</span>` : '';
   const fracBadge = isItemFractured(it) ? `<span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider mb-1 ml-1 bg-amber-950/90 border border-amber-400/70 text-amber-300">✴️ FRACTURED</span>` : '';
   const lockBadge = it.locked ? `<span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider mb-1 ml-1 bg-amber-950/90 border border-amber-400/70 text-amber-300">🔒 LOCKED</span>` : '';
-  const slotLabel = getDisplaySlotName(it.slot);
+  const slotLabel = weapons[it.weaponType]?.[0] || it.offhandType || getDisplaySlotName(it.slot);
+  const names = {one_hand_weapon:'1H Weapon',two_hand_weapon:'2H Weapon'};
+  const tags = (it.tags || []).filter(t=>t !== slotLabel.toLowerCase()).map(t=>names[t] || t[0].toUpperCase()+t.slice(1));
+  if (it.defenceBase) tags.push(it.defenceBase === 'int' ? 'Intelligence' : it.defenceBase === 'dex' ? 'Dexterity' : 'Strength');
 
   return `<div class="poe-card poe-card-${it.rarity} ${it.utier===0?'poe-card-utier0':''}">
     <div class="poe-hdr poe-hdr-${it.rarity} flex items-center gap-2.5 text-left">
@@ -316,7 +253,8 @@ export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
         ${badgeLabel ? `<div class="text-[9px] font-bold tracking-widest uppercase text-amber-200/80 mb-0.5">${badgeLabel}</div>` : ''}
         ${uTierBadge}${sTierBadge}${fracBadge}${lockBadge}
         <div class="font-arpg font-bold text-sm leading-tight truncate">${it.name}</div>
-        <div class="text-[10px] uppercase tracking-wider opacity-80 mt-0.5">${it.rarity} ${slotLabel} • ${isCodexPreview ? `Preview iLvl ${it.ilvl || 1}` : `iLvl ${it.ilvl || 1}`}</div>
+        <div class="text-[10px] uppercase tracking-wider opacity-80 mt-0.5">${it.rarity} ${[slotLabel,...tags].join(' &bull; ')}</div>
+        ${showRollRanges ? '<div class="text-[10px] text-slate-300">Item Level: '+(it.itemLevel || it.ilvl || 1)+'</div>' : ''}
       </div>
     </div>
     <div class="p-2.5 text-[11px] space-y-1">
@@ -342,7 +280,15 @@ export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
   </div>`;
 }
 
-export function showTooltip(e, it, opts: Record<string, any> = {}) {
+let inspected: {it:any; opts:any; event:MouseEvent} | null = null;
+export function inspectGear(alt:boolean) {
+  if (!inspected || document.getElementById('itemTooltip')?.classList.contains('hidden')) return;
+  const {it,opts,event} = inspected;
+  showTooltip(event,it,opts,alt);
+}
+
+export function showTooltip(e, it, opts: Record<string, any> = {}, alt = !!e?.altKey) {
+  inspected = {it,opts,event:e};
   if (!it) return;
   const box = document.getElementById('itemTooltip');
   const compare = opts.compare !== false;
@@ -373,11 +319,11 @@ export function showTooltip(e, it, opts: Record<string, any> = {}) {
       emptySlotCompare,
       shopCost: opts.shopCost || null,
       hint: opts.hint || null,
-      showRollRanges: !!opts.showRollRanges,
+      showRollRanges: alt || !!opts.showRollRanges,
       isCodexPreview: !!opts.isCodexPreview
     });
     if (equippedItem) {
-      html += renderItemCardHtml(equippedItem, { badgeLabel: eqLabel });
+      html += renderItemCardHtml(equippedItem, { badgeLabel: eqLabel, showRollRanges:alt });
     }
     box.innerHTML = html;
     box.classList.remove('hidden');
@@ -391,7 +337,7 @@ export function showTooltip(e, it, opts: Record<string, any> = {}) {
     emptySlotCompare: false,
     shopCost: opts.shopCost || null,
     hint: opts.hint || null,
-    showRollRanges: !!opts.showRollRanges,
+    showRollRanges: alt || !!opts.showRollRanges,
     isCodexPreview: !!opts.isCodexPreview
   });
   box.classList.remove('hidden');
@@ -405,8 +351,7 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0) 
   const maxSock = getSkillSockets(skillId);
   const rawSupps = customSupps ? customSupps.filter(Boolean) : (state.skillSupports[skillId] || []).slice(0, maxSock).filter(Boolean);
   const rawLvl = itemLevel || state.unlockedSkills[skillId] || 1;
-  const isSpellTip = !!(sk.kind === 'spell' || sk.isSpell || sk.tags?.includes('Spell'));
-  const skLvl = rawLvl + st.skillLvl + (isSpellTip ? (st.seqSpellLvl || 0) : (st.seqAttackLvl || 0));
+  const skLvl = rawLvl + gearSkillLevel(sk,st);
   const castParams = computeSkillCastParams(skillId, st, rawSupps, skLvl);
   const supps = castParams.supps;
   const manaCost = castParams.manaCost;
@@ -453,11 +398,11 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0) 
     if (g.cannotInflictElemAilments) cannotInflictElem = true;
   }
 
-  let rawCrit = st.crit + (sk.baseCritBonus || 0) + suppFlatCrit;
+  let rawCrit = st.crit + (isSpellSkill ? st.spellCritBaseBonus : st.attackCrit) + (sk.baseCritBonus || 0) + suppFlatCrit;
   if (isSpellSkill && (st.spellCritPct || 0) > 0) rawCrit *= (1 + st.spellCritPct / 100);
   const critChance = st.keystones.has('rt') ? 0 : Math.max(0, Math.min(98, rawCrit));
   const elusiveBonus = ((st.elusiveEffect || 0) > 0 || supps.includes('nightblade')) ? suppElusiveCritMulti : 0;
-  const critMulti = st.keystones.has('eo') ? 100 : (st.critMulti + suppCritMulti + elusiveBonus);
+  const critMulti = st.keystones.has('eo') ? 100 : (st.critMulti + (isSpellSkill ? 0 : st.gear.bowMulti || 0) + suppCritMulti + elusiveBonus);
   const expectedCritFactor = 1 + (critChance / 100) * ((critMulti / 100) - 1);
   const dmgMin = Math.round(baseDmg * 0.9);
   const dmgMax = Math.round(baseDmg * 1.1);
@@ -508,7 +453,7 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0) 
   const critsPerSec = hitsPerSec * (critChance / 100) * (sk.type === 'proj' ? Math.min(2, projCount) : 1);
   const cocProcsPerSec = hasCoC ? Math.min(new Set(links).size * cocMaxAPS, critsPerSec) : 0;
   const cocEstDps = cocProcsPerSec ? cocProcsPerSec * links.reduce((total, id) => {
-    const level = (state.unlockedSkills[id] || 1) + st.skillLvl + (st.seqSpellLvl || 0);
+    const level = (state.unlockedSkills[id] || 1) + gearSkillLevel(SKILLS[id],st);
     const hit = computeSkillDamageBreakdown(id, st, [], level, { forTooltip: true })?.totalDmg || 0;
     return total + hit * (1 + st.crit / 100 * (critMulti / 100 - 1));
   }, 0) / links.length : 0;
@@ -537,7 +482,7 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0) 
   if ((bd.dmgMap.chaos || 0) > 0 || (bd.dmgMap.fire || 0) > 0 || supps.includes('poison')) combos.push('☠️ Chaos/Fire hits on Poisoned foes trigger Plague Burst');
 
   return {
-    sk, medium, supps, rawLvl, skLvl, bonusLvl: st.skillLvl, manaCost, effectiveCd, castsPerSec: hitsPerSec,
+    sk, medium, supps, rawLvl, skLvl, bonusLvl: skLvl-rawLvl, manaCost, effectiveCd, castsPerSec: hitsPerSec,
     dmgMin, dmgMax, avgHit, critChance, critMulti, projCount, aoeRadius, effectiveElem,
     dmgMap: bd.dmgMap, shares: bd.shares, appliedConversions: bd.appliedConversions, brutalityBlocked: bd.brutalityBlocked,
     hasCoC, cocOrder, cocMaxAPS, cocIcdMs, cocProcsPerSec, cocEstDps, singleDps, totalDps, combos
@@ -616,7 +561,7 @@ export function showSkillTooltip(e, sid, level = 0) {
 
   box.innerHTML = `<div class="poe-card poe-card-skill" style="width:316px">
     <div class="poe-hdr poe-hdr-skill">
-      <div class="font-arpg font-bold text-sm">${sk.icon} ${sk.name} <span class="text-xs font-mono text-amber-300">Lv.${m.skLvl}${m.bonusLvl>0?` (+${m.bonusLvl})`:''}</span></div>
+      <div class="font-arpg font-bold text-sm">${sk.icon} ${sk.name} ${weaponError(sk,state.equipped) ? `<span class="text-xs text-rose-300 bg-rose-950 rounded px-1">${weaponError(sk,state.equipped)}</span>` : ''} <span class="text-xs font-mono text-amber-300">Lv.${m.skLvl}${m.bonusLvl>0?` (+${m.bonusLvl})`:''}</span></div>
       <div class="text-[10px] uppercase tracking-wider text-cyan-200/80 mt-0.5">${sk.kind} • ${headerElemStr}</div>
       ${tagPillsHtml}
     </div>
@@ -818,6 +763,7 @@ export function syncActiveBuffTooltip(buffs: HudBuffInfo[]): void {
 }
 
 export function hideTooltip() {
+  inspected = null;
   const box = document.getElementById('itemTooltip');
   if (box) {
     box.dataset.mode = '';

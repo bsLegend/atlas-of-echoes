@@ -1,3 +1,4 @@
+import { fitsOffhand, starters, weaponError } from '../data/weapons';
 import { cocLinks } from '../engine/castOnCrit';
 import { migrateGems } from './gems';
 import { DELIRIUM_ORBS } from '../data/leagues';
@@ -119,7 +120,7 @@ export function createNewSave(classId) {
       tower_coin: 0, tower_token: 0, vault_keycard: 0, base_mod: 0, exp_mod_warlock: 0, exp_mod_vanguard: 0, exp_mod_sniper: 0, exp_mod_tank: 0
     },
     equipped: {
-      weapon: makeItem('weapon', 'magic', 1, 0, { classId: cls.id }), offhand: null,
+      weapon: makeItem('weapon', 'magic', 1, 0, { classId: cls.id, weaponType:starters[cls.id] }), offhand: null,
       helm: makeItem('helm', 'normal', 1, 0, { classId: cls.id }), chest: makeItem('chest', 'magic', 1, 0, { classId: cls.id }),
       gloves: null, boots: makeItem('boots', 'normal', 1, 0, { classId: cls.id }), belt: null,
       ring1: null, ring2: null, amulet: null
@@ -640,9 +641,21 @@ export function migrateSave(p) {
   (p.inventory || []).forEach(backfillTier);
   (p.shopStock || []).forEach(e => backfillTier(e?.item));
   const ensureNorm = (it) => { if (it && typeof normalizeItem === 'function') normalizeItem(it); };
+  const legacyHands = p.equipped?.weapon && !p.equipped.weapon.weaponType;
   EQUIP_SLOTS.forEach(s => ensureNorm(p.equipped?.[s]));
-  (p.inventory || []).forEach(ensureNorm);
+  if (p.equipped?.offhand && !fitsOffhand(p.classId,p.equipped.weapon,p.equipped.offhand)) {
+    (p.inventory ||= []).push(p.equipped.offhand);
+    p.equipped.offhand = null;
+  }
+  p.inventory ||= [];
+  p.inventory.forEach(ensureNorm);
+  if (legacyHands && weaponError(SKILLS[cls.starter],p.equipped) &&
+      !p.inventory.some(it=>it?.weaponType && !it.bricked && !weaponError(SKILLS[cls.starter],{weapon:it}))) {
+    // Preserve the equipped legacy blade and give the player a usable starter in the bag.
+    p.inventory.push(makeItem('weapon','normal',1,0,{weaponType:starters[cls.id]}));
+  }
   (p.shopStock || []).forEach(e => ensureNorm(e?.item));
+  (p.expeditionShop || []).forEach(e => ensureNorm(e?.item));
   return p;
 }
 

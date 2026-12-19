@@ -193,6 +193,7 @@ test('ascendancy effects follow simulation time and reset for a new character', 
     const def = ASCENDANCIES[id];
     const save = createNewSave(def.baseClass);
     save.level = 100;
+    save.equipped.weapon = null; // Measure ascendancy spell damage without random wand or sceptre bonuses.
     setState(save);
     assert.ok(chooseAscendancy(id));
     for (const end of ends) assert.ok(changeAscendancyNode(def.nodes[end].id));

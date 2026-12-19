@@ -1,3 +1,4 @@
+import { weaponError } from '../data/weapons';
 import { wishes } from '../data/mirage';
 import { isSupportCompatible } from '../data/supports';
 import { DELIRIUM_ORBS, OVERREALM_SHADOWS } from '../data/leagues';
@@ -131,7 +132,7 @@ export function recordDropFeed(entry) {
       const slotCap = slotName.charAt(0).toUpperCase() + slotName.slice(1);
       const rarCap = (it.rarity || 'normal').charAt(0).toUpperCase() + (it.rarity || 'normal').slice(1);
       const lt = it.lootTier || 1;
-      const ltTag = lt >= 4 ? ` [T${lt}]` : '';
+      const ltTag = lt >= 4 ? ` [Q${lt}]` : '';
       key = `gear:${it.rarity || 'normal'}:${slotName}`;
       icon = it.rarity === 'rare' ? (lt >= 4 ? '🌟' : '◆') : it.rarity === 'magic' ? '◇' : '•';
       label = `${rarCap} ${slotCap}${ltTag}`;
@@ -394,7 +395,7 @@ export function updateHUD() {
       const hasCoC = isSupportCompatible(SKILLS[sid], 'coc') && (state.skillSupports[sid] || []).includes('coc');
       const isMov = !!sk.tags?.includes('Movement');
       const borderCls = (isSpaceSlot || isMov) ? 'border-cyan-400/75' : '';
-      return `<button data-hotbar-slot="${i}" data-action="cast-skill" data-id="${sid}" data-tip="skill" data-sid="${sid}" class="tl-skill-btn relative w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center text-lg ${borderCls}">
+      return `<button data-hotbar-slot="${i}" ${weaponError(sk,state.equipped) ? 'style="border:2px solid #e11d48;opacity:.5"' : ''} data-action="cast-skill" data-id="${sid}" data-tip="skill" data-sid="${sid}" class="tl-skill-btn relative w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center text-lg ${borderCls}">
         <span>${sk.icon}</span>
         <span class="skill-cd-overlay hidden" data-cd-overlay="${i}"></span>
         <span class="skill-cd-text hidden" data-cd-text="${i}"></span>
@@ -621,9 +622,9 @@ export function useFlask(type) {
   const p = runtime.player; if (p.flasks[type] <= 0) return;
   const stats = getPlayerStats();
   if (type === "mp" && stats.asc.pyromanticPact) return;
-  p.flasks[type]--;
-  const mbBoost = (stats.uniques.has('mageblood') ? 1.25 : 1.0)*(stats.asc.sacredFlow ? 1.2 : 1);
-  if (state.ascendancyId) emit('ASCENDANCY_FLASK',{type,boost:mbBoost,damage:stats.dmgByElem.chaos});
+  if (!stats.gear.flaskSaving || Math.random()*100 >= stats.gear.flaskSaving) p.flasks[type]--;
+  const mbBoost = (1+(stats.gear.flaskRecovery || 0)/100)*(stats.uniques.has('mageblood') ? 1.25 : 1.0)*(stats.asc.sacredFlow ? 1.2 : 1);
+  if (state.ascendancyId) emit('ASCENDANCY_FLASK',{type,boost:mbBoost,duration:4*(1+(stats.gear.flaskDuration || 0)/100),damage:stats.dmgByElem.chaos});
   if (type === 'hp') { p.hp = Math.min(Math.max(p.hp,p.maxHp), p.hp + p.maxHp*0.45*mbBoost*stats.lifeRecovery); spawnFloater(p.x, p.y-24, '+LIFE', '#4ade80', false); }
   else { p.mp = Math.min(p.maxMp, p.mp + p.maxMp*0.5*mbBoost); spawnFloater(p.x, p.y-24, '+MANA', '#60a5fa', false); }
   audio.playDash();

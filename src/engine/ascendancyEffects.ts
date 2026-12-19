@@ -209,10 +209,10 @@ on('ASCENDANCY_SKILL_USED', ({ sk, tx, ty, damage }) => {
   }
 });
 
-on('ASCENDANCY_FLASK', ({ type, boost, damage }) => {
+on('ASCENDANCY_FLASK', ({ type, boost, damage, duration }) => {
   const f = ascendancyFlags(), a = ascCombat();
   if (f.enduringElixirs) {
-    a.flask[type] = 4;
+    a.flask[type] = duration || 4;
     a.flaskBoost = boost;
   }
   if (f.brewConcoction && ready('brew',1.5)) {
@@ -369,7 +369,7 @@ export function mitigateElements(type: string, dot: boolean, st: StatsMap) {
   function portion(elem: string) {
     const elemental = ['fire','cold','light'].includes(elem);
     const res = elem==='chaos' ? st.chaosRes : elem==='fire' && f.alteredFlesh
-      ? Math.min(90,st.maxRes+4,st.rawRes) : st.res;
+      ? Math.min(90,st.maxRes+4,st.rawElementRes?.fire ?? st.rawRes) : st.elementRes?.[elem] ?? st.res;
     let mult = 1-Math.max(-60,res)/100;
     if (elemental && f.reactiveGrowth) {
       const current = a.adaptations[elem];

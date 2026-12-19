@@ -635,7 +635,8 @@ export function applySequenceMod(itemUid: string, modCurId: string, useTokenBoos
     val: rolled.val,
     min: rolled.min,
     max: rolled.max,
-    tier: rolled.tier,
+    tier: 1, sequenceTier:rolled.tier, kind:'implicit' as const,
+    statKey:rolled.stat, affixId:rolled.id, value:rolled.val,
     label: rolled.label,
     unit: rolled.unit,
     sequence: true
@@ -669,7 +670,7 @@ export function rerollSequenceValue(itemUid: string) {
   if ((state.currencies.tower_coin || 0) < 6) {
     return { ok: false, msg: `Requires 6× TOWER Coin (have ${state.currencies.tower_coin || 0}).` };
   }
-  const pool = SYNDICATE_SEQUENCES[String(seq.tier || 'basic')] || SYNDICATE_SEQUENCES.basic;
+  const pool = SYNDICATE_SEQUENCES[String(seq.sequenceTier || seq.tier || 'basic')] || SYNDICATE_SEQUENCES.basic;
   const tpl = pool.find(s => s.id === seq.id);
   const mn = tpl ? tpl.min : (seq.min ?? seq.val);
   const mx = tpl ? tpl.max : (seq.max ?? seq.val);

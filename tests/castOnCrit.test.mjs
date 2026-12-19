@@ -91,8 +91,9 @@ test('legacy implicit Ice Nova migrates once and clearing the link persists', ()
   assert.equal(hero.cocTriggers.whirlwind, undefined);
 });
 
-test('shop purchase and socket enable only direct attack crits to launch linked spells', t => {
+test('shop purchase and socket enable only direct attack crits to launch linked spells', async t => {
   const hero = createNewSave('berserker');
+  hero.equipped.offhand = (await load('state/items')).makeItem('offhand','normal',1,0,{offhandType:'focus'});
   setState(hero);
   assert.equal(buyGem('support','coc'), '');
   assert.equal(hero.currencies.uncut_gem, 0);

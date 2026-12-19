@@ -1,3 +1,5 @@
+import { gearSkillLevel, SKILLS } from '../data/skills';
+import { weaponError } from '../data/weapons';
 import { deliriousPct, deliriumMitigation, sweepHitsPlayer, updateNightmare } from './leagues/delirium';
 import { simulation } from './clock';
 import { fits } from './placement';
@@ -7,7 +9,6 @@ import { TILE_SIZE } from '../data/constants';
 
 import { CURRENCIES } from '../data/currencies';
 
-import { SKILLS } from '../data/skills';
 
 import { getSupportDefs } from '../data/supports';
 
@@ -42,7 +43,7 @@ import { panTabMap } from '../render/minimap';
 
 import { actionSpeed, legacyScorch, taken } from './ailments';
 import { prepareDamage, resolveAilments } from './damagePipeline';
-import { AILMENT_BASE, computeSkillCastParams, computeSkillDamageBreakdown, getElemBaseDmg, getPlayerStats, scaleDmgMap } from '../state/stats';
+import { avoidsSlow, AILMENT_BASE, computeSkillCastParams, computeSkillDamageBreakdown, getElemBaseDmg, getPlayerStats, scaleDmgMap } from '../state/stats';
 
 import { runtime, state } from '../state/store';
 
@@ -63,10 +64,10 @@ export function update(dt) {
     }
   }
   const p = runtime.player, st = getPlayerStats();
+  if (p.rfActive && weaponError(SKILLS.righteous_fire,state.equipped)) p.rfActive = false;
   p.maxHp = st.maxHp; p.maxEs = st.maxEs; p.maxMp = st.maxMp; p.effectiveMaxMp = st.effectiveMaxMp;
   p.hp = Math.min(p.hp,p.maxHp*(st.asc.sanguimancy ? 1.5 : 1));
-  const mpRegenMult = (st.asc.harmonyWithin ? 1.25 : 1) + (st.arcaneSurgeManaRegen || 0) / 100;
-  p.mp = st.asc.pyromanticPact ? 0 : Math.min(st.effectiveMaxMp, p.mp + (10 + p.maxMp*0.045 + (st.mpRegen||0) + (p.siphonBuffT>0?18:0)) * mpRegenMult * dt);
+  p.mp = st.asc.pyromanticPact ? 0 : Math.min(st.effectiveMaxMp, p.mp + (10 + p.maxMp*0.045 + (st.mpRegen||0) + (p.siphonBuffT>0?18:0)) * st.mpRegenMult * dt);
   const hpRegenRate = p.maxHp * (0.015 + (st.lifeRegenPct || 0) / 100) + (st.hpRegen || 0);
   if (st.keystones.has('zealots_oath')) {
     if (p.maxEs > 0) p.es = Math.min(p.maxEs, p.es + (hpRegenRate + 8)*dt);
@@ -184,7 +185,8 @@ export function update(dt) {
   }
   if ((runtime._ashProcCd || 0) > 0) runtime._ashProcCd = Math.max(0, runtime._ashProcCd - dt);
   if ((p._invulnMsgCd || 0) > 0) p._invulnMsgCd = Math.max(0, p._invulnMsgCd - dt);
-  if ((p.freezeT || 0) > 0) p.freezeT = (st.shrineImpenetrable || st.seqFreezeImmune) ? 0 : Math.max(0, p.freezeT - dt);
+  const ailmentDt = dt/Math.max(0.1,1-(st.gear.ailmentReduction || 0)/100);
+  if ((p.freezeT || 0) > 0) p.freezeT = (st.shrineImpenetrable || st.seqFreezeImmune) ? 0 : Math.max(0, p.freezeT - ailmentDt);
   if ((st.shrineReplenishPct || 0) > 0) {
     const repFrac = (st.shrineReplenishPct / 100) * dt;
     p.hp = Math.min(Math.max(p.hp,p.maxHp), p.hp + st.lifeRecovery * p.maxHp * repFrac);
@@ -287,7 +289,7 @@ export function update(dt) {
     }
   }
   if (p.rfActive && runtime.mode === 'map') {
-    const selfBurn = p.maxHp * 0.042 * (1 - Math.min(st.maxRes || 75, st.res) / 100) * dt;
+    const selfBurn = p.maxHp * 0.042 * (1 - Math.min(st.maxRes || 75, st.elementRes.fire) / 100) * dt;
     p.hp -= selfBurn;
     if (p.hp <= 2) {
       p.hp = Math.max(1, p.hp); p.rfActive = false;
@@ -295,13 +297,13 @@ export function update(dt) {
     }
   }
   if (st.purityImmune) p.bleedT = 0;
-  else if (p.bleedT > 0) { p.bleedT -= dt; damagePlayer(p.maxHp * 0.03 * dt * (p.bleedScale ?? 1), true, { dmgType:'phys', source:'Corrupting Blood (Bleed)', bypassMitigation:true }); }
+  else if (p.bleedT > 0) { p.bleedT -= ailmentDt; damagePlayer(p.maxHp * 0.03 * dt * (p.bleedScale ?? 1), true, { dmgType:'phys', source:'Corrupting Blood (Bleed)', bypassMitigation:true }); }
   p.exileVulnerability = Math.max(0,(p.exileVulnerability || 0)-dt);
   if (p.exilePoison > 0) {
     p.exilePoison -= dt;
     if (!st.purityImmune) damagePlayer(p.maxHp*0.025*dt*(p.poisonScale ?? 1),true,{ dmgType:'chaos', source:'Poison Shot' });
   }
-  p.hinderT = Math.max(0, (p.hinderT || 0) - dt);
+  p.hinderT = Math.max(0, (p.hinderT || 0) - ailmentDt);
 
   // Headhunter buff timers
   for (let i=p.hhBuffs.length-1; i>=0; i--) {
@@ -462,7 +464,7 @@ export function update(dt) {
     p.rfTick = (p.rfTick || 0) - dt;
     if (p.rfTick <= 0) {
       p.rfTick = 0.25;
-      const rfLvl = (state.unlockedSkills.righteous_fire || 1) + st.skillLvl;
+      const rfLvl = (state.unlockedSkills.righteous_fire || 1) + gearSkillLevel(SKILLS.righteous_fire,st);
       const rfMaxSock = Math.max(1, Math.min(5, (state.skillSockets && state.skillSockets.righteous_fire) || 1));
       const rfRawSupps = (state.skillSupports?.righteous_fire || []).slice(0, rfMaxSock).filter(Boolean);
       const rfParams = computeSkillCastParams('righteous_fire', st, rfRawSupps, rfLvl);
@@ -483,12 +485,13 @@ export function update(dt) {
   }
 
   // Winter Orb Channel Decay & Auto-Firing
+  if (runtime.winterOrbStages && weaponError(SKILLS.winter_orb,state.equipped)) runtime.winterOrbStages = 0;
   if ((runtime.winterOrbChannelTimer || 0) > 0) {
     runtime.winterOrbChannelTimer = Math.max(0, runtime.winterOrbChannelTimer - dt);
   }
   if ((runtime.winterOrbStages || 0) > 0 && (runtime.winterOrbTimer || 0) > 0) {
     const woSupps = runtime.winterOrbSupps || [];
-    const woLvl = runtime.winterOrbLvl || ((state.unlockedSkills?.winter_orb || 1) + (st.skillLvl || 0));
+    const woLvl = runtime.winterOrbLvl || ((state.unlockedSkills?.winter_orb || 1) + gearSkillLevel(SKILLS.winter_orb,st));
     const woParams = computeSkillCastParams('winter_orb', st, woSupps, woLvl);
     const woDurMult = woParams ? woParams.durMult : (1 + (st.skillDurationPct || 0) / 100);
     const woSpdMult = woParams ? woParams.effSpdMult : (st.spdMult || 1);
@@ -896,7 +899,7 @@ export function update(dt) {
       }
       damagePlayer(ep.dmg, false, { dmgType: ep.dmgType || 'phys', source: ep.source || 'Enemy Projectile', extraMobCrit: ep.extraMobCrit || 0 });
       if (ep.poison) { p.exilePoison = 3; p.poisonScale = ep.poisonScale ?? 1; }
-      if (ep.hinder) p.hinderT = 2.5;
+      if (ep.hinder && !avoidsSlow(st)) p.hinderT = 2.5;
       if (runtime.enemyProjs.length === 0) break;
       runtime.enemyProjs.splice(i, 1);
     }
@@ -1238,7 +1241,7 @@ export function update(dt) {
         if (Math.hypot(p.x-ef.x, p.y-ef.y) <= ef.r) {
           damagePlayer(ef.dmg, false, { dmgType: ef.dmgType || 'phys', source: ef.source || 'Enemy Slam', extraMobCrit:ef.extraMobCrit });
           if (runtime.mode!=='map') break;
-          if (ef.chillPlayer && !st.purityImmune && !st.shrineImpenetrable) p.hinderT = Math.max(p.hinderT || 0, 2.5);
+          if (ef.chillPlayer && !avoidsSlow(st) && !st.purityImmune && !st.shrineImpenetrable) p.hinderT = Math.max(p.hinderT || 0, 2.5);
           if (ef.burnPlayer) spawnFloater(p.x, p.y - 42, '🔥 SCORCHED!', '#fb923c', false);
         }
       } else if (ef.type === 'lunge_line') {

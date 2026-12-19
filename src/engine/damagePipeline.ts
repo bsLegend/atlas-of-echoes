@@ -1,4 +1,4 @@
-import { SKILLS } from '../data/skills';
+import { gearSkillLevel, SKILLS } from '../data/skills';
 import { isSupportCompatible } from '../data/supports';
 import { runtime, state } from '../state/store';
 import type { Enemy } from '../types';
@@ -22,7 +22,7 @@ function snapshot(st) {
     seqMeleeAoeDmg, spellIncrease, dmgPct, physDmgPct, fireDmgPct, coldDmgPct, lightDmgPct,
     chaosDmgPct, season } = st;
   return {
-    stats:{ rawFlatDmg, physAsExtraFire, seqPhysExtra, seqNonChaosAsChaos, shrineExtraChaosPct,
+    stats:{ gear:st.gear, rawFlatDmg, physAsExtraFire, seqPhysExtra, seqNonChaosAsChaos, shrineExtraChaosPct,
       conv, keystones, effFrenzy, frenzyDamage, keystoneEffect, masteryFlags, moreSpellDmg,
       shrineMoreDmg, lifetapActive, infusionActive, rage, seqMoreElem, seqMorePhys,
       seqMeleeAoeDmg, spellIncrease, dmgPct, physDmgPct, fireDmgPct, coldDmgPct, lightDmgPct,
@@ -54,8 +54,7 @@ export function prepareDamage(st, dt:number) {
     if (!sk || !sk.dmg) continue;
     const sockets = Math.max(1, Math.min(5, state.skillSockets[id] || 1));
     const supports = (state.skillSupports[id] || []).slice(0,sockets).filter(g => g && isSupportCompatible(sk,g));
-    const spell = sk.kind === 'spell' || sk.isSpell || sk.tags?.includes('Spell');
-    const level = (state.unlockedSkills[id] || 1) + st.skillLvl + (spell ? st.seqSpellLvl || 0 : st.seqAttackLvl || 0);
+    const level = (state.unlockedSkills[id] || 1) + gearSkillLevel(sk,st);
     casts.push({ id, supports, level });
   }
   const context = snapshot(st);

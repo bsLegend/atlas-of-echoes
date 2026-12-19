@@ -1,3 +1,6 @@
+import { affixPool, CLASS_SMART_STATS, family } from '../data/affixes';
+import { identifyBase, uniqueWeapons, weapons, starters } from '../data/weapons';
+export { hasItemTag } from '../data/weapons';
 import { rollShrines } from '../data/mirage';
 import { SHRINES } from '../data/mapEvents';
 import { FRACTURED_DROP_CHANCE, VAAL_IMPLICIT_POOL } from '../data/currencies';
@@ -77,21 +80,13 @@ export function getItemIconHtml(it, sizeCls = 'w-11 h-11') {
 }
 
 export const LOOT_TIERS = {
-  1: { id:1, label:'Tier 1', tag:'',   color:'#94a3b8', rollFloor:0.00, luckyRolls:1, minRareMods:3 },
-  2: { id:2, label:'Tier 2', tag:'T2', color:'#38bdf8', rollFloor:0.28, luckyRolls:2, minRareMods:4 },
-  3: { id:3, label:'Tier 3', tag:'T3', color:'#a855f7', rollFloor:0.50, luckyRolls:2, minRareMods:4 },
-  4: { id:4, label:'Tier 4', tag:'T4', color:'#f59e0b', rollFloor:0.70, luckyRolls:3, minRareMods:5 },
-  5: { id:5, label:'Tier 5', tag:'T5', color:'#f43f5e', rollFloor:0.86, luckyRolls:4, minRareMods:5 }
+  1: { id:1, label:'Quality 1', tag:'',   color:'#94a3b8', rollFloor:0.00, luckyRolls:1, minRareMods:4 },
+  2: { id:2, label:'Quality 2', tag:'Q2', color:'#38bdf8', rollFloor:0.28, luckyRolls:2, minRareMods:4 },
+  3: { id:3, label:'Quality 3', tag:'Q3', color:'#a855f7', rollFloor:0.50, luckyRolls:2, minRareMods:4 },
+  4: { id:4, label:'Quality 4', tag:'Q4', color:'#f59e0b', rollFloor:0.70, luckyRolls:3, minRareMods:5 },
+  5: { id:5, label:'Quality 5', tag:'Q5', color:'#f43f5e', rollFloor:0.86, luckyRolls:4, minRareMods:5 }
 };
 
-export const CLASS_SMART_STATS = {
-  berserker:    ['hp','hpPct','armor','dmg','physDmgPct','fireDmgPct','lifeOnKill','hpRegen','aoe','res'],
-  ranger:       ['eva','speed','atkSpd','crit','critMulti','dotMulti','physDmgPct','lightDmgPct','coldDmgPct','chaosDmgPct','manaOnKill','res'],
-  elementalist: ['mp','es','fireDmgPct','coldDmgPct','lightDmgPct','critMulti','cdr','mpRegen','manaOnKill','aoe','resEff','res'],
-  assassin:     ['crit','critMulti','atkSpd','dotMulti','eva','speed','physDmgPct','chaosDmgPct','manaOnKill','lifeOnKill'],
-  druid:      ['hp','armor','res','hpRegen','aoe','dmg','fireDmgPct','physDmgPct','cdr','lifeOnKill'],
-  witch:  ['es','mp','dotMulti','mpRegen','manaOnKill','chaosDmgPct','physDmgPct','crit','aoe','res']
-};
 
 export function rollLootTier(rarity, ilvl = 1, rarityBonus = 1, tierBoost = 0) {
   if (rarity === 'normal' || rarity === 'unique') return 1;
@@ -115,48 +110,6 @@ export function rollLuckyRange(min, max, lootTier = 1) {
   return best;
 }
 
-export const ITEM_AFFIX_POOL = [
-  { stat:'dmg',         min:4,  max:11, scaleIlvl:true,  slots:['weapon','gloves','ring1','ring2','amulet'] },
-  { stat:'physDmgPct',  min:12, max:30, scaleIlvl:false, slots:['weapon','amulet','ring1','ring2','gloves'] },
-  { stat:'fireDmgPct',  min:12, max:30, scaleIlvl:false, slots:['weapon','amulet','ring1','ring2','gloves'] },
-  { stat:'coldDmgPct',  min:12, max:30, scaleIlvl:false, slots:['weapon','amulet','ring1','ring2','gloves'] },
-  { stat:'lightDmgPct', min:12, max:30, scaleIlvl:false, slots:['weapon','amulet','ring1','ring2','gloves'] },
-  { stat:'chaosDmgPct', min:12, max:30, scaleIlvl:false, slots:['weapon','amulet','ring1','ring2','gloves'] },
-  { stat:'hp',        min:16, max:42, scaleIlvl:true,  slots:['helm','chest','gloves','boots','belt','ring1','ring2','amulet'] },
-  { stat:'hpPct',     min:5,  max:14, scaleIlvl:false, slots:['chest','belt','amulet'] },
-  { stat:'es',        min:14, max:38, scaleIlvl:true,  slots:['offhand','helm','chest','boots','amulet'] },
-  { stat:'armor',     min:18, max:55, scaleIlvl:true,  slots:['helm','chest','gloves','boots','belt'] },
-  { stat:'eva',       min:18, max:55, scaleIlvl:true,  slots:['helm','chest','gloves','boots','belt'] },
-  { stat:'crit',      min:1,  max:5,  scaleIlvl:false, slots:['weapon','gloves','amulet','ring1','ring2'] },
-  { stat:'critMulti', min:12, max:34, scaleIlvl:false, slots:['weapon','gloves','amulet'] },
-  { stat:'atkSpd',    min:6,  max:18, scaleIlvl:false, slots:['weapon','gloves','ring1','ring2'] },
-  { stat:'speed',     min:8,  max:26, scaleIlvl:false, slots:['boots','belt'] },
-  { stat:'res',       min:7,  max:18, scaleIlvl:false, slots:['helm','chest','gloves','boots','belt','ring1','ring2','amulet','offhand'] },
-  { stat:'cdr',       min:5,  max:15, scaleIlvl:false, slots:['belt','boots','amulet','helm'] },
-  { stat:'leech',     min:1,  max:4,  scaleIlvl:false, slots:['weapon','gloves','ring1','ring2'] },
-  { stat:'aoe',       min:8,  max:22, scaleIlvl:false, slots:['weapon','gloves','amulet','helm'] },
-  { stat:'iir',        min:10, max:28, scaleIlvl:false, slots:['helm','ring1','ring2','amulet'] },
-  { stat:'iiq',        min:5,  max:15, scaleIlvl:false, slots:['ring1','ring2','amulet','belt'] },
-  { stat:'lifeOnKill', min:5,  max:16, scaleIlvl:true,  slots:['weapon','gloves','ring1','ring2','amulet','chest'] },
-  { stat:'manaOnKill', min:4,  max:12, scaleIlvl:true,  slots:['weapon','offhand','helm','ring1','ring2','amulet'] },
-  { stat:'hpRegen',    min:4,  max:12, scaleIlvl:true,  slots:['helm','chest','belt','boots','ring1','ring2'] },
-  { stat:'mpRegen',    min:3,  max:9,  scaleIlvl:true,  slots:['offhand','helm','ring1','ring2','amulet'] },
-  { stat:'dotMulti',        min:8,  max:24, scaleIlvl:false, slots:['weapon','offhand','gloves','amulet','ring1','ring2'] },
-  { stat:'resEff',          min:5,  max:12, scaleIlvl:false, slots:['helm','amulet','offhand'] },
-  { stat:'chargeDurPct',    min:12, max:30, scaleIlvl:false, slots:['belt','amulet','boots','ring1','ring2'] },
-  { stat:'powerOnCrit',     min:12, max:26, scaleIlvl:false, slots:['weapon','offhand','amulet','gloves'] },
-  { stat:'frenzyOnKill',    min:12, max:26, scaleIlvl:false, slots:['boots','gloves','ring1','ring2','weapon'] },
-  { stat:'frenzyOnShatter', min:20, max:42, scaleIlvl:false, slots:['weapon','gloves','ring1','ring2'] },
-  { stat:'endOnHit',        min:10, max:24, scaleIlvl:false, slots:['chest','belt','helm','amulet'] },
-  { stat:'convPhysToFire',  min:15, max:30, maxCap:50, scaleIlvl:false, slots:['gloves','weapon'] },
-  { stat:'convPhysToCold',  min:15, max:30, maxCap:50, scaleIlvl:false, slots:['gloves','weapon'] },
-  { stat:'convPhysToLight', min:15, max:30, maxCap:50, scaleIlvl:false, slots:['gloves','weapon'] },
-  { stat:'convLightToFire', min:15, max:30, maxCap:50, scaleIlvl:false, slots:['gloves','ring1','ring2','amulet'] },
-  { stat:'convLightToCold', min:15, max:30, maxCap:50, scaleIlvl:false, slots:['gloves','ring1','ring2','amulet'] },
-  { stat:'convColdToFire',  min:15, max:30, maxCap:50, scaleIlvl:false, slots:['gloves','ring1','ring2','amulet'] },
-  { stat:'convElemToChaos', min:12, max:24, maxCap:40, scaleIlvl:false, slots:['amulet','ring1','ring2'] }
-];
-
 export function computeBaseStatSpec(slot, rarity, ilvl) {
   const sc = 1 + Math.max(0, ilvl - 1) * 0.14;
   const mult = rarity === 'rare' ? 1.40 : rarity === 'magic' ? 1.12 : 0.80;
@@ -165,42 +118,57 @@ export function computeBaseStatSpec(slot, rarity, ilvl) {
   return { stat:'hp', min:Math.max(8, Math.round(14*sc*mult)), max:Math.max(16, Math.round(32*sc*mult)) };
 }
 
-export function getAffixPool(slot: string, excludeStats: string[] = []) {
-  const lookupSlot = slot === 'ring' ? 'ring1' : slot;
-  let pool = ITEM_AFFIX_POOL.filter(a => !excludeStats.includes(a.stat) && a.slots.includes(lookupSlot));
-  if (!pool.length) pool = ITEM_AFFIX_POOL.filter(a => !excludeStats.includes(a.stat));
-  if (!pool.length) pool = ITEM_AFFIX_POOL;
-  return pool;
+function weighted<T>(pool:T[], weight:(entry:T)=>number): T {
+  const weights = pool.map(weight);
+  let roll = Math.random() * weights.reduce((sum,w)=>sum+w,0);
+  return pool.find((_,i)=>(roll -= weights[i]) < 0) || pool[pool.length-1];
 }
 
-export function rollAffixForSlot(slot, ilvl, excludeStats = [], lootTier = 1, classId = null) {
-  const pool = getAffixPool(slot, excludeStats);
-  const clsPref = CLASS_SMART_STATS[classId || (typeof state !== 'undefined' && state ? state.classId : null)] || [];
-  let tpl = pool[Math.floor(Math.random() * pool.length)];
-  if ((lootTier || 1) >= 2 && clsPref.length && pool.length > 1) {
-    const weights = pool.map(a => clsPref.includes(a.stat) ? 2.3 : 1.0);
-    const totalW = weights.reduce((s, w) => s + w, 0);
-    let r = Math.random() * totalW;
-    for (let i = 0; i < pool.length; i++) {
-      r -= weights[i];
-      if (r <= 0) { tpl = pool[i]; break; }
+export function fillAffixes(it, count:number, quality=1, rarityBonus=1, classId='') {
+  const cap = it.rarity === 'rare' ? 3 : it.rarity === 'magic' ? 1 : 0;
+  const preferred = CLASS_SMART_STATS[classId] || [];
+  const bias = Math.min(0.35,Math.max(0,rarityBonus-1)*0.08);
+  const pool = affixPool(it).filter(a=>a.tiers[0].minILvl <= it.itemLevel);
+  while (it.mods.length < Math.min(count,2*cap)) {
+    const choices = pool.filter(a=>it.mods.filter(m=>m.kind === a.kind).length < cap &&
+      !it.mods.some(m=>m.affixId === a.affixId));
+    if (!choices.length) break;
+    const a = weighted(choices,a=>(a.tiers.length < 5 ? 0.06 : 1) *
+      (quality >= 2 && preferred.includes(a.stat) ? 1.5 : 1));
+    const {tier,min,max} = weighted(a.tiers.filter(t=>t.minILvl <= it.itemLevel),
+      t=>t.weight*(1+bias*(5-t.tier)/4));
+    const val = rollLuckyRange(min,max,quality);
+    it.mods.push({id:a.stat,affixId:a.affixId,stat:a.stat,statKey:a.stat,kind:a.kind,tier,min,max,val,value:val});
+  }
+}
+
+// Re-link the flat crafting list and the two groups after a JSON/worker round trip.
+function syncAffixes(it) {
+  it.prefixes = [];
+  it.suffixes = [];
+  const cap = it.rarity === 'magic' ? 1 : 3;
+  const pool = it.slot && it.mods?.some(m=>!m.kind) ? affixPool(it) : [];
+  for (const m of [...it.implicits,...(it.mods || [])]) {
+    m.stat ||= m.statKey;
+    m.val ??= m.value;
+    m.value = m.val;
+    m.statKey = m.stat;
+    m.id ||= m.stat;
+    m.affixId ||= family(m.stat);
+    if (m.sequence && typeof m.tier === 'string') { m.sequenceTier = m.tier; m.tier = 1; }
+    m.tier ??= 3;
+    m.min ??= m.val;
+    m.max ??= m.val;
+    if (it.implicits.includes(m)) { m.kind = 'implicit'; continue; }
+    const def = pool.find(a=>a.stat === m.stat);
+    if (!m.kind && def && !m.desecrated) {
+      const t = def.tiers.find(t=>t.tier === 3);
+      if (t) { m.min = Math.min(m.val,t.min); m.max = Math.max(m.val,t.max); }
     }
+    m.kind ||= def?.kind || (['res','crit','critMulti','atkSpd','cdr','leech','hpRegen','mpRegen'].includes(m.stat) ? 'suffix' : 'prefix');
+    if (it[m.kind+'es'].length >= cap) m.kind = m.kind === 'prefix' ? 'suffix' : 'prefix';
+    it[m.kind+'es'].push(m);
   }
-  const { min, max } = getAffixRange(tpl, ilvl);
-  const val = rollLuckyRange(min, max, lootTier);
-  return { stat: tpl.stat, min, max, val };
-}
-
-export function getAffixRange(tpl: typeof ITEM_AFFIX_POOL[number], ilvl: number) {
-  const sc = 1 + Math.max(0, ilvl - 1) * 0.14;
-  const mult = tpl.scaleIlvl ? sc : (1 + Math.min(0.65, Math.max(0, ilvl - 1) * 0.025));
-  let min = Math.max(1, Math.round(tpl.min * mult));
-  let max = Math.max(min + 1, Math.round(tpl.max * mult));
-  if (tpl.maxCap) {
-    max = Math.min(tpl.maxCap, max);
-    min = Math.min(max - 1, min);
-  }
-  return { stat: tpl.stat, min, max };
 }
 
 export function getVaalPool(slot: string) {
@@ -217,11 +185,13 @@ export function rollVaalImplicit(slot) {
     if (r <= 0) { tpl = pool[i]; break; }
   }
   const val = tpl.min + Math.floor(Math.random() * (tpl.max - tpl.min + 1));
-  return { stat: tpl.stat, val, min: tpl.min, max: tpl.max, source: 'corruption' };
+  return { id:tpl.stat, affixId:tpl.stat, kind:'implicit' as const, tier:1, statKey:tpl.stat, value:val, stat: tpl.stat, val, min: tpl.min, max: tpl.max, source: 'corruption' };
 }
 
 export function rebuildItemStats(it) {
   if (!it) return;
+  it.implicits ||= [];
+  syncAffixes(it);
   if (it.rarity === 'unique') return;
   const st: Record<string, any> = {};
   if (it.baseStat && it.baseStat.stat) st[it.baseStat.stat] = (st[it.baseStat.stat] || 0) + it.baseStat.val;
@@ -230,6 +200,15 @@ export function rebuildItemStats(it) {
   }
   if (it.desecratedMod && it.desecratedMod.stat && !it.mods?.some(m => m && m.desecrated)) {
     st[it.desecratedMod.stat] = (st[it.desecratedMod.stat] || 0) + it.desecratedMod.val;
+  }
+  if (st.hybridLife) {
+    st.hp = (st.hp || 0)+st.hybridLife;
+    st.armor = (st.armor || 0)+2*st.hybridLife;
+  }
+  if (st.hybridPhys) st.accuracy = (st.accuracy || 0)+3*st.hybridPhys;
+  if (st.localPhys || st.hybridPhys) {
+    st.physAttack = Math.round(((st.dmg || 0)+(st.physAttack || 0)) *
+      (1+((st.localPhys || 0)+(st.hybridPhys || 0))/100)) - (st.dmg || 0);
   }
   it.stats = st;
 }
@@ -240,6 +219,14 @@ export function isItemFractured(it) {
 
 export function normalizeItem(it) {
   if (!it) return it;
+  it.itemLevel = it.ilvl = Math.max(1,it.itemLevel || it.ilvl || 1);
+  if (it.slot === 'weapon' && it.rarity === 'unique' && !it.weaponType) {
+    const u = UNIQUES.find(u=>u.name === it.name);
+    if (u) it.weaponType = uniqueWeapons[u.id] || 'sword_1h';
+  }
+  identifyBase(it);
+  if (!it.mods && it.prefixes) it.mods = [...it.prefixes,...(it.suffixes || [])];
+  if (Array.isArray(it.mods)) it.mods = it.mods.filter(m=>m && (m.stat || m.statKey));
   if (!Array.isArray(it.implicits)) it.implicits = [];
   if (typeof it.corrupted !== 'boolean') it.corrupted = false;
   if (typeof it.bricked !== 'boolean') it.bricked = false;
@@ -267,7 +254,12 @@ export function normalizeItem(it) {
         it.rollRanges[k] = [Math.max(1, Math.round(v * 0.80)), Math.max(v + 1, Math.round(v * 1.22))];
       }
     });
+    syncAffixes(it);
     return it;
+  }
+  if (it.baseStat) {
+    it.baseStat.min ??= it.baseStat.val;
+    it.baseStat.max ??= it.baseStat.val;
   }
   if (!it.baseStat) {
     const spec = computeBaseStatSpec(it.slot || 'helm', it.rarity || 'normal', it.ilvl || 1);
@@ -291,7 +283,8 @@ export function normalizeItem(it) {
     rebuildItemStats(it);
   }
   it.mods.forEach(m => {
-    if (!m || typeof m.val !== 'number') return;
+    m.val ??= m.value;
+    if (typeof m.val !== 'number') return;
     if (typeof m.min !== 'number' || typeof m.max !== 'number' || !Number.isFinite(m.min) || !Number.isFinite(m.max)) {
       if (m.desecrated) {
         const tpl = DESECRATED_MOD_POOL.find(t => t.stat === m.stat);
@@ -306,6 +299,8 @@ export function normalizeItem(it) {
     }
   });
   if (it.rarity !== 'unique' && !it.lootTier) it.lootTier = 1;
+  if (!it.stats) rebuildItemStats(it);
+  else syncAffixes(it);
   return it;
 }
 
@@ -352,25 +347,42 @@ export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string,
       item.rollRanges = { eva: [350, 500], speed: [110, 135], auraEffAt4Auras: [15, 30] };
       rollLoneWalkerAura(item);
     }
+    if (u.slot === 'weapon') item.weaponType = uniqueWeapons[u.id] || 'sword_1h';
     return normalizeItem(item);
   }
   const s = slot || EQUIP_SLOTS[Math.floor(Math.random()*EQUIP_SLOTS.length)];
   const lootTier = rarity === 'normal' ? 1 : (opts.lootTier || rollLootTier(rarity, ilvl, opts.rarityBonus || 1, tierBoost));
   const tierSpec = LOOT_TIERS[lootTier] || LOOT_TIERS[1];
-  const spec = computeBaseStatSpec(s, rarity, ilvl);
-  const baseVal = rollLuckyRange(spec.min, spec.max, lootTier);
-  const baseStat = { stat: spec.stat, min: spec.min, max: spec.max, val: baseVal };
-  const modTarget = rarity === 'normal' ? 0
-    : rarity === 'magic' ? (lootTier >= 3 ? 2 : (1 + Math.floor(Math.random() * 2)))
-    : Math.min(6, Math.max(tierSpec.minRareMods, 3 + Math.floor(Math.random() * 4)));
-  const mods = [];
   const clsId = opts.classId ?? state?.classId;
-  for (let m = 0; m < modTarget; m++) {
-    mods.push(rollAffixForSlot(s, ilvl, [baseStat.stat, ...mods.map(x => x.stat)], lootTier, clsId));
+  const pick = arr=>arr[Math.floor(Math.random()*arr.length)];
+  const item: Record<string,any> = { uid:nextItemUid('i'), slot:s, rarity, ilvl, itemLevel:ilvl, lootTier,
+    mods:[], implicits:[], corrupted:false, bricked:false, mirrored:false, locked:false, foreseeing:null };
+  if (s === 'weapon') item.weaponType = opts.weaponType ||
+    (starters[clsId] && Math.random()<0.25 ? starters[clsId] : pick(Object.keys(weapons)));
+  if (s === 'offhand') item.offhandType = opts.offhandType || pick(['shield','focus','quiver']);
+  if (s === 'helm' || s === 'gloves' || item.offhandType === 'shield') item.defenceBase = opts.defenceBase || pick(['str','dex','int']);
+  identifyBase(item);
+  const spec = computeBaseStatSpec(s, rarity, ilvl);
+  if (item.handedness === '2h' && item.weaponType !== 'bow') {
+    spec.min = Math.round(spec.min*1.6); spec.max = Math.round(spec.max*1.6);
   }
+  if (item.offhandType === 'quiver') Object.assign(spec,{stat:'projectileSpeed',min:5,max:12});
+  item.baseStat = {...spec,val:rollLuckyRange(spec.min,spec.max,lootTier)};
+  const identity = weapons[item.weaponType] || {
+    shield:['Shield',[],'block',8,14], focus:['Focus',[],'spellDamage',8,16], quiver:['Quiver',[],'bowDamage',8,16]
+  }[item.offhandType];
+  if (identity) {
+    const [,,stat,min,max] = identity;
+    item.implicits.push({stat,min,max,val:rollLuckyRange(min,max,lootTier),tier:1,source:'base'});
+  }
+  const mods = item.mods;
+  const count = rarity === 'normal' ? 0 : rarity === 'magic' ? 1+Math.floor(Math.random()*2)
+    : Math.max(tierSpec.minRareMods,4+Math.floor(Math.random()*3));
+  fillAffixes(item,count,lootTier,opts.rarityBonus,clsId);
   const pre = ['Fierce','Vampiric','Storm','Molten','Glacial','Blighted','Astral','Dread'];
   const base = { weapon:'Blade', offhand:'Aegis', helm:'Crown', chest:'Plate', gloves:'Gauntlets', boots:'Greaves', belt:'Sash', ring:'Band', ring1:'Band', ring2:'Signet', amulet:'Talisman' };
-  const name = rarity==='normal' ? `Iron ${base[s]}` : `${pre[Math.floor(Math.random()*pre.length)]} ${base[s]}`;
+  const baseName = identity?.[0] || base[s];
+  item.name = (rarity === 'normal' ? 'Iron' : pick(pre))+' '+baseName;
   let isFractured = false;
   if (rarity === 'rare' && opts.allowFractured && mods.length >= 3 && Math.random() < Math.min(0.85, FRACTURED_DROP_CHANCE + (opts.fracturedBonus || 0))) {
     const fIdx = Math.floor(Math.random() * mods.length);
@@ -381,7 +393,7 @@ export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string,
       mods[fIdx2].fractured = true;
     }
   }
-  const item = { uid:nextItemUid('i'), name, slot:s, rarity, ilvl, lootTier, baseStat, mods, implicits:[], corrupted:false, bricked:false, mirrored:false, fractured:isFractured, locked:false, foreseeing:null, stats:{} };
+  item.fractured = isFractured;
   rebuildItemStats(item);
   return item;
 }

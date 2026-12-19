@@ -70,7 +70,7 @@ export function rollDrop({ rarityBonus, level, classId, dropMult, opts, alMods, 
     const uniqMult = 1 + (pb.uniqueChance || 0);
     const r = Math.random() / Math.min(2.6, rarityBonus * uniqMult);
     const uniqCut = 0.014 * (alMods?.uniqueMult || 1);
-    const rareCut = Math.min(0.60, Math.max(uniqCut + 0.08, 0.24 * (alMods?.rareMult || 1)));
+    const rareCut = Math.min(0.60, Math.max(uniqCut + 0.08, (level < 35 ? 0.11 : 0.24) * (alMods?.rareMult || 1)));
     const uniqueLimit = uniqCut * (1 + (shadows?.unique || 0) / 100);
     const rareLimit = uniqueLimit + (rareCut - uniqCut) * (1 + (shadows?.rare || 0) / 100);
     let rarity = r < uniqueLimit ? 'unique' : r < rareLimit ? 'rare' : r < 0.62 ? 'magic' : 'normal';
@@ -78,7 +78,8 @@ export function rollDrop({ rarityBonus, level, classId, dropMult, opts, alMods, 
       rarity = rarity === 'normal' ? 'magic' : rarity === 'magic' ? 'rare' : 'unique';
     }
     const allowFrac = rarity === 'rare' && (opts.rarity === 'rare' || opts.rarity === 'boss' || !!opts.source);
-    const baseItem = makeItem(null, rarity, level, (opts.tierBoost || 0) + (alMods?.tierBoost || 0) + ((pb.t0WeightMult || 0) * 0.45), { classId, inMirage: opts.inMirage, source: opts.source, rarityBonus, allowFractured: allowFrac, fracturedBonus: alMods?.fracturedBonus || 0 });
+    const bonus = opts.rarity === 'magic' ? 1 : ['rare','boss','unique'].includes(opts.rarity) ? 2 : 0;
+    const baseItem = makeItem(null, rarity, level+bonus, (opts.tierBoost || 0) + (alMods?.tierBoost || 0) + ((pb.t0WeightMult || 0) * 0.45), { classId, inMirage: opts.inMirage, source: opts.source, rarityBonus, allowFractured: allowFrac, fracturedBonus: alMods?.fracturedBonus || 0 });
     return { kind:'item', item:baseItem };
   }
 }

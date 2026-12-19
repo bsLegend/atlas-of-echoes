@@ -21,7 +21,52 @@ export interface ItemMod {
   [key: string]: any;
 }
 
+
+export type AffixKind = 'implicit' | 'prefix' | 'suffix';
+
+export type WeaponType =
+  | 'sword_1h' | 'axe_1h' | 'mace_1h'
+  | 'sword_2h' | 'axe_2h' | 'mace_2h'
+  | 'bow' | 'dagger' | 'claw'
+  | 'wand_1h' | 'staff_2h' | 'sceptre_1h';
+
+export type OffhandType = 'shield' | 'quiver' | 'focus';
+
+export type ItemTag =
+  | 'one_hand_weapon' | 'two_hand_weapon'
+  | 'melee' | 'ranged' | 'caster'
+  | 'sword' | 'axe' | 'mace' | 'bow' | 'dagger' | 'claw'
+  | 'wand' | 'staff' | 'sceptre'
+  | 'shield' | 'focus' | 'offhand';
+
+export interface AffixTierDef {
+  tier: number;        // 1 = highest (T1), up to 5 (T5)
+  minILvl: number;
+  min: number;
+  max: number;
+  weight: number;
+}
+
+export interface RolledAffix extends ItemMod {
+  affixId: string;
+  kind: AffixKind;
+  statKey: string;
+  tier: number;        // 1..5
+  value: number;
+  min: number;
+  max: number;
+}
+
 export interface Item {
+  itemLevel: number;
+  weaponType?: WeaponType;
+  offhandType?: OffhandType;
+  handedness?: '1h' | '2h' | 'offhand';
+  tags: ItemTag[];
+  hiddenTags?: ItemTag[];
+  defenceBase?: 'str' | 'dex' | 'int';
+  prefixes: RolledAffix[];
+  suffixes: RolledAffix[];
   uid: string;
   name: string;
   slot: string;
@@ -34,7 +79,7 @@ export interface Item {
   stats: StatsMap;
   baseStat?: Record<string, any>;
   mods?: ItemMod[];
-  implicits?: ItemMod[];
+  implicits: RolledAffix[];
   fx?: string;
   affix?: string;
   corrupted?: boolean;
@@ -189,6 +234,7 @@ export interface ActivationMediumInstance {
 }
 
 export interface SkillDef {
+  requiredWeaponTypes?: WeaponType[];
   isAttack?: boolean;
   ailmentStats?: StatsMap;
   id: string;

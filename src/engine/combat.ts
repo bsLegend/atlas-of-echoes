@@ -1,3 +1,4 @@
+import { weaponError } from '../data/weapons';
 import { attackInterval, cocLinks, nextCocSpell } from './castOnCrit';
 import { onMirageKill } from './leagues/mirage';
 import { wishAmount } from '../data/mirage';
@@ -10,7 +11,7 @@ import { ENEMY_ARCHETYPES, RARITY_SKILL_CD_MULT } from '../data/enemyArchetypes'
 
 import { RARE_MODS } from '../data/rareMods';
 
-import { SKILLS } from '../data/skills';
+import { gearSkillLevel, SKILLS } from '../data/skills';
 
 import { getSupportDefs } from '../data/supports';
 
@@ -44,7 +45,7 @@ import { makeItem, normalizeItem, rollVaalImplicit } from '../state/items';
 import { calcPoeXpMultiplier, getDeathXpLossPct, getEffectiveXpMonsterLevel, getMonsterBaseXp, getXpForNextLevel, saveGame } from '../state/save';
 
 import { applyHitAilments, elementalCount, legacyScorch, spread, taken } from './ailments';
-import { AILMENT_BASE, computeSkillCastParams, getElemBaseDmg, getPlayerStats, scaleDmgMap } from '../state/stats';
+import { avoidsSlow, AILMENT_BASE, computeSkillCastParams, getElemBaseDmg, getPlayerStats, scaleDmgMap } from '../state/stats';
 import { castDamage } from './damagePipeline';
 
 import { runtime, state } from '../state/store';
@@ -185,17 +186,26 @@ function spawnProjectilePattern(opts: {
   }
 }
 
+let lastWeaponWarning = -Infinity;
 export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null, dmgScale=1, opts: Record<string, any> = {}) {
   combatRevision++;
   const sk = SKILLS[skillId];
   if (!sk) return;
+  const error = weaponError(sk,state.equipped);
+  if (error && !opts.grantedByUnique) {
+    if (!isTriggered && !opts.fromMedium && performance.now()-lastWeaponWarning > 1200) {
+      lastWeaponWarning = performance.now();
+      audio.playTransient('velvet',0.05);
+      showLootBanner(error,'text-rose-300');
+    }
+    return false;
+  }
   const st = getPlayerStats();
   const p = runtime.player;
   const maxSock = getSkillSockets(skillId);
   const useSupps = !isTriggered || !!opts.keepSupps;
   const rawSupps = useSupps ? (state.skillSupports[skillId] || []).slice(0, maxSock).filter(Boolean) : [];
-  const isSpellSkill = !!(sk.kind === 'spell' || sk.isSpell || sk.tags?.includes('Spell'));
-  const skLvl = (state.unlockedSkills[skillId] || 1) + st.skillLvl + (isSpellSkill ? (st.seqSpellLvl || 0) : (st.seqAttackLvl || 0));
+  const skLvl = (state.unlockedSkills[skillId] || 1) + gearSkillLevel(sk,st);
   const castParams = computeSkillCastParams(skillId, st, rawSupps, skLvl);
   const supps = useSupps ? castParams.supps : [];
   const suppDefs = getSupportDefs(supps);
@@ -365,7 +375,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
 
   const aoeMult = castParams.aoeMult * aoeBoostMult;
   const durMult = castParams.durMult;
-  const projSpdMult = (st.shrineProjSpeedMult || 1) * (1 + (st.seqProjSpd || 0) / 100);
+  const projSpdMult = (st.shrineProjSpeedMult || 1) * (1 + ((st.seqProjSpd || 0)+(st.gear.projectileSpeed || 0)) / 100);
   const pMods = getSuppProjMods(supps, st);
   const hitOpts: Record<string, any> = { isRuthless, originX: ox, originY: oy };
 
@@ -850,12 +860,13 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
 
 export function triggerCastOnCrit(sourceSkillId, targetEnemy, cdrMult = getPlayerStats().cdrMult) {
   const links = cocLinks(sourceSkillId, state.cocTriggers[sourceSkillId]);
+  if (links.some(id=>weaponError(SKILLS[id],state.equipped))) return;
   const { cocNext, cocCds } = runtime.player;
   const id = nextCocSpell({ cocNext, cocCds }, sourceSkillId, links, simulation.tick, cdrMult);
   if (id) castCritSpell(SKILLS[id], targetEnemy);
 }
 
-function castCritSpell(sp, targetEnemy) {
+function castCritSpell(sp, targetEnemy, grantedByUnique=false) {
   // Visual CoC Ring & Sound
   runtime.effects.push({ type:'coc_ring', x:targetEnemy.x, y:targetEnemy.y, r:48, life:0.22, maxLife:0.22, color:'#f43f5e' });
   spawnFloater(targetEnemy.x, targetEnemy.y - 44, `⚡ CoC: ${sp.name}`, '#fb7185', false);
@@ -866,7 +877,7 @@ function castCritSpell(sp, targetEnemy) {
   const origin = (sp.type === 'nova' || sp.type === 'aoe' || sp.type === 'slam')
     ? { x: targetEnemy.x, y: targetEnemy.y }
     : { x: runtime.player.x, y: runtime.player.y };
-  castSkill(sp.id, targetEnemy.x, targetEnemy.y, true, origin);
+  castSkill(sp.id, targetEnemy.x, targetEnemy.y, true, origin, 1, {grantedByUnique});
 }
 
 export function gainCharge(type, count = 1) {
@@ -1006,7 +1017,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   }
 
   const fullHpBonus = (st.masteryFlags?.has('crit_full_hp') && !e.isDummy && e.maxHp > 0 && e.hp >= e.maxHp * 0.80) ? 12 : 0;
-  let rawCrit = st.crit + (e.ailments?.brittleEffect || 0)*100*(1+st.effPower*0.5) + (isSpellHit ? st.spellCritBaseBonus : 0) + (srcSk?.baseCritBonus || 0) + fullHpBonus + suppFlatCrit + (asc.bullseye ? e.weakness || 0 : 0);
+  let rawCrit = st.crit + (e.ailments?.brittleEffect || 0)*100*(1+st.effPower*0.5) + (isSpellHit ? st.spellCritBaseBonus : st.attackCrit) + (srcSk?.baseCritBonus || 0) + fullHpBonus + suppFlatCrit + (asc.bullseye ? e.weakness || 0 : 0);
   if (ambush) rawCrit += 100;
   if (isSpellHit && (st.spellCritPct || 0) > 0) rawCrit *= (1 + st.spellCritPct / 100);
   if (!e.isDummy && Array.isArray(runtime.consecratedZones) && runtime.consecratedZones.some(cz => Math.hypot(e.x - cz.x, e.y - cz.y) <= cz.r)) {
@@ -1014,7 +1025,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   }
   const critChance = st.shrineDiamond ? 100 : (st.keystones.has('rt') ? 0 : Math.max(0, Math.min(ambush ? 100 : 98,rawCrit)));
   const elusiveCritBonus = (st.elusiveEffect || 0) > 0 ? suppElusiveCritMulti : 0;
-  const critMulti = (st.critMulti + suppCritMulti + elusiveCritBonus + (ambush ? 50 : 0)) / 100
+  const critMulti = (st.critMulti + (isSpellHit ? 0 : st.gear.bowMulti || 0) + suppCritMulti + elusiveCritBonus + (ambush ? 50 : 0)) / 100
     + ((e.ailments?.shockEffect > 0 && st.masteryFlags?.has('light_shock_crit')) ? 0.25 : 0)
     + (((e.isBoss || e.rarity === 'rare') && st.masteryFlags?.has('crit_vs_boss')) ? 0.45 : 0);
   const foresight = asc.fatefulVision && e.foresight>0;
@@ -1233,14 +1244,14 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   // Unique Item On-Hit / On-Crit Triggers
   if (!isTriggered && isCrit && st.uniques.has('cospri') && simulation.time >= (p.cospriCd || 0)) {
     p.cospriCd = simulation.time + 0.15 / st.cdrMult;
-    castCritSpell(SKILLS.ice_nova, e);
+    castCritSpell(SKILLS.ice_nova, e, true);
   }
   if (!isTriggered && isCrit && st.uniques.has('the_saviour')) {
     const sa = Math.atan2(e.y - runtime.player.y, e.x - runtime.player.x);
     runtime.projectiles.push({ x:runtime.player.x, y:runtime.player.y, vx:Math.cos(sa)*620, vy:Math.sin(sa)*620, dmg:rawDmg*0.55, dmgMap:secondary('phys',0.55), elem:'phys', supps:[], isTriggered:true, color:'#fde047', life:0.75, hitSet:new Set() });
   }
   if (!isTriggered && st.uniques.has('mjolner') && Math.random()<0.35) {
-    castSkill('arc', e.x, e.y, true, { x: runtime.player.x, y: runtime.player.y });
+    castSkill('arc', e.x, e.y, true, { x: runtime.player.x, y: runtime.player.y }, 1, {grantedByUnique:true});
   }
   if (!isTriggered && st.uniques.has('ngamahu') && Math.random()<0.28) {
     for (let k=0; k<3; k++) {
@@ -1349,7 +1360,13 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   e._lastOverkill = (!isTriggered && !culled && !!sourceSkillId && e.hp <= 0) ? Math.max(0, dmg - remHp) : 0;
 
   // Life Leech (Instant with Vaal Pact or Atziri's Acuity)
-  const leechPct = st.leech + suppLeechPct;
+  const physHit = dmgMap ? (dmgMap.phys || 0) : elem === 'phys' ? rawDmg : 0;
+  const manaGain = (dmg*(st.gear.manaLeech || 0)+physHit*(st.gear.physManaLeech || 0))/100;
+  if (manaGain > 0) p.mp = Math.min(st.effectiveMaxMp,p.mp+manaGain);
+  if (!isSpellHit && st.gear.lifeOnHit) p.hp = Math.min(Math.max(p.hp,p.maxHp),p.hp+st.gear.lifeOnHit);
+  if (!isSpellHit && st.gear.stunChance && Math.random()*100 < st.gear.stunChance)
+    e.stunT = Math.max(e.stunT || 0,e.isBoss ? 0.1 : 0.35);
+  const leechPct = st.leech + suppLeechPct + (st.gear.physLeech || 0)*physHit/Math.max(1,rawDmg);
   if (leechPct > 0) {
     handleLeech((asc.sapOfNightmares ? dmg : rawDmg)*leechPct/100,st.keystones.has('vaal_pact') || (isCrit && st.uniques.has('acuity')));
   }
@@ -1602,8 +1619,8 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>) {
       });
     }
   }
-  if (Math.random() < 0.20) runtime.player.flasks.hp = Math.min(5, runtime.player.flasks.hp + 1);
-  if (Math.random() < 0.20) runtime.player.flasks.mp = Math.min(5, runtime.player.flasks.mp + 1);
+  if (Math.random() < 0.20*(1+(st.gear.flaskGain || 0)/100)) runtime.player.flasks.hp = Math.min(5, runtime.player.flasks.hp + 1);
+  if (Math.random() < 0.20*(1+(st.gear.flaskGain || 0)/100)) runtime.player.flasks.mp = Math.min(5, runtime.player.flasks.mp + 1);
 
   // League Kill Hooks (Breach / Abyss / Ritual)
   onDeliriumEnemyKilled(e);
@@ -1705,12 +1722,12 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>) {
   const bossUniqBonus = e.isBoss ? (1 + (pb.bossUniqueBoost || 0)) : 1;
   for (let i=0; i<rolls; i++) {
     dropLootAt(e.x, e.y, (e.isBoss ? 2.0 : e.isLeagueBoss ? 1.8 : e.rarity==='rare' ? 1.35 : 1) * iirMult * bossUniqBonus, {
-      source:dropSource, rarity:e.rarity, tierBoost, petIds:activePets,
+      source:dropSource, rarity:e.isBoss || e.isLeagueBoss ? 'boss' : e.rarity, tierBoost, petIds:activePets,
       dropMult:run ? overrealmDropMult(run) : dropMult, afterlightMods
     }, { lb, pb });
   }
   if (runtime.mode === 'map' && !runtime.inAbyssDepths && !runtime.bossRealm && e.rarity === 'rare' && (runtime.mapStats?.rareCorruptUniqChance || 0) > 0 && Math.random() < runtime.mapStats.rareCorruptUniqChance) {
-    const baseCorruptUniq = makeItem(null, 'unique', runtime.monsterLevel, tierBoost, { source: dropSource, inMirage: !!runtime.mirage });
+    const baseCorruptUniq = makeItem(null, 'unique', runtime.monsterLevel+2, tierBoost, { source: dropSource, inMirage: !!runtime.mirage });
     baseCorruptUniq.corrupted = true;
     if (Math.random() < 0.45) {
       const imp = rollVaalImplicit(baseCorruptUniq.slot);
@@ -1792,7 +1809,7 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
     if (!isDot && st.asc.turtleCharm && Math.random() < st.blockChance/100) {
       spawnFloater(p.x,p.y-26,'Turtle Block','#6ee7b7',false);
       dmg *= 0.15;
-    } else if (!isDot && !st.asc.turtleCharm && st.uniques.has('svallin') && Math.random() < 0.25) {
+    } else if (!isDot && !st.asc.turtleCharm && st.blockChance > 0 && Math.random() < st.blockChance/100) {
       spawnFloater(p.x, p.y - 26, '🛡️ BLOCKED', '#fde047', false);
       return;
     }
@@ -2076,7 +2093,7 @@ function attackAsExile(e, p, dist:number, angle:number, damage:number, crit:numb
     damagePlayer(damage,false,{ dmgType:element, source:e.name+' ('+skill+')', extraMobCrit:crit });
     if (id === 'dena' || id === 'xandro' || has('vampiric')) heal();
     if (id === 'ash' || has('corrupting')) { p.bleedT = 3; p.bleedScale = 1-(e.ailments?.sapEffect||0); }
-    if (has('hinder')) p.hinderT = 2;
+    if (has('hinder') && !avoidsSlow(getPlayerStats())) p.hinderT = 2;
   };
   const volley = (count:number, element:string, skill:string, spread=0.16, speed=330, radius=6) => {
     const volleyId = ++runtime._volleySeq;
@@ -2219,7 +2236,7 @@ export function executeEnemyAttack(
       damagePlayer(hitDmg * 0.55, false, { dmgType: mDmgType, source: `${e.name} (Echo Strike)` });
       if (runtime.mode !== 'map') return;
     }
-    if (hasHinder) p.hinderT = 2.5;
+    if (hasHinder && !avoidsSlow(getPlayerStats())) p.hinderT = 2.5;
     if (!(e.bloodCurse>0) && e.mods?.some((m: any) => m.id === 'vampiric')) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.06);
     if (e.deliriumBoss==='omniphobia' || e.mods?.some((m: any) => m.id === 'corrupting')) { p.bleedT = 3.5; p.bleedScale = 1-(e.ailments?.sapEffect||0); }
     e.atkCd = (0.72 / turboMult) * echoCdMult * rarCdMult;

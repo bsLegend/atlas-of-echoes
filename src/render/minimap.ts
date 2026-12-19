@@ -5,7 +5,7 @@ import { CURRENCIES } from '../data/currencies';
 import { drawLeagueBadge, type LeagueArt } from './leagueArt';
 import { ATLAS_LEAGUE_META } from '../data/atlasTree';
 
-import { SHRINES, STRONGBOX_RARITY_META } from '../data/mapEvents';
+import { drawEventBadge } from './eventArt';
 
 import { passesLootFilter } from '../engine/loot';
 
@@ -191,15 +191,13 @@ export function renderMinimap() {
       if (sh.claimed) return;
       const sx = toMx(sh.x), sy = toMy(sh.y);
       if (!inBounds(sx, sy)) return;
-      miniCtx.fillStyle = SHRINES[sh.shrineId]?.color || '#38bdf8';
-      miniCtx.beginPath(); miniCtx.moveTo(sx, sy - 3.8); miniCtx.lineTo(sx + 3.8, sy); miniCtx.lineTo(sx, sy + 3.8); miniCtx.lineTo(sx - 3.8, sy); miniCtx.closePath(); miniCtx.fill();
+      drawEventBadge(miniCtx,sh.shrineId,sx,sy,17);
     });
     (runtime.strongboxes || []).forEach(box => {
       if (box.state === 'opened') return;
       const bx = toMx(box.x), by = toMy(box.y);
       if (!inBounds(bx, by)) return;
-      miniCtx.fillStyle = box.state === 'ambush' ? '#ef4444' : (STRONGBOX_RARITY_META[box.rarity]?.color || '#facc15');
-      miniCtx.fillRect(bx - 2.5, by - 2, 5, 4);
+      drawEventBadge(miniCtx,box.boxType,bx,by,17,box);
     });
   }
   if (runtime.inAbyssDepths && runtime.depthsState) {
@@ -330,14 +328,11 @@ export function renderTabOverlay() {
     ctx.font = 'bold 12px Inter'; ctx.textAlign = 'center';
     (runtime.shrines || []).forEach(sh => {
       if (sh.claimed) return;
-      const sDef = SHRINES[sh.shrineId];
-      ctx.fillStyle = sDef?.color || '#38bdf8';
-      ctx.fillText(sDef?.icon || '⛩️', ox + (sh.x / TILE_SIZE) * sc, oy + (sh.y / TILE_SIZE) * sc + 4);
+      drawEventBadge(ctx,sh.shrineId,ox + sh.x/TILE_SIZE*sc,oy + sh.y/TILE_SIZE*sc,28);
     });
     (runtime.strongboxes || []).forEach(box => {
       if (box.state === 'opened') return;
-      ctx.fillStyle = box.state === 'ambush' ? '#ef4444' : (STRONGBOX_RARITY_META[box.rarity]?.color || '#facc15');
-      ctx.fillText('📦', ox + (box.x / TILE_SIZE) * sc, oy + (box.y / TILE_SIZE) * sc + 4);
+      drawEventBadge(ctx,box.boxType,ox + box.x/TILE_SIZE*sc,oy + box.y/TILE_SIZE*sc,28,box);
     });
   }
   if (runtime.inAbyssDepths && runtime.depthsState) {

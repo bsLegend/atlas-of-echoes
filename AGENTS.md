@@ -24,6 +24,7 @@ Tailwind CSS and Three.js load via CDN in `index.html`; GitHub Pages deploys `di
 - Edit only files directly required for the task—never clean up or refactor unrelated files.
 - Keep pure game data (uniques, skills, supports, map mods, passive/atlas nodes) in `src/data/`.
 - Treat all support gems uniformly in the combat/support pipeline.
+- Follow [world model design principles](agents/decisions/003-world-models.md) for league encounters, shrines, strongboxes and similar map props.
 - Use static base sizes for panels. Follow [UI design conventions](agents/decisions/002-astral-ui.md) and reuse the shared styles in `src/styles/astral.css`.
 - Document any added or renamed fields in `src/types.ts` in the PR or `agents/notes/<feature>.md`.
 - Do not add a shared `changelog.md`, `messages.md`, `inbox.md`, or `todo.md`.

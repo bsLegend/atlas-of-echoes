@@ -1,3 +1,4 @@
+import { drawEventProp, drawEventBadge, eventColor } from './eventArt';
 import { fissureSegments } from './abyssFissure';
 import { escortTilt } from './leagueSpirits';
 import { drawLeagueBadge, drawLeagueProp, leagueSizes, type LeagueArt } from './leagueArt';
@@ -327,18 +328,18 @@ export function render() {
       (runtime.shrines || []).forEach(sh => {
         if (sh.claimed || Math.hypot(sh.x - runtime.player.x, sh.y - runtime.player.y) > 950) return;
         const sDef = SHRINES[sh.shrineId];
-        const s = worldToScreen(sh.x, sh.y, 64);
-        drawWorldLabel(s.x, s.y, `${sDef?.icon || '⛩️'} ${sDef?.name || 'Shrine'} [E]`, sDef?.color || '#38bdf8');
+        const s = worldToScreen(sh.x, sh.y, 119);
+        drawWorldLabel(s.x, s.y, `${sDef?.name || 'Shrine'} [E]`, eventColor(sh.shrineId), sh.shrineId);
       });
       (runtime.strongboxes || []).forEach(box => {
         if (box.state === 'opened' || Math.hypot(box.x - runtime.player.x, box.y - runtime.player.y) > 950) return;
         const tDef = STRONGBOX_TYPES[box.boxType];
         const rMeta = STRONGBOX_RARITY_META[box.rarity];
-        const s = worldToScreen(box.x, box.y, 46);
+        const s = worldToScreen(box.x, box.y, 98);
         if (box.state === 'ambush') {
           drawWorldLabel(s.x, s.y, `🔒 Guards Remaining: ${box.guardsRemaining ?? 0}`, '#ef4444');
         } else {
-          drawWorldLabel(s.x, s.y, `${tDef?.icon || '📦'} ${tDef?.name || 'Strongbox'} [E]`, rMeta?.color || '#e2e8f0');
+          drawWorldLabel(s.x, s.y, `${tDef?.name || 'Strongbox'} [E]`, rMeta?.color || '#e2e8f0', box.boxType);
         }
       });
     }
@@ -910,9 +911,7 @@ export function render() {
       ctx.drawImage(sp, pr.x-sp.width/2, pr.y-sp.height/2);
     } else if (pr.type === 'shrine') {
       if (!pr.used) ctx.drawImage(SpriteBank.getGlow('#38bdf8', 0.45, 128), pr.x-64, pr.y-64);
-      const sp = SpriteBank.getProp(pr.used ? 'shrine_used' : 'shrine_active');
-      const bob = pr.used ? 0 : Math.sin(t*3.2)*3;
-      ctx.drawImage(sp, pr.x-sp.width/2, pr.y-sp.height/2 + bob);
+      drawEventProp(ctx,'shrine_accel',pr.x,pr.y,pr.used);
     } else if (pr.type === 'brazier') {
       const col = pr.color || '#f59e0b';
       const flicker = 0.88 + Math.sin(t*11 + pr.seed)*0.12;
@@ -936,12 +935,12 @@ export function render() {
     }
   });
 
-  // Reworked Shrines (Obelisk + Pulsing Beacon + r=240px Monster Buff Aura) & Strongboxes
+  // Map shrines and strongboxes
   if (runtime.mode === 'map') {
     (runtime.shrines || []).forEach(sh => {
       if (Math.hypot(sh.x - runtime.player.x, sh.y - runtime.player.y) > 950) return;
       const sDef = SHRINES[sh.shrineId];
-      const col = sDef?.color || '#38bdf8';
+      const col = eventColor(sh.shrineId);
       if (!sh.claimed) {
         ctx.save();
         ctx.strokeStyle = col + '77'; ctx.lineWidth = 2.2;
@@ -953,26 +952,26 @@ export function render() {
         ctx.restore();
         ctx.drawImage(SpriteBank.getGlow(col, 0.50, 128), sh.x - 64, sh.y - 64);
       }
-      const sp = SpriteBank.getProp(sh.claimed ? 'shrine_used' : 'shrine_active');
-      const bob = sh.claimed ? 0 : Math.sin(t * 3.2) * 3;
-      ctx.drawImage(sp, sh.x - sp.width / 2, sh.y - sp.height / 2 + bob);
-      if (!sh.claimed) drawWorldLabel(sh.x, sh.y - 46, `${sDef?.icon || '⛩️'} ${sDef?.name || 'Shrine'}`, col);
+      drawEventProp(ctx,sh.shrineId,sh.x,sh.y,sh.claimed);
+      if (!sh.claimed) drawWorldLabel(sh.x, sh.y - 90, `${sDef?.name || 'Shrine'}`, col, sh.shrineId);
     });
     (runtime.strongboxes || []).forEach(box => {
       if (Math.hypot(box.x - runtime.player.x, box.y - runtime.player.y) > 950) return;
       const tDef = STRONGBOX_TYPES[box.boxType];
       const rMeta = STRONGBOX_RARITY_META[box.rarity];
       const rCol = rMeta?.border || '#e2e8f0';
-      if (box.state !== 'opened') ctx.drawImage(SpriteBank.getGlow(tDef?.color || '#facc15', box.state === 'ambush' ? 0.55 : 0.38, 96), box.x - 48, box.y - 48);
-      const sp = SpriteBank.getProp(box.state === 'opened' ? 'chest_open' : 'chest_closed');
-      ctx.drawImage(sp, box.x - sp.width / 2, box.y - sp.height / 2);
-      ctx.save();
-      ctx.strokeStyle = box.state === 'ambush' ? '#ef4444' : rCol;
-      ctx.lineWidth = box.state === 'ambush' ? 2.6 : 2.0;
-      ctx.strokeRect(box.x - 18, box.y - 14, 36, 28);
-      ctx.restore();
-      if (box.state === 'ambush') drawWorldLabel(box.x, box.y - 36, `🔒 Guards Remaining: ${box.guardsRemaining ?? 0}`, '#ef4444');
-      else if (box.state === 'closed') drawWorldLabel(box.x, box.y - 34, `${tDef?.icon || '📦'} ${tDef?.name || 'Strongbox'}`, rCol);
+      if (box.state !== 'opened') {
+        const light = eventColor(box.boxType);
+        ctx.drawImage(SpriteBank.getGlow(light, .38, 96), box.x - 48, box.y - 48);
+        ctx.save();
+        ctx.strokeStyle = box.state === 'ambush' ? '#ef4444' : rCol;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.ellipse(box.x,box.y,37,28,0,0,2*Math.PI); ctx.stroke();
+        ctx.restore();
+      }
+      drawEventProp(ctx,box.boxType,box.x,box.y,box.state === 'opened');
+      if (box.state === 'ambush') drawWorldLabel(box.x, box.y - 64, `🔒 Guards Remaining: ${box.guardsRemaining ?? 0}`, '#ef4444');
+      else if (box.state === 'closed') drawWorldLabel(box.x, box.y - 64, `${tDef?.name || 'Strongbox'}`, rCol, box.boxType);
     });
   }
 
@@ -1513,13 +1512,16 @@ export function render() {
   updateDummyDpsPopup();
 }
 
-export function drawWorldLabel(x, y, text, color, league?: LeagueArt) {
+export function drawWorldLabel(x, y, text, color, badge?: string) {
   ctx.font = 'bold 11px Inter'; ctx.textAlign = 'center';
-  const w = ctx.measureText(text).width + 12 + (league ? 18 : 0);
+  const w = ctx.measureText(text).width + 12 + (badge ? 18 : 0);
   ctx.fillStyle = 'rgba(9,11,18,0.88)'; ctx.fillRect(x-w/2, y-12, w, 16);
   ctx.strokeStyle = 'rgba(198,158,92,0.5)'; ctx.lineWidth = 1; ctx.strokeRect(x-w/2, y-12, w, 16);
-  if (league) drawLeagueBadge(ctx, league, x-w/2+11, y-4, 16);
-  ctx.fillStyle = color; ctx.fillText(text, x + (league ? 9 : 0), y);
+  if (badge) {
+    if (badge.startsWith('box_') || badge.startsWith('shrine_')) drawEventBadge(ctx,badge,x-w/2+11,y-4,16);
+    else drawLeagueBadge(ctx,badge,x-w/2+11,y-4,16);
+  }
+  ctx.fillStyle = color; ctx.fillText(text, x + (badge ? 9 : 0), y);
 }
 
 function drawLootTag(l, height: number) {

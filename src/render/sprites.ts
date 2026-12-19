@@ -671,14 +671,6 @@ export const SpriteBank = (() => {
         paintShadedPoly(g, [[-22,-4],[-18,-18],[18,-18],[22,-4]], '#b45309', '#facc15', 1.6);
         paintShadedPoly(g, [[-4,-8],[4,-8],[4,4],[-4,4]], '#fde047', '#090b10', 1.2);
       }
-    } else if (type === 'shrine_active' || type === 'shrine_used') {
-      const active = type === 'shrine_active';
-      paintShadedPoly(g, [[-18,8],[18,8],[24,26],[-24,26]], '#334155', '#090b10', 1.6);
-      paintShadedPoly(g, [[-12,-2],[12,-2],[16,12],[-16,12]], '#475569', '#090b10', 1.5);
-      const crysG = g.createLinearGradient(0, -34, 0, 2);
-      crysG.addColorStop(0, active ? '#e0f2fe' : '#64748b');
-      crysG.addColorStop(1, active ? '#0284c7' : '#1e293b');
-      paintShadedPoly(g, [[0,-36],[12,-14],[0,4],[-12,-14]], crysG, active ? '#7dd3fc' : '#475569', 1.6);
     } else if (type === 'brazier') {
       const col = variant && variant.startsWith('#') ? variant : '#f59e0b';
       paintShadedPoly(g, [[-14,2],[14,2],[10,16],[-10,16]], '#27272a', '#090b10', 1.6);

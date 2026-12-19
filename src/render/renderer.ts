@@ -113,12 +113,17 @@ function drawAilments(e, x:number, y:number) {
   ctx.restore();
 }
 
-// Project the top edge in camera space so the gap stays consistent across the map.
+const labelHeights: Record<LeagueArt, number> = {
+  breach: .96, abyss: .74, ritual: .94, legion: .96, afterlight: 1.12,
+  overrealm: .98, expedition: .87, delirium: .88, outlaw: .84
+};
+
+// Approximate the projected silhouette including the depth of each model.
 function propLabel(id: LeagueArt, x: number, y: number) {
   const size = leagueSizes[id];
   const cam = Engine3D.cam;
-  const point = Engine3D._tmpVec.set(x, 3, y + size * 0.25).applyMatrix4(cam.matrixWorldInverse);
-  point.y += size + (id === 'afterlight' ? 10 : 0);
+  const point = Engine3D._tmpVec.set(x, 3, y).applyMatrix4(cam.matrixWorldInverse);
+  point.y += size * labelHeights[id];
   point.applyMatrix4(cam.projectionMatrix);
   return { x: (point.x + 1) * canvas.width / 2, y: (1 - point.y) * canvas.height / 2 - 6 };
 }

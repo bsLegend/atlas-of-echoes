@@ -1,4 +1,5 @@
-import { leagueImage, leagueSizes, type LeagueArt } from './leagueArt';
+import { buildLeagueModel } from './leagueModels';
+import { leagueSizes, type LeagueArt } from './leagueArt';
 import { sanctuaryFloor, buildStation } from './sanctuary';
 import { BIOMES, biomeTheme } from '../data/biomes';
 import { CLASSES } from '../data/classes';
@@ -100,8 +101,7 @@ export const Engine3D = {
   vfxMeshes: [],
   groundDiscMeshes: [],
   leagueObjMeshes: [],
-  leagueSprites: [],
-  leagueTextures: new Map(),
+  leagueModels: new Map(),
   beamVfxMeshes: [],
   wallVfxMeshes: [],
   particleMeshes: [],
@@ -1092,26 +1092,21 @@ export const Engine3D = {
       });
     }
 
-    // Pool camera-facing props separately from the solid meshes used by encounter effects.
-    this.leagueSprites.forEach(sprite => sprite.visible = false);
-    let spriteCursor = 0;
+    for (const pool of this.leagueModels.values()) {
+      for (let i = 0; i < pool.used; i++) pool.models[i].visible = false;
+      pool.used = 0;
+    }
     const placeProp = (id: LeagueArt, x: number, y: number, size = leagueSizes[id], lift = 0) => {
-      const image = leagueImage(id, 'prop');
-      if (!image.naturalWidth) return;
-      let texture = this.leagueTextures.get(id);
-      if (!texture) {
-        texture = new THREE.Texture(image);
-        texture.colorSpace = THREE.SRGBColorSpace;
-        texture.needsUpdate = true;
-        this.leagueTextures.set(id, texture);
+      let pool = this.leagueModels.get(id);
+      if (!pool) {
+        pool = { models: [], used: 0 };
+        this.leagueModels.set(id, pool);
       }
-      const sprite = this._ensurePoolMesh(this.leagueSprites, spriteCursor++, () =>
-        new THREE.Sprite(new THREE.SpriteMaterial({ depthWrite: false, alphaTest: 0.02 })));
-      sprite.material.map = texture;
-      sprite.center.set(0.5, 0);
-      sprite.scale.set(size, size, 1);
-      // Keep the entire billboard above the floor, with its painted base over the ring.
-      sprite.position.set(x, 3 + lift, y + size * 0.25);
+      const model = this._ensurePoolMesh(pool.models, pool.used++, () =>
+        pool.models.length ? pool.models[0].clone() : buildLeagueModel(id));
+      model.scale.setScalar(size / 100);
+      model.position.set(x, 2 + lift, y);
+      return model;
     };
     if (runtime.mode === 'map' && runtime.leagues) {
       // BREACH: Closed Hand monoliths + Open purple filled ground zone + interior Clasped Hands
@@ -1385,7 +1380,11 @@ export const Engine3D = {
           }
           placeDisc(cx, 2.1, cy, 34, '#78350f', 0.42);
           placeRing(cx, 2.6, cy, 38, col, 0.92);
-          placeProp('outlaw', cx, cy);
+          const truck = placeProp('outlaw', cx, cy);
+          const segment = cv.segIdx || 0;
+          const from = cv.pts?.[segment], to = cv.pts?.[segment + 1];
+          truck.rotation.y = cv.state !== 'dormant' && from && to
+            ? Math.atan2(to.x - from.x, to.y - from.y) : -.65;
         }
         (cv.chests || []).forEach(ch => {
           if (ch.opened) return;

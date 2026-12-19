@@ -17,19 +17,27 @@ const { generateEndgameMap } = await load('engine/mapGen');
 const { BIOMES } = await load('data/biomes');
 const { interactOverrealm, exitOverrealm } = await load('engine/leagues/overrealm');
 const { pullCurrency, stackNewCurrency } = await load('engine/loot');
+const { audio } = await load('render/audio');
 
-test('four Overrealm floors and the keeper return all remaining drops once', () => {
+test('four Overrealm floors and the keeper return remaining drops and replay their sounds once', t => {
   setState(createNewSave('ranger'));
   generateEndgameMap(BIOMES[0], 1, [], { mapSeed:42 });
   const { x, y } = runtime.player;
   runtime.leagues.overrealm = [{ kind:'entry', x, y, points:[], mapPackCount:0 }];
-  const original = { kind:'item', x:0, y:0, t:1 };
+  const original = { kind:'item', item:{ rarity:'unique', utier:0 }, x:0, y:0, t:1 };
   runtime.groundLoot = [original];
   assert.ok(interactOverrealm());
+  const sounds = [];
+  t.mock.method(audio, 'playDrop', (...args) => sounds.push(args));
+  t.mock.method(audio, 'playT1Drop', () => sounds.push(['T1']));
+  const gear = [
+    { rarity:'unique', utier:1 }, { rarity:'rare', lootTier:4 },
+    { rarity:'rare', lootTier:5 }, { rarity:'unique', utier:3 }
+  ];
   const items = [];
   for (let floor = 1; floor <= 4; floor++) {
     assert.equal(runtime.overrealm.floor, floor);
-    const item = { kind:'item', item:{ id:floor } };
+    const item = { kind:'item', item:{ id:floor, ...gear[floor - 1] } };
     items.push(item);
     runtime.groundLoot.push(item, { kind:'currency', curId:'gold', amt:floor, age:20, pullTime:0.4 });
     Object.assign(runtime.overrealm, { phase:'cleared', advanceChance:floor < 4 ? 100 : 0 });
@@ -39,12 +47,15 @@ test('four Overrealm floors and the keeper return all remaining drops once', () 
   }
   assert.equal(runtime.overrealm.phase, 'keeper');
   runtime.groundLoot.push({ kind:'currency', curId:'gold', amt:5 });
+  runtime.groundLoot.push({ kind:'currency', curId:'chaos', amt:1 });
+  assert.deepEqual(sounds, []);
   exitOverrealm();
   exitOverrealm();
+  assert.deepEqual(sounds, [[5, 1], ['T1'], [3, 3], [3]]);
   stackNewCurrency(runtime.groundLoot);
   assert.equal(runtime.groundLoot[0], original);
   assert.deepEqual(runtime.groundLoot.filter(d => d.kind === 'item'), [original, ...items]);
-  const gold = runtime.groundLoot.filter(d => d.kind === 'currency');
+  const gold = runtime.groundLoot.filter(d => d.curId === 'gold');
   assert.equal(gold.length, 1);
   assert.equal(gold[0].amt, 15);
   for (const drop of runtime.groundLoot.slice(1)) {

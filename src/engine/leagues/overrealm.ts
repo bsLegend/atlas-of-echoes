@@ -8,7 +8,7 @@ import { saveGame } from '../../state/save';
 import { runtime, state } from '../../state/store';
 import { recordLeagueRun } from '../../state/tracker';
 import { showLootBanner, updateHUD } from '../../ui/hud';
-import { dropLootAt } from '../loot';
+import { dropLootAt, playItemDropSound } from '../loot';
 import { isWalkable } from '../mapGen';
 import { startLeagueEncounter, type LeagueProc } from '../pactspirits';
 import { rebuildSpatial } from '../spatial';
@@ -46,7 +46,7 @@ function enterOverrealm(entry: { x:number, y:number }, proc: LeagueProc) {
   runtime.savedParentMap = {
     world: { biome, mapW, mapH, grid, explored, chunks, enemies, totalMapMobs, props,
       hazards, groundLoot, portalPos, leagues, ritual, shrines, strongboxes },
-    x: player.x, y: player.y, entry,
+    x: player.x, y: player.y, entry, originalLootCount: groundLoot.length,
     title: document.getElementById('zoneTitle').textContent,
     sub: document.getElementById('zoneSub').textContent
   };
@@ -248,6 +248,11 @@ export function exitOverrealm() {
   runtime.player.y = parent.y;
   runtime.overrealm = null;
   runtime.savedParentMap = null;
+  for (let i = parent.originalLootCount; i < runtime.groundLoot.length; i++) {
+    const loot = runtime.groundLoot[i];
+    if (loot.kind === 'currency') audio.playCurrencyDrop(loot.curId);
+    else if (loot.kind === 'item') playItemDropSound(loot.item);
+  }
   document.getElementById('zoneTitle').textContent = parent.title;
   document.getElementById('zoneSub').textContent = parent.sub;
   document.getElementById('leagueHudPill').classList.add('hidden');

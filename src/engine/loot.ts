@@ -130,6 +130,15 @@ export function pullCurrency(drop, player, dt: number, magnetOn: boolean): boole
   return false;
 }
 
+export function playItemDropSound(item: Record<string, any>) {
+  if (item.rarity === 'unique') {
+    const ut = UNIQUE_TIERS[item.utier ?? 3];
+    audio.playDrop(ut.id <= 1 ? 5 : 3, item.utier);
+  } else if (item.rarity === 'rare' && (item.lootTier || 1) >= 5) {
+    audio.playT1Drop();
+  }
+}
+
 export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {}) {
   const ang = Math.random()*Math.PI*2, dist = 16 + Math.random()*44;
   const tx = x + Math.cos(ang)*dist, ty = y + Math.sin(ang)*dist;
@@ -275,13 +284,11 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {}) 
     const rarity = r < uniqCut ? 'unique' : r < rareCut ? 'rare' : r < 0.62 ? 'magic' : 'normal';
     const allowFrac = rarity === 'rare' && (opts.rarity === 'rare' || opts.rarity === 'boss' || !!opts.source);
     const baseItem = makeItem(null, rarity, runtime.monsterLevel, (opts.tierBoost || 0) + (alMods?.tierBoost || 0) + ((pb.t0WeightMult || 0) * 0.45), { source: opts.source, rarityBonus, allowFractured: allowFrac, fracturedBonus: alMods?.fracturedBonus || 0 });
+    playItemDropSound(baseItem);
     if (rarity === 'unique') {
       const ut = UNIQUE_TIERS[baseItem.utier ?? 3];
-      audio.playDrop(ut.id <= 1 ? 5 : 3, baseItem.utier);
       if (baseItem.utier === 0) triggerDivineAlert(`👑 [T0 CHASE UNIQUE] ${baseItem.name}!`, 'text-yellow-300');
       else showLootBanner(`✨ [${ut.label}] ${baseItem.name}!`, baseItem.utier===1 ? 'text-orange-300' : 'text-amber-300');
-    } else if (rarity === 'rare' && (baseItem.lootTier || 1) >= 5) {
-      audio.playT1Drop();
     }
     for (let d = 0; d < dropMult; d++) {
       const item = d === 0 ? baseItem : cloneDroppedItem(baseItem);

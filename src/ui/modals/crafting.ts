@@ -899,7 +899,7 @@ export function renderCraftBench() {
     ? `<div class="mt-1.5 text-[10px] font-bold text-sky-300 uppercase tracking-wider">🪞 Mirrored${it.reflectedMult ? ` (${Number(it.reflectedMult).toFixed(2)}×)` : ''} — Cannot be modified by currency</div>`
     : '';
   box.innerHTML = `
-    <div class="flex items-center justify-between text-[10.5px] font-mono text-slate-300 uppercase">
+    <div class="flex items-center justify-between min-h-[26px] text-[10.5px] font-mono text-slate-300 uppercase">
       ${it.rarity === 'rare' ? '<button type="button" data-action="modifier-index" aria-haspopup="dialog" class="arpg-btn rounded px-2 py-1 text-xs text-amber-200">📖 Modifier Index</button>' : '<span>Rarity &amp; Affixes</span>'}
       <span>${it.rarity}${craftTierTag} • ${it.rarity==='unique'?'Unique':modCount+'/6 Mods'}</span>
     </div>
@@ -923,7 +923,7 @@ export function renderCraftBench() {
         <div style="width:${100 * it.energy / cap}%"></div>
       </div>
     </section>` : ''}
-    <div class="text-[11px] space-y-1 bg-black/40 p-2.5 rounded-lg border border-slate-800/80 max-h-56 overflow-y-auto">${modListHtml || '<div class="text-slate-500 italic">No modifiers</div>'}</div>
+    <div class="text-[11px] space-y-1 bg-black/40 p-2.5 rounded-lg border border-slate-800/80 h-56 overflow-y-auto">${modListHtml || '<div class="text-slate-500 italic">No modifiers</div>'}</div>
     <div class="grid grid-cols-3 gap-1.5 text-[10.5px]">
       <button data-action="craft-item" data-arg="transmute"  ${canTrans?'':'disabled'} title="${transTip}" class="arpg-btn rounded py-1.5 font-semibold text-blue-300">${transLabel} (${c.transmute||0})</button>
       <button data-action="craft-item" data-arg="alchemy"    ${canAlch?'':'disabled'}  title="${alchTip}" class="arpg-btn rounded py-1.5 font-semibold text-amber-300">${alchLabel} (${c.alchemy||0})</button>

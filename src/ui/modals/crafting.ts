@@ -7,7 +7,7 @@ import { DESECRATED_MOD_POOL } from '../../data/leagues';
 
 import { STAT_META } from '../../data/statsMeta';
 
-import { EQUIP_SLOTS, rollEternityCaps, rollMagebloodLegacies } from '../../data/uniques';
+import { EQUIP_SLOTS, rollEternityCaps, rollLegacyBonus, rollMagebloodLegacies } from '../../data/uniques';
 
 import { cloneDroppedItem } from '../../engine/loot';
 
@@ -193,7 +193,7 @@ export function applyOrbMutation(it, orb) {
     bannerCls = 'text-cyan-200';
   } else if (orb === 'divine') {
     for (const imp of it.implicits || []) imp.value = imp.val = imp.min + Math.floor(Math.random()*(imp.max-imp.min+1));
-    if (it.fx === 'mageblood') it.legacyDupPct = 25+Math.floor(Math.random()*26);
+    if (it.fx === 'mageblood') it.legacyDupPct = rollLegacyBonus();
     if (it.rarity === 'unique' && it.fx === 'eternity') rollEternityCaps(it);
     if (it.rarity === 'unique' && it.rollRanges) {
       Object.entries(it.rollRanges).forEach(([k, [mn, mx]]: [string, any]) => {

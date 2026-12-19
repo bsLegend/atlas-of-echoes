@@ -138,7 +138,8 @@ export function applyHitAilments(ctx: HitAilmentContext) {
   const duration = (type:string) => 1+(stat('ailmentDuration')+stat(type+'Duration'))/100;
   function can(type:AilmentType, guaranteed=false) {
     if (s.cannotInflict?.[type] || s['cannotInflict'+type[0].toUpperCase()+type.slice(1)]) return false;
-    const chance = stat(type+'Chance');
+    const chance = stat(type+'Chance') + (type === 'shock' && s.uniques?.has('call_brother')
+      && (a.isFrozen || a.chillEffect > 0) ? 25 : 0);
     return guaranteed || chance>=100 || (chance>0 && random()*100<chance);
   }
   function add(type:AilmentType,magnitude:number,remaining:number) {
@@ -175,8 +176,11 @@ export function applyHitAilments(ctx: HitAilmentContext) {
     const multi = 1+crit+(stat('dotMultiplier')+stat(element+'DotMulti'))/100;
     const faster = 1+(stat('fasterAilments')+stat('faster'+type[0].toUpperCase()+type.slice(1)))/100;
     const inc = stat('ailmentDamage')+stat('dotDamage')+stat(type+'Damage')+stat(element+'DmgPct')
-      + (type==='ignite' && s.uniques?.has('taming') ? 30*elementalCount(a) : 0);
+      + (type==='ignite' && s.uniques?.has('taming') ? 20*elementalCount(a) : 0);
     let scale = more*(1+stat('moreDot')/100);
+    if (s.uniques?.has('quill')) scale *= 0.70;
+    if (s.squireActive) scale *= 1.25;
+    if (type === 'ignite' && s.omniMore) scale *= 1 + s.omniMore/100;
     if (type==='ignite') {
       if (s.masteryFlags?.has('elem_more_12')) scale *= 1.12;
       scale *= 1+stat('seqMoreElem')/100;

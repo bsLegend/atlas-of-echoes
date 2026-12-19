@@ -13,13 +13,14 @@ globalThis.window = {addEventListener(){}};
 const { makeItem, hasItemTag } = await load('state/items');
 const { affixPool } = await load('data/affixes');
 const { weapons, starters, fitsOffhand, weaponError } = await load('data/weapons');
-const { SKILLS } = await load('data/skills');
+const { SKILLS, gearSkillLevel } = await load('data/skills');
 const { createNewSave, migrateSave } = await load('state/save');
 const { setState } = await load('state/store');
-const { getPlayerStats, computeSkillCastParams } = await load('state/stats');
+const { getPlayerStats, computeSkillCastParams, computeSkillDamageBreakdown } = await load('state/stats');
 const { renderItemCardHtml } = await load('ui/tooltip');
 const { applyOrbMutation, getHinekoraPreview, applyForeseenSnapshot } = await load('ui/modals/crafting');
 const { rollDrop, rollCurrency } = await load('engine/dropRoll');
+const {mitigateElements} = await load('engine/ascendancyEffects');
 const { castSkill } = await load('engine/combat');
 const weapon = weaponType=>makeItem('weapon','normal',1,0,{weaponType});
 const off = offhandType=>makeItem('offhand','normal',1,0,{offhandType});
@@ -124,6 +125,115 @@ test('currency weights and bonus rolls preserve the requested scarcity',async t=
   assert.equal(balanceBonusOrb('volatile_vaal'),'volatile_vaal');
 });
 
+const { UNIQUES, getMagebloodSummary } = await load('data/uniques');
+const { buildCodexPreviewItem } = await load('ui/modals/codexModal');
+const unique = (uniqueId, level=97) => makeItem(null,'unique',level,0,{uniqueId,inMirage:true});
+
+test('all 98 rebalanced uniques use the same signed stats and Divine ranges at every level',()=>{
+  const pool = UNIQUES.filter(u=>!['eternity','lone_walkers_boots'].includes(u.id));
+  assert.equal(pool.length,98);
+  assert.equal(new Set(pool.map(u=>u.fx)).size,98);
+  for (const u of pool) {
+    const expected = Object.fromEntries(Object.entries(u).filter(([k,v])=>k!=='utier' && typeof v==='number'));
+    const low = unique(u.id,1);
+    for (const item of [low,unique(u.id),buildCodexPreviewItem(u)]) {
+      assert.deepEqual(item.stats,expected,u.id);
+      assert.deepEqual(item.rollRanges,low.rollRanges,u.id);
+    }
+    const high = unique(u.id);
+    applyOrbMutation(high,'divine');
+    for (const [k,v] of Object.entries(expected)) {
+      if (v<0) assert.equal(high.stats[k],v,u.id);
+      else assert.ok(high.stats[k]>=high.rollRanges[k][0] && high.stats[k]<=high.rollRanges[k][1],u.id);
+    }
+  }
+  assert.deepEqual(unique('kalandra_touch').stats,{});
+  assert.equal(unique('eternity',97).stats.hp,Math.round(115*(1+96*0.14)));
+  assert.deepEqual(unique('lone_walkers_boots').rollRanges,{eva:[350,500],speed:[110,135],auraEffAt4Auras:[15,30]});
+});
+
+test('fixed equipment bases respect handedness, defence type and rarity',()=>{
+  for (const [slot,opts,stat,min,max] of [
+    ['weapon',{weaponType:'wand_1h'},'dmg',14,22],['weapon',{weaponType:'bow'},'dmg',22,34],
+    ['weapon',{weaponType:'axe_2h'},'dmg',22,34],['chest',{defenceBase:'dex'},'eva',220,360],
+    ['chest',{defenceBase:'int'},'es',80,140],['offhand',{offhandType:'focus'},'es',70,130],
+    ['offhand',{offhandType:'shield',defenceBase:'str'},'armor',160,280],
+    ['boots',{defenceBase:'str'},'armor',100,180],['helm',{defenceBase:'int'},'es',40,80]
+  ]) for (const rarity of ['normal','magic','rare']) {
+    const range = level => {
+      const b = makeItem(slot,rarity,level,0,opts).baseStat;
+      return [b.stat,b.min,b.max];
+    };
+    assert.deepEqual(range(1),range(100));
+    if (rarity==='rare') assert.deepEqual(range(97),[stat,min,max]);
+  }
+});
+
+function equippedStats(equipped) {
+  const hero = createNewSave('ranger');
+  hero.equipped = equipped;
+  setState(hero);
+  return getPlayerStats();
+}
+
+test('weapon restrictions and conversion apply to the converted base before hit scaling',()=>{
+  const damage = (st,id='split_arrow')=>computeSkillDamageBreakdown(id,st,[],1);
+  const cold = equippedStats({weapon:unique('cold_iron')});
+  assert.equal(gearSkillLevel(SKILLS.arc,cold),0);
+  assert.equal(gearSkillLevel(SKILLS.leap_slam,cold),3);
+  assert.equal(damage(cold,'arc').totalDmg,0);
+  assert.equal(damage(equippedStats({weapon:unique('starforge')}),'arc').totalDmg,0);
+  const doom = damage(equippedStats({weapon:unique('doomfletch')})).base;
+  for (const e of ['fire','cold','light']) assert.equal(doom[e],doom.phys*0.3);
+  const forge = equippedStats({weapon:unique('voidforge'),helm:{stats:{chaosFlat:15}}});
+  const base = damage(forge,'leap_slam').base;
+  assert.equal(base.phys+base.chaos,0);
+  assert.equal([base.fire,base.cold,base.light].filter(Boolean).length,1);
+  const sin = equippedStats({ring1:unique('original_sin')});
+  assert.equal(sin.poisonChance,0);
+  assert.ok(damage(sin,'arc').base.chaos>0);
+  const quill = equippedStats({weapon:unique('quill_rain')});
+  const plain = damage({...quill,uniques:new Set()});
+  assert.ok(Math.abs(damage(quill).totalDmg/plain.totalDmg-0.7)<1e-8);
+});
+
+test('Maven belts replace the original maximum charge effects',()=>{
+  const stats = belt=>equippedStats({boots:unique('ralakesh'),belt:unique(belt)});
+  const arn = stats('arn_anguish');
+  assert.equal(arn.seqDoubleDmg,arn.effEnd*3);
+  assert.equal(arn.elemDr,0);
+  const graven = stats('graven_secret');
+  assert.equal(graven.powerCrit,0);
+  assert.equal(graven.elemDr,graven.effPower*3+graven.effEnd*4);
+  const olesya = stats('olesya_delight');
+  assert.equal(olesya.frenzyDamage,0);
+  assert.equal(olesya.moreDot,olesya.effFrenzy*8);
+});
+
+test('unique defences respect elemental caps and attribute tradeoffs',()=>{
+  const lore = equippedStats({chest:unique('loreweave'),offhand:unique('aegis')});
+  assert.equal(lore.maxRes,78);
+  assert.equal(lore.maxChaosRes,75);
+  const brass = equippedStats({chest:unique('brass_dome'),amulet:unique('astramentis')});
+  assert.equal(brass.maxRes,78);
+  assert.equal(brass.maxHp,equippedStats({chest:unique('brass_dome')}).maxHp);
+  const omni = equippedStats({amulet:unique('omni'),boots:unique('kaoms_roots')});
+  assert.equal(omni.accuracy,0);
+  assert.equal(omni.eva,0);
+  assert.equal(omni.omni,omni.str+omni.int+omni.dex);
+  const svallin = equippedStats({offhand:unique('svallin'),helm:{stats:{block:80}}});
+  assert.equal(svallin.blockChance,65);
+});
+
+test('Mageblood caps legacy resistance and rolls duplicate effect on Divine',t=>{
+  const belt = unique('mageblood');
+  belt.legacies = ['ruby','sapphire','topaz','ruby'];
+  t.mock.method(Math,'random',()=>0.999);
+  applyOrbMutation(belt,'divine');
+  assert.equal(belt.legacyDupPct,25);
+  assert.equal(getMagebloodSummary(belt).stats.maxRes,4);
+});
+
 test('level bonuses and fixed unique ranges',t=>{
   t.mock.method(Math,'random',()=>0.999);
   for (const [rarity,bonus] of Object.entries({normal:0,magic:1,rare:2,boss:2})) {
@@ -196,8 +306,7 @@ test('legacy caster keeps the blade and receives only one usable fallback',()=>{
   assert.equal(save.inventory.filter(it=>it.weaponType==='wand_1h').length,1);
 });
 
-test('one elemental suffix only mitigates its own damage type',async()=>{
-  const {mitigateElements} = await load('engine/ascendancyEffects');
+test('one elemental suffix only mitigates its own damage type',()=>{
   const hero = createNewSave('ranger');
   hero.equipped = {helm:{stats:{fireRes:42}}};
   setState(hero);

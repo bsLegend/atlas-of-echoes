@@ -107,6 +107,7 @@ export function gearSkillLevel(sk:SkillDef, st) {
   const g = st.gear || {};
   const spell = sk.kind === 'spell';
   let level = (st.skillLvl || 0) + (spell ? (st.seqSpellLvl || 0)+(g.spellLevel || 0) : st.seqAttackLvl || 0);
+  if (sk.elem === 'phys') level += g.physicalLevel || 0;
   if (sk.tags.includes('Melee')) level += g.meleeLevel || 0;
   if (sk.tags.includes('Projectile')) level += g.projectileLevel || 0;
   if (sk.tags.includes('Minion')) level += g.minionLevel || 0;

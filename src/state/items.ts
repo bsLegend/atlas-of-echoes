@@ -110,9 +110,9 @@ export const LOOT_TIERS = {
 };
 
 
-export function rollLootTier(rarity, ilvl = 1, rarityBonus = 1, tierBoost = 0) {
+export function rollLootTier(rarity, _ilvl = 1, rarityBonus = 1, tierBoost = 0) {
   if (rarity === 'normal' || rarity === 'unique') return 1;
-  const boost = Math.min(2.6, 1 + Math.max(0, ilvl - 1) * 0.025 + Math.max(0, rarityBonus - 1) * 0.35 + Math.max(0, tierBoost) * 0.55);
+  const boost = Math.min(2.6, 1 + Math.max(0, rarityBonus - 1) * 0.35 + Math.max(0, tierBoost) * 0.55);
   const r = Math.random();
   if (r < Math.min(0.14, 0.018 * boost)) return 5;
   if (r < Math.min(0.32, 0.065 * boost)) return 4;
@@ -132,12 +132,33 @@ export function rollLuckyRange(min, max, lootTier = 1) {
   return best;
 }
 
-export function computeBaseStatSpec(slot, rarity, ilvl) {
-  const sc = 1 + Math.max(0, ilvl - 1) * 0.14;
-  const mult = rarity === 'rare' ? 1.40 : rarity === 'magic' ? 1.12 : 0.80;
-  if (slot === 'weapon') return { stat:'dmg', min:Math.max(3, Math.round(7*sc*mult)), max:Math.max(5, Math.round(14*sc*mult)) };
-  if (slot === 'offhand') return { stat:'es', min:Math.max(10, Math.round(14*sc*mult)), max:Math.max(18, Math.round(30*sc*mult)) };
-  return { stat:'hp', min:Math.max(8, Math.round(14*sc*mult)), max:Math.max(16, Math.round(32*sc*mult)) };
+export function computeBaseStatSpec(slot, rarity, _ilvl, item: Record<string,any> = {}) {
+  const scale = rarity === 'rare' ? 1 : rarity === 'magic' ? 0.9 : 0.8;
+  const range = (stat:string, lo:number, hi:number) =>
+    ({ stat, min:Math.round(lo*scale), max:Math.round(hi*scale) });
+  if (slot === 'weapon') return item.handedness === '2h' ? range('dmg',22,34) : range('dmg',14,22);
+  if (item.offhandType === 'quiver') return { stat:'projectileSpeed', min:5, max:12 };
+  const defence = item.offhandType === 'focus' || item.defenceBase === 'int' ? 'es'
+    : item.defenceBase === 'dex' ? 'eva' : 'armor';
+  if (slot === 'offhand') return defence === 'es' ? range('es',70,130) : range(defence,160,280);
+  if (slot === 'chest') return defence === 'es' ? range('es',80,140) : range(defence,220,360);
+  if (['helm','gloves','boots'].includes(slot)) return defence === 'es' ? range('es',40,80) : range(defence,100,180);
+  return range('hp',20,45);
+}
+
+export function uniqueStats(u, ilvl:number): Record<string,number> {
+  if (u.fx === 'eternity') return { hp:Math.round(u.hp * (1 + (ilvl - 1) * 0.14)) };
+  if (u.fx === 'lone_walkers_boots') return { eva:u.eva, speed:u.speed, auraEffAt4Auras:u.auraEffAt4Auras };
+  const stats: Record<string,number> = {};
+  for (const [key,value] of Object.entries(u)) {
+    if (typeof value === 'number' && !['id','name','slot','utier','fx','affix','rollRandomAura'].includes(key)) stats[key] = value;
+  }
+  return stats;
+}
+
+export function uniqueRange(fx:string, value:number): [number,number] {
+  const wide = fx === 'ventors';
+  return [Math.max(1, Math.round(value * (wide ? 0.2 : 0.8))), Math.max(value + 1, Math.round(value * (wide ? 1.8 : 1.22)))];
 }
 
 function weighted<T>(pool:T[], weight:(entry:T)=>number): T {
@@ -278,7 +299,7 @@ export function normalizeItem(it) {
     if (!it.rollRanges || typeof it.rollRanges !== 'object') it.rollRanges = {};
     Object.entries(it.stats || {}).forEach(([k, v]) => {
       if (typeof v === 'number' && v > 0 && !Array.isArray(it.rollRanges[k])) {
-        it.rollRanges[k] = [Math.max(1, Math.round(v * 0.80)), Math.max(v + 1, Math.round(v * 1.22))];
+        it.rollRanges[k] = uniqueRange(it.fx, v);
       }
     });
     syncAffixes(it);
@@ -289,7 +310,7 @@ export function normalizeItem(it) {
     it.baseStat.max ??= it.baseStat.val;
   }
   if (!it.baseStat) {
-    const spec = computeBaseStatSpec(it.slot || 'helm', it.rarity || 'normal', it.ilvl || 1);
+    const spec = computeBaseStatSpec(it.slot || 'helm', it.rarity || 'normal', it.ilvl || 1, it);
     const curVal = (it.stats && it.stats[spec.stat]) ? Math.min(spec.max, it.stats[spec.stat]) : spec.min;
     it.baseStat = { stat: spec.stat, min: spec.min, max: spec.max, val: curVal };
   }
@@ -332,7 +353,6 @@ export function normalizeItem(it) {
 }
 
 export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string, any> = {}) {
-  const sc = 1 + (ilvl - 1) * 0.14;
   if (rarity === 'unique') {
     const pool = UNIQUES.filter(u => (!opts.uniqueId || opts.uniqueId === u.id) && (u.fx !== 'djinn_sash' || opts.inMirage || opts.source === 'mirage')
       && (!slot || u.slot === slot || (isRingSlot(slot) && isRingSlot(u.slot))));
@@ -355,14 +375,7 @@ export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string,
     }
     const tierPool = pool.filter(u => u.utier === chosenTier);
     const u = (tierPool.length ? tierPool : pool)[Math.floor(Math.random() * (tierPool.length || pool.length))] || pool[0] || UNIQUES.find(u => u.fx !== 'djinn_sash');
-    const st: Record<string, any> = {};
-    if (u.dmg) st.dmg = Math.round(u.dmg * sc);
-    if (u.hp)  st.hp  = Math.round(u.hp  * sc);
-    if (u.mp)  st.mp  = Math.round(u.mp  * sc);
-    if (u.es)  st.es  = Math.round(u.es  * sc);
-    if (u.armor) st.armor = Math.round(u.armor * sc);
-    if (u.eva) st.eva = Math.round(u.eva * sc);
-    ['crit','critMulti','speed','atkSpd','leech','dmgPct','physDmgPct','fireDmgPct','coldDmgPct','lightDmgPct','chaosDmgPct','convPhysToFire','convPhysToCold','convPhysToLight','convLightToCold','convLightToFire','convColdToFire','convElemToChaos','hpPct','aoe','res','iiq','iir','cdr','skillLvl','manaCost','physDr','dotMulti','extraProj','projChain','projFork','explodePct','resEff','hpRegen','mpRegen','lifeOnKill','manaOnKill','esOnKill','maxEnd','maxFrenzy','maxPower','chargeDurPct','endOnHit','endOnKill','frenzyOnKill','frenzyOnHit','frenzyOnShatter','powerOnCrit','powerOnKill','auraEffAt4Auras','bowDamage','bowCrit','bowMulti','projectileDamage','projectileSpeed','pierce','block'].forEach(k => { if (u[k]) st[k] = u[k]; });
+    const st = uniqueStats(u, ilvl);
     const item: Record<string, any> = { uid:nextItemUid('u'), name:u.name, slot:u.slot, rarity:'unique', utier:u.utier, ilvl, stats:st, fx:u.fx, affix:u.affix, implicits:[], corrupted:false, bricked:false, mirrored:false, fractured:false, locked:false, foreseeing:null };
     if (u.fx === 'djinn_sash') {
       item.shrines = rollShrines();
@@ -389,14 +402,10 @@ export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string,
   if (s === 'weapon') item.weaponType = opts.weaponType ||
     (starters[clsId] && Math.random()<0.25 ? starters[clsId] : pick(Object.keys(weapons)));
   if (s === 'offhand') item.offhandType = opts.offhandType || pick(['shield','focus','quiver']);
-  if (s === 'helm' || s === 'gloves' || item.offhandType === 'shield') item.defenceBase = opts.defenceBase || pick(['str','dex','int']);
+  if (['helm','gloves','boots','chest'].includes(s) || item.offhandType === 'shield') item.defenceBase = opts.defenceBase || pick(['str','dex','int']);
   identifyBase(item);
   normalizeEnergy(item as Item);
-  const spec = computeBaseStatSpec(s, rarity, ilvl);
-  if (item.handedness === '2h' && item.weaponType !== 'bow') {
-    spec.min = Math.round(spec.min*1.6); spec.max = Math.round(spec.max*1.6);
-  }
-  if (item.offhandType === 'quiver') Object.assign(spec,{stat:'projectileSpeed',min:5,max:12});
+  const spec = computeBaseStatSpec(s, rarity, ilvl, item);
   item.baseStat = {...spec,val:rollLuckyRange(spec.min,spec.max,lootTier)};
   const identity = weapons[item.weaponType] || {
     shield:['Shield',[],'block',8,14], focus:['Focus',[],'spellDamage',8,16], quiver:['Quiver',[],'bowDamage',8,16]

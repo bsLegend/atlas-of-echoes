@@ -53,10 +53,10 @@ export function renderMagebloodLegacyHtml(it, isCodexPreview = false, showRollRa
       <div class="space-y-0.5 bg-amber-950/25 border border-amber-500/35 rounded p-1.5">
         <div class="flex justify-between text-[9.5px] font-bold text-amber-300 uppercase">
           <span>Mage's Legacies (4 Random Slots)</span>
-          <span>+25–50% / Dup</span>
+          <span>+15–25% / Dup</span>
         </div>
         <div class="text-[10px] text-slate-200">Rolls 4 of 14 Legacies (Amethyst, Basalt, Bismuth, Diamond, Gold, Granite, Jade, Quicksilver, Ruby, Sapphire, Silver, Stibnite, Sulphur, Topaz).</div>
-        <div class="text-[10px] text-amber-200 font-semibold pt-0.5">All Mage's Legacies gain +25–50% increased effect per duplicate.</div>
+        <div class="text-[10px] text-amber-200 font-semibold pt-0.5">All Mage's Legacies gain +15–25% increased effect per duplicate.</div>
       </div>`;
   }
   normalizeItem(it);
@@ -78,7 +78,7 @@ export function renderMagebloodLegacyHtml(it, isCodexPreview = false, showRollRa
         <span>${mb.dupCount} Dup → ×${mb.effectMult.toFixed(2)} Effect</span>
       </div>
       ${rows}
-      <div class="text-[10px] text-amber-200 font-semibold pt-0.5">All Mage's Legacies have ${mb.dupPct}%${showRollRanges ? ' <span class="text-[9.5px] font-mono text-slate-400">(25–50%)</span>' : ''} increased effect per duplicate</div>
+      <div class="text-[10px] text-amber-200 font-semibold pt-0.5">All Mage's Legacies have ${mb.dupPct}%${showRollRanges ? ' <span class="text-[9.5px] font-mono text-slate-400">(15–25%)</span>' : ''} increased effect per duplicate</div>
     </div>`;
 }
 
@@ -421,12 +421,12 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0) 
     if (g.cannotInflictElemAilments) cannotInflictElem = true;
   }
 
-  let rawCrit = st.crit + (isSpellSkill ? st.spellCritBaseBonus : st.attackCrit) + (sk.baseCritBonus || 0) + suppFlatCrit;
+  let rawCrit = st.crit + (isSpellSkill ? st.spellCritBaseBonus : st.attackCrit + (sk.tags.includes('Bow') ? st.gear.bowCrit || 0 : 0)) + (sk.baseCritBonus || 0) + suppFlatCrit;
   if (sk.type==='brand') rawCrit *= 1+st.brandCritPct/100;
   if (isSpellSkill && (st.spellCritPct || 0) > 0) rawCrit *= (1 + st.spellCritPct / 100);
   const critChance = st.keystones.has('rt') ? 0 : Math.max(0, Math.min(98, rawCrit));
   const elusiveBonus = ((st.elusiveEffect || 0) > 0 || supps.includes('nightblade')) ? suppElusiveCritMulti : 0;
-  const critMulti = st.keystones.has('eo') ? 100 : (st.critMulti + (sk.type==='brand' ? st.brandCritMulti : 0) + (isSpellSkill ? 0 : st.gear.bowMulti || 0) + suppCritMulti + elusiveBonus);
+  const critMulti = st.keystones.has('eo') ? 100 : st.uniques.has('maligaro') ? 300 : (st.critMulti + (sk.tags.includes('Melee') ? st.meleeCritMulti : 0) + (sk.type==='brand' ? st.brandCritMulti : 0) + (sk.tags.includes('Bow') ? st.gear.bowMulti || 0 : 0) + suppCritMulti + elusiveBonus);
   const expectedCritFactor = 1 + (critChance / 100) * ((critMulti / 100) - 1);
   const dmgMin = Math.round(baseDmg * 0.9);
   const dmgMax = Math.round(baseDmg * 1.1);
@@ -491,7 +491,7 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0) 
 
   const isProjSkill = sk.type === 'proj' || sk.type === 'tornado_shot' || sk.type === 'ball_lightning' || sk.type === 'freezing_pulse' || sk.type === 'frostbolt' || sk.type === 'winter_orb' || sk.type === 'dash_blink_arrow';
   const singleDps = avgHit * hitsPerSec;
-  const woOverlap = sk.type === 'winter_orb' ? (hasNova ? 1 : estimateWinterOrbOverlap(projCount, aoeRadius)) : 0;
+  const woOverlap = sk.type === 'winter_orb' ? (hasNova || st.uniques.has('sire_shards') ? 1 : estimateWinterOrbOverlap(projCount, aoeRadius)) : 0;
   const projHitFactor = hasBarrage ? projCount : sk.type === 'winter_orb' ? woOverlap : Math.min(projCount, 3);
   const shockwaveDps = hasShockwave ? Math.min(1 * st.cdrMult, hitsPerSec) * (baseDmg * 1.65 * expectedCritFactor) : 0;
   const prismaticDps = hasPrismatic ? Math.min(2 * st.cdrMult, hitsPerSec) * (st.dmg * 1.35 * (1 + (st.moreSpellDmg || 0) / 100) * expectedCritFactor) : 0;

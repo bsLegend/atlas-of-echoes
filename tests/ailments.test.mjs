@@ -242,7 +242,7 @@ test('passive bonuses and unique flags reach combat stats',()=>{
   }
   save.equipped.weapon = null; // Isolate passives from random bow ailments.
   save.equipped.amulet={fx:'interrogation'};
-  save.equipped.gloves={fx:'haemo'};
+  save.equipped.gloves={fx:'haemo',stats:{bleedChance:25}};
   save.equipped.boots={fx:'legacy_fury'};
   const s=getPlayerStats();
   assert.ok(s.perfectAgony && s.crimsonDance && s.secretsOfSuffering);
@@ -251,7 +251,7 @@ test('passive bonuses and unique flags reach combat stats',()=>{
   assert.equal(s.shockEffectMod,30);
   assert.equal(s.freezeDuration,30);
   assert.equal(s.nonDamagingAilmentEffect,25);
-  assert.equal(s.scorchEffectMod,40);
+  assert.equal(s.scorchEffectMod,35);
 });
 
 test('Elemental Overload is skill-specific on the dummy, lasts 8s and disables critical bonus',()=>{

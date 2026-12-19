@@ -25,7 +25,7 @@ export function auraCost(save: SaveState, id: string, efficiency: number, grante
   const links = granted && !save.auraSlots.includes(id) ? [] : save.auraSupports[id] || [];
   const bonus = (key: keyof typeof AURA_SUPPORTS) =>
     links.includes(key) ? AURA_SUPPORTS[key].bonus : 0;
-  const total = granted ? 0 : Math.max(5, Math.round(AURAS[id].res * (1 - bonus('restrain') / 100) / (1 + Math.max(0, efficiency) / 100)));
+  const total = granted ? 0 : Math.max(5, Math.round(AURAS[id].res * (1 - bonus('restrain') / 100) / (1 + Math.max(-90, efficiency) / 100)));
   const life = Math.round(total * bonus('conversion') / 100);
   return { mana: total - life, life, multiplier: 1 + bonus('amplification') / 100 };
 }

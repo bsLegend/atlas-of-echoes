@@ -22,7 +22,8 @@ function snapshot(st) {
     seqMeleeAoeDmg, spellIncrease, dmgPct, physDmgPct, fireDmgPct, coldDmgPct, lightDmgPct,
     brandDmgPct, totemDmgPct, chaosDmgPct, season } = st;
   return {
-    stats:{ gear:st.gear, rawFlatDmg, physAsExtraFire, seqPhysExtra, seqNonChaosAsChaos, shrineExtraChaosPct,
+    stats:{ gear:st.gear, uniques:st.uniques, omniMore:st.omniMore, squireActive:st.squireActive, attackIncrease:st.attackIncrease,
+      rawFlatDmg, physAsExtraFire, seqPhysExtra, seqNonChaosAsChaos, shrineExtraChaosPct,
       conv, keystones, effFrenzy, frenzyDamage, keystoneEffect, masteryFlags, moreSpellDmg,
       shrineMoreDmg, lifetapActive, infusionActive, rage, seqMoreElem, seqMorePhys,
       seqMeleeAoeDmg, spellIncrease, dmgPct, physDmgPct, fireDmgPct, coldDmgPct, lightDmgPct,
@@ -51,6 +52,7 @@ export function prepareDamage(st, dt:number) {
   const casts: Cast[] = [];
   for (const id of state.hotbar) {
     const sk = SKILLS[id];
+    if (st.uniques.has('voidforge')) break;
     if (!sk || !sk.dmg) continue;
     const sockets = Math.max(1, Math.min(5, state.skillSockets[id] || 1));
     const supports = (state.skillSupports[id] || []).slice(0,sockets).filter(g => g && isSupportCompatible(sk,g,state.skillSupports[id].slice(0,sockets)));
@@ -107,7 +109,7 @@ export function resolveAilments(e:Enemy, dt:number, moving:boolean, st) {
 }
 
 export function castDamage(id:string, st, supports:string[], level:number, dmgScale=1, baseScale=dmgScale) {
-  if (ready && dmgScale > 0) {
+  if (ready && dmgScale > 0 && !st.uniques?.has('voidforge')) {
     const index = ready.casts.findIndex(c => c.id === id && c.level === level &&
       c.supports.length === supports.length && c.supports.every((g,i)=>g === supports[i]));
     if (index >= 0 && keyOf(snapshot(st)) === ready.key) {

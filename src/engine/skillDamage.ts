@@ -33,11 +33,16 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
     }
   }
 
+  const unique = st.uniques;
+  const elements = ['fire','cold','light'];
   const preExtra = flat.phys + flat.fire + flat.cold + flat.light + flat.chaos;
   for (const g of defs) {
     if (g.extraElem) {
       flat[g.extraElem.elem] += preExtra * (g.extraElem.pct / 100);
     }
+  }
+  if (unique?.has('doomfletch') && isAttack && sk.tags.includes('Bow')) {
+    for (const e of elements) flat[e] += flat.phys * 0.30;
   }
   if (gear.extraElemental) for (const e of ['fire','cold','light']) flat[e] += preExtra*gear.extraElemental/300;
   if (gear.extraChaos) flat.chaos += preExtra*gear.extraChaos/100;
@@ -64,6 +69,7 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
     cold:  { fire: c.coldToFire || 0,   chaos: c.elemToChaos || 0 },
     fire:  { chaos: c.elemToChaos || 0 }
   };
+  if (unique?.has('original_sin')) conv.fire.chaos = conv.cold.chaos = conv.light.chaos = 100;
   if (skillId === 'penance_brand') conv.phys.light += 50;
   for (const gid of supps) {
     const g = SUPPORT_GEMS[gid];
@@ -97,6 +103,18 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
     flat[src] = Math.max(0, srcAmt - movedTotal);
   }
 
+  const noElements = unique?.has('starforge') || unique?.has('cold_iron');
+  if (noElements) flat.fire = flat.cold = flat.light = 0;
+  if (unique?.has('voidforge')) {
+    if (isAttack && !unique.has('original_sin')) {
+      // Average the three equally likely outcomes in previews.
+      const bonus = flat.phys + (flat.phys + flat.fire + flat.cold + flat.light) * 0.35;
+      if (opts.forTooltip) for (const e of elements) flat[e] += bonus / 3;
+      else flat[elements[Math.floor(Math.random()*3)]] += bonus;
+    }
+    flat.phys = flat.chaos = 0;
+  }
+  if (isAttack && unique?.has('dyadian')) flat.phys = 0;
   let brutalityBlocked = false;
   if (defs.some(g => g.onlyPhys)) {
     brutalityBlocked = (flat.phys <= 0);
@@ -104,6 +122,9 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
   }
 
   let globalMoreMult = 1;
+  if (unique?.has('quill')) globalMoreMult *= 0.70;
+  if (st.squireActive) globalMoreMult *= 1.25;
+  if (unique?.has('nimis') && sk.tags.includes('Projectile')) globalMoreMult *= 1.35;
   if (st.effFrenzy > 0) globalMoreMult *= (1 + st.effFrenzy * (st.frenzyDamage ?? 4) / 100);
   if (st.keystones && st.keystones.has('glass_cannon')) globalMoreMult *= 1+0.38*(st.keystoneEffect ?? 1);
   if (st.keystones && st.keystones.has('trinity') && player?.trinityTimer > 0) globalMoreMult *= 1+0.32*(st.keystoneEffect ?? 1);
@@ -131,6 +152,8 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
   if (effMomStacks > 0) globalMoreMult *= (1 + effMomStacks * 0.05);
 
   const elemMoreMult = { phys: 1, fire: 1, cold: 1, light: 1, chaos: 1 };
+  if (st.omniMore) for (const e of elements) elemMoreMult[e] *= 1 + st.omniMore/100;
+  if (unique?.has('facebreaker') && sk.tags.includes('Melee')) elemMoreMult.phys *= 1.35;
   for (const g of defs) {
     if (g.elemMore) {
       if (g.onlyPhys && brutalityBlocked) continue;
@@ -157,11 +180,9 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
       if (g.combustionFireResPen && (flat.fire > 0 || sk.elem === 'fire')) elemMoreMult.fire *= (1 + g.combustionFireResPen / 100);
       if (g.maimChance && flat.phys > 0) elemMoreMult.phys *= 1.15;
     }
-    if (st.uniques && st.uniques.has('doomfletch')) globalMoreMult *= 1.45;
-    if (st.uniques && st.uniques.has('voidforge')) globalMoreMult *= 1.55;
-    if (st.uniques && st.uniques.has('omni')) globalMoreMult *= 1.22;
+    if (unique?.has('original_sin')) elemMoreMult.chaos *= 1.15;
     if (st.uniques?.has('drillneck') && sk.tags.includes('Bow') && ((st.seqProjPierce || 0) > 0 || defs.some(g => g.extraPierce))) {
-      globalMoreMult *= 1.20;
+      globalMoreMult *= 1.15;
     }
   }
   if (opts.forTooltip) {
@@ -195,6 +216,8 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
       + (sk.tags.includes('Projectile') ? gear.projectileDamage || 0 : 0)
       + (sk.tags.includes('Slam') ? gear.slamDamage || 0 : 0)
       + (sk.requiredWeaponTypes?.includes('bow') ? gear.bowDamage || 0 : 0)
+      + (isAttack ? st.attackIncrease || 0 : 0)
+      + (isAttack && unique?.has('crown_eyes') ? 1.5 * (st.spellIncrease || 0) : 0)
       + (isSpell ? st.spellIncrease || 0 : 0) + (sk.type === 'brand' || opts.fromArcanistBrand ? st.brandDmgPct || 0 : 0)
       + (defs.some(g => g.totemKind) ? st.totemDmgPct || 0 : 0) + (st.dmgPct || 0) + (st[e + 'DmgPct'] || 0);
     const val = flat[e] > 0 ? flat[e] * Math.max(0.05, 1 + incPct / 100) * globalMoreMult * elemMoreMult[e] * dmgScale : 0;
@@ -203,8 +226,9 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
     totalDmg += dmgMap[e];
   }
 
-  const extra = st.asc?.pyromanticPact ? 'fire' : st.season;
-  if (extra && !defs.some(g=>g.onlyPhys)) {
+  const bonusElement = st.asc?.pyromanticPact ? 'fire' : st.season;
+  const extra = bonusElement && unique?.has('original_sin') ? 'chaos' : bonusElement;
+  if (extra && !noElements && !defs.some(g=>g.onlyPhys)) {
     flat[extra] += Object.values(flat).reduce((a,b)=>a+b,0)*0.15;
     dmgMap[extra] += totalDmg*0.15;
     totalDmg *= 1.15;

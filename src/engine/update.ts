@@ -71,7 +71,9 @@ export function update(dt) {
   p.maxHp = st.maxHp; p.maxEs = st.maxEs; p.maxMp = st.maxMp; p.effectiveMaxMp = st.effectiveMaxMp;
   p.hp = Math.min(p.hp,p.maxHp*(st.asc.sanguimancy ? 1.5 : 1));
   p.mp = st.asc.pyromanticPact ? 0 : Math.min(st.effectiveMaxMp, p.mp + (10 + p.maxMp*0.045 + (st.mpRegen||0) + (p.siphonBuffT>0?18:0)) * st.mpRegenMult * dt);
-  const hpRegenRate = p.maxHp * (0.015 + (st.lifeRegenPct || 0) / 100) + (st.hpRegen || 0);
+  if (p.adrenalineT > 0) p.adrenalineT = Math.max(0, p.adrenalineT - dt);
+  if (st.uniques.has('graven_secret')) p.es = Math.min(p.maxEs, p.es + st.effPower * 4 * dt);
+  const hpRegenRate = st.uniques.has('skyforth') ? 0 : p.maxHp * (0.015 + (st.lifeRegenPct || 0) / 100) + (st.hpRegen || 0);
   if (st.keystones.has('zealots_oath')) {
     if (p.maxEs > 0) p.es = Math.min(p.maxEs, p.es + (hpRegenRate + 8)*dt);
   } else if (!st.keystones.has('vaal_pact')) {
@@ -189,7 +191,7 @@ export function update(dt) {
   if ((runtime._ashProcCd || 0) > 0) runtime._ashProcCd = Math.max(0, runtime._ashProcCd - dt);
   if ((p._invulnMsgCd || 0) > 0) p._invulnMsgCd = Math.max(0, p._invulnMsgCd - dt);
   const ailmentDt = dt/Math.max(0.1,1-(st.gear.ailmentReduction || 0)/100);
-  if ((p.freezeT || 0) > 0) p.freezeT = (st.shrineImpenetrable || st.seqFreezeImmune) ? 0 : Math.max(0, p.freezeT - ailmentDt);
+  if ((p.freezeT || 0) > 0) p.freezeT = (st.shrineImpenetrable || st.seqFreezeImmune || st.uniques.has('kaoms_roots') || st.gear.avoidSlow >= 100) ? 0 : Math.max(0, p.freezeT - ailmentDt);
   if ((st.shrineReplenishPct || 0) > 0) {
     const repFrac = (st.shrineReplenishPct / 100) * dt;
     p.hp = Math.min(Math.max(p.hp,p.maxHp), p.hp + st.lifeRecovery * p.maxHp * repFrac);
@@ -560,9 +562,9 @@ export function update(dt) {
             for (let wi = 0; wi < count; wi++) {
               let px = ox, py = oy;
               let targetX = woTarget.x, targetY = woTarget.y;
-              if (woPMods.nova) {
+              if (woPMods.nova || woPMods.radial || woPMods.randomDirection) {
                 const ringDist = Math.max(100, Math.min(woSk.range, dist));
-                const a = baseAng + (wi / count) * Math.PI * 2;
+                const a = woPMods.randomDirection ? Math.random()*Math.PI*2 : baseAng + (wi / count) * Math.PI * 2;
                 targetX = ox + Math.cos(a) * ringDist;
                 targetY = oy + Math.sin(a) * ringDist;
               } else {
@@ -586,7 +588,7 @@ export function update(dt) {
                 supps: activeWoSupps, skillId: 'winter_orb', isTriggered: true, color: woSk.color,
                 life: (maxDist / woSpd) + 0.08, ignited: false,
                 isWinterOrbProj: true, aoeRadius: woAoeRadius,
-                pierces: 0, canReturn: false, returning: false, chains: 0, fork: false,
+                pierces: 0, canReturn: woPMods.randomDirection, returning: false, chains: 0, fork: false,
                 hitSet: new Set()
               });
             }
@@ -981,6 +983,7 @@ export function update(dt) {
   for (let i=runtime.projectiles.length-1; i>=0; i--) {
     const pr = runtime.projectiles[i];
     if (pr.returning) {
+      if (pr.isWinterOrbProj) { pr.targetX = p.x; pr.targetY = p.y; }
       const aRet = Math.atan2(p.y - pr.y, p.x - pr.x);
       const rSpd = Math.max(420, Math.hypot(pr.vx, pr.vy));
       pr.vx = Math.cos(aRet) * rSpd;
@@ -1084,6 +1087,14 @@ export function update(dt) {
     }
     const woReached = pr.isWinterOrbProj && Math.hypot((pr.targetX ?? pr.x) - pr.x, (pr.targetY ?? pr.y) - pr.y) <= Math.max(14, Math.hypot(pr.vx, pr.vy) * dt * 1.15);
     if (pr.isWinterOrbProj && (woReached || pr.life <= 0 || hitWall)) {
+      if (pr.canReturn && !pr.returning) {
+        pr.canReturn = false;
+        pr.returning = true;
+        pr.targetX = p.x;
+        pr.targetY = p.y;
+        pr.life = 1;
+        continue;
+      }
       const ex = hitWall ? pr.x : (pr.targetX ?? pr.x);
       const ey = hitWall ? pr.y : (pr.targetY ?? pr.y);
       const woR = pr.aoeRadius || WINTER_ORB_BASE_AOE;
@@ -1130,7 +1141,7 @@ export function update(dt) {
       }
       runtime.projectiles.splice(i, 1); continue;
     }
-    if (pr.returning && Math.hypot(p.x - pr.x, p.y - pr.y) < 24) {
+    if (pr.returning && !pr.isWinterOrbProj && Math.hypot(p.x - pr.x, p.y - pr.y) < 24) {
       runtime.projectiles.splice(i, 1); continue;
     }
 

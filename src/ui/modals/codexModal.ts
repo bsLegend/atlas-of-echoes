@@ -1,23 +1,9 @@
 import { identifyBase, uniqueOffhands, uniqueWeapons } from '../../data/weapons';
 import { UNIQUE_FLAVOR, UNIQUE_TIERS, UNIQUES } from '../../data/uniques';
-import { getDisplaySlotName, getItemIconHtml, isRingSlot } from '../../state/items';
+import { uniqueStats, uniqueRange, getDisplaySlotName, getItemIconHtml, isRingSlot } from '../../state/items';
 import { saveGame } from '../../state/save';
 import { state } from '../../state/store';
 import { showTooltip } from '../tooltip';
-
-const FIXED_UNIQUE_STAT_KEYS = [
-  'crit', 'critMulti', 'speed', 'atkSpd', 'leech', 'dmgPct',
-  'physDmgPct', 'fireDmgPct', 'coldDmgPct', 'lightDmgPct', 'chaosDmgPct',
-  'convPhysToFire', 'convPhysToCold', 'convPhysToLight',
-  'convLightToCold', 'convLightToFire', 'convColdToFire', 'convElemToChaos',
-  'hpPct', 'aoe', 'res', 'iiq', 'iir', 'cdr', 'skillLvl', 'manaCost', 'physDr',
-  'dotMulti', 'extraProj', 'projChain', 'projFork', 'explodePct', 'resEff',
-  'hpRegen', 'mpRegen', 'lifeOnKill', 'manaOnKill', 'esOnKill',
-  'maxEnd', 'maxFrenzy', 'maxPower', 'chargeDurPct',
-  'endOnHit', 'endOnKill', 'frenzyOnKill', 'frenzyOnHit', 'frenzyOnShatter',
-  'powerOnCrit', 'powerOnKill', 'auraEffAt4Auras',
-  'bowDamage', 'bowCrit', 'bowMulti', 'projectileDamage', 'projectileSpeed', 'pierce', 'block'
-];
 
 const TIER_FILTERS = [
   { id: 'all', label: 'All Tiers' },
@@ -46,21 +32,11 @@ let codexSearch = '';
 
 export function buildCodexPreviewItem(u: Record<string, any>) {
   const ilvl = Math.max(1, state?.level || 1);
-  const sc = 1 + (ilvl - 1) * 0.14;
-  const stats: Record<string, any> = {};
-  if (u.dmg) stats.dmg = Math.round(u.dmg * sc);
-  if (u.hp) stats.hp = Math.round(u.hp * sc);
-  if (u.mp) stats.mp = Math.round(u.mp * sc);
-  if (u.es) stats.es = Math.round(u.es * sc);
-  if (u.armor) stats.armor = Math.round(u.armor * sc);
-  if (u.eva) stats.eva = Math.round(u.eva * sc);
-  FIXED_UNIQUE_STAT_KEYS.forEach(k => {
-    if (u[k]) stats[k] = u[k];
-  });
+  const stats = uniqueStats(u, ilvl);
   const rollRanges: Record<string, [number, number]> = {};
   Object.entries(stats).forEach(([k, v]) => {
     if (typeof v === 'number' && v > 0) {
-      rollRanges[k] = [Math.max(1, Math.round(v * 0.80)), Math.max(v + 1, Math.round(v * 1.22))];
+      rollRanges[k] = uniqueRange(u.fx, v);
     }
   });
   if (u.fx === 'lone_walkers_boots') {
@@ -103,7 +79,7 @@ export function showCodexUniqueTooltip(e: MouseEvent, uniqueId: string): void {
     compare: false,
     showRollRanges: true,
     isCodexPreview: true,
-    hint: 'Droppable Unique • Roll ranges shown at your current level'
+    hint: 'Droppable Unique • Divine Orb roll ranges'
   });
 }
 

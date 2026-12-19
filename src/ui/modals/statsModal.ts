@@ -217,7 +217,7 @@ export function renderStatsOffenceTab({ st, p, hotbarIds, activeSkillId, primary
   }).join('');
 
   const moreMods = [];
-  if (st.effFrenzy > 0) moreMods.push(`Frenzy Charges (${st.effFrenzy}×${st.frenzyDamage}% = +${st.effFrenzy * st.frenzyDamage}% More)`);
+  if (st.effFrenzy > 0 && st.frenzyDamage) moreMods.push(`Frenzy Charges (${st.effFrenzy}×${st.frenzyDamage}% = +${st.effFrenzy * st.frenzyDamage}% More)`);
   if (st.keystones.has('glass_cannon')) moreMods.push('Glass Cannon (+38% More Dmg)');
   if (st.eoActive) moreMods.push('Elemental Overload Active (40% more elemental damage for skills that crit in the last 8s)');
   if (st.keystones.has('trinity')) moreMods.push(`Resonance Trinity (${(p.trinityTimer || 0) > 0 ? '+32% More ACTIVE' : 'Inactive'})`);
@@ -229,16 +229,20 @@ export function renderStatsOffenceTab({ st, p, hotbarIds, activeSkillId, primary
   if (st.masteryFlags?.has('elem_more_12')) moreMods.push('Elemental Mastery (+12% More Elem)');
   if (st.masteryFlags?.has('phys_more_15')) moreMods.push('Physical Mastery (+15% More Phys)');
   if (st.masteryFlags?.has('chaos_more_14')) moreMods.push('Chaos Mastery (+14% More Chaos & Always Poison)');
-  if (st.uniques.has('doomfletch')) moreMods.push('Doomfletch (+45% More)');
-  if (st.uniques.has('voidforge')) moreMods.push('Voidforge (+55% More Elem)');
-  if (st.uniques.has('omni')) moreMods.push('Omniscience (+22% More)');
-  if (st.uniques.has('original_sin')) moreMods.push('Original Sin (+30% More Chaos)');
-  if (st.uniques.has('paradoxica')) moreMods.push('Paradoxica (35% Double Dmg)');
-  if (st.uniques.has('ryslatha')) moreMods.push("Ryslatha's Coil (50% +25% More)");
-  if (st.uniques.has('drillneck')) moreMods.push('Drillneck (+20% More Piercing Bow)');
+  if (st.uniques.has('doomfletch')) moreMods.push('Doomfletch (30% Phys as each element on Bow Attacks)');
+  if (st.uniques.has('quill')) moreMods.push('Quill Rain (30% Less Damage)');
+  if (st.uniques.has('nimis')) moreMods.push('Nimis (+35% More Projectile)');
+  if (st.uniques.has('facebreaker')) moreMods.push('Facebreaker (+35% More Physical Melee)');
+  if (st.squireActive) moreMods.push('The Squire (+25% More)');
+  if (st.uniques.has('voidforge')) moreMods.push('Voidforge (+35% More Random Element on Attacks)');
+  if (st.uniques.has('omni')) moreMods.push(st.omni + ' Omniscience (+' + Number(st.omniMore.toFixed(1)) + '% More Elemental)');
+  if (st.uniques.has('original_sin')) moreMods.push('Original Sin (+15% More Chaos Hit)');
+  if (st.uniques.has('paradoxica')) moreMods.push('Paradoxica (50% Double Attack Damage)');
+  if (st.uniques.has('ryslatha')) moreMods.push("Ryslatha's Coil (Attacks roll +30% More or 20% Less)");
+  if (st.uniques.has('drillneck')) moreMods.push('Drillneck (+15% More Piercing Bow)');
   if (st.uniques.has('eternity') && (p.eternityBuffs?.reign || 0) > 0) moreMods.push(`Eternal Reign (+${p.eternityBuffs.reign * 10}% More)`);
   if ((st.moreSpellDmg || 0) > 0) moreMods.push(`Zealotry (+${st.moreSpellDmg}% More Spell Dmg)`);
-  if ((st.moreDot || 0) > 0) moreMods.push(`Malevolence (+${st.moreDot}% More DoT)`);
+  if ((st.moreDot || 0) > 0) moreMods.push(`Damage over Time (+${st.moreDot}% More DoT)`);
 
   const convList = [
     ['Physical → Fire', st.conv?.physToFire],
@@ -253,7 +257,7 @@ export function renderStatsOffenceTab({ st, p, hotbarIds, activeSkillId, primary
 
   const critNotes = [];
   if (st.keystones.has('rt')) critNotes.push('Resolute Technique (Never Crits)');
-  else if (st.effPower > 0) critNotes.push(`+${st.effPower * 50}% Inc from ${st.effPower} Power Charges`);
+  else if (st.powerCrit > 0) critNotes.push(`+${st.effPower * 50}% Inc from ${st.effPower} Power Charges`);
   if (st.keystones.has('eo')) critNotes.push('Elemental Overload locks Crit Multi to 100%');
   else if (st.uniques.has('maligaro')) critNotes.push("Maligaro's Virtuosity locks Crit Multi to 300%");
 
@@ -287,10 +291,10 @@ export function renderStatsOffenceTab({ st, p, hotbarIds, activeSkillId, primary
         ${statRow('Cooldown Recovery', `+${st.cdr || 0}% (×${st.cdrMult.toFixed(2)})`, `CoC ICD: ${cocTiming(st.cdrMult).ms.toFixed(2)} ms • Dash & skills`, 'text-rose-300')}
         ${statRow('All Active Skill Levels', `+${st.skillLvl}`, 'Each level grants +14% Skill Base Damage', 'text-cyan-300')}
         ${statRow('Area of Effect', `${st.aoe >= 0 ? '+' : ''}${st.aoe}%`, 'Applies to Slams, Novas, Consecrate & AoE skills', 'text-lime-300')}
-        ${statRow('DoT Multiplier', `+${st.dotMulti}%`, (st.moreDot || 0) > 0 ? `Malevolence +${st.moreDot}% More DoT active` : 'Scales Ignite, Bleed, Poison & Burning trails', 'text-fuchsia-300')}
+        ${statRow('DoT Multiplier', `+${st.dotMulti}%`, (st.moreDot || 0) > 0 ? `Damage over Time +${st.moreDot}% More DoT active` : 'Scales Ignite, Bleed, Poison & Burning trails', 'text-fuchsia-300')}
         ${statRow('Skill Effect Duration', `+${st.skillDurationPct || 0}%`, 'Scales Winter Orb, Ground & DoT durations', 'text-lime-200')}
         ${(st.physAsExtraFire || 0) > 0 ? statRow('Physical as Extra Fire', `+${st.physAsExtraFire}%`, 'Herald of Ash (applied before conversion)', 'text-orange-300') : ''}
-        ${statRow('Enemy Explode on Kill', `${st.explodePct}%`, st.keystones.has('obliterate_key') ? '+18% Obliteration keystone active' : 'Corpse explosion % of monster Max Life', 'text-purple-300')}
+        ${statRow('Enemy Explode on Kill', `${st.explodePct + st.physicalExplosion + st.deathWalk}%`, st.keystones.has('obliterate_key') ? '+18% Obliteration keystone active' : 'Corpse explosion % of monster Max Life', 'text-purple-300')}
       `)}
     </div>
     ${statCard('Projectiles, Conversion & Combat Mechanics', '🏹', 'text-cyan-300', `
@@ -321,7 +325,8 @@ export function renderStatsDefenceTab({ st, p, refLvl, refHit, armorPdr, evaChan
 
   const pdrForHit = (hit) => st.armor > 0 ? Math.min(65, (st.armor / (st.armor + 4 * Math.max(20, hit) + 250)) * 100) : 0;
   const combPdrRef = Math.min(st.maxPhysDr, armorPdr + st.physDr + st.jadeDr);
-  const blockChance = st.blockChance;
+  const lucky = st.uniques.has('svallin');
+  const blockChance = lucky ? 100 * (1 - (1 - st.blockChance/100)**2) : st.blockChance;
   const combinedAvoid = (1 - (1 - effDodge / 100) * (1 - evaChance / 100) * (1 - blockChance / 100 * (st.asc.turtleCharm ? 0.85 : 1))) * 100;
 
   const momActive = st.manaShare > 0;
@@ -331,13 +336,13 @@ export function renderStatsDefenceTab({ st, p, refLvl, refHit, armorPdr, evaChan
   const physEhp = Math.round(rawEhp / Math.max(0.10, 1 - combPdrRef / 100));
   const elemEhp = Math.round(rawEhp / Math.max(0.05, 1 - Math.min(95, combinedElemMit) / 100));
 
-  const baseRegenPct = 1.5 + (st.lifeRegenPct || 0);
+  const baseRegenPct = st.uniques.has('skyforth') ? 0 : 1.5 + (st.lifeRegenPct || 0);
   const hpRegenRate = (st.maxHp || 0) * (baseRegenPct / 100) + (st.hpRegen || 0);
   const effectiveLifeRegen = (st.keystones.has('vaal_pact') || st.keystones.has('zealots_oath')) ? 0 : hpRegenRate;
   const esRechargeRate = (st.maxEs || 0) * 0.18 * (st.esRechargeMult || 1);
   const esRechargeDelay = st.keystones.has('wicked_ward') && st.uniques.has('soul_strike') ? 1.0 : (st.keystones.has('wicked_ward') || st.uniques.has('soul_strike')) ? 1.5 : 3.0;
-  const esExtraRegen = (st.keystones.has('zealots_oath') && st.maxEs > 0 ? hpRegenRate + 8 : 0) + (st.maxEs > 0 && st.masteryFlags?.has('es_regen_3') ? st.maxEs * 0.03 : 0);
-  const mbFlaskMult = st.uniques.has('mageblood') ? 1.25 : 1.0;
+  const esExtraRegen = (st.uniques.has('graven_secret') ? st.effPower*4 : 0) + (st.keystones.has('zealots_oath') && st.maxEs > 0 ? hpRegenRate + 8 : 0) + (st.maxEs > 0 && st.masteryFlags?.has('es_regen_3') ? st.maxEs * 0.03 : 0);
+  const mbFlaskMult = (1+(st.gear.flaskRecovery || 0)/100)*(st.asc.sacredFlow ? 1.2 : 1);
 
   const resElements = [
     { key:'fire', name: 'Fire Resistance', icon: '🔥', color: 'text-orange-300' },
@@ -366,13 +371,13 @@ export function renderStatsDefenceTab({ st, p, refLvl, refHit, armorPdr, evaChan
           el.color
         )).join('')}
         ${statRow('Maximum Resistance Cap', `${maxRes}%`, 'Base 75% (Hard Cap 90%)', 'text-cyan-300')}
-        ${statRow('Combined Elem Mitigation', `${combinedElemMit.toFixed(1)}%`, `${effRes}% Res + ${elemDr}% Endurance Elem DR (${st.effEnd} charges)${st.evasionDr ? ` + ${st.evasionDr.toFixed(1)}% from Evasion` : ''}`, 'text-emerald-200')}
+        ${statRow('Combined Elem Mitigation', `${combinedElemMit.toFixed(1)}%`, `${effRes}% Res + ${elemDr}% Elemental DR${st.evasionDr ? ` + ${st.evasionDr.toFixed(1)}% from Evasion` : ''}`, 'text-emerald-200')}
       `, `Lowest ${effRes}%`)}
 
       ${statCard('Armour & Physical Mitigation', '🪨', 'text-slate-200', `
         ${statRow('Armour Rating', `${st.armor}`, armorNotes.join(' • '), 'text-slate-100')}
         ${statRow(`Estimated Armour PDR (Lv.${refLvl})`, `${armorPdr.toFixed(1)}%`, `Against ~${refHit} raw hit damage (Armour cap 65%)`, 'text-amber-200')}
-        ${statRow('Additional Flat Physical DR', `${st.physDr + st.jadeDr}%`, `Gear/Passives + ${st.jadeDr}% Jade + ${st.effEnd * 4}% from ${st.effEnd} Endurance Charges`, 'text-emerald-300')}
+        ${statRow('Additional Flat Physical DR', `${st.physDr + st.jadeDr}%`, `Gear/Passives + ${st.jadeDr}% Jade + ${st.uniques.has('arn_anguish') ? 0 : st.effEnd * 4}% from ${st.effEnd} Endurance Charges`, 'text-emerald-300')}
         ${statRow(`Total Physical DR (Lv.${refLvl})`, `${combPdrRef.toFixed(1)}%`, `Armour + Flat Phys DR (Hard Cap ${st.maxPhysDr}%)`, 'text-amber-300')}
         ${statRow('PDR by Hit Size (50 / 150 / 400)', `${pdrForHit(50).toFixed(0)}% / ${pdrForHit(150).toFixed(0)}% / ${pdrForHit(400).toFixed(0)}%`, 'Armour scales higher vs smaller hits', 'text-slate-300')}
       `, `Armour ${st.armor}`)}
@@ -381,7 +386,7 @@ export function renderStatsDefenceTab({ st, p, refLvl, refHit, armorPdr, evaChan
         ${statRow('Dodge Chance', `${effDodge}%`, st.dodge > 100 ? `Raw ${st.dodge}% (capped at 100% vs hits)` : 'Avoids incoming hits completely (not DoT)', 'text-sky-300')}
         ${statRow('Evasion Rating', `${st.eva}`, evaNotes.join(' • '), 'text-emerald-300')}
         ${statRow(`Estimated Evade Chance (Lv.${refLvl})`, `${evaChance.toFixed(1)}%`, `Formula: eva / (eva + 320 + 18×Lv.${refLvl}), Cap 60%`, 'text-emerald-200')}
-        ${statRow('Attack / Hit Block Chance', `${blockChance}%`, st.asc.turtleCharm ? 'Blocked hits deal 15% damage' : 'Blocked hits deal no damage', blockChance > 0 ? 'text-yellow-300' : 'text-slate-400')}
+        ${statRow('Attack / Hit Block Chance', blockChance.toFixed(2)+'%', lucky ? 'Lucky, rolled twice at '+st.blockChance+'% (65% cap)' : st.asc.turtleCharm ? 'Blocked hits deal 15% damage' : 'Blocked hits deal no damage', blockChance > 0 ? 'text-yellow-300' : 'text-slate-400')}
         ${statRow('Combined Hit Avoidance', `${combinedAvoid.toFixed(1)}%`, 'Chance for any non-DoT hit to deal 0 damage', 'text-cyan-300')}
       `, `${effDodge}% Dodge`)}
 
@@ -404,14 +409,14 @@ export function renderStatsDefenceTab({ st, p, refLvl, refHit, armorPdr, evaChan
         ${statRow('ES Recharge & Regen', `${esRechargeRate.toFixed(1)} /s (${esRechargeDelay.toFixed(1)}s delay)`, `${esExtraRegen > 0 ? `+ ${esExtraRegen.toFixed(1)}/s continuous ES regen • ` : ''}Recharge Mult ×${(st.esRechargeMult || 1).toFixed(2)}`, 'text-cyan-300')}
         ${statRow('Life Leech', `${st.leech}% of Hit`, `${(st.keystones.has('vaal_pact') || st.uniques.has('acuity')) ? 'Instant / Boosted Leech (55% cap factor)' : 'Standard Leech rate (22% per hit factor)'}`, 'text-rose-300')}
         ${statRow('Recovery on Kill', `+${st.lifeOnKill} HP / +${st.esOnKill} ES / +${st.manaOnKill} MP`, 'Triggered per monster slain', 'text-emerald-200')}
-        ${statRow('Life & Mana Flasks', `${Math.round(st.maxHp * 0.45 * mbFlaskMult)} HP / ${Math.round(st.effectiveMaxMp * 0.50 * mbFlaskMult)} MP`, `${p.flasks?.hp ?? 0} HP / ${p.flasks?.mp ?? 0} MP charges${st.uniques.has('mageblood') ? ' (Mageblood +25% & Auto <45%)' : ''}`, 'text-amber-200')}
+        ${statRow('Life & Mana Flasks', `${Math.round(st.maxHp * 0.45 * mbFlaskMult)} HP / ${Math.round(st.effectiveMaxMp * 0.50 * mbFlaskMult)} MP`, `${p.flasks?.hp ?? 0} HP / ${p.flasks?.mp ?? 0} MP charges${st.uniques.has('mageblood') ? ' (Mageblood Auto <45%)' : ''}`, 'text-amber-200')}
         ${statRow('Ailment & Crit Immunities', [
           st.purityImmune ? 'Chill & Bleed Immune (Purity)' : null,
           (st.uniques.has('kaoms_roots') || st.masteryFlags?.has('prot_immune_slow')) ? 'Slow/Hinder Immune' : null,
           st.uniques.has('brass_dome') ? 'Crit Bonus Damage Immune' : null,
-          st.uniques.has('abyssus') ? '⚠ Abyssus +20% Hit Damage Taken' : null,
-          st.uniques.has('defiance_dest') ? 'Defiance: +18% Missing HP Pre-Hit' : null,
-          st.uniques.has('aegis') ? 'Aegis: +25% ES When Hit' : null
+          st.uniques.has('abyssus') ? '⚠ Abyssus +40% Physical Hit Damage Taken' : null,
+          st.uniques.has('defiance_dest') ? 'Defiance: +15% Missing HP Pre-Hit' : null,
+          st.uniques.has('aegis') ? 'Aegis recovers 2% of Armour as ES on block or hit (10% Max ES cap)' : null
         ].filter(Boolean).join(' • ') || 'Multi-Hit Grace (50% DR within 0.14s)', 'Active defensive special rules', 'text-cyan-200')}
       </div>
     `)}
@@ -531,9 +536,9 @@ export function renderStatsOtherTab({ st, p, cls }) {
       `)}
 
       ${statCard('Charges & Generation', '💠', 'text-amber-300', `
-        ${statRow('🔴 Endurance Charges', `${st.effEnd} / ${st.maxEnd}`, `+4% Phys DR & +4% Elem DR per charge • On Hit ${st.endOnHit}% / Kill ${st.endOnKill}%`, 'text-red-300')}
-        ${statRow('🟢 Frenzy Charges', `${st.effFrenzy} / ${st.maxFrenzy}`, `+${st.frenzySpeed}% Atk Speed & +${st.frenzyDamage}% More Dmg each • Kill ${st.frenzyOnKill}% / Hit ${st.frenzyOnHit}% / Shatter ${st.frenzyOnShatter}%`, 'text-emerald-300')}
-        ${statRow('🔵 Power Charges', `${st.effPower} / ${st.maxPower}`, `+50% Inc Crit Chance per charge • On Crit ${st.powerOnCrit}% / Kill ${st.powerOnKill}%`, 'text-sky-300')}
+        ${statRow('🔴 Endurance Charges', `${st.effEnd} / ${st.maxEnd}`, st.uniques.has('arn_anguish') ? '+3% Double Damage chance per charge' : `+4% Phys DR & +4% Elem DR per charge • On Hit ${st.endOnHit}% / Kill ${st.endOnKill}%`, 'text-red-300')}
+        ${statRow('🟢 Frenzy Charges', `${st.effFrenzy} / ${st.maxFrenzy}`, st.uniques.has('olesya_delight') ? '+8% More DoT per charge' : `+${st.frenzySpeed}% Atk Speed & +${st.frenzyDamage}% More Dmg each • Kill ${st.frenzyOnKill}% / Hit ${st.frenzyOnHit}% / Shatter ${st.frenzyOnShatter}%`, 'text-emerald-300')}
+        ${statRow('🔵 Power Charges', `${st.effPower} / ${st.maxPower}`, st.uniques.has('graven_secret') ? '+3% Elem DR and +4 ES/s per charge' : `+50% Inc Crit Chance per charge • On Crit ${st.powerOnCrit}% / Kill ${st.powerOnKill}%`, 'text-sky-300')}
         ${statRow('Charge Duration & Ralakesh', `${chargeDur.toFixed(1)}s (+${st.chargeDurPct}%)`, hasRalakesh ? "Ralakesh's Impatience: Always count as Max Charges" : 'Base 10.0s duration before expiry', hasRalakesh ? 'text-amber-300' : 'text-slate-200')}
       `)}
 

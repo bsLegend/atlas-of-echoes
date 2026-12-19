@@ -662,7 +662,7 @@ export function useFlask(type) {
   const stats = getPlayerStats();
   if (type === "mp" && stats.asc.pyromanticPact) return;
   if (!stats.gear.flaskSaving || Math.random()*100 >= stats.gear.flaskSaving) p.flasks[type]--;
-  const mbBoost = (1+(stats.gear.flaskRecovery || 0)/100)*(stats.uniques.has('mageblood') ? 1.25 : 1.0)*(stats.asc.sacredFlow ? 1.2 : 1);
+  const mbBoost = (1+(stats.gear.flaskRecovery || 0)/100)*(stats.asc.sacredFlow ? 1.2 : 1);
   if (state.ascendancyId) emit('ASCENDANCY_FLASK',{type,boost:mbBoost,duration:4*(1+(stats.gear.flaskDuration || 0)/100),damage:stats.dmgByElem.chaos});
   if (type === 'hp') { p.hp = Math.min(Math.max(p.hp,p.maxHp), p.hp + p.maxHp*0.45*mbBoost*stats.lifeRecovery); spawnFloater(p.x, p.y-24, '+LIFE', '#4ade80', false); }
   else { p.mp = Math.min(p.maxMp, p.mp + p.maxMp*0.5*mbBoost); spawnFloater(p.x, p.y-24, '+MANA', '#60a5fa', false); }
@@ -1060,7 +1060,7 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
   const hasChgDmg = st.masteryFlags?.has('chg_dmg_per_charge');
   if (st.effEnd > 0) {
     const dur = hasRalakesh ? 'MAX' : `${Math.ceil(p.charges?.endT || 0)}s`;
-    const stats = [
+    const stats = st.uniques.has('arn_anguish') ? ['+' + st.effEnd*3 + '% Chance to Deal Double Damage'] : [
       `+${st.effEnd * 4}% Physical Damage Reduction`,
       `+${st.effEnd * 4}% Elemental Damage Reduction`,
     ];
@@ -1083,7 +1083,7 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     const dur = hasRalakesh ? 'MAX' : `${Math.ceil(p.charges?.frenzyT || 0)}s`;
     const stats = [
       `+${st.effFrenzy * st.frenzySpeed}% Attack & Cast Speed`,
-      `+${st.effFrenzy * st.frenzyDamage}% More Damage`,
+      st.uniques.has('olesya_delight') ? '+' + st.effFrenzy*8 + '% More Ailment and DoT Damage' : `+${st.effFrenzy * st.frenzyDamage}% More Damage`,
     ];
     if (hasChgDmg) stats.push(`+${st.effFrenzy * 6}% Increased Global Damage (Charge Mastery)`);
     buffs.push({
@@ -1102,7 +1102,7 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
   }
   if (st.effPower > 0) {
     const dur = hasRalakesh ? 'MAX' : `${Math.ceil(p.charges?.powerT || 0)}s`;
-    const stats = [
+    const stats = st.uniques.has('graven_secret') ? ['+' + st.effPower*3 + '% Elemental DR', '+' + st.effPower*4 + ' ES/s'] : [
       `+${st.effPower * 50}% Increased Critical Strike Chance`,
     ];
     if (hasChgDmg) stats.push(`+${st.effPower * 6}% Increased Global Damage (Charge Mastery)`);
@@ -1310,6 +1310,16 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
         '+10% More Damage',
         '10% Less Physical & Elemental Damage Taken',
       ],
+    });
+  }
+
+  if (st.adrenaline) {
+    const duration = p.adrenalineT.toFixed(1) + 's';
+    buffs.push({
+      key:'death_rush', label:'Adrenaline ' + duration, title:'Adrenaline', icon:'DR',
+      pillClass:'buff-pill pointer-events-auto text-rose-200', category:'Death Rush',
+      accentColor:'#fb7185', duration,
+      stats:['+15% Attack, Cast and Movement Speed', '+25% Damage', '+5% Physical Damage Reduction']
     });
   }
 

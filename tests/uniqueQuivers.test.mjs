@@ -89,11 +89,11 @@ test('all 5 unique quivers exist with flavor, quiver offhandType, bow-only equip
   }
 });
 
-test('Voidfletcher adds +1 projectile, +20% proj speed, and triggers Void Burst AoE on bow hits', t => {
+test('Voidfletcher adds +1 projectile, +15% proj speed, and triggers Void Burst AoE on bow hits', t => {
   setupBowRanger('voidfletcher');
   const st = getPlayerStats();
   assert.equal(st.extraProj, 1);
-  assert.equal(st.gear.projectileSpeed, 20);
+  assert.equal(st.gear.projectileSpeed, 15);
 
   const primary = { id: 1, hp: 10000, maxHp: 10000, x: 200, y: 200, r: 14, es: 0, dead: false };
   const nearby = { id: 2, hp: 10000, maxHp: 10000, x: 230, y: 200, r: 14, es: 0, dead: false };
@@ -105,34 +105,36 @@ test('Voidfletcher adds +1 projectile, +20% proj speed, and triggers Void Burst 
 
   assert.ok(runtime.effects.some(ef => ef.type === 'nova' && ef.color === '#a855f7'));
   assert.ok(nearby.hp < nearby.maxHp);
+  applyDamage(primary, 100, 'phys', [], 'split_arrow');
+  assert.equal(runtime.effects.filter(ef => ef.color === '#a855f7').length, 1);
 });
 
-test("Rigwald's Quills grants Fork, projectile damage, projectile speed, and bow crit", () => {
+test("Rigwald's Quills grants Fork, projectile damage, projectile speed, and fire resistance", () => {
   setupBowRanger('rigwalds_quills');
   const st = getPlayerStats();
   assert.ok(st.projFork >= 1);
-  assert.equal(st.gear.projectileDamage, 40);
-  assert.equal(st.gear.projectileSpeed, 20);
-  assert.equal(st.gear.bowCrit, 4);
+  assert.equal(st.gear.projectileDamage, 30);
+  assert.equal(st.gear.projectileSpeed, 15);
+  assert.equal(st.gear.fireRes, 25);
 });
 
-test('The Signal Fire converts 50% phys to fire and adds 25% phys as extra fire', () => {
+test('The Signal Fire converts 50% phys to fire and adds 20% phys as extra fire', () => {
   setupBowRanger('signal_fire');
   const st = getPlayerStats();
   assert.ok(st.conv.physToFire >= 50);
-  assert.ok(st.physAsExtraFire >= 25);
+  assert.ok(st.physAsExtraFire >= 20);
 
   const bd = computeSkillDamageBreakdown('split_arrow', st, []);
   assert.ok(bd.dmgMap.fire > 0);
 });
 
-test('Soul Strike boosts ES recharge rate by 60% and lowers ES recharge delay to 1.5s (1.0s with Wicked Ward)', () => {
+test('Soul Strike boosts ES recharge rate by 40% and lowers ES recharge delay to 1.5s (1.0s with Wicked Ward)', () => {
   setupBowRanger(null);
   const base = getPlayerStats();
 
   const hero = setupBowRanger('soul_strike');
   const st = getPlayerStats();
-  assert.ok(Math.abs((st.esRechargeMult - base.esRechargeMult) - 0.60) < 1e-8);
+  assert.ok(Math.abs((st.esRechargeMult - base.esRechargeMult) - 0.40) < 1e-8);
 
   runtime.player.esDelay = 0;
   damagePlayer(10, false, { bypassMitigation: true });
@@ -148,7 +150,7 @@ test('Soul Strike boosts ES recharge rate by 60% and lowers ES recharge delay to
   assert.equal(runtime.player.esDelay, 1.0);
 });
 
-test('Drillneck grants +2 pierce and +20% more damage on piercing bow hits', t => {
+test('Drillneck grants +1 pierce and +15% more damage on piercing bow hits', t => {
   setupBowRanger(null);
   const baseSt = getPlayerStats();
   const baseBd = computeSkillDamageBreakdown('split_arrow', baseSt, []);
@@ -162,16 +164,16 @@ test('Drillneck grants +2 pierce and +20% more damage on piercing bow hits', t =
 
   const hero = setupBowRanger('drillneck');
   const st = getPlayerStats();
-  assert.equal(st.seqProjPierce, 2);
+  assert.equal(st.seqProjPierce, 1);
 
-  // Neutralize flat dmg/bowDamage differences to isolate the exact 1.20x more multiplier in both breakdown & combat.
+  // Neutralize flat dmg/bowDamage differences to isolate the exact 1.15x more multiplier in both breakdown & combat.
   const withoutDrillneck = { ...st, uniques: new Set() };
   const bdNoFx = computeSkillDamageBreakdown('split_arrow', withoutDrillneck, [], 1, { forTooltip: true });
   const bdWithFx = computeSkillDamageBreakdown('split_arrow', st, [], 1, { forTooltip: true });
-  assert.ok(Math.abs(bdWithFx.totalDmg / bdNoFx.totalDmg - 1.20) < 0.01);
+  assert.ok(Math.abs(bdWithFx.totalDmg / bdNoFx.totalDmg - 1.15) < 0.01);
 
-  hero.equipped.offhand.stats = { pierce: 2 };
+  hero.equipped.offhand.stats = { pierce: 1 };
   const drillHit = hit();
   assert.ok(baseBd.totalDmg > 0);
-  assert.ok(Math.abs(drillHit / baseHit - 1.20) < 1e-6);
+  assert.ok(Math.abs(drillHit / baseHit - 1.15) < 1e-6);
 });

@@ -1,6 +1,7 @@
 import { updateBrands } from './brands';
 import { updateTotems, damageTotem, enemyTarget } from './totems';
-import { gearSkillLevel, SKILLS } from '../data/skills';
+import { effectiveSkillLevel } from '../state/gems';
+import { SKILLS } from '../data/skills';
 import { weaponError } from '../data/weapons';
 import { deliriousPct, deliriumMitigation, sweepHitsPlayer, updateNightmare } from './leagues/delirium';
 import { simulation } from './clock';
@@ -475,9 +476,9 @@ export function update(dt) {
     p.rfTick = (p.rfTick || 0) - dt;
     if (p.rfTick <= 0) {
       p.rfTick = 0.25;
-      const rfLvl = (state.unlockedSkills.righteous_fire || 1) + gearSkillLevel(SKILLS.righteous_fire,st);
       const rfMaxSock = Math.max(1, Math.min(5, (state.skillSockets && state.skillSockets.righteous_fire) || 1));
       const rfRawSupps = (state.skillSupports?.righteous_fire || []).slice(0, rfMaxSock).filter(Boolean);
+      const rfLvl = effectiveSkillLevel('righteous_fire', st, rfRawSupps);
       const rfParams = computeSkillCastParams('righteous_fire', st, rfRawSupps, rfLvl);
       const rfDefs = getSupportDefs(rfParams?.supps || []);
       const rfRad = 195 * (rfParams ? rfParams.aoeMult : (1 + st.aoe / 100));
@@ -502,7 +503,7 @@ export function update(dt) {
   }
   if ((runtime.winterOrbStages || 0) > 0 && (runtime.winterOrbTimer || 0) > 0) {
     const woSupps = runtime.winterOrbSupps || [];
-    const woLvl = runtime.winterOrbLvl || ((state.unlockedSkills?.winter_orb || 1) + gearSkillLevel(SKILLS.winter_orb,st));
+    const woLvl = runtime.winterOrbLvl || effectiveSkillLevel('winter_orb', st, woSupps);
     const woParams = computeSkillCastParams('winter_orb', st, woSupps, woLvl);
     const woDurMult = woParams ? woParams.durMult : (1 + (st.skillDurationPct || 0) / 100);
     const woCastSpdPct = woParams ? woParams.incSpdPct : ((st.atkSpd || 0) + (st.castSpeedBonus || 0) + (st.arcaneSurgeCastSpd || 0));

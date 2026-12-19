@@ -144,7 +144,7 @@ test('aura support picker filters already-equipped supports in owned and shop ta
   assert.ok(renderedIds('supportPickerList').includes('amplification'));
 });
 
-test('top-level Gem Shop tab still shows all support and aura support gems', () => {
+test('top-level Gem Shop tab shows purchasable supports and excludes drop-only gems', () => {
   const hero = setupHero();
   assert.equal(buyGem('support', 'spell_echo'), '');
   assert.equal(changeSupport('fireball', 0, hero.gemInventory.at(-1).id, 'support'), '');
@@ -155,6 +155,7 @@ test('top-level Gem Shop tab still shows all support and aura support gems', () 
   setSkillsTab('shop');
   gemTab('support');
   assert.ok(renderedIds('gemShopList').includes('spell_echo'));
+  assert.ok(!renderedIds('gemShopList').includes('empower'));
 
   gemTab('auraSupport');
   assert.ok(renderedIds('gemShopList').includes('amplification'));

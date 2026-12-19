@@ -1,7 +1,7 @@
 import { weaponError } from '../data/weapons';
 import type { GemItem } from '../types';
 import { wishes } from '../data/mirage';
-import { getEffectiveSkillTags, getSupportDefs, isSupportCompatible } from '../data/supports';
+import { SUPPORT_GEMS, getEffectiveSkillTags, getSupportDefs, isSupportCompatible } from '../data/supports';
 import { DELIRIUM_ORBS, OVERREALM_SHADOWS } from '../data/leagues';
 import { deliriousPct } from '../engine/leagues/delirium';
 import { currentAscendancy, optionsFor, getTotalAscendancyPoints } from '../engine/ascendancy';
@@ -17,7 +17,8 @@ import { SHRINES, STRONGBOX_RARITY_META, STRONGBOX_TYPES } from '../data/mapEven
 
 import { HH_MOD_STATS, RARE_MODS } from '../data/rareMods';
 
-import { AURAS, gearSkillLevel, skillKeyLabel, SKILLS } from '../data/skills';
+import { effectiveSkillLevel } from '../state/gems';
+import { AURAS, skillKeyLabel, SKILLS } from '../data/skills';
 
 import { STAT_META } from '../data/statsMeta';
 
@@ -68,7 +69,7 @@ function fillGemNotices(stack: HTMLElement) {
   for (const [id, gem] of pendingLevels) {
     if (stack.childElementCount >= capacity) break;
     pendingLevels.delete(id);
-    const def = (gem.kind === 'active' ? SKILLS : AURAS)[gem.gemId];
+    const def = (gem.kind === 'active' ? SKILLS : gem.kind === 'support' ? SUPPORT_GEMS : AURAS)[gem.gemId];
     const card = document.createElement('div');
     card.className = 'tl-panel gem-notice';
     card.dataset.item = id;
@@ -858,7 +859,7 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     const stages = runtime.winterOrbStages;
     const sec = Math.ceil(runtime.winterOrbTimer);
     const woSupps = runtime.winterOrbSupps || [];
-    const woLvl = runtime.winterOrbLvl || ((state.unlockedSkills?.winter_orb || 1) + gearSkillLevel(SKILLS.winter_orb, st));
+    const woLvl = runtime.winterOrbLvl || effectiveSkillLevel('winter_orb', st, woSupps);
     const woParams = computeSkillCastParams('winter_orb', st, woSupps, woLvl);
     const incCastSpdPct = woParams ? woParams.incSpdPct : ((st.atkSpd || 0) + (st.castSpeedBonus || 0) + (st.arcaneSurgeCastSpd || 0));
     const stageFreqPct = Math.max(0, stages - 1) * WINTER_ORB_STAGE_FREQ_PCT;

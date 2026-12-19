@@ -2,7 +2,7 @@ import type { TotemInstance } from '../types';
 import { placeBrand, recallBrands } from './brands';
 import { damageTotem, placeTotems, totemParams } from './totems';
 import { weaponError } from '../data/weapons';
-import { grantGemXp } from '../state/gems';
+import { effectiveSkillLevel, grantGemXp } from '../state/gems';
 import { attackInterval, cocLinks, nextCocSpell } from './castOnCrit';
 import { onMirageKill } from './leagues/mirage';
 import { wishAmount } from '../data/mirage';
@@ -15,7 +15,7 @@ import { ENEMY_ARCHETYPES, RARITY_SKILL_CD_MULT } from '../data/enemyArchetypes'
 
 import { RARE_MODS } from '../data/rareMods';
 
-import { gearSkillLevel, SKILLS } from '../data/skills';
+import { SKILLS } from '../data/skills';
 
 import { getSupportDefs, SUPPORT_GEMS } from '../data/supports';
 
@@ -219,7 +219,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
   const useSupps = !isTriggered || !!opts.keepSupps;
   let rawSupps = useSupps ? linked : [];
   if (opts.fromArcanistBrand) rawSupps = rawSupps.filter(id=>!['coc','spell_echo','unleash','spell_totem'].includes(id));
-  const skLvl = (state.unlockedSkills[skillId] || 1) + gearSkillLevel(sk,st);
+  const skLvl = effectiveSkillLevel(skillId, st, rawSupps);
   const castParams = computeSkillCastParams(skillId, st, rawSupps, skLvl);
   const supps = useSupps ? castParams.supps : [];
   const suppDefs = getSupportDefs(supps);

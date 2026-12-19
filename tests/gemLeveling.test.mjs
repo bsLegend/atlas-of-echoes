@@ -12,7 +12,7 @@ globalThis.document = {getElementById:()=>canvas,createElement:()=>canvas,addEve
 globalThis.window = {addEventListener(){}};
 const { createNewSave, migrateSave, getXpForNextLevel } = await load('state/save');
 const { gemXpRequired } = await load('data/experience');
-const { buyGem, changeActive, grantGemXp } = await load('state/gems');
+const { buyGem, changeActive, changeSupport, createGem, grantGemXp, effectiveSkillLevel } = await load('state/gems');
 const { runtime, setState } = await load('state/store');
 const { gainXp, killEnemy } = await load('engine/combat');
 const { getPlayerStats } = await load('state/stats');
@@ -109,4 +109,65 @@ test('level 100 kills keep the level 99 gem reward without advancing the charact
   kill();
   assert.deepEqual(progress(hero), progress(reference));
   assert.deepEqual([hero.level, hero.xp, hero.nextXp, hero.unspentPts], [100, 0, 0, points]);
+});
+
+test('Empower grants only its linked skill +1 to +3 and retains per-copy XP through reloads', async () => {
+  const { computeSkillMetrics, gemProgress } = await load('ui/tooltip');
+  let hero = createNewSave('ranger');
+  setState(hero);
+  const id = hero.hotbar[0];
+  assert.match(buyGem('support', 'empower'), /loot/);
+  const gem = createGem('support', 'empower');
+  const loose = createGem('support', 'empower');
+  hero.gemInventory.push(gem, loose);
+  assert.equal(changeSupport(id, 0, gem.id), '');
+  const cost = total * 2;
+  assert.equal(effectiveSkillLevel(id, {}), 2);
+  grantGemXp(hero, cost - 1);
+  assert.deepEqual([gem.level, gem.xp], [1, cost - 1]);
+  assert.deepEqual([loose.level, loose.xp], [1, 0]);
+  assert.equal(hero.unlockedSkills[id], 20);
+  assert.equal(computeSkillMetrics(id).skLvl, 21);
+  assert.equal(computeSkillMetrics(id, []).skLvl, 20);
+  assert.deepEqual(grantGemXp(hero, 2), [gem]);
+  hero = migrateSave(JSON.parse(JSON.stringify(hero)));
+  setState(hero);
+  const saved = hero.equippedGems[id].supports[0];
+  assert.deepEqual([saved.level, saved.xp], [2, 1]);
+  assert.ok(gemProgress(saved).includes(cost.toLocaleString()));
+  assert.equal(effectiveSkillLevel(id, { skillLvl:1 }), 23);
+  grantGemXp(hero, cost - 2);
+  assert.equal(saved.level, 2);
+  grantGemXp(hero, 1);
+  grantGemXp(hero, cost);
+  assert.deepEqual([saved.level, saved.xp], [3, 0]);
+  assert.match(gemProgress(saved), /3 . 3 .*MAX LEVEL/);
+  assert.equal(computeSkillMetrics(id).skLvl, 23);
+  assert.equal(changeSupport(id, 0, null), '');
+  assert.equal(computeSkillMetrics(id).skLvl, 20);
+  assert.equal(computeSkillMetrics(id, ['empower'], 0, saved).skLvl, 23);
+});
+
+test('Empower and Mirror occupy equal drop intervals with and without rarity bonuses', async t => {
+  const { rollDrop, rollCurrency } = await load('engine/dropRoll');
+  const { MIRROR_DROP_WEIGHT } = await load('data/currencies');
+  const { passesLootFilter } = await load('engine/loot');
+  let roll;
+  t.mock.method(Math, 'random', () => roll);
+  for (const boost of [0, 1]) {
+    const input = {level:80, rarityBonus:1+boost, pb:{currencyMult:boost, highCurBoost:boost},
+      alMods:{highCurMult:1+boost}, dropMult:1, opts:{}};
+    const width = MIRROR_DROP_WEIGHT * (1+boost)**3 * (1+boost*0.25) / 240;
+    for (const fraction of [0.001, 0.999]) {
+      roll = width * fraction;
+      assert.equal(rollDrop(input).curId, 'mirror');
+      roll = width * (1 + fraction);
+      const gem = rollDrop(input);
+      assert.deepEqual(gem, {kind:'gem', gemId:'empower'});
+      assert.ok(passesLootFilter(gem, 'uber_strict'));
+      assert.equal(rollCurrency(80, input.rarityBonus, input.pb, input.alMods).curId, 'hinekora');
+    }
+    roll = width * 2.001;
+    assert.equal(rollDrop(input).curId, 'hinekora');
+  }
 });

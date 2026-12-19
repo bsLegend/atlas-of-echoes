@@ -22,7 +22,7 @@ export function confirmDiscardGem(index: number) {
   if (!gem || backpackTab !== 'gems') return;
   const gemId = gem.id;
   const name = (gem.kind === 'medium' ? ACTIVATION_MEDIUMS : gemDefinitions[gem.kind])[gem.gemId].name;
-  const isSupport = gem.kind === 'support' || gem.kind === 'auraSupport';
+  const isSupport = (gem.kind === 'support' && !SUPPORT_GEMS[gem.gemId].maxLevel) || gem.kind === 'auraSupport';
   openConfirmPopup({
     title: 'Discard Gem',
     message: isSupport ? `Permanently discard ${name}?` : `Permanently discard ${name} (${gem.kind === 'medium' ? 'Tier' : 'Lv.'} ${gem.level})?`,
@@ -41,7 +41,7 @@ export function confirmDiscardGem(index: number) {
 function renderGemInventory() {
   const cards = state.gemInventory.map(({kind, gemId, level}, idx) => {
     const active = kind === 'active';
-    const isSupport = kind === 'support' || kind === 'auraSupport';
+    const isSupport = (kind === 'support' && !SUPPORT_GEMS[gemId].maxLevel) || kind === 'auraSupport';
     const def = (kind === 'medium' ? ACTIVATION_MEDIUMS : gemDefinitions[kind])[gemId];
     return `<div data-tip="${active ? 'skill' : kind}" data-sid="${active ? gemId : ''}" data-gid="${gemId}" data-idx="${idx}" data-level="${level}"
       class="border border-cyan-900 p-2 text-center text-xs cursor-help">

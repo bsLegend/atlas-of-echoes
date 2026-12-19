@@ -1,3 +1,4 @@
+import type { GemItem } from '../types';
 import { wishes } from '../data/mirage';
 import { isSupportCompatible } from '../data/supports';
 import { DELIRIUM_ORBS, OVERREALM_SHADOWS } from '../data/leagues';
@@ -37,9 +38,48 @@ import { createDefaultDummyDps, runtime, state } from '../state/store';
 
 import { openModal } from './modals/modalManager';
 
-import { syncActiveBuffTooltip, type HudBuffInfo } from './tooltip';
+import { gemProgress, syncActiveBuffTooltip, type HudBuffInfo } from './tooltip';
 
 
+
+const pendingLevels = new Map<string, GemItem>();
+
+export function resetGemNotices() {
+  pendingLevels.clear();
+  document.getElementById('gemNotices').replaceChildren();
+}
+
+export function showGemLevels(gems: GemItem[]) {
+  if (!gems.length) return;
+  const stack = document.getElementById('gemNotices');
+  for (const gem of gems) {
+    // Replace a recent notice when another kill levels the same item.
+    for (const card of Array.from(stack.children)) {
+      if ((card as HTMLElement).dataset.item === gem.id) card.remove();
+    }
+    pendingLevels.set(gem.id, gem);
+  }
+  fillGemNotices(stack);
+}
+
+function fillGemNotices(stack: HTMLElement) {
+  const capacity = Math.max(1, Math.floor(stack.clientHeight / 36));
+  for (const [id, gem] of pendingLevels) {
+    if (stack.childElementCount >= capacity) break;
+    pendingLevels.delete(id);
+    const def = (gem.kind === 'active' ? SKILLS : AURAS)[gem.gemId];
+    const card = document.createElement('div');
+    card.className = 'tl-panel gem-notice';
+    card.dataset.item = id;
+    card.innerHTML = `<span style="color:${def.color}">${def.icon} ${def.name}</span><b>Level ${gem.level}</b>`;
+    stack.append(card);
+    setTimeout(() => {
+      if (!card.isConnected) return;
+      card.remove();
+      fillGemNotices(stack);
+    }, 3500);
+  }
+}
 
 export function resetDummyDps() {
   runtime.dummyDps = createDefaultDummyDps();
@@ -781,6 +821,8 @@ function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     } else {
       notes.push(`Reserved: ${cost.mana}% mana, ${cost.life}% life`);
     }
+    const equipped = state.equippedAuraGems[aid]?.active;
+    if (equipped) notes.push(gemProgress(equipped));
     if (Math.abs(auraEffMult - 1) > 0.005) {
       notes.push(`Aura Effect Multiplier: ×${auraEffMult.toFixed(2)}`);
     }

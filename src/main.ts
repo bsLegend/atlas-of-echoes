@@ -19,7 +19,7 @@ import { applyPrefs, createNewSave, loadGame, loadPrefs, saveCurrentSlot } from 
 
 import { runtime, setState, state } from './state/store';
 
-import { showLootBanner } from './ui/hud';
+import { resetGemNotices, showGemLevels, showLootBanner } from './ui/hud';
 import { on } from './events';
 
 import { pullActive } from './ui/pullAnimation';
@@ -93,6 +93,7 @@ export function gameLoop(now: number) {
 
 
 function showCharacter() {
+  resetGemNotices();
   closeModal();
   document.getElementById('minimapBox').classList.remove('hidden');
   if (!state.shopStock?.length) rollShopStock(false);
@@ -112,6 +113,7 @@ export function boot() {
   resizeCanvas();
   applyPrefs(loadPrefs());
   on<string>('save-message', message => showLootBanner(message, 'text-red-300'));
+  on('gem-xp', showGemLevels);
   on('character-loaded', showCharacter);
   window.addEventListener('pagehide', saveCurrentSlot);
   document.addEventListener('visibilitychange', () => { lastTime = undefined; });

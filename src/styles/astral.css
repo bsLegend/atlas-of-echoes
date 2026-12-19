@@ -778,3 +778,42 @@ body:has(#deliriumHud:not(.hidden)) #rewardNotices { bottom: calc(var(--dock-cle
 }
 
 #modal-mirage { --panel-height: 300px; }
+
+#gemNotices {
+  position: fixed;
+  pointer-events: none;
+  z-index: 25;
+  right: 12px;
+  top: 260px;
+  bottom: var(--dock-clearance);
+  width: min(226px, 60vw);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+body:has(#dropFeed:not(:empty)) #gemNotices,
+body:has(#activeMapModsPanel:not(.hidden)) #gemNotices {
+  right: min(260px, 28vw);
+}
+@media (max-height: 600px) {
+  #gemNotices { top: 70px; right: min(260px, 28vw); }
+}
+.gem-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  height: 32px;
+  gap: 6px;
+  padding: 0 10px;
+  font-size: 12px;
+  white-space: nowrap;
+  animation: gem-level 3.5s ease both;
+}
+.gem-notice span { overflow: hidden; text-overflow: ellipsis; }
+.gem-notice b { color: var(--gold); }
+@keyframes gem-level {
+  from { opacity: 0; transform: translateX(24px); }
+  7%, 86% { opacity: 1; transform: translateX(0); }
+  to { opacity: 0; }
+}

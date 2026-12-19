@@ -1,3 +1,4 @@
+import { grantGemXp } from '../state/gems';
 import { attackInterval, cocLinks, nextCocSpell } from './castOnCrit';
 import { onMirageKill } from './leagues/mirage';
 import { wishAmount } from '../data/mirage';
@@ -1736,6 +1737,8 @@ export function gainXp(amt) {
     state.level = MAX_PLAYER_LEVEL; state.xp = 0; state.nextXp = 0;
     return;
   }
+  const leveledGems = grantGemXp(state, amt);
+  if (leveledGems.length) combatRevision++;
   state.xp += amt; let leveled = false;
   while (state.level < MAX_PLAYER_LEVEL && state.nextXp > 0 && state.xp >= state.nextXp) {
     state.xp -= state.nextXp; state.level++;
@@ -1745,6 +1748,7 @@ export function gainXp(amt) {
     checkAscendancyMilestone();
     leveled = true;
   }
+  emit('gem-xp', leveledGems);
   if (leveled) {
     const st = getPlayerStats();
     runtime.player.hp = runtime.player.maxHp = st.maxHp;

@@ -1,3 +1,4 @@
+import { on } from '../events';
 import { enterMirage } from '../engine/leagues/mirage';
 import { applyLayout, resetLayout, selectDevice } from './modals/hideoutModal';
 import { endDelirium, enterSimulacrum } from '../engine/leagues/delirium';
@@ -41,7 +42,6 @@ import {
   inspectAura, editAura, changeSkillKey,
   selectMedium,
   toggleGemSelectMenu,
-  unlockOrLevelSkill,
 } from './modals/skillsModal';
 import {
   allocateMasteryEffect,
@@ -112,14 +112,16 @@ import {
 let activeTipEl: HTMLElement | null = null;
 let initialized = false;
 
+let lastTipEvent: MouseEvent;
 function triggerTooltip(el: HTMLElement, ev: MouseEvent): void {
+  lastTipEvent = ev;
   const kind = el.dataset.tip;
   if (!kind) return;
   if (kind === 'skill') {
     const sid = el.dataset.sid;
-    if (sid) showSkillTooltip(ev, sid, Number(el.dataset.level) || 0);
+    if (sid) showSkillTooltip(ev, sid, Number(el.dataset.level) || 0, Number(el.dataset.idx));
   } else if (kind === 'aura' || kind === 'auraSupport') {
-    showAuraGemTooltip(ev, kind, el.dataset.gid, Number(el.dataset.level) || 1);
+    showAuraGemTooltip(ev, kind, el.dataset.gid, Number(el.dataset.level) || 0, Number(el.dataset.idx));
   } else if (kind === 'medium') {
     showMediumTooltip(ev, Number(el.dataset.idx));
   } else if (kind === 'support') {
@@ -159,6 +161,17 @@ function triggerTooltip(el: HTMLElement, ev: MouseEvent): void {
 
 export function initDelegation(): void {
   if (initialized) return;
+  let refreshPending = false;
+  on('gem-xp', () => {
+    const target = activeTipEl;
+    if (refreshPending || !target?.isConnected || target.dataset.level ||
+        (target.dataset.tip !== 'skill' && target.dataset.tip !== 'aura')) return;
+    refreshPending = true;
+    requestAnimationFrame(() => {
+      refreshPending = false;
+      if (target === activeTipEl && target.isConnected) triggerTooltip(target, lastTipEvent);
+    });
+  });
   initAscendancyToast();
   initEquipmentDrag();
   initialized = true;
@@ -245,7 +258,6 @@ export function initDelegation(): void {
       case 'cycle-support-picker-sort':
         cycleSupportPickerSort();
         break;
-      case 'unlock-level-skill': unlockOrLevelSkill(id); break;
       case 'select-medium': selectMedium(id, idx); break;
       case 'toggle-gem-menu':
         toggleGemSelectMenu(el.dataset.kind || '', el, {
@@ -270,8 +282,7 @@ export function initDelegation(): void {
       case 'remove-aura':
       case 'remove-aura-support':
       case 'level-aura-support':
-      case 'toggle-aura':
-      case 'level-aura': editAura(action, id, idx); break;
+      case 'toggle-aura': editAura(action, id, idx); break;
       case 'cast-skill': castSkill(id, runtime.mouse.wx, runtime.mouse.wy); break;
       case 'open-skills-slot':
         openModal('skills');
@@ -402,7 +413,7 @@ export function initDelegation(): void {
       hideTooltip();
       return;
     }
-    if (activeTipEl) positionTooltip(e);
+    if (activeTipEl) { lastTipEvent = e; positionTooltip(e); }
   });
 
   document.addEventListener('mouseout', (e) => {

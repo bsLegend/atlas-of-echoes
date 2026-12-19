@@ -693,6 +693,8 @@ export interface GemItem {
   kind: 'active' | 'support' | 'medium' | 'aura' | 'auraSupport';
   gemId: string;
   level: number;
+  /** Progress toward the next level on active and aura items. */
+  xp?: number;
   sockets?: number;
 }
 

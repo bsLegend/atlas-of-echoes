@@ -29,6 +29,8 @@ export interface Item {
   ilvl: number;
   lootTier?: number;
   utier?: number;
+  /** Permanent, distinct shrine IDs rolled on the Djinn’s Sash. */
+  shrines?: string[];
   stats: StatsMap;
   baseStat?: Record<string, any>;
   mods?: ItemMod[];
@@ -855,7 +857,8 @@ export interface RuntimeState {
   targetEnemy: Enemy | null;
   dummyDps: Record<string, any>;
   portalPos: { x: number; y: number } | null;
-  leagues: { breaches:any[], abysses:any[], rituals:any[], legions:any[], expeditions:any[], afterlights:any[], outlaws?:any[], overrealm?:any[], delirium?:any };
+  /** A single-use Mirage offer retains the original layout and wish. */
+  leagues: { breaches:any[], abysses:any[], rituals:any[], legions:any[], expeditions:any[], afterlights:any[], outlaws?:any[], mirage?: { x:number; y:number; wish:import('./data/mirage').Wish; layout:GeneratedLayout }; overrealm?:any[], delirium?:any };
   inSimulacrum?: boolean;
   simulacrumState?: { wave:number, lives:number, fighting:boolean, mods:string[] };
   ritual: Record<string, any>;
@@ -867,6 +870,8 @@ export interface RuntimeState {
   dropFeed: any[];
   _dropFeedDirty: boolean;
   inAbyssDepths: boolean;
+  /** Live side area. Only members of guards count toward freeing the djinn. */
+  mirage?: { x:number; y:number; wish:import('./data/mirage').Wish; guards:Set<Enemy>; souls:number } | null;
   overrealm: OverrealmRun | null;
   savedParentMap: any;
   depthsState: any;

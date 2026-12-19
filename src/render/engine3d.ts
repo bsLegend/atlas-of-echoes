@@ -1071,6 +1071,14 @@ export const Engine3D = {
       });
     }
 
+    const marker = runtime.mirage || runtime.leagues.mirage;
+    if (marker && Math.hypot(marker.x-p.x, marker.y-p.y) < cullR+150) {
+      const bound = runtime.mirage?.guards.size;
+      placeDisc(marker.x, 1.8, marker.y, 37, '#171328', .68);
+      const model = placeProp(bound ? 'djinn' : 'mirage', marker.x, marker.y);
+      if (bound) model.position.y += 6 + Math.sin(t*2)*4;
+    }
+
     for (const { x, y, kind } of runtime.leagues.overrealm || []) {
       if (Math.hypot(x - p.x, y - p.y) > cullR + 150) continue;
       const { color } = OVERREALM_MARKERS[kind];

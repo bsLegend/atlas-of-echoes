@@ -1,3 +1,4 @@
+import { wishes } from '../data/mirage';
 import { isSupportCompatible } from '../data/supports';
 import { DELIRIUM_ORBS, OVERREALM_SHADOWS } from '../data/leagues';
 import { deliriousPct } from '../engine/leagues/delirium';
@@ -487,6 +488,17 @@ export function updateBarsHUD() {
   if (editHideout.hidden !== (runtime.mode !== 'hideout')) editHideout.hidden = runtime.mode !== 'hideout';
   updateDeliriumHUD();
   updateOverrealmHUD();
+  const panel = document.getElementById('mirageHud');
+  const run = runtime.mirage;
+  const entry = runtime.leagues?.mirage;
+  const nearby = entry && Math.hypot(entry.x-runtime.player.x, entry.y-runtime.player.y) <= 130;
+  panel.classList.toggle('hidden', !run && !nearby);
+  if (nearby) setHudText('mirageHud', '[F] View the djinn’s wish');
+  if (run) {
+    const goal = run.guards.size ? 'Wardens remaining · ' + run.guards.size : 'Djinn freed · [F] Return at portal';
+    const stacks = run.wish === 'souls' ? ' × ' + run.souls : '';
+    setHudText('mirageHud', goal + ' — ' + wishes[run.wish] + stacks);
+  }
   const p = runtime.player, st = getPlayerStats();
   document.getElementById('hpOrbFill').style.height = `${Math.max(0, (p.hp/p.maxHp)*100)}%`;
   setHudText('hpText', `${Math.ceil(p.hp)}/${p.maxHp}`);
@@ -1073,13 +1085,13 @@ function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
 
   // Reworked Shrines
   const shrineMult = st.shrineEffectMult || 1;
-  Object.values(runtime.activeShrines || {}).forEach((sb: any) => {
+  Object.values(st.activeShrines || {}).forEach((sb: any) => {
     const sDef = SHRINES[sb.id];
     if (!sDef || sb.t <= 0) return;
-    const sec = Math.ceil(sb.t);
+    const duration = Number.isFinite(sb.t) ? Math.ceil(sb.t) + 's' : 'Permanent';
     buffs.push({
       key: `shrine:${sb.id}`,
-      label: `${sDef.icon} ${sDef.name.replace(' Shrine', '')} ${sec}s`,
+      label: `${sDef.icon} ${sDef.name.replace(' Shrine', '')} ${duration}`,
       pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-slate-950/90 border text-[10px] font-bold',
       textColor: sDef.color,
       borderColor: sDef.color,
@@ -1087,7 +1099,7 @@ function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
       title: sDef.name,
       category: 'Shrine Buff',
       accentColor: sDef.color || '#38bdf8',
-      duration: `${sec}s`,
+      duration,
       stats: formatShrineBuffStats(sb.id, shrineMult, clsSpeed),
       notes: shrineMult > 1.001 ? [`Scaled by Atlas Shrine Effect (×${shrineMult.toFixed(2)})`] : undefined,
     });

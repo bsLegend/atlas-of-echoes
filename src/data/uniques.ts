@@ -12,6 +12,7 @@ export const UNIQUE_TIERS = {
 export const EQUIP_SLOTS = ['weapon','offhand','helm','chest','gloves','boots','belt','ring1','ring2','amulet'];
 
 export const UNIQUES = [
+  { id:'djinn_sash', name:"The Djinn’s Sash", slot:'belt', utier:0, fx:'djinn_sash', affix:'You have 1–2 permanent Shrine effects. Found only in Mirages.' },
   // Weapons (20)
   { id:'cospri',      name:"Cospri's Malice",        slot:'weapon',  utier:1, dmg:18, crit:6, speed:18, fx:'cospri',     affix:'Melee Crits trigger Ice Nova!' },
   { id:'mjolner',     name:'Mjölner',                slot:'weapon',  utier:1, dmg:22, hp:30,            fx:'mjolner',    affix:'Hits trigger Arc Lightning!' },

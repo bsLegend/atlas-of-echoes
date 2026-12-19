@@ -119,8 +119,19 @@ function drawAilments(e, x:number, y:number) {
 
 const labelHeights: Record<LeagueArt, number> = {
   breach: .96, abyss: .81, ritual: 1.03, legion: .98, afterlight: 1.01,
-  overrealm: 1.12, expedition: .93, delirium: .93, outlaw: .93
+  mirage:1.04, djinn:1, overrealm: 1.12, expedition: .93, delirium: .93, outlaw: .93
 };
+
+function drawMirageMarker() {
+  const marker = runtime.mirage || runtime.leagues.mirage;
+  if (!marker) return;
+  const { x, y } = marker;
+  const id = runtime.mirage?.guards.size ? 'djinn' : 'mirage';
+  const label = id === 'djinn' ? 'Bound Djinn' : runtime.mirage ? 'Return to map [F]' : 'Mirage [F]';
+  if (!Engine3D.active) drawLeagueProp(ctx,id,x,y);
+  const pos = Engine3D.active ? propLabel(id,x,y) : {x,y:y-119};
+  drawWorldLabel(pos.x,pos.y,label,'#fde7c3',id);
+}
 
 // Approximate the projected silhouette including the depth of each model.
 function propLabel(id: LeagueArt, x: number, y: number, height = labelHeights[id]) {
@@ -208,6 +219,7 @@ export function render() {
     ctx.clearRect(0, 0, cw, ch);
     ctx.textAlign = 'center';
     if (runtime.mode === 'map' && runtime.leagues) {
+      drawMirageMarker();
       for (const { x, y, kind } of runtime.leagues.overrealm || []) {
         const s = kind === 'clock' ? worldToScreen(x, y, 88) : propLabel('overrealm', x, y);
         const marker = OVERREALM_MARKERS[kind];
@@ -375,6 +387,10 @@ export function render() {
       considerTarget(e, e.r);
       const top = e.isLegionHoard ? 40 : (e.isRealmBoss ? 61 : 49) * monsterScale(e)
         * (e.shrineBuffId === 'shrine_massive' ? 1.2 : 1) * (1 + .3*(e.rogueExile?.giantStage || 0));
+      if (runtime.mirage?.guards.has(e)) {
+        const pos = worldToScreen(e.x,e.y,top+12);
+        drawWorldLabel(pos.x,pos.y,'◆','#67e8f9');
+      }
       if (e.overrealmRole === 'hunter' || e.overrealmRole === 'keeper') {
         const s = worldToScreen(e.x, e.y, top+24);
         drawWorldLabel(s.x, s.y, `◆ ${e.name}`, '#f472b6');
@@ -738,6 +754,7 @@ export function render() {
     });
   }
 
+  drawMirageMarker();
   for (const { x, y, kind } of runtime.leagues.overrealm || []) {
     const { color, label } = OVERREALM_MARKERS[kind];
     ctx.drawImage(SpriteBank.getGlow(color, 0.6, 140), x-70, y-70);
@@ -1282,6 +1299,7 @@ export function render() {
     }
 
     // HP/ES Mini-bar + Compact Rare Mod Indicator
+    if (runtime.mirage?.guards.has(e)) drawWorldLabel(e.x,barY-19,'◆','#67e8f9');
     if (e.overrealmRole === 'hunter' || e.overrealmRole === 'keeper') {
       drawWorldLabel(e.x, barY - 19, `◆ ${e.name}`, '#f472b6');
     }

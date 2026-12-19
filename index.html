@@ -68,6 +68,7 @@
     <div id="mistHint"></div>
   </section>
   <div id="combatNotices" class="fixed z-30 pointer-events-none">
+    <div id="mirageHud" class="tl-panel hidden px-3 py-1 text-center text-xs text-cyan-100"></div>
     <div id="ascToasts"></div>
     <div id="levelUpToast" class="hidden pointer-events-auto">
       <div class="arpg-panel level-pulse rounded-full px-5 py-1.5 flex items-center gap-3 border-amber-400">
@@ -356,6 +357,13 @@
       </div>
     </div>
 
+    <div id="modal-mirage" class="modal-box hidden arpg-panel max-w-md w-full p-6 text-center overflow-y-auto" role="dialog" aria-labelledby="mirageTitle">
+      <h2 id="mirageTitle" class="font-arpg text-xl font-bold">The Djinn’s Wish</h2>
+      <p class="text-sm text-slate-300 mt-3">Enter a copy of this map with its modifiers. Defeat the djinn’s wardens to open the return portal.</p>
+      <p id="mirageWish" class="my-5 py-3 border-y border-amber-200/30 text-amber-200 font-semibold"></p>
+      <button id="acceptWish" data-action="enter-mirage" class="arpg-btn px-4 py-2 text-cyan-300">Accept &amp; enter</button>
+      <button data-action="close-modal" class="arpg-btn px-4 py-2">Later [Esc]</button>
+    </div>
     <div id="modal-map" class="modal-box hidden arpg-panel rounded-xl max-w-6xl w-full p-5 max-h-[90vh] overflow-y-auto">
       <div class="flex justify-between items-center mb-3">
         <div>

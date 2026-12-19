@@ -385,6 +385,15 @@ function drawLeagueMarkers(
   target.font = size === 17 ? '10px Inter' : '14px Inter';
   target.textAlign = 'center';
   target.textBaseline = 'middle';
+  const marker = runtime.mirage || runtime.leagues.mirage;
+  if (marker) drawMarker(marker.x, marker.y, runtime.mirage?.guards.size ? 'djinn' : 'mirage');
+  if (runtime.mirage) {
+    target.fillStyle = '#67e8f9';
+    for (const guard of runtime.mirage.guards) {
+      const x = mapX(guard.x), y = mapY(guard.y);
+      if (!visible || visible(x,y)) target.fillRect(x-2,y-2,4,4);
+    }
+  }
   for (const { x, y, kind } of runtime.leagues.overrealm || []) {
     drawMarker(x, y, kind === 'clock' ? 'clock' : 'overrealm');
   }

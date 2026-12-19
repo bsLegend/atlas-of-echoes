@@ -18,6 +18,7 @@ import { openRealmChest } from '../engine/leagues/bossRealms';
 import { activateExpedition, openExpeditionChest } from '../engine/leagues/expedition';
 
 import { activateLegionMonolith, openLegionHoard } from '../engine/leagues/legion';
+import { exitMirage, interactMirage } from '../engine/leagues/mirage';
 import { exitOverrealm, interactOverrealm } from '../engine/leagues/overrealm';
 
 import { activateRitualAltar, tryActivateRitualNearby } from '../engine/leagues/ritual';
@@ -63,6 +64,7 @@ export let testDropIdx = 0;
 
 function usePortal() {
   if (runtime.inSimulacrum) exitSimulacrum();
+  else if (runtime.mirage) exitMirage();
   else if (runtime.overrealm) exitOverrealm();
   else if (runtime.inAbyssDepths) exitAbyssalDepths();
   else if (runtime.inOutlawVault) exitCentralVault();
@@ -148,7 +150,7 @@ export function initInput() {
         }
       }
       if (runtime.mode === 'map' && runtime.leagues) {
-        if (interactOverrealm(mw)) return;
+        if (interactMirage(mw) || interactOverrealm(mw)) return;
         for (const rt of runtime.leagues.rituals) {
           if (Math.hypot(rt.x-runtime.mouse.wx, rt.y-runtime.mouse.wy) < 52 && Math.hypot(rt.x-runtime.player.x, rt.y-runtime.player.y) < 130) {
             if (rt.state === 'ready') { activateRitualAltar(rt); return; }
@@ -331,7 +333,7 @@ export function initInput() {
     else if (e.code === 'KeyF') {
       if (runtime.inSimulacrum) { if (!e.repeat) startWave(); return; }
       if (e.repeat && runtime.overrealm) return;
-      if (interactOverrealm()) return;
+      if ((!e.repeat && interactMirage()) || interactOverrealm()) return;
       if (!tryInteractMapEventNearby()) tryActivateRitualNearby();
     }
     else if (!e.repeat && e.code === 'KeyT' && runtime.mode === 'map') usePortal();

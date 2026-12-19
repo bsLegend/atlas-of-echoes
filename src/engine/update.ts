@@ -43,7 +43,7 @@ import { panTabMap } from '../render/minimap';
 
 import { actionSpeed, legacyScorch, taken } from './ailments';
 import { prepareDamage, resolveAilments } from './damagePipeline';
-import { avoidsSlow, AILMENT_BASE, computeSkillCastParams, computeSkillDamageBreakdown, getElemBaseDmg, getPlayerStats, scaleDmgMap } from '../state/stats';
+import { avoidsSlow, AILMENT_BASE, computeSkillCastParams, computeSkillDamageBreakdown, computeWinterOrbFireRate, getElemBaseDmg, getPlayerStats, scaleDmgMap } from '../state/stats';
 
 import { runtime, state } from '../state/store';
 
@@ -494,11 +494,12 @@ export function update(dt) {
     const woLvl = runtime.winterOrbLvl || ((state.unlockedSkills?.winter_orb || 1) + gearSkillLevel(SKILLS.winter_orb,st));
     const woParams = computeSkillCastParams('winter_orb', st, woSupps, woLvl);
     const woDurMult = woParams ? woParams.durMult : (1 + (st.skillDurationPct || 0) / 100);
-    const woSpdMult = woParams ? woParams.effSpdMult : (st.spdMult || 1);
+    const woCastSpdPct = woParams ? woParams.incSpdPct : ((st.atkSpd || 0) + (st.castSpeedBonus || 0) + (st.arcaneSurgeCastSpd || 0));
     runtime.winterOrbTimer -= dt;
     if (runtime.winterOrbTimer <= 0) {
       runtime.winterOrbStages = 0;
       runtime.winterOrbTimer = 0;
+      runtime.winterOrbFireCd = 0;
     } else {
       const isChan = (runtime.winterOrbChannelTimer || 0) > 0;
       if (!isChan) {
@@ -508,46 +509,52 @@ export function update(dt) {
           runtime.winterOrbDecayTimer = 0.8 * woDurMult;
         }
       }
-      runtime.winterOrbFireCd = (runtime.winterOrbFireCd || 0) - dt;
-      if (runtime.winterOrbFireCd <= 0 && runtime.winterOrbStages > 0) {
-        const baseInt = (0.75 / (1 + runtime.winterOrbStages * 0.12)) / Math.max(0.5, woSpdMult);
-        runtime.winterOrbFireCd = Math.max(0.08, isChan ? baseInt * 0.5 : baseInt);
-        let woTarget: any = null;
-        let bestDist = 520;
-        const nearList = findEnemiesNear(p.x, p.y, 520, 40);
-        for (const cand of nearList) {
-          const cd = Math.hypot(cand.x - p.x, cand.y - p.y);
-          if (cd < bestDist) { bestDist = cd; woTarget = cand; }
-        }
-        if (!woTarget && runtime.mode === 'hideout') {
-          const dummy = runtime.props.find(pr => pr.type === 'dummy');
-          if (dummy && Math.hypot(dummy.x - p.x, dummy.y - p.y) <= 520) {
-            woTarget = { id: 'dummy', x: dummy.x, y: dummy.y, isDummy: true };
+      if (runtime.winterOrbStages > 0) {
+        const woRate = computeWinterOrbFireRate(runtime.winterOrbStages, woCastSpdPct, isChan);
+        const fireInterval = woRate > 0 ? 1 / woRate : 1.2;
+        if ((runtime.winterOrbFireCd || 0) > fireInterval) runtime.winterOrbFireCd = fireInterval;
+        runtime.winterOrbFireCd = (runtime.winterOrbFireCd || 0) - dt;
+        if (runtime.winterOrbFireCd <= 1e-9) {
+          let woTarget: any = null;
+          let bestDist = 520;
+          const nearList = findEnemiesNear(p.x, p.y, 520, 40);
+          for (const cand of nearList) {
+            const cd = Math.hypot(cand.x - p.x, cand.y - p.y);
+            if (cd < bestDist) { bestDist = cd; woTarget = cand; }
           }
-        }
-        if (woTarget) {
-          const woBd = computeSkillDamageBreakdown('winter_orb', st, woSupps, woLvl);
-          const woSk = SKILLS.winter_orb;
-          const woAoeMult = woParams ? woParams.aoeMult : Math.max(0.45, 1 + st.aoe / 100 + (woSupps.includes('aoe') ? 0.35 : 0) - (woSupps.includes('conc') ? 0.28 : 0));
-          const woCnt = 1 + st.extraProj + (woSupps.includes('gmp') ? 2 : 0);
-          const ox = p.x, oy = p.y - 20;
-          const baseAng = Math.atan2(woTarget.y - oy, woTarget.x - ox);
-          for (let wi = 0; wi < woCnt; wi++) {
-            const a = baseAng + (wi - (woCnt - 1) / 2) * 0.16;
-            runtime.projectiles.push({
-              x: ox, y: oy, vx: Math.cos(a) * woSk.speed, vy: Math.sin(a) * woSk.speed,
-              dmg: woBd.totalDmg, dmgMap: { ...woBd.dmgMap }, elem: woBd.dominantElem,
-              supps: woSupps, skillId: 'winter_orb', isTriggered: true, color: woSk.color,
-              life: woSk.range / woSk.speed, ignited: false,
-              isWinterOrbProj: true, targetId: woTarget.id, aoeRadius: Math.round(55 * woAoeMult),
-              pierces: woSupps.includes('pierce') ? 3 : 0,
-              canReturn: woSupps.includes('return_proj'), returning: false,
-              chains: (woSupps.includes('chain') ? 2 : 0) + (st.projChain || 0),
-              fork: woSupps.includes('fork') || (st.projFork || 0) > 0,
-              hitSet: new Set()
-            });
+          if (!woTarget && runtime.mode === 'hideout') {
+            const dummy = runtime.props.find(pr => pr.type === 'dummy');
+            if (dummy && Math.hypot(dummy.x - p.x, dummy.y - p.y) <= 520) {
+              woTarget = { id: 'dummy', x: dummy.x, y: dummy.y, isDummy: true };
+            }
           }
-          audio.playFrostCast();
+          if (woTarget) {
+            runtime.winterOrbFireCd = Math.max(0, runtime.winterOrbFireCd + fireInterval);
+            const woBd = computeSkillDamageBreakdown('winter_orb', st, woSupps, woLvl);
+            const woSk = SKILLS.winter_orb;
+            const woAoeMult = woParams ? woParams.aoeMult : Math.max(0.45, 1 + st.aoe / 100 + (woSupps.includes('aoe') ? 0.35 : 0) - (woSupps.includes('conc') ? 0.28 : 0));
+            const woCnt = 1 + st.extraProj + (woSupps.includes('gmp') ? 2 : 0);
+            const ox = p.x, oy = p.y - 20;
+            const baseAng = Math.atan2(woTarget.y - oy, woTarget.x - ox);
+            for (let wi = 0; wi < woCnt; wi++) {
+              const a = baseAng + (wi - (woCnt - 1) / 2) * 0.16;
+              runtime.projectiles.push({
+                x: ox, y: oy, vx: Math.cos(a) * woSk.speed, vy: Math.sin(a) * woSk.speed,
+                dmg: woBd.totalDmg, dmgMap: { ...woBd.dmgMap }, elem: woBd.dominantElem,
+                supps: woSupps, skillId: 'winter_orb', isTriggered: true, color: woSk.color,
+                life: woSk.range / woSk.speed, ignited: false,
+                isWinterOrbProj: true, targetId: woTarget.id, aoeRadius: Math.round(55 * woAoeMult),
+                pierces: woSupps.includes('pierce') ? 3 : 0,
+                canReturn: woSupps.includes('return_proj'), returning: false,
+                chains: (woSupps.includes('chain') ? 2 : 0) + (st.projChain || 0),
+                fork: woSupps.includes('fork') || (st.projFork || 0) > 0,
+                hitSet: new Set()
+              });
+            }
+            audio.playFrostCast();
+          } else {
+            runtime.winterOrbFireCd = 0;
+          }
         }
       }
     }

@@ -22,7 +22,7 @@ import { getSkillSockets } from '../engine/combat';
 
 import { LOOT_TIERS, getDisplaySlotName, getItemIconHtml, isItemFractured, isRingSlot, normalizeItem } from '../state/items';
 
-import { computeSkillCastParams, computeSkillDamageBreakdown, getPlayerStats } from '../state/stats';
+import { computeSkillCastParams, computeSkillDamageBreakdown, computeWinterOrbFireRate, getPlayerStats } from '../state/stats';
 
 import { state } from '../state/store';
 
@@ -416,7 +416,12 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0) 
     for (let i = 0; i <= castParams.repeatCount; i++) sum += (castParams.repeatDamageScale[i] ?? 1.0);
     repeatAvgFactor = sum / (1 + castParams.repeatCount);
   }
-  const hitsPerSec = (1 + (castParams.repeatCount || 0)) / effectiveCd;
+  const woRates = sk.type === 'winter_orb' ? {
+    base: computeWinterOrbFireRate(1, castParams.incSpdPct, false),
+    maxMove: computeWinterOrbFireRate(10, castParams.incSpdPct, false),
+    maxChan: computeWinterOrbFireRate(10, castParams.incSpdPct, true),
+  } : null;
+  const hitsPerSec = woRates ? woRates.maxChan : (1 + (castParams.repeatCount || 0)) / effectiveCd;
   const avgHit = baseDmg * expectedCritFactor * repeatAvgFactor
     * (supps.includes('unleash') ? 1.65 : 1)
     * ruthlessAvgFactor * fowAvgFactor
@@ -486,7 +491,7 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0) 
 
   return {
     sk, medium, supps, rawLvl, skLvl, bonusLvl: skLvl-rawLvl, manaCost, effectiveCd, castsPerSec: hitsPerSec,
-    dmgMin, dmgMax, avgHit, critChance, critMulti, projCount, aoeRadius, effectiveElem,
+    dmgMin, dmgMax, avgHit, critChance, critMulti, projCount, aoeRadius, effectiveElem, woRates,
     dmgMap: bd.dmgMap, shares: bd.shares, appliedConversions: bd.appliedConversions, brutalityBlocked: bd.brutalityBlocked,
     hasCoC, cocOrder, cocMaxAPS, cocIcdMs, cocProcsPerSec, cocEstDps, singleDps, totalDps, combos
   };
@@ -594,6 +599,10 @@ export function showSkillTooltip(e, sid, level = 0, index = -1) {
         ${(sk.type==='proj' || sk.type==='ethereal_knives' || sk.type==='tornado_shot' || sk.type==='ball_lightning' || sk.type==='freezing_pulse' || sk.type==='frostbolt' || sk.type==='winter_orb' || sk.type==='dash_blink_arrow') ? `<div class="flex justify-between"><span class="text-slate-400">Projectiles:</span><span class="text-emerald-300">${m.projCount}</span></div>` : ''}
         ${m.aoeRadius>0 ? `<div class="flex justify-between"><span class="text-slate-400">AoE Radius:</span><span class="text-amber-300">${m.aoeRadius}px</span></div>` : ''}
       </div>
+      ${m.woRates ? `<div class="bg-sky-950/40 border border-sky-500/35 rounded px-2 py-1 text-[10px] font-mono text-sky-200 space-y-0.5">
+        <div class="flex justify-between"><span class="text-slate-300">10st Channelling:</span><span>${m.woRates.maxChan.toFixed(2)}/s</span></div>
+        <div class="flex justify-between"><span class="text-slate-300">10st / 1st Moving:</span><span>${m.woRates.maxMove.toFixed(2)}/s · ${m.woRates.base.toFixed(2)}/s</span></div>
+      </div>` : ''}
       ${m.medium ? `<div class="text-cyan-200">[T${m.medium.tier}] ${ACTIVATION_MEDIUMS[m.medium.mediumId].name} · Trigger estimate${m.medium.mediumId === 'still_attack' ? ' while stationary' : ' · Manual damage −80%'}${m.medium.mediumId === 'rhythm' ? ' · Excludes movement bonus' : ''}</div>` : ''}
       ${breakdownHtml}
       ${suppLines ? `<div class="poe-divider"></div><div class="text-[10px] uppercase text-cyan-300 font-semibold">Linked Supports (${m.supps.length}/${getSkillSockets(sid)})</div><div class="space-y-0.5">${suppLines}</div>` : ''}

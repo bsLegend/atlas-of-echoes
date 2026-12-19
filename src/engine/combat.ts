@@ -608,7 +608,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     runtime.winterOrbStages = Math.min(10, (runtime.winterOrbStages || 0) + 1 + bonusStages + echoStage);
     runtime.winterOrbTimer = 5.0 * durMult;
     runtime.winterOrbDecayTimer = 0.8 * durMult;
-    runtime.winterOrbChannelTimer = Math.max(runtime.winterOrbChannelTimer || 0, Math.max(0.32, (sk.cd / st.spdMult) * 1.6));
+    runtime.winterOrbChannelTimer = Math.max(runtime.winterOrbChannelTimer || 0, Math.max(0.32, castParams.effectiveCd * 1.6));
     runtime.winterOrbSupps = [...supps];
     runtime.winterOrbLvl = skLvl;
     audio.playFrostCast();

@@ -17,7 +17,7 @@ import { SHRINES, STRONGBOX_RARITY_META, STRONGBOX_TYPES } from '../data/mapEven
 
 import { HH_MOD_STATS, RARE_MODS } from '../data/rareMods';
 
-import { AURAS, skillKeyLabel, SKILLS } from '../data/skills';
+import { AURAS, gearSkillLevel, skillKeyLabel, SKILLS } from '../data/skills';
 
 import { STAT_META } from '../data/statsMeta';
 
@@ -33,7 +33,7 @@ import { canvas, worldToScreen } from '../render/canvas';
 
 import { LOOT_TIERS } from '../state/items';
 
-import { getPlayerStats } from '../state/stats';
+import { computeSkillCastParams, computeWinterOrbFireRate, getPlayerStats, WINTER_ORB_STAGE_FREQ_PCT } from '../state/stats';
 
 import { createDefaultDummyDps, runtime, state } from '../state/store';
 
@@ -765,7 +765,7 @@ function formatShrineBuffStats(shrineId: string, mult: number, clsSpeed: number)
   }
 }
 
-function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
+export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
   const buffs: HudBuffInfo[] = [];
   if (runtime.resoluteReduction) buffs.push({
     key:'resolute', label:'Resolute Stance', title:'Resolute Stance', category:'Still Attack',
@@ -845,6 +845,14 @@ function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
   if ((runtime.winterOrbStages || 0) > 0 && (runtime.winterOrbTimer || 0) > 0) {
     const stages = runtime.winterOrbStages;
     const sec = Math.ceil(runtime.winterOrbTimer);
+    const woSupps = runtime.winterOrbSupps || [];
+    const woLvl = runtime.winterOrbLvl || ((state.unlockedSkills?.winter_orb || 1) + gearSkillLevel(SKILLS.winter_orb, st));
+    const woParams = computeSkillCastParams('winter_orb', st, woSupps, woLvl);
+    const incCastSpdPct = woParams ? woParams.incSpdPct : ((st.atkSpd || 0) + (st.castSpeedBonus || 0) + (st.arcaneSurgeCastSpd || 0));
+    const isChan = (runtime.winterOrbChannelTimer || 0) > 0;
+    const stageFreqPct = Math.max(0, stages - 1) * WINTER_ORB_STAGE_FREQ_PCT;
+    const fireRate = computeWinterOrbFireRate(stages, incCastSpdPct, isChan);
+    const chanFireRate = computeWinterOrbFireRate(stages, incCastSpdPct, true);
     buffs.push({
       key: 'winter_orb',
       label: `❄️ Winter Orb ${stages}/10 (${sec}s)`,
@@ -856,10 +864,11 @@ function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
       duration: `${sec}s`,
       stacks: `${stages}/10`,
       stats: [
-        `+${stages * 12}% Projectile Fire Rate`,
+        `Projectile Rate: ${fireRate.toFixed(2)}/s${isChan ? ' (Channelling)' : ''}`,
+        `+${stageFreqPct}% Stage Frequency (${incCastSpdPct >= 0 ? '+' : ''}${Math.round(incCastSpdPct)}% Cast Speed additive)`,
         'Auto-fires Cold AoE bolts at nearby enemies',
       ],
-      notes: ['Fires at 2× rate while actively channelling'],
+      notes: [`80% more projectile frequency while channelling (${chanFireRate.toFixed(2)}/s at ${stages} stage${stages === 1 ? '' : 's'})`],
     });
   }
 

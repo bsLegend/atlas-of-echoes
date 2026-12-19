@@ -648,10 +648,11 @@ export function computeSkillCastParams(skillId, st, rawSupps: string[] = [], skL
 
   const medium = linkedMedium(skillId);
   if (medium?.mediumId === 'still_attack') bonusSpdPct += medium.stillAtkSpeed;
+  const incSpdPct = (st.atkSpd || 0) + bonusSpdPct;
   if (medium?.mediumId === 'wind_rhythm') {
-    extraCdrPct += Math.max(0, (st.atkSpd || 0) + bonusSpdPct) * medium.castSpeedToCdr;
+    extraCdrPct += Math.max(0, incSpdPct) * medium.castSpeedToCdr;
   }
-  const effSpdMult = Math.max(0.25, (1 + ((st.atkSpd || 0) + bonusSpdPct) / 100) * moreSpdMult * (isAttack && st.dual ? 1.1 : 1));
+  const effSpdMult = Math.max(0.25, (1 + incSpdPct / 100) * moreSpdMult * (isAttack && st.dual ? 1.1 : 1));
   const durMult = Math.max(0.2, (1 + (st.skillDurationPct || 0) / 100) * suppDurMult);
   const aoeMult = Math.max(0.45, (1 + (st.aoe || 0) / 100 + aoeAddPct / 100) * aoeMoreMult);
   const manaCost = Math.max(0, Math.round((sk.mana + (st.manaCost || 0)) * (st.keystones?.has('twin_cast') ? 1.15 : 1) * manaCostMult));
@@ -670,10 +671,23 @@ export function computeSkillCastParams(skillId, st, rawSupps: string[] = [], skL
     effectiveCd = stepCd * (1 + repeatCount);
   }
   return {
-    supps, isSpell, isAttack, isMovement, effSpdMult, moreSpdMult, durMult, aoeMult,
+    supps, isSpell, isAttack, isMovement, incSpdPct, effSpdMult, moreSpdMult, durMult, aoeMult,
     windCooldown: medium?.mediumId === 'wind_rhythm' ? medium.baseCooldown / totalCdrMult : 0,
     manaCost, costsLife, effectiveCd, stepCd, maxCharges: 1 + extraCharges, repeatCount, repeatDamageScale
   };
+}
+
+export const WINTER_ORB_BASE_RATE = 1 / 1.2;
+export const WINTER_ORB_STAGE_FREQ_PCT = 20;
+export const WINTER_ORB_CHANNEL_MORE_FREQ = 0.8;
+
+export function computeWinterOrbFireRate(stages: number, incCastSpdPct: number, isChannelling: boolean): number {
+  const s = Math.min(10, Math.floor(stages || 0));
+  if (s <= 0) return 0;
+  const stageFreqPct = (s - 1) * WINTER_ORB_STAGE_FREQ_PCT;
+  const totalIncMult = Math.max(0.25, 1 + (stageFreqPct + (incCastSpdPct || 0)) / 100);
+  const moreMult = isChannelling ? (1 + WINTER_ORB_CHANNEL_MORE_FREQ) : 1;
+  return WINTER_ORB_BASE_RATE * totalIncMult * moreMult;
 }
 
 export function computeSkillDamageBreakdown(skillId, st, rawSupps: string[] = [], skLvl = 1, opts: Record<string, any> = {}) {

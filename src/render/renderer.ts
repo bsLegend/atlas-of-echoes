@@ -289,7 +289,7 @@ export function render() {
           const s = propLabel('afterlight', al.curX, al.curY, labelHeights.afterlight - .23 * escortTilt(al));
           drawWorldLabel(s.x, s.y, `${cm.name} (${Math.round((al.progress||0)*100)}%)`, cm.color, 'afterlight');
         } else if (al.reliquary && !al.reliquary.opened) {
-          const s = worldToScreen(al.reliquary.x, al.reliquary.y, 42);
+          const s = propLabel('afterlight', al.reliquary.x, al.reliquary.y, .76);
           drawWorldLabel(s.x, s.y, `${cm.icon} Afterlight Reliquary [F]`, cm.color);
         }
       });
@@ -700,8 +700,8 @@ export function render() {
         const rx = al.reliquary.x, ry = al.reliquary.y;
         ctx.drawImage(SpriteBank.getGlow(cm.color, 0.50, 104), rx-52, ry-52);
         const rSp = SpriteBank.getProp('afterlight_reliquary', cm.color);
-        ctx.drawImage(rSp, rx - rSp.width/2, ry - rSp.height/2);
-        drawWorldLabel(rx, ry - 36, `${cm.icon} Afterlight Reliquary [F]`, cm.color);
+        ctx.drawImage(rSp, rx - rSp.width/2, ry - rSp.height/2 - 38);
+        drawWorldLabel(rx, ry - 84, `${cm.icon} Afterlight Reliquary [F]`, cm.color);
       }
     });
     // Outlaw Carjack Convoys & Bounty Chests

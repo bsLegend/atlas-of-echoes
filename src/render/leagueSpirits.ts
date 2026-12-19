@@ -92,6 +92,9 @@ function sarcophagus() {
   part(new THREE.OctahedronGeometry(1).scale(4,7,3).translate(0,17,16),gold);
   part(new THREE.OctahedronGeometry(1).scale(1.7,4,2).translate(0,17,18),0xffffd6,true);
   const coffin=finish(.38);
+  const shell=coffin.children[0].geometry;
+  shell.computeBoundingBox();
+  coffin.userData.footOffset=-shell.boundingBox.min.y;
   coffin.add(wisps(0x69beff,[[-19,-25,0],[19,-25,0],[-21,9,0],[21,9,0]],14,35,10));
   return coffin;
 }
@@ -131,6 +134,16 @@ export function escortTilt(encounter: { state: string, timer: number, maxTimer: 
 }
 
 export function poseAfterlight(root, encounter, time: number) {
+  const coffin=root.children[0];
+  const grounded=encounter.state === 'reward';
+  // This pool also serves the next escort, so restore all four attendants on reuse.
+  for (let i=1;i<root.children.length;i++) root.children[i].visible=!grounded;
+  if (grounded) {
+    root.rotation.y=0;
+    coffin.rotation.x=0;
+    coffin.position.y=coffin.userData.footOffset;
+    return;
+  }
   // With the lid facing up, the narrow foot of the coffin points along local +Z.
   // Turn the whole procession about the vertical axis, preserving the upright wraiths.
   const segment = encounter.segIdx ?? 0;
@@ -138,7 +151,6 @@ export function poseAfterlight(root, encounter, time: number) {
   root.rotation.y = encounter.state !== 'dormant' && from && to
     ? Math.atan2(to.x - from.x, to.y - from.y) : 0;
   const blend = escortTilt(encounter);
-  const coffin=root.children[0];
   coffin.rotation.x=-.34-(Math.PI/2-.34)*blend;
   coffin.position.y=50-21*blend+7*Math.sin(Math.PI*blend)+2.6*Math.sin(time*2.7);
   // A separate transform for each attendant keeps the robes vertical as the lid pitches up.

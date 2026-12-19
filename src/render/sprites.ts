@@ -743,10 +743,10 @@ export const SpriteBank = (() => {
       paintShadedPoly(g, [[-18,-4],[-12,-15],[12,-15],[18,-4]], '#1e1b4b', col, 1.6);
       g.fillStyle = col; g.beginPath(); g.arc(0, -2, 4, 0, Math.PI * 2); g.fill();
     } else if (type === 'afterlight_reliquary') {
-      const col = variant || '#5eead4';
-      paintShadedPoly(g, [[-20,-4],[20,-4],[18,16],[-18,16]], '#0f172a', col, 1.7);
-      paintShadedPoly(g, [[-20,-4],[-14,-16],[14,-16],[20,-4]], '#1e293b', '#fde047', 1.6);
-      g.fillStyle = col; g.beginPath(); g.arc(0, -4, 4.5, 0, Math.PI*2); g.fill();
+      paintShadedPoly(g, [[-19,-22],[-10,-41],[10,-41],[19,-22],[11,32],[0,38],[-11,32]], '#34445d', '#dbb671', 2);
+      paintShadedPoly(g, [[-17,-21],[-9,-35],[9,-35],[17,-21],[10,27],[0,33],[-10,27]], '#f9edd3', '#b48a48', 2);
+      paintShadedPoly(g, [[-2,-30],[2,-30],[2,-18],[13,-22],[0,18],[-13,-22],[-2,-18]], '#cf9f51', '#966832', 1);
+      g.fillStyle = variant; g.beginPath(); g.arc(0, -13, 3, 0, Math.PI*2); g.fill();
     } else if (type === 'outlaw_fixer') {
       // Black Market Fixer workbench + golden holo-terminal
       paintShadedPoly(g, [[-34,4],[34,4],[38,24],[-38,24]], '#27272a', '#fbbf24', 1.7);

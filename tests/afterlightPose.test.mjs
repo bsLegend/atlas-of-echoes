@@ -46,3 +46,18 @@ test('the short end and its attendants follow each segment and reset on reuse', 
   poseAfterlight(root, { state:'dormant', pts, segIdx:0 }, 2);
   assert.equal(root.rotation.y,0);
 });
+
+test('the reward rests on its foot without attendants until the model is reused', () => {
+  const root = { rotation:{}, children:Array.from({length:5}, () => ({
+    rotation:{}, position:{set(){}}, userData:{footOffset:47}
+  })) };
+  const [coffin,...wraiths] = root.children;
+  for (const time of [1,3]) {
+    poseAfterlight(root, {state:'reward'}, time);
+    assert.equal(coffin.position.y,47);
+    assert.equal(coffin.rotation.x,0);
+    assert.ok(wraiths.every(w=>!w.visible));
+  }
+  poseAfterlight(root, {state:'dormant'}, 3);
+  assert.ok(wraiths.every(w=>w.visible));
+});

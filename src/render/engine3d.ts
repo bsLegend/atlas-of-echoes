@@ -1341,16 +1341,9 @@ export const Engine3D = {
           const rx = al.reliquary.x, ry = al.reliquary.y;
           placeDisc(rx, 2.1, ry, 28, cMeta.color, 0.40);
           placeRing(rx, 2.6, ry, 32, cMeta.color, 0.94);
-          const rel = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(unitBoxGeo, new THREE.MeshBasicMaterial({ color: cMeta.color })));
-          rel.geometry = unitBoxGeo;
-          rel.rotation.set(0, 0.35, 0);
-          rel.scale.set(22, 16, 16);
-          rel.position.set(rx, 9, ry);
-          rel.material.color.set(cMeta.color);
-          const rBeam = this._ensurePoolMesh(this.beamMeshes, bCursor++, () => new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: cMeta.color, transparent: true, opacity: 0.48, side: THREE.DoubleSide })));
-          rBeam.scale.set(0.95, 115, 0.95);
-          rBeam.position.set(rx, 58, ry);
-          rBeam.material.color.set(cMeta.color);
+          const reliquary = placeProp('afterlight', rx, ry);
+          reliquary.position.y = 0;
+          poseAfterlight(reliquary, al, t);
         }
       });
 

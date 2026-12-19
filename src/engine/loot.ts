@@ -28,15 +28,35 @@ import { recordDropFeed, showLootBanner, triggerDivineAlert } from '../ui/hud';
 const lootWorker = new WorkerQueue<DropInput[], DropResult[]>(
   () => new Worker(new URL('./loot.worker.ts', import.meta.url), { type:'module', name:'Loot' })
 );
-const queued: { input: DropInput; apply: (drop: DropResult) => void }[] = [];
+type DropJob = { input: DropInput; apply: (drop: DropResult) => void };
+const queued: DropJob[] = [];
+const ready: { job:DropJob; result?:DropResult }[] = [];
+let buffered = false, inFlight = 0;
+
+export function enableBufferedDrops() { buffered = true; }
 
 function flushDrops() {
-  const batch = queued.splice(0);
+  const batch = queued.splice(0, buffered ? 24 : queued.length);
+  inFlight++;
   lootWorker.send(batch.map(job => job.input), results => {
-    batch.forEach((job, i) => job.apply(results?.[i] ?? rollDrop(job.input)));
+    inFlight--;
+    batch.forEach((job, i) => {
+      if (buffered) ready.push({ job, result:results?.[i] });
+      else job.apply(results?.[i] ?? rollDrop(job.input));
+    });
   });
 }
 
+// Bound both worker message size and the main-thread cost of loot, audio and HUD updates.
+export function drainDrops(deadline:number) {
+  if (queued.length && inFlight < 2 && ready.length < 48) flushDrops();
+  let count = 0;
+  while (count < ready.length && count < 8 && performance.now() < deadline) {
+    const { job, result } = ready[count++];
+    job.apply(result ?? rollDrop(job.input));
+  }
+  if (count) ready.splice(0,count);
+}
 
 
 export const LOOT_FILTER_ORDER = ['all', 'magic+', 'rare+', 'strict', 'very_strict', 'uber_strict', 't0_currency'];
@@ -289,8 +309,8 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {},
   }
 
   // Overrealm transfers its loot back to the parent map synchronously.
-  if (!lootWorker.active || runtime.overrealm || !state) return apply(rollDrop(input));
-  if (!queued.length) queueMicrotask(flushDrops);
+  if ((!buffered && !lootWorker.active) || runtime.overrealm || !state) return apply(rollDrop(input));
+  if (!buffered && !queued.length) queueMicrotask(flushDrops);
   queued.push({ input, apply });
 }
 

@@ -5,6 +5,8 @@ import { enterHideout } from './engine/mapGen';
 
 import { update } from './engine/update';
 import { simulation } from './engine/clock';
+import { enableBufferedHits, drainBursts } from './engine/spatial';
+import { enableBufferedDrops, drainDrops } from './engine/loot';
 
 import { resizeCanvas } from './render/canvas';
 
@@ -63,6 +65,7 @@ function paused() {
 }
 
 export function gameLoop(now: number) {
+  const frameStart = performance.now();
   const elapsedMs = Math.max(0, now - (lastTime ?? now));
   lastTime = now;
   simulation.advance(elapsedMs, tick, paused);
@@ -77,6 +80,13 @@ export function gameLoop(now: number) {
     document.getElementById('perfCounter').innerHTML = `<span class="text-emerald-400">${Math.round(fpsFrames/fpsTimer)} FPS</span><span>${runtime.enemies.length} Mobs</span>`;
     fpsFrames = 0; fpsTimer = 0;
   }
+  // Leave most of a 4.17 ms frame for rendering. On slow displays every
+  // frame may include a simulation tick, so still allow both queues to run.
+  const slowFrame = elapsedMs >= 16;
+  const hitStart = performance.now();
+  drainBursts(slowFrame ? hitStart + 1 : Math.min(frameStart + 1.5, hitStart + 1));
+  const dropStart = performance.now();
+  drainDrops(slowFrame ? dropStart + 0.5 : Math.min(frameStart + 2, dropStart + 0.5));
   motion.draw(simulation.fraction, render);
   requestAnimationFrame(gameLoop);
 }
@@ -91,6 +101,8 @@ function showCharacter() {
 }
 
 export function boot() {
+  enableBufferedHits();
+  enableBufferedDrops();
   initDelegation();
   initInput();
   initTreeInput();

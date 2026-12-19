@@ -471,9 +471,10 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     const dummy = runtime.mode === 'hideout' && runtime.props.find(pr=>pr.type==='dummy');
     if (dummy && Math.hypot(dummy.x-tx,dummy.y-ty)<=340) targets.push({isDummy:true,x:dummy.x,y:dummy.y});
     let lx = ox, ly = oy;
+    const chainBatch = targets.length > 1 ? createHitBatch(supps) : undefined;
     targets.forEach(e => {
       runtime.effects.push({ type:'beam', x1:lx, y1:ly, x2:e.x, y2:e.y, life:0.18, maxLife:0.18, color:'#fde047' });
-      applyDamage(e, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap, hitOpts);
+      applyDamage(e, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap, hitOpts, chainBatch);
       lx = e.x; ly = e.y;
     });
     if (targets.length) audio.playLightning();

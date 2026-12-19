@@ -1,6 +1,6 @@
 import { applyDamage, createHitBatch } from './combat';
 
-import { runtime } from '../state/store';
+import { runtime, state } from '../state/store';
 
 
 
@@ -38,9 +38,64 @@ export function findEnemiesNear(x, y, radius, limit=80) {
   return res;
 }
 
+type Burst = {
+  targets: typeof runtime.enemies; index: number; depth: number;
+  dmg: number; elem: string; dmgMap: Record<string, any> | null; hitOpts: Record<string, any>;
+};
+let buffered = false;
+let owner: typeof state, world: typeof runtime.enemies;
+const bursts: Burst[] = [];
+
+export function enableBufferedHits() { buffered = true; }
+
+function checkWorld() {
+  if (owner !== state || world !== runtime.enemies || runtime.mode !== 'map') {
+    bursts.length = 0;
+    owner = state;
+    world = runtime.enemies;
+  }
+}
+
+// Each slice shares one stat snapshot until a hit changes combat state.
+// The target lists are captured at impact, so movement cannot add new victims.
+export function drainBursts(deadline: number) {
+  checkWorld();
+  if (!bursts.length || runtime.modalOpen || performance.now() >= deadline) return;
+  const batch = createHitBatch([]);
+  const previousDepth = runtime._explodeDepth;
+  let head = 0;
+  try {
+    while (head < bursts.length && performance.now() < deadline) {
+      const burst = bursts[head];
+      runtime._explodeDepth = burst.depth;
+      const target = burst.targets[burst.index++];
+      if (!target.dead) {
+        applyDamage(target, burst.dmg, burst.elem, [], null, false, true, burst.dmgMap, burst.hitOpts, batch);
+        if (bursts[head] !== burst || world !== runtime.enemies || owner !== state || runtime.mode !== 'map') {
+          head = 0;
+          checkWorld();
+          break;
+        }
+      }
+      if (burst.index === burst.targets.length) head++;
+      if (runtime.modalOpen) break;
+    }
+  } finally {
+    runtime._explodeDepth = previousDepth;
+    if (head) bursts.splice(0, head);
+  }
+}
+
 export function hitEnemiesInRadius(x, y, rad, dmg, elem, supps, sourceSkillId, canCombo, isTriggered=false, dmgMap=null, hitOpts: Record<string, any> = {}) {
   // Snapshot targets before any nested hits, movement or death effects.
   const targets = findEnemiesNear(x, y, rad+24, 120);
+  if (buffered && runtime.mode === 'map' && isTriggered && !sourceSkillId && !canCombo && !supps.length && targets.length) {
+    checkWorld();
+    if (targets.length >= 12 || bursts.length) {
+      bursts.push({ targets, index:0, depth:runtime._explodeDepth || 0, dmg, elem, dmgMap, hitOpts });
+      return;
+    }
+  }
   const batch = targets.length > 1 ? createHitBatch(supps) : undefined;
   for (const e of targets) applyDamage(e, dmg, elem, supps, sourceSkillId, canCombo, isTriggered, dmgMap, hitOpts, batch);
   if (runtime.mode === 'hideout') {

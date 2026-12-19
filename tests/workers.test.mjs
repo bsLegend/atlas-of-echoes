@@ -28,7 +28,8 @@ const { getPlayerStats,computeSkillDamageBreakdown,AILMENT_BASE } = await load('
 const { prepareDamage,resolveAilments,castDamage } = await load('engine/damagePipeline');
 const { calculateDamage } = await load('engine/damageJobs');
 const { spread,tickEnemyAilments } = await load('engine/ailments');
-const { dropLootAt } = await load('engine/loot');
+const { dropLootAt, enableBufferedDrops, drainDrops } = await load('engine/loot');
+const { enableBufferedHits, drainBursts, rebuildSpatial, hitEnemiesInRadius } = await load('engine/spatial');
 const { rollDrop } = await load('engine/dropRoll');
 const dt = 1/30;
 
@@ -97,17 +98,69 @@ test('loot batches keep their map, use distinct IDs and ignore swapped character
   assert.equal(runtime.groundLoot.length,0);
 });
 
-test('worker failure resolves pending loot exactly once and keeps future drops working',async t=>{
+test('buffered drops bound outstanding jobs and deliver every worker result in order',()=>{
+  enableBufferedDrops();
+  const ground = runtime.groundLoot = [];
+  for (let i=0;i<100;i++) dropLootAt(i,0);
+  for (let i=0;i<4;i++) drainDrops(Infinity);
+  assert.deepEqual(workers.Loot.messages.map(m=>m.input.length),[24,24]);
+  const currency = inputs=>inputs.map(()=>({kind:'currency',curId:'gold',amt:1}));
+  workers.Loot.reply(currency);
+  assert.equal(ground.length,0);
+  drainDrops(0);
+  assert.equal(ground.length,0);
+  for (let frame=0;frame<20;frame++) {
+    if (workers.Loot.messages.length) workers.Loot.reply(currency);
+    const before = ground.length;
+    drainDrops(Infinity);
+    assert.ok(ground.length-before<=8);
+  }
+  assert.deepEqual(ground.map(d=>d.x),Array.from({length:100},(_,i)=>i));
+});
+
+test('worker failure resolves pending loot exactly once and keeps future drops working',t=>{
   t.mock.method(Math,'random',()=>0.5);
   const original = runtime.groundLoot = [];
   dropLootAt(1,2);
-  await Promise.resolve();
+  drainDrops(Infinity);
   runtime.groundLoot = [];
   workers.Loot.onerror();
   workers.Loot.reply(inputs=>inputs.map(rollDrop));
+  drainDrops(Infinity);
   assert.equal(original.length,1);
   dropLootAt(3,4);
+  drainDrops(Infinity);
   assert.equal(runtime.groundLoot.length,1);
+});
+
+test('queued explosions respect pauses, target snapshots and map transitions',t=>{
+  t.mock.method(Math,'random',()=>0.99);
+  enableBufferedHits();
+  runtime.mode='map';
+  runtime.enemies=Array.from({length:20},(_,id)=>({id,x:0,y:0,hp:1e6,maxHp:1e6,mods:[]}));
+  rebuildSpatial();
+  const trigger=()=>hitEnemiesInRadius(0,0,100,100,'cold',[],null,false,true);
+  trigger();
+  drainBursts(0);
+  assert.ok(runtime.enemies.every(e=>e.hp===1e6));
+  runtime.modalOpen='inventory';
+  drainBursts(Infinity);
+  runtime.modalOpen=null;
+  assert.ok(runtime.enemies.every(e=>e.hp===1e6));
+  runtime.enemies[0].x=500;
+  runtime.enemies[1].dead=true;
+  runtime.enemies.push({...runtime.enemies[2],id:99});
+  rebuildSpatial();
+  drainBursts(Infinity);
+  assert.ok(runtime.enemies[0].hp<1e6);
+  assert.equal(runtime.enemies[1].hp,1e6);
+  assert.equal(runtime.enemies.at(-1).hp,1e6);
+  trigger();
+  const old=runtime.enemies;
+  const before=old.map(e=>e.hp);
+  runtime.enemies=[];
+  drainBursts(Infinity);
+  assert.deepEqual(old.map(e=>e.hp),before);
 });
 
 test('drop calculations preserve currency multipliers, item level and class inputs',t=>{

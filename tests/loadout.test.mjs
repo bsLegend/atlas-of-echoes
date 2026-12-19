@@ -45,7 +45,11 @@ test('legacy saves keep unlocked auras and migrate up to five distinct active sl
   assert.deepEqual(save.auraSupports.grace, ['amplification','conversion','restrain']);
   assert.ok(!save.skillSupports.split_arrow.includes('amplification'));
   assert.deepEqual(save.skillKeys, DEFAULT_SKILL_KEYS);
-  assert.equal(resolveAuras(save, 200, 'wrath', 20, 0).activeAuras.size, 5);
+  const regular = resolveAuras(save, 200, null, 0, 0);
+  const withBoots = resolveAuras(save, 200, 'wrath', 20, 0);
+  assert.deepEqual(withBoots.activeAuras, new Set([...save.auraSlots, 'wrath']));
+  assert.equal(withBoots.reservedMpPct, regular.reservedMpPct);
+  assert.equal(withBoots.reservedLifePct, regular.reservedLifePct);
   assert.equal(resolveAuras(save, 200, 'grace', 20, 0).effectiveAuraLevels.grace, 20);
 });
 

@@ -35,14 +35,13 @@ export function resolveAuras(save: SaveState, efficiency: number, granted: strin
   const effectiveAuraLevels: Record<string, number> = {};
   const auraCosts: Record<string, ReturnType<typeof auraCost>> = {};
   let reservedMpPct = 0, reservedLifePct = baseLifeReservation;
-  // Equipment takes priority. Keep temporarily unaffordable slots intact for gear swaps.
+  // Equipment grants do not consume aura slots. Keep temporarily unaffordable slots intact for gear swaps.
   if (granted) {
     activeAuras.add(granted);
     effectiveAuraLevels[granted] = Math.max(grantedLevel, save.auraSlots.includes(granted) ? save.unlockedAuras[granted] : 0);
     auraCosts[granted] = auraCost(save, granted, efficiency, true);
   }
   for (const id of save.activeAuras) {
-    if (activeAuras.size >= AURA_LIMIT) break;
     if (activeAuras.has(id) || !save.auraSlots.includes(id) || !save.unlockedAuras[id]) continue;
     const cost = auraCost(save, id, efficiency);
     if (reservedMpPct + cost.mana > 90 || (cost.life && reservedLifePct + cost.life > 90)) continue;

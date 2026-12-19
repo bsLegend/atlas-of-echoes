@@ -586,8 +586,7 @@ function renderAuraLoadout() {
     const cost = costOf(selected);
     const enabled = state.activeAuras.includes(selected);
     const granted = st.grantedAuraId === selected;
-    const blocked = st.activeAuras.size >= AURA_LIMIT ? 'Active limit reached' :
-      st.reservedMpPct + cost.mana > 90 ? 'Insufficient mana' :
+    const blocked = st.reservedMpPct + cost.mana > 90 ? 'Insufficient mana' :
       cost.life && st.reservedLifePct + cost.life > 90 ? 'Insufficient life' : '';
     inspector = `<div class="flex flex-wrap gap-2 items-center">
       <b class="text-sm" style="color:${au.color}">${au.icon} ${au.name} Lv.${st.effectiveAuraLevels[selected] || state.unlockedAuras[selected]}</b>
@@ -611,7 +610,7 @@ function renderAuraLoadout() {
     }).join('')}</div>`;
   }
   root.innerHTML = `<div class="flex flex-wrap justify-between gap-2 text-amber-200">
-    <b>${st.activeAuras.size} / ${AURA_LIMIT} active ${st.grantedAuraId ? 'including ' + AURAS[st.grantedAuraId].name + ' (Lone Walker)' : ''}</b>
+    <b>${st.activeAuras.size} active ${st.grantedAuraId ? 'including ' + AURAS[st.grantedAuraId].name + ' (Lone Walker)' : ''}</b>
     <span>Mana reserved ${st.reservedMpPct}% / 90% &middot; ${st.effectiveMaxMp} free</span>
     <span>${st.reservedLifePct === 100 ? 'Life reservation unavailable' : 'Life reserved ' + st.reservedLifePct + '% / 90%'} &middot; ${st.maxHp} free</span>
   </div>

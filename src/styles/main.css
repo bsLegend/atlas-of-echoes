@@ -477,7 +477,7 @@ img[data-legendary] {
 .save-slot.current { border-color: #e6b951; background: linear-gradient(110deg,#352916,#101522); }
 .save-slot.empty { border-style: dashed; color: #b7c3d6; }
 .save-slot.empty:hover { border-color: #fcd34d; color: #fde68a; background: #211d18; }
-.slot-actions { margin-left: auto; display: flex; gap: 6px; align-items: center; font-size: 12px; }
+.slot-actions { margin-left: auto; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; }
 .slot-actions button, .slot-actions span { padding: 6px 11px; border-radius: 5px; }
 .slot-actions span { background: #064e3b; color: #a7f3d0; border-radius: 20px; }
 .slot-actions button { background: #191d27; border: 1px solid #665637; }

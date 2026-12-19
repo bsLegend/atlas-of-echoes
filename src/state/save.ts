@@ -814,6 +814,12 @@ function snapshot(): SaveFileContainer {
   return { ...container, slots: next };
 }
 
+// The loader accepts a standalone SaveState as a single-character save.
+export function serializeCharacter(index: number): string | null {
+  const slot = snapshot().slots[index];
+  return slot ? JSON.stringify(slot.data) : null;
+}
+
 export function saveCurrentSlot(): boolean {
   return !!container.slots[container.activeSlotIndex] && persist(snapshot());
 }

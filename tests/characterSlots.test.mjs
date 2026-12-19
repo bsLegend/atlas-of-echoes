@@ -97,6 +97,25 @@ test('first creation, full slots, deleted active fallback and empty file', () =>
   assert.deepEqual(JSON.parse(raw).slots, Array(5).fill(null));
 });
 
+test('character export isolates each slot and includes unsaved progress without writing', () => {
+  raw = null;
+  save.loadGame();
+  save.createCharacterInSlot(0, 'witch');
+  save.createCharacterInSlot(2, 'ranger');
+  const before = raw;
+  store.setState({ ...store.state, level: 37 });
+  const active = save.serializeCharacter(2);
+  const inactive = save.serializeCharacter(0);
+  assert.equal(save.serializeCharacter(1), null);
+  assert.equal(raw, before);
+  assert.equal(save.getSaveContainer().activeSlotIndex, 2);
+  assert.deepEqual(JSON.parse(inactive), JSON.parse(before).slots[0].data);
+  raw = active;
+  const restored = save.loadGame();
+  assert.equal(restored.classId, 'ranger');
+  assert.equal(restored.level, 37);
+});
+
 test('another tab cannot silently lose its changes', () => {
   raw = null;
   save.loadGame();

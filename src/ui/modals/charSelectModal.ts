@@ -1,6 +1,6 @@
 import { ASCENDANCIES } from '../../data/ascendancies';
 import { CLASSES } from '../../data/classes';
-import { copySlot, deleteSlot, getSaveContainer, switchToSlot } from '../../state/save';
+import { copySlot, deleteSlot, getSaveContainer, serializeCharacter, switchToSlot } from '../../state/save';
 import { showLootBanner } from '../hud';
 import { startCharacterCreation } from './classModal';
 import { openConfirmPopup } from './confirmPopup';
@@ -36,6 +36,7 @@ export function renderCharSelectModal() {
       <div class="slot-actions">
         ${active ? '<span>Active</span>' : `<button ${action('play')}>Play</button>`}
         <button ${action('copy')} ${full ? 'disabled' : ''}>Copy</button>
+        <button ${action('export')}>Export</button>
         <button ${action('delete')}>Delete</button>
       </div>
     </section>`;
@@ -55,6 +56,22 @@ export function handleSlotAction(action: string, index: number) {
     if (copySlot(index)) {
       renderCharSelectModal();
       showLootBanner(`Character copied to Slot ${target + 1}.`, 'text-emerald-300');
+    }
+  }
+  if (action === 'export') {
+    try {
+      const json = serializeCharacter(index);
+      if (!json) return;
+      const link = document.createElement('a');
+      link.download = `atlas-of-echoes-slot-${index + 1}-${slot.data.classId}.json`;
+      link.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+      try {
+        link.click();
+      } finally {
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      }
+    } catch {
+      showLootBanner('Could not export character save.', 'text-red-300');
     }
   }
   if (action === 'delete') {

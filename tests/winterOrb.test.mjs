@@ -54,9 +54,11 @@ globalThis.document = {
 globalThis.innerWidth = 1280;
 globalThis.window = { addEventListener() {}, innerWidth: 1280, innerHeight: 720 };
 
+const { SKILLS } = await load('data/skills');
+const { isSupportCompatible } = await load('data/supports');
 const { createNewSave } = await load('state/save');
 const { runtime, setState } = await load('state/store');
-const { computeSkillCastParams, computeWinterOrbFireRate, getPlayerStats } = await load('state/stats');
+const { computeSkillCastParams, computeSkillDamageBreakdown, computeWinterOrbFireRate, estimateWinterOrbOverlap, getPlayerStats } = await load('state/stats');
 const { update } = await load('engine/update');
 const { TICK_RATE } = await load('engine/clock');
 const { rebuildSpatial } = await load('engine/spatial');
@@ -65,11 +67,12 @@ const { buildHudBuffs } = await load('ui/hud');
 
 const close = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} != ${b}`);
 
-function setupWinterOrbHero({ castSpeed = 0, atkSpd = 0, supps = [], arcaneSurge = false } = {}) {
+function setupWinterOrbHero({ castSpeed = 0, atkSpd = 0, extraProj = 0, projectileSpeed = 0, projectileDamage = 0, aoe = 0, seqProjPierce = 0, projChain = 0, projFork = 0, seqProjLongRange = 0, supps = [], arcaneSurge = false } = {}) {
   const hero = createNewSave('elementalist');
   hero.unlockedSkills.winter_orb = 1;
   hero.hotbar = ['winter_orb'];
   hero.skillSupports.winter_orb = supps;
+  hero.skillSockets.winter_orb = Math.max(hero.skillSockets.winter_orb || 1, supps.length);
   hero.equipped = {
     weapon: {
       id: 'test_wand',
@@ -82,6 +85,14 @@ function setupWinterOrbHero({ castSpeed = 0, atkSpd = 0, supps = [], arcaneSurge
       stats: {
         ...(castSpeed ? { castSpeed } : {}),
         ...(atkSpd ? { atkSpd } : {}),
+        ...(extraProj ? { extraProj } : {}),
+        ...(projectileSpeed ? { projectileSpeed } : {}),
+        ...(projectileDamage ? { projectileDamage } : {}),
+        ...(aoe ? { aoe } : {}),
+        ...(seqProjPierce ? { seqProjPierce } : {}),
+        ...(projChain ? { projChain } : {}),
+        ...(projFork ? { projFork } : {}),
+        ...(seqProjLongRange ? { seqProjLongRange } : {}),
       },
     },
   };
@@ -260,4 +271,187 @@ test('tooltip metrics and HUD buff reflect Winter Orb projectile frequency formu
   const chanRateLine = buffChan.stats.find(s => s.startsWith('Projectile Rate:'));
   assert.equal(chanRateLine, movingRateLine);
   assert.ok(!buffChan.notes.some(n => n.includes('80% more') || n.includes('2×')));
+});
+
+function makeEnemy(id, x, y, r = 16, hp = 1_000_000, extra = {}) {
+  return {
+    id, x, y, r, hp, maxHp: hp, es: 0, maxEs: 0,
+    speed: 0, atkCd: 999, dmg: 0, elem: 'phys', name: 'Target',
+    rarity: 'normal', isBoss: false, dead: false,
+    ...extra,
+  };
+}
+
+function fireAndDetonate(target, opts = {}) {
+  setupWinterOrbHero(opts);
+  runtime.mode = 'map';
+  runtime.mapStats = {};
+  runtime.enemies = [target];
+  runtime.props = [];
+  runtime.projectiles = [];
+  runtime.effects = [];
+  runtime.winterOrbStages = 1;
+  runtime.winterOrbTimer = 5;
+  runtime.winterOrbDecayTimer = 5;
+  runtime.winterOrbFireCd = 0;
+  rebuildSpatial();
+  update(1 / TICK_RATE);
+  const spawned = runtime.projectiles.length;
+  const spawnedProjs = runtime.projectiles.map(pr => ({ ...pr }));
+  // Prevent a second volley while waiting for the first volley to land
+  runtime.winterOrbFireCd = 99;
+  for (let t = 0; t < 45 && runtime.projectiles.length > 0; t++) {
+    runtime.winterOrbFireCd = 99;
+    runtime.winterOrbTimer = 5;
+    update(1 / TICK_RATE);
+  }
+  return { spawned, spawnedProjs, hits: runtime.effects.filter(ef => ef.type === 'nova').length, dmgDealt: target.maxHp - target.hp };
+}
+
+test('Winter Orb 3 bolts overlap at base AoE across ranges; 5 bolts depend on AoE, proximity, and target size', () => {
+  // Exact geometric overlap helper sanity checks
+  assert.equal(estimateWinterOrbOverlap(3, 55, 220, 18), 3);
+  assert.equal(estimateWinterOrbOverlap(5, 55, 220, 18), 3);
+
+  // 1. 3 projectiles (volley) reliably overlap without AoE investment at near, mid, and far range
+  for (const dist of [120, 240, 420]) {
+    const enemy = makeEnemy(1, 200 + dist, 180, 16);
+    const prevHp = enemy.hp;
+    const { spawned, spawnedProjs, dmgDealt } = fireAndDetonate(enemy, { supps: ['volley'] });
+    assert.equal(spawned, 3);
+    assert.ok(dmgDealt > 0);
+    // Count how many bolts landed within radius + enemy.r
+    const overlapping = spawnedProjs.filter(pr => Math.hypot(pr.targetX - enemy.x, pr.targetY - enemy.y) <= pr.aoeRadius + enemy.r).length;
+    assert.equal(overlapping, 3, `expected all 3 bolts to overlap at dist=${dist}`);
+    assert.ok(enemy.hp < prevHp);
+  }
+
+  // 2. 5 projectiles (gmp) overlap scales with AoE, proximity, and target size
+  const midBaseTarget = makeEnemy(2, 200 + 240, 180, 16);
+  const midBase = fireAndDetonate(midBaseTarget, { supps: ['gmp'] });
+  assert.equal(midBase.spawned, 5);
+  assert.equal(midBase.spawnedProjs.filter(pr => Math.hypot(pr.targetX - midBaseTarget.x, pr.targetY - midBaseTarget.y) <= pr.aoeRadius + midBaseTarget.r).length, 3);
+
+  const midAoeTarget = makeEnemy(3, 200 + 240, 180, 16);
+  const midAoe = fireAndDetonate(midAoeTarget, { supps: ['gmp', 'aoe'], aoe: 35 });
+  assert.equal(midAoe.spawned, 5);
+  assert.equal(midAoe.spawnedProjs.filter(pr => Math.hypot(pr.targetX - midAoeTarget.x, pr.targetY - midAoeTarget.y) <= pr.aoeRadius + midAoeTarget.r).length, 5);
+
+  const closeTarget = makeEnemy(4, 200 + 65, 180, 16);
+  const closeRes = fireAndDetonate(closeTarget, { supps: ['gmp'] });
+  assert.equal(closeRes.spawned, 5);
+  assert.equal(closeRes.spawnedProjs.filter(pr => Math.hypot(pr.targetX - closeTarget.x, pr.targetY - closeTarget.y) <= pr.aoeRadius + closeTarget.r).length, 5);
+
+  const smallAt160 = makeEnemy(5, 200 + 160, 180, 16);
+  const bossAt160 = makeEnemy(6, 200 + 160, 180, 38, 1_000_000, { isBoss: true, rarity: 'boss' });
+  const smallRes = fireAndDetonate(smallAt160, { supps: ['gmp'] });
+  const bossRes = fireAndDetonate(bossAt160, { supps: ['gmp'] });
+  assert.equal(smallRes.spawnedProjs.filter(pr => Math.hypot(pr.targetX - smallAt160.x, pr.targetY - smallAt160.y) <= pr.aoeRadius + smallAt160.r).length, 3);
+  assert.equal(bossRes.spawnedProjs.filter(pr => Math.hypot(pr.targetX - bossAt160.x, pr.targetY - bossAt160.y) <= pr.aoeRadius + bossAt160.r).length, 5);
+});
+
+test('Winter Orb bolts do not directly collide and cannot split, pierce, fork, chain, or return', () => {
+  // Incompatible supports rejected
+  for (const id of ['pierce', 'chain', 'fork', 'return_proj']) {
+    assert.equal(isSupportCompatible(SKILLS.winter_orb, id), false, `${id} should be incompatible with Winter Orb`);
+  }
+
+  // Even with global pierce/chain/fork stats and Deadeye calledShots, bolts have zero proj collision mods and never split
+  const hero = setupWinterOrbHero({
+    extraProj: 2,
+    projectileSpeed: 50,
+    seqProjPierce: 3,
+    projChain: 2,
+    projFork: 1,
+    supps: ['gmp', 'volley', 'pierce', 'chain', 'fork', 'return_proj'],
+  });
+  hero.ascendancyId = 'deadeye';
+  hero.ascendancyNodes = ['calledShots'];
+
+  const boss = makeEnemy(10, 440, 180, 30, 1_000_000, { isBoss: true, rarity: 'boss' });
+  runtime.mode = 'map';
+  runtime.mapStats = {};
+  runtime.enemies = [boss];
+  runtime.props = [];
+  runtime.winterOrbFireCd = 0;
+  rebuildSpatial();
+  update(1 / TICK_RATE);
+
+  assert.equal(runtime.projectiles.length, 9);
+  for (const pr of runtime.projectiles) {
+    assert.equal(pr.pierces, 0);
+    assert.equal(pr.chains, 0);
+    assert.equal(pr.fork, false);
+    assert.equal(pr.canReturn, false);
+    close(Math.hypot(pr.vx, pr.vy), 640 * 1.5, 1e-3);
+  }
+
+  // Spawn a blocker directly on the flight path after launch; it must take 0 damage as bolts fly overhead
+  const blocker = makeEnemy(11, 290, 180, 16, 1_000_000);
+  runtime.enemies.push(blocker);
+  rebuildSpatial();
+  runtime.winterOrbFireCd = 99;
+  for (let t = 0; t < 5; t++) {
+    runtime.winterOrbFireCd = 99;
+    runtime.winterOrbTimer = 5;
+    update(1 / TICK_RATE);
+  }
+  assert.equal(blocker.hp, blocker.maxHp, 'in-flight Winter Orb bolts must not directly collide with enemies');
+
+  // Let remaining bolts reach (440, 180) and detonate: no split/chain/fork/return projectiles left behind
+  for (let t = 0; t < 40 && runtime.projectiles.length > 0; t++) {
+    runtime.winterOrbFireCd = 99;
+    runtime.winterOrbTimer = 5;
+    update(1 / TICK_RATE);
+  }
+  assert.equal(runtime.projectiles.length, 0, 'no split, forked, chained, or returning projectiles should remain');
+  assert.ok(boss.hp < boss.maxHp);
+});
+
+test('Winter Orb benefits from both area and projectile damage modifiers and updates tooltip overlap DPS', () => {
+  // Damage breakdown scales with conc (+42% more area), aoe (+15% more area), and gear projectileDamage (+50% inc)
+  setupWinterOrbHero();
+  const baseBd = computeSkillDamageBreakdown('winter_orb', getPlayerStats(), [], 1);
+
+  setupWinterOrbHero({ supps: ['conc'] });
+  const concBd = computeSkillDamageBreakdown('winter_orb', getPlayerStats(), ['conc'], 1);
+  close(concBd.totalDmg / baseBd.totalDmg, 1.42, 1e-6);
+
+  setupWinterOrbHero({ supps: ['aoe'] });
+  const aoeBd = computeSkillDamageBreakdown('winter_orb', getPlayerStats(), ['aoe'], 1);
+  close(aoeBd.totalDmg / baseBd.totalDmg, 1.15, 1e-6);
+
+  setupWinterOrbHero({ projectileDamage: 50 });
+  const projBd = computeSkillDamageBreakdown('winter_orb', getPlayerStats(), [], 1);
+  assert.ok(projBd.totalDmg > baseBd.totalDmg, 'projectileDamage should increase Winter Orb bolt damage');
+
+  // seqProjLongRange scales detonation damage with travel distance
+  const nearTarget = makeEnemy(20, 260, 180, 16);
+  const farTarget = makeEnemy(21, 560, 180, 16);
+  const nearDmg = fireAndDetonate(nearTarget, { seqProjLongRange: 60 }).dmgDealt;
+  const farDmg = fireAndDetonate(farTarget, { seqProjLongRange: 60 }).dmgDealt;
+  assert.ok(farDmg > nearDmg * 1.25, `expected far detonation (${farDmg}) to out-damage near (${nearDmg}) with seqProjLongRange`);
+
+  // Tooltip overlap & DPS scaling
+  setupWinterOrbHero({ supps: [] });
+  const baseM = computeSkillMetrics('winter_orb', []);
+  const volleyM = computeSkillMetrics('winter_orb', ['volley']);
+  const gmpM = computeSkillMetrics('winter_orb', ['gmp']);
+  const novaM = computeSkillMetrics('winter_orb', ['nova']);
+  assert.equal(volleyM.projCount, 3);
+  assert.equal(volleyM.woOverlap, 3);
+  close(volleyM.totalDps / baseM.totalDps, 3 * 0.85, 1e-6);
+  assert.equal(gmpM.projCount, 5);
+  assert.equal(gmpM.woOverlap, 3);
+  close(gmpM.totalDps / baseM.totalDps, 3 * 0.74, 1e-6);
+  assert.equal(novaM.projCount, 8);
+  assert.equal(novaM.woOverlap, 1);
+  close(novaM.totalDps / baseM.totalDps, 1 * 0.85, 1e-6);
+
+  setupWinterOrbHero({ supps: ['gmp', 'aoe'], aoe: 35 });
+  const gmpAoeM = computeSkillMetrics('winter_orb', ['gmp', 'aoe']);
+  const baseAoeSt = computeSkillMetrics('winter_orb', []);
+  assert.equal(gmpAoeM.projCount, 5);
+  assert.equal(gmpAoeM.woOverlap, 5);
+  close(gmpAoeM.totalDps / baseAoeSt.totalDps, 5 * 0.74 * 1.15, 1e-6);
 });

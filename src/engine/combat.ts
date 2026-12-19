@@ -99,7 +99,7 @@ export function spawnPhantasm(x: number, y: number, dur = 15): void {
   });
 }
 
-function getSuppProjMods(supps: string[], st: Record<string, any>) {
+export function getSuppProjMods(supps: string[], st: Record<string, any>) {
   const defs = getSupportDefs(supps);
   let extraProj = st.extraProj || 0;
   let extraPierce = st.seqProjPierce || 0;
@@ -126,7 +126,7 @@ function getSuppProjMods(supps: string[], st: Record<string, any>) {
   return { extraProj, extraPierce, extraChains, fork, nova, barrage, volley, canReturn, returnDamageMult };
 }
 
-function spawnProjectilePattern(opts: {
+export function spawnProjectilePattern(opts: {
   ox: number; oy: number; ang: number; baseCount: number; spd: number;
   spread: number; minNovaCount?: number; coneSpread?: number;
   dmg: number; dmgMap: Record<string, any>; elem: string; supps: string[]; skillId: string;
@@ -477,7 +477,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     }
     const perHit = 12 + skLvl * 2 + Math.round(st.effectiveMaxMp * 0.05);
     const gained = totalHits * perHit;
-    if (gained > 0) {
+    if (opts.fromTotemId==null && gained > 0) {
       p.mp = Math.min(st.effectiveMaxMp, p.mp + gained);
       p.siphonBuffT = 3.0 * durMult;
       spawnFloater(p.x, p.y - 34, `+${gained} MP`, '#38bdf8', false);
@@ -630,6 +630,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
   } else if (sk.type === 'winter_orb' && opts.fromTotemId!=null) {
     const spd = sk.speed * projSpdMult;
     const woAoeRadius = Math.round(55 * aoeMult);
+    const dist = Math.min(sk.range, Math.hypot(tx-ox,ty-oy));
     spawnProjectilePattern({
       ox, oy, ang, baseCount: sk.proj || 1, spd, spread: 0.16, minNovaCount: 8,
       dmg: baseDmg, dmgMap, elem, supps, skillId, isTriggered, color: sk.color,
@@ -637,7 +638,8 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
       pierces: (sk.pierces || 0) + pMods.extraPierce,
       canReturn: pMods.canReturn, returnDamageMult: pMods.returnDamageMult,
       chains: pMods.extraChains, fork: pMods.fork, pMods,
-      buildExtra: () => ({ isWinterOrbProj: true, aoeRadius: woAoeRadius })
+      buildExtra: (_,a) => ({ isWinterOrbProj:true, aoeRadius:woAoeRadius,
+        targetX:ox+dist*Math.cos(a), targetY:oy+dist*Math.sin(a), maxDist:dist, distTraveled:0 })
     });
   } else if (sk.type === 'winter_orb') {
     const bonusStages = (!isTriggered && !opts.fromUnleash && supps.includes('unleash') && (p.unleashSeals || 0) > 0) ? p.unleashSeals : 0;
@@ -1073,7 +1075,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   const fullHpBonus = (st.masteryFlags?.has('crit_full_hp') && !e.isDummy && e.maxHp > 0 && e.hp >= e.maxHp * 0.80) ? 12 : 0;
   let rawCrit = st.crit + (e.ailments?.brittleEffect || 0)*100*(1+st.effPower*0.5) + (isSpellHit ? st.spellCritBaseBonus : st.attackCrit) + (srcSk?.baseCritBonus || 0) + fullHpBonus + suppFlatCrit + (asc.bullseye ? e.weakness || 0 : 0);
   const branded = hitOpts.fromArcanistBrand || srcSk?.type==='brand';
-  if (branded) rawCrit = (rawCrit+(srcSk?.baseCritBonus||0))*(1+(st.brandCritPct||0)/100);
+  if (branded) rawCrit *= (1+(st.brandCritPct||0)/100);
   if (ambush) rawCrit += 100;
   if (isSpellHit && (st.spellCritPct || 0) > 0) rawCrit *= (1 + st.spellCritPct / 100);
   if (!e.isDummy && Array.isArray(runtime.consecratedZones) && runtime.consecratedZones.some(cz => Math.hypot(e.x - cz.x, e.y - cz.y) <= cz.r)) {
@@ -1558,7 +1560,7 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
       spawnFloater(runtime.player.x, runtime.player.y - 42, msg, '#fb923c', true);
     }
   }
-  if (st.uniques.has('eternity')) {
+  if (playerKill && st.uniques.has('eternity')) {
     combatRevision++;
     const belt = getEternityBelt();
     if (belt) normalizeItem(belt);

@@ -37,6 +37,7 @@ import {
   openGemPicker,
   pickGemOption,
   selectInspectSkill,
+  setGemShopSearch,
   setSkillsTab,
   setSupportPickerSearch,
   inspectAura, editAura, changeSkillKey,
@@ -264,6 +265,10 @@ export function initDelegation(): void {
       case 'cycle-support-picker-sort':
         cycleSupportPickerSort();
         break;
+      case 'clear-gem-shop-search':
+        setGemShopSearch('');
+        document.getElementById('gemShopSearch')?.focus();
+        break;
       case 'select-medium': selectMedium(id, idx); break;
       case 'toggle-gem-menu':
         toggleGemSelectMenu(el.dataset.kind || '', el, {
@@ -287,7 +292,6 @@ export function initDelegation(): void {
       case 'choose-aura-support': openGemPicker('auraSupport', idx, id); break;
       case 'remove-aura':
       case 'remove-aura-support':
-      case 'level-aura-support':
       case 'toggle-aura': editAura(action, id, idx); break;
       case 'cast-skill': castSkill(id, runtime.mouse.wx, runtime.mouse.wy); break;
       case 'open-skills-slot':
@@ -454,6 +458,9 @@ export function initDelegation(): void {
     if (el.id === 'atlasLoadoutName') renameAtlasLoadout(el.value);
     if (el.dataset.input === 'support-picker-search') {
       setSupportPickerSearch(el.value);
+    }
+    if (el.dataset.input === 'gem-shop-search') {
+      setGemShopSearch(el.value);
     }
   });
 

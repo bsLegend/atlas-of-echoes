@@ -25,7 +25,7 @@ import { getSkillSockets } from '../engine/combat';
 
 import { LOOT_TIERS, getDisplaySlotName, getItemIconHtml, isItemFractured, isRingSlot, normalizeItem } from '../state/items';
 
-import { computeSkillCastParams, computeSkillDamageBreakdown, computeWinterOrbFireRate, getPlayerStats } from '../state/stats';
+import { computeSkillCastParams, computeSkillDamageBreakdown, computeWinterOrbFireRate, estimateWinterOrbOverlap, getPlayerStats } from '../state/stats';
 
 import { state } from '../state/store';
 
@@ -258,9 +258,13 @@ export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
         ${badgeLabel ? `<div class="text-[9px] font-bold tracking-widest uppercase text-amber-200/80 mb-0.5">${badgeLabel}</div>` : ''}
         ${uTierBadge}${sTierBadge}${fracBadge}${lockBadge}
         <div class="font-arpg font-bold text-sm leading-tight truncate">${it.name}</div>
-        <div class="text-[10px] uppercase tracking-wider opacity-80 mt-0.5">${it.rarity} ${[slotLabel,...tags].join(' &bull; ')}</div>
-        ${it.energy ? '<div class="text-xs text-sky-300">+' + it.energy + ' Maximum Energy</div>' : ''}
-        ${showRollRanges ? '<div class="text-[10px] text-slate-300">Item Level: '+(it.itemLevel || it.ilvl || 1)+'</div>' : ''}
+        <div class="flex items-end justify-between gap-2 mt-0.5 text-[10px]">
+          <div class="min-w-0">
+            <div class="uppercase tracking-wider opacity-80">${it.rarity} ${[slotLabel,...tags].join(' &bull; ')}</div>
+            ${it.energy ? '<div class="text-xs text-sky-300">+' + it.energy + ' Maximum Energy</div>' : ''}
+          </div>
+          <span class="whitespace-nowrap text-gray-400">iLVL ${it.itemLevel || it.ilvl || 1}</span>
+        </div>
       </div>
     </div>
     <div class="p-2.5 text-[11px] space-y-1">
@@ -405,10 +409,11 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0) 
   }
 
   let rawCrit = st.crit + (isSpellSkill ? st.spellCritBaseBonus : st.attackCrit) + (sk.baseCritBonus || 0) + suppFlatCrit;
+  if (sk.type==='brand') rawCrit *= 1+st.brandCritPct/100;
   if (isSpellSkill && (st.spellCritPct || 0) > 0) rawCrit *= (1 + st.spellCritPct / 100);
   const critChance = st.keystones.has('rt') ? 0 : Math.max(0, Math.min(98, rawCrit));
   const elusiveBonus = ((st.elusiveEffect || 0) > 0 || supps.includes('nightblade')) ? suppElusiveCritMulti : 0;
-  const critMulti = st.keystones.has('eo') ? 100 : (st.critMulti + (isSpellSkill ? 0 : st.gear.bowMulti || 0) + suppCritMulti + elusiveBonus);
+  const critMulti = st.keystones.has('eo') ? 100 : (st.critMulti + (sk.type==='brand' ? st.brandCritMulti : 0) + (isSpellSkill ? 0 : st.gear.bowMulti || 0) + suppCritMulti + elusiveBonus);
   const expectedCritFactor = 1 + (critChance / 100) * ((critMulti / 100) - 1);
   const dmgMin = Math.round(baseDmg * 0.9);
   const dmgMax = Math.round(baseDmg * 1.1);
@@ -471,9 +476,10 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0) 
     return total + hit * (1 + st.crit / 100 * (critMulti / 100 - 1));
   }, 0) / links.length : 0;
 
-  const isProjSkill = sk.type === 'proj' || sk.type === 'tornado_shot' || sk.type === 'ball_lightning' || sk.type === 'freezing_pulse' || sk.type === 'frostbolt' || sk.type === 'dash_blink_arrow';
+  const isProjSkill = sk.type === 'proj' || sk.type === 'tornado_shot' || sk.type === 'ball_lightning' || sk.type === 'freezing_pulse' || sk.type === 'frostbolt' || sk.type === 'winter_orb' || sk.type === 'dash_blink_arrow';
   const singleDps = avgHit * hitsPerSec;
-  const projHitFactor = hasBarrage ? projCount : Math.min(projCount, 3);
+  const woOverlap = sk.type === 'winter_orb' ? (hasNova ? 1 : estimateWinterOrbOverlap(projCount, aoeRadius)) : 0;
+  const projHitFactor = hasBarrage ? projCount : sk.type === 'winter_orb' ? woOverlap : Math.min(projCount, 3);
   const shockwaveDps = hasShockwave ? Math.min(1 * st.cdrMult, hitsPerSec) * (baseDmg * 1.65 * expectedCritFactor) : 0;
   const prismaticDps = hasPrismatic ? Math.min(2 * st.cdrMult, hitsPerSec) * (st.dmg * 1.35 * (1 + (st.moreSpellDmg || 0) / 100) * expectedCritFactor) : 0;
   const phantasmDps = hasPhantasm ? (st.dmg * 0.55 * 5) : 0;
@@ -496,7 +502,7 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0) 
 
   return {
     brand, totem, sk, medium, supps, rawLvl, skLvl, bonusLvl: skLvl-rawLvl, manaCost, effectiveCd, castsPerSec: hitsPerSec,
-    dmgMin, dmgMax, avgHit, critChance, critMulti, projCount, aoeRadius, effectiveElem, woRates,
+    dmgMin, dmgMax, avgHit, critChance, critMulti, projCount, aoeRadius, effectiveElem, woRates, woOverlap,
     dmgMap: bd.dmgMap, shares: bd.shares, appliedConversions: bd.appliedConversions, brutalityBlocked: bd.brutalityBlocked,
     hasCoC, cocOrder, cocMaxAPS, cocIcdMs, cocProcsPerSec, cocEstDps, singleDps, totalDps, combos
   };
@@ -521,9 +527,9 @@ export function showAuraGemTooltip(e: MouseEvent, kind: string, id: string, leve
   const gem = support ? AURA_SUPPORTS[id] : AURAS[id];
   if (!gem) return;
   const box = document.getElementById('itemTooltip');
-  box.innerHTML = `<div class="poe-card"><div class="poe-hdr" style="color:${gem.color || '#e9d5ff'}">${gem.icon || '◆'} ${gem.name} ${support ? 'Lv.' + level : ''}</div>
+  box.innerHTML = `<div class="poe-card"><div class="poe-hdr" style="color:${gem.color || '#e9d5ff'}">${gem.icon || '◆'} ${gem.name}</div>
     ${support ? '' : '<div class="text-xs text-cyan-200 px-3 pt-2">' + gemProgress(item || { level }) + '</div>'}
-    <div class="p-3 text-xs">${support ? gem.bonus(level) + '% · ' + gem.description :
+    <div class="p-3 text-xs">${support ? gem.bonus + '% · ' + gem.description :
       gem.desc + '<br>Base reservation ' + gem.res + '% mana'}<br>${support ? 'Aura Support' : 'Passive Aura'}</div></div>`;
   box.classList.remove('hidden');
   positionTooltip(e);
@@ -606,9 +612,9 @@ export function showSkillTooltip(e, sid, level = 0, index = -1) {
         ${(sk.type==='proj' || sk.type==='ethereal_knives' || sk.type==='tornado_shot' || sk.type==='ball_lightning' || sk.type==='freezing_pulse' || sk.type==='frostbolt' || sk.type==='winter_orb' || sk.type==='dash_blink_arrow') ? `<div class="flex justify-between"><span class="text-slate-400">Projectiles:</span><span class="text-emerald-300">${m.projCount}</span></div>` : ''}
         ${m.aoeRadius>0 ? `<div class="flex justify-between"><span class="text-slate-400">AoE Radius:</span><span class="text-amber-300">${m.aoeRadius}px</span></div>` : ''}
       </div>
-      ${m.woRates ? `<div class="bg-sky-950/40 border border-sky-500/35 rounded px-2 py-1 text-[10px] font-mono text-sky-200 flex justify-between">
-        <span class="text-slate-300">Bolt Rate (1st → 10st):</span>
-        <span>${m.woRates.base.toFixed(2)}/s → ${m.woRates.max.toFixed(2)}/s</span>
+      ${m.woRates ? `<div class="bg-sky-950/40 border border-sky-500/35 rounded px-2 py-1 text-[10px] font-mono text-sky-200 space-y-0.5">
+        <div class="flex justify-between"><span class="text-slate-300">Bolt Rate (1st → 10st):</span><span>${m.woRates.base.toFixed(2)}/s → ${m.woRates.max.toFixed(2)}/s</span></div>
+        <div class="flex justify-between"><span class="text-slate-300">Est. AoE Overlap:</span><span>${m.woOverlap}/${m.projCount} bolts</span></div>
       </div>` : ''}
       ${m.medium ? `<div class="text-cyan-200">[T${m.medium.tier}] ${ACTIVATION_MEDIUMS[m.medium.mediumId].name} · Trigger estimate${m.medium.mediumId === 'still_attack' ? ' while stationary' : ' · Manual damage −80%'}${m.medium.mediumId === 'rhythm' ? ' · Excludes movement bonus' : ''}</div>` : ''}
       ${breakdownHtml}

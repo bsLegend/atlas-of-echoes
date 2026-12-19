@@ -19,7 +19,7 @@ import { inferEnemyDmgType } from '../data/statsMeta';
 import { createEmptyEternityBuffs } from '../data/uniques';
 
 import { tickAscendancy, tickAscendancyTarget } from './ascendancyEffects';
-import { applyDamage, castSkill, computeEnemyHitBonus, createHitBatch, damagePlayer, executeEnemyAttack, fireEnemyProjectile, killEnemy, pickStrafeDirection } from './combat';
+import { applyDamage, castSkill, computeEnemyHitBonus, createHitBatch, damagePlayer, executeEnemyAttack, fireEnemyProjectile, getSuppProjMods, killEnemy, pickStrafeDirection } from './combat';
 
 import { openAbyssalChamberChest } from './leagues/abyss';
 
@@ -46,7 +46,7 @@ import { panTabMap } from '../render/minimap';
 
 import { actionSpeed, legacyScorch, taken } from './ailments';
 import { prepareDamage, resolveAilments } from './damagePipeline';
-import { avoidsSlow, AILMENT_BASE, computeSkillCastParams, computeSkillDamageBreakdown, computeWinterOrbFireRate, getElemBaseDmg, getPlayerStats, scaleDmgMap } from '../state/stats';
+import { avoidsSlow, AILMENT_BASE, computeSkillCastParams, computeSkillDamageBreakdown, computeWinterOrbFireRate, getElemBaseDmg, getPlayerStats, scaleDmgMap, WINTER_ORB_BASE_AOE, winterOrbLineStep } from '../state/stats';
 
 import { runtime, state } from '../state/store';
 
@@ -540,24 +540,52 @@ export function update(dt) {
           }
           if (woTarget) {
             runtime.winterOrbFireCd = Math.max(0, runtime.winterOrbFireCd + fireInterval);
-            const woBd = computeSkillDamageBreakdown('winter_orb', st, woSupps, woLvl);
+            const activeWoSupps = woParams ? woParams.supps : woSupps;
+            const woBd = computeSkillDamageBreakdown('winter_orb', st, activeWoSupps, woLvl);
             const woSk = SKILLS.winter_orb;
-            const woAoeMult = woParams ? woParams.aoeMult : Math.max(0.45, 1 + st.aoe / 100 + (woSupps.includes('aoe') ? 0.35 : 0) - (woSupps.includes('conc') ? 0.28 : 0));
-            const woCnt = 1 + st.extraProj + (woSupps.includes('gmp') ? 2 : 0);
+            const woAoeMult = woParams ? woParams.aoeMult : Math.max(0.45, 1 + st.aoe / 100 + (activeWoSupps.includes('aoe') ? 0.35 : 0) - (activeWoSupps.includes('conc') ? 0.28 : 0));
+            const woProjSpdMult = (st.shrineProjSpeedMult || 1) * (1 + ((st.seqProjSpd || 0) + (st.gear.projectileSpeed || 0)) / 100);
+            const woSpd = woSk.speed * woProjSpdMult;
+            const woPMods = getSuppProjMods(activeWoSupps, st);
             const ox = p.x, oy = p.y - 20;
             const baseAng = Math.atan2(woTarget.y - oy, woTarget.x - ox);
-            for (let wi = 0; wi < woCnt; wi++) {
-              const a = baseAng + (wi - (woCnt - 1) / 2) * 0.16;
+            const woAoeRadius = Math.round(WINTER_ORB_BASE_AOE * woAoeMult);
+            let count = Math.max(1, (woSk.proj || 1) + woPMods.extraProj);
+            if (woPMods.nova) count = Math.max(8, count + 5);
+            const dist = Math.hypot(woTarget.x - ox, woTarget.y - oy);
+            const dirX = Math.cos(baseAng), dirY = Math.sin(baseAng);
+            const perpX = -dirY, perpY = dirX;
+            const step = winterOrbLineStep(dist);
+            for (let wi = 0; wi < count; wi++) {
+              let px = ox, py = oy;
+              let targetX = woTarget.x, targetY = woTarget.y;
+              if (woPMods.nova) {
+                const ringDist = Math.max(100, Math.min(woSk.range, dist));
+                const a = baseAng + (wi / count) * Math.PI * 2;
+                targetX = ox + Math.cos(a) * ringDist;
+                targetY = oy + Math.sin(a) * ringDist;
+              } else {
+                const idx = wi - (count - 1) / 2;
+                const spawnOff = woPMods.volley ? idx * 20 : 0;
+                px = ox + perpX * spawnOff;
+                py = oy + perpY * spawnOff;
+                const latJitter = idx === 0 ? 0 : (Math.random() - 0.5) * 4;
+                const depthJitter = idx === 0 ? 0 : (Math.random() - 0.5) * 12;
+                const latOff = idx * step + latJitter;
+                targetX = woTarget.x + perpX * latOff + dirX * depthJitter;
+                targetY = woTarget.y + perpY * latOff + dirY * depthJitter;
+              }
+              const flyDx = targetX - px, flyDy = targetY - py;
+              const maxDist = Math.max(1, Math.hypot(flyDx, flyDy));
+              const flyAng = Math.atan2(flyDy, flyDx);
               runtime.projectiles.push({
-                x: ox, y: oy, vx: Math.cos(a) * woSk.speed, vy: Math.sin(a) * woSk.speed,
+                x: px, y: py, originX: px, originY: py, targetX, targetY, maxDist, distTraveled: 0,
+                vx: Math.cos(flyAng) * woSpd, vy: Math.sin(flyAng) * woSpd,
                 dmg: woBd.totalDmg, dmgMap: { ...woBd.dmgMap }, elem: woBd.dominantElem,
-                supps: woSupps, skillId: 'winter_orb', isTriggered: true, color: woSk.color,
-                life: woSk.range / woSk.speed, ignited: false,
-                isWinterOrbProj: true, targetId: woTarget.id, aoeRadius: Math.round(55 * woAoeMult),
-                pierces: woSupps.includes('pierce') ? 3 : 0,
-                canReturn: woSupps.includes('return_proj'), returning: false,
-                chains: (woSupps.includes('chain') ? 2 : 0) + (st.projChain || 0),
-                fork: woSupps.includes('fork') || (st.projFork || 0) > 0,
+                supps: activeWoSupps, skillId: 'winter_orb', isTriggered: true, color: woSk.color,
+                life: (maxDist / woSpd) + 0.08, ignited: false,
+                isWinterOrbProj: true, aoeRadius: woAoeRadius,
+                pierces: 0, canReturn: false, returning: false, chains: 0, fork: false,
                 hitSet: new Set()
               });
             }
@@ -954,7 +982,7 @@ export function update(dt) {
       const rSpd = Math.max(420, Math.hypot(pr.vx, pr.vy));
       pr.vx = Math.cos(aRet) * rSpd;
       pr.vy = Math.sin(aRet) * rSpd;
-    } else if ((pr.isWinterOrbProj || pr.isPhantasmProj) && pr.targetId) {
+    } else if (pr.isPhantasmProj && pr.targetId) {
       let tPos: { x: number; y: number } | null = null;
       if (pr.targetId === 'dummy' && runtime.mode === 'hideout') {
         const dmy = runtime.props.find(x => x.type === 'dummy');
@@ -996,7 +1024,7 @@ export function update(dt) {
     } else {
       pr.x = nxtX; pr.y = nxtY;
     }
-    if (pr.isFreezingPulse || st.asc.farShot || pr.proxyHit?.fromArcanistBrand) {
+    if (pr.isFreezingPulse || pr.isWinterOrbProj || pr.proxyHit?.fromArcanistBrand || st.asc.farShot) {
       pr.distTraveled = (pr.distTraveled || 0) + Math.hypot(pr.x - prevX, pr.y - prevY);
     }
     if (pr.proxyHit?.fromArcanistBrand && pr.distTraveled>290) pr.life = 0;
@@ -1044,16 +1072,40 @@ export function update(dt) {
       audio.playWindBurst();
       runtime.projectiles.splice(i, 1); continue;
     }
+    const woReached = pr.isWinterOrbProj && Math.hypot((pr.targetX ?? pr.x) - pr.x, (pr.targetY ?? pr.y) - pr.y) <= Math.max(14, Math.hypot(pr.vx, pr.vy) * dt * 1.15);
+    if (pr.isWinterOrbProj && (woReached || pr.life <= 0 || hitWall)) {
+      const ex = hitWall ? pr.x : (pr.targetX ?? pr.x);
+      const ey = hitWall ? pr.y : (pr.targetY ?? pr.y);
+      const woR = pr.aoeRadius || WINTER_ORB_BASE_AOE;
+      runtime.effects.push({ type: 'nova', x: ex, y: ey, r: woR, life: 0.20, maxLife: 0.20, color: pr.ignited ? '#fb923c' : '#38bdf8' });
+      const travelDist = Math.hypot(ex - (pr.originX ?? p.x), ey - (pr.originY ?? p.y));
+      let hitDmg = pr.dmg;
+      let hitMap = pr.dmgMap || null;
+      if ((st.seqProjLongRange || 0) > 0) {
+        const lrMult = 1 + (st.seqProjLongRange / 100) * Math.min(1, travelDist / 420);
+        hitDmg *= lrMult;
+        if (hitMap) hitMap = scaleDmgMap(hitMap, lrMult);
+      }
+      const woHitOpts = { ...pr.proxyHit, projectile: true, cannotSplit: true, originX: pr.originX ?? p.x, originY: pr.originY ?? p.y, distance: travelDist };
+      const woTargets = findEnemiesNear(ex, ey, woR + 64, 120).filter(e => Math.hypot(e.x - ex, e.y - ey) <= woR + (e.r || 16));
+      const woBatch = woTargets.length > 1 ? createHitBatch(pr.supps || []) : undefined;
+      for (const e of woTargets) {
+        applyDamage(e, hitDmg, pr.elem, pr.supps || [], pr.skillId, true, pr.isTriggered, hitMap, woHitOpts, woBatch);
+      }
+      if (runtime.mode === 'hideout') {
+        const dummy = runtime.props.find(x => x.type === 'dummy');
+        if (dummy && Math.hypot(dummy.x - ex, dummy.y - ey) <= woR + 24) {
+          applyDamage({ isDummy: true, x: dummy.x, y: dummy.y }, hitDmg, pr.elem, pr.supps || [], pr.skillId, true, pr.isTriggered, hitMap, woHitOpts);
+        }
+      }
+      runtime.projectiles.splice(i, 1); continue;
+    }
     if (pr.life <= 0 || hitWall) {
       if (pr.isOrb) {
         const orbR = pr.orbRadius || 150;
         runtime.effects.push({ type:'nova', x:pr.x, y:pr.y, r:orbR, life:0.28, maxLife:0.28, color:'#7dd3fc' });
         hitEnemiesInRadius(pr.x, pr.y, orbR, pr.dmg * 1.35, 'cold', pr.supps || [], pr.skillId, true, pr.isTriggered, scaleDmgMap(pr.dmgMap, 1.35),pr.proxyHit);
         audio.playShatter();
-      } else if (pr.isWinterOrbProj) {
-        const woR = pr.aoeRadius || 55;
-        runtime.effects.push({ type:'nova', x:pr.x, y:pr.y, r:woR, life:0.20, maxLife:0.20, color:'#38bdf8' });
-        hitEnemiesInRadius(pr.x, pr.y, woR, pr.dmg, pr.elem, pr.supps || [], pr.skillId, true, pr.isTriggered, pr.dmgMap || null, { ...pr.proxyHit, projectile:true,distance:pr.distTraveled });
       }
       if (pr.canReturn && !pr.returning) {
         const retMult = pr.returnDamageMult ?? 0.50;
@@ -1096,6 +1148,8 @@ export function update(dt) {
       }
     }
 
+    if (pr.isWinterOrbProj) continue;
+
     if (pr.isBallLightning) {
       pr.pulseTimer = (pr.pulseTimer ?? 0) - dt;
       if (pr.pulseTimer <= 0) {
@@ -1137,12 +1191,6 @@ export function update(dt) {
         const cMap = getCastHitMap(pr.castId);
         if (cMap.has(targetId)) return;
         cMap.set(targetId, 1);
-      }
-      if (pr.isWinterOrbProj) {
-        const woR = pr.aoeRadius || 55;
-        runtime.effects.push({ type:'nova', x:pr.x, y:pr.y, r:woR, life:0.20, maxLife:0.20, color:'#38bdf8' });
-        hitEnemiesInRadius(pr.x, pr.y, woR, pr.dmg, pr.elem, pr.supps || [], pr.skillId, true, pr.isTriggered, pr.dmgMap || null, { ...pr.proxyHit, projectile:true,distance:pr.distTraveled });
-        return;
       }
       let hitDmg = pr.dmg;
       let hitMap = pr.dmgMap || null;

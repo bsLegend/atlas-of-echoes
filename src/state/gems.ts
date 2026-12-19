@@ -2,7 +2,7 @@ import { energyBudget, SOCKET_COSTS } from '../data/energy';
 import { gemXpRequired } from '../data/experience';
 import type { ActivationMediumInstance, GemItem, SaveState } from '../types';
 import { MAX_GEM_LEVEL, MAX_GEM_INVENTORY_SIZE as CAP } from '../data/constants';
-import { AURA_SOCKET_LIMIT, AURA_SUPPORT_MAX_LEVEL, AURA_SUPPORTS } from '../data/auraSupports';
+import { AURA_SOCKET_LIMIT, AURA_SUPPORTS } from '../data/auraSupports';
 import { AURAS, SKILLS } from '../data/skills';
 import { SUPPORT_GEMS, isSupportCompatible } from '../data/supports';
 import { nextItemUid, state } from './store';
@@ -21,6 +21,9 @@ function normalizeGem(gem: GemItem) {
     gem.level = Math.min(cap, Math.max(1, Math.floor(gem.level) || 1));
     gem.xp = gem.level >= MAX_GEM_LEVEL ? 0 :
       Math.max(0, Math.min(gemXpRequired(gem.level) - 1, Math.floor(gem.xp) || 0));
+  } else if (gem.kind === 'support' || gem.kind === 'auraSupport') {
+    gem.level = 1;
+    delete gem.xp;
   }
   return gem;
 }
@@ -73,7 +76,7 @@ export function migrateGems(hero: SaveState) {
   const bag: GemItem[] = [];
   const seen = new Set<string>();
   const valid = (g: GemItem, kind: ShopKind) => g?.kind === kind && typeof g.id === 'string' && g.id &&
-    !seen.has(g.id) && (kind === 'active' || kind === 'aura' || (Number.isSafeInteger(g.level) && g.level > 0)) &&
+    !seen.has(g.id) && (kind === 'active' || kind === 'aura' || kind === 'support' || kind === 'auraSupport' || (Number.isSafeInteger(g.level) && g.level > 0)) &&
     Object.hasOwn(gemDefinitions[kind], g.gemId);
   const sockets = (n: number) => Math.min(5, Math.max(1, Math.floor(n) || 1));
   hero.equippedGems = {};
@@ -109,15 +112,14 @@ export function migrateGems(hero: SaveState) {
       ? normalizeGem(saved.active) : createGem('aura', id, Math.max(1, Math.floor(level) || 1));
     seen.add(active.id);
     const raw = Array.isArray(saved?.supports) && saved.supports.length ? saved.supports :
-      (hero.auraSupports[id] || []).map(key => createGem('auraSupport', key, hero.auraSupportLevels[key]));
+      (hero.auraSupports[id] || []).map(key => createGem('auraSupport', key));
     const linked = new Set<string>();
     const supports = raw.slice(0, AURA_SOCKET_LIMIT).map(g => {
       if (!valid(g, 'auraSupport') || linked.has(g.gemId)) return null;
       linked.add(g.gemId);
       legacySupports.add(g.gemId);
       seen.add(g.id);
-      g.level = Math.min(AURA_SUPPORT_MAX_LEVEL, g.level);
-      return g;
+      return normalizeGem(g);
     });
     if (equipped) {
       active.sockets = Math.max(sockets(active.sockets), supports.length);
@@ -129,11 +131,13 @@ export function migrateGems(hero: SaveState) {
       delete hero.auraSupports[id];
     }
   }
-  if (!priorAuras) {
-    for (const [key, level] of Object.entries(hero.auraSupportLevels)) {
-      if (level > 1 && !legacySupports.has(key)) bag.push(createGem('auraSupport', key, level));
+  const legacyLevels = (hero as unknown as { auraSupportLevels?: Record<string, number> }).auraSupportLevels;
+  if (!priorAuras && legacyLevels && typeof legacyLevels === 'object') {
+    for (const [key, level] of Object.entries(legacyLevels)) {
+      if (Number(level) > 1 && Object.hasOwn(AURA_SUPPORTS, key) && !legacySupports.has(key)) bag.push(createGem('auraSupport', key));
     }
   }
+  delete (hero as unknown as { auraSupportLevels?: unknown }).auraSupportLevels;
   for (const sid of Object.keys(hero.activationMediumUid)) {
     if (!hero.equippedGems[sid]) delete hero.activationMediumUid[sid];
   }

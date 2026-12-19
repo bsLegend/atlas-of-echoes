@@ -39,6 +39,18 @@ ATLAS_WHEELS.forEach(w => {
   });
 });
 
+// Use the same circular paths for travel, allocation previews and refunds.
+ATLAS_NODES.forEach(node => {
+  if (node.type !== 'travel') return;
+  const r = Math.hypot(node.x, node.y);
+  for (const id of node.links) {
+    const other = ATLAS_NODE_MAP[id];
+    if (other.type === 'travel' && Math.abs(Math.hypot(other.x, other.y) - r) < 0.01) {
+      ATLAS_ARC_MAP.set(atlasEdgeKey(node.id, id), { cx: 0, cy: 0, r });
+    }
+  }
+});
+
 function strokeAtlasEdge(ctx: CanvasRenderingContext2D, nA: any, nB: any): void {
   const arc = ATLAS_ARC_MAP.get(atlasEdgeKey(nA.id, nB.id));
   ctx.beginPath();
@@ -72,10 +84,16 @@ export function toggleAtlasQuests(force = null) {
   if (atlasView.showQuests) renderAtlasQuestsDrawer();
 }
 
+const atlasDiameter = 2 * Math.max(...ATLAS_NODES.map(n => Math.hypot(n.x, n.y) + 32));
+
+function fitAtlasZoom() {
+  return Math.min(0.68, (Math.min(atlasCanvas.width, atlasCanvas.height) - 24) / atlasDiameter);
+}
+
 export function zoomAtlasTree(f) {
   if (!atlasCanvas) return;
   const w = atlasCanvas.width || 900, h = atlasCanvas.height || 520;
-  const nz = Math.max(0.2, Math.min(1.85, atlasView.zoom * f));
+  const nz = Math.max(Math.min(0.2, fitAtlasZoom()), Math.min(1.85, atlasView.zoom * f));
   const sc = nz / atlasView.zoom;
   atlasView.x = (w / 2) - ((w / 2) - atlasView.x) * sc;
   atlasView.y = (h / 2) - ((h / 2) - atlasView.y) * sc;
@@ -87,11 +105,9 @@ export function centerAtlasTree() {
   if (!atlasCanvas) return;
   const w = Math.max(300, atlasCanvas.width || 900);
   const h = Math.max(240, atlasCanvas.height || 520);
-  const span = 2 * Math.max(...ATLAS_WHEELS.map(wheel => Math.abs(wheel.cx) + wheel.r));
-  const fitZ = Math.min((w - 50) / span, (h - 40) / 1870);
-  atlasView.zoom = Math.max(0.2, Math.min(0.68, fitZ));
+  atlasView.zoom = fitAtlasZoom();
   atlasView.x = w / 2;
-  atlasView.y = h / 2 + 765 * atlasView.zoom;
+  atlasView.y = h / 2;
   atlasView.inited = true;
   renderAtlasCanvas();
 }
@@ -644,7 +660,7 @@ export function renderAtlasCanvas() {
     aCtx.restore();
   });
 
-  // 2) Highway & Cluster-Entry Straight Edges
+  // 2) Travel routes and cluster entrances
   ATLAS_NODES.forEach(n => {
     n.links.forEach(lid => {
       if (lid < n.id) return;
@@ -655,10 +671,7 @@ export function renderAtlasCanvas() {
       const both = allocSet.has(n.id) && allocSet.has(o.id);
       aCtx.strokeStyle = both ? '#ffe19c' : 'rgba(212,184,122,0.24)';
       aCtx.lineWidth = both ? 4.2 : 1.8;
-      aCtx.beginPath();
-      aCtx.moveTo(n.x, n.y);
-      aCtx.lineTo(o.x, o.y);
-      aCtx.stroke();
+      strokeAtlasEdge(aCtx, n, o);
     });
   });
 

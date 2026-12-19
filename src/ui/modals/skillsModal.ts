@@ -19,7 +19,7 @@ import { saveGame } from '../../state/save';
 
 import { syncPlayerVitals } from './invModal';
 import { auraCost } from '../../state/auras';
-import { AURA_LIMIT, AURA_SUPPORT_MAX_LEVEL, AURA_SUPPORTS } from '../../data/auraSupports';
+import { AURA_LIMIT, AURA_SUPPORTS } from '../../data/auraSupports';
 import { getPlayerStats } from '../../state/stats';
 
 import { runtime, state } from '../../state/store';
@@ -45,6 +45,7 @@ const SUPPORT_SORT_LABELS: Record<SupportPickerSort, string> = {
 
 let supportPickerSkillId: string | null = null;
 let supportPickerSearch = '';
+let gemShopSearch = '';
 let supportPickerSort: SupportPickerSort = 'dps_desc';
 
 export function isGemSelectMenuOpen(): boolean {
@@ -137,7 +138,11 @@ function renderGems(purchased = '') {
     header.innerHTML = Object.entries(shopTabs).map(([id,label]) => tab(id,label,kind === id)).join('') +
       `<button data-action="cycle-support-picker-sort" class="arpg-btn text-xs px-2 py-1">${sort}</button>${count}`;
   }
-  const query = picker ? supportPickerSearch.trim().toLowerCase() : '';
+  const query = (picker ? supportPickerSearch : gemShopSearch).trim().toLowerCase();
+  if (!picker) {
+    const clearBtn = document.getElementById('gemShopSearchClear');
+    if (clearBtn) clearBtn.classList.toggle('hidden', !gemShopSearch);
+  }
   const links = target ? state.skillSupports[target] || [] : [];
   const equippedSupports = picker ? getEquippedSupportIds(kind, supportPickerSkillId) : new Set<string>();
   const base = target ? computeSkillMetrics(target)?.totalDps || 0 : 0;
@@ -148,7 +153,7 @@ function renderGems(purchased = '') {
     const g = defs[gemId];
     return (!target || isSupportCompatible(SKILLS[target], gemId, state.skillSupports[target])) &&
       !equippedSupports.has(gemId) &&
-      [g.name,g.desc || g.description,...(g.tags || [])].join(' ').toLowerCase().includes(query);
+      [g.name,g.short || '',g.desc || g.description,...(g.tags || [])].join(' ').toLowerCase().includes(query);
   }).map(({gemId, level, index}) => {
     const g = defs[gemId];
     let dps = 0;
@@ -159,16 +164,18 @@ function renderGems(purchased = '') {
       else preview.push(gemId);
       dps = (computeSkillMetrics(target, [...new Set(preview)])?.totalDps || 0) - base;
     }
-    const tip = kind === 'aura' || kind === 'auraSupport' ? `data-tip="${kind}" data-gid="${gemId}" data-level="${level}"` :
+    const hasLevel = kind === 'active' || kind === 'aura';
+    const tip = kind === 'aura' ? `data-tip="aura" data-gid="${gemId}" data-level="${level}"` :
+      kind === 'auraSupport' ? `data-tip="auraSupport" data-gid="${gemId}"` :
       kind === 'active' ? `data-tip="skill" data-sid="${gemId}" data-level="${level}"` :
       `data-tip="support" data-gid="${gemId}" data-sid="${target || ''}" data-slot-idx="${supportSlot}"`;
     const delta = Math.round(dps);
     const color = !target ? '' : delta > 0 ? 'delta-up' : delta < 0 ? 'delta-down' : 'text-slate-400';
-    const metric = kind === 'aura' ? g.res + '% base mana' : kind === 'auraSupport' ? g.bonus(level) + '%' :
+    const metric = kind === 'aura' ? g.res + '% base mana' : kind === 'auraSupport' ? g.bonus + '%' :
       nameOnly ? '' : `${target && delta > 0 ? '▲ +' : target && delta < 0 ? '▼ ' : ''}${delta} DPS`;
     const html = `<button ${tip} data-action="choose-gem" data-id="${gemId}" data-idx="${index}"
       class="gem-card text-left rounded-lg p-2 text-xs space-y-1 ${purchased === gemId ? 'gem-bought' : ''}">
-      <span class="flex justify-between gap-2"><b style="color:${g.color || '#e9d5ff'}">${g.icon || '◆'} ${g.name}</b><span class="text-slate-300">Lv.${level}</span></span>
+      <span class="flex justify-between gap-2"><b style="color:${g.color || '#e9d5ff'}">${g.icon || '◆'} ${g.name}</b>${hasLevel ? `<span class="text-slate-300">Lv.${level}</span>` : ''}</span>
       <span class="block text-slate-300">${g.desc || g.description}</span>
       <span class="flex justify-between text-cyan-200"><span>${shop ? 'Buy · 1 Uncut Gem' : 'Equip'}</span><b class="${color}">${metric}</b></span></button>`;
     return { html, name:g.name, dps };
@@ -216,6 +223,15 @@ export function openGemPicker(kind: ShopKind, slot = -1, sid = '') {
 
 export function setSupportPickerSearch(query: string) {
   supportPickerSearch = query;
+  renderGems();
+}
+
+export function setGemShopSearch(query: string) {
+  gemShopSearch = query;
+  const input = document.getElementById('gemShopSearch') as HTMLInputElement | null;
+  if (input && input.value !== query) input.value = query;
+  const clearBtn = document.getElementById('gemShopSearchClear');
+  if (clearBtn) clearBtn.classList.toggle('hidden', !query);
   renderGems();
 }
 
@@ -586,11 +602,10 @@ function renderAuraLoadout() {
       const gem = item && AURA_SUPPORTS[item.gemId];
       const choose = `data-action="choose-aura-support" data-id="${selected}" data-idx="${i}"`;
       if (!item) return `<button ${choose} class="rounded border border-dashed border-slate-600 py-2 text-cyan-200">+ Support ${i+1}</button>`;
-      return `<div class="rounded border border-slate-600 p-2" data-tip="auraSupport" data-gid="${item.gemId}" data-level="${item.level}">
-        <button ${choose} class="text-purple-200 w-full font-bold">${gem.name} Lv.${item.level} ↻</button>
-        <p class="text-slate-300 my-1">${gem.bonus(item.level)}% · ${gem.description}</p>
+      return `<div class="rounded border border-slate-600 p-2" data-tip="auraSupport" data-gid="${item.gemId}">
+        <button ${choose} class="text-purple-200 w-full font-bold">${gem.name} ↻</button>
+        <p class="text-slate-300 my-1">${gem.bonus}% · ${gem.description}</p>
         <div class="flex gap-1 flex-wrap">
-          ${button('level-aura-support', item.gemId, item.level >= AURA_SUPPORT_MAX_LEVEL ? 'Max' : '+1 (1 Uncut)', item.level >= AURA_SUPPORT_MAX_LEVEL || !state.currencies.uncut_gem)}
           <button data-action="remove-aura-support" data-idx="${i}" class="arpg-btn px-2 py-1 text-amber-200">Remove</button>
         </div></div>`;
     }).join('')}</div>`;
@@ -628,11 +643,6 @@ export function editAura(action: string, id: string, idx: number) {
       if (!getPlayerStats().activeAuras.has(id)) { state.activeAuras.pop(); return; }
     }
     audio.playAuraToggle(!enabled);
-  } else if (action === 'level-aura-support') {
-    const gem = equipped.supports.find(item => item?.gemId === id);
-    if (!gem || gem.level >= AURA_SUPPORT_MAX_LEVEL || !state.currencies.uncut_gem) return;
-    state.currencies.uncut_gem--;
-    gem.level++;
   } else return;
   finishChange('');
 }

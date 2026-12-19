@@ -275,7 +275,7 @@ export function onAscendancyHit(e, dmg: number, crit: boolean, spell: boolean, p
       if (!e.marked) spawnFloater(e.x,e.y-48,"Deadeye’s Mark",'#fde68a',true);
       e.marked = true;
       if (f.bullseye) e.weakness = Math.min(10,(e.weakness || 0)+1);
-      if (projectile && !opts.split) {
+      if (projectile && !opts.split && !opts.cannotSplit) {
         const targets = nearby(e,500).filter(t=>t!==e);
         const dir = Math.atan2(e.y-(opts.originY ?? p.y),e.x-(opts.originX ?? p.x));
         for (let i=0;i<2;i++) {

@@ -1,5 +1,5 @@
 import { AURAS } from '../data/skills';
-import { AURA_LIMIT, AURA_SOCKET_LIMIT, AURA_SUPPORT_MAX_LEVEL, AURA_SUPPORTS } from '../data/auraSupports';
+import { AURA_LIMIT, AURA_SOCKET_LIMIT, AURA_SUPPORTS } from '../data/auraSupports';
 import type { SaveState } from '../types';
 
 export function normalizeAuras(save: SaveState) {
@@ -19,16 +19,12 @@ export function normalizeAuras(save: SaveState) {
       save.auraSupports[id] = [...new Set(list.filter(key => Object.hasOwn(AURA_SUPPORTS, key)))].slice(0, AURA_SOCKET_LIMIT);
     }
   }
-  save.auraSupportLevels = Object.fromEntries(Object.keys(AURA_SUPPORTS).map(key =>
-    [key, Math.min(AURA_SUPPORT_MAX_LEVEL, Math.max(1, Math.floor(Number(save.auraSupportLevels?.[key])) || 1))]));
 }
 
 export function auraCost(save: SaveState, id: string, efficiency: number, granted = false) {
   const links = granted && !save.auraSlots.includes(id) ? [] : save.auraSupports[id] || [];
   const bonus = (key: keyof typeof AURA_SUPPORTS) =>
-    links.includes(key) ? AURA_SUPPORTS[key].bonus(
-      save.equippedAuraGems?.[id]?.supports.find(g => g?.gemId === key)?.level ?? save.auraSupportLevels[key]
-    ) : 0;
+    links.includes(key) ? AURA_SUPPORTS[key].bonus : 0;
   const total = granted ? 0 : Math.max(5, Math.round(AURAS[id].res * (1 - bonus('restrain') / 100) / (1 + Math.max(0, efficiency) / 100)));
   const life = Math.round(total * bonus('conversion') / 100);
   return { mana: total - life, life, multiplier: 1 + bonus('amplification') / 100 };

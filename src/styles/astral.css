@@ -343,8 +343,17 @@ body .poe-hdr-unique { color: #ffad68; background: radial-gradient(ellipse, #532
 .shadow-marker.earned { color:#ffe09b; box-shadow:0 0 11px #ffd36d88; animation:shadowPulse .55s ease-out; }
 @keyframes shadowPulse { 30% { transform:translate(-50%,-50%) scale(1.28); filter:brightness(1.7); } }
 #shadowRewards:empty { display:none; }
-#shadowRewards { display:grid; gap:8px; width:clamp(280px,26vw,350px); }
+#shadowRewards {
+  position:fixed; left:50%; bottom:56dvh; transform:translateX(-50%);
+  display:flex; justify-content:center; flex-wrap:wrap; gap:10px;
+  width:min(730px,96vw); pointer-events:none;
+}
+/* On short screens the target and encounter panels occupy the upper middle. */
+@media (max-width:1329px) and (max-height:880px), (max-height:700px) {
+  #shadowRewards { top:56dvh; bottom:auto; }
+}
 .shadow-reward {
+  width:min(360px,100%);
   --ink:#7dd3fc; --rim:linear-gradient(115deg,var(--ink),#292a45,var(--ink));
   display:flex; align-items:center; gap:14px; padding:12px 15px; position:relative; isolation:isolate;
   border:2px solid transparent; border-radius:7px; color:white; line-height:1.3;
@@ -373,7 +382,7 @@ body .poe-hdr-unique { color: #ffad68; background: radial-gradient(ellipse, #532
 .shadow-Rainbow strong { background:var(--rim); background-clip:text; color:transparent; }
 .shadow-Rainbow::after { animation-iteration-count:3; }
 @keyframes shadowReveal {
-  from { opacity:0; transform:translateX(-32px) scale(.93); }
+  from { opacity:0; transform:translateY(12px) scale(.93); }
   8%,87% { opacity:1; transform:none; }
   to { opacity:0; transform:translateY(-8px); }
 }

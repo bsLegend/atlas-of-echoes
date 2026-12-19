@@ -11,6 +11,7 @@ import { resizeCanvas } from './render/canvas';
 import { Engine3D } from './render/engine3d';
 
 import { render } from './render/renderer';
+import { MotionBuffer } from './render/interpolation';
 
 import { applyPrefs, createNewSave, loadGame, loadPrefs, saveCurrentSlot } from './state/save';
 
@@ -39,6 +40,23 @@ import { initCodexInput } from './ui/modals/codexModal';
 
 
 let lastTime: number | undefined, fpsFrames = 0, fpsTimer = 0;
+const motion = new MotionBuffer();
+
+function tick(dt: number) {
+  const enemies = runtime.enemies;
+  motion.clear();
+  motion.capture(runtime.player as { x: number; y: number });
+  motion.capture(runtime.cam);
+  motion.captureAll(enemies);
+  motion.captureAll(runtime.projectiles);
+  motion.captureAll(runtime.enemyProjs);
+  motion.captureAll(runtime.particles);
+  motion.captureAll(runtime.floaters);
+  if (runtime.phantasms) motion.captureAll(runtime.phantasms);
+  update(dt);
+  if (runtime.enemies !== enemies) motion.clear();
+  else motion.finish();
+}
 
 function paused() {
   return !!runtime.modalOpen || pullActive || document.hidden;
@@ -47,7 +65,8 @@ function paused() {
 export function gameLoop(now: number) {
   const elapsedMs = Math.max(0, now - (lastTime ?? now));
   lastTime = now;
-  simulation.advance(elapsedMs, update, paused);
+  simulation.advance(elapsedMs, tick, paused);
+  if (paused()) motion.clear();
   if (pullActive || document.hidden) {
     requestAnimationFrame(gameLoop);
     return;
@@ -58,7 +77,7 @@ export function gameLoop(now: number) {
     document.getElementById('perfCounter').innerHTML = `<span class="text-emerald-400">${Math.round(fpsFrames/fpsTimer)} FPS</span><span>${runtime.enemies.length} Mobs</span>`;
     fpsFrames = 0; fpsTimer = 0;
   }
-  render();
+  motion.draw(simulation.fraction, render);
   requestAnimationFrame(gameLoop);
 }
 

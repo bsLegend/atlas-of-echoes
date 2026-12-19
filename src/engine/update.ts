@@ -16,7 +16,7 @@ import { inferEnemyDmgType } from '../data/statsMeta';
 import { createEmptyEternityBuffs } from '../data/uniques';
 
 import { tickAscendancy, tickAscendancyTarget } from './ascendancyEffects';
-import { applyDamage, castSkill, computeEnemyHitBonus, damagePlayer, executeEnemyAttack, fireEnemyProjectile, killEnemy, pickStrafeDirection } from './combat';
+import { applyDamage, castSkill, computeEnemyHitBonus, createHitBatch, damagePlayer, executeEnemyAttack, fireEnemyProjectile, killEnemy, pickStrafeDirection } from './combat';
 
 import { openAbyssalChamberChest } from './leagues/abyss';
 
@@ -551,6 +551,7 @@ export function update(dt) {
   tickAscendancy(dt,st);
   const modIds = new Set<string>();
   const activeRangeSq = 1150 * 1150;
+  let dotKills: ReturnType<typeof createHitBatch>;
   for (let i=runtime.enemies.length-1; i>=0; i--) {
     const e = runtime.enemies[i];
     if (!e) continue;
@@ -601,7 +602,12 @@ export function update(dt) {
     if ((e.maimT || 0) > 0) e.maimT = Math.max(0, e.maimT - dt);
     if ((e.stunT || 0) > 0) e.stunT = Math.max(0, e.stunT - dt);
     if (e.hitFlash > 0) e.hitFlash -= dt;
-    if (e.hp <= 0) { e._lastOverkill = 0; killEnemy(e); if (runtime.enemies.length === 0) break; continue; }
+    if (e.hp <= 0) {
+      e._lastOverkill = 0;
+      killEnemy(e, dotKills ??= createHitBatch([]));
+      if (runtime.enemies.length === 0) break;
+      continue;
+    }
 
     if (dormant) continue;
     let timeScale = st.asc.apexOfTheMoment && dist<=300 ? 0.8 : 1;
@@ -1064,13 +1070,14 @@ export function update(dt) {
         const cMap = getCastHitMap(pr.castId || 0);
         const now = simulation.time;
         const targets = findEnemiesNear(pr.x, pr.y, pRad, 40);
+        const batch = targets.length > 1 ? createHitBatch(pr.supps) : undefined;
         let zapped = false;
         for (const tEnemy of targets) {
           const lastT = cMap.get(tEnemy.id) ?? -99;
           if (now - lastT >= 0.145) {
             cMap.set(tEnemy.id, now);
             runtime.effects.push({ type: 'beam', x1: pr.x, y1: pr.y, x2: tEnemy.x, y2: tEnemy.y, life: 0.12, maxLife: 0.12, color: '#60a5fa' });
-            applyDamage(tEnemy, pr.dmg, pr.elem, pr.supps, pr.skillId, pr.canCombo !== false, pr.isTriggered, pr.dmgMap || null, { projectile:true,distance:pr.distTraveled });
+            applyDamage(tEnemy, pr.dmg, pr.elem, pr.supps, pr.skillId, pr.canCombo !== false, pr.isTriggered, pr.dmgMap || null, { projectile:true,distance:pr.distTraveled }, batch);
             zapped = true;
           }
         }
@@ -1205,8 +1212,10 @@ export function update(dt) {
         const dotScale = (1 + (st.dotMulti || 0) / 100) * (1 + (st.moreDot || 0) / 100) * suppDotMult;
         const podDmg = ef.dmg * dotScale;
         const podMap = ef.dmgMap ? scaleDmgMap(ef.dmgMap, dotScale, 1) : null;
-        findEnemiesNear(ef.x, ef.y, ef.r + 20, 40).forEach(e => {
-          applyDamage(e, podDmg, ef.elem || 'chaos', ef.supps || [], ef.skillId || 'toxic_rain', true, true, podMap);
+        const targets = findEnemiesNear(ef.x, ef.y, ef.r + 20, 40);
+        const batch = targets.length > 1 ? createHitBatch(ef.supps || []) : undefined;
+        targets.forEach(e => {
+          applyDamage(e, podDmg, ef.elem || 'chaos', ef.supps || [], ef.skillId || 'toxic_rain', true, true, podMap, {}, batch);
         });
         if (runtime.mode === 'hideout') {
           const dummy = runtime.props.find(pr => pr.type === 'dummy');

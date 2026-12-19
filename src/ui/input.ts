@@ -71,6 +71,8 @@ function usePortal() {
 
 export function initInput() {
   initHideoutEditor();
+  // Start audio on the first menu interaction, before the first combat sound.
+  window.addEventListener('pointerdown', () => audio.init(), { once:true, capture:true });
   window.addEventListener('resize', () => {
     resizeCanvas();
     setDockScale();

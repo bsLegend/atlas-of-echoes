@@ -9,6 +9,10 @@ export class SimulationClock {
     return this.ticks / TICK_RATE;
   }
 
+  get fraction() {
+    return Math.max(0, this.pending / 1000);
+  }
+
   advance(elapsedMs: number, update: (dt: number) => void, paused: () => boolean) {
     // Accumulate in thousandths of a tick to avoid rounding 33⅓ ms to 33 ms.
     this.pending += Math.min(elapsedMs * TICK_RATE, MAX_STEPS * 1000);

@@ -894,8 +894,7 @@ export function recordDummyDamage(dmg: number) {
 
 // A batch lives only for one synchronous radius query. Gear, passives and
 // timers cannot tick between targets, but hit procs can change player stats.
-// Nested casts and incoming damage may alter ascendancy bonuses. Kills can
-// also grant Headhunter/Eternity mods, levels or change the map.
+// Invalidate batches for nested casts, incoming damage and special kills.
 let combatRevision = 0;
 const hitStatInputs = [
   'rage', 'momentumTimer', 'momentumStacks', 'elusiveT', 'elusiveEffect',
@@ -908,12 +907,24 @@ const hitStatInputs = [
 export function createHitBatch(supps: string[]) {
   const values = [];
   let previous: ReturnType<typeof getPlayerStats>;
-  let revision = -1, end, frenzy, power;
+  let revision = -1, end, frenzy, power, level, execute, fury, tempo;
+  let pets, bonuses;
   return {
     supports: getSupportDefs(supps),
+    // Atlas and pet allocations are fixed during one synchronous area hit.
+    rewards(activePets) {
+      if (!bonuses || pets !== activePets) {
+        pets = activePets;
+        bonuses = killBonuses(activePets);
+      }
+      return bonuses;
+    },
     stats() {
       const p = runtime.player, ch = p.charges;
+      const timers = state.ascendancyId ? ascCombat().timers : undefined;
       let changed = revision !== combatRevision || end !== ch?.end ||
+        level !== state.level || execute !== timers?.execute ||
+        fury !== timers?.fury || tempo !== timers?.tempo ||
         frenzy !== ch?.frenzy || power !== ch?.power;
       for (let i = 0; i < hitStatInputs.length; i++) {
         const value = p[hitStatInputs[i]];
@@ -921,6 +932,8 @@ export function createHitBatch(supps: string[]) {
       }
       if (changed) {
         revision = combatRevision;
+        level = state.level;
+        execute = timers?.execute; fury = timers?.fury; tempo = timers?.tempo;
         end = ch?.end; frenzy = ch?.frenzy; power = ch?.power;
         previous = getPlayerStats();
       }
@@ -1378,19 +1391,23 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
     }
   }
 
-  if (e.hp <= 0) killEnemy(e);
+  if (e.hp <= 0) killEnemy(e, batch);
 }
 
-export function killEnemy(e) {
+function killBonuses(petIds) {
+  return { lb: getLeagueBonuses(petIds), pb: getPetBonuses({ petIds }) };
+}
+
+export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>) {
   if (e.dead) return;
-  combatRevision++;
+  if (!batch || e.isBoss || e.isLeagueBoss || e.rogueExile) combatRevision++;
   e.dead = true;
   if (e.exileSummon) return;
   if (e.rogueExile) splitExile(e);
   if (!e.isDummy) recordEnemyKill(e);
   if (state.ascendancyId && !e.isDummy) emit('ASCENDANCY_KILL',e);
   if (runtime.targetEnemy === e) runtime.targetEnemy = null;
-  const st = getPlayerStats();
+  const st = batch ? batch.stats() : getPlayerStats();
 
   // Soul Eater: nearby Soul Eater rares absorb this soul!
   findEnemiesNear(e.x, e.y, 260, 12).forEach(o => {
@@ -1423,6 +1440,7 @@ export function killEnemy(e) {
     hitEnemiesInRadius(e.x, e.y, 115, e.maxHp*0.10, 'phys', [], null, false, true);
   }
   if (st.uniques.has('headhunter') && e.rarity === 'rare') {
+    combatRevision++;
     const validMods = (e.mods || []).filter(m => m && m.id && m.id !== 'boss_mod');
     let added = 0;
     validMods.forEach(m => {
@@ -1442,6 +1460,7 @@ export function killEnemy(e) {
     }
   }
   if (st.uniques.has('eternity')) {
+    combatRevision++;
     const belt = getEternityBelt();
     if (belt) normalizeItem(belt);
     const eb = runtime.player.eternityBuffs = runtime.player.eternityBuffs || createEmptyEternityBuffs();
@@ -1634,8 +1653,7 @@ export function killEnemy(e) {
     }
   }
 
-  const lb = typeof getLeagueBonuses === 'function' ? getLeagueBonuses(activePets) : {};
-  const pb = typeof getPetBonuses === 'function' ? getPetBonuses({ petIds: activePets }) : {};
+  const { lb, pb } = batch ? batch.rewards(activePets) : killBonuses(activePets);
   if (state.level < MAX_PLAYER_LEVEL) {
     const { effMlvl } = getEffectiveXpMonsterLevel(state.level, runtime.mapTier || 1, !!(runtime.inAbyssDepths || runtime.bossRealm));
     const xpMult = calcPoeXpMultiplier(state.level, effMlvl);

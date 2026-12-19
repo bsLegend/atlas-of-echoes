@@ -1,3 +1,4 @@
+import { NORMAL_GEM_TOTAL_XP } from './experience';
 import { SKILLS } from './skills';
 import type { ActivationMediumInstance, ActivationMediumId, ActivationMediumTier, SkillDef, SkillTag, SupportDef } from '../types';
 
@@ -20,6 +21,12 @@ const UTILITY_EXCLUDED_TAGS: SkillTag[] = [
 ];
 
 export const SUPPORT_GEMS: Record<string, SupportDef> = {
+  empower: {
+    id:'empower', name:'Empower Support', short:'EMP', color:'#fb7185', icon:'◆',
+    tags:['Support'], supportedTags:[...ALL_SKILL_TAGS], dropOnly:true,
+    maxLevel:3, xpPerLevel:2 * NORMAL_GEM_TOTAL_XP, skillLevelsPerLevel:1,
+    desc:'Grants +1 level to the supported skill gem per Empower level, up to +3.'
+  },
   swiftbrand: {
     id:'swiftbrand', name:'Swiftbrand', short:'SWB', color:'#fbbf24', tags:['Support','Brand','Duration'],
     supportedTags:['Brand'], requiredTags:['Brand','Duration'], brandMoreFreq:1.44, durMult:0.35, manaCostMult:1.2,

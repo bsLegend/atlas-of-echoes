@@ -814,6 +814,12 @@ function snapshot(): SaveFileContainer {
   return { ...container, slots: next };
 }
 
+// The loader accepts a standalone SaveState as a single-character save.
+export function serializeCharacter(index: number): string | null {
+  const slot = snapshot().slots[index];
+  return slot ? JSON.stringify(slot.data) : null;
+}
+
 export function saveCurrentSlot(): boolean {
   return !!container.slots[container.activeSlotIndex] && persist(snapshot());
 }
@@ -843,6 +849,42 @@ export function createCharacterInSlot(index: number, classId: BaseClassId): void
   const slots = next.slots.slice();
   slots[index] = makeSlot(index, createNewSave(classId));
   activate({ ...next, slots }, index);
+}
+
+export function importCharacter(index: number, json: string): boolean {
+  if (!Number.isInteger(index) || container.slots[index] !== null) {
+    emit('save-message', 'Choose an empty slot to import a character.');
+    return false;
+  }
+  let character: SaveState;
+  try {
+    const data = JSON.parse(json, (key, value) => {
+      // Save strings are used in HTML templates throughout the UI.
+      if (['__proto__', 'constructor', 'prototype'].includes(key) ||
+          /[<"]/.test(key) || (typeof value === 'string' && /[<"]/.test(value))) {
+        throw Error('Unsafe save data');
+      }
+      return value;
+    });
+    migrateClass(data);
+    const isRecord = (value: unknown) => value !== null && typeof value === 'object' && !Array.isArray(value);
+    if (typeof data.classId !== 'string' || !Object.hasOwn(CLASSES, data.classId) ||
+        !Number.isSafeInteger(data.level) || data.level < 1 ||
+        !Array.isArray(data.hotbar) || !data.hotbar.every(id => id === null || typeof id === 'string') ||
+        !Array.isArray(data.inventory) || !data.inventory.every(isRecord) ||
+        !isRecord(data.equipped) || !Object.values(data.equipped).every(item => item === null || isRecord(item)) ||
+        !Array.isArray(data.allocatedNodes) || !isRecord(data.currencies) || !isRecord(data.unlockedSkills)) {
+      throw Error('Invalid character');
+    }
+    character = migrateSave(data);
+  } catch {
+    emit('save-message', 'Invalid character save. Choose a JSON file from Export.');
+    return false;
+  }
+  const next = snapshot();
+  const slots = next.slots.slice();
+  slots[index] = makeSlot(index, character);
+  return activate({ ...next, slots }, index);
 }
 
 export function copySlot(sourceIndex: number, targetIndex?: number): boolean {

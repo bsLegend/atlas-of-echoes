@@ -2,11 +2,10 @@ import { attachmentRange, brandInterval } from '../engine/brands';
 import { totemParams } from '../engine/totems';
 import { getEffectiveSkillTags } from '../data/supports';
 import { weaponError, weapons } from '../data/weapons';
-import { MAX_GEM_LEVEL } from '../data/constants';
-import { gemXpRequired } from '../data/experience';
+import { effectiveSkillLevel, gemLevelCap, nextGemXp, type GemProgress } from '../state/gems';
 import { cocLinks, cocTiming } from '../engine/castOnCrit';
 import { AURA_SUPPORTS } from '../data/auraSupports';
-import type { ActivationMediumInstance } from '../types';
+import type { ActivationMediumInstance, GemItem } from '../types';
 import { linkedMedium } from '../state/mediums';
 import { ACTIVATION_MEDIUMS } from '../data/supports';
 import { CURRENCIES } from '../data/currencies';
@@ -17,7 +16,7 @@ import { AURAS, gearSkillLevel, SKILLS } from '../data/skills';
 
 import { ELEM_LIST, ELEM_META, STAT_META } from '../data/statsMeta';
 
-import { SUPPORT_GEMS, getSupportDefs } from '../data/supports';
+import { ALL_SKILL_TAGS, SUPPORT_GEMS, getSupportDefs } from '../data/supports';
 
 import { MAGES_LEGACIES, UNIQUE_FLAVOR, UNIQUE_TIERS, getMagebloodSummary } from '../data/uniques';
 
@@ -367,14 +366,14 @@ export function showTooltip(e, it, opts: Record<string, any> = {}, alt = !!e?.al
   positionTooltip(e);
 }
 
-export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0) {
+export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, preview?: GemItem) {
   const sk = SKILLS[skillId];
   if (!sk) return null;
   const st = getPlayerStats();
   const maxSock = getSkillSockets(skillId);
   const rawSupps = customSupps ? customSupps.filter(Boolean) : (state.skillSupports[skillId] || []).slice(0, maxSock).filter(Boolean);
   const rawLvl = itemLevel || state.unlockedSkills[skillId] || 1;
-  const skLvl = rawLvl + gearSkillLevel(sk,st);
+  const skLvl = effectiveSkillLevel(skillId, st, rawSupps, rawLvl, preview);
   const castParams = computeSkillCastParams(skillId, st, rawSupps, skLvl);
   const supps = castParams.supps;
   const manaCost = castParams.manaCost;
@@ -527,10 +526,11 @@ export function mediumStats(g: ActivationMediumInstance) {
   return `After 0.1s stationary within 600px · +${g.stillAtkSpeed}% attack speed · Resolute Stance grants ${g.stillMoreDmg}% more attack damage and ${g.stillDmgReduction}% less physical and elemental damage taken`;
 }
 
-export function gemProgress({ level, xp = 0 }: { level: number; xp?: number }) {
-  const progress = level >= MAX_GEM_LEVEL ? 'MAX LEVEL' :
-    xp.toLocaleString() + ' / ' + gemXpRequired(level).toLocaleString() + ' XP';
-  return 'Level ' + level + ' / ' + Math.max(level, MAX_GEM_LEVEL) + ' · ' + progress;
+export function gemProgress(gem: GemProgress) {
+  const cap = Math.max(gem.level, gemLevelCap(gem));
+  const progress = gem.level >= cap ? 'MAX LEVEL' :
+    (gem.xp || 0).toLocaleString() + ' / ' + nextGemXp(gem).toLocaleString() + ' XP';
+  return 'Level ' + gem.level + ' / ' + cap + ' · ' + progress;
 }
 
 export function showAuraGemTooltip(e: MouseEvent, kind: string, id: string, level: number, index = -1) {
@@ -646,7 +646,8 @@ export function showSkillTooltip(e, sid, level = 0, index = -1) {
   positionTooltip(e);
 }
 
-export function showSupportTooltip(e, suppId, linkedSkillId = null, slotIdx: number | null = null) {
+export function showSupportTooltip(e, suppId, linkedSkillId = null, slotIdx: number | null = null, index = -1) {
+  const item = state.gemInventory[index] || state.equippedGems[linkedSkillId]?.supports.find(g => g?.gemId === suppId);
   const g = SUPPORT_GEMS[suppId];
   if (!g) return;
   const box = document.getElementById('itemTooltip');
@@ -667,7 +668,7 @@ export function showSupportTooltip(e, suppId, linkedSkillId = null, slotIdx: num
       const previewSupps = curSupps.slice();
       if (hasSlot) previewSupps[slotIdx] = suppId;
       else previewSupps.push(suppId);
-      withGem = computeSkillMetrics(linkedSkillId, previewSupps);
+      withGem = computeSkillMetrics(linkedSkillId, previewSupps, 0, item);
       withoutGem = computeSkillMetrics(linkedSkillId, curSupps);
       deltaLabel = (replacingId && replacingId !== suppId && SUPPORT_GEMS[replacingId])
         ? `vs ${SUPPORT_GEMS[replacingId].short}:`
@@ -685,7 +686,7 @@ export function showSupportTooltip(e, suppId, linkedSkillId = null, slotIdx: num
     ? `<div class="flex flex-wrap gap-1 justify-center mt-1">${g.tags.map(t => `<span class="skill-tag-pill ${t === 'Movement' ? 'skill-tag-pill-movement' : ''}">${t}</span>`).join('')}</div>`
     : '';
   const supportsListHtml = Array.isArray(g.supportedTags) && g.supportedTags.length
-    ? `<div class="text-[10px] text-cyan-200/85"><b>Supports:</b> ${g.supportedTags.join(', ')}</div>`
+    ? `<div class="text-[10px] text-cyan-200/85"><b>Supports:</b> ${g.supportedTags.length === ALL_SKILL_TAGS.length ? 'All active skills' : g.supportedTags.join(', ')}</div>`
     : '';
   const requiresListHtml = Array.isArray(g.requiredTags) && g.requiredTags.length
     ? `<div class="text-[10px] text-amber-200/85"><b>Requires:</b> ${g.requiredTags.join(' + ')}</div>`
@@ -702,6 +703,8 @@ export function showSupportTooltip(e, suppId, linkedSkillId = null, slotIdx: num
       ${tagPillsHtml}
     </div>
     <div class="p-2.5 text-[11px] space-y-1">
+      ${g.skillLevelsPerLevel && item ? '<b class="text-rose-300">+' + (g.skillLevelsPerLevel * item.level) + ' to supported skill level</b>' : ''}
+      ${g.maxLevel && item ? '<div class="text-xs text-cyan-200">' + gemProgress(item) + '</div>' : ''}
       <div class="text-slate-100 font-medium">${g.desc}</div>
       ${supportsListHtml}
       ${requiresListHtml}

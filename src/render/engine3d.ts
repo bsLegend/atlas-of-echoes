@@ -10,6 +10,7 @@ import { animateClock } from './leagueRelics';
 import { poseTruck } from './leagueConvoy';
 import { buildFissure, updateFissure } from './abyssFissure';
 import { sanctuaryFloor, buildStation } from './sanctuary';
+import { monsterCrowd } from './monsterCrowd';
 import { buildMonster } from './monsterRig';
 import { BIOMES } from '../data/biomes';
 import { heroRig } from './heroRig';
@@ -88,7 +89,23 @@ function effectBatch(group, geometry, materialOptions) {
   };
 }
 
+function enemyGlow(e,mat) {
+  if (e.hitFlash > 0) { mat.emissive.set('#ffffff'); mat.emissiveIntensity = 0.9; }
+  else if (e.aiState === 'lunge_windup') { mat.emissive.set('#d97706'); mat.emissiveIntensity = 0.55; }
+  else if (e.mods?.some(m=>m.id==='consecrator')) { mat.emissive.set('#fef08a'); mat.emissiveIntensity = 0.35; }
+  else if (e.magmaBarrierActive) { mat.emissive.set('#ea580c'); mat.emissiveIntensity = 0.50; }
+  else if (e.inStasis && e.brokenOut) { mat.emissive.set('#fbbf24'); mat.emissiveIntensity = 0.85; }
+  else if (e.inStasis) { mat.emissive.set('#9333ea'); mat.emissiveIntensity = e.isLegionHoard ? 0.23 : 0.48; }
+  else if (e.ailments?.isIgnited || e.ashBurn > 0) { mat.emissive.set(e.ashBurn > 0 ? '#ea580c' : '#f97316'); mat.emissiveIntensity = e.ashBurn > 0 ? 0.65 : 0.55; }
+  else if (e.ailments?.chillEffect > 0) { mat.emissive.set('#38bdf8'); mat.emissiveIntensity = 0.55; }
+  else if (e.ailments?.shockEffect > 0) { mat.emissive.set('#fde047'); mat.emissiveIntensity = 0.55; }
+  else if (e.shrineBuffId && SHRINES[e.shrineBuffId]) { mat.emissive.set(SHRINES[e.shrineBuffId].color); mat.emissiveIntensity = 0.42; }
+  else { mat.emissiveIntensity = 0; }
+  if (!e.isLegionHoard && !(e.hitFlash > 0)) mat.emissiveIntensity *= .34;
+}
+
 export const Engine3D = {
+  crowd: null,
   effectBatches: null,
   active: false,
   scene: null,
@@ -106,6 +123,7 @@ export const Engine3D = {
   playerLight: null,
   vfxLights: [],
   enemyPool: new Map(),
+  visibleEnemies: [] as typeof runtime.enemies,
   projMeshes: [],
   beamMeshes: [],
   vfxMeshes: [],
@@ -115,7 +133,6 @@ export const Engine3D = {
   fissures: [],
   beamVfxMeshes: [],
   wallVfxMeshes: [],
-  particleMeshes: [],
   breachMeshes: [],
   abyssMeshes: [],
   ritualMeshes: [],
@@ -304,6 +321,8 @@ export const Engine3D = {
       obj.mat.dispose();
     });
     this.enemyPool.clear();
+    this.visibleEnemies.length = 0;
+    this.crowd?.reset();
     this.propObjs = [];
     this.shrineObjs = [];
     this.strongboxObjs = [];
@@ -619,15 +638,32 @@ export const Engine3D = {
     });
 
     // Enemies (with facing, stride/wing/halo animation & status glows)
+    const crowd = this.crowd ??= monsterCrowd(this.dynGroup);
+    crowd.begin(this.cam,this.renderer.domElement.clientHeight || window.innerHeight);
     const activeIds = new Set();
+    const visible = this.visibleEnemies;
+    visible.length = 0;
+    let nearby = 0;
     for (let i = 0; i < runtime.enemies.length; i++) {
       const e = runtime.enemies[i];
       if (!e || e.dead) continue;
       const ex = e.x - p.x, ey = e.y - p.y;
-      if (ex * ex + ey * ey > cullRSq) continue;
+      const distanceSq = ex*ex + ey*ey;
+      if (distanceSq > cullRSq || !crowd.visible(e)) continue;
+      visible.push(e);
+      if (distanceSq < 350**2) nearby++;
+    }
+    crowd.setDensity(nearby);
+    for (const e of visible) {
+      const ex = e.x - p.x, ey = e.y - p.y;
+      const distanceSq = ex*ex + ey*ey;
+      if (crowd.use(e,distanceSq)) {
+        enemyGlow(e,crowd.flash);
+        crowd.add(e,Math.atan2(-ex,-ey),t);
+        continue;
+      }
       activeIds.add(e.id);
       let rig = this.enemyPool.get(e.id);
-      const distanceSq = ex*ex + ey*ey;
       const far = distanceSq > 480*480;
       // Hysteresis prevents rebuilding the rig every time an enemy takes a step near the boundary.
       const closeUp = z > (rig?.fine ? 1.18 : 1.25);
@@ -645,19 +681,9 @@ export const Engine3D = {
       rig.model.scale.setScalar(e.shrineBuffId === 'shrine_massive' ? 1.2 : 1);
       if (e.rogueExile) rig.model.scale.multiplyScalar(1 + 0.3*e.rogueExile.giantStage);
       rig.pose?.(t,far);
-      if (e.hitFlash > 0) { rig.mat.emissive.set('#ffffff'); rig.mat.emissiveIntensity = 0.9; }
-      else if (e.aiState === 'lunge_windup') { rig.mat.emissive.set('#d97706'); rig.mat.emissiveIntensity = 0.55; }
-      else if (e.mods?.some(m=>m.id==='consecrator')) { rig.mat.emissive.set('#fef08a'); rig.mat.emissiveIntensity = 0.35; }
-      else if (e.magmaBarrierActive) { rig.mat.emissive.set('#ea580c'); rig.mat.emissiveIntensity = 0.50; }
-      else if (e.inStasis && e.brokenOut) { rig.mat.emissive.set('#fbbf24'); rig.mat.emissiveIntensity = 0.85; }
-      else if (e.inStasis) { rig.mat.emissive.set('#9333ea'); rig.mat.emissiveIntensity = e.isLegionHoard ? 0.23 : 0.48; }
-      else if (e.ailments?.isIgnited || e.ashBurn > 0) { rig.mat.emissive.set(e.ashBurn > 0 ? '#ea580c' : '#f97316'); rig.mat.emissiveIntensity = e.ashBurn > 0 ? 0.65 : 0.55; }
-      else if (e.ailments?.chillEffect > 0) { rig.mat.emissive.set('#38bdf8'); rig.mat.emissiveIntensity = 0.55; }
-      else if (e.ailments?.shockEffect > 0) { rig.mat.emissive.set('#fde047'); rig.mat.emissiveIntensity = 0.55; }
-      else if (e.shrineBuffId && SHRINES[e.shrineBuffId]) { rig.mat.emissive.set(SHRINES[e.shrineBuffId].color); rig.mat.emissiveIntensity = 0.42; }
-      else { rig.mat.emissiveIntensity = 0; }
-      if (!e.isLegionHoard && !(e.hitFlash > 0)) rig.mat.emissiveIntensity *= .34;
+      enemyGlow(e,rig.mat);
     }
+    crowd.finish(t);
     for (const [id, rig] of this.enemyPool.entries()) {
       if (activeIds.has(id)) continue;
       if (rig.enemy?.dead) {
@@ -761,9 +787,9 @@ export const Engine3D = {
       const isItem = l.kind === 'item';
       const ut = isItem && l.item.rarity === 'unique' ? UNIQUE_TIERS[l.item.utier ?? 2] : null;
       const lt = isItem && l.item.rarity !== 'unique' ? (l.item.lootTier || 1) : 1;
-      const tier = l.kind === 'card' ? l.tier : medium ? 6 : !isItem ? CURRENCIES[l.curId].tier : (ut ? (ut.id===0?6:ut.id===1?5:ut.id===2?4:3) : lt>=5?5 : lt>=4?4 : l.item.rarity==='rare'?3:0);
+      const tier = (l.kind === 'card' || l.kind === 'gem') ? l.tier : medium ? 6 : !isItem ? CURRENCIES[l.curId].tier : (ut ? (ut.id===0?6:ut.id===1?5:ut.id===2?4:3) : lt>=5?5 : lt>=4?4 : l.item.rarity==='rare'?3:0);
       if (tier < 2) return;
-      const col = l.kind === 'card' ? l.color : medium ? '#67e8f9' : !isItem ? CURRENCIES[l.curId].beam : (ut ? ut.beam : (lt>=4 ? LOOT_TIERS[lt].color : '#facc15'));
+      const col = (l.kind === 'card' || l.kind === 'gem') ? l.color : medium ? '#67e8f9' : !isItem ? CURRENCIES[l.curId].beam : (ut ? ut.beam : (lt>=4 ? LOOT_TIERS[lt].color : '#facc15'));
       const h = tier >= 5 ? 240 : tier === 4 ? 155 : 95;
       const m = this._ensurePoolMesh(this.beamMeshes, bCursor++, () => new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: '#fde047', transparent: true, opacity: 0.45, side: THREE.DoubleSide })));
       m.scale.set(tier >= 5 ? 1.5 : 0.9, h, tier >= 5 ? 1.5 : 0.9);
@@ -783,9 +809,8 @@ export const Engine3D = {
     this.leagueObjMeshes.forEach(m => m.visible = false);
     this.beamVfxMeshes.forEach(m => m.visible = false);
     this.wallVfxMeshes.forEach(m => m.visible = false);
-    this.particleMeshes.forEach(m => m.visible = false);
 
-    let vCursor = 0, dCursor = 0, lCursor = 0, bvCursor = 0, wCursor = 0, ptCursor = 0;
+    let vCursor = 0, dCursor = 0, lCursor = 0, bvCursor = 0, wCursor = 0;
 
     const placeDisc = (x, y, z, rad, color, opacity) => {
       const m = this._ensurePoolMesh(this.groundDiscMeshes, dCursor++, () => new THREE.Mesh(discGeo, new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity, depthWrite: false })));
@@ -1164,6 +1189,7 @@ export const Engine3D = {
 
     // 3) Upgraded 3D Skill Effects (Beams, Blazing Flame Walls, Boss Telegraphs & Filled Shockwaves)
     const batches = this.effectBatches ??= {
+      sparks: effectBatch(this.dynGroup,sparkGeo,{transparent:false}),
       beams: effectBatch(this.dynGroup,unitBoxGeo,{}),
       discs: effectBatch(this.dynGroup,discGeo,{side:THREE.DoubleSide,depthWrite:false}),
       rings: effectBatch(this.dynGroup,ringGeo,{side:THREE.DoubleSide})
@@ -1281,18 +1307,16 @@ export const Engine3D = {
     }
 
     // 4) 3D Flying Sparks (runtime.particles)
-    const maxPts = Math.min(90, runtime.particles.length);
-    for (let i = 0; i < maxPts; i++) {
-      const pt = runtime.particles[i];
-      if (!pt || Math.hypot(pt.x - p.x, pt.y - p.y) > cullR) continue;
+    batches.sparks.begin();
+    let sparks = 0;
+    for (const pt of runtime.particles) {
+      if (Math.hypot(pt.x - p.x, pt.y - p.y) > cullR) continue;
       const a = Math.max(0.1, pt.life / (pt.maxLife || 0.35));
-      const m = this._ensurePoolMesh(this.particleMeshes, ptCursor++, () => new THREE.Mesh(sparkGeo, new THREE.MeshBasicMaterial({ color: '#fb923c' })));
-      m.position.set(pt.x, 12 + (1 - a) * 22, pt.y);
       const sc = Math.max(0.35, ((pt.sz || 4) / 3.5) * a);
-      m.scale.set(sc, sc, sc);
-      m.rotation.set(t * 6 + i, t * 4, 0);
-      m.material.color.set(pt.color || '#fb923c');
+      batches.sparks.add(pt.x,12+(1-a)*22,pt.y,t*6+sparks,t*4,sc,sc,sc,pt.color||'#fb923c',1);
+      if (++sparks===90) break;
     }
+    batches.sparks.finish();
 
     // Dynamic lights pool from first 6 player projectiles
     this.vfxLights.forEach((vl, idx) => {

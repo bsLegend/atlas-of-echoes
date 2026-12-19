@@ -1,6 +1,7 @@
 import { updateBrands } from './brands';
 import { updateTotems, damageTotem, enemyTarget } from './totems';
-import { gearSkillLevel, SKILLS } from '../data/skills';
+import { effectiveSkillLevel } from '../state/gems';
+import { SKILLS } from '../data/skills';
 import { weaponError } from '../data/weapons';
 import { deliriousPct, deliriumMitigation, sweepHitsPlayer, updateNightmare } from './leagues/delirium';
 import { simulation } from './clock';
@@ -477,9 +478,9 @@ export function update(dt) {
     p.rfTick = (p.rfTick || 0) - dt;
     if (p.rfTick <= 0) {
       p.rfTick = 0.25;
-      const rfLvl = (state.unlockedSkills.righteous_fire || 1) + gearSkillLevel(SKILLS.righteous_fire,st);
       const rfMaxSock = Math.max(1, Math.min(5, (state.skillSockets && state.skillSockets.righteous_fire) || 1));
       const rfRawSupps = (state.skillSupports?.righteous_fire || []).slice(0, rfMaxSock).filter(Boolean);
+      const rfLvl = effectiveSkillLevel('righteous_fire', st, rfRawSupps);
       const rfParams = computeSkillCastParams('righteous_fire', st, rfRawSupps, rfLvl);
       const rfDefs = getSupportDefs(rfParams?.supps || []);
       const rfRad = 195 * (rfParams ? rfParams.aoeMult : (1 + st.aoe / 100));
@@ -504,7 +505,7 @@ export function update(dt) {
   }
   if ((runtime.winterOrbStages || 0) > 0 && (runtime.winterOrbTimer || 0) > 0) {
     const woSupps = runtime.winterOrbSupps || [];
-    const woLvl = runtime.winterOrbLvl || ((state.unlockedSkills?.winter_orb || 1) + gearSkillLevel(SKILLS.winter_orb,st));
+    const woLvl = runtime.winterOrbLvl || effectiveSkillLevel('winter_orb', st, woSupps);
     const woParams = computeSkillCastParams('winter_orb', st, woSupps, woLvl);
     const woDurMult = woParams ? woParams.durMult : (1 + (st.skillDurationPct || 0) / 100);
     const woCastSpdPct = woParams ? woParams.incSpdPct : ((st.atkSpd || 0) + (st.castSpeedBonus || 0) + (st.arcaneSurgeCastSpd || 0));
@@ -980,6 +981,7 @@ export function update(dt) {
   const walls: typeof runtime.effects = [];
   let enemies = runtime.enemies, indexed = 0;
   const targetsById = new Map<number | string, typeof enemies[number]>();
+  let volley: ReturnType<typeof createHitBatch>, volleySupports: string[];
   for (let i=runtime.projectiles.length-1; i>=0; i--) {
     const pr = runtime.projectiles[i];
     if (pr.returning) {
@@ -1227,7 +1229,13 @@ export function update(dt) {
         hitDmg *= lrMult;
         if (hitMap) hitMap = scaleDmgMap(hitMap, lrMult);
       }
-      applyDamage(target, hitDmg, pr.elem, pr.supps, pr.skillId, pr.canCombo !== false, pr.isTriggered, hitMap, { ...pr.proxyHit, fromMinion:pr.isPhantasmProj, originX: pr.originX ?? p.x, originY: pr.originY ?? p.y, distance:pr.distTraveled, projectile:true, split:pr.split });
+      // Sibling projectiles share the cast's support array. The batch
+      // revalidates offensive stats after each hit, proc and kill.
+      if (!volley || volleySupports !== pr.supps) {
+        volleySupports = pr.supps;
+        volley = createHitBatch(volleySupports);
+      }
+      applyDamage(target, hitDmg, pr.elem, pr.supps, pr.skillId, pr.canCombo !== false, pr.isTriggered, hitMap, { ...pr.proxyHit, fromMinion:pr.isPhantasmProj, originX: pr.originX ?? p.x, originY: pr.originY ?? p.y, distance:pr.distTraveled, projectile:true, split:pr.split }, volley);
     };
 
     const hitR = pr.hitRadius || 26;
@@ -1419,6 +1427,8 @@ export function updateGroundLoot(dt: number) {
 }
 
 export function spawnParticles(x, y, color, count) {
+  // Keep a second screenful in reserve for expiring and offscreen sparks.
+  count = Math.min(count, 180 - runtime.particles.length);
   for (let i=0; i<count; i++) {
     const a = Math.random()*Math.PI*2, s = 40+Math.random()*130;
     runtime.particles.push({ x, y, vx:Math.cos(a)*s, vy:Math.sin(a)*s, color, life:0.22+Math.random()*0.22, sz:2.5+Math.random()*2.5 });

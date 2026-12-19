@@ -79,6 +79,25 @@ test('stacked damage ticks once, including expirations and changes while in flig
   runtime.enemies = [];
 });
 
+test('damage worker bounds copies while local overflow ticks every poison',()=>{
+  const st=getPlayerStats();
+  runtime.enemies=[1024,256,256,64].map(count=>{
+    const e={x:1,y:2};
+    spread(e,Array(count).fill({type:'poison',magnitude:10,remaining:2,maxDuration:2}));
+    return e;
+  });
+  prepareDamage(st,dt);
+  const dots=workers.Damage.messages[0].input.dots;
+  assert.equal(dots.reduce((sum,d)=>sum+d.enemy.ailments.instances.length,0),512);
+  workers.Damage.reply(calculateDamage);
+  for (const e of runtime.enemies) {
+    const ref=structuredClone(e);
+    assert.equal(resolveAilments(e,dt,false,st),tickEnemyAilments(ref,dt,false,st));
+    assert.deepEqual(e.ailments,ref.ailments);
+  }
+  runtime.enemies=[];
+});
+
 test('loot batches keep their map, use distinct IDs and ignore swapped characters',async()=>{
   const original = runtime.groundLoot = [];
   dropLootAt(10,20,1,{dropMult:2});

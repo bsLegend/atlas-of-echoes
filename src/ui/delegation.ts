@@ -130,7 +130,7 @@ function triggerTooltip(el: HTMLElement, ev: MouseEvent): void {
     const gid = el.dataset.gid;
     const rawSlot = el.dataset.slotIdx;
     const slotIdx = rawSlot !== undefined && rawSlot !== '' ? Number(rawSlot) : null;
-    if (gid) showSupportTooltip(ev, gid, el.dataset.sid || undefined, Number.isInteger(slotIdx) ? slotIdx : null);
+    if (gid) showSupportTooltip(ev, gid, el.dataset.sid || undefined, Number.isInteger(slotIdx) ? slotIdx : null, Number(el.dataset.idx));
   } else if (kind === 'buff') {
     const buffKey = el.dataset.buffKey || '';
     if (buffKey) showBuffTooltip(ev, buffKey);

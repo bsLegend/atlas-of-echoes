@@ -382,11 +382,7 @@ export function render() {
       });
     }
     const overlayCull = Math.max(950, Math.round(980 / (runtime.cam.zoom || 1)));
-    const overlayCullSq = overlayCull * overlayCull;
-    runtime.enemies.forEach(e => {
-      if (e.dead) return;
-      const edx = e.x - runtime.player.x, edy = e.y - runtime.player.y;
-      if (edx * edx + edy * edy > overlayCullSq) return;
+    Engine3D.visibleEnemies.forEach(e => {
       considerTarget(e, e.r);
       const top = e.isLegionHoard ? 40 : (e.isRealmBoss ? 61 : 49) * monsterScale(e)
         * (e.shrineBuffId === 'shrine_massive' ? 1.2 : 1) * (1 + .3*(e.rogueExile?.giantStage || 0));
@@ -995,8 +991,8 @@ export function render() {
     const isItem = l.kind === 'item';
     const ut = isItem && l.item.rarity === 'unique' ? UNIQUE_TIERS[l.item.utier ?? 2] : null;
     const lt = isItem && l.item.rarity !== 'unique' ? (l.item.lootTier || 1) : 1;
-    const tier = l.kind === 'card' ? l.tier : l.kind === 'medium' ? 6 : !isItem ? CURRENCIES[l.curId].tier : (ut ? (ut.id===0?6 : ut.id===1?5 : ut.id===2?4 : 3) : lt>=5?5 : lt>=4?4 : l.item.rarity==='rare'?3 : l.item.rarity==='magic'?1 : 0);
-    const col = l.kind === 'card' ? l.color : l.kind === 'medium' ? '#67e8f9' : !isItem ? CURRENCIES[l.curId].beam : (ut ? ut.beam : (lt>=3 ? LOOT_TIERS[lt].color : l.item.rarity==='rare'?'#facc15' : l.item.rarity==='magic'?'#60a5fa' : '#9ca3af'));
+    const tier = (l.kind === 'card' || l.kind === 'gem') ? l.tier : l.kind === 'medium' ? 6 : !isItem ? CURRENCIES[l.curId].tier : (ut ? (ut.id===0?6 : ut.id===1?5 : ut.id===2?4 : 3) : lt>=5?5 : lt>=4?4 : l.item.rarity==='rare'?3 : l.item.rarity==='magic'?1 : 0);
+    const col = (l.kind === 'card' || l.kind === 'gem') ? l.color : l.kind === 'medium' ? '#67e8f9' : !isItem ? CURRENCIES[l.curId].beam : (ut ? ut.beam : (lt>=3 ? LOOT_TIERS[lt].color : l.item.rarity==='rare'?'#facc15' : l.item.rarity==='magic'?'#60a5fa' : '#9ca3af'));
     if (tier >= 2) {
       const h = ut ? ut.beamH : (tier>=5 ? 270 : tier===4 ? 175 : tier===3 ? 110 : 60);
       const g = ctx.createLinearGradient(l.x, l.y, l.x, l.y-h);
@@ -1545,10 +1541,10 @@ function drawLootTag(l, height: number) {
   const isItem = l.kind === 'item';
   const ut = isItem && l.item.rarity === 'unique' ? UNIQUE_TIERS[l.item.utier ?? 2] : null;
   const lt = isItem && l.item.rarity !== 'unique' ? (l.item.lootTier || 1) : 1;
-  const tier = l.kind === 'card' ? l.tier : l.kind === 'medium' ? 6 : !isItem ? CURRENCIES[l.curId].tier : (ut ? (ut.id===0?6:ut.id===1?5:ut.id===2?4:3) : lt>=5?5 : lt>=4?4 : l.item.rarity==='rare'?3:1);
-  const color = l.kind === 'card' ? l.color : l.kind === 'medium' ? '#67e8f9' : !isItem ? CURRENCIES[l.curId].beam : (ut ? ut.beam : (lt>=3 ? LOOT_TIERS[lt].color : l.item.rarity==='rare'?'#facc15' : l.item.rarity==='magic'?'#60a5fa' : '#9ca3af'));
+  const tier = (l.kind === 'card' || l.kind === 'gem') ? l.tier : l.kind === 'medium' ? 6 : !isItem ? CURRENCIES[l.curId].tier : (ut ? (ut.id===0?6:ut.id===1?5:ut.id===2?4:3) : lt>=5?5 : lt>=4?4 : l.item.rarity==='rare'?3:1);
+  const color = (l.kind === 'card' || l.kind === 'gem') ? l.color : l.kind === 'medium' ? '#67e8f9' : !isItem ? CURRENCIES[l.curId].beam : (ut ? ut.beam : (lt>=3 ? LOOT_TIERS[lt].color : l.item.rarity==='rare'?'#facc15' : l.item.rarity==='magic'?'#60a5fa' : '#9ca3af'));
   const uTag = ut && ut.id <= 1 ? `[T${ut.id}] ` : (lt >= 2 ? `[Q${lt}] ` : '');
-  const text = l.kind === 'card' ? (l.amt > 1 ? l.amt + ' × ' : '') + l.label : l.kind === 'medium' ? l.label : !isItem ? `${CURRENCIES[l.curId].icon} ${l.amt>1?l.amt+' ':''}${CURRENCIES[l.curId].name}` : `${uTag}${l.item.name}`;
+  const text = (l.kind === 'card' || l.kind === 'gem') ? (l.amt > 1 ? l.amt + ' × ' : '') + l.label : l.kind === 'medium' ? l.label : !isItem ? `${CURRENCIES[l.curId].icon} ${l.amt>1?l.amt+' ':''}${CURRENCIES[l.curId].name}` : `${uTag}${l.item.name}`;
   const isDivine = tier >= 5 || lt >= 5, medium = l.kind === 'medium';
   ctx.font = isDivine ? 'bold 12.5px Cinzel, serif' : '600 10.5px Inter'; ctx.textAlign = 'center';
   const w = Math.min(canvas.width - 8, Math.ceil(ctx.measureText(text).width) + 12);

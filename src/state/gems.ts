@@ -3,7 +3,7 @@ import { gemXpRequired } from '../data/experience';
 import type { ActivationMediumInstance, GemItem, SaveState } from '../types';
 import { MAX_GEM_LEVEL, MAX_GEM_INVENTORY_SIZE as CAP } from '../data/constants';
 import { AURA_SOCKET_LIMIT, AURA_SUPPORTS } from '../data/auraSupports';
-import { AURAS, SKILLS } from '../data/skills';
+import { AURAS, gearSkillLevel, SKILLS } from '../data/skills';
 import { SUPPORT_GEMS, isSupportCompatible } from '../data/supports';
 import { nextItemUid, state } from './store';
 
@@ -14,36 +14,63 @@ export function createGem(kind: ShopKind, gemId: string, level = 1): GemItem {
   return normalizeGem({ id: nextItemUid('gem'), kind, gemId, level });
 }
 
-function normalizeGem(gem: GemItem) {
-  if (gem.kind === 'active' || gem.kind === 'aura') {
-    // The Cataclysm grants active gems one level above the natural XP cap.
-    const cap = gem.kind === 'active' && gem.level === 21 ? 21 : MAX_GEM_LEVEL;
-    gem.level = Math.min(cap, Math.max(1, Math.floor(gem.level) || 1));
-    gem.xp = gem.level >= MAX_GEM_LEVEL ? 0 :
-      Math.max(0, Math.min(gemXpRequired(gem.level) - 1, Math.floor(gem.xp) || 0));
-  } else if (gem.kind === 'support' || gem.kind === 'auraSupport') {
-    gem.level = 1;
-    delete gem.xp;
+export type GemProgress = Pick<GemItem, 'level' | 'xp'> & Partial<Pick<GemItem, 'kind' | 'gemId'>>;
+
+export function gemLevelCap(gem: GemProgress): number {
+  if (gem.kind === 'support') return SUPPORT_GEMS[gem.gemId]?.maxLevel || 1;
+  return gem.kind === 'auraSupport' ? 1 : MAX_GEM_LEVEL;
+}
+
+export function nextGemXp(gem: GemProgress): number {
+  if (gem.level >= gemLevelCap(gem)) return 0;
+  return gem.kind === 'support' ? SUPPORT_GEMS[gem.gemId].xpPerLevel : gemXpRequired(gem.level);
+}
+
+export function effectiveSkillLevel(id: string, stats, links = state.skillSupports[id] || [],
+    base = state.unlockedSkills[id] || 1, preview?: GemItem) {
+  let level = base + gearSkillLevel(SKILLS[id], stats);
+  for (const key of links) {
+    const bonus = SUPPORT_GEMS[key]?.skillLevelsPerLevel;
+    if (!bonus || !isSupportCompatible(SKILLS[id], key, links)) continue;
+    const gem = preview?.gemId === key ? preview : state.equippedGems[id]?.supports.find(g => g?.gemId === key);
+    if (gem) level += bonus * gem.level;
   }
+  return level;
+}
+
+function normalizeGem(gem: GemItem) {
+  const cap = gemLevelCap(gem);
+  // The Cataclysm grants active gems one level above the natural XP cap.
+  if (!(gem.kind === 'active' && gem.level === 21)) {
+    gem.level = Math.min(cap, Math.max(1, Math.floor(gem.level) || 1));
+  }
+  if (cap === 1) delete gem.xp;
+  else gem.xp = Math.max(0, Math.min(nextGemXp(gem) - 1, Math.floor(gem.xp) || 0));
   return gem;
 }
 
 export function grantGemXp(hero: SaveState, amount: number): GemItem[] {
   const leveled: GemItem[] = [];
-  function grant(gem: GemItem, levels: Record<string, number>) {
-    if (!gem || gem.level >= MAX_GEM_LEVEL) return;
+  function grant(gem: GemItem, levels?: Record<string, number>) {
+    if (!gem) return;
+    const cap = gemLevelCap(gem);
+    if (gem.level >= cap) return;
     const start = gem.level;
     gem.xp = (gem.xp || 0) + amount;
-    while (gem.level < MAX_GEM_LEVEL && gem.xp >= gemXpRequired(gem.level)) {
-      gem.xp -= gemXpRequired(gem.level);
+    while (gem.level < cap && gem.xp >= nextGemXp(gem)) {
+      gem.xp -= nextGemXp(gem);
       gem.level++;
     }
     if (gem.level === start) return;
-    if (gem.level === MAX_GEM_LEVEL) gem.xp = 0;
-    levels[gem.gemId] = gem.level;
+    if (gem.level === cap) gem.xp = 0;
+    if (levels) levels[gem.gemId] = gem.level;
     leveled.push(gem);
   }
-  for (const id of hero.hotbar) if (id) grant(hero.equippedGems[id]?.active, hero.unlockedSkills);
+  for (const id of hero.hotbar) if (id) {
+    const links = hero.equippedGems[id];
+    grant(links?.active, hero.unlockedSkills);
+    for (const support of links?.supports || []) grant(support);
+  }
   for (const id of hero.auraSlots) if (id) grant(hero.equippedAuraGems[id]?.active, hero.unlockedAuras);
   return leveled;
 }
@@ -93,7 +120,7 @@ export function migrateGems(hero: SaveState) {
       if (!valid(g, 'support') || used.has(g.gemId)) return null;
       used.add(g.gemId);
       seen.add(g.id);
-      return g;
+      return normalizeGem(g);
     });
     active.sockets = Math.max(sockets(active.sockets ?? hero.skillSockets[sid]), supports.length);
     hero.equippedGems[sid] = { active, supports };
@@ -200,6 +227,7 @@ export function spaceError(count = 1) {
 
 export function buyGem(kind: ShopKind, id: string) {
   if (!Object.hasOwn(gemDefinitions[kind], id)) return 'Unknown gem.';
+  if (gemDefinitions[kind][id].dropOnly) return 'This gem only drops as loot.';
   if (spaceError()) return spaceError();
   state.gemInventory.push(createGem(kind, id));
   return '';

@@ -15,6 +15,7 @@ export function needsFirstCharacter() {
 }
 
 export function renderClassModal() {
+  document.getElementById('importCharacter').dataset.idx = String(pendingCreateSlotIndex);
   document.querySelector('#modal-class [data-action="close-modal"]').classList.toggle('hidden', needsFirstCharacter());
   document.getElementById('classCards').innerHTML = Object.values(CLASSES).map(c => `
     <div class="bg-black/55 border border-amber-500/35 rounded-xl p-3.5 flex flex-col justify-between hover:border-amber-300 transition">

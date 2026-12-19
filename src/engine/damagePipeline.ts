@@ -1,4 +1,5 @@
-import { gearSkillLevel, SKILLS } from '../data/skills';
+import { effectiveSkillLevel } from '../state/gems';
+import { SKILLS } from '../data/skills';
 import { isSupportCompatible } from '../data/supports';
 import { runtime, state } from '../state/store';
 import type { Enemy } from '../types';
@@ -56,7 +57,7 @@ export function prepareDamage(st, dt:number) {
     if (!sk || !sk.dmg) continue;
     const sockets = Math.max(1, Math.min(5, state.skillSockets[id] || 1));
     const supports = (state.skillSupports[id] || []).slice(0,sockets).filter(g => g && isSupportCompatible(sk,g,state.skillSupports[id].slice(0,sockets)));
-    const level = (state.unlockedSkills[id] || 1) + gearSkillLevel(sk,st);
+    const level = effectiveSkillLevel(id, st, supports);
     casts.push({ id, supports, level });
   }
   const context = snapshot(st);
@@ -65,10 +66,16 @@ export function prepareDamage(st, dt:number) {
   const yoke = st.uniques.has('yoke');
   const input: DamageInput = { dt, yoke, dots:[], skills:changed ? { ...context, casts } : undefined };
   const targets = [];
+  // postMessage clones both ways. Bound that cost even when a whole pack
+  // has thousands of stacks. resolveAilments ticks the rest locally.
+  let remaining = 512;
   for (const e of runtime.enemies) {
+    if (remaining < 8) break;
     const a = e.ailments;
     // Small stacks are cheaper to resolve locally than to copy between threads.
     if (e.dead || e.inStasis || !a || a.instances.length < 8) continue;
+    if (a.instances.length > remaining) continue;
+    remaining -= a.instances.length;
     const moving = a.lastX !== e.x || a.lastY !== e.y;
     const { wither, vulnerability, physDr } = e;
     const enemy = { ailments:a, wither, vulnerability, physDr, mods:e.mods?.map(m=>({id:m.id})),

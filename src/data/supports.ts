@@ -645,8 +645,9 @@ export function getSupportDefs(supps: string[] = []): SupportDef[] {
 }
 
 export function getEffectiveSkillTags(skill: SkillDef | string, links: string[] = []): SkillTag[] {
-  const tags = (typeof skill === 'string' ? SKILLS[skill] : skill)?.tags || [];
-  return links.some(id => SUPPORT_GEMS[id]?.totemKind) && !tags.includes('Totem') ? [...tags, 'Totem'] : tags;
+  const sk = typeof skill === 'string' ? SKILLS[skill] : skill;
+  const tags = sk?.tags || [];
+  return links.some(id => SUPPORT_GEMS[id]?.totemKind && isSupportCompatible(sk,id)) && !tags.includes('Totem') ? [...tags, 'Totem'] : tags;
 }
 
 export function isSupportCompatible(skill: SkillDef | null | undefined, suppId: string, linkedSupps: string[] = []): boolean {

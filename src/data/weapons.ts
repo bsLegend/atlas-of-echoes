@@ -64,12 +64,14 @@ export function fitsOffhand(cls, main, off) {
   return pair.every(w => w === 'wand_1h');
 }
 
-export function weaponError(sk: SkillDef, equipped) {
-  const required = sk?.requiredWeaponTypes;
+export function weaponError(sk: SkillDef, equipped, supports:string[] = []) {
+  const ballista = supports.includes('ballista_totem') && sk?.tags.includes('Attack') && sk.tags.includes('Projectile') && !sk.tags.includes('Melee');
+  const required = ballista ? ['bow','wand_1h'] : sk?.requiredWeaponTypes;
   if (!required) return '';
   const main = equipped?.weapon;
   if (main && !main.bricked && required.includes(main.weaponType)) return '';
   if (sk.kind === 'spell' && equipped?.offhand?.offhandType === 'focus' &&
       !equipped.offhand.bricked && main?.handedness === '1h') return '';
+  if (ballista) return 'Requires Bow or Wand';
   return required.includes('bow') ? 'Requires Bow' : 'Incompatible Weapon';
 }

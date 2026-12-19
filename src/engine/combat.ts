@@ -17,7 +17,7 @@ import { RARE_MODS } from '../data/rareMods';
 
 import { gearSkillLevel, SKILLS } from '../data/skills';
 
-import { getSupportDefs } from '../data/supports';
+import { getSupportDefs, SUPPORT_GEMS } from '../data/supports';
 
 import { ELEM_LIST, PLAYER_DMG_TYPE_META, inferEnemyDmgType } from '../data/statsMeta';
 
@@ -133,9 +133,14 @@ export function spawnProjectilePattern(opts: {
   isTriggered: boolean; color: string; life: number;
   pierces: number; canReturn: boolean; returnDamageMult: number; chains: number; fork: boolean;
   pMods: ReturnType<typeof getSuppProjMods>;
+  proxyHit?: Record<string,any>;
   buildExtra?: (i: number, a: number, count: number) => Record<string, any>;
 }): void {
   const { ox, oy, ang, baseCount, spd, spread, minNovaCount = 8, coneSpread, dmg, dmgMap, elem, supps, skillId, isTriggered, color, life, pierces, canReturn, returnDamageMult, chains, fork, pMods, buildExtra } = opts;
+  const meta = opts.proxyHit && {
+    proxyHit:opts.proxyHit, fromTotemId:opts.proxyHit.fromTotemId,
+    ...(opts.proxyHit.fromArcanistBrand ? {maxDist:290} : {})
+  };
   let count = Math.max(1, baseCount + pMods.extraProj);
   if (pMods.nova) count = Math.max(minNovaCount, count + 5);
 
@@ -146,13 +151,14 @@ export function spawnProjectilePattern(opts: {
       dmg, dmgMap: { ...dmgMap }, elem, supps, skillId, isTriggered, color,
       life, ignited: false, pierces, originX: ox, originY: oy,
       canReturn, returning: false, returnDamageMult, chains, fork, hitSet: new Set(),
-      ...firstExtra
+      ...firstExtra, ...meta
     });
     if (!Array.isArray(runtime.pendingBarrageShots)) runtime.pendingBarrageShots = [];
     for (let k = 1; k < count; k++) {
       if (runtime.pendingBarrageShots.length >= 60) break;
       const jitterAng = ang + (Math.random() - 0.5) * 0.04;
       const extraFields = buildExtra ? buildExtra(k, jitterAng, count) : {};
+      if (meta) Object.assign(extraFields,meta,{x:ox,y:oy,originX:ox,originY:oy});
       runtime.pendingBarrageShots.push({
         t: k * 0.045,
         ang: jitterAng,
@@ -186,7 +192,7 @@ export function spawnProjectilePattern(opts: {
       dmg, dmgMap: { ...dmgMap }, elem, supps, skillId, isTriggered, color,
       life, ignited: false, pierces, originX: px, originY: py,
       canReturn, returning: false, returnDamageMult, chains, fork, hitSet: new Set(),
-      ...extra
+      ...extra, ...meta
     });
   }
 }
@@ -195,9 +201,11 @@ let lastWeaponWarning = -Infinity;
 export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null, dmgScale=1, opts: Record<string, any> = {}) {
   combatRevision++;
   const sk = SKILLS[skillId];
-  if (!sk || (skillId==='arcanist_brand' && (isTriggered || opts.fromMedium))) return;
-  const ballista = (opts.supps || state.skillSupports[skillId])?.includes('ballista_totem') && sk.tags.includes('Attack') && sk.tags.includes('Projectile') && !sk.tags.includes('Melee');
-  const error = weaponError(ballista ? {...sk,requiredWeaponTypes:['bow','wand_1h']} : sk,state.equipped);
+  if (!sk || (['arcanist_brand','brand_recall'].includes(skillId) && (isTriggered || opts.fromMedium))) return;
+  const maxSock = getSkillSockets(skillId);
+  const linked = opts.supps ?? (state.skillSupports[skillId] || []).slice(0,maxSock).filter(Boolean);
+  if (isTriggered && opts.fromTotemId==null && linked.some(id=>SUPPORT_GEMS[id]?.totemKind)) return;
+  const error = weaponError(sk,state.equipped,linked);
   if (error && !opts.grantedByUnique) {
     if (!isTriggered && !opts.fromMedium && performance.now()-lastWeaponWarning > 1200) {
       lastWeaponWarning = performance.now();
@@ -208,9 +216,8 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
   }
   const st = getPlayerStats();
   const p = runtime.player;
-  const maxSock = getSkillSockets(skillId);
   const useSupps = !isTriggered || !!opts.keepSupps;
-  let rawSupps = opts.supps ?? (useSupps ? (state.skillSupports[skillId] || []).slice(0, maxSock).filter(Boolean) : []);
+  let rawSupps = useSupps ? linked : [];
   if (opts.fromArcanistBrand) rawSupps = rawSupps.filter(id=>!['coc','spell_echo','unleash','spell_totem'].includes(id));
   const skLvl = (state.unlockedSkills[skillId] || 1) + gearSkillLevel(sk,st);
   const castParams = computeSkillCastParams(skillId, st, rawSupps, skLvl);
@@ -219,6 +226,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
   const isMovement = !!sk.tags?.includes('Movement');
   const maxCharges = castParams.maxCharges || 1;
   const summon = !isTriggered && totemParams(skillId,st,castParams);
+  if (!isTriggered && (summon || sk.type==='brand') && p.freezeT>0) return false;
   if (summon && summon.cap<=0) {
     spawnFloater(p.x,p.y-40,'Max Totems: 0','#fbbf24',false);
     return false;
@@ -400,8 +408,6 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
   const durMult = castParams.durMult;
   const projSpdMult = (st.shrineProjSpeedMult || 1) * (1 + ((st.seqProjSpd || 0)+(st.gear.projectileSpeed || 0)) / 100);
   const pMods = getSuppProjMods(supps, st);
-  const startProj = runtime.projectiles.length;
-  const startBarrage = runtime.pendingBarrageShots?.length || 0;
   const proxyHit = opts.fromTotemId!=null || opts.fromArcanistBrand ? {
     fromTotemId:opts.fromTotemId,fromArcanistBrand:opts.fromArcanistBrand,
     brandedEnemyId:opts.brandedEnemyId,brandedMoreMult:opts.brandedMoreMult
@@ -594,6 +600,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
   } else if (sk.type === 'spark') {
     const spd = sk.speed * projSpdMult;
     spawnProjectilePattern({
+      proxyHit,
       ox, oy, ang, baseCount: sk.proj || 5, spd, spread: 0.22, minNovaCount: 10,
       dmg: baseDmg, dmgMap, elem, supps, skillId, isTriggered, color: sk.color,
       life: 1.45, pierces: pMods.extraPierce, canReturn: pMods.canReturn, returnDamageMult: pMods.returnDamageMult,
@@ -608,6 +615,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     const spd = sk.speed * projSpdMult;
     const orbRadius = Math.round(150 * aoeMult);
     spawnProjectilePattern({
+      proxyHit,
       ox, oy, ang, baseCount: sk.proj || 1, spd, spread: 0.24, minNovaCount: 6,
       dmg: baseDmg, dmgMap, elem, supps, skillId, isTriggered, color: sk.color,
       life: (sk.range / spd) * durMult, pierces: 99, canReturn: pMods.canReturn, returnDamageMult: pMods.returnDamageMult,
@@ -620,6 +628,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     const spd = sk.speed * projSpdMult;
     const castId = (runtime._castSeq = (runtime._castSeq || 0) + 1);
     spawnProjectilePattern({
+      proxyHit,
       ox, oy, ang, baseCount: baseProj, spd, spread: 0.12, minNovaCount: 14, coneSpread: (70 * Math.PI) / 180,
       dmg: baseDmg, dmgMap, elem, supps, skillId, isTriggered, color: sk.color,
       life: sk.range / spd, pierces: pMods.extraPierce, canReturn: pMods.canReturn, returnDamageMult: pMods.returnDamageMult,
@@ -632,6 +641,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     const woAoeRadius = Math.round(55 * aoeMult);
     const dist = Math.min(sk.range, Math.hypot(tx-ox,ty-oy));
     spawnProjectilePattern({
+      proxyHit,
       ox, oy, ang, baseCount: sk.proj || 1, spd, spread: 0.16, minNovaCount: 8,
       dmg: baseDmg, dmgMap, elem, supps, skillId, isTriggered, color: sk.color,
       life: sk.range / spd,
@@ -662,6 +672,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     const targetDist = Math.max(40, Math.min(520, rawDist));
     const secondaryCount = 3 + (skLvl >= 10 ? 1 : 0) + (skLvl >= 20 ? 1 : 0);
     spawnProjectilePattern({
+      proxyHit,
       ox, oy, ang, baseCount: sk.proj || 1, spd, spread: 0.14, minNovaCount: 6,
       dmg: baseDmg, dmgMap, elem, supps, skillId, isTriggered, color: sk.color,
       life: Math.max(0.08, targetDist / spd) + 0.08, pierces: 9999, canReturn: false, returnDamageMult: pMods.returnDamageMult,
@@ -684,6 +695,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     const castId = (runtime._castSeq = (runtime._castSeq || 0) + 1);
     const pulseRad = Math.round(105 * aoeMult);
     spawnProjectilePattern({
+      proxyHit,
       ox, oy, ang, baseCount: sk.proj || 1, spd, spread: 0.22, minNovaCount: 8,
       dmg: baseDmg, dmgMap, elem, supps, skillId, isTriggered, color: sk.color,
       life: sk.range / spd, pierces: 9999, canReturn: pMods.canReturn, returnDamageMult: pMods.returnDamageMult,
@@ -694,6 +706,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
   } else if (sk.type === 'freezing_pulse') {
     const spd = sk.speed * projSpdMult;
     spawnProjectilePattern({
+      proxyHit,
       ox, oy, ang, baseCount: sk.proj || 1, spd, spread: 0.16, minNovaCount: 8,
       dmg: baseDmg, dmgMap, elem, supps, skillId, isTriggered, color: sk.color,
       life: sk.range / spd, pierces: 9999, canReturn: pMods.canReturn, returnDamageMult: pMods.returnDamageMult,
@@ -704,6 +717,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
   } else if (sk.type === 'frostbolt') {
     const spd = sk.speed * projSpdMult;
     spawnProjectilePattern({
+      proxyHit,
       ox, oy, ang, baseCount: sk.proj || 1, spd, spread: 0.20, minNovaCount: 8,
       dmg: baseDmg, dmgMap, elem, supps, skillId, isTriggered, color: sk.color,
       life: sk.range / spd, pierces: 9999, canReturn: pMods.canReturn, returnDamageMult: pMods.returnDamageMult,
@@ -804,6 +818,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     // Projectile Skills
     const spd = sk.speed * projSpdMult;
     spawnProjectilePattern({
+      proxyHit,
       ox, oy, ang, baseCount: sk.proj || 1, spd, spread: 0.14, minNovaCount: 8,
       dmg: baseDmg, dmgMap, elem, supps, skillId, isTriggered, color: sk.color,
       life: sk.range / spd, pierces: (sk.pierces || 0) + pMods.extraPierce,
@@ -831,14 +846,6 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
         runtime.effects.push({ type:'slam', x:ae.x, y:ae.y, r:68, life:0.20, maxLife:0.20, color:'#fb923c' });
         applyDamage(ae, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap, { ...hitOpts, fromAncestral: true });
       }
-    }
-  }
-
-  if (proxyHit) {
-    const meta = {proxyHit,fromTotemId:opts.fromTotemId,...(opts.fromArcanistBrand ? {maxDist:290} : {})};
-    for (let i=startProj;i<runtime.projectiles.length;i++) Object.assign(runtime.projectiles[i],meta);
-    for (let i=startBarrage;i<(runtime.pendingBarrageShots?.length||0);i++) {
-      Object.assign(runtime.pendingBarrageShots[i].extraFields,meta,{x:ox,y:oy,originX:ox,originY:oy});
     }
   }
 
@@ -1103,7 +1110,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   for (const g of suppDefs) hitMult *= g.hitMultiplier ?? 1;
   if (e.rogueExile?.isBodyguard) hitMult *= 0.65;
   if (asc.bloodBarbs && e.ailments?.bleedStacks) hitMult *= 1.2;
-  if (isSpellHit && (st.seqArcaneSurge || 0) > 0) p.arcaneSurgeT = 4.0;
+  if (!proxy && isSpellHit && (st.seqArcaneSurge || 0) > 0) p.arcaneSurgeT = 4.0;
 
 
   if (asc.crushingImpacts && (e.stunT>0 || e.ailments?.chillEffect > 0 || e.maimT>0)) hitMult *= 1.25;
@@ -1137,7 +1144,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
 
   // Point Blank Keystone
   if (st.keystones.has('point_blank')) {
-    const dist = Math.hypot(e.x - p.x, e.y - p.y);
+    const dist = Math.hypot(e.x - (hitOpts.originX ?? p.x), e.y - (hitOpts.originY ?? p.y));
     hitMult *= dist < 240 ? 1.4 : (dist > 420 ? 0.8 : 1.0);
   }
   // Support Distance Scaling (Point Blank / Close Combat)
@@ -1280,7 +1287,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   }
 
   // Zealotry Consecrated Ground Proc on Spell Hit vs Rare or Boss (3s ICD)
-  if (st.activeAuras.has('zealotry') && isSpellHit && !e.isDummy && !e.inStasis && (e.rarity === 'rare' || e.isBoss || e.isLeagueBoss) && (runtime.zealotryGroundCd || 0) <= 0) {
+  if (!proxy && st.activeAuras.has('zealotry') && isSpellHit && !e.isDummy && !e.inStasis && (e.rarity === 'rare' || e.isBoss || e.isLeagueBoss) && (runtime.zealotryGroundCd || 0) <= 0) {
     const procChance = (e.isBoss || e.isLeagueBoss) ? 0.25 : 0.10;
     if (Math.random() < procChance) {
       runtime.zealotryGroundCd = 3.0;
@@ -1333,7 +1340,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   if (canCombo && wasChilled && (hasPhys || hasCold)) {
     spawnFloater(e.x, e.y - 34, '❄️ SHATTER!', '#7dd3fc', true);
     runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:130, life:0.25, maxLife:0.25, color:'#7dd3fc' });
-    hitEnemiesInRadius(e.x, e.y, 130, rawDmg*0.9*(asc.heavySnows ? 1.4 : 1), 'cold', [], null, false, true, secondary('cold',0.9));
+    hitEnemiesInRadius(e.x, e.y, 130, rawDmg*0.9*(asc.heavySnows ? 1.4 : 1), 'cold', [], null, false, true, secondary('cold',0.9),{fromTotemId:hitOpts.fromTotemId});
     audio.playShatter();
     const shFrenzy = (st.frenzyOnShatter || 0) + (supps.includes('fcos') ? 55 : 0);
     if (!proxy && shFrenzy > 0 && Math.random() < Math.min(1, shFrenzy / 100)) gainCharge('frenzy', 1);
@@ -1345,6 +1352,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
         runtime.effects.push({ type:'beam', x1:e.x, y1:e.y, x2:n.x, y2:n.y, life:0.18, maxLife:0.18, color:'#fde047' });
         n.hp -= rawDmg * 0.75 * taken(n,st.uniques.has('yoke')) * (n.rogueExile?.isBodyguard ? 0.65 : 1);
         if (n.curse) n.curse.stored += rawDmg*0.75*0.15;
+        if (proxy && n.hp<=0) killEnemy(n,undefined,hitOpts);
       }
     });
     audio.playLightning();
@@ -1352,7 +1360,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   if (canCombo && (hasChaos || hasFire) && wasPoisoned) {
     spawnFloater(e.x, e.y - 34, '☠️ PLAGUE BURST!', '#4ade80', true);
     runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:120, life:0.25, maxLife:0.25, color:'#4ade80' });
-    hitEnemiesInRadius(e.x, e.y, 120, rawDmg*0.85, 'poison', [], null, false, true, secondary('chaos',0.85));
+    hitEnemiesInRadius(e.x, e.y, 120, rawDmg*0.85, 'poison', [], null, false, true, secondary('chaos',0.85),{fromTotemId:hitOpts.fromTotemId});
     audio.playSlam();
   }
 

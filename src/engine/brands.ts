@@ -8,7 +8,7 @@ import { simulation } from './clock';
 import { applyDamage, castSkill } from './combat';
 import { castDamage } from './damagePipeline';
 import { skillLanding } from './placement';
-import { findEnemiesNear } from './spatial';
+import { nearby as targetsNear, persistentDummy } from './ascendancyEffects';
 
 let nextId = 1;
 export function brandInterval(id:string, st, supps:string[]) {
@@ -27,12 +27,17 @@ export function attachmentRange(st, bonus=0) {
 
 export function canLinkBrand(id:string) {
   return ARCANIST_BRAND_SPELLS.some(s=>s.id===id) && !state.skillSupports[id]?.includes('spell_totem')
-    && !Object.values(state.cocTriggers).some(ids=>ids.includes(id)) && !state.activationMediumUid?.[id];
+    && !Object.entries(state.cocTriggers).some(([source,ids])=>state.skillSupports[source]?.includes('coc') && ids.includes(id)) && !state.activationMediumUid?.[id];
+}
+
+function attachedTarget(b:BrandInstance) {
+  if (b.attachedEnemyId==='dummy' && runtime.mode==='hideout') return persistentDummy(b) as Enemy;
+  return runtime.enemies.find(e=>e.id===b.attachedEnemyId);
 }
 
 function detach(b:BrandInstance) {
   if (b.skillId==='penance_brand' && b.attachedEnemyId!=null) {
-    const e = runtime.enemies.find(e=>e.id===b.attachedEnemyId);
+    const e = attachedTarget(b);
     if (e) e.penanceEnergy = 0;
   }
   b.attachedEnemyId = null;
@@ -42,8 +47,9 @@ function detach(b:BrandInstance) {
 
 export function placeBrand(skillId:BrandInstance['skillId'], tx, ty, params, skLvl, st, ownerTotemId, dmgScale=1) {
   const list = runtime.brands;
-  if (st.maxBrands<=0) return;
-  while (list.length>=st.maxBrands) {
+  const cap = Math.floor(st.maxBrands);
+  if (!(cap>0)) return;
+  while (list.length>=cap) {
     const [old] = list.splice(Math.max(0,list.findIndex(b=>b.attachedEnemyId==null)),1);
     detach(old);
   }
@@ -58,7 +64,7 @@ export function placeBrand(skillId:BrandInstance['skillId'], tx, ty, params, skL
 }
 
 function nearby(x,y,r): Enemy[] {
-  return findEnemiesNear(x,y,r,Infinity).filter(e=>!e.inStasis && e.hp>0)
+  return targetsNear({x,y},r,Infinity).filter(e=>!e.inStasis && e.hp>0)
     .sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y));
 }
 
@@ -145,8 +151,8 @@ export function updateBrands(dt:number,st=getPlayerStats()) {
   }
   if (runtime.brandMeteors.length) runtime.brandMeteors = runtime.brandMeteors.filter(m=>m.delay>1e-9);
   for (const b of runtime.brands) {
-    let host = b.attachedEnemyId==null ? null : runtime.enemies.find(e=>e.id===b.attachedEnemyId && !e.dead && !e.inStasis && e.hp>0);
-    if (!host) {
+    let host = b.attachedEnemyId==null ? null : attachedTarget(b);
+    if (!host || host.dead || host.inStasis || host.hp<=0) {
       if (b.attachedEnemyId!=null) detach(b);
       if ((b.detachedRemaining-=dt)<=1e-9) continue;
       host = nearby(b.x,b.y,attachmentRange(st,b.recalledRangeBonusPct))

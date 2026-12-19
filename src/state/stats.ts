@@ -563,6 +563,10 @@ export function getPlayerStats(): Record<string, any> {
     light: computeTypedDmg('light', lightDmgPct),
     chaos: computeTypedDmg('chaos', chaosDmgPct)
   };
+  const chilled = !purityImmune && !shrineImpenetrable && !keystones.has('unwavering') && !masteryFlags.has('prot_immune_slow')
+    && runtime.hazards?.some(h=>h.type==='chill' && Math.hypot(runtime.player.x-h.x,runtime.player.y-h.y)<h.r);
+  const actionOnlySpeed = bonuses.tailwind + (bonuses.haste ? 35 : 0)
+    + (activeShrines.shrine_accel?.t > 0 ? Math.round(50*shrineEffectMult) : 0) + (shrineEcho ? Math.round(45*shrineEffectMult) : 0);
   const finalCrit = shrineDiamond ? 100 : (keystones.has('rt') ? 0 : Math.max(0, Math.min(98, Number(crit.toFixed(1)))));
   const cdrMult = Math.max(0.25, 1 + cdr / 100);
   const spdMult = Math.max(0.25, 1 + atkSpd / 100);
@@ -589,8 +593,8 @@ export function getPlayerStats(): Record<string, any> {
     attackCrit:(gear.attackCrit || 0)+(gear.bowCrit || 0)+((gear.accuracy || 0)+dex*2)/100,
     frenzyDamage, frenzySpeed, attackSpeedBonus:bonuses.rush+(gear.attackSpeed || 0),
     ...proxies, alliedAuras,
-    actionOnlySpeed: (bonuses.haste ? 35 : 0) + (activeShrines.shrine_accel?.t > 0 ? Math.round(50*shrineEffectMult) : 0)
-      + (shrineEcho ? Math.round(45*shrineEffectMult) : 0),
+    actionOnlySpeed,
+    actionSpeed: (1+actionOnlySpeed/100)*(chilled ? 0.65 : 1),
     castSpeedBonus:(bonuses.haste ? 35 : bonuses.cast)+(gear.castSpeed || 0),
     fullLife, season:bonuses.season, lifeRecovery:asc.graspingWounds ? 1.2 : 1,
     spellIncrease:(gear.spellDamage || 0)+bonuses.spell + (asc.beidatsGaze ? Math.floor(fullLife/40) : 0),
@@ -680,7 +684,9 @@ export function computeSkillCastParams(skillId, st, rawSupps: string[] = [], skL
   if (medium?.mediumId === 'wind_rhythm') {
     extraCdrPct += Math.max(0, incSpdPct) * medium.castSpeedToCdr;
   }
-  const effSpdMult = Math.max(0.25, (1 + incSpdPct / 100) * moreSpdMult * (isAttack && st.dual ? 1.1 : 1));
+  const brand = sk.type==='brand';
+  const baseSpeed = incSpdPct - (brand ? st.actionOnlySpeed||0 : 0);
+  const effSpdMult = Math.max(0.25, (1 + baseSpeed / 100) * (brand ? st.actionSpeed||1 : 1) * moreSpdMult * (isAttack && st.dual ? 1.1 : 1));
   const durMult = Math.max(0.2, (1 + ((st.skillDurationPct || 0) + (sk.type === "brand" ? st.brandDurationPct || 0 : 0)) / 100) * suppDurMult);
   const aoeMult = Math.max(0.45, (1 + (st.aoe || 0) / 100 + aoeAddPct / 100) * aoeMoreMult);
   const recall = skillId === 'brand_recall';

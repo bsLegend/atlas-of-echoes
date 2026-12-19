@@ -364,7 +364,8 @@ export function update(dt) {
   // Movement (Chilled Ground slows unless Unwavering Stance or Purity of Elements)
   let inChill = false;
   for (const hz of runtime.hazards) {
-    for (const t of [...runtime.totems]) {
+    for (let i=runtime.totems.length-1;i>=0;i--) {
+      const t=runtime.totems[i];
       if (Math.hypot(t.x-hz.x,t.y-hz.y)>=hz.r) continue;
       if (hz.type==='burn') damageTotem(t,t.maxHp*0.06*dt,{dmgType:'fire'});
       if (hz.type==='chill') damageTotem(t,0,{chill:0.3});
@@ -610,7 +611,8 @@ export function update(dt) {
     const target = runtime.totems.length ? enemyTarget(e) : p;
     const dx = target.x - e.x, dy = target.y - e.y;
     const distanceSq = dx*dx + dy*dy;
-    if (st.prideRadius && !e.inStasis && distanceSq <= st.prideRadius ** 2) {
+    const playerDistanceSq = target===p ? distanceSq : (p.x-e.x)**2+(p.y-e.y)**2;
+    if (st.prideRadius && !e.inStasis && playerDistanceSq <= st.prideRadius ** 2) {
       e.prideTime = Math.min(4, (e.prideTime || 0) + dt);
     } else if (e.prideTime > 0) {
       e.prideTime = st.prideRadius ? Math.max(0, e.prideTime - 2 * dt) : 0;
@@ -626,7 +628,7 @@ export function update(dt) {
     }
 
     const beforeDots = e.hp;
-    legacyScorch(e,st,dist<=200);
+    legacyScorch(e,st,playerDistanceSq<=200**2);
     const a = e.ailments;
     if (a) {
       const moving = a.lastX!==e.x || a.lastY!==e.y;
@@ -663,7 +665,7 @@ export function update(dt) {
     }
 
     if (dormant) continue;
-    let timeScale = st.asc.apexOfTheMoment && dist<=300 ? 0.8 : 1;
+    let timeScale = st.asc.apexOfTheMoment && playerDistanceSq<=300**2 ? 0.8 : 1;
     if (e.timeFreeze>0) {
       e.timeFreeze -= dt;
       if (!e.isBoss && !e.isLeagueBoss) continue;
@@ -931,7 +933,8 @@ export function update(dt) {
       ep.y=ep.orbit.y+Math.sin(ep.angle)*115;
     }
     if (ep.homing) {
-      const a = Math.atan2(p.y-ep.y, p.x-ep.x);
+      const aim = runtime.totems.length ? enemyTarget(ep) : p;
+      const a = Math.atan2(aim.y-ep.y, aim.x-ep.x);
       ep.vx = Math.cos(a)*ep.speed; ep.vy = Math.sin(a)*ep.speed;
     }
     ep.x += ep.vx*dt; ep.y += ep.vy*dt; ep.life -= dt;
@@ -1027,7 +1030,14 @@ export function update(dt) {
     if (pr.isFreezingPulse || pr.isWinterOrbProj || pr.proxyHit?.fromArcanistBrand || st.asc.farShot) {
       pr.distTraveled = (pr.distTraveled || 0) + Math.hypot(pr.x - prevX, pr.y - prevY);
     }
-    if (pr.proxyHit?.fromArcanistBrand && pr.distTraveled>290) pr.life = 0;
+    if (pr.proxyHit?.fromArcanistBrand && pr.distTraveled>290) {
+      const overshoot = (pr.distTraveled-290)/Math.max(1,Math.hypot(pr.vx,pr.vy));
+      pr.x -= pr.vx*overshoot;
+      pr.y -= pr.vy*overshoot;
+      pr.distTraveled = 290;
+      pr.life = 0;
+      pr.canReturn = false;
+    }
     pr.life -= dt;
 
     if (pr.isOrb) {

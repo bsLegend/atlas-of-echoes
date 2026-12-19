@@ -590,7 +590,7 @@ export function showSkillTooltip(e, sid, level = 0, index = -1) {
 
   box.innerHTML = `<div class="poe-card poe-card-skill" style="width:316px">
     <div class="poe-hdr poe-hdr-skill">
-      <div class="font-arpg font-bold text-sm">${sk.icon} ${sk.name} ${weaponError(sk,state.equipped) ? `<span class="text-xs text-rose-300 bg-rose-950 rounded px-1">${weaponError(sk,state.equipped)}</span>` : ''} <span class="text-xs font-mono text-amber-300">Lv.${m.skLvl}${m.bonusLvl>0?` (+${m.bonusLvl})`:''}</span></div>
+      <div class="font-arpg font-bold text-sm">${sk.icon} ${sk.name} ${weaponError(sk,state.equipped,m.supps) ? `<span class="text-xs text-rose-300 bg-rose-950 rounded px-1">${weaponError(sk,state.equipped,m.supps)}</span>` : ''} <span class="text-xs font-mono text-amber-300">Lv.${m.skLvl}${m.bonusLvl>0?` (+${m.bonusLvl})`:''}</span></div>
       <div class="text-[10px] uppercase tracking-wider text-cyan-200/80 mt-0.5">${sk.kind} • ${headerElemStr}</div>
       <div class="text-[11px] text-cyan-200">${gemProgress(item || { level: m.rawLvl })}</div>
       ${tagPillsHtml}

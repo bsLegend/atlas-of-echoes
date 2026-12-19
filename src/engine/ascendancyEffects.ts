@@ -56,8 +56,8 @@ export function persistentDummy(hit: Point) {
   return a.dummy ??= { id:'dummy', x:hit.x, y:hit.y, isDummy:true, maxHp:10000, hp:10000 };
 }
 
-function nearby(at: StatsMap, range: number) {
-  const enemies = findEnemiesNear(at.x,at.y,range).filter(e => !e.inStasis);
+export function nearby(at: StatsMap, range: number, limit=80) {
+  const enemies = findEnemiesNear(at.x,at.y,range,limit).filter(e => !e.inStasis);
   if (runtime.mode === 'hideout') {
     const d = runtime.props.find(p => p.type === 'dummy');
     if (d && Math.hypot(d.x-at.x,d.y-at.y) <= range) enemies.push(persistentDummy(d));
@@ -82,7 +82,7 @@ export function ascendancyStats(apply: (stats: StatsMap) => void) {
   const stacks = demon && f.masteredDarkness ? Math.floor(a.time-a.demonStart) : 0;
   return { spell:demon ? 30+6*stacks : 0, cast:demon ? 20+2*stacks : 0,
     adapted:f.avatarOfEvolution && Object.values(a.adaptations).some(v=>v.until>a.time),
-    season:f.turningOfTheSeasons ? seasonAt(a.time) : null, jade:a.jade, haste, focus, rush, move:(demon ? 15 : 0)+tail*2 + rush + (f.runningAssault ? 15 : 0) };
+    tailwind:tail*2, season:f.turningOfTheSeasons ? seasonAt(a.time) : null, jade:a.jade, haste, focus, rush, move:(demon ? 15 : 0)+tail*2 + rush + (f.runningAssault ? 15 : 0) };
 }
 
 function seasonAt(time: number) {

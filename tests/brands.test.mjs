@@ -101,3 +101,28 @@ test('only increased cast speed and explicit frequency modifiers speed activatio
   cast('storm_brand');
   assert.equal(r.pendingEchoCasts.length,1);
 });
+
+test('Recall still moves a brand without enough mana to activate it, and clears shared energy',()=>{
+  setup();
+  const e=enemy(300);
+  cast('penance_brand');
+  updateBrands(0.1);
+  assert.equal(e.penanceEnergy,1);
+  cast('armageddon_brand');
+  r.player.mp=7;
+  cast('brand_recall');
+  assert.equal(e.penanceEnergy,0);
+  assert.equal(r.player.mp,0);
+  assert.equal(r.brandMeteors.length,0);
+  assert.ok(r.brands.every(b=>b.x===200 && b.anchorX===200));
+});
+
+test('legacy saves and ordered Arcanist links survive migration',async()=>{
+  const {migrateSave}=await load('state/save');
+  const hero=setup();
+  delete hero.brandTriggers;
+  const migrated=migrateSave(hero);
+  assert.deepEqual(migrated.brandTriggers.arcanist_brand,[]);
+  migrated.brandTriggers.arcanist_brand=['arc','fireball','arc','storm_brand'];
+  assert.deepEqual(migrateSave(migrated).brandTriggers.arcanist_brand,['arc','fireball','arc']);
+});

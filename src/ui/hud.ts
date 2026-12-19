@@ -434,7 +434,7 @@ export function updateHUD() {
       const hasCoC = isSupportCompatible(SKILLS[sid], 'coc',state.skillSupports[sid]) && (state.skillSupports[sid] || []).includes('coc');
       const isMov = !!sk.tags?.includes('Movement');
       const borderCls = (isSpaceSlot || isMov) ? 'border-cyan-400/75' : '';
-      return `<button data-hotbar-slot="${i}" ${weaponError(sk,state.equipped) ? 'style="border:2px solid #e11d48;opacity:.5"' : ''} data-action="cast-skill" data-id="${sid}" data-tip="skill" data-sid="${sid}" class="tl-skill-btn relative w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center text-lg ${borderCls}">
+      return `<button data-hotbar-slot="${i}" ${weaponError(sk,state.equipped,state.skillSupports[sid]) ? 'style="border:2px solid #e11d48;opacity:.5"' : ''} data-action="cast-skill" data-id="${sid}" data-tip="skill" data-sid="${sid}" class="tl-skill-btn relative w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center text-lg ${borderCls}">
         <span>${sk.icon}</span>
         <span class="skill-cd-overlay hidden" data-cd-overlay="${i}"></span>
         <span class="skill-cd-text hidden" data-cd-text="${i}"></span>

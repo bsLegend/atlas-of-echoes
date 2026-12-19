@@ -6,7 +6,7 @@ import { computeSkillCastParams, getPlayerStats } from '../state/stats';
 import { simulation } from './clock';
 import { castSkill } from './combat';
 import { skillLanding } from './placement';
-import { findEnemiesNear } from './spatial';
+import { nearby } from './ascendancyEffects';
 import { spawnParticles } from './update';
 import { audio } from '../render/audio';
 
@@ -86,7 +86,7 @@ export function damageTotem(t:TotemInstance,raw:number,opts:{dmgType?:string;isE
   const absorbed = type==='chaos' ? 0 : Math.min(t.es,dmg);
   t.es-=absorbed;
   t.hp-=dmg-absorbed;
-  t.hitFlash=0.12;
+  if (dmg>0) t.hitFlash=0.12;
   if (!a.purity && (opts.chill || opts.freeze)) {
     const ail = t.ailments ??= {instances:[],chillEffect:0,isFrozen:false} as TotemInstance['ailments'];
     const type = opts.freeze ? 'freeze' : 'chill';
@@ -127,17 +127,20 @@ export function updateTotems(dt:number,st=getPlayerStats()) {
     if (ail?.isFrozen) continue;
     const elapsed = dt*(1-(ail?.chillEffect||0));
     if (t.emergeTimer>0 && (t.emergeTimer-=elapsed)>1e-9) continue;
-    if ((t.skillCd-=elapsed)>1e-9) continue;
+    if (t.skillCd>0) {
+      t.skillCd-=elapsed;
+      if (t.skillCd>1e-9) continue;
+    }
     const sk = SKILLS[t.skillId];
     const params = computeSkillCastParams(t.skillId,st,t.supps,t.skLvl);
     const self = ['nova','aoe','slam','siphon','consecrate'].includes(sk.type);
     const range = Math.min(t.targetRange,self ? (sk.range||160)*params.aoeMult : sk.range||t.targetRange);
-    const target = findEnemiesNear(t.x,t.y,range,Infinity).filter(e=>e.hp>0 && !e.inStasis)
+    const target = nearby(t,range,Infinity).filter(e=>e.hp>0 && !e.inStasis)
       .sort((a,b)=>Math.hypot(a.x-t.x,a.y-t.y)-Math.hypot(b.x-t.x,b.y-t.y))[0];
     if (!target) { t.skillCd=0; continue; }
     t.aimAng = Math.atan2(target.y-t.y,target.x-t.x);
     const live = getPlayerStats();
-    t.skillCd = totemParams(t.skillId,live,params).interval;
+    t.skillCd += totemParams(t.skillId,live,computeSkillCastParams(t.skillId,live,t.supps,t.skLvl)).interval;
     castSkill(t.skillId,target.x,target.y,true,{x:t.x,y:t.y},1,{keepSupps:true,fromTotemId:t.id,supps:t.supps});
   }
 }

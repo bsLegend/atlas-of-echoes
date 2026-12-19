@@ -103,3 +103,42 @@ test('direct totem kills award XP but only damage over time grants player on-kil
   assert.equal(r.player.soulHarvStacks,1);
   assert.ok(r.player.hp>100);
 });
+
+test('totem Winter Orb fires five ground-targeted bolts with GMP and keeps ownership',()=>{
+  const hero=setup();
+  summon(hero,['spell_totem','gmp'],'winter_orb');
+  enemy(410);
+  updateTotems(0.7);
+  assert.equal(r.projectiles.length,5);
+  for (const pr of r.projectiles) {
+    assert.equal(pr.isWinterOrbProj,true);
+    assert.ok(pr.aoeRadius>0);
+    assert.ok(pr.targetX>300);
+    assert.equal(pr.fromTotemId,r.totems[0].id);
+  }
+});
+
+test('totem Brands share the player cap and retain credit after the totem expires',()=>{
+  const hero=setup(['Ancestral Bond']);
+  summon(hero,['spell_totem'],'storm_brand');
+  const e=enemy(340);
+  updateTotems(0.7);
+  assert.equal(r.brands[0].ownerTotemId,r.totems[0].id);
+  r.totems[0].life=0;
+  updateTotems(0.1);
+  assert.equal(r.totems.length,0);
+  castSkill('brand_recall',200,200);
+  assert.equal(r.brands[0].anchorX,200);
+  assert.ok(e.hp<e.maxHp);
+});
+
+test('projectiles and telegraphs damage a totem independently of its owner',async()=>{
+  const {update}=await load('engine/update');
+  const hero=setup();
+  summon(hero);
+  const t=r.totems[0];
+  r.enemyProjs.push({x:t.x,y:t.y,vx:0,vy:0,r:4,dmg:100,life:1,dmgType:'fire'});
+  r.effects.push({type:'telegraph',x:t.x,y:t.y,r:25,dmg:100,life:0.01,dmgType:'phys'});
+  update(1/30);
+  assert.equal(t.hp,188);
+});

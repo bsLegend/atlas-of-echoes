@@ -36,6 +36,7 @@ import { renderStatsModal } from './statsModal';
 
 import { renderTreeCanvas, discardTreeChanges } from './treeModal';
 
+import { renderCollection } from './divinationModal';
 import { renderVendorModal } from './vendorModal';
 
 
@@ -46,7 +47,7 @@ function leavingTree(next?: string) {
 }
 
 export function openModal(id) {
-  if (id === 'hideout' && runtime.mode !== 'hideout') return;
+  if ((id === 'hideout' || id === 'navali') && runtime.mode !== 'hideout') return;
   leavingTree(id);
   if (runtime.modalOpen === 'atlas' && id !== 'atlas') {
     if (hasUnsavedAtlasChanges()) {
@@ -80,6 +81,10 @@ export function openModal(id) {
   if (id === 'skills') renderSkillsModal();
   if (id === 'tree') renderTreeCanvas();
   if (id === 'inv') renderInvModal();
+  if (id === 'navali') {
+    document.getElementById('navaliReceipt').textContent = '';
+    renderCollection();
+  }
   if (id === 'vendor') renderVendorModal();
   if (id === 'atlas') openAtlasModal();
   if (id === 'ritual') renderRitualModal();

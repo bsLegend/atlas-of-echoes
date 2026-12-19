@@ -10,14 +10,16 @@ import { nextItemUid, state } from './store';
 export const gemDefinitions = { active: SKILLS, support: SUPPORT_GEMS, aura: AURAS, auraSupport: AURA_SUPPORTS };
 export type ShopKind = keyof typeof gemDefinitions;
 
-function createGem(kind: ShopKind, gemId: string, level = 1): GemItem {
+export function createGem(kind: ShopKind, gemId: string, level = 1): GemItem {
   return normalizeGem({ id: nextItemUid('gem'), kind, gemId, level });
 }
 
 function normalizeGem(gem: GemItem) {
   if (gem.kind === 'active' || gem.kind === 'aura') {
-    gem.level = Math.min(MAX_GEM_LEVEL, Math.max(1, Math.floor(gem.level) || 1));
-    gem.xp = gem.level === MAX_GEM_LEVEL ? 0 :
+    // The Cataclysm grants active gems one level above the natural XP cap.
+    const cap = gem.kind === 'active' && gem.level === 21 ? 21 : MAX_GEM_LEVEL;
+    gem.level = Math.min(cap, Math.max(1, Math.floor(gem.level) || 1));
+    gem.xp = gem.level >= MAX_GEM_LEVEL ? 0 :
       Math.max(0, Math.min(gemXpRequired(gem.level) - 1, Math.floor(gem.xp) || 0));
   }
   return gem;

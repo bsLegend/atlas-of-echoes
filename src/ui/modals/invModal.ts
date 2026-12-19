@@ -6,10 +6,12 @@ import { SKILLS } from '../../data/skills';
 import { ACTIVATION_MEDIUMS, SUPPORT_GEMS } from '../../data/supports';
 import { openConfirmPopup } from './confirmPopup';
 
-let gemsVisible = false;
+import { renderCollection } from './divinationModal';
+
+let backpackTab = 'gear';
 
 export function setBackpackTab(tab: string) {
-  gemsVisible = tab === 'gems';
+  backpackTab = tab;
   hideTooltip();
   renderInvModal();
   document.getElementById('invGrid').scrollTop = 0;
@@ -17,7 +19,7 @@ export function setBackpackTab(tab: string) {
 
 export function confirmDiscardGem(index: number) {
   const gem = state.gemInventory[index];
-  if (!gem || !gemsVisible) return;
+  if (!gem || backpackTab !== 'gems') return;
   const gemId = gem.id;
   const name = (gem.kind === 'medium' ? ACTIVATION_MEDIUMS : gemDefinitions[gem.kind])[gem.gemId].name;
   openConfirmPopup({
@@ -131,7 +133,7 @@ export function initEquipmentDrag(): void {
     const icon = card.querySelector('img');
     if (icon) e.dataTransfer.setDragImage(icon, 22, 22);
     if (slot) {
-      if (!gemsVisible) backpack.classList.add('compatible');
+      if (backpackTab === 'gear') backpack.classList.add('compatible');
     } else {
       panel.querySelectorAll<HTMLElement>('.gear-slot').forEach(el => {
         el.classList.toggle('compatible', fitsSlot(item, el.dataset.slot));
@@ -207,10 +209,11 @@ export function renderInvModal() {
     </dl>
   `;
   document.querySelectorAll<HTMLElement>('[data-action="backpack-tab"]').forEach(btn =>
-    btn.classList.toggle('tl-tab-active', (btn.dataset.arg === 'gems') === gemsVisible));
-  document.getElementById('gemQueue').textContent = gemsVisible
+    btn.classList.toggle('tl-tab-active', btn.dataset.arg === backpackTab));
+  document.getElementById('gemQueue').textContent = backpackTab === 'gems'
     ? 'Equip in Skills [K].' + (state.pendingGems.length ? ` ${state.pendingGems.length} legacy gems waiting for space.` : '') : '';
-  if (gemsVisible) return renderGemInventory();
+  if (backpackTab === 'cards') return renderCollection();
+  if (backpackTab === 'gems') return renderGemInventory();
   const capacity = inventoryCapacity();
   document.getElementById('invCap').textContent = String(capacity);
   document.getElementById('invCount').textContent = String(state.inventory.length);

@@ -40,6 +40,7 @@ import { adjustMinimapZoom, panTabMap, resetTabMapOffset } from '../render/minim
 import { saveGame, savePrefs, setDockScale } from '../state/save';
 
 import { clearGameplayInput, runtime, state } from '../state/store';
+import { collectCard } from '../state/divination';
 import { inventoryCapacity } from '../engine/ascendancy';
 
 import { showLootBanner, toggleHudDrawer, triggerDivineAlert, updateHUD, useFlask } from './hud';
@@ -107,6 +108,7 @@ export function initInput() {
           if (Math.hypot(pr.x-mw.x, pr.y-mw.y) < 52 ||
               Math.hypot(center.x-e.clientX, center.y-e.clientY) < edge.x-center.x) {
             if (pr.type === 'map_device') { openModal('map'); return; }
+            if (pr.type === 'navali') { openModal('navali'); return; }
             if (pr.type === 'vendor') { openModal('vendor'); return; }
             if (pr.type === 'expedition_camp') { openModal('expedition'); return; }
             if (pr.type === 'realm_altar') { openModal('realms'); return; }
@@ -220,6 +222,11 @@ export function initInput() {
         const sp = typeof worldToScreen === 'function' ? worldToScreen(l.x, l.y, 12) : null;
         const screenHit = sp && Math.hypot(sp.x - e.clientX, sp.y - e.clientY) < 42;
         if (clickedLabel ? clickedLabel === l : screenHit || Math.hypot(l.x-runtime.mouse.wx, l.y-runtime.mouse.wy) < 36) {
+          if (l.kind === 'card') {
+            collectCard(l.cardId);
+            spawnFloater(runtime.player.x, runtime.player.y-26, l.label, l.color, true);
+            runtime.groundLoot.splice(i, 1); saveGame(); return;
+          }
           if (l.kind === 'medium') {
             const error = collectMedium(l.gem);
             if (error) { showLootBanner(error, 'text-rose-400'); return; }

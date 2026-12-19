@@ -767,6 +767,8 @@ export interface SaveState {
   maxTierUnlocked: number;
   currencies: Record<string, number>;
   equipped: Record<string, Item | null>;
+  /** Counts keyed by stable card ID, separate from currencies and gear. */
+  divinationCards: Record<string, number>;
   inventory: Item[];
   unlockedSkills: Record<string, number>;
   skillSockets: Record<string, number>;

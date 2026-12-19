@@ -12,47 +12,54 @@ export type DropResult =
   | { kind: 'currency'; curId: string; amt: number; alert?: [string, string] }
   | { kind: 'item'; item: Record<string, any> };
 
-export function rollDrop({ rarityBonus, level, classId, dropMult, opts, alMods, pb, shadows }: DropInput): DropResult {
+export function rollCurrency(level: number, rarityBonus = 1, pb: Bonuses = {}, alMods?: Bonuses) {
   let alert: [string, string] | undefined;
+  const roll = Math.random() * 240 / (rarityBonus * (1 + (pb.currencyMult || 0) * 0.25));
+  let curId = 'gold', amt = Math.round((8 + Math.floor(Math.random()*18) + level*3) * (1 + (pb.goldBoost || 0)));
+  const highCurM = alMods?.highCurMult || 1;
+  const craftCurM = alMods?.craftCurMult || 1;
+  const gemJewelM = alMods?.gemJewelMult || 1;
+  const divMult = (1 + (pb.highCurBoost || 0) + (pb.divineWeightBoost || 0)) * highCurM;
+  const mirrorCut = MIRROR_DROP_WEIGHT * divMult;
+  const hinekoraCut = mirrorCut + HINEKORA_DROP_WEIGHT * divMult;
+  const mistCut = hinekoraCut + REFLECTING_MIST_DROP_WEIGHT * divMult;
+  const fractCut = mistCut + FRACTURING_DROP_WEIGHT * divMult * (craftCurM > 1 ? 1.35 : 1);
+  const volVaalCut = fractCut + VOLATILE_VAAL_DROP_WEIGHT * divMult * (craftCurM > 1 ? 1.35 : 1);
+  const divCut = volVaalCut + DIVINE_DROP_WEIGHT * divMult;
+  const annulCut = divCut + DIVINE_DROP_WEIGHT * divMult;
+  const exCut = annulCut + 28.0 * (1 + (pb.highCurBoost || 0)) * Math.max(highCurM > 1 ? 1.25 : 1, craftCurM > 1 ? 1.4 : 1);
+  const vaalCut = exCut + VAAL_DROP_WEIGHT * craftCurM;
+  const gemCut = vaalCut + 6.8 * (1 + (pb.gemDropBoost || 0)) * gemJewelM;
+  const coreCut = gemCut + 5.185 * (1 + (pb.gemDropBoost || 0) + (pb.coreDropBoost || 0)) * gemJewelM;
+  const chaosCut = coreCut + 31.0 * (1 + (pb.chaosAlchBoost || 0)) * craftCurM;
+  const alchWeight = 36.0;
+  const alchScourCut = chaosCut + (alchWeight + SCOURING_DROP_WEIGHT) * (1 + (pb.chaosAlchBoost || 0)) * craftCurM;
+  const transCut = alchScourCut + 38.0;
+  if (roll < mirrorCut)       { curId = 'mirror'; amt = 1; alert = ['🪞✨ MIRROR OF KALANDRA DROPPED! ✨🪞', 'text-sky-200']; }
+  else if (roll < hinekoraCut){ curId = 'hinekora'; amt = 1; alert = ["🔮 HINEKORA'S LOCK DROPPED! 🔮", 'text-fuchsia-300']; }
+  else if (roll < mistCut)    { curId = 'reflecting_mist'; amt = 1; alert = ['🪞 REFLECTING MIST DROPPED! 🪞', 'text-sky-300']; }
+  else if (roll < fractCut)   { curId = 'fracturing'; amt = 1; alert = ['✴️ FRACTURING ORB DROPPED! ✴️', 'text-amber-300']; }
+  else if (roll < volVaalCut) { curId = 'volatile_vaal'; amt = 1; alert = ['🩸 VOLATILE VAAL ORB DROPPED! 🩸', 'text-red-400']; }
+  else if (roll < divCut)     { curId = 'divine'; amt = 1; alert = ['✦ DIVINE ORB DROPPED! ✦', 'text-amber-100']; }
+  else if (roll < annulCut)   { curId = 'annulment'; amt = 1; }
+  else if (roll < exCut)      { curId = 'exalted'; amt = 1; }
+  else if (roll < vaalCut)    { curId = 'vaal'; amt = 1; }
+  else if (roll < gemCut)     { curId = 'uncut_gem'; amt = 1; }
+  else if (roll < coreCut)    { curId = 'energy_core'; amt = 1; }
+  else if (roll < chaosCut)   { curId = 'chaos'; amt = 1; }
+  else if (roll < alchScourCut) { curId = Math.random() < (SCOURING_DROP_WEIGHT / (alchWeight + SCOURING_DROP_WEIGHT)) ? 'scouring' : 'alchemy'; amt = 1; }
+  else if (roll < transCut)   { curId = 'transmute'; amt = 1; }
+
+  return { curId, amt, alert };
+}
+
+export function rollDrop({ rarityBonus, level, classId, dropMult, opts, alMods, pb, shadows }: DropInput): DropResult {
   const baseCurChance = opts.source === 'afterlight' ? 0.68 : opts.source === 'overrealm' ? 0.76 : 0.88;
   const curChance = Math.min(0.93, Math.max(0.25, baseCurChance * (1 + (pb.currencyMult || 0) * 0.06) * (alMods?.curChanceMult || 1)));
   if (Math.random() < curChance) {
-    const roll = Math.random() * 240 / (rarityBonus * (1 + (pb.currencyMult || 0) * 0.25));
-    let curId = 'gold', amt = Math.round((8 + Math.floor(Math.random()*18) + level*3) * (1 + (pb.goldBoost || 0)));
-    const highCurM = alMods?.highCurMult || 1;
-    const craftCurM = alMods?.craftCurMult || 1;
-    const gemJewelM = alMods?.gemJewelMult || 1;
-    const divMult = (1 + (pb.highCurBoost || 0) + (pb.divineWeightBoost || 0)) * highCurM;
-    const mirrorCut = MIRROR_DROP_WEIGHT * divMult;
-    const hinekoraCut = mirrorCut + HINEKORA_DROP_WEIGHT * divMult;
-    const mistCut = hinekoraCut + REFLECTING_MIST_DROP_WEIGHT * divMult;
-    const fractCut = mistCut + FRACTURING_DROP_WEIGHT * divMult * (craftCurM > 1 ? 1.35 : 1);
-    const volVaalCut = fractCut + VOLATILE_VAAL_DROP_WEIGHT * divMult * (craftCurM > 1 ? 1.35 : 1);
-    const divCut = volVaalCut + DIVINE_DROP_WEIGHT * divMult;
-    const annulCut = divCut + DIVINE_DROP_WEIGHT * divMult;
-    const exCut = annulCut + 28.0 * (1 + (pb.highCurBoost || 0)) * Math.max(highCurM > 1 ? 1.25 : 1, craftCurM > 1 ? 1.4 : 1);
-    const vaalCut = exCut + VAAL_DROP_WEIGHT * craftCurM;
-    const gemCut = vaalCut + 6.8 * (1 + (pb.gemDropBoost || 0)) * gemJewelM;
-    const coreCut = gemCut + 5.185 * (1 + (pb.gemDropBoost || 0) + (pb.coreDropBoost || 0)) * gemJewelM;
-    const chaosCut = coreCut + 31.0 * (1 + (pb.chaosAlchBoost || 0)) * craftCurM;
-    const alchWeight = 36.0;
-    const alchScourCut = chaosCut + (alchWeight + SCOURING_DROP_WEIGHT) * (1 + (pb.chaosAlchBoost || 0)) * craftCurM;
-    const transCut = alchScourCut + 38.0;
-    if (roll < mirrorCut)       { curId = 'mirror'; amt = 1; alert = ['🪞✨ MIRROR OF KALANDRA DROPPED! ✨🪞', 'text-sky-200']; }
-    else if (roll < hinekoraCut){ curId = 'hinekora'; amt = 1; alert = ["🔮 HINEKORA'S LOCK DROPPED! 🔮", 'text-fuchsia-300']; }
-    else if (roll < mistCut)    { curId = 'reflecting_mist'; amt = 1; alert = ['🪞 REFLECTING MIST DROPPED! 🪞', 'text-sky-300']; }
-    else if (roll < fractCut)   { curId = 'fracturing'; amt = 1; alert = ['✴️ FRACTURING ORB DROPPED! ✴️', 'text-amber-300']; }
-    else if (roll < volVaalCut) { curId = 'volatile_vaal'; amt = 1; alert = ['🩸 VOLATILE VAAL ORB DROPPED! 🩸', 'text-red-400']; }
-    else if (roll < divCut)     { curId = 'divine'; amt = 1; alert = ['✦ DIVINE ORB DROPPED! ✦', 'text-amber-100']; }
-    else if (roll < annulCut)   { curId = 'annulment'; amt = 1; }
-    else if (roll < exCut)      { curId = 'exalted'; amt = 1; }
-    else if (roll < vaalCut)    { curId = 'vaal'; amt = 1; }
-    else if (roll < gemCut)     { curId = 'uncut_gem'; amt = 1; }
-    else if (roll < coreCut)    { curId = 'energy_core'; amt = 1; }
-    else if (roll < chaosCut)   { curId = 'chaos'; amt = 1; }
-    else if (roll < alchScourCut) { curId = Math.random() < (SCOURING_DROP_WEIGHT / (alchWeight + SCOURING_DROP_WEIGHT)) ? 'scouring' : 'alchemy'; amt = 1; }
-    else if (roll < transCut)   { curId = 'transmute'; amt = 1; }
-
+    const currency = rollCurrency(level, rarityBonus, pb, alMods);
+    const { curId, alert } = currency;
+    let amt = currency.amt;
     if (dropMult > 1) {
       amt *= dropMult;
     }

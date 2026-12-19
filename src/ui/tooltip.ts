@@ -501,7 +501,7 @@ export function mediumStats(g: ActivationMediumInstance) {
 export function gemProgress({ level, xp = 0 }: { level: number; xp?: number }) {
   const progress = level >= MAX_GEM_LEVEL ? 'MAX LEVEL' :
     xp.toLocaleString() + ' / ' + gemXpRequired(level).toLocaleString() + ' XP';
-  return 'Level ' + level + ' / ' + MAX_GEM_LEVEL + ' · ' + progress;
+  return 'Level ' + level + ' / ' + Math.max(level, MAX_GEM_LEVEL) + ' · ' + progress;
 }
 
 export function showAuraGemTooltip(e: MouseEvent, kind: string, id: string, level: number, index = -1) {

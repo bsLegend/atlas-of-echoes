@@ -113,6 +113,7 @@ export function createNewSave(classId) {
       gloves: null, boots: makeItem('boots', 'normal', 1, 0, { classId: cls.id }), belt: null,
       ring1: null, ring2: null, amulet: null
     },
+    divinationCards: {},
     inventory: [],
     unlockedSkills: { [cls.starter]: 1, [cls.dash]: 1 },
     skillSockets: { [cls.starter]: 1, [cls.dash]: 1 },
@@ -395,6 +396,8 @@ function migrateMapIds(p) {
 export function migrateSave(p) {
   if (p && typeof p==='object') migrateMapIds(p);
   migrateClass(p);
+  p.divinationCards = Object.fromEntries(Object.entries(p.divinationCards || {})
+    .filter(([, count]) => Number.isSafeInteger(count) && Number(count) > 0));
   const cls = CLASSES[p.classId] || CLASSES.berserker;
   const curDef = {
     gold: 0, transmute: 0, alchemy: 0, scouring: 0, chaos: 0, exalted: 0, divine: 0, annulment: 0, vaal: 0,

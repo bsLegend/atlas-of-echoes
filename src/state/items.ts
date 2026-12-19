@@ -198,8 +198,8 @@ export function getVaalPool(slot: string) {
   return VAAL_IMPLICIT_POOL[lookupSlot] || VAAL_IMPLICIT_POOL.weapon;
 }
 
-export function rollVaalImplicit(slot) {
-  const pool = getVaalPool(slot);
+export function rollVaalImplicit(slot, excluded: string[] = []) {
+  const pool = getVaalPool(slot).filter(mod => !excluded.includes(mod.stat));
   const totalW = pool.reduce((s, e) => s + e.weight, 0);
   let r = Math.random() * totalW, tpl = pool[pool.length - 1];
   for (let i = 0; i < pool.length; i++) {
@@ -334,8 +334,9 @@ export function normalizeItem(it) {
 export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string, any> = {}) {
   const sc = 1 + (ilvl - 1) * 0.14;
   if (rarity === 'unique') {
-    const pool = UNIQUES.filter(u => (u.fx !== 'djinn_sash' || opts.inMirage || opts.source === 'mirage')
+    const pool = UNIQUES.filter(u => (!opts.uniqueId || opts.uniqueId === u.id) && (u.fx !== 'djinn_sash' || opts.inMirage || opts.source === 'mirage')
       && (!slot || u.slot === slot || (isRingSlot(slot) && isRingSlot(u.slot))));
+    if (opts.uniqueId && !pool.length) throw new Error('Unavailable unique ' + opts.uniqueId);
     // Weighted Unique Rarity Tier Roll (T0 Chase is ultra-rare, T3 is common unique)
     const availTiers = [0, 1, 2, 3].filter(t => pool.some(u => u.utier === t));
     const weights = availTiers.map(t => {

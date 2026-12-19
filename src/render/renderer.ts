@@ -38,6 +38,7 @@ import { getPlayerStats } from '../state/stats';
 import { runtime, state } from '../state/store';
 
 import { updateDummyDpsPopup, updateTargetBar } from '../ui/hud';
+import { monsterLook, monsterScale, variation } from '../data/monsterLooks';
 import type { Enemy } from '../types';
 
 
@@ -389,8 +390,10 @@ export function render() {
       const edx = e.x - runtime.player.x, edy = e.y - runtime.player.y;
       if (edx * edx + edy * edy > overlayCullSq) return;
       considerTarget(e, e.r);
+      const top = e.isLegionHoard ? 40 : (e.isRealmBoss ? 61 : 49) * monsterScale(e)
+        * (e.shrineBuffId === 'shrine_massive' ? 1.2 : 1) * (1 + .3*(e.rogueExile?.giantStage || 0));
       if (e.overrealmRole === 'hunter' || e.overrealmRole === 'keeper') {
-        const s = worldToScreen(e.x, e.y, 74);
+        const s = worldToScreen(e.x, e.y, top+24);
         drawWorldLabel(s.x, s.y, `◆ ${e.name}`, '#f472b6');
       }
       if (e.mods && e.mods.length) {
@@ -411,7 +414,7 @@ export function render() {
       }
       if (e.rewardType && (e.isLegionSergeant || e.isLegionGeneral || e.isLegionHoard)) {
         const rw = LEGION_REWARDS[e.rewardType] || LEGION_REWARDS.currency;
-        const rs = worldToScreen(e.x, e.y, e.isLeagueBoss ? 86 : 56);
+        const rs = worldToScreen(e.x, e.y, top+18);
         ctx.font = 'bold 16px Inter, sans-serif'; ctx.textAlign = 'center';
         ctx.fillStyle = '#000'; ctx.fillText(rw.icon, rs.x + 1, rs.y + 1);
         ctx.fillStyle = rw.color; ctx.fillText(rw.icon, rs.x, rs.y);
@@ -424,14 +427,14 @@ export function render() {
       ctx.restore();
     }
     if (e.inStasis) {
-        const ss = worldToScreen(e.x, e.y, 40);
+        const ss = worldToScreen(e.x, e.y, top);
         const bw = 34;
         ctx.fillStyle = 'rgba(0,0,0,0.88)'; ctx.fillRect(ss.x - bw/2 - 1, ss.y - 1, bw + 2, 6);
         ctx.fillStyle = e.brokenOut ? '#fbbf24' : '#a855f7';
         const pct = e.brokenOut ? 1 : Math.max(0, 1 - (e.stasisHp || 0) / Math.max(1, e.maxStasisHp || 1));
         ctx.fillRect(ss.x - bw/2, ss.y, bw * pct, 4);
       } else if (e.ailments?.instances.length || e.rogueExile || e.hp < e.maxHp || e.rarity === 'rare' || e.isBoss) {
-        const s = worldToScreen(e.x, e.y, e.rogueExile ? 2.6*e.r : e.isBoss ? 72 : 42);
+        const s = worldToScreen(e.x, e.y, top);
         drawAilments(e,s.x,s.y-(e.rogueExile ? 32 : e.prideTime>0 ? 28 : 12));
         if (e.rogueExile) exileLabel(e,s.x,s.y-5);
         const bw = e.isBoss ? 84 : e.rarity === 'rare' ? 50 : 30;
@@ -440,7 +443,7 @@ export function render() {
         ctx.fillRect(s.x - bw/2, s.y, bw * Math.max(0, e.hp / e.maxHp), 4);
       }
       if ((e.prideTime || 0) > 0) {
-        const ps = worldToScreen(e.x, e.y, e.isBoss ? 88 : 56);
+        const ps = worldToScreen(e.x, e.y, top+16);
         ctx.font = 'bold 11px Inter, sans-serif'; ctx.textAlign = 'center';
         ctx.fillStyle = '#dc2626';
         ctx.fillText(e.prideTime >= 3.8 ? '👑▾' : '▾', ps.x, ps.y);
@@ -1221,17 +1224,19 @@ export function render() {
     }
 
     const facing = (p.x >= e.x) ? 1 : -1;
-    const isFloat = e.type==='bats' || e.type==='revenant' || e.type==='weaver' || e.isBoss;
-    const bob = isFloat ? Math.sin(t*5.5 + Number(e.id || 0))*3.5 : Math.sin(t*8 + Number(e.id || 0))*1.8;
-    const frame = e.type==='bats' ? (Math.floor(t*8 + Number(e.id || 0)) % 2) : 0;
-    const hero = e.rogueExile && SpriteBank.getHero(e.rogueExile.classId);
-    const sprite = hero ? hero.body : e.isLegionHoard ? SpriteBank.getProp('legion_hoard') : (e.isBoss ? SpriteBank.getBoss(e.biomeId || runtime.biome.id) : SpriteBank.getEnemy(e.type, frame));
-    const drawSize = e.deliriumBoss==='kosis'?132:e.isBoss ? 124 : e.isLegionHoard ? 64 : Math.round(e.r * 3.15);
-
+    const look = monsterLook(e);
+    const phase = variation(e.id)%628*.01;
+    const bob = look.floating ? Math.sin(t*5.5+phase)*2-3 : Math.sin(t*4+phase)*.6;
+    const attacking = (e.aiState==='attack' && e.atkCd<.18) || e.aiState==='lunge_dash';
+    const moving = e.aiState==='chase' || e.aiState==='strafe' || look.floating;
+    const frame = e.inStasis ? 0 : attacking ? 3 : moving ? 1+(Math.floor(t*7+phase)%2) : 0;
+    const sprite = e.isLegionHoard ? SpriteBank.getProp('legion_hoard') : SpriteBank.enemySprite(look,frame);
+    const drawSize = e.isLegionHoard ? 64 : 76 * monsterScale(e) * (1 + .3*(e.rogueExile?.giantStage || 0));
     const shrineScaleMob = e.shrineBuffId === 'shrine_massive' ? 1.2 : 1.0;
+    const barY = e.y - drawSize*shrineScaleMob*.64;
 
     ctx.save();
-    ctx.translate(e.x, e.y - (e.isBoss ? 12 : 4) + (e.inStasis ? 0 : bob));
+    ctx.translate(e.x, e.y - (e.isLegionHoard ? 4 : drawSize*.2*shrineScaleMob) + (e.inStasis ? 0 : bob));
     ctx.scale(facing * shrineScaleMob, shrineScaleMob);
     if (e.inStasis && !e.brokenOut) ctx.globalAlpha = 0.72;
     if (e.isDelirium) {
@@ -1240,12 +1245,10 @@ export function render() {
       ctx.shadowColor=e.deliriumBoss?'#c084fc':'#e2e8f0';
       ctx.shadowBlur=14;
     }
-    if (hero) ctx.drawImage(hero.cape,-drawSize/2,-drawSize/2,drawSize,drawSize);
     ctx.drawImage(sprite, -drawSize/2, -drawSize/2, drawSize, drawSize);
-    if (hero) ctx.drawImage(hero.weapon,-drawSize/6,-drawSize/2,drawSize,drawSize);
     ctx.globalAlpha = 1;
     if (e.hitFlash > 0) {
-      const flashSp = hero ? hero.body : e.isBoss ? SpriteBank.getBossFlash(e.biomeId || runtime.biome.id) : SpriteBank.getEnemyFlash(e.type, frame);
+      const flashSp = e.isLegionHoard ? sprite : SpriteBank.enemySprite(look,frame,true);
       ctx.globalAlpha = Math.min(0.85, e.hitFlash * 8);
       ctx.drawImage(flashSp, -drawSize/2, -drawSize/2, drawSize, drawSize);
       ctx.globalAlpha = 1;
@@ -1288,17 +1291,17 @@ export function render() {
     if ((e.prideTime || 0) > 0) {
       ctx.font = 'bold 11px Inter'; ctx.textAlign = 'center';
       ctx.fillStyle = '#dc2626';
-      ctx.fillText(e.prideTime >= 3.8 ? '👑▾' : '▾', e.x, e.y - e.r - (e.isBoss ? 34 : 24));
+      ctx.fillText(e.prideTime >= 3.8 ? '👑▾' : '▾', e.x, barY - 10);
     }
 
     // HP/ES Mini-bar + Compact Rare Mod Indicator
     if (e.overrealmRole === 'hunter' || e.overrealmRole === 'keeper') {
-      drawWorldLabel(e.x, e.y - e.r - 43, `◆ ${e.name}`, '#f472b6');
+      drawWorldLabel(e.x, barY - 19, `◆ ${e.name}`, '#f472b6');
     }
-    if (e.rogueExile) exileLabel(e,e.x,e.y-e.r*1.6-15);
+    if (e.rogueExile) exileLabel(e,e.x,barY-5);
     if (e.rogueExile || e.hp < e.maxHp || e.rarity === 'rare' || e.isBoss) {
       const bw = e.isBoss ? 78 : e.rarity==='rare' ? 48 : 30;
-      const by = e.y - e.r - (e.isBoss ? 26 : 16);
+      const by = barY;
       ctx.fillStyle = 'rgba(0,0,0,0.88)'; ctx.fillRect(e.x-bw/2-1, by-1, bw+2, 6);
       ctx.fillStyle = e.rarity==='rare' ? '#facc15' : e.isBoss ? '#f97316' : '#ef4444';
       ctx.fillRect(e.x-bw/2, by, bw*Math.max(0, e.hp/e.maxHp), 4);
@@ -1308,8 +1311,8 @@ export function render() {
     }
     if (e.rarity === 'rare' && e.mods && e.mods.length) {
       ctx.font = 'bold 9.5px Inter'; ctx.textAlign = 'center';
-      ctx.fillStyle = '#000'; ctx.fillText(e.mods.map(m=>m.name).slice(0,2).join(' • '), e.x+1, e.y - e.r - 22);
-      ctx.fillStyle = '#facc15'; ctx.fillText(e.mods.map(m=>m.name).slice(0,2).join(' • '), e.x, e.y - e.r - 23);
+      ctx.fillStyle = '#000'; ctx.fillText(e.mods.map(m=>m.name).slice(0,2).join(' • '), e.x+1, barY - 6);
+      ctx.fillStyle = '#facc15'; ctx.fillText(e.mods.map(m=>m.name).slice(0,2).join(' • '), e.x, barY - 7);
     }
   }
 

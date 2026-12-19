@@ -1,4 +1,6 @@
-import { BIOMES, biomeTheme } from '../data/biomes';
+import { bakeMonster } from './monsterSprite';
+import type { MonsterLook } from '../data/monsterLooks';
+import { BIOMES } from '../data/biomes';
 import { TILE_SIZE } from '../data/constants';
 
 import { PACTSPIRITS } from '../data/pactspirits';
@@ -9,8 +11,6 @@ export const SpriteBank = (() => {
   const heroes = new Map();
   const enemies = new Map();
   const enemyFlashes = new Map();
-  const bosses = new Map();
-  const bossFlashes = new Map();
   const props = new Map();
   const biomeTiles = new Map();
   const glows = new Map();
@@ -350,261 +350,16 @@ export const SpriteBank = (() => {
     return res;
   }
 
-  function paintEnemy(type, frame = 0) {
-    const S = 128;
-    const { canvas: c, ctx: g } = makeOffscreen(S, S);
-    g.translate(64, 68);
-
-    if (type === 'vanguard') {
-      // Armored skeletal/iron knight with battered kite shield & notched broadsword
-      const armorG = g.createLinearGradient(-16, -20, 16, 28);
-      armorG.addColorStop(0, '#64748b'); armorG.addColorStop(0.55, '#334155'); armorG.addColorStop(1, '#0f172a');
-      paintShadedPoly(g, [[-15,-16],[15,-16],[13,20],[-13,20]], armorG, '#07090f', 1.7);
-      // Pauldrons
-      [-1,1].forEach(d => paintShadedPoly(g, [[d*9,-18],[d*23,-14],[d*21,-3],[d*11,-4]], '#475569', '#07090f', 1.5));
-      // Greathelm
-      paintShadedPoly(g, [[-10,-36],[0,-41],[10,-36],[11,-19],[-11,-19]], '#475569', '#07090f', 1.6);
-      g.fillStyle = '#38bdf8'; g.fillRect(-6, -28, 4, 2.5); g.fillRect(2, -28, 4, 2.5);
-      // Kite shield (left)
-      const shG = g.createLinearGradient(-28, -10, -8, 22);
-      shG.addColorStop(0, '#475569'); shG.addColorStop(1, '#1e293b');
-      paintShadedPoly(g, [[-28,-10],[-10,-12],[-10,12],[-19,24],[-28,12]], shG, '#94a3b8', 1.6);
-      // Broadsword (right)
-      paintShadedPoly(g, [[18,-2],[24,-2],[26,-36],[21,-42],[16,-36]], '#cbd5e1', '#07090f', 1.4);
-      paintShadedPoly(g, [[13,-4],[29,-4],[29,0],[13,0]], '#92400e', '#07090f', 1.2);
-    } else if (type === 'archer') {
-      // Hooded shadow marksman with drawn longbow
-      paintShadedPoly(g, [[-14,-16],[14,-16],[18,28],[0,32],[-18,28]], '#1e293b', '#07090f', 1.6);
-      paintShadedPoly(g, [[-12,-22],[-9,-37],[0,-42],[9,-37],[12,-22],[7,-16],[-7,-16]], '#334155', '#07090f', 1.5);
-      g.fillStyle = '#07090f'; g.fillRect(-7, -28, 14, 8);
-      g.fillStyle = '#fb7185'; g.fillRect(-5, -26, 3, 2.5); g.fillRect(2, -26, 3, 2.5);
-      // Longbow on right
-      g.strokeStyle = '#92400e'; g.lineWidth = 3.5;
-      g.beginPath(); g.moveTo(14, -30); g.quadraticCurveTo(34, 0, 14, 30); g.stroke();
-      g.strokeStyle = '#cbd5e1'; g.lineWidth = 1.1;
-      g.beginPath(); g.moveTo(14, -29); g.lineTo(6, 0); g.lineTo(14, 29); g.stroke();
-      g.strokeStyle = '#fb7185'; g.lineWidth = 2;
-      g.beginPath(); g.moveTo(6, 0); g.lineTo(36, 0); g.stroke();
-    } else if (type === 'cultist') {
-      // Tall pointed crimson-violet cowl, occult robes & glowing staff
-      const robeG = g.createLinearGradient(0, -18, 0, 34);
-      robeG.addColorStop(0, '#6b21a8'); robeG.addColorStop(0.5, '#3b0764'); robeG.addColorStop(1, '#1e0533');
-      paintShadedPoly(g, [[-16,-14],[16,-14],[22,32],[0,36],[-22,32]], robeG, '#07090f', 1.6);
-      paintShadedPoly(g, [[-12,-18],[-7,-46],[0,-52],[7,-46],[12,-18]], '#581c87', '#07090f', 1.6);
-      g.fillStyle = '#07090f'; g.fillRect(-6, -28, 12, 8);
-      g.fillStyle = '#f43f5e'; g.fillRect(-4, -25, 2.8, 2.5); g.fillRect(1.5, -25, 2.8, 2.5);
-      // Occult staff + floating censer orb
-      paintShadedPoly(g, [[20,-34],[24,-34],[24,32],[20,32]], '#451a03', '#07090f', 1.2);
-      const orbG = g.createRadialGradient(22, -40, 1, 22, -40, 9);
-      orbG.addColorStop(0, '#fff'); orbG.addColorStop(0.5, '#f43f5e'); orbG.addColorStop(1, 'rgba(244,63,94,0)');
-      g.fillStyle = orbG; g.beginPath(); g.arc(22, -40, 9, 0, Math.PI*2); g.fill();
-    } else if (type === 'bats') {
-      // Scalloped demonic wings (2 frames)
-      const wingLift = frame === 0 ? -18 : 10;
-      const wingDrop = frame === 0 ? 8 : 22;
-      const wG = g.createLinearGradient(-44, -20, 44, 20);
-      wG.addColorStop(0, '#450a0a'); wG.addColorStop(0.5, '#7f1d1d'); wG.addColorStop(1, '#450a0a');
-      [-1, 1].forEach(d => {
-        paintShadedPoly(g, [
-          [d*6,-6],[d*24,wingLift-12],[d*44,wingLift],[d*36,wingDrop],[d*24,wingDrop-6],[d*14,wingDrop+2],[d*6,8]
-        ], wG, '#090508', 1.6);
-      });
-      // Fanged horned body
-      paintShadedPoly(g, [[-9,-14],[0,-19],[9,-14],[10,8],[0,14],[-10,8]], '#27272a', '#07090f', 1.5);
-      paintShadedPoly(g, [[-9,-14],[-14,-28],[-4,-18]], '#52525b', '#07090f', 1.2);
-      paintShadedPoly(g, [[9,-14],[14,-28],[4,-18]], '#52525b', '#07090f', 1.2);
-      g.fillStyle = '#facc15'; g.fillRect(-5, -9, 3, 3); g.fillRect(2, -9, 3, 3);
-    } else if (type === 'golem') {
-      // Craggy basalt boulder construct with glowing magma chest fissure
-      const rockG = g.createLinearGradient(-28, -32, 28, 30);
-      rockG.addColorStop(0, '#57534e'); rockG.addColorStop(0.5, '#292524'); rockG.addColorStop(1, '#1c1917');
-      paintShadedPoly(g, [[-24,-22],[-10,-34],[12,-34],[26,-20],[22,18],[12,30],[-12,30],[-24,16]], rockG, '#090807', 1.8);
-      // Heavy stone fists
-      [-1, 1].forEach(d => paintShadedPoly(g, [[d*22,-8],[d*38,-4],[d*36,18],[d*20,16]], '#44403c', '#090807', 1.6));
-      // Glowing magma fissures
-      drawCracks(g, 0, -4, 18, 4, 412, '#f97316', 2.4);
-      drawCracks(g, 0, -4, 15, 3, 412, '#fef08a', 1.0);
-      g.fillStyle = '#fb923c'; g.fillRect(-7, -23, 4, 3); g.fillRect(3, -23, 4, 3);
-    } else if (type === 'juggernaut') {
-      // Massive spiked iron brute with furnace visor & colossal maul
-      const jugG = g.createLinearGradient(-28, -30, 28, 30);
-      jugG.addColorStop(0, '#52525b'); jugG.addColorStop(0.55, '#27272a'); jugG.addColorStop(1, '#09090b');
-      paintShadedPoly(g, [[-26,-22],[0,-32],[26,-22],[28,16],[14,32],[-14,32],[-28,16]], jugG, '#050507', 1.9);
-      // Spikes
-      [-24, -12, 12, 24].forEach(sx => paintShadedPoly(g, [[sx-4,-22],[sx,-38],[sx+4,-22]], '#94a3b8', '#050507', 1.2));
-      // Furnace grate visor
-      paintShadedPoly(g, [[-11,-24],[11,-24],[9,-13],[-9,-13]], '#18181b', '#050507', 1.4);
-      g.fillStyle = '#ef4444'; g.fillRect(-7, -20, 14, 3.5);
-      // Colossal maul on right
-      paintShadedPoly(g, [[22,-18],[40,-18],[40,2],[22,2]], '#3f3f46', '#050507', 1.6);
-      paintShadedPoly(g, [[29,2],[33,2],[33,34],[29,34]], '#78350f', '#050507', 1.3);
-    } else if (type === 'revenant') {
-      // Levitating ethereal wraith with horned skull mask & ghostly claws
-      const wG = g.createLinearGradient(0, -34, 0, 38);
-      wG.addColorStop(0, '#0e7490'); wG.addColorStop(0.5, '#164e63'); wG.addColorStop(1, 'rgba(8,51,68,0.15)');
-      paintShadedPoly(g, [[-16,-18],[16,-18],[24,26],[12,38],[0,28],[-10,39],[-24,24]], wG, '#22d3ee', 1.4);
-      // Skull mask
-      paintShadedPoly(g, [[-10,-36],[0,-42],[10,-36],[8,-18],[0,-14],[-8,-18]], '#cbd5e1', '#083344', 1.5);
-      paintShadedPoly(g, [[-9,-34],[-18,-46],[-6,-38]], '#94a3b8', '#083344', 1.2);
-      paintShadedPoly(g, [[9,-34],[18,-46],[6,-38]], '#94a3b8', '#083344', 1.2);
-      g.fillStyle = '#22d3ee'; g.fillRect(-6, -29, 4, 3); g.fillRect(2, -29, 4, 3);
-      // Claws
-      [-1,1].forEach(d => {
-        g.strokeStyle = '#67e8f9'; g.lineWidth = 2;
-        for (let k=-1; k<=1; k++) { g.beginPath(); g.moveTo(d*14, -4+k*4); g.lineTo(d*28, 4+k*6); g.stroke(); }
-      });
-    } else if (type === 'stalker') {
-      // Chitinous venomous beast with emerald eyes & scythe limbs
-      const chG = g.createLinearGradient(-24, -20, 24, 24);
-      chG.addColorStop(0, '#166534'); chG.addColorStop(0.55, '#14532d'); chG.addColorStop(1, '#052e16');
-      [-1, 1].forEach(d => {
-        paintShadedPoly(g, [[d*10,-8],[d*34,-20],[d*40,4],[d*26,12],[d*12,2]], '#15803d', '#041e0e', 1.5);
-      });
-      paintShadedPoly(g, [[-18,-18],[0,-28],[18,-18],[15,20],[0,28],[-15,20]], chG, '#041e0e', 1.7);
-      // Mandibles & glowing eyes
-      paintShadedPoly(g, [[-10,-22],[-14,-34],[-4,-26]], '#bef264', '#041e0e', 1.2);
-      paintShadedPoly(g, [[10,-22],[14,-34],[4,-26]], '#bef264', '#041e0e', 1.2);
-      g.fillStyle = '#4ade80';
-      g.beginPath(); g.arc(-6, -16, 3, 0, Math.PI*2); g.arc(6, -16, 3, 0, Math.PI*2); g.fill();
-    } else {
-      // Weaver: Eldritch multi-eyed astral spider-horror with crimson-violet void sigil
-      [-1, 1].forEach(d => {
-        for (let k=0; k<3; k++) {
-          const yOff = -12 + k*12;
-          g.strokeStyle = '#3b0764'; g.lineWidth = 3.5; g.lineCap = 'round';
-          g.beginPath(); g.moveTo(d*10, yOff); g.lineTo(d*28, yOff-12); g.lineTo(d*40, yOff+10); g.stroke();
-          g.strokeStyle = '#c084fc'; g.lineWidth = 1.2; g.stroke();
-        }
-      });
-      const vG = g.createRadialGradient(0, 0, 2, 0, 0, 22);
-      vG.addColorStop(0, '#581c87'); vG.addColorStop(0.65, '#1e1b4b'); vG.addColorStop(1, '#090514');
-      paintShadedPoly(g, [[-16,-18],[0,-26],[16,-18],[18,12],[0,24],[-18,12]], vG, '#a855f7', 1.6);
-      // Void sigil & 4 glowing eyes
-      g.strokeStyle = '#f43f5e'; g.lineWidth = 1.5;
-      g.beginPath(); g.arc(0, 2, 7, 0, Math.PI*2); g.stroke();
-      g.fillStyle = '#fb7185';
-      [[-6,-12],[6,-12],[-3,-16],[3,-16]].forEach(([ex,ey]) => { g.beginPath(); g.arc(ex, ey, 2.2, 0, Math.PI*2); g.fill(); });
+  function enemySprite(look:MonsterLook, frame:number, flash=false) {
+    const key = look.key + '/' + frame;
+    if (!enemies.has(key)) {
+      const { canvas, ctx } = makeOffscreen(160,160);
+      bakeMonster(ctx,look,frame);
+      enemies.set(key,canvas);
     }
-
-    const key = `${type}_${frame}`;
-    enemies.set(key, c);
-    enemyFlashes.set(key, bakeWhiteMask(c));
-    return c;
-  }
-
-  function paintBoss(biomeId) {
-    const theme = biomeTheme(biomeId);
-    const S = 256;
-    const { canvas: c, ctx: g } = makeOffscreen(S, S);
-    g.translate(128, 134);
-
-    if (theme === 'runes') {
-      // Malakor, Bone Sovereign — Crowned Lich-King with ossuary cloak, cyan phylactery & soul-scythe
-      const cloakG = g.createLinearGradient(0, -60, 0, 95);
-      cloakG.addColorStop(0, '#1e293b'); cloakG.addColorStop(0.5, '#0f172a'); cloakG.addColorStop(1, '#020617');
-      paintShadedPoly(g, [[-44,-40],[44,-40],[62,72],[30,94],[0,78],[-30,94],[-62,72]], cloakG, '#38bdf8', 2);
-      // Bone-rib armor
-      paintShadedPoly(g, [[-34,-34],[34,-34],[28,44],[-28,44]], '#334155', '#090b10', 2.4);
-      for (let r = -20; r <= 24; r += 14) {
-        paintShadedPoly(g, [[-28,r],[-8,r+4],[-10,r+11],[-30,r+7]], '#e2e8f0', '#090b10', 1.4);
-        paintShadedPoly(g, [[28,r],[8,r+4],[10,r+11],[30,r+7]], '#e2e8f0', '#090b10', 1.4);
-      }
-      // Cyan phylactery core
-      const phG = g.createRadialGradient(0, -2, 2, 0, -2, 18);
-      phG.addColorStop(0, '#ffffff'); phG.addColorStop(0.4, '#38bdf8'); phG.addColorStop(1, 'rgba(56,189,248,0)');
-      g.fillStyle = phG; g.beginPath(); g.arc(0, -2, 18, 0, Math.PI*2); g.fill();
-      // Skull & Sovereign Crown
-      paintShadedPoly(g, [[-20,-74],[0,-84],[20,-74],[16,-40],[0,-32],[-16,-40]], '#cbd5e1', '#090b10', 2);
-      paintShadedPoly(g, [[-24,-74],[-28,-98],[-12,-84],[0,-104],[12,-84],[28,-98],[24,-74]], '#f59e0b', '#78350f', 1.8);
-      g.fillStyle = '#38bdf8'; g.fillRect(-12, -62, 8, 5); g.fillRect(4, -62, 8, 5);
-      // Towering Soul-Scythe (right)
-      paintShadedPoly(g, [[50,-92],[57,-92],[57,88],[50,88]], '#475569', '#090b10', 1.8);
-      const scG = g.createLinearGradient(54, -92, -16, -64);
-      scG.addColorStop(0, '#38bdf8'); scG.addColorStop(0.6, '#e2e8f0'); scG.addColorStop(1, '#0284c7');
-      paintShadedPoly(g, [[54,-92],[8,-102],[-24,-78],[14,-74],[52,-76]], scG, '#090b10', 2);
-    } else if (theme === 'magma') {
-      // Ignis, Molten Colossus — Obsidian titan split by lava fissures + giant forge-hammer
-      const bodyG = g.createLinearGradient(-56, -60, 56, 70);
-      bodyG.addColorStop(0, '#44403c'); bodyG.addColorStop(0.5, '#1c1917'); bodyG.addColorStop(1, '#0c0a09');
-      paintShadedPoly(g, [[-52,-46],[-24,-68],[24,-68],[52,-46],[46,56],[20,82],[-20,82],[-46,56]], bodyG, '#090807', 2.5);
-      // Massive furnace pauldrons
-      [-1,1].forEach(d => paintShadedPoly(g, [[d*30,-56],[d*72,-44],[d*66,-6],[d*34,-8]], '#292524', '#f97316', 2));
-      // Incandescent lava fissures & furnace chest grate
-      drawCracks(g, 0, 0, 44, 6, 701, '#ea580c', 4.2);
-      drawCracks(g, 0, 0, 38, 5, 701, '#fef08a', 1.6);
-      paintShadedPoly(g, [[-22,-18],[22,-18],[18,18],[-18,18]], '#f97316', '#1c1917', 2.5);
-      [-12,-4,4,12].forEach(bx => { g.fillStyle = '#1c1917'; g.fillRect(bx-1.5, -18, 3, 36); });
-      // Horned volcanic crown
-      paintShadedPoly(g, [[-18,-76],[0,-88],[18,-76],[16,-50],[-16,-50]], '#292524', '#090807', 2);
-      [-1,1].forEach(d => paintShadedPoly(g, [[d*14,-74],[d*38,-104],[d*28,-68]], '#f97316', '#090807', 1.6));
-      g.fillStyle = '#fde047'; g.fillRect(-10, -68, 20, 5);
-      // Giant forge hammer
-      paintShadedPoly(g, [[56,-56],[94,-56],[94,-16],[56,-16]], '#57534e', '#f97316', 2);
-      paintShadedPoly(g, [[72,-16],[78,-16],[78,84],[72,84]], '#451a03', '#090807', 1.8);
-    } else if (theme === 'frost') {
-      // Voryn, Frost Matriarch — Regal frost-queen wraith with glacier crown & ice-shard wings
-      [-1, 1].forEach(d => {
-        const iceG = g.createLinearGradient(0, -60, d*88, 20);
-        iceG.addColorStop(0, 'rgba(186,230,253,0.85)'); iceG.addColorStop(1, 'rgba(14,116,144,0.65)');
-        paintShadedPoly(g, [[d*18,-28],[d*78,-78],[d*54,-28],[d*92,-22],[d*52,8],[d*76,34],[d*22,22]], iceG, '#e0f2fe', 1.8);
-      });
-      const robeG = g.createLinearGradient(0, -40, 0, 90);
-      robeG.addColorStop(0, '#0284c7'); robeG.addColorStop(0.55, '#1e3a8a'); robeG.addColorStop(1, 'rgba(12,74,110,0.2)');
-      paintShadedPoly(g, [[-28,-38],[28,-38],[42,76],[16,92],[0,76],[-16,92],[-42,76]], robeG, '#7dd3fc', 2);
-      // Glacier crown & regal mask
-      paintShadedPoly(g, [[-16,-68],[0,-78],[16,-68],[13,-40],[0,-34],[-13,-40]], '#e0f2fe', '#0c4a6e', 1.8);
-      paintShadedPoly(g, [[-20,-68],[-24,-96],[-8,-78],[0,-108],[8,-78],[24,-96],[20,-68]], '#7dd3fc', '#e0f2fe', 1.6);
-      g.fillStyle = '#38bdf8'; g.fillRect(-9, -58, 6, 3.5); g.fillRect(3, -58, 6, 3.5);
-      // Frozen Rune-Spear
-      paintShadedPoly(g, [[46,-88],[52,-88],[52,82],[46,82]], '#bae6fd', '#0369a1', 1.5);
-      paintShadedPoly(g, [[40,-84],[49,-114],[58,-84],[49,-74]], '#ffffff', '#38bdf8', 1.8);
-    } else if (theme === 'moss') {
-      // Xylar, Plague Weaver — Colossal arachnid abomination with toxic venom sacs & 6 armored legs
-      [-1, 1].forEach(d => {
-        for (let k=0; k<3; k++) {
-          const y0 = -24 + k*24;
-          paintShadedPoly(g, [[d*20,y0],[d*62,y0-32],[d*92,y0+18],[d*82,y0+24],[d*58,y0-18],[d*20,y0+10]], '#14532d', '#4ade80', 1.8);
-        }
-      });
-      // Glowing toxic abdomen & bone-crested carapace
-      const abdG = g.createRadialGradient(0, 26, 4, 0, 28, 46);
-      abdG.addColorStop(0, '#a3e635'); abdG.addColorStop(0.55, '#15803d'); abdG.addColorStop(1, '#052e16');
-      paintShadedPoly(g, [[-38,6],[0,-14],[38,6],[44,52],[0,78],[-44,52]], abdG, '#052e16', 2.2);
-      paintShadedPoly(g, [[-28,-48],[0,-66],[28,-48],[30,4],[0,18],[-30,4]], '#1e293b', '#86efac', 2);
-      // Venom fangs & 6 glowing eyes
-      [-1,1].forEach(d => paintShadedPoly(g, [[d*12,-54],[d*24,-78],[d*6,-60]], '#bef264', '#052e16', 1.6));
-      g.fillStyle = '#a3e635';
-      [[-10,-46],[10,-46],[-16,-38],[16,-38],[-5,-36],[5,-36]].forEach(([ex,ey]) => { g.beginPath(); g.arc(ex, ey, 3.8, 0, Math.PI*2); g.fill(); });
-    } else {
-      // Citadel: Aurelion, Void Architect — Cosmic armored seraph-construct with halo & 4 levitating blades
-      // Golden/crimson halo rings
-      g.strokeStyle = '#fb7185'; g.lineWidth = 3.5;
-      g.beginPath(); g.arc(0, -48, 44, Math.PI*0.85, Math.PI*2.15); g.stroke();
-      g.strokeStyle = '#facc15'; g.lineWidth = 2;
-      g.beginPath(); g.arc(0, -48, 34, Math.PI*0.75, Math.PI*2.25); g.stroke();
-      // Cosmic armored robes
-      const arG = g.createLinearGradient(-44, -40, 44, 82);
-      arG.addColorStop(0, '#881337'); arG.addColorStop(0.5, '#3b0764'); arG.addColorStop(1, '#090514');
-      paintShadedPoly(g, [[-36,-44],[36,-44],[52,66],[0,92],[-52,66]], arG, '#fbbf24', 2);
-      // Fractured crimson void core
-      const vcG = g.createRadialGradient(0, 0, 2, 0, 0, 22);
-      vcG.addColorStop(0, '#ffffff'); vcG.addColorStop(0.4, '#f43f5e'); vcG.addColorStop(1, 'rgba(244,63,94,0)');
-      g.fillStyle = vcG; g.beginPath(); g.arc(0, 0, 22, 0, Math.PI*2); g.fill();
-      // Seraph helm
-      paintShadedPoly(g, [[-18,-68],[0,-84],[18,-68],[14,-38],[0,-30],[-14,-38]], '#f59e0b', '#090514', 1.8);
-      paintShadedPoly(g, [[-10,-58],[10,-58],[8,-46],[-8,-46]], '#090514', null, 0);
-      g.fillStyle = '#fb7185'; g.fillRect(-6, -54, 12, 3.5);
-      // 4 Levitating rune-blades
-      [[-66,-36,-0.25],[66,-36,0.25],[-76,18,-0.5],[76,18,0.5]].forEach(([bx,by,ang]) => {
-        g.save(); g.translate(bx, by); g.rotate(ang);
-        paintShadedPoly(g, [[0,-26],[7,-6],[3,22],[-3,22],[-7,-6]], '#fda4af', '#881337', 1.6);
-        g.restore();
-      });
-    }
-
-    bosses.set(biomeId, c);
-    bossFlashes.set(biomeId, bakeWhiteMask(c));
-    return c;
+    if (!flash) return enemies.get(key);
+    if (!enemyFlashes.has(key)) enemyFlashes.set(key,bakeWhiteMask(enemies.get(key)));
+    return enemyFlashes.get(key);
   }
 
   function paintProp(type, variant = 'default') {
@@ -987,10 +742,7 @@ export const SpriteBank = (() => {
 
   return {
     getHero(classId) { return heroes.get(classId) || paintHero(classId); },
-    getEnemy(type, frame = 0) { const k = `${type}_${frame}`; return enemies.get(k) || paintEnemy(type, frame); },
-    getEnemyFlash(type, frame = 0) { const k = `${type}_${frame}`; if (!enemyFlashes.has(k)) paintEnemy(type, frame); return enemyFlashes.get(k); },
-    getBoss(biomeId) { return bosses.get(biomeId) || paintBoss(biomeId); },
-    getBossFlash(biomeId) { if (!bossFlashes.has(biomeId)) paintBoss(biomeId); return bossFlashes.get(biomeId); },
+    enemySprite,
     getProp(type, variant = 'default') { return paintProp(type, variant); },
     getBiomeTiles(biomeKey) { return bakeBiomeTiles(biomeKey); },
     getGlow(color, alpha = 0.5, size = 128) { return bakeRadialGlow(color, alpha, size); },

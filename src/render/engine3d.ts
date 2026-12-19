@@ -9,7 +9,8 @@ import { animateClock } from './leagueRelics';
 import { poseTruck } from './leagueConvoy';
 import { buildFissure, updateFissure } from './abyssFissure';
 import { sanctuaryFloor, buildStation } from './sanctuary';
-import { BIOMES, biomeTheme } from '../data/biomes';
+import { buildMonster } from './monsterRig';
+import { BIOMES } from '../data/biomes';
 import { CLASSES } from '../data/classes';
 
 import { TILE_SIZE } from '../data/constants';
@@ -677,7 +678,7 @@ export const Engine3D = {
     });
   },
 
-  _createEnemyRig(e) {
+  _createEnemyRig(e, fine = !!(e.isBoss || e.isLeagueBoss)) {
     const grp = new THREE.Group();
     const model = new THREE.Group();
     grp.add(model);
@@ -695,145 +696,18 @@ export const Engine3D = {
       this.dynGroup.add(grp);
       return { grp, model, mat: shell.material };
     }
-    const col = e.isDelirium ? (e.deliriumBoss==='kosis'?'#6b21a8':'#cbd5e1') : e.rogueExile ? e.rogueExile.color : e.isGoldenWraith ? '#fde047' : e.isBoss ? '#f97316' : e.isAfterlight ? (e.isAfterlightBoss ? '#f472b6' : '#2dd4bf') : e.isExpedition ? (e.isRunic ? '#38bdf8' : '#7dd3fc') : e.isLegion ? (e.legionFaction === 'karui' ? '#ef4444' : '#38bdf8') : e.isBreach ? '#c084fc' : e.isAbyss ? '#4ade80' : e.rarity === 'rare' ? '#facc15' : e.rarity === 'magic' ? '#60a5fa' : '#94a3b8';
-    const sc = (e.deliriumBoss==='kosis'?2.15:e.isBoss ? 2.15 : e.isLeagueBoss ? 1.55 : e.rarity === 'rare' ? 1.28 : 1.0) * (e.mods?.some(m=>m.id==='gargantuan') ? 1.28 : 1.0);
-    const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.42, metalness: 0.35, emissive: e.isGoldenWraith ? '#ca8a04' : '#000000', emissiveIntensity: e.isGoldenWraith ? 0.45 : 0 });
-    if (e.isDelirium) { mat.transparent=true; mat.opacity=e.deliriumBoss?0.92:0.68; }
-    const boneMat = this._mat('mob_bone', () => new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.5 }));
-    const darkMat = this._mat('mob_dark', () => new THREE.MeshStandardMaterial({ color: '#1e1b2e', roughness: 0.5, metalness: 0.5 }));
-    const eyeCol = e.isDelirium?'#c084fc':e.isBoss ? '#fde047' : e.isGoldenWraith ? '#fef08a' : e.isAfterlight ? '#5eead4' : e.isExpedition ? '#67e8f9' : e.isLegion ? '#fbbf24' : e.isBreach ? '#f0abfc' : e.isAbyss ? '#86efac' : '#f43f5e';
-    const eyeMat = this._mat(`mob_eye_${eyeCol}`, () => new THREE.MeshBasicMaterial({ color: eyeCol }));
-
-    const legs = [], wings = [];
-    let floater = null;
-
-    if (e.deliriumBoss) {
-      const halo=new THREE.Mesh(this._geo('nightmare_halo',()=>new THREE.TorusGeometry(24,1.3,6,36)),eyeMat);
-      halo.position.set(0,51,-13);
-      halo.rotation.x=e.deliriumBoss==='kosis'?0:1.1;
-      model.add(halo);
-    }
-    if (e.isBoss || e.deliriumBoss) {
-      const bId = biomeTheme(e.biomeId || runtime.biome?.id);
-      const torso = new THREE.Mesh(this._lathe('boss_torso', [[9,0],[13,6],[10,16],[15,28],[10,36]], 12, 13, 10, 36), mat);
-      torso.position.y = 22; torso.scale.set(1.2, 1.2, 1.2); torso.castShadow = true; model.add(torso);
-      [-1, 1].forEach(d => {
-        const leg = new THREE.Mesh(this._geo('boss_leg', () => new THREE.CylinderGeometry(5, 6, 22, 8)), darkMat);
-        leg.position.set(d * 8, 11, 0); leg.castShadow = true; model.add(leg); legs.push(leg);
-        const paul = new THREE.Mesh(this._lathe('boss_paul', [[1,0],[9,4],[7,12]], 8, 8, 3, 12), darkMat);
-        paul.position.set(d * 18, 52, 0); paul.rotation.z = -d * 0.55; model.add(paul);
-      });
-      const head = new THREE.Mesh(this._geo('boss_head', () => new THREE.DodecahedronGeometry(10, 0)), boneMat);
-      head.position.y = 66; model.add(head);
-      [-1, 1].forEach(d => {
-        const eye = new THREE.Mesh(this._geo('eye_dot', () => new THREE.SphereGeometry(1.8, 6, 6)), eyeMat);
-        eye.position.set(d * 3.8, 66, 8.5); model.add(eye);
-      });
-      if (bId === 'frost' || bId === 'void') {
-        [-1, 1].forEach(d => {
-          const w = new THREE.Mesh(this._geo('boss_wing', () => new THREE.ConeGeometry(12, 34, 4)), mat);
-          w.position.set(d * 20, 48, -10); w.rotation.z = -d * 0.8; model.add(w); wings.push(w);
-        });
-      }
-      if (bId === 'magma' || bId === 'runes') {
-        [-1, 1].forEach(d => {
-          const h = new THREE.Mesh(this._lathe('boss_horn', [[3,0],[2,8],[0.4,18]], 6, 3, 0.5, 18), eyeMat);
-          h.position.set(d * 7, 73, 0); h.rotation.z = -d * 0.6; model.add(h);
-        });
-      }
-      floater = new THREE.Mesh(this._geo('boss_halo', () => new THREE.TorusGeometry(22, 2.0, 8, 24)), eyeMat);
-      floater.position.set(0, 56, -8); model.add(floater);
-    } else if (e.type === 'bats') {
-      const torso = new THREE.Mesh(this._geo('bat_body', () => new THREE.SphereGeometry(7 * sc, 10, 8)), mat);
-      torso.position.y = 28 * sc; torso.scale.set(0.85, 1.15, 1.3); torso.castShadow = true; model.add(torso);
-      const earGeo = this._geo('bat_ear', () => new THREE.ConeGeometry(2 * sc, 6 * sc, 5));
-      [-1, 1].forEach(d => {
-        const ear = new THREE.Mesh(earGeo, darkMat); ear.position.set(d * 3.5 * sc, 35 * sc, 2 * sc); model.add(ear);
-        const eye = new THREE.Mesh(this._geo('eye_sm', () => new THREE.SphereGeometry(1.1, 6, 6)), eyeMat);
-        eye.position.set(d * 2.5 * sc, 29 * sc, 7 * sc); model.add(eye);
-        const wPivot = new THREE.Group();
-        wPivot.position.set(d * 4 * sc, 30 * sc, 0);
-        const wing = new THREE.Mesh(this._geo('bat_wing', () => new THREE.BoxGeometry(16 * sc, 1.4, 9 * sc)), darkMat);
-        wing.position.set(d * 8 * sc, 0, -2); wing.castShadow = true; wPivot.add(wing);
-        model.add(wPivot); wings.push(wPivot);
-      });
-    } else if (e.type === 'stalker' || e.type === 'weaver') {
-      const abd = new THREE.Mesh(this._geo('sp_abd', () => new THREE.SphereGeometry(8.5 * sc, 10, 8)), mat);
-      abd.position.set(0, 14 * sc, -8 * sc); abd.scale.set(1, 0.85, 1.35); abd.castShadow = true; model.add(abd);
-      const ceph = new THREE.Mesh(this._geo('sp_ceph', () => new THREE.DodecahedronGeometry(6.5 * sc, 0)), darkMat);
-      ceph.position.set(0, 14 * sc, 5 * sc); model.add(ceph);
-      const legGeo = this._geo('sp_leg', () => new THREE.CylinderGeometry(1.1 * sc, 0.8 * sc, 15 * sc, 6));
-      for (let k = 0; k < 3; k++) {
-        [-1, 1].forEach(d => {
-          const lp = new THREE.Group();
-          lp.position.set(d * 6 * sc, 13 * sc, (k - 1) * 6 * sc);
-          const l = new THREE.Mesh(legGeo, darkMat);
-          l.position.set(d * 5.5 * sc, -5 * sc, 0); l.rotation.z = d * 0.55; lp.add(l);
-          model.add(lp); legs.push(lp);
-        });
-      }
-      if (e.type === 'weaver') {
-        floater = new THREE.Mesh(this._geo('wv_orb', () => new THREE.OctahedronGeometry(4 * sc, 0)), eyeMat);
-        floater.position.set(0, 26 * sc, 0); model.add(floater);
-      }
-      [-1, 1].forEach(d => {
-        const eye = new THREE.Mesh(this._geo('eye_sm', () => new THREE.SphereGeometry(1.2, 6, 6)), eyeMat);
-        eye.position.set(d * 2.4 * sc, 16 * sc, 10 * sc); model.add(eye);
-      });
-    } else if (e.type === 'cultist' || e.type === 'revenant') {
-      const robe = new THREE.Mesh(this._lathe('cult_robe', [[9*sc,0],[7.5*sc,8*sc],[5*sc,18*sc],[7*sc,25*sc]], 10, 7*sc, 9*sc, 25*sc), mat);
-      robe.position.y = 4 * sc; robe.castShadow = true; model.add(robe);
-      const head = new THREE.Mesh(this._geo('cult_head', () => new THREE.SphereGeometry(5.5 * sc, 8, 8)), boneMat);
-      head.position.y = 33 * sc; model.add(head);
-      const cowl = new THREE.Mesh(this._geo('cult_hood', () => new THREE.ConeGeometry(7.2 * sc, 10 * sc, 8)), darkMat);
-      cowl.position.y = 36 * sc; model.add(cowl);
-      floater = new THREE.Mesh(this._geo('cult_sigil', () => new THREE.TorusGeometry(9 * sc, 1.0, 6, 16)), eyeMat);
-      floater.rotation.x = Math.PI / 2; floater.position.y = 26 * sc; model.add(floater);
-      [-1, 1].forEach(d => {
-        const eye = new THREE.Mesh(this._geo('eye_sm', () => new THREE.SphereGeometry(1.1, 6, 6)), eyeMat);
-        eye.position.set(d * 2 * sc, 33 * sc, 5 * sc); model.add(eye);
-      });
-    } else {
-      // Humanoid warriors (vanguard, archer, golem, juggernaut) with articulated legs, sculpted chest, skull/helm & weapon!
-      const isHeavy = e.type === 'golem' || e.type === 'juggernaut';
-      const legGeo = this._geo('mob_leg', () => new THREE.CylinderGeometry(2.6 * sc, 2.2 * sc, 12 * sc, 7));
-      [-1, 1].forEach(d => {
-        const lp = new THREE.Group(); lp.position.set(d * 4.5 * sc, 12 * sc, 0);
-        const l = new THREE.Mesh(legGeo, darkMat); l.position.y = -6 * sc; lp.add(l);
-        model.add(lp); legs.push(lp);
-      });
-      const chest = new THREE.Mesh(
-        this._lathe('mob_chest', [[5.2*sc,0],[6.8*sc,6*sc],[8.5*sc,13*sc],[6.0*sc,16*sc]], 9, 7.5*sc, 5.5*sc, 16*sc),
-        mat
-      );
-      chest.position.y = 12 * sc; chest.scale.set(isHeavy ? 1.28 : 1.0, 1.0, isHeavy ? 1.18 : 0.9);
-      chest.castShadow = true; model.add(chest);
-      const head = new THREE.Mesh(this._geo('mob_head', () => new THREE.DodecahedronGeometry(5.8 * sc, 0)), isHeavy ? mat : boneMat);
-      head.position.y = 32 * sc; model.add(head);
-      [-1, 1].forEach(d => {
-        const eye = new THREE.Mesh(this._geo('eye_sm', () => new THREE.SphereGeometry(1.1, 6, 6)), eyeMat);
-        eye.position.set(d * 2.2 * sc, 32.5 * sc, 4.8 * sc); model.add(eye);
-        if (isHeavy) {
-          const sh = new THREE.Mesh(this._geo('mob_paul', () => new THREE.SphereGeometry(5.5 * sc, 8, 6)), darkMat);
-          sh.position.set(d * 10 * sc, 26 * sc, 0); model.add(sh);
-        }
-      });
-      if (e.type === 'archer') {
-        const bow = new THREE.Mesh(this._geo('mob_bow', () => new THREE.TorusGeometry(9 * sc, 1.2, 6, 14, Math.PI)), darkMat);
-        bow.position.set(8 * sc, 22 * sc, 6 * sc); bow.rotation.z = -Math.PI / 2; model.add(bow);
-      } else {
-        const wpn = new THREE.Mesh(this._geo('mob_wpn', () => new THREE.BoxGeometry(2.4 * sc, 18 * sc, 3.2 * sc)), darkMat);
-        wpn.position.set(9.5 * sc, 20 * sc, 7 * sc); wpn.rotation.x = 0.75; model.add(wpn);
-      }
-      if (e.type === 'vanguard') {
-        const shd = new THREE.Mesh(this._geo('mob_shd', () => new THREE.BoxGeometry(2, 14 * sc, 10 * sc)), mat);
-        shd.position.set(-9.5 * sc, 20 * sc, 5 * sc); model.add(shd);
-      }
-    }
-
-    if (e.rogueExile || e.isBoss || e.isLeagueBoss || e.rarity === 'rare') {
-      const ringCol = e.rogueExile ? (e.rogueExile.isPossessed ? '#34ff99' : '#ff1744') : e.isBoss ? '#f97316' : '#facc15';
-      const ringGeo = this._geo(`mob_ring_${e.r}`, () => new THREE.RingGeometry(e.r + 3, e.r + 7, 24));
+    const actor = buildMonster(model, e, fine);
+    const shadow = new THREE.Mesh(
+      this._geo('enemy_contact', () => new THREE.CircleGeometry(1, 16)),
+      this._mat('enemy_contact', () => new THREE.MeshBasicMaterial({ color:0x100b1a, transparent:true, opacity:.44, depthWrite:false }))
+    );
+    shadow.rotation.x = -Math.PI/2;
+    shadow.position.y = 1;
+    shadow.scale.setScalar(e.r);
+    grp.add(shadow);
+    if (e.rogueExile || e.isBoss || e.isLeagueBoss || e.rarity === 'rare' || e.rarity === 'magic') {
+      const ringCol = e.rogueExile ? (e.rogueExile.isPossessed ? '#34ff99' : '#ff1744') : e.isBoss ? '#f97316' : e.rarity === 'magic' ? '#3b82f6' : '#facc15';
+      const ringGeo = this._geo(`mob_ring_${e.r}_${ringCol}`, () => new THREE.RingGeometry(e.r + 3, e.r + (e.rarity === 'magic' ? 4.5 : 6), 32));
       const ringMat = this._mat(`mob_ring_mat_${ringCol}`, () => new THREE.MeshBasicMaterial({ color: ringCol, side: THREE.DoubleSide }));
       const ring = new THREE.Mesh(ringGeo, ringMat);
       ring.rotation.x = -Math.PI / 2; ring.position.y = 1.8; grp.add(ring);
@@ -847,7 +721,7 @@ export const Engine3D = {
       }
     }
     this.dynGroup.add(grp);
-    return { grp, model, mat, legs, wings, floater };
+    return { grp, model, ...actor };
   },
 
   _leaguePool(id: LeagueModel) {
@@ -932,25 +806,24 @@ export const Engine3D = {
       if (ex * ex + ey * ey > cullRSq) continue;
       activeIds.add(e.id);
       let rig = this.enemyPool.get(e.id);
-      if (!rig) { rig = this._createEnemyRig(e); this.enemyPool.set(e.id, rig); }
-      rig.grp.visible = true;
-      rig.grp.position.set(e.x, e.inStasis ? 0 : (e.type === 'bats' ? Math.sin(t * 7 + Number(e.id || 0)) * 4 : (e.type==='cultist'||e.type==='revenant') ? Math.sin(t * 4 + Number(e.id || 0)) * 2.5 : 0), e.y);
-      rig.model.rotation.y = e.isLegionHoard ? 0 : Math.atan2(p.x - e.x, p.y - e.y);
-      if (e.aiState === 'lunge_windup') rig.model.scale.set(1.12, 0.82, 1.12);
-      else if (e.shrineBuffId === 'shrine_massive') rig.model.scale.set(1.2, 1.2, 1.2);
-      else rig.model.scale.set(1, 1, 1);
-      if (e.rogueExile) rig.model.scale.multiplyScalar(1 + 0.3*e.rogueExile.giantStage);
-      if (!e.inStasis) {
-        if (rig.legs && rig.legs.length) {
-          const s = Math.sin(t * 9 + Number(e.id || 0)) * 0.45;
-          rig.legs.forEach((lg, li) => { lg.rotation.x = li % 2 === 0 ? s : -s; });
-        }
-        if (rig.wings && rig.wings.length) {
-          const fl = Math.sin(t * 14 + Number(e.id || 0)) * 0.52;
-          rig.wings.forEach((wg, wi) => { wg.rotation.z = wi % 2 === 0 ? fl : -fl; });
-        }
-        if (rig.floater) rig.floater.rotation.z = t * 2.2;
+      const distanceSq = ex*ex + ey*ey;
+      const far = distanceSq > 480*480;
+      // Hysteresis prevents rebuilding the rig every time an enemy takes a step near the boundary.
+      const closeUp = z > (rig?.fine ? 1.18 : 1.25);
+      const detailRange = closeUp || e.rarity === 'rare' || e.rogueExile ? (rig?.fine ? 460 : 420) : 0;
+      const fine = !!(e.isBoss || e.isLeagueBoss || distanceSq < detailRange*detailRange);
+      if (rig && rig.enemy && (rig.enemy !== e || rig.fine !== fine)) {
+        this.dynGroup.remove(rig.grp);
+        rig.mat.dispose();
+        rig = null;
       }
+      if (!rig) { rig = this._createEnemyRig(e, fine); this.enemyPool.set(e.id, rig); }
+      rig.grp.position.set(e.x, 0, e.y);
+      const lunging = e.aiState === 'lunge_windup' || e.aiState === 'lunge_dash';
+      rig.model.rotation.y = e.isLegionHoard ? 0 : Math.atan2((lunging ? e.lungeTargetX : p.x) - e.x, (lunging ? e.lungeTargetY : p.y) - e.y);
+      rig.model.scale.setScalar(e.shrineBuffId === 'shrine_massive' ? 1.2 : 1);
+      if (e.rogueExile) rig.model.scale.multiplyScalar(1 + 0.3*e.rogueExile.giantStage);
+      rig.pose?.(t,far);
       if (e.hitFlash > 0) { rig.mat.emissive.set('#ffffff'); rig.mat.emissiveIntensity = 0.9; }
       else if (e.aiState === 'lunge_windup') { rig.mat.emissive.set('#d97706'); rig.mat.emissiveIntensity = 0.55; }
       else if (e.mods?.some(m=>m.id==='consecrator')) { rig.mat.emissive.set('#fef08a'); rig.mat.emissiveIntensity = 0.35; }
@@ -962,9 +835,23 @@ export const Engine3D = {
       else if (e.ailments?.shockEffect > 0) { rig.mat.emissive.set('#fde047'); rig.mat.emissiveIntensity = 0.55; }
       else if (e.shrineBuffId && SHRINES[e.shrineBuffId]) { rig.mat.emissive.set(SHRINES[e.shrineBuffId].color); rig.mat.emissiveIntensity = 0.42; }
       else { rig.mat.emissiveIntensity = 0; }
+      if (!e.isLegionHoard && !(e.hitFlash > 0)) rig.mat.emissiveIntensity *= .34;
     }
     for (const [id, rig] of this.enemyPool.entries()) {
-      if (!activeIds.has(id)) { this.dynGroup.remove(rig.grp); rig.mat.dispose(); this.enemyPool.delete(id); }
+      if (activeIds.has(id)) continue;
+      if (rig.enemy?.dead) {
+        rig.fellAt ??= t;
+        const fall = (t-rig.fellAt)/.22;
+        if (fall < 1) {
+          rig.model.rotation.x = -fall*1.4;
+          rig.model.scale.y = 1-fall;
+          rig.mat.emissiveIntensity = 0;
+          continue;
+        }
+      }
+      this.dynGroup.remove(rig.grp);
+      rig.mat.dispose();
+      this.enemyPool.delete(id);
     }
 
     // Elemental & stylized 3D Projectiles (oriented along travel direction)

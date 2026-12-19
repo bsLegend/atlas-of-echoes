@@ -1,4 +1,0 @@
-- **Status** Ready for review
-- **Files Touched** src/types.ts, src/data/energy.ts, item generation, loadouts, crafting, loot and saves
-- **Exposed Hooks/Types** Item.energy?: number stores rolled maximum Energy. Absence means zero. GemItem.sockets now applies to equipped skills and auras. SaveState.currencies.energy_core replaces the three orb balances.
-- **Remaining Work** Remove this temporary note at handoff.

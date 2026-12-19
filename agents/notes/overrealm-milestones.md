@@ -1,4 +1,0 @@
-﻿- **Status** Ready for integration
-- **Files Touched** src/types.ts, Overrealm data, combat, loot, HUD and tests
-- **Exposed Hooks/Types** OverrealmRun replaces progress and target with floorKills and earlyFinishKills. shadowKills holds fixed milestone counts. keeperChance is the terminal door percentage. currency, rare, unique, currencyEcho, upgrade, extra and cache store run-only reward percentages. Enemy.overrealmRole drops carrier.
-- **Remaining Work** Merge main and verify tests and build

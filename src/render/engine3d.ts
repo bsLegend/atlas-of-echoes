@@ -320,7 +320,7 @@ export const Engine3D = {
       if (leagues.expeditions?.length) this._leaguePool('expedition');
       if (leagues.outlaws?.length) this._leaguePool('outlaw');
       if (leagues.overrealm?.some(o => o.kind === 'clock')) this._leaguePool('clock');
-      if (leagues.delirium?.mode === 'mirror') this._leaguePool('delirium');
+      if (leagues.delirium?.mode === 'mirror' || leagues.delirium?.mode === 'arena') this._leaguePool('delirium');
       if (leagues.overrealm?.some(o => o.kind !== 'clock')) this._leaguePool('overrealm');
       if (leagues.breaches?.length) this._leaguePool('breach');
       if (leagues.afterlights?.length) this._leaguePool('afterlight');
@@ -398,16 +398,6 @@ export const Engine3D = {
         chest.scale.setScalar(id === 'abyss' ? .48 : .78);
         grp.add(chest);
         this.propObjs.push({ pr, grp, chest, lid: chest.getObjectByName('lid'), glow: chest.children[1] });
-      } else if (pr.type === 'realm_chest') {
-        const box = new THREE.Mesh(
-          new THREE.BoxGeometry(26, 18, 20),
-          new THREE.MeshStandardMaterial({
-            color: '#581c87', emissive: '#a855f7', emissiveIntensity: 0.55,
-            metalness: 0.6, roughness: 0.3
-          })
-        );
-        box.position.y = 9; box.castShadow = true; grp.add(box);
-        this.propObjs.push({ pr, grp, box });
       } else if (pr.type === 'brazier') {
         const bowl = new THREE.Mesh(new THREE.CylinderGeometry(12, 8, 22, 8), new THREE.MeshStandardMaterial({ color: '#27272a', metalness: 0.6 }));
         bowl.position.y = 11; grp.add(bowl);
@@ -610,7 +600,7 @@ export const Engine3D = {
       if (po.spin) po.spin.rotation.y = t * 1.8;
       if (po.spin2) po.spin2.rotation.z = -t * 2.4;
       if (po.model) po.model.update(t,po.pr.used);
-      if (po.box && (po.pr.type === 'chest' || po.pr.type === 'realm_chest')) po.box.scale.y = po.pr.opened ? 0.55 : 1;
+      if (po.box && po.pr.type === 'chest') po.box.scale.y = po.pr.opened ? 0.55 : 1;
       if (po.chest) {
         if (po.lid) po.lid.rotation.x = po.pr.opened ? -1.32 : 0;
         else po.grp.scale.y = po.pr.opened ? .55 : 1;
@@ -849,6 +839,12 @@ export const Engine3D = {
       return model;
     };
     if (runtime.mode === 'map' && runtime.leagues) {
+      for (const pr of runtime.props) {
+        if (pr.type === 'realm_chest' && pr.realmId === 'breach' && !pr.opened &&
+            Math.hypot(pr.x-p.x, pr.y-p.y) < cullR + 48) {
+          placeProp('breach', pr.x, pr.y, 48);
+        }
+      }
       // BREACH: Closed Hand monoliths + Open purple filled ground zone + interior Clasped Hands
       runtime.leagues.breaches.forEach(br => {
         if (br.state === 'done') return;
@@ -1035,6 +1031,7 @@ export const Engine3D = {
       const mist=runtime.leagues.delirium;
       if (mist && (mist.state==='dormant' || mist.mode==='arena')) {
         if (mist.mode === 'arena') {
+          if (!runtime.simulacrumState?.fighting && mist.state !== 'done') placeProp('delirium', mist.x, mist.y);
           placeRing(mist.x,2.4,mist.y,44+Math.sin(t*3)*4,'#e2e8f0',0.95);
           placeDisc(mist.x,2,mist.y,40,'#c084fc',0.4);
         } else if (Math.hypot(mist.x - p.x, mist.y - p.y) < cullR + 150) {

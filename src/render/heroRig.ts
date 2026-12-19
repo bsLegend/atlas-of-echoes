@@ -1,4 +1,4 @@
-import { makeHero } from './heroModels';
+import { heroMetals, makeHero } from './heroModels';
 import { sculptureGeometry, lightInlays } from './monsterRig';
 import type { Sculpture } from './monsterSculpt';
 import { bakeSculpture } from './monsterSprite';
@@ -29,10 +29,57 @@ function yaw(id:string,part:Part,strike:number) {
   return id==='assassin'||id==='berserker' ? -part.side*strike*.86 : 0;
 }
 
+// Cache only the vertices close enough to the floor to contact it during a step.
+const soles=new WeakMap<Part,number[]>();
+function plantedHeight(part:Part,cos:number,sin:number) {
+  let sole=soles.get(part);
+  if(!sole) {
+    sole=[];
+    for(let i=0;i<part.xyz.length;i+=3) {
+      if(part.xyz[i+1]+part.pivot[1]<4) sole.push(part.xyz[i+1],part.xyz[i+2]);
+    }
+    soles.set(part,sole);
+  }
+  let height=0;
+  for(let i=0;i<sole.length;i+=2) height=Math.max(height,sole[i+1]*sin-sole[i]*cos);
+  return height;
+}
+
 const rigs=new Map<string,ReturnType<typeof createRig>>();
 export function heroRig(id:string) {
   if(!rigs.has(id)) rigs.set(id,createRig(id));
   return rigs.get(id);
+}
+
+// Sample the rest pose from around the figure once. Nearby layers (straps,
+// hair, rims) cast short contact shadows without extra draws or shadow maps.
+function shadeLayers(parts:Sculpture) {
+  const size=160, depth=new Float32Array(size*size);
+  const count=parts.reduce((sum,p)=>sum+p.colors.length,0);
+  const samples=new Float32Array(count), cells=new Int32Array(count);
+  const shade=new Float32Array(count);
+  const views=16;
+  for(let i=0;i<views;i++) {
+    const angle=i*2.39996, cy=Math.cos(angle), sy=Math.sin(angle);
+    const tilt=(i+.5)*2/views-1, span=Math.sqrt(1-tilt*tilt);
+    depth.fill(-Infinity);
+    let k=0;
+    for(const {xyz,pivot} of parts) {
+      for(let j=0;j<xyz.length;j+=3,k++) {
+        const x=xyz[j]+pivot[0], y=xyz[j+1]+pivot[1]-31, z=xyz[j+2]+pivot[2];
+        const d=z*cy+x*sy;
+        const u=Math.floor(80+1.6*(x*cy-z*sy)), v=Math.floor(80+1.6*(y*span-d*tilt));
+        const cell=cells[k]=u+size*v;
+        samples[k]=d*span+y*tilt;
+        depth[cell]=Math.max(depth[cell],samples[k]);
+      }
+    }
+    for(let j=0;j<count;j++) {
+      const gap=depth[cells[j]]-samples[j];
+      if(gap>.46) shade[j]+=Math.min(1,gap)*Math.max(0,1-gap/9);
+    }
+  }
+  return shade;
 }
 
 function createRig(id:string) {
@@ -41,14 +88,29 @@ function createRig(id:string) {
     emissive:0x100d18,side:THREE.DoubleSide});
   mat.onBeforeCompile=shader=>{
     lightInlays(shader);
+    shader.vertexShader='attribute float polish; varying float metal;\n'+shader.vertexShader.replace(
+      '#include <begin_vertex>','#include <begin_vertex>\n metal = polish;');
+    shader.fragmentShader='varying float metal;\n'+shader.fragmentShader
+      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor = mix(.76,.38,metal);')
+      .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n metalnessFactor = .35 * metal;');
     shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>', `
       float rim = pow(1.0 - clamp(dot(normal,normalize(vViewPosition)),0.,1.), 3.);
-      outgoingLight += (.22 + .45 * rim) * diffuseColor.rgb + rim * vec3(.08,.08,.13);
+      outgoingLight += (.32 + .3 * metal) * diffuseColor.rgb;
+      outgoingLight *= 1.0 - .78 * smoothstep(.12,.75,rim) * (1.0-lit);
       #include <opaque_fragment>
     `);
   };
-  const joints=model(id).map(part=>{
-    const mesh=new THREE.Mesh(sculptureGeometry(part),mat);
+  const parts=model(id), shade=shadeLayers(parts);
+  let k=0;
+  const joints=parts.map(part=>{
+    const geo=sculptureGeometry(part);
+    const color=geo.getAttribute('color');
+    geo.setAttribute('polish',new THREE.Float32BufferAttribute(part.colors.map(c=>heroMetals.has(c)?1:0),1));
+    for(let i=0;i<color.count;i++,k++) {
+      const f=geo.attributes.radiance.getX(i)?1:Math.max(.35,1-shade[k]*.105);
+      color.setXYZ(i,color.getX(i)*f,color.getY(i)*f,color.getZ(i)*f);
+    }
+    const mesh=new THREE.Mesh(geo,mat);
     mesh.castShadow=true;
     mesh.position.set(...part.pivot);
     modelGrp.add(mesh);
@@ -76,9 +138,7 @@ function createRig(id:string) {
       if(joint==='leg') {
         // Plant the supporting boot even when the stance is staggered.
         const tilt=mesh.rotation.x;
-        const soleZ=part.side*(id==='assassin'?4:1.6)+1;
-        const radius=(id==='berserker'?3.9:id==='druid'?3.5:2.9)*1.38;
-        mesh.position.y=pivot[1]*Math.cos(tilt)+soleZ*Math.sin(tilt)+radius*Math.abs(Math.sin(tilt));
+        mesh.position.y=plantedHeight(part,Math.cos(tilt),Math.sin(tilt));
       }
       if(joint==='bowstring') mesh.scale.z=1-.98*strike;
       mesh.visible=joint!=='arrow'||swing<=0;
@@ -95,9 +155,10 @@ export function bakeHero(ctx:CanvasRenderingContext2D,id:string,angle:number,fra
     const rx=pitch(id,part,stride,strike,0), ry=yaw(id,part,strike);
     const cx=Math.cos(rx),sx=Math.sin(rx),cy=Math.cos(ry),sy=Math.sin(ry);
     const ca=Math.cos(angle),sa=Math.sin(angle);
+    const y=part.joint==='leg'?plantedHeight(part,cx,sx):pivot[1];
     for(let i=0;i<xyz.length;i+=3) {
       const localZ=part.joint==='bowstring'?xyz[i+2]*(1-.98*strike):xyz[i+2];
-      const dy=xyz[i+1]*cx-localZ*sx+pivot[1], dz=xyz[i+1]*sx+localZ*cx;
+      const dy=xyz[i+1]*cx-localZ*sx+y, dz=xyz[i+1]*sx+localZ*cx;
       const x=xyz[i]*cy+dz*sy+pivot[0], z=dz*cy-xyz[i]*sy+pivot[2], depth=z*ca-x*sa;
       points.push({x:scale*(48+x*ca+z*sa),y:scale*(69-dy*.81+depth*.586),d:scale*(depth*.81+dy*.586)});
     }

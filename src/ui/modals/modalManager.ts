@@ -1,7 +1,7 @@
 import { openHideoutEditor } from './hideoutModal';
 import { cancelPendingOutlawBounty } from '../../engine/leagues/outlaw';
 
-import { runtime } from '../../state/store';
+import { clearGameplayInput, runtime } from '../../state/store';
 
 import { showLootBanner, toggleHudDrawer } from '../hud';
 
@@ -60,6 +60,7 @@ export function openModal(id) {
   closeOutlawSequenceIndex();
   if (id !== 'outlaw_bounty') cancelPendingOutlawBounty();
   document.getElementById('ringEquipPicker')?.classList.add('hidden');
+  clearGameplayInput();
   runtime.modalOpen = id;
   document.getElementById('modalBackdrop').classList.remove('hidden');
   document.getElementById('modalBackdrop').classList.add('flex');
@@ -95,6 +96,7 @@ export function closeModal() {
       showLootBanner('↩️ Unsaved Atlas changes discarded.', 'text-slate-300');
     }
   }
+  clearGameplayInput();
   runtime.modalOpen = null;
   runtime.craftOpen = false;
   runtime.craftTarget = null;

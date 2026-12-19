@@ -37,7 +37,7 @@ import { adjustMinimapZoom, panTabMap, resetTabMapOffset } from '../render/minim
 
 import { saveGame, savePrefs, setDockScale } from '../state/save';
 
-import { runtime, state } from '../state/store';
+import { clearGameplayInput, runtime, state } from '../state/store';
 import { inventoryCapacity } from '../engine/ascendancy';
 
 import { showLootBanner, toggleHudDrawer, triggerDivineAlert, updateHUD, useFlask } from './hud';
@@ -85,6 +85,7 @@ export function initInput() {
   }, { passive: false });
   canvas.addEventListener('mousemove', e => { runtime.mouse.x = e.clientX; runtime.mouse.y = e.clientY; });
   canvas.addEventListener('mousedown', e => {
+    if (runtime.modalOpen) return;
     audio.init();
     runtime.mouse.x = e.clientX; runtime.mouse.y = e.clientY;
     const mw = typeof screenToWorld === 'function' ? screenToWorld(e.clientX, e.clientY) : { x: e.clientX + runtime.cam.x, y: e.clientY + runtime.cam.y };
@@ -231,7 +232,7 @@ export function initInput() {
       runtime.mouse.left = true;
     }
   });
-  window.addEventListener('mouseup', e => { if (e.button===0) runtime.mouse.left=false; if (e.button===2) runtime.mouse.right=false; });
+  window.addEventListener('mouseup', e => { if (e.button===0) runtime.mouse.left=false; if (e.button===2) runtime.mouse.right=false; }, true);
   const binding = document.getElementById('bindSkillKey');
   binding.addEventListener('focus', () => { binding.textContent = 'Press a key (Esc cancels)'; });
   binding.addEventListener('blur', () => {
@@ -250,6 +251,9 @@ export function initInput() {
       return;
     }
     if (document.activeElement && document.activeElement.tagName === 'INPUT') {
+      if (e.code === 'Enter' && document.activeElement.id.endsWith('LoadoutName')) {
+        (document.activeElement as HTMLInputElement).blur();
+      }
       if (e.code === 'Escape') {
         if (isSupportPickerOpen()) closeSupportPicker();
         else if (isOutlawSequenceIndexOpen()) closeOutlawSequenceIndex();
@@ -257,7 +261,9 @@ export function initInput() {
       }
       return;
     }
-    audio.init(); runtime.keys[e.code] = true;
+    // Held keys can keep repeating through a popup or focus loss.
+    if (e.repeat && !runtime.keys[e.code]) return;
+    audio.init();
     if (e.code === 'Escape') {
       if (isSupportPickerOpen()) { closeSupportPicker(); return; }
       if (isOutlawSequenceIndexOpen()) { closeOutlawSequenceIndex(); return; }
@@ -270,6 +276,7 @@ export function initInput() {
     if (e.code === 'KeyO' && runtime.modalOpen === 'realms') { closeModal(); return; }
     if (e.code === 'KeyU' && runtime.modalOpen === 'codex') { closeModal(); return; }
     if (runtime.modalOpen) return;
+    runtime.keys[e.code] = true;
     if (!e.ctrlKey && !e.metaKey && !e.altKey) {
       const isZoomIn = e.key === '+' || e.code === 'NumpadAdd' || (e.key === '=' && e.code === 'Equal');
       const isZoomOut = e.key === '-' || e.code === 'NumpadSubtract';
@@ -322,8 +329,11 @@ export function initInput() {
     }
     else if (!e.repeat && e.code === 'KeyT' && runtime.mode === 'map') usePortal();
   });
-  window.addEventListener('keyup', e => { runtime.keys[e.code] = false; });
-  window.addEventListener('blur', () => { runtime.keys = {}; runtime.mouse.left = false; runtime.mouse.right = false; });
+  window.addEventListener('keyup', e => { runtime.keys[e.code] = false; }, true);
+  window.addEventListener('blur', clearGameplayInput);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) clearGameplayInput();
+  });
   document.getElementById('btnFlaskHp').onclick = () => useFlask('hp');
   document.getElementById('btnFlaskMp').onclick = () => useFlask('mp');
   document.getElementById('btnAudio').onclick = () => { audio.muted=!audio.muted; audio.setVolume(audio.volume); document.getElementById('btnAudio').textContent=audio.muted?'🔇':'🔊'; savePrefs(); };

@@ -111,18 +111,27 @@ export function toggleLoadoutLink(): void {
   renderGachaModal();
 }
 
+export function renamePactspiritLoadout(value: string) {
+  if (!ensurePactspiritLoadouts() || (state.linkAtlasPactspirits && isAtlasLocked())) return;
+  const idx = state.activePactspiritLoadout;
+  const name = value.trim() || `Loadout ${idx + 1}`;
+  state.pactspiritLoadouts[idx].name = name;
+  if (state.linkAtlasPactspirits) state.atlasLoadouts[idx].name = name;
+  saveGame();
+  renderGachaModal();
+}
+
 export function selectPactspiritLoadout(idx: number): boolean {
   if (!ensurePactspiritLoadouts()) return false;
   if (!Number.isInteger(idx) || idx < 0 || idx >= PACTSPIRIT_LOADOUT_COUNT) return false;
   if (state.activePactspiritLoadout === idx) return false;
   if (state.linkAtlasPactspirits && isAtlasLocked()) return false;
   activateLoadout(state, 'pactspirits', idx);
-  const lo = state.pactspiritLoadouts[idx];
   audio.playAuraToggle(true);
   updateHUD();
   renderGachaModal();
   saveGame();
-  showLootBanner(`🐾 Active Pactspirit Loadout: ${lo.name}`, 'text-amber-300');
+  showLootBanner(`🐾 Active Pactspirit Loadout: ${state.pactspiritLoadouts[idx].name.replaceAll('&', '&amp;').replaceAll('<', '&lt;')}`, 'text-amber-300');
   return true;
 }
 
@@ -385,8 +394,11 @@ export function renderGachaModal() {
   link.setAttribute('aria-pressed', String(linked));
   link.textContent = linked ? 'Link Atlas Tree: On' : 'Link Atlas Tree: Off';
   link.title = locked ? 'Return to Hideout to link or switch paired loadouts.'
-    : 'Match Atlas to this Pactspirit slot. Saving an Atlas loadout also switches Pactspirits.';
+    : 'Copy all Pactspirit names to Atlas and keep names and selected slots linked.';
   const activeIdx = Math.max(0, Math.min(PACTSPIRIT_LOADOUT_COUNT - 1, Math.floor(Number(state.activePactspiritLoadout) || 0)));
+  const name = document.getElementById('pactspiritLoadoutName') as HTMLInputElement;
+  name.disabled = linked && locked;
+  name.value = state.pactspiritLoadouts[activeIdx].name;
   for (let i = 0; i < PACTSPIRIT_LOADOUT_COUNT; i++) {
     const btn = document.getElementById(`pactspiritLoadoutBtn-${i}`) as HTMLButtonElement | null;
     if (!btn) continue;
@@ -394,7 +406,7 @@ export function renderGachaModal() {
     const ids = [...(lo?.league || []), ...(lo?.standard || [])].filter(Boolean) as string[];
     const baseName = lo?.name || `Loadout ${i + 1}`;
     btn.textContent = `${baseName} (${ids.length}/6)`;
-    btn.title = ids.length ? ids.map(pid => PACTSPIRITS[pid]?.name || pid).join(', ') : 'Empty';
+    btn.title = baseName + ' - ' + (ids.length ? ids.map(pid => PACTSPIRITS[pid]?.name || pid).join(', ') : 'Empty');
     btn.disabled = linked && locked;
     if (btn.disabled) btn.title = link.title;
     const selected = activeIdx === i;
@@ -429,8 +441,29 @@ export function renderGachaModal() {
   document.getElementById('petBonusSummary').textContent =
     `Base Stats Always Active (Standard & League): +${Math.round(pb.iiq)}% IIQ • +${Math.round(pb.iir)}% IIR • +${Math.round((pb.uniqueChance||0)*100)}% Unique • +${Math.round((pb.currencyMult||0)*100)}% Currency • +${Math.round((pb.breachDensity||0)*100)}% Breach / +${Math.round((pb.abyssDensity||0)*100)}% Abyss / +${Math.round((pb.ritualTribute||0)*100)}% Ritual / +${Math.round((pb.expeditionArtifacts||0)*100)}% Expedition / +${Math.round((pb.afterlightDensity||0)*100)}% Afterlight / +${Math.round((pb.outlawIiq||0)*100)}% Outlaw / Overrealm +${pb.overrealmIiq}% IIQ, +${pb.overrealmIir}% IIR`;
 
-  // Owned Roster with explicit Current + Next Rank breakdown
-  const allPets = Object.values(PACTSPIRITS);
+  renderPetRoster();
+}
+
+export function sortedPets(query: string, sort: string) {
+  const search = query.trim().toLowerCase();
+  return Object.values(PACTSPIRITS).filter(pet =>
+    [pet.name, pet.title, pet.category, pet.rarity, pet.desc].join(' ').toLowerCase().includes(search)
+  ).sort((a, b) => {
+    const category = Number(a.category === 'standard') - Number(b.category === 'standard');
+    const rarity = Number(a.rarity === 'epic') - Number(b.rarity === 'epic');
+    return (sort === 'rarity' ? rarity || category : category || rarity) || a.name.localeCompare(b.name);
+  });
+}
+
+export function renderPetRoster() {
+  const allPets = sortedPets(
+    (document.getElementById('petSearch') as HTMLInputElement).value,
+    (document.getElementById('petSort') as HTMLSelectElement).value
+  );
+  if (!allPets.length) {
+    document.getElementById('petRosterGrid').textContent = 'No matching Pactspirits.';
+    return;
+  }
   document.getElementById('petRosterGrid').innerHTML = allPets.map(pet => {
     const owned = state.petsOwned?.[pet.id];
     const eq = (state.equippedLeaguePets||[]).includes(pet.id) || (state.equippedStandardPets||[]).includes(pet.id);

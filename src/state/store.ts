@@ -133,3 +133,8 @@ let itemUid = 1;
 export function nextItemUid(prefix = 'i'): string {
   return `${prefix}_${itemUid++}_${Math.random().toString(36).slice(2, 6)}`;
 }
+
+export function clearGameplayInput() {
+  runtime.keys = {};
+  runtime.mouse.left = runtime.mouse.right = false;
+}

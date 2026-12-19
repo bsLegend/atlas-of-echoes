@@ -170,6 +170,7 @@ export function hasUnsavedAtlasChanges(): boolean {
   if (atlasDraft.draftActiveLoadout !== committedActive) return true;
   const committed = getCommittedLoadouts();
   for (let i = 0; i < ATLAS_LOADOUT_COUNT; i++) {
+    if (atlasDraft.draftLoadouts[i].name !== committed[i].name) return true;
     if (!setsEqual(atlasDraft.draftLoadouts[i]?.nodes || ['atlas_origin'], committed[i]?.nodes || ['atlas_origin'])) {
       return true;
     }
@@ -233,6 +234,14 @@ export function openAtlasModal(): void {
   initAtlasDraft();
   atlasView.hoverNode = null;
   updateAtlasHoverBox(null);
+  renderAtlasModal();
+}
+
+export function renameAtlasLoadout(value: string) {
+  if (isAtlasLocked()) return;
+  ensureAtlasDraftInitialized();
+  const idx = atlasDraft.draftActiveLoadout;
+  atlasDraft.draftLoadouts[idx].name = value.trim() || `Loadout ${idx + 1}`;
   renderAtlasModal();
 }
 
@@ -405,7 +414,7 @@ export function saveAtlasChanges(): boolean {
   updateHUD();
   renderAtlasModal();
   updateAtlasHoverBox(atlasView.hoverNode);
-  showLootBanner(`✅ Saved Atlas Tree (Active: Loadout ${state.activeAtlasLoadout + 1})`, 'text-emerald-300');
+  showLootBanner(`✅ Saved Atlas Tree (Active: ${state.atlasLoadouts[state.activeAtlasLoadout].name.replaceAll('&', '&amp;').replaceAll('<', '&lt;')})`, 'text-emerald-300');
   return true;
 }
 
@@ -500,6 +509,9 @@ export function renderAtlasModal() {
   const titleEl = document.getElementById('atlasModalTitle');
   if (titleEl) titleEl.textContent = `ATLAS PASSIVE TREE (${ATLAS_NODES.length} NODES • ${ATLAS_CLUSTERS.length} CLUSTERS)`;
 
+  const name = document.getElementById('atlasLoadoutName') as HTMLInputElement;
+  name.disabled = locked;
+  if (document.activeElement !== name) name.value = atlasDraft.draftLoadouts[atlasDraft.draftActiveLoadout].name;
   const lockedBanner = document.getElementById('atlasLockedBanner');
   if (lockedBanner) lockedBanner.classList.toggle('hidden', !locked);
 
@@ -513,6 +525,7 @@ export function renderAtlasModal() {
     const isCommitted = committedActive === i;
     const baseName = lo?.name || `Loadout ${i + 1}`;
     btn.textContent = `${baseName} (${spent}/${ATLAS_MAX_POINTS})${isCommitted && !selected ? ' ★' : ''}`;
+    btn.title = baseName;
     btn.disabled = locked;
     btn.className = `arpg-btn rounded px-2.5 py-1 text-xs font-semibold transition ${
       selected

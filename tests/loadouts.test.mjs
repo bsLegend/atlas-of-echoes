@@ -11,7 +11,7 @@ after(() => server.close());
 const { activateLoadout, createNewSave, migrateSave } = await server.ssrLoadModule('/src/state/save.ts');
 const { ATLAS_QUESTS } = await server.ssrLoadModule('/src/data/atlasTree.ts');
 const { runtime, setState } = await server.ssrLoadModule('/src/state/store.ts');
-const { selectPactspiritLoadout, toggleLoadoutLink } = await server.ssrLoadModule('/src/ui/modals/gachaModal.ts');
+const { sortedPets, selectPactspiritLoadout, toggleLoadoutLink } = await server.ssrLoadModule('/src/ui/modals/gachaModal.ts');
 
 test('Pactspirit controls respect the Atlas lock inside a map', () => {
   const p = createNewSave('ranger');
@@ -58,4 +58,28 @@ test('linked selections apply Atlas points and pets in both directions across re
   activateLoadout(restored, 'pactspirits', 0);
   assert.equal(restored.activeAtlasLoadout, 0);
   assert.equal(restored.equippedLeaguePets[0], null);
+});
+
+test('linked names follow the source across all slots and survive migration', () => {
+  const p = createNewSave('ranger');
+  p.pactspiritLoadouts[2].name = 'Breach';
+  activateLoadout(p, 'pactspirits', 0);
+  assert.equal(p.atlasLoadouts[2].name, 'Loadout 3');
+  p.linkAtlasPactspirits = true;
+  activateLoadout(p, 'pactspirits', 0);
+  assert.equal(p.atlasLoadouts[2].name, 'Breach');
+  p.atlasLoadouts[1].name = 'Legion';
+  activateLoadout(p, 'atlas', 2);
+  assert.equal(p.pactspiritLoadouts[1].name, 'Legion');
+  const restored = migrateSave(JSON.parse(JSON.stringify(p)));
+  assert.equal(restored.atlasLoadouts[1].name, 'Legion');
+  assert.equal(restored.pactspiritLoadouts[2].name, 'Breach');
+});
+
+test('roster supports mechanic and rarity grouping and case-insensitive search', () => {
+  const groups = mode => [...new Set(sortedPets('', mode).map(p => p.category + '-' + p.rarity))];
+  assert.deepEqual(groups('mechanic'), ['league-legendary','league-epic','standard-legendary','standard-epic']);
+  assert.deepEqual(groups('rarity'), ['league-legendary','standard-legendary','league-epic','standard-epic']);
+  assert.ok(sortedPets('  BreACH ', 'mechanic').some(p => p.id === 'nyx_breach'));
+  assert.equal(sortedPets('nothing here', 'rarity').length, 0);
 });

@@ -27,7 +27,7 @@ import { updateLeagues } from './leagues/updateLeagues';
 
 import { updateStrongboxesAndShrines } from './mapEvents';
 
-import { dropLootAt, stackNewCurrency } from './loot';
+import { dropLootAt, pullCurrency, stackNewCurrency } from './loot';
 
 import { isWalkable } from './mapGen';
 
@@ -1242,28 +1242,14 @@ export function update(dt) {
   let collectedCurrency = false;
   stackNewCurrency(runtime.groundLoot);
   const magnetOn = state.magnet !== false;
-  const pullRange = magnetOn ? 340 : 54;
-  const pullDelay = magnetOn ? 0.55 : 0.28;
   for (let i=runtime.groundLoot.length-1; i>=0; i--) {
     const l = runtime.groundLoot[i];
     l.age = (l.age || 0) + dt;
     if (l.t < 1) { l.t = Math.min(1, l.t + dt*3.5); l.x += (l.tx-l.x)*dt*6; l.y += (l.ty-l.y)*dt*6; }
-    const dist = Math.hypot(p.x - l.x, p.y - l.y);
-    if (l.kind === 'currency' && l.age >= pullDelay && dist < pullRange) {
-      const step = dist > 0
-        ? (magnetOn
-          ? Math.min(dist, Math.max(dist * Math.min(1, dt * 8.5), 240 * dt))
-          : Math.min(dist, Math.max(dist * Math.min(1, dt * 10), 170 * dt)))
-        : 0;
-      if (step > 0 && dist > 0) {
-        l.x += ((p.x - l.x) / dist) * step;
-        l.y += ((p.y - l.y) / dist) * step;
-      }
-      if ((dist - step) < (magnetOn ? 30 : 28)) {
-        state.currencies[l.curId] = (state.currencies[l.curId]||0) + l.amt;
-        spawnFloater(p.x, p.y-26, `+${l.amt} ${CURRENCIES[l.curId].icon}`, CURRENCIES[l.curId].color, false);
-        runtime.groundLoot.splice(i, 1); collectedCurrency = true;
-      }
+    if (l.kind === 'currency' && pullCurrency(l, p, dt, magnetOn)) {
+      state.currencies[l.curId] = (state.currencies[l.curId]||0) + l.amt;
+      spawnFloater(p.x, p.y-26, `+${l.amt} ${CURRENCIES[l.curId].icon}`, CURRENCIES[l.curId].color, false);
+      runtime.groundLoot.splice(i, 1); collectedCurrency = true;
     }
   }
 

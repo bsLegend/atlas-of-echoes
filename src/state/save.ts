@@ -227,6 +227,13 @@ function activatePactspirits(p: SaveState, idx: number): void {
 }
 
 export function activateLoadout(p: SaveState, source: 'atlas' | 'pactspirits', idx: number): void {
+  if (p.linkAtlasPactspirits) {
+    for (let i = 0; i < ATLAS_LOADOUT_COUNT; i++) {
+      const atlas = p.atlasLoadouts[i], pets = p.pactspiritLoadouts[i];
+      if (source === 'atlas') pets.name = atlas.name;
+      else atlas.name = pets.name;
+    }
+  }
   if (source === 'atlas' || p.linkAtlasPactspirits) {
     p.activeAtlasLoadout = idx;
     reconcileAtlasPoints(p);
@@ -511,7 +518,7 @@ export function migrateSave(p) {
   if (!p.equippedStandardPets) p.equippedStandardPets = [null, null, null];
   syncPactspiritLoadouts(p);
   p.linkAtlasPactspirits = p.linkAtlasPactspirits === true;
-  if (p.linkAtlasPactspirits && p.activeAtlasLoadout !== p.activePactspiritLoadout) {
+  if (p.linkAtlasPactspirits) {
     activateLoadout(p, 'pactspirits', p.activePactspiritLoadout);
   }
   if (!p.gacha) p.gacha = createGachaState();

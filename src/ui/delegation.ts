@@ -78,6 +78,7 @@ import {
   discardAtlasChanges,
   respecAtlasTree,
   saveAtlasChanges,
+  renameAtlasLoadout,
   selectAtlasLoadout,
   setAtlasFilter,
   setAtlasQuestFilter,
@@ -92,6 +93,8 @@ import {
   pullGacha,
   selectBannerPet,
   selectPactspiritLoadout,
+  renamePactspiritLoadout,
+  renderPetRoster,
   toggleLoadoutLink,
   setGachaTab,
   unequipPet,
@@ -411,9 +414,17 @@ export function initDelegation(): void {
     hideTooltip();
   });
 
+  document.addEventListener('change', e => {
+    const el = e.target;
+    if (el instanceof HTMLSelectElement && el.id === 'petSort') renderPetRoster();
+    if (el instanceof HTMLInputElement && el.id === 'pactspiritLoadoutName') renamePactspiritLoadout(el.value);
+  });
+
   document.addEventListener('input', (e) => {
     const el = e.target instanceof HTMLInputElement ? e.target : null;
     if (!el) return;
+    if (el.id === 'petSearch') renderPetRoster();
+    if (el.id === 'atlasLoadoutName') renameAtlasLoadout(el.value);
     if (el.dataset.input === 'support-picker-search') {
       setSupportPickerSearch(el.value);
     }

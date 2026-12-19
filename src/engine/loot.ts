@@ -110,6 +110,26 @@ export function stackNewCurrency(loot: typeof runtime.groundLoot) {
   loot.length = kept;
 }
 
+// After capture, close the gap within half a second even across dashes.
+export function pullCurrency(drop, player, dt: number, magnetOn: boolean): boolean {
+  if (!magnetOn) drop.pullTime = 0;
+  if (drop.age < (magnetOn ? 0.55 : 0.28)) return false;
+  const dx = player.x - drop.x, dy = player.y - drop.y;
+  const dist = Math.hypot(dx, dy);
+  const elapsed = drop.pullTime || 0;
+  if (!elapsed && dist >= (magnetOn ? 340 : 54)) return false;
+  let step = dt * (magnetOn ? Math.max(240, dist * 8.5) : Math.max(170, dist * 10));
+  if (magnetOn) {
+    drop.pullTime = elapsed + dt;
+    if (drop.pullTime >= 0.5) return true;
+    step = Math.max(step, dist * dt / (0.5 - elapsed));
+  }
+  if (dist - step < (magnetOn ? 30 : 28)) return true;
+  drop.x += dx * step / dist;
+  drop.y += dy * step / dist;
+  return false;
+}
+
 export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {}) {
   const ang = Math.random()*Math.PI*2, dist = 16 + Math.random()*44;
   const tx = x + Math.cos(ang)*dist, ty = y + Math.sin(ang)*dist;

@@ -659,3 +659,21 @@ body:has(#deliriumHud:not(.hidden)) #rewardNotices { bottom: calc(var(--dock-cle
   #hideoutList { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
   #modal-hideout { padding: 12px; }
 }
+
+:is(#modal-atlas, #modal-gacha) .roster-field {
+  background: var(--midnight);
+  color: #e2e8f0;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 5px 8px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.roster-field:focus { outline: 1px solid var(--cyan); }
+.roster-field:disabled { opacity: .5; }
+:is(#atlasLoadoutBar, #pactspiritLoadoutBar) button {
+  max-width: 13rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}

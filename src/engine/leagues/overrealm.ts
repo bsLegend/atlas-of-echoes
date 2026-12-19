@@ -232,7 +232,7 @@ function bankGroundLoot() {
   const parent = runtime.savedParentMap;
   for (const loot of runtime.groundLoot) {
     const a = Math.random() * Math.PI * 2, r = 20 + Math.random() * 65;
-    Object.assign(loot, { x:parent.x, y:parent.y, tx:parent.x + r*Math.cos(a), ty:parent.y + r*Math.sin(a), t:0 });
+    Object.assign(loot, { x:parent.x, y:parent.y, tx:parent.x + r*Math.cos(a), ty:parent.y + r*Math.sin(a), t:0, age:0, pullTime:0 });
     parent.world.groundLoot.push(loot);
   }
   runtime.groundLoot = [];
@@ -268,6 +268,7 @@ function resolveDoor(run: OverrealmRun) {
     resetCombat();
     startFloor(run);
   } else if (run.floor === OVERREALM_FLOORS.length || Math.random() < 0.12) {
+    bankGroundLoot();
     resetCombat();
     run.phase = 'keeper';
     run.eventTimer = 2;

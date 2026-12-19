@@ -1,4 +1,4 @@
-import type { GeneratedLayout } from '../types';
+import type { GeneratedLayout, MirageEncounters } from '../types';
 import { MIRAGE_CHANCE, rollWish } from '../data/mirage';
 import { center as hideoutCenter, createLayout } from '../data/hideout';
 import { prepareDelirium } from './leagues/delirium';
@@ -236,7 +236,20 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
 }
 
 
-export function populateMap(layout: GeneratedLayout, opts: Record<string, any> = {}) {
+function tagAbyssPacks(ax:number, ay:number, abId:number) {
+  // Tag nearby biome packs as Abyss-Influenced so slaying them feeds Souls into this Fissure Pit
+  let fedTags = 0;
+  runtime.enemies.forEach(en => {
+    if (fedTags >= 10 || en.rogueExile || en.isBoss || en.ritualGuardId || en.abyssInfluenced) return;
+    if (Math.hypot(en.x - ax, en.y - ay) < 520) {
+      en.abyssInfluenced = true;
+      en.abyssFeedId = abId;
+      fedTags++;
+    }
+  });
+}
+
+export function populateMap(layout: GeneratedLayout, opts: Record<string, any> = {}, copy?: MirageEncounters) {
   const { grid, rooms, startRoom, bossRoom } = layout;
   const { biome, mapTier:tier, mapStats:ms, monsterLevel:mlvl, mirage } = runtime;
   const wish = mirage?.wish;
@@ -367,6 +380,7 @@ export function populateMap(layout: GeneratedLayout, opts: Record<string, any> =
   // Spawn PoE2 League Mechanics: Breach, Abyss, Ritual, Legion
   const lb = getLeagueBonuses();
 
+  const encounterStart = runtime.enemies.length;
   const invasion = !mirage && spawnExiles(rooms.filter(r => r !== startRoom && r !== bossRoom), boss, lb, baseHp);
   if (invasion) showLootBanner('Anarchy! 20 Rogue Exiles have invaded this map!', 'text-red-400');
 
@@ -385,17 +399,25 @@ export function populateMap(layout: GeneratedLayout, opts: Record<string, any> =
   const available = rooms.slice(1).filter(r=>r!==bossRoom)
     .map(room=>({room,space:clearance(grid,room),tie:Math.random()}))
     .sort((a,b)=>b.space-a.space || a.tie-b.tie).map(entry=>entry.room);
-  const pool = [...available];
+  // Keep the arrival, copied encounters and their interaction points clear of the djinn.
+  const occupied = copy ? [runtime.player, ...copy.shrines, ...copy.strongboxes,
+    ...Object.values(copy.leagues).flat()] : [];
+  const free = available.filter(room => !occupied.some(point =>
+    Math.hypot(room.cx*TILE_SIZE+32-point.x, room.cy*TILE_SIZE+32-point.y) < 160));
+  // On maps with every anchor occupied, still avoid spawning on the player.
+  if (!free.length) free.push(...available.filter(room =>
+    Math.hypot(room.cx*TILE_SIZE+32-runtime.player.x, room.cy*TILE_SIZE+32-runtime.player.y) > 160));
+  const pool = [...free];
   const reserve = (count:number) => Array.from({length:count}, (_,i)=>pool.shift() ?? available[i%available.length]);
   const legionRooms = reserve(legionCount);
   const ritualRooms = reserve(ritualCount);
   const breachRooms = reserve(breachCount);
   const takeRoom = () => {
-    if (!pool.length) pool.push(...available);
+    if (!pool.length) pool.push(...(free.length ? free : available));
     return pool.splice(Math.floor(Math.random()*pool.length),1)[0];
   };
 
-  let mirageEntry: typeof runtime.leagues.mirage;
+  let mirageEntry: Omit<NonNullable<typeof runtime.leagues.mirage>, 'encounters'>;
   if (mirage) {
     const center = takeRoom();
     mirage.x = center.cx * TILE_SIZE + 32;
@@ -430,7 +452,7 @@ export function populateMap(layout: GeneratedLayout, opts: Record<string, any> =
   }
 
   // Spawn guarded shrines and strongboxes in unclaimed rooms.
-  const shrineTarget = (1 + (Math.random() < 0.55 ? 1 : 0)) + Math.max(0, Math.round(lb.extraShrines || 0));
+  const shrineTarget = copy ? 0 : (1 + (Math.random() < 0.55 ? 1 : 0)) + Math.max(0, Math.round(lb.extraShrines || 0));
   for (let si = 0; si < shrineTarget; si++) {
     const rm = takeRoom();
     const sx = rm.cx * TILE_SIZE + 32;
@@ -449,8 +471,24 @@ export function populateMap(layout: GeneratedLayout, opts: Record<string, any> =
     }
   }
 
-  const boxTarget = (1 + (Math.random() < 0.55 ? 1 : 0)) + Math.max(0, Math.round(lb.extraStrongboxes || 0));
-  for (let bi = 0; bi < boxTarget + (wish === 'boxes' ? 3 : 0); bi++) {
+  if (copy) {
+    runtime.leagues = copy.leagues;
+    runtime.ritual = copy.ritual;
+    runtime.shrines = copy.shrines;
+    runtime.strongboxes = copy.strongboxes;
+    for (const ab of copy.leagues.abysses) tagAbyssPacks(ab.x, ab.y, ab.id);
+    for (const guard of copy.guards) {
+      // Shrine rares use the normal generator so the extra-modifier wish applies.
+      if (guard.rarity === 'rare' && wish === 'rares') spawnMob(guard.x, guard.y, guard.type, 'rare');
+      else {
+        guard.id = spawned++;
+        addEnemy(guard);
+      }
+    }
+  }
+
+  const boxTarget = copy ? copy.strongboxes.length : (1 + (Math.random() < 0.55 ? 1 : 0)) + Math.max(0, Math.round(lb.extraStrongboxes || 0));
+  for (let bi = runtime.strongboxes.length; bi < boxTarget + (wish === 'boxes' ? 3 : 0); bi++) {
     const rm = takeRoom();
     const bx = rm.cx * TILE_SIZE + 18;
     const by = rm.cy * TILE_SIZE + 18;
@@ -469,12 +507,11 @@ export function populateMap(layout: GeneratedLayout, opts: Record<string, any> =
       guardsRemaining: 0
     });
   }
+  if (copy) return;
   runtime.mapBlessedPets = []; // Standard Drop Pets are always active passively without map popup
   runtime.leagues = { breaches:[], abysses:[], rituals:[], legions:[], expeditions:[], afterlights:[], outlaws:[] };
   runtime.ritual = { tribute:0, completed:0, activeAltarId:null, offerings:[], rerolls:0, freeRerolls:lb.ritualFreeRerolls, blessedPets:[] };
 
-  if (mirage) return;
-  if (mirageEntry) runtime.leagues.mirage = mirageEntry;
 
   for (let i = 0; i < breachCount; i++) {
     const rm = breachRooms[i];
@@ -516,16 +553,7 @@ export function populateMap(layout: GeneratedLayout, opts: Record<string, any> =
       }
     }
     const abId = i + 1;
-    // Tag nearby biome packs as Abyss-Influenced so slaying them feeds Souls into this Fissure Pit
-    let fedTags = 0;
-    runtime.enemies.forEach(en => {
-      if (fedTags >= 10 || en.rogueExile || en.isBoss || en.ritualGuardId || en.abyssInfluenced) return;
-      if (Math.hypot(en.x - ax, en.y - ay) < 520) {
-        en.abyssInfluenced = true;
-        en.abyssFeedId = abId;
-        fedTags++;
-      }
-    });
+    tagAbyssPacks(ax, ay, abId);
     const stalkerArch = getMobArchetypeConfig('stalker');
     for (let g = 0; g < 4; g++) {
       const a = (g / 4) * Math.PI * 2 + 0.3, gx = ax + Math.cos(a) * 85, gy = ay + Math.sin(a) * 85;
@@ -639,6 +667,16 @@ export function populateMap(layout: GeneratedLayout, opts: Record<string, any> =
   }
   if (opts.deliriousPct>0 || rollMechanicCount(lb.deliriumChance,0,1)) {
     prepareDelirium(boss,opts.deliriumRewards);
+  }
+
+  if (mirageEntry) {
+    // Capture only generated encounters and their defenders, before the parent can
+    // change. Base packs and bosses are generated afresh with the chosen wish.
+    const encounters = structuredClone({
+      leagues: runtime.leagues, ritual: runtime.ritual, shrines: runtime.shrines,
+      strongboxes: runtime.strongboxes, guards: runtime.enemies.slice(encounterStart)
+    });
+    runtime.leagues.mirage = { ...mirageEntry, encounters };
   }
 }
 

@@ -50,7 +50,9 @@ test('each wish keeps the terrain and modifiers, and only the wardens unlock the
   mapStats.turbo = 25;
   const before = getPlayerStats();
   for (const wish of Object.keys(wishes)) {
-    runtime.leagues.mirage = { x:player.x, y:player.y, wish, layout };
+    const encounters = { leagues:{ breaches:[], abysses:[], rituals:[], legions:[], expeditions:[], afterlights:[], outlaws:[] },
+      ritual:structuredClone(runtime.ritual), shrines:[], strongboxes:[], guards:[] };
+    runtime.leagues.mirage = { x:player.x, y:player.y, wish, layout, encounters };
     runtime.modalOpen = 'mirage';
     enterMirage();
     const run = runtime.mirage;
@@ -134,4 +136,84 @@ test('distinct shrine rolls exclude Divine and weight the chase pair lowest', ()
   assert.ok(rare>100 && rare<1000 && pair<10);
   const rolls = [0,.9999,.9999];
   assert.deepEqual(rollShrines(()=>rolls.shift()),['shrine_echo','shrine_accel']);
+});
+
+test('the original league placements reset in the copy and nested exits return to Mirage', async t => {
+  const { ATLAS_NODE_MAP } = await load('data/atlasTree');
+  const { interactOverrealm, exitOverrealm } = await load('engine/leagues/overrealm');
+  const { enterAbyssalDepths, exitAbyssalDepths } = await load('engine/leagues/abyss');
+  const { enterCentralVault, exitCentralVault } = await load('engine/leagues/outlaw');
+  const { exitMirage } = await load('engine/leagues/mirage');
+  const save = createNewSave('ranger');
+  setState(save);
+  const scopes = ['breach','abyss','ritual','legion','expedition','afterlight','outlaw','overrealm','delirium','exile'];
+  const mod = Object.fromEntries(scopes.map(key=>[key+'Chance',100]));
+  ATLAS_NODE_MAP.testEncounters = { mod:{ ...mod, extraBreaches:1, extraRituals:1 } };
+  t.after(()=>delete ATLAS_NODE_MAP.testEncounters);
+  save.atlasLoadouts[0].nodes = ['testEncounters'];
+  let seed = 42;
+  t.mock.method(Math,'random',()=>((seed = (Math.imul(seed,1664525)+1013904223)>>>0)/2**32));
+  for (let i=0;i<100;i++) {
+    generateEndgameMap(BIOMES[0],1,[],{mapSeed:42});
+    if (runtime.leagues.mirage) break;
+  }
+  const { leagues, enemies, shrines, strongboxes, player } = runtime;
+  const { mirage:entry, ...original } = leagues;
+  for (const key of ['breaches','abysses','rituals','legions','expeditions','afterlights','outlaws','overrealm']) {
+    assert.ok(original[key]?.length,key);
+  }
+  assert.ok(original.delirium);
+  const expected = structuredClone(original);
+  const defenders = enemies.filter(e=>e.ritualGuardId || e.rogueExile);
+  assert.ok(defenders.some(e=>e.rogueExile));
+  leagues.breaches[0].state='done';
+  leagues.rituals[0].state='done';
+  leagues.overrealm=[];
+  shrines[0].claimed=true;
+  strongboxes[0].state='opened';
+  for (const e of defenders) e.dead=true;
+  player.x=entry.x+20;
+  player.y=entry.y-35;
+  entry.wish='winter';
+  assert.ok(interactMirage());
+  enterMirage();
+  assert.deepEqual([player.x,player.y],[entry.x,entry.y]);
+  assert.deepEqual(runtime.leagues,expected);
+  assert.equal(runtime.shrines[0].claimed,false);
+  assert.equal(runtime.strongboxes[0].state,'closed');
+  const copies = runtime.enemies.filter(e=>e.ritualGuardId || e.rogueExile);
+  assert.equal(copies.length,defenders.length);
+  assert.ok(copies.every(e=>!e.dead && e.ailments.chillEffect===.2));
+  assert.ok(runtime.enemies.some(e=>e.abyssInfluenced));
+  const run = runtime.mirage;
+  const { dropLootAt } = await load('engine/loot');
+  run.wish='currency';
+  const random = t.mock.method(Math,'random',()=>0);
+  dropLootAt(player.x,player.y,1,{source:'breach'});
+  random.mock.restore();
+  assert.equal(runtime.groundLoot.at(-1).curId,'breach_splinter');
+  assert.equal(runtime.groundLoot.at(-1).amt,2);
+  const door = runtime.leagues.overrealm[0];
+  player.x=door.x;
+  player.y=door.y;
+  assert.ok(interactOverrealm());
+  assert.equal(runtime.mirage,null);
+  exitOverrealm();
+  assert.equal(runtime.mirage,run);
+  assert.ok(enterAbyssalDepths(runtime.leagues.abysses[0]));
+  assert.equal(runtime.mirage,null);
+  assert.ok(exitAbyssalDepths());
+  assert.equal(runtime.mirage,run);
+  save.currencies.vault_keycard = 1;
+  assert.ok(enterCentralVault());
+  assert.equal(runtime.mirage,null);
+  assert.ok(exitCentralVault());
+  assert.equal(runtime.mirage,run);
+  assert.equal(run.guards.size,12);
+  exitMirage();
+  assert.equal(runtime.leagues,leagues);
+  assert.equal(leagues.breaches[0].state,'done');
+  assert.equal(runtime.enemies,enemies);
+  assert.equal(runtime.savedParentMap,null);
+  assert.deepEqual([player.x,player.y],[entry.x+20,entry.y-35]);
 });

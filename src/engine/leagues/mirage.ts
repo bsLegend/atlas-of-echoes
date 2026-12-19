@@ -1,4 +1,3 @@
-import { TILE_SIZE } from '../../data/constants';
 import { runtime } from '../../state/store';
 import { Engine3D } from '../../render/engine3d';
 import { showLootBanner, updateHUD } from '../../ui/hud';
@@ -49,9 +48,9 @@ export function enterMirage() {
   Object.assign(runtime, { enemies:[], props:[], hazards:[], explored:new Uint8Array(explored.length),
     chunks:new Map(), groundLoot:[], portalPos:null, shrines:[], strongboxes:[], mapCompleted:false,
     mapStats:{ ...mapStats, pack:mapStats.pack + (wish === 'size' ? 20 : 0) } });
-  player.x = layout.startRoom.cx * TILE_SIZE + 32;
-  player.y = layout.startRoom.cy * TILE_SIZE + 32;
-  populateMap(layout);
+  player.x = entry.x;
+  player.y = entry.y;
+  populateMap(layout, {}, entry.encounters);
   runtime.totalMapMobs = runtime.enemies.length;
   document.getElementById('zoneTitle').textContent = 'Mirage · ' + runtime.biome.name;
   document.getElementById('zoneSub').textContent = 'Find the djinn and defeat its wardens';

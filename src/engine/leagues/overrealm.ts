@@ -1,3 +1,4 @@
+import { restoreParent, suspendMirage } from './sideArea';
 import type { Enemy, OverrealmRun } from '../../types';
 import { OVERREALM_BIOME } from '../../data/biomes';
 import { TILE_SIZE } from '../../data/constants';
@@ -44,6 +45,7 @@ function enterOverrealm(entry: { x:number, y:number }, proc: LeagueProc) {
   const { biome, mapW, mapH, grid, explored, chunks, enemies, totalMapMobs, props,
     hazards, groundLoot, portalPos, leagues, ritual, shrines, strongboxes, player } = runtime;
   runtime.savedParentMap = {
+    suspended: suspendMirage(),
     world: { biome, mapW, mapH, grid, explored, chunks, enemies, totalMapMobs, props,
       hazards, groundLoot, portalPos, leagues, ritual, shrines, strongboxes },
     x: player.x, y: player.y, entry, originalLootCount: groundLoot.length,
@@ -239,7 +241,7 @@ export function exitOverrealm() {
   runtime.player.x = parent.x;
   runtime.player.y = parent.y;
   runtime.overrealm = null;
-  runtime.savedParentMap = null;
+  restoreParent();
   for (let i = parent.originalLootCount; i < runtime.groundLoot.length; i++) {
     const loot = runtime.groundLoot[i];
     if (loot.kind === 'currency') audio.playCurrencyDrop(loot.curId);
@@ -294,7 +296,7 @@ export function interactOverrealm(click?: { x:number, y:number }): boolean {
   if (!marker || (click && Math.hypot(click.x - marker.x, click.y - marker.y) > 60)) return false;
   if (run?.phase === 'cleared' && marker.kind === 'exit') exitOverrealm();
   else if (run?.phase === 'cleared' && marker.kind === 'deeper') resolveDoor(run);
-  else if (!run && !runtime.savedParentMap && Math.hypot(runtime.player.x - marker.x, runtime.player.y - marker.y) < 130) return startLeagueEncounter('overrealm', marker, proc => enterOverrealm(marker, proc));
+  else if (!run && (!runtime.savedParentMap || runtime.mirage) && Math.hypot(runtime.player.x - marker.x, runtime.player.y - marker.y) < 130) return startLeagueEncounter('overrealm', marker, proc => enterOverrealm(marker, proc));
   else return false;
   return true;
 }

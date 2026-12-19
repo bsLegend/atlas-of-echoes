@@ -808,6 +808,15 @@ export interface OverrealmRun {
   eventTimer: number;
 }
 
+/** Fresh encounters captured before the first simulation tick, consumed once on entry. */
+export interface MirageEncounters {
+  leagues: Omit<RuntimeState['leagues'], 'mirage'>;
+  ritual: RuntimeState['ritual'];
+  shrines: ShrineEntity[];
+  strongboxes: StrongboxEntity[];
+  guards: Enemy[];
+}
+
 export interface RuntimeState {
   mode: string;
   biome: BiomeDef;
@@ -858,7 +867,7 @@ export interface RuntimeState {
   dummyDps: Record<string, any>;
   portalPos: { x: number; y: number } | null;
   /** A single-use Mirage offer retains the original layout and wish. */
-  leagues: { breaches:any[], abysses:any[], rituals:any[], legions:any[], expeditions:any[], afterlights:any[], outlaws?:any[], mirage?: { x:number; y:number; wish:import('./data/mirage').Wish; layout:GeneratedLayout }; overrealm?:any[], delirium?:any };
+  leagues: { breaches:any[], abysses:any[], rituals:any[], legions:any[], expeditions:any[], afterlights:any[], outlaws?:any[], mirage?: { x:number; y:number; wish:import('./data/mirage').Wish; layout:GeneratedLayout; encounters:MirageEncounters }; overrealm?:any[], delirium?:any };
   inSimulacrum?: boolean;
   simulacrumState?: { wave:number, lives:number, fighting:boolean, mods:string[] };
   ritual: Record<string, any>;

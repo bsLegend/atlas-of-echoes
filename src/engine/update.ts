@@ -1,4 +1,5 @@
 import { deliriousPct, deliriumMitigation, sweepHitsPlayer, updateNightmare } from './leagues/delirium';
+import { simulation } from './clock';
 import { fits } from './placement';
 import { updatePendingEncounter } from './pactspirits';
 import { updateActivationMediums } from './activationMediums';
@@ -1061,7 +1062,7 @@ export function update(dt) {
         pr.pulseTimer += 0.15;
         const pRad = pr.pulseRadius || 105;
         const cMap = getCastHitMap(pr.castId || 0);
-        const now = runtime.animTime || 0;
+        const now = simulation.time;
         const targets = findEnemiesNear(pr.x, pr.y, pRad, 40);
         let zapped = false;
         for (const tEnemy of targets) {

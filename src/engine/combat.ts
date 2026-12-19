@@ -1,4 +1,5 @@
 import { deliriousPct, deliriumMitigation, onDeliriumEnemyKilled, reviveInSimulacrum } from './leagues/delirium';
+import { simulation } from './clock';
 import { linkedMedium } from '../state/mediums';
 import { MAX_PLAYER_LEVEL } from '../data/constants';
 
@@ -845,7 +846,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
 export function triggerCastOnCrit(sourceSkillId, targetEnemy) {
   const st = getPlayerStats();
   const icd = 0.15 / st.cdrMult; // 150ms base ICD scaled by Cooldown Recovery Rate!
-  const now = runtime.animTime;
+  const now = simulation.time;
   if ((runtime.player.cocCds[sourceSkillId] || 0) > now) return;
   runtime.player.cocCds[sourceSkillId] = now + icd;
 

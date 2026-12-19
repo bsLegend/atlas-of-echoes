@@ -4,6 +4,7 @@ import './styles/astral.css';
 import { enterHideout } from './engine/mapGen';
 
 import { update } from './engine/update';
+import { simulation } from './engine/clock';
 
 import { resizeCanvas } from './render/canvas';
 
@@ -37,22 +38,26 @@ import { initCodexInput } from './ui/modals/codexModal';
 
 
 
-export let lastTime = performance.now(), fpsFrames = 0, fpsTimer = 0;
+let lastTime: number | undefined, fpsFrames = 0, fpsTimer = 0;
 
-export function gameLoop(now) {
-  const dt = Math.min(0.05, (now - lastTime) / 1000);
+function paused() {
+  return !!runtime.modalOpen || pullActive || document.hidden;
+}
+
+export function gameLoop(now: number) {
+  const elapsedMs = Math.max(0, now - (lastTime ?? now));
   lastTime = now;
-  if (pullActive) {
+  simulation.advance(elapsedMs, update, paused);
+  if (pullActive || document.hidden) {
     requestAnimationFrame(gameLoop);
     return;
   }
-  runtime.animTime += dt;
-  fpsFrames++; fpsTimer += dt;
+  runtime.animTime += Math.min(0.05, elapsedMs / 1000);
+  fpsFrames++; fpsTimer += elapsedMs / 1000;
   if (fpsTimer >= 0.5) {
     document.getElementById('perfCounter').innerHTML = `<span class="text-emerald-400">${Math.round(fpsFrames/fpsTimer)} FPS</span><span>${runtime.enemies.length} Mobs</span>`;
     fpsFrames = 0; fpsTimer = 0;
   }
-  if (!runtime.modalOpen) update(dt);
   render();
   requestAnimationFrame(gameLoop);
 }
@@ -78,6 +83,7 @@ export function boot() {
   on<string>('save-message', message => showLootBanner(message, 'text-red-300'));
   on('character-loaded', showCharacter);
   window.addEventListener('pagehide', saveCurrentSlot);
+  document.addEventListener('visibilitychange', () => { lastTime = undefined; });
   setState(loadGame() ?? createNewSave('berserker'));
   showCharacter();
   requestAnimationFrame(gameLoop);

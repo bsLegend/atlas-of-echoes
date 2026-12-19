@@ -1,3 +1,4 @@
+import { spread } from './ailments';
 import { TILE_SIZE } from '../data/constants';
 import { runtime } from '../state/store';
 import type { Enemy } from '../types';
@@ -52,6 +53,10 @@ export function addEnemy(mob: Enemy) {
       }
     }
     if (best === Infinity) return;
+  }
+  if (runtime.mirage?.wish === 'winter') {
+    spread(mob, [{ type:'chill', magnitude:.20, remaining:Infinity, maxDuration:Infinity }]);
+    mob.speed *= .7;
   }
   runtime.enemies.push(mob);
 }

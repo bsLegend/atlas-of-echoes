@@ -1,3 +1,5 @@
+import { rollShrines } from '../data/mirage';
+import { SHRINES } from '../data/mapEvents';
 import { FRACTURED_DROP_CHANCE, VAAL_IMPLICIT_POOL } from '../data/currencies';
 
 import { DESECRATED_MOD_POOL } from '../data/leagues';
@@ -310,7 +312,8 @@ export function normalizeItem(it) {
 export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string, any> = {}) {
   const sc = 1 + (ilvl - 1) * 0.14;
   if (rarity === 'unique') {
-    const pool = UNIQUES.filter(u => !slot || u.slot === slot || (isRingSlot(slot) && isRingSlot(u.slot)));
+    const pool = UNIQUES.filter(u => (u.fx !== 'djinn_sash' || opts.source === 'mirage')
+      && (!slot || u.slot === slot || (isRingSlot(slot) && isRingSlot(u.slot))));
     // Weighted Unique Rarity Tier Roll (T0 Chase is ultra-rare, T3 is common unique)
     const availTiers = [0, 1, 2, 3].filter(t => pool.some(u => u.utier === t));
     const weights = availTiers.map(t => {
@@ -328,7 +331,7 @@ export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string,
       if (r <= 0) { chosenTier = availTiers[i]; break; }
     }
     const tierPool = pool.filter(u => u.utier === chosenTier);
-    const u = (tierPool.length ? tierPool : pool)[Math.floor(Math.random() * (tierPool.length || pool.length))] || UNIQUES[0];
+    const u = (tierPool.length ? tierPool : pool)[Math.floor(Math.random() * (tierPool.length || pool.length))] || pool[0] || UNIQUES.find(u => u.fx !== 'djinn_sash');
     const st: Record<string, any> = {};
     if (u.dmg) st.dmg = Math.round(u.dmg * sc);
     if (u.hp)  st.hp  = Math.round(u.hp  * sc);
@@ -338,6 +341,10 @@ export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string,
     if (u.eva) st.eva = Math.round(u.eva * sc);
     ['crit','critMulti','speed','atkSpd','leech','dmgPct','physDmgPct','fireDmgPct','coldDmgPct','lightDmgPct','chaosDmgPct','convPhysToFire','convPhysToCold','convPhysToLight','convLightToCold','convLightToFire','convColdToFire','convElemToChaos','hpPct','aoe','res','iiq','iir','cdr','skillLvl','manaCost','physDr','dotMulti','extraProj','projChain','projFork','explodePct','resEff','hpRegen','mpRegen','lifeOnKill','manaOnKill','esOnKill','maxEnd','maxFrenzy','maxPower','chargeDurPct','endOnHit','endOnKill','frenzyOnKill','frenzyOnHit','frenzyOnShatter','powerOnCrit','powerOnKill','auraEffAt4Auras'].forEach(k => { if (u[k]) st[k] = u[k]; });
     const item: Record<string, any> = { uid:nextItemUid('u'), name:u.name, slot:u.slot, rarity:'unique', utier:u.utier, ilvl, stats:st, fx:u.fx, affix:u.affix, implicits:[], corrupted:false, bricked:false, mirrored:false, fractured:false, locked:false, foreseeing:null };
+    if (u.fx === 'djinn_sash') {
+      item.shrines = rollShrines();
+      item.affix = item.shrines.map(id => 'You have ' + SHRINES[id].name + '.').join(' ');
+    }
     if (u.rollRandomAura || u.fx === 'lone_walkers_boots') {
       st.eva = 350 + Math.floor(Math.random() * 151);
       st.speed = 110 + Math.floor(Math.random() * 26);

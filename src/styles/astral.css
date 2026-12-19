@@ -776,3 +776,5 @@ body:has(#deliriumHud:not(.hidden)) #rewardNotices { bottom: calc(var(--dock-cle
   color: #fde68a;
   border-color: var(--gold);
 }
+
+#modal-mirage { --panel-height: 300px; }

@@ -428,7 +428,7 @@ export function update(dt) {
       if (runtime.inAbyssDepths && runtime.depthsState) {
         dropLootAt(pr.x, pr.y, 1.5, { source:'abyss', petIds: runtime.depthsState.blessedPets || [], dropMult: runtime.depthsState.dropMult || 1 });
       } else {
-        dropLootAt(pr.x, pr.y, 1.5);
+        dropLootAt(pr.x, pr.y, runtime.mirage?.wish === 'rarity' ? 2.3 : 1.5);
       }
     } else if (pr.type==='abyss_chest' && !pr.opened && Math.hypot(pr.x-p.x, pr.y-p.y) < 50) {
       openAbyssalChamberChest(pr);
@@ -566,7 +566,9 @@ export function update(dt) {
       e.prideTime = st.prideRadius ? Math.max(0, e.prideTime - 2 * dt) : 0;
     }
     const dormant = distanceSq > activeRangeSq;
-    if (dormant && !e.ailments?.instances.length) continue; // Dormant culling for 60fps
+    // A permanent Mirage chill needs no offscreen ticks.
+    if (dormant && (!e.ailments?.instances.length ||
+        (e.ailments.instances.length === 1 && e.ailments.instances[0].remaining === Infinity))) continue;
     const dist = Math.hypot(dx, dy);
     if (e.inStasis) {
       if (e.hitFlash > 0) e.hitFlash -= dt;

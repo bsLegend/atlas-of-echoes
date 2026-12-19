@@ -103,6 +103,14 @@ function tab(arg: string, label: string, selected: boolean) {
   return `<button data-action="gem-tab" data-arg="${arg}" class="tl-tab px-3 py-1 text-xs ${selected ? 'tl-tab-active' : ''}">${label}</button>`;
 }
 
+function getEquippedSupportIds(kind: ShopKind, targetId: string | null): Set<string> {
+  if (!targetId || (kind !== 'support' && kind !== 'auraSupport')) return new Set();
+  const supports = kind === 'auraSupport'
+    ? (state.equippedAuraGems?.[targetId]?.supports?.map(g => g?.gemId ?? null) ?? state.auraSupports?.[targetId] ?? [])
+    : (state.equippedGems?.[targetId]?.supports?.map(g => g?.gemId ?? null) ?? state.skillSupports?.[targetId] ?? []);
+  return new Set(supports.filter((id): id is string => Boolean(id)));
+}
+
 function renderGems(purchased = '') {
   const picker = isSupportPickerOpen();
   const kind = picker ? pickerKind : shopKind;
@@ -128,6 +136,7 @@ function renderGems(purchased = '') {
   }
   const query = picker ? supportPickerSearch.trim().toLowerCase() : '';
   const links = target ? state.skillSupports[target] || [] : [];
+  const equippedSupports = picker ? getEquippedSupportIds(kind, supportPickerSkillId) : new Set<string>();
   const base = target ? computeSkillMetrics(target)?.totalDps || 0 : 0;
   const defs = gemDefinitions[kind];
   const items = shop ? Object.keys(defs).map(gemId => ({ gemId, level: 1, index: -1 })) :
@@ -135,6 +144,7 @@ function renderGems(purchased = '') {
   const rows = items.filter(({gemId}) => {
     const g = defs[gemId];
     return (!target || isSupportCompatible(SKILLS[target], gemId)) &&
+      !equippedSupports.has(gemId) &&
       [g.name,g.desc || g.description,...(g.tags || [])].join(' ').toLowerCase().includes(query);
   }).map(({gemId, level, index}) => {
     const g = defs[gemId];
@@ -436,7 +446,8 @@ export function renderSkillsModal(keepSupportPicker = false) {
     const nextOrb = maxSock < 3 ? 'jeweller_lesser' : maxSock === 3 ? 'jeweller_greater' : 'jeweller_perfect';
     const nextOrbInfo = CURRENCIES[nextOrb];
     const canAddSock = sk && maxSock < 5 && (c[nextOrb] || 0) > 0;
-    const compatCount = sk ? getCompatibleSupports(sk).length : 0;
+    const equippedSupportIds = sk ? getEquippedSupportIds('support', sid) : new Set<string>();
+    const compatCount = sk ? getCompatibleSupports(sk).filter(g => !equippedSupportIds.has(g.id)).length : 0;
     const skillTagsHtml = sk
       ? (sk.tags || []).map(t => `<span class="skill-tag-pill ${t === 'Movement' ? 'skill-tag-pill-movement' : ''}">${t}</span>`).join('')
       : '';

@@ -1,46 +1,27 @@
+import { curve, type Ring } from './heroCurve';
+import { makeDualWielder } from './dualWieldModels';
 import { sculpt, type Point } from './monsterSculpt';
 import { emission } from './monsterModels';
 
 const sides = [-1, 1];
 const black=0x100e19, hide=0x503329, bone=0xe0c99e, gold=0xe0b66a, silver=0xd6e2eb;
 const iron=0x59535a, edge=0xb3a59b, ash=0x332e39, fur=0x80563b, skin=0xd99b7c;
-const flame=emission+0xff4815, soul=emission+0x40e136, spark=emission+0x9898ff;
-const voidLight=emission+0xa843ff, frost=emission+0x42caff;
+const soul=emission+0x40e136, spark=emission+0x9898ff;
+const frost=emission+0x42caff;
 export const heroMetals = new Set([iron,edge,gold,silver,0x899da6,0x504973,0x9993c4,0x807980]);
-type Ring = [number,number,number,number,number?];
-
-// Interpolate the spine and both section radii together. Keep hard edges on
-// blades, bands and gems by sending those profiles straight to sweep.
-function curve(path:Ring[], steps=4) {
-  const rings:Ring[]=[];
-  for(let i=0;i<path.length-1;i++) {
-    const a=path[Math.max(0,i-1)], b=path[i], c=path[i+1], d=path[Math.min(path.length-1,i+2)];
-    for(let j=0;j<steps;j++) {
-      const t=j/steps;
-      const at=(k:number)=>{
-        const start=b[k]??b[3], end=c[k]??c[3];
-        const m=(end-(a[k]??a[3]))*.5, n=((d[k]??d[3])-start)*.5;
-        return start+t*(m+t*(3*(end-start)-2*m-n+t*(2*(start-end)+m+n)));
-      };
-      rings.push([at(0),at(1),at(2),Math.max(0,at(3)),Math.max(0,at(4))]);
-    }
-  }
-  rings.push(path[path.length-1]);
-  return rings;
-}
-
 // Y up, +Z forward. Keep all fittings in the batch of the joint they follow.
 export function makeHero(id:string) {
+  if(id==='berserker'||id==='assassin') return makeDualWielder(id);
   const {parts, joint, torso, sweep, panel}=sculpt(true);
-  const brute=id==='berserker', elf=id==='ranger', shade=id==='assassin';
+  const elf=id==='ranger';
   const wild=id==='druid', storm=id==='elementalist', dead=id==='witch';
-  const caster=storm||dead, dual=brute||shade;
-  const cloth=brute?0x903d30:elf?0x35646a:shade?0x30264b:wild?fur:storm?0x573d82:ash;
-  const armor=brute?iron:elf?0x899da6:shade?0x504973:wild?hide:storm?0x383560:0x26232e;
-  const trim=brute?edge:elf?gold:shade?0x9993c4:wild||dead?bone:0xead8bb;
-  const width=brute?10:wild?8.6:shade?7.3:6.5;
-  const shoulder=width+1, lean=shade?5:brute?1.5:0;
-  const h=shade?44:48, z=lean+1;
+  const caster=storm||dead;
+  const cloth=elf?0x35646a:wild?fur:storm?0x573d82:ash;
+  const armor=elf?0x899da6:wild?hide:storm?0x383560:0x26232e;
+  const trim=elf?gold:wild||dead?bone:0xead8bb;
+  const width=wild?8.6:6.5;
+  const shoulder=width+1, lean=0;
+  const h=48, z=lean+1;
 
   function flow(c:number,path:Ring[],vertical=false) {
     sweep(c,curve(path),path[0][3]>3?28:12,vertical);
@@ -77,12 +58,12 @@ export function makeHero(id:string) {
   }
 
   for(const s of sides) {
-    const hip=s*(brute?5:3.6), foot=s*(shade?13:brute?10:wild?8:6.5), knee=(foot+hip)/2+s*(shade?2:1);
-    const w=brute?3.9:wild?3.5:2.7, f=s*(shade?4:1.6), k=f+(shade?4:1.5);
+    const hip=s*3.6, foot=s*(wild?8:6.5), knee=(foot+hip)/2+s;
+    const w=wild?3.5:2.7, f=s*1.6, k=f+1.5;
     joint('leg',[hip,24,0],s);
-    flow(wild?0x675741:elf?0x486063:brute?0x50362c:0x252031,[[knee,10,k,w*.76],[knee,14,k,w],
+    flow(wild?0x675741:elf?0x486063:0x252031,[[knee,10,k,w*.76],[knee,14,k,w],
       [hip*.4+knee*.6,18,k*.63,w*1.17],[hip,23,0,w*1.14],[hip,26,0,w*.86]],true);
-    const boot=wild||brute?hide:caster?ash:armor;
+    const boot=wild?hide:caster?ash:armor;
     flow(boot,[[foot,1,f,w*.71],[foot,5,f,w*.65],[knee,10,k,w*.91],[knee,13,k,w*.84]],true);
     if(dead) {
       for(let j=-2;j<=2;j++) flow(bone,[[foot,3,f,.5],[foot+j*.84,1.4,f+2,.5],[foot+j,.65,f+4-.32*Math.abs(j),.44]]);
@@ -121,13 +102,13 @@ export function makeHero(id:string) {
   function drape(cape:boolean) {
     const b=parts[parts.length-1], rows=26, cols=80;
     const surface=(u:number,t:number):Point=>{
-      const torn=dead||wild||shade;
+      const torn=dead||wild;
       const rag=torn?(Math.sin(23*u)+Math.cos(37*u)*.8+Math.sin(57*u)*.62)*1.6:0;
-      const hem=(shade?17:wild?9:dead?cape?12:3:5)+rag+u*u*3;
+      const hem=(wild?9:dead?cape?12:3:5)+rag+u*u*3;
       const fold=(.35+t)*Math.cos((cape?11:21)*u+t*2);
       if(!cape) return [Math.sin(Math.PI*u)*(6+7*t+fold),26+(hem-26)*t,Math.cos(Math.PI*u)*(5+6*t+fold)-t];
-      return [u*(7+t*6)+(storm?6:shade?-7:dead?8:1)*t*t,41+(hem-41)*t,
-        lean-5-(shade?19:storm?14:8)*t+4*u*u+fold];
+      return [u*(7+t*6)+(storm?6:dead?8:1)*t*t,41+(hem-41)*t,
+        lean-5-(storm?14:8)*t+4*u*u+fold];
     };
     for(let i=0;i<=rows;i++) for(let j=0;j<=cols;j++) {
       const t=i/rows, u=2*j/cols-1, p=surface(u,t), k=b.colors.length;
@@ -146,7 +127,7 @@ export function makeHero(id:string) {
     }
   }
   if(caster) drape(false);
-  const hem=dead?8:storm?7:elf?9:shade?12:11;
+  const hem=dead?8:storm?7:elf?9:11;
   for(const s of sides) {
     if(!dead) {
       panel(wild?fur:armor,[[s*3,27,4],[s*7,27,3],[s*11,18,4],[s*4,20,6]]);
@@ -177,10 +158,10 @@ export function makeHero(id:string) {
     for(const s of sides) flow(bone,[[s*1.8,24,7,.81],[s*.86,17,10,.64],[0,8,11,0]]);
   } else {
     for(let j=0;j<2;j++){
-      const r=(brute?4:2.5)-j*.55,b=6+j*.4;
+      const r=2.5-j*.55,b=6+j*.4;
       panel(j?armor:trim,[[0,27+r,b],[-r,28,b],[-r,26,b],[0,27-r,b],[r,26,b],[r,28,b]],.88);
     }
-    gem(brute?flame:trim,0,27,7.42,brute?1.36:.84);
+    gem(trim,0,27,7.42,.84);
   }
 
   for(const s of sides) {
@@ -191,20 +172,15 @@ export function makeHero(id:string) {
     } else {
       oval(wild?skin:armor,s*width*.43,36,lean+3.1,width*.56,3.8,2.85);
       if(!wild) {
-        for(let j=0;j<3;j++) line(j===1?trim:brute?hide:cloth,j===1?.26:.52,
+        for(let j=0;j<3;j++) line(j===1?trim:cloth,j===1?.26:.52,
           [0,30+j*1.35,lean+5.25],[s*width*.54,34+j*1.4,lean+6],[s*width,39+j,lean+2]);
-        if(brute||shade) line(hide,.83,[s*8,40,lean+3],[0,35,lean+6.1],[-s*6,28,lean+3]);
-        if(brute) {
-          gem(flame,s*4.6,36,lean+6.2,1.14);
-          for(let j=0;j<3;j++) gem(flame,s*(3+j),37+j*.57,lean+6,.36);
-        }
       } else {
         for(let j=0;j<2;j++) oval(skin,s*1.95,30+j*2.35,4.27,2,1.51,.91);
         flow(bone,[[s*5,40,6,1.15],[s*5,37,7,1],[s*3.4,34,7,0]]);
         if(s===1) flow(bone,[[0,39,7,1.44],[0,36,7.8,1.29],[0,32,8,0]]);
       }
     }
-    if(wild||shade) {
+    if(wild) {
       oval(hide,s*7,24,3,2.15,2.6,2);
       oval(0x714931,s*7,25,4,2.18,1.6,1.39);
       oval(trim,s*7,24.5,5.3,.42,.42,.22);
@@ -218,10 +194,10 @@ export function makeHero(id:string) {
     for(const s of sides) line(0xe4bdd5,.22,[s*2.7,25,5.6],[s*3.4,11,10.64],[0,7,10.42]);
   }
 
-  if(dual||wild||dead) {
+  if(wild||dead) {
     for(let i=0;i<3;i++) {
       const r=6.9-i*.65;
-      sweep(wild?hide:brute?iron:ash,[[0,39+i,lean,r,r*.86],[0,40+i,lean,r+.36,r*.93]],28,true);
+      sweep(wild?hide:ash,[[0,39+i,lean,r,r*.86],[0,40+i,lean,r+.36,r*.93]],28,true);
     }
   }
 
@@ -231,31 +207,17 @@ export function makeHero(id:string) {
   }
   const headStart=parts[0].xyz.length;
   // The hood lip follows the brow before turning under the chin.
-  if(shade||storm) {
+  if(storm) {
     flow(cloth,[[0,h-8,z-1,4,4],[0,h-4,z,6,5.4],[0,h+1,z,5.48,5.65],
       [0,h+5,z-.8,4.21,4.9],[0,h+7,z-2,2.5,3],[0,h+7.5,z-5,0]],true);
     oval(black,0,h-.6,z+3.8,4.75,5.33,2.67);
     for(const s of sides) {
-      line(shade?0x57476d:trim,.34,[0,h+4.8,z+5.1],[s*3.4,h+2.6,z+5.7],[s*4.75,h,z+5],
+      line(trim,.34,[0,h+4.8,z+5.1],[s*3.4,h+2.6,z+5.7],[s*4.75,h,z+5],
         [s*4,h-4,z+4.8],[0,h-7,z+5]);
       for(let j=0;j<3;j++) line(j===2?armor:cloth,.74,[s*(6+j),41+j,lean-1],[s*6,39+j,lean+4],[0,37+j,lean+6.8]);
-      if(shade) flow(voidLight,[[s*.68,h-.6,z+6.5,.1],[s*1.91,h,z+6.25,.56],[s*3,h+.8,z+5.8,0]]);
     }
   }
-  if(brute) {
-    flow(iron,[[0,41,z,3.6,4],[0,46,z,5.35,5.42],[0,51,z,5.21,5.26],[0,54,z,3.4,3.51],[0,56,z,0]],true);
-    for(const s of sides){
-      flow(0xc8916a,[[s*4,50,z,2.1],[s*8,51,z,1.8],[s*9,53,z,1.35],[s*8,56,z,.78],[s*6,59,z,0]]);
-      for(let j=0;j<3;j++) sweep(j===1?edge:ash,[[s*(4+j*.48),50+j*.12,z,2.38],[s*(4.48+j*.48),50.12+j*.12,z,2.35]]);
-      panel(iron,[[0,48,z+6],[s*5,50,z+4],[s*4,43,z+4],[0,41,z+5]]);
-      for(let j=1;j<=3;j++) line(black,.15,[s*j,47,z+6.15-j*.25],[s*j,42+j*.3,z+5.38-j*.25]);
-      flow(black,[[0,47,z+6,.91],[s*3,48,z+5.7,1.3],[s*5,50,z+4,.3]]);
-      flow(flame,[[0,47,z+7,.12],[s*2.7,48,z+6.8,.53],[s*5,50,z+4.4,0]]);
-      line(edge,.33,[0,48,z+7],[s*4,50,z+5],[s*5,51,z+2]);
-      line(edge,.23,[s*4,49,z+4],[s*3,53,z+3],[0,56,z]);
-    }
-    flow(edge,[[0,41,z+5,0],[0,49,z+6,.76],[0,54,z+4,.72],[0,56,z,.65],[0,52,z-5,0]]);
-  } else if(elf) {
+  if(elf) {
     oval(0xe4b773,0,h+1.6,z-.8,4.72,5.4,4.55);
     for(const s of sides){
       flow(skin,[[s*4,h,z,1.2],[s*7,h+2,z-2,0]]);
@@ -321,13 +283,7 @@ export function makeHero(id:string) {
         [x*.91+.5,39,-6,1.27],[x*.65+2,31+Math.abs(j)*.7,-9,0]]);
     }
   }
-  if(brute) {
-    for(const s of sides) {
-      panel(iron,[[0,30,-5],[s*9,37,-3],[s*7,41,-3],[0,41,-5]],-2);
-      line(hide,1.1,[s*8,40,-4],[0,35,-7],[-s*6,28,-5]);
-      line(edge,.19,[s*8,40,-5],[0,35,-8],[-s*6,28,-6]);
-    }
-  } else {
+  {
     joint('cape',[0,40,lean-4]);
     drape(true);
     if(wild) {
@@ -351,15 +307,6 @@ export function makeHero(id:string) {
       for(const s of sides) for(let j=0;j<4;j++)
         flow(bone,[[0,40-j*2,-7,.6],[s*5,38-j*2,-8,.56],[s*9,40-j*2,-5,.1]]);
     }
-    if(shade) for(let i=-1;i<=1;i++) {
-      const trail:Ring[]=[];
-      for(let k=0;k<=24;k++) {
-        const t=k/24;
-        trail.push([i*(2+t*3)+3*Math.sin(i+7*t),37-(16+i*5)*t+2*Math.sin(t*9+i),
-          -1-t*(32+i*2),1.45*(1-t),2*(1-t)]);
-      }
-      sweep(0x261d39,trail,12);
-    }
     if(storm) for(const s of sides) lightning(3*s,16,-18,s);
     torso();
   }
@@ -373,15 +320,15 @@ export function makeHero(id:string) {
   }
 
   for(const s of sides) {
-    const x=s*shoulder, staff=!dual&&!elf&&s<0;
-    const hand:Point=elf?(s>0?[10,36,21]:[-2,36,7]):[s*(brute?20:shade?18:16),staff?30:caster?31:23,dual?9:10];
+    const x=s*shoulder, staff=!elf&&s<0;
+    const hand:Point=elf?(s>0?[10,36,21]:[-2,36,7]):[s*16,staff?30:caster?31:23,10];
     const [a,b,c]=hand;
     const elbow:Point=elf?(s>0?[9,36,11]:[-14,37,2]):[s*(shoulder+4),30,lean+2];
     joint('arm',[x,39,lean],s);
-    const w=brute?3.9:wild?3.35:2.44;
+    const w=wild?3.35:2.44;
     const fore=(t:number):Point=>[elbow[0]+(a-elbow[0])*t,elbow[1]+(b-elbow[1])*t,elbow[2]+(c-elbow[2])*t];
-    flow(brute||wild?skin:caster?cloth:armor,[[x,39,lean,w],[x+s*2,35,lean+1,w*1.1],[...elbow,w*.85],[...fore(.25),w*.74]]);
-    const cuff=caster?cloth:wild||brute?hide:armor;
+    flow(wild?skin:caster?cloth:armor,[[x,39,lean,w],[x+s*2,35,lean+1,w*1.1],[...elbow,w*.85],[...fore(.25),w*.74]]);
+    const cuff=caster?cloth:wild?hide:armor;
     flow(cuff,[[...elbow,w*.87],[...fore(.23),w*1.08],[...fore(.7),w*.84],[a,b,c,1.56]]);
     for(const t of [.18,.27,.68,.78]){
       const r=w*(1.22-t*.42);
@@ -424,20 +371,11 @@ export function makeHero(id:string) {
         line(bone,.44,[x-s*2,39,3],[x+s*2,40-j,4],[x+s*(5+j),42-j,2]);
       }
     } else {
-      const r=brute?6.6:elf?3.86:4.7;
+      const r=elf?3.86:4.7;
       for(let j=0;j<2;j++) {
         const y=37+j*2, u=x+s*(1-j), size=r-j*.37;
         flow(armor,[[u,y,lean,size,size],[u,y+.6,lean,size,size],[x,y+3,lean,size*.72],[x-s*1.4,y+4,lean,0]],true);
         sweep(trim,[[u,y,lean,size+.16],[u,y+.49,lean,size+.17]],28,true);
-      }
-      if(brute) {
-        for(const d of sides) {
-          line(edge,.29,[x,36,lean+d*6],[x+s*4,38,lean+d*5],[x+s*5.8,41,lean+d*2]);
-          line(edge,.26,[x-s*4,38,lean+d*5],[x-s*4,41,lean+d*3],[x-s*3,43,lean]);
-        }
-        for(let j=-1;j<=1;j++) flow(edge,[[x+s*3,40,lean+j*3,1.48],[x+s*4,42,lean+j*4,1.21],
-          [x+s*(j?7:5),j?45:48,lean+j*5,0]]);
-        gem(flame,x,40,lean+6.46,1.16);
       }
       if(storm) {
         lightning(x,40,-2,s);
@@ -447,27 +385,8 @@ export function makeHero(id:string) {
       }
     }
 
-    if(dual) {
-      const pt=(u:number,v:number):Point=>[a+s*(u*.69-v*.61),b+u*.58+v*.78,c+u*.48];
-      sweep(hide,[[...pt(-5,0),1],[...pt(6,0),1]],16);
-      for(let j=-5;j<=2;j++) sweep(j===-5?trim:ash,[[...pt(j,0),1.08],[...pt(j+.28,0),1.08]],16);
-      flow(trim,[[...pt(3,-4),0],[...pt(4,0),1.14],[...pt(3,4),0]]);
-      if(brute) {
-        panel(0x807980,[pt(4,2),pt(16,3),pt(22,5),pt(22,-4),pt(5,-4)],1.2*s);
-        panel(0xb34733,[pt(5,-2),pt(22,-2),pt(22,-5),pt(5,-5)],s*.7);
-        line(edge,.36,pt(4,2),pt(16,3),pt(22,5));
-        flow(edge,[[...pt(22,5),.44],[...pt(23,1),.87],[...pt(22,-4),.84],[...pt(20,-7),0]]);
-        for(let j=0;j<7;j++) {
-          const u=5+j*2.3;
-          panel(0xd74e30,[pt(u,-4),pt(u+2.3,-4),pt(u,-6)],s*.45);
-          if(j%3===0) oval(black,...pt(u+1,1),.76,.76,1.25);
-        }
-      } else {
-        panel(voidLight,[pt(4,1),pt(12,.6),pt(22,4),pt(15,-1),pt(5,-2)],.85*s);
-        flow(emission+0xebbcff,[[...pt(4,-2),.34],[...pt(14,-1),.46],[...pt(22,4),0]]);
-        for(const j of [6,12]) flow(voidLight,[[...pt(j,0),.61],[...pt(j+2,1),.52],[...pt(j+1,3),0]]);
-      }
-    } else if(staff) {
+    if(staff) {
+      joint('staff',hand,s);
       flow(wild?0x875332:dead?0x977150:iron,[[a+3,1,7,.8],[a+1,21,9,1],[a,b,c,1.1],[a-3,49,10,1.19]]);
       for(let j=0;j<6;j++) {
         const u=a-1.3-j*.23;
@@ -485,7 +404,7 @@ export function makeHero(id:string) {
       }
       if(wild) for(let j=0;j<2;j++) flow(bone,[[a-5,51,10,.3],[a-6-j*2,46,10,1.25],[a-8-j*2,40+j*2,10,0]]);
     } else if(caster) {
-      joint('halo',[x,39,lean],s);
+      joint('halo',hand,s);
       if(dead) skull(a,b+7,c,3.65,soul);
       for(let j=-1;j<=1;j++) {
         if(dead) flow(soul,[[a+j*2,b+8,c,1.2],[a+j*3,b+12,c,.88],[a+j*3-1,b+15,c,.47],[a+j*4,b+17,c,0]]);

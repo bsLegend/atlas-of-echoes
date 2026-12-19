@@ -1,48 +1,13 @@
+import { heroPose } from './heroPose';
 import { heroMetals, makeHero } from './heroModels';
 import { sculptureGeometry, lightInlays } from './monsterRig';
 import type { Sculpture } from './monsterSculpt';
 import { bakeSculpture } from './monsterSprite';
 
-type Part = Sculpture[number];
 const models = new Map<string,Sculpture>();
 function model(id:string) {
   if(!models.has(id)) models.set(id,makeHero(id));
   return models.get(id);
-}
-
-// Use the same joint rotations for the live rig and the Canvas pose atlas.
-function pitch(id:string, part:Part, stride:number, strike:number, breath:number) {
-  const {joint,side}=part;
-  if(joint==='leg') return side*stride*.39;
-  if(joint==='cape') return .07+.16*Math.abs(stride)+.04*breath;
-  if(joint==='arm'||joint==='halo') {
-    if(id==='ranger') return 0;
-    if(id==='berserker'||id==='assassin') return -side*stride*.24-strike*.58;
-    if(id==='druid'&&side>0) return -stride*.22-strike*.62;
-    return side<0?strike*.22:-strike*.46;
-  }
-  return 0;
-}
-function yaw(id:string,part:Part,strike:number) {
-  if(part.joint!=='arm') return 0;
-  if(id==='ranger') return part.side<0?strike*.32:0;
-  return id==='assassin'||id==='berserker' ? -part.side*strike*.86 : 0;
-}
-
-// Cache only the vertices close enough to the floor to contact it during a step.
-const soles=new WeakMap<Part,number[]>();
-function plantedHeight(part:Part,cos:number,sin:number) {
-  let sole=soles.get(part);
-  if(!sole) {
-    sole=[];
-    for(let i=0;i<part.xyz.length;i+=3) {
-      if(part.xyz[i+1]+part.pivot[1]<4) sole.push(part.xyz[i+1],part.xyz[i+2]);
-    }
-    soles.set(part,sole);
-  }
-  let height=0;
-  for(let i=0;i<sole.length;i+=2) height=Math.max(height,sole[i+1]*sin-sole[i]*cos);
-  return height;
 }
 
 const rigs=new Map<string,ReturnType<typeof createRig>>();
@@ -112,9 +77,10 @@ function createRig(id:string) {
     }
     const mesh=new THREE.Mesh(geo,mat);
     mesh.castShadow=true;
-    mesh.position.set(...part.pivot);
+    mesh.matrixAutoUpdate=false;
+    mesh.matrix.makeTranslation(...part.pivot);
     modelGrp.add(mesh);
-    return {mesh,part};
+    return mesh;
   });
   const shadow=new THREE.Mesh(new THREE.CircleGeometry(1,32),new THREE.MeshBasicMaterial({
     color:0x0b0714,transparent:true,opacity:.48,depthWrite:false
@@ -123,44 +89,41 @@ function createRig(id:string) {
   shadow.position.y=.6;
   shadow.scale.set(15,10,1);
   modelGrp.add(shadow);
-  let lastWalk=0, stride=0, lastTime=0;
+  const animation=heroPose(id,parts);
+  let lastWalk=0, stride=0, lastTime=0, lift=0, previousSwing=0, lead=-1;
   function pose(t:number,walk:number,swing:number) {
-    const breath=Math.sin(t*3);
-    const strike=Math.sin(Math.PI*swing/.2);
-    const dt=Math.max(0,t-lastTime);
-    stride=walk!==lastWalk?Math.sin(walk):stride*Math.exp(-dt*18);
+    const decay=Math.exp(-Math.max(0,t-lastTime)*18);
+    stride=walk!==lastWalk?Math.sin(walk):stride*decay;
+    lift=walk!==lastWalk?Math.cos(walk):lift*decay;
     lastWalk=walk;
     lastTime=t;
-    for(const {mesh,part} of joints) {
-      const {joint,pivot}=part;
-      mesh.rotation.set(pitch(id,part,stride,strike,breath),yaw(id,part,strike),0,'YXZ');
-      mesh.position.y=pivot[1]+(joint==='halo'?breath*1.25:.35*breath);
-      if(joint==='leg') {
-        // Plant the supporting boot even when the stance is staggered.
-        const tilt=mesh.rotation.x;
-        mesh.position.y=plantedHeight(part,Math.cos(tilt),Math.sin(tilt));
-      }
-      if(joint==='bowstring') mesh.scale.z=1-.98*strike;
-      mesh.visible=joint!=='arrow'||swing<=0;
+    if(swing>previousSwing) lead=-lead;
+    previousSwing=swing;
+    animation.pose(t,stride,lift,1-swing/.2,lead);
+    for(let i=0;i<joints.length;i++) {
+      const mesh=joints[i], {m,visible}=animation.bones[i];
+      mesh.visible=visible;
+      mesh.matrix.set(m[0],m[3],m[6],m[9],m[1],m[4],m[7],m[10],m[2],m[5],m[8],m[11],0,0,0,1);
+      mesh.matrixWorldNeedsUpdate=true;
     }
   }
   return {modelGrp,pose};
 }
 
 export function bakeHero(ctx:CanvasRenderingContext2D,id:string,angle:number,frame:number) {
-  const scale=ctx.canvas.width/96, stride=frame===2?-1:frame===1?1:0, strike=frame===3?1:0;
-  bakeSculpture(ctx,model(id),(part,points)=>{
-    if(part.joint==='arrow'&&strike) return;
-    const {xyz,pivot}=part;
-    const rx=pitch(id,part,stride,strike,0), ry=yaw(id,part,strike);
-    const cx=Math.cos(rx),sx=Math.sin(rx),cy=Math.cos(ry),sy=Math.sin(ry);
-    const ca=Math.cos(angle),sa=Math.sin(angle);
-    const y=part.joint==='leg'?plantedHeight(part,cx,sx):pivot[1];
+  const scale=ctx.canvas.width/96, stride=frame===2?-1:frame===1?1:0;
+  const parts=model(id), animation=heroPose(id,parts);
+  const progress=frame<3?0:[.5,.24,.71][(frame-3)%3];
+  animation.pose(0,stride,0,progress,frame>=6?-1:1);
+  const ca=Math.cos(angle),sa=Math.sin(angle);
+  bakeSculpture(ctx,parts,(part,points)=>{
+    const {m,visible}=animation.bones[parts.indexOf(part)], {xyz}=part;
+    if(!visible) return;
     for(let i=0;i<xyz.length;i+=3) {
-      const localZ=part.joint==='bowstring'?xyz[i+2]*(1-.98*strike):xyz[i+2];
-      const dy=xyz[i+1]*cx-localZ*sx+y, dz=xyz[i+1]*sx+localZ*cx;
-      const x=xyz[i]*cy+dz*sy+pivot[0], z=dz*cy-xyz[i]*sy+pivot[2], depth=z*ca-x*sa;
-      points.push({x:scale*(48+x*ca+z*sa),y:scale*(69-dy*.81+depth*.586),d:scale*(depth*.81+dy*.586)});
+      const a=xyz[i], b=xyz[i+1], c=xyz[i+2];
+      const x=m[0]*a+m[3]*b+m[6]*c+m[9], y=m[1]*a+m[4]*b+m[7]*c+m[10];
+      const z=m[2]*a+m[5]*b+m[8]*c+m[11], depth=z*ca-x*sa;
+      points.push({x:scale*(48+x*ca+z*sa),y:scale*(69-y*.81+depth*.586),d:scale*(depth*.81+y*.586)});
     }
   });
 }

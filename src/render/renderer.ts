@@ -1,3 +1,4 @@
+import { dualWields } from './heroPose';
 import { drawEventProp, drawEventBadge, eventColor } from './eventArt';
 import { fissureSegments } from './abyssFissure';
 import { escortTilt } from './leagueSpirits';
@@ -182,7 +183,7 @@ function drawMist() {
   ctx.restore();
 }
 
-let lastHeroWalk = 0;
+let lastHeroWalk = 0, lastSwing = 0, leftSwing = true;
 
 export function render() {
   const cw = canvas.width, ch = canvas.height, t = runtime.animTime;
@@ -1308,7 +1309,11 @@ export function render() {
   const direction = (Math.round((Math.PI/2 - p.aimAng)/(Math.PI/4))+8)%8;
   const step = lastHeroWalk===p.walkT ? 0 : Math.sin(p.walkT);
   lastHeroWalk = p.walkT;
-  const frame = p.swingT>0 ? 3 : Math.abs(step)<.4 ? 0 : step>0 ? 1 : 2;
+  if (p.swingT > lastSwing) leftSwing = !leftSwing;
+  lastSwing = p.swingT;
+  const hand = dualWields(state.classId) && leftSwing ? 3 : 0;
+  const frame = p.swingT > 0 ? hand + (p.swingT > .14 ? 4 : p.swingT > .08 ? 3 : 5)
+    : Math.abs(step)<.4 ? 0 : step>0 ? 1 : 2;
   const heroSp = SpriteBank.getHero(state.classId,direction,frame);
 
   ctx.save(); ctx.translate(p.x, p.y);

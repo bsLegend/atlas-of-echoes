@@ -223,7 +223,7 @@ export function initInput() {
         const screenHit = sp && Math.hypot(sp.x - e.clientX, sp.y - e.clientY) < 42;
         if (clickedLabel ? clickedLabel === l : screenHit || Math.hypot(l.x-runtime.mouse.wx, l.y-runtime.mouse.wy) < 36) {
           if (l.kind === 'card') {
-            collectCard(l.cardId);
+            collectCard(l.cardId, l.amt);
             spawnFloater(runtime.player.x, runtime.player.y-26, l.label, l.color, true);
             runtime.groundLoot.splice(i, 1); saveGame(); return;
           }

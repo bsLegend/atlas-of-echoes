@@ -21,8 +21,8 @@ export function describeReward({ reward: r }: Card) {
   }
 }
 
-export function collectCard(id: string) {
-  state.divinationCards[id] = (state.divinationCards[id] || 0) + 1;
+export function collectCard(id: string, amount = 1) {
+  state.divinationCards[id] = (state.divinationCards[id] || 0) + amount;
 }
 
 export function exchangeCard(id: string) {

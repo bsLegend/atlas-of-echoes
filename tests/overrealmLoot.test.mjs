@@ -17,7 +17,7 @@ const { runtime, setState } = await load('state/store');
 const { generateEndgameMap } = await load('engine/mapGen');
 const { BIOMES } = await load('data/biomes');
 const { interactOverrealm, exitOverrealm, onOverrealmKill, updateOverrealm } = await load('engine/leagues/overrealm');
-const { pullCurrency, stackNewCurrency, dropLootAt } = await load('engine/loot');
+const { pullPickup, stackNewPickups, dropLootAt } = await load('engine/loot');
 const { audio } = await load('render/audio');
 
 const { getLeagueBonuses } = await load('engine/leagues/shared');
@@ -58,7 +58,7 @@ test('four Overrealm floors and the keeper return remaining drops and replay the
   exitOverrealm();
   exitOverrealm();
   assert.deepEqual(sounds, [[5, 1], ['T1'], [3, 3], [3]]);
-  stackNewCurrency(runtime.groundLoot);
+  stackNewPickups(runtime.groundLoot);
   assert.equal(runtime.groundLoot[0], original);
   assert.deepEqual(runtime.groundLoot.filter(d => d.kind === 'item'), [original, ...items]);
   const gold = runtime.groundLoot.filter(d => d.curId === 'gold');
@@ -67,7 +67,7 @@ test('four Overrealm floors and the keeper return remaining drops and replay the
   for (const drop of runtime.groundLoot.slice(1)) {
     assert.deepEqual([drop.x, drop.y, drop.t, drop.age, drop.pullTime], [x, y, 0, 0, 0]);
   }
-  assert.equal(pullCurrency(gold[0], runtime.player, 0.02, true), false);
+  assert.equal(pullPickup(gold[0], runtime.player, 0.02, true), false);
 });
 
 function enterFloor() {
@@ -151,18 +151,18 @@ test('magnet retains captured currency through a dash and continuous movement', 
   for (const dt of [0.05, 1/60, 1/144]) {
     const drop = { x:0, y:0, age:1 };
     const player = { x:400, y:0 };
-    assert.equal(pullCurrency(drop, player, dt, true), false);
+    assert.equal(pullPickup(drop, player, dt, true), false);
     player.x = 320;
-    assert.equal(pullCurrency(drop, player, dt, true), false);
+    assert.equal(pullPickup(drop, player, dt, true), false);
     player.x += 800;
     let collected = false;
     for (let i=0; i < Math.ceil(0.5/dt) && !collected; i++) {
       player.x += 1800 * dt;
-      collected = pullCurrency(drop, player, dt, true);
+      collected = pullPickup(drop, player, dt, true);
     }
     assert.ok(collected);
   }
   const drop = { x:0, y:0, age:1, pullTime:0.49 };
-  assert.equal(pullCurrency(drop, {x:100,y:0}, 0.02, false), false);
+  assert.equal(pullPickup(drop, {x:100,y:0}, 0.02, false), false);
   assert.equal(drop.pullTime, 0);
 });

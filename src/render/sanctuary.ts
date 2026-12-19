@@ -1,3 +1,4 @@
+import { buildNavali } from './navali';
 import { radius as deviceRadius, center } from '../data/hideout';
 import { HIDEOUT_TILES, TILE_SIZE } from '../data/constants';
 
@@ -197,38 +198,7 @@ export function buildStation(engine, group, prop) {
     }
     jewel(0,80,-16,5,cyan);
   } else if (type === 'navali') {
-    const velvet = '#462573', silk = '#8054ac';
-    function oval(x,y,z,w,h,d,color,lit = false) {
-      const o = mesh('oracle', () => new THREE.SphereGeometry(1,24,16),color,x,y,z,lit);
-      o.scale.set(w,h,d);
-      return o;
-    }
-    // Flared mantle, fitted bodice and gold sash.
-    drum(29,9,23,33,velvet);
-    ring(14,22,1,gold);
-    drum(49,16,9,13,silk);
-    ring(43,10,1.3,gold);
-    oval(0,49,-7,17,25,11,velvet);
-    const halo = ring(69,21,1,gold,.32);
-    halo.position.z = -9;
-    oval(0,69,0,15,17,14,velvet);
-    oval(0,68,6,12,14,10,gold);
-    oval(0,67,8,11,13,10,ink);
-    jewel(0,80,13,3,accent);
-    for (const side of [-1,1]) {
-      oval(side*4,69,17,2.4,.75,1,cyan,true).rotation.z = side*.22;
-      oval(side*7,54,7,8,8,9,silk);
-      oval(side*16,51,2,6,12,7,velvet).rotation.z = side*.35;
-      oval(side*15,46,11,5,5,10,velvet).rotation.y = -side*.48;
-      oval(side*10,48,19,3,3,5,gold);
-      jewel(side*14,61,9,2,accent);
-      const card = block(side*26,47,5,9,15,1,gold);
-      card.rotation.z = -side*.35;
-      block(side*26,47,6,7,13,1,ink).rotation.z = card.rotation.z;
-      jewel(side*26,47,7,2,accent);
-    }
-    parts.spin = jewel(0,55,22,6,accent);
-    ring(54,10,.7,cyan,.85).position.z = 22;
+    return { model: buildNavali(group) };
   } else if (type === 'dummy') {
     drum(25,6,9,30,brass);
     block(0,40,0,53,7,7,brass);

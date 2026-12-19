@@ -29,7 +29,8 @@ import { updateLeagues } from './leagues/updateLeagues';
 
 import { updateStrongboxesAndShrines } from './mapEvents';
 
-import { dropLootAt, pullCurrency, stackNewCurrency } from './loot';
+import { collectCard } from '../state/divination';
+import { dropLootAt, pullPickup, stackNewPickups } from './loot';
 
 import { isWalkable } from './mapGen';
 
@@ -1262,21 +1263,7 @@ export function update(dt) {
     }
   }
 
-  let collectedCurrency = false;
-  stackNewCurrency(runtime.groundLoot);
-  const magnetOn = state.magnet !== false;
-  for (let i=runtime.groundLoot.length-1; i>=0; i--) {
-    const l = runtime.groundLoot[i];
-    l.age = (l.age || 0) + dt;
-    if (l.t < 1) { l.t = Math.min(1, l.t + dt*3.5); l.x += (l.tx-l.x)*dt*6; l.y += (l.ty-l.y)*dt*6; }
-    if (l.kind === 'currency' && pullCurrency(l, p, dt, magnetOn)) {
-      state.currencies[l.curId] = (state.currencies[l.curId]||0) + l.amt;
-      spawnFloater(p.x, p.y-26, `+${l.amt} ${CURRENCIES[l.curId].icon}`, CURRENCIES[l.curId].color, false);
-      runtime.groundLoot.splice(i, 1); collectedCurrency = true;
-    }
-  }
-
-  if (collectedCurrency) updateHUD();
+  if (updateGroundLoot(dt)) updateHUD();
 
   // Compact in draw order without shifting the tail for each expiry.
   let kept = 0;
@@ -1315,6 +1302,30 @@ export function update(dt) {
   updateBarsHUD();
   updateDropFeed(dt);
   prepareDamage(st,dt);
+}
+
+export function updateGroundLoot(dt: number) {
+  const p = runtime.player;
+  let collectedLoot = false;
+  stackNewPickups(runtime.groundLoot);
+  const magnetOn = state.magnet !== false;
+  for (let i=runtime.groundLoot.length-1; i>=0; i--) {
+    const l = runtime.groundLoot[i];
+    l.age = (l.age || 0) + dt;
+    if (l.t < 1) { l.t = Math.min(1, l.t + dt*3.5); l.x += (l.tx-l.x)*dt*6; l.y += (l.ty-l.y)*dt*6; }
+    if ((l.kind === 'currency' || l.kind === 'card') && pullPickup(l, p, dt, magnetOn)) {
+      if (l.kind === 'card') {
+        collectCard(l.cardId, l.amt);
+        spawnFloater(p.x, p.y-26, `+${l.amt ?? 1} ${l.label}`, l.color, true);
+      } else {
+        state.currencies[l.curId] = (state.currencies[l.curId]||0) + l.amt;
+        spawnFloater(p.x, p.y-26, `+${l.amt} ${CURRENCIES[l.curId].icon}`, CURRENCIES[l.curId].color, false);
+      }
+      runtime.groundLoot.splice(i, 1); collectedLoot = true;
+    }
+  }
+
+  return collectedLoot;
 }
 
 export function spawnParticles(x, y, color, count) {

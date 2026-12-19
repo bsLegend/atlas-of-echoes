@@ -119,23 +119,24 @@ export function cloneDroppedItem(it) {
   return copy;
 }
 
-const CURRENCY_MERGE_RADIUS = TILE_SIZE * 1.25;
+const PICKUP_MERGE_RADIUS = TILE_SIZE * 1.25;
 
 // All sources append drops at t=0. Merge before scatter moves them apart,
 // keeping the first stack's animation, pickup delay and position.
-export function stackNewCurrency(loot: typeof runtime.groundLoot) {
+export function stackNewPickups(loot: typeof runtime.groundLoot) {
   let kept = loot.length;
   while (kept > 0 && loot[kept - 1].t === 0) kept--;
   for (let i = kept; i < loot.length; i++) {
     const drop = loot[i];
-    if (drop.kind === 'currency') {
+    if (drop.kind === 'currency' || drop.kind === 'card') {
       let merged = false;
       for (let j = kept - 1; j >= 0; j--) {
         const stack = loot[j];
-        if (stack.kind !== 'currency' || stack.curId !== drop.curId) continue;
+        if (stack.kind !== drop.kind) continue;
+        if (drop.kind === 'card' ? stack.cardId !== drop.cardId : stack.curId !== drop.curId) continue;
         const dx = stack.x - drop.x, dy = stack.y - drop.y;
-        if (dx * dx + dy * dy > CURRENCY_MERGE_RADIUS ** 2) continue;
-        stack.amt += drop.amt;
+        if (dx * dx + dy * dy > PICKUP_MERGE_RADIUS ** 2) continue;
+        stack.amt = (stack.amt ?? 1) + (drop.amt ?? 1);
         merged = true;
         break;
       }
@@ -147,7 +148,7 @@ export function stackNewCurrency(loot: typeof runtime.groundLoot) {
 }
 
 // After capture, close the gap within half a second even across dashes.
-export function pullCurrency(drop, player, dt: number, magnetOn: boolean): boolean {
+export function pullPickup(drop, player, dt: number, magnetOn: boolean): boolean {
   if (!magnetOn) drop.pullTime = 0;
   if (drop.age < (magnetOn ? 0.55 : 0.28)) return false;
   const dx = player.x - drop.x, dy = player.y - drop.y;

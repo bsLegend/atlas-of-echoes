@@ -1737,7 +1737,7 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>) {
     const card = rollCard();
     if (card) {
       const { color, tier } = cardRarity(card);
-      runtime.groundLoot.push({ kind:'card', cardId:card.id, label:'✧ ' + card.name, color, tier,
+      runtime.groundLoot.push({ kind:'card', cardId:card.id, amt:1, label:'✧ ' + card.name, color, tier,
         x:e.x, y:e.y, tx:e.x + 24, ty:e.y - 20, t:0 });
       audio.playDrop(tier);
       if (tier >= 5) showLootBanner('✧ ' + card.name, 'text-fuchsia-200');

@@ -47,7 +47,7 @@ function shadeLayers(parts:Sculpture) {
   return shade;
 }
 
-function createRig(id:string) {
+export function buildFigure(parts:Sculpture) {
   const modelGrp=new THREE.Group();
   const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.55,metalness:.18,
     emissive:0x100d18,side:THREE.DoubleSide});
@@ -65,7 +65,7 @@ function createRig(id:string) {
       #include <opaque_fragment>
     `);
   };
-  const parts=model(id), shade=shadeLayers(parts);
+  const shade=shadeLayers(parts);
   let k=0;
   const joints=parts.map(part=>{
     const geo=sculptureGeometry(part);
@@ -82,6 +82,12 @@ function createRig(id:string) {
     modelGrp.add(mesh);
     return mesh;
   });
+  return {modelGrp,joints};
+}
+
+function createRig(id:string) {
+  const parts=model(id);
+  const {modelGrp,joints}=buildFigure(parts);
   const shadow=new THREE.Mesh(new THREE.CircleGeometry(1,32),new THREE.MeshBasicMaterial({
     color:0x0b0714,transparent:true,opacity:.48,depthWrite:false
   }));

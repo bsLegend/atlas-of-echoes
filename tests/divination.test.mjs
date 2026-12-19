@@ -14,6 +14,7 @@ const { createNewSave, migrateSave } = await load('state/save');
 const { runtime, setState } = await load('state/store');
 const { cards } = await load('data/divination');
 const { exchangeCard } = await load('state/divination');
+const { updateGroundLoot } = await load('engine/update');
 const { killEnemy } = await load('engine/combat');
 const { MAX_GEM_INVENTORY_SIZE } = await load('data/constants');
 
@@ -63,6 +64,32 @@ test('all sets pay once, preserve leftovers, item levels and implicits through m
   }
   assert.equal(saved.gemInventory.at(-1).level,21);
   assert.equal(saved.gemInventory.at(-1).kind,'active');
+});
+
+test('cards stack by ID and follow the same pickup timing and range as currency', () => {
+  for (const magnet of [false,true]) {
+    const hero = setup();
+    hero.magnet = magnet;
+    hero.inventory.length = 40;
+    const drop = {x:200,y:0,tx:200,ty:0,t:0,amt:1};
+    const card = {...drop,kind:'card',cardId:'chaos'};
+    Object.assign(runtime.player,{x:0,y:0});
+    runtime.groundLoot = [{...card},{...card},{...card,cardId:'doctor'},
+      {...drop,kind:'currency',curId:'chaos'}, {...drop,kind:'item'}];
+    for(let i=0;i<13;i++) assert.equal(updateGroundLoot(.02),false);
+    assert.equal(runtime.groundLoot.length,4);
+    assert.equal(runtime.groundLoot[0].amt,2);
+    for(let i=0;i<50;i++) {
+      updateGroundLoot(.02);
+      assert.equal(hero.divinationCards.chaos || 0,hero.currencies.chaos * 2);
+    }
+    assert.equal(hero.currencies.chaos,Number(magnet));
+    runtime.player.x=200;
+    updateGroundLoot(.02);
+    assert.deepEqual(hero.divinationCards,{chaos:2,doctor:1});
+    assert.equal(hero.currencies.chaos,1);
+    assert.deepEqual(runtime.groundLoot.map(l=>l.kind),['item']);
+  }
 });
 
 test('wrong location and full bags preserve sets', () => {

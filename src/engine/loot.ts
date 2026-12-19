@@ -38,7 +38,7 @@ export const LOOT_FILTERS = {
 
 export const VERY_STRICT_HIDE_CUR = new Set(['gold', 'transmute', 'alchemy', 'scouring', 'chaos', 'jeweller_lesser']);
 
-export const UBER_STRICT_SHOW_CUR = new Set(['simulacrum_splinter', 'delirium_orb_currency', 'delirium_orb_unique', 'delirium_orb_gem', 'delirium_orb_map', 'delirium_orb_gear', 'exile_map', 'exalted', 'divine', 'annulment', 'vaal', 'fracturing', 'reflecting_mist', 'volatile_vaal', 'hinekora', 'mirror', 'uncut_gem', 'jeweller_greater', 'jeweller_perfect', 'coc_gem', 'breach_splinter', 'abyss_eye', 'abyss_bone', 'ancient_bone', 'abyss_omen', 'legion_splinter', 'expedition_artifact', 'expedition_coin', 'tower_coin', 'tower_token', 'vault_keycard', 'base_mod', 'exp_mod_warlock', 'exp_mod_vanguard', 'exp_mod_sniper', 'exp_mod_tank']);
+export const UBER_STRICT_SHOW_CUR = new Set(['simulacrum_splinter', 'delirium_orb_currency', 'delirium_orb_unique', 'delirium_orb_gem', 'delirium_orb_map', 'delirium_orb_gear', 'exalted', 'divine', 'annulment', 'vaal', 'fracturing', 'reflecting_mist', 'volatile_vaal', 'hinekora', 'mirror', 'uncut_gem', 'jeweller_greater', 'jeweller_perfect', 'coc_gem', 'breach_splinter', 'abyss_eye', 'abyss_bone', 'ancient_bone', 'abyss_omen', 'legion_splinter', 'expedition_artifact', 'expedition_coin', 'tower_coin', 'tower_token', 'vault_keycard', 'base_mod', 'exp_mod_warlock', 'exp_mod_vanguard', 'exp_mod_sniper', 'exp_mod_tank']);
 
 export function passesLootFilter(entry, filterId = (typeof state !== 'undefined' && state ? state.lootFilter : 'all')) {
   if (!entry) return false;
@@ -346,11 +346,10 @@ export function dropExileLoot(x:number, y:number, meta:RogueExileMeta, iiq = 1, 
     }
   }
   if (!meta.hasAdditionalRewards) return;
-  switch (Math.floor(Math.random()*4)) {
+  switch (Math.floor(Math.random()*3)) {
     case 0: currency(orb(), 3 + Math.floor(Math.random()*4)); break;
     case 1: pushStrongboxItem(makeItem(null,'unique',level),x,y,false); break;
-    case 2: currency('exile_map'); break;
-    case 3: currency(Math.random() < 0.6 ? 'exalted' : Math.random() < 0.5 ? 'divine' : 'annulment',2); break;
+    case 2: currency(Math.random() < 0.6 ? 'exalted' : Math.random() < 0.5 ? 'divine' : 'annulment',2); break;
   }
 }
 

@@ -157,15 +157,17 @@ test('map entry reads the selected loadout and announces Ruckus', async () => {
   } finally { ruckus.mod = previous; }
 });
 
-test('a Rare Map cache rolls the selected map once', async () => {
+test('removed exile_map currency is absent and rejected by craftMap', async () => {
+  const { CURRENCIES } = await load('data/currencies');
   const { craftMap } = await load('ui/modals/mapModal');
   const save = createNewSave('berserker');
   setState(save);
+  assert.equal(Object.hasOwn(CURRENCIES, 'exile_map'), false);
   save.currencies.exile_map = 1;
-  assert.ok(craftMap('exile_map'));
-  assert.equal(save.craftedMap.rarity,'rare');
-  assert.equal(new Set(save.craftedMap.mods.map(m=>m.id)).size,6);
-  assert.equal(craftMap('exile_map'),false);
+  assert.equal(craftMap('exile_map'), false);
+  assert.equal(save.craftedMap.rarity, 'normal');
+  assert.equal(save.craftedMap.mods.length, 0);
+  assert.equal(save.currencies.exile_map, 1);
 });
 
 test('all twelve kits attack and schedule their next cast', () => {

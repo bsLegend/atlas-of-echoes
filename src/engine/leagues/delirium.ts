@@ -119,7 +119,7 @@ function reward(at:Point, type:string) {
     case 'Maps & Fragments':
       reward(at,'League Fragments');
       return reward(at,'Maps');
-    case 'Maps': return currency(at,'exile_map');
+    case 'Maps': return currency(at,pick(['alchemy','chaos','vaal','exalted']),2);
     case 'League Fragments': return currency(at,pick(['breach_splinter','abyss_eye','expedition_artifact','tower_coin']),3);
   }
   const slot=type==='Weapons'?'weapon':type==='Armour'?pick(['helm','gloves','chest','boots']):

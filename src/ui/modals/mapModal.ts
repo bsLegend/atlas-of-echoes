@@ -155,7 +155,6 @@ export function renderMapModal() {
     }).join('')+'</div>';
   if (craft.firstElementChild) craft.firstElementChild.textContent='💨 '+badge;
   const mapBtns = [
-    { id:'btnExileMap', orb:'exile_map', label:'Rare Map' },
     { id:'btnMapTransmute', orb:'transmute', label:'Transmute' },
     { id:'btnMapAlchemy',   orb:'alchemy',   label:'Alchemy' },
     { id:'btnMapChaos',     orb:'chaos',     label:'Chaos' },
@@ -172,12 +171,15 @@ export function renderMapModal() {
   renderMapAtlasQuests();
 }
 
+const MAP_CRAFT_ORBS = new Set(['transmute', 'alchemy', 'chaos', 'exalted', 'vaal']);
+
 export function craftMap(orb) {
   const cm = state.craftedMap;
-  if (!cm || cm.corrupted || (state.currencies[orb]||0) < 1) return false;
+  const isDeliriumOrb = Object.hasOwn(DELIRIUM_ORBS, orb);
+  if (!cm || cm.corrupted || (!MAP_CRAFT_ORBS.has(orb) && !isDeliriumOrb) || (state.currencies[orb]||0) < 1) return false;
   cm.mods = Array.isArray(cm.mods) ? cm.mods : [];
   if (orb === 'exalted' && cm.mods.length >= 6) return false;
-  if (Object.hasOwn(DELIRIUM_ORBS,orb)) {
+  if (isDeliriumOrb) {
     const rewards=cm.deliriumRewards??=[];
     if (rewards.length>=5) return false;
     rewards.push(DELIRIUM_ORBS[orb]);
@@ -192,9 +194,9 @@ export function craftMap(orb) {
     cm.rarity = 'magic'; cm.mods = [];
     const cnt = 1 + Math.floor(Math.random()*2);
     for (let i=0; i<cnt; i++) { const m=pickUnique(cm.mods); if (m) cm.mods.push(m); }
-  } else if (orb === 'alchemy' || orb === 'chaos' || orb === 'exile_map') {
+  } else if (orb === 'alchemy' || orb === 'chaos') {
     cm.rarity = 'rare'; cm.mods = [];
-    const cnt = orb === 'exile_map' ? 6 : 4 + Math.floor(Math.random()*2);
+    const cnt = 4 + Math.floor(Math.random()*2);
     for (let i=0; i<cnt; i++) { const m=pickUnique(cm.mods); if (m) cm.mods.push(m); }
   } else if (orb === 'exalted') {
     cm.rarity = 'rare';

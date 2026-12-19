@@ -32,7 +32,7 @@ import {
   chooseGem, gemTab, removeGem,
   isGemSelectMenuOpen,
   isSupportPickerOpen,
-  openSupportPicker,
+  openGemPicker,
   pickGemOption,
   selectInspectSkill,
   setSkillsTab,
@@ -102,7 +102,7 @@ import {
   hideTooltip,
   positionTooltip,
   showBuffTooltip,
-  showSkillTooltip, showMediumTooltip,
+  showSkillTooltip, showMediumTooltip, showAuraGemTooltip,
   showSupportTooltip,
   showTooltip,
 } from './tooltip';
@@ -116,6 +116,8 @@ function triggerTooltip(el: HTMLElement, ev: MouseEvent): void {
   if (kind === 'skill') {
     const sid = el.dataset.sid;
     if (sid) showSkillTooltip(ev, sid, Number(el.dataset.level) || 0);
+  } else if (kind === 'aura' || kind === 'auraSupport') {
+    showAuraGemTooltip(ev, kind, el.dataset.gid, Number(el.dataset.level) || 1);
   } else if (kind === 'medium') {
     showMediumTooltip(ev, Number(el.dataset.idx));
   } else if (kind === 'support') {
@@ -224,7 +226,7 @@ export function initDelegation(): void {
       case 'set-skills-tab': setSkillsTab(arg); break;
       case 'discard-gem': confirmDiscardGem(idx); break;
       case 'backpack-tab': setBackpackTab(arg); break;
-      case 'change-active': openSupportPicker('', -1, idx); break;
+      case 'change-active': openGemPicker('active', idx); break;
       case 'gem-tab': gemTab(arg); break;
       case 'redeem-coc': chooseGem('coc', -1, true); break;
       case 'choose-gem': chooseGem(id, idx); break;
@@ -233,7 +235,7 @@ export function initDelegation(): void {
         selectInspectSkill(Number(arg));
         break;
       case 'open-support-picker':
-        openSupportPicker(el.dataset.sid || id, Number(el.dataset.slot ?? -1));
+        openGemPicker('support', Number(el.dataset.slot ?? -1), el.dataset.sid || id);
         break;
       case 'close-support-picker':
         closeSupportPicker();
@@ -261,11 +263,13 @@ export function initDelegation(): void {
       case 'add-skill-socket': addSkillSocket(id); break;
       case 'reset-skill-keys': changeSkillKey(); break;
       case 'inspect-aura': inspectAura(idx); break;
-      case 'equip-aura':
-      case 'link-aura':
+      case 'change-aura': inspectAura(idx, true); break;
+      case 'choose-aura-support': openGemPicker('auraSupport', idx, id); break;
+      case 'remove-aura':
+      case 'remove-aura-support':
       case 'level-aura-support':
       case 'toggle-aura':
-      case 'unlock-level-aura': editAura(action, id); break;
+      case 'level-aura': editAura(action, id, idx); break;
       case 'cast-skill': castSkill(id, runtime.mouse.wx, runtime.mouse.wy); break;
       case 'open-skills-slot':
         openModal('skills');

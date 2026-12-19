@@ -1,10 +1,12 @@
 import type { ActivationMediumInstance, GemItem, SaveState } from '../types';
 import { MAX_GEM_INVENTORY_SIZE as CAP } from '../data/constants';
-import { SKILLS } from '../data/skills';
+import { AURA_SOCKET_LIMIT, AURA_SUPPORT_MAX_LEVEL, AURA_SUPPORTS } from '../data/auraSupports';
+import { AURAS, SKILLS } from '../data/skills';
 import { SUPPORT_GEMS, isSupportCompatible } from '../data/supports';
 import { nextItemUid, state } from './store';
 
-type ShopKind = 'active' | 'support';
+export const gemDefinitions = { active: SKILLS, support: SUPPORT_GEMS, aura: AURAS, auraSupport: AURA_SUPPORTS };
+export type ShopKind = keyof typeof gemDefinitions;
 
 function createGem(kind: ShopKind, gemId: string, level = 1): GemItem {
   return { id: nextItemUid('gem'), kind, gemId, level };
@@ -39,7 +41,7 @@ export function migrateGems(hero: SaveState) {
   const seen = new Set<string>();
   const valid = (g: GemItem, kind: ShopKind) => g?.kind === kind && typeof g.id === 'string' && g.id &&
     !seen.has(g.id) && Number.isSafeInteger(g.level) && g.level > 0 &&
-    Object.hasOwn(kind === 'active' ? SKILLS : SUPPORT_GEMS, g.gemId);
+    Object.hasOwn(gemDefinitions[kind], g.gemId);
   const sockets = (n: number) => Math.min(5, Math.max(1, Math.floor(n) || 1));
   hero.equippedGems = {};
   hero.hotbar = hero.hotbar.map(sid => {
@@ -61,6 +63,42 @@ export function migrateGems(hero: SaveState) {
     hero.equippedGems[sid] = { active, supports };
     return sid;
   });
+  // Legacy aura supports shared a level across every link. Preserve each equipped copy.
+  const priorAuras = hero.equippedAuraGems;
+  hero.equippedAuraGems = {};
+  const legacySupports = new Set<string>();
+  for (const [id, level] of Object.entries(hero.unlockedAuras)) {
+    if (!Object.hasOwn(AURAS, id)) continue;
+    const equipped = hero.auraSlots.includes(id);
+    if (!equipped && priorAuras) continue;
+    const saved = priorAuras?.[id];
+    const active = valid(saved?.active, 'aura') && saved.active.gemId === id
+      ? saved.active : createGem('aura', id, Math.max(1, Math.floor(level) || 1));
+    seen.add(active.id);
+    const raw = Array.isArray(saved?.supports) && saved.supports.length ? saved.supports :
+      (hero.auraSupports[id] || []).map(key => createGem('auraSupport', key, hero.auraSupportLevels[key]));
+    const linked = new Set<string>();
+    const supports = raw.slice(0, AURA_SOCKET_LIMIT).map(g => {
+      if (!valid(g, 'auraSupport') || linked.has(g.gemId)) return null;
+      linked.add(g.gemId);
+      legacySupports.add(g.gemId);
+      seen.add(g.id);
+      g.level = Math.min(AURA_SUPPORT_MAX_LEVEL, g.level);
+      return g;
+    });
+    if (equipped) {
+      hero.equippedAuraGems[id] = {active, supports};
+      projectAura(hero, id);
+    } else {
+      bag.push(active, ...supports.filter(Boolean));
+      delete hero.auraSupports[id];
+    }
+  }
+  if (!priorAuras) {
+    for (const [key, level] of Object.entries(hero.auraSupportLevels)) {
+      if (level > 1 && !legacySupports.has(key)) bag.push(createGem('auraSupport', key, level));
+    }
+  }
   for (const sid of Object.keys(hero.activationMediumUid)) {
     if (!hero.equippedGems[sid]) delete hero.activationMediumUid[sid];
   }
@@ -74,7 +112,7 @@ export function migrateGems(hero: SaveState) {
         loose.delete(g.id);
         continue;
       }
-      if (!valid(g, 'active') && !valid(g, 'support')) continue;
+      if (g?.kind === 'medium' || !Object.hasOwn(gemDefinitions, g?.kind) || !valid(g, g.kind)) continue;
       seen.add(g.id);
       bag.push(g);
     }
@@ -107,7 +145,7 @@ export function spaceError(count = 1) {
 }
 
 export function buyGem(kind: ShopKind, id: string, redeem = false) {
-  if (!Object.hasOwn(kind === 'active' ? SKILLS : SUPPORT_GEMS, id)) return 'Unknown gem.';
+  if (!Object.hasOwn(gemDefinitions[kind], id)) return 'Unknown gem.';
   if (redeem && (kind !== 'support' || id !== 'coc')) return 'Invalid reward.';
   const currency = redeem ? 'coc_gem' : 'uncut_gem';
   if (!(state.currencies[currency] >= 1)) return redeem ? 'No reward available.' : 'You need 1 Uncut Gem.';
@@ -176,15 +214,55 @@ export function changeActive(slot: number, itemId: string | null) {
   return '';
 }
 
-export function changeSupport(sid: string, slot: number, itemId: string | null) {
-  const links = state.equippedGems[sid];
+function projectAura(hero: SaveState, id: string) {
+  const links = hero.equippedAuraGems[id];
+  hero.unlockedAuras[id] = links.active.level;
+  hero.auraSupports[id] = links.supports.map(g => g?.gemId ?? null);
+}
+
+export function changeAura(slot: number, itemId: string | null) {
+  if (!Number.isInteger(slot) || slot < 0 || slot >= state.auraSlots.length) return 'Invalid aura slot.';
+  const id = state.auraSlots[slot];
+  const old = state.equippedAuraGems[id];
+  const bag = state.gemInventory;
+  if (itemId === null) {
+    if (!old) return 'Empty slot.';
+    const items = [old.active, ...old.supports.filter(Boolean)];
+    if (spaceError(items.length)) return spaceError(items.length);
+    bag.push(...items);
+    state.auraSlots[slot] = null;
+  } else {
+    const index = bag.findIndex(g => g.kind === 'aura' && g.id === itemId);
+    if (index < 0) return 'Aura unavailable.';
+    const active = bag[index];
+    const next = active.gemId;
+    if (next !== id && state.auraSlots.includes(next)) return 'That aura is already equipped.';
+    bag.splice(index, 1);
+    if (old) bag.push(old.active);
+    state.auraSlots[slot] = next;
+    state.equippedAuraGems[next] = { active, supports: old?.supports || [] };
+    projectAura(state, next);
+  }
+  if (id && state.auraSlots[slot] !== id) {
+    state.activeAuras = state.activeAuras.filter(key => key !== id);
+    delete state.equippedAuraGems[id];
+    delete state.unlockedAuras[id];
+    delete state.auraSupports[id];
+  }
+  refillGems(state);
+  return '';
+}
+
+export function changeSupport(sid: string, slot: number, itemId: string | null, kind: 'support' | 'auraSupport' = 'support') {
+  const aura = kind === 'auraSupport';
+  const links = (aura ? state.equippedAuraGems : state.equippedGems)[sid];
   if (!links) return 'Choose an active skill first.';
   const { supports } = links;
   if (slot === -1) {
     slot = supports.findIndex(g => !g);
     if (slot < 0) slot = supports.length;
   }
-  if (!Number.isInteger(slot) || slot < 0 || slot >= state.skillSockets[sid]) return 'No free support socket. Choose a link to replace.';
+  if (!Number.isInteger(slot) || slot < 0 || slot >= (aura ? AURA_SOCKET_LIMIT : state.skillSockets[sid])) return 'No free support socket. Choose a link to replace.';
   const old = supports[slot];
   const bag = state.gemInventory;
   if (itemId === null) {
@@ -192,15 +270,16 @@ export function changeSupport(sid: string, slot: number, itemId: string | null) 
     if (spaceError()) return spaceError();
     supports[slot] = null;
   } else {
-    const index = bag.findIndex(g => g.id === itemId && g.kind === 'support');
+    const index = bag.findIndex(g => g.id === itemId && g.kind === kind);
     const gem = bag[index];
-    if (!gem || !isSupportCompatible(SKILLS[sid], gem.gemId)) return 'Incompatible with current skill.';
+    if (!gem || (!aura && !isSupportCompatible(SKILLS[sid], gem.gemId))) return 'Incompatible with current skill.';
     if (supports.some((g, i) => i !== slot && g?.gemId === gem.gemId)) return 'Already linked to this skill.';
     while (supports.length <= slot) supports.push(null);
     supports[slot] = bag.splice(index, 1)[0];
   }
   if (old) bag.push(old);
-  project(state, sid);
+  if (aura) projectAura(state, sid);
+  else project(state, sid);
   refillGems(state);
   return '';
 }

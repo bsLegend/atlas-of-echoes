@@ -688,7 +688,7 @@ export interface MapItem {
 
 export interface GemItem {
   id: string;
-  kind: 'active' | 'support' | 'medium';
+  kind: 'active' | 'support' | 'medium' | 'aura' | 'auraSupport';
   gemId: string;
   level: number;
   sockets?: number;
@@ -697,6 +697,7 @@ export interface GemItem {
 export interface SaveState {
   gemInventory: GemItem[];
   pendingGems: GemItem[];
+  equippedAuraGems: SaveState['equippedGems'];
   equippedGems: Record<string, { active: GemItem; supports: Array<GemItem | null> }>;
   /** World positions keyed by stable hideout device ID, per character. */
   hideoutLayout?: Record<string, { x: number, y: number }>;

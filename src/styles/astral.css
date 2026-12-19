@@ -15,10 +15,17 @@
 }
 #auraGrid .aura-slot { border: 1px solid var(--line); background: var(--glass); min-height: 76px; }
 #auraGrid .aura-slot[aria-pressed=true], #auraGrid .aura-slot:hover { border-color: var(--cyan); }
-#auraGrid .aura-row { display:flex; flex-wrap:wrap; align-items:center; gap:6px; border-bottom:1px solid var(--line); padding:10px 6px; }
-#auraGrid .aura-row > div:first-child { flex:1 1 190px; }
-#auraGrid .aura-row p { margin-top:3px; color:#cbd5e1; font-size:11px; }
-#auraGrid .aura-library { height:290px; overflow-y:auto; overscroll-behavior:contain; }
+#modal-skills .gem-refresh {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 23px;
+  height: 23px;
+  display: grid;
+  place-items: center;
+  color: var(--cyan);
+  border-radius: 5px;
+}
 #modal-skills .medium-list {
   max-height: 144px;
   overflow-y: auto;

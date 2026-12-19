@@ -191,7 +191,7 @@ test('Pride reserves mana and ramps only physical damage while active', async t 
   assert.equal(hit(4),base);
 });
 
-const { buyGem, changeActive, changeSupport, collectMedium } = await load('state/gems');
+const { buyGem, changeActive, changeAura, changeSupport, collectMedium } = await load('state/gems');
 const { computeSkillCastParams, computeSkillDamageBreakdown } = await load('state/stats');
 const { socketMedium } = await load('state/mediums');
 const { isSupportCompatible } = await load('data/supports');
@@ -312,4 +312,58 @@ test('legacy overflow is retained outside the 40 cells until space opens', () =>
   const saved = migrateSave(JSON.parse(JSON.stringify(hero)));
   assert.deepEqual(saved.gemInventory, hero.gemInventory);
   assert.deepEqual(saved.pendingGems, hero.pendingGems);
+});
+
+test('legacy aura levels and shared supports become independent items without duplicating on reload', () => {
+  const hero = gemHero();
+  delete hero.equippedAuraGems;
+  hero.unlockedAuras = { grace: 7, determination: 4, purity: 12 };
+  hero.auraSlots = hero.activeAuras = ['grace', 'determination'];
+  hero.auraSupports = { grace: ['restrain'], determination: ['restrain'] };
+  hero.auraSupportLevels = { restrain: 6, conversion: 3 };
+  migrateSave(hero);
+  const a = hero.equippedAuraGems.grace;
+  const b = hero.equippedAuraGems.determination;
+  assert.equal(a.active.level, 7);
+  assert.notEqual(a.supports[0].id, b.supports[0].id);
+  assert.equal(a.supports[0].level, 6);
+  assert.equal(b.supports[0].level, 6);
+  a.supports[0].level = 20;
+  assert.equal(auraCost(hero,'grace',0).mana, 15);
+  assert.equal(auraCost(hero,'determination',0).mana, 23);
+  assert.deepEqual(hero.gemInventory.map(g => [g.gemId,g.level]), [['purity',12],['conversion',3]]);
+  const reload = migrateSave(JSON.parse(JSON.stringify(hero)));
+  assert.deepEqual(reload.gemInventory, hero.gemInventory);
+  assert.deepEqual(reload.equippedAuraGems, hero.equippedAuraGems);
+});
+
+test('aura swaps keep support positions at capacity and unequip returns the whole chain atomically', () => {
+  const hero = gemHero();
+  const buy = (kind,id) => {
+    assert.equal(buyGem(kind,id), '');
+    return hero.gemInventory.at(-1).id;
+  };
+  const wrath = buy('aura','wrath');
+  const link = buy('auraSupport','amplification');
+  assert.equal(hero.currencies.uncut_gem,98);
+  assert.ok(changeAura(1,link));
+  assert.ok(changeSupport(hero.hotbar[0],0,link));
+  assert.equal(changeSupport('grace',2,link,'auraSupport'),'');
+  assert.ok(changeSupport('grace',0,buy('auraSupport','amplification'),'auraSupport'));
+  assert.ok(changeSupport('grace',1,buy('support','spell_echo'),'auraSupport'));
+  while (hero.gemInventory.length < 40) buy('aura','purity');
+  assert.equal(changeAura(0,wrath),'');
+  assert.equal(hero.gemInventory.length,40);
+  assert.ok(!hero.activeAuras.includes('grace'));
+  const save = migrateSave(JSON.parse(JSON.stringify(hero)));
+  setState(save);
+  assert.deepEqual(save.auraSupports.wrath,[null,null,'amplification']);
+  assert.equal(save.equippedAuraGems.wrath.supports[2].id,link);
+  const before = JSON.stringify(save);
+  assert.match(changeAura(0,null), /need 2 free slots/);
+  assert.equal(JSON.stringify(save),before);
+  assert.equal(changeAura(1,save.gemInventory.at(-1).id),'');
+  assert.equal(changeAura(2,save.gemInventory.at(-1).id),'');
+  assert.equal(changeAura(0,null),'');
+  assert.deepEqual(save.gemInventory.slice(-2).map(g=>g.id),[wrath,link]);
 });

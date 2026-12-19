@@ -56,18 +56,18 @@ test('totem defenses, target priority, independent ailments, defensive auras and
   const hero=setup();
   summon(hero);
   const t=r.totems[0];
-  assert.equal(t.maxHp,220);
+  assert.equal(t.maxHp,10000);
   assert.equal(enemyTarget(enemy(310)),t);
   damageTotem(t,100,{dmgType:'fire'});
-  assert.equal(t.hp,208);
+  assert.equal(t.hp,9988);
   damageTotem(t,100,{dmgType:'chaos',freeze:true});
-  assert.equal(t.hp,192);
+  assert.equal(t.hp,9972);
   updateTotems(1);
   assert.equal(r.projectiles.length,0);
   updateTotems(0.1,{...getPlayerStats(),alliedAuras:{purity:1,discipline:1,vitality:1}});
   assert.equal(t.fireRes,70);
   assert.equal(t.es,110);
-  assert.ok(t.hp>192);
+  assert.ok(t.hp>9972);
   assert.equal(t.ailments,undefined);
   updateTotems(8);
   assert.equal(r.totems.length,0);
@@ -140,5 +140,29 @@ test('projectiles and telegraphs damage a totem independently of its owner',asyn
   r.enemyProjs.push({x:t.x,y:t.y,vx:0,vy:0,r:4,dmg:100,life:1,dmgType:'fire'});
   r.effects.push({type:'telegraph',x:t.x,y:t.y,r:25,dmg:100,life:0.01,dmgType:'phys'});
   update(1/30);
-  assert.equal(t.hp,188);
+  assert.equal(t.hp,9968);
+});
+
+test('totems have 10000 base life at all gem levels and scale with totemLifePct',()=>{
+  const hero=setup();
+  hero.equippedGems={
+    fireball:{active:{id:'g1',gemId:'fireball',kind:'active',level:20,xp:0},supports:[{id:'g2',gemId:'spell_totem',kind:'support',level:20,xp:0}]},
+    split_arrow:{active:{id:'g3',gemId:'split_arrow',kind:'active',level:1,xp:0},supports:[{id:'g4',gemId:'ballista_totem',kind:'support',level:1,xp:0}]}
+  };
+  summon(hero,['spell_totem'],'fireball');
+  assert.equal(r.totems[0].totemGemLvl,20);
+  assert.equal(r.totems[0].maxHp,10000);
+  assert.equal(r.totems[0].hp,10000);
+  summon(hero,['ballista_totem'],'split_arrow');
+  assert.equal(r.totems[1].totemGemLvl,1);
+  assert.equal(r.totems[1].maxHp,10000);
+  assert.equal(r.totems[1].hp,10000);
+  const scaledHero=setup([],{totemLifePct:25});
+  scaledHero.equippedGems={
+    fireball:{active:{id:'g5',gemId:'fireball',kind:'active',level:10,xp:0},supports:[{id:'g6',gemId:'spell_totem',kind:'support',level:10,xp:0}]}
+  };
+  summon(scaledHero,['spell_totem'],'fireball');
+  assert.equal(r.totems[0].totemGemLvl,10);
+  assert.equal(r.totems[0].maxHp,12500);
+  assert.equal(r.totems[0].hp,12500);
 });

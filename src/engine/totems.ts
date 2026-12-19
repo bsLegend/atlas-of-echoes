@@ -20,7 +20,7 @@ export function totemParams(id:string, st, params) {
   const global = Math.max(0,1+(st.maxTotems || 0)-Number(!!st.keystones?.has('runebinder')));
   const cap = global + defs.reduce((n,g)=>n+(g.extraMaxTotems||0),0) + (ballista ? st.maxBallistaTotems || 0 : 0);
   const level = state.equippedGems?.[id]?.supports.find(g=>g?.gemId===gem.id)?.level || 1;
-  const hp = Math.round(Math.round(220*1.106**(level-1))*(1+(st.totemLifePct || 0)/100));
+  const hp = Math.round(10000*(1+(st.totemLifePct || 0)/100));
   const life = gem.totemDuration*(1+(st.totemDurationPct || 0)/100);
   const emerge = gem.totemEmergeTime/(1+(st.totemPlacementSpeedPct || 0)/100);
   const count = defs.reduce((n,g)=>Math.max(n,g.summonCount||1),1);

@@ -348,12 +348,14 @@ body .poe-hdr-unique { color: #ffad68; background: radial-gradient(ellipse, #532
   display:flex; justify-content:center; flex-wrap:wrap; gap:10px;
   width:min(730px,96vw); pointer-events:none;
 }
-/* On short screens the target and encounter panels occupy the upper middle. */
+/* Use the lower anchor on short screens before applying the banner offset. */
 @media (max-width:1329px) and (max-height:880px), (max-height:700px) {
   #shadowRewards { top:56dvh; bottom:auto; }
 }
 .shadow-reward {
   width:min(360px,100%);
+  /* Offset each card independently of wrapping and the reveal animation. */
+  translate:0 -200%;
   --ink:#7dd3fc; --rim:linear-gradient(115deg,var(--ink),#292a45,var(--ink));
   display:flex; align-items:center; gap:14px; padding:12px 15px; position:relative; isolation:isolate;
   border:2px solid transparent; border-radius:7px; color:white; line-height:1.3;

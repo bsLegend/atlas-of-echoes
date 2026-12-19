@@ -56,9 +56,9 @@ test('aura supports only affect their linked aura and respect life and mana limi
   save.auraSupports.determination = ['amplification','conversion'];
   const linked = getPlayerStats();
   assert.ok(linked.armor > base.armor);
-  assert.equal(linked.reservedMpPct, 15);
-  assert.equal(linked.reservedLifePct, 15);
-  assert.equal(linked.maxHp, Math.round(base.maxHp * 0.85));
+  assert.equal(linked.reservedMpPct, 25);
+  assert.equal(linked.reservedLifePct, 25);
+  assert.equal(linked.maxHp, Math.round(base.maxHp * 0.75));
   assert.equal(auraCost(save, 'grace', 0).multiplier, 1);
   assert.equal(resolveAuras(save, 0, null, 0, 100).activeAuras.size, 0);
   save.auraSupports.determination = ['restrain'];
@@ -67,8 +67,10 @@ test('aura supports only affect their linked aura and respect life and mana limi
   assert.ok(getPlayerStats().reservedMpPct < initial);
   save.auraSlots = save.activeAuras = ['wrath','anger','hatred'];
   for (const id of save.auraSlots) save.unlockedAuras[id] = 1;
-  assert.equal(getPlayerStats().reservedMpPct, 70);
-  assert.equal(getPlayerStats().activeAuras.size, 2);
+  assert.equal(getPlayerStats().reservedMpPct, 50);
+  assert.equal(getPlayerStats().activeAuras.size, 1);
+  for (const id of ['anger','determination','grace','hatred','pride','purity','wrath','zealotry'])
+    assert.equal(AURAS[id].res, 50);
 });
 
 test('equipment grants are free and only gain support bonuses while slotted', () => {
@@ -155,7 +157,7 @@ test('legacy Pride transfers its level and refunds sockets once without changing
   migrateSave(save);
   migrateSave(save);
   assert.equal(SKILLS.pride, undefined);
-  assert.equal(AURAS.pride.res, 35);
+  assert.equal(AURAS.pride.res, 50);
   assert.equal(save.unlockedAuras.pride, 12);
   assert.deepEqual(save.activeAuras, ['determination']);
   assert.equal(save.hotbar[2], null);
@@ -174,7 +176,7 @@ test('Pride reserves mana and ramps only physical damage while active', async t 
   save.activeAuras = ['pride'];
   setState(migrateSave(save));
   const stats = getPlayerStats();
-  assert.equal(stats.reservedMpPct, 35);
+  assert.equal(stats.reservedMpPct, 50);
   assert.equal(stats.prideRadius, 220 * (1 + stats.aoe / 100));
   assert.equal(stats.pridePct, 15);
   t.mock.method(Math,'random',()=>0.5);
@@ -192,7 +194,7 @@ test('Pride reserves mana and ramps only physical damage while active', async t 
   assert.equal(getPlayerStats().pridePct,25);
   save.auraSupports.pride = ['amplification','restrain'];
   assert.ok(getPlayerStats().pridePct > 25);
-  assert.ok(getPlayerStats().reservedMpPct < 35);
+  assert.ok(getPlayerStats().reservedMpPct < 50);
   save.activeAuras = [];
   assert.equal(getPlayerStats().prideRadius,0);
   assert.equal(hit(4),base);
@@ -336,8 +338,8 @@ test('legacy aura levels and shared supports become independent items without du
   assert.equal(a.supports[0].level, 6);
   assert.equal(b.supports[0].level, 6);
   a.supports[0].level = 20;
-  assert.equal(auraCost(hero,'grace',0).mana, 15);
-  assert.equal(auraCost(hero,'determination',0).mana, 23);
+  assert.equal(auraCost(hero,'grace',0).mana, 25);
+  assert.equal(auraCost(hero,'determination',0).mana, 39);
   assert.deepEqual(hero.gemInventory.map(g => [g.gemId,g.level]), [['purity',12],['conversion',3]]);
   const reload = migrateSave(JSON.parse(JSON.stringify(hero)));
   assert.deepEqual(reload.gemInventory, hero.gemInventory);

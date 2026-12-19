@@ -17,21 +17,21 @@ export function validSkillKeys(keys: unknown): keys is string[] {
 }
 
 export const AURAS: Record<string, any> = {
-  determination:  { id:'determination',  name:'Determination',     icon:'🛡️', color:'#fb923c', res:30, desc:'+Armor & Physical Damage Reduction',              stats:{ armor:140, physDr:16 } },
-  grace:          { id:'grace',          name:'Grace',             icon:'🍃', color:'#4ade80', res:30, desc:'+Evasion, Dodge & Movement Speed',               stats:{ eva:140, dodge:12, speed:18 } },
+  determination:  { id:'determination',  name:'Determination',     icon:'🛡️', color:'#fb923c', res:50, desc:'+Armor & Physical Damage Reduction',              stats:{ armor:140, physDr:16 } },
+  grace:          { id:'grace',          name:'Grace',             icon:'🍃', color:'#4ade80', res:50, desc:'+Evasion, Dodge & Movement Speed',               stats:{ eva:140, dodge:12, speed:18 } },
   discipline:     { id:'discipline',     name:'Discipline',        icon:'🔮', color:'#22d3ee', res:25, desc:'+Energy Shield & Faster ES Recharge',            stats:{ es:110, esRecharge:40 } },
-  pride:          { id:'pride',          name:'Pride',            icon:'👑', color:'#dc2626', res:35, range:220, desc:'Nearby enemies take 15% more Physical Damage, rising to 30% over 4s. Levels raise these bonuses up to 25% and 50%.', stats:{ pride:15 } },
-  hatred:         { id:'hatred',         name:'Hatred',            icon:'❄️', color:'#7dd3fc', res:35, desc:'+28% Cold Damage & +3% Crit Chance',             stats:{ coldDmgPct:28, crit:3 } },
-  wrath:          { id:'wrath',          name:'Wrath',             icon:'⚡', color:'#fde047', res:35, desc:'+28% Lightning Damage & +14% Cast/Atk Speed',    stats:{ lightDmgPct:28, atkSpd:14 } },
-  anger:          { id:'anger',          name:'Anger',             icon:'🔥', color:'#f97316', res:35, desc:'+14 Flat Damage & +24% Fire Damage',             stats:{ dmg:14, fireDmgPct:24 } },
+  pride:          { id:'pride',          name:'Pride',            icon:'👑', color:'#dc2626', res:50, range:220, desc:'Nearby enemies take 15% more Physical Damage, rising to 30% over 4s. Levels raise these bonuses up to 25% and 50%.', stats:{ pride:15 } },
+  hatred:         { id:'hatred',         name:'Hatred',            icon:'❄️', color:'#7dd3fc', res:50, desc:'+28% Cold Damage & +3% Crit Chance',             stats:{ coldDmgPct:28, crit:3 } },
+  wrath:          { id:'wrath',          name:'Wrath',             icon:'⚡', color:'#fde047', res:50, desc:'+28% Lightning Damage & +14% Cast/Atk Speed',    stats:{ lightDmgPct:28, atkSpd:14 } },
+  anger:          { id:'anger',          name:'Anger',             icon:'🔥', color:'#f97316', res:50, desc:'+14 Flat Damage & +24% Fire Damage',             stats:{ dmg:14, fireDmgPct:24 } },
   precision:      { id:'precision',      name:'Precision',         icon:'🎯', color:'#facc15', res:15, desc:'+5% Crit Chance & +20% Crit Multiplier',         stats:{ crit:5, critMulti:20 } },
-  purity:         { id:'purity',         name:'Purity of Elements',icon:'✨', color:'#e2e8f0', res:25, desc:'+30% All Res & Immune to Chill/Bleed',           stats:{ res:30, immuneAil:true } },
+  purity:         { id:'purity',         name:'Purity of Elements',icon:'✨', color:'#e2e8f0', res:50, desc:'+30% All Res & Immune to Chill/Bleed',           stats:{ res:30, immuneAil:true } },
   herald_ice:     { id:'herald_ice',     name:'Herald of Ice',     icon:'💠', color:'#38bdf8', res:25, desc:'+18% Cold Dmg; Chilled enemies shatter in a Cold AoE on kill',  stats:{ coldDmgPct:18, herald:'ice' } },
   herald_thunder: { id:'herald_thunder', name:'Herald of Thunder', icon:'🌩️', color:'#fef08a', res:25, desc:'+18% Lightning Dmg; Shocked enemies call lightning bolts on kill',stats:{ lightDmgPct:18, herald:'thunder' } },
   herald_ash:     { id:'herald_ash',     name:'Herald of Ash',     icon:'🌋', color:'#ea580c', res:25, desc:'+15% Phys as Extra Fire (cap 50%); Direct overkill burns nearby foes for 4s (does not chain)', stats:{ physAsExtraFire:15, herald:'ash' } },
   vitality:       { id:'vitality',       name:'Vitality',          icon:'💚', color:'#22c55e', res:15, desc:'+12 Flat Life Regen/s & +1.5% Max Life Regen/s (cap 6%)', stats:{ hpRegen:12, lifeRegenPct:1.5 } },
   malevolence:    { id:'malevolence',    name:'Malevolence',       icon:'☣️', color:'#84cc16', res:35, desc:'+15% More DoT Damage (cap 45%) & +12% Skill Effect Duration (cap 40%)', stats:{ moreDot:15, skillDurationPct:12 } },
-  zealotry:       { id:'zealotry',       name:'Zealotry',          icon:'✨', color:'#facc15', res:35, desc:'+15% More Spell Dmg (cap 40%), +20% Inc Spell Crit (cap 80%) & Consecrated Ground vs Rares/Bosses', stats:{ moreSpellDmg:15, spellCritPct:20, zealotryGround:true } }
+  zealotry:       { id:'zealotry',       name:'Zealotry',          icon:'✨', color:'#facc15', res:50, desc:'+15% More Spell Dmg (cap 40%), +20% Inc Spell Crit (cap 80%) & Consecrated Ground vs Rares/Bosses', stats:{ moreSpellDmg:15, spellCritPct:20, zealotryGround:true } }
 };
 
 export const SKILLS: Record<string, SkillDef> = {

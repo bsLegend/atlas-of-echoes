@@ -1,4 +1,4 @@
-import type { Item } from '../types';
+import type { Item, OffhandType, WeaponType } from '../types';
 import { normalizeEnergy } from '../data/energy';
 import { affixPool, CLASS_SMART_STATS, family } from '../data/affixes';
 import { identifyBase, uniqueWeapons, weapons, starters } from '../data/weapons';
@@ -51,10 +51,30 @@ export const ITEM_ICON_MAP = {
 
 export const ITEM_SLOT_EMOJI = { weapon:'⚔️', offhand:'🛡️', helm:'🪖', chest:'🦺', gloves:'🧤', boots:'🥾', belt:'🪢', ring:'💍', ring1:'💍', ring2:'💎', amulet:'📿' };
 
+const weaponFallbacks: Record<WeaponType, string> = {
+  sword_1h: '🗡️', axe_1h: '🪓', mace_1h: '🔨',
+  sword_2h: '⚔️', axe_2h: '🪓', mace_2h: '🔨',
+  bow: '🏹', dagger: '🗡️', claw: '🐾',
+  wand_1h: '🪄', staff_2h: '🪄', sceptre_1h: '🪄'
+};
+const offhandFallbacks: Record<OffhandType, string> = {
+  shield: '🛡️', quiver: '🏹', focus: '🔮'
+};
+
+function itemIcon(it: Item) {
+  if (it.slot === 'weapon' && Object.hasOwn(weaponFallbacks, it.weaponType)) {
+    return { src: `assets/items/${it.weaponType}.webp`, fallback: weaponFallbacks[it.weaponType] };
+  }
+  if (it.slot === 'offhand' && Object.hasOwn(offhandFallbacks, it.offhandType)) {
+    const src = it.offhandType === 'shield' ? ITEM_ICON_MAP.offhand : `assets/items/${it.offhandType}.webp`;
+    return { src, fallback: offhandFallbacks[it.offhandType] };
+  }
+  return { src: ITEM_ICON_MAP[it.slot] || ITEM_ICON_MAP.weapon, fallback: ITEM_SLOT_EMOJI[it.slot] || ITEM_SLOT_EMOJI.weapon };
+}
+
 export function getItemIconHtml(it, sizeCls = 'w-11 h-11') {
   if (!it) return `<div class="${sizeCls} rounded-md border border-slate-800 bg-black/70 flex items-center justify-center text-slate-600 text-xs">—</div>`;
-  const src = ITEM_ICON_MAP[it.slot] || 'assets/items/weapon.webp';
-  const fallback = ITEM_SLOT_EMOJI[it.slot] || '⚔️';
+  const { src, fallback } = itemIcon(it);
   const ut = it.rarity === 'unique' ? UNIQUE_TIERS[it.utier ?? 2] : null;
   const lt = it.rarity !== 'unique' ? (it.lootTier || 1) : 1;
   const ltSpec = lt >= 2 ? LOOT_TIERS[lt] : null;

@@ -74,6 +74,7 @@ export function buildCodexPreviewItem(u: Record<string, any>) {
     uid: `codex_${u.id}`,
     name: u.name,
     slot: u.slot,
+    weaponType: u.slot === 'weapon' ? uniqueWeapons[u.id] || 'sword_1h' : undefined,
     rarity: 'unique',
     utier: u.utier,
     ilvl,
@@ -95,7 +96,6 @@ export function showCodexUniqueTooltip(e: MouseEvent, uniqueId: string): void {
   const u = UNIQUES.find(x => x.id === uniqueId);
   if (!u) return;
   const preview = buildCodexPreviewItem(u);
-  if (preview.slot === 'weapon') Object.assign(preview,{weaponType:uniqueWeapons[u.id] || 'sword_1h'});
   identifyBase(preview);
   showTooltip(e, preview, {
     compare: false,

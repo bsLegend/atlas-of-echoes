@@ -172,31 +172,12 @@ function drawMist() {
       ctx.stroke();
     }
   } else if (d.state==='dormant' || (d.mode==='arena' && !runtime.simulacrumState.fighting)) {
-    if (d.mode !== 'arena') {
-      const pos = worldToScreen(d.x, d.y);
-      if (!Engine3D.active) drawLeagueProp(ctx, 'delirium', pos.x, pos.y, leagueSizes.delirium * runtime.cam.zoom);
-      const label = Engine3D.active ? propLabel('delirium', d.x, d.y) : worldToScreen(d.x, d.y, 84);
-      drawWorldLabel(label.x, label.y, 'Mirror of Delirium', '#e2e8f0', 'delirium');
-      ctx.restore();
-      return;
-    }
-    const pos=worldToScreen(d.x,d.y,32);
-    ctx.translate(pos.x,pos.y+Math.sin(t*2)*3);
-    const silver=ctx.createLinearGradient(-24,-30,24,30);
-    silver.addColorStop(0,'#e2e8f0'); silver.addColorStop(0.44,'#475569');
-    silver.addColorStop(0.55,'#1e1b4b'); silver.addColorStop(1,'#c084fc');
-    ctx.fillStyle=silver;
-    ctx.beginPath();
-    ctx.moveTo(0,-37); ctx.lineTo(20,0); ctx.lineTo(0,37); ctx.lineTo(-20,0); ctx.closePath();
-    ctx.fill(); ctx.stroke();
-    ctx.lineWidth=1;
-    for (let i=0;i<7;i++) {
-      const a=i*0.898;
-      ctx.beginPath(); ctx.moveTo(-4,-6); ctx.lineTo(10*Math.cos(a+0.3),16*Math.sin(a+0.3));
-      ctx.lineTo(24*Math.cos(a),37*Math.sin(a)); ctx.stroke();
-    }
-    const s=runtime.simulacrumState;
-    drawWorldLabel(0,-50,s?(s.wave===15?'Simulacrum complete [T]':'Simulacrum Beacon [F]'):'Mirror of Delirium','#e2e8f0');
+    const pos = worldToScreen(d.x, d.y);
+    if (!Engine3D.active) drawLeagueProp(ctx, 'delirium', pos.x, pos.y, leagueSizes.delirium * runtime.cam.zoom);
+    const label = Engine3D.active ? propLabel('delirium', d.x, d.y) : worldToScreen(d.x, d.y, 84);
+    const arena = d.mode === 'arena';
+    const prompt = runtime.simulacrumState?.wave === 15 ? 'Simulacrum complete [T]' : 'Simulacrum Beacon [F]';
+    drawWorldLabel(label.x, label.y, arena ? prompt : 'Mirror of Delirium', '#e2e8f0', 'delirium');
   }
   ctx.restore();
 }
@@ -367,7 +348,7 @@ export function render() {
       runtime.props.forEach(pr => {
         if (pr.type === 'realm_chest' && !pr.opened) {
           const isBreach = pr.realmId === 'breach';
-          const s = worldToScreen(pr.x, pr.y, isBreach ? 44 : 62);
+          const s = worldToScreen(pr.x, pr.y, isBreach ? 56 : 62);
           drawWorldLabel(s.x, s.y, isBreach ? '🟣 Clasped Hand Hoard (Click)' : '⚔️ Eternal War Hoard (Click)', isBreach ? '#c084fc' : '#f59e0b');
         }
       });
@@ -885,9 +866,13 @@ export function render() {
       const isBreach = pr.realmId === 'breach';
       const col = isBreach ? '#c084fc' : '#f59e0b';
       if (!pr.opened) ctx.drawImage(SpriteBank.getGlow(col, 0.45, 110), pr.x-55, pr.y-55);
-      const sp = SpriteBank.getProp(pr.opened ? 'chest_open' : 'realm_chest', pr.realmId);
-      ctx.drawImage(sp, pr.x-sp.width/2, pr.y-sp.height/2);
-      if (!pr.opened) drawWorldLabel(pr.x, pr.y-36, isBreach ? '🟣 Clasped Hand Hoard' : '⚔️ Eternal War Hoard', col);
+      if (isBreach) {
+        if (!pr.opened) drawLeagueProp(ctx, 'breach', pr.x, pr.y, 48);
+      } else {
+        const sp = SpriteBank.getProp(pr.opened ? 'chest_open' : 'realm_chest', pr.realmId);
+        ctx.drawImage(sp, pr.x-sp.width/2, pr.y-sp.height/2);
+      }
+      if (!pr.opened) drawWorldLabel(pr.x, pr.y-(isBreach ? 52 : 36), isBreach ? '🟣 Clasped Hand Hoard' : '⚔️ Eternal War Hoard', col);
     } else if (pr.type === 'outlaw_fixer') {
       ctx.drawImage(SpriteBank.getGlow('#fbbf24', 0.40, 144), pr.x-72, pr.y-72);
       const sp = SpriteBank.getProp('outlaw_fixer');

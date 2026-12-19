@@ -255,9 +255,13 @@ export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
         ${badgeLabel ? `<div class="text-[9px] font-bold tracking-widest uppercase text-amber-200/80 mb-0.5">${badgeLabel}</div>` : ''}
         ${uTierBadge}${sTierBadge}${fracBadge}${lockBadge}
         <div class="font-arpg font-bold text-sm leading-tight truncate">${it.name}</div>
-        <div class="text-[10px] uppercase tracking-wider opacity-80 mt-0.5">${it.rarity} ${[slotLabel,...tags].join(' &bull; ')}</div>
-        ${it.energy ? '<div class="text-xs text-sky-300">+' + it.energy + ' Maximum Energy</div>' : ''}
-        ${showRollRanges ? '<div class="text-[10px] text-slate-300">Item Level: '+(it.itemLevel || it.ilvl || 1)+'</div>' : ''}
+        <div class="flex items-end justify-between gap-2 mt-0.5 text-[10px]">
+          <div class="min-w-0">
+            <div class="uppercase tracking-wider opacity-80">${it.rarity} ${[slotLabel,...tags].join(' &bull; ')}</div>
+            ${it.energy ? '<div class="text-xs text-sky-300">+' + it.energy + ' Maximum Energy</div>' : ''}
+          </div>
+          <span class="whitespace-nowrap text-gray-400">iLVL ${it.itemLevel || it.ilvl || 1}</span>
+        </div>
       </div>
     </div>
     <div class="p-2.5 text-[11px] space-y-1">

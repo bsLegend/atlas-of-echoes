@@ -623,6 +623,7 @@ export function isSupportCompatible(skill: SkillDef | null | undefined, suppId: 
   if (!skill || !Array.isArray(skill.tags) || !skill.tags.length) return false;
   const gem = SUPPORT_GEMS[suppId];
   if (!gem) return false;
+  if (skill.type === 'winter_orb' && (suppId === 'pierce' || suppId === 'chain' || suppId === 'fork' || suppId === 'return_proj')) return false;
   if (gem.excludedTags && gem.excludedTags.some(t => skill.tags.includes(t))) return false;
   if (gem.requiredTags && !gem.requiredTags.every(t => skill.tags.includes(t))) return false;
   return skill.tags.some(tag => SUPPORTS_BY_TAG[tag]?.includes(gem.id));

@@ -22,7 +22,7 @@ import { getSkillSockets } from '../engine/combat';
 
 import { LOOT_TIERS, getDisplaySlotName, getItemIconHtml, isItemFractured, isRingSlot, normalizeItem } from '../state/items';
 
-import { computeSkillCastParams, computeSkillDamageBreakdown, computeWinterOrbFireRate, getPlayerStats } from '../state/stats';
+import { computeSkillCastParams, computeSkillDamageBreakdown, computeWinterOrbFireRate, estimateWinterOrbOverlap, getPlayerStats } from '../state/stats';
 
 import { state } from '../state/store';
 
@@ -467,7 +467,8 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0) 
 
   const isProjSkill = sk.type === 'proj' || sk.type === 'tornado_shot' || sk.type === 'ball_lightning' || sk.type === 'freezing_pulse' || sk.type === 'frostbolt' || sk.type === 'winter_orb' || sk.type === 'dash_blink_arrow';
   const singleDps = avgHit * hitsPerSec;
-  const projHitFactor = (hasBarrage || (sk.type === 'winter_orb' && !hasNova)) ? projCount : Math.min(projCount, 3);
+  const woOverlap = sk.type === 'winter_orb' ? (hasNova ? 1 : estimateWinterOrbOverlap(projCount, aoeRadius)) : 0;
+  const projHitFactor = hasBarrage ? projCount : sk.type === 'winter_orb' ? woOverlap : Math.min(projCount, 3);
   const shockwaveDps = hasShockwave ? Math.min(1 * st.cdrMult, hitsPerSec) * (baseDmg * 1.65 * expectedCritFactor) : 0;
   const prismaticDps = hasPrismatic ? Math.min(2 * st.cdrMult, hitsPerSec) * (st.dmg * 1.35 * (1 + (st.moreSpellDmg || 0) / 100) * expectedCritFactor) : 0;
   const phantasmDps = hasPhantasm ? (st.dmg * 0.55 * 5) : 0;
@@ -490,7 +491,7 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0) 
 
   return {
     sk, medium, supps, rawLvl, skLvl, bonusLvl: skLvl-rawLvl, manaCost, effectiveCd, castsPerSec: hitsPerSec,
-    dmgMin, dmgMax, avgHit, critChance, critMulti, projCount, aoeRadius, effectiveElem, woRates,
+    dmgMin, dmgMax, avgHit, critChance, critMulti, projCount, aoeRadius, effectiveElem, woRates, woOverlap,
     dmgMap: bd.dmgMap, shares: bd.shares, appliedConversions: bd.appliedConversions, brutalityBlocked: bd.brutalityBlocked,
     hasCoC, cocOrder, cocMaxAPS, cocIcdMs, cocProcsPerSec, cocEstDps, singleDps, totalDps, combos
   };
@@ -598,9 +599,9 @@ export function showSkillTooltip(e, sid, level = 0, index = -1) {
         ${(sk.type==='proj' || sk.type==='ethereal_knives' || sk.type==='tornado_shot' || sk.type==='ball_lightning' || sk.type==='freezing_pulse' || sk.type==='frostbolt' || sk.type==='winter_orb' || sk.type==='dash_blink_arrow') ? `<div class="flex justify-between"><span class="text-slate-400">Projectiles:</span><span class="text-emerald-300">${m.projCount}</span></div>` : ''}
         ${m.aoeRadius>0 ? `<div class="flex justify-between"><span class="text-slate-400">AoE Radius:</span><span class="text-amber-300">${m.aoeRadius}px</span></div>` : ''}
       </div>
-      ${m.woRates ? `<div class="bg-sky-950/40 border border-sky-500/35 rounded px-2 py-1 text-[10px] font-mono text-sky-200 flex justify-between">
-        <span class="text-slate-300">Bolt Rate (1st → 10st):</span>
-        <span>${m.woRates.base.toFixed(2)}/s → ${m.woRates.max.toFixed(2)}/s</span>
+      ${m.woRates ? `<div class="bg-sky-950/40 border border-sky-500/35 rounded px-2 py-1 text-[10px] font-mono text-sky-200 space-y-0.5">
+        <div class="flex justify-between"><span class="text-slate-300">Bolt Rate (1st → 10st):</span><span>${m.woRates.base.toFixed(2)}/s → ${m.woRates.max.toFixed(2)}/s</span></div>
+        <div class="flex justify-between"><span class="text-slate-300">Est. AoE Overlap:</span><span>${m.woOverlap}/${m.projCount} bolts</span></div>
       </div>` : ''}
       ${m.medium ? `<div class="text-cyan-200">[T${m.medium.tier}] ${ACTIVATION_MEDIUMS[m.medium.mediumId].name} · Trigger estimate${m.medium.mediumId === 'still_attack' ? ' while stationary' : ' · Manual damage −80%'}${m.medium.mediumId === 'rhythm' ? ' · Excludes movement bonus' : ''}</div>` : ''}
       ${breakdownHtml}

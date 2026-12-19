@@ -688,6 +688,24 @@ export function computeWinterOrbFireRate(stages: number, incCastSpdPct: number):
   return WINTER_ORB_BASE_RATE * totalIncMult;
 }
 
+export const WINTER_ORB_BASE_AOE = 55;
+
+export function winterOrbLineStep(dist: number): number {
+  return 22 + Math.min(360, Math.max(0, dist)) * 0.115;
+}
+
+export function estimateWinterOrbOverlap(projCount: number, aoeRadius: number, dist = 220, targetRadius = 18): number {
+  if (projCount <= 1) return projCount;
+  const step = winterOrbLineStep(dist);
+  const reach = aoeRadius + targetRadius;
+  let hits = 0;
+  for (let i = 0; i < projCount; i++) {
+    const idx = i - (projCount - 1) / 2;
+    if (Math.abs(idx) * step <= reach) hits++;
+  }
+  return Math.max(1, hits);
+}
+
 export function computeSkillDamageBreakdown(skillId, st, rawSupps: string[] = [], skLvl = 1, opts: Record<string, any> = {}) {
   return calculateSkillDamage(runtime.player, skillId, st, rawSupps, skLvl, opts);
 }

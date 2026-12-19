@@ -732,7 +732,10 @@ export const Engine3D = {
         m.scale.set(0.6, 0.6, 2.2);
         m.material.color.set(pr.color || '#f8fafc');
       }
-      m.position.set(pr.x, 20, pr.y);
+      const yPos = (pr.isWinterOrbProj && pr.maxDist)
+        ? (() => { const prog = Math.max(0, Math.min(1, (pr.distTraveled || 0) / Math.max(1, pr.maxDist))); return 28 * (1 - prog) + Math.sin(prog * Math.PI) * 28; })()
+        : 20;
+      m.position.set(pr.x, yPos, pr.y);
     });
     runtime.enemyProjs.forEach(ep => {
       if (Math.hypot(ep.x - p.x, ep.y - p.y) > cullR + 100) return;

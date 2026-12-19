@@ -39,3 +39,65 @@ for (const id of Object.keys(CLASSES)) {
     }
   });
 }
+
+const { heroPose } = await server.ssrLoadModule('/src/render/heroPose.ts');
+for(const id of ['ranger','druid','witch','elementalist']) {
+  test(id + ' recovers from its cast and keeps equipment aligned',()=>{
+    const {bones,pose}=heroPose(id,makeHero(id));
+    const find=name=>bones.find(b=>b.part.joint===name);
+    pose(0,0,0,0,1);
+    const rest=bones.map(b=>Array.from(b.m));
+    for(let i=1;i<=20;i++) {
+      pose(0,0,0,i/20,1);
+      for(const {m} of bones) assert.ok(m.every(Number.isFinite));
+      if(id==='ranger') {
+        if(i===10) {
+          assert.equal(find('arrow').visible,false);
+          assert.ok(Math.abs(find('bowstring').m[8])<.1);
+        }
+      } else {
+        const {part,m}=find('staff');
+        const arm=bones.find(b=>b.part.joint==='arm'&&b.part.side<0);
+        const [x,y,z]=part.pivot.map((v,j)=>v-arm.part.pivot[j]);
+        for(let j=0;j<3;j++) {
+          const hand=arm.m[9+j]+arm.m[j]*x+arm.m[3+j]*y+arm.m[6+j]*z;
+          assert.ok(Math.abs(hand-m[9+j])<1e-5);
+        }
+      }
+      if(i===10) assert.notDeepEqual(bones.map(b=>Array.from(b.m)),rest);
+    }
+    for(const [i,b] of bones.entries()) {
+      assert.ok(b.visible);
+      assert.ok(b.m.every((v,j)=>Math.abs(v-rest[i][j])<1e-6));
+    }
+  });
+}
+
+for (const id of ['berserker','assassin']) {
+  test(id + ' alternates independent strokes and keeps the supporting boot grounded', () => {
+    const {bones,pose}=heroPose(id,makeHero(id));
+    const joint=(name,s)=>bones.find(b=>b.part.joint===name && b.part.side===s);
+    for(const lead of [-1,1]) {
+      const active=joint('grip',lead), offhand=joint('grip',-lead);
+      let reach=0;
+      for(let i=0;i<=40;i++) {
+        const t=i/40;
+        pose(t,Math.sin(t*2*Math.PI),Math.cos(t*2*Math.PI),t,lead);
+        for(const {m} of bones) assert.ok(m.every(Number.isFinite));
+        const separation=Math.hypot(...active.m.slice(9).map((v,j)=>v-offhand.m[j+9]));
+        assert.ok(separation>20, 'hands must stay separated');
+        reach=Math.max(reach,active.m[11]-offhand.m[11]);
+        assert.equal(Math.min(joint('boot',1).m[10],joint('boot',-1).m[10]),4);
+        for(const s of [-1,1]) {
+          const {m}=joint('shin',s), boot=joint('boot',s);
+          const [x,y,z]=boot.delta;
+          for(let j=0;j<3;j++) {
+            const ankle=m[9+j]+m[j]*x+m[3+j]*y+m[6+j]*z;
+            assert.ok(Math.abs(ankle-boot.m[9+j])<1e-5,'boot must stay attached');
+          }
+        }
+      }
+      assert.ok(reach>16, 'lead weapon must extend ahead of the other hand');
+    }
+  });
+}

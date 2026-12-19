@@ -25,10 +25,10 @@ float clouds(vec2 p) {
 }`;
 
 // A convex surface with view-dependent reflections and moving mist beneath the glass.
-export function lens(at: Point, size: Point, mirror = false) {
+export function lens(at: Point, size: Point, mirror: boolean | 'mirage' = false) {
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(1,64,40),new THREE.ShaderMaterial({
     uniforms:{ time:leagueTime },
-    defines:mirror ? { MIRROR:1 } : {},
+    defines:mirror === 'mirage' ? { MIRAGE:1 } : mirror ? { MIRROR:1 } : {},
     vertexShader:`
       varying vec3 local, eyeNormal, eye;
       void main() {
@@ -50,7 +50,13 @@ export function lens(at: Point, size: Point, mirror = false) {
         float phase=time*.34;
         float n=clouds(p*2.7+vec2(phase,-phase));
         float w=clouds(p*4.+n*1.7+reflection*.8+vec2(0.,-phase));
-        #ifdef MIRROR
+        #ifdef MIRAGE
+          float spiral=a+1.4*r-phase*2.+n;
+          float wisps=clouds(vec2(cos(spiral),sin(spiral))*(2.+r*3.)+w);
+          float rays=pow(abs(cos(spiral*5.+w*3.)),5.)*.46;
+          float glow=pow(1.-min(r,1.),5.)+pow(r,6.)*.6;
+          vec3 color=vec3(.18,.14,.24)+vec3(.92,.9,1.)*(wisps*.52+rays*.72+glow);
+        #elif defined(MIRROR)
           float mist=smoothstep(.22,.91,r*.69+w*.59-.19);
           float streak=smoothstep(.84,.97,cos(dot(reflection,vec2(7.,-7.))+n*.4));
           vec3 color=mix(vec3(.065,.086,.14),vec3(.57,.72,.84),mist);

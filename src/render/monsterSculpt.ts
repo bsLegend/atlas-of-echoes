@@ -2,7 +2,7 @@
 // Keep the source independent of WebGL so Canvas can bake the same silhouettes.
 export type Point = [number, number, number];
 type Ring = [number, number, number, number, number?];
-type Joint = 'body'|'leg'|'arm'|'wing'|'cape'|'halo'|'quills'|'bowstring'|'arrow';
+type Joint = 'body'|'head'|'waist'|'forearm'|'grip'|'staff'|'shin'|'boot'|'leg'|'arm'|'wing'|'cape'|'halo'|'quills'|'bowstring'|'arrow';
 export function sculpt(fine: boolean) {
   function batch(joint: Joint, pivot: Point, side: number, offset: number) {
     return { joint, pivot, side, offset, xyz:[] as number[], colors:[] as number[], indices:[] as number[] };

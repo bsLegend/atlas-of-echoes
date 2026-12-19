@@ -1,3 +1,5 @@
+import type { GeneratedLayout } from '../types';
+import { MIRAGE_CHANCE, rollWish } from '../data/mirage';
 import { center as hideoutCenter, createLayout } from '../data/hideout';
 import { prepareDelirium } from './leagues/delirium';
 import { spawnExiles } from './rogueExiles';
@@ -39,6 +41,7 @@ import { showLootBanner, resetDummyDps, updateBarsHUD, updateHUD } from '../ui/h
 
 
 export function enterHideout() {
+  runtime.mirage = null;
   runtime.overrealm = null;
   const wasInMap = runtime.mode === 'map';
   runtime.mode = 'hideout';
@@ -83,6 +86,7 @@ export function enterHideout() {
   document.getElementById('zoneTitle').textContent = 'Sanctuary Hideout';
   document.getElementById('zoneSub').textContent = `Endgame Hub • Player Lv. ${state.level}`;
   document.getElementById('minimapBox').classList.add('in-hideout');
+  document.getElementById('btnPortal').title = 'Town Portal [T]';
   document.getElementById('btnPortal').classList.add('hidden');
   document.getElementById('activeMapModsPanel').classList.add('hidden');
   document.getElementById('targetBarWrap').classList.add('hidden');
@@ -137,6 +141,7 @@ export function getTargetMonsters(tier: number, mapPackPct = 0): number {
 }
 
 export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> = {}) {
+  runtime.mirage = null;
   runtime.overrealm = null;
   resetDummyDps();
   runtime.inSimulacrum=false; runtime.simulacrumState=null;
@@ -187,15 +192,54 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
   runtime.hoveredStrongboxId = null;
 
   runtime.mapSeed = (opts.mapSeed ?? Math.floor(Math.random()*0x100000000)) >>> 0;
-  const { grid, rooms, startRoom, bossRoom } = generateLayout({
+  const layout = generateLayout({
     archetype: biome.layoutArchetype, variant: biome.layoutVariant, seed: runtime.mapSeed,
     corridorWidth: biome.corridorWidth, obstacleDensity: biome.obstacleDensity
   });
-  runtime.grid = grid;
+  runtime.grid = layout.grid;
+  const { startRoom } = layout;
   runtime.player.x = startRoom.cx*TILE_SIZE + 32; runtime.player.y = startRoom.cy*TILE_SIZE + 32;
   runtime.portalPos = { x: runtime.player.x, y: runtime.player.y - 68 };
 
+  populateMap(layout, opts);
   const mlvl = runtime.monsterLevel;
+  runtime.totalMapMobs = runtime.enemies.length;
+
+  const st = getPlayerStats();
+  runtime.player.hp = runtime.player.maxHp = st.maxHp;
+  runtime.player.es = runtime.player.maxEs = st.maxEs;
+  runtime.player.mp = runtime.player.maxMp = st.maxMp;
+  runtime.player.rfActive = false; runtime.player.traumaStacks = 0;
+  runtime.player.recentHitTimer = 0; runtime.player.hitVolleys = new Set();
+  runtime.player.charges = { end:0, endT:0, frenzy:0, frenzyT:0, power:0, powerT:0 };
+  runtime.player.chargeGenCd = 0;
+  runtime.player.flasks = { hp:5, mp:5 };
+
+  document.getElementById('zoneTitle').textContent = `${biome.name} (Tier ${tier})`;
+  document.getElementById('zoneSub').textContent = `Monster Lv. ${mlvl} • ${ms.twinned?'Twinned Bosses!':biome.boss}`;
+  document.getElementById('minimapBox').classList.remove('in-hideout');
+  document.getElementById('btnPortal').classList.remove('hidden');
+
+  // Show Active Map Mods Panel on Top-Right
+  const panel = document.getElementById('activeMapModsPanel');
+  panel.classList.remove('hidden');
+  document.getElementById('hudMapIIQ').textContent = `IIQ: +${ms.iiq}%`;
+  document.getElementById('hudMapIIR').textContent = `IIR: +${ms.iir}%`;
+  document.getElementById('hudMapPack').textContent = `Pack: +${ms.pack}%`;
+  document.getElementById('hudMapModList').innerHTML =
+    (runtime.mapCorrupted ? '<div class="text-red-400 font-bold uppercase text-[9.5px]">🔴 CORRUPTED MAP</div>' : '') +
+    (runtime.mapVaalImplicit ? `<div class="text-red-300 font-semibold">• ${runtime.mapVaalImplicit.text}</div>` : '') +
+    (mods.length
+      ? mods.map(m => `<div>• ${m.text}</div>`).join('')
+      : (runtime.mapVaalImplicit ? '' : '<div class="text-slate-500 italic">Normal Map (No Modifiers)</div>'));
+  if (typeof Engine3D !== 'undefined' && Engine3D.active) Engine3D.rebuildLevel();
+}
+
+
+export function populateMap(layout: GeneratedLayout, opts: Record<string, any> = {}) {
+  const { grid, rooms, startRoom, bossRoom } = layout;
+  const { biome, mapTier:tier, mapStats:ms, monsterLevel:mlvl, mirage } = runtime;
+  const wish = mirage?.wish;
   const packModMult = 1 + Math.max(0, ms.pack || 0) / 100;
   const hpMult = 1 + ms.hp/100;
   const spdMult = 1 + ms.turbo/100;
@@ -209,7 +253,7 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
     const rMods = [];
     if (isRare) {
       const pool = [...RARE_MODS].sort(()=>Math.random()-0.5);
-      const cnt = 2 + Math.floor(Math.random()*3); // 2 to 4 mods
+      const cnt = 2 + Math.floor(Math.random()*3) + (wish === 'rares' ? 2 : 0);
       for (let m=0; m<cnt; m++) rMods.push(pool[m]);
     }
     const hasMod = id => rMods.some(m => m.id === id);
@@ -323,10 +367,11 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
   // Spawn PoE2 League Mechanics: Breach, Abyss, Ritual, Legion
   const lb = getLeagueBonuses();
 
-  const invasion = spawnExiles(rooms.filter(r => r !== startRoom && r !== bossRoom), boss, lb, baseHp);
+  const invasion = !mirage && spawnExiles(rooms.filter(r => r !== startRoom && r !== bossRoom), boss, lb, baseHp);
   if (invasion) showLootBanner('Anarchy! 20 Rogue Exiles have invaded this map!', 'text-red-400');
 
   const rollMechanicCount = (bonusChancePct, extraIfPresent, baseCountWhenPresent = 1) => {
+    if (mirage) return 0;
     const chance = Math.max(0, Math.min(100, ATLAS_BASE_SPAWN_CHANCE + (bonusChancePct || 0)));
     if ((Math.random() * 100) >= chance) return 0;
     return baseCountWhenPresent + Math.max(0, Math.round(extraIfPresent || 0));
@@ -350,6 +395,40 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
     return pool.splice(Math.floor(Math.random()*pool.length),1)[0];
   };
 
+  let mirageEntry: typeof runtime.leagues.mirage;
+  if (mirage) {
+    const center = takeRoom();
+    mirage.x = center.cx * TILE_SIZE + 32;
+    mirage.y = center.cy * TILE_SIZE + 32;
+    const start = runtime.enemies.length;
+    for (let i = 0; i < 12; i++) {
+      const a = i * Math.PI / 6;
+      spawnMob(mirage.x + 115 * Math.cos(a), mirage.y + 115 * Math.sin(a),
+        biome.mobs[i % biome.mobs.length], i % 4 ? 'magic' : 'rare');
+    }
+    for (const guard of runtime.enemies.slice(start)) {
+      guard.name = 'Djinn Warden · ' + guard.name;
+      mirage.guards.add(guard);
+    }
+    if (wish === 'packs' || wish === 'bosses') {
+      const bosses = wish === 'bosses';
+      for (let i = 0; i < (bosses ? 3 : 12); i++) {
+        const room = takeRoom();
+        const type = biome.mobs[Math.floor(Math.random() * biome.mobs.length)];
+        for (let j = 0; j < (bosses ? 2 : 10); j++) {
+          const a = j * Math.PI / 5;
+          const x = room.cx * TILE_SIZE + 32 + (bosses ? (j ? 60 : -60) : 90 * Math.cos(a));
+          const y = room.cy * TILE_SIZE + 32 + (bosses ? 0 : 90 * Math.sin(a));
+          if (bosses) addEnemy({ ...structuredClone(boss), id:100000 + i * 2 + j, x, y });
+          else spawnMob(x, y, type, j === 0 ? 'rare' : 'normal');
+        }
+      }
+    }
+  } else if (Math.random() < MIRAGE_CHANCE) {
+    const room = takeRoom();
+    mirageEntry = { x:room.cx*TILE_SIZE+32, y:room.cy*TILE_SIZE+32, wish:rollWish(), layout };
+  }
+
   // Spawn guarded shrines and strongboxes in unclaimed rooms.
   const shrineTarget = (1 + (Math.random() < 0.55 ? 1 : 0)) + Math.max(0, Math.round(lb.extraShrines || 0));
   for (let si = 0; si < shrineTarget; si++) {
@@ -371,13 +450,13 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
   }
 
   const boxTarget = (1 + (Math.random() < 0.55 ? 1 : 0)) + Math.max(0, Math.round(lb.extraStrongboxes || 0));
-  for (let bi = 0; bi < boxTarget; bi++) {
+  for (let bi = 0; bi < boxTarget + (wish === 'boxes' ? 3 : 0); bi++) {
     const rm = takeRoom();
     const bx = rm.cx * TILE_SIZE + 18;
     const by = rm.cy * TILE_SIZE + 18;
     if (!isWalkable(bx, by)) continue;
     const boxType = rollStrongboxTypeId();
-    const rarity = rollStrongboxRarity(!!lb.strongboxRareFloor, lb.strongboxRareChance || 0);
+    const rarity = bi >= boxTarget ? "unique" : rollStrongboxRarity(!!lb.strongboxRareFloor, lb.strongboxRareChance || 0);
     const mods = rollStrongboxMods(rarity);
     runtime.strongboxes.push({
       id: `box_${bi + 1}`,
@@ -393,6 +472,9 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
   runtime.mapBlessedPets = []; // Standard Drop Pets are always active passively without map popup
   runtime.leagues = { breaches:[], abysses:[], rituals:[], legions:[], expeditions:[], afterlights:[], outlaws:[] };
   runtime.ritual = { tribute:0, completed:0, activeAltarId:null, offerings:[], rerolls:0, freeRerolls:lb.ritualFreeRerolls, blessedPets:[] };
+
+  if (mirage) return;
+  if (mirageEntry) runtime.leagues.mirage = mirageEntry;
 
   for (let i = 0; i < breachCount; i++) {
     const rm = breachRooms[i];
@@ -558,36 +640,6 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
   if (opts.deliriousPct>0 || rollMechanicCount(lb.deliriumChance,0,1)) {
     prepareDelirium(boss,opts.deliriumRewards);
   }
-  runtime.totalMapMobs = runtime.enemies.length;
-
-  const st = getPlayerStats();
-  runtime.player.hp = runtime.player.maxHp = st.maxHp;
-  runtime.player.es = runtime.player.maxEs = st.maxEs;
-  runtime.player.mp = runtime.player.maxMp = st.maxMp;
-  runtime.player.rfActive = false; runtime.player.traumaStacks = 0;
-  runtime.player.recentHitTimer = 0; runtime.player.hitVolleys = new Set();
-  runtime.player.charges = { end:0, endT:0, frenzy:0, frenzyT:0, power:0, powerT:0 };
-  runtime.player.chargeGenCd = 0;
-  runtime.player.flasks = { hp:5, mp:5 };
-
-  document.getElementById('zoneTitle').textContent = `${biome.name} (Tier ${tier})`;
-  document.getElementById('zoneSub').textContent = `Monster Lv. ${mlvl} • ${ms.twinned?'Twinned Bosses!':biome.boss}`;
-  document.getElementById('minimapBox').classList.remove('in-hideout');
-  document.getElementById('btnPortal').classList.remove('hidden');
-
-  // Show Active Map Mods Panel on Top-Right
-  const panel = document.getElementById('activeMapModsPanel');
-  panel.classList.remove('hidden');
-  document.getElementById('hudMapIIQ').textContent = `IIQ: +${ms.iiq}%`;
-  document.getElementById('hudMapIIR').textContent = `IIR: +${ms.iir}%`;
-  document.getElementById('hudMapPack').textContent = `Pack: +${ms.pack}%`;
-  document.getElementById('hudMapModList').innerHTML =
-    (runtime.mapCorrupted ? '<div class="text-red-400 font-bold uppercase text-[9.5px]">🔴 CORRUPTED MAP</div>' : '') +
-    (runtime.mapVaalImplicit ? `<div class="text-red-300 font-semibold">• ${runtime.mapVaalImplicit.text}</div>` : '') +
-    (mods.length
-      ? mods.map(m => `<div>• ${m.text}</div>`).join('')
-      : (runtime.mapVaalImplicit ? '' : '<div class="text-slate-500 italic">Normal Map (No Modifiers)</div>'));
-  if (typeof Engine3D !== 'undefined' && Engine3D.active) Engine3D.rebuildLevel();
 }
 
 export { isWalkable } from './placement';

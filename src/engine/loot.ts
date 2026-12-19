@@ -1,3 +1,4 @@
+import { wishAmount } from '../data/mirage';
 import { CURRENCIES } from '../data/currencies';
 import { rollDrop, type DropInput, type DropResult } from './dropRoll';
 import { WorkerQueue } from './jobs';
@@ -174,6 +175,18 @@ export function playItemDropSound(item: Record<string, any>) {
   }
 }
 
+// Uncollected drops travel to the parent map once, preserving item IDs and
+// leaving pickup, inventory capacity and filtering to the normal loot system.
+export function bankGroundLoot() {
+  const parent = runtime.savedParentMap;
+  for (const loot of runtime.groundLoot) {
+    const a = Math.random() * Math.PI * 2, r = 20 + Math.random() * 65;
+    Object.assign(loot, { x:parent.x, y:parent.y, tx:parent.x + r*Math.cos(a), ty:parent.y + r*Math.sin(a), t:0, age:0, pullTime:0 });
+    parent.world.groundLoot.push(loot);
+  }
+  runtime.groundLoot = [];
+}
+
 export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {},
   bonuses?: { lb:Record<string, any>; pb:Record<string, any> }) {
   const ang = Math.random()*Math.PI*2, dist = 16 + Math.random()*44;
@@ -258,8 +271,9 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {},
     return;
   }
 
+  const wish = runtime.mirage?.wish;
   const input: DropInput = {
-    opts:{ source:opts.source, rarity:opts.rarity, tierBoost:opts.tierBoost },
+    opts:{ source:wish ? "mirage" : opts.source, rarity:opts.rarity, tierBoost:opts.tierBoost },
     classId:state?.classId, level:runtime.monsterLevel, rarityBonus, dropMult, alMods,
     pb:{
       currencyMult:pb.currencyMult, goldBoost:pb.goldBoost, highCurBoost:pb.highCurBoost,
@@ -274,7 +288,8 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {},
     if (owner !== state) return;
     const visible = ground === runtime.groundLoot;
     if (drop.kind === 'currency') {
-      const { curId, amt, alert } = drop;
+      const { curId, alert } = drop;
+      const amt = wishAmount(wish, curId, drop.amt);
       ground.push({ kind:'currency', curId, amt, x, y, tx, ty, t:0 });
       recordCurrencyDrop(curId, amt);
       if (!visible) return;
@@ -308,8 +323,8 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {},
     }
   }
 
-  // Overrealm transfers its loot back to the parent map synchronously.
-  if ((!buffered && !lootWorker.active) || runtime.overrealm || !state) return apply(rollDrop(input));
+  // Both side areas transfer their loot back to the parent map synchronously.
+  if ((!buffered && !lootWorker.active) || runtime.overrealm || runtime.mirage || !state) return apply(rollDrop(input));
   if (!buffered && !queued.length) queueMicrotask(flushDrops);
   queued.push({ input, apply });
 }
@@ -377,7 +392,7 @@ function pushStrongboxItem(item: Record<string, any>, bx: number, by: number, is
 function pushStrongboxCurrency(curId: string, amt: number, bx: number, by: number, isMirrored: boolean) {
   const cur = CURRENCIES[curId];
   if (!cur) return;
-  const finalAmt = amt * (isMirrored ? 2 : 1);
+  const finalAmt = wishAmount(runtime.mirage?.wish, curId, amt * (isMirrored ? 2 : 1));
   const ang = Math.random() * Math.PI * 2;
   const dist = 22 + Math.random() * 66;
   runtime.groundLoot.push({ kind: 'currency', curId, amt: finalAmt, x: bx, y: by, tx: bx + Math.cos(ang) * dist, ty: by + Math.sin(ang) * dist, t: 0 });
@@ -391,7 +406,8 @@ export function dropStrongboxLoot(box: any) {
   const lb = typeof getLeagueBonuses === 'function' ? getLeagueBonuses() : {};
   const mods = box.mods || [];
   let boxIiqPct = lb.strongboxIiq || 0;
-  let boxIirPct = 50;
+  const source = runtime.mirage ? 'mirage' : undefined;
+  let boxIirPct = 50 + (runtime.mirage?.wish === 'rarity' ? 80 : 0);
   let addItems = 0;
   let hasGuarUnique = false;
   let isMirrored = false;
@@ -429,7 +445,7 @@ export function dropStrongboxLoot(box: any) {
       const slot = armourSlots[Math.floor(Math.random() * armourSlots.length)];
       const rRoll = Math.random() / Math.min(3.5, effectiveIir * 1.5);
       const rar = rRoll < 0.04 ? 'unique' : rRoll < 0.65 ? 'rare' : 'magic';
-      const it = makeItem(slot, rar, mlvl, 0.35 + (boxIirPct / 300), { lootTier: rar === 'rare' ? (Math.random() < 0.35 ? 4 : 3) : 2, rarityBonus: effectiveIir * 1.5, allowFractured: rar === 'rare' });
+      const it = makeItem(slot, rar, mlvl, 0.35 + (boxIirPct / 300), { source, lootTier: rar === 'rare' ? (Math.random() < 0.35 ? 4 : 3) : 2, rarityBonus: effectiveIir * 1.5, allowFractured: rar === 'rare' });
       pushStrongboxItem(it, box.x, box.y, isMirrored);
     }
   } else if (bType === 'box_blacksmith') {
@@ -437,7 +453,7 @@ export function dropStrongboxLoot(box: any) {
     for (let i = 0; i < count; i++) {
       const rRoll = Math.random() / Math.min(3.5, effectiveIir * 1.5);
       const rar = rRoll < 0.045 ? 'unique' : rRoll < 0.68 ? 'rare' : 'magic';
-      const it = makeItem('weapon', rar, mlvl, 0.35 + (boxIirPct / 300), { lootTier: rar === 'rare' ? (Math.random() < 0.4 ? 4 : 3) : 2, rarityBonus: effectiveIir * 1.5, allowFractured: rar === 'rare' });
+      const it = makeItem('weapon', rar, mlvl, 0.35 + (boxIirPct / 300), { source, lootTier: rar === 'rare' ? (Math.random() < 0.4 ? 4 : 3) : 2, rarityBonus: effectiveIir * 1.5, allowFractured: rar === 'rare' });
       pushStrongboxItem(it, box.x, box.y, isMirrored);
     }
   } else if (bType === 'box_jeweller') {
@@ -446,7 +462,7 @@ export function dropStrongboxLoot(box: any) {
       const slot = jewellerSlots[Math.floor(Math.random() * jewellerSlots.length)];
       const rRoll = Math.random() / Math.min(3.5, effectiveIir);
       const rar = rRoll < 0.05 ? 'unique' : rRoll < 0.72 ? 'rare' : 'magic';
-      const it = makeItem(slot, rar, mlvl, 0.4 + (boxIirPct / 280), { lootTier: rar === 'rare' ? (Math.random() < 0.4 ? 4 : 3) : 2, rarityBonus: effectiveIir, allowFractured: rar === 'rare' });
+      const it = makeItem(slot, rar, mlvl, 0.4 + (boxIirPct / 280), { source, lootTier: rar === 'rare' ? (Math.random() < 0.4 ? 4 : 3) : 2, rarityBonus: effectiveIir, allowFractured: rar === 'rare' });
       pushStrongboxItem(it, box.x, box.y, isMirrored);
     }
   } else if (bType === 'box_arcanist') {
@@ -482,7 +498,7 @@ export function dropStrongboxLoot(box: any) {
     for (let i = 0; i < count; i++) {
       const roll = Math.random();
       if (roll < 0.45) {
-        const it = makeItem(null, 'unique', mlvl + 1, 0.75 + (boxIirPct / 250));
+        const it = makeItem(null, 'unique', mlvl + 1, 0.75 + (boxIirPct / 250), { source });
         pushStrongboxItem(it, box.x, box.y, isMirrored);
       } else if (roll < 0.80) {
         const highCur: Array<[string, number]> = [
@@ -505,7 +521,7 @@ export function dropStrongboxLoot(box: any) {
         : bType === 'box_jeweller'
           ? jewellerSlots[Math.floor(Math.random() * jewellerSlots.length)]
           : null;
-    const gUniq = makeItem(uSlot, 'unique', mlvl + 1, 0.55 + (boxIirPct / 260));
+    const gUniq = makeItem(uSlot, 'unique', mlvl + 1, 0.55 + (boxIirPct / 260), { source });
     pushStrongboxItem(gUniq, box.x, box.y, isMirrored);
   }
 

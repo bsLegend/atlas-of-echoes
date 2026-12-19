@@ -1,3 +1,4 @@
+import { buildMirage, buildDjinn } from './mirage';
 import { buildAfterlight, buildBreach } from './leagueSpirits';
 import { buildDelirium, buildOverrealm } from './leaguePortals';
 import { buildAbyss, buildAbyssPit, buildClock, buildLegion, buildRitual } from './leagueRelics';
@@ -6,6 +7,7 @@ import { buildTruck, buildVaultCase } from './leagueConvoy';
 import { leagueSizes } from './leagueArt';
 
 const builders = {
+  mirage:buildMirage, djinn:buildDjinn,
   breach:buildBreach, abyss:buildAbyss, ritual:buildRitual, legion:buildLegion,
   expedition:buildExpedition, afterlight:buildAfterlight, overrealm:buildOverrealm,
   delirium:buildDelirium, outlaw:buildTruck,

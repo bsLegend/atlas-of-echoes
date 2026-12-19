@@ -110,7 +110,7 @@ export function spawnLeagueMob(x, y, mobType, rarity, tags: Record<string, any> 
   const rMods = [];
   if (isRare || isBoss) {
     const pool = [...RARE_MODS].sort(()=>Math.random()-0.5);
-    const cnt = isBoss ? 3 : (2 + Math.floor(Math.random()*2));
+    const cnt = (isBoss ? 3 : 2 + Math.floor(Math.random()*2)) + (isRare && runtime.mirage?.wish === 'rares' ? 2 : 0);
     for (let m = 0; m < cnt; m++) rMods.push(pool[m]);
   }
   const hasLMod = id => rMods.some(m => m.id === id);

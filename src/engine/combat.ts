@@ -1,3 +1,5 @@
+import { onMirageKill } from './leagues/mirage';
+import { wishAmount } from '../data/mirage';
 import { deliriousPct, deliriumMitigation, onDeliriumEnemyKilled, reviveInSimulacrum } from './leagues/delirium';
 import { simulation } from './clock';
 import { linkedMedium } from '../state/mediums';
@@ -1403,6 +1405,7 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>) {
   if (!batch || e.isBoss || e.isLeagueBoss || e.rogueExile) combatRevision++;
   e.dead = true;
   if (e.exileSummon) return;
+  if (runtime.mirage) onMirageKill(e);
   if (e.rogueExile) splitExile(e);
   if (!e.isDummy) recordEnemyKill(e);
   if (state.ascendancyId && !e.isDummy) emit('ASCENDANCY_KILL',e);
@@ -1571,13 +1574,13 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>) {
     audio.playAshBurn();
   }
   if (e.shrineBuffId === 'shrine_covetous' && !e.isDummy && Math.random() < 0.45) {
-    const goldAmt = Math.max(5, Math.round((10 + (runtime.monsterLevel || 1) * 3) * 0.25));
+    const goldAmt = wishAmount(runtime.mirage?.wish, 'gold', Math.max(5, Math.round((10 + (runtime.monsterLevel || 1) * 3) * 0.25)));
     runtime.groundLoot.push({ kind: 'currency', curId: 'gold', amt: goldAmt, x: e.x, y: e.y, tx: e.x + (Math.random() - 0.5) * 32, ty: e.y + (Math.random() - 0.5) * 32, t: 0 });
     recordCurrencyDrop('gold', goldAmt);
   }
 
   spawnParticles(e.x, e.y, e.isBoss ? '#facc15' : '#f97316', e.isBoss ? 28 : 8);
-  if (e.isBoss && !runtime.inAbyssDepths && !runtime.bossRealm) {
+  if (e.isBoss && !runtime.mirage && !runtime.inAbyssDepths && !runtime.bossRealm) {
     if (runtime.mapTier >= state.maxTierUnlocked && state.maxTierUnlocked < 16) {
       state.maxTierUnlocked++;
       showLootBanner(`🏆 BOSS SLAIN! TIER ${state.maxTierUnlocked} UNLOCKED!`, 'text-amber-300');
@@ -1691,7 +1694,7 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>) {
     : (Math.random() < 0.022 ? 1 : 0);
   const exactRolls = baseRolls * iiqMult * (1 + (pb.rollBonus || 0)) + (run ? run.extra / 100 : 0);
   const rolls = Math.floor(exactRolls) + (Math.random() < (exactRolls % 1) ? 1 : 0);
-  const dropSource = run ? 'overrealm' : e.isDelirium ? 'delirium' : e.isBreach ? 'breach' : e.isAbyss ? 'abyss' : e.isLegion ? 'legion' : e.isExpedition ? 'expedition' : e.isAfterlight ? 'afterlight' : e.isOutlaw ? 'outlaw' : null;
+  const dropSource = runtime.mirage ? 'mirage' : run ? 'overrealm' : e.isDelirium ? 'delirium' : e.isBreach ? 'breach' : e.isAbyss ? 'abyss' : e.isLegion ? 'legion' : e.isExpedition ? 'expedition' : e.isAfterlight ? 'afterlight' : e.isOutlaw ? 'outlaw' : null;
   const tierBoost = (e.deliriumBoss?lb.deliriumTierBoost:0) + (pb.uniqueTierBoost || 0) + (e.isBreach ? (pb.breachTierBoost || 0) : 0) + (e.isLegion ? ((lb.legionTierBoost || 0) + (pb.legionTierBoost || 0)) : 0) + (e.isExpedition ? ((lb.expeditionTierBoost || 0) + (pb.expeditionTierBoost || 0) + (e.expUniqueBoost || 0)) : 0) + (e.isAfterlight ? (0.20 + (lb.afterlightTierBoost || 0) + (e.isGoldenWraith ? 0.35 : 0)) : 0) + (e.isOutlaw ? (lb.outlawTierBoost || 0) : 0) + (e.isBoss ? 0.6 : (e.isLeagueBoss ? (lb.breachApex ? 1.2 : 0.8) : 0));
   const bossUniqBonus = e.isBoss ? (1 + (pb.bossUniqueBoost || 0)) : 1;
   for (let i=0; i<rolls; i++) {

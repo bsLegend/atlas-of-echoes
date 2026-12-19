@@ -1,3 +1,4 @@
+import { beltShrines } from '../data/mirage';
 import { resolveAuras } from './auras';
 import { linkedMedium } from './mediums';
 import { ascendancyStats } from '../engine/ascendancyEffects';
@@ -325,7 +326,21 @@ export function getPlayerStats(): Record<string, any> {
     if (an?.mod?.shrineEffectPct) shrineEffectPct += an.mod.shrineEffectPct;
   });
   const shrineEffectMult = 1 + shrineEffectPct / 100;
-  const activeShrines = runtime.activeShrines || {};
+  const run = runtime.mirage;
+  if (run?.wish === 'rarity') iir += 80;
+  if (run?.wish === 'rush') {
+    // Onslaught (20%) and Adrenaline (25%) share the speed pools.
+    speed += Math.round(cls.speed * .45);
+    atkSpd += 45;
+    dmgPct += 100;
+    physDr += 10;
+  }
+  if (run?.wish === 'souls') atkSpd += run.souls * 5;
+
+  // Layer permanent effects over timed buffs without altering their timers.
+  const permanent = beltShrines(state.equipped.belt);
+  const activeShrines = permanent.length ? { ...runtime.activeShrines } : runtime.activeShrines || {};
+  for (const id of permanent) activeShrines[id] = { id, t:Infinity, maxT:Infinity };
   if (activeShrines.shrine_accel && activeShrines.shrine_accel.t > 0) {
     speed += Math.round((cls.speed || 240) * 0.50 * shrineEffectMult);
     atkSpd += Math.round(50 * shrineEffectMult);
@@ -536,7 +551,7 @@ export function getPlayerStats(): Record<string, any> {
     pridePct, prideRadius: pridePct ? AURAS.pride.range * (1 + aoe / 100) : 0,
     esRechargeMult, purityImmune, activeAuras, auraEffMult, auraEffPct, grantedAuraId, grantedAuraLvl, effectiveAuraLevels,
     physAsExtraFire, lifeRegenPct, moreDot, skillDurationPct, moreSpellDmg, spellCritPct,
-    shrineEffectMult, shrineProjSpeedMult, shrineMoreDmg, shrineKnockback, shrineDiamond, shrineEcho,
+    activeShrines, shrineEffectMult, shrineProjSpeedMult, shrineMoreDmg, shrineKnockback, shrineDiamond, shrineEcho,
     shrineMassiveScale, shrineReplenishPct, shrineImpenetrable, shrineExtraChaosPct, shrineGloom, shrineInvuln,
     maxRes, rawRes: Math.round(res), elemWeakPenalty, sulphurGround,
     seqPhysExtra, seqMoreElem, seqElemPen, seqMoreDot, seqArcaneSurge, seqNonChaosAsChaos, seqMorePhys, seqDoubleDmg,

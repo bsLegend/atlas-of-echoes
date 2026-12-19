@@ -8,7 +8,7 @@ import { saveGame } from '../../state/save';
 import { runtime, state } from '../../state/store';
 import { recordLeagueRun } from '../../state/tracker';
 import { showLootBanner, showShadowReward, updateHUD } from '../../ui/hud';
-import { dropLootAt, playItemDropSound } from '../loot';
+import { bankGroundLoot, dropLootAt, playItemDropSound } from '../loot';
 import { isWalkable } from '../mapGen';
 import { startLeagueEncounter, type LeagueProc } from '../pactspirits';
 import { rebuildSpatial } from '../spatial';
@@ -228,18 +228,6 @@ function rewardContainment(run: OverrealmRun) {
   const lb = getLeagueBonuses(run.blessedPets);
   reward(run, 6 + (lb.overrealmRolls || 0), 2.2);
   saveGame();
-}
-
-// Uncollected drops travel to the parent map once, preserving item IDs and
-// leaving pickup, inventory capacity and filtering to the normal loot system.
-function bankGroundLoot() {
-  const parent = runtime.savedParentMap;
-  for (const loot of runtime.groundLoot) {
-    const a = Math.random() * Math.PI * 2, r = 20 + Math.random() * 65;
-    Object.assign(loot, { x:parent.x, y:parent.y, tx:parent.x + r*Math.cos(a), ty:parent.y + r*Math.sin(a), t:0, age:0, pullTime:0 });
-    parent.world.groundLoot.push(loot);
-  }
-  runtime.groundLoot = [];
 }
 
 export function exitOverrealm() {

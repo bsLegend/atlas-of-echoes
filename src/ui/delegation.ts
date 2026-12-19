@@ -1,3 +1,4 @@
+import { enterMirage } from '../engine/leagues/mirage';
 import { applyLayout, resetLayout, selectDevice } from './modals/hideoutModal';
 import { endDelirium, enterSimulacrum } from '../engine/leagues/delirium';
 import { ascend, openAscendancyPicker, initAscendancyToast } from './ascendancyModal';
@@ -209,6 +210,7 @@ export function initDelegation(): void {
       case 'hideout-reset': resetLayout(); break;
       case 'hideout-save': if (applyLayout()) closeModal(); break;
       case 'open-modal': openModal(arg); break;
+      case 'enter-mirage': enterMirage(); break;
       case 'close-modal': closeModal(); break;
       case 'toggle-buffs': {
         const opening = el.getAttribute('aria-expanded') !== 'true';

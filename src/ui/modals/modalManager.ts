@@ -1,3 +1,4 @@
+import { wishes } from '../../data/mirage';
 import { openHideoutEditor } from './hideoutModal';
 import { cancelPendingOutlawBounty } from '../../engine/leagues/outlaw';
 
@@ -71,6 +72,10 @@ export function openModal(id) {
   if (id === 'hideout') openHideoutEditor();
   if (id === 'characters') renderCharSelectModal();
   if (id === 'class') renderClassModal();
+  if (id === 'mirage') {
+    document.getElementById('mirageWish').textContent = wishes[runtime.leagues.mirage.wish];
+    document.getElementById('acceptWish').focus();
+  }
   if (id === 'map') renderMapModal();
   if (id === 'skills') renderSkillsModal();
   if (id === 'tree') renderTreeCanvas();

@@ -1,0 +1,124 @@
+import { SKILLS } from '../data/skills';
+import { isSupportCompatible } from '../data/supports';
+import { runtime, state } from '../state/store';
+import type { Enemy } from '../types';
+import { ailmentRevision, tickEnemyAilments } from './ailments';
+import type { calculateDamage, DamageInput, Cast } from './damageJobs';
+import { WorkerQueue } from './jobs';
+import { AILMENT_BASE, calculateSkillDamage, scaleDmgMap } from './skillDamage';
+
+type Output = ReturnType<typeof calculateDamage>;
+const worker = new WorkerQueue<DamageInput, Output>(
+  () => new Worker(new URL('./damage.worker.ts', import.meta.url), { type:'module', name:'Damage' })
+);
+
+// Project only the inputs used by non-tooltip damage. A changed input causes
+// synchronous calculation on that cast, never a wait for a worker response.
+function snapshot(st) {
+  const p = runtime.player;
+  const { rawFlatDmg, physAsExtraFire, seqPhysExtra, seqNonChaosAsChaos, shrineExtraChaosPct,
+    conv, keystones, effFrenzy, frenzyDamage, keystoneEffect, masteryFlags, moreSpellDmg,
+    shrineMoreDmg, lifetapActive, infusionActive, rage, seqMoreElem, seqMorePhys,
+    seqMeleeAoeDmg, spellIncrease, dmgPct, physDmgPct, fireDmgPct, coldDmgPct, lightDmgPct,
+    chaosDmgPct, season } = st;
+  return {
+    stats:{ rawFlatDmg, physAsExtraFire, seqPhysExtra, seqNonChaosAsChaos, shrineExtraChaosPct,
+      conv, keystones, effFrenzy, frenzyDamage, keystoneEffect, masteryFlags, moreSpellDmg,
+      shrineMoreDmg, lifetapActive, infusionActive, rage, seqMoreElem, seqMorePhys,
+      seqMeleeAoeDmg, spellIncrease, dmgPct, physDmgPct, fireDmgPct, coldDmgPct, lightDmgPct,
+      chaosDmgPct, season, asc:{ druidicChampion:st.asc.druidicChampion, pyromanticPact:st.asc.pyromanticPact } },
+    player:{ trinityTimer:Number(p.trinityTimer>0), momentumTimer:Number(p.momentumTimer>0),
+      momentumStacks:p.momentumStacks, hp:keystones.has('pain_attunement') ? p.hp : 0, maxHp:p.maxHp }
+  };
+}
+
+function keyOf(value: unknown) {
+  return JSON.stringify(value, (_,v) => v instanceof Set ? Array.from(v) : v);
+}
+
+let ready: { key:string; casts:Cast[]; results:Output['skills'] };
+let pending = false;
+let generation = 0;
+const preparedDots = new WeakMap<Enemy, {
+  generation:number; dt:number; yoke:boolean; moving:boolean; revision:number;
+  original:Enemy['ailments']; wither:number; vulnerability:number; physDr:number;
+  mods:Enemy['mods']; expMods:Enemy['expMods']; result:Output['dots'][number];
+}>();
+
+export function prepareDamage(st, dt:number) {
+  const step = ++generation;
+  if (!worker.active || pending || runtime.mode !== 'map') return;
+  const casts: Cast[] = [];
+  for (const id of state.hotbar) {
+    const sk = SKILLS[id];
+    if (!sk || !sk.dmg) continue;
+    const sockets = Math.max(1, Math.min(5, state.skillSockets[id] || 1));
+    const supports = (state.skillSupports[id] || []).slice(0,sockets).filter(g => g && isSupportCompatible(sk,g));
+    const spell = sk.kind === 'spell' || sk.isSpell || sk.tags?.includes('Spell');
+    const level = (state.unlockedSkills[id] || 1) + st.skillLvl + (spell ? st.seqSpellLvl || 0 : st.seqAttackLvl || 0);
+    casts.push({ id, supports, level });
+  }
+  const context = snapshot(st);
+  const key = keyOf(context);
+  const changed = !ready || key !== ready.key || keyOf(casts) !== keyOf(ready.casts);
+  const yoke = st.uniques.has('yoke');
+  const input: DamageInput = { dt, yoke, dots:[], skills:changed ? { ...context, casts } : undefined };
+  const targets = [];
+  for (const e of runtime.enemies) {
+    const a = e.ailments;
+    // Small stacks are cheaper to resolve locally than to copy between threads.
+    if (e.dead || e.inStasis || !a || a.instances.length < 8) continue;
+    const moving = a.lastX !== e.x || a.lastY !== e.y;
+    const { wither, vulnerability, physDr } = e;
+    const enemy = { ailments:a, wither, vulnerability, physDr, mods:e.mods?.map(m=>({id:m.id})),
+      expMods:e.expMods?.map(m=>({danger:m.danger})) };
+    input.dots.push({enemy, moving});
+    targets.push({ e, original:a, revision:ailmentRevision(a), moving, wither, vulnerability, physDr,
+      mods:e.mods, expMods:e.expMods });
+  }
+  if (!changed && !targets.length) return;
+  pending = true;
+  worker.send(input, output => {
+    pending = false;
+    if (!output) return;
+    if (output.skills) ready = { key, casts, results:output.skills };
+    if (generation !== step) return;
+    targets.forEach(({e,...target},i) => preparedDots.set(e, {
+      ...target, generation:step, dt, yoke, result:output.dots[i]
+    }));
+  });
+}
+
+export function resolveAilments(e:Enemy, dt:number, moving:boolean, st) {
+  const next = preparedDots.get(e);
+  if (next) {
+    preparedDots.delete(e);
+    if (next.generation === generation && next.dt === dt && next.moving === moving &&
+        next.original === e.ailments && next.revision === ailmentRevision(e.ailments) &&
+        next.mods === e.mods && next.expMods === e.expMods &&
+        next.wither === e.wither && next.vulnerability === e.vulnerability &&
+        next.physDr === e.physDr && next.yoke === st.uniques.has('yoke')) {
+      e.ailments = next.result.ailments;
+      e.ailments.lastX = e.x;
+      e.ailments.lastY = e.y;
+      return next.result.damage;
+    }
+  }
+  return tickEnemyAilments(e,dt,moving,st);
+}
+
+export function castDamage(id:string, st, supports:string[], level:number, dmgScale=1, baseScale=dmgScale) {
+  if (ready && dmgScale > 0) {
+    const index = ready.casts.findIndex(c => c.id === id && c.level === level &&
+      c.supports.length === supports.length && c.supports.every((g,i)=>g === supports[i]));
+    if (index >= 0 && keyOf(snapshot(st)) === ready.key) {
+      const result = ready.results[index];
+      // Structured cloning omits symbol keys. Give every cast its own damage map.
+      const base = scaleDmgMap(result.base, baseScale);
+      const dmgMap = scaleDmgMap(result.dmgMap, dmgScale);
+      Object.assign(dmgMap, { [AILMENT_BASE]:base });
+      return { ...result, totalDmg:result.totalDmg*dmgScale, base, dmgMap };
+    }
+  }
+  return calculateSkillDamage(runtime.player, id, st, supports, level, { dmgScale, baseScale });
+}

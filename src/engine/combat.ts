@@ -41,7 +41,8 @@ import { makeItem, normalizeItem, rollVaalImplicit } from '../state/items';
 import { calcPoeXpMultiplier, getDeathXpLossPct, getEffectiveXpMonsterLevel, getMonsterBaseXp, getXpForNextLevel, saveGame } from '../state/save';
 
 import { applyHitAilments, elementalCount, legacyScorch, spread, taken } from './ailments';
-import { AILMENT_BASE, computeSkillCastParams, computeSkillDamageBreakdown, getElemBaseDmg, getPlayerStats, scaleDmgMap } from '../state/stats';
+import { AILMENT_BASE, computeSkillCastParams, getElemBaseDmg, getPlayerStats, scaleDmgMap } from '../state/stats';
+import { castDamage } from './damagePipeline';
 
 import { runtime, state } from '../state/store';
 
@@ -352,7 +353,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     }
   }
 
-  const bd = computeSkillDamageBreakdown(skillId, st, supps, skLvl, { dmgScale: effDmgScale, baseScale:dmgScale });
+  const bd = castDamage(skillId, st, supps, skLvl, effDmgScale, dmgScale);
   const baseDmg = bd.totalDmg;
   const dmgMap = bd.dmgMap;
   const elem = bd.dominantElem;
@@ -1693,7 +1694,10 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>) {
   const tierBoost = (e.deliriumBoss?lb.deliriumTierBoost:0) + (pb.uniqueTierBoost || 0) + (e.isBreach ? (pb.breachTierBoost || 0) : 0) + (e.isLegion ? ((lb.legionTierBoost || 0) + (pb.legionTierBoost || 0)) : 0) + (e.isExpedition ? ((lb.expeditionTierBoost || 0) + (pb.expeditionTierBoost || 0) + (e.expUniqueBoost || 0)) : 0) + (e.isAfterlight ? (0.20 + (lb.afterlightTierBoost || 0) + (e.isGoldenWraith ? 0.35 : 0)) : 0) + (e.isOutlaw ? (lb.outlawTierBoost || 0) : 0) + (e.isBoss ? 0.6 : (e.isLeagueBoss ? (lb.breachApex ? 1.2 : 0.8) : 0));
   const bossUniqBonus = e.isBoss ? (1 + (pb.bossUniqueBoost || 0)) : 1;
   for (let i=0; i<rolls; i++) {
-    dropLootAt(e.x, e.y, (e.isBoss ? 2.0 : e.isLeagueBoss ? 1.8 : e.rarity==='rare' ? 1.35 : 1) * iirMult * bossUniqBonus, { source: dropSource, rarity: e.rarity, tierBoost, petIds: activePets, dropMult: run ? overrealmDropMult(run) : dropMult, ...(afterlightMods ? { afterlightMods } : {}) });
+    dropLootAt(e.x, e.y, (e.isBoss ? 2.0 : e.isLeagueBoss ? 1.8 : e.rarity==='rare' ? 1.35 : 1) * iirMult * bossUniqBonus, {
+      source:dropSource, rarity:e.rarity, tierBoost, petIds:activePets,
+      dropMult:run ? overrealmDropMult(run) : dropMult, afterlightMods
+    }, { lb, pb });
   }
   if (runtime.mode === 'map' && !runtime.inAbyssDepths && !runtime.bossRealm && e.rarity === 'rare' && (runtime.mapStats?.rareCorruptUniqChance || 0) > 0 && Math.random() < runtime.mapStats.rareCorruptUniqChance) {
     const baseCorruptUniq = makeItem(null, 'unique', runtime.monsterLevel, tierBoost, { source: dropSource });

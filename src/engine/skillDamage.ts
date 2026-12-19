@@ -1,0 +1,211 @@
+import { SKILLS } from '../data/skills';
+import { ELEM_LIST } from '../data/statsMeta';
+import { SUPPORT_GEMS, isSupportCompatible, getSupportDefs } from '../data/supports';
+
+export const AILMENT_BASE = Symbol('converted base damage');
+export function scaleDmgMap(dmgMap, factor, baseFactor=factor) {
+  if (!dmgMap) return null;
+  const out: Record<string, any> = {};
+  for (const e of ELEM_LIST) out[e] = (dmgMap[e] || 0) * factor;
+  if (dmgMap[AILMENT_BASE]) Object.assign(out,{[AILMENT_BASE]:scaleDmgMap(dmgMap[AILMENT_BASE],baseFactor)});
+  return out;
+}
+
+export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [], skLvl = 1, opts: Record<string, any> = {}) {
+  const sk = SKILLS[skillId];
+  if (!sk) return null;
+  const supps = (rawSupps || []).filter(gid => gid && isSupportCompatible(sk, gid));
+  const defs = getSupportDefs(supps);
+  const isSpell = !!(sk.kind === 'spell' || sk.isSpell || sk.tags?.includes('Spell'));
+  const isAttack = !!(sk.kind === 'attack' || sk.tags?.includes('Attack'));
+  const lvlMult = 1 + (skLvl - 1) * 0.14;
+  const baseFlat = (st.rawFlatDmg || 10) * sk.dmg * lvlMult;
+  const flat = { phys: 0, fire: 0, cold: 0, light: 0, chaos: 0 };
+  flat[sk.elem] = baseFlat;
+
+  for (const g of defs) {
+    if (g.flatElem) {
+      flat[g.flatElem] += (g.flatBase + (skLvl - 1) * g.flatPerLvl) * sk.dmg;
+    }
+  }
+
+  const preExtra = flat.phys + flat.fire + flat.cold + flat.light + flat.chaos;
+  for (const g of defs) {
+    if (g.extraElem) {
+      flat[g.extraElem.elem] += preExtra * (g.extraElem.pct / 100);
+    }
+  }
+  if ((st.physAsExtraFire || 0) > 0 && flat.phys > 0) {
+    flat.fire += flat.phys * (st.physAsExtraFire / 100);
+  }
+  if ((st.seqPhysExtra || 0) > 0 && flat.phys > 0) {
+    const share = flat.phys * (st.seqPhysExtra / 300);
+    flat.fire += share; flat.cold += share; flat.light += share;
+  }
+  if ((st.seqNonChaosAsChaos || 0) > 0) {
+    const nonChaos = flat.phys + flat.fire + flat.cold + flat.light;
+    flat.chaos += nonChaos * (st.seqNonChaosAsChaos / 100);
+  }
+  if ((st.shrineExtraChaosPct || 0) > 0 && preExtra > 0) {
+    flat.chaos += preExtra * (st.shrineExtraChaosPct / 100);
+  }
+
+  // PoE one-way conversion pipeline: phys -> light -> cold -> fire -> chaos
+  const c = st.conv || {};
+  const conv: Record<string, Record<string, number>> = {
+    phys:  { light: c.physToLight || 0, cold: c.physToCold || 0, fire: c.physToFire || 0 },
+    light: { cold: c.lightToCold || 0,  fire: c.lightToFire || 0, chaos: c.elemToChaos || 0 },
+    cold:  { fire: c.coldToFire || 0,   chaos: c.elemToChaos || 0 },
+    fire:  { chaos: c.elemToChaos || 0 }
+  };
+  for (const gid of supps) {
+    const g = SUPPORT_GEMS[gid];
+    if (g && g.conv && conv[g.conv.from]) {
+      conv[g.conv.from][g.conv.to] = (conv[g.conv.from][g.conv.to] || 0) + g.conv.pct;
+    }
+  }
+  if (st.keystones && st.keystones.has('avatar_fire')) {
+    conv.phys.fire  = (conv.phys.fire  || 0) + 100;
+    conv.cold.fire  = (conv.cold.fire  || 0) + 100;
+    conv.light.fire = (conv.light.fire || 0) + 100;
+  }
+
+  const appliedConversions = [];
+  for (const src of ['phys', 'light', 'cold', 'fire']) {
+    const outs = conv[src];
+    const entries = Object.entries(outs).filter(([, v]) => v > 0);
+    if (!entries.length) continue;
+    const totalOut = entries.reduce((s, [, v]) => s + v, 0);
+    const scale = totalOut > 100 ? (100 / totalOut) : 1;
+    const srcAmt = flat[src];
+    let movedTotal = 0;
+    for (const [dst, pct] of entries) {
+      const effPct = pct * scale;
+      if (effPct <= 0 || srcAmt <= 0) continue;
+      const moved = srcAmt * (effPct / 100);
+      flat[dst] += moved;
+      movedTotal += moved;
+      appliedConversions.push({ from: src, to: dst, pct: Math.round(effPct) });
+    }
+    flat[src] = Math.max(0, srcAmt - movedTotal);
+  }
+
+  let brutalityBlocked = false;
+  if (defs.some(g => g.onlyPhys)) {
+    brutalityBlocked = (flat.phys <= 0);
+    flat.fire = flat.cold = flat.light = flat.chaos = 0;
+  }
+
+  let globalMoreMult = 1;
+  if (st.effFrenzy > 0) globalMoreMult *= (1 + st.effFrenzy * (st.frenzyDamage ?? 4) / 100);
+  if (st.keystones && st.keystones.has('glass_cannon')) globalMoreMult *= 1+0.38*(st.keystoneEffect ?? 1);
+  if (st.keystones && st.keystones.has('trinity') && player?.trinityTimer > 0) globalMoreMult *= 1+0.32*(st.keystoneEffect ?? 1);
+  if (isSpell && st.keystones && st.keystones.has('pain_attunement') && player && player.hp < player.maxHp * (st.masteryFlags?.has('life_low55') ? 0.55 : 0.35)) globalMoreMult *= 1+0.4*(st.keystoneEffect ?? 1);
+  if (isSpell && (st.moreSpellDmg || 0) > 0) {
+    globalMoreMult *= (1 + st.moreSpellDmg / 100);
+  }
+  if ((st.shrineMoreDmg || 0) > 0) {
+    globalMoreMult *= (1 + st.shrineMoreDmg);
+  }
+  for (const g of defs) {
+    if (g.moreDmg) globalMoreMult *= g.moreDmg;
+    if (g.moreSpellDmg && isSpell) globalMoreMult *= g.moreSpellDmg;
+  }
+  if (st.lifetapActive || (opts.forTooltip && supps.includes('lifetap'))) globalMoreMult *= 1.20;
+  if (st.infusionActive || (opts.forTooltip && supps.includes('infused_channelling'))) globalMoreMult *= 1.10;
+  const effRage = isAttack ? ((st.rage || 0) > 0 ? st.rage : (opts.forTooltip && supps.includes('rage') ? 25 : 0)) : 0;
+  if (effRage > 0) globalMoreMult *= (1 + effRage * 0.01);
+  if (opts.forTooltip && isSpell && supps.includes('arcane_surge') && !((player?.arcaneSurgeBuffT || 0) > 0)) {
+    globalMoreMult *= 1.20;
+  }
+
+  const liveMom = ((player?.momentumTimer || 0) > 0) ? (player?.momentumStacks || 0) : 0;
+  const effMomStacks = (opts.forTooltip && supps.includes('momentum') && liveMom === 0) ? 3 : liveMom;
+  if (effMomStacks > 0) globalMoreMult *= (1 + effMomStacks * 0.05);
+
+  const elemMoreMult = { phys: 1, fire: 1, cold: 1, light: 1, chaos: 1 };
+  for (const g of defs) {
+    if (g.elemMore) {
+      if (g.onlyPhys && brutalityBlocked) continue;
+      elemMoreMult[g.elemMore.elem] *= g.elemMore.mult;
+    }
+    if (g.elemMoreMap) {
+      for (const [ek, mult] of Object.entries(g.elemMoreMap)) {
+        if (mult) elemMoreMult[ek] *= mult;
+      }
+    }
+  }
+
+  if (opts.forTooltip) {
+    for (const g of defs) {
+      if (g.executeMoreDmg) globalMoreMult *= 1 + (g.executeMoreDmg - 1) * 0.5;
+      if (g.moreDmgVsChilled) {
+        const hasCold = sk.elem === 'cold' || flat.cold > 0 || supps.includes('cold') || supps.includes('flat_cold');
+        globalMoreMult *= hasCold ? g.moreDmgVsChilled : (1 + (g.moreDmgVsChilled - 1) * 0.5);
+      }
+      if (g.distanceScaling) {
+        const avgDistMult = (g.distanceScaling.closeMult + g.distanceScaling.farMult) * 0.5 + (g.distanceScaling.farMult < 1 ? 0.15 : 0.10);
+        globalMoreMult *= avgDistMult;
+      }
+      if (g.combustionFireResPen && (flat.fire > 0 || sk.elem === 'fire')) elemMoreMult.fire *= (1 + g.combustionFireResPen / 100);
+      if (g.maimChance && flat.phys > 0) elemMoreMult.phys *= 1.15;
+    }
+    if (st.uniques && st.uniques.has('doomfletch')) globalMoreMult *= 1.45;
+    if (st.uniques && st.uniques.has('voidforge')) globalMoreMult *= 1.55;
+    if (st.uniques && st.uniques.has('omni')) globalMoreMult *= 1.22;
+  }
+  if (opts.forTooltip) {
+    if (st.perfectAgony) globalMoreMult *= 0.7;
+    for (const g of defs) globalMoreMult *= g.hitMultiplier ?? 1;
+    if (st.elementalOverload && player.eoSkills?.[skillId]>0) {
+      for (const k of ['fire','cold','light']) elemMoreMult[k] *= 1.4;
+    }
+  }
+  if (st.masteryFlags?.has('elem_more_12')) {
+    elemMoreMult.fire  *= 1.12;
+    elemMoreMult.cold  *= 1.12;
+    elemMoreMult.light *= 1.12;
+  }
+  if (st.masteryFlags?.has('phys_more_15')) elemMoreMult.phys *= 1.15;
+  if (st.masteryFlags?.has('chaos_more_14')) elemMoreMult.chaos *= 1.14;
+  if ((st.seqMoreElem || 0) > 0) {
+    const mm = 1 + st.seqMoreElem / 100;
+    elemMoreMult.fire *= mm; elemMoreMult.cold *= mm; elemMoreMult.light *= mm;
+  }
+  if ((st.seqMorePhys || 0) > 0) elemMoreMult.phys *= (1 + st.seqMorePhys / 100);
+  if ((st.seqMeleeAoeDmg || 0) > 0 && (sk.kind === 'melee' || sk.tags?.includes('Melee'))) {
+    globalMoreMult *= (1 + st.seqMeleeAoeDmg / 100);
+  }
+
+  const dmgScale = opts.dmgScale ?? 1;
+  const dmgMap: Record<string, any> = {};
+  let totalDmg = 0;
+  for (const e of ELEM_LIST) {
+    const incPct = (isSpell ? st.spellIncrease || 0 : 0) + (st.dmgPct || 0) + (st[e + 'DmgPct'] || 0);
+    const val = flat[e] > 0 ? flat[e] * Math.max(0.05, 1 + incPct / 100) * globalMoreMult * elemMoreMult[e] * dmgScale : 0;
+    const champion = st.asc?.druidicChampion && (isSpell || ['fire','cold','light'].includes(e));
+    dmgMap[e] = val * (champion ? 1 + Math.floor(st.rage/2)/100 : 1);
+    totalDmg += dmgMap[e];
+  }
+
+  const extra = st.asc?.pyromanticPact ? 'fire' : st.season;
+  if (extra && !defs.some(g=>g.onlyPhys)) {
+    flat[extra] += Object.values(flat).reduce((a,b)=>a+b,0)*0.15;
+    dmgMap[extra] += totalDmg*0.15;
+    totalDmg *= 1.15;
+  }
+  const shares: Record<string, any> = {};
+  let dominantElem = (st.keystones && st.keystones.has('avatar_fire')) ? 'fire' : sk.elem;
+  let bestShare = -1;
+  for (const e of ELEM_LIST) {
+    shares[e] = totalDmg > 0 ? (dmgMap[e] / totalDmg) * 100 : 0;
+    if (dmgMap[e] > bestShare && dmgMap[e] > 0) {
+      bestShare = dmgMap[e];
+      dominantElem = e;
+    }
+  }
+
+  const base = scaleDmgMap(flat,opts.baseScale ?? dmgScale);
+  Object.assign(dmgMap,{[AILMENT_BASE]:base});
+  return { base, dmgMap, totalDmg, shares, dominantElem, appliedConversions, brutalityBlocked };
+}

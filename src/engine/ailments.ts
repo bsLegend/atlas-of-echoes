@@ -24,7 +24,12 @@ export function actionSpeed(e: Enemy) {
   return 1 - (e.ailments?.chillEffect || 0);
 }
 
+// A prepared tick is invalid after an application, spread or aura refresh.
+const revisions = new WeakMap<EnemyAilmentState, number>();
+export function ailmentRevision(a: EnemyAilmentState) { return revisions.get(a) ?? 0; }
+
 function refresh(a: EnemyAilmentState, start = 0) {
+  revisions.set(a, ailmentRevision(a) + 1);
   // Standard effects accumulate by max/count. The two strongest effects
   // must be reconstructed for Strike Twice and Heavy Snows.
   if (a.strikeTwice || a.heavySnows) start = 0;
@@ -74,7 +79,12 @@ export function elementalCount(a?: EnemyAilmentState) {
     + Number(!!a.scorchEffect) + Number(!!a.sapEffect) + Number(!!a.brittleEffect) : 0;
 }
 
-export function taken(e: Enemy, yoke = false) {
+export type DotTarget = Pick<Enemy, 'ailments' | 'mods'> & {
+  wither?: number; vulnerability?: number; physDr?: number;
+  expMods?: { danger?: { drPct?:number; drElem?:string } }[];
+};
+
+export function taken(e: DotTarget, yoke = false) {
   const a = e.ailments;
   const count = yoke && a ? elementalCount(a) + Number(!!a.poisonStacks) + Number(!!a.bleedStacks) : 0;
   return 1 + (a?.shockEffect || 0) + count*0.05 + (e.vulnerability>0 ? 0.2 : 0);
@@ -91,7 +101,11 @@ export function legacyScorch(e: Enemy, st: StatsMap, nearby: boolean) {
   const a = stateFor(e);
   const magnitude = Math.min(0.3,effects.scorch[4]*(1+(st.scorchEffectMod+st.nonDamagingAilmentEffect)/100));
   const aura = a.instances.find(i=>i.aura);
-  if (aura && aura.magnitude === magnitude) { aura.remaining = 0.1; return; }
+  if (aura && aura.magnitude === magnitude) {
+    aura.remaining = 0.1;
+    revisions.set(a, ailmentRevision(a) + 1);
+    return;
+  }
   if (aura) { aura.remaining = 0.1; aura.magnitude = magnitude; }
   else a.instances.push({type:'scorch',magnitude,remaining:0.1,maxDuration:0.1,aura:true});
   refresh(a);
@@ -192,7 +206,7 @@ export function applyHitAilments(ctx: HitAilmentContext) {
 }
 
 // Split at expirations so a weaker application takes over even within a long frame.
-export function tickEnemyAilments(e:Enemy, dt:number, moving:boolean, st:StatsMap={}) {
+export function tickEnemyAilments(e:DotTarget, dt:number, moving:boolean, st:StatsMap={}) {
   const a = e.ailments;
   if (!a?.instances.length) return 0;
   let damage = 0;

@@ -40,7 +40,8 @@ import { canvas, screenToWorld } from '../render/canvas';
 
 import { panTabMap } from '../render/minimap';
 
-import { actionSpeed, legacyScorch, taken, tickEnemyAilments } from './ailments';
+import { actionSpeed, legacyScorch, taken } from './ailments';
+import { prepareDamage, resolveAilments } from './damagePipeline';
 import { AILMENT_BASE, computeSkillCastParams, computeSkillDamageBreakdown, getElemBaseDmg, getPlayerStats, scaleDmgMap } from '../state/stats';
 
 import { runtime, state } from '../state/store';
@@ -579,7 +580,7 @@ export function update(dt) {
       const moving = a.lastX!==e.x || a.lastY!==e.y;
       a.lastX = e.x;
       a.lastY = e.y;
-      e.hp -= tickEnemyAilments(e,dt,moving,st);
+      e.hp -= resolveAilments(e,dt,moving,st);
     }
     if (e.ashBurn > 0) {
       e.ashBurn -= dt;
@@ -1300,6 +1301,7 @@ export function update(dt) {
   runtime.cam.y = p.y - (canvas.height / 2) / camZ;
   updateBarsHUD();
   updateDropFeed(dt);
+  prepareDamage(st,dt);
 }
 
 export function spawnParticles(x, y, color, count) {

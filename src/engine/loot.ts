@@ -1,4 +1,7 @@
-import { CURRENCIES, DIVINE_DROP_WEIGHT, FRACTURING_DROP_WEIGHT, HINEKORA_DROP_WEIGHT, MIRROR_DROP_WEIGHT, REFLECTING_MIST_DROP_WEIGHT, SCOURING_DROP_WEIGHT, VAAL_DROP_WEIGHT, VOLATILE_VAAL_DROP_WEIGHT } from '../data/currencies';
+import { CURRENCIES } from '../data/currencies';
+import { rollDrop, type DropInput, type DropResult } from './dropRoll';
+import { WorkerQueue } from './jobs';
+
 
 import { TILE_SIZE } from '../data/constants';
 import { STRONGBOX_TYPES } from '../data/mapEvents';
@@ -21,6 +24,18 @@ import { nextItemUid, runtime, state } from '../state/store';
 import { recordCurrencyDrop } from '../state/tracker';
 
 import { recordDropFeed, showLootBanner, triggerDivineAlert } from '../ui/hud';
+
+const lootWorker = new WorkerQueue<DropInput[], DropResult[]>(
+  () => new Worker(new URL('./loot.worker.ts', import.meta.url), { type:'module', name:'Loot' })
+);
+const queued: { input: DropInput; apply: (drop: DropResult) => void }[] = [];
+
+function flushDrops() {
+  const batch = queued.splice(0);
+  lootWorker.send(batch.map(job => job.input), results => {
+    batch.forEach((job, i) => job.apply(results?.[i] ?? rollDrop(job.input)));
+  });
+}
 
 
 
@@ -139,12 +154,13 @@ export function playItemDropSound(item: Record<string, any>) {
   }
 }
 
-export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {}) {
+export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {},
+  bonuses?: { lb:Record<string, any>; pb:Record<string, any> }) {
   const ang = Math.random()*Math.PI*2, dist = 16 + Math.random()*44;
   const tx = x + Math.cos(ang)*dist, ty = y + Math.sin(ang)*dist;
   const scopedPets = opts.petIds || runtime.mapBlessedPets || [];
-  const lb = typeof getLeagueBonuses === 'function' ? getLeagueBonuses(scopedPets) : {};
-  const pb = typeof getPetBonuses === 'function' ? getPetBonuses({ petIds: scopedPets }) : {};
+  const lb = bonuses?.lb ?? getLeagueBonuses(scopedPets);
+  const pb = bonuses?.pb ?? getPetBonuses({ petIds: scopedPets });
   const dropMult = Math.max(1, Math.round(opts.dropMult || 1));
   const alMods = opts.afterlightMods || null;
 
@@ -222,81 +238,40 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {}) 
     return;
   }
 
-  const shadows = opts.source === 'overrealm' ? runtime.overrealm : null;
-  const baseCurChance = opts.source === 'afterlight' ? 0.68 : opts.source === 'overrealm' ? 0.76 : 0.88;
-  const curChance = Math.min(0.93, Math.max(0.25, baseCurChance * (1 + (pb.currencyMult || 0) * 0.06) * (alMods?.curChanceMult || 1)));
-  if (Math.random() < curChance) {
-    const roll = Math.random() * 240 / (rarityBonus * (1 + (pb.currencyMult || 0) * 0.25));
-    let curId = 'gold', amt = Math.round((8 + Math.floor(Math.random()*18) + runtime.monsterLevel*3) * (1 + (pb.goldBoost || 0)));
-    const highCurM = alMods?.highCurMult || 1;
-    const craftCurM = alMods?.craftCurMult || 1;
-    const gemJewelM = alMods?.gemJewelMult || 1;
-    const divMult = (1 + (pb.highCurBoost || 0) + (pb.divineWeightBoost || 0)) * highCurM;
-    const mirrorCut = MIRROR_DROP_WEIGHT * divMult;
-    const hinekoraCut = mirrorCut + HINEKORA_DROP_WEIGHT * divMult;
-    const mistCut = hinekoraCut + REFLECTING_MIST_DROP_WEIGHT * divMult;
-    const fractCut = mistCut + FRACTURING_DROP_WEIGHT * divMult * (craftCurM > 1 ? 1.35 : 1);
-    const volVaalCut = fractCut + VOLATILE_VAAL_DROP_WEIGHT * divMult * (craftCurM > 1 ? 1.35 : 1);
-    const cocCut = volVaalCut + 0.06 * (1 + (pb.gemDropBoost || 0) * 0.6 + (pb.cocDropBoost || 0)) * gemJewelM;
-    const divCut = cocCut + DIVINE_DROP_WEIGHT * divMult;
-    const annulCut = divCut + DIVINE_DROP_WEIGHT * divMult;
-    const perfCut = annulCut + 0.025 * (1 + (pb.gemDropBoost || 0) + (pb.perfJewelBoost || 0)) * gemJewelM;
-    const greatCut = perfCut + 0.36 * (1 + (pb.gemDropBoost || 0) + (pb.jewelDropBoost || 0)) * gemJewelM;
-    const exCut = greatCut + 28.0 * (1 + (pb.highCurBoost || 0)) * Math.max(highCurM > 1 ? 1.25 : 1, craftCurM > 1 ? 1.4 : 1);
-    const vaalCut = exCut + VAAL_DROP_WEIGHT * craftCurM;
-    const gemCut = vaalCut + 6.8 * (1 + (pb.gemDropBoost || 0)) * gemJewelM;
-    const lessCut = gemCut + 4.8 * (1 + (pb.gemDropBoost || 0) + (pb.jewelDropBoost || 0)) * gemJewelM;
-    const chaosCut = lessCut + 31.0 * (1 + (pb.chaosAlchBoost || 0)) * craftCurM;
-    const alchWeight = 36.0;
-    const alchScourCut = chaosCut + (alchWeight + SCOURING_DROP_WEIGHT) * (1 + (pb.chaosAlchBoost || 0)) * craftCurM;
-    const transCut = alchScourCut + 38.0;
-    if (roll < mirrorCut)       { curId = 'mirror'; amt = 1; triggerDivineAlert('🪞✨ MIRROR OF KALANDRA DROPPED! ✨🪞', 'text-sky-200'); }
-    else if (roll < hinekoraCut){ curId = 'hinekora'; amt = 1; triggerDivineAlert("🔮 HINEKORA'S LOCK DROPPED! 🔮", 'text-fuchsia-300'); }
-    else if (roll < mistCut)    { curId = 'reflecting_mist'; amt = 1; triggerDivineAlert('🪞 REFLECTING MIST DROPPED! 🪞', 'text-sky-300'); }
-    else if (roll < fractCut)   { curId = 'fracturing'; amt = 1; triggerDivineAlert('✴️ FRACTURING ORB DROPPED! ✴️', 'text-amber-300'); }
-    else if (roll < volVaalCut) { curId = 'volatile_vaal'; amt = 1; triggerDivineAlert('🩸 VOLATILE VAAL ORB DROPPED! 🩸', 'text-red-400'); }
-    else if (roll < cocCut)     { curId = 'coc_gem'; amt = 1; triggerDivineAlert('👑 [T0 GEM] CAST ON CRIT SUPPORT! 👑', 'text-yellow-300'); }
-    else if (roll < divCut)     { curId = 'divine'; amt = 1; triggerDivineAlert('✦ DIVINE ORB DROPPED! ✦', 'text-amber-100'); }
-    else if (roll < annulCut)   { curId = 'annulment'; amt = 1; }
-    else if (roll < perfCut)    { curId = 'jeweller_perfect'; amt = 1; triggerDivineAlert("💎 PERFECT JEWELLER'S ORB!", 'text-yellow-200'); }
-    else if (roll < greatCut)   { curId = 'jeweller_greater'; amt = 1; }
-    else if (roll < exCut)      { curId = 'exalted'; amt = 1; }
-    else if (roll < vaalCut)    { curId = 'vaal'; amt = 1; }
-    else if (roll < gemCut)     { curId = 'uncut_gem'; amt = 1; }
-    else if (roll < lessCut)    { curId = 'jeweller_lesser'; amt = 1; }
-    else if (roll < chaosCut)   { curId = 'chaos'; amt = 1; }
-    else if (roll < alchScourCut) { curId = Math.random() < (SCOURING_DROP_WEIGHT / (alchWeight + SCOURING_DROP_WEIGHT)) ? 'scouring' : 'alchemy'; amt = 1; }
-    else if (roll < transCut)   { curId = 'transmute'; amt = 1; }
-
-    if (dropMult > 1) {
-      amt *= dropMult;
-      spawnFloater(x, y - 24, `✨ ${dropMult}× ${CURRENCIES[curId].icon}`, dropMult >= 3 ? '#f472b6' : '#fde047', dropMult >= 3);
+  const input: DropInput = {
+    opts:{ source:opts.source, rarity:opts.rarity, tierBoost:opts.tierBoost },
+    classId:state?.classId, level:runtime.monsterLevel, rarityBonus, dropMult, alMods,
+    pb:{
+      currencyMult:pb.currencyMult, goldBoost:pb.goldBoost, highCurBoost:pb.highCurBoost,
+      divineWeightBoost:pb.divineWeightBoost, gemDropBoost:pb.gemDropBoost, cocDropBoost:pb.cocDropBoost,
+      perfJewelBoost:pb.perfJewelBoost, jewelDropBoost:pb.jewelDropBoost, chaosAlchBoost:pb.chaosAlchBoost,
+      uniqueChance:pb.uniqueChance, t0WeightMult:pb.t0WeightMult
+    },
+    shadows:opts.source === 'overrealm' ? runtime.overrealm : null
+  };
+  const owner = state, ground = runtime.groundLoot;
+  function apply(drop: DropResult) {
+    if (owner !== state) return;
+    const visible = ground === runtime.groundLoot;
+    if (drop.kind === 'currency') {
+      const { curId, amt, alert } = drop;
+      ground.push({ kind:'currency', curId, amt, x, y, tx, ty, t:0 });
+      recordCurrencyDrop(curId, amt);
+      if (!visible) return;
+      if (alert) triggerDivineAlert(...alert);
+      if (dropMult > 1) {
+        spawnFloater(x, y - 24, `✨ ${dropMult}× ${CURRENCIES[curId].icon}`, dropMult >= 3 ? '#f472b6' : '#fde047', dropMult >= 3);
+      }
+      audio.playCurrencyDrop(curId);
+      recordDropFeed({ kind:'currency', curId, amt });
+      return;
     }
-    if (shadows) {
-      const extra = amt * shadows.currency / 100;
-      amt += Math.floor(extra) + Number(Math.random() < extra % 1);
-      if (Math.random() * 100 < shadows.currencyEcho) amt *= 2;
-    }
-    audio.playCurrencyDrop(curId);
-
-    runtime.groundLoot.push({ kind:'currency', curId, amt, x, y, tx, ty, t:0 });
-    recordCurrencyDrop(curId, amt);
-    recordDropFeed({ kind:'currency', curId, amt });
-  } else {
-    const uniqMult = 1 + (pb.uniqueChance || 0);
-    const r = Math.random() / Math.min(2.6, rarityBonus * uniqMult);
-    const uniqCut = 0.014 * (alMods?.uniqueMult || 1);
-    const rareCut = Math.min(0.60, Math.max(uniqCut + 0.08, 0.24 * (alMods?.rareMult || 1)));
-    const uniqueLimit = uniqCut * (1 + (shadows?.unique || 0) / 100);
-    const rareLimit = uniqueLimit + (rareCut - uniqCut) * (1 + (shadows?.rare || 0) / 100);
-    let rarity = r < uniqueLimit ? 'unique' : r < rareLimit ? 'rare' : r < 0.62 ? 'magic' : 'normal';
-    if (shadows && Math.random() * 100 < shadows.upgrade) {
-      rarity = rarity === 'normal' ? 'magic' : rarity === 'magic' ? 'rare' : 'unique';
-    }
-    const allowFrac = rarity === 'rare' && (opts.rarity === 'rare' || opts.rarity === 'boss' || !!opts.source);
-    const baseItem = makeItem(null, rarity, runtime.monsterLevel, (opts.tierBoost || 0) + (alMods?.tierBoost || 0) + ((pb.t0WeightMult || 0) * 0.45), { source: opts.source, rarityBonus, allowFractured: allowFrac, fracturedBonus: alMods?.fracturedBonus || 0 });
-    playItemDropSound(baseItem);
-    if (rarity === 'unique') {
+    const baseItem = drop.item;
+    const rarity = baseItem.rarity;
+    // Only the owning character's main thread allocates live item IDs.
+    baseItem.uid = nextItemUid(rarity === 'unique' ? 'u' : 'i');
+    if (visible) playItemDropSound(baseItem);
+    if (visible && rarity === 'unique') {
       const ut = UNIQUE_TIERS[baseItem.utier ?? 3];
       if (baseItem.utier === 0) triggerDivineAlert(`👑 [T0 CHASE UNIQUE] ${baseItem.name}!`, 'text-yellow-300');
       else showLootBanner(`✨ [${ut.label}] ${baseItem.name}!`, baseItem.utier===1 ? 'text-orange-300' : 'text-amber-300');
@@ -305,13 +280,18 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {}) 
       const item = d === 0 ? baseItem : cloneDroppedItem(baseItem);
       const spreadX = d === 0 ? tx : tx + Math.cos(ang + d * 2.1) * (14 * d);
       const spreadY = d === 0 ? ty : ty + Math.sin(ang + d * 2.1) * (14 * d);
-      runtime.groundLoot.push({ kind:'item', item, x, y, tx: spreadX, ty: spreadY, t:0 });
-      recordDropFeed({ kind:'item', item });
+      ground.push({ kind:'item', item, x, y, tx: spreadX, ty: spreadY, t:0 });
+      if (visible) recordDropFeed({ kind:'item', item });
     }
-    if (dropMult > 1) {
+    if (visible && dropMult > 1) {
       spawnFloater(x, y - 24, `✨ ${dropMult}× LOOT!`, dropMult >= 3 ? '#f472b6' : '#fde047', dropMult >= 3);
     }
   }
+
+  // Overrealm transfers its loot back to the parent map synchronously.
+  if (!lootWorker.active || runtime.overrealm || !state) return apply(rollDrop(input));
+  if (!queued.length) queueMicrotask(flushDrops);
+  queued.push({ input, apply });
 }
 
 const exileSlots = ['weapon','offhand','helm','chest','gloves','boots','belt','amulet','ring'];

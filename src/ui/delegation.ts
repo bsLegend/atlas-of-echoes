@@ -29,19 +29,17 @@ import {
   closeGemSelectMenu,
   closeSupportPicker,
   cycleSupportPickerSort,
-  equipSkillToSelectedSlot,
+  chooseGem, gemTab, removeGem,
   isGemSelectMenuOpen,
   isSupportPickerOpen,
   openSupportPicker,
   pickGemOption,
   selectInspectSkill,
-  setSkillLibFilter,
   setSkillsTab,
   setSupportPickerSearch,
   inspectAura, editAura, changeSkillKey,
   selectMedium,
   toggleGemSelectMenu,
-  toggleSupportInPicker,
   unlockOrLevelSkill,
 } from './modals/skillsModal';
 import {
@@ -70,7 +68,7 @@ import {
   selectHinekoraOrb,
   showHinekoraPreviewTooltip,
 } from './modals/crafting';
-import { closeRingEquipPicker, equipItem, initEquipmentDrag, toggleItemLock, unequipItem } from './modals/invModal';
+import { confirmDiscardGem, setBackpackTab, closeRingEquipPicker, equipItem, initEquipmentDrag, toggleItemLock, unequipItem } from './modals/invModal';
 import { toggleUniqueHighlight, setCodexSlotFilter, setCodexTierFilter, showCodexUniqueTooltip } from './modals/codexModal';
 import { buyShopItem, buyVault, bulkSell, rollShopStock, sellItem, setVendorTab } from './modals/vendorModal';
 import {
@@ -104,7 +102,7 @@ import {
   hideTooltip,
   positionTooltip,
   showBuffTooltip,
-  showSkillTooltip,
+  showSkillTooltip, showMediumTooltip,
   showSupportTooltip,
   showTooltip,
 } from './tooltip';
@@ -117,7 +115,9 @@ function triggerTooltip(el: HTMLElement, ev: MouseEvent): void {
   if (!kind) return;
   if (kind === 'skill') {
     const sid = el.dataset.sid;
-    if (sid) showSkillTooltip(ev, sid);
+    if (sid) showSkillTooltip(ev, sid, Number(el.dataset.level) || 0);
+  } else if (kind === 'medium') {
+    showMediumTooltip(ev, Number(el.dataset.idx));
   } else if (kind === 'support') {
     const gid = el.dataset.gid;
     const rawSlot = el.dataset.slotIdx;
@@ -222,18 +222,21 @@ export function initDelegation(): void {
       case 'launch-map': launchSelectedMap(); break;
       case 'highlight-unique': toggleUniqueHighlight(id, el); break;
       case 'set-skills-tab': setSkillsTab(arg); break;
-      case 'set-skill-lib-filter': setSkillLibFilter(arg); break;
+      case 'discard-gem': confirmDiscardGem(idx); break;
+      case 'backpack-tab': setBackpackTab(arg); break;
+      case 'change-active': openSupportPicker('', -1, idx); break;
+      case 'gem-tab': gemTab(arg); break;
+      case 'redeem-coc': chooseGem('coc', -1, true); break;
+      case 'choose-gem': chooseGem(id, idx); break;
+      case 'remove-gem': removeGem(id, idx); break;
       case 'select-inspect-skill':
         selectInspectSkill(Number(arg));
         break;
       case 'open-support-picker':
-        openSupportPicker(el.dataset.sid || id);
+        openSupportPicker(el.dataset.sid || id, Number(el.dataset.slot ?? -1));
         break;
       case 'close-support-picker':
         closeSupportPicker();
-        break;
-      case 'toggle-support-picker-gem':
-        toggleSupportInPicker(el.dataset.sid || '', el.dataset.gid || '');
         break;
       case 'cycle-support-picker-sort':
         cycleSupportPickerSort();
@@ -263,7 +266,6 @@ export function initDelegation(): void {
       case 'level-aura-support':
       case 'toggle-aura':
       case 'unlock-level-aura': editAura(action, id); break;
-      case 'equip-skill-slot': equipSkillToSelectedSlot(id); break;
       case 'cast-skill': castSkill(id, runtime.mouse.wx, runtime.mouse.wy); break;
       case 'open-skills-slot':
         openModal('skills');

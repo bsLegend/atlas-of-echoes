@@ -1,3 +1,4 @@
+import type { ActivationMediumInstance } from '../types';
 import { linkedMedium } from '../state/mediums';
 import { ACTIVATION_MEDIUMS } from '../data/supports';
 import { CURRENCIES } from '../data/currencies';
@@ -395,13 +396,13 @@ export function showTooltip(e, it, opts: Record<string, any> = {}) {
   positionTooltip(e);
 }
 
-export function computeSkillMetrics(skillId, customSupps = null) {
+export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0) {
   const sk = SKILLS[skillId];
   if (!sk) return null;
   const st = getPlayerStats();
   const maxSock = getSkillSockets(skillId);
   const rawSupps = customSupps ? customSupps.filter(Boolean) : (state.skillSupports[skillId] || []).slice(0, maxSock).filter(Boolean);
-  const rawLvl = state.unlockedSkills[skillId] || 1;
+  const rawLvl = itemLevel || state.unlockedSkills[skillId] || 1;
   const isSpellTip = !!(sk.kind === 'spell' || sk.isSpell || sk.tags?.includes('Spell'));
   const skLvl = rawLvl + st.skillLvl + (isSpellTip ? (st.seqSpellLvl || 0) : (st.seqAttackLvl || 0));
   const castParams = computeSkillCastParams(skillId, st, rawSupps, skLvl);
@@ -540,8 +541,25 @@ export function computeSkillMetrics(skillId, customSupps = null) {
   };
 }
 
-export function showSkillTooltip(e, sid) {
-  const m = computeSkillMetrics(sid);
+export function mediumStats(g: ActivationMediumInstance) {
+  if (g.mediumId === 'rhythm') return `Every ${g.triggerInterval}s within 480px · +${g.moveDmgPerStep}% more damage per 40px moved, up to +${g.moveDmgCap}% · 80% less manual damage`;
+  if (g.mediumId === 'wind_rhythm') return `Every ${g.baseCooldown}s within 600px · ${Math.round(g.castSpeedToCdr * 100)}% of cast speed bonuses apply to cooldown recovery · 80% less manual damage`;
+  return `After 0.1s stationary within 600px · +${g.stillAtkSpeed}% attack speed · Resolute Stance grants ${g.stillMoreDmg}% more attack damage and ${g.stillDmgReduction}% less physical and elemental damage taken`;
+}
+
+export function showMediumTooltip(e: MouseEvent, index: number) {
+  const item = state.gemInventory[index];
+  const gem = state.ownedActivationMediums.find(g => g.uid === item?.id);
+  if (!gem) return;
+  const box = document.getElementById('itemTooltip');
+  box.innerHTML = `<div class="poe-card"><div class="poe-hdr text-amber-200">[T${gem.tier}] ${ACTIVATION_MEDIUMS[gem.mediumId].name}</div>
+    <div class="p-3 text-xs">${mediumStats(gem)}<br>Triggers cost full mana.</div></div>`;
+  box.classList.remove('hidden');
+  positionTooltip(e);
+}
+
+export function showSkillTooltip(e, sid, level = 0) {
+  const m = computeSkillMetrics(sid, level ? [] : null, level);
   if (!m) return;
   const sk = m.sk;
   const box = document.getElementById('itemTooltip');

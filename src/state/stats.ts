@@ -14,7 +14,7 @@ import { AURAS, SKILLS } from '../data/skills';
 
 import { ELEM_LIST } from '../data/statsMeta';
 
-import { SUPPORT_GEMS, getCompatibleSupports, getSupportDefs } from '../data/supports';
+import { SUPPORT_GEMS, isSupportCompatible, getSupportDefs } from '../data/supports';
 
 import { EQUIP_SLOTS, createEmptyEternityBuffs, getMagebloodSummary } from '../data/uniques';
 
@@ -572,8 +572,7 @@ export function scaleDmgMap(dmgMap, factor, baseFactor=factor) {
 export function computeSkillCastParams(skillId, st, rawSupps: string[] = [], skLvl = 1) {
   const sk = SKILLS[skillId];
   if (!sk) return null;
-  const compatIds = new Set(getCompatibleSupports(sk).map(g => g.id));
-  const supps = (rawSupps || []).filter(gid => gid && compatIds.has(gid));
+  const supps = (rawSupps || []).filter(gid => gid && isSupportCompatible(sk, gid));
   const defs = getSupportDefs(supps);
   const isSpell = !!(sk.kind === 'spell' || sk.isSpell || sk.tags?.includes('Spell'));
   const isAttack = !!(sk.kind === 'attack' || sk.tags?.includes('Attack'));
@@ -649,8 +648,7 @@ export function computeSkillCastParams(skillId, st, rawSupps: string[] = [], skL
 export function computeSkillDamageBreakdown(skillId, st, rawSupps = [], skLvl = 1, opts: Record<string, any> = {}) {
   const sk = SKILLS[skillId];
   if (!sk) return null;
-  const compatIds = new Set(getCompatibleSupports(sk).map(g => g.id));
-  const supps = (rawSupps || []).filter(gid => gid && compatIds.has(gid));
+  const supps = (rawSupps || []).filter(gid => gid && isSupportCompatible(sk, gid));
   const defs = getSupportDefs(supps);
   const isSpell = !!(sk.kind === 'spell' || sk.isSpell || sk.tags?.includes('Spell'));
   const isAttack = !!(sk.kind === 'attack' || sk.tags?.includes('Attack'));

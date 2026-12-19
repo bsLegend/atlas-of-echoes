@@ -1,3 +1,4 @@
+import { isSupportCompatible } from '../data/supports';
 import { DELIRIUM_ORBS } from '../data/leagues';
 import { deliriousPct } from '../engine/leagues/delirium';
 import { currentAscendancy, optionsFor, getTotalAscendancyPoints } from '../engine/ascendancy';
@@ -391,7 +392,7 @@ export function updateHUD() {
         return `<button data-action="open-skills-slot" data-idx="${i}" class="tl-skill-btn relative w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center text-xs text-slate-500 ${isSpaceSlot ? 'border-cyan-400/55' : ''}"><span>+</span><span class="absolute -bottom-1 left-1/2 -translate-x-1/2 text-[8.5px] bg-black/95 border ${isSpaceSlot ? 'border-cyan-500/50 text-cyan-300' : 'border-slate-700'} px-1 rounded font-mono">${keyLabel}</span></button>`;
       }
       const sk = SKILLS[sid];
-      const hasCoC = (state.skillSupports[sid] || []).includes('coc');
+      const hasCoC = isSupportCompatible(SKILLS[sid], 'coc') && (state.skillSupports[sid] || []).includes('coc');
       const isMov = !!sk.tags?.includes('Movement');
       const borderCls = (isSpaceSlot || isMov) ? 'border-cyan-400/75' : '';
       return `<button data-hotbar-slot="${i}" data-action="cast-skill" data-id="${sid}" data-tip="skill" data-sid="${sid}" class="tl-skill-btn relative w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center text-lg ${borderCls}">
@@ -1252,7 +1253,7 @@ function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
   }
 
   // Fist of War indicator (when socketed on any hotbar skill)
-  const hasFowEquipped = (state.hotbar || []).some(sid => sid && (state.skillSupports?.[sid] || []).includes('fist_of_war'));
+  const hasFowEquipped = (state.hotbar || []).some(sid => sid && isSupportCompatible(SKILLS[sid], 'fist_of_war') && (state.skillSupports?.[sid] || []).includes('fist_of_war'));
   if (hasFowEquipped) {
     const fowRem = p.fistOfWarCd || 0;
     buffs.push({

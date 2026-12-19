@@ -12,7 +12,7 @@
 1. **Choose a class.** Start as a Berserker, Ranger, Elementalist, Assassin, Druid, or Witch. Try your starting skill on the target dummy in the Sanctuary Hideout.
 2. **Open the Map Device** with `M`. Choose a tier. The device picks a random biome when you open the map. You can start with a normal map or spend orbs to roll modifiers. Check the rewards and enemy bonuses before opening the portal.
 3. **Explore the map.** Activate encounters, collect gear, and take on the boss. Watch for Breaches, Abyssal Depths, Ritual altars, Legion armies, and Rogue Exiles. Overrealm doors lead to a timed hunt.
-4. **Develop your build.** Link supports and reserve mana for auras with `K`. Spend passive points with `P`. Use the Atlas tree with `L` to specialize in encounters and rewards.
+4. **Develop your build.** Open the Nexus with `K`. Buy active and support gems for one Uncut Gem each, then use Change or Manage Supports to equip them. The Gems tab in your backpack holds 40 loose gems, including Expedition Activation Mediums. Replacing a skill keeps its links and socket upgrades in place. Incompatible links stay inactive until compatible again. Level equipped skills and reserve mana for auras in the Nexus. Spend passive points with `P`. Use the Atlas tree with `L` to specialize in encounters and rewards.
 
 ## Controls
 

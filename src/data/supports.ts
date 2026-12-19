@@ -629,22 +629,10 @@ export function isSupportCompatible(skill: SkillDef | null | undefined, suppId: 
 }
 
 export function getCompatibleSupports(skill: SkillDef | null | undefined): SupportDef[] {
-  if (!skill || !Array.isArray(skill.tags) || !skill.tags.length) return [];
-  const candidateIds = new Set<string>();
-  skill.tags.forEach(tag => {
-    (SUPPORTS_BY_TAG[tag] || []).forEach(id => candidateIds.add(id));
-  });
-  const out: SupportDef[] = [];
-  Object.values(SUPPORT_GEMS).forEach(gem => {
-    if (!candidateIds.has(gem.id)) return;
-    if (gem.excludedTags && gem.excludedTags.some(t => skill.tags.includes(t))) return;
-    if (gem.requiredTags && !gem.requiredTags.every(t => skill.tags.includes(t))) return;
-    out.push(gem);
-  });
-  return out;
+  return Object.values(SUPPORT_GEMS).filter(gem => isSupportCompatible(skill, gem.id));
 }
 
-// Separate from SUPPORT_GEMS, whose IDs are freely selectable in ordinary sockets.
+// Separate from SUPPORT_GEMS, which occupy ordinary sockets.
 // Ranges use inclusive integer units. Intervals use tenths and conversion uses percent.
 const medium = { category: 'activation_medium', dropOnly: true, manaMultiplier: 1.0 } as const;
 type Rolls = Partial<Record<Exclude<keyof ActivationMediumInstance, 'uid'|'mediumId'|'tier'>, readonly [number, number]>>;

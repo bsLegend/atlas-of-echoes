@@ -1,3 +1,46 @@
+import { discardGem } from '../../state/gems';
+import { MAX_GEM_INVENTORY_SIZE } from '../../data/constants';
+import { SKILLS } from '../../data/skills';
+import { ACTIVATION_MEDIUMS, SUPPORT_GEMS } from '../../data/supports';
+
+let gemsVisible = false;
+
+export function setBackpackTab(tab: string) {
+  gemsVisible = tab === 'gems';
+  hideTooltip();
+  renderInvModal();
+  document.getElementById('invGrid').scrollTop = 0;
+}
+
+export function confirmDiscardGem(index: number) {
+  const gem = state.gemInventory[index];
+  if (!gem || !gemsVisible) return;
+  const name = gem.kind === 'active' ? SKILLS[gem.gemId].name : gem.kind === 'support'
+    ? SUPPORT_GEMS[gem.gemId].name : ACTIVATION_MEDIUMS[gem.gemId].name;
+  if (!confirm(`Permanently discard ${name} (${gem.kind === 'medium' ? 'Tier' : 'Lv.'} ${gem.level})?`)) return;
+  discardGem(index);
+  hideTooltip();
+  renderInvModal();
+  saveGame();
+}
+
+function renderGemInventory() {
+  const cards = state.gemInventory.map(({kind, gemId, level}, idx) => {
+    const active = kind === 'active';
+    const def = active ? SKILLS[gemId] : kind === 'support' ? SUPPORT_GEMS[gemId] : ACTIVATION_MEDIUMS[gemId];
+    return `<div data-tip="${active ? 'skill' : kind}" data-sid="${active ? gemId : ''}" data-gid="${gemId}" data-idx="${idx}" data-level="${level}"
+      class="border border-cyan-900 p-2 text-center text-xs cursor-help">
+      <div class="text-[10px] uppercase text-cyan-200">${kind} · ${kind === 'medium' ? 'Tier' : 'Lv.'} ${level}</div>
+      <div class="text-lg" style="color:${kind === 'support' ? SUPPORT_GEMS[gemId].color : 'var(--gold)'}">${active ? SKILLS[gemId].icon : kind === 'support' ? '◆' : '✦'}</div>
+      <b>${def.name}</b>
+      <button data-action="discard-gem" data-idx="${idx}" class="block mx-auto text-[10px] text-slate-400 hover:text-rose-300">Discard</button></div>`;
+  });
+  document.getElementById('invCount').textContent = String(cards.length);
+  document.getElementById('invCap').textContent = String(MAX_GEM_INVENTORY_SIZE);
+  document.getElementById('invGrid').innerHTML = cards.join('') +
+    '<div class="empty-cell" aria-hidden="true"></div>'.repeat(MAX_GEM_INVENTORY_SIZE - cards.length);
+}
+
 import { STAT_META } from '../../data/statsMeta';
 
 import { EQUIP_SLOTS } from '../../data/uniques';
@@ -75,7 +118,7 @@ export function initEquipmentDrag(): void {
     const icon = card.querySelector('img');
     if (icon) e.dataTransfer.setDragImage(icon, 22, 22);
     if (slot) {
-      backpack.classList.add('compatible');
+      if (!gemsVisible) backpack.classList.add('compatible');
     } else {
       panel.querySelectorAll<HTMLElement>('.gear-slot').forEach(el => {
         el.classList.toggle('compatible', fitsSlot(item.slot, el.dataset.slot));
@@ -147,6 +190,11 @@ export function renderInvModal() {
       ${stat('Deaths', state.tracker.deaths.total, 'text-slate-100')}
     </dl>
   `;
+  document.querySelectorAll<HTMLElement>('[data-action="backpack-tab"]').forEach(btn =>
+    btn.classList.toggle('tl-tab-active', (btn.dataset.arg === 'gems') === gemsVisible));
+  document.getElementById('gemQueue').textContent = gemsVisible
+    ? 'Equip in Skills [K].' + (state.pendingGems.length ? ` ${state.pendingGems.length} legacy gems waiting for space.` : '') : '';
+  if (gemsVisible) return renderGemInventory();
   const capacity = inventoryCapacity();
   document.getElementById('invCap').textContent = String(capacity);
   document.getElementById('invCount').textContent = String(state.inventory.length);

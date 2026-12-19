@@ -261,7 +261,7 @@
     <div id="supportPickerPanel" class="tl-panel support-picker-panel flex flex-col p-4 border-t-2 border-t-emerald-400 shadow-[0_20px_60px_rgba(0,0,0,0.95)]">
       <div id="supportPickerHeader" class="flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-slate-700/80 shrink-0"></div>
       <div class="mb-2.5 flex items-center gap-2 shrink-0">
-        <input id="supportPickerSearch" data-input="support-picker-search" type="text" autocomplete="off" placeholder="Search compatible supports by name, description, or tag..." class="flex-1 min-w-0 bg-black/80 border border-cyan-500/45 focus:border-emerald-400 focus:outline-none rounded-lg px-3 py-1.5 text-xs text-slate-100 placeholder-slate-500" />
+        <input id="supportPickerSearch" data-input="support-picker-search" type="text" autocomplete="off" placeholder="Search gems by name, description or tag..." class="flex-1 min-w-0 bg-black/80 border border-cyan-500/45 focus:border-emerald-400 focus:outline-none rounded-lg px-3 py-1.5 text-xs text-slate-100 placeholder-slate-500" />
         <button id="supportPickerSortBtn" type="button" data-action="cycle-support-picker-sort" class="arpg-btn rounded-lg px-3 py-1.5 text-xs font-bold text-amber-200 whitespace-nowrap shrink-0">⇅ Sort: DPS DESC</button>
       </div>
       <div id="supportPickerNotice" class="hidden mb-2 px-2.5 py-1.5 rounded-lg bg-amber-950/60 border border-amber-400/60 text-[11px] text-amber-200 font-semibold shrink-0"></div>
@@ -401,16 +401,16 @@
           <div class="flex items-center gap-3 text-[11px] font-mono mt-0.5 flex-wrap">
             <span class="px-2 py-0.5 rounded bg-cyan-950/60 border border-cyan-500/40 text-cyan-200">💠 Uncut Gems: <b id="modalSkillPts" class="text-cyan-300">0</b></span>
             <span class="px-2 py-0.5 rounded bg-amber-950/50 border border-amber-500/40 text-amber-200">Jewellers: <b id="modalJewelInfo">⚪0 / 🔵0 / 💎0</b></span>
-            <span class="px-2 py-0.5 rounded bg-rose-950/50 border border-rose-500/45 text-rose-200">⚡ CoC Linked: <b id="modalCoCCount">0/0</b></span>
+            <button data-action="redeem-coc" class="arpg-btn px-2 py-0.5 text-rose-200">Claim CoC Drop (<b id="modalCoCCount">0</b>)</button>
           </div>
         </div>
         <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs font-bold">✕ [ESC]</button>
       </div>
 
-      <!-- 3 Clean Sub-Menu Tabs -->
+      <div id="gemNotice" role="status" class="hidden text-xs text-amber-200 mb-2"></div>
       <div class="flex items-center gap-2 mb-3 flex-wrap">
         <button id="skillsTabBtn-loadout" data-action="set-skills-tab" data-arg="loadout" class="tl-tab tl-tab-active rounded-lg px-4 py-1.5 text-xs font-bold">⚡ Active Loadout &amp; Sockets</button>
-        <button id="skillsTabBtn-library" data-action="set-skills-tab" data-arg="library" class="tl-tab rounded-lg px-4 py-1.5 text-xs font-bold">📚 Skill Library (39)</button>
+        <button id="skillsTabBtn-shop" data-action="set-skills-tab" data-arg="shop" class="tl-tab rounded-lg px-4 py-1.5 text-xs font-bold">Gem Shop</button>
         <button id="skillsTabBtn-auras" data-action="set-skills-tab" data-arg="auras" class="tl-tab rounded-lg px-4 py-1.5 text-xs font-bold">🛡️ Passive Auras &amp; Mana</button>
       </div>
 
@@ -431,21 +431,9 @@
         </div>
       </div>
 
-      <!-- TAB 2: Filterable Skill Library & Support Quick Reference -->
-      <div id="skillsTab-library" class="hidden space-y-3">
-        <div class="flex items-center justify-between flex-wrap gap-2">
-          <div class="flex items-center gap-1.5">
-            <button id="skillLibFilter-all" data-action="set-skill-lib-filter" data-arg="all" class="tl-tab tl-tab-active rounded px-3 py-1 text-[11px] font-bold">All 39 Skills</button>
-            <button id="skillLibFilter-class" data-action="set-skill-lib-filter" data-arg="class" class="tl-tab rounded px-3 py-1 text-[11px] font-bold">★ Class Recommended</button>
-            <button id="skillLibFilter-unlocked" data-action="set-skill-lib-filter" data-arg="unlocked" class="tl-tab rounded px-3 py-1 text-[11px] font-bold">✓ Unlocked Only</button>
-          </div>
-          <span class="text-[11px] text-slate-400">Uncut Gem Cost: 1💠 up to Lv.20 • 10💠 Lv.20–50 • 100💠 Lv.50+ (per skill)</span>
-        </div>
-        <div id="skillLibraryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
-        <div class="bg-black/50 p-2.5 rounded-lg border border-rose-500/30">
-          <div class="text-xs font-semibold text-rose-200 mb-1.5">Support Gem Reference (Hover any gem for live stats):</div>
-          <div id="supportRefStrip" class="flex flex-wrap gap-1.5"></div>
-        </div>
+      <div id="skillsTab-shop" class="hidden">
+        <div id="gemShopHeader" class="flex flex-wrap gap-2 items-center mb-3"></div>
+        <div id="gemShopList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
       </div>
 
       <!-- TAB 3: Passive Buffs & Mana Reservation Auras -->
@@ -503,7 +491,7 @@
         <div id="gearPanel" class="arpg-panel rounded-xl max-w-5xl w-full flex-1 p-5 max-h-[90vh] overflow-y-auto">
           <div class="flex justify-between items-center mb-3">
             <div>
-              <h2 class="font-arpg text-xl font-bold text-emerald-300">Equipment &amp; Backpack</h2>
+              <h2 class="font-arpg text-xl font-bold text-emerald-300">Gear &amp; Backpack</h2>
               <p class="text-xs text-slate-400">Drag gear between slots and backpack, or click to equip or remove.</p>
             </div>
             <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs">✕ [ESC]</button>
@@ -524,9 +512,14 @@
             </div>
             <div id="backpackPanel" class="lg:col-span-2 bg-black/45 p-3 rounded-lg border border-amber-500/25">
               <div class="flex justify-between items-center mb-2">
-                <span class="text-xs font-semibold text-amber-200">Backpack (<span id="invCount">0</span>/<span id="invCap">40</span>)</span>
+                <div class="flex gap-1 items-center">
+                  <button class="tl-tab tl-tab-active text-xs px-2 py-1" data-action="backpack-tab" data-arg="gear">Gear</button>
+                  <button class="tl-tab text-xs px-2 py-1" data-action="backpack-tab" data-arg="gems">Gems</button>
+                </div>
+                <span class="text-xs font-semibold text-amber-200">(<span id="invCount">0</span>/<span id="invCap">40</span>)</span>
                 <button data-action="open-modal" data-arg="vendor" class="arpg-btn rounded px-2 py-0.5 text-[11px] text-yellow-300">Vendor Shop ⚖️</button>
               </div>
+              <div id="gemQueue" class="text-xs text-amber-200"></div>
               <div id="invGrid"></div>
             </div>
           </div>

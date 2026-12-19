@@ -686,7 +686,18 @@ export interface MapItem {
   [key: string]: any;
 }
 
+export interface GemItem {
+  id: string;
+  kind: 'active' | 'support' | 'medium';
+  gemId: string;
+  level: number;
+  sockets?: number;
+}
+
 export interface SaveState {
+  gemInventory: GemItem[];
+  pendingGems: GemItem[];
+  equippedGems: Record<string, { active: GemItem; supports: Array<GemItem | null> }>;
   /** World positions keyed by stable hideout device ID, per character. */
   hideoutLayout?: Record<string, { x: number, y: number }>;
   delirium?: { maxSimulacrumWave: number };
@@ -844,7 +855,6 @@ export interface RuntimeState {
   activeStatsTab: string;
   inspectSkillSlot: number;
   inspectStatsSkillId: string | null;
-  skillLibFilter: string;
   dropFeed: any[];
   _dropFeedDirty: boolean;
   inAbyssDepths: boolean;

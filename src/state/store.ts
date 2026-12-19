@@ -60,7 +60,6 @@ const createRuntime = (): RuntimeState => ({
   activeStatsTab: 'offence',
   inspectSkillSlot: 0,
   inspectStatsSkillId: null,
-  skillLibFilter: 'all',
   dropFeed: [],
   _dropFeedDirty: false,
   inAbyssDepths: false,

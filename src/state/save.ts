@@ -1,3 +1,4 @@
+import { migrateGems } from './gems';
 import { DELIRIUM_ORBS } from '../data/leagues';
 import { normalizeAuras } from './auras';
 import { AURA_LIMIT, AURA_SUPPORTS } from '../data/auraSupports';
@@ -99,7 +100,7 @@ export function getDeathXpLossPct(playerLevel) {
 
 export function createNewSave(classId) {
   const cls = CLASSES[classId] || CLASSES.berserker;
-  return {
+  const hero = {
     classId: cls.id,
     ascendancyId: null, allocatedAscendancyNodes: [],
     level: 1, xp: 0, nextXp: getXpForNextLevel(1),
@@ -165,6 +166,7 @@ export function createNewSave(classId) {
     magnet: true,
     ownedActivationMediums: [], activationMediumUid: {}
   };
+  return migrateGems(hero as unknown as SaveState);
 }
 
 export const ATLAS_LOADOUT_COUNT = 3;
@@ -413,12 +415,6 @@ export function migrateSave(p) {
     tower_coin: 0, tower_token: 0, vault_keycard: 0, base_mod: 0, exp_mod_warlock: 0, exp_mod_vanguard: 0, exp_mod_sniper: 0, exp_mod_tank: 0
   };
   p.currencies = { ...curDef, ...(p.currencies || {}) };
-  let existingCoC = 0;
-  Object.values(p.skillSupports || {}).forEach(arr => {
-    if (Array.isArray(arr)) existingCoC += arr.filter(x => x === 'coc').length;
-  });
-  p.currencies.coc_gem = Math.max(p.currencies.coc_gem || 0, existingCoC);
-
   if (!p.unlockedSkills || typeof p.unlockedSkills !== 'object') p.unlockedSkills = { [cls.starter]: 1 };
   if (!p.skillSockets || typeof p.skillSockets !== 'object') p.skillSockets = {};
   if (!p.skillSupports || typeof p.skillSupports !== 'object') p.skillSupports = {};
@@ -458,8 +454,9 @@ export function migrateSave(p) {
     if (!p.skillSockets[sid]) p.skillSockets[sid] = Math.max(1, (p.skillSupports?.[sid]?.filter(Boolean).length || 1));
   });
 
-  // Validate equipped supports against tag compatibility (single source of truth)
+  // Normalize legacy IDs only. Itemized links can include dormant gems and empty sockets.
   Object.entries(p.skillSupports || {}).forEach(([sid, rawArr]) => {
+    if (p.equippedGems?.[sid]) return;
     if (!Array.isArray(rawArr)) {
       p.skillSupports[sid] = [];
       return;
@@ -469,7 +466,7 @@ export function migrateSave(p) {
     const compatIds = new Set(getCompatibleSupports(sk).map(g => g.id));
     const seen = new Set<string>();
     const cleaned: string[] = [];
-    rawArr.forEach(rawGid => {
+    rawArr.forEach((rawGid, index) => {
       let gid = rawGid;
       if (gid === 'echo') {
         const isSpell = !!(sk.isSpell || sk.kind === 'spell' || sk.tags?.includes('Spell'));
@@ -481,6 +478,7 @@ export function migrateSave(p) {
       }
       if (typeof gid === 'string' && gid && SUPPORT_GEMS[gid] && compatIds.has(gid) && !seen.has(gid)) {
         seen.add(gid);
+        while (cleaned.length < index) cleaned.push(null);
         cleaned.push(gid);
       }
     });
@@ -574,11 +572,12 @@ export function migrateSave(p) {
   p.activationMediumUid = {};
   for (const sk of Object.values(SKILLS)) {
     const gem = owned.get(links?.[sk.id]);
-    if (gem && p.unlockedSkills[sk.id] && acceptsMedium(sk, gem.mediumId)) {
+    if (gem && p.unlockedSkills[sk.id] && (acceptsMedium(sk, gem.mediumId) || p.equippedGems?.[sk.id]?.active?.gemId === sk.id)) {
       p.activationMediumUid[sk.id] = gem.uid;
       owned.delete(gem.uid);
     }
   }
+  migrateGems(p);
   if (!p.allocatedMasteries || typeof p.allocatedMasteries !== 'object' || Array.isArray(p.allocatedMasteries)) {
     p.allocatedMasteries = {};
   }

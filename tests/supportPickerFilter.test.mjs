@@ -1,5 +1,6 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createServer } from 'vite';
 
 const server = await createServer({
@@ -52,7 +53,7 @@ const load = path => server.ssrLoadModule('/src/' + path + '.ts');
 const { createNewSave } = await load('state/save');
 const { runtime, setState } = await load('state/store');
 const { buyGem, changeActive, changeAura, changeSupport } = await load('state/gems');
-const { openGemPicker, closeSupportPicker, gemTab, renderSkillsModal, setSkillsTab } = await load('ui/modals/skillsModal');
+const { openGemPicker, closeSupportPicker, gemTab, renderSkillsModal, setGemShopSearch, setSkillsTab } = await load('ui/modals/skillsModal');
 
 function setupHero() {
   const hero = createNewSave('ranger');
@@ -158,4 +159,55 @@ test('top-level Gem Shop tab still shows all support and aura support gems', () 
 
   gemTab('auraSupport');
   assert.ok(renderedIds('gemShopList').includes('amplification'));
+});
+
+test('Gem Shop search bar filters active, support, and aura gems and supports clearing', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes('id="gemShopSearch"') && html.includes('data-input="gem-shop-search"'));
+  assert.ok(html.includes('id="gemShopSearchClear"') && html.includes('data-action="clear-gem-shop-search"'));
+
+  setupHero();
+  closeSupportPicker();
+  setSkillsTab('shop');
+  gemTab('active');
+  const allActive = renderedIds('gemShopList');
+  assert.ok(allActive.includes('winter_orb') && allActive.includes('fireball'));
+
+  // Active search by name
+  setGemShopSearch('winter');
+  const winterIds = renderedIds('gemShopList');
+  assert.ok(winterIds.includes('winter_orb'));
+  assert.ok(!winterIds.includes('fireball'));
+  assert.equal(getEl('gemShopSearchClear').classList.contains('hidden'), false);
+
+  // Active search by tag
+  setGemShopSearch('channelling');
+  assert.ok(renderedIds('gemShopList').includes('winter_orb'));
+  assert.ok(!renderedIds('gemShopList').includes('fireball'));
+
+  // Empty result
+  setGemShopSearch('zzzzzz');
+  assert.equal(renderedIds('gemShopList').length, 0);
+  assert.ok(getEl('gemShopList').innerHTML.includes('No matching gems.'));
+
+  // Support search by short code & tag
+  gemTab('support');
+  setGemShopSearch('gmp');
+  assert.ok(renderedIds('gemShopList').includes('gmp'));
+  setGemShopSearch('projectile');
+  assert.ok(renderedIds('gemShopList').includes('gmp'));
+
+  // Aura search
+  gemTab('aura');
+  setGemShopSearch('grace');
+  const auraIds = renderedIds('gemShopList');
+  assert.ok(auraIds.includes('grace'));
+  assert.ok(!auraIds.includes('determination'));
+
+  // Clear restores full list and hides clear button
+  gemTab('active');
+  setGemShopSearch('');
+  assert.equal(getEl('gemShopSearch').value, '');
+  assert.equal(getEl('gemShopSearchClear').classList.contains('hidden'), true);
+  assert.deepEqual(renderedIds('gemShopList'), allActive);
 });

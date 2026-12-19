@@ -455,7 +455,11 @@
       </div>
 
       <div id="skillsTab-shop" class="hidden">
-        <div id="gemShopHeader" class="flex flex-wrap gap-2 items-center mb-3"></div>
+        <div id="gemShopHeader" class="flex flex-wrap gap-2 items-center mb-2.5"></div>
+        <div class="mb-3 flex items-center gap-2">
+          <input id="gemShopSearch" data-input="gem-shop-search" type="text" autocomplete="off" aria-label="Search gem shop" placeholder="Search gems by name, description or tag..." class="flex-1 min-w-0 bg-black/80 border border-cyan-500/45 focus:border-emerald-400 focus:outline-none rounded-lg px-3 py-1.5 text-xs text-slate-100 placeholder-slate-500" />
+          <button id="gemShopSearchClear" type="button" data-action="clear-gem-shop-search" class="hidden arpg-btn rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-200 whitespace-nowrap shrink-0" aria-label="Clear gem shop search">✕</button>
+        </div>
         <div id="gemShopList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
       </div>
 

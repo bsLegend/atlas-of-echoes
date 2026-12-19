@@ -44,6 +44,7 @@ const SUPPORT_SORT_LABELS: Record<SupportPickerSort, string> = {
 
 let supportPickerSkillId: string | null = null;
 let supportPickerSearch = '';
+let gemShopSearch = '';
 let supportPickerSort: SupportPickerSort = 'dps_desc';
 
 export function isGemSelectMenuOpen(): boolean {
@@ -136,7 +137,11 @@ function renderGems(purchased = '') {
     header.innerHTML = Object.entries(shopTabs).map(([id,label]) => tab(id,label,kind === id)).join('') +
       `<button data-action="cycle-support-picker-sort" class="arpg-btn text-xs px-2 py-1">${sort}</button>${count}`;
   }
-  const query = picker ? supportPickerSearch.trim().toLowerCase() : '';
+  const query = (picker ? supportPickerSearch : gemShopSearch).trim().toLowerCase();
+  if (!picker) {
+    const clearBtn = document.getElementById('gemShopSearchClear');
+    if (clearBtn) clearBtn.classList.toggle('hidden', !gemShopSearch);
+  }
   const links = target ? state.skillSupports[target] || [] : [];
   const equippedSupports = picker ? getEquippedSupportIds(kind, supportPickerSkillId) : new Set<string>();
   const base = target ? computeSkillMetrics(target)?.totalDps || 0 : 0;
@@ -147,7 +152,7 @@ function renderGems(purchased = '') {
     const g = defs[gemId];
     return (!target || isSupportCompatible(SKILLS[target], gemId)) &&
       !equippedSupports.has(gemId) &&
-      [g.name,g.desc || g.description,...(g.tags || [])].join(' ').toLowerCase().includes(query);
+      [g.name,g.short || '',g.desc || g.description,...(g.tags || [])].join(' ').toLowerCase().includes(query);
   }).map(({gemId, level, index}) => {
     const g = defs[gemId];
     let dps = 0;
@@ -215,6 +220,15 @@ export function openGemPicker(kind: ShopKind, slot = -1, sid = '') {
 
 export function setSupportPickerSearch(query: string) {
   supportPickerSearch = query;
+  renderGems();
+}
+
+export function setGemShopSearch(query: string) {
+  gemShopSearch = query;
+  const input = document.getElementById('gemShopSearch') as HTMLInputElement | null;
+  if (input && input.value !== query) input.value = query;
+  const clearBtn = document.getElementById('gemShopSearchClear');
+  if (clearBtn) clearBtn.classList.toggle('hidden', !query);
   renderGems();
 }
 

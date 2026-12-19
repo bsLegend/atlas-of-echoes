@@ -1,3 +1,4 @@
+import { addBlades } from './bladeVortex';
 import type { TotemInstance } from '../types';
 import { placeBrand, recallBrands } from './brands';
 import { damageTotem, placeTotems, totemParams } from './totems';
@@ -50,10 +51,10 @@ import { makeItem, normalizeItem, rollVaalImplicit } from '../state/items';
 import { calcPoeXpMultiplier, getDeathXpLossPct, getEffectiveXpMonsterLevel, getMonsterBaseXp, getXpForNextLevel, saveGame } from '../state/save';
 
 import { applyHitAilments, elementalCount, legacyScorch, spread, taken } from './ailments';
-import { avoidsSlow, AILMENT_BASE, computeSkillCastParams, getElemBaseDmg, getPlayerStats, scaleDmgMap } from '../state/stats';
+import { skillBaseCrit, avoidsSlow, AILMENT_BASE, computeSkillCastParams, getElemBaseDmg, getPlayerStats, scaleDmgMap } from '../state/stats';
 import { castDamage } from './damagePipeline';
 
-import { runtime, state } from '../state/store';
+import { clearBladeVortex, runtime, state } from '../state/store';
 
 import { recordCurrencyDrop, recordEnemyKill, recordPlayerDeath } from '../state/tracker';
 
@@ -221,7 +222,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
   }
   const st = getPlayerStats();
   const p = runtime.player;
-  const useSupps = !isTriggered || !!opts.keepSupps;
+  const useSupps = !isTriggered || !!opts.keepSupps || !!sk.bv;
   let rawSupps = useSupps ? linked : [];
   if (opts.fromArcanistBrand) rawSupps = rawSupps.filter(id=>!['coc','spell_echo','unleash','spell_totem'].includes(id));
   const skLvl = effectiveSkillLevel(skillId, st, rawSupps);
@@ -405,7 +406,8 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
   }
 
   const damageStats = opts.fromArcanistBrand ? {...st,dmgPct:st.dmgPct+(st.brandDmgPct||0)} : st;
-  const bd = castDamage(skillId, damageStats, supps, skLvl, effDmgScale, dmgScale);
+  const bd = sk.bv ? { totalDmg:0, dmgMap:null, dominantElem:sk.elem }
+    : castDamage(skillId, damageStats, supps, skLvl, effDmgScale, dmgScale);
   const baseDmg = bd.totalDmg;
   const dmgMap = bd.dmgMap;
   const elem = bd.dominantElem;
@@ -438,7 +440,13 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
 
   let primaryFlameDashChain: { anchorX: number; anchorY: number; ang: number; walls: any[] } | null = null;
 
-  if (sk.type === 'brand') {
+  if (sk.bv) {
+    // A repeat adds a blade without replacing the original aura's damage or trigger ownership.
+    const repeat = isTriggered && (opts.isRepeat || opts.fromShrineEcho);
+    if (repeat && !p.bvBlades.length) return;
+    addBlades(castParams, skLvl, repeat ? p.bvScale : dmgScale, isTriggered, repeat);
+    audio.playKnifeFan();
+  } else if (sk.type === 'brand') {
     placeBrand(skillId,tx,ty,castParams,skLvl,st,opts.fromTotemId,effDmgScale);
   } else if (sk.type === 'wall') {
     runtime.effects.push({ type:'wall', proxyHit, skillId, supps, x:tx, y:ty, ang:ang+Math.PI/2, len:165*aoeMult, life:5.5*durMult, maxLife:5.5*durMult, dmg:baseDmg*0.5, dmgMap:scaleDmgMap(dmgMap, 0.5), tick:0, color:'#f97316' });
@@ -881,7 +889,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
   }
 
   // Spell Echo / Multistrike Repeats
-  if (!isTriggered && !opts.isRepeat && castParams.repeatCount > 0) {
+  if (!sk.bv && !isTriggered && !opts.isRepeat && castParams.repeatCount > 0) {
     if (!Array.isArray(runtime.pendingEchoCasts)) runtime.pendingEchoCasts = [];
     for (let r = 1; r <= castParams.repeatCount; r++) {
       if (runtime.pendingEchoCasts.length >= 32) break;
@@ -1070,7 +1078,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
     }
   }
 
-  let suppFlatCrit = 0;
+  let suppFlatCrit = 0, suppCritChanceMult = 1;
   let suppCritMulti = 0;
   let suppElusiveCritMulti = 0;
   let moreDmgVsChilled = 1;
@@ -1086,6 +1094,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   let grantsFortify = false, grantsRage = false, grantsElusive = false, grantsCombatRush = false, grantsWindBurst = false;
 
   for (const g of suppDefs) {
+    if (g.critChanceMult) suppCritChanceMult *= g.critChanceMult;
     if (g.flatCrit) suppFlatCrit += g.flatCrit;
     if (g.critMulti) suppCritMulti += g.critMulti;
     if (g.elusiveCritMulti) suppElusiveCritMulti += g.elusiveCritMulti;
@@ -1108,7 +1117,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   }
 
   const fullHpBonus = (st.masteryFlags?.has('crit_full_hp') && !e.isDummy && e.maxHp > 0 && e.hp >= e.maxHp * 0.80) ? 12 : 0;
-  let rawCrit = st.crit + (e.ailments?.brittleEffect || 0)*100*(1+st.powerCrit*0.5) + (isSpellHit ? st.spellCritBaseBonus : st.attackCrit + (bow ? st.gear.bowCrit || 0 : 0)) + (srcSk?.baseCritBonus || 0) + fullHpBonus + suppFlatCrit + (asc.bullseye ? e.weakness || 0 : 0);
+  let rawCrit = skillBaseCrit(srcSk, st) + (e.ailments?.brittleEffect || 0)*100*(1+st.powerCrit*0.5) + (isSpellHit ? st.spellCritBaseBonus : st.attackCrit + (bow ? st.gear.bowCrit || 0 : 0)) + (srcSk?.baseCritBonus || 0) + fullHpBonus + suppFlatCrit + (asc.bullseye ? e.weakness || 0 : 0);
   const branded = hitOpts.fromArcanistBrand || srcSk?.type==='brand';
   if (branded) rawCrit *= (1+(st.brandCritPct||0)/100);
   if (ambush) rawCrit += 100;
@@ -1116,6 +1125,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   if (!e.isDummy && Array.isArray(runtime.consecratedZones) && runtime.consecratedZones.some(cz => Math.hypot(e.x - cz.x, e.y - cz.y) <= cz.r)) {
     rawCrit *= 1.15;
   }
+  rawCrit *= suppCritChanceMult;
   const critChance = st.shrineDiamond ? 100 : (st.keystones.has('rt') ? 0 : Math.max(0, Math.min(ambush ? 100 : 98,rawCrit)));
   const elusiveCritBonus = (st.elusiveEffect || 0) > 0 ? suppElusiveCritMulti : 0;
   const critMulti = st.uniques.has('maligaro') ? 3 : (st.critMulti + (melee ? st.meleeCritMulti : 0) + (branded ? st.brandCritMulti||0 : 0) + (bow ? st.gear.bowMulti || 0 : 0) + suppCritMulti + elusiveCritBonus + (ambush ? 50 : 0)) / 100
@@ -2076,6 +2086,7 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
     spawnFloater(p.x, p.y - 28, `-${Math.round(dmg)}`, '#ef4444', false);
   }
   if (p.hp <= 0) {
+    clearBladeVortex();
     runtime.brands = []; runtime.brandMeteors = []; runtime.totems = [];
     const wasInMap = runtime.mode === 'map';
     const wasInDepths = !!runtime.inAbyssDepths;

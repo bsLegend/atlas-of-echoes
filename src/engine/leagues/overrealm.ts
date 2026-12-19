@@ -6,7 +6,7 @@ import { OVERREALM_DAMAGE_MULT, OVERREALM_DISTURBANCES, OVERREALM_DOSSIER, OVERR
 import { audio } from '../../render/audio';
 import { Engine3D } from '../../render/engine3d';
 import { saveGame } from '../../state/save';
-import { runtime, state } from '../../state/store';
+import { clearBladeVortex, runtime, state } from '../../state/store';
 import { recordLeagueRun } from '../../state/tracker';
 import { showLootBanner, showShadowReward, updateHUD } from '../../ui/hud';
 import { bankGroundLoot, dropLootAt, playItemDropSound } from '../loot';
@@ -137,6 +137,7 @@ function startFloor(run: OverrealmRun) {
   run.eventTimer = 2;
   recordLeagueQuestProgress('overrealm', 'overrealmMaxFloor', run.floor, 'max');
   run.phase = 'hunt';
+  clearBladeVortex();
   runtime.brands = []; runtime.brandMeteors = []; runtime.totems = [];
   runtime.enemies = [];
   runtime.leagues.overrealm = [];
@@ -192,6 +193,7 @@ function openPortal(run: OverrealmRun) {
 
 function endHunt(run: OverrealmRun) {
   // Despawn survivors without awarding kills or automatically taking the door.
+  clearBladeVortex();
   runtime.brands = []; runtime.brandMeteors = []; runtime.totems = [];
   runtime.enemies = [];
   runtime.targetEnemy = null;
@@ -273,6 +275,7 @@ function resolveDoor(run: OverrealmRun) {
     resetCombat();
     run.phase = 'keeper';
     run.eventTimer = 2;
+    clearBladeVortex();
     runtime.brands = []; runtime.brandMeteors = []; runtime.totems = [];
     runtime.enemies = [];
     runtime.leagues.overrealm = [];

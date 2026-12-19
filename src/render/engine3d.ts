@@ -1,3 +1,4 @@
+import { createBladeVortex } from './bladeVortex';
 import { syncBrandsTotems } from './brandsTotems';
 import { eventColor } from './eventArt';
 import { createEventModel } from './eventModels';
@@ -118,6 +119,7 @@ export const Engine3D = {
   heroPets: [],
   chargeOrbs: [],
   winterOrbMesh: null,
+  bladeVortex: null,
   dirLight: null,
   rimLight: null,
   playerLight: null,
@@ -480,6 +482,11 @@ export const Engine3D = {
       this.heroRig.auraRing.material.color.set(AURAS[auras[0]].color);
     } else this.heroRig.auraRing.visible = false;
 
+    if (p.bvBlades.length && !this.bladeVortex) {
+      this.bladeVortex = createBladeVortex();
+      this.dynGroup.add(this.bladeVortex.group);
+    }
+    this.bladeVortex?.update(p);
     if (this.winterOrbMesh) {
       if ((runtime.winterOrbStages || 0) > 0 && (runtime.winterOrbTimer || 0) > 0) {
         this.winterOrbMesh.visible = true;

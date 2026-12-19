@@ -1,3 +1,4 @@
+import { updateBladeVortex } from './bladeVortex';
 import { updateBrands } from './brands';
 import { updateTotems, damageTotem, enemyTarget } from './totems';
 import { effectiveSkillLevel } from '../state/gems';
@@ -470,6 +471,7 @@ export function update(dt) {
   }
 
   rebuildSpatial();
+  if (p.bvBlades.length) updateBladeVortex(dt, st);
   if (runtime.totems.length) updateTotems(dt,st);
   if (runtime.brands.length || runtime.brandMeteors.length) updateBrands(dt,st);
   updateActivationMediums(dt);

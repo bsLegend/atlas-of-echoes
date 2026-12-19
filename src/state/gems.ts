@@ -5,7 +5,7 @@ import { MAX_GEM_LEVEL, MAX_GEM_INVENTORY_SIZE as CAP } from '../data/constants'
 import { AURA_SOCKET_LIMIT, AURA_SUPPORTS } from '../data/auraSupports';
 import { AURAS, gearSkillLevel, SKILLS } from '../data/skills';
 import { SUPPORT_GEMS, isSupportCompatible } from '../data/supports';
-import { nextItemUid, state } from './store';
+import { clearBladeVortex, nextItemUid, state } from './store';
 
 export const gemDefinitions = { active: SKILLS, support: SUPPORT_GEMS, aura: AURAS, auraSupport: AURA_SUPPORTS };
 export type ShopKind = keyof typeof gemDefinitions;
@@ -277,6 +277,7 @@ export function changeActive(slot: number, itemId: string | null) {
     if (uid) state.activationMediumUid[next] = uid;
     project(state, next);
   }
+  if (sid === 'blade_vortex') clearBladeVortex();
   if (sid && state.hotbar[slot] !== sid) {
     delete state.activationMediumUid[sid];
     delete state.equippedGems[sid];

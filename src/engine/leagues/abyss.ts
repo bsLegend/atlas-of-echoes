@@ -21,7 +21,7 @@ import { makeItem } from '../../state/items';
 
 import { saveGame } from '../../state/save';
 
-import { runtime } from '../../state/store';
+import { clearBladeVortex, runtime } from '../../state/store';
 
 import { recordCurrencyDrop, recordLeagueRun } from '../../state/tracker';
 
@@ -189,6 +189,7 @@ export function enterAbyssalDepths(ab) {
   runtime.grid = new Uint8Array(DW * DW);
   runtime.explored = new Uint8Array(DW * DW);
   runtime.chunks = new Map();
+  clearBladeVortex();
   runtime.brands = []; runtime.brandMeteors = []; runtime.totems = [];
   runtime.enemies = []; runtime.projectiles = []; runtime.enemyProjs = [];
   runtime.hazards = []; runtime.effects = []; runtime.particles = [];
@@ -286,6 +287,7 @@ export function exitAbyssalDepths() {
   runtime.grid = s.grid;
   runtime.explored = s.explored;
   runtime.chunks = s.chunks;
+  clearBladeVortex();
   runtime.brands = []; runtime.brandMeteors = []; runtime.totems = [];
   runtime.enemies = s.enemies;
   runtime.totalMapMobs = s.totalMapMobs;

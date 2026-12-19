@@ -1,3 +1,4 @@
+import { bladeInterval } from '../engine/bladeVortex';
 import { weaponError } from '../data/weapons';
 import type { GemItem } from '../types';
 import { wishes } from '../data/mirage';
@@ -855,6 +856,17 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
   });
 
   // Winter Orb
+  if (p.bvBlades.length) {
+    const stacks = p.bvBlades.length;
+    const duration = p.bvBlades[0].toFixed(1) + 's';
+    buffs.push({
+      key:'blade_vortex', title:'Blade Vortex', icon:SKILLS.blade_vortex.icon, category:'Spell',
+      label:'Blade Vortex ' + stacks + '/10 (' + duration + ')', stacks:stacks + '/10',
+      duration, timerFraction:Math.min(1, p.bvBlades[0] / p.bvDuration), accentColor:'#c084fc',
+      pillClass:'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-violet-950/90 border border-violet-400 text-violet-200 font-bold',
+      stats:[(1 / bladeInterval(stacks)).toFixed(2) + ' hits/s', 'Next blade expires in ' + duration]
+    });
+  }
   if ((runtime.winterOrbStages || 0) > 0 && (runtime.winterOrbTimer || 0) > 0) {
     const stages = runtime.winterOrbStages;
     const sec = Math.ceil(runtime.winterOrbTimer);
@@ -1543,6 +1555,12 @@ function reconcileBuffBar(barEl: HTMLElement, buffs: HudBuffInfo[]): void {
     const counter = b.stacks?.split('/')[0] || b.duration?.match(/^\d+(?:\.\d+)?s/)?.[0] || '';
     const label = expanded ? b.label : b.icon;
     if (el.textContent !== label) el.textContent = label;
+    if (b.timerFraction != null) {
+      el.style.backgroundImage = 'linear-gradient(#c084fc,#c084fc)';
+      el.style.backgroundRepeat = 'no-repeat';
+      el.style.backgroundPosition = 'left bottom';
+      el.style.backgroundSize = Math.round(b.timerFraction * 100) + '% 3px';
+    }
     if (el.dataset.counter !== counter) el.dataset.counter = counter;
     if (el.getAttribute('aria-label') !== b.label) el.setAttribute('aria-label', b.label);
     if (b.isDebuff && !el.dataset.debuff) el.dataset.debuff = 'true';

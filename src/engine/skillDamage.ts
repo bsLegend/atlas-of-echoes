@@ -19,17 +19,20 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
   const isSpell = !!(sk.kind === 'spell' || sk.isSpell || sk.tags?.includes('Spell'));
   const isAttack = !!(sk.kind === 'attack' || sk.tags?.includes('Attack'));
   const lvlMult = 1 + (skLvl - 1) * 0.14;
-  const baseFlat = (st.rawFlatDmg || 10) * sk.dmg * lvlMult;
+  const effectiveness = sk.addedDmgEff ?? sk.dmg;
+  const baseFlat = sk.baseDmg != null
+    ? sk.baseDmg * lvlMult + ((st.rawFlatDmg || 0) - (st.classDamage || 0)) * effectiveness
+    : (st.rawFlatDmg || 10) * sk.dmg * lvlMult;
   const flat = { phys: 0, fire: 0, cold: 0, light: 0, chaos: 0 };
   flat[sk.elem] = baseFlat;
   const gear = st.gear || {};
   for (const e of ELEM_LIST) {
-    flat[e] += ((gear[e+'Flat'] || 0)+(gear[e+(isSpell ? 'Spell' : 'Attack')] || 0))*sk.dmg*lvlMult;
+    flat[e] += ((gear[e+'Flat'] || 0)+(gear[e+(isSpell ? 'Spell' : 'Attack')] || 0)) * (sk.addedDmgEff ?? sk.dmg * lvlMult);
   }
 
   for (const g of defs) {
     if (g.flatElem) {
-      flat[g.flatElem] += (g.flatBase + (skLvl - 1) * g.flatPerLvl) * sk.dmg;
+      flat[g.flatElem] += (g.flatBase + (skLvl - 1) * g.flatPerLvl) * effectiveness;
     }
   }
 
@@ -121,6 +124,11 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
     flat.fire = flat.cold = flat.light = flat.chaos = 0;
   }
 
+  // Scale converted base damage once so hits and damaging ailments share the bonus.
+  if (sk.bv) {
+    const blades = opts.forTooltip ? sk.bv.maxBlades : player?.bvBlades?.length ?? 0;
+    for (const e of ELEM_LIST) flat[e] *= 1 + blades * sk.bv.moreDmgPerBlade;
+  }
   let globalMoreMult = 1;
   if (unique?.has('quill')) globalMoreMult *= 0.70;
   if (st.squireActive) globalMoreMult *= 1.25;

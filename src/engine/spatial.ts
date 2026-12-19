@@ -88,7 +88,7 @@ export function drainBursts(deadline: number) {
 
 export function hitEnemiesInRadius(x, y, rad, dmg, elem, supps, sourceSkillId, canCombo, isTriggered=false, dmgMap=null, hitOpts: Record<string, any> = {}) {
   // Snapshot targets before any nested hits, movement or death effects.
-  const targets = findEnemiesNear(x, y, rad+24, 120);
+  const targets = hitOpts.exactRadius ? findEnemiesNear(x, y, rad, Infinity) : findEnemiesNear(x, y, rad+24, 120);
   if (buffered && runtime.mode === 'map' && isTriggered && !sourceSkillId && !canCombo && !supps.length && targets.length) {
     checkWorld();
     if (targets.length >= 12 || bursts.length) {
@@ -100,7 +100,7 @@ export function hitEnemiesInRadius(x, y, rad, dmg, elem, supps, sourceSkillId, c
   for (const e of targets) applyDamage(e, dmg, elem, supps, sourceSkillId, canCombo, isTriggered, dmgMap, hitOpts, batch);
   if (runtime.mode === 'hideout') {
     const dummy = runtime.props.find(pr => pr.type === 'dummy');
-    if (dummy && Math.hypot(dummy.x-x, dummy.y-y) <= rad+28)
+    if (dummy && Math.hypot(dummy.x-x, dummy.y-y) <= rad + (hitOpts.exactRadius ? 0 : 28))
       applyDamage({ isDummy:true, x:dummy.x, y:dummy.y }, dmg, elem, supps, sourceSkillId, canCombo, isTriggered, dmgMap, hitOpts);
   }
 }

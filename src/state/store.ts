@@ -15,6 +15,15 @@ export function createDefaultDummyDps() {
   return { dmg:0, timer:0, display:0, display5s:0, hits:[], elapsed:0, activeTime:0, idleTimer:99, visible:false, cocCount:0 };
 }
 
+function emptyVortex() {
+  return { bvBlades: [] as number[], bvHitTimer:0, bvSpinAngle:0, bvRadius:0, bvPulse:0,
+    bvDuration:0, bvSupports:[] as string[], bvScale:1, bvTriggered:false };
+}
+
+export function clearBladeVortex() {
+  Object.assign(runtime.player, emptyVortex());
+}
+
 const createRuntime = (): RuntimeState => ({
   brands: [], brandMeteors: [], totems: [],
   mode: 'hideout',
@@ -32,6 +41,7 @@ const createRuntime = (): RuntimeState => ({
   grid: null, mapW: HIDEOUT_TILES, mapH: HIDEOUT_TILES,
   chunks: new Map(), explored: null,
   player: {
+    ...emptyVortex(),
     x:700, y:700, hp:160, maxHp:160, es:0, maxEs:0, mp:80, maxMp:80, aimAng:0, walkT:0, swingT:0,
     buffShrine:0, eoTimer:0, bleedT:0, hinderT:0, freezeT:0, flasks:{hp:5, mp:5}, hhBuffs:[], eternityBuffs:createEmptyEternityBuffs(),
     cocCds:{}, cocNext:{}, attackDeadlines:{}, poetCd:0, esDelay:0, rfActive:false, rfTick:0, siphonBuffT:0, traumaStacks:0, traumaTimer:0, lastElem:null, trinityTimer:0,

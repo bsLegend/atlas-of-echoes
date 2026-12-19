@@ -54,7 +54,7 @@ export function prepareDamage(st, dt:number) {
   for (const id of state.hotbar) {
     const sk = SKILLS[id];
     if (st.uniques.has('voidforge')) break;
-    if (!sk || !sk.dmg) continue;
+    if (!sk || !sk.dmg || sk.bv) continue;
     const sockets = Math.max(1, Math.min(5, state.skillSockets[id] || 1));
     const supports = (state.skillSupports[id] || []).slice(0,sockets).filter(g => g && isSupportCompatible(sk,g,state.skillSupports[id].slice(0,sockets)));
     const level = effectiveSkillLevel(id, st, supports);

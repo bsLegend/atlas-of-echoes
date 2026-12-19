@@ -79,7 +79,7 @@ export function renderStatsModal() {
   const modalEl = document.getElementById('modal-stats');
   if (!modalEl) return;
   const st = getPlayerStats();
-  const p = runtime.player || {};
+  const p = runtime.player;
   const cls = CLASSES[state.classId] || CLASSES.berserker;
   const tab = (runtime.activeStatsTab === 'defence' || runtime.activeStatsTab === 'other' || runtime.activeStatsTab === 'tracker') ? runtime.activeStatsTab : 'offence';
   runtime.activeStatsTab = tab;
@@ -123,7 +123,7 @@ export function renderStatsModal() {
         <div class="font-mono text-xs font-bold text-rose-300 mt-0.5">${curHp} / ${st.maxHp} Life${st.maxEs > 0 ? ` <span class="text-cyan-300">+ ${curEs} / ${st.maxEs} ES</span>` : ''}</div>
       </div>
       <div class="rounded-lg bg-black/55 border border-amber-500/35 px-3 py-2">
-        <div class="text-[9.5px] uppercase tracking-wider text-slate-400 font-bold">${primaryMetrics ? statsEscHtml(primaryMetrics.sk.name) + ' DPS' : 'Base Damage'}</div>
+        <div class="text-[9.5px] uppercase tracking-wider text-slate-400 font-bold">${primaryMetrics ? statsEscHtml(primaryMetrics.sk.name) + (primaryMetrics.vortex ? ' DPS (10 blades)' : ' DPS') : 'Base Damage'}</div>
         <div class="font-mono text-xs font-bold text-amber-300 mt-0.5">${primaryMetrics ? `${Math.round(primaryMetrics.totalDps).toLocaleString()} DPS <span class="text-slate-400 font-normal">(${Math.round(primaryMetrics.avgHit)} hit)</span>` : `${st.dmg} Base`}</div>
       </div>
       <div class="rounded-lg bg-black/55 border border-emerald-500/35 px-3 py-2">
@@ -182,8 +182,8 @@ export function renderStatsOffenceTab({ st, p, hotbarIds, activeSkillId, primary
       <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
         <div class="space-y-1">
           ${statRow('Skill Level', `${m.skLvl}${m.bonusLvl ? ` (${m.rawLvl} + ${m.bonusLvl})` : ''}`, `${m.sk.kind === 'spell' ? 'Spell' : 'Attack'} • Base Multiplier ${Math.round((m.sk.dmg || 1) * 100)}%`, 'text-cyan-300')}
-          ${statRow('Estimated Total DPS', `${Math.round(m.totalDps).toLocaleString()} DPS`, m.sk.type === 'proj' ? `Up to ${Math.min(m.projCount, 3)} shotgun/multi-hit factor + CoC` : 'Continuous cast/attack output', 'text-amber-300')}
-          ${statRow('Single-Hit DPS', `${Math.round(m.singleDps).toLocaleString()} DPS`, `Avg Crit-weighted Hit: ${Math.round(m.avgHit)}`, 'text-amber-200')}
+          ${statRow(m.vortex ? 'Sustained DPS (10 blades)' : 'Estimated Total DPS', `${Math.round(m.totalDps).toLocaleString()} DPS`, m.vortex ? m.vortex.maxRate.toFixed(2) + ' hits/s at 10 blades' : m.sk.type === 'proj' ? `Up to ${Math.min(m.projCount, 3)} shotgun/multi-hit factor + CoC` : 'Continuous cast/attack output', 'text-amber-300')}
+          ${m.vortex ? statRow('Blades', m.vortex.blades + ' / 10', m.vortex.rate.toFixed(2) + ' hits/s, ' + m.vortex.duration.toFixed(1) + 's duration', 'text-violet-200') : statRow('Single-Hit DPS', `${Math.round(m.singleDps).toLocaleString()} DPS`, `Avg Crit-weighted Hit: ${Math.round(m.avgHit)}`, 'text-amber-200')}
           ${statRow('Hit Damage Range', `${m.dmgMin} – ${m.dmgMax}`, `Base hit before crit (${m.effectiveElem.toUpperCase()} dominant)`, 'text-slate-100')}
           ${statRow('Attack / Cast Rate', `${m.castsPerSec.toFixed(2)} /s`, `Effective Cooldown: ${(m.effectiveCd * 1000).toFixed(0)} ms`, 'text-sky-300')}
           ${statRow('Skill Crit & Cost', `${m.critChance}% (${m.critMulti}%)`, `Resource Cost: ${m.manaCost} ${st.keystones.has('blood_magic') ? 'Life' : 'Mana'}`, 'text-yellow-300')}

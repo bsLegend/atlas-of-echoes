@@ -179,7 +179,7 @@ export interface ClassDef {
 }
 
 export type SkillTag =
-  | 'Brand' | 'Totem' | 'AoE' | 'Projectile' | 'Melee' | 'Bow' | 'Strike' | 'Slam'
+  | 'Physical' | 'Brand' | 'Totem' | 'AoE' | 'Projectile' | 'Melee' | 'Bow' | 'Strike' | 'Slam'
   | 'Trap' | 'Mine' | 'Minion' | 'Golem'
   | 'Aura' | 'Herald' | 'Curse' | 'Hex' | 'Mark' | 'Warcry' | 'Guard'
   | 'Stance' | 'Arcane' | 'Movement' | 'Travel' | 'Blink' | 'Duration'
@@ -289,6 +289,7 @@ export interface SupportDef {
   cannotInflictElemAilments?: boolean;
   enablesAilment?: 'burn' | 'chill' | 'shock' | 'poison';
   flatCrit?: number;
+  critChanceMult?: number;
   critMulti?: number;
   elusiveCritMulti?: number;
   atkSpdPct?: number;
@@ -740,6 +741,7 @@ export interface MapItem {
 }
 
 export interface GemItem {
+  quality?: number;
   id: string;
   kind: 'active' | 'support' | 'medium' | 'aura' | 'auraSupport';
   gemId: string;
@@ -985,7 +987,19 @@ export interface RuntimeState {
   mapH: number;
   chunks: Map<string, any>;
   explored: Uint8Array | null;
-  player: Record<string, any>;
+  player: Record<string, any> & {
+    x: number;
+    y: number;
+    bvBlades: number[];
+    bvHitTimer: number;
+    bvSpinAngle: number;
+    bvRadius: number;
+    bvPulse: number;
+    bvDuration: number;
+    bvSupports: string[];
+    bvScale: number;
+    bvTriggered: boolean;
+  };
   enemies: Enemy[];
   totalMapMobs: number;
   projectiles: Projectile[];

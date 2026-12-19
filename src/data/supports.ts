@@ -8,7 +8,7 @@ export const ALL_SKILL_TAGS: readonly SkillTag[] = [
   'Aura', 'Herald', 'Curse', 'Hex', 'Mark', 'Warcry', 'Guard',
   'Stance', 'Arcane', 'Movement', 'Travel', 'Blink', 'Duration',
   'Attack', 'Spell', 'Support', 'Trigger', 'Channelling',
-  'Chaining', 'Nova', 'Orb'
+  'Chaining', 'Nova', 'Orb', 'Physical'
 ];
 
 const DAMAGING_TAGS: SkillTag[] = [
@@ -96,6 +96,16 @@ export const SUPPORT_GEMS: Record<string, SupportDef> = {
     tags: ['Support', 'Attack', 'Spell'],
     supportedTags: DAMAGING_TAGS,
     excludedTags: UTILITY_EXCLUDED_TAGS
+  },
+  critical_damage: {
+    id:'critical_damage', name:'Increased Critical Damage', short:'ICD', color:'#fde047',
+    critMulti:100, desc:'+100% Critical Strike Multiplier',
+    tags:['Support','Attack','Spell'], supportedTags:DAMAGING_TAGS, excludedTags:UTILITY_EXCLUDED_TAGS
+  },
+  controlled_destruction: {
+    id:'controlled_destruction', name:'Controlled Destruction', short:'CD', color:'#a78bfa',
+    moreSpellDmg:1.39, critChanceMult:0.2, desc:'39% More Spell Damage, 80% Less Critical Strike Chance',
+    tags:['Support','Spell'], supportedTags:['Spell'], excludedTags:UTILITY_EXCLUDED_TAGS
   },
   spell_echo: {
     id: 'spell_echo', name: 'Spell Echo', short: 'ECHO', color: '#a78bfa',
@@ -661,6 +671,7 @@ export function isSupportCompatible(skill: SkillDef | null | undefined, suppId: 
   if (!skill || !Array.isArray(skill.tags) || !skill.tags.length) return false;
   const gem = SUPPORT_GEMS[suppId];
   if (!gem) return false;
+  if (skill.bv && (gem.totemKind || gem.spellCascade)) return false;
   if (skill.type === 'winter_orb' && (suppId === 'pierce' || suppId === 'chain' || suppId === 'fork' || suppId === 'return_proj')) return false;
   if (gem.totemKind && (skill.type === 'rf' || skill.id === 'brand_recall')) return false;
   const tags = gem.totemKind ? skill.tags : getEffectiveSkillTags(skill, linkedSupps);

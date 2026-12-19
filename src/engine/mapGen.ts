@@ -34,7 +34,7 @@ import { getPlayerStats, resetPlayerTempBuffs } from '../state/stats';
 
 import { saveGame } from '../state/save';
 
-import { runtime, state } from '../state/store';
+import { clearBladeVortex, runtime, state } from '../state/store';
 
 import { showLootBanner, resetDummyDps, updateBarsHUD, updateHUD } from '../ui/hud';
 
@@ -171,6 +171,7 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
   runtime.mapW = MAP_TILES; runtime.mapH = MAP_TILES;
   runtime.explored = new Uint8Array(MAP_TILES*MAP_TILES);
   runtime.chunks.clear();
+  clearBladeVortex();
   runtime.brands = []; runtime.brandMeteors = []; runtime.totems = [];
   runtime.enemies = []; runtime.projectiles = []; runtime.enemyProjs = [];
   runtime.hazards = []; runtime.effects = []; runtime.particles = [];

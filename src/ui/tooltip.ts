@@ -1,3 +1,4 @@
+import { bladeInterval, bladeRadius } from '../engine/bladeVortex';
 import { attachmentRange, brandInterval } from '../engine/brands';
 import { totemParams } from '../engine/totems';
 import { getEffectiveSkillTags } from '../data/supports';
@@ -24,9 +25,9 @@ import { getSkillSockets } from '../engine/combat';
 
 import { LOOT_TIERS, getDisplaySlotName, getItemIconHtml, isItemFractured, isRingSlot, normalizeItem } from '../state/items';
 
-import { computeSkillCastParams, computeSkillDamageBreakdown, computeWinterOrbFireRate, estimateWinterOrbOverlap, getPlayerStats } from '../state/stats';
+import { skillBaseCrit, computeSkillCastParams, computeSkillDamageBreakdown, computeWinterOrbFireRate, estimateWinterOrbOverlap, getPlayerStats } from '../state/stats';
 
-import { state } from '../state/store';
+import { runtime, state } from '../state/store';
 
 import { getSellValue } from './modals/vendorModal';
 
@@ -386,7 +387,7 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
 
   const isSpellSkill = castParams.isSpell;
   const suppDefs = getSupportDefs(supps);
-  let suppFlatCrit = 0;
+  let suppFlatCrit = 0, suppCritChanceMult = 1;
   let suppCritMulti = 0;
   let suppElusiveCritMulti = 0;
   let extraProj = 0;
@@ -403,6 +404,7 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   let cannotInflictElem = false;
 
   for (const g of suppDefs) {
+    if (g.critChanceMult) suppCritChanceMult *= g.critChanceMult;
     if (g.flatCrit) suppFlatCrit += g.flatCrit;
     if (g.critMulti) suppCritMulti += g.critMulti;
     if (g.elusiveCritMulti) suppElusiveCritMulti += g.elusiveCritMulti;
@@ -420,10 +422,11 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
     if (g.cannotInflictElemAilments) cannotInflictElem = true;
   }
 
-  let rawCrit = st.crit + (isSpellSkill ? st.spellCritBaseBonus : st.attackCrit + (sk.tags.includes('Bow') ? st.gear.bowCrit || 0 : 0)) + (sk.baseCritBonus || 0) + suppFlatCrit;
+  let rawCrit = skillBaseCrit(sk, st) + (isSpellSkill ? st.spellCritBaseBonus : st.attackCrit + (sk.tags.includes('Bow') ? st.gear.bowCrit || 0 : 0)) + (sk.baseCritBonus || 0) + suppFlatCrit;
   if (sk.type==='brand') rawCrit *= 1+st.brandCritPct/100;
   if (isSpellSkill && (st.spellCritPct || 0) > 0) rawCrit *= (1 + st.spellCritPct / 100);
-  const critChance = st.keystones.has('rt') ? 0 : Math.max(0, Math.min(98, rawCrit));
+  rawCrit *= suppCritChanceMult;
+  const critChance = st.shrineDiamond ? 100 : st.keystones.has('rt') ? 0 : Math.max(0, Math.min(98, rawCrit));
   const elusiveBonus = ((st.elusiveEffect || 0) > 0 || supps.includes('nightblade')) ? suppElusiveCritMulti : 0;
   const critMulti = st.keystones.has('eo') ? 100 : st.uniques.has('maligaro') ? 300 : (st.critMulti + (sk.tags.includes('Melee') ? st.meleeCritMulti : 0) + (sk.type==='brand' ? st.brandCritMulti : 0) + (sk.tags.includes('Bow') ? st.gear.bowMulti || 0 : 0) + suppCritMulti + elusiveBonus);
   const expectedCritFactor = 1 + (critChance / 100) * ((critMulti / 100) - 1);
@@ -436,6 +439,13 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
     for (let i = 0; i <= castParams.repeatCount; i++) sum += (castParams.repeatDamageScale[i] ?? 1.0);
     repeatAvgFactor = sum / (1 + castParams.repeatCount);
   }
+  const blades = runtime.player.bvBlades.length;
+  const quality = preview?.gemId === skillId ? preview.quality || 0 : state.equippedGems[skillId]?.active.quality || 0;
+  const vortex = sk.bv ? {
+    blades, duration:sk.bv.baseDuration * castParams.durMult,
+    rate:blades ? 1 / bladeInterval(blades, quality) : 0,
+    maxRate:1 / bladeInterval(sk.bv.maxBlades, quality)
+  } : null;
   const woRates = sk.type === 'winter_orb' ? {
     base: computeWinterOrbFireRate(1, castParams.incSpdPct),
     max: computeWinterOrbFireRate(10, castParams.incSpdPct),
@@ -443,8 +453,8 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   const totem = totemParams(skillId,st,castParams);
   const interval = sk.type==='brand' ? brandInterval(skillId,st,supps) : 0;
   const brand = interval ? {interval,range:attachmentRange(st),attached:sk.attached*castParams.durMult,detached:sk.detached*castParams.durMult} : null;
-  const hitsPerSec = brand ? 1/(interval*(skillId==='penance_brand' ? 20 : 1)) : totem ? 1/totem.interval : woRates ? woRates.max : (1 + (castParams.repeatCount || 0)) / effectiveCd;
-  const avgHit = baseDmg * expectedCritFactor * repeatAvgFactor
+  const hitsPerSec = vortex ? vortex.maxRate : brand ? 1/(interval*(skillId==='penance_brand' ? 20 : 1)) : totem ? 1/totem.interval : woRates ? woRates.max : (1 + (castParams.repeatCount || 0)) / effectiveCd;
+  const avgHit = vortex ? baseDmg * expectedCritFactor : baseDmg * expectedCritFactor * repeatAvgFactor
     * (supps.includes('unleash') ? 1.65 : 1)
     * ruthlessAvgFactor * fowAvgFactor
     * (hasCascade ? 1.85 : 1)
@@ -466,7 +476,7 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
     if (hasNova) projCount = Math.max(8, projCount + 5);
   }
   const aoeMult = castParams.aoeMult;
-  const aoeRadius = (sk.type === 'slam' || sk.type === 'aoe' || sk.type === 'nova' || sk.type === 'wall' || sk.type === 'flicker' || sk.type === 'god_hammer' || sk.type === 'consecrate' || sk.type === 'soul_scythe')
+  const aoeRadius = vortex ? Math.round(bladeRadius(skLvl, aoeMult)) : (sk.type === 'slam' || sk.type === 'aoe' || sk.type === 'nova' || sk.type === 'wall' || sk.type === 'flicker' || sk.type === 'god_hammer' || sk.type === 'consecrate' || sk.type === 'soul_scythe')
     ? Math.round((sk.type==='flicker' ? 78 : sk.range) * aoeMult)
     : (sk.type === 'dash_leap' || sk.type === 'dash_flicker') ? Math.round(135 * aoeMult)
     : sk.type === 'dash_flame' ? Math.round(110 * aoeMult)
@@ -495,7 +505,7 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   const shockwaveDps = hasShockwave ? Math.min(1 * st.cdrMult, hitsPerSec) * (baseDmg * 1.65 * expectedCritFactor) : 0;
   const prismaticDps = hasPrismatic ? Math.min(2 * st.cdrMult, hitsPerSec) * (st.dmg * 1.35 * (1 + (st.moreSpellDmg || 0) / 100) * expectedCritFactor) : 0;
   const phantasmDps = hasPhantasm ? (st.dmg * 0.55 * 5) : 0;
-  const totalDps = ((sk.type === 'dash_phase' || (sk.dmg || 0) <= 0) ? 0 : isProjSkill ? singleDps * projHitFactor : singleDps) + cocEstDps + shockwaveDps + prismaticDps + phantasmDps;
+  const totalDps = vortex ? singleDps : ((sk.type === 'dash_phase' || (sk.dmg || 0) <= 0) ? 0 : isProjSkill ? singleDps * projHitFactor : singleDps) + cocEstDps + shockwaveDps + prismaticDps + phantasmDps;
 
   const combos = [];
   if (st.secretsOfSuffering && !cannotInflictElem) {
@@ -513,7 +523,7 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   if ((bd.dmgMap.chaos || 0) > 0 || (bd.dmgMap.fire || 0) > 0 || supps.includes('poison')) combos.push('☠️ Chaos/Fire hits on Poisoned foes trigger Plague Burst');
 
   return {
-    brand, totem, sk, medium, supps, rawLvl, skLvl, bonusLvl: skLvl-rawLvl, manaCost, effectiveCd, castsPerSec: hitsPerSec,
+    vortex, brand, totem, sk, medium, supps, rawLvl, skLvl, bonusLvl: skLvl-rawLvl, manaCost, effectiveCd, castsPerSec: vortex ? 1/effectiveCd : hitsPerSec,
     dmgMin, dmgMax, avgHit, critChance, critMulti, projCount, aoeRadius, effectiveElem, woRates, woOverlap,
     dmgMap: bd.dmgMap, shares: bd.shares, appliedConversions: bd.appliedConversions, brutalityBlocked: bd.brutalityBlocked,
     hasCoC, cocOrder, cocMaxAPS, cocIcdMs, cocProcsPerSec, cocEstDps, singleDps, totalDps, combos
@@ -561,7 +571,7 @@ export function showMediumTooltip(e: MouseEvent, index: number) {
 
 export function showSkillTooltip(e, sid, level = 0, index = -1) {
   const item = level ? state.gemInventory[index] : state.equippedGems[sid]?.active;
-  const m = computeSkillMetrics(sid, level ? [] : null, level);
+  const m = computeSkillMetrics(sid, level ? [] : null, level, item);
   if (!m) return;
   const sk = m.sk;
   const box = document.getElementById('itemTooltip');
@@ -610,14 +620,14 @@ export function showSkillTooltip(e, sid, level = 0, index = -1) {
     </div>
     <div class="p-2.5 text-[11px] space-y-1.5">
       <div class="bg-black/60 border border-cyan-500/30 rounded px-2.5 py-1.5 flex justify-between items-center">
-        <span class="text-slate-300 font-semibold">Est. Effective DPS</span>
+        <span class="text-slate-300 font-semibold">${m.vortex ? 'Sustained DPS (10 blades)' : 'Est. Effective DPS'}</span>
         <span class="font-arpg font-bold text-base text-amber-300">${Math.round(m.totalDps).toLocaleString()}</span>
       </div>
       <div class="grid grid-cols-2 gap-x-3 gap-y-1 font-mono text-[10.5px]">
         <div class="flex justify-between"><span class="text-slate-400">Hit Dmg:</span><span class="text-slate-100">${m.dmgMin}–${m.dmgMax}</span></div>
         <div class="flex justify-between"><span class="text-slate-400">Avg Hit:</span><span class="text-amber-200">${Math.round(m.avgHit)}</span></div>
         <div class="flex justify-between"><span class="text-slate-400">Crit:</span><span class="text-yellow-300">${m.critChance.toFixed(0)}% ×${(m.critMulti/100).toFixed(2)}</span></div>
-        <div class="flex justify-between"><span class="text-slate-400">Rate:</span><span class="text-cyan-200">${m.castsPerSec.toFixed(2)}/s</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">${m.vortex ? "Cast Rate" : "Rate"}:</span><span class="text-cyan-200">${m.castsPerSec.toFixed(2)}/s</span></div>
         ${m.brand ? `<div class="text-amber-200">Brand · ${(1/m.brand.interval).toFixed(2)} activations/s · ${Math.round(m.brand.range)} px attachment range<br>Attached ${isFinite(m.brand.attached) ? m.brand.attached.toFixed(2)+'s' : '∞'} · Detached ${m.brand.detached.toFixed(2)}s</div>` : ''}
         ${m.totem ? `<div class="text-cyan-200">Totem · ${m.totem.hp} Life · ${m.effectiveCd.toFixed(2)}s placement<br>Max Totems ${m.totem.cap} · ${Math.round(m.singleDps)} DPS per totem</div>` : ''}
         <div class="flex justify-between"><span class="text-slate-400">Cooldown:</span><span class="text-slate-200">${m.effectiveCd.toFixed(2)}s</span></div>
@@ -625,6 +635,10 @@ export function showSkillTooltip(e, sid, level = 0, index = -1) {
         ${(sk.type==='proj' || sk.type==='ethereal_knives' || sk.type==='tornado_shot' || sk.type==='ball_lightning' || sk.type==='freezing_pulse' || sk.type==='frostbolt' || sk.type==='winter_orb' || sk.type==='dash_blink_arrow') ? `<div class="flex justify-between"><span class="text-slate-400">Projectiles:</span><span class="text-emerald-300">${m.projCount}</span></div>` : ''}
         ${m.aoeRadius>0 ? `<div class="flex justify-between"><span class="text-slate-400">AoE Radius:</span><span class="text-amber-300">${m.aoeRadius}px</span></div>` : ''}
       </div>
+      ${m.vortex ? `<div class="rounded bg-violet-950/40 px-2 py-1 text-[11px] text-violet-200">
+        Blades: ${m.vortex.blades} / 10 &middot; Hit Rate: ${m.vortex.rate.toFixed(2)}/s &middot; Duration: ${m.vortex.duration.toFixed(1)}s
+        <br>At 10 blades: ${m.vortex.maxRate.toFixed(2)} hits/s &middot; 30% added damage effectiveness
+      </div>` : ''}
       ${m.woRates ? `<div class="bg-sky-950/40 border border-sky-500/35 rounded px-2 py-1 text-[10px] font-mono text-sky-200 space-y-0.5">
         <div class="flex justify-between"><span class="text-slate-300">Bolt Rate (1st → 10st):</span><span>${m.woRates.base.toFixed(2)}/s → ${m.woRates.max.toFixed(2)}/s</span></div>
         <div class="flex justify-between"><span class="text-slate-300">Est. AoE Overlap:</span><span>${m.woOverlap}/${m.projCount} bolts</span></div>
@@ -726,6 +740,7 @@ export interface HudBuffInfo {
   title: string;
   category: string;
   accentColor: string;
+  timerFraction?: number;
   duration?: string;
   stacks?: string;
   stats: string[];

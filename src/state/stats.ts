@@ -25,7 +25,7 @@ import { normalizeItem } from './items';
 
 import { getActiveAtlasNodes } from './save';
 
-import { runtime, state } from './store';
+import { clearBladeVortex, runtime, state } from './store';
 
 
 
@@ -641,7 +641,7 @@ export function getPlayerStats(): Record<string, any> {
     seqPhysExtra, seqMoreElem, seqElemPen, seqMoreDot, seqArcaneSurge, seqNonChaosAsChaos, seqMorePhys, seqDoubleDmg,
     seqCull12, seqMeleeAoeDmg, seqSpellLvl, seqAttackLvl, seqProjLongRange, seqProjPierce, seqProjSpd, seqSniperFocus,
     seqEsRegenPct: seqLifeEsRegen, seqRecoupPct, seqFortress, seqFreezeImmune,
-    dmg:finalDmg, rawFlatDmg:dmg, eoActive, momentumStacks, dmgByElem, dmgPct, physDmgPct, fireDmgPct, coldDmgPct, lightDmgPct, chaosDmgPct,
+    dmg:finalDmg, rawFlatDmg:dmg, classCrit:cls.crit, classDamage:cls.dmg, eoActive, momentumStacks, dmgByElem, dmgPct, physDmgPct, fireDmgPct, coldDmgPct, lightDmgPct, chaosDmgPct,
     rage, elusiveEffect, arcaneSurgeCastSpd, arcaneSurgeManaRegen, infusionActive, fortifyStacks, combatRushActive, lifetapActive,
     conv: {
       physToFire: convPhysToFire, physToCold: convPhysToCold, physToLight: convPhysToLight,
@@ -717,7 +717,8 @@ export function computeSkillCastParams(skillId, st, rawSupps: string[] = [], skL
   const baseSpeed = incSpdPct - (brand ? st.actionOnlySpeed||0 : 0);
   const effSpdMult = Math.max(0.25, (1 + baseSpeed / 100) * (brand ? st.actionSpeed||1 : 1) * moreSpdMult * (isAttack && st.dual ? 1.1 : 1));
   const durMult = Math.max(0.2, (1 + ((st.skillDurationPct || 0) + (sk.type === "brand" ? st.brandDurationPct || 0 : 0)) / 100) * suppDurMult);
-  const aoeMult = Math.max(0.45, (1 + (st.aoe || 0) / 100 + aoeAddPct / 100) * aoeMoreMult);
+  const aoeMult = sk.bv ? Math.sqrt(Math.max(0.25, 1 + (st.aoe || 0) / 100)) * (1 + aoeAddPct / 100) * aoeMoreMult
+    : Math.max(0.45, (1 + (st.aoe || 0) / 100 + aoeAddPct / 100) * aoeMoreMult);
   const recall = skillId === 'brand_recall';
   const baseMana = recall ? 7 + Math.round(9 * Math.min(19,skLvl-1)/19) : sk.mana;
   const manaCost = Math.max(0, Math.round((baseMana + (st.manaCost || 0)) * (st.keystones?.has('twin_cast') ? 1.15 : 1) * manaCostMult));
@@ -782,6 +783,11 @@ export function computeSkillDamageBreakdown(skillId, st, rawSupps: string[] = []
   return calculateSkillDamage(runtime.player, skillId, st, rawSupps, skLvl, opts);
 }
 
+export function skillBaseCrit(sk, st) {
+  if (!sk?.baseCrit || st.asc?.sunderTheFlesh || st.shrineDiamond) return st.crit;
+  return st.crit + (sk.baseCrit - st.classCrit) * (1 + st.powerCrit * 0.5);
+}
+
 export function resetPlayerTempBuffs() {
   const p = runtime.player;
   p.hhBuffs = [];
@@ -833,6 +839,7 @@ export function resetPlayerTempBuffs() {
   runtime.skillChargeUseLock = {};
   runtime.movementGlobalCooldown = 0;
   runtime.movementGlobalCooldownMax = 0;
+  clearBladeVortex();
   runtime.winterOrbStages = 0;
   runtime.winterOrbTimer = 0;
   runtime.winterOrbDecayTimer = 0;

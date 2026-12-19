@@ -1,3 +1,4 @@
+import { drawBladeVortex } from './bladeVortex';
 import { drawBrandsTotems } from './brandsTotems';
 import { dualWields } from './heroPose';
 import { drawEventProp, drawEventBadge, eventColor } from './eventArt';
@@ -1381,6 +1382,8 @@ export function render() {
   }
   ctx.restore();
   ctx.restore();
+
+  if (p.bvBlades.length) drawBladeVortex(ctx, p);
 
   // Equipped Pactspirit Drop Pet Companions & PoE Charges orbiting Hero
   if ((runtime.winterOrbStages || 0) > 0 && (runtime.winterOrbTimer || 0) > 0) {

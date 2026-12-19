@@ -26,9 +26,20 @@ const exilePair = { type:'minor', name:'Rogue Exile Pair Chance', desc:'+6% chan
 const exileGuard = { type:'minor', name:'Rogue Exile Bodyguard Chance', desc:'+8% chance for two Rogue Exile Bodyguards at the Map Boss.', mod:{ exileBodyguardChance:8 } };
 const exileRarity = { type:'minor', name:'Rogue Exile Item Rarity', desc:'+15% Item Rarity from Wild Rogue Exiles.', mod:{ exileIir:15 } };
 
+// Bearings start at twelve o'clock. Opposite signs mirror the two halves.
+function polar(degrees: number, radius: number) {
+  const angle = degrees * Math.PI / 180;
+  return { x: Math.sin(angle) * radius, y: -Math.cos(angle) * radius };
+}
+
+function wheelAt(degrees: number, radius: number) {
+  const { x, y } = polar(degrees, radius);
+  return { cx: x, cy: y };
+}
+
 export const ATLAS_CLUSTERS = [
   {
-    id:'c_exile_anarchy', league:'exile', isSpawn:true, name:'Anarchy', zone:6, cx:-620, cy:-1630, anchor:'hw_-600_-1240',
+    id:'c_exile_anarchy', league:'exile', isSpawn:true, name:'Anarchy', zone:6, ...wheelAt(-45, 1190), anchor:'hw_-600_-1240',
     nodes:[
       { ...exileChance, suffix:'s0' }, { ...exilePair, suffix:'s1' },
       { suffix:'not1', type:'notable', name:'Seeing Double', desc:'+20% chance for Wild Rogue Exiles to appear in pairs.', mod:{ exilePairChance:20 } },
@@ -37,7 +48,7 @@ export const ATLAS_CLUSTERS = [
     ]
   },
   {
-    id:'c_exile_guard', league:'exile', isSpawn:false, name:'Royal Guard', zone:6, cx:-310, cy:-1630, anchor:'hw_-400_-1240',
+    id:'c_exile_guard', league:'exile', isSpawn:false, name:'Royal Guard', zone:6, ...wheelAt(-29, 1190), anchor:'hw_-400_-1240',
     nodes:[
       { ...exileChance, suffix:'s0' }, { ...exileGuard, suffix:'s1' },
       { suffix:'not1', type:'notable', name:'Ruckus', desc:'8% chance for 20 additional Rogue Exiles.', mod:{ exileRuckusChance:8 } },
@@ -46,7 +57,7 @@ export const ATLAS_CLUSTERS = [
     ]
   },
   {
-    id:'c_exile_trade', league:'exile', isSpawn:false, name:'Rogue Trader', zone:6, cx:310, cy:-1630, anchor:'hw_400_-1240',
+    id:'c_exile_trade', league:'exile', isSpawn:false, name:'Rogue Trader', zone:6, ...wheelAt(29, 1190), anchor:'hw_400_-1240',
     nodes:[
       { ...exileChance, suffix:'s0' }, { ...exileRarity, suffix:'s1' },
       { suffix:'not1', type:'notable', name:'Exiled Will', desc:'Wild Rogue Exiles are Possessed (+25% speed, +30% damage, +50% quantity and rarity).', mod:{ exilePossessed:true } },
@@ -55,7 +66,7 @@ export const ATLAS_CLUSTERS = [
     ]
   },
   {
-    id:'c_exile_giants', league:'exile', isSpawn:false, name:'Titanic Lineage', zone:6, cx:620, cy:-1630, anchor:'hw_600_-1240',
+    id:'c_exile_giants', league:'exile', isSpawn:false, name:'Titanic Lineage', zone:6, ...wheelAt(45, 1190), anchor:'hw_600_-1240',
     nodes:[
       { ...exileChance, suffix:'s0' }, { ...exileChance, suffix:'s1' },
       { suffix:'not1', type:'notable', name:'Arch Enemy', desc:'10% chance for Exceptional Rogue Exiles in Tier 12+ Maps with a Shrine, two Rare modifiers, Possession and hidden loot conversion.', mod:{ exileExceptionalChance:10 } },
@@ -65,7 +76,7 @@ export const ATLAS_CLUSTERS = [
   },
   // Overrealm • doors on the left, Containment specializations on the right.
   {
-    id:'c_or_sp1', league:'overrealm', isSpawn:true, name:'First Threshold', zone:1, cx:-960, cy:-195, anchor:'hw_-800_-100',
+    id:'c_or_sp1', league:'overrealm', isSpawn:true, name:'First Threshold', zone:1, ...wheelAt(-147, 820), anchor:'hw_-800_-100',
     nodes:[
       { suffix:'s0', type:'minor', name:'Pale Arch', desc:'+10% chance for an Overrealm Door.', mod:{ overrealmChance:10 } },
       { suffix:'s1', type:'minor', name:'Lost Seconds', desc:'+10% Door chance and +1 second per floor.', mod:{ overrealmChance:10, overrealmTime:1 } },
@@ -74,7 +85,7 @@ export const ATLAS_CLUSTERS = [
     ]
   },
   {
-    id:'c_or_sp2', league:'overrealm', isSpawn:true, name:'Borrowed Time', zone:3, cx:-960, cy:-575, anchor:'hw_-800_-480',
+    id:'c_or_sp2', league:'overrealm', isSpawn:true, name:'Borrowed Time', zone:3, ...wheelAt(-122, 835), anchor:'hw_-800_-480',
     nodes:[
       { suffix:'s0', type:'minor', name:'Unseen Paths', desc:'+10% chance for an Overrealm Door.', mod:{ overrealmChance:10 } },
       { suffix:'s1', type:'minor', name:'Fading Hours', desc:'+10% Door chance and +10% Overrealm IIR.', mod:{ overrealmChance:10, overrealmIir:10 } },
@@ -83,7 +94,7 @@ export const ATLAS_CLUSTERS = [
     ]
   },
   {
-    id:'c_or_sp3', league:'overrealm', isSpawn:true, name:'Open Secret', zone:5, cx:-960, cy:-955, anchor:'hw_-800_-860',
+    id:'c_or_sp3', league:'overrealm', isSpawn:true, name:'Open Secret', zone:5, ...wheelAt(-85, 815), anchor:'hw_-800_-860',
     nodes:[
       { suffix:'s0', type:'minor', name:'Hidden Lock', desc:'+10% chance for an Overrealm Door.', mod:{ overrealmChance:10 } },
       { suffix:'s1', type:'minor', name:'Broken Seal', desc:'+10% Door chance and +10% Overrealm IIR.', mod:{ overrealmChance:10, overrealmIir:10 } },
@@ -92,7 +103,7 @@ export const ATLAS_CLUSTERS = [
     ]
   },
   {
-    id:'c_or_ek1', league:'overrealm', isSpawn:false, name:'Containment Dossier', zone:2, cx:960, cy:-195, anchor:'hw_800_-100',
+    id:'c_or_ek1', league:'overrealm', isSpawn:false, name:'Containment Dossier', zone:2, ...wheelAt(147, 820), anchor:'hw_800_-100',
     nodes:[
       { suffix:'s0', type:'minor', name:'Index', desc:'+10% Overrealm IIR.', mod:{ overrealmIir:10 } },
       { suffix:'s1', type:'minor', name:'Case Files', desc:'+10% Overrealm IIQ.', mod:{ overrealmIiq:10 } },
@@ -101,7 +112,7 @@ export const ATLAS_CLUSTERS = [
     ]
   },
   {
-    id:'c_or_ek2', league:'overrealm', isSpawn:false, name:'Dark Glass', zone:4, cx:960, cy:-575, anchor:'hw_800_-480',
+    id:'c_or_ek2', league:'overrealm', isSpawn:false, name:'Dark Glass', zone:4, ...wheelAt(122, 835), anchor:'hw_800_-480',
     nodes:[
       { suffix:'s0', type:'minor', name:'Stopper', desc:'+5% chance to upgrade Bottled Shadows one tier.', mod:{ overrealmEmpower:5 } },
       { suffix:'s1', type:'minor', name:'Crystal Lens', desc:'+15% Overrealm IIR.', mod:{ overrealmIir:15 } },
@@ -110,7 +121,7 @@ export const ATLAS_CLUSTERS = [
     ]
   },
   {
-    id:'c_or_ek3', league:'overrealm', isSpawn:false, name:'Master Key', zone:6, cx:960, cy:-955, anchor:'hw_800_-860',
+    id:'c_or_ek3', league:'overrealm', isSpawn:false, name:'Master Key', zone:6, ...wheelAt(85, 815), anchor:'hw_800_-860',
     nodes:[
       { suffix:'s0', type:'minor', name:'Lockpick', desc:'+3% chance to advance after Containment. +1% Doorkeeper chance at the final door.', mod:{ overrealmAdvance:3, overrealmKeeperChance:1 } },
       { suffix:'s1', type:'minor', name:'Keyhole', desc:'+10% Overrealm IIQ.', mod:{ overrealmIiq:10 } },
@@ -120,7 +131,7 @@ export const ATLAS_CLUSTERS = [
   },
   // === BREACH (3 Spawn + 3 Spec across Zones 1-6) ===
   {
-    id:'c_br_sp1', league:'breach', isSpawn:true, name:'Waking the Rift', zone:1, cx:-800, cy:95, anchor:'hw_-800_-100',
+    id:'c_br_sp1', league:'breach', isSpawn:true, name:'Waking the Rift', zone:1, ...wheelAt(-168, 630), anchor:'hw_-800_-100',
     nodes:[
       { suffix:'s0', type:'minor',   name:'Rift Sense',     desc:'+8% chance for a Breach in Maps & +5% Breach Pack Density.',     mod:{ breachChance:8, breachDensity:0.05 } },
       { suffix:'s1', type:'minor',   name:'Thinning Veil',  desc:'+8% chance for a Breach in Maps & +5% Breach Blast Radius.',    mod:{ breachChance:8, breachRadius:0.05 } },
@@ -129,7 +140,7 @@ export const ATLAS_CLUSTERS = [
     ]
   },
   {
-    id:'c_br_sp2', league:'breach', isSpawn:true, name:'Lingering Tear', zone:4, cx:600, cy:-670, anchor:'hw_600_-480',
+    id:'c_br_sp2', league:'breach', isSpawn:true, name:'Lingering Tear', zone:4, ...wheelAt(84, 476), anchor:'hw_600_-480',
     nodes:[
       { suffix:'s0', type:'minor',   name:'Slow Collapse',  desc:'+8% chance for a Breach in Maps & +1s Breach Duration.',        mod:{ breachChance:8, breachDur:1 } },
       { suffix:'s1', type:'minor',   name:'Rift Persistence',desc:'+8% chance for a Breach in Maps & +1s Breach Duration.',       mod:{ breachChance:8, breachDur:1 } },
@@ -138,7 +149,7 @@ export const ATLAS_CLUSTERS = [
     ]
   },
   {
-    id:'c_br_sp3', league:'breach', isSpawn:true, name:'Flash Breach', zone:6, cx:200, cy:-1050, anchor:'hw_200_-860',
+    id:'c_br_sp3', league:'breach', isSpawn:true, name:'Flash Breach', zone:6, ...wheelAt(10, 835), anchor:'hw_200_-860',
     nodes:[
       { suffix:'s0', type:'minor',   name:'Surge of Flesh', desc:'+8% chance for a Breach in Maps & +5% Breach Spawn Rate.',      mod:{ breachChance:8, breachRate:0.05 } },
       { suffix:'s1', type:'minor',   name:'Crawling Swarm', desc:'+8% chance for a Breach in Maps & +5% Breach Spawn Rate.',      mod:{ breachChance:8, breachRate:0.05 } },
@@ -147,7 +158,7 @@ export const ATLAS_CLUSTERS = [
     ]
   },
   {
-    id:'c_br_ek1', league:'breach', isSpawn:false, name:"Chayula's Echoes", zone:2, cx:200, cy:-290, anchor:'hw_200_-100',
+    id:'c_br_ek1', league:'breach', isSpawn:false, name:"Chayula's Echoes", zone:2, ...wheelAt(145, 180), anchor:'hw_200_-100',
     nodes:[
       { suffix:'s0', type:'minor',   name:'Fractured Dust', desc:'+12% Breach Splinter drops & +5% Breach Monster IIR.',          mod:{ breachSplinter:0.12, breachIir:0.05 } },
       { suffix:'s1', type:'minor',   name:'Dreamer Shards', desc:'+12% Breach Splinter drops & +8% Breach Monster IIQ.',          mod:{ breachSplinter:0.12, breachIiq:0.08 } },
@@ -156,7 +167,7 @@ export const ATLAS_CLUSTERS = [
     ]
   },
   {
-    id:'c_br_ek2', league:'breach', isSpawn:false, name:'Riftbound Hands', zone:3, cx:-200, cy:-670, anchor:'hw_-200_-480',
+    id:'c_br_ek2', league:'breach', isSpawn:false, name:'Riftbound Hands', zone:3, ...wheelAt(-20, 470), anchor:'hw_-200_-480',
     nodes:[
       { suffix:'s0', type:'minor',   name:'Grasping Earth', desc:'+15% Breach Gem/Energy Cores bonus & +6% Breach Monster IIQ.',      mod:{ breachGemBonus:0.15, breachIiq:0.06 } },
       { suffix:'s1', type:'minor',   name:'Rift Hoarder',   desc:'+10% Breach Monster IIQ & +15% Breach Gem/Energy Cores bonus.',     mod:{ breachIiq:0.10, breachGemBonus:0.15 } },
@@ -166,7 +177,7 @@ export const ATLAS_CLUSTERS = [
     ]
   },
   {
-    id:'c_br_ek3', league:'breach', isSpawn:false, name:"Breachlord's Call", zone:5, cx:-200, cy:-1050, anchor:'hw_-200_-860',
+    id:'c_br_ek3', league:'breach', isSpawn:false, name:"Breachlord's Call", zone:5, ...wheelAt(-10, 835), anchor:'hw_-200_-860',
     nodes:[
       { suffix:'s0', type:'minor',   name:'Hive Frenzy',    desc:'+10% Breach Monster Spawn Rate & +6% Breach Monster IIQ.',      mod:{ breachRate:0.10, breachIiq:0.06 } },
       { suffix:'s1', type:'minor',   name:'Protracted Siege',desc:'+10% Breach Monster Spawn Rate & +6% Breach Monster IIQ.',     mod:{ breachRate:0.10, breachIiq:0.06 } },
@@ -178,7 +189,7 @@ export const ATLAS_CLUSTERS = [
 
   // === ABYSS (3 Spawn + 3 Spec across Zones 1-6) ===
   {
-    id:'c_ab_sp1', league:'abyss', isSpawn:true, name:'Cracks in Reality', zone:2, cx:400, cy:95, anchor:'hw_400_-100',
+    id:'c_ab_sp1', league:'abyss', isSpawn:true, name:'Cracks in Reality', zone:2, ...wheelAt(113, 431), anchor:'hw_400_-100',
     nodes:[
       { suffix:'s0', type:'minor',   name:'Seismic Fissure',desc:'+8% chance for an Abyss in Maps & +5% Abyss Pack Size.',       mod:{ abyssChance:8, abyssDensity:0.05 } },
       { suffix:'s1', type:'minor',   name:'Creeping Cracks',desc:'+8% chance for an Abyss in Maps & +5% Abyss Pack Size.',       mod:{ abyssChance:8, abyssDensity:0.05 } },
@@ -187,7 +198,7 @@ export const ATLAS_CLUSTERS = [
     ]
   },
   {
-    id:'c_ab_sp2', league:'abyss', isSpawn:true, name:'Deepening Chasm', zone:3, cx:-1140, cy:-860, anchor:'hw_-800_-860',
+    id:'c_ab_sp2', league:'abyss', isSpawn:true, name:'Deepening Chasm', zone:3, ...wheelAt(-64, 495), anchor:'hw_-800_-860',
     nodes:[
       { suffix:'s0', type:'minor',   name:'Pale Eyes',      desc:'+8% chance for an Abyss in Maps & +10% Abyssal Eye drops.',    mod:{ abyssChance:8, abyssEyeBonus:0.10 } },
       { suffix:'s1', type:'minor',   name:'Subterranean Trail',desc:'+8% chance for an Abyss in Maps & +10% Abyssal Eye drops.', mod:{ abyssChance:8, abyssEyeBonus:0.10 } },
@@ -196,7 +207,7 @@ export const ATLAS_CLUSTERS = [
     ]
   },
   {
-    id:'c_ab_sp3', league:'abyss', isSpawn:true, name:'Underground Sea', zone:5, cx:-1140, cy:-1340, anchor:'hw_-800_-1240',
+    id:'c_ab_sp3', league:'abyss', isSpawn:true, name:'Underground Sea', zone:5, ...wheelAt(-67, 1190), anchor:'hw_-800_-1240',
     nodes:[
       { suffix:'s0', type:'minor',   name:'Sunken Path',    desc:'+8% chance for an Abyss in Maps & +10% Abyss Monster XP.',      mod:{ abyssChance:8, abyssXp:0.10 } },
       { suffix:'s1', type:'minor',   name:'Abyssal Army',   desc:'+8% chance for an Abyss in Maps & +10% Abyss Monster XP.',      mod:{ abyssChance:8, abyssXp:0.10 } },
@@ -205,7 +216,7 @@ export const ATLAS_CLUSTERS = [
     ]
   },
   {
-    id:'c_ab_ek1', league:'abyss', isSpawn:false, name:'Stygian Hoard', zone:1, cx:-400, cy:95, anchor:'hw_-400_-100',
+    id:'c_ab_ek1', league:'abyss', isSpawn:false, name:'Stygian Hoard', zone:1, ...wheelAt(-113, 431), anchor:'hw_-400_-100',
     nodes:[
       { suffix:'s0', type:'minor',   name:'Gilded Fissure', desc:'+15% Abyssal Eye drops & +10% Preserved/Ancient Bone drops.',   mod:{ abyssEyeBonus:0.15, abyssBoneBonus:0.10 } },
       { suffix:'s1', type:'minor',   name:'Ancient Ossuary',desc:'+15% Preserved/Ancient Bone drops.',                            mod:{ abyssBoneBonus:0.15 } },
@@ -214,7 +225,7 @@ export const ATLAS_CLUSTERS = [
     ]
   },
   {
-    id:'c_ab_ek2', league:'abyss', isSpawn:false, name:'Corrupted Depths', zone:4, cx:200, cy:-670, anchor:'hw_200_-480',
+    id:'c_ab_ek2', league:'abyss', isSpawn:false, name:'Corrupted Depths', zone:4, ...wheelAt(20, 470), anchor:'hw_200_-480',
     nodes:[
       { suffix:'s0', type:'minor',   name:'Sunken Jewels',  desc:'+15% Energy Cores weight in Troves & +10% Abyss XP.',mod:{ abyssJewelBonus:0.15, abyssXp:0.10 } },
       { suffix:'s1', type:'minor',   name:'Hollowed Orbs',  desc:'+20% Energy Cores weight in Troves.',               mod:{ abyssJewelBonus:0.20 } },
@@ -224,7 +235,7 @@ export const ATLAS_CLUSTERS = [
     ]
   },
   {
-    id:'c_ab_ek3', league:'abyss', isSpawn:false, name:'Abyssal Sovereign', zone:6, cx:600, cy:-1050, anchor:'hw_600_-860',
+    id:'c_ab_ek3', league:'abyss', isSpawn:false, name:'Abyssal Sovereign', zone:6, ...wheelAt(43, 820), anchor:'hw_600_-860',
     nodes:[
       { suffix:'s0', type:'minor',   name:'Darkness Rising',desc:'+10% Abyss Pack Size & +10% Abyssal Eye drops.',                mod:{ abyssDensity:0.10, abyssEyeBonus:0.10 } },
       { suffix:'s1', type:'minor',   name:'Servants of Well',desc:'+10% Abyss Pack Size & +10% Abyssal Eye drops.',               mod:{ abyssDensity:0.10, abyssEyeBonus:0.10 } },
@@ -236,7 +247,7 @@ export const ATLAS_CLUSTERS = [
 
   // === RITUAL (3 Spawn + 3 Spec across Zones 1-6) ===
   {
-    id:'c_ri_sp1', league:'ritual', isSpawn:true, name:'Blood Sacrifice', zone:1, cx:-1140, cy:0, anchor:'hw_-800_-100',
+    id:'c_ri_sp1', league:'ritual', isSpawn:true, name:'Blood Sacrifice', zone:1, ...wheelAt(-173, 835), anchor:'hw_-800_-100',
     nodes:[
       { suffix:'s0', type:'minor',   name:'Altar Scent',    desc:'+8% chance for Ritual Altars in Maps & +8% Tribute gained.',    mod:{ ritualChance:8, ritualTribute:0.08 } },
       { suffix:'s1', type:'minor',   name:'Crimson Chalice',desc:'+8% chance for Ritual Altars in Maps & +8% Ritual Pack Size.',  mod:{ ritualChance:8, ritualPack:0.08 } },
@@ -245,7 +256,7 @@ export const ATLAS_CLUSTERS = [
     ]
   },
   {
-    id:'c_ri_sp2', league:'ritual', isSpawn:true, name:'Frugal Offerings', zone:4, cx:1140, cy:-860, anchor:'hw_800_-860',
+    id:'c_ri_sp2', league:'ritual', isSpawn:true, name:'Frugal Offerings', zone:4, ...wheelAt(64, 495), anchor:'hw_800_-860',
     nodes:[
       { suffix:'s0', type:'minor',   name:'Tithe of Ash',   desc:'+8% chance for Ritual Altars in Maps & -5% Favor cost.',        mod:{ ritualChance:8, ritualDiscount:0.05 } },
       { suffix:'s1', type:'minor',   name:'Dark Haggling',  desc:'+8% chance for Ritual Altars in Maps & -5% Favor cost.',        mod:{ ritualChance:8, ritualDiscount:0.05 } },
@@ -254,7 +265,7 @@ export const ATLAS_CLUSTERS = [
     ]
   },
   {
-    id:'c_ri_sp3', league:'ritual', isSpawn:true, name:'Bloodied Ground', zone:5, cx:-600, cy:-1050, anchor:'hw_-600_-860',
+    id:'c_ri_sp3', league:'ritual', isSpawn:true, name:'Bloodied Ground', zone:5, ...wheelAt(-43, 820), anchor:'hw_-600_-860',
     nodes:[
       { suffix:'s0', type:'minor',   name:'Swelling Vessels',desc:'+8% chance for Ritual Altars in Maps & +8% Ritual monsters.',  mod:{ ritualChance:8, ritualPack:0.08 } },
       { suffix:'s1', type:'minor',   name:'Dogmatic Fervour',desc:'+8% chance for Ritual Altars in Maps & +8% Ritual monsters.',  mod:{ ritualChance:8, ritualPack:0.08 } },
@@ -263,7 +274,7 @@ export const ATLAS_CLUSTERS = [
     ]
   },
   {
-    id:'c_ri_ek1', league:'ritual', isSpawn:false, name:'Shifting Omens', zone:2, cx:800, cy:95, anchor:'hw_800_-100',
+    id:'c_ri_ek1', league:'ritual', isSpawn:false, name:'Shifting Omens', zone:2, ...wheelAt(168, 630), anchor:'hw_800_-100',
     nodes:[
       { suffix:'s0', type:'minor',   name:'Exsanguination', desc:'+12% Tribute gained from Ritual monsters.',                     mod:{ ritualTribute:0.12 } },
       { suffix:'s1', type:'minor',   name:'Sanguine Pact',  desc:'+12% Tribute gained from Ritual monsters.',                     mod:{ ritualTribute:0.12 } },
@@ -272,7 +283,7 @@ export const ATLAS_CLUSTERS = [
     ]
   },
   {
-    id:'c_ri_ek2', league:'ritual', isSpawn:false, name:'Nameless Seer', zone:3, cx:-1140, cy:-1050, anchor:'hw_-800_-1050',
+    id:'c_ri_ek2', league:'ritual', isSpawn:false, name:'Nameless Seer', zone:3, ...wheelAt(-74, 858), anchor:'hw_-800_-1050',
     nodes:[
       { suffix:'s0', type:'minor',   name:'Curated Relics', desc:'+1 extra Ritual Favor offering in the Favor window.',           mod:{ ritualSlots:1 } },
       { suffix:'s1', type:'minor',   name:'Bountiful Altars',desc:'+1 extra Ritual Favor offering in the Favor window.',          mod:{ ritualSlots:1 } },
@@ -282,7 +293,7 @@ export const ATLAS_CLUSTERS = [
     ]
   },
   {
-    id:'c_ri_ek3', league:'ritual', isSpawn:false, name:'King in the Mists', zone:6, cx:160, cy:-1440, anchor:'hw_200_-1240',
+    id:'c_ri_ek3', league:'ritual', isSpawn:false, name:'King in the Mists', zone:6, ...wheelAt(13, 1190), anchor:'hw_200_-1240',
     nodes:[
       { suffix:'s0', type:'minor',   name:'Crimson Tide',   desc:'+15% Tribute gained from Ritual Altars.',                       mod:{ ritualTribute:0.15 } },
       { suffix:'s1', type:'minor',   name:'Mist Offering',  desc:'+15% Tribute gained from Ritual Altars.',                       mod:{ ritualTribute:0.15 } },
@@ -294,7 +305,7 @@ export const ATLAS_CLUSTERS = [
 
   // === LEGION (3 Spawn + 3 Spec across Zones 1-6) ===
   {
-    id:'c_lg_sp1', league:'legion', isSpawn:true, name:'Timeless Conflict', zone:2, cx:1140, cy:0, anchor:'hw_800_-100',
+    id:'c_lg_sp1', league:'legion', isSpawn:true, name:'Timeless Conflict', zone:2, ...wheelAt(173, 835), anchor:'hw_800_-100',
     nodes:[
       { suffix:'s0', type:'minor',   name:'Monolith Echo',  desc:'+8% chance for a Legion in Maps & +6% Legion army density.',    mod:{ legionChance:8, legionDensity:0.06 } },
       { suffix:'s1', type:'minor',   name:'Phalanx Ranks',  desc:'+8% chance for a Legion in Maps & +6% Legion army density.',    mod:{ legionChance:8, legionDensity:0.06 } },
@@ -303,7 +314,7 @@ export const ATLAS_CLUSTERS = [
     ]
   },
   {
-    id:'c_lg_sp2', league:'legion', isSpawn:true, name:'Eternal Stasis', zone:3, cx:-1140, cy:-480, anchor:'hw_-800_-480',
+    id:'c_lg_sp2', league:'legion', isSpawn:true, name:'Eternal Stasis', zone:3, ...wheelAt(-111, 795), anchor:'hw_-800_-480',
     nodes:[
       { suffix:'s0', type:'minor',   name:'Fractured Amber',desc:'+8% chance for a Legion in Maps & +1s Stasis Breakout time.',   mod:{ legionChance:8, legionDur:1 } },
       { suffix:'s1', type:'minor',   name:'Prolonged Struggle',desc:'+8% chance for a Legion in Maps & +15% Stasis Breakout dmg.', mod:{ legionChance:8, legionBreakMult:0.15 } },
@@ -312,7 +323,7 @@ export const ATLAS_CLUSTERS = [
     ]
   },
   {
-    id:'c_lg_sp3', league:'legion', isSpawn:true, name:'Monumental Clash', zone:6, cx:1140, cy:-1340, anchor:'hw_800_-1240',
+    id:'c_lg_sp3', league:'legion', isSpawn:true, name:'Monumental Clash', zone:6, ...wheelAt(67, 1190), anchor:'hw_800_-1240',
     nodes:[
       { suffix:'s0', type:'minor',   name:'Brass Tokens',   desc:'+8% chance for a Legion in Maps & +10% Timeless Splinters.',    mod:{ legionChance:8, legionSplinter:0.10 } },
       { suffix:'s1', type:'minor',   name:'Maraketh Drums', desc:'+8% chance for a Legion in Maps & +8% Legion army density.',    mod:{ legionChance:8, legionDensity:0.08 } },
@@ -321,7 +332,7 @@ export const ATLAS_CLUSTERS = [
     ]
   },
   {
-    id:'c_lg_ek1', league:'legion', isSpawn:false, name:'Emblem Forging', zone:1, cx:-1140, cy:-290, anchor:'hw_-800_-290',
+    id:'c_lg_ek1', league:'legion', isSpawn:false, name:'Emblem Forging', zone:1, ...wheelAt(-134, 810), anchor:'hw_-800_-290',
     nodes:[
       { suffix:'s0', type:'minor',   name:'Karui Shards',   desc:'+15% Timeless Splinter drops & +10% Legion IIR.',               mod:{ legionSplinter:0.15, legionIir:0.10 } },
       { suffix:'s1', type:'minor',   name:'Vaal Signets',   desc:'+10% Legion T0/T1 Unique odds & +10% Legion IIR.',              mod:{ legionTierBoost:0.10, legionIir:0.10 } },
@@ -330,7 +341,7 @@ export const ATLAS_CLUSTERS = [
     ]
   },
   {
-    id:'c_lg_ek2', league:'legion', isSpawn:false, name:'Warband & Vaults', zone:4, cx:1140, cy:-1050, anchor:'hw_800_-1050',
+    id:'c_lg_ek2', league:'legion', isSpawn:false, name:'Warband & Vaults', zone:4, ...wheelAt(74, 858), anchor:'hw_800_-1050',
     nodes:[
       { suffix:'s0', type:'minor',   name:'Extra Provisions',desc:'+1 extra Legion War Hoard & +6% Legion IIQ.',                  mod:{ legionHoards:1, legionIiq:0.06 } },
       { suffix:'s1', type:'minor',   name:'Chain of Command',desc:'+1 extra Reward Sergeant & +6% Legion IIQ.',                   mod:{ legionSergeants:1, legionIiq:0.06 } },
@@ -340,7 +351,7 @@ export const ATLAS_CLUSTERS = [
     ]
   },
   {
-    id:'c_lg_ek3', league:'legion', isSpawn:false, name:'Domain of Unending', zone:5, cx:-800, cy:-1440, anchor:'hw_-800_-1240',
+    id:'c_lg_ek3', league:'legion', isSpawn:false, name:'Domain of Unending', zone:5, ...wheelAt(-55, 830), anchor:'hw_-800_-1240',
     nodes:[
       { suffix:'s0', type:'minor',   name:'Conqueror Bounty',desc:'+12% Legion Monster IIQ & +10% Legion Density.',               mod:{ legionIiq:0.12, legionDensity:0.10 } },
       { suffix:'s1', type:'minor',   name:'Leader of Men',  desc:'+12% Legion Monster IIQ & +10% Legion Density.',                mod:{ legionIiq:0.12, legionDensity:0.10 } },
@@ -352,7 +363,7 @@ export const ATLAS_CLUSTERS = [
 
   // === EXPEDITION (3 Spawn + 3 Spec across Zones 1-6) ===
   {
-    id:'c_ex_sp1', league:'expedition', isSpawn:true, name:'Kalguuran Survey', zone:1, cx:-600, cy:-290, anchor:'hw_-600_-100',
+    id:'c_ex_sp1', league:'expedition', isSpawn:true, name:'Kalguuran Survey', zone:1, ...wheelAt(-130, 505), anchor:'hw_-600_-100',
     nodes:[
       { suffix:'s0', type:'minor',   name:'Blackpowder Kegs',desc:'+8% chance for an Expedition in Maps & +8% Blast Radius.',     mod:{ expeditionChance:8, expeditionRadius:0.08 } },
       { suffix:'s1', type:'minor',   name:'Buried Runes',   desc:'+8% chance for an Expedition in Maps & +10% Artifacts.',        mod:{ expeditionChance:8, expeditionArtifacts:0.10 } },
@@ -361,7 +372,7 @@ export const ATLAS_CLUSTERS = [
     ]
   },
   {
-    id:'c_ex_sp2', league:'expedition', isSpawn:true, name:'Seismic Charge', zone:4, cx:1140, cy:-480, anchor:'hw_800_-480',
+    id:'c_ex_sp2', league:'expedition', isSpawn:true, name:'Seismic Charge', zone:4, ...wheelAt(111, 795), anchor:'hw_800_-480',
     nodes:[
       { suffix:'s0', type:'minor',   name:'Heavy Powder',   desc:'+8% chance for an Expedition in Maps & +10% Expedition Pack.',  mod:{ expeditionChance:8, expeditionPack:0.10 } },
       { suffix:'s1', type:'minor',   name:'Runic Awakening',desc:'+8% chance for an Expedition in Maps & +15% Expedition Pack.',  mod:{ expeditionChance:8, expeditionPack:0.15 } },
@@ -370,7 +381,7 @@ export const ATLAS_CLUSTERS = [
     ]
   },
   {
-    id:'c_ex_sp3', league:'expedition', isSpawn:true, name:'Second Dig Site', zone:6, cx:480, cy:-1440, anchor:'hw_400_-1240',
+    id:'c_ex_sp3', league:'expedition', isSpawn:true, name:'Second Dig Site', zone:6, ...wheelAt(25, 830), anchor:'hw_400_-1240',
     nodes:[
       { suffix:'s0', type:'minor',   name:'Ancient Relics', desc:'+8% chance for an Expedition in Maps & +15% Artifacts.',        mod:{ expeditionChance:8, expeditionArtifacts:0.15 } },
       { suffix:'s1', type:'minor',   name:'Deep Trench',    desc:'+8% chance for an Expedition in Maps & +15% Expedition Pack.',  mod:{ expeditionChance:8, expeditionPack:0.15 } },
@@ -379,7 +390,7 @@ export const ATLAS_CLUSTERS = [
     ]
   },
   {
-    id:'c_ex_ek1', league:'expedition', isSpawn:false, name:'Shrewd Barter', zone:2, cx:1140, cy:-290, anchor:'hw_800_-290',
+    id:'c_ex_ek1', league:'expedition', isSpawn:false, name:'Shrewd Barter', zone:2, ...wheelAt(134, 810), anchor:'hw_800_-290',
     nodes:[
       { suffix:'s0', type:'minor',   name:'Sunken Coinage', desc:'+15% Exotic Coinage chance & +10% Artifacts.',                 mod:{ expeditionCoinage:0.15, expeditionArtifacts:0.10 } },
       { suffix:'s1', type:'minor',   name:"Tujen's Ledger", desc:'+15% Exotic Coinage chance & +10% Expedition IIQ.',            mod:{ expeditionCoinage:0.15, expeditionIiq:0.10 } },
@@ -388,7 +399,7 @@ export const ATLAS_CLUSTERS = [
     ]
   },
   {
-    id:'c_ex_ek2', league:'expedition', isSpawn:false, name:'Runic Overcharge', zone:3, cx:-1140, cy:-670, anchor:'hw_-800_-670',
+    id:'c_ex_ek2', league:'expedition', isSpawn:false, name:'Runic Overcharge', zone:3, ...wheelAt(-97, 786), anchor:'hw_-800_-670',
     nodes:[
       { suffix:'s0', type:'minor',   name:'Runic Pillars',  desc:'+1 extra Remnant Pillar per Expedition site.',                  mod:{ expeditionRemnants:1 } },
       { suffix:'s1', type:'minor',   name:'Marked Coffers', desc:'+1 Excavated Chest & +1 Runic Skull Marker per site.',          mod:{ expeditionChests:1, expeditionRunicMarkers:1 } },
@@ -398,7 +409,7 @@ export const ATLAS_CLUSTERS = [
     ]
   },
   {
-    id:'c_ex_ek3', league:'expedition', isSpawn:false, name:"Olroth's Heir", zone:5, cx:-160, cy:-1440, anchor:'hw_-200_-1240',
+    id:'c_ex_ek3', league:'expedition', isSpawn:false, name:"Olroth's Heir", zone:5, ...wheelAt(-13, 1190), anchor:'hw_-200_-1240',
     nodes:[
       { suffix:'s0', type:'minor',   name:'Vorana Vanguard',desc:'+15% Expedition Pack Size & +15% Artifacts.',                   mod:{ expeditionPack:0.15, expeditionArtifacts:0.15 } },
       { suffix:'s1', type:'minor',   name:'Uhtred Runes',   desc:'+15% Expedition IIR & +15% Artifacts.',                         mod:{ expeditionIir:0.15, expeditionArtifacts:0.15 } },
@@ -410,7 +421,7 @@ export const ATLAS_CLUSTERS = [
 
   // === AFTERLIGHT (3 Spawn + 3 Spec across Zones 1-6) ===
   {
-    id:'c_al_sp1', league:'afterlight', isSpawn:true, name:'Guiding Flame', zone:2, cx:600, cy:-290, anchor:'hw_600_-100',
+    id:'c_al_sp1', league:'afterlight', isSpawn:true, name:'Guiding Flame', zone:2, ...wheelAt(130, 505), anchor:'hw_600_-100',
     nodes:[
       { suffix:'s0', type:'minor',   name:'Vigil Lantern',  desc:'+8% chance for Afterlight in Maps & +10% Wraith Density.',      mod:{ afterlightChance:8, afterlightDensity:0.10 } },
       { suffix:'s1', type:'minor',   name:'Wraith Harvest', desc:'+8% chance for Afterlight in Maps & +10% Wraith Density.',      mod:{ afterlightChance:8, afterlightDensity:0.10 } },
@@ -419,7 +430,7 @@ export const ATLAS_CLUSTERS = [
     ]
   },
   {
-    id:'c_al_sp2', league:'afterlight', isSpawn:true, name:'Relentless Dirge', zone:3, cx:-600, cy:-670, anchor:'hw_-600_-480',
+    id:'c_al_sp2', league:'afterlight', isSpawn:true, name:'Relentless Dirge', zone:3, ...wheelAt(-84, 476), anchor:'hw_-600_-480',
     nodes:[
       { suffix:'s0', type:'minor',   name:'Lantern Oil',    desc:'+8% chance for Afterlight in Maps & +3s Vigil Timer.',          mod:{ afterlightChance:8, afterlightDur:3 } },
       { suffix:'s1', type:'minor',   name:"Mourner's Pace", desc:'+8% chance for Afterlight in Maps & +15% Coffin Speed.',        mod:{ afterlightChance:8, afterlightSpeed:0.15 } },
@@ -428,7 +439,7 @@ export const ATLAS_CLUSTERS = [
     ]
   },
   {
-    id:'c_al_sp3', league:'afterlight', isSpawn:true, name:'Twin Processions', zone:5, cx:-480, cy:-1440, anchor:'hw_-400_-1240',
+    id:'c_al_sp3', league:'afterlight', isSpawn:true, name:'Twin Processions', zone:5, ...wheelAt(-25, 830), anchor:'hw_-400_-1240',
     nodes:[
       { suffix:'s0', type:'minor',   name:'Spectral Chime', desc:'+8% chance for Afterlight in Maps & +15% Wraith Density.',      mod:{ afterlightChance:8, afterlightDensity:0.15 } },
       { suffix:'s1', type:'minor',   name:'Spectral Bounty',desc:'+8% chance for Afterlight in Maps & +20% Afterlight IIR.',      mod:{ afterlightChance:8, afterlightIir:0.20 } },
@@ -437,7 +448,7 @@ export const ATLAS_CLUSTERS = [
     ]
   },
   {
-    id:'c_al_ek1', league:'afterlight', isSpawn:false, name:'Noble Processions', zone:1, cx:-200, cy:-290, anchor:'hw_-200_-100',
+    id:'c_al_ek1', league:'afterlight', isSpawn:false, name:'Noble Processions', zone:1, ...wheelAt(-145, 180), anchor:'hw_-200_-100',
     nodes:[
       { suffix:'s0', type:'minor',   name:'Gilded Hearse',  desc:'+20% Noble Coffin chance & +15% Afterlight IIR.',               mod:{ afterlightNobleChance:0.20, afterlightIir:0.15 } },
       { suffix:'s1', type:'minor',   name:'Vigil Anomalies',desc:'+1 Vigil Anomaly Rare & +25% Vigil Purge Bonus.',               mod:{ afterlightAnomalyBonus:1, afterlightPurgeBonus:0.25 } },
@@ -446,7 +457,7 @@ export const ATLAS_CLUSTERS = [
     ]
   },
   {
-    id:'c_al_ek2', league:'afterlight', isSpawn:false, name:'Reliquary of Echoes', zone:4, cx:1140, cy:-670, anchor:'hw_800_-670',
+    id:'c_al_ek2', league:'afterlight', isSpawn:false, name:'Reliquary of Echoes', zone:4, ...wheelAt(97, 786), anchor:'hw_800_-670',
     nodes:[
       { suffix:'s0', type:'minor',   name:'Gilded Shroud',  desc:'+1 Afterlight Reliquary Roll & +15% Afterlight IIQ.',           mod:{ afterlightRolls:1, afterlightIiq:0.15 } },
       { suffix:'s1', type:'minor',   name:'Deep Reliquary', desc:'+1 Afterlight Reliquary Roll & +15% Afterlight IIQ.',           mod:{ afterlightRolls:1, afterlightIiq:0.15 } },
@@ -456,7 +467,7 @@ export const ATLAS_CLUSTERS = [
     ]
   },
   {
-    id:'c_al_ek3', league:'afterlight', isSpawn:false, name:'Call of the Old One', zone:6, cx:800, cy:-1440, anchor:'hw_800_-1240',
+    id:'c_al_ek3', league:'afterlight', isSpawn:false, name:'Call of the Old One', zone:6, ...wheelAt(55, 830), anchor:'hw_800_-1240',
     nodes:[
       { suffix:'s0', type:'minor',   name:'Ancient Dirge',  desc:'+15% Afterlight T0/T1 Unique odds & +15% Afterlight IIR.',      mod:{ afterlightTierBoost:0.15, afterlightIir:0.15 } },
       { suffix:'s1', type:'minor',   name:'Underworld Pact',desc:'+15% Afterlight T0/T1 Unique odds & +15% Afterlight IIQ.',      mod:{ afterlightTierBoost:0.15, afterlightIiq:0.15 } },
@@ -468,7 +479,7 @@ export const ATLAS_CLUSTERS = [
 
   // === SHRINES & STRONGBOXES (Gateway Clusters) ===
   {
-    id:'c_shrine_1', league:'shrine', isSpawn:false, name:'Echoes of Power', zone:1, cx:-200, cy:95, anchor:'hw_-200_-100',
+    id:'c_shrine_1', league:'shrine', isSpawn:false, name:'Echoes of Power', zone:1, ...wheelAt(-48, 214), anchor:'hw_-200_-100',
     nodes:[
       { suffix:'s0', type:'minor',   name:'Sacred Resonance', desc:'+15% Shrine Duration & +10% Shrine Effect.',                 mod:{ shrineDurationPct:15, shrineEffectPct:10 } },
       { suffix:'s1', type:'minor',   name:'Enduring Blessing',desc:'+15% Shrine Duration.',                                      mod:{ shrineDurationPct:15 } },
@@ -477,7 +488,7 @@ export const ATLAS_CLUSTERS = [
     ]
   },
   {
-    id:'c_strongbox_1', league:'strongbox', isSpawn:false, name:'Tamper-Proof', zone:1, cx:200, cy:95, anchor:'hw_200_-100',
+    id:'c_strongbox_1', league:'strongbox', isSpawn:false, name:'Tamper-Proof', zone:1, ...wheelAt(48, 214), anchor:'hw_200_-100',
     nodes:[
       { suffix:'s0', type:'minor',   name:'Gilded Coffers',   desc:'+20% Strongbox Quantity & +15% chance for Strongboxes to be Rare.', mod:{ strongboxIiq:20, strongboxRareChance:15 } },
       { suffix:'s1', type:'minor',   name:'Hoarder’s Locks',  desc:'+20% Strongbox Quantity.',                                   mod:{ strongboxIiq:20 } },
@@ -489,7 +500,7 @@ export const ATLAS_CLUSTERS = [
   // Delirium uses the outer highway extensions.
   {
     id:'c_dl_sp1', league:'delirium', isSpawn:true, name:'Creeping Mist', zone:1,
-    cx:-1640, cy:-290, anchor:'hw_-1260_-290',
+    ...wheelAt(-144, 1190), anchor:'hw_-1260_-290',
     nodes:[
       ...['s0','s1','s2'].map(suffix => ({ suffix, type:'minor', name:'Creeping Mist • Delirium', desc:'+8% Mirror chance and +10% reward progress.', mod:{ deliriumChance:8, deliriumProgress:0.1 } })),
       { suffix:'not', type:'notable', name:'Creeping Mist', desc:'+6% Mirror chance, +25% reward progress and 5s more fog delay.', mod:{ deliriumChance:6, deliriumProgress:0.25, deliriumDelay:5 } }
@@ -497,7 +508,7 @@ export const ATLAS_CLUSTERS = [
   },
   {
     id:'c_dl_sp2', league:'delirium', isSpawn:true, name:'Lingering Fog', zone:3,
-    cx:-1640, cy:-670, anchor:'hw_-1260_-670',
+    ...wheelAt(-118, 1190), anchor:'hw_-1260_-670',
     nodes:[
       ...['s0','s1','s2'].map(suffix => ({ suffix, type:'minor', name:'Lingering Fog • Delirium', desc:'+8% Mirror chance and 10% slower dissipation.', mod:{ deliriumChance:8, deliriumPersist:0.1 } })),
       { suffix:'not', type:'notable', name:'Lingering Fog', desc:'+6% Mirror chance, 30% slower dissipation and 20% chance for another starting tile.', mod:{ deliriumChance:6, deliriumPersist:0.3, deliriumExtraReward:0.2 } }
@@ -505,7 +516,7 @@ export const ATLAS_CLUSTERS = [
   },
   {
     id:'c_dl_sp3', league:'delirium', isSpawn:true, name:'Unending Nightmare', zone:5,
-    cx:-1640, cy:-1050, anchor:'hw_-1260_-1050',
+    ...wheelAt(-91, 1190), anchor:'hw_-1260_-1050',
     nodes:[
       ...['s0','s1','s2'].map(suffix => ({ suffix, type:'minor', name:'Unending Nightmare • Delirium', desc:'+8% Mirror chance and +12% Splinters.', mod:{ deliriumChance:8, deliriumSplinterMult:0.12 } })),
       { suffix:'not', type:'notable', name:'Unending Nightmare', desc:'+6% Mirror chance. Fog never dissipates. +30% Splinters.', mod:{ deliriumChance:6, deliriumEndless:true, deliriumSplinterMult:0.3 } }
@@ -513,7 +524,7 @@ export const ATLAS_CLUSTERS = [
   },
   {
     id:'c_dl_ek1', league:'delirium', isSpawn:false, name:'Delusions of Persecution', zone:2,
-    cx:1640, cy:-290, anchor:'hw_1260_-290',
+    ...wheelAt(144, 1190), anchor:'hw_1260_-290',
     nodes:[
       ...['s0','s1','s2'].map(suffix => ({ suffix, type:'minor', name:'Delusions of Persecution • Delirium', desc:'+30% boss chance and +15% Splinters.', mod:{ deliriumBossChance:0.3, deliriumSplinterMult:0.15 } })),
       { suffix:'not', type:'notable', name:'Delusions of Persecution', desc:'+100% boss chance, guaranteed at 40% Delirious. Bosses drop 50% more Splinters.', mod:{ deliriumBossChance:1, deliriumGuarantee:true, deliriumBossSplinters:0.5 } }
@@ -521,7 +532,7 @@ export const ATLAS_CLUSTERS = [
   },
   {
     id:'c_dl_ek2', league:'delirium', isSpawn:false, name:'Compulsive Hoarder', zone:4,
-    cx:1640, cy:-670, anchor:'hw_1260_-670',
+    ...wheelAt(118, 1190), anchor:'hw_1260_-670',
     nodes:[
       ...['s0','s1','s2'].map(suffix => ({ suffix, type:'minor', name:'Compulsive Hoarder • Delirium', desc:'+15% Orb chance and +15% reward progress.', mod:{ deliriumOrbChance:0.15, deliriumProgress:0.15 } })),
       { suffix:'not', type:'notable', name:'Compulsive Hoarder', desc:'35% chance for a bonus reward type per tile and +50% Orb chance.', mod:{ deliriumHoarder:0.35, deliriumOrbChance:0.5 } }
@@ -529,7 +540,7 @@ export const ATLAS_CLUSTERS = [
   },
   {
     id:'c_dl_ek3', league:'delirium', isSpawn:false, name:'Pathological', zone:6,
-    cx:1640, cy:-1050, anchor:'hw_1260_-1050',
+    ...wheelAt(91, 1190), anchor:'hw_1260_-1050',
     nodes:[
       ...['s0','s1','s2'].map(suffix => ({ suffix, type:'minor', name:'Pathological • Delirium', desc:'10% faster difficulty scaling and +15% Delirium IIQ.', mod:{ deliriumDifficulty:0.1, deliriumIiq:0.15 } })),
       { suffix:'not', type:'notable', name:'Pathological', desc:'25% faster difficulty scaling, +35% Delirium IIQ and +20% T0/T1 odds for bosses and rewards.', mod:{ deliriumDifficulty:0.25, deliriumIiq:0.35, deliriumTierBoost:0.2 } }
@@ -537,7 +548,7 @@ export const ATLAS_CLUSTERS = [
   },
   // Outlaw
   {
-    id:'c_ol_sp1', league:'outlaw', isSpawn:true, name:'Carjack Ambush', zone:1, cx:-600, cy:95, anchor:'hw_-600_-100',
+    id:'c_ol_sp1', league:'outlaw', isSpawn:true, name:'Carjack Ambush', zone:1, ...wheelAt(-165, 427), anchor:'hw_-600_-100',
     nodes:[
       { suffix:'s0', type:'minor',   name:'Convoy Trackers',   desc:'+10% chance for an Outlaw Carjack in Maps & +12% TOWER Coin Drops.', mod:{ outlawChance:10, outlawCoinBonus:0.12 } },
       { suffix:'s1', type:'minor',   name:'Smuggler Stashes',  desc:'+10% chance for an Outlaw Carjack & +20% Outlaw IIQ.',             mod:{ outlawChance:10, outlawIiq:0.20 } },
@@ -546,7 +557,7 @@ export const ATLAS_CLUSTERS = [
     ]
   },
   {
-    id:'c_ol_sp2', league:'outlaw', isSpawn:true, name:'Heavy Escort', zone:3, cx:-980, cy:95, anchor:'hw_-800_-100',
+    id:'c_ol_sp2', league:'outlaw', isSpawn:true, name:'Heavy Escort', zone:3, ...wheelAt(-168, 1180), anchor:'hw_-800_-100',
     nodes:[
       { suffix:'s0', type:'minor',   name:'Warrant Alert',     desc:'+10% Outlaw Carjack chance & +20% Ambush Pack Size.',               mod:{ outlawChance:10, outlawPack:0.20 } },
       { suffix:'s1', type:'minor',   name:'Syndicate Targets', desc:'+10% Outlaw Carjack chance & +15% Experimental Mod Weight.',        mod:{ outlawChance:10, outlawExpModBoost:0.15 } },
@@ -555,7 +566,7 @@ export const ATLAS_CLUSTERS = [
     ]
   },
   {
-    id:'c_ol_sp3', league:'outlaw', isSpawn:true, name:'High-Value Convoy', zone:5, cx:-980, cy:-1440, anchor:'hw_-800_-1240',
+    id:'c_ol_sp3', league:'outlaw', isSpawn:true, name:'High-Value Convoy', zone:5, ...wheelAt(-56, 1210), anchor:'hw_-800_-1240',
     nodes:[
       { suffix:'s0', type:'minor',   name:'Vault Manifest',    desc:'+10% Outlaw Carjack chance & +20% Vault Keycard Drop Odds.',       mod:{ outlawChance:10, outlawKeycardBoost:0.20 } },
       { suffix:'s1', type:'minor',   name:'Double Manifest',   desc:'+10% Outlaw Carjack chance & +15% Experimental Mod Weight.',        mod:{ outlawChance:10, outlawExpModBoost:0.15 } },
@@ -564,7 +575,7 @@ export const ATLAS_CLUSTERS = [
     ]
   },
   {
-    id:'c_ol_ek1', league:'outlaw', isSpawn:false, name:'Sequence R&D', zone:2, cx:600, cy:95, anchor:'hw_600_-100',
+    id:'c_ol_ek1', league:'outlaw', isSpawn:false, name:'Sequence R&D', zone:2, ...wheelAt(165, 427), anchor:'hw_600_-100',
     nodes:[
       { suffix:'s0', type:'minor',   name:'Mod Calibration',   desc:'+20% Base & Experimental Mod Drop Weight.',                         mod:{ outlawExpModBoost:0.20 } },
       { suffix:'s1', type:'minor',   name:'Scrip Exchange',    desc:'+20% TOWER Token Drops & +15% Outlaw IIQ.',                         mod:{ outlawTokenBonus:0.20, outlawIiq:0.15 } },
@@ -574,7 +585,7 @@ export const ATLAS_CLUSTERS = [
     ]
   },
   {
-    id:'c_ol_ek2', league:'outlaw', isSpawn:false, name:'Syndicate Arsenal', zone:4, cx:980, cy:95, anchor:'hw_800_-100',
+    id:'c_ol_ek2', league:'outlaw', isSpawn:false, name:'Syndicate Arsenal', zone:4, ...wheelAt(168, 1180), anchor:'hw_800_-100',
     nodes:[
       { suffix:'s0', type:'minor',   name:'Loaded Coffers',    desc:'+20% TOWER Coin Drops & +15% Outlaw IIR.',                          mod:{ outlawCoinBonus:0.20, outlawIir:0.15 } },
       { suffix:'s1', type:'minor',   name:'Ambush Reinforcements',desc:'+25% Carjack Ambush Pack Size.',                                mod:{ outlawPack:0.25 } },
@@ -584,7 +595,7 @@ export const ATLAS_CLUSTERS = [
     ]
   },
   {
-    id:'c_ol_ek3', league:'outlaw', isSpawn:false, name:'TOWER Syndicate Most Wanted', zone:6, cx:980, cy:-1440, anchor:'hw_800_-1240',
+    id:'c_ol_ek3', league:'outlaw', isSpawn:false, name:'TOWER Syndicate Most Wanted', zone:6, ...wheelAt(56, 1210), anchor:'hw_800_-1240',
     nodes:[
       { suffix:'s0', type:'minor',   name:'Vault Clearance',   desc:'+30% Vault Keycard Drop Odds.',                                     mod:{ outlawKeycardBoost:0.30 } },
       { suffix:'s1', type:'minor',   name:'Apex Enforcers',    desc:'+25% Outlaw T0/T1 Unique Weight & +20% Outlaw IIQ.',                mod:{ outlawTierBoost:0.25, outlawIiq:0.20 } },
@@ -624,54 +635,60 @@ export function buildAtlasTree() {
     ? { name:'Item Quantity', desc:'+2% Increased Quantity of Items found in Maps.', mod:{ atlasIiq: 2 } }
     : { name:'Item Rarity',   desc:'+2% Increased Rarity of Items found in Maps.',   mod:{ atlasIir: 2 } };
 
-  // 1) Root Origin + Entry Travel Node
-  addNode({ id:'atlas_origin', x:0, y:95, type:'origin', name:'Atlas Gateway', desc:'Starting point of the Atlas Passive Tree.', color:'#facc15', mod:{} });
-  const entryMeta = makeTravelMod(travelIdx++);
-  addNode({ id:'atlas_entry', x:0, y:0, type:'travel', name:entryMeta.name, desc:entryMeta.desc, color:'#94a3b8', mod:entryMeta.mod });
-
-  // 2) Highway Lattice Junctions (5 x 4 = 20)
-  rows.forEach(y => {
-    cols.forEach(x => {
-      const m = makeTravelMod(travelIdx++);
-      addNode({ id:`hw_${x}_${y}`, x, y, type:'travel', name:m.name, desc:m.desc, color:'#94a3b8', mod:m.mod });
-    });
-  });
+  addNode({ id:'atlas_origin', x:0, y:0, type:'origin', name:'Atlas Gateway', desc:'Starting point of the Atlas Passive Tree.', color:'#facc15', mod:{} });
+  const travel = (id: string, degrees: number, radius: number) =>
+    addNode({ id, ...polar(degrees, radius), type:'travel', color:'#94a3b8', ...makeTravelMod(travelIdx++) });
+  travel('atlas_entry', 0, 65);
   linkNodes('atlas_origin', 'atlas_entry');
+
+
+  // The old coordinates are save keys. Keep the original creation order for travel bonuses.
+  const routes = new Map<string, [number, number]>();
+  const ring = (radius: number, stops: [number, number, number][]) => {
+    for (const [x, y, angle] of stops) {
+      for (const side of [-1, 1]) routes.set('hw_' + (side * x) + '_' + y, [side * angle, radius]);
+    }
+  };
+  ring(315, [
+    [0,-480,0], [200,-480,32], [400,-480,64], [400,-290,90],
+    [400,-100,124]
+  ]);
+  ring(650, [
+    [0,-860,0], [200,-860,18], [400,-860,36], [600,-860,54], [800,-860,72],
+    [800,-670,90], [800,-480,108], [800,-290,129], [800,-100,155]
+  ]);
+  ring(1030, [
+    [0,-1240,0], [200,-1240,15], [400,-1240,30], [600,-1240,45], [800,-1240,60],
+    [1260,-1240,78], [1260,-1050,98], [1260,-670,118], [1260,-290,140], [1260,-100,158]
+  ]);
+  // Spokes between the rings.
+  ring(130, [[0,-100,0], [200,-100,90]]);
+  ring(220, [[0,-290,0]]);
+  ring(470, [[0,-670,0], [400,-670,50], [600,-480,98], [600,-100,145]]);
+  ring(835, [[0,-1050,0], [400,-1050,33], [800,-1050,66]]);
+
+  const highway = (x: number, y: number) => {
+    const id = 'hw_' + x + '_' + y;
+    travel(id, ...routes.get(id)!);
+    return id;
+  };
+  rows.forEach(y => cols.forEach(x => highway(x, y)));
   linkNodes('atlas_entry', 'hw_0_-100');
-
-  // 3) Horizontal & Vertical Midpoint Travel Nodes (16 + 15 = 31)
-  rows.forEach(y => {
-    for (let ci = 0; ci < cols.length - 1; ci++) {
-      const x1 = cols[ci], x2 = cols[ci + 1], mx = (x1 + x2) / 2;
-      const midId = `hw_${mx}_${y}`;
-      const m = makeTravelMod(travelIdx++);
-      addNode({ id:midId, x:mx, y, type:'travel', name:m.name, desc:m.desc, color:'#94a3b8', mod:m.mod });
-      linkNodes(`hw_${x1}_${y}`, midId);
-      linkNodes(midId, `hw_${x2}_${y}`);
-    }
-  });
-  cols.forEach(x => {
-    for (let ri = 0; ri < rows.length - 1; ri++) {
-      const y1 = rows[ri], y2 = rows[ri + 1], my = (y1 + y2) / 2;
-      const midId = `hw_${x}_${my}`;
-      const m = makeTravelMod(travelIdx++);
-      addNode({ id:midId, x, y:my, type:'travel', name:m.name, desc:m.desc, color:'#94a3b8', mod:m.mod });
-      linkNodes(`hw_${x}_${y1}`, midId);
-      linkNodes(midId, `hw_${x}_${y2}`);
-    }
-  });
-
-  // Extend the highway around the occupied outer wheels.
-  for (const sign of [-1, 1]) {
-    let previous = 'hw_' + (800 * sign) + '_-100';
+  const connect = (x: number, y: number, dx: number, dy: number) => {
+    const mid = highway(x + dx, y + dy);
+    linkNodes('hw_' + x + '_' + y, mid);
+    linkNodes(mid, 'hw_' + (x + 2 * dx) + '_' + (y + 2 * dy));
+  };
+  rows.forEach(y => cols.slice(0, -1).forEach(x => connect(x, y, 200, 0)));
+  cols.forEach(x => rows.slice(0, -1).forEach(y => connect(x, y, 0, -190)));
+  for (const side of [-1, 1]) {
+    let previous = 'hw_' + (800 * side) + '_-100';
     for (const y of [-100, -290, -670, -1050, -1240]) {
-      // Keep saved node IDs stable while clearing the Expedition branch.
-      const x = sign * 1440, id = 'hw_' + (sign * 1260) + '_' + y;
-      addNode({ id, x, y, type:'travel', color:'#94a3b8', ...makeTravelMod(travelIdx++) });
+      const id = highway(1260 * side, y);
       linkNodes(previous, id);
       previous = id;
     }
-    linkNodes(previous, 'hw_' + (800 * sign) + '_-1240');
+    linkNodes(previous, 'hw_' + (800 * side) + '_-1240');
   }
 
   // 4) League clusters (4-5 nodes each, symmetric circular wheels)
@@ -729,7 +746,7 @@ export function buildAtlasTree() {
     const pct = i === 2 ? 14 : 8;
     const id = 'c_ex_ek2_medium_' + i;
     addNode({
-      id, name, x: -1244 - i * 52, y: -670, clusterId:'c_ex_ek2', league:'expedition',
+      id, name, ...polar(-101 - i * 2.6, 878 + i * 33), clusterId:'c_ex_ek2', league:'expedition',
       type: i === 2 ? 'notable' : 'minor', color: ATLAS_LEAGUE_META.expedition.color,
       desc: 'Expedition encounters in your Maps have +' + pct + '% increased chance to drop Activation Mediums.',
       mod: { activationMediumDropMod: pct / 100 }

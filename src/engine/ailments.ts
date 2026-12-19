@@ -66,12 +66,45 @@ function stateFor(e: Enemy) {
   return e.ailments ??= { instances:[], lastX:e.x, lastY:e.y } as EnemyAilmentState;
 }
 
-export function spread(e: Enemy, instances: AilmentInstance[]) {
-  if (!instances.length) return;
+// Keep the future strongest effects, including runners-up for Strike Twice
+// and Heavy Snows even before the recipient has taken its first direct hit.
+// An aura may be refreshed independently. Combustion and on-death transfers
+// also need the original ignite, so compare only like-for-like ignites.
+function covers(x:AilmentInstance, y:AilmentInstance) {
+  return x.type===y.type && !x.aura && x.remaining>=y.remaining &&
+    x.magnitude>=y.magnitude && x.combustion===y.combustion;
+}
+
+function storeApplications(e: Enemy, instances: AilmentInstance[], copy:boolean, rulesChanged=false) {
   const a = stateFor(e);
   const start = a.instances.length;
-  for (const i of instances) a.instances.push({...i});
-  refresh(a,start);
+  const list = a.instances;
+  let removed = false;
+  for (const next of instances) {
+    if (!e.isDummy && !next.aura && next.type!=='poison' && next.type!=='bleed') {
+      const keepTwo = next.type==='shock' || next.type==='chill';
+      let needed = keepTwo ? 2 : 1;
+      for (const old of list) {
+        if (covers(old,next)) needed--;
+        if (needed===0) break;
+      }
+      if (!needed) continue;
+      for (let j=list.length-1; j>=0; j--) {
+        const old = list[j];
+        if (old.aura || !covers(next,old)) continue;
+        if (keepTwo && !list.some(other=>other!==old && covers(other,old))) continue;
+        list.splice(j,1);
+        removed = true;
+      }
+    }
+    list.push(copy ? {...next} : next);
+  }
+  if (removed || rulesChanged) refresh(a);
+  else if (list.length>start) refresh(a,start);
+}
+
+export function spread(e: Enemy, instances: AilmentInstance[]) {
+  if (instances.length) storeApplications(e,instances,true);
 }
 
 export function elementalCount(a?: EnemyAilmentState) {
@@ -199,9 +232,8 @@ export function applyHitAilments(ctx: HitAilmentContext) {
     dot('bleed','phys',amount,a.crimsonDance ? 0.35 : 0.7,5);
   }
   dot('poison','chaos',s.allDamageCanPoison ? total(base) : (base.phys||0)+(base.chaos||0),0.3,2);
-  const start = a.instances.length;
-  if (added.length) a.instances.push(...added);
-  if (added.length || rulesChanged) refresh(a,rulesChanged ? 0 : start);
+  // Even a redundant hit can spread to neighbours with weaker ailments.
+  if (added.length || rulesChanged) storeApplications(e,added,false,rulesChanged);
   return added;
 }
 

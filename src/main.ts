@@ -49,7 +49,12 @@ function tick(dt: number) {
   motion.clear();
   motion.capture(runtime.player as { x: number; y: number });
   motion.capture(runtime.cam);
-  motion.captureAll(enemies);
+  // Dormant monsters cannot move on a normal tick. Leave a margin for
+  // player movement and include enemies activated by a remote totem.
+  for (const e of enemies) {
+    const dx = e.x-runtime.player.x, dy = e.y-runtime.player.y;
+    if (runtime.totems.length || dx*dx+dy*dy <= 1280*1280) motion.capture(e);
+  }
   motion.captureAll(runtime.projectiles);
   motion.captureAll(runtime.enemyProjs);
   motion.captureAll(runtime.particles);

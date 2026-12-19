@@ -978,6 +978,7 @@ export function update(dt) {
   const walls: typeof runtime.effects = [];
   let enemies = runtime.enemies, indexed = 0;
   const targetsById = new Map<number | string, typeof enemies[number]>();
+  let volley: ReturnType<typeof createHitBatch>, volleySupports: string[];
   for (let i=runtime.projectiles.length-1; i>=0; i--) {
     const pr = runtime.projectiles[i];
     if (pr.returning) {
@@ -1216,7 +1217,13 @@ export function update(dt) {
         hitDmg *= lrMult;
         if (hitMap) hitMap = scaleDmgMap(hitMap, lrMult);
       }
-      applyDamage(target, hitDmg, pr.elem, pr.supps, pr.skillId, pr.canCombo !== false, pr.isTriggered, hitMap, { ...pr.proxyHit, fromMinion:pr.isPhantasmProj, originX: pr.originX ?? p.x, originY: pr.originY ?? p.y, distance:pr.distTraveled, projectile:true, split:pr.split });
+      // Sibling projectiles share the cast's support array. The batch
+      // revalidates offensive stats after each hit, proc and kill.
+      if (!volley || volleySupports !== pr.supps) {
+        volleySupports = pr.supps;
+        volley = createHitBatch(volleySupports);
+      }
+      applyDamage(target, hitDmg, pr.elem, pr.supps, pr.skillId, pr.canCombo !== false, pr.isTriggered, hitMap, { ...pr.proxyHit, fromMinion:pr.isPhantasmProj, originX: pr.originX ?? p.x, originY: pr.originY ?? p.y, distance:pr.distTraveled, projectile:true, split:pr.split }, volley);
     };
 
     const hitR = pr.hitRadius || 26;
@@ -1408,6 +1415,8 @@ export function updateGroundLoot(dt: number) {
 }
 
 export function spawnParticles(x, y, color, count) {
+  // Keep a second screenful in reserve for expiring and offscreen sparks.
+  count = Math.min(count, 180 - runtime.particles.length);
   for (let i=0; i<count; i++) {
     const a = Math.random()*Math.PI*2, s = 40+Math.random()*130;
     runtime.particles.push({ x, y, vx:Math.cos(a)*s, vy:Math.sin(a)*s, color, life:0.22+Math.random()*0.22, sz:2.5+Math.random()*2.5 });

@@ -7,8 +7,8 @@ const violet=0x573d71, obsidian=0x363044, stone=0x696372;
 // The high bit flags self-lit inlays for both rendering paths.
 export const emission=0x1000000;
 
-export function makeMonster({kind:k,light,motif}:MonsterLook, fine:boolean) {
-  const {parts,joint,torso,sweep,oval,panel,loop}=sculpt(fine);
+export function makeMonster({kind:k,light,motif}:MonsterLook, fine:boolean, distant=false) {
+  const {parts,joint,torso,sweep,oval,panel,loop}=sculpt(fine,distant);
   const spider=k==='brood', bug=k==='spitter', mantis=k==='ravager', ghoul=k==='ghoul';
   const legion=k==='imperator', archon=k==='archon', titan=k==='colossus', winged=k==='harbinger';
   const archer=k==='marksman', husk=k==='husk', knight=k==='champion', lord=k==='dreadlord';

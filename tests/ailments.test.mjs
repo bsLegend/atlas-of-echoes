@@ -95,6 +95,12 @@ test('overlapping Shatters hit every target and rebuilding cells removes stale t
     hitEnemiesInRadius(160,5,80,100,'cold',[],null,true,false,{cold:100});
     assert.equal(runtime.effects.filter(ef=>ef.type==='nova').length,8);
     for (const e of runtime.enemies) close(e.hp,reference.hp);
+    // Under heavy visual load the same overlapping hits share a flash.
+    runtime.effects = Array.from({length:40},()=>({type:'telegraph'}));
+    for (const e of runtime.enemies) e.hp=100000;
+    hitEnemiesInRadius(160,5,80,100,'cold',[],null,true,false,{cold:100});
+    assert.equal(runtime.effects.filter(ef=>ef.type==='nova').length,1);
+    for (const e of runtime.enemies) close(e.hp,reference.hp);
     runtime.enemies[0].dead = true;
     runtime.enemies[1].x = 800;
     rebuildSpatial();
@@ -105,6 +111,48 @@ test('overlapping Shatters hit every target and rebuilding cells removes stale t
     Object.assign(runtime,{ enemies, mode, effects, floaters });
     rebuildSpatial();
   }
+});
+
+test('packed proliferation matches unpruned effects through expirations and stacking rules',()=>{
+  const compact = enemy(), full = enemy({isDummy:true});
+  const effects = ['shock','chill','ignite','freeze','sap','scorch','brittle'];
+  for (let i=0;i<500;i++) {
+    const instances = effects.map((type,j)=>({
+      type, magnitude:((i*17+j)%13+1)/40, remaining:1+i%4, maxDuration:1+i%4,
+      combustion:type==='ignite' && i%5===0 ? .12 : 0
+    }));
+    spread(compact,instances);
+    spread(full,instances);
+  }
+  assert.ok(compact.ailments.instances.length<50);
+  assert.equal(full.ailments.instances.length,3500);
+  for (const e of [compact,full]) {
+    hit(e,{}, {asc:{strikeTwice:true,heavySnows:true}});
+    for (const type of ['poison','bleed']) {
+      spread(e,Array(12).fill({type,magnitude:10,remaining:2,maxDuration:2}));
+      assert.equal(e.ailments.instances.filter(i=>i.type===type).length,12);
+    }
+  }
+  for (let i=0;i<9;i++) {
+    const {instances:left,...a}=compact.ailments, {instances:right,...b}=full.ailments;
+    assert.deepEqual(a,b);
+    close(tickEnemyAilments(compact,.5,true),tickEnemyAilments(full,.5,true));
+  }
+});
+
+test('redundant direct effects still propagate and weaker runners-up resume after expiry',()=>{
+  const e=enemy(), neighbour=enemy();
+  const stats={asc:{strikeTwice:true}};
+  hit(e,{light:1000},stats,{isCrit:true});
+  hit(e,{light:1000},stats,{isCrit:true});
+  const weaker=hit(e,{light:100},stats,{isCrit:true});
+  assert.equal(e.ailments.instances.length,2);
+  spread(neighbour,weaker);
+  assert.ok(neighbour.ailments.shockEffect>0);
+  spread(e,[{type:'shock',magnitude:.1,remaining:3,maxDuration:3,combustion:0}]);
+  close(e.ailments.shockEffect,.75);
+  tickEnemyAilments(e,2,false);
+  close(e.ailments.shockEffect,.075);
 });
 
 test('incremental spread retains weaker effects when the strongest expires',()=>{

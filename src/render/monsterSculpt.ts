@@ -3,7 +3,7 @@
 export type Point = [number, number, number];
 type Ring = [number, number, number, number, number?];
 type Joint = 'body'|'head'|'waist'|'forearm'|'grip'|'staff'|'shin'|'boot'|'leg'|'arm'|'wing'|'cape'|'halo'|'quills'|'bowstring'|'arrow';
-export function sculpt(fine: boolean) {
+export function sculpt(fine: boolean, distant = false) {
   function batch(joint: Joint, pivot: Point, side: number, offset: number) {
     return { joint, pivot, side, offset, xyz:[] as number[], colors:[] as number[], indices:[] as number[] };
   }
@@ -21,7 +21,8 @@ export function sculpt(fine: boolean) {
   // Sweep elliptical sections along a spine. Keep the cross-section orientation
   // continuous by projecting the previous transverse axis onto the next plane.
   function sweep(c:number, rings:Ring[], sides=fine?9:5, vertical=false) {
-    if(!fine && sides!==6) sides=Math.min(sides,4);
+    if(distant) sides = rings.every(r=>r[3]<=2.1) ? 3 : 4;
+    else if(!fine && sides!==6) sides=Math.min(sides,4);
     let ux=1,uy=0,uz=0;
     for (let i=0;i<rings.length;i++) {
       const [x,y,z,w,d=w]=rings[i], a=rings[Math.max(0,i-1)], h=rings[Math.min(i+1,rings.length-1)];
@@ -49,7 +50,7 @@ export function sculpt(fine: boolean) {
     }
   }
   function oval(c:number,x:number,y:number,z:number,w:number,h:number,d=w) {
-    if(!fine && w<2.1) {
+    if(!fine && w<(distant ? 3.2 : 2.1)) {
       sweep(c,[[x,y-h,z,0],[x,y,z,w*1.24,d*1.24],[x,y+h,z,0]],4,true);
       return;
     }
@@ -75,7 +76,8 @@ export function sculpt(fine: boolean) {
   }
   function loop(c:number,x:number,y:number,z:number,r:number,width:number) {
     const rings:Ring[]=[];
-    for(let i=0;i<=20;i++) rings.push([x+r*Math.cos(i*Math.PI/10),y,z+r*Math.sin(i*Math.PI/10),width]);
+    const segments = distant ? 10 : 20;
+    for(let i=0;i<=segments;i++) rings.push([x+r*Math.cos(i*2*Math.PI/segments),y,z+r*Math.sin(i*2*Math.PI/segments),width]);
     sweep(c,rings,5);
   }
   return {parts, joint, torso:()=>{b=body;}, sweep, oval, panel, loop};

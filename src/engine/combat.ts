@@ -472,7 +472,8 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     const cy = oy;
     runtime.effects.push({ type:'siphon', x:cx, y:cy, r:rad, life:0.34, maxLife:0.34, color:sk.color });
     const hitTargets = findEnemiesNear(cx, cy, rad + 24, 60);
-    hitTargets.forEach(e => applyDamage(e, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap, hitOpts));
+    const areaBatch = hitTargets.length > 1 ? createHitBatch(supps) : undefined;
+    hitTargets.forEach(e => applyDamage(e, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap, hitOpts, areaBatch));
     let totalHits = hitTargets.length;
     if (runtime.mode === 'hideout') {
       const dummy = runtime.props.find(pr => pr.type === 'dummy');
@@ -580,7 +581,8 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     const cy = opts.cascadeOrigin ? opts.cascadeOrigin.y : (triggerOrigin ? triggerOrigin.y : (p.y + Math.sin(ang)*65));
     runtime.effects.push({ type:'nova', x:cx, y:cy, r:rad, life:0.24, maxLife:0.24, color:sk.color });
     const hitTargets = findEnemiesNear(cx, cy, rad + 24, 50);
-    hitTargets.forEach(e => applyDamage(e, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap, hitOpts));
+    const areaBatch = hitTargets.length > 1 ? createHitBatch(supps) : undefined;
+    hitTargets.forEach(e => applyDamage(e, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap, hitOpts, areaBatch));
     let hitCnt = hitTargets.length;
     if (runtime.mode === 'hideout') {
       const dummy = runtime.props.find(pr => pr.type === 'dummy');
@@ -940,10 +942,9 @@ function castCritSpell(sp, targetEnemy, grantedByUnique=false) {
   castSkill(sp.id, targetEnemy.x, targetEnemy.y, true, origin, 1, {grantedByUnique});
 }
 
-export function gainCharge(type, count = 1) {
+export function gainCharge(type, count = 1, st = getPlayerStats()) {
   const p = runtime.player;
   if (!p.charges) p.charges = { end:0, endT:0, frenzy:0, frenzyT:0, power:0, powerT:0 };
-  const st = getPlayerStats();
   const maxC = type === 'end' ? st.maxEnd : type === 'frenzy' ? st.maxFrenzy : st.maxPower;
   const dur = 10 * (1 + (st.chargeDurPct || 0) / 100);
   const prev = p.charges[type] || 0;
@@ -966,7 +967,7 @@ export function recordDummyDamage(dmg: number) {
   recomputeDummyDps();
 }
 
-// A batch lives only for one synchronous radius query. Gear, passives and
+// A batch lives only for one synchronous group of hits. Gear, passives and
 // timers cannot tick between targets, but hit procs can change player stats.
 // Invalidate batches for nested casts, incoming damage and special kills.
 let combatRevision = 0;
@@ -1014,6 +1015,24 @@ export function createHitBatch(supps: string[]) {
       return previous;
     }
   };
+}
+
+// Nearby overlapping combo animations share one flash per 100 ms. Only
+// suppress cosmetics, never the radius query, secondary hits or charge rolls.
+const comboCells = new Set<number>();
+let comboWindow = -1, comboEffects: typeof runtime.effects;
+function showCombo(x:number,y:number,lightning:boolean) {
+  if (runtime.effects.length < 32) return true;
+  const windowId = Math.floor(simulation.tick / 3);
+  if (comboWindow!==windowId || comboEffects!==runtime.effects) {
+    comboCells.clear();
+    comboWindow = windowId;
+    comboEffects = runtime.effects;
+  }
+  const cell = (Math.floor(x/64)*2048 + Math.floor(y/64))*2 + Number(lightning);
+  if (comboCells.has(cell)) return false;
+  comboCells.add(cell);
+  return true;
 }
 
 export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCombo=false, isTriggered=false, dmgMap=null, hitOpts: Record<string, any> = {}, batch?: ReturnType<typeof createHitBatch>) {
@@ -1214,13 +1233,13 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
     const pCritChance = (st.powerOnCrit || 0) + (supps.includes('pcoc') ? 40 : 0);
     const eHitChance = (st.endOnHit || 0) + (supps.includes('ecom') ? 28 : 0);
     if (isCrit && pCritChance > 0 && Math.random() < Math.min(0.95, pCritChance / 100)) {
-      gainCharge('power', 1);
+      gainCharge('power', 1, st);
       p.chargeGenCd = 0.20;
     } else if ((st.frenzyOnHit || 0) > 0 && Math.random() < Math.min(0.95, st.frenzyOnHit / 100)) {
-      gainCharge('frenzy', 1);
+      gainCharge('frenzy', 1, st);
       p.chargeGenCd = 0.25;
     } else if (eHitChance > 0 && Math.random() < Math.min(0.95, eHitChance / 100)) {
-      gainCharge('end', 1);
+      gainCharge('end', 1, st);
       p.chargeGenCd = 0.25;
     }
   }
@@ -1338,18 +1357,21 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
 
   // PoE2 Cross-Skill Combos (requires pre-existing ailment from an earlier hit)
   if (canCombo && wasChilled && (hasPhys || hasCold)) {
-    spawnFloater(e.x, e.y - 34, '❄️ SHATTER!', '#7dd3fc', true);
-    runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:130, life:0.25, maxLife:0.25, color:'#7dd3fc' });
+    if (showCombo(e.x,e.y,false)) {
+      spawnFloater(e.x, e.y - 34, '❄️ SHATTER!', '#7dd3fc', true);
+      runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:130, life:0.25, maxLife:0.25, color:'#7dd3fc' });
+    }
     hitEnemiesInRadius(e.x, e.y, 130, rawDmg*0.9*(asc.heavySnows ? 1.4 : 1), 'cold', [], null, false, true, secondary('cold',0.9),{fromTotemId:hitOpts.fromTotemId});
     audio.playShatter();
     const shFrenzy = (st.frenzyOnShatter || 0) + (supps.includes('fcos') ? 55 : 0);
-    if (!proxy && shFrenzy > 0 && Math.random() < Math.min(1, shFrenzy / 100)) gainCharge('frenzy', 1);
+    if (!proxy && shFrenzy > 0 && Math.random() < Math.min(1, shFrenzy / 100)) gainCharge('frenzy', 1, st);
   }
   if (canCombo && wasShocked && (hasLight || isCrit)) {
-    spawnFloater(e.x, e.y - 34, '⚡ OVERLOAD!', '#fde047', true);
+    const show = showCombo(e.x,e.y,true);
+    if (show) spawnFloater(e.x, e.y - 34, '⚡ OVERLOAD!', '#fde047', true);
     findEnemiesNear(e.x, e.y, 195, 3).forEach(n => {
       if (n !== e) {
-        runtime.effects.push({ type:'beam', x1:e.x, y1:e.y, x2:n.x, y2:n.y, life:0.18, maxLife:0.18, color:'#fde047' });
+        if (show) runtime.effects.push({ type:'beam', x1:e.x, y1:e.y, x2:n.x, y2:n.y, life:0.18, maxLife:0.18, color:'#fde047' });
         n.hp -= rawDmg * 0.75 * taken(n,st.uniques.has('yoke')) * (n.rogueExile?.isBodyguard ? 0.65 : 1);
         if (n.curse) n.curse.stored += rawDmg*0.75*0.15;
         if (proxy && n.hp<=0) killEnemy(n,undefined,hitOpts);
@@ -1463,9 +1485,10 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
     runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:splashR, life:0.20, maxLife:0.20, color:'#f87171' });
     const splashDmg = rawDmg * meleeSplash.damageMult;
     const splashMap = dmgMap ? scaleDmgMap(dmgMap, meleeSplash.damageMult) : null;
+    const splashBatch = batch ?? createHitBatch(supps);
     findEnemiesNear(e.x, e.y, splashR, 40).forEach(other => {
       if (other !== e && !other.dead && !other.inStasis) {
-        applyDamage(other, splashDmg, elem, supps, sourceSkillId, canCombo, isTriggered, splashMap, { ...hitOpts, fromSplash: true });
+        applyDamage(other, splashDmg, elem, supps, sourceSkillId, canCombo, isTriggered, splashMap, { ...hitOpts, fromSplash: true }, splashBatch);
       }
     });
   }
@@ -1605,9 +1628,9 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
     }
     const fKillChance = (st.frenzyOnKill || 0) + (e._lastSupps && e._lastSupps.includes('fcos') ? 25 : 0);
     const eKillChance = (st.endOnKill || 0) + (e._lastSupps && e._lastSupps.includes('ecom') ? 22 : 0);
-    if (fKillChance > 0 && Math.random() < (fKillChance / 100)) gainCharge('frenzy', 1);
-    if (eKillChance > 0 && Math.random() < (eKillChance / 100)) gainCharge('end', 1);
-    if ((st.powerOnKill || 0) > 0 && Math.random() < (st.powerOnKill / 100)) gainCharge('power', 1);
+    if (fKillChance > 0 && Math.random() < (fKillChance / 100)) gainCharge('frenzy', 1, st);
+    if (eKillChance > 0 && Math.random() < (eKillChance / 100)) gainCharge('end', 1, st);
+    if ((st.powerOnKill || 0) > 0 && Math.random() < (st.powerOnKill / 100)) gainCharge('power', 1, st);
     if (e._lastSupps && e._lastSupps.includes('summon_phantasm') && !e.isDummy && !e.inStasis && Math.random() < 0.50) {
       spawnPhantasm(e.x, e.y, 15 * (1 + (st.skillDurationPct || 0) / 100));
     }
@@ -1917,7 +1940,7 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
       p.hp = Math.min(Math.max(p.hp,p.maxHp), p.hp + (p.maxHp - p.hp) * 0.18);
     }
     if (!isDot) {
-      if ((st.endOnHit || 0) > 0 && Math.random() < (st.endOnHit / 100)) gainCharge('end', 1);
+      if ((st.endOnHit || 0) > 0 && Math.random() < (st.endOnHit / 100)) gainCharge('end', 1, st);
       const armorDr = st.armor > 0 ? Math.min(0.65, st.armor / (st.armor + 4 * Math.max(20, rawDmg) + 250)) : 0;
       const jade = dmgType === 'phys' ? st.jadeDr/100 : 0;
       const totalPhysDr = Math.min(dmgType === 'phys' ? st.maxPhysDr/100 : 0.75, armorDr + (st.physDr || 0) / 100 + jade);

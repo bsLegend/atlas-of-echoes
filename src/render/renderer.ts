@@ -382,11 +382,7 @@ export function render() {
       });
     }
     const overlayCull = Math.max(950, Math.round(980 / (runtime.cam.zoom || 1)));
-    const overlayCullSq = overlayCull * overlayCull;
-    runtime.enemies.forEach(e => {
-      if (e.dead) return;
-      const edx = e.x - runtime.player.x, edy = e.y - runtime.player.y;
-      if (edx * edx + edy * edy > overlayCullSq) return;
+    Engine3D.visibleEnemies.forEach(e => {
       considerTarget(e, e.r);
       const top = e.isLegionHoard ? 40 : (e.isRealmBoss ? 61 : 49) * monsterScale(e)
         * (e.shrineBuffId === 'shrine_massive' ? 1.2 : 1) * (1 + .3*(e.rogueExile?.giantStage || 0));

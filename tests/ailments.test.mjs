@@ -47,6 +47,8 @@ test('area hits reuse stats until a charge, buff or kill changes combat state',(
 test('a lethal area hit reuses unchanged stats and still awards each kill',()=>{
   const hero = createNewSave('elementalist');
   hero.level = 100;
+  // Random starter affixes can restore mana on kill and invalidate the batch.
+  hero.equipped = {};
   setState(hero);
   const { enemies, mode, effects, floaters, particles } = runtime;
   const rand = Math.random;

@@ -760,6 +760,14 @@ export const PASSIVE_WHEEL_EDGES = new Set();
       branch(1470,'keystone','Ancestral Bond','+1 maximum Totems. Your own skills deal no damage.',{keystone:'ancestral_bond'});
     }
   }
+  // Keep the new branch after all saved node IDs.
+  const curseAngle = deg(-112.5);
+  const mastery = add(Math.cos(curseAngle)*1280,Math.sin(curseAngle)*1280,'small','Curse Effect',
+    '+10% Curse Effect and +15% Curse Duration',{curseEffectPct:10,curseDurationPct:15},[],'#d8b4fe');
+  const whispers = add(Math.cos(curseAngle)*1375,Math.sin(curseAngle)*1375,'notable','Whispers of Doom',
+    'You can apply one additional Curse.',{extraCurses:1},[],'#d8b4fe');
+  link(outerCorridorByAng['-120'].id,mastery.id);
+  link(mastery.id,whispers.id);
 })();
 
 export function fmtStats(s) {

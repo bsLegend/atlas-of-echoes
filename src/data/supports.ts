@@ -8,7 +8,7 @@ export const ALL_SKILL_TAGS: readonly SkillTag[] = [
   'Aura', 'Herald', 'Curse', 'Hex', 'Mark', 'Warcry', 'Guard',
   'Stance', 'Arcane', 'Movement', 'Travel', 'Blink', 'Duration',
   'Attack', 'Spell', 'Support', 'Trigger', 'Channelling',
-  'Chaining', 'Nova', 'Orb', 'Physical'
+  'Chaining', 'Nova', 'Orb', 'Physical', 'Fire', 'Cold', 'Lightning', 'Chaos', 'Critical'
 ];
 
 const DAMAGING_TAGS: SkillTag[] = [
@@ -671,6 +671,7 @@ export function isSupportCompatible(skill: SkillDef | null | undefined, suppId: 
   if (!skill || !Array.isArray(skill.tags) || !skill.tags.length) return false;
   const gem = SUPPORT_GEMS[suppId];
   if (!gem) return false;
+  if ((skill.tags.includes('Curse') || skill.type==='bane') && (gem.totemKind || gem.spellCascade)) return false;
   if (skill.bv && (gem.totemKind || gem.spellCascade)) return false;
   if (skill.type === 'winter_orb' && (suppId === 'pierce' || suppId === 'chain' || suppId === 'fork' || suppId === 'return_proj')) return false;
   if (gem.totemKind && (skill.type === 'rf' || skill.id === 'brand_recall')) return false;

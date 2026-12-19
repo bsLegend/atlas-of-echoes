@@ -1229,6 +1229,18 @@ export const Engine3D = {
         wCore.scale.set(wLen, 12, 6);
         wCore.material.color.set('#fde047');
         wCore.material.opacity = Math.min(0.85, a * 0.9);
+      } else if (ef.type==='hexRune' || ef.type==='sigil' || ef.type==='markGround') {
+        const ground = ef.type==='markGround';
+        const radius = ef.r*(ground ? 1 : 1-a*0.55);
+        placeDisc(ef.x,2,ef.y,radius,ef.color,ground ? 0.24 : a*0.15);
+        placeRing(ef.x,3,ef.y,radius,ef.color,ground ? 0.55 : a);
+        if (!ground) {
+          placeRing(ef.x,4,ef.y,radius*0.76,ef.color,a);
+          for (let i=0;i<8;i++) {
+            const dx = radius*Math.cos(a+i*Math.PI/4), dy = radius*Math.sin(a+i*Math.PI/4);
+            placeBeam3D(ef.x+dx*0.64,ef.y+dy*0.64,ef.x+dx,ef.y+dy,4,2,ef.color,a);
+          }
+        }
       } else if (ef.type === 'telegraph') {
         const rad = Math.max(12, ef.r || 80);
         const col = ef.color || '#dc2626';

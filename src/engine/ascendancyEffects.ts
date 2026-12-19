@@ -1,3 +1,4 @@
+import { curseDotDamage, updateEnemyCurses } from './curses';
 import type { SkillDef, StatsMap } from '../types';
 import { SKILLS } from '../data/skills';
 import { on } from '../events';
@@ -530,19 +531,20 @@ function updateFlames(dt: number, st: StatsMap) {
   });
 }
 
-export function tickAscendancy(dt: number, st: StatsMap) {
+export function tickAscendancy(dt: number, st: StatsMap, grounds = []) {
   const combat = ascCombat();
   const d = combat.dummy as Enemy;
   if (d) {
     for (const key of ['stunT','maimT','timeFreeze']) if (d[key]>0) d[key]-=dt;
     legacyScorch(d,st,Math.hypot(d.x-runtime.player.x,d.y-runtime.player.y)<=200);
-    const damage = tickEnemyAilments(d,dt,false,st);
+    const damage = tickEnemyAilments(d,dt,false,st)+curseDotDamage(d,dt,st,grounds);
+    updateEnemyCurses(d,dt,st);
     if (damage) {
       recordDummyDamage(damage);
       if (d.curse) d.curse.stored += damage*0.15;
     }
     tickAscendancyTarget(d,dt);
-    if (!runtime.dummyDps.visible && !(d.foresight>0 || d.vulnerability>0) && !d.curse && !d.ailments?.instances.length) combat.dummy = null;
+    if (!runtime.dummyDps.visible && !(d.foresight>0 || d.vulnerability>0) && !d.curse && !d.curses?.length && !d.bane && !d.ailments?.instances.length) combat.dummy = null;
   }
   if (!state.ascendancyId) return;
   const a = ascCombat(), p = runtime.player, f = st.asc;

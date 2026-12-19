@@ -201,7 +201,7 @@ function boss(at:Point, kosis:boolean) {
 
 function blast(e, at:Point, r:number, life:number, dmgType:string, scale:number, extra={}) {
   runtime.effects.push({type:'telegraph',x:at.x,y:at.y,r,life,maxLife:life,dmgType,
-    dmg:e.dmg*scale*(1+deliriousPct(e)*0.003),source:e.deliriumMod || e.name,color:'#c084fc',...extra});
+    dmg:e.dmg*scale*(1+deliriousPct(e)*0.003),attacker:e,source:e.deliriumMod || e.name,color:'#c084fc',...extra});
 }
 
 function radial(at:Point,a:number,r:number) {
@@ -230,14 +230,14 @@ export function updateNightmare(e,dt:number,dist:number) {
     for (let i=0;i<4;i++) blast(e,radial(p,i*Math.PI/2,80),86,1.3+i*0.22,'chaos',0.8);
   } else if (e.deliriumMod==='Winter Whorl') {
     for (let i=0;i<4;i++) runtime.enemyProjs.push({x:e.x,y:e.y,vx:0,vy:0,orbit:e,angle:i*Math.PI/2,
-      life:3,r:7,dmg:e.dmg*0.55*(1+deliriousPct(e)*0.003),color:'#bae6fd',dmgType:'cold',source:e.deliriumMod});
+      life:3,r:7,dmg:e.dmg*0.55*(1+deliriousPct(e)*0.003),color:'#bae6fd',dmgType:'cold',attacker:e,source:e.deliriumMod});
   } else {
     if (e.deliriumBoss==='kosis') {
       // Hold two warning lines for 0.9s, then sweep across the original target.
       for (const side of [-1,1]) {
         const tip=radial(e,a+side*0.55,570);
         runtime.effects.push({type:'lunge_line',x:e.x,y:e.y,x2:tip.x,y2:tip.y,r:26,life:2,maxLife:2,
-          sweep:side,angle:a,color:'#94a3b8',dmg:e.dmg*0.7*(1+deliriousPct(e)*0.003),source:e.name});
+          sweep:side,angle:a,color:'#94a3b8',dmg:e.dmg*0.7*(1+deliriousPct(e)*0.003),attacker:e,source:e.name});
       }
     } else for (let i=1;i<=8;i++) blast(e,radial(e,a,i*65),36,0.8+i*0.09,'light',0.58);
   }

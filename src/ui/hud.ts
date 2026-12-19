@@ -310,6 +310,13 @@ export function updateTargetBar() {
   document.getElementById('targetHpFill').style.width = `${Math.max(0, (e.hp/e.maxHp)*100)}%`;
   document.getElementById('targetEsFill').style.width = e.maxEs > 0 ? `${Math.max(0, (e.es/e.maxEs)*100)}%` : '0%';
   const tags = (e.mods || []).map(({name,color}) => ({name,color}));
+  for (const c of e.curses || []) {
+    const sk = SKILLS[c.id];
+    const suppressed = c.kind==='hex' && e.hexproof && !c.bypassHexproof;
+    tags.unshift({name:sk.icon+' '+sk.name+' '+(c.kind==='mark' ? '∞' : Math.ceil(c.duration)+'s')+(suppressed ? ' (Hexproof)' : ''),
+      color:suppressed ? '#94a3b8' : sk.color});
+  }
+  if (e.bane) tags.push({name:'Bane '+e.bane.remaining.toFixed(1)+'s',color:'#d8b4fe'});
   const mist = Math.round(deliriousPct(e));
   if (mist) tags.push({name:mist+'% Delirious',color:'#e2e8f0'});
   if (mist && e.deliriumMod) tags.push({name:e.deliriumMod,color:'#c084fc'});
@@ -856,6 +863,12 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
   });
 
   // Winter Orb
+  if (p.warlordT>0) buffs.push({
+    key:'warlord', label:'Warlord '+p.warlordT.toFixed(1)+'s', icon:SKILLS.warlords_mark.icon,
+    title:'Warlord',category:'Mark',accentColor:'#fdba74',duration:p.warlordT.toFixed(1)+'s',
+    pillClass:'buff-pill pointer-events-auto px-2 rounded border border-orange-400 text-orange-200',
+    stats:['+10% Attack Speed','+15% Damage']
+  });
   if (p.bvBlades.length) {
     const stacks = p.bvBlades.length;
     const duration = p.bvBlades[0].toFixed(1) + 's';

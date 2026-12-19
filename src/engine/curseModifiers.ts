@@ -1,0 +1,48 @@
+import { CURSE_DEFS } from '../data/curses';
+import type { ActiveCurse } from '../types';
+
+const neutral = {
+  fireResDelta:0, coldResDelta:0, lightResDelta:0, chaosResDelta:0, physDrDelta:0,
+  physTakenPct:0, projTakenPct:0, dotTakenPct:0, lowLifeTakenPct:0,
+  critChanceAdd:0, critMultiAdd:0, flatPhysAdded:0, igniteChanceAdd:0, freezeChanceAdd:0,
+  shockChanceAdd:0, bleedChanceAdd:0, stunChanceAdd:0, splitCount:0, lifeOnHit:0,
+  manaOnHit:0, leechPct:0, flaskChargesOnHit:0, hasAlchemistMark:false,
+  actionSpeedMult:1, ailmentDecayMult:1, dmgDealtMult:1, accuracyMult:1, moveMult:1,
+  slow:0, expiry:0, lessDamage:0, lessAccuracy:0, mark:'', punishment:false
+};
+
+export function curseBoss(e) {
+  return e.isBoss || e.isPinnacleBoss || e.isLeagueBoss || e.rarity==='boss' || e.rarity==='unique' || e.isUnique;
+}
+
+export function getEnemyCurseModifiers(e, st?:Record<string,any>) {
+  if (!e?.curses?.length && !(e?.debilitatedT>0)) return neutral;
+  const m = {...neutral};
+  for (const c of (e.curses || []) as ActiveCurse[]) {
+    if (c.kind==='hex' && e.hexproof && !(st?.bypassHexproof ?? c.bypassHexproof)) continue;
+    if (c.kind==='mark') m.mark = c.id;
+    if (c.id==='punishment') m.punishment = true;
+    const t = (c.level-1)/19;
+    for (const [k,[lo,hi]] of Object.entries(CURSE_DEFS[c.id].values)) {
+      const value = k==='lessDamage' && curseBoss(e) ? 10 : lo+(hi-lo)*t;
+      m[k] += value*c.effectMult;
+    }
+  }
+  m.hasAlchemistMark = m.mark==='alchemists_mark';
+  m.splitCount = Math.floor(m.splitCount);
+  m.actionSpeedMult = Math.max(0.1,1-m.slow/100);
+  m.ailmentDecayMult = 1/(1+m.expiry/100);
+  m.accuracyMult = Math.max(0,1-m.lessAccuracy/100);
+  m.dmgDealtMult = Math.max(0,1-m.lessDamage/100);
+  if (e.debilitatedT>0) {
+    m.dmgDealtMult *= 0.9;
+    m.moveMult = 0.8;
+  }
+  return m;
+}
+
+export function curseTaken(e, m:typeof neutral, element:string, dot=false, projectile=false) {
+  const low = e.hp <= e.maxHp*0.5 ? m.lowLifeTakenPct : 0;
+  return 1 + (low + (element==='phys' ? m.physTakenPct : 0)
+    + (dot ? m.dotTakenPct : projectile ? m.projTakenPct : 0))/100;
+}

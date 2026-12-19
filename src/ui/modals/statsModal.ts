@@ -35,7 +35,7 @@ import { runtime, state } from '../../state/store';
 
 import { ensureTracker } from '../../state/tracker';
 
-import { computeSkillMetrics } from '../tooltip';
+import { computeSkillMetrics, curseSummary } from '../tooltip';
 
 
 
@@ -123,8 +123,8 @@ export function renderStatsModal() {
         <div class="font-mono text-xs font-bold text-rose-300 mt-0.5">${curHp} / ${st.maxHp} Life${st.maxEs > 0 ? ` <span class="text-cyan-300">+ ${curEs} / ${st.maxEs} ES</span>` : ''}</div>
       </div>
       <div class="rounded-lg bg-black/55 border border-amber-500/35 px-3 py-2">
-        <div class="text-[9.5px] uppercase tracking-wider text-slate-400 font-bold">${primaryMetrics ? statsEscHtml(primaryMetrics.sk.name) + (primaryMetrics.vortex ? ' DPS (10 blades)' : ' DPS') : 'Base Damage'}</div>
-        <div class="font-mono text-xs font-bold text-amber-300 mt-0.5">${primaryMetrics ? `${Math.round(primaryMetrics.totalDps).toLocaleString()} DPS <span class="text-slate-400 font-normal">(${Math.round(primaryMetrics.avgHit)} hit)</span>` : `${st.dmg} Base`}</div>
+        <div class="text-[9.5px] uppercase tracking-wider text-slate-400 font-bold">${primaryMetrics ? statsEscHtml(primaryMetrics.sk.name) + (primaryMetrics.curseInfo && !primaryMetrics.bane ? '' : primaryMetrics.vortex ? ' DPS (10 blades)' : ' DPS') : 'Base Damage'}</div>
+        <div class="font-mono text-xs font-bold text-amber-300 mt-0.5">${primaryMetrics?.curseInfo ? (primaryMetrics.bane ? Math.round(primaryMetrics.totalDps)+' Chaos DPS' : 'Curse limit '+st.curseLimit) : primaryMetrics ? `${Math.round(primaryMetrics.totalDps).toLocaleString()} DPS <span class="text-slate-400 font-normal">(${Math.round(primaryMetrics.avgHit)} hit)</span>` : `${st.dmg} Base`}</div>
       </div>
       <div class="rounded-lg bg-black/55 border border-emerald-500/35 px-3 py-2">
         <div class="text-[9.5px] uppercase tracking-wider text-slate-400 font-bold">Mitigation & Avoid</div>
@@ -178,7 +178,7 @@ export function renderStatsOffenceTab({ st, p, hotbarIds, activeSkillId, primary
       ? m.appliedConversions.map(c => `${ELEM_META[c.from]?.name || c.from} → ${ELEM_META[c.to]?.name || c.to} ${c.pct}%`).join(' • ')
       : '';
 
-    activeSkillHtml = `
+    activeSkillHtml = m.curseInfo ? curseSummary(m) + `<div class="mt-2 text-sm text-slate-300">${m.sk.desc}</div><div class="mt-2">${suppBadges}</div>` : `
       <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
         <div class="space-y-1">
           ${statRow('Skill Level', `${m.skLvl}${m.bonusLvl ? ` (${m.rawLvl} + ${m.bonusLvl})` : ''}`, `${m.sk.kind === 'spell' ? 'Spell' : 'Attack'} • Base Multiplier ${Math.round((m.sk.dmg || 1) * 100)}%`, 'text-cyan-300')}

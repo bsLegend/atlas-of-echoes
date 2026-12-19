@@ -1,3 +1,4 @@
+import { CURSE_SKILLS } from './curses';
 import type { SkillDef } from '../types';
 
 export const DEFAULT_SKILL_KEYS = ['RMB', 'KeyQ', 'KeyW', 'KeyE', 'KeyR', 'Space'];
@@ -83,6 +84,8 @@ export const SKILLS: Record<string, SkillDef> = {
   phase_dash:      { id:'phase_dash',      name:'Phase Dash',      icon:'💨', cls:'witch',  kind:'spell', isSpell:true, type:'dash_phase', elem:'phys', dmg:0, mana:8, cd:1.5, range:280, color:'#34d399', tags:['Spell','Movement','Travel','Blink','Duration','Guard'], desc:'Swift spectral phase step through danger granting a burst of movement speed.' }
 };
 
+Object.assign(SKILLS, CURSE_SKILLS);
+
 for (const sk of Object.values(SKILLS)) {
   sk.isAttack = sk.kind === 'attack';
   if (!sk.dmg || sk.type==='rf') continue;
@@ -96,7 +99,7 @@ for (const sk of Object.values(SKILLS)) {
 }
 
 for (const sk of Object.values(SKILLS)) {
-  if (sk.id === 'brand_recall' || sk.id === 'phase_dash' || sk.id === 'flame_dash') continue;
+  if (sk.tags.includes('Hex') || sk.tags.includes('Mark') || sk.id === 'brand_recall' || sk.id === 'phase_dash' || sk.id === 'flame_dash') continue;
   sk.requiredWeaponTypes = sk.kind === 'spell' ? ['wand_1h','staff_2h','sceptre_1h','dagger']
     : sk.cls === 'ranger' ? ['bow']
     : sk.cls === 'assassin' ? ['dagger','claw','sword_1h']

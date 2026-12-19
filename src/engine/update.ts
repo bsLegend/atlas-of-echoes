@@ -1,3 +1,5 @@
+import { curseDotDamage, updateEnemyCurses, getEnemyCurseModifiers } from './curses';
+import { curseTaken } from './curseModifiers';
 import { updateBladeVortex } from './bladeVortex';
 import { updateBrands } from './brands';
 import { updateTotems, damageTotem, enemyTarget } from './totems';
@@ -69,6 +71,8 @@ export function update(dt) {
     }
   }
   const p = runtime.player, st = getPlayerStats();
+  if (p.warlordT>0) p.warlordT -= dt;
+  if (p.alchemistCd>0) p.alchemistCd -= dt;
   if (p.rfActive && weaponError(SKILLS.righteous_fire,state.equipped)) p.rfActive = false;
   p.maxHp = st.maxHp; p.maxEs = st.maxEs; p.maxMp = st.maxMp; p.effectiveMaxMp = st.effectiveMaxMp;
   p.hp = Math.min(p.hp,p.maxHp*(st.asc.sanguimancy ? 1.5 : 1));
@@ -604,7 +608,8 @@ export function update(dt) {
     }
   }
 
-  tickAscendancy(dt,st);
+  const grounds = runtime.effects.filter(ef=>ef.type==='markGround');
+  tickAscendancy(dt,st,grounds);
   const modIds = new Set<string>();
   const activeRangeSq = 1150 * 1150;
   let dotKills: ReturnType<typeof createHitBatch>;
@@ -623,8 +628,10 @@ export function update(dt) {
       e.prideTime = st.prideRadius ? Math.max(0, e.prideTime - 2 * dt) : 0;
     }
     const dormant = distanceSq > activeRangeSq;
+    const cm = getEnemyCurseModifiers(e,st);
+    const decay = dt*cm.ailmentDecayMult;
     // A permanent Mirage chill needs no offscreen ticks.
-    if (dormant && (!e.ailments?.instances.length ||
+    if (dormant && !e.bane && !e.curses?.length && !(e.debilitatedT>0) && (!e.ailments?.instances.length ||
         (e.ailments.instances.length === 1 && e.ailments.instances[0].remaining === Infinity))) continue;
     const dist = Math.hypot(dx, dy);
     if (e.inStasis) {
@@ -641,11 +648,12 @@ export function update(dt) {
       a.lastY = e.y;
       e.hp -= resolveAilments(e,dt,moving,st);
     }
+    if (e.bane || grounds.length) e.hp -= curseDotDamage(e,dt,st,grounds);
     if (e.ashBurn > 0) {
-      e.ashBurn -= dt;
+      e.ashBurn -= decay;
       const preAshHp = e.hp;
       let ashTick = (e.ashBurnDps || 0) * (1 + (st.moreDot || 0) / 100) * dt;
-      ashTick *= taken(e,st.uniques.has('yoke'))*((e.mods?.some(m=>m.id==='elem_resistant') ? 0.6 : 1)+(a?.scorchEffect||0)+(a?.combustion||0));
+      ashTick *= curseTaken(e,cm,'fire',true)*taken(e,st.uniques.has('yoke'))*(cm.fireResDelta/100+(e.mods?.some(m=>m.id==='elem_resistant') ? 0.6 : 1)+(a?.scorchEffect||0)+(a?.combustion||0));
       if (e.expMods && e.expMods.length) {
         for (const em of e.expMods) {
           if (em.danger?.drElem === 'fire') ashTick *= (1 - (em.danger.drPct || 0.80));
@@ -658,9 +666,9 @@ export function update(dt) {
     if (beforeDots>e.hp) e.hp=beforeDots-(beforeDots-e.hp)*deliriumMitigation(e);
     if (e.rogueExile?.isBodyguard) e.hp += (beforeDots-e.hp)*0.35;
     if (e.curse) e.curse.stored += (beforeDots-e.hp)*0.15;
-    if (state.ascendancyId) tickAscendancyTarget(e,dt);
-    if ((e.maimT || 0) > 0) e.maimT = Math.max(0, e.maimT - dt);
-    if ((e.stunT || 0) > 0) e.stunT = Math.max(0, e.stunT - dt);
+    if (state.ascendancyId) tickAscendancyTarget(e,decay);
+    if ((e.maimT || 0) > 0) e.maimT = Math.max(0, e.maimT - decay);
+    if ((e.stunT || 0) > 0) e.stunT = Math.max(0, e.stunT - decay);
     if (e.hitFlash > 0) e.hitFlash -= dt;
     if (e.hp <= 0) {
       e._lastOverkill = 0;
@@ -669,6 +677,7 @@ export function update(dt) {
       continue;
     }
 
+    if (e.curses?.length || e.debilitatedT>0) updateEnemyCurses(e,dt,st,cm);
     if (dormant) continue;
     let timeScale = st.asc.apexOfTheMoment && playerDistanceSq<=300**2 ? 0.8 : 1;
     if (e.timeFreeze>0) {
@@ -676,7 +685,7 @@ export function update(dt) {
       if (!e.isBoss && !e.isLeagueBoss) continue;
       timeScale = 0.4;
     }
-    timeScale *= actionSpeed(e)*(runtime.leagues.delirium?.speed||1);
+    timeScale *= actionSpeed(e,cm)*(runtime.leagues.delirium?.speed||1);
     if (!timeScale) continue;
     const actionDt = dt*timeScale;
     if (runtime.leagues.delirium) updateNightmare(e,actionDt,dist);
@@ -698,7 +707,7 @@ export function update(dt) {
         runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:115, life:0.28, maxLife:0.28, color:'#ea580c' });
         for (let k=0; k<5; k++) {
           const a = (k / 5) * Math.PI * 2;
-          runtime.enemyProjs.push({ x:e.x, y:e.y, vx:Math.cos(a)*290, vy:Math.sin(a)*290, dmg:e.dmg*outgoing*1.1, life:1.4, color:'#ea580c', r:6, dmgType:'fire', source:`${e.name} (Magma Barrier)` });
+          runtime.enemyProjs.push({ x:e.x, y:e.y, vx:Math.cos(a)*290, vy:Math.sin(a)*290, dmg:e.dmg*outgoing*1.1, life:1.4, color:'#ea580c', r:6, dmgType:'fire', attacker:e, source:`${e.name} (Magma Barrier)` });
         }
       }
       if (modIds.has('bombardier')) {
@@ -708,7 +717,7 @@ export function update(dt) {
           for (let k = 0; k < 3; k++) {
             const ang = (k / 3) * Math.PI * 2 + Math.random() * 0.6;
             const spread = 25 + Math.random() * 65;
-            runtime.effects.push({ type:'telegraph', x:target.x + Math.cos(ang)*spread, y:target.y + Math.sin(ang)*spread, r:58, life:0.9, maxLife:0.9, dmg:e.dmg*outgoing*0.95, color:'#fb923c', dmgType:'fire', source:`${e.name} (Bombardier Mortar)` });
+            runtime.effects.push({ type:'telegraph', x:target.x + Math.cos(ang)*spread, y:target.y + Math.sin(ang)*spread, r:58, life:0.9, maxLife:0.9, dmg:e.dmg*outgoing*0.95, color:'#fb923c', dmgType:'fire', attacker:e, source:`${e.name} (Bombardier Mortar)` });
           }
         }
       }
@@ -750,14 +759,14 @@ export function update(dt) {
         e.stormCd = (e.stormCd ?? 2.6) - actionDt;
         if (e.stormCd <= 0 && dist < 420) {
           e.stormCd = 3.2;
-          runtime.effects.push({ type:'telegraph', x:target.x, y:target.y, r:72, life:0.85, maxLife:0.85, dmg:e.dmg*outgoing*1.1, color:'#fde047', dmgType:'light', source:`${e.name} (Storm Strider)` });
+          runtime.effects.push({ type:'telegraph', x:target.x, y:target.y, r:72, life:0.85, maxLife:0.85, dmg:e.dmg*outgoing*1.1, color:'#fde047', dmgType:'light', attacker:e, source:`${e.name} (Storm Strider)` });
         }
       }
       if (modIds.has('mirage')) {
         e.modTimer -= actionDt;
         if (e.modTimer <= 0) {
           e.modTimer = 3.5;
-          runtime.effects.push({ type:'telegraph', x:target.x, y:target.y, r:65, life:0.9, maxLife:0.9, dmg:e.dmg*outgoing*1.2, dmgType:'light', source:`${e.name} (Lightning Mirage)` });
+          runtime.effects.push({ type:'telegraph', x:target.x, y:target.y, r:65, life:0.9, maxLife:0.9, dmg:e.dmg*outgoing*1.2, dmgType:'light', attacker:e, source:`${e.name} (Lightning Mirage)` });
         }
       }
     }
@@ -769,14 +778,14 @@ export function update(dt) {
       if (e.abyssCd <= 0 && dist < 380) {
         if (e.abyssMods.some(m => m.id === 'lightless_nova')) {
           e.abyssCd = 4.2;
-          runtime.effects.push({ type:'telegraph', x:e.x, y:e.y, r:88, life:0.85, maxLife:0.85, dmg:e.dmg*outgoing*1.15, color:'#4ade80', dmgType:'chaos', source:`${e.name} (Lightless Nova)` });
+          runtime.effects.push({ type:'telegraph', x:e.x, y:e.y, r:88, life:0.85, maxLife:0.85, dmg:e.dmg*outgoing*1.15, color:'#4ade80', dmgType:'chaos', attacker:e, source:`${e.name} (Lightless Nova)` });
         } else if (e.abyssMods.some(m => m.id === 'stygian_barrage')) {
           e.abyssCd = 3.4;
           const baseA = Math.atan2(dy, dx);
           const vId = ++runtime._volleySeq;
           for (let k = 0; k < 5; k++) {
             const a = baseA + (k - 2) * 0.28;
-            runtime.enemyProjs.push({ x:e.x, y:e.y, vx:Math.cos(a)*310, vy:Math.sin(a)*310, dmg:e.dmg*outgoing*0.85, life:1.7, color:'#4ade80', r:5.5, volleyId:vId, dmgType:'chaos', source:`${e.name} (Stygian Barrage)` });
+            runtime.enemyProjs.push({ x:e.x, y:e.y, vx:Math.cos(a)*310, vy:Math.sin(a)*310, dmg:e.dmg*outgoing*0.85, life:1.7, color:'#4ade80', r:5.5, volleyId:vId, dmgType:'chaos', attacker:e, source:`${e.name} (Stygian Barrage)` });
           }
         }
       }
@@ -792,7 +801,7 @@ export function update(dt) {
     if ((e.skillCooldown || 0) > 0) e.skillCooldown = Math.max(0, e.skillCooldown - actionDt);
     if (e.rogueExile?.exileId === 'igna' && dist < 118) {
       if (target!==p) damageTotem(target as typeof runtime.totems[number],e.dmg*outgoing*0.4*dt,{dmgType:"fire"});
-      else damagePlayer(e.dmg*outgoing*0.4*dt,true,{ dmgType:'fire', source:'Igna Phoenix (Righteous Fire)' });
+      else damagePlayer(e.dmg*outgoing*0.4*dt,true,{ dmgType:'fire', attacker:e, source:'Igna Phoenix (Righteous Fire)' });
       if (runtime.mode !== 'map') break;
     }
     e.atkCd -= actionDt * berserkMult;
@@ -808,7 +817,7 @@ export function update(dt) {
           color: '#f59e0b',
           r: 5.5,
           dmgType: inferEnemyDmgType(e, 'ranged'),
-          source: `${e.name} (Burst Shot)`
+          attacker:e, source: `${e.name} (Burst Shot)`
         });
         e.burstLeft--;
         e.burstTimer = 0.14;
@@ -825,7 +834,7 @@ export function update(dt) {
 
     if ((e.stunT || 0) > 0) continue;
 
-    const spd = e.vulnerability>0 ? 0 : e.speed * berserkMult * timeScale * ((e.maimT || 0) > 0 ? 0.70 : 1);
+    const spd = e.vulnerability>0 ? 0 : e.speed * cm.moveMult * berserkMult * timeScale * ((e.maimT || 0) > 0 ? 0.70 : 1);
     const atkRange = e.combatRange || (e.ranged ? 340 : (e.r + 28));
 
     if (e.aiState === 'lunge_windup') {
@@ -852,7 +861,7 @@ export function update(dt) {
         e.lungeHitDone = true;
         const lungeDmg = (e.dmg || 120) * computeEnemyHitBonus(e, p) * 1.15;
         if (target!==p) damageTotem(target as typeof runtime.totems[number],lungeDmg,{dmgType:inferEnemyDmgType(e,"melee")});
-        else damagePlayer(lungeDmg, false, { dmgType: inferEnemyDmgType(e, 'melee'), source: `${e.name} (Lunge Strike)` });
+        else damagePlayer(lungeDmg, false, { dmgType: inferEnemyDmgType(e, 'melee'), attacker:e, source: `${e.name} (Lunge Strike)` });
         if (runtime.mode !== 'map') break;
         runtime.effects.push({ type: 'nova', x: e.x, y: e.y, r: e.r + 34, life: 0.22, maxLife: 0.22, color: '#d97706' });
       }
@@ -922,7 +931,7 @@ export function update(dt) {
       e.specialCd -= actionDt;
       if (e.specialCd <= 0) {
         e.specialCd = 3.8;
-        runtime.effects.push({ type:'telegraph', x:target.x, y:target.y, r:120, life:1.1, maxLife:1.1, dmg:e.dmg*outgoing*1.75, color:'#b91c1c', dmgType:inferEnemyDmgType(e, 'slam'), source:`${e.name} (Boss Slam)` });
+        runtime.effects.push({ type:'telegraph', x:target.x, y:target.y, r:120, life:1.1, maxLife:1.1, dmg:e.dmg*outgoing*1.75, color:'#b91c1c', dmgType:inferEnemyDmgType(e, 'slam'), attacker:e, source:`${e.name} (Boss Slam)` });
       }
     }
   }
@@ -959,7 +968,7 @@ export function update(dt) {
         if (p.hitVolleys.size > 48) p.hitVolleys.clear();
         p.hitVolleys.add(ep.volleyId);
       }
-      damagePlayer(ep.dmg, false, { dmgType: ep.dmgType || 'phys', source: ep.source || 'Enemy Projectile', extraMobCrit: ep.extraMobCrit || 0 });
+      damagePlayer(ep.dmg, false, { dmgType: ep.dmgType || 'phys', attacker:ep.attacker, source: ep.source || 'Enemy Projectile', extraMobCrit: ep.extraMobCrit || 0 });
       if (ep.poison) { p.exilePoison = 3; p.poisonScale = ep.poisonScale ?? 1; }
       if (ep.hinder && !avoidsSlow(st)) p.hinderT = 2.5;
       if (runtime.enemyProjs.length === 0) break;
@@ -1190,7 +1199,7 @@ export function update(dt) {
           if (now - lastT >= 0.145) {
             cMap.set(tEnemy.id, now);
             runtime.effects.push({ type: 'beam', x1: pr.x, y1: pr.y, x2: tEnemy.x, y2: tEnemy.y, life: 0.12, maxLife: 0.12, color: '#60a5fa' });
-            applyDamage(tEnemy, pr.dmg, pr.elem, pr.supps, pr.skillId, pr.canCombo !== false, pr.isTriggered, pr.dmgMap || null, { ...pr.proxyHit, projectile:true,distance:pr.distTraveled }, batch);
+            applyDamage(tEnemy, pr.dmg, pr.elem, pr.supps, pr.skillId, pr.canCombo !== false, pr.isTriggered, pr.dmgMap || null, { ...pr.proxyHit, projectile:true,projectileSource:pr,distance:pr.distTraveled }, batch);
             zapped = true;
           }
         }
@@ -1237,7 +1246,7 @@ export function update(dt) {
         volleySupports = pr.supps;
         volley = createHitBatch(volleySupports);
       }
-      applyDamage(target, hitDmg, pr.elem, pr.supps, pr.skillId, pr.canCombo !== false, pr.isTriggered, hitMap, { ...pr.proxyHit, fromMinion:pr.isPhantasmProj, originX: pr.originX ?? p.x, originY: pr.originY ?? p.y, distance:pr.distTraveled, projectile:true, split:pr.split }, volley);
+      applyDamage(target, hitDmg, pr.elem, pr.supps, pr.skillId, pr.canCombo !== false, pr.isTriggered, hitMap, { ...pr.proxyHit, fromMinion:pr.isPhantasmProj, originX: pr.originX ?? p.x, originY: pr.originY ?? p.y, distance:pr.distTraveled, projectile:true, projectileSource:pr, split:pr.split || pr.hasSplit }, volley);
     };
 
     const hitR = pr.hitRadius || 26;
@@ -1308,7 +1317,7 @@ export function update(dt) {
   for (let i=runtime.effects.length-1; i>=0; i--) {
     const ef = runtime.effects[i]; ef.life -= dt;
     if (ef.sweep && sweepHitsPlayer(ef)) {
-      damagePlayer(ef.dmg,false,{dmgType:'light',source:ef.source});
+      damagePlayer(ef.dmg,false,{dmgType:'light',attacker:ef.attacker, source:ef.source});
       if (runtime.mode!=='map') break;
     }
     if (ef.type === 'wall') {
@@ -1328,12 +1337,12 @@ export function update(dt) {
         const targets = findEnemiesNear(ef.x, ef.y, ef.r + 20, 40);
         const batch = targets.length > 1 ? createHitBatch(ef.supps || []) : undefined;
         targets.forEach(e => {
-          applyDamage(e, podDmg, ef.elem || 'chaos', ef.supps || [], ef.skillId || 'toxic_rain', true, true, podMap, ef.proxyHit, batch);
+          applyDamage(e, podDmg, ef.elem || 'chaos', ef.supps || [], ef.skillId || 'toxic_rain', true, true, podMap, {...ef.proxyHit,isDot:true}, batch);
         });
         if (runtime.mode === 'hideout') {
           const dummy = runtime.props.find(pr => pr.type === 'dummy');
           if (dummy && Math.hypot(dummy.x - ef.x, dummy.y - ef.y) <= ef.r + 24)
-            applyDamage({ isDummy:true, x:dummy.x, y:dummy.y }, podDmg, ef.elem || 'chaos', ef.supps || [], ef.skillId || 'toxic_rain', true, true, podMap);
+            applyDamage({ isDummy:true, x:dummy.x, y:dummy.y }, podDmg, ef.elem || 'chaos', ef.supps || [], ef.skillId || 'toxic_rain', true, true, podMap, {isDot:true});
         }
       }
     }
@@ -1347,7 +1356,7 @@ export function update(dt) {
         runtime.effects.push({ type:'slam', x:ef.x, y:ef.y, r:ef.r, life:0.25, maxLife:0.25, color:ef.color || '#dc2626' });
         audio.playSlam();
         if (Math.hypot(p.x-ef.x, p.y-ef.y) <= ef.r) {
-          damagePlayer(ef.dmg, false, { dmgType: ef.dmgType || 'phys', source: ef.source || 'Enemy Slam', extraMobCrit:ef.extraMobCrit });
+          damagePlayer(ef.dmg, false, { dmgType: ef.dmgType || 'phys', attacker:ef.attacker, source: ef.source || 'Enemy Slam', extraMobCrit:ef.extraMobCrit });
           if (runtime.mode!=='map') break;
           if (ef.chillPlayer && !avoidsSlow(st) && !st.purityImmune && !st.shrineImpenetrable) p.hinderT = Math.max(p.hinderT || 0, 2.5);
           if (ef.burnPlayer) spawnFloater(p.x, p.y - 42, '🔥 SCORCHED!', '#fb923c', false);

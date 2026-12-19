@@ -1,3 +1,4 @@
+import { CURSE_DEFS } from '../data/curses';
 import { drawBladeVortex } from './bladeVortex';
 import { drawBrandsTotems } from './brandsTotems';
 import { dualWields } from './heroPose';
@@ -89,6 +90,24 @@ function exileLabel(e, x:number, y:number) {
 }
 
 function drawAilments(e, x:number, y:number) {
+  if (e.curses?.length) {
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = 'bold 15px "Segoe UI Symbol", sans-serif';
+    e.curses.forEach((curse,i)=>{
+      const d = CURSE_DEFS[curse.id];
+      const cx = x + (i-(e.curses.length-1)/2)*20;
+      ctx.fillStyle = '#07051c';
+      ctx.strokeStyle = e.hexproof && curse.kind==='hex' && !curse.bypassHexproof ? '#64748b' : d.color;
+      ctx.lineWidth = curse.kind==='mark' ? 2 : 1;
+      ctx.beginPath(); ctx.arc(cx,y,9,0,Math.PI*2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = ctx.strokeStyle;
+      ctx.fillText(d.icon,cx,y);
+    });
+    ctx.restore();
+    y -= 19;
+  }
   const a = e.ailments;
   if (!a?.instances.length) return;
   const detail = e.isBoss || e.isLeagueBoss || e.rogueExile;
@@ -432,7 +451,7 @@ export function render() {
         ctx.fillStyle = e.brokenOut ? '#fbbf24' : '#a855f7';
         const pct = e.brokenOut ? 1 : Math.max(0, 1 - (e.stasisHp || 0) / Math.max(1, e.maxStasisHp || 1));
         ctx.fillRect(ss.x - bw/2, ss.y, bw * pct, 4);
-      } else if (e.ailments?.instances.length || e.rogueExile || e.hp < e.maxHp || e.rarity === 'rare' || e.isBoss) {
+      } else if (e.curses?.length || e.ailments?.instances.length || e.rogueExile || e.hp < e.maxHp || e.rarity === 'rare' || e.isBoss) {
         const s = worldToScreen(e.x, e.y, top);
         drawAilments(e,s.x,s.y-(e.rogueExile ? 32 : e.prideTime>0 ? 28 : 12));
         if (e.rogueExile) exileLabel(e,s.x,s.y-5);
@@ -1036,6 +1055,26 @@ export function render() {
         if (k===0) ctx.moveTo(fx, fy); else ctx.lineTo(fx, fy);
       }
       ctx.stroke();
+      ctx.restore();
+    } else if (ef.type==='hexRune' || ef.type==='sigil' || ef.type==='markGround') {
+      const ground = ef.type==='markGround';
+      const radius = ef.r*(ground ? 1 : 1-a*0.55);
+      ctx.save();
+      ctx.translate(ef.x,ef.y);
+      ctx.fillStyle = ctx.strokeStyle = ef.color;
+      ctx.globalAlpha = ground ? 0.24 : a*0.15;
+      ctx.beginPath(); ctx.arc(0,0,radius,0,Math.PI*2); ctx.fill();
+      ctx.globalAlpha = ground ? 0.55 : a;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      if (!ground) {
+        ctx.rotate(a);
+        ctx.beginPath(); ctx.arc(0,0,radius*0.76,0,Math.PI*2); ctx.stroke();
+        for (let i=0;i<8;i++) {
+          ctx.rotate(Math.PI/4);
+          ctx.beginPath(); ctx.moveTo(radius*0.64,0); ctx.lineTo(radius,0); ctx.stroke();
+        }
+      }
       ctx.restore();
     } else if (ef.type === 'telegraph') {
       const col = ef.color || '#dc2626';

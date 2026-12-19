@@ -61,6 +61,7 @@ export function getPlayerStats(): Record<string, any> {
     fasterAilments:0, fasterIgnite:0, fasterBleed:0, fasterPoison:0,
     allDamageCanIgnite:false, allDamageCanShock:false, allDamageCanChill:false, allDamageCanPoison:false
   };
+  const curses = { extraCurses:0, curseEffectPct:0, markEffectPct:0, curseDurationPct:0, bypassHexproof:false };
   const proxies = {
     maxBrands: 3,
     maxBrandsPerEnemy: 1,
@@ -82,6 +83,8 @@ export function getPlayerStats(): Record<string, any> {
     totemAttackSpeedPct: 0,
   };
   function addSpecialStats(x) {
+    skillDurationPct += x.skillDurationPct || 0;
+    for (const key in curses) if (x[key]) curses[key] = key==='bypassHexproof' ? true : curses[key]+x[key];
     for (const key in proxies) proxies[key] += x[key] || 0;
     for (const key in ailments) if (x[key]) ailments[key] = typeof ailments[key]==='boolean' ? true : ailments[key]+x[key];
   }
@@ -442,6 +445,8 @@ export function getPlayerStats(): Record<string, any> {
   if (keystones.has('sanctuary')) { res += 12*keystoneEffect; hpRegen += 14*keystoneEffect; physDr += 6*keystoneEffect; }
   if (uniques.has('cloak_defiance')) keystones.add('mom');
   if (uniques.has('badge')) maxFrenzy = maxPower;
+  const warlord = runtime.player.warlordT > 0;
+  if (warlord) dmgPct += 15;
   const adrenaline = uniques.has('death_rush') && runtime.player.adrenalineT > 0;
   if (adrenaline) { dmgPct += 25; physDr += 5; }
   const haste = (adrenaline ? 15 : 0) + (uniques.has('perseverance') ? 15 : 0);
@@ -613,6 +618,7 @@ export function getPlayerStats(): Record<string, any> {
     asc, keystoneEffect, maxDarkness, maxChaosRes, chaosRes, maxPhysDr, jadeDr, blockChance, manaShare, evasionDr,
     physicalExplosion:uniques.has('asenaths') ? state.equipped.gloves?.stats?.explodePct || 0 : 0,
     deathWalk:uniques.has('bubonic_trail') ? state.equipped.boots?.stats?.explodePct || 0 : 0,
+    ...curses, curseLimit:Math.max(1,1+Math.floor(curses.extraCurses)),
     gear, dual, omni, omniMore, powerCrit, maxBlock, attackIncrease, adrenaline,
     meleeCritMulti:uniques.has('abyssus') ? state.equipped.helm?.stats?.critMulti || 0 : 0,
     squireActive:uniques.has('squire') && state.equipped.weapon?.handedness === '1h' && !state.equipped.weapon.bricked,
@@ -620,7 +626,7 @@ export function getPlayerStats(): Record<string, any> {
     mpRegenMult:(gear.manaRegenRate || 0)/100 + (asc.harmonyWithin ? 1.25 : 1) + arcaneSurgeManaRegen/100,
     str, dex, int, accuracy,
     attackCrit:(gear.attackCrit || 0)+accuracy/100,
-    frenzyDamage, frenzySpeed, attackSpeedBonus:bonuses.rush+(gear.attackSpeed || 0),
+    frenzyDamage, frenzySpeed, attackSpeedBonus:(warlord ? 10 : 0)+bonuses.rush+(gear.attackSpeed || 0),
     ...proxies, alliedAuras,
     actionOnlySpeed,
     actionSpeed: (1+actionOnlySpeed/100)*(chilled ? 0.65 : 1),
@@ -716,8 +722,8 @@ export function computeSkillCastParams(skillId, st, rawSupps: string[] = [], skL
   const brand = sk.type==='brand';
   const baseSpeed = incSpdPct - (brand ? st.actionOnlySpeed||0 : 0);
   const effSpdMult = Math.max(0.25, (1 + baseSpeed / 100) * (brand ? st.actionSpeed||1 : 1) * moreSpdMult * (isAttack && st.dual ? 1.1 : 1));
-  const durMult = Math.max(0.2, (1 + ((st.skillDurationPct || 0) + (sk.type === "brand" ? st.brandDurationPct || 0 : 0)) / 100) * suppDurMult);
-  const aoeMult = sk.bv ? Math.sqrt(Math.max(0.25, 1 + (st.aoe || 0) / 100)) * (1 + aoeAddPct / 100) * aoeMoreMult
+  const durMult = Math.max(0.2, (1 + ((st.skillDurationPct || 0) + (sk.type === "hex" ? st.curseDurationPct || 0 : 0) + (sk.type === "brand" ? st.brandDurationPct || 0 : 0)) / 100) * suppDurMult);
+  const aoeMult = sk.bv || sk.tags.includes('Hex') ? Math.sqrt(Math.max(0.25, 1 + (st.aoe || 0) / 100)) * (1 + aoeAddPct / 100) * aoeMoreMult
     : Math.max(0.45, (1 + (st.aoe || 0) / 100 + aoeAddPct / 100) * aoeMoreMult);
   const recall = skillId === 'brand_recall';
   const baseMana = recall ? 7 + Math.round(9 * Math.min(19,skLvl-1)/19) : sk.mana;
@@ -830,6 +836,7 @@ export function resetPlayerTempBuffs() {
   p.cocNext = {};
   p.attackDeadlines = {};
   p.uniqueCooldowns = {};
+  p.warlordT = p.alchemistCd = 0;
   p.adrenalineT = 0;
   runtime.resoluteReduction = 0;
   runtime.skillCds = {};

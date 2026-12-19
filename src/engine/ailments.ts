@@ -1,3 +1,4 @@
+import { curseTaken, getEnemyCurseModifiers } from './curseModifiers';
 import type { AilmentInstance, AilmentType, Enemy, EnemyAilmentState, StatsMap, SupportDef } from '../types';
 export type { AilmentInstance, AilmentType, EnemyAilmentState } from '../types';
 
@@ -19,9 +20,10 @@ export function getAilmentThreshold(e: Enemy) {
   return e.maxHp * (e.isBoss || e.isLeagueBoss || e.rogueExile || e.isPinnacleBoss ? 0.35 : 1);
 }
 
-export function actionSpeed(e: Enemy) {
-  if (e.ailments?.isFrozen) return e.isBoss || e.isLeagueBoss || e.isPinnacleBoss ? 0.3 : 0;
-  return 1 - (e.ailments?.chillEffect || 0);
+export function actionSpeed(e: Enemy, cm = getEnemyCurseModifiers(e)) {
+  const speed = e.ailments?.isFrozen ? (e.isBoss || e.isLeagueBoss || e.isPinnacleBoss ? 0.3 : 0)
+    : 1 - (e.ailments?.chillEffect || 0);
+  return speed * cm.actionSpeedMult;
 }
 
 // A prepared tick is invalid after an application, spread or aura refresh.
@@ -245,12 +247,13 @@ export function applyHitAilments(ctx: HitAilmentContext) {
 export function tickEnemyAilments(e:DotTarget, dt:number, moving:boolean, st:StatsMap={}) {
   const a = e.ailments;
   if (!a?.instances.length) return 0;
+  const cm = getEnemyCurseModifiers(e,st);
   let damage = 0;
   while (dt>0 && a.instances.length) {
     let step = dt, ignite = 0, poison = 0, bleed = 0;
     const dance = a.crimsonDance ? [] as number[] : null;
     for (const i of a.instances) {
-      step = Math.min(step,i.remaining);
+      step = Math.min(step,i.remaining/cm.ailmentDecayMult);
       if (i.type==='ignite') ignite = Math.max(ignite,i.magnitude);
       if (i.type==='poison') poison += i.magnitude;
       if (i.type==='bleed') {
@@ -259,9 +262,11 @@ export function tickEnemyAilments(e:DotTarget, dt:number, moving:boolean, st:Sta
       }
     }
     if (dance) bleed = dance.sort((x,y)=>y-x).slice(0,8).reduce((x,y)=>x+y,0);
-    ignite *= (e.mods?.some(m=>m.id==='elem_resistant') ? 0.6 : 1)+a.scorchEffect+a.combustion;
-    poison *= (e.mods?.some(m=>m.id==='toxic') ? 0.65 : 1)*(e.wither>0 ? 1.15 : 1);
-    bleed *= 1-(e.physDr||0)/100;
+    ignite *= (e.mods?.some(m=>m.id==='elem_resistant') ? 0.6 : 1)+a.scorchEffect+a.combustion+cm.fireResDelta/100;
+    poison *= ((e.mods?.some(m=>m.id==='toxic') ? 0.65 : 1)+cm.chaosResDelta/100)*(e.wither>0 ? 1.15 : 1);
+    bleed *= (1-((e.physDr||0)-cm.physDrDelta)/100)*curseTaken(e,cm,'phys',true);
+    ignite *= curseTaken(e,cm,'fire',true);
+    poison *= curseTaken(e,cm,'chaos',true);
     for (const mod of e.expMods || []) {
       const mult = 1-(mod.danger?.drPct ?? 0.8);
       if (mod.danger?.drElem==='fire') ignite *= mult;
@@ -271,7 +276,7 @@ export function tickEnemyAilments(e:DotTarget, dt:number, moving:boolean, st:Sta
     damage += (ignite+poison+bleed)*step*taken(e,st.uniques?.has('yoke'));
     dt -= step;
     let kept = 0;
-    for (const i of a.instances) if ((i.remaining-=step)>1e-10) a.instances[kept++] = i;
+    for (const i of a.instances) if ((i.remaining-=step*cm.ailmentDecayMult)>1e-10) a.instances[kept++] = i;
     if (kept!==a.instances.length) {
       a.instances.length = kept;
       refresh(a);

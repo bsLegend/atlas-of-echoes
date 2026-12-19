@@ -1,3 +1,4 @@
+import { baneStats, equippedHexes } from '../engine/curses';
 import { bladeInterval, bladeRadius } from '../engine/bladeVortex';
 import { attachmentRange, brandInterval } from '../engine/brands';
 import { totemParams } from '../engine/totems';
@@ -499,13 +500,23 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   }, 0) / links.length : 0;
 
   const isProjSkill = sk.type === 'proj' || sk.type === 'tornado_shot' || sk.type === 'ball_lightning' || sk.type === 'freezing_pulse' || sk.type === 'frostbolt' || sk.type === 'winter_orb' || sk.type === 'dash_blink_arrow';
-  const singleDps = avgHit * hitsPerSec;
+  const curse = sk.tags.includes('Curse');
+  const hexes = sk.type==='bane' ? equippedHexes(st) : [];
+  const bane = sk.type==='bane' ? baneStats(bd.dmgMap.chaos,castParams.durMult,hexes.length,st) : null;
+  const curseInfo = curse || bane ? {
+    limit:st.curseLimit,
+    duration:bane ? bane.remaining : sk.baseDuration*castParams.durMult,
+    radius:sk.type==='mark' ? 0 : Math.round(sk.range*castParams.aoeMult),
+    effect:st.curseEffectPct+(sk.type==='mark' ? st.markEffectPct : 0),
+    linked:hexes.map(id=>SKILLS[id].name).join(', ')
+  } : null;
+  const singleDps = bane ? bane.dps : curse ? 0 : avgHit * hitsPerSec;
   const woOverlap = sk.type === 'winter_orb' ? (hasNova || st.uniques.has('sire_shards') ? 1 : estimateWinterOrbOverlap(projCount, aoeRadius)) : 0;
   const projHitFactor = hasBarrage ? projCount : sk.type === 'winter_orb' ? woOverlap : Math.min(projCount, 3);
   const shockwaveDps = hasShockwave ? Math.min(1 * st.cdrMult, hitsPerSec) * (baseDmg * 1.65 * expectedCritFactor) : 0;
   const prismaticDps = hasPrismatic ? Math.min(2 * st.cdrMult, hitsPerSec) * (st.dmg * 1.35 * (1 + (st.moreSpellDmg || 0) / 100) * expectedCritFactor) : 0;
   const phantasmDps = hasPhantasm ? (st.dmg * 0.55 * 5) : 0;
-  const totalDps = vortex ? singleDps : ((sk.type === 'dash_phase' || (sk.dmg || 0) <= 0) ? 0 : isProjSkill ? singleDps * projHitFactor : singleDps) + cocEstDps + shockwaveDps + prismaticDps + phantasmDps;
+  const totalDps = curseInfo || vortex ? singleDps : ((sk.type === 'dash_phase' || (sk.dmg || 0) <= 0) ? 0 : isProjSkill ? singleDps * projHitFactor : singleDps) + cocEstDps + shockwaveDps + prismaticDps + phantasmDps;
 
   const combos = [];
   if (st.secretsOfSuffering && !cannotInflictElem) {
@@ -523,10 +534,10 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   if ((bd.dmgMap.chaos || 0) > 0 || (bd.dmgMap.fire || 0) > 0 || supps.includes('poison')) combos.push('☠️ Chaos/Fire hits on Poisoned foes trigger Plague Burst');
 
   return {
-    vortex, brand, totem, sk, medium, supps, rawLvl, skLvl, bonusLvl: skLvl-rawLvl, manaCost, effectiveCd, castsPerSec: vortex ? 1/effectiveCd : hitsPerSec,
-    dmgMin, dmgMax, avgHit, critChance, critMulti, projCount, aoeRadius, effectiveElem, woRates, woOverlap,
+    curseInfo, bane, vortex, brand, totem, sk, medium, supps, rawLvl, skLvl, bonusLvl: skLvl-rawLvl, manaCost, effectiveCd, castsPerSec: vortex ? 1/effectiveCd : hitsPerSec,
+    dmgMin, dmgMax, avgHit:curseInfo ? 0 : avgHit, critChance, critMulti, projCount, aoeRadius:curseInfo?.radius ?? aoeRadius, effectiveElem, woRates, woOverlap,
     dmgMap: bd.dmgMap, shares: bd.shares, appliedConversions: bd.appliedConversions, brutalityBlocked: bd.brutalityBlocked,
-    hasCoC, cocOrder, cocMaxAPS, cocIcdMs, cocProcsPerSec, cocEstDps, singleDps, totalDps, combos
+    hasCoC, cocOrder, cocMaxAPS, cocIcdMs, cocProcsPerSec, cocEstDps, singleDps, totalDps, combos:curseInfo ? [] : combos
   };
 }
 
@@ -567,6 +578,19 @@ export function showMediumTooltip(e: MouseEvent, index: number) {
     <div class="p-3 text-xs">${mediumStats(gem)}<br>Triggers cost full mana.</div></div>`;
   box.classList.remove('hidden');
   positionTooltip(e);
+}
+
+export function curseSummary(m:ReturnType<typeof computeSkillMetrics>) {
+  const c = m.curseInfo;
+  const duration = Number.isFinite(c.duration) ? c.duration.toFixed(1)+'s' : 'Permanent while in range';
+  const power = m.bane ? Math.round(m.totalDps)+' Chaos DPS' : '+'+c.effect+'% effect';
+  const target = c.radius ? c.radius+'px radius' : 'One marked target';
+  return `<div class="space-y-1 px-2 py-2 rounded bg-black/50 text-violet-200 text-xs">
+    <strong>${power} &middot; ${duration}</strong>
+    <div>${target} &middot; Curse limit ${c.limit}</div>
+    <div>${m.manaCost} mana &middot; ${m.effectiveCd.toFixed(2)}s cast</div>
+    ${m.bane ? '<div>Hexes &middot; '+(c.linked || 'None equipped')+'</div>' : ''}
+  </div>`;
 }
 
 export function showSkillTooltip(e, sid, level = 0, index = -1) {
@@ -619,7 +643,7 @@ export function showSkillTooltip(e, sid, level = 0, index = -1) {
       ${tagPillsHtml}
     </div>
     <div class="p-2.5 text-[11px] space-y-1.5">
-      <div class="bg-black/60 border border-cyan-500/30 rounded px-2.5 py-1.5 flex justify-between items-center">
+      ${m.curseInfo ? curseSummary(m) : `<div class="bg-black/60 border border-cyan-500/30 rounded px-2.5 py-1.5 flex justify-between items-center">
         <span class="text-slate-300 font-semibold">${m.vortex ? 'Sustained DPS (10 blades)' : 'Est. Effective DPS'}</span>
         <span class="font-arpg font-bold text-base text-amber-300">${Math.round(m.totalDps).toLocaleString()}</span>
       </div>
@@ -644,7 +668,7 @@ export function showSkillTooltip(e, sid, level = 0, index = -1) {
         <div class="flex justify-between"><span class="text-slate-300">Est. AoE Overlap:</span><span>${m.woOverlap}/${m.projCount} bolts</span></div>
       </div>` : ''}
       ${m.medium ? `<div class="text-cyan-200">[T${m.medium.tier}] ${ACTIVATION_MEDIUMS[m.medium.mediumId].name} · Trigger estimate${m.medium.mediumId === 'still_attack' ? ' while stationary' : ' · Manual damage −80%'}${m.medium.mediumId === 'rhythm' ? ' · Excludes movement bonus' : ''}</div>` : ''}
-      ${breakdownHtml}
+      ${breakdownHtml}`}
       ${suppLines ? `<div class="poe-divider"></div><div class="text-[10px] uppercase text-cyan-300 font-semibold">Linked Supports (${m.supps.length}/${getSkillSockets(sid)})</div><div class="space-y-0.5">${suppLines}</div>` : ''}
       ${m.hasCoC ? `<div class="p-1.5 rounded bg-rose-950/45 border border-rose-500/50 text-[10.5px] space-y-0.5">
         <div class="font-bold text-rose-300">⚡ Cast on Crit → ${m.cocOrder}</div>

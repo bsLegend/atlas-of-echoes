@@ -179,7 +179,7 @@ export interface ClassDef {
 }
 
 export type SkillTag =
-  | 'Physical' | 'Brand' | 'Totem' | 'AoE' | 'Projectile' | 'Melee' | 'Bow' | 'Strike' | 'Slam'
+  | 'Fire' | 'Cold' | 'Lightning' | 'Chaos' | 'Critical' | 'Physical' | 'Brand' | 'Totem' | 'AoE' | 'Projectile' | 'Melee' | 'Bow' | 'Strike' | 'Slam'
   | 'Trap' | 'Mine' | 'Minion' | 'Golem'
   | 'Aura' | 'Herald' | 'Curse' | 'Hex' | 'Mark' | 'Warcry' | 'Guard'
   | 'Stance' | 'Arcane' | 'Movement' | 'Travel' | 'Blink' | 'Duration'
@@ -526,7 +526,25 @@ export interface RogueExileMeta {
   color: string;
 }
 
+export type CurseKind = 'hex' | 'mark';
+export interface ActiveCurse {
+  id:string;
+  kind:CurseKind;
+  level:number;
+  effectMult:number;
+  duration:number;
+  maxDuration:number;
+  appliedAt:number;
+  isAura?:boolean;
+  bypassHexproof?:boolean;
+}
+
 export interface Enemy {
+  curses?: ActiveCurse[];
+  curseImmune?:boolean;
+  hexproof?:boolean;
+  debilitatedT?:number;
+  bane?:{dps:number; remaining:number; hexCount:number};
   penanceEnergy?: number;
   isDelirium?: boolean;
   deliriumMod?: string;
@@ -583,6 +601,7 @@ export interface Enemy {
 }
 
 export interface Projectile {
+  hasSplit?:boolean;
   fromTotemId?: number;
   proxyHit?: Record<string, any>;
   x: number;

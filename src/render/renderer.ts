@@ -1,3 +1,4 @@
+import { fissureSegments } from './abyssFissure';
 import { escortTilt } from './leagueSpirits';
 import { drawLeagueBadge, drawLeagueProp, leagueSizes, type LeagueArt } from './leagueArt';
 import { deliriousPct } from '../engine/leagues/delirium';
@@ -115,8 +116,8 @@ function drawAilments(e, x:number, y:number) {
 }
 
 const labelHeights: Record<LeagueArt, number> = {
-  breach: .96, abyss: .74, ritual: .94, legion: .96, afterlight: 1.01,
-  overrealm: 1.12, expedition: .87, delirium: .93, outlaw: .84
+  breach: .96, abyss: .81, ritual: 1.03, legion: .98, afterlight: 1.01,
+  overrealm: 1.12, expedition: .93, delirium: .93, outlaw: .93
 };
 
 // Approximate the projected silhouette including the depth of each model.
@@ -223,7 +224,7 @@ export function render() {
     ctx.textAlign = 'center';
     if (runtime.mode === 'map' && runtime.leagues) {
       for (const { x, y, kind } of runtime.leagues.overrealm || []) {
-        const s = kind === 'clock' ? worldToScreen(x, y, 70) : propLabel('overrealm', x, y);
+        const s = kind === 'clock' ? worldToScreen(x, y, 88) : propLabel('overrealm', x, y);
         const marker = OVERREALM_MARKERS[kind];
         drawWorldLabel(s.x, s.y, marker.label, marker.color, kind === 'clock' ? undefined : 'overrealm');
       }
@@ -235,7 +236,7 @@ export function render() {
         if (ab.depthsPortal && !ab.depthsPortal.entered && !ab.depthsPortal.locked) { const s = worldToScreen(ab.depthsPortal.x, ab.depthsPortal.y, 50); drawWorldLabel(s.x, s.y, '🌀 ABYSSAL DEPTHS ([F])', '#34d399'); }
         if (ab.trove && !ab.trove.opened) {
           const cm = (ab.trove.chestType && ABYSS_CHEST_TYPES[ab.trove.chestType]) || ABYSS_CHEST_TYPES.trove;
-          const s = worldToScreen(ab.trove.x, ab.trove.y, 46); drawWorldLabel(s.x, s.y, `${cm.icon} ${cm.name} (Click)`, cm.color);
+          const s = worldToScreen(ab.trove.x, ab.trove.y, 80); drawWorldLabel(s.x, s.y, `${cm.icon} ${cm.name} (Click)`, cm.color);
         }
       });
       runtime.leagues.rituals.forEach(rt => {
@@ -256,7 +257,7 @@ export function render() {
         (lg.hoards || []).forEach(h => {
           if (h.opened) return;
           const rw = LEGION_REWARDS[h.rewardType] || LEGION_REWARDS.currency;
-          const s = worldToScreen(h.x, h.y, 44);
+          const s = worldToScreen(h.x, h.y, 77);
           drawWorldLabel(s.x, s.y, `${rw.icon} War Hoard (${rw.label})`, rw.color);
         });
       });
@@ -268,13 +269,13 @@ export function render() {
         }
         (ex.remnants || []).forEach(rm => {
           if (rm.detonated) return;
-          const s = worldToScreen(rm.x, rm.y, 48);
+          const s = worldToScreen(rm.x, rm.y, 58);
           drawWorldLabel(s.x, s.y, `🗿 ${rm.reward.short} | ${rm.danger.short}`, rm.danger.color);
         });
         (ex.chests || []).forEach(ch => {
           if (!ch.unearthed || ch.opened) return;
           const cm = EXPEDITION_CHEST_TIERS[ch.tier] || EXPEDITION_CHEST_TIERS.normal;
-          const s = worldToScreen(ch.x, ch.y, 40);
+          const s = worldToScreen(ch.x, ch.y, 64);
           drawWorldLabel(s.x, s.y, `${cm.icon} ${cm.name} (Click / [F])`, cm.color);
         });
       });
@@ -311,7 +312,7 @@ export function render() {
         (cv.chests || []).forEach(ch => {
           if (ch.opened) return;
           const cm = OUTLAW_CHEST_TYPES[ch.chestType] || OUTLAW_CHEST_TYPES.bounty_small;
-          const s = worldToScreen(ch.x, ch.y, 40);
+          const s = worldToScreen(ch.x, ch.y, 64);
           drawWorldLabel(s.x, s.y, `${cm.icon} ${cm.name} [F]`, cm.color);
         });
       });
@@ -349,7 +350,7 @@ export function render() {
       runtime.props.forEach(pr => {
         if (pr.type === 'abyss_chest' && !pr.opened) {
           const cm = (pr.chestType && ABYSS_CHEST_TYPES[pr.chestType]) || ABYSS_CHEST_TYPES.trove;
-          const s = worldToScreen(pr.x, pr.y, 44);
+          const s = worldToScreen(pr.x, pr.y, 62);
           drawWorldLabel(s.x, s.y, `${cm.icon} ${cm.name} (Click)`, cm.color);
         }
       });
@@ -362,7 +363,7 @@ export function render() {
       runtime.props.forEach(pr => {
         if (pr.type === 'realm_chest' && !pr.opened) {
           const isBreach = pr.realmId === 'breach';
-          const s = worldToScreen(pr.x, pr.y, 44);
+          const s = worldToScreen(pr.x, pr.y, isBreach ? 44 : 62);
           drawWorldLabel(s.x, s.y, isBreach ? '🟣 Clasped Hand Hoard (Click)' : '⚔️ Eternal War Hoard (Click)', isBreach ? '#c084fc' : '#f59e0b');
         }
       });
@@ -375,7 +376,7 @@ export function render() {
       runtime.props.forEach(pr => {
         if (pr.type === 'vault_chest' && !pr.opened) {
           const cm = OUTLAW_CHEST_TYPES[pr.chestType] || OUTLAW_CHEST_TYPES.bounty_gold;
-          const s = worldToScreen(pr.x, pr.y, 44);
+          const s = worldToScreen(pr.x, pr.y, 62);
           drawWorldLabel(s.x, s.y, `${cm.icon} ${cm.name} [F]`, cm.color);
         }
       });
@@ -538,11 +539,15 @@ export function render() {
     // Abysses (glowing green fissure trails, dormant cracks & Troves)
     runtime.leagues.abysses.forEach(ab => {
       if (ab.trail.length > 1) {
-        ctx.save(); ctx.strokeStyle = '#052e16'; ctx.lineWidth = 14; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-        ctx.beginPath(); ctx.moveTo(ab.trail[0].x, ab.trail[0].y);
-        for (let k=1; k<ab.trail.length; k++) ctx.lineTo(ab.trail[k].x, ab.trail[k].y);
-        ctx.stroke();
-        ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 4; ctx.stroke();
+        ctx.save();
+        ctx.lineCap = 'round';
+        for (const [color, width] of [['#171b19', 2.8], ['#136432', 1.35], ['#9bef55', .55]] as const) {
+          ctx.strokeStyle = color;
+          fissureSegments(ab.trail, 1, (a,b) => {
+            ctx.lineWidth = width*(a.width+b.width)/2;
+            ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+          });
+        }
         ctx.restore();
       }
       if (ab.state === 'dormant' || ab.state === 'fighting') {

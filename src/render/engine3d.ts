@@ -2,8 +2,10 @@ import { poseAfterlight } from './leagueSpirits';
 import { animateOverrealm } from './leaguePortals';
 import { leagueTime } from './leagueGeometry';
 import { leagueViewport } from './leagueEffects';
-import { buildLeagueModel } from './leagueModels';
-import { leagueSizes, type LeagueArt } from './leagueArt';
+import { buildLeagueModel, modelSizes, type LeagueModel } from './leagueModels';
+import { animateClock } from './leagueRelics';
+import { poseTruck } from './leagueConvoy';
+import { buildFissure, updateFissure } from './abyssFissure';
 import { sanctuaryFloor, buildStation } from './sanctuary';
 import { BIOMES, biomeTheme } from '../data/biomes';
 import { CLASSES } from '../data/classes';
@@ -106,6 +108,7 @@ export const Engine3D = {
   groundDiscMeshes: [],
   leagueObjMeshes: [],
   leagueModels: new Map(),
+  fissures: [],
   beamVfxMeshes: [],
   wallVfxMeshes: [],
   particleMeshes: [],
@@ -452,7 +455,10 @@ export const Engine3D = {
   rebuildLevel() {
     if (!this.active) return;
     this._clearGroup(this.worldGroup);
-    this.enemyPool.forEach(obj => this.dynGroup.remove(obj.grp));
+    this.enemyPool.forEach(obj => {
+      this.dynGroup.remove(obj.grp);
+      obj.mat.dispose();
+    });
     this.enemyPool.clear();
     this.propObjs = [];
     this.shrineObjs = [];
@@ -462,6 +468,15 @@ export const Engine3D = {
     // interrupt a combat frame. Only prepare the models this level can display.
     const leagues = runtime.leagues;
     if (runtime.mode === 'map' && leagues) {
+      if (leagues.abysses?.length) {
+        this._leaguePool('abyss');
+        this._leaguePool('pit');
+      }
+      if (leagues.rituals?.length) this._leaguePool('ritual');
+      if (leagues.legions?.length) this._leaguePool('legion');
+      if (leagues.expeditions?.length) this._leaguePool('expedition');
+      if (leagues.outlaws?.length) this._leaguePool('outlaw');
+      if (leagues.overrealm?.some(o => o.kind === 'clock')) this._leaguePool('clock');
       if (leagues.delirium?.mode === 'mirror') this._leaguePool('delirium');
       if (leagues.overrealm?.some(o => o.kind !== 'clock')) this._leaguePool('overrealm');
       if (leagues.breaches?.length) this._leaguePool('breach');
@@ -531,27 +546,24 @@ export const Engine3D = {
       grp.position.set(pr.x, 0, pr.y);
       if (isHideout) {
         this.propObjs.push({ pr, grp, ...buildStation(this, grp, pr) });
+      } else if (pr.type === 'abyss_chest' || pr.type === 'vault_chest' ||
+                 (pr.type === 'realm_chest' && pr.realmId === 'legion')) {
+        const id = pr.type === 'abyss_chest' ? 'abyss' : pr.type === 'vault_chest' ? 'vault' : 'hoard';
+        const chest = this._leaguePool(id).models[0].clone();
+        chest.visible = true;
+        chest.position.set(0, 1, 0);
+        chest.scale.setScalar(id === 'abyss' ? .48 : .78);
+        grp.add(chest);
+        this.propObjs.push({ pr, grp, chest, lid: chest.getObjectByName('lid'), glow: chest.children[1] });
       } else if (pr.type === 'realm_chest') {
-        const isBreach = pr.realmId === 'breach';
         const box = new THREE.Mesh(
           new THREE.BoxGeometry(26, 18, 20),
           new THREE.MeshStandardMaterial({
-            color: isBreach ? '#581c87' : '#78350f',
-            emissive: isBreach ? '#a855f7' : '#f59e0b',
-            emissiveIntensity: 0.55,
-            metalness: 0.6,
-            roughness: 0.3
+            color: '#581c87', emissive: '#a855f7', emissiveIntensity: 0.55,
+            metalness: 0.6, roughness: 0.3
           })
         );
         box.position.y = 9; box.castShadow = true; grp.add(box);
-        this.propObjs.push({ pr, grp, box });
-      } else if (pr.type === 'vault_chest') {
-        const box = new THREE.Mesh(new THREE.BoxGeometry(24, 16, 18), new THREE.MeshStandardMaterial({ color: '#fbbf24', emissive: '#b45309', emissiveIntensity: 0.45, metalness: 0.7, roughness: 0.3 }));
-        box.position.y = 8; box.castShadow = true; grp.add(box);
-        this.propObjs.push({ pr, grp, box });
-      } else if (pr.type === 'abyss_chest') {
-        const box = new THREE.Mesh(new THREE.BoxGeometry(24, 16, 18), new THREE.MeshStandardMaterial({ color: '#14532d', emissive: '#166534', emissiveIntensity: 0.45, metalness: 0.55, roughness: 0.35 }));
-        box.position.y = 8; box.castShadow = true; grp.add(box);
         this.propObjs.push({ pr, grp, box });
       } else if (pr.type === 'brazier') {
         const bowl = new THREE.Mesh(new THREE.CylinderGeometry(12, 8, 22, 8), new THREE.MeshStandardMaterial({ color: '#27272a', metalness: 0.6 }));
@@ -688,7 +700,21 @@ export const Engine3D = {
     const grp = new THREE.Group();
     const model = new THREE.Group();
     grp.add(model);
-    const col = e.isDelirium ? (e.deliriumBoss==='kosis'?'#6b21a8':'#cbd5e1') : e.rogueExile ? e.rogueExile.color : e.isLegionHoard ? '#f59e0b' : e.isGoldenWraith ? '#fde047' : e.isBoss ? '#f97316' : e.isAfterlight ? (e.isAfterlightBoss ? '#f472b6' : '#2dd4bf') : e.isExpedition ? (e.isRunic ? '#38bdf8' : '#7dd3fc') : e.isLegion ? (e.legionFaction === 'karui' ? '#ef4444' : '#38bdf8') : e.isBreach ? '#c084fc' : e.isAbyss ? '#4ade80' : e.rarity === 'rare' ? '#facc15' : e.rarity === 'magic' ? '#60a5fa' : '#94a3b8';
+    if (e.isLegionHoard) {
+      // Stasis uses enemy hit flashes. Isolate that material from the reward chests.
+      const chest = this._leaguePool('hoard').models[0].clone();
+      chest.visible = true;
+      chest.position.set(0, 2, 0);
+      chest.scale.setScalar(modelSizes.hoard / 100);
+      const shell = chest.children[0];
+      const original = shell.material;
+      shell.material = original.clone();
+      shell.material.onBeforeCompile = original.onBeforeCompile;
+      model.add(chest);
+      this.dynGroup.add(grp);
+      return { grp, model, mat: shell.material };
+    }
+    const col = e.isDelirium ? (e.deliriumBoss==='kosis'?'#6b21a8':'#cbd5e1') : e.rogueExile ? e.rogueExile.color : e.isGoldenWraith ? '#fde047' : e.isBoss ? '#f97316' : e.isAfterlight ? (e.isAfterlightBoss ? '#f472b6' : '#2dd4bf') : e.isExpedition ? (e.isRunic ? '#38bdf8' : '#7dd3fc') : e.isLegion ? (e.legionFaction === 'karui' ? '#ef4444' : '#38bdf8') : e.isBreach ? '#c084fc' : e.isAbyss ? '#4ade80' : e.rarity === 'rare' ? '#facc15' : e.rarity === 'magic' ? '#60a5fa' : '#94a3b8';
     const sc = (e.deliriumBoss==='kosis'?2.15:e.isBoss ? 2.15 : e.isLeagueBoss ? 1.55 : e.rarity === 'rare' ? 1.28 : 1.0) * (e.mods?.some(m=>m.id==='gargantuan') ? 1.28 : 1.0);
     const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.42, metalness: 0.35, emissive: e.isGoldenWraith ? '#ca8a04' : '#000000', emissiveIntensity: e.isGoldenWraith ? 0.45 : 0 });
     if (e.isDelirium) { mat.transparent=true; mat.opacity=e.deliriumBoss?0.92:0.68; }
@@ -843,7 +869,7 @@ export const Engine3D = {
     return { grp, model, mat, legs, wings, floater };
   },
 
-  _leaguePool(id: LeagueArt) {
+  _leaguePool(id: LeagueModel) {
     let pool = this.leagueModels.get(id);
     if (!pool) {
       const first = buildLeagueModel(id);
@@ -900,7 +926,12 @@ export const Engine3D = {
       if (po.spin) po.spin.rotation.y = t * 1.8;
       if (po.spin2) po.spin2.rotation.z = -t * 2.4;
       if (po.pr.type === 'shrine' && po.crystal) po.crystal.visible = !po.pr.used;
-      if ((po.pr.type === 'chest' || po.pr.type === 'abyss_chest' || po.pr.type === 'realm_chest' || po.pr.type === 'vault_chest') && po.box) po.box.scale.y = po.pr.opened ? 0.55 : 1.0;
+      if (po.box && (po.pr.type === 'chest' || po.pr.type === 'realm_chest')) po.box.scale.y = po.pr.opened ? 0.55 : 1;
+      if (po.chest) {
+        if (po.lid) po.lid.rotation.x = po.pr.opened ? -1.32 : 0;
+        else po.grp.scale.y = po.pr.opened ? .55 : 1;
+        po.glow.visible = !po.pr.opened;
+      }
     });
     this.shrineObjs.forEach(so => {
       if (so.crystal) {
@@ -935,7 +966,7 @@ export const Engine3D = {
       if (!rig) { rig = this._createEnemyRig(e); this.enemyPool.set(e.id, rig); }
       rig.grp.visible = true;
       rig.grp.position.set(e.x, e.inStasis ? 0 : (e.type === 'bats' ? Math.sin(t * 7 + Number(e.id || 0)) * 4 : (e.type==='cultist'||e.type==='revenant') ? Math.sin(t * 4 + Number(e.id || 0)) * 2.5 : 0), e.y);
-      rig.model.rotation.y = Math.atan2(p.x - e.x, p.y - e.y);
+      rig.model.rotation.y = e.isLegionHoard ? 0 : Math.atan2(p.x - e.x, p.y - e.y);
       if (e.aiState === 'lunge_windup') rig.model.scale.set(1.12, 0.82, 1.12);
       else if (e.shrineBuffId === 'shrine_massive') rig.model.scale.set(1.2, 1.2, 1.2);
       else rig.model.scale.set(1, 1, 1);
@@ -956,7 +987,7 @@ export const Engine3D = {
       else if (e.mods?.some(m=>m.id==='consecrator')) { rig.mat.emissive.set('#fef08a'); rig.mat.emissiveIntensity = 0.35; }
       else if (e.magmaBarrierActive) { rig.mat.emissive.set('#ea580c'); rig.mat.emissiveIntensity = 0.50; }
       else if (e.inStasis && e.brokenOut) { rig.mat.emissive.set('#fbbf24'); rig.mat.emissiveIntensity = 0.85; }
-      else if (e.inStasis) { rig.mat.emissive.set('#9333ea'); rig.mat.emissiveIntensity = 0.48; }
+      else if (e.inStasis) { rig.mat.emissive.set('#9333ea'); rig.mat.emissiveIntensity = e.isLegionHoard ? 0.23 : 0.48; }
       else if (e.ailments?.isIgnited || e.ashBurn > 0) { rig.mat.emissive.set(e.ashBurn > 0 ? '#ea580c' : '#f97316'); rig.mat.emissiveIntensity = e.ashBurn > 0 ? 0.65 : 0.55; }
       else if (e.ailments?.chillEffect > 0) { rig.mat.emissive.set('#38bdf8'); rig.mat.emissiveIntensity = 0.55; }
       else if (e.ailments?.shockEffect > 0) { rig.mat.emissive.set('#fde047'); rig.mat.emissiveIntensity = 0.55; }
@@ -1064,7 +1095,6 @@ export const Engine3D = {
     const discGeo = this._geo('fx_disc', () => typeof THREE.CircleGeometry === 'function' ? new THREE.CircleGeometry(1, 36) : new THREE.RingGeometry(0.01, 1, 36));
     const ringGeo = this._geo('fx_ring', () => new THREE.RingGeometry(0.88, 1.0, 44));
     const unitBoxGeo = this._geo('fx_box', () => new THREE.BoxGeometry(1, 1, 1));
-    const obeliskGeo = this._geo('league_obelisk', () => new THREE.CylinderGeometry(3.5, 9, 38, 6));
     const crystalGeo = this._geo('league_crystal', () => new THREE.OctahedronGeometry(10, 0));
     const sparkGeo = this._geo('fx_spark', () => new THREE.OctahedronGeometry(3.2, 0));
 
@@ -1118,13 +1148,15 @@ export const Engine3D = {
       });
     }
 
+    this.fissures.forEach(mesh => mesh.visible = false);
+    let fissureCursor = 0;
     leagueTime.value = t;
     leagueViewport.value = this.renderer.domElement.height;
     for (const pool of this.leagueModels.values()) {
       for (let i = 0; i < pool.used; i++) pool.models[i].visible = false;
       pool.used = 0;
     }
-    const placeProp = (id: LeagueArt, x: number, y: number, size = leagueSizes[id]) => {
+    const placeProp = (id: LeagueModel, x: number, y: number, size = modelSizes[id]) => {
       const pool = this._leaguePool(id);
       const model = this._ensurePoolMesh(pool.models, pool.used++, () => pool.models[0].clone());
       model.scale.setScalar(size / 100);
@@ -1157,39 +1189,16 @@ export const Engine3D = {
         if (ab.state === 'done') return;
         const distHead = Math.hypot(ab.headX - p.x, ab.headY - p.y);
         if (ab.state === 'dormant' && distHead < 1200) {
-          const pulse = 1 + Math.sin(t * 5 + ab.id) * 0.12;
-          placeDisc(ab.headX, 2.0, ab.headY, 38 * pulse, '#16a34a', 0.46);
-          placeRing(ab.headX, 2.5, ab.headY, 44 * pulse, '#4ade80', 0.92);
+          placeProp('pit', ab.headX, ab.headY, 112);
           placeProp('abyss', ab.headX, ab.headY);
         }
-        if (ab.state !== 'dormant' && Array.isArray(ab.trail) && ab.trail.length > 0) {
-          for (let ti = 0; ti < ab.trail.length; ti++) {
-            const ptA = ab.trail[ti];
-            if (Math.hypot(ptA.x - p.x, ptA.y - p.y) > 980) continue;
-            if (ti > 0) {
-              const ptPrev = ab.trail[ti - 1];
-              const dx = ptA.x - ptPrev.x, dz = ptA.y - ptPrev.y;
-              const segLen = Math.hypot(dx, dz);
-              if (segLen > 1) {
-                const fMesh = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(unitBoxGeo, new THREE.MeshBasicMaterial({ color: '#22c55e' })));
-                fMesh.geometry = unitBoxGeo;
-                fMesh.position.set((ptPrev.x + ptA.x) / 2, 2.0, (ptPrev.y + ptA.y) / 2);
-                fMesh.rotation.set(0, Math.atan2(dx, dz), 0);
-                fMesh.scale.set(16, 2.6, segLen + 8);
-                fMesh.material.color.set('#16a34a');
-                const coreF = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(unitBoxGeo, new THREE.MeshBasicMaterial({ color: '#86efac' })));
-                coreF.geometry = unitBoxGeo;
-                coreF.position.set((ptPrev.x + ptA.x) / 2, 3.0, (ptPrev.y + ptA.y) / 2);
-                coreF.rotation.set(0, Math.atan2(dx, dz), 0);
-                coreF.scale.set(6, 2.8, segLen + 6);
-                coreF.material.color.set('#86efac');
-              }
-            }
+        if (ab.state !== 'dormant' && ab.trail?.length) {
+          const trail = this._ensurePoolMesh(this.fissures, fissureCursor++, buildFissure);
+          updateFissure(trail, ab.trail);
+          if (distHead < cullR + 100 && !ab.trove && !ab.depthsPortal) {
+            const size = ab.state === 'fighting' ? 154 : 83;
+            placeProp('pit', ab.headX, ab.headY, size + 4*Math.sin(t*5));
           }
-          // Glowing green ground pit crater at the chasm head
-          const headRad = ab.state === 'fighting' ? 74 : 42;
-          placeDisc(ab.headX, 2.0, ab.headY, headRad, '#16a34a', 0.34);
-          placeRing(ab.headX, 2.6, ab.headY, headRad + Math.sin(t * 6) * 4, '#86efac', 0.90);
         }
         if (ab.trove && !ab.trove.opened && Math.hypot(ab.trove.x - p.x, ab.trove.y - p.y) < 1100) {
           const cMeta = (ab.trove.chestType && ABYSS_CHEST_TYPES[ab.trove.chestType]) || ABYSS_CHEST_TYPES.trove;
@@ -1223,7 +1232,11 @@ export const Engine3D = {
         const altCol = isDone ? '#64748b' : isActive ? '#f43f5e' : isReady ? '#fb7185' : '#9f1239';
         placeDisc(rt.x, 2.0, rt.y, 44, isDone ? '#334155' : '#be123c', isDone ? 0.25 : 0.44);
         placeRing(rt.x, 2.5, rt.y, 48, altCol, 0.88);
-        placeProp('ritual', rt.x, rt.y);
+        const altar = placeProp('ritual', rt.x, rt.y);
+        const fire = altar.getObjectByName('fire');
+        fire.visible = !isDone;
+        fire.rotation.y = t * 1.7;
+        fire.scale.y = (isActive ? 1.3 : 1) + .13*Math.sin(t*12) + .09*Math.sin(t*21);
         if (isActive) {
           placeDisc(rt.x, 1.8, rt.y, rt.r, '#be123c', 0.22);
           placeRing(rt.x, 2.3, rt.y, rt.r * 0.65, '#fda4af', 0.35);
@@ -1236,10 +1249,9 @@ export const Engine3D = {
         const distP = Math.hypot(lg.x - p.x, lg.y - p.y);
         if (distP < (lg.radius || 720) + 950 && lg.state !== 'done') {
           const isStasis = lg.state === 'stasis';
-          const pulse = 1 + Math.sin(t * 4.5 + lg.id) * 0.12;
-          placeDisc(lg.x, 2.0, lg.y, 44 * pulse, isStasis ? '#7e22ce' : '#9333ea', 0.42);
-          placeRing(lg.x, 2.6, lg.y, 48 * pulse, isStasis ? '#c084fc' : '#e879f9', 0.92);
-          placeProp('legion', lg.x, lg.y);
+          const orbit = placeProp('legion', lg.x, lg.y).getObjectByName('orbit');
+          orbit.rotation.y = t * (isStasis ? .95 : .28);
+          orbit.position.y = Math.sin(t*2.7)*3;
           if (isStasis) {
             placeDisc(lg.x, 1.6, lg.y, lg.radius, '#6b21a8', 0.16);
             placeRing(lg.x, 2.2, lg.y, lg.radius, '#fbbf24', 0.84);
@@ -1249,12 +1261,7 @@ export const Engine3D = {
           if (h.opened || Math.hypot(h.x - p.x, h.y - p.y) > 1100) return;
           placeDisc(h.x, 2.2, h.y, 26, '#d97706', 0.45);
           placeRing(h.x, 2.7, h.y, 30, '#fde047', 0.94);
-          const hBox = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(unitBoxGeo, new THREE.MeshBasicMaterial({ color: '#b45309' })));
-          hBox.geometry = unitBoxGeo;
-          hBox.rotation.set(0, 0.35, 0);
-          hBox.scale.set(22, 16, 16);
-          hBox.position.set(h.x, 10, h.y);
-          hBox.material.color.set('#f59e0b');
+          placeProp('hoard', h.x, h.y);
           const hBeam = this._ensurePoolMesh(this.beamMeshes, bCursor++, () => new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: '#fde047', transparent: true, opacity: 0.42, side: THREE.DoubleSide })));
           hBeam.scale.set(0.95, 105, 0.95);
           hBeam.position.set(h.x, 52, h.y);
@@ -1277,12 +1284,7 @@ export const Engine3D = {
               placeBeam3D(fx0, fz0, ch.x, ch.y, 4, 2.4, '#fbbf24', 0.68);
               placeDisc(ch.x, 1.8, ch.y, ch.r, '#0284c7', 0.10);
               placeRing(ch.x, 2.3, ch.y, ch.r, '#38bdf8', 0.55);
-              const keg = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(obeliskGeo, new THREE.MeshBasicMaterial({ color: '#fbbf24' })));
-              keg.geometry = obeliskGeo;
-              keg.rotation.set(0, 0, 0);
-              keg.scale.set(0.85, 0.45, 0.85);
-              keg.position.set(ch.x, 9, ch.y);
-              keg.material.color.set('#f59e0b');
+              placeProp('charge', ch.x, ch.y);
             }
             fx0 = ch.x; fz0 = ch.y;
           });
@@ -1290,21 +1292,11 @@ export const Engine3D = {
         (ex.remnants || []).forEach(rm => {
           if (rm.detonated) return;
           placeRing(rm.x, 2.4, rm.y, 26, rm.danger?.color || '#38bdf8', 0.88);
-          const ob = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(obeliskGeo, new THREE.MeshBasicMaterial({ color: '#38bdf8' })));
-          ob.geometry = obeliskGeo;
-          ob.rotation.set(0, t * 0.6, 0);
-          ob.scale.set(0.95, 1.15, 0.95);
-          ob.position.set(rm.x, 22, rm.y);
-          ob.material.color.set(rm.danger?.color || '#38bdf8');
+          placeProp('remnant', rm.x, rm.y);
         });
         (ex.runicMarkers || []).forEach(rk => {
           if (rk.unearthed) return;
-          const sk = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(crystalGeo, new THREE.MeshBasicMaterial({ color: '#67e8f9' })));
-          sk.geometry = crystalGeo;
-          sk.rotation.set(0, t * 1.4, 0);
-          sk.scale.set(0.75, 1.0, 0.75);
-          sk.position.set(rk.x, 18, rk.y);
-          sk.material.color.set('#67e8f9');
+          placeProp('runic', rk.x, rk.y);
         });
         (ex.chests || []).forEach(ch => {
           if (ch.opened) return;
@@ -1312,23 +1304,15 @@ export const Engine3D = {
           if (ch.unearthed) {
             placeDisc(ch.x, 2.1, ch.y, 24, cMeta.color, 0.38);
             placeRing(ch.x, 2.6, ch.y, 28, cMeta.color, 0.94);
-            const cBox = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(unitBoxGeo, new THREE.MeshBasicMaterial({ color: cMeta.color })));
-            cBox.geometry = unitBoxGeo;
-            cBox.rotation.set(0, 0.3, 0);
-            cBox.scale.set(20, 14, 15);
-            cBox.position.set(ch.x, 8, ch.y);
-            cBox.material.color.set(cMeta.color);
+            placeProp('cache', ch.x, ch.y);
             const cBeam = this._ensurePoolMesh(this.beamMeshes, bCursor++, () => new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: cMeta.color, transparent: true, opacity: 0.42, side: THREE.DoubleSide })));
             cBeam.scale.set(0.85, 95, 0.85);
             cBeam.position.set(ch.x, 48, ch.y);
             cBeam.material.color.set(cMeta.color);
           } else {
-            const flag = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(crystalGeo, new THREE.MeshBasicMaterial({ color: cMeta.color })));
-            flag.geometry = crystalGeo;
-            flag.rotation.set(0, 0, 0);
-            flag.scale.set(0.55, 0.95, 0.55);
-            flag.position.set(ch.x, 14, ch.y);
-            flag.material.color.set(cMeta.color);
+            const flag = placeProp('digSite', ch.x, ch.y);
+            flag.children[1].material = this._mat('dig_'+ch.tier, () =>
+              new THREE.MeshBasicMaterial({ color: cMeta.color, toneMapped:false }));
           }
         });
       });
@@ -1400,23 +1384,14 @@ export const Engine3D = {
           }
           placeDisc(cx, 2.1, cy, 34, '#78350f', 0.42);
           placeRing(cx, 2.6, cy, 38, col, 0.92);
-          const truck = placeProp('outlaw', cx, cy);
-          const segment = cv.segIdx || 0;
-          const from = cv.pts?.[segment], to = cv.pts?.[segment + 1];
-          truck.rotation.y = cv.state !== 'dormant' && from && to
-            ? Math.atan2(to.x - from.x, to.y - from.y) : -.65;
+          poseTruck(placeProp('outlaw', cx, cy), cv);
         }
         (cv.chests || []).forEach(ch => {
           if (ch.opened) return;
           const cm = OUTLAW_CHEST_TYPES[ch.chestType] || OUTLAW_CHEST_TYPES.bounty_small;
           placeDisc(ch.x, 2.1, ch.y, 26, cm.color, 0.38);
           placeRing(ch.x, 2.6, ch.y, 30, cm.color, 0.92);
-          const bMesh = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(unitBoxGeo, new THREE.MeshBasicMaterial({ color: cm.color })));
-          bMesh.geometry = unitBoxGeo;
-          bMesh.rotation.set(0, 0.3, 0);
-          bMesh.scale.set(20, 15, 15);
-          bMesh.position.set(ch.x, 8.5, ch.y);
-          bMesh.material.color.set(cm.color);
+          placeProp('vault', ch.x, ch.y);
         });
       });
     }
@@ -1429,11 +1404,7 @@ export const Engine3D = {
       if (clock) {
         placeDisc(x, 2, y, 24, '#4338ca', 0.45);
         placeRing(x, 3, y, 25 + pulse * 4, color, 0.85);
-        const face = placeRing(x, 32, y, 18, color, 1);
-        face.rotation.set(0, 0, 0);
-        const hand = placeDisc(x, 32, y, 14, color, 0.9);
-        hand.scale.x = 2;
-        hand.rotation.set(0, 0, t * 2);
+        animateClock(placeProp('clock', x, y), t);
       } else {
         animateOverrealm(placeProp('overrealm', x, y), t);
       }

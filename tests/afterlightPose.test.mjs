@@ -9,7 +9,7 @@ after(() => server.close());
 const { poseAfterlight } = await server.ssrLoadModule('/src/render/leagueSpirits.ts');
 
 test('only the Afterlight coffin pitches down, stays flat through the finale and resets on reuse', () => {
-  const root = { children: Array.from({length:5}, () => ({
+  const root = { rotation: {}, children: Array.from({length:5}, () => ({
     rotation: {x:0, y:0, z:0},
     position: {set(x,y,z) { Object.assign(this,{x,y,z}); }}
   })) };
@@ -31,4 +31,18 @@ test('only the Afterlight coffin pitches down, stays flat through the finale and
   assert.equal(pose('escort',1.3),-Math.PI/2);
   assert.equal(pose('finale',14),-Math.PI/2);
   assert.equal(pose('dormant',0),initial);
+});
+
+test('the short end and its attendants follow each segment and reset on reuse', () => {
+  const root = { rotation:{}, children:Array.from({length:5}, () => ({ rotation:{}, position:{set(){}} })) };
+  const pts = [{x:2,y:3},{x:-6,y:3},{x:0,y:11},{x:0,y:0}];
+  for (let segIdx=0;segIdx<pts.length-1;segIdx++) {
+    poseAfterlight(root, { state:'escort', timer:20, maxTimer:35, pts, segIdx }, 1);
+    const dx=pts[segIdx+1].x-pts[segIdx].x, dz=pts[segIdx+1].y-pts[segIdx].y;
+    const length=Math.hypot(dx,dz);
+    assert.ok(Math.abs(Math.sin(root.rotation.y)-dx/length)<1e-6);
+    assert.ok(Math.abs(Math.cos(root.rotation.y)-dz/length)<1e-6);
+  }
+  poseAfterlight(root, { state:'dormant', pts, segIdx:0 }, 2);
+  assert.equal(root.rotation.y,0);
 });

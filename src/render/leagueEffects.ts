@@ -148,3 +148,35 @@ export function riftFloor(portal: boolean) {
   ground.position.y=1;
   return ground;
 }
+
+// A recessed, broken rim with green light rising from beneath the stones.
+export function abyssMouth() {
+  const mesh = new THREE.Mesh(new THREE.CircleGeometry(54,56),new THREE.ShaderMaterial({
+    transparent:true, depthWrite:false, uniforms:{time:leagueTime},
+    vertexShader:`
+      varying vec2 p;
+      void main(){
+        p=uv*2.-1.;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`
+      uniform float time;
+      varying vec2 p;
+      ${noise}
+      void main(){
+        float r=length(p);
+        float a=atan(p.y,p.x);
+        float rubble=noise2(p*11.)*.12+noise2(p*29.)*.038;
+        float ring=r+rubble;
+        float gas=clouds(p*5.+vec2(0.,-.7*time));
+        float light=exp(-abs(ring-.71)*11.)*(.54+.81*gas);
+        float seam=abs(fract(a*2.7+noise2(p*9.)*.65)-.5);
+        light+=smoothstep(.59,.82,ring)*(1.-smoothstep(.0,.032,seam));
+        vec3 color=vec3(.02,.04,.045)+vec3(.27,1.,.12)*light;
+        gl_FragColor=vec4(color,1.-smoothstep(.84,1.,ring));
+      }`
+  }));
+  mesh.rotation.x=-Math.PI/2;
+  mesh.position.y=2;
+  return mesh;
+}

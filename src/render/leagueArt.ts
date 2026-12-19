@@ -1,6 +1,6 @@
 export const leagueSizes = {
-  breach: 97, abyss: 82, ritual: 96, legion: 98, afterlight: 101,
-  overrealm: 108, expedition: 90, delirium: 106, outlaw: 90
+  breach: 97, abyss: 96, ritual: 110, legion: 108, afterlight: 101,
+  overrealm: 108, expedition: 106, delirium: 106, outlaw: 108
 };
 
 export type LeagueArt = keyof typeof leagueSizes;

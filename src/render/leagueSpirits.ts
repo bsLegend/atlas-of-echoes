@@ -131,6 +131,12 @@ export function escortTilt(encounter: { state: string, timer: number, maxTimer: 
 }
 
 export function poseAfterlight(root, encounter, time: number) {
+  // With the lid facing up, the narrow foot of the coffin points along local +Z.
+  // Turn the whole procession about the vertical axis, preserving the upright wraiths.
+  const segment = encounter.segIdx ?? 0;
+  const from = encounter.pts?.[segment], to = encounter.pts?.[segment + 1];
+  root.rotation.y = encounter.state !== 'dormant' && from && to
+    ? Math.atan2(to.x - from.x, to.y - from.y) : 0;
   const blend = escortTilt(encounter);
   const coffin=root.children[0];
   coffin.rotation.x=-.34-(Math.PI/2-.34)*blend;

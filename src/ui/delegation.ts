@@ -46,7 +46,7 @@ import {
 } from './modals/skillsModal';
 import {
   allocateMasteryEffect,
-  centerTree, focusAscendancy,
+  centerTree, focusAscendancy, respecAscendancy,
   closeMasteryPicker,
   refundMasteryNode,
   respecTree, saveTreeChanges, discardTreeChanges,
@@ -302,6 +302,7 @@ export function initDelegation(): void {
       case 'ascend': ascend(arg); break;
       case 'pick-ascendancy': openAscendancyPicker(); break;
       case 'focus-ascendancy': focusAscendancy(); break;
+      case 'respec-ascendancy': respecAscendancy(); break;
       case 'center-tree': centerTree(); break;
       case 'save-tree': saveTreeChanges(); break;
       case 'discard-tree': discardTreeChanges(); break;

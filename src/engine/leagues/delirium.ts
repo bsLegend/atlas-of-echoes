@@ -46,9 +46,15 @@ export function mirrorPosition(goal:Point) {
   return center(at);
 }
 
-export function prepareDelirium(goal:Point, rewards:string[]=[]) {
-  const d = newFog(mirrorPosition(goal), rewards.length?'map':'mirror', rewards.length*20);
+export function updateDeliriumRadius() {
+  const d = fog();
+  d.radius = 1;
   for (const e of runtime.enemies) d.radius=Math.max(d.radius,distance(d,e));
+}
+
+export function prepareDelirium(goal:Point, rewards:string[]=[]) {
+  newFog(mirrorPosition(goal), rewards.length?'map':'mirror', rewards.length*20);
+  updateDeliriumRadius();
   if (rewards.length) activateDelirium(rewards);
 }
 

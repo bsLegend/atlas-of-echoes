@@ -1,7 +1,7 @@
 import type { GeneratedLayout, MirageEncounters } from '../types';
 import { MIRAGE_CHANCE, rollWish } from '../data/mirage';
 import { center as hideoutCenter, createLayout } from '../data/hideout';
-import { prepareDelirium } from './leagues/delirium';
+import { mirrorPosition, prepareDelirium, updateDeliriumRadius } from './leagues/delirium';
 import { spawnExiles } from './rogueExiles';
 import { clearance, generateLayout } from './layouts';
 import { ATLAS_BASE_SPAWN_CHANCE } from '../data/atlasTree';
@@ -509,7 +509,13 @@ export function populateMap(layout: GeneratedLayout, opts: Record<string, any> =
       guardsRemaining: 0
     });
   }
-  if (copy) return;
+  if (copy) {
+    if (copy.leagues.delirium?.mode === 'mirror') {
+      Object.assign(copy.leagues.delirium, mirrorPosition(boss));
+      updateDeliriumRadius();
+    }
+    return;
+  }
   runtime.mapBlessedPets = []; // Standard Drop Pets are always active passively without map popup
   runtime.leagues = { breaches:[], abysses:[], rituals:[], legions:[], expeditions:[], afterlights:[], outlaws:[] };
   runtime.ritual = { tribute:0, completed:0, activeAltarId:null, offerings:[], rerolls:0, freeRerolls:lb.ritualFreeRerolls, blessedPets:[] };

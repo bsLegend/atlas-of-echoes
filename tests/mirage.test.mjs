@@ -178,6 +178,14 @@ test('the original league placements reset in the copy and nested exits return t
   assert.ok(interactMirage());
   enterMirage();
   assert.deepEqual([player.x,player.y],[entry.x,entry.y]);
+  const { isWalkable } = await load('engine/placement');
+  const { x, y, radius } = runtime.leagues.delirium;
+  const distance = Math.hypot(x-player.x,y-player.y);
+  assert.ok(distance > 55 && distance <= 260);
+  assert.ok(isWalkable(x,y));
+  assert.equal(radius,Math.max(...runtime.enemies.map(e=>Math.hypot(x-e.x,y-e.y))));
+  assert.deepEqual(leagues.delirium,expected.delirium);
+  Object.assign(expected.delirium,{x,y,radius});
   assert.deepEqual(runtime.leagues,expected);
   assert.equal(runtime.shrines[0].claimed,false);
   assert.equal(runtime.strongboxes[0].state,'closed');

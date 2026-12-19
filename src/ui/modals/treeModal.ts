@@ -136,24 +136,26 @@ export function focusAscendancy() {
   panFrame = requestAnimationFrame(pan);
 }
 
+export function respecAscendancy() {
+  if (runtime.modalOpen !== 'tree' || runtime.mode !== 'hideout' || !treeDraft().ascendancyId) return;
+  openConfirmPopup({
+    title: 'Switch Ascendancy',
+    message: 'Spend 5 Chaos Orbs to clear your Ascendancy and choose again?',
+    onConfirm: () => {
+      if (runtime.modalOpen !== 'tree') return;
+      if (!resetAscendancy(treeDraft())) return showLootBanner('Requires Hideout, 5 Chaos Orbs and all bonus passive points unspent.', 'text-amber-300');
+      treeView.hoverNode = null;
+      updateTreeHoverBox(treeView.hoverNode);
+      renderTreeCanvas();
+      if (!treeDraft().ascendancyId) openAscendancyPicker();
+    },
+  });
+}
+
 function clickAnnex(node, refund = false) {
   if (node.type === 'action' && refund) return;
   if (node.id === 'choose') return openAscendancyPicker();
-  if (node.id === 'switch') {
-    openConfirmPopup({
-      title: 'Switch Ascendancy',
-      message: 'Spend 5 Chaos Orbs to clear your Ascendancy and choose again?',
-      onConfirm: () => {
-        if (runtime.modalOpen !== 'tree') return;
-        if (!resetAscendancy(treeDraft())) return showLootBanner('Requires Hideout, 5 Chaos Orbs and all bonus passive points unspent.', 'text-amber-300');
-        treeView.hoverNode = null;
-        updateTreeHoverBox(treeView.hoverNode);
-        renderTreeCanvas();
-        if (!treeDraft().ascendancyId) openAscendancyPicker();
-      },
-    });
-    return;
-  }
+  if (node.id === 'switch') return respecAscendancy();
   const cost = ascendancyPath(node.id, refund, treeDraft()).length;
   if (!refund && cost > availablePoints(treeDraft())) {
     showLootBanner(`Need ${cost} Ascendancy Point${cost === 1 ? '' : 's'} for this path. You have ${availablePoints(treeDraft())}.`, 'text-rose-300');
@@ -435,6 +437,10 @@ export function renderTreeCanvas() {
   if (!state) return;
   const { dirty, gold, chaos } = treeChanges();
   document.getElementById('treePts').textContent = String(treeDraft().unspentPts);
+  const respec = document.getElementById('ascRespec') as HTMLButtonElement;
+  respec.hidden = !treeDraft().ascendancyId;
+  respec.disabled = runtime.mode !== 'hideout';
+  respec.textContent = respec.disabled ? 'Respec Ascendancy (Hideout only)' : 'Respec Ascendancy (5 Chaos Orbs)';
   const badge = document.getElementById('treeUnsavedBadge');
   badge.textContent = 'Unsaved Changes' + (gold ? ' (150g)' : '') + (chaos ? ' (' + chaos + ' Chaos)' : '');
   badge.classList.toggle('hidden', !dirty);

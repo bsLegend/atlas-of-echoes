@@ -1,6 +1,6 @@
 import { ASCENDANCIES } from '../../data/ascendancies';
 import { CLASSES } from '../../data/classes';
-import { copySlot, deleteSlot, getSaveContainer, serializeCharacter, switchToSlot } from '../../state/save';
+import { copySlot, deleteSlot, getSaveContainer, importCharacter, serializeCharacter, switchToSlot } from '../../state/save';
 import { showLootBanner } from '../hud';
 import { startCharacterCreation } from './classModal';
 import { openConfirmPopup } from './confirmPopup';
@@ -19,9 +19,12 @@ export function renderCharSelectModal() {
   document.getElementById('characterSlots').innerHTML = slots.map((slot, i) => {
     const action = (arg: string) => `data-action="character-slot" data-arg="${arg}" data-idx="${i}"`;
     const number = `<span class="slot-number">Slot ${i + 1}</span>`;
-    if (!slot) return `<button class="save-slot empty" ${action('create')}>${number}
-      <span><strong>＋ Empty Save Slot</strong><small>Click to create a new character</small></span>
-    </button>`;
+    if (!slot) return `<section class="save-slot empty">
+      <button class="slot-create" ${action('create')}>${number}
+        <span><strong>＋ Empty Save Slot</strong><small>Click to create a new character</small></span>
+      </button>
+      <div class="slot-actions"><button ${action('import')}>Import</button></div>
+    </section>`;
     const { data, meta } = slot;
     const cls = CLASSES[data.classId];
     const asc = ASCENDANCIES[data.ascendancyId];
@@ -43,11 +46,31 @@ export function renderCharSelectModal() {
   }).join('');
 }
 
+function chooseCharacterFile(index: number) {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json,application/json';
+  input.addEventListener('change', async () => {
+    const file = input.files?.[0];
+    if (!file) return;
+    let json: string;
+    try {
+      json = await file.text();
+    } catch {
+      showLootBanner('Could not read the character file.', 'text-red-300');
+      return;
+    }
+    importCharacter(index, json);
+  });
+  input.click();
+}
+
 export function handleSlotAction(action: string, index: number) {
   const { slots, activeSlotIndex } = getSaveContainer();
   const slot = slots[index];
   if (!slot) {
     if (action === 'create' && slot === null) startCharacterCreation(index);
+    if (action === 'import' && slot === null) chooseCharacterFile(index);
     return;
   }
   if (action === 'play' && index !== activeSlotIndex) switchToSlot(index);

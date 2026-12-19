@@ -116,6 +116,41 @@ test('character export isolates each slot and includes unsaved progress without 
   assert.equal(restored.level, 37);
 });
 
+test('import activates an exported character, preserves current progress and survives reload', () => {
+  raw = null;
+  save.loadGame();
+  save.createCharacterInSlot(0, 'witch');
+  store.state.level = 42;
+  store.state.currencies.chaos = 12;
+  const json = save.serializeCharacter(0);
+  raw = null;
+  save.loadGame();
+  assert.ok(save.importCharacter(0, json));
+  assert.equal(store.state.classId, 'witch');
+  store.state.currencies.chaos = 19;
+  assert.ok(save.importCharacter(3, json));
+  assert.equal(save.getSaveContainer().activeSlotIndex, 3);
+  assert.equal(store.state.currencies.chaos, 12);
+  assert.equal(save.loadGame().level, 42);
+  assert.equal(save.getSaveContainer().slots[0].data.currencies.chaos, 19);
+});
+
+test('import rejects invalid files and occupied slots without changing saves', () => {
+  raw = null;
+  save.loadGame();
+  save.createCharacterInSlot(0, 'ranger');
+  const before = raw;
+  const hero = save.createNewSave('witch');
+  assert.equal(save.importCharacter(0, JSON.stringify(hero)), false);
+  for (const json of ['{', 'null', '{}', before, JSON.stringify({ ...hero, classId: 'unknown' }),
+    JSON.stringify({ ...hero, hotbar: {} }), JSON.stringify({ ...hero, inventory: [{ name: '<img>' }] })]) {
+    assert.equal(save.importCharacter(1, json), false);
+  }
+  assert.equal(raw, before);
+  assert.equal(store.state.classId, 'ranger');
+  assert.equal(save.getSaveContainer().slots[1], null);
+});
+
 test('another tab cannot silently lose its changes', () => {
   raw = null;
   save.loadGame();
@@ -134,6 +169,7 @@ test('short containers recover an occupied slot and failed writes leave it activ
   assert.equal(save.getSaveContainer().activeSlotIndex, 1);
   assert.equal(JSON.parse(raw).slots.length, 5);
   localStorage.setItem = () => { throw Error('quota'); };
+  assert.equal(save.importCharacter(0, save.serializeCharacter(1)), false);
   assert.equal(save.deleteSlot(1), false);
   save.createCharacterInSlot(0, 'ranger');
   assert.equal(store.state.classId, 'witch');

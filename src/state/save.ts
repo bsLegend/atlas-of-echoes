@@ -851,6 +851,42 @@ export function createCharacterInSlot(index: number, classId: BaseClassId): void
   activate({ ...next, slots }, index);
 }
 
+export function importCharacter(index: number, json: string): boolean {
+  if (!Number.isInteger(index) || container.slots[index] !== null) {
+    emit('save-message', 'Choose an empty slot to import a character.');
+    return false;
+  }
+  let character: SaveState;
+  try {
+    const data = JSON.parse(json, (key, value) => {
+      // Save strings are used in HTML templates throughout the UI.
+      if (['__proto__', 'constructor', 'prototype'].includes(key) ||
+          /[<"]/.test(key) || (typeof value === 'string' && /[<"]/.test(value))) {
+        throw Error('Unsafe save data');
+      }
+      return value;
+    });
+    migrateClass(data);
+    const isRecord = (value: unknown) => value !== null && typeof value === 'object' && !Array.isArray(value);
+    if (typeof data.classId !== 'string' || !Object.hasOwn(CLASSES, data.classId) ||
+        !Number.isSafeInteger(data.level) || data.level < 1 ||
+        !Array.isArray(data.hotbar) || !data.hotbar.every(id => id === null || typeof id === 'string') ||
+        !Array.isArray(data.inventory) || !data.inventory.every(isRecord) ||
+        !isRecord(data.equipped) || !Object.values(data.equipped).every(item => item === null || isRecord(item)) ||
+        !Array.isArray(data.allocatedNodes) || !isRecord(data.currencies) || !isRecord(data.unlockedSkills)) {
+      throw Error('Invalid character');
+    }
+    character = migrateSave(data);
+  } catch {
+    emit('save-message', 'Invalid character save. Choose a JSON file from Export.');
+    return false;
+  }
+  const next = snapshot();
+  const slots = next.slots.slice();
+  slots[index] = makeSlot(index, character);
+  return activate({ ...next, slots }, index);
+}
+
 export function copySlot(sourceIndex: number, targetIndex?: number): boolean {
   const index = targetIndex ?? container.slots.indexOf(null);
   if (index === -1) {

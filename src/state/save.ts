@@ -415,6 +415,7 @@ export function migrateSave(p) {
     tower_coin: 0, tower_token: 0, vault_keycard: 0, base_mod: 0, exp_mod_warlock: 0, exp_mod_vanguard: 0, exp_mod_sniper: 0, exp_mod_tank: 0
   };
   p.currencies = { ...curDef, ...(p.currencies || {}) };
+  delete p.currencies.exile_map;
   if (!p.unlockedSkills || typeof p.unlockedSkills !== 'object') p.unlockedSkills = { [cls.starter]: 1 };
   if (!p.skillSockets || typeof p.skillSockets !== 'object') p.skillSockets = {};
   if (!p.skillSupports || typeof p.skillSupports !== 'object') p.skillSupports = {};

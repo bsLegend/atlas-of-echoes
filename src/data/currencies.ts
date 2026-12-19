@@ -5,7 +5,6 @@ export const CURRENCIES = {
   delirium_orb_gem: { id:'delirium_orb_gem', name:'Thaumaturge’s Delirium Orb', icon:'💎', color:'#06b6d4', beam:'#0891b2', tier:4 },
   delirium_orb_map: { id:'delirium_orb_map', name:'Cartographer’s Delirium Orb', icon:'🗺️', color:'#a855f7', beam:'#9333ea', tier:4 },
   delirium_orb_gear: { id:'delirium_orb_gear', name:'Forged Delirium Orb', icon:'🛡️', color:'#94a3b8', beam:'#64748b', tier:4 },
-  exile_map:        { id:'exile_map',        name:'Rogue Exile Rare Map',      icon:'🗺️', color:'#fb7185', beam:'#e11d48', tier:4 },
   gold:             { id:'gold',             name:'Gold',                    icon:'🪙', color:'#fbbf24', beam:'#d97706', tier:0 },
   transmute:        { id:'transmute',        name:'Orb of Transmutation',    icon:'🔷', color:'#60a5fa', beam:'#3b82f6', tier:1 },
   alchemy:          { id:'alchemy',          name:'Orb of Alchemy',          icon:'🟠', color:'#fb923c', beam:'#ea580c', tier:2 },

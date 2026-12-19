@@ -12,7 +12,8 @@ import { audio } from '../../render/audio';
 
 import { saveGame } from '../../state/save';
 
-import { state } from '../../state/store';
+import { runtime, state } from '../../state/store';
+import { openConfirmPopup } from './confirmPopup';
 
 import { showLootBanner, updateHUD } from '../hud';
 
@@ -139,18 +140,27 @@ function clickAnnex(node, refund = false) {
   if (node.type === 'action' && refund) return;
   if (node.id === 'choose') return openAscendancyPicker();
   if (node.id === 'switch') {
-    if (!confirm('Spend 5 Chaos Orbs to clear your Ascendancy and choose again?')) return;
-    if (!resetAscendancy(treeDraft())) return showLootBanner('Requires Hideout, 5 Chaos Orbs and all bonus passive points unspent.', 'text-amber-300');
-    treeView.hoverNode = null;
-  } else {
-    const cost = ascendancyPath(node.id, refund, treeDraft()).length;
-    if (!refund && cost > availablePoints(treeDraft())) {
-      showLootBanner(`Need ${cost} Ascendancy Point${cost === 1 ? '' : 's'} for this path. You have ${availablePoints(treeDraft())}.`, 'text-rose-300');
-      return;
-    }
-    if (!changeAscendancyNode(node.id, refund, treeDraft())) return showLootBanner('Refund the bonus passive points first.', 'text-rose-300');
-    audio?.playDrop?.(refund ? 1 : node.type === 'major' ? 4 : 2);
+    openConfirmPopup({
+      title: 'Switch Ascendancy',
+      message: 'Spend 5 Chaos Orbs to clear your Ascendancy and choose again?',
+      onConfirm: () => {
+        if (runtime.modalOpen !== 'tree') return;
+        if (!resetAscendancy(treeDraft())) return showLootBanner('Requires Hideout, 5 Chaos Orbs and all bonus passive points unspent.', 'text-amber-300');
+        treeView.hoverNode = null;
+        updateTreeHoverBox(treeView.hoverNode);
+        renderTreeCanvas();
+        if (!treeDraft().ascendancyId) openAscendancyPicker();
+      },
+    });
+    return;
   }
+  const cost = ascendancyPath(node.id, refund, treeDraft()).length;
+  if (!refund && cost > availablePoints(treeDraft())) {
+    showLootBanner(`Need ${cost} Ascendancy Point${cost === 1 ? '' : 's'} for this path. You have ${availablePoints(treeDraft())}.`, 'text-rose-300');
+    return;
+  }
+  if (!changeAscendancyNode(node.id, refund, treeDraft())) return showLootBanner('Refund the bonus passive points first.', 'text-rose-300');
+  audio?.playDrop?.(refund ? 1 : node.type === 'major' ? 4 : 2);
 
   updateTreeHoverBox(treeView.hoverNode);
   renderTreeCanvas();

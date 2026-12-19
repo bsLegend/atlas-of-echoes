@@ -69,6 +69,7 @@ import {
   showHinekoraPreviewTooltip,
 } from './modals/crafting';
 import { confirmDiscardGem, setBackpackTab, closeRingEquipPicker, equipItem, initEquipmentDrag, toggleItemLock, unequipItem } from './modals/invModal';
+import { closeConfirmPopup, confirmPopupAccept } from './modals/confirmPopup';
 import { toggleUniqueHighlight, setCodexSlotFilter, setCodexTierFilter, showCodexUniqueTooltip } from './modals/codexModal';
 import { buyShopItem, buyVault, bulkSell, rollShopStock, sellItem, setVendorTab } from './modals/vendorModal';
 import {
@@ -312,6 +313,8 @@ export function initDelegation(): void {
       case 'request-volatile': requestVolatileConfirm(); break;
       case 'equip-item': equipItem(idx, el.dataset.slot); break;
       case 'close-ring-picker': closeRingEquipPicker(); break;
+      case 'confirm-popup-yes': confirmPopupAccept(); break;
+      case 'confirm-popup-no': closeConfirmPopup(); break;
       case 'unequip-item': unequipItem(el.dataset.slot || ''); break;
       case 'toggle-item-lock': toggleItemLock(idx); break;
       case 'set-codex-tier': setCodexTierFilter(arg); break;

@@ -46,6 +46,7 @@ import { showLootBanner, toggleHudDrawer, triggerDivineAlert, updateHUD, useFlas
 import { getCraftTargetItem } from './modals/crafting';
 
 import { closeRingEquipPicker, isRingEquipPickerOpen } from './modals/invModal';
+import { closeConfirmPopup, isConfirmPopupOpen } from './modals/confirmPopup';
 
 import { renderMapModal } from './modals/mapModal';
 
@@ -257,7 +258,8 @@ export function initInput() {
         (document.activeElement as HTMLInputElement).blur();
       }
       if (e.code === 'Escape') {
-        if (isSupportPickerOpen()) closeSupportPicker();
+        if (isConfirmPopupOpen()) closeConfirmPopup();
+        else if (isSupportPickerOpen()) closeSupportPicker();
         else if (isOutlawSequenceIndexOpen()) closeOutlawSequenceIndex();
         else closeModal();
       }
@@ -267,6 +269,7 @@ export function initInput() {
     if (e.repeat && !runtime.keys[e.code]) return;
     audio.init();
     if (e.code === 'Escape') {
+      if (isConfirmPopupOpen()) { closeConfirmPopup(); return; }
       if (isSupportPickerOpen()) { closeSupportPicker(); return; }
       if (isOutlawSequenceIndexOpen()) { closeOutlawSequenceIndex(); return; }
       if (isGemSelectMenuOpen()) { closeGemSelectMenu(); return; }

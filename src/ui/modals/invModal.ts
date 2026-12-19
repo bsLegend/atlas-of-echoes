@@ -2,6 +2,7 @@ import { discardGem, gemDefinitions } from '../../state/gems';
 import { MAX_GEM_INVENTORY_SIZE } from '../../data/constants';
 import { SKILLS } from '../../data/skills';
 import { ACTIVATION_MEDIUMS, SUPPORT_GEMS } from '../../data/supports';
+import { openConfirmPopup } from './confirmPopup';
 
 let gemsVisible = false;
 
@@ -15,12 +16,21 @@ export function setBackpackTab(tab: string) {
 export function confirmDiscardGem(index: number) {
   const gem = state.gemInventory[index];
   if (!gem || !gemsVisible) return;
+  const gemId = gem.id;
   const name = (gem.kind === 'medium' ? ACTIVATION_MEDIUMS : gemDefinitions[gem.kind])[gem.gemId].name;
-  if (!confirm(`Permanently discard ${name} (${gem.kind === 'medium' ? 'Tier' : 'Lv.'} ${gem.level})?`)) return;
-  discardGem(index);
-  hideTooltip();
-  renderInvModal();
-  saveGame();
+  openConfirmPopup({
+    title: 'Discard Gem',
+    message: `Permanently discard ${name} (${gem.kind === 'medium' ? 'Tier' : 'Lv.'} ${gem.level})?`,
+    danger: true,
+    onConfirm: () => {
+      const currentIndex = state.gemInventory.findIndex(g => g.id === gemId);
+      if (currentIndex < 0) return;
+      discardGem(currentIndex);
+      hideTooltip();
+      renderInvModal();
+      saveGame();
+    },
+  });
 }
 
 function renderGemInventory() {
@@ -37,7 +47,7 @@ function renderGemInventory() {
   document.getElementById('invCount').textContent = String(cards.length);
   document.getElementById('invCap').textContent = String(MAX_GEM_INVENTORY_SIZE);
   document.getElementById('invGrid').innerHTML = cards.join('') +
-    '<div class="empty-cell" aria-hidden="true"></div>'.repeat(MAX_GEM_INVENTORY_SIZE - cards.length);
+    '<div class="empty-cell" aria-hidden="true"></div>'.repeat(Math.max(0, MAX_GEM_INVENTORY_SIZE - cards.length));
 }
 
 import { STAT_META } from '../../data/statsMeta';

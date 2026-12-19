@@ -67,7 +67,7 @@ body .arpg-panel, body .tl-panel {
   box-shadow: inset 0 0 0 3px #0a101d, inset 0 0 0 4px #d4b87a36, 0 10px 28px #000a;
 }
 #modalBackdrop :is(.modal-box:not(#modal-inv), #gearPanel, #craftDrawer),
-#ringEquipPicker .arpg-panel, #masteryPicker .arpg-panel, #supportPickerPanel, #outlawSequenceIndexPanel, #modifierIndexPanel {
+#ringEquipPicker .arpg-panel, #masteryPicker .arpg-panel, #supportPickerPanel, #outlawSequenceIndexPanel, #modifierIndexPanel, #confirmPopupPanel {
   border: 1px solid transparent;
   border-image: url('./frame.svg') 25 / 25px;
   background: var(--glass);
@@ -757,3 +757,22 @@ body:has(#deliriumHud:not(.hidden)) #rewardNotices { bottom: calc(var(--dock-cle
   from { background:#155e75; box-shadow:inset 0 0 18px var(--cyan); }
 }
 #gemNotice { position:sticky; top:0; background:var(--midnight); z-index:2; padding:5px; }
+
+#confirmPopupPanel {
+  width: min(400px, 92vw);
+  min-height: 176px;
+  max-height: min(280px, 85dvh);
+  overflow: auto;
+}
+#confirmPopupYes.confirm-yes-danger {
+  color: #fda4af;
+  border-color: color-mix(in srgb, var(--crimson) 75%, transparent);
+}
+#confirmPopupYes.confirm-yes-danger:hover:enabled {
+  border-color: var(--crimson);
+  color: #ffe4e6;
+}
+#confirmPopupYes.confirm-yes-accent {
+  color: #fde68a;
+  border-color: var(--gold);
+}

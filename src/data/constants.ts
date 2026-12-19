@@ -1,4 +1,4 @@
-export const MAX_GEM_INVENTORY_SIZE = 40;
+export const MAX_GEM_INVENTORY_SIZE = 200;
 export const SAVE_KEY = 'atlas_echoes_v5_complete';
 
 export const TILE_SIZE = 64;

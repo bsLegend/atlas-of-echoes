@@ -3,6 +3,7 @@ import { CLASSES } from '../../data/classes';
 import { copySlot, deleteSlot, getSaveContainer, switchToSlot } from '../../state/save';
 import { showLootBanner } from '../hud';
 import { startCharacterCreation } from './classModal';
+import { openConfirmPopup } from './confirmPopup';
 
 function lastPlayed(time: number) {
   const minutes = Math.floor((Date.now() - time) / 60000);
@@ -57,8 +58,19 @@ export function handleSlotAction(action: string, index: number) {
     }
   }
   if (action === 'delete') {
-    const { level, classId } = slot.data;
-    if (!confirm(`Delete Lv. ${level} ${CLASSES[classId].name} in Slot ${index + 1}? This cannot be undone.`)) return;
-    if (deleteSlot(index) && index !== activeSlotIndex) renderCharSelectModal();
+    const { level, classId, ascendancyId } = slot.data;
+    const asc = ASCENDANCIES[ascendancyId];
+    const label = asc ? `${CLASSES[classId].name} (${asc.name})` : CLASSES[classId].name;
+    openConfirmPopup({
+      title: 'Delete Character',
+      message: `Delete Lv. ${level} ${label} in Slot ${index + 1}? This cannot be undone.`,
+      danger: true,
+      onConfirm: () => {
+        const current = getSaveContainer();
+        if (!current.slots[index]) return;
+        const wasActive = index === current.activeSlotIndex;
+        if (deleteSlot(index) && !wasActive) renderCharSelectModal();
+      },
+    });
   }
 }

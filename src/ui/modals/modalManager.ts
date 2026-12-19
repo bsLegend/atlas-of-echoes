@@ -19,6 +19,7 @@ import { renderExpeditionModal } from './expeditionModal';
 import { renderGachaModal } from './gachaModal';
 
 import { renderInvModal } from './invModal';
+import { closeConfirmPopup } from './confirmPopup';
 
 import { renderMapModal } from './mapModal';
 
@@ -58,6 +59,7 @@ export function openModal(id) {
   closeGemSelectMenu();
   closeSupportPicker();
   closeOutlawSequenceIndex();
+  closeConfirmPopup();
   if (id !== 'outlaw_bounty') cancelPendingOutlawBounty();
   document.getElementById('ringEquipPicker')?.classList.add('hidden');
   clearGameplayInput();
@@ -109,6 +111,7 @@ export function closeModal() {
   closeGemSelectMenu();
   closeSupportPicker();
   closeOutlawSequenceIndex();
+  closeConfirmPopup();
   cancelPendingOutlawBounty();
   document.getElementById('ringEquipPicker')?.classList.add('hidden');
   document.getElementById('modalBackdrop').classList.add('hidden');

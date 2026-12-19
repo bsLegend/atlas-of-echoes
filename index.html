@@ -116,7 +116,6 @@
       <span title="Volatile Vaal Orbs" class="text-red-400">🩸 Volatile: <b id="hudVolatileVaal">0</b></span>
       <span title="Hinekora's Locks" class="text-fuchsia-300">🔮 Lock: <b id="hudHinekora">0</b></span>
       <span title="Mirrors of Kalandra" class="text-sky-200">🪞 Mirror: <b id="hudMirror">0</b></span>
-      <span title="Uncut Skill Gems" class="text-cyan-300">💠 Gems: <b id="hudGem">0</b></span>
       <span title="Energy Cores" class="text-blue-300">🔷<b id="hudCores">0</b></span>
       <span title="100 Splinters open the Simulacrum at the Realm Altar"><img class="inline-block align-middle" width="17" height="17" alt="" src="./assets/leagues/delirium-badge.png"> Splinters: <b id="hudSplinters">0</b></span>
       <span title="Apply up to five at the Map Device">💨 Orbs: <b id="hudMistOrbs">0</b></span>
@@ -234,7 +233,6 @@
       <div class="flex items-center justify-between gap-3 text-[10px] text-slate-300">
         <span id="charInfoText" class="font-arpg font-bold text-amber-200 tracking-wide">Lv.1 Berserker</span>
         <div class="flex items-center gap-1.5">
-          <span id="unspentSkillsBadge" class="hidden px-2 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/70 text-cyan-200 font-bold cursor-pointer">1 Gem [K]</span>
           <button id="ascChoose" data-action="pick-ascendancy" class="ascReady" hidden>★ Choose Ascendancy</button>
           <span id="unspentPtsBadge" class="hidden px-2 py-0.5 rounded bg-purple-500/20 border border-purple-400/70 text-purple-200 font-bold cursor-pointer">2 Pts [P]</span>
         </div>
@@ -327,7 +325,7 @@
       <div class="flex justify-between items-center mb-3">
         <div>
           <h2 class="font-arpg text-2xl font-bold text-amber-300">ATLAS OF ECHOES — ENDGAME ARPG</h2>
-          <p class="text-xs text-slate-300">Start at <b>Level 1</b> in Sanctuary Hideout. Drop <b>Uncut Skill Gems</b> to buy gems. Equipped skills and auras level automatically from kills. Use <b>Energy from levels and equipment</b> to expand support sockets!</p>
+          <p class="text-xs text-slate-300">Start at <b>Level 1</b> in Sanctuary Hideout. Claim skills, auras, and supports for free in the <b>Gem Shop</b>. Equipped skills and auras level automatically from kills. Use <b>Energy from levels and equipment</b> to expand support sockets!</p>
         </div>
         <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs text-slate-300">✕ Close</button>
       </div>
@@ -423,7 +421,6 @@
         <div>
           <h2 class="font-arpg text-xl font-bold text-cyan-200 tracking-wide">SKILL &amp; SUPPORT NEXUS</h2>
           <div class="flex items-center gap-3 text-[11px] font-mono mt-0.5 flex-wrap">
-            <span class="px-2 py-0.5 rounded bg-cyan-950/60 border border-cyan-500/40 text-cyan-200">💠 Uncut Gems: <b id="modalSkillPts" class="text-cyan-300">0</b></span>
             <span id="modalEnergyInfo" class="px-2 py-0.5 rounded bg-blue-950/50 border border-sky-500/40 text-sky-200"></span>
           </div>
         </div>
@@ -678,7 +675,7 @@
       <div class="flex justify-between items-center mb-3 flex-wrap gap-2">
         <div>
           <h2 class="font-arpg text-xl font-bold text-rose-300">RITUAL ALTAR FAVORS [G]</h2>
-          <p class="text-xs text-slate-400">Spend Tribute earned from Blood Rituals on rare currencies, Uncut Gems, Energy Cores & Uniques.</p>
+          <p class="text-xs text-slate-400">Spend Tribute earned from Blood Rituals on rare currencies, Energy Cores & Uniques.</p>
         </div>
         <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs">✕ [ESC]</button>
       </div>

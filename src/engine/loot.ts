@@ -74,7 +74,7 @@ export const LOOT_FILTERS = {
 
 export const VERY_STRICT_HIDE_CUR = new Set(['gold', 'transmute', 'alchemy', 'scouring', 'chaos']);
 
-export const UBER_STRICT_SHOW_CUR = new Set(['simulacrum_splinter', 'delirium_orb_currency', 'delirium_orb_unique', 'delirium_orb_gem', 'delirium_orb_map', 'delirium_orb_gear', 'exalted', 'divine', 'annulment', 'vaal', 'fracturing', 'reflecting_mist', 'volatile_vaal', 'hinekora', 'mirror', 'uncut_gem', 'energy_core', 'breach_splinter', 'abyss_eye', 'abyss_bone', 'ancient_bone', 'abyss_omen', 'legion_splinter', 'expedition_artifact', 'expedition_coin', 'tower_coin', 'tower_token', 'vault_keycard', 'base_mod', 'exp_mod_warlock', 'exp_mod_vanguard', 'exp_mod_sniper', 'exp_mod_tank']);
+export const UBER_STRICT_SHOW_CUR = new Set(['simulacrum_splinter', 'delirium_orb_currency', 'delirium_orb_unique', 'delirium_orb_gem', 'delirium_orb_map', 'delirium_orb_gear', 'exalted', 'divine', 'annulment', 'vaal', 'fracturing', 'reflecting_mist', 'volatile_vaal', 'hinekora', 'mirror', 'energy_core', 'breach_splinter', 'abyss_eye', 'abyss_bone', 'ancient_bone', 'abyss_omen', 'legion_splinter', 'expedition_artifact', 'expedition_coin', 'tower_coin', 'tower_token', 'vault_keycard', 'base_mod', 'exp_mod_warlock', 'exp_mod_vanguard', 'exp_mod_sniper', 'exp_mod_tank']);
 
 export function passesLootFilter(entry, filterId = (typeof state !== 'undefined' && state ? state.lootFilter : 'all')) {
   if (!entry) return false;
@@ -253,7 +253,7 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {},
 
   // Breach Rares bonus Gem/Energy Cores roll
   if (opts.source === 'breach' && opts.rarity === 'rare' && Math.random() < (0.025 * (1 + (lb.breachGemBonus || 0)))) {
-    const cid = Math.random() < 0.60 ? 'uncut_gem' : 'energy_core';
+    const cid = 'energy_core';
     const amt = leagueCurrencyMult;
     audio.playDrop(CURRENCIES[cid].tier);
     if (amt > 1) spawnFloater(x, y - 22, `✨ ${amt}× ${CURRENCIES[cid].icon}`, amt >= 3 ? '#f472b6' : '#fde047', amt >= 3);
@@ -479,10 +479,7 @@ export function dropStrongboxLoot(box: any) {
   } else if (bType === 'box_gemcutter') {
     const count = scaleCount(2 + Math.floor(Math.random() * 3));
     for (let i = 0; i < count; i++) {
-      const r = Math.random();
-      const cid = r < 0.35 ? 'energy_core' : 'uncut_gem';
-      const amt = cid === 'uncut_gem' ? (1 + Math.floor(Math.random() * 2)) : 1;
-      pushStrongboxCurrency(cid, amt, box.x, box.y, isMirrored);
+      pushStrongboxCurrency('energy_core', 1, box.x, box.y, isMirrored);
     }
   } else if (bType === 'box_cartographer') {
     const count = scaleCount(2 + Math.floor(Math.random() * 3));

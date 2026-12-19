@@ -169,11 +169,11 @@ export const ATLAS_CLUSTERS = [
   {
     id:'c_br_ek2', league:'breach', isSpawn:false, name:'Riftbound Hands', zone:3, ...wheelAt(-20, 470), anchor:'hw_-200_-480',
     nodes:[
-      { suffix:'s0', type:'minor',   name:'Grasping Earth', desc:'+15% Breach Gem/Energy Cores bonus & +6% Breach Monster IIQ.',      mod:{ breachGemBonus:0.15, breachIiq:0.06 } },
-      { suffix:'s1', type:'minor',   name:'Rift Hoarder',   desc:'+10% Breach Monster IIQ & +15% Breach Gem/Energy Cores bonus.',     mod:{ breachIiq:0.10, breachGemBonus:0.15 } },
+      { suffix:'s0', type:'minor',   name:'Grasping Earth', desc:'+15% Breach Energy Core bonus & +6% Breach Monster IIQ.',      mod:{ breachGemBonus:0.15, breachIiq:0.06 } },
+      { suffix:'s1', type:'minor',   name:'Rift Hoarder',   desc:'+10% Breach Monster IIQ & +15% Breach Energy Core bonus.',     mod:{ breachIiq:0.10, breachGemBonus:0.15 } },
       { suffix:'s2', type:'minor',   name:'Clasped Cache',  desc:'+1 additional Clasped Hand in each Breach.',                    mod:{ breachHands:1 } },
-      { suffix:'s3', type:'minor',   name:'Wombgift Touch', desc:'+20% Breach Gem/Energy Cores bonus & +8% Breach Monster IIQ.',      mod:{ breachGemBonus:0.20, breachIiq:0.08 } },
-      { suffix:'not',type:'notable', name:'Riftbound Hands',desc:'+2 Clasped Breach Hands & +30% Gem/Energy Cores weight inside Breaches.',mod:{ breachHands:2, breachGemBonus:0.30 } }
+      { suffix:'s3', type:'minor',   name:'Wombgift Touch', desc:'+20% Breach Energy Core bonus & +8% Breach Monster IIQ.',      mod:{ breachGemBonus:0.20, breachIiq:0.08 } },
+      { suffix:'not',type:'notable', name:'Riftbound Hands',desc:'+2 Clasped Breach Hands & +30% Energy Core weight inside Breaches.',mod:{ breachHands:2, breachGemBonus:0.30 } }
     ]
   },
   {
@@ -183,7 +183,7 @@ export const ATLAS_CLUSTERS = [
       { suffix:'s1', type:'minor',   name:'Protracted Siege',desc:'+10% Breach Monster Spawn Rate & +6% Breach Monster IIQ.',     mod:{ breachRate:0.10, breachIiq:0.06 } },
       { suffix:'s2', type:'minor',   name:'Domain Herald',  desc:'+12% Breach Monster IIQ & +10% Breach Monster Spawn Rate.',     mod:{ breachIiq:0.12, breachRate:0.10 } },
       { suffix:'s3', type:'minor',   name:'Riftlord Omen',  desc:'+10% Breach Monster IIQ.',                                      mod:{ breachIiq:0.10 } },
-      { suffix:'not',type:'notable', name:"Breachlord's Call",desc:'Breaches summon Esh, Breachlord Echo with guaranteed Uncut Gem & boosted T0/T1 odds.',mod:{ breachBoss:true, breachApex:true } }
+      { suffix:'not',type:'notable', name:"Breachlord's Call",desc:'Breaches summon Esh, Breachlord Echo with guaranteed Energy Core & boosted T0/T1 odds.',mod:{ breachBoss:true, breachApex:true } }
     ]
   },
 
@@ -231,7 +231,7 @@ export const ATLAS_CLUSTERS = [
       { suffix:'s1', type:'minor',   name:'Hollowed Orbs',  desc:'+20% Energy Cores weight in Troves.',               mod:{ abyssJewelBonus:0.20 } },
       { suffix:'s2', type:'minor',   name:'Awakened Depths',desc:'+15% Abyss Monster XP & +15% Energy Cores weight in Troves.',       mod:{ abyssXp:0.15, abyssJewelBonus:0.15 } },
       { suffix:'s3', type:'minor',   name:'Wellborn Relics',desc:'+15% Abyss Monster XP.',                                        mod:{ abyssXp:0.15 } },
-      { suffix:'not',type:'notable', name:'Corrupted Depths',desc:'Abyssal Troves guarantee a Rare+ item & an Uncut Skill Gem.',  mod:{ abyssGemTrove:true, abyssJewelBonus:0.20 } }
+      { suffix:'not',type:'notable', name:'Corrupted Depths',desc:'Abyssal Troves guarantee a Rare+ item & boosted Energy Core odds.',  mod:{ abyssGemTrove:true, abyssJewelBonus:0.20 } }
     ]
   },
   {

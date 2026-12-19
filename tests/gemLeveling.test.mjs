@@ -33,7 +33,6 @@ test('each equipped skill and even a disabled aura receive full XP, loose copies
   const hero = createNewSave('ranger');
   setState(hero);
   hero.activeAuras = [];
-  hero.currencies.uncut_gem = 2;
   assert.equal(buyGem('active', hero.hotbar[0]), '');
   assert.equal(buyGem('aura', hero.auraSlots[0]), '');
   gainXp(100);
@@ -77,7 +76,6 @@ test('the final point reaches 20 and excess XP is discarded', () => {
 test('migration clamps equipped and loose gems and restores missing XP', () => {
   const hero = createNewSave('ranger');
   setState(hero);
-  hero.currencies.uncut_gem = 1;
   buyGem('aura','wrath');
   for (const gem of [...equipped(hero), ...hero.gemInventory]) {
     gem.level = 55;

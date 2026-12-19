@@ -182,7 +182,6 @@ export function migrateGems(hero: SaveState) {
     // Bound item allocation on imported saves. Excess keeps its full shop value.
     const count = copies - linkedCoC;
     for (let i = 0; i < Math.min(count, CAP); i++) bag.push(createGem('support', 'coc'));
-    if (count > CAP) hero.currencies.uncut_gem += count - CAP;
   }
   for (const g of loose.values()) bag.push(mediumItem(g));
   hero.gemInventory = bag.slice(0, CAP);
@@ -201,9 +200,7 @@ export function spaceError(count = 1) {
 
 export function buyGem(kind: ShopKind, id: string) {
   if (!Object.hasOwn(gemDefinitions[kind], id)) return 'Unknown gem.';
-  if (!(state.currencies.uncut_gem >= 1)) return 'You need 1 Uncut Gem.';
   if (spaceError()) return spaceError();
-  state.currencies.uncut_gem--;
   state.gemInventory.push(createGem(kind, id));
   return '';
 }

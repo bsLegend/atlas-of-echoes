@@ -643,9 +643,8 @@ export function renderStatsTrackerTab() {
   }).join('');
 
   const allCurIds = Object.keys(CURRENCIES);
-  const coreIds = ['gold', 'transmute', 'alchemy', 'scouring', 'chaos', 'vaal', 'exalted', 'divine', 'annulment', 'fracturing', 'reflecting_mist', 'volatile_vaal', 'hinekora', 'mirror'];
-  const gemIds = ['uncut_gem', 'energy_core'];
-  const knownSet = new Set([...coreIds, ...gemIds]);
+  const coreIds = ['gold', 'transmute', 'alchemy', 'scouring', 'chaos', 'vaal', 'exalted', 'divine', 'annulment', 'fracturing', 'reflecting_mist', 'volatile_vaal', 'hinekora', 'mirror', 'energy_core'];
+  const knownSet = new Set(coreIds);
   const leagueBaseIds = [
     'breach_splinter', 'abyss_eye', 'abyss_bone', 'ancient_bone', 'abyss_omen',
     'legion_splinter', 'expedition_artifact', 'expedition_coin',
@@ -659,7 +658,6 @@ export function renderStatsTrackerTab() {
   const currencyMap = CURRENCIES as Record<string, { id: string; name: string; icon: string; color: string }>;
   const curGroups = [
     { title: 'Core & Crafting Orbs', ids: coreIds.filter(id => !!currencyMap[id]) },
-    { title: 'Gems & Energy Cores', ids: gemIds.filter(id => !!currencyMap[id]) },
     { title: 'League & Syndicate Currencies', ids: leagueCurIds.filter(id => !!currencyMap[id]) }
   ];
 

@@ -367,7 +367,6 @@ export function updateHUD() {
   if (hudHinekora) hudHinekora.textContent = String(c.hinekora || 0);
   const hudMirror = document.getElementById('hudMirror');
   if (hudMirror) hudMirror.textContent = String(c.mirror || 0);
-  document.getElementById('hudGem').textContent = String(c.uncut_gem || 0);
   document.getElementById('hudCores').textContent = String(c.energy_core || 0);
   setHudText('hudSplinters',String(c.simulacrum_splinter||0));
   setHudText('hudMistOrbs',String(Object.keys(DELIRIUM_ORBS).reduce((sum,key)=>sum+(c[key]||0),0)));
@@ -404,9 +403,6 @@ export function updateHUD() {
   }
   document.getElementById('btnMagnet').textContent = state.magnet !== false ? '🧲 ON' : '🧲 OFF';
 
-  const skBadge = document.getElementById('unspentSkillsBadge');
-  if ((c.uncut_gem || 0) > 0) { skBadge.classList.remove('hidden'); skBadge.textContent = `${c.uncut_gem} 💠 [K]`; skBadge.onclick = ()=>openModal('skills'); }
-  else skBadge.classList.add('hidden');
   document.getElementById('ascChoose').hidden = !!state.ascendancyId || !getTotalAscendancyPoints(state.level) || !optionsFor(state.classId).length;
   const ptBadge = document.getElementById('unspentPtsBadge');
   if (state.unspentPts > 0) { ptBadge.classList.remove('hidden'); ptBadge.textContent = `${state.unspentPts} Pt [P]`; ptBadge.onclick = ()=>openModal('tree'); }

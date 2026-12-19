@@ -29,8 +29,7 @@ export function rollCurrency(level: number, rarityBonus = 1, pb: Bonuses = {}, a
   const annulCut = divCut + DIVINE_DROP_WEIGHT * divMult;
   const exCut = annulCut + 28.0 * (1 + (pb.highCurBoost || 0)) * Math.max(highCurM > 1 ? 1.25 : 1, craftCurM > 1 ? 1.4 : 1);
   const vaalCut = exCut + VAAL_DROP_WEIGHT * craftCurM;
-  const gemCut = vaalCut + 6.8 * (1 + (pb.gemDropBoost || 0)) * gemJewelM;
-  const coreCut = gemCut + 5.185 * (1 + (pb.gemDropBoost || 0) + (pb.coreDropBoost || 0)) * gemJewelM;
+  const coreCut = vaalCut + 5.185 * (1 + (pb.gemDropBoost || 0) + (pb.coreDropBoost || 0)) * gemJewelM;
   const chaosCut = coreCut + 31.0 * (1 + (pb.chaosAlchBoost || 0)) * craftCurM;
   const alchWeight = 36.0;
   const alchScourCut = chaosCut + (alchWeight + SCOURING_DROP_WEIGHT) * (1 + (pb.chaosAlchBoost || 0)) * craftCurM;
@@ -44,7 +43,6 @@ export function rollCurrency(level: number, rarityBonus = 1, pb: Bonuses = {}, a
   else if (roll < annulCut)   { curId = 'annulment'; amt = 1; }
   else if (roll < exCut)      { curId = 'exalted'; amt = 1; }
   else if (roll < vaalCut)    { curId = 'vaal'; amt = 1; }
-  else if (roll < gemCut)     { curId = 'uncut_gem'; amt = 1; }
   else if (roll < coreCut)    { curId = 'energy_core'; amt = 1; }
   else if (roll < chaosCut)   { curId = 'chaos'; amt = 1; }
   else if (roll < alchScourCut) { curId = Math.random() < (SCOURING_DROP_WEIGHT / (alchWeight + SCOURING_DROP_WEIGHT)) ? 'scouring' : 'alchemy'; amt = 1; }

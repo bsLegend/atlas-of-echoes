@@ -1,5 +1,6 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
 import { createServer } from 'vite';
 
 const server = await createServer({
@@ -206,21 +207,16 @@ test('Pride reserves mana and ramps only physical damage while active', async t 
 function gemHero() {
   const hero = createNewSave('ranger');
   hero.level = 75;
-  hero.currencies.uncut_gem = CAP + 10;
   setState(hero);
   return hero;
 }
 
-test('purchases create distinct items and never spend on missing currency or a full tab', () => {
+test('purchases are free, create distinct items and never spend past a full tab', () => {
   const hero = gemHero();
-  hero.currencies.uncut_gem = 0;
-  assert.match(buyGem('active','fireball'), /Uncut/);
-  assert.equal(hero.gemInventory.length, 0);
-  hero.currencies.uncut_gem = CAP + 1;
   for (let i=0; i<CAP; i++) assert.equal(buyGem('support','spell_echo'), '');
   assert.equal(new Set(hero.gemInventory.map(g => g.id)).size, CAP);
   assert.match(buyGem('active','arc'), /space/);
-  assert.equal(hero.currencies.uncut_gem, 1);
+  assert.ok(!('uncut_gem' in hero.currencies));
   assert.equal(hero.gemInventory.length, CAP);
 });
 
@@ -357,7 +353,6 @@ test('aura swaps keep support positions at capacity and unequip returns the whol
   };
   const wrath = buy('aura','wrath');
   const link = buy('auraSupport','amplification');
-  assert.equal(hero.currencies.uncut_gem, CAP + 8);
   assert.ok(changeAura(1,link));
   assert.ok(changeSupport(hero.hotbar[0],0,link));
   assert.equal(changeSocket('grace', true, true), '');
@@ -457,4 +452,40 @@ test('old currency balances convert once and starter sockets cost nothing', () =
   migrateSave(hero);
   assert.equal(hero.currencies.energy_core,6);
   assert.ok(!Object.keys(hero.currencies).some(key=>key.startsWith('jeweller_')));
+});
+
+test('uncut_gem is removed from currency, UI, drops, leagues, tracker and migrated saves', async () => {
+  const { CURRENCIES } = await load('data/currencies');
+  assert.ok(!Object.hasOwn(CURRENCIES, 'uncut_gem'));
+  const leagues = readdirSync('src/engine/leagues').filter(f => f.endsWith('.ts'));
+  const files = [
+    'index.html',
+    'src/engine/loot.ts',
+    'src/engine/dropRoll.ts',
+    ...leagues.map(f => 'src/engine/leagues/' + f),
+    'src/ui/hud.ts',
+    'src/ui/modals/statsModal.ts',
+    'src/ui/modals/skillsModal.ts',
+    'src/ui/modals/gachaModal.ts',
+    'src/render/minimap.ts'
+  ];
+  for (const file of files) {
+    assert.doesNotMatch(readFileSync(file, 'utf8'), /uncut_gem/, file);
+  }
+  const hero = createNewSave('ranger');
+  hero.currencies.uncut_gem = 5;
+  hero.tracker.currencyDrops.uncut_gem = 9;
+  hero.deferredRituals = [{ kind: 'currency', curId: 'uncut_gem', amt: 1, cost: 100 }];
+  hero.expeditionShop = [{ vendor: 'Tujen', kind: 'currency', curId: 'uncut_gem', amt: 2, cost: 18 }];
+  migrateSave(hero);
+  assert.ok(!('uncut_gem' in hero.currencies));
+  assert.ok(!('uncut_gem' in hero.tracker.currencyDrops));
+  assert.equal(hero.deferredRituals[0].curId, 'energy_core');
+  assert.equal(hero.expeditionShop[0].curId, 'energy_core');
+  setState(hero);
+  for (const [kind, id] of [['active', 'fireball'], ['support', 'spell_echo'], ['aura', 'grace'], ['auraSupport', 'amplification']]) {
+    assert.equal(buyGem(kind, id), '');
+  }
+  assert.equal(hero.gemInventory.length, 4);
+  assert.ok(!('uncut_gem' in hero.currencies));
 });

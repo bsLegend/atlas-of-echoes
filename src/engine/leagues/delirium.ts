@@ -121,7 +121,7 @@ function reward(at:Point, type:string) {
   const d=fog();
   switch (type) {
     case 'Currency': return currency(at,pick(['chaos','chaos','alchemy','vaal','exalted']),2);
-    case 'Gems': return currency(at,Math.random()<0.85?'uncut_gem':'energy_core');
+    case 'Gems': return currency(at,'energy_core');
     case 'Maps & Fragments':
       reward(at,'League Fragments');
       return reward(at,'Maps');

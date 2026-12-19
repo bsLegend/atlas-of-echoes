@@ -368,7 +368,7 @@ export function initInput() {
     audio.init();
     const seq: Array<{ tier: number; uniq?: number; rareT5?: boolean; label: string; col: string; flash?: boolean }> = [
       { tier:3, label:'🟡 Chaos Orb Drop', col:'text-yellow-300' },
-      { tier:3, label:'💠 Uncut Skill Gem Drop', col:'text-cyan-300' },
+      { tier:3, label:'🔷 Energy Core Drop', col:'text-blue-300' },
       { tier:4, label:'♦️ Exalted Orb Drop', col:'text-rose-400' },
       { tier:2, uniq:3, label:'✨ [T3 UNIQUE] Tabula Rasa', col:'text-stone-300' },
       { tier:3, uniq:2, label:"✨ [T2 UNIQUE] Poet's Pen", col:'text-amber-300' },

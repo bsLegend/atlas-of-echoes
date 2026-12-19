@@ -59,10 +59,10 @@ export const PACTSPIRITS = {
   },
   kuroha_gem: {
     id:'kuroha_gem', name:'Kuroha, Prism Kitsune', title:'Gem Maiden', category:'standard', rarity:'legendary',
-    desc:'+55% Uncut Gem & Energy Core Drop Rate. C2:+25% Energy Cores • C4:+45% Gem/Energy Core Drop Rate • C6:+60% Energy Cores',
+    desc:'+55% Energy Core Drop Rate. C2:+25% Energy Cores • C4:+45% Energy Core Drop Rate • C6:+60% Energy Cores',
     pal:{ hair:'#f43f5e', hairHi:'#fbcfe8', eyes:'#22d3ee', skin:'#fdf0ed', outfit:'#500724', accent:'#f472b6', motif:'fox' },
     mods:{ gemDropBoost:0.55 },
-    milestones:{ c2:'+25% Energy Cores', c4:'+45% Gem/Energy Core Drop Rate', c6:'+60% Energy Core Weight' }
+    milestones:{ c2:'+25% Energy Cores', c4:'+45% Energy Core Drop Rate', c6:'+60% Energy Core Weight' }
   },
   lyra_fortune: {
     id:'lyra_fortune', name:'Lyra, Astral Muse', title:'Fortune Weaver', category:'standard', rarity:'legendary',
@@ -165,10 +165,10 @@ export const PACTSPIRITS = {
   },
   lumi_prism: {
     id:'lumi_prism', name:'Lumi, Crystal Fairy', title:'Gem Sprite', category:'standard', rarity:'epic',
-    desc:'+25% Uncut Skill Gem & Energy Core Drop Rate.',
+    desc:'+25% Energy Core Drop Rate.',
     pal:{ hair:'#38bdf8', hairHi:'#e0f2fe', eyes:'#c084fc', skin:'#fdecf0', outfit:'#082f49', accent:'#7dd3fc', motif:'ribbons' },
     mods:{ gemDropBoost:0.25 },
-    milestones:{ c2:'+10% Currency Drops', c4:'+15% Gem Drops', c6:'+15% Energy Cores' }
+    milestones:{ c2:'+10% Currency Drops', c4:'+15% Energy Core Drop Rate', c6:'+15% Energy Cores' }
   }
 };
 
@@ -239,7 +239,7 @@ export const PET_MOD_LABELS = {
   uniqueTierBoost: ['+', '% T0/T1 Weight'],
   currencyMult: ['+', '% Currency Drops'],
   highCurBoost: ['+', '% Exalt/Divine Weight'],
-  gemDropBoost: ['+', '% Gem/Energy Cores'],
+  gemDropBoost: ['+', '% Energy Cores'],
   iiq: ['+', '% IIQ'],
   iir: ['+', '% IIR'],
   rollBonus: ['+', '% Bonus Rolls'],

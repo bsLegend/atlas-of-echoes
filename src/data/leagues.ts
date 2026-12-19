@@ -49,7 +49,7 @@ export const AFTERLIGHT_EVENTS = {
   gilded_toll:    { id:'gilded_toll',    name:'Gilded Toll',       short:'+Currency',       icon:'🪙', color:'#fbbf24', kind:'golden',  subtitle:'Golden Wraith ambush — boosted Currency & Rare Orb odds for this Vigil!', mods:{ curChanceMult:1.25, highCurMult:1.45 } },
   bridal_shroud:  { id:'bridal_shroud',  name:'Bridal Shroud',     short:'+Uniques',        icon:'👑', color:'#f472b6', kind:'anomaly', subtitle:'Anomaly pack — shifted toward Gear with +85% Unique & T0/T1 odds!', mods:{ curChanceMult:0.72, uniqueMult:1.85, tierBoost:0.45 } },
   armory_requiem: { id:'armory_requiem', name:'Armory Requiem',    short:'+Rare Gear',      icon:'⚔️', color:'#60a5fa', kind:'anomaly', subtitle:'Anomaly pack — more Gear, +90% Rare & +20% Fractured odds!', mods:{ curChanceMult:0.62, rareMult:1.9, fracturedBonus:0.20, rareFloorBonus:1 } },
-  gemcutter_dirge:{ id:'gemcutter_dirge',name:"Gemcutter's Dirge", short:'+Gems/Energy Cores', icon:'💎', color:'#38bdf8', kind:'anomaly', subtitle:"Anomaly pack — 2.2× Uncut Gem & Energy Cores odds for this Vigil!", mods:{ gemJewelMult:2.2 } },
+  gemcutter_dirge:{ id:'gemcutter_dirge',name:"Gemcutter's Dirge", short:'+Energy Cores', icon:'💎', color:'#38bdf8', kind:'anomaly', subtitle:"Anomaly pack — 2.2× Energy Core odds for this Vigil!", mods:{ gemJewelMult:2.2 } },
   vaal_eclipse:   { id:'vaal_eclipse',   name:'Vaal Eclipse',      short:'+Crafting Orbs',  icon:'🔴', color:'#f87171', kind:'anomaly', subtitle:'Anomaly pack — boosted Vaal, Chaos, Exalted & Crafting Orb odds!', mods:{ curChanceMult:1.15, craftCurMult:1.9 } }
 };
 
@@ -130,7 +130,7 @@ export const BOSS_REALMS = {
     color: '#c084fc',
     bannerCls: 'text-purple-300',
     desc: 'Carve through a sprawling Breach-warped rift path and Clasped Hands before entering the circular Rift Arena of Chayula, Who Dreamt.',
-    dropSummary: 'Clasped Hands (gems/energy cores/Breach loot) • Chayula: guaranteed Unique + high-tier Rare, gems/energy cores & currency'
+    dropSummary: 'Clasped Hands (Energy Cores/Breach loot) • Chayula: guaranteed Unique + high-tier Rare, Energy Cores & currency'
   },
   legion: {
     id: 'legion',
@@ -151,7 +151,6 @@ export const BOSS_REALMS = {
 export const LEGION_REWARDS = {
   currency: { id:'currency', icon:'🪙', label:'Currency', color:'#fbbf24' },
   unique:   { id:'unique',   icon:'✨', label:'Unique',   color:'#fb923c' },
-  gem:      { id:'gem',      icon:'💠', label:'Gem',      color:'#38bdf8' },
   energy_core: { id:'energy_core', icon:'🔷', label:'Energy Cores', color:'#60a5fa' },
   splinter: { id:'splinter', icon:'⚔️', label:'Splinter', color:'#f59e0b' },
   armor:    { id:'armor',    icon:'🛡️', label:'Rare Gear',color:'#e2e8f0' }

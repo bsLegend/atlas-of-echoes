@@ -11,7 +11,6 @@ export const CURRENCIES = {
   scouring:         { id:'scouring',         name:'Orb of Scouring',         icon:'🔘', color:'#cbd5e1', beam:'#94a3b8', tier:2 },
   breach_splinter:  { id:'breach_splinter',  name:'Breach Splinter',         icon:'🟣', color:'#c084fc', beam:'#9333ea', tier:2 },
   chaos:            { id:'chaos',            name:'Chaos Orb',               icon:'🟡', color:'#facc15', beam:'#eab308', tier:3 },
-  uncut_gem:        { id:'uncut_gem',        name:'Uncut Skill Gem',         icon:'💠', color:'#38bdf8', beam:'#0284c7', tier:3 },
   energy_core:      { id:'energy_core',      name:'Energy Core',             icon:'🔷', color:'#60a5fa', beam:'#2563eb', tier:3 },
   abyss_eye:        { id:'abyss_eye',        name:'Abyssal Eye',             icon:'🟢', color:'#4ade80', beam:'#16a34a', tier:3 },
   abyss_bone:       { id:'abyss_bone',       name:'Preserved Bone',          icon:'🦴', color:'#a3e635', beam:'#65a30d', tier:3 },

@@ -125,7 +125,7 @@ function renderGems(purchased = '') {
   const nameOnly = !canSortDps(kind, picker);
   if (nameOnly && supportPickerSort.startsWith('dps')) supportPickerSort = 'name_asc';
   const sort = '⇅ Sort: ' + SUPPORT_SORT_LABELS[supportPickerSort];
-  const count = `<span class="text-xs text-cyan-200">Gems ${state.gemInventory.length}/${MAX_GEM_INVENTORY_SIZE} · ${state.currencies.uncut_gem} Uncut</span>`;
+  const count = `<span class="text-xs text-cyan-200">Gems ${state.gemInventory.length}/${MAX_GEM_INVENTORY_SIZE}</span>`;
   if (picker) {
     const title = kind === 'aura' ? 'Aura · Slot ' + (auraSlot + 1) :
       kind === 'auraSupport' ? 'Aura Supports for ' + AURAS[supportPickerSkillId].name :
@@ -177,7 +177,7 @@ function renderGems(purchased = '') {
       class="gem-card text-left rounded-lg p-2 text-xs space-y-1 ${purchased === gemId ? 'gem-bought' : ''}">
       <span class="flex justify-between gap-2"><b style="color:${g.color || '#e9d5ff'}">${g.icon || '◆'} ${g.name}</b>${hasLevel ? `<span class="text-slate-300">Lv.${level}</span>` : ''}</span>
       <span class="block text-slate-300">${g.desc || g.description}</span>
-      <span class="flex justify-between text-cyan-200"><span>${shop ? 'Buy · 1 Uncut Gem' : 'Equip'}</span><b class="${color}">${metric}</b></span></button>`;
+      <span class="flex justify-between text-cyan-200"><span>${shop ? 'Buy · Free' : 'Equip'}</span><b class="${color}">${metric}</b></span></button>`;
     return { html, name:g.name, dps };
   });
   rows.sort((a,b) => {
@@ -254,7 +254,6 @@ export function chooseGem(id: string, index: number) {
     audio.playItemUse(3);
     updateHUD();
     saveGame();
-    document.getElementById('modalSkillPts').textContent = String(state.currencies.uncut_gem);
     renderGems(id);
     notice(gemDefinitions[kind][id].name + ' added to Gems.');
     return;
@@ -396,7 +395,6 @@ export function renderSkillsModal(keepSupportPicker = false) {
   closeGemSelectMenu();
   if (!keepSupportPicker) closeSupportPicker(false);
 
-  const c = state.currencies;
   const activeTab = runtime.activeSkillsTab || 'loadout';
   ['loadout', 'shop', 'auras'].forEach(t => {
     const view = document.getElementById('skillsTab-' + t);
@@ -405,7 +403,6 @@ export function renderSkillsModal(keepSupportPicker = false) {
     if (btn) btn.classList.toggle('tl-tab-active', activeTab === t);
   });
 
-  document.getElementById('modalSkillPts').textContent = String(c.uncut_gem || 0);
   const energy = document.getElementById('modalEnergyInfo');
   const { free, maximum, reserved } = energyBudget(state);
   if (energy) {

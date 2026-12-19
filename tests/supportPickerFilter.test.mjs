@@ -57,7 +57,6 @@ const { openGemPicker, closeSupportPicker, editAura, gemTab, renderSkillsModal, 
 
 function setupHero() {
   const hero = createNewSave('ranger');
-  hero.currencies.uncut_gem = 50;
   setState(hero);
   runtime.activeSkillsTab = 'loadout';
   runtime.inspectSkillSlot = 0;
@@ -219,6 +218,8 @@ test('support and aura support gems have no level labels or Uncut level-up butto
 
   gemTab('active');
   assert.ok(getEl('gemShopList').innerHTML.includes('Lv.'));
+  assert.ok(getEl('gemShopList').innerHTML.includes('Buy · Free'));
+  assert.ok(!getEl('gemShopList').innerHTML.includes('Uncut'));
   gemTab('aura');
   assert.ok(getEl('gemShopList').innerHTML.includes('Lv.'));
   gemTab('support');
@@ -231,7 +232,6 @@ test('support and aura support gems have no level labels or Uncut level-up butto
 
   assert.equal(buyGem('auraSupport', 'amplification'), '');
   assert.equal(changeSupport('grace', 0, hero.gemInventory.at(-1).id, 'auraSupport'), '');
-  const uncutBefore = hero.currencies.uncut_gem;
 
   setSkillsTab('auras');
   const auraHtml = getEl('auraGrid').innerHTML;
@@ -242,5 +242,5 @@ test('support and aura support gems have no level labels or Uncut level-up butto
   assert.ok(!auraHtml.includes('Uncut'));
 
   editAura('level-aura-support', 'amplification', 0);
-  assert.equal(hero.currencies.uncut_gem, uncutBefore);
+  assert.ok(!('uncut_gem' in hero.currencies));
 });

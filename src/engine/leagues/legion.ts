@@ -43,13 +43,7 @@ export function dropLegionReward(x, y, rewardType = 'currency', opts: Record<str
       runtime.groundLoot.push({ kind:'currency', curId:'legion_splinter', amt, x, y, tx:ox, ty:oy, t:0 });
       recordCurrencyDrop('legion_splinter', amt);
       recordDropFeed({ kind:'currency', curId:'legion_splinter', amt });
-    } else if (rewardType === 'gem') {
-      const cid = 'uncut_gem';
-      audio?.playDrop?.(CURRENCIES[cid].tier, null);
-      runtime.groundLoot.push({ kind:'currency', curId:cid, amt:dropMult, x, y, tx:ox, ty:oy, t:0 });
-      recordCurrencyDrop(cid, dropMult);
-      recordDropFeed({ kind:'currency', curId:cid, amt:dropMult });
-    } else if (rewardType === 'energy_core') {
+    } else if (rewardType === 'gem' || rewardType === 'energy_core') {
       const cid = 'energy_core';
       audio?.playDrop?.(CURRENCIES[cid].tier);
       runtime.groundLoot.push({ kind:'currency', curId:cid, amt:dropMult, x, y, tx:ox, ty:oy, t:0 });
@@ -96,7 +90,7 @@ function startLegion(lg, proc: LeagueProc) {
   lg.timer = dur;
   lg.maxTimer = dur;
 
-  const rewardPool = ['currency', 'unique', 'gem', 'energy_core', 'splinter', 'armor'];
+  const rewardPool = ['currency', 'unique', 'energy_core', 'splinter', 'armor'];
   const breakDiv = 1 + (lgLb.legionBreakMult || 0);
   const packCount = Math.max(8, Math.round(10 * (1 + (lgLb.legionDensity || 0))));
   const sgtTarget = 5 + (lgLb.legionSergeants || 0);

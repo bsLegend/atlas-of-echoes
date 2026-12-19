@@ -459,7 +459,7 @@ export function onLeagueEnemyKilled(e) {
     recordCurrencyDrop('ancient_bone', dropMult);
     recordDropFeed({ kind:'currency', curId:'ancient_bone', amt:dropMult });
     const lr = Math.random();
-    const gemCid = lr < 0.14 ? 'energy_core' : lr < 0.55 ? 'uncut_gem' : 'exalted';
+    const gemCid = lr < 0.50 ? 'energy_core' : 'exalted';
     audio.playDrop(CURRENCIES[gemCid].tier);
     runtime.groundLoot.push({ kind:'currency', curId:gemCid, amt:dropMult, x:e.x, y:e.y, tx:e.x+28, ty:e.y+18, t:0 });
     recordCurrencyDrop(gemCid, dropMult);

@@ -103,7 +103,7 @@ export function createNewSave(classId) {
     currencies: {
       gold: 350, transmute: 0, alchemy: 0, scouring: 0, chaos: 0, exalted: 0, divine: 0, annulment: 0, vaal: 0,
       fracturing: 0, reflecting_mist: 0, volatile_vaal: 0, hinekora: 0, mirror: 0,
-      uncut_gem: 1, energy_core: 0,
+      energy_core: 0,
       breach_splinter: 0, abyss_eye: 0, abyss_bone: 0, ancient_bone: 0, abyss_omen: 0, legion_splinter: 0, expedition_artifact: 0, expedition_coin: 0,
       simulacrum_splinter: 0, delirium_orb_currency: 0, delirium_orb_unique: 0, delirium_orb_gem: 0, delirium_orb_map: 0, delirium_orb_gear: 0,
       tower_coin: 0, tower_token: 0, vault_keycard: 0, base_mod: 0, exp_mod_warlock: 0, exp_mod_vanguard: 0, exp_mod_sniper: 0, exp_mod_tank: 0
@@ -403,13 +403,19 @@ export function migrateSave(p) {
   const curDef = {
     gold: 0, transmute: 0, alchemy: 0, scouring: 0, chaos: 0, exalted: 0, divine: 0, annulment: 0, vaal: 0,
     fracturing: 0, reflecting_mist: 0, volatile_vaal: 0, hinekora: 0, mirror: 0,
-    uncut_gem: 1, energy_core: 0,
+    energy_core: 0,
     breach_splinter: 0, abyss_eye: 0, abyss_bone: 0, ancient_bone: 0, abyss_omen: 0, legion_splinter: 0, expedition_artifact: 0, expedition_coin: 0,
     simulacrum_splinter: 0, delirium_orb_currency: 0, delirium_orb_unique: 0, delirium_orb_gem: 0, delirium_orb_map: 0, delirium_orb_gear: 0,
     tower_coin: 0, tower_token: 0, vault_keycard: 0, base_mod: 0, exp_mod_warlock: 0, exp_mod_vanguard: 0, exp_mod_sniper: 0, exp_mod_tank: 0
   };
   p.currencies = { ...curDef, ...(p.currencies || {}) };
   delete p.currencies.exile_map;
+  delete p.currencies.uncut_gem;
+  for (const list of [p.deferredRituals, p.expeditionShop]) {
+    if (Array.isArray(list)) for (const offer of list) {
+      if (offer?.curId === 'uncut_gem') offer.curId = 'energy_core';
+    }
+  }
   for (const id of ['jeweller_lesser', 'jeweller_greater', 'jeweller_perfect']) {
     p.currencies.energy_core += Number(p.currencies[id]) || 0;
     delete p.currencies[id];

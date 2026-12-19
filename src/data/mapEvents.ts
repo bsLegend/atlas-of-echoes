@@ -155,7 +155,7 @@ export const STRONGBOX_TYPES: Record<string, any> = {
     icon: '💠',
     color: '#06b6d4',
     weight: 12,
-    desc: '2–4 Uncut Skill/Support Gems & bonus Gem currency'
+    desc: '2–4 Energy Cores'
   },
   box_cartographer: {
     id: 'box_cartographer',

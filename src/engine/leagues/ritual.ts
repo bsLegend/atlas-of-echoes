@@ -147,7 +147,6 @@ export function rollRitualOfferings() {
     } else if (r < 0.50) {
       const hr = Math.random();
       let curId = ['transmute','alchemy','scouring','chaos','chaos','energy_core'][Math.floor(Math.random() * 6)];
-      if (Math.random() < 0.18) curId = 'uncut_gem';
       const rareCut = lb.ritualHighTier ? 0.085 : 0.035;
       const divineChance = rareCut * 0.93;
       if (hr < divineChance) curId = 'divine';

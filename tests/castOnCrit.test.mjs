@@ -96,7 +96,7 @@ test('shop purchase and socket enable only direct attack crits to launch linked 
   hero.equipped.offhand = (await load('state/items')).makeItem('offhand','normal',1,0,{offhandType:'focus'});
   setState(hero);
   assert.equal(buyGem('support','coc'), '');
-  assert.equal(hero.currencies.uncut_gem, 0);
+  assert.ok(!('uncut_gem' in hero.currencies));
   assert.equal(changeSupport('whirlwind',0,hero.gemInventory[0].id), '');
   hero.cocTriggers.whirlwind = ['fireball','frostbolt'];
   const hit = (id, links, triggered=false) =>

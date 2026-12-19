@@ -221,7 +221,7 @@ function startBossRealm(realmId: BossRealmId, proc: LeagueProc) {
 
   const lb = getLeagueBonuses(blessedPets);
   const densityBonus = realmId === 'breach' ? (lb.breachDensity || 0) : (lb.legionDensity || 0);
-  const legionRewardPool = ['currency', 'unique', 'gem', 'energy_core', 'armor'];
+  const legionRewardPool = ['currency', 'unique', 'energy_core', 'armor'];
 
   if (realmId === 'breach') {
     let chestIdx = 0;
@@ -405,15 +405,14 @@ export function openRealmChest(pr: Record<string, any>): boolean {
     for (let i = 0; i < 3; i++) {
       dropLootAt(pr.x, pr.y, 2.2, { source: 'breach', rarity: 'rare', tierBoost: 0.4, petIds, dropMult, noSplinter: true });
     }
-    const r = Math.random();
-    const cid = r < 0.45 ? 'energy_core' : 'uncut_gem';
+    const cid = 'energy_core';
     audio.playDrop?.(CURRENCIES[cid].tier);
     runtime.groundLoot.push({ kind: 'currency', curId: cid, amt: dropMult, x: pr.x, y: pr.y, tx: pr.x + 18, ty: pr.y + 14, t: 0 });
     recordCurrencyDrop(cid, dropMult);
     recordDropFeed({ kind: 'currency', curId: cid, amt: dropMult });
     spawnFloater(pr.x, pr.y - 26, '🟣 CLASPED HAND OPENED!', '#c084fc', true);
   } else {
-    const pool = ['currency', 'unique', 'gem', 'energy_core', 'armor'];
+    const pool = ['currency', 'unique', 'energy_core', 'armor'];
     for (let i = 0; i < 2; i++) {
       const rt = i === 0 ? (pr.rewardType || 'currency') : pool[Math.floor(Math.random() * pool.length)];
       dropLegionReward(pr.x, pr.y, rt, { petIds, dropMult, tierBoost: 0.35 });
@@ -472,10 +471,9 @@ export function onBossRealmBossKilled(e: Record<string, any>): void {
     }
     for (let g = 0; g < 2; g++) {
       const r = Math.random();
-      const [cid, amt]: [string, number] = r < 0.08 ? ['energy_core', 5]
-        : r < 0.30 ? ['energy_core', 1]
+      const [cid, amt]: [string, number] = r < 0.15 ? ['energy_core', 5]
         : r < 0.55 ? ['energy_core', 2]
-        : ['uncut_gem', 2 + Math.floor(Math.random() * 2)];
+        : ['energy_core', 1];
       dropCur(cid, amt, (g === 0 ? -28 : 28), -16);
     }
     const cr = Math.random();
@@ -492,7 +490,7 @@ export function onBossRealmBossKilled(e: Record<string, any>): void {
     recordLeagueQuestProgress('breach', 'breachKills', 1);
     awardLeaguePoint('breach', `🟣 ${def.bossName.toUpperCase()} SLAIN!${dropMult > 1 ? ` (${dropMult}× HOARD!)` : ''}`);
   } else {
-    for (const rt of ['currency', 'unique', 'gem', 'energy_core', 'armor']) {
+    for (const rt of ['currency', 'unique', 'energy_core', 'armor']) {
       dropLegionReward(e.x, e.y, rt, { petIds, dropMult, tierBoost: 0.75 + (lb.legionApex ? 0.2 : 0) });
     }
     for (let i = 0; i < 6; i++) {

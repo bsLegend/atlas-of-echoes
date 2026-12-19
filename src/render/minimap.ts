@@ -29,7 +29,6 @@ export const MINIMAP_CUR_COLORS = {
   exalted:          { shape:'circle', color:'#fb7185', r:4.5 },
   vaal:             { shape:'circle', color:'#f87171', r:4.5 },
   energy_core: { shape:'circle', color:'#60a5fa', r:4.2 },
-  uncut_gem:        { shape:'circle', color:'#38bdf8', r:4.0 },
   chaos:            { shape:'circle', color:'#facc15', r:3.8 },
   abyss_eye:        { shape:'circle', color:'#4ade80', r:3.8 },
   abyss_bone:       { shape:'circle', color:'#a3e635', r:4.0 },

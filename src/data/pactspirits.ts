@@ -9,10 +9,10 @@ export const PACTSPIRITS = {
   },
   vespera_abyss: {
     id:'vespera_abyss', name:'Vespera, Chasm Empress', title:'Abyss Pactspirit', category:'league', league:'abyss', rarity:'legendary',
-    desc:'+35% Abyss Pack Size, +45% Abyss Eyes & Jewellers, +1 Trove Roll. C2:+30% Abyss XP • C4:+1 Pit • C6:Gem Troves',
+    desc:'+35% Abyss Pack Size, +45% Abyss Eyes & Energy Cores, +1 Trove Roll. C2:+30% Abyss XP • C4:+1 Pit • C6:Gem Troves',
     pal:{ hair:'#10b981', hairHi:'#a7f3d0', eyes:'#fde047', skin:'#f7e5dc', outfit:'#052e16', accent:'#4ade80', motif:'wings' },
     mods:{ abyssDensity:0.35, abyssEyeBonus:0.45, abyssTroveRolls:1 },
-    milestones:{ c2:'+30% Abyss XP', c4:'+1 Extra Abyss Pit', c6:'Guaranteed Gem/Jeweller Troves' }
+    milestones:{ c2:'+30% Abyss XP', c4:'+1 Extra Abyss Pit', c6:'Guaranteed Gem/Energy Core Troves' }
   },
   carmilla_ritual: {
     id:'carmilla_ritual', name:'Carmilla, Blood Oracle', title:'Ritual Pactspirit', category:'league', league:'ritual', rarity:'legendary',
@@ -59,10 +59,10 @@ export const PACTSPIRITS = {
   },
   kuroha_gem: {
     id:'kuroha_gem', name:'Kuroha, Prism Kitsune', title:'Gem Maiden', category:'standard', rarity:'legendary',
-    desc:'+55% Uncut Gem & Jeweller Drop Rate. C2:+25% Jewellers • C4:+45% Gem/Jeweller Drop Rate • C6:+60% Perfect Jeweller',
+    desc:'+55% Uncut Gem & Energy Core Drop Rate. C2:+25% Energy Cores • C4:+45% Gem/Energy Core Drop Rate • C6:+60% Energy Cores',
     pal:{ hair:'#f43f5e', hairHi:'#fbcfe8', eyes:'#22d3ee', skin:'#fdf0ed', outfit:'#500724', accent:'#f472b6', motif:'fox' },
     mods:{ gemDropBoost:0.55 },
-    milestones:{ c2:'+25% Lesser/Greater Jewellers', c4:'+45% Gem/Jeweller Drop Rate', c6:'+60% Perfect Jeweller Weight' }
+    milestones:{ c2:'+25% Energy Cores', c4:'+45% Gem/Energy Core Drop Rate', c6:'+60% Energy Core Weight' }
   },
   lyra_fortune: {
     id:'lyra_fortune', name:'Lyra, Astral Muse', title:'Fortune Weaver', category:'standard', rarity:'legendary',
@@ -165,10 +165,10 @@ export const PACTSPIRITS = {
   },
   lumi_prism: {
     id:'lumi_prism', name:'Lumi, Crystal Fairy', title:'Gem Sprite', category:'standard', rarity:'epic',
-    desc:'+25% Uncut Skill Gem & Lesser Jeweller Drop Rate.',
+    desc:'+25% Uncut Skill Gem & Energy Core Drop Rate.',
     pal:{ hair:'#38bdf8', hairHi:'#e0f2fe', eyes:'#c084fc', skin:'#fdecf0', outfit:'#082f49', accent:'#7dd3fc', motif:'ribbons' },
     mods:{ gemDropBoost:0.25 },
-    milestones:{ c2:'+10% Currency Drops', c4:'+15% Gem Drops', c6:'+15% Greater Jewellers' }
+    milestones:{ c2:'+10% Currency Drops', c4:'+15% Gem Drops', c6:'+15% Energy Cores' }
   }
 };
 
@@ -239,7 +239,7 @@ export const PET_MOD_LABELS = {
   uniqueTierBoost: ['+', '% T0/T1 Weight'],
   currencyMult: ['+', '% Currency Drops'],
   highCurBoost: ['+', '% Exalt/Divine Weight'],
-  gemDropBoost: ['+', '% Gem/Jeweller'],
+  gemDropBoost: ['+', '% Gem/Energy Cores'],
   iiq: ['+', '% IIQ'],
   iir: ['+', '% IIR'],
   rollBonus: ['+', '% Bonus Rolls'],

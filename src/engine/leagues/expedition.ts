@@ -308,13 +308,13 @@ export function rollExpeditionShop() {
       const cr = Math.random();
       let curId = 'chaos', amt = 3, baseCost = 14;
       if (cr < 0.08) { curId = 'divine'; amt = 1; baseCost = 85; }
-      else if (cr < 0.13) { curId = 'jeweller_perfect'; amt = 1; baseCost = 92; }
+      else if (cr < 0.13) { curId = 'energy_core'; amt = 6; baseCost = 92; }
       else if (cr < 0.195) { curId = 'annulment'; amt = 1; baseCost = 85; }
       else if (cr < 0.30) { curId = 'exalted'; amt = 1; baseCost = 34; }
-      else if (cr < 0.42) { curId = 'jeweller_greater'; amt = 1; baseCost = 28; }
+      else if (cr < 0.42) { curId = 'energy_core'; amt = 3; baseCost = 28; }
       else if (cr < 0.62) { curId = 'uncut_gem'; amt = 2; baseCost = 18; }
       else if (cr < 0.80) { curId = 'chaos'; amt = 3; baseCost = 14; }
-      else { curId = 'jeweller_lesser'; amt = 2; baseCost = 15; }
+      else { curId = 'energy_core'; amt = 2; baseCost = 15; }
       offers.push({ vendor:'Tujen', kind:'currency', curId, amt, cost: Math.max(4, Math.round(baseCost * disc)) });
     } else if (roll < 0.70) {
       // Gwennen Gamble: Unique or High-Tier Mystery Relic

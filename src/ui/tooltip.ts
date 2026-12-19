@@ -256,6 +256,7 @@ export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
         ${uTierBadge}${sTierBadge}${fracBadge}${lockBadge}
         <div class="font-arpg font-bold text-sm leading-tight truncate">${it.name}</div>
         <div class="text-[10px] uppercase tracking-wider opacity-80 mt-0.5">${it.rarity} ${[slotLabel,...tags].join(' &bull; ')}</div>
+        ${it.energy ? '<div class="text-xs text-sky-300">+' + it.energy + ' Maximum Energy</div>' : ''}
         ${showRollRanges ? '<div class="text-[10px] text-slate-300">Item Level: '+(it.itemLevel || it.ilvl || 1)+'</div>' : ''}
       </div>
     </div>

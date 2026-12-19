@@ -188,9 +188,9 @@ function rollCurrencyReward() {
   const r = Math.random();
   let curId = 'chaos', amt = 1;
   if (r < 0.08) { curId = 'exalted'; amt = 1; }
-  else if (r < 0.095) { curId = 'jeweller_greater'; amt = 1; }
+  else if (r < 0.095) { curId = 'energy_core'; amt = 1; }
   else if (r < 0.25) { curId = 'uncut_gem'; amt = 1; }
-  else if (r < 0.36) { curId = 'jeweller_lesser'; amt = 1; }
+  else if (r < 0.36) { curId = 'energy_core'; amt = 1; }
   else if (r < 0.56) { curId = 'chaos'; amt = 1; }
   else if (r < 0.70) { curId = 'breach_splinter'; amt = 3; }
   else if (r < 0.80) { curId = 'abyss_eye'; amt = 3; }

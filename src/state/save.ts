@@ -2,7 +2,7 @@ import { fitsOffhand, starters, weaponError } from '../data/weapons';
 import { getXpForNextLevel } from '../data/experience';
 export { getMonsterBaseXp, getXpForNextLevel } from '../data/experience';
 import { cocLinks } from '../engine/castOnCrit';
-import { migrateGems } from './gems';
+import { migrateGems, reconcileEnergy } from './gems';
 import { DELIRIUM_ORBS } from '../data/leagues';
 import { normalizeAuras } from './auras';
 import { AURA_LIMIT, AURA_SUPPORTS } from '../data/auraSupports';
@@ -102,7 +102,7 @@ export function createNewSave(classId) {
     currencies: {
       gold: 350, transmute: 0, alchemy: 0, scouring: 0, chaos: 0, exalted: 0, divine: 0, annulment: 0, vaal: 0,
       fracturing: 0, reflecting_mist: 0, volatile_vaal: 0, hinekora: 0, mirror: 0,
-      uncut_gem: 1, jeweller_lesser: 0, jeweller_greater: 0, jeweller_perfect: 0,
+      uncut_gem: 1, energy_core: 0,
       breach_splinter: 0, abyss_eye: 0, abyss_bone: 0, ancient_bone: 0, abyss_omen: 0, legion_splinter: 0, expedition_artifact: 0, expedition_coin: 0,
       simulacrum_splinter: 0, delirium_orb_currency: 0, delirium_orb_unique: 0, delirium_orb_gem: 0, delirium_orb_map: 0, delirium_orb_gear: 0,
       tower_coin: 0, tower_token: 0, vault_keycard: 0, base_mod: 0, exp_mod_warlock: 0, exp_mod_vanguard: 0, exp_mod_sniper: 0, exp_mod_tank: 0
@@ -115,7 +115,7 @@ export function createNewSave(classId) {
     },
     inventory: [],
     unlockedSkills: { [cls.starter]: 1, [cls.dash]: 1 },
-    skillSockets: { [cls.starter]: 2, [cls.dash]: 1 },
+    skillSockets: { [cls.starter]: 1, [cls.dash]: 1 },
     skillKeys: [...DEFAULT_SKILL_KEYS],
     hotbar: [cls.starter, null, null, null, null, cls.dash],
     skillSupports: { [cls.starter]: [], [cls.dash]: [] },
@@ -399,13 +399,22 @@ export function migrateSave(p) {
   const curDef = {
     gold: 0, transmute: 0, alchemy: 0, scouring: 0, chaos: 0, exalted: 0, divine: 0, annulment: 0, vaal: 0,
     fracturing: 0, reflecting_mist: 0, volatile_vaal: 0, hinekora: 0, mirror: 0,
-    uncut_gem: 1, jeweller_lesser: 1, jeweller_greater: 0, jeweller_perfect: 0,
+    uncut_gem: 1, energy_core: 0,
     breach_splinter: 0, abyss_eye: 0, abyss_bone: 0, ancient_bone: 0, abyss_omen: 0, legion_splinter: 0, expedition_artifact: 0, expedition_coin: 0,
     simulacrum_splinter: 0, delirium_orb_currency: 0, delirium_orb_unique: 0, delirium_orb_gem: 0, delirium_orb_map: 0, delirium_orb_gear: 0,
     tower_coin: 0, tower_token: 0, vault_keycard: 0, base_mod: 0, exp_mod_warlock: 0, exp_mod_vanguard: 0, exp_mod_sniper: 0, exp_mod_tank: 0
   };
   p.currencies = { ...curDef, ...(p.currencies || {}) };
   delete p.currencies.exile_map;
+  for (const id of ['jeweller_lesser', 'jeweller_greater', 'jeweller_perfect']) {
+    p.currencies.energy_core += Number(p.currencies[id]) || 0;
+    delete p.currencies[id];
+    for (const list of [p.deferredRituals, p.expeditionShop]) {
+      if (Array.isArray(list)) for (const offer of list) {
+        if (offer?.curId === id) offer.curId = 'energy_core';
+      }
+    }
+  }
   if (!p.unlockedSkills || typeof p.unlockedSkills !== 'object') p.unlockedSkills = { [cls.starter]: 1 };
   if (!p.skillSockets || typeof p.skillSockets !== 'object') p.skillSockets = {};
   if (!p.skillSupports || typeof p.skillSupports !== 'object') p.skillSupports = {};
@@ -480,10 +489,7 @@ export function migrateSave(p) {
   // Transfer the old active gem without reserving mana or replacing another aura.
   if (p.unlockedSkills.pride > 0) {
     p.unlockedAuras.pride = Math.max(p.unlockedAuras.pride || 0, Number(p.unlockedSkills.pride));
-    const sockets = p.skillSockets.pride;
-    if (sockets > 1) p.currencies.jeweller_lesser += Math.min(2, sockets - 1);
-    if (sockets >= 4) p.currencies.jeweller_greater++;
-    if (sockets >= 5) p.currencies.jeweller_perfect++;
+    p.currencies.energy_core += Math.min(4, Math.max(0, (p.skillSockets.pride || 1) - 1));
   }
   delete p.unlockedSkills.pride;
   delete p.skillSockets.pride;
@@ -644,6 +650,8 @@ export function migrateSave(p) {
   }
   (p.shopStock || []).forEach(e => ensureNorm(e?.item));
   (p.expeditionShop || []).forEach(e => ensureNorm(e?.item));
+  p.deferredRituals.forEach(e => ensureNorm(e?.item));
+  reconcileEnergy(p);
   return p;
 }
 

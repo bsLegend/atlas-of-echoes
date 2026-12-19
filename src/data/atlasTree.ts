@@ -158,11 +158,11 @@ export const ATLAS_CLUSTERS = [
   {
     id:'c_br_ek2', league:'breach', isSpawn:false, name:'Riftbound Hands', zone:3, cx:-200, cy:-670, anchor:'hw_-200_-480',
     nodes:[
-      { suffix:'s0', type:'minor',   name:'Grasping Earth', desc:'+15% Breach Gem/Jeweller bonus & +6% Breach Monster IIQ.',      mod:{ breachGemBonus:0.15, breachIiq:0.06 } },
-      { suffix:'s1', type:'minor',   name:'Rift Hoarder',   desc:'+10% Breach Monster IIQ & +15% Breach Gem/Jeweller bonus.',     mod:{ breachIiq:0.10, breachGemBonus:0.15 } },
+      { suffix:'s0', type:'minor',   name:'Grasping Earth', desc:'+15% Breach Gem/Energy Cores bonus & +6% Breach Monster IIQ.',      mod:{ breachGemBonus:0.15, breachIiq:0.06 } },
+      { suffix:'s1', type:'minor',   name:'Rift Hoarder',   desc:'+10% Breach Monster IIQ & +15% Breach Gem/Energy Cores bonus.',     mod:{ breachIiq:0.10, breachGemBonus:0.15 } },
       { suffix:'s2', type:'minor',   name:'Clasped Cache',  desc:'+1 additional Clasped Hand in each Breach.',                    mod:{ breachHands:1 } },
-      { suffix:'s3', type:'minor',   name:'Wombgift Touch', desc:'+20% Breach Gem/Jeweller bonus & +8% Breach Monster IIQ.',      mod:{ breachGemBonus:0.20, breachIiq:0.08 } },
-      { suffix:'not',type:'notable', name:'Riftbound Hands',desc:'+2 Clasped Breach Hands & +30% Gem/Jeweller weight inside Breaches.',mod:{ breachHands:2, breachGemBonus:0.30 } }
+      { suffix:'s3', type:'minor',   name:'Wombgift Touch', desc:'+20% Breach Gem/Energy Cores bonus & +8% Breach Monster IIQ.',      mod:{ breachGemBonus:0.20, breachIiq:0.08 } },
+      { suffix:'not',type:'notable', name:'Riftbound Hands',desc:'+2 Clasped Breach Hands & +30% Gem/Energy Cores weight inside Breaches.',mod:{ breachHands:2, breachGemBonus:0.30 } }
     ]
   },
   {
@@ -216,9 +216,9 @@ export const ATLAS_CLUSTERS = [
   {
     id:'c_ab_ek2', league:'abyss', isSpawn:false, name:'Corrupted Depths', zone:4, cx:200, cy:-670, anchor:'hw_200_-480',
     nodes:[
-      { suffix:'s0', type:'minor',   name:'Sunken Jewels',  desc:'+15% Greater/Perfect Jeweller weight in Troves & +10% Abyss XP.',mod:{ abyssJewelBonus:0.15, abyssXp:0.10 } },
-      { suffix:'s1', type:'minor',   name:'Hollowed Orbs',  desc:'+20% Greater/Perfect Jeweller weight in Troves.',               mod:{ abyssJewelBonus:0.20 } },
-      { suffix:'s2', type:'minor',   name:'Awakened Depths',desc:'+15% Abyss Monster XP & +15% Jeweller weight in Troves.',       mod:{ abyssXp:0.15, abyssJewelBonus:0.15 } },
+      { suffix:'s0', type:'minor',   name:'Sunken Jewels',  desc:'+15% Energy Cores weight in Troves & +10% Abyss XP.',mod:{ abyssJewelBonus:0.15, abyssXp:0.10 } },
+      { suffix:'s1', type:'minor',   name:'Hollowed Orbs',  desc:'+20% Energy Cores weight in Troves.',               mod:{ abyssJewelBonus:0.20 } },
+      { suffix:'s2', type:'minor',   name:'Awakened Depths',desc:'+15% Abyss Monster XP & +15% Energy Cores weight in Troves.',       mod:{ abyssXp:0.15, abyssJewelBonus:0.15 } },
       { suffix:'s3', type:'minor',   name:'Wellborn Relics',desc:'+15% Abyss Monster XP.',                                        mod:{ abyssXp:0.15 } },
       { suffix:'not',type:'notable', name:'Corrupted Depths',desc:'Abyssal Troves guarantee a Rare+ item & an Uncut Skill Gem.',  mod:{ abyssGemTrove:true, abyssJewelBonus:0.20 } }
     ]
@@ -278,7 +278,7 @@ export const ATLAS_CLUSTERS = [
       { suffix:'s1', type:'minor',   name:'Bountiful Altars',desc:'+1 extra Ritual Favor offering in the Favor window.',          mod:{ ritualSlots:1 } },
       { suffix:'s2', type:'minor',   name:'Wildwood Wisps', desc:'+12% Ritual monster pack & -5% Favor cost.',                    mod:{ ritualPack:0.12, ritualDiscount:0.05 } },
       { suffix:'s3', type:'minor',   name:'Burial Rites',   desc:'-5% Favor cost & +10% Tribute gained.',                         mod:{ ritualDiscount:0.05, ritualTribute:0.10 } },
-      { suffix:'not',type:'notable', name:'Nameless Seer',  desc:'Higher chance for Divine, Jewellers & Uniques in Ritual Favors.',mod:{ ritualHighTier:true } }
+      { suffix:'not',type:'notable', name:'Nameless Seer',  desc:'Higher chance for Divine, Energy Cores & Uniques in Ritual Favors.',mod:{ ritualHighTier:true } }
     ]
   },
   {

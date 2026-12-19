@@ -1,3 +1,4 @@
+import { energyCap, rollEnergy } from '../../data/energy';
 import { affixPool, family } from '../../data/affixes';
 import { weapons } from '../../data/weapons';
 import { CURRENCIES, VAAL_OUTCOMES } from '../../data/currencies';
@@ -21,7 +22,7 @@ import { runtime, state } from '../../state/store';
 
 import { showLootBanner, updateHUD } from '../hud';
 
-import { renderInvModal } from './invModal';
+import { renderInvModal, refreshEquipmentEnergy } from './invModal';
 
 import { hideTooltip, positionTooltip, renderEternityModsHtml, renderItemCardHtml, renderLoneWalkerHtml, renderMagebloodLegacyHtml } from '../tooltip';
 
@@ -84,7 +85,7 @@ export function makeSeededRng(seed) {
   };
 }
 
-export const HINEKORA_PREVIEW_ORBS = ['transmute', 'alchemy', 'scouring', 'chaos', 'exalted', 'divine', 'annulment', 'fracturing', 'reflecting_mist', 'volatile_vaal', 'vaal'];
+export const HINEKORA_PREVIEW_ORBS = ['energy_core', 'transmute', 'alchemy', 'scouring', 'chaos', 'exalted', 'divine', 'annulment', 'fracturing', 'reflecting_mist', 'volatile_vaal', 'vaal'];
 
 export function isReflectingMistEligibleSlot(slot: string) {
   return slot === 'ring' || slot === 'ring1' || slot === 'ring2' || slot === 'amulet';
@@ -109,6 +110,7 @@ export function canApplyOrbToItem(it, orb) {
   if (!it || it.mirrored) return false;
   if (orb === 'mirror') return true;
   if (it.corrupted) return false;
+  if (orb === 'energy_core') return !it.bricked && (it.energy || 0) < energyCap(it);
   const modCount = it.rarity === 'unique'
     ? Object.keys(it.stats || {}).length
     : ((it.mods?.length || 0) + (it.desecratedPending ? 1 : 0));
@@ -130,6 +132,10 @@ export function canApplyOrbToItem(it, orb) {
 
 export function applyOrbMutation(it, orb) {
   if (!canApplyOrbToItem(it, orb)) return { ok: false };
+  if (orb === 'energy_core') {
+    it.energy = rollEnergy(energyCap(it));
+    return { ok: true };
+  }
   const baseMap = { weapon:'Blade', offhand:'Aegis', helm:'Crown', chest:'Plate', gloves:'Gauntlets', boots:'Greaves', belt:'Sash', ring:'Band', ring1:'Band', ring2:'Signet', amulet:'Talisman' };
   const pre = ['Fierce','Vampiric','Storm','Molten','Glacial','Blighted','Astral','Dread'];
   if (it.slot) normalizeItem(it);
@@ -330,6 +336,7 @@ export function applyForeseenSnapshot(it, outcomeItem) {
   const snap = cloneDroppedItem(outcomeItem);
   it.rarity = snap.rarity;
   it.name = snap.name;
+  if (snap.energy) it.energy = snap.energy;
   it.baseStat = snap.baseStat || null;
   it.mods = Array.isArray(snap.mods) ? snap.mods : [];
   it.implicits = Array.isArray(snap.implicits) ? snap.implicits : [];
@@ -453,6 +460,7 @@ export function craftItem(orb) {
     state.equipped.offhand = null;
   }
   if (bannerText) showLootBanner(bannerText, bannerCls);
+  refreshEquipmentEnergy();
   runtime.vaalConfirmPending = false;
   runtime.volatileConfirmPending = false;
   if (orb === 'reflecting_mist') audio?.playMirrorReflect?.();
@@ -768,6 +776,7 @@ export function renderCraftBench() {
     const baseRow = it.baseStat ? `<div class="flex items-baseline justify-between gap-2 text-slate-200 font-semibold"><span>• ${it.baseStat.val > 0 ? '+' : ''}${it.baseStat.val}${baseUnit} ${STAT_META[it.baseStat.stat]?.label || it.baseStat.stat}</span>${formatRollRangeBadge(it.baseStat.min, it.baseStat.max, baseUnit)}</div>` : '';
     explicitListHtml = baseRow + modRows.join('');
   }
+  const cap = energyCap(it);
   const modListHtml = implicitListHtml + explicitListHtml;
   const hasNonFracMod = Array.isArray(it.mods) && it.mods.some(m => m && !m.fractured);
   const canBone = !isLocked && it.rarity === 'rare' && !hasDesecrated && !it.desecratedPending && hasNonFracMod && (c.abyss_bone || 0) >= 1;
@@ -901,6 +910,19 @@ export function renderCraftBench() {
         <div class="text-[10.5px] text-slate-400 uppercase">${getDisplaySlotName(it.slot)} • iLvl ${it.ilvl||1}${it.fractured ? ' • <span class="text-amber-300 font-bold">✴️ Fractured</span>' : ''}${it.foreseeing ? ' • <span class="text-fuchsia-300 font-bold">🔮 Foreseeing</span>' : ''}${isMirrored ? ' • <span class="text-sky-300 font-bold">🪞 Mirrored</span>' : ''}${isCorrupted ? ' • <span class="text-red-400 font-bold">Corrupted</span>' : ''}${it.bricked ? ' • <span class="text-rose-400 font-bold">Unusable</span>' : ''}</div>
       </div>
     </div>
+    ${cap ? `<section class="craft-energy">
+      <div class="flex items-center justify-between gap-2">
+        <b>Energy &nbsp; ${it.energy} / ${cap}</b>
+        <button data-action="craft-item" data-arg="energy_core" class="arpg-btn rounded px-2 py-1"
+          ${canApplyOrbToItem(it, 'energy_core') && c.energy_core > 0 ? '' : 'disabled'}
+          title="Spend 1 Energy Core to reroll from 1 to ${cap}. A lower roll can close sockets.">
+          ${it.energy === cap ? 'Maximum reached' : '🔷 Reroll · 1 Core (' + (c.energy_core || 0) + ')'}
+        </button>
+      </div>
+      <div class="energy-track" role="meter" aria-label="Item Energy" aria-valuenow="${it.energy}" aria-valuemin="0" aria-valuemax="${cap}">
+        <div style="width:${100 * it.energy / cap}%"></div>
+      </div>
+    </section>` : ''}
     <div class="text-[11px] space-y-1 bg-black/40 p-2.5 rounded-lg border border-slate-800/80 max-h-56 overflow-y-auto">${modListHtml || '<div class="text-slate-500 italic">No modifiers</div>'}</div>
     <div class="grid grid-cols-3 gap-1.5 text-[10.5px]">
       <button data-action="craft-item" data-arg="transmute"  ${canTrans?'':'disabled'} title="${transTip}" class="arpg-btn rounded py-1.5 font-semibold text-blue-300">${transLabel} (${c.transmute||0})</button>

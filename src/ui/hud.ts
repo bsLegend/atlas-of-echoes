@@ -368,9 +368,7 @@ export function updateHUD() {
   const hudMirror = document.getElementById('hudMirror');
   if (hudMirror) hudMirror.textContent = String(c.mirror || 0);
   document.getElementById('hudGem').textContent = String(c.uncut_gem || 0);
-  document.getElementById('hudJewelL').textContent = String(c.jeweller_lesser || 0);
-  document.getElementById('hudJewelG').textContent = String(c.jeweller_greater || 0);
-  document.getElementById('hudJewelP').textContent = String(c.jeweller_perfect || 0);
+  document.getElementById('hudCores').textContent = String(c.energy_core || 0);
   setHudText('hudSplinters',String(c.simulacrum_splinter||0));
   setHudText('hudMistOrbs',String(Object.keys(DELIRIUM_ORBS).reduce((sum,key)=>sum+(c[key]||0),0)));
   document.getElementById('hudBreach').textContent = String(c.breach_splinter || 0);

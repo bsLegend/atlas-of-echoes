@@ -87,16 +87,15 @@ export function dropAbyssChestHoard(x, y, chestType = 'trove', opts: Record<stri
   }
 
   const tr = Math.random();
-  const perfC = lb.abyssJewelBonus ? 0.012 : 0.004;
-  const greatC = perfC + (lb.abyssJewelBonus ? 0.08 : 0.036);
-  const gemC = greatC + (lb.abyssGemTrove ? 0.65 : 0.36);
-  let cid = tr < perfC ? 'jeweller_perfect' : tr < greatC ? 'jeweller_greater' : tr < gemC ? 'uncut_gem' : (tr < gemC + 0.24 ? 'jeweller_lesser' : (tr < 0.72 ? 'chaos' : 'exalted'));
+  const coreC = lb.abyssJewelBonus ? 0.092 : 0.04;
+  const gemC = coreC + (lb.abyssGemTrove ? 0.65 : 0.36);
+  let cid = tr < coreC ? 'energy_core' : tr < gemC ? 'uncut_gem' : (tr < gemC + 0.24 ? 'energy_core' : (tr < 0.72 ? 'chaos' : 'exalted'));
   if (cType === 'coffer') {
     const cr = Math.random();
     cid = cr < 0.025 ? 'divine' : cr < 0.05 ? 'annulment' : cr < 0.55 ? 'exalted' : 'chaos';
   } else if (cType === 'cache') {
     const gr = Math.random();
-    cid = gr < 0.03 ? 'jeweller_perfect' : gr < 0.16 ? 'jeweller_greater' : 'uncut_gem';
+    cid = gr < 0.16 ? 'energy_core' : 'uncut_gem';
   }
   audio.playCurrencyDrop(cid);
   runtime.groundLoot.push({ kind:'currency', curId:cid, amt:dropMult, x, y, tx:x+26, ty:y+14, t:0 });

@@ -817,3 +817,27 @@ body:has(#activeMapModsPanel:not(.hidden)) #gemNotices {
   7%, 86% { opacity: 1; transform: translateX(0); }
   to { opacity: 0; }
 }
+
+.craft-energy {
+  padding: 8px 11px 11px;
+  border: 1px solid #337dc080;
+  border-radius: 8px;
+  background: linear-gradient(110deg, #102d54, var(--midnight));
+  color: #bae6fd;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.craft-energy .energy-track {
+  margin-top: 7px;
+  height: 10px;
+  overflow: hidden;
+  border: 1px solid #3676ac;
+  border-radius: 6px;
+  background: #020b21;
+  box-shadow: 0 0 9px #2563eb44;
+}
+.craft-energy .energy-track > div {
+  height: 100%;
+  background: linear-gradient(90deg, #1d4ed8, #0284ff 65%, var(--cyan) 97%, #d9fbff);
+  box-shadow: inset 0 1px 2px #b5f6ff99, 0 0 8px #38bdf8;
+}

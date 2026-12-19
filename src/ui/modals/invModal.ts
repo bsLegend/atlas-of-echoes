@@ -1,5 +1,5 @@
 import { fitsOffhand } from '../../data/weapons';
-import { discardGem, gemDefinitions } from '../../state/gems';
+import { discardGem, gemDefinitions, reconcileEnergy } from '../../state/gems';
 import { MAX_GEM_INVENTORY_SIZE } from '../../data/constants';
 import { SKILLS } from '../../data/skills';
 import { ACTIVATION_MEDIUMS, SUPPORT_GEMS } from '../../data/supports';
@@ -332,6 +332,12 @@ export function openRingEquipPicker(idx: number): void {
   el.classList.remove('hidden');
 }
 
+export function refreshEquipmentEnergy() {
+  const removed = reconcileEnergy(state);
+  if (removed) showLootBanner('Energy reduced. Closed ' + removed + (removed === 1 ? ' socket.' : ' sockets.') + ' Displaced supports returned to Gems.', 'text-sky-300');
+  syncPlayerVitals();
+}
+
 export function unequipItem(slot: string): boolean {
   const it = state.equipped[slot];
   if (!it) return false;
@@ -353,7 +359,7 @@ export function unequipItem(slot: string): boolean {
   if (runtime.craftTarget?.loc === 'eq' && runtime.craftTarget?.key === slot) {
     runtime.craftTarget = { loc: 'inv', key: state.inventory.length - 1 };
   }
-  syncPlayerVitals();
+  refreshEquipmentEnergy();
   hideTooltip();
   renderInvModal();
   updateHUD();
@@ -408,7 +414,7 @@ export function equipItem(idx: number, forcedSlot?: string): boolean {
     runtime.craftTarget = null;
     runtime.craftOpen = false;
   }
-  syncPlayerVitals();
+  refreshEquipmentEnergy();
   hideTooltip(); renderInvModal(); updateHUD(); updateBarsHUD(); saveGame();
   return true;
 }

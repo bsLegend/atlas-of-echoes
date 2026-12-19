@@ -49,10 +49,8 @@ export function dropLegionReward(x, y, rewardType = 'currency', opts: Record<str
       runtime.groundLoot.push({ kind:'currency', curId:cid, amt:dropMult, x, y, tx:ox, ty:oy, t:0 });
       recordCurrencyDrop(cid, dropMult);
       recordDropFeed({ kind:'currency', curId:cid, amt:dropMult });
-    } else if (rewardType === 'jeweller') {
-      const jr = Math.random();
-      const cid = jr < 0.02 ? 'jeweller_perfect' : jr < 0.16 ? 'jeweller_greater' : 'jeweller_lesser';
-      if (cid === 'jeweller_perfect') triggerDivineAlert("💎 [LEGION] PERFECT JEWELLER'S ORB!", 'text-yellow-200');
+    } else if (rewardType === 'energy_core') {
+      const cid = 'energy_core';
       audio?.playDrop?.(CURRENCIES[cid].tier);
       runtime.groundLoot.push({ kind:'currency', curId:cid, amt:dropMult, x, y, tx:ox, ty:oy, t:0 });
       recordCurrencyDrop(cid, dropMult);
@@ -98,7 +96,7 @@ function startLegion(lg, proc: LeagueProc) {
   lg.timer = dur;
   lg.maxTimer = dur;
 
-  const rewardPool = ['currency', 'unique', 'gem', 'jeweller', 'splinter', 'armor'];
+  const rewardPool = ['currency', 'unique', 'gem', 'energy_core', 'splinter', 'armor'];
   const breakDiv = 1 + (lgLb.legionBreakMult || 0);
   const packCount = Math.max(8, Math.round(10 * (1 + (lgLb.legionDensity || 0))));
   const sgtTarget = 5 + (lgLb.legionSergeants || 0);

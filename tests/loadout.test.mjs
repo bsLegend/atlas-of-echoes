@@ -22,8 +22,16 @@ const { DEFAULT_SKILL_KEYS, SKILLS, AURAS } = await load('data/skills');
 const { treeDraft } = await load('ui/modals/treeModal');
 const { chooseAscendancy, optionsFor, changeAscendancyNode } = await load('engine/ascendancy');
 
+const { energyBudget, energyCap } = await load('data/energy');
+const { makeItem, normalizeItem } = await load('state/items');
+const { changeSocket, reconcileEnergy, buyGem, changeActive, changeAura, changeSupport, collectMedium } = await load('state/gems');
+const { computeSkillCastParams, computeSkillDamageBreakdown } = await load('state/stats');
+const { socketMedium } = await load('state/mediums');
+const { isSupportCompatible } = await load('data/supports');
+
 test('legacy saves keep unlocked auras and migrate up to five distinct active slots', () => {
   const save = createNewSave('ranger');
+  save.level = 25;
   delete save.auraSlots;
   delete save.skillKeys;
   save.activeAuras = ['grace', 'grace', 'invalid', 'purity', 'vitality', 'precision', 'anger', 'wrath'];
@@ -155,9 +163,7 @@ test('legacy Pride transfers its level and refunds sockets once without changing
   assert.equal(save.skillSupports.pride, undefined);
   assert.equal(save.skillSockets.pride, undefined);
   assert.equal(save.cocTriggers.cleave, undefined);
-  assert.equal(save.currencies.jeweller_lesser, before.jeweller_lesser + 2);
-  assert.equal(save.currencies.jeweller_greater, before.jeweller_greater + 1);
-  assert.equal(save.currencies.jeweller_perfect, before.jeweller_perfect + 1);
+  assert.equal(save.currencies.energy_core, before.energy_core + 4);
 });
 
 test('Pride reserves mana and ramps only physical damage while active', async t => {
@@ -192,13 +198,9 @@ test('Pride reserves mana and ramps only physical damage while active', async t 
   assert.equal(hit(4),base);
 });
 
-const { buyGem, changeActive, changeAura, changeSupport, collectMedium } = await load('state/gems');
-const { computeSkillCastParams, computeSkillDamageBreakdown } = await load('state/stats');
-const { socketMedium } = await load('state/mediums');
-const { isSupportCompatible } = await load('data/supports');
-
 function gemHero() {
   const hero = createNewSave('ranger');
+  hero.level = 75;
   hero.currencies.uncut_gem = CAP + 10;
   setState(hero);
   return hero;
@@ -221,6 +223,7 @@ test('a full tab permits an active swap and dormant links retain their socket ac
   const hero = gemHero();
   buyGem('active','fireball');
   changeActive(0, hero.gemInventory[0].id);
+  assert.equal(changeSocket('fireball', false, true), '');
   buyGem('support','spell_echo');
   const echo = hero.gemInventory.at(-1);
   assert.equal(changeSupport('fireball', 1, echo.id), '');
@@ -248,6 +251,7 @@ test('unequip checks the entire chain before returning any items', () => {
   const hero = gemHero();
   buyGem('active','fireball');
   changeActive(0, hero.gemInventory[0].id);
+  assert.equal(changeSocket('fireball', false, true), '');
   for (const id of ['spell_echo','faster_casting']) {
     buyGem('support',id);
     assert.equal(changeSupport('fireball', -1, hero.gemInventory.at(-1).id), '');
@@ -351,6 +355,8 @@ test('aura swaps keep support positions at capacity and unequip returns the whol
   assert.equal(hero.currencies.uncut_gem, CAP + 8);
   assert.ok(changeAura(1,link));
   assert.ok(changeSupport(hero.hotbar[0],0,link));
+  assert.equal(changeSocket('grace', true, true), '');
+  assert.equal(changeSocket('grace', true, true), '');
   assert.equal(changeSupport('grace',2,link,'auraSupport'),'');
   assert.ok(changeSupport('grace',0,buy('auraSupport','amplification'),'auraSupport'));
   assert.ok(changeSupport('grace',1,buy('support','spell_echo'),'auraSupport'));
@@ -369,4 +375,81 @@ test('aura swaps keep support positions at capacity and unequip returns the whol
   assert.equal(changeAura(2,save.gemInventory.at(-1).id),'');
   assert.equal(changeAura(0,null),'');
   assert.deepEqual(save.gemInventory.slice(-2).map(g=>g.id),[wrath,link]);
+});
+
+test('Energy caps use base tags, level breakpoints and a stable roll', () => {
+  const item = (slot, level, opts = {}) => makeItem(slot, 'normal', level, 0, opts);
+  assert.equal(energyCap(item('chest',39)),0);
+  assert.equal(energyCap(item('helm',40)),10);
+  let prev = 10;
+  for (let i=41; i<=82; i++) {
+    const cap = energyCap(item('boots',i));
+    assert.ok([1,2].includes(cap-prev));
+    prev = cap;
+  }
+  assert.equal(prev,61);
+  for (const [slot,opts,cap] of [
+    ['weapon',{weaponType:'staff_2h'},122], ['weapon',{weaponType:'bow'},122],
+    ['weapon',{weaponType:'dagger'},61], ['offhand',{offhandType:'shield'},61],
+    ['offhand',{offhandType:'focus'},61], ['offhand',{offhandType:'quiver'},0],
+    ['gloves',{},61], ['chest',{},122], ['belt',{},0], ['ring1',{},0]
+  ]) {
+    const it = item(slot,90,opts);
+    assert.equal(energyCap(it),cap);
+    const roll = it.energy;
+    if (cap) assert.ok(roll >= 1 && roll <= cap);
+    else assert.equal(roll,undefined);
+    normalizeItem(it);
+    assert.equal(it.energy,roll);
+  }
+});
+
+test('Energy Core rerolls only Energy and stops at cap', t => {
+  const it = makeItem('helm','rare',40);
+  it.energy = 1;
+  const before = structuredClone(it);
+  t.mock.method(Math,'random',()=>0.999);
+  assert.equal(applyOrbMutation(it,'energy_core').ok,true);
+  assert.deepEqual(it,{...before, energy:10});
+  assert.equal(applyOrbMutation(it,'energy_core').ok,false);
+  assert.equal(canApplyOrbToItem(makeItem('boots','normal',39),'energy_core'),false);
+});
+
+test('Energy is shared, refunds the most expensive link first and queues overflow safely', () => {
+  const hero = gemHero();
+  const id = hero.hotbar[0];
+  const aura = hero.auraSlots[0];
+  hero.equipped.chest = {...makeItem('chest','normal',82), energy:110};
+  assert.equal(changeSocket(id,false,true),'');
+  for (const reserved of [20,35,85,185]) {
+    assert.equal(changeSocket(aura,true,true),'');
+    assert.equal(energyBudget(hero).reserved,reserved);
+  }
+  assert.match(changeSocket(id,false,true),/Energy/);
+  assert.match(changeSocket(aura,true,true),/open/);
+  buyGem('auraSupport','amplification');
+  const gem = hero.gemInventory.at(-1);
+  assert.equal(changeSupport(aura,4,gem.id,'auraSupport'),'');
+  while (hero.gemInventory.length < CAP) buyGem('support','spell_echo');
+  hero.equipped.chest.energy = 10;
+  assert.equal(reconcileEnergy(hero),1);
+  assert.equal(hero.pendingGems[0].id,gem.id);
+  assert.equal(hero.auraSupports[aura].length,4);
+  assert.equal(hero.skillSockets[id],2);
+  assert.equal(changeSocket(id,false,false),'');
+  assert.equal(energyBudget(hero).free,10);
+  assert.equal(changeSocket(id,false,false),'The first socket is free.');
+  migrateSave(hero);
+  assert.equal(energyBudget(hero).reserved,75);
+  assert.equal(hero.pendingGems[0].id,gem.id);
+});
+
+test('old currency balances convert once and starter sockets cost nothing', () => {
+  const hero = createNewSave('ranger');
+  assert.deepEqual(energyBudget(hero),{free:1, maximum:1, reserved:0});
+  Object.assign(hero.currencies,{jeweller_lesser:3,jeweller_greater:2,jeweller_perfect:1});
+  migrateSave(hero);
+  migrateSave(hero);
+  assert.equal(hero.currencies.energy_core,6);
+  assert.ok(!Object.keys(hero.currencies).some(key=>key.startsWith('jeweller_')));
 });

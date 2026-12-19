@@ -30,13 +30,11 @@ export function rollDrop({ rarityBonus, level, classId, dropMult, opts, alMods, 
     const volVaalCut = fractCut + VOLATILE_VAAL_DROP_WEIGHT * divMult * (craftCurM > 1 ? 1.35 : 1);
     const divCut = volVaalCut + DIVINE_DROP_WEIGHT * divMult;
     const annulCut = divCut + DIVINE_DROP_WEIGHT * divMult;
-    const perfCut = annulCut + 0.025 * (1 + (pb.gemDropBoost || 0) + (pb.perfJewelBoost || 0)) * gemJewelM;
-    const greatCut = perfCut + 0.36 * (1 + (pb.gemDropBoost || 0) + (pb.jewelDropBoost || 0)) * gemJewelM;
-    const exCut = greatCut + 28.0 * (1 + (pb.highCurBoost || 0)) * Math.max(highCurM > 1 ? 1.25 : 1, craftCurM > 1 ? 1.4 : 1);
+    const exCut = annulCut + 28.0 * (1 + (pb.highCurBoost || 0)) * Math.max(highCurM > 1 ? 1.25 : 1, craftCurM > 1 ? 1.4 : 1);
     const vaalCut = exCut + VAAL_DROP_WEIGHT * craftCurM;
     const gemCut = vaalCut + 6.8 * (1 + (pb.gemDropBoost || 0)) * gemJewelM;
-    const lessCut = gemCut + 4.8 * (1 + (pb.gemDropBoost || 0) + (pb.jewelDropBoost || 0)) * gemJewelM;
-    const chaosCut = lessCut + 31.0 * (1 + (pb.chaosAlchBoost || 0)) * craftCurM;
+    const coreCut = gemCut + 5.185 * (1 + (pb.gemDropBoost || 0) + (pb.coreDropBoost || 0)) * gemJewelM;
+    const chaosCut = coreCut + 31.0 * (1 + (pb.chaosAlchBoost || 0)) * craftCurM;
     const alchWeight = 36.0;
     const alchScourCut = chaosCut + (alchWeight + SCOURING_DROP_WEIGHT) * (1 + (pb.chaosAlchBoost || 0)) * craftCurM;
     const transCut = alchScourCut + 38.0;
@@ -47,12 +45,10 @@ export function rollDrop({ rarityBonus, level, classId, dropMult, opts, alMods, 
     else if (roll < volVaalCut) { curId = 'volatile_vaal'; amt = 1; alert = ['🩸 VOLATILE VAAL ORB DROPPED! 🩸', 'text-red-400']; }
     else if (roll < divCut)     { curId = 'divine'; amt = 1; alert = ['✦ DIVINE ORB DROPPED! ✦', 'text-amber-100']; }
     else if (roll < annulCut)   { curId = 'annulment'; amt = 1; }
-    else if (roll < perfCut)    { curId = 'jeweller_perfect'; amt = 1; alert = ["💎 PERFECT JEWELLER'S ORB!", 'text-yellow-200']; }
-    else if (roll < greatCut)   { curId = 'jeweller_greater'; amt = 1; }
     else if (roll < exCut)      { curId = 'exalted'; amt = 1; }
     else if (roll < vaalCut)    { curId = 'vaal'; amt = 1; }
     else if (roll < gemCut)     { curId = 'uncut_gem'; amt = 1; }
-    else if (roll < lessCut)    { curId = 'jeweller_lesser'; amt = 1; }
+    else if (roll < coreCut)    { curId = 'energy_core'; amt = 1; }
     else if (roll < chaosCut)   { curId = 'chaos'; amt = 1; }
     else if (roll < alchScourCut) { curId = Math.random() < (SCOURING_DROP_WEIGHT / (alchWeight + SCOURING_DROP_WEIGHT)) ? 'scouring' : 'alchemy'; amt = 1; }
     else if (roll < transCut)   { curId = 'transmute'; amt = 1; }

@@ -72,6 +72,8 @@ export interface Item {
   slot: string;
   rarity: Rarity | string;
   ilvl: number;
+  /** Rolled maximum Energy granted while equipped. */
+  energy?: number;
   lootTier?: number;
   utier?: number;
   /** Permanent, distinct shrine IDs rolled on the Djinn’s Sash. */

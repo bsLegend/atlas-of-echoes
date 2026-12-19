@@ -3,7 +3,8 @@ import { buyGem, changeActive, changeAura, changeSupport, gemDefinitions, spaceE
 import { gemProgress, mediumStats } from '../tooltip';
 import { ACTIVATION_MEDIUMS, acceptsMedium } from '../../data/supports';
 import { socketMedium } from '../../state/mediums';
-import { CURRENCIES } from '../../data/currencies';
+import { energyBudget, SOCKET_COSTS } from '../../data/energy';
+import { changeSocket } from '../../state/gems';
 
 import { AURAS, COC_SPELLS, DEFAULT_SKILL_KEYS, skillKeyLabel, validSkillKey, SKILLS } from '../../data/skills';
 
@@ -17,10 +18,10 @@ import { saveGame } from '../../state/save';
 
 import { syncPlayerVitals } from './invModal';
 import { auraCost } from '../../state/auras';
-import { AURA_LIMIT, AURA_SOCKET_LIMIT, AURA_SUPPORT_MAX_LEVEL, AURA_SUPPORTS } from '../../data/auraSupports';
+import { AURA_LIMIT, AURA_SUPPORT_MAX_LEVEL, AURA_SUPPORTS } from '../../data/auraSupports';
 import { getPlayerStats } from '../../state/stats';
 
-import { runtime, setState, state } from '../../state/store';
+import { runtime, state } from '../../state/store';
 
 import { updateHUD } from '../hud';
 
@@ -388,8 +389,12 @@ export function renderSkillsModal(keepSupportPicker = false) {
   });
 
   document.getElementById('modalSkillPts').textContent = String(c.uncut_gem || 0);
-  const jewelEl = document.getElementById('modalJewelInfo');
-  if (jewelEl) jewelEl.textContent = `⚪${c.jeweller_lesser||0} / 🔵${c.jeweller_greater||0} / 💎${c.jeweller_perfect||0}`;
+  const energy = document.getElementById('modalEnergyInfo');
+  const { free, maximum, reserved } = energyBudget(state);
+  if (energy) {
+    energy.textContent = `Energy  ${free} / ${maximum} free · ${reserved} reserved`;
+    energy.title = `${state.level} from level + ${maximum - state.level} from gear. Each socket reserves Energy even when empty.`;
+  }
   notice();
 
   const inspectSlot = (typeof runtime.inspectSkillSlot === 'number' && runtime.inspectSkillSlot >= 0 && runtime.inspectSkillSlot < 6)
@@ -444,9 +449,6 @@ export function renderSkillsModal(keepSupportPicker = false) {
     const supps = sk ? (state.skillSupports[sid] || []) : [];
     const hasCoC = sk && isSupportCompatible(sk, 'coc') && supps.includes('coc');
     const spells = state.cocTriggers[sid] || [];
-    const nextOrb = maxSock < 3 ? 'jeweller_lesser' : maxSock === 3 ? 'jeweller_greater' : 'jeweller_perfect';
-    const nextOrbInfo = CURRENCIES[nextOrb];
-    const canAddSock = sk && maxSock < 5 && (c[nextOrb] || 0) > 0;
     const equippedSupportIds = sk ? getEquippedSupportIds('support', sid) : new Set<string>();
     const compatCount = sk ? getCompatibleSupports(sk).filter(g => !equippedSupportIds.has(g.id)).length : 0;
     const skillTagsHtml = sk
@@ -485,10 +487,7 @@ export function renderSkillsModal(keepSupportPicker = false) {
           <span class="text-xs font-bold uppercase tracking-wider text-cyan-200">Support Link Chain (${sk ? `${supps.filter(Boolean).length}/${maxSock} Linked` : '0/5'})</span>
           <div class="flex items-center gap-1.5 flex-wrap">
             ${sk ? `<button type="button" data-action="open-support-picker" data-sid="${sid}" class="arpg-btn rounded-lg px-3 py-1 text-[11px] font-bold text-emerald-300 border-emerald-500/50">✦ Manage Supports (${compatCount})</button>` : ''}
-            ${sk && maxSock < 5 ? `
-              <button data-action="add-skill-socket" data-id="${sid}" ${canAddSock?'':'disabled'} class="arpg-btn rounded-lg px-3 py-1 text-[11px] font-bold text-amber-200" title="Expand support sockets with Jeweller's Orb">
-                + Add Socket (${maxSock}→${maxSock+1}) • 1 ${nextOrbInfo.icon}
-              </button>` : (sk ? `<span class="px-2 py-0.5 rounded bg-emerald-950/60 border border-emerald-400/50 text-[10px] font-bold text-emerald-300">✦ 6-Link Maxed</span>` : '')}
+            ${sk ? socketButtons(sid, maxSock, false) : ''}
           </div>
         </div>
         ${sk ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -496,7 +495,7 @@ export function renderSkillsModal(keepSupportPicker = false) {
             if (si >= maxSock) {
               return `<div class="rounded-lg border border-dashed border-slate-800 bg-black/35 p-2 flex items-center justify-between text-[11px] text-slate-500">
                 <span>🔒 Locked Socket #${si+1}</span>
-                <span class="text-[9.5px]">${si < 3 ? '⚪ Lesser' : si === 3 ? '🔵 Greater' : '💎 Perfect'}</span>
+                <span class="text-[9.5px]">${SOCKET_COSTS[si]} Energy</span>
               </div>`;
             }
             const gid = supps[si] || '';
@@ -526,21 +525,18 @@ export function renderSkillsModal(keepSupportPicker = false) {
   if (activeTab === 'shop') renderGems();
 }
 
-export function addSkillSocket(sid) {
-  const gem = state.equippedGems[sid]?.active;
-  if (!gem) return;
-  const cur = getSkillSockets(sid);
-  if (cur >= 5) return;
-  const orb = cur < 3 ? 'jeweller_lesser' : cur === 3 ? 'jeweller_greater' : 'jeweller_perfect';
-  if ((state.currencies[orb] || 0) <= 0) return;
-  gem.sockets = cur + 1;
-  setState({
-    ...state,
-    currencies: { ...state.currencies, [orb]: (state.currencies[orb] || 0) - 1 },
-    skillSockets: { ...state.skillSockets, [sid]: cur + 1 }
-  });
-  audio.playItemUse(CURRENCIES[orb].tier);
-  updateHUD(); renderSkillsModal(); saveGame();
+function socketButtons(id: string, count: number, aura: boolean) {
+  const button = (add: boolean, cost: number) => `<button data-action="change-socket" data-id="${id}"
+    data-aura="${aura}" data-add="${add}" class="arpg-btn rounded px-2 py-1 text-[11px] text-sky-200"
+    ${add && energyBudget(state).free < cost ? 'disabled' : ''}
+    title="${add ? 'Reserve Energy for another socket' : 'Close the last socket and return its gem to inventory'}">
+    ${add ? '+ Add' : '− Remove'} Socket · ${add ? '' : '+'}${cost} Energy</button>`;
+  return (count > 1 ? button(false, SOCKET_COSTS[count - 1]) : '') +
+    (count < SOCKET_COSTS.length ? button(true, SOCKET_COSTS[count]) : '');
+}
+
+export function changeSupportSocket(id: string, aura: boolean, add: boolean) {
+  finishChange(changeSocket(id, aura, add));
 }
 
 let auraSlot = 0;
@@ -583,7 +579,8 @@ function renderAuraLoadout() {
       <span class="text-cyan-200">${gemProgress(state.equippedAuraGems[selected].active)}</span>
       ${button('remove-aura', selected, 'Unequip')}
     </div>
-    <div class="grid sm:grid-cols-3 gap-2 mt-2">${Array.from({ length: AURA_SOCKET_LIMIT }, (_, i) => {
+    <div class="flex gap-2 mt-2 flex-wrap">${socketButtons(selected, state.equippedAuraGems[selected].active.sockets, true)}</div>
+    <div class="grid sm:grid-cols-3 gap-2 mt-2">${Array.from({ length: state.equippedAuraGems[selected].active.sockets }, (_, i) => {
       const item = links[i];
       const gem = item && AURA_SUPPORTS[item.gemId];
       const choose = `data-action="choose-aura-support" data-id="${selected}" data-idx="${i}"`;

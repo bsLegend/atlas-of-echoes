@@ -1,3 +1,4 @@
+import { energyBudget, SOCKET_COSTS } from '../data/energy';
 import { gemXpRequired } from '../data/experience';
 import type { ActivationMediumInstance, GemItem, SaveState } from '../types';
 import { MAX_GEM_LEVEL, MAX_GEM_INVENTORY_SIZE as CAP } from '../data/constants';
@@ -117,6 +118,7 @@ export function migrateGems(hero: SaveState) {
       return g;
     });
     if (equipped) {
+      active.sockets = Math.max(sockets(active.sockets), supports.length);
       hero.equippedAuraGems[id] = {active, supports};
       projectAura(hero, id);
     } else {
@@ -237,14 +239,8 @@ export function changeActive(slot: number, itemId: string | null) {
     const next = active.gemId;
     if (next !== sid && state.equippedGems[next]) return 'That skill is already equipped in another slot.';
     bag.splice(index, 1);
-    active.sockets ??= 1;
-    // Transfer the socket chain without duplicating paid upgrades.
-    if (old) {
-      const capacity = old.active.sockets || 1;
-      old.active.sockets = Math.min(capacity, active.sockets);
-      active.sockets = Math.max(capacity, active.sockets);
-      bag.push(old.active);
-    }
+    active.sockets = old?.active.sockets || 1;
+    if (old) bag.push(old.active);
     state.hotbar[slot] = next;
     state.equippedGems[next] = { active, supports: old?.supports || [] };
     if (uid) state.activationMediumUid[next] = uid;
@@ -283,6 +279,7 @@ export function changeAura(slot: number, itemId: string | null) {
     const next = active.gemId;
     if (next !== id && state.auraSlots.includes(next)) return 'That aura is already equipped.';
     bag.splice(index, 1);
+    active.sockets = old?.active.sockets || 1;
     if (old) bag.push(old.active);
     state.auraSlots[slot] = next;
     state.equippedAuraGems[next] = { active, supports: old?.supports || [] };
@@ -307,7 +304,7 @@ export function changeSupport(sid: string, slot: number, itemId: string | null, 
     slot = supports.findIndex(g => !g);
     if (slot < 0) slot = supports.length;
   }
-  if (!Number.isInteger(slot) || slot < 0 || slot >= (aura ? AURA_SOCKET_LIMIT : state.skillSockets[sid])) return 'No free support socket. Choose a link to replace.';
+  if (!Number.isInteger(slot) || slot < 0 || slot >= (links.active.sockets || 1)) return 'No free support socket. Choose a link to replace.';
   const old = supports[slot];
   const bag = state.gemInventory;
   if (itemId === null) {
@@ -327,4 +324,49 @@ export function changeSupport(sid: string, slot: number, itemId: string | null, 
   else project(state, sid);
   refillGems(state);
   return '';
+}
+
+function releaseSocket(hero: SaveState, id: string, aura: boolean) {
+  const links = (aura ? hero.equippedAuraGems : hero.equippedGems)[id];
+  const index = --links.active.sockets;
+  const gem = links.supports[index];
+  if (gem) (hero.gemInventory.length < CAP ? hero.gemInventory : hero.pendingGems).push(gem);
+  links.supports.splice(index);
+  if (aura) projectAura(hero, id);
+  else project(hero, id);
+}
+
+export function changeSocket(id: string, aura: boolean, add: boolean) {
+  const links = (aura ? state.equippedAuraGems : state.equippedGems)[id];
+  if (!links) return 'Choose a skill or aura first.';
+  const count = links.active.sockets || 1;
+  if (add) {
+    if (count >= SOCKET_COSTS.length) return 'All sockets are open.';
+    if (energyBudget(state).free < SOCKET_COSTS[count]) return 'Not enough free Energy.';
+    links.active.sockets = count + 1;
+    if (!aura) project(state, id);
+  } else {
+    if (count <= 1) return 'The first socket is free.';
+    releaseSocket(state, id, aura);
+  }
+  return '';
+}
+
+// Process the highest price across both loadouts before touching cheaper links.
+export function reconcileEnergy(hero: SaveState) {
+  let { free } = energyBudget(hero);
+  let removed = 0;
+  for (let i = SOCKET_COSTS.length - 1; i > 0 && free < 0; i--) {
+    for (const aura of [true, false]) {
+      const group = aura ? hero.equippedAuraGems : hero.equippedGems;
+      for (const [id, links] of Object.entries(group)) {
+        if (links.active.sockets !== i + 1) continue;
+        releaseSocket(hero, id, aura);
+        removed++;
+        free += SOCKET_COSTS[i];
+        if (free >= 0) return removed;
+      }
+    }
+  }
+  return removed;
 }

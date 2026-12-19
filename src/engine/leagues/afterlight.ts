@@ -111,12 +111,10 @@ export function dropAfterlightBaseCurrency(x, y, _lb: Record<string, any> = {}, 
   const table: [string, number][] = [
     ['annulment',        (highTier ? 0.8 : 0.2) * highM],
     ['divine',           (highTier ? 0.8 : 0.2) * highM],
-    ['jeweller_perfect', (highTier ? 0.4 : 0.2) * gemM],
-    ['jeweller_greater', (highTier ? 2.0 : 0.8) * gemM],
     ['exalted',          (highTier ? 6.0 : 3.0) * Math.max(highM > 1 ? 1.25 : 1, craftM > 1 ? 1.4 : 1)],
     ['vaal',             (highTier ? 5.0 : 3.5) * craftM],
     ['uncut_gem',        (highTier ? 7.0 : 6.0) * gemM],
-    ['jeweller_lesser',  (highTier ? 7.0 : 6.0) * gemM],
+    ['energy_core',      (highTier ? 9.4 : 7.0) * gemM],
     ['chaos',            (highTier ? 24.0 : 22.0) * craftM],
     ['alchemy',          (highTier ? 19.0 : 21.0) * craftM],
     ['scouring',         (highTier ? 17.0 : 20.0) * craftM],
@@ -130,7 +128,6 @@ export function dropAfterlightBaseCurrency(x, y, _lb: Record<string, any> = {}, 
     if (r <= 0) { curId = cid; break; }
   }
   if (curId === 'divine') triggerDivineAlert('👑 [AFTERLIGHT] DIVINE ORB!', 'text-amber-200');
-  else if (curId === 'jeweller_perfect') triggerDivineAlert('💎 [AFTERLIGHT] PERFECT JEWELLER!', 'text-yellow-300');
   const totalAmt = mult;
   audio.playCurrencyDrop(curId);
   if (mult > 1) spawnFloater(x, y - 22, `✨ ${mult}× ${CURRENCIES[curId].icon}`, mult >= 3 ? '#f472b6' : '#fde047', mult >= 3);

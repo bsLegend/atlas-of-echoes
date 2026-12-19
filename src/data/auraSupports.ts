@@ -1,5 +1,5 @@
 export const AURA_LIMIT = 5;
-export const AURA_SOCKET_LIMIT = 3;
+export const AURA_SOCKET_LIMIT = 5;
 export const AURA_SUPPORT_MAX_LEVEL = 20;
 
 export const AURA_SUPPORTS = {

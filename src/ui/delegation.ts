@@ -27,7 +27,7 @@ import { handleSlotAction } from './modals/charSelectModal';
 import { selectClass } from './modals/classModal';
 import { craftMap, launchSelectedMap } from './modals/mapModal';
 import {
-  addSkillSocket,
+  changeSupportSocket,
   closeGemSelectMenu,
   closeSupportPicker,
   cycleSupportPickerSort,
@@ -277,7 +277,7 @@ export function initDelegation(): void {
           idx,
         });
         break;
-      case 'add-skill-socket': addSkillSocket(id); break;
+      case 'change-socket': changeSupportSocket(id, el.dataset.aura === 'true', el.dataset.add === 'true'); break;
       case 'reset-skill-keys': changeSkillKey(); break;
       case 'inspect-aura': inspectAura(idx); break;
       case 'change-aura': inspectAura(idx, true); break;

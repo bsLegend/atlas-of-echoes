@@ -1,3 +1,5 @@
+import type { Item } from '../types';
+import { normalizeEnergy } from '../data/energy';
 import { affixPool, CLASS_SMART_STATS, family } from '../data/affixes';
 import { identifyBase, uniqueWeapons, weapons, starters } from '../data/weapons';
 export { hasItemTag } from '../data/weapons';
@@ -225,6 +227,7 @@ export function normalizeItem(it) {
     if (u) it.weaponType = uniqueWeapons[u.id] || 'sword_1h';
   }
   identifyBase(it);
+  normalizeEnergy(it);
   if (!it.mods && it.prefixes) it.mods = [...it.prefixes,...(it.suffixes || [])];
   if (Array.isArray(it.mods)) it.mods = it.mods.filter(m=>m && (m.stat || m.statKey));
   if (!Array.isArray(it.implicits)) it.implicits = [];
@@ -362,6 +365,7 @@ export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string,
   if (s === 'offhand') item.offhandType = opts.offhandType || pick(['shield','focus','quiver']);
   if (s === 'helm' || s === 'gloves' || item.offhandType === 'shield') item.defenceBase = opts.defenceBase || pick(['str','dex','int']);
   identifyBase(item);
+  normalizeEnergy(item as Item);
   const spec = computeBaseStatSpec(s, rarity, ilvl);
   if (item.handedness === '2h' && item.weaponType !== 'bow') {
     spec.min = Math.round(spec.min*1.6); spec.max = Math.round(spec.max*1.6);

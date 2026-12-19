@@ -147,7 +147,7 @@ function renderGems(purchased = '') {
   const equippedSupports = picker ? getEquippedSupportIds(kind, supportPickerSkillId) : new Set<string>();
   const base = target ? computeSkillMetrics(target)?.totalDps || 0 : 0;
   const defs = gemDefinitions[kind];
-  const items = shop ? Object.keys(defs).map(gemId => ({ gemId, level: 1, index: -1 })) :
+  const items = shop ? Object.keys(defs).filter(id => !defs[id].dropOnly).map(gemId => ({ gemId, level: 1, index: -1 })) :
     state.gemInventory.map((g,index) => ({...g,index})).filter(g => g.kind === kind);
   const rows = items.filter(({gemId}) => {
     const g = defs[gemId];
@@ -162,9 +162,9 @@ function renderGems(purchased = '') {
       const preview = [...links];
       if (supportSlot >= 0) preview[supportSlot] = gemId;
       else preview.push(gemId);
-      dps = (computeSkillMetrics(target, [...new Set(preview)])?.totalDps || 0) - base;
+      dps = (computeSkillMetrics(target, [...new Set(preview)], 0, state.gemInventory[index])?.totalDps || 0) - base;
     }
-    const hasLevel = kind === 'active' || kind === 'aura';
+    const hasLevel = kind === 'active' || kind === 'aura' || g.maxLevel > 1;
     const tip = kind === 'aura' ? `data-tip="aura" data-gid="${gemId}" data-level="${level}"` :
       kind === 'auraSupport' ? `data-tip="auraSupport" data-gid="${gemId}"` :
       kind === 'active' ? `data-tip="skill" data-sid="${gemId}" data-level="${level}"` :
@@ -522,6 +522,7 @@ export function renderSkillsModal(keepSupportPicker = false) {
                 <button type="button" data-action="open-support-picker" data-sid="${sid}" data-slot="${si}" class="px-2 py-0.5 rounded border text-[10px] font-bold shrink-0 transition ${gem ? 'bg-slate-900/90 border-cyan-500/45 text-cyan-200 hover:border-cyan-300' : 'bg-emerald-950/60 border-emerald-500/50 text-emerald-200 hover:border-emerald-300'}">${gem ? 'Change' : '+ Add'}</button>
               </div>
               <div class="text-[10px] text-slate-400 truncate">${gem ? gem.desc : 'Click + Add to choose from compatible supports'}</div>
+              ${gem?.maxLevel ? `<div class="text-[10px] text-cyan-200">${gemProgress(state.equippedGems[sid].supports[si])}</div>` : ''}
               ${gem ? `<button data-action="remove-gem" data-id="${sid}" data-idx="${si}" class="text-xs text-amber-200">Remove</button>` : ''}
             </div></div>`;
           }).join('')}

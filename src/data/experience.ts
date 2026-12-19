@@ -24,6 +24,8 @@ let characterTotal = 0;
 for (let level = 1; level < 90; level++) characterTotal += getXpForNextLevel(level);
 const thresholds = reference.map(xp => Math.round(characterTotal * (xp / reference[MAX_GEM_LEVEL - 1])));
 
+export const NORMAL_GEM_TOTAL_XP = thresholds[MAX_GEM_LEVEL - 1];
+
 export function gemXpRequired(level: number) {
   return level >= MAX_GEM_LEVEL ? 0 : Math.max(1, thresholds[level] - thresholds[level - 1]);
 }

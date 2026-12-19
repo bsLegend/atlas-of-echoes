@@ -1,3 +1,5 @@
+import { SUPPORT_GEMS } from '../data/supports';
+import { createGem } from '../state/gems';
 import { wishAmount } from '../data/mirage';
 import { balanceBonusOrb, CURRENCIES } from '../data/currencies';
 import { rollDrop, type DropInput, type DropResult } from './dropRoll';
@@ -78,7 +80,7 @@ export const UBER_STRICT_SHOW_CUR = new Set(['simulacrum_splinter', 'delirium_or
 
 export function passesLootFilter(entry, filterId = (typeof state !== 'undefined' && state ? state.lootFilter : 'all')) {
   if (!entry) return false;
-  if (entry.kind === 'medium' || entry.kind === 'card') return true;
+  if (entry.kind === 'gem' || entry.kind === 'medium' || entry.kind === 'card') return true;
   const f = LOOT_FILTER_ORDER.includes(filterId) ? filterId : 'all';
   if (f === 'all') return true;
   if (entry.kind === 'currency') {
@@ -165,6 +167,18 @@ export function pullPickup(drop, player, dt: number, magnetOn: boolean): boolean
   drop.x += dx * step / dist;
   drop.y += dy * step / dist;
   return false;
+}
+
+function dropSupport(ground: typeof runtime.groundLoot, id: string, count: number, x: number, y: number, tx: number, ty: number) {
+  const def = SUPPORT_GEMS[id];
+  for (let i = 0; i < count; i++) {
+    ground.push({kind:'gem', gem:createGem('support', id), label:def.icon + ' ' + def.name,
+      tier:6, color:def.color, x, y, tx:tx + i * 18, ty, t:0});
+  }
+  if (ground === runtime.groundLoot) {
+    audio.playDrop(6);
+    triggerDivineAlert(def.icon + ' ' + def.name.toUpperCase() + ' DROPPED!', 'text-rose-300');
+  }
 }
 
 export function playItemDropSound(item: Record<string, any>) {
@@ -289,6 +303,9 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {},
   function apply(drop: DropResult) {
     if (owner !== state) return;
     const visible = ground === runtime.groundLoot;
+    if (drop.kind === 'gem') {
+      return dropSupport(ground, drop.gemId, dropMult, x, y, tx, ty);
+    }
     if (drop.kind === 'currency') {
       const { curId, alert } = drop;
       const amt = wishAmount(wish, curId, drop.amt);
@@ -501,11 +518,14 @@ export function dropStrongboxLoot(box: any) {
         const it = makeItem(null, 'unique', mlvl + 1, 0.75 + (boxIirPct / 250), { source });
         pushStrongboxItem(it, box.x, box.y, isMirrored);
       } else if (roll < 0.80) {
-        const highCur: Array<[string, number]> = [
+        const mirrorWeight = 0.35;
+        const highRewards: Array<[string, number]> = [
           ['exalted', 36], ['divine', 8], ['annulment', 8], ['vaal', 22], ['energy_core', 16],
-          ['ancient_bone', 8], ['expedition_coin', 12], ['fracturing', 2.5], ['volatile_vaal', 2.5], ['reflecting_mist', 1.73], ['hinekora', 1.2], ['mirror', 0.35]
+          ['ancient_bone', 8], ['expedition_coin', 12], ['fracturing', 2.5], ['volatile_vaal', 2.5], ['reflecting_mist', 1.73], ['hinekora', 1.2], ['mirror', mirrorWeight], ['empower', mirrorWeight]
         ];
-        pushStrongboxCurrency(pickWeightedCur(highCur), 1, box.x, box.y, isMirrored);
+        const reward = pickWeightedCur(highRewards);
+        if (reward === 'empower') dropSupport(runtime.groundLoot, reward, isMirrored ? 2 : 1, box.x, box.y, box.x, box.y - 48);
+        else pushStrongboxCurrency(reward, 1, box.x, box.y, isMirrored);
       } else {
         const it = makeItem(null, 'rare', mlvl + 1, 0.8, { lootTier: Math.random() < 0.5 ? 5 : 4, rarityBonus: 2.8, allowFractured: true });
         pushStrongboxItem(it, box.x, box.y, isMirrored);

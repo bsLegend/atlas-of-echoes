@@ -1,4 +1,4 @@
-import { collectMedium } from '../state/gems';
+import { collectMedium, spaceError } from '../state/gems';
 import { initHideoutEditor } from './modals/hideoutModal';
 import { interactDelirium, exitSimulacrum, startWave } from '../engine/leagues/delirium';
 import { lootLabels } from '../render/lootLabels';
@@ -227,10 +227,11 @@ export function initInput() {
             spawnFloater(runtime.player.x, runtime.player.y-26, l.label, l.color, true);
             runtime.groundLoot.splice(i, 1); saveGame(); return;
           }
-          if (l.kind === 'medium') {
-            const error = collectMedium(l.gem);
+          if (l.kind === 'gem' || l.kind === 'medium') {
+            const error = l.kind === 'gem' ? spaceError() : collectMedium(l.gem);
             if (error) { showLootBanner(error, 'text-rose-400'); return; }
-            spawnFloater(runtime.player.x, runtime.player.y-26, l.label, '#67e8f9', true);
+            if (l.kind === 'gem') state.gemInventory.push(l.gem);
+            spawnFloater(runtime.player.x, runtime.player.y-26, l.label, l.color || '#67e8f9', true);
             runtime.groundLoot.splice(i, 1); updateHUD(); saveGame(); return;
           }
           if (l.kind === 'currency') {

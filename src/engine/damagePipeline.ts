@@ -1,4 +1,5 @@
-import { gearSkillLevel, SKILLS } from '../data/skills';
+import { effectiveSkillLevel } from '../state/gems';
+import { SKILLS } from '../data/skills';
 import { isSupportCompatible } from '../data/supports';
 import { runtime, state } from '../state/store';
 import type { Enemy } from '../types';
@@ -54,7 +55,7 @@ export function prepareDamage(st, dt:number) {
     if (!sk || !sk.dmg) continue;
     const sockets = Math.max(1, Math.min(5, state.skillSockets[id] || 1));
     const supports = (state.skillSupports[id] || []).slice(0,sockets).filter(g => g && isSupportCompatible(sk,g,state.skillSupports[id].slice(0,sockets)));
-    const level = (state.unlockedSkills[id] || 1) + gearSkillLevel(sk,st);
+    const level = effectiveSkillLevel(id, st, supports);
     casts.push({ id, supports, level });
   }
   const context = snapshot(st);

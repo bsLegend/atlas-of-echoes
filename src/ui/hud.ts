@@ -849,10 +849,8 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     const woLvl = runtime.winterOrbLvl || ((state.unlockedSkills?.winter_orb || 1) + gearSkillLevel(SKILLS.winter_orb, st));
     const woParams = computeSkillCastParams('winter_orb', st, woSupps, woLvl);
     const incCastSpdPct = woParams ? woParams.incSpdPct : ((st.atkSpd || 0) + (st.castSpeedBonus || 0) + (st.arcaneSurgeCastSpd || 0));
-    const isChan = (runtime.winterOrbChannelTimer || 0) > 0;
     const stageFreqPct = Math.max(0, stages - 1) * WINTER_ORB_STAGE_FREQ_PCT;
-    const fireRate = computeWinterOrbFireRate(stages, incCastSpdPct, isChan);
-    const chanFireRate = computeWinterOrbFireRate(stages, incCastSpdPct, true);
+    const fireRate = computeWinterOrbFireRate(stages, incCastSpdPct);
     buffs.push({
       key: 'winter_orb',
       label: `❄️ Winter Orb ${stages}/10 (${sec}s)`,
@@ -864,11 +862,11 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
       duration: `${sec}s`,
       stacks: `${stages}/10`,
       stats: [
-        `Projectile Rate: ${fireRate.toFixed(2)}/s${isChan ? ' (Channelling)' : ''}`,
+        `Projectile Rate: ${fireRate.toFixed(2)}/s`,
         `+${stageFreqPct}% Stage Frequency (${incCastSpdPct >= 0 ? '+' : ''}${Math.round(incCastSpdPct)}% Cast Speed additive)`,
         'Auto-fires Cold AoE bolts at nearby enemies',
       ],
-      notes: [`80% more projectile frequency while channelling (${chanFireRate.toFixed(2)}/s at ${stages} stage${stages === 1 ? '' : 's'})`],
+      notes: ['Channelling builds stages and pauses stage decay'],
     });
   }
 

@@ -131,13 +131,12 @@ function setupWinterOrbHero({ castSpeed = 0, atkSpd = 0, supps = [], arcaneSurge
 }
 
 test('computeWinterOrbFireRate matches PoE-style additive cast speed formula', () => {
-  assert.equal(computeWinterOrbFireRate(0, 0, false), 0);
-  close(computeWinterOrbFireRate(1, 0, false), 1 / 1.2);
-  close(computeWinterOrbFireRate(8, 0, false), 2.0);
-  close(computeWinterOrbFireRate(10, 100, false), (1 / 1.2) * 3.8);
-  close(computeWinterOrbFireRate(10, 100, true), 5.7);
-  close(computeWinterOrbFireRate(1, 0, true), 1.5);
-  close(computeWinterOrbFireRate(1, -200, false), (1 / 1.2) * 0.25);
+  assert.equal(computeWinterOrbFireRate(0, 0), 0);
+  close(computeWinterOrbFireRate(1, 0), 1 / 1.2);
+  close(computeWinterOrbFireRate(8, 0), 2.0);
+  close(computeWinterOrbFireRate(10, 0), (1 / 1.2) * 2.8);
+  close(computeWinterOrbFireRate(10, 100), (1 / 1.2) * 3.8);
+  close(computeWinterOrbFireRate(1, -200), (1 / 1.2) * 0.25);
 });
 
 test('computeSkillCastParams accumulates all cast speed modifiers additively into incSpdPct', () => {
@@ -152,8 +151,8 @@ test('computeSkillCastParams accumulates all cast speed modifiers additively int
   close(suppCastParams.incSpdPct - baseInc, 65, 1e-6);
 
   // Verify additive combination with stages (10 stages => +180%)
-  const r1 = computeWinterOrbFireRate(10, baseInc, false);
-  const r2 = computeWinterOrbFireRate(10, suppCastParams.incSpdPct, false);
+  const r1 = computeWinterOrbFireRate(10, baseInc);
+  const r2 = computeWinterOrbFireRate(10, suppCastParams.incSpdPct);
   close(r2 - r1, (1 / 1.2) * 0.65, 1e-6);
 
   // Check exact sources contribute expected delta
@@ -163,7 +162,7 @@ test('computeSkillCastParams accumulates all cast speed modifiers additively int
   close(baseInc - p0.incSpdPct, 25 + 10 + 15, 1e-6);
 });
 
-test('simulation fires Winter Orb bolts at scaled average rates and caps cd when channelling starts', () => {
+test('simulation fires Winter Orb bolts at scaled average rates without channelling multiplier', () => {
   // Stage 1, 0% cast speed, not channelling over 12s (360 ticks) => 10 bolts
   setupWinterOrbHero({ castSpeed: 0, atkSpd: 0 });
   const st0 = getPlayerStats();
@@ -172,7 +171,7 @@ test('simulation fires Winter Orb bolts at scaled average rates and caps cd when
 
   let fired = 0;
   runtime.winterOrbStages = 1;
-  runtime.winterOrbFireCd = 1 / computeWinterOrbFireRate(1, 0, false);
+  runtime.winterOrbFireCd = 1 / computeWinterOrbFireRate(1, 0);
   for (let i = 0; i < 12 * TICK_RATE; i++) {
     runtime.winterOrbTimer = 5;
     runtime.winterOrbDecayTimer = 0.8;
@@ -184,25 +183,42 @@ test('simulation fires Winter Orb bolts at scaled average rates and caps cd when
   }
   assert.equal(fired, 10);
 
-  // Stage 10, 100% cast speed, channelling over 10s (300 ticks) => 57 bolts
+  // Stage 10, 100% cast speed => (1/1.2) * 3.8 = 38 / 12 bolts/s whether moving or channelling
   setupWinterOrbHero({ castSpeed: 100, atkSpd: 0 });
   const st100 = getPlayerStats();
   close(computeSkillCastParams('winter_orb', st100, [], 1).incSpdPct, 100, 1e-6);
+  const expectedInterval = 1 / ((1 / 1.2) * 3.8);
 
-  // Verify switching from non-channelling (1.2s cd) to channelling caps cd to <= 1 / 5.7
+  // Verify jumping to stage 10 with a long pending cd caps cd to <= expectedInterval
   runtime.winterOrbStages = 10;
   runtime.winterOrbTimer = 5;
-  runtime.winterOrbChannelTimer = 1.0;
+  runtime.winterOrbChannelTimer = 0;
+  runtime.winterOrbDecayTimer = 0.8;
   runtime.winterOrbFireCd = 1.2;
   runtime.props = []; // no target, so we inspect the capped cooldown directly
   update(1 / TICK_RATE);
-  assert.ok(runtime.winterOrbFireCd <= 1 / 5.7, `expected cd <= ${1 / 5.7}, got ${runtime.winterOrbFireCd}`);
+  assert.ok(runtime.winterOrbFireCd <= expectedInterval, `expected cd <= ${expectedInterval}, got ${runtime.winterOrbFireCd}`);
 
-  // Now measure steady-state firing with a target in range
+  // Steady-state firing over 12s (360 ticks): NOT channelling => 38 bolts
   runtime.props = [{ type: 'dummy', x: 300, y: 200 }];
   fired = 0;
-  runtime.winterOrbFireCd = 1 / 5.7;
-  for (let i = 0; i < 10 * TICK_RATE; i++) {
+  runtime.winterOrbFireCd = expectedInterval;
+  for (let i = 0; i < 12 * TICK_RATE; i++) {
+    runtime.winterOrbStages = 10;
+    runtime.winterOrbTimer = 5;
+    runtime.winterOrbDecayTimer = 0.8;
+    runtime.winterOrbChannelTimer = 0;
+    const before = runtime.projectiles.length;
+    update(1 / TICK_RATE);
+    fired += runtime.projectiles.length - before;
+    runtime.projectiles.length = 0;
+  }
+  assert.equal(fired, 38);
+
+  // Steady-state firing over 12s (360 ticks): actively channelling => still 38 bolts (no rate bonus)
+  fired = 0;
+  runtime.winterOrbFireCd = expectedInterval;
+  for (let i = 0; i < 12 * TICK_RATE; i++) {
     runtime.winterOrbStages = 10;
     runtime.winterOrbTimer = 5;
     runtime.winterOrbChannelTimer = 1.0;
@@ -211,38 +227,37 @@ test('simulation fires Winter Orb bolts at scaled average rates and caps cd when
     fired += runtime.projectiles.length - before;
     runtime.projectiles.length = 0;
   }
-  assert.equal(fired, 57);
+  assert.equal(fired, 38);
 });
 
 test('tooltip metrics and HUD buff reflect Winter Orb projectile frequency formula', () => {
   setupWinterOrbHero({ castSpeed: 0, atkSpd: 0 });
   const m0 = computeSkillMetrics('winter_orb');
   close(m0.woRates.base, 1 / 1.2);
-  close(m0.woRates.maxMove, (1 / 1.2) * 2.8);
-  close(m0.woRates.maxChan, 4.2);
+  close(m0.woRates.max, (1 / 1.2) * 2.8);
+  close(m0.castsPerSec, (1 / 1.2) * 2.8);
 
   setupWinterOrbHero({ castSpeed: 100, atkSpd: 0 });
   const m = computeSkillMetrics('winter_orb');
-  close(m.castsPerSec, 5.7);
+  close(m.castsPerSec, (1 / 1.2) * 3.8);
   close(m.woRates.base, (1 / 1.2) * 2);
-  close(m.woRates.maxMove, (1 / 1.2) * 3.8);
-  close(m.woRates.maxChan, 5.7);
+  close(m.woRates.max, (1 / 1.2) * 3.8);
 
-  // Stage 1 HUD buff
-  runtime.winterOrbStages = 1;
+  // Stage 8 HUD buff reports identical rate whether channelling or not
+  runtime.winterOrbStages = 8;
   runtime.winterOrbTimer = 5;
   runtime.winterOrbChannelTimer = 0;
-  const buff1 = buildHudBuffs(runtime.player, getPlayerStats()).find(b => b.key === 'winter_orb');
-  assert.ok(buff1);
-  assert.ok(buff1.stats.some(s => s.includes('+0% Stage Frequency')));
-  assert.ok(buff1.notes.some(n => n.includes('80% more projectile frequency while channelling')));
+  const buffMoving = buildHudBuffs(runtime.player, getPlayerStats()).find(b => b.key === 'winter_orb');
+  assert.ok(buffMoving);
+  const movingRateLine = buffMoving.stats.find(s => s.startsWith('Projectile Rate:'));
+  assert.ok(movingRateLine);
+  assert.ok(buffMoving.stats.some(s => s.includes('+140% Stage Frequency')));
+  assert.ok(!buffMoving.notes.some(n => n.includes('80% more') || n.includes('2×')));
 
-  // Stage 8 HUD buff
-  runtime.winterOrbStages = 8;
   runtime.winterOrbChannelTimer = 0.5;
-  const buff8 = buildHudBuffs(runtime.player, getPlayerStats()).find(b => b.key === 'winter_orb');
-  assert.ok(buff8);
-  assert.ok(buff8.stats.some(s => s.includes('+140% Stage Frequency')));
-  assert.ok(buff8.stats.some(s => s.includes('(Channelling)')));
-  assert.ok(buff8.notes.some(n => n.includes('80% more projectile frequency while channelling')));
+  const buffChan = buildHudBuffs(runtime.player, getPlayerStats()).find(b => b.key === 'winter_orb');
+  assert.ok(buffChan);
+  const chanRateLine = buffChan.stats.find(s => s.startsWith('Projectile Rate:'));
+  assert.equal(chanRateLine, movingRateLine);
+  assert.ok(!buffChan.notes.some(n => n.includes('80% more') || n.includes('2×')));
 });

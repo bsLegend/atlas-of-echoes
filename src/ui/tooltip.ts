@@ -417,11 +417,10 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0) 
     repeatAvgFactor = sum / (1 + castParams.repeatCount);
   }
   const woRates = sk.type === 'winter_orb' ? {
-    base: computeWinterOrbFireRate(1, castParams.incSpdPct, false),
-    maxMove: computeWinterOrbFireRate(10, castParams.incSpdPct, false),
-    maxChan: computeWinterOrbFireRate(10, castParams.incSpdPct, true),
+    base: computeWinterOrbFireRate(1, castParams.incSpdPct),
+    max: computeWinterOrbFireRate(10, castParams.incSpdPct),
   } : null;
-  const hitsPerSec = woRates ? woRates.maxChan : (1 + (castParams.repeatCount || 0)) / effectiveCd;
+  const hitsPerSec = woRates ? woRates.max : (1 + (castParams.repeatCount || 0)) / effectiveCd;
   const avgHit = baseDmg * expectedCritFactor * repeatAvgFactor
     * (supps.includes('unleash') ? 1.65 : 1)
     * ruthlessAvgFactor * fowAvgFactor
@@ -599,9 +598,9 @@ export function showSkillTooltip(e, sid, level = 0, index = -1) {
         ${(sk.type==='proj' || sk.type==='ethereal_knives' || sk.type==='tornado_shot' || sk.type==='ball_lightning' || sk.type==='freezing_pulse' || sk.type==='frostbolt' || sk.type==='winter_orb' || sk.type==='dash_blink_arrow') ? `<div class="flex justify-between"><span class="text-slate-400">Projectiles:</span><span class="text-emerald-300">${m.projCount}</span></div>` : ''}
         ${m.aoeRadius>0 ? `<div class="flex justify-between"><span class="text-slate-400">AoE Radius:</span><span class="text-amber-300">${m.aoeRadius}px</span></div>` : ''}
       </div>
-      ${m.woRates ? `<div class="bg-sky-950/40 border border-sky-500/35 rounded px-2 py-1 text-[10px] font-mono text-sky-200 space-y-0.5">
-        <div class="flex justify-between"><span class="text-slate-300">10st Channelling:</span><span>${m.woRates.maxChan.toFixed(2)}/s</span></div>
-        <div class="flex justify-between"><span class="text-slate-300">10st / 1st Moving:</span><span>${m.woRates.maxMove.toFixed(2)}/s · ${m.woRates.base.toFixed(2)}/s</span></div>
+      ${m.woRates ? `<div class="bg-sky-950/40 border border-sky-500/35 rounded px-2 py-1 text-[10px] font-mono text-sky-200 flex justify-between">
+        <span class="text-slate-300">Bolt Rate (1st → 10st):</span>
+        <span>${m.woRates.base.toFixed(2)}/s → ${m.woRates.max.toFixed(2)}/s</span>
       </div>` : ''}
       ${m.medium ? `<div class="text-cyan-200">[T${m.medium.tier}] ${ACTIVATION_MEDIUMS[m.medium.mediumId].name} · Trigger estimate${m.medium.mediumId === 'still_attack' ? ' while stationary' : ' · Manual damage −80%'}${m.medium.mediumId === 'rhythm' ? ' · Excludes movement bonus' : ''}</div>` : ''}
       ${breakdownHtml}

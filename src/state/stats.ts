@@ -679,15 +679,13 @@ export function computeSkillCastParams(skillId, st, rawSupps: string[] = [], skL
 
 export const WINTER_ORB_BASE_RATE = 1 / 1.2;
 export const WINTER_ORB_STAGE_FREQ_PCT = 20;
-export const WINTER_ORB_CHANNEL_MORE_FREQ = 0.8;
 
-export function computeWinterOrbFireRate(stages: number, incCastSpdPct: number, isChannelling: boolean): number {
+export function computeWinterOrbFireRate(stages: number, incCastSpdPct: number): number {
   const s = Math.min(10, Math.floor(stages || 0));
   if (s <= 0) return 0;
   const stageFreqPct = (s - 1) * WINTER_ORB_STAGE_FREQ_PCT;
   const totalIncMult = Math.max(0.25, 1 + (stageFreqPct + (incCastSpdPct || 0)) / 100);
-  const moreMult = isChannelling ? (1 + WINTER_ORB_CHANNEL_MORE_FREQ) : 1;
-  return WINTER_ORB_BASE_RATE * totalIncMult * moreMult;
+  return WINTER_ORB_BASE_RATE * totalIncMult;
 }
 
 export function computeSkillDamageBreakdown(skillId, st, rawSupps: string[] = [], skLvl = 1, opts: Record<string, any> = {}) {

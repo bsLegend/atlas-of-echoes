@@ -511,7 +511,7 @@ export function update(dt) {
         }
       }
       if (runtime.winterOrbStages > 0) {
-        const woRate = computeWinterOrbFireRate(runtime.winterOrbStages, woCastSpdPct, isChan);
+        const woRate = computeWinterOrbFireRate(runtime.winterOrbStages, woCastSpdPct);
         const fireInterval = woRate > 0 ? 1 / woRate : 1.2;
         if ((runtime.winterOrbFireCd || 0) > fireInterval) runtime.winterOrbFireCd = fireInterval;
         runtime.winterOrbFireCd = (runtime.winterOrbFireCd || 0) - dt;

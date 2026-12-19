@@ -201,6 +201,8 @@ function drawMist() {
   ctx.restore();
 }
 
+let lastHeroWalk = 0;
+
 export function render() {
   const cw = canvas.width, ch = canvas.height, t = runtime.animTime;
   lootLabels.reset(cw, ch);
@@ -1316,11 +1318,13 @@ export function render() {
     }
   }
 
-  // 7) Painterly 2D Hero (Grounded Shadow, Buff Auras, Animated Cape/Body & Aimed Weapon)
+  // 7) The Canvas pose includes weapons and offhands at their actual grips.
   const cls = CLASSES[state.classId];
-  const heroSp = SpriteBank.getHero(state.classId);
-  const heroFacing = Math.cos(p.aimAng) >= 0 ? 1 : -1;
-  const heroBob = Math.sin(p.walkT) * 2.2;
+  const direction = (Math.round((Math.PI/2 - p.aimAng)/(Math.PI/4))+8)%8;
+  const step = lastHeroWalk===p.walkT ? 0 : Math.sin(p.walkT);
+  lastHeroWalk = p.walkT;
+  const frame = p.swingT>0 ? 3 : Math.abs(step)<.4 ? 0 : step>0 ? 1 : 2;
+  const heroSp = SpriteBank.getHero(state.classId,direction,frame);
 
   ctx.save(); ctx.translate(p.x, p.y);
   // Contact shadow
@@ -1353,21 +1357,15 @@ export function render() {
     ctx.strokeStyle = 'rgba(34,211,238,0.45)'; ctx.lineWidth = 1.8;
     ctx.beginPath(); ctx.ellipse(0, 14, 24, 10, 0, 0, Math.PI*2); ctx.stroke();
   }
-  // Cape + Body (upright 3/4 flipped to aim direction)
   ctx.save();
-  ctx.translate(0, -6 + heroBob);
-  ctx.scale(heroFacing * heroScale, heroScale);
-  ctx.drawImage(heroSp.cape, -30, -32, 60, 60);
-  ctx.drawImage(heroSp.body, -30, -32, 60, 60);
+  ctx.translate(0, 18);
+  ctx.scale(heroScale,heroScale);
+  ctx.drawImage(heroSp,-48,-69,96,96);
   ctx.restore();
 
-  // Aimed Weapon + Attack Swing Arc
-  const swingOff = p.swingT > 0 ? Math.sin(p.swingT * 30) * 0.85 : 0;
   ctx.save();
-  ctx.translate(0, -2 + heroBob*0.5);
-  ctx.rotate(p.aimAng + swingOff);
-  ctx.scale(heroScale, (heroFacing < 0 ? -1 : 1) * heroScale);
-  ctx.drawImage(heroSp.weapon, -10, -28, 56, 56);
+  ctx.rotate(p.aimAng);
+  ctx.scale(heroScale,heroScale);
   if (p.swingT > 0) {
     ctx.strokeStyle = cls.color; ctx.globalAlpha = Math.min(1, p.swingT * 4.5); ctx.lineWidth = 3.5;
     ctx.beginPath(); ctx.arc(14, 0, 30, -0.75, 0.75); ctx.stroke();

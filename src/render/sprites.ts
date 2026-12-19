@@ -1,3 +1,4 @@
+import { bakeHero } from './heroRig';
 import { bakeMonster } from './monsterSprite';
 import type { MonsterLook } from '../data/monsterLooks';
 import { BIOMES } from '../data/biomes';
@@ -100,254 +101,14 @@ export const SpriteBank = (() => {
     if (strokeStyle && lw > 0) { g.strokeStyle = strokeStyle; g.lineWidth = lw; g.lineJoin = 'round'; g.stroke(); }
   }
 
-  function paintHero(classId) {
-    const S = 128;
-    const bodyObj = makeOffscreen(S, S), capeObj = makeOffscreen(S, S), weapObj = makeOffscreen(S, S), offObj = makeOffscreen(S, S);
-    const bg = bodyObj.ctx, cg = capeObj.ctx, wg = weapObj.ctx, og = offObj.ctx;
-    bg.translate(64, 68);
-    cg.translate(64, 68);
-    wg.translate(22, 64);
-    og.translate(64, 68);
-
-    const drawLegsAndBoots = (bootCol, trimCol) => {
-      [-11, 11].forEach((lx) => {
-        const lg = bg.createLinearGradient(lx - 6, 10, lx + 6, 36);
-        lg.addColorStop(0, '#1e2430'); lg.addColorStop(1, bootCol);
-        paintShadedPoly(bg, [[lx-6,12],[lx+6,12],[lx+7,32],[lx+10,36],[lx-7,36],[lx-6,28]], lg, '#090b10', 1.5);
-        bg.strokeStyle = trimCol; bg.lineWidth = 1.2;
-        bg.beginPath(); bg.moveTo(lx-5, 22); bg.lineTo(lx+5, 22); bg.stroke();
-      });
-    };
-
-    if (classId === 'berserker') {
-      // Tattered crimson war-cloak
-      const cGrad = cg.createLinearGradient(0, -18, 0, 42);
-      cGrad.addColorStop(0, '#7f1d1d'); cGrad.addColorStop(0.6, '#450a0a'); cGrad.addColorStop(1, '#1f0606');
-      paintShadedPoly(cg, [[-18,-14],[18,-14],[26,30],[14,40],[4,32],[-6,41],[-18,33],[-25,28]], cGrad, '#090b10', 1.6);
-
-      drawLegsAndBoots('#3b2219', '#9a3412');
-      // Scarred iron breastplate
-      const torsoG = bg.createLinearGradient(-20, -18, 20, 18);
-      torsoG.addColorStop(0, '#64748b'); torsoG.addColorStop(0.5, '#334155'); torsoG.addColorStop(1, '#1e293b');
-      paintShadedPoly(bg, [[-18,-16],[18,-16],[15,16],[-15,16]], torsoG, '#0b0e14', 1.8);
-      // Crimson belt & iron buckle
-      paintShadedPoly(bg, [[-16,9],[16,9],[15,16],[-15,16]], '#7f1d1d', '#090b10', 1.3);
-      paintShadedPoly(bg, [[-5,8],[5,8],[5,17],[-5,17]], '#d97706', '#090b10', 1.2);
-      // Chest scars / rim light
-      bg.strokeStyle = 'rgba(248,113,113,0.45)'; bg.lineWidth = 1.4;
-      bg.beginPath(); bg.moveTo(-8, -8); bg.lineTo(7, 4); bg.stroke();
-
-      // Spiked iron pauldrons
-      [-1, 1].forEach(dir => {
-        const pg = bg.createRadialGradient(dir*18, -14, 2, dir*18, -12, 16);
-        pg.addColorStop(0, '#94a3b8'); pg.addColorStop(0.6, '#475569'); pg.addColorStop(1, '#1e293b');
-        paintShadedPoly(bg, [[dir*10,-20],[dir*26,-16],[dir*28,-4],[dir*14,-2]], pg, '#090b10', 1.6);
-        paintShadedPoly(bg, [[dir*20,-18],[dir*30,-28],[dir*25,-12]], '#cbd5e1', '#090b10', 1.2);
-      });
-
-      // Horned War-Helm
-      const hg = bg.createLinearGradient(-12, -38, 12, -16);
-      hg.addColorStop(0, '#94a3b8'); hg.addColorStop(0.5, '#475569'); hg.addColorStop(1, '#1e293b');
-      paintShadedPoly(bg, [[-12,-34],[0,-40],[12,-34],[13,-18],[0,-13],[-13,-18]], hg, '#090b10', 1.7);
-      // Horns
-      [-1, 1].forEach(d => {
-        const hornG = bg.createLinearGradient(d*10, -30, d*26, -48);
-        hornG.addColorStop(0, '#78716c'); hornG.addColorStop(1, '#fef3c7');
-        paintShadedPoly(bg, [[d*10,-32],[d*24,-48],[d*20,-34],[d*11,-24]], hornG, '#090b10', 1.3);
-      });
-      // Visor slit + furious glowing eyes
-      paintShadedPoly(bg, [[-9,-25],[9,-25],[7,-20],[-7,-20]], '#05070b', null, 0);
-      bg.fillStyle = '#fb923c';
-      bg.fillRect(-6, -24, 4, 2.5); bg.fillRect(2, -24, 4, 2.5);
-
-      // Weapon: Heavy Twin-Bladed Molten Battleaxe (oriented along +X from grip at (22,64))
-      const haftG = wg.createLinearGradient(0, -4, 72, 4);
-      haftG.addColorStop(0, '#451a03'); haftG.addColorStop(0.6, '#78350f'); haftG.addColorStop(1, '#94a3b8');
-      paintShadedPoly(wg, [[-6,-3],[78,-2],[78,2],[-6,3]], haftG, '#090b10', 1.4);
-      // Twin crescent axe blades
-      [-1, 1].forEach(d => {
-        const bladeG = wg.createLinearGradient(52, d*4, 76, d*28);
-        bladeG.addColorStop(0, '#334155'); bladeG.addColorStop(0.65, '#94a3b8'); bladeG.addColorStop(1, '#f8fafc');
-        paintShadedPoly(wg, [[50,d*2],[62,d*16],[78,d*28],[84,d*14],[76,d*2]], bladeG, '#090b10', 1.5);
-        wg.strokeStyle = 'rgba(249,115,22,0.85)'; wg.lineWidth = 1.6;
-        wg.beginPath(); wg.moveTo(58, d*6); wg.lineTo(75, d*22); wg.stroke();
-      });
-    } else if (classId === 'ranger') {
-      // Emerald hooded cloak
-      const cGrad = cg.createLinearGradient(0, -18, 0, 42);
-      cGrad.addColorStop(0, '#14532d'); cGrad.addColorStop(0.6, '#064e3b'); cGrad.addColorStop(1, '#022c22');
-      paintShadedPoly(cg, [[-16,-14],[16,-14],[22,32],[8,38],[0,31],[-10,39],[-21,31]], cGrad, '#090b10', 1.6);
-      // Quiver on back
-      paintShadedPoly(cg, [[-16,-24],[-8,-26],[-4,-4],[-12,-2]], '#78350f', '#090b10', 1.3);
-      [-15,-12,-9].forEach(qx => {
-        cg.strokeStyle = '#e2e8f0'; cg.lineWidth = 1.4;
-        cg.beginPath(); cg.moveTo(qx, -25); cg.lineTo(qx-3, -34); cg.stroke();
-        cg.fillStyle = '#4ade80'; cg.fillRect(qx-4, -36, 3, 4);
-      });
-
-      drawLegsAndBoots('#27272a', '#65a30d');
-      // Leather brigandine
-      const torsoG = bg.createLinearGradient(-15, -16, 15, 16);
-      torsoG.addColorStop(0, '#3f6212'); torsoG.addColorStop(0.55, '#1e3a2f'); torsoG.addColorStop(1, '#18181b');
-      paintShadedPoly(bg, [[-15,-16],[15,-16],[12,15],[-12,15]], torsoG, '#090b10', 1.6);
-      // Bandolier & bronze clasp
-      bg.strokeStyle = '#92400e'; bg.lineWidth = 4;
-      bg.beginPath(); bg.moveTo(-12, -14); bg.lineTo(12, 13); bg.stroke();
-      bg.fillStyle = '#fbbf24'; bg.beginPath(); bg.arc(0, 0, 3.2, 0, Math.PI*2); bg.fill();
-      // Bronze asymmetric shoulder guard
-      paintShadedPoly(bg, [[-19,-18],[-7,-17],[-10,-5],[-21,-8]], '#b45309', '#090b10', 1.4);
-
-      // Emerald hood & shadowed face
-      const hoodG = bg.createRadialGradient(0, -28, 3, 0, -26, 18);
-      hoodG.addColorStop(0, '#22c55e'); hoodG.addColorStop(0.65, '#14532d'); hoodG.addColorStop(1, '#052e16');
-      paintShadedPoly(bg, [[-14,-22],[-11,-36],[0,-42],[11,-36],[14,-22],[8,-15],[-8,-15]], hoodG, '#090b10', 1.6);
-      paintShadedPoly(bg, [[-8,-28],[8,-28],[7,-18],[-7,-18]], '#090d0b', null, 0);
-      bg.fillStyle = '#86efac';
-      bg.fillRect(-5, -24, 3, 2); bg.fillRect(2, -24, 3, 2);
-
-      // Weapon: Ornate Recurve Warbow + Nocked Luminous Arrow
-      wg.strokeStyle = '#a16207'; wg.lineWidth = 4.2; wg.lineCap = 'round';
-      wg.beginPath();
-      wg.moveTo(24, -34);
-      wg.bezierCurveTo(46, -24, 52, -8, 48, 0);
-      wg.bezierCurveTo(52, 8, 46, 24, 24, 34);
-      wg.stroke();
-      wg.strokeStyle = '#fde68a'; wg.lineWidth = 1.6;
-      wg.beginPath();
-      wg.moveTo(26, -32);
-      wg.bezierCurveTo(44, -22, 49, -6, 46, 0);
-      wg.bezierCurveTo(49, 6, 44, 22, 26, 32);
-      wg.stroke();
-      // Bowstring
-      wg.strokeStyle = 'rgba(226,232,240,0.75)'; wg.lineWidth = 1.2;
-      wg.beginPath(); wg.moveTo(24, -33); wg.lineTo(14, 0); wg.lineTo(24, 33); wg.stroke();
-      // Nocked glowing arrow
-      wg.strokeStyle = '#e2e8f0'; wg.lineWidth = 2;
-      wg.beginPath(); wg.moveTo(14, 0); wg.lineTo(68, 0); wg.stroke();
-      paintShadedPoly(wg, [[66,-4],[78,0],[66,4]], '#38bdf8', '#0284c7', 1);
-    } else if (classId === 'elementalist') {
-      // Flowing midnight-blue & gold arcane mantle
-      const cGrad = cg.createLinearGradient(0, -18, 0, 44);
-      cGrad.addColorStop(0, '#1d4ed8'); cGrad.addColorStop(0.55, '#1e1b4b'); cGrad.addColorStop(1, '#090d24');
-      paintShadedPoly(cg, [[-17,-14],[17,-14],[24,34],[10,43],[0,37],[-10,43],[-24,34]], cGrad, '#090b10', 1.6);
-      cg.strokeStyle = '#fbbf24'; cg.lineWidth = 1.3;
-      cg.beginPath(); cg.moveTo(-18, 30); cg.lineTo(0, 35); cg.lineTo(18, 30); cg.stroke();
-
-      drawLegsAndBoots('#1e1b4b', '#eab308');
-      // Gilded arcane robes
-      const robeG = bg.createLinearGradient(-16, -18, 16, 26);
-      robeG.addColorStop(0, '#0284c7'); robeG.addColorStop(0.5, '#1e3a8a'); robeG.addColorStop(1, '#0f172a');
-      paintShadedPoly(bg, [[-15,-16],[15,-16],[18,26],[0,30],[-18,26]], robeG, '#090b10', 1.7);
-      // Gold rune stole
-      paintShadedPoly(bg, [[-5,-16],[5,-16],[7,22],[0,26],[-7,22]], '#b45309', '#fef08a', 1.1);
-      // Glowing rune shoulders
-      [-1, 1].forEach(d => {
-        paintShadedPoly(bg, [[d*8,-18],[d*23,-22],[d*21,-7],[d*10,-6]], '#1e3a8a', '#facc15', 1.4);
-        bg.fillStyle = '#38bdf8'; bg.beginPath(); bg.arc(d*16, -14, 3, 0, Math.PI*2); bg.fill();
-      });
-
-      // Celestial Circlet & Luminous Eyes
-      const headG = bg.createRadialGradient(0, -27, 2, 0, -27, 13);
-      headG.addColorStop(0, '#fed7aa'); headG.addColorStop(1, '#9a6b4c');
-      bg.fillStyle = headG; bg.beginPath(); bg.arc(0, -26, 10.5, 0, Math.PI*2); bg.fill();
-      bg.strokeStyle = '#090b10'; bg.lineWidth = 1.5; bg.stroke();
-      // Hair & crown circlet
-      paintShadedPoly(bg, [[-11,-28],[-8,-39],[0,-43],[8,-39],[11,-28],[7,-32],[-7,-32]], '#1e293b', '#090b10', 1.3);
-      paintShadedPoly(bg, [[-11,-30],[0,-36],[11,-30],[8,-27],[0,-31],[-8,-27]], '#facc15', '#78350f', 1.1);
-      bg.fillStyle = '#38bdf8'; bg.beginPath(); bg.arc(0, -34, 2.8, 0, Math.PI*2); bg.fill();
-      bg.fillStyle = '#7dd3fc';
-      bg.fillRect(-5, -26, 3, 2); bg.fillRect(2, -26, 3, 2);
-
-      // Weapon: Twisted Obsidian-Gold Staff with Radiant Crystal Focus
-      const stG = wg.createLinearGradient(0, -3, 66, 3);
-      stG.addColorStop(0, '#27272a'); stG.addColorStop(0.7, '#52525b'); stG.addColorStop(1, '#f59e0b');
-      paintShadedPoly(wg, [[-8,-2.5],[60,-2.5],[60,2.5],[-8,2.5]], stG, '#090b10', 1.4);
-      // Gold crescent cradle
-      wg.strokeStyle = '#fbbf24'; wg.lineWidth = 2.6;
-      wg.beginPath(); wg.arc(68, 0, 12, Math.PI*0.35, Math.PI*1.65); wg.stroke();
-      // Radiant arcane crystal
-      const crG = wg.createRadialGradient(72, 0, 1, 72, 0, 12);
-      crG.addColorStop(0, '#ffffff'); crG.addColorStop(0.45, '#38bdf8'); crG.addColorStop(1, '#1d4ed8');
-      paintShadedPoly(wg, [[65,0],[74,-9],[84,0],[74,9]], crG, '#bae6fd', 1.2);
-    } else if (classId === 'assassin') {
-      // Assassin: Shadow-violet cowl, trailing scarf, twin curved daggers
-      const cGrad = cg.createLinearGradient(0, -18, 0, 44);
-      cGrad.addColorStop(0, '#581c87'); cGrad.addColorStop(0.55, '#2e1065'); cGrad.addColorStop(1, '#090514');
-      paintShadedPoly(cg, [[-14,-14],[14,-14],[22,36],[6,44],[-4,32],[-16,42],[-23,30]], cGrad, '#090b10', 1.5);
-
-      drawLegsAndBoots('#18181b', '#9333ea');
-      // Fitted shadow leather armor
-      const torsoG = bg.createLinearGradient(-14, -16, 14, 16);
-      torsoG.addColorStop(0, '#3b0764'); torsoG.addColorStop(0.5, '#1e1b2e'); torsoG.addColorStop(1, '#09090b');
-      paintShadedPoly(bg, [[-14,-16],[14,-16],[11,15],[-11,15]], torsoG, '#090b10', 1.6);
-      // Purple sash & throwing knives
-      paintShadedPoly(bg, [[-12,7],[12,7],[11,14],[-11,14]], '#7e22ce', '#090b10', 1.2);
-      // Jagged vambraces/pauldrons
-      [-1, 1].forEach(d => {
-        paintShadedPoly(bg, [[d*9,-17],[d*22,-21],[d*19,-6],[d*10,-7]], '#27272a', '#a855f7', 1.3);
-      });
-      // Shadow Cowl & Mask
-      const cowlG = bg.createRadialGradient(0, -28, 2, 0, -26, 17);
-      cowlG.addColorStop(0, '#6b21a8'); cowlG.addColorStop(0.7, '#2e1065'); cowlG.addColorStop(1, '#090514');
-      paintShadedPoly(bg, [[-13,-22],[-10,-37],[0,-43],[10,-37],[13,-22],[7,-14],[-7,-14]], cowlG, '#090b10', 1.6);
-      paintShadedPoly(bg, [[-8,-28],[8,-28],[7,-18],[-7,-18]], '#050508', null, 0);
-      bg.fillStyle = '#e879f9';
-      bg.fillRect(-6, -24, 4, 2); bg.fillRect(2, -24, 4, 2);
-
-      // Weapon: Twin Curved Venom/Shadow Daggers
-      [-7, 9].forEach((dy, idx) => {
-        const dg = wg.createLinearGradient(12, dy, 58, dy + (idx===0?-6:6));
-        dg.addColorStop(0, '#334155'); dg.addColorStop(0.5, '#c084fc'); dg.addColorStop(1, '#f5d0fe');
-        paintShadedPoly(wg, [[4,dy-2],[16,dy-2],[16,dy+2],[4,dy+2]], '#a855f7', '#090b10', 1.1);
-        paintShadedPoly(wg, [[16,dy-3],[44,dy-5],[58,dy+(idx===0?-1:2)],[40,dy+4],[16,dy+3]], dg, '#090b10', 1.3);
-      });
-    } else if (classId === 'druid') {
-      // Radiant gilded cape
-      const cGrad = cg.createLinearGradient(0, -18, 0, 44);
-      cGrad.addColorStop(0, '#f59e0b'); cGrad.addColorStop(0.6, '#92400e'); cGrad.addColorStop(1, '#451a03');
-      paintShadedPoly(cg, [[-17,-14],[17,-14],[24,33],[0,40],[-24,33]], cGrad, '#090b10', 1.6);
-
-      drawLegsAndBoots('#451a03', '#fbbf24');
-      const plateG = bg.createLinearGradient(-18, -18, 18, 20);
-      plateG.addColorStop(0, '#fef08a'); plateG.addColorStop(0.45, '#f59e0b'); plateG.addColorStop(1, '#78350f');
-      paintShadedPoly(bg, [[-17,-16],[17,-16],[14,17],[-14,17]], plateG, '#090b10', 1.7);
-      // Radiant Sun Emblem & Pauldrons
-      bg.fillStyle = '#fffbeb'; bg.beginPath(); bg.arc(0, -1, 5, 0, Math.PI*2); bg.fill();
-      [-1, 1].forEach(d => paintShadedPoly(bg, [[d*9,-19],[d*25,-22],[d*23,-6],[d*11,-6]], '#f59e0b', '#090b10', 1.4));
-      // Winged Templar Greathelm
-      paintShadedPoly(bg, [[-12,-35],[0,-42],[12,-35],[12,-17],[0,-13],[-12,-17]], plateG, '#090b10', 1.6);
-      [-1, 1].forEach(d => paintShadedPoly(bg, [[d*11,-32],[d*22,-46],[d*16,-25]], '#fef08a', '#090b10', 1.2));
-      bg.fillStyle = '#38bdf8'; bg.fillRect(-5, -26, 3.5, 2.2); bg.fillRect(1.5, -26, 3.5, 2.2);
-
-      // Weapon: Radiant Gilded Warhammer
-      paintShadedPoly(wg, [[-6,-2.5],[68,-2.5],[68,2.5],[-6,2.5]], '#78350f', '#090b10', 1.3);
-      paintShadedPoly(wg, [[52,-18],[76,-16],[76,16],[52,18]], '#fbbf24', '#090b10', 1.5);
-      wg.fillStyle = '#fef08a'; wg.fillRect(60, -12, 8, 24);
-    } else if (classId === 'witch') {
-      // Occult tattered violet death-shroud
-      const cGrad = cg.createLinearGradient(0, -18, 0, 46);
-      cGrad.addColorStop(0, '#581c87'); cGrad.addColorStop(0.55, '#1e1b2e'); cGrad.addColorStop(1, '#050508');
-      paintShadedPoly(cg, [[-16,-14],[16,-14],[24,34],[10,44],[0,32],[-10,44],[-24,34]], cGrad, '#090b10', 1.6);
-
-      drawLegsAndBoots('#09090b', '#a855f7');
-      const robeG = bg.createLinearGradient(-15, -18, 15, 26);
-      robeG.addColorStop(0, '#4c1d95'); robeG.addColorStop(0.55, '#1f1235'); robeG.addColorStop(1, '#09050f');
-      paintShadedPoly(bg, [[-15,-16],[15,-16],[18,26],[0,30],[-18,26]], robeG, '#090b10', 1.6);
-      // Bone ribcage & skull clasp
-      [-7,-1,5].forEach(ry => { bg.strokeStyle='#e2e8f0'; bg.lineWidth=2; bg.beginPath(); bg.moveTo(-9,ry); bg.lineTo(9,ry); bg.stroke(); });
-      // Horned Skull Hood
-      paintShadedPoly(bg, [[-13,-22],[-11,-38],[0,-44],[11,-38],[13,-22],[7,-14],[-7,-14]], '#1e1b2e', '#a855f7', 1.5);
-      [-1, 1].forEach(d => paintShadedPoly(bg, [[d*9,-35],[d*20,-50],[d*14,-28]], '#e2e8f0', '#090b10', 1.2));
-      bg.fillStyle = '#c084fc'; bg.fillRect(-5.5, -25, 3.5, 2.2); bg.fillRect(2, -25, 3.5, 2.2);
-
-      // Weapon: Occult Bone Reaper Scythe
-      paintShadedPoly(wg, [[-6,-2],[70,-2],[70,2],[-6,2]], '#334155', '#090b10', 1.3);
-      paintShadedPoly(wg, [[60,-2],[78,-2],[74,26],[52,38],[64,12]], '#e2e8f0', '#a855f7', 1.4);
+  function paintHero(classId:string, direction:number, frame:number) {
+    const key = classId + '/' + direction + '/' + frame;
+    if (!heroes.has(key)) {
+      const {canvas,ctx} = makeOffscreen(192,192);
+      bakeHero(ctx,classId,direction*Math.PI/4,frame);
+      heroes.set(key,canvas);
     }
-
-    const res = { body: bodyObj.canvas, cape: capeObj.canvas, weapon: weapObj.canvas, offhand: offObj.canvas, size: S };
-    heroes.set(classId, res);
-    return res;
+    return heroes.get(key);
   }
 
   function enemySprite(look:MonsterLook, frame:number, flash=false) {
@@ -741,7 +502,7 @@ export const SpriteBank = (() => {
   }
 
   return {
-    getHero(classId) { return heroes.get(classId) || paintHero(classId); },
+    getHero: paintHero,
     enemySprite,
     getProp(type, variant = 'default') { return paintProp(type, variant); },
     getBiomeTiles(biomeKey) { return bakeBiomeTiles(biomeKey); },

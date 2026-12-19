@@ -11,7 +11,7 @@ import { buildFissure, updateFissure } from './abyssFissure';
 import { sanctuaryFloor, buildStation } from './sanctuary';
 import { buildMonster } from './monsterRig';
 import { BIOMES } from '../data/biomes';
-import { CLASSES } from '../data/classes';
+import { heroRig } from './heroRig';
 
 import { TILE_SIZE } from '../data/constants';
 
@@ -141,15 +141,6 @@ export const Engine3D = {
     return this._matCache[key];
   },
 
-  _lathe(key, profilePairs, segs = 12, fallbackRTop = 8, fallbackRBot = 8, fallbackH = 20) {
-    return this._geo(key, () => {
-      if (typeof THREE.LatheGeometry === 'function' && typeof THREE.Vector2 === 'function') {
-        return new THREE.LatheGeometry(profilePairs.map(([x, y]) => new THREE.Vector2(x, y)), segs);
-      }
-      return new THREE.CylinderGeometry(fallbackRTop, fallbackRBot, fallbackH, segs);
-    });
-  },
-
   _clearGroup(g) {
     if (!g) return;
     while (g.children.length) {
@@ -246,164 +237,13 @@ export const Engine3D = {
   _buildHeroRig(classId = (typeof state !== 'undefined' && state?.classId) ? state.classId : 'berserker') {
     if (this.heroRig && this.heroRig.root) {
       this.dynGroup.remove(this.heroRig.root);
+      this.heroRig.auraRing.material.dispose();
+      this.heroRig.esDome.material.dispose();
     }
     this.heroClassId = classId;
-    const cls = CLASSES[classId] || CLASSES.berserker;
     const g = new THREE.Group();
-
-    const bodyMat = this._mat(`hero_body_${classId}`, () => new THREE.MeshStandardMaterial({ color: cls.color || '#f97316', roughness: 0.34, metalness: 0.32, emissive: cls.color || '#7c2d12', emissiveIntensity: 0.14 }));
-    const armorMat = this._mat(`hero_armor_${classId}`, () => new THREE.MeshStandardMaterial({ color: classId==='ranger'?'#134e4a':classId==='elementalist'?'#1e1b4b':classId==='assassin'?'#271738':classId==='druid'?'#78350f':classId==='witch'?'#1a102b':'#1f2937', roughness: 0.38, metalness: 0.65 }));
-    const trimMat = this._mat('hero_gold_trim', () => new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.24, metalness: 0.85, emissive: '#78350f', emissiveIntensity: 0.25 }));
-    const steelMat = this._mat('hero_steel', () => new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.22, metalness: 0.88 }));
-    const skinMat = this._mat('hero_skin', () => new THREE.MeshStandardMaterial({ color: '#f1c7ad', roughness: 0.58 }));
-    const glowMat = this._mat(`hero_glow_${classId}`, () => new THREE.MeshBasicMaterial({ color: cls.color || '#f97316' }));
-
-    const modelGrp = new THREE.Group();
+    const {modelGrp,pose}=heroRig(classId);
     g.add(modelGrp);
-
-    // Sculpted articulated legs + boots
-    const legGeo = this._lathe('hero_leg', [[3.8,0],[4.6,3],[3.6,9],[4.3,14],[3.6,17]], 10, 4, 4.5, 17);
-    const bootGeo = this._geo('hero_boot', () => new THREE.BoxGeometry(5.5, 4.5, 8));
-    const makeLeg = (sx) => {
-      const piv = new THREE.Group();
-      piv.position.set(sx * 5.2, 17, 0);
-      const mesh = new THREE.Mesh(legGeo, armorMat);
-      mesh.position.y = -17; mesh.castShadow = true; piv.add(mesh);
-      const boot = new THREE.Mesh(bootGeo, trimMat);
-      boot.position.set(0, -15, 1.5); boot.castShadow = true; piv.add(boot);
-      modelGrp.add(piv);
-      return piv;
-    };
-    const leftLeg = makeLeg(-1);
-    const rightLeg = makeLeg(1);
-
-    // Sculpted Lathe armored torso + waist belt + chest core
-    const torsoGeo = this._lathe('hero_torso', [[7.2,0],[9.2,4],[7.8,10],[10.6,18],[8.5,24]], 12, 10.5, 8.5, 24);
-    const torsoMesh = new THREE.Mesh(torsoGeo, armorMat);
-    torsoMesh.position.y = 16; torsoMesh.castShadow = true; modelGrp.add(torsoMesh);
-
-    const belt = new THREE.Mesh(this._geo('hero_belt', () => new THREE.CylinderGeometry(8.8, 9.4, 3.8, 12)), trimMat);
-    belt.position.y = 19; modelGrp.add(belt);
-    const core = new THREE.Mesh(this._geo('hero_core', () => new THREE.OctahedronGeometry(4.2, 0)), glowMat);
-    core.position.set(0, 30, 8.6); modelGrp.add(core);
-
-    // Sculpted shoulder pauldrons
-    const pauldGeo = this._lathe('hero_pauldron', [[0.5,0],[7.2,2],[8.0,6],[4.5,9]], 10, 7, 4, 9);
-    [-1, 1].forEach(d => {
-      const paul = new THREE.Mesh(pauldGeo, d === 0 ? bodyMat : trimMat);
-      paul.position.set(d * 11.5, 34, 0); paul.rotation.z = -d * 0.45;
-      paul.castShadow = true; modelGrp.add(paul);
-    });
-
-    // Articulated arms & gauntlets
-    const armGeo = this._lathe('hero_arm', [[2.6,0],[3.2,6],[3.8,12],[3.0,15]], 8, 3.2, 3.2, 15);
-    const leftArm = new THREE.Group(); leftArm.position.set(-12, 34, 0);
-    const lArmMesh = new THREE.Mesh(armGeo, armorMat); lArmMesh.position.y = -13; leftArm.add(lArmMesh);
-    modelGrp.add(leftArm);
-
-    const rightArm = new THREE.Group(); rightArm.position.set(12, 34, 0);
-    const rArmMesh = new THREE.Mesh(armGeo, armorMat); rArmMesh.position.y = -13; rightArm.add(rArmMesh);
-    modelGrp.add(rightArm);
-
-    // Sculpted Head + Glowing eyes + Class Headgear
-    const head = new THREE.Mesh(this._geo('hero_head', () => new THREE.SphereGeometry(7.2, 12, 10)), skinMat);
-    head.position.y = 46; head.castShadow = true; modelGrp.add(head);
-    [-1, 1].forEach(d => {
-      const eye = new THREE.Mesh(this._geo('eye_dot', () => new THREE.SphereGeometry(1.15, 6, 6)), glowMat);
-      eye.position.set(d * 2.5, 46.5, 6.2); modelGrp.add(eye);
-    });
-
-    let haloSpin = null;
-    if (classId === 'berserker') {
-      const helm = new THREE.Mesh(this._lathe('bers_helm', [[7.8,0],[8.2,4],[6.0,9],[1.5,12]], 10, 8, 5, 12), armorMat);
-      helm.position.y = 44; modelGrp.add(helm);
-      const hornGeo = this._lathe('horn', [[2.2,0],[1.8,5],[0.9,10],[0.15,15]], 7, 2, 0.4, 15);
-      [-1, 1].forEach(d => {
-        const h = new THREE.Mesh(hornGeo, trimMat);
-        h.position.set(d * 6.5, 50, 0); h.rotation.z = -d * 0.72; h.rotation.x = 0.25; modelGrp.add(h);
-      });
-    } else if (classId === 'ranger') {
-      const hood = new THREE.Mesh(this._geo('rang_hood', () => new THREE.ConeGeometry(9.6, 13, 10)), bodyMat);
-      hood.position.set(0, 50, -1.5); hood.rotation.x = -0.25; modelGrp.add(hood);
-      const quiver = new THREE.Mesh(this._geo('rang_quiv', () => new THREE.CylinderGeometry(3.2, 2.4, 18, 8)), trimMat);
-      quiver.position.set(-4, 30, -9); quiver.rotation.z = 0.38; quiver.rotation.x = 0.2; modelGrp.add(quiver);
-    } else if (classId === 'elementalist') {
-      const crown = new THREE.Mesh(this._geo('elem_crown', () => new THREE.CylinderGeometry(7.2, 6.5, 5, 8, 1, true)), trimMat);
-      crown.position.y = 51.5; modelGrp.add(crown);
-      haloSpin = new THREE.Mesh(this._geo('elem_halo', () => new THREE.TorusGeometry(13.5, 1.1, 8, 24)), glowMat);
-      haloSpin.position.set(0, 44, -7); modelGrp.add(haloSpin);
-    } else if (classId === 'druid') {
-      const helm = new THREE.Mesh(this._lathe('pala_helm', [[7.8,0],[8.4,4],[6.5,10],[1.5,13]], 10, 8, 5, 13), trimMat);
-      helm.position.y = 44; modelGrp.add(helm);
-      haloSpin = new THREE.Mesh(this._geo('pala_halo', () => new THREE.TorusGeometry(13.5, 1.2, 8, 24)), glowMat);
-      haloSpin.position.set(0, 46, -6); modelGrp.add(haloSpin);
-    } else if (classId === 'witch') {
-      const crown = new THREE.Mesh(this._geo('necro_cowl', () => new THREE.ConeGeometry(9.6, 14, 8)), armorMat);
-      crown.position.set(0, 50, -1); crown.rotation.x = -0.18; modelGrp.add(crown);
-      const hornGeo = this._lathe('necro_horn', [[2.0,0],[1.5,5],[0.4,14]], 6, 2, 0.4, 14);
-      [-1, 1].forEach(d => {
-        const h = new THREE.Mesh(hornGeo, steelMat);
-        h.position.set(d * 6.5, 51, 0); h.rotation.z = -d * 0.65; modelGrp.add(h);
-      });
-    } else {
-      const cowl = new THREE.Mesh(this._geo('assa_cowl', () => new THREE.ConeGeometry(9.2, 13, 8)), armorMat);
-      cowl.position.set(0, 49.5, -1); cowl.rotation.x = -0.22; modelGrp.add(cowl);
-      [-1, 1].forEach(d => {
-        const fin = new THREE.Mesh(this._geo('assa_fin', () => new THREE.ConeGeometry(2.2, 12, 5)), trimMat);
-        fin.position.set(d * 10, 38, -5); fin.rotation.z = -d * 0.55; fin.rotation.x = -0.4; modelGrp.add(fin);
-      });
-    }
-
-    // Two-segment flowing cape
-    const capePivot = new THREE.Group();
-    capePivot.position.set(0, 36, -8.5);
-    const capeTop = new THREE.Mesh(this._geo('cape_top', () => new THREE.BoxGeometry(17, 15, 2)), bodyMat);
-    capeTop.position.set(0, -7, -2); capeTop.rotation.x = 0.22; capePivot.add(capeTop);
-    const capeBot = new THREE.Mesh(this._geo('cape_bot', () => new THREE.CylinderGeometry(8.5, 11.5, 14, 4)), bodyMat);
-    capeBot.position.set(0, -19, -5.5); capeBot.rotation.x = 0.34; capeBot.rotation.y = Math.PI / 4; capePivot.add(capeBot);
-    modelGrp.add(capePivot);
-
-    // Sculpted Class Weapons on weaponPivot
-    const weaponPivot = new THREE.Group();
-    weaponPivot.position.set(0, 26, 0);
-    if (classId === 'berserker') {
-      const hilt = new THREE.Mesh(this._geo('gs_hilt', () => new THREE.CylinderGeometry(1.5, 1.5, 11, 8)), trimMat);
-      hilt.position.set(13, 1, 10); hilt.rotation.x = Math.PI * 0.42; weaponPivot.add(hilt);
-      const guard = new THREE.Mesh(this._geo('gs_guard', () => new THREE.BoxGeometry(11, 2.6, 3.2)), trimMat);
-      guard.position.set(13, 4, 15); weaponPivot.add(guard);
-      const blade = new THREE.Mesh(this._lathe('gs_blade', [[4.2,0],[4.8,10],[3.2,24],[0.2,32]], 4, 3.5, 4.5, 32), steelMat);
-      blade.position.set(13, 5, 17); blade.rotation.x = Math.PI * 0.42; blade.castShadow = true; weaponPivot.add(blade);
-    } else if (classId === 'ranger') {
-      const bow = new THREE.Mesh(this._geo('bow_arc', () => new THREE.TorusGeometry(14, 1.6, 8, 18, Math.PI * 1.15)), trimMat);
-      bow.position.set(12, 2, 16); bow.rotation.z = -Math.PI * 0.58; bow.rotation.y = Math.PI * 0.5; weaponPivot.add(bow);
-      const arrow = new THREE.Mesh(this._geo('bow_arr', () => new THREE.CylinderGeometry(0.9, 0.9, 24, 6)), glowMat);
-      arrow.position.set(12, 2, 18); arrow.rotation.x = Math.PI * 0.5; weaponPivot.add(arrow);
-    } else if (classId === 'elementalist') {
-      const shaft = new THREE.Mesh(this._geo('stf_shaft', () => new THREE.CylinderGeometry(1.4, 1.8, 42, 8)), trimMat);
-      shaft.position.set(14, 4, 12); shaft.rotation.x = Math.PI * 0.18; weaponPivot.add(shaft);
-      const orb = new THREE.Mesh(this._geo('stf_orb', () => new THREE.OctahedronGeometry(5.5, 0)), glowMat);
-      orb.position.set(14, 24, 23); weaponPivot.add(orb);
-    } else if (classId === 'druid') {
-      const haft = new THREE.Mesh(this._geo('ham_shaft', () => new THREE.CylinderGeometry(1.5, 1.5, 36, 8)), trimMat);
-      haft.position.set(13, 2, 12); haft.rotation.x = Math.PI * 0.36; weaponPivot.add(haft);
-      const headM = new THREE.Mesh(this._geo('ham_head', () => new THREE.BoxGeometry(11, 10, 18)), trimMat);
-      headM.position.set(13, 14, 24); headM.castShadow = true; weaponPivot.add(headM);
-      const shield = new THREE.Mesh(this._geo('pala_shield', () => new THREE.BoxGeometry(4, 20, 16)), glowMat);
-      shield.position.set(-14, 2, 10); weaponPivot.add(shield);
-    } else if (classId === 'witch') {
-      const shaft = new THREE.Mesh(this._geo('scy_shaft', () => new THREE.CylinderGeometry(1.3, 1.6, 44, 8)), armorMat);
-      shaft.position.set(14, 4, 12); shaft.rotation.x = Math.PI * 0.22; weaponPivot.add(shaft);
-      const blade = new THREE.Mesh(this._geo('scy_blade', () => new THREE.BoxGeometry(3, 5, 22)), steelMat);
-      blade.position.set(14, 22, 24); blade.rotation.x = -0.35; weaponPivot.add(blade);
-      const soulOrb = new THREE.Mesh(this._geo('scy_orb', () => new THREE.OctahedronGeometry(4.5, 0)), glowMat);
-      soulOrb.position.set(-13, 10, 14); weaponPivot.add(soulOrb);
-    } else {
-      [-1, 1].forEach(side => {
-        const dag = new THREE.Mesh(this._lathe('dag_blade', [[2.4,0],[2.8,6],[0.15,18]], 4, 2.4, 0.4, 18), glowMat);
-        dag.position.set(side * 13, 0, 14); dag.rotation.x = Math.PI * 0.45; dag.rotation.z = -side * 0.25; weaponPivot.add(dag);
-      });
-    }
-    modelGrp.add(weaponPivot);
 
     const auraRing = new THREE.Mesh(this._geo('hero_aura_ring', () => new THREE.RingGeometry(24, 30, 32)), new THREE.MeshBasicMaterial({ color: '#38bdf8', side: THREE.DoubleSide, transparent: true, opacity: 0.45 }));
     auraRing.rotation.x = -Math.PI / 2; auraRing.position.y = 1.5; g.add(auraRing);
@@ -411,7 +251,7 @@ export const Engine3D = {
     const esDome = new THREE.Mesh(this._geo('hero_es_dome', () => new THREE.SphereGeometry(26, 16, 12)), new THREE.MeshBasicMaterial({ color: '#22d3ee', wireframe: true, transparent: true, opacity: 0.16 }));
     esDome.position.y = 26; esDome.visible = false; g.add(esDome);
 
-    this.heroRig = { root: g, modelGrp, bodyMat, torso: torsoMesh, leftLeg, rightLeg, leftArm, rightArm, cape: capePivot, weaponPivot, auraRing, esDome, haloSpin };
+    this.heroRig = { root: g, modelGrp, pose, auraRing, esDome };
     this.dynGroup.add(g);
 
     if (!this.heroPets.length) {
@@ -615,22 +455,13 @@ export const Engine3D = {
   _syncHero(t, stC) {
     if (this.heroClassId !== state.classId) this._buildHeroRig(state.classId);
     const p = runtime.player;
-    const heroBob = Math.sin(p.walkT || 0) * 2.2;
-    this.heroRig.root.position.set(p.x, heroBob * 0.5, p.y);
+    this.heroRig.root.position.set(p.x, 0, p.y);
     const yaw = Math.PI / 2 - (p.aimAng || 0);
     this.heroRig.modelGrp.rotation.y = yaw;
     const heroScale3D = (1 + (p.eternityBuffs?.reign || 0) * 0.05) * (stC.shrineMassiveScale || 1);
     this.heroRig.modelGrp.scale.setScalar(heroScale3D);
 
-    const stride = (p.walkT > 0) ? Math.sin(p.walkT) * 0.55 : 0;
-    this.heroRig.leftLeg.rotation.x = stride;
-    this.heroRig.rightLeg.rotation.x = -stride;
-    this.heroRig.leftArm.rotation.x = -stride * 0.65;
-    const swing = p.swingT > 0 ? Math.sin(p.swingT * 30) * 0.95 : 0;
-    this.heroRig.weaponPivot.rotation.x = swing;
-    this.heroRig.rightArm.rotation.x = stride * 0.55 + swing;
-    this.heroRig.cape.rotation.x = 0.16 + Math.abs(stride) * 0.28 + Math.sin(t * 6) * 0.08;
-    if (this.heroRig.haloSpin) this.heroRig.haloSpin.rotation.z = t * 1.8;
+    this.heroRig.pose(t,p.walkT,p.swingT);
 
     this.heroRig.esDome.visible = p.maxEs > 0 && p.es > 0;
     const auras = Array.from(stC.activeAuras || []) as string[];

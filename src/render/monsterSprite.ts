@@ -1,3 +1,4 @@
+import type { Sculpture } from './monsterSculpt';
 import type { MonsterLook } from '../data/monsterLooks';
 import { emission, makeMonster } from './monsterModels';
 
@@ -5,20 +6,31 @@ import { emission, makeMonster } from './monsterModels';
 // A small depth buffer keeps crossing limbs and weapons in the correct order.
 export function bakeMonster(ctx:CanvasRenderingContext2D,look:MonsterLook,frame:number) {
   const size=ctx.canvas.width;
-  const image=ctx.createImageData(size,size), pixels=image.data;
-  const depth=new Float32Array(size*size).fill(-Infinity);
-  for(const {joint,xyz,indices,colors,pivot,side} of makeMonster(look,true)) {
-    if(joint==='arrow' && frame===3) continue;
+  bakeSculpture(ctx,makeMonster(look,true),({joint,xyz,pivot,side},points)=>{
+    if(joint==='arrow' && frame===3) return;
     const move=frame===2?-1:frame;
     const angle=joint==='arm'&&look.kind!=='marksman'?(frame===3?-.84:move*side*.2):joint==='leg'?-move*side*.24:
       joint==='wing'?move*.35:joint==='quills'&&frame===3?-.35:0;
     const cos=Math.cos(angle), sin=Math.sin(angle);
-    const points=[];
     for(let i=0;i<xyz.length;i+=3) {
       const x=xyz[i]+pivot[0], y=xyz[i+1]*cos-xyz[i+2]*sin+pivot[1], z=xyz[i+1]*sin+xyz[i+2]*cos+pivot[2];
       const dz=z*.91-x*.415;
       points.push({x:size*(.5+(x*.91+z*.415)/76), y:size*(.7-(y*.81-dz*.586)/76), d:(dz*.81+y*.586)*size/76});
     }
+  });
+}
+
+type Vertex = {x:number,y:number,d:number};
+export function bakeSculpture(ctx:CanvasRenderingContext2D,parts:Sculpture,
+  project:(part:Sculpture[number],points:Vertex[])=>void) {
+  const size=ctx.canvas.width;
+  const image=ctx.createImageData(size,size), pixels=image.data;
+  const depth=new Float32Array(size*size).fill(-Infinity);
+  for(const part of parts) {
+    const {indices,colors}=part;
+    const points:Vertex[]=[];
+    project(part,points);
+    if(!points.length) continue;
     for(let i=0;i<indices.length;i+=3){
       const a=points[indices[i]],b=points[indices[i+1]],c=points[indices[i+2]];
       const ux=b.x-a.x, uy=b.y-a.y, uz=b.d-a.d, vx=c.x-a.x, vy=c.y-a.y, vz=c.d-a.d;

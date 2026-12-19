@@ -3,7 +3,7 @@ import type { Enemy } from '../types';
 import { emission, makeMonster } from './monsterModels';
 import type { Sculpture } from './monsterSculpt';
 
-function geometry(part:Sculpture[number]) {
+export function sculptureGeometry(part:Sculpture[number]) {
   const geo=new THREE.BufferGeometry(), rgb=[], color=new THREE.Color();
   for(const c of part.colors) {
     color.setHex(c & 0xffffff);
@@ -19,12 +19,12 @@ function geometry(part:Sculpture[number]) {
 
 function template(look:ReturnType<typeof monsterLook>,fine:boolean) {
   return makeMonster(look,fine).map(part=>({
-    joint:part.joint, pivot:part.pivot, side:part.side, offset:part.offset, geo:geometry(part)
+    joint:part.joint, pivot:part.pivot, side:part.side, offset:part.offset, geo:sculptureGeometry(part)
   }));
 }
 const templates=new Map<string,ReturnType<typeof template>>();
 
-function lightInlays(shader) {
+export function lightInlays(shader) {
   shader.vertexShader='attribute float radiance; varying float lit;\n'+shader.vertexShader.replace(
     '#include <begin_vertex>','#include <begin_vertex>\n lit = radiance;');
   shader.fragmentShader='varying float lit;\n'+shader.fragmentShader.replace(

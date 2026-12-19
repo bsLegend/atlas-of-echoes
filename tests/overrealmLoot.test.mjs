@@ -5,7 +5,8 @@ import { createServer } from 'vite';
 const server = await createServer({
   configFile:false, server:{ middlewareMode:true, hmr:false, ws:false }, optimizeDeps:{ noDiscovery:true }
 });
-const el = {getContext:()=>({}),style:{},classList:{toggle(){},remove(){},add(){},contains:()=>true},addEventListener(){}};
+const cards = [];
+const el = {appendChild(card){ cards.push(card.innerHTML); },remove(){},getContext:()=>({}),style:{},classList:{toggle(){},remove(){},add(){},contains:()=>true},addEventListener(){}};
 globalThis.document = {body:el,querySelector:()=>null,querySelectorAll:()=>[],getElementById:id=>id==='buffBar' ? null : el,createElement:()=>el,addEventListener(){}};
 globalThis.window = {addEventListener(){}};
 after(() => { clearTimeout(el._t); return server.close(); });
@@ -15,9 +16,12 @@ const { runtime, setState } = await load('state/store');
 
 const { generateEndgameMap } = await load('engine/mapGen');
 const { BIOMES } = await load('data/biomes');
-const { interactOverrealm, exitOverrealm } = await load('engine/leagues/overrealm');
-const { pullCurrency, stackNewCurrency } = await load('engine/loot');
+const { interactOverrealm, exitOverrealm, onOverrealmKill, updateOverrealm } = await load('engine/leagues/overrealm');
+const { pullCurrency, stackNewCurrency, dropLootAt } = await load('engine/loot');
 const { audio } = await load('render/audio');
+
+const { getLeagueBonuses } = await load('engine/leagues/shared');
+const { ATLAS_NODE_MAP } = await load('data/atlasTree');
 
 test('four Overrealm floors and the keeper return remaining drops and replay their sounds once', t => {
   setState(createNewSave('ranger'));
@@ -37,11 +41,13 @@ test('four Overrealm floors and the keeper return remaining drops and replay the
   const items = [];
   for (let floor = 1; floor <= 4; floor++) {
     assert.equal(runtime.overrealm.floor, floor);
+    if (floor >= 3) assert.equal(runtime.overrealm.shadowKills.length, 2);
     const item = { kind:'item', item:{ id:floor, ...gear[floor - 1] } };
     items.push(item);
     runtime.groundLoot.push(item, { kind:'currency', curId:'gold', amt:floor, age:20, pullTime:0.4 });
     Object.assign(runtime.overrealm, { phase:'cleared', advanceChance:floor < 4 ? 100 : 0 });
     runtime.leagues.overrealm = [{ kind:'deeper', x, y }];
+    if (floor === 4) t.mock.method(Math, "random", () => 0.01);
     assert.ok(interactOverrealm());
     assert.equal(runtime.groundLoot.length, 0);
   }
@@ -62,6 +68,83 @@ test('four Overrealm floors and the keeper return remaining drops and replay the
     assert.deepEqual([drop.x, drop.y, drop.t, drop.age, drop.pullTime], [x, y, 0, 0, 0]);
   }
   assert.equal(pullCurrency(gold[0], runtime.player, 0.02, true), false);
+});
+
+function enterFloor() {
+  const save = createNewSave('ranger');
+  setState(save);
+  generateEndgameMap(BIOMES[0], 1, [], { mapSeed:42 });
+  const { x, y } = runtime.player;
+  const points = Array.from({length:11}, () => ({x, y, rarity:'rare'}));
+  runtime.leagues.overrealm = [{ kind:'entry', x, y, points, mapPackCount:22 }];
+  assert.ok(interactOverrealm());
+  return save;
+}
+
+test('unweighted milestones use the opening count and containment pays only once', t => {
+  const save = enterFloor();
+  const run = runtime.overrealm;
+  assert.equal(run.keeperChance, 2);
+  assert.equal(run.earlyFinishKills, 7);
+  assert.equal(run.shadowKills[0], 3);
+  assert.equal(run.shadows, 0);
+  run.shadowKills = [3,5];
+  run.disturbance = null;
+  runtime.totalMapMobs += 10;
+  t.mock.method(Math, 'random', () => 0.01);
+  for (let i = 1; i <= 9; i++) {
+    onOverrealmKill(runtime.enemies[i]);
+    assert.equal(run.shadows, Number(i >= 3) + Number(i >= 5));
+    assert.equal(save.leagueStats.overrealmContained, Number(i >= 7));
+    if (i === 6) {
+      interactOverrealm();
+      assert.equal(run.phase, 'hunt');
+    }
+  }
+  assert.equal(run.iiq, 20);
+  assert.match(cards.at(-1), /Blue Bottled Shadow.*Abundance.*10% item quantity/);
+  interactOverrealm();
+  assert.equal(runtime.leagues.overrealm[0].kind, 'deeper');
+  exitOverrealm();
+});
+
+test('one bottle floor keeps its shadow on timeout without granting containment', () => {
+  enterFloor();
+  const run = runtime.overrealm;
+  run.shadowKills = [3];
+  for (const mob of runtime.enemies.slice(0,6)) onOverrealmKill(mob);
+  updateOverrealm(100);
+  assert.equal(run.shadows, 1);
+  assert.equal(runtime.leagues.overrealm[0].kind, 'exit');
+  exitOverrealm();
+});
+
+test('only Atlas nodes increase the terminal roll and floor four can miss', t => {
+  const save = enterFloor();
+  const pets = ['ione_overrealm','nera_overrealm'];
+  for (const id of pets) save.petsOwned[id] = { constellation:6 };
+  assert.equal(getLeagueBonuses(pets, []).overrealmKeeperChance, 0);
+  const all = getLeagueBonuses(pets, Object.keys(ATLAS_NODE_MAP));
+  assert.equal(all.overrealmKeeperChance, 4);
+  assert.equal(all.overrealmFirstOrange, 1);
+  Object.assign(runtime.overrealm, { phase:'cleared', floor:4, advanceChance:0, keeperChance:6 });
+  runtime.leagues.overrealm = [{ kind:'deeper' }];
+  t.mock.method(Math, 'random', () => 0.06);
+  interactOverrealm();
+  assert.equal(runtime.overrealm, null);
+});
+
+test('keeper cache grants twenty rolls, scaling with Resonance and currency bonuses', t => {
+  enterFloor();
+  const run = runtime.overrealm;
+  Object.assign(run, {phase:'keeper', cache:20, currency:100, currencyEcho:100});
+  t.mock.method(Math, 'random', () => 0.25);
+  onOverrealmKill({overrealmRole:'keeper'});
+  assert.equal(runtime.groundLoot.length, 24);
+  assert.ok(runtime.groundLoot.every(d => d.kind === 'currency' && d.amt === 4));
+  dropLootAt(0, 0, 4.5);
+  assert.equal(runtime.groundLoot.at(-1).amt, 1);
+  exitOverrealm();
 });
 
 test('magnet retains captured currency through a dash and continuous movement', () => {

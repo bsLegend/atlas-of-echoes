@@ -161,20 +161,34 @@ export const LEGION_REWARDS = {
 export const OVERREALM_MAP_FRACTION = 0.5;
 export const OVERREALM_DAMAGE_MULT = { mob: 0.5, boss: 0.7 };
 export const OVERREALM_FLOORS = [
-  { seconds: 22, containment: 46, advance: 72, life: 1.00 },
-  { seconds: 20, containment: 50, advance: 52, life: 1.15 },
-  { seconds: 18, containment: 54, advance: 28, life: 1.30 },
-  { seconds: 16, containment: 58, advance: 0,  life: 1.45 }
+  { seconds: 22, secondShadow: 25, advance: 72, life: 1.00 },
+  { seconds: 20, secondShadow: 50, advance: 52, life: 1.15 },
+  { seconds: 18, secondShadow: 100, advance: 28, life: 1.30 },
+  { seconds: 16, secondShadow: 100, advance: 0,  life: 1.45 }
 ];
+export const SHADOW_QUALITIES = [
+  { name:'Blue', weight:45, multiplier:1 },
+  { name:'Purple', weight:30, multiplier:1.5 },
+  { name:'Orange', weight:17, multiplier:2 },
+  { name:'Red', weight:7, multiplier:3 },
+  { name:'Rainbow', weight:1, multiplier:5 }
+] as const;
 export const OVERREALM_SHADOWS = [
-  { name: 'Plenty', stat: 'iiq', label: 'IIQ', amount: 10, cap: 60 },
-  { name: 'Lustre', stat: 'iir', label: 'IIR', amount: 15, cap: 90 },
-  { name: 'Reflection', stat: 'echo', label: 'duplicate chance', amount: 4, cap: 24 }
+  { name:'Abundance', stat:'iiq', label:'item quantity', amount:10 },
+  { name:'Fortune', stat:'iir', label:'item rarity', amount:20 },
+  { name:'Reflection', stat:'echo', label:'chance to duplicate loot', amount:3 },
+  { name:'Wealth', stat:'currency', label:'currency quantity', amount:15 },
+  { name:'Treasure', stat:'rare', label:'rare equipment chance', amount:15 },
+  { name:'Destiny', stat:'unique', label:'unique drop chance', amount:25 },
+  { name:'Prosperity', stat:'currencyEcho', label:'chance to double currency', amount:4 },
+  { name:'Ascension', stat:'upgrade', label:'chance to upgrade gear', amount:1 },
+  { name:'Multiplicity', stat:'extra', label:'extra drop chance per kill', amount:1 },
+  { name:'Resonance', stat:'cache', label:'containment & boss loot', amount:20 }
 ] as const;
 export const OVERREALM_DOSSIER = {
   clock: { at: 1, name: 'Reverse Clock (+4s on touch)' },
   hunter: { at: 3, name: 'Doorhunter encounters' },
-  carrier: { at: 6, name: 'Second Shadow carrier' }
+  secondShadow: { at: 6, name: '+20% second Shadow chance' }
 };
 export const OVERREALM_DISTURBANCES = ['Fall', 'Resurrection', 'Imprisonment'] as const;
 export const OVERREALM_MARKERS = {

@@ -144,17 +144,17 @@ export const PACTSPIRITS = {
   },
   ione_overrealm: {
     id:'ione_overrealm', name:'Ione, Keeper of Keys', title:'Overrealm Pactspirit', category:'league', league:'overrealm', rarity:'legendary',
-    desc:'+16% Overrealm IIQ & +8% chance to empower Bottled Shadows.',
+    desc:'+16% Overrealm IIQ & +8% chance to upgrade Bottled Shadows one tier.',
     pal:{ hair:'#818cf8', hairHi:'#e0e7ff', eyes:'#67e8f9', skin:'#fde8e0', outfit:'#1e1b4b', accent:'#a5b4fc', motif:'crown' },
     mods:{ overrealmIiq:16, overrealmEmpower:8 },
-    milestones:{ c2:'+4% chance to advance', c4:'+1 reward roll per contained floor', c6:'+1 starting Bottled Shadow' }
+    milestones:{ c2:'+4% chance to advance', c4:'+1 reward roll per contained floor', c6:'First Bottled Shadow is Orange or better' }
   },
   nera_overrealm: {
     id:'nera_overrealm', name:'Nera, Clockmaker', title:'Overrealm Acolyte', category:'league', league:'overrealm', rarity:'epic',
     desc:'+16% Overrealm IIR & +4% chance to advance after Containment.',
     pal:{ hair:'#581c56', hairHi:'#c084fc', eyes:'#fbbf24', skin:'#fde8de', outfit:'#3b164c', accent:'#67e8f9', motif:'ribbons' },
     mods:{ overrealmIir:16, overrealmAdvance:4 },
-    milestones:{ c2:'+2s per floor', c4:'+10% chance to empower Bottled Shadows', c6:'+10% Overrealm IIQ & +1 Doorkeeper roll' }
+    milestones:{ c2:'+2s per floor', c4:'+10% chance to upgrade Bottled Shadows one tier', c6:'+10% Overrealm IIQ & +1 Doorkeeper roll' }
   },
   pip_gold: {
     id:'pip_gold', name:'Pip, Gilded Neko', title:'Treasure Sprite', category:'standard', rarity:'epic',
@@ -233,7 +233,7 @@ export const PET_MOD_LABELS = {
   extraOutlawConvoys: ['+', ' Extra Carjack Convoy'],
   overrealmIiq: ['+', '% Overrealm IIQ'],
   overrealmIir: ['+', '% Overrealm IIR'],
-  overrealmEmpower: ['+', '% empowered Shadow chance'],
+  overrealmEmpower: ['+', '% Shadow upgrade chance'],
   overrealmAdvance: ['+', '% chance to advance'],
   uniqueChance: ['+', '% Unique Chance'],
   uniqueTierBoost: ['+', '% T0/T1 Weight'],

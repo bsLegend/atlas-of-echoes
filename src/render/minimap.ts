@@ -172,8 +172,8 @@ export function renderMinimap() {
       const ex = toMx(e.x), ey = toMy(e.y);
       if (!inBounds(ex, ey)) return;
       if (e.rogueExile) return exileSkull(miniCtx,ex,ey);
-      if (e.overrealmRole === 'carrier' || e.overrealmRole === 'hunter') {
-        miniCtx.fillStyle = e.overrealmRole === 'carrier' ? '#60a5fa' : '#f472b6';
+      if (e.overrealmRole === 'hunter') {
+        miniCtx.fillStyle = '#f472b6';
         miniCtx.font = 'bold 11px Inter'; miniCtx.textAlign = 'center';
         miniCtx.fillText('◆', ex, ey + 3);
         return;
@@ -336,9 +336,9 @@ export function renderTabOverlay() {
     const tx = Math.floor(e.x/TILE_SIZE), ty = Math.floor(e.y/TILE_SIZE);
     if (e.rogueExile) exileSkull(ctx,ox+(e.x/TILE_SIZE)*sc,oy+(e.y/TILE_SIZE)*sc);
     else if (e.isBoss) { ctx.font = '18px Inter'; ctx.textAlign = 'center'; ctx.fillText('💀', ox+(e.x/TILE_SIZE)*sc, oy+(e.y/TILE_SIZE)*sc+6); }
-    else if (e.overrealmRole === 'carrier' || e.overrealmRole === 'hunter' || e.overrealmRole === 'keeper') {
+    else if (e.overrealmRole === 'hunter' || e.overrealmRole === 'keeper') {
       ctx.font = 'bold 14px Inter'; ctx.textAlign = 'center';
-      ctx.fillStyle = e.overrealmRole === 'carrier' ? '#60a5fa' : '#f472b6';
+      ctx.fillStyle = '#f472b6';
       ctx.fillText('◆', ox+(e.x/TILE_SIZE)*sc, oy+(e.y/TILE_SIZE)*sc+4);
     } else if (e.rarity==='rare' && runtime.explored[ty*runtime.mapW+tx]) {
       ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(ox+(e.x/TILE_SIZE)*sc, oy+(e.y/TILE_SIZE)*sc, 3.5, 0, Math.PI*2); ctx.fill();

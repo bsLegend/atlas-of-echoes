@@ -523,7 +523,7 @@ export interface Enemy {
   strongboxId?: string;
   shrineBuffId?: string | null;
   isOutlaw?: boolean;
-  overrealmRole?: 'pack' | 'carrier' | 'disturbance' | 'hunter' | 'keeper';
+  overrealmRole?: 'pack' | 'disturbance' | 'hunter' | 'keeper';
   outlawId?: number | string;
   outlawRole?: 'courier' | 'enforcer' | 'boss' | 'vault_guard' | 'vault_boss' | 'wagon';
   outlawVaultRoom?: number;
@@ -786,9 +786,17 @@ export interface OverrealmRun {
   floorKills: number;
   /** Kill threshold for F, fixed when the floor spawns. */
   earlyFinishKills: number;
-  progress: number;
-  target: number;
+  /** Fixed kill counts in order, one or two per floor. */
+  shadowKills: number[];
+  keeperChance: number;
   shadows: number;
+  currency: number;
+  rare: number;
+  unique: number;
+  currencyEcho: number;
+  upgrade: number;
+  extra: number;
+  cache: number;
   iiq: number;
   iir: number;
   echo: number;

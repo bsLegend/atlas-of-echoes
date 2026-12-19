@@ -88,7 +88,7 @@ export const ATLAS_CLUSTERS = [
       { suffix:'s0', type:'minor', name:'Hidden Lock', desc:'+10% chance for an Overrealm Door.', mod:{ overrealmChance:10 } },
       { suffix:'s1', type:'minor', name:'Broken Seal', desc:'+10% Door chance and +10% Overrealm IIR.', mod:{ overrealmChance:10, overrealmIir:10 } },
       { suffix:'s2', type:'minor', name:'Wax Impression', desc:'+10% Door chance and +5% Overrealm IIQ.', mod:{ overrealmChance:10, overrealmIiq:5 } },
-      { suffix:'not', type:'notable', name:'Open Secret', desc:'+12% Door chance. Start with one Bottled Shadow.', mod:{ overrealmChance:12, overrealmStartShadows:1 } }
+      { suffix:'not', type:'notable', name:'Open Secret', desc:'+12% Door chance. +25% chance for a second Bottled Shadow per floor.', mod:{ overrealmChance:12, overrealmSecondShadow:25 } }
     ]
   },
   {
@@ -103,19 +103,19 @@ export const ATLAS_CLUSTERS = [
   {
     id:'c_or_ek2', league:'overrealm', isSpawn:false, name:'Dark Glass', zone:4, cx:960, cy:-575, anchor:'hw_800_-480',
     nodes:[
-      { suffix:'s0', type:'minor', name:'Stopper', desc:'+5% chance for an empowered Bottled Shadow.', mod:{ overrealmEmpower:5 } },
+      { suffix:'s0', type:'minor', name:'Stopper', desc:'+5% chance to upgrade Bottled Shadows one tier.', mod:{ overrealmEmpower:5 } },
       { suffix:'s1', type:'minor', name:'Crystal Lens', desc:'+15% Overrealm IIR.', mod:{ overrealmIir:15 } },
       { suffix:'s2', type:'minor', name:'Silver Flask', desc:'+10% Overrealm IIQ.', mod:{ overrealmIiq:10 } },
-      { suffix:'not', type:'notable', name:'Dark Glass', desc:'+15% chance for Bottled Shadows to grant double their bonus.', mod:{ overrealmEmpower:15 } }
+      { suffix:'not', type:'notable', name:'Dark Glass', desc:'+15% chance for Bottled Shadows to upgrade one tier.', mod:{ overrealmEmpower:15 } }
     ]
   },
   {
     id:'c_or_ek3', league:'overrealm', isSpawn:false, name:'Master Key', zone:6, cx:960, cy:-955, anchor:'hw_800_-860',
     nodes:[
-      { suffix:'s0', type:'minor', name:'Lockpick', desc:'+3% chance to advance after Containment.', mod:{ overrealmAdvance:3 } },
+      { suffix:'s0', type:'minor', name:'Lockpick', desc:'+3% chance to advance after Containment. +1% Doorkeeper chance at the final door.', mod:{ overrealmAdvance:3, overrealmKeeperChance:1 } },
       { suffix:'s1', type:'minor', name:'Keyhole', desc:'+10% Overrealm IIQ.', mod:{ overrealmIiq:10 } },
       { suffix:'s2', type:'minor', name:'Latch', desc:'+15% Overrealm IIR.', mod:{ overrealmIir:15 } },
-      { suffix:'not', type:'notable', name:'Master Key', desc:'+7% chance to advance. The Doorkeeper drops 2 extra rewards.', mod:{ overrealmAdvance:7, overrealmKeeperRolls:2 } }
+      { suffix:'not', type:'notable', name:'Master Key', desc:'+7% chance to advance. +3% Doorkeeper chance at the final door.', mod:{ overrealmAdvance:7, overrealmKeeperChance:3 } }
     ]
   },
   // === BREACH (3 Spawn + 3 Spec across Zones 1-6) ===

@@ -222,6 +222,7 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {}) 
     return;
   }
 
+  const shadows = opts.source === 'overrealm' ? runtime.overrealm : null;
   const baseCurChance = opts.source === 'afterlight' ? 0.68 : opts.source === 'overrealm' ? 0.76 : 0.88;
   const curChance = Math.min(0.93, Math.max(0.25, baseCurChance * (1 + (pb.currencyMult || 0) * 0.06) * (alMods?.curChanceMult || 1)));
   if (Math.random() < curChance) {
@@ -271,6 +272,11 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {}) 
       amt *= dropMult;
       spawnFloater(x, y - 24, `✨ ${dropMult}× ${CURRENCIES[curId].icon}`, dropMult >= 3 ? '#f472b6' : '#fde047', dropMult >= 3);
     }
+    if (shadows) {
+      const extra = amt * shadows.currency / 100;
+      amt += Math.floor(extra) + Number(Math.random() < extra % 1);
+      if (Math.random() * 100 < shadows.currencyEcho) amt *= 2;
+    }
     audio.playCurrencyDrop(curId);
 
     runtime.groundLoot.push({ kind:'currency', curId, amt, x, y, tx, ty, t:0 });
@@ -281,7 +287,12 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {}) 
     const r = Math.random() / Math.min(2.6, rarityBonus * uniqMult);
     const uniqCut = 0.014 * (alMods?.uniqueMult || 1);
     const rareCut = Math.min(0.60, Math.max(uniqCut + 0.08, 0.24 * (alMods?.rareMult || 1)));
-    const rarity = r < uniqCut ? 'unique' : r < rareCut ? 'rare' : r < 0.62 ? 'magic' : 'normal';
+    const uniqueLimit = uniqCut * (1 + (shadows?.unique || 0) / 100);
+    const rareLimit = uniqueLimit + (rareCut - uniqCut) * (1 + (shadows?.rare || 0) / 100);
+    let rarity = r < uniqueLimit ? 'unique' : r < rareLimit ? 'rare' : r < 0.62 ? 'magic' : 'normal';
+    if (shadows && Math.random() * 100 < shadows.upgrade) {
+      rarity = rarity === 'normal' ? 'magic' : rarity === 'magic' ? 'rare' : 'unique';
+    }
     const allowFrac = rarity === 'rare' && (opts.rarity === 'rare' || opts.rarity === 'boss' || !!opts.source);
     const baseItem = makeItem(null, rarity, runtime.monsterLevel, (opts.tierBoost || 0) + (alMods?.tierBoost || 0) + ((pb.t0WeightMult || 0) * 0.45), { source: opts.source, rarityBonus, allowFractured: allowFrac, fracturedBonus: alMods?.fracturedBonus || 0 });
     playItemDropSound(baseItem);

@@ -364,9 +364,9 @@ export function render() {
       const edx = e.x - runtime.player.x, edy = e.y - runtime.player.y;
       if (edx * edx + edy * edy > overlayCullSq) return;
       considerTarget(e, e.r);
-      if (e.overrealmRole === 'carrier' || e.overrealmRole === 'hunter' || e.overrealmRole === 'keeper') {
+      if (e.overrealmRole === 'hunter' || e.overrealmRole === 'keeper') {
         const s = worldToScreen(e.x, e.y, 74);
-        drawWorldLabel(s.x, s.y, `◆ ${e.name}`, e.overrealmRole === 'carrier' ? '#60a5fa' : '#f472b6');
+        drawWorldLabel(s.x, s.y, `◆ ${e.name}`, '#f472b6');
       }
       if (e.mods && e.mods.length) {
         const gs = worldToScreen(e.x, e.y, 2);
@@ -1274,8 +1274,8 @@ export function render() {
     }
 
     // HP/ES Mini-bar + Compact Rare Mod Indicator
-    if (e.overrealmRole === 'carrier' || e.overrealmRole === 'hunter' || e.overrealmRole === 'keeper') {
-      drawWorldLabel(e.x, e.y - e.r - 43, `◆ ${e.name}`, e.overrealmRole === 'carrier' ? '#60a5fa' : '#f472b6');
+    if (e.overrealmRole === 'hunter' || e.overrealmRole === 'keeper') {
+      drawWorldLabel(e.x, e.y - e.r - 43, `◆ ${e.name}`, '#f472b6');
     }
     if (e.rogueExile) exileLabel(e,e.x,e.y-e.r*1.6-15);
     if (e.rogueExile || e.hp < e.maxHp || e.rarity === 'rare' || e.isBoss) {

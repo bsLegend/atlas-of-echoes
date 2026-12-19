@@ -1,5 +1,5 @@
 import { isSupportCompatible } from '../data/supports';
-import { DELIRIUM_ORBS } from '../data/leagues';
+import { DELIRIUM_ORBS, OVERREALM_SHADOWS } from '../data/leagues';
 import { deliriousPct } from '../engine/leagues/delirium';
 import { currentAscendancy, optionsFor, getTotalAscendancyPoints } from '../engine/ascendancy';
 import { ascCombat } from '../engine/ascendancyEffects';
@@ -408,6 +408,15 @@ export function updateHUD() {
   }
 }
 
+export function showShadowReward(quality: string, name: string, bonus: string) {
+  const card = document.createElement('div');
+  card.className = 'shadow-reward shadow-' + quality;
+  card.innerHTML = '<div class="shadow-seal"><svg><use href="#shadowVial"/></svg></div>'
+    + '<div><small>' + quality + ' Bottled Shadow</small><strong>' + name + '</strong><span>' + bonus + '</span></div>';
+  document.getElementById('shadowRewards').appendChild(card);
+  setTimeout(() => card.remove(), 3900);
+}
+
 function updateOverrealmHUD() {
   const run = runtime.overrealm;
   const panel = document.getElementById('overrealmHud');
@@ -417,23 +426,31 @@ function updateOverrealmHUD() {
     const el = document.getElementById(id);
     if (el.textContent !== value) el.textContent = value;
   };
-  const filled = run.progress >= run.target;
-  const door = run.advanceChance ? `${run.advanceChance}% to advance` : 'Face the Doorkeeper';
+  const filled = run.floorKills >= run.earlyFinishKills;
+  const door = run.advanceChance ? `${run.advanceChance}% to advance` : `${run.keeperChance}% Doorkeeper chance`;
   const deeper = run.phase === 'cleared' && runtime.leagues.overrealm[0]?.kind === 'deeper';
   const stage = run.phase === 'cleared' ? (!run.seconds && (deeper || !filled) ? 'Time expired' : 'Cleared')
     : run.phase === 'keeper' ? 'Doorkeeper' : run.disturbance || 'Containment';
   set('overrealmFloor', `Floor ${run.floor}/4 · ${stage}`);
   const petBonus = run.dropMult > 1 ? `${run.dropMult}× loot · ` : '';
   set('overrealmTime', petBonus + (run.phase === 'hunt' ? `${Math.ceil(run.seconds)}s · [T] Return` : '[T] Return'));
-  document.getElementById('overrealmFill').style.width = `${100 * run.progress / run.target}%`;
-  set('overrealmGoal', run.phase === 'cleared' ? (deeper ? `[F] Open door · ${door}` : '[F] Return to map with loot')
+  const fill = document.getElementById('overrealmFill');
+  fill.style.width = Math.min(100, 100 * run.floorKills / run.earlyFinishKills) + '%';
+  fill.classList.toggle('contained', filled);
+  document.getElementById('shadowDoor').classList.toggle('earned', filled);
+  for (const [i, id] of ['shadowFirst', 'shadowSecond'].entries()) {
+    const marker = document.getElementById(id);
+    marker.hidden = !run.shadowKills[i];
+    marker.classList.toggle('earned', run.floorKills >= run.shadowKills[i]);
+  }
+  const next = run.shadowKills.find(kills => kills > run.floorKills);
+  set('overrealmGoal', run.phase === 'cleared' ? (deeper ? '[F] Open door · ' + door : '[F] Return to map with loot')
     : run.phase === 'keeper' ? 'Defeat the Doorkeeper · Dodge the seals'
-    : run.floorKills >= run.earlyFinishKills ? `[F] End floor early · ${run.floorKills} slain`
-    : filled ? `Contained · ${run.floorKills}/${run.earlyFinishKills} kills to unlock [F]`
-    : `Kill to contain · ${run.progress}/${run.target} · ${door}`);
-  set('overrealmShadows', run.shadows
-    ? `Bottled Shadows ×${run.shadows}  ·  +${run.iiq}% IIQ  ·  +${run.iir}% IIR  ·  ${run.echo}% duplicate`
-    : 'Hunt the blue ◆ Shadow Bearers for Bottled Shadows');
+    : filled ? 'Contained · [F] End floor early'
+    : run.floorKills + '/' + run.earlyFinishKills + ' kills to contain · ' + door);
+  document.getElementById('overrealmShadows').classList.toggle('earned', run.shadows > 0);
+  set('overrealmShadows', 'Bottled Shadows ×' + run.shadows
+    + (next && run.phase === 'hunt' ? ' · Next in ' + (next - run.floorKills) + (next - run.floorKills === 1 ? ' kill' : ' kills') : ' · ' + run.floorKills + ' slain'));
 }
 
 function updateDeliriumHUD() {
@@ -556,6 +573,15 @@ export function updateBarsHUD() {
   const hudBuffs = buildHudBuffs(p, st);
   const buffBarEl = document.getElementById('buffBar');
   if (buffBarEl) reconcileBuffBar(buffBarEl, hudBuffs);
+  // The encounter panel already displays these stacks, so only register their tooltip.
+  const hunt = runtime.overrealm;
+  if (hunt?.shadows) {
+    hudBuffs.push({
+      key:'overrealmShadows', label:'Shadows', pillClass:'', icon:'⚗', title:'Bottled Shadows',
+      category:'Until you leave the Overrealm', accentColor:'#c7d2fe', stacks:String(hunt.shadows),
+      stats:OVERREALM_SHADOWS.filter(s => hunt[s.stat]).map(s => s.name + ' +' + hunt[s.stat] + '% ' + s.label)
+    });
+  }
   syncActiveBuffTooltip(hudBuffs);
 
   const sbPrompt = document.getElementById('strongboxPrompt');

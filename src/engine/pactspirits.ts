@@ -14,7 +14,7 @@ export function getPetTriggerChance(c = 0) {
 export function computePetBonusesForIds(petIds: any[] = []): Record<string, any> {
   const b: Record<string, any> = {
     overrealmIiq:0, overrealmIir:0, overrealmEmpower:0, overrealmAdvance:0, overrealmTime:0,
-    overrealmRolls:0, overrealmKeeperRolls:0, overrealmStartShadows:0,
+    overrealmRolls:0, overrealmKeeperRolls:0, overrealmFirstOrange:0,
     iiq:0, iir:0, speed:0, xpBonus:0,
     uniqueChance:0, uniqueTierBoost:0, bossUniqueBoost:0, t0WeightMult:0, bossExtraRoll:0, rollBonus:0,
     currencyMult:0, highCurBoost:0, chaosAlchBoost:0, divineWeightBoost:0, goldBoost:0,
@@ -107,7 +107,7 @@ export function computePetBonusesForIds(petIds: any[] = []): Record<string, any>
     } else if (pid === 'ione_overrealm') {
       if (c >= 2) b.overrealmAdvance += 4;
       if (c >= 4) b.overrealmRolls += 1;
-      if (c >= 6) b.overrealmStartShadows += 1;
+      if (c >= 6) b.overrealmFirstOrange += 1;
     } else if (pid === 'nera_overrealm') {
       if (c >= 2) b.overrealmTime += 2;
       if (c >= 4) b.overrealmEmpower += 10;

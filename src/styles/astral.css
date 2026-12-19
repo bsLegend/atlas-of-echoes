@@ -321,7 +321,60 @@ body .poe-hdr-unique { color: #ffad68; background: radial-gradient(ellipse, #532
   background: var(--glass);
   border-color: var(--gold);
 }
-#overrealmFill { background: linear-gradient(90deg, #2275af, var(--cyan)); }
+.overrealm-track { position:relative; margin:13px 10px 12px 0; height:8px; box-shadow:0 0 0 1px #6366a0; }
+#overrealmFill { background:linear-gradient(90deg,#5149c8,#b197ff); transition:width .18s ease-out; }
+#overrealmFill.contained { background:linear-gradient(90deg,#ae8039,#ffe8a6); box-shadow:0 0 12px #fbbf2499; }
+.shadow-marker {
+  position:absolute; top:50%; transform:translate(-50%,-50%); color:#aab1d9;
+  width:26px; height:28px; padding:3px; border:1px solid currentColor; border-radius:45%; background:var(--midnight);
+}
+.shadow-marker svg { width:100%; height:100%; }
+#shadowFirst { left:33.333%; }
+#shadowSecond { left:66.667%; }
+#shadowDoor { left:100%; border-radius:12px 12px 3px 3px; }
+#overrealmHud [data-tip].earned { pointer-events:auto; cursor:help; }
+.shadow-marker.earned { color:#ffe09b; box-shadow:0 0 11px #ffd36d88; animation:shadowPulse .55s ease-out; }
+@keyframes shadowPulse { 30% { transform:translate(-50%,-50%) scale(1.28); filter:brightness(1.7); } }
+#shadowRewards:empty { display:none; }
+#shadowRewards { display:grid; gap:8px; width:clamp(280px,26vw,350px); }
+.shadow-reward {
+  --ink:#7dd3fc; --rim:linear-gradient(115deg,var(--ink),#292a45,var(--ink));
+  display:flex; align-items:center; gap:14px; padding:12px 15px; position:relative; isolation:isolate;
+  border:2px solid transparent; border-radius:7px; color:white; line-height:1.3;
+  background:linear-gradient(110deg,color-mix(in srgb,var(--ink) 20%,#080b1b),#080b1b 65%) padding-box,var(--rim) border-box;
+  box-shadow:0 6px 16px #000b,0 0 16px color-mix(in srgb,var(--ink) 35%,transparent);
+  animation:shadowReveal 3.9s both; overflow:hidden;
+}
+.shadow-reward::after {
+  content:""; position:absolute; inset:0; transform:translateX(-110%);
+  background:linear-gradient(110deg,transparent 35%,#fff5 50%,transparent 65%); animation:shadowSweep .9s .15s;
+}
+.shadow-reward small { display:block; font:800 10px Inter,sans-serif; text-transform:uppercase; letter-spacing:1.4px; color:var(--ink); }
+.shadow-reward strong { display:block; font:700 21px Cinzel,serif; margin:2px 0; }
+.shadow-reward span { font:600 14px Inter,sans-serif; }
+.shadow-seal { flex:none; display:grid; place-items:center; width:49px; height:49px; border:1px solid; border-radius:50%; color:var(--ink); background:#060819; }
+.shadow-seal svg { width:29px; height:37px; filter:drop-shadow(0 0 5px currentColor); }
+.shadow-Purple { --ink:#d8a4ff; }
+.shadow-Purple .shadow-seal { transform:rotate(45deg); border-radius:9px; }
+.shadow-Purple svg { transform:rotate(-45deg); }
+.shadow-Orange { --ink:#ffb453; }
+.shadow-Orange .shadow-seal { border:4px double; box-shadow:0 0 12px #f9731688; }
+.shadow-Red { --ink:#ff7788; border-width:3px; }
+.shadow-Red .shadow-seal { border-radius:5px 5px 50% 50%; box-shadow:inset 0 0 15px #e11d48; }
+.shadow-Rainbow { --ink:#fff1b3; --rim:linear-gradient(110deg,#ff729b,#ffde74,#54ffcc,#77cfff,#d192ff,#ff729b); border-width:3px; }
+.shadow-Rainbow .shadow-seal { background:var(--rim); color:white; box-shadow:0 0 18px #ceb0ff; }
+.shadow-Rainbow strong { background:var(--rim); background-clip:text; color:transparent; }
+.shadow-Rainbow::after { animation-iteration-count:3; }
+@keyframes shadowReveal {
+  from { opacity:0; transform:translateX(-32px) scale(.93); }
+  8%,87% { opacity:1; transform:none; }
+  to { opacity:0; transform:translateY(-8px); }
+}
+@keyframes shadowSweep { to { transform:translateX(110%); } }
+@media (prefers-reduced-motion:reduce) {
+  .shadow-marker.earned, .shadow-reward, .shadow-reward::after { animation:none; }
+  #overrealmFill { transition:none; }
+}
 /* Currency sprite, one 32px cell per orb. */
 .currency-icon {
   display: flex;

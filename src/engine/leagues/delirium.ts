@@ -1,3 +1,4 @@
+import { balanceBonusOrb } from '../../data/currencies';
 import { BIOMES } from '../../data/biomes';
 import { TILE_SIZE } from '../../data/constants';
 import { DELIRIUM_MONSTER_MODS, DELIRIUM_ORBS, DELIRIUM_REWARD_TYPES, SIMULACRUM, SIMULACRUM_WAVE_MODS } from '../../data/leagues';
@@ -100,6 +101,7 @@ function scatter({x,y}:Point) {
 }
 
 function currency(at:Point, curId:string, amount=1) {
+  curId = balanceBonusOrb(curId);
   runtime.groundLoot.push({kind:'currency',curId,amt:amount*fog().dropMult,...scatter(at)});
 }
 

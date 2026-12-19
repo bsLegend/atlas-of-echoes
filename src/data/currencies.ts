@@ -7,6 +7,7 @@ export const CURRENCIES = {
   delirium_orb_gear: { id:'delirium_orb_gear', name:'Forged Delirium Orb', icon:'🛡️', color:'#94a3b8', beam:'#64748b', tier:4 },
   gold:             { id:'gold',             name:'Gold',                    icon:'🪙', color:'#fbbf24', beam:'#d97706', tier:0 },
   transmute:        { id:'transmute',        name:'Orb of Transmutation',    icon:'🔷', color:'#60a5fa', beam:'#3b82f6', tier:1 },
+  regal:            { id:'regal',            name:'Regal Orb',               icon:'👑', color:'#a5b4fc', beam:'#818cf8', tier:2 },
   alchemy:          { id:'alchemy',          name:'Orb of Alchemy',          icon:'🟠', color:'#fb923c', beam:'#ea580c', tier:2 },
   scouring:         { id:'scouring',         name:'Orb of Scouring',         icon:'🔘', color:'#cbd5e1', beam:'#94a3b8', tier:2 },
   breach_splinter:  { id:'breach_splinter',  name:'Breach Splinter',         icon:'🟣', color:'#c084fc', beam:'#9333ea', tier:2 },
@@ -54,7 +55,16 @@ export const MIRROR_DROP_WEIGHT = DIVINE_DROP_WEIGHT / 200;
 
 export const FRACTURED_DROP_CHANCE = 0.14;
 
-export const VAAL_DROP_WEIGHT = 8.0;
+export const ORB_RARITY_FACTOR = { chaos: 6, exalted: 3, vaal: 5 };
+export const VAAL_DROP_WEIGHT = 8 / ORB_RARITY_FACTOR.vaal;
+
+// Fixed-size bonus pools keep their stack counts and unrelated reward odds.
+export function balanceBonusOrb(id: string): string {
+  if (id === 'chaos' || id === 'exalted' || id === 'vaal') {
+    if (Math.random() < 1 / ORB_RARITY_FACTOR[id]) return id;
+  } else if (id !== 'alchemy') return id;
+  return Math.random() < 0.5 ? 'alchemy' : 'regal';
+}
 
 export const VAAL_OUTCOMES = ['implicit', 'brick', 'none'];
 
@@ -147,6 +157,6 @@ export const VAAL_IMPLICIT_POOL = {
   ]
 };
 
-export const SILENT_CURRENCIES = new Set(['gold', 'transmute', 'alchemy']);
+export const SILENT_CURRENCIES = new Set(['gold', 'transmute', 'alchemy', 'regal']);
 
 export function shouldPlayCurrencySound(curId) { return !!CURRENCIES[curId] && !SILENT_CURRENCIES.has(curId); }

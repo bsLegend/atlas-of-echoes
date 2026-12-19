@@ -3,7 +3,7 @@ import { BIOMES } from '../../data/biomes';
 
 import { TILE_SIZE } from '../../data/constants';
 
-import { CURRENCIES } from '../../data/currencies';
+import { balanceBonusOrb, CURRENCIES } from '../../data/currencies';
 
 import { ABYSS_CHEST_TYPES, rollAbyssChestType } from '../../data/leagues';
 
@@ -95,6 +95,7 @@ export function dropAbyssChestHoard(x, y, chestType = 'trove', opts: Record<stri
   } else if (cType === 'cache') {
     cid = 'energy_core';
   }
+  cid = balanceBonusOrb(cid);
   audio.playCurrencyDrop(cid);
   runtime.groundLoot.push({ kind:'currency', curId:cid, amt:dropMult, x, y, tx:x+26, ty:y+14, t:0 });
   recordCurrencyDrop(cid, dropMult);

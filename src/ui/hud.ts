@@ -348,6 +348,7 @@ export function updateHUD() {
   const c = state.currencies;
   document.getElementById('hudGold').textContent = String(c.gold || 0);
   document.getElementById('hudTransmute').textContent = String(c.transmute || 0);
+  document.getElementById('hudRegal').textContent = String(c.regal || 0);
   document.getElementById('hudAlchemy').textContent = String(c.alchemy || 0);
   const hudScouring = document.getElementById('hudScouring');
   if (hudScouring) hudScouring.textContent = String(c.scouring || 0);
@@ -639,11 +640,13 @@ export function updateBarsHUD() {
     if (nearBox) {
       const tMeta = STRONGBOX_TYPES[nearBox.boxType] || { icon: '📦', name: 'Strongbox' };
       const rMeta = STRONGBOX_RARITY_META[nearBox.rarity] || STRONGBOX_RARITY_META.normal;
+      const canRegal = nearBox.rarity === 'magic' && (state.currencies?.regal || 0) >= 1;
       const canAlch = nearBox.rarity === 'normal' && (state.currencies?.alchemy || 0) >= 1;
       const canChaos = (nearBox.rarity === 'rare' || nearBox.rarity === 'magic') && (state.currencies?.chaos || 0) >= 1;
       sbPrompt.innerHTML = `<div class="arpg-panel rounded-lg px-3 py-1.5 border flex items-center gap-2 text-xs shadow-xl" style="border-color:${rMeta.border}">
         <span class="font-bold" style="color:${rMeta.color}">${tMeta.icon} ${rMeta.label} ${tMeta.name}</span>
         <button data-action="open-strongbox" data-id="${nearBox.id}" class="arpg-btn rounded px-2 py-0.5 text-[11px] font-bold text-amber-200 border-amber-400/70">[E] Open</button>
+        ${canRegal ? `<button data-action="craft-strongbox" data-id="${nearBox.id}" data-orb="regal" class="currency-icon coin-regal arpg-btn rounded px-2 py-0.5 text-[11px] font-bold text-indigo-300">Regal (${state.currencies.regal})</button>` : ''}
         ${canAlch ? `<button data-action="craft-strongbox" data-id="${nearBox.id}" data-orb="alchemy" class="currency-icon coin-alchemy arpg-btn rounded px-2 py-0.5 text-[11px] font-bold text-orange-300 border-orange-400/60">Alch (${state.currencies.alchemy})</button>` : ''}
         ${canChaos ? `<button data-action="craft-strongbox" data-id="${nearBox.id}" data-orb="chaos" class="currency-icon coin-chaos arpg-btn rounded px-2 py-0.5 text-[11px] font-bold text-yellow-300 border-yellow-400/60">Chaos (${state.currencies.chaos})</button>` : ''}
       </div>`;

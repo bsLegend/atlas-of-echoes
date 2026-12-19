@@ -18,8 +18,8 @@ const { createNewSave, migrateSave } = await load('state/save');
 const { setState } = await load('state/store');
 const { getPlayerStats, computeSkillCastParams } = await load('state/stats');
 const { renderItemCardHtml } = await load('ui/tooltip');
-const { applyOrbMutation } = await load('ui/modals/crafting');
-const { rollDrop } = await load('engine/dropRoll');
+const { applyOrbMutation, getHinekoraPreview, applyForeseenSnapshot } = await load('ui/modals/crafting');
+const { rollDrop, rollCurrency } = await load('engine/dropRoll');
 const { castSkill } = await load('engine/combat');
 const weapon = weaponType=>makeItem('weapon','normal',1,0,{weaponType});
 const off = offhandType=>makeItem('offhand','normal',1,0,{offhandType});
@@ -72,6 +72,56 @@ test('every equipment pool respects level gates, caps and families through craft
     check(item);
     for (const rarity of ['magic','rare']) check(makeItem(slot,rarity,level,0,{...opts,rarityBonus:100}));
   }
+});
+
+test('Regal preserves Magic rolls, adds one legal affix and matches its preview',()=>{
+  const hero = createNewSave('ranger');
+  delete hero.currencies.regal;
+  assert.equal(migrateSave(hero).currencies.regal,0);
+  for (const level of [1,50,85]) {
+    const item = makeItem('ring','magic',level);
+    const before = structuredClone(item);
+    for (const invalid of [{rarity:'normal'},{rarity:'rare'},{rarity:'unique'},{corrupted:true},{mirrored:true}])
+      assert.equal(applyOrbMutation({...item,...invalid},'regal').ok,false);
+    assert.ok(applyOrbMutation(item,'regal').ok);
+    assert.equal(item.rarity,'rare');
+    assert.deepEqual(item.implicits,before.implicits);
+    assert.deepEqual(item.mods.slice(0,-1),before.mods);
+    assert.equal(item.mods.length,before.mods.length+1);
+    assert.equal(new Set(item.mods.map(m=>m.affixId)).size,item.mods.length);
+    before.foreseeing = {seed:123,previews:{}};
+    const preview = getHinekoraPreview(before,'regal');
+    applyForeseenSnapshot(before,preview.outcomeItem);
+    assert.deepEqual(before.mods,preview.outcomeItem.mods);
+    assert.equal(before.prefixes.length+before.suffixes.length,before.mods.length);
+  }
+});
+
+test('currency weights and bonus rolls preserve the requested scarcity',async t=>{
+  const { balanceBonusOrb } = await load('data/currencies');
+  let sample, call, common;
+  t.mock.method(Math,'random',()=>call++ === 0 ? sample : common);
+  const counts = {};
+  for (let i=0;i<24000;i++) {
+    sample=(i+0.5)/24000;
+    common=((i%3)+0.5)/3;
+    call=0;
+    const {curId}=rollCurrency(1);
+    counts[curId]=(counts[curId]||0)+1;
+  }
+  for (const [id,weight] of Object.entries({regal:36,alchemy:36,chaos:31/6,exalted:28/3,vaal:8/5}))
+    assert.ok(Math.abs(counts[id]-weight*100)<=1,id);
+  for (const [id,factor] of Object.entries({chaos:6,exalted:3,vaal:5})) {
+    common=0;
+    let kept=0;
+    for (let i=0;i<60;i++) {
+      call=0;
+      sample=(i+0.5)/60;
+      if (balanceBonusOrb(id)===id) kept++;
+    }
+    assert.equal(kept,60/factor);
+  }
+  assert.equal(balanceBonusOrb('volatile_vaal'),'volatile_vaal');
 });
 
 test('level bonuses and fixed unique ranges',t=>{
@@ -133,6 +183,7 @@ test('legacy migration preserves rolls through reload and inspection hides inter
   const card = renderItemCardHtml(item,{showRollRanges:true});
   assert.match(card,/Item Level: 85/);
   assert.match(card,/IMPLICIT.*PREFIX.*SUFFIX/s);
+  for (const label of ['IMPLICIT','PREFIX','SUFFIX']) assert.equal(card.split(label).length,2);
   assert.doesNotMatch(card,/Shield &bull; Offhand/i);
 });
 

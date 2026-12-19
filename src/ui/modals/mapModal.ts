@@ -157,6 +157,7 @@ export function renderMapModal() {
   const mapBtns = [
     { id:'btnMapTransmute', orb:'transmute', label:'Transmute' },
     { id:'btnMapAlchemy',   orb:'alchemy',   label:'Alchemy' },
+    { id:'btnMapRegal',     orb:'regal',     label:'Regal' },
     { id:'btnMapChaos',     orb:'chaos',     label:'Chaos' },
     { id:'btnMapExalted',   orb:'exalted',   label:'Exalted' },
     { id:'btnMapVaal',      orb:'vaal',      label:'Vaal' }
@@ -166,19 +167,24 @@ export function renderMapModal() {
     if (!btn) return;
     const cnt = c[orb] || 0;
     btn.textContent = `${label} (${cnt})`;
-    btn.disabled = cm.corrupted || cnt < 1 || (orb === 'exalted' && cm.mods.length >= 6);
+    btn.disabled = cm.corrupted || cnt < 1 || !canAddMapMod(cm, orb);
   });
   renderMapAtlasQuests();
 }
 
-const MAP_CRAFT_ORBS = new Set(['transmute', 'alchemy', 'chaos', 'exalted', 'vaal']);
+function canAddMapMod(cm, orb: string) {
+  if (orb === 'regal') return cm.rarity === 'magic' && cm.mods.length < 6;
+  return orb !== 'exalted' || cm.mods.length < 6;
+}
+
+const MAP_CRAFT_ORBS = new Set(['transmute', 'alchemy', 'regal', 'chaos', 'exalted', 'vaal']);
 
 export function craftMap(orb) {
   const cm = state.craftedMap;
   const isDeliriumOrb = Object.hasOwn(DELIRIUM_ORBS, orb);
   if (!cm || cm.corrupted || (!MAP_CRAFT_ORBS.has(orb) && !isDeliriumOrb) || (state.currencies[orb]||0) < 1) return false;
   cm.mods = Array.isArray(cm.mods) ? cm.mods : [];
-  if (orb === 'exalted' && cm.mods.length >= 6) return false;
+  if (!canAddMapMod(cm, orb)) return false;
   if (isDeliriumOrb) {
     const rewards=cm.deliriumRewards??=[];
     if (rewards.length>=5) return false;
@@ -198,7 +204,7 @@ export function craftMap(orb) {
     cm.rarity = 'rare'; cm.mods = [];
     const cnt = 4 + Math.floor(Math.random()*2);
     for (let i=0; i<cnt; i++) { const m=pickUnique(cm.mods); if (m) cm.mods.push(m); }
-  } else if (orb === 'exalted') {
+  } else if (orb === 'exalted' || orb === 'regal') {
     cm.rarity = 'rare';
     const m = pickUnique(cm.mods);
     if (m) cm.mods.push(m);

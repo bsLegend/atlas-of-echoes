@@ -4,7 +4,7 @@ import { ATLAS_NODE_MAP, ATLAS_QUESTS } from '../../data/atlasTree';
 
 import { BIOMES } from '../../data/biomes';
 
-import { CURRENCIES } from '../../data/currencies';
+import { balanceBonusOrb, CURRENCIES } from '../../data/currencies';
 
 import { computeMonsterDamage, createEnemyAiFields, getMobArchetypeConfig } from '../../data/enemyArchetypes';
 
@@ -459,7 +459,7 @@ export function onLeagueEnemyKilled(e) {
     recordCurrencyDrop('ancient_bone', dropMult);
     recordDropFeed({ kind:'currency', curId:'ancient_bone', amt:dropMult });
     const lr = Math.random();
-    const gemCid = lr < 0.50 ? 'energy_core' : 'exalted';
+    const gemCid = balanceBonusOrb(lr < 0.50 ? 'energy_core' : 'exalted');
     audio.playDrop(CURRENCIES[gemCid].tier);
     runtime.groundLoot.push({ kind:'currency', curId:gemCid, amt:dropMult, x:e.x, y:e.y, tx:e.x+28, ty:e.y+18, t:0 });
     recordCurrencyDrop(gemCid, dropMult);

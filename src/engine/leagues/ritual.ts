@@ -1,4 +1,4 @@
-import { CURRENCIES } from '../../data/currencies';
+import { balanceBonusOrb, CURRENCIES } from '../../data/currencies';
 
 import { enterAbyssalDepths, exitAbyssalDepths, openAbyssalChamberChest } from './abyss';
 
@@ -153,6 +153,7 @@ export function rollRitualOfferings() {
       else if (hr < rareCut) curId = 'energy_core';
       else if (hr < rareCut + divineChance) curId = 'annulment';
       else if (hr < (lb.ritualHighTier ? 0.22 : 0.11)) curId = Math.random() < 0.90 ? 'exalted' : 'energy_core';
+      curId = balanceBonusOrb(curId);
       const cur = CURRENCIES[curId];
       const baseCost = cur.tier >= 5 ? 3900 : curId === 'exalted' ? 1850 : cur.tier >= 3 ? 620 : 340;
       offers.push({ kind:'currency', curId, amt:1, cost: Math.round(baseCost * disc) });

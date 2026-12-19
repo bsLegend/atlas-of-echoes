@@ -1,4 +1,4 @@
-import { CURRENCIES } from '../../data/currencies';
+import { balanceBonusOrb, CURRENCIES } from '../../data/currencies';
 
 import { LEGION_REWARDS } from '../../data/leagues';
 
@@ -65,7 +65,7 @@ export function dropLegionReward(x, y, rewardType = 'currency', opts: Record<str
     } else {
       const cr = Math.random();
       const divineChance = lb.legionApex ? 0.08 : 0.03;
-      const cid = cr < divineChance ? 'divine' : cr < 2 * divineChance ? 'annulment' : cr < 0.34 ? 'exalted' : cr < 0.72 ? 'chaos' : (Math.random() < 0.5 ? 'alchemy' : 'scouring');
+      const cid = balanceBonusOrb(cr < divineChance ? 'divine' : cr < 2 * divineChance ? 'annulment' : cr < 0.34 ? 'exalted' : cr < 0.72 ? 'chaos' : (Math.random() < 0.5 ? 'alchemy' : 'scouring'));
       if (cid === 'divine') { triggerDivineAlert('✦ [LEGION] DIVINE ORB DROPPED! ✦', 'text-amber-100'); }
       audio.playCurrencyDrop(cid);
       runtime.groundLoot.push({ kind:'currency', curId:cid, amt:dropMult, x, y, tx:ox, ty:oy, t:0 });

@@ -1,6 +1,6 @@
 import type { ActivationMediumId, ActivationMediumInstance } from '../../types';
 import { ACTIVATION_MEDIUMS, mediumUnits } from '../../data/supports';
-import { CURRENCIES } from '../../data/currencies';
+import { balanceBonusOrb, CURRENCIES } from '../../data/currencies';
 
 import { EXPEDITION_CHEST_TIERS, EXPEDITION_DANGER_MODS, EXPEDITION_REWARD_MODS } from '../../data/leagues';
 
@@ -314,6 +314,8 @@ export function rollExpeditionShop() {
       else if (cr < 0.42) { curId = 'energy_core'; amt = 3; baseCost = 28; }
       else if (cr < 0.76) { curId = 'chaos'; amt = 3; baseCost = 14; }
       else { curId = 'energy_core'; amt = 2; baseCost = 15; }
+      curId = balanceBonusOrb(curId);
+      if (curId === 'alchemy' || curId === 'regal') baseCost = 8;
       offers.push({ vendor:'Tujen', kind:'currency', curId, amt, cost: Math.max(4, Math.round(baseCost * disc)) });
     } else if (roll < 0.70) {
       // Gwennen Gamble: Unique or High-Tier Mystery Relic

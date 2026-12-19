@@ -24,7 +24,7 @@ import { showLootBanner, updateHUD } from '../hud';
 
 import { renderInvModal, refreshEquipmentEnergy } from './invModal';
 
-import { hideTooltip, positionTooltip, renderEternityModsHtml, renderItemCardHtml, renderLoneWalkerHtml, renderMagebloodLegacyHtml } from '../tooltip';
+import { hideTooltip, positionTooltip, renderAffixGroups, renderEternityModsHtml, renderItemCardHtml, renderLoneWalkerHtml, renderMagebloodLegacyHtml } from '../tooltip';
 
 
 
@@ -85,7 +85,7 @@ export function makeSeededRng(seed) {
   };
 }
 
-export const HINEKORA_PREVIEW_ORBS = ['energy_core', 'transmute', 'alchemy', 'scouring', 'chaos', 'exalted', 'divine', 'annulment', 'fracturing', 'reflecting_mist', 'volatile_vaal', 'vaal'];
+export const HINEKORA_PREVIEW_ORBS = ['energy_core', 'transmute', 'alchemy', 'regal', 'scouring', 'chaos', 'exalted', 'divine', 'annulment', 'fracturing', 'reflecting_mist', 'volatile_vaal', 'vaal'];
 
 export function isReflectingMistEligibleSlot(slot: string) {
   return slot === 'ring' || slot === 'ring1' || slot === 'ring2' || slot === 'amulet';
@@ -115,6 +115,7 @@ export function canApplyOrbToItem(it, orb) {
     ? Object.keys(it.stats || {}).length
     : ((it.mods?.length || 0) + (it.desecratedPending ? 1 : 0));
   if (orb === 'transmute') return it.rarity === 'normal';
+  if (orb === 'regal') return it.rarity === 'magic' && modCount < 6;
   if (orb === 'alchemy') return it.rarity === 'normal';
   if (orb === 'scouring') return it.rarity === 'magic' || it.rarity === 'rare';
   if (orb === 'chaos') return it.rarity === 'rare';
@@ -177,7 +178,8 @@ export function applyOrbMutation(it, orb) {
     it.name = `${pre[Math.floor(Math.random()*pre.length)]} ${baseMap[it.slot] || 'Relic'}`;
     it.fractured = fracMods.length > 0;
     rebuildItemStats(it);
-  } else if (orb === 'exalted') {
+  } else if (orb === 'exalted' || orb === 'regal') {
+    it.rarity = 'rare';
     if (!Array.isArray(it.mods)) it.mods = [];
     fillAffixes(it,it.mods.length+1);
     rebuildItemStats(it);
@@ -351,6 +353,7 @@ export function applyForeseenSnapshot(it, outcomeItem) {
   else delete it.desecratedMod;
   if (snap.desecratedPending) it.desecratedPending = snap.desecratedPending;
   else delete it.desecratedPending;
+  if (it.rarity !== 'unique') rebuildItemStats(it);
   if (snap.legacies) it.legacies = snap.legacies;
   if (typeof snap.legacyDupPct === 'number') it.legacyDupPct = snap.legacyDupPct;
   if (snap.eternityCaps) it.eternityCaps = { ...snap.eternityCaps };
@@ -640,19 +643,32 @@ export function revealDesecratedMod(choiceIdx = 0) {
   return true;
 }
 
-type ModifierRange = { stat: string; min: number; max: number; note?: string };
+type ModifierRange = { stat: string; min: number; max: number; note?: string; tiers?: import('../../types').AffixTierDef[] };
 
 function modifierSection(title: string, color: string, rows: ModifierRange[]) {
   if (!rows.length) return '';
   return `<section class="bg-black/50 border border-slate-800 rounded-lg p-2.5">
     <h4 class="text-xs font-bold uppercase tracking-wider mb-2 ${color}">${title}</h4>
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-      ${rows.map(({ stat, min, max, note }) => {
+    <div class="grid grid-cols-1 sm:grid-cols-2 items-start gap-1.5">
+      ${rows.map(({ stat, min, max, note, tiers }) => {
         const meta = STAT_META[stat];
-        const range = min === max ? min : min + '–' + max;
+        const format = (lo, hi) => '+' + (lo === hi ? lo : lo + '–' + hi) + (meta?.unit || '');
+        const range = format(min, max);
+        if (tiers?.length > 1) {
+          return `<details class="rounded bg-black/65 border border-slate-800/90 text-[11px]">
+            <summary class="cursor-pointer px-2 py-1.5 text-slate-200 hover:text-white">
+              <b class="float-right ml-2 ${color}">${range}</b>${meta?.label || stat}
+            </summary>
+            <div class="px-2 pb-1 font-mono text-slate-300">${tiers.map(t =>
+              `<div class="flex justify-between border-t border-slate-800 py-1">
+                <b class="${t.tier === 1 ? 'text-amber-200' : color}">T${t.tier}</b>
+                <span>iLvl ${t.minILvl}+</span><span>${format(t.min,t.max)}</span>
+              </div>`).join('')}</div>
+          </details>`;
+        }
         return `<div class="px-2 py-1.5 rounded bg-black/65 border border-slate-800/90 flex items-center justify-between gap-2 text-[11px]">
-          <span class="text-slate-200"><b class="${color}">+${range}${meta?.unit || ''}</b> ${meta?.label || stat}</span>
-          ${note ? `<span class="font-mono text-[10px] text-slate-400 shrink-0">${note}</span>` : ''}
+          <span class="text-slate-200">${meta?.label || stat}</span>
+          <span class="shrink-0">${note ? `<span class="text-slate-400 mr-2">${note}</span>` : ''}<b class="${color}">${range}</b></span>
         </div>`;
       }).join('')}
     </div>
@@ -664,7 +680,7 @@ export function openModifierIndex() {
   if (!runtime.craftOpen || it?.rarity !== 'rare') return;
   const dialog = document.getElementById('modifierIndex') as HTMLDialogElement;
   const list = document.getElementById('modifierIndexList');
-  const ilvl = it.ilvl || Math.max(1, state.level || 1);
+  const ilvl = it.itemLevel || it.ilvl || Math.max(1, state.level || 1);
   document.getElementById('modifierIndexItem').textContent =
     `${it.name} · ${getDisplaySlotName(it.slot)} · iLvl ${ilvl}${it.corrupted || it.mirrored ? ' · Crafting locked' : ''}`;
 
@@ -672,16 +688,22 @@ export function openModifierIndex() {
   const locked = mods.filter(m => m.fractured);
   const excluded = [it.baseStat?.stat, ...locked.map(m => m.stat)].filter(Boolean);
   const affixes = affixPool(it).filter(a=>!locked.some(m=>m.affixId === a.affixId))
-    .flatMap(a=>a.tiers.filter(t=>t.minILvl<=ilvl).map(t=>({
-      stat:a.stat,min:t.min,max:t.max,note:a.kind+' T'+t.tier
-    })));
+    .flatMap(a => {
+      const tiers = a.tiers.filter(t => t.minILvl <= ilvl).reverse();
+      if (!tiers.length) return [];
+      return [{ stat:a.stat, kind:a.kind, min:tiers[tiers.length-1].min, max:tiers[0].max,
+        tiers, note:tiers.length === 1 ? 'T'+tiers[0].tier : '' }];
+    });
   const bones = bonePool(it).filter(m => !excluded.includes(m.stat));
   list.innerHTML = [
     modifierSection('Base stat · Divine Orb', 'text-slate-300', it.baseStat ? [{ stat: it.baseStat.stat, min: it.baseStat.min, max: it.baseStat.max }] : []),
     modifierSection('Fractured · Locked', 'text-amber-300', locked.map(m => ({ stat: m.stat, min: m.val, max: m.val }))),
-    modifierSection('Rare affixes · Chaos rerolls, Exalted adds a missing stat', 'text-cyan-300', affixes),
-    modifierSection('Desecrated · Preserved Bone', 'text-emerald-300', bones),
-    modifierSection('Desecrated · Ancient Bone', 'text-teal-300', bones.map(m => ({ ...m, min: ancientMinimum(m) }))),
+    '<p class="text-[11px] text-slate-400">Chaos rerolls unlocked modifiers. Exalted adds one. Expand a range to see tiers available at this item level.</p>',
+    modifierSection('Prefixes', 'text-cyan-300', affixes.filter(a => a.kind === 'prefix')),
+    modifierSection('Suffixes', 'text-indigo-300', affixes.filter(a => a.kind === 'suffix')),
+    modifierSection('Desecrated · Preserved Bone', 'text-emerald-300', bones.map(m => ({
+      ...m, note:'Ancient +' + ancientMinimum(m) + (STAT_META[m.stat]?.unit || '') + ' min'
+    }))),
     modifierSection('Corruption implicits · Vaal Orb', 'text-rose-300', getVaalPool(it.slot))
   ].join('');
   dialog.showModal();
@@ -708,6 +730,7 @@ export function renderCraftBench() {
   const hasDesecrated = Boolean(it.desecratedMod || it.mods?.some(m => m && m.desecrated));
   const modCount = it.rarity === 'unique' ? Object.keys(it.stats || {}).length : ((it.mods?.length || 0) + (it.desecratedPending ? 1 : 0));
   const canTrans = !isLocked && canApplyOrbToItem(it, 'transmute') && (c.transmute || 0) >= 1;
+  const canRegal = !isLocked && canApplyOrbToItem(it, 'regal') && (c.regal || 0) >= 1;
   const canAlch  = !isLocked && canApplyOrbToItem(it, 'alchemy')   && (c.alchemy || 0) >= 1;
   const canScour = !isLocked && canApplyOrbToItem(it, 'scouring')  && (c.scouring || 0) >= 1;
   const canChaos = !isLocked && canApplyOrbToItem(it, 'chaos')     && (c.chaos || 0) >= 1;
@@ -724,14 +747,7 @@ export function renderCraftBench() {
   if (!canVolV) runtime.volatileConfirmPending = false;
   const transLabel = 'Transmute', transTip = 'Upgrade Normal to Magic (1-2 mods)';
   const alchLabel = 'Alchemy', alchTip = 'Upgrade Normal to Rare (4-6 mods)';
-  const implicitListHtml = (it.implicits || []).length
-    ? (it.implicits.map(imp => {
-        const meta = STAT_META[imp.stat];
-        const unit = meta?.unit || '';
-        const sign = imp.val > 0 ? '+' : '';
-        return `<div class="flex items-baseline justify-between gap-2 text-red-300 font-semibold"><span>• ${sign}${imp.val}${unit} ${meta?.label || imp.stat}</span>${formatRollRangeBadge(imp.min, imp.max, unit)}</div>`;
-      }).join('') + '<div class="poe-divider"></div>')
-    : '';
+  const { implicitsHtml: implicitListHtml, explicitHtml } = renderAffixGroups(it);
   const pendingRowHtml = it.desecratedPending
     ? `<div class="text-emerald-300/90 italic">• [Desecrated Slot] Replaces +${it.desecratedPending.replacedVal || '?'} ${STAT_META[it.desecratedPending.replacedStat]?.short || it.desecratedPending.replacedStat || 'Mod'}</div>`
     : '';
@@ -754,27 +770,7 @@ export function renderCraftBench() {
       </div>`;
     }).join('') + (it.fx === 'mageblood' ? renderMagebloodLegacyHtml(it, false, true) : '') + (it.fx === 'eternity' ? renderEternityModsHtml(it, false, true) : '') + (it.fx === 'lone_walkers_boots' ? renderLoneWalkerHtml(it) : '');
   } else {
-    const modRows = (it.mods || []).map(m => {
-      const isFrac = !!m.fractured;
-      const isDesc = !!m.desecrated;
-      const meta = STAT_META[m.stat];
-      const unit = meta?.unit || '';
-      const rowCls = isFrac ? 'text-amber-300 font-semibold' : isDesc ? 'text-emerald-300 font-semibold' : 'text-blue-200';
-      const tags = [
-        '<span class="text-[9px] text-slate-400">'+m.kind+' T'+m.tier+'</span>',
-        isFrac ? '<span class="text-[9px] px-1 rounded bg-amber-950/85 border border-amber-400/70 text-amber-300">Fractured</span>' : '',
-        isDesc ? '<span class="text-[9px] px-1 rounded bg-emerald-950/90 border border-emerald-500/50 text-emerald-300">Desecrated</span>' : ''
-      ].filter(Boolean).join('');
-      const rightBadges = `<span class="shrink-0 flex items-center gap-1">${tags}${formatRollRangeBadge(m.min, m.max, unit)}</span>`;
-      return `<div class="flex items-baseline justify-between gap-2 ${rowCls}"><span>• ${m.val > 0 ? '+' : ''}${m.val}${unit} ${meta?.label || m.stat}</span>${rightBadges}</div>`;
-    });
-    if (pendingRowHtml) {
-      const pIdx = Number.isInteger(it.desecratedPending.replacedIdx) ? Math.max(0, Math.min(it.desecratedPending.replacedIdx, modRows.length)) : modRows.length;
-      modRows.splice(pIdx, 0, pendingRowHtml);
-    }
-    const baseUnit = it.baseStat ? (STAT_META[it.baseStat.stat]?.unit || '') : '';
-    const baseRow = it.baseStat ? `<div class="flex items-baseline justify-between gap-2 text-slate-200 font-semibold"><span>• ${it.baseStat.val > 0 ? '+' : ''}${it.baseStat.val}${baseUnit} ${STAT_META[it.baseStat.stat]?.label || it.baseStat.stat}</span>${formatRollRangeBadge(it.baseStat.min, it.baseStat.max, baseUnit)}</div>` : '';
-    explicitListHtml = baseRow + modRows.join('');
+    explicitListHtml = explicitHtml + pendingRowHtml;
   }
   const cap = energyCap(it);
   const modListHtml = implicitListHtml + explicitListHtml;
@@ -824,9 +820,7 @@ export function renderCraftBench() {
     let previewSummaryHtml = '';
     if (selPrev) {
       const outIt = selPrev.outcomeItem;
-      const outBaseLine = (outIt.rarity !== 'unique' && outIt.baseStat)
-        ? `<div class="flex items-baseline justify-between gap-2 text-slate-200"><span>• ${outIt.baseStat.val > 0 ? '+' : ''}${outIt.baseStat.val}${STAT_META[outIt.baseStat.stat]?.unit || ''} ${STAT_META[outIt.baseStat.stat]?.short || STAT_META[outIt.baseStat.stat]?.label || outIt.baseStat.stat}</span>${formatRollRangeBadge(outIt.baseStat.min, outIt.baseStat.max, STAT_META[outIt.baseStat.stat]?.unit || '')}</div>`
-        : '';
+      const groups = renderAffixGroups(outIt);
       const explicitLines = outIt.rarity === 'unique'
         ? (Object.entries(outIt.stats || {}).filter(([, v]) => v).map(([k, v]) => {
              const meta = STAT_META[k];
@@ -837,16 +831,8 @@ export function renderCraftBench() {
            (outIt.fx === 'mageblood' ? renderMagebloodLegacyHtml(outIt, false, true) : '') +
            (outIt.fx === 'eternity' ? renderEternityModsHtml(outIt, false, true) : '') +
            (outIt.fx === 'lone_walkers_boots' ? renderLoneWalkerHtml(outIt) : ''))
-        : outBaseLine + (outIt.mods || []).map(m => {
-            const meta = STAT_META[m.stat];
-            const unit = meta?.unit || '';
-            return `<div class="flex items-baseline justify-between gap-2 ${m.fractured?'text-amber-300 font-semibold':'text-sky-200'}"><span>• +${m.val}${unit} ${meta?.short||m.stat}${m.fractured?' [Fractured]':''}</span>${formatRollRangeBadge(m.min, m.max, unit)}</div>`;
-          }).join('');
-      const modLines = (outIt.implicits || []).map(imp => {
-        const meta = STAT_META[imp.stat];
-        const unit = meta?.unit || '';
-        return `<div class="flex items-baseline justify-between gap-2 text-red-300"><span>• +${imp.val}${unit} ${meta?.short||imp.stat} (Implicit)</span>${formatRollRangeBadge(imp.min, imp.max, unit)}</div>`;
-      }).join('') + explicitLines;
+        : groups.explicitHtml;
+      const modLines = groups.implicitsHtml + explicitLines;
       previewSummaryHtml = `
         <div class="bg-black/65 border border-fuchsia-500/40 rounded p-1.5 text-[10px] space-y-0.5">
           <div class="flex justify-between font-bold text-fuchsia-200">
@@ -927,6 +913,7 @@ export function renderCraftBench() {
     <div class="grid grid-cols-3 gap-1.5 text-[10.5px]">
       <button data-action="craft-item" data-arg="transmute"  ${canTrans?'':'disabled'} title="${transTip}" class="arpg-btn rounded py-1.5 font-semibold text-blue-300">${transLabel} (${c.transmute||0})</button>
       <button data-action="craft-item" data-arg="alchemy"    ${canAlch?'':'disabled'}  title="${alchTip}" class="arpg-btn rounded py-1.5 font-semibold text-amber-300">${alchLabel} (${c.alchemy||0})</button>
+      <button data-action="craft-item" data-arg="regal" ${canRegal?'':'disabled'} title="Upgrade Magic to Rare, keeping all rolls and adding one modifier" class="arpg-btn rounded py-1.5 font-semibold text-indigo-300">👑 Regal (${c.regal||0})</button>
       <button data-action="craft-item" data-arg="scouring"   ${canScour?'':'disabled'} title="Remove all non-fractured modifiers" class="arpg-btn rounded py-1.5 font-semibold text-slate-200">🔘 Scour (${c.scouring||0})</button>
       <button data-action="craft-item" data-arg="chaos"      ${canChaos?'':'disabled'} title="Reroll Rare modifiers (keeps Fractured)" class="arpg-btn rounded py-1.5 font-semibold text-yellow-300">🟡 Chaos (${c.chaos||0})</button>
       <button data-action="craft-item" data-arg="exalted"    ${canEx?'':'disabled'}    title="Add 1 modifier to Rare (up to 6)" class="arpg-btn rounded py-1.5 font-semibold text-rose-300">♦️ Exalt (${c.exalted||0})</button>

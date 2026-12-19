@@ -38,6 +38,7 @@ export const MINIMAP_CUR_COLORS = {
   legion_splinter:  { shape:'circle', color:'#f59e0b', r:3.8 },
   expedition_artifact: { shape:'circle', color:'#38bdf8', r:4.0 },
   expedition_coin:     { shape:'circle', color:'#67e8f9', r:4.6 },
+  regal:            { shape:'circle', color:'#a5b4fc', r:3.2 },
   alchemy:          { shape:'circle', color:'#fb923c', r:3.2 },
   scouring:         { shape:'circle', color:'#cbd5e1', r:3.2 },
   transmute:        { shape:'circle', color:'#93c5fd', r:3.0 }

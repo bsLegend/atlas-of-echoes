@@ -1,4 +1,4 @@
-import { CURRENCIES } from '../../data/currencies';
+import { balanceBonusOrb, CURRENCIES } from '../../data/currencies';
 
 import { AFTERLIGHT_COFFIN_TYPES, AFTERLIGHT_EVENTS, getAfterlightEventMods } from '../../data/leagues';
 
@@ -126,6 +126,7 @@ export function dropAfterlightBaseCurrency(x, y, _lb: Record<string, any> = {}, 
     r -= w;
     if (r <= 0) { curId = cid; break; }
   }
+  curId = balanceBonusOrb(curId);
   if (curId === 'divine') triggerDivineAlert('👑 [AFTERLIGHT] DIVINE ORB!', 'text-amber-200');
   const totalAmt = mult;
   audio.playCurrencyDrop(curId);

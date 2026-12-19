@@ -1,4 +1,4 @@
-import { DIVINE_DROP_WEIGHT, FRACTURING_DROP_WEIGHT, HINEKORA_DROP_WEIGHT, MIRROR_DROP_WEIGHT, REFLECTING_MIST_DROP_WEIGHT, SCOURING_DROP_WEIGHT, VAAL_DROP_WEIGHT, VOLATILE_VAAL_DROP_WEIGHT } from '../data/currencies';
+import { ORB_RARITY_FACTOR, DIVINE_DROP_WEIGHT, FRACTURING_DROP_WEIGHT, HINEKORA_DROP_WEIGHT, MIRROR_DROP_WEIGHT, REFLECTING_MIST_DROP_WEIGHT, SCOURING_DROP_WEIGHT, VAAL_DROP_WEIGHT, VOLATILE_VAAL_DROP_WEIGHT } from '../data/currencies';
 import { makeItem } from '../state/items';
 
 type Bonuses = Record<string, number>;
@@ -27,12 +27,13 @@ export function rollCurrency(level: number, rarityBonus = 1, pb: Bonuses = {}, a
   const volVaalCut = fractCut + VOLATILE_VAAL_DROP_WEIGHT * divMult * (craftCurM > 1 ? 1.35 : 1);
   const divCut = volVaalCut + DIVINE_DROP_WEIGHT * divMult;
   const annulCut = divCut + DIVINE_DROP_WEIGHT * divMult;
-  const exCut = annulCut + 28.0 * (1 + (pb.highCurBoost || 0)) * Math.max(highCurM > 1 ? 1.25 : 1, craftCurM > 1 ? 1.4 : 1);
+  const exCut = annulCut + 28 / ORB_RARITY_FACTOR.exalted * (1 + (pb.highCurBoost || 0)) * Math.max(highCurM > 1 ? 1.25 : 1, craftCurM > 1 ? 1.4 : 1);
   const vaalCut = exCut + VAAL_DROP_WEIGHT * craftCurM;
   const coreCut = vaalCut + 5.185 * (1 + (pb.gemDropBoost || 0) + (pb.coreDropBoost || 0)) * gemJewelM;
-  const chaosCut = coreCut + 31.0 * (1 + (pb.chaosAlchBoost || 0)) * craftCurM;
-  const alchWeight = 36.0;
-  const alchScourCut = chaosCut + (alchWeight + SCOURING_DROP_WEIGHT) * (1 + (pb.chaosAlchBoost || 0)) * craftCurM;
+  const chaosCut = coreCut + 31 / ORB_RARITY_FACTOR.chaos * (1 + (pb.chaosAlchBoost || 0)) * craftCurM;
+  const upgradeWeight = 36; // Each of Alchemy and Regal.
+  const commonWeight = 2 * upgradeWeight + SCOURING_DROP_WEIGHT;
+  const alchScourCut = chaosCut + commonWeight * (1 + (pb.chaosAlchBoost || 0)) * craftCurM;
   const transCut = alchScourCut + 38.0;
   if (roll < mirrorCut)       { curId = 'mirror'; amt = 1; alert = ['🪞✨ MIRROR OF KALANDRA DROPPED! ✨🪞', 'text-sky-200']; }
   else if (roll < hinekoraCut){ curId = 'hinekora'; amt = 1; alert = ["🔮 HINEKORA'S LOCK DROPPED! 🔮", 'text-fuchsia-300']; }
@@ -45,8 +46,11 @@ export function rollCurrency(level: number, rarityBonus = 1, pb: Bonuses = {}, a
   else if (roll < vaalCut)    { curId = 'vaal'; amt = 1; }
   else if (roll < coreCut)    { curId = 'energy_core'; amt = 1; }
   else if (roll < chaosCut)   { curId = 'chaos'; amt = 1; }
-  else if (roll < alchScourCut) { curId = Math.random() < (SCOURING_DROP_WEIGHT / (alchWeight + SCOURING_DROP_WEIGHT)) ? 'scouring' : 'alchemy'; amt = 1; }
-  else if (roll < transCut)   { curId = 'transmute'; amt = 1; }
+  else if (roll < alchScourCut) {
+    const common = Math.random() * commonWeight;
+    curId = common < SCOURING_DROP_WEIGHT ? 'scouring' : common < SCOURING_DROP_WEIGHT + upgradeWeight ? 'alchemy' : 'regal';
+    amt = 1;
+  } else if (roll < transCut)   { curId = 'transmute'; amt = 1; }
 
   return { curId, amt, alert };
 }

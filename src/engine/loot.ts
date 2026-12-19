@@ -1,5 +1,5 @@
 import { wishAmount } from '../data/mirage';
-import { CURRENCIES } from '../data/currencies';
+import { balanceBonusOrb, CURRENCIES } from '../data/currencies';
 import { rollDrop, type DropInput, type DropResult } from './dropRoll';
 import { WorkerQueue } from './jobs';
 
@@ -72,7 +72,7 @@ export const LOOT_FILTERS = {
   t0_currency: { id:'t0_currency', label:'T0+CUR',   cls:'text-yellow-300',  desc:'T0 Chase Only: Only T0 Uniques & all Currency (hides all other gear & non-T0 uniques)' }
 };
 
-export const VERY_STRICT_HIDE_CUR = new Set(['gold', 'transmute', 'alchemy', 'scouring', 'chaos']);
+export const VERY_STRICT_HIDE_CUR = new Set(['gold', 'transmute', 'alchemy', 'regal', 'scouring', 'chaos']);
 
 export const UBER_STRICT_SHOW_CUR = new Set(['simulacrum_splinter', 'delirium_orb_currency', 'delirium_orb_unique', 'delirium_orb_gem', 'delirium_orb_map', 'delirium_orb_gear', 'exalted', 'divine', 'annulment', 'vaal', 'fracturing', 'reflecting_mist', 'volatile_vaal', 'hinekora', 'mirror', 'energy_core', 'breach_splinter', 'abyss_eye', 'abyss_bone', 'ancient_bone', 'abyss_omen', 'legion_splinter', 'expedition_artifact', 'expedition_coin', 'tower_coin', 'tower_token', 'vault_keycard', 'base_mod', 'exp_mod_warlock', 'exp_mod_vanguard', 'exp_mod_sniper', 'exp_mod_tank']);
 
@@ -83,7 +83,7 @@ export function passesLootFilter(entry, filterId = (typeof state !== 'undefined'
   if (f === 'all') return true;
   if (entry.kind === 'currency') {
     if (f === 'magic+' || f === 'rare+' || f === 't0_currency') return true;
-    if (f === 'strict') return entry.curId !== 'transmute' && entry.curId !== 'alchemy';
+    if (f === 'strict') return entry.curId !== 'transmute' && entry.curId !== 'alchemy' && entry.curId !== 'regal';
     if (f === 'very_strict') return !VERY_STRICT_HIDE_CUR.has(entry.curId);
     if (f === 'uber_strict') return UBER_STRICT_SHOW_CUR.has(entry.curId);
     return true;
@@ -392,6 +392,7 @@ function pushStrongboxItem(item: Record<string, any>, bx: number, by: number, is
 }
 
 function pushStrongboxCurrency(curId: string, amt: number, bx: number, by: number, isMirrored: boolean) {
+  curId = balanceBonusOrb(curId);
   const cur = CURRENCIES[curId];
   if (!cur) return;
   const finalAmt = wishAmount(runtime.mirage?.wish, curId, amt * (isMirrored ? 2 : 1));

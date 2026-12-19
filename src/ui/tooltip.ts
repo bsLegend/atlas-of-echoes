@@ -153,30 +153,43 @@ export function getItemEffectiveStats(it) {
   return st;
 }
 
+export function renderAffixGroups(it, showRollRanges = true) {
+  function row(m, implicit=false) {
+    const meta = STAT_META[m.stat] || {};
+    const tier = 'T'+m.tier;
+    const range = showRollRanges && m.min != null && m.max != null && m.min !== m.max ? '('+m.min+'-'+m.max+')' : '';
+    const mark = m.fractured ? 'Fractured ' : m.desecrated ? 'Desecrated ' : m.sequence ? 'Sequence '+(m.sequenceTier || m.tier)+' ' : '';
+    const color = m.val < 0 || m.source === 'corruption' ? 'text-rose-300' : m.fractured || m.sequence ? 'text-amber-300' : m.desecrated ? 'text-emerald-300' : implicit ? 'text-slate-200' : 'text-blue-200';
+    return `<div class="flex items-baseline gap-2 ${color}">
+      <span class="flex-1">${mark}${m.val > 0 ? '+' : ''}${m.val}${range}${m.unit ?? meta.unit ?? ''} ${m.label || meta.label || m.stat}</span>
+      ${showRollRanges && !implicit ? '<b class="font-mono" style="color:'+(tier === 'T1' ? '#f7e1a0' : '#94a3b8')+'">'+tier+'</b>' : ''}
+    </div>`;
+  }
+  const implicitRows = [...(it.baseStat && it.rarity !== 'unique' ? [it.baseStat] : []),...(it.implicits || [])];
+  function group(label: string, mods, implicit = false) {
+    if (!mods.length) return '';
+    const rows = mods.map(m => row(m, implicit)).join('');
+    if (!showRollRanges) return rows;
+    return `<div class="affix-group"><span>${label}</span><div>${rows}</div></div>`;
+  }
+  const mods = it.rarity === 'unique' ? [] : it.mods || [];
+  const implicitsHtml = group('IMPLICIT', implicitRows, true) +
+    (implicitRows.length && !showRollRanges ? '<div class="poe-divider"></div>' : '');
+  const explicitHtml = group('PREFIX', mods.filter(m => m.kind !== 'suffix')) +
+    group('SUFFIX', mods.filter(m => m.kind === 'suffix'));
+  return { implicitsHtml, explicitHtml };
+}
+
 export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
   const { badgeLabel = null, compareTo = null, shopCost = null, hint = null, showRollRanges = false, isCodexPreview = false } = opts;
   const sellVal = getSellValue(it);
   const entries = Object.entries(it.stats || {}).filter(([, v]) => v);
   const baseKey = it.slot === 'weapon' ? 'dmg' : it.slot === 'offhand' ? 'es' : 'hp';
 
-  function row(m, implicit=false) {
-    const meta = STAT_META[m.stat] || {};
-    const kind = implicit ? 'IMPLICIT' : (m.kind || 'prefix').toUpperCase();
-    const tier = implicit ? 'I' : 'T'+m.tier;
-    const range = showRollRanges && m.min != null && m.max != null && m.min !== m.max ? '('+m.min+'-'+m.max+')' : '';
-    const mark = m.fractured ? 'Fractured ' : m.desecrated ? 'Desecrated ' : m.sequence ? 'Sequence '+(m.sequenceTier || m.tier)+' ' : '';
-    const color = m.val < 0 || m.source === 'corruption' ? 'text-rose-300' : m.fractured || m.sequence ? 'text-amber-300' : implicit ? 'text-slate-200' : 'text-blue-200';
-    return `<div class="flex items-baseline gap-2 ${color}">
-      ${showRollRanges ? '<span class="w-12 shrink-0 text-[9px] text-slate-400">'+kind+'</span>' : ''}
-      <span class="flex-1">${mark}${m.val > 0 ? '+' : ''}${m.val}${range}${m.unit ?? meta.unit ?? ''} ${m.label || meta.label || m.stat}</span>
-      ${showRollRanges ? '<b class="font-mono" style="color:'+(tier === 'T1' ? '#f7e1a0' : '#94a3b8')+'">'+tier+'</b>' : ''}
-    </div>`;
-  }
-  const implicitRows = [...(it.baseStat && it.rarity !== 'unique' ? [it.baseStat] : []),...(it.implicits || [])];
-  const implicitsHtml = implicitRows.length ? implicitRows.map(m=>row(m,true)).join('')+'<div class="poe-divider"></div>' : '';
+  const { implicitsHtml, explicitHtml } = renderAffixGroups(it, showRollRanges);
   let affixRows = '';
   if (it.rarity !== 'unique' && Array.isArray(it.mods)) {
-    affixRows = [...(it.prefixes || it.mods),...(it.suffixes || [])].map(m=>row(m)).join('');
+    affixRows = explicitHtml;
   } else {
     affixRows = entries.map(([k, v]) => {
       const meta = STAT_META[k] || { label: k.toUpperCase(), unit: '', role: 'Mod' };
@@ -263,7 +276,7 @@ export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
             <div class="uppercase tracking-wider opacity-80">${it.rarity} ${[slotLabel,...tags].join(' &bull; ')}</div>
             ${it.energy ? '<div class="text-xs text-sky-300">+' + it.energy + ' Maximum Energy</div>' : ''}
           </div>
-          <span class="whitespace-nowrap text-gray-400">iLVL ${it.itemLevel || it.ilvl || 1}</span>
+          <span class="whitespace-nowrap text-gray-400">${showRollRanges ? 'Item Level:' : 'iLVL'} ${it.itemLevel || it.ilvl || 1}</span>
         </div>
       </div>
     </div>

@@ -643,7 +643,7 @@ export function renderStatsTrackerTab() {
   }).join('');
 
   const allCurIds = Object.keys(CURRENCIES);
-  const coreIds = ['gold', 'transmute', 'alchemy', 'scouring', 'chaos', 'vaal', 'exalted', 'divine', 'annulment', 'fracturing', 'reflecting_mist', 'volatile_vaal', 'hinekora', 'mirror', 'energy_core'];
+  const coreIds = ['gold', 'transmute', 'alchemy', 'regal', 'scouring', 'chaos', 'vaal', 'exalted', 'divine', 'annulment', 'fracturing', 'reflecting_mist', 'volatile_vaal', 'hinekora', 'mirror', 'energy_core'];
   const knownSet = new Set(coreIds);
   const leagueBaseIds = [
     'breach_splinter', 'abyss_eye', 'abyss_bone', 'ancient_bone', 'abyss_omen',

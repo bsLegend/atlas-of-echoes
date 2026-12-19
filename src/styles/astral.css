@@ -73,6 +73,21 @@ body .arpg-panel, body .tl-panel {
   background: var(--glass);
   box-shadow: inset 0 0 60px #04071480, 0 18px 65px #000c;
 }
+.affix-group {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 6px;
+  padding: 3px 0;
+  text-align: left;
+}
+.affix-group + .affix-group { border-top: 1px solid var(--line); }
+.affix-group > span {
+  color: var(--gold);
+  font: 600 9px/1.7 Inter, sans-serif;
+  border-right: 1px solid var(--line);
+}
+.affix-group b { font-size: 10px; }
+
 #modifierIndex { max-width: 100vw; }
 #modifierIndex::backdrop { background: #000c; }
 #modalBackdrop h2 {
@@ -402,18 +417,19 @@ body .poe-hdr-unique { color: #ffad68; background: radial-gradient(ellipse, #532
 }
 #modal-map [data-action="craft-map"] { justify-content: center; flex-direction: column; }
 .coin-gold { --coin: 0%; }
-.coin-transmute { --coin: 16.667%; }
-.coin-alchemy { --coin: 33.333%; }
-.coin-chaos { --coin: 50%; }
-.coin-exalted { --coin: 66.667%; }
-.coin-divine { --coin: 83.333%; }
-.coin-vaal { --coin: 100%; }
+.coin-transmute { --coin: 14.2857%; }
+.coin-alchemy { --coin: 28.5714%; }
+.coin-chaos { --coin: 42.8571%; }
+.coin-exalted { --coin: 57.1429%; }
+.coin-divine { --coin: 71.4286%; }
+.coin-vaal { --coin: 85.7143%; }
+.coin-regal { --coin: 100%; }
 .currency-icon::before {
   content: '';
   width: 18px;
   height: 18px;
   flex: none;
-  background: url('./currency.svg') var(--coin) center / 700% 100% no-repeat;
+  background: url('./currency.svg') var(--coin) center / 800% 100% no-repeat;
 }
 #modal-map [data-action="craft-map"]::before { width: 22px; height: 22px; }
 

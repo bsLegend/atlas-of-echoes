@@ -1,6 +1,6 @@
 import { REALM_BIOMES } from '../../data/biomes';
 import { TILE_SIZE } from '../../data/constants';
-import { CURRENCIES } from '../../data/currencies';
+import { balanceBonusOrb, CURRENCIES } from '../../data/currencies';
 import { BOSS_REALMS } from '../../data/leagues';
 import { Engine3D } from '../../render/engine3d';
 import { audio } from '../../render/audio';
@@ -482,7 +482,7 @@ export function onBossRealmBossKilled(e: Record<string, any>): void {
       : cr < 0.70
         ? ['exalted', 4 + Math.floor(Math.random() * 4)]
         : ['chaos', 6 + Math.floor(Math.random() * 5)];
-    dropCur(curId, curAmt, 0, 24);
+    dropCur(balanceBonusOrb(curId), curAmt, 0, 24);
 
     dropGear(makeItem(null, 'unique', br.bossMonsterLevel, 0.9, { rarityBonus: 3.2 }));
     dropGear(makeItem(null, 'rare', br.bossMonsterLevel, 0.9, { lootTier: Math.random() < 0.55 ? 5 : 4, rarityBonus: 3.2, allowFractured: true }));
@@ -502,7 +502,7 @@ export function onBossRealmBossKilled(e: Record<string, any>): void {
       : cr < 0.65
         ? ['exalted', 3 + Math.floor(Math.random() * 3)]
         : ['chaos', 5 + Math.floor(Math.random() * 4)];
-    dropCur(curId, curAmt, 0, 24);
+    dropCur(balanceBonusOrb(curId), curAmt, 0, 24);
 
     dropGear(makeItem(null, Math.random() < 0.65 ? 'unique' : 'rare', br.bossMonsterLevel, 0.85, { source: 'legion', lootTier: Math.random() < 0.50 ? 5 : 4, rarityBonus: 3.0, allowFractured: true }));
     recordLeagueQuestProgress('legion', 'legionGenerals', 1);

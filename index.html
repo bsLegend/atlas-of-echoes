@@ -107,6 +107,7 @@
     <div id="currencyDrawer" class="hidden tl-panel p-2.5 grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-1 text-[11px] font-mono pointer-events-auto max-w-full">
       <span title="Transmutation" class="currency-icon coin-transmute text-blue-400">Trans: <b id="hudTransmute">0</b></span>
       <span title="Alchemy" class="currency-icon coin-alchemy text-amber-400">Alch: <b id="hudAlchemy">0</b></span>
+      <span title="Regal Orb" class="currency-icon coin-regal text-indigo-300">Regal: <b id="hudRegal">0</b></span>
       <span title="Orb of Scouring" class="text-slate-300">🔘 Scour: <b id="hudScouring">0</b></span>
       <span title="Chaos" class="currency-icon coin-chaos text-yellow-300">Chaos: <b id="hudChaos">0</b></span>
       <span title="Orb of Annulment" class="text-cyan-200">&#9678; Annul: <b id="hudAnnulment">0</b></span>
@@ -390,9 +391,10 @@
             <div class="map-dial" aria-hidden="true"><span id="dialTier"></span></div>
             <div id="mapTotalsLine" class="text-[11px] font-mono text-emerald-300 mb-2">IIQ: +0% • IIR: +0% • Pack Size: +0%</div>
             <div id="mapModList" class="text-xs space-y-1 min-h-[125px] text-slate-300 mb-3"></div>
-            <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 mb-3">
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 mb-3">
               <button id="btnMapTransmute" data-action="craft-map" data-arg="transmute" class="currency-icon coin-transmute arpg-btn rounded py-1.5 text-[11px] text-blue-300 font-semibold">Transmute</button>
               <button id="btnMapAlchemy"   data-action="craft-map" data-arg="alchemy"   class="currency-icon coin-alchemy arpg-btn rounded py-1.5 text-[11px] text-amber-400 font-semibold">Alchemy</button>
+              <button id="btnMapRegal" data-action="craft-map" data-arg="regal" title="Upgrade a Magic map to Rare and add one modifier" class="currency-icon coin-regal arpg-btn rounded py-1.5 text-[11px] text-indigo-300 font-semibold">Regal</button>
               <button id="btnMapChaos"     data-action="craft-map" data-arg="chaos"     class="currency-icon coin-chaos arpg-btn rounded py-1.5 text-[11px] text-yellow-300 font-semibold">Chaos</button>
               <button id="btnMapExalted"   data-action="craft-map" data-arg="exalted"   class="currency-icon coin-exalted arpg-btn rounded py-1.5 text-[11px] text-rose-300 font-semibold">Exalted</button>
               <button id="btnMapVaal"      data-action="craft-map" data-arg="vaal"      class="currency-icon coin-vaal arpg-btn rounded py-1.5 text-[11px] text-red-400 border-red-500/50 font-semibold">Vaal</button>

@@ -201,6 +201,12 @@ export function craftStrongbox(boxId: string, orbId: string): boolean {
     state.currencies.alchemy--;
     box.rarity = 'rare';
     box.mods = rollStrongboxMods('rare');
+  } else if (orbId === 'regal' && box.rarity === 'magic') {
+    const choices = rollStrongboxMods('rare').filter(m => !box.mods.some(old => old.id === m.id));
+    if (!choices.length) return false;
+    box.mods.push(choices[Math.floor(Math.random() * choices.length)]);
+    box.rarity = 'rare';
+    state.currencies.regal--;
   } else if (orbId === 'chaos' && (box.rarity === 'rare' || box.rarity === 'magic')) {
     state.currencies.chaos--;
     box.mods = rollStrongboxMods(box.rarity);

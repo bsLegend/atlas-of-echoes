@@ -378,7 +378,10 @@ export function unequipItem(slot: string): boolean {
 
 export function equipItem(idx: number, forcedSlot?: string): boolean {
   const it = state.inventory[idx]; if (!it) return false;
-  if (!fitsSlot(it,forcedSlot || it.slot)) {
+  const targetSlot = forcedSlot || (isRingSlot(it.slot)
+    ? (state.equipped.ring1 && !state.equipped.ring2 ? 'ring2' : 'ring1')
+    : it.slot);
+  if (!fitsSlot(it,targetSlot)) {
     showLootBanner(it.offhandType === 'quiver' ? 'Requires Bow' : 'Incompatible offhand', 'text-rose-400');
     return false;
   }
@@ -393,18 +396,6 @@ export function equipItem(idx: number, forcedSlot?: string): boolean {
   closeRingEquipPicker();
   runtime.vaalConfirmPending = false;
   runtime.hinekoraSelectedOrb = null;
-  let targetSlot = forcedSlot || it.slot;
-  if (isRingSlot(it.slot)) {
-    if (forcedSlot === 'ring1' || forcedSlot === 'ring2') {
-      targetSlot = forcedSlot;
-    } else if (!state.equipped.ring1) {
-      targetSlot = 'ring1';
-    } else if (!state.equipped.ring2) {
-      targetSlot = 'ring2';
-    } else {
-      targetSlot = 'ring1';
-    }
-  }
   const old = state.equipped[targetSlot];
   const off = state.equipped.offhand;
   if (targetSlot === 'weapon' && off && !fitsOffhand(state.classId,it,off)) {

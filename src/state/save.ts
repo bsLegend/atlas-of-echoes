@@ -101,7 +101,7 @@ export function createNewSave(classId) {
     allocatedMasteries: {},
     maxTierUnlocked: 1,
     currencies: {
-      gold: 350, transmute: 0, alchemy: 0, scouring: 0, chaos: 0, exalted: 0, divine: 0, annulment: 0, vaal: 0,
+      gold: 350, transmute: 0, alchemy: 0, regal: 0, scouring: 0, chaos: 0, exalted: 0, divine: 0, annulment: 0, vaal: 0,
       fracturing: 0, reflecting_mist: 0, volatile_vaal: 0, hinekora: 0, mirror: 0,
       energy_core: 0,
       breach_splinter: 0, abyss_eye: 0, abyss_bone: 0, ancient_bone: 0, abyss_omen: 0, legion_splinter: 0, expedition_artifact: 0, expedition_coin: 0,
@@ -401,7 +401,7 @@ export function migrateSave(p) {
     .filter(([, count]) => Number.isSafeInteger(count) && Number(count) > 0));
   const cls = CLASSES[p.classId] || CLASSES.berserker;
   const curDef = {
-    gold: 0, transmute: 0, alchemy: 0, scouring: 0, chaos: 0, exalted: 0, divine: 0, annulment: 0, vaal: 0,
+    gold: 0, transmute: 0, alchemy: 0, regal: 0, scouring: 0, chaos: 0, exalted: 0, divine: 0, annulment: 0, vaal: 0,
     fracturing: 0, reflecting_mist: 0, volatile_vaal: 0, hinekora: 0, mirror: 0,
     energy_core: 0,
     breach_splinter: 0, abyss_eye: 0, abyss_bone: 0, ancient_bone: 0, abyss_omen: 0, legion_splinter: 0, expedition_artifact: 0, expedition_coin: 0,

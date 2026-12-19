@@ -1,4 +1,4 @@
-import { CURRENCIES } from '../../data/currencies';
+import { balanceBonusOrb, CURRENCIES } from '../../data/currencies';
 
 import { EPIC_PACTSPIRITS, EPIC_PITY_LIMIT, FEATURED_EPIC_CHANCE, getFeaturedEpic, PACTSPIRITS, PET_MOD_LABELS } from '../../data/pactspirits';
 
@@ -195,6 +195,7 @@ function rollCurrencyReward() {
   else if (r < 0.88) { curId = 'expedition_artifact'; amt = 4; }
   else if (r < 0.94) { curId = Math.random() < 0.5 ? 'alchemy' : 'scouring'; amt = 2; }
   else { curId = 'gold'; amt = 180; }
+  curId = balanceBonusOrb(curId);
   state.currencies[curId] = (state.currencies[curId] || 0) + amt;
   return { kind:'currency', curId, amt, rarity:'rare' };
 }

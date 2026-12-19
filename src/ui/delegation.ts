@@ -72,6 +72,7 @@ import {
 import { confirmDiscardGem, setBackpackTab, closeRingEquipPicker, equipItem, initEquipmentDrag, toggleItemLock, unequipItem } from './modals/invModal';
 import { closeConfirmPopup, confirmPopupAccept } from './modals/confirmPopup';
 import { toggleUniqueHighlight, setCodexSlotFilter, setCodexTierFilter, showCodexUniqueTooltip } from './modals/codexModal';
+import { selectCard, turnIn } from './modals/divinationModal';
 import { buyShopItem, buyVault, bulkSell, rollShopStock, sellItem, setVendorTab } from './modals/vendorModal';
 import {
   centerAtlasTree,
@@ -244,6 +245,8 @@ export function initDelegation(): void {
       case 'highlight-unique': toggleUniqueHighlight(id, el); break;
       case 'set-skills-tab': setSkillsTab(arg); break;
       case 'discard-gem': confirmDiscardGem(idx); break;
+      case 'select-card': selectCard(arg); break;
+      case 'turn-in': turnIn(arg); break;
       case 'backpack-tab': setBackpackTab(arg); break;
       case 'change-active': openGemPicker('active', idx); break;
       case 'gem-tab': gemTab(arg); break;

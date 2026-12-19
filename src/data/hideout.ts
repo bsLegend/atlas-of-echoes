@@ -7,6 +7,7 @@ export const extent = HIDEOUT_TILES * TILE_SIZE - 2 * border;
 // IDs are persistent save keys. Offsets are relative to the spawn point.
 const devices = [
   { type:'map_device',      x:0,    y:-190, label:'Map Device [M]' },
+  { type:'navali',          x:0,    y:120,  label:'Navali · Divination' },
   { type:'vendor',          x:-225, y:-135, label:'Vendor Shop [V]' },
   { type:'dummy',           x:225,  y:-135, label:'Target Dummy', hitShake:0 },
   { type:'well_of_souls',   x:-290, y:45,   label:'Well of Souls [Desecrate]' },

@@ -78,7 +78,7 @@ export const UBER_STRICT_SHOW_CUR = new Set(['simulacrum_splinter', 'delirium_or
 
 export function passesLootFilter(entry, filterId = (typeof state !== 'undefined' && state ? state.lootFilter : 'all')) {
   if (!entry) return false;
-  if (entry.kind === 'medium') return true;
+  if (entry.kind === 'medium' || entry.kind === 'card') return true;
   const f = LOOT_FILTER_ORDER.includes(filterId) ? filterId : 'all';
   if (f === 'all') return true;
   if (entry.kind === 'currency') {

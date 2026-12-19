@@ -1,0 +1,96 @@
+import { after, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'vite';
+
+const server = await createServer({
+  configFile:false, server:{middlewareMode:true,hmr:false,ws:false}, optimizeDeps:{noDiscovery:true}
+});
+after(() => server.close());
+const load = name => server.ssrLoadModule('/src/' + name + '.ts');
+const el = {getContext:()=>({}), style:{}, addEventListener(){}, classList:{add(){},remove(){}}};
+globalThis.document = {getElementById:()=>el,createElement:()=>el,addEventListener(){}};
+globalThis.window = {addEventListener(){}};
+const { createNewSave, migrateSave } = await load('state/save');
+const { runtime, setState } = await load('state/store');
+const { cards } = await load('data/divination');
+const { exchangeCard } = await load('state/divination');
+const { killEnemy } = await load('engine/combat');
+const { MAX_GEM_INVENTORY_SIZE } = await load('data/constants');
+
+function setup() {
+  const hero = createNewSave('ranger');
+  hero.level = 81;
+  setState(hero);
+  Object.assign(runtime, {mode:'hideout', modalOpen:'navali'});
+  return hero;
+}
+
+test('all sets pay once, preserve leftovers, item levels and implicits through migration', t => {
+  t.mock.method(Math,'random',()=>.5);
+  const hero = setup();
+  delete hero.divinationCards;
+  migrateSave(hero);
+  assert.deepEqual(hero.divinationCards,{});
+  assert.equal(cards.length,16);
+  const amounts = [8,11,10,5,9,7,7,9,10,1,7,5,5,2,4,13];
+  for (const [i,c] of cards.entries()) {
+    assert.equal(c.size, amounts[i]);
+    hero.divinationCards[c.id] = c.size + Number(c.size > 1);
+    assert.ok(exchangeCard(c.id).received);
+    assert.equal(hero.divinationCards[c.id], Number(c.size > 1));
+    assert.ok(exchangeCard(c.id).error);
+  }
+  const saved = JSON.parse(JSON.stringify(hero));
+  migrateSave(saved);
+  assert.equal(saved.divinationCards.house,2);
+  assert.equal(saved.currencies.mirror,1);
+  assert.equal(saved.currencies.hinekora,2);
+  assert.equal(saved.currencies.fracturing,2);
+  assert.equal(saved.currencies.annulment,1);
+  assert.equal(saved.currencies.chaos,5);
+  assert.equal(saved.currencies.alchemy,5);
+  assert.equal(saved.inventory.length,8);
+  assert.deepEqual(saved.inventory.slice(0,7).map(it=>it.fx),
+    ['headhunter','headhunter','headhunter','mageblood','mageblood','mageblood','nimis']);
+  for (const [i,item] of saved.inventory.entries()) {
+    const n = [0,1,2,0,1,2,0,0][i];
+    assert.equal(item.itemLevel,81);
+    assert.equal(item.rarity,'unique');
+    assert.equal(item.corrupted, n > 0);
+    assert.equal(item.implicits.length,n);
+    assert.equal(new Set(item.implicits.map(m=>m.stat)).size,n);
+    assert.ok(item.implicits.every(m=>m.source === 'corruption'));
+  }
+  assert.equal(saved.gemInventory.at(-1).level,21);
+  assert.equal(saved.gemInventory.at(-1).kind,'active');
+});
+
+test('wrong location and full bags preserve sets', () => {
+  const hero = setup();
+  hero.divinationCards = {doctor:8, cataclysm:13, chaos:1};
+  hero.inventory.length = 40;
+  hero.gemInventory.length = MAX_GEM_INVENTORY_SIZE;
+  assert.ok(exchangeCard('doctor').error);
+  assert.ok(exchangeCard('cataclysm').error);
+  runtime.mode = 'map';
+  assert.ok(exchangeCard('chaos').error);
+  assert.deepEqual(hero.divinationCards,{doctor:8,cataclysm:13,chaos:1});
+});
+
+test('quantity grants extra card rolls while a currency wish leaves them alone', t => {
+  t.mock.method(Math,'random',()=>.02);
+  const hero = setup();
+  hero.level = 100;
+  Object.assign(runtime,{mapTier:16,mode:'map',monsterLevel:83,mapStats:{iiq:0,iir:0,turbo:0},
+    mapW:50,mapH:50,grid:new Uint8Array(2500).fill(1),enemies:[],effects:[]});
+  function drops(iiq,wish) {
+    runtime.groundLoot = [];
+    runtime.mirage = wish ? {wish,guards:new Set()} : null;
+    runtime.mapStats.iiq = iiq;
+    killEnemy({x:500,y:500,rarity:'rare',mods:[],maxHp:100});
+    return runtime.groundLoot.filter(l=>l.kind==='card').length;
+  }
+  assert.equal(drops(0),1);
+  assert.equal(drops(100),2);
+  assert.equal(drops(100,'currency'),2);
+});

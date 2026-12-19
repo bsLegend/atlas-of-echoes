@@ -538,6 +538,7 @@
                 <div class="flex gap-1 items-center">
                   <button class="tl-tab tl-tab-active text-xs px-2 py-1" data-action="backpack-tab" data-arg="gear">Gear</button>
                   <button class="tl-tab text-xs px-2 py-1" data-action="backpack-tab" data-arg="gems">Gems</button>
+                  <button class="tl-tab text-xs px-2 py-1" data-action="backpack-tab" data-arg="cards">Divination</button>
                 </div>
                 <span class="text-xs font-semibold text-amber-200">(<span id="invCount">0</span>/<span id="invCap">40</span>)</span>
                 <button data-action="open-modal" data-arg="vendor" class="arpg-btn rounded px-2 py-0.5 text-[11px] text-yellow-300">Vendor Shop ⚖️</button>
@@ -552,6 +553,15 @@
     </div>
 
     <!-- VENDOR SHOP MODAL -->
+    <div id="modal-navali" class="modal-box hidden arpg-panel max-w-3xl w-full p-5" role="dialog" aria-labelledby="navaliTitle">
+      <div class="flex items-center justify-between mb-3">
+        <h2 id="navaliTitle" class="font-arpg text-xl font-bold">Navali · Divination</h2>
+        <button data-action="close-modal" class="arpg-btn px-3 py-1 text-xs">Close [Esc]</button>
+      </div>
+      <div id="navaliCollection"></div>
+      <div id="navaliReceipt" role="status"></div>
+    </div>
+
     <div id="modal-vendor" class="modal-box hidden arpg-panel rounded-xl max-w-4xl w-full p-5 max-h-[90vh] overflow-y-auto">
       <div class="flex justify-between items-center mb-3">
         <div>

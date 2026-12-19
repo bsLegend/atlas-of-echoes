@@ -28,6 +28,7 @@ import { overrealmDropMult } from './leagues/overrealm';
 import { getLeagueBonuses, onLeagueEnemyKilled, recordAtlasMapCompletion, recordLeagueQuestProgress } from './leagues/shared';
 
 import { splitExile } from './rogueExiles';
+import { rollCard, cardRarity } from '../data/divination';
 import { cloneDroppedItem, dropExileLoot, dropLootAt } from './loot';
 
 import { enterHideout } from './mapGen';
@@ -1732,6 +1733,15 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>) {
   const tierBoost = (e.deliriumBoss?lb.deliriumTierBoost:0) + (pb.uniqueTierBoost || 0) + (e.isBreach ? (pb.breachTierBoost || 0) : 0) + (e.isLegion ? ((lb.legionTierBoost || 0) + (pb.legionTierBoost || 0)) : 0) + (e.isExpedition ? ((lb.expeditionTierBoost || 0) + (pb.expeditionTierBoost || 0) + (e.expUniqueBoost || 0)) : 0) + (e.isAfterlight ? (0.20 + (lb.afterlightTierBoost || 0) + (e.isGoldenWraith ? 0.35 : 0)) : 0) + (e.isOutlaw ? (lb.outlawTierBoost || 0) : 0) + (e.isBoss ? 0.6 : (e.isLeagueBoss ? (lb.breachApex ? 1.2 : 0.8) : 0));
   const bossUniqBonus = e.isBoss ? (1 + (pb.bossUniqueBoost || 0)) : 1;
   for (let i=0; i<rolls; i++) {
+    // Each IIQ-scaled roll has an independent card chance, before any currency modifiers.
+    const card = rollCard();
+    if (card) {
+      const { color, tier } = cardRarity(card);
+      runtime.groundLoot.push({ kind:'card', cardId:card.id, label:'✧ ' + card.name, color, tier,
+        x:e.x, y:e.y, tx:e.x + 24, ty:e.y - 20, t:0 });
+      audio.playDrop(tier);
+      if (tier >= 5) showLootBanner('✧ ' + card.name, 'text-fuchsia-200');
+    }
     dropLootAt(e.x, e.y, (e.isBoss ? 2.0 : e.isLeagueBoss ? 1.8 : e.rarity==='rare' ? 1.35 : 1) * iirMult * bossUniqBonus, {
       source:dropSource, rarity:e.isBoss || e.isLeagueBoss ? 'boss' : e.rarity, tierBoost, petIds:activePets,
       dropMult:run ? overrealmDropMult(run) : dropMult, afterlightMods

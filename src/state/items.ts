@@ -45,11 +45,11 @@ export const ITEM_ICON_MAP = {
   belt: 'assets/items/belt.webp',
   ring: 'assets/items/ring.webp',
   ring1: 'assets/items/ring.webp',
-  ring2: 'assets/items/ring2.webp',
+  ring2: 'assets/items/ring.webp',
   amulet: 'assets/items/amulet.webp'
 };
 
-export const ITEM_SLOT_EMOJI = { weapon:'⚔️', offhand:'🛡️', helm:'🪖', chest:'🦺', gloves:'🧤', boots:'🥾', belt:'🪢', ring:'💍', ring1:'💍', ring2:'💎', amulet:'📿' };
+export const ITEM_SLOT_EMOJI = { weapon:'⚔️', offhand:'🛡️', helm:'🪖', chest:'🦺', gloves:'🧤', boots:'🥾', belt:'🪢', ring:'💍', ring1:'💍', ring2:'💍', amulet:'📿' };
 
 const weaponFallbacks: Record<WeaponType, string> = {
   sword_1h: '🗡️', axe_1h: '🪓', mace_1h: '🔨',

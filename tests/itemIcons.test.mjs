@@ -35,6 +35,12 @@ test('Quill Rain in the Codex uses the same bow as equipped gear', () => {
   assert.equal(icon(preview), icon({ slot: 'weapon', weaponType: 'bow', mirrored: true }));
 });
 
+test('rings keep the same icon in either equipment slot', () => {
+  for (const slot of ['ring', 'ring1', 'ring2']) {
+    assert.equal(icon({ slot }), 'assets/items/ring.webp');
+  }
+});
+
 test('empty and unknown bases retain the slot image', () => {
   assert.equal(icon({ slot: 'weapon' }), 'assets/items/weapon.webp');
   assert.equal(icon({ slot: 'offhand', offhandType: 'unknown' }), icon({ slot: 'offhand' }));

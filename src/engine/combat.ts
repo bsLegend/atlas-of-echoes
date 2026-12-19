@@ -96,7 +96,7 @@ export function spawnPhantasm(x: number, y: number, dur = 15): void {
   });
 }
 
-function getSuppProjMods(supps: string[], st: Record<string, any>) {
+export function getSuppProjMods(supps: string[], st: Record<string, any>) {
   const defs = getSupportDefs(supps);
   let extraProj = st.extraProj || 0;
   let extraPierce = st.seqProjPierce || 0;
@@ -123,7 +123,7 @@ function getSuppProjMods(supps: string[], st: Record<string, any>) {
   return { extraProj, extraPierce, extraChains, fork, nova, barrage, volley, canReturn, returnDamageMult };
 }
 
-function spawnProjectilePattern(opts: {
+export function spawnProjectilePattern(opts: {
   ox: number; oy: number; ang: number; baseCount: number; spd: number;
   spread: number; minNovaCount?: number; coneSpread?: number;
   dmg: number; dmgMap: Record<string, any>; elem: string; supps: string[]; skillId: string;

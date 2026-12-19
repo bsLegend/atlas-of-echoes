@@ -17,7 +17,7 @@ import { inferEnemyDmgType } from '../data/statsMeta';
 import { createEmptyEternityBuffs } from '../data/uniques';
 
 import { tickAscendancy, tickAscendancyTarget } from './ascendancyEffects';
-import { applyDamage, castSkill, computeEnemyHitBonus, createHitBatch, damagePlayer, executeEnemyAttack, fireEnemyProjectile, killEnemy, pickStrafeDirection } from './combat';
+import { applyDamage, castSkill, computeEnemyHitBonus, createHitBatch, damagePlayer, executeEnemyAttack, fireEnemyProjectile, getSuppProjMods, killEnemy, pickStrafeDirection, spawnProjectilePattern } from './combat';
 
 import { openAbyssalChamberChest } from './leagues/abyss';
 
@@ -531,27 +531,32 @@ export function update(dt) {
           }
           if (woTarget) {
             runtime.winterOrbFireCd = Math.max(0, runtime.winterOrbFireCd + fireInterval);
-            const woBd = computeSkillDamageBreakdown('winter_orb', st, woSupps, woLvl);
+            const activeWoSupps = woParams ? woParams.supps : woSupps;
+            const woBd = computeSkillDamageBreakdown('winter_orb', st, activeWoSupps, woLvl);
             const woSk = SKILLS.winter_orb;
-            const woAoeMult = woParams ? woParams.aoeMult : Math.max(0.45, 1 + st.aoe / 100 + (woSupps.includes('aoe') ? 0.35 : 0) - (woSupps.includes('conc') ? 0.28 : 0));
-            const woCnt = 1 + st.extraProj + (woSupps.includes('gmp') ? 2 : 0);
+            const woAoeMult = woParams ? woParams.aoeMult : Math.max(0.45, 1 + st.aoe / 100 + (activeWoSupps.includes('aoe') ? 0.35 : 0) - (activeWoSupps.includes('conc') ? 0.28 : 0));
+            const woProjSpdMult = (st.shrineProjSpeedMult || 1) * (1 + ((st.seqProjSpd || 0) + (st.gear.projectileSpeed || 0)) / 100);
+            const woSpd = woSk.speed * woProjSpdMult;
+            const woPMods = getSuppProjMods(activeWoSupps, st);
             const ox = p.x, oy = p.y - 20;
             const baseAng = Math.atan2(woTarget.y - oy, woTarget.x - ox);
-            for (let wi = 0; wi < woCnt; wi++) {
-              const a = baseAng + (wi - (woCnt - 1) / 2) * 0.16;
-              runtime.projectiles.push({
-                x: ox, y: oy, vx: Math.cos(a) * woSk.speed, vy: Math.sin(a) * woSk.speed,
-                dmg: woBd.totalDmg, dmgMap: { ...woBd.dmgMap }, elem: woBd.dominantElem,
-                supps: woSupps, skillId: 'winter_orb', isTriggered: true, color: woSk.color,
-                life: woSk.range / woSk.speed, ignited: false,
-                isWinterOrbProj: true, targetId: woTarget.id, aoeRadius: Math.round(55 * woAoeMult),
-                pierces: woSupps.includes('pierce') ? 3 : 0,
-                canReturn: woSupps.includes('return_proj'), returning: false,
-                chains: (woSupps.includes('chain') ? 2 : 0) + (st.projChain || 0),
-                fork: woSupps.includes('fork') || (st.projFork || 0) > 0,
-                hitSet: new Set()
-              });
-            }
+            const woAoeRadius = Math.round(55 * woAoeMult);
+            spawnProjectilePattern({
+              ox, oy, ang: baseAng, baseCount: woSk.proj || 1, spd: woSpd,
+              spread: 0.16, minNovaCount: 8,
+              dmg: woBd.totalDmg, dmgMap: woBd.dmgMap, elem: woBd.dominantElem,
+              supps: activeWoSupps, skillId: 'winter_orb', isTriggered: true, color: woSk.color,
+              life: woSk.range / woSpd,
+              pierces: (woSk.pierces || 0) + woPMods.extraPierce,
+              canReturn: woPMods.canReturn, returnDamageMult: woPMods.returnDamageMult,
+              chains: woPMods.extraChains, fork: woPMods.fork,
+              pMods: woPMods,
+              buildExtra: () => ({
+                isWinterOrbProj: true,
+                targetId: woPMods.nova ? undefined : woTarget.id,
+                aoeRadius: woAoeRadius
+              })
+            });
             audio.playFrostCast();
           } else {
             runtime.winterOrbFireCd = 0;
@@ -1150,6 +1155,7 @@ export function update(dt) {
         applyProjImpact({ isDummy:true, x:dummy.x, y:dummy.y }, 'dummy');
         if ((pr.pierces || 0) > 0) {
           pr.pierces--;
+          if (pr.isWinterOrbProj && pr.targetId === 'dummy') pr.targetId = undefined;
           if (!pr.isFreezingPulse && !pr.isFrostbolt && !pr.isTornadoPrimary) continue;
         } else {
           if (pr.canReturn && !pr.returning) {
@@ -1178,19 +1184,25 @@ export function update(dt) {
     if (hit) {
       pr.hitSet.add(hit.id);
       applyProjImpact(hit, hit.id);
-      if ((pr.pierces || 0) > 0) { pr.pierces--; continue; }
+      if ((pr.pierces || 0) > 0) {
+        pr.pierces--;
+        if (pr.isWinterOrbProj && pr.targetId === hit.id) pr.targetId = undefined;
+        continue;
+      }
       if (pr.chains > 0) {
         pr.chains--;
         const nxt = findEnemiesNear(hit.x, hit.y, 240, 4).find(x => !pr.hitSet.has(x.id));
         if (nxt) {
           const a = Math.atan2(nxt.y-pr.y, nxt.x-pr.x), spd = Math.hypot(pr.vx, pr.vy);
-          pr.vx = Math.cos(a)*spd; pr.vy = Math.sin(a)*spd; pr.life = 0.5; continue;
+          pr.vx = Math.cos(a)*spd; pr.vy = Math.sin(a)*spd; pr.life = 0.5;
+          if (pr.isWinterOrbProj) pr.targetId = nxt.id;
+          continue;
         }
       }
       if (pr.fork) {
         pr.fork = false;
         const baseA = Math.atan2(pr.vy, pr.vx), spd = Math.hypot(pr.vx, pr.vy);
-        [-0.42, 0.42].forEach(off => runtime.projectiles.push({ ...pr, dmgMap: pr.dmgMap ? { ...pr.dmgMap } : null, vx:Math.cos(baseA+off)*spd, vy:Math.sin(baseA+off)*spd, life:0.45, fork:false, hitSet:new Set(pr.hitSet) }));
+        [-0.42, 0.42].forEach(off => runtime.projectiles.push({ ...pr, targetId: pr.isWinterOrbProj ? undefined : pr.targetId, dmgMap: pr.dmgMap ? { ...pr.dmgMap } : null, vx:Math.cos(baseA+off)*spd, vy:Math.sin(baseA+off)*spd, life:0.45, fork:false, hitSet:new Set(pr.hitSet) }));
       }
       if (pr.canReturn && !pr.returning) {
         const retMult = pr.returnDamageMult ?? 0.50;

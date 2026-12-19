@@ -65,11 +65,12 @@ const { buildHudBuffs } = await load('ui/hud');
 
 const close = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} != ${b}`);
 
-function setupWinterOrbHero({ castSpeed = 0, atkSpd = 0, supps = [], arcaneSurge = false } = {}) {
+function setupWinterOrbHero({ castSpeed = 0, atkSpd = 0, extraProj = 0, projectileSpeed = 0, supps = [], arcaneSurge = false } = {}) {
   const hero = createNewSave('elementalist');
   hero.unlockedSkills.winter_orb = 1;
   hero.hotbar = ['winter_orb'];
   hero.skillSupports.winter_orb = supps;
+  hero.skillSockets.winter_orb = Math.max(hero.skillSockets.winter_orb || 1, supps.length);
   hero.equipped = {
     weapon: {
       id: 'test_wand',
@@ -82,6 +83,8 @@ function setupWinterOrbHero({ castSpeed = 0, atkSpd = 0, supps = [], arcaneSurge
       stats: {
         ...(castSpeed ? { castSpeed } : {}),
         ...(atkSpd ? { atkSpd } : {}),
+        ...(extraProj ? { extraProj } : {}),
+        ...(projectileSpeed ? { projectileSpeed } : {}),
       },
     },
   };
@@ -260,4 +263,67 @@ test('tooltip metrics and HUD buff reflect Winter Orb projectile frequency formu
   const chanRateLine = buffChan.stats.find(s => s.startsWith('Projectile Rate:'));
   assert.equal(chanRateLine, movingRateLine);
   assert.ok(!buffChan.notes.some(n => n.includes('80% more') || n.includes('2×')));
+});
+
+test('Winter Orb Cold AoE bolts scale with GMP, Volley, Nova, extraProj, pierce, chain, fork, return, and proj speed', () => {
+  // 1. GMP (+4 => 5 bolts)
+  setupWinterOrbHero({ supps: ['gmp'] });
+  runtime.winterOrbFireCd = 0;
+  update(1 / TICK_RATE);
+  assert.equal(runtime.projectiles.length, 5);
+  for (const pr of runtime.projectiles) {
+    assert.equal(pr.isWinterOrbProj, true);
+    assert.ok(pr.aoeRadius > 0);
+    assert.equal(pr.targetId, 'dummy');
+  }
+
+  // 2. Volley (+2 => 3 parallel bolts; recover spawn origin before homing tick)
+  setupWinterOrbHero({ supps: ['volley'] });
+  runtime.props = [{ type: 'dummy', x: 300, y: 180 }]; // aligned with oy = p.y - 20 = 180
+  runtime.winterOrbFireCd = 0;
+  update(1 / TICK_RATE);
+  assert.equal(runtime.projectiles.length, 3);
+  const spawnYs = runtime.projectiles.map(pr => Math.round(pr.y - pr.vy / TICK_RATE)).sort((a, b) => a - b);
+  assert.deepEqual(spawnYs, [160, 180, 200], 'volley bolts should spawn at -20, 0, +20 perpendicular offsets');
+
+  // 3. Nova Ring (8 bolts in 360° with no homing targetId)
+  setupWinterOrbHero({ supps: ['nova'] });
+  runtime.winterOrbFireCd = 0;
+  update(1 / TICK_RATE);
+  assert.equal(runtime.projectiles.length, 8);
+  for (const pr of runtime.projectiles) {
+    assert.equal(pr.isWinterOrbProj, true);
+    assert.equal(pr.targetId, undefined);
+  }
+
+  // 4. Stacking GMP (+4) + Volley (+2) + gear extraProj (+2) + pierce/chain/fork/return + 50% proj speed
+  setupWinterOrbHero({
+    extraProj: 2,
+    projectileSpeed: 50,
+    supps: ['gmp', 'volley', 'pierce', 'chain', 'fork', 'return_proj'],
+  });
+  runtime.winterOrbFireCd = 0;
+  update(1 / TICK_RATE);
+  assert.equal(runtime.projectiles.length, 9);
+  for (const pr of runtime.projectiles) {
+    assert.equal(pr.pierces, 3);
+    assert.equal(pr.chains, 2);
+    assert.equal(pr.fork, true);
+    assert.equal(pr.canReturn, true);
+    close(pr.returnDamageMult, 0.5, 1e-6);
+    close(Math.hypot(pr.vx, pr.vy), 640 * 1.5, 1e-3);
+  }
+
+  // 5. Tooltip DPS scales with multiple projectiles
+  setupWinterOrbHero({ supps: [] });
+  const baseM = computeSkillMetrics('winter_orb', []);
+  const gmpM = computeSkillMetrics('winter_orb', ['gmp']);
+  const volleyM = computeSkillMetrics('winter_orb', ['volley']);
+  const novaM = computeSkillMetrics('winter_orb', ['nova']);
+  assert.equal(gmpM.projCount, 5);
+  close(gmpM.totalDps / baseM.totalDps, 5 * 0.74, 1e-6);
+  assert.equal(volleyM.projCount, 3);
+  close(volleyM.totalDps / baseM.totalDps, 3 * 0.85, 1e-6);
+  assert.equal(novaM.projCount, 8);
+  close(novaM.totalDps / baseM.totalDps, 3 * 0.85, 1e-6);
 });

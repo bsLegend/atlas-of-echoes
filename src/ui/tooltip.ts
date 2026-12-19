@@ -465,9 +465,9 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0) 
     return total + hit * (1 + st.crit / 100 * (critMulti / 100 - 1));
   }, 0) / links.length : 0;
 
-  const isProjSkill = sk.type === 'proj' || sk.type === 'tornado_shot' || sk.type === 'ball_lightning' || sk.type === 'freezing_pulse' || sk.type === 'frostbolt' || sk.type === 'dash_blink_arrow';
+  const isProjSkill = sk.type === 'proj' || sk.type === 'tornado_shot' || sk.type === 'ball_lightning' || sk.type === 'freezing_pulse' || sk.type === 'frostbolt' || sk.type === 'winter_orb' || sk.type === 'dash_blink_arrow';
   const singleDps = avgHit * hitsPerSec;
-  const projHitFactor = hasBarrage ? projCount : Math.min(projCount, 3);
+  const projHitFactor = (hasBarrage || (sk.type === 'winter_orb' && !hasNova)) ? projCount : Math.min(projCount, 3);
   const shockwaveDps = hasShockwave ? Math.min(1 * st.cdrMult, hitsPerSec) * (baseDmg * 1.65 * expectedCritFactor) : 0;
   const prismaticDps = hasPrismatic ? Math.min(2 * st.cdrMult, hitsPerSec) * (st.dmg * 1.35 * (1 + (st.moreSpellDmg || 0) / 100) * expectedCritFactor) : 0;
   const phantasmDps = hasPhantasm ? (st.dmg * 0.55 * 5) : 0;

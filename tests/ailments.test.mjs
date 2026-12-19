@@ -44,6 +44,34 @@ test('area hits reuse stats until a charge, buff or kill changes combat state',(
   } finally { Object.assign(p,{ charges, rage }); }
 });
 
+test('a lethal area hit reuses unchanged stats and still awards each kill',()=>{
+  const hero = createNewSave('elementalist');
+  hero.level = 100;
+  // Random starter affixes can restore mana on kill and invalidate the batch.
+  hero.equipped = {};
+  setState(hero);
+  const { enemies, mode, effects, floaters, particles } = runtime;
+  const rand = Math.random;
+  try {
+    Math.random = ()=>0.99;
+    Object.assign(runtime,{mode:'map', effects:[], floaters:[], particles:[],
+      enemies:Array.from({length:100},(_,id)=>enemy({id,x:100+id%10,y:100,hp:1,mods:[],rarity:'normal'}))});
+    rebuildSpatial();
+    const batch = createHitBatch([]);
+    const stats = batch.stats();
+    for (const e of runtime.enemies) applyDamage(e,10000,'phys',[],null,false,false,{phys:10000},{},batch);
+    assert.equal(hero.tracker.kills.total,100);
+    assert.ok(runtime.enemies.every(e=>e.dead));
+    assert.equal(batch.stats(),stats);
+    hero.level--;
+    assert.notEqual(batch.stats().maxHp,stats.maxHp);
+  } finally {
+    Math.random = rand;
+    Object.assign(runtime,{ enemies, mode, effects, floaters, particles });
+    rebuildSpatial();
+  }
+});
+
 test('overlapping Shatters hit every target and rebuilding cells removes stale targets',()=>{
   setState(createNewSave('elementalist'));
   const { enemies, mode, effects, floaters } = runtime;

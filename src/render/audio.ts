@@ -106,25 +106,18 @@ export const audio = {
       // Damped Stereo Cathedral Convolution Reverb (2.6s)
       this.wet = this.ctx.createGain(); this.wet.gain.value = 0.38;
       this.reverb = this.ctx.createConvolver();
-      const len = Math.floor(sr * 2.6);
-      const buf = this.ctx.createBuffer(2, len, sr);
-      const earlyMs = [14, 28, 45, 68, 95];
-      for (let ch = 0; ch < 2; ch++) {
-        const d = buf.getChannelData(ch);
-        let lp = 0;
-        const alpha = 0.16; // 1-pole low-pass damping removes metallic harshness
-        for (let i = 0; i < len; i++) {
-          const white = (Math.random() * 2 - 1);
-          lp = lp + alpha * (white - lp);
-          const env = Math.pow(1 - i / len, 3.1) * 0.42;
-          d[i] = lp * env;
-        }
-        earlyMs.forEach((ms, idx) => {
-          const sampleIdx = Math.min(len - 1, Math.floor((ms + ch * 5) * sr / 1000));
-          d[sampleIdx] += (idx % 2 === 0 ? 1 : -0.8) * (0.28 - idx * 0.04);
-        });
-      }
-      this.reverb.buffer = buf;
+      // Dry sound is available immediately, even when workers are blocked.
+      try {
+        const worker = new Worker(new URL('./reverb.worker.ts', import.meta.url), { type:'module' });
+        worker.onmessage = ({ data: channels }: MessageEvent<Float32Array<ArrayBuffer>[]>) => {
+          worker.terminate();
+          const buf = this.ctx.createBuffer(2, channels[0].length, sr);
+          channels.forEach((samples, ch) => buf.copyToChannel(samples, ch));
+          this.reverb.buffer = buf;
+        };
+        worker.onerror = () => worker.terminate();
+        worker.postMessage(sr);
+      } catch { /* Continue without reverb. */ }
       this.wet.connect(this.reverb);
       this.reverb.connect(this.toneLow);
 

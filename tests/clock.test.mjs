@@ -1,6 +1,31 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SimulationClock } from '../src/engine/clock.ts';
+import { MotionBuffer } from '../src/render/interpolation.ts';
+
+test('240 FPS shows eight motion samples per tick without moving combat coordinates', () => {
+  const clock = new SimulationClock(), motion = new MotionBuffer();
+  const player = {x:0,y:0}, teleport = {x:0,y:0};
+  const step = () => {
+    motion.clear();
+    motion.captureAll([{x:0,y:0}, player, teleport]);
+    player.x += 8;
+    teleport.y += 500;
+    motion.finish();
+  };
+  clock.advance(1000/30, step, running);
+  for (let frame=0; frame<16; frame++) {
+    motion.draw(clock.fraction, () => {
+      assert.ok(Math.abs(player.x-frame)<1e-8);
+      assert.equal(teleport.y, frame<8 ? 500 : 1000);
+    });
+    assert.equal(player.x,frame<8 ? 8 : 16);
+    clock.advance(1000/240, step, running);
+  }
+  player.x = 100;
+  motion.draw(0, () => assert.equal(player.x,100));
+  assert.equal(player.x,100);
+});
 
 const running = () => false;
 

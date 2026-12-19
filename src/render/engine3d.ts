@@ -1,3 +1,7 @@
+import { poseAfterlight } from './leagueSpirits';
+import { animateOverrealm } from './leaguePortals';
+import { leagueTime } from './leagueGeometry';
+import { leagueViewport } from './leagueEffects';
 import { buildLeagueModel } from './leagueModels';
 import { leagueSizes, type LeagueArt } from './leagueArt';
 import { sanctuaryFloor, buildStation } from './sanctuary';
@@ -454,6 +458,16 @@ export const Engine3D = {
     this.shrineObjs = [];
     this.strongboxObjs = [];
 
+    // Build the dense geometry at map load so approaching an encounter doesn't
+    // interrupt a combat frame. Only prepare the models this level can display.
+    const leagues = runtime.leagues;
+    if (runtime.mode === 'map' && leagues) {
+      if (leagues.delirium?.mode === 'mirror') this._leaguePool('delirium');
+      if (leagues.overrealm?.some(o => o.kind !== 'clock')) this._leaguePool('overrealm');
+      if (leagues.breaches?.length) this._leaguePool('breach');
+      if (leagues.afterlights?.length) this._leaguePool('afterlight');
+    }
+
     const isHideout = runtime.mode === 'hideout';
     const bId = isHideout ? 'hideout' : (runtime.biome?.id || BIOMES[0].id);
     const accent = isHideout ? '#38bdf8' : (runtime.biome?.accent || '#38bdf8');
@@ -829,6 +843,18 @@ export const Engine3D = {
     return { grp, model, mat, legs, wings, floater };
   },
 
+  _leaguePool(id: LeagueArt) {
+    let pool = this.leagueModels.get(id);
+    if (!pool) {
+      const first = buildLeagueModel(id);
+      first.visible = false;
+      this.dynGroup.add(first);
+      pool = { models: [first], used: 0 };
+      this.leagueModels.set(id, pool);
+    }
+    return pool;
+  },
+
   _ensurePoolMesh(arr, idx, makeFn) {
     if (!arr[idx]) {
       const m = makeFn();
@@ -1092,20 +1118,17 @@ export const Engine3D = {
       });
     }
 
+    leagueTime.value = t;
+    leagueViewport.value = this.renderer.domElement.height;
     for (const pool of this.leagueModels.values()) {
       for (let i = 0; i < pool.used; i++) pool.models[i].visible = false;
       pool.used = 0;
     }
-    const placeProp = (id: LeagueArt, x: number, y: number, size = leagueSizes[id], lift = 0) => {
-      let pool = this.leagueModels.get(id);
-      if (!pool) {
-        pool = { models: [], used: 0 };
-        this.leagueModels.set(id, pool);
-      }
-      const model = this._ensurePoolMesh(pool.models, pool.used++, () =>
-        pool.models.length ? pool.models[0].clone() : buildLeagueModel(id));
+    const placeProp = (id: LeagueArt, x: number, y: number, size = leagueSizes[id]) => {
+      const pool = this._leaguePool(id);
+      const model = this._ensurePoolMesh(pool.models, pool.used++, () => pool.models[0].clone());
       model.scale.setScalar(size / 100);
-      model.position.set(x, 2 + lift, y);
+      model.position.set(x, 2, y);
       return model;
     };
     if (runtime.mode === 'map' && runtime.leagues) {
@@ -1114,9 +1137,6 @@ export const Engine3D = {
         if (br.state === 'done') return;
         const distP = Math.hypot(br.x - p.x, br.y - p.y);
         if (br.state === 'closed' && distP < 1200) {
-          const pulse = 1 + Math.sin(t * 4.5 + br.id) * 0.14;
-          placeDisc(br.x, 2.0, br.y, 40 * pulse, '#9333ea', 0.42);
-          placeRing(br.x, 2.4, br.y, 44 * pulse, '#e879f9', 0.90);
           placeProp('breach', br.x, br.y);
         } else if (br.state === 'open' || br.state === 'closing') {
           const rad = Math.max(12, br.radius);
@@ -1326,15 +1346,12 @@ export const Engine3D = {
           placeRing(endPt.x, 2.2, endPt.y, 26, '#5eead4', 0.65);
         }
         if (al.state === 'dormant') {
-          const pulse = 1 + Math.sin(t * 4.2 + al.id) * 0.1;
-          placeDisc(al.x, 2.0, al.y, 34 * pulse, '#0f766e', 0.42);
-          placeRing(al.x, 2.5, al.y, 38 * pulse, '#2dd4bf', 0.92);
-          placeProp('afterlight', al.x, al.y, leagueSizes.afterlight, 6 + Math.sin(t * 3) * 4);
+          poseAfterlight(placeProp('afterlight', al.x, al.y), al, t);
         } else if (al.state === 'escort' || al.state === 'finale') {
           const auraCol = al.inAura ? '#2dd4bf' : '#94a3b8';
           placeDisc(al.curX, 1.8, al.curY, al.auraR || 700, auraCol, al.inAura ? 0.06 : 0.025);
           placeRing(al.curX, 2.4, al.curY, al.auraR || 700, auraCol, al.inAura ? 0.68 : 0.36);
-          placeProp('afterlight', al.curX, al.curY, leagueSizes.afterlight, 6 + Math.sin(t * 3) * 4);
+          poseAfterlight(placeProp('afterlight', al.curX, al.curY), al, t);
         }
         if (al.reliquary && !al.reliquary.opened) {
           const rx = al.reliquary.x, ry = al.reliquary.y;
@@ -1355,9 +1372,12 @@ export const Engine3D = {
 
       const mist=runtime.leagues.delirium;
       if (mist && (mist.state==='dormant' || mist.mode==='arena')) {
-        placeRing(mist.x,2.4,mist.y,44+Math.sin(t*3)*4,'#e2e8f0',0.95);
-        placeDisc(mist.x,2,mist.y,40,'#c084fc',0.4);
-        if (mist.mode !== 'arena') placeProp('delirium', mist.x, mist.y);
+        if (mist.mode === 'arena') {
+          placeRing(mist.x,2.4,mist.y,44+Math.sin(t*3)*4,'#e2e8f0',0.95);
+          placeDisc(mist.x,2,mist.y,40,'#c084fc',0.4);
+        } else if (Math.hypot(mist.x - p.x, mist.y - p.y) < cullR + 150) {
+          placeProp('delirium', mist.x, mist.y);
+        }
       }
       (runtime.leagues.outlaws || []).forEach(cv => {
         if (Math.hypot((cv.curX ?? cv.x) - p.x, (cv.curY ?? cv.y) - p.y) > 1350) return;
@@ -1406,16 +1426,16 @@ export const Engine3D = {
       const { color } = OVERREALM_MARKERS[kind];
       const pulse = Math.sin(t * 3);
       const clock = kind === 'clock';
-      placeDisc(x, 2, y, clock ? 24 : 46, '#4338ca', 0.45);
-      placeRing(x, 3, y, (clock ? 25 : 48) + pulse * 4, color, 0.85);
       if (clock) {
+        placeDisc(x, 2, y, 24, '#4338ca', 0.45);
+        placeRing(x, 3, y, 25 + pulse * 4, color, 0.85);
         const face = placeRing(x, 32, y, 18, color, 1);
         face.rotation.set(0, 0, 0);
         const hand = placeDisc(x, 32, y, 14, color, 0.9);
         hand.scale.x = 2;
         hand.rotation.set(0, 0, t * 2);
       } else {
-        placeProp('overrealm', x, y);
+        animateOverrealm(placeProp('overrealm', x, y), t);
       }
     }
 

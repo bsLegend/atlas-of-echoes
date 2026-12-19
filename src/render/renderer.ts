@@ -1,3 +1,4 @@
+import { escortTilt } from './leagueSpirits';
 import { drawLeagueBadge, drawLeagueProp, leagueSizes, type LeagueArt } from './leagueArt';
 import { deliriousPct } from '../engine/leagues/delirium';
 import { LABEL_HEIGHT, lootLabels } from './lootLabels';
@@ -114,16 +115,16 @@ function drawAilments(e, x:number, y:number) {
 }
 
 const labelHeights: Record<LeagueArt, number> = {
-  breach: .96, abyss: .74, ritual: .94, legion: .96, afterlight: 1.12,
-  overrealm: .98, expedition: .87, delirium: .88, outlaw: .84
+  breach: .96, abyss: .74, ritual: .94, legion: .96, afterlight: 1.01,
+  overrealm: 1.12, expedition: .87, delirium: .93, outlaw: .84
 };
 
 // Approximate the projected silhouette including the depth of each model.
-function propLabel(id: LeagueArt, x: number, y: number) {
+function propLabel(id: LeagueArt, x: number, y: number, height = labelHeights[id]) {
   const size = leagueSizes[id];
   const cam = Engine3D.cam;
   const point = Engine3D._tmpVec.set(x, 3, y).applyMatrix4(cam.matrixWorldInverse);
-  point.y += size * labelHeights[id];
+  point.y += size * height;
   point.applyMatrix4(cam.projectionMatrix);
   return { x: (point.x + 1) * canvas.width / 2, y: (1 - point.y) * canvas.height / 2 - 6 };
 }
@@ -284,7 +285,7 @@ export function render() {
           const s = propLabel('afterlight', al.x, al.y);
           drawWorldLabel(s.x, s.y, `Afterlight Vigil (${cm.name}) [F]`, '#5eead4', 'afterlight');
         } else if (al.state === 'escort' || al.state === 'finale') {
-          const s = propLabel('afterlight', al.curX, al.curY);
+          const s = propLabel('afterlight', al.curX, al.curY, labelHeights.afterlight - .23 * escortTilt(al));
           drawWorldLabel(s.x, s.y, `${cm.name} (${Math.round((al.progress||0)*100)}%)`, cm.color, 'afterlight');
         } else if (al.reliquary && !al.reliquary.opened) {
           const s = worldToScreen(al.reliquary.x, al.reliquary.y, 42);

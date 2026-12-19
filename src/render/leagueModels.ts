@@ -1,3 +1,5 @@
+import { buildAfterlight, buildBreach } from './leagueSpirits';
+import { buildDelirium, buildOverrealm } from './leaguePortals';
 import type { LeagueArt } from './leagueArt';
 
 const pi = Math.PI;
@@ -93,32 +95,6 @@ function rift({drum,gem,hoop}: Kit) {
   }
 }
 
-function breach(k: Kit) {
-  rift(k);
-  const {rod,orb,hoop,arc} = k;
-  const stone = 0x887599;
-  rod(stone,[0,4,0],[0,42,0],14,18);
-  orb(stone,0,46,0,25,24,12);
-  for (let i=0;i<4;i++) {
-    const x = (i-1.5)*12, y = [74,88,92,84][i];
-    const a: Point = [x,55,0], b: Point = [x*1.35,y-9,-3], c: Point = [x*1.32,y,9];
-    rod(stone,a,b,6.6,5.6);
-    orb(obsidian,...b,6);
-    rod(stone,b,c,5.7,4.4);
-    orb(stone,...c,4.6);
-    rod(violet,[x*.67,17,-10],[x,55,-9],2,4);
-  }
-  rod(stone,[17,35,3],[30,50,12],9,7);
-  rod(stone,[30,50,12],[23,62,18],7,5);
-  orb(stone,23,62,18,5);
-  for (let i=0;i<7;i++) {
-    const a=i*tau/7, x=Math.cos(a), y=Math.sin(a);
-    arc(0xc35aff,[[0,46,13],[12*x,46+12*y,11],[16*x+4*y,46+16*y,9],[22*x,46+23*y,6]],1.2,true);
-  }
-  hoop(0xfaa1ff,0,46,13,10,10,2,false,true);
-  orb(0x190029,0,46,14,8,8,6);
-}
-
 function abyss({box,rod,skull,drum}: Kit) {
   const brass=0xc4ac7d, green=0x5eff56;
   box(iron,0,22,0,58,32,58);
@@ -188,58 +164,6 @@ function legion(k: Kit) {
   }
 }
 
-function afterlight({plate,box,gem,orb,hoop,drum,rod}: Kit) {
-  const shape=[[-12,0],[-23,67],[-13,86],[13,86],[23,67],[12,0],[0,-6]];
-  plate(gold,shape,-11,21,2);
-  plate(0xfff8dd,shape.map(([x,y])=>[x*.88,40+(y-40)*.91]),11,2);
-  box(gold,0,48,15,4,64,3);
-  box(gold,0,62,15,33,4,3);
-  gem(0xffffb9,0,62,18,6,9,4,true);
-  hoop(gold,0,62,17,11,11,1.4);
-  for (const s of [-1,1]) {
-    rod(gold,[s*8,6,15],[s*19,65,15],1.3);
-    rod(gold,[s*19,65,15],[s*11,80,15],1.3);
-  }
-  for (const s of [-1,1]) {
-    rod(gold,[s*10,3,-13],[s*19,67,-13],1.6);
-    for (const z of [-14,16]) {
-      const x=s*34, y=z>0?36:62;
-      hoop(0xaff7ff,x,y+7,z-2,8,8,1,false,true);
-      orb(0xcaeeff,x,y,z,5,7,5,true);
-      drum(0xa6c8db,y-20,5,9,27,x,z,7);
-      gem(0xd0ffff,x,y-33,z,6,12,5,true);
-      rod(0xcef9ff,[x,y-8,z],[s*20,y-12,z*.5],3,1);
-    }
-  }
-}
-
-function overrealm(k: Kit) {
-  const {hoop,orb,arc,rod,gem,drum} = k;
-  drum(obsidian,3,39,42,6);
-  hoop(0xe067ff,0,7,0,35,35,1.5,true,true);
-  orb(0x471552,0,47,0,30,32,14);
-  for (let i=0;i<15;i++) {
-    const a=i*tau/15;
-    const point = (r:number,b:number,z:number): Point => [r*Math.cos(b),47+r*Math.sin(b),z];
-    const end=point(43+i%3*3,a+.62,6*Math.cos(i));
-    const bend=point(38,a+.27,10);
-    const path: Point[]=[point(10,a-.6,14),point(24,a,12),point(32,a-.1,6),bend];
-    arc(i%2 ? 0x733882 : 0x512b67,path,4);
-    rod(obsidian,bend,end,4,0);
-    arc(0xc63bfa,path.map(([x,y,z])=>[x,y,z+3.8]),.85,true);
-    gem(0x883bba,end[0],end[1],end[2],2,5,2);
-  }
-  for (let i=-2;i<=2;i++) {
-    const y=43+i*7, w=19-Math.abs(i)*3;
-    arc(0xb875a5,[[-w,y+7,15],[0,y,20],[w,y+7,15]],2);
-  }
-  gem(0xffc9ff,0,47,22,5,15,5,true);
-  for (let i=0;i<8;i++) {
-    const a=i*pi/4, x=25*Math.sin(a), z=25*Math.cos(a);
-    arc(violet,[[0,38,0],[x,30,z],[x*.8,14,z*.8],[x*1.35,7,z*1.35]],3);
-  }
-}
-
 function expedition({box,rod,drum,arc,plate}: Kit) {
   const wood=0x9a5934;
   drum(0x593e32,2,43,46,4);
@@ -260,33 +184,6 @@ function expedition({box,rod,drum,arc,plate}: Kit) {
   for (const x of [14,32]) box(iron,x,14,5,3,22,25);
   box(gold,23,17,17,6,7,3);
   arc(0xbf4630,[[-19,15,26],[-12,6,34],[10,5,30],[7,6,11],[15,12,7]],1.8);
-}
-
-function delirium({orb,hoop,gem,arc,rod}: Kit) {
-  orb(0xabc8e5,0,48,0,25,38,6);
-  for (const [w,r,c] of [[26,3,iron],[29,2,edge],[24,1,0xd7faff]]) {
-    hoop(c,0,48,1,w,w*1.48,r,false,r===1);
-  }
-  for (let i=0;i<12;i++) {
-    const a=i*tau/12;
-    gem(edge,31*Math.cos(a),48+44*Math.sin(a),1,5,7,5);
-  }
-  hoop(0xccf3ff,0,48,3,23,36,1,false,true);
-  for (const s of [-1,1]) {
-    rod(0xe4f6ff,[s*18,48,5],[s*9,70,6],1.3,1.3,true);
-    rod(0x859cc2,[s*15,43,6],[s*8,59,7],1,1,true);
-  }
-  const crack: Point[]=[[10,80,4],[-3,62,7],[6,55,7],[-7,39,7],[0,31,6],[-9,15,4]];
-  for(let i=1;i<crack.length;i++) rod(ink,crack[i-1],crack[i],1.6);
-  rod(ink,[6,55,7],[20,66,5],1);
-  rod(ink,[-7,39,7],[-21,43,5],1);
-  for (const s of [-1,1]) {
-    for (const z of [-1,1]) {
-      arc(iron,[[s*26,47,0],[s*23,22,z*5],[s*16,10,z*13],[s*36,4,z*22]],4);
-    }
-    arc(0xadbdca,[[s*23,6,4],[s*40,24,0],[s*35,39,-4],[s*40,55,-8]],1.5);
-    rod(0xccefff,[s*18,53,5],[s*12,74,5],1,1,true);
-  }
 }
 
 function outlaw({box,rod,add}: Kit) {
@@ -327,14 +224,17 @@ function outlaw({box,rod,add}: Kit) {
   }
 }
 
-const builders = {breach,abyss,ritual,legion,afterlight,overrealm,expedition,delirium,outlaw};
+const builders = {abyss,ritual,legion,expedition,outlaw};
 
 export function buildLeagueModel(id: LeagueArt) {
+  if (id === 'delirium') return buildDelirium();
+  if (id === 'overrealm') return buildOverrealm();
+  if (id === 'breach') return buildBreach();
+  if (id === 'afterlight') return buildAfterlight();
   const kit = sculpt();
   builders[id](kit);
   const model = kit.finish();
   model.rotation.order = 'YXZ';
-  if (['breach','afterlight','delirium','overrealm'].includes(id)) model.rotation.x = -.36;
   if (id === 'abyss' || id === 'expedition') model.rotation.y = .48;
   return model;
 }

@@ -1,3 +1,4 @@
+import { energyBudget } from '../../data/energy';
 import { cocTiming } from '../../engine/castOnCrit';
 import { leagueBadgeHtml } from '../../render/leagueArt';
 import { ATLAS_MAX_POINTS } from '../../data/atlasTree';
@@ -115,6 +116,7 @@ export function renderStatsModal() {
 
   const ribbonEl = document.getElementById('statsVitalRibbon');
   if (ribbonEl) {
+    const energy = energyBudget(state);
     ribbonEl.innerHTML = `
       <div class="rounded-lg bg-black/55 border border-rose-500/35 px-3 py-2">
         <div class="text-[9.5px] uppercase tracking-wider text-slate-400 font-bold">Vitality Pool</div>
@@ -129,8 +131,8 @@ export function renderStatsModal() {
         <div class="font-mono text-xs font-bold text-emerald-300 mt-0.5">${effRes}% Res • ${effDodge}% Dodge • ${Math.round(evaChance)}% Eva • ${Math.round(armorPdr)}% Arm</div>
       </div>
       <div class="rounded-lg bg-black/55 border border-sky-500/35 px-3 py-2">
-        <div class="text-[9.5px] uppercase tracking-wider text-slate-400 font-bold">Speed & Charges</div>
-        <div class="font-mono text-xs font-bold text-sky-300 mt-0.5">${st.speed} Spd • 🔴${st.effEnd} 🟢${st.effFrenzy} 🔵${st.effPower}</div>
+        <div class="text-[9.5px] uppercase tracking-wider text-slate-400 font-bold">Energy</div>
+        <div class="font-mono text-xs font-bold text-sky-300 mt-0.5">${energy.free} / ${energy.maximum} free <span class="text-slate-400 font-normal">(${energy.reserved} reserved)</span></div>
       </div>
     `;
   }

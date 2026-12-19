@@ -1,3 +1,4 @@
+import { energyBudget } from '../../data/energy';
 import { fitsOffhand } from '../../data/weapons';
 import { discardGem, gemDefinitions, reconcileEnergy } from '../../state/gems';
 import { MAX_GEM_INVENTORY_SIZE } from '../../data/constants';
@@ -180,11 +181,13 @@ export function renderInvModal() {
     `<div class="flex flex-wrap items-baseline justify-between gap-x-1">
       <dt>${label}</dt><dd class="font-bold ${color}">${value.toLocaleString()}${suffix}</dd>
     </div>`;
+  const energy = energyBudget(state);
   document.getElementById('charStatsBox').innerHTML = `
-    <dl class="grid grid-cols-3 gap-2 rounded-t-md bg-slate-800/60 px-2 py-2 text-center">
+    <dl class="grid grid-cols-4 gap-2 rounded-t-md bg-slate-800/60 px-2 py-2 text-center">
       <div><dt>Life</dt><dd class="text-base font-bold text-rose-300">${st.maxHp.toLocaleString()}</dd></div>
       <div><dt>ES</dt><dd class="text-base font-bold text-cyan-300">${st.maxEs.toLocaleString()}</dd></div>
       <div><dt>Mana</dt><dd class="text-base font-bold text-blue-300">${st.maxMp.toLocaleString()}</dd></div>
+      <div title="${energy.free} free • ${energy.reserved} reserved"><dt>Energy</dt><dd class="text-base font-bold text-sky-300">${energy.maximum.toLocaleString()}</dd></div>
     </dl>
     <dl class="grid grid-cols-2 gap-x-5 gap-y-1 px-2 py-2">
       ${stat('Armor', st.armor, 'text-slate-100')}

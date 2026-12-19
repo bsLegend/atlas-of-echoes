@@ -44,9 +44,8 @@ export function dropLegionReward(x, y, rewardType = 'currency', opts: Record<str
       recordCurrencyDrop('legion_splinter', amt);
       recordDropFeed({ kind:'currency', curId:'legion_splinter', amt });
     } else if (rewardType === 'gem') {
-      const cid = Math.random() < 0.025 ? 'coc_gem' : 'uncut_gem';
-      if (cid === 'coc_gem') triggerDivineAlert('👑 [LEGION GEM] CAST ON CRIT SUPPORT! 👑', 'text-yellow-300');
-      audio?.playDrop?.(CURRENCIES[cid].tier, cid === 'coc_gem' ? 0 : null);
+      const cid = 'uncut_gem';
+      audio?.playDrop?.(CURRENCIES[cid].tier, null);
       runtime.groundLoot.push({ kind:'currency', curId:cid, amt:dropMult, x, y, tx:ox, ty:oy, t:0 });
       recordCurrencyDrop(cid, dropMult);
       recordDropFeed({ kind:'currency', curId:cid, amt:dropMult });

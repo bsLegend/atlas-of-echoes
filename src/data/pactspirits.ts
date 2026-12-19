@@ -58,11 +58,11 @@ export const PACTSPIRITS = {
     milestones:{ c2:'+25% Chaos/Alch Drops', c4:'+15% Global IIQ', c6:'+60% Divine Weight' }
   },
   kuroha_gem: {
-    id:'kuroha_gem', name:'Kuroha, Prism Kitsune', title:'Gem & CoC Maiden', category:'standard', rarity:'legendary',
-    desc:'+55% Uncut Gem, CoC & Jeweller Drop Rate. C2:+25% Jewellers • C4:+45% CoC Rate • C6:+60% Perfect Jeweller',
+    id:'kuroha_gem', name:'Kuroha, Prism Kitsune', title:'Gem Maiden', category:'standard', rarity:'legendary',
+    desc:'+55% Uncut Gem & Jeweller Drop Rate. C2:+25% Jewellers • C4:+45% Gem/Jeweller Drop Rate • C6:+60% Perfect Jeweller',
     pal:{ hair:'#f43f5e', hairHi:'#fbcfe8', eyes:'#22d3ee', skin:'#fdf0ed', outfit:'#500724', accent:'#f472b6', motif:'fox' },
     mods:{ gemDropBoost:0.55 },
-    milestones:{ c2:'+25% Lesser/Greater Jewellers', c4:'+45% CoC Drop Rate', c6:'+60% Perfect Jeweller Weight' }
+    milestones:{ c2:'+25% Lesser/Greater Jewellers', c4:'+45% Gem/Jeweller Drop Rate', c6:'+60% Perfect Jeweller Weight' }
   },
   lyra_fortune: {
     id:'lyra_fortune', name:'Lyra, Astral Muse', title:'Fortune Weaver', category:'standard', rarity:'legendary',
@@ -239,7 +239,7 @@ export const PET_MOD_LABELS = {
   uniqueTierBoost: ['+', '% T0/T1 Weight'],
   currencyMult: ['+', '% Currency Drops'],
   highCurBoost: ['+', '% Exalt/Divine Weight'],
-  gemDropBoost: ['+', '% Gem/Jeweller/CoC'],
+  gemDropBoost: ['+', '% Gem/Jeweller'],
   iiq: ['+', '% IIQ'],
   iir: ['+', '% IIR'],
   rollBonus: ['+', '% Bonus Rolls'],

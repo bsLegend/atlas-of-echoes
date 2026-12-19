@@ -95,7 +95,7 @@ export function dropAbyssChestHoard(x, y, chestType = 'trove', opts: Record<stri
     cid = cr < 0.025 ? 'divine' : cr < 0.05 ? 'annulment' : cr < 0.55 ? 'exalted' : 'chaos';
   } else if (cType === 'cache') {
     const gr = Math.random();
-    cid = gr < 0.01 ? 'coc_gem' : gr < 0.03 ? 'jeweller_perfect' : gr < 0.16 ? 'jeweller_greater' : 'uncut_gem';
+    cid = gr < 0.03 ? 'jeweller_perfect' : gr < 0.16 ? 'jeweller_greater' : 'uncut_gem';
   }
   audio.playCurrencyDrop(cid);
   runtime.groundLoot.push({ kind:'currency', curId:cid, amt:dropMult, x, y, tx:x+26, ty:y+14, t:0 });

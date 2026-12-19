@@ -368,7 +368,6 @@ export function initInput() {
       { tier:4, rareT5:true, label:'🌟 [T5 RARE] Astral Blade', col:'text-rose-300' },
       { tier:4, uniq:1, label:'✨ [T1 VERY RARE] Cospri\'s Malice', col:'text-orange-400' },
       { tier:5, label:'✦ DIVINE ORB DROP! ✦', col:'text-amber-100', flash:true },
-      { tier:5, uniq:0, label:'👑 [T0 GEM] CAST ON CRIT SUPPORT! 👑', col:'text-yellow-300', flash:true },
       { tier:5, uniq:0, label:'👑 [T0 CHASE UNIQUE] MAGEBLOOD! 👑', col:'text-yellow-300', flash:true }
     ];
     const s = seq[testDropIdx++ % seq.length];

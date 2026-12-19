@@ -68,13 +68,13 @@ export const LOOT_FILTERS = {
   'rare+':     { id:'rare+',     label:'RARE+',    cls:'text-amber-300',   desc:'Hide Normal & Magic (except T4+ Magic)' },
   strict:      { id:'strict',      label:'STRICT',   cls:'text-orange-300',  desc:'Show T2+ Rares, Uniques, Chaos+ & League currencies (hides T1 Rares, Transmute/Alch)' },
   very_strict: { id:'very_strict', label:'V.STRICT', cls:'text-rose-300',    desc:'Show T3+ Rares, Uniques, Exalted+/Gems/Greater+ Jewellers/League (hides Chaos/Lesser/Gold)' },
-  uber_strict: { id:'uber_strict', label:'UBER',     cls:'text-fuchsia-300', desc:'Endgame Uber Strict: T4+ Rares, T0-T2 Uniques, Exalt/Divine/Greater+ Jewellers/Gems/CoC/League only' },
+  uber_strict: { id:'uber_strict', label:'UBER',     cls:'text-fuchsia-300', desc:'Endgame Uber Strict: T4+ Rares, T0-T2 Uniques, Exalt/Divine/Greater+ Jewellers/Gems/League only' },
   t0_currency: { id:'t0_currency', label:'T0+CUR',   cls:'text-yellow-300',  desc:'T0 Chase Only: Only T0 Uniques & all Currency (hides all other gear & non-T0 uniques)' }
 };
 
 export const VERY_STRICT_HIDE_CUR = new Set(['gold', 'transmute', 'alchemy', 'scouring', 'chaos', 'jeweller_lesser']);
 
-export const UBER_STRICT_SHOW_CUR = new Set(['simulacrum_splinter', 'delirium_orb_currency', 'delirium_orb_unique', 'delirium_orb_gem', 'delirium_orb_map', 'delirium_orb_gear', 'exalted', 'divine', 'annulment', 'vaal', 'fracturing', 'reflecting_mist', 'volatile_vaal', 'hinekora', 'mirror', 'uncut_gem', 'jeweller_greater', 'jeweller_perfect', 'coc_gem', 'breach_splinter', 'abyss_eye', 'abyss_bone', 'ancient_bone', 'abyss_omen', 'legion_splinter', 'expedition_artifact', 'expedition_coin', 'tower_coin', 'tower_token', 'vault_keycard', 'base_mod', 'exp_mod_warlock', 'exp_mod_vanguard', 'exp_mod_sniper', 'exp_mod_tank']);
+export const UBER_STRICT_SHOW_CUR = new Set(['simulacrum_splinter', 'delirium_orb_currency', 'delirium_orb_unique', 'delirium_orb_gem', 'delirium_orb_map', 'delirium_orb_gear', 'exalted', 'divine', 'annulment', 'vaal', 'fracturing', 'reflecting_mist', 'volatile_vaal', 'hinekora', 'mirror', 'uncut_gem', 'jeweller_greater', 'jeweller_perfect', 'breach_splinter', 'abyss_eye', 'abyss_bone', 'ancient_bone', 'abyss_omen', 'legion_splinter', 'expedition_artifact', 'expedition_coin', 'tower_coin', 'tower_token', 'vault_keycard', 'base_mod', 'exp_mod_warlock', 'exp_mod_vanguard', 'exp_mod_sniper', 'exp_mod_tank']);
 
 export function passesLootFilter(entry, filterId = (typeof state !== 'undefined' && state ? state.lootFilter : 'all')) {
   if (!entry) return false;
@@ -277,7 +277,7 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {},
     classId:state?.classId, level:runtime.monsterLevel, rarityBonus, dropMult, alMods,
     pb:{
       currencyMult:pb.currencyMult, goldBoost:pb.goldBoost, highCurBoost:pb.highCurBoost,
-      divineWeightBoost:pb.divineWeightBoost, gemDropBoost:pb.gemDropBoost, cocDropBoost:pb.cocDropBoost,
+      divineWeightBoost:pb.divineWeightBoost, gemDropBoost:pb.gemDropBoost,
       perfJewelBoost:pb.perfJewelBoost, jewelDropBoost:pb.jewelDropBoost, chaosAlchBoost:pb.chaosAlchBoost,
       uniqueChance:pb.uniqueChance, t0WeightMult:pb.t0WeightMult
     },
@@ -478,7 +478,7 @@ export function dropStrongboxLoot(box: any) {
     const count = scaleCount(2 + Math.floor(Math.random() * 3));
     for (let i = 0; i < count; i++) {
       const r = Math.random();
-      const cid = r < 0.03 ? 'coc_gem' : r < 0.12 ? 'jeweller_perfect' : r < 0.35 ? 'jeweller_greater' : 'uncut_gem';
+      const cid = r < 0.12 ? 'jeweller_perfect' : r < 0.35 ? 'jeweller_greater' : 'uncut_gem';
       const amt = cid === 'uncut_gem' ? (1 + Math.floor(Math.random() * 2)) : 1;
       pushStrongboxCurrency(cid, amt, box.x, box.y, isMirrored);
     }

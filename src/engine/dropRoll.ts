@@ -28,8 +28,7 @@ export function rollDrop({ rarityBonus, level, classId, dropMult, opts, alMods, 
     const mistCut = hinekoraCut + REFLECTING_MIST_DROP_WEIGHT * divMult;
     const fractCut = mistCut + FRACTURING_DROP_WEIGHT * divMult * (craftCurM > 1 ? 1.35 : 1);
     const volVaalCut = fractCut + VOLATILE_VAAL_DROP_WEIGHT * divMult * (craftCurM > 1 ? 1.35 : 1);
-    const cocCut = volVaalCut + 0.06 * (1 + (pb.gemDropBoost || 0) * 0.6 + (pb.cocDropBoost || 0)) * gemJewelM;
-    const divCut = cocCut + DIVINE_DROP_WEIGHT * divMult;
+    const divCut = volVaalCut + DIVINE_DROP_WEIGHT * divMult;
     const annulCut = divCut + DIVINE_DROP_WEIGHT * divMult;
     const perfCut = annulCut + 0.025 * (1 + (pb.gemDropBoost || 0) + (pb.perfJewelBoost || 0)) * gemJewelM;
     const greatCut = perfCut + 0.36 * (1 + (pb.gemDropBoost || 0) + (pb.jewelDropBoost || 0)) * gemJewelM;
@@ -46,7 +45,6 @@ export function rollDrop({ rarityBonus, level, classId, dropMult, opts, alMods, 
     else if (roll < mistCut)    { curId = 'reflecting_mist'; amt = 1; alert = ['🪞 REFLECTING MIST DROPPED! 🪞', 'text-sky-300']; }
     else if (roll < fractCut)   { curId = 'fracturing'; amt = 1; alert = ['✴️ FRACTURING ORB DROPPED! ✴️', 'text-amber-300']; }
     else if (roll < volVaalCut) { curId = 'volatile_vaal'; amt = 1; alert = ['🩸 VOLATILE VAAL ORB DROPPED! 🩸', 'text-red-400']; }
-    else if (roll < cocCut)     { curId = 'coc_gem'; amt = 1; alert = ['👑 [T0 GEM] CAST ON CRIT SUPPORT! 👑', 'text-yellow-300']; }
     else if (roll < divCut)     { curId = 'divine'; amt = 1; alert = ['✦ DIVINE ORB DROPPED! ✦', 'text-amber-100']; }
     else if (roll < annulCut)   { curId = 'annulment'; amt = 1; }
     else if (roll < perfCut)    { curId = 'jeweller_perfect'; amt = 1; alert = ["💎 PERFECT JEWELLER'S ORB!", 'text-yellow-200']; }

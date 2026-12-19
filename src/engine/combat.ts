@@ -1,3 +1,4 @@
+import { attackInterval, cocLinks, nextCocSpell } from './castOnCrit';
 import { onMirageKill } from './leagues/mirage';
 import { wishAmount } from '../data/mirage';
 import { deliriousPct, deliriumMitigation, onDeliriumEnemyKilled, reviveInSimulacrum } from './leagues/delirium';
@@ -287,7 +288,9 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
         runtime.movementGlobalCooldownMax = movGcd;
       }
     } else {
-      runtime.skillCds[skillId] = castParams.effectiveCd;
+      runtime.skillCds[skillId] = supps.includes('coc') && !isMovement
+        ? attackInterval(p.attackDeadlines, skillId, simulation.tick, castParams.effectiveCd)
+        : castParams.effectiveCd;
       runtime.skillCdMax[skillId] = castParams.effectiveCd;
       if (isMovement) {
         runtime.movementGlobalCooldown = castParams.effectiveCd;
@@ -845,16 +848,14 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
   return castParams;
 }
 
-export function triggerCastOnCrit(sourceSkillId, targetEnemy) {
-  const st = getPlayerStats();
-  const icd = 0.15 / st.cdrMult; // 150ms base ICD scaled by Cooldown Recovery Rate!
-  const now = simulation.time;
-  if ((runtime.player.cocCds[sourceSkillId] || 0) > now) return;
-  runtime.player.cocCds[sourceSkillId] = now + icd;
+export function triggerCastOnCrit(sourceSkillId, targetEnemy, cdrMult = getPlayerStats().cdrMult) {
+  const links = cocLinks(sourceSkillId, state.cocTriggers[sourceSkillId]);
+  const { cocNext, cocCds } = runtime.player;
+  const id = nextCocSpell({ cocNext, cocCds }, sourceSkillId, links, simulation.tick, cdrMult);
+  if (id) castCritSpell(SKILLS[id], targetEnemy);
+}
 
-  const spellId = (state.cocTriggers && state.cocTriggers[sourceSkillId]) || 'ice_nova';
-  const sp = SKILLS[spellId] || SKILLS.ice_nova;
-
+function castCritSpell(sp, targetEnemy) {
   // Visual CoC Ring & Sound
   runtime.effects.push({ type:'coc_ring', x:targetEnemy.x, y:targetEnemy.y, r:48, life:0.22, maxLife:0.22, color:'#f43f5e' });
   spawnFloater(targetEnemy.x, targetEnemy.y - 44, `⚡ CoC: ${sp.name}`, '#fb7185', false);
@@ -1221,13 +1222,19 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
 
   if (state.ascendancyId && !e.inStasis) onAscendancyHit(e,dmg,isCrit,isSpellHit,projectile,rawDmg,elem,dmgMap,hitOpts);
 
+  // Start the dummy session before a first-hit proc increments its counter.
+  if (e.isDummy) recordDummyDamage(dmg);
+
   // CAST ON CRIT TRIGGER (Zero infinite recursion: !isTriggered)
   if (isCrit && !isTriggered && sourceSkillId && supps.includes('coc')) {
-    triggerCastOnCrit(sourceSkillId, e);
+    triggerCastOnCrit(sourceSkillId, e, st.cdrMult);
   }
 
   // Unique Item On-Hit / On-Crit Triggers
-  if (!isTriggered && isCrit && st.uniques.has('cospri')) triggerCastOnCrit('cospri_fx', e);
+  if (!isTriggered && isCrit && st.uniques.has('cospri') && simulation.time >= (p.cospriCd || 0)) {
+    p.cospriCd = simulation.time + 0.15 / st.cdrMult;
+    castCritSpell(SKILLS.ice_nova, e);
+  }
   if (!isTriggered && isCrit && st.uniques.has('the_saviour')) {
     const sa = Math.atan2(e.y - runtime.player.y, e.x - runtime.player.x);
     runtime.projectiles.push({ x:runtime.player.x, y:runtime.player.y, vx:Math.cos(sa)*620, vy:Math.sin(sa)*620, dmg:rawDmg*0.55, dmgMap:secondary('phys',0.55), elem:'phys', supps:[], isTriggered:true, color:'#fde047', life:0.75, hitSet:new Set() });
@@ -1272,7 +1279,6 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   if (isCrit) audio.playCrit();
 
   if (e.isDummy) {
-    recordDummyDamage(dmg);
     if (e.curse) e.curse.stored += dmg*0.15;
     if (asc.sapOfNightmares) handleLeech(dmg*(st.leech+suppLeechPct)/100,st.keystones.has('vaal_pact') || (isCrit && st.uniques.has('acuity')));
     const dProp = runtime.props.find(pr => pr.type === 'dummy');

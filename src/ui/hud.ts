@@ -354,8 +354,6 @@ export function updateHUD() {
   if (hudVKey) hudVKey.textContent = String(c.vault_keycard || 0);
   const hudBMod = document.getElementById('hudBaseMod');
   if (hudBMod) hudBMod.textContent = String(c.base_mod || 0);
-  const hudCoC = document.getElementById('hudCoC');
-  if (hudCoC) hudCoC.textContent = String(c.coc_gem || 0);
   const xpPctTxt = state.level >= MAX_PLAYER_LEVEL ? 'MAX' : `${((state.xp / Math.max(1, state.nextXp)) * 100).toFixed(1)}% XP`;
   document.getElementById('charInfoText').textContent = `Lv.${state.level} ${currentAscendancy()?.name ?? CLASSES[state.classId].name} • ${xpPctTxt}`;
   const lf = LOOT_FILTERS[state.lootFilter] || LOOT_FILTERS.all;

@@ -27,7 +27,6 @@ export const MINIMAP_CUR_COLORS = {
   annulment:        { shape:'star',   color:'#22d3ee', r:6 },
   divine:           { shape:'star',   color:'#fef08a', r:6 },
   jeweller_perfect: { shape:'star',   color:'#fde047', r:6 },
-  coc_gem:          { shape:'star',   color:'#fb7185', r:6 },
   exalted:          { shape:'circle', color:'#fb7185', r:4.5 },
   vaal:             { shape:'circle', color:'#f87171', r:4.5 },
   jeweller_greater: { shape:'circle', color:'#60a5fa', r:4.2 },

@@ -148,16 +148,14 @@ export function rollRitualOfferings() {
       const hr = Math.random();
       let curId = ['transmute','alchemy','scouring','chaos','chaos','jeweller_lesser'][Math.floor(Math.random() * 6)];
       if (Math.random() < 0.18) curId = 'uncut_gem';
-      const cocCut = lb.ritualApex ? 0.012 : 0.004;
       const rareCut = lb.ritualHighTier ? 0.085 : 0.035;
-      const divineChance = (rareCut - cocCut) * 0.93;
-      if (hr < cocCut) curId = 'coc_gem';
-      else if (hr < cocCut + divineChance) curId = 'divine';
+      const divineChance = rareCut * 0.93;
+      if (hr < divineChance) curId = 'divine';
       else if (hr < rareCut) curId = 'jeweller_perfect';
       else if (hr < rareCut + divineChance) curId = 'annulment';
       else if (hr < (lb.ritualHighTier ? 0.22 : 0.11)) curId = Math.random() < 0.90 ? 'exalted' : 'jeweller_greater';
       const cur = CURRENCIES[curId];
-      const baseCost = curId === 'coc_gem' ? 5400 : cur.tier >= 5 ? 3900 : curId === 'exalted' ? 1850 : curId === 'jeweller_greater' ? 1450 : cur.tier >= 3 ? 620 : 340;
+      const baseCost = cur.tier >= 5 ? 3900 : curId === 'exalted' ? 1850 : curId === 'jeweller_greater' ? 1450 : cur.tier >= 3 ? 620 : 340;
       offers.push({ kind:'currency', curId, amt:1, cost: Math.round(baseCost * disc) });
     } else {
       const item = makeItem(null, 'rare', runtime.monsterLevel + 2, 0, { allowFractured: true });

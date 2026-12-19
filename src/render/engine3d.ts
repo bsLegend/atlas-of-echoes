@@ -745,7 +745,7 @@ export const Engine3D = {
       m.material.color.set(ep.color || '#ef4444');
     });
 
-    // Loot Pillars (3D vertical skybeams for T2+, Divines, T0 Uniques, CoC)
+    // Loot Pillars (3D vertical skybeams for T2+, Divines, T0 Uniques)
     this.beamMeshes.forEach(m => m.visible = false);
     let bCursor = 0;
     const pillarGeo = this._geo('skybeam', () => new THREE.CylinderGeometry(5, 8, 1, 8, 1, true));

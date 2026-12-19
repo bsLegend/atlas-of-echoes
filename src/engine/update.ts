@@ -336,7 +336,8 @@ export function update(dt) {
   }
   Object.keys(runtime.skillCds).forEach(k => {
     if (runtime.skillCds[k] > 0) {
-      runtime.skillCds[k] = Math.max(0, runtime.skillCds[k] - dt);
+      const remaining = runtime.skillCds[k] - dt;
+      runtime.skillCds[k] = remaining < 1e-9 ? 0 : remaining;
       const maxCh = runtime.skillChargeMax?.[k] || 1;
       if (runtime.skillCds[k] <= 0 && maxCh > 1 && runtime.skillCharges) {
         const cur = runtime.skillCharges[k] ?? 0;

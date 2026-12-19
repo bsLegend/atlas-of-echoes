@@ -117,8 +117,8 @@ export function migrateGems(hero: SaveState) {
       bag.push(g);
     }
   }
+  let linkedCoC = 0;
   if (!previous) {
-    let linkedCoC = 0;
     for (const [sid, level] of Object.entries(hero.unlockedSkills)) {
       if (!SKILLS[sid]) continue;
       const ids = hero.skillSupports[sid] || [];
@@ -127,7 +127,23 @@ export function migrateGems(hero: SaveState) {
       bag.push({ ...createGem('active', sid, level), sockets: sockets(hero.skillSockets[sid]) });
       for (const id of ids) if (id) bag.push(createGem('support', id));
     }
-    hero.currencies.coc_gem = Math.max(0, (hero.currencies.coc_gem || 0) - linkedCoC);
+  }
+  // Before gem inventories, the counter also included socketed copies.
+  const copies = Number(hero.currencies.coc_gem);
+  delete hero.currencies.coc_gem;
+  // Old saves omitted the default Ice Nova choice on non-starter attacks.
+  if (Number.isFinite(copies)) {
+    for (const [sid, links] of Object.entries(hero.equippedGems)) {
+      if (!hero.cocTriggers[sid] && isSupportCompatible(SKILLS[sid], 'coc') && links.supports.some(g => g?.gemId === 'coc')) {
+        hero.cocTriggers[sid] = ['ice_nova'];
+      }
+    }
+  }
+  if (Number.isSafeInteger(copies) && copies > linkedCoC) {
+    // Bound item allocation on imported saves. Excess keeps its full shop value.
+    const count = copies - linkedCoC;
+    for (let i = 0; i < Math.min(count, CAP); i++) bag.push(createGem('support', 'coc'));
+    if (count > CAP) hero.currencies.uncut_gem += count - CAP;
   }
   for (const g of loose.values()) bag.push(mediumItem(g));
   hero.gemInventory = bag.slice(0, CAP);
@@ -144,13 +160,11 @@ export function spaceError(count = 1) {
     ? `Not enough space in your Gems tab (need ${count} free slot${count === 1 ? '' : 's'}).` : '';
 }
 
-export function buyGem(kind: ShopKind, id: string, redeem = false) {
+export function buyGem(kind: ShopKind, id: string) {
   if (!Object.hasOwn(gemDefinitions[kind], id)) return 'Unknown gem.';
-  if (redeem && (kind !== 'support' || id !== 'coc')) return 'Invalid reward.';
-  const currency = redeem ? 'coc_gem' : 'uncut_gem';
-  if (!(state.currencies[currency] >= 1)) return redeem ? 'No reward available.' : 'You need 1 Uncut Gem.';
+  if (!(state.currencies.uncut_gem >= 1)) return 'You need 1 Uncut Gem.';
   if (spaceError()) return spaceError();
-  state.currencies[currency]--;
+  state.currencies.uncut_gem--;
   state.gemInventory.push(createGem(kind, id));
   return '';
 }

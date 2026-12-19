@@ -1,3 +1,4 @@
+import { cocLinks } from '../engine/castOnCrit';
 import { migrateGems } from './gems';
 import { DELIRIUM_ORBS } from '../data/leagues';
 import { normalizeAuras } from './auras';
@@ -113,7 +114,7 @@ export function createNewSave(classId) {
       gold: 350, transmute: 0, alchemy: 0, scouring: 0, chaos: 0, exalted: 0, divine: 0, annulment: 0, vaal: 0,
       fracturing: 0, reflecting_mist: 0, volatile_vaal: 0, hinekora: 0, mirror: 0,
       uncut_gem: 1, jeweller_lesser: 0, jeweller_greater: 0, jeweller_perfect: 0,
-      breach_splinter: 0, abyss_eye: 0, abyss_bone: 0, ancient_bone: 0, abyss_omen: 0, legion_splinter: 0, expedition_artifact: 0, expedition_coin: 0, coc_gem: 0,
+      breach_splinter: 0, abyss_eye: 0, abyss_bone: 0, ancient_bone: 0, abyss_omen: 0, legion_splinter: 0, expedition_artifact: 0, expedition_coin: 0,
       simulacrum_splinter: 0, delirium_orb_currency: 0, delirium_orb_unique: 0, delirium_orb_gem: 0, delirium_orb_map: 0, delirium_orb_gear: 0,
       tower_coin: 0, tower_token: 0, vault_keycard: 0, base_mod: 0, exp_mod_warlock: 0, exp_mod_vanguard: 0, exp_mod_sniper: 0, exp_mod_tank: 0
     },
@@ -129,7 +130,7 @@ export function createNewSave(classId) {
     skillKeys: [...DEFAULT_SKILL_KEYS],
     hotbar: [cls.starter, null, null, null, null, cls.dash],
     skillSupports: { [cls.starter]: [], [cls.dash]: [] },
-    cocTriggers: { [cls.starter]: 'ice_nova' },
+    cocTriggers: {},
     unlockedAuras: { [cls.starterAura]: 1 },
     activeAuras: [cls.starterAura],
     auraSlots: [cls.starterAura, ...Array(AURA_LIMIT - 1).fill(null)],
@@ -410,7 +411,7 @@ export function migrateSave(p) {
     gold: 0, transmute: 0, alchemy: 0, scouring: 0, chaos: 0, exalted: 0, divine: 0, annulment: 0, vaal: 0,
     fracturing: 0, reflecting_mist: 0, volatile_vaal: 0, hinekora: 0, mirror: 0,
     uncut_gem: 1, jeweller_lesser: 1, jeweller_greater: 0, jeweller_perfect: 0,
-    breach_splinter: 0, abyss_eye: 0, abyss_bone: 0, ancient_bone: 0, abyss_omen: 0, legion_splinter: 0, expedition_artifact: 0, expedition_coin: 0, coc_gem: 0,
+    breach_splinter: 0, abyss_eye: 0, abyss_bone: 0, ancient_bone: 0, abyss_omen: 0, legion_splinter: 0, expedition_artifact: 0, expedition_coin: 0,
     simulacrum_splinter: 0, delirium_orb_currency: 0, delirium_orb_unique: 0, delirium_orb_gem: 0, delirium_orb_map: 0, delirium_orb_gear: 0,
     tower_coin: 0, tower_token: 0, vault_keycard: 0, base_mod: 0, exp_mod_warlock: 0, exp_mod_vanguard: 0, exp_mod_sniper: 0, exp_mod_tank: 0
   };
@@ -498,9 +499,11 @@ export function migrateSave(p) {
   delete p.unlockedSkills.pride;
   delete p.skillSockets.pride;
   delete p.skillSupports.pride;
-  delete p.cocTriggers?.pride;
-  for (const id of Object.keys(p.cocTriggers || {})) {
-    if (p.cocTriggers[id] === 'pride') delete p.cocTriggers[id];
+  const oldTriggers = p.cocTriggers || {};
+  p.cocTriggers = {};
+  for (const [id, value] of Object.entries(oldTriggers)) {
+    const links = cocLinks(id, value);
+    if (links.length) p.cocTriggers[id] = links;
   }
   p.hotbar = p.hotbar.map(id => id === 'pride' ? null : id);
   normalizeAuras(p);
@@ -757,7 +760,7 @@ export function loadSaveContainer(): SaveFileContainer {
       if (!slot) return;
       const data = slot.data;
       migrateClass(data);
-      if (!Object.hasOwn(CLASSES, data.classId) || !data.hotbar || !data.cocTriggers) {
+      if (!Object.hasOwn(CLASSES, data.classId) || !data.hotbar) {
         throw Error('Invalid character');
       }
       const entry = makeSlot(i, migrateSave(data));

@@ -88,7 +88,7 @@ export function sanitizeTracker(raw: any, leagueStats?: Record<string, number> |
 
   if (raw.currencyDrops && typeof raw.currencyDrops === 'object') {
     Object.entries(raw.currencyDrops).forEach(([cid, val]) => {
-      base.currencyDrops[cid] = toNonNegInt(val);
+      if (Object.hasOwn(CURRENCIES, cid)) base.currencyDrops[cid] = toNonNegInt(val);
     });
   }
 

@@ -725,7 +725,8 @@ export interface SaveState {
   dashSkill?: string;
   dashLevels?: Record<string, number>;
   skillSupports: Record<string, Array<string | null>>;
-  cocTriggers: Record<string, string>;
+  /** Ordered spell IDs per attack, including duplicate links. */
+  cocTriggers: Record<string, string[]>;
   unlockedAuras: Record<string, number>;
   activeAuras: string[];
   auraSlots: Array<string | null>;

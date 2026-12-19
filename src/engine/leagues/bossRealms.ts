@@ -446,8 +446,6 @@ export function onBossRealmBossKilled(e: Record<string, any>): void {
       triggerDivineAlert(`✦ [${def.shortName.toUpperCase()}] DIVINE ORB DROPPED! ✦`, 'text-amber-100');
     } else if (curId === 'jeweller_perfect') {
       triggerDivineAlert(`💎 [${def.shortName.toUpperCase()}] PERFECT JEWELLER'S ORB!`, 'text-yellow-200');
-    } else if (curId === 'coc_gem') {
-      triggerDivineAlert(`👑 [${def.shortName.toUpperCase()}] CAST ON CRIT SUPPORT! 👑`, 'text-yellow-300');
     }
     runtime.groundLoot.push({ kind: 'currency', curId, amt, x: e.x, y: e.y, tx: e.x + ox, ty: e.y + oy, t: 0 });
     recordCurrencyDrop(curId, amt);
@@ -476,8 +474,7 @@ export function onBossRealmBossKilled(e: Record<string, any>): void {
     }
     for (let g = 0; g < 2; g++) {
       const r = Math.random();
-      const [cid, amt]: [string, number] = r < 0.03 ? ['coc_gem', 1]
-        : r < 0.08 ? ['jeweller_perfect', 1]
+      const [cid, amt]: [string, number] = r < 0.08 ? ['jeweller_perfect', 1]
         : r < 0.30 ? ['jeweller_greater', 1]
         : r < 0.55 ? ['jeweller_lesser', 2]
         : ['uncut_gem', 2 + Math.floor(Math.random() * 2)];

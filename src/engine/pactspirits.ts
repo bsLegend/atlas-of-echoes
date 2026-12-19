@@ -18,7 +18,7 @@ export function computePetBonusesForIds(petIds: any[] = []): Record<string, any>
     iiq:0, iir:0, speed:0, xpBonus:0,
     uniqueChance:0, uniqueTierBoost:0, bossUniqueBoost:0, t0WeightMult:0, bossExtraRoll:0, rollBonus:0,
     currencyMult:0, highCurBoost:0, chaosAlchBoost:0, divineWeightBoost:0, goldBoost:0,
-    gemDropBoost:0, jewelDropBoost:0, cocDropBoost:0, perfJewelBoost:0,
+    gemDropBoost:0, jewelDropBoost:0, perfJewelBoost:0,
     breachDensity:0, breachSplinter:0, breachTierBoost:0, breachDur:0, breachHands:0, extraBreaches:0,
     abyssDensity:0, abyssEyeBonus:0, abyssTroveRolls:0, abyssXp:0, abyssPits:0, abyssGemTrove:false,
     ritualTribute:0, ritualDiscount:0, ritualUniqueBoost:0, ritualPack:0, ritualFreeRerolls:0, ritualSlots:0, ritualHighTier:false,
@@ -74,7 +74,7 @@ export function computePetBonusesForIds(petIds: any[] = []): Record<string, any>
       if (c >= 6) b.divineWeightBoost += 0.60;
     } else if (pid === 'kuroha_gem') {
       if (c >= 2) b.jewelDropBoost += 0.25;
-      if (c >= 4) b.cocDropBoost += 0.45;
+      if (c >= 4) b.gemDropBoost += 0.45;
       if (c >= 6) b.perfJewelBoost += 0.60;
     } else if (pid === 'lyra_fortune') {
       if (c >= 2) b.speed += 8;

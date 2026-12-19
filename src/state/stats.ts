@@ -696,6 +696,9 @@ export function resetPlayerTempBuffs() {
   p.charges = { end:0, endT:0, frenzy:0, frenzyT:0, power:0, powerT:0 };
   p.chargeGenCd = 0;
   p.cocCds = {};
+  p.cocNext = {};
+  p.attackDeadlines = {};
+  p.cospriCd = 0;
   runtime.resoluteReduction = 0;
   runtime.skillCds = {};
   runtime.skillCdMax = {};

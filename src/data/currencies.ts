@@ -31,7 +31,6 @@ export const CURRENCIES = {
   hinekora:         { id:'hinekora',         name:"Hinekora's Lock",         icon:'🔮', color:'#e879f9', beam:'#c026d3', tier:5 },
   mirror:           { id:'mirror',           name:'Mirror of Kalandra',      icon:'🪞', color:'#e0f2fe', beam:'#38bdf8', tier:5 },
   jeweller_perfect: { id:'jeweller_perfect', name:"Perfect Jeweller's Orb",  icon:'💎', color:'#fef08a', beam:'#facc15', tier:5 },
-  coc_gem:          { id:'coc_gem',          name:'Cast on Crit Support',    icon:'⚡', color:'#fb7185', beam:'#f43f5e', tier:5 },
   tower_coin:       { id:'tower_coin',       name:'TOWER Coin',              icon:'🪙', color:'#fbbf24', beam:'#f59e0b', tier:3, desc:'Contraband scrip seized from TOWER Co. Convoys. Spend at the Black Market Fixer to reroll Sequence values.' },
   tower_token:      { id:'tower_token',      name:'TOWER Token',             icon:'🎫', color:'#f59e0b', beam:'#d97706', tier:3, desc:'Syndicate calibration token used to roll Base Sequences onto Weapons and Offhands at the Fixer R&D Bench.' },
   vault_keycard:    { id:'vault_keycard',    name:'Vault Keycard',           icon:'🪪', color:'#38bdf8', beam:'#0284c7', tier:4, desc:'Encrypted TOWER Co. Keycard unlocking entry into the 5-Chamber Central Vault subrealm.' },

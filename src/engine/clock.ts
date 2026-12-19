@@ -1,9 +1,11 @@
-const TICK_RATE = 30;
+export const TICK_RATE = 30;
 const MAX_STEPS = 3;
 
 export class SimulationClock {
   private ticks = 0;
   private pending = 0;
+
+  get tick() { return this.ticks; }
 
   get time() {
     return this.ticks / TICK_RATE;

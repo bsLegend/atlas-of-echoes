@@ -1,3 +1,4 @@
+import { cocTiming } from '../../engine/castOnCrit';
 import { leagueBadgeHtml } from '../../render/leagueArt';
 import { ATLAS_MAX_POINTS } from '../../data/atlasTree';
 
@@ -185,7 +186,7 @@ export function renderStatsOffenceTab({ st, p, hotbarIds, activeSkillId, primary
           ${statRow('Attack / Cast Rate', `${m.castsPerSec.toFixed(2)} /s`, `Effective Cooldown: ${(m.effectiveCd * 1000).toFixed(0)} ms`, 'text-sky-300')}
           ${statRow('Skill Crit & Cost', `${m.critChance}% (${m.critMulti}%)`, `Resource Cost: ${m.manaCost} ${st.keystones.has('blood_magic') ? 'Life' : 'Mana'}`, 'text-yellow-300')}
           ${m.projCount > 1 || m.sk.type === 'proj' ? statRow('Projectiles & AoE', `${m.projCount} Proj${m.aoeRadius ? ` • ${m.aoeRadius}px` : ''}`, `Chain +${st.projChain} • Fork +${st.projFork}`, 'text-lime-300') : (m.aoeRadius ? statRow('Area Radius', `${m.aoeRadius} px`, `+${st.aoe}% Area of Effect`, 'text-lime-300') : '')}
-          ${m.hasCoC ? statRow('Cast on Crit Trigger', `${m.cocSpell.icon} ${statsEscHtml(m.cocSpell.name)}`, `${m.cocProcsPerSec.toFixed(2)} procs/s (${m.cocIcdMs}ms ICD) → +${Math.round(m.cocEstDps).toLocaleString()} DPS`, 'text-rose-300') : ''}
+          ${m.hasCoC ? statRow('Cast on Crit Trigger', `${statsEscHtml(m.cocOrder)}`, `${m.cocProcsPerSec.toFixed(2)} procs/s (${m.cocIcdMs}ms ICD) → +${Math.round(m.cocEstDps).toLocaleString()} DPS`, 'text-rose-300') : ''}
         </div>
         <div class="rounded-lg bg-black/45 border border-slate-800/90 p-2.5 space-y-2">
           <div class="text-[10.5px] uppercase tracking-wider font-bold text-amber-200">Damage Composition</div>
@@ -272,7 +273,7 @@ export function renderStatsOffenceTab({ st, p, hotbarIds, activeSkillId, primary
         ${statRow('Critical Strike Chance', `${st.crit}%`, (critNotes[0] || 'Hard cap 98%') + ((st.spellCritPct || 0) > 0 ? ` • +${st.spellCritPct}% Spell Crit` : ''), st.keystones.has('rt') ? 'text-slate-400' : 'text-yellow-300')}
         ${statRow('Critical Strike Multiplier', `${st.critMulti}%`, critNotes[1] || 'Base 175% + gear/passives', 'text-yellow-200')}
         ${statRow('Attack & Cast Speed', `${st.atkSpd >= 0 ? '+' : ''}${st.atkSpd}% (×${st.spdMult.toFixed(2)})`, st.effFrenzy > 0 ? `Includes +${st.effFrenzy * st.frenzySpeed}% from Frenzy Charges` : 'Scales cooldowns & animation rate', 'text-sky-300')}
-        ${statRow('Cooldown Recovery', `+${st.cdr || 0}% (×${st.cdrMult.toFixed(2)})`, `CoC ICD: ${Math.round((0.15 / st.cdrMult) * 1000)} ms • Dash & skills`, 'text-rose-300')}
+        ${statRow('Cooldown Recovery', `+${st.cdr || 0}% (×${st.cdrMult.toFixed(2)})`, `CoC ICD: ${cocTiming(st.cdrMult).ms.toFixed(2)} ms • Dash & skills`, 'text-rose-300')}
         ${statRow('All Active Skill Levels', `+${st.skillLvl}`, 'Each level grants +14% Skill Base Damage', 'text-cyan-300')}
         ${statRow('Area of Effect', `${st.aoe >= 0 ? '+' : ''}${st.aoe}%`, 'Applies to Slams, Novas, Consecrate & AoE skills', 'text-lime-300')}
         ${statRow('DoT Multiplier', `+${st.dotMulti}%`, (st.moreDot || 0) > 0 ? `Malevolence +${st.moreDot}% More DoT active` : 'Scales Ignite, Bleed, Poison & Burning trails', 'text-fuchsia-300')}
@@ -640,7 +641,7 @@ export function renderStatsTrackerTab() {
 
   const allCurIds = Object.keys(CURRENCIES);
   const coreIds = ['gold', 'transmute', 'alchemy', 'scouring', 'chaos', 'vaal', 'exalted', 'divine', 'annulment', 'fracturing', 'reflecting_mist', 'volatile_vaal', 'hinekora', 'mirror'];
-  const gemIds = ['uncut_gem', 'jeweller_lesser', 'jeweller_greater', 'jeweller_perfect', 'coc_gem'];
+  const gemIds = ['uncut_gem', 'jeweller_lesser', 'jeweller_greater', 'jeweller_perfect'];
   const knownSet = new Set([...coreIds, ...gemIds]);
   const leagueBaseIds = [
     'breach_splinter', 'abyss_eye', 'abyss_bone', 'ancient_bone', 'abyss_omen',

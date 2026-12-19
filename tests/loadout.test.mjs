@@ -11,6 +11,7 @@ const load = name => server.ssrLoadModule('/src/'+name+'.ts');
 const canvas = { getContext:()=>({}), style:{}, addEventListener(){} };
 globalThis.document = {getElementById:()=>canvas,createElement:()=>canvas,addEventListener(){}};
 globalThis.window = {addEventListener(){}};
+const { MAX_GEM_INVENTORY_SIZE: CAP } = await load('data/constants');
 const { createNewSave, migrateSave } = await load('state/save');
 const { setState } = await load('state/store');
 const { getPlayerStats } = await load('state/stats');
@@ -198,7 +199,7 @@ const { isSupportCompatible } = await load('data/supports');
 
 function gemHero() {
   const hero = createNewSave('ranger');
-  hero.currencies.uncut_gem = 100;
+  hero.currencies.uncut_gem = CAP + 10;
   setState(hero);
   return hero;
 }
@@ -208,12 +209,12 @@ test('purchases create distinct items and never spend on missing currency or a f
   hero.currencies.uncut_gem = 0;
   assert.match(buyGem('active','fireball'), /Uncut/);
   assert.equal(hero.gemInventory.length, 0);
-  hero.currencies.uncut_gem = 41;
-  for (let i=0; i<40; i++) assert.equal(buyGem('support','spell_echo'), '');
-  assert.equal(new Set(hero.gemInventory.map(g => g.id)).size, 40);
+  hero.currencies.uncut_gem = CAP + 1;
+  for (let i=0; i<CAP; i++) assert.equal(buyGem('support','spell_echo'), '');
+  assert.equal(new Set(hero.gemInventory.map(g => g.id)).size, CAP);
   assert.match(buyGem('active','arc'), /space/);
   assert.equal(hero.currencies.uncut_gem, 1);
-  assert.equal(hero.gemInventory.length, 40);
+  assert.equal(hero.gemInventory.length, CAP);
 });
 
 test('a full tab permits an active swap and dormant links retain their socket across reload', () => {
@@ -226,9 +227,9 @@ test('a full tab permits an active swap and dormant links retain their socket ac
   const fireball = hero.equippedGems.fireball.active;
   buyGem('active','cleave');
   const cleave = hero.gemInventory.at(-1);
-  while (hero.gemInventory.length < 40) buyGem('active','arc');
+  while (hero.gemInventory.length < CAP) buyGem('active','arc');
   assert.equal(changeActive(0, cleave.id), '');
-  assert.equal(hero.gemInventory.length, 40);
+  assert.equal(hero.gemInventory.length, CAP);
   assert.ok(hero.gemInventory.includes(fireball));
   const saved = migrateSave(JSON.parse(JSON.stringify(hero)));
   setState(saved);
@@ -251,14 +252,14 @@ test('unequip checks the entire chain before returning any items', () => {
     buyGem('support',id);
     assert.equal(changeSupport('fireball', -1, hero.gemInventory.at(-1).id), '');
   }
-  while (hero.gemInventory.length < 38) buyGem('active','arc');
+  while (hero.gemInventory.length < CAP - 2) buyGem('active','arc');
   const before = JSON.stringify(hero);
   assert.match(changeActive(0, null), /need 3 free slots/);
   assert.equal(JSON.stringify(hero), before);
   changeActive(1, hero.gemInventory.at(-1).id);
   assert.equal(changeActive(0, null), '');
   assert.equal(hero.hotbar[0], null);
-  assert.equal(hero.gemInventory.length, 40);
+  assert.equal(hero.gemInventory.length, CAP);
   assert.deepEqual(hero.gemInventory.slice(-3).map(g => g.gemId), ['fireball','spell_echo','faster_casting']);
 });
 
@@ -287,27 +288,27 @@ test('legacy migration restores levels, sockets, links, loose skills and tier ro
   assert.deepEqual(reload.equippedGems, hero.equippedGems);
   assert.equal(socketMedium('fireball','a'),true);
   assert.equal(hero.gemInventory.length,1);
-  while (hero.gemInventory.length < 40) buyGem('active','arc');
+  while (hero.gemInventory.length < CAP) buyGem('active','arc');
   assert.equal(socketMedium('fireball',null),false);
   assert.match(collectMedium({...roll,uid:'b'}), /space/);
   assert.deepEqual(hero.ownedActivationMediums,[roll]);
 });
 
-test('legacy overflow is retained outside the 40 cells until space opens', () => {
+test('legacy overflow is retained outside the bag until space opens', () => {
   const hero = gemHero();
   delete hero.equippedGems;
-  hero.ownedActivationMediums = Array.from({length:42}, (_,i) => ({
+  hero.ownedActivationMediums = Array.from({length:CAP + 2}, (_,i) => ({
     uid:'roll'+i, mediumId:'wind_rhythm', tier:1, baseCooldown:0.6, castSpeedToCdr:0.82
   }));
   hero.hotbar[1] = 'fireball';
   hero.unlockedSkills.fireball = 1;
   migrateSave(hero);
-  assert.equal(hero.gemInventory.length, 40);
+  assert.equal(hero.gemInventory.length, CAP);
   assert.equal(hero.pendingGems.length, 2);
-  assert.equal(socketMedium('fireball','roll41'), false);
+  assert.equal(socketMedium('fireball','roll' + (CAP + 1)), false);
   assert.equal(socketMedium('fireball','roll0'), true);
-  assert.equal(hero.gemInventory.length, 40);
-  assert.equal(hero.gemInventory.at(-1).id,'roll40');
+  assert.equal(hero.gemInventory.length, CAP);
+  assert.equal(hero.gemInventory.at(-1).id,'roll' + CAP);
   assert.equal(hero.pendingGems.length, 1);
   const saved = migrateSave(JSON.parse(JSON.stringify(hero)));
   assert.deepEqual(saved.gemInventory, hero.gemInventory);
@@ -345,15 +346,15 @@ test('aura swaps keep support positions at capacity and unequip returns the whol
   };
   const wrath = buy('aura','wrath');
   const link = buy('auraSupport','amplification');
-  assert.equal(hero.currencies.uncut_gem,98);
+  assert.equal(hero.currencies.uncut_gem, CAP + 8);
   assert.ok(changeAura(1,link));
   assert.ok(changeSupport(hero.hotbar[0],0,link));
   assert.equal(changeSupport('grace',2,link,'auraSupport'),'');
   assert.ok(changeSupport('grace',0,buy('auraSupport','amplification'),'auraSupport'));
   assert.ok(changeSupport('grace',1,buy('support','spell_echo'),'auraSupport'));
-  while (hero.gemInventory.length < 40) buy('aura','purity');
+  while (hero.gemInventory.length < CAP) buy('aura','purity');
   assert.equal(changeAura(0,wrath),'');
-  assert.equal(hero.gemInventory.length,40);
+  assert.equal(hero.gemInventory.length,CAP);
   assert.ok(!hero.activeAuras.includes('grace'));
   const save = migrateSave(JSON.parse(JSON.stringify(hero)));
   setState(save);

@@ -20,10 +20,10 @@ const UTILITY_EXCLUDED_TAGS: SkillTag[] = [
 
 export const SUPPORT_GEMS: Record<string, SupportDef> = {
   coc: {
-    id: 'coc', name: 'Cast on Crit', short: 'CoC', color: '#f43f5e',
-    desc: 'Crits trigger chosen Spell (150ms ICD • Rare Drop, 1 copy per socket)',
+    id: 'coc', name: 'Cast on Critical Strike Support', short: 'CoC', color: '#f43f5e',
+    desc: 'Attack critical strikes trigger the next ready linked Spell. Each spell has a 150 ms base cooldown shared by all copies.',
     tags: ['Support', 'Trigger'],
-    supportedTags: ['Attack', 'Spell', 'Melee', 'Bow', 'Strike', 'Slam', 'Projectile', 'AoE', 'Nova', 'Orb', 'Channelling'],
+    supportedTags: ['Attack'],
     excludedTags: [...UTILITY_EXCLUDED_TAGS, 'Minion', 'Golem']
   },
   gmp: {

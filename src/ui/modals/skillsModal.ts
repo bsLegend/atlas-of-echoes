@@ -29,6 +29,7 @@ import { computeSkillMetrics, hideTooltip } from '../tooltip';
 let openGemMenuKey: string | null = null;
 let openGemMenuTrigger: HTMLElement | null = null;
 let gemMenuListenersBound = false;
+let menuScrollTop = 0;
 
 type SupportPickerSort = 'dps_desc' | 'dps_asc' | 'name_asc' | 'name_desc';
 
@@ -226,18 +227,17 @@ function finishChange(error: string) {
   saveGame();
 }
 
-export function chooseGem(id: string, index: number, redeem = false) {
-  if (!isSupportPickerOpen() || buying || redeem) {
-    const kind = redeem ? 'support' : isSupportPickerOpen() ? pickerKind : shopKind;
-    const error = buyGem(kind, id, redeem);
+export function chooseGem(id: string, index: number) {
+  if (!isSupportPickerOpen() || buying) {
+    const kind = isSupportPickerOpen() ? pickerKind : shopKind;
+    const error = buyGem(kind, id);
     if (error) return notice(error);
     hideTooltip();
     audio.playItemUse(3);
     updateHUD();
     saveGame();
     document.getElementById('modalSkillPts').textContent = String(state.currencies.uncut_gem);
-    document.getElementById('modalCoCCount').textContent = String(state.currencies.coc_gem);
-    if (!redeem || runtime.activeSkillsTab === 'shop') renderGems(id);
+    renderGems(id);
     notice(gemDefinitions[kind][id].name + ' added to Gems.');
     return;
   }
@@ -255,8 +255,10 @@ export function removeGem(sid: string, socket: number) {
 function bindGemMenuListeners(): void {
   if (gemMenuListenersBound) return;
   gemMenuListenersBound = true;
-  document.getElementById('modal-skills')?.addEventListener('scroll', () => {
-    if (openGemMenuKey !== null) closeGemSelectMenu();
+  const panel = document.getElementById('modal-skills');
+  panel?.addEventListener('scroll', () => {
+    // A scroll that brought the button into view may dispatch after the click.
+    if (openGemMenuKey !== null && panel.scrollTop !== menuScrollTop) closeGemSelectMenu();
   }, { passive: true });
   window.addEventListener('resize', () => {
     if (openGemMenuKey !== null) closeGemSelectMenu();
@@ -285,9 +287,9 @@ export function toggleGemSelectMenu(
   let html = '';
   {
     const sid = opts.sid || '';
-    const curSpell = (state.cocTriggers && state.cocTriggers[sid]) || 'ice_nova';
+    const links = state.cocTriggers[sid] || [];
     html = COC_SPELLS.map(sp => {
-      const sel = curSpell === sp.id;
+      const sel = links.includes(sp.id);
       return `<button type="button" role="option" aria-selected="${sel}" data-action="pick-gem-option" data-kind="coc" data-target-sid="${sid}" data-val="${sp.id}" data-tip="skill" data-sid="${sp.id}" class="w-full px-2.5 py-1.5 rounded text-xs text-left flex items-center justify-between gap-2 transition ${sel ? 'bg-rose-950/60 text-amber-200 font-bold' : 'text-amber-100 hover:bg-slate-800/80'}"><span class="truncate">${sp.icon} ${sp.name}</span>${sel ? '<span class="text-[10px] text-emerald-300 shrink-0">✓</span>' : ''}</button>`;
     }).join('');
   }
@@ -306,6 +308,7 @@ export function toggleGemSelectMenu(
   menu.style.top = `${Math.round(top)}px`;
   menu.style.left = `${Math.round(left)}px`;
 
+  menuScrollTop = document.getElementById('modal-skills').scrollTop;
   openGemMenuKey = key;
   openGemMenuTrigger = triggerEl;
   triggerEl.setAttribute('aria-expanded', 'true');
@@ -387,8 +390,6 @@ export function renderSkillsModal(keepSupportPicker = false) {
   document.getElementById('modalSkillPts').textContent = String(c.uncut_gem || 0);
   const jewelEl = document.getElementById('modalJewelInfo');
   if (jewelEl) jewelEl.textContent = `⚪${c.jeweller_lesser||0} / 🔵${c.jeweller_greater||0} / 💎${c.jeweller_perfect||0}`;
-  const cocEl = document.getElementById('modalCoCCount');
-  if (cocEl) cocEl.textContent = String(c.coc_gem || 0);
   notice();
 
   const inspectSlot = (typeof runtime.inspectSkillSlot === 'number' && runtime.inspectSkillSlot >= 0 && runtime.inspectSkillSlot < 6)
@@ -442,7 +443,7 @@ export function renderSkillsModal(keepSupportPicker = false) {
     const maxSock = sk ? getSkillSockets(sid) : 0;
     const supps = sk ? (state.skillSupports[sid] || []) : [];
     const hasCoC = sk && isSupportCompatible(sk, 'coc') && supps.includes('coc');
-    const cocSpell = (sid && state.cocTriggers && state.cocTriggers[sid]) || 'ice_nova';
+    const spells = state.cocTriggers[sid] || [];
     const nextOrb = maxSock < 3 ? 'jeweller_lesser' : maxSock === 3 ? 'jeweller_greater' : 'jeweller_perfect';
     const nextOrbInfo = CURRENCIES[nextOrb];
     const canAddSock = sk && maxSock < 5 && (c[nextOrb] || 0) > 0;
@@ -514,16 +515,11 @@ export function renderSkillsModal(keepSupportPicker = false) {
             </div></div>`;
           }).join('')}
         </div>` : ''}
-        ${hasCoC ? (() => {
-          const cocSpellObj = COC_SPELLS.find(sp => sp.id === cocSpell) || COC_SPELLS[0];
-          return `<div class="p-2.5 rounded-xl bg-rose-950/45 border border-rose-500/60 flex items-center justify-between flex-wrap gap-2">
-            <div class="text-xs font-bold text-rose-200">⚡ Cast on Crit Trigger Spell:</div>
-            <button type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" data-action="toggle-gem-menu" data-kind="coc" data-target-sid="${sid}" data-tip="skill" data-sid="${cocSpellObj.id}" class="bg-black border border-rose-400/60 hover:border-rose-300 rounded-lg px-2.5 py-1 text-xs text-amber-200 flex items-center justify-between gap-2 min-w-[175px]">
-              <span class="truncate">${cocSpellObj.icon} ${cocSpellObj.name}</span>
-              <span class="text-[10px] text-rose-300/80 shrink-0">▾</span>
-            </button>
-          </div>`;
-        })() : ''}
+        ${hasCoC ? `<div class="p-2 rounded-xl bg-rose-950/45 border border-rose-500/60 flex items-center flex-wrap gap-2 text-xs">
+          <span class="font-bold text-rose-200">Trigger order</span>
+          ${spells.map((id, i) => `<button type="button" class="arpg-btn px-2 py-1" data-action="pick-gem-option" data-kind="coc" data-target-sid="${sid}" data-val="remove-${i}" data-tip="skill" data-sid="${id}" aria-label="Remove ${SKILLS[id].name} at position ${i + 1}">${i + 1}. ${SKILLS[id].name} &times;</button>`).join("")}
+          <button type="button" aria-haspopup="listbox" aria-expanded="false" data-action="toggle-gem-menu" data-kind="coc" data-target-sid="${sid}" class="arpg-btn px-2 py-1 text-cyan-200">+ Link spell</button>
+        </div>` : ''}
       </div>
     </div>`;
   }
@@ -699,10 +695,11 @@ export function changeSkillKey(code?: string) {
 }
 
 export function setCoCSpell(sid, spellId) {
-  setState({
-    ...state,
-    cocTriggers: { ...(state.cocTriggers || {}), [sid]: spellId }
-  });
+  if (!isSupportCompatible(SKILLS[sid], 'coc')) return;
+  const links = state.cocTriggers[sid] ||= [];
+  if (/^remove-\d+$/.test(spellId)) links.splice(Number(spellId.slice(7)), 1);
+  else if (COC_SPELLS.some(sp => sp.id === spellId)) links.push(spellId);
+  runtime.player.cocNext[sid] = 0;
   renderSkillsModal();
   saveGame();
 }

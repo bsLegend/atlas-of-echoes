@@ -87,4 +87,4 @@ for (const sk of Object.values(SKILLS)) {
   }
 }
 
-export const COC_SPELLS = Object.values(SKILLS).filter(s => s.isSpell && !s.tags.includes('Movement'));
+export const COC_SPELLS = Object.values(SKILLS).filter(s => s.isSpell && s.tags.includes('Spell') && !s.tags.includes('Movement') && s.type !== 'rf');

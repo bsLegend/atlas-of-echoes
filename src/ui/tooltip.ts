@@ -1,3 +1,4 @@
+import { cocLinks, cocTiming } from '../engine/castOnCrit';
 import { AURA_SUPPORTS } from '../data/auraSupports';
 import type { ActivationMediumInstance } from '../types';
 import { linkedMedium } from '../state/mediums';
@@ -499,17 +500,18 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0) 
     : 0;
 
   const hasCoC = supps.includes('coc');
-  const cocSpellId = (state.cocTriggers && state.cocTriggers[skillId]) || 'ice_nova';
-  const cocSpell = SKILLS[cocSpellId] || SKILLS.ice_nova;
-  const cocIcd = 0.15 / st.cdrMult;
-  const cocIcdMs = Math.round(cocIcd * 1000);
+  const links = cocLinks(skillId, state.cocTriggers[skillId]);
+  const cocOrder = links.map(id => SKILLS[id].name).join(' \u2192 ') || 'No spells linked';
+  const timing = cocTiming(st.cdrMult);
+  const cocIcdMs = timing.ms.toFixed(2);
+  const cocMaxAPS = timing.maxAPS;
   const critsPerSec = hitsPerSec * (critChance / 100) * (sk.type === 'proj' ? Math.min(2, projCount) : 1);
-  const cocProcsPerSec = hasCoC ? Math.min(1 / cocIcd, critsPerSec) : 0;
-  const cocLvl = (state.unlockedSkills[cocSpell.id] || 1) + st.skillLvl;
-  const cocBd = computeSkillDamageBreakdown(cocSpell.id, st, [], cocLvl, { forTooltip: true });
-  const cocSpellBase = cocBd ? cocBd.totalDmg : 5;
-  const cocSpellAvgHit = cocSpellBase * (1 + (st.crit / 100) * ((critMulti / 100) - 1));
-  const cocEstDps = cocProcsPerSec * cocSpellAvgHit;
+  const cocProcsPerSec = hasCoC ? Math.min(new Set(links).size * cocMaxAPS, critsPerSec) : 0;
+  const cocEstDps = cocProcsPerSec ? cocProcsPerSec * links.reduce((total, id) => {
+    const level = (state.unlockedSkills[id] || 1) + st.skillLvl + (st.seqSpellLvl || 0);
+    const hit = computeSkillDamageBreakdown(id, st, [], level, { forTooltip: true })?.totalDmg || 0;
+    return total + hit * (1 + st.crit / 100 * (critMulti / 100 - 1));
+  }, 0) / links.length : 0;
 
   const isProjSkill = sk.type === 'proj' || sk.type === 'tornado_shot' || sk.type === 'ball_lightning' || sk.type === 'freezing_pulse' || sk.type === 'frostbolt' || sk.type === 'dash_blink_arrow';
   const singleDps = avgHit * hitsPerSec;
@@ -538,7 +540,7 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0) 
     sk, medium, supps, rawLvl, skLvl, bonusLvl: st.skillLvl, manaCost, effectiveCd, castsPerSec: hitsPerSec,
     dmgMin, dmgMax, avgHit, critChance, critMulti, projCount, aoeRadius, effectiveElem,
     dmgMap: bd.dmgMap, shares: bd.shares, appliedConversions: bd.appliedConversions, brutalityBlocked: bd.brutalityBlocked,
-    hasCoC, cocSpell, cocIcdMs, cocProcsPerSec, cocSpellAvgHit, cocEstDps, singleDps, totalDps, combos
+    hasCoC, cocOrder, cocMaxAPS, cocIcdMs, cocProcsPerSec, cocEstDps, singleDps, totalDps, combos
   };
 }
 
@@ -637,8 +639,8 @@ export function showSkillTooltip(e, sid, level = 0) {
       ${breakdownHtml}
       ${suppLines ? `<div class="poe-divider"></div><div class="text-[10px] uppercase text-cyan-300 font-semibold">Linked Supports (${m.supps.length}/${getSkillSockets(sid)})</div><div class="space-y-0.5">${suppLines}</div>` : ''}
       ${m.hasCoC ? `<div class="p-1.5 rounded bg-rose-950/45 border border-rose-500/50 text-[10.5px] space-y-0.5">
-        <div class="font-bold text-rose-300">⚡ Cast on Crit → ${m.cocSpell.icon} ${m.cocSpell.name}</div>
-        <div class="flex justify-between text-slate-300 font-mono"><span>ICD: ${m.cocIcdMs}ms</span><span>Est: ${m.cocProcsPerSec.toFixed(1)}/s (+${Math.round(m.cocEstDps)} DPS)</span></div>
+        <div class="font-bold text-rose-300">⚡ Cast on Crit → ${m.cocOrder}</div>
+        <div class="flex justify-between text-slate-300 font-mono"><span>${m.cocIcdMs} ms (${m.cocMaxAPS}/s per spell)</span><span>Est: ${m.cocProcsPerSec.toFixed(1)}/s (+${Math.round(m.cocEstDps)} DPS)</span></div>
       </div>` : ''}
       <div class="poe-divider"></div>
       <div class="text-[10px] text-slate-300">${sk.desc}</div>
@@ -683,7 +685,7 @@ export function showSupportTooltip(e, suppId, linkedSkillId = null, slotIdx: num
       <div class="flex justify-between font-mono text-[10.5px] ${dpsDelta>=0?'delta-up':'delta-down'}">
         <span>${deltaLabel}</span><span>${dpsDelta>=0?'▲ +':'▼ '}${dpsDelta} DPS</span>
       </div>
-      ${suppId==='coc' ? `<div class="text-[10px] text-rose-300">Live ICD: ${withGem.cocIcdMs}ms • Trigger: ${withGem.cocSpell.name}</div>` : ''}`;
+      ${suppId==='coc' ? `<div class="text-[10px] text-rose-300">Live ICD: ${withGem.cocIcdMs}ms • Trigger: ${withGem.cocOrder}</div>` : ''}`;
   }
   const tagPillsHtml = Array.isArray(g.tags) && g.tags.length
     ? `<div class="flex flex-wrap gap-1 justify-center mt-1">${g.tags.map(t => `<span class="skill-tag-pill ${t === 'Movement' ? 'skill-tag-pill-movement' : ''}">${t}</span>`).join('')}</div>`

@@ -231,7 +231,6 @@ export function initDelegation(): void {
       case 'backpack-tab': setBackpackTab(arg); break;
       case 'change-active': openGemPicker('active', idx); break;
       case 'gem-tab': gemTab(arg); break;
-      case 'redeem-coc': chooseGem('coc', -1, true); break;
       case 'choose-gem': chooseGem(id, idx); break;
       case 'remove-gem': removeGem(id, idx); break;
       case 'select-inspect-skill':

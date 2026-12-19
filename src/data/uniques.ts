@@ -3,7 +3,7 @@ import { state } from '../state/store';
 
 
 export const UNIQUE_TIERS = {
-  0: { id:0, label:'T0 CHASE UNIQUE', color:'#fde047', bg:'#991b1b', beam:'#fde047', beamH:340, weight:0.75 },
+  0: { id:0, label:'T0 CHASE UNIQUE', color:'#fde047', bg:'#991b1b', beam:'#fde047', beamH:340, weight:0.375 },
   1: { id:1, label:'T1 VERY RARE',    color:'#fb923c', bg:'#9a3412', beam:'#fb923c', beamH:260, weight:8.0  },
   2: { id:2, label:'T2 RARE UNIQUE',  color:'#f59e0b', bg:'#78350f', beam:'#f59e0b', beamH:190, weight:28.0 },
   3: { id:3, label:'T3 UNIQUE',       color:'#d6d3d1', bg:'#44403c', beam:'#d97706', beamH:125, weight:62.5 }

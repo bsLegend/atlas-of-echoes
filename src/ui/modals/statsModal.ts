@@ -265,6 +265,13 @@ export function renderStatsOffenceTab({ st, p, hotbarIds, activeSkillId, primary
       </div>
       ${activeSkillHtml}
     </div>
+    ${statCard('Attributes', '◆', 'text-amber-300', `
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-1.5">
+        ${statRow('Strength', st.str, '+2 maximum life per point', 'text-rose-300')}
+        ${statRow('Dexterity', st.dex, '+5 accuracy per point and 2% increased evasion per 10 points', 'text-emerald-300')}
+        ${statRow('Intelligence', st.int, '+2 maximum mana per point and 2% increased maximum energy shield per 10 points', 'text-sky-300')}
+      </div>
+    `)}
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
       ${statCard('Global & Typed Base Damage', '⚔️', 'text-amber-300', `
         ${statRow('Raw Base Weapon / Class Dmg', `${Math.round(st.rawFlatDmg || 0)}`, 'Before % Increased & More multipliers', 'text-slate-100')}
@@ -273,6 +280,7 @@ export function renderStatsOffenceTab({ st, p, hotbarIds, activeSkillId, primary
         ${statRow('Active More Multipliers', `${moreMods.length}`, moreMods.length ? moreMods.join(' • ') : 'None active', moreMods.length ? 'text-emerald-300' : 'text-slate-400')}
       `)}
       ${statCard('Critical, Speed & Skill Modifiers', '⚡', 'text-yellow-300', `
+        ${statRow('Accuracy Rating', st.accuracy, 'Includes +5 per point of Dexterity')}
         ${statRow('Critical Strike Chance', `${st.crit}%`, (critNotes[0] || 'Hard cap 98%') + ((st.spellCritPct || 0) > 0 ? ` • +${st.spellCritPct}% Spell Crit` : ''), st.keystones.has('rt') ? 'text-slate-400' : 'text-yellow-300')}
         ${statRow('Critical Strike Multiplier', `${st.critMulti}%`, critNotes[1] || 'Base 175% + gear/passives', 'text-yellow-200')}
         ${statRow('Attack & Cast Speed', `${st.atkSpd >= 0 ? '+' : ''}${st.atkSpd}% (×${st.spdMult.toFixed(2)})`, st.effFrenzy > 0 ? `Includes +${st.effFrenzy * st.frenzySpeed}% from Frenzy Charges` : 'Scales cooldowns & animation rate', 'text-sky-300')}

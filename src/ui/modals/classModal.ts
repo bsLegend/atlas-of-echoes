@@ -25,7 +25,8 @@ export function renderClassModal() {
         </div>
         <div class="font-arpg font-bold text-base text-amber-200">${c.name}</div>
         <p class="text-[11px] text-slate-300 my-1.5">${c.desc}</p>
-        <div class="text-[10px] text-slate-400 font-mono">HP:${c.hp} • DMG:${c.dmg} • CRIT:${c.crit}%</div>
+        <div class="text-[10px] text-slate-400 font-mono">STR ${c.str} • DEX ${c.dex} • INT ${c.int}</div>
+        <div class="text-[10px] text-slate-400 font-mono">HP:${c.hp + c.str * 2} • DMG:${c.dmg} • CRIT:${c.crit}%</div>
       </div>
       <button data-action="select-class" data-id="${c.id}" class="mt-3 w-full arpg-btn rounded-lg py-1.5 text-xs font-bold text-amber-300">Start as ${c.name}</button>
     </div>

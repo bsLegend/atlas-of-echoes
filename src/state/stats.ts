@@ -444,14 +444,16 @@ export function getPlayerStats(): Record<string, any> {
   if (uniques.has('quill')) dmgPct -= 25;
   if (uniques.has('maligaro')) critMulti = 300;
   if (keystones.has('eo')) critMulti = 100;
-  const str = (gear.str || 0)+(gear.allAttributes || 0);
-  const dex = (gear.dex || 0)+(gear.allAttributes || 0);
-  const int = (gear.int || 0)+(gear.allAttributes || 0);
-  hp += Math.floor(str/2);
-  mp += Math.floor(int/2);
-  esPct += (gear.esPct || 0)+int/5;
+  const allAttributes = gear.allAttributes || 0;
+  const str = cls.str + (gear.str || 0) + allAttributes;
+  const dex = cls.dex + (gear.dex || 0) + allAttributes;
+  const int = cls.int + (gear.int || 0) + allAttributes;
+  const accuracy = (gear.accuracy || 0) + dex * 5;
+  hp += str * 2;
+  mp += int * 2;
+  esPct += (gear.esPct || 0) + Math.floor(int / 10) * 2;
   armorPct += gear.armorPct || 0;
-  evaPct += (gear.evaPct || 0)+dex/5;
+  evaPct += (gear.evaPct || 0) + Math.floor(dex / 10) * 2;
   maxRes += gear.maxRes || 0;
   speed *= 1+(gear.moveSpeed || 0)/100;
   seqProjPierce += gear.pierce || 0;
@@ -590,7 +592,8 @@ export function getPlayerStats(): Record<string, any> {
     asc, keystoneEffect, maxDarkness, maxChaosRes, chaosRes, maxPhysDr, jadeDr, blockChance, manaShare, evasionDr,
     gear, dual, elementRes, rawElementRes,
     mpRegenMult:(gear.manaRegenRate || 0)/100 + (asc.harmonyWithin ? 1.25 : 1) + arcaneSurgeManaRegen/100,
-    attackCrit:(gear.attackCrit || 0)+(gear.bowCrit || 0)+((gear.accuracy || 0)+dex*2)/100,
+    str, dex, int, accuracy,
+    attackCrit:(gear.attackCrit || 0)+(gear.bowCrit || 0)+accuracy/100,
     frenzyDamage, frenzySpeed, attackSpeedBonus:bonuses.rush+(gear.attackSpeed || 0),
     ...proxies, alliedAuras,
     actionOnlySpeed,

@@ -22,9 +22,10 @@ export function confirmDiscardGem(index: number) {
   if (!gem || backpackTab !== 'gems') return;
   const gemId = gem.id;
   const name = (gem.kind === 'medium' ? ACTIVATION_MEDIUMS : gemDefinitions[gem.kind])[gem.gemId].name;
+  const isSupport = gem.kind === 'support' || gem.kind === 'auraSupport';
   openConfirmPopup({
     title: 'Discard Gem',
-    message: `Permanently discard ${name} (${gem.kind === 'medium' ? 'Tier' : 'Lv.'} ${gem.level})?`,
+    message: isSupport ? `Permanently discard ${name}?` : `Permanently discard ${name} (${gem.kind === 'medium' ? 'Tier' : 'Lv.'} ${gem.level})?`,
     danger: true,
     onConfirm: () => {
       const currentIndex = state.gemInventory.findIndex(g => g.id === gemId);
@@ -40,10 +41,11 @@ export function confirmDiscardGem(index: number) {
 function renderGemInventory() {
   const cards = state.gemInventory.map(({kind, gemId, level}, idx) => {
     const active = kind === 'active';
+    const isSupport = kind === 'support' || kind === 'auraSupport';
     const def = (kind === 'medium' ? ACTIVATION_MEDIUMS : gemDefinitions[kind])[gemId];
     return `<div data-tip="${active ? 'skill' : kind}" data-sid="${active ? gemId : ''}" data-gid="${gemId}" data-idx="${idx}" data-level="${level}"
       class="border border-cyan-900 p-2 text-center text-xs cursor-help">
-      <div class="text-[10px] uppercase text-cyan-200">${kind === 'auraSupport' ? 'Aura Support' : kind} · ${kind === 'medium' ? 'Tier' : 'Lv.'} ${level}</div>
+      <div class="text-[10px] uppercase text-cyan-200">${kind === 'auraSupport' ? 'Aura Support' : kind}${isSupport ? '' : ` · ${kind === 'medium' ? 'Tier' : 'Lv.'} ${level}`}</div>
       <div class="text-lg" style="color:${kind === 'support' ? SUPPORT_GEMS[gemId].color : 'var(--gold)'}">${active ? SKILLS[gemId].icon : kind === 'aura' ? def.icon : kind === 'support' ? '◆' : '✦'}</div>
       <b>${def.name}</b>
       <button data-action="discard-gem" data-idx="${idx}" class="block mx-auto text-[10px] text-slate-400 hover:text-rose-300">Discard</button></div>`;

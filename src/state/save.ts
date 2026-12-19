@@ -5,7 +5,7 @@ import { cocLinks } from '../engine/castOnCrit';
 import { migrateGems, reconcileEnergy } from './gems';
 import { DELIRIUM_ORBS } from '../data/leagues';
 import { normalizeAuras } from './auras';
-import { AURA_LIMIT, AURA_SUPPORTS } from '../data/auraSupports';
+import { AURA_LIMIT } from '../data/auraSupports';
 import { DEFAULT_SKILL_KEYS, validSkillKeys } from '../data/skills';
 import { ACTIVATION_MEDIUMS, acceptsMedium, mediumUnits } from '../data/supports';
 import { reconcileAscendancy } from '../engine/ascendancy';
@@ -125,7 +125,6 @@ export function createNewSave(classId) {
     activeAuras: [cls.starterAura],
     auraSlots: [cls.starterAura, ...Array(AURA_LIMIT - 1).fill(null)],
     auraSupports: {},
-    auraSupportLevels: Object.fromEntries(Object.keys(AURA_SUPPORTS).map(key => [key, 1])),
     atlasTreeVersion: 3,
     atlasLoadouts: createDefaultAtlasLoadouts(),
     activeAtlasLoadout: 0,

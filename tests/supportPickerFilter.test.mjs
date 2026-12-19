@@ -53,7 +53,7 @@ const load = path => server.ssrLoadModule('/src/' + path + '.ts');
 const { createNewSave } = await load('state/save');
 const { runtime, setState } = await load('state/store');
 const { buyGem, changeActive, changeAura, changeSupport } = await load('state/gems');
-const { openGemPicker, closeSupportPicker, gemTab, renderSkillsModal, setGemShopSearch, setSkillsTab } = await load('ui/modals/skillsModal');
+const { openGemPicker, closeSupportPicker, editAura, gemTab, renderSkillsModal, setGemShopSearch, setSkillsTab } = await load('ui/modals/skillsModal');
 
 function setupHero() {
   const hero = createNewSave('ranger');
@@ -210,4 +210,37 @@ test('Gem Shop search bar filters active, support, and aura gems and supports cl
   assert.equal(getEl('gemShopSearch').value, '');
   assert.equal(getEl('gemShopSearchClear').classList.contains('hidden'), true);
   assert.deepEqual(renderedIds('gemShopList'), allActive);
+});
+
+test('support and aura support gems have no level labels or Uncut level-up button', () => {
+  const hero = setupHero();
+  closeSupportPicker();
+  setSkillsTab('shop');
+
+  gemTab('active');
+  assert.ok(getEl('gemShopList').innerHTML.includes('Lv.'));
+  gemTab('aura');
+  assert.ok(getEl('gemShopList').innerHTML.includes('Lv.'));
+  gemTab('support');
+  assert.ok(!getEl('gemShopList').innerHTML.includes('Lv.'));
+  gemTab('auraSupport');
+  assert.ok(!getEl('gemShopList').innerHTML.includes('Lv.'));
+  assert.ok(getEl('gemShopList').innerHTML.includes('20%'));
+  assert.ok(getEl('gemShopList').innerHTML.includes('25%'));
+  assert.ok(getEl('gemShopList').innerHTML.includes('100%'));
+
+  assert.equal(buyGem('auraSupport', 'amplification'), '');
+  assert.equal(changeSupport('grace', 0, hero.gemInventory.at(-1).id, 'auraSupport'), '');
+  const uncutBefore = hero.currencies.uncut_gem;
+
+  setSkillsTab('auras');
+  const auraHtml = getEl('auraGrid').innerHTML;
+  assert.ok(auraHtml.includes('Aura Amplification'));
+  assert.ok(auraHtml.includes('20%'));
+  assert.ok(!auraHtml.includes('Aura Amplification Lv.'));
+  assert.ok(!auraHtml.includes('level-aura-support'));
+  assert.ok(!auraHtml.includes('Uncut'));
+
+  editAura('level-aura-support', 'amplification', 0);
+  assert.equal(hero.currencies.uncut_gem, uncutBefore);
 });

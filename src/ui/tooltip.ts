@@ -520,9 +520,9 @@ export function showAuraGemTooltip(e: MouseEvent, kind: string, id: string, leve
   const gem = support ? AURA_SUPPORTS[id] : AURAS[id];
   if (!gem) return;
   const box = document.getElementById('itemTooltip');
-  box.innerHTML = `<div class="poe-card"><div class="poe-hdr" style="color:${gem.color || '#e9d5ff'}">${gem.icon || '◆'} ${gem.name} ${support ? 'Lv.' + level : ''}</div>
+  box.innerHTML = `<div class="poe-card"><div class="poe-hdr" style="color:${gem.color || '#e9d5ff'}">${gem.icon || '◆'} ${gem.name}</div>
     ${support ? '' : '<div class="text-xs text-cyan-200 px-3 pt-2">' + gemProgress(item || { level }) + '</div>'}
-    <div class="p-3 text-xs">${support ? gem.bonus(level) + '% · ' + gem.description :
+    <div class="p-3 text-xs">${support ? gem.bonus + '% · ' + gem.description :
       gem.desc + '<br>Base reservation ' + gem.res + '% mana'}<br>${support ? 'Aura Support' : 'Passive Aura'}</div></div>`;
   box.classList.remove('hidden');
   positionTooltip(e);

@@ -783,7 +783,6 @@ export interface SaveState {
   activeAuras: string[];
   auraSlots: Array<string | null>;
   auraSupports: Record<string, string[]>;
-  auraSupportLevels: Record<string, number>;
   atlasTreeVersion: number;
   atlasLoadouts: AtlasLoadout[];
   activeAtlasLoadout: number;

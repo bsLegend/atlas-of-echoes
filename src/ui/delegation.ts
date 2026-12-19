@@ -292,7 +292,6 @@ export function initDelegation(): void {
       case 'choose-aura-support': openGemPicker('auraSupport', idx, id); break;
       case 'remove-aura':
       case 'remove-aura-support':
-      case 'level-aura-support':
       case 'toggle-aura': editAura(action, id, idx); break;
       case 'cast-skill': castSkill(id, runtime.mouse.wx, runtime.mouse.wy); break;
       case 'open-skills-slot':

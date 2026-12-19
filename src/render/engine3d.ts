@@ -584,10 +584,8 @@ export const Engine3D = {
     const zDist = 1 / z;
     const cullR = Math.max(950, Math.round(980 * zDist));
     const cullRSq = cullR * cullR;
-    const shX = (runtime.cam.shake > 0.2 ? (Math.random() - 0.5) * runtime.cam.shake : 0);
-    const shZ = (runtime.cam.shake > 0.2 ? (Math.random() - 0.5) * runtime.cam.shake : 0);
-    this.cam.position.set(p.x + shX, 660 * zDist, p.y + 560 * zDist + shZ);
-    this.cam.lookAt(p.x + shX, 12, p.y + shZ);
+    this.cam.position.set(p.x, 660 * zDist, p.y + 560 * zDist);
+    this.cam.lookAt(p.x, 12, p.y);
 
     this.dirLight.position.set(p.x + 280, 560, p.y + 220);
     if (this.dirLight.target) {

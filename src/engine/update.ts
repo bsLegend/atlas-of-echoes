@@ -1221,7 +1221,6 @@ export function update(dt) {
           ef.dashEnemy.x=ef.x; ef.dashEnemy.y=ef.y;
         }
         runtime.effects.push({ type:'slam', x:ef.x, y:ef.y, r:ef.r, life:0.25, maxLife:0.25, color:ef.color || '#dc2626' });
-        runtime.cam.shake = Math.max(runtime.cam.shake, ef.r >= 100 ? 7 : 3);
         audio.playSlam();
         if (Math.hypot(p.x-ef.x, p.y-ef.y) <= ef.r) {
           damagePlayer(ef.dmg, false, { dmgType: ef.dmgType || 'phys', source: ef.source || 'Enemy Slam', extraMobCrit:ef.extraMobCrit });
@@ -1233,7 +1232,7 @@ export function update(dt) {
         // Visual wind-up telegraph expires cleanly
       } else if (ef.type === 'god_hammer') {
         runtime.effects.push({ type:'slam', x:ef.x, y:ef.y, r:ef.r, life:0.35, maxLife:0.35, color:'#fbbf24' });
-        runtime.cam.shake = Math.max(runtime.cam.shake, 10); audio.playSlam();
+        audio.playSlam();
         hitEnemiesInRadius(ef.x, ef.y, ef.r, ef.dmg, ef.elem || 'fire', ef.supps || [], ef.skillId || 'hammer_of_gods', true, ef.isTriggered, ef.dmgMap || null, { isRuthless: !!ef.isRuthless });
       }
       runtime.effects.splice(i, 1);
@@ -1290,11 +1289,6 @@ export function update(dt) {
   const camZ = runtime.cam.zoom || 1;
   runtime.cam.x = p.x - (canvas.width / 2) / camZ;
   runtime.cam.y = p.y - (canvas.height / 2) / camZ;
-  if (runtime.cam.shake > 0) {
-    runtime.cam.x += (Math.random()-0.5)*runtime.cam.shake*2;
-    runtime.cam.y += (Math.random()-0.5)*runtime.cam.shake*2;
-    runtime.cam.shake = Math.max(0, runtime.cam.shake - dt*28);
-  }
   updateBarsHUD();
   updateDropFeed(dt);
 }

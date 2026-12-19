@@ -1,0 +1,105 @@
+﻿import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {load,r,setup,enemy,castSkill,getPlayerStats,applyDamage,killEnemy} from './brandTotemFixture.mjs';
+
+const {updateTotems,damageTotem,enemyTarget} = await load('engine/totems');
+const {SKILLS} = await load('data/skills');
+const {isSupportCompatible,getEffectiveSkillTags} = await load('data/supports');
+function summon(hero,links=['spell_totem'],id='fireball') {
+  hero.skillSockets[id]=5;
+  hero.skillSupports[id]=links;
+  r.skillCds[id]=0;
+  return castSkill(id,300,200);
+}
+
+test('transform support gates Multiple Totems, suppresses repeats and respects placement and emergence',()=>{
+  const hero=setup([],{totemDurationPct:25,skillDurationPct:200});
+  const links=['spell_totem','spell_echo','multiple_totems','coc'];
+  assert.equal(isSupportCompatible(SKILLS.fireball,'multiple_totems'),false);
+  assert.equal(isSupportCompatible(SKILLS.fireball,'multiple_totems',links),true);
+  assert.ok(getEffectiveSkillTags('fireball',links).includes('Totem'));
+  enemy(380);
+  const params=summon(hero,links);
+  assert.deepEqual(params.supps,['spell_totem','multiple_totems']);
+  assert.equal(params.effectiveCd,0.6);
+  assert.equal(r.totems.length,2);
+  assert.equal(r.totems[0].life,10);
+  assert.equal(r.pendingEchoCasts.length,0);
+  updateTotems(0.65);
+  assert.equal(r.projectiles.length,0);
+  const mp=r.player.mp;
+  updateTotems(0.01);
+  assert.equal(r.projectiles.length,2);
+  assert.equal(r.projectiles[0].fromTotemId,r.totems[0].id);
+  assert.equal(mp,r.player.mp);
+  assert.equal(r.skillCds.fireball,0.6);
+  hero.equipped.weapon.stats.dmgPct=150;
+  updateTotems(0.6);
+  assert.ok(r.projectiles[2].dmg>r.projectiles[0].dmg);
+});
+
+test('Ballista has three slots or five with Multiple, oldest first, lower cap replaces globally',()=>{
+  const hero=setup();
+  summon(hero,['ballista_totem'],'split_arrow');
+  assert.equal(r.skillCds.split_arrow,0.5);
+  const old=r.totems[0];
+  for(let i=0;i<3;i++) summon(hero,['ballista_totem'],'split_arrow');
+  assert.equal(r.totems.length,3);
+  assert.ok(!r.totems.includes(old));
+  summon(hero,['ballista_totem','multiple_totems'],'split_arrow');
+  assert.equal(r.totems.length,5);
+  summon(hero);
+  assert.equal(r.totems.length,1);
+});
+
+test('totem defenses, target priority, independent ailments, defensive auras and expiry',()=>{
+  const hero=setup();
+  summon(hero);
+  const t=r.totems[0];
+  assert.equal(t.maxHp,220);
+  assert.equal(enemyTarget(enemy(310)),t);
+  damageTotem(t,100,{dmgType:'fire'});
+  assert.equal(t.hp,208);
+  damageTotem(t,100,{dmgType:'chaos',freeze:true});
+  assert.equal(t.hp,192);
+  updateTotems(1);
+  assert.equal(r.projectiles.length,0);
+  updateTotems(0.1,{...getPlayerStats(),alliedAuras:{purity:1,discipline:1,vitality:1}});
+  assert.equal(t.fireRes,70);
+  assert.equal(t.es,110);
+  assert.ok(t.hp>192);
+  assert.equal(t.ailments,undefined);
+  updateTotems(8);
+  assert.equal(r.totems.length,0);
+});
+
+test('Runebinder blocks summoning before payment and Ancestral Bond permits proxy hits and proxy leech',()=>{
+  let hero=setup(['Runebinder']);
+  summon(hero);
+  assert.equal(r.totems.length,0);
+  assert.equal(r.player.mp,500);
+  hero=setup(['Ancestral Bond'],{leech:10});
+  summon(hero); summon(hero);
+  assert.equal(r.totems.length,2);
+  const e=enemy(), t=r.totems[0];
+  applyDamage(e,100,'fire',[],'fireball');
+  assert.equal(e.hp,e.maxHp);
+  t.hp=r.player.hp=50;
+  applyDamage(e,100,'fire',[],'fireball',true,true,null,{fromTotemId:t.id});
+  assert.ok(e.hp<e.maxHp);
+  assert.ok(t.hp>50);
+  assert.equal(r.player.hp,50);
+});
+
+test('direct totem kills award XP but only damage over time grants player on-kill buffs',()=>{
+  const hero=setup(['Soul Harvester'],{lifeOnKill:30});
+  r.player.hp=100;
+  const xp=hero.xp;
+  killEnemy(enemy(),undefined,{fromTotemId:1});
+  assert.ok(hero.xp>xp);
+  assert.equal(r.player.hp,100);
+  assert.equal(r.player.soulHarvStacks,0);
+  killEnemy(enemy(),undefined,{fromTotemId:1,isDot:true});
+  assert.equal(r.player.soulHarvStacks,1);
+  assert.ok(r.player.hp>100);
+});

@@ -35,6 +35,11 @@ export const AURAS: Record<string, any> = {
 };
 
 export const SKILLS: Record<string, SkillDef> = {
+  storm_brand: { id:'storm_brand', name:'Storm Brand', icon:'ϟ', cls:'elementalist', kind:'spell', isSpell:true, type:'brand', elem:'light', tags:['Spell','AoE','Chaining','Duration','Brand'], dmg:0.58, baseCritBonus:1, mana:12, cd:0.75, range:240, aoeRadius:68, interval:0.5, detached:6, attached:5, color:'#fde047', desc:'Lightning beams burst around three enemies. 80% more hit damage against the branded enemy.' },
+  armageddon_brand: { id:'armageddon_brand', name:'Armageddon Brand', icon:'☄', cls:'elementalist', kind:'spell', isSpell:true, type:'brand', elem:'fire', tags:['Spell','AoE','Duration','Brand'], dmg:1.85, mana:15, cd:0.4, range:135, interval:1.5, detached:6, attached:5, color:'#f97316', desc:'Drops an igniting meteor after 0.55 seconds.' },
+  penance_brand: { id:'penance_brand', name:'Penance Brand', icon:'☀', cls:'elementalist', kind:'spell', isSpell:true, type:'brand', elem:'phys', tags:['Spell','AoE','Duration','Brand'], dmg:3.6, baseCritBonus:1, mana:15, cd:0.75, range:170, interval:0.1, detached:6, attached:Infinity, color:'#fbbf24', desc:'Explodes at 20 Energy. Converts half of physical damage to lightning.' },
+  arcanist_brand: { id:'arcanist_brand', name:'Arcanist Brand', icon:'✧', cls:'elementalist', kind:'spell', isSpell:true, type:'brand', elem:'phys', tags:['Spell','Duration','Brand','Trigger'], dmg:0, mana:18, cd:0.8, range:320, interval:1, detached:5, attached:3, color:'#a855f7', desc:'Triggers linked spells in sequence with reduced damage, area and range.' },
+  brand_recall: { id:'brand_recall', name:'Brand Recall', icon:'◎', cls:'elementalist', kind:'spell', isSpell:true, type:'brand_recall', elem:'light', tags:['Spell','Brand'], dmg:0, mana:10, cd:4, range:180, color:'#fde047', desc:'Instantly recall brands and spend 20% of each cost to activate them.' },
   cleave:          { id:'cleave',          name:'Cleave',          icon:'⚔️', cls:'berserker',    kind:'attack', type:'slam',  elem:'phys',   dmg:1.25, mana:6,  cd:0.30, range:145, color:'#e2e8f0', tags:['Attack','Melee','Slam','AoE'], desc:'Swift wide arc slash.' },
   ground_slam:     { id:'ground_slam',     name:'Ground Slam',     icon:'🔨', cls:'berserker',    kind:'attack', type:'slam',  elem:'phys',   dmg:1.65, mana:11, cd:0.44, range:185, color:'#f97316', tags:['Attack','Melee','Slam','AoE'], desc:'Earth-shattering slam. Shatters Frozen.' },
   whirlwind:       { id:'whirlwind',       name:'Cyclone',         icon:'🌪️', cls:'berserker',    kind:'attack', type:'aoe',   elem:'phys',   dmg:0.85, mana:5,  cd:0.15, range:130, color:'#ef4444', tags:['Attack','Melee','AoE','Channelling'], desc:'Rapid spinning blades. Top CoC trigger!' },
@@ -80,7 +85,7 @@ for (const sk of Object.values(SKILLS)) {
   if (!sk.dmg || sk.type==='rf') continue;
   switch (sk.elem) {
     case 'phys': if (sk.isAttack) sk.ailmentStats = { bleedChance:25 }; break;
-    case 'fire': sk.ailmentStats = { igniteChance:sk.id==='meteor' ? 50 : 35 }; break;
+    case 'fire': sk.ailmentStats = { igniteChance:sk.id==='meteor' ? 50 : sk.id==='armageddon_brand' ? 40 : 35 }; break;
     case 'cold': sk.ailmentStats = { freezeChance:25 }; break;
     case 'light': sk.ailmentStats = { shockChance:25, shockEffectMod:30 }; break;
     case 'chaos': sk.ailmentStats = { poisonChance:50, poisonDuration:25 }; break;
@@ -88,14 +93,15 @@ for (const sk of Object.values(SKILLS)) {
 }
 
 for (const sk of Object.values(SKILLS)) {
-  if (sk.id === 'phase_dash' || sk.id === 'flame_dash') continue;
+  if (sk.id === 'brand_recall' || sk.id === 'phase_dash' || sk.id === 'flame_dash') continue;
   sk.requiredWeaponTypes = sk.kind === 'spell' ? ['wand_1h','staff_2h','sceptre_1h','dagger']
     : sk.cls === 'ranger' ? ['bow']
     : sk.cls === 'assassin' ? ['dagger','claw','sword_1h']
     : ['sword_1h','axe_1h','mace_1h','sword_2h','axe_2h','mace_2h','staff_2h'];
 }
 
-export const COC_SPELLS = Object.values(SKILLS).filter(s => s.isSpell && s.tags.includes('Spell') && !s.tags.includes('Movement') && s.type !== 'rf');
+export const COC_SPELLS = Object.values(SKILLS).filter(s => s.isSpell && s.tags.includes('Spell') && !s.tags.includes('Movement') && s.type !== 'rf' && !['brand_recall','arcanist_brand'].includes(s.id));
+export const ARCANIST_BRAND_SPELLS = COC_SPELLS.filter(s => !s.tags.some(t => ['Brand','Aura','Herald','Travel','Blink','Channelling','Trigger'].includes(t)));
 
 export function gearSkillLevel(sk:SkillDef, st) {
   const g = st.gear || {};

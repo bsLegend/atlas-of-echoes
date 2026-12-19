@@ -1,7 +1,8 @@
+import { SKILLS } from './skills';
 import type { ActivationMediumInstance, ActivationMediumId, ActivationMediumTier, SkillDef, SkillTag, SupportDef } from '../types';
 
 export const ALL_SKILL_TAGS: readonly SkillTag[] = [
-  'AoE', 'Projectile', 'Melee', 'Bow', 'Strike', 'Slam',
+  'Brand', 'Totem', 'AoE', 'Projectile', 'Melee', 'Bow', 'Strike', 'Slam',
   'Trap', 'Mine', 'Minion', 'Golem',
   'Aura', 'Herald', 'Curse', 'Hex', 'Mark', 'Warcry', 'Guard',
   'Stance', 'Arcane', 'Movement', 'Travel', 'Blink', 'Duration',
@@ -10,7 +11,7 @@ export const ALL_SKILL_TAGS: readonly SkillTag[] = [
 ];
 
 const DAMAGING_TAGS: SkillTag[] = [
-  'Attack', 'Spell', 'Projectile', 'Melee', 'Bow', 'Strike', 'Slam',
+  'Brand', 'Totem', 'Attack', 'Spell', 'Projectile', 'Melee', 'Bow', 'Strike', 'Slam',
   'AoE', 'Nova', 'Orb', 'Channelling', 'Trap', 'Mine', 'Minion', 'Golem'
 ];
 
@@ -19,6 +20,30 @@ const UTILITY_EXCLUDED_TAGS: SkillTag[] = [
 ];
 
 export const SUPPORT_GEMS: Record<string, SupportDef> = {
+  swiftbrand: {
+    id:'swiftbrand', name:'Swiftbrand', short:'SWB', color:'#fbbf24', tags:['Support','Brand','Duration'],
+    supportedTags:['Brand'], requiredTags:['Brand','Duration'], brandMoreFreq:1.44, durMult:0.35, manaCostMult:1.2,
+    desc:'44% more activation frequency. 65% less brand duration.'
+  },
+  spell_totem: {
+    id:'spell_totem', name:'Spell Totem', short:'ST', color:'#a855f7', tags:['Support','Spell','Totem'],
+    supportedTags:['Spell'], requiredTags:['Spell'], excludedTags:['Attack','Movement','Travel','Blink','Aura','Herald','Guard','Trigger','Totem'],
+    totemKind:'spell', manaCostMult:2, moreDmg:0.5, moreCastSpeed:0.6, totemDuration:8, totemPlacementTime:0.6,
+    totemEmergeTime:0.66, totemPlacementRange:320, totemTargetRange:360,
+    desc:'Summon a spell totem for 8s. 50% less damage and 40% less cast speed.'
+  },
+  ballista_totem: {
+    id:'ballista_totem', name:'Ballista Totem', short:'BT', color:'#d97706', tags:['Support','Bow','Projectile','Totem'],
+    supportedTags:['Bow','Projectile'], requiredTags:['Attack','Projectile'], excludedTags:['Spell','Melee','Movement','Travel','Blink','Aura','Trigger','Totem'],
+    totemKind:'ballista', manaCostMult:1.2, moreDmg:0.7, moreAttackSpeed:0.5, extraMaxTotems:2, totemDuration:8,
+    totemPlacementTime:0.5, totemEmergeTime:0.45, totemPlacementRange:185, totemTargetRange:480,
+    desc:'Summon a ballista for 8s. +2 maximum, 30% less damage and 50% less attack speed.'
+  },
+  multiple_totems: {
+    id:'multiple_totems', name:'Multiple Totems', short:'MT', color:'#d4b87a', tags:['Support','Totem'],
+    supportedTags:['Totem'], requiredTags:['Totem'], manaCostMult:1.4, moreDmg:0.79, extraMaxTotems:2, summonCount:2,
+    desc:'Place two totems at once. +2 maximum and 21% less damage.'
+  },
   coc: {
     id: 'coc', name: 'Cast on Critical Strike Support', short: 'CoC', color: '#f43f5e',
     desc: 'Attack critical strikes trigger the next ready linked Spell. Each spell has a 150 ms base cooldown shared by all copies.',
@@ -619,17 +644,25 @@ export function getSupportDefs(supps: string[] = []): SupportDef[] {
   return out;
 }
 
-export function isSupportCompatible(skill: SkillDef | null | undefined, suppId: string): boolean {
+export function getEffectiveSkillTags(skill: SkillDef | string, links: string[] = []): SkillTag[] {
+  const tags = (typeof skill === 'string' ? SKILLS[skill] : skill)?.tags || [];
+  return links.some(id => SUPPORT_GEMS[id]?.totemKind) && !tags.includes('Totem') ? [...tags, 'Totem'] : tags;
+}
+
+export function isSupportCompatible(skill: SkillDef | null | undefined, suppId: string, linkedSupps: string[] = []): boolean {
   if (!skill || !Array.isArray(skill.tags) || !skill.tags.length) return false;
   const gem = SUPPORT_GEMS[suppId];
   if (!gem) return false;
-  if (gem.excludedTags && gem.excludedTags.some(t => skill.tags.includes(t))) return false;
-  if (gem.requiredTags && !gem.requiredTags.every(t => skill.tags.includes(t))) return false;
-  return skill.tags.some(tag => SUPPORTS_BY_TAG[tag]?.includes(gem.id));
+  if (gem.totemKind && (skill.type === 'rf' || skill.id === 'brand_recall')) return false;
+  const tags = gem.totemKind ? skill.tags : getEffectiveSkillTags(skill, linkedSupps);
+  if (tags.includes('Totem') && ['spell_echo','multistrike','unleash','coc'].includes(suppId)) return false;
+  if (gem.excludedTags && gem.excludedTags.some(t => tags.includes(t))) return false;
+  if (gem.requiredTags && !gem.requiredTags.every(t => tags.includes(t))) return false;
+  return tags.some(tag => SUPPORTS_BY_TAG[tag]?.includes(gem.id));
 }
 
-export function getCompatibleSupports(skill: SkillDef | null | undefined): SupportDef[] {
-  return Object.values(SUPPORT_GEMS).filter(gem => isSupportCompatible(skill, gem.id));
+export function getCompatibleSupports(skill: SkillDef | null | undefined, links: string[] = []): SupportDef[] {
+  return Object.values(SUPPORT_GEMS).filter(gem => isSupportCompatible(skill, gem.id, links));
 }
 
 // Separate from SUPPORT_GEMS, which occupy ordinary sockets.

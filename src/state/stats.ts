@@ -61,7 +61,28 @@ export function getPlayerStats(): Record<string, any> {
     fasterAilments:0, fasterIgnite:0, fasterBleed:0, fasterPoison:0,
     allDamageCanIgnite:false, allDamageCanShock:false, allDamageCanChill:false, allDamageCanPoison:false
   };
-  function addAilments(x) {
+  const proxies = {
+    maxBrands: 3,
+    maxBrandsPerEnemy: 1,
+    brandDmgPct: 0,
+    brandCritPct: 0,
+    brandCritMulti: 0,
+    brandDurationPct: 0,
+    brandActivationFreqPct: 0,
+    brandAttachmentRangePct: 0,
+    brandRecallCdrPct: 0,
+    maxTotems: 0,
+    maxBallistaTotems: 0,
+    totemDmgPct: 0,
+    totemLifePct: 0,
+    totemElemRes: 0,
+    totemPlacementSpeedPct: 0,
+    totemDurationPct: 0,
+    totemCastSpeedPct: 0,
+    totemAttackSpeedPct: 0,
+  };
+  function addSpecialStats(x) {
+    for (const key in proxies) proxies[key] += x[key] || 0;
     for (const key in ailments) if (x[key]) ailments[key] = typeof ailments[key]==='boolean' ? true : ailments[key]+x[key];
   }
   const gear: Record<string,number> = {};
@@ -70,7 +91,7 @@ export function getPlayerStats(): Record<string, any> {
       [key, typeof v === 'number' && (implicit || /^(fire|cold|light|elem|res$|maxRes)/.test(key)) ? v*1.25 : v]));
     if (!x) return;
     for (const key in x) if (typeof x[key] === 'number') gear[key] = (gear[key] || 0)+x[key];
-    addAilments(x);
+    addSpecialStats(x);
     hp+=x.hp||0; mp+=x.mp||0; es+=x.es||0; dmg+=x.dmg||0; crit+=x.crit||0; critMulti+=x.critMulti||0;
     speed+=x.speed||0; atkSpd+=x.atkSpd||0; leech+=x.leech||0; dmgPct+=x.dmgPct||0; hpPct+=x.hpPct||0;
     physDmgPct+=x.physDmgPct||0; fireDmgPct+=x.fireDmgPct||0; coldDmgPct+=x.coldDmgPct||0; lightDmgPct+=x.lightDmgPct||0; chaosDmgPct+=x.chaosDmgPct||0;
@@ -146,7 +167,7 @@ export function getPlayerStats(): Record<string, any> {
 
   const applyPassiveStats = (x) => {
     if (!x) return;
-    addAilments(x);
+    addSpecialStats(x);
     hp+=x.hp||0; mp+=x.mp||0; es+=x.es||0; dmg+=x.dmg||0; dmgPct+=x.dmgPct||0; hpPct+=x.hpPct||0; esPct+=x.esPct||0;
     physDmgPct+=x.physDmgPct||0; fireDmgPct+=x.fireDmgPct||0; coldDmgPct+=x.coldDmgPct||0; lightDmgPct+=x.lightDmgPct||0; chaosDmgPct+=x.chaosDmgPct||0;
     convPhysToFire+=x.convPhysToFire||0; convPhysToCold+=x.convPhysToCold||0; convPhysToLight+=x.convPhysToLight||0;
@@ -229,12 +250,16 @@ export function getPlayerStats(): Record<string, any> {
   }
   const auraEffMult = (keystones.has('sovereign') ? 1+0.15*keystoneEffect : 1.0) * (masteryFlags.has('res_aura_eff_15') ? 1.15 : 1.0) * (1 + auraEffPct / 100);
 
+  if (keystones.has('runebinder')) proxies.maxBrandsPerEnemy++;
+  if (keystones.has('ancestral_bond')) proxies.maxTotems++;
+  const alliedAuras: Record<string,number> = {};
   let pridePct = 0;
   // Passive Buffs / Auras (Mana Reservation scaled by Reservation Efficiency)
   activeAuras.forEach(aid => {
     const au = AURAS[aid]; if (!au) return;
     const lvl = effectiveAuraLevels[aid] || 1;
     const sc = (1 + (lvl - 1) * 0.10) * auraEffMult * auraCosts[aid].multiplier;
+    alliedAuras[aid] = sc;
     const x = au.stats || {};
     if (x.pride) {
       // Preserve Pride's original level curve before applying aura effect.
@@ -563,6 +588,9 @@ export function getPlayerStats(): Record<string, any> {
     mpRegenMult:(gear.manaRegenRate || 0)/100 + (asc.harmonyWithin ? 1.25 : 1) + arcaneSurgeManaRegen/100,
     attackCrit:(gear.attackCrit || 0)+(gear.bowCrit || 0)+((gear.accuracy || 0)+dex*2)/100,
     frenzyDamage, frenzySpeed, attackSpeedBonus:bonuses.rush+(gear.attackSpeed || 0),
+    ...proxies, alliedAuras,
+    actionOnlySpeed: (bonuses.haste ? 35 : 0) + (activeShrines.shrine_accel?.t > 0 ? Math.round(50*shrineEffectMult) : 0)
+      + (shrineEcho ? Math.round(45*shrineEffectMult) : 0),
     castSpeedBonus:(bonuses.haste ? 35 : bonuses.cast)+(gear.castSpeed || 0),
     fullLife, season:bonuses.season, lifeRecovery:asc.graspingWounds ? 1.2 : 1,
     spellIncrease:(gear.spellDamage || 0)+bonuses.spell + (asc.beidatsGaze ? Math.floor(fullLife/40) : 0),
@@ -603,7 +631,7 @@ export { AILMENT_BASE, scaleDmgMap } from '../engine/skillDamage';
 export function computeSkillCastParams(skillId, st, rawSupps: string[] = [], skLvl = 1) {
   const sk = SKILLS[skillId];
   if (!sk) return null;
-  const supps = (rawSupps || []).filter(gid => gid && isSupportCompatible(sk, gid));
+  const supps = (rawSupps || []).filter(gid => gid && isSupportCompatible(sk, gid, rawSupps));
   const defs = getSupportDefs(supps);
   const isSpell = !!(sk.kind === 'spell' || sk.isSpell || sk.tags?.includes('Spell'));
   const isAttack = !!(sk.kind === 'attack' || sk.tags?.includes('Attack'));
@@ -653,15 +681,24 @@ export function computeSkillCastParams(skillId, st, rawSupps: string[] = [], skL
     extraCdrPct += Math.max(0, incSpdPct) * medium.castSpeedToCdr;
   }
   const effSpdMult = Math.max(0.25, (1 + incSpdPct / 100) * moreSpdMult * (isAttack && st.dual ? 1.1 : 1));
-  const durMult = Math.max(0.2, (1 + (st.skillDurationPct || 0) / 100) * suppDurMult);
+  const durMult = Math.max(0.2, (1 + ((st.skillDurationPct || 0) + (sk.type === "brand" ? st.brandDurationPct || 0 : 0)) / 100) * suppDurMult);
   const aoeMult = Math.max(0.45, (1 + (st.aoe || 0) / 100 + aoeAddPct / 100) * aoeMoreMult);
-  const manaCost = Math.max(0, Math.round((sk.mana + (st.manaCost || 0)) * (st.keystones?.has('twin_cast') ? 1.15 : 1) * manaCostMult));
+  const recall = skillId === 'brand_recall';
+  const baseMana = recall ? 7 + Math.round(9 * Math.min(19,skLvl-1)/19) : sk.mana;
+  const manaCost = Math.max(0, Math.round((baseMana + (st.manaCost || 0)) * (st.keystones?.has('twin_cast') ? 1.15 : 1) * manaCostMult));
   const natureCdr = st.asc?.sacredFlow && (sk.cls==='druid' || ['fire','cold','light'].includes(sk.elem)) ? 0.2 : 0;
   const totalCdrMult = Math.max(0.25, (st.cdrMult || 1) + natureCdr + extraCdrPct / 100 + (isMovement && st.combatRushActive ? 0.20 : 0));
 
   let stepCd: number;
   let effectiveCd: number;
-  if (sk.type.startsWith('dash_')) {
+  const totem = defs.find(g => g.totemKind);
+  if (recall) {
+    const recovery = Math.min(40,(skLvl-1)*8) + Math.max(0,Math.min(20,(skLvl-6)*20/14));
+    effectiveCd = stepCd = 4 / (totalCdrMult + (recovery + (st.brandRecallCdrPct || 0))/100);
+  } else if (totem) {
+    const placement = totem.totemPlacementTime / ((1+(st.totemPlacementSpeedPct || 0)/100)*(st.actionSpeed || 1));
+    effectiveCd = stepCd = Math.max(placement,(sk.cooldown || 0)/totalCdrMult);
+  } else if (sk.type.startsWith('dash_')) {
     const cdFactor = 1 + (skLvl - 1) * 0.09;
     const spdRecovery = 1 + bonusSpdPct / 140;
     effectiveCd = Math.max(0.25, ((sk.cd / cdFactor) / (totalCdrMult * spdRecovery)) * cdMult);

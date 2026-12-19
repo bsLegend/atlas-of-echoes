@@ -1,3 +1,4 @@
+import { syncBrandsTotems } from './brandsTotems';
 import { eventColor } from './eventArt';
 import { createEventModel } from './eventModels';
 import { poseAfterlight } from './leagueSpirits';
@@ -593,6 +594,7 @@ export const Engine3D = {
 
     const heroStats = getPlayerStats();
     this._syncHero(t, heroStats);
+    syncBrandsTotems(this.dynGroup,t,heroStats);
 
     // Update props animations
     this.propObjs.forEach(po => {

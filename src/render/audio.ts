@@ -425,6 +425,10 @@ export const audio = {
     this.playChime(1567.98, 0.26, 0.048, { wet:0.60, delay:0.055, cutoffMult:3.6, pan:0.18, priority:'normal' });
   },
   _jit() { return 0.94 + Math.random() * 0.12; },
+  playBrand() { if (this._canPlay('rune',65)) this.playChime(880,0.28,0.055,{wet:0.4,priority:'low'}); },
+  playRecall() { this.playNoise(0.09,2200,1.8,'bandpass',0.10,'low'); this.playChime(1320,0.16,0.05,{wet:0.25}); },
+  playPenance() { this.playSubImpact(165,28,0.48,0.24,0,'low'); this.playLightning(); },
+  playTotem() { this.playSubImpact(90,41,0.18,0.16,0,'low'); this.playNoise(0.08,620,1,'lowpass',0.09,'low'); },
   playSlam()      { if (!this._canPlay('slam', 65)) return; this.playSubImpact(115*this._jit(), 36, 0.24, 0.20, 0, 'low'); this.playNoise(0.16, 360, 0.7, 'lowpass', 0.12, 'low'); },
   playBow()       { if (!this._canPlay('bow', 50)) return; this.playNoise(0.065, 2100*this._jit(), 1.6, 'bandpass', 0.08, 'low'); },
   playLightning() { if (!this._canPlay('light', 60)) return; this.playNoise(0.11, 3200*this._jit(), 1.8, 'bandpass', 0.085, 'low'); this.playChime(660*this._jit(), 0.14, 0.045, { wet:0.30, cutoffMult:3.0, priority:'low' }); },

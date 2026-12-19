@@ -1,3 +1,4 @@
+import { canLinkBrand } from '../../engine/brands';
 import { MAX_GEM_INVENTORY_SIZE } from '../../data/constants';
 import { buyGem, changeActive, changeAura, changeSupport, gemDefinitions, spaceError, type ShopKind } from '../../state/gems';
 import { gemProgress, mediumStats } from '../tooltip';
@@ -6,9 +7,9 @@ import { socketMedium } from '../../state/mediums';
 import { energyBudget, SOCKET_COSTS } from '../../data/energy';
 import { changeSocket } from '../../state/gems';
 
-import { AURAS, COC_SPELLS, DEFAULT_SKILL_KEYS, skillKeyLabel, validSkillKey, SKILLS } from '../../data/skills';
+import { AURAS, ARCANIST_BRAND_SPELLS, COC_SPELLS, DEFAULT_SKILL_KEYS, skillKeyLabel, validSkillKey, SKILLS } from '../../data/skills';
 
-import { SUPPORT_GEMS, getCompatibleSupports, isSupportCompatible } from '../../data/supports';
+import { SUPPORT_GEMS, getEffectiveSkillTags, getCompatibleSupports, isSupportCompatible } from '../../data/supports';
 
 import { getSkillSockets } from '../../engine/combat';
 
@@ -145,7 +146,7 @@ function renderGems(purchased = '') {
     state.gemInventory.map((g,index) => ({...g,index})).filter(g => g.kind === kind);
   const rows = items.filter(({gemId}) => {
     const g = defs[gemId];
-    return (!target || isSupportCompatible(SKILLS[target], gemId)) &&
+    return (!target || isSupportCompatible(SKILLS[target], gemId, state.skillSupports[target])) &&
       !equippedSupports.has(gemId) &&
       [g.name,g.desc || g.description,...(g.tags || [])].join(' ').toLowerCase().includes(query);
   }).map(({gemId, level, index}) => {
@@ -288,8 +289,8 @@ export function toggleGemSelectMenu(
   let html = '';
   {
     const sid = opts.sid || '';
-    const links = state.cocTriggers[sid] || [];
-    html = COC_SPELLS.map(sp => {
+    const links = (sid==='arcanist_brand' ? state.brandTriggers : state.cocTriggers)[sid] || [];
+    html = (sid==='arcanist_brand' ? ARCANIST_BRAND_SPELLS.filter(s=>canLinkBrand(s.id)) : COC_SPELLS).map(sp => {
       const sel = links.includes(sp.id);
       return `<button type="button" role="option" aria-selected="${sel}" data-action="pick-gem-option" data-kind="coc" data-target-sid="${sid}" data-val="${sp.id}" data-tip="skill" data-sid="${sp.id}" class="w-full px-2.5 py-1.5 rounded text-xs text-left flex items-center justify-between gap-2 transition ${sel ? 'bg-rose-950/60 text-amber-200 font-bold' : 'text-amber-100 hover:bg-slate-800/80'}"><span class="truncate">${sp.icon} ${sp.name}</span>${sel ? '<span class="text-[10px] text-emerald-300 shrink-0">✓</span>' : ''}</button>`;
     }).join('');
@@ -415,7 +416,7 @@ export function renderSkillsModal(keepSupportPicker = false) {
     const pips = sk ? Array.from({length: 5}, (_, pi) => {
       if (pi >= maxSock) return `<span class="w-2 h-2 rounded-full border border-slate-700 bg-black/60 inline-block"></span>`;
       const gid = supps[pi];
-      const gCol = gid && isSupportCompatible(sk, gid) ? SUPPORT_GEMS[gid].color : '#334155';
+      const gCol = gid && isSupportCompatible(sk, gid, supps) ? SUPPORT_GEMS[gid].color : '#334155';
       return `<span class="w-2 h-2 rounded-full inline-block border" style="background:${gid?gCol:'#0f172a'};border-color:${gid?gCol:'#475569'}"></span>`;
     }).join('') : '';
     const keyCls = (isSpace || isMov) ? 'text-cyan-300' : 'text-amber-300';
@@ -426,7 +427,7 @@ export function renderSkillsModal(keepSupportPicker = false) {
       </div>
       <div class="my-1 flex items-center gap-1.5">
         <span class="text-lg">${sk ? sk.icon : '＋'}</span>
-        <span class="text-xs font-bold truncate ${sk ? (isMov ? 'text-cyan-100' : 'text-amber-100') : 'text-slate-500'}">${sk ? sk.name : 'Assign Skill'}</span>
+        <span class="text-xs font-bold truncate ${sk ? (isMov ? 'text-cyan-100' : 'text-amber-100') : 'text-slate-500'}">${sk && getEffectiveSkillTags(sk,supps).includes("Totem") ? "Totem · " : ""}${sk ? sk.name : 'Assign Skill'}</span>
       </div>
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-1">${pips}</div>
@@ -447,12 +448,12 @@ export function renderSkillsModal(keepSupportPicker = false) {
     const m = sk ? computeSkillMetrics(sid) : null;
     const maxSock = sk ? getSkillSockets(sid) : 0;
     const supps = sk ? (state.skillSupports[sid] || []) : [];
-    const hasCoC = sk && isSupportCompatible(sk, 'coc') && supps.includes('coc');
-    const spells = state.cocTriggers[sid] || [];
+    const hasCoC = sk && isSupportCompatible(sk, 'coc', supps) && supps.includes('coc');
+    const spells = (sid==='arcanist_brand' ? state.brandTriggers : state.cocTriggers)[sid] || [];
     const equippedSupportIds = sk ? getEquippedSupportIds('support', sid) : new Set<string>();
-    const compatCount = sk ? getCompatibleSupports(sk).filter(g => !equippedSupportIds.has(g.id)).length : 0;
+    const compatCount = sk ? getCompatibleSupports(sk,supps).filter(g => !equippedSupportIds.has(g.id)).length : 0;
     const skillTagsHtml = sk
-      ? (sk.tags || []).map(t => `<span class="skill-tag-pill ${t === 'Movement' ? 'skill-tag-pill-movement' : ''}">${t}</span>`).join('')
+      ? getEffectiveSkillTags(sk,supps).map(t => `<span class="skill-tag-pill ${t === 'Movement' ? 'skill-tag-pill-movement' : ''}">${t}</span>`).join('')
       : '';
 
     inspEl.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
@@ -500,7 +501,7 @@ export function renderSkillsModal(keepSupportPicker = false) {
             }
             const gid = supps[si] || '';
             const gem = gid ? SUPPORT_GEMS[gid] : null;
-            const inactive = gem && !isSupportCompatible(sk, gid);
+            const inactive = gem && !isSupportCompatible(sk, gid, supps);
             return `<div>${inactive ? '<div class="text-yellow-300 text-[10px]">Incompatible with current skill</div>' : ''}
             <div ${gem ? `data-tip="support" data-gid="${gid}" data-sid="${sid}" data-slot-idx="${si}"` : ''} class="${inactive ? 'gem-inactive' : ''} rounded-lg border p-2 flex flex-col gap-1.5 bg-[#101626]" style="border-color:${gem ? gem.color + '88' : 'rgba(56,189,248,0.28)'}">
               <div class="flex items-center justify-between gap-2 text-[10.5px]">
@@ -512,7 +513,7 @@ export function renderSkillsModal(keepSupportPicker = false) {
             </div></div>`;
           }).join('')}
         </div>` : ''}
-        ${hasCoC ? `<div class="p-2 rounded-xl bg-rose-950/45 border border-rose-500/60 flex items-center flex-wrap gap-2 text-xs">
+        ${hasCoC || sid==="arcanist_brand" ? `<div class="p-2 rounded-xl bg-rose-950/45 border border-rose-500/60 flex items-center flex-wrap gap-2 text-xs">
           <span class="font-bold text-rose-200">Trigger order</span>
           ${spells.map((id, i) => `<button type="button" class="arpg-btn px-2 py-1" data-action="pick-gem-option" data-kind="coc" data-target-sid="${sid}" data-val="remove-${i}" data-tip="skill" data-sid="${id}" aria-label="Remove ${SKILLS[id].name} at position ${i + 1}">${i + 1}. ${SKILLS[id].name} &times;</button>`).join("")}
           <button type="button" aria-haspopup="listbox" aria-expanded="false" data-action="toggle-gem-menu" data-kind="coc" data-target-sid="${sid}" class="arpg-btn px-2 py-1 text-cyan-200">+ Link spell</button>
@@ -663,10 +664,10 @@ export function changeSkillKey(code?: string) {
 }
 
 export function setCoCSpell(sid, spellId) {
-  if (!isSupportCompatible(SKILLS[sid], 'coc')) return;
-  const links = state.cocTriggers[sid] ||= [];
+  if (sid!=='arcanist_brand' && !isSupportCompatible(SKILLS[sid], 'coc',state.skillSupports[sid])) return;
+  const links = (sid==='arcanist_brand' ? state.brandTriggers : state.cocTriggers)[sid] ||= [];
   if (/^remove-\d+$/.test(spellId)) links.splice(Number(spellId.slice(7)), 1);
-  else if (COC_SPELLS.some(sp => sp.id === spellId)) links.push(spellId);
+  else if (sid==='arcanist_brand' ? canLinkBrand(spellId) : COC_SPELLS.some(sp => sp.id === spellId)) links.push(spellId);
   runtime.player.cocNext[sid] = 0;
   renderSkillsModal();
   saveGame();

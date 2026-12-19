@@ -49,6 +49,7 @@ export function enterHideout() {
   runtime.grid = new Uint8Array(HIDEOUT_TILES*HIDEOUT_TILES);
   runtime.explored = new Uint8Array(HIDEOUT_TILES*HIDEOUT_TILES).fill(1);
   runtime.chunks.clear();
+  runtime.brands = []; runtime.brandMeteors = []; runtime.totems = [];
   runtime.enemies = []; runtime.projectiles = []; runtime.enemyProjs = [];
   runtime.hazards = []; runtime.effects = []; runtime.particles = [];
   runtime.groundLoot = []; runtime.props = []; runtime.portalPos = null; runtime.targetEnemy = null;
@@ -170,6 +171,7 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
   runtime.mapW = MAP_TILES; runtime.mapH = MAP_TILES;
   runtime.explored = new Uint8Array(MAP_TILES*MAP_TILES);
   runtime.chunks.clear();
+  runtime.brands = []; runtime.brandMeteors = []; runtime.totems = [];
   runtime.enemies = []; runtime.projectiles = []; runtime.enemyProjs = [];
   runtime.hazards = []; runtime.effects = []; runtime.particles = [];
   runtime.groundLoot = []; runtime.props = []; runtime.portalPos = null; runtime.targetEnemy = null;

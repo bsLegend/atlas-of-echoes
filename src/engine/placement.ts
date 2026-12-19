@@ -12,6 +12,21 @@ export function isWalkable(x: number, y: number) {
   return isFloor(Math.floor(x / TILE_SIZE), Math.floor(y / TILE_SIZE));
 }
 
+export function skillLanding(tx:number,ty:number,range=Infinity) {
+  const {x,y} = runtime.player;
+  const angle = Math.atan2(ty-y,tx-x);
+  const d = Math.min(range,Math.hypot(tx-x,ty-y));
+  if (d===range) { tx=x+Math.cos(angle)*d; ty=y+Math.sin(angle)*d; }
+  if (!runtime.grid?.length || isWalkable(tx,ty)) return {x:tx,y:ty};
+  for (let r=4;r<=TILE_SIZE*3;r+=4) {
+    for (let i=0;i<24;i++) {
+      const px=tx+r*Math.cos(i*Math.PI/12), py=ty+r*Math.sin(i*Math.PI/12);
+      if (Math.hypot(px-x,py-y)<=range && isWalkable(px,py)) return {x:px,y:py};
+    }
+  }
+  return movementLanding(x,y,angle,d);
+}
+
 export function movementLanding(x: number, y: number, angle: number, range: number) {
   const dx = Math.cos(angle), dy = Math.sin(angle);
   // Only the landing needs floor. Back up along the cast if the endpoint is blocked.

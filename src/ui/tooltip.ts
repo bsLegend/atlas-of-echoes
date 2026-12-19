@@ -1,3 +1,6 @@
+import { attachmentRange, brandInterval } from '../engine/brands';
+import { totemParams } from '../engine/totems';
+import { getEffectiveSkillTags } from '../data/supports';
 import { weaponError, weapons } from '../data/weapons';
 import { MAX_GEM_LEVEL } from '../data/constants';
 import { gemXpRequired } from '../data/experience';
@@ -420,7 +423,10 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0) 
     base: computeWinterOrbFireRate(1, castParams.incSpdPct),
     max: computeWinterOrbFireRate(10, castParams.incSpdPct),
   } : null;
-  const hitsPerSec = woRates ? woRates.max : (1 + (castParams.repeatCount || 0)) / effectiveCd;
+  const totem = totemParams(skillId,st,castParams);
+  const interval = sk.type==='brand' ? brandInterval(skillId,st,supps) : 0;
+  const brand = interval ? {interval,range:attachmentRange(st),attached:sk.attached*castParams.durMult,detached:sk.detached*castParams.durMult} : null;
+  const hitsPerSec = brand ? 1/(interval*(skillId==='penance_brand' ? 20 : 1)) : totem ? 1/totem.interval : woRates ? woRates.max : (1 + (castParams.repeatCount || 0)) / effectiveCd;
   const avgHit = baseDmg * expectedCritFactor * repeatAvgFactor
     * (supps.includes('unleash') ? 1.65 : 1)
     * ruthlessAvgFactor * fowAvgFactor
@@ -489,7 +495,7 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0) 
   if ((bd.dmgMap.chaos || 0) > 0 || (bd.dmgMap.fire || 0) > 0 || supps.includes('poison')) combos.push('☠️ Chaos/Fire hits on Poisoned foes trigger Plague Burst');
 
   return {
-    sk, medium, supps, rawLvl, skLvl, bonusLvl: skLvl-rawLvl, manaCost, effectiveCd, castsPerSec: hitsPerSec,
+    brand, totem, sk, medium, supps, rawLvl, skLvl, bonusLvl: skLvl-rawLvl, manaCost, effectiveCd, castsPerSec: hitsPerSec,
     dmgMin, dmgMax, avgHit, critChance, critMulti, projCount, aoeRadius, effectiveElem, woRates,
     dmgMap: bd.dmgMap, shares: bd.shares, appliedConversions: bd.appliedConversions, brutalityBlocked: bd.brutalityBlocked,
     hasCoC, cocOrder, cocMaxAPS, cocIcdMs, cocProcsPerSec, cocEstDps, singleDps, totalDps, combos
@@ -572,7 +578,7 @@ export function showSkillTooltip(e, sid, level = 0, index = -1) {
   }).join('');
 
   const tagPillsHtml = Array.isArray(sk.tags) && sk.tags.length
-    ? `<div class="flex flex-wrap gap-1 justify-center mt-1">${sk.tags.map(t => `<span class="skill-tag-pill ${t === 'Movement' ? 'skill-tag-pill-movement' : ''}">${t}</span>`).join('')}</div>`
+    ? `<div class="flex flex-wrap gap-1 justify-center mt-1">${getEffectiveSkillTags(sk,m.supps).map(t => `<span class="skill-tag-pill ${t === 'Movement' ? 'skill-tag-pill-movement' : ''}">${t}</span>`).join('')}</div>`
     : '';
   const isMovement = !!sk.tags?.includes('Movement');
 
@@ -593,6 +599,8 @@ export function showSkillTooltip(e, sid, level = 0, index = -1) {
         <div class="flex justify-between"><span class="text-slate-400">Avg Hit:</span><span class="text-amber-200">${Math.round(m.avgHit)}</span></div>
         <div class="flex justify-between"><span class="text-slate-400">Crit:</span><span class="text-yellow-300">${m.critChance.toFixed(0)}% ×${(m.critMulti/100).toFixed(2)}</span></div>
         <div class="flex justify-between"><span class="text-slate-400">Rate:</span><span class="text-cyan-200">${m.castsPerSec.toFixed(2)}/s</span></div>
+        ${m.brand ? `<div class="text-amber-200">Brand · ${(1/m.brand.interval).toFixed(2)} activations/s · ${Math.round(m.brand.range)} px attachment range<br>Attached ${isFinite(m.brand.attached) ? m.brand.attached.toFixed(2)+'s' : '∞'} · Detached ${m.brand.detached.toFixed(2)}s</div>` : ''}
+        ${m.totem ? `<div class="text-cyan-200">Totem · ${m.totem.hp} Life · ${m.effectiveCd.toFixed(2)}s placement<br>Max Totems ${m.totem.cap} · ${Math.round(m.singleDps)} DPS per totem</div>` : ''}
         <div class="flex justify-between"><span class="text-slate-400">Cooldown:</span><span class="text-slate-200">${m.effectiveCd.toFixed(2)}s</span></div>
         <div class="flex justify-between"><span class="text-slate-400">Mana:</span><span class="text-blue-300">${m.manaCost}</span></div>
         ${(sk.type==='proj' || sk.type==='ethereal_knives' || sk.type==='tornado_shot' || sk.type==='ball_lightning' || sk.type==='freezing_pulse' || sk.type==='frostbolt' || sk.type==='winter_orb' || sk.type==='dash_blink_arrow') ? `<div class="flex justify-between"><span class="text-slate-400">Projectiles:</span><span class="text-emerald-300">${m.projCount}</span></div>` : ''}

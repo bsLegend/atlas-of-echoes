@@ -179,7 +179,7 @@ export interface ClassDef {
 }
 
 export type SkillTag =
-  | 'AoE' | 'Projectile' | 'Melee' | 'Bow' | 'Strike' | 'Slam'
+  | 'Brand' | 'Totem' | 'AoE' | 'Projectile' | 'Melee' | 'Bow' | 'Strike' | 'Slam'
   | 'Trap' | 'Mine' | 'Minion' | 'Golem'
   | 'Aura' | 'Herald' | 'Curse' | 'Hex' | 'Mark' | 'Warcry' | 'Guard'
   | 'Stance' | 'Arcane' | 'Movement' | 'Travel' | 'Blink' | 'Duration'
@@ -526,6 +526,7 @@ export interface RogueExileMeta {
 }
 
 export interface Enemy {
+  penanceEnergy?: number;
   isDelirium?: boolean;
   deliriumMod?: string;
   rogueExile?: RogueExileMeta;
@@ -581,6 +582,8 @@ export interface Enemy {
 }
 
 export interface Projectile {
+  fromTotemId?: number;
+  proxyHit?: Record<string, any>;
   x: number;
   y: number;
   vx: number;
@@ -778,6 +781,7 @@ export interface SaveState {
   dashLevels?: Record<string, number>;
   skillSupports: Record<string, Array<string | null>>;
   /** Ordered spell IDs per attack, including duplicate links. */
+  brandTriggers: Record<string, string[]>;
   cocTriggers: Record<string, string[]>;
   unlockedAuras: Record<string, number>;
   activeAuras: string[];
@@ -870,7 +874,101 @@ export interface MirageEncounters {
   guards: Enemy[];
 }
 
+export interface BrandInstance {
+  dmgScale: number;
+  id: number;
+  skillId: 'storm_brand' | 'armageddon_brand' | 'penance_brand' | 'arcanist_brand';
+  /** Original placement position, updated on Brand Recall. */
+  anchorX: number;
+  anchorY: number;
+  x: number;
+  y: number;
+  /** Currently attached enemy ID, or null if detached. */
+  attachedEnemyId: number | string | null;
+  /** Remaining detached lifetime (ticks down ONLY while detached). */
+  detachedRemaining: number;
+  detachedMax: number;
+  /** Remaining attached lifetime (ticks down ONLY while attached; Infinity for Penance Brand). */
+  attachedRemaining: number;
+  attachedMax: number;
+  /** Seconds until next activation while attached. */
+  activationTimer: number;
+  /** Snapshot of supports & gem level used when placed. */
+  supps: string[];
+  skLvl: number;
+  /** Temporary bonus attachment range granted by Brand Recall until next attach. */
+  recalledRangeBonusPct: number;
+  /** Round-robin index for Arcanist Brand linked spells. */
+  arcanistSeqIndex: number;
+  /** Optional proxy totem ID if this brand was cast by a Totem. */
+  ownerTotemId?: number | null;
+  /** Creation tick for oldest-first replacement ordering. */
+  createdTick: number;
+}
+
+export interface PendingBrandMeteor {
+  x: number;
+  y: number;
+  delay: number;
+  maxDelay: number;
+  radius: number;
+  dmg: number;
+  dmgMap: Record<string, any> | null;
+  elem: string;
+  supps: string[];
+  skillId: string;
+  brandedEnemyId: number | string | null;
+  brandedMoreMult: number;
+  fromRecall: boolean;
+  ownerTotemId?: number | null;
+}
+
+export interface TotemInstance {
+  id: number;
+  /** The active skill this totem casts/attacks with (e.g. 'fireball', 'split_arrow', 'storm_brand'). */
+  skillId: string;
+  /** 'spell' for Spell Totem Support / native spell totems, 'ballista' for Ballista Totem Support. */
+  totemKind: 'spell' | 'ballista';
+  x: number;
+  y: number;
+  r: number;
+  hp: number;
+  maxHp: number;
+  /** Base 40% elem, 20% chaos + totem resistance bonuses + defensive aura bonuses. */
+  fireRes: number;
+  coldRes: number;
+  lightRes: number;
+  chaosRes: number;
+  /** Remaining lifetime in seconds (scales ONLY with totemDurationPct). */
+  life: number;
+  maxLife: number;
+  /** Remaining emergence delay before the totem can first act. */
+  aimAng?: number;
+  emergeMax: number;
+  es: number;
+  maxEs: number;
+  emergeTimer: number;
+  /** Independent attack/cast/cooldown timer for this totem's skill. */
+  skillCd: number;
+  /** Independent ailment state (totems can be Chilled/Frozen independently of player). */
+  ailments?: EnemyAilmentState;
+  /** Support gem IDs linked to the skill when summoned (excluding the totem support's recursion). */
+  supps: string[];
+  skLvl: number;
+  /** Level of the totem support gem (or innate totem skill) used to compute maxHp. */
+  totemGemLvl: number;
+  /** Targeting range in pixels (Spell Totem ~360 px, Ballista ~480 px). */
+  targetRange: number;
+  /** Cached hit flash for rendering feedback. */
+  hitFlash?: number;
+  /** Creation tick for oldest-first replacement. */
+  createdTick: number;
+}
+
 export interface RuntimeState {
+  brands: BrandInstance[];
+  brandMeteors: PendingBrandMeteor[];
+  totems: TotemInstance[];
   mode: string;
   biome: BiomeDef;
   mapSeed: number;

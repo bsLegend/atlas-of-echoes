@@ -137,6 +137,7 @@ function startFloor(run: OverrealmRun) {
   run.eventTimer = 2;
   recordLeagueQuestProgress('overrealm', 'overrealmMaxFloor', run.floor, 'max');
   run.phase = 'hunt';
+  runtime.brands = []; runtime.brandMeteors = []; runtime.totems = [];
   runtime.enemies = [];
   runtime.leagues.overrealm = [];
   const entry = runtime.savedParentMap.entry;
@@ -191,6 +192,7 @@ function openPortal(run: OverrealmRun) {
 
 function endHunt(run: OverrealmRun) {
   // Despawn survivors without awarding kills or automatically taking the door.
+  runtime.brands = []; runtime.brandMeteors = []; runtime.totems = [];
   runtime.enemies = [];
   runtime.targetEnemy = null;
   rebuildSpatial();
@@ -271,6 +273,7 @@ function resolveDoor(run: OverrealmRun) {
     resetCombat();
     run.phase = 'keeper';
     run.eventTimer = 2;
+    runtime.brands = []; runtime.brandMeteors = []; runtime.totems = [];
     runtime.enemies = [];
     runtime.leagues.overrealm = [];
     const entry = runtime.savedParentMap.entry;

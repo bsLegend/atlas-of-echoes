@@ -1,3 +1,4 @@
+import { ARCANIST_BRAND_SPELLS } from '../data/skills';
 import { fitsOffhand, starters, weaponError } from '../data/weapons';
 import { getXpForNextLevel } from '../data/experience';
 export { getMonsterBaseXp, getXpForNextLevel } from '../data/experience';
@@ -120,6 +121,7 @@ export function createNewSave(classId) {
     skillKeys: [...DEFAULT_SKILL_KEYS],
     hotbar: [cls.starter, null, null, null, null, cls.dash],
     skillSupports: { [cls.starter]: [], [cls.dash]: [] },
+    brandTriggers: {},
     cocTriggers: {},
     unlockedAuras: { [cls.starterAura]: 1 },
     activeAuras: [cls.starterAura],
@@ -497,6 +499,8 @@ export function migrateSave(p) {
   delete p.unlockedSkills.pride;
   delete p.skillSockets.pride;
   delete p.skillSupports.pride;
+  const brands = p.brandTriggers?.arcanist_brand;
+  p.brandTriggers = { arcanist_brand: Array.isArray(brands) ? brands.filter(id => ARCANIST_BRAND_SPELLS.some(s => s.id === id)) : [] };
   const oldTriggers = p.cocTriggers || {};
   p.cocTriggers = {};
   for (const [id, value] of Object.entries(oldTriggers)) {

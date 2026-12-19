@@ -1,3 +1,4 @@
+import { drawBrandsTotems } from './brandsTotems';
 import { dualWields } from './heroPose';
 import { drawEventProp, drawEventBadge, eventColor } from './eventArt';
 import { fissureSegments } from './abyssFissure';
@@ -218,6 +219,7 @@ export function render() {
   if (typeof Engine3D !== 'undefined' && Engine3D.active) {
     Engine3D.syncAndRender(t);
     ctx.clearRect(0, 0, cw, ch);
+    drawBrandsTotems(ctx,worldToScreen);
     ctx.textAlign = 'center';
     if (runtime.mode === 'map' && runtime.leagues) {
       drawMirageMarker();
@@ -1428,6 +1430,7 @@ export function render() {
     });
   }
 
+  drawBrandsTotems(ctx,null,stHero);
   // 8) Directional Illustrated Projectiles, Particles & Floaters
   runtime.projectiles.forEach(pr => {
     const ang = Math.atan2(pr.vy, pr.vx);

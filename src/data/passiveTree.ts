@@ -740,6 +740,26 @@ export const PASSIVE_WHEEL_EDGES = new Set();
     const corridorNode = outerCorridorByAng[ks.corr];
     if (corridorNode) link(corridorNode.id, kn.id);
   });
+  // Append after the original wheel to preserve saved node IDs.
+  for (const brand of [true,false]) {
+    const angle = brand ? -97.5 : -142.5;
+    const color = brand ? '#fbbf24' : '#c084fc';
+    let prev = outerCorridorByAng[brand ? '-90' : '-150'];
+    function branch(r, type, name, desc, stats) {
+      const n = add(Math.cos(deg(angle))*r, Math.sin(deg(angle))*r, type, name, desc, stats, [], color);
+      link(prev.id,n.id);
+      prev = n;
+    }
+    if (brand) {
+      branch(1280,'small','Brand Damage','+12% Brand Damage',{brandDmgPct:12});
+      branch(1375,'notable','Brand Equity','+2 maximum Brands, +20% Brand Duration and Recall Cooldown Recovery',{maxBrands:2,brandDurationPct:20,brandRecallCdrPct:20});
+      branch(1470,'keystone','Runebinder','Attach one additional Brand per enemy. −1 maximum Totems.',{keystone:'runebinder'});
+    } else {
+      branch(1280,'small','Totem Life','+10% Totem Life',{totemLifePct:10});
+      branch(1375,'notable','Shamanistic Fury','+25% Totem Damage and Placement Speed, +20% Totem Life',{totemDmgPct:25,totemPlacementSpeedPct:25,totemLifePct:20});
+      branch(1470,'keystone','Ancestral Bond','+1 maximum Totems. Your own skills deal no damage.',{keystone:'ancestral_bond'});
+    }
+  }
 })();
 
 export function fmtStats(s) {

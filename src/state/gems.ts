@@ -316,7 +316,7 @@ export function changeSupport(sid: string, slot: number, itemId: string | null, 
   } else {
     const index = bag.findIndex(g => g.id === itemId && g.kind === kind);
     const gem = bag[index];
-    if (!gem || (!aura && !isSupportCompatible(SKILLS[sid], gem.gemId))) return 'Incompatible with current skill.';
+    if (!gem || (!aura && !isSupportCompatible(SKILLS[sid], gem.gemId, supports.map((g,i) => i === slot ? null : g?.gemId)))) return 'Incompatible with current skill.';
     if (supports.some((g, i) => i !== slot && g?.gemId === gem.gemId)) return 'Already linked to this skill.';
     while (supports.length <= slot) supports.push(null);
     supports[slot] = bag.splice(index, 1)[0];

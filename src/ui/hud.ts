@@ -1,7 +1,7 @@
 import { weaponError } from '../data/weapons';
 import type { GemItem } from '../types';
 import { wishes } from '../data/mirage';
-import { isSupportCompatible } from '../data/supports';
+import { getEffectiveSkillTags, getSupportDefs, isSupportCompatible } from '../data/supports';
 import { DELIRIUM_ORBS, OVERREALM_SHADOWS } from '../data/leagues';
 import { deliriousPct } from '../engine/leagues/delirium';
 import { currentAscendancy, optionsFor, getTotalAscendancyPoints } from '../engine/ascendancy';
@@ -430,7 +430,8 @@ export function updateHUD() {
         return `<button data-action="open-skills-slot" data-idx="${i}" class="tl-skill-btn relative w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center text-xs text-slate-500 ${isSpaceSlot ? 'border-cyan-400/55' : ''}"><span>+</span><span class="absolute -bottom-1 left-1/2 -translate-x-1/2 text-[8.5px] bg-black/95 border ${isSpaceSlot ? 'border-cyan-500/50 text-cyan-300' : 'border-slate-700'} px-1 rounded font-mono">${keyLabel}</span></button>`;
       }
       const sk = SKILLS[sid];
-      const hasCoC = isSupportCompatible(SKILLS[sid], 'coc') && (state.skillSupports[sid] || []).includes('coc');
+      const totem = getEffectiveSkillTags(sk,state.skillSupports[sid]).includes('Totem');
+      const hasCoC = isSupportCompatible(SKILLS[sid], 'coc',state.skillSupports[sid]) && (state.skillSupports[sid] || []).includes('coc');
       const isMov = !!sk.tags?.includes('Movement');
       const borderCls = (isSpaceSlot || isMov) ? 'border-cyan-400/75' : '';
       return `<button data-hotbar-slot="${i}" ${weaponError(sk,state.equipped) ? 'style="border:2px solid #e11d48;opacity:.5"' : ''} data-action="cast-skill" data-id="${sid}" data-tip="skill" data-sid="${sid}" class="tl-skill-btn relative w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center text-lg ${borderCls}">
@@ -439,6 +440,7 @@ export function updateHUD() {
         <span class="skill-cd-text hidden" data-cd-text="${i}"></span>
         <span class="absolute -bottom-1 left-1/2 -translate-x-1/2 z-10 text-[8.5px] bg-black/95 border ${isSpaceSlot || isMov ? 'border-cyan-500/50 text-cyan-300' : 'border-amber-500/40 text-amber-200'} px-1 rounded font-mono">${keyLabel}</span>
         <span class="hidden absolute ${hasCoC ? '-bottom-0.5 -right-1.5' : '-top-1 -right-1'} z-10 text-[9px] bg-emerald-700/95 border border-emerald-300/70 px-1 rounded-full text-white font-mono font-bold" data-charge-badge="${i}"></span>
+        ${totem ? '<span class="absolute -top-1 -right-1 z-10 text-[8px] bg-violet-800 px-1 rounded text-white font-bold">Totem</span>' : ''}
         ${hasCoC ? '<span class="absolute -top-1 -right-1 z-10 text-[8px] bg-rose-600 px-1 rounded text-white font-bold">CoC</span>' : ''}
       </button>`;
     }).join('');
@@ -767,6 +769,17 @@ function formatShrineBuffStats(shrineId: string, mult: number, clsSpeed: number)
 
 export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
   const buffs: HudBuffInfo[] = [];
+  function count(key:string,icon:string,n:number,max:number) {
+    const label = key+': '+n+' / '+max;
+    buffs.push({key,label,title:label,category:'Active skills',icon,stacks:n+'/'+max,stats:[label],
+      accentColor:'#fbbf24',pillClass:'buff-pill pointer-events-auto px-2 py-0.5 rounded border border-amber-400/60 bg-black/80 text-[10px] text-amber-200'});
+  }
+  if (runtime.brands.length) count('Brands','ϟ',runtime.brands.length,st.maxBrands);
+  if (runtime.totems.length) {
+    const cap = Math.max(0,1+st.maxTotems-Number(st.keystones.has('runebinder')));
+    count('Totems','♜',runtime.totems.length,cap+Math.max(...runtime.totems.map(t=>
+      getSupportDefs(t.supps).reduce((n,g)=>n+(g.extraMaxTotems||0),t.totemKind==='ballista' ? st.maxBallistaTotems : 0))));
+  }
   if (runtime.resoluteReduction) buffs.push({
     key:'resolute', label:'Resolute Stance', title:'Resolute Stance', category:'Still Attack',
     icon:'◆', accentColor:'#67e8f9', stats:[runtime.resoluteReduction + '% less Physical and Elemental Damage taken'],

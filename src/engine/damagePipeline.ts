@@ -20,13 +20,13 @@ function snapshot(st) {
     conv, keystones, effFrenzy, frenzyDamage, keystoneEffect, masteryFlags, moreSpellDmg,
     shrineMoreDmg, lifetapActive, infusionActive, rage, seqMoreElem, seqMorePhys,
     seqMeleeAoeDmg, spellIncrease, dmgPct, physDmgPct, fireDmgPct, coldDmgPct, lightDmgPct,
-    chaosDmgPct, season } = st;
+    brandDmgPct, totemDmgPct, chaosDmgPct, season } = st;
   return {
     stats:{ gear:st.gear, rawFlatDmg, physAsExtraFire, seqPhysExtra, seqNonChaosAsChaos, shrineExtraChaosPct,
       conv, keystones, effFrenzy, frenzyDamage, keystoneEffect, masteryFlags, moreSpellDmg,
       shrineMoreDmg, lifetapActive, infusionActive, rage, seqMoreElem, seqMorePhys,
       seqMeleeAoeDmg, spellIncrease, dmgPct, physDmgPct, fireDmgPct, coldDmgPct, lightDmgPct,
-      chaosDmgPct, season, asc:{ druidicChampion:st.asc.druidicChampion, pyromanticPact:st.asc.pyromanticPact } },
+      brandDmgPct, totemDmgPct, chaosDmgPct, season, asc:{ druidicChampion:st.asc.druidicChampion, pyromanticPact:st.asc.pyromanticPact } },
     player:{ trinityTimer:Number(p.trinityTimer>0), momentumTimer:Number(p.momentumTimer>0),
       momentumStacks:p.momentumStacks, hp:keystones.has('pain_attunement') ? p.hp : 0, maxHp:p.maxHp }
   };
@@ -53,7 +53,7 @@ export function prepareDamage(st, dt:number) {
     const sk = SKILLS[id];
     if (!sk || !sk.dmg) continue;
     const sockets = Math.max(1, Math.min(5, state.skillSockets[id] || 1));
-    const supports = (state.skillSupports[id] || []).slice(0,sockets).filter(g => g && isSupportCompatible(sk,g));
+    const supports = (state.skillSupports[id] || []).slice(0,sockets).filter(g => g && isSupportCompatible(sk,g,state.skillSupports[id].slice(0,sockets)));
     const level = (state.unlockedSkills[id] || 1) + gearSkillLevel(sk,st);
     casts.push({ id, supports, level });
   }

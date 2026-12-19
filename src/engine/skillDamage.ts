@@ -14,7 +14,7 @@ export function scaleDmgMap(dmgMap, factor, baseFactor=factor) {
 export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [], skLvl = 1, opts: Record<string, any> = {}) {
   const sk = SKILLS[skillId];
   if (!sk) return null;
-  const supps = (rawSupps || []).filter(gid => gid && isSupportCompatible(sk, gid));
+  const supps = (rawSupps || []).filter(gid => gid && isSupportCompatible(sk, gid, rawSupps));
   const defs = getSupportDefs(supps);
   const isSpell = !!(sk.kind === 'spell' || sk.isSpell || sk.tags?.includes('Spell'));
   const isAttack = !!(sk.kind === 'attack' || sk.tags?.includes('Attack'));
@@ -64,6 +64,7 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
     cold:  { fire: c.coldToFire || 0,   chaos: c.elemToChaos || 0 },
     fire:  { chaos: c.elemToChaos || 0 }
   };
+  if (skillId === 'penance_brand') conv.phys.light += 50;
   for (const gid of supps) {
     const g = SUPPORT_GEMS[gid];
     if (g && g.conv && conv[g.conv.from]) {
@@ -194,7 +195,8 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
       + (sk.tags.includes('Projectile') ? gear.projectileDamage || 0 : 0)
       + (sk.tags.includes('Slam') ? gear.slamDamage || 0 : 0)
       + (sk.requiredWeaponTypes?.includes('bow') ? gear.bowDamage || 0 : 0)
-      + (isSpell ? st.spellIncrease || 0 : 0) + (st.dmgPct || 0) + (st[e + 'DmgPct'] || 0);
+      + (isSpell ? st.spellIncrease || 0 : 0) + (sk.type === 'brand' || opts.fromArcanistBrand ? st.brandDmgPct || 0 : 0)
+      + (defs.some(g => g.totemKind) ? st.totemDmgPct || 0 : 0) + (st.dmgPct || 0) + (st[e + 'DmgPct'] || 0);
     const val = flat[e] > 0 ? flat[e] * Math.max(0.05, 1 + incPct / 100) * globalMoreMult * elemMoreMult[e] * dmgScale : 0;
     const champion = st.asc?.druidicChampion && (isSpell || ['fire','cold','light'].includes(e));
     dmgMap[e] = val * (champion ? 1 + Math.floor(st.rage/2)/100 : 1);

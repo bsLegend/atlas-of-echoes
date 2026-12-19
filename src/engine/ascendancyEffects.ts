@@ -161,7 +161,7 @@ export function queueAftershocks(sk: SkillDef, at: Point, angle: number, r: numb
   }
 }
 
-on('ASCENDANCY_SKILL_USED', ({ sk, tx, ty, damage }) => {
+on('ASCENDANCY_SKILL_USED', ({ sk, tx, ty, damage, isTotemSummon }) => {
   const f = ascendancyFlags(), a = ascCombat(), p = runtime.player;
   const dash = sk.tags.includes('Movement');
   if (dash && f.demonicPossession) demonForm();
@@ -174,6 +174,7 @@ on('ASCENDANCY_SKILL_USED', ({ sk, tx, ty, damage }) => {
     a.tailwind = Math.min(10, (a.timers.wind > a.time ? a.tailwind : 0)+1);
     a.timers.wind = a.time+4;
   }
+  if (isTotemSummon) return;
   if (f.warcallersBellow && (dash || sk.tags.includes('Aura') || sk.tags.includes('Guard') || sk.type === 'siphon')) warcry();
   if (dash) {
     if (f.answeredCall || f.unnamedHeartwood) summonSpirit();

@@ -773,6 +773,7 @@ function startVault(vaultTier: number, proc: LeagueProc) {
   runtime.grid = new Uint8Array(VW * VH);
   runtime.explored = new Uint8Array(VW * VH);
   runtime.chunks.clear();
+  runtime.brands = []; runtime.brandMeteors = []; runtime.totems = [];
   runtime.enemies = []; runtime.projectiles = []; runtime.enemyProjs = [];
   runtime.hazards = []; runtime.effects = []; runtime.particles = [];
   runtime.groundLoot = []; runtime.props = []; runtime.targetEnemy = null;
@@ -866,6 +867,7 @@ export function exitCentralVault() {
   runtime.mapStats = s.mapStats;
   runtime.mapW = s.mapW; runtime.mapH = s.mapH;
   runtime.grid = s.grid; runtime.explored = s.explored; runtime.chunks = s.chunks;
+  runtime.brands = []; runtime.brandMeteors = []; runtime.totems = [];
   runtime.enemies = s.enemies; runtime.totalMapMobs = s.totalMapMobs;
   runtime.projectiles = []; runtime.enemyProjs = [];
   runtime.hazards = s.hazards; runtime.effects = []; runtime.particles = [];

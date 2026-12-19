@@ -190,6 +190,7 @@ export function enterAbyssalDepths(ab) {
   runtime.grid = new Uint8Array(DW * DW);
   runtime.explored = new Uint8Array(DW * DW);
   runtime.chunks = new Map();
+  runtime.brands = []; runtime.brandMeteors = []; runtime.totems = [];
   runtime.enemies = []; runtime.projectiles = []; runtime.enemyProjs = [];
   runtime.hazards = []; runtime.effects = []; runtime.particles = [];
   runtime.groundLoot = []; runtime.props = []; runtime.portalPos = null; runtime.targetEnemy = null;
@@ -286,6 +287,7 @@ export function exitAbyssalDepths() {
   runtime.grid = s.grid;
   runtime.explored = s.explored;
   runtime.chunks = s.chunks;
+  runtime.brands = []; runtime.brandMeteors = []; runtime.totems = [];
   runtime.enemies = s.enemies;
   runtime.totalMapMobs = s.totalMapMobs;
   runtime.projectiles = []; runtime.enemyProjs = [];

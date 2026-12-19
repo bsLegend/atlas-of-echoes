@@ -16,6 +16,7 @@ export function createDefaultDummyDps() {
 }
 
 const createRuntime = (): RuntimeState => ({
+  brands: [], brandMeteors: [], totems: [],
   mode: 'hideout',
   biome: BIOMES[0],
   mapSeed: 0,

@@ -91,6 +91,7 @@ function startBossRealm(realmId: BossRealmId, proc: LeagueProc) {
   runtime.grid = new Uint8Array(RW * RW);
   runtime.explored = new Uint8Array(RW * RW);
   runtime.chunks = new Map();
+  runtime.brands = []; runtime.brandMeteors = []; runtime.totems = [];
   runtime.enemies = [];
   runtime.projectiles = [];
   runtime.enemyProjs = [];

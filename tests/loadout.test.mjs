@@ -278,6 +278,7 @@ test('legacy migration restores levels, sockets, links, loose skills and tier ro
   hero.activationMediumUid.fireball = 'a';
   migrateSave(hero);
   assert.equal(hero.equippedGems.fireball.active.level,14);
+  assert.equal(hero.equippedGems.fireball.active.xp,0);
   assert.equal(hero.equippedGems.fireball.active.sockets,4);
   assert.equal(hero.equippedGems.fireball.supports[0].gemId,'spell_echo');
   assert.equal(hero.gemInventory[0].level,7);
@@ -326,6 +327,7 @@ test('legacy aura levels and shared supports become independent items without du
   const a = hero.equippedAuraGems.grace;
   const b = hero.equippedAuraGems.determination;
   assert.equal(a.active.level, 7);
+  assert.equal(a.active.xp, 0);
   assert.notEqual(a.supports[0].id, b.supports[0].id);
   assert.equal(a.supports[0].level, 6);
   assert.equal(b.supports[0].level, 6);

@@ -11,6 +11,7 @@ export const CHUNK_PX = TILE_SIZE * CHUNK_TILES;
 
 export const HIDEOUT_TILES = 22;
 
+export const MAX_GEM_LEVEL = 20;
 export const MAX_PLAYER_LEVEL = 100;
 
 export const POE_HIGH_LVL_XP_DIV = { 95: 1.065, 96: 1.115, 97: 1.187, 98: 1.2825, 99: 1.40 };

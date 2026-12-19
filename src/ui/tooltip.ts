@@ -1,4 +1,6 @@
 import { weaponError, weapons } from '../data/weapons';
+import { MAX_GEM_LEVEL } from '../data/constants';
+import { gemXpRequired } from '../data/experience';
 import { cocLinks, cocTiming } from '../engine/castOnCrit';
 import { AURA_SUPPORTS } from '../data/auraSupports';
 import type { ActivationMediumInstance } from '../types';
@@ -495,12 +497,21 @@ export function mediumStats(g: ActivationMediumInstance) {
   return `After 0.1s stationary within 600px · +${g.stillAtkSpeed}% attack speed · Resolute Stance grants ${g.stillMoreDmg}% more attack damage and ${g.stillDmgReduction}% less physical and elemental damage taken`;
 }
 
-export function showAuraGemTooltip(e: MouseEvent, kind: string, id: string, level: number) {
+export function gemProgress({ level, xp = 0 }: { level: number; xp?: number }) {
+  const progress = level >= MAX_GEM_LEVEL ? 'MAX LEVEL' :
+    xp.toLocaleString() + ' / ' + gemXpRequired(level).toLocaleString() + ' XP';
+  return 'Level ' + level + ' / ' + MAX_GEM_LEVEL + ' · ' + progress;
+}
+
+export function showAuraGemTooltip(e: MouseEvent, kind: string, id: string, level: number, index = -1) {
+  const item = level ? state.gemInventory[index] : state.equippedAuraGems[id]?.active;
+  level ||= item?.level || 1;
   const support = kind === 'auraSupport';
   const gem = support ? AURA_SUPPORTS[id] : AURAS[id];
   if (!gem) return;
   const box = document.getElementById('itemTooltip');
-  box.innerHTML = `<div class="poe-card"><div class="poe-hdr" style="color:${gem.color || '#e9d5ff'}">${gem.icon || '◆'} ${gem.name} · Lv.${level}</div>
+  box.innerHTML = `<div class="poe-card"><div class="poe-hdr" style="color:${gem.color || '#e9d5ff'}">${gem.icon || '◆'} ${gem.name} ${support ? 'Lv.' + level : ''}</div>
+    ${support ? '' : '<div class="text-xs text-cyan-200 px-3 pt-2">' + gemProgress(item || { level }) + '</div>'}
     <div class="p-3 text-xs">${support ? gem.bonus(level) + '% · ' + gem.description :
       gem.desc + '<br>Base reservation ' + gem.res + '% mana'}<br>${support ? 'Aura Support' : 'Passive Aura'}</div></div>`;
   box.classList.remove('hidden');
@@ -518,7 +529,8 @@ export function showMediumTooltip(e: MouseEvent, index: number) {
   positionTooltip(e);
 }
 
-export function showSkillTooltip(e, sid, level = 0) {
+export function showSkillTooltip(e, sid, level = 0, index = -1) {
+  const item = level ? state.gemInventory[index] : state.equippedGems[sid]?.active;
   const m = computeSkillMetrics(sid, level ? [] : null, level);
   if (!m) return;
   const sk = m.sk;
@@ -563,6 +575,7 @@ export function showSkillTooltip(e, sid, level = 0) {
     <div class="poe-hdr poe-hdr-skill">
       <div class="font-arpg font-bold text-sm">${sk.icon} ${sk.name} ${weaponError(sk,state.equipped) ? `<span class="text-xs text-rose-300 bg-rose-950 rounded px-1">${weaponError(sk,state.equipped)}</span>` : ''} <span class="text-xs font-mono text-amber-300">Lv.${m.skLvl}${m.bonusLvl>0?` (+${m.bonusLvl})`:''}</span></div>
       <div class="text-[10px] uppercase tracking-wider text-cyan-200/80 mt-0.5">${sk.kind} • ${headerElemStr}</div>
+      <div class="text-[11px] text-cyan-200">${gemProgress(item || { level: m.rawLvl })}</div>
       ${tagPillsHtml}
     </div>
     <div class="p-2.5 text-[11px] space-y-1.5">

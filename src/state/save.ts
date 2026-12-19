@@ -1,4 +1,6 @@
 import { fitsOffhand, starters, weaponError } from '../data/weapons';
+import { getXpForNextLevel } from '../data/experience';
+export { getMonsterBaseXp, getXpForNextLevel } from '../data/experience';
 import { cocLinks } from '../engine/castOnCrit';
 import { migrateGems } from './gems';
 import { DELIRIUM_ORBS } from '../data/leagues';
@@ -48,20 +50,6 @@ import { createDefaultTracker, sanitizeTracker } from './tracker';
 
 export function createGachaState() {
   return { featuredId: 'nyx_breach', pity: 0, epicPity: 0, guaranteedFeatured: false, totalPulls: 0 };
-}
-
-export function getMonsterBaseXp(mlvl) {
-  const m = Math.max(1, Number(mlvl) || 1);
-  return Math.round(14 * Math.pow(m, 1.55) + 20 * m);
-}
-
-export function getXpForNextLevel(level) {
-  const L = Math.max(1, Math.min(MAX_PLAYER_LEVEL, Math.floor(Number(level) || 1)));
-  if (L >= MAX_PLAYER_LEVEL) return 0;
-  const baseMob = getMonsterBaseXp(L);
-  const baseKills = 45 + 12 * L + 0.08 * L * L;
-  const endgameMult = L > 85 ? Math.pow(1.025, L - 85) : 1;
-  return Math.max(100, Math.round(baseMob * baseKills * endgameMult));
 }
 
 export function getXpSafeZone(playerLevel) {

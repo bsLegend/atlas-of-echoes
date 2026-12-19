@@ -1,5 +1,6 @@
+import { gemXpRequired } from '../data/experience';
 import type { ActivationMediumInstance, GemItem, SaveState } from '../types';
-import { MAX_GEM_INVENTORY_SIZE as CAP } from '../data/constants';
+import { MAX_GEM_LEVEL, MAX_GEM_INVENTORY_SIZE as CAP } from '../data/constants';
 import { AURA_SOCKET_LIMIT, AURA_SUPPORT_MAX_LEVEL, AURA_SUPPORTS } from '../data/auraSupports';
 import { AURAS, SKILLS } from '../data/skills';
 import { SUPPORT_GEMS, isSupportCompatible } from '../data/supports';
@@ -9,7 +10,36 @@ export const gemDefinitions = { active: SKILLS, support: SUPPORT_GEMS, aura: AUR
 export type ShopKind = keyof typeof gemDefinitions;
 
 function createGem(kind: ShopKind, gemId: string, level = 1): GemItem {
-  return { id: nextItemUid('gem'), kind, gemId, level };
+  return normalizeGem({ id: nextItemUid('gem'), kind, gemId, level });
+}
+
+function normalizeGem(gem: GemItem) {
+  if (gem.kind === 'active' || gem.kind === 'aura') {
+    gem.level = Math.min(MAX_GEM_LEVEL, Math.max(1, Math.floor(gem.level) || 1));
+    gem.xp = gem.level === MAX_GEM_LEVEL ? 0 :
+      Math.max(0, Math.min(gemXpRequired(gem.level) - 1, Math.floor(gem.xp) || 0));
+  }
+  return gem;
+}
+
+export function grantGemXp(hero: SaveState, amount: number): GemItem[] {
+  const leveled: GemItem[] = [];
+  function grant(gem: GemItem, levels: Record<string, number>) {
+    if (!gem || gem.level >= MAX_GEM_LEVEL) return;
+    const start = gem.level;
+    gem.xp = (gem.xp || 0) + amount;
+    while (gem.level < MAX_GEM_LEVEL && gem.xp >= gemXpRequired(gem.level)) {
+      gem.xp -= gemXpRequired(gem.level);
+      gem.level++;
+    }
+    if (gem.level === start) return;
+    if (gem.level === MAX_GEM_LEVEL) gem.xp = 0;
+    levels[gem.gemId] = gem.level;
+    leveled.push(gem);
+  }
+  for (const id of hero.hotbar) if (id) grant(hero.equippedGems[id]?.active, hero.unlockedSkills);
+  for (const id of hero.auraSlots) if (id) grant(hero.equippedAuraGems[id]?.active, hero.unlockedAuras);
+  return leveled;
 }
 
 // The medium UID refers to the original Expedition roll, including all tier stats.
@@ -40,7 +70,7 @@ export function migrateGems(hero: SaveState) {
   const bag: GemItem[] = [];
   const seen = new Set<string>();
   const valid = (g: GemItem, kind: ShopKind) => g?.kind === kind && typeof g.id === 'string' && g.id &&
-    !seen.has(g.id) && Number.isSafeInteger(g.level) && g.level > 0 &&
+    !seen.has(g.id) && (kind === 'active' || kind === 'aura' || (Number.isSafeInteger(g.level) && g.level > 0)) &&
     Object.hasOwn(gemDefinitions[kind], g.gemId);
   const sockets = (n: number) => Math.min(5, Math.max(1, Math.floor(n) || 1));
   hero.equippedGems = {};
@@ -48,7 +78,7 @@ export function migrateGems(hero: SaveState) {
     if (!sid || !Object.hasOwn(SKILLS, sid) || hero.equippedGems[sid]) return null;
     const saved = previous?.[sid];
     const active = valid(saved?.active, 'active') && saved.active.gemId === sid
-      ? saved.active : createGem('active', sid, Math.max(1, Math.floor(hero.unlockedSkills[sid]) || 1));
+      ? normalizeGem(saved.active) : createGem('active', sid, Math.max(1, Math.floor(hero.unlockedSkills[sid]) || 1));
     seen.add(active.id);
     const used = new Set<string>();
     const raw = Array.isArray(saved?.supports) ? saved.supports :
@@ -73,7 +103,7 @@ export function migrateGems(hero: SaveState) {
     if (!equipped && priorAuras) continue;
     const saved = priorAuras?.[id];
     const active = valid(saved?.active, 'aura') && saved.active.gemId === id
-      ? saved.active : createGem('aura', id, Math.max(1, Math.floor(level) || 1));
+      ? normalizeGem(saved.active) : createGem('aura', id, Math.max(1, Math.floor(level) || 1));
     seen.add(active.id);
     const raw = Array.isArray(saved?.supports) && saved.supports.length ? saved.supports :
       (hero.auraSupports[id] || []).map(key => createGem('auraSupport', key, hero.auraSupportLevels[key]));
@@ -90,6 +120,7 @@ export function migrateGems(hero: SaveState) {
       hero.equippedAuraGems[id] = {active, supports};
       projectAura(hero, id);
     } else {
+      hero.unlockedAuras[id] = active.level;
       bag.push(active, ...supports.filter(Boolean));
       delete hero.auraSupports[id];
     }
@@ -114,7 +145,7 @@ export function migrateGems(hero: SaveState) {
       }
       if (g?.kind === 'medium' || !Object.hasOwn(gemDefinitions, g?.kind) || !valid(g, g.kind)) continue;
       seen.add(g.id);
-      bag.push(g);
+      bag.push(normalizeGem(g));
     }
   }
   let linkedCoC = 0;

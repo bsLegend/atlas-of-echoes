@@ -1,6 +1,6 @@
 import { MAX_GEM_INVENTORY_SIZE } from '../../data/constants';
 import { buyGem, changeActive, changeAura, changeSupport, gemDefinitions, spaceError, type ShopKind } from '../../state/gems';
-import { mediumStats } from '../tooltip';
+import { gemProgress, mediumStats } from '../tooltip';
 import { ACTIVATION_MEDIUMS, acceptsMedium } from '../../data/supports';
 import { socketMedium } from '../../state/mediums';
 import { CURRENCIES } from '../../data/currencies';
@@ -476,9 +476,7 @@ export function renderSkillsModal(keepSupportPicker = false) {
             <div><div class="text-slate-400 text-[9px]">CRIT</div><b class="text-amber-300">${m.critChance}%</b></div>
             <div><div class="text-slate-400 text-[9px]">MANA / CD</div><b class="text-cyan-300">${m.manaCost} / ${m.effectiveCd.toFixed(2)}s</b></div>
           </div>
-          <div class="flex gap-2">
-            <button data-action="unlock-level-skill" data-id="${sid}" ${(c.uncut_gem||0)<getSkillGemCost(state.unlockedSkills[sid]||1)?'disabled':''} class="flex-1 arpg-btn rounded-lg py-1.5 text-xs font-bold text-cyan-200">⬆ Level Up (${getSkillGemCost(state.unlockedSkills[sid]||1)} 💠 Gem${getSkillGemCost(state.unlockedSkills[sid]||1)>1?'s':''})</button>
-          </div>
+          <div class="text-xs text-cyan-200">${gemProgress(state.equippedGems[sid].active)}</div>
           ${mediumPicker(sid)}` : '<div class="text-xs text-slate-400 italic py-2">Click an empty slot to equip a gem or visit the Gem Shop.</div>'}
       </div>
 
@@ -528,27 +526,6 @@ export function renderSkillsModal(keepSupportPicker = false) {
   if (activeTab === 'shop') renderGems();
 }
 
-export function getSkillGemCost(curLvl = 0) {
-  const lvl = Math.max(0, Math.floor(curLvl || 0));
-  if (lvl < 20) return 1;
-  if (lvl < 50) return 10;
-  return 100;
-}
-
-export function unlockOrLevelSkill(sid) {
-  const curLvl = state.unlockedSkills[sid] || 0;
-  const cost = getSkillGemCost(curLvl);
-  if ((state.currencies.uncut_gem || 0) < cost) return false;
-  const nextCurrencies = { ...state.currencies, uncut_gem: (state.currencies.uncut_gem || 0) - cost };
-  const gem = state.equippedGems[sid]?.active;
-  if (!gem) return false;
-  state.currencies = nextCurrencies;
-  state.unlockedSkills[sid] = ++gem.level;
-  audio.playItemUse(3);
-  updateHUD(); renderSkillsModal(); saveGame();
-  return true;
-}
-
 export function addSkillSocket(sid) {
   const gem = state.equippedGems[sid]?.active;
   if (!gem) return;
@@ -584,7 +561,7 @@ function renderAuraLoadout() {
     const au = AURAS[id];
     const active = st.activeAuras.has(id);
     const status = active ? 'Active' : state.activeAuras.includes(id) ? 'Paused' : 'Off';
-    return `<div class="relative"><button class="aura-slot w-full h-full rounded-lg p-2" aria-pressed="${i === auraSlot}" data-action="inspect-aura" data-idx="${i}">
+    return `<div class="relative"><button class="aura-slot w-full h-full rounded-lg p-2" aria-pressed="${i === auraSlot}" ${au ? `data-tip="aura" data-gid="${id}"` : ''} data-action="inspect-aura" data-idx="${i}">
       <small class="block text-slate-400 px-5">SLOT ${i + 1}</small>
       <b style="color:${au?.color || 'var(--cyan)'}">${au ? au.icon + ' ' + au.name : '+ Choose aura'}</b>
       <span class="block ${active ? 'text-emerald-300' : 'text-slate-400'}">${au ? status + ' / ' + price(id) : 'Empty'}</span>
@@ -594,7 +571,6 @@ function renderAuraLoadout() {
   if (selected) {
     const au = AURAS[selected];
     const cost = costOf(selected);
-    const levelCost = getSkillGemCost(state.unlockedAuras[selected]);
     const enabled = state.activeAuras.includes(selected);
     const granted = st.grantedAuraId === selected;
     const blocked = st.activeAuras.size >= AURA_LIMIT ? 'Active limit reached' :
@@ -604,7 +580,7 @@ function renderAuraLoadout() {
       <b class="text-sm" style="color:${au.color}">${au.icon} ${au.name} Lv.${st.effectiveAuraLevels[selected] || state.unlockedAuras[selected]}</b>
       <span class="flex-1 text-slate-300">${au.desc}</span>
       ${granted ? 'Granted by Lone Walker' : button('toggle-aura', selected, enabled ? 'Deactivate' : blocked || 'Activate / ' + price(selected), !enabled && !!blocked)}
-      ${button('level-aura', selected, '+1 (' + levelCost + ' Uncut)', state.currencies.uncut_gem < levelCost)}
+      <span class="text-cyan-200">${gemProgress(state.equippedAuraGems[selected].active)}</span>
       ${button('remove-aura', selected, 'Unequip')}
     </div>
     <div class="grid sm:grid-cols-3 gap-2 mt-2">${Array.from({ length: AURA_SOCKET_LIMIT }, (_, i) => {
@@ -659,11 +635,6 @@ export function editAura(action: string, id: string, idx: number) {
     if (!gem || gem.level >= AURA_SUPPORT_MAX_LEVEL || !state.currencies.uncut_gem) return;
     state.currencies.uncut_gem--;
     gem.level++;
-  } else if (action === 'level-aura' && id === selected) {
-    const cost = getSkillGemCost(equipped.active.level);
-    if (state.currencies.uncut_gem < cost) return;
-    state.currencies.uncut_gem -= cost;
-    state.unlockedAuras[id] = ++equipped.active.level;
   } else return;
   finishChange('');
 }

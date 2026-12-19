@@ -15,6 +15,7 @@ globalThis.window = {addEventListener(){}};
 const { createNewSave } = await load('state/save');
 const { setState,runtime } = await load('state/store');
 const { computeSkillDamageBreakdown,getPlayerStats,scaleDmgMap,AILMENT_BASE } = await load('state/stats');
+const { grantGemXp } = await load('state/gems');
 const { applyDamage, createHitBatch, killEnemy } = await load('engine/combat');
 const { rebuildSpatial, findEnemiesNear, hitEnemiesInRadius } = await load('engine/spatial');
 const { ascCombat,tickAscendancy } = await load('engine/ascendancyEffects');
@@ -47,6 +48,8 @@ test('area hits reuse stats until a charge, buff or kill changes combat state',(
 test('a lethal area hit reuses unchanged stats and still awards each kill',()=>{
   const hero = createNewSave('elementalist');
   hero.level = 100;
+  // Gem level-ups also invalidate stats, even at character level 100.
+  grantGemXp(hero, Number.MAX_SAFE_INTEGER);
   // Random starter affixes can restore mana on kill and invalidate the batch.
   hero.equipped = {};
   setState(hero);

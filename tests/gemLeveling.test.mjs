@@ -13,8 +13,8 @@ globalThis.window = {addEventListener(){}};
 const { createNewSave, migrateSave, getXpForNextLevel } = await load('state/save');
 const { gemXpRequired } = await load('data/experience');
 const { buyGem, changeActive, grantGemXp } = await load('state/gems');
-const { setState } = await load('state/store');
-const { gainXp } = await load('engine/combat');
+const { runtime, setState } = await load('state/store');
+const { gainXp, killEnemy } = await load('engine/combat');
 const { getPlayerStats } = await load('state/stats');
 const { on } = await load('events');
 
@@ -87,4 +87,28 @@ test('migration clamps equipped and loose gems and restores missing XP', () => {
   for (const gem of [...equipped(hero), ...hero.gemInventory]) assert.deepEqual([gem.level,gem.xp], [20,0]);
   assert.equal(hero.unlockedAuras.grace, 20);
   assert.equal(hero.unlockedSkills.split_arrow, 20);
+});
+
+test('level 100 kills keep the level 99 gem reward without advancing the character', () => {
+  Object.assign(runtime, {
+    mapTier:16, mode:'map', monsterLevel:83, mapStats:{iiq:0,iir:0,turbo:0},
+    mapW:50, mapH:50, grid:new Uint8Array(2500).fill(1), enemies:[], groundLoot:[], effects:[]
+  });
+  const kill = () => killEnemy({x:500, y:500, rarity:'rare', mods:[], maxHp:100});
+  const reference = createNewSave('ranger');
+  reference.level = 99;
+  reference.nextXp = getXpForNextLevel(99);
+  setState(reference);
+  kill();
+  assert.ok(reference.xp > gemXpRequired(1));
+
+  const hero = createNewSave('ranger');
+  hero.level = 100;
+  hero.nextXp = 0;
+  setState(hero);
+  const points = hero.unspentPts;
+  const progress = save => equipped(save).map(gem => [gem.level, gem.xp]);
+  kill();
+  assert.deepEqual(progress(hero), progress(reference));
+  assert.deepEqual([hero.level, hero.xp, hero.nextXp, hero.unspentPts], [100, 0, 0, points]);
 });

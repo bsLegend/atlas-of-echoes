@@ -1680,14 +1680,14 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>) {
   }
 
   const { lb, pb } = batch ? batch.rewards(activePets) : killBonuses(activePets);
-  if (state.level < MAX_PLAYER_LEVEL) {
-    const { effMlvl } = getEffectiveXpMonsterLevel(state.level, runtime.mapTier || 1, !!(runtime.inAbyssDepths || runtime.bossRealm));
-    const xpMult = calcPoeXpMultiplier(state.level, effMlvl);
-    const rarMult = e.rogueExile ? 4.5 * 2.5 : e.isBoss ? 22 : e.isLeagueBoss ? 12 : e.rarity === 'rare' ? 4.5 : e.rarity === 'magic' ? 2.2 : 1.0;
-    let rawXp = getMonsterBaseXp(effMlvl) * rarMult;
-    if (e.isAbyss) rawXp *= (1 + (lb.abyssXp || 0) + (e.isLeagueBoss && lb.abyssApex ? 1.5 : 0));
-    gainXp(Math.max(1, Math.round(rawXp * xpMult * (1 + (pb.xpBonus || 0)))));
-  }
+  // Keep the last uncapped kill reward for gems when character XP stops.
+  const rewardLevel = Math.min(state.level, MAX_PLAYER_LEVEL - 1);
+  const { effMlvl } = getEffectiveXpMonsterLevel(rewardLevel, runtime.mapTier || 1, !!(runtime.inAbyssDepths || runtime.bossRealm));
+  const xpMult = calcPoeXpMultiplier(rewardLevel, effMlvl);
+  const rarMult = e.rogueExile ? 4.5 * 2.5 : e.isBoss ? 22 : e.isLeagueBoss ? 12 : e.rarity === 'rare' ? 4.5 : e.rarity === 'magic' ? 2.2 : 1.0;
+  let rawXp = getMonsterBaseXp(effMlvl) * rarMult;
+  if (e.isAbyss) rawXp *= (1 + (lb.abyssXp || 0) + (e.isLeagueBoss && lb.abyssApex ? 1.5 : 0));
+  gainXp(Math.max(1, Math.round(rawXp * xpMult * (1 + (pb.xpBonus || 0)))));
 
   // Nerfed (~1/5th) Loot Rolls + IIQ/IIR + Mechanic-Scoped 2x/3x Pactspirit Drop Multiplier
   let extraIiq = lb.atlasIiq || 0, extraIir = lb.atlasIir || 0;
@@ -1750,13 +1750,10 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>) {
 }
 
 export function gainXp(amt) {
-  if (state.level >= MAX_PLAYER_LEVEL) {
-    state.level = MAX_PLAYER_LEVEL; state.xp = 0; state.nextXp = 0;
-    return;
-  }
   const leveledGems = grantGemXp(state, amt);
   if (leveledGems.length) combatRevision++;
-  state.xp += amt; let leveled = false;
+  if (state.level < MAX_PLAYER_LEVEL) state.xp += amt;
+  let leveled = false;
   while (state.level < MAX_PLAYER_LEVEL && state.nextXp > 0 && state.xp >= state.nextXp) {
     state.xp -= state.nextXp; state.level++;
     state.nextXp = getXpForNextLevel(state.level);

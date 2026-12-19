@@ -121,3 +121,30 @@ test('quantity grants extra card rolls while a currency wish leaves them alone',
   assert.equal(drops(100),2);
   assert.equal(drops(100,'currency'),2);
 });
+
+test('chase reveals cover new ground rewards once, including cards merged into older stacks', async t => {
+  setup();
+  const { on } = await load('events');
+  const reveals = [];
+  t.after(on('chase-drop', drop => reveals.push([drop.name, drop.count])));
+  runtime.groundLoot = [
+    {kind:'card',cardId:'house',amt:4,t:1},
+    {kind:'card',cardId:'house',amt:2},
+    {kind:'card',cardId:'doctor'},
+    {kind:'currency',curId:'mirror',amt:1},
+    {kind:'currency',curId:'hinekora',amt:1},
+    {kind:'currency',curId:'divine',amt:1},
+    {kind:'item',item:{rarity:'unique',utier:0,name:'Voidforge'}},
+    {kind:'item',item:{rarity:'unique',utier:1,name:'Other'}},
+    {kind:'medium',gem:{mediumId:'rhythm',tier:2}},
+    {kind:'gem',gem:{kind:'support',gemId:'empower'}},
+    {kind:'gem',gem:{kind:'support',gemId:'faster_attacks'}}
+  ].map(drop => ({x:200,y:200,tx:200,ty:200,t:0,...drop}));
+  updateGroundLoot(.02);
+  updateGroundLoot(.02);
+  assert.equal(runtime.groundLoot[0].amt,6);
+  assert.deepEqual(reveals, [
+    ['House of Mirrors',2], ['Mirror of Kalandra',1], ["Hinekora's Lock",1],
+    ['Voidforge',1], ['Activation Medium',1], ['Empower Support',1]
+  ]);
+});

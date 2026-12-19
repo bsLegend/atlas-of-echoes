@@ -22,6 +22,7 @@ import { runtime, setState, state } from './state/store';
 import { resetGemNotices, showGemLevels, showLootBanner } from './ui/hud';
 import { on } from './events';
 
+import { queueChaseDrop, resetChaseDrops } from './ui/chaseDrop';
 import { pullActive } from './ui/pullAnimation';
 
 import { needsFirstCharacter, startCharacterCreation } from './ui/modals/classModal';
@@ -98,6 +99,7 @@ export function gameLoop(now: number) {
 
 
 function showCharacter() {
+  resetChaseDrops();
   resetGemNotices();
   closeModal();
   document.getElementById('minimapBox').classList.remove('hidden');
@@ -118,6 +120,7 @@ export function boot() {
   resizeCanvas();
   applyPrefs(loadPrefs());
   on<string>('save-message', message => showLootBanner(message, 'text-red-300'));
+  on('chase-drop', queueChaseDrop);
   on('gem-xp', showGemLevels);
   on('character-loaded', showCharacter);
   window.addEventListener('pagehide', saveCurrentSlot);

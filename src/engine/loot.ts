@@ -1,4 +1,6 @@
-import { SUPPORT_GEMS } from '../data/supports';
+import { emit } from '../events';
+import { cards } from '../data/divination';
+import { ACTIVATION_MEDIUMS, SUPPORT_GEMS } from '../data/supports';
 import { createGem } from '../state/gems';
 import { wishAmount } from '../data/mirage';
 import { balanceBonusOrb, CURRENCIES } from '../data/currencies';
@@ -123,6 +125,30 @@ export function cloneDroppedItem(it) {
 
 const PICKUP_MERGE_RADIUS = TILE_SIZE * 1.25;
 
+export type ChaseDrop = { name:string; category:string; count:number };
+
+function chaseDrop(drop: typeof runtime.groundLoot[number]): ChaseDrop | undefined {
+  switch (drop.kind) {
+    case 'item':
+      if (drop.item?.rarity === 'unique' && drop.item.utier === 0)
+        return { name:drop.item.name, category:UNIQUE_TIERS[0].label, count:1 };
+      break;
+    case 'currency':
+      if (drop.curId === 'mirror' || drop.curId === 'hinekora')
+        return { name:CURRENCIES[drop.curId].name, category:'Currency', count:drop.amt ?? 1 };
+      break;
+    case 'gem':
+      if (drop.gem?.kind === 'support' && drop.gem.gemId === 'empower')
+        return { name:SUPPORT_GEMS.empower.name, category:'Support Gem', count:1 };
+      break;
+    case 'medium':
+      return { name:'Activation Medium', category:'T' + drop.gem.tier + ' - ' + ACTIVATION_MEDIUMS[drop.gem.mediumId].name, count:1 };
+    case 'card':
+      if (drop.cardId === 'house')
+        return { name:cards.find(card => card.id === 'house')!.name, category:'Divination Card', count:drop.amt ?? 1 };
+  }
+}
+
 // All sources append drops at t=0. Merge before scatter moves them apart,
 // keeping the first stack's animation, pickup delay and position.
 export function stackNewPickups(loot: typeof runtime.groundLoot) {
@@ -130,6 +156,9 @@ export function stackNewPickups(loot: typeof runtime.groundLoot) {
   while (kept > 0 && loot[kept - 1].t === 0) kept--;
   for (let i = kept; i < loot.length; i++) {
     const drop = loot[i];
+    // Announce before merging into an older stack or attracting loot to the player.
+    const chase = chaseDrop(drop);
+    if (chase) emit('chase-drop', chase);
     if (drop.kind === 'currency' || drop.kind === 'card') {
       let merged = false;
       for (let j = kept - 1; j >= 0; j--) {

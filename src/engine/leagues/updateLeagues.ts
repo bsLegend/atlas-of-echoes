@@ -1,3 +1,4 @@
+import type { LeagueArt } from '../../render/leagueArt';
 import { updateDelirium } from './delirium';
 import {
   ABYSS_CHEST_TYPES,
@@ -62,12 +63,14 @@ export function updateLeagues(dt) {
   const p = runtime.player;
   updateDelirium(dt);
   let hudMsg = '';
+  let hudLeague: LeagueArt;
 
   if (runtime.inAbyssDepths && runtime.depthsState) {
     const aliveDepths = runtime.enemies.filter(e => !e.dead).length;
+    hudLeague = 'abyss';
     hudMsg = runtime.depthsState.bossKilled
-      ? `🟢 Abyssal Depths Cleared • Use Portal / [F] / [T] to Return`
-      : `🟢 Abyssal Depths Subrealm • ${aliveDepths} Abominations Left`;
+      ? `Abyssal Depths Cleared • Use Portal / [F] / [T] to Return`
+      : `Abyssal Depths Subrealm • ${aliveDepths} Abominations Left`;
   } else if (runtime.bossRealm) {
     const br = runtime.bossRealm;
     if (!br.arenaEntered && !br.bossKilled && br.bossArena) {
@@ -81,9 +84,10 @@ export function updateLeagues(dt) {
       }
     }
     const aliveRealm = runtime.enemies.filter(e => !e.dead).length;
+    hudLeague = br.id === 'breach' ? 'breach' : 'legion';
     hudMsg = br.bossKilled
-      ? `${br.icon} ${br.name} Cleared • Return to Hideout [F] / [T]`
-      : `${br.icon} ${br.name} • Slay ${br.bossName} (${aliveRealm} Left)`;
+      ? `${br.name} Cleared • Return to Hideout [F] / [T]`
+      : `${br.name} • Slay ${br.bossName} (${aliveRealm} Left)`;
   }
 
   // 1) BREACH (Strict 15-Second Hard Cap; Max 1050px Radius; Max 100 Concurrent Alive Mobs + League Pet 2x/3x ALL Drops)
@@ -181,7 +185,8 @@ export function updateLeagues(dt) {
           if (Math.random() < 0.35) dropLootAt(h.x + (Math.random()-0.5)*16, h.y + (Math.random()-0.5)*16, 1.75, { source:'breach', rarity:'magic', petIds: br.blessedPets || [], dropMult: br.dropMult || 1 });
         }
       });
-      hudMsg = `🟣 Breach: ${Math.max(0, Math.ceil(br.timer))}s/15s • Radius ${Math.round(br.radius)}/${MAX_BREACH_RADIUS}px • ${br.kills} Kills${(br.dropMult||1)>1?` • ${br.dropMult}× DROPS`:''}`;
+      hudLeague = 'breach';
+      hudMsg = `Breach: ${Math.max(0, Math.ceil(br.timer))}s/15s • Radius ${Math.round(br.radius)}/${MAX_BREACH_RADIUS}px • ${br.kills} Kills${(br.dropMult||1)>1?` • ${br.dropMult}× DROPS`:''}`;
       if (br.elapsed >= 15 || br.timer <= 0) {
         br.timer = 0;
         br.state = 'closing';
@@ -244,7 +249,8 @@ export function updateLeagues(dt) {
         const last = ab.trail[ab.trail.length - 1];
         if (Math.hypot(ab.headX - last.x, ab.headY - last.y) > 22) ab.trail.push({ x: ab.headX, y: ab.headY });
       }
-      hudMsg = `🟢 Abyss Pit ${ab.pitIdx}/${ab.pts.length - 1} (Follow the Chasm)`;
+      hudLeague = 'abyss';
+      hudMsg = `Abyss Pit ${ab.pitIdx}/${ab.pts.length - 1} (Follow the Chasm)`;
     } else if (ab.state === 'fighting') {
       const abLb = getLeagueBonuses(ab.blessedPets || []);
       const emp = ab.empoweredLevel || 0;
@@ -275,7 +281,8 @@ export function updateLeagues(dt) {
         }
       }
       const aliveNow = runtime.enemies.filter(e => !e.dead && e.abyssId === ab.id).length;
-      hudMsg = `🟢 Abyss Pit ${ab.pitIdx}/${ab.pts.length - 1}${emp>0?` (Lv.${emp} Fed)`:''}: ${aliveNow} Defenders Left`;
+      hudLeague = 'abyss';
+      hudMsg = `Abyss Pit ${ab.pitIdx}/${ab.pts.length - 1}${emp>0?` (Lv.${emp} Fed)`:''}: ${aliveNow} Defenders Left`;
       if (aliveNow === 0) {
         if (ab.pitIdx < ab.pts.length - 1) {
           ab.pitIdx++; ab.state = 'traveling';
@@ -300,7 +307,8 @@ export function updateLeagues(dt) {
     } else if (ab.state === 'trove' && ab.trove && !ab.trove.opened) {
       if (Math.hypot(p.x - ab.trove.x, p.y - ab.trove.y) < 48) openAbyssTrove(ab);
     } else if (ab.state === 'depths_portal' && ab.depthsPortal && !ab.depthsPortal.entered && !ab.depthsPortal.locked) {
-      hudMsg = '🌀 Abyssal Depths Portal Open Nearby ([F] to Descend)';
+      hudLeague = 'abyss';
+      hudMsg = 'Abyssal Depths Portal Open Nearby ([F] to Descend)';
     }
   }
 
@@ -347,7 +355,8 @@ export function updateLeagues(dt) {
           updateHUD(); saveGame();
         }
       }
-      hudMsg = `🩸 Blood Ritual Wave ${rt.wave}/${rt.maxWaves} • Tribute: ${runtime.ritual.tribute}`;
+      hudLeague = 'ritual';
+      hudMsg = `Blood Ritual Wave ${rt.wave}/${rt.maxWaves} • Tribute: ${runtime.ritual.tribute}`;
     }
   }
 
@@ -357,14 +366,16 @@ export function updateLeagues(dt) {
       if (Math.hypot(p.x - lg.x, p.y - lg.y) < 54) activateLegionMonolith(lg);
     } else if (lg.state === 'stasis') {
       lg.timer = Math.max(0, lg.timer - dt);
-      hudMsg = `⚔️ Legion Stasis: ${Math.ceil(lg.timer)}s • Broken Out: ${lg.brokenCount}/${lg.totalSpawned}${(lg.dropMult||1)>1?` • ${lg.dropMult}× DROPS`:''}`;
+      hudLeague = 'legion';
+      hudMsg = `Legion Stasis: ${Math.ceil(lg.timer)}s • Broken Out: ${lg.brokenCount}/${lg.totalSpawned}${(lg.dropMult||1)>1?` • ${lg.dropMult}× DROPS`:''}`;
       const anyStillFrozen = runtime.enemies.some(e => !e.dead && e.isLegion && e.legionId === lg.id && e.inStasis && !e.brokenOut);
       if (lg.timer <= 0 || !anyStillFrozen) {
         releaseLegionStasis(lg, lg.timer > 0 && !anyStillFrozen);
       }
     } else if (lg.state === 'combat') {
       const alive = runtime.enemies.filter(e => !e.dead && e.isLegion && e.legionId === lg.id && !e.inStasis).length;
-      hudMsg = `⚔️ Legion Combat: ${alive} Awakened Left • Hoards: ${(lg.hoards||[]).filter(h=>!h.opened).length}`;
+      hudLeague = 'legion';
+      hudMsg = `Legion Combat: ${alive} Awakened Left • Hoards: ${(lg.hoards||[]).filter(h=>!h.opened).length}`;
       if (alive === 0) {
         lg.state = 'done';
         const lgLb = getLeagueBonuses(lg.blessedPets || []);
@@ -401,11 +412,13 @@ export function updateLeagues(dt) {
           ex.state = 'combat';
         }
       }
-      hudMsg = `💣 Expedition Detonating: ${Math.min(ex.blastIdx, (ex.explosives||[]).length)}/${(ex.explosives||[]).length} • ${ex.activeMods.length} Remnants${(ex.dropMult||1)>1?` • ${ex.dropMult}× DROPS`:''}`;
+      hudLeague = 'expedition';
+      hudMsg = `Expedition Detonating: ${Math.min(ex.blastIdx, (ex.explosives||[]).length)}/${(ex.explosives||[]).length} • ${ex.activeMods.length} Remnants${(ex.dropMult||1)>1?` • ${ex.dropMult}× DROPS`:''}`;
     } else if (ex.state === 'combat') {
       const alive = runtime.enemies.filter(e => !e.dead && e.isExpedition && e.expeditionId === ex.id).length;
       const unopened = (ex.chests || []).filter(c => c.unearthed && !c.opened).length;
-      hudMsg = `💣 Expedition: ${alive} Runics Left • ${unopened} Chests Unearthed${(ex.dropMult||1)>1?` • ${ex.dropMult}× DROPS`:''}`;
+      hudLeague = 'expedition';
+      hudMsg = `Expedition: ${alive} Runics Left • ${unopened} Chests Unearthed${(ex.dropMult||1)>1?` • ${ex.dropMult}× DROPS`:''}`;
       if (alive === 0) {
         ex.state = 'done';
         const exLb = getLeagueBonuses(ex.blessedPets || []);
@@ -483,11 +496,13 @@ export function updateLeagues(dt) {
       }
       const pct = Math.round((al.progress || 0) * 100);
       const evTags = (al.activeEvents || []).map((id: string) => AFTERLIGHT_EVENTS[id] ? `${AFTERLIGHT_EVENTS[id].icon} ${AFTERLIGHT_EVENTS[id].short}` : '').filter(Boolean).join(', ');
-      hudMsg = `${cMeta.icon} Afterlight Vigil (${cMeta.name}): ${pct}% • ${Math.max(0, Math.ceil(al.timer))}s • ${al.inAura ? 'Escorting' : 'PAUSED (Enter Aura)'}${al.purgeCount ? ` • ${al.purgeCount} Purged` : ''}${evTags ? ` • ${evTags}` : ''}${(al.dropMult||1)>1?` • ${al.dropMult}× DROPS`:''}`;
+      hudLeague = 'afterlight';
+      hudMsg = `Afterlight Vigil (${cMeta.name}): ${pct}% • ${Math.max(0, Math.ceil(al.timer))}s • ${al.inAura ? 'Escorting' : 'PAUSED (Enter Aura)'}${al.purgeCount ? ` • ${al.purgeCount} Purged` : ''}${evTags ? ` • ${evTags}` : ''}${(al.dropMult||1)>1?` • ${al.dropMult}× DROPS`:''}`;
     } else if (al.state === 'finale') {
       const aliveFinal = runtime.enemies.filter(e => !e.dead && e.isAfterlight && e.afterlightId === al.id).length;
       const evTags = (al.activeEvents || []).map((id: string) => AFTERLIGHT_EVENTS[id] ? `${AFTERLIGHT_EVENTS[id].icon} ${AFTERLIGHT_EVENTS[id].short}` : '').filter(Boolean).join(', ');
-      hudMsg = `${cMeta.icon} Afterlight Finale: Defeat ${aliveFinal} Remaining Wraith${aliveFinal===1?'':'s'}${evTags ? ` • ${evTags}` : ''}${(al.dropMult||1)>1?` • ${al.dropMult}× DROPS`:''}`;
+      hudLeague = 'afterlight';
+      hudMsg = `Afterlight Finale: Defeat ${aliveFinal} Remaining Wraith${aliveFinal===1?'':'s'}${evTags ? ` • ${evTags}` : ''}${(al.dropMult||1)>1?` • ${al.dropMult}× DROPS`:''}`;
       if (aliveFinal === 0) {
         al.reliquary = { x: al.curX, y: al.curY, opened: false };
         al.state = 'reward';
@@ -495,7 +510,8 @@ export function updateLeagues(dt) {
         spawnFloater(al.curX, al.curY - 40, `${cMeta.icon} RELIQUARY UNLOCKED [F]`, cMeta.color, true);
       }
     } else if (al.state === 'reward' && al.reliquary && !al.reliquary.opened) {
-      hudMsg = `${cMeta.icon} Afterlight Reliquary Unlocked! Walk closer or [F] to claim`;
+      hudLeague = 'afterlight';
+      hudMsg = `Afterlight Reliquary Unlocked! Walk closer or [F] to claim`;
       if (Math.hypot(p.x - al.reliquary.x, p.y - al.reliquary.y) < 52) {
         openAfterlightReliquary(al);
       }
@@ -503,17 +519,25 @@ export function updateLeagues(dt) {
   }
 
   const olHud = updateOutlaws(dt, p);
-  if (olHud) hudMsg = olHud;
+  if (olHud) {
+    hudLeague = 'outlaw';
+    hudMsg = olHud.replace(/^🪙 /, '');
+  }
   const door = runtime.leagues.overrealm?.[0];
   if (door && Math.hypot(p.x - door.x, p.y - door.y) < 130) {
-    hudMsg = '🚪 [F] Enter Overrealm · Kill before time runs out · [T] Return with loot';
+    hudLeague = 'overrealm';
+    hudMsg = '[F] Enter Overrealm · Kill before time runs out · [T] Return with loot';
   }
 
   const pill = document.getElementById('leagueHudPill');
   if (pill) {
     if (hudMsg) {
       pill.classList.remove('hidden');
-      document.getElementById('leagueHudPillInner').textContent = hudMsg;
+      const badge = document.getElementById('leagueHudBadge') as HTMLImageElement;
+      const src = './assets/leagues/' + hudLeague + '-badge.png';
+      if (badge.getAttribute('src') !== src) badge.src = src;
+      const label = document.getElementById('leagueHudText');
+      if (label.textContent !== hudMsg) label.textContent = hudMsg;
     } else {
       pill.classList.add('hidden');
     }

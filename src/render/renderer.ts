@@ -1,3 +1,4 @@
+import { drawLeagueBadge, drawLeagueProp, leagueSizes, type LeagueArt } from './leagueArt';
 import { deliriousPct } from '../engine/leagues/delirium';
 import { LABEL_HEIGHT, lootLabels } from './lootLabels';
 import { CLASSES } from '../data/classes';
@@ -112,6 +113,16 @@ function drawAilments(e, x:number, y:number) {
   ctx.restore();
 }
 
+// Project the top edge in camera space so the gap stays consistent across the map.
+function propLabel(id: LeagueArt, x: number, y: number) {
+  const size = leagueSizes[id];
+  const cam = Engine3D.cam;
+  const point = Engine3D._tmpVec.set(x, 3, y + size * 0.25).applyMatrix4(cam.matrixWorldInverse);
+  point.y += size + (id === 'afterlight' ? 10 : 0);
+  point.applyMatrix4(cam.projectionMatrix);
+  return { x: (point.x + 1) * canvas.width / 2, y: (1 - point.y) * canvas.height / 2 - 6 };
+}
+
 function drawMist() {
   const d=runtime.leagues?.delirium;
   if (!d || d.state==='done') return;
@@ -152,6 +163,14 @@ function drawMist() {
       ctx.stroke();
     }
   } else if (d.state==='dormant' || (d.mode==='arena' && !runtime.simulacrumState.fighting)) {
+    if (d.mode !== 'arena') {
+      const pos = worldToScreen(d.x, d.y);
+      if (!Engine3D.active) drawLeagueProp(ctx, 'delirium', pos.x, pos.y, leagueSizes.delirium * runtime.cam.zoom);
+      const label = Engine3D.active ? propLabel('delirium', d.x, d.y) : worldToScreen(d.x, d.y, 84);
+      drawWorldLabel(label.x, label.y, 'Mirror of Delirium', '#e2e8f0', 'delirium');
+      ctx.restore();
+      return;
+    }
     const pos=worldToScreen(d.x,d.y,32);
     ctx.translate(pos.x,pos.y+Math.sin(t*2)*3);
     const silver=ctx.createLinearGradient(-24,-30,24,30);
@@ -159,9 +178,7 @@ function drawMist() {
     silver.addColorStop(0.55,'#1e1b4b'); silver.addColorStop(1,'#c084fc');
     ctx.fillStyle=silver;
     ctx.beginPath();
-    if (d.mode==='arena') {
-      ctx.moveTo(0,-37); ctx.lineTo(20,0); ctx.lineTo(0,37); ctx.lineTo(-20,0); ctx.closePath();
-    } else ctx.ellipse(0,0,24,37,0,0,Math.PI*2);
+    ctx.moveTo(0,-37); ctx.lineTo(20,0); ctx.lineTo(0,37); ctx.lineTo(-20,0); ctx.closePath();
     ctx.fill(); ctx.stroke();
     ctx.lineWidth=1;
     for (let i=0;i<7;i++) {
@@ -200,15 +217,15 @@ export function render() {
     ctx.textAlign = 'center';
     if (runtime.mode === 'map' && runtime.leagues) {
       for (const { x, y, kind } of runtime.leagues.overrealm || []) {
-        const s = worldToScreen(x, y, kind === 'clock' ? 70 : 105);
+        const s = kind === 'clock' ? worldToScreen(x, y, 70) : propLabel('overrealm', x, y);
         const marker = OVERREALM_MARKERS[kind];
-        drawWorldLabel(s.x, s.y, marker.label, marker.color);
+        drawWorldLabel(s.x, s.y, marker.label, marker.color, kind === 'clock' ? undefined : 'overrealm');
       }
       runtime.leagues.breaches.forEach(br => {
-        if (br.state === 'closed') { const s = worldToScreen(br.x, br.y, 44); drawWorldLabel(s.x, s.y, '🟣 Breach Hand (Touch)', '#e879f9'); }
+        if (br.state === 'closed') { const s = propLabel('breach', br.x, br.y); drawWorldLabel(s.x, s.y, 'Breach Hand (Touch)', '#e879f9', 'breach'); }
       });
       runtime.leagues.abysses.forEach(ab => {
-        if (ab.state === 'dormant') { const s = worldToScreen(ab.headX, ab.headY, 42); drawWorldLabel(s.x, s.y, '🟢 Abyssal Crack (Approach)', '#4ade80'); }
+        if (ab.state === 'dormant') { const s = propLabel('abyss', ab.headX, ab.headY); drawWorldLabel(s.x, s.y, 'Abyssal Crack (Approach)', '#4ade80', 'abyss'); }
         if (ab.depthsPortal && !ab.depthsPortal.entered && !ab.depthsPortal.locked) { const s = worldToScreen(ab.depthsPortal.x, ab.depthsPortal.y, 50); drawWorldLabel(s.x, s.y, '🌀 ABYSSAL DEPTHS ([F])', '#34d399'); }
         if (ab.trove && !ab.trove.opened) {
           const cm = (ab.trove.chestType && ABYSS_CHEST_TYPES[ab.trove.chestType]) || ABYSS_CHEST_TYPES.trove;
@@ -216,19 +233,19 @@ export function render() {
         }
       });
       runtime.leagues.rituals.forEach(rt => {
-        const s = worldToScreen(rt.x, rt.y, 54);
-        if (rt.state === 'guarded') drawWorldLabel(s.x, s.y, 'Ritual Altar (Clear Guards)', '#fda4af');
-        else if (rt.state === 'ready') drawWorldLabel(s.x, s.y, '🩸 Ritual Ready (Click / [F])', '#fb7185');
-        else if (rt.state === 'active') drawWorldLabel(s.x, s.y, `🩸 Wave ${rt.wave}/${rt.maxWaves}`, '#f43f5e');
-        else if (rt.state === 'done') drawWorldLabel(s.x, s.y, '🩸 Ritual Store (Click / [G])', '#fda4af');
+        const s = propLabel('ritual', rt.x, rt.y);
+        if (rt.state === 'guarded') drawWorldLabel(s.x, s.y, 'Ritual Altar (Clear Guards)', '#fda4af', 'ritual');
+        else if (rt.state === 'ready') drawWorldLabel(s.x, s.y, 'Ritual Ready (Click / [F])', '#fb7185', 'ritual');
+        else if (rt.state === 'active') drawWorldLabel(s.x, s.y, `Wave ${rt.wave}/${rt.maxWaves}`, '#f43f5e', 'ritual');
+        else if (rt.state === 'done') drawWorldLabel(s.x, s.y, 'Ritual Store (Click / [G])', '#fda4af', 'ritual');
       });
       (runtime.leagues.legions || []).forEach(lg => {
         if (lg.state === 'dormant') {
-          const s = worldToScreen(lg.x, lg.y, 64);
-          drawWorldLabel(s.x, s.y, '⚔️ Timeless Monolith (Touch / [F])', '#fbbf24');
+          const s = propLabel('legion', lg.x, lg.y);
+          drawWorldLabel(s.x, s.y, 'Timeless Monolith (Touch / [F])', '#fbbf24', 'legion');
         } else if (lg.state === 'stasis') {
-          const s = worldToScreen(lg.x, lg.y, 64);
-          drawWorldLabel(s.x, s.y, `⚔️ BREAKOUT ${Math.max(0, Math.ceil(lg.timer))}s (${lg.brokenCount}/${lg.totalSpawned})`, '#fde047');
+          const s = propLabel('legion', lg.x, lg.y);
+          drawWorldLabel(s.x, s.y, `BREAKOUT ${Math.max(0, Math.ceil(lg.timer))}s (${lg.brokenCount}/${lg.totalSpawned})`, '#fde047', 'legion');
         }
         (lg.hoards || []).forEach(h => {
           if (h.opened) return;
@@ -240,8 +257,8 @@ export function render() {
       (runtime.leagues.expeditions || []).forEach(ex => {
         if (Math.hypot(ex.x - runtime.player.x, ex.y - runtime.player.y) > 950) return;
         if (ex.state === 'dormant') {
-          const s = worldToScreen(ex.x, ex.y, 52);
-          drawWorldLabel(s.x, s.y, `💣 Expedition Detonator (Click / [F])`, '#38bdf8');
+          const s = propLabel('expedition', ex.x, ex.y);
+          drawWorldLabel(s.x, s.y, `Expedition Detonator (Click / [F])`, '#38bdf8', 'expedition');
         }
         (ex.remnants || []).forEach(rm => {
           if (rm.detonated) return;
@@ -259,11 +276,11 @@ export function render() {
         if (Math.hypot((al.curX ?? al.x) - runtime.player.x, (al.curY ?? al.y) - runtime.player.y) > 950) return;
         const cm = AFTERLIGHT_COFFIN_TYPES[al.coffinType] || AFTERLIGHT_COFFIN_TYPES.standard;
         if (al.state === 'dormant') {
-          const s = worldToScreen(al.x, al.y, 52);
-          drawWorldLabel(s.x, s.y, `🕯️ Afterlight Lantern (${cm.name}) [F]`, '#5eead4');
+          const s = propLabel('afterlight', al.x, al.y);
+          drawWorldLabel(s.x, s.y, `Afterlight Vigil (${cm.name}) [F]`, '#5eead4', 'afterlight');
         } else if (al.state === 'escort' || al.state === 'finale') {
-          const s = worldToScreen(al.curX, al.curY, 44);
-          drawWorldLabel(s.x, s.y, `${cm.icon} ${cm.name} (${Math.round((al.progress||0)*100)}%)`, cm.color);
+          const s = propLabel('afterlight', al.curX, al.curY);
+          drawWorldLabel(s.x, s.y, `${cm.name} (${Math.round((al.progress||0)*100)}%)`, cm.color, 'afterlight');
         } else if (al.reliquary && !al.reliquary.opened) {
           const s = worldToScreen(al.reliquary.x, al.reliquary.y, 42);
           drawWorldLabel(s.x, s.y, `${cm.icon} Afterlight Reliquary [F]`, cm.color);
@@ -272,10 +289,10 @@ export function render() {
       (runtime.leagues.outlaws || []).forEach(cv => {
         if (Math.hypot((cv.curX ?? cv.x) - runtime.player.x, (cv.curY ?? cv.y) - runtime.player.y) > 950) return;
         if (cv.state === 'dormant') {
-          const s = worldToScreen(cv.x, cv.y, 52);
-          drawWorldLabel(s.x, s.y, `🪙 Carjack Convoy (Bounty 5) [F]`, '#fbbf24');
+          const s = propLabel('outlaw', cv.x, cv.y);
+          drawWorldLabel(s.x, s.y, `Carjack Convoy (Bounty 5) [F]`, '#fbbf24', 'outlaw');
         } else if (cv.state === 'escort' || cv.state === 'finale') {
-          const s = worldToScreen(cv.curX, cv.curY, 44);
+          const s = propLabel('outlaw', cv.curX, cv.curY);
           const statusTag = (cv.state === 'escort' && cv.inZone === false)
             ? ' • HOLD'
             : (cv.state === 'escort' && cv.overdriveMode === 'throttle')
@@ -283,7 +300,7 @@ export function render() {
               : (cv.state === 'escort' && cv.overdriveMode === 'overdrive')
                 ? ' • ⚡ OVERDRIVE'
                 : '';
-          drawWorldLabel(s.x, s.y, `🪙 Carjack Convoy (${Math.round((cv.progress||0)*100)}%${statusTag})`, '#fbbf24');
+          drawWorldLabel(s.x, s.y, `Carjack Convoy (${Math.round((cv.progress||0)*100)}%${statusTag})`, '#fbbf24', 'outlaw');
         }
         (cv.chests || []).forEach(ch => {
           if (ch.opened) return;
@@ -503,14 +520,12 @@ export function render() {
         ctx.strokeStyle = '#e879f9'; ctx.lineWidth = 2.6; ctx.stroke();
         br.hands.forEach(h => {
           if (h.opened) return;
-          const sp = SpriteBank.getProp('breach_hand');
-          ctx.drawImage(sp, h.x - sp.width/2, h.y - sp.height/2, sp.width*0.75, sp.height*0.75);
+          drawLeagueProp(ctx, 'breach', h.x, h.y, 48);
         });
       } else if (br.state === 'closed') {
         ctx.drawImage(SpriteBank.getGlow('#c084fc', 0.45, 128), br.x-64, br.y-64);
-        const sp = SpriteBank.getProp('breach_hand');
-        ctx.drawImage(sp, br.x - sp.width/2, br.y - sp.height/2);
-        drawWorldLabel(br.x, br.y - 40, 'Breach Hand (Touch)', '#e879f9');
+        drawLeagueProp(ctx, 'breach', br.x, br.y);
+        drawWorldLabel(br.x, br.y - 84, 'Breach Hand (Touch)', '#e879f9', 'breach');
       }
     });
 
@@ -526,15 +541,17 @@ export function render() {
       }
       if (ab.state === 'dormant' || ab.state === 'fighting') {
         ctx.drawImage(SpriteBank.getGlow('#4ade80', 0.4, 128), ab.headX-64, ab.headY-64);
-        const sp = SpriteBank.getProp('abyss_crack');
-        ctx.drawImage(sp, ab.headX - sp.width/2, ab.headY - sp.height/2);
-        if (ab.state === 'dormant') drawWorldLabel(ab.headX, ab.headY - 36, 'Abyssal Crack (Approach)', '#4ade80');
+        if (ab.state === 'dormant') drawLeagueProp(ctx, 'abyss', ab.headX, ab.headY);
+        else {
+          const sp = SpriteBank.getProp('abyss_crack');
+          ctx.drawImage(sp, ab.headX - sp.width/2, ab.headY - sp.height/2);
+        }
+        if (ab.state === 'dormant') drawWorldLabel(ab.headX, ab.headY - 84, 'Abyssal Crack (Approach)', '#4ade80', 'abyss');
       }
       if (ab.trove && !ab.trove.opened) {
         const cm = (ab.trove.chestType && ABYSS_CHEST_TYPES[ab.trove.chestType]) || ABYSS_CHEST_TYPES.trove;
         ctx.drawImage(SpriteBank.getGlow(cm.color, 0.55, 128), ab.trove.x-64, ab.trove.y-64);
-        const sp = SpriteBank.getProp('abyss_trove');
-        ctx.drawImage(sp, ab.trove.x - sp.width/2, ab.trove.y - sp.height/2);
+        drawLeagueProp(ctx, 'abyss', ab.trove.x, ab.trove.y, 68);
         drawWorldLabel(ab.trove.x, ab.trove.y - 38, `${cm.icon} ${cm.name} (Touch/Click)`, cm.color);
       }
       if (ab.depthsPortal && !ab.depthsPortal.entered && !ab.depthsPortal.locked) {
@@ -560,12 +577,11 @@ export function render() {
         ctx.strokeStyle = '#fb7185'; ctx.lineWidth = 3; ctx.stroke();
       }
       if (rt.state === 'ready') ctx.drawImage(SpriteBank.getGlow('#f43f5e', 0.52, 128), rt.x-64, rt.y-64);
-      const sp = SpriteBank.getProp('ritual_altar');
-      ctx.drawImage(sp, rt.x - sp.width/2, rt.y - sp.height/2);
-      if (rt.state === 'guarded') drawWorldLabel(rt.x, rt.y - 46, 'Ritual Altar (Clear Guards)', '#fda4af');
-      else if (rt.state === 'ready') drawWorldLabel(rt.x, rt.y - 46, '🩸 Ritual Ready (Click / [F])', '#fb7185');
-      else if (rt.state === 'active') drawWorldLabel(rt.x, rt.y - 46, `🩸 Wave ${rt.wave}/${rt.maxWaves}`, '#f43f5e');
-      else if (rt.state === 'done') drawWorldLabel(rt.x, rt.y - 46, '🩸 Ritual Store (Click / [G])', '#fda4af');
+      drawLeagueProp(ctx, 'ritual', rt.x, rt.y);
+      if (rt.state === 'guarded') drawWorldLabel(rt.x, rt.y - 84, 'Ritual Altar (Clear Guards)', '#fda4af', 'ritual');
+      else if (rt.state === 'ready') drawWorldLabel(rt.x, rt.y - 84, 'Ritual Ready (Click / [F])', '#fb7185', 'ritual');
+      else if (rt.state === 'active') drawWorldLabel(rt.x, rt.y - 84, `Wave ${rt.wave}/${rt.maxWaves}`, '#f43f5e', 'ritual');
+      else if (rt.state === 'done') drawWorldLabel(rt.x, rt.y - 84, 'Ritual Store (Click / [G])', '#fda4af', 'ritual');
     });
 
     // Timeless Legion Monoliths, Stasis Arena & Freed War Hoards
@@ -577,11 +593,10 @@ export function render() {
         ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.6; ctx.stroke();
       }
       if (lg.state !== 'done') {
-        if (lg.state === 'dormant') ctx.drawImage(SpriteBank.getGlow('#f59e0b', 0.50, 128), lg.x-64, lg.y-64);
-        const sp = SpriteBank.getProp('legion_monolith');
-        ctx.drawImage(sp, lg.x - sp.width/2, lg.y - sp.height/2);
-        if (lg.state === 'dormant') drawWorldLabel(lg.x, lg.y - 48, '⚔️ Timeless Monolith (Touch / [F])', '#fbbf24');
-        else if (lg.state === 'stasis') drawWorldLabel(lg.x, lg.y - 48, `⚔️ BREAKOUT ${Math.max(0, Math.ceil(lg.timer))}s (${lg.brokenCount}/${lg.totalSpawned})`, '#fde047');
+        if (lg.state === 'dormant') ctx.drawImage(SpriteBank.getGlow('#c084fc', 0.50, 128), lg.x-64, lg.y-64);
+        drawLeagueProp(ctx, 'legion', lg.x, lg.y);
+        if (lg.state === 'dormant') drawWorldLabel(lg.x, lg.y - 84, 'Timeless Monolith (Touch / [F])', '#fbbf24', 'legion');
+        else if (lg.state === 'stasis') drawWorldLabel(lg.x, lg.y - 84, `BREAKOUT ${Math.max(0, Math.ceil(lg.timer))}s (${lg.brokenCount}/${lg.totalSpawned})`, '#fde047', 'legion');
       }
       (lg.hoards || []).forEach(h => {
         if (h.opened) return;
@@ -612,9 +627,8 @@ export function render() {
         });
         ctx.restore();
         if (ex.state === 'dormant') ctx.drawImage(SpriteBank.getGlow('#38bdf8', 0.45, 112), ex.x-56, ex.y-56);
-        const detSp = SpriteBank.getProp('expedition_detonator');
-        ctx.drawImage(detSp, ex.x - detSp.width/2, ex.y - detSp.height/2);
-        if (ex.state === 'dormant') drawWorldLabel(ex.x, ex.y - 42, '💣 Expedition Detonator (Click / [F])', '#38bdf8');
+        drawLeagueProp(ctx, 'expedition', ex.x, ex.y);
+        if (ex.state === 'dormant') drawWorldLabel(ex.x, ex.y - 84, 'Expedition Detonator (Click / [F])', '#38bdf8', 'expedition');
       }
       (ex.remnants || []).forEach(rm => {
         if (rm.detonated) return;
@@ -658,9 +672,8 @@ export function render() {
       }
       if (al.state === 'dormant') {
         ctx.drawImage(SpriteBank.getGlow('#2dd4bf', 0.48, 112), al.x-56, al.y-56);
-        const lSp = SpriteBank.getProp('afterlight_lantern');
-        ctx.drawImage(lSp, al.x - lSp.width/2, al.y - lSp.height/2);
-        drawWorldLabel(al.x, al.y - 42, `🕯️ Afterlight Lantern (${cm.name}) [F]`, '#5eead4');
+        drawLeagueProp(ctx, 'afterlight', al.x, al.y + Math.sin(t*3)*3);
+        drawWorldLabel(al.x, al.y - 84, `Afterlight Vigil (${cm.name}) [F]`, '#5eead4', 'afterlight');
       } else if (al.state === 'escort' || al.state === 'finale') {
         ctx.save();
         ctx.fillStyle = al.inAura ? 'rgba(45,212,191,0.05)' : 'rgba(148,163,184,0.025)';
@@ -668,10 +681,9 @@ export function render() {
         ctx.lineWidth = 2.2;
         ctx.beginPath(); ctx.arc(al.curX, al.curY, al.auraR || 700, 0, Math.PI*2); ctx.fill(); ctx.stroke();
         ctx.restore();
-        const cSp = SpriteBank.getProp('afterlight_coffin', cm.color);
         ctx.drawImage(SpriteBank.getGlow(cm.color, 0.42, 96), al.curX-48, al.curY-48);
-        ctx.drawImage(cSp, al.curX - cSp.width/2, al.curY - cSp.height/2 + Math.sin(t*4)*3);
-        drawWorldLabel(al.curX, al.curY - 40, `${cm.icon} ${cm.name} (${Math.round((al.progress||0)*100)}%)`, cm.color);
+        drawLeagueProp(ctx, 'afterlight', al.curX, al.curY + Math.sin(t*3)*3);
+        drawWorldLabel(al.curX, al.curY - 84, `${cm.name} (${Math.round((al.progress||0)*100)}%)`, cm.color, 'afterlight');
       }
       if (al.reliquary && !al.reliquary.opened) {
         const rx = al.reliquary.x, ry = al.reliquary.y;
@@ -695,9 +707,8 @@ export function render() {
       }
       if (cv.state === 'dormant') {
         ctx.drawImage(SpriteBank.getGlow('#fbbf24', 0.50, 118), cv.x-59, cv.y-59);
-        const wSp = SpriteBank.getProp('outlaw_wagon', '#fbbf24');
-        ctx.drawImage(wSp, cv.x - wSp.width/2, cv.y - wSp.height/2);
-        drawWorldLabel(cv.x, cv.y - 42, '🪙 Carjack Convoy (Bounty 5) [F]', '#fbbf24');
+        drawLeagueProp(ctx, 'outlaw', cv.x, cv.y);
+        drawWorldLabel(cv.x, cv.y - 84, 'Carjack Convoy (Bounty 5) [F]', '#fbbf24', 'outlaw');
       } else if (cv.state === 'escort' || cv.state === 'finale') {
         const inZ = cv.state === 'finale' || cv.inZone !== false;
         const surging = cv.state === 'escort' && inZ && !!cv.overdriveMode;
@@ -708,8 +719,7 @@ export function render() {
         ctx.beginPath(); ctx.arc(cv.curX, cv.curY, cv.auraR || 720, 0, Math.PI*2); ctx.fill(); ctx.stroke();
         ctx.restore();
         ctx.drawImage(SpriteBank.getGlow('#f59e0b', 0.42, 96), cv.curX-48, cv.curY-48);
-        const wSp = SpriteBank.getProp('outlaw_wagon', '#f59e0b');
-        ctx.drawImage(wSp, cv.curX - wSp.width/2, cv.curY - wSp.height/2 + Math.sin(t*5)*2);
+        drawLeagueProp(ctx, 'outlaw', cv.curX, cv.curY + Math.sin(t*5)*2);
         const statusTag = (cv.state === 'escort' && !inZ)
           ? ' • HOLD'
           : (cv.state === 'escort' && cv.overdriveMode === 'throttle')
@@ -717,7 +727,7 @@ export function render() {
             : (cv.state === 'escort' && cv.overdriveMode === 'overdrive')
               ? ' • ⚡ OVERDRIVE'
               : '';
-        drawWorldLabel(cv.curX, cv.curY - 40, `🪙 Carjack Convoy (${Math.round((cv.progress||0)*100)}%${statusTag})`, '#fbbf24');
+        drawWorldLabel(cv.curX, cv.curY - 84, `Carjack Convoy (${Math.round((cv.progress||0)*100)}%${statusTag})`, '#fbbf24', 'outlaw');
       }
       (cv.chests || []).forEach(ch => {
         if (ch.opened) return;
@@ -743,12 +753,10 @@ export function render() {
       ctx.rotate(t * 2);
       ctx.beginPath(); ctx.moveTo(0, -16); ctx.lineTo(0, 0); ctx.lineTo(10, 0); ctx.stroke();
     } else {
-      ctx.fillRect(-24, -32, 48, 64);
-      ctx.strokeRect(-24, -32, 48, 64);
-      ctx.beginPath(); ctx.ellipse(0, 0, 11 + 3*Math.sin(t*3), 21, 0, 0, Math.PI*2); ctx.stroke();
+      drawLeagueProp(ctx, 'overrealm', 0, 0);
     }
     ctx.restore();
-    drawWorldLabel(x, y - 48, label, color);
+    drawWorldLabel(x, y - (kind === 'clock' ? 48 : 84), label, color, kind === 'clock' ? undefined : 'overrealm');
   }
 
   if (runtime.inOutlawVault && runtime.outlawVaultState) {
@@ -1494,12 +1502,13 @@ export function render() {
   updateDummyDpsPopup();
 }
 
-export function drawWorldLabel(x, y, text, color) {
+export function drawWorldLabel(x, y, text, color, league?: LeagueArt) {
   ctx.font = 'bold 11px Inter'; ctx.textAlign = 'center';
-  const w = ctx.measureText(text).width + 12;
+  const w = ctx.measureText(text).width + 12 + (league ? 18 : 0);
   ctx.fillStyle = 'rgba(9,11,18,0.88)'; ctx.fillRect(x-w/2, y-12, w, 16);
   ctx.strokeStyle = 'rgba(198,158,92,0.5)'; ctx.lineWidth = 1; ctx.strokeRect(x-w/2, y-12, w, 16);
-  ctx.fillStyle = color; ctx.fillText(text, x, y);
+  if (league) drawLeagueBadge(ctx, league, x-w/2+11, y-4, 16);
+  ctx.fillStyle = color; ctx.fillText(text, x + (league ? 9 : 0), y);
 }
 
 function drawLootTag(l, height: number) {

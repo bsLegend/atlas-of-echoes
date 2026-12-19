@@ -1,3 +1,4 @@
+import { leagueImage, leagueSizes, type LeagueArt } from './leagueArt';
 import { sanctuaryFloor, buildStation } from './sanctuary';
 import { BIOMES, biomeTheme } from '../data/biomes';
 import { CLASSES } from '../data/classes';
@@ -99,6 +100,8 @@ export const Engine3D = {
   vfxMeshes: [],
   groundDiscMeshes: [],
   leagueObjMeshes: [],
+  leagueSprites: [],
+  leagueTextures: new Map(),
   beamVfxMeshes: [],
   wallVfxMeshes: [],
   particleMeshes: [],
@@ -1089,7 +1092,27 @@ export const Engine3D = {
       });
     }
 
-    // 2) Full 3D Overworld League Mechanics (Breach, Abyss, Ritual)
+    // Pool camera-facing props separately from the solid meshes used by encounter effects.
+    this.leagueSprites.forEach(sprite => sprite.visible = false);
+    let spriteCursor = 0;
+    const placeProp = (id: LeagueArt, x: number, y: number, size = leagueSizes[id], lift = 0) => {
+      const image = leagueImage(id, 'prop');
+      if (!image.naturalWidth) return;
+      let texture = this.leagueTextures.get(id);
+      if (!texture) {
+        texture = new THREE.Texture(image);
+        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.needsUpdate = true;
+        this.leagueTextures.set(id, texture);
+      }
+      const sprite = this._ensurePoolMesh(this.leagueSprites, spriteCursor++, () =>
+        new THREE.Sprite(new THREE.SpriteMaterial({ depthWrite: false, alphaTest: 0.02 })));
+      sprite.material.map = texture;
+      sprite.center.set(0.5, 0);
+      sprite.scale.set(size, size, 1);
+      // Keep the entire billboard above the floor, with its painted base over the ring.
+      sprite.position.set(x, 3 + lift, y + size * 0.25);
+    };
     if (runtime.mode === 'map' && runtime.leagues) {
       // BREACH: Closed Hand monoliths + Open purple filled ground zone + interior Clasped Hands
       runtime.leagues.breaches.forEach(br => {
@@ -1099,16 +1122,7 @@ export const Engine3D = {
           const pulse = 1 + Math.sin(t * 4.5 + br.id) * 0.14;
           placeDisc(br.x, 2.0, br.y, 40 * pulse, '#9333ea', 0.42);
           placeRing(br.x, 2.4, br.y, 44 * pulse, '#e879f9', 0.90);
-          const pillar = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(obeliskGeo, new THREE.MeshBasicMaterial({ color: '#7e22ce' })));
-          pillar.geometry = obeliskGeo;
-          pillar.rotation.set(0, t * 0.8, 0);
-          pillar.scale.set(1.2, 1.25, 1.2);
-          pillar.position.set(br.x, 22, br.y);
-          pillar.material.color.set('#a855f7');
-          const bBeam = this._ensurePoolMesh(this.beamMeshes, bCursor++, () => new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: '#e879f9', transparent: true, opacity: 0.45, side: THREE.DoubleSide })));
-          bBeam.scale.set(1.15, 120, 1.15);
-          bBeam.position.set(br.x, 60, br.y);
-          bBeam.material.color.set('#e879f9');
+          placeProp('breach', br.x, br.y);
         } else if (br.state === 'open' || br.state === 'closing') {
           const rad = Math.max(12, br.radius);
           placeDisc(br.x, 1.6, br.y, rad, '#7e22ce', 0.24);
@@ -1118,12 +1132,7 @@ export const Engine3D = {
             if (h.opened || Math.hypot(h.x - p.x, h.y - p.y) > 950) return;
             placeDisc(h.x, 2.3, h.y, 22, '#a855f7', 0.45);
             placeRing(h.x, 2.7, h.y, 24, '#f0abfc', 0.92);
-            const handM = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(crystalGeo, new THREE.MeshBasicMaterial({ color: '#e879f9' })));
-            handM.geometry = crystalGeo;
-            handM.rotation.set(0, t * 2.5, 0);
-            handM.scale.set(0.85, 1.6, 0.85);
-            handM.position.set(h.x, 18 + Math.sin(t * 5) * 3, h.y);
-            handM.material.color.set('#f0abfc');
+            placeProp('breach', h.x, h.y, 48);
           });
         }
       });
@@ -1136,10 +1145,7 @@ export const Engine3D = {
           const pulse = 1 + Math.sin(t * 5 + ab.id) * 0.12;
           placeDisc(ab.headX, 2.0, ab.headY, 38 * pulse, '#16a34a', 0.46);
           placeRing(ab.headX, 2.5, ab.headY, 44 * pulse, '#4ade80', 0.92);
-          const beacon = this._ensurePoolMesh(this.beamMeshes, bCursor++, () => new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: '#4ade80', transparent: true, opacity: 0.45, side: THREE.DoubleSide })));
-          beacon.scale.set(1.05, 110, 1.05);
-          beacon.position.set(ab.headX, 55, ab.headY);
-          beacon.material.color.set('#4ade80');
+          placeProp('abyss', ab.headX, ab.headY);
         }
         if (ab.state !== 'dormant' && Array.isArray(ab.trail) && ab.trail.length > 0) {
           for (let ti = 0; ti < ab.trail.length; ti++) {
@@ -1174,22 +1180,7 @@ export const Engine3D = {
           const cMeta = (ab.trove.chestType && ABYSS_CHEST_TYPES[ab.trove.chestType]) || ABYSS_CHEST_TYPES.trove;
           placeDisc(ab.trove.x, 2.2, ab.trove.y, 34, '#65a30d', 0.44);
           placeRing(ab.trove.x, 2.6, ab.trove.y, 38, cMeta.color, 0.95);
-          const boxM = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(unitBoxGeo, new THREE.MeshBasicMaterial({ color: cMeta.color })));
-          boxM.geometry = unitBoxGeo;
-          boxM.rotation.set(0, 0.4, 0);
-          boxM.scale.set(22, 16, 16);
-          boxM.position.set(ab.trove.x, 10, ab.trove.y);
-          boxM.material.color.set('#4d7c0f');
-          const gemTop = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(crystalGeo, new THREE.MeshBasicMaterial({ color: cMeta.color })));
-          gemTop.geometry = crystalGeo;
-          gemTop.rotation.set(0, t * 2.2, 0);
-          gemTop.scale.set(0.8, 1.2, 0.8);
-          gemTop.position.set(ab.trove.x, 28 + Math.sin(t * 4) * 3, ab.trove.y);
-          gemTop.material.color.set(cMeta.color);
-          const tBeam = this._ensurePoolMesh(this.beamMeshes, bCursor++, () => new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: cMeta.color, transparent: true, opacity: 0.48, side: THREE.DoubleSide })));
-          tBeam.scale.set(1.15, 130, 1.15);
-          tBeam.position.set(ab.trove.x, 65, ab.trove.y);
-          tBeam.material.color.set(cMeta.color);
+          placeProp('abyss', ab.trove.x, ab.trove.y, 68);
         }
         if (ab.depthsPortal && !ab.depthsPortal.entered && Math.hypot(ab.depthsPortal.x - p.x, ab.depthsPortal.y - p.y) < cullR + 150) {
           const dp = ab.depthsPortal;
@@ -1217,25 +1208,7 @@ export const Engine3D = {
         const altCol = isDone ? '#64748b' : isActive ? '#f43f5e' : isReady ? '#fb7185' : '#9f1239';
         placeDisc(rt.x, 2.0, rt.y, 44, isDone ? '#334155' : '#be123c', isDone ? 0.25 : 0.44);
         placeRing(rt.x, 2.5, rt.y, 48, altCol, 0.88);
-        const plinth = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(obeliskGeo, new THREE.MeshBasicMaterial({ color: '#881337' })));
-        plinth.geometry = obeliskGeo;
-        plinth.rotation.set(0, 0, 0);
-        plinth.scale.set(1.35, 1.05, 1.35);
-        plinth.position.set(rt.x, 19, rt.y);
-        plinth.material.color.set(isDone ? '#475569' : '#9f1239');
-        const orbTop = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(orbGeo, new THREE.MeshBasicMaterial({ color: '#fb7185' })));
-        orbTop.geometry = orbGeo;
-        orbTop.rotation.set(0, 0, 0);
-        const oSc = isReady || isActive ? 1.5 + Math.sin(t * 6) * 0.2 : 1.05;
-        orbTop.scale.set(oSc, oSc, oSc);
-        orbTop.position.set(rt.x, 46 + Math.sin(t * 3.8 + rt.id) * 3.5, rt.y);
-        orbTop.material.color.set(altCol);
-        if (isReady || isActive) {
-          const rBeam = this._ensurePoolMesh(this.beamMeshes, bCursor++, () => new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: '#fb7185', transparent: true, opacity: 0.42, side: THREE.DoubleSide })));
-          rBeam.scale.set(1.1, 130, 1.1);
-          rBeam.position.set(rt.x, 65, rt.y);
-          rBeam.material.color.set(isActive ? '#f43f5e' : '#fb7185');
-        }
+        placeProp('ritual', rt.x, rt.y);
         if (isActive) {
           placeDisc(rt.x, 1.8, rt.y, rt.r, '#be123c', 0.22);
           placeRing(rt.x, 2.3, rt.y, rt.r * 0.65, '#fda4af', 0.35);
@@ -1249,26 +1222,9 @@ export const Engine3D = {
         if (distP < (lg.radius || 720) + 950 && lg.state !== 'done') {
           const isStasis = lg.state === 'stasis';
           const pulse = 1 + Math.sin(t * 4.5 + lg.id) * 0.12;
-          placeDisc(lg.x, 2.0, lg.y, 44 * pulse, isStasis ? '#7e22ce' : '#d97706', 0.42);
-          placeRing(lg.x, 2.6, lg.y, 48 * pulse, isStasis ? '#c084fc' : '#fbbf24', 0.92);
-          const monM = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(obeliskGeo, new THREE.MeshBasicMaterial({ color: '#d97706' })));
-          monM.geometry = obeliskGeo;
-          monM.rotation.set(0, t * 0.7, 0);
-          monM.scale.set(1.25, 1.45, 1.25);
-          monM.position.set(lg.x, 26, lg.y);
-          monM.material.color.set(lg.state === 'dormant' ? '#f59e0b' : '#a855f7');
-          const monCr = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(crystalGeo, new THREE.MeshBasicMaterial({ color: '#fde047' })));
-          monCr.geometry = crystalGeo;
-          monCr.rotation.set(0, -t * 2.1, 0);
-          monCr.scale.set(1.05, 1.45, 1.05);
-          monCr.position.set(lg.x, 58 + Math.sin(t * 4) * 3, lg.y);
-          monCr.material.color.set('#fde047');
-          if (lg.state === 'dormant') {
-            const lBeam = this._ensurePoolMesh(this.beamMeshes, bCursor++, () => new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: '#fbbf24', transparent: true, opacity: 0.46, side: THREE.DoubleSide })));
-            lBeam.scale.set(1.25, 145, 1.25);
-            lBeam.position.set(lg.x, 72, lg.y);
-            lBeam.material.color.set('#fbbf24');
-          }
+          placeDisc(lg.x, 2.0, lg.y, 44 * pulse, isStasis ? '#7e22ce' : '#9333ea', 0.42);
+          placeRing(lg.x, 2.6, lg.y, 48 * pulse, isStasis ? '#c084fc' : '#e879f9', 0.92);
+          placeProp('legion', lg.x, lg.y);
           if (isStasis) {
             placeDisc(lg.x, 1.6, lg.y, lg.radius, '#6b21a8', 0.16);
             placeRing(lg.x, 2.2, lg.y, lg.radius, '#fbbf24', 0.84);
@@ -1299,18 +1255,7 @@ export const Engine3D = {
           const pulse = 1 + Math.sin(t * 4.2 + ex.id) * 0.1;
           placeDisc(ex.x, 2.0, ex.y, 34 * pulse, isDorm ? '#0284c7' : '#334155', 0.44);
           placeRing(ex.x, 2.5, ex.y, 38 * pulse, isDorm ? '#38bdf8' : '#64748b', 0.92);
-          const detBox = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(unitBoxGeo, new THREE.MeshBasicMaterial({ color: '#fbbf24' })));
-          detBox.geometry = unitBoxGeo;
-          detBox.rotation.set(0, 0, 0);
-          detBox.scale.set(22, 18, 18);
-          detBox.position.set(ex.x, 10, ex.y);
-          detBox.material.color.set(isDorm ? '#f59e0b' : '#475569');
-          if (isDorm) {
-            const eBeam = this._ensurePoolMesh(this.beamMeshes, bCursor++, () => new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.46, side: THREE.DoubleSide })));
-            eBeam.scale.set(1.15, 130, 1.15);
-            eBeam.position.set(ex.x, 65, ex.y);
-            eBeam.material.color.set('#38bdf8');
-          }
+          placeProp('expedition', ex.x, ex.y);
           let fx0 = ex.x, fz0 = ex.y;
           (ex.explosives || []).forEach(ch => {
             if (!ch.detonated) {
@@ -1389,30 +1334,12 @@ export const Engine3D = {
           const pulse = 1 + Math.sin(t * 4.2 + al.id) * 0.1;
           placeDisc(al.x, 2.0, al.y, 34 * pulse, '#0f766e', 0.42);
           placeRing(al.x, 2.5, al.y, 38 * pulse, '#2dd4bf', 0.92);
-          const lant = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(crystalGeo, new THREE.MeshBasicMaterial({ color: '#5eead4' })));
-          lant.geometry = crystalGeo;
-          lant.rotation.set(0, t * 1.4, 0);
-          lant.scale.set(0.95, 1.35, 0.95);
-          lant.position.set(al.x, 26, al.y);
-          lant.material.color.set('#5eead4');
-          const lBeam = this._ensurePoolMesh(this.beamMeshes, bCursor++, () => new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: '#2dd4bf', transparent: true, opacity: 0.44, side: THREE.DoubleSide })));
-          lBeam.scale.set(1.1, 130, 1.1);
-          lBeam.position.set(al.x, 65, al.y);
-          lBeam.material.color.set('#2dd4bf');
+          placeProp('afterlight', al.x, al.y, leagueSizes.afterlight, 6 + Math.sin(t * 3) * 4);
         } else if (al.state === 'escort' || al.state === 'finale') {
           const auraCol = al.inAura ? '#2dd4bf' : '#94a3b8';
           placeDisc(al.curX, 1.8, al.curY, al.auraR || 700, auraCol, al.inAura ? 0.06 : 0.025);
           placeRing(al.curX, 2.4, al.curY, al.auraR || 700, auraCol, al.inAura ? 0.68 : 0.36);
-          const cof = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(unitBoxGeo, new THREE.MeshBasicMaterial({ color: cMeta.color })));
-          cof.geometry = unitBoxGeo;
-          cof.rotation.set(0, t * 0.4, 0);
-          cof.scale.set(22, 12, 34);
-          cof.position.set(al.curX, 20 + Math.sin(t * 3.5) * 3, al.curY);
-          cof.material.color.set(cMeta.color);
-          const lBeam = this._ensurePoolMesh(this.beamMeshes, bCursor++, () => new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: cMeta.color, transparent: true, opacity: 0.34, side: THREE.DoubleSide })));
-          lBeam.scale.set(0.9, 105, 0.9);
-          lBeam.position.set(al.curX, 52, al.curY);
-          lBeam.material.color.set(cMeta.color);
+          placeProp('afterlight', al.curX, al.curY, leagueSizes.afterlight, 6 + Math.sin(t * 3) * 4);
         }
         if (al.reliquary && !al.reliquary.opened) {
           const rx = al.reliquary.x, ry = al.reliquary.y;
@@ -1431,11 +1358,11 @@ export const Engine3D = {
         }
       });
 
-      // OUTLAW: Carjack Convoy Route, Wagon Beacon & Bounty Chests
       const mist=runtime.leagues.delirium;
       if (mist && (mist.state==='dormant' || mist.mode==='arena')) {
         placeRing(mist.x,2.4,mist.y,44+Math.sin(t*3)*4,'#e2e8f0',0.95);
         placeDisc(mist.x,2,mist.y,40,'#c084fc',0.4);
+        if (mist.mode !== 'arena') placeProp('delirium', mist.x, mist.y);
       }
       (runtime.leagues.outlaws || []).forEach(cv => {
         if (Math.hypot((cv.curX ?? cv.x) - p.x, (cv.curY ?? cv.y) - p.y) > 1350) return;
@@ -1458,16 +1385,7 @@ export const Engine3D = {
           }
           placeDisc(cx, 2.1, cy, 34, '#78350f', 0.42);
           placeRing(cx, 2.6, cy, 38, col, 0.92);
-          const wag = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(unitBoxGeo, new THREE.MeshBasicMaterial({ color: col })));
-          wag.geometry = unitBoxGeo;
-          wag.rotation.set(0, cv.state === 'dormant' ? t * 0.6 : -(cv.heading || 0), 0);
-          wag.scale.set(28, 16, 18);
-          wag.position.set(cx, 12, cy);
-          wag.material.color.set(col);
-          const lBeam = this._ensurePoolMesh(this.beamMeshes, bCursor++, () => new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.42, side: THREE.DoubleSide })));
-          lBeam.scale.set(1.0, 125, 1.0);
-          lBeam.position.set(cx, 62, cy);
-          lBeam.material.color.set(col);
+          placeProp('outlaw', cx, cy);
         }
         (cv.chests || []).forEach(ch => {
           if (ch.opened) return;
@@ -1498,21 +1416,7 @@ export const Engine3D = {
         hand.scale.x = 2;
         hand.rotation.set(0, 0, t * 2);
       } else {
-        const slab = (offset, elevation, width, height, tint) => {
-          const mesh = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(unitBoxGeo, new THREE.MeshBasicMaterial()));
-          mesh.geometry = unitBoxGeo;
-          mesh.rotation.set(0, 0, 0);
-          mesh.position.set(x + offset, elevation, y);
-          mesh.scale.set(width, height, 7);
-          mesh.material.color.set(tint);
-        };
-        slab(0, 40, 48, 80, '#312e81');
-        slab(-27, 40, 6, 80, color);
-        slab(27, 40, 6, 80, color);
-        slab(0, 80, 68, 6, color);
-        const iris = placeRing(x, 42, y + 5, 14 + pulse * 3, color, 1);
-        iris.rotation.set(0, 0, 0);
-        iris.scale.y *= 1.65;
+        placeProp('overrealm', x, y);
       }
     }
 

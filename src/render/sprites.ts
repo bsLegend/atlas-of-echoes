@@ -685,12 +685,6 @@ export const SpriteBank = (() => {
       paintShadedPoly(g, [[-18,-6],[18,-6],[14,4],[-14,4]], '#3f3f46', col, 1.4);
       g.fillStyle = col;
       g.beginPath(); g.ellipse(0, -5, 11, 4, 0, 0, Math.PI*2); g.fill();
-    } else if (type === 'breach_hand') {
-      // Reaching violet obsidian-crystal hand wreathed in rift energy
-      const bhG = g.createLinearGradient(0, -34, 0, 22);
-      bhG.addColorStop(0, '#e879f9'); bhG.addColorStop(0.5, '#7e22ce'); bhG.addColorStop(1, '#1e0533');
-      paintShadedPoly(g, [[-10,22],[-13,4],[-19,-14],[-13,-18],[-8,-2],[-6,-28],[0,-31],[3,-4],[9,-27],[14,-22],[9,-1],[19,-11],[22,-5],[11,10],[10,22]], bhG, '#f5d0fe', 1.5);
-      g.fillStyle = 'rgba(217,70,239,0.5)'; g.beginPath(); g.ellipse(0, 22, 16, 6, 0, 0, Math.PI*2); g.fill();
     } else if (type === 'abyss_crack') {
       // Jagged glowing emerald-black chasm
       paintShadedPoly(g, [[-26,-6],[-8,-18],[12,-14],[28,2],[14,18],[-12,20],[-24,8]], '#052e16', '#4ade80', 1.6);
@@ -708,34 +702,11 @@ export const SpriteBank = (() => {
       wg.addColorStop(0, '#ecfccb'); wg.addColorStop(0.55, '#4ade80'); wg.addColorStop(1, '#052e16');
       g.fillStyle = wg; g.beginPath(); g.ellipse(0, -6, 18, 8, 0, 0, Math.PI*2); g.fill();
       paintShadedPoly(g, [[-8,-34],[0,-42],[8,-34],[6,-18],[-6,-18]], '#a3e635', '#090b10', 1.4);
-    } else if (type === 'ritual_altar') {
-      // Tall blood-stained obsidian skull-and-rune totem
-      paintShadedPoly(g, [[-20,16],[20,16],[26,28],[-26,28]], '#27272a', '#fb7185', 1.6);
-      paintShadedPoly(g, [[-12,-22],[12,-22],[15,16],[-15,16]], '#18181b', '#e11d48', 1.6);
-      paintShadedPoly(g, [[-9,-36],[0,-42],[9,-36],[7,-22],[-7,-22]], '#d6d3d1', '#090b10', 1.4);
-      g.fillStyle = '#f43f5e'; g.fillRect(-5, -33, 3, 3); g.fillRect(2, -33, 3, 3);
-      g.strokeStyle = '#fb7185'; g.lineWidth = 1.5;
-      g.beginPath(); g.moveTo(-6, -10); g.lineTo(6, -10); g.moveTo(0, -16); g.lineTo(0, 6); g.stroke();
-    } else if (type === 'legion_monolith') {
-      // Timeless Legion obelisk veined with molten amber & violet runes
-      paintShadedPoly(g, [[-22,18],[22,18],[28,30],[-28,30]], '#1e1b2e', '#f59e0b', 1.7);
-      const mG = g.createLinearGradient(0, -40, 0, 18);
-      mG.addColorStop(0, '#fef08a'); mG.addColorStop(0.35, '#a855f7'); mG.addColorStop(1, '#311042');
-      paintShadedPoly(g, [[0,-42],[13,-14],[15,18],[-15,18],[-13,-14]], mG, '#fbbf24', 1.7);
-      g.strokeStyle = '#fde047'; g.lineWidth = 1.6;
-      g.beginPath(); g.arc(0, -6, 6, 0, Math.PI*2); g.stroke();
     } else if (type === 'legion_hoard') {
       // Gilded Legion War Hoard chest
       paintShadedPoly(g, [[-22,-4],[22,-4],[20,18],[-20,18]], '#78350f', '#fde047', 1.7);
       paintShadedPoly(g, [[-22,-4],[-16,-18],[16,-18],[22,-4]], '#92400e', '#fbbf24', 1.6);
       g.fillStyle = '#fef08a'; g.beginPath(); g.arc(0, -4, 4.5, 0, Math.PI*2); g.fill();
-    } else if (type === 'expedition_detonator') {
-      // Brass-and-oak Kalguuran powder detonator box with plunger handle
-      paintShadedPoly(g, [[-18,-6],[18,-6],[20,18],[-20,18]], '#451a03', '#fbbf24', 1.6);
-      paintShadedPoly(g, [[-12,-10],[12,-10],[14,-4],[-14,-4]], '#78350f', '#38bdf8', 1.4);
-      g.strokeStyle = '#cbd5e1'; g.lineWidth = 3;
-      g.beginPath(); g.moveTo(0, -10); g.lineTo(0, -28); g.stroke();
-      paintShadedPoly(g, [[-11,-32],[11,-32],[11,-27],[-11,-27]], '#38bdf8', '#090b10', 1.4);
     } else if (type === 'expedition_remnant') {
       // Tall carved Kalguuran rune-pillar glowing cyan
       paintShadedPoly(g, [[-16,14],[16,14],[22,26],[-22,26]], '#1e293b', '#38bdf8', 1.5);
@@ -771,19 +742,6 @@ export const SpriteBank = (() => {
       paintShadedPoly(g, [[-18,-4],[18,-4],[16,16],[-16,16]], fill, col, 1.8);
       paintShadedPoly(g, [[-18,-4],[-12,-15],[12,-15],[18,-4]], '#1e1b4b', col, 1.6);
       g.fillStyle = col; g.beginPath(); g.arc(0, -2, 4, 0, Math.PI * 2); g.fill();
-    } else if (type === 'afterlight_lantern') {
-      // Spectral Guiding Lantern pedestal emitting pale teal Afterlight flame
-      paintShadedPoly(g, [[-14,16],[14,16],[20,26],[-20,26]], '#1e293b', '#2dd4bf', 1.5);
-      paintShadedPoly(g, [[-4,-18],[4,-18],[5,16],[-5,16]], '#0f172a', '#5eead4', 1.4);
-      const lg = g.createRadialGradient(0, -24, 2, 0, -24, 20);
-      lg.addColorStop(0, '#f0fdfa'); lg.addColorStop(0.55, '#2dd4bf'); lg.addColorStop(1, 'rgba(45,212,191,0)');
-      g.fillStyle = lg; g.beginPath(); g.arc(0, -24, 20, 0, Math.PI*2); g.fill();
-      paintShadedPoly(g, [[-8,-32],[8,-32],[6,-16],[-6,-16]], '#5eead4', '#090b10', 1.4);
-    } else if (type === 'afterlight_coffin') {
-      const col = variant || '#2dd4bf';
-      paintShadedPoly(g, [[-16,-24],[16,-24],[22,-4],[14,22],[-14,22],[-22,-4]], '#0f172a', col, 1.8);
-      paintShadedPoly(g, [[-10,-16],[10,-16],[13,-4],[8,14],[-8,14],[-13,-4]], '#1e293b', '#e2e8f0', 1.2);
-      g.fillStyle = col; g.beginPath(); g.arc(0, -4, 4.5, 0, Math.PI*2); g.fill();
     } else if (type === 'afterlight_reliquary') {
       const col = variant || '#5eead4';
       paintShadedPoly(g, [[-20,-4],[20,-4],[18,16],[-18,16]], '#0f172a', col, 1.7);
@@ -797,11 +755,6 @@ export const SpriteBank = (() => {
       lg.addColorStop(0, '#fef9c3'); lg.addColorStop(0.55, '#fbbf24'); lg.addColorStop(1, 'rgba(251,191,36,0)');
       g.fillStyle = lg; g.beginPath(); g.arc(0, -24, 17, 0, Math.PI*2); g.fill();
       paintShadedPoly(g, [[-8,-32],[8,-32],[6,-16],[-6,-16]], '#f59e0b', '#090b10', 1.4);
-    } else if (type === 'outlaw_wagon') {
-      const col = variant || '#fbbf24';
-      paintShadedPoly(g, [[-28,-16],[28,-16],[32,8],[24,20],[-24,20],[-32,8]], '#18181b', col, 1.8);
-      paintShadedPoly(g, [[-18,-10],[18,-10],[20,4],[-20,4]], '#27272a', '#38bdf8', 1.3);
-      g.fillStyle = col; g.beginPath(); g.arc(-18, 18, 6, 0, Math.PI*2); g.arc(18, 18, 6, 0, Math.PI*2); g.fill();
     } else if (type === 'outlaw_chest') {
       const col = variant || '#fbbf24';
       paintShadedPoly(g, [[-19,-2],[19,-2],[17,16],[-17,16]], '#18181b', col, 1.7);

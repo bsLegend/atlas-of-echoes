@@ -1,3 +1,4 @@
+import { drawLeagueBadge, leagueBadgeHtml, leagueImage, leagueSizes, type LeagueArt } from '../../render/leagueArt';
 import { drawNodeStar, drawStarfield } from './constellation';
 import type { AtlasLoadout } from '../../types';
 
@@ -205,7 +206,7 @@ function updateAtlasHoverBox(found: any): void {
   const alloc = draftNodes.includes(found.id);
   const locked = isAtlasLocked();
   const meta = found.league ? ATLAS_LEAGUE_META[found.league] : null;
-  const catLbl = meta ? `${meta.icon} ${meta.name} ${found.isSpawn ? 'Spawn Cluster' : 'Specialization'} (${found.type})` : found.type;
+  const catLbl = meta ? `${leagueBadgeHtml(meta.id, meta.icon)} ${meta.name} ${found.isSpawn ? 'Spawn Cluster' : 'Specialization'} (${found.type})` : found.type;
   const lockedNote = locked ? '<div class="text-amber-300 mt-1">🔒 Locked while inside a map</div>' : '';
   const refundCount = !locked && alloc ? atlasRefund(new Set(draftNodes), found.id).size : 0;
   const depNote = refundCount ? `<div class="text-rose-300 font-semibold mt-1">${refundHint(refundCount)}</div>` : '';
@@ -566,14 +567,14 @@ export function renderAtlasModal() {
       if (m.alwaysSpawn) {
         const extra = m.id === 'shrine' ? (lb.extraShrines || 0) : (lb.extraStrongboxes || 0);
         return `<button data-action="set-atlas-filter" data-arg="${m.id}" class="arpg-btn rounded px-2 py-0.5 flex items-center gap-1 transition ${active ? 'border-amber-300 bg-amber-950/50 ring-1 ring-amber-300' : ''}" style="color:${m.color}">
-          <span>${m.icon} ${m.name}</span>
+          <span>${leagueBadgeHtml(m.id, m.icon)} ${m.name}</span>
           <b class="text-cyan-300 font-mono">1–2${extra ? `+${extra}` : ''}</b>
         </button>`;
       }
       const pct = Math.min(m.id === 'exile' ? Infinity : 100, ATLAS_BASE_SPAWN_CHANCE + (lb[m.chanceKey] || 0));
       const is100 = pct >= 100;
       return `<button data-action="set-atlas-filter" data-arg="${m.id}" class="arpg-btn rounded px-2 py-0.5 flex items-center gap-1 transition ${active ? 'border-amber-300 bg-amber-950/50 ring-1 ring-amber-300' : ''}" style="color:${m.color}">
-        <span>${m.icon} ${m.name}</span>
+        <span>${leagueBadgeHtml(m.id, m.icon)} ${m.name}</span>
         <b class="${is100 ? 'text-emerald-300' : 'text-amber-200'} font-mono">${pct}%</b>
       </button>`;
     }).join('');
@@ -636,7 +637,7 @@ export function renderAtlasCanvas() {
     aCtx.textAlign = 'center';
     aCtx.textBaseline = 'middle';
     aCtx.fillStyle = w.color;
-    aCtx.fillText(w.icon, w.cx, w.cy - 9);
+    if (!drawLeagueBadge(aCtx, w.league, w.cx, w.cy - 10, 23)) aCtx.fillText(w.icon, w.cx, w.cy - 9);
     aCtx.font = 'bold 8.5px Inter, sans-serif';
     aCtx.fillStyle = w.isSpawn ? '#fde68a' : '#cbd5e1';
     aCtx.fillText(w.isSpawn ? 'SPAWN' : 'SPEC', w.cx, w.cy + 7);
@@ -799,6 +800,8 @@ export function findAtlasNodeAt(wx, wy, zoom = (atlasView.zoom || 1)) {
 
 
 export function initAtlasInput() {
+  // The atlas only redraws on interaction, so warm its icons before the first open.
+  for (const id of Object.keys(leagueSizes) as LeagueArt[]) leagueImage(id, 'badge');
   if (atlasCanvas) {
     atlasCanvas.addEventListener('contextmenu', e => e.preventDefault());
     atlasCanvas.addEventListener('mousedown', e => {

@@ -29,7 +29,7 @@
       </div>
     </div>
     <div id="overrealmHud" hidden>
-      <div class="overrealm-header"><strong id="overrealmFloor"></strong><b id="overrealmTime"></b></div>
+      <div class="overrealm-header"><span><img class="inline-block align-middle" width="17" height="17" alt="" src="./assets/leagues/overrealm-badge.png"> <strong id="overrealmFloor"></strong></span><b id="overrealmTime"></b></div>
       <svg width="0" height="0" aria-hidden="true" style="position:absolute">
         <symbol id="shadowVial" viewBox="0 0 32 40">
           <path fill="currentColor" d="M11 1h10v5H11z"/>
@@ -49,7 +49,9 @@
       <div id="overrealmShadows" data-tip="buff" data-buff-key="overrealmShadows"></div>
     </div>
     <div id="leagueHudPill" class="hidden">
-      <div id="leagueHudPillInner" class="arpg-panel rounded-full px-4 py-1 text-xs font-semibold border border-purple-400/60 shadow-lg"></div>
+      <div id="leagueHudPillInner" class="arpg-panel rounded-full px-4 py-1 text-xs font-semibold border border-purple-400/60 shadow-lg">
+        <img id="leagueHudBadge" class="inline-block align-middle" width="20" height="20" alt=""> <span id="leagueHudText"></span>
+      </div>
     </div>
     <div id="afterlightEventCue" class="hidden"></div>
   </div>
@@ -58,7 +60,7 @@
     <div id="dummyDpsPopup" class="fixed z-30 pointer-events-none hidden" style="transform:translate(-50%,-100%)"></div>
 
   <section id="deliriumHud" class="hidden fixed z-30 tl-panel" aria-label="Delirium">
-    <div class="flex items-center justify-between"><strong id="mistStatus"></strong>
+    <div class="flex items-center justify-between"><span><img class="inline-block align-middle" width="17" height="17" alt="" src="./assets/leagues/delirium-badge.png"> <strong id="mistStatus"></strong></span>
       <button data-action="end-delirium" class="arpg-btn px-2 py-1">End Delirium</button>
     </div>
     <div id="mistTiles"></div>
@@ -116,16 +118,16 @@
       <span title="Uncut Skill Gems" class="text-cyan-300">💠 Gems: <b id="hudGem">0</b></span>
       <span title="Cast on Crit Copies" class="text-rose-300">⚡ CoC: <b id="hudCoC">0</b></span>
       <span title="Jeweller Orbs" class="text-slate-200">⚪<b id="hudJewelL">0</b> / 🔵<b id="hudJewelG">0</b> / 💎<b id="hudJewelP">0</b></span>
-      <span title="100 Splinters open the Simulacrum at the Realm Altar">💨 Splinters: <b id="hudSplinters">0</b></span>
+      <span title="100 Splinters open the Simulacrum at the Realm Altar"><img class="inline-block align-middle" width="17" height="17" alt="" src="./assets/leagues/delirium-badge.png"> Splinters: <b id="hudSplinters">0</b></span>
       <span title="Apply up to five at the Map Device">💨 Orbs: <b id="hudMistOrbs">0</b></span>
-      <span title="Breach Splinters" class="text-purple-300">🟣 Breach: <b id="hudBreach">0</b></span>
-      <span title="Abyss Eyes" class="text-emerald-300">🟢 Eyes: <b id="hudAbyss">0</b></span>
+      <span title="Breach Splinters" class="text-purple-300"><img class="inline-block align-middle" width="17" height="17" alt="" src="./assets/leagues/breach-badge.png"> Breach: <b id="hudBreach">0</b></span>
+      <span title="Abyss Eyes" class="text-emerald-300"><img class="inline-block align-middle" width="17" height="17" alt="" src="./assets/leagues/abyss-badge.png"> Eyes: <b id="hudAbyss">0</b></span>
       <span title="Preserved & Ancient Bones" class="text-lime-300">🦴 Bones: <b id="hudBones">0</b>/<b id="hudAncientBones">0</b></span>
       <span title="Omen of Abyssal Echoes" class="text-teal-300">🌘 Omen: <b id="hudAbyssOmen">0</b></span>
-      <span title="Timeless Splinters" class="text-amber-300">⚔️ Legion: <b id="hudLegion">0</b></span>
-      <span title="Kalguuran Artifacts" class="text-sky-300">🏺 Artifacts: <b id="hudExpArtifact">0</b></span>
+      <span title="Timeless Splinters" class="text-amber-300"><img class="inline-block align-middle" width="17" height="17" alt="" src="./assets/leagues/legion-badge.png"> Legion: <b id="hudLegion">0</b></span>
+      <span title="Kalguuran Artifacts" class="text-sky-300"><img class="inline-block align-middle" width="17" height="17" alt="" src="./assets/leagues/expedition-badge.png"> Artifacts: <b id="hudExpArtifact">0</b></span>
       <span title="Exotic Coinage" class="text-cyan-200">🧭 Coinage: <b id="hudExpCoin">0</b></span>
-      <span title="TOWER Coins" class="text-amber-300">🪙 Coins: <b id="hudTowerCoin">0</b></span>
+      <span title="TOWER Coins" class="text-amber-300"><img class="inline-block align-middle" width="17" height="17" alt="" src="./assets/leagues/outlaw-badge.png"> Coins: <b id="hudTowerCoin">0</b></span>
       <span title="TOWER Tokens" class="text-amber-400">🎫 Tokens: <b id="hudTowerToken">0</b></span>
       <span title="Vault Keycards" class="text-sky-300">🪪 Keycards: <b id="hudVaultKey">0</b></span>
       <span title="Sequence Mod Chips (Base)" class="text-slate-300">💾 Base Mods: <b id="hudBaseMod">0</b></span>

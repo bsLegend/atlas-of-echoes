@@ -7,7 +7,8 @@ const server = await createServer({
 });
 after(() => server.close());
 const el = { getContext:()=>({}), style:{}, classList:{ remove(){}, add(){} }, addEventListener(){} };
-globalThis.document = { getElementById:()=>el, createElement:()=>el, addEventListener(){} };
+const badge = { getAttribute(name) { return this[name]; } };
+globalThis.document = { getElementById:id=>id === 'leagueHudBadge' ? badge : el, createElement:()=>el, addEventListener(){} };
 globalThis.window = { addEventListener(){} };
 const { runtime, setState } = await server.ssrLoadModule('/src/state/store.ts');
 const { createNewSave } = await server.ssrLoadModule('/src/state/save.ts');
@@ -27,6 +28,7 @@ test('overlapping breaches open and refill independently at the mob cap', t => {
   const alive = id => runtime.enemies.filter(e => !e.dead && e.breachId === id);
   runtime.enemies = Array.from({ length:cap }, () => ({ isBreach:true, breachId:1 }));
   updateLeagues(0);
+  assert.equal(badge.src, './assets/leagues/breach-badge.png');
   assert.equal(alive(1).length, cap);
   assert.ok(alive(2).length > 0);
 

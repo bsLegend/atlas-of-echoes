@@ -2,7 +2,8 @@ import { stationColors } from './sanctuary';
 import { TILE_SIZE } from '../data/constants';
 
 import { CURRENCIES } from '../data/currencies';
-import { OVERREALM_MARKERS } from '../data/leagues';
+import { drawLeagueBadge, type LeagueArt } from './leagueArt';
+import { ATLAS_LEAGUE_META } from '../data/atlasTree';
 
 import { SHRINES, STRONGBOX_RARITY_META } from '../data/mapEvents';
 
@@ -183,29 +184,7 @@ export function renderMinimap() {
     }
   });
   if (runtime.mode === 'map' && runtime.leagues) {
-    const drawMarker = (wx: number, wy: number, color: string) => {
-      const mx = toMx(wx), my = toMy(wy);
-      if (!inBounds(mx, my)) return;
-      miniCtx.fillStyle = color;
-      miniCtx.fillRect(mx - 2, my - 2, 4, 4);
-    };
-    for (const { x, y, kind } of runtime.leagues.overrealm || []) {
-      drawMarker(x, y, OVERREALM_MARKERS[kind].color);
-      miniCtx.strokeStyle = OVERREALM_MARKERS[kind].color;
-      miniCtx.strokeRect(toMx(x)-4, toMy(y)-5, 8, 10);
-    }
-    runtime.leagues.breaches.forEach(b => { if (b.state!=='done') drawMarker(b.x, b.y, '#c084fc'); });
-    runtime.leagues.abysses.forEach(a => { if (a.state!=='done') drawMarker(a.headX, a.headY, '#4ade80'); });
-    runtime.leagues.rituals.forEach(r => { if (r.state!=='done') drawMarker(r.x, r.y, '#fb7185'); });
-    (runtime.leagues.legions || []).forEach(l => { if (l.state!=='done') drawMarker(l.x, l.y, '#f59e0b'); });
-    (runtime.leagues.expeditions || []).forEach(ex => { if (ex.state!=='done') drawMarker(ex.x, ex.y, '#38bdf8'); });
-    (runtime.leagues.afterlights || []).forEach(al => { if (al.state!=='done') drawMarker(al.curX??al.x, al.curY??al.y, '#2dd4bf'); });
-    const mist=runtime.leagues.delirium;
-    if (mist && (mist.state==='dormant' || mist.mode==='arena')) drawMarker(mist.x,mist.y,'#e2e8f0');
-    (runtime.leagues.outlaws || []).forEach(cv => {
-      if (cv.state!=='done') drawMarker(cv.curX??cv.x, cv.curY??cv.y, '#fbbf24');
-      (cv.chests || []).forEach(ch => { if (!ch.opened) drawMarker(ch.x, ch.y, '#f59e0b'); });
-    });
+    drawLeagueMarkers(miniCtx, toMx, toMy, 17, inBounds);
   }
   if (runtime.mode === 'map') {
     (runtime.shrines || []).forEach(sh => {
@@ -345,22 +324,7 @@ export function renderTabOverlay() {
     }
   });
   if (runtime.mode === 'map' && runtime.leagues) {
-    ctx.font = '12px Inter'; ctx.textAlign = 'center';
-    for (const { x, y, kind } of runtime.leagues.overrealm || []) {
-      ctx.fillText(OVERREALM_MARKERS[kind].icon, ox+(x/TILE_SIZE)*sc, oy+(y/TILE_SIZE)*sc+4);
-    }
-    runtime.leagues.breaches.forEach(b => { if (b.state!=='done') ctx.fillText('🟣', ox+(b.x/TILE_SIZE)*sc, oy+(b.y/TILE_SIZE)*sc+4); });
-    runtime.leagues.abysses.forEach(a => { if (a.state!=='done') ctx.fillText('🟢', ox+(a.headX/TILE_SIZE)*sc, oy+(a.headY/TILE_SIZE)*sc+4); });
-    runtime.leagues.rituals.forEach(r => { if (r.state!=='done') ctx.fillText('🩸', ox+(r.x/TILE_SIZE)*sc, oy+(r.y/TILE_SIZE)*sc+4); });
-    (runtime.leagues.legions || []).forEach(l => { if (l.state!=='done') ctx.fillText('⚔️', ox+(l.x/TILE_SIZE)*sc, oy+(l.y/TILE_SIZE)*sc+4); });
-    (runtime.leagues.expeditions || []).forEach(ex => { if (ex.state!=='done') ctx.fillText('💣', ox+(ex.x/TILE_SIZE)*sc, oy+(ex.y/TILE_SIZE)*sc+4); });
-    (runtime.leagues.afterlights || []).forEach(al => { if (al.state!=='done') ctx.fillText('🕯️', ox+((al.curX??al.x)/TILE_SIZE)*sc, oy+((al.curY??al.y)/TILE_SIZE)*sc+4); });
-    const mist=runtime.leagues.delirium;
-    if (mist && (mist.state==='dormant' || mist.mode==='arena')) ctx.fillText('💨',ox+mist.x/TILE_SIZE*sc,oy+mist.y/TILE_SIZE*sc+4);
-    (runtime.leagues.outlaws || []).forEach(cv => {
-      if (cv.state!=='done') ctx.fillText('🪙', ox+((cv.curX??cv.x)/TILE_SIZE)*sc, oy+((cv.curY??cv.y)/TILE_SIZE)*sc+4);
-      (cv.chests || []).forEach(ch => { if (!ch.opened) ctx.fillText('💼', ox+(ch.x/TILE_SIZE)*sc, oy+(ch.y/TILE_SIZE)*sc+4); });
-    });
+    drawLeagueMarkers(ctx, x => ox + x/TILE_SIZE*sc, y => oy + y/TILE_SIZE*sc, 28);
   }
   if (runtime.mode === 'map') {
     ctx.font = 'bold 12px Inter'; ctx.textAlign = 'center';
@@ -407,4 +371,39 @@ export function renderTabOverlay() {
   ctx.fillStyle = 'rgba(226,232,240,0.78)';
   ctx.fillText(`Arrow Keys: Shift Center • +/-: Zoom (${Math.round(zoom * 100)}%) • 0 / Home: Reset • Tab: Close`, cw / 2, Math.max(24, ch - 126));
   ctx.restore();
+}
+
+function drawLeagueMarkers(
+  target: CanvasRenderingContext2D, mapX: (x: number) => number, mapY: (y: number) => number,
+  size: number, visible?: (x: number, y: number) => boolean
+) {
+  const drawMarker = (wx: number, wy: number, id: LeagueArt | 'clock' | 'chest') => {
+    const x = mapX(wx), y = mapY(wy);
+    if (visible && !visible(x, y)) return;
+    if (id === 'clock' || id === 'chest') {
+      target.fillText(id === 'clock' ? '⏳' : '💼', x, y);
+    } else if (!drawLeagueBadge(target, id, x, y, size)) {
+      target.fillText(ATLAS_LEAGUE_META[id].icon, x, y);
+    }
+  };
+  target.save();
+  target.font = size === 17 ? '10px Inter' : '14px Inter';
+  target.textAlign = 'center';
+  target.textBaseline = 'middle';
+  for (const { x, y, kind } of runtime.leagues.overrealm || []) {
+    drawMarker(x, y, kind === 'clock' ? 'clock' : 'overrealm');
+  }
+  runtime.leagues.breaches.forEach(b => { if (b.state!=='done') drawMarker(b.x, b.y, 'breach'); });
+  runtime.leagues.abysses.forEach(a => { if (a.state!=='done') drawMarker(a.headX, a.headY, 'abyss'); });
+  runtime.leagues.rituals.forEach(r => { if (r.state!=='done') drawMarker(r.x, r.y, 'ritual'); });
+  (runtime.leagues.legions || []).forEach(l => { if (l.state!=='done') drawMarker(l.x, l.y, 'legion'); });
+  (runtime.leagues.expeditions || []).forEach(ex => { if (ex.state!=='done') drawMarker(ex.x, ex.y, 'expedition'); });
+  (runtime.leagues.afterlights || []).forEach(al => { if (al.state!=='done') drawMarker(al.curX??al.x, al.curY??al.y, 'afterlight'); });
+  const mist=runtime.leagues.delirium;
+  if (mist && (mist.state==='dormant' || mist.mode==='arena')) drawMarker(mist.x,mist.y,'delirium');
+  (runtime.leagues.outlaws || []).forEach(cv => {
+    if (cv.state!=='done') drawMarker(cv.curX??cv.x, cv.curY??cv.y, 'outlaw');
+    (cv.chests || []).forEach(ch => { if (!ch.opened) drawMarker(ch.x, ch.y, 'chest'); });
+  });
+  target.restore();
 }

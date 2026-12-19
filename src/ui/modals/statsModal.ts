@@ -1,3 +1,4 @@
+import { leagueBadgeHtml } from '../../render/leagueArt';
 import { ATLAS_MAX_POINTS } from '../../data/atlasTree';
 
 import { CLASSES } from '../../data/classes';
@@ -627,7 +628,7 @@ export function renderStatsTrackerTab() {
     const clearRate = runs > 0 ? ` • ${Math.round((kills / runs) * 100)}% Clear` : '';
     return `<div class="rounded-lg bg-black/45 border border-slate-800/85 px-2.5 py-2 flex items-center justify-between gap-2">
       <div class="min-w-0">
-        <div class="text-[11px] font-bold text-slate-100 truncate">${r.icon} ${statsEscHtml(r.bossName)}</div>
+        <div class="text-[11px] font-bold text-slate-100 truncate">${leagueBadgeHtml(r.id, r.icon)} ${statsEscHtml(r.bossName)}</div>
         <div class="text-[9.5px] text-slate-400 truncate">${statsEscHtml(r.name)} • ${statsEscHtml(r.bossSubtitle)}</div>
       </div>
       <div class="text-right shrink-0">
@@ -725,7 +726,7 @@ export function renderStatsTrackerTab() {
     ${statCard('Map League Mechanics Run', '🌌', 'text-fuchsia-300', `
       <div class="grid grid-cols-1 md:grid-cols-2 gap-1.5">
         ${leagueList.map(item => statRow(
-          `${item.icon} ${item.name}`,
+          `${leagueBadgeHtml(item.key, item.icon)} ${item.name}`,
           `${lr[item.key].started.toLocaleString()} Run`,
           item.sub,
           item.color

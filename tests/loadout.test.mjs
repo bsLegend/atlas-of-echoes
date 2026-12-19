@@ -73,8 +73,9 @@ test('aura supports only affect their linked aura and respect life and mana limi
   for (const id of save.auraSlots) save.unlockedAuras[id] = 1;
   assert.equal(getPlayerStats().reservedMpPct, 50);
   assert.equal(getPlayerStats().activeAuras.size, 1);
-  for (const id of ['anger','determination','grace','hatred','pride','purity','wrath','zealotry'])
+  for (const id of ['anger','determination','grace','hatred','malevolence','pride','purity','wrath','zealotry'])
     assert.equal(AURAS[id].res, 50);
+  assert.equal(auraCost(createNewSave('ranger'), 'malevolence', 0).mana, 50);
 });
 
 test('equipment grants are free and only gain support bonuses while slotted', () => {

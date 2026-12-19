@@ -30,7 +30,7 @@ export const AURAS: Record<string, any> = {
   herald_thunder: { id:'herald_thunder', name:'Herald of Thunder', icon:'🌩️', color:'#fef08a', res:25, desc:'+18% Lightning Dmg; Shocked enemies call lightning bolts on kill',stats:{ lightDmgPct:18, herald:'thunder' } },
   herald_ash:     { id:'herald_ash',     name:'Herald of Ash',     icon:'🌋', color:'#ea580c', res:25, desc:'+15% Phys as Extra Fire (cap 50%); Direct overkill burns nearby foes for 4s (does not chain)', stats:{ physAsExtraFire:15, herald:'ash' } },
   vitality:       { id:'vitality',       name:'Vitality',          icon:'💚', color:'#22c55e', res:15, desc:'+12 Flat Life Regen/s & +1.5% Max Life Regen/s (cap 6%)', stats:{ hpRegen:12, lifeRegenPct:1.5 } },
-  malevolence:    { id:'malevolence',    name:'Malevolence',       icon:'☣️', color:'#84cc16', res:35, desc:'+15% More DoT Damage (cap 45%) & +12% Skill Effect Duration (cap 40%)', stats:{ moreDot:15, skillDurationPct:12 } },
+  malevolence:    { id:'malevolence',    name:'Malevolence',       icon:'☣️', color:'#84cc16', res:50, desc:'+15% More DoT Damage (cap 45%) & +12% Skill Effect Duration (cap 40%)', stats:{ moreDot:15, skillDurationPct:12 } },
   zealotry:       { id:'zealotry',       name:'Zealotry',          icon:'✨', color:'#facc15', res:50, desc:'+15% More Spell Dmg (cap 40%), +20% Inc Spell Crit (cap 80%) & Consecrated Ground vs Rares/Bosses', stats:{ moreSpellDmg:15, spellCritPct:20, zealotryGround:true } }
 };
 

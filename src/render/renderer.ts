@@ -853,8 +853,8 @@ export function render() {
       ctx.restore();
       drawWorldLabel(pr.x, pr.y-60, pr.label, '#fbbf24');
     } else if (pr.type === 'navali') {
-      ctx.drawImage(SpriteBank.getProp('navali'), pr.x-48, pr.y-59);
-      drawWorldLabel(pr.x, pr.y-64, pr.label, '#e4aaff');
+      ctx.drawImage(SpriteBank.getProp('navali'), pr.x-48, pr.y-70, 96, 96);
+      drawWorldLabel(pr.x, pr.y-68, pr.label, '#e4aaff');
     } else if (pr.type === 'vendor') {
       ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.ellipse(pr.x, pr.y+24, 44, 14, 0, 0, Math.PI*2); ctx.fill();
       const sp = SpriteBank.getProp('vendor');
@@ -1545,7 +1545,7 @@ function drawLootTag(l, height: number) {
   const tier = l.kind === 'card' ? l.tier : l.kind === 'medium' ? 6 : !isItem ? CURRENCIES[l.curId].tier : (ut ? (ut.id===0?6:ut.id===1?5:ut.id===2?4:3) : lt>=5?5 : lt>=4?4 : l.item.rarity==='rare'?3:1);
   const color = l.kind === 'card' ? l.color : l.kind === 'medium' ? '#67e8f9' : !isItem ? CURRENCIES[l.curId].beam : (ut ? ut.beam : (lt>=3 ? LOOT_TIERS[lt].color : l.item.rarity==='rare'?'#facc15' : l.item.rarity==='magic'?'#60a5fa' : '#9ca3af'));
   const uTag = ut && ut.id <= 1 ? `[T${ut.id}] ` : (lt >= 2 ? `[Q${lt}] ` : '');
-  const text = l.kind === 'medium' || l.kind === 'card' ? l.label : !isItem ? `${CURRENCIES[l.curId].icon} ${l.amt>1?l.amt+' ':''}${CURRENCIES[l.curId].name}` : `${uTag}${l.item.name}`;
+  const text = l.kind === 'card' ? (l.amt > 1 ? l.amt + ' × ' : '') + l.label : l.kind === 'medium' ? l.label : !isItem ? `${CURRENCIES[l.curId].icon} ${l.amt>1?l.amt+' ':''}${CURRENCIES[l.curId].name}` : `${uTag}${l.item.name}`;
   const isDivine = tier >= 5 || lt >= 5, medium = l.kind === 'medium';
   ctx.font = isDivine ? 'bold 12.5px Cinzel, serif' : '600 10.5px Inter'; ctx.textAlign = 'center';
   const w = Math.min(canvas.width - 8, Math.ceil(ctx.measureText(text).width) + 12);

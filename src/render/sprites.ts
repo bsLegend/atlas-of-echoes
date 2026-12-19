@@ -1,3 +1,4 @@
+import { bakeNavali } from './navali';
 import { bakeHero } from './heroRig';
 import { bakeMonster } from './monsterSprite';
 import type { MonsterLook } from '../data/monsterLooks';
@@ -126,6 +127,12 @@ export const SpriteBank = (() => {
   function paintProp(type, variant = 'default') {
     const key = `${type}|${variant}`;
     if (props.has(key)) return props.get(key);
+    if (type === 'navali') {
+      const { canvas, ctx } = makeOffscreen(192,192);
+      bakeNavali(ctx);
+      props.set(key, canvas);
+      return canvas;
+    }
     const S = type === 'map_device' ? 140 : type === 'vendor' ? 128 : 96;
     const { canvas: c, ctx: g } = makeOffscreen(S, S);
     const cx = S / 2, cy = S / 2;
@@ -145,32 +152,6 @@ export const SpriteBank = (() => {
         paintShadedPoly(g, [[px-6,py-8],[px+6,py-8],[px+7,py+6],[px-7,py+6]], '#293754', '#e2c58a', 1.4);
         g.fillStyle = '#38bdf8'; g.beginPath(); g.arc(px, py-2, 2.5, 0, Math.PI*2); g.fill();
       }
-    } else if (type === 'navali') {
-      const gold = '#edc581', violet = '#42255d';
-      function oval(x,y,w,h,fill,stroke = '') {
-        g.beginPath(); g.ellipse(x,y,w,h,0,0,Math.PI*2);
-        g.fillStyle = fill; g.fill();
-        if (stroke) { g.strokeStyle = stroke; g.stroke(); }
-      }
-      oval(0,34,32,8,'#111128',gold);
-      oval(0,-19,25,25,'#281840',gold);
-      const robe = g.createLinearGradient(-21,0,21,0);
-      robe.addColorStop(0,'#1b1031'); robe.addColorStop(.5,'#8554bf'); robe.addColorStop(1,'#1b1031');
-      g.fillStyle = robe;
-      g.fill(new Path2D('M-25 34Q-12 17 -18 -12Q-19 -41 0 -43Q19 -41 18 -12Q12 17 25 34Q0 42 -25 34'));
-      oval(0,-21,13,16,'#080616',gold);
-      for (const side of [-1,1]) {
-        oval(side*5,-21,2.6,1,'#67e8f9');
-        oval(side*7,-2,8,8,'#73469b',gold);
-        oval(side*16,2,6,10,violet);
-        oval(side*10,8,4,3,gold);
-        g.save(); g.translate(side*29,-3); g.rotate(side*.36);
-        g.fillStyle = violet; g.fillRect(-5,-8,10,16); g.strokeRect(-5,-8,10,16);
-        oval(0,0,2,3,'#e4aaff'); g.restore();
-      }
-      g.shadowColor = '#db92ff'; g.shadowBlur = 12;
-      oval(0,4,7,7,'#cd85fa',gold); oval(-2,2,3,3,'#fff');
-      g.shadowBlur = 0;
     } else if (type === 'vendor') {
       // Indigo-and-gold velvet merchant canopy + counter with flasks & relics
       paintShadedPoly(g, [[-44,6],[44,6],[48,26],[-48,26]], '#101d39', '#d4b87a', 1.8);

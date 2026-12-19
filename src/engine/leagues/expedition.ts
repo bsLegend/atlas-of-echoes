@@ -153,7 +153,6 @@ export function detonateExpeditionCharge(ex, chargeIdx) {
   runtime.effects.push({ type:'slam', x:ch.x, y:ch.y, r:ch.r, life:0.36, maxLife:0.36, color:'#38bdf8' });
   runtime.effects.push({ type:'nova', x:ch.x, y:ch.y, r:ch.r * 0.78, life:0.28, maxLife:0.28, color:'#fbbf24' });
   spawnParticles(ch.x, ch.y, '#38bdf8', 18);
-  runtime.cam.shake = Math.max(runtime.cam.shake, 7);
   audio.playExpeditionBlast();
 
   // 1) Activate Remnants caught in blast FIRST so their buffs apply to this & all later blasts

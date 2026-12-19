@@ -299,10 +299,8 @@ function createSky(canvas: HTMLCanvasElement, tier: number, fakeOut: boolean) {
     }
     const age = t - time.flash;
     const flash = clamp(1 - age / (time.reveal - time.flash));
-    const shake = flash * 18 * Math.min(target.flare / 2, 1);
     const impact = position(time.hit);
     ctx.save();
-    ctx.translate(Math.sin(age * 156) * shake, Math.cos(age * 178) * shake);
     splash(0);
     ctx.globalCompositeOperation = 'lighter';
     bloom(ctx, impact.x, impact.y, w * 0.55, target.accent, flash);

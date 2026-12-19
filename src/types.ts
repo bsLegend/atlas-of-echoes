@@ -836,7 +836,7 @@ export interface RuntimeState {
   groundLoot: any[];
   props: any[];
   spatial: Map<number, Enemy[]>;
-  cam: { x: number; y: number; shake: number; zoom: number; targetZoom: number };
+  cam: { x: number; y: number; zoom: number; targetZoom: number };
   mouse: { x: number; y: number; wx: number; wy: number; left: boolean; right: boolean };
   keys: Record<string, boolean>;
   skillCds: Record<string, number>;

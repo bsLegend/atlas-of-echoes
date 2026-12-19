@@ -408,7 +408,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
       const cx = opts.cascadeOrigin ? opts.cascadeOrigin.x : (triggerOrigin ? triggerOrigin.x : (sk.type==='slam' ? p.x+Math.cos(ang)*70 : (sk.id==='rain_of_arrows'||sk.id==='meteor' ? tx : p.x)));
       const cy = opts.cascadeOrigin ? opts.cascadeOrigin.y : (triggerOrigin ? triggerOrigin.y : (sk.type==='slam' ? p.y+Math.sin(ang)*70 : (sk.id==='rain_of_arrows'||sk.id==='meteor' ? ty : p.y)));
       runtime.effects.push({ type: sk.type, x: cx, y: cy, r: rad, life: 0.26, maxLife: 0.26, color: sk.color });
-      if (sk.type === 'slam' || sk.id === 'meteor') { runtime.cam.shake = Math.max(runtime.cam.shake, 5); audio.playSlam(); }
+      if (sk.type === 'slam' || sk.id === 'meteor') audio.playSlam();
       else audio.playBow();
       hitEnemiesInRadius(cx, cy, rad, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap, hitOpts);
       aftershock(cx,cy,rad);
@@ -448,7 +448,6 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     const selfDmg = Math.max(1, Math.round(p.traumaStacks * 5 * (1 - selfMit)));
     if (runtime.mode === 'map' && p.hp > p.maxHp * 0.15) p.hp = Math.max(1, p.hp - selfDmg);
     runtime.effects.push({ type:'slam', x:cx, y:cy, r:rad, life:0.28, maxLife:0.28, color:sk.color });
-    runtime.cam.shake = Math.max(runtime.cam.shake, 5);
     audio.playSlam();
     aftershock(cx,cy,rad,tDmg,tMap);
     hitEnemiesInRadius(cx, cy, rad, tDmg, elem, supps, skillId, true, isTriggered, tMap, hitOpts);
@@ -518,7 +517,6 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     const cy = opts.cascadeOrigin ? opts.cascadeOrigin.y : (triggerOrigin ? triggerOrigin.y : (p.y + Math.sin(ang)*55));
     runtime.effects.push({ type:'slam', x:cx, y:cy, r:rad, life:0.28, maxLife:0.28, color:sk.color });
     runtime.effects.push({ type:'consecrated', x:cx, y:cy, r:Math.round(175 * aoeMult), life:4.0*durMult, maxLife:4.0*durMult, color:'#fcd34d' });
-    runtime.cam.shake = Math.max(runtime.cam.shake, 4);
     audio.playSlam();
     hitEnemiesInRadius(cx, cy, rad, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap, hitOpts);
     aftershock(cx,cy,rad);
@@ -1578,7 +1576,6 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>) {
 
   spawnParticles(e.x, e.y, e.isBoss ? '#facc15' : '#f97316', e.isBoss ? 28 : 8);
   if (e.isBoss && !runtime.inAbyssDepths && !runtime.bossRealm) {
-    runtime.cam.shake = 14;
     if (runtime.mapTier >= state.maxTierUnlocked && state.maxTierUnlocked < 16) {
       state.maxTierUnlocked++;
       showLootBanner(`🏆 BOSS SLAIN! TIER ${state.maxTierUnlocked} UNLOCKED!`, 'text-amber-300');
@@ -1864,7 +1861,6 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
   }
 
   if (!isDot) {
-    runtime.cam.shake = Math.max(runtime.cam.shake, 4);
     spawnFloater(p.x, p.y - 28, `-${Math.round(dmg)}`, '#ef4444', false);
   }
   if (p.hp <= 0) {

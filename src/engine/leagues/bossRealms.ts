@@ -518,7 +518,6 @@ export function onBossRealmBossKilled(e: Record<string, any>): void {
   }
 
   br.exitPortal = { x: e.x, y: e.y };
-  runtime.cam.shake = 14;
   runtime.effects.push({ type: 'nova', x: e.x, y: e.y, r: 190, life: 0.6, maxLife: 0.6, color: def.color });
   const subEl = document.getElementById('zoneSub');
   if (subEl) subEl.textContent = `${def.bossName} Slain! • Loot & Return to Hideout [F] / [T]`;

@@ -1,7 +1,7 @@
 import type { Item, OffhandType, WeaponType } from '../types';
 import { normalizeEnergy } from '../data/energy';
 import { affixPool, CLASS_SMART_STATS, family } from '../data/affixes';
-import { identifyBase, uniqueWeapons, weapons, starters } from '../data/weapons';
+import { identifyBase, uniqueOffhands, uniqueWeapons, weapons, starters } from '../data/weapons';
 export { hasItemTag } from '../data/weapons';
 import { rollShrines } from '../data/mirage';
 import { SHRINES } from '../data/mapEvents';
@@ -246,6 +246,10 @@ export function normalizeItem(it) {
     const u = UNIQUES.find(u=>u.name === it.name);
     if (u) it.weaponType = uniqueWeapons[u.id] || 'sword_1h';
   }
+  if (it.slot === 'offhand' && it.rarity === 'unique' && !it.offhandType) {
+    const u = UNIQUES.find(u => u.name === it.name);
+    if (u && uniqueOffhands[u.id]) it.offhandType = uniqueOffhands[u.id];
+  }
   identifyBase(it);
   normalizeEnergy(it);
   if (!it.mods && it.prefixes) it.mods = [...it.prefixes,...(it.suffixes || [])];
@@ -357,7 +361,7 @@ export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string,
     if (u.es)  st.es  = Math.round(u.es  * sc);
     if (u.armor) st.armor = Math.round(u.armor * sc);
     if (u.eva) st.eva = Math.round(u.eva * sc);
-    ['crit','critMulti','speed','atkSpd','leech','dmgPct','physDmgPct','fireDmgPct','coldDmgPct','lightDmgPct','chaosDmgPct','convPhysToFire','convPhysToCold','convPhysToLight','convLightToCold','convLightToFire','convColdToFire','convElemToChaos','hpPct','aoe','res','iiq','iir','cdr','skillLvl','manaCost','physDr','dotMulti','extraProj','projChain','projFork','explodePct','resEff','hpRegen','mpRegen','lifeOnKill','manaOnKill','esOnKill','maxEnd','maxFrenzy','maxPower','chargeDurPct','endOnHit','endOnKill','frenzyOnKill','frenzyOnHit','frenzyOnShatter','powerOnCrit','powerOnKill','auraEffAt4Auras'].forEach(k => { if (u[k]) st[k] = u[k]; });
+    ['crit','critMulti','speed','atkSpd','leech','dmgPct','physDmgPct','fireDmgPct','coldDmgPct','lightDmgPct','chaosDmgPct','convPhysToFire','convPhysToCold','convPhysToLight','convLightToCold','convLightToFire','convColdToFire','convElemToChaos','hpPct','aoe','res','iiq','iir','cdr','skillLvl','manaCost','physDr','dotMulti','extraProj','projChain','projFork','explodePct','resEff','hpRegen','mpRegen','lifeOnKill','manaOnKill','esOnKill','maxEnd','maxFrenzy','maxPower','chargeDurPct','endOnHit','endOnKill','frenzyOnKill','frenzyOnHit','frenzyOnShatter','powerOnCrit','powerOnKill','auraEffAt4Auras','bowDamage','bowCrit','bowMulti','projectileDamage','projectileSpeed','pierce','block'].forEach(k => { if (u[k]) st[k] = u[k]; });
     const item: Record<string, any> = { uid:nextItemUid('u'), name:u.name, slot:u.slot, rarity:'unique', utier:u.utier, ilvl, stats:st, fx:u.fx, affix:u.affix, implicits:[], corrupted:false, bricked:false, mirrored:false, fractured:false, locked:false, foreseeing:null };
     if (u.fx === 'djinn_sash') {
       item.shrines = rollShrines();
@@ -371,6 +375,7 @@ export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string,
       rollLoneWalkerAura(item);
     }
     if (u.slot === 'weapon') item.weaponType = uniqueWeapons[u.id] || 'sword_1h';
+    if (u.slot === 'offhand' && uniqueOffhands[u.id]) item.offhandType = uniqueOffhands[u.id];
     return normalizeItem(item);
   }
   const s = slot || EQUIP_SLOTS[Math.floor(Math.random()*EQUIP_SLOTS.length)];

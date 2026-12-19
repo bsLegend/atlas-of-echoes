@@ -1,4 +1,4 @@
-﻿import type { Item, ItemTag, WeaponType, SkillDef } from '../types';
+﻿import type { Item, ItemTag, OffhandType, WeaponType, SkillDef } from '../types';
 
 export const weapons: Record<WeaponType, [string, ItemTag[], string, number, number]> = {
   sword_1h:['Sword',['melee','sword'],'attackCrit',1,3],
@@ -22,6 +22,13 @@ export const uniqueWeapons: Record<string, WeaponType> = {
   obliteration:'wand_1h', doomfletch:'bow', ngamahu:'axe_2h', poets_pen:'wand_1h', voidforge:'sword_2h',
   atziri_disf:'axe_2h', arakaali_fang:'dagger', pledge_hands:'staff_2h', deaths_opus:'bow',
   cold_iron:'dagger', wasp_nest:'claw', sire_shards:'staff_2h'
+};
+export const uniqueOffhands: Record<string, OffhandType> = {
+  voidfletcher: 'quiver',
+  rigwalds_quills: 'quiver',
+  signal_fire: 'quiver',
+  soul_strike: 'quiver',
+  drillneck: 'quiver'
 };
 
 export function identifyBase(it) {

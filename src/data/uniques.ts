@@ -42,6 +42,12 @@ export const UNIQUES = [
   { id:'atziri_refl', name:"Atziri's Reflection",    slot:'offhand', utier:1, es:145, eva:145, res:30, critMulti:35, dmgPct:22, fx:'atziri_refl', affix:'Golden Mirror: +145 ES, +30% All Res & +35% Crit Multiplier' },
   { id:'svallin',     name:'Svallin',                slot:'offhand', utier:0, hp:85, armor:180, physDr:14, res:25, fx:'svallin', affix:'Lucky Block Bulwark: 25% chance to negate incoming hits completely!' },
   { id:'rathpith',    name:'Rathpith Globe',         slot:'offhand', utier:1, es:125, hpPct:14, crit:7, dmgPct:36, hpRegen:18, fx:'rathpith', affix:'Blood Sacrifice: +14% Max Life, +7% Crit & +36% Global Damage' },
+  // Quivers (5)
+  { id:'voidfletcher',    name:'Voidfletcher',        slot:'offhand', utier:0, dmg:18, es:55, extraProj:1, coldDmgPct:35, chaosDmgPct:35, projectileSpeed:20, res:18, fx:'voidfletcher', affix:'Void Shot: Bow hits have 35% chance to unleash a Void Burst for 65% Cold & Chaos AoE damage, +1 Additional Projectile & +20% Proj Speed!' },
+  { id:'rigwalds_quills', name:"Rigwald's Quills",    slot:'offhand', utier:1, dmg:14, eva:110, projFork:1, projectileDamage:40, projectileSpeed:20, bowCrit:4, lifeOnKill:18, fx:'rigwalds_quills', affix:'Arrows Fork! +40% Projectile Damage, +20% Projectile Speed, +4% Bow Crit & +18 Life on Kill' },
+  { id:'signal_fire',     name:'The Signal Fire',     slot:'offhand', utier:2, dmg:12, hp:55, convPhysToFire:50, fireDmgPct:30, atkSpd:14, bowDamage:24, fx:'signal_fire', affix:'Converts 50% of Physical Damage to Fire & Gain +25% of Physical Damage as Extra Fire Damage!' },
+  { id:'soul_strike',     name:'Soul Strike',         slot:'offhand', utier:2, es:135, chaosDmgPct:28, bowCrit:5, atkSpd:12, res:15, fx:'soul_strike', affix:'+135 Energy Shield, +60% Faster ES Recharge Rate & 50% Faster Start of ES Recharge (1.5s delay)!' },
+  { id:'drillneck',       name:'Drillneck',           slot:'offhand', utier:3, hp:65, eva:120, pierce:2, atkSpd:12, bowDamage:32, projectileSpeed:15, fx:'drillneck', affix:'Arrows Pierce +2 Additional Targets & Deal +20% More Damage with Piercing Bow Hits!' },
   // Body Armor (12)
   { id:'inpulsa',     name:"Inpulsa's Broken Heart", slot:'chest',   utier:1, hp:70, lightDmgPct:28,    fx:'inpulsa',    affix:'Shocked enemies explode for 12% HP Lightning!' },
   { id:'tabula',      name:'Tabula Rasa',            slot:'chest',   utier:3, skillLvl:2,               fx:'tabula',     affix:'+2 to Level of all Active Skills!' },
@@ -277,5 +283,10 @@ export const UNIQUE_FLAVOR = {
   call_brother:'"Cold answers storm, and neither spares the prey."',
   ming_heart:  '"Trade flesh for ruinous power."',
   taming:      '"Three elements bound together strike far harder than one."',
-  death_rush:  '"Every kill feeds the rush to claim the next."'
+  death_rush:  '"Every kill feeds the rush to claim the next."',
+  voidfletcher: '"What escapes the bowstring is not an arrow, but a tear in the dark."',
+  rigwalds_quills: '"One shaft for the wolf, two for the pack behind it."',
+  signal_fire: '"Light one arrow on the ridge and the whole valley answers in flame."',
+  soul_strike: '"Strike from the shadow and let the ward mend before they turn."',
+  drillneck: '"A clean point needs no second shot; it simply keeps going."'
 };

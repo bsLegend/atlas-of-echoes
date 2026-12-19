@@ -1069,6 +1069,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   if (st.uniques.has('heatshiver') && e.ailments?.chillEffect > 0) hitMult *= 1.35;
   if (st.uniques.has('paradoxica') && Math.random() < 0.35) hitMult *= 2.0;
   if (st.uniques.has('ryslatha') && Math.random() < 0.50) hitMult *= 1.25;
+  if (st.uniques.has('drillneck') && SKILLS[sourceSkillId]?.tags?.includes('Bow') && (st.seqProjPierce || 0) > 0) hitMult *= 1.20;
   if (st.uniques.has('original_sin')) hitMult *= 1.30;
 
   if (e.mods?.some(m=>m.id==='overcharged')) hitMult *= 0.85;
@@ -1259,6 +1260,15 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
       const a = Math.random()*Math.PI*2;
       runtime.projectiles.push({ x:e.x, y:e.y, vx:Math.cos(a)*480, vy:Math.sin(a)*480, dmg:rawDmg*0.65, dmgMap:secondary('fire',0.65), elem:'fire', supps:[], isTriggered:true, color:'#f97316', life:0.55, hitSet:new Set([e.id]) });
     }
+  }
+  if (!isTriggered && st.uniques.has('voidfletcher') && SKILLS[sourceSkillId]?.tags?.includes('Bow') && Math.random() < 0.35) {
+    const rad = Math.round(105 * (1 + (st.aoe || 0) / 100));
+    const voidDmg = rawDmg * 0.65;
+    runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:rad, life:0.28, maxLife:0.28, color:'#a855f7' });
+    hitEnemiesInRadius(e.x, e.y, rad, voidDmg, 'cold', [], null, false, true, {
+      cold: voidDmg * 0.5, chaos: voidDmg * 0.5,
+      [AILMENT_BASE]: { cold: baseTotal * 0.325, chaos: baseTotal * 0.325 }
+    });
   }
 
   // PoE2 Cross-Skill Combos (requires pre-existing ailment from an earlier hit)
@@ -1843,10 +1853,13 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
     }
   }
 
-  if (st.keystones.has('wicked_ward')) {
-    if (p.esDelay <= 0) p.esDelay = 1.5;
+  const hasWicked = st.keystones.has('wicked_ward');
+  const hasSoulStrike = st.uniques.has('soul_strike');
+  const esDelayTarget = hasWicked && hasSoulStrike ? 1.0 : (hasWicked || hasSoulStrike ? 1.5 : 3.0);
+  if (hasWicked) {
+    if (p.esDelay <= 0) p.esDelay = esDelayTarget;
   } else {
-    p.esDelay = 3.0;
+    p.esDelay = esDelayTarget;
   }
   if (state.ascendancyId) dmg = absorbAscendancyDamage(dmg,isDot,st);
   let mAbs = 0;

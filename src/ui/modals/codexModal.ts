@@ -1,4 +1,4 @@
-import { identifyBase, uniqueWeapons } from '../../data/weapons';
+import { identifyBase, uniqueOffhands, uniqueWeapons } from '../../data/weapons';
 import { UNIQUE_FLAVOR, UNIQUE_TIERS, UNIQUES } from '../../data/uniques';
 import { getDisplaySlotName, getItemIconHtml, isRingSlot } from '../../state/items';
 import { saveGame } from '../../state/save';
@@ -15,7 +15,8 @@ const FIXED_UNIQUE_STAT_KEYS = [
   'hpRegen', 'mpRegen', 'lifeOnKill', 'manaOnKill', 'esOnKill',
   'maxEnd', 'maxFrenzy', 'maxPower', 'chargeDurPct',
   'endOnHit', 'endOnKill', 'frenzyOnKill', 'frenzyOnHit', 'frenzyOnShatter',
-  'powerOnCrit', 'powerOnKill', 'auraEffAt4Auras'
+  'powerOnCrit', 'powerOnKill', 'auraEffAt4Auras',
+  'bowDamage', 'bowCrit', 'bowMulti', 'projectileDamage', 'projectileSpeed', 'pierce', 'block'
 ];
 
 const TIER_FILTERS = [
@@ -75,6 +76,7 @@ export function buildCodexPreviewItem(u: Record<string, any>) {
     name: u.name,
     slot: u.slot,
     weaponType: u.slot === 'weapon' ? uniqueWeapons[u.id] || 'sword_1h' : undefined,
+    ...(u.slot === 'offhand' && uniqueOffhands[u.id] ? { offhandType: uniqueOffhands[u.id] } : {}),
     rarity: 'unique',
     utier: u.utier,
     ilvl,
@@ -167,9 +169,10 @@ export function renderCodexModal(): void {
       }
     }
     if (q) {
+      const offType = u.slot === 'offhand' ? uniqueOffhands[u.id] : null;
       const slotName = getDisplaySlotName(u.slot);
       const flavor = (u.fx && UNIQUE_FLAVOR[u.fx]) || '';
-      const hay = `${u.name} ${slotName} ${u.affix || ''} ${flavor}`.toLowerCase();
+      const hay = `${u.name} ${slotName} ${offType || ''} ${u.affix || ''} ${flavor}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -183,7 +186,8 @@ export function renderCodexModal(): void {
       const preview = buildCodexPreviewItem(u);
       const ut = UNIQUE_TIERS[u.utier ?? 2];
       const active = state.highlightedUniqueFx.includes(u.fx);
-      const slotLabel = getDisplaySlotName(u.slot);
+      const offType = u.slot === 'offhand' ? uniqueOffhands[u.id] : null;
+      const slotLabel = offType === 'quiver' ? 'Quiver' : getDisplaySlotName(u.slot);
       return `<div data-tip="item-codex" data-uid="${u.id}" class="bg-black/60 border rounded-lg p-2.5 flex items-center gap-2.5 hover:brightness-115 transition rarity-unique ${u.utier === 0 ? 'border-yellow-400/75' : ''}">
         ${getItemIconHtml(preview, 'w-11 h-11')}
         <div class="min-w-0 flex-1">

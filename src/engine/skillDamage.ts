@@ -159,6 +159,9 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
     if (st.uniques && st.uniques.has('doomfletch')) globalMoreMult *= 1.45;
     if (st.uniques && st.uniques.has('voidforge')) globalMoreMult *= 1.55;
     if (st.uniques && st.uniques.has('omni')) globalMoreMult *= 1.22;
+    if (st.uniques?.has('drillneck') && sk.tags.includes('Bow') && ((st.seqProjPierce || 0) > 0 || defs.some(g => g.extraPierce))) {
+      globalMoreMult *= 1.20;
+    }
   }
   if (opts.forTooltip) {
     if (st.perfectAgony) globalMoreMult *= 0.7;

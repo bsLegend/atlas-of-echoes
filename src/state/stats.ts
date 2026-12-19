@@ -496,6 +496,8 @@ export function getPlayerStats(): Record<string, any> {
   const fullLife = keystones.has('ci') ? 1 : Math.max(1, Math.round(hp * Math.max(0.05, 1 + hpPct / 100) * (asc.mysteriousLineage ? 1.15 : 1)));
   const maxHp = Math.max(1,Math.round(fullLife * (100 - reservedLifePct) / 100));
   if (asc.beidatsHand) { es += Math.floor(fullLife/5); esRechargeMult += 0.25; }
+  if (uniques.has('signal_fire')) physAsExtraFire += 25;
+  if (uniques.has('soul_strike')) esRechargeMult += 0.60;
   if (asc.goreSpike && !keystones.has('eo')) critMulti += Math.floor(fullLife/40);
   const maxEs = Math.max(0, Math.round(es * Math.max(0, 1 + esPct / 100)));
   const maxMp = Math.max(1, Math.round(mp * Math.max(0.05, 1 + mpPct / 100)));

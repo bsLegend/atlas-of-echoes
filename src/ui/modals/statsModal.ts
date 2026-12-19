@@ -235,6 +235,7 @@ export function renderStatsOffenceTab({ st, p, hotbarIds, activeSkillId, primary
   if (st.uniques.has('original_sin')) moreMods.push('Original Sin (+30% More Chaos)');
   if (st.uniques.has('paradoxica')) moreMods.push('Paradoxica (35% Double Dmg)');
   if (st.uniques.has('ryslatha')) moreMods.push("Ryslatha's Coil (50% +25% More)");
+  if (st.uniques.has('drillneck')) moreMods.push('Drillneck (+20% More Piercing Bow)');
   if (st.uniques.has('eternity') && (p.eternityBuffs?.reign || 0) > 0) moreMods.push(`Eternal Reign (+${p.eternityBuffs.reign * 10}% More)`);
   if ((st.moreSpellDmg || 0) > 0) moreMods.push(`Zealotry (+${st.moreSpellDmg}% More Spell Dmg)`);
   if ((st.moreDot || 0) > 0) moreMods.push(`Malevolence (+${st.moreDot}% More DoT)`);
@@ -326,7 +327,7 @@ export function renderStatsDefenceTab({ st, p, refLvl, refHit, armorPdr, evaChan
   const hpRegenRate = (st.maxHp || 0) * (baseRegenPct / 100) + (st.hpRegen || 0);
   const effectiveLifeRegen = (st.keystones.has('vaal_pact') || st.keystones.has('zealots_oath')) ? 0 : hpRegenRate;
   const esRechargeRate = (st.maxEs || 0) * 0.18 * (st.esRechargeMult || 1);
-  const esRechargeDelay = st.keystones.has('wicked_ward') ? 1.5 : 3.0;
+  const esRechargeDelay = st.keystones.has('wicked_ward') && st.uniques.has('soul_strike') ? 1.0 : (st.keystones.has('wicked_ward') || st.uniques.has('soul_strike')) ? 1.5 : 3.0;
   const esExtraRegen = (st.keystones.has('zealots_oath') && st.maxEs > 0 ? hpRegenRate + 8 : 0) + (st.maxEs > 0 && st.masteryFlags?.has('es_regen_3') ? st.maxEs * 0.03 : 0);
   const mbFlaskMult = st.uniques.has('mageblood') ? 1.25 : 1.0;
 

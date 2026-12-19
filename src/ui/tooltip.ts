@@ -1,3 +1,4 @@
+import { AURA_SUPPORTS } from '../data/auraSupports';
 import type { ActivationMediumInstance } from '../types';
 import { linkedMedium } from '../state/mediums';
 import { ACTIVATION_MEDIUMS } from '../data/supports';
@@ -545,6 +546,18 @@ export function mediumStats(g: ActivationMediumInstance) {
   if (g.mediumId === 'rhythm') return `Every ${g.triggerInterval}s within 480px · +${g.moveDmgPerStep}% more damage per 40px moved, up to +${g.moveDmgCap}% · 80% less manual damage`;
   if (g.mediumId === 'wind_rhythm') return `Every ${g.baseCooldown}s within 600px · ${Math.round(g.castSpeedToCdr * 100)}% of cast speed bonuses apply to cooldown recovery · 80% less manual damage`;
   return `After 0.1s stationary within 600px · +${g.stillAtkSpeed}% attack speed · Resolute Stance grants ${g.stillMoreDmg}% more attack damage and ${g.stillDmgReduction}% less physical and elemental damage taken`;
+}
+
+export function showAuraGemTooltip(e: MouseEvent, kind: string, id: string, level: number) {
+  const support = kind === 'auraSupport';
+  const gem = support ? AURA_SUPPORTS[id] : AURAS[id];
+  if (!gem) return;
+  const box = document.getElementById('itemTooltip');
+  box.innerHTML = `<div class="poe-card"><div class="poe-hdr" style="color:${gem.color || '#e9d5ff'}">${gem.icon || '◆'} ${gem.name} · Lv.${level}</div>
+    <div class="p-3 text-xs">${support ? gem.bonus(level) + '% · ' + gem.description :
+      gem.desc + '<br>Base reservation ' + gem.res + '% mana'}<br>${support ? 'Aura Support' : 'Passive Aura'}</div></div>`;
+  box.classList.remove('hidden');
+  positionTooltip(e);
 }
 
 export function showMediumTooltip(e: MouseEvent, index: number) {

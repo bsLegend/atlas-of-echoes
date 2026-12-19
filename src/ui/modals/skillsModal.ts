@@ -1,5 +1,5 @@
 import { MAX_GEM_INVENTORY_SIZE } from '../../data/constants';
-import { buyGem, changeActive, changeSupport, spaceError } from '../../state/gems';
+import { buyGem, changeActive, changeAura, changeSupport, gemDefinitions, spaceError, type ShopKind } from '../../state/gems';
 import { mediumStats } from '../tooltip';
 import { ACTIVATION_MEDIUMS, acceptsMedium } from '../../data/supports';
 import { socketMedium } from '../../state/mediums';
@@ -83,9 +83,13 @@ export function closeSupportPicker(hideTip = true): void {
   if (hideTip) hideTooltip();
 }
 
-type Kind = 'active' | 'support';
-let shopKind: Kind = 'active';
-let pickerKind: Kind = 'active';
+const shopTabs: Record<ShopKind, string> = { active: 'Active', support: 'Support', aura: 'Aura', auraSupport: 'Aura Support' };
+
+function canSortDps(kind: ShopKind, picker: boolean) {
+  return kind === 'active' || (picker && kind === 'support');
+}
+let shopKind: ShopKind = 'active';
+let pickerKind: ShopKind = 'active';
 let buying = false;
 let supportSlot = -1;
 
@@ -106,44 +110,54 @@ function renderGems(purchased = '') {
   const target = picker && kind === 'support' ? supportPickerSkillId : null;
   const header = document.getElementById(picker ? 'supportPickerHeader' : 'gemShopHeader');
   const list = document.getElementById(picker ? 'supportPickerList' : 'gemShopList');
-  const nameOnly = !picker && kind === 'support';
+  const nameOnly = !canSortDps(kind, picker);
   if (nameOnly && supportPickerSort.startsWith('dps')) supportPickerSort = 'name_asc';
   const sort = '⇅ Sort: ' + SUPPORT_SORT_LABELS[supportPickerSort];
   const count = `<span class="text-xs text-cyan-200">Gems ${state.gemInventory.length}/${MAX_GEM_INVENTORY_SIZE} · ${state.currencies.uncut_gem} Uncut</span>`;
   if (picker) {
-    header.innerHTML = `<div class="space-y-2"><h3 class="font-arpg text-amber-200">${target ? 'Supports for ' + SKILLS[target].name : 'Active Gems · ' + skillKeyLabel(state.skillKeys[runtime.inspectSkillSlot])}</h3>
+    const title = kind === 'aura' ? 'Aura · Slot ' + (auraSlot + 1) :
+      kind === 'auraSupport' ? 'Aura Supports for ' + AURAS[supportPickerSkillId].name :
+      target ? 'Supports for ' + SKILLS[target].name : 'Active Gems · ' + skillKeyLabel(state.skillKeys[runtime.inspectSkillSlot]);
+    header.innerHTML = `<div class="space-y-2"><h3 class="font-arpg text-amber-200">${title}</h3>
       <div class="flex flex-wrap gap-2 items-center">${tab('owned','My Gems',!shop)}${tab('buy','Gem Shop',shop)}${count}</div></div>
       <button data-action="close-support-picker" class="arpg-btn px-2 py-1 text-xs">Close [Esc]</button>`;
     document.getElementById('supportPickerSortBtn').textContent = sort;
   } else {
-    header.innerHTML = tab('active','Active',kind === 'active') + tab('support','Support',kind === 'support') +
+    header.innerHTML = Object.entries(shopTabs).map(([id,label]) => tab(id,label,kind === id)).join('') +
       `<button data-action="cycle-support-picker-sort" class="arpg-btn text-xs px-2 py-1">${sort}</button>${count}`;
   }
   const query = picker ? supportPickerSearch.trim().toLowerCase() : '';
   const links = target ? state.skillSupports[target] || [] : [];
   const base = target ? computeSkillMetrics(target)?.totalDps || 0 : 0;
-  const defs = kind === 'active' ? SKILLS : SUPPORT_GEMS;
+  const defs = gemDefinitions[kind];
   const items = shop ? Object.keys(defs).map(gemId => ({ gemId, level: 1, index: -1 })) :
     state.gemInventory.map((g,index) => ({...g,index})).filter(g => g.kind === kind);
   const rows = items.filter(({gemId}) => {
     const g = defs[gemId];
     return (!target || isSupportCompatible(SKILLS[target], gemId)) &&
-      [g.name,g.desc,...(g.tags || [])].join(' ').toLowerCase().includes(query);
+      [g.name,g.desc || g.description,...(g.tags || [])].join(' ').toLowerCase().includes(query);
   }).map(({gemId, level, index}) => {
     const g = defs[gemId];
-    const preview = [...links];
-    if (supportSlot >= 0) preview[supportSlot] = gemId;
-    else preview.push(gemId);
-    const dps = kind === 'active' ? computeSkillMetrics(gemId, [], level)?.totalDps || 0 :
-      target ? (computeSkillMetrics(target, [...new Set(preview)])?.totalDps || 0) - base : 0;
-    const tip = kind === 'active' ? `data-tip="skill" data-sid="${gemId}" data-level="${level}"` :
+    let dps = 0;
+    if (kind === 'active') dps = computeSkillMetrics(gemId, [], level)?.totalDps || 0;
+    if (target) {
+      const preview = [...links];
+      if (supportSlot >= 0) preview[supportSlot] = gemId;
+      else preview.push(gemId);
+      dps = (computeSkillMetrics(target, [...new Set(preview)])?.totalDps || 0) - base;
+    }
+    const tip = kind === 'aura' || kind === 'auraSupport' ? `data-tip="${kind}" data-gid="${gemId}" data-level="${level}"` :
+      kind === 'active' ? `data-tip="skill" data-sid="${gemId}" data-level="${level}"` :
       `data-tip="support" data-gid="${gemId}" data-sid="${target || ''}" data-slot-idx="${supportSlot}"`;
-    const metric = kind === 'support' && !target ? '' : `${target && dps > 0 ? '+' : ''}${Math.round(dps)} DPS`;
+    const delta = Math.round(dps);
+    const color = !target ? '' : delta > 0 ? 'delta-up' : delta < 0 ? 'delta-down' : 'text-slate-400';
+    const metric = kind === 'aura' ? g.res + '% base mana' : kind === 'auraSupport' ? g.bonus(level) + '%' :
+      nameOnly ? '' : `${target && delta > 0 ? '▲ +' : target && delta < 0 ? '▼ ' : ''}${delta} DPS`;
     const html = `<button ${tip} data-action="choose-gem" data-id="${gemId}" data-idx="${index}"
       class="gem-card text-left rounded-lg p-2 text-xs space-y-1 ${purchased === gemId ? 'gem-bought' : ''}">
-      <span class="flex justify-between gap-2"><b style="color:${g.color}">${kind === 'active' ? SKILLS[gemId].icon : '◆'} ${g.name}</b><span class="text-slate-300">Lv.${level}</span></span>
-      <span class="block text-slate-300">${g.desc}</span>
-      <span class="flex justify-between text-cyan-200"><span>${shop ? 'Buy · 1 Uncut Gem' : 'Equip'}</span><span>${metric}</span></span></button>`;
+      <span class="flex justify-between gap-2"><b style="color:${g.color || '#e9d5ff'}">${g.icon || '◆'} ${g.name}</b><span class="text-slate-300">Lv.${level}</span></span>
+      <span class="block text-slate-300">${g.desc || g.description}</span>
+      <span class="flex justify-between text-cyan-200"><span>${shop ? 'Buy · 1 Uncut Gem' : 'Equip'}</span><b class="${color}">${metric}</b></span></button>`;
     return { html, name:g.name, dps };
   });
   rows.sort((a,b) => {
@@ -157,25 +171,26 @@ function renderGems(purchased = '') {
 }
 
 export function gemTab(arg: string) {
-  if (arg === 'active' || arg === 'support') shopKind = arg;
+  if (Object.hasOwn(shopTabs, arg)) shopKind = arg as ShopKind;
   else buying = arg === 'buy';
   notice();
   renderGems();
 }
 
 export function cycleSupportPickerSort() {
-  const order = !isSupportPickerOpen() && shopKind === 'support' ? SUPPORT_SORT_ORDER.slice(2) : SUPPORT_SORT_ORDER;
+  const picker = isSupportPickerOpen();
+  const order = canSortDps(picker ? pickerKind : shopKind, picker) ? SUPPORT_SORT_ORDER : SUPPORT_SORT_ORDER.slice(2);
   supportPickerSort = order[(order.indexOf(supportPickerSort) + 1) % order.length];
   renderGems();
 }
 
-export function openSupportPicker(sid: string, slot = -1, activeSlot = -1) {
+export function openGemPicker(kind: ShopKind, slot = -1, sid = '') {
   closeGemSelectMenu();
   hideTooltip();
-  pickerKind = activeSlot >= 0 ? 'active' : 'support';
-  if (activeSlot >= 0) selectInspectSkill(activeSlot);
+  pickerKind = kind;
+  if (kind === 'active') selectInspectSkill(slot);
   supportPickerSkillId = sid;
-  supportSlot = slot;
+  supportSlot = kind === 'support' || kind === 'auraSupport' ? slot : -1;
   buying = false;
   supportPickerSearch = '';
   const search = document.getElementById('supportPickerSearch') as HTMLInputElement;
@@ -193,6 +208,7 @@ export function setSupportPickerSearch(query: string) {
 
 function finishChange(error: string) {
   if (error) return notice(error);
+  syncPlayerVitals();
   if (!state.hotbar.includes('righteous_fire')) runtime.player.rfActive = false;
   hideTooltip();
   updateHUD();
@@ -212,13 +228,14 @@ export function chooseGem(id: string, index: number, redeem = false) {
     document.getElementById('modalSkillPts').textContent = String(state.currencies.uncut_gem);
     document.getElementById('modalCoCCount').textContent = String(state.currencies.coc_gem);
     if (!redeem || runtime.activeSkillsTab === 'shop') renderGems(id);
-    notice((kind === 'active' ? SKILLS[id] : SUPPORT_GEMS[id]).name + ' added to Gems.');
+    notice(gemDefinitions[kind][id].name + ' added to Gems.');
     return;
   }
   const item = state.gemInventory[index];
   if (!item || item.gemId !== id) return notice('Gem unavailable.');
-  finishChange(pickerKind === 'active' ? changeActive(runtime.inspectSkillSlot, item.id) :
-    changeSupport(supportPickerSkillId, supportSlot, item.id));
+  finishChange(pickerKind === 'aura' ? changeAura(auraSlot, item.id) :
+    pickerKind === 'active' ? changeActive(runtime.inspectSkillSlot, item.id) :
+    changeSupport(supportPickerSkillId, supportSlot, item.id, pickerKind));
 }
 
 export function removeGem(sid: string, socket: number) {
@@ -337,6 +354,13 @@ export function selectInspectSkill(slot: number) {
   renderSkillsModal();
 }
 
+function refreshButton(kind: 'active' | 'aura', index: number, name: string) {
+  return `<button data-action="change-${kind}" data-idx="${index}" title="Change ${name}" aria-label="Change ${name}" class="arpg-btn gem-refresh">
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 4v6h-6M3 20v-6h6M4 9a8.5 8.5 0 0 1 14-3l3 4M20 15a8.5 8.5 0 0 1-14 3l-3-4"/>
+    </svg></button>`;
+}
+
 export function renderSkillsModal(keepSupportPicker = false) {
   closeGemSelectMenu();
   if (!keepSupportPicker) closeSupportPicker(false);
@@ -379,10 +403,10 @@ export function renderSkillsModal(keepSupportPicker = false) {
       return `<span class="w-2 h-2 rounded-full inline-block border" style="background:${gid?gCol:'#0f172a'};border-color:${gid?gCol:'#475569'}"></span>`;
     }).join('') : '';
     const keyCls = (isSpace || isMov) ? 'text-cyan-300' : 'text-amber-300';
-    return `<div class="flex flex-col gap-1 min-w-0"><button data-action="select-inspect-skill" data-arg="${idx}" ${sk ? `data-tip="skill" data-sid="${sid}"` : ''} class="text-left rounded-xl p-2.5 border transition flex flex-col justify-between min-h-[96px] ${isSel ? 'bg-cyan-950/55 border-cyan-400 shadow-[0_0_16px_rgba(34,211,238,0.28)]' : 'bg-black/55 border-slate-700/80 hover:border-amber-400/60'}">
+    return `<div class="relative flex flex-col min-w-0"><button data-action="${sk ? 'select-inspect-skill' : 'change-active'}" data-arg="${idx}" data-idx="${idx}" ${sk ? `data-tip="skill" data-sid="${sid}"` : ''} class="text-left rounded-xl p-2.5 border transition flex flex-col justify-between min-h-[96px] ${isSel ? 'bg-cyan-950/55 border-cyan-400 shadow-[0_0_16px_rgba(34,211,238,0.28)]' : 'bg-black/55 border-slate-700/80 hover:border-amber-400/60'}">
       <div class="flex items-center justify-between text-[10px] font-mono">
         <span class="px-1.5 py-0.5 rounded bg-black/80 ${keyCls} font-bold">${labels[idx]}</span>
-        ${m ? `<span class="text-cyan-300 font-bold">Lv.${m.skLvl}</span>` : '<span class="text-slate-500">Empty</span>'}
+        ${m ? `<span class="text-cyan-300 font-bold mr-6">Lv.${m.skLvl}</span>` : '<span class="text-slate-500">Empty</span>'}
       </div>
       <div class="my-1 flex items-center gap-1.5">
         <span class="text-lg">${sk ? sk.icon : '＋'}</span>
@@ -392,7 +416,7 @@ export function renderSkillsModal(keepSupportPicker = false) {
         <div class="flex items-center gap-1">${pips}</div>
         ${m ? `<span class="text-[9.5px] font-mono text-emerald-300">${Math.round(m.totalDps)} DPS</span>` : ''}
       </div>
-    </button><button data-action="change-active" data-idx="${idx}" class="arpg-btn text-xs text-cyan-200 py-1">Change</button></div>`;
+    </button>${sk ? refreshButton('active', idx, sk.name) : ''}</div>`;
   }).join('');
 
   const hotbarGridEl = document.getElementById('hotbarConfigGrid');
@@ -431,7 +455,6 @@ export function renderSkillsModal(keepSupportPicker = false) {
         </div>
         ${skillTagsHtml ? `<div class="flex flex-wrap gap-1">${skillTagsHtml}</div>` : ''}
         <div>
-          <button data-action="change-active" data-idx="${inspectSlot}" class="arpg-btn px-3 py-1 text-xs text-cyan-200">Change</button>
           ${sk ? '<button data-action="remove-gem" class="arpg-btn px-3 py-1 text-xs text-amber-200">Unequip</button>' : ''}
         </div>
         ${sk && m ? `
@@ -444,7 +467,7 @@ export function renderSkillsModal(keepSupportPicker = false) {
           <div class="flex gap-2">
             <button data-action="unlock-level-skill" data-id="${sid}" ${(c.uncut_gem||0)<getSkillGemCost(state.unlockedSkills[sid]||1)?'disabled':''} class="flex-1 arpg-btn rounded-lg py-1.5 text-xs font-bold text-cyan-200">⬆ Level Up (${getSkillGemCost(state.unlockedSkills[sid]||1)} 💠 Gem${getSkillGemCost(state.unlockedSkills[sid]||1)>1?'s':''})</button>
           </div>
-          ${mediumPicker(sid)}` : '<div class="text-xs text-slate-400 italic py-2">Choose Change to equip a gem or visit the Gem Shop.</div>'}
+          ${mediumPicker(sid)}` : '<div class="text-xs text-slate-400 italic py-2">Click an empty slot to equip a gem or visit the Gem Shop.</div>'}
       </div>
 
       <div class="md:col-span-7 space-y-2.5">
@@ -541,9 +564,8 @@ let auraSlot = 0;
 function renderAuraLoadout() {
   const st = getPlayerStats();
   const root = document.getElementById('auraGrid');
-  const scroll = root.querySelector('.aura-library')?.scrollTop || 0;
   const selected = state.auraSlots[auraSlot];
-  const links = state.auraSupports[selected] || [];
+  const links = state.equippedAuraGems[selected]?.supports || [];
   const costOf = (id: string) => auraCost(state, id, st.resEff, id === st.grantedAuraId);
   const price = (id: string) => {
     const { mana, life } = costOf(id);
@@ -555,16 +577,17 @@ function renderAuraLoadout() {
     const au = AURAS[id];
     const active = st.activeAuras.has(id);
     const status = active ? 'Active' : state.activeAuras.includes(id) ? 'Paused' : 'Off';
-    return `<button class="aura-slot rounded-lg p-2" aria-pressed="${i === auraSlot}" data-action="inspect-aura" data-idx="${i}">
-      <small class="block text-slate-400">SLOT ${i + 1}</small>
+    return `<div class="relative"><button class="aura-slot w-full h-full rounded-lg p-2" aria-pressed="${i === auraSlot}" data-action="inspect-aura" data-idx="${i}">
+      <small class="block text-slate-400 px-5">SLOT ${i + 1}</small>
       <b style="color:${au?.color || 'var(--cyan)'}">${au ? au.icon + ' ' + au.name : '+ Choose aura'}</b>
       <span class="block ${active ? 'text-emerald-300' : 'text-slate-400'}">${au ? status + ' / ' + price(id) : 'Empty'}</span>
-    </button>`;
+    </button>${au ? refreshButton('aura', i, au.name) : ''}</div>`;
   }).join('');
-  let inspector = 'Choose an aura from the library for slot ' + (auraSlot + 1) + '.';
+  let inspector = 'Click an empty slot to choose an aura.';
   if (selected) {
     const au = AURAS[selected];
     const cost = costOf(selected);
+    const levelCost = getSkillGemCost(state.unlockedAuras[selected]);
     const enabled = state.activeAuras.includes(selected);
     const granted = st.grantedAuraId === selected;
     const blocked = st.activeAuras.size >= AURA_LIMIT ? 'Active limit reached' :
@@ -574,35 +597,23 @@ function renderAuraLoadout() {
       <b class="text-sm" style="color:${au.color}">${au.icon} ${au.name} Lv.${st.effectiveAuraLevels[selected] || state.unlockedAuras[selected]}</b>
       <span class="flex-1 text-slate-300">${au.desc}</span>
       ${granted ? 'Granted by Lone Walker' : button('toggle-aura', selected, enabled ? 'Deactivate' : blocked || 'Activate / ' + price(selected), !enabled && !!blocked)}
-      ${button('equip-aura', '', 'Clear')}
+      ${button('level-aura', selected, '+1 (' + levelCost + ' Uncut)', state.currencies.uncut_gem < levelCost)}
+      ${button('remove-aura', selected, 'Unequip')}
     </div>
-    <div class="grid sm:grid-cols-3 gap-2 mt-2">${Array.from({ length: AURA_SOCKET_LIMIT }, (_, i) =>
-      links[i] ? button('link-aura', links[i], AURA_SUPPORTS[links[i]].name + ' &#215;') :
-        `<span class="text-center rounded border border-dashed border-slate-600 py-1 text-slate-400">Support ${i + 1}</span>`).join('')}</div>`;
+    <div class="grid sm:grid-cols-3 gap-2 mt-2">${Array.from({ length: AURA_SOCKET_LIMIT }, (_, i) => {
+      const item = links[i];
+      const gem = item && AURA_SUPPORTS[item.gemId];
+      const choose = `data-action="choose-aura-support" data-id="${selected}" data-idx="${i}"`;
+      if (!item) return `<button ${choose} class="rounded border border-dashed border-slate-600 py-2 text-cyan-200">+ Support ${i+1}</button>`;
+      return `<div class="rounded border border-slate-600 p-2" data-tip="auraSupport" data-gid="${item.gemId}" data-level="${item.level}">
+        <button ${choose} class="text-purple-200 w-full font-bold">${gem.name} Lv.${item.level} ↻</button>
+        <p class="text-slate-300 my-1">${gem.bonus(item.level)}% · ${gem.description}</p>
+        <div class="flex gap-1 flex-wrap">
+          ${button('level-aura-support', item.gemId, item.level >= AURA_SUPPORT_MAX_LEVEL ? 'Max' : '+1 (1 Uncut)', item.level >= AURA_SUPPORT_MAX_LEVEL || !state.currencies.uncut_gem)}
+          <button data-action="remove-aura-support" data-idx="${i}" class="arpg-btn px-2 py-1 text-amber-200">Remove</button>
+        </div></div>`;
+    }).join('')}</div>`;
   }
-  const supports = Object.entries(AURA_SUPPORTS).map(([id, gem]) => {
-    const level = state.auraSupportLevels[id];
-    const linked = links.includes(id);
-    return `<div class="aura-row">
-      <div><b class="text-purple-200">${gem.name} Lv.${level}</b>
-        <p>${gem.bonus(level)}% &middot; ${gem.description}</p></div>
-      <div class="flex gap-1">
-        ${button('link-aura', id, linked ? 'Unlink' : 'Link', !selected || (!linked && links.length >= AURA_SOCKET_LIMIT))}
-        ${button('level-aura-support', id, level >= AURA_SUPPORT_MAX_LEVEL ? 'Max' : '+1 (1 gem)', level >= AURA_SUPPORT_MAX_LEVEL || !state.currencies.uncut_gem)}
-      </div></div>`;
-  }).join('');
-  const library = Object.values(AURAS).map(au => {
-    const level = state.unlockedAuras[au.id] || 0;
-    const cost = getSkillGemCost(level);
-    const slot = state.auraSlots.indexOf(au.id);
-    return `<div class="aura-row">
-      <div><b style="color:${au.color}">${au.icon} ${au.name} ${level ? 'Lv.' + level : ''}</b> &middot; ${price(au.id)}
-        <p>${au.desc}</p></div>
-      <div class="flex gap-1">
-        ${level ? button('equip-aura', au.id, slot < 0 ? 'Equip' : 'Slot ' + (slot + 1), slot === auraSlot) : ''}
-        ${button('unlock-level-aura', au.id, (level ? '+1' : 'Unlock') + ' (' + cost + ' gem' + (cost === 1 ? '' : 's') + ')', state.currencies.uncut_gem < cost)}
-      </div></div>`;
-  }).join('');
   root.innerHTML = `<div class="flex flex-wrap justify-between gap-2 text-amber-200">
     <b>${st.activeAuras.size} / ${AURA_LIMIT} active ${st.grantedAuraId ? 'including ' + AURAS[st.grantedAuraId].name + ' (Lone Walker)' : ''}</b>
     <span>Mana reserved ${st.reservedMpPct}% / 90% &middot; ${st.effectiveMaxMp} free</span>
@@ -611,31 +622,24 @@ function renderAuraLoadout() {
   <div class="h-1 rounded bg-slate-800"><div class="h-full bg-cyan-400" style="width:${st.reservedMpPct / 0.9}%"></div></div>
   <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">${slots}</div>
   <div class="bg-black/40 rounded-lg border border-cyan-400/40 p-3">${inspector}</div>
-  <div class="grid lg:grid-cols-2 gap-3">
-    <section><h3 class="font-arpg text-amber-200 mb-2">Aura library</h3><div class="aura-library">${library}</div></section>
-    <section><h3 class="font-arpg text-amber-200 mb-2">Aura support library</h3>${supports}
-      <p class="text-slate-400 mt-2">Support levels apply to every linked aura. Spend Uncut Skill Gems to level them. Auras that exceed a reservation limit pause until they fit.</p>
-    </section>
-  </div>`;
-  root.querySelector('.aura-library').scrollTop = scroll;
+  <p class="text-slate-400">Auras that exceed a reservation limit pause until they fit.</p>`;
 }
 
-export function inspectAura(idx: number) {
-  if (Number.isInteger(idx) && idx >= 0 && idx < AURA_LIMIT) auraSlot = idx;
+export function inspectAura(idx: number, change = false) {
+  if (!Number.isInteger(idx) || idx < 0 || idx >= AURA_LIMIT) return;
+  auraSlot = idx;
   renderAuraLoadout();
+  if (change || !state.auraSlots[idx]) openGemPicker('aura');
 }
 
-export function editAura(action: string, id: string) {
+export function editAura(action: string, id: string, idx: number) {
   const selected = state.auraSlots[auraSlot];
-  const gem = Object.hasOwn(AURA_SUPPORTS, id);
-  const aura = Object.hasOwn(AURAS, id);
-  if (action === 'equip-aura') {
-    if (id && (!aura || !state.unlockedAuras[id])) return;
-    if (id && state.auraSlots.includes(id)) return inspectAura(state.auraSlots.indexOf(id));
-    state.activeAuras = state.activeAuras.filter(a => a !== selected);
-    state.auraSlots[auraSlot] = id || null;
-  } else if (action === 'toggle-aura') {
-    if (!aura || !state.unlockedAuras[id] || id !== selected || getPlayerStats().grantedAuraId === id) return;
+  const equipped = state.equippedAuraGems[selected];
+  if (!equipped) return;
+  if (action === 'remove-aura') return finishChange(changeAura(auraSlot, null));
+  if (action === 'remove-aura-support') return finishChange(changeSupport(selected, idx, null, 'auraSupport'));
+  if (action === 'toggle-aura') {
+    if (id !== selected || getPlayerStats().grantedAuraId === id) return;
     const enabled = state.activeAuras.includes(id);
     if (enabled) state.activeAuras = state.activeAuras.filter(a => a !== id);
     else {
@@ -643,26 +647,18 @@ export function editAura(action: string, id: string) {
       if (!getPlayerStats().activeAuras.has(id)) { state.activeAuras.pop(); return; }
     }
     audio.playAuraToggle(!enabled);
-  } else if (action === 'link-aura') {
-    if (!selected || !gem) return;
-    const links = state.auraSupports[selected] ||= [];
-    if (links.includes(id)) links.splice(links.indexOf(id), 1);
-    else if (links.length < AURA_SOCKET_LIMIT) links.push(id);
   } else if (action === 'level-aura-support') {
-    if (!gem || state.auraSupportLevels[id] >= AURA_SUPPORT_MAX_LEVEL || !state.currencies.uncut_gem) return;
+    const gem = equipped.supports.find(item => item?.gemId === id);
+    if (!gem || gem.level >= AURA_SUPPORT_MAX_LEVEL || !state.currencies.uncut_gem) return;
     state.currencies.uncut_gem--;
-    state.auraSupportLevels[id]++;
-  } else if (action === 'unlock-level-aura' && aura) {
-    const level = state.unlockedAuras[id] || 0;
-    const cost = getSkillGemCost(level);
+    gem.level++;
+  } else if (action === 'level-aura' && id === selected) {
+    const cost = getSkillGemCost(equipped.active.level);
     if (state.currencies.uncut_gem < cost) return;
     state.currencies.uncut_gem -= cost;
-    state.unlockedAuras[id] = level + 1;
+    state.unlockedAuras[id] = ++equipped.active.level;
   } else return;
-  syncPlayerVitals();
-  updateHUD();
-  renderSkillsModal();
-  saveGame();
+  finishChange('');
 }
 
 export function changeSkillKey(code?: string) {

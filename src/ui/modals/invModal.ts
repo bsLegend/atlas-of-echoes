@@ -1,4 +1,4 @@
-import { discardGem } from '../../state/gems';
+import { discardGem, gemDefinitions } from '../../state/gems';
 import { MAX_GEM_INVENTORY_SIZE } from '../../data/constants';
 import { SKILLS } from '../../data/skills';
 import { ACTIVATION_MEDIUMS, SUPPORT_GEMS } from '../../data/supports';
@@ -15,8 +15,7 @@ export function setBackpackTab(tab: string) {
 export function confirmDiscardGem(index: number) {
   const gem = state.gemInventory[index];
   if (!gem || !gemsVisible) return;
-  const name = gem.kind === 'active' ? SKILLS[gem.gemId].name : gem.kind === 'support'
-    ? SUPPORT_GEMS[gem.gemId].name : ACTIVATION_MEDIUMS[gem.gemId].name;
+  const name = (gem.kind === 'medium' ? ACTIVATION_MEDIUMS : gemDefinitions[gem.kind])[gem.gemId].name;
   if (!confirm(`Permanently discard ${name} (${gem.kind === 'medium' ? 'Tier' : 'Lv.'} ${gem.level})?`)) return;
   discardGem(index);
   hideTooltip();
@@ -27,11 +26,11 @@ export function confirmDiscardGem(index: number) {
 function renderGemInventory() {
   const cards = state.gemInventory.map(({kind, gemId, level}, idx) => {
     const active = kind === 'active';
-    const def = active ? SKILLS[gemId] : kind === 'support' ? SUPPORT_GEMS[gemId] : ACTIVATION_MEDIUMS[gemId];
+    const def = (kind === 'medium' ? ACTIVATION_MEDIUMS : gemDefinitions[kind])[gemId];
     return `<div data-tip="${active ? 'skill' : kind}" data-sid="${active ? gemId : ''}" data-gid="${gemId}" data-idx="${idx}" data-level="${level}"
       class="border border-cyan-900 p-2 text-center text-xs cursor-help">
-      <div class="text-[10px] uppercase text-cyan-200">${kind} · ${kind === 'medium' ? 'Tier' : 'Lv.'} ${level}</div>
-      <div class="text-lg" style="color:${kind === 'support' ? SUPPORT_GEMS[gemId].color : 'var(--gold)'}">${active ? SKILLS[gemId].icon : kind === 'support' ? '◆' : '✦'}</div>
+      <div class="text-[10px] uppercase text-cyan-200">${kind === 'auraSupport' ? 'Aura Support' : kind} · ${kind === 'medium' ? 'Tier' : 'Lv.'} ${level}</div>
+      <div class="text-lg" style="color:${kind === 'support' ? SUPPORT_GEMS[gemId].color : 'var(--gold)'}">${active ? SKILLS[gemId].icon : kind === 'aura' ? def.icon : kind === 'support' ? '◆' : '✦'}</div>
       <b>${def.name}</b>
       <button data-action="discard-gem" data-idx="${idx}" class="block mx-auto text-[10px] text-slate-400 hover:text-rose-300">Discard</button></div>`;
   });

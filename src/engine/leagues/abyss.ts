@@ -1,3 +1,4 @@
+import { restoreParent, suspendMirage } from './sideArea';
 import { BIOMES } from '../../data/biomes';
 
 import { TILE_SIZE } from '../../data/constants';
@@ -147,6 +148,7 @@ export function enterAbyssalDepths(ab) {
   const lb = getLeagueBonuses(blessedPets);
 
   runtime.savedParentMap = {
+    suspended: suspendMirage(),
     mode: runtime.mode,
     biome: runtime.biome,
     mapTier: runtime.mapTier,
@@ -269,7 +271,7 @@ export function exitAbyssalDepths() {
   const s = runtime.savedParentMap;
   runtime.inAbyssDepths = false;
   runtime.depthsState = null;
-  runtime.savedParentMap = null;
+  restoreParent();
   runtime.mode = s.mode;
   runtime.biome = s.biome;
   runtime.mapTier = s.mapTier;

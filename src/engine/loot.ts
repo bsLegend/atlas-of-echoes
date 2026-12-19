@@ -197,9 +197,11 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {},
   const dropMult = Math.max(1, Math.round(opts.dropMult || 1));
   const alMods = opts.afterlightMods || null;
 
+  const wish = runtime.mirage?.wish;
+  const leagueCurrencyMult = wish === 'currency' ? 2 * dropMult : dropMult;
   // League-specific splinter/eye drops (always boosted by League Pet base stats + 2x/3x encounter proc!)
   if (opts.source === 'breach' && !opts.noSplinter && Math.random() < (0.095 * (1 + (lb.breachSplinter || 0)))) {
-    const amt = dropMult;
+    const amt = leagueCurrencyMult;
     audio.playDrop(CURRENCIES.breach_splinter.tier);
     if (amt > 1) spawnFloater(x, y - 22, `✨ ${amt}× 🟣`, amt >= 3 ? '#f472b6' : '#fde047', amt >= 3);
     runtime.groundLoot.push({ kind:'currency', curId:'breach_splinter', amt, x, y, tx, ty, t:0 });
@@ -208,7 +210,7 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {},
     return;
   }
   if (opts.source === 'abyss' && Math.random() < (0.07 * (1 + (lb.abyssEyeBonus || 0)))) {
-    const amt = dropMult;
+    const amt = leagueCurrencyMult;
     audio.playDrop(CURRENCIES.abyss_eye.tier);
     if (amt > 1) spawnFloater(x, y - 22, `✨ ${amt}× 🟢`, amt >= 3 ? '#f472b6' : '#fde047', amt >= 3);
     runtime.groundLoot.push({ kind:'currency', curId:'abyss_eye', amt, x, y, tx, ty, t:0 });
@@ -217,7 +219,7 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {},
     return;
   }
   if (opts.source === 'legion' && !opts.noSplinter && Math.random() < (0.09 * (1 + (lb.legionSplinter || 0)))) {
-    const amt = dropMult;
+    const amt = leagueCurrencyMult;
     audio.playDrop(CURRENCIES.legion_splinter.tier);
     if (amt > 1) spawnFloater(x, y - 22, `✨ ${amt}× ⚔️`, amt >= 3 ? '#f472b6' : '#fde047', amt >= 3);
     runtime.groundLoot.push({ kind:'currency', curId:'legion_splinter', amt, x, y, tx, ty, t:0 });
@@ -228,9 +230,9 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {},
   if (opts.source === 'expedition' && Math.random() < (0.14 * (1 + (lb.expeditionArtifacts || 0)))) {
     const coinCh = 0.08 * (1 + (lb.expeditionCoinage || 0));
     const cid = Math.random() < coinCh ? 'expedition_coin' : 'expedition_artifact';
-    const amt = (cid === 'expedition_coin' ? 1 : (1 + Math.floor(Math.random() * 2))) * dropMult;
+    const amt = (cid === 'expedition_coin' ? 1 : (1 + Math.floor(Math.random() * 2))) * leagueCurrencyMult;
     audio.playDrop(CURRENCIES[cid].tier);
-    if (dropMult > 1) spawnFloater(x, y - 22, `✨ ${dropMult}× ${CURRENCIES[cid].icon}`, dropMult >= 3 ? '#f472b6' : '#fde047', dropMult >= 3);
+    if (leagueCurrencyMult > 1) spawnFloater(x, y - 22, `✨ ${leagueCurrencyMult}× ${CURRENCIES[cid].icon}`, leagueCurrencyMult >= 3 ? '#f472b6' : '#fde047', leagueCurrencyMult >= 3);
     runtime.groundLoot.push({ kind:'currency', curId:cid, amt, x, y, tx, ty, t:0 });
     recordCurrencyDrop(cid, amt);
     recordDropFeed({ kind:'currency', curId:cid, amt });
@@ -239,9 +241,9 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {},
   if (opts.source === 'outlaw' && Math.random() < 0.16) {
     const cid = Math.random() < 0.65 ? 'tower_coin' : (Math.random() < 0.72 ? 'tower_token' : 'base_mod');
     const coinScale = cid === 'tower_coin' ? (1 + (lb.outlawCoinBonus || 0)) : (cid === 'tower_token' ? (1 + (lb.outlawTokenBonus || 0)) : 1);
-    const amt = Math.max(1, Math.round(coinScale)) * dropMult;
+    const amt = Math.max(1, Math.round(coinScale)) * leagueCurrencyMult;
     audio.playDrop(CURRENCIES[cid].tier);
-    if (dropMult > 1) spawnFloater(x, y - 22, `✨ ${dropMult}× ${CURRENCIES[cid].icon}`, dropMult >= 3 ? '#f472b6' : '#fde047', dropMult >= 3);
+    if (leagueCurrencyMult > 1) spawnFloater(x, y - 22, `✨ ${leagueCurrencyMult}× ${CURRENCIES[cid].icon}`, leagueCurrencyMult >= 3 ? '#f472b6' : '#fde047', leagueCurrencyMult >= 3);
     runtime.groundLoot.push({ kind:'currency', curId:cid, amt, x, y, tx, ty, t:0 });
     recordCurrencyDrop(cid, amt);
     recordDropFeed({ kind:'currency', curId:cid, amt });
@@ -251,7 +253,7 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {},
   // Breach Rares bonus Gem/Jeweller roll
   if (opts.source === 'breach' && opts.rarity === 'rare' && Math.random() < (0.025 * (1 + (lb.breachGemBonus || 0)))) {
     const cid = Math.random() < 0.60 ? 'uncut_gem' : 'jeweller_lesser';
-    const amt = dropMult;
+    const amt = leagueCurrencyMult;
     audio.playDrop(CURRENCIES[cid].tier);
     if (amt > 1) spawnFloater(x, y - 22, `✨ ${amt}× ${CURRENCIES[cid].icon}`, amt >= 3 ? '#f472b6' : '#fde047', amt >= 3);
     runtime.groundLoot.push({ kind:'currency', curId:cid, amt, x, y, tx, ty, t:0 });
@@ -262,18 +264,17 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {},
   if (opts.source === 'outlaw' && Math.random() < 0.16) {
     const cid = Math.random() < 0.65 ? 'tower_coin' : (Math.random() < 0.72 ? 'tower_token' : 'base_mod');
     const coinScale = cid === 'tower_coin' ? (1 + (lb.outlawCoinBonus || 0)) : (cid === 'tower_token' ? (1 + (lb.outlawTokenBonus || 0)) : 1);
-    const amt = Math.max(1, Math.round(coinScale)) * dropMult;
+    const amt = Math.max(1, Math.round(coinScale)) * leagueCurrencyMult;
     audio.playDrop(CURRENCIES[cid].tier);
-    if (dropMult > 1) spawnFloater(x, y - 22, `✨ ${dropMult}× ${CURRENCIES[cid].icon}`, dropMult >= 3 ? '#f472b6' : '#fde047', dropMult >= 3);
+    if (leagueCurrencyMult > 1) spawnFloater(x, y - 22, `✨ ${leagueCurrencyMult}× ${CURRENCIES[cid].icon}`, leagueCurrencyMult >= 3 ? '#f472b6' : '#fde047', leagueCurrencyMult >= 3);
     runtime.groundLoot.push({ kind:'currency', curId:cid, amt, x, y, tx, ty, t:0 });
     recordCurrencyDrop(cid, amt);
     recordDropFeed({ kind:'currency', curId:cid, amt });
     return;
   }
 
-  const wish = runtime.mirage?.wish;
   const input: DropInput = {
-    opts:{ source:wish ? "mirage" : opts.source, rarity:opts.rarity, tierBoost:opts.tierBoost },
+    opts:{ source:opts.source, inMirage:!!wish, rarity:opts.rarity, tierBoost:opts.tierBoost },
     classId:state?.classId, level:runtime.monsterLevel, rarityBonus, dropMult, alMods,
     pb:{
       currencyMult:pb.currencyMult, goldBoost:pb.goldBoost, highCurBoost:pb.highCurBoost,

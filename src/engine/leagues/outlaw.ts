@@ -1,3 +1,4 @@
+import { restoreParent, suspendMirage } from './sideArea';
 import { BIOMES } from '../../data/biomes';
 import { TILE_SIZE } from '../../data/constants';
 import { CURRENCIES } from '../../data/currencies';
@@ -737,6 +738,7 @@ function startVault(vaultTier: number, proc: LeagueProc) {
   const blessedPets = proc.pets || [];
 
   runtime.savedParentMap = {
+    suspended: suspendMirage(),
     mode: runtime.mode,
     biome: runtime.biome,
     mapTier: runtime.mapTier,
@@ -850,7 +852,7 @@ export function exitCentralVault() {
   const s = runtime.savedParentMap;
   runtime.inOutlawVault = false;
   runtime.outlawVaultState = null;
-  runtime.savedParentMap = null;
+  restoreParent();
   runtime.mode = s.mode;
   runtime.biome = s.biome;
   runtime.mapTier = s.mapTier;

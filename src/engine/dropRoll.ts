@@ -4,7 +4,7 @@ import { makeItem } from '../state/items';
 type Bonuses = Record<string, number>;
 export type DropInput = {
   rarityBonus: number; level: number; classId: string; dropMult: number;
-  opts: { source?: string; rarity?: string; tierBoost?: number };
+  opts: { inMirage?: boolean; source?: string; rarity?: string; tierBoost?: number };
   alMods?: Bonuses; pb: Bonuses;
   shadows?: { currency:number; currencyEcho:number; rare:number; unique:number; upgrade:number };
 };
@@ -78,7 +78,7 @@ export function rollDrop({ rarityBonus, level, classId, dropMult, opts, alMods, 
       rarity = rarity === 'normal' ? 'magic' : rarity === 'magic' ? 'rare' : 'unique';
     }
     const allowFrac = rarity === 'rare' && (opts.rarity === 'rare' || opts.rarity === 'boss' || !!opts.source);
-    const baseItem = makeItem(null, rarity, level, (opts.tierBoost || 0) + (alMods?.tierBoost || 0) + ((pb.t0WeightMult || 0) * 0.45), { classId, source: opts.source, rarityBonus, allowFractured: allowFrac, fracturedBonus: alMods?.fracturedBonus || 0 });
+    const baseItem = makeItem(null, rarity, level, (opts.tierBoost || 0) + (alMods?.tierBoost || 0) + ((pb.t0WeightMult || 0) * 0.45), { classId, inMirage: opts.inMirage, source: opts.source, rarityBonus, allowFractured: allowFrac, fracturedBonus: alMods?.fracturedBonus || 0 });
     return { kind:'item', item:baseItem };
   }
 }

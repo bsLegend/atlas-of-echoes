@@ -101,7 +101,7 @@ const gearLabels = {
   str:'Strength', dex:'Dexterity', int:'Intelligence', allAttributes:'All Attributes', accuracy:'Accuracy Rating',
   fireRes:'%Fire Resistance', coldRes:'%Cold Resistance', lightRes:'%Lightning Resistance', chaosRes:'%Chaos Resistance',
   elemRes:'%All Elemental Resistances', maxRes:'%Maximum Elemental Resistances',
-  armorPct:'%Increased Armour', evaPct:'%Increased Evasion', esPct:'%Increased Energy Shield',
+  mpPct:'%Increased Maximum Mana', armorPct:'%Increased Armour', evaPct:'%Increased Evasion', esPct:'%Increased Energy Shield',
   hybridLife:'Life and twice as much Armour', hybridPhys:'%Physical Damage and triple Accuracy',
   moveSpeed:'%Increased Movement Speed', avoidSlow:'%Chance to Avoid Chill, Freeze and Slow',
   ailmentReduction:'%Reduced Ailment Duration', block:'%Block Chance', lifeOnHit:'Life on Attack Hit',

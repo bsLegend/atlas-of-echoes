@@ -18,7 +18,7 @@ const { generateEndgameMap } = await load('engine/mapGen');
 const { BIOMES } = await load('data/biomes');
 const { enterMirage, interactMirage, onMirageKill } = await load('engine/leagues/mirage');
 const { getPlayerStats } = await load('state/stats');
-const { makeItem } = await load('state/items');
+const { makeItem, uniqueAffixes } = await load('state/items');
 const { MIRAGE_CHANCE, rollShrines, wishes, wishAmount } = await load('data/mirage');
 const { generateLayout } = await load('engine/layouts');
 
@@ -105,9 +105,10 @@ test('the T0 sash is exclusive and permanent effects respect equipment and timer
   const belt = makeItem('belt','unique',1,0,{source:'mirage'});
   assert.equal(belt.fx,'djinn_sash');
   assert.equal(belt.utier,0);
-  assert.match(belt.affix,/You have/);
+  assert.match(uniqueAffixes(belt).lines[0],/You have/);
   save.equipped.belt = belt;
   belt.shrines = ['shrine_echo','shrine_accel'];
+  assert.equal(uniqueAffixes(belt).lines.length, 2);
   runtime.activeShrines = { shrine_echo:{id:'shrine_echo',t:3,maxT:5} };
   assert.ok(getPlayerStats().shrineEcho);
   assert.ok(getPlayerStats().shrineProjSpeedMult>1);

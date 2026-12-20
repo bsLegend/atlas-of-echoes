@@ -25,7 +25,7 @@ import { MAGES_LEGACIES, UNIQUE_FLAVOR, UNIQUE_TIERS, getMagebloodSummary } from
 
 import { getSkillSockets } from '../engine/combat';
 
-import { LOOT_TIERS, getDisplaySlotName, getItemIconHtml, isItemFractured, isRingSlot, normalizeItem } from '../state/items';
+import { uniqueAffixes, LOOT_TIERS, getDisplaySlotName, getItemIconHtml, isItemFractured, isRingSlot, normalizeItem } from '../state/items';
 
 import { skillBaseCrit, computeSkillCastParams, computeSkillDamageBreakdown, computeWinterOrbFireRate, estimateWinterOrbOverlap, getPlayerStats } from '../state/stats';
 
@@ -238,6 +238,8 @@ export function renderWeaponOverview(it) {
 
 export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
   const { badgeLabel = null, compareTo = null, shopCost = null, hint = null, showRollRanges = false, isCodexPreview = false } = opts;
+  // Lone Walker's dedicated panel already shows the granted aura and reservation rules.
+  const { lines, notes } = it.fx === 'lone_walkers_boots' ? { lines: [], notes: [] } : uniqueAffixes(it);
   const sellVal = getSellValue(it);
   const entries = Object.entries(it.stats || {}).filter(([, v]) => v);
   const baseKey = it.slot === 'offhand' ? 'es' : 'hp';
@@ -345,12 +347,14 @@ export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
     <div class="p-2.5 text-[11px] space-y-1">
       ${weaponHeader}
       ${implicitsHtml}
-      ${affixRows || '<div class="text-slate-500 italic">No explicit modifiers</div>'}
+      ${affixRows || (lines.length ? '' : '<div class="text-slate-500 italic">No explicit modifiers</div>')}
       ${pendingBanner || ''}
       ${it.fx === 'mageblood' ? renderMagebloodLegacyHtml(it, isCodexPreview, showRollRanges) : ''}
       ${it.fx === 'eternity' ? renderEternityModsHtml(it, isCodexPreview, showRollRanges) : ''}
       ${it.fx === 'lone_walkers_boots' ? renderLoneWalkerHtml(it, isCodexPreview) : ''}
-      ${it.affix ? `<div class="poe-divider"></div><div class="text-orange-300 font-semibold text-[11px]">★ ${it.affix}</div>` : ''}
+      ${lines.length || notes.length ? '<div class="poe-divider"></div>' : ''}
+      ${lines.map(line => `<div class="text-orange-300 font-semibold text-[11px]">\u2605 ${escapeHtml(line)}</div>`).join('')}
+      ${notes.map(note => `<div class="text-slate-400 italic text-[10px]">${escapeHtml(note)}</div>`).join('')}
       ${it.foreseeing ? `<div class="poe-divider"></div><div class="text-fuchsia-300 font-bold uppercase tracking-wider text-[10.5px]">\uE10B Foreseeing</div>` : ''}
       ${it.mirrored ? `<div class="poe-divider"></div><div class="text-sky-300 font-bold uppercase tracking-wider text-[10.5px]">\uE10D Mirrored${it.reflectedMult ? ` • Reflected (${Number(it.reflectedMult).toFixed(2)}×)` : ''}</div>` : ''}
       ${it.corrupted ? `<div class="poe-divider"></div><div class="text-red-500 font-bold uppercase tracking-wider text-[10.5px]">${it.volatileCorrupted ? 'CORRUPTED (VOLATILE)' : 'Corrupted'}</div>${it.bricked ? `<div class="text-rose-400 font-semibold uppercase tracking-wider text-[10px]">Unusable</div>` : ''}` : ''}
@@ -859,7 +863,7 @@ export interface HudBuffInfo {
 let activeBuffMap = new Map<string, HudBuffInfo>();
 let lastBuffTooltipHtml = '';
 
-function escBuffHtml(str: string): string {
+export function escapeHtml(str: string): string {
   return String(str)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -871,22 +875,22 @@ function escBuffHtml(str: string): string {
 function renderBuffTooltipHtml(b: HudBuffInfo): string {
   const cardCls = b.isDebuff ? 'poe-card poe-card-debuff' : 'poe-card poe-card-buff';
   const statCls = b.isDebuff ? 'text-rose-300' : 'text-emerald-300';
-  const subParts = [b.category, b.duration].filter(Boolean).map(p => escBuffHtml(p!));
+  const subParts = [b.category, b.duration].filter(Boolean).map(p => escapeHtml(p!));
   const subLine = subParts.join(' • ');
   const stackBadge = b.stacks
-    ? `<span class="shrink-0 px-1.5 py-0.5 rounded bg-black/65 border border-slate-600/70 text-[10px] font-mono text-amber-200">${escBuffHtml(b.stacks)}</span>`
+    ? `<span class="shrink-0 px-1.5 py-0.5 rounded bg-black/65 border border-slate-600/70 text-[10px] font-mono text-amber-200">${escapeHtml(b.stacks)}</span>`
     : '';
   const statsHtml = b.stats.length
-    ? b.stats.map(line => `<div class="${statCls} leading-snug">✦ ${escBuffHtml(line)}</div>`).join('')
+    ? b.stats.map(line => `<div class="${statCls} leading-snug">✦ ${escapeHtml(line)}</div>`).join('')
     : '<div class="text-slate-400 italic">Active effect</div>';
   const notesHtml = b.notes && b.notes.length
-    ? `<div class="poe-divider"></div><div class="text-[10px] text-slate-300 space-y-0.5">${b.notes.map(n => `<div class="leading-snug">• ${escBuffHtml(n)}</div>`).join('')}</div>`
+    ? `<div class="poe-divider"></div><div class="text-[10px] text-slate-300 space-y-0.5">${b.notes.map(n => `<div class="leading-snug">• ${escapeHtml(n)}</div>`).join('')}</div>`
     : '';
 
   return `<div class="${cardCls}" style="border-color:${b.accentColor}">
     <div class="poe-hdr text-left" style="background:linear-gradient(180deg, rgba(30,41,59,0.95), rgba(15,23,42,0.95)); border-bottom:1px solid ${b.accentColor}55">
       <div class="flex items-center justify-between gap-2">
-        <div class="font-arpg font-bold text-sm leading-tight truncate" style="color:${b.accentColor}">${b.icon} ${escBuffHtml(b.title)}</div>
+        <div class="font-arpg font-bold text-sm leading-tight truncate" style="color:${b.accentColor}">${b.icon} ${escapeHtml(b.title)}</div>
         ${stackBadge}
       </div>
       ${subLine ? `<div class="text-[10px] uppercase tracking-wider text-slate-300 mt-0.5">${subLine}</div>` : ''}

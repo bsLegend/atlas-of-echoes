@@ -588,3 +588,25 @@ test('highest rolls stay gated with extreme rarity and show gold T1 badges',t=>{
   const fire = affixPool(high).find(a=>a.stat==='fireRes');
   assert.deepEqual(fire.tiers.map(t=>[t.minILvl,t.min,t.max]),[[1,10,15],[20,16,22],[40,23,29],[60,30,36],[78,37,42]]);
 });
+
+test('unique cards separate mechanics, notes and rolled stats for new and legacy items', async () => {
+  const { UNIQUES } = await load('data/uniques');
+  const { buildCodexPreviewItem } = await load('ui/modals/codexModal');
+  setState(createNewSave('ranger'));
+  for (const def of UNIQUES) {
+    const item = buildCodexPreviewItem(def);
+    item.affix = 'legacy paragraph';
+    const html = renderItemCardHtml(item, { isCodexPreview:true });
+    assert.doesNotMatch(html, /legacy paragraph/);
+    if (def.fx === 'lone_walkers_boots') {
+      assert.equal(html.split('0% Mana Reservation').length - 1, 1);
+    } else {
+      assert.equal(html.split('\u2605 ').length - 1, def.affixLines.length, def.id);
+    }
+    for (const note of def.affixNotes || []) assert.ok(html.includes(note.replaceAll('&','&amp;').replaceAll("'",'&#39;')), def.id);
+  }
+  const bow = makeItem('weapon','unique',50,0,{uniqueId:'doomfletch'});
+  const html = renderItemCardHtml(bow);
+  for (const element of ['Fire','Cold','Lightning']) assert.ok(html.includes('as Extra '+element+' Damage</div>'));
+  assert.ok(html.includes('12% Increased Attack Speed'));
+});

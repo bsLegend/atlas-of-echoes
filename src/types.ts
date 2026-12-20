@@ -117,7 +117,7 @@ export interface Item {
   mods?: ItemMod[];
   implicits: RolledAffix[];
   fx?: string;
-  affix?: string;
+  affix?: string; // Legacy save text, superseded by UniqueDef.affixLines.
   corrupted?: boolean;
   bricked?: boolean;
   mirrored?: boolean;
@@ -463,7 +463,8 @@ export interface UniqueDef {
   utier: number;
   stats: StatsMap;
   fx?: string;
-  affix?: string;
+  affixLines: string[];
+  affixNotes?: string[];
   [key: string]: any;
 }
 

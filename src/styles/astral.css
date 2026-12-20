@@ -60,6 +60,11 @@
   #minimapBox.in-hideout canvas { width: 100%; height: auto; }
 }
 #modalBackdrop, .tl-panel, .arpg-panel { scrollbar-color: #9c865f #080d18; scrollbar-width: thin; }
+#characterSlots, #gearPanel > .grid > div, #invGrid { scrollbar-width: thin; }
+/* In Chromium, inherited scrollbar-color overrides the game's custom scrollbar. */
+@supports selector(::-webkit-scrollbar) {
+  #characterSlots, #gearPanel > .grid > div, #invGrid { scrollbar-color: auto; scrollbar-width: auto; }
+}
 body .arpg-panel, body .tl-panel {
   background: var(--glass);
   border: 1px solid #bc9e67;
@@ -147,11 +152,6 @@ body .poe-hdr-unique { color: #ffad68; background: radial-gradient(ellipse, #532
 }
 #gearPanel > .grid > div { grid-column: auto; overflow: auto; }
 #gearPanel > .grid > div:last-child { display: flex; flex-direction: column; }
-#gearPanel > .grid > div, #invGrid { scrollbar-width: thin; }
-/* In Chromium, inherited scrollbar-color overrides the game's custom scrollbar. */
-@supports selector(::-webkit-scrollbar) {
-  #gearPanel > .grid > div, #invGrid { scrollbar-color: auto; scrollbar-width: auto; }
-}
 #invGrid .flex:has(> [data-slot="offhand"]) { gap: 2px; }
 #invGrid [data-slot="offhand"] ~ button[title] { padding-inline: 3px; }
 #invGrid {

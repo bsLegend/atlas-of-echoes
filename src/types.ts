@@ -16,6 +16,8 @@ export interface ItemMod {
   tier?: number | SequenceDef['tier'];
   fractured?: boolean;
   desecrated?: boolean;
+  /** Second independent roll on a paired jewel desecration. Shares the parent affix slot. */
+  bonus?: { stat:string; val:number; min:number; max:number };
   unrevealed?: boolean;
   abyssal?: boolean;
   sequence?: boolean;

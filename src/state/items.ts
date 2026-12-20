@@ -179,6 +179,7 @@ function weighted<T>(pool:T[], weight:(entry:T)=>number): T {
 }
 
 export function rollAffixValue(it, mod, quality=1) {
+  if (it.jewel && mod.bonus) rollAffixValue(it,mod.bonus,quality);
   const {min,max} = mod;
   // Split the tier around its midpoint so the two rolls stay ordered.
   if (it.slot === 'weapon' && localDamageTypes.has(mod.stat) && min < max) {
@@ -195,8 +196,8 @@ export function fillAffixes(it, count:number, quality=1, rarityBonus=1, classId=
     const pool = jewelPool(it);
     while (it.mods.length < Math.min(count,2*cap)) {
       const notables = pool.filter(a=>a.notable && it.mods.some(m=>m.stat===a.stat));
-      const choices = pool.filter(a=>!it.mods.some(m=>m.stat===a.stat) &&
-        it.mods.filter(m=>m.kind===a.kind).length < cap &&
+      const choices = pool.filter(a=>!it.mods.some(m=>m.stat===a.stat || m.bonus?.stat===a.stat) &&
+        it.mods.filter(m=>m.kind===a.kind).length + Number(it.desecratedPending?.kind===a.kind) < cap &&
         (!a.notable || (notables.length < clusterSize(it) && (a.kind!=='suffix' || !notables.some(n=>n.kind==='suffix')))));
       if (!choices.length) break;
       const {stat,kind,min,max} = weighted(choices,a=>a.notable ? 2 : 1);
@@ -358,7 +359,21 @@ export function rebuildItemStats(it) {
   if (!it) return;
   it.implicits ||= [];
   syncAffixes(it);
-  if (it.cluster) { it.stats = {}; return; }
+  if (it.jewel && it.rarity!=='unique') {
+    // Cluster passives are calculated separately. Only the bone roll is global.
+    it.stats = {};
+    for (const mod of it.mods) {
+      if (it.cluster && !mod.desecrated) continue;
+      for (const part of [mod,mod.bonus]) {
+        if (part) it.stats[part.stat]=(it.stats[part.stat] || 0)+part.val;
+      }
+    }
+    const revealed = it.mods.find(m=>m.desecrated);
+    if (revealed) it.desecratedMod = revealed;
+    else delete it.desecratedMod;
+    it.fractured = isItemFractured(it);
+    return;
+  }
   const base = weaponById.get(it.baseId);
   if (it.rarity === 'unique' && !base) return;
   const st: Record<string, any> = {};

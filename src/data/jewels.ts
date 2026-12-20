@@ -70,6 +70,21 @@ const specific:Record<string,Range[]> = {
   Viridian:[['coldDmgPct',14,16],['evaPct',14,18],['atkSpd',4,6],['chaosDmgPct',13,17]],
   Cobalt:[['lightDmgPct',14,16],['esPct',6,8],['spellDamage',10,12],['mpRegen',2,4]]
 };
+type BoneStat = {stat:string; min:number; max:number};
+type JewelBone = BoneStat & {label:string; bonus?:BoneStat};
+
+// A paired desecration occupies one affix. Both values roll independently.
+export const jewelBones:JewelBone[] = [
+  ...['armorPct','evaPct','esPct'].flatMap(stat =>
+    ['totemDmgPct','spellDamage','attackDamage'].map(damage=>({
+      stat,min:5,max:10,label:'Abyssal Bulwark',bonus:{stat:damage,min:4,max:8}
+    }))),
+  ...['fire','cold','light'].map(element=>({
+    stat:element+'DmgPct',min:4,max:8,label:'Abyssal Breach',bonus:{stat:element+'Pen',min:4,max:7}
+  })),
+  ...['strPct','dexPct','intPct'].map(stat=>({stat,min:1,max:2,label:'Abyssal Potential'}))
+];
+
 export const corruptions = [
   {stat:'resEff',min:2,max:2,weight:1}, {stat:'dmgPct',min:4,max:5,weight:4},
   {stat:'critMulti',min:5,max:7,weight:3}, {stat:'aoe',min:4,max:5,weight:4},
@@ -95,6 +110,7 @@ export function clusterStats(it:Item) {
   const notables:string[] = [];
   let effect = 100;
   for (const m of it.mods) {
+    if (m.desecrated) continue;
     if (theme?.notables[m.stat]) notables.push(m.stat);
     else if (m.stat==='effect') effect+=m.val;
     else small[m.stat]=(small[m.stat]||0)+m.val;

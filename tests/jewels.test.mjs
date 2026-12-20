@@ -162,3 +162,83 @@ test('legacy saves keep travel links, new saves restore unique rolls and reject 
   assert.deepEqual(restored.socketedJewels,{});
   assert.equal(restored.inventory.find(j=>j.fx==='voices').cluster.count,4);
 });
+
+test('both bones preserve fractures, reserve one slot and offer three distinct jewel choices', async t=>{
+  const {rollDesecratedChoices,getHinekoraPreview}=await load('ui/modals/crafting');
+  const {jewelBones}=await load('data/jewels');
+  for (const isCluster of [false,true]) for (const ancient of [false,true]) {
+    const orb=ancient?'ancient_bone':'abyss_bone';
+    const it=makeJewel(88,'rare',isCluster);
+    for (const blocked of [{rarity:'magic'},{corrupted:true},{mirrored:true},voices()]) {
+      assert.equal(canApplyOrbToItem({...it,...blocked},orb),false);
+    }
+    const locked=it.mods[0];
+    locked.fractured=true;
+    const preview=getHinekoraPreview({...it,foreseeing:{seed:15,previews:{}}},orb);
+    assert.equal(preview.outcomeItem.desecratedPending.choices,undefined);
+    assert.ok(applyOrbMutation(it,orb).ok);
+    assert.ok(it.mods.includes(locked));
+    assert.equal(canApplyOrbToItem(it,orb),false);
+    if(it.mods.length===2) assert.ok(applyOrbMutation(it,'exalted').ok);
+    assert.equal(canApplyOrbToItem(it,'exalted'),false);
+    const choices=rollDesecratedChoices(it,ancient);
+    assert.equal(new Set(choices.map(m=>m.stat+':'+m.bonus?.stat)).size,3);
+    for (const m of choices) {
+      const tpl=jewelBones.find(a=>a.stat===m.stat && a.bonus?.stat===m.bonus?.stat);
+      assert.ok(tpl);
+      assert.equal(m.kind,it.desecratedPending.kind);
+      for (const [part,def] of [[m,tpl],[m.bonus,tpl.bonus]]) if(part) {
+        assert.equal(part.min,ancient?Math.ceil((def.min+def.max)*.52):def.min);
+        assert.ok(part.val>=part.min && part.val<=def.max);
+      }
+    }
+  }
+});
+
+test('a paired bone modifier survives saves, rerolls both values and applies once on a cluster',async t=>{
+  const {rollDesecratedChoices}=await load('ui/modals/crafting');
+  const {rebuildItemStats}=await load('state/items');
+  const {clusterStats}=await load('data/jewels');
+  const {jewelDetails}=await load('ui/jewels');
+  const s=createNewSave('witch');
+  const it=cluster('physical',8);
+  const original=clusterStats(it);
+  t.mock.method(Math,'random',()=>0);
+  const [m]=rollDesecratedChoices({...it,desecratedPending:{kind:'prefix'}});
+  it.mods=[m];
+  rebuildItemStats(it);
+  assert.deepEqual(it.stats,{armorPct:5,totemDmgPct:4});
+  assert.deepEqual(clusterStats(it),original);
+  assert.match(jewelDetails(it),/Desecrated.*Armour.*Totem/);
+  s.inventory=[it];
+  const saved=migrateSave(JSON.parse(JSON.stringify(s))).inventory[0];
+  assert.equal(saved.desecratedMod,saved.mods[0]);
+  Math.random.mock.mockImplementation(()=>.999);
+  assert.ok(applyOrbMutation(saved,'divine').ok);
+  assert.deepEqual(saved.stats,{armorPct:10,totemDmgPct:8});
+  saved.mods[0].fractured=true;
+  assert.equal(canApplyOrbToItem(saved,'divine'),false);
+  saved.mods[0].fractured=false;
+  assert.ok(applyOrbMutation(saved,'annulment').ok);
+  assert.deepEqual(saved.stats,{});
+  assert.equal(saved.desecratedMod,undefined);
+});
+
+test('jewel and equipment modifier indexes use the same section cards',async()=>{
+  const {openModifierIndex}=await load('ui/modals/crafting');
+  const {makeItem}=await load('state/items');
+  const s=setup();
+  const dialog=document.getElementById('modifierIndex');
+  dialog.showModal=()=>{};
+  r.craftTarget={loc:'inv',key:0};
+  r.craftOpen=true;
+  for (const it of [makeItem('helm','rare',85),makeJewel(85,'rare'),cluster('life',3)]) {
+    s.inventory=[it];
+    openModifierIndex();
+    const html=document.getElementById('modifierIndexList').innerHTML;
+    for (const title of ['Prefixes','Suffixes','Desecrated','Corruption implicits']) assert.ok(html.includes(title));
+    assert.match(html,/sm:grid-cols-2/);
+    if(it.jewel) assert.match(html,/Fire Penetration/);
+    if(it.cluster) assert.match(html,/Fettle/);
+  }
+});

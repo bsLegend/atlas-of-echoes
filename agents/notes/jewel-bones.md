@@ -1,0 +1,4 @@
+﻿- **Status** Final validation on feat/jewel-bones.
+- **Files Touched** Jewel data, item and stat calculation, combat, crafting and jewel tests.
+- **Exposed Hooks/Types** ItemMod.bonus in src/types.ts stores the second stat, rolled val, min and max on a paired desecrated jewel modifier. A pending jewel desecration preserves the removed modifier kind until reveal. No migration needed.
+- **Remaining Work** Clear this temporary note before merge.

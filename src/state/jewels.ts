@@ -133,7 +133,6 @@ export function jewelEffects(save:SaveState, allocated:Set<number>, apply:(stats
   const suppressed = new Set<number>(), granted = new Set<number>(), amplified = new Set<number>();
   for (const [id,it] of entries) {
     for (const m of it.implicits) apply({[m.stat]:m.val});
-    if (it.cluster) continue;
     apply(it.fx?.startsWith('spectrum') ? scaled(it.stats,spectra) : it.stats);
     if (it.fx==='hidden') apply({dmgPct:22*Object.values(save.equipped).filter(i=>i?.rarity==='magic'&&!i.bricked).length});
     const def = uniqueJewels[it.fx], center = nodes[id];

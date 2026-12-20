@@ -1,5 +1,5 @@
 import type { Item } from '../types';
-import { clusterStats, jewelPool, socketCount, themes, uniqueJewels } from '../data/jewels';
+import { clusterStats, socketCount, themes, uniqueJewels } from '../data/jewels';
 import { fmtStats } from '../data/passiveTree';
 import { STAT_META } from '../data/statsMeta';
 
@@ -12,10 +12,12 @@ function modifier(it:Item, key:string, value:string) {
   return `+${value}${meta?.unit || ''} ${meta?.label || key}`;
 }
 
-export function jewelIndex(it:Item) {
-  return ['prefix','suffix'].map(kind=>`<h3 class="font-arpg text-amber-200 mt-3">${kind==='prefix'?'Prefixes':'Suffixes'}</h3>`+
-    jewelPool(it).filter(a=>a.kind===kind).map(a=>`<div class="py-1 text-xs">${modifier(it,a.stat,a.min===a.max?String(a.min):a.min+'–'+a.max)}</div>`).join('')
-  ).join('');
+export function boneText(mod, ranges=false) {
+  return [mod,mod.bonus].filter(Boolean).map(part=>{
+    const meta = STAT_META[part.stat];
+    const range = ranges && part.min!==part.max ? ` (${part.min}–${part.max})` : '';
+    return `+${part.val}${meta?.unit || ''}${range} ${meta?.label || part.stat}`;
+  }).join(' · ');
 }
 
 export function jewelDetails(it:Item, ranges=false) {
@@ -40,7 +42,12 @@ export function jewelDetails(it:Item, ranges=false) {
     const count = it.cluster.count-slots-notables.length;
     lines.push(`${count} small · ${fmtStats(small)||'Grant nothing'}`);
   }
+  if (it.desecratedPending) lines.push('<span class="text-emerald-300">Unrevealed · Choose at the Well of Souls</span>');
   for (const m of it.mods) {
+    if (m.desecrated) {
+      lines.push(`<span class="text-emerald-300">${m.fractured?'◆ Fractured · ':''}Desecrated · ${boneText(m,ranges)}</span>`);
+      continue;
+    }
     if (it.cluster && !ranges && !themes[it.cluster.theme]?.notables[m.stat]) continue;
     const value = m.val+(ranges && m.min!==m.max ? ' ('+m.min+'–'+m.max+')':'');
     lines.push((m.fractured?'◆ Fractured · ':'')+(it.cluster && !themes[it.cluster.theme]?.notables[m.stat]?'Small · ':'')+modifier(it,m.stat,value));

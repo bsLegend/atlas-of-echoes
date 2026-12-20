@@ -1,4 +1,6 @@
-import { jewelDetails, jewelIndex } from '../jewels';
+import { jewelBones, jewelPool, themes } from '../../data/jewels';
+import { fmtStats } from '../../data/passiveTree';
+import { jewelDetails, boneText } from '../jewels';
 import { energyCap, rollEnergy } from '../../data/energy';
 import { affixPool, family } from '../../data/affixes';
 import { weapons } from '../../data/weapons';
@@ -113,8 +115,8 @@ export function rollSkewedPositiveCount(n: number): number {
 
 export function canApplyOrbToItem(it, orb) {
   if (!it || it.mirrored || it.fx==='voices') return false;
-  if (it.jewel && (isBone(orb) || orb==='energy_core' || orb==='volatile_vaal')) return false;
-  if (it.jewel && orb==='divine') return !it.corrupted && (!!it.rollRanges || it.mods.some(m=>!m.fractured && m.min<m.max));
+  if (it.jewel && (orb==='energy_core' || orb==='volatile_vaal')) return false;
+  if (it.jewel && orb==='divine') return !it.corrupted && (!!it.rollRanges || it.mods.some(m=>!m.fractured && (m.min<m.max || m.bonus?.min<m.bonus?.max)));
   if (orb === 'mirror') return true;
   if (it.corrupted) return false;
   if (isBone(orb)) return it.rarity === 'rare' && !it.desecratedMod && !it.desecratedPending &&
@@ -149,6 +151,7 @@ export function applyOrbMutation(it, orb) {
     // Foresight fixes only the removed modifier. Roll the choices after payment.
     it.desecratedPending = {
       isAncient: orb === 'ancient_bone', replacedIdx,
+      ...(it.jewel ? {kind:removed.kind} : {}),
       replacedStat: removed.stat, replacedVal: removed.val
     };
     rebuildItemStats(it);
@@ -601,6 +604,19 @@ function bonePool(it) {
 }
 
 export function rollDesecratedChoices(it, isAncient = false) {
+  if (it.jewel) {
+    const existing = new Set(it.mods.map(m=>m.stat));
+    const pool = jewelBones.filter(m=>!existing.has(m.stat) && !existing.has(m.bonus?.stat));
+    const roll = ({stat,min,max})=>{
+      if (isAncient) min=ancientMinimum({min,max});
+      return {stat,min,max,val:min+Math.floor(Math.random()*(max-min+1))};
+    };
+    return Array.from({length:3},()=>{
+      const [tpl] = pool.splice(Math.floor(Math.random()*pool.length),1);
+      return {...roll(tpl), bonus:tpl.bonus && roll(tpl.bonus), tier:1, title:tpl.label,
+        kind:it.desecratedPending?.kind, desecrated:true};
+    });
+  }
   const existingStats = new Set((it.mods || []).map(m=>m.affixId));
   const pool = bonePool(it).filter(m=>!existingStats.has(family(m.stat)));
   const picked = [...pool].sort(() => Math.random() - 0.5).slice(0, 3);
@@ -648,22 +664,33 @@ export function revealDesecratedMod(choiceIdx = 0) {
   delete it.desecratedPending;
   rebuildItemStats(it);
   audio?.playItemUse(5);
-  showLootBanner(`\uE100 WELL OF SOULS: Revealed +${committed.val} ${STAT_META[committed.stat]?.short || committed.stat}!`, 'text-emerald-300');
+  showLootBanner(`\uE100 WELL OF SOULS: Revealed ${it.jewel ? boneText(committed) : '+'+committed.val+' '+(STAT_META[committed.stat]?.short || committed.stat)}!`, 'text-emerald-300');
   updateHUD(); renderInvModal(); saveGame();
   return true;
 }
 
-type ModifierRange = { stat: string; min: number; max: number; label?: string; note?: string; tiers?: import('../../types').AffixTierDef[] };
+function ancientNote(mod: {stat:string; min:number; max:number}) {
+  return 'Ancient +' + ancientMinimum(mod) + (STAT_META[mod.stat]?.unit || '') + ' min';
+}
+
+function jewelRow(it,stat:string) {
+  const notable = themes[it.cluster?.theme]?.notables[stat];
+  if (notable) return {label:stat,display:fmtStats(notable)};
+  if (stat==='effect') return {label:'Increased effect of small passives',unit:'%'};
+  return {};
+}
+
+type ModifierRange = { display?:string; unit?:string; bonus?:{stat:string; min:number; max:number}; stat: string; min: number; max: number; label?: string; note?: string; tiers?: import('../../types').AffixTierDef[] };
 
 function modifierSection(title: string, color: string, rows: ModifierRange[]) {
   if (!rows.length) return '';
   return `<section class="bg-black/50 border border-slate-800 rounded-lg p-2.5">
     <h4 class="text-xs font-bold uppercase tracking-wider mb-2 ${color}">${title}</h4>
     <div class="grid grid-cols-1 sm:grid-cols-2 items-start gap-1.5">
-      ${rows.map(({ stat, min, max, note, tiers, label }) => {
+      ${rows.map(({ stat, min, max, note, tiers, label, display, unit, bonus }) => {
         const meta = STAT_META[stat];
-        const format = (lo, hi) => '+' + (lo === hi ? lo : lo + '–' + hi) + (meta?.unit || '');
-        const range = format(min, max);
+        const format = (lo, hi) => '+' + (lo === hi ? lo : lo + '–' + hi) + (unit ?? meta?.unit ?? '');
+        const range = display || format(min, max);
         if (tiers?.length > 1) {
           return `<details class="rounded bg-black/65 border border-slate-800/90 text-[11px]">
             <summary class="cursor-pointer px-2 py-1.5 text-slate-200 hover:text-white">
@@ -676,9 +703,16 @@ function modifierSection(title: string, color: string, rows: ModifierRange[]) {
               </div>`).join('')}</div>
           </details>`;
         }
-        return `<div class="px-2 py-1.5 rounded bg-black/65 border border-slate-800/90 flex items-center justify-between gap-2 text-[11px]">
-          <span class="text-slate-200">${label || meta?.label || stat}</span>
-          <span class="shrink-0">${note ? `<span class="text-slate-400 mr-2">${note}</span>` : ''}<b class="${color}">${range}</b></span>
+        const line = (name:string, amount:string, hint?:string) =>
+          `<div class="flex items-center justify-between gap-2">
+            <span class="text-slate-200">${name}</span>
+            <span class="text-right ${display?'':'shrink-0'}">
+              ${hint ? `<span class="text-slate-400 mr-2">${hint}</span>` : ''}<b class="${color}">${amount}</b>
+            </span>
+          </div>`;
+        return `<div class="px-2 py-1.5 rounded bg-black/65 border border-slate-800/90 text-[11px]">
+          ${line(label || meta?.label || stat, range, note)}
+          ${bonus ? line(STAT_META[bonus.stat].label, format(bonus.min,bonus.max), ancientNote(bonus)) : ''}
         </div>`;
       }).join('')}
     </div>
@@ -695,32 +729,33 @@ export function openModifierIndex() {
     `${it.name} · ${getDisplaySlotName(it.slot)} · iLvl ${ilvl}${it.corrupted || it.mirrored ? ' · Crafting locked' : ''}`;
 
   const mods = it.mods || [];
-  if (it.jewel) {
-    list.innerHTML = jewelIndex(it);
-    dialog.showModal();
-    list.scrollTop = 0;
-    return;
-  }
   const locked = mods.filter(m => m.fractured);
-  const excluded = [it.baseStat?.stat, ...locked.map(m => m.stat)].filter(Boolean);
-  const affixes = affixPool(it).filter(a=>!locked.some(m=>m.affixId === a.affixId))
+  const excluded = [it.baseStat?.stat, ...locked.flatMap(m => [m.stat,m.bonus?.stat])].filter(Boolean);
+  const affixes = it.jewel ? jewelPool(it).filter(a=>!excluded.includes(a.stat)).map(a=>({
+    ...a, ...jewelRow(it,a.stat), note:a.notable ? 'Notable' : 'T1'
+  })) : affixPool(it).filter(a=>!locked.some(m=>m.affixId === a.affixId))
     .flatMap(a => {
       const tiers = a.tiers.filter(t => t.minILvl <= ilvl).reverse();
       if (!tiers.length) return [];
       return [{ stat:a.stat, kind:a.kind, min:tiers[tiers.length-1].min, max:tiers[0].max,
         label:localDamageLabel(it,a.stat), tiers, note:tiers.length === 1 ? 'T'+tiers[0].tier : '' }];
     });
-  const bones = bonePool(it).filter(m => !excluded.includes(m.stat));
+  const bones = it.jewel
+    ? jewelBones.filter(m=>!excluded.includes(m.stat) && !excluded.includes(m.bonus?.stat))
+    : bonePool(it).filter(m => !excluded.includes(m.stat));
+  const guidance = it.jewel
+    ? 'A bone replaces one modifier. Paired bonuses occupy one slot.' + (it.cluster ? ' Desecrated bonuses apply once per socketed cluster.' : '')
+    : 'Expand a range to see tiers available at this item level.';
   list.innerHTML = [
     modifierSection('Base stat · Divine Orb', 'text-slate-300', it.baseStat ? [{ stat: it.baseStat.stat, min: it.baseStat.min, max: it.baseStat.max }] : []),
-    modifierSection('Fractured · Locked', 'text-amber-300', locked.map(m => ({ stat: m.stat, min: m.val, max: m.damageMax ?? m.val, label:localDamageLabel(it,m.stat) }))),
-    it.rarity === 'magic'
-      ? '<p class="text-[11px] text-slate-400">A Regal Orb upgrades this item to Rare, keeping its modifiers and adding one. Expand a range to see tiers available at this item level.</p>'
-      : '<p class="text-[11px] text-slate-400">Chaos rerolls unlocked modifiers. Exalted adds one. Expand a range to see tiers available at this item level.</p>',
+    modifierSection('Fractured · Locked', 'text-amber-300', locked.map(m => ({ stat: m.stat, min: m.val, max: m.damageMax ?? m.val, ...(m.bonus ? {display:boneText(m),label:'Desecrated'} : it.jewel ? jewelRow(it,m.stat) : {label:localDamageLabel(it,m.stat)}) }))),
+    `<p class="text-[11px] text-slate-400">${it.rarity === 'magic'
+      ? 'A Regal Orb upgrades this item to Rare, keeping its modifiers and adding one.'
+      : 'Chaos rerolls unlocked modifiers. Exalted adds one.'} ${guidance}</p>`,
     modifierSection('Prefixes', 'text-cyan-300', affixes.filter(a => a.kind === 'prefix')),
     modifierSection('Suffixes', 'text-indigo-300', affixes.filter(a => a.kind === 'suffix')),
     modifierSection('Desecrated · Preserved Bone', 'text-emerald-300', bones.map(m => ({
-      ...m, note:'Ancient +' + ancientMinimum(m) + (STAT_META[m.stat]?.unit || '') + ' min'
+      ...m, label:it.jewel ? STAT_META[m.stat].label : m.label, note:ancientNote(m)
     }))),
     modifierSection('Corruption implicits · Vaal Orb', 'text-rose-300', getVaalPool(it.slot))
   ].join('');
@@ -807,14 +842,14 @@ export function renderCraftBench() {
         <span class="font-bold text-emerald-300">\uE139 Well of Souls (Replaces 1 Mod)</span>
         <span class="font-mono text-lime-200">\uE111${c.abyss_bone||0} • \uE109${c.ancient_bone||0} • \uE121${c.abyss_omen||0}</span>
       </div>
-      ${revealedMod ? `<div class="flex items-baseline justify-between gap-2 text-[10px] text-emerald-300/90"><span>✓ Revealed: <b>+${revealedMod.val}${STAT_META[revealedMod.stat]?.unit||''} ${STAT_META[revealedMod.stat]?.short||revealedMod.stat}</b></span>${formatRollRangeBadge(revealedMod.min, revealedMod.max, STAT_META[revealedMod.stat]?.unit || '')}</div>`
+      ${revealedMod ? `<div class="flex items-baseline justify-between gap-2 text-[10px] text-emerald-300/90"><span>✓ Revealed: <b>${boneText(revealedMod,!!revealedMod.bonus)}</b></span>${revealedMod.bonus ? '' : formatRollRangeBadge(revealedMod.min, revealedMod.max, STAT_META[revealedMod.stat]?.unit || '')}</div>`
       : it.desecratedPending ? `<div class="space-y-1">
           <div class="flex items-center justify-between text-[10px] text-emerald-200">
             <span>Replaced +${it.desecratedPending.replacedVal} ${STAT_META[it.desecratedPending.replacedStat]?.short||it.desecratedPending.replacedStat} — Reveal 1 of 3:</span>
             <button data-action="reroll-desecrated" ${canOmen?'':'disabled'} class="arpg-btn rounded px-1.5 py-0.5 text-[9.5px] text-teal-300 font-bold">\uE121 Omen Reroll (${c.abyss_omen||0})</button>
           </div>
           <div class="grid grid-cols-1 gap-1">
-            ${(it.desecratedPending.choices||[]).map((ch, idx) => `<button data-action="reveal-desecrated" data-idx="${idx}" class="arpg-btn rounded px-2 py-1 text-left text-[10px] text-emerald-200 hover:border-emerald-400 flex items-baseline justify-between gap-2"><span>\uE100 [${ch.title||'Abyss'}] +${ch.val}${STAT_META[ch.stat]?.unit||''} ${STAT_META[ch.stat]?.label||ch.stat}</span>${formatRollRangeBadge(ch.min, ch.max, STAT_META[ch.stat]?.unit || '')}</button>`).join('')}
+            ${(it.desecratedPending.choices||[]).map((ch, idx) => `<button data-action="reveal-desecrated" data-idx="${idx}" class="arpg-btn rounded px-2 py-1 text-left text-[10px] text-emerald-200 hover:border-emerald-400 flex items-baseline justify-between gap-2"><span>\uE100 [${ch.title||'Abyss'}] ${boneText(ch,!!ch.bonus)}</span>${ch.bonus ? '' : formatRollRangeBadge(ch.min, ch.max, STAT_META[ch.stat]?.unit || '')}</button>`).join('')}
           </div>
         </div>`
       : `<div class="grid grid-cols-2 gap-1 text-[10px]">

@@ -212,7 +212,10 @@ export function getPlayerStats(): Record<string, any> {
   const allocSet = new Set((state.allocatedNodes || []).map(Number));
   const jewels = jewelEffects(state,allocSet,x=>{
     applyPassiveStats(x);
-    for (const key of ['str','dex','int','spellDamage','mpPct','fireRes','coldRes','lightRes','chaosRes','fireAsChaos','coldAsChaos','lightAsChaos']) if (x?.[key]) gear[key]=(gear[key]||0)+x[key];
+    for (const key of ['str','dex','int','strPct','dexPct','intPct','attackDamage','firePen','coldPen','lightPen',
+      'spellDamage','mpPct','fireRes','coldRes','lightRes','chaosRes','fireAsChaos','coldAsChaos','lightAsChaos']) {
+      if (x?.[key]) gear[key]=(gear[key]||0)+x[key];
+    }
   });
   for (const image of state.inverseImages || []) {
     if (image.wheelId === null) continue;
@@ -488,9 +491,8 @@ export function getPlayerStats(): Record<string, any> {
   if (uniques.has('maligaro')) critMulti = 300;
   if (keystones.has('eo')) critMulti = 100;
   const allAttributes = gear.allAttributes || 0;
-  const str = cls.str + (gear.str || 0) + allAttributes;
-  const dex = cls.dex + (gear.dex || 0) + allAttributes;
-  const int = cls.int + (gear.int || 0) + allAttributes;
+  const attribute = (key:string) => Math.floor((cls[key]+(gear[key]||0)+allAttributes)*(100+(gear[key+'Pct']||0))/100);
+  const str = attribute('str'), dex = attribute('dex'), int = attribute('int');
   const omni = uniques.has('omni') ? str + dex + int : 0;
   const omniSteps = Math.floor(omni / 15);
   const omniMore = Math.min(35, omniSteps * 0.8);
@@ -523,7 +525,7 @@ export function getPlayerStats(): Record<string, any> {
   if (keystones.has('iron_reflexes')) { armor += eva; eva = 0; }
   if (keystones.has('acrobatics')) { armor *= 0.7; es *= 0.7; }
   if (uniques.has('kaoms_roots')) eva = 0;
-  const attackIncrease = uniques.has('perseverance') ? Math.min(80, Math.floor(Math.min(armor,eva)/200)) : 0;
+  const attackIncrease = (gear.attackDamage || 0) + (uniques.has('perseverance') ? Math.min(80, Math.floor(Math.min(armor,eva)/200)) : 0);
   if (keystones.has('iron_will')) dmgPct += Math.floor(armor / 18)*keystoneEffect;
   if (masteryFlags.has('res_dmg_per_aura')) dmgPct += activeAuras.size * 10;
   if (masteryFlags.has('es_full_dr') && runtime.player.maxEs > 0 && runtime.player.es >= runtime.player.maxEs * 0.5) physDr += 10;

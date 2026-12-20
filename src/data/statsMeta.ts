@@ -98,6 +98,9 @@ export const STAT_META = {
 };
 
 const gearLabels = {
+  strPct:'%Increased Strength', dexPct:'%Increased Dexterity', intPct:'%Increased Intelligence',
+  attackDamage:'%Increased Attack Damage', firePen:'%Fire Penetration',
+  coldPen:'%Cold Penetration', lightPen:'%Lightning Penetration',
   str:'Strength', dex:'Dexterity', int:'Intelligence', allAttributes:'All Attributes', accuracy:'Accuracy Rating',
   fireRes:'%Fire Resistance', coldRes:'%Cold Resistance', lightRes:'%Lightning Resistance', chaosRes:'%Chaos Resistance',
   elemRes:'%All Elemental Resistances', maxRes:'%Maximum Elemental Resistances',

@@ -12,7 +12,7 @@ globalThis.document = {getElementById:()=>canvas,createElement:()=>canvas,addEve
 globalThis.window = {addEventListener(){}};
 const { makeItem, hasItemTag, normalizeItem, rebuildItemStats } = await load('state/items');
 const { affixPool } = await load('data/affixes');
-const { WEAPON_BASES, pickWeaponBase, weapons, starters, fitsOffhand, weaponError } = await load('data/weapons');
+const { WEAPON_BASES, weaponById, pickWeaponBase, weapons, starters, fitsOffhand, weaponError } = await load('data/weapons');
 const { SKILLS, gearSkillLevel } = await load('data/skills');
 const { createNewSave, migrateSave } = await load('state/save');
 const { setState } = await load('state/store');
@@ -196,14 +196,19 @@ test('currency weights and bonus rolls preserve the requested scarcity',async t=
   assert.equal(balanceBonusOrb('volatile_vaal'),'volatile_vaal');
 });
 
-const { UNIQUES, MAGES_LEGACY_KEYS, getMagebloodSummary } = await load('data/uniques');
+const { UNIQUES, UNIQUE_FLAVOR, MAGES_LEGACY_KEYS, getMagebloodSummary } = await load('data/uniques');
 const { buildCodexPreviewItem } = await load('ui/modals/codexModal');
 const unique = (uniqueId, level=97) => makeItem(null,'unique',level,0,{uniqueId,inMirage:true});
 
-test('all 99 rebalanced uniques use the same signed stats and Divine ranges at every level',()=>{
+test('unique definitions have distinct IDs, effects and matching flavor',()=>{
+  assert.equal(UNIQUES.length,301);
+  for (const key of ['id','fx']) assert.equal(new Set(UNIQUES.map(u=>u[key])).size,UNIQUES.length);
+  for (const u of UNIQUES.slice(101)) assert.ok(UNIQUE_FLAVOR[u.fx],u.id);
+});
+
+test('fixed uniques use the same signed stats and Divine ranges at every level',()=>{
   const pool = UNIQUES.filter(u=>!['lone_walkers_boots','solid_river'].includes(u.id));
-  assert.equal(pool.length,99);
-  assert.equal(new Set(pool.map(u=>u.fx)).size,99);
+  assert.equal(pool.length,299);
   for (const u of pool) {
     const expected = Object.fromEntries(Object.entries(u).filter(([k,v])=>k!=='utier' && !k.startsWith('local') && typeof v==='number'));
     const low = unique(u.id,1);
@@ -214,7 +219,7 @@ test('all 99 rebalanced uniques use the same signed stats and Divine ranges at e
     const high = unique(u.id);
     applyOrbMutation(high,'divine');
     for (const [k,v] of Object.entries(expected)) {
-      if (v<0) assert.equal(high.stats[k],v,u.id);
+      if (v<=0) assert.equal(high.stats[k],v,u.id);
       else assert.ok(high.stats[k]>=high.rollRanges[k][0] && high.stats[k]<=high.rollRanges[k][1],u.id);
     }
   }
@@ -264,7 +269,15 @@ test('unique weapons use fixed bases and local ranges across levels, Codex and r
     sire_shards:['maelstrom_staff',66,118,8,1.25]
   };
   for (const u of UNIQUES.filter(u=>u.slot==='weapon')) {
-    const [base,min,max,crit,aps,ele=0,chaos=0] = expected[u.id];
+    const b = weaponById.get(u.baseId);
+    assert.ok(b,u.id);
+    const phys = (n,i)=>Math.round((n+(u.localFlatPhys?.[i] ?? 0))*(100+(u.localPhys ?? 0))/100);
+    const avg = ([a,z]=[0,0])=>(a+z)/2;
+    const [base,min,max,crit,aps,ele=0,chaos=0] = expected[u.id] ?? [
+      b.id,phys(b.physMin,0),phys(b.physMax,1),b.baseCrit*(1+(u.localCrit ?? 0)/100),
+      b.baseAps*(1+(u.localAps ?? 0)/100),
+      avg(u.localFlatFire)+avg(u.localFlatCold)+avg(u.localFlatLight),avg(u.localFlatChaos)
+    ];
     const low = unique(u.id,1);
     for (const it of [low,unique(u.id),buildCodexPreviewItem(u),normalizeItem(structuredClone(low))]) {
       assert.deepEqual([it.baseId,it.physMin,it.physMax],[base,min,max],u.id);

@@ -304,6 +304,7 @@ function hydrateUniqueWeapon(it) {
   it.stats = { ...uniqueStats(u,it.ilvl), ...it.stats };
   // Preserve Divine and corruption rolls on global effects, including older saves.
   for (const key of ['attackSpeed','attackCrit','bowCrit','coldAttack','lightAttack','chaosAttack']) {
+    if (Object.hasOwn(u, key)) continue;
     delete it.stats[key];
     if (it.rollRanges) delete it.rollRanges[key];
   }

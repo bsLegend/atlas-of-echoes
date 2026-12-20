@@ -145,7 +145,25 @@ export const WEAPON_BASES: WeaponBaseDef[] = [
   base('staff_2h', 78, "Judgement Staff", 76, 144, 8, 1.30, { block: 18, castSpeed: 15 }),
 ];
 
-export const weaponById = new Map(WEAPON_BASES.map(b => [b.id, b]));
+// Fixed unique bases share family balance without changing ordinary drop pools.
+const uniqueBases = [
+  base('axe_2h', 68, 'Void Axe', 78, 128, 5, 1.40),
+  base('mace_2h', 68, 'Meatgrinder', 91, 136, 5, 1.20),
+  base('sword_2h', 68, 'Infernal Sword', 69, 115, 5, 1.45),
+  base('sword_1h', 68, 'Charan Sword', 32, 60, 5.5, 1.60),
+  base('sword_2h', 60, 'Tiger Sword', 62, 104, 5, 1.45),
+  base('bow', 60, 'Maraketh Bow', 36, 118, 6, 1.25),
+  base('bow', 68, 'Imperial Bow', 32, 96, 5, 1.55),
+  base('bow', 74, 'Assassin Bow', 38, 116, 6.5, 1.40),
+  base('wand_1h', 30, 'Sage Wand', 15, 29, 8, 1.45, { spellDamage: 22 }),
+  base('wand_1h', 60, 'Tornado Wand', 26, 49, 8.3, 1.45, { spellDamage: 32 }),
+  base('dagger', 68, 'Slaughter Knife', 19, 74, 8.3, 1.55, { attackCrit: 30 }),
+  base('dagger', 60, 'Imperial Skean', 20, 70, 8.2, 1.45, { attackCrit: 35 }),
+  base('dagger', 74, 'Demon Dagger', 24, 86, 8.7, 1.30, { crit: 45 }),
+  base('axe_1h', 68, 'Vaal Hatchet', 38, 70, 5, 1.50),
+  base('staff_2h', 68, 'Serpentine Staff', 62, 126, 8.5, 1.25, { block: 25 })
+];
+export const weaponById = new Map([...WEAPON_BASES, ...uniqueBases].map(b => [b.id, b]));
 
 export function pickWeaponBase(type: WeaponType, ilvl: number, roll = Math.random()): WeaponBaseDef {
   const unlocked = WEAPON_BASES.filter(b => b.weaponType === type && b.minILvl <= Math.max(1, ilvl));
@@ -161,7 +179,17 @@ export const uniqueOffhands: Record<string, OffhandType> = {
   rigwalds_quills: 'quiver',
   signal_fire: 'quiver',
   soul_strike: 'quiver',
-  drillneck: 'quiver'
+  drillneck: 'quiver',
+  skirmish: 'quiver',
+  hyrri_bite: 'quiver',
+  maloney_mech: 'quiver',
+  rearguard: 'quiver',
+  asphyxia_wrath: 'quiver',
+  blackgleam: 'quiver',
+  cragfall: 'quiver',
+  saemus_gift: 'quiver',
+  scorned_quiver: 'quiver',
+  widowhail_q: 'quiver'
 };
 
 export function isTwoHanded(weaponType: string) {

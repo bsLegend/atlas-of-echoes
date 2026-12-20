@@ -19,7 +19,7 @@ const { setState } = await load('state/store');
 const { skillBaseCrit, getPlayerStats, computeSkillCastParams, computeSkillDamageBreakdown } = await load('state/stats');
 const { renderItemCardHtml } = await load('ui/tooltip');
 const { applyOrbMutation, getHinekoraPreview, applyForeseenSnapshot } = await load('ui/modals/crafting');
-const { rollDrop, rollCurrency } = await load('engine/dropRoll');
+const { monsterLootBonus, rollDrop, rollCurrency } = await load('engine/dropRoll');
 const {mitigateElements} = await load('engine/ascendancyEffects');
 const { castSkill } = await load('engine/combat');
 const { STAT_META } = await load('data/statsMeta');
@@ -492,6 +492,26 @@ test('Mageblood caps legacy resistance and rerolls all four Legacies and duplica
   assert.ok(applyOrbMutation(belt,'divine').ok);
   assert.deepEqual(belt.legacies,Array(4).fill(MAGES_LEGACY_KEYS.at(-1)));
   assert.equal(belt.legacyDupPct,25);
+});
+
+test('only rare monsters gain quantity and rarity for each modifier', () => {
+  const mods = [{id:'armored'}, {id:'toxic'}, {id:'berserk'}];
+  for (const [rarity, multiplier] of Object.entries({normal:1, magic:1.35, rare:2, unique:3.5, boss:3.5})) {
+    assert.deepEqual(monsterLootBonus({rarity}), {multiplier, iiq:0, iir:0});
+  }
+  assert.deepEqual(monsterLootBonus({rarity:'rare', mods}), {multiplier:2, iiq:30, iir:300});
+  assert.deepEqual(monsterLootBonus({rarity:'magic', mods}), {multiplier:1.35, iiq:0, iir:0});
+  assert.deepEqual(monsterLootBonus({rarity:'rare', isLeagueBoss:true, mods}), {multiplier:3.5, iiq:0, iir:0});
+});
+
+test('monster bonuses apply beyond the ordinary gear rarity cap', t => {
+  t.mock.method(Math, 'random', () => 0.8);
+  function gear(monster) {
+    return rollDrop({level:76, rarityBonus:1, monster, dropMult:1, pb:{}, opts:{source:'afterlight'}}).item.rarity;
+  }
+  assert.equal(gear(monsterLootBonus({rarity:'rare'})), 'magic');
+  assert.equal(gear(monsterLootBonus({rarity:'rare', mods:[{id:'toxic'}]})), 'rare');
+  assert.equal(gear(monsterLootBonus({rarity:'unique'})), 'rare');
 });
 
 test('level bonuses and fixed unique ranges',t=>{

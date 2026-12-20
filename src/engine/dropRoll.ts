@@ -1,8 +1,21 @@
 import { ORB_RARITY_FACTOR, DIVINE_DROP_WEIGHT, FRACTURING_DROP_WEIGHT, HINEKORA_DROP_WEIGHT, MIRROR_DROP_WEIGHT, REFLECTING_MIST_DROP_WEIGHT, SCOURING_DROP_WEIGHT, VAAL_DROP_WEIGHT, VOLATILE_VAAL_DROP_WEIGHT } from '../data/currencies';
 import { makeItem } from '../state/items';
+import type { Enemy } from '../types';
+
+export function monsterLootBonus(e: Enemy) {
+  const unique = e.isBoss || e.isLeagueBoss || e.rarity === 'boss' || e.rarity === 'unique';
+  const rare = !unique && e.rarity === 'rare';
+  const mods = rare ? (e.mods?.length ?? 0) : 0;
+  return {
+    multiplier: unique ? 3.5 : rare ? 2 : e.rarity === 'magic' ? 1.35 : 1,
+    iiq: mods * 10,
+    iir: mods * 100,
+  };
+}
 
 type Bonuses = Record<string, number>;
 export type DropInput = {
+  monster?: ReturnType<typeof monsterLootBonus>;
   rarityBonus: number; level: number; classId: string; dropMult: number;
   opts: { inMirage?: boolean; source?: string; rarity?: string; tierBoost?: number };
   alMods?: Bonuses; pb: Bonuses;
@@ -64,7 +77,10 @@ function rollReward(level: number, rarityBonus: number, pb: Bonuses, alMods: Bon
   return { kind:'currency' as const, curId, amt, alert };
 }
 
-export function rollDrop({ rarityBonus, level, classId, dropMult, opts, alMods, pb, shadows }: DropInput): DropResult {
+export function rollDrop({ rarityBonus: baseRarity, monster, level, classId, dropMult, opts, alMods, pb, shadows }: DropInput): DropResult {
+  const multiplier = monster?.multiplier ?? 1;
+  const modRarity = (monster?.iir ?? 0) / 100;
+  const rarityBonus = (baseRarity + modRarity) * multiplier;
   const baseCurChance = opts.source === 'afterlight' ? 0.68 : opts.source === 'overrealm' ? 0.76 : 0.88;
   const curChance = Math.min(0.93, Math.max(0.25, baseCurChance * (1 + (pb.currencyMult || 0) * 0.06) * (alMods?.curChanceMult || 1)));
   if (Math.random() < curChance) {
@@ -83,7 +99,9 @@ export function rollDrop({ rarityBonus, level, classId, dropMult, opts, alMods, 
     return { kind:"currency", curId, amt, alert };
   } else {
     const uniqMult = 1 + (pb.uniqueChance || 0);
-    const r = Math.random() / Math.min(2.6, rarityBonus * uniqMult);
+    // Cap ordinary bonuses before applying the monster's rarity and modifiers.
+    const gearRarity = (Math.min(2.6, baseRarity * uniqMult) + modRarity * uniqMult) * multiplier;
+    const r = Math.random() / gearRarity;
     const uniqCut = 0.014 * (alMods?.uniqueMult || 1);
     const rareCut = Math.min(0.60, Math.max(uniqCut + 0.08, (level < 35 ? 0.11 : 0.24) * (alMods?.rareMult || 1)));
     const uniqueLimit = uniqCut * (1 + (shadows?.unique || 0) / 100);

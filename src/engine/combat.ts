@@ -38,6 +38,7 @@ import { getLeagueBonuses, onLeagueEnemyKilled, recordAtlasMapCompletion, record
 import { splitExile } from './rogueExiles';
 import { rollCard, cardRarity } from '../data/divination';
 import { passesLootFilter, cloneDroppedItem, dropCurseSupport, dropExileLoot, dropLootAt } from './loot';
+import { monsterLootBonus } from './dropRoll';
 
 import { enterHideout } from './mapGen';
 import { addEnemy, isWalkable, movementLanding } from './placement';
@@ -2035,7 +2036,8 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
   gainXp(Math.max(1, Math.round(rawXp * xpMult * (1 + (pb.xpBonus || 0)))));
 
   // Nerfed (~1/5th) Loot Rolls + IIQ/IIR + Mechanic-Scoped 2x/3x Pactspirit Drop Multiplier
-  let extraIiq = lb.atlasIiq || 0, extraIir = lb.atlasIir || 0;
+  const monster = monsterLootBonus(e);
+  let extraIiq = (lb.atlasIiq || 0) + monster.iiq, extraIir = lb.atlasIir || 0;
   if (run) {
     extraIiq += 10 + (lb.overrealmIiq || 0) + run.iiq + (e.overrealmRole === 'disturbance' ? 50 : 0);
     extraIir += 20 + (lb.overrealmIir || 0) + run.iir;
@@ -2054,7 +2056,7 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
   const iirMult = 1 + ((runtime.mode==='map'?runtime.mapStats.iir:0) + st.iir + extraIir) / 100;
   if (e.rogueExile) {
     const wildIir = e.rogueExile.isBodyguard ? 0 : (lb.exileIir || 0) / 100;
-    dropExileLoot(e.x, e.y, e.rogueExile, iiqMult, iirMult + wildIir);
+    dropExileLoot(e.x, e.y, e.rogueExile, iiqMult, (iirMult + wildIir) * monster.multiplier);
   }
   dropCurseSupport(e,dropMult);
   const baseRolls = e.rogueExile ? 0 : e.isBoss ? (1 + (Math.random() < 0.25 ? 1 : 0) + (pb.bossExtraRoll || 0))
@@ -2079,7 +2081,8 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
         if (tier >= 5) showLootBanner('✧ ' + card.name, 'text-fuchsia-200');
       }
     }
-    dropLootAt(e.x, e.y, (e.isBoss ? 2.0 : e.isLeagueBoss ? 1.8 : e.rarity==='rare' ? 1.35 : 1) * iirMult * bossUniqBonus, {
+    dropLootAt(e.x, e.y, iirMult * bossUniqBonus, {
+      monster,
       source:dropSource, rarity:e.isBoss || e.isLeagueBoss ? 'boss' : e.rarity, tierBoost, petIds:activePets,
       dropMult:run ? overrealmDropMult(run) : dropMult, afterlightMods
     }, { lb, pb });

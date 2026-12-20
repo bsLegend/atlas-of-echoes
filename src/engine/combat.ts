@@ -1,5 +1,6 @@
-import { alchemistGround, castCurse, getEnemyCurseModifiers, splitProjectile } from './curses';
-import { curseTaken } from './curseModifiers';
+import { CURSE_BLASTS } from '../data/curses';
+import { endDeathCurses, passiveCurse, triggerHitCurses, alchemistGround, castCurse, getEnemyCurseModifiers, splitProjectile } from './curses';
+import { witherMultiplier, curseTaken } from './curseModifiers';
 import { addBlades } from './bladeVortex';
 import type { TotemInstance } from '../types';
 import { placeBrand, recallBrands } from './brands';
@@ -35,7 +36,7 @@ import { getLeagueBonuses, onLeagueEnemyKilled, recordAtlasMapCompletion, record
 
 import { splitExile } from './rogueExiles';
 import { rollCard, cardRarity } from '../data/divination';
-import { cloneDroppedItem, dropExileLoot, dropLootAt } from './loot';
+import { cloneDroppedItem, dropCurseSupport, dropExileLoot, dropLootAt } from './loot';
 
 import { enterHideout } from './mapGen';
 import { addEnemy, isWalkable, movementLanding } from './placement';
@@ -56,7 +57,7 @@ import { applyHitAilments, elementalCount, legacyScorch, spread, taken } from '.
 import { skillBaseCrit, avoidsSlow, AILMENT_BASE, computeSkillCastParams, getElemBaseDmg, getPlayerStats, scaleDmgMap } from '../state/stats';
 import { castDamage } from './damagePipeline';
 
-import { clearBladeVortex, runtime, state } from '../state/store';
+import { resetCurseSupports, clearBladeVortex, runtime, state } from '../state/store';
 
 import { recordCurrencyDrop, recordEnemyKill, recordPlayerDeath } from '../state/tracker';
 
@@ -212,6 +213,8 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
   if (!sk || (['arcanist_brand','brand_recall'].includes(skillId) && (isTriggered || opts.fromMedium))) return;
   const maxSock = getSkillSockets(skillId);
   const linked = opts.supps ?? (state.skillSupports[skillId] || []).slice(0,maxSock).filter(Boolean);
+  if (passiveCurse(skillId,linked)) return false;
+  if (isTriggered && sk.type==='hex' && !opts.cascadeOrigin && linked.includes('impending_doom')) return false;
   if (isTriggered && opts.fromTotemId==null && linked.some(id=>SUPPORT_GEMS[id]?.totemKind)) return;
   const error = weaponError(sk,state.equipped,linked);
   if (error && !opts.grantedByUnique) {
@@ -872,7 +875,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
 
   // Spell Cascade: schedule 2 overlapping casts in front of & behind target area
   if (!isTriggered && !opts.isRepeat && suppDefs.some(g => g.spellCascade)) {
-    const isTargetPoint = sk.id === 'meteor' || sk.type === 'wall' || sk.id === 'rain_of_arrows';
+    const isTargetPoint = sk.type==='hex' || sk.id === 'meteor' || sk.type === 'wall' || sk.id === 'rain_of_arrows';
     const isForwardPoint = sk.type === 'slam' || sk.type === 'consecrate' || sk.type === 'soul_scythe';
     const baseCx = isTargetPoint ? tx : (isForwardPoint ? p.x + Math.cos(ang) * 65 : p.x);
     const baseCy = isTargetPoint ? ty : (isForwardPoint ? p.y + Math.sin(ang) * 65 : p.y);
@@ -1070,7 +1073,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   const stunBefore = e.stunT || 0;
   const overload = st.elementalOverload && p.eoSkills?.[sourceSkillId]>0;
   const taming = st.uniques.has('taming') ? 20*elementalCount(e.ailments) : 0;
-  const srcSk = sourceSkillId ? SKILLS[sourceSkillId] : null;
+  const srcSk = sourceSkillId ? SKILLS[sourceSkillId] || CURSE_BLASTS[sourceSkillId] : null;
   const attack = srcSk?.kind === 'attack' || srcSk?.tags.includes('Attack');
   const melee = attack && srcSk.tags.includes('Melee');
   const bow = attack && srcSk.tags.includes('Bow');
@@ -1208,7 +1211,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   const maimPhysMult = (e.maimT || 0) > 0 ? 1.15 : 1.0;
   const armored = !!e.mods?.some(m=>m.id==='armored');
   const armorMult = armourMultiplier(e,armored,st.masteryFlags.has('phys_ignore_arm'))+cm.physDrDelta/100;
-  const chaosMult = ((e.mods?.some(m=>m.id==='toxic') ? 0.65 : 1) + cm.chaosResDelta/100 + (asc.consumingQuestions ? 0.15 : 0)) * (e.wither>0 ? 1.15 : 1);
+  const chaosMult = ((e.mods?.some(m=>m.id==='toxic') ? 0.65 : 1) + cm.chaosResDelta/100 + (asc.consumingQuestions ? 0.15 : 0)) * witherMultiplier(e);
   const exposure = asc.turningOfTheSeasons && Math.hypot(e.x-p.x,e.y-p.y)<=260 ? 0.15 : 0;
   const invertElem = !!(st.masteryFlags?.has('elem_invert') && Math.random() < 0.25);
   let components = dmgMap ?? { [elem==='poison' ? 'chaos' : elem]:rawDmg };
@@ -1381,6 +1384,17 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   }
 
   if (!proxy && state.ascendancyId && !e.inStasis) onAscendancyHit(e,dmg,isCrit,isSpellHit,projectile,rawDmg,elem,dmgMap,hitOpts);
+
+  if (sourceSkillId==='bursting_toad') {
+    const stacks = e.withered ??= [];
+    if (stacks.length>=15) stacks.shift();
+    stacks.push(2);
+  }
+  if (srcSk && !periodic && !proxy && !hitOpts.fromMinion && !hitOpts.curseBlast &&
+      !srcSk.tags.some(tag=>['Trap','Mine','Minion','Totem','Curse'].includes(tag))) {
+    triggerHitCurses(e,st);
+    if (e.dead) return;
+  }
 
   // Start the dummy session before a first-hit proc increments its counter.
   if (e.isDummy) recordDummyDamage(dmg);
@@ -1639,7 +1653,7 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
       p.hp = Math.min(p.maxHp,p.hp+35);
       p.mp = Math.min(Math.max(p.mp,st.effectiveMaxMp),p.mp+20);
     }
-    e.curses = [];
+    endDeathCurses(e,st);
   }
   // Soul Eater: nearby Soul Eater rares absorb this soul!
   findEnemiesNear(e.x, e.y, 260, 12).forEach(o => {
@@ -1937,6 +1951,7 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
     const wildIir = e.rogueExile.isBodyguard ? 0 : (lb.exileIir || 0) / 100;
     dropExileLoot(e.x, e.y, e.rogueExile, iiqMult, iirMult + wildIir);
   }
+  dropCurseSupport(e,dropMult);
   const baseRolls = e.rogueExile ? 0 : e.isBoss ? (1 + (Math.random() < 0.25 ? 1 : 0) + (pb.bossExtraRoll || 0))
     : e.isLeagueBoss ? (Math.random() < 0.80 ? 1 : 0)
     : e.rarity === 'rare' ? (Math.random() < 0.40 ? 1 : 0)
@@ -2074,7 +2089,7 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
       if ((st.fortifyStacks || 0) > 0) dmg *= (1 - Math.min(20, st.fortifyStacks) * 0.01);
     }
     const mobCritChance = ((runtime.mode === 'map' && runtime.mapStats.mobCrit) ? runtime.mapStats.mobCrit : 0) + (info?.extraMobCrit || 0);
-    if (!isDot && !st.uniques.has('brass_dome') && !(st.asc.phantomPrecision && st.elusiveEffect>0) && mobCritChance > 0 && Math.random() * 100 < mobCritChance && (!st.asc.theLesserHarm || Math.random()*100 < mobCritChance)) {
+    if (!isDot && !sourceCurse.cannotCrit && !st.uniques.has('brass_dome') && !(st.asc.phantomPrecision && st.elusiveEffect>0) && mobCritChance > 0 && Math.random() * 100 < mobCritChance && (!st.asc.theLesserHarm || Math.random()*100 < mobCritChance)) {
       dmg *= 1.35;
       isCrit = true;
     }
@@ -2143,7 +2158,7 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
   }
   if (p.hp <= 0) {
     clearBladeVortex();
-    runtime.brands = []; runtime.brandMeteors = []; runtime.totems = [];
+    resetCurseSupports(); runtime.brands = []; runtime.brandMeteors = []; runtime.totems = [];
     const wasInMap = runtime.mode === 'map';
     const wasInDepths = !!runtime.inAbyssDepths;
     const wasInBossRealm = !!runtime.bossRealm;

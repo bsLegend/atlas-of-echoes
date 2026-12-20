@@ -9,7 +9,7 @@ import { createEmptyEternityBuffs } from '../data/uniques';
 
 
 export let state: SaveState = null as any;
-export function setState(next: SaveState) { state = next; }
+export function setState(next: SaveState) { state = next; resetCurseSupports(); }
 
 export function createDefaultDummyDps() {
   return { dmg:0, timer:0, display:0, display5s:0, hits:[], elapsed:0, activeTime:0, idleTimer:99, visible:false, cocCount:0 };
@@ -24,7 +24,16 @@ export function clearBladeVortex() {
   Object.assign(runtime.player, emptyVortex());
 }
 
+function emptyCurseSupports() {
+  return { cursedGrounds:[], doomBlastCharges:3, doomRecharge:0, markCooldown:0, cursePulse:0 };
+}
+
+export function resetCurseSupports() {
+  Object.assign(runtime,emptyCurseSupports());
+}
+
 const createRuntime = (): RuntimeState => ({
+  ...emptyCurseSupports(),
   brands: [], brandMeteors: [], totems: [],
   mode: 'hideout',
   biome: BIOMES[0],

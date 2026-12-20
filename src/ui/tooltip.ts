@@ -1,4 +1,4 @@
-import { baneStats, equippedHexes } from '../engine/curses';
+import { curseEffect, baneStats, equippedHexes } from '../engine/curses';
 import { bladeInterval, bladeRadius } from '../engine/bladeVortex';
 import { attachmentRange, brandInterval } from '../engine/brands';
 import { totemParams } from '../engine/totems';
@@ -503,11 +503,17 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   const curse = sk.tags.includes('Curse');
   const hexes = sk.type==='bane' ? equippedHexes(st) : [];
   const bane = sk.type==='bane' ? baneStats(bd.dmgMap.chaos,castParams.durMult,hexes.length,st) : null;
+  const aura = supps.find(k=>SUPPORT_GEMS[k]?.curseReservation);
+  const markHit = supps.includes('mark_on_hit');
+  const onHit = markHit || supps.some(k=>k==='hextouch' || k==='awakened_hextouch');
   const curseInfo = curse || bane ? {
+    mode:aura ? (st.activeAuras.has(skillId) ? 'Aura' : 'Aura (inactive)') : onHit ? 'On hit' : 'Cast',
+    cost:aura ? (st.auraCosts[skillId]?.mana ?? Math.round(SUPPORT_GEMS[aura].curseReservation/(1+st.resEff/100)))+'% reserved'
+      : markHit ? manaCost+' mana every '+(4/st.cdrMult).toFixed(2)+'s' : onHit ? '0.25s per enemy' : manaCost+' mana',
     limit:st.curseLimit,
-    duration:bane ? bane.remaining : sk.baseDuration*castParams.durMult,
-    radius:sk.type==='mark' ? 0 : Math.round(sk.range*castParams.aoeMult),
-    effect:st.curseEffectPct+(sk.type==='mark' ? st.markEffectPct : 0),
+    duration:bane ? bane.remaining : aura ? Infinity : (supps.includes('hextoad') ? 12 : supps.includes('cursed_ground') ? 10 : sk.baseDuration)*castParams.durMult,
+    radius:sk.type==='mark' ? 0 : Math.round((aura ? 190 : sk.range)*castParams.aoeMult),
+    effect:Math.round((curseEffect(skillId,supps,st)-1)*1000)/10,
     linked:hexes.map(id=>SKILLS[id].name).join(', ')
   } : null;
   const singleDps = bane ? bane.dps : curse ? 0 : avgHit * hitsPerSec;
@@ -583,12 +589,12 @@ export function showMediumTooltip(e: MouseEvent, index: number) {
 export function curseSummary(m:ReturnType<typeof computeSkillMetrics>) {
   const c = m.curseInfo;
   const duration = Number.isFinite(c.duration) ? c.duration.toFixed(1)+'s' : 'Permanent while in range';
-  const power = m.bane ? Math.round(m.totalDps)+' Chaos DPS' : '+'+c.effect+'% effect';
+  const power = m.bane ? Math.round(m.totalDps)+' Chaos DPS' : (c.effect>=0 ? '+' : '')+c.effect+'% effect';
   const target = c.radius ? c.radius+'px radius' : 'One marked target';
   return `<div class="space-y-1 px-2 py-2 rounded bg-black/50 text-violet-200 text-xs">
     <strong>${power} &middot; ${duration}</strong>
     <div>${target} &middot; Curse limit ${c.limit}</div>
-    <div>${m.manaCost} mana &middot; ${m.effectiveCd.toFixed(2)}s cast</div>
+    <div>${c.mode} &middot; ${c.cost}${c.mode==='Cast' ? ' &middot; '+m.effectiveCd.toFixed(2)+'s' : ''}</div>
     ${m.bane ? '<div>Hexes &middot; '+(c.linked || 'None equipped')+'</div>' : ''}
   </div>`;
 }
@@ -729,7 +735,7 @@ export function showSupportTooltip(e, suppId, linkedSkillId = null, slotIdx: num
   const requiresListHtml = Array.isArray(g.requiredTags) && g.requiredTags.length
     ? `<div class="text-[10px] text-amber-200/85"><b>Requires:</b> ${g.requiredTags.join(' + ')}</div>`
     : '';
-  const costLabel = g.costsLife
+  const costLabel = g.curseReservation ? g.curseReservation+'% Mana Reservation' : g.costsLife
     ? 'Costs Life Instead of Mana'
     : g.manaCostMult
       ? `${Math.round(g.manaCostMult * 100)}% Mana Cost`

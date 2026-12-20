@@ -1056,8 +1056,23 @@ export function render() {
       }
       ctx.stroke();
       ctx.restore();
-    } else if (ef.type==='hexRune' || ef.type==='sigil' || ef.type==='markGround') {
-      const ground = ef.type==='markGround';
+    } else if (ef.type==='burstingToad') {
+      ctx.save();
+      ctx.translate(ef.x+(ef.ox-ef.x)*a,ef.y+(ef.oy-ef.y)*a-65*Math.sin(Math.PI*a));
+      ctx.rotate(Math.atan2(ef.y-ef.oy,ef.x-ef.ox));
+      const oval = (x,y,w,h,color)=>{
+        ctx.fillStyle=color;
+        ctx.beginPath(); ctx.ellipse(x,y,w,h,0,0,Math.PI*2); ctx.fill();
+      };
+      oval(0,0,13,10,ef.color);
+      for (const side of [-1,1]) {
+        oval(-9,side*9,10,4,'#9333ea');
+        oval(7,side*6,4,4,'#f5d0fe');
+        oval(9,side*6,2,2,'#3b0764');
+      }
+      ctx.restore();
+    } else if (ef.type==='curseZone' || ef.type==='hexRune' || ef.type==='sigil' || ef.type==='markGround') {
+      const ground = ef.type==='markGround' || ef.type==='curseZone';
       const radius = ef.r*(ground ? 1 : 1-a*0.55);
       ctx.save();
       ctx.translate(ef.x,ef.y);

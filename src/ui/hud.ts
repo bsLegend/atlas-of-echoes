@@ -280,6 +280,8 @@ function ascendancyDebuffs(e: Record<string,any>) {
     const value = a[name.toLowerCase()+'Effect'];
     if (value) tags.push(name+' '+Math.round(value*1000)/10+'%');
   }
+  if (e.withered?.length) tags.push('Withered x'+e.withered.length);
+  if (e.malignantMadness>0) tags.push('Malignant Madness');
   if (e.wither>0) tags.push('Wither');
   if (e.foresight>0) tags.push('Foresight');
   if (e.bloodCurse>0) tags.push('Blood Curse');
@@ -313,7 +315,7 @@ export function updateTargetBar() {
   for (const c of e.curses || []) {
     const sk = SKILLS[c.id];
     const suppressed = c.kind==='hex' && e.hexproof && !c.bypassHexproof;
-    tags.unshift({name:sk.icon+' '+sk.name+' '+(c.kind==='mark' ? '∞' : Math.ceil(c.duration)+'s')+(suppressed ? ' (Hexproof)' : ''),
+    tags.unshift({name:sk.icon+' '+sk.name+' '+(c.isAura ? 'Aura' : c.ground ? 'Ground' : c.kind==='mark' ? '∞' : Math.ceil(c.duration)+'s')+(suppressed ? ' (Hexproof)' : ''),
       color:suppressed ? '#94a3b8' : sk.color});
   }
   if (e.bane) tags.push({name:'Bane '+e.bane.remaining.toFixed(1)+'s',color:'#d8b4fe'});
@@ -825,12 +827,12 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
 
   // Active Auras
   (Array.from(st.activeAuras || []) as string[]).forEach(aid => {
-    const au = AURAS[aid];
+    const au = AURAS[aid] || SKILLS[aid];
     if (!au) return;
     const isGranted = st.grantedAuraId === aid;
     const effLvl = st.effectiveAuraLevels?.[aid] || 1;
     const cost = st.auraCosts[aid];
-    const auraEffMult = st.auraEffMult * cost.multiplier;
+    const auraEffMult = AURAS[aid] ? st.auraEffMult * cost.multiplier : 1;
     const sc = (1 + (effLvl - 1) * 0.10) * auraEffMult;
     const badgeCls = isGranted
       ? 'bg-amber-950/90 border-amber-400/80'
@@ -841,7 +843,7 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     } else {
       notes.push(`Reserved: ${cost.mana}% mana, ${cost.life}% life`);
     }
-    const equipped = state.equippedAuraGems[aid]?.active;
+    const equipped = state.equippedAuraGems[aid]?.active || state.equippedGems[aid]?.active;
     if (equipped) notes.push(gemProgress(equipped));
     if (Math.abs(auraEffMult - 1) > 0.005) {
       notes.push(`Aura Effect Multiplier: ×${auraEffMult.toFixed(2)}`);
@@ -855,7 +857,7 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
       title: `${au.name} (Lv.${effLvl})`,
       category: isGranted ? 'Granted Aura' : 'Active Aura',
       accentColor: au.color || '#c084fc',
-      stats: aid === 'pride'
+      stats: !AURAS[aid] ? [au.desc] : aid === 'pride'
         ? [`Enemies within ${Math.round(st.prideRadius)}px take ${+st.pridePct.toFixed(2)}% → ${+(st.pridePct * 2).toFixed(2)}% more Physical Damage over 4s`]
         : formatAuraBuffStats(au, sc),
       notes,

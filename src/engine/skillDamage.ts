@@ -12,7 +12,7 @@ export function scaleDmgMap(dmgMap, factor, baseFactor=factor) {
 }
 
 export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [], skLvl = 1, opts: Record<string, any> = {}) {
-  const sk = SKILLS[skillId];
+  const sk = opts.skill ?? SKILLS[skillId];
   if (!sk) return null;
   const supps = (rawSupps || []).filter(gid => gid && isSupportCompatible(sk, gid, rawSupps));
   const defs = getSupportDefs(supps);
@@ -106,7 +106,7 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
     flat[src] = Math.max(0, srcAmt - movedTotal);
   }
 
-  const noElements = unique?.has('starforge') || unique?.has('cold_iron');
+  const noElements = defs.some(g=>g.noElements) || unique?.has('starforge') || unique?.has('cold_iron');
   if (noElements) flat.fire = flat.cold = flat.light = 0;
   if (unique?.has('voidforge')) {
     if (isAttack && !unique.has('original_sin')) {

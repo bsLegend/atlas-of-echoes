@@ -1,4 +1,4 @@
-import { curseDotDamage, updateEnemyCurses, getEnemyCurseModifiers } from './curses';
+import { curseBlast, updateCurseSupports, curseDotDamage, updateEnemyCurses, getEnemyCurseModifiers } from './curses';
 import { curseTaken } from './curseModifiers';
 import { updateBladeVortex } from './bladeVortex';
 import { updateBrands } from './brands';
@@ -475,6 +475,7 @@ export function update(dt) {
   }
 
   rebuildSpatial();
+  updateCurseSupports(dt,st);
   if (p.bvBlades.length) updateBladeVortex(dt, st);
   if (runtime.totems.length) updateTotems(dt,st);
   if (runtime.brands.length || runtime.brandMeteors.length) updateBrands(dt,st);
@@ -631,7 +632,7 @@ export function update(dt) {
     const cm = getEnemyCurseModifiers(e,st);
     const decay = dt*cm.ailmentDecayMult;
     // A permanent Mirage chill needs no offscreen ticks.
-    if (dormant && !e.bane && !e.curses?.length && !(e.debilitatedT>0) && (!e.ailments?.instances.length ||
+    if (dormant && !e.bane && !e.withered?.length && !e.malignantMadness && !e.curses?.length && !(e.debilitatedT>0) && (!e.ailments?.instances.length ||
         (e.ailments.instances.length === 1 && e.ailments.instances[0].remaining === Infinity))) continue;
     const dist = Math.hypot(dx, dy);
     if (e.inStasis) {
@@ -677,7 +678,8 @@ export function update(dt) {
       continue;
     }
 
-    if (e.curses?.length || e.debilitatedT>0) updateEnemyCurses(e,dt,st,cm);
+    if (e.curses?.length || e.debilitatedT>0 || e.withered?.length || e.malignantMadness>0) updateEnemyCurses(e,dt,st,cm);
+    if (e.dead) continue;
     if (dormant) continue;
     let timeScale = st.asc.apexOfTheMoment && playerDistanceSq<=300**2 ? 0.8 : 1;
     if (e.timeFreeze>0) {
@@ -1347,6 +1349,7 @@ export function update(dt) {
       }
     }
     if (ef.life <= 0) {
+      if (ef.type==='burstingToad') curseBlast('bursting_toad',ef,ef.level,ef.links);
       if (ef.type === 'telegraph') {
         for (const t of [...runtime.totems]) if (Math.hypot(t.x-ef.x,t.y-ef.y)<=ef.r)
           damageTotem(t,ef.dmg,{dmgType:ef.dmgType,chill:ef.chillPlayer ? 0.3 : 0});

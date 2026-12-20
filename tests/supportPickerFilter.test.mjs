@@ -245,3 +245,22 @@ test('support and aura support gems have no level labels or Uncut level-up butto
   editAura('level-aura-support', 'amplification', 0);
   assert.ok(!('uncut_gem' in hero.currencies));
 });
+
+test('curse picker enforces mutually exclusive modes and Mark-only triggers',()=>{
+  const hero=setupHero();
+  for(const key of ['hextouch','blasphemy','impending_doom','hex_bloom','cursed_ground','mark_on_hit']) buyGem('support',key);
+  buyGem('active','despair');
+  changeActive(0,hero.gemInventory.at(-1).id);
+  changeSupport('despair',0,hero.gemInventory.find(g=>g.gemId==='blasphemy').id);
+  openGemPicker('support',1,'despair');
+  for(const key of ['hextouch','impending_doom','hex_bloom','cursed_ground','mark_on_hit']) assert.ok(!renderedIds('supportPickerList').includes(key));
+  closeSupportPicker();
+  openGemPicker('support',0,'despair');
+  assert.ok(renderedIds('supportPickerList').includes('hextouch'));
+  closeSupportPicker();
+  buyGem('active','assassins_mark');
+  changeActive(1,hero.gemInventory.at(-1).id);
+  openGemPicker('support',0,'assassins_mark');
+  assert.deepEqual(renderedIds('supportPickerList'),['mark_on_hit']);
+  closeSupportPicker();
+});

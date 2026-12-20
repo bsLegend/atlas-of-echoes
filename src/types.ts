@@ -184,7 +184,7 @@ export type SkillTag =
   | 'Aura' | 'Herald' | 'Curse' | 'Hex' | 'Mark' | 'Warcry' | 'Guard'
   | 'Stance' | 'Arcane' | 'Movement' | 'Travel' | 'Blink' | 'Duration'
   | 'Attack' | 'Spell' | 'Support' | 'Trigger' | 'Channelling'
-  | 'Chaining' | 'Nova' | 'Orb';
+  | 'Chaining' | 'Nova' | 'Orb' | 'Awakened' | 'Exceptional';
 
 export type AilmentType = 'ignite'|'bleed'|'poison'|'shock'|'chill'|'freeze'|'scorch'|'brittle'|'sap';
 
@@ -267,6 +267,9 @@ export interface SupportDef {
   color?: string;
   desc: string;
   costMult?: number;
+  noElements?: boolean;
+  curseReservation?: number;
+  curseMultiplier?: number;
   tags: SkillTag[];
   supportedTags: SkillTag[];
   requiredTags?: SkillTag[];
@@ -537,10 +540,33 @@ export interface ActiveCurse {
   appliedAt:number;
   isAura?:boolean;
   bypassHexproof?:boolean;
+  preventCrit?:boolean;
+  hexBloomRadius?:number;
+  impendingDoom?:boolean;
+  links?:string[];
+  eldritchTimer?:number;
+  linger?:number;
+  auraRadius?:number;
+  ground?:CursedGroundZone;
+}
+
+export interface CursedGroundZone {
+  curseId:string;
+  level:number;
+  x:number;
+  y:number;
+  radius:number;
+  duration:number;
+  maxDuration:number;
+  links:string[];
+  toadTimer?:number;
 }
 
 export interface Enemy {
   curses?: ActiveCurse[];
+  hextouchReady?:Record<string,number>;
+  malignantMadness?:number;
+  withered?:number[];
   curseImmune?:boolean;
   hexproof?:boolean;
   debilitatedT?:number;
@@ -986,6 +1012,11 @@ export interface TotemInstance {
 }
 
 export interface RuntimeState {
+  cursedGrounds:CursedGroundZone[];
+  doomBlastCharges:number;
+  doomRecharge:number;
+  markCooldown:number;
+  cursePulse:number;
   brands: BrandInstance[];
   brandMeteors: PendingBrandMeteor[];
   totems: TotemInstance[];

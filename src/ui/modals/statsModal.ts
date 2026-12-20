@@ -441,7 +441,7 @@ export function renderStatsOtherTab({ st, p, cls }) {
   const activeAuraIds = Array.from(st.activeAuras || []) as string[];
   const aurasText = activeAuraIds.length
     ? activeAuraIds.map(aid => {
-        const au = AURAS[aid];
+        const au = AURAS[aid] || SKILLS[aid];
         if (!au) return aid;
         const lvl = st.effectiveAuraLevels?.[aid] || (state.unlockedAuras && state.unlockedAuras[aid]) || 1;
         const isGranted = st.grantedAuraId === aid;

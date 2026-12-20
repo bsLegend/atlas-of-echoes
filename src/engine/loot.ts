@@ -205,6 +205,16 @@ export function pullPickup(drop, player, dt: number, magnetOn: boolean): boolean
   return false;
 }
 
+export function dropCurseSupport(e, count:number) {
+  const ritual = e.ritualWaveId!=null && e.isLeagueBoss;
+  const endgame = (e.isBoss && runtime.mapTier>=14) || e.isRealmBoss;
+  if (!ritual && !endgame) return;
+  const roll = Math.random();
+  const id = ritual ? (roll<0.02 ? 'hextoad' : roll<0.04 ? 'hexpass' : null)
+    : roll<0.01 ? 'eldritch_blasphemy' : roll<0.03 ? 'awakened_blasphemy' : roll<0.05 ? 'awakened_hextouch' : null;
+  if (id) dropSupport(runtime.groundLoot,id,count,e.x,e.y,e.x,e.y-40);
+}
+
 function dropSupport(ground: typeof runtime.groundLoot, id: string, count: number, x: number, y: number, tx: number, ty: number) {
   const def = SUPPORT_GEMS[id];
   for (let i = 0; i < count; i++) {

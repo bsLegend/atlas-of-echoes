@@ -1,7 +1,12 @@
 import { CURSE_DEFS } from '../data/curses';
 import type { ActiveCurse } from '../types';
 
+export function witherMultiplier(e) {
+  return 1+(e.wither>0 ? 0.15 : 0)+(e.withered?.length || 0)*0.06;
+}
+
 const neutral = {
+  cannotCrit:false,
   fireResDelta:0, coldResDelta:0, lightResDelta:0, chaosResDelta:0, physDrDelta:0,
   physTakenPct:0, projTakenPct:0, dotTakenPct:0, lowLifeTakenPct:0,
   critChanceAdd:0, critMultiAdd:0, flatPhysAdded:0, igniteChanceAdd:0, freezeChanceAdd:0,
@@ -16,10 +21,11 @@ export function curseBoss(e) {
 }
 
 export function getEnemyCurseModifiers(e, st?:Record<string,any>) {
-  if (!e?.curses?.length && !(e?.debilitatedT>0)) return neutral;
+  if (!e?.curses?.length && !(e?.debilitatedT>0) && !(e?.malignantMadness>0)) return neutral;
   const m = {...neutral};
   for (const c of (e.curses || []) as ActiveCurse[]) {
-    if (c.kind==='hex' && e.hexproof && !(st?.bypassHexproof ?? c.bypassHexproof)) continue;
+    if (c.kind==='hex' && e.hexproof && !c.bypassHexproof && !st?.bypassHexproof) continue;
+    if (c.preventCrit) m.cannotCrit = true;
     if (c.kind==='mark') m.mark = c.id;
     if (c.id==='punishment') m.punishment = true;
     const t = (c.level-1)/19;
@@ -34,6 +40,10 @@ export function getEnemyCurseModifiers(e, st?:Record<string,any>) {
   m.ailmentDecayMult = 1/(1+m.expiry/100);
   m.accuracyMult = Math.max(0,1-m.lessAccuracy/100);
   m.dmgDealtMult = Math.max(0,1-m.lessDamage/100);
+  if (e.malignantMadness>0) {
+    m.actionSpeedMult *= 0.9;
+    m.dmgDealtMult *= 0.9;
+  }
   if (e.debilitatedT>0) {
     m.dmgDealtMult *= 0.9;
     m.moveMult = 0.8;

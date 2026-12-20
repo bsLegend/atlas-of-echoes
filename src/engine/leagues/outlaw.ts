@@ -18,7 +18,7 @@ import { audio } from '../../render/audio';
 import { Engine3D } from '../../render/engine3d';
 import { makeItem, normalizeItem } from '../../state/items';
 import { saveGame } from '../../state/save';
-import { clearBladeVortex, runtime, state } from '../../state/store';
+import { resetCurseSupports, clearBladeVortex, runtime, state } from '../../state/store';
 import { recordCurrencyDrop, recordLeagueRun } from '../../state/tracker';
 import { recordDropFeed, showLootBanner, triggerDivineAlert, updateHUD } from '../../ui/hud';
 import { closeModal, openModal } from '../../ui/modals/modalManager';
@@ -774,7 +774,7 @@ function startVault(vaultTier: number, proc: LeagueProc) {
   runtime.explored = new Uint8Array(VW * VH);
   runtime.chunks.clear();
   clearBladeVortex();
-  runtime.brands = []; runtime.brandMeteors = []; runtime.totems = [];
+  resetCurseSupports(); runtime.brands = []; runtime.brandMeteors = []; runtime.totems = [];
   runtime.enemies = []; runtime.projectiles = []; runtime.enemyProjs = [];
   runtime.hazards = []; runtime.effects = []; runtime.particles = [];
   runtime.groundLoot = []; runtime.props = []; runtime.targetEnemy = null;
@@ -869,7 +869,7 @@ export function exitCentralVault() {
   runtime.mapW = s.mapW; runtime.mapH = s.mapH;
   runtime.grid = s.grid; runtime.explored = s.explored; runtime.chunks = s.chunks;
   clearBladeVortex();
-  runtime.brands = []; runtime.brandMeteors = []; runtime.totems = [];
+  resetCurseSupports(); runtime.brands = []; runtime.brandMeteors = []; runtime.totems = [];
   runtime.enemies = s.enemies; runtime.totalMapMobs = s.totalMapMobs;
   runtime.projectiles = []; runtime.enemyProjs = [];
   runtime.hazards = s.hazards; runtime.effects = []; runtime.particles = [];

@@ -7,7 +7,7 @@ import { audio } from '../../render/audio';
 import { makeItem } from '../../state/items';
 import { saveGame } from '../../state/save';
 import { resetPlayerTempBuffs } from '../../state/stats';
-import { runtime, state } from '../../state/store';
+import { resetCurseSupports, runtime, state } from '../../state/store';
 import { recordCurrencyDrop, recordRealmBossKill, recordRealmBossRun } from '../../state/tracker';
 import { recordDropFeed, resetDummyDps, showLootBanner, triggerDivineAlert, updateBarsHUD, updateHUD } from '../../ui/hud';
 import { cloneDroppedItem, dropLootAt } from '../loot';
@@ -91,7 +91,7 @@ function startBossRealm(realmId: BossRealmId, proc: LeagueProc) {
   runtime.grid = new Uint8Array(RW * RW);
   runtime.explored = new Uint8Array(RW * RW);
   runtime.chunks = new Map();
-  runtime.brands = []; runtime.brandMeteors = []; runtime.totems = [];
+  resetCurseSupports(); runtime.brands = []; runtime.brandMeteors = []; runtime.totems = [];
   runtime.enemies = [];
   runtime.projectiles = [];
   runtime.enemyProjs = [];

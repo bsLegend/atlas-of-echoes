@@ -34,7 +34,7 @@ import { getPlayerStats, resetPlayerTempBuffs } from '../state/stats';
 
 import { saveGame } from '../state/save';
 
-import { clearBladeVortex, runtime, state } from '../state/store';
+import { resetCurseSupports, clearBladeVortex, runtime, state } from '../state/store';
 
 import { showLootBanner, resetDummyDps, updateBarsHUD, updateHUD } from '../ui/hud';
 
@@ -49,7 +49,7 @@ export function enterHideout() {
   runtime.grid = new Uint8Array(HIDEOUT_TILES*HIDEOUT_TILES);
   runtime.explored = new Uint8Array(HIDEOUT_TILES*HIDEOUT_TILES).fill(1);
   runtime.chunks.clear();
-  runtime.brands = []; runtime.brandMeteors = []; runtime.totems = [];
+  resetCurseSupports(); runtime.brands = []; runtime.brandMeteors = []; runtime.totems = [];
   runtime.enemies = []; runtime.projectiles = []; runtime.enemyProjs = [];
   runtime.hazards = []; runtime.effects = []; runtime.particles = [];
   runtime.groundLoot = []; runtime.props = []; runtime.portalPos = null; runtime.targetEnemy = null;
@@ -172,7 +172,7 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
   runtime.explored = new Uint8Array(MAP_TILES*MAP_TILES);
   runtime.chunks.clear();
   clearBladeVortex();
-  runtime.brands = []; runtime.brandMeteors = []; runtime.totems = [];
+  resetCurseSupports(); runtime.brands = []; runtime.brandMeteors = []; runtime.totems = [];
   runtime.enemies = []; runtime.projectiles = []; runtime.enemyProjs = [];
   runtime.hazards = []; runtime.effects = []; runtime.particles = [];
   runtime.groundLoot = []; runtime.props = []; runtime.portalPos = null; runtime.targetEnemy = null;

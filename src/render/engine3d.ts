@@ -1229,8 +1229,27 @@ export const Engine3D = {
         wCore.scale.set(wLen, 12, 6);
         wCore.material.color.set('#fde047');
         wCore.material.opacity = Math.min(0.85, a * 0.9);
-      } else if (ef.type==='hexRune' || ef.type==='sigil' || ef.type==='markGround') {
-        const ground = ef.type==='markGround';
+      } else if (ef.type==='burstingToad') {
+        const x = ef.x+(ef.ox-ef.x)*a, z = ef.y+(ef.oy-ef.y)*a;
+        const height = 9+65*Math.sin(Math.PI*a);
+        const angle = Math.atan2(ef.x-ef.ox,ef.y-ef.oy);
+        const part = (side,forward,up,w,h,len,color) => {
+          const m = this._ensurePoolMesh(this.projMeshes,pCursor++,()=>new THREE.Mesh(orbGeo,new THREE.MeshBasicMaterial()));
+          m.geometry = orbGeo;
+          m.position.set(x+side*Math.cos(angle)+forward*Math.sin(angle),height+up,z-side*Math.sin(angle)+forward*Math.cos(angle));
+          m.rotation.set(0,angle,0);
+          m.scale.set(w,h,len);
+          m.material.color.set(color);
+        };
+        placeDisc(x,2,z,12,'#581c87',0.35);
+        part(0,0,0,1.65,1.2,2,ef.color);
+        for (const side of [-1,1]) {
+          part(9*side,-8,-3,0.65,0.65,1.7,'#9333ea');
+          part(6*side,7,6,0.55,0.6,0.55,'#f5d0fe');
+          part(6*side,10,7,0.3,0.32,0.3,'#3b0764');
+        }
+      } else if (ef.type==='curseZone' || ef.type==='hexRune' || ef.type==='sigil' || ef.type==='markGround') {
+        const ground = ef.type==='markGround' || ef.type==='curseZone';
         const radius = ef.r*(ground ? 1 : 1-a*0.55);
         placeDisc(ef.x,2,ef.y,radius,ef.color,ground ? 0.24 : a*0.15);
         placeRing(ef.x,3,ef.y,radius,ef.color,ground ? 0.55 : a);

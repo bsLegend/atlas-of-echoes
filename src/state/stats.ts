@@ -246,6 +246,9 @@ export function getPlayerStats(): Record<string, any> {
   const loneWalkerBoots = (validBoots && validBoots.fx === 'lone_walkers_boots') ? validBoots : null;
 
   const lifeSeal = keystones.has('ci') ? 100 : asc.beidatsGaze ? 50 : asc.beidatsHand ? 25 : 0;
+  if (state.hotbar.some(id=>SKILLS[id]?.type==='hex' &&
+      state.equippedGems[id]?.supports.slice(0,state.skillSockets[id] || 1).some(g=>g?.gemId==='awakened_hextouch' && g.level===5)
+      && isSupportCompatible(SKILLS[id],'awakened_hextouch',state.skillSupports[id]))) curses.extraCurses++;
   const { activeAuras, effectiveAuraLevels, auraCosts, reservedMpPct, reservedLifePct } =
     resolveAuras(state, resEff, grantedAuraId, grantedAuraLvl, lifeSeal);
 
@@ -722,8 +725,11 @@ export function computeSkillCastParams(skillId, st, rawSupps: string[] = [], skL
   const brand = sk.type==='brand';
   const baseSpeed = incSpdPct - (brand ? st.actionOnlySpeed||0 : 0);
   const effSpdMult = Math.max(0.25, (1 + baseSpeed / 100) * (brand ? st.actionSpeed||1 : 1) * moreSpdMult * (isAttack && st.dual ? 1.1 : 1));
-  const durMult = Math.max(0.2, (1 + ((st.skillDurationPct || 0) + (sk.type === "hex" ? st.curseDurationPct || 0 : 0) + (sk.type === "brand" ? st.brandDurationPct || 0 : 0)) / 100) * suppDurMult);
-  const aoeMult = sk.bv || sk.tags.includes('Hex') ? Math.sqrt(Math.max(0.25, 1 + (st.aoe || 0) / 100)) * (1 + aoeAddPct / 100) * aoeMoreMult
+  const durationBonus = sk.type==='hex' ? (st.curseDurationPct || 0)+(supps.includes('hexpass') ? 10 : 0)
+    : brand ? st.brandDurationPct || 0 : 0;
+  const durMult = Math.max(0.2, (1+((st.skillDurationPct || 0)+durationBonus)/100)*suppDurMult);
+  const aoeMult = sk.type==='hex' ? Math.sqrt(Math.max(0.25,1+((st.aoe || 0)+aoeAddPct)/100))*aoeMoreMult
+    : sk.bv || sk.tags.includes('Hex') ? Math.sqrt(Math.max(0.25, 1 + (st.aoe || 0) / 100)) * (1 + aoeAddPct / 100) * aoeMoreMult
     : Math.max(0.45, (1 + (st.aoe || 0) / 100 + aoeAddPct / 100) * aoeMoreMult);
   const recall = skillId === 'brand_recall';
   const baseMana = recall ? 7 + Math.round(9 * Math.min(19,skLvl-1)/19) : sk.mana;

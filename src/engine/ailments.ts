@@ -1,4 +1,4 @@
-import { curseTaken, getEnemyCurseModifiers } from './curseModifiers';
+import { witherMultiplier, curseTaken, getEnemyCurseModifiers } from './curseModifiers';
 import type { AilmentInstance, AilmentType, Enemy, EnemyAilmentState, StatsMap, SupportDef } from '../types';
 export type { AilmentInstance, AilmentType, EnemyAilmentState } from '../types';
 
@@ -263,7 +263,7 @@ export function tickEnemyAilments(e:DotTarget, dt:number, moving:boolean, st:Sta
     }
     if (dance) bleed = dance.sort((x,y)=>y-x).slice(0,8).reduce((x,y)=>x+y,0);
     ignite *= (e.mods?.some(m=>m.id==='elem_resistant') ? 0.6 : 1)+a.scorchEffect+a.combustion+cm.fireResDelta/100;
-    poison *= ((e.mods?.some(m=>m.id==='toxic') ? 0.65 : 1)+cm.chaosResDelta/100)*(e.wither>0 ? 1.15 : 1);
+    poison *= ((e.mods?.some(m=>m.id==='toxic') ? 0.65 : 1)+cm.chaosResDelta/100)*witherMultiplier(e);
     bleed *= (1-((e.physDr||0)-cm.physDrDelta)/100)*curseTaken(e,cm,'phys',true);
     ignite *= curseTaken(e,cm,'fire',true);
     poison *= curseTaken(e,cm,'chaos',true);

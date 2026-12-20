@@ -8,7 +8,7 @@ export const ALL_SKILL_TAGS: readonly SkillTag[] = [
   'Aura', 'Herald', 'Curse', 'Hex', 'Mark', 'Warcry', 'Guard',
   'Stance', 'Arcane', 'Movement', 'Travel', 'Blink', 'Duration',
   'Attack', 'Spell', 'Support', 'Trigger', 'Channelling',
-  'Chaining', 'Nova', 'Orb', 'Physical', 'Fire', 'Cold', 'Lightning', 'Chaos', 'Critical'
+  'Awakened', 'Exceptional', 'Chaining', 'Nova', 'Orb', 'Physical', 'Fire', 'Cold', 'Lightning', 'Chaos', 'Critical'
 ];
 
 const DAMAGING_TAGS: SkillTag[] = [
@@ -21,6 +21,69 @@ const UTILITY_EXCLUDED_TAGS: SkillTag[] = [
 ];
 
 export const SUPPORT_GEMS: Record<string, SupportDef> = {
+  void_manipulation: {
+    id:'void_manipulation', name:'Void Manipulation', short:'VM', color:'#4ade80', icon:'VM',
+    tags:['Support','Chaos'], supportedTags:['Chaos'], manaCostMult:1.3,
+    elemMoreMap:{chaos:1.34}, noElements:true,
+    desc:'34% more Chaos damage. Deal no Elemental damage. Supports Doom Blast and Bursting Toad.'
+  },
+  hextouch: {
+    id:'hextouch', name:'Hextouch', short:'HT', color:'#a78bfa', icon:'HT',
+    tags:['Support','Hex','Trigger'], supportedTags:['Hex'], manaCostMult:1.3, curseMultiplier:0.65, durMult:0.5,
+    desc:'Player hits apply this Hex once per target every 0.25s. 35% less effect and 50% less duration.'
+  },
+  awakened_hextouch: {
+    id:'awakened_hextouch', name:'Awakened Hextouch', short:'AHT', color:'#f87171', icon:'AHT',
+    tags:['Support','Hex','Trigger','Awakened'], supportedTags:['Hex'], manaCostMult:1.3, curseMultiplier:0.8, durMult:0.6,
+    dropOnly:true, maxLevel:5, xpPerLevel:NORMAL_GEM_TOTAL_XP,
+    desc:'Player hits apply this Hex every 0.25s per target. 20% less effect and 40% less duration. +1 curse limit at level 5.'
+  },
+  mark_on_hit: {
+    id:'mark_on_hit', name:'Mark On Hit', short:'MOH', color:'#4ade80', icon:'MOH',
+    tags:['Support','Mark','Trigger'], supportedTags:['Mark'], manaCostMult:2, curseMultiplier:0.85,
+    desc:'Hits against rares or bosses trigger this Mark for double mana. 4s cooldown. 15% less effect.'
+  },
+  blasphemy: {
+    id:'blasphemy', name:'Blasphemy', short:'BLS', color:'#a78bfa', icon:'BLS',
+    tags:['Support','Hex','Aura'], supportedTags:['Hex'], curseReservation:35, curseMultiplier:0.75, aoePct:60,
+    desc:'Reserve 35% mana to curse nearby enemies. 25% less effect and 60% increased area.'
+  },
+  awakened_blasphemy: {
+    id:'awakened_blasphemy', name:'Awakened Blasphemy', short:'ABL', color:'#f87171', icon:'ABL',
+    tags:['Support','Hex','Aura','Awakened'], supportedTags:['Hex'], curseReservation:32, curseMultiplier:0.75, aoePct:85,
+    dropOnly:true, maxLevel:5, xpPerLevel:NORMAL_GEM_TOTAL_XP,
+    desc:'Reserve 32% mana to curse nearby enemies. 25% less effect and 85% increased area. 10% increased effect at level 5.'
+  },
+  eldritch_blasphemy: {
+    id:'eldritch_blasphemy', name:'Eldritch Blasphemy', short:'EBL', color:'#e879f9', icon:'EBL',
+    tags:['Support','Hex','Aura','Exceptional'], supportedTags:['Hex'], curseReservation:33, curseMultiplier:0.75, aoePct:85, dropOnly:true,
+    desc:'Reserve 33% mana. 25% less effect and 85% increased area. After 5s nearby, enemies deal 10% less damage and act 10% slower. Lingers 1s.'
+  },
+  impending_doom: {
+    id:'impending_doom', name:'Impending Doom', short:'ID', color:'#c084fc', icon:'ID',
+    tags:['Support','Hex','Spell','AoE','Chaos','Trigger'], supportedTags:['Hex'], manaCostMult:1.3,
+    desc:'When this self-cast Hex ends, Doom Blast hits nearby enemies with Chaos damage. Stores 3 charges, recovering one every 0.15s.'
+  },
+  hex_bloom: {
+    id:'hex_bloom', name:'Hex Bloom', short:'HB', color:'#e879f9', icon:'HB',
+    tags:['Support','Hex','AoE'], supportedTags:['Hex'], manaCostMult:1.2, aoePct:25,
+    desc:'On death spread this Hex to nearby enemies for its remaining duration, at least 2.5s. 25% increased area.'
+  },
+  cursed_ground: {
+    id:'cursed_ground', name:'Cursed Ground', short:'CG', color:'#a78bfa', icon:'CG',
+    tags:['Support','Hex','AoE','Duration'], supportedTags:['Hex'], manaCostMult:1.2, aoePct:20,
+    desc:'Curse enemies standing in a zone for 10s. One zone per Hex. 20% increased area.'
+  },
+  hextoad: {
+    id:'hextoad', name:'Hextoad', short:'TOA', color:'#e879f9', icon:'TOA',
+    tags:['Support','Hex','AoE','Duration','Spell','Chaos','Exceptional'], supportedTags:['Hex'], manaCostMult:1.6, dropOnly:true,
+    desc:'Create one cursed zone for 12s. Every 0.9s a toad leaps and explodes for Chaos damage, inflicting Withered for 2s (+6% Chaos damage taken, up to 15 stacks).'
+  },
+  hexpass: {
+    id:'hexpass', name:'Hexpass', short:'HP', color:'#e879f9', icon:'HP',
+    tags:['Support','Hex','Exceptional'], supportedTags:['Hex'], manaCostMult:1.5, aoePct:-25, dropOnly:true,
+    desc:'Bypass Hexproof. Cursed enemies cannot crit. 10% increased curse duration and 25% reduced area.'
+  },
   empower: {
     id:'empower', name:'Empower Support', short:'EMP', color:'#fb7185', icon:'◆',
     tags:['Support'], supportedTags:[...ALL_SKILL_TAGS], dropOnly:true,
@@ -664,14 +727,34 @@ export function getSupportDefs(supps: string[] = []): SupportDef[] {
 export function getEffectiveSkillTags(skill: SkillDef | string, links: string[] = []): SkillTag[] {
   const sk = typeof skill === 'string' ? SKILLS[skill] : skill;
   const tags = sk?.tags || [];
+  if (sk?.type==='hex' || sk?.type==='mark') {
+    const mode = links.find(id=>SUPPORT_GEMS[id]?.curseMultiplier && isSupportCompatible(sk,id,links));
+    if (mode) return [...tags,SUPPORT_GEMS[mode].curseReservation ? 'Aura' : 'Trigger'];
+  }
   return links.some(id => SUPPORT_GEMS[id]?.totemKind && isSupportCompatible(sk,id)) && !tags.includes('Totem') ? [...tags, 'Totem'] : tags;
 }
+
+const touches = ['hextouch','awakened_hextouch'];
+const grounds = ['cursed_ground','hextoad'];
+const curseAuras = ['blasphemy','awakened_blasphemy','eldritch_blasphemy'];
+const exclusive = [
+  [...curseAuras,...touches,'impending_doom'],
+  [...curseAuras,...grounds,'hex_bloom']
+];
 
 export function isSupportCompatible(skill: SkillDef | null | undefined, suppId: string, linkedSupps: string[] = []): boolean {
   if (!skill || !Array.isArray(skill.tags) || !skill.tags.length) return false;
   const gem = SUPPORT_GEMS[suppId];
   if (!gem) return false;
-  if ((skill.tags.includes('Curse') || skill.type==='bane') && (gem.totemKind || gem.spellCascade)) return false;
+  if (skill.type==='mark') return suppId==='mark_on_hit' || suppId==='empower';
+  if (gem.supportedTags.length===1 && gem.supportedTags[0]==='Hex' && skill.type!=='hex') return false;
+  if (skill.type==='hex') {
+    if (suppId==='void_manipulation') return linkedSupps.some(k=>k==='impending_doom' || k==='hextoad');
+    if (exclusive.some(group=>group.includes(suppId) && linkedSupps.some(id=>id!==suppId && group.includes(id)))) return false;
+    return gem.supportedTags.length===1 && gem.supportedTags[0]==='Hex' ||
+      ['empower','aoe','more_duration','less_duration','spell_cascade','faster_casting'].includes(suppId);
+  }
+  if (skill.type==='bane' && (gem.totemKind || gem.spellCascade)) return false;
   if (skill.bv && (gem.totemKind || gem.spellCascade)) return false;
   if (skill.type === 'winter_orb' && (suppId === 'pierce' || suppId === 'chain' || suppId === 'fork' || suppId === 'return_proj')) return false;
   if (gem.totemKind && (skill.type === 'rf' || skill.id === 'brand_recall')) return false;

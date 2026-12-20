@@ -1,4 +1,5 @@
-import { AURAS } from '../data/skills';
+import { SUPPORT_GEMS, isSupportCompatible } from '../data/supports';
+import { SKILLS, AURAS } from '../data/skills';
 import { AURA_LIMIT, AURA_SOCKET_LIMIT, AURA_SUPPORTS } from '../data/auraSupports';
 import type { SaveState } from '../types';
 
@@ -50,6 +51,18 @@ export function resolveAuras(save: SaveState, efficiency: number, granted: strin
     auraCosts[id] = cost;
     reservedMpPct += cost.mana;
     reservedLifePct += cost.life;
+  }
+  for (const id of save.hotbar || []) {
+    if (SKILLS[id]?.type!=='hex') continue;
+    const links = (save.skillSupports[id] || []).slice(0,save.skillSockets[id] || 1);
+    const key = links.find(k=>SUPPORT_GEMS[k]?.curseReservation && isSupportCompatible(SKILLS[id],k,links));
+    if (!key) continue;
+    const mana = Math.max(5,Math.round(SUPPORT_GEMS[key].curseReservation/(1+Math.max(-90,efficiency)/100)));
+    if (reservedMpPct+mana>90) continue;
+    reservedMpPct += mana;
+    activeAuras.add(id);
+    effectiveAuraLevels[id] = save.unlockedSkills[id] || 1;
+    auraCosts[id] = {mana,life:0,multiplier:1};
   }
   return { activeAuras, effectiveAuraLevels, auraCosts, reservedMpPct, reservedLifePct };
 }

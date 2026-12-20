@@ -45,6 +45,15 @@ export const CURSE_DEFS:Record<string,Definition> = {
     desc:'Hits restore 2 flask charges every 0.5s. Ignite and Poison create ground dealing 40% of their DPS for 4s.',values:{flaskChargesOnHit:[2,2]}}
 };
 
+export const CURSE_BLASTS:Record<string,SkillDef> = {};
+for (const [id,name,baseDmg,addedDmgEff,range] of [
+  ['doom_blast','Doom Blast',95,1.8,115], ['bursting_toad','Bursting Toad',110,2,110]
+] as const) {
+  CURSE_BLASTS[id] = {id,name,baseDmg,addedDmgEff,range,baseCrit:5,elem:'chaos',dmg:1,
+    cls:'witch',kind:'spell',type:'blast',isSpell:true,icon:'*',color:'#c084fc',cd:0,mana:0,
+    tags:['Spell','AoE','Chaos','Trigger'],desc:name};
+}
+
 export const CURSE_SKILLS:Record<string,SkillDef> = {};
 for (const [id,d] of Object.entries(CURSE_DEFS)) {
   const hex = d.kind === 'hex';

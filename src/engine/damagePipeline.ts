@@ -73,7 +73,7 @@ export function prepareDamage(st, dt:number) {
     if (remaining < 8) break;
     const a = e.ailments;
     // Small stacks are cheaper to resolve locally than to copy between threads.
-    if (e.dead || e.inStasis || e.curses?.length || !a || a.instances.length < 8) continue;
+    if (e.dead || e.inStasis || e.curses?.length || e.withered?.length || !a || a.instances.length < 8) continue;
     if (a.instances.length > remaining) continue;
     remaining -= a.instances.length;
     const moving = a.lastX !== e.x || a.lastY !== e.y;
@@ -101,7 +101,7 @@ export function resolveAilments(e:Enemy, dt:number, moving:boolean, st) {
   const next = preparedDots.get(e);
   if (next) {
     preparedDots.delete(e);
-    if (!e.curses?.length && next.generation === generation && next.dt === dt && next.moving === moving &&
+    if (!e.curses?.length && !e.withered?.length && next.generation === generation && next.dt === dt && next.moving === moving &&
         next.original === e.ailments && next.revision === ailmentRevision(e.ailments) &&
         next.mods === e.mods && next.expMods === e.expMods &&
         next.wither === e.wither && next.vulnerability === e.vulnerability &&

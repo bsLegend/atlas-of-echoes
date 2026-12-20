@@ -151,7 +151,7 @@ function renderGems(purchased = '') {
     state.gemInventory.map((g,index) => ({...g,index})).filter(g => g.kind === kind);
   const rows = items.filter(({gemId}) => {
     const g = defs[gemId];
-    return (!target || isSupportCompatible(SKILLS[target], gemId, state.skillSupports[target])) &&
+    return (!target || isSupportCompatible(SKILLS[target], gemId, links.filter((_,i)=>!picker || i!==supportSlot))) &&
       !equippedSupports.has(gemId) &&
       [g.name,g.short || '',g.desc || g.description,...(g.tags || [])].join(' ').toLowerCase().includes(query);
   }).map(({gemId, level, index}) => {

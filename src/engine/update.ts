@@ -1,3 +1,4 @@
+import { fireDotResistanceMultiplier } from './exposure';
 import { skillAtLevel } from '../data/skillLevels';
 import { curseBlast, updateCurseSupports, curseDotDamage, updateEnemyCurses, getEnemyCurseModifiers } from './curses';
 import { curseTaken } from './curseModifiers';
@@ -701,7 +702,7 @@ export function update(dt) {
       e.ashBurn -= decay;
       const preAshHp = e.hp;
       let ashTick = (e.ashBurnDps || 0) * (1 + (st.moreDot || 0) / 100) * dt;
-      ashTick *= curseTaken(e,cm,'fire',true)*taken(e,st.uniques.has('yoke'))*(cm.fireResDelta/100+(e.mods?.some(m=>m.id==='elem_resistant') ? 0.6 : 1)+(a?.scorchEffect||0)+(a?.combustion||0));
+      ashTick *= curseTaken(e,cm,'fire',true)*taken(e,st.uniques.has('yoke'))*(fireDotResistanceMultiplier(e,st,cm.fireResDelta));
       if (e.expMods && e.expMods.length) {
         for (const em of e.expMods) {
           if (em.danger?.drElem === 'fire') ashTick *= (1 - (em.danger.drPct || 0.80));

@@ -299,7 +299,7 @@ export function applyHitAilments(ctx: HitAilmentContext) {
 }
 
 // Split at expirations so a weaker application takes over even within a long frame.
-export function tickEnemyAilments(e:DotTarget, dt:number, moving:boolean, st:StatsMap={}) {
+export function tickEnemyAilments(e:DotTarget, dt:number, moving:boolean, st:StatsMap={}, fireMultiplier?:number) {
   const a = e.ailments;
   if (a?.hoarfrostTime>0 && (a.hoarfrostTime-=dt)<=0) a.hoarfrost=0;
   if (!a?.instances.length) {
@@ -329,7 +329,7 @@ export function tickEnemyAilments(e:DotTarget, dt:number, moving:boolean, st:Sta
     }
     if (dance) bleed = dance.sort((x,y)=>y-x).slice(0,8).reduce((x,y)=>x+y,0);
     if (st.keystones?.has('voracious_flame')) ignite+=secondIgnite;
-    ignite *= (e.mods?.some(m=>m.id==='elem_resistant') ? 0.6 : 1)+a.scorchEffect+a.combustion+cm.fireResDelta/100;
+    ignite *= fireMultiplier ?? ((e.mods?.some(m=>m.id==='elem_resistant') ? 0.6 : 1)+a.scorchEffect+a.combustion+cm.fireResDelta/100);
     poison += decay;
     bleed *= 1+rupture.moreBleedPct*stacks/100;
     poison *= ((e.mods?.some(m=>m.id==='toxic') ? 0.65 : 1)+cm.chaosResDelta/100)*witherMultiplier(e,st);

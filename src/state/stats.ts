@@ -590,6 +590,7 @@ export function getPlayerStats(): Record<string, any> {
   const slowImmune = uniques.has('kaoms_roots') || gear.avoidSlow >= 100;
   if (!slowImmune && !masteryFlags.has('prot_immune_slow') && !shrineImpenetrable && (runtime.player.hinderT || 0) > 0) { speed = Math.round(speed * (0.70)); }
   const clock=ascCombat();
+  if (asc.mastermindOfDiscord && clock.timers.exposure>clock.time) gear.mpRegenPct=(gear.mpRegenPct||0)+1;
   if (asc.avatarOfTheWilds && clock.timers.unbound>clock.time) gear.unbound=1;
   const onGround=onCreatedGround(runtime.player,asc,true);
   const fungalGround=keystones.has('worship_the_blightheart');

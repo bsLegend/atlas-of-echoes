@@ -1,3 +1,4 @@
+import { exposureReduction, exposeOnHit, inflictExposure, fireDotResistanceMultiplier } from './exposure';
 import { throwDevice, mineAura, mineReservation } from './devices';
 import { beginWarcry, consumeExertion } from './warcries';
 import { syncPhantasm, damagePhantasm } from './phantasms';
@@ -1357,7 +1358,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   if (!e.isDummy && ground && !st.fungalGround) {
     rawCrit *= 1.15;
   }
-  rawCrit *= 1 + ((hitOpts.projectileSource?.secondForm ? 300 : 0) + (st.globalCritPct || 0) + (attack ? st.attackCritPct || 0 : 0))/100;
+  rawCrit *= 1 + ((hitOpts.projectileSource?.secondForm ? 300 : 0) + (st.globalCritPct || 0) + (st.masteryFlags.has('exposed_crit') && exposureReduction(e,'light') ? 60 : 0) + (attack ? st.attackCritPct || 0 : 0))/100;
   if (hitOpts.projectileSource?.secondForm) suppCritMulti+=50;
   rawCrit *= suppCritChanceMult*(st.gear.daggerMaster?1.2:1);
   const elusiveCritBonus = (st.elusiveEffect || 0) > 0 ? suppElusiveCritMulti : 0;
@@ -1586,16 +1587,17 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
         if (asc.heartOfDestruction && ascCombat().timers.convergence>ascCombat().time) cDmg*=1.3;
         if (k==='cold' && st.keystones.has('bitter_frost')) cDmg*=1+(e.ailments?.chillEffect||0);
         const extraExposure = (k==='cold' && asc.voidBeacon && close ? .2 : 0)
-          + (e.equilibrium?.until>runtime.mapTime && !e.equilibrium[k] ? (asc.mastermindOfDiscord ? .5 : .25) : 0);
-        if (!(asc.inevitableJudgement && isCrit)) cDmg *= extraExposure+penetration/100+(modElemRes ? 0.60 : 1)+cm[k+'ResDelta']/100+exposure+(e.ailments?.scorchEffect||0)+(k==='fire' ? e.ailments?.combustion||0 : 0);
+          + exposureReduction(e,k);
+        if (periodic && k==='fire') cDmg*=fireDotResistanceMultiplier(e,st,cm.fireResDelta);
+        else if (!(asc.inevitableJudgement && isCrit)) cDmg *= extraExposure+penetration/100+(modElemRes ? 0.60 : 1)+cm[k+'ResDelta']/100+exposure+(e.ailments?.scorchEffect||0)+(k==='fire' ? e.ailments?.combustion||0 : 0);
         if (overload) cDmg *= 1.4;
         if (st.gear.unbound) cDmg*=2;
         if (taming) cDmg *= 1+taming/(100+st.dmgPct+st[k+'DmgPct']+(isSpellHit ? st.spellIncrease : 0));
       }
       if (k === 'light' && modStorm) cDmg *= 0.65;
       if (k==='chaos' && sourceSkillId==='hexblast') {
-        cDmg*=Math.max(...['fire','cold','light'].map(el=>{
-          let mult=(modElemRes ? .6 : 1)+cm[el+'ResDelta']/100+exposure+(e.ailments?.scorchEffect||0);
+        cDmg*=Math.max(...(['fire','cold','light'] as const).map(el=>{
+          let mult=(modElemRes ? .6 : 1)+cm[el+'ResDelta']/100+exposureReduction(e,el)+exposure+(e.ailments?.scorchEffect||0);
           if (el==='fire') mult+=e.ailments?.combustion||0;
           if (el==='light' && modStorm) mult*=.65;
           if (!invertElem) for (const mod of e.expMods||[]) if (mod.danger?.drElem===el) mult*=1-(mod.danger.drPct||.8);
@@ -1781,8 +1783,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
     }
   }
 
-  if (st.keystones.has('elemental_equilibrium') && (hit.fire || hit.light || hit.cold))
-    e.equilibrium={...hit,until:runtime.mapTime+4};
+  if (!periodic && !hitOpts.fromMinion && !e.inStasis && dmg>0) exposeOnHit(e,hit,st);
   if (!proxy && state.ascendancyId && !e.inStasis) onAscendancyHit(e,isCrit,isSpellHit);
 
   if (sourceSkillId==='bursting_toad') addWither(e,2);
@@ -2580,6 +2581,9 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
         const prevented=40+(st.asc.spellbreaker && fullEs?20:0)+(st.gear.preventSuppressed||0)+n+(st.asc.lessonOfTheSeasons?3*missingBark:0);
         rawDmg*=Math.max(0,100-prevented)/100;
         clock.suppressed.push(clock.time+4);
+        if (info.attacker && st.masteryFlags.has('suppress_exposure')) {
+          for (const k of ['fire','cold','light'] as const) inflictExposure(info.attacker,k,st);
+        }
         if (st.gear.esSuppress) p.es=Math.min(p.maxEs,p.es+st.gear.esSuppress);
         if (st.gear.flaskSuppress) p.flasks.hp=Math.min(5,p.flasks.hp+st.gear.flaskSuppress);
         if (st.asc.spellbreaker) restartRecharge=Math.random()<.5;

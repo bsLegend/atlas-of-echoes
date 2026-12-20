@@ -725,7 +725,7 @@ const unavailableKeystones = new Set([
 ]);
 const unhandledMajors = new Set([
   'radiantCrusade','unwaveringCrusade',
-  'tukohamaWarsHerald','ramakoSunsLight','ngamahuFlamesAdvance',
+  'tukohamaWarsHerald','ngamahuFlamesAdvance',
   'measuredRetaliation','unhallowedRite',
   'bringerOfRuin','liegeOfThePrimordial','inspirational','worthyCauses','mistressOfSacrifice','essenceGlutton',
   'plaguebringer','corpsePact','mysticalInfusion','masterDistiller',

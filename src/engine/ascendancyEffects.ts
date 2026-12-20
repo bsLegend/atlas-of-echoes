@@ -6,6 +6,8 @@ import { on } from '../events';
 import { state, runtime } from '../state/store';
 import { ascendancyFlags, currentAscendancy } from './ascendancy';
 import { findEnemiesNear } from './spatial';
+import { fireDotResistanceMultiplier } from './exposure';
+import { getEnemyCurseModifiers } from './curseModifiers';
 import { legacyScorch, tickEnemyAilments } from './ailments';
 import type { Enemy } from '../types';
 import { gainCharge, recordDummyDamage } from './combat';
@@ -13,6 +15,7 @@ type Point = { x: number, y: number };
 function freshCombat() {
   return {
     grid:runtime.grid, owner:state, id:state.ascendancyId, time:0,
+    exposures:new WeakMap<object,import("./exposure").ExposureState>(),
     flames:new WeakMap<object,{until:number;extra:number}[]>(), removedFlames:[] as number[],
     tauntingTotems:new WeakMap<object,{id:number;until:number}>(),
     groundEnemies:new WeakMap<object,number>(),
@@ -279,7 +282,7 @@ export function tickAscendancy(dt: number, st: StatsMap, grounds = []) {
   if (d) {
     for (const key of ['stunT','maimT','timeFreeze']) if (d[key]>0) d[key]-=dt;
     legacyScorch(d,st,Math.hypot(d.x-runtime.player.x,d.y-runtime.player.y)<=200);
-    const damage = tickEnemyAilments(d,dt,false,st)+curseDotDamage(d,dt,st,grounds);
+    const damage = tickEnemyAilments(d,dt,false,st,fireDotResistanceMultiplier(d,st,getEnemyCurseModifiers(d,st).fireResDelta))+curseDotDamage(d,dt,st,grounds);
     updateEnemyCurses(d,dt,st);
     if (damage) {
       recordDummyDamage(damage);

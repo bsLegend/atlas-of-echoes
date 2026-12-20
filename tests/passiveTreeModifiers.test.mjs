@@ -504,3 +504,71 @@ test('curse casting efficiency is independent of curse aura reservation',async()
   assert.equal(cast.gear.curseEfficiency,undefined);
   assert.equal(setup({allocatedNodes:[15400]}).gear.curseEfficiency,20);
 });
+
+const {exposureReduction,inflictExposure,fireDotResistanceMultiplier}=await server.ssrLoadModule('/src/engine/exposure.ts');
+function exposureTarget(){
+  return {x:runtime.player.x+80,y:runtime.player.y,hp:100000,maxHp:100000,es:0,maxEs:0,mods:[],rarity:'normal'};
+}
+function hitTarget(e,element,st,opts={}){
+  const before=e.hp;
+  fixedRoll(.99,()=>applyDamage(e,1000,element,[],'cleave',false,false,null,opts,{stats:()=>st}));
+  return before-e.hp;
+}
+test('Equilibrium applies after a hit, swaps elements, excludes DoT and minions and stops after refund',()=>{
+  const st=setup({allocatedNodes:[39085]});
+  const e=exposureTarget();
+  const base=hitTarget(exposureTarget(),'cold',st);
+  hitTarget(e,'fire',st);
+  close(exposureReduction(e,'fire'),0);
+  close(exposureReduction(e,'cold'),.25);
+  hitTarget(e,'cold',st,{isDot:true});
+  hitTarget(e,'cold',st,{fromMinion:true});
+  close(hitTarget(e,'cold',st),base*1.25);
+  close(exposureReduction(e,'cold'),0);
+  close(exposureReduction(e,'fire'),.25);
+
+  const refunded=setup({});
+  hitTarget(e,'cold',refunded);
+  close(exposureReduction(e,'fire'),0);
+});
+
+test('exposure magnitude, independent deadlines and Mastermind mana regeneration',()=>{
+  const st=setup({...ascendancy('elementalist','Mastermind of Discord'),...mastery('Fire Mastery','Fire Exposure')});
+  const e=exposureTarget();
+  const clock=ascCombat();
+  inflictExposure(e,'fire',st,25);
+  clock.time+=2;
+  inflictExposure(e,'fire',st);
+  close(exposureReduction(e,'fire'),.55);
+  clock.time+=2;
+  close(exposureReduction(e,'fire'),.4);
+  close(getPlayerStats().gear.mpRegenPct,(st.gear.mpRegenPct||0)+1);
+  clock.time+=2;
+  close(getPlayerStats().gear.mpRegenPct||0,st.gear.mpRegenPct||0);
+  close(exposureReduction(e,'fire'),0);
+});
+
+test('suppression mastery exposes the caster, not an attacker or a dodged spell',()=>{
+  const build=mastery('Spell Suppression Mastery','Exposure');
+  build.allocatedNodes.push(44103);
+  for (const [spell,acro] of [[false,false],[true,false],[true,true]]) {
+    setup({...build,allocatedNodes:[...build.allocatedNodes,...(acro?[findNode('Acrobatics').id]:[])]});
+    const attacker=exposureTarget();
+    fixedRoll(.03,()=>damagePlayer(5,false,{dmgType:'fire',attacker,spell}));
+    for (const k of ['cold','fire','light']) close(exposureReduction(attacker,k),spell&&!acro?.1:0);
+  }
+});
+
+test('Ramako replaces fire DoT resistance only while stationary and within six metres',()=>{
+  const st=setup(ascendancy('chieftain',"Ramako, Sun's Light"));
+  const e=exposureTarget();
+  e.mods=[{id:'elem_resistant'}];
+  inflictExposure(e,'fire',st);
+  runtime.player.stationaryT=1;
+  close(fireDotResistanceMultiplier(e,st,10),1.2);
+  e.x+=241;
+  close(fireDotResistanceMultiplier(e,st,10),.8);
+  runtime.player.stationaryT=0;
+  e.x-=241;
+  close(fireDotResistanceMultiplier(e,st,10),.8);
+});

@@ -15,7 +15,7 @@ export const uniqueJewels:Record<string,Unique> = {
   meek:{ name:'Might of the Meek', base:'Crimson', weight:5, radius:215,
     text:'Nearby small passives are 50% stronger. Nearby notables grant nothing.' },
   within:{ name:'Energy From Within', base:'Cobalt', weight:6, radius:215, corrupted:true,
-    ranges:{esPct:[3,6]}, text:'Nearby increases to maximum life apply to energy shield instead.' },
+    ranges:{esPct:[3,6]}, text:'Nearby flat and percentage bonuses to maximum Life apply to Energy Shield instead.' },
   healthy:{ name:'Healthy Mind', base:'Cobalt', weight:6, radius:215, corrupted:true,
     ranges:{mpPct:[15,20]}, text:'Nearby increases to maximum life apply to mana instead at double value.' },
   hidden:{ name:'Hidden Potential', base:'Viridian', weight:15, text:'+22% global damage per magic gear item equipped.' },

@@ -130,6 +130,7 @@ export function jewelEffects(save:SaveState, allocated:Set<number>, apply:(stats
   const entries = Object.entries(save.socketedJewels || {}).filter(([id,it])=>allocated.has(+id) && fitsSocket(nodes[id],it));
   const spectra = entries.filter(([,it])=>it.fx?.startsWith('spectrum')).length;
   const converted = new Map<number,string>();
+  const flatLifeToShield = new Set<number>();
   const suppressed = new Set<number>(), granted = new Set<number>(), amplified = new Set<number>();
   for (const [id,it] of entries) {
     for (const m of it.implicits) apply({[m.stat]:m.val});
@@ -138,6 +139,7 @@ export function jewelEffects(save:SaveState, allocated:Set<number>, apply:(stats
     const def = uniqueJewels[it.fx], center = nodes[id];
     if (!def?.radius) continue;
     for (const n of inRadius(center,def.radius)) {
+      if (it.fx==='within' && n.stats?.hp) flatLifeToShield.add(n.id);
       if (n.stats?.hpPct && (it.fx==='healthy' || it.fx==='within')) converted.set(n.id,it.fx);
       if (it.fx==='instinct' && n.type==='minor') (allocated.has(n.id)?suppressed:granted).add(n.id);
       if (it.fx==='meek') {
@@ -150,10 +152,18 @@ export function jewelEffects(save:SaveState, allocated:Set<number>, apply:(stats
   function stats(n) {
     if (suppressed.has(n.id)) return null;
     const result = amplified.has(n.id) ? scaled(n.stats,1.5) : n.stats;
-    if (!converted.has(n.id)) return result;
-    const {hpPct,...rest} = result;
-    if (converted.get(n.id)==='healthy') rest.mpPct=(rest.mpPct||0)+2*hpPct;
-    else rest.esPct=(rest.esPct||0)+hpPct;
+    const pctTarget = converted.get(n.id);
+    if (!pctTarget && !flatLifeToShield.has(n.id)) return result;
+    const rest = {...result};
+    if (flatLifeToShield.has(n.id)) {
+      rest.es = (rest.es || 0) + rest.hp;
+      delete rest.hp;
+    }
+    if (pctTarget) {
+      if (pctTarget==='healthy') rest.mpPct=(rest.mpPct||0)+2*rest.hpPct;
+      else rest.esPct=(rest.esPct||0)+rest.hpPct;
+      delete rest.hpPct;
+    }
     return rest;
   }
   for (const id of granted) apply(stats(nodes[id]));

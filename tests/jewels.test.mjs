@@ -244,3 +244,25 @@ test('jewel and equipment modifier indexes use the same section cards',async()=>
     if(it.cluster) assert.match(html,/Fettle/);
   }
 });
+
+test('Energy From Within converts flat and percentage Life independently within its radius',()=>{
+
+  const jewel={...makeJewel(80,'magic'),jewel:'Cobalt',fx:'within'};
+  let flat=0, percent=0;
+  for (const socket of regular) {
+    const s={socketedJewels:{[socket.id]:jewel}};
+    const {stats}=jewelEffects(s,new Set([socket.id]),()=>{});
+    for (const n of nodes) {
+      if (!n.stats?.hp && !n.stats?.hpPct) continue;
+      if (Math.hypot(n.x-socket.x,n.y-socket.y)>uniqueJewels.within.radius) {
+        assert.equal(stats(n),n.stats);
+        continue;
+      }
+      const {hp,hpPct,...expected}=n.stats;
+      if (hp) { flat++; expected.es=(expected.es||0)+hp; }
+      if (hpPct) { percent++; expected.esPct=(expected.esPct||0)+hpPct; }
+      assert.deepEqual(stats(n),expected);
+    }
+  }
+  assert.ok(flat>0 && percent>0);
+});

@@ -25,15 +25,15 @@ function dependentNodes<Id extends number | string>(
   return refund;
 }
 
-export function passiveRefund(allocated: ReadonlySet<number>, root: number, target: number) {
-  const node = PASSIVE_NODES[target];
+export function passiveRefund(allocated: ReadonlySet<number>, root: number, target: number, nodes = PASSIVE_NODES) {
+  const node = nodes[target];
   if (!node || node.type === 'start' || !allocated.has(target)) return new Set<number>();
   if (node.type === 'mastery') return new Set([target]);
 
-  const refund = dependentNodes(allocated, root, target, id => PASSIVE_NODES[id]?.links ?? []);
+  const refund = dependentNodes(allocated, root, target, id => nodes[id]?.links ?? []);
   // Masteries are sockets, not travel nodes. A surviving Notable keeps the socket active.
   for (const id of allocated) {
-    const mastery = PASSIVE_NODES[id];
+    const mastery = nodes[id];
     if (mastery?.type !== 'mastery') continue;
     const supports: number[] = mastery.clusterNotables.filter(n => allocated.has(n));
     if (supports.length && supports.every(n => refund.has(n))) refund.add(id);

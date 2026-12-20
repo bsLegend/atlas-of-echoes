@@ -1,0 +1,49 @@
+import type { Item } from '../types';
+import { clusterStats, jewelPool, socketCount, themes, uniqueJewels } from '../data/jewels';
+import { fmtStats } from '../data/passiveTree';
+import { STAT_META } from '../data/statsMeta';
+
+function modifier(it:Item, key:string, value:string) {
+  const notable = themes[it.cluster?.theme]?.notables[key];
+  if (notable) return `<b class="text-amber-200">${key}</b> · ${fmtStats(notable)}`;
+  if (key==='effect') return `+${value}% effect of small passives`;
+  if (key.endsWith('AsChaos')) return `Gain ${value}% of ${key==='fireAsChaos'?'fire':key==='coldAsChaos'?'cold':'lightning'} damage as extra chaos damage`;
+  const meta = STAT_META[key];
+  return `+${value}${meta?.unit || ''} ${meta?.label || key}`;
+}
+
+export function jewelIndex(it:Item) {
+  return ['prefix','suffix'].map(kind=>`<h3 class="font-arpg text-amber-200 mt-3">${kind==='prefix'?'Prefixes':'Suffixes'}</h3>`+
+    jewelPool(it).filter(a=>a.kind===kind).map(a=>`<div class="py-1 text-xs">${modifier(it,a.stat,a.min===a.max?String(a.min):a.min+'–'+a.max)}</div>`).join('')
+  ).join('');
+}
+
+export function jewelDetails(it:Item, ranges=false) {
+  const lines:string[] = [];
+  if (it.bricked) lines.push('<b class="text-rose-400">Unusable</b>');
+  if (it.corrupted) lines.push('<b class="text-rose-400">Corrupted</b>');
+  if (it.mirrored) lines.push('Mirrored');
+  for (const m of it.implicits) lines.push('Implicit · '+modifier(it,m.stat,String(m.val)));
+  const def = uniqueJewels[it.fx];
+  if (def) {
+    if (def.stats) lines.push(fmtStats(it.stats));
+    for (const [key,[min,max]] of Object.entries(def.ranges || {})) {
+      lines.push(modifier(it,key,it.stats[key]+(ranges?' ('+min+'–'+max+')':'')));
+    }
+    lines.push(def.text, it.fx.startsWith('spectrum')?'Limit 3 Grand Spectrums':'Limit 1');
+  }
+  if (it.codexVoices) lines.push('Simulacrum bosses only · Three sockets', 'Rolls 1, 3, 5 or 7 small passives that grant nothing.');
+  else if (it.cluster) {
+    const {small,notables} = clusterStats(it);
+    const slots = socketCount(it);
+    lines.push(`<b class="text-violet-200">${it.cluster.count} passives · ${slots} socket${slots===1?'':'s'}</b>`);
+    const count = it.cluster.count-slots-notables.length;
+    lines.push(`${count} small · ${fmtStats(small)||'Grant nothing'}`);
+  }
+  for (const m of it.mods) {
+    if (it.cluster && !ranges && !themes[it.cluster.theme]?.notables[m.stat]) continue;
+    const value = m.val+(ranges && m.min!==m.max ? ' ('+m.min+'–'+m.max+')':'');
+    lines.push((m.fractured?'◆ Fractured · ':'')+(it.cluster && !themes[it.cluster.theme]?.notables[m.stat]?'Small · ':'')+modifier(it,m.stat,value));
+  }
+  return lines.join('<br>');
+}

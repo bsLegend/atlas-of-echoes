@@ -5,7 +5,7 @@ import { DELIRIUM_MONSTER_MODS, DELIRIUM_ORBS, DELIRIUM_REWARD_TYPES, SIMULACRUM
 import { computeMapTotals } from '../../data/mapMods';
 import { audio } from '../../render/audio';
 import { Engine3D } from '../../render/engine3d';
-import { makeItem } from '../../state/items';
+import { makeItem, makeJewel } from '../../state/items';
 import { saveGame } from '../../state/save';
 import { runtime, state } from '../../state/store';
 import { showLootBanner, updateHUD } from '../../ui/hud';
@@ -173,6 +173,14 @@ export function onDeliriumEnemyKilled(e) {
   const d=fog(), pct=deliriousPct(e);
   if (!pct) return;
   d.kills++;
+  // Six boss kills per full arena. Only roll after the fog check above.
+  const voices = runtime.inSimulacrum && d.mode==='arena' && e.deliriumBoss && Math.random()<.025;
+  if (voices || Math.random() < (e.deliriumBoss ? .25 : .003 + pct*.00005)) {
+    const rarity = voices ? 'unique' : Math.random()<.35 ? 'rare' : 'magic';
+    const item = makeJewel(runtime.monsterLevel,rarity,true,!!voices);
+    runtime.groundLoot.push({kind:'item',item,...scatter(e)});
+    if (voices) showLootBanner(`Voices · ${item.cluster.count-3} small passives`, 'text-orange-300');
+  }
   if (e.deliriumMod==='Vengeful Blast') blast(e,e,72,0.95,'chaos',0.85);
   if (e.deliriumBoss) {
     splinters(e,(4+Math.round(runtime.mapTier*0.375))*SPLINTER_RATE,true);

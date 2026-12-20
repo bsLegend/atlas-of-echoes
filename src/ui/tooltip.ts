@@ -25,6 +25,7 @@ import { MAGES_LEGACIES, UNIQUE_FLAVOR, UNIQUE_TIERS, getMagebloodSummary } from
 
 import { getSkillSockets } from '../engine/combat';
 
+import { jewelDetails } from './jewels';
 import { uniqueAffixes, LOOT_TIERS, getDisplaySlotName, getItemIconHtml, isItemFractured, isRingSlot, normalizeItem } from '../state/items';
 
 import { skillBaseCrit, computeSkillCastParams, computeSkillDamageBreakdown, computeWinterOrbFireRate, estimateWinterOrbOverlap, getPlayerStats } from '../state/stats';
@@ -238,6 +239,11 @@ export function renderWeaponOverview(it) {
 
 export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
   const { badgeLabel = null, compareTo = null, shopCost = null, hint = null, showRollRanges = false, isCodexPreview = false } = opts;
+  if (it.jewel) return `<div class="poe-card poe-card-${it.rarity}">
+    <div class="poe-hdr poe-hdr-${it.rarity} flex items-center gap-2">${getItemIconHtml(it)} <div>${it.name}<br>
+    <small>${it.rarity} · ${it.baseName} · iLvl ${it.ilvl}</small></div></div>
+    <div class="p-3 text-center text-indigo-200">${badgeLabel || ''}<div>${jewelDetails(it,showRollRanges)}</div>
+    <div class="mt-2 text-slate-400">Click an allocated ${it.cluster?'cluster ':''}jewel socket in the passive tree.</div></div></div>`;
   // Lone Walker's dedicated panel already shows the granted aura and reservation rules.
   const { lines, notes } = it.fx === 'lone_walkers_boots' ? { lines: [], notes: [] } : uniqueAffixes(it);
   const sellVal = getSellValue(it);
@@ -381,7 +387,7 @@ export function showTooltip(e, it, opts: Record<string, any> = {}, alt = !!e?.al
   inspected = {it,opts,event:e};
   if (!it) return;
   const box = document.getElementById('itemTooltip');
-  const compare = opts.compare !== false;
+  const compare = !it.jewel && opts.compare !== false;
   let equippedItem = null;
   let emptySlotCompare = false;
   if (compare) {

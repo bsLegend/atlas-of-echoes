@@ -1,3 +1,4 @@
+import { uniqueJewels, jewelEntries } from '../../data/jewels';
 import { STAT_META } from '../../data/statsMeta';
 import { identifyBase, uniqueOffhands } from '../../data/weapons';
 import { UNIQUE_FLAVOR, UNIQUE_TIERS, UNIQUES } from '../../data/uniques';
@@ -5,6 +6,8 @@ import { normalizeItem, uniqueStats, uniqueRange, getDisplaySlotName, getItemIco
 import { saveGame } from '../../state/save';
 import { state } from '../../state/store';
 import { showTooltip } from '../tooltip';
+
+const catalog = [...UNIQUES,...jewelEntries];
 
 const TIER_FILTERS = [
   { id: 'all', label: 'All Tiers' },
@@ -24,14 +27,16 @@ const SLOT_FILTERS = [
   { id: 'boots', label: 'Boots' },
   { id: 'belt', label: 'Belt' },
   { id: 'amulet', label: 'Amulet' },
-  { id: 'ring', label: 'Ring' }
+  { id: 'ring', label: 'Ring' },
+  { id: 'jewel', label: 'Jewel' }
 ];
 
 let codexTierFilter = 'all';
 let codexSlotFilter = 'all';
 let codexSearch = '';
 
-function codexSummary(u: typeof UNIQUES[number]) {
+function codexSummary(u: typeof catalog[number]) {
+  if (u.slot==='jewel') return u.affixLines[0];
   const stats = Object.entries(uniqueStats(u, 1)).map(([key, value]) => {
     const meta = STAT_META[key];
     return `${value}${meta?.unit || ''} ${meta?.label || key}`;
@@ -41,6 +46,14 @@ function codexSummary(u: typeof UNIQUES[number]) {
 
 export function buildCodexPreviewItem(u: Record<string, any>) {
   const ilvl = Math.max(1, state?.level || 1);
+  if (u.slot==='jewel') {
+    const def = uniqueJewels[u.fx];
+    const stats = {...def?.stats};
+    for (const [stat,[,max]] of Object.entries(def?.ranges || {})) stats[stat]=max;
+    return {...u,stats,ilvl,rarity:'unique',jewel:def?.base || 'Large',mods:[],implicits:[],
+      baseName:def ? def.base+' Jewel' : 'Large Cluster Jewel', corrupted:def?.corrupted || !def,
+      cluster:def ? undefined : {theme:'voices',count:10}, codexVoices:!def};
+  }
   const stats = uniqueStats(u, ilvl);
   const rollRanges: Record<string, [number, number]> = {};
   Object.entries(stats).forEach(([k, v]) => {
@@ -79,10 +92,10 @@ export function buildCodexPreviewItem(u: Record<string, any>) {
 }
 
 export function showCodexUniqueTooltip(e: MouseEvent, uniqueId: string): void {
-  const u = UNIQUES.find(x => x.id === uniqueId);
+  const u = catalog.find(x => x.id === uniqueId);
   if (!u) return;
   const preview = buildCodexPreviewItem(u);
-  identifyBase(preview);
+  if (u.slot!=='jewel') identifyBase(preview);
   showTooltip(e, preview, {
     compare: false,
     showRollRanges: true,
@@ -92,7 +105,7 @@ export function showCodexUniqueTooltip(e: MouseEvent, uniqueId: string): void {
 }
 
 export function toggleUniqueHighlight(id: string, button: HTMLElement) {
-  const unique = UNIQUES.find(u => u.id === id);
+  const unique = catalog.find(u => u.id === id);
   if (!unique) return;
   const highlights = state.highlightedUniqueFx;
   const active = !highlights.includes(unique.fx);
@@ -143,7 +156,7 @@ export function renderCodexModal(): void {
   }
 
   const q = codexSearch;
-  const filtered = UNIQUES.filter(u => {
+  const filtered = catalog.filter(u => {
     if (codexTierFilter !== 'all' && String(u.utier) !== codexTierFilter) return false;
     if (codexSlotFilter !== 'all') {
       if (codexSlotFilter === 'ring') {
@@ -162,7 +175,7 @@ export function renderCodexModal(): void {
     return true;
   }).sort((a, b) => (a.utier - b.utier) || a.name.localeCompare(b.name));
 
-  if (totalEl) totalEl.textContent = String(UNIQUES.length);
+  if (totalEl) totalEl.textContent = String(catalog.length);
   if (showEl) showEl.textContent = String(filtered.length);
 
   gridEl.innerHTML = filtered.length

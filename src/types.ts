@@ -71,7 +71,11 @@ export interface RolledAffix extends ItemMod {
   max: number;
 }
 
+export type JewelBase = 'Cobalt' | 'Crimson' | 'Viridian' | 'Small' | 'Medium' | 'Large';
+
 export interface Item {
+  jewel?: JewelBase;
+  cluster?: { count: number; theme: string };
   itemLevel: number;
   weaponType?: WeaponType;
   baseId?: string;
@@ -930,6 +934,7 @@ export interface SaveState {
   treeVersion: number;
   allocatedNodes: Array<number | string>;
   allocatedMasteries: Record<string, any>;
+  socketedJewels: Record<number, Item>;
   inverseImages: InverseImage[];
   maxTierUnlocked: number;
   currencies: Record<string, number>;

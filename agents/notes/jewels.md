@@ -1,0 +1,4 @@
+- **Status** Ready for final validation on feat/jewels.
+- **Files Touched** Jewel data, item rolls, tree, stats, saves, loot, crafting, Codex and tests.
+- **Exposed Hooks/Types** In src/types.ts, Item.jewel stores the JewelBase colour or size. Item.cluster holds count (total passive nodes) and theme (modifier pool). SaveState.socketedJewels maps allocated socket IDs to Items. Existing saves start with an empty map.
+- **Remaining Work** Verify the final build and remove this note before merging.

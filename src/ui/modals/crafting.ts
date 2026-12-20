@@ -1,3 +1,4 @@
+import { jewelDetails, jewelIndex } from '../jewels';
 import { energyCap, rollEnergy } from '../../data/energy';
 import { affixPool, family } from '../../data/affixes';
 import { weapons } from '../../data/weapons';
@@ -111,7 +112,9 @@ export function rollSkewedPositiveCount(n: number): number {
 }
 
 export function canApplyOrbToItem(it, orb) {
-  if (!it || it.mirrored) return false;
+  if (!it || it.mirrored || it.fx==='voices') return false;
+  if (it.jewel && (isBone(orb) || orb==='energy_core' || orb==='volatile_vaal')) return false;
+  if (it.jewel && orb==='divine') return !it.corrupted && (!!it.rollRanges || it.mods.some(m=>!m.fractured && m.min<m.max));
   if (orb === 'mirror') return true;
   if (it.corrupted) return false;
   if (isBone(orb)) return it.rarity === 'rare' && !it.desecratedMod && !it.desecratedPending &&
@@ -121,11 +124,11 @@ export function canApplyOrbToItem(it, orb) {
     ? Object.keys(it.stats || {}).length
     : ((it.mods?.length || 0) + (it.desecratedPending ? 1 : 0));
   if (orb === 'transmute') return it.rarity === 'normal';
-  if (orb === 'regal') return it.rarity === 'magic' && modCount < 6;
+  if (orb === 'regal') return it.rarity === 'magic' && modCount < (it.jewel?4:6);
   if (orb === 'alchemy') return it.rarity === 'normal';
   if (orb === 'scouring') return it.rarity === 'magic' || it.rarity === 'rare';
   if (orb === 'chaos') return it.rarity === 'rare';
-  if (orb === 'exalted') return it.rarity === 'rare' && modCount < 6;
+  if (orb === 'exalted') return it.rarity === 'rare' && modCount < (it.jewel?4:6);
   if (orb === 'annulment') return (it.rarity === 'magic' || it.rarity === 'rare') &&
     !it.desecratedPending && !!it.mods?.some(m => m && !m.fractured);
   if (orb === 'divine') return true;
@@ -155,7 +158,7 @@ export function applyOrbMutation(it, orb) {
     it.energy = rollEnergy(energyCap(it));
     return { ok: true };
   }
-  const baseMap = { weapon:'Blade', offhand:'Aegis', helm:'Crown', chest:'Plate', gloves:'Gauntlets', boots:'Greaves', belt:'Sash', ring:'Band', ring1:'Band', ring2:'Signet', amulet:'Talisman' };
+  const baseMap = { jewel:it.baseName, weapon:'Blade', offhand:'Aegis', helm:'Crown', chest:'Plate', gloves:'Gauntlets', boots:'Greaves', belt:'Sash', ring:'Band', ring1:'Band', ring2:'Signet', amulet:'Talisman' };
   const pre = ['Fierce','Vampiric','Storm','Molten','Glacial','Blighted','Astral','Dread'];
   if (it.slot) normalizeItem(it);
   if (it.weaponType) baseMap.weapon = it.baseName || weapons[it.weaponType][0];
@@ -165,7 +168,7 @@ export function applyOrbMutation(it, orb) {
   if (orb === 'transmute' || orb === 'alchemy') {
     it.rarity = orb === 'alchemy' ? 'rare' : 'magic';
     it.mods = [];
-    fillAffixes(it,it.rarity === 'rare' ? 4+Math.floor(Math.random()*3) : 1+Math.floor(Math.random()*2));
+    fillAffixes(it,it.rarity === 'rare' ? (it.jewel?3+Math.floor(Math.random()*2):4+Math.floor(Math.random()*3)) : 1+Math.floor(Math.random()*2));
     it.name = pre[Math.floor(Math.random()*pre.length)]+' '+baseMap[it.slot];
     rebuildItemStats(it);
   } else if (orb === 'scouring') {
@@ -192,7 +195,7 @@ export function applyOrbMutation(it, orb) {
     delete it.desecratedPending;
     const cnt = Math.min(6, Math.max(fracMods.length + 1, 4 + Math.floor(Math.random() * 3)));
     it.mods = [...fracMods];
-    fillAffixes(it,cnt);
+    fillAffixes(it,it.jewel?3+Math.floor(Math.random()*2):cnt);
     it.name = `${pre[Math.floor(Math.random()*pre.length)]} ${baseMap[it.slot] || 'Relic'}`;
     it.fractured = fracMods.length > 0;
     rebuildItemStats(it);
@@ -220,7 +223,7 @@ export function applyOrbMutation(it, orb) {
     } else {
       if (it.baseStat) it.baseStat.val = it.baseStat.min + Math.floor(Math.random() * (it.baseStat.max - it.baseStat.min + 1));
       (it.mods || []).forEach(m => {
-        if (m) rollAffixValue(it,m);
+        if (m && !(it.jewel && m.fractured)) rollAffixValue(it,m);
       });
     }
     rebuildItemStats(it);
@@ -692,6 +695,12 @@ export function openModifierIndex() {
     `${it.name} · ${getDisplaySlotName(it.slot)} · iLvl ${ilvl}${it.corrupted || it.mirrored ? ' · Crafting locked' : ''}`;
 
   const mods = it.mods || [];
+  if (it.jewel) {
+    list.innerHTML = jewelIndex(it);
+    dialog.showModal();
+    list.scrollTop = 0;
+    return;
+  }
   const locked = mods.filter(m => m.fractured);
   const excluded = [it.baseStat?.stat, ...locked.map(m => m.stat)].filter(Boolean);
   const affixes = affixPool(it).filter(a=>!locked.some(m=>m.affixId === a.affixId))
@@ -754,7 +763,7 @@ export function renderCraftBench() {
   if (!canVaal) runtime.vaalConfirmPending = false;
   if (!canVolV) runtime.volatileConfirmPending = false;
   const transLabel = 'Transmute', transTip = 'Upgrade Normal to Magic (1-2 mods)';
-  const alchLabel = 'Alchemy', alchTip = 'Upgrade Normal to Rare (4-6 mods)';
+  const alchLabel = 'Alchemy', alchTip = it.jewel?'Upgrade Normal to Rare (3–4 mods)':'Upgrade Normal to Rare (4-6 mods)';
   const validPreviewOrbs = !isLocked && it.foreseeing
     ? HINEKORA_PREVIEW_ORBS.filter(o => canApplyOrbToItem(it, o)) : [];
   if (!validPreviewOrbs.includes(runtime.hinekoraSelectedOrb)) runtime.hinekoraSelectedOrb = null;
@@ -787,7 +796,7 @@ export function renderCraftBench() {
     explicitListHtml = explicitHtml + pendingRowHtml;
   }
   const cap = energyCap(it);
-  const modListHtml = implicitListHtml + explicitListHtml;
+  const modListHtml = it.jewel ? jewelDetails(it,true) : implicitListHtml + explicitListHtml;
   const canBone = canApplyOrbToItem(it, 'abyss_bone') && (c.abyss_bone || 0) >= 1;
   const canAncBone = canApplyOrbToItem(it, 'ancient_bone') && (c.ancient_bone || 0) >= 1;
   const canOmen = !isLocked && !!(it.desecratedPending && (c.abyss_omen || 0) >= 1);
@@ -844,7 +853,7 @@ export function renderCraftBench() {
            (outIt.fx === 'eternity' ? renderEternityModsHtml(outIt, false, true) : '') +
            (outIt.fx === 'lone_walkers_boots' ? renderLoneWalkerHtml(outIt) : ''))
         : groups.explicitHtml;
-      const modLines = groups.implicitsHtml + explicitLines + removed.implicitsHtml + removed.explicitHtml;
+      const modLines = outIt.jewel ? jewelDetails(outIt,true) : groups.implicitsHtml + explicitLines + removed.implicitsHtml + removed.explicitHtml;
       previewSummaryHtml = `
         <div class="bg-black/65 border border-fuchsia-500/40 rounded p-1.5 text-[10px] space-y-0.5">
           <div class="flex justify-between font-bold text-fuchsia-200">
@@ -899,7 +908,7 @@ export function renderCraftBench() {
   box.innerHTML = `
     <div class="flex items-center justify-between min-h-[26px] text-[10.5px] font-mono text-slate-300 uppercase">
       ${['magic', 'rare'].includes(it.rarity) ? '<button type="button" data-action="modifier-index" aria-haspopup="dialog" class="arpg-btn rounded px-2 py-1 text-xs text-amber-200">\uE11B Modifier Index</button>' : '<span>Rarity &amp; Affixes</span>'}
-      <span>${it.rarity}${craftTierTag} • ${it.rarity==='unique'?'Unique':modCount+'/6 Mods'}</span>
+      <span>${it.rarity}${craftTierTag} • ${it.rarity==='unique'?'Unique':modCount+(it.jewel?'/4 Mods':'/6 Mods')}</span>
     </div>
     <div class="flex items-center gap-2.5 bg-black/55 p-2.5 rounded-lg border border-slate-700/80">
       ${getItemIconHtml(it, 'w-12 h-12')}
@@ -929,7 +938,7 @@ export function renderCraftBench() {
       <button data-action="craft-item" data-arg="regal" ${canRegal?'':'disabled'} title="Upgrade Magic to Rare, keeping all rolls and adding one modifier" class="arpg-btn rounded py-1.5 font-semibold text-indigo-300">\uE104 Regal (${c.regal||0})</button>
       <button data-action="craft-item" data-arg="scouring"   ${canScour?'':'disabled'} title="Remove all non-fractured modifiers" class="arpg-btn rounded py-1.5 font-semibold text-slate-200">\uE119 Scour (${c.scouring||0})</button>
       <button data-action="craft-item" data-arg="chaos"      ${canChaos?'':'disabled'} title="Reroll Rare modifiers (keeps Fractured)" class="arpg-btn rounded py-1.5 font-semibold text-yellow-300">\uE13C Chaos (${c.chaos||0})</button>
-      <button data-action="craft-item" data-arg="exalted"    ${canEx?'':'disabled'}    title="Add 1 modifier to Rare (up to 6)" class="arpg-btn rounded py-1.5 font-semibold text-rose-300">\uE113 Exalt (${c.exalted||0})</button>
+      <button data-action="craft-item" data-arg="exalted"    ${canEx?'':'disabled'}    title="Add 1 modifier to Rare (up to ${it.jewel?4:6})" class="arpg-btn rounded py-1.5 font-semibold text-rose-300">\uE113 Exalt (${c.exalted||0})</button>
       <button data-action="craft-item" data-arg="annulment" ${canAnnul?'':'disabled'} title="Orb of Annulment: remove one random non-fractured modifier from a Magic or Rare item" class="arpg-btn rounded py-1.5 font-semibold text-cyan-200">&#9678; Annul (${c.annulment||0})</button>
       <button data-action="craft-item" data-arg="divine"     ${canDiv?'':'disabled'}   title="Reroll all values within their current tiers" class="arpg-btn rounded py-1.5 font-semibold text-amber-100">✦ Divine (${c.divine||0})</button>
       <button data-action="craft-item" data-arg="fracturing"       ${canFrac?'':'disabled'}  title="Lock 1 modifier permanently in gold (Rare with 4+ mods)" class="arpg-btn rounded py-1.5 font-semibold text-amber-300 border-amber-500/50">\uE100 Frac (${c.fracturing||0})</button>

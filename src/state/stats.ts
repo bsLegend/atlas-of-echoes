@@ -8,6 +8,7 @@ import { ATLAS_NODE_MAP } from '../data/atlasTree';
 
 import { CLASSES } from '../data/classes';
 
+import { jewelEffects } from './jewels';
 import { PASSIVE_NODES, getMasteryEffect } from '../data/passiveTree';
 
 import { HH_MOD_STATS } from '../data/rareMods';
@@ -209,6 +210,10 @@ export function getPlayerStats(): Record<string, any> {
   };
 
   const allocSet = new Set((state.allocatedNodes || []).map(Number));
+  const jewels = jewelEffects(state,allocSet,x=>{
+    applyPassiveStats(x);
+    for (const key of ['str','dex','int','spellDamage','mpPct','fireRes','coldRes','lightRes','chaosRes','fireAsChaos','coldAsChaos','lightAsChaos']) if (x?.[key]) gear[key]=(gear[key]||0)+x[key];
+  });
   for (const image of state.inverseImages || []) {
     if (image.wheelId === null) continue;
     for (const id of allocSet) {
@@ -216,12 +221,16 @@ export function getPlayerStats(): Record<string, any> {
     }
   }
   state.allocatedNodes.forEach(nid => {
-    const n = PASSIVE_NODES[nid]; if (!n || n.type === 'mastery' || !n.stats) return;
+    const n = jewels.nodes[nid];
+    if (!n || n.type==='mastery' || n.type==='socket') return;
+    const stats = jewels.stats(n);
+    if (!stats) return;
+    if (stats.mpPct) mpPct+=stats.mpPct;
     const enhanced = asc.entwinedRealities && (n.type === 'notable' || n.type === 'keystone');
-    applyPassiveStats(enhanced ? Object.fromEntries(Object.entries(n.stats)
-      .map(([k,v])=>[k,typeof v === 'number' ? v*1.15 : v])) : n.stats);
+    applyPassiveStats(enhanced ? Object.fromEntries(Object.entries(stats)
+      .map(([k,v])=>[k,typeof v === 'number' ? v*1.15 : v])) : stats);
     if (n.type === 'minor') {
-      if (asc.hulkingForm) applyPassiveStats(Object.fromEntries(Object.entries(n.stats)
+      if (asc.hulkingForm) applyPassiveStats(Object.fromEntries(Object.entries(stats)
         .filter(([,v])=>typeof v === 'number').map(([key,v])=>[key,Number(v)*0.5])));
       if (asc.travellersWisdom) { dmgPct += 2; evaPct += 2; }
     }
@@ -271,6 +280,7 @@ export function getPlayerStats(): Record<string, any> {
   const { activeAuras, effectiveAuraLevels, auraCosts, reservedMpPct, reservedLifePct } =
     resolveAuras(state, resEff, grantedAuraId, grantedAuraLvl, lifeSeal);
 
+  if (jewels.clear && !reservedMpPct) gear.spellDamage=(gear.spellDamage||0)+45;
   let auraEffPct = seqAuraEffPct;
   if (loneWalkerBoots) {
     auraEffPct += Math.floor(reservedMpPct / 3);

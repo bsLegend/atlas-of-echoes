@@ -1,0 +1,164 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { load, setup, r, getPlayerStats } from './brandTotemFixture.mjs';
+
+const { PASSIVE_NODES:nodes } = await load('data/passiveTree');
+const { voicesRoll, themes, uniqueJewels } = await load('data/jewels');
+const { makeJewel } = await load('state/items');
+const { createNewSave, migrateSave } = await load('state/save');
+const { jewelTree, changeSocket, fitsSocket, jewelEffects } = await load('state/jewels');
+const { applyOrbMutation, canApplyOrbToItem } = await load('ui/modals/crafting');
+const { onDeliriumEnemyKilled } = await load('engine/leagues/delirium');
+const { passiveRefund } = await load('engine/treeRefund');
+const roots = nodes.filter(n=>n.socket===3);
+const regular = nodes.filter(n=>n.socket===0);
+const voices = (count=10)=>({...makeJewel(85,'unique',true,true),cluster:{count,theme:'voices'}});
+const cluster = (theme,count)=>({...makeJewel(85,'rare',true),mods:[],jewel:themes[theme].size,cluster:{count,theme}});
+
+test('12 regular sockets and 6 outer roots accept only compatible jewels',()=>{
+  assert.equal(regular.length,12);
+  assert.equal(roots.length,6);
+  const base = makeJewel(85,'magic');
+  assert.ok(fitsSocket(regular[0],base));
+  assert.ok(!fitsSocket(regular[0],voices()));
+  assert.ok(!fitsSocket(roots[0],base));
+  for (const root of roots) {
+    assert.ok(Math.hypot(root.x,root.y)>1375);
+    const near=nodes.filter(n=>n!==root && Math.hypot(n.x-root.x,n.y-root.y)<70);
+    assert.deepEqual(near.map(n=>n.name),[]);
+  }
+});
+
+test('Voices rolls are weighted, corrupted, immutable and have three sockets at every roll',()=>{
+  assert.deepEqual([0,.00099,.001,.01999,.02,.19999,.2,.999].map(voicesRoll),[1,1,3,3,5,5,7,7]);
+  for (const count of [4,6,8,10]) {
+    const it=voices(count);
+    assert.ok(it.corrupted);
+    for (const orb of ['divine','mirror','chaos','vaal','volatile_vaal']) assert.equal(canApplyOrbToItem(it,orb),false);
+    const branch=jewelTree({[roots[0].id]:it}).filter(n=>n.parent===roots[0].id);
+    assert.equal(branch.filter(n=>n.socket===2).length,3);
+    assert.equal(branch.filter(n=>n.type==='minor' && !Object.keys(n.stats).length).length,count-3);
+  }
+});
+
+test('full nested rings stay separated and stable across all Voices rolls',()=>{
+  for (const count of [4,6,8,10,12]) {
+    let sockets=Object.fromEntries(roots.map(n=>[n.id,count===12?cluster('physical',12):voices(count)]));
+    for (const [size,it] of [[2,cluster('area',6)],[1,cluster('life',3)]]) {
+      const add=jewelTree(sockets).filter(n=>n.socket===size);
+      sockets={...sockets,...Object.fromEntries(add.map(n=>[n.id,it]))};
+    }
+    const graph=jewelTree(sockets);
+    for (const n of graph.filter(n=>n.parent)) {
+      for (const id of n.links) assert.ok(graph[id].links.includes(n.id));
+      for (const m of graph.filter(m=>m.id<n.id)) {
+        assert.ok(Math.hypot(n.x-m.x,n.y-m.y)>52,`overlap ${n.id} and ${m.id}`);
+      }
+    }
+  }
+});
+
+test('nested allocation survives save migration and returns jewels and points on removal',()=>{
+  let s=createNewSave('witch');
+  s.inventory=[];
+  const root=roots[0].id;
+  s.allocatedNodes.push(root);
+  let id=root;
+  for (const it of [voices(),cluster('critical',6),cluster('life',3)]) {
+    s.inventory.push(it);
+    assert.ok(changeSocket(s,id,it));
+    const branch=jewelTree(s.socketedJewels).filter(n=>n.parent===id);
+    s.allocatedNodes.push(...branch.map(n=>n.id));
+    id=branch.find(n=>n.type==='socket')?.id;
+  }
+  s=migrateSave(JSON.parse(JSON.stringify(s)));
+  assert.equal(Object.keys(s.socketedJewels).length,3);
+  const graph=jewelTree(s.socketedJewels);
+  assert.equal(passiveRefund(new Set(s.allocatedNodes),root,1000,graph).size,19);
+  const points=s.unspentPts;
+  changeSocket(s,root);
+  assert.equal(s.unspentPts,points+19);
+  assert.equal(s.inventory.filter(it=>it.jewel).length,3);
+  assert.equal(s.allocatedNodes.length,2);
+  assert.deepEqual(s.socketedJewels,{});
+});
+
+test('regular and cluster crafting preserves the base and enforces affix limits',()=>{
+  for (let i=0;i<100;i++) {
+    const it=makeJewel(90,'magic',i%2===0);
+    const base=structuredClone(it.cluster);
+    for (const orb of ['regal','chaos','scouring','transmute','regal','scouring','alchemy']) {
+      assert.ok(applyOrbMutation(it,orb).ok);
+      assert.deepEqual(it.cluster,base);
+      assert.ok(!it.name.includes('undefined'));
+      assert.ok(it.prefixes.length<=2 && it.suffixes.length<=2);
+    }
+    if(it.mods.length<4) assert.ok(applyOrbMutation(it,'exalted').ok);
+    assert.equal(it.mods.length,4);
+    assert.ok(!canApplyOrbToItem(it,'exalted'));
+    if(it.cluster) jewelTree({[roots[0].id]:it});
+  }
+});
+
+test('only allocated jewel stats apply and Instinct exchanges nearby small bonuses',()=>{
+  const s=setup(['Jewel Socket']);
+  const id=regular[0].id;
+  const before=getPlayerStats().maxHp;
+  const item=makeJewel(80,'magic');
+  item.stats={hp:51};
+  s.socketedJewels={[id]:item};
+  assert.ok(getPlayerStats().maxHp>before);
+  s.allocatedNodes=[];
+  assert.equal(getPlayerStats().maxHp,before);
+  const near=nodes.filter(n=>n.type==='minor' && Math.hypot(n.x-regular[0].x,n.y-regular[0].y)<=uniqueJewels.instinct.radius);
+  assert.ok(near.length>=2);
+  const granted=[];
+  s.socketedJewels={[id]:{...item,fx:'instinct',stats:{}}};
+  const effects=jewelEffects(s,new Set([id,near[0].id]),x=>granted.push(x));
+  assert.equal(effects.stats(near[0]),null);
+  assert.ok(granted.includes(near[1].stats));
+});
+
+test('Delirium drops require an affected kill, Voices also requires an arena boss',t=>{
+  setup();
+  t.mock.method(Math,'random',()=>0);
+  r.leagues.delirium={state:'active',mode:'mirror',x:0,y:0,innerR:25,outerR:100,radius:100,lb:{deliriumDifficulty:0,deliriumProgress:0},kills:0,progress:0,cost:100};
+  onDeliriumEnemyKilled({x:120,y:0});
+  assert.equal(r.groundLoot.length,0);
+  onDeliriumEnemyKilled({x:50,y:0});
+  assert.ok(r.groundLoot[0].item.cluster);
+  assert.equal(r.groundLoot[0].item.rarity,'rare');
+  r.inSimulacrum=true;
+  Object.assign(r.leagues.delirium,{mode:'arena',pct:100,dropMult:1});
+  onDeliriumEnemyKilled({x:50,y:0,deliriumBoss:'kosis'});
+  assert.equal(r.groundLoot[1].item.fx,'voices');
+});
+
+test('ordinary loot promotes normal jewels and cannot generate clusters or Voices',async t=>{
+  const {rollDrop}=await load('engine/dropRoll');
+  const input={rarityBonus:1,level:60,classId:'witch',dropMult:1,opts:{},pb:{}};
+  const rolls=[];
+  t.mock.method(Math,'random',()=>rolls.shift()??0);
+  for (const [rarity,roll] of [['magic',.99],['magic',.5],['rare',.1],['unique',.001]]) {
+    rolls.push(.99,roll,0);
+    const {item}=rollDrop(input);
+    assert.equal(item.rarity,rarity);
+    assert.equal(item.slot,'jewel');
+    assert.equal(item.cluster,undefined);
+    assert.notEqual(item.fx,'voices');
+  }
+});
+
+test('legacy saves keep travel links, new saves restore unique rolls and reject unallocated sockets',()=>{
+  const s=createNewSave('witch');
+  delete s.socketedJewels;
+  s.allocatedNodes.push(regular[0].id);
+  const old=migrateSave(s);
+  assert.deepEqual(old.socketedJewels,{});
+  assert.ok(old.allocatedNodes.includes(regular[0].id));
+  const it=voices(4);
+  old.socketedJewels[roots[0].id]=it;
+  const restored=migrateSave(JSON.parse(JSON.stringify(old)));
+  assert.deepEqual(restored.socketedJewels,{});
+  assert.equal(restored.inventory.find(j=>j.fx==='voices').cluster.count,4);
+});

@@ -12,7 +12,7 @@ import { DEFAULT_SKILL_KEYS, validSkillKeys } from '../data/skills';
 import { ACTIVATION_MEDIUMS, acceptsMedium, mediumUnits } from '../data/supports';
 import { reconcileAscendancy } from '../engine/ascendancy';
 import { emit } from '../events';
-import { MAX_SAVE_SLOTS, type BaseClassId, type CharacterSaveSlot, type SaveFileContainer, type SaveState, type AtlasLoadout, type PactspiritLoadout } from '../types';
+import { MAX_SAVE_SLOTS, type BaseClassId, type CharacterSaveSlot, type SaveFileContainer, type SaveState, type Item, type AtlasLoadout, type PactspiritLoadout } from '../types';
 
 import { ATLAS_MAX_POINTS, ATLAS_NODE_MAP, ATLAS_QUESTS } from '../data/atlasTree';
 
@@ -25,6 +25,8 @@ import { MAX_PLAYER_LEVEL, POE_HIGH_LVL_XP_DIV, PREFS_KEY, SAVE_KEY } from '../d
 import { EPIC_PITY_LIMIT, PACTSPIRITS } from '../data/pactspirits';
 
 import { PASSIVE_NODES, getMasteryEffect } from '../data/passiveTree';
+import { uniqueJewels } from '../data/jewels';
+import { jewelTree, canSocket } from './jewels';
 import { restoreInverseImages } from '../data/inverseImages';
 
 import { SKILLS } from '../data/skills';
@@ -101,6 +103,7 @@ export function createNewSave(classId) {
     treeVersion: 3,
     allocatedNodes: [cls.startNode],
     allocatedMasteries: {},
+    socketedJewels: {},
     inverseImages: [],
     maxTierUnlocked: 1,
     currencies: {
@@ -568,7 +571,7 @@ export function migrateSave(p) {
     p.xp = Math.max(0, Math.min(expectedNext - 1, Math.floor(Number(p.xp) || 0)));
   }
   p.highlightedUniqueFx = Array.isArray(p.highlightedUniqueFx)
-    ? [...new Set(p.highlightedUniqueFx.filter(fx => UNIQUES.some(u => u.fx === fx)))] : [];
+    ? [...new Set(p.highlightedUniqueFx.filter(fx => fx==='voices' || Object.hasOwn(uniqueJewels,fx) || UNIQUES.some(u => u.fx === fx)))] : [];
   if (!Array.isArray(LOOT_FILTER_ORDER) || !LOOT_FILTER_ORDER.includes(p.lootFilter)) p.lootFilter = 'all';
   p.lootGearRules = sanitizeGearRules(p.lootGearRules, LOOT_FILTER_ORDER);
   p.lootFilterOverrides = sanitizeOverrides(p.lootFilterOverrides, LOOT_FILTER_ORDER);
@@ -606,8 +609,20 @@ export function migrateSave(p) {
     p.allocatedMasteries = {};
     p.treeVersion = 3;
   }
+  p.inventory ||= [];
+  const savedSockets = p.socketedJewels || {};
+  p.socketedJewels = {};
+  // Parents have smaller IDs. Restore them before validating their child sockets.
+  for (const [id,it] of Object.entries(savedSockets) as [string,Item][]) {
+    if (!it?.jewel) continue;
+    normalizeItem(it);
+    if (Array.isArray(p.allocatedNodes) && canSocket(p,+id,it)) {
+      p.socketedJewels = {...p.socketedJewels,[id]:it};
+    } else p.inventory.push(it);
+  }
+  const restoredNodes = jewelTree(p.socketedJewels);
   const rawNodes = Array.isArray(p.allocatedNodes)
-    ? p.allocatedNodes.filter(id => Number.isInteger(id) && id >= 0 && id < PASSIVE_NODES.length)
+    ? p.allocatedNodes.filter(id => Number.isInteger(id) && id >= 0 && restoredNodes[id])
     : [cls.startNode];
   let removedOtherStarts = 0;
   p.allocatedNodes = rawNodes.filter(id => {
@@ -661,7 +676,6 @@ export function migrateSave(p) {
     (p.inventory ||= []).push(p.equipped.offhand);
     p.equipped.offhand = null;
   }
-  p.inventory ||= [];
   p.inventory.forEach(ensureNorm);
   if (legacyHands && weaponError(SKILLS[cls.starter],p.equipped) &&
       !p.inventory.some(it=>it?.weaponType && !it.bricked && !weaponError(SKILLS[cls.starter],{weapon:it}))) {

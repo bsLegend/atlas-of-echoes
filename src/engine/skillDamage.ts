@@ -102,6 +102,7 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
 
   const appliedConversions = [];
   for (const src of ['phys', 'light', 'cold', 'fire']) {
+    if (gear[src+'AsChaos']) flat.chaos += flat[src]*gear[src+'AsChaos']/100;
     const outs = conv[src];
     const entries = Object.entries(outs).filter(([, v]) => v > 0);
     if (!entries.length) continue;

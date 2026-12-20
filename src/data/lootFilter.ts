@@ -1,3 +1,4 @@
+import { bases, sizes, jewelEntries, jewelPool, themes } from './jewels';
 import { affixPool } from './affixes';
 import { weapons, WEAPON_BASES } from './weapons';
 import { CURRENCIES } from './currencies';
@@ -20,7 +21,7 @@ export function filterKey(entry): string {
       const item = entry.item;
       if (!item) return '';
       if (item.rarity === 'unique') return 'unique:' + item.fx;
-      return [item.rarity, item.lootTier || 1, slotName(item.slot)].join(':');
+      return [item.rarity, item.lootTier || 1, item.jewel || slotName(item.slot)].join(':');
     }
     default: return '';
   }
@@ -35,6 +36,10 @@ function buildRules() {
   const slots = new Set(EQUIP_SLOTS.map(slotName));
   for (const rarity of ['Normal', 'Magic', 'Rare']) {
     for (let lootTier = 1; lootTier <= (rarity === 'Normal' ? 1 : 5); lootTier++) {
+      if (rarity!=='Normal') for (const jewel of [...bases,...sizes]) {
+        add('Gear', rarity + ' · Quality ' + lootTier, jewel+(sizes.some(s=>s===jewel)?' Cluster Jewel':' Jewel'),
+          {kind:'item',item:{slot:'jewel',jewel,rarity:rarity.toLowerCase(),lootTier}});
+      }
       for (const slot of slots) {
         add('Gear', rarity + ' · Quality ' + lootTier, slot[0].toUpperCase() + slot.slice(1),
           { kind:'item', item:{ slot, rarity:rarity.toLowerCase(), lootTier } });
@@ -42,7 +47,7 @@ function buildRules() {
     }
   }
   add('Uniques', UNIQUE_TIERS[0].label, 'Inverse Image', { kind:'inverse' });
-  for (const item of [...UNIQUES].sort((a,b) => a.utier - b.utier || a.name.localeCompare(b.name))) {
+  for (const item of [...UNIQUES,...jewelEntries].sort((a,b) => a.utier - b.utier || a.name.localeCompare(b.name))) {
     add('Uniques', UNIQUE_TIERS[item.utier].label, item.name, { kind:'item', item:{ ...item, rarity:'unique' } });
   }
   for (const cur of Object.values(CURRENCIES).sort((a,b) => b.tier - a.tier || a.name.localeCompare(b.name))) {
@@ -106,6 +111,14 @@ function buildTargets() {
       affixPool({slot,offhandType,defenceBase}).map(a => a.stat)));
     add('slot:'+slot, slot[0].toUpperCase()+slot.slice(1), stats);
   }
+  for (const jewel of bases) {
+    add('jewel:'+jewel,jewel+' Jewel',jewelPool({jewel,ilvl:84}).map(a=>a.stat));
+  }
+  for (const jewel of sizes) {
+    const pool = Object.keys(themes).filter(k=>themes[k].size===jewel)
+      .flatMap(theme=>jewelPool({jewel,ilvl:84,cluster:{theme,count:0}}));
+    add('jewel:'+jewel,jewel+' Cluster Jewel',pool.map(a=>a.stat));
+  }
   add('any','All gear',combined());
   return targets;
 }
@@ -120,7 +133,7 @@ export function gearAction(entry, rules?:GearRule[]) {
   const it = entry.item;
   if (!it || it.rarity === 'unique') return;
   const slot = 'slot:'+slotName(it.slot);
-  const type = 'type:'+it.weaponType;
+  const type = it.jewel ? 'jewel:'+it.jewel : 'type:'+it.weaponType;
   const base = 'base:'+it.baseId;
   for (const {action,target,mods} of rules) {
     if (target !== 'any' && target !== slot && target !== type && target !== base) continue;

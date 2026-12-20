@@ -1,3 +1,4 @@
+import { bases, sizes, uniqueJewels, jewelTier, voicesRoll, jewelPool, clusterSize, themes, corruptions } from '../data/jewels';
 import type { Item, OffhandType, WeaponType } from '../types';
 import { normalizeEnergy } from '../data/energy';
 import { affixPool, CLASS_SMART_STATS, family, localDamageTypes, isWeaponLocal } from '../data/affixes';
@@ -62,6 +63,7 @@ const offhandFallbacks: Record<OffhandType, string> = {
 };
 
 export function itemIcon(it: Item) {
+  if (it.jewel) return { src:`assets/items/${it.fx==='voices'?'Voices':it.jewel}.svg`, fallback:'◆' };
   if (it.slot === 'weapon' && Object.hasOwn(weaponFallbacks, it.weaponType)) {
     return { src: `assets/items/${it.weaponType}.webp`, fallback: weaponFallbacks[it.weaponType] };
   }
@@ -188,6 +190,21 @@ export function rollAffixValue(it, mod, quality=1) {
 }
 
 export function fillAffixes(it, count:number, quality=1, rarityBonus=1, classId='') {
+  if (it.jewel) {
+    const cap = it.rarity==='rare' ? 2 : 1;
+    const pool = jewelPool(it);
+    while (it.mods.length < Math.min(count,2*cap)) {
+      const notables = pool.filter(a=>a.notable && it.mods.some(m=>m.stat===a.stat));
+      const choices = pool.filter(a=>!it.mods.some(m=>m.stat===a.stat) &&
+        it.mods.filter(m=>m.kind===a.kind).length < cap &&
+        (!a.notable || (notables.length < clusterSize(it) && (a.kind!=='suffix' || !notables.some(n=>n.kind==='suffix')))));
+      if (!choices.length) break;
+      const {stat,kind,min,max} = weighted(choices,a=>a.notable ? 2 : 1);
+      const val = rollLuckyRange(min,max,quality);
+      it.mods.push({id:stat,affixId:stat,stat,statKey:stat,kind,min,max,val,value:val,tier:1});
+    }
+    return;
+  }
   const cap = it.rarity === 'rare' ? 3 : it.rarity === 'magic' ? 1 : 0;
   const preferred = CLASS_SMART_STATS[classId] || [];
   const bias = Math.min(0.35,Math.max(0,rarityBonus-1)*0.08);
@@ -241,6 +258,7 @@ function syncAffixes(it) {
 }
 
 export function getVaalPool(slot: string) {
+  if (slot==='jewel') return corruptions;
   const lookupSlot = slot === 'ring' ? 'ring1' : slot;
   return VAAL_IMPLICIT_POOL[lookupSlot] || VAAL_IMPLICIT_POOL.weapon;
 }
@@ -340,6 +358,7 @@ export function rebuildItemStats(it) {
   if (!it) return;
   it.implicits ||= [];
   syncAffixes(it);
+  if (it.cluster) { it.stats = {}; return; }
   const base = weaponById.get(it.baseId);
   if (it.rarity === 'unique' && !base) return;
   const st: Record<string, any> = {};
@@ -375,6 +394,12 @@ export function normalizeItem(it) {
   if (it.slot === 'offhand' && it.rarity === 'unique' && !it.offhandType) {
     const u = UNIQUES.find(u => u.name === it.name);
     if (u && uniqueOffhands[u.id]) it.offhandType = uniqueOffhands[u.id];
+  }
+  if (it.jewel) {
+    if (it.fx==='voices') it.corrupted=true;
+    it.mods ||= [];
+    rebuildItemStats(it);
+    return it;
   }
   identifyBase(it);
   normalizeEnergy(it);
@@ -460,7 +485,39 @@ export function normalizeItem(it) {
   return it;
 }
 
+export function makeJewel(ilvl:number, rarity:string, cluster=false, voices=false):Item {
+  const pick = <T>(options:readonly T[]) => options[Math.floor(Math.random()*options.length)];
+  const fx = voices ? 'voices' : rarity==='unique' ? weighted(Object.keys(uniqueJewels),k=>uniqueJewels[k].weight) : undefined;
+  const unique = uniqueJewels[fx];
+  const jewel = voices ? 'Large' : cluster ? pick(sizes) : unique?.base || pick(bases);
+  const baseName = jewel + (cluster ? ' Cluster Jewel' : ' Jewel');
+  const it:Item = { slot:'jewel', jewel, baseName, rarity, ilvl, itemLevel:ilvl, uid:nextItemUid('j'),
+    name:voices ? 'Voices' : unique?.name || baseName, fx, corrupted:voices,
+    stats:{...unique?.stats}, tags:[], mods:[], prefixes:[], suffixes:[], implicits:[] };
+  if (voices) {
+    it.cluster = {theme:'voices',count:3+voicesRoll()};
+    it.utier = it.cluster.count===4 ? 0 : 1;
+  } else if (unique) {
+    it.utier = jewelTier(fx);
+    it.corrupted = !!unique.corrupted;
+    if (unique.ranges) {
+      it.rollRanges = unique.ranges;
+      for (const [stat,[min,max]] of Object.entries(unique.ranges)) it.stats[stat]=rollLuckyRange(min,max);
+    }
+  } else {
+    it.lootTier = rollLootTier(rarity,ilvl);
+    if (cluster) {
+      const size = clusterSize(it);
+      const count = 2**size + Math.floor(Math.random()*(2**(size-1)+1));
+      it.cluster = {count,theme:pick(Object.keys(themes).filter(k=>themes[k].size===jewel))};
+    }
+    if (rarity!=='normal') fillAffixes(it,(rarity==='rare'?3:1)+Number(Math.random()<.42),it.lootTier);
+  }
+  return normalizeItem(it);
+}
+
 export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string, any> = {}) {
+  if (slot==='jewel') return makeJewel(ilvl,rarity);
   if (rarity === 'unique') {
     const pool = UNIQUES.filter(u => (!opts.uniqueId || opts.uniqueId === u.id) && (u.fx !== 'djinn_sash' || opts.inMirage || opts.source === 'mirage')
       && u.utier >= (opts.minUniqueTier ?? 0)

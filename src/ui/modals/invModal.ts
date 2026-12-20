@@ -1,3 +1,5 @@
+import { openModal } from './modalManager';
+import { highlightSockets } from './treeModal';
 import { gemArt } from '../gemArt';
 import { energyBudget } from '../../data/energy';
 import { fitsOffhand } from '../../data/weapons';
@@ -229,7 +231,7 @@ export function renderInvModal() {
   const cards = state.inventory.map((it, idx) => {
     const isCraftSel = runtime.craftTarget?.loc === 'inv' && runtime.craftTarget?.key === idx;
     const lockCls = it.locked ? 'border-amber-400/75' : '';
-    return `<div class="relative bg-black/60 border rounded-lg p-2 text-xs hover:brightness-115 flex flex-col justify-between gap-1.5 ${isCraftSel?'ring-1 ring-cyan-400':''} ${lockCls} rarity-${it.rarity}" draggable="${!it.bricked}" data-tip="item-inv" data-idx="${idx}" data-hint="Drag or click to equip • \uE103 to Lock • \uE10F to Craft">
+    return `<div class="relative bg-black/60 border rounded-lg p-2 text-xs hover:brightness-115 flex flex-col justify-between gap-1.5 ${isCraftSel?'ring-1 ring-cyan-400':''} ${lockCls} rarity-${it.rarity}" draggable="${!it.bricked}" data-tip="item-inv" data-idx="${idx}" data-hint="${it.jewel?'Click to find sockets':'Drag or click to equip'} • \uE103 to Lock • \uE10F to Craft">
       <div data-action="equip-item" data-idx="${idx}" class="cursor-pointer flex items-center gap-2">
         ${getItemIconHtml(it, 'w-11 h-11')}
         <div class="min-w-0 flex-1">
@@ -239,7 +241,7 @@ export function renderInvModal() {
       </div>
       <div class="flex gap-1">
         ${it.weaponType && fitsSlot(it,'offhand') ? `<button data-action="equip-item" data-slot="offhand" data-idx="${idx}" data-stop="1" class="arpg-btn text-[10px]">Offhand</button>` : ''}
-        <button data-action="equip-item" data-idx="${idx}" data-stop="1" class="flex-1 arpg-btn rounded py-0.5 text-[10px] font-semibold ${it.bricked ? 'text-rose-400 opacity-75' : 'text-emerald-200'}">${it.bricked ? 'Unusable' : 'Equip'}</button>
+        <button data-action="equip-item" data-idx="${idx}" data-stop="1" class="flex-1 arpg-btn rounded py-0.5 text-[10px] font-semibold ${it.bricked ? 'text-rose-400 opacity-75' : 'text-emerald-200'}">${it.bricked ? 'Unusable' : it.jewel ? 'Find socket' : 'Equip'}</button>
         <button data-action="toggle-item-lock" data-idx="${idx}" data-stop="1" title="${it.locked ? 'Unlock item' : 'Lock item (protects from quick-sell)'}" class="arpg-btn rounded px-1.5 py-0.5 text-[10px] ${it.locked ? 'border-amber-400 text-amber-300 bg-amber-950/50' : 'text-slate-400'}">${it.locked ? '\uE103' : '\uE131'}</button>
         <button data-action="select-craft-item" data-loc="inv" data-key="${idx}" data-stop="1" class="arpg-btn rounded px-2 py-0.5 text-[10px] text-cyan-200">\uE10F</button>
       </div>
@@ -386,6 +388,12 @@ export function unequipItem(slot: string): boolean {
 
 export function equipItem(idx: number, forcedSlot?: string): boolean {
   const it = state.inventory[idx]; if (!it) return false;
+  if (it.jewel && !it.bricked) {
+    hideTooltip();
+    openModal('tree');
+    highlightSockets(it);
+    return true;
+  }
   const targetSlot = forcedSlot || (isRingSlot(it.slot)
     ? (state.equipped.ring1 && !state.equipped.ring2 ? 'ring2' : 'ring1')
     : it.slot);

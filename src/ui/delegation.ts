@@ -47,7 +47,7 @@ import {
 } from './modals/skillsModal';
 import {
   allocateMasteryEffect,
-  socketInverseImage,
+  socketInverseImage, socketJewel,
   centerTree, focusAscendancy, respecAscendancy,
   closeMasteryPicker,
   refundMasteryNode,
@@ -311,6 +311,7 @@ export function initDelegation(): void {
       case 'discard-tree': discardTreeChanges(); break;
       case 'respec-tree': respecTree(); break;
       case 'close-mastery-picker': closeMasteryPicker(); break;
+      case 'socket-jewel': socketJewel(Number(el.dataset.node),Number(el.dataset.idx)); break;
       case 'socket-image': socketInverseImage(Number(el.dataset.node), Number(el.dataset.idx)); break;
       case 'allocate-mastery':
         allocateMasteryEffect(Number(el.dataset.node), el.dataset.eff || '');

@@ -769,6 +769,21 @@ export const PASSIVE_WHEEL_EDGES = new Set();
     'You can apply one additional Curse.',{extraCurses:1},[],'#d8b4fe');
   link(outerCorridorByAng['-120'].id,mastery.id);
   link(mastery.id,whispers.id);
+
+  // Preserve all existing save IDs and travel links.
+  for (const [ring, stride] of [['Inner Highway', 2], ['Mid Highway', 4]] as const) {
+    PASSIVE_NODES.filter(n => n.name === ring).forEach((n, i) => {
+      if (i % stride === 0) Object.assign(n, { type:'socket', socket:0, name:'Jewel Socket',
+        desc:'Fits a Crimson, Cobalt or Viridian Jewel.', stats:{}, color:'#38bdf8' });
+    });
+  }
+  for (const angle of [-165,-105,-45,15,75,135]) {
+    // The Arcane Path forks to two keystones. Keep its socket in the gap.
+    const a = deg(angle===-105 ? angle : angle+7.5);
+    const socket = add(Math.cos(a)*1390, Math.sin(a)*1390, 'socket', 'Cluster Jewel Socket',
+      'Fits a Small, Medium or Large Cluster Jewel.', {}, [], '#c4b5fd', {socket:3});
+    link(outerCorridorByAng[String(angle)].id, socket.id);
+  }
 })();
 
 export function fmtStats(s) {
@@ -777,6 +792,7 @@ export function fmtStats(s) {
   if (s.hpPct) p.push(`+${s.hpPct}% Max Life`);
   if (s.mp) p.push(`+${s.mp} Mana`);
   if (s.es) p.push(`+${s.es} ES`);
+  if (s.esRecharge) p.push(`+${s.esRecharge}% ES Recharge`);
   if (s.esPct) p.push(`+${s.esPct}% Max ES`);
   if (s.dmg) p.push(`+${s.dmg} Dmg`);
   if (s.dmgPct) p.push(`+${s.dmgPct}% Global Dmg`);

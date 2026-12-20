@@ -30,7 +30,14 @@ export function addBlades(params: ReturnType<typeof computeSkillCastParams>, lev
   p.bvSupports = params.supps;
   p.bvScale = scale;
   if (!repeat) p.bvTriggered = triggered;
-  const count = 1 + seals + (triggered ? 0 : params.repeatCount);
+  let collected=0;
+  if (!repeat) for (const f of runtime.effects) {
+    if (f.type==='lingering_blade' && f.life>0 && Math.hypot(f.x-p.x,f.y-p.y)<=p.bvRadius) {
+      collected++;
+      f.life=0;
+    }
+  }
+  const count = 1 + collected + seals + (triggered ? 0 : params.repeatCount);
   for (let i = 0; i < count; i++) p.bvBlades.push(p.bvDuration);
   p.bvBlades.sort((a,b) => a-b);
   while (p.bvBlades.length > bv.maxBlades) p.bvBlades.shift();

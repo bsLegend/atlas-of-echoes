@@ -190,6 +190,10 @@ export function drawBrandsTotems(ctx:CanvasRenderingContext2D,project?,st?) {
       }
       ctx.restore();
     }
+    if (attached && b.skillId==='wintertide_brand') {
+      arc(pos.x,pos.y,26,'#082f49');
+      arc(pos.x,pos.y,26,'#a5f3fc',(b.winterStages||0)/sk.stages,3);
+    }
     if (attached && b.skillId==='penance_brand') {
       const energy=runtime.enemies.find(e=>e.id===b.attachedEnemyId)?.penanceEnergy || 0;
       arc(pos.x,pos.y,26,'#251703');

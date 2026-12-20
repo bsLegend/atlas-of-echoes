@@ -3,6 +3,8 @@ import { SKILLS } from '../data/skills';
 import { ELEM_LIST } from '../data/statsMeta';
 import { SUPPORT_GEMS, highResonance, supportCost, isSupportCompatible, getSupportDefs } from '../data/supports';
 
+export { evalLinear, evalSpellFlat } from '../data/skillLevels';
+
 export const AILMENT_BASE = Symbol('converted base damage');
 export function scaleDmgMap(dmgMap, factor, baseFactor=factor) {
   if (!dmgMap) return null;
@@ -26,7 +28,11 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
   const legacy = sk.addedDmgEff == null ? 1 + (skLvl-1)*0.14 : 1;
   const generic = isSpell && sk.baseMin != null ? (st.rawFlatDmg || 0)-(st.classDamage || 0) : st.rawFlatDmg ?? 10;
   const flat = { phys: 0, fire: 0, cold: 0, light: 0, chaos: 0 };
-  flat[sk.convert ? 'phys' : sk.elem] = (intrinsic + generic * effectiveness)*legacy;
+  const exclusive = skillId==='elemental_hit' ? opts.element || 'fire' : skillId==='explosive_arrow' ? 'fire' : null;
+  flat[sk.convert ? 'phys' : exclusive || sk.elem] = (intrinsic + generic * effectiveness)*legacy;
+  if (skillId==='forbidden_rite') flat.chaos += .12*(player?.maxHp||0)+.05*(player?.maxEs||0);
+  if (skillId==='detonate_dead') flat.fire += opts.corpseBonus || 0;
+  if (skillId==='double_strike') flat.phys += opts.bleedBonus || 0;
   if (isAttack && !isSpell && st.weapon) {
     // Dual wield stats store an average. Cleave uses 60% of each weapon.
     const hands = skillId==='cleave' && st.dual ? 1.2 : 1;
@@ -104,7 +110,7 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
   }
 
   if (sk.convert) {
-    const [dst,pct] = sk.convert;
+    const [dst,pct] = opts.cone ? ['light',100] : sk.convert;
     const other = Object.values(conv.phys).reduce((a,b)=>a+b,0);
     if (other>100-pct) for (const k in conv.phys) conv.phys[k] *= (100-pct)/other;
     conv.phys[dst] = (conv.phys[dst] || 0)+pct;
@@ -130,7 +136,8 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
     flat[src] = Math.max(0, srcAmt - movedTotal);
   }
 
-  const dot = opts.dot ?? (sk.type==='rf' ? .7*((player?.maxHp||0)+(player?.maxEs||0)) : sk.type==='wall' ? sk.dot : undefined);
+  if (exclusive) for (const e of ELEM_LIST) if (e!==exclusive) flat[e]=0;
+  const dot = opts.dot ?? (skillId==='wintertide_brand' ? sk.dot : undefined) ?? (sk.type==='rf' ? .7*((player?.maxHp||0)+(player?.maxEs||0)) : sk.type==='wall' ? sk.dot : undefined);
   if (dot!=null) {
     for (const e of ELEM_LIST) flat[e] = e===sk.elem ? dot : 0;
   }
@@ -288,7 +295,7 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
 
   const bonusElement = st.asc?.pyromanticPact ? 'fire' : st.season;
   const extra = bonusElement && unique?.has('original_sin') ? 'chaos' : bonusElement;
-  if (dot==null && extra && !noElements && !defs.some(g=>g.onlyPhys)) {
+  if (!exclusive && dot==null && extra && !noElements && !defs.some(g=>g.onlyPhys)) {
     flat[extra] += Object.values(flat).reduce((a,b)=>a+b,0)*0.15;
     dmgMap[extra] += totalDmg*0.15;
     totalDmg *= 1.15;

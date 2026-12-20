@@ -38,6 +38,96 @@ export const AURAS: Record<string, any> = {
 
 // Level-dependent values are populated by skillAtLevel below.
 const definitions = {
+  double_strike: { id:'double_strike', name:'Double Strike', icon:'\uE111', cls:'assassin', kind:'attack', type:'slam', elem:'phys', range:105, color:'#e2e8f0',
+    tags:['Attack','Melee','Strike','Physical'], cd:1.25, attackSpeedMult:80, ailmentStats:{bleedChance:25},
+    desc:"Performs 2 rapid strikes per attack. Each hit deals bonus flat Physical damage against Bleeding enemies (25% base Bleed chance on hit)." },
+  reave: { id:'reave', name:'Reave', icon:'\uE10F', cls:'assassin', kind:'attack', type:'slam', elem:'phys', range:145, color:'#e2e8f0',
+    tags:['Attack','Melee','AoE'], cd:1, attackSpeedMult:100,
+    desc:"Wide forward arc strike. Each hit grants 1 Reave Stage (max 4, +50% more AoE per stage, resets after 3s without hitting)." },
+  lightning_strike: { id:'lightning_strike', name:'Lightning Strike', icon:'\uE102', cls:'assassin', kind:'attack', type:'proj', elem:'light', range:580, color:'#60a5fa',
+    tags:['Attack','Melee','Strike','Projectile','Lightning'], cd:1, attackSpeedMult:100, proj:3, projSpeedMps:22, speed:1100, ailmentStats:{shockChance:25}, pierces:99,
+    desc:"Strikes with weapon and fires piercing ground lightning projectiles in a fan (25% Shock chance). Melee hit and projectiles can both hit with good positioning." },
+  molten_strike: { id:'molten_strike', name:'Molten Strike', icon:'\uE107', cls:'berserker', kind:'attack', type:'slam', elem:'fire', range:105, color:'#fb923c',
+    tags:['Attack','Melee','Strike','Projectile','AoE','Fire'], cd:1, attackSpeedMult:100, proj:4, projSpeedMps:16, speed:800, ailmentStats:{igniteChance:25},
+    desc:"Heavy melee strike that ejects 4 bouncing magma balls landing around the target and exploding in small Fire AoEs (25% Ignite chance)." },
+  frost_blades: { id:'frost_blades', name:'Frost Blades', icon:'\uE10C', cls:'assassin', kind:'attack', type:'proj', elem:'cold', range:600, color:'#7dd3fc',
+    tags:['Attack','Melee','Strike','Projectile','Cold'], cd:1, attackSpeedMult:100, proj:4, projSpeedMps:28, speed:1400, ailmentStats:{freezeChance:25}, meleeRange:175,
+    desc:"Long-range icy melee strike (+1.4m melee range). On hitting an enemy, launches 4+ high-speed ice blades from behind the target (25% Freeze/Chill chance)." },
+  earthquake: { id:'earthquake', name:'Earthquake', icon:'\uE10F', cls:'berserker', kind:'attack', type:'slam', elem:'phys', range:125, color:'#e2e8f0',
+    tags:['Attack','Melee','Slam','AoE','Duration'], cd:1/.75, attackSpeedMult:75,
+    desc:"Slams the ground causing an initial hit and a fissure. After 1.0s, the fissure erupts in a massive Aftershock (+150% more dmg, larger radius). Max 1 active fissure." },
+  tectonic_slam: { id:'tectonic_slam', name:'Tectonic Slam', icon:'\uE107', cls:'berserker', kind:'attack', type:'slam', elem:'fire', range:280, color:'#fb923c',
+    tags:['Attack','Melee','Slam','AoE','Fire'], cd:1.25, attackSpeedMult:80,
+    desc:"Branches into fiery fissures every third slam or by spending Endurance or Trauma, gaining 20% more area and damage." },
+  blade_flurry: { id:'blade_flurry', name:'Blade Flurry', icon:'\uE11D', cls:'assassin', kind:'attack', type:'slam', elem:'phys', range:160, color:'#e2e8f0',
+    tags:['Attack','Melee','AoE','Channelling'], cd:0.625, attackSpeedMult:160, stages:6,
+    desc:"Channel rapidly slashing enemies ahead. Each stage grants +20% more damage (+120% at 6). Releasing at 6 stages triggers a final flurry burst hitting all targets twice." },
+  barrage: { id:'barrage', name:'Barrage', icon:'\uE10E', cls:'ranger', kind:'attack', type:'proj', elem:'phys', range:650, color:'#e2e8f0',
+    tags:['Attack','Bow','Projectile'], cd:1, attackSpeedMult:100, proj:4, projSpeedMps:32.6, speed:1630,
+    desc:"Fires 4+ arrows in a tight rapid sequence along the aim line. All arrows can hit the same single target." },
+  scourge_arrow: { id:'scourge_arrow', name:'Scourge Arrow', icon:'\uE116', cls:'ranger', kind:'attack', type:'proj', elem:'chaos', range:600, color:'#c084fc',
+    tags:['Attack','Bow','Projectile','AoE','Channelling','Duration','Chaos'], cd:1/.95, attackSpeedMult:95, proj:1, projSpeedMps:16, speed:800, stages:5, ailmentStats:{poisonChance:40},
+    desc:"Release a piercing arrow with 150% more damage and one spore pod per stage, up to 5 stages. Pods burst into radial Chaos thorn arrows (40% Poison chance)." },
+  caustic_arrow: { id:'caustic_arrow', name:'Caustic Arrow', icon:'\uE116', cls:'ranger', kind:'attack', type:'proj', elem:'chaos', range:600, color:'#c084fc',
+    tags:['Attack','Bow','Projectile','AoE','Duration','Chaos'], cd:1, attackSpeedMult:100, proj:1, projSpeedMps:30, speed:1500, ailmentStats:{},
+    desc:"Fires an arrow that bursts on impact/cursor, leaving 2.5s Caustic Ground dealing heavy Chaos DoT scaling with Projectile Damage and Gem Level." },
+  explosive_arrow: { id:'explosive_arrow', name:'Explosive Arrow', icon:'\uE107', cls:'ranger', kind:'attack', type:'proj', elem:'fire', range:620, color:'#fb923c',
+    tags:['Attack','Bow','Projectile','AoE','Duration','Fire'], cd:1, attackSpeedMult:100, proj:1, projSpeedMps:16, speed:800,
+    desc:"Arrows embed fuses in enemies (max 20, detonate after 1.0s). Each stacked fuse adds +5% more explosion & Ignite damage." },
+  elemental_hit: { id:'elemental_hit', name:'Elemental Hit', icon:'\uE116', cls:'ranger', kind:'attack', type:'proj', elem:'fire', range:600, color:'#fb923c',
+    tags:['Attack','Bow','Projectile','AoE','Fire','Cold','Lightning'], cd:1, attackSpeedMult:100, proj:1, projSpeedMps:16, speed:800, ailmentStats:{igniteChance:25,freezeChance:25,shockChance:25}, damageTypes:['fire','cold','light'],
+    desc:"Chooses a random element (never the same twice in a row) and deals only that element's damage. +10% more dmg per elemental ailment (Ignite/Chill/Shock) on target." },
+  galvanic_arrow: { id:'galvanic_arrow', name:'Galvanic Arrow', icon:'\uE102', cls:'ranger', kind:'attack', type:'proj', elem:'light', range:580, color:'#60a5fa',
+    tags:['Attack','Bow','Projectile','AoE','Lightning'], cd:1, attackSpeedMult:100, proj:1, projSpeedMps:28, speed:1400,
+    desc:"Fires an arrow accompanied by a short-range lightning cone in front of the player (100% Phys→Light in cone). Projectile Speed scales cone length." },
+  ice_spear: { id:'ice_spear', name:'Ice Spear', icon:'\uE113', cls:'elementalist', kind:'spell', type:'proj', elem:'cold', range:600, color:'#7dd3fc',
+    tags:['Spell','Projectile','Cold'], cd:0.7, isSpell:true, castTimeSec:0.7, baseCrit:7, proj:1, projSpeedMps:18, speed:900, pierces:1,
+    desc:"Fires a fast icy spear. Second Form (after traveling 30% range): gains +300% inc Crit Chance, +50% Crit Multi, and pierces less." },
+  incinerate: { id:'incinerate', name:'Incinerate', icon:'\uE107', cls:'elementalist', kind:'spell', type:'aoe', elem:'fire', range:200, color:'#fb923c',
+    tags:['Spell','AoE','Channelling','Fire'], cd:0.25, isSpell:true, castTimeSec:0.25, baseCrit:5, stages:8,
+    desc:"Channel a widening cone of fire (+25% more dmg per stage). Releasing fires a massive wave dealing 500% more Hit & Ignite damage at max stages." },
+  rolling_magma: { id:'rolling_magma', name:'Rolling Magma', icon:'\uE107', cls:'elementalist', kind:'spell', type:'proj', elem:'fire', range:540, color:'#fb923c',
+    tags:['Spell','Projectile','AoE','Chaining','Fire'], cd:0.7, isSpell:true, castTimeSec:0.7, baseCrit:6, proj:1, projSpeedMps:9.5, speed:475, ailmentStats:{igniteChance:35},
+    desc:"Lobbing fireball that bounces/chains 2 times on the ground, exploding on each bounce (35% Ignite chance). Chain modifiers add extra bounces." },
+  blazing_salvo: { id:'blazing_salvo', name:'Blazing Salvo', icon:'\uE107', cls:'elementalist', kind:'spell', type:'proj', elem:'fire', range:540, color:'#fb923c',
+    tags:['Spell','Projectile','AoE','Fire'], cd:0.75, isSpell:true, castTimeSec:0.75, baseCrit:6, proj:6, projSpeedMps:16, speed:800,
+    desc:"Fires an arc of 6+ arcing fire projectiles that explode on impact at cursor. Spread tightens when targeting closer." },
+  creeping_frost: { id:'creeping_frost', name:'Creeping Frost', icon:'\uE10C', cls:'elementalist', kind:'spell', type:'proj', elem:'cold', range:560, color:'#7dd3fc',
+    tags:['Spell','Projectile','AoE','Duration','Cold'], cd:0.7, isSpell:true, castTimeSec:0.7, baseCrit:6, proj:1, projSpeedMps:16, speed:800, ailmentStats:{},
+    desc:"Explodes on impact into a 4s creeping Chilling Area that deals Cold DoT scaled by Spell Damage. Enemies inside are Chilled (-30% Action Speed)." },
+  forbidden_rite: { id:'forbidden_rite', name:'Forbidden Rite', icon:'\uE111', cls:'witch', kind:'spell', type:'proj', elem:'chaos', range:550, color:'#c084fc',
+    tags:['Spell','Projectile','AoE','Chaos'], cd:0.75, isSpell:true, castTimeSec:0.75, baseCrit:6, proj:1, projSpeedMps:16, speed:800, ailmentStats:{},
+    desc:"Lobs chaos orbs at the cursor and nearby enemies. Adds 12% of maximum life and 5% of maximum ES as chaos. Take 40% of maximum life as chaos damage." },
+  essence_drain: { id:'essence_drain', name:'Essence Drain', icon:'\uE111', cls:'witch', kind:'spell', type:'proj', elem:'chaos', range:600, color:'#c084fc',
+    tags:['Spell','Projectile','Duration','Chaos'], cd:0.7, isSpell:true, castTimeSec:0.7, baseCrit:5, proj:1, projSpeedMps:16, speed:800, ailmentStats:{},
+    desc:"Fires a chaos bolt applying a 3.8s draining debuff that deals high Chaos DoT and regenerates 0.5% of debuff DPS as Life." },
+  detonate_dead: { id:'detonate_dead', name:'Detonate Dead', icon:'\uE107', cls:'witch', kind:'spell', type:'aoe', elem:'fire', range:145, color:'#fb923c',
+    tags:['Spell','AoE','Fire'], cd:0.6, isSpell:true, castTimeSec:0.6, baseCrit:6,
+    desc:"Explodes a nearby remnant for 6% of its maximum life as extra fire damage. Falls back to a nearby enemy, capped against bosses." },
+  volatile_dead: { id:'volatile_dead', name:'Volatile Dead', icon:'\uE107', cls:'elementalist', kind:'spell', type:'orb', elem:'fire', range:450, color:'#fb923c',
+    tags:['Spell','AoE','Orb','Fire'], cd:0.7, isSpell:true, castTimeSec:0.7, baseCrit:5, proj:3, projSpeedMps:16, speed:800, ailmentStats:{igniteChance:30},
+    desc:"Spawns 3 homing fiery orbs that chase nearby enemies and explode on contact in Fire AoEs (30% Ignite chance)." },
+  cold_snap: { id:'cold_snap', name:'Cold Snap', icon:'\uE10C', cls:'elementalist', kind:'spell', type:'aoe', elem:'cold', range:140, color:'#7dd3fc',
+    tags:['Spell','AoE','Duration','Cold'], cd:3, isSpell:true, castTimeSec:0.6, baseCrit:6, cooldownSec:3, ailmentStats:{},
+    desc:"Instant cold burst at cursor leaving 4s Chilling Area (Cold DoT). 25% chance to gain Frenzy Charge on kill inside; spend Frenzy Charge to bypass cooldown." },
+  vortex: { id:'vortex', name:'Vortex', icon:'\uE113', cls:'elementalist', kind:'spell', type:'nova', elem:'cold', range:155, color:'#7dd3fc',
+    tags:['Spell','AoE','Duration','Cold'], cd:1.8, isSpell:true, castTimeSec:0, baseCrit:6, cooldownSec:1.8, ailmentStats:{},
+    desc:"Instant cast cold explosion centered on the player (or active Frostbolt). Leaves a 3s swirling Frost Vortex dealing Cold DoT scaled by Spell Damage." },
+  shock_nova: { id:'shock_nova', name:'Shock Nova', icon:'\uE102', cls:'elementalist', kind:'spell', type:'nova', elem:'light', range:190, color:'#60a5fa',
+    tags:['Spell','AoE','Nova','Lightning'], cd:0.6, isSpell:true, castTimeSec:0.6, baseCrit:6, ailmentStats:{},
+    desc:"Casts an outer Shock Ring (always Shocks, +10% Max Shock Effect) followed immediately by an expanding inner Nova (enemies can be hit by both)." },
+  bladefall: { id:'bladefall', name:'Bladefall', icon:'\uE11D', cls:'assassin', kind:'spell', type:'aoe', elem:'phys', range:360, color:'#e2e8f0',
+    tags:['Spell','AoE','Physical'], cd:0.7, isSpell:true, castTimeSec:0.7, baseCrit:6,
+    desc:"Five falling volleys leave lingering blades that Blade Vortex can collect." },
+  hexblast: { id:'hexblast', name:'Hexblast', icon:'\uE111', cls:'witch', kind:'spell', type:'aoe', elem:'chaos', range:130, color:'#c084fc',
+    tags:['Spell','AoE','Chaos'], cd:0.75, isSpell:true, castTimeSec:0.75, baseCrit:5.5, ailmentStats:{},
+    desc:"Detonates chaos energy against cursed/hexed enemies (+100% more dmg if enemy is Hexed, hits against lowest elemental resistance, and all dmg can Ignite/Freeze/Shock)." },
+  wintertide_brand: { id:'wintertide_brand', name:'Wintertide Brand', icon:'\uE10C', cls:'elementalist', kind:'spell', type:'brand', elem:'cold', range:130, color:'#7dd3fc',
+    tags:['Spell','AoE','Duration','Brand','Cold'], cd:0.75, isSpell:true, castTimeSec:0.75, baseCrit:0, stages:20, ailmentStats:{}, interval:.25, attached:6, detached:6,
+    desc:"Attaches a freezing brand that ramps +20% more DoT per Stage (max 20). On expiry or enemy death, leaves a brief cold DoT pulse around the target." },
+  frostblink: { id:'frostblink', name:'Frostblink', icon:'\uE113', cls:'elementalist', kind:'spell', type:'dash_frost', elem:'cold', range:280, color:'#7dd3fc',
+    tags:['Spell','Movement','Travel','Blink','AoE','Cold'], cd:2.6, isSpell:true, castTimeSec:0, baseCrit:5, cooldownSec:2.6, ailmentStats:{},
+    desc:"Instant blink teleporting toward cursor, dealing Cold AoE & Chilling ground at both departure and arrival. Cooldown recovers +20% faster per enemy hit (caps at 100%)." },
   storm_brand: { id:'storm_brand', name:'Storm Brand', icon:'ϟ', cls:'elementalist', kind:'spell', isSpell:true, type:'brand', elem:'light', tags:['Spell','AoE','Chaining','Duration','Brand'], baseCrit:6, cd:0.75, range:240, aoeRadius:45, interval:0.5, detached:6, attached:5, color:'#fde047', desc:'Lightning beams burst around three enemies. 80% more hit damage against the branded enemy.' },
   armageddon_brand: { id:'armageddon_brand', name:'Armageddon Brand', icon:'\uE124', cls:'elementalist', kind:'spell', isSpell:true, type:'brand', elem:'fire', tags:['Spell','AoE','Duration','Brand'], cd:0.4, range:110, interval:1.5, detached:6, attached:5, color:'#f97316', desc:'Drops an igniting meteor after 0.55 seconds.' },
   penance_brand: { id:'penance_brand', name:'Penance Brand', icon:'\uE11F', cls:'elementalist', kind:'spell', isSpell:true, type:'brand', elem:'phys', tags:['Spell','AoE','Duration','Brand'], baseCrit:6, cd:0.75, range:140, interval:0.1, detached:6, attached:Infinity, color:'#fbbf24', desc:'Explodes at 20 Energy. Converts half of physical damage to lightning.' },
@@ -88,7 +178,7 @@ const definitions = {
 
 export const SKILLS: Record<string, SkillDef> = {};
 for (const def of Object.values(definitions)) {
-  const skill:SkillDef = {...def,tags:def.tags as SkillDef['tags'],mana:0};
+  const skill:SkillDef = {...def,tags:def.tags as SkillDef['tags'],mana:0} as SkillDef;
   SKILLS[skill.id] = skillAtLevel(skill,1);
 }
 
@@ -96,7 +186,7 @@ Object.assign(SKILLS, CURSE_SKILLS);
 
 for (const sk of Object.values(SKILLS)) {
   sk.isAttack = sk.kind === 'attack';
-  if (!sk.dmg || sk.type==='rf') continue;
+  if (sk.ailmentStats || !sk.dmg || sk.type==='rf') continue;
   switch (sk.elem) {
     case 'phys': if (sk.isAttack) sk.ailmentStats = { bleedChance:25 }; break;
     case 'fire': sk.ailmentStats = { igniteChance:sk.id==='fireball' ? 25 : sk.id==='meteor' ? 50 : sk.id==='armageddon_brand' ? 40 : 35 }; break;
@@ -107,7 +197,7 @@ for (const sk of Object.values(SKILLS)) {
 }
 
 for (const sk of Object.values(SKILLS)) {
-  if (sk.tags.includes('Hex') || sk.tags.includes('Mark') || sk.id === 'brand_recall' || sk.id === 'phase_dash' || sk.id === 'flame_dash') continue;
+  if (sk.tags.includes('Hex') || sk.tags.includes('Mark') || ['brand_recall','phase_dash','flame_dash','frostblink'].includes(sk.id)) continue;
   sk.requiredWeaponTypes = sk.kind === 'spell' ? ['wand_1h','staff_2h','sceptre_1h','dagger']
     : sk.cls === 'ranger' ? ['bow']
     : sk.cls === 'assassin' ? ['dagger','claw','sword_1h']
@@ -121,11 +211,12 @@ export function gearSkillLevel(sk:SkillDef, st) {
   const g = st.gear || {};
   const spell = sk.kind === 'spell';
   let level = (st.skillLvl || 0) + (spell ? (st.seqSpellLvl || 0)+(g.spellLevel || 0) : (st.seqAttackLvl || 0)+(g.attackLevel || 0));
-  if (sk.elem === 'phys' || sk.tags.includes('Physical')) level += g.physicalLevel || 0;
+  const types = sk.damageTypes ?? [sk.elem];
+  if (types.includes('phys') || sk.tags.includes('Physical')) level += g.physicalLevel || 0;
   if (sk.tags.includes('Melee')) level += g.meleeLevel || 0;
   if (sk.tags.includes('Projectile')) level += g.projectileLevel || 0;
   if (sk.tags.includes('Minion')) level += g.minionLevel || 0;
-  if (['fire','cold','light'].includes(sk.elem)) level += g.elementalLevel || 0;
-  if (sk.elem === 'chaos') level += g.chaosLevel || 0;
+  if (types.some(t=>['fire','cold','light'].includes(t))) level += g.elementalLevel || 0;
+  if (types.includes('chaos')) level += g.chaosLevel || 0;
   return level;
 }

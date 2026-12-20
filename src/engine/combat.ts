@@ -3,6 +3,8 @@ import { calculateSkillDamage } from './skillDamage';
 import { CURSE_BLASTS } from '../data/curses';
 import { endDeathCurses, passiveCurse, triggerHitCurses, alchemistGround, castCurse, getEnemyCurseModifiers, splitProjectile } from './curses';
 import { witherMultiplier, curseTaken } from './curseModifiers';
+import { castActive, castModifiers, ground, recordRemnant } from './activeSkills';
+import { nearby as gemTargets } from './ascendancyEffects';
 import { addBlades } from './bladeVortex';
 import type { TotemInstance } from '../types';
 import { placeBrand, recallBrands } from './brands';
@@ -243,7 +245,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
   const supps = useSupps ? castParams.supps : [];
   const suppDefs = getSupportDefs(supps);
   const isMovement = sk.type.startsWith('dash_');
-  const bypass = skillId==='flicker' && runtime.skillCds[skillId]>0 && p.charges?.frenzy>0;
+  const bypass = (skillId==='flicker' || (skillId==='cold_snap' && !(p.snapLock>0))) && runtime.skillCds[skillId]>0 && p.charges?.frenzy>0;
   const maxCharges = castParams.maxCharges || 1;
   const summon = !isTriggered && totemParams(skillId,st,castParams);
   if (!isTriggered && (summon || sk.type==='brand') && p.freezeT>0) return false;
@@ -329,6 +331,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
   }
   if (!pay(manaCost,castParams)) return;
   if (!isTriggered && bypass) p.charges.frenzy--;
+  if (!isTriggered && skillId==='cold_snap') p.snapLock=castParams.stepCd;
   if (!isTriggered && p.phaseDashT>0 && skillId!=='phase_dash') {
     p.phaseDashT = 0;
     p.phaseMeleeT = p.phaseSecondary;
@@ -449,7 +452,12 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
   }
 
   const damageStats = opts.fromArcanistBrand ? {...st,dmgPct:st.dmgPct+(st.brandDmgPct||0)} : st;
-  const bd = sk.bv ? { totalDmg:0, dmgMap:null, dominantElem:sk.elem }
+  const modifiers=castModifiers(sk,{x:tx,y:ty});
+  if (modifiers.corpse) { tx=modifiers.corpse.x; ty=modifiers.corpse.y; }
+  const recalc = extra=>calculateSkillDamage(p,skillId,damageStats,supps,skLvl,
+    {weaponRoll:Math.random(),dmgScale:effDmgScale,baseScale:dmgScale,...extra});
+  const bd = skillId==='elemental_hit' || skillId==='detonate_dead' || skillId==='forbidden_rite' ? recalc(modifiers)
+    : sk.bv ? { totalDmg:0, dmgMap:null, dominantElem:sk.elem }
     : castDamage(skillId, damageStats, supps, skLvl, effDmgScale, dmgScale);
   const baseDmg = bd.totalDmg;
   const dmgMap = bd.dmgMap;
@@ -504,7 +512,10 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
 
   let primaryFlameDashChain: { anchorX: number; anchorY: number; ang: number; walls: any[] } | null = null;
 
-  if (sk.tags.includes('Curse') || sk.type==='bane') {
+  if (castActive({sk,skLvl,ox,oy,tx,ty,ang,baseDmg,dmgMap,elem,supps,isTriggered,hitOpts,pMods,
+    projSpdMult,aoeMult,durMult,stepCd:castParams.stepCd,manual:direct && !opts.fromMedium,dotDps,recalc,aftershock})) {
+    // Continue to shared repeat, cascade and support processing below.
+  } else if (sk.tags.includes('Curse') || sk.type==='bane') {
     castCurse(skillId,tx,ty,skLvl,st,castParams,dmgMap.chaos || 0);
     audio.playAuraToggle(true);
   } else if (sk.bv) {
@@ -836,10 +847,11 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
       buildExtra: () => ({ isFrostbolt: true, hitRadius: 26 })
     });
     audio.playFrostCast();
-  } else if (sk.type === 'dash_flame' || sk.type === 'dash_leap' || sk.type === 'dash_blink_arrow' || sk.type === 'dash_flicker' || sk.type === 'dash_phase') {
+  } else if (isMovement) {
     audio.playDash();
     let dashAng = ang;
     let targetRange = sk.type==='dash_phase' ? 0 : sk.range || 280;
+    if (skillId==='frostblink') targetRange=Math.min(targetRange,Math.hypot(tx-ox,ty-oy));
     let nx = p.x, ny = p.y;
     if (sk.type === 'dash_flame' && isTriggered) {
       if (opts.dashChain) {
@@ -871,7 +883,18 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
       runtime.effects.push({ type:'beam', x1:p.x, y1:p.y, x2:nx, y2:ny, life:0.22, maxLife:0.22, color:sk.color });
     }
     if (!isTriggered) { p.x = nx; p.y = ny; p.aimAng = dashAng; }
-    if (sk.type === 'dash_leap' || sk.type === 'dash_flicker') {
+    if (skillId==='frostblink') {
+      const targets=new Set(), r=100*aoeMult;
+      for (const at of [{x:ox,y:oy},{x:nx,y:ny}]) {
+        runtime.effects.push({...at,type:'nova',r,color:sk.color,life:.25,maxLife:.25});
+        ground(skillId,at,r,2*durMult,0,proxyHit);
+        for (const e of gemTargets(at,r)) {
+          targets.add(e);
+          applyDamage(e,baseDmg,elem,supps,skillId,true,isTriggered,dmgMap,hitOpts);
+        }
+      }
+      if (!isTriggered) runtime.skillCds[skillId]=runtime.skillCdMax[skillId]=castParams.effectiveCd/(1+Math.min(1,.2*targets.size));
+    } else if (sk.type === 'dash_leap' || sk.type === 'dash_flicker') {
       const hitR = Math.round((sk.aoeRadius || 135) * aoeMult);
       runtime.effects.push({ type:'slam', x:nx, y:ny, r:hitR, life:0.25, maxLife:0.25, color:sk.color });
       audio.playSlam();
@@ -932,16 +955,21 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
       p.phaseMore = evalLinear(.2,.3,skLvl);
     }
   } else {
-    const debuff = sk.dot ? {dps:dotDps(sk.dot),duration:.6*durMult} : undefined;
+    const groundLife=skillId==='caustic_arrow'?2.5:skillId==='creeping_frost'?4:0;
+    const groundDps=groundLife?dotDps(sk.dot):0;
+    const debuff = sk.dot && !groundLife ? {dps:dotDps(sk.dot),duration:(skillId==='essence_drain'?3.8:.6)*durMult} : undefined;
+    if (skillId==='barrage') pMods.barrage=true;
+    const color=skillId==='elemental_hit' ? {fire:'#fb923c',cold:'#7dd3fc',light:'#60a5fa'}[elem] : sk.color;
+    const reach=groundLife?Math.min(sk.range,Math.hypot(tx-ox,ty-oy)):sk.range;
     const spd = sk.speed * projSpdMult;
     spawnProjectilePattern({
       proxyHit,
       ox, oy, ang, baseCount: sk.proj || 1, spd, spread: 0.14, minNovaCount: 8,
       dmg: baseDmg, dmgMap, elem, supps, skillId, isTriggered, color: sk.color,
-      life: sk.range / spd, pierces: (sk.pierces || 0) + pMods.extraPierce,
+      life: reach / spd, pierces: (sk.pierces || 0) + pMods.extraPierce,
       canReturn: pMods.canReturn, returnDamageMult: pMods.returnDamageMult,
       chains: pMods.extraChains, fork: pMods.fork, pMods,
-      buildExtra:()=>({debuff,burstRadius:(sk.aoeRadius || 110)*aoeMult})
+      buildExtra:()=>({color,debuff,groundLife:groundLife*durMult,groundDps,burstRadius:(sk.aoeRadius || 110)*aoeMult})
     });
     if (elem === 'light') audio.playLightning(); else audio.playBow();
   }
@@ -969,7 +997,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
 
   // Spell Cascade: schedule 2 overlapping casts in front of & behind target area
   if (!isTriggered && !opts.isRepeat && suppDefs.some(g => g.spellCascade)) {
-    const isTargetPoint = sk.type==='hex' || sk.id === 'meteor' || sk.type === 'wall' || sk.id === 'rain_of_arrows';
+    const isTargetPoint = ['cold_snap','bladefall','hexblast','detonate_dead','volatile_dead'].includes(skillId) || sk.type==='hex' || sk.id === 'meteor' || sk.type === 'wall' || sk.id === 'rain_of_arrows';
     const isForwardPoint = sk.type === 'slam' || sk.type === 'consecrate' || sk.type === 'soul_scythe';
     const baseCx = isTargetPoint ? tx : (isForwardPoint ? p.x + Math.cos(ang) * 65 : p.x);
     const baseCy = isTargetPoint ? ty : (isForwardPoint ? p.y + Math.sin(ang) * 65 : p.y);
@@ -1151,17 +1179,18 @@ function showCombo(x:number,y:number,lightning:boolean) {
   return true;
 }
 
-const activeDebuffs = new WeakMap<object, Record<string, {life:number, dmg:number}>>();
+const activeDebuffs = new WeakMap<object, Record<string, {life:number, dmg:number, proxyHit?:Record<string,any>}>>();
 // One refreshing debuff per target and skill, independent of projectile count.
-export function applySkillDebuff(target,skillId,elem,dps,duration) {
+export function applySkillDebuff(target,skillId,elem,dps,duration,proxyHit?) {
   if (target.isDummy) target = persistentDummy(target);
   const old = activeDebuffs.get(target)?.[skillId];
   if (old?.life>0) {
     old.life = duration;
     old.dmg = dps;
+    old.proxyHit=proxyHit;
     return;
   }
-  const effect = {type:'skill_dot',target,skillId,elem,dmg:dps,life:duration,tick:0};
+  const effect = {type:'skill_dot',target,skillId,elem,proxyHit,dmg:dps,life:duration,tick:0};
   const effects = activeDebuffs.get(target) ?? {};
   effects[skillId] = effect;
   activeDebuffs.set(target,effects);
@@ -1247,7 +1276,8 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   if (!e.isDummy && Array.isArray(runtime.consecratedZones) && runtime.consecratedZones.some(cz => Math.hypot(e.x - cz.x, e.y - cz.y) <= cz.r)) {
     rawCrit *= 1.15;
   }
-  rawCrit *= 1 + ((st.globalCritPct || 0) + (attack ? st.attackCritPct || 0 : 0))/100;
+  rawCrit *= 1 + ((hitOpts.projectileSource?.secondForm ? 300 : 0) + (st.globalCritPct || 0) + (attack ? st.attackCritPct || 0 : 0))/100;
+  if (hitOpts.projectileSource?.secondForm) suppCritMulti+=50;
   rawCrit *= suppCritChanceMult;
   const critChance = st.shrineDiamond ? 100 : (st.keystones.has('rt') ? 0 : Math.max(0, Math.min(ambush ? 100 : 98,rawCrit)));
   const elusiveCritBonus = (st.elusiveEffect || 0) > 0 ? suppElusiveCritMulti : 0;
@@ -1259,6 +1289,11 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   const doubleChance = st.seqDoubleDmg + (attack && st.uniques.has('paradoxica') ? 50 : 0);
   const doubleDmgMult = doubleChance > 0 && Math.random()*100 < doubleChance ? 2 : 1;
   let hitMult = ((dmgMap && srcSk?.baseMin!=null) || supps.includes('volatility') ? 1 : 0.9 + Math.random()*0.2) * (isCrit && !st.elementalOverload ? critMulti : 1) * doubleDmgMult;
+  if (sourceSkillId==='elemental_hit') {
+    const a=e.ailments;
+    hitMult*=1+.1*(Number(!!a?.isIgnited)+Number(!!a?.chillEffect)+Number(!!a?.shockEffect));
+  }
+  if (sourceSkillId==='hexblast' && e.curses?.some(c=>c.kind==='hex')) hitMult*=2;
   if (periodic) hitMult = 1;
   if (sourceSkillId==='arc') hitMult *= 1+.15*(hitOpts.remainingChains||0);
   if (sourceSkillId==='ground_slam') {
@@ -1388,6 +1423,11 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
         [AILMENT_BASE]:{ ...base, fire:(base.fire || 0) + (base.cold || 0)*gain } };
     }
   }
+  // Final restrictions also apply to on-hit additions from curses and uniques.
+  if (sourceSkillId==='elemental_hit' || sourceSkillId==='explosive_arrow') {
+    const only=sourceSkillId==='explosive_arrow' ? 'fire' : elem;
+    components={ [only]:components[only]||0, [AILMENT_BASE]:{[only]:(components[AILMENT_BASE]||components)[only]||0} };
+  }
   const hit = {};
   {
     const modElemRes = !!e.mods?.some(m=>m.id==='elem_resistant') && !invertElem;
@@ -1413,7 +1453,15 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
         if (taming) cDmg *= 1+taming/(100+st.dmgPct+st[k+'DmgPct']+(isSpellHit ? st.spellIncrease : 0));
       }
       if (k === 'light' && modStorm) cDmg *= 0.65;
-      if (k === 'chaos') cDmg *= chaosMult * (st.uniques.has('original_sin') ? 1.15 : 1);
+      if (k==='chaos' && sourceSkillId==='hexblast') {
+        cDmg*=Math.max(...['fire','cold','light'].map(el=>{
+          let mult=(modElemRes ? .6 : 1)+cm[el+'ResDelta']/100+exposure+(e.ailments?.scorchEffect||0);
+          if (el==='fire') mult+=e.ailments?.combustion||0;
+          if (el==='light' && modStorm) mult*=.65;
+          if (!invertElem) for (const mod of e.expMods||[]) if (mod.danger?.drElem===el) mult*=1-(mod.danger.drPct||.8);
+          return mult;
+        }))*witherMultiplier(e);
+      } else if (k === 'chaos') cDmg *= chaosMult * (st.uniques.has('original_sin') ? 1.15 : 1);
       if ((k === 'fire' || k === 'cold' || k === 'light') && (st.seqElemPen || 0) > 0) cDmg *= (1 + st.seqElemPen / 100);
       if (e.expMods && e.expMods.length) {
         for (const em of e.expMods) {
@@ -1439,7 +1487,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   if (!periodic && dmg>0) {
     const pr = hitOpts.projectileSource;
     const debuff = hitOpts.debuff ?? pr?.debuff;
-    if (debuff) applySkillDebuff(e,sourceSkillId,'chaos',debuff.dps,debuff.duration);
+    if (debuff) applySkillDebuff(e,sourceSkillId,'chaos',debuff.dps,debuff.duration,pr?.proxyHit);
     if (pr?.wallBurn) applySkillDebuff(e,'flame_wall','fire',pr.wallBurn.secondary,pr.wallBurn.duration);
     if (sourceSkillId==='soulrend' && !proxy && p.maxEs>0) {
       p.es = Math.min(p.maxEs,p.es+.04*dmg);
@@ -1477,7 +1525,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
 
   // Apply Ailments (Brutality & Elemental Focus cannot inflict Elemental ailments)
   const buffDuration = (1 + (st.skillDurationPct || 0) / 100) * (supps.includes('less_duration') ? 0.65 : 1) * (supps.includes('more_duration') ? 1.45 : 1);
-  const stats = hitOpts.supportProc || e.curses?.length || srcSk?.ailmentStats || (asc.arterialRupture && isCrit) || (asc.bloodBarbs && isSpellHit)
+  const stats = hitOpts.shockRing || hitOpts.supportProc || e.curses?.length || srcSk?.ailmentStats || (asc.arterialRupture && isCrit) || (asc.bloodBarbs && isSpellHit)
     ? { ...st } : st;
   const base = variance===1 ? components[AILMENT_BASE] || components : scaleDmgMap(components[AILMENT_BASE] || components,variance);
   const baseTotal = ELEM_LIST.reduce((sum,k)=>sum+(base[k]||0),0);
@@ -1486,7 +1534,9 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
     [type]:rawDmg*factor, [AILMENT_BASE]:{[type]:baseTotal*factor}
   });
   if (srcSk?.ailmentStats) for (const [k,v] of Object.entries<number>(srcSk.ailmentStats)) stats[k] = (stats[k]||0)+v;
-  if (sourceSkillId==='mana_siphon') stats.siphonShock = true;
+  if (sourceSkillId==='mana_siphon' || hitOpts.shockRing) stats.siphonShock = true;
+  if (hitOpts.shockRing) stats.shockChance=100;
+  if (sourceSkillId==='hexblast') stats.allDamageCanIgnite=stats.allDamageCanFreeze=stats.allDamageCanShock=true;
   if (hitOpts.projectileSource?.isFreezingPulse) {
     const pr = hitOpts.projectileSource;
     stats.freezeChance -= 25*Math.min(1,4*pr.distTraveled/pr.maxDist);
@@ -1834,7 +1884,12 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
   if (e.exileSummon) return;
   if (runtime.mirage) onMirageKill(e);
   if (e.rogueExile) splitExile(e);
-  if (!e.isDummy) recordEnemyKill(e);
+  if (!e.isDummy) {
+    recordEnemyKill(e);
+    recordRemnant(e);
+    if (playerKill && state.unlockedSkills.cold_snap && runtime.effects.some(f=>f.skillId==='cold_snap' && f.type==='gem_ground' &&
+        Math.hypot(e.x-f.x,e.y-f.y)<=f.r) && Math.random()<.25) gainCharge('frenzy');
+  }
   if (playerKill && state.ascendancyId && !e.isDummy) emit('ASCENDANCY_KILL',e);
   if (runtime.targetEnemy === e) runtime.targetEnemy = null;
   const st = batch ? batch.stats() : getPlayerStats();

@@ -803,6 +803,9 @@ export function computeSkillCastParams(skillId, st, rawSupps: string[] = [], skL
   } else if (totem) {
     const placement = totem.totemPlacementTime / ((1+(st.totemPlacementSpeedPct || 0)/100)*(st.actionSpeed || 1));
     effectiveCd = stepCd = Math.max(placement,(sk.cooldown || 0)/totalCdrMult);
+  } else if (sk.cooldownSec) {
+    stepCd = sk.castTimeSec*cdMult/effSpdMult;
+    effectiveCd = Math.max(stepCd,sk.cooldownSec*cdMult/totalCdrMult);
   } else if (skillId==='leap_slam') {
     stepCd = effectiveCd = (1+.55*(st.weapon?.baseAps ?? 1))*cdMult/effSpdMult;
   } else if (sk.type.startsWith('dash_') || sk.type==='rf') {

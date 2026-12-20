@@ -893,6 +893,19 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     pillClass:'buff-pill pointer-events-auto px-2 rounded border border-orange-400 text-orange-200',
     stats:['+10% Attack Speed','+15% Damage']
   });
+  for (const effect of runtime.effects) {
+    if (effect.owner!=null || (effect.type!=='gem_channel' && effect.type!=='reave')) continue;
+    const reave=effect.type==='reave';
+    const skill=SKILLS[reave?'reave':effect.skillId];
+    const stacks=effect.stages+'/'+(reave?4:skill.stages);
+    buffs.push({
+      key:skill.id,title:skill.name,icon:skill.icon,category:reave?'Attack':'Channelling',
+      label:skill.name+' '+stacks,stacks,accentColor:skill.color,
+      duration:reave?effect.life.toFixed(1)+'s':undefined,timerFraction:reave?effect.life/effect.maxLife:undefined,
+      pillClass:'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-sky-950/90 border border-sky-400 text-sky-200 font-bold',
+      stats:[skill.desc]
+    });
+  }
   if (p.bvBlades.length) {
     const stacks = p.bvBlades.length;
     const duration = p.bvBlades[0].toFixed(1) + 's';

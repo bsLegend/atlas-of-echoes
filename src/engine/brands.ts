@@ -6,6 +6,8 @@ import { computeSkillCastParams, getPlayerStats } from '../state/stats';
 import { audio } from '../render/audio';
 import { simulation } from './clock';
 import { applyDamage, castSkill } from './combat';
+import { ground } from './activeSkills';
+import { calculateSkillDamage } from './skillDamage';
 import { castDamage } from './damagePipeline';
 import { skillLanding } from './placement';
 import { nearby as targetsNear, persistentDummy } from './ascendancyEffects';
@@ -35,7 +37,11 @@ function attachedTarget(b:BrandInstance) {
   return runtime.enemies.find(e=>e.id===b.attachedEnemyId);
 }
 
-function detach(b:BrandInstance) {
+function detach(b:BrandInstance, pulse=true) {
+  if (b.skillId==='wintertide_brand' && b.winterDps && pulse) {
+    ground(b.skillId,b,b.winterRadius,1,b.winterDps,{fromTotemId:b.ownerTotemId});
+    b.winterDps=b.winterStages=0;
+  }
   if (b.skillId==='penance_brand' && b.attachedEnemyId!=null) {
     const e = attachedTarget(b);
     if (e) e.penanceEnergy = 0;
@@ -77,6 +83,14 @@ function activate(b:BrandInstance, host:Enemy | null, st) {
   const {x,y,skillId:id,skLvl:l,supps,ownerTotemId:fromTotemId} = b;
   const sk = SKILLS[id];
   const hit = {fromTotemId,brandedEnemyId:host?.id,brandedMoreMult:1.8,originX:x,originY:y};
+  if (id==='wintertide_brand') {
+    if (host) {
+      b.winterStages=Math.min(sk.stages,(b.winterStages||0)+1);
+      b.winterRadius=sk.range*computeSkillCastParams(id,st,supps,l).aoeMult;
+      b.winterDps=calculateSkillDamage(runtime.player,id,st,supps,l,{dmgScale:b.dmgScale*(1+.2*b.winterStages)}).totalDmg;
+    }
+    return;
+  }
   if (id==='arcanist_brand') {
     const links = (state.brandTriggers.arcanist_brand || []).filter(canLinkBrand);
     if (!links.length) {
@@ -133,7 +147,7 @@ export function recallBrands(level,st,pay) {
   audio.playRecall();
   for (const b of runtime.brands) {
     runtime.effects.push({type:'beam',x1:b.x,y1:b.y,x2:x,y2:y,life:0.25,maxLife:0.25,color:SKILLS[b.skillId].color});
-    detach(b);
+    detach(b,false);
     b.x = b.anchorX = x;
     b.y = b.anchorY = y;
     b.recalledRangeBonusPct = 25+Math.min(20,(level-1)*4);
@@ -166,6 +180,10 @@ export function updateBrands(dt:number,st=getPlayerStats()) {
     }
     b.x = host.x;
     b.y = host.y;
+    if (b.skillId==='wintertide_brand' && b.winterDps) {
+      applyDamage(host,b.winterDps*dt,'cold',[],b.skillId,false,true,null,{isDot:true,fromTotemId:b.ownerTotemId});
+      if (host.dead || host.hp<=0) { detach(b); continue; }
+    }
     if (b.activationTimer<=1e-9) {
       b.activationTimer += brandInterval(b.skillId,st,b.supps);
       activate(b,host,st);

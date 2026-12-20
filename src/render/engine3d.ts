@@ -674,6 +674,12 @@ export const Engine3D = {
       if (Math.hypot(pr.x-p.x,pr.y-p.y)>cullR+100) continue;
       const angle = Math.atan2(pr.vx,pr.vy);
       const color = pr.ignited ? '#ffb327' : pr.color || '#cbeaff';
+      if (pr.flight) {
+        const height=pr.skillId==='volatile_dead' ? 32+4*Math.sin(8*t) : 8+65*Math.sin(Math.PI*pr.life/pr.flight);
+        shots.orbs.add(pr.x,height,pr.y,0,0,44,44,44,color,1);
+        shots.shards.add(pr.x,height,pr.y,t*4,angle,6,6,6,'#fff3ca',1);
+        continue;
+      }
       if (bowShot(pr)) {
         shots.arrows.add(pr.x,20,pr.y,0,angle,1,1,1,color,1);
         continue;
@@ -1106,6 +1112,32 @@ export const Engine3D = {
         placeBeam3D(ef.x, ef.y, x2, y2, 2.4, Math.max(12, (ef.r || 18) * 0.9), col, 0.26 + (1 - a) * 0.25);
         placeBeam3D(ef.x, ef.y, x2, y2, 2.9, 3.2, '#f59e0b', 0.78);
         placeRing(x2, 2.8, y2, ef.r || 22, '#d97706', 0.72);
+      } else if (ef.type==='gem_ground') {
+        const opacity=Math.min(1,4*a);
+        placeDisc(ef.x,2,ef.y,ef.r,ef.color,.22*opacity);
+        placeRing(ef.x,3,ef.y,ef.r,ef.color,.7*opacity);
+        for (let j=0;j<8;j++) {
+          const theta=t*1.6+j*Math.PI/4, radius=ef.r*(.55+.25*(j%2));
+          shots.shards.add(ef.x+radius*Math.cos(theta),5,ef.y+radius*Math.sin(theta),
+            0,-theta,2,3,9,ef.color,opacity);
+        }
+      } else if (ef.type==='gem_arc') {
+        for (let j=0;j<14;j++) {
+          const angle=ef.ang+ef.width*(j/14-.5), next=angle+ef.width/14;
+          const x=ef.x+ef.r*Math.cos(angle), z=ef.y+ef.r*Math.sin(angle);
+          placeBeam3D(x,z,ef.x+ef.r*Math.cos(next),ef.y+ef.r*Math.sin(next),12,5,ef.color,a);
+          placeBeam3D(ef.x,ef.y,x,z,8,7,ef.color,.35*a);
+        }
+      } else if (ef.type==='lingering_blade') {
+        shots.shards.add(ef.x,12,ef.y,0,.4,3,17,2,ef.color,a);
+      } else if (ef.type==='remnant' || ef.fuse || ef.pod) {
+        const at=ef.target||ef, h=ef.fuse?50:9;
+        const size=ef.fuse?18+ef.count:20;
+        shots.orbs.add(at.x,h,at.y,0,0,size,size,size,ef.color||'#c47653',Math.min(1,4*a));
+      } else if (ef.fissure) {
+        shots.cracks.add(ef.x,4,ef.y,0,0,ef.r,1,ef.r,'#ffb56c',1-.65*a);
+      } else if (ef.type==='gem_delay' || ef.type==='gem_channel' || ef.type==='reave') {
+        return;
       } else if (ef.type === 'toxic_pod') {
         const rad = Math.max(16, ef.r || 85);
         placeDisc(ef.x, 2.0, ef.y, rad, '#22c55e', Math.min(0.42, a * 0.45));

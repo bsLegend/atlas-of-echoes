@@ -1019,7 +1019,49 @@ export function render() {
           Math.max(ef.y1,ef.y2) < top-4 || Math.min(ef.y1,ef.y2) > bottom+4) return;
     }
     const a = Math.max(0, ef.life / ef.maxLife);
-    if (ef.type === 'wall') {
+    if (ef.type==='gem_ground' || ef.type==='gem_arc' || ef.fissure) {
+      ctx.save();
+      ctx.translate(ef.x,ef.y);
+      const arc=ef.type==='gem_arc', width=arc?ef.width:2*Math.PI;
+      ctx.rotate(arc?ef.ang:ef.life*1.6);
+      ctx.globalAlpha=arc?a:Math.min(1,a*4);
+      const wash=ctx.createRadialGradient(0,0,0,0,0,ef.r);
+      wash.addColorStop(0,ef.color+'0a');
+      wash.addColorStop(.8,ef.color+'46');
+      wash.addColorStop(1,ef.color+'15');
+      ctx.fillStyle=wash;
+      ctx.strokeStyle=ef.color;
+      ctx.lineWidth=arc?3:1.2;
+      ctx.beginPath();
+      if (arc) ctx.moveTo(0,0);
+      ctx.arc(0,0,ef.r,-width/2,width/2);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      if (!arc) for (let j=0;j<6;j++) {
+        ctx.rotate(Math.PI/3);
+        ctx.beginPath();
+        if (ef.fissure) {
+          ctx.moveTo(0,0); ctx.lineTo(ef.r*.4,9); ctx.lineTo(ef.r*.55,-8); ctx.lineTo(ef.r,0);
+        } else ctx.arc(0,0,ef.r*(.45+.32*(j%2)),0,.77);
+        ctx.stroke();
+      }
+      ctx.restore();
+    } else if (ef.fuse || ef.pod || ef.type==='lingering_blade' || ef.type==='remnant') {
+      ctx.save();
+      const at=ef.target||ef;
+      ctx.translate(at.x,at.y-(ef.fuse?32:0));
+      ctx.globalAlpha=Math.min(1,4*a);
+      ctx.fillStyle=ef.color||'#c47653';
+      ctx.beginPath();
+      if (ef.type==='lingering_blade') {
+        ctx.moveTo(0,3); ctx.lineTo(-2,-14); ctx.lineTo(6,-24); ctx.lineTo(5,-12);
+      } else ctx.arc(0,0,ef.fuse?9:5,0,2*Math.PI);
+      ctx.fill();
+      if (ef.fuse) {
+        ctx.fillStyle='#161122'; ctx.font='bold 11px Inter'; ctx.textAlign='center';
+        ctx.fillText(String(ef.count),0,4);
+      }
+      ctx.restore();
+    } else if (ef.type === 'wall') {
       ctx.save(); ctx.translate(ef.x, ef.y); ctx.rotate(ef.ang);
       const wg = ctx.createLinearGradient(0, -18, 0, 18);
       wg.addColorStop(0, 'rgba(249,115,22,0)');
@@ -1496,7 +1538,16 @@ export function render() {
   runtime.projectiles.forEach(pr => {
     const ang = Math.atan2(pr.vy, pr.vx);
     ctx.save(); ctx.translate(pr.x, pr.y); ctx.rotate(ang);
-    if (bowShot(pr)) {
+    if (pr.flight) {
+      ctx.rotate(-ang);
+      const height=pr.skillId==='volatile_dead'?18:48*Math.sin(Math.PI*pr.life/pr.flight);
+      ctx.fillStyle='rgba(0,0,0,.4)';
+      ctx.beginPath(); ctx.ellipse(0,0,7,3,0,0,2*Math.PI); ctx.fill();
+      ctx.translate(0,-height);
+      const glow=ctx.createRadialGradient(0,0,1,0,0,15);
+      glow.addColorStop(0,'#fffbe6'); glow.addColorStop(.44,pr.color); glow.addColorStop(1,pr.color+'00');
+      ctx.fillStyle=glow; ctx.beginPath(); ctx.arc(0,0,15,0,2*Math.PI); ctx.fill();
+    } else if (bowShot(pr)) {
       paintArrow(ctx,pr.ignited ? '#ffb327' : pr.color || '#cbeaff');
     } else if (pr.isOrb) {
       const og = ctx.createRadialGradient(0, 0, 2, 0, 0, 18);

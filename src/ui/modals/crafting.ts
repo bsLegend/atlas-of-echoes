@@ -1,3 +1,5 @@
+import { benchRecipes, metaNames } from '../../data/bench';
+import { applyBenchCraft, benchBlocked, craftLimit, protectingMod, recipeBlocked } from '../../state/bench';
 import { jewelBones, jewelPool, themes } from '../../data/jewels';
 import { fmtStats } from '../../data/passiveTree';
 import { jewelDetails, boneText } from '../jewels';
@@ -42,6 +44,9 @@ function formatRollRangeBadge(min: number | undefined, max: number | undefined, 
 }
 
 export function selectCraftItem(loc, key) {
+  benchTab = 'prefix';
+  selection = '';
+  hideTooltip();
   runtime.craftTarget = { loc, key };
   runtime.craftOpen = true;
   runtime.vaalConfirmPending = false;
@@ -113,6 +118,14 @@ export function rollSkewedPositiveCount(n: number): number {
   return Math.random() < 0.50 ? (n - posCount) : posCount;
 }
 
+function canReplace(it, m) {
+  return m && !m.fractured && !protectingMod(it,m.kind);
+}
+
+function fractureCandidates(it) {
+  return it.mods.filter(m => canReplace(it,m) && m.source !== 'crafted');
+}
+
 export function canApplyOrbToItem(it, orb) {
   if (!it || it.mirrored || it.fx==='voices') return false;
   if (it.jewel && (orb==='energy_core' || orb==='volatile_vaal')) return false;
@@ -120,7 +133,7 @@ export function canApplyOrbToItem(it, orb) {
   if (orb === 'mirror') return true;
   if (it.corrupted) return false;
   if (isBone(orb)) return it.rarity === 'rare' && !it.desecratedMod && !it.desecratedPending &&
-    !it.mods?.some(m => m?.desecrated) && !!it.mods?.some(m => m && !m.fractured);
+    !it.mods?.some(m => m?.desecrated) && !!it.mods?.some(m => canReplace(it,m));
   if (orb === 'energy_core') return !it.bricked && (it.energy || 0) < energyCap(it);
   const modCount = it.rarity === 'unique'
     ? Object.keys(it.stats || {}).length
@@ -134,7 +147,7 @@ export function canApplyOrbToItem(it, orb) {
   if (orb === 'annulment') return (it.rarity === 'magic' || it.rarity === 'rare') &&
     !it.desecratedPending && !!it.mods?.some(m => m && !m.fractured);
   if (orb === 'divine') return true;
-  if (orb === 'fracturing') return it.rarity === 'rare' && !isItemFractured(it) && (it.mods?.length || 0) >= 4;
+  if (orb === 'fracturing') return it.rarity === 'rare' && !isItemFractured(it) && (it.mods?.length || 0) >= 4 && fractureCandidates(it).length > 0;
   if (orb === 'reflecting_mist') return it.rarity === 'rare' && isReflectingMistEligibleSlot(it.slot) && Array.isArray(it.mods) && it.mods.length > 0;
   if (orb === 'volatile_vaal') return it.rarity === 'unique';
   if (orb === 'hinekora') return (it.rarity === 'magic' || it.rarity === 'rare' || it.rarity === 'unique') && !it.foreseeing;
@@ -145,7 +158,7 @@ export function canApplyOrbToItem(it, orb) {
 export function applyOrbMutation(it, orb) {
   if (!canApplyOrbToItem(it, orb)) return { ok: false };
   if (isBone(orb)) {
-    const eligible = it.mods.map((m, i) => m && !m.fractured ? i : -1).filter(i => i >= 0);
+    const eligible = it.mods.map((m, i) => canReplace(it,m) ? i : -1).filter(i => i >= 0);
     const replacedIdx = eligible[Math.floor(Math.random() * eligible.length)];
     const [removed] = it.mods.splice(replacedIdx, 1);
     // Foresight fixes only the removed modifier. Roll the choices after payment.
@@ -175,32 +188,32 @@ export function applyOrbMutation(it, orb) {
     it.name = pre[Math.floor(Math.random()*pre.length)]+' '+baseMap[it.slot];
     rebuildItemStats(it);
   } else if (orb === 'scouring') {
-    const fracMods = (it.mods || []).filter(m => m && m.fractured);
-    it.mods = fracMods;
-    if (!fracMods.some(m => m.desecrated)) delete it.desecratedMod;
+    const kept = (it.mods || []).filter(m => !canReplace(it,m));
+    it.mods = kept;
+    if (!kept.some(m => m.desecrated)) delete it.desecratedMod;
     delete it.desecratedPending;
-    if (fracMods.length === 0) {
+    if (kept.length === 0) {
       it.rarity = 'normal';
       it.name = it.baseName || `Iron ${baseMap[it.slot] || 'Gear'}`;
-    } else if (fracMods.length === 1) {
+    } else if (kept.length === 1) {
       it.rarity = 'magic';
-      it.name = `Fractured ${baseMap[it.slot] || 'Gear'}`;
+      it.name = kept[0].fractured ? `Fractured ${baseMap[it.slot] || 'Gear'}` : it.baseName || it.name;
     } else {
       it.rarity = 'rare';
     }
-    it.fractured = fracMods.length > 0;
+    it.fractured = isItemFractured(it);
     rebuildItemStats(it);
-    bannerText = `\uE119 SCOURED: ${it.name} (${it.rarity.toUpperCase()}${fracMods.length ? `, ${fracMods.length} Fractured kept` : ''}).`;
+    bannerText = `\uE119 SCOURED: ${it.name} (${it.rarity.toUpperCase()}${kept.length ? `, ${kept.length} kept` : ''}).`;
     bannerCls = 'text-slate-200';
   } else if (orb === 'chaos') {
-    const fracMods = (it.mods || []).filter(m => m && m.fractured);
-    if (!fracMods.some(m => m.desecrated)) delete it.desecratedMod;
+    const kept = (it.mods || []).filter(m => !canReplace(it,m));
+    if (!kept.some(m => m.desecrated)) delete it.desecratedMod;
     delete it.desecratedPending;
-    const cnt = Math.min(6, Math.max(fracMods.length + 1, 4 + Math.floor(Math.random() * 3)));
-    it.mods = [...fracMods];
+    const cnt = Math.min(6, Math.max(kept.length + 1, 4 + Math.floor(Math.random() * 3)));
+    it.mods = [...kept];
     fillAffixes(it,it.jewel?3+Math.floor(Math.random()*2):cnt);
     it.name = `${pre[Math.floor(Math.random()*pre.length)]} ${baseMap[it.slot] || 'Relic'}`;
-    it.fractured = fracMods.length > 0;
+    it.fractured = isItemFractured(it);
     rebuildItemStats(it);
   } else if (orb === 'exalted' || orb === 'regal') {
     it.rarity = 'rare';
@@ -209,11 +222,12 @@ export function applyOrbMutation(it, orb) {
     rebuildItemStats(it);
   } else if (orb === 'annulment') {
     const eligible = it.mods.filter(m => m && !m.fractured);
-    const removed = eligible[Math.floor(Math.random() * eligible.length)];
+    const target = eligible[Math.floor(Math.random() * eligible.length)];
+    const removed = protectingMod(it,target.kind) || target;
     it.mods.splice(it.mods.indexOf(removed), 1);
     if (removed.desecrated) delete it.desecratedMod;
     rebuildItemStats(it);
-    bannerText = 'Annulled ' + (localDamageLabel(it,removed.stat,removed.val,removed.damageMax) || STAT_META[removed.stat]?.short || removed.stat);
+    bannerText = 'Annulled ' + (metaNames.get(removed.stat) || localDamageLabel(it,removed.stat,removed.val,removed.damageMax) || STAT_META[removed.stat]?.short || removed.stat);
     bannerCls = 'text-cyan-200';
   } else if (orb === 'divine') {
     for (const imp of it.implicits || []) imp.value = imp.val = imp.min + Math.floor(Math.random()*(imp.max-imp.min+1));
@@ -226,15 +240,15 @@ export function applyOrbMutation(it, orb) {
     } else {
       if (it.baseStat) it.baseStat.val = it.baseStat.min + Math.floor(Math.random() * (it.baseStat.max - it.baseStat.min + 1));
       (it.mods || []).forEach(m => {
-        if (m && !(it.jewel && m.fractured)) rollAffixValue(it,m);
+        if (m && !protectingMod(it,m.kind) && !(it.jewel && m.fractured)) rollAffixValue(it,m);
       });
     }
     rebuildItemStats(it);
   } else if (orb === 'fracturing') {
-    const fIdx = Math.floor(Math.random() * it.mods.length);
-    it.mods[fIdx].fractured = true;
+    const candidates = fractureCandidates(it);
+    fracturedMod = candidates[Math.floor(Math.random() * candidates.length)];
+    fracturedMod.fractured = true;
     it.fractured = true;
-    fracturedMod = it.mods[fIdx];
     const meta = STAT_META[fracturedMod.stat];
     const label = localDamageLabel(it,fracturedMod.stat,fracturedMod.val,fracturedMod.damageMax)
       || `+${fracturedMod.val}${meta?.unit || ''} ${meta?.short || fracturedMod.stat}`;
@@ -279,12 +293,14 @@ export function applyOrbMutation(it, orb) {
     delete twin.desecratedPending;
     const origMods = it.mods.map(m => ({ ...m }));
     it.mods = origMods.map((m, idx) => {
+      if (protectingMod(it,m.kind) || metaNames.has(m.stat)) return m;
       const mag = m.val === 0 ? 0 : Math.max(1, Math.floor(Math.abs(m.val) * mult));
       const sign = posSet.has(idx) ? 1 : -1;
       const newVal = sign * mag;
       return { ...m, val: newVal, min: newVal, max: newVal };
     });
     twin.mods = origMods.map((m, idx) => {
+      if (protectingMod(it,m.kind) || metaNames.has(m.stat)) return m;
       const mag = m.val === 0 ? 0 : Math.max(1, Math.floor(Math.abs(m.val) * mult));
       const sign = posSet.has(idx) ? -1 : 1;
       const newVal = sign * mag;
@@ -444,6 +460,7 @@ export function craftItem(orb) {
   }
 
   if (!canApplyOrbToItem(it, orb)) return false;
+  selection = '';
   let bannerText = null, bannerCls = 'text-amber-300';
   let reflectedTwin: any = null;
   let volatileDestroyed = false;
@@ -772,6 +789,76 @@ export function openModifierIndex() {
   list.scrollTop = 0;
 }
 
+let benchTab = 'prefix';
+let selection = '';
+
+export function chooseBenchOption(tab:string, id:string) {
+  if (tab) benchTab = tab;
+  selection = id;
+  renderCraftBench();
+  const active = id ? '.bench-row[aria-pressed=true]' : '.bench-recipes .tl-tab[aria-pressed=true]';
+  document.querySelector<HTMLElement>(active)?.focus({preventScroll:true});
+}
+
+export function purchaseBenchOption(id:string) {
+  const it = getCraftTargetItem();
+  if (!runtime.craftOpen || selection !== id || !applyBenchCraft(it,state.currencies,id)) return;
+  selection = '';
+  runtime.vaalConfirmPending = runtime.volatileConfirmPending = false;
+  audio.playItemUse();
+  hideTooltip();
+  updateHUD();
+  renderInvModal();
+  saveGame();
+}
+
+function recipePanel(it, wallet) {
+  const cap = it.rarity === 'rare' ? 3 : 1;
+  const crafted = it.mods.filter(m => m.source === 'crafted');
+  const tabs = {prefix:'Prefixes', suffix:'Suffixes', meta:'Meta', remove:'Remove'};
+  const tabHtml = Object.entries(tabs).map(([key,label]) => {
+    const count = key === 'meta' ? '' : key === 'remove' ? crafted.length :
+      it.mods.filter(m => m.kind === key).length+'/'+cap;
+    return `<button data-action="bench-option" data-arg="${key}" aria-pressed="${benchTab===key}"
+      class="tl-tab ${benchTab===key?'tl-tab-active':''}">${label} ${count}</button>`;
+  }).join('');
+  const removing = benchTab === 'remove';
+  const options = removing
+    ? crafted.map(m => ({...m,id:'remove-'+m.stat,cost:1,currency:'scouring'}))
+    : benchRecipes(it).filter(r => (metaNames.has(r.stat) ? 'meta' : r.kind) === benchTab);
+  let footer = removing ? 'Select a craft to remove. Other modifiers stay intact.' :
+    it.rarity === 'normal' ? 'Adding a modifier upgrades this item to magic.' : 'Select a modifier to review the cost.';
+  const rows = options.map(r => {
+    const {id,stat,kind,cost,currency,min,max} = r;
+    const meta = STAT_META[stat];
+    const value = removing ? (r.damageMax ? r.val+'–'+r.damageMax : r.val) : min===max ? min : min+'–'+max;
+    const label = metaNames.get(stat) || '+'+value+(meta?.unit || '')+' '+(localDamageLabel(it,stat) || meta?.label || stat);
+    const reason = removing ? '' : recipeBlocked(it,r);
+    const owned = wallet[currency] || 0;
+    const price = cost+' × '+CURRENCIES[currency].name;
+    const selected = id === selection;
+    if (selected) {
+      footer = `<div class="flex-1"><b class="bench-crafted">${label}</b>
+        <div>${reason || price+' · '+owned+' owned'}</div></div>
+        <button data-action="bench-purchase" data-id="${id}" class="arpg-btn px-4 py-2 font-bold text-cyan-200"
+          ${reason || owned < cost ? 'disabled' : ''}>${removing?'Remove':'Craft'}</button>`;
+    }
+    const detail = removing ? '' : stat === 'multimod' ? 'Includes this modifier' :
+      metaNames.has(stat) ? 'Absorbs an annulment on the protected side' : '';
+    return `<button class="bench-row" data-action="bench-option" data-id="${id}" aria-pressed="${selected}">
+      <span>${label}<small>${kind} ${reason ? ' · '+reason : detail ? ' · '+detail : ''}</small></span>
+      <span class="${currency==='scouring'?'':'currency-icon coin-'+currency} ${owned<cost?'text-rose-300':'text-amber-100'}">${price}</span>
+    </button>`;
+  }).join('');
+  return `<section class="bench-recipes">
+    <header class="flex justify-between items-center"><h3 class="font-arpg text-base text-amber-200">Crafted modifiers</h3>
+      <span class="bench-crafted">${crafted.length} / ${craftLimit(it)} crafted</span></header>
+    <div class="grid grid-cols-4 gap-1">${tabHtml}</div>
+    <div class="bench-list" id="benchList" data-tab="${benchTab}">${rows || '<div class="p-3 text-slate-400">No crafted modifiers on this item.</div>'}</div>
+    <footer aria-live="polite">${footer}</footer>
+  </section>`;
+}
+
 export function renderCraftBench() {
   const drawer = document.getElementById('craftDrawer');
   const box = document.getElementById('craftBenchPanel');
@@ -953,10 +1040,17 @@ export function renderCraftBench() {
     : isMirrored
     ? `<div class="mt-1.5 text-[10px] font-bold text-sky-300 uppercase tracking-wider">\uE10D Mirrored${it.reflectedMult ? ` (${Number(it.reflectedMult).toFixed(2)}×)` : ''} — Cannot be modified by currency</div>`
     : '';
+  const blocked = benchBlocked(it);
+  const recipes = !blocked;
+  const oldList = document.getElementById('benchList');
+  const scroll = oldList?.dataset?.tab === benchTab ? oldList.scrollTop : 0;
+  const itemScroll = document.getElementById('benchItem')?.scrollTop || 0;
   box.innerHTML = `
+    <section id="benchItem" class="space-y-3">
+    ${recipes ? '<button class="bench-jump arpg-btn w-full py-2 text-sm text-cyan-200" data-action="bench-jump">Jump to crafted modifiers ↓</button>' : `<div class="text-xs text-slate-400">Crafted modifiers unavailable · ${blocked}</div>`}
     <div class="flex items-center justify-between min-h-[26px] text-[10.5px] font-mono text-slate-300 uppercase">
       ${['magic', 'rare'].includes(it.rarity) ? '<button type="button" data-action="modifier-index" aria-haspopup="dialog" class="arpg-btn rounded px-2 py-1 text-xs text-amber-200">\uE11B Modifier Index</button>' : '<span>Rarity &amp; Affixes</span>'}
-      <span>${it.rarity}${craftTierTag} • ${it.rarity==='unique'?'Unique':modCount+(it.jewel?'/4 Mods':'/6 Mods')}</span>
+      <span>${it.rarity}${craftTierTag} • ${it.rarity==='unique'?'Unique':modCount+(it.rarity==='magic'?'/2 Mods':it.jewel?'/4 Mods':'/6 Mods')}</span>
     </div>
     <div class="flex items-center gap-2.5 bg-black/55 p-2.5 rounded-lg border border-slate-700/80">
       ${getItemIconHtml(it, 'w-12 h-12')}
@@ -979,17 +1073,19 @@ export function renderCraftBench() {
         <div style="width:${100 * it.energy / cap}%"></div>
       </div>
     </section>` : ''}
-    <div class="text-[11px] space-y-1 bg-black/40 p-2.5 rounded-lg border border-slate-800/80 h-56 overflow-y-auto">${modListHtml || '<div class="text-slate-500 italic">No modifiers</div>'}</div>
+    <div class="text-[11px] space-y-1 bg-black/40 p-2.5 rounded-lg border border-slate-800/80 ">${modListHtml || '<div class="text-slate-500 italic">No modifiers</div>'}</div>
+    ${recipes ? '' : '</section><section class="space-y-3">'}
+    <h3 class="font-arpg text-sm text-amber-200">Currency</h3>
     <div class="grid grid-cols-3 gap-1.5 text-[10.5px]">
       <button data-action="craft-item" data-arg="transmute"  ${canTrans?'':'disabled'} title="${transTip}" class="arpg-btn rounded py-1.5 font-semibold text-blue-300">${transLabel} (${c.transmute||0})</button>
       <button data-action="craft-item" data-arg="alchemy"    ${canAlch?'':'disabled'}  title="${alchTip}" class="arpg-btn rounded py-1.5 font-semibold text-amber-300">${alchLabel} (${c.alchemy||0})</button>
       <button data-action="craft-item" data-arg="regal" ${canRegal?'':'disabled'} title="Upgrade Magic to Rare, keeping all rolls and adding one modifier" class="arpg-btn rounded py-1.5 font-semibold text-indigo-300">\uE104 Regal (${c.regal||0})</button>
-      <button data-action="craft-item" data-arg="scouring"   ${canScour?'':'disabled'} title="Remove all non-fractured modifiers" class="arpg-btn rounded py-1.5 font-semibold text-slate-200">\uE119 Scour (${c.scouring||0})</button>
-      <button data-action="craft-item" data-arg="chaos"      ${canChaos?'':'disabled'} title="Reroll Rare modifiers (keeps Fractured)" class="arpg-btn rounded py-1.5 font-semibold text-yellow-300">\uE13C Chaos (${c.chaos||0})</button>
+      <button data-action="craft-item" data-arg="scouring"   ${canScour?'':'disabled'} title="Remove all unprotected, non-fractured modifiers" class="arpg-btn rounded py-1.5 font-semibold text-slate-200">\uE119 Scour (${c.scouring||0})</button>
+      <button data-action="craft-item" data-arg="chaos"      ${canChaos?'':'disabled'} title="Reroll Rare modifiers (keeps protected and fractured mods)" class="arpg-btn rounded py-1.5 font-semibold text-yellow-300">\uE13C Chaos (${c.chaos||0})</button>
       <button data-action="craft-item" data-arg="exalted"    ${canEx?'':'disabled'}    title="Add 1 modifier to Rare (up to ${it.jewel?4:6})" class="arpg-btn rounded py-1.5 font-semibold text-rose-300">\uE113 Exalt (${c.exalted||0})</button>
       <button data-action="craft-item" data-arg="annulment" ${canAnnul?'':'disabled'} title="Orb of Annulment: remove one random non-fractured modifier from a Magic or Rare item" class="arpg-btn rounded py-1.5 font-semibold text-cyan-200">&#9678; Annul (${c.annulment||0})</button>
-      <button data-action="craft-item" data-arg="divine"     ${canDiv?'':'disabled'}   title="Reroll all values within their current tiers" class="arpg-btn rounded py-1.5 font-semibold text-amber-100">✦ Divine (${c.divine||0})</button>
-      <button data-action="craft-item" data-arg="fracturing"       ${canFrac?'':'disabled'}  title="Lock 1 modifier permanently in gold (Rare with 4+ mods)" class="arpg-btn rounded py-1.5 font-semibold text-amber-300 border-amber-500/50">\uE100 Frac (${c.fracturing||0})</button>
+      <button data-action="craft-item" data-arg="divine"     ${canDiv?'':'disabled'}   title="Reroll unprotected values within their current tiers" class="arpg-btn rounded py-1.5 font-semibold text-amber-100">✦ Divine (${c.divine||0})</button>
+      <button data-action="craft-item" data-arg="fracturing"       ${canFrac?'':'disabled'}  title="Lock 1 unprotected, non-crafted modifier permanently in gold (Rare with 4+ mods)" class="arpg-btn rounded py-1.5 font-semibold text-amber-300 border-amber-500/50">\uE100 Frac (${c.fracturing||0})</button>
       <button data-action="craft-item" data-arg="hinekora"         ${canLock?'':'disabled'}  title="Preview the next currency effect. Bones reveal only which modifier will be replaced." class="arpg-btn rounded py-1.5 font-semibold text-fuchsia-300 border-fuchsia-500/50">\uE10B Lock (${c.hinekora||0})</button>
       <button data-action="request-vaal"                           ${canVaal?'':'disabled'}  title="Corrupt item unpredictably (irreversible)" class="arpg-btn rounded py-1.5 font-semibold text-red-400 border-red-500/50">\uE138 Vaal (${c.vaal||0})</button>
       <button data-action="craft-item" data-arg="reflecting_mist"  ${canMist?'':'disabled'}  title="Reflect Rare Ring/Amulet at 1.50×–2.10× into 2 opposite Mirrored copies" class="arpg-btn rounded py-1.5 font-semibold text-sky-300 border-sky-400/50">\uE10D Mist (${c.reflecting_mist||0})</button>
@@ -1000,5 +1096,11 @@ export function renderCraftBench() {
     ${vaalConfirmHtml}
     ${volatileConfirmHtml}
     ${lockedBannerHtml}
-    ${wellHtml}`;
+    ${wellHtml}
+    </section>
+    ${recipes ? recipePanel(it,c) : ''}`;
+  const list = document.getElementById('benchList');
+  if (list) list.scrollTop = scroll;
+  const item = document.getElementById('benchItem');
+  if (item) item.scrollTop = itemScroll;
 }

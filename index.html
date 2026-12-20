@@ -520,13 +520,13 @@
     <!-- INVENTORY, POP-OUT CRAFTING BENCH & 10-SLOT GEAR MODAL -->
     <div id="modal-inv" class="modal-box hidden max-w-[1460px] w-full">
       <div class="flex flex-col lg:flex-row items-start justify-center gap-3.5 w-full">
-        <!-- Pop-out Left Crafting Drawer -->
-        <div id="craftDrawer" class="hidden arpg-panel rounded-xl w-full lg:w-[375px] shrink-0 p-4 max-h-[90vh] overflow-y-auto border-cyan-400/55 shadow-2xl">
+        <!-- Crafting Bench -->
+        <div id="craftDrawer" role="dialog" aria-label="Crafting Bench" class="hidden arpg-panel rounded-xl w-full max-w-5xl shrink-0 p-5 border-cyan-400/55 shadow-2xl">
           <div class="flex items-center justify-between gap-2 pb-2 mb-3 border-b border-cyan-500/30">
             <span class="font-arpg text-base font-bold text-cyan-300">&#xE10F; CRAFTING BENCH</span>
-            <button id="btnCloseCraft" data-action="close-craft-bench" class="arpg-btn rounded px-2 py-0.5 text-xs text-slate-200 hover:text-white" title="Close Crafting Bench">✕</button>
+            <button id="btnCloseCraft" data-action="close-craft-bench" class="arpg-btn rounded px-2 py-0.5 text-xs text-slate-200 hover:text-white" title="Close Crafting Bench">Back to gear [Esc]</button>
           </div>
-          <div id="craftBenchPanel" class="space-y-3"></div>
+          <div id="craftBenchPanel"></div>
         </div>
         <!-- Main Character, Gear & Backpack Panel -->
         <div id="gearPanel" class="arpg-panel rounded-xl max-w-5xl w-full flex-1 p-5 max-h-[90vh] overflow-y-auto">

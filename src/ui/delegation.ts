@@ -58,6 +58,8 @@ import {
   cancelVaalConfirm,
   cancelVolatileConfirm,
   closeCraftBench,
+  chooseBenchOption,
+  purchaseBenchOption,
   openModifierIndex,
   confirmVaalCraft,
   confirmVolatileCraft,
@@ -334,6 +336,9 @@ export function initDelegation(): void {
       case 'cancel-vaal': cancelVaalConfirm(); break;
       case 'confirm-volatile': confirmVolatileCraft(); break;
       case 'cancel-volatile': cancelVolatileConfirm(); break;
+      case 'bench-jump': document.querySelector('.bench-recipes')?.scrollIntoView({block:'nearest'}); break;
+      case 'bench-option': chooseBenchOption(arg,id); break;
+      case 'bench-purchase': purchaseBenchOption(id); break;
       case 'craft-item': craftItem(arg); break;
       case 'request-vaal': requestVaalConfirm(); break;
       case 'request-volatile': requestVolatileConfirm(); break;

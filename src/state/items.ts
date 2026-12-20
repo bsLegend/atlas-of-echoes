@@ -1,3 +1,4 @@
+import { metaNames } from '../data/bench';
 import { bases, sizes, uniqueJewels, jewelTier, voicesRoll, jewelPool, clusterSize, themes, corruptions } from '../data/jewels';
 import type { Item, OffhandType, WeaponType } from '../types';
 import { normalizeEnergy } from '../data/energy';
@@ -394,7 +395,7 @@ export function rebuildItemStats(it) {
   const st: Record<string, any> = {};
   if (it.baseStat && it.baseStat.stat) st[it.baseStat.stat] = (st[it.baseStat.stat] || 0) + it.baseStat.val;
   if (Array.isArray(it.mods)) {
-    it.mods.forEach(m => { if (m && m.stat) st[m.stat] = (st[m.stat] || 0) + m.val; });
+    it.mods.forEach(m => { if (m && m.stat && !metaNames.has(m.stat)) st[m.stat] = (st[m.stat] || 0) + m.val; });
   }
   if (it.desecratedMod && it.desecratedMod.stat && !it.mods?.some(m => m && m.desecrated)) {
     st[it.desecratedMod.stat] = (st[it.desecratedMod.stat] || 0) + it.desecratedMod.val;

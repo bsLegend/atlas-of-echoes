@@ -1,3 +1,4 @@
+import { metaNames } from '../data/bench';
 import { skillAtLevel } from '../data/skillLevels';
 import { gemArt } from './gemArt';
 import { curseEffect, baneStats, equippedHexes } from '../engine/curses';
@@ -195,14 +196,15 @@ export function renderAffixGroups(it, showRollRanges = true, changes?: AffixChan
       (m.stat === 'crit' ? 'Increased Global Critical Chance' : m.stat === 'attackCrit' ? 'Increased Attack Critical Chance' : '');
     const tier = 'T'+m.tier;
     const range = showRollRanges && m.min != null && m.max != null && m.min !== m.max ? '('+m.min+'-'+m.max+')' : '';
-    const mark = m.fractured ? (m.desecrated ? 'Fractured Desecrated ' : 'Fractured ') : m.desecrated ? 'Desecrated ' : m.sequence ? 'Sequence '+(m.sequenceTier || m.tier)+' ' : '';
-    const color = m.val < 0 || m.source === 'corruption' ? 'text-rose-300' : m.fractured || m.sequence ? 'text-amber-300' : m.desecrated ? 'text-emerald-300' : implicit ? 'text-slate-200' : 'text-blue-200';
+    const crafted = m.source === 'crafted';
+    const mark = crafted ? 'Crafted · ' : m.fractured ? (m.desecrated ? 'Fractured Desecrated ' : 'Fractured ') : m.desecrated ? 'Desecrated ' : m.sequence ? 'Sequence '+(m.sequenceTier || m.tier)+' ' : '';
+    const color = crafted ? 'bench-crafted' : m.val < 0 || m.source === 'corruption' ? 'text-rose-300' : m.fractured || m.sequence ? 'text-amber-300' : m.desecrated ? 'text-emerald-300' : implicit ? 'text-slate-200' : 'text-blue-200';
     const change = changes?.get(m);
-    const description = it.cluster && !implicit ? jewelModifier(it,m,showRollRanges)
-      : local ? local + (range ? ' '+range : '') : `${m.val > 0 ? '+' : ''}${m.val}${range}${m.unit ?? meta.unit ?? ''} ${m.label || nativeCrit || meta.label || m.stat}`;
+    const description = metaNames.get(m.stat) || (it.cluster && !implicit ? jewelModifier(it,m,showRollRanges)
+      : local ? local + (range ? ' '+range : '') : `${m.val > 0 ? '+' : ''}${m.val}${range}${m.unit ?? meta.unit ?? ''} ${m.label || nativeCrit || meta.label || m.stat}`);
     return `<div class="flex items-baseline gap-2 ${change ? 'foresight-' + change : color}">
       <span class="flex-1">${change ? '<strong>'+change+'</strong> ' : ''}${mark}${description}</span>
-      ${showRollRanges && !implicit && m.tier != null ? '<b class="font-mono" style="color:'+(tier === 'T1' ? '#f7e1a0' : '#94a3b8')+'">'+tier+'</b>' : ''}
+      ${showRollRanges && !implicit && !metaNames.has(m.stat) && m.tier != null ? '<b class="font-mono" style="color:'+(tier === 'T1' ? '#f7e1a0' : '#94a3b8')+'">'+tier+'</b>' : ''}
     </div>`;
   }
   const implicitRows = [...(it.baseStat && it.rarity !== 'unique' ? [it.baseStat] : []),...(it.implicits || [])];

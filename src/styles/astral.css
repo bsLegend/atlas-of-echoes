@@ -141,6 +141,34 @@ body .poe-divider { background: linear-gradient(90deg, transparent, var(--gold),
 body .poe-flavor { color: #dcb985; }
 body .poe-hdr-unique { color: #ffad68; background: radial-gradient(ellipse, #532d1b, #1d100f); }
 
+/* Crafting bench shares the inventory frame and keeps actions in view. */
+#craftDrawer:not(.hidden) { display:flex; flex-direction:column; margin-inline:auto; }
+#craftDrawer:not(.hidden) + #gearPanel { display:none; }
+#craftBenchPanel { display:grid; grid-template-columns: minmax(0, 9fr) minmax(0, 11fr); min-height:0; flex:1; gap:18px; }
+#craftBenchPanel > section { overflow-y:auto; padding-right:5px; }
+.bench-crafted { color:#57caff; font-weight:600; }
+.bench-recipes { display:flex; flex-direction:column; gap:10px; font-size:12px; }
+.bench-recipes .tl-tab { padding:8px 2px; }
+.bench-list { overflow-y:auto; flex:1; min-height:110px; background:#04071499; border:1px solid var(--line); }
+.bench-row, .bench-recipes footer {
+  display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px;
+  width:100%; text-align:left; border-bottom:1px solid var(--line);
+}
+.bench-row small { display:block; color:#a0aec4; margin-top:3px; }
+.bench-row small::first-letter { text-transform:uppercase; }
+.bench-row > :last-child { flex:none; font-size:11px; }
+.bench-row:hover { background:#16243b; }
+.bench-row[aria-pressed=true] { box-shadow:inset 3px 0 var(--cyan); background:#103451; }
+.bench-recipes footer { min-height:68px; background:#080e20; border:1px solid var(--line); }
+.bench-jump { display:none; }
+@media (max-width: 800px) {
+  .bench-jump { display:block; }
+  #craftBenchPanel { display:block; overflow-y:auto; }
+  #craftBenchPanel > section { padding-right:0; }
+  .bench-recipes { height:65dvh; margin-top:16px; }
+  .bench-row { flex-wrap:wrap; gap:4px; }
+}
+
 /* Equipment and backpack scroll independently. */
 #modal-inv > :first-child, #gearPanel, #craftDrawer { height: 100%; }
 #gearPanel { min-width: 0; display: flex; flex-direction: column; }
@@ -213,7 +241,6 @@ body .poe-hdr-unique { color: #ffad68; background: radial-gradient(ellipse, #532
 .gear-slot.compatible > * { pointer-events: none; }
 @media (max-width: 1437px) {
   #modal-inv > :first-child { position: relative; }
-  #craftDrawer { position: absolute; left: 0; top: 0; width: min(400px,100%); z-index: 1; }
   #gearPanel { flex: 1 1 auto; margin-inline: auto; }
 }
 @media (max-width: 700px) {

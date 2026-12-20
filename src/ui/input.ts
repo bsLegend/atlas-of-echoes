@@ -46,7 +46,7 @@ import { inventoryCapacity } from '../engine/ascendancy';
 
 import { showLootBanner, toggleHudDrawer, triggerDivineAlert, updateHUD, useFlask } from './hud';
 
-import { getCraftTargetItem } from './modals/crafting';
+import { closeCraftBench, getCraftTargetItem } from './modals/crafting';
 
 import { closeRingEquipPicker, isRingEquipPickerOpen } from './modals/invModal';
 import { closeConfirmPopup, isConfirmPopupOpen } from './modals/confirmPopup';
@@ -300,6 +300,7 @@ export function initInput() {
       if (isOutlawSequenceIndexOpen()) { closeOutlawSequenceIndex(); return; }
       if (isGemSelectMenuOpen()) { closeGemSelectMenu(); return; }
       if (isRingEquipPickerOpen()) { closeRingEquipPicker(); return; }
+      if (runtime.modalOpen === 'inv' && runtime.craftOpen) { closeCraftBench(); return; }
       toggleHudDrawer(null); closeModal(); return;
     }
     if (e.code === 'Tab') { e.preventDefault(); runtime.tabMap = !runtime.tabMap; document.getElementById('minimapBox').classList.toggle('hidden', runtime.tabMap); return; }

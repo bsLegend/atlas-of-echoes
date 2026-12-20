@@ -692,12 +692,27 @@ export function setDockScale(percent = dockScale) {
     ? dockScale + '% (fits at ' + fitted + '%)' : dockScale + '%';
 }
 
+let minimapOpacity = 100;
+
+export function setMinimapOpacity(percent = minimapOpacity) {
+  minimapOpacity = Number.isFinite(percent) ? Math.min(100, Math.max(15, Math.round(percent))) : 100;
+  const alpha = minimapOpacity / 100;
+  runtime.minimapOpacity = alpha;
+  const slider = document.getElementById('minimapOpacity') as HTMLInputElement | null;
+  if (slider) slider.value = String(minimapOpacity);
+  const output = document.getElementById('minimapOpacityValue');
+  if (output) output.textContent = minimapOpacity + '%';
+  document.documentElement?.style?.setProperty('--minimap-opacity', String(alpha));
+  return alpha;
+}
+
 export function savePrefs() {
   try {
     localStorage.setItem(PREFS_KEY, JSON.stringify({
       volume: typeof audio.volume === 'number' ? audio.volume : 0.75,
       muted: !!audio.muted,
       dockScale,
+      minimapOpacity,
       camZoom: runtime?.cam?.targetZoom || 1,
       minimapZoom: runtime?.minimapZoom || 1
     }));
@@ -706,6 +721,7 @@ export function savePrefs() {
 
 export function applyPrefs(prefs) {
   setDockScale(prefs?.dockScale ?? 100);
+  setMinimapOpacity(prefs?.minimapOpacity ?? 100);
   if (!prefs || typeof prefs !== 'object') return;
   if (typeof prefs.muted === 'boolean') audio.muted = prefs.muted;
   if (typeof prefs.volume === 'number' && !Number.isNaN(prefs.volume)) {

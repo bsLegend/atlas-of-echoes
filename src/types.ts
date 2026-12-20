@@ -1045,6 +1045,7 @@ export interface RuntimeState {
   tabMap: boolean;
   tabMapOffset: { x: number; y: number };
   minimapZoom: number;
+  minimapOpacity: number;
   animTime: number;
   targetEnemy: Enemy | null;
   dummyDps: Record<string, any>;

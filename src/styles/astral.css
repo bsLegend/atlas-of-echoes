@@ -46,14 +46,14 @@
   align-content: start;
 }
 #gemSelectMenu { width: min(320px, 94vw); height: min(256px, 75dvh); }
-#tlMenuDrawer { height: min(566px, 100dvh - var(--dock-clearance) - 96px); }
+#tlMenuDrawer { height: min(610px, 100dvh - var(--dock-clearance) - 96px); }
 #currencyDrawer { width: 450px; height: min(212px, 60dvh); }
 #activeMapModsPanel { height: 160px; }
 #zoneHeaderPanel { width: 360px; height: 80px; gap: 5px 12px; }
 #zoneHeaderPanel > :nth-child(2) { display:none; }
 #zoneHeaderPanel > :first-child { width:100%; }
 #zoneHeaderPanel > :last-child { flex-wrap: wrap; }
-#minimapBox { width: 170px; height: 190px; }
+#minimapBox { width: 170px; height: 190px; opacity: var(--minimap-opacity, 1); }
 @media (max-width: 1050px), (max-aspect-ratio: 4/3) {
   #minimapBox.in-hideout { width: 112px; height: 132px; }
   #minimapBox.in-hideout canvas { width: 100%; height: auto; }

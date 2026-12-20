@@ -272,6 +272,7 @@ export function renderTabOverlay() {
   const ox = anchorX - ptx * sc;
   const oy = anchorY - pty * sc;
   ctx.save();
+  ctx.globalAlpha *= runtime.minimapOpacity ?? 1;
   for (let y=0; y<runtime.mapH; y++) {
     const py = oy + y * sc;
     if (py + sc < 0 || py > ch) continue;

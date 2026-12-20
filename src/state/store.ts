@@ -60,7 +60,7 @@ const createRuntime = (): RuntimeState => ({
   mouse: { x:0, y:0, wx:0, wy:0, left:false, right:false },
   keys: {},
   skillCds: {}, skillCdMax: {}, skillCharges: {}, skillChargeMax: {}, skillChargeUseLock: {}, movementGlobalCooldown: 0, movementGlobalCooldownMax: 0, resoluteReduction: 0,
-  modalOpen: null, tabMap: false, tabMapOffset: { x: 0, y: 0 }, minimapZoom: 1, animTime: 0,
+  modalOpen: null, tabMap: false, tabMapOffset: { x: 0, y: 0 }, minimapZoom: 1, minimapOpacity: 1, animTime: 0,
   targetEnemy: null,
   dummyDps: createDefaultDummyDps(),
   portalPos: null,
@@ -116,13 +116,14 @@ const createRuntime = (): RuntimeState => ({
 export const runtime = createRuntime();
 
 export function resetCharacterRuntime() {
-  const { cam, minimapZoom } = runtime;
+  const { cam, minimapZoom, minimapOpacity } = runtime;
   // Preserve the shared object identity while removing dynamically added fields.
   for (const key of Object.keys(runtime)) delete runtime[key];
   Object.assign(runtime, createRuntime());
   runtime.cam.zoom = cam.zoom;
   runtime.cam.targetZoom = cam.targetZoom;
   runtime.minimapZoom = minimapZoom;
+  runtime.minimapOpacity = minimapOpacity;
   runtime._dropFeedDirty = true;
 }
 

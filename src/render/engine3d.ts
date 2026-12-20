@@ -1,3 +1,4 @@
+import { arrowGeometry, arrowMaterial, boundaryGeometry, boundaryStyle, bowShot, fractureGeometry, moteMaterial, pulseGeometry, shieldMaterial } from './combatArt';
 import { border, extent } from '../data/hideout';
 import { cathedral } from './cathedral';
 import { createBladeVortex } from './bladeVortex';
@@ -47,7 +48,7 @@ import { runtime, state } from '../state/store';
 
 // Group simultaneous cosmetic effects by opacity. Reuse fixed-size chunks
 // across frames so a large burst needs no resizing or per-effect materials.
-function effectBatch(group, geometry, materialOptions) {
+function effectBatch(group, geometry, materialOptions, createMaterial = null) {
   const capacity = 128;
   const pool = [];
   const active = new Map<number, any>();
@@ -65,7 +66,7 @@ function effectBatch(group, geometry, materialOptions) {
       if (!mesh || mesh.count === capacity) {
         mesh = pool[used++];
         if (!mesh) {
-          const material = new THREE.MeshBasicMaterial({ transparent:true, ...materialOptions });
+          const material = createMaterial ? createMaterial() : new THREE.MeshBasicMaterial({ transparent:true, ...materialOptions });
           mesh = new THREE.InstancedMesh(geometry,material,capacity);
           mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
           group.add(mesh);
@@ -121,6 +122,7 @@ export const Engine3D = {
   heroClassId: null,
   heroPets: [],
   chargeOrbs: [],
+  shots: null,
   winterOrbMesh: null,
   bladeVortex: null,
   dirLight: null,
@@ -267,22 +269,27 @@ export const Engine3D = {
     const {modelGrp,pose}=heroRig(classId);
     g.add(modelGrp);
 
-    const auraRing = new THREE.Mesh(this._geo('hero_aura_ring', () => new THREE.RingGeometry(24, 30, 32)), new THREE.MeshBasicMaterial({ color: '#38bdf8', side: THREE.DoubleSide, transparent: true, opacity: 0.45 }));
+    const ring = this._geo('fx_ring', boundaryGeometry);
+    const auraRing = new THREE.Mesh(ring, new THREE.MeshBasicMaterial({ ...boundaryStyle, opacity:0.72 }));
+    auraRing.scale.set(29,29,1);
     auraRing.rotation.x = -Math.PI / 2; auraRing.position.y = 1.5; g.add(auraRing);
 
-    const esDome = new THREE.Mesh(this._geo('hero_es_dome', () => new THREE.SphereGeometry(26, 16, 12)), new THREE.MeshBasicMaterial({ color: '#22d3ee', wireframe: true, transparent: true, opacity: 0.16 }));
-    esDome.position.y = 26; esDome.visible = false; g.add(esDome);
+    const esDome = new THREE.Mesh(this._geo('hero_es_dome', () => new THREE.SphereGeometry(31,48,32)), shieldMaterial());
+    esDome.visible = false; g.add(esDome);
 
+    const quad = this._geo('mote', () => new THREE.PlaneGeometry(1,1));
     this.heroRig = { root: g, modelGrp, pose, auraRing, esDome };
     this.dynGroup.add(g);
 
     if (!this.heroPets.length) {
       for (let i = 0; i < 6; i++) {
         const petGrp = new THREE.Group();
-        const orb = new THREE.Mesh(new THREE.OctahedronGeometry(6.5, 1), new THREE.MeshStandardMaterial({ color: '#f472b6', emissive: '#e879f9', emissiveIntensity: 0.9, roughness: 0.2 }));
-        const halo = new THREE.Mesh(new THREE.TorusGeometry(9.5, 1.1, 6, 18), new THREE.MeshBasicMaterial({ color: '#fde047', transparent: true, opacity: 0.75 }));
-        halo.rotation.x = Math.PI / 2;
-        petGrp.add(orb); petGrp.add(halo);
+        const orb = new THREE.Mesh(quad,moteMaterial());
+        orb.scale.setScalar(28);
+        const halo = new THREE.Mesh(this._geo('pet_gold',()=>new THREE.TorusGeometry(8.7,.55,6,40,4.9)),
+          this._mat('pet_gold',()=>new THREE.MeshBasicMaterial({color:'#ffdf99',toneMapped:false})));
+        halo.rotation.x = .85;
+        petGrp.add(orb,halo);
         petGrp.visible = false;
         this.dynGroup.add(petGrp);
         this.heroPets.push({ grp: petGrp, orb });
@@ -290,10 +297,8 @@ export const Engine3D = {
     }
     if (!this.chargeOrbs.length) {
       for (let i = 0; i < 18; i++) {
-        const orb = new THREE.Mesh(
-          new THREE.OctahedronGeometry(4.2, 1),
-          new THREE.MeshBasicMaterial({ color: '#ef4444' })
-        );
+        const orb = new THREE.Mesh(quad,moteMaterial());
+        orb.scale.setScalar(16);
         orb.visible = false;
         this.dynGroup.add(orb);
         this.chargeOrbs.push(orb);
@@ -306,11 +311,15 @@ export const Engine3D = {
         new THREE.MeshStandardMaterial({ color: '#e0f2fe', emissive: '#38bdf8', emissiveIntensity: 1.2, roughness: 0.15 })
       );
       const halo = new THREE.Mesh(
-        new THREE.TorusGeometry(11.5, 1.2, 6, 20),
+        new THREE.TorusGeometry(11.5, .6, 6, 48, 5.2),
         new THREE.MeshBasicMaterial({ color: '#7dd3fc', transparent: true, opacity: 0.85 })
       );
-      halo.rotation.x = Math.PI / 2;
-      wGrp.add(crystal); wGrp.add(halo);
+      halo.rotation.x = 1;
+      crystal.scale.y = 1.55;
+      const frost = new THREE.Mesh(quad,moteMaterial());
+      frost.material.uniforms.tint.value.set('#7dd3fc');
+      frost.scale.setScalar(35);
+      wGrp.add(crystal,halo,frost);
       wGrp.visible = false;
       this.dynGroup.add(wGrp);
       this.winterOrbMesh = wGrp;
@@ -441,6 +450,13 @@ export const Engine3D = {
     this.heroRig.pose(t,p.walkT,p.swingT);
 
     this.heroRig.esDome.visible = p.maxEs > 0 && p.es > 0;
+    const shield = this.heroRig.esDome;
+    if (shield.visible) {
+      shield.position.y = 25*heroScale3D;
+      shield.scale.setScalar(heroScale3D);
+      shield.material.uniforms.time.value = t;
+      shield.material.uniforms.strength.value = .45+.55*p.es/p.maxEs;
+    }
     const auras = Array.from(stC.activeAuras || []) as string[];
     if (auras.length && AURAS[auras[0]]) {
       this.heroRig.auraRing.visible = true;
@@ -470,7 +486,7 @@ export const Engine3D = {
       if (!pid) { slot.grp.visible = false; return; }
       slot.grp.visible = true;
       const pet = PACTSPIRITS[pid];
-      if (pet) { slot.orb.material.color.set(pet.pal.accent); slot.orb.material.emissive.set(pet.pal.hair); }
+      if (pet) slot.orb.material.uniforms.tint.value.set(pet.pal.accent);
       const ang = t * 1.45 + (idx / Math.max(1, activePets.length)) * Math.PI * 2;
       slot.grp.position.set(p.x + Math.cos(ang) * 44, 34 + Math.sin(t * 4 + idx) * 4, p.y + Math.sin(ang) * 44);
       slot.grp.rotation.y = t * 2.2;
@@ -484,10 +500,10 @@ export const Engine3D = {
       const col = cColors[idx];
       if (!col) { orb.visible = false; return; }
       orb.visible = true;
-      orb.material.color.set(col);
+      orb.material.uniforms.tint.value.set(col);
       const ang = t * 2.6 + (idx / Math.max(1, cColors.length)) * Math.PI * 2;
-      orb.position.set(p.x + Math.cos(ang) * 28, 28 + Math.sin(t * 4.5 + idx) * 3.5, p.y + Math.sin(ang) * 28);
-      orb.rotation.y = t * 3.1;
+      orb.position.set(p.x + Math.cos(ang) * 34, 22 + Math.sin(t * 4.5 + idx) * 3.5, p.y + Math.sin(ang) * 34);
+      orb.scale.setScalar(16 + Math.sin(t*4+idx));
     });
   },
 
@@ -687,77 +703,58 @@ export const Engine3D = {
     // Elemental & stylized 3D Projectiles (oriented along travel direction)
     this.projMeshes.forEach(m => m.visible = false);
     const orbGeo = this._geo('proj_orb', () => new THREE.SphereGeometry(6.5, 10, 8));
-    const spearGeo = this._geo('proj_spear', () => new THREE.OctahedronGeometry(5.5, 0));
+    const shots = this.shots ??= {
+      waves: effectBatch(this.dynGroup,pulseGeometry(),{side:THREE.DoubleSide,depthWrite:false,toneMapped:false}),
+      cracks: effectBatch(this.dynGroup,fractureGeometry(),{side:THREE.DoubleSide,depthWrite:false,toneMapped:false}),
+      arrows: effectBatch(this.dynGroup,arrowGeometry(),{},arrowMaterial),
+      orbs: effectBatch(this.dynGroup,this._geo('mote',()=>new THREE.PlaneGeometry(1,1)),{},moteMaterial),
+      shards: effectBatch(this.dynGroup,new THREE.OctahedronGeometry(1),{transparent:false,toneMapped:false})
+    };
+    shots.arrows.begin();
+    shots.waves.begin();
+    shots.cracks.begin();
+    shots.orbs.begin();
+    shots.shards.begin();
     let pCursor = 0;
-    runtime.projectiles.forEach(pr => {
-      if (Math.hypot(pr.x - p.x, pr.y - p.y) > cullR + 100) return;
-      const isElongated = pr.elem === 'cold' || pr.elem === 'light' || pr.elem === 'phys';
-      const m = this._ensurePoolMesh(this.projMeshes, pCursor++, () => new THREE.Mesh(orbGeo, new THREE.MeshBasicMaterial({ color: '#fb923c' })));
-      m.geometry = isElongated ? spearGeo : orbGeo;
-      const angY = Math.atan2(pr.vx || 0.001, pr.vy || 0.001);
-      m.rotation.set(0, angY, 0);
-      if (pr.isOrb) {
-        m.geometry = orbGeo;
-        const sc = 2.4 + Math.sin(t * 12) * 0.25;
-        m.scale.set(sc, sc, sc);
-        m.material.color.set('#bae6fd');
-      } else if (pr.isBallLightning) {
-        m.geometry = orbGeo;
-        const sc = 2.1 + Math.sin(t * 24) * 0.25;
-        m.scale.set(sc, sc, sc);
-        m.material.color.set('#60a5fa');
-      } else if (pr.isFreezingPulse) {
-        m.geometry = spearGeo;
-        const ratio = Math.max(0, Math.min(1, (pr.distTraveled || 0) / Math.max(1, pr.maxDist || 480)));
-        const wSc = 3.8 * (1 - ratio * 0.35);
-        m.scale.set(wSc, 0.75, 1.35);
-        m.material.color.set('#7dd3fc');
-      } else if (pr.isFrostbolt) {
-        m.geometry = orbGeo;
-        const sc = 2.0 + Math.sin(t * 14) * 0.18;
-        m.scale.set(sc, sc, sc);
-        m.material.color.set('#0ea5e9');
-      } else if (pr.isEtherealKnife) {
-        m.geometry = spearGeo;
-        m.scale.set(0.55, 0.55, 2.35);
-        m.material.color.set('#e2e8f0');
-      } else if (pr.isWinterOrbProj) {
-        m.geometry = orbGeo;
-        m.scale.set(1.35, 1.35, 1.35);
-        m.material.color.set('#38bdf8');
-      } else if (pr.elem === 'fire' || pr.ignited) {
-        const sc = pr.ignited ? 1.55 : 1.18 + Math.sin(t * 22) * 0.14;
-        m.scale.set(sc * 0.9, sc * 0.9, sc * 1.45);
-        m.material.color.set(pr.ignited ? '#fde047' : (pr.color || '#f97316'));
-      } else if (pr.elem === 'cold') {
-        m.scale.set(0.75, 0.75, 2.35);
-        m.material.color.set('#7dd3fc');
-      } else if (pr.elem === 'light') {
-        m.scale.set(0.65, 0.65, 2.65);
-        m.material.color.set('#fde047');
-      } else if (pr.elem === 'chaos') {
-        const sc = 1.2 + Math.sin(t * 18) * 0.15;
-        m.scale.set(sc, sc, sc);
-        m.material.color.set('#c084fc');
-      } else {
-        m.scale.set(0.6, 0.6, 2.2);
-        m.material.color.set(pr.color || '#f8fafc');
+    for (const pr of runtime.projectiles) {
+      if (Math.hypot(pr.x-p.x,pr.y-p.y)>cullR+100) continue;
+      const angle = Math.atan2(pr.vx,pr.vy);
+      const color = pr.ignited ? '#ffb327' : pr.color || '#cbeaff';
+      if (bowShot(pr)) {
+        shots.arrows.add(pr.x,20,pr.y,0,angle,1,1,1,color,1);
+        continue;
       }
-      const yPos = (pr.isWinterOrbProj && pr.maxDist)
-        ? (() => { const prog = Math.max(0, Math.min(1, (pr.distTraveled || 0) / Math.max(1, pr.maxDist))); return 28 * (1 - prog) + Math.sin(prog * Math.PI) * 28; })()
-        : 20;
-      m.position.set(pr.x, yPos, pr.y);
-    });
-    runtime.enemyProjs.forEach(ep => {
-      if (Math.hypot(ep.x - p.x, ep.y - p.y) > cullR + 100) return;
-      const m = this._ensurePoolMesh(this.projMeshes, pCursor++, () => new THREE.Mesh(orbGeo, new THREE.MeshBasicMaterial({ color: '#ef4444' })));
-      m.geometry = orbGeo;
-      m.rotation.set(0, 0, 0);
-      const rSc = ((ep.r || 8) / 6.5) * (1 + Math.sin(t * 16) * 0.12);
-      m.scale.set(rSc, rSc, rSc);
-      m.position.set(ep.x, 20, ep.y);
-      m.material.color.set(ep.color || '#ef4444');
-    });
+      const progress = Math.min(1,(pr.distTraveled || 0)/Math.max(1,pr.maxDist || 480));
+      const height = pr.isWinterOrbProj ? 28*(1-progress+Math.sin(progress*Math.PI)) : pr.skillId==='sunder' ? 5 : 20;
+      const sphere = pr.isOrb || pr.isBallLightning || pr.isFrostbolt;
+      const size = sphere ? (pr.isFrostbolt ? 54 : 64)+Math.sin(t*14)*3 :
+        pr.elem==='chaos' || pr.elem==='fire' || pr.isWinterOrbProj ? 34 : 18;
+      shots.orbs.add(pr.x,height,pr.y,0,0,size,size,size,color,1);
+      if (sphere) continue;
+      // Trail tapers backwards along the current velocity, including returns.
+      if (pr.isFreezingPulse) {
+        const r = 28*(1-progress*.35);
+        shots.waves.add(pr.x,height,pr.y,0,angle,r,1,r,color,.88);
+        shots.waves.add(pr.x,height,pr.y,0,angle,r*.78,1,r*.78,'#e0faff',.58);
+        continue;
+      }
+      const width = pr.isEtherealKnife ? 4 : 2.6;
+      const length = pr.isEtherealKnife ? 14 : 16;
+      const back = pr.isEtherealKnife ? 0 : 9;
+      shots.shards.add(pr.x-back*Math.sin(angle),height,pr.y-back*Math.cos(angle),
+        0,angle,width,1.8,length,pr.isEtherealKnife ? '#edfaff' : color,1);
+    }
+    for (const ep of runtime.enemyProjs) {
+      if (Math.hypot(ep.x-p.x,ep.y-p.y)>cullR+100) continue;
+      const color = ep.color || '#ef4444';
+      if (ep.arrow) {
+        shots.arrows.add(ep.x,20,ep.y,0,Math.atan2(ep.vx,ep.vy),1,1,1,color,1);
+      } else {
+        const size = (ep.r || 8)*4.7;
+        shots.orbs.add(ep.x,20,ep.y,0,0,size,size,size,color,1);
+      }
+    }
+    shots.orbs.finish();
 
     // Loot Pillars (3D vertical skybeams for T2+, Divines, T0 Uniques)
     this.beamMeshes.forEach(m => m.visible = false);
@@ -781,8 +778,8 @@ export const Engine3D = {
     });
 
     // Shared flat disc & ring geometries for League Zones, Hazards, Shockwaves & Telegraphs
-    const discGeo = this._geo('fx_disc', () => typeof THREE.CircleGeometry === 'function' ? new THREE.CircleGeometry(1, 36) : new THREE.RingGeometry(0.01, 1, 36));
-    const ringGeo = this._geo('fx_ring', () => new THREE.RingGeometry(0.88, 1.0, 44));
+    const discGeo = this._geo('fx_disc', () => typeof THREE.CircleGeometry === 'function' ? new THREE.CircleGeometry(1, 112) : new THREE.RingGeometry(0.01, 1, 36));
+    const ringGeo = this._geo('fx_ring', boundaryGeometry);
     const unitBoxGeo = this._geo('fx_box', () => new THREE.BoxGeometry(1, 1, 1));
 
     const sparkGeo = this._geo('fx_spark', () => new THREE.OctahedronGeometry(3.2, 0));
@@ -799,6 +796,7 @@ export const Engine3D = {
 
     const placeDisc = (x, y, z, rad, color, opacity) => {
       const m = this._ensurePoolMesh(this.groundDiscMeshes, dCursor++, () => new THREE.Mesh(discGeo, new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity, depthWrite: false })));
+      m.renderOrder = -2;
       m.rotation.set(-Math.PI / 2, 0, 0);
       m.position.set(x, y, z);
       m.scale.set(rad, rad, 1);
@@ -807,7 +805,8 @@ export const Engine3D = {
       return m;
     };
     const placeRing = (x, y, z, rad, color, opacity) => {
-      const m = this._ensurePoolMesh(this.vfxMeshes, vCursor++, () => new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity })));
+      const m = this._ensurePoolMesh(this.vfxMeshes, vCursor++, () => new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ ...boundaryStyle, color, opacity })));
+      m.renderOrder = -1;
       m.rotation.set(-Math.PI / 2, 0, 0);
       m.position.set(x, y, z);
       m.scale.set(rad, rad, 1);
@@ -1127,13 +1126,21 @@ export const Engine3D = {
       sparks: effectBatch(this.dynGroup,sparkGeo,{transparent:false}),
       beams: effectBatch(this.dynGroup,unitBoxGeo,{}),
       discs: effectBatch(this.dynGroup,discGeo,{side:THREE.DoubleSide,depthWrite:false}),
-      rings: effectBatch(this.dynGroup,ringGeo,{side:THREE.DoubleSide})
+      rings: effectBatch(this.dynGroup,ringGeo,boundaryStyle)
     };
     batches.beams.begin();
     batches.discs.begin();
     batches.rings.begin();
     runtime.effects.forEach(ef => {
       const a = Math.max(0.05, ef.life / ef.maxLife);
+      if (ef.skillId === 'rain_of_arrows' && ef.type === 'nova') {
+        for (let i=0;i<14;i++) {
+          const r = ef.r*Math.sqrt((i+.5)/14)*.9;
+          const h = Math.max(0,160*a-36-i%4*11);
+          shots.arrows.add(ef.x+r*Math.cos(i*2.4),h,ef.y+r*Math.sin(i*2.4),
+            Math.PI/2,0,1,1,Math.min(1,a*4),ef.color,1);
+        }
+      }
       if (ef.type === 'beam') {
         const col = ef.color || '#fde047';
         const dx = ef.x2 - ef.x1, dz = ef.y2 - ef.y1;
@@ -1227,6 +1234,9 @@ export const Engine3D = {
       } else {
         const rad = Math.max(8, (ef.r || 45) * (1.14 - a * 0.32));
         const col = ef.color || '#38bdf8';
+        if (ef.type === 'slam') {
+          shots.cracks.add(ef.x,4,ef.y,0,-(ef.ang || 0),rad,1,rad,col,a);
+        }
         if (ef.type === 'nova') {
           batches.discs.add(ef.x ?? p.x,2.8,ef.y ?? p.y,-Math.PI/2,0,rad,rad,1,col,a*0.34);
           batches.rings.add(ef.x ?? p.x,5.5,ef.y ?? p.y,-Math.PI/2,0,rad,rad,1,col,a*0.92);
@@ -1239,6 +1249,10 @@ export const Engine3D = {
     batches.beams.finish();
     batches.discs.finish();
     batches.rings.finish();
+    shots.arrows.finish();
+    shots.waves.finish();
+    shots.cracks.finish();
+    shots.shards.finish();
 
     if (Array.isArray(runtime.consecratedZones)) {
       runtime.consecratedZones.forEach(cz => {
@@ -1254,7 +1268,7 @@ export const Engine3D = {
         if (sh.claimed || Math.hypot(sh.x - p.x, sh.y - p.y) > cullR + SHRINE_AURA_RADIUS) return;
         const col = eventColor(sh.shrineId);
         placeDisc(sh.x, 1.6, sh.y, SHRINE_AURA_RADIUS, col, 0.08 + Math.sin(t * 4) * 0.02);
-        placeRing(sh.x, 2.4, sh.y, SHRINE_AURA_RADIUS, col, 0.43);
+        placeRing(sh.x, 2.4, sh.y, SHRINE_AURA_RADIUS, col, 0.83);
       });
     }
 

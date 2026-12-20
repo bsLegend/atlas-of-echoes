@@ -1,3 +1,4 @@
+import { bowShot, fractures, paintArrow, paintMote } from './combatArt';
 import { paintGate } from './waygate';
 import { CURSE_DEFS } from '../data/curses';
 import { drawBladeVortex } from './bladeVortex';
@@ -217,6 +218,15 @@ function drawMist() {
 }
 
 let lastHeroWalk = 0, lastSwing = 0, leftSwing = true;
+
+function strokeBoundary() {
+  ctx.save();
+  ctx.lineWidth = 1.5;
+  ctx.shadowColor = String(ctx.strokeStyle);
+  ctx.shadowBlur = 6;
+  ctx.stroke();
+  ctx.restore();
+}
 
 export function render() {
   const cw = canvas.width, ch = canvas.height, t = runtime.animTime;
@@ -547,7 +557,7 @@ export function render() {
         const g = ctx.createRadialGradient(br.x, br.y, Math.max(8, br.radius*0.6), br.x, br.y, Math.max(12, br.radius));
         g.addColorStop(0, 'rgba(88,28,135,0.06)'); g.addColorStop(0.75, 'rgba(168,85,247,0.22)'); g.addColorStop(1, 'rgba(232,121,249,0.52)');
         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(br.x, br.y, br.radius, 0, Math.PI*2); ctx.fill();
-        ctx.strokeStyle = '#e879f9'; ctx.lineWidth = 2.6; ctx.stroke();
+        ctx.strokeStyle = '#e879f9'; strokeBoundary();
         br.hands.forEach(h => {
           if (h.opened) return;
           drawLeagueProp(ctx, 'breach', h.x, h.y, 48);
@@ -600,7 +610,7 @@ export function render() {
         const rg = ctx.createRadialGradient(rt.x, rt.y, rt.r*0.5, rt.x, rt.y, rt.r);
         rg.addColorStop(0, 'rgba(127,29,29,0.05)'); rg.addColorStop(1, 'rgba(225,29,72,0.34)');
         ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(rt.x, rt.y, rt.r, 0, Math.PI*2); ctx.fill();
-        ctx.strokeStyle = '#fb7185'; ctx.lineWidth = 3; ctx.stroke();
+        ctx.strokeStyle = '#fb7185'; strokeBoundary();
       }
       if (rt.state === 'ready') ctx.drawImage(SpriteBank.getGlow('#f43f5e', 0.52, 128), rt.x-64, rt.y-64);
       drawLeagueProp(ctx, 'ritual', rt.x, rt.y);
@@ -616,7 +626,7 @@ export function render() {
         const lgG = ctx.createRadialGradient(lg.x, lg.y, lg.radius * 0.45, lg.x, lg.y, lg.radius);
         lgG.addColorStop(0, 'rgba(107,33,168,0.06)'); lgG.addColorStop(1, 'rgba(245,158,11,0.28)');
         ctx.fillStyle = lgG; ctx.beginPath(); ctx.arc(lg.x, lg.y, lg.radius, 0, Math.PI*2); ctx.fill();
-        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.6; ctx.stroke();
+        ctx.strokeStyle = '#fbbf24'; strokeBoundary();
       }
       if (lg.state !== 'done') {
         if (lg.state === 'dormant') ctx.drawImage(SpriteBank.getGlow('#c084fc', 0.50, 128), lg.x-64, lg.y-64);
@@ -648,8 +658,7 @@ export function render() {
           if (ch.detonated) return;
           ctx.fillStyle = 'rgba(56,189,248,0.08)';
           ctx.strokeStyle = 'rgba(56,189,248,0.58)';
-          ctx.lineWidth = 1.6;
-          ctx.beginPath(); ctx.arc(ch.x, ch.y, ch.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.arc(ch.x, ch.y, ch.r, 0, Math.PI * 2); ctx.fill(); strokeBoundary();
         });
         ctx.restore();
         if (ex.state === 'dormant') ctx.drawImage(SpriteBank.getGlow('#38bdf8', 0.45, 112), ex.x-56, ex.y-56);
@@ -704,8 +713,7 @@ export function render() {
         ctx.save();
         ctx.fillStyle = al.inAura ? 'rgba(45,212,191,0.05)' : 'rgba(148,163,184,0.025)';
         ctx.strokeStyle = al.inAura ? 'rgba(45,212,191,0.68)' : 'rgba(148,163,184,0.40)';
-        ctx.lineWidth = 2.2;
-        ctx.beginPath(); ctx.arc(al.curX, al.curY, al.auraR || 700, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(al.curX, al.curY, al.auraR || 700, 0, Math.PI*2); ctx.fill(); strokeBoundary();
         ctx.restore();
         ctx.drawImage(SpriteBank.getGlow(cm.color, 0.42, 96), al.curX-48, al.curY-48);
         drawLeagueProp(ctx, 'afterlight', al.curX, al.curY + Math.sin(t*3)*3);
@@ -741,8 +749,7 @@ export function render() {
         ctx.save();
         ctx.fillStyle = !inZ ? 'rgba(148,163,184,0.02)' : (surging ? 'rgba(251,146,60,0.06)' : 'rgba(251,191,36,0.04)');
         ctx.strokeStyle = !inZ ? 'rgba(148,163,184,0.38)' : (surging ? 'rgba(251,146,60,0.78)' : 'rgba(251,191,36,0.60)');
-        ctx.lineWidth = 2.0;
-        ctx.beginPath(); ctx.arc(cv.curX, cv.curY, cv.auraR || 720, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cv.curX, cv.curY, cv.auraR || 720, 0, Math.PI*2); ctx.fill(); strokeBoundary();
         ctx.restore();
         ctx.drawImage(SpriteBank.getGlow('#f59e0b', 0.42, 96), cv.curX-48, cv.curY-48);
         drawLeagueProp(ctx, 'outlaw', cv.curX, cv.curY + Math.sin(t*5)*2);
@@ -806,12 +813,12 @@ export function render() {
       ctx.fillStyle = runtime.bossRealm.id === 'breach' ? 'rgba(192,132,252,0.08)' : 'rgba(245,158,11,0.08)';
       ctx.beginPath(); ctx.arc(ar.x, ar.y, ar.radiusPx - 24, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = rCol;
-      ctx.globalAlpha = 0.72; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(ar.x, ar.y, ar.radiusPx - 24, 0, Math.PI * 2); ctx.stroke();
-      ctx.globalAlpha = 0.36; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(ar.x, ar.y, ar.radiusPx - 58, 0, Math.PI * 2); ctx.stroke();
-      ctx.globalAlpha = 0.42; ctx.lineWidth = 2.2;
-      ctx.beginPath(); ctx.arc(ar.x, ar.y, 220, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = 0.72;
+      ctx.beginPath(); ctx.arc(ar.x, ar.y, ar.radiusPx - 24, 0, Math.PI * 2); strokeBoundary();
+      ctx.globalAlpha = 0.36;
+      ctx.beginPath(); ctx.arc(ar.x, ar.y, ar.radiusPx - 58, 0, Math.PI * 2); strokeBoundary();
+      ctx.globalAlpha = 0.42;
+      ctx.beginPath(); ctx.arc(ar.x, ar.y, 220, 0, Math.PI * 2); strokeBoundary();
       ctx.restore();
     }
     [runtime.bossRealm.entrancePortal, runtime.bossRealm.exitPortal].filter(Boolean).forEach(pt => {
@@ -939,12 +946,9 @@ export function render() {
       const col = eventColor(sh.shrineId);
       if (!sh.claimed) {
         ctx.save();
-        ctx.strokeStyle = col + '77'; ctx.lineWidth = 2.2;
-        ctx.setLineDash([12, 8]); ctx.lineDashOffset = -t * 28;
-        ctx.beginPath(); ctx.arc(sh.x, sh.y, SHRINE_AURA_RADIUS, 0, Math.PI * 2); ctx.stroke();
-        ctx.setLineDash([]);
         ctx.fillStyle = col + '14';
-        ctx.beginPath(); ctx.arc(sh.x, sh.y, SHRINE_AURA_RADIUS, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = col + 'ce';
+        ctx.beginPath(); ctx.arc(sh.x, sh.y, SHRINE_AURA_RADIUS, 0, Math.PI * 2); ctx.fill(); strokeBoundary();
         ctx.restore();
         ctx.drawImage(SpriteBank.getGlow(col, 0.50, 128), sh.x - 64, sh.y - 64);
       }
@@ -1065,10 +1069,10 @@ export function render() {
       ctx.fillStyle = col;
       ctx.beginPath(); ctx.arc(ef.x, ef.y, ef.r, 0, Math.PI*2); ctx.fill();
       ctx.globalAlpha = 0.85;
-      ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.stroke();
+      ctx.strokeStyle = col; strokeBoundary();
       ctx.globalAlpha = 0.92;
-      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2.0;
-      ctx.beginPath(); ctx.arc(ef.x, ef.y, Math.max(2, ef.r*(1-a)), 0, Math.PI*2); ctx.stroke();
+      ctx.strokeStyle = '#f59e0b';
+      ctx.beginPath(); ctx.arc(ef.x, ef.y, Math.max(2, ef.r*(1-a)), 0, Math.PI*2); strokeBoundary();
       ctx.restore();
     } else if (ef.type === 'lunge_line') {
       const col = ef.color || '#b45309';
@@ -1107,23 +1111,23 @@ export function render() {
       const pg = ctx.createRadialGradient(ef.x, ef.y, 4, ef.x, ef.y, ef.r);
       pg.addColorStop(0, 'rgba(168,85,247,0.34)'); pg.addColorStop(0.65, 'rgba(34,197,94,0.28)'); pg.addColorStop(1, 'rgba(34,197,94,0)');
       ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(ef.x, ef.y, ef.r, 0, Math.PI*2); ctx.fill();
-      ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.strokeStyle = '#4ade80'; strokeBoundary();
       ctx.restore();
     } else if (ef.type === 'god_hammer') {
       ctx.save();
       const hg = ctx.createRadialGradient(ef.x, ef.y, 4, ef.x, ef.y, ef.r);
       hg.addColorStop(0, 'rgba(251,191,36,0.08)'); hg.addColorStop(1, 'rgba(245,158,11,0.36)');
       ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(ef.x, ef.y, ef.r, 0, Math.PI*2); ctx.fill();
-      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.8; ctx.stroke();
-      ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2.2;
-      ctx.beginPath(); ctx.arc(ef.x, ef.y, Math.max(6, ef.r * a), 0, Math.PI*2); ctx.stroke();
+      ctx.strokeStyle = '#fbbf24'; strokeBoundary();
+      ctx.strokeStyle = '#fef08a';
+      ctx.beginPath(); ctx.arc(ef.x, ef.y, Math.max(6, ef.r * a), 0, Math.PI*2); strokeBoundary();
       ctx.restore();
     } else if (ef.type === 'consecrated') {
       ctx.save(); ctx.globalAlpha = Math.min(1, a * 1.4);
       const cg = ctx.createRadialGradient(ef.x, ef.y, 8, ef.x, ef.y, ef.r);
       cg.addColorStop(0, 'rgba(254,240,138,0.28)'); cg.addColorStop(0.75, 'rgba(245,158,11,0.20)'); cg.addColorStop(1, 'rgba(245,158,11,0)');
       ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(ef.x, ef.y, ef.r, 0, Math.PI*2); ctx.fill();
-      ctx.strokeStyle = '#fcd34d'; ctx.lineWidth = 2.2; ctx.stroke();
+      ctx.strokeStyle = '#fcd34d'; strokeBoundary();
       ctx.restore();
     } else if (ef.type === 'tornado_vortex') {
       ctx.save(); ctx.globalAlpha = a; ctx.translate(ef.x, ef.y); ctx.rotate(t * 14);
@@ -1136,13 +1140,32 @@ export function render() {
     } else if (ef.type === 'siphon') {
       const rad = Math.max(12, ef.r * (1.05 - a * 0.72));
       ctx.save(); ctx.globalAlpha = a;
-      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.arc(ef.x, ef.y, rad, 0, Math.PI*2); ctx.stroke();
-      ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(ef.x, ef.y, rad * 0.72, 0, Math.PI*2); ctx.stroke();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.beginPath(); ctx.arc(ef.x, ef.y, rad, 0, Math.PI*2); strokeBoundary();
+      ctx.strokeStyle = '#e0f2fe';
+      ctx.beginPath(); ctx.arc(ef.x, ef.y, rad * 0.72, 0, Math.PI*2); strokeBoundary();
       ctx.restore();
     } else {
       const rad = Math.max(2, ef.r*(1.15-a*0.35));
+      if (ef.type==='slam') {
+        ctx.save(); ctx.translate(ef.x,ef.y); ctx.rotate(ef.ang || 0);
+        ctx.strokeStyle=ef.color; ctx.globalAlpha=a; ctx.lineWidth=2;
+        ctx.beginPath();
+        for (const [x,y,u,v] of fractures) {
+          ctx.moveTo(x*rad,y*rad); ctx.lineTo(u*rad,v*rad);
+        }
+        ctx.stroke();        ctx.restore();
+      }
+      if (ef.skillId==='rain_of_arrows') {
+        for (let i=0;i<14;i++) {
+          const r = ef.r*Math.sqrt((i+.5)/14)*.9;
+          ctx.save();
+          ctx.translate(ef.x+r*Math.cos(i*2.4),ef.y+r*Math.sin(i*2.4)-Math.max(0,160*a-36-i%4*11));
+          ctx.rotate(Math.PI/2); ctx.globalAlpha = Math.min(1,a*4);
+          paintArrow(ctx,ef.color);
+          ctx.restore();
+        }
+      }
       ctx.save(); ctx.globalAlpha = a;
       const rg = ctx.createRadialGradient(ef.x, ef.y, rad*0.25, ef.x, ef.y, rad);
       rg.addColorStop(0, 'rgba(255,255,255,0)');
@@ -1150,7 +1173,7 @@ export function render() {
       rg.addColorStop(1, ef.color + 'bb');
       ctx.fillStyle = rg;
       ctx.beginPath(); ctx.arc(ef.x, ef.y, rad, 0, Math.PI*2); ctx.fill();
-      ctx.strokeStyle = ef.color; ctx.lineWidth = ef.type==='coc_ring' ? 2.5 : 3.5; ctx.stroke();
+      ctx.strokeStyle = ef.color; strokeBoundary();
       ctx.restore();
     }
   });
@@ -1162,7 +1185,7 @@ export function render() {
       const cg = ctx.createRadialGradient(cz.x, cz.y, 6, cz.x, cz.y, cz.r);
       cg.addColorStop(0, 'rgba(254,240,138,0.34)'); cg.addColorStop(0.75, 'rgba(250,204,21,0.20)'); cg.addColorStop(1, 'rgba(250,204,21,0)');
       ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(cz.x, cz.y, cz.r, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.2; ctx.stroke();
+      ctx.strokeStyle = '#facc15'; strokeBoundary();
       ctx.restore();
     });
   }
@@ -1171,24 +1194,24 @@ export function render() {
   if (stHero.prideRadius) {
     const prRad = stHero.prideRadius;
     ctx.save();
-    ctx.strokeStyle = 'rgba(220,38,38,0.80)'; ctx.lineWidth = 2.8;
+    ctx.strokeStyle = 'rgba(220,38,38,0.80)';
     ctx.setLineDash([16, 7]); ctx.lineDashOffset = t * 35;
-    ctx.beginPath(); ctx.arc(runtime.player.x, runtime.player.y, prRad, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(runtime.player.x, runtime.player.y, prRad, 0, Math.PI * 2); strokeBoundary();
     ctx.setLineDash([]);
-    ctx.strokeStyle = 'rgba(250,204,21,0.45)'; ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.arc(runtime.player.x, runtime.player.y, prRad * 0.92, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(250,204,21,0.45)';
+    ctx.beginPath(); ctx.arc(runtime.player.x, runtime.player.y, prRad * 0.92, 0, Math.PI * 2); strokeBoundary();
     ctx.restore();
   }
 
   if (runtime.player.rfActive) {
     const rfRad = 195 * (1 + (stHero.aoe || 0) / 100);
     ctx.save();
-    ctx.strokeStyle = 'rgba(251,146,60,0.88)'; ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(251,146,60,0.88)';
     ctx.setLineDash([14, 6]); ctx.lineDashOffset = -t * 50;
-    ctx.beginPath(); ctx.arc(runtime.player.x, runtime.player.y, rfRad, 0, Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(runtime.player.x, runtime.player.y, rfRad, 0, Math.PI*2); strokeBoundary();
     ctx.setLineDash([]);
-    ctx.strokeStyle = 'rgba(253,224,71,0.45)'; ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.arc(runtime.player.x, runtime.player.y, rfRad * 0.85, 0, Math.PI*2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(253,224,71,0.45)';
+    ctx.beginPath(); ctx.arc(runtime.player.x, runtime.player.y, rfRad * 0.85, 0, Math.PI*2); strokeBoundary();
     ctx.restore();
   }
 
@@ -1365,18 +1388,18 @@ export function render() {
   if (activeAuraArr.length > 0) {
     const firstAu = AURAS[activeAuraArr[0]];
     if (firstAu) {
-      ctx.strokeStyle = firstAu.color + '55'; ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.ellipse(0, 14, 26 + Math.sin(t*3)*2, 10.5, 0, 0, Math.PI*2); ctx.stroke();
+      ctx.strokeStyle = firstAu.color + '99';
+      ctx.beginPath(); ctx.ellipse(0, 14, 26 + Math.sin(t*3)*2, 10.5, 0, 0, Math.PI*2); strokeBoundary();
     }
   }
   if (p.buffShrine > 0) ctx.drawImage(SpriteBank.getGlow('#38bdf8', 0.45, 96), -48, -48);
   if (stHero.shrineInvuln) {
-    ctx.strokeStyle = 'rgba(253,224,71,0.85)'; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.arc(0, -4, 30 + Math.sin(t * 8) * 2, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(253,224,71,0.85)';
+    ctx.beginPath(); ctx.arc(0, -4, 30 + Math.sin(t * 8) * 2, 0, Math.PI * 2); strokeBoundary();
   }
   if ((p.freezeT || 0) > 0) {
-    ctx.strokeStyle = 'rgba(125,211,252,0.92)'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(0, -4, 24, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(125,211,252,0.92)';
+    ctx.beginPath(); ctx.arc(0, -4, 24, 0, Math.PI * 2); strokeBoundary();
   }
   if (p.hhBuffs.length > 0) ctx.drawImage(SpriteBank.getGlow('#fb923c', 0.35, 96), -48, -48);
   const etBuffs = p.eternityBuffs || {};
@@ -1384,15 +1407,26 @@ export function render() {
   const etAny = (etBuffs.morale || 0) + (etBuffs.nightmare || 0) + (etBuffs.shadow || 0) + (etBuffs.guard || 0) + etReign > 0;
   const heroScale = (1 + etReign * 0.05) * (stHero.shrineMassiveScale || 1);
   if (etAny) ctx.drawImage(SpriteBank.getGlow('#e879f9', 0.35, 104), -52, -52);
-  if (p.maxEs > 0 && p.es > 0) {
-    ctx.strokeStyle = 'rgba(34,211,238,0.45)'; ctx.lineWidth = 1.8;
-    ctx.beginPath(); ctx.ellipse(0, 14, 24, 10, 0, 0, Math.PI*2); ctx.stroke();
-  }
   ctx.save();
   ctx.translate(0, 18);
   ctx.scale(heroScale,heroScale);
   ctx.drawImage(heroSp,-48,-69,96,96);
   ctx.restore();
+  if (p.maxEs > 0 && p.es > 0) {
+    ctx.save();
+    ctx.translate(0,-8); ctx.scale(heroScale,heroScale);
+    ctx.globalAlpha = .45+.55*p.es/p.maxEs;
+    const shield = ctx.createRadialGradient(0,0,20,0,0,33);
+    shield.addColorStop(0,'#228aff06'); shield.addColorStop(.8,'#39caff45');
+    shield.addColorStop(.92,'#c7ffffcc'); shield.addColorStop(1,'#58d8ff00');
+    ctx.fillStyle = shield; ctx.fillRect(-33,-33,66,66);
+    ctx.strokeStyle = '#d6ffffbb'; ctx.lineWidth = 1;
+    for (let i=0;i<3;i++) {
+      const start = t*.55+i*Math.PI*2/3;
+      ctx.beginPath(); ctx.arc(0,0,27,start,start+.38); ctx.stroke();
+    }
+    ctx.restore();
+  }
 
   ctx.save();
   ctx.rotate(p.aimAng);
@@ -1426,9 +1460,7 @@ export function render() {
   for (let i = 0; i < (stHero.effPower || 0); i++) orbList.push('#38bdf8');
   orbList.forEach((c, idx) => {
     const a = t * 2.6 + (idx / Math.max(1, orbList.length)) * Math.PI * 2;
-    const cx = p.x + Math.cos(a) * 28, cy = p.y - 8 + Math.sin(a) * 14;
-    ctx.fillStyle = c;
-    ctx.beginPath(); ctx.arc(cx, cy, 3.6, 0, Math.PI * 2); ctx.fill();
+    paintMote(ctx,p.x+Math.cos(a)*34,p.y-8+Math.sin(a)*19,3.5,c);
   });
   const activePets = [...(state.equippedLeaguePets || []), ...(state.equippedStandardPets || [])].filter(Boolean);
   activePets.forEach((pid, idx) => {
@@ -1455,7 +1487,9 @@ export function render() {
   runtime.projectiles.forEach(pr => {
     const ang = Math.atan2(pr.vy, pr.vx);
     ctx.save(); ctx.translate(pr.x, pr.y); ctx.rotate(ang);
-    if (pr.isOrb) {
+    if (bowShot(pr)) {
+      paintArrow(ctx,pr.ignited ? '#ffb327' : pr.color || '#cbeaff');
+    } else if (pr.isOrb) {
       const og = ctx.createRadialGradient(0, 0, 2, 0, 0, 18);
       og.addColorStop(0, '#ffffff'); og.addColorStop(0.5, '#7dd3fc'); og.addColorStop(1, 'rgba(56,189,248,0)');
       ctx.fillStyle = og; ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI*2); ctx.fill();
@@ -1482,11 +1516,6 @@ export function render() {
     } else if (pr.isEtherealKnife) {
       ctx.fillStyle = '#f8fafc'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.2;
       ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-4, -3.5); ctx.lineTo(-10, 0); ctx.lineTo(-4, 3.5); ctx.closePath(); ctx.fill(); ctx.stroke();
-    } else if (pr.isTornadoPrimary) {
-      ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(10, 0); ctx.stroke();
-      ctx.strokeStyle = 'rgba(226,232,240,0.75)'; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.moveTo(-12, -5); ctx.quadraticCurveTo(0, 6, 8, -4); ctx.stroke();
     } else if (pr.isWinterOrbProj) {
       const wg = ctx.createRadialGradient(0, 0, 1, 0, 0, 11);
       wg.addColorStop(0, '#ffffff'); wg.addColorStop(0.55, '#38bdf8'); wg.addColorStop(1, 'rgba(56,189,248,0)');
@@ -1524,9 +1553,12 @@ export function render() {
   });
 
   runtime.enemyProjs.forEach(ep => {
-    const eg = ctx.createRadialGradient(ep.x, ep.y, 1, ep.x, ep.y, ep.r + 4);
-    eg.addColorStop(0, '#ffffff'); eg.addColorStop(0.45, ep.color); eg.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = eg; ctx.beginPath(); ctx.arc(ep.x, ep.y, ep.r + 4, 0, Math.PI*2); ctx.fill();
+    if (ep.x<left-26 || ep.x>right+26 || ep.y<top-26 || ep.y>bottom+26) return;
+    if (ep.arrow) {
+      ctx.save(); ctx.translate(ep.x,ep.y); ctx.rotate(Math.atan2(ep.vy,ep.vx));
+      paintArrow(ctx,ep.color || '#ef4444');
+      ctx.restore();
+    } else paintMote(ctx,ep.x,ep.y,ep.r || 8,ep.color || '#ef4444');
   });
   runtime.particles.forEach(pt => {
     if (pt.x < left-pt.sz || pt.x > right+pt.sz || pt.y < top-pt.sz || pt.y > bottom+pt.sz) return;

@@ -524,7 +524,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     } else {
       const cx = opts.cascadeOrigin ? opts.cascadeOrigin.x : (triggerOrigin ? triggerOrigin.x : (sk.type==='slam' ? p.x+Math.cos(ang)*70 : (sk.id==='rain_of_arrows'||sk.id==='meteor' ? tx : p.x)));
       const cy = opts.cascadeOrigin ? opts.cascadeOrigin.y : (triggerOrigin ? triggerOrigin.y : (sk.type==='slam' ? p.y+Math.sin(ang)*70 : (sk.id==='rain_of_arrows'||sk.id==='meteor' ? ty : p.y)));
-      runtime.effects.push({ type: sk.type, x: cx, y: cy, r: rad, life: 0.26, maxLife: 0.26, color: sk.color });
+      runtime.effects.push({ type: sk.type, skillId, ang, x: cx, y: cy, r: rad, life: 0.26, maxLife: 0.26, color: sk.color });
       if (sk.type === 'slam' || sk.id === 'meteor') audio.playSlam();
       else audio.playBow();
       hitEnemiesInRadius(cx, cy, rad, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap, hitOpts);
@@ -2411,6 +2411,7 @@ export function fireEnemyProjectile(
     r: opts.r ?? 5.5,
     volleyId: opts.volleyId,
     dmgType: opts.dmgType || 'phys',
+    arrow: opts.attacker?.type === 'archer',
     attacker:opts.attacker, source: opts.source || 'Enemy Projectile',
     poison: opts.poison, poisonScale:opts.poisonScale, extraMobCrit: opts.extraMobCrit || 0
   });

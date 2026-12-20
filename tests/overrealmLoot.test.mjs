@@ -147,6 +147,29 @@ test('keeper cache grants twenty rolls, scaling with Resonance and currency bonu
   exitOverrealm();
 });
 
+test('Doorkeeper Images use one chance per kill, then Pactspirit and Reflection copies', async t => {
+  const { on } = await load('events');
+  const events = [];
+  t.after(on('chase-drop', event => events.push(event)));
+  for (const [roll, dropMult, echo, expected] of [[.01,3,100,0],[.009,1,0,1],[.009,2,0,2],[.009,3,100,6]]) {
+    enterFloor();
+    Object.assign(runtime.overrealm, { phase:'keeper', dropMult, echo });
+    const rng = t.mock.method(Math,'random',()=>roll);
+    onOverrealmKill({overrealmRole:'keeper'});
+    rng.mock.restore();
+    const drops = runtime.groundLoot.filter(d=>d.kind==='inverse');
+    assert.equal(drops.length, Number(expected > 0));
+    exitOverrealm();
+    if (!expected) continue;
+    assert.ok(runtime.groundLoot.includes(drops[0]));
+    assert.equal(drops[0].amt,expected);
+    assert.deepEqual(drops[0].image.stats,{dmgPct:4,hp:6});
+    stackNewPickups(drops);
+    assert.equal(events.at(-1).icon,'inverse');
+    assert.equal(events.at(-1).count,expected);
+  }
+});
+
 test('magnet retains captured currency through a dash and continuous movement', () => {
   for (const dt of [0.05, 1/60, 1/144]) {
     const drop = { x:0, y:0, age:1 };

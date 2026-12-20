@@ -1,10 +1,10 @@
 import { CURRENCIES } from '../../data/currencies';
 
-import { UNIQUES } from '../../data/uniques';
+import { uniqueExaltedPrice, vaultPrices, vendorTerms } from '../../data/vendor';
 
 import { audio } from '../../render/audio';
 
-import { getDisplaySlotName, getItemIconHtml, isRingSlot, makeItem } from '../../state/items';
+import { getDisplaySlotName, getItemIconHtml, makeItem } from '../../state/items';
 
 import { saveGame } from '../../state/save';
 
@@ -24,22 +24,28 @@ export function setVendorTab(t) {
 }
 
 export function rollShopStock(paid) {
-  if (paid) { if (state.currencies.gold < 100) return; state.currencies.gold -= 100; }
+  const terms = vendorTerms(state.level);
+  if (paid) {
+    if (state.currencies.gold < terms.refresh) return;
+    state.currencies.gold -= terms.refresh;
+  }
   state.shopStock = [];
   for (let i=0; i<6; i++) {
-    const r = (i === 5 && Math.random() < 0.45) ? 'unique' : i >= 3 ? 'rare' : 'magic';
-    const item = makeItem(null, r, state.level, 0);
-    if (item.rarity === 'unique' && item.utier === 0) {
-      const t2 = UNIQUES.find(u => u.utier >= 2 && (u.slot === item.slot || (isRingSlot(u.slot) && isRingSlot(item.slot)))) || UNIQUES.find(u => u.utier === 3);
-      if (t2) { item.name = t2.name; item.utier = t2.utier; item.fx = t2.fx; item.affix = t2.affix; }
-    }
-    const cost = r==='unique' ? { cur:'exalted', amt:3 } : r==='rare' ? { cur:'chaos', amt:2 } : { cur:'gold', amt:120 };
+    const r = i === 5 && Math.random() < terms.uniqueChance ? 'unique'
+      : i >= 6 - terms.rareSlots ? 'rare' : 'magic';
+    const item = makeItem(null, r, state.level, 0, { minUniqueTier: terms.minUniqueTier });
+    const cost = r === 'unique' ? { cur:'exalted', amt:uniqueExaltedPrice[item.utier] }
+      : r === 'rare' ? { cur:'chaos', amt:terms.rareChaos } : { cur:'gold', amt:terms.magic };
     state.shopStock.push({ item, cost });
   }
   updateHUD(); if (runtime.modalOpen==='vendor') renderVendorModal(); saveGame();
 }
 
 export function renderVendorModal() {
+  document.getElementById('vendorRefreshCost').textContent = vendorTerms(state.level).refresh.toLocaleString();
+  for (const [tier, price] of Object.entries(vaultPrices)) {
+    document.getElementById('vaultCost-' + tier).innerHTML = priceLabel(price);
+  }
   document.getElementById('vendorStockGrid').innerHTML = state.shopStock.map((s, idx) => `
     <div data-tip="item-shop" data-idx="${idx}" class="bg-black/55 border rounded-lg p-2.5 flex flex-col justify-between rarity-${s.item.rarity}">
       <div class="flex items-center gap-2">
@@ -50,7 +56,7 @@ export function renderVendorModal() {
         </div>
       </div>
       <button data-action="buy-shop-item" data-idx="${idx}" class="mt-2 arpg-btn rounded py-1 text-[11px] font-semibold text-amber-200">
-        Buy: ${s.cost.amt} ${CURRENCIES[s.cost.cur].icon}
+        Buy: ${priceLabel(s.cost)}
       </button>
     </div>`).join('');
   document.getElementById('vendorSellGrid').innerHTML = state.inventory.length
@@ -77,10 +83,14 @@ export function buyShopItem(idx) {
   hideTooltip(); audio.playItemUse(2); updateHUD(); renderVendorModal(); saveGame();
 }
 
+function priceLabel({ cur, amt }) {
+  return `<span class="currency-icon coin-${cur}" style="display:inline-flex">${amt} ${CURRENCIES[cur].name}${amt > 1 && cur !== 'gold' ? 's' : ''}</span>`;
+}
+
 export function buyVault(tier) {
-  const cost = tier==='divine' ? {c:'divine',a:1} : tier==='unique' ? {c:'exalted',a:1} : {c:'chaos',a:2};
-  if ((state.currencies[cost.c]||0) < cost.a || state.inventory.length + (tier === 'divine' ? 3 : 1) > inventoryCapacity()) return;
-  state.currencies[cost.c] -= cost.a;
+  const cost = vaultPrices[tier];
+  if (!cost || (state.currencies[cost.cur]||0) < cost.amt || state.inventory.length + (tier === 'divine' ? 3 : 1) > inventoryCapacity()) return;
+  state.currencies[cost.cur] -= cost.amt;
   if (tier==='rare') state.inventory.push(makeItem(null, 'rare', state.level+1));
   else if (tier==='unique') {
     const u = makeItem(null, 'unique', state.level+2, 0.5);

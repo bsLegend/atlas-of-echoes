@@ -2,6 +2,7 @@ import { ASCENDANCIES } from '../../data/ascendancies';
 import { CLASSES } from '../../data/classes';
 import { copySlot, deleteSlot, getSaveContainer, importCharacter, serializeCharacter, switchToSlot } from '../../state/save';
 import { showLootBanner } from '../hud';
+import { formatPlaytime } from '../playtime';
 import { startCharacterCreation } from './classModal';
 import { openConfirmPopup } from './confirmPopup';
 
@@ -37,6 +38,7 @@ export function renderCharSelectModal() {
         <strong>${cls.icon} ${cls.name}${asc ? ' — ' + asc.name : ''}</strong>
         <small>Lv. ${data.level} · T${Number(data.maxTierUnlocked) || 1} · ${Object.keys(data.petsOwned).length} Pactspirits · ${lastPlayed(meta.lastPlayedAt)}</small>
         <small>${amount('gold')} Gold · ${amount('chaos')} Chaos · ${amount('divine')} Divine</small>
+        <small>Time played <span ${active ? 'data-playtime' : ''}>${formatPlaytime(data.playedMs)}</span></small>
       </div>
       <div class="slot-actions">
         ${active ? '<span>Active</span>' : `<button ${action('play')}>Play</button>`}

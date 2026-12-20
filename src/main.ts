@@ -24,6 +24,7 @@ import { on } from './events';
 
 import { queueChaseDrop, resetChaseDrops } from './ui/chaseDrop';
 import { pullActive } from './ui/pullAnimation';
+import { formatPlaytime } from './ui/playtime';
 
 import { needsFirstCharacter, startCharacterCreation } from './ui/modals/classModal';
 import { closeModal } from './ui/modals/modalManager';
@@ -74,6 +75,15 @@ export function gameLoop(now: number) {
   const frameStart = performance.now();
   const elapsedMs = Math.max(0, now - (lastTime ?? now));
   lastTime = now;
+  if (!document.hidden && runtime.modalOpen !== 'class') {
+    const previous = state.playedMs;
+    state.playedMs += elapsedMs;
+    if ((runtime.modalOpen === 'stats' || runtime.modalOpen === 'characters') &&
+        Math.floor(previous / 1000) !== Math.floor(state.playedMs / 1000)) {
+      const clock = document.querySelector('#modal-' + runtime.modalOpen + ' [data-playtime]');
+      if (clock) clock.textContent = formatPlaytime(state.playedMs);
+    }
+  }
   simulation.advance(elapsedMs, tick, paused);
   if (paused()) motion.clear();
   if (pullActive || document.hidden) {
@@ -99,6 +109,7 @@ export function gameLoop(now: number) {
 
 
 function showCharacter() {
+  lastTime = undefined;
   resetChaseDrops();
   resetGemNotices();
   closeModal();

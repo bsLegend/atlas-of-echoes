@@ -906,6 +906,11 @@ export interface GemItem {
   sockets?: number;
 }
 
+export interface InverseImage {
+  wheelId: number | null;
+  stats: Record<string, number>;
+}
+
 export interface SaveState {
   gemInventory: GemItem[];
   pendingGems: GemItem[];
@@ -924,6 +929,7 @@ export interface SaveState {
   treeVersion: number;
   allocatedNodes: Array<number | string>;
   allocatedMasteries: Record<string, any>;
+  inverseImages: InverseImage[];
   maxTierUnlocked: number;
   currencies: Record<string, number>;
   equipped: Record<string, Item | null>;
@@ -957,6 +963,7 @@ export interface SaveState {
   atlasMapsCompleted: number;
   leagueProgress: Record<string, number>;
   leagueStats: Record<string, number>;
+  playedMs: number;
   tracker: CharacterTracker;
   completedLeagueQuests: string[];
   outlaw?: {

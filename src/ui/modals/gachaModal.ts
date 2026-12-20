@@ -512,7 +512,9 @@ export function renderGachaResultCard(r) {
     detail = r.isFakeout ? `Fakeout · ${pool}` : pool;
   } else {
     const currency = CURRENCIES[r.curId];
-    art = `<span>${currency.icon}</span>`;
+    art = ['gold', 'transmute', 'alchemy', 'chaos', 'exalted', 'divine', 'vaal', 'regal'].includes(currency.id)
+      ? `<span aria-hidden="true" class="currency-icon coin-${currency.id}"></span>`
+      : `<span aria-hidden="true" style="color:${currency.color}">${currency.icon}</span>`;
     name = currency.name;
     label = `×${r.amt}`;
   }

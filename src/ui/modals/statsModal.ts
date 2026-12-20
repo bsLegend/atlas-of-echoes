@@ -33,6 +33,7 @@ import { getActiveAtlasNodes, getDeathXpLossPct, getExpectedAtlasPoints } from '
 import { MAX_DODGE, getPlayerStats } from '../../state/stats';
 
 import { runtime, state } from '../../state/store';
+import { formatPlaytime } from '../playtime';
 
 import { ensureTracker } from '../../state/tracker';
 
@@ -101,6 +102,10 @@ export function renderStatsModal() {
     const xpPct = state.nextXp > 0 ? Math.min(100, Math.round(((state.xp || 0) / state.nextXp) * 100)) : 100;
     const zoneLabel = runtime.mode === 'map' ? `${runtime.inAbyssDepths ? 'Abyssal Depths' : runtime.bossRealm ? runtime.bossRealm.name : (runtime.biome?.name || 'Map')} (T${runtime.mapTier || 1} • Monster Lv.${refLvl})` : 'Sanctuary Hideout';
     metaEl.textContent = `Level ${state.level} (${xpPct}% XP) • ${zoneLabel} • ${state.allocatedNodes?.length || 0} Passives`;
+    const clock = document.createElement('span');
+    clock.dataset.playtime = '';
+    clock.textContent = formatPlaytime(state.playedMs);
+    metaEl.append(' • Time played ', clock);
   }
 
   ['offence', 'defence', 'other', 'tracker'].forEach(t => {

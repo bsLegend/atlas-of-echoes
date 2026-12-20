@@ -13,6 +13,7 @@ export function filterKey(entry): string {
   switch (entry.kind) {
     case 'currency': return 'currency:' + entry.curId;
     case 'card': return 'card:' + entry.cardId;
+    case 'inverse': return 'inverse';
     case 'gem': return 'gem:' + entry.gem?.gemId;
     case 'medium': return 'medium:' + entry.gem?.mediumId + ':' + entry.gem?.tier;
     case 'item': {
@@ -40,6 +41,7 @@ function buildRules() {
       }
     }
   }
+  add('Uniques', UNIQUE_TIERS[0].label, 'Inverse Image', { kind:'inverse' });
   for (const item of [...UNIQUES].sort((a,b) => a.utier - b.utier || a.name.localeCompare(b.name))) {
     add('Uniques', UNIQUE_TIERS[item.utier].label, item.name, { kind:'item', item:{ ...item, rarity:'unique' } });
   }

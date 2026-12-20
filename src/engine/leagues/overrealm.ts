@@ -10,6 +10,7 @@ import { resetCurseSupports, clearBladeVortex, runtime, state } from '../../stat
 import { recordLeagueRun } from '../../state/tracker';
 import { showLootBanner, showShadowReward, updateHUD } from '../../ui/hud';
 import { passesLootFilter, bankGroundLoot, dropLootAt, playItemDropSound } from '../loot';
+import { INVERSE_IMAGE_CHANCE, rollInverseImage } from '../../data/inverseImages';
 import { isWalkable } from '../mapGen';
 import { startLeagueEncounter, type LeagueProc } from '../pactspirits';
 import { rebuildSpatial } from '../spatial';
@@ -209,6 +210,13 @@ export function onOverrealmKill(e: Enemy) {
     openPortal(run);
     recordLeagueQuestProgress('overrealm', 'overrealmKeepers');
     reward(run, 20 + getLeagueBonuses(run.blessedPets).overrealmKeeperRolls, 4.5);
+    if (Math.random() < INVERSE_IMAGE_CHANCE) {
+      const { x, y } = runtime.player;
+      const drop = { kind:'inverse', image:rollInverseImage(), amt:overrealmDropMult(run), label:'[T0] Inverse Image',
+        tier:6, color:'#fde047', x, y, tx:x, ty:y-48, t:0 };
+      runtime.groundLoot.push(drop);
+      if (passesLootFilter(drop)) audio.playT0Drop();
+    }
     showLootBanner('DOORKEEPER SLAIN · [F] Return with loot', 'text-amber-300');
     audio.playStrongboxUnlock();
     saveGame();
@@ -250,6 +258,7 @@ export function exitOverrealm() {
     const loot = runtime.groundLoot[i];
     if (!passesLootFilter(loot)) continue;
     if (loot.kind === 'currency') audio.playCurrencyDrop(loot.curId);
+    else if (loot.kind === 'inverse') audio.playT0Drop();
     else if (loot.kind === 'item') playItemDropSound(loot.item);
   }
   document.getElementById('zoneTitle').textContent = parent.title;

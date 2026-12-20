@@ -335,7 +335,7 @@ export function rollExpeditionShop() {
   return offers;
 }
 
-const mediumRates = { runic: 0.00008, chest: 0.00025, boss: 0.0025 };
+const mediumRates = { runic: 0.00016, chest: 0.0005, boss: 0.005 };
 
 export function rollExpeditionMedium(source: keyof typeof mediumRates, atlasBonus = 0, random = Math.random) {
   if (random() >= mediumRates[source] * (1 + Math.max(0, Math.min(0.30, atlasBonus)))) return null;

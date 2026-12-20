@@ -427,6 +427,7 @@ export function normalizeItem(it) {
 export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string, any> = {}) {
   if (rarity === 'unique') {
     const pool = UNIQUES.filter(u => (!opts.uniqueId || opts.uniqueId === u.id) && (u.fx !== 'djinn_sash' || opts.inMirage || opts.source === 'mirage')
+      && u.utier >= (opts.minUniqueTier ?? 0)
       && (!slot || u.slot === slot || (isRingSlot(slot) && isRingSlot(u.slot))));
     if (opts.uniqueId && !pool.length) throw new Error('Unavailable unique ' + opts.uniqueId);
     // Weighted Unique Rarity Tier Roll (T0 Chase is ultra-rare, T3 is common unique)

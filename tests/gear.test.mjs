@@ -27,6 +27,54 @@ const { castDamage } = await load('engine/damagePipeline');
 const weapon = weaponType=>makeItem('weapon','normal',1,0,{weaponType});
 const off = offhandType=>makeItem('offhand','normal',1,0,{offhandType});
 
+test('Inverse Images count only allocated nodes of their own wheel, including its Mastery', async () => {
+  const { PASSIVE_NODES, PASSIVE_WHEELS, MASTERY_POOLS } = await load('data/passiveTree');
+  const { rollInverseImage } = await load('data/inverseImages');
+  const hero = createNewSave('ranger');
+  setState(hero);
+  const wheel = PASSIVE_WHEELS[0];
+  const image = rollInverseImage(()=>0);
+  hero.inverseImages.push(image);
+  hero.allocatedNodes.push(PASSIVE_WHEELS[1].arcs[0][0]);
+  function checkBonus(count) {
+    image.wheelId = null;
+    const base = getPlayerStats().dmgPct;
+    image.wheelId = 0;
+    assert.equal(getPlayerStats().dmgPct - base, count * image.stats.dmgPct);
+  }
+  checkBonus(0);
+  for (const [id] of wheel.arcs) hero.allocatedNodes.push(id);
+  checkBonus(5);
+  hero.allocatedNodes.push(wheel.masteryNodeId);
+  hero.allocatedMasteries[wheel.masteryNodeId] = MASTERY_POOLS[PASSIVE_NODES[wheel.masteryNodeId].masteryCat].effects[0].id;
+  checkBonus(6);
+  hero.allocatedNodes.pop();
+  hero.allocatedNodes.pop();
+  checkBonus(4);
+  hero.playedMs = 123456;
+  hero.inverseImages.push({...image}, {wheelId:1,stats:{hp:99999}});
+  const restored = migrateSave(JSON.parse(JSON.stringify(hero)));
+  assert.equal(restored.playedMs,123456);
+  assert.deepEqual(restored.inverseImages,[image,{...image,wheelId:null}]);
+  delete hero.inverseImages;
+  delete hero.playedMs;
+  const legacy = migrateSave(hero);
+  assert.deepEqual(legacy.inverseImages,[]);
+  assert.equal(legacy.playedMs,0);
+});
+
+test('vendor progression limits unique tiers before generating item stats', async t => {
+  const {vendorTerms, uniqueExaltedPrice} = await load('data/vendor');
+  t.mock.method(Math,'random',()=>0);
+  for (const [level, slots, tier] of [[1,1,3],[34,1,3],[35,2,2],[74,2,2],[75,3,1],[100,3,1]]) {
+    const terms = vendorTerms(level);
+    assert.equal(terms.rareSlots,slots);
+    const item = makeItem(null,'unique',level,0,{minUniqueTier:terms.minUniqueTier});
+    assert.equal(item.utier,tier);
+    assert.ok(uniqueExaltedPrice[item.utier]>0);
+  }
+});
+
 function check(it) {
   const cap = {rare:3,magic:1,normal:0}[it.rarity];
   assert.ok(it.prefixes.length<=cap && it.suffixes.length<=cap);

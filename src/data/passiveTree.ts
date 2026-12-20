@@ -599,6 +599,7 @@ export const PASSIVE_WHEEL_EDGES = new Set();
       wheelId: wIdx
     });
 
+    for (const node of [wEntry, wLeft, wRight, wNotA, wNotB]) Object.assign(node, { wheelId:wIdx });
     link(wEntry.id, wLeft.id);
     link(wEntry.id, wRight.id);
     link(wLeft.id, wNotA.id);
@@ -801,6 +802,8 @@ export function fmtStats(s) {
   if (s.res) p.push(`+${s.res}% All Res`);
   if (s.maxRes) p.push(`+${s.maxRes}% Max Res`);
   if (s.armor) p.push(`+${s.armor} Armor`);
+  if (s.armorPct) p.push(`+${s.armorPct}% Armor`);
+  if (s.evaPct) p.push(`+${s.evaPct}% Evasion`);
   if (s.eva) p.push(`+${s.eva} Evasion`);
   if (s.dodge) p.push(`+${s.dodge}% Dodge`);
   if (s.physDr) p.push(`+${s.physDr}% Phys DR`);

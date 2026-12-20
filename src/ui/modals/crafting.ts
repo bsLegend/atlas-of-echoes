@@ -687,7 +687,7 @@ function modifierSection(title: string, color: string, rows: ModifierRange[]) {
 
 export function openModifierIndex() {
   const it = getCraftTargetItem();
-  if (!runtime.craftOpen || it?.rarity !== 'rare') return;
+  if (!runtime.craftOpen || !it || !['magic', 'rare'].includes(it.rarity)) return;
   const dialog = document.getElementById('modifierIndex') as HTMLDialogElement;
   const list = document.getElementById('modifierIndexList');
   const ilvl = it.itemLevel || it.ilvl || Math.max(1, state.level || 1);
@@ -708,7 +708,9 @@ export function openModifierIndex() {
   list.innerHTML = [
     modifierSection('Base stat · Divine Orb', 'text-slate-300', it.baseStat ? [{ stat: it.baseStat.stat, min: it.baseStat.min, max: it.baseStat.max }] : []),
     modifierSection('Fractured · Locked', 'text-amber-300', locked.map(m => ({ stat: m.stat, min: m.val, max: m.damageMax ?? m.val, label:localDamageLabel(it,m.stat) }))),
-    '<p class="text-[11px] text-slate-400">Chaos rerolls unlocked modifiers. Exalted adds one. Expand a range to see tiers available at this item level.</p>',
+    it.rarity === 'magic'
+      ? '<p class="text-[11px] text-slate-400">A Regal Orb upgrades this item to Rare, keeping its modifiers and adding one. Expand a range to see tiers available at this item level.</p>'
+      : '<p class="text-[11px] text-slate-400">Chaos rerolls unlocked modifiers. Exalted adds one. Expand a range to see tiers available at this item level.</p>',
     modifierSection('Prefixes', 'text-cyan-300', affixes.filter(a => a.kind === 'prefix')),
     modifierSection('Suffixes', 'text-indigo-300', affixes.filter(a => a.kind === 'suffix')),
     modifierSection('Desecrated · Preserved Bone', 'text-emerald-300', bones.map(m => ({
@@ -901,7 +903,7 @@ export function renderCraftBench() {
     : '';
   box.innerHTML = `
     <div class="flex items-center justify-between min-h-[26px] text-[10.5px] font-mono text-slate-300 uppercase">
-      ${it.rarity === 'rare' ? '<button type="button" data-action="modifier-index" aria-haspopup="dialog" class="arpg-btn rounded px-2 py-1 text-xs text-amber-200">\uE11B Modifier Index</button>' : '<span>Rarity &amp; Affixes</span>'}
+      ${['magic', 'rare'].includes(it.rarity) ? '<button type="button" data-action="modifier-index" aria-haspopup="dialog" class="arpg-btn rounded px-2 py-1 text-xs text-amber-200">\uE11B Modifier Index</button>' : '<span>Rarity &amp; Affixes</span>'}
       <span>${it.rarity}${craftTierTag} • ${it.rarity==='unique'?'Unique':modCount+'/6 Mods'}</span>
     </div>
     <div class="flex items-center gap-2.5 bg-black/55 p-2.5 rounded-lg border border-slate-700/80">

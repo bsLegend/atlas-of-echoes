@@ -37,7 +37,7 @@ test('Expedition source thresholds, Atlas links, cap and tier boundaries',()=>{
     close(getLeagueBonuses([],ids.slice(0,i+1)).activationMediumDropMod,[.08,.16,.30][i]);
     prev = id;
   });
-  for (const [source,base] of Object.entries({runic:.00008,chest:.00025,boss:.0025})) {
+  for (const [source,base] of Object.entries({runic:.00016,chest:.0005,boss:.005})) {
     assert.equal(rollExpeditionMedium(source,0,()=>base),null);
     assert.ok(rollExpeditionMedium(source,.3,()=>base*1.29999));
     assert.equal(rollExpeditionMedium(source,1,()=>base*1.30),null);

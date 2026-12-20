@@ -227,6 +227,15 @@ export function initInput() {
         const sp = typeof worldToScreen === 'function' ? worldToScreen(l.x, l.y, 12) : null;
         const screenHit = sp && Math.hypot(sp.x - e.clientX, sp.y - e.clientY) < 42;
         if (clickedLabel ? clickedLabel === l : screenHit || Math.hypot(l.x-runtime.mouse.wx, l.y-runtime.mouse.wy) < 36) {
+          if (l.kind === 'inverse') {
+            for (let copy = 0; copy < l.amt; copy++) {
+              state.inverseImages.push({ wheelId:null, stats:{ ...l.image.stats } });
+            }
+            runtime.groundLoot.splice(i, 1);
+            showLootBanner(`Inverse Image ×${l.amt} · Select a Mastery in the Passive Tree to socket it`, 'text-amber-300');
+            saveGame();
+            return;
+          }
           if (l.kind === 'card') {
             collectCard(l.cardId, l.amt);
             spawnFloater(runtime.player.x, runtime.player.y-26, l.label, l.color, true);

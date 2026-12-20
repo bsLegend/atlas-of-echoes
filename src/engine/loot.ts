@@ -140,7 +140,7 @@ export type ChaseDrop = {
   name:string;
   category:string;
   count:number;
-  icon:'mirror' | 'hinekora' | 'empower' | ActivationMediumId | ReturnType<typeof itemIcon> | { cardArt:string };
+  icon:'inverse' | 'mirror' | 'hinekora' | 'empower' | ActivationMediumId | ReturnType<typeof itemIcon> | { cardArt:string };
 };
 
 function chaseDrop(drop: typeof runtime.groundLoot[number]): ChaseDrop | undefined {
@@ -157,6 +157,8 @@ function chaseDrop(drop: typeof runtime.groundLoot[number]): ChaseDrop | undefin
       if (drop.gem?.kind === 'support' && SUPPORT_GEMS[drop.gem.gemId]?.tags.some(t=>t==='Exceptional'||t==='Awakened'))
         return { icon:'empower', name:SUPPORT_GEMS[drop.gem.gemId].name, category:'Support Gem', count:1 };
       break;
+    case 'inverse':
+      return { icon:'inverse', name:'Inverse Image', category:'T0 · Passive Cluster', count:drop.amt };
     case 'medium':
       return { icon:drop.gem.mediumId, name:'Activation Medium', category:'T' + drop.gem.tier + ' - ' + ACTIVATION_MEDIUMS[drop.gem.mediumId].name, count:1 };
     case 'card':

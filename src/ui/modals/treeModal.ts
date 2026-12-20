@@ -6,6 +6,7 @@ import { passiveRefund } from '../../engine/treeRefund';
 import { drawPointBadge, drawRefundEdges, refundColor, refundHint } from '../treePreview';
 import { ascendancyPath, availablePoints, changeAscendancyNode, getTotalAscendancyPoints, resetAscendancy } from '../../engine/ascendancy';
 import { CLASSES } from '../../data/classes';
+import { fmtStats } from '../../data/passiveTree';
 
 import { MASTERY_POOLS, PASSIVE_NODES, PASSIVE_RINGS, PASSIVE_WHEELS, PASSIVE_WHEEL_EDGES, getAllocatedMasteryEffectIds, getMasteryEffect } from '../../data/passiveTree';
 
@@ -28,6 +29,7 @@ export function treeDraft() {
   if (!draft) {
     initialChaos = state.currencies.chaos;
     draft = { ...state, currencies: { ...state.currencies }, allocatedNodes: [...state.allocatedNodes],
+      inverseImages: state.inverseImages.map(image => ({ ...image })),
       allocatedMasteries: { ...state.allocatedMasteries }, allocatedAscendancyNodes: [...state.allocatedAscendancyNodes] };
   }
   return draft;
@@ -39,7 +41,8 @@ function treeChanges() {
     d.allocatedNodes.some(id => !state.allocatedNodes.includes(id) || d.allocatedMasteries[id] !== state.allocatedMasteries[id]);
   const asc = d.ascendancyId !== state.ascendancyId || d.allocatedAscendancyNodes.length !== state.allocatedAscendancyNodes.length ||
     d.allocatedAscendancyNodes.some(id => !state.allocatedAscendancyNodes.includes(id));
-  return { dirty: passive || asc, gold: passive && respecPending && state.allocatedNodes.length > 1 ? 150 : 0,
+  const images = d.inverseImages.some((image, i) => image.wheelId !== state.inverseImages[i].wheelId);
+  return { dirty: passive || asc || images, gold: passive && respecPending && state.allocatedNodes.length > 1 ? 150 : 0,
     chaos: asc ? initialChaos - d.currencies.chaos : 0 };
 }
 
@@ -64,6 +67,7 @@ export function saveTreeChanges() {
     return showLootBanner('Insufficient currency for this respec.', 'text-rose-300');
   const { allocatedNodes, allocatedMasteries, allocatedAscendancyNodes, ascendancyId, unspentPts } = treeDraft();
   Object.assign(state, { allocatedNodes, allocatedMasteries, allocatedAscendancyNodes, ascendancyId, unspentPts });
+  state.inverseImages = treeDraft().inverseImages;
   state.currencies.gold -= gold;
   state.currencies.chaos -= chaos;
   draft = null;
@@ -247,13 +251,50 @@ export function refundMasteryNode(nodeId) {
   return true;
 }
 
+export function socketInverseImage(nodeId: number, index: number) {
+  const node = PASSIVE_NODES[nodeId];
+  const images = treeDraft().inverseImages;
+  const image = images[index];
+  if (node?.type !== 'mastery' || !image) return;
+  const remove = image.wheelId === node.wheelId;
+  for (const other of images) if (other.wheelId === node.wheelId) other.wheelId = null;
+  image.wheelId = remove ? null : node.wheelId;
+  renderTreeCanvas();
+  openMasteryPicker(nodeId);
+}
+
+function imagePicker(node, allocated: Set<number>) {
+  const images = treeDraft().inverseImages;
+  if (!images.length) return '';
+  const count = [...allocated].filter(id => PASSIVE_NODES[id]?.wheelId === node.wheelId).length;
+  const current = images.find(image => image.wheelId === node.wheelId);
+  return `<section class="rounded-lg border border-violet-400/50 bg-violet-950/40 p-2 text-xs">
+    <strong class="text-amber-200">◇ Inverse Image · Cluster #${node.wheelId + 1}</strong>
+    <p class="text-slate-300 my-1">One Image per cluster. Each allocated node gains both bonuses, including the Mastery if allocated. ${count}/6 allocated.</p>
+    <div class="space-y-1 max-h-36 overflow-y-auto">${images.map((image, i) => {
+      const action = image === current ? 'Remove' : image.wheelId !== null ? 'Move from #' + (image.wheelId + 1) : current ? 'Replace' : 'Socket';
+      return `<button data-action="socket-image" data-node="${node.id}" data-idx="${i}" class="arpg-btn flex justify-between gap-2 w-full text-left rounded px-2 py-1.5 ${image === current ? 'text-amber-200 border-amber-400' : 'text-violet-200'}">
+        <span>${fmtStats(image.stats)}</span><b class="shrink-0">${action}</b></button>`;
+    }).join('')}</div>
+  </section>`;
+}
+
+function imageHint(node, allocated: boolean) {
+  if (node.wheelId == null) return '';
+  const images = treeDraft().inverseImages;
+  const image = images.find(image => image.wheelId === node.wheelId);
+  if (image && allocated) return `<div class="text-violet-200">◇ Inverse Image · ${fmtStats(image.stats)}</div>`;
+  if (image) return '<div class="text-violet-300">◇ Inverse Image · Inactive on this node</div>';
+  return images.length && node.type === 'mastery' ? '<div class="text-violet-200">Click to socket an Inverse Image</div>' : '';
+}
+
 export function openMasteryPicker(nodeId) {
   const n = PASSIVE_NODES[nodeId];
   const box = document.getElementById('masteryPicker');
   if (!n || n.type !== 'mastery' || !box || !state) return;
   const pool = MASTERY_POOLS[n.masteryCat];
   if (!pool) return;
-  const allocSet = new Set(treeDraft().allocatedNodes || []);
+  const allocSet = new Set(treeDraft().allocatedNodes.map(Number));
   const isAlloc = allocSet.has(nodeId);
   const activeEffId = isAlloc ? treeDraft().allocatedMasteries?.[nodeId] : null;
   const usedElsewhere = getAllocatedMasteryEffectIds(nodeId, treeDraft());
@@ -269,6 +310,7 @@ export function openMasteryPicker(nodeId) {
       <button data-action="close-mastery-picker" class="arpg-btn rounded px-2 py-0.5 text-xs">✕</button>
     </div>
     <div class="space-y-1.5 max-h-[55vh] overflow-y-auto pr-1">
+      ${imagePicker(n, allocSet)}
       ${pool.effects.map(eff => {
         const chosenHere = activeEffId === eff.id;
         const takenOther = usedElsewhere.has(eff.id);
@@ -477,11 +519,12 @@ export function renderTreeCanvas() {
   const maxWy = (treeCanvas.height - treeView.y) / treeView.zoom + pad;
 
   // 1) PoEPlanner-style Circular Wheel Backdrops
+  const socketed = new Set(treeDraft().inverseImages.map(image => image.wheelId));
   PASSIVE_WHEELS.forEach(w => {
     if (w.cx + w.r < minWx || w.cx - w.r > maxWx || w.cy + w.r < minWy || w.cy - w.r > maxWy) return;
     tCtx.save();
     tCtx.beginPath(); tCtx.arc(w.cx, w.cy, w.r, 0, Math.PI * 2);
-    tCtx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+    tCtx.fillStyle = socketed.has(w.id) ? 'rgba(109, 40, 217, 0.42)' : 'rgba(15, 23, 42, 0.55)';
     tCtx.fill();
     tCtx.strokeStyle = (w.color || '#64748b') + '26';
     tCtx.lineWidth = 1.5;
@@ -599,6 +642,15 @@ export function renderTreeCanvas() {
       tCtx.lineWidth = (treeView.hoverNode===n || match || mUnlocked) ? 3.0 : 1.6;
       tCtx.stroke();
       drawMastery(tCtx,n.x,n.y,mPool?.icon || '✦',removing ? '#ffe4e6' : alloc ? '#fff1aa' : mPool?.color || '#bae6fd');
+      if (socketed.has(n.wheelId)) {
+        tCtx.save();
+        tCtx.translate(n.x, n.y);
+        tCtx.rotate(Math.PI / 4);
+        tCtx.strokeStyle = '#e9baff';
+        tCtx.lineWidth = 3;
+        tCtx.strokeRect(-rad, -rad, rad * 2, rad * 2);
+        tCtx.restore();
+      }
       if (showLabels || match || hoverNode===n) {
         labels.name(n,match ? rad+9 : rad,match ? '#fde047' : alloc ? '#fde68a' : mUnlocked ? '#bae6fd' : '#9daec6',match,hoverNode===n);
       }
@@ -711,6 +763,7 @@ function updateTreeHoverBox(found: any): void {
     const used = getAllocatedMasteryEffectIds(found.id, treeDraft());
     box.innerHTML = `<div class="font-arpg font-bold text-sm" style="color:${pool?.color||'#fde047'}">${pool?.icon||'✦'} ${found.name}</div>
       <div class="text-[10px] uppercase text-slate-400 mb-0.5">Mastery Socket</div>
+      ${imageHint(found, isAlloc)}
       ${activeEff ? `<div class="text-amber-200 font-semibold">✓ Active: ${activeEff.desc}</div><div class="text-[10px] text-slate-400 mt-1">Right-click to refund (+1 pt)</div>` : `<div class="${hasNotable?'text-cyan-300':'text-slate-400'} mb-1">${hasNotable ? '✓ Unlocked — Left-click to choose Mastery bonus (1 pt)' : '\uE103 Allocate a Notable in this cluster to unlock'}</div><div class="text-[10px] text-slate-300 space-y-0.5">${(pool?.effects||[]).slice(0,4).map(ef => `<div class="${used.has(ef.id)?'line-through opacity-50':''}">• ${ef.desc}</div>`).join('')}</div>`}`;
     return;
   }
@@ -734,6 +787,7 @@ function updateTreeHoverBox(found: any): void {
   box.innerHTML = `<div class="font-arpg font-bold text-sm ${found.type==='keystone'?'text-purple-300':'text-amber-300'}">${found.name}</div>
     <div class="text-[10px] uppercase text-slate-400 mb-0.5">${found.type}</div>
     <div class="text-slate-200">${found.desc}</div>
+    ${imageHint(found, isAlloc)}
     ${statusNote}`;
 }
 
@@ -774,7 +828,7 @@ export function initTreeInput() {
       if (clickedNode.type === 'mastery') {
         const allocSet = new Set(treeDraft().allocatedNodes || []);
         const hasNotable = Array.isArray(clickedNode.clusterNotables) && clickedNode.clusterNotables.some(cid => allocSet.has(cid));
-        if (allocSet.has(clickedNode.id) || hasNotable) openMasteryPicker(clickedNode.id);
+        if (allocSet.has(clickedNode.id) || hasNotable || treeDraft().inverseImages.length) openMasteryPicker(clickedNode.id);
         else showLootBanner(`\uE103 Allocate a Notable in this cluster first to unlock ${clickedNode.name}!`, 'text-amber-300');
         return;
       }

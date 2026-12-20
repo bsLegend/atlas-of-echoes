@@ -587,21 +587,21 @@
           <button data-action="set-vendor-tab" data-arg="buy" class="arpg-btn rounded px-3 py-1.5 text-xs font-bold text-amber-300">&#xE13E; Buy Gear & Vaults</button>
           <button data-action="set-vendor-tab" data-arg="sell" class="arpg-btn rounded px-3 py-1.5 text-xs font-bold text-emerald-300">&#xE108; Sell Loot</button>
         </div>
-        <button data-action="roll-shop-stock" data-arg="1" class="arpg-btn rounded px-2.5 py-1 text-xs text-amber-200">&#xE11A; Refresh (100g)</button>
+        <button data-action="roll-shop-stock" data-arg="1" class="arpg-btn rounded px-2.5 py-1 text-xs text-amber-200">&#xE11A; Refresh (<span id="vendorRefreshCost"></span>g)</button>
       </div>
       <div id="vendorBuyView">
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3">
           <button data-action="buy-vault" data-arg="rare" class="arpg-btn rounded-lg p-2.5 text-left">
             <div class="text-xs font-bold text-yellow-300">&#xE112; Rare Mystery Vault</div>
-            <div class="text-[10px] text-slate-400">Leveled Rare • <b>2 Chaos Orbs</b></div>
+            <div class="text-[10px] text-slate-400">Leveled Rare • <b id="vaultCost-rare"></b></div>
           </button>
           <button data-action="buy-vault" data-arg="unique" class="arpg-btn rounded-lg p-2.5 text-left">
             <div class="text-xs font-bold text-orange-400">&#xE100; Unique Relic Vault</div>
-            <div class="text-[10px] text-slate-400">Guaranteed Unique • <b>1 Exalted Orb</b></div>
+            <div class="text-[10px] text-slate-400">Guaranteed Unique • <b id="vaultCost-unique"></b></div>
           </button>
           <button data-action="buy-vault" data-arg="divine" class="arpg-btn rounded-lg p-2.5 text-left">
             <div class="text-xs font-bold text-amber-100">✦ Divine Vault</div>
-            <div class="text-[10px] text-slate-400">Unique + 2 Rares • <b>1 Divine Orb</b></div>
+            <div class="text-[10px] text-slate-400">Unique + 2 Rares • <b id="vaultCost-divine"></b></div>
           </button>
         </div>
         <div id="vendorStockGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>

@@ -209,6 +209,12 @@ export function getPlayerStats(): Record<string, any> {
   };
 
   const allocSet = new Set(state.allocatedNodes || []);
+  for (const image of state.inverseImages || []) {
+    if (image.wheelId === null) continue;
+    for (const id of allocSet) {
+      if (PASSIVE_NODES[id]?.wheelId === image.wheelId) applyPassiveStats(image.stats);
+    }
+  }
   state.allocatedNodes.forEach(nid => {
     const n = PASSIVE_NODES[nid]; if (!n || n.type === 'mastery' || !n.stats) return;
     const enhanced = asc.entwinedRealities && (n.type === 'notable' || n.type === 'keystone');

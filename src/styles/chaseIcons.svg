@@ -19,6 +19,19 @@
       <path d="M53-93Q94-66 105-105Q112-63 81-43L66 8Q104-18 108-46Q117-5 79 27L55 52 41-69Z"/>
       <path d="M52 59Q101 51 98 18Q112 65 56 85L32 80Z"/>
     </g>
+    <g id="chase-inverse">
+      <path d="M0-139 91-25 128 0 91 25 0 139-91 25-128 0-91-25Z" fill="#180d36" stroke="url(#chase-gold)" stroke-width="7"/>
+      <circle r="91" fill="url(#chase-violet)" stroke="url(#chase-gold)" stroke-width="6"/>
+      <circle r="79" fill="none" stroke="#fff1bc" stroke-dasharray="2 7" stroke-width="5"/>
+      <g id="chase-reflection">
+        <path d="M-65 0Q-34-37 0-71Q49-36 65 0Z" fill="url(#chase-glass)" stroke="#fff5c3" stroke-width="3"/>
+        <path d="M-43 0V-12L0-56 43-12V0H23V-11L0-35-23-11V0Z" fill="#130f35" stroke="url(#chase-gold)" stroke-width="3"/>
+        <path d="M0-127-10-99 0-80 10-99Z" fill="url(#chase-glass)" stroke="#ffe199" stroke-width="2"/>
+      </g>
+      <use href="#chase-reflection" transform="scale(1 -1)" opacity=".72"/>
+      <path d="M-120 0-16-5 0-29 16-5 120 0 16 5 0 29-16 5Z" fill="url(#chase-gold)" stroke="#fff6ca" stroke-width="2"/>
+      <path d="M0-19 10 0 0 19-10 0Z" fill="url(#chase-violet)"/>
+    </g>
     <g id="chase-mirror" transform="rotate(18)">
       <use href="#chase-wing"/><use href="#chase-wing" transform="scale(-1 1)"/>
       <g fill="#102442" stroke="url(#chase-gold)">

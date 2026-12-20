@@ -25,6 +25,7 @@ import { MAX_PLAYER_LEVEL, POE_HIGH_LVL_XP_DIV, PREFS_KEY, SAVE_KEY } from '../d
 import { EPIC_PITY_LIMIT, PACTSPIRITS } from '../data/pactspirits';
 
 import { PASSIVE_NODES, getMasteryEffect } from '../data/passiveTree';
+import { restoreInverseImages } from '../data/inverseImages';
 
 import { SKILLS } from '../data/skills';
 
@@ -100,6 +101,7 @@ export function createNewSave(classId) {
     treeVersion: 3,
     allocatedNodes: [cls.startNode],
     allocatedMasteries: {},
+    inverseImages: [],
     maxTierUnlocked: 1,
     currencies: {
       gold: 350, transmute: 0, alchemy: 0, regal: 0, scouring: 0, chaos: 0, exalted: 0, divine: 0, annulment: 0, vaal: 0,
@@ -141,6 +143,7 @@ export function createNewSave(classId) {
     atlasMapsCompleted: 0,
     leagueProgress: { breach: 0, abyss: 0, ritual: 0, legion: 0, expedition: 0, afterlight: 0, overrealm: 0 },
     leagueStats: createDefaultLeagueStats(),
+    playedMs: 0,
     tracker: createDefaultTracker(),
     completedLeagueQuests: [],
     petsOwned: {},
@@ -517,6 +520,7 @@ export function migrateSave(p) {
   normalizeAuras(p);
   p.leagueProgress = { breach: 0, abyss: 0, ritual: 0, legion: 0, expedition: 0, afterlight: 0, outlaw: 0, overrealm: 0, ...(p.leagueProgress || {}) };
   p.leagueStats = { ...createDefaultLeagueStats(), ...(p.leagueStats || {}) };
+  if (!Number.isFinite(p.playedMs) || p.playedMs < 0) p.playedMs = 0;
   p.tracker = sanitizeTracker(p.tracker, p.leagueStats);
   if (!p.outlaw || typeof p.outlaw !== 'object') p.outlaw = { maxVaultTier: 1, hotStreakActive: null };
   if (p.outlaw.maxVaultTier === undefined) p.outlaw.maxVaultTier = 1;
@@ -631,6 +635,7 @@ export function migrateSave(p) {
     }
   });
   p.allocatedMasteries = cleanMasteries;
+  p.inverseImages = restoreInverseImages(p.inverseImages);
   p.allocatedNodes = p.allocatedNodes.filter(nid => {
     const n = PASSIVE_NODES[nid];
     if (n && n.type === 'mastery' && !cleanMasteries[nid]) {

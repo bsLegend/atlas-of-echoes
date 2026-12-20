@@ -46,7 +46,7 @@ export const MINIMAP_CUR_COLORS = {
 
 export function getMinimapLootMarker(l) {
   if (!l || !passesLootFilter(l)) return null;
-  if ((l.kind === 'card' || l.kind === 'gem')) return { shape:'star', color:l.color, r:5 };
+  if ((l.kind === 'card' || l.kind === 'gem' || l.kind === 'inverse')) return { shape:'star', color:l.color, r:5 };
   if (l.kind === 'medium') return { shape:'star', color:'#67e8f9', r:6 };
   if (l.kind === 'currency') {
     if (l.curId === 'gold') return null;

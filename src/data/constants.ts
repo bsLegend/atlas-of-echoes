@@ -18,7 +18,7 @@ export const POE_HIGH_LVL_XP_DIV = { 95: 1.065, 96: 1.115, 97: 1.187, 98: 1.2825
 
 export const PREFS_KEY = 'atlas_echoes_prefs_v1';
 
-export const BASE_MONSTER_DAMAGE_T1 = 120;
+export const BASE_MONSTER_DAMAGE_T1 = 60;
 
 export const TIER_DAMAGE_GROWTH = 1.415;
 

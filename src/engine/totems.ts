@@ -81,14 +81,15 @@ export function placeTotems(skillId,tx,ty,skLvl,supps,stats,config) {
 
 export function damageTotem(t:TotemInstance,raw:number,opts:{dmgType?:string;isEnemy?:boolean;chill?:number;freeze?:boolean}={}) {
   if (t.hp<=0) return;
-  const a = defenses(t,getPlayerStats());
+  const stats=getPlayerStats();
+  const a = defenses(t,stats);
   const enemy = opts.isEnemy!==false;
   const type = opts.dmgType || 'phys';
   const grace = AURAS.grace.stats;
   if (enemy && a.grace && Math.random()<Math.min(0.75,a.grace*(grace.dodge+grace.eva/20)/100)) return;
   const det = AURAS.determination.stats;
   const armor = (a.determination||0)*det.armor;
-  const dr = type==='phys' ? Math.min(0.9,(a.determination||0)*det.physDr/100+armor/(armor+Math.max(1,5*raw)))
+  const dr = type==='phys' ? Math.min(0.9,(stats.gear.totemDr||0)/100+(a.determination||0)*det.physDr/100+armor/(armor+Math.max(1,5*raw)))
     : (t[type==='lightning' ? 'lightRes' : type+'Res']||0)/100;
   const dmg = raw*(1-dr)*(enemy ? 0.2 : 1);
   const absorbed = type==='chaos' ? 0 : Math.min(t.es,dmg);

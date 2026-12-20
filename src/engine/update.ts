@@ -763,7 +763,8 @@ export function update(dt) {
     const outgoing = (1+deliriousPct(e)*0.003)*(st.asc.shaperOfWinter && a?.chillEffect ? 1-a.chillEffect/2 : 1)*(1-(a?.sapEffect||0));
     const nearPlayer=Math.hypot(e.x-p.x,e.y-p.y)<=240;
     const canRegenerate=!(cm.mark && st.masteryFlags.has('mark_regen')) && !(nearPlayer && st.asc.voidBeacon);
-    const regenRate=nearPlayer && st.masteryFlags.has('nearby_regen')?.5:1;
+    const regenRate=Math.max(0,1-(nearPlayer && st.masteryFlags.has('nearby_regen') ? .5 : 0)
+      -(e.curses?.length?st.gear.cursedRegen||0:0)/100);
     if (canRegenerate && e.shrineBuffId === 'shrine_replenish' && e.hp > 0 && e.hp < e.maxHp && !(e.bloodCurse>0)) {
       e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.04 * dt * regenRate);
     }
@@ -1127,7 +1128,7 @@ export function update(dt) {
       }
     }
     const prevX = pr.x, prevY = pr.y;
-    const travelTime=pr.groundLife ? Math.min(dt,Math.max(0,pr.life)) : dt;
+    const travelTime=pr.returning ? dt*(1+(st.gear.returnSpeed||0)/100) : pr.groundLife ? Math.min(dt,Math.max(0,pr.life)) : dt;
     const nxtX = pr.x + pr.vx * travelTime, nxtY = pr.y + pr.vy * travelTime;
     if (!pr.returning && (pr.bounces || 0) > 0 && !isWalkable(nxtX, nxtY)) {
       if (!isWalkable(nxtX, pr.y)) pr.vx = -pr.vx;

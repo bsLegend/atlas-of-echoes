@@ -1,4 +1,80 @@
 // Match complete clauses. In particular, never turn a conditional increase into a global one.
+const exactModifiers:Record<string,[string,number]> = {
+  "[transfigurationofbody|transfiguration of body]":["bodyTrans",1],
+  "[transfigurationofmind|transfiguration of mind]":["mindTrans",1],
+  "[transfigurationofsoul|transfiguration of soul]":["soulTrans",1],
+  "15% increased effect of [onslaught] on you":["onslaughtEffect",15],
+  "30% increased effect of [onslaught] on you":["onslaughtEffect",30],
+  "40% increased effect of [onslaught] on you":["onslaughtEffect",40],
+  "30% increased armour and evasion rating during [onslaught]":["onslaughtDefence",30],
+  "20% chance to gain [onslaught] for 4 seconds on kill":["onslaughtKill",20],
+  "10% chance to gain [onslaught] for 4 seconds on kill":["onslaughtKill",10],
+  "10% chance to gain arcane surge when you kill an enemy":["surgeKill",10],
+  "12% increased cast speed with brand skills":["brandCast",12],
+  "5% increased cast speed with cold skills":["coldCast",5],
+  "5% increased cast speed with fire skills":["fireCast",5],
+  "5% increased cast speed with lightning skills":["lightCast",5],
+  "8% increased area of effect for attacks":["attackArea",8],
+  "15% increased area of effect if you've killed recently":["killArea",15],
+  "24% increased damage while on full energy shield":["fullEsDamage",24],
+  "1% increased movement speed per summoned totem":["totemMove",1],
+  "10% increased effect of arcane surge on you per summoned totem":["totemSurge",10],
+  "10% increased movement speed if you've cast a mark spell recently":["markMove",10],
+  "10% increased attack speed if you've cast a mark spell recently":["markAttack",10],
+  "40% increased mana regeneration if you've used a movement skill recently":["movementMana",40],
+  "100% increased critical strike chance against shocked enemies":["shockedCrit",100],
+  "+30% to critical strike multiplier against bleeding enemies":["bleedingMulti",30],
+  "+25% to damage over time multiplier for poison from critical strikes":["criticalPoison",25],
+  "spell skills have +12% to damage over time multiplier for poison":["spellPoison",12],
+  "5% increased mana cost of skills":["treeCost",5],
+  "10% increased mana cost of skills":["treeCost",10],
+  "gain 10% of physical damage as extra chaos damage":["physExtraChaos",10],
+  "gain 3% of maximum life as extra maximum energy shield":["lifeExtraEs",3],
+  "damage penetrates 7% chaos resistance":["chaosPen",7],
+  "damage penetrates 15% chaos resistance":["chaosPen",15],
+  "damage with weapons penetrates 8% fire resistance":["attackFirePen",8],
+  "damage with weapons penetrates 8% lightning resistance":["attackLightPen",8],
+  "attack damage penetrates 10% of enemy elemental resistances":["attackPen",10],
+  "15% faster start of energy shield recharge":["fasterRecharge",15],
+  "10% faster start of energy shield recharge":["fasterRecharge",10],
+  "20% faster start of energy shield recharge":["fasterRecharge",20],
+  "recover 2% of energy shield on kill":["esKillPct",2],
+  "recover 2% of life on kill":["lifeKillPct",2],
+  "recover 3% of life on kill":["lifeKillPct",3],
+  "recover 2% of mana on kill":["manaKillPct",2],
+  "recover 2% of life when you ignite a non-ignited enemy":["igniteHeal",2],
+  "15% chance to gain 200 life on hit with attacks":["attackHealChance",15],
+  "15% chance to intimidate enemies for 4 seconds on hit with attacks":["attackIntimidate",15],
+  "20% chance to maim enemies on critical strike with attacks":["criticalMaim",20],
+  "30% chance to freeze enemies which are chilled":["chillFreeze",30],
+  "attacks fire an additional projectile":["attackProjectile",1],
+  "bow attacks fire an additional arrow":["bowArrow",1],
+  "+2 to level of all curse skill gems":["curseLevel",2],
+  "regenerate 4% of life per second while on low life":["lowRegen",4],
+  "60% increased damage with hits against enemies that are on low life":["lowHit",60],
+  "totems have 40% additional physical damage reduction":["totemDr",40],
+  "each totem applies 1% increased damage taken to enemies within 3 metres":["totemTaken",1],
+  "enemies take 5% increased damage for each of your brands attached to them":["brandTaken",5],
+  "marked enemy takes 10% increased damage":["markTaken",10],
+  "marked enemy has 10% reduced accuracy rating":["markAccuracyLoss",10],
+  "culling strike against marked enemy":["markCull",1],
+  "enemies cursed by you have 50% reduced life regeneration rate":["cursedRegen",50],
+  "20% increased maximum total life recovery per second from leech if you've dealt a critical strike recently":["criticalLeechCap",20],
+  "20% increased effect of withered":["witherEffect",20],
+  "50% increased effect of withered":["witherEffect",50],
+  "returning projectiles have 150% increased speed":["returnSpeed",150],
+  "30% increased damage if you have shocked an enemy recently":["shockRecent",30],
+  "30% increased damage if you've shattered an enemy recently":["shatterRecent",30],
+  "-1 physical damage taken from hits per level":["flatPhysLevel",1],
+  "-10 physical damage taken from hits":["flatPhys",10],
+  "6% increased energy shield recharge rate for each different type of mastery you have allocated":["masteryRecharge",6],
+  "2% increased spell damage per 100 maximum mana, up to 40%":["manaSpell",2],
+  "bleeding enemies cannot inflict bleeding on you":["bleedingSafe",1],
+  "enemies poisoned by you have -5% to chaos resistance":["poisonRes",5],
+  "enemies shocked or frozen by you take 5% increased elemental damage":["shockedTaken",5],
+  "knocks back enemies if you get a critical strike with a staff":["staff:staffKnock",1],
+};
+
 const increased: Record<string,string> = {
   'maximum life':'hpPct','maximum mana':'mpPct','maximum energy shield':'esPct',
   armour:'armorPct','evasion rating':'evaPct','energy shield recharge rate':'esRecharge',
@@ -58,6 +134,7 @@ const increased: Record<string,string> = {
   'armour while stationary':'stationaryArmor','mana regeneration rate while stationary':'stationaryMana',
   'evasion rating while phasing':'phaseEva','movement speed while phasing':'phaseMove',
   'chaining range':'chainRange','projectile fork angle':'forkAngle',
+  'attack speed with one handed weapons':'oneHandWeapon:attackSpeed',
   'stun threshold':'stunThreshold','stun and block recovery':'stunRecovery','block recovery':'blockRecovery',
   'stun and block recovery per fortification':'fortifyRecovery',
   "area of effect if you have stunned an enemy recently":'recentStunArea',
@@ -110,6 +187,7 @@ const increased: Record<string,string> = {
   'maximum life and maximum mana':'hpPct mpPct'
 };
 const flat: Record<string,string> = {
+  'brand critical strike multiplier':'brandCritMulti',
   strength:'str',dexterity:'dex',intelligence:'int','all attributes':'allAttributes',
   'maximum life':'hp','maximum mana':'mp','maximum energy shield':'es','accuracy rating':'accuracy',
   armour:'armor','evasion rating':'eva','all elemental resistances':'elemRes',
@@ -341,6 +419,8 @@ const mechanics: Record<string,string> = {
   'skills that summon a totem have 30% chance to summon two totems instead of one':'double_totem',
   '1% of physical attack damage dealt by your totems is leeched to you as life':'totem_leech',
   "5% of damage from hits is taken from your nearest totem's life before you":'totem_guard',
+  'brands have 30% increased area of effect if 50% of attached duration expired':'brand_area',
+  'brands attach to a new enemy each time they activate, no more than once every 0.3 seconds':'brand_jump',
   'recover 10% of mana when a brand expires while attached':'brand_expiry'
 };
 
@@ -552,6 +632,7 @@ export function parseTreeStats(lines:string[], unsupported?:string[]) {
   }
   for (const line of lines) {
     const s = line.toLowerCase().replace(/\s+/g,' ').trim();
+    if (exactModifiers[s]) { add(...exactModifiers[s]); continue; }
     if (mechanics[s]) { result.masteryFlag=mechanics[s]; continue; }
     const faster=s.match(/^(bleeding|ignite|ignites|poisons|\[poison\|poisons\]) you inflict deals? damage (\d+)% \[damagefaster\|faster\]$/);
     if (faster) {

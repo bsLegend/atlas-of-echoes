@@ -199,7 +199,7 @@ export function applyHitAilments(ctx: HitAilmentContext) {
   function can(type:AilmentType, guaranteed=false) {
     if (s.perfectAgony && !isCrit) return false;
     if (s.cannotInflict?.[type] || s['cannotInflict'+type[0].toUpperCase()+type.slice(1)]) return false;
-    const chance = stat(type+'Chance') + (type === 'shock' && s.uniques?.has('call_brother')
+    const chance = (type==='freeze' && a.chillEffect?s.gear?.chillFreeze||0:0)+stat(type+'Chance') + (type === 'shock' && s.uniques?.has('call_brother')
       && (a.isFrozen || a.chillEffect > 0) ? 25 : 0);
     return guaranteed || (s.gear?.unbound && ['freeze','shock','ignite'].includes(type)) || chance>=100 || (chance>0 && random()*100<chance);
   }
@@ -249,7 +249,9 @@ export function applyHitAilments(ctx: HitAilmentContext) {
   function dot(type:'ignite'|'bleed'|'poison', element:string, amount:number, rate:number, seconds:number) {
     if (!(amount>0) || !can(type,type==='ignite' && isCrit && !s.masteryFlags?.has('no_auto_ignite'))) return;
     const crit = !isCrit || s.elementalOverload ? 0 : s.perfectAgony ? (ctx.critMultiplier ?? 1.75)-1 : 0.5;
-    const conditionalMulti=(type==='bleed'?6*(ctx.impales||0):0)
+    const conditionalMulti=(type==='poison' && isCrit?s.gear?.criticalPoison||0:0)
+      +(type==='poison' && ctx.isSpell?s.gear?.spellPoison||0:0)
+      +(type==='bleed'?6*(ctx.impales||0):0)
       +(type==='poison' && a.bleedStacks && s.masteryFlags?.has('bleed_poison')?12:0)
       +(ctx.isAttack && element==='fire'?s.gear?.attackFireDot||0:0)
       +(type==='bleed'?(s.effEnd||0)*(s.gear?.endBleedMulti||0):0)
@@ -337,7 +339,7 @@ export function tickEnemyAilments(e:DotTarget, dt:number, moving:boolean, st:Sta
     ignite *= fireMultiplier ?? ((e.mods?.some(m=>m.id==='elem_resistant') ? 0.6 : 1)+a.scorchEffect+a.combustion+cm.fireResDelta/100);
     poison += decay;
     bleed *= 1+rupture.moreBleedPct*stacks/100;
-    poison *= ((e.mods?.some(m=>m.id==='toxic') ? 0.65 : 1)+cm.chaosResDelta/100)*witherMultiplier(e,st);
+    poison *= ((e.mods?.some(m=>m.id==='toxic') ? 0.65 : 1)+cm.chaosResDelta/100+(a.poisonStacks?st.gear?.poisonRes||0:0)/100)*witherMultiplier(e,st);
     bleed *= (1-((e.physDr||0)-cm.physDrDelta)/100)*curseTaken(e,cm,'phys',true);
     ignite *= curseTaken(e,cm,'fire',true);
     poison *= curseTaken(e,cm,'chaos',true);

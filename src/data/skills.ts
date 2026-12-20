@@ -227,6 +227,8 @@ export function gearSkillLevel(sk:SkillDef, st) {
   if (sk.tags.includes('Projectile')) level += g.projectileLevel || 0;
   if (sk.tags.includes('Minion')) level += g.minionLevel || 0;
   if (types.some(t=>['fire','cold','light'].includes(t))) level += g.elementalLevel || 0;
+  if (types.includes('cold') || sk.tags.includes('Cold')) level+=g.coldLevel||0;
+  if (sk.tags.includes('Curse') || sk.type==='mark' || sk.type==='hex') level+=g.curseLevel||0;
   if (types.includes('chaos')) level += g.chaosLevel || 0;
   return level;
 }

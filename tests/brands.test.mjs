@@ -128,3 +128,41 @@ test('legacy saves and ordered Arcanist links survive migration',async()=>{
   migrated.brandTriggers.arcanist_brand=['arc','fireball','arc','storm_brand'];
   assert.deepEqual(migrateSave(migrated).brandTriggers.arcanist_brand,['arc','fireball','arc']);
 });
+
+test('brand jump preserves attached time, respects its cooldown and stops after refund',()=>{
+  const save=setup(['Brand Mastery']);
+  save.allocatedMasteries={[save.allocatedNodes[0]]:'20630'};
+  const a=enemy(), b=enemy(340);
+  cast('storm_brand');
+  updateBrands(.01);
+  const brand=r.brands[0];
+  assert.equal(brand.attachedEnemyId,b.id);
+  brand.activationTimer=0;
+  updateBrands(.2);
+  assert.equal(brand.attachedEnemyId,b.id);
+  brand.activationTimer=0;
+  updateBrands(.1);
+  assert.equal(brand.attachedEnemyId,a.id);
+  assert.ok(Math.abs(brand.attachedRemaining-(brand.attachedMax-.3))<1e-8);
+  save.allocatedMasteries={};
+  brand.activationTimer=0;
+  updateBrands(.4);
+  assert.equal(brand.attachedEnemyId,a.id);
+});
+
+test('attached duration mastery expands Armageddon impact only from halfway through',()=>{
+  const save=setup(['Brand Mastery']);
+  save.allocatedMasteries={[save.allocatedNodes[0]]:'5907'};
+  enemy();
+  cast('armageddon_brand');
+  updateBrands(.01);
+  const b=r.brands[0], radius=r.brandMeteors[0].radius;
+  b.attachedRemaining=b.attachedMax/2;
+  b.activationTimer=0;
+  updateBrands(.01);
+  assert.ok(r.brandMeteors.at(-1).radius>radius);
+  save.allocatedMasteries={};
+  b.activationTimer=0;
+  updateBrands(.01);
+  assert.equal(r.brandMeteors.at(-1).radius,radius);
+});

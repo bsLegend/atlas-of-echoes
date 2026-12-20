@@ -1098,6 +1098,7 @@ export interface MirageEncounters {
 }
 
 export interface BrandInstance {
+  jumpCooldown?:number;
   dmgScale: number;
   id: number;
   skillId: 'storm_brand' | 'armageddon_brand' | 'penance_brand' | 'arcanist_brand' | 'wintertide_brand';

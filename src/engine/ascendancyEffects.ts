@@ -123,7 +123,7 @@ export function nearbyTargets(at: StatsMap, range: number, limit=80) {
   return enemies;
 }
 
-export function ascendancyStats(apply: (stats: StatsMap) => void) {
+export function ascendancyStats(apply: (stats: StatsMap) => void,masteryCategories=0) {
   const f = ascendancyFlags(), a = ascCombat();
   for (const n of currentAscendancy()?.nodes ?? []) {
     if (n.stats && state.allocatedAscendancyNodes.includes(n.id)) apply(n.stats);
@@ -137,7 +137,7 @@ export function ascendancyStats(apply: (stats: StatsMap) => void) {
   }
   let more = f.aspectOfCarnage ? 1.4 : 1;
   if (f.polymath) {
-    a.masteries = new Set(Object.keys(state.allocatedMasteries).map(id=>PASSIVE_NODES[id]?.masteryCat)).size;
+    a.masteries = masteryCategories;
     more *= 1+.02*a.masteries;
   }
   if (f.ritualOfAwakening) {

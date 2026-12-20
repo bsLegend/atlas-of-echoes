@@ -128,6 +128,7 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
     }
 
     const extraFrom = createEmptyConvTable();
+    if (gear.physExtraChaos) extraFrom.phys.chaos=(extraFrom.phys.chaos||0)+gear.physExtraChaos;
     extraFrom.phys.light=(gear.physExtraLight||0)+(isAttack?gear.wandExtraLight||0:0);
     if (gear.physExtraCold) extraFrom.phys.cold=gear.physExtraCold;
     if ((st.physAsExtraFire || 0) > 0) extraFrom.phys.fire = (extraFrom.phys.fire || 0) + st.physAsExtraFire;

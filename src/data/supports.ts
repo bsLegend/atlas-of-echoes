@@ -41,7 +41,7 @@ export function pickRitualSupport() {
 }
 
 export function supportCost(baseMana:number, st, mult:number, archmage?:SupportDef['archmage']) {
-  let manaCost = Math.max(0, Math.round((baseMana + (st.manaCost || 0)) * (st.keystones?.has('twin_cast') ? 1.15 : 1) * mult));
+  let manaCost = Math.max(0, Math.round((baseMana + (st.manaCost || 0)) * (1+(st.gear?.treeCost||0)/100) * (st.keystones?.has('twin_cast') ? 1.15 : 1) * mult));
   if (archmage) manaCost += Math.round((st.effectiveMaxMp || 0)*archmage.unreservedManaPctCost/100);
   return { manaCost, manaCostMult:mult, archmageAddedLight:archmage ? Math.round(manaCost*archmage.addedLightPctOfCost/100) : 0 };
 }

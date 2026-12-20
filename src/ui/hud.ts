@@ -410,8 +410,9 @@ export function updateHUD() {
   const lf = LOOT_FILTERS[state.lootFilter] || LOOT_FILTERS.all;
   const lfBtn = document.getElementById('btnLootFilter');
   if (lfBtn) {
-    lfBtn.textContent = `\uE12C ${lf.label}`;
-    lfBtn.title = `Loot Filter: ${lf.desc} (Click to cycle)`;
+    const custom = !!state.lootFilterOverrides?.[state.lootFilter];
+    lfBtn.textContent = `\uE12C Filter: ${lf.label}${custom ? '*' : ''}`;
+    lfBtn.title = `Loot Filter: ${custom ? 'Customized ' + lf.label : lf.desc} (Click to edit)`;
     lfBtn.className = `arpg-btn rounded py-1 font-semibold ${lf.cls}`;
   }
   document.getElementById('btnMagnet').textContent = state.magnet !== false ? '\uE12E ON' : '\uE12E OFF';

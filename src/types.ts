@@ -968,6 +968,7 @@ export interface SaveState {
   craftedMap: MapItem;
   shopStock: any[];
   lootFilter: string;
+  lootFilterOverrides?: Record<string, Record<string, boolean>>;
   highlightedUniqueFx: string[];
   magnet: boolean;
   ownedActivationMediums: ActivationMediumInstance[];

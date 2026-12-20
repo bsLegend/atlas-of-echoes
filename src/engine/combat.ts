@@ -37,7 +37,7 @@ import { getLeagueBonuses, onLeagueEnemyKilled, recordAtlasMapCompletion, record
 
 import { splitExile } from './rogueExiles';
 import { rollCard, cardRarity } from '../data/divination';
-import { cloneDroppedItem, dropCurseSupport, dropExileLoot, dropLootAt } from './loot';
+import { passesLootFilter, cloneDroppedItem, dropCurseSupport, dropExileLoot, dropLootAt } from './loot';
 
 import { enterHideout } from './mapGen';
 import { addEnemy, isWalkable, movementLanding } from './placement';
@@ -2074,8 +2074,10 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
       const { color, tier } = cardRarity(card);
       runtime.groundLoot.push({ kind:'card', cardId:card.id, amt:1, label:'✧ ' + card.name, color, tier,
         x:e.x, y:e.y, tx:e.x + 24, ty:e.y - 20, t:0 });
-      audio.playDrop(tier);
-      if (tier >= 5) showLootBanner('✧ ' + card.name, 'text-fuchsia-200');
+      if (passesLootFilter({kind:'card', cardId:card.id})) {
+        audio.playDrop(tier);
+        if (tier >= 5) showLootBanner('✧ ' + card.name, 'text-fuchsia-200');
+      }
     }
     dropLootAt(e.x, e.y, (e.isBoss ? 2.0 : e.isLeagueBoss ? 1.8 : e.rarity==='rare' ? 1.35 : 1) * iirMult * bossUniqBonus, {
       source:dropSource, rarity:e.isBoss || e.isLeagueBoss ? 'boss' : e.rarity, tierBoost, petIds:activePets,
@@ -2091,9 +2093,11 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
       baseCorruptUniq.implicits.push(imp);
     }
     const ut = UNIQUE_TIERS[baseCorruptUniq.utier ?? 3];
-    audio.playDrop(ut.id <= 1 ? 5 : 4, baseCorruptUniq.utier);
-    if (baseCorruptUniq.utier === 0) triggerDivineAlert(`\uE104\uE138 [CORRUPTED T0 UNIQUE] ${baseCorruptUniq.name}!`, 'text-rose-300');
-    else showLootBanner(`\uE138 [CORRUPTED UNIQUE] ${baseCorruptUniq.name}!`, 'text-red-300');
+    if (passesLootFilter({kind:'item', item:baseCorruptUniq})) {
+      audio.playDrop(ut.id <= 1 ? 5 : 4, baseCorruptUniq.utier);
+      if (baseCorruptUniq.utier === 0) triggerDivineAlert(`\uE104\uE138 [CORRUPTED T0 UNIQUE] ${baseCorruptUniq.name}!`, 'text-rose-300');
+      else showLootBanner(`\uE138 [CORRUPTED UNIQUE] ${baseCorruptUniq.name}!`, 'text-red-300');
+    }
     for (let d = 0; d < dropMult; d++) {
       const item = d === 0 ? baseCorruptUniq : cloneDroppedItem(baseCorruptUniq);
       const spreadX = e.x + Math.cos(d * 2.1) * (14 * d), spreadY = e.y + Math.sin(d * 2.1) * (14 * d);

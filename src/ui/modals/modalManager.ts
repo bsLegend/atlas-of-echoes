@@ -1,3 +1,4 @@
+import { openLootFilter } from './lootFilterModal';
 import { wishes } from '../../data/mirage';
 import { openHideoutEditor } from './hideoutModal';
 import { cancelPendingOutlawBounty } from '../../engine/leagues/outlaw';
@@ -93,6 +94,7 @@ export function openModal(id) {
   if (id === 'gacha') renderGachaModal();
   if (id === 'death') renderDeathModal();
   if (id === 'stats') renderStatsModal();
+  if (id === 'lootFilter') openLootFilter();
   if (id === 'codex') renderCodexModal();
   if (id === 'outlaw') renderOutlawModal();
   if (id === 'outlaw_bounty') renderOutlawBountyModal();

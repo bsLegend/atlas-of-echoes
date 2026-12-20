@@ -6,7 +6,7 @@ import { UNIQUE_TIERS } from '../../data/uniques';
 
 import { awardLeaguePoint, getLeagueBonuses, recordLeagueQuestProgress, spawnLeagueMob } from './shared';
 
-import { cloneDroppedItem, dropLootAt } from '../loot';
+import { passesLootFilter, cloneDroppedItem, dropLootAt } from '../loot';
 
 import { isWalkable } from '../mapGen';
 
@@ -39,13 +39,13 @@ export function dropLegionReward(x, y, rewardType = 'currency', opts: Record<str
     const ox = x + (Math.random() - 0.5) * 38, oy = y + (Math.random() - 0.5) * 38;
     if (rewardType === 'splinter') {
       const amt = (2 + Math.floor(Math.random() * 3)) * dropMult;
-      audio?.playDrop?.(CURRENCIES.legion_splinter.tier);
+      if (passesLootFilter({kind:'currency', curId:'legion_splinter'})) audio?.playDrop?.(CURRENCIES.legion_splinter.tier);
       runtime.groundLoot.push({ kind:'currency', curId:'legion_splinter', amt, x, y, tx:ox, ty:oy, t:0 });
       recordCurrencyDrop('legion_splinter', amt);
       recordDropFeed({ kind:'currency', curId:'legion_splinter', amt });
     } else if (rewardType === 'gem' || rewardType === 'energy_core') {
       const cid = 'energy_core';
-      audio?.playDrop?.(CURRENCIES[cid].tier);
+      if (passesLootFilter({kind:'currency', curId:cid})) audio?.playDrop?.(CURRENCIES[cid].tier);
       runtime.groundLoot.push({ kind:'currency', curId:cid, amt:dropMult, x, y, tx:ox, ty:oy, t:0 });
       recordCurrencyDrop(cid, dropMult);
       recordDropFeed({ kind:'currency', curId:cid, amt:dropMult });
@@ -53,8 +53,10 @@ export function dropLegionReward(x, y, rewardType = 'currency', opts: Record<str
       dropLootAt(x, y, 2.4, { source:'legion', rarity:'unique', tierBoost: tierBoost + 0.5, petIds: pets, dropMult });
       const baseUniq = makeItem(null, 'unique', runtime.monsterLevel + 1, tierBoost + 0.4, { source: 'legion' });
       const ut = UNIQUE_TIERS[baseUniq.utier ?? 3];
-      audio?.playDrop?.(ut.id <= 1 ? 5 : 3, baseUniq.utier);
-      if (baseUniq.utier === 0) triggerDivineAlert(`\uE104 [LEGION T0 UNIQUE] ${baseUniq.name}!`, 'text-yellow-300');
+      if (passesLootFilter({kind:'item', item:baseUniq})) {
+        audio?.playDrop?.(ut.id <= 1 ? 5 : 3, baseUniq.utier);
+        if (baseUniq.utier === 0) triggerDivineAlert(`\uE104 [LEGION T0 UNIQUE] ${baseUniq.name}!`, 'text-yellow-300');
+      }
       for (let d = 0; d < dropMult; d++) {
         const it = d === 0 ? baseUniq : cloneDroppedItem(baseUniq);
         runtime.groundLoot.push({ kind:'item', item:it, x, y, tx:ox + d*12, ty:oy + d*10, t:0 });
@@ -66,8 +68,10 @@ export function dropLegionReward(x, y, rewardType = 'currency', opts: Record<str
       const cr = Math.random();
       const divineChance = lb.legionApex ? 0.08 : 0.03;
       const cid = balanceBonusOrb(cr < divineChance ? 'divine' : cr < 2 * divineChance ? 'annulment' : cr < 0.34 ? 'exalted' : cr < 0.72 ? 'chaos' : (Math.random() < 0.5 ? 'alchemy' : 'scouring'));
-      if (cid === 'divine') { triggerDivineAlert('✦ [LEGION] DIVINE ORB DROPPED! ✦', 'text-amber-100'); }
-      audio.playCurrencyDrop(cid);
+      if (passesLootFilter({kind:'currency', curId:cid})) {
+        if (cid === 'divine') { triggerDivineAlert('✦ [LEGION] DIVINE ORB DROPPED! ✦', 'text-amber-100'); }
+        audio.playCurrencyDrop(cid);
+      }
       runtime.groundLoot.push({ kind:'currency', curId:cid, amt:dropMult, x, y, tx:ox, ty:oy, t:0 });
       recordCurrencyDrop(cid, dropMult);
       recordDropFeed({ kind:'currency', curId:cid, amt:dropMult });
@@ -247,7 +251,7 @@ export function openLegionHoard(lg, h) {
   const dropMult = Math.max(1, lg?.dropMult || 1);
   dropLegionReward(h.x, h.y, h.rewardType || 'currency', { petIds: pets, dropMult, tierBoost: 0.25 });
   const spl = (2 + Math.floor(Math.random() * 3)) * dropMult;
-  audio?.playDrop?.(CURRENCIES.legion_splinter.tier);
+  if (passesLootFilter({kind:'currency', curId:'legion_splinter'})) audio?.playDrop?.(CURRENCIES.legion_splinter.tier);
   runtime.groundLoot.push({ kind:'currency', curId:'legion_splinter', amt:spl, x:h.x, y:h.y, tx:h.x + 20, ty:h.y + 14, t:0 });
   recordCurrencyDrop('legion_splinter', spl);
   recordDropFeed({ kind:'currency', curId:'legion_splinter', amt:spl });

@@ -1,3 +1,4 @@
+import { editLootFilter } from './modals/lootFilterModal';
 import { on } from '../events';
 import { enterMirage } from '../engine/leagues/mirage';
 import { applyLayout, resetLayout, selectDevice } from './modals/hideoutModal';
@@ -227,6 +228,7 @@ export function initDelegation(): void {
       case 'hideout-select': selectDevice(arg); break;
       case 'hideout-reset': resetLayout(); break;
       case 'hideout-save': if (applyLayout()) closeModal(); break;
+      case 'loot-filter': editLootFilter(el); break;
       case 'open-modal': openModal(arg); break;
       case 'enter-mirage': enterMirage(); break;
       case 'close-modal': closeModal(); break;

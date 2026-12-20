@@ -1,3 +1,4 @@
+import { renderFilterList } from './modals/lootFilterModal';
 import { collectMedium, spaceError } from '../state/gems';
 import { initHideoutEditor } from './modals/hideoutModal';
 import { interactDelirium, exitSimulacrum, startWave } from '../engine/leagues/delirium';
@@ -23,7 +24,7 @@ import { exitOverrealm, interactOverrealm } from '../engine/leagues/overrealm';
 
 import { activateRitualAltar, tryActivateRitualNearby } from '../engine/leagues/ritual';
 
-import { LOOT_FILTERS, LOOT_FILTER_ORDER, passesLootFilter } from '../engine/loot';
+import { passesLootFilter } from '../engine/loot';
 
 import { claimShrine, openStrongbox, tryInteractMapEventNearby } from '../engine/mapEvents';
 
@@ -81,6 +82,7 @@ export function initInput() {
     setDockScale();
   });
   const scaleSlider = document.getElementById('dockScale') as HTMLInputElement;
+  document.getElementById('filterSearch').addEventListener('input', renderFilterList);
   scaleSlider.addEventListener('input', () => setDockScale(scaleSlider.valueAsNumber));
   scaleSlider.addEventListener('change', savePrefs);
   const minimapOpacitySlider = document.getElementById('minimapOpacity') as HTMLInputElement;
@@ -361,13 +363,6 @@ export function initInput() {
   document.getElementById('btnTabMap').onclick = () => { runtime.tabMap=!runtime.tabMap; document.getElementById('minimapBox').classList.toggle('hidden', runtime.tabMap); };
   document.getElementById('btnPortal').onclick = usePortal;
   document.getElementById('btnMagnet').onclick = () => { state.magnet = state.magnet===false ? true : false; updateHUD(); saveGame(); };
-  document.getElementById('btnLootFilter').onclick = () => {
-    const next = LOOT_FILTER_ORDER[(LOOT_FILTER_ORDER.indexOf(state.lootFilter || 'all') + 1) % LOOT_FILTER_ORDER.length];
-    state.lootFilter = next;
-    const lf = LOOT_FILTERS[next] || LOOT_FILTERS.all;
-    showLootBanner(`\uE12C Loot Filter: ${lf.label} — ${lf.desc}`, lf.cls);
-    updateHUD(); saveGame();
-  };
   document.getElementById('btnTestAudio').onclick = () => {
     audio.init();
     const seq: Array<{ tier: number; uniq?: number; rareT5?: boolean; label: string; col: string; flash?: boolean }> = [

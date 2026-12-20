@@ -9,7 +9,7 @@ import { saveGame } from '../../state/save';
 import { resetCurseSupports, clearBladeVortex, runtime, state } from '../../state/store';
 import { recordLeagueRun } from '../../state/tracker';
 import { showLootBanner, showShadowReward, updateHUD } from '../../ui/hud';
-import { bankGroundLoot, dropLootAt, playItemDropSound } from '../loot';
+import { passesLootFilter, bankGroundLoot, dropLootAt, playItemDropSound } from '../loot';
 import { isWalkable } from '../mapGen';
 import { startLeagueEncounter, type LeagueProc } from '../pactspirits';
 import { rebuildSpatial } from '../spatial';
@@ -248,6 +248,7 @@ export function exitOverrealm() {
   restoreParent();
   for (let i = parent.originalLootCount; i < runtime.groundLoot.length; i++) {
     const loot = runtime.groundLoot[i];
+    if (!passesLootFilter(loot)) continue;
     if (loot.kind === 'currency') audio.playCurrencyDrop(loot.curId);
     else if (loot.kind === 'item') playItemDropSound(loot.item);
   }

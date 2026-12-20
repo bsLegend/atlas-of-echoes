@@ -21,7 +21,7 @@ import { dropLegionReward } from './legion';
 import { onOutlawEnemyKilled } from './outlaw';
 import { onOverrealmKill } from './overrealm';
 
-import { cloneDroppedItem, dropLootAt } from '../loot';
+import { passesLootFilter, cloneDroppedItem, dropLootAt } from '../loot';
 
 import { addEnemy } from '../placement';
 
@@ -270,7 +270,7 @@ export function onLeagueEnemyKilled(e) {
       const boneChance = Math.min(0.90, (isLich ? 0.55 : 0.30) * (1 + (abLb.abyssBoneBonus || 0)));
       if (Math.random() < boneChance) {
         const bCid = (isLich && Math.random() < 0.25) ? 'ancient_bone' : 'abyss_bone';
-        audio?.playDrop?.(CURRENCIES[bCid].tier);
+        if (passesLootFilter({kind:'currency', curId:bCid})) audio?.playDrop?.(CURRENCIES[bCid].tier);
         runtime.groundLoot.push({ kind:'currency', curId:bCid, amt:dm, x:e.x, y:e.y, tx:e.x+(Math.random()-0.5)*36, ty:e.y+(Math.random()-0.5)*36, t:0 });
         recordCurrencyDrop(bCid, dm);
         recordDropFeed({ kind:'currency', curId:bCid, amt:dm });
@@ -325,13 +325,13 @@ export function onLeagueEnemyKilled(e) {
     if (e.isRunic || Math.random() < 0.35) {
       const baseArt = e.isRunic ? (2 + Math.floor(Math.random() * 2)) : 1;
       const artAmt = Math.max(1, Math.round(baseArt * (1 + (lb.expeditionArtifacts || 0)))) * dropMult;
-      audio?.playDrop?.(CURRENCIES.expedition_artifact.tier);
+      if (passesLootFilter({kind:'currency', curId:'expedition_artifact'})) audio?.playDrop?.(CURRENCIES.expedition_artifact.tier);
       runtime.groundLoot.push({ kind:'currency', curId:'expedition_artifact', amt:artAmt, x:e.x, y:e.y, tx:e.x+(Math.random()-0.5)*34, ty:e.y+(Math.random()-0.5)*34, t:0 });
       recordCurrencyDrop('expedition_artifact', artAmt);
       recordDropFeed({ kind:'currency', curId:'expedition_artifact', amt:artAmt });
     }
     if (e.isRunic && !e.isExpeditionBoss && Math.random() < Math.min(0.85, (0.14 + (e.expCoinChance || 0) * 0.25) * (1 + (lb.expeditionCoinage || 0)))) {
-      audio?.playDrop?.(CURRENCIES.expedition_coin.tier);
+      if (passesLootFilter({kind:'currency', curId:'expedition_coin'})) audio?.playDrop?.(CURRENCIES.expedition_coin.tier);
       runtime.groundLoot.push({ kind:'currency', curId:'expedition_coin', amt:dropMult, x:e.x, y:e.y, tx:e.x+16, ty:e.y-14, t:0 });
       recordCurrencyDrop('expedition_coin', dropMult);
       recordDropFeed({ kind:'currency', curId:'expedition_coin', amt:dropMult });
@@ -342,23 +342,25 @@ export function onLeagueEnemyKilled(e) {
         dropLootAt(e.x, e.y, 2.7, { source:'expedition', rarity:'rare', tierBoost: 0.9 + (lb.expeditionTierBoost || 0), petIds: pets, dropMult });
       }
       const olArt = (8 + Math.floor(Math.random() * 6)) * dropMult;
-      audio?.playDrop?.(CURRENCIES.expedition_artifact.tier);
+      if (passesLootFilter({kind:'currency', curId:'expedition_artifact'})) audio?.playDrop?.(CURRENCIES.expedition_artifact.tier);
       runtime.groundLoot.push({ kind:'currency', curId:'expedition_artifact', amt:olArt, x:e.x, y:e.y, tx:e.x-26, ty:e.y+18, t:0 });
       recordCurrencyDrop('expedition_artifact', olArt);
       recordDropFeed({ kind:'currency', curId:'expedition_artifact', amt:olArt });
       const olCoin = (1 + Math.floor(Math.random() * 2)) * dropMult;
-      audio?.playDrop?.(CURRENCIES.expedition_coin.tier);
+      if (passesLootFilter({kind:'currency', curId:'expedition_coin'})) audio?.playDrop?.(CURRENCIES.expedition_coin.tier);
       runtime.groundLoot.push({ kind:'currency', curId:'expedition_coin', amt:olCoin, x:e.x, y:e.y, tx:e.x+26, ty:e.y+18, t:0 });
       recordCurrencyDrop('expedition_coin', olCoin);
       recordDropFeed({ kind:'currency', curId:'expedition_coin', amt:olCoin });
       const bossItem = makeItem(null, Math.random() < 0.50 ? 'unique' : 'rare', (runtime.monsterLevel || 1) + 2, 0.8 + (lb.expeditionTierBoost || 0), { lootTier: Math.random() < 0.45 ? 5 : 4, rarityBonus: 3.0 });
-      if (bossItem.rarity === 'unique' && bossItem.utier === 0) {
-        audio?.playDrop?.(5, 0);
-        triggerDivineAlert(`\uE104 [OLROTH T0 UNIQUE] ${bossItem.name}!`, 'text-yellow-300');
-      } else if (bossItem.rarity === 'rare' && (bossItem.lootTier || 1) >= 5) {
-        audio?.playT1Drop?.();
-      } else {
-        audio?.playDrop?.(4, bossItem.utier ?? null);
+      if (passesLootFilter({kind:'item', item:bossItem})) {
+        if (bossItem.rarity === 'unique' && bossItem.utier === 0) {
+          audio?.playDrop?.(5, 0);
+          triggerDivineAlert(`\uE104 [OLROTH T0 UNIQUE] ${bossItem.name}!`, 'text-yellow-300');
+        } else if (bossItem.rarity === 'rare' && (bossItem.lootTier || 1) >= 5) {
+          audio?.playT1Drop?.();
+        } else {
+          audio?.playDrop?.(4, bossItem.utier ?? null);
+        }
       }
       for (let d = 0; d < dropMult; d++) {
         const copy = d === 0 ? bossItem : cloneDroppedItem(bossItem);
@@ -387,7 +389,7 @@ export function onLeagueEnemyKilled(e) {
       }
       dropAfterlightBaseCurrency(e.x, e.y, lb, dropMult, false, alMods);
       const gItem = makeItem(null, Math.random() < 0.20 ? 'unique' : 'rare', (runtime.monsterLevel || 1) + 1, 0.55 + (lb.afterlightTierBoost || 0) + (alMods.tierBoost || 0), { lootTier: Math.random() < 0.40 ? 4 : 3, rarityBonus: 2.7, allowFractured: true, fracturedBonus: alMods.fracturedBonus || 0 });
-      if (gItem.rarity === 'unique') {
+      if (gItem.rarity === 'unique' && passesLootFilter({kind:'item', item:gItem})) {
         audio?.playDrop?.((gItem.utier ?? 3) <= 1 ? 5 : 4, gItem.utier ?? null);
         if (gItem.utier === 0) triggerDivineAlert(`\uE104 [GOLDEN WRAITH T0 UNIQUE] ${gItem.name}!`, 'text-yellow-300');
       }
@@ -411,13 +413,15 @@ export function onLeagueEnemyKilled(e) {
       for (let c = 0; c < bCurRolls; c++) dropAfterlightBaseCurrency(e.x, e.y, lb, dropMult, true, alMods);
       const bossUniqOdds = Math.min(0.92, (e.isTrueOldOne ? 0.75 : 0.55) * (alMods.uniqueMult > 1 ? 1.2 : 1));
       const bossLoot = makeItem(null, Math.random() < bossUniqOdds ? 'unique' : 'rare', (runtime.monsterLevel || 1) + 2, 0.9 + (lb.afterlightTierBoost || 0) + (alMods.tierBoost || 0), { lootTier: e.isTrueOldOne ? 5 : 4, rarityBonus: 3.0, allowFractured: true, fracturedBonus: alMods.fracturedBonus || 0 });
-      if (bossLoot.rarity === 'unique' && bossLoot.utier === 0) {
-        audio?.playDrop?.(5, 0);
-        triggerDivineAlert(`\uE104 [AFTERLIGHT T0 UNIQUE] ${bossLoot.name}!`, 'text-yellow-300');
-      } else if (bossLoot.rarity === 'rare' && (bossLoot.lootTier || 1) >= 5) {
-        audio?.playT1Drop?.();
-      } else {
-        audio?.playDrop?.(4, bossLoot.utier ?? null);
+      if (passesLootFilter({kind:'item', item:bossLoot})) {
+        if (bossLoot.rarity === 'unique' && bossLoot.utier === 0) {
+          audio?.playDrop?.(5, 0);
+          triggerDivineAlert(`\uE104 [AFTERLIGHT T0 UNIQUE] ${bossLoot.name}!`, 'text-yellow-300');
+        } else if (bossLoot.rarity === 'rare' && (bossLoot.lootTier || 1) >= 5) {
+          audio?.playT1Drop?.();
+        } else {
+          audio?.playDrop?.(4, bossLoot.utier ?? null);
+        }
       }
       for (let d = 0; d < dropMult; d++) {
         const copy = d === 0 ? bossLoot : cloneDroppedItem(bossLoot);
@@ -438,29 +442,31 @@ export function onLeagueEnemyKilled(e) {
       dropLootAt(e.x, e.y, 2.8, { source:'abyss', rarity:'rare', tierBoost:1.05, petIds: dPets, dropMult });
     }
     const baseBossRare = makeItem(null, 'rare', (runtime.monsterLevel || 1) + 2, 1.0, { lootTier: Math.random() < 0.45 ? 5 : 4, rarityBonus: 3.0, allowFractured: true });
-    if ((baseBossRare.lootTier || 1) >= 5) audio?.playT1Drop?.();
-    else audio?.playDrop?.(4);
+    if (passesLootFilter({kind:'item', item:baseBossRare})) {
+      if ((baseBossRare.lootTier || 1) >= 5) audio?.playT1Drop?.();
+      else audio?.playDrop?.(4);
+    }
     for (let d = 0; d < dropMult; d++) {
       const twin = cloneDroppedItem(baseBossRare);
       runtime.groundLoot.push({ kind:'item', item:twin, x:e.x, y:e.y, tx:e.x+(Math.random()-0.5)*68, ty:e.y+(Math.random()-0.5)*58, t:0 });
       recordDropFeed({ kind:'item', item:twin });
     }
     const eyeAmt = (5 + Math.floor(Math.random() * 4)) * dropMult;
-    audio.playDrop(CURRENCIES.abyss_eye.tier);
+    if (passesLootFilter({kind:'currency', curId:'abyss_eye'})) audio.playDrop(CURRENCIES.abyss_eye.tier);
     runtime.groundLoot.push({ kind:'currency', curId:'abyss_eye', amt:eyeAmt, x:e.x, y:e.y, tx:e.x-28, ty:e.y+18, t:0 });
     recordCurrencyDrop('abyss_eye', eyeAmt);
     recordDropFeed({ kind:'currency', curId:'abyss_eye', amt:eyeAmt });
-    audio.playDrop(CURRENCIES.abyss_bone.tier);
+    if (passesLootFilter({kind:'currency', curId:'abyss_bone'})) audio.playDrop(CURRENCIES.abyss_bone.tier);
     runtime.groundLoot.push({ kind:'currency', curId:'abyss_bone', amt:2 * dropMult, x:e.x, y:e.y, tx:e.x-34, ty:e.y-16, t:0 });
     recordCurrencyDrop('abyss_bone', 2 * dropMult);
     recordDropFeed({ kind:'currency', curId:'abyss_bone', amt:2 * dropMult });
-    audio.playDrop(CURRENCIES.ancient_bone.tier);
+    if (passesLootFilter({kind:'currency', curId:'ancient_bone'})) audio.playDrop(CURRENCIES.ancient_bone.tier);
     runtime.groundLoot.push({ kind:'currency', curId:'ancient_bone', amt:dropMult, x:e.x, y:e.y, tx:e.x+32, ty:e.y-18, t:0 });
     recordCurrencyDrop('ancient_bone', dropMult);
     recordDropFeed({ kind:'currency', curId:'ancient_bone', amt:dropMult });
     const lr = Math.random();
     const gemCid = balanceBonusOrb(lr < 0.50 ? 'energy_core' : 'exalted');
-    audio.playDrop(CURRENCIES[gemCid].tier);
+    if (passesLootFilter({kind:'currency', curId:gemCid})) audio.playDrop(CURRENCIES[gemCid].tier);
     runtime.groundLoot.push({ kind:'currency', curId:gemCid, amt:dropMult, x:e.x, y:e.y, tx:e.x+28, ty:e.y+18, t:0 });
     recordCurrencyDrop(gemCid, dropMult);
     recordDropFeed({ kind:'currency', curId:gemCid, amt:dropMult });

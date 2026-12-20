@@ -10,7 +10,7 @@ import { resetPlayerTempBuffs } from '../../state/stats';
 import { resetCurseSupports, runtime, state } from '../../state/store';
 import { recordCurrencyDrop, recordRealmBossKill, recordRealmBossRun } from '../../state/tracker';
 import { recordDropFeed, resetDummyDps, showLootBanner, triggerDivineAlert, updateBarsHUD, updateHUD } from '../../ui/hud';
-import { cloneDroppedItem, dropLootAt } from '../loot';
+import { passesLootFilter, cloneDroppedItem, dropLootAt } from '../loot';
 import { computeMobBaseHp, isWalkable } from '../mapGen';
 import { startLeagueEncounter, type LeagueProc } from '../pactspirits';
 import { spawnFloater } from '../update';
@@ -406,7 +406,7 @@ export function openRealmChest(pr: Record<string, any>): boolean {
       dropLootAt(pr.x, pr.y, 2.2, { source: 'breach', rarity: 'rare', tierBoost: 0.4, petIds, dropMult, noSplinter: true });
     }
     const cid = 'energy_core';
-    audio.playDrop?.(CURRENCIES[cid].tier);
+    if (passesLootFilter({kind:'currency', curId:cid})) audio.playDrop?.(CURRENCIES[cid].tier);
     runtime.groundLoot.push({ kind: 'currency', curId: cid, amt: dropMult, x: pr.x, y: pr.y, tx: pr.x + 18, ty: pr.y + 14, t: 0 });
     recordCurrencyDrop(cid, dropMult);
     recordDropFeed({ kind: 'currency', curId: cid, amt: dropMult });
@@ -440,9 +440,11 @@ export function onBossRealmBossKilled(e: Record<string, any>): void {
 
   const dropCur = (curId: string, baseAmt: number, ox: number, oy: number) => {
     const amt = Math.max(1, baseAmt) * dropMult;
-    audio.playCurrencyDrop(curId);
-    if (curId === 'divine') {
-      triggerDivineAlert(`✦ [${def.shortName.toUpperCase()}] DIVINE ORB DROPPED! ✦`, 'text-amber-100');
+    if (passesLootFilter({kind:'currency', curId})) {
+      audio.playCurrencyDrop(curId);
+      if (curId === 'divine') {
+        triggerDivineAlert(`✦ [${def.shortName.toUpperCase()}] DIVINE ORB DROPPED! ✦`, 'text-amber-100');
+      }
     }
     runtime.groundLoot.push({ kind: 'currency', curId, amt, x: e.x, y: e.y, tx: e.x + ox, ty: e.y + oy, t: 0 });
     recordCurrencyDrop(curId, amt);
@@ -450,13 +452,15 @@ export function onBossRealmBossKilled(e: Record<string, any>): void {
   };
 
   const dropGear = (item: any) => {
-    if (item.rarity === 'unique' && item.utier === 0) {
-      audio.playDrop?.(5, 0);
-      triggerDivineAlert(`\uE104 [${def.shortName.toUpperCase()} T0 UNIQUE] ${item.name}!`, 'text-yellow-300');
-    } else if (item.rarity === 'rare' && (item.lootTier || 1) >= 5) {
-      audio.playT1Drop?.();
-    } else {
-      audio.playDrop?.(4, item.utier ?? null);
+    if (passesLootFilter({kind:'item', item:item})) {
+      if (item.rarity === 'unique' && item.utier === 0) {
+        audio.playDrop?.(5, 0);
+        triggerDivineAlert(`\uE104 [${def.shortName.toUpperCase()} T0 UNIQUE] ${item.name}!`, 'text-yellow-300');
+      } else if (item.rarity === 'rare' && (item.lootTier || 1) >= 5) {
+        audio.playT1Drop?.();
+      } else {
+        audio.playDrop?.(4, item.utier ?? null);
+      }
     }
     for (let d = 0; d < dropMult; d++) {
       const copy = d === 0 ? item : cloneDroppedItem(item);

@@ -6,7 +6,7 @@ import { EXPEDITION_CHEST_TIERS, EXPEDITION_DANGER_MODS, EXPEDITION_REWARD_MODS 
 
 import { getLeagueBonuses, recordLeagueQuestProgress, spawnLeagueMob } from './shared';
 
-import { cloneDroppedItem, dropLootAt } from '../loot';
+import { passesLootFilter, cloneDroppedItem, dropLootAt } from '../loot';
 
 import { isWalkable } from '../mapGen';
 
@@ -264,14 +264,14 @@ export function openExpeditionChest(ex, ch) {
 
   const artBase = meta.artMin + Math.floor(Math.random() * (meta.artMax - meta.artMin + 1));
   const artAmt = Math.max(1, Math.round(artBase * (1 + (lb.expeditionArtifacts || 0) + cum.artifactMult))) * dropMult;
-  audio.playDrop(CURRENCIES.expedition_artifact.tier);
+  if (passesLootFilter({kind:'currency', curId:'expedition_artifact'})) audio.playDrop(CURRENCIES.expedition_artifact.tier);
   runtime.groundLoot.push({ kind:'currency', curId:'expedition_artifact', amt:artAmt, x:ch.x, y:ch.y, tx:ch.x + 18, ty:ch.y + 14, t:0 });
   recordCurrencyDrop('expedition_artifact', artAmt);
   recordDropFeed({ kind:'currency', curId:'expedition_artifact', amt:artAmt });
 
   const coinChance = (ch.tier === 'relic' ? 0.65 : ch.tier === 'rare' ? 0.30 : 0.12) * (1 + (lb.expeditionCoinage || 0) + cum.coinChance);
   if (Math.random() < Math.min(0.95, coinChance)) {
-    audio.playDrop(CURRENCIES.expedition_coin.tier);
+    if (passesLootFilter({kind:'currency', curId:'expedition_coin'})) audio.playDrop(CURRENCIES.expedition_coin.tier);
     runtime.groundLoot.push({ kind:'currency', curId:'expedition_coin', amt:dropMult, x:ch.x, y:ch.y, tx:ch.x - 18, ty:ch.y + 16, t:0 });
     recordCurrencyDrop('expedition_coin', dropMult);
     recordDropFeed({ kind:'currency', curId:'expedition_coin', amt:dropMult });
@@ -355,6 +355,7 @@ export function dropExpeditionMedium(source: keyof typeof mediumRates, x: number
   if (!gem) return;
   const label = '[T' + gem.tier + '] Activation Medium: ' + ACTIVATION_MEDIUMS[gem.mediumId].name;
   runtime.groundLoot.push({kind:'medium', gem, label, x, y, tx:x, ty:y-48, t:0});
+  if (!passesLootFilter({kind:'medium', gem})) return;
   audio.playDrop(6, 0);
   showLootBanner(label, 'text-cyan-200');
 }

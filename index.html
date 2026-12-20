@@ -181,7 +181,7 @@
         <div class="text-[9.5px] uppercase tracking-wider text-orange-300/90 font-bold mb-1">Utility & Display</div>
         <div class="grid grid-cols-2 gap-1.5 mb-1.5">
           <button id="btnMagnet" class="arpg-btn rounded py-1 font-semibold text-amber-300">&#xE12E; ON</button>
-          <button id="btnLootFilter" class="arpg-btn rounded py-1 font-semibold text-emerald-300">&#xE12C; ALL</button>
+          <button id="btnLootFilter" data-action="open-modal" data-arg="lootFilter" aria-haspopup="dialog" class="arpg-btn rounded py-1 font-semibold text-emerald-300">&#xE12C; Filter: ALL</button>
           <button id="btnTabMap" class="arpg-btn rounded py-1 font-semibold text-cyan-200">&#xE11B; TAB Map</button>
           <button id="btnTestAudio" class="arpg-btn rounded py-1 font-semibold text-amber-100">&#xE12A; Drops</button>
         </div>
@@ -845,11 +845,32 @@
     </div>
 
     <!-- UNIQUE ITEMS CODEX MODAL -->
+    <div id="modal-lootFilter" class="modal-box hidden arpg-panel rounded-xl max-w-4xl w-full flex flex-col p-5 text-xs" role="dialog" aria-labelledby="filterTitle">
+      <div class="flex items-center justify-between">
+        <h2 id="filterTitle" class="font-arpg text-xl font-bold">&#xE12C; Loot Filter</h2>
+        <button data-action="close-modal" class="arpg-btn">Close [Esc]</button>
+      </div>
+      <div id="filterPresets" aria-label="Active preset"></div>
+      <div class="flex items-center justify-between gap-2">
+        <span id="filterSummary" class="flex-1" aria-live="polite"></span>
+        <button class="arpg-btn" data-action="loot-filter" data-arg="undo">Undo</button>
+        <button class="arpg-btn" data-action="loot-filter" data-arg="reset">Reset preset</button>
+      </div>
+      <div id="filterTabs" aria-label="Loot categories"></div>
+      <div class="flex gap-2 items-center">
+        <input id="filterSearch" type="search" class="flex-1 min-w-0" placeholder="Search names, slots or tiers…" aria-label="Search current category">
+        <button class="arpg-btn" data-action="loot-filter" data-arg="show">Show all</button>
+        <button class="arpg-btn" data-action="loot-filter" data-arg="hide">Hide all</button>
+      </div>
+      <div id="filterList" class="overflow-y-auto flex-1 min-h-0"></div>
+      <p class="text-slate-400">Changes save automatically. Hidden drops stay in the world. Currency and cards still collect as usual.</p>
+    </div>
+
     <div id="modal-codex" class="modal-box hidden arpg-panel rounded-xl max-w-5xl w-full p-5 h-[88vh] flex flex-col border-orange-500/45">
       <div class="flex justify-between items-center mb-3 flex-wrap gap-2">
         <div>
           <h2 class="font-arpg text-xl font-bold text-orange-300">UNIQUE ITEMS CODEX</h2>
-          <p class="text-xs text-slate-400">Browse all <b id="codexTotalCount" class="text-amber-200">0</b> droppable Uniques • Showing <b id="codexShowingCount" class="text-amber-200">0</b> • Highlighted Uniques always pass your loot filter.</p>
+          <p class="text-xs text-slate-400">Browse all <b id="codexTotalCount" class="text-amber-200">0</b> droppable Uniques • Showing <b id="codexShowingCount" class="text-amber-200">0</b> • Highlighted Uniques appear unless explicitly hidden in the loot filter.</p>
         </div>
         <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs">✕ [ESC]</button>
       </div>

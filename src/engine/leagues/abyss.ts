@@ -9,7 +9,7 @@ import { ABYSS_CHEST_TYPES, rollAbyssChestType } from '../../data/leagues';
 
 import { awardLeaguePoint, getLeagueBonuses, recordLeagueQuestProgress, spawnLeagueMob } from './shared';
 
-import { cloneDroppedItem, dropLootAt } from '../loot';
+import { passesLootFilter, cloneDroppedItem, dropLootAt } from '../loot';
 
 import { isWalkable } from '../mapGen';
 
@@ -45,7 +45,7 @@ export function dropAbyssChestHoard(x, y, chestType = 'trove', opts: Record<stri
   // Guaranteed T3+ Smart Rare (twinned/tripled by dropMult!)
   const smartTier = Math.random() < 0.35 ? 4 : 3;
   const baseRare = makeItem(null, 'rare', (runtime.monsterLevel || 1) + 1, 0.9, { lootTier: smartTier, rarityBonus: 2.8, allowFractured: true });
-  audio?.playDrop?.(3);
+  if (passesLootFilter({kind:'item', item:baseRare})) audio?.playDrop?.(3);
   for (let d = 0; d < dropMult; d++) {
     const copy = cloneDroppedItem(baseRare);
     runtime.groundLoot.push({ kind:'item', item:copy, x, y, tx:x+(Math.random()-0.5)*64, ty:y+(Math.random()-0.5)*56, t:0 });
@@ -62,25 +62,25 @@ export function dropAbyssChestHoard(x, y, chestType = 'trove', opts: Record<stri
 
   // Buffed Abyssal Eyes & PoE2 Abyssal Bones + Omens
   const eyeAmt = (4 + Math.floor(Math.random() * 4)) * dropMult;
-  audio.playDrop(CURRENCIES.abyss_eye.tier);
+  if (passesLootFilter({kind:'currency', curId:'abyss_eye'})) audio.playDrop(CURRENCIES.abyss_eye.tier);
   runtime.groundLoot.push({ kind:'currency', curId:'abyss_eye', amt:eyeAmt, x, y, tx:x-24, ty:y+16, t:0 });
   recordCurrencyDrop('abyss_eye', eyeAmt);
   recordDropFeed({ kind:'currency', curId:'abyss_eye', amt:eyeAmt });
 
   const boneAmt = (1 + Math.floor(Math.random() * 2)) * dropMult;
-  audio.playDrop(CURRENCIES.abyss_bone.tier);
+  if (passesLootFilter({kind:'currency', curId:'abyss_bone'})) audio.playDrop(CURRENCIES.abyss_bone.tier);
   runtime.groundLoot.push({ kind:'currency', curId:'abyss_bone', amt:boneAmt, x, y, tx:x-28, ty:y-16, t:0 });
   recordCurrencyDrop('abyss_bone', boneAmt);
   recordDropFeed({ kind:'currency', curId:'abyss_bone', amt:boneAmt });
 
   if (Math.random() < (opts.inDepths ? 0.35 : 0.18)) {
-    audio.playDrop(CURRENCIES.ancient_bone.tier);
+    if (passesLootFilter({kind:'currency', curId:'ancient_bone'})) audio.playDrop(CURRENCIES.ancient_bone.tier);
     runtime.groundLoot.push({ kind:'currency', curId:'ancient_bone', amt:dropMult, x, y, tx:x+26, ty:y-18, t:0 });
     recordCurrencyDrop('ancient_bone', dropMult);
     recordDropFeed({ kind:'currency', curId:'ancient_bone', amt:dropMult });
   }
   if (Math.random() < (cType === 'coffer' || cType === 'cache' ? 0.45 : 0.28)) {
-    audio.playDrop(CURRENCIES.abyss_omen.tier);
+    if (passesLootFilter({kind:'currency', curId:'abyss_omen'})) audio.playDrop(CURRENCIES.abyss_omen.tier);
     runtime.groundLoot.push({ kind:'currency', curId:'abyss_omen', amt:dropMult, x, y, tx:x-18, ty:y-24, t:0 });
     recordCurrencyDrop('abyss_omen', dropMult);
     recordDropFeed({ kind:'currency', curId:'abyss_omen', amt:dropMult });
@@ -96,7 +96,7 @@ export function dropAbyssChestHoard(x, y, chestType = 'trove', opts: Record<stri
     cid = 'energy_core';
   }
   cid = balanceBonusOrb(cid);
-  audio.playCurrencyDrop(cid);
+  if (passesLootFilter({kind:'currency', curId:cid})) audio.playCurrencyDrop(cid);
   runtime.groundLoot.push({ kind:'currency', curId:cid, amt:dropMult, x, y, tx:x+26, ty:y+14, t:0 });
   recordCurrencyDrop(cid, dropMult);
   recordDropFeed({ kind:'currency', curId:cid, amt:dropMult });

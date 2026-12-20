@@ -4,7 +4,7 @@ import { AFTERLIGHT_COFFIN_TYPES, AFTERLIGHT_EVENTS, getAfterlightEventMods } fr
 
 import { awardLeaguePoint, getLeagueBonuses, recordLeagueQuestProgress, spawnLeagueMob } from './shared';
 
-import { cloneDroppedItem, dropLootAt } from '../loot';
+import { passesLootFilter, cloneDroppedItem, dropLootAt } from '../loot';
 
 import { isWalkable } from '../mapGen';
 
@@ -127,10 +127,12 @@ export function dropAfterlightBaseCurrency(x, y, _lb: Record<string, any> = {}, 
     if (r <= 0) { curId = cid; break; }
   }
   curId = balanceBonusOrb(curId);
-  if (curId === 'divine') triggerDivineAlert('\uE104 [AFTERLIGHT] DIVINE ORB!', 'text-amber-200');
   const totalAmt = mult;
-  audio.playCurrencyDrop(curId);
-  if (mult > 1) spawnFloater(x, y - 22, `\uE100 ${mult}× ${CURRENCIES[curId].icon}`, mult >= 3 ? '#f472b6' : '#fde047', mult >= 3);
+  if (passesLootFilter({kind:'currency', curId})) {
+    if (curId === 'divine') triggerDivineAlert('\uE104 [AFTERLIGHT] DIVINE ORB!', 'text-amber-200');
+    audio.playCurrencyDrop(curId);
+    if (mult > 1) spawnFloater(x, y - 22, `\uE100 ${mult}× ${CURRENCIES[curId].icon}`, mult >= 3 ? '#f472b6' : '#fde047', mult >= 3);
+  }
   runtime.groundLoot.push({ kind:'currency', curId, amt: totalAmt, x, y, tx: x + (Math.random()-0.5)*46, ty: y + (Math.random()-0.5)*44, t:0 });
   recordCurrencyDrop(curId, totalAmt);
   recordDropFeed({ kind:'currency', curId, amt: totalAmt });
@@ -353,13 +355,15 @@ export function openAfterlightReliquary(al) {
 
   const dropMirroredItem = (it) => {
     if (!it) return;
-    if (it.rarity === 'unique' && it.utier === 0) {
-      audio?.playDrop?.(5, 0);
-      triggerDivineAlert(`\uE104 [${cMeta.name.toUpperCase()} T0 UNIQUE] ${it.name}!`, 'text-yellow-300');
-    } else if (it.rarity === 'rare' && (it.lootTier || 1) >= 5) {
-      audio?.playT1Drop?.();
-    } else {
-      audio?.playDrop?.(it.rarity === 'unique' ? 4 : 3, it.utier ?? null);
+    if (passesLootFilter({kind:'item', item:it})) {
+      if (it.rarity === 'unique' && it.utier === 0) {
+        audio?.playDrop?.(5, 0);
+        triggerDivineAlert(`\uE104 [${cMeta.name.toUpperCase()} T0 UNIQUE] ${it.name}!`, 'text-yellow-300');
+      } else if (it.rarity === 'rare' && (it.lootTier || 1) >= 5) {
+        audio?.playT1Drop?.();
+      } else {
+        audio?.playDrop?.(it.rarity === 'unique' ? 4 : 3, it.utier ?? null);
+      }
     }
     for (let d = 0; d < dropMult; d++) {
       const copy = d === 0 ? it : cloneDroppedItem(it);

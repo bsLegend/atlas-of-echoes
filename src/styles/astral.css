@@ -913,3 +913,30 @@ body:has(#activeMapModsPanel:not(.hidden)) #gemNotices {
   box-shadow: inset 0 0 0 3px #070914, inset 0 0 0 4px #b58b51aa;
   text-shadow: 0 1px 3px #000;
 }
+
+/* Loot filter */
+#modal-lootFilter { gap: 10px; color: #cbd5e1; }
+#modal-lootFilter :is(.arpg-btn,.tl-tab) { padding: 6px 10px; white-space: nowrap; font-weight: 600; }
+#filterPresets, #filterTabs { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+#filterPresets .tl-tab-active, #filterTabs .tl-tab-active { border-color: var(--gold); box-shadow: inset 0 -2px var(--gold); }
+#filterTabs { padding-top: 10px; border-top: 1px solid var(--line); }
+#filterSearch { border: 1px solid var(--line); border-radius: 4px; padding: 7px 10px; background: var(--midnight); }
+#filterSearch:focus { outline: 1px solid var(--cyan); }
+#filterSummary { color: #bae6fd; }
+#filterList { scrollbar-gutter: stable; padding: 2px 6px 2px 2px; }
+#filterList section { margin-bottom: 10px; border: 1px solid var(--line); border-radius: 5px; background: #04071480; }
+#filterList header { display: flex; align-items: center; gap: 12px; padding: 5px 10px; background: var(--glass); }
+#filterList h3 { margin-right: auto; font-weight: 700; color: var(--gold); letter-spacing: .05em; }
+#filterList header .arpg-btn { padding: 3px 8px; min-width: 56px; }
+.filter-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(230px,100%),1fr)); gap: 5px; padding: 8px; }
+.filter-grid button { display: flex; align-items: center; gap: 8px; text-align: left; padding: 7px 9px; color: #94a3b8; background: #101523; border: 1px solid #334155; border-radius: 4px; }
+.filter-grid button span { flex: none; width: 16px; text-align: center; border: 1px solid currentColor; border-radius: 3px; }
+.filter-grid button[aria-pressed=true] { border-color: #29718b; color: #e0f2fe; background: linear-gradient(110deg,#113348,#101d30); }
+.filter-grid button[aria-pressed=true] span { color: #67e8f9; }
+.filter-grid button:hover { border-color: var(--gold); }
+@media (max-width: 690px), (max-height: 600px) {
+  #modal-lootFilter { gap: 6px; padding: 14px; }
+  #modal-lootFilter :is(.tl-tab,.arpg-btn) { padding: 5px; font-size: 11px; }
+  #filterTabs, #filterPresets { grid-template-columns: repeat(auto-fit,minmax(75px,1fr)); }
+  #filterList { min-height: 145px; }
+}

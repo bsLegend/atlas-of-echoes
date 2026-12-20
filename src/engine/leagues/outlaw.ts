@@ -10,7 +10,7 @@ import {
   rollSyndicateSequence
 } from '../../data/leagues';
 import { awardLeaguePoint, getLeagueBonuses, recordLeagueQuestProgress, spawnLeagueMob } from './shared';
-import { cloneDroppedItem, dropLootAt } from '../loot';
+import { passesLootFilter, cloneDroppedItem, dropLootAt } from '../loot';
 import { isWalkable } from '../mapGen';
 import { startLeagueEncounter, type LeagueProc } from '../pactspirits';
 import { spawnFloater } from '../update';
@@ -41,7 +41,7 @@ export function dropOutlawCurrency(curId: string, amt: number, x: number, y: num
   const cur = CURRENCIES[curId];
   if (!cur || amt <= 0) return;
   if (curId === 'vault_keycard' && runtime.inOutlawVault) return;
-  audio?.playDrop?.(cur.tier);
+  if (passesLootFilter({kind:'currency', curId})) audio?.playDrop?.(cur.tier);
   runtime.groundLoot.push({
     kind: 'currency', curId, amt,
     x, y,
@@ -970,13 +970,15 @@ export function onOutlawEnemyKilled(e: any) {
     }
 
     const bossItem = makeItem(null, Math.random() < (0.45 + vTier * 0.08) ? 'unique' : 'rare', (runtime.monsterLevel || 70) + 2, 0.8 + (lb.outlawTierBoost || 0), { lootTier: Math.random() < 0.55 ? 5 : 4, rarityBonus: 3.2 });
-    if (bossItem.rarity === 'unique' && bossItem.utier === 0) {
-      audio?.playDrop?.(5, 0);
-      triggerDivineAlert(`\uE104 [VAULT T0 UNIQUE] ${bossItem.name}!`, 'text-yellow-300');
-    } else if (bossItem.rarity === 'rare' && (bossItem.lootTier || 1) >= 5) {
-      audio?.playT1Drop?.();
-    } else {
-      audio?.playDrop?.(4, bossItem.utier ?? null);
+    if (passesLootFilter({kind:'item', item:bossItem})) {
+      if (bossItem.rarity === 'unique' && bossItem.utier === 0) {
+        audio?.playDrop?.(5, 0);
+        triggerDivineAlert(`\uE104 [VAULT T0 UNIQUE] ${bossItem.name}!`, 'text-yellow-300');
+      } else if (bossItem.rarity === 'rare' && (bossItem.lootTier || 1) >= 5) {
+        audio?.playT1Drop?.();
+      } else {
+        audio?.playDrop?.(4, bossItem.utier ?? null);
+      }
     }
     for (let d = 0; d < dup; d++) {
       const copy = d === 0 ? bossItem : cloneDroppedItem(bossItem);

@@ -1,3 +1,4 @@
+import { sanitizeOverrides } from '../data/lootFilter';
 import { ARCANIST_BRAND_SPELLS } from '../data/skills';
 import { fitsOffhand, starters, weaponError } from '../data/weapons';
 import { getXpForNextLevel } from '../data/experience';
@@ -565,6 +566,7 @@ export function migrateSave(p) {
   p.highlightedUniqueFx = Array.isArray(p.highlightedUniqueFx)
     ? [...new Set(p.highlightedUniqueFx.filter(fx => UNIQUES.some(u => u.fx === fx)))] : [];
   if (!Array.isArray(LOOT_FILTER_ORDER) || !LOOT_FILTER_ORDER.includes(p.lootFilter)) p.lootFilter = 'all';
+  p.lootFilterOverrides = sanitizeOverrides(p.lootFilterOverrides, LOOT_FILTER_ORDER);
   delete p.autoCast;
   delete p.autoAttack;
   const owned = new Map();

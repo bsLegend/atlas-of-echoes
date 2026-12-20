@@ -112,7 +112,7 @@ export function rollDrop({ rarityBonus: baseRarity, monster, level, classId, dro
     }
     const allowFrac = rarity === 'rare' && (opts.rarity === 'rare' || opts.rarity === 'boss' || !!opts.source);
     const bonus = opts.rarity === 'magic' ? 1 : ['rare','boss','unique'].includes(opts.rarity) ? 2 : 0;
-    if (Math.random()<.075) return {kind:'item', item:makeJewel(level+bonus,rarity==='normal'?'magic':rarity)};
+    if (Math.random() < 0.0375) return {kind:'item', item:makeJewel(level+bonus,rarity==='normal'?'magic':rarity)};
     const baseItem = makeItem(null, rarity, level+bonus, (opts.tierBoost || 0) + (alMods?.tierBoost || 0) + ((pb.t0WeightMult || 0) * 0.45), { classId, inMirage: opts.inMirage, source: opts.source, rarityBonus, allowFractured: allowFrac, fracturedBonus: alMods?.fracturedBonus || 0 });
     return { kind:'item', item:baseItem };
   }

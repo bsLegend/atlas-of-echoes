@@ -140,13 +140,15 @@ test('ordinary loot promotes normal jewels and cannot generate clusters or Voice
   const rolls=[];
   t.mock.method(Math,'random',()=>rolls.shift()??0);
   for (const [rarity,roll] of [['magic',.99],['magic',.5],['rare',.1],['unique',.001]]) {
-    rolls.push(.99,roll,0);
+    rolls.push(.99,roll,.037499);
     const {item}=rollDrop(input);
     assert.equal(item.rarity,rarity);
     assert.equal(item.slot,'jewel');
     assert.equal(item.cluster,undefined);
     assert.notEqual(item.fx,'voices');
   }
+  rolls.push(.99,.99,.0375);
+  assert.notEqual(rollDrop(input).item.slot,'jewel');
 });
 
 test('legacy saves keep travel links, new saves restore unique rolls and reject unallocated sockets',()=>{

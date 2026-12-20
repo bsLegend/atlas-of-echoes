@@ -20,12 +20,21 @@ export function boneText(mod, ranges=false) {
   }).join(' · ');
 }
 
-export function jewelDetails(it:Item, ranges=false) {
+export function jewelModifier(it:Item, m, ranges:boolean) {
+  if (m.desecrated) return boneText(m,ranges);
+  const value = m.val+(ranges && m.min!==m.max ? ' ('+m.min+'–'+m.max+')':'');
+  const small = it.cluster && !themes[it.cluster.theme]?.notables[m.stat];
+  return (small?'Small · ':'')+modifier(it,m.stat,value);
+}
+
+export function jewelDetails(it:Item, ranges=false, groupedAffixes?:string) {
   const lines:string[] = [];
   if (it.bricked) lines.push('<b class="text-rose-400">Unusable</b>');
   if (it.corrupted) lines.push('<b class="text-rose-400">Corrupted</b>');
   if (it.mirrored) lines.push('Mirrored');
-  for (const m of it.implicits) lines.push('Implicit · '+modifier(it,m.stat,String(m.val)));
+  if (groupedAffixes === undefined) {
+    for (const m of it.implicits) lines.push('Implicit · '+modifier(it,m.stat,String(m.val)));
+  }
   const def = uniqueJewels[it.fx];
   if (def) {
     if (def.stats) lines.push(fmtStats(it.stats));
@@ -44,6 +53,7 @@ export function jewelDetails(it:Item, ranges=false) {
     const count = it.cluster.count-slots-notables.length;
     lines.push(`${count} small · ${fmtStats(small)||'Grant nothing'}`);
   }
+  if (groupedAffixes !== undefined) return lines.join('<br>') + groupedAffixes;
   if (it.desecratedPending) lines.push('<span class="text-emerald-300">Unrevealed · Choose at the Well of Souls</span>');
   for (const m of it.mods) {
     if (m.desecrated) {
@@ -51,8 +61,7 @@ export function jewelDetails(it:Item, ranges=false) {
       continue;
     }
     if (it.cluster && !ranges && !themes[it.cluster.theme]?.notables[m.stat]) continue;
-    const value = m.val+(ranges && m.min!==m.max ? ' ('+m.min+'–'+m.max+')':'');
-    lines.push((m.fractured?'◆ Fractured · ':'')+(it.cluster && !themes[it.cluster.theme]?.notables[m.stat]?'Small · ':'')+modifier(it,m.stat,value));
+    lines.push((m.fractured?'◆ Fractured · ':'')+jewelModifier(it,m,ranges));
   }
   return lines.join('<br>');
 }

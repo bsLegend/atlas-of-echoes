@@ -239,6 +239,33 @@ test('a paired bone modifier survives saves, rerolls both values and applies onc
   assert.equal(saved.desecratedMod,undefined);
 });
 
+test('cluster crafting groups rolls and preserves notable descriptions',async()=>{
+  const {renderCraftBench}=await load('ui/modals/crafting');
+  const {renderItemCardHtml}=await load('ui/tooltip');
+  const s=setup();
+  const it=cluster('physical',8);
+  it.implicits=[{stat:'resEff',val:2,min:2,max:2,source:'corruption'}];
+  it.mods=[
+    {stat:'Battle-Hardened',kind:'suffix',val:1,min:1,max:1,tier:1},
+    {stat:'Force Multiplier',kind:'prefix',val:1,min:1,max:1,tier:1,fractured:true},
+    {stat:'effect',kind:'prefix',val:15,min:10,max:35,tier:1}
+  ];
+  s.inventory=[it];
+  r.craftTarget={loc:'inv',key:0};
+  r.craftOpen=true;
+  renderCraftBench();
+  for (const html of [document.getElementById('craftBenchPanel').innerHTML,renderItemCardHtml(it,{showRollRanges:true})]) {
+    assert.match(html,/Physical Damage.*IMPLICIT.*PREFIX.*Fractured .*Force Multiplier.*25%.*Small .*15.*10–35.*SUFFIX.*Battle-Hardened/s);
+    assert.doesNotMatch(html,/Tundefined|\+1 Force Multiplier/);
+  }
+  const {foresightChanges}=await load('ui/tooltip');
+  const outcome={...it,mods:it.mods.slice(1)};
+  const affixChanges=foresightChanges(it,outcome);
+  assert.match(renderItemCardHtml(it,{showRollRanges:true,affixChanges}),/SUFFIX.*foresight-Removed.*Battle-Hardened/s);
+  it.desecratedPending={kind:'suffix'};
+  assert.match(renderItemCardHtml(it,{showRollRanges:true}),/SUFFIX.*Unrevealed/s);
+});
+
 test('jewel and equipment modifier indexes use the same section cards',async()=>{
   const {openModifierIndex}=await load('ui/modals/crafting');
   const {makeItem}=await load('state/items');

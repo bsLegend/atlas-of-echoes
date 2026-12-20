@@ -26,7 +26,7 @@ import { MAGES_LEGACIES, UNIQUE_FLAVOR, UNIQUE_TIERS, getMagebloodSummary } from
 
 import { getSkillSockets } from '../engine/combat';
 
-import { jewelDetails } from './jewels';
+import { jewelModifier, jewelDetails } from './jewels';
 import { uniqueAffixes, LOOT_TIERS, getDisplaySlotName, getItemIconHtml, isItemFractured, isRingSlot, normalizeItem } from '../state/items';
 
 import { skillBaseCrit, computeSkillCastParams, computeSkillDamageBreakdown, computeWinterOrbFireRate, estimateWinterOrbOverlap, getPlayerStats } from '../state/stats';
@@ -188,18 +188,21 @@ export function foresightChanges(current, outcome): AffixChanges {
 
 export function renderAffixGroups(it, showRollRanges = true, changes?: AffixChanges) {
   function row(m, implicit=false) {
+    if (m === it.desecratedPending) return '<div class="text-emerald-300 italic">Unrevealed · Choose at the Well of Souls</div>';
     const meta = STAT_META[m.stat] || {};
     const local = localDamageLabel(it,m.stat,m.val,m.damageMax);
     const nativeCrit = m.source === 'base' && it.slot === 'weapon' &&
       (m.stat === 'crit' ? 'Increased Global Critical Chance' : m.stat === 'attackCrit' ? 'Increased Attack Critical Chance' : '');
     const tier = 'T'+m.tier;
     const range = showRollRanges && m.min != null && m.max != null && m.min !== m.max ? '('+m.min+'-'+m.max+')' : '';
-    const mark = m.fractured ? 'Fractured ' : m.desecrated ? 'Desecrated ' : m.sequence ? 'Sequence '+(m.sequenceTier || m.tier)+' ' : '';
+    const mark = m.fractured ? (m.desecrated ? 'Fractured Desecrated ' : 'Fractured ') : m.desecrated ? 'Desecrated ' : m.sequence ? 'Sequence '+(m.sequenceTier || m.tier)+' ' : '';
     const color = m.val < 0 || m.source === 'corruption' ? 'text-rose-300' : m.fractured || m.sequence ? 'text-amber-300' : m.desecrated ? 'text-emerald-300' : implicit ? 'text-slate-200' : 'text-blue-200';
     const change = changes?.get(m);
+    const description = it.cluster && !implicit ? jewelModifier(it,m,showRollRanges)
+      : local ? local + (range ? ' '+range : '') : `${m.val > 0 ? '+' : ''}${m.val}${range}${m.unit ?? meta.unit ?? ''} ${m.label || nativeCrit || meta.label || m.stat}`;
     return `<div class="flex items-baseline gap-2 ${change ? 'foresight-' + change : color}">
-      <span class="flex-1">${change ? '<strong>'+change+'</strong> ' : ''}${mark}${local ? local + (range ? ' '+range : '') : `${m.val > 0 ? '+' : ''}${m.val}${range}${m.unit ?? meta.unit ?? ''} ${m.label || nativeCrit || meta.label || m.stat}`}</span>
-      ${showRollRanges && !implicit ? '<b class="font-mono" style="color:'+(tier === 'T1' ? '#f7e1a0' : '#94a3b8')+'">'+tier+'</b>' : ''}
+      <span class="flex-1">${change ? '<strong>'+change+'</strong> ' : ''}${mark}${description}</span>
+      ${showRollRanges && !implicit && m.tier != null ? '<b class="font-mono" style="color:'+(tier === 'T1' ? '#f7e1a0' : '#94a3b8')+'">'+tier+'</b>' : ''}
     </div>`;
   }
   const implicitRows = [...(it.baseStat && it.rarity !== 'unique' ? [it.baseStat] : []),...(it.implicits || [])];
@@ -209,7 +212,8 @@ export function renderAffixGroups(it, showRollRanges = true, changes?: AffixChan
     if (!showRollRanges) return rows;
     return `<div class="affix-group"><span>${label}</span><div>${rows}</div></div>`;
   }
-  const mods = it.rarity === 'unique' ? [] : it.mods || [];
+  const mods = it.rarity === 'unique' ? [] : [...(it.mods || [])];
+  if (it.cluster && it.desecratedPending) mods.push(it.desecratedPending);
   const implicitsHtml = group('IMPLICIT', implicitRows, true) +
     (implicitRows.length && !showRollRanges ? '<div class="poe-divider"></div>' : '');
   const explicitHtml = group('PREFIX', mods.filter(m => m.kind !== 'suffix')) +
@@ -240,10 +244,11 @@ export function renderWeaponOverview(it) {
 
 export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
   const { badgeLabel = null, compareTo = null, shopCost = null, hint = null, showRollRanges = false, isCodexPreview = false } = opts;
+  const { implicitsHtml, explicitHtml } = renderAffixGroups(it, showRollRanges, opts.affixChanges);
   if (it.jewel) return `<div class="poe-card poe-card-${it.rarity}">
     <div class="poe-hdr poe-hdr-${it.rarity} flex items-center gap-2">${getItemIconHtml(it)} <div>${it.name}<br>
     <small>${it.rarity} · ${it.baseName} · iLvl ${it.ilvl}</small></div></div>
-    <div class="p-3 text-center text-indigo-200">${badgeLabel || ''}<div>${jewelDetails(it,showRollRanges)}</div>
+    <div class="p-3 text-center text-indigo-200">${badgeLabel || ''}<div>${jewelDetails(it,showRollRanges,it.cluster && showRollRanges ? implicitsHtml + explicitHtml : undefined)}</div>
     <div class="mt-2 text-slate-400">Click an allocated ${it.cluster?'cluster ':''}jewel socket in the passive tree.</div></div></div>`;
   // Lone Walker's dedicated panel already shows the granted aura and reservation rules.
   const { lines, notes } = it.fx === 'lone_walkers_boots' ? { lines: [], notes: [] } : uniqueAffixes(it);
@@ -251,7 +256,6 @@ export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
   const entries = Object.entries(it.stats || {}).filter(([, v]) => v);
   const baseKey = it.slot === 'offhand' ? 'es' : 'hp';
 
-  const { implicitsHtml, explicitHtml } = renderAffixGroups(it, showRollRanges, opts.affixChanges);
   let affixRows = '';
   if (it.rarity !== 'unique' && Array.isArray(it.mods)) {
     affixRows = explicitHtml;

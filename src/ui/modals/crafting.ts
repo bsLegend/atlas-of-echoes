@@ -841,7 +841,7 @@ export function renderCraftBench() {
   }
   const cap = energyCap(it);
   const weaponLines = item => uniqueWeaponLines(item).map(line => `<div class="text-amber-200">• ${line}</div>`).join('');
-  const modListHtml = it.jewel ? jewelDetails(it,true) : implicitListHtml + weaponLines(it) + explicitListHtml;
+  const modListHtml = it.jewel ? jewelDetails(it,true,it.cluster ? implicitListHtml + explicitHtml : undefined) : implicitListHtml + weaponLines(it) + explicitListHtml;
   const canBone = canApplyOrbToItem(it, 'abyss_bone') && (c.abyss_bone || 0) >= 1;
   const canAncBone = canApplyOrbToItem(it, 'ancient_bone') && (c.ancient_bone || 0) >= 1;
   const canOmen = !isLocked && !!(it.desecratedPending && (c.abyss_omen || 0) >= 1);
@@ -883,7 +883,7 @@ export function renderCraftBench() {
       const outIt = selPrev.outcomeItem;
       const groups = renderAffixGroups(outIt, true, changes);
       const removed = renderAffixGroups({
-        ...it, baseStat: null,
+        ...it, baseStat: null, desecratedPending: null,
         mods: (it.mods || []).filter(m => changes.get(m) === 'Removed'),
         implicits: (it.implicits || []).filter(m => changes.get(m) === 'Removed')
       }, true, changes);
@@ -898,7 +898,10 @@ export function renderCraftBench() {
            (outIt.fx === 'eternity' ? renderEternityModsHtml(outIt, false, true) : '') +
            (outIt.fx === 'lone_walkers_boots' ? renderLoneWalkerHtml(outIt) : ''))
         : groups.explicitHtml;
-      const modLines = outIt.jewel ? jewelDetails(outIt,true) : groups.implicitsHtml + weaponLines(outIt) + explicitLines + removed.implicitsHtml + removed.explicitHtml;
+      const removedHtml = removed.implicitsHtml + removed.explicitHtml;
+      const modLines = outIt.jewel
+        ? jewelDetails(outIt,true,outIt.cluster ? groups.implicitsHtml + groups.explicitHtml + removedHtml : undefined)
+        : groups.implicitsHtml + weaponLines(outIt) + explicitLines + removedHtml;
       previewSummaryHtml = `
         <div class="bg-black/65 border border-fuchsia-500/40 rounded p-1.5 text-[10px] space-y-0.5">
           <div class="flex justify-between font-bold text-fuchsia-200">

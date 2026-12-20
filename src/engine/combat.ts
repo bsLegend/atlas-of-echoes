@@ -1095,7 +1095,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     spawnFloater(p.x, p.y - 42, '\uE100 TWIN CAST', '#c084fc', false);
     castSkill(skillId, tx, ty, true, { x: ox, y: oy }, 0.65 * dmgScale, { isRepeat: true, ...(primaryFlameDashChain ? { dashChain: primaryFlameDashChain } : {}) });
   }
-  if (!isTriggered && !opts.fromMedium && !opts.isRepeat && castParams.isSpell && !isMovement &&
+  if (!isTriggered && !opts.fromMedium && !opts.isRepeat && castParams.isSpell && !isMovement && !castParams.isMovement &&
       !sk.tags.includes('Curse') && skillId !== 'arcanist_brand' && st.uniques.has('solid_river')) {
     chargeSolidRiver(skillId,tx,ty,sk.range,castParams.incSpdPct,dmgScale);
   }

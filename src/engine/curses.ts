@@ -1,4 +1,3 @@
-import { fireDotResistanceMultiplier } from './exposure';
 import { SUPPORT_GEMS, isSupportCompatible } from '../data/supports';
 import { applyDamage } from './combat';
 import type { CursedGroundZone, ActiveCurse, Enemy, Projectile } from '../types';
@@ -44,17 +43,11 @@ export function applyCurse(e:Enemy,id:string,level:number,st,isAura=false,durati
   const mark = def.kind==='mark';
   const scalar = curseBoss(e) ? (mark ? 1 : 0.67) : e.rarity==='rare' ? 0.85 : 1;
   const effectMult = scalar*curseEffect(id,links,st);
-  const maxDuration = mark || st.keystones?.has('hex_master') ? Infinity : duration ?? 9*(1+((st.skillDurationPct||0)+(st.curseDurationPct||0))/100);
+  const maxDuration = mark ? Infinity : duration ?? 9*(1+((st.skillDurationPct||0)+(st.curseDurationPct||0))/100);
   const list = e.curses ??= [];
   const old = list.find(c=>c.id===id);
   if (old?.isAura && !isAura) return false;
   if (!old && list.length>=limit(st) && list.every(c=>c.isAura)) return false;
-  if (!list.length && !isAura && !ground && st.masteryFlags?.has('curse_blind')) e.blindT=Math.max(e.blindT||0,4*(1+(st.gear?.blindDuration||0)/100));
-  if (!list.length && !isAura && !ground) {
-    const p=runtime.player;
-    if (st.gear?.lifeCurse && st.lifeRecovery) p.hp=Math.min(st.maxHp,p.hp+st.fullLife*st.gear.lifeCurse/100);
-    if (st.gear?.manaCurse) p.mp=Math.min(st.effectiveMaxMp,p.mp+st.maxMp*st.gear.manaCurse/100);
-  }
   if (mark) {
     for (const other of runtime.enemies) {
       if (other!==e && other.curses?.some(c=>c.kind==='mark')) other.curses = other.curses.filter(c=>c.kind!=='mark');
@@ -95,8 +88,6 @@ export function updateEnemyCurses(e:Enemy,dt:number,st?:Record<string,any>,m = g
     const c = list[i];
     if (!c) continue;
     if (c.kind==='mark') {
-      if (st?.masteryFlags?.has('mark_blind')) for (const other of nearby(e,200))
-        if (other!==e) other.blindT=Math.max(other.blindT||0,.2);
       if (e.dead || Math.hypot(e.x-runtime.player.x,e.y-runtime.player.y)>markRange) list.splice(i,1);
     } else {
       if (st) c.bypassHexproof = !!st.bypassHexproof || c.preventCrit;
@@ -174,11 +165,6 @@ export function endDeathCurses(e:Enemy,st) {
   const list = e.curses;
   e.curses = [];
   for (const c of list) {
-    if (c.kind==='mark' && st.masteryFlags?.has('mark_transfer')) {
-      const next=nearby(e,150).filter(t=>t!==e && !t.dead && !t.curseImmune)
-        .sort((a,b)=>Math.hypot(e.x-a.x,e.y-a.y)-Math.hypot(e.x-b.x,e.y-b.y))[0];
-      if (next) applyCurse(next,c.id,c.level,st,false,undefined,c.links);
-    }
     if (c.hexBloomRadius) {
       for (const other of nearby(e,c.hexBloomRadius,Infinity)) {
         if (other!==e) applyCurse(other,c.id,c.level,st,false,Math.max(2.5,c.duration),c.links);
@@ -246,7 +232,7 @@ export function updateCurseSupports(dt:number,st) {
     if (!CURSE_DEFS[id]) continue;
     const links = equippedLinks(id);
     const level = effectiveSkillLevel(id,st,links);
-    const radius = 190*computeSkillCastParams(id,st,links,level).aoeMult*Math.sqrt(1+(st.gear?.auraArea||0)/100);
+    const radius = 190*computeSkillCastParams(id,st,links,level).aoeMult;
     for (const e of nearby(runtime.player,radius,Infinity)) {
       if (!applyCurse(e,id,level,st,true,Infinity,links)) continue;
       const c = e.curses.find(c=>c.id===id);
@@ -362,8 +348,8 @@ export function curseDotDamage(e:Enemy,dt:number,st,grounds) {
     chaos += e.bane.dps*Math.min(dt,e.bane.remaining/m.ailmentDecayMult);
     if ((e.bane.remaining-=dt*m.ailmentDecayMult)<=1e-9) delete e.bane;
   }
-  fire *= (fireDotResistanceMultiplier(e,st,m.fireResDelta));
-  chaos *= ((e.mods?.some(v=>v.id==='toxic') ? 0.65 : 1)+m.chaosResDelta/100)*witherMultiplier(e,st);
+  fire *= ((e.mods?.some(v=>v.id==='elem_resistant') ? 0.6 : 1)+(e.ailments?.scorchEffect||0)+(e.ailments?.combustion||0)+m.fireResDelta/100);
+  chaos *= ((e.mods?.some(v=>v.id==='toxic') ? 0.65 : 1)+m.chaosResDelta/100)*witherMultiplier(e);
   for (const mod of e.expMods || []) {
     if (mod.danger?.drElem==='fire') fire *= 1-(mod.danger.drPct ?? 0.8);
     if (mod.danger?.drElem==='chaos') chaos *= 1-(mod.danger.drPct ?? 0.8);

@@ -31,7 +31,7 @@ export function auraCost(save: SaveState, id: string, efficiency: number, grante
   return { mana: total - life, life, multiplier: 1 + bonus('amplification') / 100 };
 }
 
-export function resolveAuras(save: SaveState, efficiency: number, granted: string | null, grantedLevel: number, baseLifeReservation: number, bloodMagic=false, supreme=false, gear:Record<string,number>={}) {
+export function resolveAuras(save: SaveState, efficiency: number, granted: string | null, grantedLevel: number, baseLifeReservation: number) {
   const activeAuras = new Set<string>();
   const effectiveAuraLevels: Record<string, number> = {};
   const auraCosts: Record<string, ReturnType<typeof auraCost>> = {};
@@ -44,14 +44,7 @@ export function resolveAuras(save: SaveState, efficiency: number, granted: strin
   }
   for (const id of save.activeAuras) {
     if (activeAuras.has(id) || !save.auraSlots.includes(id) || !save.unlockedAuras[id]) continue;
-    const manaEfficiency=efficiency+(AURAS[id].stats.herald?gear.heraldEfficiency||0:0);
-    const cost = auraCost(save,id,bloodMagic?efficiency+(gear.lifeEfficiency||0):manaEfficiency);
-    if (!bloodMagic && cost.life && gear.lifeEfficiency) cost.life=auraCost(save,id,efficiency+gear.lifeEfficiency).life;
-    if (supreme) {
-      cost.mana=Math.round(cost.mana*1.4);
-      cost.multiplier*=1+cost.mana/200;
-    }
-    if (bloodMagic) { cost.life+=cost.mana; cost.mana=0; }
+    const cost = auraCost(save, id, efficiency);
     if (reservedMpPct + cost.mana > 90 || (cost.life && reservedLifePct + cost.life > 90)) continue;
     activeAuras.add(id);
     effectiveAuraLevels[id] = save.unlockedAuras[id];
@@ -64,13 +57,12 @@ export function resolveAuras(save: SaveState, efficiency: number, granted: strin
     const links = (save.skillSupports[id] || []).slice(0,save.skillSockets[id] || 1);
     const key = links.find(k=>SUPPORT_GEMS[k]?.curseReservation && isSupportCompatible(SKILLS[id],k,links));
     if (!key) continue;
-    const mana = Math.max(5,Math.round(SUPPORT_GEMS[key].curseReservation/(1+Math.max(-90,efficiency+(gear.curseEfficiency||0)+(bloodMagic?gear.lifeEfficiency||0:0))/100)));
-    if ((bloodMagic?reservedLifePct:reservedMpPct)+mana>90) continue;
-    if (bloodMagic) reservedLifePct+=mana;
-    else reservedMpPct+=mana;
+    const mana = Math.max(5,Math.round(SUPPORT_GEMS[key].curseReservation/(1+Math.max(-90,efficiency)/100)));
+    if (reservedMpPct+mana>90) continue;
+    reservedMpPct += mana;
     activeAuras.add(id);
     effectiveAuraLevels[id] = save.unlockedSkills[id] || 1;
-    auraCosts[id] = {mana:bloodMagic?0:mana,life:bloodMagic?mana:0,multiplier:1};
+    auraCosts[id] = {mana,life:0,multiplier:1};
   }
   return { activeAuras, effectiveAuraLevels, auraCosts, reservedMpPct, reservedLifePct };
 }

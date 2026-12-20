@@ -14,7 +14,7 @@ import { nearbyTargets, persistentDummy } from './ascendancyEffects';
 
 let nextId = 1;
 export function brandInterval(id:string, st, supps:string[]) {
-  let inc = (st.atkSpd || 0)+(st.castSpeedBonus || 0)+(st.gear?.brandCast||0)+(st.brandActivationFreqPct || 0)-(st.actionOnlySpeed || 0);
+  let inc = (st.atkSpd || 0)+(st.castSpeedBonus || 0)+(st.brandActivationFreqPct || 0)-(st.actionOnlySpeed || 0);
   let more = 1;
   for (const g of getSupportDefs(supps)) {
     inc += (g.castSpdPct || 0)+(g.atkCastSpdPct || 0);
@@ -86,8 +86,6 @@ function burst(x,y,r,dmg,elem,supps,id,map,hit) {
 function activate(b:BrandInstance, host:Enemy | null, st) {
   const {x,y,skillId:id,skLvl:l,supps,ownerTotemId:fromTotemId} = b;
   const sk = SKILLS[id];
-  if (Number.isFinite(b.attachedMax) && b.attachedRemaining<=b.attachedMax*.5 && st.masteryFlags?.has('brand_area'))
-    st={...st,aoe:(st.aoe||0)+30};
   const hit = {fromTotemId,brandedEnemyId:host?.id,brandedMoreMult:1.8,originX:x,originY:y};
   if (id==='wintertide_brand') {
     if (host) {
@@ -171,7 +169,6 @@ export function updateBrands(dt:number,st=getPlayerStats()) {
   }
   if (runtime.brandMeteors.length) runtime.brandMeteors = runtime.brandMeteors.filter(m=>m.delay>1e-9);
   for (const b of runtime.brands) {
-    if (b.jumpCooldown>0) b.jumpCooldown=Math.max(0,b.jumpCooldown-dt);
     let host = b.attachedEnemyId==null ? null : attachedTarget(b);
     if (!host || lostHost(host)) {
       if (b.attachedEnemyId!=null) detach(b);
@@ -182,13 +179,8 @@ export function updateBrands(dt:number,st=getPlayerStats()) {
       b.attachedEnemyId = host.id;
       b.recalledRangeBonusPct = b.activationTimer = 0;
     } else {
-      if ((b.attachedRemaining-=dt)<=1e-9) {
-        const p=runtime.player;
-        if (st.masteryFlags?.has('brand_expiry')) p.mp=Math.min(p.effectiveMaxMp,p.mp+p.maxMp*.1);
-        detach(b);
-        continue;
-      }
-      b.activationTimer-=dt*(st.asc?.signOfPurpose && Number.isFinite(b.attachedMax) && b.attachedRemaining<=b.attachedMax*.25?2:1);
+      if ((b.attachedRemaining-=dt)<=1e-9) { detach(b); continue; }
+      b.activationTimer-=dt;
     }
     b.x = host.x;
     b.y = host.y;
@@ -200,17 +192,6 @@ export function updateBrands(dt:number,st=getPlayerStats()) {
       b.activationTimer += brandInterval(b.skillId,st,b.supps);
       activate(b,host,st);
       if (lostHost(host)) detach(b);
-      else if (b.attachedRemaining>0 && !(b.jumpCooldown>1e-9) && st.masteryFlags?.has('brand_jump')) {
-        const next=nearby(b.x,b.y,attachmentRange(st)).find(e=>e.id!==host.id && !lostHost(e) &&
-          runtime.brands.filter(other=>other.attachedEnemyId===e.id).length<st.maxBrandsPerEnemy);
-        if (next) {
-          detach(b);
-          b.attachedEnemyId=next.id;
-          b.x=next.x;
-          b.y=next.y;
-          b.jumpCooldown=.3;
-        }
-      }
     }
   }
   if (runtime.brands.length) runtime.brands = runtime.brands.filter(b=>b.attachedRemaining>1e-9 && b.detachedRemaining>1e-9);

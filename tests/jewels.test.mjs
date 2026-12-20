@@ -65,8 +65,8 @@ test('cluster type is visible before crafting and with roll ranges',async()=>{
   assert.doesNotMatch(jewelDetails(makeJewel(85,'magic')),/Cluster Type/);
 });
 
-test('15 regular sockets and 6 outer roots accept only compatible jewels',()=>{
-  assert.equal(regular.length,15);
+test('12 regular sockets and 6 outer roots accept only compatible jewels',()=>{
+  assert.equal(regular.length,12);
   assert.equal(roots.length,6);
   const base = makeJewel(85,'magic');
   assert.ok(fitsSocket(regular[0],base));
@@ -124,7 +124,7 @@ test('nested allocation survives save migration and returns jewels and points on
   s=migrateSave(JSON.parse(JSON.stringify(s)));
   assert.equal(Object.keys(s.socketedJewels).length,3);
   const graph=jewelTree(s.socketedJewels);
-  assert.equal(passiveRefund(new Set(s.allocatedNodes),root,65536,graph).size,19);
+  assert.equal(passiveRefund(new Set(s.allocatedNodes),root,1000,graph).size,19);
   const points=s.unspentPts;
   changeSocket(s,root);
   assert.equal(s.unspentPts,points+19);
@@ -151,7 +151,7 @@ test('regular and cluster crafting preserves the base and enforces affix limits'
 });
 
 test('only allocated jewel stats apply and Instinct exchanges nearby small bonuses',()=>{
-  const s=setup(['Basic Jewel Socket']);
+  const s=setup(['Jewel Socket']);
   const id=regular[0].id;
   const before=getPlayerStats().maxHp;
   const item=makeJewel(80,'magic');
@@ -344,7 +344,7 @@ test('Energy From Within converts flat and percentage Life independently within 
   for (const socket of regular) {
     const s={socketedJewels:{[socket.id]:jewel}};
     const {stats}=jewelEffects(s,new Set([socket.id]),()=>{});
-    for (const n of nodes.filter(Boolean)) {
+    for (const n of nodes) {
       if (!n.stats?.hp && !n.stats?.hpPct) continue;
       if (Math.hypot(n.x-socket.x,n.y-socket.y)>uniqueJewels.within.radius) {
         assert.equal(stats(n),n.stats);
@@ -389,7 +389,7 @@ test('large cluster notables flank the entry with the third opposite, between th
   }
 });
 
-test('old trees return all nested jewels and refund their points exactly once',()=>{
+test('old large clusters preserve nested jewels or return them and refund only disconnected points',()=>{
   for (const connected of [true,false]) {
     const s=createNewSave('witch');
     s.treeVersion=3;
@@ -400,10 +400,15 @@ test('old trees return all nested jewels and refund their points exactly once',(
     if (connected) s.allocatedNodes.push(1003);
     const points=s.unspentPts;
     const restored=migrateSave(JSON.parse(JSON.stringify(s)));
-    assert.deepEqual(restored.socketedJewels,{});
-    assert.equal(restored.unspentPts,points+(connected?10:9));
-    assert.equal(restored.allocatedNodes.length,1);
-    for (const j of [child,grandchild]) assert.equal(restored.inventory.filter(i=>i.uid===j.uid).length,1);
-    assert.equal(migrateSave(restored).unspentPts,points+(connected?10:9));
+    assert.equal(restored.socketedJewels[1002],undefined);
+    assert.equal(restored.unspentPts,points+(connected?0:5));
+    assert.ok(restored.allocatedNodes.includes(1002));
+    if (connected) {
+      assert.equal(restored.socketedJewels[1003].uid,child.uid);
+      assert.equal(restored.socketedJewels[1015].uid,grandchild.uid);
+    } else {
+      for (const j of [child,grandchild]) assert.equal(restored.inventory.filter(i=>i.uid===j.uid).length,1);
+    }
+    assert.equal(migrateSave(restored).unspentPts,points+(connected?0:5));
   }
 });

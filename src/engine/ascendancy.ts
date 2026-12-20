@@ -22,28 +22,18 @@ export function checkAscendancyMilestone() {
     emit('ASCENDANCY_MILESTONE_REACHED', state.level);
 }
 
-// Walk only paid nodes from the free start, independent of export or save order.
-function reachable(def: AscendancyDef, ids: string[], budget = Infinity) {
-  const valid = new Set([def.nodes.find(n=>n.type==='origin').id]);
-  let choice = false;
-  for (const id of valid) {
-    for (const next of def.nodes.find(n=>n.id===id).connections) {
-      const node = def.nodes.find(n=>n.id===next);
-      if (valid.has(next) || !ids.includes(next) || (choice && node.choice)) continue;
-      if (valid.size > budget) return valid;
-      valid.add(next);
-      choice ||= node.choice;
-    }
-  }
-  return valid;
-}
-
+// Rebuild in branch order so duplicates, foreign nodes and disconnected descendants cannot survive migration.
 export function reconcileAscendancy(save: SaveState) {
   const budget = getTotalAscendancyPoints(save.level);
-  const def = budget ? optionsFor(save.classId).find(d=>d.id===save.ascendancyId) : null;
+  const def = budget ? optionsFor(save.classId).find(d => d.id === save.ascendancyId) : null;
   const ids = Array.isArray(save.allocatedAscendancyNodes) ? save.allocatedAscendancyNodes : [];
-  save.ascendancyId = def?.id ?? null;
-  save.allocatedAscendancyNodes = def ? [...reachable(def,ids,budget)] : [];
+  save.ascendancyId = def ? def.id : null;
+  const valid: string[] = [];
+  for (const n of def?.nodes ?? []) {
+    if (valid.length === budget + 1) break;
+    if (!n.tier || (ids.includes(n.id) && valid.includes(n.connections[0]))) valid.push(n.id);
+  }
+  save.allocatedAscendancyNodes = valid;
 }
 
 export function chooseAscendancy(id: AscendancyId, save = state) {
@@ -54,24 +44,23 @@ export function chooseAscendancy(id: AscendancyId, save = state) {
   return true;
 }
 
+// Each branch is a single ordered path. Return only the nodes that would change.
 export function ascendancyPath(id: string, refund = false, save = state): string[] {
   const def = currentAscendancy(save);
-  const target = def?.nodes.find(n=>n.id===id);
+  const target = def?.nodes.find(n => n.id === id);
   const ids = save.allocatedAscendancyNodes;
-  if (!target || target.type==='origin' || ids.includes(id)!==refund) return [];
-  if (refund) {
-    const kept = reachable(def,ids.filter(x=>x!==id));
-    return ids.filter(x=>!kept.has(x));
-  }
-  if (target.choice && def.nodes.some(n=>n.choice && ids.includes(n.id))) return [];
-  const paths = new Map<string,string[]>(ids.map(x=>[x,[]]));
-  for (const [from,path] of paths) {
-    for (const next of def.nodes.find(n=>n.id===from).connections) {
-      if (next===id) return [...path,next];
-      if (!paths.has(next)) paths.set(next,[...path,next]);
-    }
-  }
-  return [];
+  if (!target?.tier || ids.includes(id) !== refund) return [];
+  return def.nodes.filter(n => n.branch === target.branch && ids.includes(n.id) === refund &&
+    (refund ? n.tier >= target.tier : n.tier <= target.tier)).map(n => n.id);
+}
+
+function payPassiveDelta(ids: string[], save: SaveState) {
+  const count = (nodes: string[]) => nodes.filter(id =>
+    id === 'oracle_entwinedRealities' || id === 'oracle_theUnseenPath').length;
+  const delta = 2*(count(ids)-count(save.allocatedAscendancyNodes));
+  if (save.unspentPts + delta < 0) return false;
+  save.unspentPts += delta;
+  return true;
 }
 
 export function changeAscendancyNode(id: string, refund = false, save = state) {
@@ -79,12 +68,14 @@ export function changeAscendancyNode(id: string, refund = false, save = state) {
   if (!path.length || (!refund && path.length > availablePoints(save))) return false;
   const ids = save.allocatedAscendancyNodes;
   const next = refund ? ids.filter(x => !path.includes(x)) : [...ids, ...path];
+  if (!payPassiveDelta(next, save)) return false;
   save.allocatedAscendancyNodes = next;
   return true;
 }
 
 export function resetAscendancy(save = state) {
   if (!currentAscendancy(save) || runtime.mode !== 'hideout' || !(save.currencies.chaos >= 5)) return false;
+  if (!payPassiveDelta([], save)) return false;
   save.currencies.chaos -= 5;
   save.ascendancyId = null;
   save.allocatedAscendancyNodes = [];
@@ -105,4 +96,4 @@ export function ascendancyFlags() {
   return effects;
 }
 
-export const inventoryCapacity = () => 40;
+export const inventoryCapacity = () => ascendancyFlags().colossalCapacity ? 60 : 40;

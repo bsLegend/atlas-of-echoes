@@ -2,7 +2,7 @@ import { drawLeagueBadge, leagueBadgeHtml, leagueImage, leagueSizes, type League
 import { drawNodeStar, drawStarfield } from './constellation';
 import type { AtlasLoadout } from '../../types';
 
-import { ATLAS_BASE_SPAWN_CHANCE, ATLAS_CLUSTERS, ATLAS_LEAGUE_META, ATLAS_MAX_POINTS, ATLAS_NODES, ATLAS_NODE_MAP, ATLAS_QUESTS, ATLAS_QUEST_PASSIVE_POINTS, ATLAS_WHEELS, ATLAS_WHEEL_EDGES } from '../../data/atlasTree';
+import { ATLAS_BASE_SPAWN_CHANCE, ATLAS_CLUSTERS, ATLAS_LEAGUE_META, ATLAS_MAX_POINTS, ATLAS_NODES, ATLAS_NODE_MAP, ATLAS_QUESTS, ATLAS_WHEELS, ATLAS_WHEEL_EDGES } from '../../data/atlasTree';
 
 import { atlasRefund } from '../../engine/treeRefund';
 import { drawPointBadge, drawRefundEdges, refundColor, refundHint } from '../treePreview';
@@ -150,11 +150,7 @@ export function isAtlasLocked(): boolean {
 
 export function initAtlasDraft(): void {
   if (!state) return;
-  const beforePassivePts = state.unspentPts || 0;
-  if (reconcileAtlasPoints(state) > 0) {
-    saveGame();
-    if ((state.unspentPts || 0) !== beforePassivePts) updateHUD();
-  }
+  if (reconcileAtlasPoints(state) > 0) saveGame();
   atlasDraft.draftLoadouts = cloneLoadouts(getCommittedLoadouts());
   atlasDraft.draftActiveLoadout = Math.max(0, Math.min(ATLAS_LOADOUT_COUNT - 1, Math.floor(Number(state.activeAtlasLoadout) || 0)));
   atlasDraft.respecedLoadouts.clear();
@@ -452,11 +448,7 @@ export function discardAtlasChanges(silent = false): void {
 }
 
 export function renderAtlasQuestsDrawer() {
-  const beforePassivePts = state.unspentPts || 0;
-  if (reconcileAtlasPoints(state) > 0) {
-    saveGame();
-    if ((state.unspentPts || 0) !== beforePassivePts) updateHUD();
-  }
+  if (reconcileAtlasPoints(state) > 0) saveGame();
   const filter = runtime.atlasQuestFilter || 'all';
   ['all', 'tiers', 'clears', 'endgame'].forEach(f => {
     const fb = document.getElementById('aqFilter-' + f);
@@ -467,16 +459,11 @@ export function renderAtlasQuestsDrawer() {
   const progObj = state.atlasQuestProgress || {};
   let doneCount = 0;
   let earnedPts = 0;
-  let earnedPassivePts = 0;
   const sectionPts: Record<string, number> = { tiers: 0, clears: 0, endgame: 0 };
   ATLAS_QUESTS.forEach(q => {
     const pts = q.pts || 1;
     if (sectionPts[q.section] !== undefined) sectionPts[q.section] += pts;
-    if (doneSet.has(q.id)) {
-      doneCount++;
-      earnedPts += pts;
-      earnedPassivePts += (q.passivePts || 0);
-    }
+    if (doneSet.has(q.id)) { doneCount++; earnedPts += pts; }
   });
 
   const filterLabels: Record<string, string> = {
@@ -491,7 +478,7 @@ export function renderAtlasQuestsDrawer() {
   });
 
   const tierEl = document.getElementById('atlasQuestTierInfo');
-  if (tierEl) tierEl.textContent = `Maps Cleared: ${state.atlasMapsCompleted || 0} • Atlas: ${earnedPts}/${ATLAS_MAX_POINTS} • Passive: ${earnedPassivePts}/${ATLAS_QUEST_PASSIVE_POINTS}`;
+  if (tierEl) tierEl.textContent = `Maps Cleared: ${state.atlasMapsCompleted || 0} • Earned: ${earnedPts}/${ATLAS_MAX_POINTS} Atlas Pts`;
 
   const clrEl = document.getElementById('leagueClearVal');
   if (clrEl) clrEl.textContent = String(state.atlasMapsCompleted || 0);
@@ -508,17 +495,10 @@ export function renderAtlasQuestsDrawer() {
     const curDisp = done ? q.target : Math.min(q.target, rawCur);
     const pct = Math.min(100, Math.round((curDisp / Math.max(1, q.target)) * 100));
     const qPts = q.pts || 1;
-    const pPts = q.passivePts || 0;
-    const passiveBadge = pPts > 0
-      ? `<span class="px-1 py-0.5 rounded border text-[9px] font-mono font-bold ${done ? 'bg-emerald-950/70 border-emerald-400/50 text-emerald-200' : 'bg-sky-950/80 border-sky-400/60 text-sky-200'}">+${pPts} Passive</span>`
-      : '';
     return `<div class="rounded-lg p-2 border ${done ? 'bg-emerald-950/35 border-emerald-500/45' : 'bg-black/45 border-slate-700/80'}">
       <div class="flex items-center justify-between gap-2 text-[11px]">
         <span class="font-bold ${done ? 'text-emerald-300' : 'text-amber-200'}">${done ? '✓ ' : '\uE11B '}${q.title}</span>
-        <div class="flex items-center gap-1 shrink-0">
-          ${passiveBadge}
-          <span class="font-mono text-[10px] ${done ? 'text-emerald-300 font-bold' : 'text-amber-300'}">${done ? `Claimed (+${qPts} Atlas)` : `${curDisp}/${q.target} (+${qPts} Atlas)`}</span>
-        </div>
+        <span class="font-mono text-[10px] ${done ? 'text-emerald-300 font-bold' : 'text-amber-300'}">${done ? `Claimed (+${qPts} Pt${qPts>1?'s':''})` : `${curDisp}/${q.target} (+${qPts} Pt${qPts>1?'s':''})`}</span>
       </div>
       <div class="text-[10px] text-slate-400 mb-1">${q.desc}</div>
       <div class="w-full h-1.5 rounded-full bg-slate-900 overflow-hidden">
@@ -526,7 +506,7 @@ export function renderAtlasQuestsDrawer() {
       </div>
     </div>`;
   }).join('');
-  if (qSumEl) qSumEl.textContent = `${earnedPts}/${ATLAS_MAX_POINTS} Atlas • ${earnedPassivePts}/${ATLAS_QUEST_PASSIVE_POINTS} Passive • ${doneCount}/${ATLAS_QUESTS.length}`;
+  if (qSumEl) qSumEl.textContent = `${earnedPts}/${ATLAS_MAX_POINTS} Pts • ${doneCount}/${ATLAS_QUESTS.length}`;
 }
 
 export function renderAtlasModal() {

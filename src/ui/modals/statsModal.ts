@@ -4,7 +4,7 @@ import { gemArt } from '../gemArt';
 import { energyBudget } from '../../data/energy';
 import { cocTiming } from '../../engine/castOnCrit';
 import { leagueBadgeHtml } from '../../render/leagueArt';
-import { ATLAS_MAX_POINTS, ATLAS_QUEST_PASSIVE_POINTS } from '../../data/atlasTree';
+import { ATLAS_MAX_POINTS } from '../../data/atlasTree';
 
 import { CLASSES } from '../../data/classes';
 
@@ -30,7 +30,7 @@ import { LOOT_FILTERS } from '../../engine/loot';
 
 import { getPetBonuses } from '../../engine/pactspirits';
 
-import { getActiveAtlasNodes, getDeathXpLossPct, getExpectedAtlasPoints, getExpectedAtlasQuestPassivePoints } from '../../state/save';
+import { getActiveAtlasNodes, getDeathXpLossPct, getExpectedAtlasPoints } from '../../state/save';
 
 import { MAX_DODGE, getPlayerStats } from '../../state/stats';
 
@@ -234,11 +234,14 @@ export function renderStatsOffenceTab({ st, p, hotbarIds, activeSkillId, primary
 
   const moreMods = [];
   if (st.effFrenzy > 0 && st.frenzyDamage) moreMods.push(`Frenzy Charges (${st.effFrenzy}×${st.frenzyDamage}% = +${st.effFrenzy * st.frenzyDamage}% More)`);
+  if (st.keystones.has('glass_cannon')) moreMods.push('Glass Cannon (+38% More Dmg)');
+  if (st.keystones.has('rt')) moreMods.push('Resolute Technique (+25% More Attack Dmg)');
   if (st.eoActive) moreMods.push('Elemental Overload Active (40% more elemental damage for skills that crit in the last 8s)');
+  if (st.keystones.has('trinity')) moreMods.push(`Resonance Trinity (${(p.trinityTimer || 0) > 0 ? '+32% More ACTIVE' : 'Inactive'})`);
   if (st.keystones.has('pain_attunement')) {
-    const llThresh = st.masteryFlags.has('life_low55') ? .55 : .5;
-    const isLL = (p.hp || 0) <= (p.maxHp || 1) * llThresh;
-    moreMods.push(`Pain Attunement Spells (${isLL ? '+30% More ACTIVE' : `Needs <${Math.round(llThresh * 100)}% HP`})`);
+    const llThresh = st.masteryFlags?.has('life_low55') ? 0.55 : 0.35;
+    const isLL = (p.hp || 0) < (p.maxHp || 1) * llThresh;
+    moreMods.push(`Pain Attunement Spells (${isLL ? '+40% More ACTIVE' : `Needs <${Math.round(llThresh * 100)}% HP`})`);
   }
   if (st.masteryFlags?.has('elem_more_12')) moreMods.push('Elemental Mastery (+12% More Elem)');
   if (st.masteryFlags?.has('phys_more_15')) moreMods.push('Physical Mastery (+15% More Phys)');
@@ -309,7 +312,7 @@ export function renderStatsOffenceTab({ st, p, hotbarIds, activeSkillId, primary
         ${statRow('DoT Multiplier', `+${st.dotMulti}%`, (st.moreDot || 0) > 0 ? `Damage over Time +${st.moreDot}% More DoT active` : 'Scales Ignite, Bleed, Poison & Burning trails', 'text-fuchsia-300')}
         ${statRow('Skill Effect Duration', `+${st.skillDurationPct || 0}%`, 'Scales Winter Orb, Ground & DoT durations', 'text-lime-200')}
         ${(st.physAsExtraFire || 0) > 0 ? statRow('Physical as Extra Fire', `+${st.physAsExtraFire}%`, 'Herald of Ash / Gear (applied at Physical stage before conversion)', 'text-orange-300') : ''}
-        ${statRow('Enemy Explode on Kill', `${st.explodePct + st.physicalExplosion + st.deathWalk}%`, 'Corpse explosion % of monster Max Life', 'text-purple-300')}
+        ${statRow('Enemy Explode on Kill', `${st.explodePct + st.physicalExplosion + st.deathWalk}%`, st.keystones.has('obliterate_key') ? '+18% Obliteration keystone active' : 'Corpse explosion % of monster Max Life', 'text-purple-300')}
       `)}
     </div>
     ${statCard('Projectiles, Conversion & Combat Mechanics', '\uE116', 'text-cyan-300', `
@@ -320,8 +323,9 @@ export function renderStatsOffenceTab({ st, p, hotbarIds, activeSkillId, primary
         ${statRow('Penetration & Special Hits', [
           st.masteryFlags?.has('elem_invert') ? '25% Ignore Elem Res' : null,
           st.masteryFlags?.has('phys_ignore_arm') ? 'Ignore Enemy Armour' : null,
+          st.keystones.has('twin_cast') ? '35% Twin Cast' : null,
           st.keystones.has('point_blank') ? 'Point Blank (+40% Close / −20% Far)' : null,
-          st.keystones.has('avatar_of_fire') ? 'Avatar of Fire (100%→Fire)' : null
+          st.keystones.has('avatar_fire') ? 'Avatar of Fire (100%→Fire)' : null
         ].filter(Boolean).join(', ') || 'Standard', 'Special passive & keystone hit rules', 'text-cyan-200')}
         ${convRows || statRow('Damage Conversion', 'None', 'No Phys/Elem conversion modifiers active', 'text-slate-400')}
       </div>
@@ -349,7 +353,7 @@ export function renderStatsDefenceTab({ st, p, refLvl, refHit, armorPdr, evaChan
   const combPdrRef = Math.min(st.maxPhysDr, armorPdr + st.physDr + st.jadeDr);
   const lucky = st.uniques.has('svallin');
   const blockChance = lucky ? 100 * (1 - (1 - st.blockChance/100)**2) : st.blockChance;
-  const combinedAvoid = (1 - (1 - effDodge / 100) * (1 - evaChance / 100) * (1 - blockChance / 100 * (st.keystones.has('glancing_blows') ? 0.35 : 1))) * 100;
+  const combinedAvoid = (1 - (1 - effDodge / 100) * (1 - evaChance / 100) * (1 - blockChance / 100 * (st.asc.turtleCharm ? 0.85 : 1))) * 100;
 
   const momActive = st.manaShare > 0;
   const momPool = momActive ? Math.min(st.effectiveMaxMp, Math.round(st.maxHp * st.manaShare / (1 - st.manaShare))) : 0;
@@ -363,8 +367,8 @@ export function renderStatsDefenceTab({ st, p, refLvl, refHit, armorPdr, evaChan
   const effectiveLifeRegen = (st.keystones.has('vaal_pact') || st.keystones.has('zealots_oath')) ? 0 : hpRegenRate;
   const esRechargeRate = (st.maxEs || 0) * 0.18 * (st.esRechargeMult || 1);
   const esRechargeDelay = st.keystones.has('wicked_ward') && st.uniques.has('soul_strike') ? 1.0 : (st.keystones.has('wicked_ward') || st.uniques.has('soul_strike')) ? 1.5 : 3.0;
-  const esExtraRegen = (st.uniques.has('graven_secret') ? st.effPower*4 : 0) + (st.keystones.has('zealots_oath') && st.maxEs > 0 ? hpRegenRate : 0) + (st.maxEs > 0 && st.masteryFlags?.has('es_regen_3') ? st.maxEs * 0.03 : 0);
-  const mbFlaskMult = (1+(st.gear.flaskRecovery || 0)/100)*(1+(st.gear.flaskEffect||0)/100);
+  const esExtraRegen = (st.uniques.has('graven_secret') ? st.effPower*4 : 0) + (st.keystones.has('zealots_oath') && st.maxEs > 0 ? hpRegenRate + 8 : 0) + (st.maxEs > 0 && st.masteryFlags?.has('es_regen_3') ? st.maxEs * 0.03 : 0);
+  const mbFlaskMult = (1+(st.gear.flaskRecovery || 0)/100)*(st.asc.sacredFlow ? 1.2 : 1);
 
   const resElements = [
     { key:'fire', name: 'Fire Resistance', icon: '\uE107', color: 'text-orange-300' },
@@ -388,8 +392,8 @@ export function renderStatsDefenceTab({ st, p, refLvl, refHit, armorPdr, evaChan
         ${statRow('Lowest Elemental Resistance', `${effRes}% / ${maxRes}%`, `Uncapped ${rawRes}% ${overcapLabel}${st.elemWeakPenalty ? ` • <span class="text-rose-400">Map −${st.elemWeakPenalty}% Elem Weak</span>` : ''}`, effRes >= maxRes ? 'text-emerald-300' : 'text-amber-300')}
         ${resElements.map(el => statRow(
           `${el.icon} ${el.name}`,
-          el.isChaos && st.keystones.has('ci') ? '100% (CI)' : `${el.isChaos ? st.chaosRes : st.elementRes[el.key]}% <span class="text-slate-400 text-[10px]">(Max ${el.isChaos ? st.maxChaosRes : st.elementCaps[el.key]}%)</span>`,
-          el.isChaos && st.keystones.has('ci') ? 'Chaos Inoculation sets Max Life to 1' : el.isChaos ? 'Chaos mitigation' : `Uncapped ${st.rawElementRes[el.key]}%`,
+          el.isChaos && st.keystones.has('ci') ? '100% (CI)' : `${el.isChaos ? st.chaosRes : st.elementRes[el.key]}% <span class="text-slate-400 text-[10px]">(Max ${el.isChaos ? st.maxChaosRes : maxRes}%)</span>`,
+          el.isChaos && st.keystones.has('ci') ? 'Chaos Inoculation sets Max Life to 1' : el.isChaos && st.asc.ravenousDoubt ? 'Ravenous Doubt grants +25% and raises the cap by 5%' : el.isChaos ? 'Chaos mitigation' : `Uncapped ${st.rawElementRes[el.key]}%`,
           el.color
         )).join('')}
         ${statRow('Maximum Resistance Cap', `${maxRes}%`, maxResNote, 'text-cyan-300')}
@@ -408,7 +412,7 @@ export function renderStatsDefenceTab({ st, p, refLvl, refHit, armorPdr, evaChan
         ${statRow('Dodge Chance', `${effDodge}%`, rawDodge > maxDodge ? `Raw ${rawDodge}% (Hard Cap ${maxDodge}% vs hits)` : `Avoids incoming hits completely (not DoT • Hard Cap ${maxDodge}%)`, 'text-sky-300')}
         ${statRow('Evasion Rating', `${st.eva}`, evaNotes.join(' • '), 'text-emerald-300')}
         ${statRow(`Estimated Evade Chance (Lv.${refLvl})`, `${evaChance.toFixed(1)}%`, `Formula: eva / (eva + 320 + 18×Lv.${refLvl}), Cap 60%`, 'text-emerald-200')}
-        ${statRow('Attack / Hit Block Chance', blockChance.toFixed(2)+'%', lucky ? 'Lucky, rolled twice at '+st.blockChance+'% (65% cap)' : st.keystones.has('glancing_blows') ? 'Blocked hits deal 65% damage' : 'Blocked hits deal no damage', blockChance > 0 ? 'text-yellow-300' : 'text-slate-400')}
+        ${statRow('Attack / Hit Block Chance', blockChance.toFixed(2)+'%', lucky ? 'Lucky, rolled twice at '+st.blockChance+'% (65% cap)' : st.asc.turtleCharm ? 'Blocked hits deal 15% damage' : 'Blocked hits deal no damage', blockChance > 0 ? 'text-yellow-300' : 'text-slate-400')}
         ${statRow('Combined Hit Avoidance', `${combinedAvoid.toFixed(1)}%`, 'Chance for any non-DoT hit to deal 0 damage', 'text-cyan-300')}
       `, `${effDodge}% Dodge`)}
 
@@ -429,7 +433,7 @@ export function renderStatsDefenceTab({ st, p, refLvl, refHit, armorPdr, evaChan
       <div class="grid grid-cols-1 md:grid-cols-2 gap-1.5">
         ${statRow('Life Regeneration', `${effectiveLifeRegen.toFixed(1)} /s`, st.keystones.has('vaal_pact') ? 'Disabled by Vaal Pact' : st.keystones.has('zealots_oath') ? `Redirected to ES by Zealot's Oath (${hpRegenRate.toFixed(1)}/s)` : `${baseRegenPct.toFixed(1)}% Max Life${(st.lifeRegenPct || 0) > 0 ? ' (incl. Vitality)' : ''} + ${st.hpRegen} flat/s`, 'text-emerald-300')}
         ${statRow('ES Recharge & Regen', `${esRechargeRate.toFixed(1)} /s (${esRechargeDelay.toFixed(1)}s delay)`, `${esExtraRegen > 0 ? `+ ${esExtraRegen.toFixed(1)}/s continuous ES regen • ` : ''}Recharge Mult ×${(st.esRechargeMult || 1).toFixed(2)}`, 'text-cyan-300')}
-        ${statRow('Life Leech', `${st.leech}% of Hit`, `${(st.keystones.has('vaal_pact') || st.uniques.has('acuity')) ? 'Instant leech for qualifying hits' : 'Standard Leech rate (22% per hit factor)'}`, 'text-rose-300')}
+        ${statRow('Life Leech', `${st.leech}% of Hit`, `${(st.keystones.has('vaal_pact') || st.uniques.has('acuity')) ? 'Instant / Boosted Leech (55% cap factor)' : 'Standard Leech rate (22% per hit factor)'}`, 'text-rose-300')}
         ${statRow('Recovery on Kill', `+${st.lifeOnKill} HP / +${st.esOnKill} ES / +${st.manaOnKill} MP`, 'Triggered per monster slain', 'text-emerald-200')}
         ${statRow('Life & Mana Flasks', `${Math.round(st.maxHp * 0.45 * mbFlaskMult)} HP / ${Math.round(st.effectiveMaxMp * 0.50 * mbFlaskMult)} MP`, `${p.flasks?.hp ?? 0} HP / ${p.flasks?.mp ?? 0} MP charges${st.uniques.has('mageblood') ? ' (Mageblood Auto <45%)' : ''}`, 'text-amber-200')}
         ${statRow('Ailment & Crit Immunities', [
@@ -490,7 +494,7 @@ export function renderStatsOtherTab({ st, p, cls }) {
     : 'None equipped';
 
   const keystoneItems = Array.from(st.keystones || []).map(kid => {
-    const node = PASSIVE_NODES.find(n => n?.type === 'keystone' && n.stats?.keystone === kid);
+    const node = PASSIVE_NODES.find(n => n.type === 'keystone' && n.stats?.keystone === kid);
     const label = node ? `${node.name}: ${node.desc}` : kid;
     return `<div class="text-[10.5px] text-amber-200 bg-black/40 border border-amber-500/25 rounded px-2 py-1">★ ${statsEscHtml(label)}</div>`;
   });
@@ -527,7 +531,9 @@ export function renderStatsOtherTab({ st, p, cls }) {
   if ((p.momentumStacks || 0) > 0 && (p.momentumTimer || 0) > 0) tempBuffs.push(`Momentum ×${p.momentumStacks} (+${p.momentumStacks * 5}% Speed, +${p.momentumStacks * 4}% More Dmg, ${p.momentumTimer.toFixed(1)}s)`);
   if ((p.phaseDashT || 0) > 0) tempBuffs.push(`Phasing (+${Math.round(p.phaseSpeed*100)}% Speed, ${p.phaseDashT.toFixed(1)}s)`);
   if (p.eoTimer > 0 && st.keystones.has('eo')) tempBuffs.push(`Elemental Overload (${p.eoTimer.toFixed(1)}s)`);
+  if (p.trinityTimer > 0 && st.keystones.has('trinity')) tempBuffs.push(`Trinity (${p.trinityTimer.toFixed(1)}s)`);
   if (p.soulCharges > 0) tempBuffs.push(`Soul Charges ×${p.soulCharges}`);
+  if (p.soulHarvStacks > 0) tempBuffs.push(`Soul Harvest ×${p.soulHarvStacks}`);
   if (p.consecratedActive || st.sulphurGround) tempBuffs.push('Consecrated Ground (+20% Dmg & Regen)');
   if ((runtime.winterOrbStages || 0) > 0 && (runtime.winterOrbTimer || 0) > 0) tempBuffs.push(`Winter Orb ${runtime.winterOrbStages}/8 (${runtime.winterOrbTimer.toFixed(1)}s)`);
   if (Array.isArray(runtime.consecratedZones) && runtime.consecratedZones.some(cz => Math.hypot((p.x || 0) - cz.x, (p.y || 0) - cz.y) <= cz.r)) tempBuffs.push('Zealotry Consecrated Ground (+4% Regen)');
@@ -540,7 +546,6 @@ export function renderStatsOtherTab({ st, p, cls }) {
   const xpPct = state.nextXp > 0 ? Math.min(100, ((state.xp || 0) / state.nextXp) * 100) : 100;
   const activeAtlasNodes = getActiveAtlasNodes(state);
   const earnedAtlasPts = getExpectedAtlasPoints(state);
-  const earnedQuestPassivePts = getExpectedAtlasQuestPassivePoints(state);
   const activeAtlasIdx = Math.max(0, Math.min(2, Math.floor(Number(state.activeAtlasLoadout) || 0)));
   const allocatedAtlasCount = Math.max(0, activeAtlasNodes.length - 1);
   const unspentAtlasPts = Math.max(0, earnedAtlasPts - allocatedAtlasCount);
@@ -573,7 +578,7 @@ export function renderStatsOtherTab({ st, p, cls }) {
         ${statRow('Item Quantity (IIQ)', `+${st.iiq}%`, `Includes +${pb.iiq || 0}% Pets${mapIiq ? ` • +${mapIiq}% Map IIQ` : ''}`, 'text-amber-300')}
         ${statRow('Item Rarity (IIR)', `+${st.iir}%`, `Includes +${pb.iir || 0}% Pets${mapIir ? ` • +${mapIir}% Map IIR` : ''}`, 'text-amber-200')}
         ${statRow(`Equipped Pactspirits (${equippedPets.length}/6)`, `+${pb.speed || 0} Pet Spd`, `${statsEscHtml(activePetLoadoutName)} • ${petNames}`, 'text-pink-300')}
-        ${statRow('Experience & Tree Points', `Lv.${state.level} (${xpPct.toFixed(1)}%)`, `${(state.xp || 0).toLocaleString()} / ${(state.nextXp || 0).toLocaleString()} XP • ${state.allocatedNodes?.length || 0} Nodes (${state.unspentPts || 0} Unspent) • ${earnedQuestPassivePts}/${ATLAS_QUEST_PASSIVE_POINTS} Quest Pts`, 'text-slate-100')}
+        ${statRow('Experience & Tree Points', `Lv.${state.level} (${xpPct.toFixed(1)}%)`, `${(state.xp || 0).toLocaleString()} / ${(state.nextXp || 0).toLocaleString()} XP • ${state.allocatedNodes?.length || 0} Nodes (${state.unspentPts || 0} Unspent)`, 'text-slate-100')}
         ${statRow('Atlas Progression', `${earnedAtlasPts} / ${ATLAS_MAX_POINTS} Pts`, `Loadout ${activeAtlasIdx + 1} (${allocatedAtlasCount} Allocated, ${unspentAtlasPts} Unspent) • Highest T${state.maxTierUnlocked || 1} • ${state.atlasMapsCompleted || 0} Maps Done`, 'text-fuchsia-300')}
       `)}
     </div>

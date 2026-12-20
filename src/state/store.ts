@@ -30,7 +30,7 @@ function emptyCurseSupports() {
 
 export function resetSupportEffects(p=runtime.player) {
   Object.assign(p,{intensityStacks:0,intensityDistance:0,traumaSupportStacks:0,traumaSupportT:0,
-    trinityResonance:null,resonanceT:0,esLeechT:0,innervationT:0,crueltyT:0,crueltyPct:0,
+    trinityResonance:null,resonanceT:0,esLeechT:0,manaLeechPool:0,innervationT:0,crueltyT:0,crueltyPct:0,
     devourIcd:0,voidCharges:4,voidRecharge:0,cwc:null});
 }
 
@@ -60,9 +60,9 @@ const createRuntime = (): RuntimeState => ({
     ...emptyVortex(),
     x:700, y:700, hp:160, maxHp:160, es:0, maxEs:0, mp:80, maxMp:80, aimAng:0, walkT:0, swingT:0,
     buffShrine:0, eoTimer:0, bleedT:0, hinderT:0, freezeT:0, flasks:{hp:5, mp:5}, hhBuffs:[], eternityBuffs:createEmptyEternityBuffs(),
-    cocCds:{}, cocNext:{}, attackDeadlines:{}, poetCd:0, esDelay:0, rfActive:false, rfTick:0, siphonBuffT:0, traumaStacks:0, traumaTimer:0,
+    cocCds:{}, cocNext:{}, attackDeadlines:{}, poetCd:0, esDelay:0, rfActive:false, rfTick:0, siphonBuffT:0, traumaStacks:0, traumaTimer:0, lastElem:null, trinityTimer:0,
     windBurstT:0, momentumStacks:0, momentumTimer:0, phaseDashT:0, phaseRunT:0, phaseMeleeT:0, phaseSecondary:0, phaseSpeed:0, phaseMore:0, unleashSeals:3, unleashCd:0, soulCharges:0, soulChargeT:0,
-    consecratedActive:false, recentHitTimer:0, hitVolleys:new Set(), stationaryT:0, sulphurCd:0, autoFlaskCd:0,
+    soulHarvStacks:0, soulHarvT:0, consecratedActive:false, recentHitTimer:0, hitVolleys:new Set(), stationaryT:0, sulphurCd:0, autoFlaskCd:0,
     charges:{ end:0, endT:0, frenzy:0, frenzyT:0, power:0, powerT:0 }, chargeGenCd:0,
     fortifyStacks:0, fortifyT:0, rage:0, rageGenCd:0, rageDecayDelay:0, elusiveEffect:0, elusiveT:0,
     lifetapT:0, arcaneSurgeBuffT:0, infusionT:0, channelTime:0, channelDecayT:0, combatRushT:0,

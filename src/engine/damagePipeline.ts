@@ -1,5 +1,3 @@
-import { exposureReduction, fireDotResistanceMultiplier } from './exposure';
-import { getEnemyCurseModifiers } from './curseModifiers';
 import { effectiveSkillLevel } from '../state/gems';
 import { SKILLS } from '../data/skills';
 import { isSupportCompatible } from '../data/supports';
@@ -20,19 +18,19 @@ const worker = new WorkerQueue<DamageInput, Output>(
 function snapshot(st) {
   const p = runtime.player;
   const { rawFlatDmg, physAsExtraFire, seqPhysExtra, seqNonChaosAsChaos, shrineExtraChaosPct,
-    conv, keystones, effFrenzy, frenzyDamage, masteryFlags, moreSpellDmg,
+    conv, keystones, effFrenzy, frenzyDamage, keystoneEffect, masteryFlags, moreSpellDmg,
     shrineMoreDmg, lifetapActive, infusionActive, rage, seqMoreElem, seqMorePhys,
     seqMeleeAoeDmg, spellIncrease, dmgPct, physDmgPct, elemDmgPct, fireDmgPct, coldDmgPct, lightDmgPct,
-    brandDmgPct, totemDmgPct, chaosDmgPct } = st;
+    brandDmgPct, totemDmgPct, chaosDmgPct, season } = st;
   return {
     stats:{ str:st.str, classDamage:st.classDamage, effPower:st.effPower, effEnd:st.effEnd, effectiveMaxMp:st.effectiveMaxMp, manaCost:st.manaCost,
       gear:st.gear, uniques:st.uniques, omniMore:st.omniMore, squireActive:st.squireActive, attackIncrease:st.attackIncrease,
       rawFlatDmg, physAsExtraFire, seqPhysExtra, seqNonChaosAsChaos, shrineExtraChaosPct,
-      conv, keystones, effFrenzy, frenzyDamage, masteryFlags, moreSpellDmg,
+      conv, keystones, effFrenzy, frenzyDamage, keystoneEffect, masteryFlags, moreSpellDmg,
       shrineMoreDmg, lifetapActive, infusionActive, rage, seqMoreElem, seqMorePhys,
       seqMeleeAoeDmg, spellIncrease, dmgPct, physDmgPct, elemDmgPct, fireDmgPct, coldDmgPct, lightDmgPct,
-      brandDmgPct, totemDmgPct, chaosDmgPct, asc:st.asc },
-    player:{ rfActive:p.rfActive, rfMore:p.rfMore, soulCharges:p.soulCharges, momentumTimer:Number(p.momentumTimer>0),
+      brandDmgPct, totemDmgPct, chaosDmgPct, season, asc:{ druidicChampion:st.asc.druidicChampion, pyromanticPact:st.asc.pyromanticPact } },
+    player:{ rfActive:p.rfActive, rfMore:p.rfMore, soulCharges:p.soulCharges, trinityTimer:Number(p.trinityTimer>0), momentumTimer:Number(p.momentumTimer>0),
       momentumStacks:p.momentumStacks, hp:p.hp, maxHp:p.maxHp, es:p.es, maxEs:p.maxEs,
       esLeechT:Number(p.esLeechT>0), innervationT:Number(p.innervationT>0), intensityStacks:p.intensityStacks,
       trinityResonance:p.trinityResonance, traumaSupportStacks:p.traumaSupportStacks }
@@ -107,7 +105,7 @@ export function resolveAilments(e:Enemy, dt:number, moving:boolean, st) {
   const next = preparedDots.get(e);
   if (next) {
     preparedDots.delete(e);
-    if (!st.asc?.ramakoSunsLight && !exposureReduction(e,'fire') && !st.keystones?.has('voracious_flame') && !e.ruptureT && !e.curses?.length && !e.withered?.length && next.generation === generation && next.dt === dt && next.moving === moving &&
+    if (!e.ruptureT && !e.curses?.length && !e.withered?.length && next.generation === generation && next.dt === dt && next.moving === moving &&
         next.original === e.ailments && next.revision === ailmentRevision(e.ailments) &&
         next.mods === e.mods && next.expMods === e.expMods &&
         next.wither === e.wither && next.vulnerability === e.vulnerability &&
@@ -118,7 +116,7 @@ export function resolveAilments(e:Enemy, dt:number, moving:boolean, st) {
       return next.result.damage;
     }
   }
-  return tickEnemyAilments(e,dt,moving,st,fireDotResistanceMultiplier(e,st,getEnemyCurseModifiers(e,st).fireResDelta));
+  return tickEnemyAilments(e,dt,moving,st);
 }
 
 export function castDamage(id:string, st, supports:string[], level:number, dmgScale=1, baseScale=dmgScale) {

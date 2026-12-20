@@ -25,7 +25,7 @@ const FORWARD_OFFSET_SKILLS = new Set(['cleave', 'ground_slam', 'bone_shatter', 
 function triggerRange(sid: string, mediumRange: number) {
   const sk = SKILLS[sid];
   if (!sk) return mediumRange;
-  if (STRIKE_SKILLS.has(sid)) return Math.min(mediumRange,(sk.meleeRange||105)+50*(getPlayerStats().gear.strikeRange||0));
+  if (STRIKE_SKILLS.has(sid)) return Math.min(mediumRange, sk.meleeRange || 105);
   if (SELF_AOE_SKILLS.has(sid)) {
     if ((sid === 'vortex' || sid === 'ice_nova') && runtime.projectiles.some(pr => pr.isFrostbolt)) return mediumRange;
     const st = getPlayerStats();

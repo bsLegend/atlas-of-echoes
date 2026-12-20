@@ -1,8 +1,8 @@
 import { CURSE_DEFS } from '../data/curses';
 import type { ActiveCurse } from '../types';
 
-export function witherMultiplier(e,st=null) {
-  return 1+(e.wither>0 ? 0.15 : 0)+(e.withered?.length || 0)*.06*(1+(st?.gear?.witherEffect||0)/100);
+export function witherMultiplier(e) {
+  return 1+(e.wither>0 ? 0.15 : 0)+(e.withered?.length || 0)*0.06;
 }
 
 const neutral = {
@@ -25,21 +25,20 @@ export function getEnemyCurseModifiers(e, st?:Record<string,any>) {
   const m = {...neutral};
   for (const c of (e.curses || []) as ActiveCurse[]) {
     if (c.kind==='hex' && e.hexproof && !c.bypassHexproof && !st?.bypassHexproof) continue;
-    if (c.preventCrit || (c.kind==='mark' && st?.masteryFlags?.has('mark_no_crit'))) m.cannotCrit = true;
+    if (c.preventCrit) m.cannotCrit = true;
     if (c.kind==='mark') m.mark = c.id;
     if (c.id==='punishment') m.punishment = true;
     const t = (c.level-1)/19;
     for (const [k,[lo,hi]] of Object.entries(CURSE_DEFS[c.id].values)) {
       const value = k==='lessDamage' && curseBoss(e) ? 10 : lo+(hi-lo)*t;
-      const late=Number.isFinite(c.maxDuration) && c.duration<=.5*c.maxDuration && st?.masteryFlags?.has('curse_late');
-      m[k] += value*c.effectMult*(late?1+.2/(1+(st.curseEffectPct||0)/100):1);
+      m[k] += value*c.effectMult;
     }
   }
   m.hasAlchemistMark = m.mark==='alchemists_mark';
   m.splitCount = Math.floor(m.splitCount);
   m.actionSpeedMult = Math.max(0.1,1-m.slow/100);
   m.ailmentDecayMult = 1/(1+m.expiry/100);
-  m.accuracyMult = Math.max(0,1-m.lessAccuracy/100)*(m.mark?1-(st?.gear?.markAccuracyLoss||0)/100:1);
+  m.accuracyMult = Math.max(0,1-m.lessAccuracy/100);
   m.dmgDealtMult = Math.max(0,1-m.lessDamage/100);
   if (e.malignantMadness>0) {
     m.actionSpeedMult *= 0.9;
@@ -49,7 +48,6 @@ export function getEnemyCurseModifiers(e, st?:Record<string,any>) {
     m.dmgDealtMult *= 0.9;
     m.moveMult = 0.8;
   }
-  if (e.curses?.length && st?.masteryFlags?.has('curse_hinder')) m.moveMult=Math.min(m.moveMult,.85);
   return m;
 }
 

@@ -7,7 +7,7 @@ import { computeSkillCastParams, getPlayerStats } from '../state/stats';
 import { simulation } from './clock';
 import { castSkill } from './combat';
 import { skillLanding } from './placement';
-import { ascCombat, nearbyTargets } from './ascendancyEffects';
+import { nearbyTargets } from './ascendancyEffects';
 import { spawnParticles } from './update';
 import { audio } from '../render/audio';
 
@@ -52,8 +52,7 @@ export function destroyTotem(t:TotemInstance) {
 }
 
 export function placeTotems(skillId,tx,ty,skLvl,supps,stats,config) {
-  const {gem,cap,level,hp,life,emerge} = config;
-  const count=config.count===1 && stats.masteryFlags?.has('double_totem') && Math.random()<.3 ? 2 : config.count;
+  const {gem,cap,level,hp,life,emerge,count} = config;
   const p = runtime.player;
   const angle = Math.atan2(ty-p.y,tx-p.x);
   for (let i=0;i<count && cap>0;i++) {
@@ -69,27 +68,20 @@ export function placeTotems(skillId,tx,ty,skLvl,supps,stats,config) {
       createdTick:simulation.tick};
     defenses(t,stats);
     list.push(t);
-    const a=ascCombat();
-    a.timers.totem=a.time+4;
-    if (stats.masteryFlags?.has('totem_taunt')) for (const e of nearbyTargets(t,200)) {
-      a.tauntingTotems.set(e,{id:t.id,until:a.time+1+(stats.gear.tauntDuration||0)/100});
-      e.tauntedUntil=a.time+1+(stats.gear.tauntDuration||0)/100;
-    }
   }
   audio.playTotem();
 }
 
 export function damageTotem(t:TotemInstance,raw:number,opts:{dmgType?:string;isEnemy?:boolean;chill?:number;freeze?:boolean}={}) {
   if (t.hp<=0) return;
-  const stats=getPlayerStats();
-  const a = defenses(t,stats);
+  const a = defenses(t,getPlayerStats());
   const enemy = opts.isEnemy!==false;
   const type = opts.dmgType || 'phys';
   const grace = AURAS.grace.stats;
   if (enemy && a.grace && Math.random()<Math.min(0.75,a.grace*(grace.dodge+grace.eva/20)/100)) return;
   const det = AURAS.determination.stats;
   const armor = (a.determination||0)*det.armor;
-  const dr = type==='phys' ? Math.min(0.9,(stats.gear.totemDr||0)/100+(a.determination||0)*det.physDr/100+armor/(armor+Math.max(1,5*raw)))
+  const dr = type==='phys' ? Math.min(0.9,(a.determination||0)*det.physDr/100+armor/(armor+Math.max(1,5*raw)))
     : (t[type==='lightning' ? 'lightRes' : type+'Res']||0)/100;
   const dmg = raw*(1-dr)*(enemy ? 0.2 : 1);
   const absorbed = type==='chaos' ? 0 : Math.min(t.es,dmg);
@@ -142,9 +134,8 @@ export function updateTotems(dt:number,st=getPlayerStats()) {
       ail.isFrozen = ail.instances.some(i=>i.type==='freeze');
       ail.chillEffect = ail.instances.find(i=>i.type==='chill')?.magnitude || 0;
     }
-    const floor=st.masteryFlags?.has('totem_speed');
-    if (!floor && ail?.isFrozen) continue;
-    const elapsed = floor?dt:dt*(1-(ail?.chillEffect||0));
+    if (ail?.isFrozen) continue;
+    const elapsed = dt*(1-(ail?.chillEffect||0));
     if (t.emergeTimer>0 && (t.emergeTimer-=elapsed)>1e-9) continue;
     if (t.skillCd>0) {
       t.skillCd-=elapsed;

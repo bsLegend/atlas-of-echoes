@@ -1020,13 +1020,3 @@ body:has(#activeMapModsPanel:not(.hidden)) #gemNotices {
   #filterTabs, #filterPresets { grid-template-columns: repeat(auto-fit,minmax(75px,1fr)); }
   #filterList { min-height: 145px; }
 }
-
-#ascCards { grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
-#ascCards article { padding:12px; }
-#ascCards li { padding:4px 0; }
-#ascCards p { white-space:pre-line; }
-@media (max-width:740px) { #ascCards { grid-template-columns:1fr; } }
-
-#treeNodeHover .text-slate-200, #treeNodeHover p { white-space:pre-line; }
-#ascCards article { min-width:0; }
-#ascCards ul { max-height:218px; overflow:auto; }

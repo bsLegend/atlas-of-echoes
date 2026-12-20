@@ -8,8 +8,6 @@ import { runtime, state } from '../state/store';
 import { castSkill } from '../engine/combat';
 import { enterBossRealm, type BossRealmId } from '../engine/leagues/bossRealms';
 import { craftStrongbox, openStrongbox } from '../engine/mapEvents';
-import { detonateMines } from '../engine/devices';
-import { toggleWardenPower } from '../engine/ascendancyEffects';
 import { toggleHudDrawer } from './hud';
 import { closeModal, openModal } from './modals/modalManager';
 import {
@@ -305,8 +303,6 @@ export function initDelegation(): void {
         break;
       case 'zoom-tree': zoomTree(Number(arg)); break;
       case 'ascend': ascend(arg); break;
-      case 'detonate-mines': detonateMines(); break;
-      case 'warden-power': toggleWardenPower(arg); break;
       case 'pick-ascendancy': openAscendancyPicker(); break;
       case 'focus-ascendancy': focusAscendancy(); break;
       case 'respec-ascendancy': respecAscendancy(); break;

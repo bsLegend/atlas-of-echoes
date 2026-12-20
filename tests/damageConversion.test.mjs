@@ -127,20 +127,19 @@ test('Herald of Ash still adds Physical as Extra Fire when Tornado Shot is 100% 
   assert.deepEqual(bd.appliedExtras, [{ from: 'phys', to: 'fire', pct: 15 }]);
 });
 
-test('End-to-end Ranger: mastery and gear 100%+ Phys→Cold conversion with Herald of Ash keeps extra fire damage', () => {
+test('End-to-end Ranger: passive 100%+ Phys→Cold conversion with Herald of Ash keeps extra fire damage', () => {
   const hero = createNewSave('ranger');
   hero.equipped = {
     weapon: normalizeItem({ uid: 'w_bow', name: 'Test Bow', slot: 'weapon', weaponType: 'bow', rarity: 'normal', ilvl: 10, stats: { dmg: 100 } }),
     offhand: null, helm: null, chest: null, gloves: null, boots: null, belt: null, ring1: null, ring2: null, amulet: null,
   };
-  const fangs = PASSIVE_NODES.filter(Boolean).find(n => n.name === 'Fangs of Frost');
-  const winter = PASSIVE_NODES.filter(Boolean).find(n => n.name === 'Winter Spirit');
-  const coldMastery = PASSIVE_NODES.filter(Boolean).find(n => n.type === 'mastery' && n.masteryCat === 'Cold Mastery');
+  const fangs = PASSIVE_NODES.find(n => n.name === 'Fangs of Frost');
+  const winter = PASSIVE_NODES.find(n => n.name === 'Winter Spirit');
+  const coldMastery = PASSIVE_NODES.find(n => n.type === 'mastery' && n.masteryCat === 'cold');
   assert.ok(fangs && winter && coldMastery);
 
   hero.allocatedNodes = [fangs.id, winter.id, coldMastery.id];
-  hero.allocatedMasteries = { [coldMastery.id]: '4116' };
-  hero.equipped.gloves={slot:'gloves',stats:{convPhysToCold:60}};
+  hero.allocatedMasteries = { [coldMastery.id]: 'cold_conv' }; // 40 + 40 + 40 = 120% Phys->Cold
   hero.unlockedAuras = { ...hero.unlockedAuras, herald_ash: 1 };
   hero.auraSlots = ['herald_ash', null, null, null, null];
   hero.activeAuras = ['herald_ash'];
@@ -154,8 +153,7 @@ test('End-to-end Ranger: mastery and gear 100%+ Phys→Cold conversion with Hera
   const bd = computeSkillDamageBreakdown('tornado_shot', st, [], 1);
   assert.equal(bd.base.phys, 0);
   assert.ok(bd.base.cold > 0);
-  assert.equal(st.gear.physExtraCold,10); // Winter Spirit adds cold from the original physical hit.
-  close(bd.base.fire, bd.base.cold / 1.10 * (st.physAsExtraFire / 100));
+  close(bd.base.fire, bd.base.cold * (st.physAsExtraFire / 100));
   assert.ok(bd.dmgMap.fire > 0);
   assert.ok(bd.appliedConversions.some(c => c.from === 'phys' && c.to === 'cold' && c.pct === 100));
   assert.ok(bd.appliedExtras.some(c => c.from === 'phys' && c.to === 'fire' && c.pct === st.physAsExtraFire));
@@ -360,8 +358,8 @@ test('Damage pipeline worker snapshot includes elemDmgPct and matches direct cal
   hero.unlockedAuras = { ...hero.unlockedAuras, herald_ash: 1 };
   hero.auraSlots = ['herald_ash', null, null, null, null];
   hero.activeAuras = ['herald_ash'];
-  const focus = PASSIVE_NODES.filter(Boolean).find(n => n.name === 'Elemental Focus');
-  hero.allocatedNodes = [focus.id];
+  const fangs = PASSIVE_NODES.find(n => n.name === 'Fangs of Frost');
+  hero.allocatedNodes = [fangs.id];
   setState(hero);
   runtime.mode = 'map';
 
@@ -369,7 +367,7 @@ test('Damage pipeline worker snapshot includes elemDmgPct and matches direct cal
   hero.hotbar[0] = id;
   hero.unlockedSkills[id] = 1;
   const st = getPlayerStats();
-  assert.equal(st.elemDmgPct, 40);
+  assert.equal(st.elemDmgPct, 20);
   assert.ok(st.physAsExtraFire >= 15);
 
   prepareDamage(st, 1 / 30);

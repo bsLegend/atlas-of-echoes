@@ -127,7 +127,7 @@ test('packed proliferation matches unpruned effects through expirations and stac
   assert.ok(compact.ailments.instances.length<50);
   assert.equal(full.ailments.instances.length,3500);
   for (const e of [compact,full]) {
-    hit(e,{}, {asc:{oathOfSummer:true}});
+    hit(e,{}, {asc:{strikeTwice:true,heavySnows:true}});
     for (const type of ['poison','bleed']) {
       spread(e,Array(12).fill({type,magnitude:10,remaining:2,maxDuration:2}));
       assert.equal(e.ailments.instances.filter(i=>i.type===type).length,12);
@@ -140,14 +140,19 @@ test('packed proliferation matches unpruned effects through expirations and stac
   }
 });
 
-test('Oath of Spring stacks independent shocks and caps their combined effect',()=>{
-  const e=enemy(), stats={asc:{oathOfSpring:true}};
-  for (let i=0;i<60;i++) hit(e,{light:1000},stats,{isCrit:true});
-  close(e.ailments.shockEffect,1);
-  tickEnemyAilments(e,1,false);
-  hit(e,{light:100},stats,{isCrit:true});
-  tickEnemyAilments(e,1,false);
-  close(e.ailments.shockEffect,.02);
+test('redundant direct effects still propagate and weaker runners-up resume after expiry',()=>{
+  const e=enemy(), neighbour=enemy();
+  const stats={asc:{strikeTwice:true}};
+  hit(e,{light:1000},stats,{isCrit:true});
+  hit(e,{light:1000},stats,{isCrit:true});
+  const weaker=hit(e,{light:100},stats,{isCrit:true});
+  assert.equal(e.ailments.instances.length,2);
+  spread(neighbour,weaker);
+  assert.ok(neighbour.ailments.shockEffect>0);
+  spread(e,[{type:'shock',magnitude:.1,remaining:3,maxDuration:3,combustion:0}]);
+  close(e.ailments.shockEffect,.75);
+  tickEnemyAilments(e,2,false);
+  close(e.ailments.shockEffect,.075);
 });
 
 test('incremental spread retains weaker effects when the strongest expires',()=>{
@@ -247,7 +252,7 @@ test('critical multiplier, resistances, supports and proliferation',()=>{
   close(stacks[0].remaining,5.8);
   const other=enemy();
   spread(other,stacks);
-  const expected=90*2*1.45*1.25*1.2;
+  const expected=90*2.2*1.45*1.25*1.2;
   close(tickEnemyAilments(e,1,false),expected*0.7);
   close(tickEnemyAilments(other,1,false),expected*1.1);
   close(stacks[0].remaining,4.8);
@@ -279,7 +284,7 @@ test('passive bonuses and unique flags reach combat stats',()=>{
   const save=createNewSave('ranger');
   setState(save);
   for (const name of ['Breath of Rime','Breath of Flames','Static Blows','Dirty Techniques','Elemental Focus','Crimson Dance','Perfect Agony']) {
-    const n=PASSIVE_NODES.filter(Boolean).find(n=>n.name===name);
+    const n=PASSIVE_NODES.find(n=>n.name===name);
     assert.ok(n.desc.length>5,name);
     save.allocatedNodes.push(n.id);
   }
@@ -289,18 +294,17 @@ test('passive bonuses and unique flags reach combat stats',()=>{
   save.equipped.boots={fx:'legacy_fury'};
   const s=getPlayerStats();
   assert.ok(s.perfectAgony && s.crimsonDance && s.secretsOfSuffering);
-  assert.equal(s.bleedChance,25);
-  assert.equal(s.fireDotMulti,10);
-  assert.equal(s.fasterAilments,15);
+  assert.equal(s.bleedChance,50);
+  assert.equal(s.igniteChance,25);
   assert.equal(s.shockEffectMod,30);
-  assert.equal(s.freezeDuration,50);
-  assert.equal(s.nonDamagingAilmentEffect,20);
+  assert.equal(s.freezeDuration,30);
+  assert.equal(s.nonDamagingAilmentEffect,25);
   assert.equal(s.scorchEffectMod,35);
 });
 
 test('Elemental Overload is skill-specific on the dummy, lasts 8s and disables critical bonus',()=>{
   const save=createNewSave('elementalist');
-  save.allocatedNodes.push(PASSIVE_NODES.filter(Boolean).find(n=>n.name==='Elemental Overload').id);
+  save.allocatedNodes.push(PASSIVE_NODES.find(n=>n.name==='Elemental Overload').id);
   setState(save);
   const rand=Math.random;
   runtime.player.eoSkills={};

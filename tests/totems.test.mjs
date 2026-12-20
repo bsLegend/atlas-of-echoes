@@ -91,20 +91,16 @@ test('Runebinder blocks summoning before payment and Ancestral Bond permits prox
   assert.equal(r.player.hp,50);
 });
 
-test('direct totem kills award XP but only damage over time grants player on-kill buffs',async()=>{
-  const hero=setup([],{lifeOnKill:30});
-  const {ASCENDANCIES}=await load('data/ascendancies');
-  const {ascCombat}=await load('engine/ascendancyEffects');
-  hero.ascendancyId='slayer';
-  hero.allocatedAscendancyNodes=[ASCENDANCIES.slayer.nodes.find(n=>n.name==='Headsman').id];
+test('direct totem kills award XP but only damage over time grants player on-kill buffs',()=>{
+  const hero=setup(['Soul Harvester'],{lifeOnKill:30});
   r.player.hp=100;
   const xp=hero.xp;
   killEnemy(enemy(),undefined,{fromTotemId:1});
   assert.ok(hero.xp>xp);
   assert.equal(r.player.hp,100);
-  assert.equal(ascCombat().timers.speed,undefined);
+  assert.equal(r.player.soulHarvStacks,0);
   killEnemy(enemy(),undefined,{fromTotemId:1,isDot:true});
-  assert.equal(ascCombat().timers.speed,20);
+  assert.equal(r.player.soulHarvStacks,1);
   assert.ok(r.player.hp>100);
 });
 

@@ -221,7 +221,7 @@ export interface ClassDef {
 export type SkillTag =
   | 'Fire' | 'Cold' | 'Lightning' | 'Chaos' | 'Critical' | 'Physical' | 'Brand' | 'Totem' | 'AoE' | 'Projectile' | 'Melee' | 'Bow' | 'Strike' | 'Slam'
   | 'Trap' | 'Mine' | 'Minion' | 'Golem'
-  | 'Aura' | 'Herald' | 'Curse' | 'Hex' | 'Mark' | 'Warcry' | 'Guard' | 'Retaliation'
+  | 'Aura' | 'Herald' | 'Curse' | 'Hex' | 'Mark' | 'Warcry' | 'Guard'
   | 'Stance' | 'Arcane' | 'Movement' | 'Travel' | 'Blink' | 'Duration'
   | 'Attack' | 'Spell' | 'Support' | 'Trigger' | 'Channelling'
   | 'Chaining' | 'Nova' | 'Orb' | 'Awakened' | 'Exceptional';
@@ -241,8 +241,6 @@ export interface AilmentInstance {
 }
 
 export interface EnemyAilmentState {
-  hoarfrost?:number;
-  hoarfrostTime?:number;
   bonechill?:boolean;
   instances: AilmentInstance[];
   shockEffect: number;
@@ -256,8 +254,8 @@ export interface EnemyAilmentState {
   bleedStacks: number;
   combustion: number;
   crimsonDance?: boolean;
-  oathOfSpring?: boolean;
-  oathOfSummer?: boolean;
+  strikeTwice?: boolean;
+  heavySnows?: boolean;
   lastX?: number;
   lastY?: number;
 }
@@ -655,15 +653,6 @@ export interface PendingBarrageShot {
 }
 
 export interface PhantasmMinion {
-  cryUntil?:number;
-  crySpeed?:number;
-  hp:number;
-  maxHp:number;
-  es:number;
-  maxEs:number;
-  onslaught:number;
-  unholy:number;
-  leech:number[];
   id: number;
   x: number;
   y: number;
@@ -722,14 +711,12 @@ export interface CursedGroundZone {
 }
 
 export interface Enemy {
-  intimidatedUntil?:number;
   curses?: ActiveCurse[];
   hextouchReady?:Record<string,number>;
   malignantMadness?:number;
   withered?:number[];
   curseImmune?:boolean;
   hexproof?:boolean;
-  tauntedUntil?:number;
   debilitatedT?:number;
   bane?:{dps:number; remaining:number; hexCount:number};
   penanceEnergy?: number;
@@ -792,8 +779,6 @@ export interface Enemy {
 }
 
 export interface Projectile {
-  piercedCount?:number;
-  chainedCount?:number;
   forkDepthRemaining?: number;
   hasSplit?:boolean;
   fromTotemId?: number;
@@ -824,7 +809,6 @@ export interface Projectile {
   originY?: number;
   targetId?: any;
   isPhantasmProj?: boolean;
-  phantasmId?: number;
   isFrostbolt?: boolean;
   isTornadoPrimary?: boolean;
   isTornadoSecondary?: boolean;
@@ -891,15 +875,20 @@ export interface CharacterTracker {
 }
 
 export type BaseClassId = 'berserker' | 'ranger' | 'elementalist' | 'assassin' | 'druid' | 'witch';
-export type AscendancyId = 'juggernaut' | 'berserker' | 'chieftain' | 'warden' | 'deadeye' | 'pathfinder' | 'occultist' | 'elementalist' | 'necromancer' | 'slayer' | 'gladiator' | 'champion' | 'inquisitor' | 'hierophant' | 'guardian' | 'assassin' | 'trickster' | 'saboteur';
+export type AscendancyId =
+  | 'titan' | 'warbringer'
+  | 'deadeye' | 'pathfinder'
+  | 'stormweaver' | 'chronomancer'
+  | 'nightblade' | 'acolyte_of_chayula'
+  | 'infernalist' | 'blood_mage' | 'shaman' | 'oracle';
 
 export interface AscendancyNodeDef {
   id: string;
   ascendancyId: AscendancyId;
   name: string;
   type: 'origin' | 'small' | 'major';
-  choice?: boolean;
-  wheel?: { cx:number; cy:number; r:number };
+  branch: number;
+  tier: 0 | 1 | 2 | 3 | 4;
   x: number;
   y: number;
   connections: string[];
@@ -1014,8 +1003,6 @@ export interface SaveState {
   atlasClearedTiers: number[];
   atlasQuestProgress: Record<string, number>;
   completedAtlasQuests: string[];
-  /** Atlas quest IDs whose +1 character passive tree point reward has already been granted. */
-  claimedAtlasQuestPassivePts: string[];
   atlasT16Biomes: string[];
   atlasMapsCompleted: number;
   leagueProgress: Record<string, number>;
@@ -1100,7 +1087,6 @@ export interface MirageEncounters {
 }
 
 export interface BrandInstance {
-  jumpCooldown?:number;
   dmgScale: number;
   id: number;
   skillId: 'storm_brand' | 'armageddon_brand' | 'penance_brand' | 'arcanist_brand' | 'wintertide_brand';
@@ -1239,6 +1225,7 @@ export interface RuntimeState {
     crueltyPct?:number;
     innervationT?:number;
     esLeechT?:number;
+    manaLeechPool?:number;
     devourIcd?:number;
     traumaSupportStacks?:number;
     traumaSupportT?:number;

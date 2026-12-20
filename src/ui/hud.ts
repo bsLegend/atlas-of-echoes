@@ -7,9 +7,8 @@ import { SUPPORT_GEMS, getEffectiveSkillTags, getSupportDefs, isSupportCompatibl
 import { DELIRIUM_ORBS, OVERREALM_SHADOWS } from '../data/leagues';
 import { deliriousPct } from '../engine/leagues/delirium';
 import { currentAscendancy, optionsFor, getTotalAscendancyPoints } from '../engine/ascendancy';
-import { startFlask } from '../engine/flasks';
-import { retaliationRemaining } from '../engine/retaliation';
 import { ascCombat } from '../engine/ascendancyEffects';
+import { emit } from '../events';
 import { CLASSES } from '../data/classes';
 
 import { MAX_PLAYER_LEVEL } from '../data/constants';
@@ -578,39 +577,16 @@ export function updateBarsHUD() {
   const esEl = document.getElementById('esText');
   if (p.maxEs > 0) { esEl.classList.remove('hidden'); esEl.textContent = `${Math.ceil(p.es)} ES`; document.getElementById('esOrbRing').style.borderColor = 'rgba(34,211,238,0.75)'; }
   else { esEl.classList.add('hidden'); document.getElementById('esOrbRing').style.borderColor = 'rgba(34,211,238,0)'; }
-  const resource = p.mp;
+  const flame = st.asc.pyromanticPact;
+  const resource = flame ? ascCombat().flame : p.mp;
   const mpResPct = st.reservedMpPct || 0;
   document.getElementById('mpOrbFill').style.height = `${Math.max(0, Math.min(100 - mpResPct, (resource/Math.max(1, p.maxMp))*100))}%`;
   const resOrb = document.getElementById('mpOrbReserved');
   if (resOrb) resOrb.style.height = `${mpResPct}%`;
-  setHudText('mpText', `${Math.ceil(resource)}/${st.effectiveMaxMp}`);
+  setHudText('mpText', `${flame ? "\uE107 " : ""}${Math.ceil(resource)}/${st.effectiveMaxMp}`);
   document.getElementById('xpBarFill').style.width = state.level >= MAX_PLAYER_LEVEL ? '100%' : `${Math.min(100, (state.xp / Math.max(1, state.nextXp)) * 100)}%`;
   const xpPctHud = state.level >= MAX_PLAYER_LEVEL ? 'MAX' : `${((state.xp / Math.max(1, state.nextXp)) * 100).toFixed(1)}% XP`;
   setHudText('charInfoText', `Lv.${state.level} ${currentAscendancy()?.name ?? CLASSES[state.classId].name} • ${xpPctHud}`);
-  const bark=document.getElementById('wardenBark'), avatar=document.getElementById('wardenAvatar');
-  const powers=ascCombat();
-  const detonate=document.getElementById('mineDetonate');
-  if (detonate) {
-    const mines=powers.devices.filter(d=>d.kind==='mine').length;
-    detonate.hidden=!mines;
-    if (mines) setHudText('mineDetonate','[5] Detonate '+mines);
-  }
-  if (bark) {
-    bark.hidden=!st.asc.mothersTeachings;
-    if (!bark.hidden) {
-      const cd=Math.ceil(powers.timers.barkCd-powers.time);
-      setHudText('wardenBark','[3] Bark '+(powers.barkskin?powers.bark:'Off')+(cd>0?' '+cd+'s':''));
-      bark.toggleAttribute('disabled',cd>0);
-    }
-  }
-  if (avatar) {
-    avatar.hidden=!st.asc.avatarOfTheWilds;
-    if (!avatar.hidden) {
-      const left=Math.ceil(powers.timers.unbound-powers.time);
-      setHudText('wardenAvatar','[4] '+(left>0?'Unbound '+left+'s':'Fury '+powers.fury+'/100'));
-      avatar.toggleAttribute('disabled',powers.fury<100 || powers.timers.avatarCd>powers.time);
-    }
-  }
   setHudText('flaskHpCharges', `${p.flasks.hp}/5`);
   setHudText('flaskMpCharges', `${p.flasks.mp}/5`);
 
@@ -648,13 +624,7 @@ export function updateBarsHUD() {
     const effectiveSkillRem = maxCh>1 && curCh>0 ? runtime.skillChargeUseLock?.[sid] || 0
       : sid==='flicker' && runtime.player.charges?.frenzy>0 ? (maxCh>1 ? runtime.skillChargeUseLock?.[sid] || 0 : 0) : skillRem;
     const rem = Math.max(effectiveSkillRem, gcdRem);
-    if (sk.tags.includes('Retaliation') && rem<=.02) {
-      const remaining=retaliationRemaining(sid);
-      ov.classList.toggle('hidden',remaining>0);
-      ov.style.setProperty('--cd-deg','360deg');
-      txt.textContent=remaining>0 ? remaining.toFixed(1)+'s' : st.keystones.has('arsenal_of_vengeance') ? ascCombat().retaliation.hits+'/6' : 'Block';
-      txt.classList.remove('hidden');
-    } else if (rem > 0.02) {
+    if (rem > 0.02) {
       const usingGcd = isMov && gcdRem > 0 && gcdRem >= effectiveSkillRem;
       const maxCd = Math.max(0.05, usingGcd ? gcdMax : skillMax);
       const deg = Math.min(360, Math.max(0, (rem / maxCd) * 360));
@@ -786,9 +756,14 @@ export function updateBarsHUD() {
 }
 
 export function useFlask(type) {
-  if ((type!=='hp' && type!=='mp') || !startFlask(type,getPlayerStats())) return;
-  const p=runtime.player;
-  spawnFloater(p.x,p.y-24,type==='hp'?'+LIFE':'+MANA',type==='hp'?'#4ade80':'#60a5fa',false);
+  const p = runtime.player; if (p.flasks[type] <= 0) return;
+  const stats = getPlayerStats();
+  if (type === "mp" && stats.asc.pyromanticPact) return;
+  if (!stats.gear.flaskSaving || Math.random()*100 >= stats.gear.flaskSaving) p.flasks[type]--;
+  const mbBoost = (1+(stats.gear.flaskRecovery || 0)/100)*(stats.asc.sacredFlow ? 1.2 : 1);
+  if (state.ascendancyId) emit('ASCENDANCY_FLASK',{type,boost:mbBoost,duration:4*(1+(stats.gear.flaskDuration || 0)/100),damage:stats.dmgByElem.chaos});
+  if (type === 'hp') { p.hp = Math.min(Math.max(p.hp,p.maxHp), p.hp + p.maxHp*0.45*mbBoost*stats.lifeRecovery); spawnFloater(p.x, p.y-24, '+LIFE', '#4ade80', false); }
+  else { p.mp = Math.min(p.maxMp, p.mp + p.maxMp*0.5*mbBoost); spawnFloater(p.x, p.y-24, '+MANA', '#60a5fa', false); }
   audio.playDash();
 }
 
@@ -896,16 +871,6 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     buffs.push({key,label,title:label,category:'Active skills',icon,stacks:n+'/'+max,stats:[label],
       accentColor:'#fbbf24',pillClass:'buff-pill pointer-events-auto px-2 py-0.5 rounded border border-amber-400/60 bg-black/80 text-[10px] text-amber-200'});
   }
-  for (const key of ['hp','mp'] as const) {
-    const active=ascCombat().flasks[key][0];
-    if (!active) continue;
-    const label=key==='hp'?'Life Flask':'Mana Flask';
-    buffs.push({key:key+'Flask',label,title:label,category:'Flasks',icon:key==='hp'?'+':'?',
-      stacks:active.time.toFixed(1)+'s',stats:[Math.round(active.rate)+' per second'],
-      accentColor:key==='hp'?'#f87171':'#60a5fa',pillClass:'buff-pill pointer-events-auto px-2 py-0.5 rounded border border-cyan-400/60 bg-black/80 text-[10px] text-cyan-200'});
-  }
-  const cry=ascCombat().cry;
-  if (cry.exerts) count('Exerted attacks','?',cry.exerts,(2+(st.gear?.extraExert||0))*(st.asc?.warBringer?2:1));
   if (runtime.brands.length) count('Brands','ϟ',runtime.brands.length,st.maxBrands);
   if (runtime.totems.length) {
     const cap = Math.max(0,1+st.maxTotems-Number(st.keystones.has('runebinder')));
@@ -928,10 +893,22 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
         category:def.name, icon:'✦', accentColor:def.themeColor, stats:[node.description],
         pillClass:'buff-pill pointer-events-auto px-2 py-0.5 rounded border border-amber-400/60 bg-black/80 text-[10px] text-amber-200' });
     };
-    add('gatheringWinds','Gale Force '+a.tailwind);
-    add('headsman','Headsman','execute');
-    add('heartOfDestruction','Convergence','convergence');
-    add('heartstopper',(a.time%10<5?'Hit protection ':'DoT protection ')+Math.ceil(5-a.time%5)+'s');
+    add('demonicPossession','Demon Form '+(st.asc.masteredDarkness ? Math.floor(a.time-a.demonStart) : ''),'demon');
+    add('turningOfTheSeasons','Season '+st.season);
+    add('pyromanticPact','Infernal Flame '+a.flame);
+    for (const [elem,v] of Object.entries(a.adaptations))
+      if (v.until>a.time) add('reactiveGrowth',elem+' ×'+v.count);
+    add('gatheringWinds','Tailwind ×'+a.tailwind,'wind');
+    add('jadeHeritage','Jade ×'+a.jade+(a.guard>0 && a.timers.guard>a.time ? ' · Guard '+Math.ceil(a.guard) : ''));
+    add('renlysFury','Fury','fury');
+    add('coupDeGrace','Execution','execute');
+    add('flickeringTempo','Tempo','tempo');
+    add('wakingDream','Flames ×'+a.flames,'flames');
+    add('quicksandHourglass',(a.time%10<5 ? 'Haste ' : 'Focus ')+Math.ceil(5-a.time%5)+'s');
+    add('embraceTheDarkness','Darkness '+Math.ceil(a.darkness ?? st.maxDarkness)+'/'+st.maxDarkness);
+    add('constantGale','Arcane Surge +'+Math.round(st.arcaneSurgeCastSpd)+'%');
+    if (a.stagger.length) add('phasedForm','Stagger '+Math.ceil(a.stagger.reduce((v,s)=>v+s.dps*s.duration,0)));
+    if (a.flask.hp>0 || a.flask.mp>0) add('enduringElixirs','Elixir '+Math.ceil(Math.max(a.flask.hp,a.flask.mp))+'s');
   }
   const clsSpeed = CLASSES[state.classId]?.speed || 240;
 
@@ -1331,6 +1308,21 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
   }
 
   // Resonance Trinity
+  if ((p.trinityTimer || 0) > 0 && st.keystones?.has('trinity')) {
+    const sec = p.trinityTimer.toFixed(1);
+    buffs.push({
+      key: 'trinity',
+      label: `\uE125 Trinity ${sec}s`,
+      pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-indigo-950/90 border border-indigo-400 text-[10px] text-indigo-200 font-bold',
+      icon: '\uE125',
+      title: 'Resonance Trinity',
+      category: 'Keystone Buff',
+      accentColor: '#818cf8',
+      duration: `${sec}s`,
+      stats: ['+32% More Damage'],
+    });
+  }
+
   // Arcane Surge (Support and/or Sequence)
   const seqArcaneOn = (st.seqArcaneSurge || 0) > 0 && (p.arcaneSurgeT || 0) > 0;
   const suppArcaneOn = (p.arcaneSurgeBuffT || 0) > 0;
@@ -1362,14 +1354,14 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     const sec = p.fortifyT.toFixed(1);
     buffs.push({
       key: 'fortify',
-      label: `\uE105 Fortify ${st.fortifyStacks}/${st.maxFortify} (${sec}s)`,
+      label: `\uE105 Fortify ${st.fortifyStacks}/20 (${sec}s)`,
       pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-red-950/90 border border-red-400 text-[10px] text-red-200 font-bold',
       icon: '\uE105',
       title: 'Fortification',
       category: 'Support Buff',
       accentColor: '#ef4444',
       duration: `${sec}s`,
-      stacks: `${st.fortifyStacks}/${st.maxFortify}`,
+      stacks: `${st.fortifyStacks}/20`,
       stats: [`${st.fortifyStacks}% Less Hit Damage Taken`],
     });
   }
@@ -1378,16 +1370,16 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
   if ((st.rage || 0) > 0) {
     buffs.push({
       key: 'rage',
-      label: `\uE107 Rage ${st.rage}/${st.maxRage}`,
+      label: `\uE107 Rage ${st.rage}/${st.asc.furiousWellspring ? 30 : 50}`,
       pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-orange-950/90 border border-orange-400 text-[10px] text-orange-200 font-bold',
       icon: '\uE107',
       title: 'Rage',
       category: 'Support Buff',
       accentColor: '#ea580c',
-      stacks: `${st.rage}/${st.maxRage}`,
+      stacks: `${st.rage}/${st.asc.furiousWellspring ? 30 : 50}`,
       stats: [
-        `+${st.rageEffect}% More Attack Damage`,
-        ...(st.asc.craveTheSlaughter?[`+${st.rageEffect}% Increased Attack Speed`]:[]),
+        `+${+(st.rage*0.7).toFixed(1)}% More Attack Damage`,
+        `+${Math.round(st.rage * 0.4)}% Increased Attack Speed`,
       ],
     });
   }
@@ -1453,9 +1445,9 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     const duration = p.adrenalineT.toFixed(1) + 's';
     buffs.push({
       key:'death_rush', label:'Adrenaline ' + duration, title:'Adrenaline', icon:'DR',
-      pillClass:'buff-pill pointer-events-auto text-rose-200', category:'Adrenaline',
+      pillClass:'buff-pill pointer-events-auto text-rose-200', category:'Death Rush',
       accentColor:'#fb7185', duration,
-      stats:['+25% Attack, Cast and Movement Speed', '+100% Damage', '+10% Physical Damage Reduction']
+      stats:['+15% Attack, Cast and Movement Speed', '+25% Damage', '+5% Physical Damage Reduction']
     });
   }
 
@@ -1643,6 +1635,23 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
   }
 
   // Soul Harvest
+  if ((p.soulHarvStacks || 0) > 0) {
+    buffs.push({
+      key: 'soul_harvest',
+      label: `\uE109 Soul Harvest ×${p.soulHarvStacks}`,
+      pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-fuchsia-950/90 border border-fuchsia-400 text-[10px] text-fuchsia-200 font-bold',
+      icon: '\uE109',
+      title: 'Soul Harvest',
+      category: 'Skill Buff',
+      accentColor: '#e879f9',
+      duration: (p.soulHarvT || 0) > 0 ? `${p.soulHarvT.toFixed(1)}s` : undefined,
+      stacks: `×${p.soulHarvStacks}`,
+      stats: [
+        `+${p.soulHarvStacks * 5}% Increased Global Damage`,
+        `+${p.soulHarvStacks * 3}% Attack & Cast Speed`,
+      ],
+    });
+  }
 
   // Debuffs: Frozen & Hindered
   if ((p.freezeT || 0) > 0) {

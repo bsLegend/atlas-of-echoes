@@ -41,7 +41,7 @@ export function pickRitualSupport() {
 }
 
 export function supportCost(baseMana:number, st, mult:number, archmage?:SupportDef['archmage']) {
-  let manaCost = Math.max(0, Math.round((baseMana + (st.manaCost || 0)) * (1+(st.gear?.treeCost||0)/100) * (st.keystones?.has('twin_cast') ? 1.15 : 1) * mult));
+  let manaCost = Math.max(0, Math.round((baseMana + (st.manaCost || 0)) * (st.keystones?.has('twin_cast') ? 1.15 : 1) * mult));
   if (archmage) manaCost += Math.round((st.effectiveMaxMp || 0)*archmage.unreservedManaPctCost/100);
   return { manaCost, manaCostMult:mult, archmageAddedLight:archmage ? Math.round(manaCost*archmage.addedLightPctOfCost/100) : 0 };
 }
@@ -886,7 +886,7 @@ export const SUPPORT_GEMS: Record<string, SupportDef> = {
     manaCostMult:1.25,
     id: 'rage', name: 'Rage', short: 'RGE', color: '#ea580c',
     buffOnHit: 'rage',
-    desc: 'Melee hits grant 3 Rage every 0.4 seconds. Each Rage grants 1% more Attack Damage.',
+    desc: 'Melee hits generate Rage (max 50, 0.4s ICD); each Rage grants +0.7% More Attack Damage & +0.4% Attack Speed',
     tags: ['Support', 'Attack', 'Melee'],
     supportedTags: ['Melee', 'Strike', 'Slam'],
     requiredTags: ['Melee'],
@@ -1148,10 +1148,6 @@ export function isSupportCompatible(skill: SkillDef | null | undefined, suppId: 
   if (!skill || !Array.isArray(skill.tags) || !skill.tags.length) return false;
   const gem = SUPPORT_GEMS[suppId];
   if (!gem) return false;
-  if (skill.tags.includes('Retaliation') && (gem.totemKind || gem.triggerSkill ||
-      ['coc','cwc','spell_echo','unleash','multistrike','greater_multistrike'].includes(suppId))) return false;
-  if ((skill.type==='trap' || skill.type==='mine') && (gem.totemKind || gem.triggerSkill ||
-      ['coc','cwc','spell_echo','unleash','archmage','blasphemy'].includes(suppId))) return false;
   if (exclusive.some(group=>group.includes(suppId) && linkedSupps.some(id=>id!==suppId && group.includes(id)))) return false;
   if (skill.id==='bone_shatter' && suppId==='trauma') return false;
   if (skill.type==='rf' && suppId==='burning_damage') return true;

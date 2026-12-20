@@ -66,7 +66,7 @@ export function setup(nodes=[],stats={}) {
   const hero = createNewSave('elementalist');
   hero.activeAuras=[]; hero.auraSlots=[];
   hero.equipped = {weapon:{id:'wand',slot:'weapon',weaponType:'wand_1h',handedness:'1h',rarity:'rare',stats}};
-  hero.allocatedNodes = nodes.map(name=>PASSIVE_NODES.filter(Boolean).find(n=>n.name===name).id);
+  hero.allocatedNodes = nodes.map(name=>PASSIVE_NODES.find(n=>n.name===name).id);
   setState(hero);
   Object.assign(runtime,{mode:'map',explored:new Uint8Array(1600),grid:new Uint8Array(1600).fill(1),mapW:40,mapH:40,
     enemies:[],effects:[],particles:[],floaters:[],props:[],skillCds:{},brands:[],brandMeteors:[],

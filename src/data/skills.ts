@@ -82,7 +82,7 @@ const definitions = {
     desc:"Fires an arrow accompanied by a short-range lightning cone in front of the player (100% Phys→Light in cone). Projectile Speed scales cone length." },
   ice_spear: { id:'ice_spear', name:'Ice Spear', icon:'\uE113', cls:'elementalist', kind:'spell', type:'proj', elem:'cold', range:600, color:'#7dd3fc',
     tags:['Spell','Projectile','Cold'], cd:0.7, isSpell:true, castTimeSec:0.7, baseCrit:7, proj:1, projSpeedMps:18, speed:900, pierces:1,
-    desc:"Fires an icy spear that pierces one enemy. After traveling 30% of its range, it loses that pierce and gains 300% increased critical strike chance and +50% critical strike multiplier." },
+    desc:"Fires a fast icy spear. Second Form (after traveling 30% range): gains +300% inc Crit Chance, +50% Crit Multi, and pierces less." },
   incinerate: { id:'incinerate', name:'Incinerate', icon:'\uE107', cls:'elementalist', kind:'spell', type:'aoe', elem:'fire', range:200, color:'#fb923c',
     tags:['Spell','AoE','Channelling','Fire'], cd:0.25, isSpell:true, castTimeSec:0.25, baseCrit:5, stages:8,
     desc:"Channel a widening cone of fire (+25% more dmg per stage). Releasing fires a massive wave dealing 500% more Hit & Ignite damage at max stages." },
@@ -174,21 +174,6 @@ const definitions = {
   blink_arrow:     { id:'blink_arrow',     name:'Blink Arrow',     icon:'\uE116', cls:'ranger',       kind:'attack', type:'dash_blink_arrow', elem:'phys', cd:3, range:300, proj:6, speed:700, pierces:2, color:'#38bdf8', tags:['Attack','Bow','Projectile','Movement','Travel','Blink'], desc:'Blinks toward cursor and fires 6 piercing arrows in a ring on arrival.' },
   flicker:         { id:'flicker',         name:'Flicker Strike',  icon:'\uE102', cls:'assassin',     kind:'attack', type:'dash_flicker', elem:'phys', cd:2, range:330, color:'#c084fc', tags:['Attack','Melee','Strike','AoE','Movement','Travel','Blink'], desc:'Teleports to the nearest enemy and strikes in a Physical shockwave.' },
   phase_dash:      { id:'phase_dash',      name:'Phase Dash',      icon:'\uE10E', cls:'witch',  kind:'spell', isSpell:true, type:'dash_phase', elem:'phys', cd:4, range:280, color:'#34d399', tags:['Spell','Movement','Travel','Blink','Duration','Guard'], desc:'Phase-dash toward cursor, gaining brief Phasing and +25% Movement Speed.' },
-  lightning_spire_trap:{id:'lightning_spire_trap',name:'Lightning Spire Trap',icon:'\uE102',cls:'assassin',kind:'spell',isSpell:true,
-    type:'trap',elem:'light',color:'#67e8f9',cd:8,cooldownSec:8,range:400,reqLvlStart:28,baseCrit:6,
-    tags:['Trap','Spell','Duration','AoE','Lightning'],desc:'Throw a trap that strikes three areas repeatedly when triggered. Throwing speed increases strike frequency.'},
-  stormblast_mine:{id:'stormblast_mine',name:'Stormblast Mine',icon:'\uE102',cls:'assassin',kind:'spell',isSpell:true,
-    type:'mine',elem:'light',color:'#c4b5fd',cd:.25,range:400,baseCrit:6,
-    tags:['Mine','Spell','AoE','Nova','Lightning','Aura'],desc:'Reserve Mana to place a mine. Nearby enemies take increased damage. Use Detonate to begin a sequence.'},
-  fault_reply:{id:'fault_reply',name:'Fault Reply',icon:'\uE10F',cls:'berserker',kind:'attack',type:'slam',
-    elem:'phys',color:'#f59e0b',cd:1,range:160,reqLvlStart:4,tags:['Retaliation','Melee','Attack','Slam','AoE','Physical'],
-    desc:'Slam the ground ahead of you. Usable for 2 seconds after blocking a hit. Base cooldown 3 seconds.'},
-  storm_rebuke:{id:'storm_rebuke',name:'Storm Rebuke',icon:'\uE102',cls:'druid',kind:'spell',isSpell:true,type:'nova',
-    elem:'light',color:'#a5b4fc',cd:.75,range:200,baseCrit:6,reqLvlStart:12,tags:['Retaliation','Spell','Nova','AoE','Lightning'],
-    desc:'Discharge a lightning nova around you. Usable for 2 seconds after blocking a hit. Base cooldown 3 seconds.'},
-  intimidating_cry: {id:'intimidating_cry',name:'Intimidating Cry',icon:'\uE122',cls:'berserker',kind:'warcry',type:'warcry',
-    elem:'phys',color:'#f59e0b',cd:8,cooldownSec:8,range:300,reqLvlStart:10,tags:['Warcry','AoE','Duration','Physical'],
-    desc:'Taunt and Intimidate nearby enemies. Gain movement speed based on their Power and exert the next two eligible melee attacks to deal double damage.'},
   phase_run:       { id:'phase_run',       name:'Phase Run',       icon:'\uE10E', cls:'assassin', kind:'spell', isSpell:true, type:'phase_run', elem:'phys', cd:4, range:0, color:'#10b981', tags:['Spell','Movement','Duration','Guard'], desc:'Consume Frenzy Charges for longer phasing, movement speed and stealth. Using a skill grants a brief melee physical damage bonus.' }
 };
 
@@ -213,14 +198,14 @@ for (const sk of Object.values(SKILLS)) {
 }
 
 for (const sk of Object.values(SKILLS)) {
-  if (sk.tags.includes('Trap') || sk.tags.includes('Mine') || sk.tags.includes('Warcry') || sk.tags.includes('Hex') || sk.tags.includes('Mark') || ['brand_recall','phase_dash','phase_run','flame_dash','frostblink'].includes(sk.id)) continue;
+  if (sk.tags.includes('Hex') || sk.tags.includes('Mark') || ['brand_recall','phase_dash','phase_run','flame_dash','frostblink'].includes(sk.id)) continue;
   sk.requiredWeaponTypes = sk.kind === 'spell' ? ['wand_1h','staff_2h','sceptre_1h','dagger']
     : sk.cls === 'ranger' ? ['bow']
     : sk.cls === 'assassin' ? ['dagger','claw','sword_1h']
     : ['sword_1h','axe_1h','mace_1h','sword_2h','axe_2h','mace_2h','staff_2h'];
 }
 
-export const COC_SPELLS = Object.values(SKILLS).filter(s => s.isSpell && s.type!=='trap' && s.type!=='mine' && s.tags.includes('Spell') && !s.tags.includes('Movement') && s.type !== 'rf' && !['brand_recall','arcanist_brand'].includes(s.id));
+export const COC_SPELLS = Object.values(SKILLS).filter(s => s.isSpell && s.tags.includes('Spell') && !s.tags.includes('Movement') && s.type !== 'rf' && !['brand_recall','arcanist_brand'].includes(s.id));
 export const ARCANIST_BRAND_SPELLS = COC_SPELLS.filter(s => !s.tags.some(t => ['Brand','Aura','Herald','Travel','Blink','Channelling','Trigger'].includes(t)));
 
 export function gearSkillLevel(sk:SkillDef, st) {
@@ -233,8 +218,6 @@ export function gearSkillLevel(sk:SkillDef, st) {
   if (sk.tags.includes('Projectile')) level += g.projectileLevel || 0;
   if (sk.tags.includes('Minion')) level += g.minionLevel || 0;
   if (types.some(t=>['fire','cold','light'].includes(t))) level += g.elementalLevel || 0;
-  if (types.includes('cold') || sk.tags.includes('Cold')) level+=g.coldLevel||0;
-  if (sk.tags.includes('Curse') || sk.type==='mark' || sk.type==='hex') level+=g.curseLevel||0;
   if (types.includes('chaos')) level += g.chaosLevel || 0;
   return level;
 }

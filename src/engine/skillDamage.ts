@@ -49,10 +49,6 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
   if (skillId==='forbidden_rite') flat.chaos += .12*(player?.maxHp||0)+.05*(player?.maxEs||0);
   if (skillId==='detonate_dead') flat.fire += opts.corpseBonus || 0;
   if (skillId==='double_strike') flat.phys += opts.bleedBonus || 0;
-  if (isSpell && st.battlemage && !sk.dotOnly) for (const e of ELEM_LIST) {
-    const min=st.battlemage[e+'Min']||0,max=st.battlemage[e+'Max']||0;
-    flat[e]+=(min+roll*(max-min))*effectiveness;
-  }
   if (isAttack && !isSpell && st.weapon) {
     // Dual wield stats store an average. Cleave uses 60% of each weapon.
     const hands = skillId==='cleave' && st.dual ? 1.2 : 1;
@@ -108,7 +104,6 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
     const nonSkillConv = createEmptyConvTable();
     nonSkillConv.phys.light = c.physToLight || 0;
     nonSkillConv.phys.cold  = c.physToCold || 0;
-    nonSkillConv.phys.chaos = gear.physToChaos||0;
     nonSkillConv.phys.fire  = c.physToFire || 0;
     nonSkillConv.light.cold = c.lightToCold || 0;
     nonSkillConv.light.fire = c.lightToFire || 0;
@@ -121,16 +116,13 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
       nonSkillConv.cold.chaos  = Math.max(nonSkillConv.cold.chaos || 0, 100);
       nonSkillConv.fire.chaos  = Math.max(nonSkillConv.fire.chaos || 0, 100);
     }
-    if (st.keystones && st.keystones.has('avatar_of_fire')) {
-      nonSkillConv.phys.fire  = (nonSkillConv.phys.fire || 0) + 50;
-      nonSkillConv.light.fire = (nonSkillConv.light.fire || 0) + 50;
-      nonSkillConv.cold.fire  = (nonSkillConv.cold.fire || 0) + 50;
+    if (st.keystones && st.keystones.has('avatar_fire')) {
+      nonSkillConv.phys.fire  = (nonSkillConv.phys.fire || 0) + 100;
+      nonSkillConv.light.fire = (nonSkillConv.light.fire || 0) + 100;
+      nonSkillConv.cold.fire  = (nonSkillConv.cold.fire || 0) + 100;
     }
 
     const extraFrom = createEmptyConvTable();
-    if (gear.physExtraChaos) extraFrom.phys.chaos=(extraFrom.phys.chaos||0)+gear.physExtraChaos;
-    extraFrom.phys.light=(gear.physExtraLight||0)+(isAttack?gear.wandExtraLight||0:0);
-    if (gear.physExtraCold) extraFrom.phys.cold=gear.physExtraCold;
     if ((st.physAsExtraFire || 0) > 0) extraFrom.phys.fire = (extraFrom.phys.fire || 0) + st.physAsExtraFire;
     if ((gear.physAsChaos || 0) > 0) extraFrom.phys.chaos = (extraFrom.phys.chaos || 0) + gear.physAsChaos;
     for (const g of defs) {
@@ -170,7 +162,8 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
     }
     if (gear.extraChaos) genericExtra.chaos = (genericExtra.chaos || 0) + gear.extraChaos;
     if ((st.shrineExtraChaosPct || 0) > 0) genericExtra.chaos = (genericExtra.chaos || 0) + st.shrineExtraChaosPct;
-
+    const bonusElement = (st.asc?.pyromanticPact ? 'fire' : st.season) as DamageType | null | undefined;
+    if (!exclusive && bonusElement) genericExtra[bonusElement] = (genericExtra[bonusElement] || 0) + 15;
 
     const convRes = runDamageConversion({ baseFlat: flat, skillConv, nonSkillConv, extraFrom, genericExtra });
     buckets = convRes.buckets;
@@ -210,16 +203,13 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
     const blades = opts.forTooltip ? sk.bv.maxBlades : player?.bvBlades?.length ?? 0;
     scaleAllBuckets(buckets, 1 + blades * sk.bv.moreDmgPerBlade);
   }
-  const restriction = st.keystones?.has('avatar_of_fire') || st.keystones?.has('voracious_flame') ? 'fire'
-    : st.keystones?.has('bitter_frost') ? 'cold' : st.keystones?.has('roiling_tempest') ? 'light' : null;
-  if (restriction) for (const elem of ELEM_LIST) if (elem!==restriction) zeroDamageType(buckets,elem as DamageType);
   flat = sumBucketsByType(buckets);
+
   let globalMoreMult = 1;
   if (skillId==='soul_vortex') globalMoreMult *= 1+.15*(player?.soulCharges||0);
-  if (isAttack && st.virtue) globalMoreMult*=1+.1*st.virtue;
   if (isSpell && sk.type!=='rf') globalMoreMult *= 1+(player?.rfActive ? player.rfMore || 0 : 0);
   if (dot!=null) {
-    globalMoreMult *= (1+((st.dotMulti||0)+(gear[sk.elem+'DotMulti']||0)+(isSpell?gear.spellDotMulti||0:0))/100)*(1+(st.moreDot||0)/100)*(1+(player?.crueltyPct||0)/100);
+    globalMoreMult *= (1+(st.dotMulti||0)/100)*(1+(st.moreDot||0)/100)*(1+(player?.crueltyPct||0)/100);
     for (const g of defs) {
       globalMoreMult *= 1+(g.moreDotPct||0)/100;
       if (sk.elem==='fire') globalMoreMult *= 1+(g.moreBurnDotPct||0)/100;
@@ -229,9 +219,10 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
   if (st.squireActive) globalMoreMult *= 1.25;
   if (unique?.has('nimis') && sk.tags.includes('Projectile')) globalMoreMult *= 1.35;
   if (st.effFrenzy > 0) globalMoreMult *= (1 + st.effFrenzy * (st.frenzyDamage ?? 4) / 100);
-  if (isSpell && st.keystones?.has('pain_attunement') && player?.hp<=player?.maxHp*(st.masteryFlags?.has('life_low55')?.55:.5)) globalMoreMult*=1.3;
-  globalMoreMult*=gear.treeMore||1;
-  if (isAttack && gear.precise) globalMoreMult*=1.4;
+  if (st.keystones && st.keystones.has('glass_cannon')) globalMoreMult *= 1+0.38*(st.keystoneEffect ?? 1);
+  if (isAttack && st.keystones && st.keystones.has('rt')) globalMoreMult *= 1 + 0.25 * (st.keystoneEffect ?? 1);
+  if (st.keystones && st.keystones.has('trinity') && player?.trinityTimer > 0) globalMoreMult *= 1+0.32*(st.keystoneEffect ?? 1);
+  if (isSpell && st.keystones && st.keystones.has('pain_attunement') && player && player.hp < player.maxHp * (st.masteryFlags?.has('life_low55') ? 0.55 : 0.35)) globalMoreMult *= 1+0.4*(st.keystoneEffect ?? 1);
   if (isSpell && (st.moreSpellDmg || 0) > 0) {
     globalMoreMult *= (1 + st.moreSpellDmg / 100);
   }
@@ -239,7 +230,7 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
     globalMoreMult *= (1 + st.shrineMoreDmg);
   }
   for (const g of defs) {
-    if (g.fullLifeMoreDmg && player?.hp>=player?.maxHp*(st.masteryFlags?.has('life_full90')?.9:.95)) globalMoreMult *= g.fullLifeMoreDmg;
+    if (g.fullLifeMoreDmg && player?.hp>=player?.maxHp*0.95) globalMoreMult *= g.fullLifeMoreDmg;
     if (g.esLeechPct && player?.maxEs>0) globalMoreMult *= player.es>=player.maxEs*0.95 ? g.moreDmgOnFullEs : player.esLeechT>0 ? g.moreDmgWhileEsLeech : 1;
     const intensity=g.intensify||g.pinpoint;
     if (intensity) globalMoreMult *= 1+(player?.intensityStacks||0)*intensity.moreDmgPerStack;
@@ -252,7 +243,7 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
   if (st.lifetapActive || (opts.forTooltip && supps.includes('lifetap'))) globalMoreMult *= 1.20;
   if (st.infusionActive || (opts.forTooltip && supps.includes('infused_channelling'))) globalMoreMult *= 1.08;
   const effRage = isAttack ? ((st.rage || 0) > 0 ? st.rage : (opts.forTooltip && supps.includes('rage') ? 25 : 0)) : 0;
-  if (effRage > 0) globalMoreMult *= (1 + effRage * 0.01*(st.asc?.riteOfRuin?1.5:1));
+  if (effRage > 0) globalMoreMult *= (1 + effRage * 0.007);
   if (opts.forTooltip && isSpell && supps.includes('arcane_surge') && !((player?.arcaneSurgeBuffT || 0) > 0)) {
     globalMoreMult *= 1.20;
   }
@@ -319,23 +310,17 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
     if (st.uniques?.has('drillneck') && sk.tags.includes('Bow') && ((st.seqProjPierce || 0) > 0 || defs.some(g => g.extraPierce))) {
       globalMoreMult *= 1.15;
     }
+    if (st.perfectAgony) globalMoreMult *= 0.7;
     for (const g of defs) globalMoreMult *= g.hitMultiplier ?? 1;
   }
   if ((st.seqMeleeAoeDmg || 0) > 0 && (sk.kind === 'melee' || sk.tags?.includes('Melee'))) {
     globalMoreMult *= (1 + st.seqMeleeAoeDmg / 100);
   }
 
-  if (st.asc?.frigidWake) finalTypeMult.cold*=1.15;
-  if (st.asc?.witheringPresence) finalTypeMult.chaos*=1.15;
   const ironWill = isSpell && defs.some(g=>g.ironWill) ? Math.floor((st.str||0)/2)*0.5 : 0;
   const dmgScale = opts.dmgScale ?? 1;
   const elemPct = st.elemDmgPct || 0;
   const sharedInc = ironWill
-    + (dot!=null && isSpell?gear.spellDot||0:0)
-    + (sk.type==='mine'?gear.mineDamage||0:sk.type==='trap'?gear.trapDamage||0:0)
-    + (sk.tags.includes('AoE') ? gear.areaDamage||0 : 0)
-    + (sk.tags.includes('Melee') ? gear.meleeDamage||0 : 0)
-    + ((isSpell && st.keystones?.has('iron_will') && !ironWill) || (isAttack && sk.tags.includes('Projectile') && st.keystones?.has('iron_grip')) ? Math.floor((st.str||0)/5) : 0)
     + (sk.tags.includes('Projectile') ? gear.projectileDamage || 0 : 0)
     + (sk.tags.includes('Slam') ? gear.slamDamage || 0 : 0)
     + (sk.requiredWeaponTypes?.includes('bow') ? gear.bowDamage || 0 : 0)
@@ -344,24 +329,26 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
     + (isSpell ? st.spellIncrease || 0 : 0)
     + (sk.type === 'brand' || opts.fromArcanistBrand ? st.brandDmgPct || 0 : 0)
     + (defs.some(g => g.totemKind) ? st.totemDmgPct || 0 : 0)
-    + (sk.tags.includes('Retaliation') ? gear.retDamage||0 : 0)
     + (st.dmgPct || 0);
   const { dmgMap, totalDmg } = scaleConvertedBuckets(buckets, {
     sharedInc,
-    physInc: (st.physDmgPct || 0)+(isAttack?gear.attackPhys||0:0)+(sk.tags.includes('Melee')?gear.meleePhys||0:0) + (isSpell ? gear.physSpellPct || 0 : 0),
-    lightInc: (isAttack?gear.attackLight||0:0) + (st.lightDmgPct || 0) - elemPct + (isSpell ? gear.lightSpellPct || 0 : 0),
-    coldInc: (isAttack?gear.attackCold||0:0) + (st.coldDmgPct || 0) - elemPct + (isSpell ? gear.coldSpellPct || 0 : 0),
-    fireInc: (isAttack?gear.attackFire||0:0) + (st.fireDmgPct || 0) - elemPct + (isSpell ? gear.fireSpellPct || 0 : 0),
+    physInc: (st.physDmgPct || 0) + (isSpell ? gear.physSpellPct || 0 : 0),
+    lightInc: (st.lightDmgPct || 0) - elemPct + (isSpell ? gear.lightSpellPct || 0 : 0),
+    coldInc: (st.coldDmgPct || 0) - elemPct + (isSpell ? gear.coldSpellPct || 0 : 0),
+    fireInc: (st.fireDmgPct || 0) - elemPct + (isSpell ? gear.fireSpellPct || 0 : 0),
     chaosInc: (st.chaosDmgPct || 0) + (isSpell ? gear.chaosSpellPct || 0 : 0),
-    elemInc: elemPct + (isAttack?gear.attackElemental||0:0) + (!isSpell ? gear.elementalAttack || 0 : 0),
+    elemInc: elemPct + (!isSpell ? gear.elementalAttack || 0 : 0),
     globalMoreMult,
     typedMoreRules,
     finalTypeMult,
     dmgScale,
+    isSpell,
+    druidicChampion: !!st.asc?.druidicChampion,
+    rage: st.rage || 0,
   });
 
   const shares: Record<string, any> = {};
-  let dominantElem = (st.keystones && st.keystones.has('avatar_of_fire')) ? 'fire' : sk.elem;
+  let dominantElem = (st.keystones && st.keystones.has('avatar_fire')) ? 'fire' : sk.elem;
   let bestShare = -1;
   for (const e of ELEM_LIST) {
     shares[e] = totalDmg > 0 ? (dmgMap[e] / totalDmg) * 100 : 0;

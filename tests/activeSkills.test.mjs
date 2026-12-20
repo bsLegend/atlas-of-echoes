@@ -8,7 +8,7 @@ const {skillAtLevel}=await load('data/skillLevels');
 const {update}=await load('engine/update');
 const {ground,projectileBurst}=await load('engine/activeSkills');
 const {updateBrands}=await load('engine/brands');
-const {computeSkillMetrics,showSkillTooltip}=await load('ui/tooltip');
+const {computeSkillMetrics}=await load('ui/tooltip');
 const {createGem}=await load('state/gems');
 const ids='double_strike reave lightning_strike molten_strike frost_blades earthquake tectonic_slam blade_flurry barrage scourge_arrow caustic_arrow explosive_arrow elemental_hit galvanic_arrow ice_spear incinerate rolling_magma blazing_salvo creeping_frost forbidden_rite essence_drain detonate_dead volatile_dead cold_snap vortex shock_nova bladefall hexblast wintertide_brand frostblink'.split(' ');
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,a+' vs '+b);
@@ -105,7 +105,7 @@ test('30 gems use level curves, restrictions and distinct active and support inv
     }
   }
   close(evalSpellFlat({lv1:1,lv20:100},31),100*1.115**10*1.0575);
-  assert.equal(skillAtLevel(SKILLS.ice_spear,30).baseMax,Math.round(2160*1.118**10));
+  assert.equal(skillAtLevel(SKILLS.ice_spear,30).baseMax,Math.round(1080*1.118**10));
   assert.deepEqual([1,10,20].map(l=>skillAtLevel(SKILLS.lightning_strike,l).proj),[3,5,7]);
   assert.ok(!COC_SPELLS.includes(SKILLS.frostblink));
   assert.ok(ARCANIST_BRAND_SPELLS.includes(SKILLS.shock_nova));
@@ -252,29 +252,6 @@ test('Shock Nova shocks at the outer edge even below the usual threshold and ove
   assert.ok(e.ailments.shockEffect>=.05);
   tick(6);
   assert.ok(e.hp<after);
-});
-
-test('Ice Spear rolls its displayed cold damage without added damage',()=>{
-  prepare('ice_spear');
-  for(const [level,min,max] of [[1,18,27],[20,1440,2160]]) {
-    const m=computeSkillMetrics('ice_spear',[],level);
-    assert.deepEqual([m.dmgMin,m.dmgMax,m.effectiveElem],[min,max,'cold']);
-  }
-  const target=enemy(500);
-  castSkill('ice_spear',700,200);
-  const shot=r.projectiles[0];
-  assert.ok(shot.dmg>=18 && shot.dmg<=27);
-  tick(24);
-  assert.ok(target.hp<target.maxHp);
-});
-
-test('Ice Spear shows its base damage even when elemental damage is blocked',()=>{
-  const hero=prepare('ice_spear');
-  hero.equipped.weapon.fx='cold_iron';
-  showSkillTooltip({clientX:0,clientY:0},'ice_spear');
-  const html=document.getElementById('itemTooltip').innerHTML;
-  assert.match(html,/Base cold damage 18–27/);
-  assert.match(html,/Cold Iron Point blocks elemental damage/);
 });
 
 test('Ice Spear changes form at 30% of its range and loses its innate pierce',()=>{

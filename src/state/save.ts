@@ -14,7 +14,7 @@ import { reconcileAscendancy } from '../engine/ascendancy';
 import { emit } from '../events';
 import { MAX_SAVE_SLOTS, type BaseClassId, type CharacterSaveSlot, type SaveFileContainer, type SaveState, type Item, type AtlasLoadout, type PactspiritLoadout } from '../types';
 
-import { ATLAS_MAX_POINTS, ATLAS_NODE_MAP, ATLAS_QUESTS, ATLAS_QUEST_PASSIVE_POINTS } from '../data/atlasTree';
+import { ATLAS_MAX_POINTS, ATLAS_NODE_MAP, ATLAS_QUESTS } from '../data/atlasTree';
 
 import { BIOMES } from '../data/biomes';
 
@@ -26,7 +26,7 @@ import { EPIC_PITY_LIMIT, PACTSPIRITS } from '../data/pactspirits';
 
 import { PASSIVE_NODES, getMasteryEffect } from '../data/passiveTree';
 import { uniqueJewels } from '../data/jewels';
-import { jewelTree, canSocket } from './jewels';
+import { jewelTree, canSocket, migrateLargeWheels } from './jewels';
 import { restoreInverseImages } from '../data/inverseImages';
 
 import { SKILLS } from '../data/skills';
@@ -100,7 +100,7 @@ export function createNewSave(classId) {
     ascendancyId: null, allocatedAscendancyNodes: [],
     level: 1, xp: 0, nextXp: getXpForNextLevel(1),
     unspentPts: 2,
-    treeVersion: 5,
+    treeVersion: 4,
     allocatedNodes: [cls.startNode],
     allocatedMasteries: {},
     socketedJewels: {},
@@ -142,7 +142,6 @@ export function createNewSave(classId) {
     atlasClearedTiers: [],
     atlasQuestProgress: {},
     completedAtlasQuests: [],
-    claimedAtlasQuestPassivePts: [],
     atlasT16Biomes: [],
     atlasMapsCompleted: 0,
     leagueProgress: { breach: 0, abyss: 0, ritual: 0, legion: 0, expedition: 0, afterlight: 0, overrealm: 0 },
@@ -268,15 +267,6 @@ export function getExpectedAtlasPoints(p) {
   return Math.min(ATLAS_MAX_POINTS, total);
 }
 
-export function getExpectedAtlasQuestPassivePoints(p) {
-  const doneSet = new Set(Array.isArray(p?.completedAtlasQuests) ? p.completedAtlasQuests : []);
-  let total = 0;
-  ATLAS_QUESTS.forEach(q => {
-    if (doneSet.has(q.id) && (q.passivePts || 0) > 0) total += q.passivePts;
-  });
-  return Math.min(ATLAS_QUEST_PASSIVE_POINTS, total);
-}
-
 export function reconcileAtlasPoints(p) {
   if (!p || typeof p !== 'object') return 0;
   if (!p.leagueStats || typeof p.leagueStats !== 'object') p.leagueStats = createDefaultLeagueStats();
@@ -284,7 +274,6 @@ export function reconcileAtlasPoints(p) {
   if (!Array.isArray(p.atlasClearedTiers)) p.atlasClearedTiers = [];
   if (!p.atlasQuestProgress || typeof p.atlasQuestProgress !== 'object' || Array.isArray(p.atlasQuestProgress)) p.atlasQuestProgress = {};
   if (!Array.isArray(p.completedAtlasQuests)) p.completedAtlasQuests = [];
-  if (!Array.isArray(p.claimedAtlasQuestPassivePts)) p.claimedAtlasQuestPassivePts = [];
   if (!Array.isArray(p.atlasT16Biomes)) p.atlasT16Biomes = [];
   p.atlasT16Biomes = Array.from(new Set(p.atlasT16Biomes.filter(id => BIOMES.some(b => b.id === id))));
   p.atlasClearedTiers = (Array.from(new Set(
@@ -341,25 +330,6 @@ export function reconcileAtlasPoints(p) {
     if (prog >= q.target) doneSet.add(q.id);
   });
   p.completedAtlasQuests = Array.from(doneSet);
-
-  const validPassiveIds = new Set(ATLAS_QUESTS.filter(q => (q.passivePts || 0) > 0).map(q => q.id));
-  const claimedSet = new Set<string>(p.claimedAtlasQuestPassivePts.filter(id => typeof id === 'string' && validPassiveIds.has(id)));
-  let passivePtsGained = 0;
-  ATLAS_QUESTS.forEach(q => {
-    const reward = q.passivePts || 0;
-    if (reward > 0 && doneSet.has(q.id) && !claimedSet.has(q.id)) {
-      claimedSet.add(q.id);
-      passivePtsGained += reward;
-    }
-  });
-  p.claimedAtlasQuestPassivePts = Array.from(claimedSet);
-  if (passivePtsGained > 0) {
-    const curUnspent = (typeof p.unspentPts === 'number' && Number.isFinite(p.unspentPts))
-      ? Math.max(0, Math.floor(p.unspentPts))
-      : 0;
-    p.unspentPts = curUnspent + passivePtsGained;
-    migrated = true;
-  }
 
   const expectedTotal = getExpectedAtlasPoints(p);
   const sanitizeNodes = (raw: any): string[] => {
@@ -588,7 +558,7 @@ export function migrateSave(p) {
   if (typeof p.unspentPts !== 'number') p.unspentPts = 0;
   p.level = Math.max(1, Math.min(MAX_PLAYER_LEVEL, Math.floor(Number(p.level) || 1)));
   const oldNext = Number(p.nextXp) || 220;
-
+  reconcileAscendancy(p);
   const expectedNext = getXpForNextLevel(p.level);
   if (p.level >= MAX_PLAYER_LEVEL) {
     p.xp = 0;
@@ -632,28 +602,25 @@ export function migrateSave(p) {
   if (!p.allocatedMasteries || typeof p.allocatedMasteries !== 'object' || Array.isArray(p.allocatedMasteries)) {
     p.allocatedMasteries = {};
   }
-  p.inventory ||= [];
-  const resetTree = !(p.treeVersion >= 5);
-  if (resetTree) {
-    const free = (p.treeVersion || 1) < 3 ? 2 : 1;
-    const spent = Array.isArray(p.allocatedNodes) ? Math.max(0, new Set(p.allocatedNodes).size - free) : 0;
-    const temporary = ['oracle_entwinedRealities','oracle_theUnseenPath']
-      .filter(id => p.allocatedAscendancyNodes?.includes?.(id)).length * 2;
-    p.unspentPts = Math.max(0, p.unspentPts + spent - temporary);
+  if ((p.treeVersion || 1) < 3) {
+    const prevSpent = Array.isArray(p.allocatedNodes) ? Math.max(0, p.allocatedNodes.length - 2) : 0;
+    p.unspentPts = Math.max(0, (p.unspentPts || 0) + prevSpent);
     p.allocatedNodes = [cls.startNode];
     p.allocatedMasteries = {};
-    p.ascendancyId = null;
-    p.allocatedAscendancyNodes = [];
-    p.treeVersion = 5;
+    p.treeVersion = 3;
   }
-  reconcileAscendancy(p);
+  p.inventory ||= [];
+  if (p.treeVersion < 4) {
+    migrateLargeWheels(p);
+    p.treeVersion = 4;
+  }
   const savedSockets = p.socketedJewels || {};
   p.socketedJewels = {};
   // Parents have smaller IDs. Restore them before validating their child sockets.
   for (const [id,it] of Object.entries(savedSockets) as [string,Item][]) {
     if (!it?.jewel) continue;
     normalizeItem(it);
-    if (!resetTree && Array.isArray(p.allocatedNodes) && canSocket(p,+id,it)) {
+    if (Array.isArray(p.allocatedNodes) && canSocket(p,+id,it)) {
       p.socketedJewels = {...p.socketedJewels,[id]:it};
     } else p.inventory.push(it);
   }
@@ -688,7 +655,6 @@ export function migrateSave(p) {
   });
   p.allocatedMasteries = cleanMasteries;
   p.inverseImages = restoreInverseImages(p.inverseImages);
-  if (resetTree) for (const image of p.inverseImages) image.wheelId = null;
   p.allocatedNodes = p.allocatedNodes.filter(nid => {
     const n = PASSIVE_NODES[nid];
     if (n && n.type === 'mastery' && !cleanMasteries[nid]) {

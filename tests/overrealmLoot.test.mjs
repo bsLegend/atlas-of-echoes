@@ -242,16 +242,37 @@ test('a missed interception cannot roll again on failed advancement', t => {
   assert.equal(runtime.overrealm,null);
 });
 
-test('last kill opens a guarded portal in place and killing the keeper unlocks that door', t => {
+test('Doorkeeper advancement uses the Atlas-adjusted chance and cannot spawn another keeper', t => {
+  for (const [roll,kind] of [[0.81,'deeper'],[0.82,'exit']]) {
+    enterFloor(save => {
+      save.atlasNodes = ['c_or_ek3_s0','c_or_ek3_s1','c_or_ek3_not'];
+      if (save.atlasLoadouts) save.atlasLoadouts[0].nodes = save.atlasNodes;
+    });
+    const run = runtime.overrealm;
+    assert.equal(run.advanceChance,82);
+    Object.assign(run,{floorKills:7,everyDoor:true,keeperChance:100});
+    const random = t.mock.method(Math,'random',()=>roll);
+    interactOverrealm();
+    assert.equal(run.phase,'keeper');
+    onOverrealmKill(runtime.enemies.find(e=>e.overrealmRole==='keeper'));
+    assert.equal(run.phase,'cleared');
+    assert.equal(runtime.leagues.overrealm[0].kind,kind);
+    random.mock.restore();
+    exitOverrealm();
+  }
+});
+
+test('a keeper after a failed advance gives a fresh roll at the same door', t => {
   enterFloor();
   const run = runtime.overrealm;
-  Object.assign(run,{floorKills:8,advanceChance:0,keeperChance:30,disturbance:null});
+  Object.assign(run,{floorKills:8,advanceChance:50,keeperChance:30,disturbance:null});
   const {x,y} = runtime.player;
   runtime.savedParentMap.entry.x += 500;
   const loot = {kind:'currency',curId:'gold',amt:7,x,y};
   runtime.groundLoot.push(loot);
   for (const mob of runtime.enemies) mob.dead = true;
-  t.mock.method(Math,'random',()=>0.1);
+  const rolls = [0.6,0.1];
+  t.mock.method(Math,'random',()=>rolls.shift() ?? 0.1);
   onOverrealmKill(runtime.enemies[0]);
   assert.equal(run.phase,'keeper');
   assert.deepEqual(runtime.leagues.overrealm,[{x,y,kind:'guarded'}]);

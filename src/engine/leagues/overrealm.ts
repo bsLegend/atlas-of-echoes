@@ -201,11 +201,14 @@ function spawnPortalKeeper(x:number, y:number) {
 function openPortal(run: OverrealmRun) {
   const guarded = runtime.leagues.overrealm.find(m => m.kind === 'guarded');
   const { x, y } = guarded || runtime.player;
-  let kind = run.phase === 'keeper' && run.floor < OVERREALM_FLOORS.length ? 'deeper' : 'exit';
-  if (run.phase === 'hunt' && run.floorKills >= run.earlyFinishKills) {
+  const advance = () => run.floor < OVERREALM_FLOORS.length && Math.random() * 100 < run.advanceChance;
+  let kind = 'exit';
+  if (run.phase === 'keeper') {
+    if (advance()) kind = 'deeper';
+  } else if (run.phase === 'hunt' && run.floorKills >= run.earlyFinishKills) {
     const encounter = () => Math.random() * 100 < run.keeperChance;
     if (run.everyDoor && encounter()) kind = 'guarded';
-    else if (Math.random() * 100 < run.advanceChance) kind = 'deeper';
+    else if (advance()) kind = 'deeper';
     else if (!run.everyDoor && encounter()) kind = 'guarded';
   }
   run.phase = kind === 'guarded' ? 'keeper' : 'cleared';

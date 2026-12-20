@@ -26,7 +26,7 @@ import { EPIC_PITY_LIMIT, PACTSPIRITS } from '../data/pactspirits';
 
 import { PASSIVE_NODES, getMasteryEffect } from '../data/passiveTree';
 import { uniqueJewels } from '../data/jewels';
-import { jewelTree, canSocket } from './jewels';
+import { jewelTree, canSocket, migrateLargeWheels } from './jewels';
 import { restoreInverseImages } from '../data/inverseImages';
 
 import { SKILLS } from '../data/skills';
@@ -100,7 +100,7 @@ export function createNewSave(classId) {
     ascendancyId: null, allocatedAscendancyNodes: [],
     level: 1, xp: 0, nextXp: getXpForNextLevel(1),
     unspentPts: 2,
-    treeVersion: 3,
+    treeVersion: 4,
     allocatedNodes: [cls.startNode],
     allocatedMasteries: {},
     socketedJewels: {},
@@ -610,6 +610,10 @@ export function migrateSave(p) {
     p.treeVersion = 3;
   }
   p.inventory ||= [];
+  if (p.treeVersion < 4) {
+    migrateLargeWheels(p);
+    p.treeVersion = 4;
+  }
   const savedSockets = p.socketedJewels || {};
   p.socketedJewels = {};
   // Parents have smaller IDs. Restore them before validating their child sockets.

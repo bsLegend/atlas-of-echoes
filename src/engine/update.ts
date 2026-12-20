@@ -2,6 +2,7 @@ import { skillAtLevel } from '../data/skillLevels';
 import { curseBlast, updateCurseSupports, curseDotDamage, updateEnemyCurses, getEnemyCurseModifiers } from './curses';
 import { curseTaken } from './curseModifiers';
 import { updateBladeVortex } from './bladeVortex';
+import { advanceLob, embedFuse, projectileBurst, tickChannel, tickGround } from './activeSkills';
 import { updateBrands } from './brands';
 import { tickSupportEffects, tickImpulse } from './supportEffects';
 import { updateTotems, damageTotem, enemyTarget } from './totems';
@@ -74,6 +75,7 @@ export function update(dt) {
   }
   const p = runtime.player, st = getPlayerStats();
   tickSupportEffects(dt,st);
+  if (p.snapLock>0) p.snapLock-=dt;
   if (p.warlordT>0) p.warlordT -= dt;
   if (p.alchemistCd>0) p.alchemistCd -= dt;
   if (p.rfActive && weaponError(SKILLS.righteous_fire,state.equipped)) p.rfActive = false;
@@ -135,8 +137,9 @@ export function update(dt) {
     if (runtime.movementGlobalCooldown <= 0) runtime.movementGlobalCooldownMax = 0;
   }
   if (p.cycloneT>0) p.cycloneT -= dt;
-  if (p.phaseMeleeT>0) p.phaseMeleeT -= dt;
+  if ((p.phaseMeleeT || 0) > 0) p.phaseMeleeT = Math.max(0, p.phaseMeleeT - dt);
   if ((p.phaseDashT || 0) > 0) p.phaseDashT = Math.max(0, p.phaseDashT - dt);
+  if ((p.phaseRunT || 0) > 0) p.phaseRunT = Math.max(0, p.phaseRunT - dt);
   if ((p.momentumTimer || 0) > 0) {
     p.momentumTimer = Math.max(0, p.momentumTimer - dt);
     if (p.momentumTimer <= 0) p.momentumStacks = 0;
@@ -626,7 +629,7 @@ export function update(dt) {
     } else if (e.prideTime > 0) {
       e.prideTime = st.prideRadius ? Math.max(0, e.prideTime - 2 * dt) : 0;
     }
-    const dormant = distanceSq > activeRangeSq || (target===p && p.phaseDashT>0);
+    const dormant = distanceSq > activeRangeSq || (target===p && (p.phaseRunT || 0) > 0);
     const cm = getEnemyCurseModifiers(e,st);
     const decay = dt*cm.ailmentDecayMult;
     // A permanent Mirage chill needs no offscreen ticks.
@@ -997,6 +1000,10 @@ export function update(dt) {
   let volley: ReturnType<typeof createHitBatch>, volleySupports: string[];
   for (let i=runtime.projectiles.length-1; i>=0; i--) {
     const pr = runtime.projectiles[i];
+    if (pr.flight) {
+      if (advanceLob(pr,dt)) runtime.projectiles.splice(i,1);
+      continue;
+    }
     if (pr.returning) {
       if (pr.isWinterOrbProj) { pr.targetX = p.x; pr.targetY = p.y; }
       const aRet = Math.atan2(p.y - pr.y, p.x - pr.x);
@@ -1036,7 +1043,8 @@ export function update(dt) {
       }
     }
     const prevX = pr.x, prevY = pr.y;
-    const nxtX = pr.x + pr.vx * dt, nxtY = pr.y + pr.vy * dt;
+    const travelTime=pr.groundLife ? Math.min(dt,Math.max(0,pr.life)) : dt;
+    const nxtX = pr.x + pr.vx * travelTime, nxtY = pr.y + pr.vy * travelTime;
     if (!pr.returning && (pr.bounces || 0) > 0 && !isWalkable(nxtX, nxtY)) {
       if (!isWalkable(nxtX, pr.y)) pr.vx = -pr.vx;
       if (!isWalkable(pr.x, nxtY)) pr.vy = -pr.vy;
@@ -1045,8 +1053,13 @@ export function update(dt) {
     } else {
       pr.x = nxtX; pr.y = nxtY;
     }
-    if (pr.isFreezingPulse || pr.isWinterOrbProj || pr.proxyHit?.fromArcanistBrand || st.asc.farShot) {
+    if (pr.skillId==='ice_spear' || pr.isFreezingPulse || pr.isWinterOrbProj || pr.proxyHit?.fromArcanistBrand || st.asc.farShot) {
       pr.distTraveled = (pr.distTraveled || 0) + Math.hypot(pr.x - prevX, pr.y - prevY);
+    }
+    if (pr.skillId==='ice_spear' && !pr.secondForm && pr.distTraveled>=.3*(pr.maxDist||SKILLS.ice_spear.range)) {
+      pr.secondForm=true;
+      pr.pierces=Math.max(0,pr.pierces-1);
+      pr.color='#e0f7ff';
     }
     if (pr.proxyHit?.fromArcanistBrand && pr.distTraveled>290) {
       const overshoot = (pr.distTraveled-290)/Math.max(1,Math.hypot(pr.vx,pr.vy));
@@ -1136,6 +1149,7 @@ export function update(dt) {
       runtime.projectiles.splice(i, 1); continue;
     }
     if (pr.life <= 0 || hitWall) {
+      if (pr.groundLife && !pr.landed) projectileBurst(pr,hitWall?{x:prevX,y:prevY}:pr);
       if (pr.isOrb) {
         const orbR = pr.orbRadius || 150;
         runtime.effects.push({ type:'nova', x:pr.x, y:pr.y, r:orbR, life:0.28, maxLife:0.28, color:'#7dd3fc' });
@@ -1225,6 +1239,11 @@ export function update(dt) {
     }
 
     const applyProjImpact = (target: any, targetId: any) => {
+      if (pr.skillId==='explosive_arrow') return embedFuse(pr,target);
+      if (pr.groundLife || pr.skillId==='elemental_hit') {
+        pr.landed=true;
+        return projectileBurst(pr,target);
+      }
       if ((pr.isEtherealKnife || pr.isTornadoSecondary) && pr.castId) {
         const cMap = getCastHitMap(pr.castId);
         if (cMap.has(targetId)) return;
@@ -1346,6 +1365,8 @@ export function update(dt) {
       damagePlayer(ef.dmg,false,{dmgType:'light',attacker:ef.attacker, source:ef.source});
       if (runtime.mode!=='map') break;
     }
+    if (ef.type==='gem_channel') tickChannel(ef);
+    if (ef.type==='gem_ground') tickGround(ef,dt);
     if (ef.type==='skill_dot' || ef.type==='wall' || ef.type==='toxic_pod') {
       ef.tick += Math.min(dt,Math.max(0,ef.life+dt));
       if (ef.tick>=.2 || ef.life<=0) {
@@ -1354,7 +1375,14 @@ export function update(dt) {
         const opts = {...ef.proxyHit,isDot:true};
         if (ef.target) {
           if (ef.target.dead) ef.life = 0;
-          else applyDamage(ef.target,amount,ef.elem,[],ef.skillId,false,true,null,opts);
+          else {
+            applyDamage(ef.target,amount,ef.elem,[],ef.skillId,false,true,null,opts);
+            if (ef.skillId==='essence_drain' && ef.proxyHit?.fromTotemId==null && !st.keystones.has('vaal_pact')) {
+              const recovery=.005*amount*st.lifeRecovery;
+              if (st.keystones.has('zealots_oath')) p.es=Math.min(p.maxEs,p.es+recovery);
+              else p.hp=Math.min(Math.max(p.hp,p.maxHp),p.hp+recovery);
+            }
+          }
         } else if (ef.type==='wall') {
           for (const enemy of nearby(ef,ef.len/2+24)) {
             const dx=enemy.x-ef.x,dy=enemy.y-ef.y;
@@ -1366,6 +1394,7 @@ export function update(dt) {
       }
     }
     if (ef.life <= 0) {
+      if (ef.type==='gem_delay' || ef.type==='gem_channel') ef.resolve();
       if (ef.type==='burstingToad') curseBlast('bursting_toad',ef,ef.level,ef.links);
       if (ef.type === 'telegraph') {
         for (const t of [...runtime.totems]) if (Math.hypot(t.x-ef.x,t.y-ef.y)<=ef.r)

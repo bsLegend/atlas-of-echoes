@@ -41,9 +41,9 @@ test('Voices rolls are weighted, corrupted, immutable and have three sockets at 
   }
 });
 
-test('full nested rings stay separated and stable across all Voices rolls',()=>{
-  for (const count of [4,6,8,10,12]) {
-    let sockets=Object.fromEntries(roots.map(n=>[n.id,count===12?cluster('physical',12):voices(count)]));
+test('full nested rings stay separated across Voices rolls and large wheel layouts',()=>{
+  for (const count of [4,6,8,10,12,9,11]) {
+    let sockets=Object.fromEntries(roots.map(n=>[n.id,[9,11,12].includes(count)?largeWithNotables(count):voices(count)]));
     for (const [size,it] of [[2,cluster('area',6)],[1,cluster('life',3)]]) {
       const add=jewelTree(sockets).filter(n=>n.socket===size);
       sockets={...sockets,...Object.fromEntries(add.map(n=>[n.id,it]))};
@@ -265,4 +265,58 @@ test('Energy From Within converts flat and percentage Life independently within 
     }
   }
   assert.ok(flat>0 && percent>0);
+});
+
+function largeWithNotables(count, amount=3) {
+  const mods=Object.keys(themes.physical.notables).slice(0,amount).map((stat,i)=>({stat,val:1,kind:i<2?'prefix':'suffix'}));
+  return {...cluster('physical',count),mods};
+}
+
+test('large cluster notables flank the entry with the third opposite, between the sockets',()=>{
+  const root=roots[0].id;
+  for (const count of [8,9,10,11,12]) for (const amount of [2,3]) {
+    const it=largeWithNotables(count,amount);
+    const graph=jewelTree({[root]:it});
+    const ring=graph.filter(n=>n.parent===root);
+    assert.equal(ring.length,count);
+    assert.equal(ring[0].type,'minor');
+    const slots=ring.filter(n=>n.socket===2);
+    assert.equal(slots.length,2);
+    const points=it.mods.map(m=>ring.find(n=>n.name===m.stat));
+    const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+    const radius=ring[0].wheel.r;
+    for (let i=0;i<2;i++) {
+      assert.ok(Math.abs(distance(ring[0],points[i])-radius)<.01);
+      assert.ok(Math.abs(distance(points[i],slots[i])-radius)<.01);
+      if (amount===3) assert.ok(Math.abs(distance(slots[i],points[2])-radius)<.01);
+    }
+    if (amount===3) assert.ok(Math.abs(distance(ring[0],points[2])-2*radius)<.01);
+    if (count===9 && amount===3) assert.deepEqual(ring.map(n=>n.type),
+      ['minor','notable','minor','socket','minor','notable','minor','socket','notable']);
+    for (const n of ring) for (const id of n.links) assert.ok(graph[id].links.includes(n.id));
+  }
+});
+
+test('old large clusters preserve nested jewels or return them and refund only disconnected points',()=>{
+  for (const connected of [true,false]) {
+    const s=createNewSave('witch');
+    s.treeVersion=3;
+    const root=roots[0].id;
+    const child=cluster('area',6), grandchild=cluster('life',3);
+    s.socketedJewels={[root]:largeWithNotables(9),1002:child,1015:grandchild};
+    s.allocatedNodes.push(root,1000,1001,1002,1012,1013,1014,1015,1018);
+    if (connected) s.allocatedNodes.push(1003);
+    const points=s.unspentPts;
+    const restored=migrateSave(JSON.parse(JSON.stringify(s)));
+    assert.equal(restored.socketedJewels[1002],undefined);
+    assert.equal(restored.unspentPts,points+(connected?0:5));
+    assert.ok(restored.allocatedNodes.includes(1002));
+    if (connected) {
+      assert.equal(restored.socketedJewels[1003].uid,child.uid);
+      assert.equal(restored.socketedJewels[1015].uid,grandchild.uid);
+    } else {
+      for (const j of [child,grandchild]) assert.equal(restored.inventory.filter(i=>i.uid===j.uid).length,1);
+    }
+    assert.equal(migrateSave(restored).unspentPts,points+(connected?0:5));
+  }
 });

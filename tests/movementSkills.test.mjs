@@ -1,0 +1,286 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { load, setup, r, enemy, castSkill, getPlayerStats } from './brandTotemFixture.mjs';
+
+const { SKILLS } = await load('data/skills');
+const { computeSkillCastParams } = await load('state/stats');
+const { computeSkillMetrics } = await load('ui/tooltip');
+const { update } = await load('engine/update');
+const { TILE_SIZE } = await load('data/constants');
+
+const close = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} vs ${b}`);
+
+function resetMove(nodes = [], stats = {}, weaponType = 'wand_1h') {
+  const hero = setup(nodes, stats);
+  hero.equipped.weapon.weaponType = weaponType;
+  hero.skillSockets = {};
+  hero.skillSupports = {};
+  Object.assign(r, {
+    movementGlobalCooldown: 0,
+    movementGlobalCooldownMax: 0,
+    skillCharges: {},
+    skillChargeMax: {},
+    skillChargeUseLock: {},
+    skillCds: {},
+    skillCdMax: {},
+  });
+  Object.assign(r.player, {
+    phaseDashT: 0,
+    phaseRunT: 0,
+    phaseMeleeT: 0,
+    phaseSecondary: 0,
+    phaseSpeed: 0,
+    phaseMore: 0,
+    cycloneT: 0,
+    cycloneSpeed: 0,
+    charges: { end: 0, frenzy: 0, power: 0 },
+  });
+  return hero;
+}
+
+test('flame_dash teleports, stops before walls, hits landing AoE, spawns wall, uses 3 charges with level CDR, and triggers GCD', () => {
+  const hero = resetMove([], {}, 'axe_1h');
+  hero.unlockedSkills.flame_dash = 20;
+  // Flame Dash blinks across a thin wall when the landing tile is walkable
+  const midWallTileX = Math.floor(400 / TILE_SIZE);
+  const pyTile = Math.floor(200 / TILE_SIZE);
+  r.grid[pyTile * r.mapW + midWallTileX] = 0;
+
+  const target = enemy(475, 200);
+  const params = computeSkillCastParams('flame_dash', getPlayerStats(), [], 20);
+  assert.equal(params.maxCharges, 3);
+  close(params.effectiveCd, 3.5 / 1.19);
+
+  castSkill('flame_dash', 600, 200);
+  assert.equal(r.player.x, 475, 'should blink across thin wall when landing is floor');
+  assert.ok(target.hp < target.maxHp, 'landing AoE should hit nearby enemy');
+  assert.ok(r.effects.some(ef => ef.type === 'wall' && ef.skillId === 'flame_dash'), 'should leave flame wall trail');
+  assert.equal(r.skillCharges.flame_dash, 2);
+  assert.ok(r.movementGlobalCooldown > 0);
+  assert.equal(computeSkillMetrics('flame_dash').aoeRadius, 65);
+
+  // Flame Dash backs up when the landing tile itself is a wall
+  const endWallTileX = Math.floor(750 / TILE_SIZE);
+  r.grid[pyTile * r.mapW + endWallTileX] = 0;
+  r.skillChargeUseLock.flame_dash = 0;
+  r.movementGlobalCooldown = 0;
+  castSkill('flame_dash', 900, 200);
+  assert.ok(r.player.x > 475 && r.player.x < endWallTileX * TILE_SIZE, `expected backup before blocked endpoint, got ${r.player.x}`);
+});
+
+test('leap_slam requires melee weapon, leaps, damages within 75px, stuns full-life enemy, and sets GCD', () => {
+  resetMove([], {}, 'wand_1h');
+  assert.equal(castSkill('leap_slam', 400, 200), false);
+  assert.equal(r.player.x, 200);
+
+  resetMove([], {}, 'axe_1h');
+  const full = enemy(470, 200);
+  const injured = enemy(490, 200);
+  injured.hp = injured.maxHp - 10;
+  castSkill('leap_slam', 600, 200);
+  assert.equal(r.player.x, 485);
+  assert.ok(full.hp < full.maxHp);
+  assert.ok(injured.hp < injured.maxHp);
+  assert.ok((full.stunT || 0) > 0, 'full-life enemy should be stunned by Leap Slam');
+  assert.ok(!(injured.stunT > 0), 'injured enemy should not get full-life Leap Slam stun');
+  assert.ok(r.movementGlobalCooldown > 0);
+});
+
+test('blink_arrow requires bow, blinks, fires 6 piercing arrows (scales with lmp), and sets GCD', () => {
+  resetMove([], {}, 'axe_1h');
+  assert.equal(castSkill('blink_arrow', 500, 200), false);
+
+  const hero = resetMove([], {}, 'bow');
+  castSkill('blink_arrow', 600, 200);
+  assert.equal(r.player.x, 500);
+  assert.equal(r.projectiles.length, 6);
+  assert.ok(r.projectiles.every(pr => pr.pierces === 2));
+  assert.ok(r.movementGlobalCooldown > 0);
+
+  resetMove([], {}, 'bow');
+  hero.skillSockets.blink_arrow = 2;
+  hero.skillSupports.blink_arrow = ['lmp'];
+  castSkill('blink_arrow', 600, 200, false, null, 1, { supps: ['lmp'] });
+  assert.equal(r.projectiles.length, 8);
+});
+
+test('flicker requires assassin weapon, hits nearest enemy, bypasses cooldown with Frenzy at 1 and 2 max charges, and sets GCD', () => {
+  resetMove([], {}, 'bow');
+  assert.equal(castSkill('flicker', 400, 200), false);
+
+  // Single charge Frenzy bypass
+  resetMove([], {}, 'dagger');
+  const e = enemy(360, 200);
+  castSkill('flicker', 600, 200);
+  assert.ok(r.player.x > 300 && r.player.x < 360);
+  assert.ok(e.hp < e.maxHp);
+  assert.ok(r.skillCds.flicker > 0);
+  assert.ok(r.movementGlobalCooldown > 0);
+
+  r.movementGlobalCooldown = 0;
+  r.player.charges.frenzy = 1;
+  r.player.x = 200;
+  const hpBefore = e.hp;
+  castSkill('flicker', 600, 200);
+  assert.equal(r.player.charges.frenzy, 0);
+  assert.ok(e.hp < hpBefore, 'Frenzy bypass should cast Flicker Strike on cooldown');
+  assert.ok(r.movementGlobalCooldown > 0);
+
+  // Multi-charge (Second Wind) Frenzy bypass when charges hit 0
+  const hero = resetMove([], {}, 'dagger');
+  hero.skillSockets.flicker = 2;
+  hero.skillSupports.flicker = ['second_wind'];
+  r.player.x = 200;
+  const e2 = enemy(360, 200);
+  castSkill('flicker', 600, 200, false, null, 1, { supps: ['second_wind'] });
+  assert.equal(r.skillChargeMax.flicker, 2);
+  assert.equal(r.skillCharges.flicker, 1);
+  r.skillChargeUseLock.flicker = 0;
+  r.movementGlobalCooldown = 0;
+  r.player.x = 200;
+  castSkill('flicker', 600, 200, false, null, 1, { supps: ['second_wind'] });
+  assert.equal(r.skillCharges.flicker, 0);
+  assert.ok(r.skillCds.flicker > 0);
+
+  r.skillChargeUseLock.flicker = 0;
+  r.movementGlobalCooldown = 0;
+  r.player.x = 200;
+  r.player.charges.frenzy = 1;
+  const hpBeforeBypass = e2.hp;
+  castSkill('flicker', 600, 200, false, null, 1, { supps: ['second_wind'] });
+  assert.equal(r.player.charges.frenzy, 0);
+  assert.equal(r.skillCharges.flicker, 0);
+  assert.ok(e2.hp < hpBeforeBypass, 'Frenzy bypass should work with Second Wind at 0 charges');
+  assert.ok(r.movementGlobalCooldown > 0);
+});
+
+test('phase_dash requires no weapon, teleports, grants 2s phasing +25% speed, ignores Frenzy, persists on attack, sets GCD', () => {
+  const hero = resetMove([], {}, 'bow');
+  hero.equipped = {};
+  const baseSpeed = getPlayerStats().speed;
+  r.player.charges.frenzy = 3;
+
+  castSkill('phase_dash', 600, 200);
+  assert.equal(r.player.x, 480);
+  assert.equal(r.player.charges.frenzy, 3);
+  close(r.player.phaseDashT, 2.0);
+  assert.equal(r.player.phaseRunT, 0);
+  assert.equal(getPlayerStats().speed, baseSpeed + Math.round(baseSpeed * 0.25));
+  assert.ok(r.movementGlobalCooldown > 0);
+  assert.equal(computeSkillMetrics('phase_dash').totalDps, 0);
+
+  hero.equipped = { weapon: { id: 'axe', slot: 'weapon', weaponType: 'axe_1h', handedness: '1h', rarity: 'rare', stats: {} } };
+  castSkill('cleave', 600, 200);
+  close(r.player.phaseDashT, 2.0);
+});
+
+test('phase_run stays in place, skips GCD, consumes Frenzy, speeds player, grants stealth, and converts to melee phys buff', () => {
+  const hero = resetMove([], {}, 'axe_1h');
+  hero.unlockedSkills.phase_run = 20;
+  hero.equipped = {};
+  const baseSpeed = getPlayerStats().speed;
+  r.player.charges.frenzy = 2;
+
+  castSkill('phase_run', 600, 200);
+  assert.equal(r.player.x, 200);
+  assert.equal(r.player.y, 200);
+  assert.equal(r.movementGlobalCooldown, 0);
+  assert.equal(r.player.charges.frenzy, 0);
+  close(r.player.phaseRunT, 5.4);
+  close(r.player.phaseSpeed, 0.39);
+  close(r.player.phaseMore, 0.3);
+  assert.equal(getPlayerStats().speed, baseSpeed + Math.round(baseSpeed * 0.39));
+  assert.equal(computeSkillMetrics('phase_run').totalDps, 0);
+
+  // Immediately able to cast a real dash skill right after phase_run
+  castSkill('flame_dash', 600, 200);
+  assert.ok(r.player.x > 200);
+  close(r.player.phaseRunT, 0);
+  close(r.player.phaseMeleeT, 0.6);
+
+  // Re-cast phase_run and verify enemy stealth (dormancy) in update()
+  r.skillCds = {};
+  r.movementGlobalCooldown = 0;
+  r.player.x = 200;
+  r.player.phaseMeleeT = 0;
+  castSkill('phase_run', 600, 200);
+  const stalker = enemy(260, 200);
+  stalker.speed = 150;
+  update(1 / 30);
+  assert.equal(stalker.x, 260, 'enemy should stay dormant while player has Phase Run stealth');
+
+  // Attacking consumes phaseRunT and boosts melee physical damage by phaseMore (+30% at lv20)
+  hero.equipped = { weapon: { id: 'axe', slot: 'weapon', weaponType: 'axe_1h', handedness: '1h', rarity: 'rare', stats: { physMin: 100, physMax: 100 } } };
+  const origRandom = Math.random;
+  Math.random = () => 0.99; // prevent crits and variance from skewing ratio
+  try {
+    const targetA = enemy(240, 200);
+    r.player.rage = 0;
+    r.player.phaseRunT = 0;
+    r.player.phaseMeleeT = 0;
+    castSkill('cleave', 240, 200);
+    const unbuffedDmg = targetA.maxHp - targetA.hp;
+
+    r.skillCds = {};
+    r.player.rage = 0;
+    const targetB = enemy(240, 200);
+    r.player.phaseRunT = 3.0;
+    r.player.phaseSecondary = 0.6;
+    r.player.phaseMore = 0.3;
+    castSkill('cleave', 240, 200);
+    const buffedDmg = targetB.maxHp - targetB.hp;
+    assert.ok(unbuffedDmg > 0);
+    close(buffedDmg / unbuffedDmg, 1.3, 1e-4);
+  } finally {
+    Math.random = origRandom;
+  }
+});
+
+test('whirlwind and flicker_leap execute properly without setting movementGlobalCooldown', () => {
+  resetMove([], {}, 'axe_1h');
+  const cycTarget = enemy(250, 200);
+  castSkill('whirlwind', 250, 200);
+  assert.ok(cycTarget.hp < cycTarget.maxHp);
+  assert.ok(r.player.cycloneT > 0);
+  assert.ok(r.player.cycloneSpeed > 0);
+  assert.equal(r.movementGlobalCooldown, 0);
+
+  resetMove([], {}, 'dagger');
+  const flickTarget = enemy(380, 200);
+  const splashTarget = enemy(410, 200);
+  castSkill('flicker_leap', 600, 200);
+  assert.ok(r.player.x > 300 && r.player.x < 380);
+  assert.ok(flickTarget.hp < flickTarget.maxHp);
+  assert.ok(splashTarget.hp < splashTarget.maxHp);
+  assert.equal(r.movementGlobalCooldown, 0);
+
+  assert.equal(SKILLS.phase_dash.type, 'dash_phase');
+  assert.equal(SKILLS.phase_run.type, 'phase_run');
+});
+
+test('frostblink requires no weapon, blinks to cursor (clamped to 280px), chills both endpoints, scales CD recovery, and stays instant (no GCD)', () => {
+  const hero = resetMove([], {}, 'bow');
+  hero.equipped = {};
+  const depart = enemy(220, 200);
+  const arrive = enemy(440, 200);
+  const extras = [enemy(205, 200), enemy(210, 200), enemy(430, 200), enemy(435, 200)];
+
+  const params = castSkill('frostblink', 430, 200);
+  close(r.player.x, 430);
+  assert.ok(depart.hp < depart.maxHp);
+  assert.ok(arrive.hp < arrive.maxHp);
+  assert.ok(extras.every(e => e.hp < e.maxHp));
+  const grounds = r.effects.filter(ef => ef.type === 'gem_ground' && ef.skillId === 'frostblink');
+  assert.deepEqual(grounds.map(g => g.x), [200, 430]);
+  close(r.skillCds.frostblink, params.effectiveCd / 2);
+  // Frostblink is instant (castTimeSec: 0), so stepCd and movementGlobalCooldown stay 0
+  assert.equal(r.movementGlobalCooldown, 0);
+  assert.equal(computeSkillMetrics('frostblink').aoeRadius, 100);
+
+  // Clamps blink distance to 280px
+  r.skillCds = {};
+  r.movementGlobalCooldown = 0;
+  r.player.x = 200;
+  castSkill('frostblink', 900, 200);
+  close(r.player.x, 480);
+});

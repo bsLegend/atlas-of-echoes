@@ -214,8 +214,9 @@ export function applyHitAilments(ctx: HitAilmentContext) {
       effect('shock',shock*overcharge,isCrit);
       effect('chill',s.allDamageCanChill ? total(hit) : hit.cold,true);
       if (s.guaranteedChill && hit.cold>0 && !added.some(i=>i.type==='chill')) add('chill',0.1,2);
-      if (hit.cold>0 && t>0 && can('freeze',isCrit)) {
-        const seconds = 6*hit.cold/t*duration('freeze');
+      const freezing = s.allDamageCanFreeze ? total(hit) : hit.cold;
+      if (freezing>0 && t>0 && can('freeze',isCrit)) {
+        const seconds = 6*freezing/t*duration('freeze');
         if (seconds>=0.3) add('freeze',1,Math.min(3,seconds));
       }
     }

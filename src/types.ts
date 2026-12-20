@@ -277,7 +277,25 @@ export interface ActivationMediumInstance {
   castSpeedToCdr?: number;
 }
 
+export type ElemType = 'phys' | 'light' | 'cold' | 'fire' | 'chaos';
+export interface DamageConversion { from:ElemType; to:ElemType; pct:number }
 export interface SkillDef {
+  damageTypes?: ElemType[];
+  conversion?: DamageConversion[];
+  reqLvlStart?: number;
+  manaCost?: [number,number];
+  lifeCostPct?: number;
+  attackSpeedMult?: number;
+  castTimeSec?: number;
+  cooldownSec?: number;
+  attackDmgPct?: [number,number];
+  addedDmgEff?: number;
+  baseDmgMin?: import('./data/skillLevels').LevelRange;
+  baseDmgMax?: import('./data/skillLevels').LevelRange;
+  baseDotDps?: import('./data/skillLevels').LevelRange;
+  baseCritChance?: number;
+  projSpeedMps?: number;
+  stages?: number;
   requiredWeaponTypes?: WeaponType[];
   isAttack?: boolean;
   ailmentStats?: StatsMap;
@@ -1053,7 +1071,10 @@ export interface MirageEncounters {
 export interface BrandInstance {
   dmgScale: number;
   id: number;
-  skillId: 'storm_brand' | 'armageddon_brand' | 'penance_brand' | 'arcanist_brand';
+  skillId: 'storm_brand' | 'armageddon_brand' | 'penance_brand' | 'arcanist_brand' | 'wintertide_brand';
+  winterStages?: number;
+  winterDps?: number;
+  winterRadius?: number;
   /** Original placement position, updated on Brand Recall. */
   anchorX: number;
   anchorY: number;
@@ -1105,6 +1126,7 @@ export interface TotemInstance {
   skillId: string;
   /** 'spell' for Spell Totem Support / native spell totems, 'ballista' for Ballista Totem Support. */
   traumaTimer?:number;
+  tectonicCount?:number;
   traumaStacks?:number;
   totemKind: 'spell' | 'ballista' | 'slam';
   x: number;
@@ -1197,6 +1219,11 @@ export interface RuntimeState {
     resonanceT?:number;
     voidCharges?:number;
     voidRecharge?:number;
+    phaseRunT?:number;
+    phaseMeleeT?:number;
+    phaseSecondary?:number;
+    phaseSpeed?:number;
+    phaseMore?:number;
     cwc?:{id:string; elapsed:number; remaining:number; x:number; y:number};
   };
   enemies: Enemy[];

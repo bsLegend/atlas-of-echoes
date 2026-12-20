@@ -469,7 +469,7 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   let suppElusiveCritMulti = 0;
   let extraProj = 0;
   let hasNova = false;
-  let hasBarrage = false;
+  let hasBarrage = skillId==='barrage';
   let hasCascade = false;
   let returnMult = 0;
   let cullThresh = Math.max(0, (st.seqCull12 || 0) / 100);
@@ -505,7 +505,7 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   if (isSpellSkill && (st.spellCritPct || 0) > 0) rawCrit *= (1 + st.spellCritPct / 100);
   rawCrit *= 1 + ((st.globalCritPct || 0) + (castParams.isAttack ? st.attackCritPct || 0 : 0))/100;
   rawCrit *= suppCritChanceMult;
-  const pureDot = sk.type==='wall' || sk.type==='rf';
+  const pureDot = skillId==='wintertide_brand' || sk.type==='wall' || sk.type==='rf';
   const critChance = pureDot ? 0 : st.shrineDiamond ? 100 : st.keystones.has('rt') ? 0 : Math.max(0, Math.min(98, rawCrit));
   const elusiveBonus = ((st.elusiveEffect || 0) > 0 || supps.includes('nightblade')) ? suppElusiveCritMulti : 0;
   const critMulti = st.keystones.has('eo') ? 100 : st.uniques.has('maligaro') ? 300 : (st.critMulti + (sk.tags.includes('Melee') ? st.meleeCritMulti : 0) + (sk.type==='brand' ? st.brandCritMulti : 0) + (sk.tags.includes('Bow') ? st.gear.bowMulti || 0 : 0) + suppCritMulti + elusiveBonus);
@@ -567,7 +567,8 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   const aoeRadius = sk.aoeRadius ? Math.round(sk.aoeRadius*aoeMult) : sk.type==='rf' || sk.type==='toxic' ? Math.round(sk.range*aoeMult) : vortex ? Math.round(bladeRadius(skLvl, aoeMult)) : (sk.type === 'slam' || sk.type === 'aoe' || sk.type === 'nova' || sk.type === 'wall' || sk.type === 'flicker' || sk.type === 'god_hammer' || sk.type === 'consecrate' || sk.type === 'soul_scythe')
     ? Math.round((sk.type==='flicker' ? 78 : sk.range) * aoeMult)
     : (sk.type === 'dash_leap' || sk.type === 'dash_flicker') ? Math.round(135 * aoeMult)
-    : sk.type === 'dash_flame' ? Math.round(110 * aoeMult)
+    : sk.type === 'dash_flame' ? Math.round(65 * aoeMult)
+    : sk.type === 'dash_frost' ? Math.round(100 * aoeMult)
     : sk.type === 'winter_orb' ? Math.round(55 * aoeMult)
     : sk.type === 'ball_lightning' ? Math.round(105 * aoeMult)
     : 0;
@@ -606,13 +607,13 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   } : null;
   const dotDps = pureDot ? baseDmg : sk.dot ? computeSkillDamageBreakdown(skillId,st,supps,skLvl,{dot:sk.dot}).totalDmg : 0;
   const firstHit = sk.chains ? 1+.15*(sk.chains+suppDefs.reduce((n,g)=>n+(g.extraChains||0),0)) : 1;
-  const singleDps = bane ? bane.dps : curse ? 0 : pureDot ? dotDps : avgHit*hitsPerSec*firstHit+dotDps;
+  const singleDps = bane ? bane.dps : curse ? 0 : pureDot ? dotDps : avgHit*hitsPerSec*firstHit*(skillId==='double_strike'?2:1)+dotDps;
   const woOverlap = sk.type === 'winter_orb' ? (hasNova || st.uniques.has('sire_shards') ? 1 : estimateWinterOrbOverlap(projCount, aoeRadius)) : 0;
   const projHitFactor = hasBarrage ? projCount : sk.type === 'winter_orb' ? woOverlap : Math.min(projCount, 3);
   const shockwaveDps = hasShockwave ? Math.min(1 * st.cdrMult, hitsPerSec) * (baseDmg * 1.65 * expectedCritFactor) : 0;
   const prismaticDps = hasPrismatic ? Math.min(2 * st.cdrMult, hitsPerSec) * (st.dmg * 1.35 * (1 + (st.moreSpellDmg || 0) / 100) * expectedCritFactor) : 0;
   const phantasmDps = hasPhantasm ? (st.dmg * 0.55 * 5) : 0;
-  const totalDps = curseInfo || vortex ? singleDps : ((sk.type === 'dash_phase' || (sk.dmg || 0) <= 0) ? 0 : isProjSkill ? singleDps * projHitFactor : singleDps) + cocEstDps + shockwaveDps + prismaticDps + phantasmDps;
+  const totalDps = curseInfo || vortex ? singleDps : ((sk.type === 'dash_phase' || sk.type === 'phase_run' || (sk.dmg || 0) <= 0) ? 0 : isProjSkill ? (singleDps-dotDps)*projHitFactor+dotDps : singleDps) + cocEstDps + shockwaveDps + prismaticDps + phantasmDps;
 
   const combos = [];
   if (st.secretsOfSuffering && !cannotInflictElem) {
@@ -730,7 +731,7 @@ export function showSkillTooltip(e, sid, level = 0, index = -1) {
   const tagPillsHtml = Array.isArray(sk.tags) && sk.tags.length
     ? `<div class="flex flex-wrap gap-1 justify-center mt-1">${getEffectiveSkillTags(sk,m.supps).map(t => `<span class="skill-tag-pill ${t === 'Movement' ? 'skill-tag-pill-movement' : ''}">${t}</span>`).join('')}</div>`
     : '';
-  const isMovement = !!sk.tags?.includes('Movement');
+  const isMovement = sk.type.startsWith('dash_');
 
   box.innerHTML = `<div class="poe-card poe-card-skill" style="width:316px">
     <div class="poe-hdr poe-hdr-skill">

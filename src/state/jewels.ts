@@ -16,6 +16,51 @@ export function fitsSocket(node, it:Item) {
   return themes[theme]?.size===it.jewel && count>=2**size && count<=2**size+2**(size-1);
 }
 
+// Twelve positions, counted from the entry towards the right side of the wheel.
+// Notables sit at 2, 10 and 6. The two sockets at 4 and 8 flank the rear notable.
+function largeWheel(it:Item, notableCount:number) {
+  if (it.jewel!=='Large' || notableCount<2) return;
+  const positions = [0,2,4,5,6,7,8,10];
+  positions.push(...[3,9,1,11].slice(0,it.cluster.count-8));
+  return positions.sort((a,b)=>a-b);
+}
+
+const rootStart = (i:number) => 1000+i*64;
+
+// Version 3 placed sockets a quarter turn from the entry. Keep each child in
+// its original lane when its new socket is unlocked. Otherwise restore it and
+// its descendants to the backpack and refund only the points in that lane.
+export function migrateLargeWheels(save:SaveState) {
+  const sockets = save.socketedJewels;
+  if (!sockets || !Array.isArray(save.allocatedNodes)) return;
+  roots.forEach((root,i)=>{
+    const it = sockets[root.id];
+    if (!fitsSocket(root,it) || !Array.isArray(it.mods)) return;
+    const positions = largeWheel(it,clusterStats(it).notables.length);
+    if (!positions) return;
+    const start = rootStart(i);
+    const quarter = Math.round(it.cluster.count/4);
+    [quarter,it.cluster.count-quarter].forEach((offset,lane)=>{
+      const oldId = start+offset;
+      const newId = start+positions.indexOf(lane===0 ? 4 : 8);
+      if (oldId===newId || !sockets[oldId]) return;
+      if (save.allocatedNodes.includes(newId)) sockets[newId]=sockets[oldId];
+      else {
+        save.inventory.push(sockets[oldId]);
+        const first = start+12+lane*12;
+        for (let id=first;id<first+12;id++) {
+          if (sockets[id]) save.inventory.push(sockets[id]);
+          delete sockets[id];
+        }
+        const before = save.allocatedNodes.length;
+        save.allocatedNodes = save.allocatedNodes.filter(id=>Number(id)<first || Number(id)>=first+12);
+        save.unspentPts += before-save.allocatedNodes.length;
+      }
+      delete sockets[oldId];
+    });
+  });
+}
+
 // Each outer socket owns a fixed ID range, independent of insertion order or other rolls.
 // A large ring reserves 12 IDs, then three lanes each have room for a medium and a small.
 export function jewelTree(sockets:Sockets) {
@@ -29,15 +74,18 @@ export function jewelTree(sockets:Sockets) {
     const size = clusterSize(it), count = it.cluster.count;
     const {small,notables} = clusterStats(it);
     const slots = socketCount(it);
-    const socketIndices = slots===1 ? [Math.round(count/2)] : slots ?
+    const positions = largeWheel(it,notables.length);
+    const socketIndices = positions ? [positions.indexOf(4),positions.indexOf(8)] : slots===1 ? [Math.round(count/2)] : slots ?
       [Math.round(count/4), ...(slots===3?[Math.round(count/2)]:[]),count-Math.round(count/4)] : [];
     const radius = size===3 ? 174 : 76;
     const spacing = size===2 && parent.socket===2 ? 270 : 94;
+    const wheel = positions && {cx:parent.x+(spacing+radius)*Math.cos(angle),
+      cy:parent.y+(spacing+radius)*Math.sin(angle),r:radius};
     const socket = size-1;
     const children = [];
     nodes[parent.id] = {...parent,links:[...parent.links,start]};
     for (let i=0;i<count;i++) {
-      const t = i*Math.PI*2/count;
+      const t = positions ? positions[i]*Math.PI/6 : i*Math.PI*2/count;
       const forward = size===1 ? 86*(i+1) : spacing+radius*(1-Math.cos(t));
       const side = size===1 ? 0 : radius*Math.sin(t);
       const id = start+i;
@@ -45,7 +93,7 @@ export function jewelTree(sockets:Sockets) {
       if (i<count-1) links.push(id+1);
       if (size>1 && i===0) links.push(start+count-1);
       if (size>1 && i===count-1) links.push(start);
-      const node = {id,links,parent:parent.id,x:parent.x+forward*Math.cos(angle)-side*Math.sin(angle),
+      const node = {id,links,wheel,parent:parent.id,x:parent.x+forward*Math.cos(angle)-side*Math.sin(angle),
         y:parent.y+forward*Math.sin(angle)+side*Math.cos(angle),type:'minor',stats:small,
         name:'Small Passive',desc:fmtStats(small)||'Grants nothing.'};
       if (socketIndices.includes(i)) {
@@ -55,9 +103,10 @@ export function jewelTree(sockets:Sockets) {
       }
       nodes[id] = node;
     }
-    const candidates = nodes.slice(start+1,start+count).filter(n=>n.type==='minor');
+    const candidates = positions ? [2,10,6].map(step=>nodes[start+positions.indexOf(step)])
+      : nodes.slice(start+1,start+count).filter(n=>n.type==='minor');
     for (const name of notables) {
-      const node = candidates.splice(candidates.length%2 ? 0 : -1,1)[0];
+      const node = (positions || candidates.length%2) ? candidates.shift() : candidates.pop();
       const stats = themes[it.cluster.theme].notables[name];
       Object.assign(node,{type:'notable',name,stats,desc:fmtStats(stats),color:'#fcd34d'});
     }
@@ -67,7 +116,7 @@ export function jewelTree(sockets:Sockets) {
       expand(child,start+(size===3?12+i*12:6),angle+turn);
     });
   }
-  roots.forEach((root,i)=>expand(root,1000+i*64,Math.atan2(root.y,root.x)));
+  roots.forEach((root,i)=>expand(root,rootStart(i),Math.atan2(root.y,root.x)));
   cache.set(sockets,nodes);
   return nodes;
 }

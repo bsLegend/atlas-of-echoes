@@ -2,7 +2,7 @@ import type { SkillDef } from '../types';
 
 export interface LevelRange { lv1:number; lv20:number; post20Step?:number }
 
-export function evalSpellFlat({lv1,lv20,post20Step:r=0.112}:LevelRange, level:number) {
+export function evalSpellFlat({lv1,lv20,post20Step:r=0.115}:LevelRange, level:number) {
   const l = Math.max(1, Math.floor(level));
   if (l < 20) return lv1 * (lv20/lv1) ** ((l-1)/19);
   return lv20 * (1+r) ** Math.min(10,l-20) * (1+r/2) ** Math.max(0,l-30);
@@ -83,6 +83,36 @@ interface Curve {
 
 // Pairs give levels 1 and 20. Effect is in percent, radii in metres (50 world units).
 const curves:Record<string,Curve> = {
+  double_strike: {cost:[5,8],effect:[110,220],step:0.115},
+  reave: {cost:[6,10],effect:[150,340],step:0.115},
+  lightning_strike: {cost:[6,10],effect:[160,360],convert:['light',50],step:0.115},
+  molten_strike: {cost:[6,10],effect:[130,255],convert:['fire',60],step:0.115},
+  frost_blades: {cost:[6,10],effect:[155,355],convert:['cold',60],step:0.115},
+  earthquake: {cost:[10,13],effect:[144,229],step:0.115},
+  tectonic_slam: {cost:[10,13],effect:[180,390],convert:['fire',60],step:0.115},
+  blade_flurry: {cost:[4,6],effect:[65,125],step:0.115},
+  barrage: {cost:[8,12],effect:[42,62],step:0.115},
+  scourge_arrow: {cost:[6,10],effect:[40,65],convert:['chaos',60],step:0.115},
+  caustic_arrow: {cost:[6,10],effect:[50,75],dot:[12,2400],convert:['chaos',60],step:0.115},
+  explosive_arrow: {cost:[7,11],effect:[90,130],min:[10,420],max:[15,630],convert:['fire',100],step:0.115},
+  elemental_hit: {cost:[6,10],effect:[110,145],min:[20,580],max:[36,1060],step:0.115},
+  galvanic_arrow: {cost:[6,10],effect:[110,150],convert:['light',50],step:0.115},
+  ice_spear: {cost:[8,22],effect:[160,200],min:[18,720],max:[27,1080],step:0.118},
+  incinerate: {cost:[3,5],effect:[40,55],min:[8,220],max:[12,330],step:0.115},
+  rolling_magma: {cost:[6,21],effect:[240,310],min:[11,1520],max:[17,2280],step:0.12},
+  blazing_salvo: {cost:[8,23],effect:[65,85],min:[14,380],max:[21,570],step:0.115},
+  creeping_frost: {cost:[8,22],effect:[180,240],min:[18,880],max:[27,1320],dot:[45,1950],step:0.115},
+  forbidden_rite: {cost:[14,26],effect:[150,200],min:[45,760],max:[68,1140],step:0.115},
+  essence_drain: {cost:[8,23],effect:[130,160],min:[14,620],max:[21,930],dot:[35,2850],step:0.115},
+  detonate_dead: {cost:[10,22],effect:[160,210],min:[32,1180],max:[48,1770],step:0.115},
+  volatile_dead: {cost:[12,25],effect:[120,160],min:[24,860],max:[36,1290],step:0.115},
+  cold_snap: {cost:[10,24],effect:[210,280],min:[22,1040],max:[33,1560],dot:[40,1650],step:0.115},
+  vortex: {cost:[11,24],effect:[200,260],min:[26,1120],max:[39,1680],dot:[52,2150],step:0.115},
+  shock_nova: {cost:[15,29],effect:[160,220],min:[15,242],max:[137,2176],step:0.115},
+  bladefall: {cost:[12,25],effect:[130,170],min:[34,690],max:[51,1035],step:0.115},
+  hexblast: {cost:[12,26],effect:[280,380],min:[38,1480],max:[57,2220],step:0.118},
+  wintertide_brand: {cost:[10,22],dot:[18,720],step:0.115},
+  frostblink: {cost:[8,18],effect:[140,190],min:[12,840],max:[18,1260],step:0.115},
   storm_brand: {cost:[8,21],effect:[45,55],min:[3,150],max:[10,449],step:.11},
   armageddon_brand: {cost:[15,27],effect:[180,210],min:[69,924],max:[104,1386],step:.118},
   penance_brand: {cost:[15,27],effect:[520,630],min:[194,2795],max:[292,4192],step:.118,convert:['light',50]},
@@ -125,7 +155,8 @@ const curves:Record<string,Curve> = {
   leap_slam: {cost:[6,10],effect:[136,315]},
   blink_arrow: {cost:[14,20],effect:[100,135]},
   flicker: {cost:[5,8],effect:[177,409]},
-  phase_dash: {cost:[8,13]}
+  phase_dash: {cost:[8,13]},
+  phase_run: {cost:[8,13]}
 };
 
 function damageRow(id:string, c:Curve, l:number):Row {
@@ -156,7 +187,23 @@ export function skillAtLevel(sk:SkillDef, level:number):SkillDef {
   const [mana,min,max] = damageRow(id,c,l);
   const effect = c.effect ? evalLinear(...c.effect,l)/100 : 0;
   const result:SkillDef = {...sk,mana,addedDmgEff:effect,convert:c.convert};
+  if (!sk.manaCost) {
+    const range = ([lv1,lv20]:Pair) => ({lv1,lv20,post20Step:c.step});
+    result.manaCost = c.cost;
+    if (sk.cooldownSec) result.cooldown = sk.cooldownSec;
+    if (sk.kind==='attack') result.attackDmgPct = c.effect;
+    if (c.min) result.baseDmgMin = range(c.min);
+    if (c.max) result.baseDmgMax = range(c.max);
+    if (c.dot) result.baseDotDps = range(c.dot);
+    result.baseCritChance = sk.baseCrit;
+    if (c.convert) result.conversion = [{from:'phys',to:c.convert[0] as import('../types').ElemType,pct:c.convert[1]}];
+    result.damageTypes ??= result.conversion ? ['phys',result.conversion[0].to] : [sk.elem as import('../types').ElemType];
+  }
   result.dmg = sk.kind==='attack' ? effect : max || c.dot || sk.type==='rf' ? 1 : 0;
+  const bonus = Number(l>=10)+Number(l>=20);
+  if (id==='lightning_strike') result.proj = 3+2*bonus;
+  if (id==='frost_blades') result.proj = 4+2*bonus;
+  if (id==='blazing_salvo') result.proj = 6+bonus;
   if (max) Object.assign(result,{baseMin:min,baseMax:max,baseDmg:(min+max)/2});
   if (c.count) result.proj = Math.round(evalLinear(...c.count,Math.min(l,20)));
   if (c.radius) result.range = 50*evalLinear(...c.radius,l);

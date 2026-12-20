@@ -1,0 +1,191 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {setup,load,r,enemy,castSkill,applyDamage,getPlayerStats} from './brandTotemFixture.mjs';
+
+const {SKILLS,gearSkillLevel,COC_SPELLS,ARCANIST_BRAND_SPELLS}=await load('data/skills');
+const {calculateSkillDamage,evalLinear,evalSpellFlat,AILMENT_BASE}=await load('engine/skillDamage');
+const {skillAtLevel}=await load('data/skillLevels');
+const {update}=await load('engine/update');
+const {updateBrands}=await load('engine/brands');
+const {computeSkillMetrics}=await load('ui/tooltip');
+const {createGem}=await load('state/gems');
+const ids='double_strike reave lightning_strike molten_strike frost_blades earthquake tectonic_slam blade_flurry barrage scourge_arrow caustic_arrow explosive_arrow elemental_hit galvanic_arrow ice_spear incinerate rolling_magma blazing_salvo creeping_frost forbidden_rite essence_drain detonate_dead volatile_dead cold_snap vortex shock_nova bladefall hexblast wintertide_brand frostblink'.split(' ');
+const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,a+' vs '+b);
+const tick=n=>{for(let i=0;i<n;i++) update(1/60)};
+function prepare(id) {
+  const hero=setup();
+  hero.equipped.weapon.weaponType=SKILLS[id].requiredWeaponTypes?.[0]||'wand_1h';
+  hero.unlockedSkills[id]=1;
+  hero.hotbar=[id];
+  hero.skillKeys=['KeyQ'];
+  r.keys={}; r.movementGlobalCooldown=0; r.pendingBarrageShots=[];
+  r.player.snapLock=0;
+  return hero;
+}
+test('30 gems use level curves, restrictions and distinct active and support inventories',()=>{
+  setup();
+  assert.equal(ids.filter(id=>SKILLS[id].isAttack).length,14);
+  for(const id of ids) {
+    const s=SKILLS[id];
+    for(const level of [1,20,30,31]) {
+      const gem=skillAtLevel(s,level);
+      assert.equal(gem.mana,Math.round(evalLinear(...s.manaCost,level)));
+      if(s.attackDmgPct) close(gem.addedDmgEff,evalLinear(...s.attackDmgPct,level)/100);
+      if(s.baseDmgMin) assert.equal(gem.baseMin,Math.round(evalSpellFlat(s.baseDmgMin,level)));
+      if(s.baseDotDps) close(gem.dot,evalSpellFlat(s.baseDotDps,level));
+    }
+  }
+  close(evalSpellFlat({lv1:1,lv20:100},31),100*1.115**10*1.0575);
+  assert.equal(skillAtLevel(SKILLS.ice_spear,30).baseMax,Math.round(1080*1.118**10));
+  assert.deepEqual([1,10,20].map(l=>skillAtLevel(SKILLS.lightning_strike,l).proj),[3,5,7]);
+  assert.ok(!COC_SPELLS.includes(SKILLS.frostblink));
+  assert.ok(ARCANIST_BRAND_SPELLS.includes(SKILLS.shock_nova));
+  for(const id of ['wintertide_brand','incinerate','blade_flurry']) assert.ok(!ARCANIST_BRAND_SPELLS.includes(SKILLS[id]));
+  assert.equal(createGem('support','barrage').kind,'support');
+  assert.equal(createGem('active','barrage').kind,'active');
+});
+
+test('both conversion endpoints grant levels, then resistance affects hits but not ailment base',t=>{
+  t.mock.method(Math,'random',()=>.5);
+  prepare('molten_strike');
+  const st={gear:{physicalLevel:1,elementalLevel:2,chaosLevel:4},weapon:{physMin:100,physMax:100},rawFlatDmg:0};
+  for(const [id,elem,pct] of [['lightning_strike','light',50],['frost_blades','cold',60],['molten_strike','fire',60],['caustic_arrow','chaos',60]]) {
+    assert.equal(gearSkillLevel(SKILLS[id],st),elem==='chaos'?5:3);
+    const bd=calculateSkillDamage({},id,st);
+    close(bd.base[elem],SKILLS[id].dmg*pct);
+    close(bd.dmgMap[AILMENT_BASE].phys,SKILLS[id].dmg*(100-pct));
+  }
+  const bd=calculateSkillDamage({},'molten_strike',st);
+  const a=enemy(), b=enemy();
+  b.mods=[{id:'elem_resistant'}];
+  for(const e of [a,b]) applyDamage(e,bd.totalDmg,'fire',[],'molten_strike',false,false,bd.dmgMap);
+  close(b.hp-a.hp,bd.base.fire*.4);
+  close(bd.dmgMap[AILMENT_BASE].fire,78);
+});
+
+for (const id of ids) test(id+' casts, previews and damages a target',t=>{
+  t.mock.method(Math,'random',()=>.5);
+  prepare(id);
+  const target=enemy(290,200);
+  assert.ok(Number.isFinite(computeSkillMetrics(id).totalDps));
+  castSkill(id,290,200);
+  assert.ok(r.player.mp<500);
+  tick(90);
+  assert.ok(Number.isFinite(target.hp) && target.hp<target.maxHp,id+' hp '+target.hp);
+});
+
+test('Cold Snap respects cast time and consumes frenzy only to bypass cooldown',()=>{
+  prepare('cold_snap');
+  r.player.charges.frenzy=2;
+  castSkill('cold_snap',300,200);
+  castSkill('cold_snap',300,200);
+  assert.equal(r.player.charges.frenzy,2);
+  tick(40);
+  castSkill('cold_snap',300,200);
+  assert.equal(r.player.charges.frenzy,1);
+});
+
+test('Wintertide ramps to 20 without hitting, then pulses on detachment',()=>{
+  prepare('wintertide_brand');
+  const e=enemy();
+  castSkill('wintertide_brand',300,200);
+  updateBrands(.01);
+  const b=r.brands[0], first=b.winterDps;
+  for(let i=0;i<20;i++) updateBrands(.25);
+  assert.equal(b.winterStages,20);
+  close(b.winterDps,first*5/1.2);
+  e.dead=true;
+  updateBrands(.01);
+  assert.ok(r.effects.some(f=>f.type==='gem_ground' && f.skillId==='wintertide_brand'));
+});
+
+test('fuses share the first deadline and cap at twenty',()=>{
+  prepare('explosive_arrow');
+  const e=enemy();
+  for(let i=0;i<21;i++) castSkill('explosive_arrow',300,200,true);
+  tick(12);
+  assert.equal(e.hp,e.maxHp);
+  assert.equal(r.effects.find(f=>f.fuse).count,20);
+  tick(54);
+  assert.ok(e.hp<e.maxHp);
+});
+
+test('Blade Flurry releases two hits only at six stages',t=>{
+  t.mock.method(Math,'random',()=>.5);
+  prepare('blade_flurry');
+  const e=enemy();
+  for(let i=0;i<5;i++){r.skillCds.blade_flurry=0;castSkill('blade_flurry',300,200)}
+  const before=e.hp;
+  r.skillCds.blade_flurry=0;
+  castSkill('blade_flurry',300,200);
+  const after=e.hp;
+  tick(1);
+  close(after-e.hp,2*(before-after));
+});
+
+test('Shock Nova shocks at the outer edge even below the usual threshold and overlaps the inner nova',t=>{
+  t.mock.method(Math,'random',()=>.95);
+  prepare('shock_nova');
+  const e=enemy(330,200);
+  castSkill('shock_nova',330,200);
+  const after=e.hp;
+  assert.ok(e.ailments.shockEffect>=.05);
+  tick(6);
+  assert.ok(e.hp<after);
+});
+
+test('Ice Spear changes form at 30% of its range and loses its innate pierce',()=>{
+  prepare('ice_spear');
+  castSkill('ice_spear',700,200);
+  const pr=r.projectiles[0];
+  tick(11);
+  assert.equal(pr.pierces,1);
+  tick(1);
+  assert.equal(pr.secondForm,true);
+  assert.equal(pr.pierces,0);
+});
+
+test('Elemental Hit never repeats an element or mixes damage types',()=>{
+  prepare('elemental_hit');
+  let previous;
+  for(let i=0;i<20;i++) {
+    castSkill('elemental_hit',500,200,true);
+    const pr=r.projectiles.at(-1);
+    assert.notEqual(pr.elem,previous);
+    assert.deepEqual(Object.keys(pr.dmgMap).filter(k=>pr.dmgMap[k]>0),[pr.elem]);
+    previous=pr.elem;
+  }
+});
+
+test('Frostblink lands on the cursor, chills both endpoints and caps recovery at double speed',()=>{
+  prepare('frostblink');
+  for(let i=0;i<6;i++) enemy(200+i*5,200);
+  const params=castSkill('frostblink',430,200);
+  close(r.player.x,430);
+  close(r.skillCds.frostblink,params.effectiveCd/2);
+  assert.deepEqual(r.effects.filter(f=>f.type==='gem_ground').map(f=>f.x),[200,430]);
+});
+
+test('Detonate Dead consumes a remnant once and limits boss damage',async()=>{
+  const {recordRemnant,castModifiers}=await load('engine/activeSkills');
+  prepare('detonate_dead');
+  const e=enemy();
+  recordRemnant({...e,maxHp:2000});
+  const modifiers=()=>castModifiers(SKILLS.detonate_dead,e);
+  close(modifiers().corpseBonus,120);
+  close(modifiers().corpseBonus,6000);
+  e.isBoss=true;
+  close(modifiers().corpseBonus,48);
+});
+
+test('Earthquake queues only one fissure and deals a larger delayed hit',t=>{
+  t.mock.method(Math,'random',()=>.5);
+  prepare('earthquake');
+  const e=enemy();
+  castSkill('earthquake',300,200,true);
+  castSkill('earthquake',300,200,true);
+  assert.equal(r.effects.filter(f=>f.fissure).length,1);
+  const before=e.hp;
+  tick(61);
+  close(before-e.hp,1.25*(e.maxHp-before));
+});

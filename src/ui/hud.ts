@@ -607,13 +607,13 @@ export function updateBarsHUD() {
         chBadge.classList.add('hidden');
       }
     }
-    const isMov = !!sk.tags?.includes('Movement');
+    const isMov = sk.type.startsWith('dash_');
     const skillRem = runtime.skillCds?.[sid] || 0;
     const skillMax = runtime.skillCdMax?.[sid] || sk.cd || 1;
     const gcdRem = isMov ? (runtime.movementGlobalCooldown || 0) : 0;
     const gcdMax = isMov ? (runtime.movementGlobalCooldownMax || 1) : 1;
     const effectiveSkillRem = maxCh>1 && curCh>0 ? runtime.skillChargeUseLock?.[sid] || 0
-      : sid==='flicker' && runtime.player.charges?.frenzy>0 ? 0 : skillRem;
+      : sid==='flicker' && runtime.player.charges?.frenzy>0 ? (maxCh>1 ? runtime.skillChargeUseLock?.[sid] || 0 : 0) : skillRem;
     const rem = Math.max(effectiveSkillRem, gcdRem);
     if (rem > 0.02) {
       const usingGcd = isMov && gcdRem > 0 && gcdRem >= effectiveSkillRem;
@@ -898,6 +898,19 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     pillClass:'buff-pill pointer-events-auto px-2 rounded border border-orange-400 text-orange-200',
     stats:['+10% Attack Speed','+15% Damage']
   });
+  for (const effect of runtime.effects) {
+    if (effect.owner!=null || (effect.type!=='gem_channel' && effect.type!=='reave')) continue;
+    const reave=effect.type==='reave';
+    const skill=SKILLS[reave?'reave':effect.skillId];
+    const stacks=effect.stages+'/'+(reave?4:skill.stages);
+    buffs.push({
+      key:skill.id,title:skill.name,icon:skill.icon,category:reave?'Attack':'Channelling',
+      label:skill.name+' '+stacks,stacks,accentColor:skill.color,
+      duration:reave?effect.life.toFixed(1)+'s':undefined,timerFraction:reave?effect.life/effect.maxLife:undefined,
+      pillClass:'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-sky-950/90 border border-sky-400 text-sky-200 font-bold',
+      stats:[skill.desc]
+    });
+  }
   if (p.bvBlades.length) {
     const stacks = p.bvBlades.length;
     const duration = p.bvBlades[0].toFixed(1) + 's';
@@ -1501,8 +1514,46 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
       accentColor: '#34d399',
       duration: `${sec}s`,
       stats: [
-        `+${Math.round(p.phaseSpeed*100)}% Increased Movement Speed`,
+        '+25% Increased Movement Speed',
         'Pass through enemies unobstructed',
+      ],
+    });
+  }
+
+  // Phase Run / Stealth
+  if ((p.phaseRunT || 0) > 0) {
+    const sec = p.phaseRunT.toFixed(1);
+    buffs.push({
+      key: 'phase_run',
+      label: `\uE10E Phase Run ${sec}s`,
+      pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-emerald-950/90 border border-emerald-400 text-[10px] text-emerald-200 font-bold',
+      icon: '\uE10E',
+      title: 'Phase Run',
+      category: 'Movement Buff',
+      accentColor: '#10b981',
+      duration: `${sec}s`,
+      stats: [
+        `+${Math.round((p.phaseSpeed || 0.30) * 100)}% Increased Movement Speed`,
+        'Stealth: enemies lose aggro',
+        `Next skill grants +${Math.round((p.phaseMore || 0.20) * 100)}% More Melee Physical Damage`,
+      ],
+    });
+  }
+
+  // Phase Run Melee Buff
+  if ((p.phaseMeleeT || 0) > 0) {
+    const sec = p.phaseMeleeT.toFixed(1);
+    buffs.push({
+      key: 'phase_run_melee',
+      label: `\uE10E Phase Melee ${sec}s`,
+      pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-emerald-950/90 border border-emerald-400 text-[10px] text-emerald-200 font-bold',
+      icon: '\uE10E',
+      title: 'Phase Run',
+      category: 'Damage Buff',
+      accentColor: '#10b981',
+      duration: `${sec}s`,
+      stats: [
+        `+${Math.round((p.phaseMore || 0.20) * 100)}% More Melee Physical Damage`,
       ],
     });
   }

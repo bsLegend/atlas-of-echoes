@@ -125,7 +125,7 @@ PASSIVE_WHEELS.forEach(w => {
 });
 
 function strokePassiveEdge(ctx: CanvasRenderingContext2D, nA: any, nB: any): void {
-  const arc = PASSIVE_ARC_MAP.get(passiveEdgeKey(nA.id, nB.id));
+  const arc = nA.wheel && nA.wheel===nB.wheel ? nA.wheel : PASSIVE_ARC_MAP.get(passiveEdgeKey(nA.id, nB.id));
   ctx.beginPath();
   if (arc) {
     const angA = Math.atan2(nA.y - arc.cy, nA.x - arc.cx);
@@ -615,7 +615,10 @@ export function renderTreeCanvas() {
       const both = allocSet.has(n.id) && allocSet.has(o.id);
       tCtx.strokeStyle = both ? '#ffe19c' : 'rgba(212,184,122,0.24)';
       tCtx.lineWidth = both ? 4.2 : 1.7;
-      tCtx.beginPath(); tCtx.moveTo(n.x, n.y); tCtx.lineTo(o.x, o.y); tCtx.stroke();
+      if (n.wheel) strokePassiveEdge(tCtx,n,o);
+      else {
+        tCtx.beginPath(); tCtx.moveTo(n.x, n.y); tCtx.lineTo(o.x, o.y); tCtx.stroke();
+      }
     });
   });
 

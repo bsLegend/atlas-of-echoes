@@ -243,13 +243,47 @@ export function renderWeaponOverview(it) {
 }
 
 export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
-  const { badgeLabel = null, compareTo = null, shopCost = null, hint = null, showRollRanges = false, isCodexPreview = false } = opts;
+  const { badgeLabel = null, showRollRanges = false } = opts;
   const { implicitsHtml, explicitHtml } = renderAffixGroups(it, showRollRanges, opts.affixChanges);
-  if (it.jewel) return `<div class="poe-card poe-card-${it.rarity}">
-    <div class="poe-hdr poe-hdr-${it.rarity} flex items-center gap-2">${getItemIconHtml(it)} <div>${it.name}<br>
-    <small>${it.rarity} · ${it.baseName} · iLvl ${it.ilvl}</small></div></div>
-    <div class="p-3 text-center text-indigo-200">${badgeLabel || ''}<div>${jewelDetails(it,showRollRanges,it.cluster && showRollRanges ? implicitsHtml + explicitHtml : undefined)}</div>
-    <div class="mt-2 text-slate-400">Click an allocated ${it.cluster?'cluster ':''}jewel socket in the passive tree.</div></div></div>`;
+  const ut = it.rarity === 'unique' ? UNIQUE_TIERS[it.utier ?? 2] : null;
+  const uTierBadge = ut ? `<span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider mb-1 utier-${ut.id}">${ut.label}</span>` : '';
+  const ltSpec = (it.rarity !== 'unique' && (it.lootTier || 1) >= 2) ? LOOT_TIERS[it.lootTier] : null;
+  const sTierBadge = ltSpec ? `<span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider mb-1 bg-black/80 border" style="color:${ltSpec.color};border-color:${ltSpec.color}88">QUALITY ${ltSpec.id}</span>` : '';
+  const fracBadge = isItemFractured(it) ? `<span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider mb-1 ml-1 bg-amber-950/90 border border-amber-400/70 text-amber-300">\uE100 FRACTURED</span>` : '';
+  const lockBadge = it.locked ? `<span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider mb-1 ml-1 bg-amber-950/90 border border-amber-400/70 text-amber-300">\uE103 LOCKED</span>` : '';
+  const slotLabel = it.jewel ? it.baseName : weapons[it.weaponType]?.[0] || it.offhandType || getDisplaySlotName(it.slot);
+  const names = {one_hand_weapon:'1H Weapon',two_hand_weapon:'2H Weapon'};
+  const tags = (it.tags || []).filter(t=>t !== slotLabel.toLowerCase()).map(t=>names[t] || t[0].toUpperCase()+t.slice(1));
+  if (it.defenceBase) tags.push(it.defenceBase === 'int' ? 'Intelligence' : it.defenceBase === 'dex' ? 'Dexterity' : 'Strength');
+
+  return `<div class="poe-card poe-card-${it.rarity} ${it.utier===0?'poe-card-utier0':''}">
+    <div class="poe-hdr poe-hdr-${it.rarity} flex items-center gap-2.5 text-left">
+      ${getItemIconHtml(it, 'w-12 h-12')}
+      <div class="min-w-0 flex-1">
+        ${badgeLabel ? `<div class="text-[9px] font-bold tracking-widest uppercase text-amber-200/80 mb-0.5">${badgeLabel}</div>` : ''}
+        ${uTierBadge}${sTierBadge}${fracBadge}${lockBadge}
+        <div class="font-arpg font-bold text-sm leading-tight truncate">${it.name}</div>
+        <div class="flex items-end justify-between gap-2 mt-0.5 text-[10px]">
+          <div class="min-w-0">
+            <div class="uppercase tracking-wider opacity-80">${it.rarity} ${[slotLabel,...tags].join(' &bull; ')}</div>
+            ${it.energy ? '<div class="text-xs text-sky-300">+' + it.energy + ' Maximum Energy</div>' : ''}
+          </div>
+          <span class="whitespace-nowrap text-gray-400">${showRollRanges ? 'Item Level:' : 'iLVL'} ${it.itemLevel || it.ilvl || 1}</span>
+        </div>
+      </div>
+    </div>
+    <div class="p-2.5 text-[11px] space-y-1">
+      ${it.jewel ? `
+        <div class="text-blue-200">${jewelDetails(it,showRollRanges,it.cluster && showRollRanges ? implicitsHtml + explicitHtml : undefined)}</div>
+        <div class="poe-divider"></div>
+        <div class="text-[10px] text-slate-400">Click an allocated ${it.cluster?'cluster ':''}jewel socket in the passive tree.</div>`
+        : renderEquipmentDetails(it,opts,implicitsHtml,explicitHtml)}
+    </div>
+  </div>`;
+}
+
+function renderEquipmentDetails(it, opts: Record<string, any>, implicitsHtml:string, explicitHtml:string) {
+  const { compareTo = null, shopCost = null, hint = null, showRollRanges = false, isCodexPreview = false } = opts;
   // Lone Walker's dedicated panel already shows the granted aura and reservation rules.
   const { lines, notes } = it.fx === 'lone_walkers_boots' ? { lines: [], notes: [] } : uniqueAffixes(it);
   const sellVal = getSellValue(it);
@@ -323,40 +357,13 @@ export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
          <span>Buy Price</span><span>${shopCost.amt} ${CURRENCIES[shopCost.cur].icon} ${CURRENCIES[shopCost.cur].name}</span>
        </div>` : '';
 
-  const ut = it.rarity === 'unique' ? UNIQUE_TIERS[it.utier ?? 2] : null;
-  const uTierBadge = ut ? `<span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider mb-1 utier-${ut.id}">${ut.label}</span>` : '';
-  const ltSpec = (it.rarity !== 'unique' && (it.lootTier || 1) >= 2) ? LOOT_TIERS[it.lootTier] : null;
-  const sTierBadge = ltSpec ? `<span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider mb-1 bg-black/80 border" style="color:${ltSpec.color};border-color:${ltSpec.color}88">QUALITY ${ltSpec.id}</span>` : '';
-  const fracBadge = isItemFractured(it) ? `<span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider mb-1 ml-1 bg-amber-950/90 border border-amber-400/70 text-amber-300">\uE100 FRACTURED</span>` : '';
-  const lockBadge = it.locked ? `<span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider mb-1 ml-1 bg-amber-950/90 border border-amber-400/70 text-amber-300">\uE103 LOCKED</span>` : '';
   const weaponHeader = it.baseId ? `
     <div class="text-slate-300 tabular-nums">
       ${it.baseName && !it.name.includes(it.baseName) ? '<div class="text-amber-200">'+it.baseName+'</div>' : ''}
       ${renderWeaponOverview(it)}
     </div><div class="poe-divider"></div>` : '';
-  const slotLabel = weapons[it.weaponType]?.[0] || it.offhandType || getDisplaySlotName(it.slot);
-  const names = {one_hand_weapon:'1H Weapon',two_hand_weapon:'2H Weapon'};
-  const tags = (it.tags || []).filter(t=>t !== slotLabel.toLowerCase()).map(t=>names[t] || t[0].toUpperCase()+t.slice(1));
-  if (it.defenceBase) tags.push(it.defenceBase === 'int' ? 'Intelligence' : it.defenceBase === 'dex' ? 'Dexterity' : 'Strength');
 
-  return `<div class="poe-card poe-card-${it.rarity} ${it.utier===0?'poe-card-utier0':''}">
-    <div class="poe-hdr poe-hdr-${it.rarity} flex items-center gap-2.5 text-left">
-      ${getItemIconHtml(it, 'w-12 h-12')}
-      <div class="min-w-0 flex-1">
-        ${badgeLabel ? `<div class="text-[9px] font-bold tracking-widest uppercase text-amber-200/80 mb-0.5">${badgeLabel}</div>` : ''}
-        ${uTierBadge}${sTierBadge}${fracBadge}${lockBadge}
-        <div class="font-arpg font-bold text-sm leading-tight truncate">${it.name}</div>
-        <div class="flex items-end justify-between gap-2 mt-0.5 text-[10px]">
-          <div class="min-w-0">
-            <div class="uppercase tracking-wider opacity-80">${it.rarity} ${[slotLabel,...tags].join(' &bull; ')}</div>
-            ${it.energy ? '<div class="text-xs text-sky-300">+' + it.energy + ' Maximum Energy</div>' : ''}
-          </div>
-          <span class="whitespace-nowrap text-gray-400">${showRollRanges ? 'Item Level:' : 'iLVL'} ${it.itemLevel || it.ilvl || 1}</span>
-        </div>
-      </div>
-    </div>
-    <div class="p-2.5 text-[11px] space-y-1">
-      ${weaponHeader}
+  return `${weaponHeader}
       ${implicitsHtml}
       ${affixRows || (lines.length ? '' : '<div class="text-slate-500 italic">No explicit modifiers</div>')}
       ${pendingBanner || ''}
@@ -376,9 +383,7 @@ export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
       <div class="flex justify-between items-center text-[10px] text-slate-400">
         <span>Vendor Value</span><span class="text-emerald-300 font-mono">${sellVal.label}</span>
       </div>
-      ${hint ? `<div class="text-[9.5px] text-center text-cyan-300/90 pt-0.5">${hint}</div>` : ''}
-    </div>
-  </div>`;
+      ${hint ? `<div class="text-[9.5px] text-center text-cyan-300/90 pt-0.5">${hint}</div>` : ''}`;
 }
 
 let inspected: {it:any; opts:any; event:MouseEvent} | null = null;

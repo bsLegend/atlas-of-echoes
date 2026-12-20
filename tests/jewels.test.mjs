@@ -239,6 +239,21 @@ test('a paired bone modifier survives saves, rerolls both values and applies onc
   assert.equal(saved.desecratedMod,undefined);
 });
 
+test('jewel hover cards use gear typography and retain socket instructions',async()=>{
+  const {renderItemCardHtml}=await load('ui/tooltip');
+  setup();
+  for (const it of [makeJewel(85,'magic'),cluster('physical',8),makeJewel(85,'unique'),voices()]) {
+    const html=renderItemCardHtml(it);
+    assert.match(html,/font-arpg font-bold text-sm/);
+    assert.ok(html.includes(it.name));
+    assert.ok(html.includes(it.rarity+' '+it.baseName));
+    assert.match(html,/iLVL 85/);
+    assert.match(html,/text-\[11px\] space-y-1/);
+    assert.match(html,/jewel socket in the passive tree/);
+    assert.doesNotMatch(html,/Vendor Value|Stat Delta/);
+  }
+});
+
 test('cluster crafting groups rolls and preserves notable descriptions',async()=>{
   const {renderCraftBench}=await load('ui/modals/crafting');
   const {renderItemCardHtml}=await load('ui/tooltip');

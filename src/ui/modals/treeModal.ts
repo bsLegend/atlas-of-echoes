@@ -898,12 +898,13 @@ function updateTreeHoverBox(found: any): void {
         : `<div class="text-rose-400 font-semibold mt-1">✗ Requires ${cost} pt${cost > 1 ? 's' : ''} (Have ${avail})</div>`;
     }
   }
+  const socketed = treeDraft().socketedJewels[found.id];
   box.innerHTML = `<div class="font-arpg font-bold text-sm ${found.type==='keystone'?'text-purple-300':'text-amber-300'}">${found.name}</div>
     <div class="text-[10px] uppercase text-slate-400 mb-0.5">${found.type}</div>
     <div class="text-slate-200">${stats && stats!==found.stats ? fmtStats(stats) : found.desc}</div>
     ${jewelHint ? `<div class="text-emerald-300">${jewelHint}</div>` : ''}
     ${found.type==='socket' && isAlloc ? '<div class="text-cyan-300 mt-1">Click to manage jewels</div>':''}
-    ${treeDraft().socketedJewels[found.id] ? '<b>'+treeDraft().socketedJewels[found.id].name+'</b><br>'+jewelDetails(treeDraft().socketedJewels[found.id]):''}
+    ${socketed ? `<div class="mt-1 font-arpg font-bold text-sm rarity-${socketed.rarity}">${socketed.name}</div><div class="text-[11px] text-blue-200">${jewelDetails(socketed)}</div>` : ''}
     ${imageHint(found, isAlloc)}
     ${statusNote}`;
 }

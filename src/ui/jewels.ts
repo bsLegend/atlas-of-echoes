@@ -47,11 +47,13 @@ export function jewelDetails(it:Item, ranges=false, groupedAffixes?:string) {
   else if (it.cluster) {
     const theme = themes[it.cluster.theme];
     if (theme) lines.push(`Cluster Type · <b class="text-violet-200">${theme.label}</b>`);
-    const {small,notables} = clusterStats(it);
     const slots = socketCount(it);
     lines.push(`<b class="text-violet-200">${it.cluster.count} passives · ${slots} socket${slots===1?'':'s'}</b>`);
-    const count = it.cluster.count-slots-notables.length;
-    lines.push(`${count} small · ${fmtStats(small)||'Grant nothing'}`);
+    if (!ranges && groupedAffixes === undefined) {
+      const {small,notables} = clusterStats(it);
+      const count = it.cluster.count-slots-notables.length;
+      lines.push(`${count} small · ${fmtStats(small)||'Grant nothing'}`);
+    }
   }
   if (groupedAffixes !== undefined) return lines.join('<br>') + groupedAffixes;
   if (it.desecratedPending) lines.push('<span class="text-emerald-300">Unrevealed · Choose at the Well of Souls</span>');

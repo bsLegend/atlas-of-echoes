@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner2.jpg" alt="Atlas of Echoes" width="100%" />
+  <img src="assets/banner2.jpeg" alt="Atlas of Echoes" width="100%" />
 </p>
 
 <p align="center">

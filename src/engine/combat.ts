@@ -321,12 +321,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     if (!manaCost) return true;
     const bloodCost = st.asc.sanguimancy ? manaCost*0.5 : 0;
     if (bloodCost && p.hp <= bloodCost) return;
-    if (opts.fromMedium) {
-      // A medium always pays the full linked cost, even with resource substitution.
-      if (p.mp < manaCost) return;
-      p.mp -= manaCost;
-      spentMana = true;
-    } else if (st.asc.pyromanticPact) {
+    if (st.asc.pyromanticPact) {
       const a = ascCombat();
       a.flame += manaCost;
       if (a.flame >= st.effectiveMaxMp) {
@@ -334,6 +329,11 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
         damagePlayer(st.fullLife*0.15,true,{dmgType:'fire',source:'Infernal Flame'});
         if (p.hp<=0 || a.grid!==runtime.grid) return;
       }
+    } else if (opts.fromMedium) {
+      // Outside Pyromantic Pact, mediums require full mana even with life or ES substitution.
+      if (p.mp < manaCost) return;
+      p.mp -= manaCost;
+      spentMana = true;
     } else if (castParams.costsLife) {
       const hpCost = Math.max(1, Math.round(manaCost * 0.75));
       if (p.hp <= hpCost + bloodCost + 1) return;

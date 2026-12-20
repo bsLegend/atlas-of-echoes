@@ -13,7 +13,8 @@ globalThis.document = {getElementById:()=>canvas,createElement:()=>canvas,addEve
 globalThis.window = {addEventListener(){}};
 const { createNewSave, migrateSave } = await load('state/save');
 const { runtime, setState } = await load('state/store');
-const { changeSupport, collectMedium, grantGemXp, buyGem } = await load('state/gems');
+const { changeSupport, collectMedium, grantGemXp, buyGem, createGem, effectiveSkillLevel } = await load('state/gems');
+const { ascCombat } = await load('engine/ascendancyEffects');
 const { socketMedium } = await load('state/mediums');
 const { makeItem } = await load('state/items');
 const { SKILLS } = await load('data/skills');
@@ -64,11 +65,12 @@ test('Expedition source thresholds, Atlas links, cap and tier boundaries',()=>{
 });
 
 const p = runtime.player;
-function setup(sid,gem) {
-  const hero = createNewSave(sid === 'split_arrow' ? 'ranger' : 'elementalist');
+function setup(sid,gem,classId = sid === 'split_arrow' ? 'ranger' : 'elementalist') {
+  const hero = createNewSave(classId);
   hero.hotbar = [sid,sid];
   hero.unlockedSkills[sid] = 1;
   hero.skillSockets[sid] = 5;
+  hero.equippedGems[sid] ??= {active:createGem('active',sid),supports:[]};
   hero.ownedActivationMediums = [];
   setState(hero);
   assert.equal(collectMedium(gem),'');
@@ -99,6 +101,22 @@ test('migration strips legacy flags and rejects incompatible, duplicate and inva
   assert.deepEqual(save.ownedActivationMediums,[gem]);
   assert.deepEqual(save.activationMediumUid,{fireball:gem.uid});
   assert.ok(!('autoCast' in save || 'autoAttack' in save));
+});
+
+test('Rhythm adds the full Ethereal Knives cost to Infernal Flame at zero mana',()=>{
+  const sid = 'ethereal_knives';
+  const hero = setup(sid,roll(0,.65),'witch');
+  hero.ascendancyId = 'infernalist';
+  hero.allocatedAscendancyNodes = ['infernalist_origin','infernalist_pyromanticPact_path','infernalist_pyromanticPact'];
+  p.mp = 0;
+  const st = getPlayerStats();
+  const links = hero.skillSupports[sid];
+  const cost = computeSkillCastParams(sid,st,links,effectiveSkillLevel(sid,st,links)).manaCost;
+  assert.ok(cost > 0 && cost < st.effectiveMaxMp);
+  tick(.1);
+  assert.ok(runtime.projectiles.length > 0);
+  assert.equal(ascCombat().flame,cost);
+  assert.equal(p.mp,0);
 });
 
 test('Rhythm targets nearest, charges movement once, caps bonus and penalizes manual use',t=>{

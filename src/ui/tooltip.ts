@@ -682,7 +682,7 @@ export function showMediumTooltip(e: MouseEvent, index: number, uid?: string) {
   if (!gem) return;
   const box = document.getElementById('itemTooltip');
   box.innerHTML = `<div class="poe-card"><div class="poe-hdr text-amber-200">${gemArt(gem.mediumId,'#fbbf24','medium')} [T${gem.tier}] ${ACTIVATION_MEDIUMS[gem.mediumId].name}</div>
-    <div class="p-3 text-xs">${mediumStats(gem)}<br>Triggers cost full mana.</div></div>`;
+    <div class="p-3 text-xs">${mediumStats(gem)}<br>${getPlayerStats().asc.pyromanticPact ? 'Triggers add the full mana cost to Infernal Flame.' : 'Triggers cost full mana.'}</div></div>`;
   box.classList.remove('hidden');
   positionTooltip(e);
 }

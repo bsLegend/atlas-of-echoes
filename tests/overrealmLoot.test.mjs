@@ -263,9 +263,12 @@ test('last kill opens a guarded portal in place and killing the keeper unlocks t
   runtime.player.x += 20;
   keepers[0].dead = true;
   onOverrealmKill(keepers[0]);
-  assert.deepEqual(runtime.leagues.overrealm,[{x,y,kind:'exit'}]);
+  assert.deepEqual(runtime.leagues.overrealm,[{x,y,kind:'deeper'}]);
   assert.ok(interactOverrealm());
-  assert.equal(runtime.overrealm,null);
+  assert.equal(run.floor,2);
+  assert.equal(run.phase,'hunt');
+  assert.ok(runtime.savedParentMap.world.groundLoot.includes(loot));
+  exitOverrealm();
 });
 
 test('Ione rolls per original with no entry multiplier or proc floaters', async t => {

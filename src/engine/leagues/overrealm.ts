@@ -201,7 +201,7 @@ function spawnPortalKeeper(x:number, y:number) {
 function openPortal(run: OverrealmRun) {
   const guarded = runtime.leagues.overrealm.find(m => m.kind === 'guarded');
   const { x, y } = guarded || runtime.player;
-  let kind = 'exit';
+  let kind = run.phase === 'keeper' && run.floor < OVERREALM_FLOORS.length ? 'deeper' : 'exit';
   if (run.phase === 'hunt' && run.floorKills >= run.earlyFinishKills) {
     const encounter = () => Math.random() * 100 < run.keeperChance;
     if (run.everyDoor && encounter()) kind = 'guarded';
@@ -262,7 +262,8 @@ export function onOverrealmKill(e: Enemy) {
       }
       if (passesLootFilter({kind:'item', item})) audio.playSolidRiver();
     }
-    showLootBanner('DOORKEEPER SLAIN · [F] Return with loot', 'text-amber-300');
+    const action = runtime.leagues.overrealm[0].kind === 'deeper' ? 'Enter next floor' : 'Return with loot';
+    showLootBanner(`DOORKEEPER SLAIN · [F] ${action}`, 'text-amber-300');
     audio.playStrongboxUnlock();
     saveGame();
     return;

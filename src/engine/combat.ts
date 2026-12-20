@@ -6,7 +6,7 @@ import { witherMultiplier, curseTaken } from './curseModifiers';
 import { castActive, castModifiers, ground, recordRemnant } from './activeSkills';
 import { nearby as gemTargets } from './ascendancyEffects';
 import { addBlades } from './bladeVortex';
-import type { TotemInstance } from '../types';
+import type { Enemy, TotemInstance } from '../types';
 import { placeBrand, recallBrands } from './brands';
 import { addWither, impulse, startChannel, supportHit } from './supportEffects';
 import { fireFocusedBallistas, damageTotem, placeTotems, totemParams } from './totems';
@@ -1235,6 +1235,29 @@ export function applySkillDebuff(target,skillId,elem,dps,duration,proxyHit?) {
   runtime.effects.push(effect);
 }
 
+export function damageLegionShell(e: Enemy, dmg: number, isCrit = false) {
+  if (e.brokenOut) return;
+  e.hitFlash = 0.10;
+  e.stasisHp = (e.stasisHp ?? 1) - dmg;
+  spawnFloater(e.x + (Math.random()-0.5)*14, e.y - 20, Math.round(dmg), isCrit ? '#fde047' : '#e9d5ff', isCrit);
+  spawnParticles(e.x, e.y, '#c084fc', 3);
+  if (e.stasisHp <= 0) {
+    e.stasisHp = 0;
+    e.brokenOut = true;
+    e.ailments = undefined; e.hitFlash = 0;
+    const lg = runtime.leagues?.legions?.find(x => x.id === e.legionId);
+    if (lg) lg.brokenCount = (lg.brokenCount || 0) + 1;
+    if (typeof recordLeagueQuestProgress === 'function') recordLeagueQuestProgress('legion', 'legionBreakouts', 1);
+    runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:e.isLegionHoard ? 54 : 42, life:0.24, maxLife:0.24, color:'#fbbf24' });
+    spawnFloater(e.x, e.y - 34, e.isLegionHoard ? '\uE112 HOARD FREED!' : '\uE101 BROKEN OUT!', '#fbbf24', !!e.rewardType);
+    audio?.playDrop?.(e.rewardType ? 3 : 1);
+    if (lg && lg.state === 'stasis' && typeof releaseLegionStasis === 'function') {
+      const anyFrozen = runtime.enemies.some(o => !o.dead && o.isLegion && o.legionId === lg.id && o.inStasis && !o.brokenOut);
+      if (!anyFrozen) releaseLegionStasis(lg, true);
+    }
+  }
+}
+
 export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCombo=false, isTriggered=false, dmgMap=null, hitOpts: Record<string, any> = {}, batch?: ReturnType<typeof createHitBatch>) {
   if (!e || e.dead || (e.inStasis && e.brokenOut)) return;
   const st = batch ? batch.stats() : getPlayerStats();
@@ -1514,7 +1537,8 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   }
 
   dmg *= deliriumMitigation(e);
-  if (periodic && !e.inStasis) {
+  if (periodic) {
+    if (e.inStasis) return damageLegionShell(e,dmg);
     if (e.isDummy) recordDummyDamage(dmg);
     else {
       e.hp -= dmg;
@@ -1735,30 +1759,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
     return;
   }
 
-  // Legion Timeless Stasis breakout: damaging stasis entities fills/breaks their shell without killing them
-  if (e.inStasis) {
-    if (e.brokenOut) return;
-    e.hitFlash = 0.10;
-    e.stasisHp = (e.stasisHp ?? 1) - dmg;
-    spawnFloater(e.x + (Math.random()-0.5)*14, e.y - 20, Math.round(dmg), isCrit ? '#fde047' : '#e9d5ff', isCrit);
-    spawnParticles(e.x, e.y, '#c084fc', 3);
-    if (e.stasisHp <= 0) {
-      e.stasisHp = 0;
-      e.brokenOut = true;
-      e.ailments = undefined; e.hitFlash = 0;
-      const lg = runtime.leagues?.legions?.find(x => x.id === e.legionId);
-      if (lg) lg.brokenCount = (lg.brokenCount || 0) + 1;
-      if (typeof recordLeagueQuestProgress === 'function') recordLeagueQuestProgress('legion', 'legionBreakouts', 1);
-      runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:e.isLegionHoard ? 54 : 42, life:0.24, maxLife:0.24, color:'#fbbf24' });
-      spawnFloater(e.x, e.y - 34, e.isLegionHoard ? '\uE112 HOARD FREED!' : '\uE101 BROKEN OUT!', '#fbbf24', !!e.rewardType);
-      audio?.playDrop?.(e.rewardType ? 3 : 1);
-      if (lg && lg.state === 'stasis' && typeof releaseLegionStasis === 'function') {
-        const anyFrozen = runtime.enemies.some(o => !o.dead && o.isLegion && o.legionId === lg.id && o.inStasis && !o.brokenOut);
-        if (!anyFrozen) releaseLegionStasis(lg, true);
-      }
-    }
-    return;
-  }
+  if (e.inStasis) return damageLegionShell(e,dmg,isCrit);
 
   // Brutal Shrine or Ruthless Blow knockback & stun on direct hits
   if (!isTriggered && !e.isDummy && !e.inStasis && ((st.shrineKnockback || 0) > 0 && !e.isBoss && !e.isLeagueBoss || hitOpts.isRuthless || leapStun)) {

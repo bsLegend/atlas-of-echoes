@@ -58,7 +58,12 @@ export function persistentDummy(hit: Point) {
 }
 
 export function nearby(at: StatsMap, range: number, limit=80) {
-  const enemies = findEnemiesNear(at.x,at.y,range,limit).filter(e => !e.inStasis);
+  return nearbyTargets(at,range,limit).filter(e => !e.inStasis);
+}
+
+// Spatial queries already exclude Legion shells that have broken out.
+export function nearbyTargets(at: StatsMap, range: number, limit=80) {
+  const enemies = findEnemiesNear(at.x,at.y,range,limit);
   if (runtime.mode === 'hideout') {
     const d = runtime.props.find(p => p.type === 'dummy');
     if (d && Math.hypot(d.x-at.x,d.y-at.y) <= range) enemies.push(persistentDummy(d));

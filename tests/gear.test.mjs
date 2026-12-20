@@ -32,21 +32,22 @@ test('Inverse Images count only allocated nodes of their own wheel, including it
   const { rollInverseImage } = await load('data/inverseImages');
   const hero = createNewSave('ranger');
   setState(hero);
-  const wheel = PASSIVE_WHEELS[0];
+  const wheel = PASSIVE_WHEELS.find(w=>w && PASSIVE_NODES.filter(n=>n.wheelId===w.wheelId).length>=6);
+  const group = PASSIVE_NODES.filter(n=>n.wheelId===wheel.wheelId && n.type!=='mastery');
   const image = rollInverseImage(()=>0);
   hero.inverseImages.push(image);
-  hero.allocatedNodes.push(PASSIVE_WHEELS[1].arcs[0][0]);
+  hero.allocatedNodes.push(PASSIVE_WHEELS.find(w=>w && w!==wheel).clusterNotables[0]);
   function checkBonus(count) {
     image.wheelId = null;
     const base = getPlayerStats().dmgPct;
-    image.wheelId = 0;
+    image.wheelId = wheel.wheelId;
     assert.equal(getPlayerStats().dmgPct - base, count * image.stats.dmgPct);
   }
   checkBonus(0);
-  for (const [id] of wheel.arcs) hero.allocatedNodes.push(id);
+  for (const {id} of group.slice(0,5)) hero.allocatedNodes.push(id);
   checkBonus(5);
-  hero.allocatedNodes.push(wheel.masteryNodeId);
-  hero.allocatedMasteries[wheel.masteryNodeId] = MASTERY_POOLS[PASSIVE_NODES[wheel.masteryNodeId].masteryCat].effects[0].id;
+  hero.allocatedNodes.push(wheel.id);
+  hero.allocatedMasteries[wheel.id] = MASTERY_POOLS[PASSIVE_NODES[wheel.id].masteryCat].effects[0].id;
   checkBonus(6);
   hero.allocatedNodes.pop();
   hero.allocatedNodes.pop();

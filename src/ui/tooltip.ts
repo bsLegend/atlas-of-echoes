@@ -515,7 +515,7 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   rawCrit *= 1 + ((st.globalCritPct || 0) + (castParams.isAttack ? st.attackCritPct || 0 : 0))/100;
   rawCrit *= suppCritChanceMult;
   const pureDot = skillId==='wintertide_brand' || sk.type==='wall' || sk.type==='rf';
-  const critChance = pureDot ? 0 : st.shrineDiamond ? 100 : st.keystones.has('rt') ? 0 : Math.max(0, Math.min(98, rawCrit));
+  const critChance = pureDot ? 0 : st.shrineDiamond ? 100 : st.keystones.has('rt') || st.keystones.has('precise_technique') ? 0 : Math.max(0, Math.min(98, rawCrit));
   const elusiveBonus = ((st.elusiveEffect || 0) > 0 || supps.includes('nightblade')) ? suppElusiveCritMulti : 0;
   const critMulti = st.keystones.has('eo') ? 100 : st.uniques.has('maligaro') ? 300 : (st.critMulti + (sk.tags.includes('Melee') ? st.meleeCritMulti : 0) + (sk.type==='brand' ? st.brandCritMulti : 0) + (sk.tags.includes('Bow') ? st.gear.bowMulti || 0 : 0) + suppCritMulti + elusiveBonus);
   const expectedCritFactor = 1 + (critChance / 100) * ((critMulti / 100) - 1);
@@ -609,7 +609,7 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
     cost:aura ? (st.auraCosts[skillId]?.mana ?? Math.round(SUPPORT_GEMS[aura].curseReservation/(1+st.resEff/100)))+'% reserved'
       : markHit ? manaCost+' mana every '+(4/st.cdrMult).toFixed(2)+'s' : onHit ? '0.25s per enemy' : manaCost+' mana',
     limit:st.curseLimit,
-    duration:bane ? bane.remaining : aura ? Infinity : (supps.includes('hextoad') ? 12 : supps.includes('cursed_ground') ? 10 : sk.baseDuration)*castParams.durMult,
+    duration:bane ? bane.remaining : aura || (sk.type==='hex' && st.keystones.has('hex_master')) ? Infinity : (supps.includes('hextoad') ? 12 : supps.includes('cursed_ground') ? 10 : sk.baseDuration)*castParams.durMult,
     radius:sk.type==='mark' ? 0 : Math.round((aura ? 190 : sk.range)*castParams.aoeMult),
     effect:Math.round((curseEffect(skillId,supps,st)-1)*1000)/10,
     linked:hexes.map(id=>SKILLS[id].name).join(', ')
@@ -682,7 +682,7 @@ export function showMediumTooltip(e: MouseEvent, index: number, uid?: string) {
   if (!gem) return;
   const box = document.getElementById('itemTooltip');
   box.innerHTML = `<div class="poe-card"><div class="poe-hdr text-amber-200">${gemArt(gem.mediumId,'#fbbf24','medium')} [T${gem.tier}] ${ACTIVATION_MEDIUMS[gem.mediumId].name}</div>
-    <div class="p-3 text-xs">${mediumStats(gem)}<br>${getPlayerStats().asc.pyromanticPact ? 'Triggers add the full mana cost to Infernal Flame.' : 'Triggers cost full mana.'}</div></div>`;
+    <div class="p-3 text-xs">${mediumStats(gem)}<br>${getPlayerStats().keystones.has('blood_magic') ? 'Triggers cost Life.' : 'Triggers cost full mana.'}</div></div>`;
   box.classList.remove('hidden');
   positionTooltip(e);
 }

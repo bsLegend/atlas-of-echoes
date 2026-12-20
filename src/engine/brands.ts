@@ -179,8 +179,13 @@ export function updateBrands(dt:number,st=getPlayerStats()) {
       b.attachedEnemyId = host.id;
       b.recalledRangeBonusPct = b.activationTimer = 0;
     } else {
-      if ((b.attachedRemaining-=dt)<=1e-9) { detach(b); continue; }
-      b.activationTimer-=dt;
+      if ((b.attachedRemaining-=dt)<=1e-9) {
+        const p=runtime.player;
+        if (st.masteryFlags?.has('brand_expiry')) p.mp=Math.min(p.effectiveMaxMp,p.mp+p.maxMp*.1);
+        detach(b);
+        continue;
+      }
+      b.activationTimer-=dt*(st.asc?.signOfPurpose && b.attachedRemaining<=b.attachedMax*.25?2:1);
     }
     b.x = host.x;
     b.y = host.y;

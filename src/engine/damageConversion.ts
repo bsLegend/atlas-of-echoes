@@ -247,9 +247,6 @@ export interface ScaleConvertedBucketsContext {
   typedMoreRules: TypedMoreRule[];
   finalTypeMult: Record<DamageType, number>;
   dmgScale: number;
-  isSpell: boolean;
-  druidicChampion: boolean;
-  rage: number;
 }
 
 export function scaleConvertedBuckets(
@@ -268,11 +265,7 @@ export function scaleConvertedBuckets(
     typedMoreRules,
     finalTypeMult,
     dmgScale,
-    isSpell,
-    druidicChampion,
-    rage,
   } = ctx;
-  const champFactor = druidicChampion ? 1 + Math.floor((rage || 0) / 2) / 100 : 1;
 
   const dmgMap: Record<DamageType, number> = {
     phys: 0,
@@ -307,13 +300,11 @@ export function scaleConvertedBuckets(
         if ((mask & rule.mask) !== 0) typedMore *= rule.mult;
       }
 
-      const cMult = druidicChampion && (isSpell || (mask & ELEM_MASK) !== 0) ? champFactor : 1;
       scaledSum += amt
         * Math.max(0.05, 1 + (sharedInc + typeInc) / 100)
         * globalMoreMult
         * typedMore
         * fMult
-        * cMult
         * dmgScale;
     }
 

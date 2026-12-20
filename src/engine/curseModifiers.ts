@@ -1,8 +1,8 @@
 import { CURSE_DEFS } from '../data/curses';
 import type { ActiveCurse } from '../types';
 
-export function witherMultiplier(e) {
-  return 1+(e.wither>0 ? 0.15 : 0)+(e.withered?.length || 0)*0.06;
+export function witherMultiplier(e,st=null) {
+  return 1+(e.wither>0 ? 0.15 : 0)+(e.withered?.length || 0)*(st?.asc?.naturesReprisal ? .09 : .06);
 }
 
 const neutral = {

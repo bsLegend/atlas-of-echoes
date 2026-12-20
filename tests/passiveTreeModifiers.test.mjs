@@ -20,12 +20,11 @@ globalThis.window = { addEventListener() {} };
 
 const { createNewSave } = await server.ssrLoadModule('/src/state/save.ts');
 const { runtime, setState } = await server.ssrLoadModule('/src/state/store.ts');
-const { avoidsSlow, getPlayerStats } = await server.ssrLoadModule('/src/state/stats.ts');
+const { getPlayerStats } = await server.ssrLoadModule('/src/state/stats.ts');
 const { PASSIVE_NODES } = await server.ssrLoadModule('/src/data/passiveTree.ts');
 const { calculateSkillDamage } = await server.ssrLoadModule('/src/engine/skillDamage.ts');
 const { mitigateElements } = await server.ssrLoadModule('/src/engine/ascendancyEffects.ts');
 const { applyDamage, damagePlayer } = await server.ssrLoadModule('/src/engine/combat.ts');
-const { renderStatsDefenceTab } = await server.ssrLoadModule('/src/ui/modals/statsModal.ts');
 
 function setup({
   classId = 'ranger',
@@ -69,74 +68,43 @@ function setup({
   return st;
 }
 
-const findNode = name => PASSIVE_NODES.find(n => n.name === name);
-const findMastery = cat => PASSIVE_NODES.find(n => n.type === 'mastery' && n.masteryCat === cat);
-
-test('Protection Mastery prot_max_res raises maxRes across all 3 wheels without raising maxChaosRes', () => {
-  const protMasteries = PASSIVE_NODES.filter(n => n.type === 'mastery' && n.masteryCat === 'protection');
-  assert.equal(protMasteries.length, 3);
-  for (const mNode of protMasteries) {
-    const base = setup({
-      allocatedNodes: [mNode.clusterNotables[0]],
-      equipped: { chest: { slot: 'chest', stats: { elemRes: 100 } } },
-    });
-    const withMast = setup({
-      allocatedNodes: [mNode.clusterNotables[0], mNode.id],
-      allocatedMasteries: { [mNode.id]: 'prot_max_res' },
-      equipped: { chest: { slot: 'chest', stats: { elemRes: 100 } } },
-    });
-    assert.equal(withMast.maxRes, base.maxRes + 3);
-    assert.equal(withMast.elementRes.fire, withMast.maxRes);
-    assert.equal(withMast.elementRes.cold, withMast.maxRes);
-    assert.equal(withMast.elementRes.light, withMast.maxRes);
-    assert.equal(withMast.maxChaosRes, 75);
-    assert.equal(base.maxChaosRes, 75);
-  }
-
-  // Loreweave locks maxRes at 78 while preserving rawMaxRes
-  const mNode = protMasteries[0];
-  const lore = setup({
-    allocatedNodes: [mNode.clusterNotables[0], mNode.id],
-    allocatedMasteries: { [mNode.id]: 'prot_max_res' },
-    equipped: { chest: { slot: 'chest', fx: 'loreweave', stats: { elemRes: 100 } } },
-  });
-  assert.equal(lore.maxRes, 78);
-  assert.ok(lore.rawMaxRes > 78);
-  const loreHtml = renderStatsDefenceTab({
-    st: lore, p: runtime.player, refLvl: 80, refHit: 100, armorPdr: 0, evaChance: 0, effDodge: 0, effRes: 78,
-  });
-  assert.ok(loreHtml.includes(`Locked at 78% by Loreweave (Raw ${lore.rawMaxRes}%)`));
-
-  // Over 90% hard cap displays raw cap text
-  const over90 = setup({
-    allocatedNodes: [mNode.clusterNotables[0], mNode.id],
-    allocatedMasteries: { [mNode.id]: 'prot_max_res' },
-    equipped: { chest: { slot: 'chest', stats: { maxRes: 20, elemRes: 120 } } },
-  });
-  assert.equal(over90.maxRes, 90);
-  assert.ok(over90.rawMaxRes > 90);
-  const overHtml = renderStatsDefenceTab({
-    st: over90, p: runtime.player, refLvl: 80, refHit: 100, armorPdr: 0, evaChance: 0, effDodge: 0, effRes: 90,
-  });
-  assert.ok(overHtml.includes(`Raw ${over90.rawMaxRes}% (Hard Cap 90%)`));
+const findNode = name => PASSIVE_NODES.filter(Boolean).find(n => n.name === name);
+test('exported passives add attributes, resistance, speed and separate critical scaling',async()=>{
+  const {parseTreeStats}=await server.ssrLoadModule('/src/engine/treeStatParser.ts');
+  assert.deepEqual(parseTreeStats(['+10 to Strength','+15% to Fire Resistance','12% increased Maximum Life',
+    '20% increased Critical Strike Chance','10% increased Attack Speed']),
+    {str:10,fireRes:15,hpPct:12,globalCritPct:20,attackSpeed:10});
+  const base=setup({});
+  const st=setup({allocatedNodes:[findNode('Strength').id]});
+  assert.equal(st.str,base.str+10);
+  assert.equal(st.maxHp,base.maxHp+20);
 });
 
-test('entwinedRealities keeps discrete integer stats as clean integers', () => {
-  const prismatic = findNode('Prismatic Skin');
-  const vigour = findNode('Vigour');
-  const splitShot = findNode('Split Shot');
-  const brandEquity = findNode('Brand Equity');
-  const st = setup({
-    classId: 'druid',
-    ascendancyId: 'oracle',
-    allocatedAscendancyNodes: ['oracle_entwinedRealities'],
-    allocatedNodes: [prismatic.id, vigour.id, splitShot.id, brandEquity.id],
-  });
-  assert.ok(Number.isInteger(st.maxRes));
-  assert.ok(Number.isInteger(st.rawMaxRes));
-  assert.ok(Number.isInteger(st.maxEnd));
-  assert.ok(Number.isInteger(st.projFork));
-  assert.ok(Number.isInteger(st.maxBrands));
+test('mastery links are eligibility only, every class starts at its exported node',async()=>{
+  const {CLASSES}=await server.ssrLoadModule('/src/data/classes.ts');
+  const {orbitAngle}=await server.ssrLoadModule('/src/data/passiveTreeLoader.ts');
+  assert.equal(orbitAngle(2,2),-Math.PI/4);
+  assert.equal(orbitAngle(4,10),0);
+  for (const c of Object.values(CLASSES)) {
+    const n=PASSIVE_NODES[c.startNode];
+    assert.equal(n.name,c.name);
+    assert.ok(n.links.length>=2);
+  }
+  for (const n of PASSIVE_NODES.filter(Boolean)) {
+    if (n.type==='mastery') {
+      assert.ok(n.clusterNotables.length,n.name);
+      assert.equal(n.links.length,0);
+    }
+    for (const id of n.links) assert.ok(PASSIVE_NODES[id].links.includes(n.id));
+  }
+});
+
+test('Resolute Technique, Mind Over Matter, Iron Reflexes and Blood Magic',()=>{
+  const build=(...names)=>setup({allocatedNodes:names.map(name=>findNode(name).id)});
+  assert.equal(build('Resolute Technique').crit,0);
+  assert.equal(build('Mind Over Matter').manaShare,.4);
+  assert.equal(build('Iron Reflexes').eva,0);
+  assert.equal(build('Blood Magic').maxMp,0);
 });
 
 test('Chaos Inoculation grants 100% chaosRes and full chaos hit immunity', () => {
@@ -158,81 +126,6 @@ test('Chaos Inoculation grants 100% chaosRes and full chaos hit immunity', () =>
   assert.equal(runtime.player.es, esBefore);
 });
 
-test('prot_immune_slow and unwavering both grant slow/hinder immunity', () => {
-  const baseNormal = setup({ hinderT: 0 });
-  const baseHindered = setup({ hinderT: 2 });
-  assert.ok(baseHindered.speed < baseNormal.speed);
-  assert.equal(avoidsSlow(baseNormal), false);
-
-  const protM = findMastery('protection');
-  const protNormal = setup({
-    allocatedNodes: [protM.id],
-    allocatedMasteries: { [protM.id]: 'prot_hinder' },
-    hinderT: 0,
-  });
-  const protHindered = setup({
-    allocatedNodes: [protM.id],
-    allocatedMasteries: { [protM.id]: 'prot_hinder' },
-    hinderT: 2,
-  });
-  assert.equal(avoidsSlow(protHindered), true);
-  assert.equal(protHindered.speed, protNormal.speed);
-
-  const unw = findNode('Unwavering Stance');
-  const unwNormal = setup({ allocatedNodes: [unw.id], hinderT: 0 });
-  const unwHindered = setup({ allocatedNodes: [unw.id], hinderT: 2 });
-  assert.equal(avoidsSlow(unwHindered), true);
-  assert.equal(unwHindered.speed, unwNormal.speed);
-});
-
-test('Fire Mastery fire_res_regen includes gear.elemRes in hpRegen', () => {
-  const fireM = findMastery('fire');
-  const noElem = setup({
-    allocatedNodes: [fireM.id],
-    allocatedMasteries: { [fireM.id]: 'fire_regen' },
-    equipped: {},
-  });
-  const withElem = setup({
-    allocatedNodes: [fireM.id],
-    allocatedMasteries: { [fireM.id]: 'fire_regen' },
-    equipped: { chest: { slot: 'chest', stats: { elemRes: 40 } } },
-  });
-  assert.equal(withElem.hpRegen - noElem.hpRegen, 20);
-});
-
-test('Lightning Mastery light_mana_scale scales off maxMp including mpPct', () => {
-  const lightM = findMastery('lightning');
-  const base = setup({
-    allocatedNodes: [lightM.id],
-    allocatedMasteries: { [lightM.id]: 'light_mana_dmg' },
-    equipped: {},
-  });
-  const boosted = setup({
-    allocatedNodes: [lightM.id],
-    allocatedMasteries: { [lightM.id]: 'light_mana_dmg' },
-    equipped: { helm: { slot: 'helm', stats: { mpPct: 100 } } },
-  });
-  assert.ok(boosted.maxMp > base.maxMp);
-  assert.equal(boosted.lightDmgPct, Math.floor(boosted.maxMp / 12));
-  assert.equal(base.lightDmgPct, Math.floor(base.maxMp / 12));
-});
-
-test('Resolute Technique applies +25% More Attack Dmg without affecting spells or dmgPct', () => {
-  const rt = findNode('Resolute Technique');
-  const baseSt = setup({});
-  const rtSt = setup({ allocatedNodes: [rt.id] });
-  assert.equal(rtSt.dmgPct, baseSt.dmgPct);
-  assert.equal(rtSt.crit, 0);
-
-  const baseAtk = calculateSkillDamage(runtime.player, 'cleave', baseSt, [], 1);
-  const rtAtk = calculateSkillDamage(runtime.player, 'cleave', rtSt, [], 1);
-  assert.ok(Math.abs(rtAtk.totalDmg / baseAtk.totalDmg - 1.25) < 1e-6);
-
-  const baseSpl = calculateSkillDamage(runtime.player, 'fireball', baseSt, [], 1);
-  const rtSpl = calculateSkillDamage(runtime.player, 'fireball', rtSt, [], 1);
-  assert.ok(Math.abs(rtSpl.totalDmg - baseSpl.totalDmg) < 1e-6);
-});
-
 test('Point Blank only affects projectile hits, not melee hits', () => {
   const pb = findNode('Point Blank');
   const baseSt = setup({});
@@ -246,44 +139,79 @@ test('Point Blank only affects projectile hits, not melee hits', () => {
   try {
     Math.random = () => 0.99; // non-crit, high roll deterministic
 
-    const meleeBase = makeEnemy(100);
+    const meleeBase = makeEnemy(80);
     applyDamage(meleeBase, 1000, 'phys', [], 'cleave', false, false, null, { projectile: false, originX: 0, originY: 0 }, { stats: () => baseSt });
-    const meleePb = makeEnemy(100);
+    const meleePb = makeEnemy(80);
     applyDamage(meleePb, 1000, 'phys', [], 'cleave', false, false, null, { projectile: false, originX: 0, originY: 0 }, { stats: () => pbSt });
     assert.ok(Math.abs((meleePb.maxHp - meleePb.hp) - (meleeBase.maxHp - meleeBase.hp)) < 1e-6);
 
-    const projBase = makeEnemy(100);
-    applyDamage(projBase, 1000, 'fire', [], 'fireball', false, false, null, { projectile: true, originX: 0, originY: 0 }, { stats: () => baseSt });
-    const projPb = makeEnemy(100);
-    applyDamage(projPb, 1000, 'fire', [], 'fireball', false, false, null, { projectile: true, originX: 0, originY: 0 }, { stats: () => pbSt });
-    assert.ok(Math.abs((projPb.maxHp - projPb.hp) / (projBase.maxHp - projBase.hp) - 1.4) < 1e-6);
+    const projBase = makeEnemy(80);
+    applyDamage(projBase, 1000, 'fire', [], 'split_arrow', false, false, null, { projectile: true, originX: 0, originY: 0 }, { stats: () => baseSt });
+    const projPb = makeEnemy(80);
+    applyDamage(projPb, 1000, 'fire', [], 'split_arrow', false, false, null, { projectile: true, originX: 0, originY: 0 }, { stats: () => pbSt });
+    assert.ok(Math.abs((projPb.maxHp - projPb.hp) / (projBase.maxHp - projBase.hp) - 1.3) < 1e-6);
   } finally {
     Math.random = origRandom;
   }
 });
 
-test('Brand Damage, Totem Life, and Curse Effect nodes are minor and scale with Hulking Form', () => {
-  const brand = findNode('Brand Damage');
-  const totem = findNode('Totem Life');
-  const curse = findNode('Curse Effect');
-  assert.equal(brand.type, 'minor');
-  assert.equal(totem.type, 'minor');
-  assert.equal(curse.type, 'minor');
+test('every exported node and mastery produces finite player attributes and skill damage',async()=>{
+  const {tree,MASTERY_POOLS}=await server.ssrLoadModule('/src/data/passiveTreeLoader.ts');
+  const {ASCENDANCIES}=await server.ssrLoadModule('/src/data/ascendancies.ts');
+  const save=createNewSave('ranger');
+  save.activeAuras=[];
+  save.equipped={};
+  setState(save);
+  const check=(name)=>{
+    const stats=getPlayerStats();
+    for (const [k,v] of Object.entries(stats)) if (typeof v==='number') assert.ok(Number.isFinite(v),name+' '+k);
+    const result=calculateSkillDamage(runtime.player,'fireball',stats,[],1);
+    assert.ok(Number.isFinite(result.totalDmg),name);
+  };
+  for (const n of tree.filter(n=>!n.asc)) {
+    save.allocatedNodes=[n.id];
+    save.allocatedMasteries={};
+    check(n.name);
+    for(const effect of MASTERY_POOLS[n.masteryCat]?.effects||[]) {
+      save.allocatedMasteries[n.id]=effect.id;
+      check(n.name+' '+effect.id);
+    }
+  }
+  save.allocatedMasteries={};
+  save.allocatedNodes=[];
+  for(const d of Object.values(ASCENDANCIES)) {
+    save.ascendancyId=d.id;
+    save.classId=d.baseClass;
+    for(const n of d.nodes) {
+      save.allocatedAscendancyNodes=[n.id];
+      check(n.name);
+    }
+  }
+});
 
-  const normal = setup({
-    classId: 'berserker',
-    allocatedNodes: [brand.id, totem.id, curse.id],
-  });
-  const hulk = setup({
-    classId: 'berserker',
-    ascendancyId: 'titan',
-    allocatedAscendancyNodes: ['titan_hulkingForm'],
-    allocatedNodes: [brand.id, totem.id, curse.id],
-  });
-  assert.equal(normal.brandDmgPct, 12);
-  assert.equal(hulk.brandDmgPct, 18);
-  assert.equal(normal.totemLifePct, 10);
-  assert.equal(hulk.totemLifePct, 15);
-  assert.equal(normal.curseEffectPct, 10);
-  assert.equal(hulk.curseEffectPct, 15);
+test('export modifiers follow equipment, mastery choice and current ascendancy',async()=>{
+  const {ASCENDANCIES}=await server.ssrLoadModule('/src/data/ascendancies.ts');
+  const {MASTERY_POOLS}=await server.ssrLoadModule('/src/data/passiveTree.ts');
+  const sword=PASSIVE_NODES.find(n=>n?.desc.includes('increased Physical Damage with Swords'));
+  assert.ok(setup({allocatedNodes:[sword.id],equipped:{weapon:{weaponType:'sword_1h',handedness:'1h'}}}).gear.attackPhys>0);
+  assert.equal(setup({allocatedNodes:[sword.id]}).gear.attackPhys,undefined);
+  const life=findNode('Life Mastery');
+  const hp=MASTERY_POOLS[life.name].effects.find(e=>e.stats.hp===30);
+  const start=setup({});
+  assert.equal(setup({allocatedNodes:[life.id],allocatedMasteries:{[life.id]:hp.id}}).maxHp,start.maxHp+30);
+  const build=(id,name)=>setup({ascendancyId:id,allocatedAscendancyNodes:[ASCENDANCIES[id].nodes.find(n=>n.name===name).id]});
+  assert.equal(build('deadeye','Endless Munitions').extraProj,start.extraProj+2);
+  assert.equal(build('berserker','Aspect of Carnage').gear.treeMore,1.4);
+  assert.equal(build('hierophant','Pursuit of Faith').maxTotems,start.maxTotems+1);
+  assert.equal(build('elementalist','Shaper of Flames').allDamageCanIgnite,true);
+  assert.equal(build('trickster','Swift Killer').maxFrenzy,start.maxFrenzy+2);
+});
+
+test('individual resistance caps spread through Valako and respect the equipped tree',async()=>{
+  const {ASCENDANCIES}=await server.ssrLoadModule('/src/data/ascendancies.ts');
+  const fire=PASSIVE_NODES.find(n=>n?.desc==='+1% to maximum Fire Resistance');
+  const valako=ASCENDANCIES.chieftain.nodes.find(n=>n.effectFlag==='valakoStormsEmbrace');
+  const build={classId:'berserker',allocatedNodes:[fire.id],ascendancyId:'chieftain'};
+  assert.deepEqual(setup(build).elementCaps,{fire:76,cold:75,light:75});
+  assert.deepEqual(setup({...build,allocatedAscendancyNodes:[valako.id]}).elementCaps,{fire:76,cold:76,light:76});
 });

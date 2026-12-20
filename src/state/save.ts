@@ -26,7 +26,7 @@ import { EPIC_PITY_LIMIT, PACTSPIRITS } from '../data/pactspirits';
 
 import { PASSIVE_NODES, getMasteryEffect } from '../data/passiveTree';
 import { uniqueJewels } from '../data/jewels';
-import { jewelTree, canSocket, migrateLargeWheels } from './jewels';
+import { jewelTree, canSocket } from './jewels';
 import { restoreInverseImages } from '../data/inverseImages';
 
 import { SKILLS } from '../data/skills';
@@ -100,7 +100,7 @@ export function createNewSave(classId) {
     ascendancyId: null, allocatedAscendancyNodes: [],
     level: 1, xp: 0, nextXp: getXpForNextLevel(1),
     unspentPts: 2,
-    treeVersion: 4,
+    treeVersion: 5,
     allocatedNodes: [cls.startNode],
     allocatedMasteries: {},
     socketedJewels: {},
@@ -558,7 +558,7 @@ export function migrateSave(p) {
   if (typeof p.unspentPts !== 'number') p.unspentPts = 0;
   p.level = Math.max(1, Math.min(MAX_PLAYER_LEVEL, Math.floor(Number(p.level) || 1)));
   const oldNext = Number(p.nextXp) || 220;
-  reconcileAscendancy(p);
+
   const expectedNext = getXpForNextLevel(p.level);
   if (p.level >= MAX_PLAYER_LEVEL) {
     p.xp = 0;
@@ -602,25 +602,28 @@ export function migrateSave(p) {
   if (!p.allocatedMasteries || typeof p.allocatedMasteries !== 'object' || Array.isArray(p.allocatedMasteries)) {
     p.allocatedMasteries = {};
   }
-  if ((p.treeVersion || 1) < 3) {
-    const prevSpent = Array.isArray(p.allocatedNodes) ? Math.max(0, p.allocatedNodes.length - 2) : 0;
-    p.unspentPts = Math.max(0, (p.unspentPts || 0) + prevSpent);
+  p.inventory ||= [];
+  const resetTree = !(p.treeVersion >= 5);
+  if (resetTree) {
+    const free = (p.treeVersion || 1) < 3 ? 2 : 1;
+    const spent = Array.isArray(p.allocatedNodes) ? Math.max(0, new Set(p.allocatedNodes).size - free) : 0;
+    const temporary = ['oracle_entwinedRealities','oracle_theUnseenPath']
+      .filter(id => p.allocatedAscendancyNodes?.includes?.(id)).length * 2;
+    p.unspentPts = Math.max(0, p.unspentPts + spent - temporary);
     p.allocatedNodes = [cls.startNode];
     p.allocatedMasteries = {};
-    p.treeVersion = 3;
+    p.ascendancyId = null;
+    p.allocatedAscendancyNodes = [];
+    p.treeVersion = 5;
   }
-  p.inventory ||= [];
-  if (p.treeVersion < 4) {
-    migrateLargeWheels(p);
-    p.treeVersion = 4;
-  }
+  reconcileAscendancy(p);
   const savedSockets = p.socketedJewels || {};
   p.socketedJewels = {};
   // Parents have smaller IDs. Restore them before validating their child sockets.
   for (const [id,it] of Object.entries(savedSockets) as [string,Item][]) {
     if (!it?.jewel) continue;
     normalizeItem(it);
-    if (Array.isArray(p.allocatedNodes) && canSocket(p,+id,it)) {
+    if (!resetTree && Array.isArray(p.allocatedNodes) && canSocket(p,+id,it)) {
       p.socketedJewels = {...p.socketedJewels,[id]:it};
     } else p.inventory.push(it);
   }
@@ -655,6 +658,7 @@ export function migrateSave(p) {
   });
   p.allocatedMasteries = cleanMasteries;
   p.inverseImages = restoreInverseImages(p.inverseImages);
+  if (resetTree) for (const image of p.inverseImages) image.wheelId = null;
   p.allocatedNodes = p.allocatedNodes.filter(nid => {
     const n = PASSIVE_NODES[nid];
     if (n && n.type === 'mastery' && !cleanMasteries[nid]) {

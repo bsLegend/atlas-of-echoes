@@ -141,7 +141,7 @@ test('draft allocations, mastery, Ascendancy and currency edits stay isolated', 
   const d = treeDraft();
   const def = optionsFor(d.classId)[0];
   assert.ok(chooseAscendancy(def.id,d));
-  assert.ok(changeAscendancyNode(def.nodes.find(n=>n.tier === 1).id,false,d));
+  assert.ok(changeAscendancyNode(def.nodes.find(n=>n.type==='origin').connections[0],false,d));
   d.allocatedNodes.push(8);
   d.allocatedMasteries[8] = 'test';
   d.currencies.gold -= 150;

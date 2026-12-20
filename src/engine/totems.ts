@@ -52,7 +52,8 @@ export function destroyTotem(t:TotemInstance) {
 }
 
 export function placeTotems(skillId,tx,ty,skLvl,supps,stats,config) {
-  const {gem,cap,level,hp,life,emerge,count} = config;
+  const {gem,cap,level,hp,life,emerge} = config;
+  const count=config.count===1 && stats.masteryFlags?.has('double_totem') && Math.random()<.3 ? 2 : config.count;
   const p = runtime.player;
   const angle = Math.atan2(ty-p.y,tx-p.x);
   for (let i=0;i<count && cap>0;i++) {

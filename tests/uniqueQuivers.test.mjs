@@ -140,7 +140,7 @@ test('Soul Strike boosts ES recharge rate by 40% and lowers ES recharge delay to
   damagePlayer(10, false, { bypassMitigation: true });
   assert.equal(runtime.player.esDelay, 1.5);
 
-  const wwNode = PASSIVE_NODES.find(n => n.stats?.keystone === 'wicked_ward');
+  const wwNode = PASSIVE_NODES.filter(Boolean).find(n => n.stats?.keystone === 'wicked_ward');
   assert.ok(wwNode);
   hero.allocatedNodes = [wwNode.id];
   const ww = getPlayerStats();

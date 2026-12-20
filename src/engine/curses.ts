@@ -43,7 +43,7 @@ export function applyCurse(e:Enemy,id:string,level:number,st,isAura=false,durati
   const mark = def.kind==='mark';
   const scalar = curseBoss(e) ? (mark ? 1 : 0.67) : e.rarity==='rare' ? 0.85 : 1;
   const effectMult = scalar*curseEffect(id,links,st);
-  const maxDuration = mark ? Infinity : duration ?? 9*(1+((st.skillDurationPct||0)+(st.curseDurationPct||0))/100);
+  const maxDuration = mark || st.keystones?.has('hex_master') ? Infinity : duration ?? 9*(1+((st.skillDurationPct||0)+(st.curseDurationPct||0))/100);
   const list = e.curses ??= [];
   const old = list.find(c=>c.id===id);
   if (old?.isAura && !isAura) return false;
@@ -349,7 +349,7 @@ export function curseDotDamage(e:Enemy,dt:number,st,grounds) {
     if ((e.bane.remaining-=dt*m.ailmentDecayMult)<=1e-9) delete e.bane;
   }
   fire *= ((e.mods?.some(v=>v.id==='elem_resistant') ? 0.6 : 1)+(e.ailments?.scorchEffect||0)+(e.ailments?.combustion||0)+m.fireResDelta/100);
-  chaos *= ((e.mods?.some(v=>v.id==='toxic') ? 0.65 : 1)+m.chaosResDelta/100)*witherMultiplier(e);
+  chaos *= ((e.mods?.some(v=>v.id==='toxic') ? 0.65 : 1)+m.chaosResDelta/100)*witherMultiplier(e,st);
   for (const mod of e.expMods || []) {
     if (mod.danger?.drElem==='fire') fire *= 1-(mod.danger.drPct ?? 0.8);
     if (mod.danger?.drElem==='chaos') chaos *= 1-(mod.danger.drPct ?? 0.8);

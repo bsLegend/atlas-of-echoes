@@ -35,16 +35,14 @@ export function ailmentRevision(a: EnemyAilmentState) { return revisions.get(a) 
 
 function refresh(a: EnemyAilmentState, start = 0) {
   revisions.set(a, ailmentRevision(a) + 1);
-  // Standard effects accumulate by max/count. The two strongest effects
-  // must be reconstructed for Strike Twice and Heavy Snows.
-  if (a.strikeTwice || a.heavySnows) start = 0;
+  if (a.oathOfSummer) start = 0;
   if (!start) {
     a.shockEffect = a.chillEffect = a.scorchEffect = a.brittleEffect = a.sapEffect = 0;
     a.poisonStacks = a.bleedStacks = a.combustion = 0;
     a.bonechill = false;
     a.isIgnited = a.isFrozen = false;
   }
-  let secondShock = 0, secondChill = 0;
+  let secondScorch = 0;
   for (let index = start; index < a.instances.length; index++) {
     const i = a.instances[index];
     const m = i.magnitude;
@@ -54,29 +52,23 @@ function refresh(a: EnemyAilmentState, start = 0) {
       case 'bleed': a.bleedStacks = Math.min(a.crimsonDance ? 8 : 1, a.bleedStacks+1); break;
       case 'freeze': a.isFrozen = true; break;
       case 'shock':
-        secondShock = Math.max(secondShock,Math.min(m,a.shockEffect));
-        a.shockEffect = Math.max(m,a.shockEffect); break;
+        a.shockEffect = a.oathOfSpring ? Math.min(1,a.shockEffect+Math.min(.02,m)) : Math.max(m,a.shockEffect); break;
       case 'chill':
         if (i.bonechill) a.bonechill = true;
-        secondChill = Math.max(secondChill,Math.min(m,a.chillEffect));
         a.chillEffect = Math.max(m,a.chillEffect); break;
-      case 'scorch': a.scorchEffect = Math.max(m,a.scorchEffect); break;
+      case 'scorch': secondScorch=Math.max(secondScorch,Math.min(m,a.scorchEffect)); a.scorchEffect = Math.max(m,a.scorchEffect); break;
       case 'brittle': a.brittleEffect = Math.max(m,a.brittleEffect); break;
       case 'sap': a.sapEffect = Math.max(m,a.sapEffect); break;
     }
   }
-  if (a.strikeTwice) a.shockEffect = (a.shockEffect+secondShock)*0.75;
-  if (a.heavySnows) a.chillEffect = Math.min(0.45,(a.chillEffect+secondChill)/2);
+  if (a.oathOfSummer) a.scorchEffect+=secondScorch;
 }
 
 function stateFor(e: Enemy) {
   return e.ailments ??= { instances:[], lastX:e.x, lastY:e.y } as EnemyAilmentState;
 }
 
-// Keep the future strongest effects, including runners-up for Strike Twice
-// and Heavy Snows even before the recipient has taken its first direct hit.
-// An aura may be refreshed independently. Combustion and on-death transfers
-// also need the original ignite, so compare only like-for-like ignites.
+// Compare duration and magnitude together so a weaker application can outlast a stronger one.
 function covers(x:AilmentInstance, y:AilmentInstance) {
   return x.type===y.type && x.bonechill===y.bonechill && !x.aura && x.remaining>=y.remaining &&
     x.magnitude>=y.magnitude && x.combustion===y.combustion;
@@ -88,8 +80,8 @@ function storeApplications(e: Enemy, instances: AilmentInstance[], copy:boolean,
   const list = a.instances;
   let removed = false;
   for (const next of instances) {
-    if (!e.isDummy && !next.aura && next.type!=='poison' && next.type!=='bleed') {
-      const keepTwo = next.type==='shock' || next.type==='chill';
+    if (!e.isDummy && !next.aura && next.type!=='poison' && next.type!=='bleed' && !(next.type==='shock' && a.oathOfSpring)) {
+      const keepTwo = next.type==='scorch' || next.type==='ignite';
       let needed = keepTwo ? 2 : 1;
       for (const old of list) {
         if (covers(old,next)) needed--;
@@ -178,15 +170,17 @@ export function applyHitAilments(ctx: HitAilmentContext) {
     combustion = Math.max(combustion,g.combustionFireResPen || 0);
     blocked ||= !!g.cannotInflictElemAilments;
   }
+  if (ctx.isAttack && s.gear?.attackIgnite) mods.igniteChance=(mods.igniteChance||0)+s.gear.attackIgnite;
   const stat = (k:string) => (s[k]||0)+(mods[k]||0);
   const secrets = s.secretsOfSuffering;
   const rulesChanged = a.crimsonDance !== !!s.crimsonDance ||
-    a.strikeTwice !== !!s.asc?.strikeTwice || a.heavySnows !== !!s.asc?.heavySnows;
+    a.oathOfSpring !== !!s.asc?.oathOfSpring || a.oathOfSummer !== !!s.asc?.oathOfSummer;
   a.crimsonDance = !!s.crimsonDance;
-  a.strikeTwice = !!s.asc?.strikeTwice;
-  a.heavySnows = !!s.asc?.heavySnows;
+  a.oathOfSpring = !!s.asc?.oathOfSpring;
+  a.oathOfSummer = !!s.asc?.oathOfSummer;
   const duration = (type:string) => 1+(stat('ailmentDuration')+stat(type+'Duration'))/100;
   function can(type:AilmentType, guaranteed=false) {
+    if (s.perfectAgony && !isCrit) return false;
     if (s.cannotInflict?.[type] || s['cannotInflict'+type[0].toUpperCase()+type.slice(1)]) return false;
     const chance = stat(type+'Chance') + (type === 'shock' && s.uniques?.has('call_brother')
       && (a.isFrozen || a.chillEffect > 0) ? 25 : 0);
@@ -196,16 +190,20 @@ export function applyHitAilments(ctx: HitAilmentContext) {
     magnitude *= 1-(e.ailmentResistance||0);
     if (remaining>0 && magnitude>0) added.push({type,magnitude,remaining,maxDuration:remaining,sourceCrit:isCrit,
       bonechill:type==='chill' && supports.some(g=>g.bonechill),
-      combustion:type==='ignite' ? combustion/100 : 0, aggravated:type==='bleed' && (s.aggravated || (isCrit && s.aggravateOnCrit))});
+      combustion:type==='ignite' ? combustion/100 : 0, aggravated:type==='bleed' && (s.asc?.jaggedTechnique || s.aggravated || (isCrit && s.aggravateOnCrit))});
   }
   const elemental = (d:StatsMap) => (d.fire||0)+(d.cold||0)+(d.light||0);
   const total = (d:StatsMap) => elemental(d)+(d.phys||0)+(d.chaos||0);
   const t = getAilmentThreshold(e);
   function effect(type:keyof typeof effects, damage:number, guaranteed:boolean) {
     if (!(damage>0 && t>0) || !can(type,guaranteed)) return;
-    const [coef,min,cap,seconds] = effects[type];
+    const [coef,threshold,maximum,seconds] = effects[type];
+    const cap = type==='shock'?maximum+(s.gear?.shockCap||0)/100:type==='chill' && s.asc?.shaperOfWinter ? .4 : maximum;
+    const min = type==='shock' && s.asc?.oathOfSpring ? .02 : threshold;
     const m = coef*(damage/t)**0.4*(1+(stat('nonDamagingAilmentEffect')+stat(type+'EffectMod'))/100);
     const siphon = type==='shock' && s.siphonShock;
+    if (type==='chill' && s.masteryFlags?.has('chill_floor')) return add(type,Math.min(cap,Math.max(.1,m)),seconds*duration(type));
+    if (type==='shock' && s.asc?.shaperOfStorms) return add(type,Math.min(cap,Math.max(.25,m)),seconds*duration(type));
     if (siphon || m+1e-12>=min) add(type,Math.min(siphon ? .6 : cap,Math.max(min,m)),seconds*duration(type));
   }
   if (!blocked) {
@@ -217,21 +215,24 @@ export function applyHitAilments(ctx: HitAilmentContext) {
       const freezing = s.allDamageCanFreeze ? total(hit) : hit.cold;
       if (freezing>0 && t>0 && can('freeze',isCrit)) {
         const seconds = 6*freezing/t*duration('freeze');
-        if (seconds>=0.3) add('freeze',1,Math.min(3,seconds));
+        if (seconds>=0.3) add('freeze',1,Math.max(s.asc?.oathOfWinter?2:0,Math.min(3,seconds)));
       }
     }
-    effect('scorch',hit.fire,secrets && isCrit);
+    const summer=s.asc?.oathOfSummer && !secrets && can('ignite',isCrit);
+    effect('scorch',hit.fire,summer || (secrets && isCrit));
     effect('brittle',hit.cold,secrets && isCrit);
     effect('sap',hit.light*overcharge,secrets && isCrit);
   }
   function dot(type:'ignite'|'bleed'|'poison', element:string, amount:number, rate:number, seconds:number) {
     if (!(amount>0) || !can(type,type==='ignite' && isCrit)) return;
     const crit = !isCrit || s.elementalOverload ? 0 : s.perfectAgony ? (ctx.critMultiplier ?? 1.75)-1 : 0.5;
-    const multi = 1+crit+(stat('dotMultiplier')+stat(element+'DotMulti'))/100;
+    const multi = s.perfectAgony ? 1+crit : 1+crit+(stat('dotMultiplier')+stat(element+'DotMulti')+(s.gear?.[type+'Multi']||0))/100;
     const faster = 1+(stat('fasterAilments')+stat('faster'+type[0].toUpperCase()+type.slice(1)))/100;
-    const inc = stat('ailmentDamage')+stat('dotDamage')+stat(type+'Damage')+stat(element+'DmgPct')
+    const inc = (type==='poison' && !a.poisonStacks && s.masteryFlags?.has('first_poison')?300:0)+(ctx.isAttack?s.gear?.attackAilment||0:0)+(ctx.isAttack && s.gear?.bowEquipped?s.gear.bowDot||0:0)+stat('ailmentDamage')+stat('dotDamage')+stat(type+'Damage')+stat(element+'DmgPct')
       + (type==='ignite' && s.uniques?.has('taming') ? 20*elementalCount(a) : 0);
-    let scale = more*(1+stat('moreDot')/100);
+    let scale = more*(1+stat('moreDot')/100)*(s.gear?.treeMore||1);
+    if (type==='poison' && s.asc?.toxicDelivery && isCrit) scale*=1.2;
+    if (type==='ignite' && s.keystones?.has('voracious_flame')) { seconds=1; scale*=.75; }
     if (s.uniques?.has('quill')) scale *= 0.70;
     if (s.squireActive) scale *= 1.25;
     if (type === 'ignite' && s.omniMore) scale *= 1 + s.omniMore/100;
@@ -251,11 +252,9 @@ export function applyHitAilments(ctx: HitAilmentContext) {
     }
     add(type,amount*rate*(1+inc/100)*scale*multi*faster,seconds*duration(type)/faster);
   }
-  if (!blocked && !secrets) dot('ignite','fire',s.allDamageCanIgnite ? total(base) : base.fire,0.9,4);
-  // Blood Barbs explicitly allows spells and elemental damage to bleed.
-  const barbs = s.asc?.bloodBarbs;
-  if ((ctx.isAttack || (barbs && ctx.isSpell)) && !supports.some(g=>g.cannotInflictBleed)) {
-    const amount = (base.phys||0)+(barbs ? elemental(base) : 0);
+  if (!blocked && !secrets && !s.asc?.oathOfSummer) dot('ignite','fire',s.allDamageCanIgnite ? total(base) : base.fire,0.9,4);
+  if (ctx.isAttack && !supports.some(g=>g.cannotInflictBleed)) {
+    const amount = base.phys||0;
     dot('bleed','phys',amount,a.crimsonDance ? 0.35 : 0.7,5);
   }
   dot('poison','chaos',s.allDamageCanPoison ? total(base) : (base.phys||0)+(base.chaos||0),0.3,2);
@@ -283,12 +282,15 @@ export function tickEnemyAilments(e:DotTarget, dt:number, moving:boolean, st:Sta
     const stacks = e.ruptureT>0 ? e.ruptureStacks||0 : 0;
     const rupture=SUPPORT_GEMS.rupture.ruptureOnCrit;
     const rate = 1+rupture.fasterPct*stacks/100;
-    let step = stacks ? Math.min(dt,e.ruptureT) : dt, ignite = 0, poison = 0, bleed = 0, decay = 0;
+    let step = stacks ? Math.min(dt,e.ruptureT) : dt, ignite = 0, secondIgnite=0, poison = 0, bleed = 0, decay = 0;
     const dance = a.crimsonDance ? [] as number[] : null;
     for (const i of a.instances) {
       step = Math.min(step,i.remaining/cm.ailmentDecayMult/(i.type==='bleed' ? rate : 1));
       if (i.type==='decay') decay = Math.max(decay,i.magnitude);
-      if (i.type==='ignite') ignite = Math.max(ignite,i.magnitude);
+      if (i.type==='ignite') {
+        secondIgnite=Math.max(secondIgnite,Math.min(ignite,i.magnitude));
+        ignite=Math.max(ignite,i.magnitude);
+      }
       if (i.type==='poison') poison += i.magnitude;
       if (i.type==='bleed') {
         if (dance) dance.push(i.magnitude);
@@ -296,10 +298,11 @@ export function tickEnemyAilments(e:DotTarget, dt:number, moving:boolean, st:Sta
       }
     }
     if (dance) bleed = dance.sort((x,y)=>y-x).slice(0,8).reduce((x,y)=>x+y,0);
+    if (st.keystones?.has('voracious_flame')) ignite+=secondIgnite;
     ignite *= (e.mods?.some(m=>m.id==='elem_resistant') ? 0.6 : 1)+a.scorchEffect+a.combustion+cm.fireResDelta/100;
     poison += decay;
     bleed *= 1+rupture.moreBleedPct*stacks/100;
-    poison *= ((e.mods?.some(m=>m.id==='toxic') ? 0.65 : 1)+cm.chaosResDelta/100)*witherMultiplier(e);
+    poison *= ((e.mods?.some(m=>m.id==='toxic') ? 0.65 : 1)+cm.chaosResDelta/100)*witherMultiplier(e,st);
     bleed *= (1-((e.physDr||0)-cm.physDrDelta)/100)*curseTaken(e,cm,'phys',true);
     ignite *= curseTaken(e,cm,'fire',true);
     poison *= curseTaken(e,cm,'chaos',true);

@@ -6,7 +6,19 @@ const server = await createServer({
   configFile:false, server:{ middlewareMode:true, hmr:false, ws:false }, optimizeDeps:{ noDiscovery:true },
 });
 after(() => server.close());
-const { passiveRefund, atlasRefund } = await server.ssrLoadModule('/src/engine/treeRefund.ts');
+const { passiveRefund:refund, atlasRefund } = await server.ssrLoadModule('/src/engine/treeRefund.ts');
+
+// Small explicit graph keeps these cut-vertex tests independent of balance exports.
+function passiveRefund(set,root,target) {
+  const nodes={};
+  for (const id of set) nodes[id]={links:[]};
+  for (const [a,b] of [[0,18],[0,50],[50,51],[18,16],[16,15],[16,17],[17,162],
+      [162,163],[163,166],[164,165],[165,166],[164,162]]) {
+    if (nodes[a] && nodes[b]) { nodes[a].links.push(b); nodes[b].links.push(a); }
+  }
+  if (nodes[167]) Object.assign(nodes[167],{type:'mastery',clusterNotables:[163,165]});
+  return refund(set,root,target,nodes);
+}
 
 test('passive refunds include forks while preserving the start and independent branches', () => {
   const allocated = new Set([0,18,16,15,17,50,51]);

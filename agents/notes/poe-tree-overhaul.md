@@ -1,0 +1,18 @@
+- **Status** In progress on `feat/poe-tree-overhaul` from `fea18ef`, 2026-12-20.
+  - Imported 2,351 base nodes including 315 masteries and 49 keystones, plus 308 nodes across 18 ascendancies. Excluded proxies, alternate trees and Scion ascendancies. The central Scion start is locked.
+  - Rebuilt orbit positions, curved and straight edges, mastery eligibility, path allocation, refunds, Assassin choices and separate point budgets at levels 25/50/75/100.
+  - Kept Astral controls, added cached SVG glyphs, viewport culling, search, three-card picker and ascendancy focus. Tested Edge at 1440x900 and 850x600 including selection of Warden and Oath of Summer.
+  - TypeScript and production build pass with a Vite chunk-size advisory. 497 of 498 tests pass. Reproduced the guard-count failure at `tests/layouts.test.mjs:155` on unchanged `fea18ef`.
+- **Files Touched**
+  - Run `python scripts/import-tree.py` with the supplied `instructions/skilltree-export-master/data.json` to regenerate `src/data/treeExport.json`. Runtime uses the bundled file.
+  - `src/data/{passiveTreeLoader,passiveTree,classes,ascendancies,jewels}.ts`, `src/state/{save,store,jewels,stats,auras}.ts`.
+  - `src/engine/{treeStatParser,keystoneEffects,ascendancy,ascendancyEffects,combat,update,ailments,skillDamage,damagePipeline,damageConversion,totems,brands,curses,curseModifiers}.ts`.
+  - `src/assets/treeIcons.ts`, `src/ui/modals/treeModal.ts`, related UI, renderer, Astral CSS, `index.html`, and tree, save and combat tests.
+- **Exposed Hooks/Types**
+  - `src/types.ts` replaces `AscendancyId` with 18 IDs. `AscendancyNodeDef.choice` marks exclusive choices and `wheel` holds cx/cy/r. Connections replace branch/tier. `EnemyAilmentState.oathOfSpring/oathOfSummer` replace strikeTwice/heavySnows.
+  - Save treeVersion 5 refunds spent points once, removes obsolete temporary Oracle points, resets masteries and ascendancy, and returns socketed jewels and inverse images. Base class save keys remain stable. Dynamic jewel nodes start above 65535.
+  - `parseTreeStats` handles exact clauses and equipment conditions. `unmatchedTreeStats` reports lines in development, including mechanics handled separately by combat hooks.
+- **Remaining Work**
+  - Combat parity is incomplete. 283/1476 base small nodes, 136/483 base notables and 1/149 ascendancy small nodes have no parsed modifiers. 81/353 mastery options have parsed modifiers. Audit mixed lines and custom hooks separately.
+  - Implement remaining systems including tinctures, warcries, traps/mines, party and minion interactions. Revisit `effectNotice` in `treeModal.ts` as hooks land. Unavailable mastery choices are disabled.
+  - The all-node test checks finite results. Add individual behavior tests for missing and approximate effects. Verify sustained frame rate in actual play beyond headless browser checks.

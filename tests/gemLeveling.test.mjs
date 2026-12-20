@@ -151,12 +151,14 @@ test('Empower grants only its linked skill +1 to +3 and retains per-copy XP thro
   assert.equal(computeSkillMetrics(id, ['empower'], 0, saved).skLvl, 23);
 });
 
-test('Empower and Mirror occupy equal drop intervals with and without rarity bonuses', async t => {
+test('Empower is excluded from core and Echo Strongbox drops and comes only from Ritual', async t => {
   const { rollDrop, rollCurrency } = await load('engine/dropRoll');
   const { MIRROR_DROP_WEIGHT } = await load('data/currencies');
-  const { passesLootFilter } = await load('engine/loot');
+  const { RITUAL_EXCEPTIONAL_SUPPORTS } = await load('data/supports');
+  const { rollRitualOfferings } = await load('engine/leagues/ritual');
+  const { dropCurseSupport, dropStrongboxLoot, passesLootFilter } = await load('engine/loot');
   let roll;
-  t.mock.method(Math, 'random', () => roll);
+  const random = t.mock.method(Math, 'random', () => roll);
   for (const boost of [0, 1]) {
     const input = {level:80, rarityBonus:1+boost, pb:{currencyMult:boost, highCurBoost:boost},
       alMods:{highCurMult:1+boost}, dropMult:1, opts:{}};
@@ -165,12 +167,48 @@ test('Empower and Mirror occupy equal drop intervals with and without rarity bon
       roll = width * fraction;
       assert.equal(rollDrop(input).curId, 'mirror');
       roll = width * (1 + fraction);
-      const gem = rollDrop(input);
-      assert.deepEqual(gem, {kind:'gem', gemId:'empower'});
-      assert.ok(passesLootFilter(gem, 'uber_strict'));
+      const afterMirror = rollDrop(input);
+      assert.equal(afterMirror.kind, 'currency');
+      assert.equal(afterMirror.curId, 'hinekora');
       assert.equal(rollCurrency(80, input.rarityBonus, input.pb, input.alMods).curId, 'hinekora');
     }
-    roll = width * 2.001;
-    assert.equal(rollDrop(input).curId, 'hinekora');
+  }
+  assert.ok(RITUAL_EXCEPTIONAL_SUPPORTS.some(g => g.id === 'empower'));
+  assert.ok(passesLootFilter({kind:'gem', gem:{gemId:'empower'}}, 'uber_strict'));
+
+  const hero = createNewSave('ranger');
+  setState(hero);
+  Object.assign(runtime, {
+    mapTier:16, monsterLevel:80, groundLoot:[], floaters:[],
+    ritual:{tribute:10000, offerings:[], blessedPets:[]}
+  });
+
+  // Ritual Favor offerings can roll Empower (last entry in pool).
+  const offerSeq = [0.01, 0.999];
+  random.mock.mockImplementation(() => offerSeq.shift() ?? 0.9);
+  rollRitualOfferings();
+  assert.equal(runtime.ritual.offerings[0].kind, 'gem');
+  assert.equal(runtime.ritual.offerings[0].gemId, 'empower');
+
+  // Ritual Blood Champion can drop Empower.
+  const prevGet = globalThis.document.getElementById;
+  const mockEl = { getContext:()=>({}), style:{}, textContent:'', innerHTML:'', addEventListener(){},
+    classList:{add(){},remove(){},toggle(){},contains:()=>false} };
+  globalThis.document.getElementById = () => mockEl;
+  try {
+    const bossSeq = [0.01, 0.999];
+    random.mock.mockImplementation(() => bossSeq.shift() ?? 0.999);
+    dropCurseSupport({ritualWaveId:1, isLeagueBoss:true, x:100, y:100}, 1);
+    assert.equal(runtime.groundLoot.pop()?.gem?.gemId, 'empower');
+
+    // Echo Strongbox never drops Empower even at the very top of highRewards.
+    runtime.groundLoot = [];
+    const boxSeq = [0, 0.6, 0.9999, 0.6, 0.9999];
+    random.mock.mockImplementation(() => boxSeq.shift() ?? 0.6);
+    dropStrongboxLoot({id:'echo', boxType:'box_echo', rarity:'normal', x:100, y:100, mods:[]});
+    assert.ok(!runtime.groundLoot.some(d => d.kind === 'gem' && d.gem?.gemId === 'empower'));
+    assert.ok(runtime.groundLoot.some(d => d.kind === 'currency' && d.curId === 'mirror'));
+  } finally {
+    globalThis.document.getElementById = prevGet;
   }
 });

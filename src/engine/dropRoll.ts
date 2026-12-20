@@ -23,15 +23,9 @@ export type DropInput = {
 };
 export type DropResult =
   | { kind: 'currency'; curId: string; amt: number; alert?: [string, string] }
-  | { kind: 'gem'; gemId: string }
   | { kind: 'item'; item: Record<string, any> };
 
 export function rollCurrency(level: number, rarityBonus = 1, pb: Bonuses = {}, alMods?: Bonuses) {
-  const reward = rollReward(level, rarityBonus, pb, alMods, false);
-  if (reward.kind === 'currency') return { curId:reward.curId, amt:reward.amt, alert:reward.alert };
-}
-
-function rollReward(level: number, rarityBonus: number, pb: Bonuses, alMods: Bonuses | undefined, allowGems: boolean) {
   let alert: [string, string] | undefined;
   const roll = Math.random() * 240 / (rarityBonus * (1 + (pb.currencyMult || 0) * 0.25));
   let curId = 'gold', amt = Math.round((8 + Math.floor(Math.random()*18) + level*3) * (1 + (pb.goldBoost || 0)));
@@ -40,10 +34,7 @@ function rollReward(level: number, rarityBonus: number, pb: Bonuses, alMods: Bon
   const gemJewelM = alMods?.gemJewelMult || 1;
   const divMult = (1 + (pb.highCurBoost || 0) + (pb.divineWeightBoost || 0)) * highCurM;
   const mirrorCut = MIRROR_DROP_WEIGHT * divMult;
-  // Give Empower its own interval of exactly the same width as Mirror.
-  const empowerCut = allowGems ? 2 * mirrorCut : mirrorCut;
-  if (roll >= mirrorCut && roll < empowerCut) return { kind:'gem' as const, gemId:'empower' };
-  const hinekoraCut = empowerCut + HINEKORA_DROP_WEIGHT * divMult;
+  const hinekoraCut = mirrorCut + HINEKORA_DROP_WEIGHT * divMult;
   const mistCut = hinekoraCut + REFLECTING_MIST_DROP_WEIGHT * divMult;
   const fractCut = mistCut + FRACTURING_DROP_WEIGHT * divMult * (craftCurM > 1 ? 1.35 : 1);
   const volVaalCut = fractCut + VOLATILE_VAAL_DROP_WEIGHT * divMult * (craftCurM > 1 ? 1.35 : 1);
@@ -74,7 +65,7 @@ function rollReward(level: number, rarityBonus: number, pb: Bonuses, alMods: Bon
     amt = 1;
   } else if (roll < transCut)   { curId = 'transmute'; amt = 1; }
 
-  return { kind:'currency' as const, curId, amt, alert };
+  return { curId, amt, alert };
 }
 
 export function rollDrop({ rarityBonus: baseRarity, monster, level, classId, dropMult, opts, alMods, pb, shadows }: DropInput): DropResult {
@@ -84,10 +75,8 @@ export function rollDrop({ rarityBonus: baseRarity, monster, level, classId, dro
   const baseCurChance = opts.source === 'afterlight' ? 0.68 : opts.source === 'overrealm' ? (opts.keeper ? 0.76 : 0.74) : 0.88;
   const curChance = Math.min(0.93, Math.max(0.25, baseCurChance * (1 + (pb.currencyMult || 0) * 0.06) * (alMods?.curChanceMult || 1)));
   if (Math.random() < curChance) {
-    const currency = rollReward(level, rarityBonus, pb, alMods, true);
-    if (currency.kind === 'gem') return currency;
-    const { curId, alert } = currency;
-    let amt = currency.amt;
+    const { curId, alert, amt: baseAmt } = rollCurrency(level, rarityBonus, pb, alMods);
+    let amt = baseAmt;
     if (dropMult > 1) {
       amt *= dropMult;
     }

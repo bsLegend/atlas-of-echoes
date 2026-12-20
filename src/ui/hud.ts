@@ -494,7 +494,7 @@ function updateOverrealmHUD() {
     marker.classList.toggle('earned', run.floorKills >= run.shadowKills[i]);
   }
   const next = run.shadowKills.find(kills => kills > run.floorKills);
-  set('overrealmGoal', run.phase === 'cleared' ? (deeper ? '[F] Open door · ' + door : '[F] Return to map with loot')
+  set('overrealmGoal', run.phase === 'cleared' ? (deeper ? '[F] Enter next floor' : '[F] Return to map with loot')
     : run.phase === 'keeper' ? 'Defeat the Doorkeeper · Dodge the seals'
     : filled ? 'Contained · [F] End floor early'
     : run.floorKills + '/' + run.earlyFinishKills + ' kills to contain · ' + door);

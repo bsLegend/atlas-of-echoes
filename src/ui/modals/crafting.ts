@@ -16,7 +16,7 @@ import { cloneDroppedItem } from '../../engine/loot';
 
 import { audio } from '../../render/audio';
 
-import { LOOT_TIERS, fillAffixes, getVaalPool, getDisplaySlotName, getItemIconHtml, isItemFractured, normalizeItem, rebuildItemStats, rollAffixValue, rollVaalImplicit } from '../../state/items';
+import { LOOT_TIERS, fillAffixes, getVaalPool, getDisplaySlotName, getItemIconHtml, isItemFractured, normalizeItem, rebuildItemStats, rollAffixValue, rollVaalImplicit, uniqueWeaponLines } from '../../state/items';
 
 import { saveGame } from '../../state/save';
 
@@ -308,10 +308,11 @@ export function applyOrbMutation(it, orb) {
       return { ok: true, bannerText, bannerCls, volatileDestroyed: true };
     }
     it.corrupted = true;
-    it.volatileCorrupted = true;
     normalizeItem(it);
+    it.volatileCorrupted = true;
     if (it.fx === 'mageblood') rollMagebloodLegacies(it);
     if (it.fx === 'eternity') rollEternityCaps(it);
+    const multiplier = () => 0.78 + Math.floor(Math.random() * 45) * 0.01;
     Object.keys(it.stats || {}).forEach(k => {
       const rawVal = it.stats[k];
       if (typeof rawVal !== 'number') return;
@@ -319,9 +320,15 @@ export function applyOrbMutation(it, orb) {
       const divinedVal = (Array.isArray(rr) && typeof rr[0] === 'number' && typeof rr[1] === 'number')
         ? (rr[0] + Math.floor(Math.random() * (rr[1] - rr[0] + 1)))
         : rawVal;
-      const volMult = 0.78 + Math.floor(Math.random() * 45) * 0.01;
-      it.stats[k] = Math.round(divinedVal * volMult);
+      it.stats[k] = Math.round(divinedVal * multiplier());
     });
+    for (const mod of [...it.implicits, ...(it.slot === 'weapon' ? it.mods || [] : [])]) {
+      const base = mod.max > mod.min ? mod.min + Math.floor(Math.random() * (mod.max - mod.min + 1)) : mod.val;
+      // Both endpoints of added damage belong to the same modifier.
+      const scale = multiplier();
+      mod.val = mod.value = Math.round(base * scale);
+      if (mod.damageMax != null) mod.damageMax = Math.round(mod.damageMax * scale);
+    }
     bannerText = `\uE106 VOLATILE CORRUPTION SUCCEEDED on ${it.name}!`;
     bannerCls = 'text-orange-300';
     rebuildItemStats(it);
@@ -531,7 +538,9 @@ export function showHinekoraPreviewTooltip(e) {
   const curOrb = CURRENCIES[orb];
   const affixChanges = foresightChanges(it, prev.outcomeItem);
   let html = renderItemCardHtml(it, { affixChanges, badgeLabel: 'CURRENT ITEM (FORESEEING)', showRollRanges: true });
-  html += renderItemCardHtml(prev.outcomeItem, {
+  html += prev.volatileDestroyed
+    ? '<div class="arpg-panel p-3 text-rose-300 font-bold">Volatile Vaal Orb will DESTROY this item!</div>'
+    : renderItemCardHtml(prev.outcomeItem, {
     affixChanges,
     badgeLabel: `\uE10B FORESEEN OUTCOME (${curOrb.icon} ${curOrb.name})`,
     compareTo: it,
@@ -831,7 +840,8 @@ export function renderCraftBench() {
     explicitListHtml = explicitHtml + pendingRowHtml;
   }
   const cap = energyCap(it);
-  const modListHtml = it.jewel ? jewelDetails(it,true) : implicitListHtml + explicitListHtml;
+  const weaponLines = item => uniqueWeaponLines(item).map(line => `<div class="text-amber-200">• ${line}</div>`).join('');
+  const modListHtml = it.jewel ? jewelDetails(it,true) : implicitListHtml + weaponLines(it) + explicitListHtml;
   const canBone = canApplyOrbToItem(it, 'abyss_bone') && (c.abyss_bone || 0) >= 1;
   const canAncBone = canApplyOrbToItem(it, 'ancient_bone') && (c.ancient_bone || 0) >= 1;
   const canOmen = !isLocked && !!(it.desecratedPending && (c.abyss_omen || 0) >= 1);
@@ -888,7 +898,7 @@ export function renderCraftBench() {
            (outIt.fx === 'eternity' ? renderEternityModsHtml(outIt, false, true) : '') +
            (outIt.fx === 'lone_walkers_boots' ? renderLoneWalkerHtml(outIt) : ''))
         : groups.explicitHtml;
-      const modLines = outIt.jewel ? jewelDetails(outIt,true) : groups.implicitsHtml + explicitLines + removed.implicitsHtml + removed.explicitHtml;
+      const modLines = outIt.jewel ? jewelDetails(outIt,true) : groups.implicitsHtml + weaponLines(outIt) + explicitLines + removed.implicitsHtml + removed.explicitHtml;
       previewSummaryHtml = `
         <div class="bg-black/65 border border-fuchsia-500/40 rounded p-1.5 text-[10px] space-y-0.5">
           <div class="flex justify-between font-bold text-fuchsia-200">

@@ -12,8 +12,48 @@ globalThis.document = {getElementById:()=>canvas,createElement:()=>canvas,addEve
 globalThis.window = {addEventListener(){}};
 const { createNewSave } = await load('state/save');
 const { runtime, setState } = await load('state/store');
-const { makeItem } = await load('state/items');
-const { canApplyOrbToItem, getHinekoraPreview, renderCraftBench, showHinekoraPreviewTooltip } = await load('ui/modals/crafting');
+const { makeItem, normalizeItem, uniqueAffixes } = await load('state/items');
+const { canApplyOrbToItem, getHinekoraPreview, renderCraftBench, showHinekoraPreviewTooltip, applyForeseenSnapshot, applyOrbMutation } = await load('ui/modals/crafting');
+
+test("Death's Opus keeps foreseen local rolls, implicit and DPS after reload", () => {
+  const hero = createNewSave('ranger');
+  setState(hero);
+  const item = makeItem('weapon','unique',85,0,{uniqueId:'deaths_opus'});
+  hero.inventory = [item];
+  runtime.craftTarget = {loc:'inv',key:0};
+  runtime.craftOpen = true;
+  runtime.hinekoraSelectedOrb = 'volatile_vaal';
+  item.foreseeing = {seed:2,previews:{}};
+  showHinekoraPreviewTooltip();
+  assert.match(canvas.innerHTML,/DESTROY this item/);
+  assert.doesNotMatch(canvas.innerHTML,/FORESEEN OUTCOME/);
+  item.foreseeing = {seed:1,previews:{}};
+  const preview = getHinekoraPreview(item,'volatile_vaal');
+  assert.equal(preview.volatileDestroyed,false);
+  const result = preview.outcomeItem;
+  assert.equal(item.mods[0].val,125);
+  assert.equal(result.mods[0].val,119);
+  assert.notEqual(result.totalDps,item.totalDps);
+  assert.notEqual(result.implicits[0].val,item.implicits[0].val);
+  renderCraftBench();
+  assert.match(canvas.innerHTML.split('id="hinekoraWindow"')[1],/119% Increased Physical Damage/);
+  showHinekoraPreviewTooltip();
+  assert.match(canvas.innerHTML,/119% Increased Physical Damage/);
+  applyForeseenSnapshot(item,result);
+  item.foreseeing = null;
+  const saved = normalizeItem(JSON.parse(JSON.stringify(item)));
+  for (const key of ['mods','stats','implicits','totalDps','baseCrit','aps']) assert.deepEqual(saved[key],result[key]);
+  assert.ok(!uniqueAffixes(saved).lines.includes('125% Increased Physical Damage'));
+  runtime.hinekoraSelectedOrb = null;
+});
+
+test('unlocked Volatile Vaals also scale weapons with only local stats', t => {
+  const item = makeItem('weapon','unique',85,0,{uniqueId:'paradoxica'});
+  const before = item.totalDps;
+  t.mock.method(Math,'random',()=>0.99);
+  assert.equal(applyOrbMutation(item,'volatile_vaal').volatileDestroyed,false);
+  assert.ok(normalizeItem(item).totalDps > before);
+});
 
 test('Foresight marks only the affected affix when switching orbs without spending the lock', () => {
   const hero = createNewSave('ranger');

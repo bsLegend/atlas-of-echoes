@@ -1,6 +1,7 @@
 import { bases, sizes, uniqueJewels, jewelTier, voicesRoll, jewelPool, clusterSize, themes, corruptions } from '../data/jewels';
 import type { Item, OffhandType, WeaponType } from '../types';
 import { normalizeEnergy } from '../data/energy';
+import { localDamageLabel } from '../data/statsMeta';
 import { affixPool, CLASS_SMART_STATS, family, localDamageTypes, isWeaponLocal } from '../data/affixes';
 import { identifyBase, pickWeaponBase, weaponById, uniqueOffhands, weapons, starters } from '../data/weapons';
 export { hasItemTag } from '../data/weapons';
@@ -148,6 +149,13 @@ export function computeBaseStatSpec(slot, rarity, _ilvl, item: Record<string,any
   return range('hp',20,45);
 }
 
+export function uniqueWeaponLines(it): string[] {
+  if (it.slot !== 'weapon' || it.rarity !== 'unique') return [];
+  const labels = { localPhys:'Physical Damage', attackSpeed:'Attack Speed', localCrit:'Critical Strike Chance' };
+  return (it.mods || []).map(m => localDamageLabel(it,m.stat,m.val,m.damageMax)
+    || `${m.val}% Increased ${labels[m.stat]}`);
+}
+
 // Resolve descriptions from the current definitions, including for old saves with a single affix string.
 export function uniqueAffixes(it): { lines: string[], notes: string[] } {
   const def = it?.fx && UNIQUES.find(u => u.fx === it.fx);
@@ -155,7 +163,12 @@ export function uniqueAffixes(it): { lines: string[], notes: string[] } {
   if (it?.fx === 'djinn_sash' && it.shrines?.length) {
     return { lines: it.shrines.map(id => 'You have ' + SHRINES[id].name + '.'), notes };
   }
-  return { lines: def?.affixLines ?? (it?.affix ? [it.affix] : []), notes };
+  const lines = def?.affixLines ?? (it?.affix ? [it.affix] : []);
+  if (it?.volatileCorrupted && it.slot === 'weapon') {
+    const fixed = lines.filter(line => !/^(?:\d+% Increased (?:Physical Damage|Attack Speed|Critical Strike Chance)|Added \d+ to \d+ \w+ Damage)$/.test(line));
+    return { lines:[...uniqueWeaponLines(it), ...fixed], notes };
+  }
+  return { lines, notes };
 }
 
 export function uniqueStats(u, ilvl:number): Record<string,number> {
@@ -295,7 +308,8 @@ function hydrateUniqueWeapon(it) {
     delete it.stats[key];
     if (it.rollRanges) delete it.rollRanges[key];
   }
-  // Represent fixed local rolls in the same format as rolled weapon affixes.
+  // Volatile corruption stores its local rolls on the weapon itself.
+  if (it.volatileCorrupted && it.mods?.length) return;
   it.mods = [];
   if (u.localPhys) it.mods.push({stat:'localPhys', kind:'prefix', val:u.localPhys});
   if (u.localAps) it.mods.push({stat:'attackSpeed', kind:'suffix', val:u.localAps});

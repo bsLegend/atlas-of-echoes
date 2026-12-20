@@ -184,16 +184,44 @@ function reward(run: OverrealmRun, rolls: number, rarity: number, keeper = false
   }
 }
 
+function spawnPortalKeeper(x:number, y:number) {
+  // Keep the approach clear even when the last kill happens in a corridor.
+  for (let distance = 4; distance >= 1; distance--) {
+    for (let i = 0; i < 8; i++) {
+      const dx = Math.sin(i*Math.PI/4)*TILE_SIZE, dy = -Math.cos(i*Math.PI/4)*TILE_SIZE;
+      let step = 0;
+      while (step < distance && isWalkable(x+dx*(step+0.5), y+dy*(step+0.5))
+        && isWalkable(x+dx*(step+1), y+dy*(step+1))) step++;
+      if (step === distance) return spawnAbnormality(x+dx*step, y+dy*step, 'rare', 'keeper');
+    }
+  }
+  return spawnAbnormality(x, y, 'rare', 'keeper');
+}
+
 function openPortal(run: OverrealmRun) {
-  const kind = run.phase === 'hunt' && run.floorKills >= run.earlyFinishKills ? 'deeper' : 'exit';
-  run.phase = 'cleared';
-  const { x, y } = runtime.player;
+  const guarded = runtime.leagues.overrealm.find(m => m.kind === 'guarded');
+  const { x, y } = guarded || runtime.player;
+  let kind = 'exit';
+  if (run.phase === 'hunt' && run.floorKills >= run.earlyFinishKills) {
+    const encounter = () => Math.random() * 100 < run.keeperChance;
+    if (run.everyDoor && encounter()) kind = 'guarded';
+    else if (Math.random() * 100 < run.advanceChance) kind = 'deeper';
+    else if (!run.everyDoor && encounter()) kind = 'guarded';
+  }
+  run.phase = kind === 'guarded' ? 'keeper' : 'cleared';
   runtime.leagues.overrealm = [{ x, y, kind }];
   // Cancel pending attacks without replacing an effects array being iterated.
   for (const effect of runtime.effects) {
     if (effect.type === 'telegraph') effect.type = 'nova';
   }
   runtime.enemyProjs = [];
+  if (kind === 'guarded') {
+    run.eventTimer = 2;
+    spawnPortalKeeper(x, y);
+    runtime.totalMapMobs++;
+    rebuildSpatial();
+    showLootBanner('THE DOORKEEPER · Dodge the seals', 'text-amber-300');
+  }
   audio.playRitualBell();
 }
 
@@ -293,33 +321,6 @@ export function exitOverrealm() {
   saveGame();
 }
 
-function resolveDoor(run: OverrealmRun) {
-  const encounter = () => Math.random() * 100 < run.keeperChance;
-  const intercepted = run.everyDoor && encounter();
-  if (!intercepted && Math.random() * 100 < run.advanceChance) {
-    bankGroundLoot();
-    resetCombat();
-    startFloor(run);
-  } else if (intercepted || (!run.everyDoor && encounter())) {
-    bankGroundLoot();
-    resetCombat();
-    run.phase = 'keeper';
-    run.eventTimer = 2;
-    clearBladeVortex();
-    resetCurseSupports(); runtime.brands = []; runtime.brandMeteors = []; runtime.totems = [];
-    runtime.enemies = [];
-    runtime.leagues.overrealm = [];
-    const entry = runtime.savedParentMap.entry;
-    runtime.player.x = entry.x;
-    runtime.player.y = entry.y;
-    // Doors are centered in rooms at least eight tiles across.
-    spawnAbnormality(entry.x, entry.y - 4 * TILE_SIZE, 'rare', 'keeper');
-    runtime.totalMapMobs = 1;
-    rebuildSpatial();
-    showLootBanner('THE DOORKEEPER · Dodge the seals', 'text-amber-300');
-  } else exitOverrealm();
-}
-
 export function interactOverrealm(click?: { x:number, y:number }): boolean {
   if (runtime.mode !== 'map') return false;
   const run = runtime.overrealm;
@@ -331,7 +332,11 @@ export function interactOverrealm(click?: { x:number, y:number }): boolean {
   const marker = runtime.leagues.overrealm?.find(m => m.kind !== 'clock');
   if (!marker || (click && Math.hypot(click.x - marker.x, click.y - marker.y) > 60)) return false;
   if (run?.phase === 'cleared' && marker.kind === 'exit') exitOverrealm();
-  else if (run?.phase === 'cleared' && marker.kind === 'deeper') resolveDoor(run);
+  else if (run?.phase === 'cleared' && marker.kind === 'deeper') {
+    bankGroundLoot();
+    resetCombat();
+    startFloor(run);
+  }
   else if (!run && (!runtime.savedParentMap || runtime.mirage) && Math.hypot(runtime.player.x - marker.x, runtime.player.y - marker.y) < 130) return startLeagueEncounter('overrealm', marker, proc => enterOverrealm(marker, proc));
   else return false;
   return true;

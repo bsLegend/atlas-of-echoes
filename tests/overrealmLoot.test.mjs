@@ -45,11 +45,13 @@ test('four Overrealm floors and the keeper return remaining drops and replay the
     const item = { kind:'item', item:{ id:floor, ...gear[floor - 1] } };
     items.push(item);
     runtime.groundLoot.push(item, { kind:'currency', curId:'gold', amt:floor, age:20, pullTime:0.4 });
-    Object.assign(runtime.overrealm, { phase:'cleared', advanceChance:floor < 4 ? 100 : 0 });
-    runtime.leagues.overrealm = [{ kind:'deeper', x, y }];
+    Object.assign(runtime.overrealm, { floorKills:1, advanceChance:floor < 4 ? 100 : 0 });
     if (floor === 4) t.mock.method(Math, "random", () => 0.01);
     assert.ok(interactOverrealm());
-    assert.equal(runtime.groundLoot.length, 0);
+    if (floor < 4) {
+      assert.ok(interactOverrealm());
+      assert.equal(runtime.groundLoot.length, 0);
+    } else assert.ok(runtime.groundLoot.includes(item));
   }
   assert.equal(runtime.overrealm.phase, 'keeper');
   runtime.groundLoot.push({ kind:'currency', curId:'gold', amt:5 });
@@ -134,9 +136,10 @@ test('only Atlas nodes increase the terminal roll and floor four can miss', t =>
   assert.equal(all.overrealmPenalty, 60);
   assert.equal(all.overrealmEveryDoor, true);
   assert.equal(all.overrealmFirstOrange, 1);
-  Object.assign(runtime.overrealm, { phase:'cleared', floor:4, advanceChance:0, keeperChance:6 });
-  runtime.leagues.overrealm = [{ kind:'deeper' }];
+  Object.assign(runtime.overrealm, { floorKills:7, floor:4, advanceChance:0, keeperChance:6 });
   t.mock.method(Math, 'random', () => 0.06);
+  interactOverrealm();
+  assert.equal(runtime.leagues.overrealm[0].kind, 'exit');
   interactOverrealm();
   assert.equal(runtime.overrealm, null);
 });
@@ -217,10 +220,11 @@ test('Master Key branch stacks additively and intercepts a successful advance', 
     assert.equal(run.keeperChance,6+8*count);
     assert.equal(run.everyDoor,count===3);
     assert.equal(Math.round(run.ordinaryQuantity*100),90-18*count);
-    Object.assign(run,{phase:'cleared',advanceChance:100});
-    runtime.leagues.overrealm = [{kind:'deeper'}];
+    Object.assign(run,{floorKills:7,advanceChance:100});
     const random = t.mock.method(Math,'random',()=>0.1);
     interactOverrealm();
+    assert.equal(runtime.leagues.overrealm[0].kind,count===3?'guarded':'deeper');
+    if (count < 3) interactOverrealm();
     random.mock.restore();
     assert.equal(run.phase,count===3?'keeper':'hunt');
     exitOverrealm();
@@ -229,11 +233,38 @@ test('Master Key branch stacks additively and intercepts a successful advance', 
 
 test('a missed interception cannot roll again on failed advancement', t => {
   enterFloor();
-  Object.assign(runtime.overrealm,{phase:'cleared',everyDoor:true,keeperChance:30,advanceChance:0});
-  runtime.leagues.overrealm = [{kind:'deeper'}];
+  Object.assign(runtime.overrealm,{floorKills:7,everyDoor:true,keeperChance:30,advanceChance:0});
   const rolls = [0.30,0.5];
   t.mock.method(Math,'random',()=>rolls.shift() ?? 0);
   interactOverrealm();
+  assert.equal(runtime.leagues.overrealm[0].kind,'exit');
+  interactOverrealm();
+  assert.equal(runtime.overrealm,null);
+});
+
+test('last kill opens a guarded portal in place and killing the keeper unlocks that door', t => {
+  enterFloor();
+  const run = runtime.overrealm;
+  Object.assign(run,{floorKills:8,advanceChance:0,keeperChance:30,disturbance:null});
+  const {x,y} = runtime.player;
+  runtime.savedParentMap.entry.x += 500;
+  const loot = {kind:'currency',curId:'gold',amt:7,x,y};
+  runtime.groundLoot.push(loot);
+  for (const mob of runtime.enemies) mob.dead = true;
+  t.mock.method(Math,'random',()=>0.1);
+  onOverrealmKill(runtime.enemies[0]);
+  assert.equal(run.phase,'keeper');
+  assert.deepEqual(runtime.leagues.overrealm,[{x,y,kind:'guarded'}]);
+  assert.equal(runtime.player.x,x);
+  assert.ok(runtime.groundLoot.includes(loot));
+  assert.equal(interactOverrealm(),false);
+  const keepers = runtime.enemies.filter(e=>e.overrealmRole==='keeper');
+  assert.equal(keepers.length,1);
+  runtime.player.x += 20;
+  keepers[0].dead = true;
+  onOverrealmKill(keepers[0]);
+  assert.deepEqual(runtime.leagues.overrealm,[{x,y,kind:'exit'}]);
+  assert.ok(interactOverrealm());
   assert.equal(runtime.overrealm,null);
 });
 

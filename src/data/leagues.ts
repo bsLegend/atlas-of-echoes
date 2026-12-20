@@ -192,7 +192,8 @@ export const OVERREALM_DOSSIER = {
 export const OVERREALM_DISTURBANCES = ['Fall', 'Resurrection', 'Imprisonment'] as const;
 export const OVERREALM_MARKERS = {
   entry: { label: 'Overrealm Door [F]', color: '#a5b4fc', icon: '\uE11E' },
-  deeper: { label: 'Open Door [F]', color: '#a5b4fc', icon: '\uE11E' },
+  deeper: { label: 'Next Floor [F]', color: '#a5b4fc', icon: '\uE11E' },
+  guarded: { label: 'Guarded Door', color: '#fbbf24', icon: '\uE11E' },
   clock: { label: 'Reverse Clock · +4s', color: '#67e8f9', icon: '\uE123' },
   exit: { label: 'Return to Map [F]', color: '#fde68a', icon: '\uE11E' }
 };

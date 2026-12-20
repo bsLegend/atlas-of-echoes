@@ -270,7 +270,7 @@ export function initInput() {
       else if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) changeSkillKey(e.code);
       return;
     }
-    if (document.activeElement && document.activeElement.tagName === 'INPUT') {
+    if (document.activeElement?.matches('input, #filterList textarea, #filterList select')) {
       if (e.code === 'Enter' && document.activeElement.id.endsWith('LoadoutName')) {
         (document.activeElement as HTMLInputElement).blur();
       }

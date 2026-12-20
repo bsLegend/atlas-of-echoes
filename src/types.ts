@@ -968,6 +968,8 @@ export interface SaveState {
   craftedMap: MapItem;
   shopStock: any[];
   lootFilter: string;
+  /** First matching non-unique gear rule wins, per loot filter preset. */
+  lootGearRules?: Record<string, import('./data/lootFilter').GearRule[]>;
   lootFilterOverrides?: Record<string, Record<string, boolean>>;
   highlightedUniqueFx: string[];
   magnet: boolean;

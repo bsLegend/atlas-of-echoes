@@ -1,3 +1,5 @@
+import { affixPool } from './affixes';
+import { weapons, WEAPON_BASES } from './weapons';
 import { CURRENCIES } from './currencies';
 import { cards } from './divination';
 import { ACTIVATION_MEDIUMS, SUPPORT_GEMS } from './supports';
@@ -72,4 +74,90 @@ export function sanitizeOverrides(raw: unknown, presets: string[]) {
     }
   }
   return clean;
+}
+
+// Build choices from the same pools used to roll drops, including defence variants.
+export interface GearRule {
+  action: 'highlight' | 'show' | 'hide';
+  target: string;
+  mods: { stat:string; maxTier:number }[];
+}
+
+function buildTargets() {
+  const targets = new Map<string, {name:string; stats:Set<string>}>();
+  function add(id:string, name:string, stats:Iterable<string>) {
+    targets.set(id, {name, stats:new Set(stats)});
+  }
+  const combined = () => [...targets.values()].flatMap(t => [...t.stats]);
+  for (const [type,[name,tags]] of Object.entries(weapons)) {
+    const stats = affixPool({slot:'weapon',weaponType:type,tags}).map(a => a.stat);
+    add('type:'+type, 'Any '+name, stats);
+    for (const base of WEAPON_BASES.filter(b => b.weaponType === type)) {
+      add('base:'+base.id, base.name+' · iLvl '+base.minILvl+'+', stats);
+    }
+  }
+  add('slot:weapon','All weapons',combined());
+  for (const slot of new Set(EQUIP_SLOTS.map(slotName))) {
+    if (slot === 'weapon') continue;
+    const types = slot === 'offhand' ? ['shield','quiver','focus'] : [undefined];
+    const stats = types.flatMap(offhandType => ['str','dex','int'].flatMap(defenceBase =>
+      affixPool({slot,offhandType,defenceBase}).map(a => a.stat)));
+    add('slot:'+slot, slot[0].toUpperCase()+slot.slice(1), stats);
+  }
+  add('any','All gear',combined());
+  return targets;
+}
+
+let targets: ReturnType<typeof buildTargets>;
+export function gearTargets() {
+  return targets ??= buildTargets();
+}
+
+export function gearAction(entry, rules?:GearRule[]) {
+  if (!rules?.length || entry.kind !== 'item') return;
+  const it = entry.item;
+  if (!it || it.rarity === 'unique') return;
+  const slot = 'slot:'+slotName(it.slot);
+  const type = 'type:'+it.weaponType;
+  const base = 'base:'+it.baseId;
+  for (const {action,target,mods} of rules) {
+    if (target !== 'any' && target !== slot && target !== type && target !== base) continue;
+    if (mods.every(({stat,maxTier}) => it.mods?.some(m =>
+      !m.unrevealed && m.kind !== 'implicit' && (m.stat ?? m.statKey ?? m.id) === stat &&
+      (maxTier === 0 || (m.tier >= 1 && m.tier <= maxTier))))) return action;
+  }
+}
+
+export const RULE_LIMIT = 200;
+export function validGearRule(rule:GearRule) {
+  const target = gearTargets().get(rule?.target);
+  return !!target && Object.keys(rule).length === 3 && ['highlight','show','hide'].includes(rule.action) &&
+    Array.isArray(rule.mods) && rule.mods.length <= 6 &&
+    rule.mods.every(m => target.stats.has(m?.stat) && Object.keys(m).length === 2 && Number.isInteger(m.maxTier) && m.maxTier >= 0 && m.maxTier <= 5);
+}
+
+export function sanitizeGearRules(raw:unknown, presets:string[]) {
+  const clean: Record<string,GearRule[]> = {};
+  for (const preset of presets) {
+    const rules = raw?.[preset];
+    if (Array.isArray(rules) && rules.length && rules.length <= RULE_LIMIT && rules.every(validGearRule)) clean[preset] = rules;
+  }
+  return clean;
+}
+
+export function exportFilter(preset:string, overrides:Record<string,boolean> = {}, gear:GearRule[] = []) {
+  return JSON.stringify({format:'atlas-loot-v1',preset,overrides,gear});
+}
+
+export function importFilter(text:string, presets:string[]) {
+  if (text.length > 200000) return;
+  let data;
+  try { data = JSON.parse(text); } catch { return; }
+  if (data?.format !== 'atlas-loot-v1' || !presets.includes(data.preset)) return;
+  const {preset,overrides,gear} = data;
+  if (!overrides || typeof overrides !== 'object' || Array.isArray(overrides) ||
+      !Array.isArray(gear) || gear.length > RULE_LIMIT || !gear.every(validGearRule)) return;
+  const clean = sanitizeOverrides({[preset]:overrides}, presets)[preset] || {};
+  if (Object.keys(clean).length !== Object.keys(overrides).length) return;
+  return {preset:preset as string, overrides:clean, gear:gear as GearRule[]};
 }

@@ -13,7 +13,7 @@ globalThis.window = {addEventListener(){}};
 const { createNewSave, migrateSave } = await load('state/save');
 const { setState } = await load('state/store');
 const { passesLootFilter, LOOT_FILTER_ORDER, stackNewPickups } = await load('engine/loot');
-const { filterRules, filterKey } = await load('data/lootFilter');
+const { filterRules, filterKey, gearTargets, gearAction, importFilter, exportFilter } = await load('data/lootFilter');
 const { on, off } = await load('events');
 
 test('existing preset thresholds survive migration', () => {
@@ -67,4 +67,59 @@ test('explicit hides override Codex highlights and suppress chase notices withou
   delete hero.lootFilterOverrides.t0_currency;
   assert.ok(passesLootFilter(entry));
   assert.ok(passesLootFilter(drops[0]));
+});
+
+const bowRules = [
+  {action:'highlight',target:'base:spine_bow',mods:[{stat:'localPhys',maxTier:1}]},
+  {action:'hide',target:'type:bow',mods:[]}
+];
+
+test('base, family and rolled mod priority survives migration without changing other presets or uniques', async () => {
+  const hero = createNewSave('ranger');
+  hero.lootFilter = 'strict';
+  hero.lootGearRules = {strict:bowRules,invalid:bowRules,all:[null]};
+  hero.lootFilterOverrides = {strict:{'rare:1:weapon':false}};
+  const restored = migrateSave(JSON.parse(JSON.stringify(hero)));
+  assert.deepEqual(restored.lootGearRules,{strict:bowRules});
+  setState(restored);
+  const { WEAPON_BASES } = await load('data/weapons');
+  for (const base of WEAPON_BASES) assert.ok(gearTargets().has('base:'+base.id));
+  const bow = {kind:'item',item:{slot:'weapon',rarity:'rare',weaponType:'bow',baseId:'spine_bow',
+    lootTier:1,mods:[{stat:'localPhys',tier:1}]}};
+  assert.equal(gearAction(bow,restored.lootGearRules.strict),'highlight');
+  assert.equal(passesLootFilter(bow),true);
+  bow.item.lootTier = 5;
+  for (const mods of [[],[{stat:'localPhys',tier:2}],[{stat:'physAttack',tier:1}],
+    [{stat:'localPhys',tier:1,unrevealed:true}],[{stat:'localPhys',tier:1,kind:'implicit'}]]) {
+    bow.item.mods = mods;
+    assert.equal(passesLootFilter(bow),false);
+    assert.equal(passesLootFilter(bow,'all'),true);
+  }
+  bow.item.mods = [{stat:'localPhys',tier:1}];
+  bow.item.baseId = 'crude_bow';
+  assert.equal(passesLootFilter(bow),false);
+  bow.item.rarity = 'unique';
+  assert.equal(passesLootFilter(bow),true);
+});
+
+test('all required stats must independently meet their tier thresholds', () => {
+  const rules = [{action:'show',target:'slot:ring',mods:[{stat:'hp',maxTier:2},{stat:'fireRes',maxTier:0}]}];
+  const entry = {kind:'item',item:{slot:'ring2',mods:[{stat:'hp',tier:1}]}};
+  assert.equal(gearAction(entry,rules),undefined);
+  entry.item.mods.push({stat:'fireRes',tier:5});
+  assert.equal(gearAction(entry,rules),'show');
+  entry.item.mods[0].tier = 3;
+  assert.equal(gearAction(entry,rules),undefined);
+});
+
+test('filter codes round trip ordered rules and toggles and reject invalid imports atomically', () => {
+  const overrides = {'currency:chaos':false,'rare:2:weapon':true};
+  const code = exportFilter('strict',overrides,bowRules);
+  const parse = text => importFilter(text,LOOT_FILTER_ORDER);
+  assert.deepEqual(parse(code),{preset:'strict',overrides,gear:bowRules});
+  for (const invalid of ['{','null',code.replace('strict','unknown'),code.replace('spine_bow','missing'),
+    code.replace('localPhys','spellDamage'),code.replace('Tier":1','Tier":6'),code.replace('chaos','missing'),
+    code.replace('false','"false"'),code.replace('highlight','unknown'),code.replace('v1','v2')]) {
+    assert.equal(parse(invalid),undefined);
+  }
 });

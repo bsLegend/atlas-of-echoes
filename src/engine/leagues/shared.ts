@@ -75,7 +75,7 @@ export function getLeagueBonuses(activePetIds: any = null, overrideAtlasNodes: s
     overrealmDisturbance:0, overrealmRolls:0, overrealmKeeperRolls:0, overrealmEmpower:0, overrealmFirstOrange:0, overrealmSecondShadow:0, overrealmKeeperChance:0, overrealmPenalty:0, overrealmEveryDoor:false,
     strongboxIiq:0, strongboxRareChance:0, extraStrongboxes:0, strongboxRareFloor:false, strongboxReopenChance:0,
     ...DELIRIUM_BONUSES,
-    outlawChance:0, outlawCoinBonus:0, outlawTokenBonus:0, outlawIiq:0, outlawIir:0, outlawExtraChests:0,
+    outlawChance:0, outlawBountyChance:0, outlawExtraBountyChestChance:0, outlawCoinBonus:0, outlawTokenBonus:0, outlawIiq:0, outlawIir:0, outlawExtraChests:0,
     outlawPack:0, outlawExpModBoost:0, outlawTimerBonus:0, outlawExtraEnforcers:0, outlawKeycardBoost:0,
     extraOutlawConvoyChance:0, extraOutlawConvoys:0, outlawSeqHighRoll:0,
     outlawTierBoost:0, outlawVaultLoot:0

@@ -155,16 +155,18 @@ test('strongboxes add a rare guard and the faster convoy pays out on captain dea
   assert.ok(guards.length>=10);
   assert.ok(guards.filter(e=>e.rarity==='rare').length>=2);
 
-  const cv=outlaw.createOutlawConvoy(99,x,y);
+  const cv=outlaw.createOutlawConvoy(99,x,y,{},{isBounty:true});
   runtime.leagues.outlaws=[cv];
   cv.state='escort';
   for (let i=0;i<151 && cv.state==='escort';i++) {
     outlaw.updateOutlaws(0.1,{x:cv.curX+600,y:cv.curY});
+    assert.equal(cv.curX, x);
+    assert.equal(cv.curY, y);
   }
   assert.equal(cv.state,'finale');
   const captain=runtime.enemies.find(e=>e.outlawId===cv.id && e.outlawRole==='boss');
   captain.dead=true;
   outlaw.onOutlawEnemyKilled(captain);
   assert.equal(cv.state,'reward');
-  assert.ok(cv.chests.length>=2);
+  assert.ok(cv.chests.length>=3);
 });

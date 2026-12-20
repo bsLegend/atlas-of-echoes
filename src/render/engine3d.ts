@@ -960,23 +960,20 @@ export const Engine3D = {
         }
       }
       (runtime.leagues.outlaws || []).forEach(cv => {
-        if (Math.hypot((cv.curX ?? cv.x) - p.x, (cv.curY ?? cv.y) - p.y) > 1350) return;
-        if (cv.pts && cv.pts.length > 1 && cv.state !== 'done') {
-          for (let k = 0; k < cv.pts.length - 1; k++) {
-            const p0 = cv.pts[k], p1 = cv.pts[k + 1];
-            placeBeam3D(p0.x, p0.y, p1.x, p1.y, 4, 2.2, '#fbbf24', cv.state === 'escort' ? 0.58 : 0.32);
-          }
-        }
+        if (Math.hypot(cv.x - p.x, cv.y - p.y) > 1350) return;
         if (cv.state === 'dormant' || cv.state === 'escort' || cv.state === 'finale') {
-          const cx = cv.state === 'dormant' ? cv.x : cv.curX;
-          const cy = cv.state === 'dormant' ? cv.y : cv.curY;
-          const col = cv.state === 'dormant' ? '#fbbf24' : '#f59e0b';
+          const cx = cv.x;
+          const cy = cv.y;
+          const isBounty = !!cv.isBounty;
+          const col = cv.state === 'dormant' ? (isBounty ? '#fde047' : '#fbbf24') : '#f59e0b';
           if (cv.state === 'escort' || cv.state === 'finale') {
             const holding = cv.state === 'escort' && cv.inZone === false;
             const surging = cv.state === 'escort' && !holding && !!cv.overdriveMode;
-            const zCol = holding ? '#94a3b8' : (surging ? '#fb923c' : '#fbbf24');
+            const zCol = holding ? '#94a3b8' : (surging ? '#fb923c' : (isBounty ? '#fde047' : '#fbbf24'));
             placeDisc(cx, 1.75, cy, cv.auraR || 720, zCol, holding ? 0.02 : (surging ? 0.06 : 0.045));
             placeRing(cx, 2.35, cy, cv.auraR || 720, zCol, holding ? 0.34 : (surging ? 0.78 : 0.62));
+          } else if (isBounty) {
+            placeRing(cx, 2.8, cy, 46, '#fde047', 0.85);
           }
           placeDisc(cx, 2.1, cy, 34, '#78350f', 0.42);
           placeRing(cx, 2.6, cy, 38, col, 0.92);

@@ -16,6 +16,21 @@ export const stationColors = {
 let chart: HTMLCanvasElement;
 let chartKey = '';
 
+let sky: HTMLImageElement;
+export function sanctuarySky() {
+  if (!sky) {
+    sky = new Image();
+    sky.src = './assets/sanctuary-sky.webp';
+  }
+  return sky;
+}
+
+// Center-crop the sky to the viewport without stretching the stars.
+export function skyCrop(aspect: number) {
+  const ratio = aspect / (2400 / 1500);
+  return { width: Math.min(1, ratio), height: Math.min(1, 1 / ratio) };
+}
+
 // Both renderers use the same baked chart until the layout changes.
 export function sanctuaryFloor(props) {
   const key = JSON.stringify(props.map(p => [p.id, p.x, p.y]));
@@ -56,8 +71,6 @@ export function drawChart(props) {
     }
     g.fill();
   }
-  g.fillStyle = '#040714';
-  g.fillRect(-center, -center, size, size);
   let seed = 375;
   const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   // Veined limestone, the processional aisle and inlaid brass bands.

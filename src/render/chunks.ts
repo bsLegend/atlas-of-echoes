@@ -11,8 +11,8 @@ export function getOrBakeChunk(cx, cy) {
   const cx2 = c.getContext('2d');
   const isHideout = runtime.mode === 'hideout';
   const id=landscapeId();
-  cx2.fillStyle=coastalMaps.has(id)?'#133442':'#070913'; cx2.fillRect(0,0,CHUNK_PX,CHUNK_PX);
   if (!isHideout) {
+    cx2.fillStyle=coastalMaps.has(id)?'#133442':'#070913'; cx2.fillRect(0,0,CHUNK_PX,CHUNK_PX);
     const pattern=cx2.createPattern(ground(id),'repeat');
     pattern.setTransform(new DOMMatrix().translate(-cx*CHUNK_PX,-cy*CHUNK_PX));
     cx2.fillStyle=pattern;

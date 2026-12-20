@@ -14,7 +14,7 @@ import { buildLeagueModel, modelSizes, type LeagueModel } from './leagueModels';
 import { animateClock } from './leagueRelics';
 import { poseTruck } from './leagueConvoy';
 import { buildFissure, updateFissure } from './abyssFissure';
-import { sanctuaryFloor, buildStation } from './sanctuary';
+import { sanctuaryFloor, sanctuarySky, skyCrop, buildStation } from './sanctuary';
 import { monsterCrowd } from './monsterCrowd';
 import { buildMonster } from './monsterRig';
 import { BIOMES } from '../data/biomes';
@@ -198,10 +198,18 @@ export const Engine3D = {
     }
   },
 
+  skyTexture: null,
+  _fitSky() {
+    const { width, height } = skyCrop(this.cam.aspect);
+    this.skyTexture.repeat.set(width, height);
+    this.skyTexture.offset.set((1 - width) / 2, (1 - height) / 2);
+  },
+
   resize() {
     if (!this.active || !this.renderer || !this.cam) return;
     const cw = window.innerWidth || 1280, ch = window.innerHeight || 720;
     this.cam.aspect = cw / Math.max(1, ch);
+    if (this.skyTexture) this._fitSky();
     this.cam.updateProjectionMatrix();
     this.renderer.setSize(cw, ch, false);
   },
@@ -316,6 +324,15 @@ export const Engine3D = {
     this.scene.fog = new THREE.FogExp2(fogCol, isHideout ? 0.00017 : 0.00058);
 
     if (isHideout) {
+      if (!this.skyTexture) {
+        const sky = sanctuarySky();
+        const texture = this.skyTexture = new THREE.Texture(sky);
+        texture.colorSpace = THREE.SRGBColorSpace;
+        if (sky.complete && sky.naturalWidth) texture.needsUpdate = true;
+        else sky.onload = () => { texture.needsUpdate = true; };
+        this._fitSky();
+      }
+      this.scene.background = this.skyTexture;
       this.worldGroup.add(cathedral());
       const chart = sanctuaryFloor(runtime.props);
       const mat = this._mat('sanctuary', () => {

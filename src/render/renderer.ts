@@ -1,5 +1,6 @@
 import { bowShot, fractures, paintArrow, paintMote } from './combatArt';
 import { paintGate } from './waygate';
+import { sanctuarySky, skyCrop } from './sanctuary';
 import { CURSE_DEFS } from '../data/curses';
 import { drawBladeVortex } from './bladeVortex';
 import { drawBrandsTotems } from './brandsTotems';
@@ -511,6 +512,13 @@ export function render() {
 
   const z = runtime.cam.zoom || 1, vw = cw / z, vh = ch / z;
   ctx.fillStyle = '#07090f'; ctx.fillRect(0, 0, cw, ch);
+  if (runtime.mode === 'hideout') {
+    const sky = sanctuarySky();
+    if (sky.naturalWidth) {
+      const { width, height } = skyCrop(cw / ch);
+      ctx.drawImage(sky, (cw - cw / width) / 2, (ch - ch / height) / 2, cw / width, ch / height);
+    }
+  }
   ctx.save(); ctx.scale(z, z); ctx.translate(-runtime.cam.x, -runtime.cam.y);
 
   // 1) Cached Painterly Biome Chunks

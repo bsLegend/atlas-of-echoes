@@ -1011,6 +1011,8 @@ export interface SaveState {
   atlasClearedTiers: number[];
   atlasQuestProgress: Record<string, number>;
   completedAtlasQuests: string[];
+  /** Atlas quest IDs whose +1 character passive tree point reward has already been granted. */
+  claimedAtlasQuestPassivePts: string[];
   atlasT16Biomes: string[];
   atlasMapsCompleted: number;
   leagueProgress: Record<string, number>;

@@ -14,7 +14,7 @@ import { reconcileAscendancy } from '../engine/ascendancy';
 import { emit } from '../events';
 import { MAX_SAVE_SLOTS, type BaseClassId, type CharacterSaveSlot, type SaveFileContainer, type SaveState, type Item, type AtlasLoadout, type PactspiritLoadout } from '../types';
 
-import { ATLAS_MAX_POINTS, ATLAS_NODE_MAP, ATLAS_QUESTS } from '../data/atlasTree';
+import { ATLAS_MAX_POINTS, ATLAS_NODE_MAP, ATLAS_QUESTS, ATLAS_QUEST_PASSIVE_POINTS } from '../data/atlasTree';
 
 import { BIOMES } from '../data/biomes';
 
@@ -142,6 +142,7 @@ export function createNewSave(classId) {
     atlasClearedTiers: [],
     atlasQuestProgress: {},
     completedAtlasQuests: [],
+    claimedAtlasQuestPassivePts: [],
     atlasT16Biomes: [],
     atlasMapsCompleted: 0,
     leagueProgress: { breach: 0, abyss: 0, ritual: 0, legion: 0, expedition: 0, afterlight: 0, overrealm: 0 },
@@ -267,6 +268,15 @@ export function getExpectedAtlasPoints(p) {
   return Math.min(ATLAS_MAX_POINTS, total);
 }
 
+export function getExpectedAtlasQuestPassivePoints(p) {
+  const doneSet = new Set(Array.isArray(p?.completedAtlasQuests) ? p.completedAtlasQuests : []);
+  let total = 0;
+  ATLAS_QUESTS.forEach(q => {
+    if (doneSet.has(q.id) && (q.passivePts || 0) > 0) total += q.passivePts;
+  });
+  return Math.min(ATLAS_QUEST_PASSIVE_POINTS, total);
+}
+
 export function reconcileAtlasPoints(p) {
   if (!p || typeof p !== 'object') return 0;
   if (!p.leagueStats || typeof p.leagueStats !== 'object') p.leagueStats = createDefaultLeagueStats();
@@ -274,6 +284,7 @@ export function reconcileAtlasPoints(p) {
   if (!Array.isArray(p.atlasClearedTiers)) p.atlasClearedTiers = [];
   if (!p.atlasQuestProgress || typeof p.atlasQuestProgress !== 'object' || Array.isArray(p.atlasQuestProgress)) p.atlasQuestProgress = {};
   if (!Array.isArray(p.completedAtlasQuests)) p.completedAtlasQuests = [];
+  if (!Array.isArray(p.claimedAtlasQuestPassivePts)) p.claimedAtlasQuestPassivePts = [];
   if (!Array.isArray(p.atlasT16Biomes)) p.atlasT16Biomes = [];
   p.atlasT16Biomes = Array.from(new Set(p.atlasT16Biomes.filter(id => BIOMES.some(b => b.id === id))));
   p.atlasClearedTiers = (Array.from(new Set(
@@ -330,6 +341,25 @@ export function reconcileAtlasPoints(p) {
     if (prog >= q.target) doneSet.add(q.id);
   });
   p.completedAtlasQuests = Array.from(doneSet);
+
+  const validPassiveIds = new Set(ATLAS_QUESTS.filter(q => (q.passivePts || 0) > 0).map(q => q.id));
+  const claimedSet = new Set<string>(p.claimedAtlasQuestPassivePts.filter(id => typeof id === 'string' && validPassiveIds.has(id)));
+  let passivePtsGained = 0;
+  ATLAS_QUESTS.forEach(q => {
+    const reward = q.passivePts || 0;
+    if (reward > 0 && doneSet.has(q.id) && !claimedSet.has(q.id)) {
+      claimedSet.add(q.id);
+      passivePtsGained += reward;
+    }
+  });
+  p.claimedAtlasQuestPassivePts = Array.from(claimedSet);
+  if (passivePtsGained > 0) {
+    const curUnspent = (typeof p.unspentPts === 'number' && Number.isFinite(p.unspentPts))
+      ? Math.max(0, Math.floor(p.unspentPts))
+      : 0;
+    p.unspentPts = curUnspent + passivePtsGained;
+    migrated = true;
+  }
 
   const expectedTotal = getExpectedAtlasPoints(p);
   const sanitizeNodes = (raw: any): string[] => {

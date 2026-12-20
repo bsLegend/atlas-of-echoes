@@ -198,11 +198,18 @@ export function recordAtlasMapCompletion({ tier = 1, biomeId = BIOMES[0].id, rar
 
   if (completedNow.length) {
     const beforePts = state.atlasPoints || 0;
+    const beforePassivePts = state.unspentPts || 0;
     reconcileAtlasPoints(state);
     ptsGainedTotal = Math.max(0, (state.atlasPoints || 0) - beforePts);
+    const passivePtsGained = Math.max(0, (state.unspentPts || 0) - beforePassivePts);
     audio?.playDrop?.(4);
     const names = completedNow.map(q => q.title).join(', ');
-    showLootBanner(`\uE134 ATLAS QUEST COMPLETE: ${names} (+${ptsGainedTotal} Atlas Pt${ptsGainedTotal === 1 ? '' : 's'} [L])`, 'text-amber-300');
+    const rewards = [`+${ptsGainedTotal} Atlas Pt${ptsGainedTotal === 1 ? '' : 's'} [L]`];
+    if (passivePtsGained > 0) {
+      rewards.push(`+${passivePtsGained} Passive Pt${passivePtsGained === 1 ? '' : 's'} [P]`);
+    }
+    showLootBanner(`\uE134 ATLAS QUEST COMPLETE: ${names} (${rewards.join(' • ')})`, 'text-amber-300');
+    if (passivePtsGained > 0 && typeof updateHUD === 'function') updateHUD();
   } else {
     reconcileAtlasPoints(state);
   }

@@ -31,7 +31,11 @@ on('atlas-quests-updated', () => {
 
 export function renderMapAtlasQuests() {
   if (!state) return;
-  if (reconcileAtlasPoints(state) > 0) saveGame();
+  const beforePassivePts = state.unspentPts || 0;
+  if (reconcileAtlasPoints(state) > 0) {
+    saveGame();
+    if ((state.unspentPts || 0) !== beforePassivePts) updateHUD();
+  }
   const listEl = document.getElementById('mapAtlasQuestsList');
   const countEl = document.getElementById('mapAtlasQuestsCount');
   if (!listEl) return;
@@ -79,12 +83,17 @@ export function renderMapAtlasQuests() {
   listEl.innerHTML = availableUnfinished.map(({ q, cur, matches }) => {
     const pct = Math.min(100, Math.round((cur / Math.max(1, q.target)) * 100));
     const qPts = q.pts || 1;
+    const pPts = q.passivePts || 0;
+    const passiveBadge = pPts > 0
+      ? `<span class="px-1 py-0.5 rounded bg-sky-950/80 border border-sky-400/60 text-sky-200 font-mono text-[9px] font-bold">+${pPts} Passive</span>`
+      : '';
     return `<div class="rounded-lg p-2 border ${matches ? 'bg-amber-950/35 border-amber-400/70' : 'bg-black/45 border-slate-700/80'}">
       <div class="flex items-center justify-between gap-1.5 text-[10.5px]">
         <span class="font-bold text-amber-200 truncate">${q.title}</span>
         <div class="flex items-center gap-1 shrink-0">
           ${matches ? '<span class="px-1 py-0.5 rounded bg-emerald-950/80 border border-emerald-400/60 text-emerald-300 text-[9px] font-bold">✓ Ready</span>' : ''}
-          <span class="font-mono text-[9.5px] text-amber-300">+${qPts} Pt${qPts > 1 ? 's' : ''}</span>
+          ${passiveBadge}
+          <span class="font-mono text-[9.5px] text-amber-300">+${qPts} Atlas</span>
         </div>
       </div>
       <div class="text-[10px] text-slate-300/90 mt-0.5 leading-snug">${q.desc}</div>

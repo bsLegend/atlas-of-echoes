@@ -4,6 +4,22 @@ export const ATLAS_BASE_POINTS = 0;
 
 export const ATLAS_MAX_POINTS = 80;
 
+export const ATLAS_QUEST_PASSIVE_POINTS = 24;
+
+export interface AtlasQuestDef {
+  id: string;
+  section: 'tiers' | 'clears' | 'endgame';
+  title: string;
+  desc: string;
+  minTier?: number;
+  minRarity?: 'normal' | 'magic' | 'rare';
+  corrupted?: boolean;
+  kind?: 'clear' | 'total_maps';
+  target: number;
+  pts: number;
+  passivePts?: number;
+}
+
 export const MAX_ATLAS_POINTS = ATLAS_MAX_POINTS;
 
 export const ATLAS_LEAGUE_META = {
@@ -782,44 +798,45 @@ export const ATLAS_WHEELS = _builtAtlas.wheels;
 
 export const ATLAS_WHEEL_EDGES = _builtAtlas.wheelEdges;
 
-export const ATLAS_QUESTS = [
+export const ATLAS_QUESTS: AtlasQuestDef[] = [
   // White Maps (T1-T5): 10 Points
-  { id:'aq_t1', section:'tiers', title:'Tier 1 Atlas',  desc:'Complete 1 Tier 1+ Map (Slay Boss)',              minTier:1,  minRarity:'normal', target:1,  pts:2 },
-  { id:'aq_t2', section:'tiers', title:'Tier 2 Atlas',  desc:'Complete 1 Tier 2+ Map (Slay Boss)',              minTier:2,  minRarity:'normal', target:1,  pts:2 },
-  { id:'aq_t3', section:'tiers', title:'Tier 3 Atlas',  desc:'Complete 2 Tier 3+ Maps',                         minTier:3,  minRarity:'normal', target:2,  pts:2 },
-  { id:'aq_t4', section:'tiers', title:'Tier 4 Atlas',  desc:'Complete 2 Tier 4+ Maps',                         minTier:4,  minRarity:'normal', target:2,  pts:2 },
-  { id:'aq_t5', section:'tiers', title:'Tier 5 Atlas',  desc:'Complete 3 Tier 5+ Magic+ Maps',                  minTier:5,  minRarity:'magic',  target:3,  pts:2 },
+  { id:'aq_t1', section:'tiers', title:'Tier 1 Atlas',  desc:'Complete 1 Tier 1+ Map (Slay Boss)',              minTier:1,  minRarity:'normal', target:1,  pts:2, passivePts:1 },
+  { id:'aq_t2', section:'tiers', title:'Tier 2 Atlas',  desc:'Complete 1 Tier 2+ Map (Slay Boss)',              minTier:2,  minRarity:'normal', target:1,  pts:2, passivePts:1 },
+  { id:'aq_t3', section:'tiers', title:'Tier 3 Atlas',  desc:'Complete 2 Tier 3+ Maps',                         minTier:3,  minRarity:'normal', target:2,  pts:2, passivePts:1 },
+  { id:'aq_t4', section:'tiers', title:'Tier 4 Atlas',  desc:'Complete 2 Tier 4+ Maps',                         minTier:4,  minRarity:'normal', target:2,  pts:2, passivePts:1 },
+  { id:'aq_t5', section:'tiers', title:'Tier 5 Atlas',  desc:'Complete 3 Tier 5+ Magic+ Maps',                  minTier:5,  minRarity:'magic',  target:3,  pts:2, passivePts:1 },
   // Yellow Maps (T6-T9): 8 Points
-  { id:'aq_t6', section:'tiers', title:'Tier 6 Atlas',  desc:'Complete 4 Tier 6+ Magic+ Maps',                  minTier:6,  minRarity:'magic',  target:4,  pts:2 },
-  { id:'aq_t7', section:'tiers', title:'Tier 7 Atlas',  desc:'Complete 5 Tier 7+ Magic+ Maps',                  minTier:7,  minRarity:'magic',  target:5,  pts:2 },
-  { id:'aq_t8', section:'tiers', title:'Tier 8 Atlas',  desc:'Complete 6 Tier 8+ Rare+ Maps',                   minTier:8,  minRarity:'rare',   target:6,  pts:2 },
-  { id:'aq_t9', section:'tiers', title:'Tier 9 Atlas',  desc:'Complete 8 Tier 9+ Rare+ Maps',                   minTier:9,  minRarity:'rare',   target:8,  pts:2 },
+  { id:'aq_t6', section:'tiers', title:'Tier 6 Atlas',  desc:'Complete 4 Tier 6+ Magic+ Maps',                  minTier:6,  minRarity:'magic',  target:4,  pts:2, passivePts:1 },
+  { id:'aq_t7', section:'tiers', title:'Tier 7 Atlas',  desc:'Complete 5 Tier 7+ Magic+ Maps',                  minTier:7,  minRarity:'magic',  target:5,  pts:2, passivePts:1 },
+  { id:'aq_t8', section:'tiers', title:'Tier 8 Atlas',  desc:'Complete 6 Tier 8+ Rare+ Maps',                   minTier:8,  minRarity:'rare',   target:6,  pts:2, passivePts:1 },
+  { id:'aq_t9', section:'tiers', title:'Tier 9 Atlas',  desc:'Complete 8 Tier 9+ Rare+ Maps',                   minTier:9,  minRarity:'rare',   target:8,  pts:2, passivePts:1 },
   // Red Maps (T10-T16): 22 Points (10 maps per tier milestone)
-  { id:'aq_t10', section:'tiers', title:'Tier 10 Atlas', desc:'Complete 10 Tier 10+ Rare+ Maps',                minTier:10, minRarity:'rare',   target:10, pts:3 },
-  { id:'aq_t11', section:'tiers', title:'Tier 11 Atlas', desc:'Complete 10 Tier 11+ Rare+ Maps',                minTier:11, minRarity:'rare',   target:10, pts:3 },
-  { id:'aq_t12', section:'tiers', title:'Tier 12 Atlas', desc:'Complete 10 Tier 12+ Rare+ Maps',                minTier:12, minRarity:'rare',   target:10, pts:3 },
-  { id:'aq_t13', section:'tiers', title:'Tier 13 Atlas', desc:'Complete 10 Tier 13+ Rare+ Maps',                minTier:13, minRarity:'rare',   target:10, pts:3 },
-  { id:'aq_t14', section:'tiers', title:'Tier 14 Atlas', desc:'Complete 10 Tier 14+ Rare+ Maps',                minTier:14, minRarity:'rare',   target:10, pts:3 },
-  { id:'aq_t15', section:'tiers', title:'Tier 15 Atlas', desc:'Complete 10 Tier 15+ Rare+ Maps',                minTier:15, minRarity:'rare',   target:10, pts:3 },
-  { id:'aq_t16', section:'tiers', title:'Tier 16 Atlas', desc:'Complete 10 Tier 16 Rare+ Maps',                 minTier:16, minRarity:'rare',   target:10, pts:4 },
+  { id:'aq_t10', section:'tiers', title:'Tier 10 Atlas', desc:'Complete 10 Tier 10+ Rare+ Maps',                minTier:10, minRarity:'rare',   target:10, pts:3, passivePts:1 },
+  { id:'aq_t11', section:'tiers', title:'Tier 11 Atlas', desc:'Complete 10 Tier 11+ Rare+ Maps',                minTier:11, minRarity:'rare',   target:10, pts:3, passivePts:1 },
+  { id:'aq_t12', section:'tiers', title:'Tier 12 Atlas', desc:'Complete 10 Tier 12+ Rare+ Maps',                minTier:12, minRarity:'rare',   target:10, pts:3, passivePts:1 },
+  { id:'aq_t13', section:'tiers', title:'Tier 13 Atlas', desc:'Complete 10 Tier 13+ Rare+ Maps',                minTier:13, minRarity:'rare',   target:10, pts:3, passivePts:1 },
+  { id:'aq_t14', section:'tiers', title:'Tier 14 Atlas', desc:'Complete 10 Tier 14+ Rare+ Maps',                minTier:14, minRarity:'rare',   target:10, pts:3, passivePts:1 },
+  { id:'aq_t15', section:'tiers', title:'Tier 15 Atlas', desc:'Complete 10 Tier 15+ Rare+ Maps',                minTier:15, minRarity:'rare',   target:10, pts:3, passivePts:1 },
+  { id:'aq_t16', section:'tiers', title:'Tier 16 Atlas', desc:'Complete 10 Tier 16 Rare+ Maps',                 minTier:16, minRarity:'rare',   target:10, pts:4, passivePts:1 },
   // Five cumulative milestones per bracket, worth 25 points in total.
   ...[
-    { id:'white', name:'White', minTier:1, minRarity:'normal', corrupted:false, pts:1 },
-    { id:'yellow', name:'Yellow', minTier:6, minRarity:'rare', corrupted:false, pts:2 },
-    { id:'red', name:'Red', minTier:11, minRarity:'rare', corrupted:true, pts:2 }
+    { id:'white', name:'White', minTier:1, minRarity:'normal' as const, corrupted:false, pts:1 },
+    { id:'yellow', name:'Yellow', minTier:6, minRarity:'rare' as const, corrupted:false, pts:2 },
+    { id:'red', name:'Red', minTier:11, minRarity:'rare' as const, corrupted:true, pts:2 }
   ].flatMap(b => [1, 2, 3, 4, 5].map(target => ({
-    ...b, id:`aq_clear_${b.id}_${target}`, section:'clears', kind:'clear', target,
+    ...b, id:`aq_clear_${b.id}_${target}`, section:'clears' as const, kind:'clear' as const, target,
     title:`${b.name} Expedition ${target}`,
-    desc:`Complete ${target} ${b.corrupted ? 'Corrupted Rare ' : b.minRarity === 'rare' ? 'Rare+ ' : ''}T${b.minTier}+ Map${target === 1 ? '' : 's'}`
+    desc:`Complete ${target} ${b.corrupted ? 'Corrupted Rare ' : b.minRarity === 'rare' ? 'Rare+ ' : ''}T${b.minTier}+ Map${target === 1 ? '' : 's'}`,
+    ...(target === 5 ? { passivePts: 1 } : {})
   }))),
   // Endgame Atlas Mastery (15 Points)
-  { id:'aq_corr11',  section:'endgame', title:'Vaal Cartographer I',   desc:'Complete 10 Corrupted Rare T11+ Maps',         minTier:11, minRarity:'rare', corrupted:true, target:10,  pts:2 },
-  { id:'aq_corr14',  section:'endgame', title:'Vaal Cartographer II',  desc:'Complete 10 Corrupted Rare T14+ Maps',         minTier:14, minRarity:'rare', corrupted:true, target:10,  pts:2 },
-  { id:'aq_corr16',  section:'endgame', title:'Vaal Cartographer III', desc:'Complete 10 Corrupted Rare T16 Maps',          minTier:16, minRarity:'rare', corrupted:true, target:10,  pts:2 },
-  { id:'aq_pin16',   section:'endgame', title:'Pinnacle Conqueror',    desc:'Complete 5 Tier 16 Maps', minTier:16, minRarity:'normal', target:5,   pts:3 },
+  { id:'aq_corr11',  section:'endgame', title:'Vaal Cartographer I',   desc:'Complete 10 Corrupted Rare T11+ Maps',         minTier:11, minRarity:'rare', corrupted:true, target:10,  pts:2, passivePts:1 },
+  { id:'aq_corr14',  section:'endgame', title:'Vaal Cartographer II',  desc:'Complete 10 Corrupted Rare T14+ Maps',         minTier:14, minRarity:'rare', corrupted:true, target:10,  pts:2, passivePts:1 },
+  { id:'aq_corr16',  section:'endgame', title:'Vaal Cartographer III', desc:'Complete 10 Corrupted Rare T16 Maps',          minTier:16, minRarity:'rare', corrupted:true, target:10,  pts:2, passivePts:1 },
+  { id:'aq_pin16',   section:'endgame', title:'Pinnacle Conqueror',    desc:'Complete 5 Tier 16 Maps', minTier:16, minRarity:'normal', target:5,   pts:3, passivePts:1 },
   { id:'aq_eth16',   section:'endgame', title:'Echoes Eternal',        desc:'Complete 25 Tier 16 Maps',                     minTier:16, minRarity:'normal',               target:25,  pts:2 },
   { id:'aq_eth50',   section:'endgame', title:'Echoes of Eternity',    desc:'Complete 50 Tier 16 Maps',                     minTier:16, minRarity:'normal',               target:50,  pts:2 },
-  { id:'aq_atlas100',section:'endgame', title:'Atlas Sovereign',       desc:'Complete 100 Maps (Any Tier)',                 kind:'total_maps',                         target:100, pts:2 }
+  { id:'aq_atlas100',section:'endgame', title:'Atlas Sovereign',       desc:'Complete 100 Maps (Any Tier)',                 kind:'total_maps',                         target:100, pts:2, passivePts:1 }
 ];
 
 export const LEAGUE_QUESTS = { breach: [], abyss: [], ritual: [], legion: [], expedition: [], afterlight: [], outlaw: [], overrealm: [] };

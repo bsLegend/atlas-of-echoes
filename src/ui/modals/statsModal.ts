@@ -4,7 +4,7 @@ import { gemArt } from '../gemArt';
 import { energyBudget } from '../../data/energy';
 import { cocTiming } from '../../engine/castOnCrit';
 import { leagueBadgeHtml } from '../../render/leagueArt';
-import { ATLAS_MAX_POINTS } from '../../data/atlasTree';
+import { ATLAS_MAX_POINTS, ATLAS_QUEST_PASSIVE_POINTS } from '../../data/atlasTree';
 
 import { CLASSES } from '../../data/classes';
 
@@ -30,7 +30,7 @@ import { LOOT_FILTERS } from '../../engine/loot';
 
 import { getPetBonuses } from '../../engine/pactspirits';
 
-import { getActiveAtlasNodes, getDeathXpLossPct, getExpectedAtlasPoints } from '../../state/save';
+import { getActiveAtlasNodes, getDeathXpLossPct, getExpectedAtlasPoints, getExpectedAtlasQuestPassivePoints } from '../../state/save';
 
 import { MAX_DODGE, getPlayerStats } from '../../state/stats';
 
@@ -540,6 +540,7 @@ export function renderStatsOtherTab({ st, p, cls }) {
   const xpPct = state.nextXp > 0 ? Math.min(100, ((state.xp || 0) / state.nextXp) * 100) : 100;
   const activeAtlasNodes = getActiveAtlasNodes(state);
   const earnedAtlasPts = getExpectedAtlasPoints(state);
+  const earnedQuestPassivePts = getExpectedAtlasQuestPassivePoints(state);
   const activeAtlasIdx = Math.max(0, Math.min(2, Math.floor(Number(state.activeAtlasLoadout) || 0)));
   const allocatedAtlasCount = Math.max(0, activeAtlasNodes.length - 1);
   const unspentAtlasPts = Math.max(0, earnedAtlasPts - allocatedAtlasCount);
@@ -572,7 +573,7 @@ export function renderStatsOtherTab({ st, p, cls }) {
         ${statRow('Item Quantity (IIQ)', `+${st.iiq}%`, `Includes +${pb.iiq || 0}% Pets${mapIiq ? ` • +${mapIiq}% Map IIQ` : ''}`, 'text-amber-300')}
         ${statRow('Item Rarity (IIR)', `+${st.iir}%`, `Includes +${pb.iir || 0}% Pets${mapIir ? ` • +${mapIir}% Map IIR` : ''}`, 'text-amber-200')}
         ${statRow(`Equipped Pactspirits (${equippedPets.length}/6)`, `+${pb.speed || 0} Pet Spd`, `${statsEscHtml(activePetLoadoutName)} • ${petNames}`, 'text-pink-300')}
-        ${statRow('Experience & Tree Points', `Lv.${state.level} (${xpPct.toFixed(1)}%)`, `${(state.xp || 0).toLocaleString()} / ${(state.nextXp || 0).toLocaleString()} XP • ${state.allocatedNodes?.length || 0} Nodes (${state.unspentPts || 0} Unspent)`, 'text-slate-100')}
+        ${statRow('Experience & Tree Points', `Lv.${state.level} (${xpPct.toFixed(1)}%)`, `${(state.xp || 0).toLocaleString()} / ${(state.nextXp || 0).toLocaleString()} XP • ${state.allocatedNodes?.length || 0} Nodes (${state.unspentPts || 0} Unspent) • ${earnedQuestPassivePts}/${ATLAS_QUEST_PASSIVE_POINTS} Quest Pts`, 'text-slate-100')}
         ${statRow('Atlas Progression', `${earnedAtlasPts} / ${ATLAS_MAX_POINTS} Pts`, `Loadout ${activeAtlasIdx + 1} (${allocatedAtlasCount} Allocated, ${unspentAtlasPts} Unspent) • Highest T${state.maxTierUnlocked || 1} • ${state.atlasMapsCompleted || 0} Maps Done`, 'text-fuchsia-300')}
       `)}
     </div>

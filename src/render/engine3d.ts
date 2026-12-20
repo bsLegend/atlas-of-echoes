@@ -552,19 +552,8 @@ export const Engine3D = {
     const zDist = 1 / z;
     const cullR = Math.max(950, Math.round(980 * zDist));
     const cullRSq = cullR * cullR;
-    if (runtime.mode === 'hideout') {
-      // Frame the clerestory above the devices. Preserve the player's saved map zoom.
-      const distance = Math.min(2.85, 2.22*zDist);
-      const mid = border + extent/2;
-      const follow = Math.min(1,1.35/distance);
-      const x = mid+(p.x-mid)*follow;
-      const focus = p.y - 103*distance;
-      this.cam.position.set(x, 566*distance, focus + 670*distance);
-      this.cam.lookAt(x,12,focus);
-    } else {
-      this.cam.position.set(p.x, 660 * zDist, p.y + 560 * zDist);
-      this.cam.lookAt(p.x, 12, p.y);
-    }
+    this.cam.position.set(p.x, 660 * zDist, p.y + 560 * zDist);
+    this.cam.lookAt(p.x, 12, p.y);
 
     this.dirLight.position.set(p.x + 280, 560, p.y + 220);
     if (this.dirLight.target) {

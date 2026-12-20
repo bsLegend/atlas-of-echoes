@@ -1419,11 +1419,7 @@ export function update(dt) {
     }
   }
 
-  // Keep the outer stations above the dock without changing the saved zoom.
-  const fit = runtime.mode === 'hideout' ? Math.max(.68, Math.min(1, canvas.height / 820, canvas.width / 1100)) : 1;
-  const targetZoom = (runtime.cam.targetZoom || 1) * fit;
-  const currentZoom = runtime.cam.zoom || 1;
-  runtime.cam.zoom = currentZoom + (targetZoom - currentZoom) * Math.min(1, dt * 12);
+  runtime.cam.zoom = (runtime.cam.zoom || 1) + ((runtime.cam.targetZoom || 1) - (runtime.cam.zoom || 1)) * Math.min(1, dt * 12);
   const camZ = runtime.cam.zoom || 1;
   runtime.cam.x = p.x - (canvas.width / 2) / camZ;
   runtime.cam.y = p.y - (canvas.height / 2) / camZ;

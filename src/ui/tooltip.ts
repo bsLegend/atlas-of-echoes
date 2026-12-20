@@ -225,7 +225,7 @@ export function renderWeaponOverview(it) {
   const crit = it.baseCrit + (it.stats.attackCrit || 0) + (it.weaponType === 'bow' ? it.stats.bowCrit || 0 : 0);
   return `<div class="text-slate-300 tabular-nums">
     ${ranges}
-    <div>Critical Strike Chance: <b class="text-slate-100">${crit.toFixed(1)}%</b></div>
+    <div>Critical Strike Chance: <b class="text-slate-100">${(Math.round(crit*100)/100).toFixed(2).replace(/(\.\d)0$/, '$1')}%</b></div>
     <div>Attacks per Second: <b class="text-slate-100">${it.aps.toFixed(2)}</b></div>
     <div class="grid grid-cols-2 gap-x-2 mt-1 pt-1 border-t border-slate-700">
       <div class="text-amber-200">Total DPS: <b>${it.totalDps.toFixed(1)}</b></div>

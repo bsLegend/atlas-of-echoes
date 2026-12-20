@@ -1339,7 +1339,7 @@ export function update(dt) {
       }
     }
 
-    const isWidePierce = !!(pr.isFreezingPulse || pr.isFrostbolt || pr.skillId==='soulrend' || pr.isTornadoPrimary);
+    const isWidePierce = !!(pr.pierces===Infinity || pr.isFreezingPulse || pr.isFrostbolt || pr.skillId==='soulrend' || pr.isTornadoPrimary);
     if (isWidePierce) {
       const hits = findEnemiesNear(pr.x, pr.y, hitR, 24).filter(e => !pr.hitSet.has(e.id));
       for (const h of hits) {

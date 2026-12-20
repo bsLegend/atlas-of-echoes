@@ -1,6 +1,6 @@
 import type { SkillDef, Projectile } from '../types';
 import { runtime, state } from '../state/store';
-import { nearby, nearbyTargets, persistentDummy } from './ascendancyEffects';
+import { nearbyTargets, persistentDummy } from './ascendancyEffects';
 import { spread } from './ailments';
 import { applyDamage, createHitBatch, damagePlayer, spawnProjectilePattern, getSuppProjMods } from './combat';
 import { calculateSkillDamage, scaleDmgMap, evalLinear } from './skillDamage';
@@ -9,8 +9,8 @@ import { audio } from '../render/audio';
 type Point = {x:number;y:number};
 const distance = (a:Point,b:Point) => Math.hypot(a.x-b.x,a.y-b.y);
 const along = (o:Point,a:number,d:number) => ({x:o.x+d*Math.cos(a),y:o.y+d*Math.sin(a)});
-function nearest(at:Point,r:number,targets=nearby) {
-  return targets(at,r).sort((a,b)=>distance(a,at)-distance(b,at))[0];
+function nearest(at:Point,r:number) {
+  return nearbyTargets(at,r).sort((a,b)=>distance(a,at)-distance(b,at))[0];
 }
 function flash(at:Point,r:number,color:string) {
   runtime.effects.push({type:'nova',x:at.x,y:at.y,r,color,life:.24,maxLife:.24});
@@ -31,7 +31,7 @@ export function ground(skillId:string,at:Point,r:number,life:number,dmg:number,p
 
 export function tickGround(ef,dt:number,batch:ReturnType<typeof createHitBatch>) {
   if (ef.skillId==='creeping_frost') {
-    const target=nearest(ef,350,nearbyTargets);
+    const target=nearest(ef,350);
     if (target) Object.assign(ef,along(ef,Math.atan2(target.y-ef.y,target.x-ef.x),Math.min(distance(ef,target),55*dt)));
   }
   ef.tick+=Math.min(dt,Math.max(0,ef.life+dt));
@@ -64,7 +64,7 @@ export function castModifiers(sk:SkillDef,at:Point) {
     const target=nearest(at,sk.range);
     const hp=corpse?.hp ?? target?.maxHp ?? 0;
     // Cap the bonus at one maximum flat roll for the current gem level.
-    const capped=corpse?.boss || nearby(corpse||at,sk.range).some(e=>e.isBoss||e.isLeagueBoss);
+    const capped=corpse?.boss || nearbyTargets(corpse||at,sk.range).some(e=>e.isBoss||e.isLeagueBoss);
     return {corpseBonus:Math.min(.06*hp,capped?sk.baseMax:Infinity),corpse};
   }
   return {};
@@ -96,7 +96,7 @@ export function castActive(c:Cast) {
     scaleDmgMap(bd?.dmgMap??dmgMap,m),{...hitOpts,...extra});
   function burst(at:Point,r:number,m=1,seen?:Set<any>) {
     flash(at,r,sk.color);
-    for (const e of nearby(at,r)) {
+    for (const e of nearbyTargets(at,r)) {
       if (seen?.has(e)) continue;
       seen?.add(e);
       hit(e,m);
@@ -104,7 +104,7 @@ export function castActive(c:Cast) {
   }
   function cone(r:number,width:number,m=1,bd?) {
     runtime.effects.push({type:'gem_arc',x:ox,y:oy,r,ang,width,life:.19,maxLife:.19,color:sk.color});
-    const targets=nearby(origin,r).filter(e=>Math.cos(Math.atan2(e.y-oy,e.x-ox)-ang)>=Math.cos(width/2));
+    const targets=nearbyTargets(origin,r).filter(e=>Math.cos(Math.atan2(e.y-oy,e.x-ox)-ang)>=Math.cos(width/2));
     for (const e of targets) hit(e,m,{},bd);
     return targets.length;
   }
@@ -130,7 +130,7 @@ export function castActive(c:Cast) {
     case 'molten_strike':
     case 'frost_blades': {
       const reach=sk.meleeRange || 105;
-      const e=nearby(origin,reach).filter(t=>Math.cos(Math.atan2(t.y-oy,t.x-ox)-ang)>=0)
+      const e=nearbyTargets(origin,reach).filter(t=>Math.cos(Math.atan2(t.y-oy,t.x-ox)-ang)>=0)
         .sort((a,b)=>distance(a,aim)-distance(b,aim))[0];
       const strike=()=>{
         if (!e || e.dead) return;
@@ -202,7 +202,7 @@ export function castActive(c:Cast) {
         if (id==='blade_flurry' && full) { cone(radius,2,2.2); cone(radius,2,2.2); }
         if (id==='scourge_arrow') {
           const m=1+1.5*stage;
-          fire(origin,1,m,()=>({pierces:99}));
+          fire(origin,1,m,()=>({pierces:Infinity}));
           for (let i=1;i<=stage;i++) {
             const at=along(origin,ang,i*Math.min(sk.range,Math.max(120,distance(origin,aim)))/stage);
             delay(distance(origin,at)/(sk.speed*projSpdMult),()=>delay(.35,()=>{
@@ -232,7 +232,7 @@ export function castActive(c:Cast) {
         else lob(origin,along(origin,angle,d),85*aoeMult);
       }
       if (id==='forbidden_rite') {
-        for (const e of nearby(origin,sk.range,4)) lob(origin,{x:e.x,y:e.y},85*aoeMult);
+        for (const e of nearbyTargets(origin,sk.range,4)) lob(origin,{x:e.x,y:e.y},85*aoeMult);
         if (owner==null && runtime.mode==='map') damagePlayer(.4*p.maxHp,true,{dmgType:'chaos',source:sk.name});
       }
       audio.playBow();
@@ -249,7 +249,7 @@ export function castActive(c:Cast) {
     }
     case 'shock_nova':
       flash(origin,radius,sk.color);
-      for (const e of nearby(origin,radius)) if (distance(e,origin)>=radius*.55) hit(e,1,{shockRing:true});
+      for (const e of nearbyTargets(origin,radius)) if (distance(e,origin)>=radius*.55) hit(e,1,{shockRing:true});
       delay(.065,()=>burst(origin,radius*.8));
       audio.playLightning();
       break;
@@ -306,7 +306,7 @@ export function advanceLob(pr:Projectile,dt:number) {
 export function projectileBurst(pr:Projectile,at:Point,batch?:ReturnType<typeof createHitBatch>) {
   const {skillId:id,burstRadius:r,proxyHit}=pr;
   flash(at,r,pr.color);
-  const targets=nearby(at,r);
+  const targets=nearbyTargets(at,r);
   if (targets.length>1) batch ??= createHitBatch(pr.supps ?? []);
   for (const e of targets) applyDamage(e,pr.dmg,pr.elem,pr.supps,id,true,pr.isTriggered,pr.dmgMap,
     {...proxyHit,projectile:true,projectileSource:pr},batch);

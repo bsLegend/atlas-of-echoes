@@ -7,7 +7,7 @@ import { computeSkillCastParams, getPlayerStats } from '../state/stats';
 import { simulation } from './clock';
 import { castSkill } from './combat';
 import { skillLanding } from './placement';
-import { nearby } from './ascendancyEffects';
+import { nearbyTargets } from './ascendancyEffects';
 import { spawnParticles } from './update';
 import { audio } from '../render/audio';
 
@@ -146,7 +146,7 @@ export function updateTotems(dt:number,st=getPlayerStats()) {
     const params = computeSkillCastParams(t.skillId,st,t.supps,t.skLvl);
     const self = ['nova','aoe','slam','siphon','consecrate'].includes(sk.type);
     const range = t.totemKind==='slam' ? t.targetRange : Math.min(t.targetRange,self ? (sk.range||160)*params.aoeMult : sk.range||t.targetRange);
-    const target = nearby(t,range,Infinity).filter(e=>e.hp>0 && !e.inStasis)
+    const target = nearbyTargets(t,range,Infinity).filter(e=>e.hp>0)
       .sort((a,b)=>Math.hypot(a.x-t.x,a.y-t.y)-Math.hypot(b.x-t.x,b.y-t.y))[0];
     if (!target) { t.skillCd=0; continue; }
     t.aimAng = Math.atan2(target.y-t.y,target.x-t.x);

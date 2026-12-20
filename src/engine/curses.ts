@@ -7,7 +7,7 @@ import { runtime, state } from '../state/store';
 import { effectiveSkillLevel } from '../state/gems';
 import { computeSkillCastParams, computeSkillDamageBreakdown, getPlayerStats } from '../state/stats';
 import { simulation } from './clock';
-import { nearby } from './ascendancyEffects';
+import { nearby, nearbyTargets } from './ascendancyEffects';
 import { witherMultiplier, curseBoss, curseTaken, getEnemyCurseModifiers } from './curseModifiers';
 import { taken } from './ailments';
 
@@ -156,7 +156,7 @@ export function curseBlast(id:string,at,level:number,links:string[]) {
   const {totalDmg,dmgMap} = computeSkillDamageBreakdown(id,st,links,level,{skill});
   const r = skill.range*Math.sqrt(Math.max(0.25,1+(st.aoe || 0)/100));
   runtime.effects.push({type:'hexRune',x:at.x,y:at.y,r,color:skill.color,life:0.32,maxLife:0.32});
-  for (const target of nearby(at,r,Infinity)) {
+  for (const target of nearbyTargets(at,r,Infinity)) {
     applyDamage(target,totalDmg,'chaos',links,id,false,true,dmgMap,{curseBlast:true});
   }
 }
@@ -222,7 +222,7 @@ export function updateCurseSupports(dt:number,st) {
     if (z.toadTimer==null || (z.toadTimer-=dt)>1e-9) continue;
     z.toadTimer += 0.9;
     const dist = e=>(e.x-z.x)**2+(e.y-z.y)**2;
-    const target = nearby(z,z.radius+110,Infinity).reduce((best,e)=>!best || dist(e)<dist(best) ? e : best,null);
+    const target = nearbyTargets(z,z.radius+110,Infinity).reduce((best,e)=>!best || dist(e)<dist(best) ? e : best,null);
     if (target) runtime.effects.push({type:'burstingToad',x:target.x,y:target.y,ox:z.x,oy:z.y,
       level:z.level,links:z.links,life:0.3,maxLife:0.3,color:'#c084fc'});
   }
@@ -279,7 +279,11 @@ export function castCurse(id:string,x:number,y:number,level:number,st,params,cha
     const lvl = effectiveSkillLevel(key,st,links);
     return {key,lvl,links:links.filter(k=>k!=='impending_doom'),duration:9*computeSkillCastParams(key,st,links,lvl).durMult};
   }) : [];
-  for (const e of nearby({x,y},r,Infinity)) {
+  for (const e of nearbyTargets({x,y},r,Infinity)) {
+    if (e.inStasis) {
+      if (sk.type==='bane' && !st.keystones?.has('ancestral_bond')) e.bane = baneStats(chaosDps,params.durMult,0,st);
+      continue;
+    }
     if (sk.type==='hex') {
       applyCurse(e,id,level,st,false,9*params.durMult,params.supps);
       continue;
@@ -307,7 +311,7 @@ export function splitProjectile(pr:Projectile,e:Enemy,count:number) {
   if (!count || !pr || pr.hasSplit || pr.split) return;
   pr.hasSplit = true;
   const speed = Math.hypot(pr.vx,pr.vy) || 700;
-  const targets = nearby(e,400,Infinity).filter(o=>o!==e && !pr.hitSet?.has(o.id));
+  const targets = nearbyTargets(e,400,Infinity).filter(o=>o!==e && !pr.hitSet?.has(o.id));
   for (const other of targets.slice(0,count)) {
     const angle = Math.atan2(other.y-e.y,other.x-e.x);
     runtime.projectiles.push({...pr,x:e.x,y:e.y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,

@@ -10,7 +10,7 @@ import { ground } from './activeSkills';
 import { calculateSkillDamage } from './skillDamage';
 import { castDamage } from './damagePipeline';
 import { skillLanding } from './placement';
-import { nearby as targetsNear, persistentDummy } from './ascendancyEffects';
+import { nearbyTargets, persistentDummy } from './ascendancyEffects';
 
 let nextId = 1;
 export function brandInterval(id:string, st, supps:string[]) {
@@ -69,8 +69,12 @@ export function placeBrand(skillId:BrandInstance['skillId'], tx, ty, params, skL
   audio.playBrand();
 }
 
+function lostHost(host:Enemy) {
+  return host.dead || host.hp<=0 || (host.inStasis && host.brokenOut);
+}
+
 function nearby(x,y,r): Enemy[] {
-  return targetsNear({x,y},r,Infinity).filter(e=>!e.inStasis && e.hp>0)
+  return nearbyTargets({x,y},r,Infinity).filter(e=>e.hp>0)
     .sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y));
 }
 
@@ -166,7 +170,7 @@ export function updateBrands(dt:number,st=getPlayerStats()) {
   if (runtime.brandMeteors.length) runtime.brandMeteors = runtime.brandMeteors.filter(m=>m.delay>1e-9);
   for (const b of runtime.brands) {
     let host = b.attachedEnemyId==null ? null : attachedTarget(b);
-    if (!host || host.dead || host.inStasis || host.hp<=0) {
+    if (!host || lostHost(host)) {
       if (b.attachedEnemyId!=null) detach(b);
       if ((b.detachedRemaining-=dt)<=1e-9) continue;
       host = nearby(b.x,b.y,attachmentRange(st,b.recalledRangeBonusPct))
@@ -182,12 +186,12 @@ export function updateBrands(dt:number,st=getPlayerStats()) {
     b.y = host.y;
     if (b.skillId==='wintertide_brand' && b.winterDps) {
       applyDamage(host,b.winterDps*dt,'cold',[],b.skillId,false,true,null,{isDot:true,fromTotemId:b.ownerTotemId});
-      if (host.dead || host.hp<=0) { detach(b); continue; }
+      if (lostHost(host)) { detach(b); continue; }
     }
     if (b.activationTimer<=1e-9) {
       b.activationTimer += brandInterval(b.skillId,st,b.supps);
       activate(b,host,st);
-      if (host.dead || host.hp<=0) detach(b);
+      if (lostHost(host)) detach(b);
     }
   }
   if (runtime.brands.length) runtime.brands = runtime.brands.filter(b=>b.attachedRemaining>1e-9 && b.detachedRemaining>1e-9);

@@ -143,6 +143,57 @@ for (const id of ids) test(id+' casts, previews and damages a target',t=>{
   assert.ok(Number.isFinite(target.hp) && target.hp<target.maxHp,id+' hp '+target.hp);
 });
 
+for (const id of [...ids,'storm_brand','armageddon_brand','penance_brand','arcanist_brand','bane']) test(id+' breaks Legion stasis without damaging the warrior',t=>{
+  t.mock.method(Math,'random',()=>.5);
+  const hero=prepare(id);
+  if (id==='arcanist_brand') hero.brandTriggers.arcanist_brand=['ice_nova'];
+  const target=Object.assign(enemy(290,200),{isLegion:true,inStasis:true,stasisHp:1});
+  castSkill(id,290,200);
+  tick(id==='penance_brand'?130:90);
+  assert.equal(target.brokenOut,true);
+  if (id==='bane') assert.equal(target.bane,undefined);
+  assert.equal(target.hp,target.maxHp);
+});
+
+test('Storm Brand moves to the next intact shell after a breakout',()=>{
+  prepare('storm_brand');
+  const first=Object.assign(enemy(290),{inStasis:true,stasisHp:1});
+  const next=Object.assign(enemy(440),{inStasis:true,stasisHp:100000});
+  castSkill('storm_brand',290,200);
+  updateBrands(.01);
+  assert.equal(first.brokenOut,true);
+  updateBrands(.01);
+  assert.equal(r.brands[0].attachedEnemyId,next.id);
+  assert.ok(next.stasisHp<100000);
+});
+
+test('a spell totem targets intact shells and skips those already broken',()=>{
+  const hero=prepare('rolling_magma');
+  hero.skillSockets.rolling_magma=1;
+  hero.skillSupports.rolling_magma=['spell_totem'];
+  Object.assign(enemy(250),{inStasis:true,brokenOut:true,stasisHp:0});
+  const target=Object.assign(enemy(450),{inStasis:true,stasisHp:1});
+  castSkill('rolling_magma',290,200);
+  assert.equal(r.totems.length,1);
+  tick(120);
+  assert.equal(target.brokenOut,true);
+  assert.equal(target.hp,target.maxHp);
+});
+
+test('Scourge Arrow pierces a packed Legion group and its thorns break nearby shells',t=>{
+  t.mock.method(Math,'random',()=>.5);
+  prepare('scourge_arrow');
+  const frozen={isLegion:true,inStasis:true,stasisHp:1};
+  const pack=Array.from({length:8},()=>Object.assign(enemy(300),frozen));
+  const side=Object.assign(enemy(440,280),frozen);
+  castSkill('scourge_arrow',440,200);
+  tick(30);
+  assert.equal(pack.filter(e=>e.brokenOut).length,pack.length);
+  assert.equal(side.stasisHp,1);
+  tick(60);
+  assert.equal(side.brokenOut,true);
+});
+
 test('Cold Snap respects cast time and consumes frenzy only to bypass cooldown',()=>{
   prepare('cold_snap');
   r.player.charges.frenzy=2;

@@ -4,7 +4,7 @@ import { CURSE_BLASTS } from '../data/curses';
 import { endDeathCurses, passiveCurse, triggerHitCurses, alchemistGround, castCurse, getEnemyCurseModifiers, splitProjectile } from './curses';
 import { witherMultiplier, curseTaken } from './curseModifiers';
 import { castActive, castModifiers, ground, recordRemnant } from './activeSkills';
-import { nearby as gemTargets } from './ascendancyEffects';
+import { nearbyTargets } from './ascendancyEffects';
 import { addBlades } from './bladeVortex';
 import type { Enemy, TotemInstance } from '../types';
 import { placeBrand, recallBrands } from './brands';
@@ -918,7 +918,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
       for (const at of [{x:ox,y:oy},{x:nx,y:ny}]) {
         runtime.effects.push({...at,type:'nova',r,color:sk.color,life:.25,maxLife:.25});
         ground(skillId,at,r,2*durMult,0,proxyHit);
-        for (const e of gemTargets(at,r)) {
+        for (const e of nearbyTargets(at,r)) {
           targets.add(e);
           applyDamage(e,baseDmg,elem,supps,skillId,true,isTriggered,dmgMap,hitOpts);
         }
@@ -1244,7 +1244,7 @@ export function damageLegionShell(e: Enemy, dmg: number, isCrit = false) {
   if (e.stasisHp <= 0) {
     e.stasisHp = 0;
     e.brokenOut = true;
-    e.ailments = undefined; e.hitFlash = 0;
+    e.ailments = undefined; e.bane = undefined; e.hitFlash = 0;
     const lg = runtime.leagues?.legions?.find(x => x.id === e.legionId);
     if (lg) lg.brokenCount = (lg.brokenCount || 0) + 1;
     if (typeof recordLeagueQuestProgress === 'function') recordLeagueQuestProgress('legion', 'legionBreakouts', 1);

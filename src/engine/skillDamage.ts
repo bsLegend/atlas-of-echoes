@@ -212,7 +212,7 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
   if (effMomStacks > 0) globalMoreMult *= (1 + effMomStacks * 0.04);
 
   const elemMoreMult = { phys: 1, fire: 1, cold: 1, light: 1, chaos: 1 };
-  if (player?.phaseMeleeT>0 && sk.tags.includes('Melee')) elemMoreMult.phys *= 1+player.phaseMore;
+  if ((player?.phaseMeleeT || 0) > 0 && sk.tags.includes('Melee')) elemMoreMult.phys *= 1 + (player.phaseMore || 0.20);
   if (st.omniMore) for (const e of elements) elemMoreMult[e] *= 1 + st.omniMore/100;
   if (unique?.has('facebreaker') && sk.tags.includes('Melee')) elemMoreMult.phys *= 1.35;
   for (const g of defs) {

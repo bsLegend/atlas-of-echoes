@@ -173,7 +173,8 @@ const definitions = {
   leap_slam:       { id:'leap_slam',       name:'Leap Slam',       icon:'\uE10F', cls:'berserker',    kind:'attack', type:'dash_leap', elem:'phys', aoeRadius:75, cd:1.55, range:285, color:'#ef4444', tags:['Attack','Melee','Slam','AoE','Movement','Travel'], desc:'Leaps toward cursor and slams down for Physical AoE damage.' },
   blink_arrow:     { id:'blink_arrow',     name:'Blink Arrow',     icon:'\uE116', cls:'ranger',       kind:'attack', type:'dash_blink_arrow', elem:'phys', cd:3, range:300, proj:6, speed:700, pierces:2, color:'#38bdf8', tags:['Attack','Bow','Projectile','Movement','Travel','Blink'], desc:'Blinks toward cursor and fires 6 piercing arrows in a ring on arrival.' },
   flicker:         { id:'flicker',         name:'Flicker Strike',  icon:'\uE102', cls:'assassin',     kind:'attack', type:'dash_flicker', elem:'phys', cd:2, range:330, color:'#c084fc', tags:['Attack','Melee','Strike','AoE','Movement','Travel','Blink'], desc:'Teleports to the nearest enemy and strikes in a Physical shockwave.' },
-  phase_dash:      { id:'phase_dash',      name:'Phase Dash',      icon:'\uE10E', cls:'witch',  kind:'spell', isSpell:true, type:'dash_phase', elem:'phys', cd:4, range:280, color:'#34d399', tags:['Spell','Movement','Travel','Blink','Duration','Guard'], desc:'Consume Frenzy Charges for longer phasing and stealth. Using a skill grants a brief melee physical damage bonus.' }
+  phase_dash:      { id:'phase_dash',      name:'Phase Dash',      icon:'\uE10E', cls:'witch',  kind:'spell', isSpell:true, type:'dash_phase', elem:'phys', cd:4, range:280, color:'#34d399', tags:['Spell','Movement','Travel','Blink','Duration','Guard'], desc:'Phase-dash toward cursor, gaining brief Phasing and +25% Movement Speed.' },
+  phase_run:       { id:'phase_run',       name:'Phase Run',       icon:'\uE10E', cls:'assassin', kind:'spell', isSpell:true, type:'phase_run', elem:'phys', cd:4, range:0, color:'#10b981', tags:['Spell','Movement','Duration','Guard'], desc:'Consume Frenzy Charges for longer phasing, movement speed and stealth. Using a skill grants a brief melee physical damage bonus.' }
 };
 
 export const SKILLS: Record<string, SkillDef> = {};
@@ -197,7 +198,7 @@ for (const sk of Object.values(SKILLS)) {
 }
 
 for (const sk of Object.values(SKILLS)) {
-  if (sk.tags.includes('Hex') || sk.tags.includes('Mark') || ['brand_recall','phase_dash','flame_dash','frostblink'].includes(sk.id)) continue;
+  if (sk.tags.includes('Hex') || sk.tags.includes('Mark') || ['brand_recall','phase_dash','phase_run','flame_dash','frostblink'].includes(sk.id)) continue;
   sk.requiredWeaponTypes = sk.kind === 'spell' ? ['wand_1h','staff_2h','sceptre_1h','dagger']
     : sk.cls === 'ranger' ? ['bow']
     : sk.cls === 'assassin' ? ['dagger','claw','sword_1h']

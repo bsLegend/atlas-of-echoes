@@ -245,8 +245,9 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
   const supps = useSupps ? castParams.supps : [];
   const suppDefs = getSupportDefs(supps);
   const isMovement = sk.type.startsWith('dash_');
-  const bypass = (skillId==='flicker' || (skillId==='cold_snap' && !(p.snapLock>0))) && runtime.skillCds[skillId]>0 && p.charges?.frenzy>0;
   const maxCharges = castParams.maxCharges || 1;
+  const cooling = maxCharges > 1 ? (runtime.skillCharges?.[skillId] ?? maxCharges) <= 0 : (runtime.skillCds[skillId] || 0) > 0;
+  const bypass = (skillId==='flicker' || (skillId==='cold_snap' && !(p.snapLock>0))) && cooling && (p.charges?.frenzy || 0) > 0;
   const summon = !isTriggered && totemParams(skillId,st,castParams);
   if (!isTriggered && (summon || sk.type==='brand') && p.freezeT>0) return false;
   if (summon && summon.cap<=0) {
@@ -262,7 +263,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
       runtime.skillChargeMax[skillId] = maxCharges;
       if (runtime.skillCharges[skillId] === undefined) runtime.skillCharges[skillId] = maxCharges;
       runtime.skillCharges[skillId] = Math.min(maxCharges, runtime.skillCharges[skillId]);
-      if ((runtime.skillChargeUseLock[skillId] || 0) > 0 || runtime.skillCharges[skillId] <= 0 || (isMovement && (runtime.movementGlobalCooldown || 0) > 0)) return;
+      if ((runtime.skillChargeUseLock[skillId] || 0) > 0 || (!bypass && runtime.skillCharges[skillId] <= 0) || (isMovement && (runtime.movementGlobalCooldown || 0) > 0)) return;
     } else {
       if (runtime.skillChargeMax) delete runtime.skillChargeMax[skillId];
       if (runtime.skillCharges) delete runtime.skillCharges[skillId];
@@ -332,9 +333,9 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
   if (!pay(manaCost,castParams)) return;
   if (!isTriggered && bypass) p.charges.frenzy--;
   if (!isTriggered && skillId==='cold_snap') p.snapLock=castParams.stepCd;
-  if (!isTriggered && p.phaseDashT>0 && skillId!=='phase_dash') {
-    p.phaseDashT = 0;
-    p.phaseMeleeT = p.phaseSecondary;
+  if (!isTriggered && (p.phaseRunT || 0) > 0 && skillId !== 'phase_run') {
+    p.phaseRunT = 0;
+    p.phaseMeleeT = p.phaseSecondary || 0;
   }
   if (!isTriggered && skillId==='whirlwind') {
     p.cycloneT = castParams.stepCd+.05;
@@ -344,14 +345,14 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
   if (!isTriggered) {
     if (!runtime.skillCdMax) runtime.skillCdMax = {};
     if (maxCharges > 1) {
-      runtime.skillCharges[skillId] = Math.max(0, (runtime.skillCharges[skillId] ?? maxCharges) - 1);
+      if (!bypass) runtime.skillCharges[skillId] = Math.max(0, (runtime.skillCharges[skillId] ?? maxCharges) - 1);
       runtime.skillChargeUseLock[skillId] = skillId==='flame_dash' ? castParams.stepCd : 0.22;
       if ((runtime.skillCds[skillId] || 0) <= 0) {
         runtime.skillCds[skillId] = castParams.effectiveCd;
         runtime.skillCdMax[skillId] = castParams.effectiveCd;
       }
       if (isMovement) {
-        const movGcd = runtime.skillCharges[skillId] <= 0 ? Math.min(castParams.effectiveCd, runtime.skillCds[skillId] || castParams.effectiveCd) : 0.18;
+        const movGcd = bypass ? castParams.stepCd : (runtime.skillCharges[skillId] <= 0 ? Math.min(castParams.effectiveCd, runtime.skillCds[skillId] || castParams.effectiveCd) : 0.18);
         runtime.movementGlobalCooldown = movGcd;
         runtime.movementGlobalCooldownMax = movGcd;
       }
@@ -850,7 +851,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
   } else if (isMovement) {
     audio.playDash();
     let dashAng = ang;
-    let targetRange = sk.type==='dash_phase' ? 0 : sk.range || 280;
+    let targetRange = sk.range || 280;
     if (skillId==='frostblink') targetRange=Math.min(targetRange,Math.hypot(tx-ox,ty-oy));
     let nx = p.x, ny = p.y;
     if (sk.type === 'dash_flame' && isTriggered) {
@@ -947,13 +948,17 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
       audio.playBow();
     } else if (sk.type === 'dash_phase') {
       runtime.effects.push({ type:'nova', x:nx, y:ny, r:Math.round(68 * aoeMult), life:0.20, maxLife:0.20, color:sk.color });
-      const duration = durMult*(1+(p.charges?.frenzy||0));
-      if (p.charges) p.charges.frenzy = 0;
-      p.phaseDashT = 1.8*duration;
-      p.phaseSecondary = .2*duration;
-      p.phaseSpeed = evalLinear(.3,.39,skLvl);
-      p.phaseMore = evalLinear(.2,.3,skLvl);
+      p.phaseDashT = Math.max(p.phaseDashT || 0, 2.0 * durMult);
     }
+  } else if (sk.type === 'phase_run') {
+    audio.playDash();
+    runtime.effects.push({ type:'nova', x:p.x, y:p.y, r:Math.round(68 * aoeMult), life:0.20, maxLife:0.20, color:sk.color });
+    const duration = durMult * (1 + (p.charges?.frenzy || 0));
+    if (p.charges) p.charges.frenzy = 0;
+    p.phaseRunT = 1.8 * duration;
+    p.phaseSecondary = 0.2 * duration;
+    p.phaseSpeed = evalLinear(0.3, 0.39, skLvl);
+    p.phaseMore = evalLinear(0.2, 0.3, skLvl);
   } else {
     const groundLife=skillId==='caustic_arrow'?2.5:skillId==='creeping_frost'?4:0;
     const groundDps=groundLife?dotDps(sk.dot):0;
@@ -1119,7 +1124,7 @@ const hitStatInputs = [
   'rage', 'momentumTimer', 'momentumStacks', 'elusiveT', 'elusiveEffect',
   'arcaneSurgeBuffT', 'arcaneSurgeT', 'infusionT', 'fortifyT', 'fortifyStacks',
   'combatRushT', 'lifetapT', 'soulCharges', 'soulHarvStacks', 'consecratedActive',
-  'windBurstT', 'phaseDashT', 'buffShrine', 'hinderT', 'swingT', 'es', 'maxEs',
+  'windBurstT', 'phaseDashT', 'phaseRunT', 'phaseMeleeT', 'buffShrine', 'hinderT', 'swingT', 'es', 'maxEs',
   'mp', 'eoTimer', 'trinityTimer'
 ] as const;
 

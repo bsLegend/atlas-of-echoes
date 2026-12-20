@@ -137,8 +137,9 @@ export function update(dt) {
     if (runtime.movementGlobalCooldown <= 0) runtime.movementGlobalCooldownMax = 0;
   }
   if (p.cycloneT>0) p.cycloneT -= dt;
-  if (p.phaseMeleeT>0) p.phaseMeleeT -= dt;
+  if ((p.phaseMeleeT || 0) > 0) p.phaseMeleeT = Math.max(0, p.phaseMeleeT - dt);
   if ((p.phaseDashT || 0) > 0) p.phaseDashT = Math.max(0, p.phaseDashT - dt);
+  if ((p.phaseRunT || 0) > 0) p.phaseRunT = Math.max(0, p.phaseRunT - dt);
   if ((p.momentumTimer || 0) > 0) {
     p.momentumTimer = Math.max(0, p.momentumTimer - dt);
     if (p.momentumTimer <= 0) p.momentumStacks = 0;
@@ -628,7 +629,7 @@ export function update(dt) {
     } else if (e.prideTime > 0) {
       e.prideTime = st.prideRadius ? Math.max(0, e.prideTime - 2 * dt) : 0;
     }
-    const dormant = distanceSq > activeRangeSq || (target===p && p.phaseDashT>0);
+    const dormant = distanceSq > activeRangeSq || (target===p && (p.phaseRunT || 0) > 0);
     const cm = getEnemyCurseModifiers(e,st);
     const decay = dt*cm.ailmentDecayMult;
     // A permanent Mirage chill needs no offscreen ticks.

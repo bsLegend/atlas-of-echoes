@@ -567,7 +567,8 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   const aoeRadius = sk.aoeRadius ? Math.round(sk.aoeRadius*aoeMult) : sk.type==='rf' || sk.type==='toxic' ? Math.round(sk.range*aoeMult) : vortex ? Math.round(bladeRadius(skLvl, aoeMult)) : (sk.type === 'slam' || sk.type === 'aoe' || sk.type === 'nova' || sk.type === 'wall' || sk.type === 'flicker' || sk.type === 'god_hammer' || sk.type === 'consecrate' || sk.type === 'soul_scythe')
     ? Math.round((sk.type==='flicker' ? 78 : sk.range) * aoeMult)
     : (sk.type === 'dash_leap' || sk.type === 'dash_flicker') ? Math.round(135 * aoeMult)
-    : sk.type === 'dash_flame' ? Math.round(110 * aoeMult)
+    : sk.type === 'dash_flame' ? Math.round(65 * aoeMult)
+    : sk.type === 'dash_frost' ? Math.round(100 * aoeMult)
     : sk.type === 'winter_orb' ? Math.round(55 * aoeMult)
     : sk.type === 'ball_lightning' ? Math.round(105 * aoeMult)
     : 0;
@@ -612,7 +613,7 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   const shockwaveDps = hasShockwave ? Math.min(1 * st.cdrMult, hitsPerSec) * (baseDmg * 1.65 * expectedCritFactor) : 0;
   const prismaticDps = hasPrismatic ? Math.min(2 * st.cdrMult, hitsPerSec) * (st.dmg * 1.35 * (1 + (st.moreSpellDmg || 0) / 100) * expectedCritFactor) : 0;
   const phantasmDps = hasPhantasm ? (st.dmg * 0.55 * 5) : 0;
-  const totalDps = curseInfo || vortex ? singleDps : ((sk.type === 'dash_phase' || (sk.dmg || 0) <= 0) ? 0 : isProjSkill ? (singleDps-dotDps)*projHitFactor+dotDps : singleDps) + cocEstDps + shockwaveDps + prismaticDps + phantasmDps;
+  const totalDps = curseInfo || vortex ? singleDps : ((sk.type === 'dash_phase' || sk.type === 'phase_run' || (sk.dmg || 0) <= 0) ? 0 : isProjSkill ? (singleDps-dotDps)*projHitFactor+dotDps : singleDps) + cocEstDps + shockwaveDps + prismaticDps + phantasmDps;
 
   const combos = [];
   if (st.secretsOfSuffering && !cannotInflictElem) {
@@ -730,7 +731,7 @@ export function showSkillTooltip(e, sid, level = 0, index = -1) {
   const tagPillsHtml = Array.isArray(sk.tags) && sk.tags.length
     ? `<div class="flex flex-wrap gap-1 justify-center mt-1">${getEffectiveSkillTags(sk,m.supps).map(t => `<span class="skill-tag-pill ${t === 'Movement' ? 'skill-tag-pill-movement' : ''}">${t}</span>`).join('')}</div>`
     : '';
-  const isMovement = !!sk.tags?.includes('Movement');
+  const isMovement = sk.type.startsWith('dash_');
 
   box.innerHTML = `<div class="poe-card poe-card-skill" style="width:316px">
     <div class="poe-hdr poe-hdr-skill">

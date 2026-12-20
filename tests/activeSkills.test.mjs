@@ -6,7 +6,7 @@ const {SKILLS,gearSkillLevel,COC_SPELLS,ARCANIST_BRAND_SPELLS}=await load('data/
 const {calculateSkillDamage,evalLinear,evalSpellFlat,AILMENT_BASE}=await load('engine/skillDamage');
 const {skillAtLevel}=await load('data/skillLevels');
 const {update}=await load('engine/update');
-const {projectileBurst}=await load('engine/activeSkills');
+const {ground,projectileBurst}=await load('engine/activeSkills');
 const {updateBrands}=await load('engine/brands');
 const {computeSkillMetrics}=await load('ui/tooltip');
 const {createGem}=await load('state/gems');
@@ -23,6 +23,48 @@ function prepare(id) {
   r.player.snapLock=0;
   return hero;
 }
+test('ground damage breaks Legion shells once and releases warriors at full health',()=>{
+  prepare('caustic_arrow');
+  const lg={id:1,state:'stasis',timer:10,hoards:[],brokenCount:0,x:300,y:200};
+  const previous=r.leagues.legions;
+  r.leagues.legions=[lg];
+  try {
+    const frozen={isLegion:true,legionId:lg.id,inStasis:true,stasisHp:1};
+    const warrior=Object.assign(enemy(),frozen);
+    const hoard=Object.assign(enemy(420),frozen,{isLegionHoard:true});
+    ground('caustic_arrow',warrior,60,.2,1000);
+    update(.1);
+    assert.equal(warrior.brokenOut,true);
+    assert.equal(warrior.hp,warrior.maxHp);
+    assert.equal(hoard.stasisHp,1);
+    update(.1);
+    assert.equal(lg.brokenCount,1);
+    ground('vortex',hoard,60,.1,1000);
+    update(.1);
+    assert.equal(lg.brokenCount,2);
+    assert.equal(lg.state,'combat');
+    assert.equal(lg.hoards.length,1);
+    assert.equal(warrior.inStasis,false);
+    assert.equal(warrior.hp,warrior.maxHp);
+  } finally {
+    r.leagues.legions=previous;
+  }
+});
+
+test('Flame Wall and Alchemist ground chip away at stasis without a hit',()=>{
+  prepare('flame_wall');
+  const target=Object.assign(enemy(),{inStasis:true,stasisHp:10000});
+  const zone={x:target.x,y:target.y,elem:'fire',life:.2,maxLife:.2,dmg:1000};
+  r.effects.push({...zone,type:'markGround',r:85});
+  update(.1);
+  assert.ok(target.stasisHp<10000);
+  const remaining=target.stasisHp;
+  r.effects=[{...zone,type:'wall',skillId:'flame_wall',len:160,ang:0,tick:0}];
+  update(.2);
+  assert.ok(target.stasisHp<remaining);
+  assert.equal(target.hp,target.maxHp);
+});
+
 test('overlapping Caustic Arrow bursts and ground ticks each damage every target in range',t=>{
   t.mock.method(Math,'random',()=>.5);
   prepare('caustic_arrow');

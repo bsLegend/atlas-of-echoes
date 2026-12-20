@@ -762,7 +762,7 @@ export function buildAtlasTree() {
       id, name, ...polar(85 + i * 2.6, 902 + i * 38), clusterId:'c_or_ek3', league:'overrealm',
       type:i === 2 ? 'notable' : 'minor', color:ATLAS_LEAGUE_META.overrealm.color,
       desc:'+8% Doorkeeper chance (' + (14 + i*8) + '% total). -20% final quantity from other Overrealm sources (' +
-        (80 - i*20) + '% remaining).' + (i === 2 ? ' Check before advancing at every contained door. A Doorkeeper fight ends the run.' : ''),
+        (80 - i*20) + '% remaining).' + (i === 2 ? ' Check before advancing at every contained door. Defeat the Doorkeeper to advance on floors 1-3.' : ''),
       mod:{ overrealmKeeperChance:8, overrealmPenalty:20, overrealmEveryDoor:i === 2 }
     });
     linkNodes(previous, id);

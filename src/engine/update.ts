@@ -25,8 +25,8 @@ import { inferEnemyDmgType } from '../data/statsMeta';
 
 import { createEmptyEternityBuffs } from '../data/uniques';
 
-import { nearby, tickAscendancy, tickAscendancyTarget } from './ascendancyEffects';
-import { applySkillDebuff, applyDamage, castSkill, computeEnemyHitBonus, createHitBatch, damagePlayer, executeEnemyAttack, fireEnemyProjectile, getSuppProjMods, killEnemy, pickStrafeDirection } from './combat';
+import { nearbyTargets, tickAscendancy, tickAscendancyTarget } from './ascendancyEffects';
+import { applySkillDebuff, applyDamage, damageLegionShell, castSkill, computeEnemyHitBonus, createHitBatch, damagePlayer, executeEnemyAttack, fireEnemyProjectile, getSuppProjMods, killEnemy, pickStrafeDirection } from './combat';
 
 import { openAbyssalChamberChest } from './leagues/abyss';
 
@@ -637,6 +637,10 @@ export function update(dt) {
         (e.ailments.instances.length === 1 && e.ailments.instances[0].remaining === Infinity))) continue;
     const dist = Math.hypot(dx, dy);
     if (e.inStasis) {
+      if (!e.brokenOut && (e.bane || grounds.length)) {
+        const damage = curseDotDamage(e,dt,st,grounds);
+        if (damage > 0) damageLegionShell(e,damage);
+      }
       if (e.hitFlash > 0) e.hitFlash -= dt;
       continue;
     }
@@ -1390,7 +1394,7 @@ export function update(dt) {
             }
           }
         } else if (ef.type==='wall') {
-          for (const enemy of nearby(ef,ef.len/2+24)) {
+          for (const enemy of nearbyTargets(ef,ef.len/2+24)) {
             const dx=enemy.x-ef.x,dy=enemy.y-ef.y;
             if (Math.abs(dx*Math.sin(ef.ang)-dy*Math.cos(ef.ang))>32) continue;
             applyDamage(enemy,amount,'fire',[],ef.skillId,false,true,null,opts);

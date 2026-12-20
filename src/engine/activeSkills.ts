@@ -1,6 +1,6 @@
 import type { SkillDef, Projectile } from '../types';
 import { runtime, state } from '../state/store';
-import { nearby, persistentDummy } from './ascendancyEffects';
+import { nearby, nearbyTargets, persistentDummy } from './ascendancyEffects';
 import { spread } from './ailments';
 import { applyDamage, createHitBatch, damagePlayer, spawnProjectilePattern, getSuppProjMods } from './combat';
 import { calculateSkillDamage, scaleDmgMap, evalLinear } from './skillDamage';
@@ -9,8 +9,8 @@ import { audio } from '../render/audio';
 type Point = {x:number;y:number};
 const distance = (a:Point,b:Point) => Math.hypot(a.x-b.x,a.y-b.y);
 const along = (o:Point,a:number,d:number) => ({x:o.x+d*Math.cos(a),y:o.y+d*Math.sin(a)});
-function nearest(at:Point,r:number) {
-  return nearby(at,r).sort((a,b)=>distance(a,at)-distance(b,at))[0];
+function nearest(at:Point,r:number,targets=nearby) {
+  return targets(at,r).sort((a,b)=>distance(a,at)-distance(b,at))[0];
 }
 function flash(at:Point,r:number,color:string) {
   runtime.effects.push({type:'nova',x:at.x,y:at.y,r,color,life:.24,maxLife:.24});
@@ -31,14 +31,14 @@ export function ground(skillId:string,at:Point,r:number,life:number,dmg:number,p
 
 export function tickGround(ef,dt:number,batch:ReturnType<typeof createHitBatch>) {
   if (ef.skillId==='creeping_frost') {
-    const target=nearest(ef,350);
+    const target=nearest(ef,350,nearbyTargets);
     if (target) Object.assign(ef,along(ef,Math.atan2(target.y-ef.y,target.x-ef.x),Math.min(distance(ef,target),55*dt)));
   }
   ef.tick+=Math.min(dt,Math.max(0,ef.life+dt));
   if (ef.tick<.1 && ef.life>0) return;
   const opts={...ef.proxyHit,isDot:true};
-  for (const e of nearby(ef,ef.r)) {
-    if (ef.elem==='cold') spread(e,[{type:'chill',magnitude:.3,remaining:.2,maxDuration:.2}]);
+  for (const e of nearbyTargets(ef,ef.r)) {
+    if (!e.inStasis && ef.elem==='cold') spread(e,[{type:'chill',magnitude:.3,remaining:.2,maxDuration:.2}]);
     if (ef.dmg) applyDamage(e,ef.dmg*ef.tick,ef.elem,[],ef.skillId,false,true,null,opts,batch);
   }
   ef.tick=0;

@@ -70,8 +70,9 @@ test('four Overrealm floors and the keeper return remaining drops and replay the
   assert.equal(pullPickup(gold[0], runtime.player, 0.02, true), false);
 });
 
-function enterFloor() {
+function enterFloor(configure = () => {}) {
   const save = createNewSave('ranger');
+  configure(save);
   setState(save);
   generateEndgameMap(BIOMES[0], 1, [], { mapSeed:42 });
   const { x, y } = runtime.player;
@@ -129,7 +130,9 @@ test('only Atlas nodes increase the terminal roll and floor four can miss', t =>
   for (const id of pets) save.petsOwned[id] = { constellation:6 };
   assert.equal(getLeagueBonuses(pets, []).overrealmKeeperChance, 0);
   const all = getLeagueBonuses(pets, Object.keys(ATLAS_NODE_MAP));
-  assert.equal(all.overrealmKeeperChance, 4);
+  assert.equal(all.overrealmKeeperChance, 28);
+  assert.equal(all.overrealmPenalty, 60);
+  assert.equal(all.overrealmEveryDoor, true);
   assert.equal(all.overrealmFirstOrange, 1);
   Object.assign(runtime.overrealm, { phase:'cleared', floor:4, advanceChance:0, keeperChance:6 });
   runtime.leagues.overrealm = [{ kind:'deeper' }];
@@ -141,7 +144,7 @@ test('only Atlas nodes increase the terminal roll and floor four can miss', t =>
 test('keeper cache grants twenty rolls, scaling with Resonance and currency bonuses', t => {
   enterFloor();
   const run = runtime.overrealm;
-  Object.assign(run, {phase:'keeper', cache:20, currency:100, currencyEcho:100});
+  Object.assign(run, {phase:'keeper', ordinaryQuantity:0.36, cache:20, currency:100, currencyEcho:100});
   t.mock.method(Math, 'random', () => 0.25);
   onOverrealmKill({overrealmRole:'keeper'});
   assert.equal(runtime.groundLoot.length, 24);
@@ -156,13 +159,21 @@ test('Doorkeeper Images use one chance per kill, then Pactspirit and Reflection 
   const events = [];
   t.after(on('chase-drop', event => events.push(event)));
   for (const [roll, dropMult, echo, expected] of [[.01,3,100,0],[.009,1,0,1],[.009,2,0,2],[.009,3,100,6]]) {
-    enterFloor();
-    Object.assign(runtime.overrealm, { phase:'keeper', dropMult, echo });
+    enterFloor(save => {
+      if (dropMult === 1) return;
+      save.petsOwned.ione_overrealm = { constellation:dropMult === 3 ? 6 : 0 };
+      save.equippedLeaguePets = ['ione_overrealm'];
+    });
+    Object.assign(runtime.overrealm, { phase:'keeper', echo });
     const rng = t.mock.method(Math,'random',()=>roll);
     onOverrealmKill({overrealmRole:'keeper'});
     rng.mock.restore();
     const drops = runtime.groundLoot.filter(d=>d.kind==='inverse');
     assert.equal(drops.length, Number(expected > 0));
+    const helmets = runtime.groundLoot.filter(d=>d.item?.fx==='solid_river');
+    assert.equal(helmets.length,expected);
+    assert.equal(new Set(helmets.map(d=>d.item.uid)).size,expected);
+    assert.ok(helmets.every(d=>d.item.utier===0 && d.item.slot==='helm'));
     exitOverrealm();
     if (!expected) continue;
     assert.ok(runtime.groundLoot.includes(drops[0]));
@@ -192,4 +203,115 @@ test('magnet retains captured currency through a dash and continuous movement', 
   const drop = { x:0, y:0, age:1, pullTime:0.49 };
   assert.equal(pullPickup(drop, {x:100,y:0}, 0.02, false), false);
   assert.equal(drop.pullTime, 0);
+});
+
+test('Master Key branch stacks additively and intercepts a successful advance', t => {
+  for (let count=0; count<=3; count++) {
+    enterFloor(save => {
+      const nodes = ['c_or_ek3_s0','c_or_ek3_s1','c_or_ek3_not'];
+      for (let i=0;i<count;i++) nodes.push('c_or_ek3_keeper_'+i);
+      save.atlasNodes = nodes;
+      if (save.atlasLoadouts) save.atlasLoadouts[0].nodes = nodes;
+    });
+    const run = runtime.overrealm;
+    assert.equal(run.keeperChance,6+8*count);
+    assert.equal(run.everyDoor,count===3);
+    assert.equal(Math.round(run.ordinaryQuantity*100),90-18*count);
+    Object.assign(run,{phase:'cleared',advanceChance:100});
+    runtime.leagues.overrealm = [{kind:'deeper'}];
+    const random = t.mock.method(Math,'random',()=>0.1);
+    interactOverrealm();
+    random.mock.restore();
+    assert.equal(run.phase,count===3?'keeper':'hunt');
+    exitOverrealm();
+  }
+});
+
+test('a missed interception cannot roll again on failed advancement', t => {
+  enterFloor();
+  Object.assign(runtime.overrealm,{phase:'cleared',everyDoor:true,keeperChance:30,advanceChance:0});
+  runtime.leagues.overrealm = [{kind:'deeper'}];
+  const rolls = [0.30,0.5];
+  t.mock.method(Math,'random',()=>rolls.shift() ?? 0);
+  interactOverrealm();
+  assert.equal(runtime.overrealm,null);
+});
+
+test('Ione rolls per original with no entry multiplier or proc floaters', async t => {
+  const { overrealmDropMult } = await load('engine/leagues/overrealm');
+  enterFloor(save=>{
+    save.petsOwned.ione_overrealm = {constellation:6};
+    save.equippedLeaguePets = ['ione_overrealm'];
+  });
+  const run = runtime.overrealm;
+  assert.deepEqual(run.blessedPets,['ione_overrealm']);
+  const rolls = [0.29,0.9,0.30,0.9];
+  t.mock.method(Math,'random',()=>rolls.shift() ?? 0.1);
+  assert.equal(overrealmDropMult(run),3);
+  assert.equal(overrealmDropMult(run),1);
+  const before = runtime.floaters.length;
+  dropLootAt(0,0,1,{source:'overrealm',dropMult:3});
+  assert.equal(runtime.floaters.length,before);
+  exitOverrealm();
+});
+
+test('Solid River discharges on the fourth direct spell or the third at high speed', async t => {
+  const { castSkill } = await load('engine/combat');
+  const { makeItem } = await load('state/items');
+  const { rebuildSpatial } = await load('engine/spatial');
+  const save = createNewSave('elementalist');
+  setState(save);
+  generateEndgameMap(BIOMES[0],1,[],{mapSeed:42});
+  assert.throws(()=>makeItem(null,'unique',90,0,{uniqueId:'solid_river'}));
+  const helm = save.equipped.helm = makeItem(null,'unique',90,0,{uniqueId:'solid_river',source:'doorkeeper'});
+  assert.equal(helm.stats.moveSpeed,-30);
+  assert.deepEqual(helm.rollRanges,{es:[396,496],burstStep:[40,50],burstHit:[25,30],burstAuto:[130,150]});
+  const p = runtime.player;
+  Object.assign(p,{hp:50,maxHp:100,es:0,maxEs:200,mp:999});
+  runtime.projectiles = [];
+  const fire = (trigger=false) => {
+    runtime.skillCds.fireball=0;
+    castSkill('fireball',p.x+100,p.y,trigger);
+  };
+  fire(true);
+  assert.equal(p.riverCharges,0);
+  fire(); fire(); fire();
+  assert.equal(p.riverCharges,3);
+  fire();
+  assert.equal(p.riverCharges,0);
+  assert.equal(runtime.projectiles.length,6);
+  assert.equal(p.hp,55);
+  assert.equal(p.es,20);
+  t.mock.method(Math,'random',()=>0.5);
+  helm.stats.castSpeed = 300;
+  runtime.enemies = [{x:p.x,y:p.y+80},{x:p.x,y:p.y-20}];
+  rebuildSpatial();
+  fire(); fire(); fire();
+  assert.equal(p.riverCharges,0);
+  assert.equal(runtime.projectiles.length,10);
+  assert.ok(runtime.projectiles.at(-1).vy<0);
+  assert.ok(Math.abs(runtime.projectiles.at(-1).dmg/runtime.projectiles.at(-2).dmg-2.2)<0.02);
+});
+
+test('only ordinary Overrealm rolls use the reduced currency share', async t => {
+  const { rollDrop } = await load('engine/dropRoll');
+  const save = enterFloor();
+  t.mock.method(Math,'random',()=>0.75);
+  const kind = opts => rollDrop({opts,level:50,classId:save.classId,dropMult:1,pb:{},rarityBonus:1}).kind;
+  assert.equal(kind({source:'overrealm'}),'item');
+  assert.equal(kind({source:'overrealm',keeper:true}),'currency');
+  assert.equal(kind({source:'afterlight'}),'item');
+  assert.equal(kind({}),'currency');
+  exitOverrealm();
+});
+
+test('the full Atlas penalty scales ordinary caches once, including fractional rolls', t => {
+  enterFloor();
+  const run = runtime.overrealm;
+  Object.assign(run,{ordinaryQuantity:0.36,shadowKills:[],earlyFinishKills:1,disturbance:null});
+  const random = t.mock.method(Math,'random',()=>0.25);
+  onOverrealmKill({overrealmRole:'pack'});
+  assert.equal(runtime.groundLoot.length,2);
+  random.mock.restore();
+  exitOverrealm();
 });

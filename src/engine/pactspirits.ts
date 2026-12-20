@@ -201,6 +201,12 @@ let pending: { animation: Animation, valid: () => boolean, start: () => void } |
 export function startLeagueEncounter(scope: string, point: { x:number, y:number }, start: (proc: LeagueProc) => void) {
   // Proximity checks repeat every frame. Reserve the roll until its banner finishes.
   if (pending) return false;
+  if (scope === 'overrealm') {
+    const pets = (state.equippedLeaguePets || []).filter(id =>
+      PACTSPIRITS[id]?.league === scope && PACTSPIRITS[id].rarity === 'legendary');
+    start({ mult:1, pets });
+    return true;
+  }
   const proc = rollLeagueDropProc(scope);
   const animation = proc.mult > 1 && showPetActivationBanner(proc.pets, scope, point.x, point.y, proc.mult);
   if (!animation) {

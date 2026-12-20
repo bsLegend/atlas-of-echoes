@@ -1444,6 +1444,7 @@ export function updateGroundLoot(dt: number) {
   for (let i=runtime.groundLoot.length-1; i>=0; i--) {
     const l = runtime.groundLoot[i];
     l.age = (l.age || 0) + dt;
+    if (l.item?.fx === 'solid_river') l.riverAge = (l.riverAge || 0) + dt;
     if (l.t < 1) { l.t = Math.min(1, l.t + dt*3.5); l.x += (l.tx-l.x)*dt*6; l.y += (l.ty-l.y)*dt*6; }
     if ((l.kind === 'currency' || l.kind === 'card') && pullPickup(l, p, dt, magnetOn)) {
       if (l.kind === 'card') {

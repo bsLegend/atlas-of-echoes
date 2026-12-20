@@ -144,7 +144,7 @@ export const PACTSPIRITS = {
   },
   ione_overrealm: {
     id:'ione_overrealm', name:'Ione, Keeper of Keys', title:'Overrealm Pactspirit', category:'league', league:'overrealm', rarity:'legendary',
-    desc:'+16% Overrealm IIQ & +8% chance to upgrade Bottled Shadows one tier.',
+    desc:'+16% Overrealm IIQ & +8% chance to upgrade Bottled Shadows one tier. Duplication rolls independently for each drop.',
     pal:{ hair:'#818cf8', hairHi:'#e0e7ff', eyes:'#67e8f9', skin:'#fde8e0', outfit:'#1e1b4b', accent:'#a5b4fc', motif:'crown' },
     mods:{ overrealmIiq:16, overrealmEmpower:8 },
     milestones:{ c2:'+4% chance to advance', c4:'+1 reward roll per contained floor', c6:'First Bottled Shadow is Orange or better' }

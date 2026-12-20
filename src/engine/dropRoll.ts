@@ -17,7 +17,7 @@ type Bonuses = Record<string, number>;
 export type DropInput = {
   monster?: ReturnType<typeof monsterLootBonus>;
   rarityBonus: number; level: number; classId: string; dropMult: number;
-  opts: { inMirage?: boolean; source?: string; rarity?: string; tierBoost?: number };
+  opts: { keeper?: boolean; inMirage?: boolean; source?: string; rarity?: string; tierBoost?: number };
   alMods?: Bonuses; pb: Bonuses;
   shadows?: { currency:number; currencyEcho:number; rare:number; unique:number; upgrade:number };
 };
@@ -81,7 +81,7 @@ export function rollDrop({ rarityBonus: baseRarity, monster, level, classId, dro
   const multiplier = monster?.multiplier ?? 1;
   const modRarity = (monster?.iir ?? 0) / 100;
   const rarityBonus = (baseRarity + modRarity) * multiplier;
-  const baseCurChance = opts.source === 'afterlight' ? 0.68 : opts.source === 'overrealm' ? 0.76 : 0.88;
+  const baseCurChance = opts.source === 'afterlight' ? 0.68 : opts.source === 'overrealm' ? (opts.keeper ? 0.76 : 0.74) : 0.88;
   const curChance = Math.min(0.93, Math.max(0.25, baseCurChance * (1 + (pb.currencyMult || 0) * 0.06) * (alMods?.curChanceMult || 1)));
   if (Math.random() < curChance) {
     const currency = rollReward(level, rarityBonus, pb, alMods, true);

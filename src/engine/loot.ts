@@ -178,7 +178,10 @@ export function stackNewPickups(loot: typeof runtime.groundLoot) {
     const drop = loot[i];
     // Announce before merging into an older stack or attracting loot to the player.
     const chase = chaseDrop(drop);
-    if (chase && passesLootFilter(drop)) emit('chase-drop', chase);
+    if (chase && !drop.riverAnnounced && passesLootFilter(drop)) {
+      emit('chase-drop', chase);
+      if (drop.item?.fx === 'solid_river') drop.riverAnnounced = true;
+    }
     if (drop.kind === 'currency' || drop.kind === 'card') {
       let merged = false;
       for (let j = kept - 1; j >= 0; j--) {
@@ -363,7 +366,7 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {},
 
   const input: DropInput = {
     monster: opts.monster,
-    opts:{ source:opts.source, inMirage:!!wish, rarity:opts.rarity, tierBoost:opts.tierBoost },
+    opts:{ source:opts.source, keeper:opts.keeper, inMirage:!!wish, rarity:opts.rarity, tierBoost:opts.tierBoost },
     classId:state?.classId, level:runtime.monsterLevel, rarityBonus, dropMult, alMods,
     pb:{
       currencyMult:pb.currencyMult, goldBoost:pb.goldBoost, highCurBoost:pb.highCurBoost,
@@ -387,7 +390,7 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {},
       recordCurrencyDrop(curId, amt);
       if (!visible || !passesLootFilter({kind:'currency', curId})) return;
       if (alert) triggerDivineAlert(...alert);
-      if (dropMult > 1) {
+      if (opts.source !== 'overrealm' && dropMult > 1) {
         spawnFloater(x, y - 24, `\uE100 ${dropMult}× ${CURRENCIES[curId].icon}`, dropMult >= 3 ? '#f472b6' : '#fde047', dropMult >= 3);
       }
       audio.playCurrencyDrop(curId);
@@ -412,7 +415,7 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {},
       ground.push({ kind:'item', item, x, y, tx: spreadX, ty: spreadY, t:0 });
       if (visible) recordDropFeed({ kind:'item', item });
     }
-    if (shown && dropMult > 1) {
+    if (shown && opts.source !== 'overrealm' && dropMult > 1) {
       spawnFloater(x, y - 24, `\uE100 ${dropMult}× LOOT!`, dropMult >= 3 ? '#f472b6' : '#fde047', dropMult >= 3);
     }
   }

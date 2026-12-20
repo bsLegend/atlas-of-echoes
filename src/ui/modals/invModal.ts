@@ -372,6 +372,7 @@ export function unequipItem(slot: string): boolean {
     state.equipped.offhand = null;
     if (runtime.craftTarget?.key === 'offhand') runtime.craftTarget = null;
   }
+  if (slot === 'helm') runtime.player.riverCharges = 0;
   state.equipped[slot] = null;
   state.inventory.push(it);
   if (runtime.craftTarget?.loc === 'eq' && runtime.craftTarget?.key === slot) {
@@ -423,6 +424,7 @@ export function equipItem(idx: number, forcedSlot?: string): boolean {
     state.equipped.offhand = null;
     runtime.craftTarget = null;
   }
+  if (targetSlot === 'helm') runtime.player.riverCharges = 0;
   state.equipped[targetSlot] = it; state.inventory.splice(idx, 1);
   if (old) state.inventory.push(old);
   if (runtime.craftTarget?.loc === 'inv') {

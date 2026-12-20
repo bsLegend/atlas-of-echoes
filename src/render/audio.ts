@@ -412,6 +412,13 @@ export const audio = {
     if (!this._canPlay('t0_drop', 40)) return;
     this._playSample('t0', () => this._playDivineSynthFallback());
   },
+  playSolidRiver() {
+    this.playT0Drop();
+    this.playNoise(1.25, 490, 0.9, 'lowpass', 0.18, 'high');
+    this.playSubImpact(135, 38, 0.8, 0.22, 0.9, 'high');
+    [987.77,1479.98,1975.53].forEach((hz,i) =>
+      this.playChime(hz, 1.4, 0.075, {delay:0.6+i*0.16, wet:0.82, pan:(i-1)*0.45, priority:'high'}));
+  },
   playT1Drop() {
     if (!this._canPlay('t1_drop', 40)) return;
     this._playSample('t1', () => this._playT1SynthFallback());

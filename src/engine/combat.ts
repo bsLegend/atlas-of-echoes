@@ -214,6 +214,33 @@ export function spawnProjectilePattern(opts: {
 }
 
 let lastWeaponWarning = -Infinity;
+function chargeSolidRiver(skillId:string, tx:number, ty:number, range:number, speed:number, scale:number) {
+  const p = runtime.player;
+  const helm = state.equipped.helm;
+  if (helm?.fx !== 'solid_river' || helm.bricked || p.hp <= 0) return;
+  const { burstAuto, burstHit, burstStep } = helm.stats;
+  const full = p.riverCharges === 3;
+  p.riverCharges = Math.min(3, (p.riverCharges || 0) + 1);
+  if (p.riverCharges < 3) return;
+  if (speed >= burstAuto) {
+    let nearest = null, distance = Infinity;
+    for (const enemy of findEnemiesNear(p.x, p.y, range, Infinity)) {
+      const d = Math.hypot(enemy.x-p.x, enemy.y-p.y);
+      if (!enemy.dead && d <= range && d < distance) { nearest = enemy; distance = d; }
+    }
+    if (!nearest) return;
+    tx = nearest.x;
+    ty = nearest.y;
+  } else if (!full) return;
+
+  p.riverCharges = 0;
+  p.hp += Math.max(0, p.maxHp - p.hp) * 0.1;
+  p.es += Math.max(0, p.maxEs - p.es) * 0.1;
+  const bonus = Math.min(120, Math.floor(Math.max(0,speed) / burstStep) * burstHit);
+  castSkill(skillId, tx, ty, true, {x:p.x, y:p.y}, scale,
+    { isRepeat:true, keepSupps:true, riverBurst:1 + bonus/100 });
+}
+
 export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null, dmgScale=1, opts: Record<string, any> = {}) {
   combatRevision++;
   let sk = SKILLS[skillId];
@@ -416,7 +443,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     const id = linkedMedium(skillId)?.mediumId;
     if (id === 'rhythm' || id === 'wind_rhythm') dmgScale *= 0.2;
   }
-  let effDmgScale = dmgScale;
+  let effDmgScale = dmgScale * (opts.riverBurst || 1);
   let aoeBoostMult = 1;
   let isRuthless = !!opts.isRuthless;
   const fowGem = suppDefs.find(g => g.cooldownBoost);
@@ -463,7 +490,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     fromTotemId:opts.fromTotemId,fromArcanistBrand:opts.fromArcanistBrand,
     brandedEnemyId:opts.brandedEnemyId,brandedMoreMult:opts.brandedMoreMult
   } : undefined;
-  const dotDps = (dot:number) => calculateSkillDamage(p,skillId,damageStats,supps,skLvl,{dot,dmgScale:effDmgScale}).totalDmg;
+  const dotDps = (dot:number) => calculateSkillDamage(p,skillId,damageStats,supps,skLvl,{dot,dmgScale:opts.riverBurst ? dmgScale : effDmgScale}).totalDmg;
   const hitOpts: Record<string, any> = { ...proxyHit, skLvl, isRuthless, originX: ox, originY: oy };
 
   const slamTotem=opts.fromTotemId!=null && supps.includes('earthbreaker');
@@ -748,7 +775,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
       buildExtra: () => ({ isEtherealKnife: true, castId })
     });
     audio.playKnifeFan();
-  } else if (sk.type === 'winter_orb' && opts.fromTotemId!=null) {
+  } else if (sk.type === 'winter_orb' && (opts.fromTotemId!=null || opts.riverBurst)) {
     const spd = sk.speed * projSpdMult;
     const woAoeRadius = Math.round(55 * aoeMult);
     const dist = Math.min(sk.range, Math.hypot(tx-ox,ty-oy));
@@ -775,6 +802,8 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     runtime.winterOrbChannelTimer = Math.max(runtime.winterOrbChannelTimer || 0, Math.max(0.32, castParams.effectiveCd * 1.6));
     runtime.winterOrbSupps = [...supps];
     runtime.winterOrbLvl = skLvl;
+    if (!isTriggered && !opts.fromMedium && st.uniques.has('solid_river'))
+      chargeSolidRiver(skillId,tx,ty,sk.range,castParams.incSpdPct,dmgScale);
     audio.playFrostCast();
     return;
   } else if (sk.type === 'tornado_shot') {
@@ -1032,6 +1061,10 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
   if (!isTriggered && !opts.isRepeat && st.keystones.has('twin_cast') && Math.random() < 0.35) {
     spawnFloater(p.x, p.y - 42, '\uE100 TWIN CAST', '#c084fc', false);
     castSkill(skillId, tx, ty, true, { x: ox, y: oy }, 0.65 * dmgScale, { isRepeat: true, ...(primaryFlameDashChain ? { dashChain: primaryFlameDashChain } : {}) });
+  }
+  if (!isTriggered && !opts.fromMedium && !opts.isRepeat && castParams.isSpell && !isMovement &&
+      !sk.tags.includes('Curse') && skillId !== 'arcanist_brand' && st.uniques.has('solid_river')) {
+    chargeSolidRiver(skillId,tx,ty,sk.range,castParams.incSpdPct,dmgScale);
   }
   return castParams;
 }
@@ -2047,8 +2080,11 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
     spawnParticles(e.x, e.y, '#ea580c', 8);
     audio.playAshBurn();
   }
-  if (e.shrineBuffId === 'shrine_covetous' && !e.isDummy && Math.random() < 0.45) {
-    const goldAmt = wishAmount(runtime.mirage?.wish, 'gold', Math.max(5, Math.round((10 + (runtime.monsterLevel || 1) * 3) * 0.25)));
+  const run = e.overrealmRole && runtime.overrealm;
+  const keeper = e.overrealmRole === 'keeper';
+  const quantity = run && !keeper ? run.ordinaryQuantity : 1;
+  if (e.shrineBuffId === 'shrine_covetous' && !e.isDummy && Math.random() < 0.45 * quantity) {
+    const goldAmt = (run ? overrealmDropMult(run) : 1) * wishAmount(runtime.mirage?.wish, 'gold', Math.max(5, Math.round((10 + (runtime.monsterLevel || 1) * 3) * 0.25)));
     runtime.groundLoot.push({ kind: 'currency', curId: 'gold', amt: goldAmt, x: e.x, y: e.y, tx: e.x + (Math.random() - 0.5) * 32, ty: e.y + (Math.random() - 0.5) * 32, t: 0 });
     recordCurrencyDrop('gold', goldAmt);
   }
@@ -2080,10 +2116,8 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
   let activePets = runtime.mapBlessedPets || [];
   let dropMult = 1;
   let afterlightMods: Record<string, any> | null = null;
-  const run = e.overrealmRole && runtime.overrealm;
   if (run) {
     activePets = run.blessedPets;
-    dropMult = run.dropMult;
   } else if (runtime.inAbyssDepths && runtime.depthsState) {
     activePets = runtime.depthsState.blessedPets || [];
     dropMult = runtime.depthsState.dropMult || 1;
@@ -2168,7 +2202,7 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
     : e.rarity === 'rare' ? (Math.random() < 0.40 ? 1 : 0)
     : e.rarity === 'magic' ? (Math.random() < 0.11 ? 1 : 0)
     : (Math.random() < 0.022 ? 1 : 0);
-  const exactRolls = baseRolls * iiqMult * (1 + (pb.rollBonus || 0)) + (run ? run.extra / 100 : 0);
+  const exactRolls = quantity * (baseRolls * iiqMult * (1 + (pb.rollBonus || 0)) + (run ? run.extra / 100 : 0));
   const rolls = Math.floor(exactRolls) + (Math.random() < (exactRolls % 1) ? 1 : 0);
   const dropSource = run ? 'overrealm' : e.isDelirium ? 'delirium' : e.isBreach ? 'breach' : e.isAbyss ? 'abyss' : e.isLegion ? 'legion' : e.isExpedition ? 'expedition' : e.isAfterlight ? 'afterlight' : e.isOutlaw ? 'outlaw' : runtime.mirage ? 'mirage' : null;
   const tierBoost = (e.deliriumBoss?lb.deliriumTierBoost:0) + (pb.uniqueTierBoost || 0) + (e.isBreach ? (pb.breachTierBoost || 0) : 0) + (e.isLegion ? ((lb.legionTierBoost || 0) + (pb.legionTierBoost || 0)) : 0) + (e.isExpedition ? ((lb.expeditionTierBoost || 0) + (pb.expeditionTierBoost || 0) + (e.expUniqueBoost || 0)) : 0) + (e.isAfterlight ? (0.20 + (lb.afterlightTierBoost || 0) + (e.isGoldenWraith ? 0.35 : 0)) : 0) + (e.isOutlaw ? (lb.outlawTierBoost || 0) : 0) + (e.isBoss ? 0.6 : (e.isLeagueBoss ? (lb.breachApex ? 1.2 : 0.8) : 0));
@@ -2178,7 +2212,7 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
     const card = rollCard();
     if (card) {
       const { color, tier } = cardRarity(card);
-      runtime.groundLoot.push({ kind:'card', cardId:card.id, amt:1, label:'✧ ' + card.name, color, tier,
+      runtime.groundLoot.push({ kind:'card', cardId:card.id, amt:run ? overrealmDropMult(run) : 1, label:'✧ ' + card.name, color, tier,
         x:e.x, y:e.y, tx:e.x + 24, ty:e.y - 20, t:0 });
       if (passesLootFilter({kind:'card', cardId:card.id})) {
         audio.playDrop(tier);
@@ -2188,10 +2222,11 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
     dropLootAt(e.x, e.y, iirMult * bossUniqBonus, {
       monster,
       source:dropSource, rarity:e.isBoss || e.isLeagueBoss ? 'boss' : e.rarity, tierBoost, petIds:activePets,
-      dropMult:run ? overrealmDropMult(run) : dropMult, afterlightMods
+      keeper, dropMult:run ? overrealmDropMult(run) : dropMult, afterlightMods
     }, { lb, pb });
   }
-  if (runtime.mode === 'map' && !runtime.inAbyssDepths && !runtime.bossRealm && e.rarity === 'rare' && (runtime.mapStats?.rareCorruptUniqChance || 0) > 0 && Math.random() < runtime.mapStats.rareCorruptUniqChance) {
+  if (runtime.mode === 'map' && !runtime.inAbyssDepths && !runtime.bossRealm && e.rarity === 'rare' && (runtime.mapStats?.rareCorruptUniqChance || 0) > 0 && Math.random() < runtime.mapStats.rareCorruptUniqChance * quantity) {
+    if (run) dropMult = overrealmDropMult(run);
     const baseCorruptUniq = makeItem(null, 'unique', runtime.monsterLevel+2, tierBoost, { source: dropSource, inMirage: !!runtime.mirage });
     baseCorruptUniq.corrupted = true;
     if (Math.random() < 0.45) {

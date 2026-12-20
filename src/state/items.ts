@@ -12,7 +12,7 @@ import { DESECRATED_MOD_POOL } from '../data/leagues';
 
 import { AURAS } from '../data/skills';
 
-import { EQUIP_SLOTS, UNIQUES, UNIQUE_TIERS, rollEternityCaps, rollMagebloodLegacies } from '../data/uniques';
+import { SOLID_RIVER_RANGES, EQUIP_SLOTS, UNIQUES, UNIQUE_TIERS, rollEternityCaps, rollMagebloodLegacies } from '../data/uniques';
 
 import { nextItemUid, state } from './store';
 
@@ -63,6 +63,7 @@ const offhandFallbacks: Record<OffhandType, string> = {
 };
 
 export function itemIcon(it: Item) {
+  if (it.fx === 'solid_river') return { src:'assets/items/SolidRiver.svg', fallback:ITEM_SLOT_SIGILS.helm };
   if (it.jewel) return { src:`assets/items/${it.fx==='voices'?'Voices':it.jewel}.svg`, fallback:'◆' };
   if (it.slot === 'weapon' && Object.hasOwn(weaponFallbacks, it.weaponType)) {
     return { src: `assets/items/${it.weaponType}.webp`, fallback: weaponFallbacks[it.weaponType] };
@@ -534,7 +535,8 @@ export function makeJewel(ilvl:number, rarity:string, cluster=false, voices=fals
 export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string, any> = {}) {
   if (slot==='jewel') return makeJewel(ilvl,rarity);
   if (rarity === 'unique') {
-    const pool = UNIQUES.filter(u => (!opts.uniqueId || opts.uniqueId === u.id) && (u.fx !== 'djinn_sash' || opts.inMirage || opts.source === 'mirage')
+    const pool = UNIQUES.filter(u => (!opts.uniqueId || opts.uniqueId === u.id) && (u.fx !== 'solid_river' || (opts.source === 'doorkeeper' && opts.uniqueId === u.id))
+      && (u.fx !== 'djinn_sash' || opts.inMirage || opts.source === 'mirage')
       && u.utier >= (opts.minUniqueTier ?? 0)
       && (!slot || u.slot === slot || (isRingSlot(slot) && isRingSlot(u.slot))));
     if (opts.uniqueId && !pool.length) throw new Error('Unavailable unique ' + opts.uniqueId);
@@ -555,9 +557,15 @@ export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string,
       if (r <= 0) { chosenTier = availTiers[i]; break; }
     }
     const tierPool = pool.filter(u => u.utier === chosenTier);
-    const u = (tierPool.length ? tierPool : pool)[Math.floor(Math.random() * (tierPool.length || pool.length))] || pool[0] || UNIQUES.find(u => u.fx !== 'djinn_sash');
+    const u = (tierPool.length ? tierPool : pool)[Math.floor(Math.random() * (tierPool.length || pool.length))] || pool[0] || UNIQUES.find(u => u.fx !== 'djinn_sash' && u.fx !== 'solid_river');
     const st = uniqueStats(u, ilvl);
     const item: Record<string, any> = { uid:nextItemUid('u'), name:u.name, slot:u.slot, rarity:'unique', utier:u.utier, ilvl, stats:st, fx:u.fx, implicits:[], corrupted:false, bricked:false, mirrored:false, fractured:false, locked:false, foreseeing:null };
+    if (u.fx === 'solid_river') {
+      item.rollRanges = structuredClone(SOLID_RIVER_RANGES);
+      for (const [key,[min,max]] of Object.entries(SOLID_RIVER_RANGES)) {
+        st[key] = min + Math.floor(Math.random() * (max - min + 1));
+      }
+    }
     if (u.fx === 'djinn_sash') {
       item.shrines = rollShrines();
     }

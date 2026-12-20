@@ -17,6 +17,11 @@ import { showLootBanner, updateHUD } from '../hud';
 
 import { playPullAnimation, pullActive } from '../pullAnimation';
 
+function duplicationLabel(pet, rank:number) {
+  const label = getLeaguePetDupSpec(rank).label;
+  return pet.league === 'overrealm' ? label.replace('ALL Drops', 'per drop') : label;
+}
+
 export function getPetPortraitUrl(petId) {
   const pet = (PACTSPIRITS as Record<string, any>)[petId];
   // Legacy portraits have opaque backgrounds that would obscure the silhouette.
@@ -297,7 +302,7 @@ export function renderPetConstellationTable(petId) {
   const hasDupProc = pet.category === 'league' && pet.rarity === 'legendary';
   const rows = [0, 1, 2, 3, 4, 5, 6].map(c => {
     const dupTxt = hasDupProc
-      ? `<span class="text-emerald-300 font-semibold">${getLeaguePetDupSpec(c).label}</span>`
+      ? `<span class="text-emerald-300 font-semibold">${duplicationLabel(pet,c)}</span>`
       : `<span class="text-emerald-300 font-mono">Always Active</span>`;
     const unlocked = curRank >= c;
     const isNext = (curRank + 1) === c;
@@ -309,7 +314,7 @@ export function renderPetConstellationTable(petId) {
       <div class="text-right leading-tight">${scaleTxt}${msTxt ? ` <span class="text-yellow-300 font-semibold">+ ★ ${msTxt}</span>` : ''}</div>
     </div>`;
   }).join('');
-  const hdr = hasDupProc
+  const hdr = hasDupProc && pet.league === 'overrealm' ? 'Base stats always active. Rolls separately per drop.' : hasDupProc
     ? 'Base Stats Always Active • Encounter 2×/3× ALL Drops Proc'
     : 'Always Active Passively (Flat Drop & Stat Scaling)';
   return `<div class="space-y-1 mt-1.5"><div class="text-[10px] font-bold uppercase tracking-wider text-amber-200">${hdr}</div>${rows}</div>`;
@@ -362,7 +367,7 @@ export function renderGachaModal() {
       <div class="flex-1 space-y-2 w-full">
         <div class="flex items-center justify-between flex-wrap gap-1">
           <span class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-[10px] font-bold text-amber-300 uppercase">★ Featured League Pactspirit</span>
-          <span class="text-xs font-mono text-amber-200">${fOwned ? `Owned: C${fOwned.constellation} (${getLeaguePetDupSpec(fOwned.constellation).label})` : 'Not Owned (10% 2× ALL Drops at C0)'}</span>
+          <span class="text-xs font-mono text-amber-200">${fOwned ? `Owned: C${fOwned.constellation} (${duplicationLabel(feat,fOwned.constellation)})` : `Not Owned (${duplicationLabel(feat,0)} at C0)`}</span>
         </div>
         <div>
           <h3 class="font-arpg text-lg font-bold" style="color:${feat.pal.accent}">${feat.name}</h3>
@@ -421,7 +426,7 @@ export function renderGachaModal() {
     if (!pet) return `<div class="bg-black/55 border border-dashed border-slate-700 rounded-lg p-2.5 text-center text-[11px] text-slate-500 flex flex-col justify-center min-h-[112px]">Empty ${kind==='league'?'League':'Drop'} Slot #${idx+1}</div>`;
     const cRank = state.petsOwned?.[pid]?.constellation || 0;
     const hasDupProc = pet.category === 'league' && pet.rarity === 'legendary';
-    const subTag = hasDupProc ? `C${cRank} • ${getLeaguePetDupSpec(cRank).label}` : `C${cRank} • Always Active`;
+    const subTag = hasDupProc ? `C${cRank} • ${duplicationLabel(pet,cRank)}` : `C${cRank} • Always Active`;
     return `<div class="${pet.rarity==='legendary'?'pet-card-leg':'pet-card-epic'} rounded-lg p-2 flex flex-col justify-between text-center">
       <div class="mx-auto w-14 h-16 rounded overflow-hidden border border-amber-400/50 bg-black/70 mb-1">
         ${getPetImgHtml(pid, 'w-full h-full object-cover object-top', pet.name)}
@@ -468,10 +473,10 @@ export function renderPetRoster() {
     const eq = (state.equippedLeaguePets||[]).includes(pet.id) || (state.equippedStandardPets||[]).includes(pet.id);
     const cRank = owned ? owned.constellation : 0;
     const hasDupProc = pet.category === 'league' && pet.rarity === 'legendary';
-    const statusTag = hasDupProc ? `Base Always Active • ${getLeaguePetDupSpec(cRank).label}` : 'Always Active (No Popup)';
+    const statusTag = hasDupProc ? `Base Always Active • ${duplicationLabel(pet,cRank)}` : 'Always Active (No Popup)';
     const nextRank = cRank < 6 ? cRank + 1 : 6;
     const curLine = formatPetModsAtRank(pet, cRank);
-    const nextDup = hasDupProc ? `${getLeaguePetDupSpec(nextRank).label}` : 'Always Active';
+    const nextDup = hasDupProc ? `${duplicationLabel(pet,nextRank)}` : 'Always Active';
     const nextLine = cRank < 6 ? `C${nextRank} (${nextDup}): ${formatPetModsAtRank(pet, nextRank)}` : 'MAX CONSTELLATION (C6)';
     return `<div class="${pet.rarity==='legendary'?'pet-card-leg':'pet-card-epic'} rounded-xl p-2.5 flex gap-2.5 items-start ${owned?'':'opacity-45 grayscale'}">
       <div class="w-16 h-20 shrink-0 rounded-lg overflow-hidden border border-amber-400/50 bg-black/70">

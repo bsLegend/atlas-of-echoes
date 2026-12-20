@@ -477,13 +477,13 @@ function updateOverrealmHUD() {
     if (el.textContent !== value) el.textContent = value;
   };
   const filled = run.floorKills >= run.earlyFinishKills;
-  const door = run.advanceChance ? `${run.advanceChance}% to advance` : `${run.keeperChance}% Doorkeeper chance`;
+  const door = run.everyDoor ? `${run.keeperChance}% Doorkeeper first` : run.advanceChance ? `${run.advanceChance}% to advance` : `${run.keeperChance}% Doorkeeper chance`;
   const deeper = run.phase === 'cleared' && runtime.leagues.overrealm[0]?.kind === 'deeper';
   const stage = run.phase === 'cleared' ? (!run.seconds && (deeper || !filled) ? 'Time expired' : 'Cleared')
     : run.phase === 'keeper' ? 'Doorkeeper' : run.disturbance || 'Containment';
   set('overrealmFloor', `Floor ${run.floor}/4 · ${stage}`);
-  const petBonus = run.dropMult > 1 ? `${run.dropMult}× loot · ` : '';
-  set('overrealmTime', petBonus + (run.phase === 'hunt' ? `${Math.ceil(run.seconds)}s · [T] Return` : '[T] Return'));
+  const quantity = run.ordinaryQuantity < 0.9 && run.phase !== 'keeper' ? Math.round(run.ordinaryQuantity / 0.9 * 100) + '% loot | ' : '';
+  set('overrealmTime', quantity + (run.phase === 'hunt' ? `${Math.ceil(run.seconds)}s · [T] Return` : '[T] Return'));
   const fill = document.getElementById('overrealmFill');
   fill.style.width = Math.min(100, 100 * run.floorKills / run.earlyFinishKills) + '%';
   fill.classList.toggle('contained', filled);
@@ -633,6 +633,11 @@ export function updateBarsHUD() {
   }
 
   const hudBuffs = buildHudBuffs(p, st);
+  if (p.riverCharges && st.uniques.has('solid_river')) hudBuffs.push({
+    key:'solidRiver', label:'Burst', icon:'\uE129', title:'Solid River', pillClass:'',
+    category:'Spell Burst', accentColor:'#67e8f9', stacks:p.riverCharges + '/3',
+    stats:['Discharge to repeat a spell and recover 10% of missing Life and Energy Shield.']
+  });
   const buffBarEl = document.getElementById('buffBar');
   if (buffBarEl) reconcileBuffBar(buffBarEl, hudBuffs);
   // The encounter panel already displays these stacks, so only register their tooltip.

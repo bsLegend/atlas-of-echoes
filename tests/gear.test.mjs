@@ -201,7 +201,7 @@ const { buildCodexPreviewItem } = await load('ui/modals/codexModal');
 const unique = (uniqueId, level=97) => makeItem(null,'unique',level,0,{uniqueId,inMirage:true});
 
 test('all 98 rebalanced uniques use the same signed stats and Divine ranges at every level',()=>{
-  const pool = UNIQUES.filter(u=>!['eternity','lone_walkers_boots'].includes(u.id));
+  const pool = UNIQUES.filter(u=>!['eternity','lone_walkers_boots','solid_river'].includes(u.id));
   assert.equal(pool.length,98);
   assert.equal(new Set(pool.map(u=>u.fx)).size,98);
   for (const u of pool) {

@@ -35,6 +35,7 @@ export function resetSupportEffects(p=runtime.player) {
 }
 
 export function resetCurseSupports() {
+  runtime.player.riverCharges = 0;
   Object.assign(runtime,emptyCurseSupports());
 }
 

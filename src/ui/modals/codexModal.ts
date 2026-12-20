@@ -1,7 +1,7 @@
 import { uniqueJewels, jewelEntries } from '../../data/jewels';
 import { STAT_META } from '../../data/statsMeta';
 import { identifyBase, uniqueOffhands } from '../../data/weapons';
-import { UNIQUE_FLAVOR, UNIQUE_TIERS, UNIQUES } from '../../data/uniques';
+import { SOLID_RIVER_RANGES, UNIQUE_FLAVOR, UNIQUE_TIERS, UNIQUES } from '../../data/uniques';
 import { normalizeItem, uniqueStats, uniqueRange, getDisplaySlotName, getItemIconHtml, isRingSlot } from '../../state/items';
 import { saveGame } from '../../state/save';
 import { state } from '../../state/store';
@@ -61,6 +61,7 @@ export function buildCodexPreviewItem(u: Record<string, any>) {
       rollRanges[k] = uniqueRange(u.fx, v);
     }
   });
+  if (u.fx === 'solid_river') Object.assign(rollRanges, SOLID_RIVER_RANGES);
   if (u.fx === 'lone_walkers_boots') {
     stats.eva = 425;
     stats.speed = 122;

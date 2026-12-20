@@ -11,7 +11,18 @@ export const UNIQUE_TIERS = {
 
 export const EQUIP_SLOTS = ['weapon','offhand','helm','chest','gloves','boots','belt','ring1','ring2','amulet'];
 
+export const SOLID_RIVER_RANGES = {
+  es:[146 + 250, 146 + 350], burstStep:[40,50], burstHit:[25,30], burstAuto:[130,150]
+};
+
 export const UNIQUES = [
+  { id:'solid_river', name:'Solid River', slot:'helm', utier:0, fx:'solid_river',
+    es:446, moveSpeed:-30, burstStep:45, burstHit:28, burstAuto:140,
+    affixLines:['Direct offensive spells build up to 3 charges. At full charges your next spell repeats for free.',
+      'Each full cast speed step grants more Spell Burst hit damage, up to 120%.',
+      'At the automatic threshold, burst at the nearest enemy on reaching 3 charges.',
+      'Recover 10% of missing Life and Energy Shield on discharge.'],
+    affixNotes:['Doorkeeper exclusive. Includes 146 base Energy Shield.'] },
   { id:'djinn_sash', name:"The Djinn’s Sash", slot:'belt', utier:0, hp:45, elemRes:10, fx:'djinn_sash', affixLines:["You have 1 permanent Shrine effect (25% chance for 2, excluding Divine Shrine)"], affixNotes:["Found only in Mirages"] },
   // Weapons (20)
   { id:'cospri',      name:"Cospri's Malice",        slot:'weapon',  utier:1, baseId:'jewelled_foil', localFlatCold:[45,95], localAps:12, localCrit:30, int:25, fx:'cospri', affixLines:["Added 45 to 95 Cold Damage", "12% Increased Attack Speed", "30% Increased Critical Strike Chance", "Trigger Ice Nova on Melee Critical Strike (0.25s CD)"] },

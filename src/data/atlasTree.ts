@@ -123,10 +123,10 @@ export const ATLAS_CLUSTERS = [
   {
     id:'c_or_ek3', league:'overrealm', isSpawn:false, name:'Master Key', zone:6, ...wheelAt(85, 815), anchor:'hw_800_-860',
     nodes:[
-      { suffix:'s0', type:'minor', name:'Lockpick', desc:'+3% chance to advance after Containment. +1% Doorkeeper chance at the final door.', mod:{ overrealmAdvance:3, overrealmKeeperChance:1 } },
+      { suffix:'s0', type:'minor', name:'Lockpick', desc:'+3% chance to advance after Containment. +1% Doorkeeper chance.', mod:{ overrealmAdvance:3, overrealmKeeperChance:1 } },
       { suffix:'s1', type:'minor', name:'Keyhole', desc:'+10% Overrealm IIQ.', mod:{ overrealmIiq:10 } },
       { suffix:'s2', type:'minor', name:'Latch', desc:'+15% Overrealm IIR.', mod:{ overrealmIir:15 } },
-      { suffix:'not', type:'notable', name:'Master Key', desc:'+7% chance to advance. +3% Doorkeeper chance at the final door.', mod:{ overrealmAdvance:7, overrealmKeeperChance:3 } }
+      { suffix:'not', type:'notable', name:'Master Key', desc:'+7% chance to advance. +3% Doorkeeper chance.', mod:{ overrealmAdvance:7, overrealmKeeperChance:3 } }
     ]
   },
   // === BREACH (3 Spawn + 3 Spec across Zones 1-6) ===
@@ -750,6 +750,20 @@ export function buildAtlasTree() {
       type: i === 2 ? 'notable' : 'minor', color: ATLAS_LEAGUE_META.expedition.color,
       desc: 'Expedition encounters in your Maps have +' + pct + '% increased chance to drop Activation Mediums.',
       mod: { activationMediumDropMod: pct / 100 }
+    });
+    linkNodes(previous, id);
+    previous = id;
+  });
+
+  previous = 'c_or_ek3_not';
+  ['Key of Ash', 'Key of Glass', 'Every Threshold'].forEach((name, i) => {
+    const id = 'c_or_ek3_keeper_' + i;
+    addNode({
+      id, name, ...polar(85 + i * 2.6, 902 + i * 38), clusterId:'c_or_ek3', league:'overrealm',
+      type:i === 2 ? 'notable' : 'minor', color:ATLAS_LEAGUE_META.overrealm.color,
+      desc:'+8% Doorkeeper chance (' + (14 + i*8) + '% total). -20% final quantity from other Overrealm sources (' +
+        (80 - i*20) + '% remaining).' + (i === 2 ? ' Check before advancing at every contained door. A Doorkeeper fight ends the run.' : ''),
+      mod:{ overrealmKeeperChance:8, overrealmPenalty:20, overrealmEveryDoor:i === 2 }
     });
     linkNodes(previous, id);
     previous = id;

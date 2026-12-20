@@ -9,10 +9,11 @@ import { saveGame } from '../../state/save';
 import { resetCurseSupports, clearBladeVortex, runtime, state } from '../../state/store';
 import { recordLeagueRun } from '../../state/tracker';
 import { showLootBanner, showShadowReward, updateHUD } from '../../ui/hud';
-import { passesLootFilter, bankGroundLoot, dropLootAt, playItemDropSound } from '../loot';
+import { makeItem } from '../../state/items';
+import { cloneDroppedItem, passesLootFilter, bankGroundLoot, dropLootAt, playItemDropSound } from '../loot';
 import { INVERSE_IMAGE_CHANCE, rollInverseImage } from '../../data/inverseImages';
 import { isWalkable } from '../mapGen';
-import { startLeagueEncounter, type LeagueProc } from '../pactspirits';
+import { rollLeagueCurrencyMultiplier, startLeagueEncounter, type LeagueProc } from '../pactspirits';
 import { rebuildSpatial } from '../spatial';
 import { spawnFloater } from '../update';
 import { getLeagueBonuses, recordLeagueQuestProgress, spawnLeagueMob } from './shared';
@@ -68,7 +69,7 @@ function enterOverrealm(entry: { x:number, y:number }, proc: LeagueProc) {
   runtime.groundLoot = [];
   resetCombat();
   runtime.overrealm = {
-    blessedPets:proc.pets, dropMult:proc.mult,
+    blessedPets:proc.pets, ordinaryQuantity:0.9, everyDoor:false,
     floor:0, phase:'hunt', seconds:0, floorKills:0, earlyFinishKills:0, shadowKills:[], keeperChance:2, advanceChance:0,
     shadows:[], iiq:0, iir:0, echo:0, currency:0, rare:0, unique:0, currencyEcho:0, upgrade:0, extra:0, cache:0, disturbance:null, eventTimer:0
   };
@@ -132,7 +133,9 @@ function startFloor(run: OverrealmRun) {
   const lb = getLeagueBonuses(run.blessedPets);
   run.floor++;
   const floor = OVERREALM_FLOORS[run.floor - 1];
-  run.keeperChance = 2 + lb.overrealmKeeperChance;
+  run.keeperChance = Math.min(30, 2 + lb.overrealmKeeperChance);
+  run.everyDoor = lb.overrealmEveryDoor;
+  run.ordinaryQuantity = 0.9 * (100 - lb.overrealmPenalty) / 100;
   run.seconds = floor.seconds + (lb.overrealmTime || 0);
   run.advanceChance = floor.advance ? floor.advance + (lb.overrealmAdvance || 0) : 0;
   run.disturbance = Math.random() * 100 < 25 + (lb.overrealmDisturbance || 0) ? pick(OVERREALM_DISTURBANCES) : null;
@@ -164,18 +167,19 @@ function startFloor(run: OverrealmRun) {
 }
 
 export function overrealmDropMult(run: OverrealmRun) {
-  return run.dropMult * (Math.random() * 100 < run.echo ? 2 : 1);
+  return rollLeagueCurrencyMultiplier(run.blessedPets) * (Math.random() * 100 < run.echo ? 2 : 1);
 }
 
-function reward(run: OverrealmRun, rolls: number, rarity: number) {
+function reward(run: OverrealmRun, rolls: number, rarity: number, keeper = false) {
   // Fixed caches follow the Afterlight reliquary scale. Map and gear IIQ/IIR
   // already affect the regular monster drops through combat.ts.
   const lb = getLeagueBonuses(run.blessedPets);
-  const count = Math.floor(rolls * (1 + run.cache / 100) * (1 + (run.iiq + (lb.overrealmIiq || 0)) / 100) + Math.random());
+  const quantity = (keeper ? 1 : run.ordinaryQuantity) * (1 + run.cache / 100);
+  const count = Math.floor(rolls * quantity * (1 + (run.iiq + (lb.overrealmIiq || 0)) / 100) + Math.random());
   const bonus = rarity + (run.iir + (lb.overrealmIir || 0)) / 100;
   for (let i = 0; i < count; i++) {
     dropLootAt(runtime.player.x, runtime.player.y, bonus, {
-      source:'overrealm', rarity:'rare', tierBoost:0.15 * run.floor, petIds:run.blessedPets, dropMult:overrealmDropMult(run)
+      source:'overrealm', keeper, rarity:'rare', tierBoost:0.15 * run.floor, petIds:run.blessedPets, dropMult:overrealmDropMult(run)
     });
   }
 }
@@ -210,13 +214,25 @@ export function onOverrealmKill(e: Enemy) {
   if (e.overrealmRole === 'keeper') {
     openPortal(run);
     recordLeagueQuestProgress('overrealm', 'overrealmKeepers');
-    reward(run, 20 + getLeagueBonuses(run.blessedPets).overrealmKeeperRolls, 4.5);
-    if (Math.random() < INVERSE_IMAGE_CHANCE) {
+    reward(run, 20 + getLeagueBonuses(run.blessedPets).overrealmKeeperRolls, 4.5, true);
+    const image = Math.random() < INVERSE_IMAGE_CHANCE;
+    const river = Math.random() < INVERSE_IMAGE_CHANCE;
+    if (image) {
       const { x, y } = runtime.player;
       const drop = { kind:'inverse', image:rollInverseImage(), amt:overrealmDropMult(run), label:'[T0] Inverse Image',
         tier:6, color:'#fde047', x, y, tx:x, ty:y-48, t:0 };
       runtime.groundLoot.push(drop);
       if (passesLootFilter(drop)) audio.playT0Drop();
+    }
+    if (river) {
+      const item = makeItem('helm', 'unique', runtime.monsterLevel + 2, 0, { uniqueId:'solid_river', source:'doorkeeper' });
+      const { x, y } = runtime.player;
+      const copies = overrealmDropMult(run);
+      for (let i = 0; i < copies; i++) {
+        runtime.groundLoot.push({ kind:'item', item:i ? cloneDroppedItem(item) : item, riverCopy:i > 0,
+          x, y, tx:x + 48 + i*18, ty:y + (i%2)*24, t:0 });
+      }
+      if (passesLootFilter({kind:'item', item})) audio.playSolidRiver();
     }
     showLootBanner('DOORKEEPER SLAIN · [F] Return with loot', 'text-amber-300');
     audio.playStrongboxUnlock();
@@ -254,13 +270,14 @@ export function exitOverrealm() {
   runtime.player.x = parent.x;
   runtime.player.y = parent.y;
   runtime.overrealm = null;
+  runtime.player.riverCharges = 0;
   restoreParent();
   for (let i = parent.originalLootCount; i < runtime.groundLoot.length; i++) {
     const loot = runtime.groundLoot[i];
     if (!passesLootFilter(loot)) continue;
     if (loot.kind === 'currency') audio.playCurrencyDrop(loot.curId);
     else if (loot.kind === 'inverse') audio.playT0Drop();
-    else if (loot.kind === 'item') playItemDropSound(loot.item);
+    else if (loot.kind === 'item' && loot.item.fx !== 'solid_river') playItemDropSound(loot.item);
   }
   document.getElementById('zoneTitle').textContent = parent.title;
   document.getElementById('zoneSub').textContent = parent.sub;
@@ -277,11 +294,13 @@ export function exitOverrealm() {
 }
 
 function resolveDoor(run: OverrealmRun) {
-  if (Math.random() * 100 < run.advanceChance) {
+  const encounter = () => Math.random() * 100 < run.keeperChance;
+  const intercepted = run.everyDoor && encounter();
+  if (!intercepted && Math.random() * 100 < run.advanceChance) {
     bankGroundLoot();
     resetCombat();
     startFloor(run);
-  } else if (Math.random() * 100 < run.keeperChance) {
+  } else if (intercepted || (!run.everyDoor && encounter())) {
     bankGroundLoot();
     resetCombat();
     run.phase = 'keeper';

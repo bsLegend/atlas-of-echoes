@@ -176,13 +176,13 @@ export const OVERREALM_SHADOWS = [
   { name:'Abundance', stat:'iiq', label:'item quantity', amount:10 },
   { name:'Fortune', stat:'iir', label:'item rarity', amount:20 },
   { name:'Reflection', stat:'echo', label:'chance to duplicate loot', amount:3 },
-  { name:'Wealth', stat:'currency', label:'currency quantity', amount:15 },
+  { name:'Wealth', stat:'currency', label:'currency quantity', amount:12 },
   { name:'Treasure', stat:'rare', label:'rare equipment chance', amount:15 },
   { name:'Destiny', stat:'unique', label:'unique drop chance', amount:25 },
-  { name:'Prosperity', stat:'currencyEcho', label:'chance to double currency', amount:4 },
+  { name:'Prosperity', stat:'currencyEcho', label:'chance to double currency', amount:3 },
   { name:'Ascension', stat:'upgrade', label:'chance to upgrade gear', amount:1 },
   { name:'Multiplicity', stat:'extra', label:'extra drop chance per kill', amount:1 },
-  { name:'Resonance', stat:'cache', label:'containment & boss loot', amount:20 }
+  { name:'Resonance', stat:'cache', label:'containment & boss loot', amount:16 }
 ] as const;
 export const OVERREALM_DOSSIER = {
   clock: { at: 1, name: 'Reverse Clock (+4s on touch)' },

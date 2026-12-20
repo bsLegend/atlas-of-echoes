@@ -1600,6 +1600,68 @@ export function drawWorldLabel(x, y, text, color, badge?: string) {
   ctx.fillStyle = color; ctx.fillText(text, x + (badge ? 9 : 0), y);
 }
 
+// Shared screen-space pass keeps the spiral aligned with both loot beam renderers.
+function drawFrozenCurrent(x:number, y:number, age:number) {
+  const t = age;
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.shadowColor = '#38bdf8';
+  ctx.shadowBlur = 7;
+  if (t < 1.6) {
+    const pulse = Math.max(0, 1 - t*4, 1 - Math.abs(t-0.9)*4);
+    if (pulse) {
+      const glow = ctx.createRadialGradient(0,0,0,0,0,90);
+      glow.addColorStop(0,'#e0ffff'); glow.addColorStop(1,'#0891b200');
+      ctx.globalAlpha = pulse;
+      ctx.fillStyle = glow;
+      ctx.fillRect(-90,-90,180,180);
+    }
+    const rise = Math.min(1,Math.max(0,(t-0.15)/0.45));
+    ctx.globalAlpha = Math.max(0,Math.min(1,(1.2-t)*3));
+    for (const sign of [-1,1]) {
+      ctx.strokeStyle = sign > 0 ? '#67e8f9' : '#c7d2fe';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      for (let j=0; j<=60*rise; j++) {
+        const u = j/60;
+        ctx.lineTo(sign*Math.sin(u*11-rise*4)*(14+10*u),-104*u);
+      }
+      ctx.stroke();
+    }
+    if (t >= 0.6) {
+      const fall = Math.max(0,t-1.2);
+      ctx.globalAlpha = Math.min(1,(1.6-t)*2.5);
+      for (let i=-3; i<=3; i++) {
+        ctx.save();
+        ctx.translate(i*(9+fall*30),-100+i*i+310*fall*fall-100*fall*Math.cos(i*4));
+        ctx.rotate(i*(0.14+fall*2));
+        const h = 18 + (i===0 ? 20 : Math.abs(i%2)*9);
+        ctx.beginPath();
+        ctx.moveTo(-6,0); ctx.lineTo(0,-h); ctx.lineTo(6,0); ctx.closePath();
+        ctx.fillStyle = '#2563eb'; ctx.fill();
+        ctx.strokeStyle = '#ecfeff'; ctx.lineWidth = 1.4; ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(0,-h); ctx.lineTo(5,0);
+        ctx.fillStyle = '#a5f3fc'; ctx.fill();
+        ctx.restore();
+      }
+    }
+  }
+  if (t >= 1.5 && t < 2.3) {
+    const r = (t-1.5)/0.8;
+    ctx.globalAlpha = 1-r;
+    ctx.beginPath(); ctx.ellipse(0,0,98*r,37*r,0,0,2*Math.PI);
+    ctx.strokeStyle = '#a5f3fc'; ctx.stroke();
+  }
+  ctx.fillStyle = '#67e8f9';
+  for (let i=0; i<16; i++) {
+    const u = (t*0.42+i*0.618)%1;
+    ctx.globalAlpha = Math.sin(u*Math.PI);
+    ctx.fillRect(Math.sin(i*37+u*5)*17,-u*140,2,4);
+  }
+  ctx.restore();
+}
+
 function drawLootTag(l, height: number) {
   const pos = worldToScreen(l.x, l.y, height);
   if (pos.x < 0 || pos.x > canvas.width || pos.y < 0 || pos.y > canvas.height) return;
@@ -1608,6 +1670,8 @@ function drawLootTag(l, height: number) {
   const lt = isItem && l.item.rarity !== 'unique' ? (l.item.lootTier || 1) : 1;
   const tier = (l.kind === 'card' || l.kind === 'gem' || l.kind === 'inverse') ? l.tier : l.kind === 'medium' ? 6 : !isItem ? CURRENCIES[l.curId].tier : (ut ? (ut.id===0?6:ut.id===1?5:ut.id===2?4:3) : lt>=5?5 : lt>=4?4 : l.item.rarity==='rare'?3:1);
   const color = (l.kind === 'card' || l.kind === 'gem' || l.kind === 'inverse') ? l.color : l.kind === 'medium' ? '#67e8f9' : !isItem ? CURRENCIES[l.curId].beam : (ut ? ut.beam : (lt>=3 ? LOOT_TIERS[lt].color : l.item.rarity==='rare'?'#facc15' : l.item.rarity==='magic'?'#60a5fa' : '#9ca3af'));
+  if (isItem && l.item.fx === 'solid_river' && !l.riverCopy)
+    drawFrozenCurrent(pos.x,pos.y,l.riverAge ?? 0);
   const highlighted = isItem && gearAction(l, state.lootGearRules?.[state.lootFilter]) === 'highlight';
   const uTag = ut && ut.id <= 1 ? `[T${ut.id}] ` : (lt >= 2 ? `[Q${lt}] ` : '');
   const text = (l.kind === 'card' || l.kind === 'gem' || l.kind === 'inverse') ? (l.amt > 1 ? l.amt + ' × ' : '') + l.label : l.kind === 'medium' ? l.label : !isItem ? `${CURRENCIES[l.curId].icon} ${l.amt>1?l.amt+' ':''}${CURRENCIES[l.curId].name}` : `${highlighted ? '★ ' : ''}${uTag}${l.item.name}`;

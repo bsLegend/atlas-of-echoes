@@ -30,13 +30,22 @@
   box-shadow: inset 0 0 28px #81ebff, 0 0 12px #fff;
   animation: chase-ring .66s .44s ease-out both;
 }
-.chase-bag {
+.chase-icon {
   width: 56vmin;
-  aspect-ratio: 320 / 340;
-  background: url('./chaseBag.svg') center / contain no-repeat;
+  aspect-ratio: 1;
   filter: drop-shadow(0 1vmin 1vmin #031138aa) drop-shadow(0 0 1vmin #bafaff);
   animation: chase-flight 1.48s both;
 }
+.chase-icon img, .chase-icon svg { width: 100%; height: 100%; object-fit: contain; }
+.chase-icon img {
+  box-sizing: border-box;
+  padding: .65vmin;
+  border-radius: 17%;
+  background: linear-gradient(140deg, #fff5c3, #9d5a25 27%, #ffeda3 45%, #754021 75%, #ffecbb);
+  box-shadow: 0 0 0 .45vmin #11132b;
+  scale: .86;
+}
+.chase-icon span { display: none; justify-content: center; font-size: 40vmin; }
 .chase-reveal i {
   width: .9vmin;
   height: 5vmin;

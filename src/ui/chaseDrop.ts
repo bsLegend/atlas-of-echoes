@@ -1,4 +1,5 @@
 import type { ChaseDrop } from '../engine/loot';
+import icons from '../styles/chaseIcons.svg?raw';
 import '../styles/chaseDrop.css';
 
 const pending: ChaseDrop[] = [];
@@ -20,6 +21,29 @@ export function queueChaseDrop(drop: ChaseDrop) {
   if (!active && !frame) frame = requestAnimationFrame(revealNext);
 }
 
+function renderIcon(container: HTMLElement, icon: ChaseDrop['icon']) {
+  if (typeof icon === 'object' && 'src' in icon) {
+    const image = new Image();
+    image.dataset.imgFallback = 'next';
+    image.alt = '';
+    image.src = icon.src;
+    const fallback = document.createElement('span');
+    fallback.textContent = icon.fallback;
+    container.append(image, fallback);
+    return;
+  }
+  container.innerHTML = icons;
+  const svg = container.querySelector('svg')!;
+  const use = document.createElementNS(svg.namespaceURI, 'use');
+  if (typeof icon === 'string') {
+    use.setAttribute('href', '#chase-' + icon);
+  } else {
+    svg.querySelector('#chase-engraving')!.setAttribute('d', icon.cardArt);
+    use.setAttribute('href', '#chase-house');
+  }
+  svg.append(use);
+}
+
 function revealNext() {
   frame = 0;
   const drop = pending.shift();
@@ -31,8 +55,9 @@ function revealNext() {
     <div class="chase-halo"></div>
     <div class="chase-dial"></div>
     <div class="chase-ring"></div>
-    <div class="chase-bag"></div>
+    <div class="chase-icon" aria-hidden="true"></div>
     <div class="chase-caption font-arpg" role="status"><small></small><strong></strong></div>`;
+  renderIcon(root.querySelector<HTMLElement>('.chase-icon')!, drop.icon);
   root.querySelector('small')!.textContent = drop.category;
   root.querySelector('strong')!.textContent = drop.name + (drop.count > 1 ? ' ×' + drop.count : '');
 

@@ -21,8 +21,8 @@ import { spawnFloater } from './update';
 
 import { audio } from '../render/audio';
 
-import type { RogueExileMeta } from '../types';
-import { makeItem, rollVaalImplicit } from '../state/items';
+import type { ActivationMediumId, RogueExileMeta } from '../types';
+import { itemIcon, makeItem, rollVaalImplicit } from '../state/items';
 
 import { nextItemUid, runtime, state } from '../state/store';
 
@@ -125,27 +125,34 @@ export function cloneDroppedItem(it) {
 
 const PICKUP_MERGE_RADIUS = TILE_SIZE * 1.25;
 
-export type ChaseDrop = { name:string; category:string; count:number };
+export type ChaseDrop = {
+  name:string;
+  category:string;
+  count:number;
+  icon:'mirror' | 'hinekora' | 'empower' | ActivationMediumId | ReturnType<typeof itemIcon> | { cardArt:string };
+};
 
 function chaseDrop(drop: typeof runtime.groundLoot[number]): ChaseDrop | undefined {
   switch (drop.kind) {
     case 'item':
       if (drop.item?.rarity === 'unique' && drop.item.utier === 0)
-        return { name:drop.item.name, category:UNIQUE_TIERS[0].label, count:1 };
+        return { icon:itemIcon(drop.item), name:drop.item.name, category:UNIQUE_TIERS[0].label, count:1 };
       break;
     case 'currency':
       if (drop.curId === 'mirror' || drop.curId === 'hinekora')
-        return { name:CURRENCIES[drop.curId].name, category:'Currency', count:drop.amt ?? 1 };
+        return { icon:drop.curId, name:CURRENCIES[drop.curId].name, category:'Currency', count:drop.amt ?? 1 };
       break;
     case 'gem':
       if (drop.gem?.kind === 'support' && drop.gem.gemId === 'empower')
-        return { name:SUPPORT_GEMS.empower.name, category:'Support Gem', count:1 };
+        return { icon:'empower', name:SUPPORT_GEMS.empower.name, category:'Support Gem', count:1 };
       break;
     case 'medium':
-      return { name:'Activation Medium', category:'T' + drop.gem.tier + ' - ' + ACTIVATION_MEDIUMS[drop.gem.mediumId].name, count:1 };
+      return { icon:drop.gem.mediumId, name:'Activation Medium', category:'T' + drop.gem.tier + ' - ' + ACTIVATION_MEDIUMS[drop.gem.mediumId].name, count:1 };
     case 'card':
-      if (drop.cardId === 'house')
-        return { name:cards.find(card => card.id === 'house')!.name, category:'Divination Card', count:drop.amt ?? 1 };
+      if (drop.cardId === 'house') {
+        const card = cards.find(card => card.id === 'house')!;
+        return { icon:{ cardArt:card.art }, name:card.name, category:'Divination Card', count:drop.amt ?? 1 };
+      }
   }
 }
 

@@ -61,7 +61,7 @@ const offhandFallbacks: Record<OffhandType, string> = {
   shield: '🛡️', quiver: '🏹', focus: '🔮'
 };
 
-function itemIcon(it: Item) {
+export function itemIcon(it: Item) {
   if (it.slot === 'weapon' && Object.hasOwn(weaponFallbacks, it.weaponType)) {
     return { src: `assets/items/${it.weaponType}.webp`, fallback: weaponFallbacks[it.weaponType] };
   }

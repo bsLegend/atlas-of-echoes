@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-150 -150 300 300" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="chase-gold" x2=".28" y2="1">
+      <stop stop-color="#fffad5"/><stop offset=".18" stop-color="#c48032"/><stop offset=".34" stop-color="#ffffd8"/>
+      <stop offset=".55" stop-color="#e2aa52"/><stop offset=".78" stop-color="#804019"/><stop offset="1" stop-color="#ffe8a0"/>
+    </linearGradient>
+    <linearGradient id="chase-glass" x2=".72" y2="1">
+      <stop stop-color="#162345"/><stop offset=".28" stop-color="#588cd6"/><stop offset=".47" stop-color="#dbffff"/>
+      <stop offset=".57" stop-color="#79e3ff"/><stop offset=".82" stop-color="#3358a0"/><stop offset="1" stop-color="#191735"/>
+    </linearGradient>
+    <radialGradient id="chase-violet" cx=".4" cy=".2" r=".8">
+      <stop stop-color="#eeafff"/><stop offset=".33" stop-color="#943ad0"/><stop offset=".8" stop-color="#301351"/><stop offset="1" stop-color="#0e0b27"/>
+    </radialGradient>
+    <linearGradient id="chase-ruby" x2=".3" y2="1">
+      <stop stop-color="#ffd4cc"/><stop offset=".32" stop-color="#ff4268"/><stop offset=".75" stop-color="#99032b"/><stop offset="1" stop-color="#3b0922"/>
+    </linearGradient>
+    <path id="chase-star" fill="#ffffec" d="M0-24 4-4 18 0 4 4 0 24-4 4-18 0-4-4Z"/>
+    <g id="chase-wing" fill="url(#chase-gold)" stroke="#44223c" stroke-width="2">
+      <path d="M53-93Q94-66 105-105Q112-63 81-43L66 8Q104-18 108-46Q117-5 79 27L55 52 41-69Z"/>
+      <path d="M52 59Q101 51 98 18Q112 65 56 85L32 80Z"/>
+    </g>
+    <g id="chase-mirror" transform="rotate(18)">
+      <use href="#chase-wing"/><use href="#chase-wing" transform="scale(-1 1)"/>
+      <g fill="#102442" stroke="url(#chase-gold)">
+        <path stroke-width="7" d="M-19 60H19L10 106 18 121 0 142-18 121-10 106Z"/>
+        <ellipse rx="79" ry="104" cy="-19" stroke-width="10"/>
+        <ellipse rx="65" ry="90" cy="-19" stroke-width="4" fill="url(#chase-glass)"/>
+        <path stroke-width="4" d="M0-143 22-112 0-86-22-112ZM0 55 21 78 0 101-21 78Z"/>
+      </g>
+      <path fill="white" opacity=".58" d="M-55-1Q-62-29-47-58L-14-91Q5-98 20-91ZM-48 21L39-72 43-65-45 30Z"/>
+      <use href="#chase-star" x="30" y="-35"/><use href="#chase-star" transform="translate(-28 37) scale(.5)"/>
+      <use href="#chase-star" transform="translate(0 -112) scale(.7)"/>
+      <path fill="#94efff" d="M0 64 10 78 0 92-10 78Z"/>
+    </g>
+    <g id="chase-hinekora">
+      <path d="M-60-16V-64a60 60 0 0 1 120 0V-16" fill="none" stroke="#29172f" stroke-width="36"/>
+      <path d="M-60-16V-64a60 60 0 0 1 120 0V-16" fill="none" stroke="url(#chase-gold)" stroke-width="26"/>
+      <path d="M-66-43V-64Q-66-114-17-128" fill="none" stroke="#fffbd0" stroke-width="4"/>
+      <path fill="url(#chase-violet)" stroke="url(#chase-gold)" stroke-width="9" d="M-103-36-64-27 0-59 64-27 103-36 93 66Q85 104 0 134Q-85 104-93 66Z"/>
+      <path fill="none" stroke="url(#chase-gold)" stroke-width="4" d="M-87-18-62-12 0-45 62-12 87-18 77 63Q70 91 0 118Q-70 91-77 63Z M-95 1-59 38-83 72M95 1 59 38 83 72"/>
+      <path fill="#311241" stroke="url(#chase-gold)" stroke-width="5" d="M0-29 66 36 0 103-66 36Z"/>
+      <circle cy="36" r="44" fill="url(#chase-violet)" stroke="#faacf7" stroke-width="2"/>
+      <path fill="#10091e" stroke="#fff4b6" stroke-width="4" d="M-8 35a17 17 0 1 1 16 0L16 65H-16Z"/>
+      <use href="#chase-star" x="-60" y="-96"/><use href="#chase-star" transform="translate(61 38) scale(.6)"/>
+    </g>
+    <g id="chase-empower" stroke="url(#chase-gold)" stroke-width="6">
+      <path fill="#410924" d="M0-141 111-21 96 41 0 141-96 41-111-21Z"/>
+      <g stroke="#ff8090" stroke-width="1.5">
+        <path fill="url(#chase-ruby)" d="M0-125 97-18 84 35 0 124-84 35-97-18Z"/>
+        <path fill="#ffb5a2" d="M0-125-61-8-97-18Z"/>
+        <path fill="#ff255a" d="M0-125 61-8 97-18Z"/>
+        <path fill="#790627" d="M61-8 97-18 84 35 0 124Z"/>
+        <path fill="#ffc2a9" d="M-61-8-84 35 0 124Z"/>
+        <path fill="url(#chase-ruby)" d="M0-84 61-8 0 87-61-8Z"/>
+      </g>
+      <path fill="#fff3c9" stroke="none" d="M0-58 42 2 0-22-42 2ZM0-11 30 9 0 53-30 9 0 26Z"/>
+      <use href="#chase-star" stroke="none" x="-59" y="-52"/>
+    </g>
+    <g id="chase-medium" stroke="url(#chase-gold)" fill="#0b1831">
+      <path stroke-width="5" d="M0-140 31-87 119-68 92 0 119 68 31 87 0 140-31 87-119 68-92 0-119-68-31-87Z"/>
+      <circle r="100" stroke-width="7"/><circle r="89" stroke-dasharray="2 7.32" stroke-width="6"/>
+      <circle r="79" fill="currentColor" stroke-width="3"/><circle r="68" fill-opacity=".72"/>
+      <path fill="currentColor" stroke-width="2" d="M0-131 13-105 0-82-13-105ZM0 131 13 105 0 82-13 105Z"/>
+    </g>
+    <g id="chase-rhythm" color="#27dae8">
+      <use href="#chase-medium"/>
+      <path d="M-61 0H-37L-21-26-6 44 14-49 30 0H61" fill="none" stroke="#dcffff" stroke-width="9"/>
+    </g>
+    <g id="chase-still_attack" color="#ff9d36">
+      <use href="#chase-medium"/>
+      <path d="M0-60 15-35 6 14H29V24H6V50H-6V24H-29V14H-6L-15-35Z" fill="#fff5ce"/>
+    </g>
+    <g id="chase-wind_rhythm" color="#68efa1">
+      <use href="#chase-medium"/>
+      <path d="M-47-19H0a13 13 0 1 0-13-13M-57 3H39a13 13 0 1 0-13-13M-36 25H14a13 13 0 1 1-13 13" fill="none" stroke="white" stroke-width="8"/>
+    </g>
+    <g id="chase-house" transform="rotate(9) translate(-84 -126)" stroke="url(#chase-gold)">
+      <rect width="168" height="252" rx="9" fill="#11132b" stroke-width="6"/>
+      <rect x="10" y="10" width="148" height="232" fill="url(#chase-violet)" stroke-width="2"/>
+      <path id="chase-engraving" transform="translate(12 30) scale(3)" fill="#15102f" stroke-width="1.4"/>
+      <use href="#chase-star" x="84" y="20"/><use href="#chase-star" x="84" y="232"/>
+    </g>
+  </defs>
+</svg>

@@ -158,13 +158,13 @@ test('computeSkillCastParams accumulates all cast speed modifiers additively int
 
   // Gear castSpeed (25) + atkSpd (10) + Arcane Surge (15) = 50% above baseline class/tree speed
   const baseInc = baseCastParams.incSpdPct;
-  // Supports: Faster Casting (35) + Culling Strike (10) + Momentum (20) = +65%
-  close(suppCastParams.incSpdPct - baseInc, 65, 1e-6);
+  // Supports: Faster Casting (35) + Culling Strike (10) + Momentum (15) = +60%
+  close(suppCastParams.incSpdPct - baseInc, 60, 1e-6);
 
   // Verify additive combination with stages (10 stages => +180%)
   const r1 = computeWinterOrbFireRate(10, baseInc);
   const r2 = computeWinterOrbFireRate(10, suppCastParams.incSpdPct);
-  close(r2 - r1, (1 / 1.2) * 0.65, 1e-6);
+  close(r2 - r1, (1 / 1.2) * 0.60, 1e-6);
 
   // Check exact sources contribute expected delta
   setupWinterOrbHero({ castSpeed: 0, atkSpd: 0, supps: [], arcaneSurge: false });
@@ -409,17 +409,17 @@ test('Winter Orb bolts do not directly collide and cannot split, pierce, fork, c
 });
 
 test('Winter Orb benefits from both area and projectile damage modifiers and updates tooltip overlap DPS', () => {
-  // Damage breakdown scales with conc (+42% more area), aoe (+15% more area), and gear projectileDamage (+50% inc)
+  // Damage breakdown scales with conc (+38% more area), aoe (+10% more area), and gear projectileDamage (+50% inc)
   setupWinterOrbHero();
   const baseBd = computeSkillDamageBreakdown('winter_orb', getPlayerStats(), [], 1);
 
   setupWinterOrbHero({ supps: ['conc'] });
   const concBd = computeSkillDamageBreakdown('winter_orb', getPlayerStats(), ['conc'], 1);
-  close(concBd.totalDmg / baseBd.totalDmg, 1.42, 1e-6);
+  close(concBd.totalDmg / baseBd.totalDmg, 1.38, 1e-6);
 
   setupWinterOrbHero({ supps: ['aoe'] });
   const aoeBd = computeSkillDamageBreakdown('winter_orb', getPlayerStats(), ['aoe'], 1);
-  close(aoeBd.totalDmg / baseBd.totalDmg, 1.15, 1e-6);
+  close(aoeBd.totalDmg / baseBd.totalDmg, 1.10, 1e-6);
 
   setupWinterOrbHero({ projectileDamage: 50 });
   const projBd = computeSkillDamageBreakdown('winter_orb', getPlayerStats(), [], 1);
@@ -446,12 +446,12 @@ test('Winter Orb benefits from both area and projectile damage modifiers and upd
   close(gmpM.totalDps / baseM.totalDps, 3 * 0.74, 1e-6);
   assert.equal(novaM.projCount, 8);
   assert.equal(novaM.woOverlap, 1);
-  close(novaM.totalDps / baseM.totalDps, 1 * 0.85, 1e-6);
+  close(novaM.totalDps / baseM.totalDps, 0.78, 1e-6);
 
   setupWinterOrbHero({ supps: ['gmp', 'aoe'], aoe: 35 });
   const gmpAoeM = computeSkillMetrics('winter_orb', ['gmp', 'aoe']);
   const baseAoeSt = computeSkillMetrics('winter_orb', []);
   assert.equal(gmpAoeM.projCount, 5);
   assert.equal(gmpAoeM.woOverlap, 5);
-  close(gmpAoeM.totalDps / baseAoeSt.totalDps, 5 * 0.74 * 1.15, 1e-6);
+  close(gmpAoeM.totalDps / baseAoeSt.totalDps, 5 * 0.74 * 1.10, 1e-6);
 });

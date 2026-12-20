@@ -461,7 +461,7 @@ export function renderSkillsModal(keepSupportPicker = false) {
     const m = sk ? computeSkillMetrics(sid) : null;
     const maxSock = sk ? getSkillSockets(sid) : 0;
     const supps = sk ? (state.skillSupports[sid] || []) : [];
-    const hasCoC = sk && isSupportCompatible(sk, 'coc', supps) && supps.includes('coc');
+    const hasCoC = sk && ['coc','cwc'].some(id=>supps.includes(id) && isSupportCompatible(sk,id,supps));
     const spells = (sid==='arcanist_brand' ? state.brandTriggers : state.cocTriggers)[sid] || [];
     const equippedSupportIds = sk ? getEquippedSupportIds('support', sid) : new Set<string>();
     const compatCount = sk ? getCompatibleSupports(sk,supps).filter(g => !equippedSupportIds.has(g.id)).length : 0;
@@ -671,7 +671,7 @@ export function changeSkillKey(code?: string) {
 }
 
 export function setCoCSpell(sid, spellId) {
-  if (sid!=='arcanist_brand' && !isSupportCompatible(SKILLS[sid], 'coc',state.skillSupports[sid])) return;
+  if (sid!=='arcanist_brand' && !['coc','cwc'].some(id=>state.skillSupports[sid]?.includes(id) && isSupportCompatible(SKILLS[sid],id,state.skillSupports[sid]))) return;
   const links = (sid==='arcanist_brand' ? state.brandTriggers : state.cocTriggers)[sid] ||= [];
   if (/^remove-\d+$/.test(spellId)) links.splice(Number(spellId.slice(7)), 1);
   else if (sid==='arcanist_brand' ? canLinkBrand(spellId) : COC_SPELLS.some(sp => sp.id === spellId)) links.push(spellId);

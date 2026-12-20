@@ -2,6 +2,7 @@ import { curseBlast, updateCurseSupports, curseDotDamage, updateEnemyCurses, get
 import { curseTaken } from './curseModifiers';
 import { updateBladeVortex } from './bladeVortex';
 import { updateBrands } from './brands';
+import { tickSupportEffects, tickImpulse } from './supportEffects';
 import { updateTotems, damageTotem, enemyTarget } from './totems';
 import { effectiveSkillLevel } from '../state/gems';
 import { SKILLS } from '../data/skills';
@@ -71,6 +72,7 @@ export function update(dt) {
     }
   }
   const p = runtime.player, st = getPlayerStats();
+  tickSupportEffects(dt,st);
   if (p.warlordT>0) p.warlordT -= dt;
   if (p.alchemistCd>0) p.alchemistCd -= dt;
   if (p.rfActive && weaponError(SKILLS.righteous_fire,state.equipped)) p.rfActive = false;
@@ -491,10 +493,11 @@ export function update(dt) {
       const rfParams = computeSkillCastParams('righteous_fire', st, rfRawSupps, rfLvl);
       const rfDefs = getSupportDefs(rfParams?.supps || []);
       const rfRad = 195 * (rfParams ? rfParams.aoeMult : (1 + st.aoe / 100));
-      let rfSuppMult = 1;
+      let rfSuppMult = 1+(p.crueltyPct||0)/100;
       for (const g of rfDefs) {
         if (g.moreDmg) rfSuppMult *= g.moreDmg;
         if (g.moreSpellDmg) rfSuppMult *= g.moreSpellDmg;
+        if (g.moreBurnDotPct) rfSuppMult *= 1+g.moreBurnDotPct/100;
         if (g.moreDotPct) rfSuppMult *= (1 + g.moreDotPct / 100);
         if (g.elemMore?.elem === 'fire') rfSuppMult *= g.elemMore.mult;
         if (g.elemMoreMap?.fire) rfSuppMult *= g.elemMoreMap.fire;
@@ -556,8 +559,8 @@ export function update(dt) {
             const woSk = SKILLS.winter_orb;
             const woAoeMult = woParams ? woParams.aoeMult : Math.max(0.45, 1 + st.aoe / 100 + (activeWoSupps.includes('aoe') ? 0.35 : 0) - (activeWoSupps.includes('conc') ? 0.28 : 0));
             const woProjSpdMult = (st.shrineProjSpeedMult || 1) * (1 + ((st.seqProjSpd || 0) + (st.gear.projectileSpeed || 0)) / 100);
-            const woSpd = woSk.speed * woProjSpdMult;
             const woPMods = getSuppProjMods(activeWoSupps, st);
+            const woSpd = woSk.speed * woProjSpdMult * woPMods.speedMult;
             const ox = p.x, oy = p.y - 20;
             const baseAng = Math.atan2(woTarget.y - oy, woTarget.x - ox);
             const woAoeRadius = Math.round(WINTER_ORB_BASE_AOE * woAoeMult);
@@ -669,6 +672,8 @@ export function update(dt) {
     if (e.curse) e.curse.stored += (beforeDots-e.hp)*0.15;
     if (state.ascendancyId) tickAscendancyTarget(e,decay);
     if ((e.maimT || 0) > 0) e.maimT = Math.max(0, e.maimT - decay);
+    if (e.impulse) tickImpulse(e,dt);
+    if (e.blindT>0) e.blindT=Math.max(0,e.blindT-decay);
     if ((e.stunT || 0) > 0) e.stunT = Math.max(0, e.stunT - decay);
     if (e.hitFlash > 0) e.hitFlash -= dt;
     if (e.hp <= 0) {
@@ -1299,7 +1304,14 @@ export function update(dt) {
       if (pr.fork) {
         pr.fork = false;
         const baseA = Math.atan2(pr.vy, pr.vx), spd = Math.hypot(pr.vx, pr.vy);
-        [-0.42, 0.42].forEach(off => runtime.projectiles.push({ ...pr, dmgMap: pr.dmgMap ? { ...pr.dmgMap } : null, vx:Math.cos(baseA+off)*spd, vy:Math.sin(baseA+off)*spd, life:0.45, fork:false, hitSet:new Set(pr.hitSet) }));
+        const gem=getSupportDefs(pr.supps).find(g=>g.fork);
+        const count=gem?.forkCount??2;
+        const depth=(pr.forkDepthRemaining??gem?.forkDepth??1)-1;
+        for (let j=0;j<count;j++) {
+          const angle=baseA+0.42*(2*j/(count-1)-1);
+          runtime.projectiles.push({...pr,vx:Math.cos(angle)*spd,vy:Math.sin(angle)*spd,life:0.45,
+            fork:depth>0,forkDepthRemaining:depth,hitSet:new Set(pr.hitSet)});
+        }
       }
       if (pr.canReturn && !pr.returning) {
         const retMult = pr.returnDamageMult ?? 0.50;
@@ -1329,7 +1341,7 @@ export function update(dt) {
       ef.tick -= dt;
       if (ef.tick <= 0) {
         ef.tick = 0.35;
-        let suppDotMult = 1;
+        let suppDotMult = 1+(p.crueltyPct||0)/100;
         for (const g of getSupportDefs(ef.supps || [])) {
           if (g.moreDotPct) suppDotMult *= (1 + g.moreDotPct / 100);
         }
@@ -1366,10 +1378,14 @@ export function update(dt) {
         }
       } else if (ef.type === 'lunge_line') {
         // Visual wind-up telegraph expires cleanly
+      } else if (ef.supportProc) {
+        runtime.effects.push({type:'slam',eruption:ef.supportProc,ang:ef.ang,x:ef.x,y:ef.y,r:ef.r,life:0.32,maxLife:0.32,color:ef.color});
+        hitEnemiesInRadius(ef.x,ef.y,ef.r,ef.dmg,ef.supportProc==='fissure'?'fire':'cold',[],null,false,true,ef.dmgMap,
+          {...ef.proxyHit,supportProc:ef.supportProc});
       } else if (ef.type === 'god_hammer') {
         runtime.effects.push({ type:'slam', x:ef.x, y:ef.y, r:ef.r, life:0.35, maxLife:0.35, color:'#fbbf24' });
         audio.playSlam();
-        hitEnemiesInRadius(ef.x, ef.y, ef.r, ef.dmg, ef.elem || 'fire', ef.supps || [], ef.skillId || 'hammer_of_gods', true, ef.isTriggered, ef.dmgMap || null, { isRuthless: !!ef.isRuthless });
+        hitEnemiesInRadius(ef.x, ef.y, ef.r, ef.dmg, ef.elem || 'fire', ef.supps || [], ef.skillId || 'hammer_of_gods', true, ef.isTriggered, ef.dmgMap || null, { ...ef.proxyHit, isRuthless: !!ef.isRuthless });
       }
       runtime.effects.splice(i, 1);
     }

@@ -1,6 +1,6 @@
 import { emit } from '../events';
 import { cards } from '../data/divination';
-import { ACTIVATION_MEDIUMS, SUPPORT_GEMS } from '../data/supports';
+import { ACTIVATION_MEDIUMS, SUPPORT_GEMS, pickRitualSupport } from '../data/supports';
 import { createGem } from '../state/gems';
 import { wishAmount } from '../data/mirage';
 import { balanceBonusOrb, CURRENCIES } from '../data/currencies';
@@ -143,8 +143,8 @@ function chaseDrop(drop: typeof runtime.groundLoot[number]): ChaseDrop | undefin
         return { icon:drop.curId, name:CURRENCIES[drop.curId].name, category:'Currency', count:drop.amt ?? 1 };
       break;
     case 'gem':
-      if (drop.gem?.kind === 'support' && drop.gem.gemId === 'empower')
-        return { icon:'empower', name:SUPPORT_GEMS.empower.name, category:'Support Gem', count:1 };
+      if (drop.gem?.kind === 'support' && SUPPORT_GEMS[drop.gem.gemId]?.tags.some(t=>t==='Exceptional'||t==='Awakened'))
+        return { icon:'empower', name:SUPPORT_GEMS[drop.gem.gemId].name, category:'Support Gem', count:1 };
       break;
     case 'medium':
       return { icon:drop.gem.mediumId, name:'Activation Medium', category:'T' + drop.gem.tier + ' - ' + ACTIVATION_MEDIUMS[drop.gem.mediumId].name, count:1 };
@@ -210,7 +210,7 @@ export function dropCurseSupport(e, count:number) {
   const endgame = (e.isBoss && runtime.mapTier>=14) || e.isRealmBoss;
   if (!ritual && !endgame) return;
   const roll = Math.random();
-  const id = ritual ? (roll<0.02 ? 'hextoad' : roll<0.04 ? 'hexpass' : null)
+  const id = ritual ? (roll<Math.min(0.10,0.06+0.0025*Math.max(0,runtime.mapTier-10)) ? pickRitualSupport().id : null)
     : roll<0.01 ? 'eldritch_blasphemy' : roll<0.03 ? 'awakened_blasphemy' : roll<0.05 ? 'awakened_hextouch' : null;
   if (id) dropSupport(runtime.groundLoot,id,count,e.x,e.y,e.x,e.y-40);
 }

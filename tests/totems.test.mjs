@@ -166,3 +166,21 @@ test('totems have 10000 base life at all gem levels and scale with totemLifePct'
   assert.equal(r.totems[0].maxHp,12500);
   assert.equal(r.totems[0].hp,12500);
 });
+
+test('Earthbreaker targets a nearby enemy and Focused Ballistas wait for an attack',()=>{
+  const hero=setup();
+  hero.equipped.weapon.weaponType='staff_2h';
+  const e=enemy(385);
+  summon(hero,['earthbreaker','multiple_totems'],'ground_slam');
+  assert.equal(r.totems.length,2);
+  assert.equal(r.totems[0].totemKind,'slam');
+  updateTotems(0.5);
+  assert.ok(e.hp<e.maxHp);
+  r.totems=[];
+  hero.equipped.weapon.weaponType='bow';
+  summon(hero,['ballista_totem','focused_ballista'],'split_arrow');
+  updateTotems(1);
+  assert.equal(r.projectiles.length,0);
+  castSkill('rain_of_arrows',500,200);
+  assert.ok(r.projectiles.some(pr=>pr.fromTotemId===r.totems[0].id));
+});

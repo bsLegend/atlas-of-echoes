@@ -439,7 +439,7 @@ export function updateHUD() {
       }
       const sk = SKILLS[sid];
       const totem = getEffectiveSkillTags(sk,state.skillSupports[sid]).includes('Totem');
-      const hasCoC = isSupportCompatible(SKILLS[sid], 'coc',state.skillSupports[sid]) && (state.skillSupports[sid] || []).includes('coc');
+      const trigger = ['coc','cwc'].find(id=>state.skillSupports[sid]?.includes(id) && isSupportCompatible(SKILLS[sid],id,state.skillSupports[sid]));
       const isMov = !!sk.tags?.includes('Movement');
       const borderCls = (isSpaceSlot || isMov) ? 'border-cyan-400/75' : '';
       return `<button data-hotbar-slot="${i}" ${weaponError(sk,state.equipped,state.skillSupports[sid]) ? 'style="border:2px solid #e11d48;opacity:.5"' : ''} data-action="cast-skill" data-id="${sid}" data-tip="skill" data-sid="${sid}" class="tl-skill-btn relative w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center text-lg ${borderCls}">
@@ -447,9 +447,9 @@ export function updateHUD() {
         <span class="skill-cd-overlay hidden" data-cd-overlay="${i}"></span>
         <span class="skill-cd-text hidden" data-cd-text="${i}"></span>
         <span class="absolute -bottom-1 left-1/2 -translate-x-1/2 z-10 text-[8.5px] bg-black/95 border ${isSpaceSlot || isMov ? 'border-cyan-500/50 text-cyan-300' : 'border-amber-500/40 text-amber-200'} px-1 rounded font-mono">${keyLabel}</span>
-        <span class="hidden absolute ${hasCoC ? '-bottom-0.5 -right-1.5' : '-top-1 -right-1'} z-10 text-[9px] bg-emerald-700/95 border border-emerald-300/70 px-1 rounded-full text-white font-mono font-bold" data-charge-badge="${i}"></span>
+        <span class="hidden absolute ${trigger ? '-bottom-0.5 -right-1.5' : '-top-1 -right-1'} z-10 text-[9px] bg-emerald-700/95 border border-emerald-300/70 px-1 rounded-full text-white font-mono font-bold" data-charge-badge="${i}"></span>
         ${totem ? '<span class="absolute -top-1 -right-1 z-10 text-[8px] bg-violet-800 px-1 rounded text-white font-bold">Totem</span>' : ''}
-        ${hasCoC ? '<span class="absolute -top-1 -right-1 z-10 text-[8px] bg-rose-600 px-1 rounded text-white font-bold">CoC</span>' : ''}
+        ${trigger ? `<span class="absolute -top-1 -right-1 z-10 text-[8px] bg-rose-600 px-1 rounded text-white font-bold">${SUPPORT_GEMS[trigger].short}</span>` : ''}
       </button>`;
     }).join('');
     cooldownSlots.length = 0;
@@ -1278,8 +1278,8 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
       accentColor: '#ea580c',
       stacks: `${st.rage}/${st.asc.furiousWellspring ? 30 : 50}`,
       stats: [
-        `+${st.rage}% More Attack Damage`,
-        `+${Math.round(st.rage * 0.5)}% Increased Attack Speed`,
+        `+${+(st.rage*0.7).toFixed(1)}% More Attack Damage`,
+        `+${Math.round(st.rage * 0.4)}% Increased Attack Speed`,
       ],
     });
   }
@@ -1335,8 +1335,8 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
       accentColor: '#7c3aed',
       duration: `${sec}s`,
       stats: [
-        '+10% More Damage',
-        '10% Less Physical & Elemental Damage Taken',
+        '+8% More Damage',
+        '8% Less Physical & Elemental Damage Taken',
       ],
     });
   }
@@ -1428,6 +1428,20 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
   }
 
   // Momentum
+  function supportBuff(key:string,title:string,icon:string,stats:string[],time?:number,stacks?:string) {
+    const duration=time>0 ? time.toFixed(1)+'s' : undefined;
+    buffs.push({key,title,icon,stats,duration,stacks,category:'Support Buff',accentColor:'#c4b5fd',
+      label:[icon,title,stacks,duration].filter(Boolean).join(' '),
+      pillClass:'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-violet-950/90 border border-violet-400 text-[10px] text-violet-200 font-bold'});
+  }
+  if (p.crueltyT>0) supportBuff('cruelty','Cruelty','◆',[`+${p.crueltyPct.toFixed(1)}% More Damage over Time`],p.crueltyT);
+  if (p.innervationT>0) supportBuff('innervation','Innervation','ϟ',['Adds 24 Lightning Damage plus 7 per skill level'],p.innervationT);
+  if (p.intensityStacks>0) supportBuff('intensity','Intensity','◎',['Lose one stack per 160px moved'],0,'×'+p.intensityStacks);
+  if (p.traumaSupportStacks>0) supportBuff('trauma','Trauma','✦',['+7 Physical Damage per stack'],p.traumaSupportT,'×'+p.traumaSupportStacks);
+  if (p.trinityResonance) {
+    const values=['fire','cold','light'].map(k=>Math.ceil(p.trinityResonance[k]));
+    if (values.some(Boolean)) supportBuff('resonance','Trinity Resonance','△',['Fire / Cold / Lightning','At 25+ in two elements gain 30% more elemental damage and 14% penetration'],0,values.join('/'));
+  }
   if ((p.momentumStacks || 0) > 0 && (p.momentumTimer || 0) > 0) {
     const sec = p.momentumTimer.toFixed(1);
     buffs.push({
@@ -1441,8 +1455,8 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
       duration: `${sec}s`,
       stacks: `×${p.momentumStacks}`,
       stats: [
-        `+${p.momentumStacks * 6}% Increased Movement Speed`,
-        `+${p.momentumStacks * 5}% More Damage`,
+        `+${p.momentumStacks * 5}% Increased Movement Speed`,
+        `+${p.momentumStacks * 4}% More Damage`,
       ],
     });
   }

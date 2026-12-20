@@ -34,7 +34,7 @@ import { getPlayerStats, resetPlayerTempBuffs } from '../state/stats';
 
 import { saveGame } from '../state/save';
 
-import { resetCurseSupports, clearBladeVortex, runtime, state } from '../state/store';
+import { resetCurseSupports, clearBladeVortex, resetSupportEffects, runtime, state } from '../state/store';
 
 import { showLootBanner, resetDummyDps, updateBarsHUD, updateHUD } from '../ui/hud';
 
@@ -212,6 +212,7 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
   runtime.player.hp = runtime.player.maxHp = st.maxHp;
   runtime.player.es = runtime.player.maxEs = st.maxEs;
   runtime.player.mp = runtime.player.maxMp = st.maxMp;
+  resetSupportEffects();
   runtime.player.rfActive = false; runtime.player.traumaStacks = 0;
   runtime.player.recentHitTimer = 0; runtime.player.hitVolleys = new Set();
   runtime.player.charges = { end:0, endT:0, frenzy:0, frenzyT:0, power:0, powerT:0 };

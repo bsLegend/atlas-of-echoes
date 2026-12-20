@@ -20,6 +20,17 @@ function model(kind:string) {
     h.ring(gold,[0,52,0],12,14,1);
     h.shard(0xa855f7,[0,52,0],[8,13,8],0,true);
     h.shard(0xffedff,[0,53,4],[4,8,4],0,true);
+  } else if (kind==='slam') {
+    h.loft(wood,[[7,0,0,12,12],[23,0,0,9,9],[36,0,0,12,12]]);
+    for (const y of [10,23,33]) h.ring(bronze,[0,y,0],12,12,2);
+    h.box(iron,[0,44,0],[44,21,18],3);
+    h.box(bronze,[0,44,0],[13,24,21],2);
+    for (const side of [-1,1]) {
+      h.box(gold,[side*18,44,0],[4,23,21],1);
+      h.box(iron,[side*23,44,0],[7,19,17],2);
+      h.shard(0xff7822,[0,44,side*11],[5,9,2],0,true);
+      h.strand(ivory,[[side*9,19,0],[side*15,23,0],[side*20,34,0]],[1,3,4]);
+    }
   } else {
     h.box(wood,[0,21,0],[15,32,14],2);
     for (const y of [11,28,34]) h.box(bronze,[0,y,0],[18,4,16],1);
@@ -95,6 +106,34 @@ export function syncBrandsTotems(parent,time,st) {
     ring.position.set(m.x,3,m.y);
     ring.scale.setScalar(m.radius*(0.1+0.9*f));
   }
+  for (const ef of runtime.effects) {
+    if (!ef.eruption) continue;
+    const crystal=ef.eruption==='crystalfall';
+    const group=take(parent,ef.eruption,()=>{
+      const h=hardware();
+      for (let i=0;i<9;i++) {
+        const angle=i*tau/9;
+        const radius=18+(i%3)*21;
+        if (crystal) {
+          const x=Math.cos(angle)*radius,z=Math.sin(angle)*radius;
+          const height=32-i%3*7;
+          h.shard(0x3498cc,[x,height,z],[10,height,11],-0.35*Math.cos(angle));
+          h.shard(0xb9f9ff,[x+3,height*1.1,z+2],[6,height,6],-0.35*Math.cos(angle),true);
+        } else {
+          const x=i*18-81,z=(i%2 ? 1 : -1)*10;
+          const path:[number,number,number][]=[[x,5,z],[x+18,5,-z]];
+          h.strand(0xa32e0c,path,7);
+          h.strand(0xffc253,path,3,true);
+          h.shard(0xff6918,[x,11,z],[4,9+i%3*6,5],angle,true);
+        }
+      }
+      return h.finish();
+    });
+    const scale=ef.r/100;
+    group.position.set(ef.x,0,ef.y);
+    group.rotation.y=-ef.ang;
+    group.scale.set(scale,scale*Math.sin(Math.PI*ef.life/ef.maxLife),scale);
+  }
   for (const {used,items} of pools.values()) for (let i=used;i<items.length;i++) items[i].visible=false;
 }
 
@@ -107,6 +146,28 @@ export function drawBrandsTotems(ctx:CanvasRenderingContext2D,project?,st?) {
     ctx.lineWidth=width;
     ctx.arc(x,y,r,-tau/4,tau*(f-0.25));
     ctx.stroke();
+  }
+  if (!project) for (const ef of runtime.effects) {
+    if (!ef.eruption) continue;
+    ctx.save();
+    ctx.translate(ef.x,ef.y);
+    ctx.rotate(ef.ang);
+    ctx.globalAlpha=Math.sin(Math.PI*ef.life/ef.maxLife);
+    ctx.fillStyle=ef.color;
+    ctx.strokeStyle='#fff4dc';
+    ctx.lineWidth=2;
+    ctx.beginPath();
+    for (let i=0;i<9;i++) {
+      if (ef.eruption==='crystalfall') {
+        ctx.rotate(tau/9);
+        ctx.moveTo(-8,12); ctx.lineTo(0,ef.r*(0.5+0.12*(i%3))); ctx.lineTo(8,12);
+        ctx.closePath();
+      } else ctx.lineTo((i-4)*ef.r*0.2,i%2 ? 10 : -10);
+    }
+    if (ef.eruption==='crystalfall') ctx.fill();
+    else { ctx.strokeStyle=ef.color; ctx.lineWidth=7; ctx.stroke(); ctx.strokeStyle='#ffe096'; ctx.lineWidth=2; }
+    ctx.stroke();
+    ctx.restore();
   }
   for (const b of runtime.brands) {
     const attached=b.attachedEnemyId!=null;
@@ -140,7 +201,12 @@ export function drawBrandsTotems(ctx:CanvasRenderingContext2D,project?,st?) {
       ctx.fillRect(-9,-42,18,42); ctx.strokeRect(-9,-42,18,42);
       ctx.fillStyle=t.hitFlash>0 ? '#fff' : t.totemKind==='spell' ? '#c084fc' : '#fbbf24';
       ctx.font='bold 34px serif'; ctx.textAlign='center';
-      ctx.fillText(t.totemKind==='spell' ? '♦' : '➶',0,-28);
+      if (t.totemKind==='slam') {
+        ctx.fillRect(-24,-49,48,17);
+        ctx.strokeRect(-24,-49,48,17);
+        ctx.fillStyle='#8c3417';
+        ctx.fillText('♦',0,-30);
+      } else ctx.fillText(t.totemKind==='spell' ? '♦' : '➶',0,-28);
       if (t.totemKind==='ballista') arc(0,-11,28,'#b77938',0.5,5);
       ctx.restore();
     }

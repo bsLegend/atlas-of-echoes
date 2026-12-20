@@ -15,7 +15,7 @@ import { AURAS, SKILLS } from '../data/skills';
 
 import { calculateSkillDamage } from '../engine/skillDamage';
 
-import { isSupportCompatible, getSupportDefs } from '../data/supports';
+import { supportCost, isSupportCompatible, getSupportDefs } from '../data/supports';
 
 import { EQUIP_SLOTS, createEmptyEternityBuffs, getMagebloodSummary } from '../data/uniques';
 
@@ -25,7 +25,7 @@ import { normalizeItem } from './items';
 
 import { getActiveAtlasNodes } from './save';
 
-import { clearBladeVortex, runtime, state } from './store';
+import { clearBladeVortex, resetSupportEffects, runtime, state } from './store';
 
 
 
@@ -423,10 +423,10 @@ export function getPlayerStats(): Record<string, any> {
   if (runtime.player.windBurstT > 0) { atkSpd += 15; speed += 36; }
   if ((runtime.player.phaseDashT || 0) > 0) speed += Math.round(speed * 0.25);
   const momentumStacks = ((runtime.player.momentumTimer || 0) > 0 && (runtime.player.momentumStacks || 0) > 0) ? runtime.player.momentumStacks : 0;
-  if (momentumStacks > 0) speed += Math.round(speed * momentumStacks * 0.06);
+  if (momentumStacks > 0) speed += Math.round(speed * momentumStacks * 0.05);
   const rage = Math.max(0, Math.min(50, Math.floor(runtime.player.rage || 0)));
   if (asc.druidicChampion && rage >= 30) aoe += 25;
-  if (rage > 0) atkSpd += Math.round(rage * 0.5);
+  if (rage > 0) atkSpd += Math.round(rage * 0.4);
   const elusiveEffect = (runtime.player.elusiveT || 0) > 0 ? Math.max(0, Math.min(100, runtime.player.elusiveEffect || 0)) : 0;
   if (elusiveEffect > 0) {
     const elFrac = elusiveEffect / 100;
@@ -437,7 +437,7 @@ export function getPlayerStats(): Record<string, any> {
   const arcaneSurgeBuffActive = (runtime.player.arcaneSurgeBuffT || 0) > 0;
   if (arcaneSurgeBuffActive) moreSpellDmg += 20;
   const infusionActive = (runtime.player.infusionT || 0) > 0;
-  if (infusionActive) { physDr += 10; elemDr += 10; }
+  if (infusionActive) { physDr += 8; elemDr += 8; }
   const fortifyStacks = (runtime.player.fortifyT || 0) > 0 ? Math.min(20, Math.max(0, Math.floor(runtime.player.fortifyStacks || 0))) : 0;
   const combatRushActive = (runtime.player.combatRushT || 0) > 0;
   if (combatRushActive) speed += Math.round((cls.speed || 240) * 0.10);
@@ -585,7 +585,7 @@ export function getPlayerStats(): Record<string, any> {
     if (keystones.has('trinity') && runtime.player.trinityTimer > 0) d = Math.round(d * (1+0.32*keystoneEffect));
     if (isElem && seqMoreElem > 0) d = Math.round(d * (1 + seqMoreElem / 100));
     if (elemKey === 'phys' && seqMorePhys > 0) d = Math.round(d * (1 + seqMorePhys / 100));
-    if (momentumStacks > 0) d = Math.round(d * (1 + momentumStacks * 0.05));
+    if (momentumStacks > 0) d = Math.round(d * (1 + momentumStacks * 0.04));
     if (shrineMoreDmg > 0) d = Math.round(d * (1 + shrineMoreDmg));
     return d;
   };
@@ -701,6 +701,7 @@ export function computeSkillCastParams(skillId, st, rawSupps: string[] = [], skL
     if (isAttack && g.moreAttackSpeed) moreSpdMult *= g.moreAttackSpeed;
     if (isSpell && g.moreCastSpeed) moreSpdMult *= g.moreCastSpeed;
     if (g.durMult) suppDurMult *= g.durMult;
+    if (g.intensify) aoeAddPct += (runtime.player.intensityStacks || 0)*g.intensify.aoePctPerStack;
     if (g.aoePct) aoeAddPct += g.aoePct;
     if (g.moreAoe) aoeMoreMult *= g.moreAoe;
     if (g.manaCostMult) manaCostMult *= g.manaCostMult;
@@ -733,7 +734,7 @@ export function computeSkillCastParams(skillId, st, rawSupps: string[] = [], skL
     : Math.max(0.45, (1 + (st.aoe || 0) / 100 + aoeAddPct / 100) * aoeMoreMult);
   const recall = skillId === 'brand_recall';
   const baseMana = recall ? 7 + Math.round(9 * Math.min(19,skLvl-1)/19) : sk.mana;
-  const manaCost = Math.max(0, Math.round((baseMana + (st.manaCost || 0)) * (st.keystones?.has('twin_cast') ? 1.15 : 1) * manaCostMult));
+  const cost = supportCost(baseMana,st,manaCostMult,defs.find(g=>g.archmage)?.archmage);
   const natureCdr = st.asc?.sacredFlow && (sk.cls==='druid' || ['fire','cold','light'].includes(sk.elem)) ? 0.2 : 0;
   const totalCdrMult = Math.max(0.25, (st.cdrMult || 1) + natureCdr + extraCdrPct / 100 + (isMovement && st.combatRushActive ? 0.20 : 0));
 
@@ -758,7 +759,7 @@ export function computeSkillCastParams(skillId, st, rawSupps: string[] = [], skL
   return {
     supps, isSpell, isAttack, isMovement, incSpdPct, effSpdMult, moreSpdMult, durMult, aoeMult,
     windCooldown: medium?.mediumId === 'wind_rhythm' ? medium.baseCooldown / totalCdrMult : 0,
-    manaCost, costsLife, effectiveCd, stepCd, maxCharges: 1 + extraCharges, repeatCount, repeatDamageScale
+    ...cost, costsLife, effectiveCd, stepCd, maxCharges: 1 + extraCharges, repeatCount, repeatDamageScale
   };
 }
 
@@ -801,6 +802,7 @@ export function skillBaseCrit(sk, st) {
 }
 
 export function resetPlayerTempBuffs() {
+  resetSupportEffects();
   const p = runtime.player;
   p.hhBuffs = [];
   p.eternityBuffs = createEmptyEternityBuffs();

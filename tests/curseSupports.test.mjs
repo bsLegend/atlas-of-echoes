@@ -190,7 +190,7 @@ test('Void Manipulation modifies triggered Chaos spells and requires a damage so
     st.gear.fireFlat=20;
     const damage=keys=>computeSkillDamageBreakdown(id,st,keys,1,{skill}).dmgMap;
     const base=damage([]), boosted=damage(['void_manipulation']);
-    close(boosted.chaos,base.chaos*1.34);
+    close(boosted.chaos,base.chaos*1.35);
     assert.ok(base.fire>0);
     close(boosted.fire,0);
   }
@@ -205,7 +205,8 @@ test('drop-only supports use Ritual champions and endgame bosses',async()=>{
     for(const [id,roll,ritual] of [['hextoad',0.01,true],['hexpass',0.03,true],['eldritch_blasphemy',0.005,false],
       ['awakened_blasphemy',0.02,false],['awakened_hextouch',0.04,false]]) {
       assert.ok(buyGem('support',id));
-      Math.random=()=>roll;
+      let first=true;
+      Math.random=()=>{ if (first) { first=false; return roll; } return id==='hexpass' ? 0.15 : roll; };
       r.mapTier=13;
       dropCurseSupport({isBoss:true,x:100,y:100},1);
       assert.equal(r.groundLoot.length,0);

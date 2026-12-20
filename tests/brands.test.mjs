@@ -95,7 +95,7 @@ test('Armageddon falls on the original location after exactly 0.55s',()=>{
 test('only increased cast speed and explicit frequency modifiers speed activation',()=>{
   const st={atkSpd:25,castSpeedBonus:75,actionSpeed:0.4};
   assert.equal(brandInterval('storm_brand',st,['spell_echo']),0.25);
-  assert.equal(brandInterval('storm_brand',st,['swiftbrand']),0.25/1.44);
+  assert.equal(brandInterval('storm_brand',st,['swiftbrand']),0.25/1.40);
   const hero=setup();
   hero.skillSupports.storm_brand=['spell_echo'];
   cast('storm_brand');

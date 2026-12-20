@@ -332,6 +332,30 @@ test('Overcharge scales Shock and Sap only, and Swift Affliction shortens poison
   close(e.ailments.sapEffect,0.05**0.4/3);
   close(e.ailments.chillEffect,0.5*0.01**0.4);
   const poison=e.ailments.instances.find(i=>i.type==='poison');
-  close(poison.remaining,1.5);
-  close(poison.magnitude,39);
+  close(poison.remaining,1.6);
+  close(poison.magnitude,40.2);
+});
+
+test('specific DoT supports, critical ailments, Sadism and Bloodlust',()=>{
+  const apply=(ids,isCrit=false)=>hit(enemy(),{fire:100,phys:100},{igniteChance:100,poisonChance:100,bleedChance:100},
+    {supports:getSupportDefs(ids),isCrit,isAttack:true});
+  const list=apply(['burning_damage','vile_toxins','bloodlust','sadism']);
+  close(list.find(i=>i.type==='ignite').magnitude,90*1.36*1.65);
+  close(list.find(i=>i.type==='poison').magnitude,30*1.3*1.65);
+  close(list[0].remaining,4*0.45/1.65);
+  assert.ok(!list.some(i=>i.type==='bleed'));
+  close(apply(['crit_strike_affliction'],true)[0].magnitude,90*1.9*1.2);
+});
+
+test('Bonechill expires with Chill, Decay ticks once and Rupture speeds up Bleed',()=>{
+  const e=enemy();
+  hit(e,{cold:100},{},{supports:getSupportDefs(['bonechill','decay']),skillLevel:2});
+  assert.ok(e.ailments.bonechill);
+  close(tickEnemyAilments(e,2,false),92);
+  assert.ok(!e.ailments.bonechill);
+  close(tickEnemyAilments(e,7,false),276);
+  const target=enemy();
+  hit(target,{phys:100},{bleedChance:100},{isCrit:true,isAttack:true,supports:getSupportDefs(['rupture'])});
+  close(tickEnemyAilments(target,1,false),70*1.5*1.25);
+  close(target.ailments.instances[0].remaining,3.75);
 });

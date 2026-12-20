@@ -4,7 +4,8 @@ import { witherMultiplier, curseTaken } from './curseModifiers';
 import { addBlades } from './bladeVortex';
 import type { TotemInstance } from '../types';
 import { placeBrand, recallBrands } from './brands';
-import { damageTotem, placeTotems, totemParams } from './totems';
+import { addWither, impulse, startChannel, supportHit } from './supportEffects';
+import { fireFocusedBallistas, damageTotem, placeTotems, totemParams } from './totems';
 import { weaponError } from '../data/weapons';
 import { effectiveSkillLevel, grantGemXp } from '../state/gems';
 import { attackInterval, cocLinks, nextCocSpell } from './castOnCrit';
@@ -21,7 +22,7 @@ import { RARE_MODS } from '../data/rareMods';
 
 import { SKILLS } from '../data/skills';
 
-import { getSupportDefs, SUPPORT_GEMS } from '../data/supports';
+import { highResonance, getSupportDefs, SUPPORT_GEMS } from '../data/supports';
 
 import { ELEM_LIST, PLAYER_DMG_TYPE_META, inferEnemyDmgType } from '../data/statsMeta';
 
@@ -57,7 +58,7 @@ import { applyHitAilments, elementalCount, legacyScorch, spread, taken } from '.
 import { skillBaseCrit, avoidsSlow, AILMENT_BASE, computeSkillCastParams, getElemBaseDmg, getPlayerStats, scaleDmgMap } from '../state/stats';
 import { castDamage } from './damagePipeline';
 
-import { resetCurseSupports, clearBladeVortex, runtime, state } from '../state/store';
+import { resetCurseSupports, clearBladeVortex, resetSupportEffects, runtime, state } from '../state/store';
 
 import { recordCurrencyDrop, recordEnemyKill, recordPlayerDeath } from '../state/tracker';
 
@@ -116,6 +117,7 @@ export function getSuppProjMods(supps: string[], st: Record<string, any>) {
   let canReturn = false;
   let returnDamageMult = 0.50;
   for (const g of defs) {
+    if (g.pinpoint) extraProj += (runtime.player.intensityStacks||0)*g.pinpoint.projPerStack;
     if (g.extraProj) extraProj += g.extraProj;
     if (g.extraPierce) extraPierce += g.extraPierce;
     if (g.extraChains) extraChains += g.extraChains;
@@ -129,7 +131,9 @@ export function getSuppProjMods(supps: string[], st: Record<string, any>) {
     }
   }
   if (randomDirection) { canReturn = true; returnDamageMult = 1; }
-  return { randomDirection, radial:!!st.uniques?.has('sire_shards'), extraProj, extraPierce, extraChains, fork, nova, barrage, volley, canReturn, returnDamageMult };
+  const forkDepth = fork ? defs.find(g=>g.fork)?.forkDepth??1 : 0;
+  const speedMult = Math.max(0.35,1+defs.reduce((n,g)=>n+(g.projSpeedPct||0),0)/100);
+  return { forkDepth, speedMult, randomDirection, radial:!!st.uniques?.has('sire_shards'), extraProj, extraPierce, extraChains, fork, nova, barrage, volley, canReturn, returnDamageMult };
 }
 
 export function spawnProjectilePattern(opts: {
@@ -158,7 +162,7 @@ export function spawnProjectilePattern(opts: {
       x: ox, y: oy, vx: Math.cos(firstAngle) * spd, vy: Math.sin(firstAngle) * spd,
       dmg, dmgMap: { ...dmgMap }, elem, supps, skillId, isTriggered, color,
       life, ignited: false, pierces, originX: ox, originY: oy,
-      canReturn, returning: false, returnDamageMult, chains, fork, hitSet: new Set(),
+      canReturn, returning: false, returnDamageMult, chains, fork, forkDepthRemaining:pMods.forkDepth, hitSet: new Set(),
       ...firstExtra, ...meta
     });
     if (!Array.isArray(runtime.pendingBarrageShots)) runtime.pendingBarrageShots = [];
@@ -200,7 +204,7 @@ export function spawnProjectilePattern(opts: {
       x: px, y: py, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
       dmg, dmgMap: { ...dmgMap }, elem, supps, skillId, isTriggered, color,
       life, ignited: false, pierces, originX: px, originY: py,
-      canReturn, returning: false, returnDamageMult, chains, fork, hitSet: new Set(),
+      canReturn, returning: false, returnDamageMult, chains, fork, forkDepthRemaining:pMods.forkDepth, hitSet: new Set(),
       ...extra, ...meta
     });
   }
@@ -368,6 +372,24 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
   const ang = Math.atan2(ty - oy, tx - ox);
   if (!isTriggered) { p.aimAng = Math.atan2(ty - p.y, tx - p.x); p.swingT = 0.2; }
 
+  if (!isTriggered) {
+    if (castParams.isAttack) fireFocusedBallistas(tx,ty);
+    if (supps.includes('cwc')) startChannel(skillId,castParams.stepCd,tx,ty);
+    const intensity=suppDefs.find(g=>g.intensify||g.pinpoint);
+    if (intensity) {
+      if (!p.intensityStacks) Object.assign(p,{intensityDistance:0,intensityX:p.x,intensityY:p.y});
+      p.intensityStacks=Math.min((intensity.intensify||intensity.pinpoint).maxStacks,(p.intensityStacks||0)+1);
+      castParams.aoeMult=computeSkillCastParams(skillId,st,supps,skLvl).aoeMult;
+    }
+    const trauma=suppDefs.find(g=>g.trauma)?.trauma;
+    if (trauma) {
+      p.traumaSupportStacks=Math.min(trauma.maxStacks,(p.traumaSupportStacks||0)+1);
+      p.traumaSupportT=trauma.duration;
+      const mitigation=Math.min(0.85,st.armor/(st.armor+450)+st.physDr/100);
+      if (runtime.mode==='map') p.hp=Math.max(1,p.hp-Math.round(trauma.selfPhysPerStack*p.traumaSupportStacks*(1-mitigation)));
+    }
+  }
+
   // Poet's Pen Unique: attacks trigger Arc every 300ms
   if (!isTriggered && sk.kind === 'attack' && st.uniques.has('poet') && p.poetCd <= 0) {
     p.poetCd = 0.30 / st.cdrMult;
@@ -419,17 +441,37 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
 
   const aoeMult = castParams.aoeMult * aoeBoostMult * (opts.fromArcanistBrand ? 0.6 : 1);
   const durMult = castParams.durMult;
-  const projSpdMult = (st.shrineProjSpeedMult || 1) * (1 + ((st.seqProjSpd || 0)+(st.gear.projectileSpeed || 0)) / 100);
   const pMods = getSuppProjMods(supps, st);
+  const projSpdMult = pMods.speedMult * (st.shrineProjSpeedMult || 1) * (1 + ((st.seqProjSpd || 0)+(st.gear.projectileSpeed || 0)) / 100);
   const proxyHit = opts.fromTotemId!=null || opts.fromArcanistBrand ? {
     fromTotemId:opts.fromTotemId,fromArcanistBrand:opts.fromArcanistBrand,
     brandedEnemyId:opts.brandedEnemyId,brandedMoreMult:opts.brandedMoreMult
   } : undefined;
   const hitOpts: Record<string, any> = { ...proxyHit, isRuthless, originX: ox, originY: oy };
 
+  const slamTotem=opts.fromTotemId!=null && supps.includes('earthbreaker');
+  if (slamTotem && sk.type!=='proj' && sk.type!=='trauma') {
+    const reach=Math.min(Math.hypot(tx-ox,ty-oy),SUPPORT_GEMS.earthbreaker.totemTargetRange);
+    triggerOrigin={x:ox+Math.cos(ang)*reach,y:oy+Math.sin(ang)*reach};
+  }
   const direct = !isTriggered && !opts.isRepeat;
   if (direct && state.ascendancyId) emit('ASCENDANCY_SKILL_USED',{sk,tx,ty,damage:baseDmg});
   const aftershock = (x:number,y:number,r:number,dmg=baseDmg,map=dmgMap,delay=0) => {
+    if (sk.tags.includes('Slam')) for (const g of suppDefs) {
+      if (g.triggerSkill==='crystalfall' || g.triggerSkill==='fissure') {
+        const crystal=g.triggerSkill==='crystalfall';
+        for (let i=0;i<(crystal ? 1 : 3);i++) {
+          const angle=ang+(i-1)*0.55;
+          const dist=crystal ? 0 : r*0.68;
+          const life=delay+(crystal ? 0.4 : 0.15*(i+1));
+          const power=dmg*(crystal ? 0.65 : 0.35);
+          runtime.effects.push({type:'nova',supportProc:g.triggerSkill,ang:angle,proxyHit,
+            x:x+Math.cos(angle)*dist,y:y+Math.sin(angle)*dist,r:r*(crystal ? 0.85 : 0.6),
+            color:crystal ? '#a5f3fc' : '#f97316',life,maxLife:life,dmg:power,
+            dmgMap:crystal ? {phys:power/2,cold:power/2} : {fire:power}});
+        }
+      }
+    }
     if (direct && st.asc.earthbreaker) queueAftershocks(sk,{x,y},ang,r,dmg,map,elem,supps,delay);
   };
   if (sk.type === 'proj' && sk.tags.includes('Slam')) {
@@ -513,21 +555,23 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     }
     audio.playLightning();
   } else if (sk.type === 'trauma') {
-    p.traumaStacks = Math.min(12, (p.traumaStacks || 0) + 1);
-    p.traumaTimer = 6.0 * durMult;
-    const tMult = 1 + p.traumaStacks * 0.12;
+    const owner=opts.fromTotemId==null ? p : runtime.totems.find(t=>t.id===opts.fromTotemId);
+    if (!owner) return;
+    owner.traumaStacks = Math.min(12, (owner.traumaStacks || 0) + 1);
+    owner.traumaTimer = 6.0 * durMult;
+    const tMult = 1 + owner.traumaStacks * 0.12;
     const tDmg = baseDmg * tMult;
     const tMap = scaleDmgMap(dmgMap, tMult);
-    const rad = sk.range * aoeMult * (1 + p.traumaStacks * 0.04);
-    const cx = p.x + Math.cos(ang) * 68, cy = p.y + Math.sin(ang) * 68;
+    const rad = sk.range * aoeMult * (1 + owner.traumaStacks * 0.04);
+    const cx = ox + Math.cos(ang) * 68, cy = oy + Math.sin(ang) * 68;
     const selfMit = Math.min(0.85, (st.armor / (st.armor + 450)) + (st.physDr / 100));
-    const selfDmg = Math.max(1, Math.round(p.traumaStacks * 5 * (1 - selfMit)));
-    if (runtime.mode === 'map' && p.hp > p.maxHp * 0.15) p.hp = Math.max(1, p.hp - selfDmg);
+    const selfDmg = Math.max(1, Math.round(owner.traumaStacks * 5 * (1 - selfMit)));
+    if (runtime.mode === 'map' && owner.hp > owner.maxHp * 0.15) owner.hp = Math.max(1, owner.hp - selfDmg);
     runtime.effects.push({ type:'slam', x:cx, y:cy, r:rad, life:0.28, maxLife:0.28, color:sk.color });
     audio.playSlam();
     aftershock(cx,cy,rad,tDmg,tMap);
     hitEnemiesInRadius(cx, cy, rad, tDmg, elem, supps, skillId, true, isTriggered, tMap, hitOpts);
-    spawnFloater(p.x, p.y - 38, `🦴 TRAUMA x${p.traumaStacks}`, '#fbbf24', false);
+    spawnFloater(ox, oy - 38, `🦴 TRAUMA x${owner.traumaStacks}`, '#fbbf24', false);
   } else if (sk.type === 'toxic') {
     const podCount = 3 + Math.min(6, pMods.extraProj);
     const podR = Math.round(sk.range * 0.65 * aoeMult);
@@ -547,9 +591,9 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     if (dummy && Math.hypot(dummy.x-tx,dummy.y-ty)<=340) targets.push({isDummy:true,x:dummy.x,y:dummy.y});
     let lx = ox, ly = oy;
     const chainBatch = targets.length > 1 ? createHitBatch(supps) : undefined;
-    targets.forEach(e => {
+    targets.forEach((e,index) => {
       runtime.effects.push({ type:'beam', x1:lx, y1:ly, x2:e.x, y2:e.y, life:0.18, maxLife:0.18, color:'#fde047' });
-      applyDamage(e, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap, hitOpts, chainBatch);
+      applyDamage(e, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap, {...hitOpts,remainingChains:Math.max(0,4+pMods.extraChains-index)}, chainBatch);
       lx = e.x; ly = e.y;
     });
     if (targets.length) audio.playLightning();
@@ -585,7 +629,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     const cy = opts.cascadeOrigin ? opts.cascadeOrigin.y : (triggerOrigin ? triggerOrigin.y : ty);
     const rad = sk.range * aoeMult;
     const delay = Math.max(0.18, 0.55 * (supps.includes('less_duration') ? 0.65 : 1));
-    runtime.effects.push({ type:'god_hammer', x:cx, y:cy, r:rad, life:delay, maxLife:delay, dmg:baseDmg, dmgMap, elem, supps, skillId, isTriggered, isRuthless, color:sk.color });
+    runtime.effects.push({ type:'god_hammer', proxyHit, x:cx, y:cy, r:rad, life:delay, maxLife:delay, dmg:baseDmg, dmgMap, elem, supps, skillId, isTriggered, isRuthless, color:sk.color });
     aftershock(cx,cy,rad,baseDmg,dmgMap,delay);
     audio.playGachaCharge();
   } else if (sk.type === 'consecrate') {
@@ -909,7 +953,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
         tx, ty, ox, oy,
         dmgScale: dmgScale * rScale * ruthScale,
         keepSupps: true,
-        autoTargetMelee: supps.includes('multistrike'),
+        autoTargetMelee: castParams.isAttack,
         isRuthless
       });
     }
@@ -1146,7 +1190,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   const isCrit = foresight || Math.random()*100 < critChance;
   const doubleChance = st.seqDoubleDmg + (attack && st.uniques.has('paradoxica') ? 50 : 0);
   const doubleDmgMult = doubleChance > 0 && Math.random()*100 < doubleChance ? 2 : 1;
-  let hitMult = (0.9 + Math.random()*0.2) * (isCrit && !st.elementalOverload ? critMulti : 1) * doubleDmgMult;
+  let hitMult = (!periodic && supps.includes('volatility') ? 1 : 0.9 + Math.random()*0.2) * (isCrit && !st.elementalOverload ? critMulti : 1) * doubleDmgMult;
   if (hitOpts.brandedEnemyId!=null && e.id===hitOpts.brandedEnemyId) hitMult *= hitOpts.brandedMoreMult;
   if (foresight) hitMult *= 1.3;
   if (e.rogueExile?.exileId==='augustina' && Math.random()<0.2) return;
@@ -1157,7 +1201,33 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   if (e.outlawDrMult && e.outlawDrMult < 1) hitMult *= e.outlawDrMult;
   hitMult *= taken(e,st.uniques.has('yoke'));
   if (st.perfectAgony) hitMult *= 0.7;
-  for (const g of suppDefs) hitMult *= g.hitMultiplier ?? 1;
+  let elemPen=0, firePen=0, coldPen=0, lightPen=0, variance=1;
+  for (const g of suppDefs) {
+    hitMult *= g.hitMultiplier ?? 1;
+    if (periodic) continue;
+    firePen+=g.firePen||0;
+    coldPen+=g.coldPen||0;
+    lightPen+=g.lightPen||0;
+    elemPen+=g.elemPen||0;
+    if (g.trinitySupport && highResonance(p)) elemPen+=g.trinitySupport.elemPenAtHigh;
+    if (g.moreDmgVsBleeding && e.ailments?.bleedStacks) hitMult*=g.moreDmgVsBleeding;
+    if (g.moreHitPerPoison) hitMult*=1+Math.min(g.moreHitPerPoison.maxStacks,e.ailments?.poisonStacks||0)*g.moreHitPerPoison.pctPerStack/100;
+    if (g.critVsBlindedPct && e.blindT>0) hitMult*=1+g.critVsBlindedPct/100;
+    if (g.moreDmgPerRemainingChain) hitMult*=1+(hitOpts.remainingChains??hitOpts.projectileSource?.chains??g.extraChains)*g.moreDmgPerRemainingChain/100;
+    if (g.minDmgMult) {
+      variance=g.minDmgMult+Math.random()*(g.maxDmgMult-g.minDmgMult);
+      hitMult*=variance;
+    }
+    if (g.cullMultiDebuffMoreDmg) {
+      if (e.isPinnacleBoss) suppCullThresh=0.12;
+      const count=new Set(e.ailments?.instances?.filter(i=>i.type!=='decay').map(i=>i.type)).size+(e.curses?.length||0);
+      if (count>=g.cullMultiDebuffMoreDmg.minDebuffs) hitMult*=g.cullMultiDebuffMoreDmg.mult;
+    }
+  }
+  if (srcSk?.type==='wall') {
+    for (const g of suppDefs) hitMult*=1+(g.moreBurnDotPct||0)/100;
+    hitMult*=1+(p.crueltyPct||0)/100;
+  }
   if (e.rogueExile?.isBodyguard) hitMult *= 0.65;
   if (asc.bloodBarbs && e.ailments?.bleedStacks) hitMult *= 1.2;
   if (!proxy && isSpellHit && (st.seqArcaneSurge || 0) > 0) p.arcaneSurgeT = 4.0;
@@ -1264,7 +1334,9 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
       if (k === 'phys') cDmg *= pridePhysMult * maimPhysMult;
       if (k === 'phys') cDmg *= armorMult;
       if (k === 'fire' || k === 'cold' || k === 'light') {
-        cDmg *= (modElemRes ? 0.60 : 1)+cm[k+'ResDelta']/100+exposure+(e.ailments?.scorchEffect||0)+(k==='fire' ? e.ailments?.combustion||0 : 0);
+        const penetration=elemPen+(k==='fire' ? firePen : k==='cold' ? coldPen : lightPen);
+        if (k==='cold' && e.ailments?.bonechill) cDmg*=1+Math.min(0.30,e.ailments.chillEffect);
+        cDmg *= penetration/100+(modElemRes ? 0.60 : 1)+cm[k+'ResDelta']/100+exposure+(e.ailments?.scorchEffect||0)+(k==='fire' ? e.ailments?.combustion||0 : 0);
         if (overload) cDmg *= 1.4;
         if (taming) cDmg *= 1+taming/(100+st.dmgPct+st[k+'DmgPct']+(isSpellHit ? st.spellIncrease : 0));
       }
@@ -1315,9 +1387,9 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
 
   // Apply Ailments (Brutality & Elemental Focus cannot inflict Elemental ailments)
   const buffDuration = (1 + (st.skillDurationPct || 0) / 100) * (supps.includes('less_duration') ? 0.65 : 1) * (supps.includes('more_duration') ? 1.45 : 1);
-  const stats = e.curses?.length || srcSk?.ailmentStats || (asc.arterialRupture && isCrit) || (asc.bloodBarbs && isSpellHit)
+  const stats = hitOpts.supportProc || e.curses?.length || srcSk?.ailmentStats || (asc.arterialRupture && isCrit) || (asc.bloodBarbs && isSpellHit)
     ? { ...st } : st;
-  const base = components[AILMENT_BASE] || components;
+  const base = variance===1 ? components[AILMENT_BASE] || components : scaleDmgMap(components[AILMENT_BASE] || components,variance);
   const baseTotal = ELEM_LIST.reduce((sum,k)=>sum+(base[k]||0),0);
   // Secondary skills inherit the original converted base, never the scaled hit.
   const secondary = (type:string, factor:number) => ({
@@ -1335,13 +1407,17 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
     stats.aggravateOnCrit = true;
   }
   if (asc.bloodBarbs && isSpellHit) stats.bleedChance = 100;
+  if (hitOpts.supportProc==='fissure') stats.igniteChance=(stats.igniteChance||0)+40;
+  if (hitOpts.supportProc==='crystalfall') stats.guaranteedChill=true;
+  const level = srcSk && suppDefs.some(g=>g.lifeOnHitBase || g.decay) ? effectiveSkillLevel(sourceSkillId,st,supps) : 1;
+  if (!periodic && !e.inStasis && dmg>0) supportHit(suppDefs,e,hit,dmg,level,proxy,hitOpts);
   const added = srcSk?.type==='rf' ? [] : applyHitAilments({ enemy:e, stats, base, hit,
-    supports:suppDefs, isCrit, isAttack:srcSk?.isAttack, isSpell:isSpellHit, critMultiplier:critMulti, overload });
+    supports:suppDefs, skillLevel:level, crueltyPct:p.crueltyPct, isCrit, isAttack:attack, isSpell:isSpellHit, critMultiplier:critMulti, overload });
   if (cm.splitCount && !hitOpts.cannotSplit) splitProjectile(hitOpts.projectileSource,e,cm.splitCount);
   if (cm.hasAlchemistMark && !periodic) alchemistGround(e,added);
   if (prolifRadius && !e.isDummy && !e.inStasis && added.length) {
     const pRad = prolifRadius;
-    const elemental = added.filter(i=>i.type!=='poison' && i.type!=='bleed');
+    const elemental = added.filter(i=>i.type!=='poison' && i.type!=='bleed' && i.type!=='decay');
     if (elemental.length) for (const o of findEnemiesNear(e.x,e.y,pRad,Infinity)) {
       if (o!==e && !o.dead && !o.inStasis) spread(o,elemental);
     }
@@ -1385,11 +1461,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
 
   if (!proxy && state.ascendancyId && !e.inStasis) onAscendancyHit(e,dmg,isCrit,isSpellHit,projectile,rawDmg,elem,dmgMap,hitOpts);
 
-  if (sourceSkillId==='bursting_toad') {
-    const stacks = e.withered ??= [];
-    if (stacks.length>=15) stacks.shift();
-    stacks.push(2);
-  }
+  if (sourceSkillId==='bursting_toad') addWither(e,2);
   if (srcSk && !periodic && !proxy && !hitOpts.fromMinion && !hitOpts.curseBlast &&
       !srcSk.tags.some(tag=>['Trap','Mine','Minion','Totem','Curse'].includes(tag))) {
     triggerHitCurses(e,st);
@@ -1580,8 +1652,10 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   spawnFloater(e.x + (Math.random()-0.5)*16, e.y - 20, Math.round(dmg), isCrit ? '#facc15' : '#f1f5f9', isCrit);
   spawnParticles(e.x, e.y, isCrit ? '#facc15' : '#ef4444', isCrit ? 5 : 2);
   e._lastSupps = supps;
+  if (supps.includes('annihilation')) e._lastAoeMult=computeSkillCastParams(sourceSkillId,st,supps,level)?.aoeMult;
 
-  // Melee Splash Support (Strike hits splash 100% around primary target)
+
+  // Melee Splash Support
   if (!hitOpts.fromSplash && meleeSplash && !e.inStasis) {
     const splashR = meleeSplash.radius * (1 + (st.aoe || 0) / 100);
     runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:splashR, life:0.20, maxLife:0.20, color:'#f87171' });
@@ -1595,7 +1669,21 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
     });
   }
 
-  // Triggered Support Skills (Shockwave, Prismatic Burst, Summon Phantasm)
+  // The secondary hit carries the source owner and no trigger links.
+  if (!periodic && supps.includes('void_shockwave') && (p.voidCharges??4)>0) {
+    if ((p.voidCharges??4)===4) p.voidRecharge=0.75;
+    p.voidCharges=(p.voidCharges??4)-1;
+    const r=155*(1+(st.aoe||0)/100);
+    runtime.effects.push({type:'slam',x:e.x,y:e.y,r,life:0.3,maxLife:0.3,color:'#c084fc'});
+    for (const target of findEnemiesNear(e.x,e.y,r,Infinity)) {
+      impulse(target,e.x,e.y,-Math.min(55,Math.hypot(target.x-e.x,target.y-e.y)));
+      addWither(target,2.5);
+      addWither(target,2.5);
+    }
+    hitEnemiesInRadius(e.x,e.y,r,rawDmg*1.65,'chaos',[],null,false,true,
+      {phys:rawDmg*0.825,chaos:rawDmg*0.825,[AILMENT_BASE]:{phys:baseTotal*0.825,chaos:baseTotal*0.825}},
+      {fromTotemId:hitOpts.fromTotemId});
+  }
   if (!isTriggered) {
     if (hasShockwave && (p.shockwaveCharges ?? 3) > 0 && (p.shockwaveIcd || 0) <= 0) {
       p.shockwaveCharges = (p.shockwaveCharges ?? 3) - 1;
@@ -1663,6 +1751,13 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
     }
   });
 
+  const killSupports=getSupportDefs(e._lastSupps);
+  for (const {explodeOnKill:boom} of killSupports) {
+    if (!boom || Math.random()>=boom.chance) continue;
+    const r=boom.radius*(e._lastAoeMult||1);
+    runtime.effects.push({type:'nova',x:e.x,y:e.y,r,life:0.24,maxLife:0.24,color:'#c084fc'});
+    hitEnemiesInRadius(e.x,e.y,r,e.maxHp*boom.lifePct,boom.elem,[],null,false,true,null,{fromTotemId:hitOpts.fromTotemId});
+  }
   // Unique On-Death Explosions (Inpulsa, Obliteration, Haemophilia) & Headhunter
   if (playerKill && st.uniques.has('death_rush')) {
     runtime.player.adrenalineT = 3;
@@ -1747,6 +1842,15 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
     if (st.keystones.has('soul_harvest')) {
       p.soulHarvStacks = Math.min(10, (p.soulHarvStacks || 0) + 1);
       p.soulHarvT = 6.0;
+    }
+    for (const g of killSupports) {
+      if (g.frenzyOnChillKill && (e.ailments?.chillEffect || e.ailments?.isFrozen) && Math.random()<g.frenzyOnChillKill) gainCharge('frenzy',1,st);
+      if (g.buffOnKillShocked && e.ailments?.shockEffect) p.innervationT=4;
+      if (g.devourOnKill && !(p.devourIcd>0)) {
+        p.hp=Math.min(p.maxHp,p.hp+p.maxHp*g.devourOnKill.lifePct/100);
+        p.mp=Math.min(st.effectiveMaxMp,p.mp+st.maxMp*g.devourOnKill.manaPct/100);
+        p.devourIcd=g.devourOnKill.icd;
+      }
     }
     const fKillChance = (st.frenzyOnKill || 0) + (e._lastSupps && e._lastSupps.includes('fcos') ? 25 : 0);
     const eKillChance = (st.endOnKill || 0) + (e._lastSupps && e._lastSupps.includes('ecom') ? 22 : 0);
@@ -2050,7 +2154,8 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
       spawnFloater(p.x, p.y-26, 'DODGE', '#38bdf8', false); return;
     }
     const baseEvade = st.eva > 0 ? Math.min(60, (st.eva / (st.eva + 320 + (runtime.monsterLevel || 1) * 18)) * 100) : 0;
-    const evaChance = 100-(100-baseEvade)*sourceCurse.accuracyMult;
+    const blind=info.attacker?.blindT>0;
+    const evaChance = 100-(100-baseEvade*(blind ? 1.15 : 1))*sourceCurse.accuracyMult*(blind ? 0.8 : 1);
     if (!isDot && evaChance > 0 && Math.random()*100 < evaChance) {
       spawnFloater(p.x, p.y-26, 'EVADE', '#4ade80', false); return;
     }
@@ -2158,7 +2263,7 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
   }
   if (p.hp <= 0) {
     clearBladeVortex();
-    resetCurseSupports(); runtime.brands = []; runtime.brandMeteors = []; runtime.totems = [];
+    resetSupportEffects(); resetCurseSupports(); runtime.brands = []; runtime.brandMeteors = []; runtime.totems = [];
     const wasInMap = runtime.mode === 'map';
     const wasInDepths = !!runtime.inAbyssDepths;
     const wasInBossRealm = !!runtime.bossRealm;

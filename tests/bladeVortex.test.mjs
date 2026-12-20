@@ -104,8 +104,8 @@ test('spell and duration links work while projectile and melee links are rejecte
   const base = computeSkillMetrics(id);
   const controlled = computeSkillMetrics(id,['controlled_destruction']);
   close(controlled.critChance,base.critChance*0.2);
-  close(controlled.dmgMap.phys,base.dmgMap.phys*1.39);
-  close(computeSkillMetrics(id,['critical_damage']).critMulti,base.critMulti+100);
+  close(controlled.dmgMap.phys,base.dmgMap.phys*1.36);
+  close(computeSkillMetrics(id,['critical_damage']).critMulti,base.critMulti+80);
 });
 
 test('level scaling preserves flat damage effectiveness, cast speed only changes ramp time',()=>{

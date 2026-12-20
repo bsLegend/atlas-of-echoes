@@ -23,14 +23,17 @@ function snapshot(st) {
     seqMeleeAoeDmg, spellIncrease, dmgPct, physDmgPct, fireDmgPct, coldDmgPct, lightDmgPct,
     brandDmgPct, totemDmgPct, chaosDmgPct, season } = st;
   return {
-    stats:{ gear:st.gear, uniques:st.uniques, omniMore:st.omniMore, squireActive:st.squireActive, attackIncrease:st.attackIncrease,
+    stats:{ str:st.str, classDamage:st.classDamage, effPower:st.effPower, effEnd:st.effEnd, effectiveMaxMp:st.effectiveMaxMp, manaCost:st.manaCost,
+      gear:st.gear, uniques:st.uniques, omniMore:st.omniMore, squireActive:st.squireActive, attackIncrease:st.attackIncrease,
       rawFlatDmg, physAsExtraFire, seqPhysExtra, seqNonChaosAsChaos, shrineExtraChaosPct,
       conv, keystones, effFrenzy, frenzyDamage, keystoneEffect, masteryFlags, moreSpellDmg,
       shrineMoreDmg, lifetapActive, infusionActive, rage, seqMoreElem, seqMorePhys,
       seqMeleeAoeDmg, spellIncrease, dmgPct, physDmgPct, fireDmgPct, coldDmgPct, lightDmgPct,
       brandDmgPct, totemDmgPct, chaosDmgPct, season, asc:{ druidicChampion:st.asc.druidicChampion, pyromanticPact:st.asc.pyromanticPact } },
     player:{ trinityTimer:Number(p.trinityTimer>0), momentumTimer:Number(p.momentumTimer>0),
-      momentumStacks:p.momentumStacks, hp:keystones.has('pain_attunement') ? p.hp : 0, maxHp:p.maxHp }
+      momentumStacks:p.momentumStacks, hp:p.hp, maxHp:p.maxHp, es:p.es, maxEs:p.maxEs,
+      esLeechT:Number(p.esLeechT>0), innervationT:Number(p.innervationT>0), intensityStacks:p.intensityStacks,
+      trinityResonance:p.trinityResonance, traumaSupportStacks:p.traumaSupportStacks }
   };
 }
 
@@ -73,7 +76,7 @@ export function prepareDamage(st, dt:number) {
     if (remaining < 8) break;
     const a = e.ailments;
     // Small stacks are cheaper to resolve locally than to copy between threads.
-    if (e.dead || e.inStasis || e.curses?.length || e.withered?.length || !a || a.instances.length < 8) continue;
+    if (e.dead || e.inStasis || e.ruptureT>0 || e.curses?.length || e.withered?.length || !a || a.instances.length < 8) continue;
     if (a.instances.length > remaining) continue;
     remaining -= a.instances.length;
     const moving = a.lastX !== e.x || a.lastY !== e.y;
@@ -101,7 +104,7 @@ export function resolveAilments(e:Enemy, dt:number, moving:boolean, st) {
   const next = preparedDots.get(e);
   if (next) {
     preparedDots.delete(e);
-    if (!e.curses?.length && !e.withered?.length && next.generation === generation && next.dt === dt && next.moving === moving &&
+    if (!e.ruptureT && !e.curses?.length && !e.withered?.length && next.generation === generation && next.dt === dt && next.moving === moving &&
         next.original === e.ailments && next.revision === ailmentRevision(e.ailments) &&
         next.mods === e.mods && next.expMods === e.expMods &&
         next.wither === e.wither && next.vulnerability === e.vulnerability &&

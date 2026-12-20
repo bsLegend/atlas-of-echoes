@@ -117,3 +117,14 @@ test('shop purchase and socket enable only direct attack crits to launch linked 
   assert.ok(runtime.projectiles.every(p=>p.isTriggered));
   assert.equal(runtime.dummyDps.cocCount, 2);
 });
+
+test('trigger links tax the source and preserve valid channel rotations on load',async()=>{
+  const {computeSkillCastParams}=await load('state/stats');
+  const hero=createNewSave('elementalist');
+  setState(hero);
+  hero.cocTriggers.winter_orb=['arc','fireball','unknown'];
+  const saved=migrateSave(hero);
+  assert.deepEqual(saved.cocTriggers.winter_orb,['arc','fireball']);
+  assert.equal(computeSkillCastParams('whirlwind',{},['coc']).manaCostMult,1.4);
+  assert.equal(computeSkillCastParams('winter_orb',{},['cwc']).manaCostMult,1.35);
+});

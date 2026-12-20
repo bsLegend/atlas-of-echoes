@@ -11,6 +11,7 @@ const canvas = { getContext:()=>({}), style:{}, addEventListener(){} };
 globalThis.document = {getElementById:()=>canvas,createElement:()=>canvas,addEventListener(){}};
 globalThis.window = {addEventListener(){}};
 const { createNewSave, migrateSave, getXpForNextLevel } = await load('state/save');
+const { SUPPORT_GEMS } = await load('data/supports');
 const { gemXpRequired } = await load('data/experience');
 const { buyGem, changeActive, changeSupport, createGem, grantGemXp, effectiveSkillLevel } = await load('state/gems');
 const { runtime, setState } = await load('state/store');
@@ -118,6 +119,8 @@ test('Empower grants only its linked skill +1 to +3 and retains per-copy XP thro
   const id = hero.hotbar[0];
   assert.match(buyGem('support', 'empower'), /loot/);
   const gem = createGem('support', 'empower');
+  assert.equal(SUPPORT_GEMS.empower.maxLevel,3);
+  assert.ok(SUPPORT_GEMS.empower.tags.includes('Exceptional'));
   const loose = createGem('support', 'empower');
   hero.gemInventory.push(gem, loose);
   assert.equal(changeSupport(id, 0, gem.id), '');

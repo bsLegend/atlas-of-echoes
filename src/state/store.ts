@@ -28,6 +28,12 @@ function emptyCurseSupports() {
   return { cursedGrounds:[], doomBlastCharges:3, doomRecharge:0, markCooldown:0, cursePulse:0 };
 }
 
+export function resetSupportEffects(p=runtime.player) {
+  Object.assign(p,{intensityStacks:0,intensityDistance:0,traumaSupportStacks:0,traumaSupportT:0,
+    trinityResonance:null,resonanceT:0,esLeechT:0,manaLeechPool:0,innervationT:0,crueltyT:0,crueltyPct:0,
+    devourIcd:0,voidCharges:4,voidRecharge:0,cwc:null});
+}
+
 export function resetCurseSupports() {
   Object.assign(runtime,emptyCurseSupports());
 }

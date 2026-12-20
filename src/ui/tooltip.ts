@@ -18,7 +18,7 @@ import { AURAS, gearSkillLevel, SKILLS } from '../data/skills';
 
 import { ELEM_LIST, ELEM_META, STAT_META } from '../data/statsMeta';
 
-import { ALL_SKILL_TAGS, SUPPORT_GEMS, getSupportDefs } from '../data/supports';
+import { ALL_SKILL_TAGS, RITUAL_EXCEPTIONAL_SUPPORTS, SUPPORT_GEMS, getSupportDefs } from '../data/supports';
 
 import { MAGES_LEGACIES, UNIQUE_FLAVOR, UNIQUE_TIERS, getMagebloodSummary } from '../data/uniques';
 
@@ -409,6 +409,7 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
     if (g.flatCrit) suppFlatCrit += g.flatCrit;
     if (g.critMulti) suppCritMulti += g.critMulti;
     if (g.elusiveCritMulti) suppElusiveCritMulti += g.elusiveCritMulti;
+    if (g.pinpoint) extraProj+=(runtime.player.intensityStacks||0)*g.pinpoint.projPerStack;
     if (g.extraProj) extraProj += g.extraProj;
     if (g.nova) hasNova = true;
     if (g.barrage) hasBarrage = true;
@@ -431,8 +432,10 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   const elusiveBonus = ((st.elusiveEffect || 0) > 0 || supps.includes('nightblade')) ? suppElusiveCritMulti : 0;
   const critMulti = st.keystones.has('eo') ? 100 : st.uniques.has('maligaro') ? 300 : (st.critMulti + (sk.tags.includes('Melee') ? st.meleeCritMulti : 0) + (sk.type==='brand' ? st.brandCritMulti : 0) + (sk.tags.includes('Bow') ? st.gear.bowMulti || 0 : 0) + suppCritMulti + elusiveBonus);
   const expectedCritFactor = 1 + (critChance / 100) * ((critMulti / 100) - 1);
-  const dmgMin = Math.round(baseDmg * 0.9);
-  const dmgMax = Math.round(baseDmg * 1.1);
+  const variance=suppDefs.find(g=>g.minDmgMult);
+  const mean=variance ? (variance.minDmgMult+variance.maxDmgMult)/2 : 1;
+  const dmgMin = Math.round(baseDmg * (variance?.minDmgMult??0.9)/mean);
+  const dmgMax = Math.round(baseDmg * (variance?.maxDmgMult??1.1)/mean);
 
   let repeatAvgFactor = 1;
   if (castParams.repeatCount > 0 && castParams.repeatDamageScale.length > 0) {
@@ -476,6 +479,7 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
     projCount = (sk.proj || 1) + st.extraProj + extraProj;
     if (hasNova) projCount = Math.max(8, projCount + 5);
   }
+  projCount=Math.max(1,projCount);
   const aoeMult = castParams.aoeMult;
   const aoeRadius = vortex ? Math.round(bladeRadius(skLvl, aoeMult)) : (sk.type === 'slam' || sk.type === 'aoe' || sk.type === 'nova' || sk.type === 'wall' || sk.type === 'flicker' || sk.type === 'god_hammer' || sk.type === 'consecrate' || sk.type === 'soul_scythe')
     ? Math.round((sk.type==='flicker' ? 78 : sk.range) * aoeMult)
@@ -485,14 +489,15 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
     : sk.type === 'ball_lightning' ? Math.round(105 * aoeMult)
     : 0;
 
-  const hasCoC = supps.includes('coc');
+  const hasCwc=supps.includes('cwc');
+  const hasCoC = supps.includes('coc') || hasCwc;
   const links = cocLinks(skillId, state.cocTriggers[skillId]);
   const cocOrder = links.map(id => SKILLS[id].name).join(' \u2192 ') || 'No spells linked';
-  const timing = cocTiming(st.cdrMult);
+  const timing = hasCwc ? {ms:1000*SUPPORT_GEMS.cwc.cwcInterval,maxAPS:1/SUPPORT_GEMS.cwc.cwcInterval} : cocTiming(st.cdrMult);
   const cocIcdMs = timing.ms.toFixed(2);
   const cocMaxAPS = timing.maxAPS;
   const critsPerSec = hitsPerSec * (critChance / 100) * (sk.type === 'proj' ? Math.min(2, projCount) : 1);
-  const cocProcsPerSec = hasCoC ? Math.min(new Set(links).size * cocMaxAPS, critsPerSec) : 0;
+  const cocProcsPerSec = hasCwc && links.length ? cocMaxAPS : hasCoC ? Math.min(new Set(links).size * cocMaxAPS, critsPerSec) : 0;
   const cocEstDps = cocProcsPerSec ? cocProcsPerSec * links.reduce((total, id) => {
     const level = (state.unlockedSkills[id] || 1) + gearSkillLevel(SKILLS[id],st);
     const hit = computeSkillDamageBreakdown(id, st, [], level, { forTooltip: true })?.totalDmg || 0;
@@ -677,8 +682,8 @@ export function showSkillTooltip(e, sid, level = 0, index = -1) {
       ${breakdownHtml}`}
       ${suppLines ? `<div class="poe-divider"></div><div class="text-[10px] uppercase text-cyan-300 font-semibold">Linked Supports (${m.supps.length}/${getSkillSockets(sid)})</div><div class="space-y-0.5">${suppLines}</div>` : ''}
       ${m.hasCoC ? `<div class="p-1.5 rounded bg-rose-950/45 border border-rose-500/50 text-[10.5px] space-y-0.5">
-        <div class="font-bold text-rose-300">⚡ Cast on Crit → ${m.cocOrder}</div>
-        <div class="flex justify-between text-slate-300 font-mono"><span>${m.cocIcdMs} ms (${m.cocMaxAPS}/s per spell)</span><span>Est: ${m.cocProcsPerSec.toFixed(1)}/s (+${Math.round(m.cocEstDps)} DPS)</span></div>
+        <div class="font-bold text-rose-300">⚡ ${m.supps.includes('cwc')?'Cast while Channelling':'Cast on Crit'} → ${m.cocOrder}</div>
+        <div class="flex justify-between text-slate-300 font-mono"><span>${m.cocIcdMs} ms (${Number(m.cocMaxAPS.toFixed(2))}/s${m.supps.includes('cwc')?'':' per spell'})</span><span>Est: ${m.cocProcsPerSec.toFixed(1)}/s (+${Math.round(m.cocEstDps)} DPS)</span></div>
       </div>` : ''}
       <div class="poe-divider"></div>
       <div class="text-[10px] text-slate-300">${sk.desc}</div>
@@ -724,6 +729,7 @@ export function showSupportTooltip(e, suppId, linkedSkillId = null, slotIdx: num
       <div class="flex justify-between font-mono text-[10.5px] ${dpsDelta>=0?'delta-up':'delta-down'}">
         <span>${deltaLabel}</span><span>${dpsDelta>=0?'▲ +':'▼ '}${dpsDelta} DPS</span>
       </div>
+      <div class="flex justify-between font-mono text-[10.5px] text-blue-300"><span>Mana Cost:</span><span>${withoutGem.manaCost} → ${withGem.manaCost}</span></div>
       ${suppId==='coc' ? `<div class="text-[10px] text-rose-300">Live ICD: ${withGem.cocIcdMs}ms • Trigger: ${withGem.cocOrder}</div>` : ''}`;
   }
   const tagPillsHtml = Array.isArray(g.tags) && g.tags.length
@@ -735,15 +741,16 @@ export function showSupportTooltip(e, suppId, linkedSkillId = null, slotIdx: num
   const requiresListHtml = Array.isArray(g.requiredTags) && g.requiredTags.length
     ? `<div class="text-[10px] text-amber-200/85"><b>Requires:</b> ${g.requiredTags.join(' + ')}</div>`
     : '';
-  const costLabel = g.curseReservation ? g.curseReservation+'% Mana Reservation' : g.costsLife
-    ? 'Costs Life Instead of Mana'
-    : g.manaCostMult
-      ? `${Math.round(g.manaCostMult * 100)}% Mana Cost`
-      : '0 Mana Multiplier';
+  const percent=Math.round((g.manaCostMult||1)*100);
+  const costLabel = g.curseReservation ? g.curseReservation+'% Mana Reservation'
+    : g.costsLife ? `${percent}% Cost (Paid as Life)` : `${percent}% Mana Multiplier`;
+  const dropLabel=RITUAL_EXCEPTIONAL_SUPPORTS.some(entry=>entry.id===suppId) ? 'Exceptional (Ritual Drop)'
+    : g.tags.includes('Awakened') ? 'Awakened (Endgame Drop)' : suppId==='empower' ? 'Exceptional (World Drop)' : 'Exceptional (Endgame Drop)';
   box.innerHTML = `<div class="poe-card poe-card-support">
     <div class="poe-hdr poe-hdr-support">
       <div class="font-arpg font-bold text-sm" style="color:${g.color}">${g.short} • ${g.name}</div>
       <div class="text-[10px] uppercase tracking-wider text-rose-200/80 mt-0.5">Support Gem • ${costLabel}</div>
+      ${g.dropOnly ? `<span class="skill-tag-pill text-violet-200">${dropLabel}</span>` : ''}
       ${tagPillsHtml}
     </div>
     <div class="p-2.5 text-[11px] space-y-1">

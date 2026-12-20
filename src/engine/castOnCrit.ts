@@ -16,7 +16,7 @@ export function cocTiming(cdrMult: number) {
 const spellIds = new Set(COC_SPELLS.map(sp => sp.id));
 
 export function cocLinks(source: string, value: unknown): string[] {
-  if (!isSupportCompatible(SKILLS[source], 'coc')) return [];
+  if (!isSupportCompatible(SKILLS[source], 'coc') && !isSupportCompatible(SKILLS[source], 'cwc')) return [];
   return (Array.isArray(value) ? value : [value]).filter(id => spellIds.has(id));
 }
 

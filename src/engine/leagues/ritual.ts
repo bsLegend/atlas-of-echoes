@@ -1,3 +1,6 @@
+import { SUPPORT_GEMS, pickRitualSupport } from '../../data/supports';
+import type { RitualOffer } from '../../types';
+
 import { balanceBonusOrb, CURRENCIES } from '../../data/currencies';
 
 import { enterAbyssalDepths, exitAbyssalDepths, openAbyssalChamberChest } from './abyss';
@@ -103,7 +106,9 @@ export function sanitizeDeferredRituals(list) {
   const seen = new Set(), out = [];
   list.forEach(d => {
     if (!d || typeof d !== 'object') return;
-    if (d.kind === 'currency') {
+    if (d.kind === 'gem') {
+      if (typeof d.gemId!=='string' || !Object.hasOwn(SUPPORT_GEMS,d.gemId)) return;
+    } else if (d.kind === 'currency') {
       if (!CURRENCIES[d.curId]) return;
     } else if (d.kind === 'item') {
       if (!d.item || typeof d.item !== 'object') return;
@@ -114,7 +119,8 @@ export function sanitizeDeferredRituals(list) {
     if (seen.has(key)) return;
     seen.add(key);
     const cost = Math.max(80, Math.round(Number(d.cost) || 500));
-    const entry = d.kind === 'currency'
+    const entry = d.kind === 'gem' ? { defId, kind:'gem', gemId:d.gemId, cost, deferCount:Math.max(1,Number(d.deferCount)||1) }
+      : d.kind === 'currency'
       ? { defId, kind:'currency', curId:d.curId, amt:Math.max(1, Math.round(Number(d.amt)||1)), cost, deferCount:Math.max(1, Number(d.deferCount)||1) }
       : { defId, kind:'item', item:JSON.parse(JSON.stringify(d.item)), cost, deferCount:Math.max(1, Number(d.deferCount)||1) };
     out.push(entry);
@@ -128,19 +134,23 @@ export function rollRitualOfferings() {
   const disc = Math.max(0.45, 1 - (lb.ritualDiscount || 0));
   const highBoost = (lb.ritualHighTier ? 0.8 : 0) + (lb.ritualApex ? 1.0 : 0) + (lb.ritualUniqueBoost || 0);
   state.deferredRituals = sanitizeDeferredRituals(state.deferredRituals);
-  const offers = [];
+  const offers:RitualOffer[] = [];
+  const gemChance = 0.025 + highBoost * 0.02;
   if (state.deferredRituals.length) {
     state.deferredRituals.forEach(def => {
       const nextCost = Math.max(80, Math.round((Number(def.cost) || 500) * 0.9));
       const cloneItem = def.kind === 'item' && def.item ? normalizeItem(JSON.parse(JSON.stringify(def.item))) : null;
-      offers.push(def.kind === 'currency'
+      offers.push(def.kind === 'gem' ? {...def,cost:nextCost,isDeferred:true} : def.kind === 'currency'
         ? { defId:def.defId, kind:'currency', curId:def.curId, amt:def.amt, cost:nextCost, deferCount:def.deferCount||1, isDeferred:true }
         : { defId:def.defId, kind:'item', item:cloneItem, cost:nextCost, deferCount:def.deferCount||1, isDeferred:true });
     });
   }
   while (offers.length < count) {
     const r = Math.random();
-    if (r < (0.04 + highBoost * 0.025)) {
+    if (r < gemChance) {
+      const picked = pickRitualSupport();
+      offers.push({kind:'gem',gemId:picked.id,cost:Math.round(picked.baseTribute*disc)});
+    } else if (r < gemChance + 0.04 + highBoost * 0.025) {
       const item = makeItem(null, 'unique', runtime.monsterLevel + 1, highBoost);
       const baseCost = item.utier === 0 ? 4800 : item.utier === 1 ? 2900 : 1550;
       offers.push({ kind:'item', item, cost: Math.round(baseCost * disc) });

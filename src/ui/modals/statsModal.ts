@@ -496,7 +496,7 @@ export function renderStatsOtherTab({ st, p, cls }) {
   const tempBuffs = [];
   if (p.buffShrine > 0) tempBuffs.push(`Shrine Buff (${p.buffShrine.toFixed(1)}s)`);
   if (p.windBurstT > 0) tempBuffs.push(`Wind Burst (${p.windBurstT.toFixed(1)}s)`);
-  if ((p.momentumStacks || 0) > 0 && (p.momentumTimer || 0) > 0) tempBuffs.push(`Momentum ×${p.momentumStacks} (+${p.momentumStacks * 6}% Speed, +${p.momentumStacks * 5}% More Dmg, ${p.momentumTimer.toFixed(1)}s)`);
+  if ((p.momentumStacks || 0) > 0 && (p.momentumTimer || 0) > 0) tempBuffs.push(`Momentum ×${p.momentumStacks} (+${p.momentumStacks * 5}% Speed, +${p.momentumStacks * 4}% More Dmg, ${p.momentumTimer.toFixed(1)}s)`);
   if ((p.phaseDashT || 0) > 0) tempBuffs.push(`Phasing (+25% Speed, ${p.phaseDashT.toFixed(1)}s)`);
   if (p.eoTimer > 0 && st.keystones.has('eo')) tempBuffs.push(`Elemental Overload (${p.eoTimer.toFixed(1)}s)`);
   if (p.trinityTimer > 0 && st.keystones.has('trinity')) tempBuffs.push(`Trinity (${p.trinityTimer.toFixed(1)}s)`);

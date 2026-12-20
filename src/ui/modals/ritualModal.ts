@@ -1,3 +1,5 @@
+import { SUPPORT_GEMS } from '../../data/supports';
+import { createGem, spaceError } from '../../state/gems';
 import { CURRENCIES } from '../../data/currencies';
 
 import { rollRitualOfferings, sanitizeDeferredRituals } from '../../engine/leagues/ritual';
@@ -38,7 +40,8 @@ export function renderRitualModal() {
     const invFull = o.kind === 'item' && invCount >= inventoryCapacity();
     const can = runtime.ritual.tribute >= cost && !invFull;
     const deferCost = Math.max(30, Math.round(cost * 0.15));
-    const canDefer = runtime.ritual.tribute >= deferCost && (o.isDeferred || defCount < 4);
+    const gemsFull = o.kind==='gem' && !!spaceError();
+    const canDefer = !gemsFull && runtime.ritual.tribute >= deferCost && (o.isDeferred || defCount < 4);
     const badge = o.isDeferred ? `<span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/40 font-bold">DEFERRED${(o.deferCount||1)>1?` ×${o.deferCount}`:''} -10%</span>` : '';
     const claimLabel = invFull ? `🎒 Backpack Full (${invCount}/${inventoryCapacity()})` : `Claim: ${cost} 🩸`;
     const deferBtn = `<button data-action="defer-ritual" data-idx="${idx}" ${canDefer?'':'disabled'} title="Pay 15% Tribute now to carry over & discount 10% in future Rituals" class="arpg-btn rounded px-2 py-1 text-[10.5px] font-semibold text-amber-200">⏳ ${deferCost}</button>`;
@@ -53,6 +56,14 @@ export function renderRitualModal() {
           <button data-action="buy-ritual" data-idx="${idx}" ${can?'':'disabled'} class="flex-1 arpg-btn rounded py-1 text-xs font-bold text-rose-200">${claimLabel}</button>
           ${deferBtn}
         </div>
+      </div>`;
+    }
+    if (o.kind==='gem') {
+      const g = SUPPORT_GEMS[o.gemId];
+      return `<div data-tip="support" data-gid="${o.gemId}" class="bg-violet-950/60 border border-rose-400/70 rounded-lg p-3 flex flex-col justify-between">
+        <div class="text-[10px] uppercase text-violet-200">Exceptional Support Gem ${badge}</div>
+        <div class="text-xs font-bold text-rose-200"><span class="skill-tag-pill">${g.short}</span> ${g.name}</div>
+        <div class="flex gap-1.5 mt-2.5"><button data-action="buy-ritual" data-idx="${idx}" ${can&&!gemsFull?'':'disabled'} class="flex-1 arpg-btn text-xs">${gemsFull?'Gems Full':claimLabel}</button>${deferBtn}</div>
       </div>`;
     }
     const it = o.item;
@@ -75,6 +86,10 @@ export function renderRitualModal() {
 export function buyRitualOffer(idx) {
   const o = runtime.ritual.offerings[idx];
   if (!o) return;
+  if (o.kind==='gem' && spaceError()) {
+    showLootBanner(spaceError(),'text-rose-300');
+    return;
+  }
   const cost = Math.max(0, Math.round(Number(o.cost) || 0));
   if (runtime.ritual.tribute < cost) return;
   if (o.kind === 'item') {
@@ -89,6 +104,9 @@ export function buyRitualOffer(idx) {
   if (o.kind === 'currency') {
     state.currencies[o.curId] = (state.currencies[o.curId] || 0) + (o.amt || 1);
     audio?.playItemUse(CURRENCIES[o.curId]?.tier || 2);
+  } else if (o.kind==='gem') {
+    state.gemInventory.push(createGem('support',o.gemId));
+    audio.playDrop(5);
   } else {
     const itemCopy = normalizeItem(JSON.parse(JSON.stringify(o.item)));
     state.inventory.push(itemCopy);
@@ -97,7 +115,7 @@ export function buyRitualOffer(idx) {
   if (Array.isArray(state.deferredRituals) && state.deferredRituals.length) {
     state.deferredRituals = state.deferredRituals.filter(d => {
       if (o.defId && d.defId === o.defId) return false;
-      if (o.isDeferred && o.kind === 'item' && o.item?.uid && d.item?.uid === o.item.uid) return false;
+      if (o.isDeferred && o.kind === 'item' && o.item?.uid && d.kind==='item' && d.item?.uid === o.item.uid) return false;
       return true;
     });
   }
@@ -109,6 +127,10 @@ export function buyRitualOffer(idx) {
 export function deferRitualOffer(idx) {
   const o = runtime.ritual.offerings[idx];
   if (!o) return;
+  if (o.kind==='gem' && spaceError()) {
+    showLootBanner(spaceError(),'text-rose-300');
+    return;
+  }
   state.deferredRituals = sanitizeDeferredRituals(state.deferredRituals);
   const existingIdx = state.deferredRituals.findIndex(d =>
     (o.defId && d.defId === o.defId) ||
@@ -121,9 +143,9 @@ export function deferRitualOffer(idx) {
   runtime.ritual.tribute -= deferCost;
   const defId = (existingIdx >= 0 ? state.deferredRituals[existingIdx].defId : null) || o.defId || ('def_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6));
   const nextCount = (existingIdx >= 0 ? (state.deferredRituals[existingIdx].deferCount || 1) : (o.deferCount || 0)) + 1;
-  const copy = o.kind === 'currency'
-    ? { defId, kind:'currency', curId:o.curId, amt:o.amt||1, cost, deferCount:nextCount }
-    : { defId, kind:'item', item:normalizeItem(JSON.parse(JSON.stringify(o.item))), cost, deferCount:nextCount };
+  const copy = o.kind === 'gem' ? {defId,kind:'gem' as const,gemId:o.gemId,cost,deferCount:nextCount} : o.kind === 'currency'
+    ? { defId, kind:'currency' as const, curId:o.curId, amt:o.amt||1, cost, deferCount:nextCount }
+    : { defId, kind:'item' as const, item:normalizeItem(JSON.parse(JSON.stringify(o.item))), cost, deferCount:nextCount };
   if (existingIdx >= 0) state.deferredRituals[existingIdx] = copy;
   else state.deferredRituals.push(copy);
   runtime.ritual.offerings.splice(idx, 1);

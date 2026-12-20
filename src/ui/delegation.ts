@@ -157,7 +157,7 @@ function triggerTooltip(el: HTMLElement, ev: MouseEvent): void {
   } else if (kind === 'item-ritual') {
     const idx = Number(el.dataset.idx);
     const entry = runtime?.ritual?.offerings?.[idx];
-    if (entry?.item) showTooltip(ev, entry.item, { compare: true });
+    if (entry?.kind==='item') showTooltip(ev, entry.item, { compare: true });
   }
 }
 

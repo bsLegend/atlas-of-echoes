@@ -155,7 +155,10 @@ test('top-level Gem Shop tab shows purchasable supports and excludes drop-only g
   setSkillsTab('shop');
   gemTab('support');
   assert.ok(renderedIds('gemShopList').includes('spell_echo'));
-  assert.ok(!renderedIds('gemShopList').includes('empower'));
+  for (const id of ['empower','annihilation','crystalfall','fissure','void_shockwave','greater_multistrike','greater_chain','greater_fork','cull_the_weak']) {
+    assert.ok(!renderedIds('gemShopList').includes(id), id);
+  }
+  assert.ok(renderedIds('gemShopList').includes('archmage'));
 
   gemTab('auraSupport');
   assert.ok(renderedIds('gemShopList').includes('amplification'));

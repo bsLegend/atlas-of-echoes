@@ -24,7 +24,7 @@ export function totemParams(id:string, st, params) {
   const life = gem.totemDuration*(1+(st.totemDurationPct || 0)/100);
   const emerge = gem.totemEmergeTime/(1+(st.totemPlacementSpeedPct || 0)/100);
   const count = defs.reduce((n,g)=>Math.max(n,g.summonCount||1),1);
-  const speed = ballista ? st.totemAttackSpeedPct : st.totemCastSpeedPct;
+  const speed = gem.totemKind!=='spell' ? st.totemAttackSpeedPct : st.totemCastSpeedPct;
   const inc = params.incSpdPct + (speed || 0) - (st.actionOnlySpeed || 0);
   const rate = Math.max(0.25,(1+inc/100)*params.moreSpdMult);
   const interval = Math.max(0.05,SKILLS[id].cd/rate,(SKILLS[id].cooldown||0)/(st.cdrMult||1));
@@ -111,9 +111,18 @@ export function enemyTarget(e) {
   return target || runtime.player;
 }
 
+export function fireFocusedBallistas(x:number,y:number) {
+  for (const t of runtime.totems) {
+    if (t.totemKind!=='ballista' || !t.supps.includes('focused_ballista') || t.hp<=0 || t.emergeTimer>0 || t.ailments?.isFrozen) continue;
+    t.aimAng = Math.atan2(y-t.y,x-t.x);
+    castSkill(t.skillId,x,y,true,{x:t.x,y:t.y},1,{keepSupps:true,fromTotemId:t.id,supps:t.supps});
+  }
+}
+
 export function updateTotems(dt:number,st=getPlayerStats()) {
   for (const t of [...runtime.totems]) {
     if ((t.life-=dt)<=1e-9 || t.hp<=0) { destroyTotem(t); continue; }
+    if (t.traumaTimer>0 && (t.traumaTimer-=dt)<=0) t.traumaStacks=0;
     t.hitFlash = Math.max(0,(t.hitFlash||0)-dt);
     const a = defenses(t,st);
     const vit = AURAS.vitality.stats;
@@ -131,10 +140,11 @@ export function updateTotems(dt:number,st=getPlayerStats()) {
       t.skillCd-=elapsed;
       if (t.skillCd>1e-9) continue;
     }
+    if (t.supps.includes('focused_ballista')) continue;
     const sk = SKILLS[t.skillId];
     const params = computeSkillCastParams(t.skillId,st,t.supps,t.skLvl);
     const self = ['nova','aoe','slam','siphon','consecrate'].includes(sk.type);
-    const range = Math.min(t.targetRange,self ? (sk.range||160)*params.aoeMult : sk.range||t.targetRange);
+    const range = t.totemKind==='slam' ? t.targetRange : Math.min(t.targetRange,self ? (sk.range||160)*params.aoeMult : sk.range||t.targetRange);
     const target = nearby(t,range,Infinity).filter(e=>e.hp>0 && !e.inStasis)
       .sort((a,b)=>Math.hypot(a.x-t.x,a.y-t.y)-Math.hypot(b.x-t.x,b.y-t.y))[0];
     if (!target) { t.skillCd=0; continue; }

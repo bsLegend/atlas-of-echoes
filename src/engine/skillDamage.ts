@@ -1,6 +1,6 @@
 import { SKILLS } from '../data/skills';
 import { ELEM_LIST } from '../data/statsMeta';
-import { SUPPORT_GEMS, isSupportCompatible, getSupportDefs } from '../data/supports';
+import { SUPPORT_GEMS, highResonance, supportCost, isSupportCompatible, getSupportDefs } from '../data/supports';
 
 export const AILMENT_BASE = Symbol('converted base damage');
 export function scaleDmgMap(dmgMap, factor, baseFactor=factor) {
@@ -31,15 +31,21 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
   }
 
   for (const g of defs) {
+    if (g.archmage) flat.light += supportCost(sk.mana,st,defs.reduce((m,d)=>m*(d.manaCostMult||1),1),g.archmage).archmageAddedLight * effectiveness;
+    if (g.iceBiteFlatPerFrenzy) flat.cold += g.iceBiteFlatPerFrenzy*(st.effFrenzy||0)*effectiveness;
+    if (g.bloodthirstLifePct && player?.hp<=player?.maxHp*0.5) flat.phys += player.maxHp*g.bloodthirstLifePct/100*effectiveness;
+    if (g.trauma) flat.phys += (player?.traumaSupportStacks||0)*g.trauma.flatPhysPerStack*effectiveness;
     if (g.flatElem) {
       flat[g.flatElem] += (g.flatBase + (skLvl - 1) * g.flatPerLvl) * effectiveness;
     }
   }
 
+  if (player?.innervationT>0) flat.light += (24+7*skLvl)*effectiveness;
   const unique = st.uniques;
   const elements = ['fire','cold','light'];
   const preExtra = flat.phys + flat.fire + flat.cold + flat.light + flat.chaos;
   for (const g of defs) {
+    if (g.physAsExtraChaosPct) flat.chaos += flat.phys*g.physAsExtraChaosPct/100;
     if (g.extraElem) {
       flat[g.extraElem.elem] += preExtra * (g.extraElem.pct / 100);
     }
@@ -144,25 +150,33 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
     globalMoreMult *= (1 + st.shrineMoreDmg);
   }
   for (const g of defs) {
+    if (g.fullLifeMoreDmg && player?.hp>=player?.maxHp*0.95) globalMoreMult *= g.fullLifeMoreDmg;
+    if (g.esLeechPct && player?.maxEs>0) globalMoreMult *= player.es>=player.maxEs*0.95 ? g.moreDmgOnFullEs : player.esLeechT>0 ? g.moreDmgWhileEsLeech : 1;
+    const intensity=g.intensify||g.pinpoint;
+    if (intensity) globalMoreMult *= 1+(player?.intensityStacks||0)*intensity.moreDmgPerStack;
+    if (g.moreDmgPerPowerCharge) globalMoreMult *= 1+(st.effPower||0)*g.moreDmgPerPowerCharge/100;
+    if (g.moreDmgPerEnduranceCharge && sk.tags.includes('Melee')) globalMoreMult *= 1+(st.effEnd??st.effEndurance??0)*g.moreDmgPerEnduranceCharge/100;
+    if (opts.forTooltip && g.minDmgMult) globalMoreMult *= (g.minDmgMult+g.maxDmgMult)/2;
     if (g.moreDmg) globalMoreMult *= g.moreDmg;
     if (g.moreSpellDmg && isSpell) globalMoreMult *= g.moreSpellDmg;
   }
   if (st.lifetapActive || (opts.forTooltip && supps.includes('lifetap'))) globalMoreMult *= 1.20;
-  if (st.infusionActive || (opts.forTooltip && supps.includes('infused_channelling'))) globalMoreMult *= 1.10;
+  if (st.infusionActive || (opts.forTooltip && supps.includes('infused_channelling'))) globalMoreMult *= 1.08;
   const effRage = isAttack ? ((st.rage || 0) > 0 ? st.rage : (opts.forTooltip && supps.includes('rage') ? 25 : 0)) : 0;
-  if (effRage > 0) globalMoreMult *= (1 + effRage * 0.01);
+  if (effRage > 0) globalMoreMult *= (1 + effRage * 0.007);
   if (opts.forTooltip && isSpell && supps.includes('arcane_surge') && !((player?.arcaneSurgeBuffT || 0) > 0)) {
     globalMoreMult *= 1.20;
   }
 
   const liveMom = ((player?.momentumTimer || 0) > 0) ? (player?.momentumStacks || 0) : 0;
   const effMomStacks = (opts.forTooltip && supps.includes('momentum') && liveMom === 0) ? 3 : liveMom;
-  if (effMomStacks > 0) globalMoreMult *= (1 + effMomStacks * 0.05);
+  if (effMomStacks > 0) globalMoreMult *= (1 + effMomStacks * 0.04);
 
   const elemMoreMult = { phys: 1, fire: 1, cold: 1, light: 1, chaos: 1 };
   if (st.omniMore) for (const e of elements) elemMoreMult[e] *= 1 + st.omniMore/100;
   if (unique?.has('facebreaker') && sk.tags.includes('Melee')) elemMoreMult.phys *= 1.35;
   for (const g of defs) {
+    if (g.trinitySupport && highResonance(player)) for (const e of elements) elemMoreMult[e] *= g.trinitySupport.moreElemAtHigh;
     if (g.elemMore) {
       if (g.onlyPhys && brutalityBlocked) continue;
       elemMoreMult[g.elemMore.elem] *= g.elemMore.mult;
@@ -176,6 +190,11 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
 
   if (opts.forTooltip) {
     for (const g of defs) {
+      const pen=(g.elemPen||0)+(g.trinitySupport && highResonance(player) ? g.trinitySupport.elemPenAtHigh : 0);
+      elemMoreMult.fire*=1+(pen+(g.firePen||0))/100;
+      elemMoreMult.cold*=1+(pen+(g.coldPen||0))/100;
+      elemMoreMult.light*=1+(pen+(g.lightPen||0))/100;
+      if (g.moreBurnDotPct && (sk.type==='rf'||sk.type==='wall')) elemMoreMult.fire*=1+g.moreBurnDotPct/100;
       if (g.executeMoreDmg) globalMoreMult *= 1 + (g.executeMoreDmg - 1) * 0.5;
       if (g.moreDmgVsChilled) {
         const hasCold = sk.elem === 'cold' || flat.cold > 0 || supps.includes('cold') || supps.includes('flat_cold');
@@ -216,11 +235,12 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
     globalMoreMult *= (1 + st.seqMeleeAoeDmg / 100);
   }
 
+  const ironWill = isSpell && defs.some(g=>g.ironWill) ? Math.floor((st.str||0)/2)*0.5 : 0;
   const dmgScale = opts.dmgScale ?? 1;
   const dmgMap: Record<string, any> = {};
   let totalDmg = 0;
   for (const e of ELEM_LIST) {
-    const incPct = (isSpell ? gear[e+'SpellPct'] || 0 : ['fire','light','cold'].includes(e) ? gear.elementalAttack || 0 : 0)
+    const incPct = ironWill + (isSpell ? gear[e+'SpellPct'] || 0 : ['fire','light','cold'].includes(e) ? gear.elementalAttack || 0 : 0)
       + (sk.tags.includes('Projectile') ? gear.projectileDamage || 0 : 0)
       + (sk.tags.includes('Slam') ? gear.slamDamage || 0 : 0)
       + (sk.requiredWeaponTypes?.includes('bow') ? gear.bowDamage || 0 : 0)

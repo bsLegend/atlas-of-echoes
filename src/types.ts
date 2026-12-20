@@ -186,9 +186,10 @@ export type SkillTag =
   | 'Attack' | 'Spell' | 'Support' | 'Trigger' | 'Channelling'
   | 'Chaining' | 'Nova' | 'Orb' | 'Awakened' | 'Exceptional';
 
-export type AilmentType = 'ignite'|'bleed'|'poison'|'shock'|'chill'|'freeze'|'scorch'|'brittle'|'sap';
+export type AilmentType = 'decay'|'ignite'|'bleed'|'poison'|'shock'|'chill'|'freeze'|'scorch'|'brittle'|'sap';
 
 export interface AilmentInstance {
+  bonechill?:boolean;
   type: AilmentType;
   magnitude: number;
   remaining: number;
@@ -200,6 +201,7 @@ export interface AilmentInstance {
 }
 
 export interface EnemyAilmentState {
+  bonechill?:boolean;
   instances: AilmentInstance[];
   shockEffect: number;
   chillEffect: number;
@@ -258,6 +260,12 @@ export interface SkillDef {
   [key: string]: any;
 }
 
+export type RitualOffer = { defId?:string; cost:number; deferCount?:number; isDeferred?:boolean } & (
+  | { kind:'gem'; gemId:string }
+  | { kind:'currency'; curId:string; amt:number }
+  | { kind:'item'; item:Item }
+);
+
 export interface SupportDef {
   id: string;
   name: string;
@@ -304,6 +312,69 @@ export interface SupportDef {
   moreAoe?: number;
   durMult?: number;
   cdMult?: number;
+  // Penetration & Leech / Recovery
+  firePen?: number;
+  coldPen?: number;
+  lightPen?: number;
+  elemPen?: number;
+  manaLeechPct?: number;
+  esLeechPct?: number;
+  lifeOnHitBase?: number;
+  lifeOnHitPerLvl?: number;
+  devourOnKill?: { lifePct: number; manaPct: number; icd: number };
+
+  // Damage & Variance
+  fullLifeMoreDmg?: number;
+  moreDmgVsBleeding?: number;
+  cannotInflictBleed?: boolean;
+  bloodthirstLifePct?: number;
+  moreBurnDotPct?: number;
+  moreBleedPct?: number;
+  morePoisonPct?: number;
+  moreHitPerPoison?: { pctPerStack: number; maxStacks: number };
+  physAsExtraChaosPct?: number;
+  witherOnHit?: { chance: number; duration: number };
+  minDmgMult?: number;
+  maxDmgMult?: number;
+  moreDmgPerPowerCharge?: number;
+  moreDmgPerEnduranceCharge?: number;
+  moreDmgPerRemainingChain?: number;
+  ironWill?: boolean;
+  cullMultiDebuffMoreDmg?: { minDebuffs: number; mult: number };
+
+  // Ailments & Debuffs
+  critAilmentDotMulti?: number;
+  critMoreAilmentPct?: number;
+  ailmentFasterPct?: number;
+  ruptureOnCrit?: { maxStacks: number; moreBleedPct: number; fasterPct: number; duration: number };
+  bonechill?: boolean;
+  blindChance?: number;
+  blindDuration?: number;
+  critVsBlindedPct?: number;
+  knockbackChance?: number;
+  knockbackDist?: number;
+  stunChance?: number;
+  stunDuration?: number;
+  decay?: { baseDps: number; perLvl: number; duration: number };
+
+  // Stacking, Resource & Mechanical
+  trauma?: { flatPhysPerStack: number; selfPhysPerStack: number; maxStacks: number; duration: number };
+  iceBiteFlatPerFrenzy?: number;
+  frenzyOnChillKill?: number;
+  intensify?: { maxStacks: number; moreDmgPerStack: number; aoePctPerStack: number };
+  pinpoint?: { maxStacks: number; moreDmgPerStack: number; projPerStack: number };
+  archmage?: { unreservedManaPctCost: number; addedLightPctOfCost: number };
+  trinitySupport?: { maxResonance: number; moreElemAtHigh: number; elemPenAtHigh: number };
+  cwcInterval?: number;
+  focusedBallista?: boolean;
+  projSpeedPct?: number;
+  forkCount?: number;
+  forkDepth?: number;
+  explodeOnKill?: { chance: number; lifePct: number; elem: 'chaos' | 'fire'; radius: number };
+  buffOnKillShocked?: 'innervation';
+  moreDmgOnFullEs?: number;
+  moreDmgWhileEsLeech?: number;
+  totemKind?: 'spell' | 'ballista' | 'slam';
   manaCostMult?: number;
   costsLife?: boolean;
   leechPct?: number;
@@ -336,8 +407,8 @@ export interface SupportDef {
   igniteChancePct?: number;
   combustionFireResPen?: number;
   prolifRadius?: number;
-  triggerSkill?: 'shockwave' | 'prismatic_burst' | 'summon_phantasm';
-  buffOnHit?: 'fortify' | 'rage' | 'elusive' | 'lifetap' | 'arcane_surge' | 'infusion' | 'wind_burst' | 'combat_rush';
+  triggerSkill?: 'shockwave' | 'prismatic_burst' | 'summon_phantasm' | 'crystalfall' | 'fissure' | 'void_shockwave';
+  buffOnHit?: 'fortify' | 'rage' | 'elusive' | 'lifetap' | 'arcane_surge' | 'infusion' | 'wind_burst' | 'combat_rush' | 'cruelty';
   [key: string]: any;
 }
 
@@ -611,6 +682,10 @@ export interface Enemy {
   ashBurn?: number;
   ashBurnDps?: number;
   maimT?: number;
+  impulse?: { x:number; y:number; remaining:number };
+  blindT?: number;
+  ruptureStacks?: number;
+  ruptureT?: number;
   stunT?: number;
   ailments?: EnemyAilmentState;
   _lastOverkill?: number;
@@ -627,6 +702,7 @@ export interface Enemy {
 }
 
 export interface Projectile {
+  forkDepthRemaining?: number;
   hasSplit?:boolean;
   fromTotemId?: number;
   proxyHit?: Record<string, any>;
@@ -868,7 +944,7 @@ export interface SaveState {
     totalPulls: number;
     [key: string]: any;
   };
-  deferredRituals: any[];
+  deferredRituals: RitualOffer[];
   expeditionShop: any[];
   craftedMap: MapItem;
   shopStock: any[];
@@ -974,7 +1050,9 @@ export interface TotemInstance {
   /** The active skill this totem casts/attacks with (e.g. 'fireball', 'split_arrow', 'storm_brand'). */
   skillId: string;
   /** 'spell' for Spell Totem Support / native spell totems, 'ballista' for Ballista Totem Support. */
-  totemKind: 'spell' | 'ballista';
+  traumaTimer?:number;
+  traumaStacks?:number;
+  totemKind: 'spell' | 'ballista' | 'slam';
   x: number;
   y: number;
   r: number;
@@ -1049,6 +1127,23 @@ export interface RuntimeState {
     bvSupports: string[];
     bvScale: number;
     bvTriggered: boolean;
+    crueltyT?:number;
+    crueltyPct?:number;
+    innervationT?:number;
+    esLeechT?:number;
+    manaLeechPool?:number;
+    devourIcd?:number;
+    traumaSupportStacks?:number;
+    traumaSupportT?:number;
+    intensityStacks?:number;
+    intensityDistance?:number;
+    intensityX?:number;
+    intensityY?:number;
+    trinityResonance?:{fire:number; cold:number; light:number};
+    resonanceT?:number;
+    voidCharges?:number;
+    voidRecharge?:number;
+    cwc?:{id:string; elapsed:number; remaining:number; x:number; y:number};
   };
   enemies: Enemy[];
   totalMapMobs: number;
@@ -1085,7 +1180,7 @@ export interface RuntimeState {
   leagues: { breaches:any[], abysses:any[], rituals:any[], legions:any[], expeditions:any[], afterlights:any[], outlaws?:any[], mirage?: { x:number; y:number; wish:import('./data/mirage').Wish; layout:GeneratedLayout; encounters:MirageEncounters }; overrealm?:any[], delirium?:any };
   inSimulacrum?: boolean;
   simulacrumState?: { wave:number, lives:number, fighting:boolean, mods:string[] };
-  ritual: Record<string, any>;
+  ritual: Record<string, any> & { offerings:RitualOffer[] };
   activeLeagueTab: string;
   activeSkillsTab: string;
   activeStatsTab: string;

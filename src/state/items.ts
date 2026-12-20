@@ -1,7 +1,7 @@
 import type { Item, OffhandType, WeaponType } from '../types';
 import { normalizeEnergy } from '../data/energy';
 import { affixPool, CLASS_SMART_STATS, family, localDamageTypes, isWeaponLocal } from '../data/affixes';
-import { identifyBase, pickWeaponBase, weaponById, uniqueOffhands, uniqueWeapons, weapons, starters } from '../data/weapons';
+import { identifyBase, pickWeaponBase, weaponById, uniqueOffhands, weapons, starters } from '../data/weapons';
 export { hasItemTag } from '../data/weapons';
 import { rollShrines } from '../data/mirage';
 import { SHRINES } from '../data/mapEvents';
@@ -150,7 +150,7 @@ export function uniqueStats(u, ilvl:number): Record<string,number> {
   if (u.fx === 'lone_walkers_boots') return { eva:u.eva, speed:u.speed, auraEffAt4Auras:u.auraEffAt4Auras };
   const stats: Record<string,number> = {};
   for (const [key,value] of Object.entries(u)) {
-    if (typeof value === 'number' && !['id','name','slot','utier','fx','affix','rollRandomAura'].includes(key)) stats[key] = value;
+    if (typeof value === 'number' && !key.startsWith('local') && !['id','name','slot','utier','fx','affix','rollRandomAura'].includes(key)) stats[key] = value;
   }
   return stats;
 }
@@ -247,6 +247,36 @@ export function rollVaalImplicit(slot, excluded: string[] = []) {
   return { id:tpl.stat, affixId:tpl.stat, kind:'implicit' as const, tier:1, statKey:tpl.stat, value:val, stat: tpl.stat, val, min: tpl.min, max: tpl.max, source: 'corruption' };
 }
 
+function hydrateUniqueWeapon(it) {
+  const u = UNIQUES.find(u => u.slot === 'weapon' && (u.id === it.id || u.fx === it.fx || u.name === it.name));
+  const base = weaponById.get(u?.baseId);
+  if (!base) return;
+  if (it.baseId !== base.id) {
+    it.implicits = it.implicits.filter(m => m.source !== 'base');
+    if (it.foreseeing) it.foreseeing.previews = {};
+  }
+  it.baseId = base.id;
+  it.weaponType = base.weaponType;
+  it.name = u.name;
+  it.fx = u.fx;
+  it.affix = u.affix;
+  it.stats = { ...uniqueStats(u,it.ilvl), ...it.stats };
+  // Preserve Divine and corruption rolls on global effects, including older saves.
+  for (const key of ['attackSpeed','attackCrit','bowCrit','coldAttack','lightAttack','chaosAttack']) {
+    delete it.stats[key];
+    if (it.rollRanges) delete it.rollRanges[key];
+  }
+  // Represent fixed local rolls in the same format as rolled weapon affixes.
+  it.mods = [];
+  if (u.localPhys) it.mods.push({stat:'localPhys', kind:'prefix', val:u.localPhys});
+  if (u.localAps) it.mods.push({stat:'attackSpeed', kind:'suffix', val:u.localAps});
+  if (u.localCrit) it.mods.push({stat:'localCrit', kind:'suffix', val:u.localCrit});
+  for (const [stat,e] of localDamageTypes) {
+    const range = u['localFlat'+e[0].toUpperCase()+e.slice(1)];
+    if (range) it.mods.push({stat, kind:'prefix', val:range[0], damageMax:range[1]});
+  }
+}
+
 export function attachWeaponBase(it, roll?: number) {
   const saved = weaponById.get(it.baseId);
   const base = saved?.weaponType === it.weaponType ? saved : pickWeaponBase(it.weaponType, it.ilvl, roll);
@@ -279,15 +309,17 @@ function rebuildWeapon(it, st, base) {
   for (const m of [...(it.mods || []), ...it.implicits]) {
     if (m.damageMax != null) spread[m.stat] = (spread[m.stat] || 0) + m.damageMax - m.val;
   }
-  const mult = Math.max(0,1+((local.localPhys || 0)+(local.hybridPhys || 0)+(local.physDmgPct || 0))/100);
+  // Multiply before dividing so half-point rolls (e.g. 25 * 230%) round up.
+  const physPct = Math.max(0,100+(local.localPhys || 0)+(local.hybridPhys || 0)+(local.physDmgPct || 0));
   for (const [stat,e] of localDamageTypes) {
     const min = local[stat] || 0;
     const max = min + (spread[stat] || 0);
-    it[e+'Min'] = e === 'phys' ? Math.round((base.physMin+min)*mult) : min;
-    it[e+'Max'] = e === 'phys' ? Math.round((base.physMax+max)*mult) : max;
+    it[e+'Min'] = e === 'phys' ? Math.round((base.physMin+min)*physPct/100) : min;
+    it[e+'Max'] = e === 'phys' ? Math.round((base.physMax+max)*physPct/100) : max;
   }
   // atkSpd is the global attack and cast speed bonus, separate from weapon attackSpeed.
   it.aps = base.baseAps * Math.max(0,1+(local.attackSpeed || 0)/100);
+  it.baseCrit = base.baseCrit * (1+(local.localCrit || 0)/100);
   const dps = (e:string) => (it[e+'Min']+it[e+'Max'])/2 * it.aps;
   it.pDps = dps('phys');
   it.eDps = dps('fire')+dps('cold')+dps('light');
@@ -300,10 +332,7 @@ export function rebuildItemStats(it) {
   it.implicits ||= [];
   syncAffixes(it);
   const base = weaponById.get(it.baseId);
-  if (it.rarity === 'unique') {
-    if (base) rebuildWeapon(it,it.stats,base);
-    return;
-  }
+  if (it.rarity === 'unique' && !base) return;
   const st: Record<string, any> = {};
   if (it.baseStat && it.baseStat.stat) st[it.baseStat.stat] = (st[it.baseStat.stat] || 0) + it.baseStat.val;
   if (Array.isArray(it.mods)) {
@@ -319,6 +348,7 @@ export function rebuildItemStats(it) {
   if (st.hybridPhys) st.accuracy = (st.accuracy || 0)+3*st.hybridPhys;
   if (base) {
     rebuildWeapon(it,st,base);
+    if (it.rarity === 'unique') return;
     for (const key in st) if (isWeaponLocal(key)) delete st[key];
   }
   it.stats = st;
@@ -331,10 +361,8 @@ export function isItemFractured(it) {
 export function normalizeItem(it) {
   if (!it) return it;
   it.itemLevel = it.ilvl = Math.max(1,it.itemLevel || it.ilvl || 1);
-  if (it.slot === 'weapon' && it.rarity === 'unique' && !it.weaponType) {
-    const u = UNIQUES.find(u=>u.name === it.name);
-    if (u) it.weaponType = uniqueWeapons[u.id] || 'sword_1h';
-  }
+  if (!Array.isArray(it.implicits)) it.implicits = [];
+  if (it.slot === 'weapon' && it.rarity === 'unique') hydrateUniqueWeapon(it);
   if (it.slot === 'offhand' && it.rarity === 'unique' && !it.offhandType) {
     const u = UNIQUES.find(u => u.name === it.name);
     if (u && uniqueOffhands[u.id]) it.offhandType = uniqueOffhands[u.id];
@@ -343,7 +371,6 @@ export function normalizeItem(it) {
   normalizeEnergy(it);
   if (!it.mods && it.prefixes) it.mods = [...it.prefixes,...(it.suffixes || [])];
   if (Array.isArray(it.mods)) it.mods = it.mods.filter(m=>m && (m.stat || m.statKey));
-  if (!Array.isArray(it.implicits)) it.implicits = [];
   if (it.slot === 'weapon') {
     if (!it.baseId && it.foreseeing) it.foreseeing.previews = {};
     attachWeaponBase(it);
@@ -461,7 +488,6 @@ export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string,
       item.rollRanges = { eva: [350, 500], speed: [110, 135], auraEffAt4Auras: [15, 30] };
       rollLoneWalkerAura(item);
     }
-    if (u.slot === 'weapon') item.weaponType = uniqueWeapons[u.id] || 'sword_1h';
     if (u.slot === 'offhand' && uniqueOffhands[u.id]) item.offhandType = uniqueOffhands[u.id];
     return normalizeItem(item);
   }

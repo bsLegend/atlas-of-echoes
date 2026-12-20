@@ -187,7 +187,7 @@ test('all 98 rebalanced uniques use the same signed stats and Divine ranges at e
   assert.equal(pool.length,98);
   assert.equal(new Set(pool.map(u=>u.fx)).size,98);
   for (const u of pool) {
-    const expected = Object.fromEntries(Object.entries(u).filter(([k,v])=>k!=='utier' && typeof v==='number'));
+    const expected = Object.fromEntries(Object.entries(u).filter(([k,v])=>k!=='utier' && !k.startsWith('local') && typeof v==='number'));
     const low = unique(u.id,1);
     for (const item of [low,unique(u.id),buildCodexPreviewItem(u)]) {
       assert.deepEqual(item.stats,expected,u.id);
@@ -203,6 +203,63 @@ test('all 98 rebalanced uniques use the same signed stats and Divine ranges at e
   assert.deepEqual(unique('kalandra_touch').stats,{});
   assert.equal(unique('eternity',97).stats.hp,Math.round(115*(1+96*0.14)));
   assert.deepEqual(unique('lone_walkers_boots').rollRanges,{eva:[350,500],speed:[110,135],auraEffAt4Auras:[15,30]});
+});
+
+test('unique weapons use fixed bases and local ranges across levels, Codex and reloads',()=>{
+  const expected = {
+    starforge:['vaal_greatsword',326,666,5,1.35],
+    atziri_disf:['vaal_axe',425,698,5,1.288],
+    the_saviour:['eternal_sword',138,235,6,1.65],
+    paradoxica:['jewelled_foil',67,126,6.6,1.792],
+    voidforge:['vaal_greatsword',207,416,5,1.35],
+    ngamahu:['despot_axe',226,371,5,1.54],
+    cospri:['jewelled_foil',32,60,7.15,1.792,70],
+    mjolner:['auric_mace',96,176,5,1.2,55],
+    windripper:['spine_bow',38,116,8.775,1.596,155],
+    deaths_opus:['harbinger_bow',151,378,7.425,1.272],
+    doomfletch:['royal_bow',21,68,6.25,1.624],
+    quill_rain:['short_bow',8,22,5,3],
+    arakaali_fang:['ambusher',49,192,8.3,1.736,0,58],
+    wasp_nest:['imperial_claw',58,150,8.05,1.888,0,46],
+    void_bat:['prophecy_wand',26,48,8.7,1.5],
+    obliteration:['imbued_wand',28,52,8,1.6],
+    poets_pen:['carved_wand',11,21,8,1.736],
+    cold_iron:['platinum_kris',24,86,8.7,1.3],
+    pledge_hands:['eclipse_staff',68,128,7.5,1.25],
+    sire_shards:['maelstrom_staff',66,118,8,1.25]
+  };
+  for (const u of UNIQUES.filter(u=>u.slot==='weapon')) {
+    const [base,min,max,crit,aps,ele=0,chaos=0] = expected[u.id];
+    const low = unique(u.id,1);
+    for (const it of [low,unique(u.id),buildCodexPreviewItem(u),normalizeItem(structuredClone(low))]) {
+      assert.deepEqual([it.baseId,it.physMin,it.physMax],[base,min,max],u.id);
+      assert.ok(Math.abs(it.baseCrit-crit)<1e-8 && Math.abs(it.aps-aps)<1e-8,u.id);
+      assert.ok(Math.abs(it.pDps-(min+max)/2*aps)<1e-8,u.id);
+      assert.ok(Math.abs(it.eDps-ele*aps)<1e-8 && Math.abs(it.cDps-chaos*aps)<1e-8,u.id);
+      assert.equal(it.totalDps,it.pDps+it.eDps+it.cDps);
+    }
+  }
+  assert.match(renderItemCardHtml(unique('cospri')), /7\.15%/);
+  assert.equal(equippedStats({weapon:unique('wasp_nest')}).gear.lifeOnHit,48);
+});
+
+test('legacy unique weapons replace random bases and obsolete rolls while preserving upgrades',()=>{
+  const hero = createNewSave('ranger');
+  hero.equipped.weapon = {slot:'weapon',rarity:'unique',id:'windripper',ilvl:10,
+    stats:{dmg:55,attackSpeed:14,bowCrit:4,coldAttack:32,lightAttack:32,iiq:17},
+    rollRanges:{dmg:[40,60],attackSpeed:[10,18],bowCrit:[3,5],iiq:[12,18]},baseStat:{stat:'dmg',val:55}};
+  hero.inventory = [{slot:'weapon',rarity:'unique',fx:'poet',baseId:'royal_bow',weaponType:'bow',
+    implicits:[{source:'base',stat:'elementalAttack',val:18},{source:'corruption',stat:'hp',val:10}]}];
+  const save = migrateSave(JSON.parse(JSON.stringify(migrateSave(hero))));
+  const bow = save.equipped.weapon;
+  assert.equal(bow.baseId,'spine_bow');
+  assert.equal(bow.baseStat,undefined);
+  assert.deepEqual(bow.stats,{iiq:17,iir:30});
+  assert.deepEqual(bow.rollRanges,{iiq:[12,18],iir:[24,37]});
+  assert.deepEqual([bow.coldMin,bow.coldMax,bow.lightMin,bow.lightMax],[55,105,20,130]);
+  const wand = save.inventory[0];
+  assert.equal(wand.weaponType,'wand_1h');
+  assert.deepEqual(wand.implicits.map(m=>m.stat),['hp','spellDamage']);
 });
 
 test('weapon families open two adjacent tiers and the entire endgame triad',()=>{
@@ -293,7 +350,8 @@ test('Divine rerolls both endpoints and dual wield averages local damage before 
   assert.deepEqual(computeSkillDamageBreakdown('arc',st).base,computeSkillDamageBreakdown('arc',{...st,weapon:null}).base);
   const wind=unique('windripper');
   const stats=equippedStats({weapon:wind});
-  assert.equal(stats.weapon.lightMax,wind.stats.lightAttack);
+  assert.deepEqual([stats.weapon.lightMin,stats.weapon.lightMax],[20,130]);
+  assert.equal(stats.weapon.baseCrit,wind.baseCrit);
   assert.equal(stats.gear.lightAttack,undefined);
 });
 

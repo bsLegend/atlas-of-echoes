@@ -1,6 +1,6 @@
-import { identifyBase, uniqueOffhands, uniqueWeapons } from '../../data/weapons';
+import { identifyBase, uniqueOffhands } from '../../data/weapons';
 import { UNIQUE_FLAVOR, UNIQUE_TIERS, UNIQUES } from '../../data/uniques';
-import { attachWeaponBase, rebuildItemStats, uniqueStats, uniqueRange, getDisplaySlotName, getItemIconHtml, isRingSlot } from '../../state/items';
+import { normalizeItem, uniqueStats, uniqueRange, getDisplaySlotName, getItemIconHtml, isRingSlot } from '../../state/items';
 import { saveGame } from '../../state/save';
 import { state } from '../../state/store';
 import { showTooltip } from '../tooltip';
@@ -51,7 +51,6 @@ export function buildCodexPreviewItem(u: Record<string, any>) {
     uid: `codex_${u.id}`,
     name: u.name,
     slot: u.slot,
-    weaponType: u.slot === 'weapon' ? uniqueWeapons[u.id] || 'sword_1h' : undefined,
     ...(u.slot === 'offhand' && uniqueOffhands[u.id] ? { offhandType: uniqueOffhands[u.id] } : {}),
     rarity: 'unique',
     utier: u.utier,
@@ -68,11 +67,7 @@ export function buildCodexPreviewItem(u: Record<string, any>) {
     locked: false,
     foreseeing: null
   };
-  if (preview.weaponType) {
-    attachWeaponBase(preview, 0.999);
-    rebuildItemStats(preview);
-  }
-  return preview;
+  return u.slot === 'weapon' ? normalizeItem(preview) : preview;
 }
 
 export function showCodexUniqueTooltip(e: MouseEvent, uniqueId: string): void {

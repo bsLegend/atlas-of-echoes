@@ -647,7 +647,7 @@ export function migrateSave(p) {
 
   const backfillTier = (it) => {
     if (it && it.rarity === 'unique' && it.utier === undefined) {
-      const found = UNIQUES.find(u => u.fx === it.fx || u.name === it.name);
+      const found = UNIQUES.find(u => u.id === it.id || u.fx === it.fx || u.name === it.name);
       it.utier = found ? found.utier : 2;
     }
   };

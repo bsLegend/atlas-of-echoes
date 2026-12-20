@@ -156,12 +156,6 @@ export function pickWeaponBase(type: WeaponType, ilvl: number, roll = Math.rando
 export const starters: Record<string, WeaponType> = {
   berserker:'sword_1h', ranger:'bow', assassin:'dagger', elementalist:'wand_1h', druid:'staff_2h', witch:'sceptre_1h'
 };
-export const uniqueWeapons: Record<string, WeaponType> = {
-  mjolner:'mace_1h', quill_rain:'bow', windripper:'bow', starforge:'sword_2h', void_bat:'wand_1h',
-  obliteration:'wand_1h', doomfletch:'bow', ngamahu:'axe_2h', poets_pen:'wand_1h', voidforge:'sword_2h',
-  atziri_disf:'axe_2h', arakaali_fang:'dagger', pledge_hands:'staff_2h', deaths_opus:'bow',
-  cold_iron:'dagger', wasp_nest:'claw', sire_shards:'staff_2h'
-};
 export const uniqueOffhands: Record<string, OffhandType> = {
   voidfletcher: 'quiver',
   rigwalds_quills: 'quiver',

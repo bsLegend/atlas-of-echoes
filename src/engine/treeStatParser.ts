@@ -8,6 +8,8 @@ const increased: Record<string,string> = {
   'movement speed':'moveSpeed','attack speed':'attackSpeed','cast speed':'castSpeed',
   'critical strike chance':'globalCritPct','global critical strike chance':'globalCritPct',
   'critical strike chance for spells':'spellCritPct','spell critical strike chance':'spellCritPct',
+  'attributes':'strPct dexPct intPct','effect of cruelty':'crueltyEffect','knockback distance':'knockbackDist',
+  'attack critical strike chance':'attackCritPct','mana cost efficiency of curse skills':'curseCostEfficiency',
   'critical strike chance with attacks':'attackCritPct','accuracy rating':'accuracyPct',
   'global accuracy rating':'accuracyPct',damage:'dmgPct','physical damage':'physDmgPct',
   'elemental damage':'elemDmgPct','fire damage':'fireDmgPct','cold damage':'coldDmgPct',
@@ -28,6 +30,23 @@ const increased: Record<string,string> = {
   'elemental damage during any flask effect':'flaskElemental',
   'mana recovery rate during effect of any mana flask':'manaFlaskRate',
   "flask charges gained if you've dealt a critical strike recently":'critFlaskGain',
+  'effect of arcane surge on you':'surgeEffect','elusive effect':'elusiveEffect',
+  'damage with attack skills while fortified':'fortifyAttack','damage with one handed weapons':'oneHandWeapon:attackDamage',
+  'effect of cold ailments':'chillEffectMod brittleEffectMod','[blind] effect':'blindEffect','[blind] duration':'blindDuration',
+  'damage with ailments from attack skills':'attackAilment','damage with poison':'poisonDamage',
+  'critical strike chance for attacks':'attackCritPct','brand critical strike chance':'brandCritPct',
+  'melee attack speed':'meleeSpeed','damage over time with spell skills':'spellDot',
+  'mana cost efficiency of spells':'spellEfficiency','mana cost efficiency of mark skills':'markEfficiency',
+  'cooldown recovery rate of movement skills':'moveCdr','area of effect of hex skills':'hexArea',
+  'mana reservation efficiency of curse aura skills':'curseEfficiency',
+  'life reservation efficiency of skills':'lifeEfficiency','area of effect of aura skills':'auraArea',
+  'effect of herald buffs on you':'heraldBuff','mana reservation efficiency of herald skills':'heraldEfficiency',
+  'energy shield from equipped shield':'shield:shieldEs',
+  'damage while wielding a wand':'wand:dmgPct','damage with hits and ailments against marked enemy':'markedDamage',
+  'critical strike chance against [blind|blinded] enemies':'blindCrit',
+  'evasion rating if you have been hit recently':'hitEvasion',
+  "armour if you haven't been hit recently":'notHitArmour',
+  "movement speed if you haven't taken damage recently":'noDamageMove',
   'mine damage':'mineDamage','trap damage':'trapDamage','mine duration':'mineDuration',
   'mine throwing speed':'mineSpeed','trap throwing speed':'trapSpeed','trap trigger area of effect':'trapTrigger',
   'cooldown recovery rate for throwing traps':'trapCdr','mana reservation efficiency of skills that throw mines':'mineEfficiency',
@@ -92,6 +111,9 @@ const flat: Record<string,string> = {
   'melee critical strike multiplier':'meleeMulti',
   'maximum chance to block attack damage':'attackBlockCap','maximum chance to block spell damage':'spellBlockCap',
   'critical strike multiplier with mines':'mineMulti','critical strike multiplier with traps':'trapMulti',
+  'fire damage over time multiplier with attack skills':'attackFireDot',
+  'damage over time multiplier with spell skills':'spellDotMulti','attack critical strike multiplier':'attackMulti',
+  'critical strike multiplier with lightning skills':'lightSkillMulti',
   'minimum rage':'minRage','maximum rage':'rageCap','maximum fortification':'fortifyCap',
   'maximum fire resistance':'fireCap','maximum cold resistance':'coldCap','maximum lightning resistance':'lightCap',
   'maximum chaos resistance':'chaosCap','maximum effect of shock':'shockCap','cold damage over time multiplier':'coldDotMulti',
@@ -106,6 +128,13 @@ const flat: Record<string,string> = {
   'chaos damage over time multiplier':'chaosDotMulti'
 };
 const chance = {
+  'aggravate bleeding on targets you hit with attacks':'aggravate',
+  'aggravate bleeding on targets you critically strike with attacks':'critAggravate',
+  'aggravate bleeding on targets you stun with attacks hits':'stunAggravate',
+  'aggravate bleeding on targets you hit with exerted attacks':'exertAggravate',
+  'deal double damage':'doubleDamage',
+  '[blind] enemies on hit with attacks':'attackBlind',
+  'knock enemies back on hit':'knockChance',
   'gain an endurance charge on kill':'endOnKill',
   'gain a power charge when you block':'powerBlock',
   'gain a power charge when you block spell damage':'powerSpellBlock',
@@ -116,6 +145,9 @@ const chance = {
   'gain a frenzy charge when your trap is triggered by an enemy':'trapFrenzy',
   'gain a power charge when your trap is triggered by an enemy':'trapPower',
   'gain a power charge when your mine is detonated targeting an enemy':'minePower',
+  'poison on hit with spell damage':'spellPoison',
+  'gain a power, frenzy or endurance charge on kill':'randomChargeKill',
+  'gain a frenzy charge when you hit your marked enemy':'markedFrenzy',
   'double stun duration':'doubleStun','deal triple damage':'tripleDamage',
   'gain an endurance charge on melee critical strike':'endMeleeCrit',
   'gain an endurance charge when you stun an enemy with a melee hit':'endMeleeStun',
@@ -136,7 +168,7 @@ const chance = {
 const conditions:Record<string,string> = {
   'two handed melee weapons':'twoHand','one handed melee weapons':'oneHand','dual wielding':'dual',
   'holding a staff or shield':'staffOrShield','holding a shield':'shield','dual wielding or holding a shield':'dualOrShield',
-  'wielding a staff':'staff', staves:'staff', 'maces or sceptres':'blunt',
+  'wielding a bow':'bow','wielding a staff':'staff', staves:'staff', 'maces or sceptres':'blunt',
   axes:'axe',swords:'sword',bows:'bow',claws:'claw',daggers:'dagger',wands:'wand'
 };
 const mechanics: Record<string,string> = {
@@ -161,6 +193,34 @@ const mechanics: Record<string,string> = {
   'each mine applies 2% reduced damage dealt to enemies within 6 metres, up to 10%':'mine_dealt',
   'grants level 1 [triggereddetonatemines::1|detonate mines]':'mine_move',
   'detonate mines is triggered while you are moving':'mine_move',
+  'marked enemy cannot regenerate life':'mark_regen',
+  'enemies near your marked enemy are [blind|blinded]':'mark_blind',
+  'marked enemy cannot deal critical strikes':'mark_no_crit',
+  'your mark transfers to another enemy within 3 metres when marked enemy dies':'mark_transfer',
+  '50% more accuracy rating against marked enemy':'mark_accuracy',
+  '+20% chance to ignite, freeze, shock, and poison cursed enemies':'curse_ailments',
+  'you take 40% reduced extra damage from critical strikes by cursed enemies':'curse_crit',
+  'non-cursed enemies you inflict non-aura curses on are [blind|blinded] for 4 seconds':'curse_blind',
+  'your curses have 20% increased effect if 50% of curse duration expired':'curse_late',
+  'enemies you curse are hindered, with 15% reduced movement speed':'curse_hinder',
+  "totems' action speed cannot be modified to below base value":'totem_speed',
+  'totems taunt enemies around them for 1 second when summoned':'totem_taunt',
+  "40% increased critical strike chance if you've summoned a totem recently":'totem_recent',
+  '50% increased effect of non-damaging ailments you inflict with critical strikes':'crit_ailment',
+  'stuns from critical strikes have 100% increased duration':'crit_stun',
+  '10% more skill effect duration':'duration_more',
+  '10% less skill effect duration':'duration_less',
+  '20% reduced elemental ailment duration on you':'element_duration',
+  'debuffs on you expire 15% faster':'debuff_expire',
+  '40% more accuracy rating against unique enemies':'unique_accuracy',
+  '50% more accuracy rating at close range':'close_accuracy',
+  '30% of chaos damage taken does not bypass energy shield':'chaos_es',
+  '100% increased evasion rating if energy shield recharge has started in the past 2 seconds':'recharge_evasion',
+  'increases and reductions to armour also apply to energy shield recharge rate at 20% of their value':'armour_recharge',
+  '2% chance to defend with 150% of armour per 5% missing energy shield':'missing_es_armour',
+  'defend with 120% of armour against projectile attacks':'projectile_armour',
+  '5% more chance to evade melee attacks':'melee_evade',
+  '100% increased armour and energy shield from equipped body armour if equipped helmet, gloves and boots all have armour and energy shield':'hybrid_chest',
   'melee hits fortify':'melee_fortify',
   'dual wielding does not inherently grant chance to block attack damage':'no_dual_block',
   'non-vaal strike skills target 1 additional nearby enemy':'extra_strike',
@@ -183,6 +243,16 @@ const mechanics: Record<string,string> = {
   'poisons you inflict on non-poisoned enemies deal 300% increased damage':'first_poison',
   'enemies poisoned by you cannot deal critical strikes':'poison_safety',
   'recover 1% of life per withered debuff on each enemy you kill':'wither_kill',
+  'attack hits aggravate any bleeding on targets which is older than 4 seconds':'old_bleeds',
+  'critical strikes do not inherently ignite':'no_auto_ignite',
+  'critical strikes have culling strike':'crit_cull',
+  'spells which can gain intensity have +1 to maximum intensity':'extra_intensity',
+  'skills supported by unleash have +1 to maximum number of seals':'extra_seal',
+  'wand attacks fire an additional projectile':'wand_extra',
+  'intelligence is added to accuracy rating with wands':'wand_accuracy',
+  'increases and reductions to projectile speed also apply to damage with bows':'bow_speed_damage',
+  'all damage with maces and sceptres inflicts chill':'blunt_chill',
+  'life recoup effects instead occur over 3 seconds':'quick_recoup',
   '25% of damage taken recouped as life if leech was removed by filling unreserved life recently':'leech_recoup',
   '10% less damage taken from damage over time':'dot_guard',
   '10% less physical damage taken while on full energy shield':'es_full_dr',
@@ -191,7 +261,6 @@ const mechanics: Record<string,string> = {
   'prevent +50% of reflected damage':'reflect',
   'prevent +60% of reflected elemental damage':'reflect_elemental',
   'chance to suppress spell damage is lucky':'lucky_suppress',
-  'prevent +3% of suppressed spell damage':'suppress_extra',
   'prevent +1% of suppressed spell damage per hit suppressed recently':'recent_suppression',
   '-2% chance to suppress spell damage per hit suppressed recently':'recent_suppression',
   'impale damage dealt to enemies impaled by you ignores enemy physical damage reduction':'impale_ignore',
@@ -226,6 +295,7 @@ const mechanics: Record<string,string> = {
 
 const templates:[RegExp,string][] = [
   [/^impales you inflict last (\d+) additional hit$/,'extraImpaleHits'],
+  [/^prevent \+(\d+)% of suppressed spell damage$/,'preventSuppressed'],
   [/^recover (\d+) energy shield when you suppress spell damage$/,'esSuppress'],
   [/^life flasks gain (\d+) charges when you suppress spell damage$/,'flaskSuppress'],
   [/^can have up to (\d+) additional traps placed at a time$/,'extraTraps'],
@@ -244,6 +314,21 @@ const templates:[RegExp,string][] = [
   [/^(\d+)% increased cooldown recovery rate for throwing traps per mine detonated recently$/,'mineTrapCdr'],
   [/^(\d+)% increased critical strike chance for each mine detonated recently, up to 100%$/,'recentMineCrit'],
   [/^\+(\d+)% to critical strike multiplier for each mine detonated recently, up to 40%$/,'recentMineMulti'],
+  [/^recover (\d+)% of life when you curse a non-cursed enemy$/,'lifeCurse'],
+  [/^recover (\d+)% of mana when you curse a non-cursed enemy$/,'manaCurse'],
+  [/^recover (\d+)% of life when you kill a cursed enemy$/,'lifeCurseKill'],
+  [/^recover (\d+)% of mana when you kill a cursed enemy$/,'manaCurseKill'],
+  [/^mark skills have (\d+)% increased cast speed$/,'markCast'],
+  [/^totems gain \+(\d+)% to all elemental resistances$/,'totemElemRes'],
+  [/^gain (\d+) mana per enemy hit with attacks$/,'manaOnHit'],
+  [/^melee skills have (\d+)% increased area of effect$/,'meleeArea'],
+  [/^spell skills have (\d+)% increased area of effect$/,'spellArea'],
+  [/^guard skills have (\d+)% increased cooldown recovery rate$/,'guardCdr'],
+  [/^projectile attack skills have \+(\d+)% to critical strike multiplier$/,'projectileMulti'],
+  [/^attacks with melee weapons deal (\d+)% increased damage with ailments$/,'meleeWeapon:attackAilment'],
+  [/^attacks with one handed weapons deal (\d+)% increased damage with ailments$/,'oneHandWeapon:attackAilment'],
+  [/^gain (\d+)% of wand physical damage as extra lightning damage$/,'wand:wandExtraLight'],
+  [/^damaging ailments deal damage (\d+)% \[damagefaster\|faster\]$/,'fasterAilments'],
   [/^warcry skills have (\d+)% increased area of effect$/,'warcryArea'],
   [/^warcries exert (\d+) additional attack$/,'extraExert'],
   [/^exerted attacks deal (\d+)% increased damage$/,'exertDamage'],
@@ -362,6 +447,21 @@ const templates:[RegExp,string][] = [
   [/^flasks applied to you have (\d+)% increased effect$/,'flaskEffect'],
   [/^([\d.]+)% of attack damage leeched as life$/,'attackLeech'],
   [/^([\d.]+)% of attack damage leeched as mana$/,'attackManaLeech'],
+  [/^\+(\d+) to strength per allocated mastery passive skill$/,'masteryStr'],
+  [/^\+(\d+) to intelligence per allocated mastery passive skill$/,'masteryInt'],
+  [/^\+(\d+) to dexterity per allocated mastery passive skill$/,'masteryDex'],
+  [/^(\d+)% increased damage per 5 of your lowest attribute$/,'lowestDamage'],
+  [/^(\d+)% increased critical strike chance against bleeding enemies$/,'bleedCrit'],
+  [/^(\d+)% increased critical strike chance against enemies that are on full life$/,'fullCrit'],
+  [/^\+(\d+)% to critical strike multiplier against enemies that are on full life$/,'fullMulti'],
+  [/^(\d+)% increased damage with hits against ignited enemies$/,'igniteHit'],
+  [/^(\d+)% increased damage with hits against rare and unique enemies$/,'rareHit'],
+  [/^\+(\d+)% to damage over time multiplier for bleeding per endurance charge$/,'endBleedMulti'],
+  [/^\+(\d+)% to damage over time multiplier for ailments from critical strikes$/,'critDotMulti'],
+  [/^\+(\d+)% to damage over time multiplier if you've killed recently$/,'killDot'],
+  [/^(\d+)% increased attack speed when on full life$/,'fullAttackSpeed'],
+  [/^(\d+)% of damage taken recouped as mana$/,'manaRecoup'],
+  [/^(\d+)% of physical damage taken recouped as life$/,'physRecoup'],
   [/^(\d+)% of damage taken recouped as life$/,'seqRecoupPct'],
   [/^hits have (\d+)% chance to ignore enemy physical damage reduction$/,'ignoreArmour'],
   [/^(\d+)% chance to freeze, shock and ignite$/,'freezeChance shockChance igniteChance'],
@@ -380,13 +480,14 @@ export function equipmentConditions(main,off) {
   const weapon = main && !main.bricked ? main.weaponType?.split('_')[0] : '';
   const dual = !off?.bricked && !!weapon && main.handedness==='1h' && off?.handedness==='1h';
   const shield = !off?.bricked && (off?.offhandType==='shield' || off?.hiddenTags?.includes('shield'));
-  return new Set([weapon,dual && weapon!==off.weaponType?.split('_')[0] && 'differentDual',weapon && main.handedness==='2h' && 'twoHandWeapon',(shield||weapon==='staff')&&'staffOrShield', dual && 'dual',shield && 'shield',(dual||shield)&&'dualOrShield',
+  return new Set([weapon,weapon && main.handedness==='1h' && 'oneHandWeapon',
+    weapon && weapon!=='bow' && weapon!=='wand' && 'meleeWeapon',dual && weapon!==off.weaponType?.split('_')[0] && 'differentDual',weapon && main.handedness==='2h' && 'twoHandWeapon',(shield||weapon==='staff')&&'staffOrShield', dual && 'dual',shield && 'shield',(dual||shield)&&'dualOrShield',
     (weapon==='mace'||weapon==='sceptre')&&'blunt',
     weapon && weapon!=='bow' && weapon!=='wand' && (main.handedness==='2h'?'twoHand':'oneHand')]);
 }
 
 export const unmatchedTreeStats = new Set<string>();
-export function parseTreeStats(lines:string[]) {
+export function parseTreeStats(lines:string[], unsupported?:string[]) {
   const result:Record<string,number|string> = {};
   function add(keys:string,value:number) {
     for (const key of keys.split(' ')) result[key]=Number(result[key]||0)+value;
@@ -454,15 +555,18 @@ export function parseTreeStats(lines:string[]) {
     const chain = s.match(/^skills chain \+(\d+) times?$/);
     if (projectiles) add('extraProj',+projectiles[1]);
     else if (chain) add('projChain',+chain[1]);
+    else if (s==='projectiles pierce an additional target') add('pierce',1);
     else if (s==='you can apply an additional curse') add('extraCurses',1);
     else if (s==='your hexes can affect hexproof enemies') add('bypassHexproof',1);
     else if (s==='all damage from hits can poison') add('allDamageCanPoison',1);
     else if (s==='all damage can ignite') add('allDamageCanIgnite',1);
     else if (s==='hits always ignite') add('igniteChance',100);
-    else if (s==='damaging ailments deal damage 15% [damagefaster|faster]') add('fasterAilments',15);
     else if (s==='you can cast 2 additional brands') add('maxBrands',2);
     else if (/^brand recall has \d+% increased cooldown recovery rate$/.test(s)) add('brandRecallCdrPct',+s.match(/\d+/)[0]);
-    else if (import.meta.env.DEV) unmatchedTreeStats.add(line);
+    else {
+      unsupported?.push(line);
+      if (import.meta.env.DEV) unmatchedTreeStats.add(line);
+    }
   }
   return result;
 }

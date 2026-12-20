@@ -128,3 +128,52 @@ test('Call to Arms doubles allied duration while withholding self buffs and reta
   assert.equal(r.phantasms[0].crySpeed,18*1.3);
   r.phantasms=[];
 });
+
+test('Inquisitor casts count for eight seconds and Battlemage uses only the main hand',async()=>{
+  const {tickAscendancy}=await load('engine/ascendancyEffects');
+  const {calculateSkillDamage:damage}=await load('engine/skillDamage');
+  const hero=build([],'inquisitor','Instruments of Virtue');
+  Object.assign(hero.equipped.weapon,{baseId:'wand',physMin:21,physMax:21});
+  hero.equipped.offhand={...hero.equipped.weapon,physMin:300,physMax:300};
+  const base=getPlayerStats();
+  const spell=st=>damage(r.player,'fireball',st).base.phys;
+  const attack=st=>damage(r.player,'cleave',st).totalDmg;
+  assert.ok(spell(base)>0);
+  hero.equipped.offhand.physMax=800;
+  assert.equal(spell(getPlayerStats()),spell(base));
+  hero.equipped.offhand.physMax=300;
+  castSkill('fireball',300,200,true);
+  assert.equal(getPlayerStats().virtue,0);
+  for(let i=0;i<4;i++){
+    r.skillCds={};
+    castSkill('fireball',300,200);
+    assert.equal(getPlayerStats().virtue,Math.min(i+1,3));
+  }
+  assert.ok(Math.abs(attack(getPlayerStats())/attack(base)-1.3)<1e-6);
+  tickAscendancy(8,getPlayerStats());
+  assert.equal(getPlayerStats().virtue,0);
+  hero.allocatedAscendancyNodes=[];
+  assert.equal(spell(getPlayerStats()),0);
+});
+
+test('Fanaticism charges once per attacking second, excludes triggers and expires after five seconds',async()=>{
+  const {tickAscendancy}=await load('engine/ascendancyEffects');
+  const {computeSkillCastParams:params}=await load('state/stats');
+  const hero=build([],'inquisitor','Instruments of Zeal');
+  hero.equipped.weapon.weaponType='sword_1h';
+  const base=params('fireball',getPlayerStats());
+  for(let i=0;i<4;i++){
+    r.skillCds={};
+    castSkill('cleave',300,200);
+    tickAscendancy(1,getPlayerStats());
+    assert.equal(ascCombat().fanatic,(i+1)%4);
+  }
+  const active=getPlayerStats();
+  const cast=params('fireball',active);
+  assert.equal(cast.effSpdMult,base.effSpdMult*1.75);
+  assert.equal(cast.manaCost,Math.round(base.manaCost*.25));
+  assert.ok(cast.aoeMult>base.aoeMult);
+  assert.equal(params('fireball',active,[],1,undefined,true).aoeMult,base.aoeMult);
+  tickAscendancy(5,active);
+  assert.equal(getPlayerStats().fanaticism,false);
+});

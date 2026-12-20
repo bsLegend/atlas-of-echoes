@@ -14,8 +14,11 @@ function freshCombat() {
   return {
     grid:runtime.grid, owner:state, id:state.ascendancyId, time:0,
     flames:new WeakMap<object,{until:number;extra:number}[]>(), removedFlames:[] as number[],
+    tauntingTotems:new WeakMap<object,{id:number;until:number}>(),
     groundEnemies:new WeakMap<object,number>(),
     flasks:{hp:[],mp:[]} as Record<'hp'|'mp',{rate:number;time:number}[]>,
+    recoup:[] as {key:'hp'|'mp';remaining:number;rate:number}[],
+    fanatic:0,chargeTick:1,virtue:[] as number[],
     bark:0,barkskin:false,barkElapsed:0,fury:0,
     devices:[] as import('./devices').Device[],trapTimes:[] as number[],mineTimes:[] as number[],
     detonation:0,sequence:0,hindered:new WeakMap<object,number>(),
@@ -288,6 +291,27 @@ export function tickAscendancy(dt: number, st: StatsMap, grounds = []) {
   a.moving=p.x!==a.lastX || p.y!==a.lastY;
   a.lastX=p.x; a.lastY=p.y;
   a.time+=dt;
+  for (const r of a.recoup) {
+    const cap=r.key==='hp'?p.maxHp:st.effectiveMaxMp;
+    const gain=r.rate*Math.min(dt,r.remaining)*(r.key==='hp'?st.lifeRecovery:1);
+    if (p[r.key]<cap) p[r.key]=Math.min(cap,p[r.key]+gain);
+    r.remaining-=dt;
+  }
+  if (a.recoup.length) a.recoup=a.recoup.filter(r=>r.remaining>0);
+  while (a.virtue.length && a.virtue[0]<=a.time) a.virtue.shift();
+  if (!f.instrumentsOfVirtue) a.virtue.length=0;
+  if (!f.instrumentsOfZeal) {
+    a.fanatic=0;
+    a.chargeTick=a.time+1;
+    delete a.timers.fanatic;
+    delete a.timers.zealAttack;
+  } else while (a.chargeTick<=a.time) {
+    if (a.timers.zealAttack>=a.chargeTick && ++a.fanatic===4) {
+      a.fanatic=0;
+      a.timers.fanatic=a.chargeTick+5;
+    }
+    a.chargeTick++;
+  }
   tickLeech(dt,st);
   if (a.barkskin && f.mothersTeachings) {
     if (a.timers.attackHit>a.time) a.barkElapsed=0;

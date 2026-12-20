@@ -74,16 +74,16 @@ export function tickImpulse(e:Enemy,dt:number) {
   if ((v.remaining-=step)<=0) e.impulse=undefined;
 }
 
-export function supportHit(defs:SupportDef[],e:Enemy,hit,dmg:number,level:number,proxy:boolean,opts) {
+export function supportHit(defs:SupportDef[],e:Enemy,hit,dmg:number,level:number,proxy:boolean,opts,gear:Record<string,number>={}) {
   const p=runtime.player;
   for (const g of defs) {
     if (g.blindChance && Math.random()<g.blindChance) e.blindT=g.blindDuration;
     if (g.stunChance && !e.isPinnacleBoss && Math.random()<g.stunChance) e.stunT=Math.max(e.stunT||0,g.stunDuration);
-    if (g.knockbackChance && Math.random()<g.knockbackChance) impulse(e,opts.originX??p.x,opts.originY??p.y,g.knockbackDist);
+    if (g.knockbackChance && Math.random()<g.knockbackChance) impulse(e,opts.originX??p.x,opts.originY??p.y,g.knockbackDist*(1+(gear.knockbackDist||0)/100));
     if (g.witherOnHit && Math.random()<g.witherOnHit.chance) addWither(e,g.witherOnHit.duration);
     if (proxy) continue;
     if (g.buffOnHit==='cruelty') {
-      p.crueltyPct=Math.min(32,320*dmg/Math.max(1,e.maxHp));
+      p.crueltyPct=Math.min(32,320*dmg/Math.max(1,e.maxHp))*(1+(gear.crueltyEffect||0)/100);
       p.crueltyT=4;
     }
     if (g.buffOnKillShocked && (e.isBoss||e.isLeagueBoss||e.isPinnacleBoss) && e.ailments?.shockEffect) p.innervationT=4;

@@ -25,13 +25,14 @@ export function getEnemyCurseModifiers(e, st?:Record<string,any>) {
   const m = {...neutral};
   for (const c of (e.curses || []) as ActiveCurse[]) {
     if (c.kind==='hex' && e.hexproof && !c.bypassHexproof && !st?.bypassHexproof) continue;
-    if (c.preventCrit) m.cannotCrit = true;
+    if (c.preventCrit || (c.kind==='mark' && st?.masteryFlags?.has('mark_no_crit'))) m.cannotCrit = true;
     if (c.kind==='mark') m.mark = c.id;
     if (c.id==='punishment') m.punishment = true;
     const t = (c.level-1)/19;
     for (const [k,[lo,hi]] of Object.entries(CURSE_DEFS[c.id].values)) {
       const value = k==='lessDamage' && curseBoss(e) ? 10 : lo+(hi-lo)*t;
-      m[k] += value*c.effectMult;
+      const late=Number.isFinite(c.maxDuration) && c.duration<=.5*c.maxDuration && st?.masteryFlags?.has('curse_late');
+      m[k] += value*c.effectMult*(late?1+.2/(1+(st.curseEffectPct||0)/100):1);
     }
   }
   m.hasAlchemistMark = m.mark==='alchemists_mark';
@@ -48,6 +49,7 @@ export function getEnemyCurseModifiers(e, st?:Record<string,any>) {
     m.dmgDealtMult *= 0.9;
     m.moveMult = 0.8;
   }
+  if (e.curses?.length && st?.masteryFlags?.has('curse_hinder')) m.moveMult=Math.min(m.moveMult,.85);
   return m;
 }
 

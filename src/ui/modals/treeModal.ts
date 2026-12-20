@@ -225,14 +225,14 @@ export function canAllocateMasteryNode(n, allocSet = null) {
   const pool = MASTERY_POOLS[n.masteryCat];
   if (!pool) return false;
   const used = getAllocatedMasteryEffectIds(null, treeDraft());
-  return pool.effects.some(eff => !used.has(eff.id));
+  return pool.effects.some(eff => Object.keys(eff.stats).length && !used.has(eff.id));
 }
 
 export function allocateMasteryEffect(nodeId, effectId) {
   const n = treeNodes()[nodeId];
   if (!canAllocateMasteryNode(n)) return false;
   const eff = getMasteryEffect(n.masteryCat, effectId);
-  if (!eff) return false;
+  if (!eff || !Object.keys(eff.stats).length) return false;
   const used = getAllocatedMasteryEffectIds(null, treeDraft());
   if (used.has(effectId)) return false;
   if (!treeDraft().allocatedMasteries || typeof treeDraft().allocatedMasteries !== 'object') treeDraft().allocatedMasteries = {};
@@ -725,8 +725,8 @@ const unavailableKeystones = new Set([
 ]);
 const unhandledMajors = new Set([
   'radiantCrusade','unwaveringCrusade',
-  'tukohamaWarsHerald','ramakoSunsLight','ngamahuFlamesAdvance','instrumentsOfZeal',
-  'instrumentsOfVirtue','measuredRetaliation','unhallowedRite',
+  'tukohamaWarsHerald','ramakoSunsLight','ngamahuFlamesAdvance',
+  'measuredRetaliation','unhallowedRite',
   'bringerOfRuin','liegeOfThePrimordial','inspirational','worthyCauses','mistressOfSacrifice','essenceGlutton',
   'plaguebringer','corpsePact','mysticalInfusion','masterDistiller',
   'naturesBoon','perfectCrime',
@@ -734,6 +734,9 @@ const unhandledMajors = new Set([
   'occupyingForce'
 ]);
 function effectNotice(node) {
+  if ((['minor','notable','small'].includes(node.type) || unhandledMajors.has(node.effectFlag)) && node.unsupported?.length && Object.keys(node.stats||{}).length) {
+    return '<div class="text-rose-300 whitespace-pre-line">Unavailable effects\n'+node.unsupported.join('\n')+'</div>';
+  }
   const missing=unavailableKeystones.has(node.stats?.keystone) ||
     (['minor','notable','small'].includes(node.type) || unhandledMajors.has(node.effectFlag)) &&
       !Object.keys(node.stats||{}).length;

@@ -179,6 +179,10 @@ export function applyHitAilments(ctx: HitAilmentContext) {
     combustion = Math.max(combustion,g.combustionFireResPen || 0);
     blocked ||= !!g.cannotInflictElemAilments;
   }
+  if (e.curses?.length && s.masteryFlags?.has('curse_ailments'))
+    for (const k of ['igniteChance','shockChance','freezeChance','poisonChance']) mods[k]=(mods[k]||0)+20;
+  if (ctx.isSpell && s.gear?.spellPoison) mods.poisonChance=(mods.poisonChance||0)+s.gear.spellPoison;
+  if (isCrit && s.masteryFlags?.has('crit_ailment')) mods.nonDamagingAilmentEffect=(mods.nonDamagingAilmentEffect||0)+50;
   if (ctx.isAttack && s.gear?.attackPoison) mods.poisonChance=(mods.poisonChance||0)+s.gear.attackPoison;
   if (ctx.isAttack && s.gear?.attackIgnite) mods.igniteChance=(mods.igniteChance||0)+s.gear.attackIgnite;
   const stat = (k:string) => (s[k]||0)+(mods[k]||0);
@@ -235,17 +239,21 @@ export function applyHitAilments(ctx: HitAilmentContext) {
         }
       }
     }
-    const summer=s.asc?.oathOfSummer && !secrets && can('ignite',isCrit);
+    const summer=s.asc?.oathOfSummer && !secrets && can('ignite',isCrit && !s.masteryFlags?.has('no_auto_ignite'));
     effect('scorch',hit.fire,summer || (secrets && isCrit));
     effect('brittle',hit.cold,secrets && isCrit);
     effect('sap',hit.light*overcharge,secrets && isCrit);
   }
   function dot(type:'ignite'|'bleed'|'poison', element:string, amount:number, rate:number, seconds:number) {
-    if (!(amount>0) || !can(type,type==='ignite' && isCrit)) return;
+    if (!(amount>0) || !can(type,type==='ignite' && isCrit && !s.masteryFlags?.has('no_auto_ignite'))) return;
     const crit = !isCrit || s.elementalOverload ? 0 : s.perfectAgony ? (ctx.critMultiplier ?? 1.75)-1 : 0.5;
-    const multi = s.perfectAgony ? 1+crit : 1+crit+(stat('dotMultiplier')+stat(element+'DotMulti')+(s.gear?.[type+'Multi']||0))/100;
+    const conditionalMulti=(ctx.isAttack && element==='fire'?s.gear?.attackFireDot||0:0)
+      +(type==='bleed'?(s.effEnd||0)*(s.gear?.endBleedMulti||0):0)
+      +(isCrit && !s.elementalOverload?s.gear?.critDotMulti||0:0);
+    const multi = s.perfectAgony ? 1+crit : 1+crit+(conditionalMulti+stat('dotMultiplier')+stat(element+'DotMulti')+(s.gear?.[type+'Multi']||0))/100;
     const faster = 1+(stat('fasterAilments')+stat('faster'+type[0].toUpperCase()+type.slice(1)))/100;
-    const inc = (type==='poison' && !a.poisonStacks && s.masteryFlags?.has('first_poison')?300:0)+(ctx.isAttack?s.gear?.attackAilment||0:0)+(ctx.isAttack && s.gear?.bowEquipped?s.gear.bowDot||0:0)+stat('ailmentDamage')+stat('dotDamage')+stat(type+'Damage')+stat(element+'DmgPct')
+    const conditional=(type==='poison'?s.gear?.poisonDamage||0:0)+(e.curses?.some(c=>c.kind==='mark')?s.gear?.markedDamage||0:0);
+    const inc = conditional+(type==='poison' && !a.poisonStacks && s.masteryFlags?.has('first_poison')?300:0)+(ctx.isAttack?s.gear?.attackAilment||0:0)+(ctx.isAttack && s.gear?.bowEquipped?s.gear.bowDot||0:0)+stat('ailmentDamage')+stat('dotDamage')+stat(type+'Damage')+stat(element+'DmgPct')
       + (type==='ignite' && s.uniques?.has('taming') ? 20*elementalCount(a) : 0);
     let scale = more*(1+stat('moreDot')/100)*(s.gear?.treeMore||1);
     if (s.masteryFlags?.has('low_more') && e.hp<=e.maxHp*.5) scale*=1.1;

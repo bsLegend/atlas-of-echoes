@@ -21,6 +21,10 @@ try {
       const modal=await import('/src/ui/modals/modalManager.ts');
       modal.closeModal();
       state.level=100;
+      state.unlockedSkills.fireball=1;
+      state.equipped.weapon={id:'wand',slot:'weapon',weaponType:'wand_1h',handedness:'1h',rarity:'rare',stats:{}};
+      state.activeAuras=[];
+      state.auraSlots=[];
       generateEndgameMap(BIOMES[0],1,[],{mapSeed:1234});
       modal.openModal('tree');
       const tree=await import('/src/ui/modals/treeModal.ts');
@@ -40,18 +44,31 @@ try {
       const tree=await import('/src/ui/modals/treeModal.ts');
       const {runtime}=await import('/src/state/store.ts');
       tree.zoomTree(.001);
+      // Stress the real game loop without changing the shipped modal pause policy.
+      const {castSkill}=await import('/src/engine/combat.ts');
+      const target=runtime.enemies.find(e=>e.hp>0 && !e.isBoss);
+      const p=runtime.player;
+      p.mp=p.maxMp;
+      target.x=p.x+100;
+      target.y=p.y;
+      runtime.modalOpen=null;
+      const mapTime=runtime.mapTime||0;
       const start=performance.now();
+      let casts=0;
       let frames=0;
       while (performance.now()-start<3000) {
         await new Promise(requestAnimationFrame);
+        if (!(runtime.skillCds.fireball>0) && castSkill('fireball',target.x,target.y)) casts++;
         tree.treeView.x+=Math.cos(frames/20)*2;
         tree.renderTreeCanvas();
         frames++;
       }
-      return {search:tree.treeView.search,zoom:tree.treeView.zoom,mode:runtime.mode,
+      runtime.modalOpen='tree';
+      return {casts,mana:p.mp,cd:runtime.skillCds.fireball,seconds:runtime.mapTime-mapTime,search:tree.treeView.search,zoom:tree.treeView.zoom,mode:runtime.mode,
         enemies:runtime.enemies.length,modal:runtime.modalOpen,fps:frames*1000/(performance.now()-start)};
     });
     console.log(viewport,result,errors.slice(0,3));
+    assert.ok(result.casts>0 && result.seconds>2);
     assert.equal(result.search,'life');
     assert.equal(result.zoom,.025);
     assert.equal(result.modal,'tree');

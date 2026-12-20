@@ -18,9 +18,10 @@ export const tree = data.nodes.map(source=>{
   const key = group + '/' + orbit;
   if (!wheels.has(key)) wheels.set(key,{cx,cy,r});
   const name = type==='start' ? Object.values(CLASSES).find(c=>c.startNode===id)?.name ?? 'Scion' : source.name;
-  const stats = parseTreeStats(source.stats);
+  const unsupported:string[]=[];
+  const stats = parseTreeStats(source.stats,unsupported);
   if (type==='keystone') stats.keystone = keystoneId(name);
-  return {id,type,name,asc,stats,desc:source.stats.join('\n') || name,
+  return {id,type,name,asc,stats,unsupported,desc:source.stats.join('\n') || name,
     x:cx+r*Math.cos(angle), y:cy+r*Math.sin(angle), wheel:r ? wheels.get(key) : undefined,
     socket:type==='socket' ? (source.outer ? 3 : 0) : undefined,
     wheelId:group, masteryCat:type==='mastery' ? name : undefined, clusterNotables:[] as number[],links:[] as number[]};

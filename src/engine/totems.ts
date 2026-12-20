@@ -7,7 +7,7 @@ import { computeSkillCastParams, getPlayerStats } from '../state/stats';
 import { simulation } from './clock';
 import { castSkill } from './combat';
 import { skillLanding } from './placement';
-import { nearbyTargets } from './ascendancyEffects';
+import { ascCombat, nearbyTargets } from './ascendancyEffects';
 import { spawnParticles } from './update';
 import { audio } from '../render/audio';
 
@@ -69,6 +69,12 @@ export function placeTotems(skillId,tx,ty,skLvl,supps,stats,config) {
       createdTick:simulation.tick};
     defenses(t,stats);
     list.push(t);
+    const a=ascCombat();
+    a.timers.totem=a.time+4;
+    if (stats.masteryFlags?.has('totem_taunt')) for (const e of nearbyTargets(t,200)) {
+      a.tauntingTotems.set(e,{id:t.id,until:a.time+1+(stats.gear.tauntDuration||0)/100});
+      e.tauntedUntil=a.time+1+(stats.gear.tauntDuration||0)/100;
+    }
   }
   audio.playTotem();
 }
@@ -135,8 +141,9 @@ export function updateTotems(dt:number,st=getPlayerStats()) {
       ail.isFrozen = ail.instances.some(i=>i.type==='freeze');
       ail.chillEffect = ail.instances.find(i=>i.type==='chill')?.magnitude || 0;
     }
-    if (ail?.isFrozen) continue;
-    const elapsed = dt*(1-(ail?.chillEffect||0));
+    const floor=st.masteryFlags?.has('totem_speed');
+    if (!floor && ail?.isFrozen) continue;
+    const elapsed = floor?dt:dt*(1-(ail?.chillEffect||0));
     if (t.emergeTimer>0 && (t.emergeTimer-=elapsed)>1e-9) continue;
     if (t.skillCd>0) {
       t.skillCd-=elapsed;

@@ -121,3 +121,23 @@ test('version four reset refunds exactly once, including a reused ascendancy nam
   assert.equal(availablePoints(save),6);
   assert.equal(migrateSave(save).unspentPts,7);
 });
+
+test('all six classes load a version four save twice without duplicating refunds',async()=>{
+  const {createNewSave,loadGame:read}=await loadGame();
+  const {CLASSES}=await server.ssrLoadModule('/src/data/classes.ts');
+  for(const cls of Object.values(CLASSES)){
+    const old=createNewSave(cls.id);
+    Object.assign(old,{level:100,treeVersion:4,allocatedNodes:[0,1,2],unspentPts:8,
+      ascendancyId:'deadeye',allocatedAscendancyNodes:['old']});
+    let raw=JSON.stringify(old);
+    globalThis.localStorage={getItem:()=>raw};
+    for(let i=0;i<2;i++){
+      const loaded=read();
+      assert.deepEqual(loaded.allocatedNodes,[cls.startNode]);
+      assert.equal(loaded.unspentPts,10);
+      assert.equal(availablePoints(loaded),8);
+      assert.equal(loaded.ascendancyId,null);
+      raw=JSON.stringify(loaded);
+    }
+  }
+});

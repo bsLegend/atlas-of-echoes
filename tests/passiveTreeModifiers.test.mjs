@@ -472,3 +472,35 @@ test('each enabled mastery has a parser rule for every exported line',async()=>{
     for(const line of entry.stats) assert.ok(Object.keys(parseTreeStats([line])).length,entry.effect+' '+line);
   }
 });
+
+test('physical recoup and mana recoup recover independently over three and four seconds',()=>{
+  const st=setup({...ascendancy('assassin','Shadowed Blood'),...mastery('Recovery Mastery','Recoup Effects')});
+  currentSave().allocatedNodes.push(findNode('Battle Rouse').id);
+  const p=runtime.player;
+  p.mp=0;
+  p.es=0;
+  const before=p.hp;
+  fixedRoll(.99,()=>damagePlayer(20,false,{dmgType:'phys',bypassMitigation:true}));
+  const loss=before-p.hp;
+  assert.ok(loss>0);
+  const stats=getPlayerStats();
+  effects.tickAscendancy(1,stats);
+  close(p.hp,before-loss+loss*.4/3);
+  close(p.mp,loss*.025);
+  effects.tickAscendancy(3,stats);
+  close(p.hp,before-loss*.6);
+  close(p.mp,loss*.1);
+  damagePlayer(10,true,{dmgType:'phys',bypassMitigation:true});
+  assert.equal(effects.ascCombat().recoup.length,0);
+});
+
+test('curse casting efficiency is independent of curse aura reservation',async()=>{
+  const {computeSkillCastParams:params}=await server.ssrLoadModule('/src/state/stats.ts');
+  const normal=setup(),cast=setup({allocatedNodes:[62480]}),aura=setup({allocatedNodes:[35190]});
+  const price=st=>params('flammability',st,[],20).manaCost;
+  assert.equal(price(cast),Math.ceil(price(normal)/1.2));
+  assert.equal(price(aura),price(normal));
+  assert.equal(aura.gear.curseEfficiency,10);
+  assert.equal(cast.gear.curseEfficiency,undefined);
+  assert.equal(setup({allocatedNodes:[15400]}).gear.curseEfficiency,20);
+});

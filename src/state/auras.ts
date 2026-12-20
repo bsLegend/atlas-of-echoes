@@ -31,7 +31,7 @@ export function auraCost(save: SaveState, id: string, efficiency: number, grante
   return { mana: total - life, life, multiplier: 1 + bonus('amplification') / 100 };
 }
 
-export function resolveAuras(save: SaveState, efficiency: number, granted: string | null, grantedLevel: number, baseLifeReservation: number, bloodMagic=false, supreme=false) {
+export function resolveAuras(save: SaveState, efficiency: number, granted: string | null, grantedLevel: number, baseLifeReservation: number, bloodMagic=false, supreme=false, gear:Record<string,number>={}) {
   const activeAuras = new Set<string>();
   const effectiveAuraLevels: Record<string, number> = {};
   const auraCosts: Record<string, ReturnType<typeof auraCost>> = {};
@@ -44,7 +44,9 @@ export function resolveAuras(save: SaveState, efficiency: number, granted: strin
   }
   for (const id of save.activeAuras) {
     if (activeAuras.has(id) || !save.auraSlots.includes(id) || !save.unlockedAuras[id]) continue;
-    const cost = auraCost(save, id, efficiency);
+    const manaEfficiency=efficiency+(AURAS[id].stats.herald?gear.heraldEfficiency||0:0);
+    const cost = auraCost(save,id,bloodMagic?efficiency+(gear.lifeEfficiency||0):manaEfficiency);
+    if (!bloodMagic && cost.life && gear.lifeEfficiency) cost.life=auraCost(save,id,efficiency+gear.lifeEfficiency).life;
     if (supreme) {
       cost.mana=Math.round(cost.mana*1.4);
       cost.multiplier*=1+cost.mana/200;
@@ -62,7 +64,7 @@ export function resolveAuras(save: SaveState, efficiency: number, granted: strin
     const links = (save.skillSupports[id] || []).slice(0,save.skillSockets[id] || 1);
     const key = links.find(k=>SUPPORT_GEMS[k]?.curseReservation && isSupportCompatible(SKILLS[id],k,links));
     if (!key) continue;
-    const mana = Math.max(5,Math.round(SUPPORT_GEMS[key].curseReservation/(1+Math.max(-90,efficiency)/100)));
+    const mana = Math.max(5,Math.round(SUPPORT_GEMS[key].curseReservation/(1+Math.max(-90,efficiency+(gear.curseEfficiency||0)+(bloodMagic?gear.lifeEfficiency||0:0))/100)));
     if ((bloodMagic?reservedLifePct:reservedMpPct)+mana>90) continue;
     if (bloodMagic) reservedLifePct+=mana;
     else reservedMpPct+=mana;

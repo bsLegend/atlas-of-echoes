@@ -177,7 +177,10 @@ export function update(dt) {
   }
   if (p.recentHitTimer > 0) p.recentHitTimer = Math.max(0, p.recentHitTimer - dt);
   if (p.windBurstT > 0) p.windBurstT = Math.max(0, p.windBurstT - dt);
-  if ((p.unleashSeals || 0) < 3) {
+  const maxSeals=st.masteryFlags.has('extra_seal')?4:3;
+  if (p.unleashSeals>maxSeals) p.unleashSeals=maxSeals;
+  if (!st.masteryFlags.has('extra_intensity') && p.intensityStacks>3) p.intensityStacks=3;
+  if ((p.unleashSeals || 0) < maxSeals) {
     p.unleashCd = (p.unleashCd || 0) - dt;
     if (p.unleashCd <= 0) { p.unleashSeals = (p.unleashSeals || 0) + 1; p.unleashCd = 1.0; }
   }
@@ -208,19 +211,21 @@ export function update(dt) {
   }
   if ((p._invulnMsgCd || 0) > 0) p._invulnMsgCd = Math.max(0, p._invulnMsgCd - dt);
   const reduction=st.fortifyStacks*(st.gear.fortifyAilments||0)+(st.gear.ailmentReduction||0)+(st.keystones.has('solipsism')?2*Math.floor(st.int/15):0);
-  const ailmentDt = dt/Math.max(0.1,(st.keystones.has('lethe_shade')?2:1)-reduction/100);
-  if ((p.freezeT || 0) > 0) p.freezeT = (st.asc.frigidWake || st.asc.unstoppable || st.shrineImpenetrable || st.seqFreezeImmune || st.uniques.has('kaoms_roots') || st.gear.avoidSlow >= 100) ? 0 : Math.max(0, p.freezeT - ailmentDt);
+  const expire=st.masteryFlags.has('debuff_expire')?1.15:1;
+  const ailmentDt=dt*expire/((st.keystones.has('lethe_shade')?2:1)*Math.max(.1,1-reduction/100));
+  const elementalDt=ailmentDt/(st.masteryFlags.has('element_duration')?.8:1);
+  if ((p.freezeT || 0) > 0) p.freezeT = (st.asc.frigidWake || st.asc.unstoppable || st.shrineImpenetrable || st.seqFreezeImmune || st.uniques.has('kaoms_roots') || st.gear.avoidSlow >= 100) ? 0 : Math.max(0, p.freezeT - elementalDt);
   if ((p.strongboxIgniteT || 0) > 0) {
     if (st.purityImmune || (st.effEnd===st.maxEnd && st.masteryFlags.has('charge_ignite')) || st.asc.pyromaniac || st.asc.tasalioCleansingWater || st.asc.shadowedBlood) p.strongboxIgniteT = 0;
     else {
-      p.strongboxIgniteT = Math.max(0, p.strongboxIgniteT - ailmentDt/(1+(st.gear.selfIgniteDuration||0)/100));
+      p.strongboxIgniteT = Math.max(0, p.strongboxIgniteT - elementalDt/(1+(st.gear.selfIgniteDuration||0)/100));
       damagePlayer(p.maxHp * 0.045 * dt, true, { dmgType: 'fire', source: 'Strongbox Ignite' });
     }
   }
   if (p.strongboxCurse) {
     if (st.purityImmune || st.shrineImpenetrable) p.strongboxCurse = null;
     else {
-      p.strongboxCurse.t -= dt;
+      p.strongboxCurse.t -= dt*expire;
       if (p.strongboxCurse.t <= 0) p.strongboxCurse = null;
     }
   }
@@ -652,7 +657,10 @@ export function update(dt) {
     if (e.exileSummon && (e.lifespan -= dt) <= 0) e.dead = true;
     if (e.dead) { runtime.enemies.splice(i, 1); continue; }
     let target:typeof p | typeof runtime.totems[number] | import('../types').PhantasmMinion = runtime.totems.length ? enemyTarget(e) : p;
-    if (e.tauntedUntil>ascCombat().time) target=p;
+    if (e.tauntedUntil>ascCombat().time) {
+      const taunt=ascCombat().tauntingTotems.get(e);
+      target=taunt?.until>ascCombat().time?runtime.totems.find(t=>t.id===taunt.id)??p:p;
+    }
     else for (const ph of runtime.phantasms||[]) if (ph.hp>0 &&
       (ph.x-e.x)**2+(ph.y-e.y)**2 < (target.x-e.x)**2+(target.y-e.y)**2) target=ph;
     const dx = target.x - e.x, dy = target.y - e.y;
@@ -722,7 +730,7 @@ export function update(dt) {
     if (e.dead) continue;
     if (dormant) continue;
     if (st.asc.warOfAttrition && playerDistanceSq<=240**2) e.presence=(e.presence||0)+dt;
-    if (st.asc.bornInTheShadows && playerDistanceSq<=140**2) e.blindT=.2;
+    if (st.asc.bornInTheShadows && playerDistanceSq<=175**2) e.blindT=.2;
     let timeScale = st.asc.oneStepAhead && playerDistanceSq<=240**2 ? 0.9 : 1;
     if (e.timeFreeze>0) {
       e.timeFreeze -= dt;
@@ -734,7 +742,8 @@ export function update(dt) {
     const actionDt = dt*timeScale;
     if (runtime.leagues.delirium) updateNightmare(e,actionDt,dist);
     const outgoing = (1+deliriousPct(e)*0.003)*(st.asc.shaperOfWinter && a?.chillEffect ? 1-a.chillEffect/2 : 1)*(1-(a?.sapEffect||0));
-    if (e.shrineBuffId === 'shrine_replenish' && e.hp > 0 && e.hp < e.maxHp && !(e.bloodCurse>0)) {
+    const canRegenerate=!(cm.mark && st.masteryFlags.has('mark_regen'));
+    if (canRegenerate && e.shrineBuffId === 'shrine_replenish' && e.hp > 0 && e.hp < e.maxHp && !(e.bloodCurse>0)) {
       e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.04 * dt);
     }
 
@@ -745,7 +754,7 @@ export function update(dt) {
       for (const mod of e.mods) modIds.add(mod.id);
       if (modIds.has('berserk') && e.hp < e.maxHp*0.5) berserkMult = 1.45;
       if (target===p && modIds.has('siphoner') && dist < 130 && dist > 55) p.mp = Math.max(0, p.mp - 16*dt);
-      if (modIds.has('rejuvenating') && e.hp > 0 && e.hp < e.maxHp && !(e.bloodCurse>0)) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.032 * dt);
+      if (canRegenerate && modIds.has('rejuvenating') && e.hp > 0 && e.hp < e.maxHp && !(e.bloodCurse>0)) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.032 * dt);
       if (e.magmaBarrierActive && e.es <= 0) {
         e.magmaBarrierActive = false;
         runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:115, life:0.28, maxLife:0.28, color:'#ea580c' });

@@ -49,6 +49,10 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
   if (skillId==='forbidden_rite') flat.chaos += .12*(player?.maxHp||0)+.05*(player?.maxEs||0);
   if (skillId==='detonate_dead') flat.fire += opts.corpseBonus || 0;
   if (skillId==='double_strike') flat.phys += opts.bleedBonus || 0;
+  if (isSpell && st.battlemage && !sk.dotOnly) for (const e of ELEM_LIST) {
+    const min=st.battlemage[e+'Min']||0,max=st.battlemage[e+'Max']||0;
+    flat[e]+=(min+roll*(max-min))*effectiveness;
+  }
   if (isAttack && !isSpell && st.weapon) {
     // Dual wield stats store an average. Cleave uses 60% of each weapon.
     const hands = skillId==='cleave' && st.dual ? 1.2 : 1;
@@ -124,7 +128,7 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
     }
 
     const extraFrom = createEmptyConvTable();
-    if (gear.physExtraLight) extraFrom.phys.light=gear.physExtraLight;
+    extraFrom.phys.light=(gear.physExtraLight||0)+(isAttack?gear.wandExtraLight||0:0);
     if (gear.physExtraCold) extraFrom.phys.cold=gear.physExtraCold;
     if ((st.physAsExtraFire || 0) > 0) extraFrom.phys.fire = (extraFrom.phys.fire || 0) + st.physAsExtraFire;
     if ((gear.physAsChaos || 0) > 0) extraFrom.phys.chaos = (extraFrom.phys.chaos || 0) + gear.physAsChaos;
@@ -211,9 +215,10 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
   flat = sumBucketsByType(buckets);
   let globalMoreMult = 1;
   if (skillId==='soul_vortex') globalMoreMult *= 1+.15*(player?.soulCharges||0);
+  if (isAttack && st.virtue) globalMoreMult*=1+.1*st.virtue;
   if (isSpell && sk.type!=='rf') globalMoreMult *= 1+(player?.rfActive ? player.rfMore || 0 : 0);
   if (dot!=null) {
-    globalMoreMult *= (1+(st.dotMulti||0)/100)*(1+(st.moreDot||0)/100)*(1+(player?.crueltyPct||0)/100);
+    globalMoreMult *= (1+((st.dotMulti||0)+(isSpell?gear.spellDotMulti||0:0))/100)*(1+(st.moreDot||0)/100)*(1+(player?.crueltyPct||0)/100);
     for (const g of defs) {
       globalMoreMult *= 1+(g.moreDotPct||0)/100;
       if (sk.elem==='fire') globalMoreMult *= 1+(g.moreBurnDotPct||0)/100;
@@ -325,6 +330,7 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
   const dmgScale = opts.dmgScale ?? 1;
   const elemPct = st.elemDmgPct || 0;
   const sharedInc = ironWill
+    + (dot!=null && isSpell?gear.spellDot||0:0)
     + (sk.type==='mine'?gear.mineDamage||0:sk.type==='trap'?gear.trapDamage||0:0)
     + (sk.tags.includes('AoE') ? gear.areaDamage||0 : 0)
     + (sk.tags.includes('Melee') ? gear.meleeDamage||0 : 0)

@@ -630,3 +630,41 @@ test('unique cards separate mechanics, notes and rolled stats for new and legacy
   for (const element of ['Fire','Cold','Lightning']) assert.ok(html.includes('as Extra '+element+' Damage</div>'));
   assert.ok(html.includes('12% Increased Attack Speed'));
 });
+
+test('gloves roll mutually exclusive T2/T1 phys-to-element conversion prefixes up to 40%', () => {
+  const convStats = ['convPhysToLight', 'convPhysToCold', 'convPhysToFire'];
+  const expectedTiers = [
+    { tier: 2, minILvl: 50, min: 20, max: 29, weight: 4 },
+    { tier: 1, minILvl: 78, min: 30, max: 40, weight: 1 },
+  ];
+  for (const defenceBase of ['str', 'dex', 'int']) {
+    const pool = affixPool({ slot: 'gloves', defenceBase, tags: [] });
+    for (const stat of convStats) {
+      const entry = pool.find(a => a.stat === stat);
+      assert.ok(entry, `missing ${stat} on ${defenceBase} gloves`);
+      assert.equal(entry.kind, 'prefix');
+      assert.equal(entry.affixId, 'physConversion');
+      assert.deepEqual(entry.tiers, expectedTiers);
+    }
+  }
+  const otherBases = [
+    ...Object.keys(weapons).map(weaponType => ({ slot: 'weapon', weaponType, tags: weapons[weaponType][1] })),
+    ...['quiver', 'focus', 'shield'].map(offhandType => ({ slot: 'offhand', offhandType, tags: [] })),
+    ...['helm', 'boots', 'chest', 'ring1', 'belt', 'amulet'].map(slot => ({ slot, defenceBase: 'str', tags: [] })),
+  ];
+  for (const base of otherBases) {
+    const pool = affixPool(base);
+    for (const stat of convStats) {
+      assert.equal(pool.some(a => a.stat === stat), false, `${stat} should only be on gloves`);
+    }
+  }
+
+  const st = equippedStats({
+    weapon: { baseId: 'short_bow', slot: 'weapon', weaponType: 'bow', rarity: 'normal', ilvl: 10, physMin: 100, physMax: 100, baseCrit: 5, aps: 1, stats: {} },
+    gloves: { slot: 'gloves', rarity: 'rare', ilvl: 78, stats: { convPhysToCold: 40 } },
+  });
+  assert.equal(st.conv.physToCold, 40);
+  const bd = computeSkillDamageBreakdown('tornado_shot', { ...st, rawFlatDmg: 0, dmgPct: 0, physDmgPct: 0, coldDmgPct: 0, elemDmgPct: 0, gear: {} }, [], 1);
+  assert.equal(bd.base.cold, 40);
+  assert.equal(bd.base.phys, 60);
+});

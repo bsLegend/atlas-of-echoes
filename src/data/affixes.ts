@@ -14,7 +14,7 @@ export function isWeaponLocal(stat:string) {
 const pools: Record<string,[string,string]> = {
   chest:['hp '+def+' hybridLife', res+' physDr hpRegen '+attributes+' ailmentReduction'],
   helm:['hp mp '+def+' iir spellLevel projectileLevel meleeLevel', res+' accuracy '+attributes+' cdr'],
-  gloves:[flat+' hp '+def+' physLeech physManaLeech', 'attackSpeed accuracy '+res+' '+attributes],
+  gloves:[flat+' hp '+def+' physLeech physManaLeech convPhysToLight convPhysToCold convPhysToFire', 'attackSpeed accuracy '+res+' '+attributes],
   boots:['moveSpeed hp mp '+def, res+' '+attributes+' hpRegen avoidSlow'],
   amulet:['hp es armorPct evaPct esPct spellDamage physFlat fireFlat coldFlat lightFlat iir meleeLevel projectileLevel spellLevel minionLevel skillLvl',
     'allAttributes '+attributes+' crit critMulti elemRes '+res+' castSpeed manaRegenRate'],
@@ -44,6 +44,10 @@ for (const k of 'attackSpeed castSpeed cdr extraElemental extraChaos'.split(' ')
 
 function tiersFor(stat:string, pool:string, weapon:string): AffixTierDef[] {
   if (stat === 'pierce' || (stat === 'extraProj' && pool === 'quiver')) return [{tier:1,minILvl:78,min:1,max:1,weight:1}];
+  if (stat === 'convPhysToLight' || stat === 'convPhysToCold' || stat === 'convPhysToFire') return [
+    {tier:2,minILvl:50,min:20,max:29,weight:4},
+    {tier:1,minILvl:78,min:30,max:40,weight:1}
+  ];
   if (stat.endsWith('Level') || stat === 'skillLvl' || stat === 'maxRes' || stat === 'extraProj') return [
     {tier:2,minILvl:50,min:1,max:1,weight:4},
     {tier:1,minILvl:78,min:2,max:weapon === 'staff_2h' ? 3 : 2,weight:1}
@@ -61,7 +65,9 @@ function tiersFor(stat:string, pool:string, weapon:string): AffixTierDef[] {
 }
 
 export function family(stat:string) {
-  return stat.endsWith('Level') || stat === 'skillLvl' ? 'skillLevel' : stat;
+  if (stat.endsWith('Level') || stat === 'skillLvl') return 'skillLevel';
+  if (stat === 'convPhysToLight' || stat === 'convPhysToCold' || stat === 'convPhysToFire') return 'physConversion';
+  return stat;
 }
 
 function buildPool(key:string, weapon:string, base:string) {

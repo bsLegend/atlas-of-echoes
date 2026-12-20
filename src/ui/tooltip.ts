@@ -155,7 +155,36 @@ export function getItemEffectiveStats(it) {
   return st;
 }
 
-export function renderAffixGroups(it, showRollRanges = true) {
+type AffixChanges = Map<object, 'Added' | 'Removed' | 'Changed'>;
+
+export function foresightChanges(current, outcome): AffixChanges {
+  const changes: AffixChanges = new Map();
+  if (!outcome) return changes;
+  function compare(before = [], after = []) {
+    const remaining = [...after];
+    const unmatched = [];
+    // Match identical rolls first so an Annul cannot mark a surviving duplicate.
+    for (const mod of before) {
+      const index = remaining.findIndex(next => next.stat === mod.stat && next.val === mod.val &&
+        next.damageMax === mod.damageMax && next.tier === mod.tier && !!next.fractured === !!mod.fractured &&
+        !!next.desecrated === !!mod.desecrated && next.source === mod.source);
+      if (index >= 0) remaining.splice(index, 1);
+      else unmatched.push(mod);
+    }
+    for (const mod of unmatched) {
+      const index = remaining.findIndex(next => next.stat === mod.stat && next.source === mod.source);
+      if (index < 0) changes.set(mod, 'Removed');
+      else changes.set(remaining.splice(index, 1)[0], 'Changed');
+    }
+    for (const mod of remaining) changes.set(mod, 'Added');
+  }
+  compare(current.mods || [], outcome.mods || []);
+  compare(current.implicits || [], outcome.implicits || []);
+  if (current.baseStat && outcome.baseStat) compare([current.baseStat], [outcome.baseStat]);
+  return changes;
+}
+
+export function renderAffixGroups(it, showRollRanges = true, changes?: AffixChanges) {
   function row(m, implicit=false) {
     const meta = STAT_META[m.stat] || {};
     const local = localDamageLabel(it,m.stat,m.val,m.damageMax);
@@ -165,8 +194,9 @@ export function renderAffixGroups(it, showRollRanges = true) {
     const range = showRollRanges && m.min != null && m.max != null && m.min !== m.max ? '('+m.min+'-'+m.max+')' : '';
     const mark = m.fractured ? 'Fractured ' : m.desecrated ? 'Desecrated ' : m.sequence ? 'Sequence '+(m.sequenceTier || m.tier)+' ' : '';
     const color = m.val < 0 || m.source === 'corruption' ? 'text-rose-300' : m.fractured || m.sequence ? 'text-amber-300' : m.desecrated ? 'text-emerald-300' : implicit ? 'text-slate-200' : 'text-blue-200';
-    return `<div class="flex items-baseline gap-2 ${color}">
-      <span class="flex-1">${mark}${local ? local + (range ? ' '+range : '') : `${m.val > 0 ? '+' : ''}${m.val}${range}${m.unit ?? meta.unit ?? ''} ${m.label || nativeCrit || meta.label || m.stat}`}</span>
+    const change = changes?.get(m);
+    return `<div class="flex items-baseline gap-2 ${change ? 'foresight-' + change : color}">
+      <span class="flex-1">${change ? '<strong>'+change+'</strong> ' : ''}${mark}${local ? local + (range ? ' '+range : '') : `${m.val > 0 ? '+' : ''}${m.val}${range}${m.unit ?? meta.unit ?? ''} ${m.label || nativeCrit || meta.label || m.stat}`}</span>
       ${showRollRanges && !implicit ? '<b class="font-mono" style="color:'+(tier === 'T1' ? '#f7e1a0' : '#94a3b8')+'">'+tier+'</b>' : ''}
     </div>`;
   }
@@ -212,7 +242,7 @@ export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
   const entries = Object.entries(it.stats || {}).filter(([, v]) => v);
   const baseKey = it.slot === 'offhand' ? 'es' : 'hp';
 
-  const { implicitsHtml, explicitHtml } = renderAffixGroups(it, showRollRanges);
+  const { implicitsHtml, explicitHtml } = renderAffixGroups(it, showRollRanges, opts.affixChanges);
   let affixRows = '';
   if (it.rarity !== 'unique' && Array.isArray(it.mods)) {
     affixRows = explicitHtml;

@@ -24,7 +24,7 @@ import { showLootBanner, updateHUD } from '../hud';
 
 import { renderInvModal, refreshEquipmentEnergy } from './invModal';
 
-import { hideTooltip, positionTooltip, renderAffixGroups, renderEternityModsHtml, renderItemCardHtml, renderLoneWalkerHtml, renderMagebloodLegacyHtml, renderWeaponOverview } from '../tooltip';
+import { foresightChanges, hideTooltip, positionTooltip, renderAffixGroups, renderEternityModsHtml, renderItemCardHtml, renderLoneWalkerHtml, renderMagebloodLegacyHtml, renderWeaponOverview } from '../tooltip';
 
 
 
@@ -501,8 +501,10 @@ export function showHinekoraPreviewTooltip(e) {
   if (!prev) return;
   const box = document.getElementById('itemTooltip');
   const curOrb = CURRENCIES[orb];
-  let html = renderItemCardHtml(it, { badgeLabel: 'CURRENT ITEM (FORESEEING)', showRollRanges: true });
+  const affixChanges = foresightChanges(it, prev.outcomeItem);
+  let html = renderItemCardHtml(it, { affixChanges, badgeLabel: 'CURRENT ITEM (FORESEEING)', showRollRanges: true });
   html += renderItemCardHtml(prev.outcomeItem, {
+    affixChanges,
     badgeLabel: `\uE10B FORESEEN OUTCOME (${curOrb.icon} ${curOrb.name})`,
     compareTo: it,
     showRollRanges: true,
@@ -755,7 +757,13 @@ export function renderCraftBench() {
   if (!canVolV) runtime.volatileConfirmPending = false;
   const transLabel = 'Transmute', transTip = 'Upgrade Normal to Magic (1-2 mods)';
   const alchLabel = 'Alchemy', alchTip = 'Upgrade Normal to Rare (4-6 mods)';
-  const { implicitsHtml: implicitListHtml, explicitHtml } = renderAffixGroups(it);
+  const validPreviewOrbs = !isLocked && it.foreseeing
+    ? HINEKORA_PREVIEW_ORBS.filter(o => canApplyOrbToItem(it, o)) : [];
+  if (!validPreviewOrbs.includes(runtime.hinekoraSelectedOrb)) runtime.hinekoraSelectedOrb = null;
+  const selOrb = runtime.hinekoraSelectedOrb;
+  const selPrev = selOrb ? getHinekoraPreview(it, selOrb) : null;
+  const changes = foresightChanges(it, selPrev?.outcomeItem);
+  const { implicitsHtml: implicitListHtml, explicitHtml } = renderAffixGroups(it, true, changes);
   const pendingRowHtml = it.desecratedPending
     ? `<div class="text-emerald-300/90 italic">• [Desecrated Slot] Replaces +${it.desecratedPending.replacedVal || '?'} ${STAT_META[it.desecratedPending.replacedStat]?.short || it.desecratedPending.replacedStat || 'Mod'}</div>`
     : '';
@@ -813,12 +821,6 @@ export function renderCraftBench() {
     : '';
   let hinekoraWinHtml = '';
   if (!isLocked && it.foreseeing) {
-    const validPreviewOrbs = HINEKORA_PREVIEW_ORBS.filter(o => canApplyOrbToItem(it, o));
-    if (runtime.hinekoraSelectedOrb && !validPreviewOrbs.includes(runtime.hinekoraSelectedOrb)) {
-      runtime.hinekoraSelectedOrb = null;
-    }
-    const selOrb = runtime.hinekoraSelectedOrb;
-    const selPrev = selOrb ? getHinekoraPreview(it, selOrb) : null;
     const canApplySel = !!(selOrb && (c[selOrb] || 0) >= 1);
     const chipsHtml = validPreviewOrbs.map(o => {
       const cur = CURRENCIES[o];
@@ -828,7 +830,12 @@ export function renderCraftBench() {
     let previewSummaryHtml = '';
     if (selPrev) {
       const outIt = selPrev.outcomeItem;
-      const groups = renderAffixGroups(outIt);
+      const groups = renderAffixGroups(outIt, true, changes);
+      const removed = renderAffixGroups({
+        ...it, baseStat: null,
+        mods: (it.mods || []).filter(m => changes.get(m) === 'Removed'),
+        implicits: (it.implicits || []).filter(m => changes.get(m) === 'Removed')
+      }, true, changes);
       const explicitLines = outIt.rarity === 'unique'
         ? (Object.entries(outIt.stats || {}).filter(([, v]) => v).map(([k, v]) => {
              const meta = STAT_META[k];
@@ -840,7 +847,7 @@ export function renderCraftBench() {
            (outIt.fx === 'eternity' ? renderEternityModsHtml(outIt, false, true) : '') +
            (outIt.fx === 'lone_walkers_boots' ? renderLoneWalkerHtml(outIt) : ''))
         : groups.explicitHtml;
-      const modLines = groups.implicitsHtml + explicitLines;
+      const modLines = groups.implicitsHtml + explicitLines + removed.implicitsHtml + removed.explicitHtml;
       previewSummaryHtml = `
         <div class="bg-black/65 border border-fuchsia-500/40 rounded p-1.5 text-[10px] space-y-0.5">
           <div class="flex justify-between font-bold text-fuchsia-200">

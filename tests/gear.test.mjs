@@ -93,6 +93,24 @@ function check(it) {
   }
 }
 
+test('two-handed weapons double both bounds of each flat damage tier',()=>{
+  const tiers = (type,stat)=>affixPool(weapon(type)).find(a=>a.stat===stat).tiers;
+  for (const type of Object.keys(weapons)) {
+    const caster = weapons[type][1].includes('caster');
+    const reference = caster ? 'wand_1h' : 'sword_1h';
+    const stats = caster ? ['fireSpell','coldSpell','lightSpell']
+      : ['physAttack','fireAttack','coldAttack','lightAttack','chaosAttack'];
+    const scale = ['sword_2h','axe_2h','mace_2h','bow','staff_2h'].includes(type) ? 2 : 1;
+    for (const stat of stats) {
+      const base = tiers(reference,stat);
+      assert.deepEqual(base.map(t=>[t.min,t.max]),[[3,8],[9,14],[15,21],[22,30],[31,40]]);
+      assert.deepEqual(tiers(type,stat),base.map(t=>({...t,min:t.min*scale,max:t.max*scale})));
+    }
+    const percent = caster ? 'fireSpellPct' : 'localPhys';
+    assert.deepEqual(tiers(type,percent),tiers(reference,percent));
+  }
+});
+
 test('every equipment pool respects level gates, caps and families through crafting',()=>{
   const bases = [
     ...Object.keys(weapons).map(weaponType=>['weapon',{weaponType}]),

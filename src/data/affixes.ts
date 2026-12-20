@@ -1,5 +1,7 @@
 ﻿import type { AffixTierDef } from '../types';
 
+import { isTwoHanded } from './weapons';
+
 const res = 'fireRes coldRes lightRes chaosRes';
 const attributes = 'str dex int';
 const def = 'armor eva es armorPct evaPct esPct';
@@ -40,17 +42,21 @@ for (const k of 'physDr crit attackCrit spellCrit bowCrit leech manaLeech physLe
   bounds[k] = [1,1,2,3,4,5];
 for (const k of 'attackSpeed castSpeed cdr extraElemental extraChaos'.split(' ')) bounds[k] = [2,5,8,12,16,20];
 
-function tiersFor(stat:string, pool:string, staff:boolean): AffixTierDef[] {
+function tiersFor(stat:string, pool:string, weapon:string): AffixTierDef[] {
   if (stat === 'pierce' || (stat === 'extraProj' && pool === 'quiver')) return [{tier:1,minILvl:78,min:1,max:1,weight:1}];
   if (stat.endsWith('Level') || stat === 'skillLvl' || stat === 'maxRes' || stat === 'extraProj') return [
     {tier:2,minILvl:50,min:1,max:1,weight:4},
-    {tier:1,minILvl:78,min:2,max:staff ? 3 : 2,weight:1}
+    {tier:1,minILvl:78,min:2,max:weapon === 'staff_2h' ? 3 : 2,weight:1}
   ];
   const b = bounds[stat] || [3,8,14,21,30,40];
+  const flatDamage = (pool === 'attack' && localDamageTypes.has(stat)) ||
+    (pool === 'caster' && ['fireSpell','coldSpell','lightSpell'].includes(stat));
+  const damageScale = flatDamage && isTwoHanded(weapon) ? 2 : 1;
   const scale = (['chest','shield'].includes(pool) && def.split(' ').includes(stat)) ||
     (pool === 'chest' && stat === 'hp') || (pool === 'focus' && stat.startsWith('es')) ? 2 : 1;
   return [1,20,40,60,78].map((minILvl,i)=>({
-    tier:5-i, minILvl, min:b[i]*scale+(i ? 1 : 0), max:b[i+1]*scale, weight:[100,70,42,19,6][i]
+    tier:5-i, minILvl, min:(b[i]*scale+(i ? 1 : 0))*damageScale,
+    max:b[i+1]*scale*damageScale, weight:[100,70,42,19,6][i]
   }));
 }
 
@@ -69,7 +75,7 @@ function buildPool(key:string, weapon:string, base:string) {
     if (['bow','claw','dagger'].includes(weapon)) suffix += ' poisonChance bleedChance';
   }
   return [prefix,suffix].flatMap((list,i)=>list.split(' ').map(stat=>({
-    stat, kind:i ? 'suffix' : 'prefix', affixId:family(stat), tiers:tiersFor(stat,key,weapon === 'staff_2h')
+    stat, kind:i ? 'suffix' : 'prefix', affixId:family(stat), tiers:tiersFor(stat,key,weapon)
   })));
 }
 const cache = new Map<string,ReturnType<typeof buildPool>>();

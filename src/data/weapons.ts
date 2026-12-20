@@ -164,12 +164,16 @@ export const uniqueOffhands: Record<string, OffhandType> = {
   drillneck: 'quiver'
 };
 
+export function isTwoHanded(weaponType: string) {
+  return weaponType.endsWith('_2h') || weaponType === 'bow';
+}
+
 export function identifyBase(it) {
   it.tags = [];
   it.hiddenTags = [];
   if (it.slot === 'weapon') {
     it.weaponType ||= 'sword_1h';
-    const two = it.weaponType.endsWith('_2h') || it.weaponType === 'bow';
+    const two = isTwoHanded(it.weaponType);
     it.handedness = two ? '2h' : '1h';
     it.tags = [two ? 'two_hand_weapon' : 'one_hand_weapon', ...weapons[it.weaponType][1]];
   } else if (it.slot === 'offhand') {

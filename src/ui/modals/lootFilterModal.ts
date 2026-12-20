@@ -21,7 +21,7 @@ const value = (id:string) => (el(id) as HTMLSelectElement).value;
 const actionButton = (arg:string, text:string, id = '', disabled = false) =>
   `<button class="arpg-btn" data-action="loot-filter" data-arg="${arg}" data-id="${id}" ${disabled ? 'disabled' : ''}>${text}</button>`;
 
-const jewelTarget = () => value('gearTarget').startsWith('jewel:');
+const jewelTarget = () => value('gearTarget') === 'slot:jewel' || value('gearTarget').startsWith('jewel:');
 
 function modRow() {
   const stats = [...gearTargets().get(value('gearTarget')).stats].sort((a,b) => label(a).localeCompare(label(b)));
@@ -61,7 +61,7 @@ function drawGear(list:HTMLElement, rules:GearRule[]) {
       <div id="gearConditions"></div>
       <div class="gear-row"><button id="moreMods" class="arpg-btn" data-action="loot-filter" data-arg="more">+ Require another mod</button>
       ${actionButton('add',rules.length >= RULE_LIMIT ? 'Rule limit reached' : 'Add rule at top','',rules.length >= RULE_LIMIT)}</div>
-      <p>All selected mods must roll on the item. Jewel mods have one tier. Unique items use the Uniques tab.</p>
+      <p>All selected mods must roll on the item. Jewel mods have one tier. All jewels with Any mods includes unique jewels. Other uniques use the Uniques tab.</p>
     </div></section>
     <section><header><h3 class="font-arpg">Priority</h3>First match wins. Other drops use the regular filter.</header>
     ${rules.map((r,i) => `<div class="gear-priority">

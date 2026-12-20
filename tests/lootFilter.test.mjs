@@ -141,3 +141,27 @@ test('jewel rules match the selected base and its own modifiers across export an
     assert.equal(match({rarity:'unique'}),undefined);
   }
 });
+
+test('All jewels with Any mods shows every jewel under the strictest preset', async () => {
+  const { makeJewel } = await load('state/items');
+  const { bases, sizes } = await load('data/jewels');
+  const target = 'slot:jewel';
+  assert.equal(gearTargets().get(target).name,'All jewels');
+  const rule = {target,action:'show',mods:[]};
+  const hero = createNewSave('witch');
+  hero.lootFilter = 't0_currency';
+  hero.lootGearRules = {t0_currency:[rule]};
+  setState(migrateSave(JSON.parse(JSON.stringify(hero))));
+  for (const jewel of [...bases,...sizes]) {
+    for (const rarity of ['magic','rare']) {
+      assert.ok(passesLootFilter({kind:'item',item:{slot:'jewel',jewel,rarity}}));
+    }
+  }
+  for (const item of [makeJewel(80,'unique'),makeJewel(80,'unique',true,true)]) {
+    assert.ok(passesLootFilter({kind:'item',item}));
+    assert.equal(gearAction({kind:'item',item},[{...rule,mods:[{stat:'hpPct',maxTier:0}]}]),undefined);
+  }
+  assert.equal(passesLootFilter({kind:'item',item:{slot:'helm',rarity:'rare'}}),false);
+  const entry = {kind:'item',item:makeJewel(80,'rare',true)};
+  assert.equal(gearAction(entry,[{target:'jewel:'+entry.item.jewel,action:'hide',mods:[]},rule]),'hide');
+});

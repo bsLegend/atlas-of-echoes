@@ -119,6 +119,8 @@ function buildTargets() {
       .flatMap(theme=>jewelPool({jewel,ilvl:84,cluster:{theme,count:0}}));
     add('jewel:'+jewel,jewel+' Cluster Jewel',pool.map(a=>a.stat));
   }
+  const jewelStats = [...targets].filter(([key]) => key.startsWith('jewel:')).flatMap(([,t]) => [...t.stats]);
+  add('slot:jewel','All jewels',jewelStats);
   add('any','All gear',combined());
   return targets;
 }
@@ -131,7 +133,12 @@ export function gearTargets() {
 export function gearAction(entry, rules?:GearRule[]) {
   if (!rules?.length || entry.kind !== 'item') return;
   const it = entry.item;
-  if (!it || it.rarity === 'unique') return;
+  if (!it) return;
+  // Only an explicit, unrestricted All jewels rule overrides the Uniques tab.
+  if (it.rarity === 'unique') {
+    if (it.slot === 'jewel') return rules.find(r => r.target === 'slot:jewel' && !r.mods.length)?.action;
+    return;
+  }
   const slot = 'slot:'+slotName(it.slot);
   const type = it.jewel ? 'jewel:'+it.jewel : 'type:'+it.weaponType;
   const base = 'base:'+it.baseId;

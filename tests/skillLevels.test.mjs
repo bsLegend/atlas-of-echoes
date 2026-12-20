@@ -11,9 +11,9 @@ const { update } = await load('engine/update');
 const gem = (id,l)=>skillAtLevel(SKILLS[id],l);
 const close = (a,b)=>assert.ok(Math.abs(a-b)<1e-8, a+' vs '+b);
 
-test('all 73 active skill curves stay finite through level 40 without mutating level one',()=>{
+test('all 74 active skill curves stay finite through level 40 without mutating level one',()=>{
   const skills = Object.values(SKILLS).filter(sk=>skillAtLevel(sk,2)!==sk);
-  assert.equal(skills.length,73);
+  assert.equal(skills.length,74);
   for (const sk of skills) {
     const original = structuredClone(sk);
     let last = 0;
@@ -48,18 +48,33 @@ test('Righteous Fire uses only the life and shield pools and boosts other spells
   r.player.rfActive = false;
 });
 
-test('Phase Dash consumes Frenzy and converts to a brief melee buff on attack',()=>{
+test('Phase Run consumes Frenzy and converts to a brief melee buff; Phase Dash teleports with phasing',()=>{
   const hero = setup();
   hero.equipped.weapon.weaponType='axe_1h';
   r.player.charges.frenzy=2;
   r.movementGlobalCooldown=0;
-  castSkill('phase_dash',300,200);
+  r.player.phaseDashT=0;
+  r.player.phaseRunT=0;
+  r.player.phaseMeleeT=0;
+  castSkill('phase_run',300,200);
   assert.equal(r.player.charges.frenzy,0);
   assert.equal(r.player.x,200);
-  close(r.player.phaseDashT,5.4);
+  assert.equal(r.movementGlobalCooldown,0);
+  close(r.player.phaseRunT,5.4);
   castSkill('cleave',300,200);
-  close(r.player.phaseDashT,0);
+  close(r.player.phaseRunT,0);
   close(r.player.phaseMeleeT,.6);
+
+  r.player.charges.frenzy=2;
+  r.movementGlobalCooldown=0;
+  r.skillCds={};
+  castSkill('phase_dash',600,200);
+  assert.equal(r.player.x,480);
+  assert.equal(r.player.charges.frenzy,2);
+  close(r.player.phaseDashT,2.0);
+  assert.ok(r.movementGlobalCooldown>0);
+  castSkill('cleave',600,200);
+  close(r.player.phaseDashT,2.0);
 });
 
 test('Soul charges modify only Soul Scythe and scale its mana cost',()=>{

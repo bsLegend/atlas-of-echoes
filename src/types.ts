@@ -1218,6 +1218,11 @@ export interface RuntimeState {
     resonanceT?:number;
     voidCharges?:number;
     voidRecharge?:number;
+    phaseRunT?:number;
+    phaseMeleeT?:number;
+    phaseSecondary?:number;
+    phaseSpeed?:number;
+    phaseMore?:number;
     cwc?:{id:string; elapsed:number; remaining:number; x:number; y:number};
   };
   enemies: Enemy[];

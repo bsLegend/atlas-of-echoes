@@ -155,7 +155,8 @@ const curves:Record<string,Curve> = {
   leap_slam: {cost:[6,10],effect:[136,315]},
   blink_arrow: {cost:[14,20],effect:[100,135]},
   flicker: {cost:[5,8],effect:[177,409]},
-  phase_dash: {cost:[8,13]}
+  phase_dash: {cost:[8,13]},
+  phase_run: {cost:[8,13]}
 };
 
 function damageRow(id:string, c:Curve, l:number):Row {

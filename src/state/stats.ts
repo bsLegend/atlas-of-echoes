@@ -455,7 +455,8 @@ export function getPlayerStats(): Record<string, any> {
     shrineInvuln = true;
   }
   if (runtime.player.windBurstT > 0) { atkSpd += 15; speed += 36; }
-  if ((runtime.player.phaseDashT || 0) > 0) speed += Math.round(speed * runtime.player.phaseSpeed);
+  if ((runtime.player.phaseDashT || 0) > 0) speed += Math.round(speed * 0.25);
+  if ((runtime.player.phaseRunT || 0) > 0) speed += Math.round(speed * (runtime.player.phaseSpeed || 0.30));
   const momentumStacks = ((runtime.player.momentumTimer || 0) > 0 && (runtime.player.momentumStacks || 0) > 0) ? runtime.player.momentumStacks : 0;
   if (momentumStacks > 0) speed += Math.round(speed * momentumStacks * 0.05);
   const rage = Math.max(0, Math.min(50, Math.floor(runtime.player.rage || 0)));
@@ -808,7 +809,7 @@ export function computeSkillCastParams(skillId, st, rawSupps: string[] = [], skL
     effectiveCd = Math.max(stepCd,sk.cooldownSec*cdMult/totalCdrMult);
   } else if (skillId==='leap_slam') {
     stepCd = effectiveCd = (1+.55*(st.weapon?.baseAps ?? 1))*cdMult/effSpdMult;
-  } else if (sk.type.startsWith('dash_') || sk.type==='rf') {
+  } else if (sk.type.startsWith('dash_') || sk.type==='phase_run' || sk.type==='rf') {
     effectiveCd = sk.cd*cdMult/totalCdrMult;
     stepCd = skillId==='flame_dash' ? .8/effSpdMult : skillId==='flicker' ? 1/(1.2*effSpdMult) : effectiveCd;
   } else {
@@ -884,7 +885,7 @@ export function resetPlayerTempBuffs() {
   p.windBurstT = 0;
   p.momentumStacks = 0;
   p.momentumTimer = 0;
-  p.phaseDashT = p.phaseMeleeT = p.cycloneT = 0;
+  p.phaseDashT = p.phaseRunT = p.phaseMeleeT = p.phaseSecondary = p.phaseSpeed = p.phaseMore = p.cycloneT = 0;
   p.unleashSeals = 3;
   p.unleashCd = 0;
   p.soulCharges = 0;

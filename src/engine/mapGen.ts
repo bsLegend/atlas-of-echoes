@@ -119,12 +119,12 @@ export function computeMobBaseHp(mlvl, hpMult = 1) {
   const m = Math.max(1, Number(mlvl) || 1);
   // Piecewise-linear monster HP scaling (no exponential blowup at high mlvl)
   let hp = 60;
-  hp += Math.min(m - 1, 9) * 85;                         // mlvl  1..10:    60 -> 825     (+85/lvl)
-  if (m > 10) hp += Math.min(m - 10, 15) * 450;          // mlvl 10..25:   825 -> 7,575   (+450/lvl)
-  if (m > 25) hp += Math.min(m - 25, 15) * 2400;         // mlvl 25..40:  7.6K -> 43.6K   (+2,400/lvl)
-  if (m > 40) hp += Math.min(m - 40, 15) * 10000;        // mlvl 40..55: 43.6K -> 193.6K  (+10,000/lvl)
-  if (m > 55) hp += Math.min(m - 55, 15) * 26000;        // mlvl 55..70:  194K -> 583.6K  (+26,000/lvl)
-  if (m > 70) hp += (m - 70) * 48000;                    // mlvl 70+:     +48,000/lvl linearly
+  hp += Math.min(m - 1, 9) * 42.5;                       // mlvl  1..10:    60 -> 442.5   (+42.5/lvl)
+  if (m > 10) hp += Math.min(m - 10, 15) * 225;          // mlvl 10..25: 442.5 -> 3,817.5 (+225/lvl)
+  if (m > 25) hp += Math.min(m - 25, 15) * 1200;         // mlvl 25..40:  3.8K -> 21.8K   (+1,200/lvl)
+  if (m > 40) hp += Math.min(m - 40, 15) * 5000;         // mlvl 40..55: 21.8K -> 96.8K   (+5,000/lvl)
+  if (m > 55) hp += Math.min(m - 55, 15) * 13000;        // mlvl 55..70: 96.8K -> 291.8K  (+13,000/lvl)
+  if (m > 70) hp += (m - 70) * 24000;                    // mlvl 70+:     +24,000/lvl linearly
   return hp * hpMult;
 }
 

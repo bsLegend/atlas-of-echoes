@@ -14,7 +14,7 @@ globalThis.window = {addEventListener(){}};
 const { createNewSave, migrateSave } = await load('state/save');
 const { runtime, setState } = await load('state/store');
 const { socketMedium } = await load('state/mediums');
-const { rollExpeditionMedium } = await load('engine/leagues/expedition');
+const { rollExpeditionMedium, rollExpeditionMediumCard } = await load('engine/leagues/expedition');
 const { getLeagueBonuses, onLeagueEnemyKilled } = await load('engine/leagues/shared');
 const { ATLAS_NODE_MAP } = await load('data/atlasTree');
 const { updateActivationMediums: tick } = await load('engine/activationMediums');
@@ -37,10 +37,13 @@ test('Expedition source thresholds, Atlas links, cap and tier boundaries',()=>{
     close(getLeagueBonuses([],ids.slice(0,i+1)).activationMediumDropMod,[.08,.16,.30][i]);
     prev = id;
   });
-  for (const [source,base] of Object.entries({runic:.00016,chest:.0005,boss:.005})) {
+  for (const [source,base] of Object.entries({runic:.00032,chest:.001,boss:.01})) {
     assert.equal(rollExpeditionMedium(source,0,()=>base),null);
     assert.ok(rollExpeditionMedium(source,.3,()=>base*1.29999));
     assert.equal(rollExpeditionMedium(source,1,()=>base*1.30),null);
+    assert.equal(rollExpeditionMediumCard(source,0,()=>base*5),null);
+    assert.ok(rollExpeditionMediumCard(source,.3,()=>base*5*1.29999));
+    assert.equal(rollExpeditionMediumCard(source,1,()=>base*5*1.30),null);
   }
   for (const [r,t,low,high] of [
     [0,3,[1.1,2,10,8,4,5,.8,.40],[1.5,2,12,12,6,5,.8,.50]],
@@ -164,9 +167,12 @@ test('only Runic Expedition kills produce the jackpot outside the boss and chest
   onLeagueEnemyKilled({...mob,isExpedition:false,isRunic:true});
   onLeagueEnemyKilled(mob);
   assert.ok(!groundLoot.some(l=>l.kind==='medium'));
+  assert.ok(!groundLoot.some(l=>l.kind==='card' && l.cardId==='mechanism'));
   onLeagueEnemyKilled({...mob,isRunic:true});
   const drops=groundLoot.filter(l=>l.kind==='medium');
+  const cardDrops=groundLoot.filter(l=>l.kind==='card' && l.cardId==='mechanism');
   assert.equal(drops.length,1);
   assert.equal(drops[0].label,'[T3] Activation Medium: Rhythm');
+  assert.equal(cardDrops.length,1);
   clearTimeout(canvas._t);
 });

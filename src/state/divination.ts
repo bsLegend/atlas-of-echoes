@@ -1,11 +1,13 @@
 import { cards, type Card } from '../data/divination';
 import { CURRENCIES } from '../data/currencies';
 import { SKILLS } from '../data/skills';
+import { ACTIVATION_MEDIUMS } from '../data/supports';
 import { UNIQUES } from '../data/uniques';
 import { inventoryCapacity } from '../engine/ascendancy';
 import { rollCurrency } from '../engine/dropRoll';
-import { createGem, spaceError } from './gems';
+import { collectMedium, createGem, spaceError } from './gems';
 import { makeItem, rollVaalImplicit } from './items';
+import { rollRandomMedium } from './mediums';
 import { runtime, state } from './store';
 
 export function describeReward({ reward: r }: Card) {
@@ -13,6 +15,7 @@ export function describeReward({ reward: r }: Card) {
     case 'card': return '1 × ' + cards.find(c => c.id === r.id).name;
     case 'currency': return r.amount + ' × ' + (r.id ? CURRENCIES[r.id].name : 'Random currency');
     case 'skill': return 'Level ' + r.level + ' random active skill gem';
+    case 'medium': return 'Random Activation Medium';
     case 'unique': {
       const prefix = r.corrupted ? (r.implicits === 2 ? 'Double corrupted ' : 'Corrupted ') : '';
       return prefix + (r.id ? UNIQUES.find(u => u.id === r.id).name : 'Random unique') +
@@ -59,6 +62,14 @@ export function exchangeCard(id: string) {
       const skill = skills[Math.floor(Math.random() * skills.length)];
       state.gemInventory.push(createGem('active', skill, r.level));
       received = 'Level ' + r.level + ' ' + SKILLS[skill].name;
+      break;
+    }
+    case 'medium': {
+      const error = spaceError();
+      if (error) return { error };
+      const gem = rollRandomMedium();
+      collectMedium(gem);
+      received = '[T' + gem.tier + '] Activation Medium: ' + ACTIVATION_MEDIUMS[gem.mediumId].name;
       break;
     }
   }

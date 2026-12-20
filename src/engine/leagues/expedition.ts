@@ -1,5 +1,6 @@
-import type { ActivationMediumId, ActivationMediumInstance } from '../../types';
-import { ACTIVATION_MEDIUMS, mediumUnits } from '../../data/supports';
+import { cards, cardRarity, EXPEDITION_MEDIUM_CARD_ID } from '../../data/divination';
+import { ACTIVATION_MEDIUMS } from '../../data/supports';
+import { rollRandomMedium } from '../../state/mediums';
 import { balanceBonusOrb, CURRENCIES } from '../../data/currencies';
 
 import { EXPEDITION_CHEST_TIERS, EXPEDITION_DANGER_MODS, EXPEDITION_REWARD_MODS } from '../../data/leagues';
@@ -20,7 +21,7 @@ import { makeItem } from '../../state/items';
 
 import { saveGame } from '../../state/save';
 
-import { nextItemUid, runtime, state } from '../../state/store';
+import { runtime, state } from '../../state/store';
 
 import { recordCurrencyDrop, recordLeagueRun } from '../../state/tracker';
 
@@ -335,27 +336,39 @@ export function rollExpeditionShop() {
   return offers;
 }
 
-const mediumRates = { runic: 0.00016, chest: 0.0005, boss: 0.005 };
+const mediumRates = { runic: 0.00032, chest: 0.001, boss: 0.01 };
+
+function expeditionMediumChance(source: keyof typeof mediumRates, atlasBonus = 0) {
+  return mediumRates[source] * (1 + Math.max(0, Math.min(0.30, atlasBonus)));
+}
 
 export function rollExpeditionMedium(source: keyof typeof mediumRates, atlasBonus = 0, random = Math.random) {
-  if (random() >= mediumRates[source] * (1 + Math.max(0, Math.min(0.30, atlasBonus)))) return null;
-  const roll = random();
-  const tier = roll < 0.65 ? 3 : roll < 0.92 ? 2 : 1;
-  const types = Object.keys(ACTIVATION_MEDIUMS) as ActivationMediumId[];
-  const mediumId = types[Math.floor(random() * types.length)];
-  const gem: ActivationMediumInstance = { uid:nextItemUid('medium'), mediumId, tier };
-  for (const [key, [min, max]] of Object.entries(ACTIVATION_MEDIUMS[mediumId].tiers[tier])) {
-    gem[key] = (min + Math.floor(random() * (max - min + 1))) / mediumUnits(key);
-  }
-  return gem;
+  if (random() >= expeditionMediumChance(source, atlasBonus)) return null;
+  return rollRandomMedium(random);
+}
+
+export function rollExpeditionMediumCard(source: keyof typeof mediumRates, atlasBonus = 0, random = Math.random) {
+  const card = cards.find(c => c.id === EXPEDITION_MEDIUM_CARD_ID);
+  if (!card) return null;
+  return random() < expeditionMediumChance(source, atlasBonus) * card.size ? card : null;
 }
 
 export function dropExpeditionMedium(source: keyof typeof mediumRates, x: number, y: number, atlasBonus: number) {
+  const card = rollExpeditionMediumCard(source, atlasBonus);
+  if (card) {
+    const { color, tier } = cardRarity(card);
+    runtime.groundLoot.push({ kind:'card', cardId:card.id, amt:1, label:'✧ ' + card.name, color, tier,
+      x, y, tx:x + 24, ty:y - 20, t:0 });
+    if (passesLootFilter({ kind:'card', cardId:card.id })) {
+      audio.playDrop(tier);
+      if (tier >= 5) showLootBanner('✧ ' + card.name, 'text-fuchsia-200');
+    }
+  }
   const gem = rollExpeditionMedium(source, atlasBonus);
   if (!gem) return;
   const label = '[T' + gem.tier + '] Activation Medium: ' + ACTIVATION_MEDIUMS[gem.mediumId].name;
-  runtime.groundLoot.push({kind:'medium', gem, label, x, y, tx:x, ty:y-48, t:0});
-  if (!passesLootFilter({kind:'medium', gem})) return;
+  runtime.groundLoot.push({ kind:'medium', gem, label, x, y, tx:x, ty:y - 48, t:0 });
+  if (!passesLootFilter({ kind:'medium', gem })) return;
   audio.playDrop(6, 0);
   showLootBanner(label, 'text-cyan-200');
 }

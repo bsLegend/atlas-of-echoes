@@ -1,7 +1,20 @@
+import type { ActivationMediumId, ActivationMediumInstance, ActivationMediumTier } from '../types';
 import { mediumItem, refillGems, spaceError } from './gems';
 import { SKILLS } from '../data/skills';
-import { acceptsMedium } from '../data/supports';
-import { state } from './store';
+import { ACTIVATION_MEDIUMS, acceptsMedium, mediumUnits } from '../data/supports';
+import { nextItemUid, state } from './store';
+
+export function rollRandomMedium(random = Math.random): ActivationMediumInstance {
+  const roll = random();
+  const tier: ActivationMediumTier = roll < 0.65 ? 3 : roll < 0.92 ? 2 : 1;
+  const types = Object.keys(ACTIVATION_MEDIUMS) as ActivationMediumId[];
+  const mediumId = types[Math.floor(random() * types.length)];
+  const gem: ActivationMediumInstance = { uid: nextItemUid('medium'), mediumId, tier };
+  for (const [key, [min, max]] of Object.entries(ACTIVATION_MEDIUMS[mediumId].tiers[tier])) {
+    gem[key] = (min + Math.floor(random() * (max - min + 1))) / mediumUnits(key);
+  }
+  return gem;
+}
 
 export function linkedMedium(sid: string) {
   const uid = state?.activationMediumUid?.[sid];

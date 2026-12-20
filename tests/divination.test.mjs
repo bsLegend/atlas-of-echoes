@@ -12,7 +12,7 @@ globalThis.document = {getElementById:()=>el,createElement:()=>el,addEventListen
 globalThis.window = {addEventListener(){}};
 const { createNewSave, migrateSave } = await load('state/save');
 const { runtime, setState } = await load('state/store');
-const { cards } = await load('data/divination');
+const { cards, rollCard, EXPEDITION_MEDIUM_CARD_ID } = await load('data/divination');
 const { exchangeCard } = await load('state/divination');
 const { updateGroundLoot } = await load('engine/update');
 const { killEnemy } = await load('engine/combat');
@@ -32,8 +32,8 @@ test('all sets pay once, preserve leftovers, item levels and implicits through m
   delete hero.divinationCards;
   migrateSave(hero);
   assert.deepEqual(hero.divinationCards,{});
-  assert.equal(cards.length,16);
-  const amounts = [8,11,10,5,9,7,7,9,10,1,7,5,5,2,4,13];
+  assert.equal(cards.length,17);
+  const amounts = [8,11,10,5,9,7,7,9,10,1,7,5,5,2,4,13,5];
   for (const [i,c] of cards.entries()) {
     assert.equal(c.size, amounts[i]);
     hero.divinationCards[c.id] = c.size + Number(c.size > 1);
@@ -62,8 +62,11 @@ test('all sets pay once, preserve leftovers, item levels and implicits through m
     assert.equal(new Set(item.implicits.map(m=>m.stat)).size,n);
     assert.ok(item.implicits.every(m=>m.source === 'corruption'));
   }
-  assert.equal(saved.gemInventory.at(-1).level,21);
-  assert.equal(saved.gemInventory.at(-1).kind,'active');
+  assert.equal(saved.gemInventory.at(-2).level,21);
+  assert.equal(saved.gemInventory.at(-2).kind,'active');
+  assert.equal(saved.ownedActivationMediums.length,1);
+  const m = saved.ownedActivationMediums[0];
+  assert.deepEqual(saved.gemInventory.at(-1), { kind:'medium', id:m.uid, gemId:m.mediumId, level:m.tier });
 });
 
 test('cards stack by ID and follow the same pickup timing and range as currency', () => {
@@ -94,14 +97,15 @@ test('cards stack by ID and follow the same pickup timing and range as currency'
 
 test('wrong location and full bags preserve sets', () => {
   const hero = setup();
-  hero.divinationCards = {doctor:8, cataclysm:13, chaos:1};
+  hero.divinationCards = {doctor:8, cataclysm:13, chaos:1, [EXPEDITION_MEDIUM_CARD_ID]:5};
   hero.inventory.length = 40;
   hero.gemInventory.length = MAX_GEM_INVENTORY_SIZE;
   assert.ok(exchangeCard('doctor').error);
   assert.ok(exchangeCard('cataclysm').error);
+  assert.ok(exchangeCard(EXPEDITION_MEDIUM_CARD_ID).error);
   runtime.mode = 'map';
   assert.ok(exchangeCard('chaos').error);
-  assert.deepEqual(hero.divinationCards,{doctor:8,cataclysm:13,chaos:1});
+  assert.deepEqual(hero.divinationCards,{doctor:8,cataclysm:13,chaos:1,[EXPEDITION_MEDIUM_CARD_ID]:5});
 });
 
 test('quantity grants extra card rolls while a currency wish leaves them alone', t => {
@@ -151,4 +155,13 @@ test('chase reveals cover new ground rewards once, including cards merged into o
     ['House of Mirrors',2], ['Mirror of Kalandra',1], ["Hinekora's Lock",1],
     ['Voidforge',1], ['Activation Medium',1], ['Empower Support',1]
   ]);
+});
+
+test('Expedition-only card never rolls in global card pool', () => {
+  for (const r of [0, 0.0001, 0.5, 0.999999]) {
+    const seq = [0, r];
+    const card = rollCard(() => seq.shift() ?? r);
+    assert.ok(card);
+    assert.notEqual(card.id, EXPEDITION_MEDIUM_CARD_ID);
+  }
 });

@@ -50,7 +50,7 @@ export function selectCard(id: string) {
   panel.querySelector('.div-detail').innerHTML = `
     <div><h3 class="font-arpg" style="color:${rarity.color}">${card.name}</h3>
       <p>${describeReward(card)}</p>
-      <small>${rarity.label} · ${count(id)} / ${card.size} ${ready ? ' · Set complete' : ''}</small>
+      <small>${rarity.label}${card.source === 'expedition' ? ' · Expedition only' : ''} · ${count(id)} / ${card.size}${ready ? ' · Set complete' : ''}</small>
     </div>
     ${trading ? `<button class="arpg-btn px-3 py-2" data-action="turn-in" data-arg="${id}" ${ready ? '' : 'disabled'}>Exchange ${card.size}</button>`
       : '<small>Exchange sets with Navali in your hideout.</small>'}`;

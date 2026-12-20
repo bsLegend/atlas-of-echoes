@@ -2,7 +2,8 @@ type Reward =
   | { kind: 'unique', id?: string, corrupted?: boolean, implicits?: number, level?: number }
   | { kind: 'currency', id?: string, amount: number }
   | { kind: 'card', id: string }
-  | { kind: 'skill', level: number };
+  | { kind: 'skill', level: number }
+  | { kind: 'medium' };
 
 export interface Card {
   id: string;
@@ -11,7 +12,10 @@ export interface Card {
   weight: number;
   reward: Reward;
   art: string;
+  source?: 'expedition';
 }
+
+export const EXPEDITION_MEDIUM_CARD_ID = 'mechanism';
 
 // Art is an engraved SVG path in a 48 × 64 frame. IDs persist in character saves.
 export const cards: Card[] = [
@@ -46,14 +50,17 @@ export const cards: Card[] = [
   { id:'jack', name:'Jack in the Box', size:4, weight:1900, reward:{kind:'unique'},
     art:'M8 35H40V56H8ZM8 35L40 56M40 35L8 56M16 34L30 30L18 27L27 23M16 15Q24 32 32 15L38 7L28 11L24 4L20 11L10 7ZM21 16H22M26 16H27' },
   { id:'cataclysm', name:'The Cataclysm', size:13, weight:340, reward:{kind:'skill', level:21},
-    art:'M30 5L8 35H20L14 59L40 26H27ZM6 18L13 22M8 10L16 16M34 44L43 49M31 49L37 57' }
+    art:'M30 5L8 35H20L14 59L40 26H27ZM6 18L13 22M8 10L16 16M34 44L43 49M31 49L37 57' },
+  { id:EXPEDITION_MEDIUM_CARD_ID, name:'The Buried Mechanism', size:5, weight:0, source:'expedition', reward:{kind:'medium'},
+    art:'M24 6L41 24L24 42L7 24ZM24 13L34 24L24 35L14 24ZM24 19L29 24L24 29L19 24ZM24 4V11M24 37V45M4 24H11M37 24H44M12 12L17 17M36 12L31 17M12 36L17 31M36 36L31 31M10 49H38M15 54H33M20 58H28' }
 ];
 
-const totalWeight = cards.reduce((sum, c) => sum + c.weight, 0);
+const globalCards = cards.filter(c => !c.source && c.weight > 0);
+const totalWeight = globalCards.reduce((sum, c) => sum + c.weight, 0);
 export function rollCard(random = Math.random) {
   if (random() >= 0.03) return;
   let roll = random() * totalWeight;
-  return cards.find(c => (roll -= c.weight) < 0);
+  return globalCards.find(c => (roll -= c.weight) < 0);
 }
 
 export function cardRarity(card: Card) {

@@ -1,3 +1,4 @@
+import { clearPlayerAilments } from './playerAilments';
 import { SHRINE_LIST } from '../data/mapEvents';
 import { curseDotDamage, updateEnemyCurses } from './curses';
 import type { StatsMap } from '../types';
@@ -362,7 +363,7 @@ export function tickAscendancy(dt: number, st: StatsMap, grounds = []) {
     if (n) p.flasks[key]=Math.min(5,p.flasks[key]+n);
   }
   if (crossed(4) && f.timeOfNeed) {
-    p.bleedT=p.poisonT=p.strongboxIgniteT=p.freezeT=0;
+    clearPlayerAilments(p);
     p.strongboxCurse=null;
     a.timeOfNeed=1;
   }

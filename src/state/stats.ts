@@ -261,6 +261,8 @@ export function getPlayerStats(): Record<string, any> {
       'lifeOnHit','rageMelee','attackIgnite','slowerRage','curseCast','projectileCrit','critDefence','physToChaos',
       'endDuration','frenzyDuration','powerDuration','costEfficiency','attackEfficiency','shieldDefences','extremityArmour',
       'helmShield','chestEvasion','totemCrit','totemMulti','chaosCap','shockCap','coldDotMulti','spellMulti',
+      'stationaryArmor','stationaryMana','phaseEva','phaseMove','killPhase','chainRange','forkAngle','extraFork',
+      'avoidBleed','avoidPoison','avoidElemental','avoidIgnite','avoidFreeze','avoidChill','avoidPhysical',
       'avoidStun','ignoreCastingStun','stunThreshold','stunRecovery','blockRecovery','fortifyRecovery','stunLife',
       'stunEsRegen','stunLifeRegen','recentStunRegen','recentStunArea','meleeStunPower','castingStunMore',
       'rageCap','fortifyCap','fireCap','coldCap','lightCap','bowDot','esRegenPct','mpRegenPct','firePen','coldPen','lightPen']) {
@@ -323,6 +325,11 @@ export function getPlayerStats(): Record<string, any> {
   const armourSlots=['helm','chest','gloves','boots'];
   if (masteryFlags.has('armour_res') && armourSlots.every(slot=>equippedStats(slot).armor>0)) maxRes++;
   if (masteryFlags.has('evasion_suppress') && armourSlots.every(slot=>equippedStats(slot).eva>0)) gear.suppress=(gear.suppress||0)+15;
+  if (masteryFlags.has('helmet_ailment')) {
+    const helm=equippedStats('helm');
+    if ((helm.armor||0)>(helm.eva||0)) gear.avoidBleed=100;
+    if ((helm.eva||0)>(helm.armor||0)) gear.avoidPoison=100;
+  }
   if (masteryFlags.has('stationary_armour')) armorPct+=20*Math.min(5,Math.floor(runtime.player.stationaryT||0));
   if (masteryFlags.has('shield_evasion') && runtime.player.es>0) evaPct+=30;
   if (masteryFlags.has('life_unmodified') && !equippedStats('chest').hp && !equippedStats('chest').hpPct) hpPct+=15;
@@ -711,6 +718,25 @@ export function getPlayerStats(): Record<string, any> {
   if (conditions.has('dual') && !masteryFlags.has('no_dual_block')) addGear('block',asc.determinedSurvivor?30:15);
   if (masteryFlags.has('int_evasion')) evaPct+=Math.floor(int/10);
   const wielding=(type:string)=>[state.equipped.weapon,state.equipped.offhand].some(it=>!it?.bricked && it?.weaponType?.split('_')[0]===type);
+  const heldCount=(type:string)=>[state.equipped.weapon,state.equipped.offhand].filter(it=>!it?.bricked && it?.weaponType?.split('_')[0]===type).length;
+  if (masteryFlags.has('dagger_suppress')) addGear('suppress',heldCount('dagger')*10);
+  if (masteryFlags.has('dagger_speed') && wielding('dagger')) addGear('projectileSpeed',50);
+  if (masteryFlags.has('claw_instant')) addGear('instantLifeLeech',heldCount('claw')*10);
+  if (masteryFlags.has('double_claws') && heldCount('claw')===2) gear.doubleClaws=1;
+  if (masteryFlags.has('claw_low') && wielding('claw')) gear.clawLow=60;
+  if (masteryFlags.has('shield_intimidate') && conditions.has('shield')) gear.shieldIntimidate=1;
+  const phaseMastery=masteryFlags.has('suppression_phase');
+  const phasing=runtime.player.phaseDashT>0 || runtime.player.phaseRunT>0 || clock.timers.phase>clock.time ||
+    (phaseMastery && clock.suppressed.some(until=>until>clock.time));
+  if (phasing) {
+    evaPct+=gear.phaseEva||0;
+    addGear('moveSpeed',gear.phaseMove);
+    if (phaseMastery) addGear('suppress',8);
+  }
+  if (runtime.player.stationaryT>0) {
+    armorPct+=gear.stationaryArmor||0;
+    addGear('manaRegenRate',gear.stationaryMana);
+  }
   if (asc.weaponMaster) {
     if (wielding('claw')) addGear('instantLeech',20);
     if (wielding('axe')) gear.axeMaster=1;
@@ -767,8 +793,8 @@ export function getPlayerStats(): Record<string, any> {
 
   // Map Elemental Weakness
   const elemWeakPenalty = (runtime.mode === 'map' && runtime.mapStats?.elemWeak) ? runtime.mapStats.elemWeak : 0;
-  if (elemWeakPenalty) res -= elemWeakPenalty;
-  if (activeBoxCurse?.kind === 'elem_weak') res -= 20*curseTaken;
+  if (elemWeakPenalty && !masteryFlags.has('curse_resist')) res -= elemWeakPenalty;
+  if (activeBoxCurse?.kind === 'elem_weak' && !masteryFlags.has('curse_resist')) res -= 20*curseTaken;
   if (masteryFlags.has('fire_res_regen')) hpRegen += Math.floor(Math.max(0,res+omniSteps+(gear.elemRes||0)+(gear.fireRes||0)));
 
   // PoE Charges: Endurance (4% Phys & Elem DR), Frenzy (4% Speed & 4% More Dmg), Power (50% Inc Crit) + Ralakesh's Impatience
@@ -873,6 +899,7 @@ export function getPlayerStats(): Record<string, any> {
   }
   const elementCaps = Object.fromEntries(Object.keys(rawElementRes).map(k=>
     [k,uniques.has('loreweave') ? maxRes : Math.min(90,maxRes+(gear[k+'Cap']||0))]));
+  if (masteryFlags.has('overcap_cold')) addGear('coldDotMulti',Math.floor(Math.max(0,rawElementRes.cold-elementCaps.cold)/4));
   const elementRes = Object.fromEntries(Object.entries(rawElementRes).map(([k,v])=>[k,Math.min(elementCaps[k],v)]));
   const chaosRes = keystones.has('ci') ? 100 : Math.max(-60, Math.min(maxChaosRes, res + (gear.chaosRes || 0)));
   const manaShare = (keystones.has('mom') ? 0.4 : 0)+(asc.divineGuidance ? 0.1 : 0);
@@ -906,7 +933,7 @@ export function getPlayerStats(): Record<string, any> {
     chaos: computeTypedDmg('chaos', chaosDmgPct)
   };
   const chilled = !(effFrenzy===maxFrenzy && masteryFlags.has('charge_chill')) && !asc.frigidWake && !slowImmune && !purityImmune && !shrineImpenetrable && !masteryFlags.has('prot_immune_slow')
-    && runtime.hazards?.some(h=>h.type==='chill' && Math.hypot(runtime.player.x-h.x,runtime.player.y-h.y)<h.r);
+    && (runtime.player.chillT>0 || (gear.avoidElemental||0)+(gear.avoidChill||0)<100 && runtime.hazards?.some(h=>h.type==='chill' && Math.hypot(runtime.player.x-h.x,runtime.player.y-h.y)<h.r));
   const actionOnlySpeed = Math.max(asc.oneStepAhead?5:0,bonuses.tailwind)
     + (activeShrines.shrine_accel?.t > 0 ? Math.round(50*shrineEffectMult) : 0) + (shrineEcho ? Math.round(45*shrineEffectMult) : 0);
   const finalCrit = shrineDiamond ? 100 : (keystones.has('rt') || keystones.has('precise_technique') ? 0 : Math.max(0, Math.min(98, Number(crit.toFixed(1)))));
@@ -932,7 +959,7 @@ export function getPlayerStats(): Record<string, any> {
     battlemage:asc.instrumentsOfVirtue && weapon ? main : null,
     virtue:asc.instrumentsOfVirtue ? Math.min(3,clock.virtue.length) : 0,
     fanaticism:!!asc.instrumentsOfZeal && clock.timers.fanatic>clock.time,
-    twoHandWeapon:conditions.has('twoHandWeapon'), gear, weapon, globalCritPct, attackCritPct, dual, omni, omniMore, powerCrit, maxBlock, maxSpellBlock, attackIncrease, adrenaline,
+    phasing,twoHandWeapon:conditions.has('twoHandWeapon'), gear, weapon, globalCritPct, attackCritPct, dual, omni, omniMore, powerCrit, maxBlock, maxSpellBlock, attackIncrease, adrenaline,
     meleeCritMulti:(gear.meleeMulti||0)+(uniques.has('abyssus') ? state.equipped.helm?.stats?.critMulti || 0 : 0),
     squireActive:uniques.has('squire') && state.equipped.weapon?.handedness === '1h' && !state.equipped.weapon.bricked,
     elementCaps, elementRes, rawElementRes,
@@ -1046,7 +1073,7 @@ export function computeSkillCastParams(skillId, st, rawSupps?: string[], skLvl =
   }
   const brand = sk.type==='brand';
   const baseSpeed = incSpdPct - (brand ? st.actionOnlySpeed||0 : 0);
-  const effSpdMult = Math.max(0.25, (1 + baseSpeed / 100) * (brand ? st.actionSpeed||1 : 1) * moreSpdMult * (isAttack ? st.weapon?.baseAps ?? 1 : 1) * (isAttack && st.dual ? (st.asc?.determinedSurvivor ? 1.2 : 1.1) : 1));
+  const effSpdMult = Math.max(0.25, (1 + baseSpeed / 100) * (brand ? st.actionSpeed||1 : 1) * moreSpdMult * (isAttack ? st.weapon?.baseAps ?? 1 : 1) * (isAttack && st.dual ? (st.asc?.determinedSurvivor || st.gear?.doubleClaws ? 1.2 : 1.1) : 1));
   const durationBonus = sk.type==='warcry'?st.gear?.warcryDuration||0:sk.type==='hex' ? (st.curseDurationPct || 0)+(supps.includes('hexpass') ? 10 : 0)
     : brand ? st.brandDurationPct || 0 : 0;
   const durMult = (sk.type==='warcry' && st.keystones?.has('call_to_arms')?2:1)*Math.max(0.2, (1+((st.skillDurationPct || 0)+durationBonus)/100)*suppDurMult);
@@ -1153,7 +1180,7 @@ export function resetPlayerTempBuffs() {
   p.eoSkills = {};
   p.exilePoison = p.exileVulnerability = 0;
   p.bleedT = 0;
-  p.hinderT = 0;
+  p.chillT = p.hinderT = 0;
   p.strongboxIgniteT = 0;
   p.strongboxCurse = null;
   p.rfActive = false;

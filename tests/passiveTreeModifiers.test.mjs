@@ -467,8 +467,11 @@ test('paired mastery drawbacks apply with their benefits and remain equipment-sp
 test('each enabled mastery has a parser rule for every exported line',async()=>{
   const {parseTreeStats}=await server.ssrLoadModule('/src/engine/treeStatParser.ts');
   const {default:data}=await server.ssrLoadModule('/src/data/treeExport.json');
-  for(const entry of Object.values(data.pools).flat()) {
-    if (!Object.keys(parseTreeStats(entry.stats)).length) continue;
+  for(const [name,entries] of Object.entries(data.pools)) for(const entry of entries) {
+    const effect=MASTERY_POOLS[name].effects.find(e=>e.id===String(entry.effect));
+    const supported=entry.stats.every(line=>Object.keys(parseTreeStats([line])).length);
+    assert.deepEqual(effect.stats,supported ? parseTreeStats(entry.stats) : {},String(entry.effect));
+    if (!Object.keys(effect.stats).length) continue;
     for(const line of entry.stats) assert.ok(Object.keys(parseTreeStats([line])).length,entry.effect+' '+line);
   }
 });
@@ -641,6 +644,94 @@ test('Vaal Pact blocks Life Gain on Hit support while retaining melee leech',()=
       p.hp=1;
       handleLeech(st,1000,'hp',true);
       close(p.hp,1+st.fullLife*.1);
+    }
+  }
+});
+
+test('avoidance combines elemental, specific and shield chances only while equipped',async()=>{
+  const {avoidsPlayerAilment}=await server.ssrLoadModule('/src/engine/playerAilments.ts');
+  const build=mastery('Shield Mastery','Avoid Elemental');
+  build.allocatedNodes.push(40743,64241);
+  const shield=setup({...build,equipped:{offhand:{offhandType:'shield',stats:{}}}});
+  fixedRoll(.5,()=>{
+    assert.ok(avoidsPlayerAilment(shield,'Freeze'));
+    assert.equal(avoidsPlayerAilment(shield,'Ignite'),false);
+    assert.equal(avoidsPlayerAilment(setup(build),'Freeze'),false);
+  });
+});
+
+test('suppressed hits scale poison, blocked and avoided attacks apply no bleed or poison and cleanse clears both',async()=>{
+  const {clearPlayerAilments}=await server.ssrLoadModule('/src/engine/playerAilments.ts');
+  const p=runtime.player;
+  const hit=spell=>damagePlayer(5,false,{poison:true,bleed:3,spell,dmgType:'fire'});
+  clearPlayerAilments(p);
+  setup({equipped:{offhand:{offhandType:'shield',stats:{block:75}}}});
+  fixedRoll(.25,()=>hit(false));
+  assert.equal(p.exilePoison+p.bleedT,0);
+  setup({allocatedNodes:[10511]});
+  fixedRoll(.25,()=>hit(true));
+  assert.equal(p.exilePoison+p.bleedT,0);
+  setup({allocatedNodes:[44103]});
+  fixedRoll(.05,()=>hit(true));
+  assert.equal(p.exilePoison,3);
+  assert.equal(p.bleedT,3);
+  close(p.poisonScale,.6);
+  close(p.bleedScale,.6);
+  clearPlayerAilments(p);
+  assert.equal(p.exilePoison+p.bleedT,0);
+});
+
+test('chain range only spends a chain on an eligible target, chain damage uses completed chains',async()=>{
+  const {chainProjectile}=await server.ssrLoadModule('/src/engine/update.ts');
+  const {rebuildSpatial}=await server.ssrLoadModule('/src/engine/spatial.ts');
+  const build=mastery('Projectile Mastery','each time they have Chained');
+  const base=setup(build);
+  const target={...exposureTarget(),id:77,x:280};
+  const source={vx:0,vy:500,chains:2,hitSet:new Set()};
+  runtime.enemies=[target];
+  rebuildSpatial();
+  try {
+    assert.equal(chainProjectile(source,base,0,0),false);
+    assert.equal(source.chains,2);
+    build.allocatedNodes.push(45329);
+    const st=setup(build);
+    const hit=()=>hitTarget(exposureTarget(),'phys',st,{projectile:true,projectileSource:source});
+    const first=hit();
+    assert.ok(chainProjectile(source,st,0,0));
+    assert.equal(source.vx,500);
+    assert.equal(source.chains,1);
+    assert.ok(hit()>first);
+    source.hitSet.add(77);
+    assert.equal(chainProjectile(source,st,0,0),false);
+    assert.equal(source.chains,1);
+  } finally { runtime.enemies=[]; rebuildSpatial(); }
+});
+
+test('recent suppression phases for four seconds and applies Freedom of Movement only during phasing',()=>{
+  const build=mastery('Spell Suppression Mastery','Phasing');
+  build.allocatedNodes.push(44103,15344);
+  const st=setup(build);
+  assert.equal(st.phasing,false);
+  fixedRoll(.05,()=>damagePlayer(5,false,{spell:true,dmgType:'light'}));
+  const recent=getPlayerStats();
+  assert.ok(recent.phasing);
+  close(recent.gear.suppress,st.gear.suppress+8);
+  assert.ok(recent.speed>st.speed && recent.eva>st.eva);
+  ascCombat().time=4;
+  assert.equal(getPlayerStats().phasing,false);
+  close(getPlayerStats().gear.suppress,st.gear.suppress);
+});
+
+test('daggers and claws count both live weapon slots without counting bricked offhands',()=>{
+  for (const [type,pool,phrase,key] of [
+    ['dagger','Dagger Mastery','Suppress Spell Damage','suppress'],
+    ['claw','Claw Mastery','Instant per Equipped Claw','instantLifeLeech']
+  ]) {
+    const weapon={weaponType:type,handedness:'1h',stats:{}};
+    const build=mastery(pool,phrase);
+    for(const bricked of [true,false]){
+      const st=setup({...build,equipped:{weapon,offhand:{...weapon,bricked}}});
+      close(st.gear[key],bricked?10:20);
     }
   }
 });

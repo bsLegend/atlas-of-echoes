@@ -1,3 +1,4 @@
+import { avoidsPlayerAilment } from './playerAilments';
 import { CURRENCIES } from '../data/currencies';
 
 import {
@@ -237,7 +238,7 @@ export function openStrongbox(box: StrongboxEntity): boolean {
     spawnFloater(box.x, box.y - 54, '☠ CAUSTIC GROUND!', '#4ade80', false);
   }
   if (hasFreeze) {
-    const isImmune = !!(st.shrineImpenetrable || st.purityImmune || st.uniques?.has('kaoms_roots'));
+    const isImmune = avoidsPlayerAilment(st,'Freeze');
     if (!isImmune && !avoidsSlow(st)) {
       p.freezeT = Math.max(p.freezeT || 0, 1.5);
       spawnFloater(p.x, p.y - 44, '\uE10C FROZEN!', '#7dd3fc', true);
@@ -246,7 +247,7 @@ export function openStrongbox(box: StrongboxEntity): boolean {
     }
   }
   if (hasIgnite) {
-    if (!st.purityImmune) {
+    if (!avoidsPlayerAilment(st,'Ignite')) {
       p.strongboxIgniteT = Math.max(p.strongboxIgniteT || 0, 4.0);
       spawnFloater(p.x, p.y - 58, '\uE107 IGNITED!', '#fb923c', true);
     } else {

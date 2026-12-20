@@ -1,3 +1,4 @@
+import { avoidsPlayerAilment, clearPlayerAilments } from './playerAilments';
 import { recoveringFromHit, resolvePlayerStun } from './playerStun';
 import { exposureReduction, exposeOnHit, inflictExposure, fireDotResistanceMultiplier } from './exposure';
 import { throwDevice, mineAura, mineReservation } from './devices';
@@ -1410,8 +1411,13 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   const close=Math.hypot(e.x-p.x,e.y-p.y)<=240;
   if (asc.firstToStrikeLastToFall && e.hp>=e.maxHp) e.intimidated=true;
   const taunted=ascCombat().cry.taunts.get(e)>ascCombat().time;
-  if ((e.intimidated || taunted) && attack) hitMult*=1.1;
-  const targetIncrease=(cm.mark?st.gear.markedDamage||0:0)+(e.ailments?.isIgnited?st.gear.igniteHit||0:0)
+  if ((e.intimidated || taunted || e.intimidatedUntil>ascCombat().time ||
+      (close && st.rage>0 && st.masteryFlags.has('rage_intimidate'))) && attack) hitMult*=1.1;
+  if (!periodic && hitOpts.isRuthless && st.masteryFlags.has('ruthless_intimidate')) e.intimidatedUntil=ascCombat().time+4;
+  const projectileIncrease=projectile && !hitOpts.fromMinion ? 20*((st.masteryFlags.has('pierce_damage')?hitOpts.projectileSource?.piercedCount||0:0)
+    +(st.masteryFlags.has('chain_damage')?hitOpts.projectileSource?.chainedCount||0:0)) : 0;
+  if (!periodic && st.masteryFlags.has('five_poison') && e.ailments?.poisonStacks>=5) hitMult*=1.08;
+  const targetIncrease=projectileIncrease+(attack && e.hp<=e.maxHp*.5?st.gear.clawLow||0:0)+(cm.mark?st.gear.markedDamage||0:0)+(e.ailments?.isIgnited?st.gear.igniteHit||0:0)
     +(e.isBoss || e.isLeagueBoss || e.rarity==='rare' || e.rarity==='unique'?st.gear.rareHit||0:0);
   if (!periodic && targetIncrease) hitMult*=1+targetIncrease/(100+st.dmgPct);
   if (taunted && st.gear.cryTaken) hitMult*=1+st.gear.cryTaken/100;
@@ -1729,10 +1735,10 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
     supportHit(suppDefs,e,hit,dmg,level,proxy,hitOpts,st.gear,st.lifeRecovery);
     if (attack && st.gear.attackBlind && Math.random()*100<st.gear.attackBlind)
       e.blindT=Math.max(e.blindT||0,4*(1+(st.gear.blindDuration||0)/100));
-    if (st.gear.knockChance && Math.random()*100<st.gear.knockChance)
+    if ((projectile && isCrit && st.masteryFlags.has('projectile_knock')) || (st.gear.knockChance && Math.random()*100<st.gear.knockChance))
       impulse(e,hitOpts.originX??p.x,hitOpts.originY??p.y,32*(1+(st.gear.knockbackDist||0)/100));
   }
-  const added = srcSk?.type==='rf' ? [] : applyHitAilments({ enemy:e, stats, base, hit,
+  const added = srcSk?.type==='rf' ? [] : applyHitAilments({ enemy:e, stats, base, hit,projectileIncrease, impales:st.masteryFlags.has('impale_bleed')?impaleCount(e,ascCombat().time):0,
     supports:suppDefs, skillLevel:level, crueltyPct:p.crueltyPct, isCrit, isAttack:attack, isSpell:isSpellHit, critMultiplier:critMulti, overload });
   if (!proxy && asc.avatarOfTheWilds && added.length) gainUnboundFury(added);
   if (cm.splitCount && !hitOpts.cannotSplit) splitProjectile(hitOpts.projectileSource,e,cm.splitCount);
@@ -2094,6 +2100,7 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
     emit('ASCENDANCY_KILL',{enemy:e,lifeRecovery:st.lifeRecovery});
   }
   if (runtime.targetEnemy === e) runtime.targetEnemy = null;
+  if (playerKill && !e.isDummy && st.gear.killPhase && Math.random()*100<st.gear.killPhase) ascCombat().timers.phase=ascCombat().time+4;
   if (hitOpts.fromMinion) {
     const ph=runtime.phantasms?.find(ph=>ph.id===hitOpts.projectileSource?.phantasmId);
     if (ph && st.gear.minionOnslaught && Math.random()*100<st.gear.minionOnslaught) ph.onslaught=4;
@@ -2555,7 +2562,7 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
   if (isDot && st.masteryFlags.has('dot_guard')) rawDmg*=.9;
   if (dmgType==='phys' && p.maxEs && p.es>=p.maxEs && st.masteryFlags.has('es_full_dr')) rawDmg*=.9;
   if (source==='Reflect') {
-    const reflect=(st.masteryFlags.has('reflect')?50:0)+(dmgType!=='phys' && st.masteryFlags.has('reflect_elemental')?60:0);
+    const reflect=(dmgType==='phys' && st.masteryFlags.has('physical_reflect')?60:0)+(st.masteryFlags.has('reflect')?50:0)+(dmgType!=='phys' && st.masteryFlags.has('reflect_elemental')?60:0);
     rawDmg*=Math.max(0,1-reflect/100);
   }
   const boxCurseMult = (p.strongboxCurse?.kind === 'vulnerability' && !st.purityImmune && !st.shrineImpenetrable) ? 1+.25*st.curseTaken : 1;
@@ -2563,9 +2570,11 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
   let dmg=rawDmg;
   let isCrit = false;
 
+  let ailmentScale=1;
   let restartRecharge=false;
   const aegisRecovery = !isDot && st.uniques.has('aegis') ? Math.min(st.armor*0.02, p.maxEs*0.10) : 0;
   if (!info?.bypassMitigation) {
+    if (!isDot && dmgType==='phys' && st.gear.avoidPhysical && Math.random()*100<st.gear.avoidPhysical) return;
     const dodgeChance = Math.min(st.maxDodge ?? MAX_DODGE, Math.max(0, st.dodge || 0));
     if (!isDot && dodgeChance > 0 && Math.random()*100 < dodgeChance) {
       spawnFloater(p.x, p.y-26, 'DODGE', '#38bdf8', false); return;
@@ -2583,7 +2592,8 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
         if (Math.random()*100<Math.min(75,suppress/2)) return;
       } else if (suppress>0 && (Math.random()*100<suppress || (st.masteryFlags.has('lucky_suppress') && Math.random()*100<suppress))) {
         const prevented=40+(st.asc.spellbreaker && fullEs?20:0)+(st.gear.preventSuppressed||0)+n+(st.asc.lessonOfTheSeasons?3*missingBark:0);
-        rawDmg*=Math.max(0,100-prevented)/100;
+        ailmentScale=Math.max(0,100-prevented)/100;
+        rawDmg*=ailmentScale;
         clock.suppressed.push(clock.time+4);
         if (info.attacker && st.masteryFlags.has('suppress_exposure')) {
           for (const k of ['fire','cold','light'] as const) inflictExposure(info.attacker,k,st);
@@ -2622,6 +2632,7 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
     if (blocked) {
       resolvePlayerStun(st,dmg,dmgType,true);
       clock.timers.block=clock.time+4;
+      if (st.gear.shieldIntimidate) for (const enemy of nearbyTargets(p,240)) enemy.intimidatedUntil=clock.time+4;
       const g=st.gear;
       if (g.elusiveBlock && Math.random()*100<g.elusiveBlock) { p.elusiveT=5; p.elusiveEffect=100; }
       if (!spell && g.staffLifeBlock && st.lifeRecovery) p.hp=Math.min(p.maxHp,p.hp+st.fullLife*g.staffLifeBlock/100);
@@ -2745,10 +2756,22 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
       a.timers.defy=a.time+.3;
     }
   }
+  if (!isDot && totalTaken>0 && p.hp>0) {
+    if (info.poison && !avoidsPlayerAilment(st,'Poison')) {
+      p.exilePoison=3;
+      p.poisonScale=(info.poisonScale??1)*ailmentScale;
+    }
+    if (info.bleed && !avoidsPlayerAilment(st,'Bleed')) {
+      p.bleedT=info.bleed;
+      p.bleedScale=(1-(info.attacker?.ailments?.sapEffect||0))*ailmentScale;
+    }
+    if (info.chill && !(ailmentScale<1 && st.masteryFlags.has('suppression_immune')) && !avoidsPlayerAilment(st,'Chill') && !avoidsSlow(st)) p.chillT=Math.max(p.chillT||0,info.chill);
+    if (info.hinder && !avoidsSlow(st)) p.hinderT=Math.max(p.hinderT||0,info.hinder);
+  }
   if (st.asc.firstToStrikeLastToFall && p.hp>0 && p.hp<=p.maxHp*.5 && p.hp+dmg>p.maxHp*.5 && !(p.adrenalineT>0)) {
     p.adrenalineT=20;
     p.hp+=p.maxHp*.25*st.lifeRecovery;
-    p.poisonT=p.bleedT=p.strongboxIgniteT=p.freezeT=0;
+    clearPlayerAilments(p);
   }
   if (totalTaken>0) ascCombat().timers.damaged=ascCombat().time+4;
   if (!isDot && totalTaken>0 && p.hp>0) {
@@ -2945,6 +2968,7 @@ export function fireEnemyProjectile(
     volleyId: opts.volleyId,
     dmgType: opts.dmgType || 'phys',
     arrow: opts.attacker?.type === 'archer',
+    spell:opts.spell ?? (opts.attacker?.type!=='archer' && !!opts.dmgType && opts.dmgType!=='phys'),
     attacker:opts.attacker, source: opts.source || 'Enemy Projectile',
     poison: opts.poison, poisonScale:opts.poisonScale, extraMobCrit: opts.extraMobCrit || 0
   });
@@ -2996,17 +3020,16 @@ function attackAsExile(e, p, dist:number, angle:number, damage:number, crit:numb
     if (Math.hypot(p.x-e.x,p.y-e.y) > radius) return;
     if ('orbitAng' in p) return damagePhantasm(p as import('../types').PhantasmMinion,damage,element,true);
     if (p.totemKind) return damageTotem(p,damage,{dmgType:element});
-    damagePlayer(damage,false,{ dmgType:element, attacker:e, source:e.name+' ('+skill+')', extraMobCrit:crit });
+    damagePlayer(damage,false,{ bleed:id==='ash' || has('corrupting') ? 3 : 0, hinder:has('hinder')?2:0, dmgType:element, attacker:e, source:e.name+' ('+skill+')', extraMobCrit:crit });
     if (id === 'dena' || id === 'xandro' || has('vampiric')) heal();
-    if (id === 'ash' || has('corrupting')) { p.bleedT = 3; p.bleedScale = 1-(e.ailments?.sapEffect||0); }
-    if (has('hinder') && !avoidsSlow(getPlayerStats())) p.hinderT = 2;
+
   };
   const volley = (count:number, element:string, skill:string, spread=0.16, speed=330, radius=6) => {
     const volleyId = ++runtime._volleySeq;
     count += (runtime.mapStats.multiproj || 0) + (has('deadeye') ? 2 : 0);
     for (let i=0; i<count; i++) {
       fireEnemyProjectile(e.x,e.y,angle+(i-(count-1)/2)*spread,speed,damage,{
-        dmgType:element, color, r:radius, life:3, volleyId, attacker:e, source:e.name+' ('+skill+')',
+        spell:id!=='antalie' && id!=='orra', dmgType:element, color, r:radius, life:3, volleyId, attacker:e, source:e.name+' ('+skill+')',
         extraMobCrit:crit, hinder:element === 'cold' || has('hinder'), poisonScale:1-(e.ailments?.sapEffect||0), poison:id === 'antalie' && element === 'chaos'
       });
     }
@@ -3149,15 +3172,14 @@ export function executeEnemyAttack(
       if (hasEchoist) damageTotem(p as TotemInstance,hitDmg*0.55,{dmgType:mDmgType});
       return;
     }
-    damagePlayer(hitDmg, false, { dmgType: mDmgType, attacker:e, source: `${e.name} (Fast Strike)`, extraMobCrit });
+    const bleed=e.deliriumBoss==='omniphobia' || e.mods?.some(m=>m.id==='corrupting') ? 3.5 : 0;
+    damagePlayer(hitDmg, false, { bleed,hinder:hasHinder?2.5:0,dmgType: mDmgType, attacker:e, source: `${e.name} (Fast Strike)`, extraMobCrit });
     if (runtime.mode !== 'map') return;
     if (hasEchoist) {
-      damagePlayer(hitDmg * 0.55, false, { dmgType: mDmgType, attacker:e, source: `${e.name} (Echo Strike)` });
+      damagePlayer(hitDmg * 0.55, false, { bleed,hinder:hasHinder?2.5:0,dmgType: mDmgType, attacker:e, source: `${e.name} (Echo Strike)` });
       if (runtime.mode !== 'map') return;
     }
-    if (hasHinder && !avoidsSlow(getPlayerStats())) p.hinderT = 2.5;
     if (!(e.bloodCurse>0) && e.mods?.some((m: any) => m.id === 'vampiric')) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.06);
-    if (e.deliriumBoss==='omniphobia' || e.mods?.some((m: any) => m.id === 'corrupting')) { p.bleedT = 3.5; p.bleedScale = 1-(e.ailments?.sapEffect||0); }
     e.atkCd = (0.72 / turboMult) * echoCdMult * rarCdMult;
     return;
   }

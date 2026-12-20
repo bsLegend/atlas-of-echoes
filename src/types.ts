@@ -722,6 +722,7 @@ export interface CursedGroundZone {
 }
 
 export interface Enemy {
+  intimidatedUntil?:number;
   curses?: ActiveCurse[];
   hextouchReady?:Record<string,number>;
   malignantMadness?:number;
@@ -791,6 +792,8 @@ export interface Enemy {
 }
 
 export interface Projectile {
+  piercedCount?:number;
+  chainedCount?:number;
   forkDepthRemaining?: number;
   hasSplit?:boolean;
   fromTotemId?: number;

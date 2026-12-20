@@ -4,6 +4,8 @@ import type { AilmentInstance, AilmentType, Enemy, EnemyAilmentState, StatsMap, 
 export type { AilmentInstance, AilmentType, EnemyAilmentState } from '../types';
 
 export interface HitAilmentContext {
+  projectileIncrease?:number;
+  impales?:number;
   enemy: Enemy;
   base: StatsMap;
   hit: StatsMap;
@@ -247,15 +249,18 @@ export function applyHitAilments(ctx: HitAilmentContext) {
   function dot(type:'ignite'|'bleed'|'poison', element:string, amount:number, rate:number, seconds:number) {
     if (!(amount>0) || !can(type,type==='ignite' && isCrit && !s.masteryFlags?.has('no_auto_ignite'))) return;
     const crit = !isCrit || s.elementalOverload ? 0 : s.perfectAgony ? (ctx.critMultiplier ?? 1.75)-1 : 0.5;
-    const conditionalMulti=(ctx.isAttack && element==='fire'?s.gear?.attackFireDot||0:0)
+    const conditionalMulti=(type==='bleed'?6*(ctx.impales||0):0)
+      +(type==='poison' && a.bleedStacks && s.masteryFlags?.has('bleed_poison')?12:0)
+      +(ctx.isAttack && element==='fire'?s.gear?.attackFireDot||0:0)
       +(type==='bleed'?(s.effEnd||0)*(s.gear?.endBleedMulti||0):0)
       +(isCrit && !s.elementalOverload?s.gear?.critDotMulti||0:0);
     const multi = s.perfectAgony ? 1+crit : 1+crit+(conditionalMulti+stat('dotMultiplier')+stat(element+'DotMulti')+(s.gear?.[type+'Multi']||0))/100;
     const faster = 1+(stat('fasterAilments')+stat('faster'+type[0].toUpperCase()+type.slice(1)))/100;
-    const conditional=(type==='poison'?s.gear?.poisonDamage||0:0)+(e.curses?.some(c=>c.kind==='mark')?s.gear?.markedDamage||0:0);
+    const conditional=(ctx.projectileIncrease||0)+(type==='poison'?s.gear?.poisonDamage||0:0)+(e.curses?.some(c=>c.kind==='mark')?s.gear?.markedDamage||0:0);
     const inc = conditional+(type==='poison' && !a.poisonStacks && s.masteryFlags?.has('first_poison')?300:0)+(ctx.isAttack?s.gear?.attackAilment||0:0)+(ctx.isAttack && s.gear?.bowEquipped?s.gear.bowDot||0:0)+stat('ailmentDamage')+stat('dotDamage')+stat(type+'Damage')+stat(element+'DmgPct')
       + (type==='ignite' && s.uniques?.has('taming') ? 20*elementalCount(a) : 0);
     let scale = more*(1+stat('moreDot')/100)*(s.gear?.treeMore||1);
+    if (s.masteryFlags?.has('five_poison') && a.poisonStacks>=5) scale*=1.08;
     if (s.masteryFlags?.has('low_more') && e.hp<=e.maxHp*.5) scale*=1.1;
     if (s.gear?.axeMaster && e.hp<=e.maxHp*.5) scale*=1.3;
     if (type==='poison' && s.asc?.masterToxicist && s.flaskActive && random()<.2) scale*=2;

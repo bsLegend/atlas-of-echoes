@@ -1,3 +1,4 @@
+import { clearPlayerAilments } from './playerAilments';
 import { runtime } from '../state/store';
 import { ascCombat } from './ascendancyEffects';
 
@@ -18,7 +19,7 @@ export function startFlask(key:Resource,st) {
   if (p[key]>=limit && !surgeon) return false;
   if (Math.random()*100 >= (g.flaskSaving||0)+(st.asc.masterAlchemist?50:0))
     p.flasks[key]=Math.max(0,Math.round((p.flasks[key]-cost)*100)/100);
-  if (st.asc.masterAlchemist) p.bleedT=p.poisonT=p.strongboxIgniteT=p.freezeT=p.chillT=0;
+  if (st.asc.masterAlchemist) clearPlayerAilments(p);
   if (st.masteryFlags.has('flask_slow')) p.hinderT=p.maimT=0;
   if (life && st.masteryFlags.has('life_cleanse')) cleanse(['bleedT','poisonT']);
   if (!life && st.masteryFlags.has('mana_cleanse')) cleanse(['strongboxIgniteT','freezeT','chillT']);

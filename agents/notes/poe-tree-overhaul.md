@@ -1,8 +1,9 @@
 - **Status** In progress on `feat/poe-tree-overhaul` from `fea18ef`, 2026-12-20.
+  - Implementation commit `fece9c4`. Headless Edge repeated the interaction check after integration at roughly 236 animation callbacks per second. This is a synthetic measurement.
   - Imported 2,351 base nodes including 315 masteries and 49 keystones, plus 308 nodes across 18 ascendancies. Excluded proxies, alternate trees and Scion ascendancies. The central Scion start is locked.
   - Rebuilt orbit positions, curved and straight edges, mastery eligibility, path allocation, refunds, Assassin choices and separate point budgets at levels 25/50/75/100.
   - Kept Astral controls, added cached SVG glyphs, viewport culling, search, three-card picker and ascendancy focus. Tested Edge at 1440x900 and 850x600 including selection of Warden and Oath of Summer.
-  - TypeScript and production build pass with a Vite chunk-size advisory. 497 of 498 tests pass. Reproduced the guard-count failure at `tests/layouts.test.mjs:155` on unchanged `fea18ef`.
+  - TypeScript and production build pass with a Vite chunk-size advisory. 498 of 499 tests pass after integrating main through `a8d3c3d`. Reproduced the guard-count failure at `tests/layouts.test.mjs:155` on unchanged `fea18ef`.
 - **Files Touched**
   - Run `python scripts/import-tree.py` with the supplied `instructions/skilltree-export-master/data.json` to regenerate `src/data/treeExport.json`. Runtime uses the bundled file.
   - `src/data/{passiveTreeLoader,passiveTree,classes,ascendancies,jewels}.ts`, `src/state/{save,store,jewels,stats,auras}.ts`.

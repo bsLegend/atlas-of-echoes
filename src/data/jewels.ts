@@ -10,6 +10,8 @@ export const voicesRoll = (r = Math.random()) => r < .001 ? 1 : r < .02 ? 3 : r 
 
 type Unique = { name:string; base:JewelBase; weight:number; text:string; stats?:StatsMap; radius?:number; charge?:string; ranges?:Record<string,[number,number]>; corrupted?:boolean };
 export const uniqueJewels:Record<string,Unique> = {
+  ringOfBlades:{ name:'Ring of Blades', base:'Viridian', weight:15, ranges:{physDmgPct:[10,15]},
+    text:'Ethereal Knives fires Projectiles in a circle.' },
   instinct:{ name:'Unnatural Instinct', base:'Viridian', weight:1, radius:170,
     text:'Gain the bonuses of unallocated small passives in range. Allocated small passives there grant nothing.' },
   meek:{ name:'Might of the Meek', base:'Crimson', weight:5, radius:215,

@@ -775,6 +775,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     });
     audio.playBow();
   } else if (sk.type === 'ethereal_knives') {
+    if (st.ringOfBlades) pMods.radial = true;
     const baseProj = sk.proj;
     const spd = sk.speed * projSpdMult;
     const castId = (runtime._castSeq = (runtime._castSeq || 0) + 1);

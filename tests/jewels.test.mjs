@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { load, setup, r, getPlayerStats } from './brandTotemFixture.mjs';
+import { load, setup, r, getPlayerStats, castSkill } from './brandTotemFixture.mjs';
 
 const { PASSIVE_NODES:nodes } = await load('data/passiveTree');
 const { voicesRoll, themes, uniqueJewels } = await load('data/jewels');
@@ -14,6 +14,43 @@ const roots = nodes.filter(n=>n.socket===3);
 const regular = nodes.filter(n=>n.socket===0);
 const voices = (count=10)=>({...makeJewel(85,'unique',true,true),cluster:{count,theme:'voices'}});
 const cluster = (theme,count)=>({...makeJewel(85,'rare',true),mods:[],jewel:themes[theme].size,cluster:{count,theme}});
+
+test('Ring of Blades rolls global physical damage and spreads supported knives around the caster',t=>{
+  const defs=Object.values(uniqueJewels);
+  const weight=list=>list.reduce((sum,d)=>sum+d.weight,0);
+  const pick=(weight(defs.slice(0,defs.indexOf(uniqueJewels.ringOfBlades)))+.5)/weight(defs);
+  const hero=setup();
+  const random=t.mock.method(Math,'random');
+  for (const [roll,expected] of [[0,10],[.999,15]]) {
+    random.mock.mockImplementation(()=>roll);
+    random.mock.mockImplementationOnce(()=>pick);
+    const it=makeJewel(85,'unique');
+    assert.equal(it.name,'Ring of Blades');
+    assert.equal(it.stats.physDmgPct,expected);
+    hero.socketedJewels[regular[0].id]=it;
+  }
+  random.mock.restore();
+  const base=getPlayerStats().physDmgPct;
+  hero.allocatedNodes.push(regular[0].id);
+  assert.equal(getPlayerStats().physDmgPct,base+15);
+  hero.skillSockets.ethereal_knives=1;
+  hero.skillSupports.ethereal_knives=['gmp'];
+  castSkill('ethereal_knives',300,200);
+  assert.equal(r.projectiles.length,14);
+  for (const [i,p] of r.projectiles.entries()) {
+    const angle=i*2*Math.PI/14;
+    assert.ok(Math.abs(p.vx/Math.hypot(p.vx,p.vy)-Math.cos(angle))<1e-8);
+    assert.ok(Math.abs(p.vy/Math.hypot(p.vx,p.vy)-Math.sin(angle))<1e-8);
+    assert.equal(p.castId,r.projectiles[0].castId);
+  }
+  delete hero.socketedJewels[regular[0].id];
+  assert.equal(getPlayerStats().physDmgPct,base);
+  r.projectiles=[];
+  r.skillCds={};
+  castSkill('ethereal_knives',300,200);
+  assert.equal(r.projectiles.length,14);
+  assert.ok(r.projectiles.every(p=>p.vx>0));
+});
 
 test('cluster type is visible before crafting and with roll ranges',async()=>{
   const { jewelDetails } = await load('ui/jewels');

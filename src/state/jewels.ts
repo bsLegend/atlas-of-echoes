@@ -216,5 +216,6 @@ export function jewelEffects(save:SaveState, allocated:Set<number>, apply:(stats
     return rest;
   }
   for (const id of granted) apply(stats(nodes[id]));
-  return {nodes,stats,granted,clear:entries.some(([,it])=>it.fx==='clear')};
+  return {nodes,stats,granted,clear:entries.some(([,it])=>it.fx==='clear'),
+    ringOfBlades:entries.some(([,it])=>it.fx==='ringOfBlades')};
 }

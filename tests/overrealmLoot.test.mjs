@@ -87,14 +87,14 @@ test('unweighted milestones use the opening count and containment pays only once
   assert.equal(run.keeperChance, 2);
   assert.equal(run.earlyFinishKills, 7);
   assert.equal(run.shadowKills[0], 3);
-  assert.equal(run.shadows, 0);
+  assert.equal(run.shadows.length, 0);
   run.shadowKills = [3,5];
   run.disturbance = null;
   runtime.totalMapMobs += 10;
   t.mock.method(Math, 'random', () => 0.01);
   for (let i = 1; i <= 9; i++) {
     onOverrealmKill(runtime.enemies[i]);
-    assert.equal(run.shadows, Number(i >= 3) + Number(i >= 5));
+    assert.equal(run.shadows.length, Number(i >= 3) + Number(i >= 5));
     assert.equal(save.leagueStats.overrealmContained, Number(i >= 7));
     if (i === 6) {
       interactOverrealm();
@@ -102,6 +102,10 @@ test('unweighted milestones use the opening count and containment pays only once
     }
   }
   assert.equal(run.iiq, 20);
+  assert.deepEqual(run.shadows, [
+    { quality:'Blue', name:'Abundance', bonus:'+10% item quantity' },
+    { quality:'Blue', name:'Abundance', bonus:'+10% item quantity' }
+  ]);
   assert.match(cards.at(-1), /Blue Bottled Shadow.*Abundance.*10% item quantity/);
   interactOverrealm();
   assert.equal(runtime.leagues.overrealm[0].kind, 'deeper');
@@ -114,7 +118,7 @@ test('one bottle floor keeps its shadow on timeout without granting containment'
   run.shadowKills = [3];
   for (const mob of runtime.enemies.slice(0,6)) onOverrealmKill(mob);
   updateOverrealm(100);
-  assert.equal(run.shadows, 1);
+  assert.equal(run.shadows.length, 1);
   assert.equal(runtime.leagues.overrealm[0].kind, 'exit');
   exitOverrealm();
 });

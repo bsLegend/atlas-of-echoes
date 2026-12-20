@@ -498,8 +498,8 @@ function updateOverrealmHUD() {
     : run.phase === 'keeper' ? 'Defeat the Doorkeeper · Dodge the seals'
     : filled ? 'Contained · [F] End floor early'
     : run.floorKills + '/' + run.earlyFinishKills + ' kills to contain · ' + door);
-  document.getElementById('overrealmShadows').classList.toggle('earned', run.shadows > 0);
-  set('overrealmShadows', 'Bottled Shadows ×' + run.shadows
+  document.getElementById('overrealmShadows').classList.toggle('earned', run.shadows.length > 0);
+  set('overrealmShadows', 'Bottled Shadows ×' + run.shadows.length
     + (next && run.phase === 'hunt' ? ' · Next in ' + (next - run.floorKills) + (next - run.floorKills === 1 ? ' kill' : ' kills') : ' · ' + run.floorKills + ' slain'));
 }
 
@@ -636,11 +636,30 @@ export function updateBarsHUD() {
   if (buffBarEl) reconcileBuffBar(buffBarEl, hudBuffs);
   // The encounter panel already displays these stacks, so only register their tooltip.
   const hunt = runtime.overrealm;
-  if (hunt?.shadows) {
+  const bottles = document.getElementById('shadowBottles');
+  if (bottles.childElementCount > (hunt?.shadows.length ?? 0)) bottles.replaceChildren();
+  if (hunt?.shadows.length) {
     hudBuffs.push({
       key:'overrealmShadows', label:'Shadows', pillClass:'', icon:'\uE129', title:'Bottled Shadows',
-      category:'Until you leave the Overrealm', accentColor:'#c7d2fe', stacks:String(hunt.shadows),
+      category:'Until you leave the Overrealm', accentColor:'#c7d2fe', stacks:String(hunt.shadows.length),
       stats:OVERREALM_SHADOWS.filter(s => hunt[s.stat]).map(s => s.name + ' +' + hunt[s.stat] + '% ' + s.label)
+    });
+    hunt.shadows.forEach(({ quality, name, bonus }, i) => {
+      const key = 'shadowBottle' + i;
+      const category = quality + ' Bottled Shadow';
+      if (i >= bottles.childElementCount) {
+        const bottle = document.createElement('span');
+        bottle.className = 'shadow-bottle shadow-' + quality;
+        bottle.dataset.tip = 'buff';
+        bottle.dataset.buffKey = key;
+        bottle.setAttribute('aria-label', category + ', ' + name + ', ' + bonus);
+        bottle.innerHTML = '<svg aria-hidden="true"><use href="#shadowVial"/></svg>';
+        bottles.appendChild(bottle);
+      }
+      hudBuffs.push({
+        key, label:name, pillClass:'', icon:'', title:name, category,
+        accentColor:'#c7d2fe', stats:[bonus]
+      });
     });
   }
   syncActiveBuffTooltip(hudBuffs);

@@ -70,7 +70,7 @@ function enterOverrealm(entry: { x:number, y:number }, proc: LeagueProc) {
   runtime.overrealm = {
     blessedPets:proc.pets, dropMult:proc.mult,
     floor:0, phase:'hunt', seconds:0, floorKills:0, earlyFinishKills:0, shadowKills:[], keeperChance:2, advanceChance:0,
-    shadows:0, iiq:0, iir:0, echo:0, currency:0, rare:0, unique:0, currencyEcho:0, upgrade:0, extra:0, cache:0, disturbance:null, eventTimer:0
+    shadows:[], iiq:0, iir:0, echo:0, currency:0, rare:0, unique:0, currencyEcho:0, upgrade:0, extra:0, cache:0, disturbance:null, eventTimer:0
   };
   recordLeagueRun('overrealm', 'started');
   startFloor(runtime.overrealm);
@@ -83,15 +83,16 @@ function collectShadow(run: OverrealmRun, lb: Record<string, any>) {
   while (tier < SHADOW_QUALITIES.length - 1 && roll >= SHADOW_QUALITIES[tier].weight) {
     roll -= SHADOW_QUALITIES[tier++].weight;
   }
-  if (!run.shadows && lb.overrealmFirstOrange) tier = Math.max(2, tier);
+  if (!run.shadows.length && lb.overrealmFirstOrange) tier = Math.max(2, tier);
   const upgradeChance = (runtime.mapTier >= 4 ? 15 : 0) + lb.overrealmEmpower;
   if (tier < SHADOW_QUALITIES.length - 1 && Math.random() * 100 < upgradeChance) tier++;
   const quality = SHADOW_QUALITIES[tier];
   const amount = shadow.amount * quality.multiplier;
   run[shadow.stat] += amount;
-  run.shadows++;
+  const bonus = '+' + amount + '% ' + shadow.label;
+  run.shadows.push({ quality:quality.name, name:shadow.name, bonus });
   recordLeagueQuestProgress('overrealm', 'overrealmShadows');
-  showShadowReward(quality.name, shadow.name, '+' + amount + '% ' + shadow.label);
+  showShadowReward(quality.name, shadow.name, bonus);
   audio.playPetProc();
 }
 
@@ -270,7 +271,7 @@ export function exitOverrealm() {
     state.leagueProgress.overrealm = (state.leagueProgress.overrealm || 0) + 1;
   }
   const outcome = run.seconds <= 0 && run.floorKills < run.earlyFinishKills ? 'Time expired' : 'Returned to map';
-  showLootBanner(`${outcome} · Floors contained ${completed}/4 · Bottled Shadows ×${run.shadows}`, 'text-indigo-200');
+  showLootBanner(`${outcome} · Floors contained ${completed}/4 · Bottled Shadows ×${run.shadows.length}`, 'text-indigo-200');
   refreshMap();
   saveGame();
 }

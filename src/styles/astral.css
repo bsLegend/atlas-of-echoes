@@ -348,7 +348,7 @@ body .poe-hdr-unique { color: #ffad68; background: radial-gradient(ellipse, #532
   overflow: auto;
 }
 #overrealmHud {
-  min-height: 106px;
+  min-height: 132px;
   background: var(--glass);
   border-color: var(--gold);
 }
@@ -364,6 +364,14 @@ body .poe-hdr-unique { color: #ffad68; background: radial-gradient(ellipse, #532
 #shadowSecond { left:66.667%; }
 #shadowDoor { left:100%; border-radius:12px 12px 3px 3px; }
 #overrealmHud [data-tip].earned { pointer-events:auto; cursor:help; }
+#shadowBottles { display:flex; justify-content:center; height:26px; margin-top:2px; }
+.shadow-bottle {
+  display:grid; place-items:center; width:26px; min-width:0; color:var(--ink,#7dd3fc);
+  pointer-events:auto; cursor:help;
+}
+.shadow-bottle svg { width:100%; max-width:20px; height:25px; }
+.shadow-bottle:hover { filter:drop-shadow(0 0 4px currentColor); }
+.shadow-bottle.shadow-Rainbow { --shadow-liquid:url(#shadowSpectrum); }
 .shadow-marker.earned { color:#ffe09b; box-shadow:0 0 11px #ffd36d88; animation:shadowPulse .55s ease-out; }
 @keyframes shadowPulse { 30% { transform:translate(-50%,-50%) scale(1.28); filter:brightness(1.7); } }
 #shadowRewards:empty { display:none; }
@@ -398,12 +406,13 @@ body .poe-hdr-unique { color: #ffad68; background: radial-gradient(ellipse, #532
 .shadow-seal svg { width:29px; height:37px; filter:drop-shadow(0 0 5px currentColor); }
 .shadow-Purple { --ink:#d8a4ff; }
 .shadow-Purple .shadow-seal { transform:rotate(45deg); border-radius:9px; }
-.shadow-Purple svg { transform:rotate(-45deg); }
+.shadow-Purple .shadow-seal svg { transform:rotate(-45deg); }
 .shadow-Orange { --ink:#ffb453; }
 .shadow-Orange .shadow-seal { border:4px double; box-shadow:0 0 12px #f9731688; }
-.shadow-Red { --ink:#ff7788; border-width:3px; }
+.shadow-Red { --ink:#ff7788; }
+.shadow-reward:is(.shadow-Red,.shadow-Rainbow) { border-width:3px; }
 .shadow-Red .shadow-seal { border-radius:5px 5px 50% 50%; box-shadow:inset 0 0 15px #e11d48; }
-.shadow-Rainbow { --ink:#fff1b3; --rim:linear-gradient(110deg,#ff729b,#ffde74,#54ffcc,#77cfff,#d192ff,#ff729b); border-width:3px; }
+.shadow-Rainbow { --ink:#fff1b3; --rim:linear-gradient(110deg,#ff729b,#ffde74,#54ffcc,#77cfff,#d192ff,#ff729b); }
 .shadow-Rainbow .shadow-seal { background:var(--rim); color:white; box-shadow:0 0 18px #ceb0ff; }
 .shadow-Rainbow strong { background:var(--rim); background-clip:text; color:transparent; }
 .shadow-Rainbow::after { animation-iteration-count:3; }

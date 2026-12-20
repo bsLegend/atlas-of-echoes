@@ -1015,7 +1015,8 @@ export interface OverrealmRun {
   /** Fixed kill counts in order, one or two per floor. */
   shadowKills: number[];
   keeperChance: number;
-  shadows: number;
+  /** Individual rolls in pickup order across all floors of this run. */
+  shadows: { quality: string; name: string; bonus: string }[];
   currency: number;
   rare: number;
   unique: number;

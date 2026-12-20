@@ -31,10 +31,15 @@
     <div id="overrealmHud" hidden>
       <div class="overrealm-header"><span><img class="inline-block align-middle" width="17" height="17" alt="" src="./assets/leagues/overrealm-badge.png"> <strong id="overrealmFloor"></strong></span><b id="overrealmTime"></b></div>
       <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+        <linearGradient id="shadowSpectrum" x2="0" y2="1">
+          <stop stop-color="#ff729b"/><stop offset=".25" stop-color="#ffde74"/>
+          <stop offset=".5" stop-color="#54ffcc"/><stop offset=".75" stop-color="#77cfff"/>
+          <stop offset="1" stop-color="#d192ff"/>
+        </linearGradient>
         <symbol id="shadowVial" viewBox="0 0 32 40">
           <path fill="currentColor" d="M11 1h10v5H11z"/>
           <path d="M10 7h12v4h-2v5a12 12 0 1 1-8 0v-5h-2z" stroke="currentColor" stroke-width="2" fill="#10132a"/>
-          <path d="M7 25q4-4 9-1t9-1a9.3 9.3 0 1 1-18 2" fill="currentColor"/>
+          <path d="M7 25q4-4 9-1t9-1a9.3 9.3 0 1 1-18 2" fill="var(--shadow-liquid, currentColor)"/>
           <path d="M14 18q-6 3-6 8" stroke="white" stroke-width="2" stroke-linecap="round" fill="none"/>
           <path d="M18 22l1 5 4 1-4 1-1 5-1-5-4-1 4-1z" fill="white"/>
         </symbol>
@@ -47,6 +52,7 @@
       </div>
       <div id="overrealmGoal"></div>
       <div id="overrealmShadows" data-tip="buff" data-buff-key="overrealmShadows"></div>
+      <div id="shadowBottles"></div>
     </div>
     <div id="leagueHudPill" class="hidden">
       <div id="leagueHudPillInner" class="arpg-panel rounded-full px-4 py-1 text-xs font-semibold border border-purple-400/60 shadow-lg">

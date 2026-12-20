@@ -2352,7 +2352,8 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
   rawDmg *= sourceCurse.dmgDealtMult;
   const dmgType = PLAYER_DMG_TYPE_META[info?.dmgType] ? info.dmgType : 'phys';
   const source = info?.source || (isDot ? 'Damage over Time' : 'Monster Hit');
-  let dmg = rawDmg * (p.exileVulnerability > 0 && dmgType === 'phys' ? 1.25 : 1);
+  const boxCurseMult = (p.strongboxCurse?.kind === 'vulnerability' && !st.purityImmune && !st.shrineImpenetrable) ? 1.25 : 1;
+  let dmg = rawDmg * (p.exileVulnerability > 0 && dmgType === 'phys' ? 1.25 : 1) * boxCurseMult;
   let isCrit = false;
 
   const aegisRecovery = !isDot && st.uniques.has('aegis') ? Math.min(st.armor*0.02, p.maxEs*0.10) : 0;

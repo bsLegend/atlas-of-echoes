@@ -499,7 +499,7 @@ export function populateMap(layout: GeneratedLayout, opts: Record<string, any> =
     if (!isWalkable(bx, by)) continue;
     const boxType = rollStrongboxTypeId();
     const rarity = bi >= boxTarget ? "unique" : rollStrongboxRarity(!!lb.strongboxRareFloor, lb.strongboxRareChance || 0);
-    const mods = rollStrongboxMods(rarity);
+    const mods = rollStrongboxMods(rarity, boxType);
     runtime.strongboxes.push({
       id: `box_${bi + 1}`,
       boxType,

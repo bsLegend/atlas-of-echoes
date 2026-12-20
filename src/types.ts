@@ -580,9 +580,25 @@ export type StrongboxState = 'closed' | 'ambush' | 'opened';
 export interface StrongboxMod {
   id: string;
   kind: 'danger' | 'reward';
+  slot?: 'prefix' | 'suffix';
+  group?: string;
   name: string;
   desc: string;
   val?: number;
+  min?: number;
+  max?: number;
+  variant?: string;
+  rewardIiq?: number;
+  rewardIir?: number;
+}
+
+export interface StrongboxAmbushEvent {
+  kind: 'firestorm' | 'lightning' | 'chaos_barrage' | 'stream' | 'skeletons';
+  t: number;
+  interval: number;
+  remaining: number;
+  dmg?: number;
+  onslaught?: boolean;
 }
 
 export interface StrongboxEntity {
@@ -593,6 +609,8 @@ export interface StrongboxEntity {
   y: number;
   state: StrongboxState;
   mods: StrongboxMod[];
+  corrupted?: boolean;
+  ambushEvents?: StrongboxAmbushEvent[];
   guardsRemaining?: number;
   streamPending?: boolean;
   streamTimer?: number;
@@ -1213,6 +1231,8 @@ export interface RuntimeState {
     traumaSupportT?:number;
     intensityStacks?:number;
     intensityDistance?:number;
+    strongboxIgniteT?:number;
+    strongboxCurse?:{ kind: 'vulnerability' | 'elem_weak' | 'enfeeble'; label: string; t: number; maxT: number } | null;
     intensityX?:number;
     intensityY?:number;
     trinityResonance?:{fire:number; cold:number; light:number};

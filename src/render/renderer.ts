@@ -373,7 +373,7 @@ export function render() {
         if (box.state === 'ambush') {
           drawWorldLabel(s.x, s.y, `\uE103 Guards Remaining: ${box.guardsRemaining ?? 0}`, '#ef4444');
         } else {
-          drawWorldLabel(s.x, s.y, `${tDef?.name || 'Strongbox'} [E]`, rMeta?.color || '#e2e8f0', box.boxType);
+          drawWorldLabel(s.x, s.y, `${tDef?.name || 'Strongbox'}${box.corrupted ? ' [Corrupted]' : ''} [E]`, rMeta?.color || '#e2e8f0', box.boxType);
         }
       });
     }
@@ -535,12 +535,17 @@ export function render() {
   runtime.hazards.forEach((hz, idx) => {
     if (hz.x < runtime.cam.x-hz.r || hz.x > runtime.cam.x+vw+hz.r || hz.y < runtime.cam.y-hz.r || hz.y > runtime.cam.y+vh+hz.r) return;
     const isBurn = hz.type === 'burn';
+    const isCaustic = hz.type === 'caustic';
     const pulse = 0.85 + Math.sin(t * 3.5 + idx) * 0.15;
     const g = ctx.createRadialGradient(hz.x, hz.y, 6, hz.x, hz.y, hz.r);
     if (isBurn) {
       g.addColorStop(0, `rgba(251,146,60,${0.42*pulse})`);
       g.addColorStop(0.55, `rgba(234,88,12,${0.24*pulse})`);
       g.addColorStop(1, 'rgba(124,45,18,0)');
+    } else if (isCaustic) {
+      g.addColorStop(0, `rgba(190,242,100,${0.38*pulse})`);
+      g.addColorStop(0.55, `rgba(74,222,128,${0.24*pulse})`);
+      g.addColorStop(1, 'rgba(20,83,45,0)');
     } else {
       g.addColorStop(0, `rgba(186,230,253,${0.40*pulse})`);
       g.addColorStop(0.55, `rgba(56,189,248,${0.22*pulse})`);
@@ -548,7 +553,7 @@ export function render() {
     }
     ctx.fillStyle = g;
     ctx.beginPath(); ctx.arc(hz.x, hz.y, hz.r, 0, Math.PI*2); ctx.fill();
-    ctx.strokeStyle = isBurn ? 'rgba(251,146,60,0.45)' : 'rgba(125,211,252,0.45)';
+    ctx.strokeStyle = isBurn ? 'rgba(251,146,60,0.45)' : isCaustic ? 'rgba(134,239,172,0.5)' : 'rgba(125,211,252,0.45)';
     ctx.lineWidth = 1.6;
     for (let s=0; s<4; s++) {
       const a = (s/4)*Math.PI*2 + idx;
@@ -974,7 +979,7 @@ export function render() {
       }
       drawEventProp(ctx,box.boxType,box.x,box.y,box.state === 'opened');
       if (box.state === 'ambush') drawWorldLabel(box.x, box.y - 64, `\uE103 Guards Remaining: ${box.guardsRemaining ?? 0}`, '#ef4444');
-      else if (box.state === 'closed') drawWorldLabel(box.x, box.y - 64, `${tDef?.name || 'Strongbox'}`, rCol, box.boxType);
+      else if (box.state === 'closed') drawWorldLabel(box.x, box.y - 64, `${tDef?.name || 'Strongbox'}${box.corrupted ? ' [Corrupted]' : ''}`, rCol, box.boxType);
     });
   }
 

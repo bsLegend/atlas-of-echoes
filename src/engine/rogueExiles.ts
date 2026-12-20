@@ -6,6 +6,7 @@ import { EXILE_CONVERSIONS, EXILE_SHRINES, ROGUE_EXILES } from '../data/rogueExi
 import { runtime } from '../state/store';
 import type { Enemy, RogueExileMeta } from '../types';
 import { addEnemy, fits } from './placement';
+import { computeMobBaseHp } from './mapGen';
 
 type Bonuses = Record<string, number | boolean>;
 const pick = <T>(pool: readonly T[]) => pool[Math.floor(Math.random() * pool.length)];
@@ -100,4 +101,30 @@ export function splitExile(parent: Enemy) {
     createExile(point.x,point.y,{ ...meta, giantStage:stage },[...parent.mods],baseLife);
   }
   runtime.totalMapMobs += runtime.enemies.length - before;
+}
+
+export function spawnStrongboxExile(x: number, y: number, strongboxId: string): Enemy {
+  const tier = runtime.mapTier || 1;
+  const kit = pick(ROGUE_EXILES);
+  const pool = [...RARE_MODS];
+  const mods = Array.from({ length: 2 }, () => pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+  const meta: RogueExileMeta = {
+    exileId: kit.id,
+    classId: kit.classId,
+    color: kit.color,
+    isBodyguard: false,
+    isExceptional: false,
+    isPossessed: false,
+    hasAdditionalRewards: true,
+    giantStage: 0,
+    rewardConversion: 'none'
+  };
+  const baseHp = computeMobBaseHp(runtime.monsterLevel || 1, 1 + (runtime.mapStats?.hp || 0) / 100);
+  const rareLife = baseHp * getMobArchetypeConfig(kit.type).hpMult * 4.4;
+  const life = rareLife * (1.25 + 3.25 * (tier - 1) / 15)
+    * (mods.some(m => m.id === 'extra_life') ? 1.65 : 1)
+    * (mods.some(m => m.id === 'gargantuan') ? 1.55 : 1);
+  const mob = createExile(x, y, meta, mods, life);
+  mob.strongboxId = strongboxId;
+  return mob;
 }

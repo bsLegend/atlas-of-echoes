@@ -14,7 +14,7 @@ import { linkedMedium } from '../state/mediums';
 import { ACTIVATION_MEDIUMS } from '../data/supports';
 import { CURRENCIES } from '../data/currencies';
 
-import { STRONGBOX_RARITY_META, STRONGBOX_TYPES } from '../data/mapEvents';
+import { STRONGBOX_RARITY_META, STRONGBOX_TYPES, computeStrongboxTotals } from '../data/mapEvents';
 
 import { AURAS, gearSkillLevel, SKILLS } from '../data/skills';
 
@@ -990,25 +990,49 @@ export function showStrongboxTooltip(sb: Record<string, any>, clientX: number, c
   const tMeta = STRONGBOX_TYPES[sb.boxType] || { icon: '\uE112', name: 'Strongbox', color: '#facc15', desc: '' };
   const rMeta = STRONGBOX_RARITY_META[sb.rarity] || STRONGBOX_RARITY_META.normal;
   const mods = sb.mods || [];
-  const dangers = mods.filter(m => m.kind === 'danger');
-  const rewards = mods.filter(m => m.kind === 'reward');
-  const dangerHtml = dangers.length
-    ? dangers.map(m => `<div class="text-rose-300">\uE114 ${m.name} <span class="text-rose-200/75 text-[10px]">(${m.desc})</span></div>`).join('')
-    : '<div class="text-slate-400 italic">No Ambush Modifiers</div>';
-  const rewardHtml = rewards.length
-    ? rewards.map(m => `<div class="text-emerald-300">✦ ${m.desc}</div>`).join('')
+  const totals = computeStrongboxTotals(sb as any);
+  const prefixes = mods.filter(m => (m.slot || (m.kind === 'reward' ? 'suffix' : 'prefix')) === 'prefix');
+  const suffixes = mods.filter(m => (m.slot || (m.kind === 'reward' ? 'suffix' : 'prefix')) === 'suffix');
+  const prefixHtml = prefixes.length
+    ? prefixes.map(m => {
+        const sc: string[] = [];
+        if (m.rewardIiq) sc.push(`+${m.rewardIiq}% IIQ`);
+        if (m.rewardIir) sc.push(`+${m.rewardIir}% IIR`);
+        const scTag = sc.length ? ` <span class="text-amber-200/85 font-mono text-[9.5px]">[${sc.join(', ')}]</span>` : '';
+        return `<div class="text-rose-300"><span class="font-mono text-[9px] text-rose-400 mr-1">[P]</span>${m.name} <span class="text-rose-200/75 text-[10px]">(${m.desc})</span>${scTag}</div>`;
+      }).join('')
+    : '<div class="text-slate-400 italic">No Ambush Prefixes</div>';
+  const suffixHtml = suffixes.length
+    ? suffixes.map(m => `<div class="text-emerald-300"><span class="font-mono text-[9px] text-emerald-400 mr-1">[S]</span>${m.desc}</div>`).join('')
     : '';
+  const corruptBadge = sb.corrupted
+    ? '<span class="ml-1.5 px-1 py-0.5 rounded bg-red-950/90 border border-red-400/70 text-[9px] font-bold uppercase text-red-300">Corrupted</span>'
+    : '';
+  const totalParts = [`+${totals.iiqPct}% IIQ`, `+${totals.iirPct}% IIR`];
+  if (totals.chestLevelBonus > 0) totalParts.push(`+${totals.chestLevelBonus} Chest Lv`);
+  const capLine = sb.rarity === 'normal'
+    ? 'Normal • Craftable'
+    : `${totals.prefixCount}/${totals.maxPrefixes}P · ${totals.suffixCount}/${totals.maxSuffixes}S`;
+  const craftHint = sb.rarity === 'unique'
+    ? 'Unique Strongbox (cannot be crafted)'
+    : sb.corrupted
+      ? 'Corrupted (cannot be modified)'
+      : 'Move within 130px to craft with Currency Orbs';
   box.dataset.mode = 'strongbox';
   box.innerHTML = `<div class="poe-card poe-card-unique" style="border-color:${rMeta.border}">
     <div class="poe-hdr" style="background:linear-gradient(180deg, rgba(30,41,59,0.95), rgba(15,23,42,0.95)); border-bottom:1px solid ${rMeta.border}55">
-      <div class="font-arpg font-bold text-sm" style="color:${rMeta.color}">${tMeta.icon} ${rMeta.label} ${tMeta.name}</div>
+      <div class="font-arpg font-bold text-sm" style="color:${rMeta.color}">${tMeta.icon} ${rMeta.label} ${tMeta.name}${corruptBadge}</div>
       <div class="text-[10px] uppercase tracking-wider mt-0.5" style="color:${tMeta.color}">${tMeta.desc}</div>
+      <div class="flex items-center justify-between gap-2 text-[10px] font-mono mt-1 text-emerald-300">
+        <span>${totalParts.join(' · ')}</span>
+        <span class="text-slate-400">${capLine}</span>
+      </div>
     </div>
     <div class="p-2.5 text-[11px] space-y-1">
-      ${dangerHtml}
-      ${rewardHtml ? `<div class="poe-divider"></div>${rewardHtml}` : ''}
+      ${prefixHtml}
+      ${suffixHtml ? `<div class="poe-divider"></div>${suffixHtml}` : ''}
       <div class="poe-divider"></div>
-      <div class="text-[10px] text-amber-200/85">Click or press [E] within 110px to Open • Defeat Guards to Unlock Loot</div>
+      <div class="text-[10px] text-amber-200/85">Click or press [E] within 110px to Open • ${craftHint}</div>
     </div>
   </div>`;
   box.classList.remove('hidden');

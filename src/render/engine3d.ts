@@ -595,7 +595,7 @@ export const Engine3D = {
     });
     this.strongboxObjs.forEach(({ box, model }) => {
       model.root.visible = Math.hypot(box.x-p.x, box.y-p.y) < cullR;
-      if (model.root.visible) model.update(t,box.state);
+      if (model.root.visible) model.update(t, box.state, box.rarity);
     });
 
     // Enemies (with facing, stride/wing/halo animation & status glows)
@@ -756,9 +756,10 @@ export const Engine3D = {
     if (runtime.mode === 'map' && Array.isArray(runtime.hazards)) {
       runtime.hazards.forEach(hz => {
         if (Math.hypot(hz.x - p.x, hz.y - p.y) > cullR) return;
-        const isBurn = hz.type === 'burning';
-        const col = isBurn ? '#f97316' : '#38bdf8';
-        const edgeCol = isBurn ? '#fde047' : '#bae6fd';
+        const isBurn = hz.type === 'burn' || hz.type === 'burning';
+        const isCaustic = hz.type === 'caustic';
+        const col = isBurn ? '#f97316' : isCaustic ? '#4ade80' : '#38bdf8';
+        const edgeCol = isBurn ? '#fde047' : isCaustic ? '#bef264' : '#bae6fd';
         placeDisc(hz.x, 1.9, hz.y, hz.r, col, 0.28 + Math.sin(t * 6 + hz.x * 0.01) * 0.05);
         placeRing(hz.x, 2.3, hz.y, hz.r, edgeCol, 0.65);
       });

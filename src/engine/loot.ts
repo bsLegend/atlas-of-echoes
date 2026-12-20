@@ -10,7 +10,7 @@ import { WorkerQueue } from './jobs';
 
 
 import { TILE_SIZE } from '../data/constants';
-import { STRONGBOX_TYPES } from '../data/mapEvents';
+import { STRONGBOX_TYPES, computeStrongboxTotals } from '../data/mapEvents';
 
 import { UNIQUE_TIERS } from '../data/uniques';
 
@@ -503,27 +503,26 @@ function pushStrongboxCurrency(curId: string, amt: number, bx: number, by: numbe
 export function dropStrongboxLoot(box: any) {
   if (!box) return;
   const lb = typeof getLeagueBonuses === 'function' ? getLeagueBonuses() : {};
-  const mods = box.mods || [];
-  let boxIiqPct = lb.strongboxIiq || 0;
+  const totals = computeStrongboxTotals(box);
+  const boxIiqPct = (lb.strongboxIiq || 0) + totals.iiqPct;
   const source = runtime.mirage ? 'mirage' : undefined;
-  let boxIirPct = 50 + (runtime.mirage?.wish === 'rarity' ? 80 : 0);
-  let addItems = 0;
-  let hasGuarUnique = false;
-  let isMirrored = false;
+  const boxIirPct = 50 + (runtime.mirage?.wish === 'rarity' ? 80 : 0) + totals.iirPct;
+  const isMirrored = totals.isMirrored;
 
-  for (const m of mods) {
-    if (m.id === 'mod_iiq') boxIiqPct += (m.val || 50);
-    else if (m.id === 'mod_iir') boxIirPct += (m.val || 100);
-    else if (m.id === 'mod_add_items') addItems += (m.val || 3);
-    else if (m.id === 'mod_guaranteed_unique') hasGuarUnique = true;
-    else if (m.id === 'mod_mirrored') isMirrored = true;
-  }
-
-  const rarityMult = box.rarity === 'unique' ? 2.2 : box.rarity === 'rare' ? 1.5 : box.rarity === 'magic' ? 1.2 : 1.0;
-  const iiqMult = 1.5 * (1 + boxIiqPct / 100) * rarityMult;
+  const iiqMult = 1.5 * (1 + boxIiqPct / 100);
   const effectiveIir = 1 + (boxIirPct / 100);
-  const mlvl = (runtime.monsterLevel || 1) + (box.rarity === 'rare' || box.rarity === 'unique' ? 1 : 0);
-  const scaleCount = (base: number) => Math.max(1, Math.round(base * iiqMult) + addItems);
+  const mlvl = (runtime.monsterLevel || 1) + totals.chestLevelBonus + (box.rarity === 'unique' ? 1 : 0);
+  const scaleCount = (base: number) => Math.min(28, Math.max(1, Math.round(base * iiqMult) + totals.extraItems));
+  const boostTier = (base: number) => Math.max(1, Math.min(5, base + totals.lootTierBonus));
+  const finalizeBoxItem = (it: Record<string, any> | null) => {
+    if (!it) return null;
+    if (totals.allCorrupted && !it.corrupted) {
+      it.corrupted = true;
+      it.implicits = Array.isArray(it.implicits) ? it.implicits : [];
+      it.implicits.push(rollVaalImplicit(it.slot));
+    }
+    return it;
+  };
   const pickWeightedCur = (pool: Array<[string, number]>) => {
     const total = pool.reduce((s, [, w]) => s + w, 0);
     let r = Math.random() * total;
@@ -537,6 +536,25 @@ export function dropStrongboxLoot(box: any) {
   const bType = box.boxType || 'box_armour';
   const armourSlots = ['helm', 'chest', 'gloves', 'boots', 'offhand'];
   const jewellerSlots = ['ring1', 'ring2', 'amulet', 'belt'];
+  const martialWeapons = ['sword_1h', 'axe_1h', 'mace_1h', 'sword_2h', 'axe_2h', 'mace_2h', 'bow', 'dagger', 'claw'];
+  const casterWeapons = ['wand_1h', 'staff_2h', 'sceptre_1h'];
+  const arcanistPool: Array<[string, number]> = [
+    ['chaos', 30], ['alchemy', 22], ['scouring', 14], ['vaal', 12],
+    ['exalted', 22], ['energy_core', 5], ['divine', 1.2], ['annulment', 1.2], ['fracturing', 0.3], ['volatile_vaal', 0.3], ['reflecting_mist', 0.19], ['hinekora', 0.12]
+  ];
+  const fragPool: Array<[string, number]> = [
+    ['breach_splinter', 22], ['abyss_eye', 20], ['legion_splinter', 20], ['expedition_artifact', 20],
+    ['expedition_coin', 12], ['abyss_bone', 10], ['abyss_omen', 6], ['simulacrum_splinter', 10],
+    ['delirium_orb_currency', 2], ['delirium_orb_gear', 2], ['delirium_orb_map', 1.5], ['delirium_orb_gem', 1.5], ['delirium_orb_unique', 1],
+    ['vaal', 14], ['chaos', 14]
+  ];
+
+  const pickJewellerSlot = () => {
+    if (totals.jewelleryType === 'ring') return Math.random() < 0.5 ? 'ring1' : 'ring2';
+    if (totals.jewelleryType === 'amulet') return 'amulet';
+    if (totals.jewelleryType === 'belt') return 'belt';
+    return jewellerSlots[Math.floor(Math.random() * jewellerSlots.length)];
+  };
 
   if (bType === 'box_armour') {
     const count = scaleCount(4 + Math.floor(Math.random() * 4));
@@ -544,34 +562,59 @@ export function dropStrongboxLoot(box: any) {
       const slot = armourSlots[Math.floor(Math.random() * armourSlots.length)];
       const rRoll = Math.random() / Math.min(3.5, effectiveIir * 1.5);
       const rar = rRoll < 0.04 ? 'unique' : rRoll < 0.65 ? 'rare' : 'magic';
-      const it = makeItem(slot, rar, mlvl, 0.35 + (boxIirPct / 300), { source, lootTier: rar === 'rare' ? (Math.random() < 0.35 ? 4 : 3) : 2, rarityBonus: effectiveIir * 1.5, allowFractured: rar === 'rare' });
-      pushStrongboxItem(it, box.x, box.y, isMirrored);
+      const baseOpts: Record<string, any> = {
+        source,
+        lootTier: rar === 'rare' ? boostTier(Math.random() < 0.35 ? 4 : 3) : boostTier(2),
+        rarityBonus: effectiveIir * 1.5,
+        allowFractured: rar === 'rare'
+      };
+      if (totals.defenceBase && rar !== 'unique') {
+        baseOpts.defenceBase = totals.defenceBase;
+        if (slot === 'offhand') baseOpts.offhandType = 'shield';
+      }
+      const it = finalizeBoxItem(makeItem(slot, rar, mlvl, 0.35 + (boxIirPct / 300), baseOpts));
+      if (it) pushStrongboxItem(it, box.x, box.y, isMirrored);
     }
   } else if (bType === 'box_blacksmith') {
     const count = scaleCount(3 + Math.floor(Math.random() * 4));
+    const wPool = totals.weaponCategory === 'martial'
+      ? martialWeapons
+      : totals.weaponCategory === 'caster'
+        ? casterWeapons
+        : null;
     for (let i = 0; i < count; i++) {
       const rRoll = Math.random() / Math.min(3.5, effectiveIir * 1.5);
       const rar = rRoll < 0.045 ? 'unique' : rRoll < 0.68 ? 'rare' : 'magic';
-      const it = makeItem('weapon', rar, mlvl, 0.35 + (boxIirPct / 300), { source, lootTier: rar === 'rare' ? (Math.random() < 0.4 ? 4 : 3) : 2, rarityBonus: effectiveIir * 1.5, allowFractured: rar === 'rare' });
-      pushStrongboxItem(it, box.x, box.y, isMirrored);
+      const baseOpts: Record<string, any> = {
+        source,
+        lootTier: rar === 'rare' ? boostTier(Math.random() < 0.4 ? 4 : 3) : boostTier(2),
+        rarityBonus: effectiveIir * 1.5,
+        allowFractured: rar === 'rare'
+      };
+      if (wPool && rar !== 'unique') {
+        baseOpts.weaponType = wPool[Math.floor(Math.random() * wPool.length)];
+      }
+      const it = finalizeBoxItem(makeItem('weapon', rar, mlvl, 0.35 + (boxIirPct / 300), baseOpts));
+      if (it) pushStrongboxItem(it, box.x, box.y, isMirrored);
     }
   } else if (bType === 'box_jeweller') {
     const count = scaleCount(3 + Math.floor(Math.random() * 3));
     for (let i = 0; i < count; i++) {
-      const slot = jewellerSlots[Math.floor(Math.random() * jewellerSlots.length)];
+      const slot = pickJewellerSlot();
       const rRoll = Math.random() / Math.min(3.5, effectiveIir);
       const rar = rRoll < 0.05 ? 'unique' : rRoll < 0.72 ? 'rare' : 'magic';
-      const it = makeItem(slot, rar, mlvl, 0.4 + (boxIirPct / 280), { source, lootTier: rar === 'rare' ? (Math.random() < 0.4 ? 4 : 3) : 2, rarityBonus: effectiveIir, allowFractured: rar === 'rare' });
-      pushStrongboxItem(it, box.x, box.y, isMirrored);
+      const it = finalizeBoxItem(makeItem(slot, rar, mlvl, 0.4 + (boxIirPct / 280), {
+        source,
+        lootTier: rar === 'rare' ? boostTier(Math.random() < 0.4 ? 4 : 3) : boostTier(2),
+        rarityBonus: effectiveIir,
+        allowFractured: rar === 'rare'
+      }));
+      if (it) pushStrongboxItem(it, box.x, box.y, isMirrored);
     }
   } else if (bType === 'box_arcanist') {
     const count = scaleCount(4 + Math.floor(Math.random() * 5));
-    const curPool: Array<[string, number]> = [
-      ['chaos', 30], ['alchemy', 22], ['scouring', 14], ['vaal', 12],
-      ['exalted', 22], ['energy_core', 5], ['divine', 1.2], ['annulment', 1.2], ['fracturing', 0.3], ['volatile_vaal', 0.3], ['reflecting_mist', 0.19], ['hinekora', 0.12]
-    ];
     for (let i = 0; i < count; i++) {
-      pushStrongboxCurrency(pickWeightedCur(curPool), 1, box.x, box.y, isMirrored);
+      pushStrongboxCurrency(pickWeightedCur(arcanistPool), 1, box.x, box.y, isMirrored);
     }
   } else if (bType === 'box_gemcutter') {
     const count = scaleCount(2 + Math.floor(Math.random() * 3));
@@ -580,13 +623,9 @@ export function dropStrongboxLoot(box: any) {
     }
   } else if (bType === 'box_cartographer') {
     const count = scaleCount(2 + Math.floor(Math.random() * 3));
-    const fragPool: Array<[string, number]> = [
-      ['breach_splinter', 22], ['abyss_eye', 20], ['legion_splinter', 20], ['expedition_artifact', 20],
-      ['expedition_coin', 12], ['abyss_bone', 10], ['abyss_omen', 6], ['vaal', 14], ['chaos', 14]
-    ];
     for (let i = 0; i < count; i++) {
       const cid = pickWeightedCur(fragPool);
-      const amt = (cid === 'breach_splinter' || cid === 'legion_splinter' || cid === 'expedition_artifact') ? (1 + Math.floor(Math.random() * 2)) : 1;
+      const amt = (cid === 'breach_splinter' || cid === 'legion_splinter' || cid === 'expedition_artifact' || cid === 'simulacrum_splinter') ? (1 + Math.floor(Math.random() * 2)) : 1;
       pushStrongboxCurrency(cid, amt, box.x, box.y, isMirrored);
     }
   } else if (bType === 'box_echo') {
@@ -594,8 +633,8 @@ export function dropStrongboxLoot(box: any) {
     for (let i = 0; i < count; i++) {
       const roll = Math.random();
       if (roll < 0.45) {
-        const it = makeItem(null, 'unique', mlvl + 1, 0.75 + (boxIirPct / 250), { source });
-        pushStrongboxItem(it, box.x, box.y, isMirrored);
+        const it = finalizeBoxItem(makeItem(null, 'unique', mlvl + 1, 0.75 + (boxIirPct / 250), { source }));
+        if (it) pushStrongboxItem(it, box.x, box.y, isMirrored);
       } else if (roll < 0.80) {
         const mirrorWeight = 0.35;
         const highRewards: Array<[string, number]> = [
@@ -606,22 +645,38 @@ export function dropStrongboxLoot(box: any) {
         if (reward === 'empower') dropSupport(runtime.groundLoot, reward, isMirrored ? 2 : 1, box.x, box.y, box.x, box.y - 48);
         else pushStrongboxCurrency(reward, 1, box.x, box.y, isMirrored);
       } else {
-        const it = makeItem(null, 'rare', mlvl + 1, 0.8, { lootTier: Math.random() < 0.5 ? 5 : 4, rarityBonus: 2.8, allowFractured: true });
-        pushStrongboxItem(it, box.x, box.y, isMirrored);
+        const it = finalizeBoxItem(makeItem(null, 'rare', mlvl + 1, 0.8, { lootTier: boostTier(Math.random() < 0.5 ? 5 : 4), rarityBonus: 2.8, allowFractured: true }));
+        if (it) pushStrongboxItem(it, box.x, box.y, isMirrored);
       }
     }
   }
 
-  if (hasGuarUnique) {
+  for (let u = 0; u < totals.guaranteedUniques; u++) {
     const uSlot = bType === 'box_armour'
       ? armourSlots[Math.floor(Math.random() * armourSlots.length)]
       : bType === 'box_blacksmith'
         ? 'weapon'
         : bType === 'box_jeweller'
-          ? jewellerSlots[Math.floor(Math.random() * jewellerSlots.length)]
+          ? pickJewellerSlot()
           : null;
-    const gUniq = makeItem(uSlot, 'unique', mlvl + 1, 0.55 + (boxIirPct / 260), { source });
-    pushStrongboxItem(gUniq, box.x, box.y, isMirrored);
+    const gUniq = finalizeBoxItem(makeItem(uSlot, 'unique', mlvl + 1, 0.55 + (boxIirPct / 260), { source }));
+    if (gUniq) pushStrongboxItem(gUniq, box.x, box.y, isMirrored);
+  }
+
+  for (let c = 0; c < totals.extraCurrency; c++) {
+    pushStrongboxCurrency(pickWeightedCur(arcanistPool), 1, box.x, box.y, isMirrored);
+  }
+  for (let j = 0; j < totals.extraJewels; j++) {
+    const jewel = makeItem('jewel', 'rare', mlvl);
+    if (jewel) pushStrongboxItem(jewel, box.x, box.y, isMirrored);
+  }
+  for (let e = 0; e < totals.extraCores; e++) {
+    pushStrongboxCurrency('energy_core', 1, box.x, box.y, isMirrored);
+  }
+  for (let f = 0; f < totals.extraFragments; f++) {
+    const cid = pickWeightedCur(fragPool);
+    const amt = (cid === 'breach_splinter' || cid === 'legion_splinter' || cid === 'expedition_artifact' || cid === 'simulacrum_splinter') ? (1 + Math.floor(Math.random() * 2)) : 1;
+    pushStrongboxCurrency(cid, amt, box.x, box.y, isMirrored);
   }
 
   if (isMirrored) {

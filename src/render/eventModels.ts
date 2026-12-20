@@ -7,7 +7,7 @@ import { STRONGBOX_RARITY_META } from '../data/mapEvents';
 const templates = new Map<string,any>();
 
 // Clones share buffers and materials. Only transforms and visibility change per encounter.
-export function createEventModel(id:string, rarity?:string): {root:any,update:(t:number,state:any)=>void} {
+export function createEventModel(id:string, rarity?:string): {root:any,update:(t:number,state:any,rarity?:string)=>void} {
   const shrine = id.startsWith('shrine_');
   if (!templates.has(id)) {
     const template=shrine ? buildShrine(id) : buildStrongbox(id);
@@ -34,15 +34,32 @@ export function createEventModel(id:string, rarity?:string): {root:any,update:(t
     }};
   }
   const hinge = root.getObjectByName('hinge'), guard = root.getObjectByName('guard');
-  const color = STRONGBOX_RARITY_META[rarity]?.border ?? '#e2e8f0';
-  const rim = rarityRing(color), alert = rarityRing('#ef4444');
-  root.add(rim,alert);
+  const rings = new Map<string, any>();
+  const ensureRing = (rar?: string) => {
+    const color = STRONGBOX_RARITY_META[rar || 'normal']?.border ?? '#e2e8f0';
+    let mesh = rings.get(color);
+    if (!mesh) {
+      mesh = rarityRing(color);
+      rings.set(color, mesh);
+      root.add(mesh);
+    }
+    return mesh;
+  };
+  let activeRarity = rarity || 'normal';
+  let rim = ensureRing(activeRarity);
+  const alert = rarityRing('#ef4444');
+  root.add(alert);
   let openedAt:number;
-  return {root, update(t:number,state:string) {
+  return {root, update(t:number,state:string,nextRarity?:string) {
+    if (nextRarity && nextRarity !== activeRarity) {
+      rim.visible = false;
+      activeRarity = nextRarity;
+      rim = ensureRing(activeRarity);
+    }
     const opened = state==='opened', locked = state==='ambush';
     for (const mesh of lights) mesh.visible = !opened;
     aura.visible = !opened;
-    rim.visible = state==='closed';
+    for (const [col, mesh] of rings) mesh.visible = state==='closed' && mesh === rim && !!col;
     guard.visible = alert.visible = locked;
     guard.position.y = Math.sin(t*5)*2;
     guard.rotation.y = -.57;

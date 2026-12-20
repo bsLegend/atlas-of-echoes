@@ -518,6 +518,11 @@ export function getPlayerStats(): Record<string, any> {
   atkSpd += haste;
   const slowImmune = uniques.has('kaoms_roots') || gear.avoidSlow >= 100;
   if (!slowImmune && !masteryFlags.has('prot_immune_slow') && !keystones.has('unwavering') && !shrineImpenetrable && (runtime.player.hinderT || 0) > 0) { speed = Math.round(speed * (asc.runningAssault && runtime.player.swingT>0 ? 0.85 : 0.70)); }
+  const activeBoxCurse = !purityImmune && !shrineImpenetrable ? runtime.player.strongboxCurse : null;
+  if (activeBoxCurse?.kind === 'enfeeble') {
+    speed = Math.round(speed * 0.85);
+    dmg = Math.round(dmg * 0.85);
+  }
   if (uniques.has('maligaro')) critMulti = 300;
   if (keystones.has('eo')) critMulti = 100;
   const allAttributes = gear.allAttributes || 0;
@@ -569,6 +574,7 @@ export function getPlayerStats(): Record<string, any> {
   // Map Elemental Weakness
   const elemWeakPenalty = (runtime.mode === 'map' && runtime.mapStats?.elemWeak) ? runtime.mapStats.elemWeak : 0;
   if (elemWeakPenalty) res -= elemWeakPenalty;
+  if (activeBoxCurse?.kind === 'elem_weak') res -= 20;
   if (masteryFlags.has('fire_res_regen')) hpRegen += Math.floor(Math.max(0, res + omniSteps + (gear.elemRes || 0)) / 2);
 
   // PoE Charges: Endurance (4% Phys & Elem DR), Frenzy (4% Speed & 4% More Dmg), Power (50% Inc Crit) + Ralakesh's Impatience
@@ -902,6 +908,8 @@ export function resetPlayerTempBuffs() {
   p.exilePoison = p.exileVulnerability = 0;
   p.bleedT = 0;
   p.hinderT = 0;
+  p.strongboxIgniteT = 0;
+  p.strongboxCurse = null;
   p.rfActive = false;
   p.rfTick = 0;
   p.siphonBuffT = 0;

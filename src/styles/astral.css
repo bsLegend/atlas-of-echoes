@@ -343,9 +343,14 @@ body .poe-hdr-unique { color: #ffad68; background: radial-gradient(ellipse, #532
 #xpBarFill { background: linear-gradient(#c3efff, #38bdf8, #14597a); box-shadow: 0 0 8px #38bdf8; }
 #strongboxPrompt .arpg-panel {
   width: min(460px, 94vw);
-  height: 54px;
-  justify-content: center;
-  overflow: auto;
+  height: 184px;
+  max-height: calc(100dvh - var(--dock-clearance) - 180px);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  overflow: hidden;
+  padding: 8px 10px;
+  gap: 6px;
 }
 #overrealmHud {
   min-height: 132px;

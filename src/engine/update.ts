@@ -206,6 +206,20 @@ export function update(dt) {
   if ((p._invulnMsgCd || 0) > 0) p._invulnMsgCd = Math.max(0, p._invulnMsgCd - dt);
   const ailmentDt = dt/Math.max(0.1,1-(st.gear.ailmentReduction || 0)/100);
   if ((p.freezeT || 0) > 0) p.freezeT = (st.shrineImpenetrable || st.seqFreezeImmune || st.uniques.has('kaoms_roots') || st.gear.avoidSlow >= 100) ? 0 : Math.max(0, p.freezeT - ailmentDt);
+  if ((p.strongboxIgniteT || 0) > 0) {
+    if (st.purityImmune) p.strongboxIgniteT = 0;
+    else {
+      p.strongboxIgniteT = Math.max(0, p.strongboxIgniteT - ailmentDt);
+      damagePlayer(p.maxHp * 0.045 * dt, true, { dmgType: 'fire', source: 'Strongbox Ignite' });
+    }
+  }
+  if (p.strongboxCurse) {
+    if (st.purityImmune || st.shrineImpenetrable) p.strongboxCurse = null;
+    else {
+      p.strongboxCurse.t -= dt;
+      if (p.strongboxCurse.t <= 0) p.strongboxCurse = null;
+    }
+  }
   if ((st.shrineReplenishPct || 0) > 0) {
     const repFrac = (st.shrineReplenishPct / 100) * dt;
     p.hp = Math.min(Math.max(p.hp,p.maxHp), p.hp + st.lifeRecovery * p.maxHp * repFrac);
@@ -381,7 +395,15 @@ export function update(dt) {
 
   // Movement (Chilled Ground slows unless Unwavering Stance or Purity of Elements)
   let inChill = false;
-  for (const hz of runtime.hazards) {
+  for (let hi = runtime.hazards.length - 1; hi >= 0; hi--) {
+    const hz = runtime.hazards[hi];
+    if (typeof hz.life === 'number') {
+      hz.life -= dt;
+      if (hz.life <= 0) {
+        runtime.hazards.splice(hi, 1);
+        continue;
+      }
+    }
     for (let i=runtime.totems.length-1;i>=0;i--) {
       const t=runtime.totems[i];
       if (Math.hypot(t.x-hz.x,t.y-hz.y)>=hz.r) continue;
@@ -390,6 +412,7 @@ export function update(dt) {
     }
     if (Math.hypot(p.x-hz.x, p.y-hz.y) < hz.r) {
       if (hz.type === 'burn') damagePlayer(p.maxHp * 0.06 * dt, true, { dmgType:'fire', source:'Burning Ground' });
+      if (hz.type === 'caustic' && !st.keystones.has('ci')) damagePlayer(p.maxHp * 0.045 * dt, true, { dmgType:'chaos', source:'Caustic Ground' });
       if (hz.type === 'chill' && !st.keystones.has('unwavering') && !st.purityImmune && !st.shrineImpenetrable && !st.masteryFlags?.has('prot_immune_slow')) inChill = true;
     }
   }

@@ -15,7 +15,16 @@ import { MAX_PLAYER_LEVEL } from '../data/constants';
 
 import { CURRENCIES } from '../data/currencies';
 
-import { SHRINES, STRONGBOX_RARITY_META, STRONGBOX_TYPES } from '../data/mapEvents';
+import {
+  SHRINES,
+  STRONGBOX_CRAFT_ORBS,
+  STRONGBOX_RARITY_META,
+  STRONGBOX_TYPES,
+  canApplyOrbToStrongbox,
+  computeStrongboxTotals
+} from '../data/mapEvents';
+
+let lastStrongboxPromptKey = '';
 
 import { HH_MOD_STATS, RARE_MODS } from '../data/rareMods';
 
@@ -676,20 +685,71 @@ export function updateBarsHUD() {
       ? (runtime.strongboxes || []).find(b => b.state === 'closed' && Math.hypot(b.x - p.x, b.y - p.y) <= 130)
       : null;
     if (nearBox) {
-      const tMeta = STRONGBOX_TYPES[nearBox.boxType] || { icon: '\uE112', name: 'Strongbox' };
-      const rMeta = STRONGBOX_RARITY_META[nearBox.rarity] || STRONGBOX_RARITY_META.normal;
-      const canRegal = nearBox.rarity === 'magic' && (state.currencies?.regal || 0) >= 1;
-      const canAlch = nearBox.rarity === 'normal' && (state.currencies?.alchemy || 0) >= 1;
-      const canChaos = (nearBox.rarity === 'rare' || nearBox.rarity === 'magic') && (state.currencies?.chaos || 0) >= 1;
-      sbPrompt.innerHTML = `<div class="arpg-panel rounded-lg px-3 py-1.5 border flex items-center gap-2 text-xs shadow-xl" style="border-color:${rMeta.border}">
-        <span class="font-bold" style="color:${rMeta.color}">${tMeta.icon} ${rMeta.label} ${tMeta.name}</span>
-        <button data-action="open-strongbox" data-id="${nearBox.id}" class="arpg-btn rounded px-2 py-0.5 text-[11px] font-bold text-amber-200 border-amber-400/70">[E] Open</button>
-        ${canRegal ? `<button data-action="craft-strongbox" data-id="${nearBox.id}" data-orb="regal" class="currency-icon coin-regal arpg-btn rounded px-2 py-0.5 text-[11px] font-bold text-indigo-300">Regal (${state.currencies.regal})</button>` : ''}
-        ${canAlch ? `<button data-action="craft-strongbox" data-id="${nearBox.id}" data-orb="alchemy" class="currency-icon coin-alchemy arpg-btn rounded px-2 py-0.5 text-[11px] font-bold text-orange-300 border-orange-400/60">Alch (${state.currencies.alchemy})</button>` : ''}
-        ${canChaos ? `<button data-action="craft-strongbox" data-id="${nearBox.id}" data-orb="chaos" class="currency-icon coin-chaos arpg-btn rounded px-2 py-0.5 text-[11px] font-bold text-yellow-300 border-yellow-400/60">Chaos (${state.currencies.chaos})</button>` : ''}
-      </div>`;
+      const c = state.currencies || {};
+      const mods = nearBox.mods || [];
+      const orbCounts = STRONGBOX_CRAFT_ORBS.map(o => `${o.id}:${c[o.id] || 0}`).join(',');
+      const modKey = mods.map(m => `${m.id}:${m.val ?? ''}:${m.variant ?? ''}`).join('|');
+      const promptKey = `${nearBox.id}|${nearBox.rarity}|${nearBox.corrupted ? 1 : 0}|${modKey}|${orbCounts}`;
+      if (promptKey !== lastStrongboxPromptKey) {
+        lastStrongboxPromptKey = promptKey;
+        const tMeta = STRONGBOX_TYPES[nearBox.boxType] || { icon: '\uE112', name: 'Strongbox' };
+        const rMeta = STRONGBOX_RARITY_META[nearBox.rarity] || STRONGBOX_RARITY_META.normal;
+        const totals = computeStrongboxTotals(nearBox);
+        const totalParts = [`+${totals.iiqPct}% IIQ`, `+${totals.iirPct}% IIR`];
+        if (totals.chestLevelBonus > 0) totalParts.push(`+${totals.chestLevelBonus} Lv`);
+        const isUnique = nearBox.rarity === 'unique';
+        const isCorrupted = !!nearBox.corrupted;
+        const visibleOrbs = isUnique || isCorrupted
+          ? []
+          : STRONGBOX_CRAFT_ORBS.filter(o => {
+              if (nearBox.rarity === 'normal') return o.id === 'transmute' || o.id === 'alchemy' || o.id === 'vaal';
+              if (nearBox.rarity === 'magic') return o.id === 'transmute' || o.id === 'regal' || o.id === 'scouring' || o.id === 'annulment' || o.id === 'divine' || o.id === 'vaal';
+              return o.id === 'chaos' || o.id === 'exalted' || o.id === 'scouring' || o.id === 'annulment' || o.id === 'divine' || o.id === 'vaal';
+            });
+        const modListHtml = mods.length
+          ? mods.map(m => {
+              const isPrefix = (m.slot || (m.kind === 'reward' ? 'suffix' : 'prefix')) === 'prefix';
+              if (isPrefix) {
+                const scalerParts: string[] = [];
+                if (m.rewardIiq) scalerParts.push(`+${m.rewardIiq}%Q`);
+                if (m.rewardIir) scalerParts.push(`+${m.rewardIir}%R`);
+                const scaler = scalerParts.length ? `<span class="text-[9px] font-mono text-amber-200/80 shrink-0">${scalerParts.join(' ')}</span>` : '';
+                return `<div class="flex items-start justify-between gap-2 text-[10.5px] leading-tight text-rose-200"><span class="min-w-0"><span class="font-mono text-[9px] text-rose-400 mr-1">[P]</span>${m.desc}</span>${scaler}</div>`;
+              }
+              return `<div class="text-[10.5px] leading-tight text-emerald-200"><span class="font-mono text-[9px] text-emerald-400 mr-1">[S]</span>${m.desc}</div>`;
+            }).join('')
+          : '<div class="text-[10.5px] text-slate-400 italic py-1">Normal Strongbox — apply currency below to roll modifiers.</div>';
+        const footerHtml = isUnique
+          ? '<div class="text-[10px] text-orange-300/90 text-center font-semibold shrink-0">Unique Strongbox — Modifiers cannot be altered</div>'
+          : isCorrupted
+            ? '<div class="text-[10px] text-red-400 text-center font-bold uppercase tracking-wider shrink-0">\uE138 Corrupted — Cannot be modified</div>'
+            : `<div class="flex flex-wrap items-center gap-1 shrink-0">${visibleOrbs.map(o => {
+                const cnt = c[o.id] || 0;
+                const enabled = cnt >= 1 && canApplyOrbToStrongbox(nearBox, o.id);
+                const curCls = o.coinCls ? `${o.coinCls} ` : '';
+                return `<button data-action="craft-strongbox" data-id="${nearBox.id}" data-orb="${o.id}" title="${o.tip}" class="${curCls}arpg-btn rounded px-1.5 py-0.5 text-[10px] font-bold ${o.textCls}" ${enabled ? '' : 'disabled'}>${o.label} (${cnt})</button>`;
+              }).join('')}</div>`;
+        const corruptPill = isCorrupted
+          ? '<span class="px-1 py-0.5 rounded bg-red-950/90 border border-red-400/70 text-[8.5px] font-bold uppercase text-red-300">Corrupted</span>'
+          : '';
+        sbPrompt.innerHTML = `<div class="arpg-panel rounded-lg border shadow-xl text-xs" style="border-color:${rMeta.border}">
+          <div class="flex items-center justify-between gap-2 shrink-0">
+            <div class="min-w-0 flex items-center gap-1.5">
+              <span class="font-bold truncate" style="color:${rMeta.color}">${tMeta.icon} ${rMeta.label} ${tMeta.name}</span>
+              ${corruptPill}
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="text-[9.5px] font-mono text-emerald-300">${totalParts.join(' · ')}</span>
+              <button data-action="open-strongbox" data-id="${nearBox.id}" class="arpg-btn rounded px-2 py-0.5 text-[10.5px] font-bold text-amber-200 border-amber-400/70">[E] Open</button>
+            </div>
+          </div>
+          <div class="flex-1 min-h-0 overflow-y-auto space-y-0.5 pr-1 border-y border-slate-700/60 py-1">${modListHtml}</div>
+          ${footerHtml}
+        </div>`;
+      }
       sbPrompt.classList.remove('hidden');
     } else {
+      lastStrongboxPromptKey = '';
       sbPrompt.classList.add('hidden');
     }
   }
@@ -1621,6 +1681,38 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
       accentColor: '#f43f5e',
       duration: `${sec}s`,
       stats: ['-30% Movement Speed'],
+      isDebuff: true,
+    });
+  }
+
+  if ((p.strongboxIgniteT || 0) > 0 && !st.purityImmune) {
+    const sec = p.strongboxIgniteT.toFixed(1);
+    buffs.push({
+      key: 'sb_ignite',
+      label: `\uE107 IGNITED ${sec}s`,
+      pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-orange-950/95 border border-orange-400 text-[10px] text-orange-200 font-bold',
+      icon: '\uE107',
+      title: 'Ignited',
+      category: 'Debuff',
+      accentColor: '#fb923c',
+      duration: `${sec}s`,
+      stats: ['4.5% Max Life Fire Damage per second'],
+      isDebuff: true,
+    });
+  }
+  if (p.strongboxCurse && p.strongboxCurse.t > 0 && !st.purityImmune && !st.shrineImpenetrable) {
+    const sec = p.strongboxCurse.t.toFixed(1);
+    const shortName = p.strongboxCurse.kind === 'elem_weak' ? 'ELEM WEAK' : p.strongboxCurse.kind.toUpperCase();
+    buffs.push({
+      key: 'sb_curse',
+      label: `HEX: ${shortName} ${sec}s`,
+      pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-purple-950/95 border border-purple-400 text-[10px] text-purple-200 font-bold',
+      icon: '⛧',
+      title: 'Strongbox Hex Curse',
+      category: 'Curse',
+      accentColor: '#c084fc',
+      duration: `${sec}s`,
+      stats: [p.strongboxCurse.label],
       isDebuff: true,
     });
   }

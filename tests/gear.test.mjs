@@ -125,7 +125,7 @@ test('currency weights and bonus rolls preserve the requested scarcity',async t=
   assert.equal(balanceBonusOrb('volatile_vaal'),'volatile_vaal');
 });
 
-const { UNIQUES, getMagebloodSummary } = await load('data/uniques');
+const { UNIQUES, MAGES_LEGACY_KEYS, getMagebloodSummary } = await load('data/uniques');
 const { buildCodexPreviewItem } = await load('ui/modals/codexModal');
 const unique = (uniqueId, level=97) => makeItem(null,'unique',level,0,{uniqueId,inMirage:true});
 
@@ -225,13 +225,15 @@ test('unique defences respect elemental caps and attribute tradeoffs',()=>{
   assert.equal(svallin.blockChance,65);
 });
 
-test('Mageblood caps legacy resistance and rolls duplicate effect on Divine',t=>{
+test('Mageblood caps legacy resistance and rerolls all four Legacies and duplicate effect on Divine',t=>{
   const belt = unique('mageblood');
   belt.legacies = ['ruby','sapphire','topaz','ruby'];
-  t.mock.method(Math,'random',()=>0.999);
-  applyOrbMutation(belt,'divine');
-  assert.equal(belt.legacyDupPct,25);
+  belt.legacyDupPct = 15;
   assert.equal(getMagebloodSummary(belt).stats.maxRes,4);
+  t.mock.method(Math,'random',()=>0.999);
+  assert.ok(applyOrbMutation(belt,'divine').ok);
+  assert.deepEqual(belt.legacies,Array(4).fill(MAGES_LEGACY_KEYS.at(-1)));
+  assert.equal(belt.legacyDupPct,25);
 });
 
 test('level bonuses and fixed unique ranges',t=>{

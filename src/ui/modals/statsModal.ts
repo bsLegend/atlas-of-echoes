@@ -190,7 +190,7 @@ export function renderStatsOffenceTab({ st, p, hotbarIds, activeSkillId, primary
     activeSkillHtml = m.curseInfo ? curseSummary(m) + `<div class="mt-2 text-sm text-slate-300">${m.sk.desc}</div><div class="mt-2">${suppBadges}</div>` : `
       <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
         <div class="space-y-1">
-          ${statRow('Skill Level', `${m.skLvl}${m.bonusLvl ? ` (${m.rawLvl} + ${m.bonusLvl})` : ''}`, `${m.sk.kind === 'spell' ? 'Spell' : 'Attack'} • Base Multiplier ${Math.round((m.sk.dmg || 1) * 100)}%`, 'text-cyan-300')}
+          ${statRow('Skill Level', `${m.skLvl}${m.bonusLvl ? ` (${m.rawLvl} + ${m.bonusLvl})` : ''}`, `${m.sk.kind === 'spell' ? 'Spell' : 'Attack'} • Added Damage Effectiveness ${Math.round((m.sk.addedDmgEff ?? m.sk.dmg ?? 0) * 100)}%`, 'text-cyan-300')}
           ${statRow(m.vortex ? 'Sustained DPS (10 blades)' : 'Estimated Total DPS', `${Math.round(m.totalDps).toLocaleString()} DPS`, m.vortex ? m.vortex.maxRate.toFixed(2) + ' hits/s at 10 blades' : m.sk.type === 'proj' ? `Up to ${Math.min(m.projCount, 3)} shotgun/multi-hit factor + CoC` : 'Continuous cast/attack output', 'text-amber-300')}
           ${m.vortex ? statRow('Blades', m.vortex.blades + ' / 10', m.vortex.rate.toFixed(2) + ' hits/s, ' + m.vortex.duration.toFixed(1) + 's duration', 'text-violet-200') : statRow('Single-Hit DPS', `${Math.round(m.singleDps).toLocaleString()} DPS`, `Avg Crit-weighted Hit: ${Math.round(m.avgHit)}`, 'text-amber-200')}
           ${statRow('Hit Damage Range', `${m.dmgMin} – ${m.dmgMax}`, `Base hit before crit (${m.effectiveElem.toUpperCase()} dominant)`, 'text-slate-100')}
@@ -300,7 +300,7 @@ export function renderStatsOffenceTab({ st, p, hotbarIds, activeSkillId, primary
         ${statRow('Critical Strike Multiplier', `${st.critMulti}%`, critNotes[1] || 'Base 175% + gear/passives', 'text-yellow-200')}
         ${statRow('Attack & Cast Speed', `${st.atkSpd >= 0 ? '+' : ''}${st.atkSpd}% (×${st.spdMult.toFixed(2)})`, st.effFrenzy > 0 ? `Includes +${st.effFrenzy * st.frenzySpeed}% from Frenzy Charges` : 'Scales cooldowns & animation rate', 'text-sky-300')}
         ${statRow('Cooldown Recovery', `+${st.cdr || 0}% (×${st.cdrMult.toFixed(2)})`, `CoC ICD: ${cocTiming(st.cdrMult).ms.toFixed(2)} ms • Dash & skills`, 'text-rose-300')}
-        ${statRow('All Active Skill Levels', `+${st.skillLvl}`, 'Each level grants +14% Skill Base Damage', 'text-cyan-300')}
+        ${statRow('All Active Skill Levels', `+${st.skillLvl}`, 'Gem levels scale spell base damage, attack effectiveness and skill costs', 'text-cyan-300')}
         ${statRow('Area of Effect', `${st.aoe >= 0 ? '+' : ''}${st.aoe}%`, 'Applies to Slams, Novas, Consecrate & AoE skills', 'text-lime-300')}
         ${statRow('DoT Multiplier', `+${st.dotMulti}%`, (st.moreDot || 0) > 0 ? `Damage over Time +${st.moreDot}% More DoT active` : 'Scales Ignite, Bleed, Poison & Burning trails', 'text-fuchsia-300')}
         ${statRow('Skill Effect Duration', `+${st.skillDurationPct || 0}%`, 'Scales Winter Orb, Ground & DoT durations', 'text-lime-200')}
@@ -522,13 +522,13 @@ export function renderStatsOtherTab({ st, p, cls }) {
   if (p.buffShrine > 0) tempBuffs.push(`Shrine Buff (${p.buffShrine.toFixed(1)}s)`);
   if (p.windBurstT > 0) tempBuffs.push(`Wind Burst (${p.windBurstT.toFixed(1)}s)`);
   if ((p.momentumStacks || 0) > 0 && (p.momentumTimer || 0) > 0) tempBuffs.push(`Momentum ×${p.momentumStacks} (+${p.momentumStacks * 5}% Speed, +${p.momentumStacks * 4}% More Dmg, ${p.momentumTimer.toFixed(1)}s)`);
-  if ((p.phaseDashT || 0) > 0) tempBuffs.push(`Phasing (+25% Speed, ${p.phaseDashT.toFixed(1)}s)`);
+  if ((p.phaseDashT || 0) > 0) tempBuffs.push(`Phasing (+${Math.round(p.phaseSpeed*100)}% Speed, ${p.phaseDashT.toFixed(1)}s)`);
   if (p.eoTimer > 0 && st.keystones.has('eo')) tempBuffs.push(`Elemental Overload (${p.eoTimer.toFixed(1)}s)`);
   if (p.trinityTimer > 0 && st.keystones.has('trinity')) tempBuffs.push(`Trinity (${p.trinityTimer.toFixed(1)}s)`);
   if (p.soulCharges > 0) tempBuffs.push(`Soul Charges ×${p.soulCharges}`);
   if (p.soulHarvStacks > 0) tempBuffs.push(`Soul Harvest ×${p.soulHarvStacks}`);
   if (p.consecratedActive || st.sulphurGround) tempBuffs.push('Consecrated Ground (+20% Dmg & Regen)');
-  if ((runtime.winterOrbStages || 0) > 0 && (runtime.winterOrbTimer || 0) > 0) tempBuffs.push(`Winter Orb ${runtime.winterOrbStages}/10 (${runtime.winterOrbTimer.toFixed(1)}s)`);
+  if ((runtime.winterOrbStages || 0) > 0 && (runtime.winterOrbTimer || 0) > 0) tempBuffs.push(`Winter Orb ${runtime.winterOrbStages}/8 (${runtime.winterOrbTimer.toFixed(1)}s)`);
   if (Array.isArray(runtime.consecratedZones) && runtime.consecratedZones.some(cz => Math.hypot((p.x || 0) - cz.x, (p.y || 0) - cz.y) <= cz.r)) tempBuffs.push('Zealotry Consecrated Ground (+4% Regen)');
   if (Array.isArray(p.hhBuffs) && p.hhBuffs.length) tempBuffs.push(`Headhunter Mods ×${p.hhBuffs.length}`);
   Object.values(runtime.activeShrines || {}).forEach((sb: any) => {

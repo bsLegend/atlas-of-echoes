@@ -66,9 +66,9 @@ test('delayed pulses follow the player, respect the boundary and retain fraction
 test('ten blades multiply hits and converted ailment bases by four with 30% added damage',()=>{
   const stats = {gear:{physFlat:10,fireSpell:20}, conv:{physToLight:50}};
   const damage = n => calculateSkillDamage({bvBlades:Array(n)},id,stats);
-  close(damage(0).totalDmg,22+3+6);
+  close(damage(0).totalDmg,4+3+6);
   close(damage(10).totalDmg,4*damage(0).totalDmg);
-  close(damage(10).base.light,50);
+  close(damage(10).base.light,14);
   close(damage(10).base.fire,24);
 });
 

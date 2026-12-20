@@ -143,10 +143,10 @@ function setupWinterOrbHero({ castSpeed = 0, atkSpd = 0, extraProj = 0, projecti
 
 test('computeWinterOrbFireRate matches PoE-style additive cast speed formula', () => {
   assert.equal(computeWinterOrbFireRate(0, 0), 0);
-  close(computeWinterOrbFireRate(1, 0), 1 / 1.2);
-  close(computeWinterOrbFireRate(8, 0), 2.0);
-  close(computeWinterOrbFireRate(10, 0), (1 / 1.2) * 2.8);
-  close(computeWinterOrbFireRate(10, 100), (1 / 1.2) * 3.8);
+  close(computeWinterOrbFireRate(1, 0), 1);
+  close(computeWinterOrbFireRate(8, 0), 2.6/1.2);
+  close(computeWinterOrbFireRate(10, 0), (1 / 1.2) * 2.6);
+  close(computeWinterOrbFireRate(10, 100), (1 / 1.2) * 3.6);
   close(computeWinterOrbFireRate(1, -200), (1 / 1.2) * 0.25);
 });
 
@@ -161,7 +161,7 @@ test('computeSkillCastParams accumulates all cast speed modifiers additively int
   // Supports: Faster Casting (35) + Culling Strike (10) + Momentum (15) = +60%
   close(suppCastParams.incSpdPct - baseInc, 60, 1e-6);
 
-  // Verify additive combination with stages (10 stages => +180%)
+  // Verify additive combination with stages (8 stages => +160%)
   const r1 = computeWinterOrbFireRate(10, baseInc);
   const r2 = computeWinterOrbFireRate(10, suppCastParams.incSpdPct);
   close(r2 - r1, (1 / 1.2) * 0.60, 1e-6);
@@ -173,8 +173,8 @@ test('computeSkillCastParams accumulates all cast speed modifiers additively int
   close(baseInc - p0.incSpdPct, 25 + 10 + 15, 1e-6);
 });
 
-test('simulation fires Winter Orb bolts at scaled average rates without channelling multiplier', () => {
-  // Stage 1, 0% cast speed, not channelling over 12s (360 ticks) => 10 bolts
+test('simulation fires Winter Orb bolts at scaled average rates with and without channelling', () => {
+  // Stage 1, 0% cast speed, not channelling over 12s (360 ticks) => 24 bolts
   setupWinterOrbHero({ castSpeed: 0, atkSpd: 0 });
   const st0 = getPlayerStats();
   const baseInc = computeSkillCastParams('winter_orb', st0, [], 1).incSpdPct;
@@ -192,16 +192,16 @@ test('simulation fires Winter Orb bolts at scaled average rates without channell
     fired += runtime.projectiles.length - before;
     runtime.projectiles.length = 0;
   }
-  assert.equal(fired, 10);
+  assert.equal(fired, 24);
 
-  // Stage 10, 100% cast speed => (1/1.2) * 3.8 = 38 / 12 bolts/s whether moving or channelling
+  // At the cap and 100% cast speed, three two-bolt volleys per second.
   setupWinterOrbHero({ castSpeed: 100, atkSpd: 0 });
   const st100 = getPlayerStats();
   close(computeSkillCastParams('winter_orb', st100, [], 1).incSpdPct, 100, 1e-6);
-  const expectedInterval = 1 / ((1 / 1.2) * 3.8);
+  const expectedInterval = 1 / ((1 / 1.2) * 3.6);
 
-  // Verify jumping to stage 10 with a long pending cd caps cd to <= expectedInterval
-  runtime.winterOrbStages = 10;
+  // Verify jumping to stage 8 with a long pending cd caps cd to <= expectedInterval
+  runtime.winterOrbStages = 8;
   runtime.winterOrbTimer = 5;
   runtime.winterOrbChannelTimer = 0;
   runtime.winterOrbDecayTimer = 0.8;
@@ -210,12 +210,12 @@ test('simulation fires Winter Orb bolts at scaled average rates without channell
   update(1 / TICK_RATE);
   assert.ok(runtime.winterOrbFireCd <= expectedInterval, `expected cd <= ${expectedInterval}, got ${runtime.winterOrbFireCd}`);
 
-  // Steady-state firing over 12s (360 ticks): NOT channelling => 38 bolts
+  // Steady-state firing over 12s (360 ticks): NOT channelling => 72 bolts
   runtime.props = [{ type: 'dummy', x: 300, y: 200 }];
   fired = 0;
   runtime.winterOrbFireCd = expectedInterval;
   for (let i = 0; i < 12 * TICK_RATE; i++) {
-    runtime.winterOrbStages = 10;
+    runtime.winterOrbStages = 8;
     runtime.winterOrbTimer = 5;
     runtime.winterOrbDecayTimer = 0.8;
     runtime.winterOrbChannelTimer = 0;
@@ -224,13 +224,13 @@ test('simulation fires Winter Orb bolts at scaled average rates without channell
     fired += runtime.projectiles.length - before;
     runtime.projectiles.length = 0;
   }
-  assert.equal(fired, 38);
+  assert.equal(fired, 72);
 
-  // Steady-state firing over 12s (360 ticks): actively channelling => still 38 bolts (no rate bonus)
+  // Steady-state firing over 12s (360 ticks): actively channelling => 64 complete volleys
   fired = 0;
   runtime.winterOrbFireCd = expectedInterval;
   for (let i = 0; i < 12 * TICK_RATE; i++) {
-    runtime.winterOrbStages = 10;
+    runtime.winterOrbStages = 8;
     runtime.winterOrbTimer = 5;
     runtime.winterOrbChannelTimer = 1.0;
     const before = runtime.projectiles.length;
@@ -238,23 +238,23 @@ test('simulation fires Winter Orb bolts at scaled average rates without channell
     fired += runtime.projectiles.length - before;
     runtime.projectiles.length = 0;
   }
-  assert.equal(fired, 38);
+  assert.equal(fired, 128);
 });
 
 test('tooltip metrics and HUD buff reflect Winter Orb projectile frequency formula', () => {
   setupWinterOrbHero({ castSpeed: 0, atkSpd: 0 });
   const m0 = computeSkillMetrics('winter_orb');
-  close(m0.woRates.base, 1 / 1.2);
-  close(m0.woRates.max, (1 / 1.2) * 2.8);
-  close(m0.castsPerSec, (1 / 1.2) * 2.8);
+  close(m0.woRates.base, 1);
+  close(m0.woRates.max, 2.6/1.2*1.8);
+  close(m0.castsPerSec, 2.6/1.2*1.8);
 
   setupWinterOrbHero({ castSpeed: 100, atkSpd: 0 });
   const m = computeSkillMetrics('winter_orb');
-  close(m.castsPerSec, (1 / 1.2) * 3.8);
-  close(m.woRates.base, (1 / 1.2) * 2);
-  close(m.woRates.max, (1 / 1.2) * 3.8);
+  close(m.castsPerSec, 3.6/1.2*1.8);
+  close(m.woRates.base, 2.2/1.2);
+  close(m.woRates.max, 3.6/1.2*1.8);
 
-  // Stage 8 HUD buff reports identical rate whether channelling or not
+  // Stage 8 HUD buff reports the channelling bonus
   runtime.winterOrbStages = 8;
   runtime.winterOrbTimer = 5;
   runtime.winterOrbChannelTimer = 0;
@@ -262,15 +262,14 @@ test('tooltip metrics and HUD buff reflect Winter Orb projectile frequency formu
   assert.ok(buffMoving);
   const movingRateLine = buffMoving.stats.find(s => s.startsWith('Projectile Rate:'));
   assert.ok(movingRateLine);
-  assert.ok(buffMoving.stats.some(s => s.includes('+140% Stage Frequency')));
-  assert.ok(!buffMoving.notes.some(n => n.includes('80% more') || n.includes('2×')));
+  assert.ok(buffMoving.stats.some(s => s.includes('+160% Stage Frequency')));
 
   runtime.winterOrbChannelTimer = 0.5;
   const buffChan = buildHudBuffs(runtime.player, getPlayerStats()).find(b => b.key === 'winter_orb');
   assert.ok(buffChan);
   const chanRateLine = buffChan.stats.find(s => s.startsWith('Projectile Rate:'));
-  assert.equal(chanRateLine, movingRateLine);
-  assert.ok(!buffChan.notes.some(n => n.includes('80% more') || n.includes('2×')));
+  assert.equal(movingRateLine,'Projectile Rate: 3.00/s');
+  assert.equal(chanRateLine,'Projectile Rate: 5.40/s');
 });
 
 function makeEnemy(id, x, y, r = 16, hp = 1_000_000, extra = {}) {
@@ -308,46 +307,48 @@ function fireAndDetonate(target, opts = {}) {
   return { spawned, spawnedProjs, hits: runtime.effects.filter(ef => ef.type === 'nova').length, dmgDealt: target.maxHp - target.hp };
 }
 
-test('Winter Orb 3 bolts overlap at base AoE across ranges; 5 bolts depend on AoE, proximity, and target size', () => {
+test('Winter Orb 4 and 6 bolt overlaps depend on AoE, proximity, and target size', t => {
+  // Measure the intended spread without the random landing jitter.
+  t.mock.method(Math,'random',()=>.5);
   // Exact geometric overlap helper sanity checks
   assert.equal(estimateWinterOrbOverlap(3, 55, 220, 18), 3);
   assert.equal(estimateWinterOrbOverlap(5, 55, 220, 18), 3);
 
-  // 1. 3 projectiles (volley) reliably overlap without AoE investment at near, mid, and far range
+  // Volley adds two to the two base bolts.
   for (const dist of [120, 240, 420]) {
     const enemy = makeEnemy(1, 200 + dist, 180, 16);
     const prevHp = enemy.hp;
     const { spawned, spawnedProjs, dmgDealt } = fireAndDetonate(enemy, { supps: ['volley'] });
-    assert.equal(spawned, 3);
+    assert.equal(spawned, 4);
     assert.ok(dmgDealt > 0);
     // Count how many bolts landed within radius + enemy.r
     const overlapping = spawnedProjs.filter(pr => Math.hypot(pr.targetX - enemy.x, pr.targetY - enemy.y) <= pr.aoeRadius + enemy.r).length;
-    assert.equal(overlapping, 3, `expected all 3 bolts to overlap at dist=${dist}`);
+    assert.equal(overlapping, dist===120 ? 4 : 2, `unexpected overlap at dist=${dist}`);
     assert.ok(enemy.hp < prevHp);
   }
 
-  // 2. 5 projectiles (gmp) overlap scales with AoE, proximity, and target size
+  // 2. 6 projectiles (gmp) overlap scales with AoE, proximity, and target size
   const midBaseTarget = makeEnemy(2, 200 + 240, 180, 16);
   const midBase = fireAndDetonate(midBaseTarget, { supps: ['gmp'] });
-  assert.equal(midBase.spawned, 5);
-  assert.equal(midBase.spawnedProjs.filter(pr => Math.hypot(pr.targetX - midBaseTarget.x, pr.targetY - midBaseTarget.y) <= pr.aoeRadius + midBaseTarget.r).length, 3);
+  assert.equal(midBase.spawned, 6);
+  assert.equal(midBase.spawnedProjs.filter(pr => Math.hypot(pr.targetX - midBaseTarget.x, pr.targetY - midBaseTarget.y) <= pr.aoeRadius + midBaseTarget.r).length, 2);
 
   const midAoeTarget = makeEnemy(3, 200 + 240, 180, 16);
   const midAoe = fireAndDetonate(midAoeTarget, { supps: ['gmp', 'aoe'], aoe: 35 });
-  assert.equal(midAoe.spawned, 5);
-  assert.equal(midAoe.spawnedProjs.filter(pr => Math.hypot(pr.targetX - midAoeTarget.x, pr.targetY - midAoeTarget.y) <= pr.aoeRadius + midAoeTarget.r).length, 5);
+  assert.equal(midAoe.spawned, 6);
+  assert.equal(midAoe.spawnedProjs.filter(pr => Math.hypot(pr.targetX - midAoeTarget.x, pr.targetY - midAoeTarget.y) <= pr.aoeRadius + midAoeTarget.r).length, 4);
 
-  const closeTarget = makeEnemy(4, 200 + 65, 180, 16);
+  const closeTarget = makeEnemy(4, 200 + 45, 180, 16);
   const closeRes = fireAndDetonate(closeTarget, { supps: ['gmp'] });
-  assert.equal(closeRes.spawned, 5);
-  assert.equal(closeRes.spawnedProjs.filter(pr => Math.hypot(pr.targetX - closeTarget.x, pr.targetY - closeTarget.y) <= pr.aoeRadius + closeTarget.r).length, 5);
+  assert.equal(closeRes.spawned, 6);
+  assert.equal(closeRes.spawnedProjs.filter(pr => Math.hypot(pr.targetX - closeTarget.x, pr.targetY - closeTarget.y) <= pr.aoeRadius + closeTarget.r).length, 6);
 
-  const smallAt160 = makeEnemy(5, 200 + 160, 180, 16);
-  const bossAt160 = makeEnemy(6, 200 + 160, 180, 38, 1_000_000, { isBoss: true, rarity: 'boss' });
-  const smallRes = fireAndDetonate(smallAt160, { supps: ['gmp'] });
-  const bossRes = fireAndDetonate(bossAt160, { supps: ['gmp'] });
-  assert.equal(smallRes.spawnedProjs.filter(pr => Math.hypot(pr.targetX - smallAt160.x, pr.targetY - smallAt160.y) <= pr.aoeRadius + smallAt160.r).length, 3);
-  assert.equal(bossRes.spawnedProjs.filter(pr => Math.hypot(pr.targetX - bossAt160.x, pr.targetY - bossAt160.y) <= pr.aoeRadius + bossAt160.r).length, 5);
+  const smallAt120 = makeEnemy(5, 200 + 120, 180, 16);
+  const bossAt120 = makeEnemy(6, 200 + 120, 180, 38, 1_000_000, { isBoss: true, rarity: 'boss' });
+  const smallRes = fireAndDetonate(smallAt120, { supps: ['gmp'] });
+  const bossRes = fireAndDetonate(bossAt120, { supps: ['gmp'] });
+  assert.equal(smallRes.spawnedProjs.filter(pr => Math.hypot(pr.targetX - smallAt120.x, pr.targetY - smallAt120.y) <= pr.aoeRadius + smallAt120.r).length, 4);
+  assert.equal(bossRes.spawnedProjs.filter(pr => Math.hypot(pr.targetX - bossAt120.x, pr.targetY - bossAt120.y) <= pr.aoeRadius + bossAt120.r).length, 6);
 });
 
 test('Winter Orb bolts do not directly collide and cannot split, pierce, fork, chain, or return', () => {
@@ -377,7 +378,7 @@ test('Winter Orb bolts do not directly collide and cannot split, pierce, fork, c
   rebuildSpatial();
   update(1 / TICK_RATE);
 
-  assert.equal(runtime.projectiles.length, 9);
+  assert.equal(runtime.projectiles.length, 10);
   for (const pr of runtime.projectiles) {
     assert.equal(pr.pierces, 0);
     assert.equal(pr.chains, 0);
@@ -408,7 +409,8 @@ test('Winter Orb bolts do not directly collide and cannot split, pierce, fork, c
   assert.ok(boss.hp < boss.maxHp);
 });
 
-test('Winter Orb benefits from both area and projectile damage modifiers and updates tooltip overlap DPS', () => {
+test('Winter Orb benefits from both area and projectile damage modifiers and updates tooltip overlap DPS', t => {
+  t.mock.method(Math,'random',()=>.5);
   // Damage breakdown scales with conc (+38% more area), aoe (+10% more area), and gear projectileDamage (+50% inc)
   setupWinterOrbHero();
   const baseBd = computeSkillDamageBreakdown('winter_orb', getPlayerStats(), [], 1);
@@ -438,20 +440,20 @@ test('Winter Orb benefits from both area and projectile damage modifiers and upd
   const volleyM = computeSkillMetrics('winter_orb', ['volley']);
   const gmpM = computeSkillMetrics('winter_orb', ['gmp']);
   const novaM = computeSkillMetrics('winter_orb', ['nova']);
-  assert.equal(volleyM.projCount, 3);
-  assert.equal(volleyM.woOverlap, 3);
-  close(volleyM.totalDps / baseM.totalDps, 3 * 0.85, 1e-6);
-  assert.equal(gmpM.projCount, 5);
-  assert.equal(gmpM.woOverlap, 3);
-  close(gmpM.totalDps / baseM.totalDps, 3 * 0.74, 1e-6);
+  assert.equal(volleyM.projCount, 4);
+  assert.equal(volleyM.woOverlap, 4);
+  close(volleyM.totalDps / baseM.totalDps, 2 * 0.85, 1e-6);
+  assert.equal(gmpM.projCount, 6);
+  assert.equal(gmpM.woOverlap, 4);
+  close(gmpM.totalDps / baseM.totalDps, 2 * 0.74, 1e-6);
   assert.equal(novaM.projCount, 8);
   assert.equal(novaM.woOverlap, 1);
-  close(novaM.totalDps / baseM.totalDps, 0.78, 1e-6);
+  close(novaM.totalDps / baseM.totalDps, 0.78/2, 1e-6);
 
   setupWinterOrbHero({ supps: ['gmp', 'aoe'], aoe: 35 });
   const gmpAoeM = computeSkillMetrics('winter_orb', ['gmp', 'aoe']);
   const baseAoeSt = computeSkillMetrics('winter_orb', []);
-  assert.equal(gmpAoeM.projCount, 5);
-  assert.equal(gmpAoeM.woOverlap, 5);
-  close(gmpAoeM.totalDps / baseAoeSt.totalDps, 5 * 0.74 * 1.10, 1e-6);
+  assert.equal(gmpAoeM.projCount, 6);
+  assert.equal(gmpAoeM.woOverlap, 4);
+  close(gmpAoeM.totalDps / baseAoeSt.totalDps, 2 * 0.74 * 1.10, 1e-6);
 });

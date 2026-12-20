@@ -46,7 +46,8 @@ test('Runebinder shares Penance energy and detonates only one brand at 20',()=>{
   assert.equal(bd.dmgMap.light,bd.dmgMap.phys);
 });
 
-test('Storm beams, one attachment, Recall cost, forced activation and no duration refresh',()=>{
+test('Storm beams, one attachment, Recall cost, forced activation and no duration refresh',t=>{
+  t.mock.method(Math,'random',()=>.5);
   setup(['Resolute Technique']);
   const e=enemy(200);
   cast('storm_brand',200); cast('storm_brand',200);
@@ -57,7 +58,7 @@ test('Storm beams, one attachment, Recall cost, forced activation and no duratio
   const mp=r.player.mp;
   r.player.swingT=0;
   cast('brand_recall');
-  assert.ok(Math.abs(mp-r.player.mp-11.8)<1e-6);
+  assert.ok(Math.abs(mp-r.player.mp-10.2)<1e-6);
   assert.equal(r.player.swingT,0);
   assert.equal(r.brands[0].detachedRemaining,5.9);
   assert.equal(r.brands[0].recalledRangeBonusPct,25);
@@ -65,7 +66,8 @@ test('Storm beams, one attachment, Recall cost, forced activation and no duratio
   assert.ok(hit>(before-e.hp)/2);
 });
 
-test('Arcane links cycle with reduced damage, area and flight range',()=>{
+test('Arcane links cycle with reduced damage, area and flight range',t=>{
+  t.mock.method(Math,'random',()=>.5);
   const hero=setup();
   hero.brandTriggers.arcanist_brand=['fireball','ice_nova'];
   assert.equal(canLinkBrand('winter_orb'),false);
@@ -76,7 +78,7 @@ test('Arcane links cycle with reduced damage, area and flight range',()=>{
   assert.equal(r.projectiles[0].maxDist,290);
   assert.equal(r.projectiles[0].proxyHit.brandedMoreMult,1.4);
   const normal=calculateSkillDamage(r.player,'fireball',getPlayerStats());
-  assert.ok(Math.abs(r.projectiles[0].dmg/normal.totalDmg-0.31)<1e-6);
+  assert.ok(Math.abs(r.projectiles[0].dmg/normal.totalDmg-0.4)<1e-6);
   updateBrands(1);
   assert.equal(r.brands[0].arcanistSeqIndex,2);
   assert.equal(far.hp,far.maxHp);

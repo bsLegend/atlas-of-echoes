@@ -90,13 +90,14 @@ test('migration strips legacy flags and rejects incompatible, duplicate and inva
   assert.ok(!('autoCast' in save || 'autoAttack' in save));
 });
 
-test('Rhythm targets nearest, charges movement once, caps bonus and penalizes manual use',()=>{
+test('Rhythm targets nearest, charges movement once, caps bonus and penalizes manual use',t=>{
+  t.mock.method(Math,'random',()=>.5);
   setup('fireball',roll(0,0));
   p.x=160;
   tick(.01);
   const shot=runtime.projectiles[0];
   assert.equal(shot.vy,0);
-  assert.equal(p.mp,90);
+  assert.equal(p.mp,95);
   runtime.skillCds.fireball=0;
   castSkill('fireball',200,0);
   close(runtime.projectiles[1].dmg,shot.dmg*.2/1.08);
@@ -122,7 +123,7 @@ test('Still Attack requires stationary time and ends stance on movement',()=>{
   tick(.09);
   assert.equal(p.mp,100);
   tick(.02);
-  assert.equal(p.mp,93);
+  assert.equal(p.mp,95);
   assert.equal(runtime.resoluteReduction,10);
   const damage=runtime.projectiles[0].dmg;
   p.x++;
@@ -134,19 +135,20 @@ test('Still Attack requires stationary time and ends stance on movement',()=>{
   close(damage,runtime.projectiles[0].dmg*1.2);
 });
 
-test('Wind Rhythm converts speed on spell and trigger, casts while moving and respects range',()=>{
+test('Wind Rhythm converts speed on spell and trigger, casts while moving and respects range',t=>{
+  t.mock.method(Math,'random',()=>.5);
   setup('fireball',roll(.9));
   const stats={...getPlayerStats(),atkSpd:0,castSpeedBonus:50,cdrMult:1};
   const params=computeSkillCastParams('fireball',stats);
   close(params.windCooldown,.6/1.4);
-  close(params.effectiveCd,.32/1.5/1.4);
+  close(params.effectiveCd,.75/1.5/1.4);
   runtime.enemies[0].dead=true;
   p.x=-401;
   tick(.1);
   assert.equal(p.mp,100);
   p.x=-400;
   tick(.1);
-  assert.equal(p.mp,90);
+  assert.equal(p.mp,95);
   runtime.skillCds.fireball=0;
   castSkill('fireball',200,0);
   close(runtime.projectiles[1].dmg,runtime.projectiles[0].dmg*.2);

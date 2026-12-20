@@ -14,7 +14,7 @@ export function calculateDamage(input: DamageInput) {
   const stats = { uniques:new Set(yoke ? ['yoke'] : []) };
   return {
     skills: skills?.casts.map(cast =>
-      calculateSkillDamage(skills.player, cast.id, skills.stats, cast.supports, cast.level)),
+      calculateSkillDamage(skills.player, cast.id, skills.stats, cast.supports, cast.level,{weaponRoll:Math.random()})),
     dots: dots.map(({enemy, moving}) => ({
       damage:tickEnemyAilments(enemy, dt, moving, stats), ailments:enemy.ailments
     }))

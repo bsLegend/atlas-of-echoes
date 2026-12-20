@@ -88,7 +88,7 @@ function activate(b:BrandInstance, host:Enemy | null, st) {
     const a = runtime.player.aimAng || 0;
     const minion = SKILLS[spell].tags.includes('Minion');
     castSkill(spell,target?.x ?? x+Math.cos(a)*290,target?.y ?? y+Math.sin(a)*290,true,{x,y},
-      minion ? 1 : 1-Math.max(0.6,0.69-(l-1)*0.00315),
+      minion ? 1 : 0.4+0.15*Math.min(19,l-1)/19,
       {...hit,keepSupps:true,fromArcanistBrand:true,brandedMoreMult:minion ? 1 : 1.39+l*0.01});
     return;
   }
@@ -113,7 +113,7 @@ function activate(b:BrandInstance, host:Enemy | null, st) {
     const targets = nearby(x,y,sk.range).filter(e=>e!==host);
     if (host) targets.unshift(host);
     const chains = getSupportDefs(supps).reduce((n,g)=>n+(g.extraChains||0),0);
-    for (const first of targets.slice(0,l>=20 ? 4 : 3)) {
+    for (const first of targets.slice(0,3)) {
       let prev = {x,y}, target = first;
       const seen = new Set<Enemy>();
       for (let i=0; target && i<=chains; i++) {

@@ -33,7 +33,8 @@ const { enableBufferedHits, drainBursts, rebuildSpatial, hitEnemiesInRadius } = 
 const { rollDrop } = await load('engine/dropRoll');
 const dt = 1/30;
 
-test('prepared casts restore converted bases, respect scaling and reject stale buffs',()=>{
+test('prepared casts restore converted bases, respect scaling and reject stale buffs',t=>{
+  t.mock.method(Math,'random',()=>.5);
   const hero = createNewSave('elementalist');
   setState(hero);
   runtime.mode = 'map';

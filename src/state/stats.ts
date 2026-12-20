@@ -1,3 +1,4 @@
+import { skillAtLevel } from '../data/skillLevels';
 import { isWeaponLocal, localDamageTypes } from '../data/affixes';
 import { beltShrines } from '../data/mirage';
 import { resolveAuras } from './auras';
@@ -35,7 +36,8 @@ export function getPlayerStats(): Record<string, any> {
   const asc = ascendancyFlags();
   const cls = CLASSES[state.classId], lvl = state.level;
   let hp = cls.hp + (lvl-1)*24, mp = cls.mp + (lvl-1)*7, es = 0;
-  let dmg = cls.dmg + (lvl-1)*4.2, crit = cls.crit, critMulti = 175, speed = cls.speed, atkSpd = 0;
+  const classDamage = cls.dmg + (lvl-1)*4.2;
+  let dmg = classDamage, crit = cls.crit, critMulti = 175, speed = cls.speed, atkSpd = 0;
   let leech = 1, dmgPct = 0, physDmgPct = 0, fireDmgPct = 0, coldDmgPct = 0, lightDmgPct = 0, chaosDmgPct = 0;
   let convPhysToFire = 0, convPhysToCold = 0, convPhysToLight = 0, convLightToCold = 0, convLightToFire = 0, convColdToFire = 0, convElemToChaos = 0;
   let hpPct = 0, esPct = 0, mpPct = 0, extraProj = 0, aoe = 0, res = 15, armor = 20, eva = 20;
@@ -453,7 +455,7 @@ export function getPlayerStats(): Record<string, any> {
     shrineInvuln = true;
   }
   if (runtime.player.windBurstT > 0) { atkSpd += 15; speed += 36; }
-  if ((runtime.player.phaseDashT || 0) > 0) speed += Math.round(speed * 0.25);
+  if ((runtime.player.phaseDashT || 0) > 0) speed += Math.round(speed * runtime.player.phaseSpeed);
   const momentumStacks = ((runtime.player.momentumTimer || 0) > 0 && (runtime.player.momentumStacks || 0) > 0) ? runtime.player.momentumStacks : 0;
   if (momentumStacks > 0) speed += Math.round(speed * momentumStacks * 0.05);
   const rage = Math.max(0, Math.min(50, Math.floor(runtime.player.rage || 0)));
@@ -474,7 +476,7 @@ export function getPlayerStats(): Record<string, any> {
   const combatRushActive = (runtime.player.combatRushT || 0) > 0;
   if (combatRushActive) speed += Math.round((cls.speed || 240) * 0.10);
   const lifetapActive = (runtime.player.lifetapT || 0) > 0;
-  if (runtime.player.soulCharges > 0) dmgPct += runtime.player.soulCharges * 10;
+  if (runtime.player.cycloneT>0) speed *= runtime.player.cycloneSpeed;
   if (runtime.player.soulHarvStacks > 0) { dmgPct += runtime.player.soulHarvStacks * 5; atkSpd += runtime.player.soulHarvStacks * 3; }
   if (runtime.player.consecratedActive) dmgPct += 20;
   if (keystones.has('sanctuary')) { res += 12*keystoneEffect; hpRegen += 14*keystoneEffect; physDr += 6*keystoneEffect; }
@@ -702,7 +704,7 @@ export function getPlayerStats(): Record<string, any> {
     seqPhysExtra, seqMoreElem, seqElemPen, seqMoreDot, seqArcaneSurge, seqNonChaosAsChaos, seqMorePhys, seqDoubleDmg,
     seqCull12, seqMeleeAoeDmg, seqSpellLvl, seqAttackLvl, seqProjLongRange, seqProjPierce, seqProjSpd, seqSniperFocus,
     seqEsRegenPct: seqLifeEsRegen, seqRecoupPct, seqFortress, seqFreezeImmune,
-    dmg:finalDmg, rawFlatDmg:dmg, classCrit:cls.crit, classDamage:cls.dmg, eoActive, momentumStacks, dmgByElem, dmgPct, physDmgPct, fireDmgPct, coldDmgPct, lightDmgPct, chaosDmgPct,
+    dmg:finalDmg, rawFlatDmg:dmg, classCrit:cls.crit, classDamage, eoActive, momentumStacks, dmgByElem, dmgPct, physDmgPct, fireDmgPct, coldDmgPct, lightDmgPct, chaosDmgPct,
     rage, elusiveEffect, arcaneSurgeCastSpd, arcaneSurgeManaRegen, infusionActive, fortifyStacks, combatRushActive, lifetapActive,
     conv: {
       physToFire: convPhysToFire, physToCold: convPhysToCold, physToLight: convPhysToLight,
@@ -723,7 +725,7 @@ export function getElemBaseDmg(st, elem) {
 export { AILMENT_BASE, scaleDmgMap } from '../engine/skillDamage';
 
 export function computeSkillCastParams(skillId, st, rawSupps: string[] = [], skLvl = 1) {
-  const sk = SKILLS[skillId];
+  const sk = SKILLS[skillId] && skillAtLevel(SKILLS[skillId],skLvl);
   if (!sk) return null;
   const supps = (rawSupps || []).filter(gid => gid && isSupportCompatible(sk, gid, rawSupps));
   const defs = getSupportDefs(supps);
@@ -736,7 +738,7 @@ export function computeSkillCastParams(skillId, st, rawSupps: string[] = [], skL
     + (isMovement && st.combatRushActive ? 20 : 0);
   let moreSpdMult = 1;
   let suppDurMult = 1;
-  let aoeAddPct = 0;
+  let aoeAddPct = skillId==='whirlwind' ? 15*(st.gear?.strikeRange || 0) : 0;
   let aoeMoreMult = 1;
   let manaCostMult = 1;
   let costsLife = false;
@@ -785,8 +787,10 @@ export function computeSkillCastParams(skillId, st, rawSupps: string[] = [], skL
     : sk.bv || sk.tags.includes('Hex') ? Math.sqrt(Math.max(0.25, 1 + (st.aoe || 0) / 100)) * (1 + aoeAddPct / 100) * aoeMoreMult
     : Math.max(0.45, (1 + (st.aoe || 0) / 100 + aoeAddPct / 100) * aoeMoreMult);
   const recall = skillId === 'brand_recall';
-  const baseMana = recall ? 7 + Math.round(9 * Math.min(19,skLvl-1)/19) : sk.mana;
+  const baseMana = skillId==='soul_vortex' ? sk.mana*(1+.2*(runtime.player.soulCharges||0)) : sk.mana;
   const cost = supportCost(baseMana,st,manaCostMult,defs.find(g=>g.archmage)?.archmage);
+  if (sk.type==='rf') cost.manaCost = 0;
+  if (skillId==='flame_dash') extraCdrPct += skLvl-1;
   const natureCdr = st.asc?.sacredFlow && (sk.cls==='druid' || ['fire','cold','light'].includes(sk.elem)) ? 0.2 : 0;
   const totalCdrMult = Math.max(0.25, (st.cdrMult || 1) + natureCdr + extraCdrPct / 100 + (isMovement && st.combatRushActive ? 0.20 : 0));
 
@@ -794,16 +798,16 @@ export function computeSkillCastParams(skillId, st, rawSupps: string[] = [], skL
   let effectiveCd: number;
   const totem = defs.find(g => g.totemKind);
   if (recall) {
-    const recovery = Math.min(40,(skLvl-1)*8) + Math.max(0,Math.min(20,(skLvl-6)*20/14));
+    const recovery = 3*(skLvl-1);
     effectiveCd = stepCd = 4 / (totalCdrMult + (recovery + (st.brandRecallCdrPct || 0))/100);
   } else if (totem) {
     const placement = totem.totemPlacementTime / ((1+(st.totemPlacementSpeedPct || 0)/100)*(st.actionSpeed || 1));
     effectiveCd = stepCd = Math.max(placement,(sk.cooldown || 0)/totalCdrMult);
-  } else if (sk.type.startsWith('dash_')) {
-    const cdFactor = 1 + (skLvl - 1) * 0.09;
-    const spdRecovery = 1 + bonusSpdPct / 140;
-    effectiveCd = Math.max(0.25, ((sk.cd / cdFactor) / (totalCdrMult * spdRecovery)) * cdMult);
-    stepCd = effectiveCd;
+  } else if (skillId==='leap_slam') {
+    stepCd = effectiveCd = (1+.55*(st.weapon?.baseAps ?? 1))*cdMult/effSpdMult;
+  } else if (sk.type.startsWith('dash_') || sk.type==='rf') {
+    effectiveCd = sk.cd*cdMult/totalCdrMult;
+    stepCd = skillId==='flame_dash' ? .8/effSpdMult : skillId==='flicker' ? 1/(1.2*effSpdMult) : effectiveCd;
   } else {
     stepCd = Math.max(0.05, (sk.cd / effSpdMult) * cdMult / (1 + natureCdr + extraCdrPct / 100));
     effectiveCd = stepCd * (1 + repeatCount);
@@ -811,19 +815,19 @@ export function computeSkillCastParams(skillId, st, rawSupps: string[] = [], skL
   return {
     supps, isSpell, isAttack, isMovement, incSpdPct, effSpdMult, moreSpdMult, durMult, aoeMult,
     windCooldown: medium?.mediumId === 'wind_rhythm' ? medium.baseCooldown / totalCdrMult : 0,
-    ...cost, costsLife, effectiveCd, stepCd, maxCharges: 1 + extraCharges, repeatCount, repeatDamageScale
+    ...cost, costsLife, effectiveCd, stepCd, maxCharges: (skillId==='flame_dash' ? 3 : 1) + extraCharges, repeatCount, repeatDamageScale
   };
 }
 
 export const WINTER_ORB_BASE_RATE = 1 / 1.2;
 export const WINTER_ORB_STAGE_FREQ_PCT = 20;
 
-export function computeWinterOrbFireRate(stages: number, incCastSpdPct: number): number {
-  const s = Math.min(10, Math.floor(stages || 0));
+export function computeWinterOrbFireRate(stages: number, incCastSpdPct: number, channeling=false): number {
+  const s = Math.min(8, Math.floor(stages || 0));
   if (s <= 0) return 0;
-  const stageFreqPct = (s - 1) * WINTER_ORB_STAGE_FREQ_PCT;
+  const stageFreqPct = s * WINTER_ORB_STAGE_FREQ_PCT;
   const totalIncMult = Math.max(0.25, 1 + (stageFreqPct + (incCastSpdPct || 0)) / 100);
-  return WINTER_ORB_BASE_RATE * totalIncMult;
+  return WINTER_ORB_BASE_RATE * totalIncMult * (channeling ? 1.8 : 1);
 }
 
 export const WINTER_ORB_BASE_AOE = 55;
@@ -877,7 +881,7 @@ export function resetPlayerTempBuffs() {
   p.windBurstT = 0;
   p.momentumStacks = 0;
   p.momentumTimer = 0;
-  p.phaseDashT = 0;
+  p.phaseDashT = p.phaseMeleeT = p.cycloneT = 0;
   p.unleashSeals = 3;
   p.unleashCd = 0;
   p.soulCharges = 0;

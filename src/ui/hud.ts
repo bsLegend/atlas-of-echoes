@@ -442,7 +442,7 @@ export function updateHUD() {
       const sk = SKILLS[sid];
       const totem = getEffectiveSkillTags(sk,state.skillSupports[sid]).includes('Totem');
       const trigger = ['coc','cwc'].find(id=>state.skillSupports[sid]?.includes(id) && isSupportCompatible(SKILLS[sid],id,state.skillSupports[sid]));
-      const isMov = !!sk.tags?.includes('Movement');
+      const isMov = sk.type.startsWith('dash_');
       const borderCls = (isSpaceSlot || isMov) ? 'border-cyan-400/75' : '';
       return `<button aria-label="${sk.name}" data-hotbar-slot="${i}" ${weaponError(sk,state.equipped,state.skillSupports[sid]) ? 'style="border:2px solid #e11d48;opacity:.5"' : ''} data-action="cast-skill" data-id="${sid}" data-tip="skill" data-sid="${sid}" class="tl-skill-btn relative w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center text-lg ${borderCls}">
         ${gemArt(sid,sk.color,'active',40)}
@@ -597,7 +597,7 @@ export function updateBarsHUD() {
       if (chBadge) chBadge.classList.add('hidden');
       continue;
     }
-    const maxCh = runtime.skillChargeMax?.[sid] || 1;
+    const maxCh = runtime.skillChargeMax?.[sid] || (sid==='flame_dash' ? 3 : 1);
     const curCh = maxCh > 1 ? (runtime.skillCharges?.[sid] ?? maxCh) : 1;
     if (chBadge) {
       if (maxCh > 1) {
@@ -612,7 +612,8 @@ export function updateBarsHUD() {
     const skillMax = runtime.skillCdMax?.[sid] || sk.cd || 1;
     const gcdRem = isMov ? (runtime.movementGlobalCooldown || 0) : 0;
     const gcdMax = isMov ? (runtime.movementGlobalCooldownMax || 1) : 1;
-    const effectiveSkillRem = (maxCh > 1 && curCh > 0) ? 0 : skillRem;
+    const effectiveSkillRem = maxCh>1 && curCh>0 ? runtime.skillChargeUseLock?.[sid] || 0
+      : sid==='flicker' && runtime.player.charges?.frenzy>0 ? 0 : skillRem;
     const rem = Math.max(effectiveSkillRem, gcdRem);
     if (rem > 0.02) {
       const usingGcd = isMov && gcdRem > 0 && gcdRem >= effectiveSkillRem;
@@ -910,24 +911,24 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     const woLvl = runtime.winterOrbLvl || effectiveSkillLevel('winter_orb', st, woSupps);
     const woParams = computeSkillCastParams('winter_orb', st, woSupps, woLvl);
     const incCastSpdPct = woParams ? woParams.incSpdPct : ((st.atkSpd || 0) + (st.castSpeedBonus || 0) + (st.arcaneSurgeCastSpd || 0));
-    const stageFreqPct = Math.max(0, stages - 1) * WINTER_ORB_STAGE_FREQ_PCT;
-    const fireRate = computeWinterOrbFireRate(stages, incCastSpdPct);
+    const stageFreqPct = Math.max(0, stages) * WINTER_ORB_STAGE_FREQ_PCT;
+    const fireRate = computeWinterOrbFireRate(stages, incCastSpdPct,runtime.winterOrbChannelTimer>0);
     buffs.push({
       key: 'winter_orb',
-      label: `\uE10C Winter Orb ${stages}/10 (${sec}s)`,
+      label: `\uE10C Winter Orb ${stages}/8 (${sec}s)`,
       pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-sky-950/90 border border-sky-400 text-[10px] text-sky-200 font-bold',
       icon: '\uE10C',
       title: 'Winter Orb',
       category: 'Channelling Buff',
       accentColor: '#38bdf8',
       duration: `${sec}s`,
-      stacks: `${stages}/10`,
+      stacks: `${stages}/8`,
       stats: [
         `Projectile Rate: ${fireRate.toFixed(2)}/s`,
         `+${stageFreqPct}% Stage Frequency (${incCastSpdPct >= 0 ? '+' : ''}${Math.round(incCastSpdPct)}% Cast Speed additive)`,
         'Auto-fires Cold AoE bolts at nearby enemies',
       ],
-      notes: ['Channelling builds stages and pauses stage decay'],
+      notes: ['80% more projectile frequency while channelling'],
     });
   }
 
@@ -1495,7 +1496,7 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
       accentColor: '#34d399',
       duration: `${sec}s`,
       stats: [
-        '+25% Increased Movement Speed',
+        `+${Math.round(p.phaseSpeed*100)}% Increased Movement Speed`,
         'Pass through enemies unobstructed',
       ],
     });
@@ -1513,7 +1514,7 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
       accentColor: '#a78bfa',
       duration: (p.soulChargeT || 0) > 0 ? `${p.soulChargeT.toFixed(1)}s` : undefined,
       stacks: `×${p.soulCharges}`,
-      stats: [`+${p.soulCharges * 10}% Increased Global Damage`],
+      stats: [`+${p.soulCharges * 15}% More Soul Scythe Damage`],
     });
   }
 

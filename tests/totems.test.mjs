@@ -34,7 +34,7 @@ test('transform support gates Multiple Totems, suppresses repeats and respects p
   assert.equal(mp,r.player.mp);
   assert.equal(r.skillCds.fireball,0.6);
   hero.equipped.weapon.stats.dmgPct=150;
-  updateTotems(0.6);
+  updateTotems(1.5);
   assert.ok(r.projectiles[2].dmg>r.projectiles[0].dmg);
 });
 
@@ -104,12 +104,12 @@ test('direct totem kills award XP but only damage over time grants player on-kil
   assert.ok(r.player.hp>100);
 });
 
-test('totem Winter Orb fires five ground-targeted bolts with GMP and keeps ownership',()=>{
+test('totem Winter Orb fires six ground-targeted bolts with GMP and keeps ownership',()=>{
   const hero=setup();
   summon(hero,['spell_totem','gmp'],'winter_orb');
   enemy(410);
   updateTotems(0.7);
-  assert.equal(r.projectiles.length,5);
+  assert.equal(r.projectiles.length,6);
   for (const pr of r.projectiles) {
     assert.equal(pr.isWinterOrbProj,true);
     assert.ok(pr.aoeRadius>0);

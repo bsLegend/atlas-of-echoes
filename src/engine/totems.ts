@@ -1,5 +1,6 @@
 ﻿import type { TotemInstance } from '../types';
 import { SKILLS, AURAS } from '../data/skills';
+import { skillAtLevel } from '../data/skillLevels';
 import { getSupportDefs } from '../data/supports';
 import { runtime, state } from '../state/store';
 import { computeSkillCastParams, getPlayerStats } from '../state/stats';
@@ -141,7 +142,7 @@ export function updateTotems(dt:number,st=getPlayerStats()) {
       if (t.skillCd>1e-9) continue;
     }
     if (t.supps.includes('focused_ballista')) continue;
-    const sk = SKILLS[t.skillId];
+    const sk = skillAtLevel(SKILLS[t.skillId],t.skLvl);
     const params = computeSkillCastParams(t.skillId,st,t.supps,t.skLvl);
     const self = ['nova','aoe','slam','siphon','consecrate'].includes(sk.type);
     const range = t.totemKind==='slam' ? t.targetRange : Math.min(t.targetRange,self ? (sk.range||160)*params.aoeMult : sk.range||t.targetRange);

@@ -363,7 +363,7 @@ test('Divine rerolls both endpoints and dual wield averages local damage before 
   for (const e of ['cold','light','chaos']) {
     assert.equal(st.weapon[e+'Min'],2.5);
     assert.equal(st.weapon[e+'Max'],4);
-    assert.equal(computeSkillDamageBreakdown('cleave',st).base[e],3.25*SKILLS.cleave.dmg);
+    assert.equal(computeSkillDamageBreakdown('cleave',st).base[e],3.25*SKILLS.cleave.dmg*1.2);
   }
   assert.deepEqual(computeSkillDamageBreakdown('arc',st).base,computeSkillDamageBreakdown('arc',{...st,weapon:null}).base);
   const wind=unique('windripper');
@@ -402,11 +402,11 @@ test('weapon range, crit and APS apply to attacks independently of spells',t=>{
   assert.equal(skillBaseCrit(SKILLS.cleave,st),st.crit+(6.15-st.classCrit));
   assert.ok(Math.abs(speed('cleave',st)/speed('cleave',plain)-1.55)<1e-8);
   const base = damage('cleave',plain);
-  assert.equal(damage('cleave',st),base+8*SKILLS.cleave.dmg);
+  assert.equal(damage('cleave',st),base+8*SKILLS.cleave.dmg*1.2);
   const rng = t.mock.method(Math,'random',()=>0);
-  assert.equal(castDamage('cleave',st,[],1).base.phys,base+5*SKILLS.cleave.dmg);
+  assert.equal(castDamage('cleave',st,[],1).base.phys,base+5*SKILLS.cleave.dmg*1.2);
   rng.mock.mockImplementation(()=>.75);
-  assert.equal(castDamage('cleave',st,[],1).base.phys,base+9.5*SKILLS.cleave.dmg);
+  assert.equal(castDamage('cleave',st,[],1).base.phys,base+9.5*SKILLS.cleave.dmg*1.2);
   const uniqueBow = unique('quill_rain');
   assert.ok(uniqueBow.baseId && !uniqueBow.stats.dmg && !uniqueBow.rollRanges.dmg);
 });

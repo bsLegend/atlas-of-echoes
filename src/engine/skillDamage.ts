@@ -1,3 +1,4 @@
+import { skillAtLevel } from '../data/skillLevels';
 import { SKILLS } from '../data/skills';
 import { ELEM_LIST } from '../data/statsMeta';
 import { SUPPORT_GEMS, highResonance, supportCost, isSupportCompatible, getSupportDefs } from '../data/supports';
@@ -12,30 +13,32 @@ export function scaleDmgMap(dmgMap, factor, baseFactor=factor) {
 }
 
 export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [], skLvl = 1, opts: Record<string, any> = {}) {
-  const sk = opts.skill ?? SKILLS[skillId];
+  const sk = opts.skill ?? (SKILLS[skillId] && skillAtLevel(SKILLS[skillId],skLvl));
   if (!sk) return null;
   const supps = (rawSupps || []).filter(gid => gid && isSupportCompatible(sk, gid, rawSupps));
   const defs = getSupportDefs(supps);
   const isSpell = !!(sk.kind === 'spell' || sk.isSpell || sk.tags?.includes('Spell'));
   const isAttack = !!(sk.kind === 'attack' || sk.tags?.includes('Attack'));
-  const lvlMult = 1 + (skLvl - 1) * 0.14;
   const effectiveness = sk.addedDmgEff ?? sk.dmg;
-  const baseFlat = sk.baseDmg != null
-    ? sk.baseDmg * lvlMult + ((st.rawFlatDmg || 0) - (st.classDamage || 0)) * effectiveness
-    : (st.rawFlatDmg || 10) * sk.dmg * lvlMult;
+  const roll = opts.weaponRoll ?? 0.5;
+  const intrinsic = sk.baseMin != null ? sk.baseMin + roll*(sk.baseMax-sk.baseMin) : sk.baseDmg || 0;
+  // Curses and proc-only spells keep their existing progression.
+  const legacy = sk.addedDmgEff == null ? 1 + (skLvl-1)*0.14 : 1;
+  const generic = isSpell && sk.baseMin != null ? (st.rawFlatDmg || 0)-(st.classDamage || 0) : st.rawFlatDmg ?? 10;
   const flat = { phys: 0, fire: 0, cold: 0, light: 0, chaos: 0 };
-  flat[sk.elem] = baseFlat;
+  flat[sk.convert ? 'phys' : sk.elem] = (intrinsic + generic * effectiveness)*legacy;
   if (isAttack && !isSpell && st.weapon) {
-    const roll = opts.weaponRoll ?? 0.5;
+    // Dual wield stats store an average. Cleave uses 60% of each weapon.
+    const hands = skillId==='cleave' && st.dual ? 1.2 : 1;
     for (const e of ELEM_LIST) {
       const min = st.weapon[e+'Min'] || 0;
       const max = st.weapon[e+'Max'] || 0;
-      flat[e] += (min + roll * (max - min)) * sk.dmg * lvlMult;
+      flat[e] += (min + roll * (max - min)) * effectiveness * hands;
     }
   }
   const gear = st.gear || {};
   for (const e of ELEM_LIST) {
-    flat[e] += ((gear[e+'Flat'] || 0)+(gear[e+(isSpell ? 'Spell' : 'Attack')] || 0)) * (sk.addedDmgEff ?? sk.dmg * lvlMult);
+    flat[e] += ((gear[e+'Flat'] || 0)+(gear[e+(isSpell ? 'Spell' : 'Attack')] || 0)) * effectiveness * legacy;
   }
 
   for (const g of defs) {
@@ -87,7 +90,7 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
     fire:  { chaos: c.elemToChaos || 0 }
   };
   if (unique?.has('original_sin')) conv.fire.chaos = conv.cold.chaos = conv.light.chaos = 100;
-  if (skillId === 'penance_brand') conv.phys.light += 50;
+
   for (const gid of supps) {
     const g = SUPPORT_GEMS[gid];
     if (g && g.conv && conv[g.conv.from]) {
@@ -100,6 +103,12 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
     conv.light.fire = (conv.light.fire || 0) + 100;
   }
 
+  if (sk.convert) {
+    const [dst,pct] = sk.convert;
+    const other = Object.values(conv.phys).reduce((a,b)=>a+b,0);
+    if (other>100-pct) for (const k in conv.phys) conv.phys[k] *= (100-pct)/other;
+    conv.phys[dst] = (conv.phys[dst] || 0)+pct;
+  }
   const appliedConversions = [];
   for (const src of ['phys', 'light', 'cold', 'fire']) {
     if (gear[src+'AsChaos']) flat.chaos += flat[src]*gear[src+'AsChaos']/100;
@@ -121,6 +130,10 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
     flat[src] = Math.max(0, srcAmt - movedTotal);
   }
 
+  const dot = opts.dot ?? (sk.type==='rf' ? .7*((player?.maxHp||0)+(player?.maxEs||0)) : sk.type==='wall' ? sk.dot : undefined);
+  if (dot!=null) {
+    for (const e of ELEM_LIST) flat[e] = e===sk.elem ? dot : 0;
+  }
   const noElements = defs.some(g=>g.noElements) || unique?.has('starforge') || unique?.has('cold_iron');
   if (noElements) flat.fire = flat.cold = flat.light = 0;
   if (unique?.has('voidforge')) {
@@ -145,6 +158,15 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
     for (const e of ELEM_LIST) flat[e] *= 1 + blades * sk.bv.moreDmgPerBlade;
   }
   let globalMoreMult = 1;
+  if (skillId==='soul_vortex') globalMoreMult *= 1+.15*(player?.soulCharges||0);
+  if (isSpell && sk.type!=='rf') globalMoreMult *= 1+(player?.rfActive ? player.rfMore || 0 : 0);
+  if (dot!=null) {
+    globalMoreMult *= (1+(st.dotMulti||0)/100)*(1+(st.moreDot||0)/100)*(1+(player?.crueltyPct||0)/100);
+    for (const g of defs) {
+      globalMoreMult *= 1+(g.moreDotPct||0)/100;
+      if (sk.elem==='fire') globalMoreMult *= 1+(g.moreBurnDotPct||0)/100;
+    }
+  }
   if (unique?.has('quill')) globalMoreMult *= 0.70;
   if (st.squireActive) globalMoreMult *= 1.25;
   if (unique?.has('nimis') && sk.tags.includes('Projectile')) globalMoreMult *= 1.35;
@@ -183,6 +205,7 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
   if (effMomStacks > 0) globalMoreMult *= (1 + effMomStacks * 0.04);
 
   const elemMoreMult = { phys: 1, fire: 1, cold: 1, light: 1, chaos: 1 };
+  if (player?.phaseMeleeT>0 && sk.tags.includes('Melee')) elemMoreMult.phys *= 1+player.phaseMore;
   if (st.omniMore) for (const e of elements) elemMoreMult[e] *= 1 + st.omniMore/100;
   if (unique?.has('facebreaker') && sk.tags.includes('Melee')) elemMoreMult.phys *= 1.35;
   for (const g of defs) {
@@ -204,7 +227,6 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
       elemMoreMult.fire*=1+(pen+(g.firePen||0))/100;
       elemMoreMult.cold*=1+(pen+(g.coldPen||0))/100;
       elemMoreMult.light*=1+(pen+(g.lightPen||0))/100;
-      if (g.moreBurnDotPct && (sk.type==='rf'||sk.type==='wall')) elemMoreMult.fire*=1+g.moreBurnDotPct/100;
       if (g.executeMoreDmg) globalMoreMult *= 1 + (g.executeMoreDmg - 1) * 0.5;
       if (g.moreDmgVsChilled) {
         const hasCold = sk.elem === 'cold' || flat.cold > 0 || supps.includes('cold') || supps.includes('flat_cold');
@@ -266,7 +288,7 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
 
   const bonusElement = st.asc?.pyromanticPact ? 'fire' : st.season;
   const extra = bonusElement && unique?.has('original_sin') ? 'chaos' : bonusElement;
-  if (extra && !noElements && !defs.some(g=>g.onlyPhys)) {
+  if (dot==null && extra && !noElements && !defs.some(g=>g.onlyPhys)) {
     flat[extra] += Object.values(flat).reduce((a,b)=>a+b,0)*0.15;
     dmgMap[extra] += totalDmg*0.15;
     totalDmg *= 1.15;

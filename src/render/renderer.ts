@@ -1213,7 +1213,7 @@ export function render() {
   }
 
   if (runtime.player.rfActive) {
-    const rfRad = 195 * (1 + (stHero.aoe || 0) / 100);
+    const rfRad = runtime.player.rfRadius;
     ctx.save();
     ctx.strokeStyle = 'rgba(251,146,60,0.88)';
     ctx.setLineDash([14, 6]); ctx.lineDashOffset = -t * 50;

@@ -1,3 +1,4 @@
+import { skillAtLevel } from '../data/skillLevels';
 import { curseBlast, updateCurseSupports, curseDotDamage, updateEnemyCurses, getEnemyCurseModifiers } from './curses';
 import { curseTaken } from './curseModifiers';
 import { updateBladeVortex } from './bladeVortex';
@@ -23,8 +24,8 @@ import { inferEnemyDmgType } from '../data/statsMeta';
 
 import { createEmptyEternityBuffs } from '../data/uniques';
 
-import { tickAscendancy, tickAscendancyTarget } from './ascendancyEffects';
-import { applyDamage, castSkill, computeEnemyHitBonus, createHitBatch, damagePlayer, executeEnemyAttack, fireEnemyProjectile, getSuppProjMods, killEnemy, pickStrafeDirection } from './combat';
+import { nearby, tickAscendancy, tickAscendancyTarget } from './ascendancyEffects';
+import { applySkillDebuff, applyDamage, castSkill, computeEnemyHitBonus, createHitBatch, damagePlayer, executeEnemyAttack, fireEnemyProjectile, getSuppProjMods, killEnemy, pickStrafeDirection } from './combat';
 
 import { openAbyssalChamberChest } from './leagues/abyss';
 
@@ -133,6 +134,8 @@ export function update(dt) {
     runtime.movementGlobalCooldown = Math.max(0, runtime.movementGlobalCooldown - dt);
     if (runtime.movementGlobalCooldown <= 0) runtime.movementGlobalCooldownMax = 0;
   }
+  if (p.cycloneT>0) p.cycloneT -= dt;
+  if (p.phaseMeleeT>0) p.phaseMeleeT -= dt;
   if ((p.phaseDashT || 0) > 0) p.phaseDashT = Math.max(0, p.phaseDashT - dt);
   if ((p.momentumTimer || 0) > 0) {
     p.momentumTimer = Math.max(0, p.momentumTimer - dt);
@@ -302,8 +305,10 @@ export function update(dt) {
     }
   }
   if (p.rfActive && runtime.mode === 'map') {
-    const selfBurn = p.maxHp * 0.042 * (1 - Math.min(st.maxRes || 75, st.elementRes.fire) / 100) * dt;
-    p.hp -= selfBurn;
+    const selfBurn = (.9*p.maxHp+.7*p.maxEs) * (1 - Math.min(st.maxRes || 75, st.elementRes.fire) / 100) * dt;
+    const absorbed = Math.min(p.es,selfBurn);
+    p.es -= absorbed;
+    p.hp -= selfBurn-absorbed;
     if (p.hp <= 2) {
       p.hp = Math.max(1, p.hp); p.rfActive = false;
       spawnFloater(p.x, p.y - 36, 'RF EXTINGUISHED', '#fb923c', false);
@@ -491,20 +496,10 @@ export function update(dt) {
       const rfRawSupps = (state.skillSupports?.righteous_fire || []).slice(0, rfMaxSock).filter(Boolean);
       const rfLvl = effectiveSkillLevel('righteous_fire', st, rfRawSupps);
       const rfParams = computeSkillCastParams('righteous_fire', st, rfRawSupps, rfLvl);
-      const rfDefs = getSupportDefs(rfParams?.supps || []);
-      const rfRad = 195 * (rfParams ? rfParams.aoeMult : (1 + st.aoe / 100));
-      let rfSuppMult = 1+(p.crueltyPct||0)/100;
-      for (const g of rfDefs) {
-        if (g.moreDmg) rfSuppMult *= g.moreDmg;
-        if (g.moreSpellDmg) rfSuppMult *= g.moreSpellDmg;
-        if (g.moreBurnDotPct) rfSuppMult *= 1+g.moreBurnDotPct/100;
-        if (g.moreDotPct) rfSuppMult *= (1 + g.moreDotPct / 100);
-        if (g.elemMore?.elem === 'fire') rfSuppMult *= g.elemMore.mult;
-        if (g.elemMoreMap?.fire) rfSuppMult *= g.elemMoreMap.fire;
-      }
-      const rfDotMult = (1 + (st.dotMulti || 0) / 100) * (1 + (st.moreDot || 0) / 100) * rfSuppMult;
-      const rfDps = Math.max(getElemBaseDmg(st, 'fire') * 1.4, (p.maxHp + p.maxEs) * (0.28 + rfLvl * 0.035)) * rfDotMult;
-      hitEnemiesInRadius(p.x, p.y, rfRad, rfDps * 0.25, 'fire', [], 'righteous_fire', false, true);
+      p.rfRadius = skillAtLevel(SKILLS.righteous_fire,rfLvl).range*rfParams.aoeMult;
+      p.rfMore = (19+rfLvl)/100;
+      const rfDps = computeSkillDamageBreakdown('righteous_fire',st,rfParams.supps,rfLvl).totalDmg;
+      hitEnemiesInRadius(p.x,p.y,p.rfRadius,rfDps*.25,'fire',[],'righteous_fire',false,true);
     }
   }
 
@@ -529,12 +524,12 @@ export function update(dt) {
       if (!isChan) {
         runtime.winterOrbDecayTimer = (runtime.winterOrbDecayTimer ?? 0.8 * woDurMult) - dt;
         if (runtime.winterOrbDecayTimer <= 0) {
-          runtime.winterOrbStages = Math.max(0, (runtime.winterOrbStages || 0) - 1);
+          runtime.winterOrbStages = Math.max(1, runtime.winterOrbStages - 1);
           runtime.winterOrbDecayTimer = 0.8 * woDurMult;
         }
       }
       if (runtime.winterOrbStages > 0) {
-        const woRate = computeWinterOrbFireRate(runtime.winterOrbStages, woCastSpdPct);
+        const woRate = computeWinterOrbFireRate(runtime.winterOrbStages, woCastSpdPct,isChan);
         const fireInterval = woRate > 0 ? 1 / woRate : 1.2;
         if ((runtime.winterOrbFireCd || 0) > fireInterval) runtime.winterOrbFireCd = fireInterval;
         runtime.winterOrbFireCd = (runtime.winterOrbFireCd || 0) - dt;
@@ -555,7 +550,7 @@ export function update(dt) {
           if (woTarget) {
             runtime.winterOrbFireCd = Math.max(0, runtime.winterOrbFireCd + fireInterval);
             const activeWoSupps = woParams ? woParams.supps : woSupps;
-            const woBd = computeSkillDamageBreakdown('winter_orb', st, activeWoSupps, woLvl);
+            const woBd = computeSkillDamageBreakdown('winter_orb', st, activeWoSupps, woLvl,{weaponRoll:Math.random()});
             const woSk = SKILLS.winter_orb;
             const woAoeMult = woParams ? woParams.aoeMult : Math.max(0.45, 1 + st.aoe / 100 + (activeWoSupps.includes('aoe') ? 0.35 : 0) - (activeWoSupps.includes('conc') ? 0.28 : 0));
             const woProjSpdMult = (st.shrineProjSpeedMult || 1) * (1 + ((st.seqProjSpd || 0) + (st.gear.projectileSpeed || 0)) / 100);
@@ -631,7 +626,7 @@ export function update(dt) {
     } else if (e.prideTime > 0) {
       e.prideTime = st.prideRadius ? Math.max(0, e.prideTime - 2 * dt) : 0;
     }
-    const dormant = distanceSq > activeRangeSq;
+    const dormant = distanceSq > activeRangeSq || (target===p && p.phaseDashT>0);
     const cm = getEnemyCurseModifiers(e,st);
     const decay = dt*cm.ailmentDecayMult;
     // A permanent Mirage chill needs no offscreen ticks.
@@ -1063,22 +1058,21 @@ export function update(dt) {
     }
     pr.life -= dt;
 
-    if (pr.isOrb) {
-      pr.shardTick = (pr.shardTick || 0) - dt;
-      if (pr.shardTick <= 0) {
-        pr.shardTick = 0.16;
-        for (let k = 0; k < 3; k++) {
-          const sa = runtime.animTime * 4 + (k / 3) * Math.PI * 2;
-          runtime.projectiles.push({
-            fromTotemId:pr.fromTotemId, proxyHit:pr.proxyHit, x: pr.x, y: pr.y, vx: Math.cos(sa) * 560, vy: Math.sin(sa) * 560,
-            dmg: pr.dmg * 0.45, dmgMap: scaleDmgMap(pr.dmgMap, 0.45), elem: 'cold', supps: [], skillId: pr.skillId, isTriggered: true,
-            canCombo: false, color: '#bae6fd', life: 0.32, hitSet: new Set()
-          });
-        }
-      }
-    }
-
     const hitWall = !pr.returning && (pr.bounces || 0) <= 0 && !isWalkable(pr.x, pr.y);
+    if (pr.isOrb) {
+      const ending = hitWall || pr.life<=0;
+      const count = ending ? 39 : Math.floor(31*(1-pr.life/pr.orbLife));
+      while (pr.shards<count) {
+        const n = pr.shards++;
+        const angle = n<31 ? n*2.4 : 31*2.4+(n-31)*Math.PI/4;
+        runtime.projectiles.push({
+          fromTotemId:pr.fromTotemId,proxyHit:pr.proxyHit,x:pr.x,y:pr.y,vx:Math.cos(angle)*560,vy:Math.sin(angle)*560,
+          dmg:pr.dmg,dmgMap:pr.dmgMap,elem:'cold',supps:pr.supps,skillId:pr.skillId,isTriggered:pr.isTriggered,
+          frostShard:true,color:'#bae6fd',life:.32,hitSet:new Set()
+        });
+      }
+      if (!ending) continue;
+    }
     const tornadoReached = pr.isTornadoPrimary && (
       Math.hypot((pr.targetX ?? pr.x) - pr.x, (pr.targetY ?? pr.y) - pr.y) <= Math.max(18, Math.hypot(pr.vx, pr.vy) * dt * 1.15)
     );
@@ -1091,7 +1085,7 @@ export function update(dt) {
       for (let k = 0; k < secCnt; k++) {
         const sa = offset + (k / secCnt) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
         runtime.projectiles.push({
-          fromTotemId:pr.fromTotemId, proxyHit:pr.proxyHit, x: dx, y: dy, vx: Math.cos(sa) * 760, vy: Math.sin(sa) * 760,
+          fromTotemId:pr.fromTotemId, proxyHit:pr.proxyHit, x: dx, y: dy, vx:Math.cos(sa)*Math.hypot(pr.vx,pr.vy), vy:Math.sin(sa)*Math.hypot(pr.vx,pr.vy),
           dmg: pr.dmg, dmgMap: pr.dmgMap ? { ...pr.dmgMap } : null, elem: pr.elem,
           supps: pr.supps || [], skillId: pr.skillId, isTriggered: pr.isTriggered,
           color: pr.color, life: 0.48, ignited: pr.ignited,
@@ -1145,7 +1139,7 @@ export function update(dt) {
       if (pr.isOrb) {
         const orbR = pr.orbRadius || 150;
         runtime.effects.push({ type:'nova', x:pr.x, y:pr.y, r:orbR, life:0.28, maxLife:0.28, color:'#7dd3fc' });
-        hitEnemiesInRadius(pr.x, pr.y, orbR, pr.dmg * 1.35, 'cold', pr.supps || [], pr.skillId, true, pr.isTriggered, scaleDmgMap(pr.dmgMap, 1.35),pr.proxyHit);
+        pr.canReturn = false;
         audio.playShatter();
       }
       if (pr.canReturn && !pr.returning) {
@@ -1172,16 +1166,19 @@ export function update(dt) {
       }
       while (scanned < effects.length) {
         const effect = effects[scanned++];
-        if (effect.type === 'wall') walls.push(effect);
+        if (effect.type === 'wall' && effect.added) walls.push(effect);
       }
       for (const ef of walls) {
-        if (Math.hypot(ef.x-pr.x, ef.y-pr.y) < 72) {
+        const dx = pr.x-ef.x, dy = pr.y-ef.y;
+        if (Math.abs(dx*Math.cos(ef.ang)+dy*Math.sin(ef.ang))<=ef.len/2 &&
+            Math.abs(dx*Math.sin(ef.ang)-dy*Math.cos(ef.ang))<=32) {
           pr.ignited = true;
-          const extraFire = pr.dmg * 0.40;
+          const extraFire = ef.added*(3+Math.random()*2);
+          pr.wallBurn = {secondary:ef.secondary,duration:ef.duration};
           if (!pr.dmgMap) pr.dmgMap = { phys:0, fire:0, cold:0, light:0, chaos:0, [pr.elem || 'phys']: pr.dmg };
           pr.dmgMap = { ...pr.dmgMap, fire: (pr.dmgMap.fire || 0) + extraFire };
           const base = (pr.dmgMap as Record<PropertyKey, any>)[AILMENT_BASE];
-          if (base) (pr.dmgMap as Record<PropertyKey, any>)[AILMENT_BASE] = {...base,fire:(base.fire||0)+0.4*((base.phys||0)+(base.fire||0)+(base.cold||0)+(base.light||0)+(base.chaos||0))};
+          if (base) (pr.dmgMap as Record<PropertyKey, any>)[AILMENT_BASE] = {...base,fire:(base.fire||0)+extraFire};
           pr.dmg += extraFire;
           pr.color = '#fb923c';
           spawnFloater(pr.x, pr.y - 16, '\uE107 IGNITED!', '#fb923c', false); break;
@@ -1235,6 +1232,11 @@ export function update(dt) {
       }
       let hitDmg = pr.dmg;
       let hitMap = pr.dmgMap || null;
+      if (pr.frostShard || pr.isTornadoSecondary) {
+        const scale = pr.frostShard ? 1+2*(1-pr.life/.32) : Math.min(1,pr.life/.24);
+        hitDmg *= scale;
+        if (hitMap) hitMap = scaleDmgMap(hitMap,scale);
+      }
       if (pr.isFreezingPulse) {
         const ratio = Math.max(0, Math.min(1, (pr.distTraveled || 0) / Math.max(1, pr.maxDist || 480)));
         const falloff = 1 - (1 - (pr.falloffMin ?? 0.5)) * ratio;
@@ -1254,6 +1256,16 @@ export function update(dt) {
         volley = createHitBatch(volleySupports);
       }
       applyDamage(target, hitDmg, pr.elem, pr.supps, pr.skillId, pr.canCombo !== false, pr.isTriggered, hitMap, { ...pr.proxyHit, fromMinion:pr.isPhantasmProj, originX: pr.originX ?? p.x, originY: pr.originY ?? p.y, distance:pr.distTraveled, projectile:true, projectileSource:pr, split:pr.split || pr.hasSplit }, volley);
+      if (pr.skillId==='fireball' || pr.skillId==='frost_shot' || pr.skillId==='lightning_arrow') {
+        const r = pr.burstRadius || 110;
+        runtime.effects.push({type:'nova',x:target.x,y:target.y,r,life:.2,maxLife:.2,color:pr.color});
+        for (const other of findEnemiesNear(target.x,target.y,r,pr.skillId==='lightning_arrow' ? 4 : 60)) {
+          if (other===target) continue;
+          const dx=other.x-target.x, dy=other.y-target.y;
+          if (pr.skillId==='frost_shot' && dx*pr.vx+dy*pr.vy<.5*Math.hypot(dx,dy)*Math.hypot(pr.vx,pr.vy)) continue;
+          applyDamage(other,hitDmg,pr.elem,pr.supps,pr.skillId,true,pr.isTriggered,hitMap,pr.proxyHit,volley);
+        }
+      }
     };
 
     const hitR = pr.hitRadius || 26;
@@ -1264,7 +1276,7 @@ export function update(dt) {
         applyProjImpact({ isDummy:true, x:dummy.x, y:dummy.y }, 'dummy');
         if ((pr.pierces || 0) > 0) {
           pr.pierces--;
-          if (!pr.isFreezingPulse && !pr.isFrostbolt && !pr.isTornadoPrimary) continue;
+          if (!pr.isFreezingPulse && !pr.isFrostbolt && pr.skillId!=='soulrend' && !pr.isTornadoPrimary) continue;
         } else {
           if (pr.canReturn && !pr.returning) {
             const retMult = pr.returnDamageMult ?? 0.50;
@@ -1277,7 +1289,7 @@ export function update(dt) {
       }
     }
 
-    const isWidePierce = !!(pr.isFreezingPulse || pr.isFrostbolt || pr.isTornadoPrimary);
+    const isWidePierce = !!(pr.isFreezingPulse || pr.isFrostbolt || pr.skillId==='soulrend' || pr.isTornadoPrimary);
     if (isWidePierce) {
       const hits = findEnemiesNear(pr.x, pr.y, hitR, 24).filter(e => !pr.hitSet.has(e.id));
       for (const h of hits) {
@@ -1334,30 +1346,23 @@ export function update(dt) {
       damagePlayer(ef.dmg,false,{dmgType:'light',attacker:ef.attacker, source:ef.source});
       if (runtime.mode!=='map') break;
     }
-    if (ef.type === 'wall') {
-      ef.tick -= dt;
-      if (ef.tick <= 0) { ef.tick = 0.4; hitEnemiesInRadius(ef.x, ef.y, 75, ef.dmg, 'fire', ef.supps || [], ef.skillId, false, true, ef.dmgMap || null,ef.proxyHit); }
-    } else if (ef.type === 'toxic_pod') {
-      ef.tick -= dt;
-      if (ef.tick <= 0) {
-        ef.tick = 0.35;
-        let suppDotMult = 1+(p.crueltyPct||0)/100;
-        for (const g of getSupportDefs(ef.supps || [])) {
-          if (g.moreDotPct) suppDotMult *= (1 + g.moreDotPct / 100);
-        }
-        const dotScale = (1 + (st.dotMulti || 0) / 100) * (1 + (st.moreDot || 0) / 100) * suppDotMult;
-        const podDmg = ef.dmg * dotScale;
-        const podMap = ef.dmgMap ? scaleDmgMap(ef.dmgMap, dotScale, 1) : null;
-        const targets = findEnemiesNear(ef.x, ef.y, ef.r + 20, 40);
-        const batch = targets.length > 1 ? createHitBatch(ef.supps || []) : undefined;
-        targets.forEach(e => {
-          applyDamage(e, podDmg, ef.elem || 'chaos', ef.supps || [], ef.skillId || 'toxic_rain', true, true, podMap, {...ef.proxyHit,isDot:true}, batch);
-        });
-        if (runtime.mode === 'hideout') {
-          const dummy = runtime.props.find(pr => pr.type === 'dummy');
-          if (dummy && Math.hypot(dummy.x - ef.x, dummy.y - ef.y) <= ef.r + 24)
-            applyDamage({ isDummy:true, x:dummy.x, y:dummy.y }, podDmg, ef.elem || 'chaos', ef.supps || [], ef.skillId || 'toxic_rain', true, true, podMap, {isDot:true});
-        }
+    if (ef.type==='skill_dot' || ef.type==='wall' || ef.type==='toxic_pod') {
+      ef.tick += Math.min(dt,Math.max(0,ef.life+dt));
+      if (ef.tick>=.2 || ef.life<=0) {
+        const amount = ef.dmg*ef.tick;
+        ef.tick = 0;
+        const opts = {...ef.proxyHit,isDot:true};
+        if (ef.target) {
+          if (ef.target.dead) ef.life = 0;
+          else applyDamage(ef.target,amount,ef.elem,[],ef.skillId,false,true,null,opts);
+        } else if (ef.type==='wall') {
+          for (const enemy of nearby(ef,ef.len/2+24)) {
+            const dx=enemy.x-ef.x,dy=enemy.y-ef.y;
+            if (Math.abs(dx*Math.sin(ef.ang)-dy*Math.cos(ef.ang))>32) continue;
+            applyDamage(enemy,amount,'fire',[],ef.skillId,false,true,null,opts);
+            if (ef.secondary) applySkillDebuff(enemy,ef.skillId,'fire',ef.secondary,ef.duration);
+          }
+        } else hitEnemiesInRadius(ef.x,ef.y,ef.r,amount,'chaos',[],ef.skillId,false,true,null,opts);
       }
     }
     if (ef.life <= 0) {
@@ -1382,6 +1387,9 @@ export function update(dt) {
         runtime.effects.push({type:'slam',eruption:ef.supportProc,ang:ef.ang,x:ef.x,y:ef.y,r:ef.r,life:0.32,maxLife:0.32,color:ef.color});
         hitEnemiesInRadius(ef.x,ef.y,ef.r,ef.dmg,ef.supportProc==='fissure'?'fire':'cold',[],null,false,true,ef.dmgMap,
           {...ef.proxyHit,supportProc:ef.supportProc});
+      } else if (ef.type==='ground_wave') {
+        runtime.effects.push({type:'slam',x:ef.x,y:ef.y,r:ef.r,life:.24,maxLife:.24,color:ef.color});
+        hitEnemiesInRadius(ef.x,ef.y,ef.r,ef.dmg,ef.elem,ef.supps,ef.skillId,true,ef.isTriggered,ef.dmgMap,ef.proxyHit);
       } else if (ef.type === 'god_hammer') {
         runtime.effects.push({ type:'slam', x:ef.x, y:ef.y, r:ef.r, life:0.35, maxLife:0.35, color:'#fbbf24' });
         audio.playSlam();

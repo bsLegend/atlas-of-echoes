@@ -205,7 +205,8 @@ export function applyHitAilments(ctx: HitAilmentContext) {
     if (!(damage>0 && t>0) || !can(type,guaranteed)) return;
     const [coef,min,cap,seconds] = effects[type];
     const m = coef*(damage/t)**0.4*(1+(stat('nonDamagingAilmentEffect')+stat(type+'EffectMod'))/100);
-    if (m+1e-12>=min) add(type,Math.min(cap,Math.max(min,m)),seconds*duration(type));
+    const siphon = type==='shock' && s.siphonShock;
+    if (siphon || m+1e-12>=min) add(type,Math.min(siphon ? .6 : cap,Math.max(min,m)),seconds*duration(type));
   }
   if (!blocked) {
     if (!secrets) {

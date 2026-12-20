@@ -13,7 +13,7 @@ export function bladeInterval(count: number, quality = state.equippedGems[id]?.a
 }
 
 export function bladeRadius(level: number, mult: number) {
-  return (SKILLS[id].range + 4 * Math.floor(Math.min(20, level) / 5)) * mult;
+  return (SKILLS[id].range + 5 * Math.floor((level-1) / 7)) * mult;
 }
 
 export function addBlades(params: ReturnType<typeof computeSkillCastParams>, level: number, scale: number, triggered: boolean, repeat = false) {
@@ -53,7 +53,7 @@ export function updateBladeVortex(dt: number, st = getPlayerStats()) {
   while (p.bvBlades.length && p.bvHitTimer <= 1e-9) {
     p.bvHitTimer += bladeInterval(count);
     p.bvPulse = 1;
-    const hit = computeSkillDamageBreakdown(id, st, links, level, { dmgScale:p.bvScale });
+    const hit = computeSkillDamageBreakdown(id, st, links, level, { dmgScale:p.bvScale, weaponRoll:Math.random() });
     hitEnemiesInRadius(p.x, p.y, p.bvRadius, hit.totalDmg, hit.dominantElem, links, id,
       true, p.bvTriggered, hit.dmgMap, { exactRadius:true, originX:p.x, originY:p.y });
   }

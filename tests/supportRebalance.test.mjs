@@ -33,7 +33,8 @@ test('exclusions work in both directions, including trigger and cost conversions
     assert.equal(isSupportCompatible(sk,a,[b]),false);
     assert.equal(isSupportCompatible(sk,b,[a]),false);
   }
-  assert.ok(isSupportCompatible(SKILLS.cleave,'trauma'));
+  assert.ok(!isSupportCompatible(SKILLS.cleave,'trauma'));
+  assert.ok(isSupportCompatible({...SKILLS.cleave,tags:[...SKILLS.cleave.tags,'Strike']},'trauma'));
   assert.ok(!isSupportCompatible(SKILLS.bone_shatter,'trauma'));
   for (const id of ['flame_wall','righteous_fire']) assert.ok(isSupportCompatible(SKILLS[id],'burning_damage'));
 });
@@ -44,9 +45,9 @@ test('round the product once before Archmage surcharge and Lifetap conversion',(
   const links=['archmage','inspiration','gmp'];
   const cost=params('fireball',st,links);
   close(cost.manaCostMult,1.5*0.68*1.5);
-  assert.equal(cost.manaCost,Math.round(12*1.15*1.5*0.68*1.5)+10);
+  assert.equal(cost.manaCost,Math.round(7*1.15*1.5*0.68*1.5)+10);
   assert.equal(cost.archmageAddedLight,Math.round(cost.manaCost*0.85));
-  close(damage({},'fireball',st,links).base.light,cost.archmageAddedLight*SKILLS.fireball.dmg);
+  close(damage({},'fireball',st,links).base.light,cost.archmageAddedLight*SKILLS.fireball.addedDmgEff);
   hero.skillSockets.fireball=2;
   hero.skillSupports.fireball=['lifetap','inspiration'];
   const life=castSkill('fireball',300,200);
@@ -181,6 +182,7 @@ test('real hits apply penetration, conditional modifiers, Withered and control t
 test('Greater Fork splits twice and speed applies at spawn',async()=>{
   const hero=setup();
   const {update}=await load('engine/update');
+  r.winterOrbStages = 0;
   hero.skillSupports.fireball=['greater_fork','faster_projectiles'];
   hero.skillSockets.fireball=2;
   castSkill('fireball',500,200);

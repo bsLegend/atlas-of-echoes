@@ -30,7 +30,7 @@ function snapshot(st) {
       shrineMoreDmg, lifetapActive, infusionActive, rage, seqMoreElem, seqMorePhys,
       seqMeleeAoeDmg, spellIncrease, dmgPct, physDmgPct, fireDmgPct, coldDmgPct, lightDmgPct,
       brandDmgPct, totemDmgPct, chaosDmgPct, season, asc:{ druidicChampion:st.asc.druidicChampion, pyromanticPact:st.asc.pyromanticPact } },
-    player:{ trinityTimer:Number(p.trinityTimer>0), momentumTimer:Number(p.momentumTimer>0),
+    player:{ rfActive:p.rfActive, rfMore:p.rfMore, soulCharges:p.soulCharges, trinityTimer:Number(p.trinityTimer>0), momentumTimer:Number(p.momentumTimer>0),
       momentumStacks:p.momentumStacks, hp:p.hp, maxHp:p.maxHp, es:p.es, maxEs:p.maxEs,
       esLeechT:Number(p.esLeechT>0), innervationT:Number(p.innervationT>0), intensityStacks:p.intensityStacks,
       trinityResonance:p.trinityResonance, traumaSupportStacks:p.traumaSupportStacks }
@@ -58,7 +58,7 @@ export function prepareDamage(st, dt:number) {
     const sk = SKILLS[id];
     if (st.uniques.has('voidforge')) break;
     // Weapon attacks roll their local range per cast and cannot reuse a cached hit.
-    if (!sk || !sk.dmg || sk.bv || sk.tags.includes('Attack') || sk.kind === 'attack') continue;
+    if (!sk || sk.type==='wall' || sk.type==='rf' || !sk.dmg || sk.bv || sk.tags.includes('Attack') || sk.kind === 'attack') continue;
     const sockets = Math.max(1, Math.min(5, state.skillSockets[id] || 1));
     const supports = (state.skillSupports[id] || []).slice(0,sockets).filter(g => g && isSupportCompatible(sk,g,state.skillSupports[id].slice(0,sockets)));
     const level = effectiveSkillLevel(id, st, supports);
@@ -127,6 +127,8 @@ export function castDamage(id:string, st, supports:string[], level:number, dmgSc
       c.supports.length === supports.length && c.supports.every((g,i)=>g === supports[i]));
     if (index >= 0 && keyOf(snapshot(st)) === ready.key) {
       const result = ready.results[index];
+      // Each prepared spell roll is valid for one cast only.
+      if (sk.baseMin!=null) ready.casts[index] = {...ready.casts[index],id:''};
       // Structured cloning omits symbol keys. Give every cast its own damage map.
       const base = scaleDmgMap(result.base, baseScale);
       const dmgMap = scaleDmgMap(result.dmgMap, dmgScale);
@@ -134,5 +136,5 @@ export function castDamage(id:string, st, supports:string[], level:number, dmgSc
       return { ...result, totalDmg:result.totalDmg*dmgScale, base, dmgMap };
     }
   }
-  return calculateSkillDamage(runtime.player, id, st, supports, level, { dmgScale, baseScale, weaponRoll });
+  return calculateSkillDamage(runtime.player, id, st, supports, level, { dmgScale, baseScale, weaponRoll:weaponRoll ?? (sk?.baseMin!=null ? Math.random() : undefined) });
 }

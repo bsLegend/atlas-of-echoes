@@ -1167,7 +1167,7 @@ export const Engine3D = {
     }
 
     if (p.rfActive) {
-      const rfRad = 195 * (1 + (heroStats.aoe || 0) / 100);
+      const rfRad = runtime.player.rfRadius;
       placeDisc(p.x, 1.9, p.y, rfRad, '#ea580c', 0.18 + Math.sin(t * 9) * 0.05);
       placeRing(p.x, 3.2, p.y, rfRad, '#fb923c', 0.92);
       placeRing(p.x, 3.8, p.y, rfRad * 0.82, '#fde047', 0.65);

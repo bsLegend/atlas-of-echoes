@@ -261,6 +261,8 @@ export function getPlayerStats(): Record<string, any> {
       'lifeOnHit','rageMelee','attackIgnite','slowerRage','curseCast','projectileCrit','critDefence','physToChaos',
       'endDuration','frenzyDuration','powerDuration','costEfficiency','attackEfficiency','shieldDefences','extremityArmour',
       'helmShield','chestEvasion','totemCrit','totemMulti','chaosCap','shockCap','coldDotMulti','spellMulti',
+      'avoidStun','ignoreCastingStun','stunThreshold','stunRecovery','blockRecovery','fortifyRecovery','stunLife',
+      'stunEsRegen','stunLifeRegen','recentStunRegen','recentStunArea','meleeStunPower','castingStunMore',
       'rageCap','fortifyCap','fireCap','coldCap','lightCap','bowDot','esRegenPct','mpRegenPct','firePen','coldPen','lightPen']) {
       if (x[key]) gear[key]=(gear[key]||0)+x[key];
     }
@@ -583,9 +585,9 @@ export function getPlayerStats(): Record<string, any> {
   if (uniques.has('badge')) maxFrenzy = maxPower;
   const warlord = runtime.player.warlordT > 0;
   if (warlord) dmgPct += 15;
-  const adrenaline = uniques.has('death_rush') && runtime.player.adrenalineT > 0;
-  if (adrenaline) { dmgPct += 25; physDr += 5; }
-  const haste = (adrenaline ? 15 : 0) + (uniques.has('perseverance') ? 15 : 0);
+  const adrenaline = runtime.player.adrenalineT > 0;
+  if (adrenaline) { dmgPct += 100; physDr += 10; }
+  const haste = (adrenaline ? 25 : 0) + (uniques.has('perseverance') ? 15 : 0);
   atkSpd += haste;
   const slowImmune = uniques.has('kaoms_roots') || gear.avoidSlow >= 100;
   if (!slowImmune && !masteryFlags.has('prot_immune_slow') && !shrineImpenetrable && (runtime.player.hinderT || 0) > 0) { speed = Math.round(speed * (0.70)); }
@@ -664,7 +666,17 @@ export function getPlayerStats(): Record<string, any> {
     aoe+=gear.critArea||0;
     addGear('block',gear.critBlock);
   } else critMulti+=gear.noCritMulti||0;
-  if (clock.timers.stun>clock.time) addGear('block',gear.stunBlock);
+  if (clock.timers.stun>clock.time) {
+    addGear('block',gear.stunBlock);
+    aoe+=gear.recentStunArea||0;
+    lifeRegenPct+=gear.recentStunRegen||0;
+  }
+  if (clock.timers.stunRegen>clock.time) {
+    lifeRegenPct+=gear.stunLifeRegen||0;
+    addGear('esRegenPct',gear.stunEsRegen);
+  }
+  if (clock.timers.stunnedCasting>clock.time && gear.castingStunMore)
+    moreSpellDmg=(100+moreSpellDmg)*(1+gear.castingStunMore/100)-100;
   if (!(clock.timers.block>clock.time)) addGear('block',gear.noBlockChance);
   if (asc.masterOfMetal && clock.timers.impaled>clock.time) armor+=1000;
   if (clock.timers.hit>clock.time) {
@@ -932,6 +944,7 @@ export function getPlayerStats(): Record<string, any> {
     actionOnlySpeed,
     actionSpeed: Math.max(asc.oneStepAhead?1.05:0,(1+actionOnlySpeed/100)*(chilled ? 0.65 : 1)),
     castSpeedBonus:(gear.castSpeed || 0),
+    stunLifeBase:keystones.has('ci') ? Math.max(1,Math.round(hp*(1+hpPct/100))) : fullLife,
     fullLife, lifeRecovery:keystones.has('vaal_pact') ? 0 : 1,
     spellIncrease:rathpith*2+(uniques.has('voidbat') ? effPower*25 : 0)+(gear.spellDamage || 0),
     spellCritBaseBonus:rathpith/10+(gear.spellCrit || 0),

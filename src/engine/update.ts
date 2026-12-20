@@ -1,3 +1,4 @@
+import { recoveringFromHit } from './playerStun';
 import { fireDotResistanceMultiplier } from './exposure';
 import { skillAtLevel } from '../data/skillLevels';
 import { curseBlast, updateCurseSupports, curseDotDamage, updateEnemyCurses, getEnemyCurseModifiers } from './curses';
@@ -430,7 +431,7 @@ export function update(dt) {
   }
 
   let mx = 0, my = 0;
-  if ((p.freezeT || 0) <= 0) {
+  if ((p.freezeT || 0) <= 0 && !recoveringFromHit()) {
     if (runtime.keys['KeyW']) my -= 1;
     if (runtime.keys['KeyS']) my += 1;
     if (runtime.keys['KeyA']) mx -= 1;
@@ -470,7 +471,7 @@ export function update(dt) {
     }
   }
 
-  if ((p.freezeT || 0) <= 0) {
+  if ((p.freezeT || 0) <= 0 && !recoveringFromHit()) {
     for (let i = 0; i < state.hotbar.length; i++) {
       const code = state.skillKeys[i];
       const held = code === 'RMB' ? runtime.mouse.right : runtime.keys[code];

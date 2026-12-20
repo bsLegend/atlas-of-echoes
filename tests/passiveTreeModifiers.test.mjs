@@ -572,3 +572,75 @@ test('Ramako replaces fire DoT resistance only while stationary and within six m
   e.x-=241;
   close(fireDotResistanceMultiplier(e,st,10),.8);
 });
+
+const {resolvePlayerStun,recoveringFromHit}=await server.ssrLoadModule('/src/engine/playerStun.ts');
+const {castSkill}=await server.ssrLoadModule('/src/engine/combat.ts');
+test('a stunning hit interrupts actions until recovery, Unwavering prevents it and refund restores stun',async()=>{
+  const store=await server.ssrLoadModule('/src/state/store.ts');
+  setup({allocatedNodes:[40907]});
+  const p=runtime.player;
+  p.recentHitTimer=0;
+  fixedRoll(.4,()=>damagePlayer(p.maxHp*.55,false,{spell:true,dmgType:'fire'}));
+  assert.equal(recoveringFromHit(),false);
+  store.state.allocatedNodes=[];
+  p.hp=p.maxHp;
+  p.recentHitTimer=0;
+  fixedRoll(.4,()=>damagePlayer(p.maxHp*.55,false,{spell:true,dmgType:'fire'}));
+  assert.ok(recoveringFromHit());
+  assert.equal(castSkill('fireball',0,0),false);
+  ascCombat().time+=.35;
+  assert.equal(recoveringFromHit(),false);
+});
+
+test('stun and block recovery add, block does not grant Trial of the Faith, casting and regen expire independently',()=>{
+  const st=setup({allocatedNodes:[45657,55381,22577]});
+  const c=ascCombat();
+  assert.equal(resolvePlayerStun(st,st.fullLife,'fire',true),false);
+  close(c.timers.blockEnd,.175);
+  assert.equal(c.timers.stunRegen,undefined);
+  c.time=1;
+  c.timers.casting=1.5;
+  assert.ok(resolvePlayerStun(st,st.fullLife,'fire',false));
+  close(c.timers.stunEnd,1+.35/1.5);
+  close(getPlayerStats().lifeRegenPct,st.lifeRegenPct+5);
+  close(getPlayerStats().gear.esRegenPct,(st.gear.esRegenPct||0)+5);
+  c.time=2;
+  close(getPlayerStats().lifeRegenPct,st.lifeRegenPct);
+  close(getPlayerStats().moreSpellDmg,25);
+  c.time=5;
+  close(getPlayerStats().moreSpellDmg,0);
+});
+
+test('stun threshold, physical-only immunity and Adrenaline duration use the selected effects',()=>{
+  let st=setup({allocatedNodes:[14001]});
+  fixedRoll(0,()=>assert.equal(resolvePlayerStun(st,.14*st.fullLife,'cold',false),false));
+  st=setup(mastery('Physical Mastery','Cannot be Stunned'));
+  assert.equal(resolvePlayerStun(st,st.fullLife,'phys',false),false);
+  assert.ok(resolvePlayerStun(st,st.fullLife,'fire',false));
+  runtime.player.adrenalineT=0;
+  st=setup(mastery('Stun Mastery','Adrenaline'));
+  assert.ok(resolvePlayerStun(st,st.fullLife,'phys',false));
+  close(runtime.player.adrenalineT,7);
+  close(getPlayerStats().dmgPct,st.dmgPct+100);
+  runtime.player.adrenalineT=0;
+});
+
+test('Vaal Pact blocks Life Gain on Hit support while retaining melee leech',()=>{
+  for (const active of [false,true]) {
+    const st=setup({allocatedNodes:active?[10808]:[]});
+    const p=runtime.player;
+    p.hp=1;
+    fixedRoll(.99,()=>applyDamage(exposureTarget(),100,'phys',['life_gain_on_hit'],'cleave',false,false,null,{}, {stats:()=>st}));
+    // The base 1% life leech is instant with Vaal Pact. Compare the same hit without the support.
+    const supported=p.hp;
+    p.hp=1;
+    fixedRoll(.99,()=>applyDamage(exposureTarget(),100,'phys',[],'cleave',false,false,null,{}, {stats:()=>st}));
+    close(supported-p.hp,active?0:9.5);
+    if (active) {
+      assert.ok(p.hp>1);
+      p.hp=1;
+      handleLeech(st,1000,'hp',true);
+      close(p.hp,1+st.fullLife*.1);
+    }
+  }
+});

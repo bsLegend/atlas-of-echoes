@@ -185,7 +185,7 @@ function wither(e,duration:number) {
   stacks.push(duration);
 }
 
-on('ASCENDANCY_KILL', e=>{
+on('ASCENDANCY_KILL', ({enemy:e,lifeRecovery})=>{
   const f=ascendancyFlags(), a=ascCombat(), p=runtime.player;
   a.timers.kill=a.time+4;
   if (f.headsman) {
@@ -193,7 +193,7 @@ on('ASCENDANCY_KILL', e=>{
     if (isElite(e)) a.timers.execute=a.time+20;
   }
   if (f.polymath) {
-    p.hp=Math.min(p.maxHp,p.hp+p.maxHp*a.masteries/100);
+    if (lifeRecovery) p.hp=Math.min(p.maxHp,p.hp+p.maxHp*a.masteries/100);
     p.es=Math.min(p.maxEs,p.es+p.maxEs*a.masteries/100);
     p.mp=Math.min(p.effectiveMaxMp,p.mp+p.maxMp*a.masteries/100);
   }

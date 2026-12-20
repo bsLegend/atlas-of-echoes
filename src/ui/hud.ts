@@ -1446,9 +1446,9 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     const duration = p.adrenalineT.toFixed(1) + 's';
     buffs.push({
       key:'death_rush', label:'Adrenaline ' + duration, title:'Adrenaline', icon:'DR',
-      pillClass:'buff-pill pointer-events-auto text-rose-200', category:'Death Rush',
+      pillClass:'buff-pill pointer-events-auto text-rose-200', category:'Adrenaline',
       accentColor:'#fb7185', duration,
-      stats:['+15% Attack, Cast and Movement Speed', '+25% Damage', '+5% Physical Damage Reduction']
+      stats:['+25% Attack, Cast and Movement Speed', '+100% Damage', '+10% Physical Damage Reduction']
     });
   }
 

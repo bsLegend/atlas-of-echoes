@@ -74,7 +74,7 @@ export function tickImpulse(e:Enemy,dt:number) {
   if ((v.remaining-=step)<=0) e.impulse=undefined;
 }
 
-export function supportHit(defs:SupportDef[],e:Enemy,hit,dmg:number,level:number,proxy:boolean,opts,gear:Record<string,number>={}) {
+export function supportHit(defs:SupportDef[],e:Enemy,hit,dmg:number,level:number,proxy:boolean,opts,gear:Record<string,number>={},lifeRecovery=1) {
   const p=runtime.player;
   for (const g of defs) {
     if (g.blindChance && Math.random()<g.blindChance) e.blindT=g.blindDuration;
@@ -96,7 +96,7 @@ export function supportHit(defs:SupportDef[],e:Enemy,hit,dmg:number,level:number
       }
     }
     if (e.isDummy) continue;
-    if (g.lifeOnHitBase) p.hp=Math.min(p.maxHp,p.hp+g.lifeOnHitBase+g.lifeOnHitPerLvl*level);
+    if (lifeRecovery && g.lifeOnHitBase) p.hp=Math.min(p.maxHp,p.hp+g.lifeOnHitBase+g.lifeOnHitPerLvl*level);
 
   }
 }

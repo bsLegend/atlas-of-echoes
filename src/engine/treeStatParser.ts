@@ -55,6 +55,9 @@ const increased: Record<string,string> = {
   'warcry duration':'warcryDuration','warcry speed':'warcrySpeed',
   'warcry cooldown recovery rate':'warcryCdr','warcry buff effect':'warcryBuff',
   'total power counted by warcries':'warcryPower','taunt duration':'tauntDuration',
+  'stun threshold':'stunThreshold','stun and block recovery':'stunRecovery','block recovery':'blockRecovery',
+  'stun and block recovery per fortification':'fortifyRecovery',
+  "area of effect if you have stunned an enemy recently":'recentStunArea',
   'fortification duration':'fortifyDuration','stun duration on enemies':'stunDuration',
   'stun duration with staves on enemies':'staff:stunDuration','stun duration with bows on enemies':'bow:stunDuration',
   'stun duration with two handed melee weapons on enemies':'twoHand:stunDuration',
@@ -128,6 +131,9 @@ const flat: Record<string,string> = {
   'chaos damage over time multiplier':'chaosDotMulti'
 };
 const chance = {
+  'avoid being stunned':'avoidStun','ignore stuns while casting':'ignoreCastingStun',
+  'avoid being stunned while holding a shield':'shield:avoidStun',
+  'gain a power charge when you stun with melee damage':'meleeStunPower',
   'aggravate bleeding on targets you hit with attacks':'aggravate',
   'aggravate bleeding on targets you critically strike with attacks':'critAggravate',
   'aggravate bleeding on targets you stun with attacks hits':'stunAggravate',
@@ -261,6 +267,12 @@ const mechanics: Record<string,string> = {
   'prevent +50% of reflected damage':'reflect',
   'prevent +60% of reflected elemental damage':'reflect_elemental',
   'chance to suppress spell damage is lucky':'lucky_suppress',
+  'every rage also grants 1% increased stun threshold':'rage_threshold',
+  'cannot be stunned by hits that deal only physical damage':'physical_stun_immunity',
+  "cannot be stunned if you haven't been hit recently":'first_stun_immunity',
+  "hits against you cannot be critical strikes if you've been stunned recently":'stun_crit_immunity',
+  'gain adrenaline when stunned, for 2 seconds per 100ms of stun duration':'stun_adrenaline',
+  '50% of your energy shield is added to your stun threshold':'es_threshold',
   'exposure you inflict applies at least -18% to the affected resistance':'exposure_floor',
   'fire exposure you inflict applies an extra -5% to fire resistance':'fire_exposure',
   '60% increased critical strike chance against enemies with lightning exposure':'exposed_crit',
@@ -299,6 +311,11 @@ const mechanics: Record<string,string> = {
 };
 
 const templates:[RegExp,string][] = [
+  [/^(\d+)% of damage taken from stunning hits is recovered as life$/,'stunLife'],
+  [/^(\d+)% more spell damage if you've been stunned while casting recently$/,'castingStunMore'],
+  [/^regenerate (\d+)% of energy shield over 1 second when stunned$/,'stunEsRegen'],
+  [/^regenerate (\d+)% of life over 1 second when stunned$/,'stunLifeRegen'],
+  [/^regenerate (\d+)% of life per second if you have stunned an enemy recently$/,'recentStunRegen'],
   [/^impales you inflict last (\d+) additional hit$/,'extraImpaleHits'],
   [/^prevent \+(\d+)% of suppressed spell damage$/,'preventSuppressed'],
   [/^recover (\d+) energy shield when you suppress spell damage$/,'esSuppress'],

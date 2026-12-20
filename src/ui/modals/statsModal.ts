@@ -435,7 +435,7 @@ export function renderStatsOtherTab({ st, p, cls }) {
   const movMetrics = primaryMovId ? computeSkillMetrics(primaryMovId) : null;
   const movLvl = movMetrics ? movMetrics.skLvl : 1;
   const movCd = movMetrics ? movMetrics.effectiveCd : 0;
-  const lf = state.lootFilterOverrides?.[state.lootFilter] ? { label: LOOT_FILTERS[state.lootFilter].label + '*', desc: 'Custom ground loot visibility' } : (typeof LOOT_FILTERS !== 'undefined' && LOOT_FILTERS[state.lootFilter]) || { label: 'ALL', desc: '' };
+  const lf = (state.lootFilterOverrides?.[state.lootFilter] || state.lootGearRules?.[state.lootFilter]?.length) ? { label: LOOT_FILTERS[state.lootFilter].label + '*', desc: 'Custom ground loot visibility' } : (typeof LOOT_FILTERS !== 'undefined' && LOOT_FILTERS[state.lootFilter]) || { label: 'ALL', desc: '' };
   const deathLossPct = typeof getDeathXpLossPct === 'function' ? Math.round(getDeathXpLossPct(state.level) * 100) : 0;
 
   const mpRegenRate = st.mpRegenMult * (10 + (st.maxMp || 0) * 0.045 + (st.mpRegen || 0) + ((p.siphonBuffT || 0) > 0 ? 18 : 0));

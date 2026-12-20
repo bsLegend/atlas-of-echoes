@@ -410,7 +410,7 @@ export function updateHUD() {
   const lf = LOOT_FILTERS[state.lootFilter] || LOOT_FILTERS.all;
   const lfBtn = document.getElementById('btnLootFilter');
   if (lfBtn) {
-    const custom = !!state.lootFilterOverrides?.[state.lootFilter];
+    const custom = !!(state.lootFilterOverrides?.[state.lootFilter] || state.lootGearRules?.[state.lootFilter]?.length);
     lfBtn.textContent = `\uE12C Filter: ${lf.label}${custom ? '*' : ''}`;
     lfBtn.title = `Loot Filter: ${custom ? 'Customized ' + lf.label : lf.desc} (Click to edit)`;
     lfBtn.className = `arpg-btn rounded py-1 font-semibold ${lf.cls}`;

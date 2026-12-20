@@ -1,4 +1,4 @@
-import { filterKey } from '../data/lootFilter';
+import { gearAction, filterKey } from '../data/lootFilter';
 import { emit } from '../events';
 import { cards } from '../data/divination';
 import { ACTIVATION_MEDIUMS, SUPPORT_GEMS, pickRitualSupport } from '../data/supports';
@@ -84,6 +84,8 @@ export const UBER_STRICT_SHOW_CUR = new Set(['simulacrum_splinter', 'delirium_or
 export function passesLootFilter(entry, filterId = (typeof state !== 'undefined' && state ? state.lootFilter : 'all')) {
   if (!entry) return false;
   const f = LOOT_FILTER_ORDER.includes(filterId) ? filterId : 'all';
+  const action = gearAction(entry, state?.lootGearRules?.[f]);
+  if (action) return action !== 'hide';
   const rules = state?.lootFilterOverrides?.[f];
   if (rules) {
     const override = rules[filterKey(entry)];

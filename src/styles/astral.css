@@ -919,7 +919,7 @@ body:has(#activeMapModsPanel:not(.hidden)) #gemNotices {
 #modal-lootFilter :is(.arpg-btn,.tl-tab) { padding: 6px 10px; white-space: nowrap; font-weight: 600; }
 #filterPresets, #filterTabs { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
 #filterPresets .tl-tab-active, #filterTabs .tl-tab-active { border-color: var(--gold); box-shadow: inset 0 -2px var(--gold); }
-#filterTabs { padding-top: 10px; border-top: 1px solid var(--line); }
+#filterTabs { grid-template-columns: repeat(7, 1fr) auto auto; padding-top: 10px; border-top: 1px solid var(--line); }
 #filterSearch { border: 1px solid var(--line); border-radius: 4px; padding: 7px 10px; background: var(--midnight); }
 #filterSearch:focus { outline: 1px solid var(--cyan); }
 #filterSummary { color: #bae6fd; }
@@ -928,6 +928,24 @@ body:has(#activeMapModsPanel:not(.hidden)) #gemNotices {
 #filterList header { display: flex; align-items: center; gap: 12px; padding: 5px 10px; background: var(--glass); }
 #filterList h3 { margin-right: auto; font-weight: 700; color: var(--gold); letter-spacing: .05em; }
 #filterList header .arpg-btn { padding: 3px 8px; min-width: 56px; }
+.gear-editor { display: grid; gap: 8px; padding: 12px; }
+.gear-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(110px, 1fr); gap: 8px; }
+#gearConditions { display: grid; gap: 6px; }
+.gear-editor :is(select,textarea) { min-width: 0; background: var(--midnight); color: #e0f2fe; padding: 8px; border: 1px solid var(--line); border-radius: 4px; }
+.gear-editor textarea { height: 110px; resize: none; overflow-wrap: anywhere; }
+.gear-editor select:disabled { opacity: .5; }
+.gear-priority { display: flex; align-items: center; gap: 5px; padding: 10px; border-top: 1px solid var(--line); }
+.gear-priority span { flex: 1; }
+.gear-highlight { color: var(--gold); }
+.gear-hide { color: #fda4af; }
+.gear-show { color: var(--cyan); }
+@media (max-width: 860px) {
+  #modal-lootFilter #filterTabs { grid-template-columns: repeat(5,1fr); }
+}
+@media (max-width: 540px) {
+  #modal-lootFilter #filterTabs { grid-template-columns: repeat(3,1fr); }
+  .gear-row { grid-template-columns: minmax(0,1fr); }
+}
 .filter-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(230px,100%),1fr)); gap: 5px; padding: 8px; }
 .filter-grid button { display: flex; align-items: center; gap: 8px; text-align: left; padding: 7px 9px; color: #94a3b8; background: #101523; border: 1px solid #334155; border-radius: 4px; }
 .filter-grid button span { flex: none; width: 16px; text-align: center; border: 1px solid currentColor; border-radius: 3px; }

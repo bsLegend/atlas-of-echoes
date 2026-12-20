@@ -1,4 +1,4 @@
-import { editLootFilter } from './modals/lootFilterModal';
+import { editLootFilter, changeGearCondition } from './modals/lootFilterModal';
 import { on } from '../events';
 import { enterMirage } from '../engine/leagues/mirage';
 import { applyLayout, resetLayout, selectDevice } from './modals/hideoutModal';
@@ -450,6 +450,7 @@ export function initDelegation(): void {
 
   document.addEventListener('change', e => {
     const el = e.target;
+    if (el instanceof HTMLSelectElement && el.closest('#gearConditions, #gearTarget')) changeGearCondition(el);
     if (el instanceof HTMLSelectElement && el.id === 'petSort') renderPetRoster();
     if (el instanceof HTMLInputElement && el.id === 'pactspiritLoadoutName') renamePactspiritLoadout(el.value);
   });

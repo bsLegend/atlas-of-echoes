@@ -1,4 +1,0 @@
-- **Status** Ready for final handoff.
-- **Files Touched** src/types.ts, src/data/lootFilter.ts, src/state/save.ts, loot engine, renderer, filter UI and tests.
-- **Exposed Hooks/Types** SaveState.lootGearRules stores ordered GearRule arrays by preset. First matching action wins for non-unique gear. Each target identifies a slot, weapon family, base or all gear. All mods must match by stat and maxTier, with 0 for any tier.
-- **Remaining Work** Remove this temporary note before merging.

@@ -272,6 +272,10 @@ export function getPlayerStats(): Record<string, any> {
       'markAccuracyLoss','markCull','cursedRegen','criticalLeechCap','witherEffect','returnSpeed',
       'shockRecent','shatterRecent','flatPhysLevel','flatPhys','masteryRecharge','manaSpell',
       'bleedingSafe','poisonRes','shockedTaken','staffKnock',
+      'retBlock','retSpellBlock','retOther','retEfficiency','retKeep','retArmor',
+      'retAilment','retFourth','retRage','retDuration','retSeconds','retDamage',
+      'retDebilitate','retFortify','retThreshold','retCooldown','retArea','retSpeed',
+      'retStun',
       'stationaryArmor','stationaryMana','phaseEva','phaseMove','killPhase','chainRange','forkAngle','extraFork',
       'avoidBleed','avoidPoison','avoidElemental','avoidIgnite','avoidFreeze','avoidChill','avoidPhysical',
       'avoidStun','ignoreCastingStun','stunThreshold','stunRecovery','blockRecovery','fortifyRecovery','stunLife',
@@ -661,6 +665,13 @@ export function getPlayerStats(): Record<string, any> {
   addGear('manaRegenRate',effPower*gear.powerMana);
   addGear('attackSpeed',effFrenzy*gear.frenzyAttack);
   addGear('moveSpeed',effFrenzy*gear.frenzyMove);
+  if (!keystones.has('arsenal_of_vengeance')) clock.retaliation.hits=0;
+  if (!gear.retFourth) clock.retaliation.fourth=0;
+  if (clock.timers.retaliated>clock.time) {
+    addGear('block',gear.retBlock);
+    addGear('spellBlock',gear.retSpellBlock);
+  }
+  if (gear.retArmor) armorPct+=gear.retArmor*Object.values(clock.retaliation.used).filter(t=>t>clock.time).length;
   if (clock.timers.onslaught>clock.time) {
     const bonus=20*(1+(gear.onslaughtEffect||0)/100);
     for(const key of ['attackSpeed','castSpeed','moveSpeed']) addGear(key,bonus);
@@ -1058,6 +1069,8 @@ export function computeSkillCastParams(skillId, st, rawSupps?: string[], skLvl =
   let bonusSpdPct = (isSpell ? st.castSpeedBonus || 0 : isAttack ? st.attackSpeedBonus || 0 : 0)
     + (isSpell && st.arcaneSurgeCastSpd ? st.arcaneSurgeCastSpd : 0)
     + (isMovement && st.combatRushActive ? 20 : 0);
+  const retaliation=sk.tags.includes('Retaliation');
+  if (retaliation) bonusSpdPct+=st.gear?.retSpeed||0;
   if (isSpell) {
     if (sk.type==='brand') bonusSpdPct+=st.gear?.brandCast||0;
     if (sk.tags.includes('Fire')) bonusSpdPct+=st.gear?.fireCast||0;
@@ -1070,6 +1083,7 @@ export function computeSkillCastParams(skillId, st, rawSupps?: string[], skLvl =
   let moreSpdMult = fanatic ? 1.75 : 1;
   let suppDurMult = (st.masteryFlags?.has('duration_more')?1.1:1)*(st.masteryFlags?.has('duration_less')?.9:1);
   let aoeAddPct = skillId==='whirlwind' ? 15*(st.gear?.strikeRange || 0) : 0;
+  if (retaliation) aoeAddPct+=st.gear?.retArea||0;
   if (isAttack) aoeAddPct+=st.gear?.attackArea||0;
   if (fanatic) aoeAddPct+=75;
   if (isSpell) aoeAddPct+=st.gear?.spellArea||0;
@@ -1128,7 +1142,7 @@ export function computeSkillCastParams(skillId, st, rawSupps?: string[], skLvl =
   const recall = skillId === 'brand_recall';
   const baseMana = skillId==='soul_vortex' ? sk.mana*(1+.2*(runtime.player.soulCharges||0)) : sk.mana;
   const cost = supportCost(baseMana,st,manaCostMult*(fanatic?.25:1),defs.find(g=>g.archmage)?.archmage);
-  const efficiency=((sk.tags.includes('Curse') || sk.type==='hex' || sk.type==='mark') ? st.gear?.curseCostEfficiency||0 : 0)+(st.gear?.costEfficiency||0)+(isAttack?st.gear?.attackEfficiency||0:0)+(isSpell?st.gear?.spellEfficiency||0:0)+(sk.type==='mark'?st.gear?.markEfficiency||0:0);
+  const efficiency=(retaliation?st.gear?.retEfficiency||0:0)+((sk.tags.includes('Curse') || sk.type==='hex' || sk.type==='mark') ? st.gear?.curseCostEfficiency||0 : 0)+(st.gear?.costEfficiency||0)+(isAttack?st.gear?.attackEfficiency||0:0)+(isSpell?st.gear?.spellEfficiency||0:0)+(sk.type==='mark'?st.gear?.markEfficiency||0:0);
   if (efficiency) cost.manaCost=Math.ceil(cost.manaCost/(1+efficiency/100));
   if (sk.type==='rf') cost.manaCost = 0;
   if (skillId==='flame_dash') extraCdrPct += skLvl-1;
@@ -1138,7 +1152,10 @@ export function computeSkillCastParams(skillId, st, rawSupps?: string[], skLvl =
   let stepCd: number;
   let effectiveCd: number;
   const totem = defs.find(g => g.totemKind);
-  if (sk.type==='trap') {
+  if (retaliation) {
+    stepCd=sk.cd*cdMult/effSpdMult;
+    effectiveCd=Math.max(stepCd,3/(totalCdrMult+(st.gear?.retCooldown||0)/100));
+  } else if (sk.type==='trap') {
     stepCd=.6/(1+(st.gear?.trapSpeed||0)/100);
     effectiveCd=8/(totalCdrMult+(st.gear?.trapCdr||0)/100);
     extraCharges+=2+(st.gear?.trapUses||0);

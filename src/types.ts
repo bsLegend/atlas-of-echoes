@@ -221,7 +221,7 @@ export interface ClassDef {
 export type SkillTag =
   | 'Fire' | 'Cold' | 'Lightning' | 'Chaos' | 'Critical' | 'Physical' | 'Brand' | 'Totem' | 'AoE' | 'Projectile' | 'Melee' | 'Bow' | 'Strike' | 'Slam'
   | 'Trap' | 'Mine' | 'Minion' | 'Golem'
-  | 'Aura' | 'Herald' | 'Curse' | 'Hex' | 'Mark' | 'Warcry' | 'Guard'
+  | 'Aura' | 'Herald' | 'Curse' | 'Hex' | 'Mark' | 'Warcry' | 'Guard' | 'Retaliation'
   | 'Stance' | 'Arcane' | 'Movement' | 'Travel' | 'Blink' | 'Duration'
   | 'Attack' | 'Spell' | 'Support' | 'Trigger' | 'Channelling'
   | 'Chaining' | 'Nova' | 'Orb' | 'Awakened' | 'Exceptional';

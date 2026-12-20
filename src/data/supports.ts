@@ -1148,6 +1148,8 @@ export function isSupportCompatible(skill: SkillDef | null | undefined, suppId: 
   if (!skill || !Array.isArray(skill.tags) || !skill.tags.length) return false;
   const gem = SUPPORT_GEMS[suppId];
   if (!gem) return false;
+  if (skill.tags.includes('Retaliation') && (gem.totemKind || gem.triggerSkill ||
+      ['coc','cwc','spell_echo','unleash','multistrike','greater_multistrike'].includes(suppId))) return false;
   if ((skill.type==='trap' || skill.type==='mine') && (gem.totemKind || gem.triggerSkill ||
       ['coc','cwc','spell_echo','unleash','archmage','blasphemy'].includes(suppId))) return false;
   if (exclusive.some(group=>group.includes(suppId) && linkedSupps.some(id=>id!==suppId && group.includes(id)))) return false;

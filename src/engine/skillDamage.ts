@@ -344,6 +344,7 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
     + (isSpell ? st.spellIncrease || 0 : 0)
     + (sk.type === 'brand' || opts.fromArcanistBrand ? st.brandDmgPct || 0 : 0)
     + (defs.some(g => g.totemKind) ? st.totemDmgPct || 0 : 0)
+    + (sk.tags.includes('Retaliation') ? gear.retDamage||0 : 0)
     + (st.dmgPct || 0);
   const { dmgMap, totalDmg } = scaleConvertedBuckets(buckets, {
     sharedInc,

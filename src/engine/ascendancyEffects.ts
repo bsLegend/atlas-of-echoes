@@ -29,6 +29,7 @@ function freshCombat() {
     cry:{pending:null as {time:number;level:number;area:number;duration:number}|null,
       exerts:0,speed:0,start:0,uses:[] as number[],taunts:new WeakMap<object,number>()},
     lastStrike:null as Point|null,
+    retaliation:{hits:0,fourth:0,ready:{} as Record<string,number>,used:{} as Record<string,number>},
     suppressed:[] as number[],
     leeches:[] as {resource:'hp'|'es'|'mp'; remaining:number}[],
     timers:{} as Record<string, number>, dummy:null as StatsMap | null,

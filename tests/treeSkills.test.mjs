@@ -177,3 +177,63 @@ test('Fanaticism charges once per attacking second, excludes triggers and expire
   tickAscendancy(5,active);
   assert.equal(getPlayerStats().fanaticism,false);
 });
+
+const {damagePlayer}=await load('engine/combat');
+const {recordEnemyHit,retaliationRemaining}=await load('engine/retaliation');
+function counterBuild(nodes=[],asc=null,major=null) {
+  const hero=build(nodes,asc,major);
+  hero.hotbar=['fault_reply','storm_rebuke'];
+  hero.equipped.weapon.weaponType='axe_1h';
+  for (const id of hero.hotbar) hero.unlockedSkills[id]=1;
+  return hero;
+}
+test('Arsenal counts enemy hits only, requires six instead of a block, consumes a paid use and clears on refund',()=>{
+  const hero=counterBuild(['Arsenal of Vengeance']);
+  const e=enemy();
+  const hit=()=>damagePlayer(1,false,{attacker:e,dmgType:'fire',spell:true});
+  damagePlayer(1,true,{attacker:e,dmgType:'fire'});
+  damagePlayer(1,false,{dmgType:'fire'});
+  for(let i=0;i<5;i++) hit();
+  assert.equal(ascCombat().retaliation.hits,5);
+  assert.equal(castSkill('fault_reply',300,200),false);
+  hit();
+  assert.equal(retaliationRemaining('fault_reply'),2);
+  const mana=r.player.mp;
+  assert.ok(castSkill('fault_reply',300,200));
+  assert.ok(r.player.mp<mana && e.hp<e.maxHp);
+  assert.equal(retaliationRemaining('fault_reply'),0);
+  assert.equal(retaliationRemaining('storm_rebuke'),2);
+  ascCombat().time=2;
+  assert.equal(castSkill('storm_rebuke',300,200),false);
+  hit();
+  hero.allocatedNodes=[];
+  getPlayerStats();
+  assert.equal(ascCombat().retaliation.hits,0);
+  for(let i=0;i<6;i++) hit();
+  assert.equal(retaliationRemaining('storm_rebuke'),0);
+});
+test('Measured Retaliation stacks duration, retains a use on a successful roll and applies Debilitate',()=>{
+  const hero=counterBuild(['Prepared Response'],'gladiator','Measured Retaliation');
+  hero.equipped.offhand={offhandType:'shield',stats:{block:75}};
+  hero.equipped.weapon.weaponType='wand_1h';
+  mastery(hero,'Retaliation Mastery','Debilitate');
+  const e=enemy();
+  const original=Math.random;
+  try {
+    Math.random=()=>.3;
+    damagePlayer(1,false,{attacker:e,dmgType:'phys'});
+    assert.equal(retaliationRemaining('storm_rebuke'),5.2);
+    const cast=castSkill('storm_rebuke',300,200);
+    assert.ok(cast);
+    assert.ok(e.hp<e.maxHp);
+    assert.equal(e.debilitatedT,3);
+    assert.equal(r.skillCds.storm_rebuke,cast.stepCd);
+    assert.ok(retaliationRemaining('storm_rebuke')>0);
+    hero.allocatedAscendancyNodes=[];
+    r.skillCds.storm_rebuke=0;
+    recordEnemyHit(getPlayerStats(),true);
+    assert.equal(retaliationRemaining('storm_rebuke'),2.6);
+    assert.ok(castSkill('storm_rebuke',300,200));
+    assert.equal(retaliationRemaining('storm_rebuke'),0);
+  } finally { Math.random=original; }
+});

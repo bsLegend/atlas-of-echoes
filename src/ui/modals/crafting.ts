@@ -1059,7 +1059,7 @@ export function renderCraftBench() {
         <div class="text-[10.5px] text-slate-400 uppercase">${getDisplaySlotName(it.slot)} • iLvl ${it.ilvl||1}${it.fractured ? ' • <span class="text-amber-300 font-bold">\uE100 Fractured</span>' : ''}${it.foreseeing ? ' • <span class="text-fuchsia-300 font-bold">\uE10B Foreseeing</span>' : ''}${isMirrored ? ' • <span class="text-sky-300 font-bold">\uE10D Mirrored</span>' : ''}${isCorrupted ? ' • <span class="text-red-400 font-bold">Corrupted</span>' : ''}${it.bricked ? ' • <span class="text-rose-400 font-bold">Unusable</span>' : ''}</div>
       </div>
     </div>
-    ${it.baseId ? `<section class="tl-panel max-h-52 overflow-y-auto rounded-lg p-2 text-[11px]" aria-live="polite"><h4 class="font-arpg text-amber-200 mb-1">Weapon DPS Overview</h4>${renderWeaponOverview(it)}</section>` : ''}
+    ${it.baseId ? `<section class="tl-panel bench-weapon overflow-y-auto rounded-lg p-2 text-[11px]" aria-live="polite"><h4 class="font-arpg text-amber-200 mb-1">Weapon DPS Overview</h4>${renderWeaponOverview(it)}</section>` : ''}
     ${cap ? `<section class="craft-energy">
       <div class="flex items-center justify-between gap-2">
         <b>Energy &nbsp; ${it.energy} / ${cap}</b>
@@ -1073,7 +1073,7 @@ export function renderCraftBench() {
         <div style="width:${100 * it.energy / cap}%"></div>
       </div>
     </section>` : ''}
-    <div class="text-[11px] space-y-1 bg-black/40 p-2.5 rounded-lg border border-slate-800/80 ">${modListHtml || '<div class="text-slate-500 italic">No modifiers</div>'}</div>
+    <div class="bench-affixes text-[11px] space-y-1 bg-black/40 p-2.5 rounded-lg border border-slate-800/80">${modListHtml || '<div class="text-slate-500 italic">No modifiers</div>'}</div>
     ${recipes ? '' : '</section><section class="space-y-3">'}
     <h3 class="font-arpg text-sm text-amber-200">Currency</h3>
     <div class="grid grid-cols-3 gap-1.5 text-[10.5px]">

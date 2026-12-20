@@ -33,25 +33,25 @@ export const uniqueJewels:Record<string,Unique> = {
     stats:{fireDmgPct:15,coldDmgPct:15,lightDmgPct:15}, text:'Per Grand Spectrum.' },
 };
 
-type Theme = { size:JewelBase; small:StatsMap; notables:Record<string,StatsMap> };
+type Theme = { label:string; size:JewelBase; small:StatsMap; notables:Record<string,StatsMap> };
 export const themes:Record<string,Theme> = {
-  life:{size:'Small',small:{hpPct:4},notables:{
+  life:{label:'Life',size:'Small',small:{hpPct:4},notables:{
     Fettle:{hp:20,hpPct:10}, 'Surging Vitality':{hpPct:8,hpRegen:12}, 'Feast of Flesh':{hpPct:8,lifeOnKill:10}}},
-  shield:{size:'Small',small:{esPct:6},notables:{
+  shield:{label:'Energy Shield',size:'Small',small:{esPct:6},notables:{
     'Energy from Naught':{es:60}, 'Spring Back':{esPct:12,esRecharge:20}, 'Savour the Moment':{esPct:10,esOnKill:12}}},
-  armour:{size:'Small',small:{armorPct:15},notables:{
+  armour:{label:'Armour',size:'Small',small:{armorPct:15},notables:{
     'Enduring Composure':{armorPct:30,endOnHit:10}, 'Wall of Muscle':{armorPct:25,hpPct:6}, 'Prismatic Carapace':{armorPct:30,maxRes:1}}},
-  critical:{size:'Medium',small:{crit:1},notables:{
+  critical:{label:'Critical Strike Chance',size:'Medium',small:{crit:1},notables:{
     'Pressure Points':{crit:2,dmgPct:8}, 'Quick Getaway':{crit:2,atkSpd:5,speed:5}, 'Precise Retaliation':{critMulti:20}}},
-  area:{size:'Medium',small:{aoe:6},notables:{
+  area:{label:'Area of Effect',size:'Medium',small:{aoe:6},notables:{
     'Vast Power':{aoe:16,crit:1}, 'Towering Threat':{aoe:10,hpPct:5}, 'Magnifier':{aoe:10,dmgPct:12}}},
-  damageOverTime:{size:'Medium',small:{dotMulti:4},notables:{
+  damageOverTime:{label:'Damage over Time',size:'Medium',small:{dotMulti:4},notables:{
     'Wasting Affliction':{dotMulti:12}, 'Flow of Life':{hpPct:4,dotMulti:8,hpRegen:3}, 'Brush with Death':{dotMulti:8,lifeOnKill:8,esOnKill:8}}},
-  physical:{size:'Large',small:{physDmgPct:12},notables:{
+  physical:{label:'Physical Damage',size:'Large',small:{physDmgPct:12},notables:{
     'Force Multiplier':{physDmgPct:25}, 'Iron Breaker':{physDmgPct:20,armorPct:10}, 'Battle-Hardened':{physDmgPct:20,evaPct:20,armorPct:20}, 'Master the Fundamentals':{physDmgPct:30,res:6}}},
-  elemental:{size:'Large',small:{fireDmgPct:10,coldDmgPct:10,lightDmgPct:10},notables:{
+  elemental:{label:'Elemental Damage',size:'Large',small:{fireDmgPct:10,coldDmgPct:10,lightDmgPct:10},notables:{
     'Prismatic Heart':{fireDmgPct:30,coldDmgPct:30,lightDmgPct:30,res:10}, "Doryani's Lesson":{dmgPct:18,leech:1}, 'Widespread Destruction':{dmgPct:16,aoe:10}, 'Sadist':{fireDmgPct:25,coldDmgPct:25,lightDmgPct:25}}},
-  chaos:{size:'Large',small:{chaosDmgPct:12},notables:{
+  chaos:{label:'Chaos Damage',size:'Large',small:{chaosDmgPct:12},notables:{
     'Wicked Pall':{chaosDmgPct:30}, 'Unholy Grace':{chaosDmgPct:30,atkSpd:8}, 'Unwaveringly Evil':{chaosDmgPct:35}, 'Touch of Cruelty':{chaosDmgPct:24,dotMulti:6}}},
 };
 

@@ -15,6 +15,19 @@ const regular = nodes.filter(n=>n.socket===0);
 const voices = (count=10)=>({...makeJewel(85,'unique',true,true),cluster:{count,theme:'voices'}});
 const cluster = (theme,count)=>({...makeJewel(85,'rare',true),mods:[],jewel:themes[theme].size,cluster:{count,theme}});
 
+test('cluster type is visible before crafting and with roll ranges',async()=>{
+  const { jewelDetails } = await load('ui/jewels');
+  for (const [theme,count,label] of [['shield',2,'Energy Shield'],['damageOverTime',4,'Damage over Time'],['physical',8,'Physical Damage']]) {
+    const it = cluster(theme,count);
+    for (const ranges of [false,true]) {
+      const text = jewelDetails(it,ranges).replace(/<[^>]+>/g,'');
+      assert.ok(text.includes('Cluster Type · '+label),text);
+    }
+  }
+  assert.doesNotMatch(jewelDetails(voices()),/Cluster Type/);
+  assert.doesNotMatch(jewelDetails(makeJewel(85,'magic')),/Cluster Type/);
+});
+
 test('12 regular sockets and 6 outer roots accept only compatible jewels',()=>{
   assert.equal(regular.length,12);
   assert.equal(roots.length,6);

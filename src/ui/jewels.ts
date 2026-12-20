@@ -36,6 +36,8 @@ export function jewelDetails(it:Item, ranges=false) {
   }
   if (it.codexVoices) lines.push('Simulacrum bosses only · Three sockets', 'Rolls 1, 3, 5 or 7 small passives that grant nothing.');
   else if (it.cluster) {
+    const theme = themes[it.cluster.theme];
+    if (theme) lines.push(`Cluster Type · <b class="text-violet-200">${theme.label}</b>`);
     const {small,notables} = clusterStats(it);
     const slots = socketCount(it);
     lines.push(`<b class="text-violet-200">${it.cluster.count} passives · ${slots} socket${slots===1?'':'s'}</b>`);

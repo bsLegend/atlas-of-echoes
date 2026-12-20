@@ -60,7 +60,7 @@ function grantShrineBuffToPlayer(shrineId: string, durationMult: number, isBonus
   spawnFloater(
     runtime.player.x,
     runtime.player.y - (isBonus ? 58 : 38),
-    `${isBonus ? '✨ ECHO: ' : ''}${def.icon} ${def.name.toUpperCase()} (${Math.round(maxT)}s)`,
+    `${isBonus ? '\uE100 ECHO: ' : ''}${def.icon} ${def.name.toUpperCase()} (${Math.round(maxT)}s)`,
     def.color,
     true
   );
@@ -167,9 +167,9 @@ export function openStrongbox(box: any): boolean {
     const isImmune = !!(st.shrineImpenetrable || st.purityImmune || st.uniques?.has('kaoms_roots'));
     if (!isImmune && !avoidsSlow(st)) {
       p.freezeT = Math.max(p.freezeT || 0, 1.5);
-      spawnFloater(p.x, p.y - 44, '❄️ FROZEN!', '#7dd3fc', true);
+      spawnFloater(p.x, p.y - 44, '\uE10C FROZEN!', '#7dd3fc', true);
     } else {
-      spawnFloater(p.x, p.y - 44, '🛡️ FREEZE IMMUNE', '#94a3b8', false);
+      spawnFloater(p.x, p.y - 44, '\uE105 FREEZE IMMUNE', '#94a3b8', false);
     }
   }
 
@@ -183,7 +183,7 @@ export function openStrongbox(box: any): boolean {
     box.streamPending = false;
     box.streamTimer = 0;
   }
-  spawnFloater(box.x, box.y - 40, '🔒 AMBUSH!', '#ef4444', true);
+  spawnFloater(box.x, box.y - 40, '\uE103 AMBUSH!', '#ef4444', true);
   return true;
 }
 
@@ -266,7 +266,7 @@ export function updateStrongboxesAndShrines(dt: number) {
         if (box.streamTimer <= 0) {
           box.streamPending = false;
           spawnStrongboxWave(box, 2, 0, false);
-          spawnFloater(box.x, box.y - 46, '⚔️ REINFORCEMENTS!', '#fb923c', false);
+          spawnFloater(box.x, box.y - 46, '\uE101 REINFORCEMENTS!', '#fb923c', false);
         }
       }
       let remaining = 0;
@@ -282,7 +282,7 @@ export function updateStrongboxesAndShrines(dt: number) {
         if (!box.reopenedOnce && (lb.strongboxReopenChance || 0) > 0 && Math.random() < lb.strongboxReopenChance) {
           box.reopenedOnce = true;
           box.state = 'closed';
-          spawnFloater(box.x, box.y - 60, '🔓 TAMPER-PROOF: RE-SEALED!', '#f59e0b', true);
+          spawnFloater(box.x, box.y - 60, '\uE131 TAMPER-PROOF: RE-SEALED!', '#f59e0b', true);
         } else {
           box.state = 'opened';
         }

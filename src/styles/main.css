@@ -1,3 +1,10 @@
+@font-face {
+  font-family: AtlasSigils;
+  src: url('./sigils.ttf') format('truetype');
+  unicode-range: U+E100-E1FF;
+}
+body .font-sans { font-family: AtlasSigils, ui-sans-serif, sans-serif; }
+body .font-mono { font-family: AtlasSigils, ui-monospace, monospace; }
 * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
 #ascToasts { text-align:center; }
 #ascToasts div, #ascPoints, .ascReady { border:1px solid #dca549; background:#251b0ef5; color:#ffe8a5; border-radius:5px; padding:3px 8px; }
@@ -20,9 +27,9 @@
 html, body {
   margin: 0; padding: 0; width: 100vw; height: 100vh;
   overflow: hidden; background: #080a10; color: #e8e0d5;
-  font-family: 'Inter', sans-serif;
+  font-family: AtlasSigils, 'Inter', sans-serif;
 }
-.font-arpg { font-family: 'Cinzel', serif; }
+.font-arpg { font-family: AtlasSigils, 'Cinzel', serif; }
 #glCanvas {
   position: fixed; inset: 0; width: 100vw; height: 100vh;
   display: block; z-index: 0; pointer-events: none; background: #080a10;

@@ -138,7 +138,7 @@ function startExpedition(ex, proc: LeagueProc) {
   recordLeagueRun('expedition', 'started');
   audio.playExpeditionFuse();
   showLootBanner(
-    `💣 EXTREME ARCHAEOLOGY BLAST IGNITED!`,
+    `\uE124 EXTREME ARCHAEOLOGY BLAST IGNITED!`,
     'text-sky-300'
   );
   updateHUD(); saveGame();
@@ -161,7 +161,7 @@ export function detonateExpeditionCharge(ex, chargeIdx) {
     rm.detonated = true;
     ex.activeMods.push({ danger: rm.danger, reward: rm.reward });
     recordLeagueQuestProgress('expedition', 'expeditionRemnants', 1);
-    spawnFloater(rm.x, rm.y - 34, `🗿 ${rm.reward.short} • ${rm.danger.short}`, rm.danger.color, true);
+    spawnFloater(rm.x, rm.y - 34, `\uE130 ${rm.reward.short} • ${rm.danger.short}`, rm.danger.color, true);
   });
 
   const cum = aggregateExpeditionMods(ex.activeMods, 1 + (exLb.expeditionRemnantEffect || 0));
@@ -239,8 +239,8 @@ export function detonateExpeditionCharge(ex, chargeIdx) {
       customName: 'Olroth, Origin of the Fall'
     });
     applyExpBuffs(olroth);
-    spawnFloater(bx, by - 44, '👑 OLROTH AWAKENED!', '#38bdf8', true);
-    showLootBanner('👑 OLROTH, ORIGIN OF THE FALL HAS EMERGED!', 'text-sky-300');
+    spawnFloater(bx, by - 44, '\uE104 OLROTH AWAKENED!', '#38bdf8', true);
+    showLootBanner('\uE104 OLROTH, ORIGIN OF THE FALL HAS EMERGED!', 'text-sky-300');
   }
   return true;
 }

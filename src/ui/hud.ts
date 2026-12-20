@@ -1,3 +1,4 @@
+import { gemArt } from './gemArt';
 import { bladeInterval } from '../engine/bladeVortex';
 import { weaponError } from '../data/weapons';
 import type { GemItem } from '../types';
@@ -74,7 +75,7 @@ function fillGemNotices(stack: HTMLElement) {
     const card = document.createElement('div');
     card.className = 'tl-panel gem-notice';
     card.dataset.item = id;
-    card.innerHTML = `<span style="color:${def.color}">${def.icon} ${def.name}</span><b>Level ${gem.level}</b>`;
+    card.innerHTML = `<span style="color:${def.color}">${gemArt(gem.gemId,def.color,gem.kind,21)} ${def.name}</span><b>Level ${gem.level}</b>`;
     stack.append(card);
     setTimeout(() => {
       if (!card.isConnected) return;
@@ -130,7 +131,7 @@ export function updateDummyDpsPopup() {
   const cocBadge = d.cocCount > 0 ? `<span class="text-[9.5px] font-mono text-pink-300">• ${d.cocCount} CoC</span>` : '';
   el.innerHTML = `<div class="arpg-panel rounded-lg px-3 py-1.5 border border-amber-400/75 shadow-2xl min-w-[164px] bg-[#0b0e17]/95">
     <div class="flex items-center justify-between gap-2 text-[9.5px] font-bold uppercase tracking-wider text-amber-300 border-b border-amber-500/25 pb-0.5 mb-1">
-      <span>🎯 Dummy DPS</span>${cocBadge}
+      <span>\uE119 Dummy DPS</span>${cocBadge}
     </div>
     <div class="text-[10px] text-amber-200">${ascendancyDebuffs(ascCombat().dummy)}</div>
     <div class="grid grid-cols-2 gap-2.5 text-center">
@@ -165,7 +166,7 @@ export function recordDropFeed(entry) {
     if (it.rarity === 'unique') {
       const ut = UNIQUE_TIERS[it.utier ?? 2];
       key = `uniq:${it.name}`;
-      icon = ut && ut.id === 0 ? '👑' : '✨';
+      icon = ut && ut.id === 0 ? '\uE104' : '\uE100';
       label = (ut && ut.id <= 1 ? `[T${ut.id}] ` : '') + it.name;
       color = ut ? ut.beam : '#fb923c';
       tier = ut && ut.id <= 1 ? 5 : 4;
@@ -176,7 +177,7 @@ export function recordDropFeed(entry) {
       const lt = it.lootTier || 1;
       const ltTag = lt >= 4 ? ` [Q${lt}]` : '';
       key = `gear:${it.rarity || 'normal'}:${slotName}`;
-      icon = it.rarity === 'rare' ? (lt >= 4 ? '🌟' : '◆') : it.rarity === 'magic' ? '◇' : '•';
+      icon = it.rarity === 'rare' ? (lt >= 4 ? '\uE100' : '◆') : it.rarity === 'magic' ? '◇' : '•';
       label = `${rarCap} ${slotCap}${ltTag}`;
       color = lt >= 4 ? LOOT_TIERS[lt].color : it.rarity === 'rare' ? '#facc15' : it.rarity === 'magic' ? '#60a5fa' : '#9ca3af';
       tier = lt >= 4 ? 3 : it.rarity === 'rare' ? 2 : it.rarity === 'magic' ? 1 : 0;
@@ -409,11 +410,11 @@ export function updateHUD() {
   const lf = LOOT_FILTERS[state.lootFilter] || LOOT_FILTERS.all;
   const lfBtn = document.getElementById('btnLootFilter');
   if (lfBtn) {
-    lfBtn.textContent = `🔍 ${lf.label}`;
+    lfBtn.textContent = `\uE12C ${lf.label}`;
     lfBtn.title = `Loot Filter: ${lf.desc} (Click to cycle)`;
     lfBtn.className = `arpg-btn rounded py-1 font-semibold ${lf.cls}`;
   }
-  document.getElementById('btnMagnet').textContent = state.magnet !== false ? '🧲 ON' : '🧲 OFF';
+  document.getElementById('btnMagnet').textContent = state.magnet !== false ? '\uE12E ON' : '\uE12E OFF';
 
   document.getElementById('ascChoose').hidden = !!state.ascendancyId || !getTotalAscendancyPoints(state.level) || !optionsFor(state.classId).length;
   const ptBadge = document.getElementById('unspentPtsBadge');
@@ -442,8 +443,8 @@ export function updateHUD() {
       const trigger = ['coc','cwc'].find(id=>state.skillSupports[sid]?.includes(id) && isSupportCompatible(SKILLS[sid],id,state.skillSupports[sid]));
       const isMov = !!sk.tags?.includes('Movement');
       const borderCls = (isSpaceSlot || isMov) ? 'border-cyan-400/75' : '';
-      return `<button data-hotbar-slot="${i}" ${weaponError(sk,state.equipped,state.skillSupports[sid]) ? 'style="border:2px solid #e11d48;opacity:.5"' : ''} data-action="cast-skill" data-id="${sid}" data-tip="skill" data-sid="${sid}" class="tl-skill-btn relative w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center text-lg ${borderCls}">
-        <span>${sk.icon}</span>
+      return `<button aria-label="${sk.name}" data-hotbar-slot="${i}" ${weaponError(sk,state.equipped,state.skillSupports[sid]) ? 'style="border:2px solid #e11d48;opacity:.5"' : ''} data-action="cast-skill" data-id="${sid}" data-tip="skill" data-sid="${sid}" class="tl-skill-btn relative w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center text-lg ${borderCls}">
+        ${gemArt(sid,sk.color,'active',40)}
         <span class="skill-cd-overlay hidden" data-cd-overlay="${i}"></span>
         <span class="skill-cd-text hidden" data-cd-text="${i}"></span>
         <span class="absolute -bottom-1 left-1/2 -translate-x-1/2 z-10 text-[8.5px] bg-black/95 border ${isSpaceSlot || isMov ? 'border-cyan-500/50 text-cyan-300' : 'border-amber-500/40 text-amber-200'} px-1 rounded font-mono">${keyLabel}</span>
@@ -572,7 +573,7 @@ export function updateBarsHUD() {
   document.getElementById('mpOrbFill').style.height = `${Math.max(0, Math.min(100 - mpResPct, (resource/Math.max(1, p.maxMp))*100))}%`;
   const resOrb = document.getElementById('mpOrbReserved');
   if (resOrb) resOrb.style.height = `${mpResPct}%`;
-  setHudText('mpText', `${flame ? "🔥 " : ""}${Math.ceil(resource)}/${st.effectiveMaxMp}`);
+  setHudText('mpText', `${flame ? "\uE107 " : ""}${Math.ceil(resource)}/${st.effectiveMaxMp}`);
   document.getElementById('xpBarFill').style.width = state.level >= MAX_PLAYER_LEVEL ? '100%' : `${Math.min(100, (state.xp / Math.max(1, state.nextXp)) * 100)}%`;
   const xpPctHud = state.level >= MAX_PLAYER_LEVEL ? 'MAX' : `${((state.xp / Math.max(1, state.nextXp)) * 100).toFixed(1)}% XP`;
   setHudText('charInfoText', `Lv.${state.level} ${currentAscendancy()?.name ?? CLASSES[state.classId].name} • ${xpPctHud}`);
@@ -636,7 +637,7 @@ export function updateBarsHUD() {
   const hunt = runtime.overrealm;
   if (hunt?.shadows) {
     hudBuffs.push({
-      key:'overrealmShadows', label:'Shadows', pillClass:'', icon:'⚗', title:'Bottled Shadows',
+      key:'overrealmShadows', label:'Shadows', pillClass:'', icon:'\uE129', title:'Bottled Shadows',
       category:'Until you leave the Overrealm', accentColor:'#c7d2fe', stacks:String(hunt.shadows),
       stats:OVERREALM_SHADOWS.filter(s => hunt[s.stat]).map(s => s.name + ' +' + hunt[s.stat] + '% ' + s.label)
     });
@@ -649,7 +650,7 @@ export function updateBarsHUD() {
       ? (runtime.strongboxes || []).find(b => b.state === 'closed' && Math.hypot(b.x - p.x, b.y - p.y) <= 130)
       : null;
     if (nearBox) {
-      const tMeta = STRONGBOX_TYPES[nearBox.boxType] || { icon: '📦', name: 'Strongbox' };
+      const tMeta = STRONGBOX_TYPES[nearBox.boxType] || { icon: '\uE112', name: 'Strongbox' };
       const rMeta = STRONGBOX_RARITY_META[nearBox.rarity] || STRONGBOX_RARITY_META.normal;
       const canRegal = nearBox.rarity === 'magic' && (state.currencies?.regal || 0) >= 1;
       const canAlch = nearBox.rarity === 'normal' && (state.currencies?.alchemy || 0) >= 1;
@@ -787,7 +788,7 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
   if (runtime.brands.length) count('Brands','ϟ',runtime.brands.length,st.maxBrands);
   if (runtime.totems.length) {
     const cap = Math.max(0,1+st.maxTotems-Number(st.keystones.has('runebinder')));
-    count('Totems','♜',runtime.totems.length,cap+Math.max(...runtime.totems.map(t=>
+    count('Totems','◆',runtime.totems.length,cap+Math.max(...runtime.totems.map(t=>
       getSupportDefs(t.supps).reduce((n,g)=>n+(g.extraMaxTotems||0),t.totemKind==='ballista' ? st.maxBallistaTotems : 0))));
   }
   if (runtime.resoluteReduction) buffs.push({
@@ -850,7 +851,7 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     }
     buffs.push({
       key: `aura:${aid}`,
-      label: `${isGranted ? '👢' : ''}${au.icon} ${au.name}${isGranted ? ` Lv.${effLvl}` : ''}`,
+      label: `${isGranted ? '\uE136' : ''}${au.icon} ${au.name}${isGranted ? ` Lv.${effLvl}` : ''}`,
       pillClass: `buff-pill pointer-events-auto px-1.5 py-0.5 rounded border text-[10px] font-semibold ${badgeCls}`,
       textColor: au.color,
       icon: au.icon,
@@ -893,9 +894,9 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     const fireRate = computeWinterOrbFireRate(stages, incCastSpdPct);
     buffs.push({
       key: 'winter_orb',
-      label: `❄️ Winter Orb ${stages}/10 (${sec}s)`,
+      label: `\uE10C Winter Orb ${stages}/10 (${sec}s)`,
       pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-sky-950/90 border border-sky-400 text-[10px] text-sky-200 font-bold',
-      icon: '❄️',
+      icon: '\uE10C',
       title: 'Winter Orb',
       category: 'Channelling Buff',
       accentColor: '#38bdf8',
@@ -915,9 +916,9 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     const regenTarget = st.keystones?.has('zealots_oath') ? 'Energy Shield' : 'Life';
     buffs.push({
       key: 'consecrated_zealotry',
-      label: '✨ Consecrated (+4% Regen)',
+      label: '\uE100 Consecrated (+4% Regen)',
       pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-yellow-950/90 border border-yellow-400 text-[10px] text-yellow-200 font-bold',
-      icon: '✨',
+      icon: '\uE100',
       title: 'Consecrated Ground (Zealotry)',
       category: 'Ground Effect',
       accentColor: '#facc15',
@@ -933,9 +934,9 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     const regenTarget = st.keystones?.has('zealots_oath') ? 'Energy Shield' : 'Life';
     buffs.push({
       key: 'consecrated_slam',
-      label: '☀️ Consecrated Ground',
+      label: '\uE11F Consecrated Ground',
       pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-amber-950/90 border border-amber-400 text-[10px] text-amber-200 font-bold',
-      icon: '☀️',
+      icon: '\uE11F',
       title: 'Consecrated Ground',
       category: 'Ground Effect',
       accentColor: '#fcd34d',
@@ -973,9 +974,9 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     });
     buffs.push({
       key: 'hh',
-      label: `💀 HH ${p.hhBuffs.length}/${RARE_MODS.length}`,
+      label: `\uE109 HH ${p.hhBuffs.length}/${RARE_MODS.length}`,
       pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-orange-950/90 border border-orange-400 text-[10px] text-orange-200 font-bold',
-      icon: '💀',
+      icon: '\uE109',
       title: 'Headhunter Stolen Mods',
       category: 'Unique Buff',
       accentColor: '#fb923c',
@@ -993,9 +994,9 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
       const sec = Math.ceil(eb.reignT || 0);
       buffs.push({
         key: 'eternity:reign',
-        label: `👑 Reign ${eb.reign}/10 ${sec}s`,
+        label: `\uE104 Reign ${eb.reign}/10 ${sec}s`,
         pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-fuchsia-950/90 border border-fuchsia-400 text-[10px] text-fuchsia-200 font-bold',
-        icon: '👑',
+        icon: '\uE104',
         title: 'Eternal Reign',
         category: 'Wayfarer of Eternity',
         accentColor: '#e879f9',
@@ -1030,9 +1031,9 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
       const sec = Math.ceil(eb.nightmareT || 0);
       buffs.push({
         key: 'eternity:nightmare',
-        label: `🌙 Night ${eb.nightmare} ${sec}s`,
+        label: `\uE121 Night ${eb.nightmare} ${sec}s`,
         pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-purple-950/90 border border-purple-400/75 text-[10px] text-purple-200 font-bold',
-        icon: '🌙',
+        icon: '\uE121',
         title: 'Eternal Nightmare',
         category: 'Wayfarer of Eternity',
         accentColor: '#c084fc',
@@ -1049,9 +1050,9 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
       const sec = Math.ceil(eb.shadowT || 0);
       buffs.push({
         key: 'eternity:shadow',
-        label: `💨 Shadow ${eb.shadow} ${sec}s`,
+        label: `\uE10E Shadow ${eb.shadow} ${sec}s`,
         pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-cyan-950/90 border border-cyan-400/75 text-[10px] text-cyan-200 font-bold',
-        icon: '💨',
+        icon: '\uE10E',
         title: 'Eternal Shadow',
         category: 'Wayfarer of Eternity',
         accentColor: '#22d3ee',
@@ -1067,9 +1068,9 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
       const sec = Math.ceil(eb.guardT || 0);
       buffs.push({
         key: 'eternity:guard',
-        label: `🛡️ Guard ${eb.guard} ${sec}s`,
+        label: `\uE105 Guard ${eb.guard} ${sec}s`,
         pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-emerald-950/90 border border-emerald-400/75 text-[10px] text-emerald-200 font-bold',
-        icon: '🛡️',
+        icon: '\uE105',
         title: 'Eternal Guard',
         category: 'Wayfarer of Eternity',
         accentColor: '#34d399',
@@ -1095,9 +1096,9 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     if (hasChgDmg) stats.push(`+${st.effEnd * 6}% Increased Global Damage (Charge Mastery)`);
     buffs.push({
       key: 'charge:end',
-      label: `🔴 End ${st.effEnd}/${st.maxEnd} ${dur}`,
+      label: `\uE138 End ${st.effEnd}/${st.maxEnd} ${dur}`,
       pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-red-950/90 border border-red-400/75 text-[10px] text-red-200 font-bold',
-      icon: '🔴',
+      icon: '\uE138',
       title: 'Endurance Charges',
       category: 'Charge',
       accentColor: '#f87171',
@@ -1116,9 +1117,9 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     if (hasChgDmg) stats.push(`+${st.effFrenzy * 6}% Increased Global Damage (Charge Mastery)`);
     buffs.push({
       key: 'charge:frenzy',
-      label: `🟢 Frenzy ${st.effFrenzy}/${st.maxFrenzy} ${dur}`,
+      label: `\uE139 Frenzy ${st.effFrenzy}/${st.maxFrenzy} ${dur}`,
       pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-emerald-950/90 border border-emerald-400/75 text-[10px] text-emerald-200 font-bold',
-      icon: '🟢',
+      icon: '\uE139',
       title: 'Frenzy Charges',
       category: 'Charge',
       accentColor: '#34d399',
@@ -1136,9 +1137,9 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     if (hasChgDmg) stats.push(`+${st.effPower * 6}% Increased Global Damage (Charge Mastery)`);
     buffs.push({
       key: 'charge:power',
-      label: `🔵 Power ${st.effPower}/${st.maxPower} ${dur}`,
+      label: `\uE13A Power ${st.effPower}/${st.maxPower} ${dur}`,
       pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-sky-950/90 border border-sky-400/75 text-[10px] text-sky-200 font-bold',
-      icon: '🔵',
+      icon: '\uE13A',
       title: 'Power Charges',
       category: 'Charge',
       accentColor: '#38bdf8',
@@ -1154,9 +1155,9 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     const sec = Math.ceil(p.buffShrine);
     buffs.push({
       key: 'shrine_legacy',
-      label: `⚡ Shrine ${sec}s`,
+      label: `\uE102 Shrine ${sec}s`,
       pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-cyan-950/90 border border-cyan-400 text-[10px] text-cyan-200 font-bold',
-      icon: '⚡',
+      icon: '\uE102',
       title: 'Shrine Buff',
       category: 'Temporary Buff',
       accentColor: '#22d3ee',
@@ -1196,9 +1197,9 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     const sec = Math.ceil(p.eoTimer);
     buffs.push({
       key: 'eo',
-      label: `🔥 EO ${sec}s`,
+      label: `\uE107 EO ${sec}s`,
       pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-amber-950/90 border border-amber-400 text-[10px] text-amber-200 font-bold',
-      icon: '🔥',
+      icon: '\uE107',
       title: 'Elemental Overload',
       category: 'Keystone Buff',
       accentColor: '#fbbf24',
@@ -1212,9 +1213,9 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     const sec = p.trinityTimer.toFixed(1);
     buffs.push({
       key: 'trinity',
-      label: `🌈 Trinity ${sec}s`,
+      label: `\uE125 Trinity ${sec}s`,
       pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-indigo-950/90 border border-indigo-400 text-[10px] text-indigo-200 font-bold',
-      icon: '🌈',
+      icon: '\uE125',
       title: 'Resonance Trinity',
       category: 'Keystone Buff',
       accentColor: '#818cf8',
@@ -1238,9 +1239,9 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     }
     buffs.push({
       key: 'arcane_surge',
-      label: `✨ Arcane Surge ${sec}s`,
+      label: `\uE100 Arcane Surge ${sec}s`,
       pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-sky-950/90 border border-sky-400 text-[10px] text-sky-200 font-bold',
-      icon: '✨',
+      icon: '\uE100',
       title: 'Arcane Surge',
       category: suppArcaneOn ? 'Support Buff' : 'Sequence Buff',
       accentColor: '#38bdf8',
@@ -1254,9 +1255,9 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     const sec = p.fortifyT.toFixed(1);
     buffs.push({
       key: 'fortify',
-      label: `🛡️ Fortify ${st.fortifyStacks}/20 (${sec}s)`,
+      label: `\uE105 Fortify ${st.fortifyStacks}/20 (${sec}s)`,
       pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-red-950/90 border border-red-400 text-[10px] text-red-200 font-bold',
-      icon: '🛡️',
+      icon: '\uE105',
       title: 'Fortification',
       category: 'Support Buff',
       accentColor: '#ef4444',
@@ -1270,9 +1271,9 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
   if ((st.rage || 0) > 0) {
     buffs.push({
       key: 'rage',
-      label: `🔥 Rage ${st.rage}/${st.asc.furiousWellspring ? 30 : 50}`,
+      label: `\uE107 Rage ${st.rage}/${st.asc.furiousWellspring ? 30 : 50}`,
       pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-orange-950/90 border border-orange-400 text-[10px] text-orange-200 font-bold',
-      icon: '🔥',
+      icon: '\uE107',
       title: 'Rage',
       category: 'Support Buff',
       accentColor: '#ea580c',
@@ -1290,9 +1291,9 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     const sec = p.elusiveT.toFixed(1);
     buffs.push({
       key: 'elusive',
-      label: `🌙 Elusive ${eff}% (${sec}s)`,
+      label: `\uE121 Elusive ${eff}% (${sec}s)`,
       pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-emerald-950/90 border border-emerald-400 text-[10px] text-emerald-200 font-bold',
-      icon: '🌙',
+      icon: '\uE121',
       title: 'Elusive',
       category: 'Support Buff',
       accentColor: '#10b981',
@@ -1311,9 +1312,9 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     const sec = p.lifetapT.toFixed(1);
     buffs.push({
       key: 'lifetap',
-      label: `🩸 Lifetap ${sec}s`,
+      label: `\uE106 Lifetap ${sec}s`,
       pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-rose-950/90 border border-rose-400 text-[10px] text-rose-200 font-bold',
-      icon: '🩸',
+      icon: '\uE106',
       title: 'Lifetap',
       category: 'Support Buff',
       accentColor: '#e11d48',
@@ -1327,9 +1328,9 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     const sec = p.infusionT.toFixed(1);
     buffs.push({
       key: 'infusion',
-      label: `🔮 Infusion ${sec}s`,
+      label: `\uE10B Infusion ${sec}s`,
       pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-violet-950/90 border border-violet-400 text-[10px] text-violet-200 font-bold',
-      icon: '🔮',
+      icon: '\uE10B',
       title: 'Infusion',
       category: 'Support Buff',
       accentColor: '#7c3aed',
@@ -1356,9 +1357,9 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     const sec = p.combatRushT.toFixed(1);
     buffs.push({
       key: 'combat_rush',
-      label: `⚡ Combat Rush ${sec}s`,
+      label: `\uE102 Combat Rush ${sec}s`,
       pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-teal-950/90 border border-teal-400 text-[10px] text-teal-200 font-bold',
-      icon: '⚡',
+      icon: '\uE102',
       title: 'Combat Rush',
       category: 'Support Buff',
       accentColor: '#34d399',
@@ -1375,9 +1376,9 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     const cnt = runtime.phantasms.length;
     buffs.push({
       key: 'phantasms',
-      label: `👻 Phantasms ${cnt}/10`,
+      label: `\uE132 Phantasms ${cnt}/10`,
       pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-purple-950/90 border border-purple-400 text-[10px] text-purple-200 font-bold',
-      icon: '👻',
+      icon: '\uE132',
       title: 'Summoned Phantasms',
       category: 'Minion',
       accentColor: '#c084fc',
@@ -1392,11 +1393,11 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     const fowRem = p.fistOfWarCd || 0;
     buffs.push({
       key: 'fist_of_war',
-      label: fowRem > 0 ? `✊ FoW ${fowRem.toFixed(1)}s` : '✊ FoW READY',
+      label: fowRem > 0 ? `\uE122 FoW ${fowRem.toFixed(1)}s` : '\uE122 FoW READY',
       pillClass: fowRem > 0
         ? 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-slate-900/90 border border-slate-500 text-[10px] text-slate-300 font-bold'
         : 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-amber-950/90 border border-amber-400 text-[10px] text-amber-200 font-bold',
-      icon: '✊',
+      icon: '\uE122',
       title: 'Fist of War',
       category: 'Support Cooldown',
       accentColor: '#f97316',
@@ -1413,9 +1414,9 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     const sec = p.windBurstT.toFixed(1);
     buffs.push({
       key: 'wind_burst',
-      label: `🍃 Wind Burst ${sec}s`,
+      label: `\uE11C Wind Burst ${sec}s`,
       pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-emerald-950/90 border border-emerald-400 text-[10px] text-emerald-200 font-bold',
-      icon: '🍃',
+      icon: '\uE11C',
       title: 'Wind Burst',
       category: 'Support Buff',
       accentColor: '#34d399',
@@ -1446,9 +1447,9 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     const sec = p.momentumTimer.toFixed(1);
     buffs.push({
       key: 'momentum',
-      label: `💨 Momentum ×${p.momentumStacks} (${sec}s)`,
+      label: `\uE10E Momentum ×${p.momentumStacks} (${sec}s)`,
       pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-teal-950/90 border border-teal-400 text-[10px] text-teal-200 font-bold',
-      icon: '💨',
+      icon: '\uE10E',
       title: 'Momentum',
       category: 'Support Buff',
       accentColor: '#2dd4bf',
@@ -1466,9 +1467,9 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     const sec = p.phaseDashT.toFixed(1);
     buffs.push({
       key: 'phase_dash',
-      label: `💨 Phasing ${sec}s`,
+      label: `\uE10E Phasing ${sec}s`,
       pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-emerald-950/90 border border-emerald-400 text-[10px] text-emerald-200 font-bold',
-      icon: '💨',
+      icon: '\uE10E',
       title: 'Phase Dash',
       category: 'Movement Buff',
       accentColor: '#34d399',
@@ -1484,9 +1485,9 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
   if ((p.soulCharges || 0) > 0) {
     buffs.push({
       key: 'soul_charges',
-      label: `👻 Soul Charges ×${p.soulCharges}`,
+      label: `\uE132 Soul Charges ×${p.soulCharges}`,
       pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-violet-950/90 border border-violet-400 text-[10px] text-violet-200 font-bold',
-      icon: '👻',
+      icon: '\uE132',
       title: 'Soul Charges',
       category: 'Skill Buff',
       accentColor: '#a78bfa',
@@ -1500,9 +1501,9 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
   if ((p.soulHarvStacks || 0) > 0) {
     buffs.push({
       key: 'soul_harvest',
-      label: `💀 Soul Harvest ×${p.soulHarvStacks}`,
+      label: `\uE109 Soul Harvest ×${p.soulHarvStacks}`,
       pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-fuchsia-950/90 border border-fuchsia-400 text-[10px] text-fuchsia-200 font-bold',
-      icon: '💀',
+      icon: '\uE109',
       title: 'Soul Harvest',
       category: 'Skill Buff',
       accentColor: '#e879f9',
@@ -1520,9 +1521,9 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     const sec = p.freezeT.toFixed(1);
     buffs.push({
       key: 'frozen',
-      label: `❄️ FROZEN ${sec}s`,
+      label: `\uE10C FROZEN ${sec}s`,
       pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-sky-950/95 border border-sky-300 text-[10px] text-sky-200 font-bold',
-      icon: '❄️',
+      icon: '\uE10C',
       title: 'Frozen',
       category: 'Debuff',
       accentColor: '#ef4444',
@@ -1535,9 +1536,9 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     const sec = p.hinderT.toFixed(1);
     buffs.push({
       key: 'hindered',
-      label: `🕸️ Hindered ${sec}s`,
+      label: `\uE137 Hindered ${sec}s`,
       pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-rose-950/95 border border-rose-400 text-[10px] text-rose-200 font-bold',
-      icon: '🕸️',
+      icon: '\uE137',
       title: 'Hindered',
       category: 'Debuff',
       accentColor: '#f43f5e',

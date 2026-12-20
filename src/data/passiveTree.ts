@@ -5,7 +5,7 @@ import { state } from '../state/store';
 
 export const MASTERY_POOLS = {
   fire: {
-    id:'fire', name:'Fire Mastery', icon:'🔥', color:'#f97316',
+    id:'fire', name:'Fire Mastery', icon:'\uE107', color:'#f97316',
     effects: [
       { id:'fire_conv',       desc:'40% of Physical Damage Converted to Fire Damage',                                  stats:{ convPhysToFire:40 } },
       { id:'fire_l2f',        desc:'35% of Lightning Damage Converted to Fire Damage',                                 stats:{ convLightToFire:35 } },
@@ -16,7 +16,7 @@ export const MASTERY_POOLS = {
     ]
   },
   cold: {
-    id:'cold', name:'Cold Mastery', icon:'❄️', color:'#38bdf8',
+    id:'cold', name:'Cold Mastery', icon:'\uE10C', color:'#38bdf8',
     effects: [
       { id:'cold_conv',      desc:'40% of Physical Damage Converted to Cold Damage',        stats:{ convPhysToCold:40 } },
       { id:'cold_l2c',       desc:'35% of Lightning Damage Converted to Cold Damage',       stats:{ convLightToCold:35 } },
@@ -27,7 +27,7 @@ export const MASTERY_POOLS = {
     ]
   },
   lightning: {
-    id:'lightning', name:'Lightning Mastery', icon:'⚡', color:'#facc15',
+    id:'lightning', name:'Lightning Mastery', icon:'\uE102', color:'#facc15',
     effects: [
       { id:'light_conv',       desc:'40% of Physical Damage Converted to Lightning Damage',                     stats:{ convPhysToLight:40 } },
       { id:'light_shock_more', desc:'15% increased Shock effect',          stats:{ masteryFlag:'light_max_shock' } },
@@ -38,7 +38,7 @@ export const MASTERY_POOLS = {
     ]
   },
   elemental: {
-    id:'elemental', name:'Elemental Mastery', icon:'🌈', color:'#fbbf24',
+    id:'elemental', name:'Elemental Mastery', icon:'\uE125', color:'#fbbf24',
     effects: [
       { id:'elem_invert',  desc:'Hits have 25% chance to ignore Enemy Elemental Resistances',              stats:{ masteryFlag:'elem_invert' } },
       { id:'elem_extra',   desc:'Hits deal +12% More Elemental Damage (Fire, Cold, Lightning)',            stats:{ masteryFlag:'elem_more_12' } },
@@ -49,7 +49,7 @@ export const MASTERY_POOLS = {
     ]
   },
   physical: {
-    id:'physical', name:'Physical Mastery', icon:'⚔️', color:'#cbd5e1',
+    id:'physical', name:'Physical Mastery', icon:'\uE101', color:'#cbd5e1',
     effects: [
       { id:'phys_ignore_arm', desc:'Hits ignore Enemy Armored Physical Damage Reduction',      stats:{ masteryFlag:'phys_ignore_arm' } },
       { id:'phys_max_more',   desc:'+15% More Physical Damage',                                stats:{ masteryFlag:'phys_more_15' } },
@@ -60,7 +60,7 @@ export const MASTERY_POOLS = {
     ]
   },
   chaos: {
-    id:'chaos', name:'Chaos Mastery', icon:'☠️', color:'#a855f7',
+    id:'chaos', name:'Chaos Mastery', icon:'\uE109', color:'#a855f7',
     effects: [
       { id:'chaos_conv',     desc:'35% of Elemental Damage Converted to Chaos Damage',         stats:{ convElemToChaos:35 } },
       { id:'chaos_lvl',      desc:'+1 to Level of all Active Skills, -8% Maximum Life',        stats:{ skillLvl:1, hpPct:-8 } },
@@ -71,7 +71,7 @@ export const MASTERY_POOLS = {
     ]
   },
   life: {
-    id:'life', name:'Life Mastery', icon:'❤️', color:'#ef4444',
+    id:'life', name:'Life Mastery', icon:'\uE133', color:'#ef4444',
     effects: [
       { id:'life_flat',     desc:'+90 to Maximum Life',                                      stats:{ hp:90 } },
       { id:'life_pct',      desc:'+15% Increased Maximum Life',                              stats:{ hpPct:15 } },
@@ -82,7 +82,7 @@ export const MASTERY_POOLS = {
     ]
   },
   es: {
-    id:'es', name:'Energy Shield Mastery', icon:'🔷', color:'#22d3ee',
+    id:'es', name:'Energy Shield Mastery', icon:'\uE113', color:'#22d3ee',
     effects: [
       { id:'es_flat',     desc:'+110 to Maximum Energy Shield',                               stats:{ es:110 } },
       { id:'es_pct',      desc:'+18% Increased Maximum Energy Shield',                        stats:{ esPct:18 } },
@@ -93,7 +93,7 @@ export const MASTERY_POOLS = {
     ]
   },
   mana: {
-    id:'mana', name:'Mana Mastery', icon:'💧', color:'#3b82f6',
+    id:'mana', name:'Mana Mastery', icon:'\uE106', color:'#3b82f6',
     effects: [
       { id:'mana_regen',   desc:'+12 Mana Regenerated per Second & +40 Max Mana',   stats:{ mpRegen:12, mp:40 } },
       { id:'mana_res_eff', desc:'+16% Increased Mana Reservation Efficiency',       stats:{ resEff:16 } },
@@ -104,7 +104,7 @@ export const MASTERY_POOLS = {
     ]
   },
   armour: {
-    id:'armour', name:'Armour Mastery', icon:'🛡️', color:'#fb923c',
+    id:'armour', name:'Armour Mastery', icon:'\uE105', color:'#fb923c',
     effects: [
       { id:'arm_flat',    desc:'+260 to Armor',                                           stats:{ armor:260 } },
       { id:'arm_pct',     desc:'+30% Increased Armor',                                    stats:{ armorPct:30 } },
@@ -115,7 +115,7 @@ export const MASTERY_POOLS = {
     ]
   },
   evasion: {
-    id:'evasion', name:'Evasion Mastery', icon:'🍃', color:'#4ade80',
+    id:'evasion', name:'Evasion Mastery', icon:'\uE11C', color:'#4ade80',
     effects: [
       { id:'eva_flat',   desc:'+260 to Evasion Rating',                              stats:{ eva:260 } },
       { id:'eva_pct',    desc:'+30% Increased Evasion Rating',                       stats:{ evaPct:30 } },
@@ -126,7 +126,7 @@ export const MASTERY_POOLS = {
     ]
   },
   critical: {
-    id:'critical', name:'Critical Mastery', icon:'🎯', color:'#fde047',
+    id:'critical', name:'Critical Mastery', icon:'\uE119', color:'#fde047',
     effects: [
       { id:'crit_multi',   desc:'+40% to Critical Strike Multiplier',                     stats:{ critMulti:40 } },
       { id:'crit_chance',  desc:'+5% to Critical Strike Chance',                          stats:{ crit:5 } },
@@ -137,7 +137,7 @@ export const MASTERY_POOLS = {
     ]
   },
   dot: {
-    id:'dot', name:'Damage Over Time Mastery', icon:'🧪', color:'#86efac',
+    id:'dot', name:'Damage Over Time Mastery', icon:'\uE129', color:'#86efac',
     effects: [
       { id:'dot_multi',      desc:'+30% to Damage Over Time Multiplier',              stats:{ dotMulti:30 } },
       { id:'dot_aoe',        desc:'+18% Area of Effect & +18% DoT Multiplier',        stats:{ aoe:18, dotMulti:18 } },
@@ -148,7 +148,7 @@ export const MASTERY_POOLS = {
     ]
   },
   projectile: {
-    id:'projectile', name:'Projectile Mastery', icon:'🏹', color:'#34d399',
+    id:'projectile', name:'Projectile Mastery', icon:'\uE116', color:'#34d399',
     effects: [
       { id:'proj_extra', desc:'+1 Additional Projectile',                          stats:{ extraProj:1 } },
       { id:'proj_chain', desc:'+1 Additional Projectile Chain',                    stats:{ projChain:1 } },
@@ -159,7 +159,7 @@ export const MASTERY_POOLS = {
     ]
   },
   reservation: {
-    id:'reservation', name:'Reservation Mastery', icon:'✨', color:'#c084fc',
+    id:'reservation', name:'Reservation Mastery', icon:'\uE100', color:'#c084fc',
     effects: [
       { id:'res_eff',      desc:'+20% Increased Mana Reservation Efficiency',              stats:{ resEff:20 } },
       { id:'res_per_aura', desc:'+10% Increased Global Damage per Active Aura/Herald',     stats:{ masteryFlag:'res_dmg_per_aura' } },
@@ -170,7 +170,7 @@ export const MASTERY_POOLS = {
     ]
   },
   leech: {
-    id:'leech', name:'Leech Mastery', icon:'🩸', color:'#f43f5e',
+    id:'leech', name:'Leech Mastery', icon:'\uE106', color:'#f43f5e',
     effects: [
       { id:'leech_pct',     desc:'+4% of Damage Leeched as Life',                    stats:{ leech:4 } },
       { id:'leech_instant', desc:'+2% Life Leech & +18 Life on Kill',                stats:{ leech:2, lifeOnKill:18 } },
@@ -181,7 +181,7 @@ export const MASTERY_POOLS = {
     ]
   },
   charge: {
-    id:'charge', name:'Charge Mastery', icon:'⚡', color:'#f59e0b',
+    id:'charge', name:'Charge Mastery', icon:'\uE102', color:'#f59e0b',
     effects: [
       { id:'chg_end',    desc:'+1 Maximum Endurance Charge & +20% End on Hit',                stats:{ maxEnd:1, endOnHit:20 } },
       { id:'chg_frenzy', desc:'+1 Maximum Frenzy Charge & +20% Frenzy on Kill',              stats:{ maxFrenzy:1, frenzyOnKill:20 } },
@@ -192,7 +192,7 @@ export const MASTERY_POOLS = {
     ]
   },
   protection: {
-    id:'protection', name:'Protection Mastery', icon:'💠', color:'#06b6d4',
+    id:'protection', name:'Protection Mastery', icon:'\uE113', color:'#06b6d4',
     effects: [
       { id:'prot_res',     desc:'+20% to All Elemental Resistances',                      stats:{ res:20 } },
       { id:'prot_max_res', desc:'+3% to Maximum Elemental Resistances',                   stats:{ maxRes:3 } },

@@ -42,7 +42,7 @@ export function drawAnnex(c: CanvasRenderingContext2D, hover: any, search: strin
     c.strokeStyle = stroke; c.lineWidth = width; c.stroke();
   };
   const label = (text: string, y: number, size: number, tint = gold) => {
-    c.fillStyle = tint; c.font = 'bold ' + size + 'px Georgia, serif'; c.fillText(text,0,y);
+    c.fillStyle = tint; c.font = 'bold ' + size + 'px AtlasSigils, Georgia, serif'; c.fillText(text,0,y);
   };
   const button = (action: typeof choose, y: number) => {
     c.fillStyle = action === hover ? '#583d19' : '#261e16';
@@ -110,7 +110,7 @@ export function drawAnnex(c: CanvasRenderingContext2D, hover: any, search: strin
     label(!n.tier ? crests[def.id] : n.type === 'small' ? '✦' : n.tier === 2 ? 'Ⅰ' : 'Ⅱ',1,n.type === 'small'?12:21,owned && !inPath ? '#100e18' : edge);
     if (n.type === 'major') {
       c.textAlign = n.x > 0 ? 'left' : 'right';
-      c.font = 'bold 14px Georgia, serif';
+      c.font = 'bold 14px AtlasSigils, Georgia, serif';
       const w = Math.min(154,c.measureText(n.name).width);
       const x = Math.sign(n.x)*34;
       c.fillStyle = '#090d18';

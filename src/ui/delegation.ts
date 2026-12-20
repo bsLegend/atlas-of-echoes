@@ -139,11 +139,11 @@ function triggerTooltip(el: HTMLElement, ev: MouseEvent): void {
   } else if (kind === 'item-eq') {
     const slot = el.dataset.slot;
     const item = slot ? state?.equipped?.[slot] : null;
-    if (item) showTooltip(ev, item, { compare: false, hint: 'Click to Unequip • 🔨 to Craft' });
+    if (item) showTooltip(ev, item, { compare: false, hint: 'Click to Unequip • \uE10F to Craft' });
   } else if (kind === 'item-inv') {
     const idx = Number(el.dataset.idx);
     const item = state?.inventory?.[idx];
-    if (item) showTooltip(ev, item, { compare: true, compareSlot: el.dataset.compareSlot, hint: el.dataset.hint || 'Click card to Equip • 🔒 to Lock • 🔨 to Craft' });
+    if (item) showTooltip(ev, item, { compare: true, compareSlot: el.dataset.compareSlot, hint: el.dataset.hint || 'Click card to Equip • \uE103 to Lock • \uE10F to Craft' });
   } else if (kind === 'item-codex') {
     showCodexUniqueTooltip(ev, el.dataset.uid || '');
   } else if (kind === 'item-shop') {

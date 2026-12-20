@@ -1,8 +1,8 @@
+import { gemArt } from '../gemArt';
 import { energyBudget } from '../../data/energy';
 import { fitsOffhand } from '../../data/weapons';
 import { discardGem, gemDefinitions, reconcileEnergy } from '../../state/gems';
 import { MAX_GEM_INVENTORY_SIZE } from '../../data/constants';
-import { SKILLS } from '../../data/skills';
 import { ACTIVATION_MEDIUMS, SUPPORT_GEMS } from '../../data/supports';
 import { openConfirmPopup } from './confirmPopup';
 
@@ -46,7 +46,7 @@ function renderGemInventory() {
     return `<div data-tip="${active ? 'skill' : kind}" data-sid="${active ? gemId : ''}" data-gid="${gemId}" data-idx="${idx}" data-level="${level}"
       class="border border-cyan-900 p-2 text-center text-xs cursor-help">
       <div class="text-[10px] uppercase text-cyan-200">${kind === 'auraSupport' ? 'Aura Support' : kind}${isSupport ? '' : ` · ${kind === 'medium' ? 'Tier' : 'Lv.'} ${level}`}</div>
-      <div class="text-lg" style="color:${kind === 'support' ? SUPPORT_GEMS[gemId].color : 'var(--gold)'}">${active ? SKILLS[gemId].icon : kind === 'aura' ? def.icon : kind === 'support' ? '◆' : '✦'}</div>
+      <div>${gemArt(gemId,def.color,kind,36)}</div>
       <b>${def.name}</b>
       <button data-action="discard-gem" data-idx="${idx}" class="block mx-auto text-[10px] text-slate-400 hover:text-rose-300">Discard</button></div>`;
   });
@@ -177,7 +177,7 @@ export function renderInvModal() {
     return `<div draggable="${!!it}" data-slot="${s}" ${it ? 'data-action="unequip-item" data-context="unequip-item" data-tip="item-eq"' : ''} class="gear-slot ${isCraftSel?'ring-1 ring-cyan-400':''} ${it ? 'cursor-pointer rarity-'+it.rarity : 'vacant'}">
       ${getItemIconHtml(it || { slot: s, rarity: 'normal', name: '' }, 'gear-icon')}
       <span>${s === 'offhand' && state.equipped.weapon?.handedness === '2h' ? (state.equipped.weapon.weaponType === 'bow' ? 'Quiver' : 'Both hands') : formatEquippedSlotLabel(s)}${it?.corrupted ? ' • C' : ''}</span>
-      ${it ? `<button data-action="select-craft-item" data-loc="eq" data-key="${s}" data-stop="1" title="Select for Crafting" class="arpg-btn rounded px-1 py-0.5 text-[10px]">🔨</button>` : ''}
+      ${it ? `<button data-action="select-craft-item" data-loc="eq" data-key="${s}" data-stop="1" title="Select for Crafting" class="arpg-btn rounded px-1 py-0.5 text-[10px]">\uE10F</button>` : ''}
     </div>`;
   }).join('');
   renderCraftBench();
@@ -222,7 +222,7 @@ export function renderInvModal() {
   const cards = state.inventory.map((it, idx) => {
     const isCraftSel = runtime.craftTarget?.loc === 'inv' && runtime.craftTarget?.key === idx;
     const lockCls = it.locked ? 'border-amber-400/75' : '';
-    return `<div class="relative bg-black/60 border rounded-lg p-2 text-xs hover:brightness-115 flex flex-col justify-between gap-1.5 ${isCraftSel?'ring-1 ring-cyan-400':''} ${lockCls} rarity-${it.rarity}" draggable="${!it.bricked}" data-tip="item-inv" data-idx="${idx}" data-hint="Drag or click to equip • 🔒 to Lock • 🔨 to Craft">
+    return `<div class="relative bg-black/60 border rounded-lg p-2 text-xs hover:brightness-115 flex flex-col justify-between gap-1.5 ${isCraftSel?'ring-1 ring-cyan-400':''} ${lockCls} rarity-${it.rarity}" draggable="${!it.bricked}" data-tip="item-inv" data-idx="${idx}" data-hint="Drag or click to equip • \uE103 to Lock • \uE10F to Craft">
       <div data-action="equip-item" data-idx="${idx}" class="cursor-pointer flex items-center gap-2">
         ${getItemIconHtml(it, 'w-11 h-11')}
         <div class="min-w-0 flex-1">
@@ -233,8 +233,8 @@ export function renderInvModal() {
       <div class="flex gap-1">
         ${it.weaponType && fitsSlot(it,'offhand') ? `<button data-action="equip-item" data-slot="offhand" data-idx="${idx}" data-stop="1" class="arpg-btn text-[10px]">Offhand</button>` : ''}
         <button data-action="equip-item" data-idx="${idx}" data-stop="1" class="flex-1 arpg-btn rounded py-0.5 text-[10px] font-semibold ${it.bricked ? 'text-rose-400 opacity-75' : 'text-emerald-200'}">${it.bricked ? 'Unusable' : 'Equip'}</button>
-        <button data-action="toggle-item-lock" data-idx="${idx}" data-stop="1" title="${it.locked ? 'Unlock item' : 'Lock item (protects from quick-sell)'}" class="arpg-btn rounded px-1.5 py-0.5 text-[10px] ${it.locked ? 'border-amber-400 text-amber-300 bg-amber-950/50' : 'text-slate-400'}">${it.locked ? '🔒' : '🔓'}</button>
-        <button data-action="select-craft-item" data-loc="inv" data-key="${idx}" data-stop="1" class="arpg-btn rounded px-2 py-0.5 text-[10px] text-cyan-200">🔨</button>
+        <button data-action="toggle-item-lock" data-idx="${idx}" data-stop="1" title="${it.locked ? 'Unlock item' : 'Lock item (protects from quick-sell)'}" class="arpg-btn rounded px-1.5 py-0.5 text-[10px] ${it.locked ? 'border-amber-400 text-amber-300 bg-amber-950/50' : 'text-slate-400'}">${it.locked ? '\uE103' : '\uE131'}</button>
+        <button data-action="select-craft-item" data-loc="inv" data-key="${idx}" data-stop="1" class="arpg-btn rounded px-2 py-0.5 text-[10px] text-cyan-200">\uE10F</button>
       </div>
     </div>`;
   }).join('');
@@ -318,7 +318,7 @@ export function openRingEquipPicker(idx: number): void {
     <div data-action="close-ring-picker" class="absolute inset-0 bg-black/75 backdrop-blur-[1px]"></div>
     <div class="relative z-10 arpg-panel rounded-xl max-w-2xl w-full p-4 border-amber-400/60 shadow-2xl space-y-3">
       <div class="flex items-center justify-between gap-2 pb-2 border-b border-amber-500/25">
-        <span class="font-arpg text-base font-bold text-amber-200">💍 EQUIP RING — CHOOSE SLOT</span>
+        <span class="font-arpg text-base font-bold text-amber-200">\uE120 EQUIP RING — CHOOSE SLOT</span>
         <button data-action="close-ring-picker" class="arpg-btn rounded px-2.5 py-0.5 text-xs text-slate-200">✕ [ESC]</button>
       </div>
       <div class="flex items-center gap-2.5 bg-black/55 border rounded-lg p-2 rarity-${it.rarity}">
@@ -351,7 +351,7 @@ export function unequipItem(slot: string): boolean {
   if (!it) return false;
   const paired = slot === 'weapon' && state.equipped.offhand;
   if (state.inventory.length + (paired ? 2 : 1) > inventoryCapacity()) {
-    showLootBanner(`🎒 Backpack is full (${state.inventory.length}/${inventoryCapacity()})! Make space to unequip.`, 'text-rose-400');
+    showLootBanner(`\uE112 Backpack is full (${state.inventory.length}/${inventoryCapacity()})! Make space to unequip.`, 'text-rose-400');
     return false;
   }
   closeRingEquipPicker();
@@ -386,7 +386,7 @@ export function equipItem(idx: number, forcedSlot?: string): boolean {
     return false;
   }
   if (it.bricked) {
-    showLootBanner(`🔴 ${it.name} is bricked and cannot be equipped!`, 'text-red-400');
+    showLootBanner(`\uE138 ${it.name} is bricked and cannot be equipped!`, 'text-red-400');
     return false;
   }
   if (isRingSlot(it.slot) && !forcedSlot && state.equipped.ring1 && state.equipped.ring2) {

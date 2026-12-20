@@ -52,7 +52,7 @@ export function openModal(id) {
   if (runtime.modalOpen === 'atlas' && id !== 'atlas') {
     if (hasUnsavedAtlasChanges()) {
       discardAtlasChanges(true);
-      showLootBanner('↩️ Unsaved Atlas changes discarded.', 'text-slate-300');
+      showLootBanner('\uE11A Unsaved Atlas changes discarded.', 'text-slate-300');
     } else {
       discardAtlasChanges(true);
     }
@@ -105,7 +105,7 @@ export function closeModal() {
     const hadUnsaved = hasUnsavedAtlasChanges();
     discardAtlasChanges(true);
     if (hadUnsaved) {
-      showLootBanner('↩️ Unsaved Atlas changes discarded.', 'text-slate-300');
+      showLootBanner('\uE11A Unsaved Atlas changes discarded.', 'text-slate-300');
     }
   }
   clearGameplayInput();

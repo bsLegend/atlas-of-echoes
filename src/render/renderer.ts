@@ -1,3 +1,4 @@
+import { paintGate } from './waygate';
 import { CURSE_DEFS } from '../data/curses';
 import { drawBladeVortex } from './bladeVortex';
 import { drawBrandsTotems } from './brandsTotems';
@@ -62,25 +63,25 @@ function drawAscendancyActors(projected: boolean) {
     ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(pos.x,y,r,0,Math.PI*2); ctx.fill(); ctx.stroke();
     ctx.fillStyle = icon ? color : '#ffffff';
-    ctx.font = 'bold 18px Georgia, serif';
+    ctx.font = 'bold 18px AtlasSigils, Georgia, serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(icon || '✦',pos.x,y);
   }
   for (const o of a.orbs) draw(o,o.color);
   for (const s of a.spirits) {
-    if (state.ascendancyId==='infernalist') draw(s,'#e85d2a','🐺');
-    else draw(s,'#6ee7b7','⚒');
+    if (state.ascendancyId==='infernalist') draw(s,'#e85d2a','\uE128');
+    else draw(s,'#6ee7b7','\uE101');
   }
   if (a.mirage) draw(a.mirage,'#fde68a','◎');
-  if (a.clone) draw(a.clone,'#fa799f','⚔');
+  if (a.clone) draw(a.clone,'#fa799f','\uE101');
   ctx.restore();
 }
 
 function exileLabel(e, x:number, y:number) {
   ctx.save();
   ctx.textAlign = 'center';
-  ctx.font = 'bold 12px Inter, sans-serif';
+  ctx.font = 'bold 12px AtlasSigils, Inter, sans-serif';
   ctx.strokeStyle = '#230512';
   ctx.lineWidth = 3;
   ctx.fillStyle = e.rogueExile.isPossessed ? '#86efac' : '#fde68a';
@@ -94,7 +95,7 @@ function drawAilments(e, x:number, y:number) {
     ctx.save();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = 'bold 15px "Segoe UI Symbol", sans-serif';
+    ctx.font = 'bold 15px AtlasSigils, "Segoe UI Symbol", sans-serif';
     e.curses.forEach((curse,i)=>{
       const d = CURSE_DEFS[curse.id];
       const cx = x + (i-(e.curses.length-1)/2)*20;
@@ -124,7 +125,7 @@ function drawAilments(e, x:number, y:number) {
     a.sapEffect && '\u{1F300}'+effect(a.sapEffect)
   ].filter(Boolean);
   ctx.save();
-  ctx.font = 'bold 11px Inter, "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
+  ctx.font = 'bold 11px AtlasSigils, Inter, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   for (let i=0; i<badges.length; i+=5) {
@@ -253,7 +254,7 @@ export function render() {
       });
       runtime.leagues.abysses.forEach(ab => {
         if (ab.state === 'dormant') { const s = propLabel('abyss', ab.headX, ab.headY); drawWorldLabel(s.x, s.y, 'Abyssal Crack (Approach)', '#4ade80', 'abyss'); }
-        if (ab.depthsPortal && !ab.depthsPortal.entered && !ab.depthsPortal.locked) { const s = worldToScreen(ab.depthsPortal.x, ab.depthsPortal.y, 50); drawWorldLabel(s.x, s.y, '🌀 ABYSSAL DEPTHS ([F])', '#34d399'); }
+        if (ab.depthsPortal && !ab.depthsPortal.entered && !ab.depthsPortal.locked) { const s = worldToScreen(ab.depthsPortal.x, ab.depthsPortal.y, 146); drawWorldLabel(s.x, s.y, '\uE10A ABYSSAL DEPTHS ([F])', '#34d399'); }
         if (ab.trove && !ab.trove.opened) {
           const cm = (ab.trove.chestType && ABYSS_CHEST_TYPES[ab.trove.chestType]) || ABYSS_CHEST_TYPES.trove;
           const s = worldToScreen(ab.trove.x, ab.trove.y, 80); drawWorldLabel(s.x, s.y, `${cm.icon} ${cm.name} (Click)`, cm.color);
@@ -290,7 +291,7 @@ export function render() {
         (ex.remnants || []).forEach(rm => {
           if (rm.detonated) return;
           const s = worldToScreen(rm.x, rm.y, 58);
-          drawWorldLabel(s.x, s.y, `🗿 ${rm.reward.short} | ${rm.danger.short}`, rm.danger.color);
+          drawWorldLabel(s.x, s.y, `\uE130 ${rm.reward.short} | ${rm.danger.short}`, rm.danger.color);
         });
         (ex.chests || []).forEach(ch => {
           if (!ch.unearthed || ch.opened) return;
@@ -323,9 +324,9 @@ export function render() {
           const statusTag = (cv.state === 'escort' && cv.inZone === false)
             ? ' • HOLD'
             : (cv.state === 'escort' && cv.overdriveMode === 'throttle')
-              ? ' • 🔥 FULL THROTTLE'
+              ? ' • \uE107 FULL THROTTLE'
               : (cv.state === 'escort' && cv.overdriveMode === 'overdrive')
-                ? ' • ⚡ OVERDRIVE'
+                ? ' • \uE102 OVERDRIVE'
                 : '';
           drawWorldLabel(s.x, s.y, `Carjack Convoy (${Math.round((cv.progress||0)*100)}%${statusTag})`, '#fbbf24', 'outlaw');
         }
@@ -356,7 +357,7 @@ export function render() {
         const rMeta = STRONGBOX_RARITY_META[box.rarity];
         const s = worldToScreen(box.x, box.y, 98);
         if (box.state === 'ambush') {
-          drawWorldLabel(s.x, s.y, `🔒 Guards Remaining: ${box.guardsRemaining ?? 0}`, '#ef4444');
+          drawWorldLabel(s.x, s.y, `\uE103 Guards Remaining: ${box.guardsRemaining ?? 0}`, '#ef4444');
         } else {
           drawWorldLabel(s.x, s.y, `${tDef?.name || 'Strongbox'} [E]`, rMeta?.color || '#e2e8f0', box.boxType);
         }
@@ -364,8 +365,8 @@ export function render() {
     }
     if (runtime.inAbyssDepths && runtime.depthsState) {
       [runtime.depthsState.entrancePortal, runtime.depthsState.exitPortal].filter(Boolean).forEach(pt => {
-        const s = worldToScreen(pt.x, pt.y, 52);
-        drawWorldLabel(s.x, s.y, '🌀 Return to Map ([F] / [T])', '#38bdf8');
+        const s = worldToScreen(pt.x, pt.y, 146);
+        drawWorldLabel(s.x, s.y, '\uE10A Return to Map ([F] / [T])', '#38bdf8');
       });
       runtime.props.forEach(pr => {
         if (pr.type === 'abyss_chest' && !pr.opened) {
@@ -377,21 +378,21 @@ export function render() {
     } else if (runtime.bossRealm) {
       const rCol = runtime.bossRealm.color || '#c084fc';
       [runtime.bossRealm.entrancePortal, runtime.bossRealm.exitPortal].filter(Boolean).forEach(pt => {
-        const s = worldToScreen(pt.x, pt.y, 52);
-        drawWorldLabel(s.x, s.y, '🌀 Return to Hideout ([F] / [T])', rCol);
+        const s = worldToScreen(pt.x, pt.y, 146);
+        drawWorldLabel(s.x, s.y, '\uE10A Return to Hideout ([F] / [T])', rCol);
       });
       runtime.props.forEach(pr => {
         if (pr.type === 'realm_chest' && !pr.opened) {
           const isBreach = pr.realmId === 'breach';
           const s = worldToScreen(pr.x, pr.y, isBreach ? 56 : 62);
-          drawWorldLabel(s.x, s.y, isBreach ? '🟣 Clasped Hand Hoard (Click)' : '⚔️ Eternal War Hoard (Click)', isBreach ? '#c084fc' : '#f59e0b');
+          drawWorldLabel(s.x, s.y, isBreach ? '\uE13B Clasped Hand Hoard (Click)' : '\uE101 Eternal War Hoard (Click)', isBreach ? '#c084fc' : '#f59e0b');
         }
       });
     }
     if (runtime.inOutlawVault && runtime.outlawVaultState) {
       [runtime.outlawVaultState.entrancePortal, runtime.outlawVaultState.exitPortal].filter(Boolean).forEach(pt => {
-        const s = worldToScreen(pt.x, pt.y, 52);
-        drawWorldLabel(s.x, s.y, '🏦 Exit Central Vault ([F] / [T])', '#fbbf24');
+        const s = worldToScreen(pt.x, pt.y, 146);
+        drawWorldLabel(s.x, s.y, '\uE110 Exit Central Vault ([F] / [T])', '#fbbf24');
       });
       runtime.props.forEach(pr => {
         if (pr.type === 'vault_chest' && !pr.opened) {
@@ -433,7 +434,7 @@ export function render() {
       if (e.rewardType && (e.isLegionSergeant || e.isLegionGeneral || e.isLegionHoard)) {
         const rw = LEGION_REWARDS[e.rewardType] || LEGION_REWARDS.currency;
         const rs = worldToScreen(e.x, e.y, top+18);
-        ctx.font = 'bold 16px Inter, sans-serif'; ctx.textAlign = 'center';
+        ctx.font = 'bold 16px AtlasSigils, Inter, sans-serif'; ctx.textAlign = 'center';
         ctx.fillStyle = '#000'; ctx.fillText(rw.icon, rs.x + 1, rs.y + 1);
         ctx.fillStyle = rw.color; ctx.fillText(rw.icon, rs.x, rs.y);
       }
@@ -462,9 +463,9 @@ export function render() {
       }
       if ((e.prideTime || 0) > 0) {
         const ps = worldToScreen(e.x, e.y, top+16);
-        ctx.font = 'bold 11px Inter, sans-serif'; ctx.textAlign = 'center';
+        ctx.font = 'bold 11px AtlasSigils, Inter, sans-serif'; ctx.textAlign = 'center';
         ctx.fillStyle = '#dc2626';
-        ctx.fillText(e.prideTime >= 3.8 ? '👑▾' : '▾', ps.x, ps.y);
+        ctx.fillText(e.prideTime >= 3.8 ? '\uE104▾' : '▾', ps.x, ps.y);
       }
     });
     runtime.groundLoot.forEach(l => {
@@ -487,7 +488,7 @@ export function render() {
     drawAscendancyActors(true);
     runtime.floaters.forEach(fl => {
       const s = worldToScreen(fl.x, fl.y, 38);
-      ctx.font = fl.big ? 'bold 14px Cinzel, serif' : 'bold 11.5px Inter, sans-serif';
+      ctx.font = fl.big ? 'bold 14px AtlasSigils, Cinzel, serif' : 'bold 11.5px AtlasSigils, Inter, sans-serif';
       ctx.fillStyle = '#000'; ctx.fillText(fl.text, s.x + 1, s.y + 1);
       ctx.fillStyle = fl.color; ctx.fillText(fl.text, s.x, s.y);
     });
@@ -588,16 +589,8 @@ export function render() {
         drawWorldLabel(ab.trove.x, ab.trove.y - 38, `${cm.icon} ${cm.name} (Touch/Click)`, cm.color);
       }
       if (ab.depthsPortal && !ab.depthsPortal.entered && !ab.depthsPortal.locked) {
-        ctx.drawImage(SpriteBank.getGlow('#34d399', 0.72, 160), ab.depthsPortal.x-80, ab.depthsPortal.y-80);
-        ctx.save(); ctx.translate(ab.depthsPortal.x, ab.depthsPortal.y);
-        for (let ring=0; ring<3; ring++) {
-          ctx.rotate(t * (ring%2===0 ? 2.2 : -2.8));
-          ctx.strokeStyle = ring===0 ? '#4ade80' : ring===1 ? '#34d399' : '#bef264';
-          ctx.lineWidth = 3.2 - ring*0.6;
-          ctx.beginPath(); ctx.arc(0, 0, 32 - ring*7, 0, Math.PI*1.45); ctx.stroke();
-        }
-        ctx.restore();
-        drawWorldLabel(ab.depthsPortal.x, ab.depthsPortal.y - 44, '🌀 ABYSSAL DEPTHS ([F])', '#34d399');
+        paintGate(ctx,ab.depthsPortal,'#34d399',t);
+        drawWorldLabel(ab.depthsPortal.x, ab.depthsPortal.y - 116, '\uE10A ABYSSAL DEPTHS ([F])', '#34d399');
       }
     });
 
@@ -667,7 +660,7 @@ export function render() {
         if (rm.detonated) return;
         const rSp = SpriteBank.getProp('expedition_remnant');
         ctx.drawImage(rSp, rm.x - rSp.width/2, rm.y - rSp.height/2);
-        drawWorldLabel(rm.x, rm.y - 44, `🗿 ${rm.reward.short} | ${rm.danger.short}`, rm.danger.color);
+        drawWorldLabel(rm.x, rm.y - 44, `\uE130 ${rm.reward.short} | ${rm.danger.short}`, rm.danger.color);
       });
       (ex.runicMarkers || []).forEach(rk => {
         if (rk.unearthed) return;
@@ -756,9 +749,9 @@ export function render() {
         const statusTag = (cv.state === 'escort' && !inZ)
           ? ' • HOLD'
           : (cv.state === 'escort' && cv.overdriveMode === 'throttle')
-            ? ' • 🔥 FULL THROTTLE'
+            ? ' • \uE107 FULL THROTTLE'
             : (cv.state === 'escort' && cv.overdriveMode === 'overdrive')
-              ? ' • ⚡ OVERDRIVE'
+              ? ' • \uE102 OVERDRIVE'
               : '';
         drawWorldLabel(cv.curX, cv.curY - 84, `Carjack Convoy (${Math.round((cv.progress||0)*100)}%${statusTag})`, '#fbbf24', 'outlaw');
       }
@@ -795,25 +788,15 @@ export function render() {
 
   if (runtime.inOutlawVault && runtime.outlawVaultState) {
     [runtime.outlawVaultState.entrancePortal, runtime.outlawVaultState.exitPortal].filter(Boolean).forEach(pt => {
-      ctx.drawImage(SpriteBank.getGlow('#fbbf24', 0.65, 144), pt.x-72, pt.y-72);
-      ctx.save(); ctx.translate(pt.x, pt.y);
-      ctx.rotate(-t * 2.2);
-      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(0, 0, 28, 0, Math.PI*1.5); ctx.stroke();
-      ctx.restore();
-      drawWorldLabel(pt.x, pt.y - 42, '🏦 Exit Central Vault ([F] / [T])', '#fbbf24');
+      paintGate(ctx,pt,'#fbbf24',t);
+      drawWorldLabel(pt.x, pt.y - 116, '\uE110 Exit Central Vault ([F] / [T])', '#fbbf24');
     });
   }
 
   if (runtime.inAbyssDepths && runtime.depthsState) {
     [runtime.depthsState.entrancePortal, runtime.depthsState.exitPortal].filter(Boolean).forEach(pt => {
-      ctx.drawImage(SpriteBank.getGlow('#38bdf8', 0.65, 144), pt.x-72, pt.y-72);
-      ctx.save(); ctx.translate(pt.x, pt.y);
-      ctx.rotate(t * 2.2);
-      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(0, 0, 28, 0, Math.PI*1.5); ctx.stroke();
-      ctx.restore();
-      drawWorldLabel(pt.x, pt.y - 42, '🌀 Return to Map ([F] / [T])', '#7dd3fc');
+      paintGate(ctx,pt,'#38bdf8',t);
+      drawWorldLabel(pt.x, pt.y - 116, '\uE10A Return to Map ([F] / [T])', '#7dd3fc');
     });
   } else if (runtime.bossRealm) {
     const rCol = runtime.bossRealm.color || '#c084fc';
@@ -832,28 +815,12 @@ export function render() {
       ctx.restore();
     }
     [runtime.bossRealm.entrancePortal, runtime.bossRealm.exitPortal].filter(Boolean).forEach(pt => {
-      ctx.drawImage(SpriteBank.getGlow(rCol, 0.65, 144), pt.x-72, pt.y-72);
-      ctx.save(); ctx.translate(pt.x, pt.y);
-      ctx.rotate(t * 2.2);
-      ctx.strokeStyle = rCol; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(0, 0, 28, 0, Math.PI*1.5); ctx.stroke();
-      ctx.restore();
-      drawWorldLabel(pt.x, pt.y - 42, '🌀 Return to Hideout ([F] / [T])', rCol);
+      paintGate(ctx,pt,rCol,t);
+      drawWorldLabel(pt.x, pt.y - 116, '\uE10A Return to Hideout ([F] / [T])', rCol);
     });
   }
 
-  if (runtime.portalPos) {
-    const px = runtime.portalPos.x, py = runtime.portalPos.y;
-    ctx.drawImage(SpriteBank.getGlow('#38bdf8', 0.48, 128), px-64, py-64);
-    ctx.save(); ctx.translate(px, py);
-    for (let ring=0; ring<3; ring++) {
-      ctx.rotate(t * (ring%2===0 ? 1.8 : -2.4));
-      ctx.strokeStyle = ring===0 ? '#38bdf8' : ring===1 ? '#7dd3fc' : '#e0f2fe';
-      ctx.lineWidth = 3 - ring*0.6;
-      ctx.beginPath(); ctx.arc(0, 0, 28 - ring*6, 0, Math.PI*1.35); ctx.stroke();
-    }
-    ctx.restore();
-  }
+  if (runtime.portalPos && !runtime.inOutlawVault) paintGate(ctx,runtime.portalPos,'#269dff',t);
 
   runtime.props.forEach(pr => {
     if (pr.x < runtime.cam.x-150 || pr.x > runtime.cam.x+vw+150 || pr.y < runtime.cam.y-150 || pr.y > runtime.cam.y+vh+150) return;
@@ -911,7 +878,7 @@ export function render() {
         const sp = SpriteBank.getProp(pr.opened ? 'chest_open' : 'realm_chest', pr.realmId);
         ctx.drawImage(sp, pr.x-sp.width/2, pr.y-sp.height/2);
       }
-      if (!pr.opened) drawWorldLabel(pr.x, pr.y-(isBreach ? 52 : 36), isBreach ? '🟣 Clasped Hand Hoard' : '⚔️ Eternal War Hoard', col);
+      if (!pr.opened) drawWorldLabel(pr.x, pr.y-(isBreach ? 52 : 36), isBreach ? '\uE13B Clasped Hand Hoard' : '\uE101 Eternal War Hoard', col);
     } else if (pr.type === 'outlaw_fixer') {
       ctx.drawImage(SpriteBank.getGlow('#fbbf24', 0.40, 144), pr.x-72, pr.y-72);
       const sp = SpriteBank.getProp('outlaw_fixer');
@@ -999,7 +966,7 @@ export function render() {
         ctx.restore();
       }
       drawEventProp(ctx,box.boxType,box.x,box.y,box.state === 'opened');
-      if (box.state === 'ambush') drawWorldLabel(box.x, box.y - 64, `🔒 Guards Remaining: ${box.guardsRemaining ?? 0}`, '#ef4444');
+      if (box.state === 'ambush') drawWorldLabel(box.x, box.y - 64, `\uE103 Guards Remaining: ${box.guardsRemaining ?? 0}`, '#ef4444');
       else if (box.state === 'closed') drawWorldLabel(box.x, box.y - 64, `${tDef?.name || 'Strongbox'}`, rCol, box.boxType);
     });
   }
@@ -1332,7 +1299,7 @@ export function render() {
     }
     if (e.rewardType && (e.isLegionSergeant || e.isLegionGeneral || e.isLegionHoard)) {
       const rw = LEGION_REWARDS[e.rewardType] || LEGION_REWARDS.currency;
-      ctx.font = 'bold 14px Inter'; ctx.textAlign = 'center';
+      ctx.font = 'bold 14px AtlasSigils, Inter'; ctx.textAlign = 'center';
       ctx.fillStyle = rw.color;
       ctx.fillText(rw.icon, e.x, e.y - e.r - 30);
     }
@@ -1350,9 +1317,9 @@ export function render() {
       ctx.restore();
     }
     if ((e.prideTime || 0) > 0) {
-      ctx.font = 'bold 11px Inter'; ctx.textAlign = 'center';
+      ctx.font = 'bold 11px AtlasSigils, Inter'; ctx.textAlign = 'center';
       ctx.fillStyle = '#dc2626';
-      ctx.fillText(e.prideTime >= 3.8 ? '👑▾' : '▾', e.x, barY - 10);
+      ctx.fillText(e.prideTime >= 3.8 ? '\uE104▾' : '▾', e.x, barY - 10);
     }
 
     // HP/ES Mini-bar + Compact Rare Mod Indicator
@@ -1372,7 +1339,7 @@ export function render() {
       }
     }
     if (e.rarity === 'rare' && e.mods && e.mods.length) {
-      ctx.font = 'bold 9.5px Inter'; ctx.textAlign = 'center';
+      ctx.font = 'bold 9.5px AtlasSigils, Inter'; ctx.textAlign = 'center';
       ctx.fillStyle = '#000'; ctx.fillText(e.mods.map(m=>m.name).slice(0,2).join(' • '), e.x+1, barY - 6);
       ctx.fillStyle = '#facc15'; ctx.fillText(e.mods.map(m=>m.name).slice(0,2).join(' • '), e.x, barY - 7);
     }
@@ -1568,7 +1535,7 @@ export function render() {
   ctx.textAlign = 'center';
   drawAscendancyActors(false);
   runtime.floaters.forEach(fl => {
-    ctx.font = fl.big ? 'bold 14px Cinzel, serif' : 'bold 11.5px Inter, sans-serif';
+    ctx.font = fl.big ? 'bold 14px AtlasSigils, Cinzel, serif' : 'bold 11.5px AtlasSigils, Inter, sans-serif';
     ctx.fillStyle = '#000'; ctx.fillText(fl.text, fl.x+1, fl.y+1);
     ctx.fillStyle = fl.color; ctx.fillText(fl.text, fl.x, fl.y);
   });
@@ -1581,7 +1548,7 @@ export function render() {
 }
 
 export function drawWorldLabel(x, y, text, color, badge?: string) {
-  ctx.font = 'bold 11px Inter'; ctx.textAlign = 'center';
+  ctx.font = 'bold 11px AtlasSigils, Inter'; ctx.textAlign = 'center';
   const w = ctx.measureText(text).width + 12 + (badge ? 18 : 0);
   ctx.fillStyle = 'rgba(9,11,18,0.88)'; ctx.fillRect(x-w/2, y-12, w, 16);
   ctx.strokeStyle = 'rgba(198,158,92,0.5)'; ctx.lineWidth = 1; ctx.strokeRect(x-w/2, y-12, w, 16);
@@ -1603,7 +1570,7 @@ function drawLootTag(l, height: number) {
   const uTag = ut && ut.id <= 1 ? `[T${ut.id}] ` : (lt >= 2 ? `[Q${lt}] ` : '');
   const text = (l.kind === 'card' || l.kind === 'gem') ? (l.amt > 1 ? l.amt + ' × ' : '') + l.label : l.kind === 'medium' ? l.label : !isItem ? `${CURRENCIES[l.curId].icon} ${l.amt>1?l.amt+' ':''}${CURRENCIES[l.curId].name}` : `${uTag}${l.item.name}`;
   const isDivine = tier >= 5 || lt >= 5, medium = l.kind === 'medium';
-  ctx.font = isDivine ? 'bold 12.5px Cinzel, serif' : '600 10.5px Inter'; ctx.textAlign = 'center';
+  ctx.font = isDivine ? 'bold 12.5px AtlasSigils, Cinzel, serif' : '600 10.5px AtlasSigils, Inter'; ctx.textAlign = 'center';
   const w = Math.min(canvas.width - 8, Math.ceil(ctx.measureText(text).width) + 12);
   const box = lootLabels.place(l, pos.x, pos.y - 3, w);
   if (!box) return;

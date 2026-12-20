@@ -32,7 +32,7 @@ export function renderExpeditionModal() {
   if (coinEl) coinEl.textContent = String(coin);
   const rBtn = document.getElementById('btnRerollExpedition') as HTMLButtonElement | null;
   if (rBtn) {
-    rBtn.textContent = coin > 0 ? `🧭 Refresh Stock (1 Exotic Coinage)` : `🏺 Refresh Stock (20 Artifacts)`;
+    rBtn.textContent = coin > 0 ? `\uE119 Refresh Stock (1 Exotic Coinage)` : `\uE118 Refresh Stock (20 Artifacts)`;
     rBtn.disabled = coin <= 0 && art < 20;
   }
   const grid = document.getElementById('expeditionOfferGrid');
@@ -45,7 +45,7 @@ export function renderExpeditionModal() {
     const invFull = o.kind === 'item' && invCount >= inventoryCapacity();
     const can = art >= cost && !invFull;
     const vCls = vendorColors[o.vendor] || vendorColors.Tujen;
-    const btnLabel = invFull ? `🎒 Backpack Full (${invCount}/${inventoryCapacity()})` : `Barter: ${cost} 🏺`;
+    const btnLabel = invFull ? `\uE112 Backpack Full (${invCount}/${inventoryCapacity()})` : `Barter: ${cost} \uE118`;
     if (o.kind === 'currency') {
       const c = CURRENCIES[o.curId];
       return `<div class="bg-black/60 border border-sky-500/35 rounded-lg p-3 flex flex-col justify-between">
@@ -87,7 +87,7 @@ export function buyExpeditionOffer(idx) {
   if (o.kind === 'item') {
     if (!Array.isArray(state.inventory)) state.inventory = [];
     if (state.inventory.length >= inventoryCapacity()) {
-      showLootBanner(`🎒 Backpack Full (${state.inventory.length}/${inventoryCapacity()})! Sell or equip an item first.`, 'text-rose-300');
+      showLootBanner(`\uE112 Backpack Full (${state.inventory.length}/${inventoryCapacity()})! Sell or equip an item first.`, 'text-rose-300');
       renderExpeditionModal();
       return;
     }

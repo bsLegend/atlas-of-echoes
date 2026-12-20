@@ -44,11 +44,11 @@ function rollReward(level: number, rarityBonus: number, pb: Bonuses, alMods: Bon
   const commonWeight = 2 * upgradeWeight + SCOURING_DROP_WEIGHT;
   const alchScourCut = chaosCut + commonWeight * (1 + (pb.chaosAlchBoost || 0)) * craftCurM;
   const transCut = alchScourCut + 38.0;
-  if (roll < mirrorCut)       { curId = 'mirror'; amt = 1; alert = ['🪞✨ MIRROR OF KALANDRA DROPPED! ✨🪞', 'text-sky-200']; }
-  else if (roll < hinekoraCut){ curId = 'hinekora'; amt = 1; alert = ["🔮 HINEKORA'S LOCK DROPPED! 🔮", 'text-fuchsia-300']; }
-  else if (roll < mistCut)    { curId = 'reflecting_mist'; amt = 1; alert = ['🪞 REFLECTING MIST DROPPED! 🪞', 'text-sky-300']; }
-  else if (roll < fractCut)   { curId = 'fracturing'; amt = 1; alert = ['✴️ FRACTURING ORB DROPPED! ✴️', 'text-amber-300']; }
-  else if (roll < volVaalCut) { curId = 'volatile_vaal'; amt = 1; alert = ['🩸 VOLATILE VAAL ORB DROPPED! 🩸', 'text-red-400']; }
+  if (roll < mirrorCut)       { curId = 'mirror'; amt = 1; alert = ['\uE10D\uE100 MIRROR OF KALANDRA DROPPED! \uE100\uE10D', 'text-sky-200']; }
+  else if (roll < hinekoraCut){ curId = 'hinekora'; amt = 1; alert = ["\uE10B HINEKORA'S LOCK DROPPED! \uE10B", 'text-fuchsia-300']; }
+  else if (roll < mistCut)    { curId = 'reflecting_mist'; amt = 1; alert = ['\uE10D REFLECTING MIST DROPPED! \uE10D', 'text-sky-300']; }
+  else if (roll < fractCut)   { curId = 'fracturing'; amt = 1; alert = ['\uE100 FRACTURING ORB DROPPED! \uE100', 'text-amber-300']; }
+  else if (roll < volVaalCut) { curId = 'volatile_vaal'; amt = 1; alert = ['\uE106 VOLATILE VAAL ORB DROPPED! \uE106', 'text-red-400']; }
   else if (roll < divCut)     { curId = 'divine'; amt = 1; alert = ['✦ DIVINE ORB DROPPED! ✦', 'text-amber-100']; }
   else if (roll < annulCut)   { curId = 'annulment'; amt = 1; }
   else if (roll < exCut)      { curId = 'exalted'; amt = 1; }

@@ -2,8 +2,6 @@ import { bakeNavali } from './navali';
 import { bakeHero } from './heroRig';
 import { bakeMonster } from './monsterSprite';
 import type { MonsterLook } from '../data/monsterLooks';
-import { BIOMES } from '../data/biomes';
-import { TILE_SIZE } from '../data/constants';
 
 import { PACTSPIRITS } from '../data/pactspirits';
 
@@ -14,7 +12,6 @@ export const SpriteBank = (() => {
   const enemies = new Map();
   const enemyFlashes = new Map();
   const props = new Map();
-  const biomeTiles = new Map();
   const glows = new Map();
 
   function seededRand(seed) {
@@ -281,102 +278,6 @@ export const SpriteBank = (() => {
     return c;
   }
 
-  function bakeBiomeTiles(biomeKey) {
-    if (biomeTiles.has(biomeKey)) return biomeTiles.get(biomeKey);
-    const palettes = {
-      overrealm: { f1:'#1d2240', f2:'#101428', mortar:'#0d0f24', wTop:'#474b80', wFace:'#272952', deep:'#080a18', accent:'#a5b4fc', detail:'void' },
-      hideout: { f1:'#1e2230', f2:'#171a26', mortar:'#0c0e16', wTop:'#3b4259', wFace:'#262b3b', deep:'#0b0d14', accent:'#f59e0b', detail:'marble' },
-      breach_domain: { f1:'#21102f', f2:'#150a20', mortar:'#0b0512', wTop:'#5b21b6', wFace:'#3b0764', deep:'#0c0514', accent:'#c084fc', detail:'void' },
-      legion_domain: { f1:'#2b2113', f2:'#1d160c', mortar:'#100b06', wTop:'#785322', wFace:'#4b3314', deep:'#120d07', accent:'#f59e0b', detail:'marble' }
-    };
-    const pal = palettes[biomeKey] || (BIOMES.find(b=>b.id===biomeKey) || BIOMES[0]).palette;
-
-    const floors = [];
-    for (let v = 0; v < 6; v++) {
-      const { canvas: c, ctx: g } = makeOffscreen(TILE_SIZE, TILE_SIZE);
-      const rnd = seededRand(v * 997 + biomeKey.charCodeAt(0) * 31);
-      const baseG = g.createLinearGradient(0, 0, TILE_SIZE, TILE_SIZE);
-      baseG.addColorStop(0, pal.f1); baseG.addColorStop(1, pal.f2);
-      g.fillStyle = baseG; g.fillRect(0, 0, TILE_SIZE, TILE_SIZE);
-
-      // Flagstone pattern
-      const splitX = 24 + Math.floor(rnd() * 16), splitY = 24 + Math.floor(rnd() * 16);
-      const blocks = [
-        [1, 1, splitX - 2, splitY - 2],
-        [splitX + 1, 1, TILE_SIZE - splitX - 2, splitY - 2],
-        [1, splitY + 1, splitX - 8, TILE_SIZE - splitY - 2],
-        [splitX - 5, splitY + 1, TILE_SIZE - splitX + 4, TILE_SIZE - splitY - 2]
-      ];
-      g.strokeStyle = pal.mortar; g.lineWidth = 1.6;
-      blocks.forEach(([bx, by, bw, bh], _bi) => {
-        const shade = (rnd() - 0.5) * 0.08;
-        g.fillStyle = shade > 0 ? `rgba(255,255,255,${shade.toFixed(3)})` : `rgba(0,0,0,${(-shade).toFixed(3)})`;
-        g.fillRect(bx, by, bw, bh);
-        g.strokeRect(bx, by, bw, bh);
-        // Top-left stone bevel highlight
-        g.strokeStyle = 'rgba(255,255,255,0.055)'; g.lineWidth = 1;
-        g.beginPath(); g.moveTo(bx + 1, by + bh - 1); g.lineTo(bx + 1, by + 1); g.lineTo(bx + bw - 1, by + 1); g.stroke();
-        g.strokeStyle = pal.mortar; g.lineWidth = 1.6;
-      });
-
-      // Surface grain & biome cracks/details
-      for (let s = 0; s < 14; s++) {
-        g.fillStyle = rnd() < 0.5 ? 'rgba(0,0,0,0.16)' : 'rgba(255,255,255,0.035)';
-        g.beginPath(); g.arc(rnd() * 60 + 2, rnd() * 60 + 2, 0.8 + rnd() * 1.6, 0, Math.PI * 2); g.fill();
-      }
-      if (v >= 3) drawCracks(g, 16 + rnd() * 32, 16 + rnd() * 32, 16, 3, v * 113 + 7, 'rgba(0,0,0,0.42)', 1.1);
-      if (v === 4) {
-        if (pal.detail === 'magma') drawCracks(g, 32, 32, 18, 3, 91, 'rgba(249,115,22,0.55)', 1.3);
-        else if (pal.detail === 'frost') drawCracks(g, 32, 32, 20, 4, 92, 'rgba(186,230,253,0.35)', 1.0);
-        else if (pal.detail === 'moss') {
-          g.fillStyle = 'rgba(74,222,128,0.13)';
-          g.beginPath(); g.ellipse(28, 36, 12, 7, 0.4, 0, Math.PI * 2); g.fill();
-        } else if (pal.detail === 'runes' || pal.detail === 'void') {
-          g.strokeStyle = pal.accent + '33'; g.lineWidth = 1.2;
-          g.beginPath(); g.arc(32, 32, 11, 0, Math.PI * 2); g.stroke();
-        } else if (pal.detail === 'marble') {
-          g.strokeStyle = 'rgba(245,158,11,0.14)'; g.lineWidth = 1.1;
-          g.strokeRect(6, 6, 52, 52);
-        }
-      }
-      floors.push(c);
-    }
-
-    const walls = [];
-    for (let v = 0; v < 3; v++) {
-      const { canvas: c, ctx: g } = makeOffscreen(TILE_SIZE, TILE_SIZE);
-      g.fillStyle = pal.deep; g.fillRect(0, 0, TILE_SIZE, 14);
-      // Beveled top cap
-      const capG = g.createLinearGradient(0, 10, 0, 26);
-      capG.addColorStop(0, pal.wTop); capG.addColorStop(1, pal.wFace);
-      g.fillStyle = capG; g.fillRect(0, 10, TILE_SIZE, 16);
-      // Shadowed front masonry face
-      const faceG = g.createLinearGradient(0, 26, 0, TILE_SIZE);
-      faceG.addColorStop(0, pal.wFace); faceG.addColorStop(1, '#090b10');
-      g.fillStyle = faceG; g.fillRect(0, 26, TILE_SIZE, TILE_SIZE - 26);
-      // Rim highlight & brick mortar
-      g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(0, 10, TILE_SIZE, 2);
-      g.strokeStyle = 'rgba(0,0,0,0.48)'; g.lineWidth = 1.4;
-      g.beginPath(); g.moveTo(0, 26); g.lineTo(TILE_SIZE, 26); g.moveTo(0, 44); g.lineTo(TILE_SIZE, 44);
-      g.moveTo(32, 26); g.lineTo(32, 44); g.moveTo(16, 44); g.lineTo(16, TILE_SIZE); g.moveTo(48, 44); g.lineTo(48, TILE_SIZE);
-      g.stroke();
-      drawCracks(g, 20 + v * 12, 36, 15, 2, 500 + v, pal.detail === 'magma' ? 'rgba(249,115,22,0.45)' : 'rgba(0,0,0,0.45)', 1.2);
-      walls.push(c);
-    }
-
-    const deeps = [];
-    for (let v = 0; v < 2; v++) {
-      const { canvas: c, ctx: g } = makeOffscreen(TILE_SIZE, TILE_SIZE);
-      g.fillStyle = pal.deep; g.fillRect(0, 0, TILE_SIZE, TILE_SIZE);
-      drawCracks(g, 32, 32, 24, 3, 800 + v, 'rgba(255,255,255,0.03)', 1.1);
-      deeps.push(c);
-    }
-
-    const res = { floors, walls, deeps };
-    biomeTiles.set(biomeKey, res);
-    return res;
-  }
-
   const petPortraits = new Map();
   const petCompanions = new Map();
 
@@ -512,7 +413,6 @@ export const SpriteBank = (() => {
     getHero: paintHero,
     enemySprite,
     getProp(type, variant = 'default') { return paintProp(type, variant); },
-    getBiomeTiles(biomeKey) { return bakeBiomeTiles(biomeKey); },
     getGlow(color, alpha = 0.5, size = 128) { return bakeRadialGlow(color, alpha, size); },
     getPetPortrait,
     getPetCompanion

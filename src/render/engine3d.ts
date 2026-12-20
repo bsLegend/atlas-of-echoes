@@ -32,7 +32,8 @@ import { UNIQUE_TIERS } from '../data/uniques';
 
 import { passesLootFilter } from '../engine/loot';
 
-import { SpriteBank } from './sprites';
+import { buildTerrain, landscapeId } from './terrain';
+import { gatePool } from './waygate';
 
 import { LOOT_TIERS } from '../state/items';
 
@@ -130,7 +131,7 @@ export const Engine3D = {
   beamMeshes: [],
   vfxMeshes: [],
   groundDiscMeshes: [],
-  leagueObjMeshes: [],
+  gates: null,
   leagueModels: new Map(),
   fissures: [],
   beamVfxMeshes: [],
@@ -163,9 +164,17 @@ export const Engine3D = {
 
   _clearGroup(g) {
     if (!g) return;
+    const released=new Set();
     while (g.children.length) {
       const ch = g.children[g.children.length - 1];
       g.remove(ch);
+      if (ch.isInstancedMesh) ch.dispose();
+      if (released.has(ch.material)) continue;
+      if (ch.isMesh && !ch.material?._shared) {
+        released.add(ch.material);
+        ch.geometry.dispose();
+        ch.material.map?.dispose();
+      }
       if (ch.material && typeof ch.material.dispose === 'function' && !ch.material._shared) ch.material.dispose();
     }
   },
@@ -227,6 +236,7 @@ export const Engine3D = {
       this.dynGroup = new THREE.Group();
       this.scene.add(this.worldGroup);
       this.scene.add(this.dynGroup);
+      this.gates = gatePool(this.dynGroup);
       this._buildHeroRig();
       this.active = true;
       return true;
@@ -242,16 +252,6 @@ export const Engine3D = {
     this.cam.aspect = cw / Math.max(1, ch);
     this.cam.updateProjectionMatrix();
     this.renderer.setSize(cw, ch, false);
-  },
-
-  _makeFloorTexture(biomeId) {
-    const tiles = SpriteBank.getBiomeTiles(biomeId);
-    const tile = tiles?.floors?.[0];
-    const tex = new THREE.CanvasTexture(tile);
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(runtime.mapW, runtime.mapH);
-    return tex;
   },
 
   _buildHeroRig(classId = (typeof state !== 'undefined' && state?.classId) ? state.classId : 'berserker') {
@@ -356,53 +356,24 @@ export const Engine3D = {
     this.scene.background = new THREE.Color(fogCol);
     this.scene.fog = new THREE.FogExp2(fogCol, isHideout ? 0.00042 : 0.00058);
 
-    const worldW = runtime.mapW * TILE_SIZE, worldH = runtime.mapH * TILE_SIZE;
-    const chart = isHideout ? sanctuaryFloor(runtime.props) : null;
-    const floorMat = isHideout ? this._mat('sanctuary', () => {
-      const map = new THREE.CanvasTexture(chart);
-      map.colorSpace = THREE.SRGBColorSpace;
-      map.anisotropy = 4;
-      return new THREE.MeshBasicMaterial({ map });
-    }) : new THREE.MeshStandardMaterial({ map: this._makeFloorTexture(bId), roughness: 0.82, metalness: 0.08 });
-    if (isHideout && floorMat.map.image !== chart) {
-      floorMat.map.image = chart;
-      floorMat.map.needsUpdate = true;
-    }
-    const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(worldW, worldH),
-      floorMat
-    );
-    floor.rotation.x = -Math.PI / 2;
-    floor.position.set(worldW / 2, 0, worldH / 2);
-    floor.receiveShadow = true;
-    this.worldGroup.add(floor);
-
-    // Collect boundary wall tiles for fast InstancedMesh 3D walls
-    const wallCoords = [];
-    const mw = runtime.mapW, mh = runtime.mapH;
-    for (let ty = 0; ty < mh; ty++) {
-      for (let tx = 0; tx < mw; tx++) {
-        if (runtime.grid[ty * mw + tx] !== 0) continue;
-        const hasFloorAdj =
-          (tx > 0 && runtime.grid[ty * mw + tx - 1] === 1) ||
-          (tx + 1 < mw && runtime.grid[ty * mw + tx + 1] === 1) ||
-          (ty > 0 && runtime.grid[(ty - 1) * mw + tx] === 1) ||
-          (ty + 1 < mh && runtime.grid[(ty + 1) * mw + tx] === 1);
-        if (hasFloorAdj) wallCoords.push([tx, ty]);
-      }
-    }
-    if (wallCoords.length) {
-      const wallCol = isHideout ? '#334155' : (runtime.biome?.wall || '#334155');
-      const wallGeo = new THREE.BoxGeometry(TILE_SIZE, 58, TILE_SIZE);
-      const wallMat = new THREE.MeshStandardMaterial({ color: wallCol, roughness: 0.72, metalness: 0.18 });
-      const inst = new THREE.InstancedMesh(wallGeo, wallMat, wallCoords.length);
-      inst.castShadow = true; inst.receiveShadow = true;
-      const mat4 = new THREE.Matrix4();
-      wallCoords.forEach(([tx, ty], i) => {
-        mat4.makeTranslation(tx * TILE_SIZE + TILE_SIZE / 2, 29, ty * TILE_SIZE + TILE_SIZE / 2);
-        inst.setMatrixAt(i, mat4);
+    buildTerrain(this.worldGroup, landscapeId());
+    if (isHideout) {
+      const chart = sanctuaryFloor(runtime.props);
+      const mat = this._mat('sanctuary', () => {
+        const map = new THREE.CanvasTexture(chart);
+        map.colorSpace = THREE.SRGBColorSpace;
+        map.anisotropy = 4;
+        return new THREE.MeshBasicMaterial({ map });
       });
-      this.worldGroup.add(inst);
+      if (mat.map.image !== chart) {
+        mat.map.image = chart;
+        mat.map.needsUpdate = true;
+      }
+      const w = runtime.mapW*TILE_SIZE, h = runtime.mapH*TILE_SIZE;
+      const floor = new THREE.Mesh(this._geo('sanctuaryFloor',()=>new THREE.PlaneGeometry(w,h)),mat);
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.set(w/2,0,h/2);
+      this.worldGroup.add(floor);
     }
 
     // 3D Props (Map Device, Vendor, Dummy, Chests, Shrines, Braziers)
@@ -437,16 +408,6 @@ export const Engine3D = {
       }
       this.worldGroup.add(grp);
     });
-
-    if (runtime.portalPos) {
-      const pGrp = new THREE.Group();
-      pGrp.position.set(runtime.portalPos.x, 28, runtime.portalPos.y);
-      const t1 = new THREE.Mesh(new THREE.TorusGeometry(26, 2.8, 10, 32), new THREE.MeshBasicMaterial({ color: '#38bdf8' }));
-      const t2 = new THREE.Mesh(new THREE.TorusGeometry(18, 2.2, 10, 26), new THREE.MeshBasicMaterial({ color: '#e0f2fe' }));
-      pGrp.add(t1); pGrp.add(t2);
-      this.worldGroup.add(pGrp);
-      this.propObjs.push({ pr: { type: 'portal' }, grp: pGrp, spin: t1, spin2: t2 });
-    }
 
     if (runtime.mode === 'map') {
       (runtime.shrines || []).forEach(sh => {
@@ -626,7 +587,6 @@ export const Engine3D = {
     this.propObjs.forEach(po => {
       if (po.pr.type === 'dummy') po.grp.rotation.z = po.pr.hitShake > 0 ? Math.sin(t*65)*.08 : 0;
       if (po.spin) po.spin.rotation.y = t * 1.8;
-      if (po.spin2) po.spin2.rotation.z = -t * 2.4;
       if (po.model) po.model.update(t,po.pr.used);
       if (po.box && po.pr.type === 'chest') po.box.scale.y = po.pr.opened ? 0.55 : 1;
       if (po.chest) {
@@ -808,16 +768,18 @@ export const Engine3D = {
     const discGeo = this._geo('fx_disc', () => typeof THREE.CircleGeometry === 'function' ? new THREE.CircleGeometry(1, 36) : new THREE.RingGeometry(0.01, 1, 36));
     const ringGeo = this._geo('fx_ring', () => new THREE.RingGeometry(0.88, 1.0, 44));
     const unitBoxGeo = this._geo('fx_box', () => new THREE.BoxGeometry(1, 1, 1));
-    const crystalGeo = this._geo('league_crystal', () => new THREE.OctahedronGeometry(10, 0));
+
     const sparkGeo = this._geo('fx_spark', () => new THREE.OctahedronGeometry(3.2, 0));
 
     this.vfxMeshes.forEach(m => m.visible = false);
     this.groundDiscMeshes.forEach(m => m.visible = false);
-    this.leagueObjMeshes.forEach(m => m.visible = false);
+    this.gates.reset();
+    if (runtime.portalPos && !runtime.inOutlawVault && Math.hypot(runtime.portalPos.x-p.x,runtime.portalPos.y-p.y)<cullR)
+      this.gates.show(runtime.portalPos,'#269dff',t);
     this.beamVfxMeshes.forEach(m => m.visible = false);
     this.wallVfxMeshes.forEach(m => m.visible = false);
 
-    let vCursor = 0, dCursor = 0, lCursor = 0, bvCursor = 0, wCursor = 0;
+    let vCursor = 0, dCursor = 0, bvCursor = 0, wCursor = 0;
 
     const placeDisc = (x, y, z, rad, color, opacity) => {
       const m = this._ensurePoolMesh(this.groundDiscMeshes, dCursor++, () => new THREE.Mesh(discGeo, new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity, depthWrite: false })));
@@ -925,21 +887,7 @@ export const Engine3D = {
           placeProp('abyss', ab.trove.x, ab.trove.y, 68);
         }
         if (ab.depthsPortal && !ab.depthsPortal.entered && Math.hypot(ab.depthsPortal.x - p.x, ab.depthsPortal.y - p.y) < cullR + 150) {
-          const dp = ab.depthsPortal;
-          const pulse = 1 + Math.sin(t * 5.2) * 0.14;
-          placeDisc(dp.x, 2.2, dp.y, 44 * pulse, '#059669', 0.50);
-          placeRing(dp.x, 2.8, dp.y, 48 * pulse, '#4ade80', 0.96);
-          placeRing(dp.x, 3.3, dp.y, 30 * (1.2 - (t % 1) * 0.4), '#bef264', 0.85);
-          const obM = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(crystalGeo, new THREE.MeshBasicMaterial({ color: '#4ade80' })));
-          obM.geometry = crystalGeo;
-          obM.rotation.set(0, t * 2.4, 0);
-          obM.scale.set(1.3, 2.2, 1.3);
-          obM.position.set(dp.x, 32 + Math.sin(t * 4) * 4, dp.y);
-          obM.material.color.set('#34d399');
-          const dBeam = this._ensurePoolMesh(this.beamMeshes, bCursor++, () => new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: '#4ade80', transparent: true, opacity: 0.55, side: THREE.DoubleSide })));
-          dBeam.scale.set(1.6, 190, 1.6);
-          dBeam.position.set(dp.x, 95, dp.y);
-          dBeam.material.color.set('#4ade80');
+          if (!ab.depthsPortal.locked) this.gates.show(ab.depthsPortal,'#34d399',t);
         }
       });
 
@@ -1133,19 +1081,7 @@ export const Engine3D = {
     if (runtime.inOutlawVault && runtime.outlawVaultState) {
       [runtime.outlawVaultState.entrancePortal, runtime.outlawVaultState.exitPortal].filter(Boolean).forEach(pt => {
         if (Math.hypot(pt.x - p.x, pt.y - p.y) > cullR + 150) return;
-        const pulse = 1 + Math.sin(t * 4.8) * 0.12;
-        placeDisc(pt.x, 2.2, pt.y, 42 * pulse, '#b45309', 0.48);
-        placeRing(pt.x, 2.8, pt.y, 46 * pulse, '#fbbf24', 0.96);
-        const crM = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(crystalGeo, new THREE.MeshBasicMaterial({ color: '#fbbf24' })));
-        crM.geometry = crystalGeo;
-        crM.rotation.set(0, -t * 2.2, 0);
-        crM.scale.set(1.2, 2.0, 1.2);
-        crM.position.set(pt.x, 30 + Math.sin(t * 3.5) * 4, pt.y);
-        crM.material.color.set('#fde047');
-        const pBeam = this._ensurePoolMesh(this.beamMeshes, bCursor++, () => new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: '#fbbf24', transparent: true, opacity: 0.52, side: THREE.DoubleSide })));
-        pBeam.scale.set(1.4, 175, 1.4);
-        pBeam.position.set(pt.x, 87, pt.y);
-        pBeam.material.color.set('#fbbf24');
+        this.gates.show(pt,'#fbbf24',t);
       });
     }
 
@@ -1153,19 +1089,7 @@ export const Engine3D = {
     if (runtime.inAbyssDepths && runtime.depthsState) {
       [runtime.depthsState.entrancePortal, runtime.depthsState.exitPortal].filter(Boolean).forEach(pt => {
         if (Math.hypot(pt.x - p.x, pt.y - p.y) > cullR + 150) return;
-        const pulse = 1 + Math.sin(t * 4.8) * 0.12;
-        placeDisc(pt.x, 2.2, pt.y, 42 * pulse, '#0284c7', 0.48);
-        placeRing(pt.x, 2.8, pt.y, 46 * pulse, '#38bdf8', 0.96);
-        const crM = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(crystalGeo, new THREE.MeshBasicMaterial({ color: '#38bdf8' })));
-        crM.geometry = crystalGeo;
-        crM.rotation.set(0, -t * 2.2, 0);
-        crM.scale.set(1.2, 2.0, 1.2);
-        crM.position.set(pt.x, 30 + Math.sin(t * 3.5) * 4, pt.y);
-        crM.material.color.set('#7dd3fc');
-        const pBeam = this._ensurePoolMesh(this.beamMeshes, bCursor++, () => new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.52, side: THREE.DoubleSide })));
-        pBeam.scale.set(1.4, 175, 1.4);
-        pBeam.position.set(pt.x, 87, pt.y);
-        pBeam.material.color.set('#38bdf8');
+        this.gates.show(pt,'#38bdf8',t);
       });
     } else if (runtime.bossRealm) {
       const rCol = runtime.bossRealm.color || '#c084fc';
@@ -1178,19 +1102,7 @@ export const Engine3D = {
       }
       [runtime.bossRealm.entrancePortal, runtime.bossRealm.exitPortal].filter(Boolean).forEach(pt => {
         if (Math.hypot(pt.x - p.x, pt.y - p.y) > cullR + 150) return;
-        const pulse = 1 + Math.sin(t * 4.8) * 0.12;
-        placeDisc(pt.x, 2.2, pt.y, 42 * pulse, rCol, 0.42);
-        placeRing(pt.x, 2.8, pt.y, 46 * pulse, rCol, 0.96);
-        const crM = this._ensurePoolMesh(this.leagueObjMeshes, lCursor++, () => new THREE.Mesh(crystalGeo, new THREE.MeshBasicMaterial({ color: rCol })));
-        crM.geometry = crystalGeo;
-        crM.rotation.set(0, -t * 2.2, 0);
-        crM.scale.set(1.2, 2.0, 1.2);
-        crM.position.set(pt.x, 30 + Math.sin(t * 3.5) * 4, pt.y);
-        crM.material.color.set(rCol);
-        const pBeam = this._ensurePoolMesh(this.beamMeshes, bCursor++, () => new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: rCol, transparent: true, opacity: 0.52, side: THREE.DoubleSide })));
-        pBeam.scale.set(1.4, 175, 1.4);
-        pBeam.position.set(pt.x, 87, pt.y);
-        pBeam.material.color.set(rCol);
+        this.gates.show(pt,rCol,t);
       });
     }
 

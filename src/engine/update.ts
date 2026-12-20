@@ -1184,7 +1184,7 @@ export function update(dt) {
           if (base) (pr.dmgMap as Record<PropertyKey, any>)[AILMENT_BASE] = {...base,fire:(base.fire||0)+0.4*((base.phys||0)+(base.fire||0)+(base.cold||0)+(base.light||0)+(base.chaos||0))};
           pr.dmg += extraFire;
           pr.color = '#fb923c';
-          spawnFloater(pr.x, pr.y - 16, '🔥 IGNITED!', '#fb923c', false); break;
+          spawnFloater(pr.x, pr.y - 16, '\uE107 IGNITED!', '#fb923c', false); break;
         }
       }
     }
@@ -1374,7 +1374,7 @@ export function update(dt) {
           damagePlayer(ef.dmg, false, { dmgType: ef.dmgType || 'phys', attacker:ef.attacker, source: ef.source || 'Enemy Slam', extraMobCrit:ef.extraMobCrit });
           if (runtime.mode!=='map') break;
           if (ef.chillPlayer && !avoidsSlow(st) && !st.purityImmune && !st.shrineImpenetrable) p.hinderT = Math.max(p.hinderT || 0, 2.5);
-          if (ef.burnPlayer) spawnFloater(p.x, p.y - 42, '🔥 SCORCHED!', '#fb923c', false);
+          if (ef.burnPlayer) spawnFloater(p.x, p.y - 42, '\uE107 SCORCHED!', '#fb923c', false);
         }
       } else if (ef.type === 'lunge_line') {
         // Visual wind-up telegraph expires cleanly

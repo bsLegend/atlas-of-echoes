@@ -21,7 +21,7 @@ export function renderClassModal() {
     <div class="bg-black/55 border border-amber-500/35 rounded-xl p-3.5 flex flex-col justify-between hover:border-amber-300 transition">
       <div>
         <div class="flex items-center justify-between mb-1">
-          <span class="text-2xl">${c.icon}</span>
+          <span class="class-crest" style="--crest:${c.color}" aria-hidden="true">${c.icon}</span>
           <span class="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold">LV. 1 START</span>
         </div>
         <div class="font-arpg font-bold text-base text-amber-200">${c.name}</div>

@@ -46,7 +46,7 @@ export function enterBossRealm(realmId: BossRealmId): boolean {
   const biome = REALM_BIOMES[realmId];
   if (!def || !biome || !state) return false;
   if (runtime.mode !== 'hideout') {
-    showLootBanner('🔒 Return to Hideout to open a Boss Realm.', 'text-amber-300');
+    showLootBanner('\uE103 Return to Hideout to open a Boss Realm.', 'text-amber-300');
     return false;
   }
   const owned = state.currencies?.[def.currencyId] || 0;
@@ -410,14 +410,14 @@ export function openRealmChest(pr: Record<string, any>): boolean {
     runtime.groundLoot.push({ kind: 'currency', curId: cid, amt: dropMult, x: pr.x, y: pr.y, tx: pr.x + 18, ty: pr.y + 14, t: 0 });
     recordCurrencyDrop(cid, dropMult);
     recordDropFeed({ kind: 'currency', curId: cid, amt: dropMult });
-    spawnFloater(pr.x, pr.y - 26, '🟣 CLASPED HAND OPENED!', '#c084fc', true);
+    spawnFloater(pr.x, pr.y - 26, '\uE13B CLASPED HAND OPENED!', '#c084fc', true);
   } else {
     const pool = ['currency', 'unique', 'energy_core', 'armor'];
     for (let i = 0; i < 2; i++) {
       const rt = i === 0 ? (pr.rewardType || 'currency') : pool[Math.floor(Math.random() * pool.length)];
       dropLegionReward(pr.x, pr.y, rt, { petIds, dropMult, tierBoost: 0.35 });
     }
-    spawnFloater(pr.x, pr.y - 26, '⚔️ ETERNAL WAR HOARD OPENED!', '#fbbf24', true);
+    spawnFloater(pr.x, pr.y - 26, '\uE101 ETERNAL WAR HOARD OPENED!', '#fbbf24', true);
   }
 
   runtime.effects.push({ type: 'slam', x: pr.x, y: pr.y, r: 90, life: 0.35, maxLife: 0.35, color: pr.realmId === 'breach' ? '#c084fc' : '#f59e0b' });
@@ -452,7 +452,7 @@ export function onBossRealmBossKilled(e: Record<string, any>): void {
   const dropGear = (item: any) => {
     if (item.rarity === 'unique' && item.utier === 0) {
       audio.playDrop?.(5, 0);
-      triggerDivineAlert(`👑 [${def.shortName.toUpperCase()} T0 UNIQUE] ${item.name}!`, 'text-yellow-300');
+      triggerDivineAlert(`\uE104 [${def.shortName.toUpperCase()} T0 UNIQUE] ${item.name}!`, 'text-yellow-300');
     } else if (item.rarity === 'rare' && (item.lootTier || 1) >= 5) {
       audio.playT1Drop?.();
     } else {
@@ -488,7 +488,7 @@ export function onBossRealmBossKilled(e: Record<string, any>): void {
     dropGear(makeItem(null, 'rare', br.bossMonsterLevel, 0.9, { lootTier: Math.random() < 0.55 ? 5 : 4, rarityBonus: 3.2, allowFractured: true }));
     recordLeagueQuestProgress('breach', 'breachBosses', 1);
     recordLeagueQuestProgress('breach', 'breachKills', 1);
-    awardLeaguePoint('breach', `🟣 ${def.bossName.toUpperCase()} SLAIN!${dropMult > 1 ? ` (${dropMult}× HOARD!)` : ''}`);
+    awardLeaguePoint('breach', `\uE13B ${def.bossName.toUpperCase()} SLAIN!${dropMult > 1 ? ` (${dropMult}× HOARD!)` : ''}`);
   } else {
     for (const rt of ['currency', 'unique', 'energy_core', 'armor']) {
       dropLegionReward(e.x, e.y, rt, { petIds, dropMult, tierBoost: 0.75 + (lb.legionApex ? 0.2 : 0) });
@@ -507,7 +507,7 @@ export function onBossRealmBossKilled(e: Record<string, any>): void {
     dropGear(makeItem(null, Math.random() < 0.65 ? 'unique' : 'rare', br.bossMonsterLevel, 0.85, { source: 'legion', lootTier: Math.random() < 0.50 ? 5 : 4, rarityBonus: 3.0, allowFractured: true }));
     recordLeagueQuestProgress('legion', 'legionGenerals', 1);
     recordLeagueQuestProgress('legion', 'legionKills', 1);
-    awardLeaguePoint('legion', `⚔️ ${def.bossName.toUpperCase()} SLAIN!${dropMult > 1 ? ` (${dropMult}× HOARD!)` : ''}`);
+    awardLeaguePoint('legion', `\uE101 ${def.bossName.toUpperCase()} SLAIN!${dropMult > 1 ? ` (${dropMult}× HOARD!)` : ''}`);
   }
 
   br.exitPortal = { x: e.x, y: e.y };

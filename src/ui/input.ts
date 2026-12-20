@@ -356,7 +356,7 @@ export function initInput() {
   });
   document.getElementById('btnFlaskHp').onclick = () => useFlask('hp');
   document.getElementById('btnFlaskMp').onclick = () => useFlask('mp');
-  document.getElementById('btnAudio').onclick = () => { audio.muted=!audio.muted; audio.setVolume(audio.volume); document.getElementById('btnAudio').textContent=audio.muted?'🔇':'🔊'; savePrefs(); };
+  document.getElementById('btnAudio').onclick = () => { audio.muted=!audio.muted; audio.setVolume(audio.volume); document.getElementById('btnAudio').textContent=audio.muted?'\uE12B':'\uE12A'; savePrefs(); };
   document.getElementById('volSlider').oninput = e => { audio.setVolume(parseInt((e.target as HTMLInputElement).value,10)/100); savePrefs(); };
   document.getElementById('btnTabMap').onclick = () => { runtime.tabMap=!runtime.tabMap; document.getElementById('minimapBox').classList.toggle('hidden', runtime.tabMap); };
   document.getElementById('btnPortal').onclick = usePortal;
@@ -365,21 +365,21 @@ export function initInput() {
     const next = LOOT_FILTER_ORDER[(LOOT_FILTER_ORDER.indexOf(state.lootFilter || 'all') + 1) % LOOT_FILTER_ORDER.length];
     state.lootFilter = next;
     const lf = LOOT_FILTERS[next] || LOOT_FILTERS.all;
-    showLootBanner(`🔍 Loot Filter: ${lf.label} — ${lf.desc}`, lf.cls);
+    showLootBanner(`\uE12C Loot Filter: ${lf.label} — ${lf.desc}`, lf.cls);
     updateHUD(); saveGame();
   };
   document.getElementById('btnTestAudio').onclick = () => {
     audio.init();
     const seq: Array<{ tier: number; uniq?: number; rareT5?: boolean; label: string; col: string; flash?: boolean }> = [
-      { tier:3, label:'🟡 Chaos Orb Drop', col:'text-yellow-300' },
-      { tier:3, label:'🔷 Energy Core Drop', col:'text-blue-300' },
-      { tier:4, label:'♦️ Exalted Orb Drop', col:'text-rose-400' },
-      { tier:2, uniq:3, label:'✨ [T3 UNIQUE] Tabula Rasa', col:'text-stone-300' },
-      { tier:3, uniq:2, label:"✨ [T2 UNIQUE] Poet's Pen", col:'text-amber-300' },
-      { tier:4, rareT5:true, label:'🌟 [Q5 RARE] Astral Blade', col:'text-rose-300' },
-      { tier:4, uniq:1, label:'✨ [T1 VERY RARE] Cospri\'s Malice', col:'text-orange-400' },
+      { tier:3, label:'\uE13C Chaos Orb Drop', col:'text-yellow-300' },
+      { tier:3, label:'\uE113 Energy Core Drop', col:'text-blue-300' },
+      { tier:4, label:'\uE113 Exalted Orb Drop', col:'text-rose-400' },
+      { tier:2, uniq:3, label:'\uE100 [T3 UNIQUE] Tabula Rasa', col:'text-stone-300' },
+      { tier:3, uniq:2, label:"\uE100 [T2 UNIQUE] Poet's Pen", col:'text-amber-300' },
+      { tier:4, rareT5:true, label:'\uE100 [Q5 RARE] Astral Blade', col:'text-rose-300' },
+      { tier:4, uniq:1, label:'\uE100 [T1 VERY RARE] Cospri\'s Malice', col:'text-orange-400' },
       { tier:5, label:'✦ DIVINE ORB DROP! ✦', col:'text-amber-100', flash:true },
-      { tier:5, uniq:0, label:'👑 [T0 CHASE UNIQUE] MAGEBLOOD! 👑', col:'text-yellow-300', flash:true }
+      { tier:5, uniq:0, label:'\uE104 [T0 CHASE UNIQUE] MAGEBLOOD! \uE104', col:'text-yellow-300', flash:true }
     ];
     const s = seq[testDropIdx++ % seq.length];
     if (s.rareT5) audio.playT1Drop();

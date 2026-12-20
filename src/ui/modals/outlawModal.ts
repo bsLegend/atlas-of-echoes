@@ -39,7 +39,7 @@ function getInstalledSequence(it: any) {
 function getSeqBadgeHtml(it: any) {
   const seq = getInstalledSequence(it);
   if (!seq) return '<span class="text-[10px] text-slate-500 italic">No Sequence Installed</span>';
-  return `<span class="text-[10px] font-bold text-amber-300">⚡ [${String(seq.sequenceTier || seq.tier || 'basic').toUpperCase()}] +${seq.val}${seq.unit || ''} ${seq.label || STAT_META[seq.stat]?.short || seq.stat}</span>`;
+  return `<span class="text-[10px] font-bold text-amber-300">\uE102 [${String(seq.sequenceTier || seq.tier || 'basic').toUpperCase()}] +${seq.val}${seq.unit || ''} ${seq.label || STAT_META[seq.stat]?.short || seq.stat}</span>`;
 }
 
 export function isOutlawSequenceIndexOpen(): boolean {
@@ -55,11 +55,11 @@ export function renderOutlawSequenceIndex() {
     return;
   }
   const sections: Array<{ key: string; title: string; color: string }> = [
-    { key: 'basic',    title: '💾 Basic Sequences (Base Mod Chip)',         color: '#cbd5e1' },
-    { key: 'warlock',  title: '🔮 Warlock Sequences (Warlock R&D Mod)',     color: '#c084fc' },
-    { key: 'vanguard', title: '⚔️ Vanguard Sequences (Vanguard R&D Mod)',   color: '#f87171' },
-    { key: 'sniper',   title: '🎯 Sniper Sequences (Sniper R&D Mod)',       color: '#4ade80' },
-    { key: 'tank',     title: '🛡️ Tank Sequences (Tank R&D Mod)',           color: '#60a5fa' }
+    { key: 'basic',    title: '\uE115 Basic Sequences (Base Mod Chip)',         color: '#cbd5e1' },
+    { key: 'warlock',  title: '\uE10B Warlock Sequences (Warlock R&D Mod)',     color: '#c084fc' },
+    { key: 'vanguard', title: '\uE101 Vanguard Sequences (Vanguard R&D Mod)',   color: '#f87171' },
+    { key: 'sniper',   title: '\uE119 Sniper Sequences (Sniper R&D Mod)',       color: '#4ade80' },
+    { key: 'tank',     title: '\uE105 Tank Sequences (Tank R&D Mod)',           color: '#60a5fa' }
   ];
   if (listEl) {
     listEl.innerHTML = sections.map(sec => {
@@ -213,7 +213,7 @@ export function renderOutlawModal() {
         <div class="lg:col-span-6 space-y-3 bg-black/45 border border-amber-500/25 rounded-xl p-3.5">
           <div class="flex items-center justify-between gap-2">
             <div class="text-xs font-bold text-amber-200 uppercase tracking-wider">2. Select Syndicate Sequence Module</div>
-            <button data-action="outlaw-toggle-index" class="arpg-btn rounded px-2.5 py-0.5 text-[10.5px] font-bold text-sky-200 border-sky-400/50">📖 Index</button>
+            <button data-action="outlaw-toggle-index" class="arpg-btn rounded px-2.5 py-0.5 text-[10.5px] font-bold text-sky-200 border-sky-400/50">\uE11B Index</button>
           </div>
           <div class="grid grid-cols-1 gap-1.5">
             ${modChoices.map(cid => {
@@ -231,7 +231,7 @@ export function renderOutlawModal() {
           </div>
           <div class="pt-1 flex items-center justify-between gap-2 border-t border-slate-800">
             <button data-action="outlaw-toggle-boost" class="arpg-btn rounded px-3 py-1.5 text-xs font-bold ${useTokenBoost ? 'border-amber-400 text-amber-200 bg-amber-950/60' : 'text-slate-300'}">
-              ${useTokenBoost ? '☑' : '☐'} Spend 2× 🎫 TOWER Token for Max-Roll Calibration
+              ${useTokenBoost ? '[x]' : '[ ]'} Spend 2× \uE115 TOWER Token for Max-Roll Calibration
             </button>
           </div>
           ${sel ? `<div class="p-2.5 rounded bg-black/65 border border-slate-700/80 text-xs space-y-1">
@@ -241,10 +241,10 @@ export function renderOutlawModal() {
           </div>` : ''}
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <button data-action="outlaw-apply-seq" ${canApply ? '' : 'disabled'} class="arpg-btn rounded-lg py-2 text-xs font-bold tracking-wider uppercase border-amber-400/75 text-amber-200">
-              ⚡ Install Sequence
+              \uE102 Install Sequence
             </button>
             <button data-action="outlaw-reroll-seq" ${canReroll ? '' : 'disabled'} class="arpg-btn rounded-lg py-2 text-xs font-bold tracking-wider uppercase border-sky-400/60 text-sky-200">
-              🪙 Reroll Values (6 🪙)
+              \uE108 Reroll Values (6 \uE108)
             </button>
           </div>
         </div>
@@ -255,12 +255,12 @@ export function renderOutlawModal() {
       <div class="bg-black/50 border border-amber-500/35 rounded-xl p-4 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 class="font-arpg text-base font-bold text-amber-300">🏦 TOWER Co. Central Vault (5-Chamber Subrealm)</h3>
-            <p class="text-xs text-slate-300 mt-0.5">Spend 1× 🪪 Vault Keycard to raid 5 heavily guarded Syndicate chambers ending with Director Thorne. Vault Keycards never drop inside the Vault.</p>
+            <h3 class="font-arpg text-base font-bold text-amber-300">\uE110 TOWER Co. Central Vault (5-Chamber Subrealm)</h3>
+            <p class="text-xs text-slate-300 mt-0.5">Spend 1× \uE115 Vault Keycard to raid 5 heavily guarded Syndicate chambers ending with Director Thorne. Vault Keycards never drop inside the Vault.</p>
           </div>
           <div class="text-right">
             <div class="text-[10px] text-slate-400 uppercase">Vault Keycards</div>
-            <div class="text-lg font-mono font-bold text-sky-300">🪪 ${c.vault_keycard || 0}</div>
+            <div class="text-lg font-mono font-bold text-sky-300">\uE115 ${c.vault_keycard || 0}</div>
           </div>
         </div>
         <div class="grid grid-cols-5 gap-2">
@@ -269,7 +269,7 @@ export function renderOutlawModal() {
             const isSel = selectedVaultTier === t;
             return `<button data-action="outlaw-vault-tier" data-idx="${t}" ${unlocked ? '' : 'disabled'} class="p-2.5 rounded-lg border text-center transition ${isSel ? 'bg-amber-950/60 border-amber-400 text-amber-200' : unlocked ? 'bg-black/60 border-slate-700 text-slate-200 hover:border-amber-500/50' : 'bg-black/30 border-slate-800/60 text-slate-600'}">
               <div class="font-bold text-xs">Vault T${t}</div>
-              <div class="text-[10px] mt-0.5">${unlocked ? `+${60 + t * 20}% IIQ` : '🔒 Locked'}</div>
+              <div class="text-[10px] mt-0.5">${unlocked ? `+${60 + t * 20}% IIQ` : '\uE103 Locked'}</div>
             </button>`;
           }).join('')}
         </div>
@@ -278,7 +278,7 @@ export function renderOutlawModal() {
           <span>• Guaranteed Experimental R&amp;D Mod &amp; High T0 Unique odds</span>
         </div>
         <button data-action="outlaw-vault-enter" ${canBreach ? '' : 'disabled'} class="w-full arpg-btn rounded-lg py-2.5 text-sm font-bold tracking-wider uppercase border-amber-400 text-amber-200">
-          ${canBreach ? `🏦 BREACH CENTRAL VAULT TIER ${selectedVaultTier} (1× 🪪)` : '🪪 Requires 1× Vault Keycard (Rare Drop from Map Carjacks)'}
+          ${canBreach ? `\uE110 BREACH CENTRAL VAULT TIER ${selectedVaultTier} (1× \uE115)` : '\uE115 Requires 1× Vault Keycard (Rare Drop from Map Carjacks)'}
         </button>
       </div>`;
   }

@@ -56,15 +56,15 @@ export function renderVendorModal() {
   document.getElementById('vendorSellGrid').innerHTML = state.inventory.length
     ? state.inventory.map((it, idx) => {
       const val = getSellValue(it);
-      return `<div data-tip="item-inv" data-idx="${idx}" data-hint="${it.locked ? 'Locked • Click 🔒 to Unlock' : 'Click to Sell • 🔒 to Lock'}" class="bg-black/55 border rounded-lg p-2 text-xs rarity-${it.rarity} ${it.locked ? 'ring-1 ring-amber-400/60 border-amber-400/75' : ''} flex items-center gap-2">
+      return `<div data-tip="item-inv" data-idx="${idx}" data-hint="${it.locked ? 'Locked • Click \uE103 to Unlock' : 'Click to Sell • \uE103 to Lock'}" class="bg-black/55 border rounded-lg p-2 text-xs rarity-${it.rarity} ${it.locked ? 'ring-1 ring-amber-400/60 border-amber-400/75' : ''} flex items-center gap-2">
         <button data-action="sell-item" data-idx="${idx}" class="flex items-center gap-2 flex-1 min-w-0 text-left">
           ${getItemIconHtml(it, 'w-9 h-9')}
           <div class="min-w-0 flex-1">
             <div class="font-semibold truncate">${it.name}</div>
-            <div class="text-[10px] ${it.locked ? 'text-amber-300' : 'text-emerald-300'} mt-0.5">${it.locked ? '🔒 Locked' : 'Sell: ' + val.label}</div>
+            <div class="text-[10px] ${it.locked ? 'text-amber-300' : 'text-emerald-300'} mt-0.5">${it.locked ? '\uE103 Locked' : 'Sell: ' + val.label}</div>
           </div>
         </button>
-        <button data-action="toggle-item-lock" data-idx="${idx}" data-stop="1" title="${it.locked ? 'Unlock item' : 'Lock item (protects from quick-sell)'}" class="arpg-btn rounded px-1.5 py-1 text-[10px] shrink-0 ${it.locked ? 'border-amber-400 text-amber-300 bg-amber-950/50' : 'text-slate-400'}">${it.locked ? '🔒' : '🔓'}</button>
+        <button data-action="toggle-item-lock" data-idx="${idx}" data-stop="1" title="${it.locked ? 'Unlock item' : 'Lock item (protects from quick-sell)'}" class="arpg-btn rounded px-1.5 py-1 text-[10px] shrink-0 ${it.locked ? 'border-amber-400 text-amber-300 bg-amber-950/50' : 'text-slate-400'}">${it.locked ? '\uE103' : '\uE131'}</button>
       </div>`;
     }).join('')
     : '<div class="col-span-full text-xs text-slate-500 italic py-6 text-center">No items in backpack.</div>';
@@ -92,21 +92,21 @@ export function buyVault(tier) {
     audio.playItemUse(5);
   }
   if (tier==='rare') audio.playItemUse(3);
-  showLootBanner('📦 VAULT OPENED! Check Inventory [I]', 'text-amber-300');
+  showLootBanner('\uE112 VAULT OPENED! Check Inventory [I]', 'text-amber-300');
   updateHUD(); saveGame();
 }
 
 export function getSellValue(it) {
-  if (it.rarity==='unique') return { cur:'chaos', amt:2, gold:150, label:'2 🟡 + 150 🪙' };
-  if (it.rarity==='rare')   return { cur:'alchemy', amt:1, gold:80, label:'1 🟠 + 80 🪙' };
-  if (it.rarity==='magic')  return { cur:'transmute', amt:1, gold:40, label:'1 🔷 + 40 🪙' };
-  return { cur:'gold', amt:0, gold:25, label:'25 🪙' };
+  if (it.rarity==='unique') return { cur:'chaos', amt:2, gold:150, label:'2 \uE13C + 150 \uE108' };
+  if (it.rarity==='rare')   return { cur:'alchemy', amt:1, gold:80, label:'1 \uE13C + 80 \uE108' };
+  if (it.rarity==='magic')  return { cur:'transmute', amt:1, gold:40, label:'1 \uE113 + 40 \uE108' };
+  return { cur:'gold', amt:0, gold:25, label:'25 \uE108' };
 }
 
 export function sellItem(idx) {
   const it = state.inventory[idx]; if (!it) return;
   if (it.locked) {
-    showLootBanner(`🔒 ${it.name} is locked! Unlock it first to sell.`, 'text-amber-300');
+    showLootBanner(`\uE103 ${it.name} is locked! Unlock it first to sell.`, 'text-amber-300');
     return;
   }
   runtime.vaalConfirmPending = false;
@@ -163,12 +163,12 @@ export function bulkSell(mode) {
     saveGame();
     const rewardParts = Object.entries(curTotals)
       .map(([cid, amt]) => `+${amt} ${CURRENCIES[cid]?.icon || cid}`);
-    if (totalGold > 0) rewardParts.push(`+${totalGold} 🪙`);
+    if (totalGold > 0) rewardParts.push(`+${totalGold} \uE108`);
     const rewardSummary = rewardParts.join(' ');
     const skipTxt = skippedLocked > 0 ? ` • ${skippedLocked} locked skipped` : '';
     showLootBanner(`Sold ${sold} item${sold === 1 ? '' : 's'} (${rewardSummary})${skipTxt}`, 'text-emerald-300');
   } else if (skippedLocked > 0) {
-    showLootBanner(`🔒 Skipped ${skippedLocked} locked item${skippedLocked === 1 ? '' : 's'} — unlock to quick-sell.`, 'text-amber-300');
+    showLootBanner(`\uE103 Skipped ${skippedLocked} locked item${skippedLocked === 1 ? '' : 's'} — unlock to quick-sell.`, 'text-amber-300');
   } else {
     showLootBanner('No matching items to sell.', 'text-slate-300');
   }

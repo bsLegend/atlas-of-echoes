@@ -131,7 +131,7 @@ export function selectPactspiritLoadout(idx: number): boolean {
   updateHUD();
   renderGachaModal();
   saveGame();
-  showLootBanner(`🐾 Active Pactspirit Loadout: ${state.pactspiritLoadouts[idx].name.replaceAll('&', '&amp;').replaceAll('<', '&lt;')}`, 'text-amber-300');
+  showLootBanner(`\uE128 Active Pactspirit Loadout: ${state.pactspiritLoadouts[idx].name.replaceAll('&', '&amp;').replaceAll('<', '&lt;')}`, 'text-amber-300');
   return true;
 }
 
@@ -207,7 +207,7 @@ export function pullGacha(count, opts: Record<string, any> = {}) {
   const costCur = useExaltTen ? 'exalted' : (count === 10 ? 'divine' : 'exalted');
   const costAmt = useExaltTen ? 500 : (count === 10 ? 5 : 50);
   if ((state.currencies[costCur] || 0) < costAmt) {
-    const needMsg = useExaltTen ? '♦️ Need 500 Exalted Orbs for 10× Exalt Pull!' : (count === 10 ? '✦ Need 5 Divine Orbs for 10× Pull!' : '♦️ Need 50 Exalted Orbs for 1× Pull!');
+    const needMsg = useExaltTen ? '\uE113 Need 500 Exalted Orbs for 10× Exalt Pull!' : (count === 10 ? '✦ Need 5 Divine Orbs for 10× Pull!' : '\uE113 Need 50 Exalted Orbs for 1× Pull!');
     showLootBanner(needMsg, 'text-rose-300');
     return null;
   }
@@ -369,9 +369,9 @@ export function renderGachaModal() {
         </div>
         ${renderPetConstellationTable(feat.id)}
         <div class="flex gap-2 pt-1 flex-wrap">
-          <button data-action="pull-gacha" data-count="1" ${can1?'':'disabled'} class="arpg-btn rounded-lg px-3.5 py-2 text-xs font-bold text-rose-200 border-rose-400/60">✨ 1× Pull (50 ♦️ Exalted)</button>
-          <button data-action="pull-gacha" data-count="10" data-currency="exalted" ${can10Ex?'':'disabled'} class="arpg-btn rounded-lg px-3.5 py-2 text-xs font-bold text-orange-200 border-orange-400/70">🔥 10× Pull (500 ♦️ Exalted)</button>
-          <button data-action="pull-gacha" data-count="10" ${can10Div?'':'disabled'} class="arpg-btn rounded-lg px-3.5 py-2 text-xs font-bold text-amber-200 border-amber-400/75">🌟 10× Pull (5 ✦ Divine)</button>
+          <button data-action="pull-gacha" data-count="1" ${can1?'':'disabled'} class="arpg-btn rounded-lg px-3.5 py-2 text-xs font-bold text-rose-200 border-rose-400/60">\uE100 1× Pull (50 \uE113 Exalted)</button>
+          <button data-action="pull-gacha" data-count="10" data-currency="exalted" ${can10Ex?'':'disabled'} class="arpg-btn rounded-lg px-3.5 py-2 text-xs font-bold text-orange-200 border-orange-400/70">\uE107 10× Pull (500 \uE113 Exalted)</button>
+          <button data-action="pull-gacha" data-count="10" ${can10Div?'':'disabled'} class="arpg-btn rounded-lg px-3.5 py-2 text-xs font-bold text-amber-200 border-amber-400/75">\uE100 10× Pull (5 ✦ Divine)</button>
         </div>
       </div>
     </div>`;

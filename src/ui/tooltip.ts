@@ -1,3 +1,4 @@
+import { gemArt } from './gemArt';
 import { curseEffect, baneStats, equippedHexes } from '../engine/curses';
 import { bladeInterval, bladeRadius } from '../engine/bladeVortex';
 import { attachmentRange, brandInterval } from '../engine/brands';
@@ -132,7 +133,7 @@ export function renderLoneWalkerHtml(it, isCodexPreview = false) {
   normalizeItem(it);
   const au = it.grantedAuraId ? AURAS[it.grantedAuraId] : null;
   const lvl = it.grantedAuraLvl || 20;
-  const auraLabel = au ? `${au.icon} ${au.name}` : (it.grantedAuraId || 'Random Aura');
+  const auraLabel = au ? `${gemArt(au.id,au.color,'aura')} ${au.name}` : (it.grantedAuraId || 'Random Aura');
   return `<div class="poe-divider"></div>
     <div class="space-y-0.5 bg-amber-950/25 border border-amber-500/40 rounded p-1.5 text-[10px]">
       <div class="text-amber-300 font-bold">✦ Grants Lv. ${lvl} ${auraLabel} (0% Mana Reservation)</div>
@@ -216,7 +217,7 @@ export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
       </div>`;
     }).join('');
   }
-  const pendingBanner = it.desecratedPending ? `<div class="text-[10px] font-bold text-emerald-300 bg-emerald-950/60 border border-emerald-500/40 rounded px-1.5 py-0.5 mt-1">🦴 Unrevealed Desecrated Modifier (Visit Well of Souls)</div>` : '';
+  const pendingBanner = it.desecratedPending ? `<div class="text-[10px] font-bold text-emerald-300 bg-emerald-950/60 border border-emerald-500/40 rounded px-1.5 py-0.5 mt-1">\uE111 Unrevealed Desecrated Modifier (Visit Well of Souls)</div>` : '';
 
   let deltaHtml = '';
   if (compareTo !== undefined && compareTo !== null) {
@@ -258,8 +259,8 @@ export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
   const uTierBadge = ut ? `<span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider mb-1 utier-${ut.id}">${ut.label}</span>` : '';
   const ltSpec = (it.rarity !== 'unique' && (it.lootTier || 1) >= 2) ? LOOT_TIERS[it.lootTier] : null;
   const sTierBadge = ltSpec ? `<span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider mb-1 bg-black/80 border" style="color:${ltSpec.color};border-color:${ltSpec.color}88">QUALITY ${ltSpec.id}</span>` : '';
-  const fracBadge = isItemFractured(it) ? `<span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider mb-1 ml-1 bg-amber-950/90 border border-amber-400/70 text-amber-300">✴️ FRACTURED</span>` : '';
-  const lockBadge = it.locked ? `<span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider mb-1 ml-1 bg-amber-950/90 border border-amber-400/70 text-amber-300">🔒 LOCKED</span>` : '';
+  const fracBadge = isItemFractured(it) ? `<span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider mb-1 ml-1 bg-amber-950/90 border border-amber-400/70 text-amber-300">\uE100 FRACTURED</span>` : '';
+  const lockBadge = it.locked ? `<span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider mb-1 ml-1 bg-amber-950/90 border border-amber-400/70 text-amber-300">\uE103 LOCKED</span>` : '';
   const slotLabel = weapons[it.weaponType]?.[0] || it.offhandType || getDisplaySlotName(it.slot);
   const names = {one_hand_weapon:'1H Weapon',two_hand_weapon:'2H Weapon'};
   const tags = (it.tags || []).filter(t=>t !== slotLabel.toLowerCase()).map(t=>names[t] || t[0].toUpperCase()+t.slice(1));
@@ -289,8 +290,8 @@ export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
       ${it.fx === 'eternity' ? renderEternityModsHtml(it, isCodexPreview, showRollRanges) : ''}
       ${it.fx === 'lone_walkers_boots' ? renderLoneWalkerHtml(it, isCodexPreview) : ''}
       ${it.affix ? `<div class="poe-divider"></div><div class="text-orange-300 font-semibold text-[11px]">★ ${it.affix}</div>` : ''}
-      ${it.foreseeing ? `<div class="poe-divider"></div><div class="text-fuchsia-300 font-bold uppercase tracking-wider text-[10.5px]">🔮 Foreseeing</div>` : ''}
-      ${it.mirrored ? `<div class="poe-divider"></div><div class="text-sky-300 font-bold uppercase tracking-wider text-[10.5px]">🪞 Mirrored${it.reflectedMult ? ` • Reflected (${Number(it.reflectedMult).toFixed(2)}×)` : ''}</div>` : ''}
+      ${it.foreseeing ? `<div class="poe-divider"></div><div class="text-fuchsia-300 font-bold uppercase tracking-wider text-[10.5px]">\uE10B Foreseeing</div>` : ''}
+      ${it.mirrored ? `<div class="poe-divider"></div><div class="text-sky-300 font-bold uppercase tracking-wider text-[10.5px]">\uE10D Mirrored${it.reflectedMult ? ` • Reflected (${Number(it.reflectedMult).toFixed(2)}×)` : ''}</div>` : ''}
       ${it.corrupted ? `<div class="poe-divider"></div><div class="text-red-500 font-bold uppercase tracking-wider text-[10.5px]">${it.volatileCorrupted ? 'CORRUPTED (VOLATILE)' : 'Corrupted'}</div>${it.bricked ? `<div class="text-rose-400 font-semibold uppercase tracking-wider text-[10px]">Unusable</div>` : ''}` : ''}
       ${flavor ? `<div class="poe-divider"></div><div class="poe-flavor">${flavor}</div>` : ''}
       ${deltaHtml}
@@ -538,11 +539,11 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
     const bonus = sk.ailmentStats?.[key];
     if (bonus && (!cannotInflictElem || label==='Bleed' || label==='Poison')) combos.push('Base skill bonus +'+bonus+'% chance to '+label);
   }
-  if (sk.id === 'frostbolt') combos.push('💠 Cast Ice Nova near active Frostbolts to detonate from up to 2 orbs!');
-  if (!cannotInflictElem && ((bd.dmgMap.fire || 0) > 0 || supps.includes('fire'))) combos.push('🔥 Flame Wall grants +40% Fire to passing projectiles');
-  if (!cannotInflictElem && ((bd.dmgMap.cold || 0) > 0 || (bd.dmgMap.phys || 0) > 0 || supps.includes('cold'))) combos.push('❄️ Phys/Cold hits on Chilled foes trigger Shatter AoE');
-  if (!cannotInflictElem && ((bd.dmgMap.light || 0) > 0 || supps.includes('light'))) combos.push('⚡ Lightning/Crits on Shocked foes trigger Overload chain arcs');
-  if ((bd.dmgMap.chaos || 0) > 0 || (bd.dmgMap.fire || 0) > 0 || supps.includes('poison')) combos.push('☠️ Chaos/Fire hits on Poisoned foes trigger Plague Burst');
+  if (sk.id === 'frostbolt') combos.push('\uE113 Cast Ice Nova near active Frostbolts to detonate from up to 2 orbs!');
+  if (!cannotInflictElem && ((bd.dmgMap.fire || 0) > 0 || supps.includes('fire'))) combos.push('\uE107 Flame Wall grants +40% Fire to passing projectiles');
+  if (!cannotInflictElem && ((bd.dmgMap.cold || 0) > 0 || (bd.dmgMap.phys || 0) > 0 || supps.includes('cold'))) combos.push('\uE10C Phys/Cold hits on Chilled foes trigger Shatter AoE');
+  if (!cannotInflictElem && ((bd.dmgMap.light || 0) > 0 || supps.includes('light'))) combos.push('\uE102 Lightning/Crits on Shocked foes trigger Overload chain arcs');
+  if ((bd.dmgMap.chaos || 0) > 0 || (bd.dmgMap.fire || 0) > 0 || supps.includes('poison')) combos.push('\uE109 Chaos/Fire hits on Poisoned foes trigger Plague Burst');
 
   return {
     curseInfo, bane, vortex, brand, totem, sk, medium, supps, rawLvl, skLvl, bonusLvl: skLvl-rawLvl, manaCost, effectiveCd, castsPerSec: vortex ? 1/effectiveCd : hitsPerSec,
@@ -572,7 +573,7 @@ export function showAuraGemTooltip(e: MouseEvent, kind: string, id: string, leve
   const gem = support ? AURA_SUPPORTS[id] : AURAS[id];
   if (!gem) return;
   const box = document.getElementById('itemTooltip');
-  box.innerHTML = `<div class="poe-card"><div class="poe-hdr" style="color:${gem.color || '#e9d5ff'}">${gem.icon || '◆'} ${gem.name}</div>
+  box.innerHTML = `<div class="poe-card"><div class="poe-hdr" style="color:${gem.color || '#e9d5ff'}">${gemArt(id,gem.color,kind,32)} ${gem.name}</div>
     ${support ? '' : '<div class="text-xs text-cyan-200 px-3 pt-2">' + gemProgress(item || { level }) + '</div>'}
     <div class="p-3 text-xs">${support ? gem.bonus + '% · ' + gem.description :
       gem.desc + '<br>Base reservation ' + gem.res + '% mana'}<br>${support ? 'Aura Support' : 'Passive Aura'}</div></div>`;
@@ -585,7 +586,7 @@ export function showMediumTooltip(e: MouseEvent, index: number) {
   const gem = state.ownedActivationMediums.find(g => g.uid === item?.id);
   if (!gem) return;
   const box = document.getElementById('itemTooltip');
-  box.innerHTML = `<div class="poe-card"><div class="poe-hdr text-amber-200">[T${gem.tier}] ${ACTIVATION_MEDIUMS[gem.mediumId].name}</div>
+  box.innerHTML = `<div class="poe-card"><div class="poe-hdr text-amber-200">${gemArt(gem.mediumId,'#fbbf24','medium')} [T${gem.tier}] ${ACTIVATION_MEDIUMS[gem.mediumId].name}</div>
     <div class="p-3 text-xs">${mediumStats(gem)}<br>Triggers cost full mana.</div></div>`;
   box.classList.remove('hidden');
   positionTooltip(e);
@@ -627,10 +628,10 @@ export function showSkillTooltip(e, sid, level = 0, index = -1) {
     </div>`;
   }).join('');
   const convHtml = m.appliedConversions && m.appliedConversions.length
-    ? `<div class="text-[9.5px] text-amber-200/90 pt-0.5 border-t border-slate-800/80">🔄 Converted: ${m.appliedConversions.map(c => `${ELEM_META[c.from].icon}→${ELEM_META[c.to].icon} ${c.pct}%`).join(' • ')}</div>`
+    ? `<div class="text-[9.5px] text-amber-200/90 pt-0.5 border-t border-slate-800/80">\uE11A Converted: ${m.appliedConversions.map(c => `${ELEM_META[c.from].icon}→${ELEM_META[c.to].icon} ${c.pct}%`).join(' • ')}</div>`
     : '';
   const brutalityWarnHtml = m.brutalityBlocked
-    ? `<div class="text-[10px] text-rose-400 font-semibold">⚠️ Brutality blocks all non-Physical damage!</div>`
+    ? `<div class="text-[10px] text-rose-400 font-semibold">\uE114 Brutality blocks all non-Physical damage!</div>`
     : '';
   const breakdownHtml = `<div class="bg-black/50 border border-slate-700/80 rounded px-2 py-1.5 space-y-0.5">
     <div class="text-[10px] uppercase tracking-wider text-slate-300 font-semibold">Damage Type Breakdown</div>
@@ -638,7 +639,7 @@ export function showSkillTooltip(e, sid, level = 0, index = -1) {
   </div>`;
   const suppLines = m.supps.map(gid => {
     const g = SUPPORT_GEMS[gid];
-    return g ? `<div class="flex items-start justify-between gap-2 text-[10.5px]"><span class="font-bold" style="color:${g.color}">${g.short}: ${g.name}</span><span class="text-slate-300 text-right">${g.desc}</span></div>` : '';
+    return g ? `<div class="flex items-start justify-between gap-2 text-[10.5px]"><span class="font-bold" style="color:${g.color}">${gemArt(g.id,g.color,'support',18)} ${g.short}: ${g.name}</span><span class="text-slate-300 text-right">${g.desc}</span></div>` : '';
   }).join('');
 
   const tagPillsHtml = Array.isArray(sk.tags) && sk.tags.length
@@ -648,7 +649,7 @@ export function showSkillTooltip(e, sid, level = 0, index = -1) {
 
   box.innerHTML = `<div class="poe-card poe-card-skill" style="width:316px">
     <div class="poe-hdr poe-hdr-skill">
-      <div class="font-arpg font-bold text-sm">${sk.icon} ${sk.name} ${weaponError(sk,state.equipped,m.supps) ? `<span class="text-xs text-rose-300 bg-rose-950 rounded px-1">${weaponError(sk,state.equipped,m.supps)}</span>` : ''} <span class="text-xs font-mono text-amber-300">Lv.${m.skLvl}${m.bonusLvl>0?` (+${m.bonusLvl})`:''}</span></div>
+      <div class="font-arpg font-bold text-sm">${gemArt(sk.id,sk.color)} ${sk.name} ${weaponError(sk,state.equipped,m.supps) ? `<span class="text-xs text-rose-300 bg-rose-950 rounded px-1">${weaponError(sk,state.equipped,m.supps)}</span>` : ''} <span class="text-xs font-mono text-amber-300">Lv.${m.skLvl}${m.bonusLvl>0?` (+${m.bonusLvl})`:''}</span></div>
       <div class="text-[10px] uppercase tracking-wider text-cyan-200/80 mt-0.5">${sk.kind} • ${headerElemStr}</div>
       <div class="text-[11px] text-cyan-200">${gemProgress(item || { level: m.rawLvl })}</div>
       ${tagPillsHtml}
@@ -682,12 +683,12 @@ export function showSkillTooltip(e, sid, level = 0, index = -1) {
       ${breakdownHtml}`}
       ${suppLines ? `<div class="poe-divider"></div><div class="text-[10px] uppercase text-cyan-300 font-semibold">Linked Supports (${m.supps.length}/${getSkillSockets(sid)})</div><div class="space-y-0.5">${suppLines}</div>` : ''}
       ${m.hasCoC ? `<div class="p-1.5 rounded bg-rose-950/45 border border-rose-500/50 text-[10.5px] space-y-0.5">
-        <div class="font-bold text-rose-300">⚡ ${m.supps.includes('cwc')?'Cast while Channelling':'Cast on Crit'} → ${m.cocOrder}</div>
+        <div class="font-bold text-rose-300">\uE102 ${m.supps.includes('cwc')?'Cast while Channelling':'Cast on Crit'} → ${m.cocOrder}</div>
         <div class="flex justify-between text-slate-300 font-mono"><span>${m.cocIcdMs} ms (${Number(m.cocMaxAPS.toFixed(2))}/s${m.supps.includes('cwc')?'':' per spell'})</span><span>Est: ${m.cocProcsPerSec.toFixed(1)}/s (+${Math.round(m.cocEstDps)} DPS)</span></div>
       </div>` : ''}
       <div class="poe-divider"></div>
       <div class="text-[10px] text-slate-300">${sk.desc}</div>
-      ${isMovement ? `<div class="text-[9.5px] text-cyan-300/90">⏱ Shares Movement Global Cooldown with other Movement skills</div>` : ''}
+      ${isMovement ? `<div class="text-[9.5px] text-cyan-300/90">\uE123 Shares Movement Global Cooldown with other Movement skills</div>` : ''}
       ${m.combos.length ? `<div class="text-[10px] text-amber-200/90 space-y-0.5">${m.combos.slice(0,2).map(c=>`<div>${c}</div>`).join('')}</div>` : ''}
     </div>
   </div>`;
@@ -748,7 +749,7 @@ export function showSupportTooltip(e, suppId, linkedSkillId = null, slotIdx: num
     : g.tags.includes('Awakened') ? 'Awakened (Endgame Drop)' : suppId==='empower' ? 'Exceptional (World Drop)' : 'Exceptional (Endgame Drop)';
   box.innerHTML = `<div class="poe-card poe-card-support">
     <div class="poe-hdr poe-hdr-support">
-      <div class="font-arpg font-bold text-sm" style="color:${g.color}">${g.short} • ${g.name}</div>
+      <div class="font-arpg font-bold text-sm" style="color:${g.color}">${gemArt(g.id,g.color,'support',32)} ${g.short} • ${g.name}</div>
       <div class="text-[10px] uppercase tracking-wider text-rose-200/80 mt-0.5">Support Gem • ${costLabel}</div>
       ${g.dropOnly ? `<span class="skill-tag-pill text-violet-200">${dropLabel}</span>` : ''}
       ${tagPillsHtml}
@@ -890,13 +891,13 @@ export function showStrongboxTooltip(sb: Record<string, any>, clientX: number, c
   const box = document.getElementById('itemTooltip');
   if (!box) return;
   if (box.dataset.mode === 'buff' && !box.classList.contains('hidden')) return;
-  const tMeta = STRONGBOX_TYPES[sb.boxType] || { icon: '📦', name: 'Strongbox', color: '#facc15', desc: '' };
+  const tMeta = STRONGBOX_TYPES[sb.boxType] || { icon: '\uE112', name: 'Strongbox', color: '#facc15', desc: '' };
   const rMeta = STRONGBOX_RARITY_META[sb.rarity] || STRONGBOX_RARITY_META.normal;
   const mods = sb.mods || [];
   const dangers = mods.filter(m => m.kind === 'danger');
   const rewards = mods.filter(m => m.kind === 'reward');
   const dangerHtml = dangers.length
-    ? dangers.map(m => `<div class="text-rose-300">⚠ ${m.name} <span class="text-rose-200/75 text-[10px]">(${m.desc})</span></div>`).join('')
+    ? dangers.map(m => `<div class="text-rose-300">\uE114 ${m.name} <span class="text-rose-200/75 text-[10px]">(${m.desc})</span></div>`).join('')
     : '<div class="text-slate-400 italic">No Ambush Modifiers</div>';
   const rewardHtml = rewards.length
     ? rewards.map(m => `<div class="text-emerald-300">✦ ${m.desc}</div>`).join('')

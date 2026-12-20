@@ -6,10 +6,10 @@ export const ABYSSAL_MODS = {
 };
 
 export const ABYSS_CHEST_TYPES = {
-  trove:   { id:'trove',   name:'Abyssal Trove',     icon:'🟢', color:'#a3e635', bias:'mixed' },
-  coffer:  { id:'coffer',  name:'Hoarders Coffer',   icon:'💰', color:'#facc15', bias:'currency' },
-  armoury: { id:'armoury', name:'Forgotten Armoury', icon:'⚔️', color:'#4ade80', bias:'gear' },
-  cache:   { id:'cache',   name:"Kulemak's Cache",   icon:'💎', color:'#34d399', bias:'gems' }
+  trove:   { id:'trove',   name:'Abyssal Trove',     icon:'\uE139', color:'#a3e635', bias:'mixed' },
+  coffer:  { id:'coffer',  name:'Hoarders Coffer',   icon:'\uE108', color:'#facc15', bias:'currency' },
+  armoury: { id:'armoury', name:'Forgotten Armoury', icon:'\uE101', color:'#4ade80', bias:'gear' },
+  cache:   { id:'cache',   name:"Kulemak's Cache",   icon:'\uE113', color:'#34d399', bias:'gems' }
 };
 
 export function rollAbyssChestType() {
@@ -39,18 +39,18 @@ export const DESECRATED_MOD_POOL = [
 ];
 
 export const AFTERLIGHT_COFFIN_TYPES = {
-  standard:      { id:'standard',      name:'Vigil Coffin',         icon:'🕯️', color:'#2dd4bf', weight:62, rolls:8,  uniqueBoost:0.25, curBonus:1, rareFloor:3 },
-  ghost_bride:   { id:'ghost_bride',   name:"Ghost Bride's Coffin", icon:'👰', color:'#f472b6', weight:13, rolls:10, uniqueBoost:0.85, curBonus:1, rareFloor:4 },
-  veteran:       { id:'veteran',       name:"Veteran's Coffin",     icon:'🛡️', color:'#60a5fa', weight:13, rolls:10, uniqueBoost:0.35, curBonus:1, rareFloor:4 },
-  gilded_hearse: { id:'gilded_hearse', name:'Gilded Hearse',        icon:'⚱️', color:'#fbbf24', weight:12, rolls:11, uniqueBoost:0.40, curBonus:2, rareFloor:4 }
+  standard:      { id:'standard',      name:'Vigil Coffin',         icon:'\uE117', color:'#2dd4bf', weight:62, rolls:8,  uniqueBoost:0.25, curBonus:1, rareFloor:3 },
+  ghost_bride:   { id:'ghost_bride',   name:"Ghost Bride's Coffin", icon:'\uE104', color:'#f472b6', weight:13, rolls:10, uniqueBoost:0.85, curBonus:1, rareFloor:4 },
+  veteran:       { id:'veteran',       name:"Veteran's Coffin",     icon:'\uE105', color:'#60a5fa', weight:13, rolls:10, uniqueBoost:0.35, curBonus:1, rareFloor:4 },
+  gilded_hearse: { id:'gilded_hearse', name:'Gilded Hearse',        icon:'\uE118', color:'#fbbf24', weight:12, rolls:11, uniqueBoost:0.40, curBonus:2, rareFloor:4 }
 };
 
 export const AFTERLIGHT_EVENTS = {
-  gilded_toll:    { id:'gilded_toll',    name:'Gilded Toll',       short:'+Currency',       icon:'🪙', color:'#fbbf24', kind:'golden',  subtitle:'Golden Wraith ambush — boosted Currency & Rare Orb odds for this Vigil!', mods:{ curChanceMult:1.25, highCurMult:1.45 } },
-  bridal_shroud:  { id:'bridal_shroud',  name:'Bridal Shroud',     short:'+Uniques',        icon:'👑', color:'#f472b6', kind:'anomaly', subtitle:'Anomaly pack — shifted toward Gear with +85% Unique & T0/T1 odds!', mods:{ curChanceMult:0.72, uniqueMult:1.85, tierBoost:0.45 } },
-  armory_requiem: { id:'armory_requiem', name:'Armory Requiem',    short:'+Rare Gear',      icon:'⚔️', color:'#60a5fa', kind:'anomaly', subtitle:'Anomaly pack — more Gear, +90% Rare & +20% Fractured odds!', mods:{ curChanceMult:0.62, rareMult:1.9, fracturedBonus:0.20, rareFloorBonus:1 } },
-  gemcutter_dirge:{ id:'gemcutter_dirge',name:"Gemcutter's Dirge", short:'+Energy Cores', icon:'💎', color:'#38bdf8', kind:'anomaly', subtitle:"Anomaly pack — 2.2× Energy Core odds for this Vigil!", mods:{ gemJewelMult:2.2 } },
-  vaal_eclipse:   { id:'vaal_eclipse',   name:'Vaal Eclipse',      short:'+Crafting Orbs',  icon:'🔴', color:'#f87171', kind:'anomaly', subtitle:'Anomaly pack — boosted Vaal, Chaos, Exalted & Crafting Orb odds!', mods:{ curChanceMult:1.15, craftCurMult:1.9 } }
+  gilded_toll:    { id:'gilded_toll',    name:'Gilded Toll',       short:'+Currency',       icon:'\uE108', color:'#fbbf24', kind:'golden',  subtitle:'Golden Wraith ambush — boosted Currency & Rare Orb odds for this Vigil!', mods:{ curChanceMult:1.25, highCurMult:1.45 } },
+  bridal_shroud:  { id:'bridal_shroud',  name:'Bridal Shroud',     short:'+Uniques',        icon:'\uE104', color:'#f472b6', kind:'anomaly', subtitle:'Anomaly pack — shifted toward Gear with +85% Unique & T0/T1 odds!', mods:{ curChanceMult:0.72, uniqueMult:1.85, tierBoost:0.45 } },
+  armory_requiem: { id:'armory_requiem', name:'Armory Requiem',    short:'+Rare Gear',      icon:'\uE101', color:'#60a5fa', kind:'anomaly', subtitle:'Anomaly pack — more Gear, +90% Rare & +20% Fractured odds!', mods:{ curChanceMult:0.62, rareMult:1.9, fracturedBonus:0.20, rareFloorBonus:1 } },
+  gemcutter_dirge:{ id:'gemcutter_dirge',name:"Gemcutter's Dirge", short:'+Energy Cores', icon:'\uE113', color:'#38bdf8', kind:'anomaly', subtitle:"Anomaly pack — 2.2× Energy Core odds for this Vigil!", mods:{ gemJewelMult:2.2 } },
+  vaal_eclipse:   { id:'vaal_eclipse',   name:'Vaal Eclipse',      short:'+Crafting Orbs',  icon:'\uE138', color:'#f87171', kind:'anomaly', subtitle:'Anomaly pack — boosted Vaal, Chaos, Exalted & Crafting Orb odds!', mods:{ curChanceMult:1.15, craftCurMult:1.9 } }
 };
 
 export function getAfterlightEventMods(eventIds: string[] = []) {
@@ -97,9 +97,9 @@ export const EXPEDITION_REWARD_MODS = [
 ];
 
 export const EXPEDITION_CHEST_TIERS = {
-  normal: { id:'normal', name:'Kalguuran Strongbox', icon:'📦', color:'#e2e8f0', rolls:2, artMin:2, artMax:4 },
-  rare:   { id:'rare',   name:'Runic Coffer',        icon:'🏺', color:'#facc15', rolls:4, artMin:4, artMax:7 },
-  relic:  { id:'relic',  name:'Ancient Relic Vault', icon:'💎', color:'#fb7185', rolls:6, artMin:7, artMax:12 }
+  normal: { id:'normal', name:'Kalguuran Strongbox', icon:'\uE112', color:'#e2e8f0', rolls:2, artMin:2, artMax:4 },
+  rare:   { id:'rare',   name:'Runic Coffer',        icon:'\uE118', color:'#facc15', rolls:4, artMin:4, artMax:7 },
+  relic:  { id:'relic',  name:'Ancient Relic Vault', icon:'\uE113', color:'#fb7185', rolls:6, artMin:7, artMax:12 }
 };
 
 export const MAX_BREACH_RADIUS = 1050;
@@ -111,7 +111,7 @@ export const SIMULACRUM = {
   shortName: 'Delirium',
   currencyId: 'simulacrum_splinter',
   cost: 100,
-  icon: '💨',
+  icon: '\uE10E',
   color: '#cbd5e1',
   desc: 'Survive 15 waves of escalating Delirium with six lives. Face Omniphobia and Kosis together in the final wave.',
   dropSummary: 'Currency after every wave • Guaranteed Delirium Orb every fifth wave'
@@ -126,7 +126,7 @@ export const BOSS_REALMS = {
     bossSubtitle: 'Breachlord Sovereign',
     currencyId: 'breach_splinter',
     cost: 300,
-    icon: '🟣',
+    icon: '\uE13B',
     color: '#c084fc',
     bannerCls: 'text-purple-300',
     desc: 'Carve through a sprawling Breach-warped rift path and Clasped Hands before entering the circular Rift Arena of Chayula, Who Dreamt.',
@@ -140,7 +140,7 @@ export const BOSS_REALMS = {
     bossSubtitle: 'Eternal Legion Commander',
     currencyId: 'legion_splinter',
     cost: 200,
-    icon: '⚔️',
+    icon: '\uE101',
     color: '#f59e0b',
     bannerCls: 'text-amber-300',
     desc: 'March up the grand Eternal Causeway through three War Plazas and War Hoards to challenge General Marceus in the Timeless Colosseum Arena.',
@@ -149,11 +149,11 @@ export const BOSS_REALMS = {
 } as const;
 
 export const LEGION_REWARDS = {
-  currency: { id:'currency', icon:'🪙', label:'Currency', color:'#fbbf24' },
-  unique:   { id:'unique',   icon:'✨', label:'Unique',   color:'#fb923c' },
-  energy_core: { id:'energy_core', icon:'🔷', label:'Energy Cores', color:'#60a5fa' },
-  splinter: { id:'splinter', icon:'⚔️', label:'Splinter', color:'#f59e0b' },
-  armor:    { id:'armor',    icon:'🛡️', label:'Rare Gear',color:'#e2e8f0' }
+  currency: { id:'currency', icon:'\uE108', label:'Currency', color:'#fbbf24' },
+  unique:   { id:'unique',   icon:'\uE100', label:'Unique',   color:'#fb923c' },
+  energy_core: { id:'energy_core', icon:'\uE113', label:'Energy Cores', color:'#60a5fa' },
+  splinter: { id:'splinter', icon:'\uE101', label:'Splinter', color:'#f59e0b' },
+  armor:    { id:'armor',    icon:'\uE105', label:'Rare Gear',color:'#e2e8f0' }
 };
 
 // Overrealm bonuses use percentage points, like the Atlas travel nodes.
@@ -191,10 +191,10 @@ export const OVERREALM_DOSSIER = {
 };
 export const OVERREALM_DISTURBANCES = ['Fall', 'Resurrection', 'Imprisonment'] as const;
 export const OVERREALM_MARKERS = {
-  entry: { label: 'Overrealm Door [F]', color: '#a5b4fc', icon: '🚪' },
-  deeper: { label: 'Open Door [F]', color: '#a5b4fc', icon: '🚪' },
-  clock: { label: 'Reverse Clock · +4s', color: '#67e8f9', icon: '⏳' },
-  exit: { label: 'Return to Map [F]', color: '#fde68a', icon: '🚪' }
+  entry: { label: 'Overrealm Door [F]', color: '#a5b4fc', icon: '\uE11E' },
+  deeper: { label: 'Open Door [F]', color: '#a5b4fc', icon: '\uE11E' },
+  clock: { label: 'Reverse Clock · +4s', color: '#67e8f9', icon: '\uE123' },
+  exit: { label: 'Return to Map [F]', color: '#fde68a', icon: '\uE11E' }
 };
 
 // === OUTLAW LEAGUE DATA ===
@@ -202,31 +202,31 @@ export const EXP_MOD_IDS = ['exp_mod_warlock', 'exp_mod_vanguard', 'exp_mod_snip
 
 export const OUTLAW_RAID_EFFECTS = [
   {
-    id:'loot_overcharge', name:'Loot Overcharge', icon:'💰', color:'#fbbf24',
+    id:'loot_overcharge', name:'Loot Overcharge', icon:'\uE108', color:'#fbbf24',
     desc:'Convoy Cargo IIQ +80%, Enemy Damage +25%',
     iiqBonus: 0.80, dmgMult: 1.25, speedMult: 1.0, extraChests: 0, extraEscorts: 0, drMult: 1.0, t0Boost: 0
   },
   {
-    id:'armored_convoy', name:'Armored Convoy', icon:'🛡️', color:'#38bdf8',
+    id:'armored_convoy', name:'Armored Convoy', icon:'\uE105', color:'#38bdf8',
     desc:'Syndicate Escorts take 25% less damage; Drops +1 Extra Bounty Chest',
     iiqBonus: 0.25, dmgMult: 1.0, speedMult: 1.0, extraChests: 1, extraEscorts: 0, drMult: 0.75, t0Boost: 0
   },
   {
-    id:'turbo_escort', name:'Turbo Escort', icon:'⚡', color:'#a78bfa',
+    id:'turbo_escort', name:'Turbo Escort', icon:'\uE102', color:'#a78bfa',
     desc:'Convoy & Escorts +30% Speed; +50% Vault Keycard & Experimental Mod odds',
     iiqBonus: 0.35, dmgMult: 1.15, speedMult: 1.30, extraChests: 0, extraEscorts: 0, drMult: 1.0, t0Boost: 0.50
   },
   {
-    id:'syndicate_ambush', name:'Syndicate Ambush', icon:'💀', color:'#fb7185',
+    id:'syndicate_ambush', name:'Syndicate Ambush', icon:'\uE109', color:'#fb7185',
     desc:'+2 Rare Enforcers; Drops +1 Extra Experimental Mod & +100% T0/T1 Weight',
     iiqBonus: 0.45, dmgMult: 1.20, speedMult: 1.0, extraChests: 0, extraEscorts: 2, drMult: 1.0, t0Boost: 1.00
   }
 ];
 
 export const OUTLAW_CHEST_TYPES = {
-  bounty_small:  { id:'bounty_small',  name:'TOWER Supply Crate',    icon:'📦', color:'#cbd5e1', tier:1, rolls:2, coinMin:2, coinMax:5  },
-  bounty_silver: { id:'bounty_silver', name:'Syndicate Lockbox',     icon:'💼', color:'#38bdf8', tier:2, rolls:4, coinMin:4, coinMax:8  },
-  bounty_gold:   { id:'bounty_gold',   name:'Vault Contraband Safe', icon:'🔐', color:'#fbbf24', tier:3, rolls:6, coinMin:7, coinMax:14 }
+  bounty_small:  { id:'bounty_small',  name:'TOWER Supply Crate',    icon:'\uE112', color:'#cbd5e1', tier:1, rolls:2, coinMin:2, coinMax:5  },
+  bounty_silver: { id:'bounty_silver', name:'Syndicate Lockbox',     icon:'\uE112', color:'#38bdf8', tier:2, rolls:4, coinMin:4, coinMax:8  },
+  bounty_gold:   { id:'bounty_gold',   name:'Vault Contraband Safe', icon:'\uE103', color:'#fbbf24', tier:3, rolls:6, coinMin:7, coinMax:14 }
 };
 
 export interface SequenceDef {

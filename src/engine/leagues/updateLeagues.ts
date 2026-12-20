@@ -106,7 +106,7 @@ export function updateLeagues(dt) {
           br.maxTimer = br.timer;
           br.spawnCd = 0.22;
           audio.playBreachOpen();
-          showLootBanner('🟣 BREACH OPENED! (15s Max)', 'text-purple-300');
+          showLootBanner('\uE13B BREACH OPENED! (15s Max)', 'text-purple-300');
           const hCnt = 2 + (brLb.breachHands || 0);
           for (let k = 0; k < hCnt; k++) {
             const a = (k / hCnt) * Math.PI * 2 + 0.5, d = 110 + Math.random() * (br.maxR * 0.55);
@@ -175,7 +175,7 @@ export function updateLeagues(dt) {
         spawnLeagueMob(isWalkable(bx,by)?bx:p.x, isWalkable(bx,by)?by:p.y, 'weaver', 'rare', {
           isBreach:true, breachId:br.id, isLeagueBoss:true, customName:'Esh, Breachlord Echo'
         });
-        spawnFloater(p.x, p.y - 38, '🟣 BREACHLORD APPEARED!', '#e879f9', true);
+        spawnFloater(p.x, p.y - 38, '\uE13B BREACHLORD APPEARED!', '#e879f9', true);
       }
       br.hands.forEach(h => {
         if (!h.opened && Math.hypot(p.x - h.x, p.y - h.y) < 42) {
@@ -198,7 +198,7 @@ export function updateLeagues(dt) {
         recordLeagueQuestProgress('breach', 'breachCompleted', 1);
         recordLeagueRun('breach', 'completed');
         recordLeagueQuestProgress('breach', 'breachMaxTier', runtime.mapTier || 1, 'max');
-        awardLeaguePoint('breach', `🟣 BREACH CLOSED (+${splinters} Splinters${dup>1?` • ${dup}× PET!`:''})`);
+        awardLeaguePoint('breach', `\uE13B BREACH CLOSED (+${splinters} Splinters${dup>1?` • ${dup}× PET!`:''})`);
         updateHUD(); saveGame();
       }
     } else if (br.state === 'closing') {
@@ -219,7 +219,7 @@ export function updateLeagues(dt) {
           ab.blessedPets = proc.pets;
           ab.dropMult = proc.mult;
           audio.playAbyssCrack();
-          showLootBanner('🟢 AN ABYSSAL CHASM AWAKENS!', 'text-emerald-300');
+          showLootBanner('\uE139 AN ABYSSAL CHASM AWAKENS!', 'text-emerald-300');
         });
       }
     } else if (ab.state === 'traveling') {
@@ -277,7 +277,7 @@ export function updateLeagues(dt) {
         }
         if (isFinal && (abLb.abyssSpire || Math.random() < 0.50)) {
           spawnLeagueMob(ab.headX, ab.headY, 'golem', 'rare', { isAbyss:true, abyssId:ab.id, isLeagueBoss:true, customName:'Stygian Spire' });
-          spawnFloater(ab.headX, ab.headY - 36, '🟢 STYGIAN SPIRE!', '#4ade80', true);
+          spawnFloater(ab.headX, ab.headY - 36, '\uE139 STYGIAN SPIRE!', '#4ade80', true);
         }
       }
       const aliveNow = runtime.enemies.filter(e => !e.dead && e.abyssId === ab.id).length;
@@ -293,8 +293,8 @@ export function updateLeagues(dt) {
             ab.state = 'depths_portal';
             ab.depthsPortal = { x: ab.headX, y: ab.headY, entered: false, locked: false, dropMult: ab.dropMult || 1, blessedPets: ab.blessedPets || [] };
             audio.playAbyssCrack(); audio.playDrop(4);
-            spawnFloater(ab.headX, ab.headY - 40, '🌀 ABYSSAL DEPTHS PORTAL!', '#34d399', true);
-            showLootBanner('🟢 ABYSSAL DEPTHS OPENED! Press [F] to Descend!', 'text-emerald-300');
+            spawnFloater(ab.headX, ab.headY - 40, '\uE10A ABYSSAL DEPTHS PORTAL!', '#34d399', true);
+            showLootBanner('\uE139 ABYSSAL DEPTHS OPENED! Press [F] to Descend!', 'text-emerald-300');
           } else {
             const ct = rollAbyssChestType();
             const cm = ABYSS_CHEST_TYPES[ct] || ABYSS_CHEST_TYPES.trove;
@@ -342,7 +342,7 @@ export function updateLeagues(dt) {
         if (rt.wave < rt.maxWaves) {
           rt.wave++;
           rt.waveCd = 0.8;
-          spawnFloater(rt.x, rt.y - 40, `🩸 WAVE ${rt.wave}/${rt.maxWaves}`, '#fb7185', true);
+          spawnFloater(rt.x, rt.y - 40, `\uE106 WAVE ${rt.wave}/${rt.maxWaves}`, '#fb7185', true);
         } else {
           rt.state = 'done';
           runtime.ritual.activeAltarId = null;
@@ -351,7 +351,7 @@ export function updateLeagues(dt) {
           recordLeagueQuestProgress('ritual', 'ritualCompleted', 1);
           recordLeagueRun('ritual', 'completed');
           recordLeagueQuestProgress('ritual', 'ritualMaxTier', runtime.mapTier || 1, 'max');
-          awardLeaguePoint('ritual', '🩸 RITUAL COMPLETE! Press [G] for Favors');
+          awardLeaguePoint('ritual', '\uE106 RITUAL COMPLETE! Press [G] for Favors');
           updateHUD(); saveGame();
         }
       }
@@ -387,7 +387,7 @@ export function updateLeagues(dt) {
         recordLeagueQuestProgress('legion', 'legionCompleted', 1);
         recordLeagueRun('legion', 'completed');
         recordLeagueQuestProgress('legion', 'legionMaxTier', runtime.mapTier || 1, 'max');
-        awardLeaguePoint('legion', `⚔️ LEGION CLEARED (+${spl} Timeless Splinters${dup>1?` • ${dup}× PET!`:''})`);
+        awardLeaguePoint('legion', `\uE101 LEGION CLEARED (+${spl} Timeless Splinters${dup>1?` • ${dup}× PET!`:''})`);
         updateHUD(); saveGame();
       }
     }
@@ -430,7 +430,7 @@ export function updateLeagues(dt) {
         recordLeagueQuestProgress('expedition', 'expeditionCompleted', 1);
         recordLeagueRun('expedition', 'completed');
         recordLeagueQuestProgress('expedition', 'expeditionMaxTier', runtime.mapTier || 1, 'max');
-        awardLeaguePoint('expedition', `💣 EXPEDITION CLEARED (+${bonusArt} Artifacts • Press [X] for Exchange${dup>1?` • ${dup}× PET!`:''})`);
+        awardLeaguePoint('expedition', `\uE124 EXPEDITION CLEARED (+${bonusArt} Artifacts • Press [X] for Exchange${dup>1?` • ${dup}× PET!`:''})`);
         updateHUD(); saveGame();
       }
     }
@@ -521,7 +521,7 @@ export function updateLeagues(dt) {
   const olHud = updateOutlaws(dt, p);
   if (olHud) {
     hudLeague = 'outlaw';
-    hudMsg = olHud.replace(/^🪙 /, '');
+    hudMsg = olHud.replace(/^\uE108 /, '');
   }
   const door = runtime.leagues.overrealm?.[0];
   if (door && Math.hypot(p.x - door.x, p.y - door.y) < 130) {

@@ -54,7 +54,7 @@ export function dropLegionReward(x, y, rewardType = 'currency', opts: Record<str
       const baseUniq = makeItem(null, 'unique', runtime.monsterLevel + 1, tierBoost + 0.4, { source: 'legion' });
       const ut = UNIQUE_TIERS[baseUniq.utier ?? 3];
       audio?.playDrop?.(ut.id <= 1 ? 5 : 3, baseUniq.utier);
-      if (baseUniq.utier === 0) triggerDivineAlert(`👑 [LEGION T0 UNIQUE] ${baseUniq.name}!`, 'text-yellow-300');
+      if (baseUniq.utier === 0) triggerDivineAlert(`\uE104 [LEGION T0 UNIQUE] ${baseUniq.name}!`, 'text-yellow-300');
       for (let d = 0; d < dropMult; d++) {
         const it = d === 0 ? baseUniq : cloneDroppedItem(baseUniq);
         runtime.groundLoot.push({ kind:'item', item:it, x, y, tx:ox + d*12, ty:oy + d*10, t:0 });
@@ -193,7 +193,7 @@ function startLegion(lg, proc: LeagueProc) {
   recordLeagueRun('legion', 'started');
   audio.playRitualBell();
   showLootBanner(
-    '⚔️ TIMELESS MONOLITH AWAKENED! Break Frozen Armies & Hoards!',
+    '\uE101 TIMELESS MONOLITH AWAKENED! Break Frozen Armies & Hoards!',
     'text-amber-300'
   );
   updateHUD(); saveGame();
@@ -224,9 +224,9 @@ export function releaseLegionStasis(lg, earlyBreak = false) {
   showLootBanner(
     releasedMobs > 0 || lg.hoards.length > 0
       ? (earlyBreak
-        ? `⚔️ FULL BREAKOUT! ${releasedMobs} Warriors Awakened Early • ${lg.hoards.length} War Hoards Freed!`
-        : `⚔️ STASIS SHATTERED! ${releasedMobs} Warriors Awakened • ${lg.hoards.length} War Hoards Freed!`)
-      : '⚔️ Timeless Stasis Expired (Break out foes faster next time!)',
+        ? `\uE101 FULL BREAKOUT! ${releasedMobs} Warriors Awakened Early • ${lg.hoards.length} War Hoards Freed!`
+        : `\uE101 STASIS SHATTERED! ${releasedMobs} Warriors Awakened • ${lg.hoards.length} War Hoards Freed!`)
+      : '\uE101 Timeless Stasis Expired (Break out foes faster next time!)',
     'text-amber-300'
   );
   if (releasedMobs === 0) {
@@ -234,7 +234,7 @@ export function releaseLegionStasis(lg, earlyBreak = false) {
     recordLeagueQuestProgress('legion', 'legionCompleted', 1);
     recordLeagueRun('legion', 'completed');
     recordLeagueQuestProgress('legion', 'legionMaxTier', runtime.mapTier || 1, 'max');
-    awardLeaguePoint('legion', '⚔️ LEGION ENCOUNTER CLEARED!');
+    awardLeaguePoint('legion', '\uE101 LEGION ENCOUNTER CLEARED!');
     updateHUD(); saveGame();
   }
   return true;

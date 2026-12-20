@@ -272,7 +272,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     if (!runtime.skillCdMax) runtime.skillCdMax = {};
     runtime.skillCdMax[skillId] = 0.6;
     runtime.effects.push({ type:'nova', x:p.x, y:p.y, r:sk.range*castParams.aoeMult, life:0.30, maxLife:0.30, color:sk.color });
-    spawnFloater(p.x, p.y - 42, p.rfActive ? '🔆 RIGHTEOUS FIRE ON' : 'RIGHTEOUS FIRE OFF', '#fb923c', true);
+    spawnFloater(p.x, p.y - 42, p.rfActive ? '\uE11F RIGHTEOUS FIRE ON' : 'RIGHTEOUS FIRE OFF', '#fb923c', true);
     if (state.ascendancyId) emit('ASCENDANCY_SKILL_USED',{sk,tx,ty,damage:0});
     audio.playAuraToggle(p.rfActive);
     return;
@@ -415,7 +415,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
       p.fistOfWarCd = fowGem.cooldownBoost.cooldown / st.cdrMult;
       effDmgScale *= fowGem.cooldownBoost.moreDamage;
       aoeBoostMult *= fowGem.cooldownBoost.moreAoe;
-      spawnFloater(p.x, p.y - 44, '✊ FIST OF WAR!', '#f97316', true);
+      spawnFloater(p.x, p.y - 44, '\uE122 FIST OF WAR!', '#f97316', true);
       runtime.effects.push({ type:'nova', x:p.x, y:p.y, r:Math.round((sk.range || 165) * castParams.aoeMult * aoeBoostMult), life:0.28, maxLife:0.28, color:'#f97316' });
     }
     if (ruthGem?.everyNthHit) {
@@ -424,7 +424,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
       if (p.ruthlessCounts[skillId] % ruthGem.everyNthHit.n === 0) {
         isRuthless = true;
         effDmgScale *= ruthGem.everyNthHit.moreDamage;
-        spawnFloater(p.x, p.y - 38, '💥 RUTHLESS!', '#ef4444', false);
+        spawnFloater(p.x, p.y - 38, '\uE12F RUTHLESS!', '#ef4444', false);
       }
     }
     if (castParams.repeatCount > 0) {
@@ -571,7 +571,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     audio.playSlam();
     aftershock(cx,cy,rad,tDmg,tMap);
     hitEnemiesInRadius(cx, cy, rad, tDmg, elem, supps, skillId, true, isTriggered, tMap, hitOpts);
-    spawnFloater(ox, oy - 38, `🦴 TRAUMA x${owner.traumaStacks}`, '#fbbf24', false);
+    spawnFloater(ox, oy - 38, `\uE111 TRAUMA x${owner.traumaStacks}`, '#fbbf24', false);
   } else if (sk.type === 'toxic') {
     const podCount = 3 + Math.min(6, pMods.extraProj);
     const podR = Math.round(sk.range * 0.65 * aoeMult);
@@ -972,7 +972,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     const seals = p.unleashSeals;
     p.unleashSeals = 0;
     p.unleashCd = 1.0;
-    spawnFloater(p.x, p.y - 46, `✨ UNLEASH x${seals}`, '#e879f9', false);
+    spawnFloater(p.x, p.y - 46, `\uE100 UNLEASH x${seals}`, '#e879f9', false);
     for (let s = 0; s < seals; s++) {
       castSkill(skillId, tx, ty, true, { x: ox, y: oy }, 0.65 * dmgScale, { fromUnleash: true, isRepeat: true, ...(primaryFlameDashChain ? { dashChain: primaryFlameDashChain } : {}) });
     }
@@ -980,7 +980,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
 
   // Twin Cast Keystone (35% chance to repeat non-triggered cast once at 65% damage)
   if (!isTriggered && !opts.isRepeat && st.keystones.has('twin_cast') && Math.random() < 0.35) {
-    spawnFloater(p.x, p.y - 42, '✨ TWIN CAST', '#c084fc', false);
+    spawnFloater(p.x, p.y - 42, '\uE100 TWIN CAST', '#c084fc', false);
     castSkill(skillId, tx, ty, true, { x: ox, y: oy }, 0.65 * dmgScale, { isRepeat: true, ...(primaryFlameDashChain ? { dashChain: primaryFlameDashChain } : {}) });
   }
   return castParams;
@@ -997,7 +997,7 @@ export function triggerCastOnCrit(sourceSkillId, targetEnemy, cdrMult = getPlaye
 function castCritSpell(sp, targetEnemy, grantedByUnique=false) {
   // Visual CoC Ring & Sound
   runtime.effects.push({ type:'coc_ring', x:targetEnemy.x, y:targetEnemy.y, r:48, life:0.22, maxLife:0.22, color:'#f43f5e' });
-  spawnFloater(targetEnemy.x, targetEnemy.y - 44, `⚡ CoC: ${sp.name}`, '#fb7185', false);
+  spawnFloater(targetEnemy.x, targetEnemy.y - 44, `\uE102 CoC: ${sp.name}`, '#fb7185', false);
   audio.playCoC();
   if (targetEnemy.isDummy) runtime.dummyDps.cocCount++;
 
@@ -1513,7 +1513,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   // PoE2 Cross-Skill Combos (requires pre-existing ailment from an earlier hit)
   if (canCombo && wasChilled && (hasPhys || hasCold)) {
     if (showCombo(e.x,e.y,false)) {
-      spawnFloater(e.x, e.y - 34, '❄️ SHATTER!', '#7dd3fc', true);
+      spawnFloater(e.x, e.y - 34, '\uE10C SHATTER!', '#7dd3fc', true);
       runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:130, life:0.25, maxLife:0.25, color:'#7dd3fc' });
     }
     hitEnemiesInRadius(e.x, e.y, 130, rawDmg*0.9*(asc.heavySnows ? 1.4 : 1), 'cold', [], null, false, true, secondary('cold',0.9),{fromTotemId:hitOpts.fromTotemId});
@@ -1523,7 +1523,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   }
   if (canCombo && wasShocked && (hasLight || isCrit)) {
     const show = showCombo(e.x,e.y,true);
-    if (show) spawnFloater(e.x, e.y - 34, '⚡ OVERLOAD!', '#fde047', true);
+    if (show) spawnFloater(e.x, e.y - 34, '\uE102 OVERLOAD!', '#fde047', true);
     findEnemiesNear(e.x, e.y, 195, 3).forEach(n => {
       if (n !== e) {
         if (show) runtime.effects.push({ type:'beam', x1:e.x, y1:e.y, x2:n.x, y2:n.y, life:0.18, maxLife:0.18, color:'#fde047' });
@@ -1535,7 +1535,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
     audio.playLightning();
   }
   if (canCombo && (hasChaos || hasFire) && wasPoisoned) {
-    spawnFloater(e.x, e.y - 34, '☠️ PLAGUE BURST!', '#4ade80', true);
+    spawnFloater(e.x, e.y - 34, '\uE109 PLAGUE BURST!', '#4ade80', true);
     runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:120, life:0.25, maxLife:0.25, color:'#4ade80' });
     hitEnemiesInRadius(e.x, e.y, 120, rawDmg*0.85, 'poison', [], null, false, true, secondary('chaos',0.85),{fromTotemId:hitOpts.fromTotemId});
     audio.playSlam();
@@ -1567,7 +1567,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
       if (lg) lg.brokenCount = (lg.brokenCount || 0) + 1;
       if (typeof recordLeagueQuestProgress === 'function') recordLeagueQuestProgress('legion', 'legionBreakouts', 1);
       runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:e.isLegionHoard ? 54 : 42, life:0.24, maxLife:0.24, color:'#fbbf24' });
-      spawnFloater(e.x, e.y - 34, e.isLegionHoard ? '📦 HOARD FREED!' : '⚔️ BROKEN OUT!', '#fbbf24', !!e.rewardType);
+      spawnFloater(e.x, e.y - 34, e.isLegionHoard ? '\uE112 HOARD FREED!' : '\uE101 BROKEN OUT!', '#fbbf24', !!e.rewardType);
       audio?.playDrop?.(e.rewardType ? 3 : 1);
       if (lg && lg.state === 'stasis' && typeof releaseLegionStasis === 'function') {
         const anyFrozen = runtime.enemies.some(o => !o.dead && o.isLegion && o.legionId === lg.id && o.inStasis && !o.brokenOut);
@@ -1608,7 +1608,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
     e.hp = 0;
     culled = true;
     if (e.rarity === 'rare' || e.isBoss || e.isLeagueBoss) {
-      spawnFloater(e.x, e.y - 36, '💀 CULLED!', '#fb923c', true);
+      spawnFloater(e.x, e.y - 36, '\uE109 CULLED!', '#fb923c', true);
     }
   }
   e._lastOverkill = (!isTriggered && !culled && !!sourceSkillId && e.hp <= 0) ? Math.max(0, dmg - remHp) : 0;
@@ -1803,8 +1803,8 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
     });
     if (validMods.length) {
       const msg = added > 0
-        ? `💀 HH +${added} MOD${added > 1 ? 'S' : ''}! (${runtime.player.hhBuffs.length}/${RARE_MODS.length})`
-        : `💀 HH REFRESHED (${runtime.player.hhBuffs.length}/${RARE_MODS.length})`;
+        ? `\uE109 HH +${added} MOD${added > 1 ? 'S' : ''}! (${runtime.player.hhBuffs.length}/${RARE_MODS.length})`
+        : `\uE109 HH REFRESHED (${runtime.player.hhBuffs.length}/${RARE_MODS.length})`;
       spawnFloater(runtime.player.x, runtime.player.y - 42, msg, '#fb923c', true);
     }
   }
@@ -1951,7 +1951,7 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
   if (e.isBoss && !runtime.mirage && !runtime.inAbyssDepths && !runtime.bossRealm) {
     if (runtime.mapTier >= state.maxTierUnlocked && state.maxTierUnlocked < 16) {
       state.maxTierUnlocked++;
-      showLootBanner(`🏆 BOSS SLAIN! TIER ${state.maxTierUnlocked} UNLOCKED!`, 'text-amber-300');
+      showLootBanner(`\uE134 BOSS SLAIN! TIER ${state.maxTierUnlocked} UNLOCKED!`, 'text-amber-300');
     }
     const anyBossLeft = runtime.enemies.some(o => o !== e && !o.dead && o.isBoss);
     if (runtime.mode === 'map' && !runtime.mapCompleted && !anyBossLeft && typeof recordAtlasMapCompletion === 'function') {
@@ -2092,8 +2092,8 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
     }
     const ut = UNIQUE_TIERS[baseCorruptUniq.utier ?? 3];
     audio.playDrop(ut.id <= 1 ? 5 : 4, baseCorruptUniq.utier);
-    if (baseCorruptUniq.utier === 0) triggerDivineAlert(`👑🔴 [CORRUPTED T0 UNIQUE] ${baseCorruptUniq.name}!`, 'text-rose-300');
-    else showLootBanner(`🔴 [CORRUPTED UNIQUE] ${baseCorruptUniq.name}!`, 'text-red-300');
+    if (baseCorruptUniq.utier === 0) triggerDivineAlert(`\uE104\uE138 [CORRUPTED T0 UNIQUE] ${baseCorruptUniq.name}!`, 'text-rose-300');
+    else showLootBanner(`\uE138 [CORRUPTED UNIQUE] ${baseCorruptUniq.name}!`, 'text-red-300');
     for (let d = 0; d < dropMult; d++) {
       const item = d === 0 ? baseCorruptUniq : cloneDroppedItem(baseCorruptUniq);
       const spreadX = e.x + Math.cos(d * 2.1) * (14 * d), spreadY = e.y + Math.sin(d * 2.1) * (14 * d);
@@ -2136,7 +2136,7 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
   if (runtime.leagues?.delirium?.protection>0) return;
   if (st.shrineInvuln) {
     if ((p._invulnMsgCd || 0) <= 0) {
-      spawnFloater(p.x, p.y - 30, '✨ DIVINE INVULN', '#fde047', false);
+      spawnFloater(p.x, p.y - 30, '\uE100 DIVINE INVULN', '#fde047', false);
       p._invulnMsgCd = 0.45;
     }
     return;
@@ -2173,7 +2173,7 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
       dmg *= 0.15;
     } else if (blocked) {
       if (aegisRecovery) p.es = Math.min(p.maxEs,p.es+aegisRecovery);
-      spawnFloater(p.x, p.y - 26, '🛡️ BLOCKED', '#fde047', false);
+      spawnFloater(p.x, p.y - 26, '\uE105 BLOCKED', '#fde047', false);
       return;
     }
     const lightning = !isDot && runtime.inSimulacrum ? dmg*(runtime.leagues.delirium.extraLightning||0) : 0;
@@ -2330,16 +2330,16 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
         parentAb.depthsPortal.entered = true;
         parentAb.state = 'done';
       }
-      showLootBanner(`💀 SLAIN IN ABYSSAL DEPTHS${xpLossTag} — PORTAL SEALED!`, 'text-red-400');
+      showLootBanner(`\uE109 SLAIN IN ABYSSAL DEPTHS${xpLossTag} — PORTAL SEALED!`, 'text-red-400');
     } else if (wasInBossRealm) {
-      showLootBanner(`💀 SLAIN IN ${bossRealmName.toUpperCase()}${xpLossTag} — PORTAL CLOSED!`, 'text-red-400');
+      showLootBanner(`\uE109 SLAIN IN ${bossRealmName.toUpperCase()}${xpLossTag} — PORTAL CLOSED!`, 'text-red-400');
     } else if (runtime.inOutlawVault) {
       runtime.inOutlawVault = false;
       runtime.outlawVaultState = null;
       runtime.savedParentMap = null;
-      showLootBanner(`💀 SLAIN IN CENTRAL VAULT${xpLossTag} — VAULT SEALED!`, 'text-red-400');
+      showLootBanner(`\uE109 SLAIN IN CENTRAL VAULT${xpLossTag} — VAULT SEALED!`, 'text-red-400');
     } else {
-      showLootBanner(`💀 YOU DIED${xpLossTag} — RETURNING TO HIDEOUT`, 'text-red-400');
+      showLootBanner(`\uE109 YOU DIED${xpLossTag} — RETURNING TO HIDEOUT`, 'text-red-400');
     }
     enterHideout();
     if (wasInMap && typeof openModal === 'function') openModal('death');

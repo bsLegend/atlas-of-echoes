@@ -124,20 +124,20 @@ export const UNIQUES = [
 ];
 
 export const MAGES_LEGACIES = {
-  amethyst:    { id:'amethyst',    name:'Legacy of Amethyst',    icon:'🟣', color:'#c084fc', desc:'+55% Chaos Resistance', stats:{ chaosRes:55 } },
-  basalt:      { id:'basalt',      name:'Legacy of Basalt',      icon:'🪨', color:'#94a3b8', desc:'+35% Armour', stats:{ armorPct:35 } },
-  bismuth:     { id:'bismuth',     name:'Legacy of Bismuth',     icon:'🌈', color:'#38bdf8', desc:'+45% All Elemental Resistances', stats:{ elemRes:45 } },
-  diamond:     { id:'diamond',     name:'Legacy of Diamond',     icon:'💎', color:'#fde047', desc:'+4% Crit Chance & +25% Crit Multiplier', stats:{ crit:4, critMulti:25 } },
-  gold:        { id:'gold',        name:'Legacy of Gold',        icon:'🪙', color:'#fbbf24', desc:'+45% Item Rarity', stats:{ iir:45 } },
-  granite:     { id:'granite',     name:'Legacy of Granite',     icon:'🛡️', color:'#cbd5e1', desc:'+650 Armour', stats:{ armor:650 } },
-  jade:        { id:'jade',        name:'Legacy of Jade',        icon:'🍃', color:'#4ade80', desc:'+650 Evasion', stats:{ eva:650 } },
-  quicksilver: { id:'quicksilver', name:'Legacy of Quicksilver', icon:'💨', color:'#7dd3fc', desc:'+24% Attack & Cast Speed and +20% Movement Speed', stats:{ atkSpd:24, moveSpeed:20 } },
-  ruby:        { id:'ruby',        name:'Legacy of Ruby',        icon:'🔴', color:'#f87171', desc:'+55% Fire Res & +2% Max Elemental Res', stats:{ fireRes:55, maxRes:2 } },
-  sapphire:    { id:'sapphire',    name:'Legacy of Sapphire',    icon:'🔵', color:'#60a5fa', desc:'+55% Cold Res & +2% Max Elemental Res', stats:{ coldRes:55, maxRes:2 } },
-  silver:      { id:'silver',      name:'Legacy of Silver',      icon:'⚡', color:'#e2e8f0', desc:'+29% Increased Attack & Cast Speed',               stats:{ atkSpd:29 } },
-  stibnite:    { id:'stibnite',    name:'Legacy of Stibnite',    icon:'🌫️', color:'#a7f3d0', desc:'+35% Evasion & +4% Dodge', stats:{ evaPct:35, dodge:4 } },
-  sulphur:     { id:'sulphur',     name:'Legacy of Sulphur',     icon:'☀️', color:'#fcd34d', desc:'+40% Damage & Consecrated Ground while stationary', stats:{ dmgPct:40, sulphurGround:true } },
-  topaz:       { id:'topaz',       name:'Legacy of Topaz',       icon:'🟡', color:'#fef08a', desc:'+55% Lightning Res & +2% Max Elemental Res', stats:{ lightRes:55, maxRes:2 } },
+  amethyst:    { id:'amethyst',    name:'Legacy of Amethyst',    icon:'\uE13B', color:'#c084fc', desc:'+55% Chaos Resistance', stats:{ chaosRes:55 } },
+  basalt:      { id:'basalt',      name:'Legacy of Basalt',      icon:'\uE125', color:'#94a3b8', desc:'+35% Armour', stats:{ armorPct:35 } },
+  bismuth:     { id:'bismuth',     name:'Legacy of Bismuth',     icon:'\uE125', color:'#38bdf8', desc:'+45% All Elemental Resistances', stats:{ elemRes:45 } },
+  diamond:     { id:'diamond',     name:'Legacy of Diamond',     icon:'\uE113', color:'#fde047', desc:'+4% Crit Chance & +25% Crit Multiplier', stats:{ crit:4, critMulti:25 } },
+  gold:        { id:'gold',        name:'Legacy of Gold',        icon:'\uE108', color:'#fbbf24', desc:'+45% Item Rarity', stats:{ iir:45 } },
+  granite:     { id:'granite',     name:'Legacy of Granite',     icon:'\uE105', color:'#cbd5e1', desc:'+650 Armour', stats:{ armor:650 } },
+  jade:        { id:'jade',        name:'Legacy of Jade',        icon:'\uE11C', color:'#4ade80', desc:'+650 Evasion', stats:{ eva:650 } },
+  quicksilver: { id:'quicksilver', name:'Legacy of Quicksilver', icon:'\uE10E', color:'#7dd3fc', desc:'+24% Attack & Cast Speed and +20% Movement Speed', stats:{ atkSpd:24, moveSpeed:20 } },
+  ruby:        { id:'ruby',        name:'Legacy of Ruby',        icon:'\uE138', color:'#f87171', desc:'+55% Fire Res & +2% Max Elemental Res', stats:{ fireRes:55, maxRes:2 } },
+  sapphire:    { id:'sapphire',    name:'Legacy of Sapphire',    icon:'\uE13A', color:'#60a5fa', desc:'+55% Cold Res & +2% Max Elemental Res', stats:{ coldRes:55, maxRes:2 } },
+  silver:      { id:'silver',      name:'Legacy of Silver',      icon:'\uE102', color:'#e2e8f0', desc:'+29% Increased Attack & Cast Speed',               stats:{ atkSpd:29 } },
+  stibnite:    { id:'stibnite',    name:'Legacy of Stibnite',    icon:'\uE10E', color:'#a7f3d0', desc:'+35% Evasion & +4% Dodge', stats:{ evaPct:35, dodge:4 } },
+  sulphur:     { id:'sulphur',     name:'Legacy of Sulphur',     icon:'\uE11F', color:'#fcd34d', desc:'+40% Damage & Consecrated Ground while stationary', stats:{ dmgPct:40, sulphurGround:true } },
+  topaz:       { id:'topaz',       name:'Legacy of Topaz',       icon:'\uE13C', color:'#fef08a', desc:'+55% Lightning Res & +2% Max Elemental Res', stats:{ lightRes:55, maxRes:2 } },
 };
 
 export const MAGES_LEGACY_KEYS = Object.keys(MAGES_LEGACIES);

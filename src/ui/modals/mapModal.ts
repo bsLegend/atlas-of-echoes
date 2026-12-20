@@ -133,13 +133,13 @@ export function renderMapModal() {
   rb.textContent = cm.rarity + (cm.corrupted ? ' • CORRUPTED' : '');
 
   const impHtml = cm.vaalImplicit
-    ? `<div class="text-red-300 font-semibold">🔴 ${cm.vaalImplicit.text}</div><div class="border-t border-red-500/30 my-1"></div>`
+    ? `<div class="text-red-300 font-semibold">\uE138 ${cm.vaalImplicit.text}</div><div class="border-t border-red-500/30 my-1"></div>`
     : '';
   const modsHtml = cm.mods.length
     ? cm.mods.map(m => `<div class="text-amber-200">• ${m.text}</div>`).join('')
     : (cm.vaalImplicit ? '' : '<div class="text-slate-500 italic">Normal Map. Use Orbs below to roll real gameplay modifiers!</div>');
   const corrBanner = cm.corrupted
-    ? '<div class="text-[10.5px] font-bold text-red-400 uppercase tracking-wider pt-1">🔴 Corrupted — Cannot be modified</div>'
+    ? '<div class="text-[10.5px] font-bold text-red-400 uppercase tracking-wider pt-1">\uE138 Corrupted — Cannot be modified</div>'
     : '';
   document.getElementById('mapModList').innerHTML = impHtml + modsHtml + corrBanner;
 
@@ -153,7 +153,7 @@ export function renderMapModal() {
       const disabled=cm.corrupted || rewards.length>=5 || count<1;
       return '<button class="arpg-btn text-[10px] py-1" title="'+cur.name+' · '+label+' · +20% Delirious" data-action="craft-map" data-arg="'+id+'" '+(disabled?'disabled':'')+'>'+cur.icon+' '+label.split(' ')[0]+' ×'+count+'</button>';
     }).join('')+'</div>';
-  if (craft.firstElementChild) craft.firstElementChild.textContent='💨 '+badge;
+  if (craft.firstElementChild) craft.firstElementChild.textContent='\uE10E '+badge;
   const mapBtns = [
     { id:'btnMapTransmute', orb:'transmute', label:'Transmute' },
     { id:'btnMapAlchemy',   orb:'alchemy',   label:'Alchemy' },
@@ -215,7 +215,7 @@ export function craftMap(orb) {
       cm.rarity = 'rare'; cm.mods = [];
       const cnt = 4 + Math.floor(Math.random() * 3); // 4-6 affixes
       for (let i = 0; i < cnt; i++) { const m = pickUnique(cm.mods); if (m) cm.mods.push(m); }
-      showLootBanner(`🔴 VAAL MAP: Corrupted & rerolled ${cm.mods.length} modifiers!`, 'text-red-300');
+      showLootBanner(`\uE138 VAAL MAP: Corrupted & rerolled ${cm.mods.length} modifiers!`, 'text-red-300');
     } else if (outcome === 1) {
       let added = 0;
       for (let i = 0; i < 2; i++) {
@@ -224,14 +224,14 @@ export function craftMap(orb) {
       }
       if (cm.mods.length >= 3) cm.rarity = 'rare';
       else if (cm.mods.length >= 1 && cm.rarity === 'normal') cm.rarity = 'magic';
-      showLootBanner(`🔴 VAAL MAP: Corrupted & added +${added} explicit modifier${added === 1 ? '' : 's'}!`, 'text-red-300');
+      showLootBanner(`\uE138 VAAL MAP: Corrupted & added +${added} explicit modifier${added === 1 ? '' : 's'}!`, 'text-red-300');
     } else if (outcome === 2) {
       cm.vaalImplicit = { ...MAP_VAAL_IMPLICITS[Math.floor(Math.random() * MAP_VAAL_IMPLICITS.length)] };
-      showLootBanner(`🔴 VAAL MAP: ${cm.vaalImplicit.text}!`, 'text-red-300');
+      showLootBanner(`\uE138 VAAL MAP: ${cm.vaalImplicit.text}!`, 'text-red-300');
     } else {
       cm.rarity = 'rare'; cm.mods = [];
       for (let i = 0; i < 8; i++) { const m = pickUnique(cm.mods); if (m) cm.mods.push(m); }
-      showLootBanner('🔴 VAAL MAP: 8-MOD CORRUPTED MAP! Extreme risk & reward!', 'text-rose-300');
+      showLootBanner('\uE138 VAAL MAP: 8-MOD CORRUPTED MAP! Extreme risk & reward!', 'text-rose-300');
     }
   }
   audio.playItemUse(CURRENCIES[orb].tier);

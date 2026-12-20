@@ -294,7 +294,7 @@ function startConvoy(cv, proc: LeagueProc) {
   runtime.outlawPendingConvoyId = cv.id;
   runtime.outlawPendingChoices = shuffled;
   audio?.playOutlawSiren?.();
-  spawnFloater(cv.x, cv.y - 36, '🪙 CARJACK BOUNTY 5!', '#fbbf24', true);
+  spawnFloater(cv.x, cv.y - 36, '\uE108 CARJACK BOUNTY 5!', '#fbbf24', true);
   openModal('outlaw_bounty');
 }
 
@@ -328,7 +328,7 @@ export function chooseOutlawBountyOrder(convoyId: number, effectId: string) {
   spawnOutlawAmbushPack(cv, initRaiders, initEnforcers, true);
 
   showLootBanner(
-    `🪙 CARJACK STARTED: ${eff.name.toUpperCase()}!`,
+    `\uE108 CARJACK STARTED: ${eff.name.toUpperCase()}!`,
     'text-amber-300'
   );
   updateHUD();
@@ -348,7 +348,7 @@ function spawnOutlawChestSet(cv: any, lb: Record<string, any>) {
     cv.chests.push({ id: `och_${cv.id}_${k}`, chestType: cType, x: cx, y: cy, opened: false });
   }
   audio?.playOutlawCachePop?.();
-  spawnFloater(cv.curX, cv.curY - 40, `💼 ${cv.chests.length} BOUNTY CHESTS DROPPED!`, '#fbbf24', true);
+  spawnFloater(cv.curX, cv.curY - 40, `\uE112 ${cv.chests.length} BOUNTY CHESTS DROPPED!`, '#fbbf24', true);
 }
 
 export function openOutlawChest(cv: any, ch: any) {
@@ -398,13 +398,13 @@ export function openOutlawChest(cv: any, ch: any) {
     });
   }
   audio?.playOutlawCachePop?.();
-  spawnFloater(ch.x, ch.y - 26, `💼 ${meta.name}!`, meta.color, meta.tier >= 3);
+  spawnFloater(ch.x, ch.y - 26, `\uE112 ${meta.name}!`, meta.color, meta.tier >= 3);
 
   if (cv && cv.state === 'reward' && Array.isArray(cv.chests) && cv.chests.every((c: any) => c.opened)) {
     cv.state = 'done';
     recordLeagueQuestProgress('outlaw', 'outlawMaxTier', runtime.mapTier || 1, 'max');
     recordLeagueRun('outlaw', 'completed');
-    awardLeaguePoint('outlaw', `🪙 CARJACK BOUNTY 5 CLEARED!${dup > 1 ? ` (${dup}× PET!)` : ''}`);
+    awardLeaguePoint('outlaw', `\uE108 CARJACK BOUNTY 5 CLEARED!${dup > 1 ? ` (${dup}× PET!)` : ''}`);
   }
   updateHUD();
   saveGame();
@@ -427,8 +427,8 @@ export function updateOutlaws(dt: number, p: any) {
     const vs = runtime.outlawVaultState;
     const alive = runtime.enemies.filter(e => !e.dead).length;
     hudMsg = vs.bossKilled
-      ? `🏦 Central Vault T${vs.vaultTier} Cleared! Open Safes • [F] / [T] Exit Vault`
-      : `🏦 TOWER Central Vault T${vs.vaultTier} • ${alive} Syndicate Guards Left`;
+      ? `\uE110 Central Vault T${vs.vaultTier} Cleared! Open Safes • [F] / [T] Exit Vault`
+      : `\uE110 TOWER Central Vault T${vs.vaultTier} • ${alive} Syndicate Guards Left`;
     return hudMsg;
   }
 
@@ -473,7 +473,7 @@ export function updateOutlaws(dt: number, p: any) {
       if (!cv.surge1Done && cv.progress >= 0.33) {
         cv.surge1Done = true;
         spawnOutlawAmbushPack(cv, Math.round(9 * packMul), 1, true);
-        spawnFloater(cv.curX, cv.curY - 34, '🚨 ROADBLOCK AMBUSH!', '#f97316', true);
+        spawnFloater(cv.curX, cv.curY - 34, '\uE114 ROADBLOCK AMBUSH!', '#f97316', true);
       }
 
       if (!cv.bonusSupplied && cv.progress >= 0.55) {
@@ -481,13 +481,13 @@ export function updateOutlaws(dt: number, p: any) {
         const bonusBox = { id: `och_${cv.id}_mid`, chestType: 'bounty_silver', x: cv.curX, y: cv.curY, opened: false };
         cv.chests.push(bonusBox);
         spawnOutlawAmbushPack(cv, Math.round(10 * packMul), 2, true);
-        spawnFloater(cv.curX, cv.curY - 34, '💼 BONUS SUPPLY & AMBUSH!', '#38bdf8', true);
+        spawnFloater(cv.curX, cv.curY - 34, '\uE112 BONUS SUPPLY & AMBUSH!', '#38bdf8', true);
       }
 
       if (!cv.surge2Done && cv.progress >= 0.78) {
         cv.surge2Done = true;
         spawnOutlawAmbushPack(cv, Math.round(9 * packMul), 2, true);
-        spawnFloater(cv.curX, cv.curY - 34, '🚨 SYNDICATE INTERCEPT!', '#fb923c', true);
+        spawnFloater(cv.curX, cv.curY - 34, '\uE114 SYNDICATE INTERCEPT!', '#fb923c', true);
       }
 
       for (const ch of (cv.chests || [])) {
@@ -520,18 +520,18 @@ export function updateOutlaws(dt: number, p: any) {
           if (boss) boss.aggroRange = 1600;
           spawnOutlawAmbushPack(cv, Math.round(8 * packMul), 2, false);
           audio?.playOutlawSiren?.();
-          spawnFloater(cv.curX, cv.curY - 40, '🚨 SYNDICATE CAPTAIN & GUARD WAVE!', '#fb7185', true);
+          spawnFloater(cv.curX, cv.curY - 40, '\uE114 SYNDICATE CAPTAIN & GUARD WAVE!', '#fb7185', true);
         }
       }
       const pct = Math.round((cv.progress || 0) * 100);
       const paceTag = !cv.inZone
         ? 'HOLDING — Return to Convoy'
         : (cv.overdriveMode === 'throttle'
-          ? `🔥 FULL THROTTLE • ${aliveConvoy} Raiders`
+          ? `\uE107 FULL THROTTLE • ${aliveConvoy} Raiders`
           : (cv.overdriveMode === 'overdrive'
-            ? `⚡ OVERDRIVE • ${aliveConvoy} Raiders`
+            ? `\uE102 OVERDRIVE • ${aliveConvoy} Raiders`
             : `${aliveConvoy} Raiders`));
-      hudMsg = `🪙 Carjack (${ord.name}): ${pct}% • ${Math.max(0, Math.ceil(cv.timer))}s • ${paceTag}${cv.dropMult > 1 ? ` • ${cv.dropMult}× DROPS` : ''}`;
+      hudMsg = `\uE108 Carjack (${ord.name}): ${pct}% • ${Math.max(0, Math.ceil(cv.timer))}s • ${paceTag}${cv.dropMult > 1 ? ` • ${cv.dropMult}× DROPS` : ''}`;
     } else if (cv.state === 'finale') {
       cv.finaleTime = (cv.finaleTime || 0) + dt;
       const aliveUnits = runtime.enemies.filter(e => !e.dead && e.isOutlaw && e.outlawId === cv.id && e.outlawRole !== 'wagon');
@@ -550,7 +550,7 @@ export function updateOutlaws(dt: number, p: any) {
         if (!ch.opened && Math.hypot(p.x - ch.x, p.y - ch.y) < 72) openOutlawChest(cv, ch);
       }
       const captainAlive = aliveUnits.some(e => e.outlawRole === 'boss');
-      hudMsg = `🪙 Carjack Finale: Defeat Syndicate Captain Vane! (${aliveUnits.length} Guards)`;
+      hudMsg = `\uE108 Carjack Finale: Defeat Syndicate Captain Vane! (${aliveUnits.length} Guards)`;
       if (cv.captainKilled || !captainAlive) {
         completeOutlawFinale(cv, lb);
       }
@@ -559,7 +559,7 @@ export function updateOutlaws(dt: number, p: any) {
       if (unopened.length === 0) {
         cv.state = 'done';
       } else {
-        hudMsg = `💼 Carjack Loot Ready! (${unopened.length} Chest${unopened.length === 1 ? '' : 's'} Left — Walk Close or [F])`;
+        hudMsg = `\uE112 Carjack Loot Ready! (${unopened.length} Chest${unopened.length === 1 ? '' : 's'} Left — Walk Close or [F])`;
         for (const ch of unopened) {
           if (Math.hypot(p.x - ch.x, p.y - ch.y) < 72) openOutlawChest(cv, ch);
         }
@@ -714,7 +714,7 @@ export function openVaultChamberChest(pr: any) {
     });
   }
   audio?.playOutlawCachePop?.();
-  spawnFloater(pr.x, pr.y - 26, `🏦 VAULT SAFE OPENED!`, '#fbbf24', true);
+  spawnFloater(pr.x, pr.y - 26, `\uE110 VAULT SAFE OPENED!`, '#fbbf24', true);
   saveGame();
   return true;
 }
@@ -724,7 +724,7 @@ export function enterCentralVault(requestedTier = 1) {
   const maxUnlocked = Math.max(1, Math.min(5, state.outlaw?.maxVaultTier || 1));
   const vaultTier = Math.max(1, Math.min(maxUnlocked, Math.floor(requestedTier || 1)));
   if ((state.currencies.vault_keycard || 0) < 1) {
-    showLootBanner('🪪 Need 1× Vault Keycard to breach TOWER Co. Central Vault!', 'text-sky-300');
+    showLootBanner('\uE115 Need 1× Vault Keycard to breach TOWER Co. Central Vault!', 'text-sky-300');
     return false;
   }
   closeModal();
@@ -844,7 +844,7 @@ function startVault(vaultTier: number, proc: LeagueProc) {
   document.getElementById('zoneTitle')!.textContent = `TOWER Central Vault (Tier ${vaultTier})`;
   document.getElementById('zoneSub')!.textContent = `Monster Lv. ${runtime.monsterLevel} • Defeat Director Thorne • [T] / [F] Exit`;
   audio?.playOutlawSiren?.();
-  showLootBanner(`🏦 BREACHED TOWER CENTRAL VAULT TIER ${vaultTier}!`, 'text-amber-300');
+  showLootBanner(`\uE110 BREACHED TOWER CENTRAL VAULT TIER ${vaultTier}!`, 'text-amber-300');
   if (typeof Engine3D !== 'undefined' && Engine3D.active) Engine3D.rebuildLevel();
   updateHUD(); saveGame();
   return true;
@@ -880,7 +880,7 @@ export function exitCentralVault() {
   document.getElementById('zoneTitle')!.textContent = s.zoneTitle;
   document.getElementById('zoneSub')!.textContent = s.zoneSub;
   audio?.playOutlawCachePop?.();
-  showLootBanner('🌀 EXITED CENTRAL VAULT', 'text-amber-300');
+  showLootBanner('\uE10A EXITED CENTRAL VAULT', 'text-amber-300');
   if (typeof Engine3D !== 'undefined' && Engine3D.active) Engine3D.rebuildLevel();
   updateHUD(); saveGame();
   return true;
@@ -907,19 +907,19 @@ export function onOutlawEnemyKilled(e: any) {
         cv.bonusTimeAdded = (cv.bonusTimeAdded || 0) + add;
         cv.timer = Math.min(cv.maxTimer || 30, cv.timer + add);
       }
-      spawnFloater(e.x, e.y - 34, '⚡ +4.5% HIJACK OVERDRIVE!', '#fde047', false);
+      spawnFloater(e.x, e.y - 34, '\uE102 +4.5% HIJACK OVERDRIVE!', '#fde047', false);
     }
   }
 
   if (cv && cv.state === 'finale' && e.outlawRole === 'boss') {
     cv.captainKilled = true;
-    spawnFloater(e.x, e.y - 38, '👑 CAPTAIN DOWN! CARGO UNLOCKED!', '#fbbf24', true);
+    spawnFloater(e.x, e.y - 38, '\uE104 CAPTAIN DOWN! CARGO UNLOCKED!', '#fbbf24', true);
     completeOutlawFinale(cv, lb);
   }
 
   if (e.outlawRole === 'wagon') {
     dropOutlawCurrency('tower_coin', Math.round(4 * (1 + (lb.outlawCoinBonus || 0))) * dup, e.x, e.y, 44);
-    spawnFloater(e.x, e.y - 30, '💥 CONVOY STOPPED!', '#fbbf24', true);
+    spawnFloater(e.x, e.y - 30, '\uE12F CONVOY STOPPED!', '#fbbf24', true);
     return;
   }
 
@@ -972,7 +972,7 @@ export function onOutlawEnemyKilled(e: any) {
     const bossItem = makeItem(null, Math.random() < (0.45 + vTier * 0.08) ? 'unique' : 'rare', (runtime.monsterLevel || 70) + 2, 0.8 + (lb.outlawTierBoost || 0), { lootTier: Math.random() < 0.55 ? 5 : 4, rarityBonus: 3.2 });
     if (bossItem.rarity === 'unique' && bossItem.utier === 0) {
       audio?.playDrop?.(5, 0);
-      triggerDivineAlert(`👑 [VAULT T0 UNIQUE] ${bossItem.name}!`, 'text-yellow-300');
+      triggerDivineAlert(`\uE104 [VAULT T0 UNIQUE] ${bossItem.name}!`, 'text-yellow-300');
     } else if (bossItem.rarity === 'rare' && (bossItem.lootTier || 1) >= 5) {
       audio?.playT1Drop?.();
     } else {
@@ -985,8 +985,8 @@ export function onOutlawEnemyKilled(e: any) {
     }
     vs.exitPortal = { x: e.x, y: e.y };
     runtime.effects.push({ type: 'nova', x: e.x, y: e.y, r: 175, life: 0.55, maxLife: 0.55, color: '#fbbf24' });
-    awardLeaguePoint('outlaw', `🏦 CENTRAL VAULT TIER ${vTier} CLEARED!`);
-    showLootBanner(`🌀 VAULT PORTAL OPENED! Press [F] or [T] to Exit!`, 'text-amber-300');
+    awardLeaguePoint('outlaw', `\uE110 CENTRAL VAULT TIER ${vTier} CLEARED!`);
+    showLootBanner(`\uE10A VAULT PORTAL OPENED! Press [F] or [T] to Exit!`, 'text-amber-300');
     saveGame();
   }
 }

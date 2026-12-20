@@ -27,7 +27,7 @@ export function renderRealmsModal(): void {
           <span class="font-mono text-cyan-200">Chamber Lv. <b>${baseMlvl}</b> • Boss Lv. <b class="text-rose-300">${bossMlvl}</b> • +45% IIQ / +65% IIR</span>
         </div>`
       : `<div class="bg-amber-950/60 border border-amber-400/60 rounded-lg px-3.5 py-2 text-xs font-semibold text-amber-200">
-          🔒 Return to Hideout to enter a realm.
+          \uE103 Return to Hideout to enter a realm.
         </div>`;
   }
 
@@ -38,7 +38,7 @@ export function renderRealmsModal(): void {
     const arena = r.id === 'simulacrum';
     const canEnter = arena ? canEnterSimulacrum() : inHideout && hasEnough;
     const missing = r.cost - owned;
-    const label = !inHideout ? '🔒 Hideout Required'
+    const label = !inHideout ? '\uE103 Hideout Required'
       : !hasEnough ? `Need ${missing} More ${cur.name}${missing === 1 ? '' : 's'}`
       : `${r.icon} ${arena ? 'Enter ' + r.name : 'Open ' + r.shortName} (${r.cost} ${cur.icon} ${cur.name}s)`;
     let details: string;

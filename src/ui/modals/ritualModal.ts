@@ -1,3 +1,4 @@
+import { gemArt } from '../gemArt';
 import { SUPPORT_GEMS } from '../../data/supports';
 import { createGem, spaceError } from '../../state/gems';
 import { CURRENCIES } from '../../data/currencies';
@@ -28,7 +29,7 @@ export function renderRitualModal() {
   const defInfo = document.getElementById('ritualDeferredInfo');
   if (defInfo) defInfo.textContent = `Deferred: ${defCount}/4`;
   const free = runtime.ritual.freeRerolls || 0;
-  document.getElementById('btnRerollRitual').textContent = free > 0 ? `🔄 Free Reroll (${free} left)` : '🔄 Reroll Favors (650 Tribute)';
+  document.getElementById('btnRerollRitual').textContent = free > 0 ? `\uE11A Free Reroll (${free} left)` : '\uE11A Reroll Favors (650 Tribute)';
   const grid = document.getElementById('ritualOfferGrid');
   if (!runtime.ritual.offerings.length) {
     grid.innerHTML = '<div class="col-span-full text-center text-xs text-slate-400 py-8">Complete a Blood Ritual Altar inside a map (or Reroll Favors) to reveal Ritual Store offerings.</div>';
@@ -43,8 +44,8 @@ export function renderRitualModal() {
     const gemsFull = o.kind==='gem' && !!spaceError();
     const canDefer = !gemsFull && runtime.ritual.tribute >= deferCost && (o.isDeferred || defCount < 4);
     const badge = o.isDeferred ? `<span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/40 font-bold">DEFERRED${(o.deferCount||1)>1?` ×${o.deferCount}`:''} -10%</span>` : '';
-    const claimLabel = invFull ? `🎒 Backpack Full (${invCount}/${inventoryCapacity()})` : `Claim: ${cost} 🩸`;
-    const deferBtn = `<button data-action="defer-ritual" data-idx="${idx}" ${canDefer?'':'disabled'} title="Pay 15% Tribute now to carry over & discount 10% in future Rituals" class="arpg-btn rounded px-2 py-1 text-[10.5px] font-semibold text-amber-200">⏳ ${deferCost}</button>`;
+    const claimLabel = invFull ? `\uE112 Backpack Full (${invCount}/${inventoryCapacity()})` : `Claim: ${cost} \uE106`;
+    const deferBtn = `<button data-action="defer-ritual" data-idx="${idx}" ${canDefer?'':'disabled'} title="Pay 15% Tribute now to carry over & discount 10% in future Rituals" class="arpg-btn rounded px-2 py-1 text-[10.5px] font-semibold text-amber-200">\uE123 ${deferCost}</button>`;
     if (o.kind === 'currency') {
       const c = CURRENCIES[o.curId];
       return `<div class="bg-black/60 border border-rose-500/35 rounded-lg p-3 flex flex-col justify-between">
@@ -62,7 +63,7 @@ export function renderRitualModal() {
       const g = SUPPORT_GEMS[o.gemId];
       return `<div data-tip="support" data-gid="${o.gemId}" class="bg-violet-950/60 border border-rose-400/70 rounded-lg p-3 flex flex-col justify-between">
         <div class="text-[10px] uppercase text-violet-200">Exceptional Support Gem ${badge}</div>
-        <div class="text-xs font-bold text-rose-200"><span class="skill-tag-pill">${g.short}</span> ${g.name}</div>
+        <div class="text-xs font-bold text-rose-200">${gemArt(g.id,g.color,'support')} <span class="skill-tag-pill">${g.short}</span> ${g.name}</div>
         <div class="flex gap-1.5 mt-2.5"><button data-action="buy-ritual" data-idx="${idx}" ${can&&!gemsFull?'':'disabled'} class="flex-1 arpg-btn text-xs">${gemsFull?'Gems Full':claimLabel}</button>${deferBtn}</div>
       </div>`;
     }
@@ -95,7 +96,7 @@ export function buyRitualOffer(idx) {
   if (o.kind === 'item') {
     if (!Array.isArray(state.inventory)) state.inventory = [];
     if (state.inventory.length >= inventoryCapacity()) {
-      showLootBanner(`🎒 Backpack Full (${state.inventory.length}/${inventoryCapacity()})! Sell or equip an item first.`, 'text-rose-300');
+      showLootBanner(`\uE112 Backpack Full (${state.inventory.length}/${inventoryCapacity()})! Sell or equip an item first.`, 'text-rose-300');
       renderRitualModal();
       return;
     }
@@ -150,7 +151,7 @@ export function deferRitualOffer(idx) {
   else state.deferredRituals.push(copy);
   runtime.ritual.offerings.splice(idx, 1);
   audio?.playRitualBell?.();
-  showLootBanner('⏳ Deferred! Reappears at -10% Tribute cost next Ritual.', 'text-amber-200');
+  showLootBanner('\uE123 Deferred! Reappears at -10% Tribute cost next Ritual.', 'text-amber-200');
   hideTooltip(); updateHUD(); renderRitualModal(); saveGame();
 }
 

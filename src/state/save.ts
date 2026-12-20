@@ -732,7 +732,7 @@ export function applyPrefs(prefs) {
   const vs = document.getElementById('volSlider') as HTMLInputElement | null;
   if (vs) vs.value = String(Math.round((audio.volume ?? 0.75) * 100));
   const ba = document.getElementById('btnAudio');
-  if (ba) ba.textContent = audio.muted ? '🔇' : '🔊';
+  if (ba) ba.textContent = audio.muted ? '\uE12B' : '\uE12A';
   if (typeof prefs.camZoom === 'number' && !Number.isNaN(prefs.camZoom) && typeof setCameraZoom === 'function') {
     const z = setCameraZoom(prefs.camZoom);
     runtime.cam.zoom = z;

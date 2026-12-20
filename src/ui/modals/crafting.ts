@@ -166,7 +166,7 @@ export function applyOrbMutation(it, orb) {
     }
     it.fractured = fracMods.length > 0;
     rebuildItemStats(it);
-    bannerText = `🔘 SCOURED: ${it.name} (${it.rarity.toUpperCase()}${fracMods.length ? `, ${fracMods.length} Fractured kept` : ''}).`;
+    bannerText = `\uE119 SCOURED: ${it.name} (${it.rarity.toUpperCase()}${fracMods.length ? `, ${fracMods.length} Fractured kept` : ''}).`;
     bannerCls = 'text-slate-200';
   } else if (orb === 'chaos') {
     const fracMods = (it.mods || []).filter(m => m && m.fractured);
@@ -212,7 +212,7 @@ export function applyOrbMutation(it, orb) {
     it.fractured = true;
     fracturedMod = it.mods[fIdx];
     const meta = STAT_META[fracturedMod.stat];
-    bannerText = `✴️ FRACTURED: +${fracturedMod.val}${meta?.unit || ''} ${meta?.short || fracturedMod.stat} is permanently locked!`;
+    bannerText = `\uE100 FRACTURED: +${fracturedMod.val}${meta?.unit || ''} ${meta?.short || fracturedMod.stat} is permanently locked!`;
     bannerCls = 'text-amber-300';
   } else if (orb === 'vaal') {
     it.corrupted = true;
@@ -228,17 +228,17 @@ export function applyOrbMutation(it, orb) {
         it.grantedAuraLvl = Math.max(it.grantedAuraLvl || 20, 20 + Math.floor(Math.random() * 6));
       }
       const meta = STAT_META[imp.stat];
-      bannerText = `🔴 VAAL CORRUPTION: +${imp.val}${meta?.unit || ''} ${meta?.short || imp.stat}!`;
+      bannerText = `\uE138 VAAL CORRUPTION: +${imp.val}${meta?.unit || ''} ${meta?.short || imp.stat}!`;
       bannerCls = 'text-red-300';
     } else if (outcome === 'brick') {
       it.bricked = true;
-      bannerText = `🔴 VAAL CORRUPTION: ${it.name} was BRICKED and is now Unusable!`;
+      bannerText = `\uE138 VAAL CORRUPTION: ${it.name} was BRICKED and is now Unusable!`;
       bannerCls = 'text-rose-400';
     } else {
       if (it.fx === 'lone_walkers_boots') {
         it.grantedAuraLvl = Math.max(it.grantedAuraLvl || 20, 20 + Math.floor(Math.random() * 6));
       }
-      bannerText = `🔴 VAAL CORRUPTION: ${it.name} was Corrupted with no effect.`;
+      bannerText = `\uE138 VAAL CORRUPTION: ${it.name} was Corrupted with no effect.`;
       bannerCls = 'text-slate-300';
     }
   } else if (orb === 'reflecting_mist') {
@@ -270,13 +270,13 @@ export function applyOrbMutation(it, orb) {
     twin.name = `${twin.name} (Reflection)`;
     rebuildItemStats(it);
     rebuildItemStats(twin);
-    bannerText = `🪞 REFLECTING MIST (${mult.toFixed(2)}×): Created 2 opposite Mirrored Halves!`;
+    bannerText = `\uE10D REFLECTING MIST (${mult.toFixed(2)}×): Created 2 opposite Mirrored Halves!`;
     bannerCls = 'text-sky-300';
     return { ok: true, bannerText, bannerCls, reflectedTwin: twin };
   } else if (orb === 'volatile_vaal') {
     if (Math.random() < 0.50) {
       it.destroyed = true;
-      bannerText = `🩸 VOLATILE VAAL ORB DESTROYED ${it.name}!`;
+      bannerText = `\uE106 VOLATILE VAAL ORB DESTROYED ${it.name}!`;
       bannerCls = 'text-rose-400';
       return { ok: true, bannerText, bannerCls, volatileDestroyed: true };
     }
@@ -295,7 +295,7 @@ export function applyOrbMutation(it, orb) {
       const volMult = 0.78 + Math.floor(Math.random() * 45) * 0.01;
       it.stats[k] = Math.round(divinedVal * volMult);
     });
-    bannerText = `🩸 VOLATILE CORRUPTION SUCCEEDED on ${it.name}!`;
+    bannerText = `\uE106 VOLATILE CORRUPTION SUCCEEDED on ${it.name}!`;
     bannerCls = 'text-orange-300';
     return { ok: true, bannerText, bannerCls, volatileDestroyed: false };
   } else {
@@ -376,7 +376,7 @@ export function craftItem(orb) {
     delete copy.desecratedPending;
     state.inventory.push(copy);
     runtime.vaalConfirmPending = false;
-    showLootBanner(`🪞 MIRROR OF KALANDRA: Created a Mirrored duplicate of ${it.name}!`, 'text-sky-200');
+    showLootBanner(`\uE10D MIRROR OF KALANDRA: Created a Mirrored duplicate of ${it.name}!`, 'text-sky-200');
     audio.playItemUse();
     hideTooltip(); updateHUD(); renderInvModal(); saveGame();
     return true;
@@ -390,7 +390,7 @@ export function craftItem(orb) {
     it.foreseeing = { seed: (Math.floor(Math.random() * 0x7fffffff) || 1), previews: {} };
     runtime.hinekoraSelectedOrb = null;
     runtime.vaalConfirmPending = false;
-    showLootBanner(`🔮 HINEKORA'S LOCK: ${it.name} is now Foreseeing! Hover it in the Foresight Window.`, 'text-fuchsia-300');
+    showLootBanner(`\uE10B HINEKORA'S LOCK: ${it.name} is now Foreseeing! Hover it in the Foresight Window.`, 'text-fuchsia-300');
     audio.playItemUse(CURRENCIES.hinekora.tier);
     hideTooltip(); updateHUD(); renderInvModal(); saveGame();
     return true;
@@ -495,10 +495,10 @@ export function showHinekoraPreviewTooltip(e) {
   const curOrb = CURRENCIES[orb];
   let html = renderItemCardHtml(it, { badgeLabel: 'CURRENT ITEM (FORESEEING)', showRollRanges: true });
   html += renderItemCardHtml(prev.outcomeItem, {
-    badgeLabel: `🔮 FORESEEN OUTCOME (${curOrb.icon} ${curOrb.name})`,
+    badgeLabel: `\uE10B FORESEEN OUTCOME (${curOrb.icon} ${curOrb.name})`,
     compareTo: it,
     showRollRanges: true,
-    hint: prev.vaalOutcome === 'brick' ? '⚠️ Warning: Vaal Orb will BRICK this item!' : 'Hinekora Foresight — leave or switch orbs safely'
+    hint: prev.vaalOutcome === 'brick' ? '\uE114 Warning: Vaal Orb will BRICK this item!' : 'Hinekora Foresight — leave or switch orbs safely'
   });
   box.innerHTML = html;
   box.classList.remove('hidden');
@@ -602,7 +602,7 @@ export function desecrateItem(useAncient = false) {
   rebuildItemStats(it);
   audio?.playAbyssCrack?.();
   audio?.playItemUse(4);
-  showLootBanner(`🦴 DESECRATED (Replaced +${removed.val} ${STAT_META[removed.stat]?.short || removed.stat})! Reveal 1 of 3 at Well of Souls.`, 'text-emerald-300');
+  showLootBanner(`\uE111 DESECRATED (Replaced +${removed.val} ${STAT_META[removed.stat]?.short || removed.stat})! Reveal 1 of 3 at Well of Souls.`, 'text-emerald-300');
   updateHUD(); renderInvModal(); saveGame();
   return true;
 }
@@ -614,7 +614,7 @@ export function rerollDesecratedChoices() {
   it.desecratedPending.choices = rollDesecratedChoices(it, !!it.desecratedPending.isAncient);
   it.desecratedPending.echoed = true;
   audio?.playItemUse(4);
-  showLootBanner('🌘 OMEN OF ABYSSAL ECHOES: Revealed choices rerolled!', 'text-teal-300');
+  showLootBanner('\uE121 OMEN OF ABYSSAL ECHOES: Revealed choices rerolled!', 'text-teal-300');
   updateHUD(); renderInvModal(); saveGame();
   return true;
 }
@@ -638,7 +638,7 @@ export function revealDesecratedMod(choiceIdx = 0) {
   delete it.desecratedPending;
   rebuildItemStats(it);
   audio?.playItemUse(5);
-  showLootBanner(`✨ WELL OF SOULS: Revealed +${committed.val} ${STAT_META[committed.stat]?.short || committed.stat}!`, 'text-emerald-300');
+  showLootBanner(`\uE100 WELL OF SOULS: Revealed +${committed.val} ${STAT_META[committed.stat]?.short || committed.stat}!`, 'text-emerald-300');
   updateHUD(); renderInvModal(); saveGame();
   return true;
 }
@@ -719,7 +719,7 @@ export function renderCraftBench() {
   if (!runtime.craftOpen || !it) {
     if (drawer) drawer.classList.add('hidden');
     if (!it) runtime.craftOpen = false;
-    box.innerHTML = `<div class="text-[11px] text-slate-400 italic py-2">Click <b>🔨</b> on any equipped or backpack item to forge/reroll modifiers.</div>`;
+    box.innerHTML = `<div class="text-[11px] text-slate-400 italic py-2">Click <b>\uE10F</b> on any equipped or backpack item to forge/reroll modifiers.</div>`;
     return;
   }
   if (drawer) drawer.classList.remove('hidden');
@@ -782,22 +782,22 @@ export function renderCraftBench() {
   const wellHtml = it.rarity === 'rare' ? `
     <div class="mt-2 pt-2 border-t border-emerald-500/30 space-y-1.5">
       <div class="flex items-center justify-between text-[10px]">
-        <span class="font-bold text-emerald-300">🟢 Well of Souls (Replaces 1 Mod)</span>
-        <span class="font-mono text-lime-200">🦴${c.abyss_bone||0} • 💀${c.ancient_bone||0} • 🌘${c.abyss_omen||0}</span>
+        <span class="font-bold text-emerald-300">\uE139 Well of Souls (Replaces 1 Mod)</span>
+        <span class="font-mono text-lime-200">\uE111${c.abyss_bone||0} • \uE109${c.ancient_bone||0} • \uE121${c.abyss_omen||0}</span>
       </div>
       ${revealedMod ? `<div class="flex items-baseline justify-between gap-2 text-[10px] text-emerald-300/90"><span>✓ Revealed: <b>+${revealedMod.val}${STAT_META[revealedMod.stat]?.unit||''} ${STAT_META[revealedMod.stat]?.short||revealedMod.stat}</b></span>${formatRollRangeBadge(revealedMod.min, revealedMod.max, STAT_META[revealedMod.stat]?.unit || '')}</div>`
       : it.desecratedPending ? `<div class="space-y-1">
           <div class="flex items-center justify-between text-[10px] text-emerald-200">
             <span>Replaced +${it.desecratedPending.replacedVal} ${STAT_META[it.desecratedPending.replacedStat]?.short||it.desecratedPending.replacedStat} — Reveal 1 of 3:</span>
-            <button data-action="reroll-desecrated" ${canOmen?'':'disabled'} class="arpg-btn rounded px-1.5 py-0.5 text-[9.5px] text-teal-300 font-bold">🌘 Omen Reroll (${c.abyss_omen||0})</button>
+            <button data-action="reroll-desecrated" ${canOmen?'':'disabled'} class="arpg-btn rounded px-1.5 py-0.5 text-[9.5px] text-teal-300 font-bold">\uE121 Omen Reroll (${c.abyss_omen||0})</button>
           </div>
           <div class="grid grid-cols-1 gap-1">
-            ${(it.desecratedPending.choices||[]).map((ch, idx) => `<button data-action="reveal-desecrated" data-idx="${idx}" class="arpg-btn rounded px-2 py-1 text-left text-[10px] text-emerald-200 hover:border-emerald-400 flex items-baseline justify-between gap-2"><span>✨ [${ch.title||'Abyss'}] +${ch.val}${STAT_META[ch.stat]?.unit||''} ${STAT_META[ch.stat]?.label||ch.stat}</span>${formatRollRangeBadge(ch.min, ch.max, STAT_META[ch.stat]?.unit || '')}</button>`).join('')}
+            ${(it.desecratedPending.choices||[]).map((ch, idx) => `<button data-action="reveal-desecrated" data-idx="${idx}" class="arpg-btn rounded px-2 py-1 text-left text-[10px] text-emerald-200 hover:border-emerald-400 flex items-baseline justify-between gap-2"><span>\uE100 [${ch.title||'Abyss'}] +${ch.val}${STAT_META[ch.stat]?.unit||''} ${STAT_META[ch.stat]?.label||ch.stat}</span>${formatRollRangeBadge(ch.min, ch.max, STAT_META[ch.stat]?.unit || '')}</button>`).join('')}
           </div>
         </div>`
       : `<div class="grid grid-cols-2 gap-1 text-[10px]">
-          <button data-action="desecrate-item" data-ancient="0" ${canBone?'':'disabled'} title="Replaces 1 random modifier with an unrevealed Desecrated modifier" class="arpg-btn rounded py-1 font-semibold text-lime-300">🦴 Preserved Bone (${c.abyss_bone||0})</button>
-          <button data-action="desecrate-item" data-ancient="1" ${canAncBone?'':'disabled'} title="Replaces 1 random modifier with a high-tier unrevealed Desecrated modifier" class="arpg-btn rounded py-1 font-semibold text-emerald-300">💀 Ancient Bone (${c.ancient_bone||0})</button>
+          <button data-action="desecrate-item" data-ancient="0" ${canBone?'':'disabled'} title="Replaces 1 random modifier with an unrevealed Desecrated modifier" class="arpg-btn rounded py-1 font-semibold text-lime-300">\uE111 Preserved Bone (${c.abyss_bone||0})</button>
+          <button data-action="desecrate-item" data-ancient="1" ${canAncBone?'':'disabled'} title="Replaces 1 random modifier with a high-tier unrevealed Desecrated modifier" class="arpg-btn rounded py-1 font-semibold text-emerald-300">\uE109 Ancient Bone (${c.ancient_bone||0})</button>
         </div>`}
     </div>` : '';
   const craftTierTag = (it.rarity !== 'unique' && Number(it.lootTier || 1) >= 2)
@@ -839,14 +839,14 @@ export function renderCraftBench() {
             <span>Foreseen: ${outIt.name} (${outIt.rarity.toUpperCase()})</span>
             ${selPrev.volatileDestroyed ? '<span class="text-rose-400">DESTROYED</span>' : outIt.bricked ? '<span class="text-rose-400">BRICKED</span>' : outIt.mirrored ? `<span class="text-sky-300">MIRRORED (${Number(outIt.reflectedMult || 1).toFixed(2)}×)</span>` : outIt.corrupted ? '<span class="text-red-400">CORRUPTED</span>' : ''}
           </div>
-          ${selPrev.volatileDestroyed ? '<div class="text-rose-300 font-semibold">⚠️ Warning: Volatile Vaal Orb will DESTROY this item!</div>' : (modLines || '<div class="text-slate-400 italic">No explicit modifiers</div>')}
+          ${selPrev.volatileDestroyed ? '<div class="text-rose-300 font-semibold">\uE114 Warning: Volatile Vaal Orb will DESTROY this item!</div>' : (modLines || '<div class="text-slate-400 italic">No explicit modifiers</div>')}
         </div>
-        <button data-action="apply-hinekora-orb" ${canApplySel?'':'disabled'} class="w-full arpg-btn rounded py-1 text-[10px] font-bold text-fuchsia-200 border-fuchsia-400/70">✨ Apply ${CURRENCIES[selOrb].icon} ${CURRENCIES[selOrb].name} (${c[selOrb]||0})</button>`;
+        <button data-action="apply-hinekora-orb" ${canApplySel?'':'disabled'} class="w-full arpg-btn rounded py-1 text-[10px] font-bold text-fuchsia-200 border-fuchsia-400/70">\uE100 Apply ${CURRENCIES[selOrb].icon} ${CURRENCIES[selOrb].name} (${c[selOrb]||0})</button>`;
     }
     hinekoraWinHtml = `
       <div id="hinekoraWindow" class="mt-2 p-2 rounded border border-fuchsia-500/70 bg-fuchsia-950/35 space-y-1.5">
         <div class="flex items-center justify-between text-[10px]">
-          <span class="font-bold text-fuchsia-300">🔮 Hinekora's Foresight Window</span>
+          <span class="font-bold text-fuchsia-300">\uE10B Hinekora's Foresight Window</span>
           <span class="px-1 rounded bg-fuchsia-950 border border-fuchsia-400/50 text-fuchsia-200 text-[9px]">Foreseeing</span>
         </div>
         <div class="text-[9.5px] text-slate-300">Select a currency below, then hover the foreseeing item to inspect its exact next outcome without spending anything:</div>
@@ -863,37 +863,37 @@ export function renderCraftBench() {
   }
   const vaalConfirmHtml = (runtime.vaalConfirmPending && canVaal) ? `
     <div class="mt-2 p-2 rounded border border-red-500/70 bg-red-950/55 space-y-1.5">
-      <div class="text-[10.5px] font-bold text-red-300">🔴 Corrupt ${it.name}?</div>
+      <div class="text-[10.5px] font-bold text-red-300">\uE138 Corrupt ${it.name}?</div>
       <div class="text-[10px] text-slate-200">This uses 1 Vaal Orb and cannot be undone (1/3 Implicit, 1/3 Bricked/Unusable, 1/3 No Effect).</div>
       <div class="grid grid-cols-2 gap-1.5 text-[10px]">
-        <button data-action="confirm-vaal" class="arpg-btn rounded py-1 font-bold text-red-300 border-red-500/80">🔴 Corrupt Item</button>
+        <button data-action="confirm-vaal" class="arpg-btn rounded py-1 font-bold text-red-300 border-red-500/80">\uE138 Corrupt Item</button>
         <button data-action="cancel-vaal" class="arpg-btn rounded py-1 font-semibold text-slate-300">Cancel</button>
       </div>
     </div>` : '';
   const volatileConfirmHtml = (runtime.volatileConfirmPending && canVolV) ? `
     <div class="mt-2 p-2 rounded border border-orange-500/75 bg-red-950/60 space-y-1.5">
-      <div class="text-[10.5px] font-bold text-orange-300">🩸 Volatile Corrupt ${it.name}?</div>
+      <div class="text-[10.5px] font-bold text-orange-300">\uE106 Volatile Corrupt ${it.name}?</div>
       <div class="text-[10px] text-slate-200">50% chance to DESTROY this Unique, or 50% chance to Corrupt &amp; Over-roll all mods (0.78×–1.22×). Click again to confirm.</div>
       <div class="grid grid-cols-2 gap-1.5 text-[10px]">
-        <button data-action="confirm-volatile" class="arpg-btn rounded py-1 font-bold text-orange-200 border-orange-500/85">🩸 Confirm Volatile</button>
+        <button data-action="confirm-volatile" class="arpg-btn rounded py-1 font-bold text-orange-200 border-orange-500/85">\uE106 Confirm Volatile</button>
         <button data-action="cancel-volatile" class="arpg-btn rounded py-1 font-semibold text-slate-300">Cancel</button>
       </div>
     </div>` : '';
   const lockedBannerHtml = isCorrupted
     ? `<div class="mt-1.5 text-[10px] font-bold text-red-400 uppercase tracking-wider">${it.volatileCorrupted ? 'CORRUPTED (VOLATILE)' : 'Corrupted'}${it.bricked ? ' • Unusable (Bricked)' : ''} — Cannot be modified by orbs</div>`
     : isMirrored
-    ? `<div class="mt-1.5 text-[10px] font-bold text-sky-300 uppercase tracking-wider">🪞 Mirrored${it.reflectedMult ? ` (${Number(it.reflectedMult).toFixed(2)}×)` : ''} — Cannot be modified by currency</div>`
+    ? `<div class="mt-1.5 text-[10px] font-bold text-sky-300 uppercase tracking-wider">\uE10D Mirrored${it.reflectedMult ? ` (${Number(it.reflectedMult).toFixed(2)}×)` : ''} — Cannot be modified by currency</div>`
     : '';
   box.innerHTML = `
     <div class="flex items-center justify-between min-h-[26px] text-[10.5px] font-mono text-slate-300 uppercase">
-      ${it.rarity === 'rare' ? '<button type="button" data-action="modifier-index" aria-haspopup="dialog" class="arpg-btn rounded px-2 py-1 text-xs text-amber-200">📖 Modifier Index</button>' : '<span>Rarity &amp; Affixes</span>'}
+      ${it.rarity === 'rare' ? '<button type="button" data-action="modifier-index" aria-haspopup="dialog" class="arpg-btn rounded px-2 py-1 text-xs text-amber-200">\uE11B Modifier Index</button>' : '<span>Rarity &amp; Affixes</span>'}
       <span>${it.rarity}${craftTierTag} • ${it.rarity==='unique'?'Unique':modCount+'/6 Mods'}</span>
     </div>
     <div class="flex items-center gap-2.5 bg-black/55 p-2.5 rounded-lg border border-slate-700/80">
       ${getItemIconHtml(it, 'w-12 h-12')}
       <div class="min-w-0 flex-1">
         <div class="font-bold text-sm truncate rarity-${it.rarity}">${it.name}</div>
-        <div class="text-[10.5px] text-slate-400 uppercase">${getDisplaySlotName(it.slot)} • iLvl ${it.ilvl||1}${it.fractured ? ' • <span class="text-amber-300 font-bold">✴️ Fractured</span>' : ''}${it.foreseeing ? ' • <span class="text-fuchsia-300 font-bold">🔮 Foreseeing</span>' : ''}${isMirrored ? ' • <span class="text-sky-300 font-bold">🪞 Mirrored</span>' : ''}${isCorrupted ? ' • <span class="text-red-400 font-bold">Corrupted</span>' : ''}${it.bricked ? ' • <span class="text-rose-400 font-bold">Unusable</span>' : ''}</div>
+        <div class="text-[10.5px] text-slate-400 uppercase">${getDisplaySlotName(it.slot)} • iLvl ${it.ilvl||1}${it.fractured ? ' • <span class="text-amber-300 font-bold">\uE100 Fractured</span>' : ''}${it.foreseeing ? ' • <span class="text-fuchsia-300 font-bold">\uE10B Foreseeing</span>' : ''}${isMirrored ? ' • <span class="text-sky-300 font-bold">\uE10D Mirrored</span>' : ''}${isCorrupted ? ' • <span class="text-red-400 font-bold">Corrupted</span>' : ''}${it.bricked ? ' • <span class="text-rose-400 font-bold">Unusable</span>' : ''}</div>
       </div>
     </div>
     ${cap ? `<section class="craft-energy">
@@ -902,7 +902,7 @@ export function renderCraftBench() {
         <button data-action="craft-item" data-arg="energy_core" class="arpg-btn rounded px-2 py-1"
           ${canApplyOrbToItem(it, 'energy_core') && c.energy_core > 0 ? '' : 'disabled'}
           title="Spend 1 Energy Core to reroll from 1 to ${cap}. A lower roll can close sockets.">
-          ${it.energy === cap ? 'Maximum reached' : '🔷 Reroll · 1 Core (' + (c.energy_core || 0) + ')'}
+          ${it.energy === cap ? 'Maximum reached' : '\uE113 Reroll · 1 Core (' + (c.energy_core || 0) + ')'}
         </button>
       </div>
       <div class="energy-track" role="meter" aria-label="Item Energy" aria-valuenow="${it.energy}" aria-valuemin="0" aria-valuemax="${cap}">
@@ -913,18 +913,18 @@ export function renderCraftBench() {
     <div class="grid grid-cols-3 gap-1.5 text-[10.5px]">
       <button data-action="craft-item" data-arg="transmute"  ${canTrans?'':'disabled'} title="${transTip}" class="arpg-btn rounded py-1.5 font-semibold text-blue-300">${transLabel} (${c.transmute||0})</button>
       <button data-action="craft-item" data-arg="alchemy"    ${canAlch?'':'disabled'}  title="${alchTip}" class="arpg-btn rounded py-1.5 font-semibold text-amber-300">${alchLabel} (${c.alchemy||0})</button>
-      <button data-action="craft-item" data-arg="regal" ${canRegal?'':'disabled'} title="Upgrade Magic to Rare, keeping all rolls and adding one modifier" class="arpg-btn rounded py-1.5 font-semibold text-indigo-300">👑 Regal (${c.regal||0})</button>
-      <button data-action="craft-item" data-arg="scouring"   ${canScour?'':'disabled'} title="Remove all non-fractured modifiers" class="arpg-btn rounded py-1.5 font-semibold text-slate-200">🔘 Scour (${c.scouring||0})</button>
-      <button data-action="craft-item" data-arg="chaos"      ${canChaos?'':'disabled'} title="Reroll Rare modifiers (keeps Fractured)" class="arpg-btn rounded py-1.5 font-semibold text-yellow-300">🟡 Chaos (${c.chaos||0})</button>
-      <button data-action="craft-item" data-arg="exalted"    ${canEx?'':'disabled'}    title="Add 1 modifier to Rare (up to 6)" class="arpg-btn rounded py-1.5 font-semibold text-rose-300">♦️ Exalt (${c.exalted||0})</button>
+      <button data-action="craft-item" data-arg="regal" ${canRegal?'':'disabled'} title="Upgrade Magic to Rare, keeping all rolls and adding one modifier" class="arpg-btn rounded py-1.5 font-semibold text-indigo-300">\uE104 Regal (${c.regal||0})</button>
+      <button data-action="craft-item" data-arg="scouring"   ${canScour?'':'disabled'} title="Remove all non-fractured modifiers" class="arpg-btn rounded py-1.5 font-semibold text-slate-200">\uE119 Scour (${c.scouring||0})</button>
+      <button data-action="craft-item" data-arg="chaos"      ${canChaos?'':'disabled'} title="Reroll Rare modifiers (keeps Fractured)" class="arpg-btn rounded py-1.5 font-semibold text-yellow-300">\uE13C Chaos (${c.chaos||0})</button>
+      <button data-action="craft-item" data-arg="exalted"    ${canEx?'':'disabled'}    title="Add 1 modifier to Rare (up to 6)" class="arpg-btn rounded py-1.5 font-semibold text-rose-300">\uE113 Exalt (${c.exalted||0})</button>
       <button data-action="craft-item" data-arg="annulment" ${canAnnul?'':'disabled'} title="Orb of Annulment: remove one random non-fractured modifier from a Magic or Rare item" class="arpg-btn rounded py-1.5 font-semibold text-cyan-200">&#9678; Annul (${c.annulment||0})</button>
       <button data-action="craft-item" data-arg="divine"     ${canDiv?'':'disabled'}   title="Reroll all values within their current tiers" class="arpg-btn rounded py-1.5 font-semibold text-amber-100">✦ Divine (${c.divine||0})</button>
-      <button data-action="craft-item" data-arg="fracturing"       ${canFrac?'':'disabled'}  title="Lock 1 modifier permanently in gold (Rare with 4+ mods)" class="arpg-btn rounded py-1.5 font-semibold text-amber-300 border-amber-500/50">✴️ Frac (${c.fracturing||0})</button>
-      <button data-action="craft-item" data-arg="hinekora"         ${canLock?'':'disabled'}  title="Foresee the exact outcome of the next orb used" class="arpg-btn rounded py-1.5 font-semibold text-fuchsia-300 border-fuchsia-500/50">🔮 Lock (${c.hinekora||0})</button>
-      <button data-action="request-vaal"                           ${canVaal?'':'disabled'}  title="Corrupt item unpredictably (irreversible)" class="arpg-btn rounded py-1.5 font-semibold text-red-400 border-red-500/50">🔴 Vaal (${c.vaal||0})</button>
-      <button data-action="craft-item" data-arg="reflecting_mist"  ${canMist?'':'disabled'}  title="Reflect Rare Ring/Amulet at 1.50×–2.10× into 2 opposite Mirrored copies" class="arpg-btn rounded py-1.5 font-semibold text-sky-300 border-sky-400/50">🪞 Mist (${c.reflecting_mist||0})</button>
-      <button data-action="request-volatile"                       ${canVolV?'':'disabled'}  title="50% Destroy Unique, 50% Corrupt + Divine & over-roll all mods (0.78×–1.22×)" class="arpg-btn rounded py-1.5 font-semibold text-orange-300 border-red-500/60">🩸 Volatile (${c.volatile_vaal||0})</button>
-      <button data-action="craft-item" data-arg="mirror"           ${canMir?'':'disabled'}   title="Create an unmodifiable mirrored duplicate in your backpack" class="arpg-btn rounded py-1.5 font-semibold text-sky-200 border-sky-400/50">🪞 Mirror (${c.mirror||0})</button>
+      <button data-action="craft-item" data-arg="fracturing"       ${canFrac?'':'disabled'}  title="Lock 1 modifier permanently in gold (Rare with 4+ mods)" class="arpg-btn rounded py-1.5 font-semibold text-amber-300 border-amber-500/50">\uE100 Frac (${c.fracturing||0})</button>
+      <button data-action="craft-item" data-arg="hinekora"         ${canLock?'':'disabled'}  title="Foresee the exact outcome of the next orb used" class="arpg-btn rounded py-1.5 font-semibold text-fuchsia-300 border-fuchsia-500/50">\uE10B Lock (${c.hinekora||0})</button>
+      <button data-action="request-vaal"                           ${canVaal?'':'disabled'}  title="Corrupt item unpredictably (irreversible)" class="arpg-btn rounded py-1.5 font-semibold text-red-400 border-red-500/50">\uE138 Vaal (${c.vaal||0})</button>
+      <button data-action="craft-item" data-arg="reflecting_mist"  ${canMist?'':'disabled'}  title="Reflect Rare Ring/Amulet at 1.50×–2.10× into 2 opposite Mirrored copies" class="arpg-btn rounded py-1.5 font-semibold text-sky-300 border-sky-400/50">\uE10D Mist (${c.reflecting_mist||0})</button>
+      <button data-action="request-volatile"                       ${canVolV?'':'disabled'}  title="50% Destroy Unique, 50% Corrupt + Divine & over-roll all mods (0.78×–1.22×)" class="arpg-btn rounded py-1.5 font-semibold text-orange-300 border-red-500/60">\uE106 Volatile (${c.volatile_vaal||0})</button>
+      <button data-action="craft-item" data-arg="mirror"           ${canMir?'':'disabled'}   title="Create an unmodifiable mirrored duplicate in your backpack" class="arpg-btn rounded py-1.5 font-semibold text-sky-200 border-sky-400/50">\uE10D Mirror (${c.mirror||0})</button>
     </div>
     ${hinekoraWinHtml}
     ${vaalConfirmHtml}

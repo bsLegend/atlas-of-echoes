@@ -202,7 +202,7 @@ export function recordAtlasMapCompletion({ tier = 1, biomeId = BIOMES[0].id, rar
     ptsGainedTotal = Math.max(0, (state.atlasPoints || 0) - beforePts);
     audio?.playDrop?.(4);
     const names = completedNow.map(q => q.title).join(', ');
-    showLootBanner(`🏆 ATLAS QUEST COMPLETE: ${names} (+${ptsGainedTotal} Atlas Pt${ptsGainedTotal === 1 ? '' : 's'} [L])`, 'text-amber-300');
+    showLootBanner(`\uE134 ATLAS QUEST COMPLETE: ${names} (+${ptsGainedTotal} Atlas Pt${ptsGainedTotal === 1 ? '' : 's'} [L])`, 'text-amber-300');
   } else {
     reconcileAtlasPoints(state);
   }
@@ -250,7 +250,7 @@ export function onLeagueEnemyKilled(e) {
       abFeed.empoweredLevel = Math.min(4, Math.floor(abFeed.soulsFed / 3));
       runtime.effects.push({ type:'beam', x1:e.x, y1:e.y, x2:abFeed.headX, y2:abFeed.headY, life:0.35, maxLife:0.35, color:'#4ade80' });
       if (abFeed.empoweredLevel > prevEmp) {
-        spawnFloater(abFeed.headX, abFeed.headY - 38, `🟢 PIT EMPOWERED Lv.${abFeed.empoweredLevel}!`, '#4ade80', true);
+        spawnFloater(abFeed.headX, abFeed.headY - 38, `\uE139 PIT EMPOWERED Lv.${abFeed.empoweredLevel}!`, '#4ade80', true);
       }
     }
   }
@@ -283,7 +283,7 @@ export function onLeagueEnemyKilled(e) {
       const left = runtime.enemies.some(o => !o.dead && o !== e && o.ritualGuardId === rt.id);
       if (!left) {
         rt.state = 'ready';
-        spawnFloater(rt.x, rt.y - 36, '🩸 RITUAL ALTAR READY [F]', '#fb7185', true);
+        spawnFloater(rt.x, rt.y - 36, '\uE106 RITUAL ALTAR READY [F]', '#fb7185', true);
       }
     }
   }
@@ -296,7 +296,7 @@ export function onLeagueEnemyKilled(e) {
     runtime.ritual.tribute += trib;
     recordLeagueQuestProgress('ritual', 'ritualKills', 1);
     recordLeagueQuestProgress('ritual', 'ritualTotalTribute', trib);
-    spawnFloater(e.x, e.y - 18, `+${trib} 🩸${dropMult>1?` (${dropMult}×!)`:''}`, '#fb7185', dropMult >= 3);
+    spawnFloater(e.x, e.y - 18, `+${trib} \uE106${dropMult>1?` (${dropMult}×!)`:''}`, '#fb7185', dropMult >= 3);
     updateHUD();
   }
   if (e.isLegion && e.legionId) {
@@ -354,7 +354,7 @@ export function onLeagueEnemyKilled(e) {
       const bossItem = makeItem(null, Math.random() < 0.50 ? 'unique' : 'rare', (runtime.monsterLevel || 1) + 2, 0.8 + (lb.expeditionTierBoost || 0), { lootTier: Math.random() < 0.45 ? 5 : 4, rarityBonus: 3.0 });
       if (bossItem.rarity === 'unique' && bossItem.utier === 0) {
         audio?.playDrop?.(5, 0);
-        triggerDivineAlert(`👑 [OLROTH T0 UNIQUE] ${bossItem.name}!`, 'text-yellow-300');
+        triggerDivineAlert(`\uE104 [OLROTH T0 UNIQUE] ${bossItem.name}!`, 'text-yellow-300');
       } else if (bossItem.rarity === 'rare' && (bossItem.lootTier || 1) >= 5) {
         audio?.playT1Drop?.();
       } else {
@@ -365,7 +365,7 @@ export function onLeagueEnemyKilled(e) {
         runtime.groundLoot.push({ kind:'item', item:copy, x:e.x, y:e.y, tx:e.x+(Math.random()-0.5)*56, ty:e.y+(Math.random()-0.5)*50, t:0 });
         recordDropFeed({ kind:'item', item:copy });
       }
-      showLootBanner(`👑 OLROTH, ORIGIN OF THE FALL SLAIN!${dropMult>1?` (${dropMult}× HOARD!)`:''}`, 'text-sky-300');
+      showLootBanner(`\uE104 OLROTH, ORIGIN OF THE FALL SLAIN!${dropMult>1?` (${dropMult}× HOARD!)`:''}`, 'text-sky-300');
     }
     if (e.isExpeditionBoss || e.isRunic) {
       dropExpeditionMedium(e.isExpeditionBoss ? 'boss' : 'runic', e.x, e.y, lb.activationMediumDropMod);
@@ -389,14 +389,14 @@ export function onLeagueEnemyKilled(e) {
       const gItem = makeItem(null, Math.random() < 0.20 ? 'unique' : 'rare', (runtime.monsterLevel || 1) + 1, 0.55 + (lb.afterlightTierBoost || 0) + (alMods.tierBoost || 0), { lootTier: Math.random() < 0.40 ? 4 : 3, rarityBonus: 2.7, allowFractured: true, fracturedBonus: alMods.fracturedBonus || 0 });
       if (gItem.rarity === 'unique') {
         audio?.playDrop?.((gItem.utier ?? 3) <= 1 ? 5 : 4, gItem.utier ?? null);
-        if (gItem.utier === 0) triggerDivineAlert(`👑 [GOLDEN WRAITH T0 UNIQUE] ${gItem.name}!`, 'text-yellow-300');
+        if (gItem.utier === 0) triggerDivineAlert(`\uE104 [GOLDEN WRAITH T0 UNIQUE] ${gItem.name}!`, 'text-yellow-300');
       }
       for (let d = 0; d < dropMult; d++) {
         const copy = d === 0 ? gItem : cloneDroppedItem(gItem);
         runtime.groundLoot.push({ kind:'item', item:copy, x:e.x, y:e.y, tx:e.x+(Math.random()-0.5)*50, ty:e.y+(Math.random()-0.5)*46, t:0 });
         recordDropFeed({ kind:'item', item:copy });
       }
-      spawnFloater(e.x, e.y - 26, `✨ GOLDEN WRAITH BURST!${dropMult>1?` (${dropMult}×!)`:''}`, '#fde047', true);
+      spawnFloater(e.x, e.y - 26, `\uE100 GOLDEN WRAITH BURST!${dropMult>1?` (${dropMult}×!)`:''}`, '#fde047', true);
     } else if (e.isAfterlightAnomaly) {
       dropLootAt(e.x, e.y, 2.4, { source:'afterlight', rarity:'rare', tierBoost: 0.45 + (lb.afterlightTierBoost || 0), petIds: pets, dropMult, afterlightMods: alMods });
       if (Math.random() < 0.35) dropAfterlightBaseCurrency(e.x, e.y, lb, dropMult, false, alMods);
@@ -413,7 +413,7 @@ export function onLeagueEnemyKilled(e) {
       const bossLoot = makeItem(null, Math.random() < bossUniqOdds ? 'unique' : 'rare', (runtime.monsterLevel || 1) + 2, 0.9 + (lb.afterlightTierBoost || 0) + (alMods.tierBoost || 0), { lootTier: e.isTrueOldOne ? 5 : 4, rarityBonus: 3.0, allowFractured: true, fracturedBonus: alMods.fracturedBonus || 0 });
       if (bossLoot.rarity === 'unique' && bossLoot.utier === 0) {
         audio?.playDrop?.(5, 0);
-        triggerDivineAlert(`👑 [AFTERLIGHT T0 UNIQUE] ${bossLoot.name}!`, 'text-yellow-300');
+        triggerDivineAlert(`\uE104 [AFTERLIGHT T0 UNIQUE] ${bossLoot.name}!`, 'text-yellow-300');
       } else if (bossLoot.rarity === 'rare' && (bossLoot.lootTier || 1) >= 5) {
         audio?.playT1Drop?.();
       } else {
@@ -424,7 +424,7 @@ export function onLeagueEnemyKilled(e) {
         runtime.groundLoot.push({ kind:'item', item:copy, x:e.x, y:e.y, tx:e.x+(Math.random()-0.5)*56, ty:e.y+(Math.random()-0.5)*50, t:0 });
         recordDropFeed({ kind:'item', item:copy });
       }
-      showLootBanner(`👻 ${e.name.toUpperCase()} VANQUISHED!${dropMult>1?` (${dropMult}× HOARD!)`:''}`, e.isTrueOldOne ? 'text-amber-300' : 'text-teal-300');
+      showLootBanner(`\uE132 ${e.name.toUpperCase()} VANQUISHED!${dropMult>1?` (${dropMult}× HOARD!)`:''}`, e.isTrueOldOne ? 'text-amber-300' : 'text-teal-300');
     }
   }
   if (e.isAbyssBoss && runtime.inAbyssDepths && runtime.depthsState && !runtime.depthsState.bossKilled) {
@@ -469,8 +469,8 @@ export function onLeagueEnemyKilled(e) {
     recordLeagueQuestProgress('abyss', 'abyssKills', 1);
     recordLeagueQuestProgress('abyss', 'abyssLiches', 1);
     recordLeagueQuestProgress('abyss', 'abyssMaxTier', runtime.mapTier || 1, 'max');
-    awardLeaguePoint('abyss', `💀 ABYSSAL LICH SLAIN!${dropMult>1?` (${dropMult}× HOARD!)`:''}`);
-    showLootBanner('🌀 RETURN PORTAL OPENED! Press [F] or [T] to Return to Map!', 'text-cyan-300');
+    awardLeaguePoint('abyss', `\uE109 ABYSSAL LICH SLAIN!${dropMult>1?` (${dropMult}× HOARD!)`:''}`);
+    showLootBanner('\uE10A RETURN PORTAL OPENED! Press [F] or [T] to Return to Map!', 'text-cyan-300');
     saveGame();
   }
   if (e.isRealmBoss) onBossRealmBossKilled(e);

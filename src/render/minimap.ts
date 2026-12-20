@@ -101,15 +101,16 @@ export function adjustMinimapZoom(dir: number): number {
   return z;
 }
 
-function exileSkull(c:CanvasRenderingContext2D,x:number,y:number) {
-  c.save();
-  c.fillStyle = '#be123c';
+function skullBadge(c:CanvasRenderingContext2D,x:number,y:number,boss=false) {
+  c.save(); c.translate(x,y);
+  if(boss) c.scale(1.35,1.35);
+  c.fillStyle = boss ? '#9a3412' : '#be123c';
   c.strokeStyle = '#fcd34d';
   c.lineWidth = 1.5;
-  c.beginPath(); c.arc(x,y,7,0,Math.PI*2); c.fill(); c.stroke();
-  c.font = 'bold 12px "Segoe UI Symbol", sans-serif';
+  c.beginPath(); c.arc(0,0,7,0,Math.PI*2); c.fill(); c.stroke();
+  c.font = 'bold 12px AtlasSigils, "Segoe UI Symbol", sans-serif';
   c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillStyle = '#fef3c7'; c.fillText('☠︎',x,y);
+  c.fillStyle = '#fef3c7'; c.fillText('\uE109',0,0);
   c.restore();
 }
 
@@ -162,7 +163,7 @@ export function renderMinimap() {
   });
   if (miniStars.length) {
     miniCtx.save();
-    miniCtx.font = 'bold 9px Inter'; miniCtx.textAlign = 'center';
+    miniCtx.font = 'bold 9px AtlasSigils, Inter'; miniCtx.textAlign = 'center';
     miniStars.forEach(s => { miniCtx.fillStyle = s.color; miniCtx.fillText('★', s.x, s.y + 3); });
     miniCtx.restore();
   }
@@ -170,10 +171,11 @@ export function renderMinimap() {
     if (e.rogueExile || e.isBoss || e.rarity==='rare') {
       const ex = toMx(e.x), ey = toMy(e.y);
       if (!inBounds(ex, ey)) return;
-      if (e.rogueExile) return exileSkull(miniCtx,ex,ey);
+      if (e.rogueExile) return skullBadge(miniCtx,ex,ey);
+      if (e.isBoss) return skullBadge(miniCtx,ex,ey,true);
       if (e.overrealmRole === 'hunter') {
         miniCtx.fillStyle = '#f472b6';
-        miniCtx.font = 'bold 11px Inter'; miniCtx.textAlign = 'center';
+        miniCtx.font = 'bold 11px AtlasSigils, Inter'; miniCtx.textAlign = 'center';
         miniCtx.fillText('◆', ex, ey + 3);
         return;
       }
@@ -203,14 +205,16 @@ export function renderMinimap() {
       const mx = toMx(pt.x), my = toMy(pt.y);
       if (!inBounds(mx, my)) return;
       miniCtx.fillStyle = '#22d3ee';
-      miniCtx.fillRect(mx-2.5, my-2.5, 5, 5);
+      miniCtx.font = '12px AtlasSigils'; miniCtx.textAlign = 'center';
+      miniCtx.fillText('\uE10A',mx,my+4);
     });
   } else if (runtime.bossRealm) {
     [runtime.bossRealm.entrancePortal, runtime.bossRealm.exitPortal].filter(Boolean).forEach(pt => {
       const mx = toMx(pt.x), my = toMy(pt.y);
       if (!inBounds(mx, my)) return;
       miniCtx.fillStyle = runtime.bossRealm.color || '#c084fc';
-      miniCtx.fillRect(mx-2.5, my-2.5, 5, 5);
+      miniCtx.font = '12px AtlasSigils'; miniCtx.textAlign = 'center';
+      miniCtx.fillText('\uE10A',mx,my+4);
     });
   }
   if (runtime.inOutlawVault && runtime.outlawVaultState) {
@@ -218,7 +222,8 @@ export function renderMinimap() {
       const mx = toMx(pt.x), my = toMy(pt.y);
       if (!inBounds(mx, my)) return;
       miniCtx.fillStyle = '#fbbf24';
-      miniCtx.fillRect(mx-2.5, my-2.5, 5, 5);
+      miniCtx.font = '12px AtlasSigils'; miniCtx.textAlign = 'center';
+      miniCtx.fillText('\uE10A',mx,my+4);
     });
   }
   if (runtime.mode === 'hideout') {
@@ -236,7 +241,7 @@ export function renderMinimap() {
   if (Math.abs(zoom - 1) > 0.01) {
     const label = `${Math.round(zoom * 100)}%`;
     miniCtx.save();
-    miniCtx.font = 'bold 9px monospace';
+    miniCtx.font = 'bold 9px AtlasSigils, monospace';
     const tw = miniCtx.measureText(label).width;
     const bw = tw + 8, bh = 13;
     const bx = mw - bw - 3, by = 3;
@@ -302,7 +307,7 @@ export function renderTabOverlay() {
     ctx.beginPath(); ctx.arc(lx, ly, m.r, 0, Math.PI*2); ctx.fill(); ctx.stroke();
   });
   if (tabStars.length) {
-    ctx.font = 'bold 14px Inter'; ctx.textAlign = 'center';
+    ctx.font = 'bold 14px AtlasSigils, Inter'; ctx.textAlign = 'center';
     tabStars.forEach(s => {
       ctx.fillStyle = 'rgba(0,0,0,0.85)'; ctx.fillText('★', s.x + 1, s.y + 5);
       ctx.fillStyle = s.color; ctx.fillText('★', s.x, s.y + 4);
@@ -310,10 +315,10 @@ export function renderTabOverlay() {
   }
   runtime.enemies.forEach(e => {
     const tx = Math.floor(e.x/TILE_SIZE), ty = Math.floor(e.y/TILE_SIZE);
-    if (e.rogueExile) exileSkull(ctx,ox+(e.x/TILE_SIZE)*sc,oy+(e.y/TILE_SIZE)*sc);
-    else if (e.isBoss) { ctx.font = '18px Inter'; ctx.textAlign = 'center'; ctx.fillText('💀', ox+(e.x/TILE_SIZE)*sc, oy+(e.y/TILE_SIZE)*sc+6); }
+    if (e.rogueExile) skullBadge(ctx,ox+(e.x/TILE_SIZE)*sc,oy+(e.y/TILE_SIZE)*sc);
+    else if (e.isBoss) skullBadge(ctx,ox+(e.x/TILE_SIZE)*sc,oy+(e.y/TILE_SIZE)*sc,true);
     else if (e.overrealmRole === 'hunter' || e.overrealmRole === 'keeper') {
-      ctx.font = 'bold 14px Inter'; ctx.textAlign = 'center';
+      ctx.font = 'bold 14px AtlasSigils, Inter'; ctx.textAlign = 'center';
       ctx.fillStyle = '#f472b6';
       ctx.fillText('◆', ox+(e.x/TILE_SIZE)*sc, oy+(e.y/TILE_SIZE)*sc+4);
     } else if (e.rarity==='rare' && runtime.explored[ty*runtime.mapW+tx]) {
@@ -324,7 +329,7 @@ export function renderTabOverlay() {
     drawLeagueMarkers(ctx, x => ox + x/TILE_SIZE*sc, y => oy + y/TILE_SIZE*sc, 28);
   }
   if (runtime.mode === 'map') {
-    ctx.font = 'bold 12px Inter'; ctx.textAlign = 'center';
+    ctx.font = 'bold 12px AtlasSigils, Inter'; ctx.textAlign = 'center';
     (runtime.shrines || []).forEach(sh => {
       if (sh.claimed) return;
       drawEventBadge(ctx,sh.shrineId,ox + sh.x/TILE_SIZE*sc,oy + sh.y/TILE_SIZE*sc,28);
@@ -335,20 +340,20 @@ export function renderTabOverlay() {
     });
   }
   if (runtime.inAbyssDepths && runtime.depthsState) {
-    ctx.font = '13px Inter'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#38bdf8'; ctx.font = '15px AtlasSigils'; ctx.textAlign = 'center';
     [runtime.depthsState.entrancePortal, runtime.depthsState.exitPortal].filter(Boolean).forEach(pt => {
-      ctx.fillText('🌀', ox+(pt.x/TILE_SIZE)*sc, oy+(pt.y/TILE_SIZE)*sc+4);
+      ctx.fillText('\uE10A', ox+(pt.x/TILE_SIZE)*sc, oy+(pt.y/TILE_SIZE)*sc+4);
     });
   } else if (runtime.bossRealm) {
-    ctx.font = '13px Inter'; ctx.textAlign = 'center';
+    ctx.fillStyle = runtime.bossRealm.color || '#c084fc'; ctx.font = '15px AtlasSigils'; ctx.textAlign = 'center';
     [runtime.bossRealm.entrancePortal, runtime.bossRealm.exitPortal].filter(Boolean).forEach(pt => {
-      ctx.fillText('🌀', ox+(pt.x/TILE_SIZE)*sc, oy+(pt.y/TILE_SIZE)*sc+4);
+      ctx.fillText('\uE10A', ox+(pt.x/TILE_SIZE)*sc, oy+(pt.y/TILE_SIZE)*sc+4);
     });
   }
   if (runtime.inOutlawVault && runtime.outlawVaultState) {
-    ctx.font = '13px Inter'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#fbbf24'; ctx.font = '15px AtlasSigils'; ctx.textAlign = 'center';
     [runtime.outlawVaultState.entrancePortal, runtime.outlawVaultState.exitPortal].filter(Boolean).forEach(pt => {
-      ctx.fillText('🏦', ox+(pt.x/TILE_SIZE)*sc, oy+(pt.y/TILE_SIZE)*sc+4);
+      ctx.fillText('\uE10A', ox+(pt.x/TILE_SIZE)*sc, oy+(pt.y/TILE_SIZE)*sc+4);
     });
   }
   // Crisp non-rotating player diamond + crosshair reticle at screen anchor (keeps overlay strictly world North-up)
@@ -361,7 +366,7 @@ export function renderTabOverlay() {
   ctx.closePath();
   ctx.fill(); ctx.stroke();
 
-  ctx.font = '600 11px Inter'; ctx.textAlign = 'center';
+  ctx.font = '600 11px AtlasSigils, Inter'; ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(226,232,240,0.78)';
   ctx.fillText(`Arrow Keys: Shift Center • +/-: Zoom (${Math.round(zoom * 100)}%) • 0 / Home: Reset • Tab: Close`, cw / 2, Math.max(24, ch - 126));
   ctx.restore();
@@ -375,13 +380,13 @@ function drawLeagueMarkers(
     const x = mapX(wx), y = mapY(wy);
     if (visible && !visible(x, y)) return;
     if (id === 'clock' || id === 'chest') {
-      target.fillText(id === 'clock' ? '⏳' : '💼', x, y);
+      target.fillText(id === 'clock' ? '\uE123' : '\uE112', x, y);
     } else if (!drawLeagueBadge(target, id, x, y, size)) {
       target.fillText(ATLAS_LEAGUE_META[id].icon, x, y);
     }
   };
   target.save();
-  target.font = size === 17 ? '10px Inter' : '14px Inter';
+  target.font = size === 17 ? '10px AtlasSigils, Inter' : '14px AtlasSigils, Inter';
   target.textAlign = 'center';
   target.textBaseline = 'middle';
   const marker = runtime.mirage || runtime.leagues.mirage;

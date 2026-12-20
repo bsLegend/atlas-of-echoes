@@ -130,11 +130,11 @@ for (const [k,text] of Object.entries(gearLabels)) {
 }
 
 export const PLAYER_DMG_TYPE_META = {
-  phys:  { id:'phys',  label:'Physical',  icon:'⚔️', color:'#e2e8f0', bg:'rgba(148,163,184,0.16)', border:'rgba(148,163,184,0.45)' },
-  fire:  { id:'fire',  label:'Fire',      icon:'🔥', color:'#fb923c', bg:'rgba(249,115,22,0.18)',  border:'rgba(249,115,22,0.50)'  },
-  cold:  { id:'cold',  label:'Cold',      icon:'❄️', color:'#7dd3fc', bg:'rgba(56,189,248,0.18)',  border:'rgba(56,189,248,0.50)'  },
-  light: { id:'light', label:'Lightning', icon:'⚡', color:'#fde047', bg:'rgba(250,204,21,0.18)',  border:'rgba(250,204,21,0.50)'  },
-  chaos: { id:'chaos', label:'Chaos',     icon:'☠️', color:'#c084fc', bg:'rgba(168,85,247,0.18)',  border:'rgba(168,85,247,0.50)'  }
+  phys:  { id:'phys',  label:'Physical',  icon:'\uE101', color:'#e2e8f0', bg:'rgba(148,163,184,0.16)', border:'rgba(148,163,184,0.45)' },
+  fire:  { id:'fire',  label:'Fire',      icon:'\uE107', color:'#fb923c', bg:'rgba(249,115,22,0.18)',  border:'rgba(249,115,22,0.50)'  },
+  cold:  { id:'cold',  label:'Cold',      icon:'\uE10C', color:'#7dd3fc', bg:'rgba(56,189,248,0.18)',  border:'rgba(56,189,248,0.50)'  },
+  light: { id:'light', label:'Lightning', icon:'\uE102', color:'#fde047', bg:'rgba(250,204,21,0.18)',  border:'rgba(250,204,21,0.50)'  },
+  chaos: { id:'chaos', label:'Chaos',     icon:'\uE109', color:'#c084fc', bg:'rgba(168,85,247,0.18)',  border:'rgba(168,85,247,0.50)'  }
 };
 
 export function inferEnemyDmgType(e, kind = 'attack') {
@@ -168,9 +168,9 @@ export function inferEnemyDmgType(e, kind = 'attack') {
 export const ELEM_LIST = ['phys', 'fire', 'cold', 'light', 'chaos'];
 
 export const ELEM_META = {
-  phys:  { name:'Physical',  icon:'⚔️', color:'#cbd5e1' },
-  fire:  { name:'Fire',      icon:'🔥', color:'#fb923c' },
-  cold:  { name:'Cold',      icon:'❄️', color:'#38bdf8' },
-  light: { name:'Lightning', icon:'⚡', color:'#facc15' },
-  chaos: { name:'Chaos',     icon:'☠️', color:'#c084fc' }
+  phys:  { name:'Physical',  icon:'\uE101', color:'#cbd5e1' },
+  fire:  { name:'Fire',      icon:'\uE107', color:'#fb923c' },
+  cold:  { name:'Cold',      icon:'\uE10C', color:'#38bdf8' },
+  light: { name:'Lightning', icon:'\uE102', color:'#facc15' },
+  chaos: { name:'Chaos',     icon:'\uE109', color:'#c084fc' }
 };

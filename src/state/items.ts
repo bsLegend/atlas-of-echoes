@@ -49,16 +49,16 @@ export const ITEM_ICON_MAP = {
   amulet: 'assets/items/amulet.webp'
 };
 
-export const ITEM_SLOT_EMOJI = { weapon:'⚔️', offhand:'🛡️', helm:'🪖', chest:'🦺', gloves:'🧤', boots:'🥾', belt:'🪢', ring:'💍', ring1:'💍', ring2:'💍', amulet:'📿' };
+export const ITEM_SLOT_SIGILS = { weapon:'\uE101', offhand:'\uE105', helm:'\uE130', chest:'\uE105', gloves:'\uE122', boots:'\uE136', belt:'\uE12E', ring:'\uE120', ring1:'\uE120', ring2:'\uE120', amulet:'\uE120' };
 
 const weaponFallbacks: Record<WeaponType, string> = {
-  sword_1h: '🗡️', axe_1h: '🪓', mace_1h: '🔨',
-  sword_2h: '⚔️', axe_2h: '🪓', mace_2h: '🔨',
-  bow: '🏹', dagger: '🗡️', claw: '🐾',
-  wand_1h: '🪄', staff_2h: '🪄', sceptre_1h: '🪄'
+  sword_1h: '\uE11D', axe_1h: '\uE12D', mace_1h: '\uE10F',
+  sword_2h: '\uE101', axe_2h: '\uE12D', mace_2h: '\uE10F',
+  bow: '\uE116', dagger: '\uE11D', claw: '\uE128',
+  wand_1h: '\uE127', staff_2h: '\uE127', sceptre_1h: '\uE127'
 };
 const offhandFallbacks: Record<OffhandType, string> = {
-  shield: '🛡️', quiver: '🏹', focus: '🔮'
+  shield: '\uE105', quiver: '\uE116', focus: '\uE10B'
 };
 
 export function itemIcon(it: Item) {
@@ -69,7 +69,7 @@ export function itemIcon(it: Item) {
     const src = it.offhandType === 'shield' ? ITEM_ICON_MAP.offhand : `assets/items/${it.offhandType}.webp`;
     return { src, fallback: offhandFallbacks[it.offhandType] };
   }
-  return { src: ITEM_ICON_MAP[it.slot] || ITEM_ICON_MAP.weapon, fallback: ITEM_SLOT_EMOJI[it.slot] || ITEM_SLOT_EMOJI.weapon };
+  return { src: ITEM_ICON_MAP[it.slot] || ITEM_ICON_MAP.weapon, fallback: ITEM_SLOT_SIGILS[it.slot] || ITEM_SLOT_SIGILS.weapon };
 }
 
 export function getItemIconHtml(it, sizeCls = 'w-11 h-11') {
@@ -88,12 +88,12 @@ export function getItemIconHtml(it, sizeCls = 'w-11 h-11') {
   const brickCls = it.bricked ? 'grayscale opacity-50' : '';
   const mirrorImgCls = it.mirrored ? 'scale-x-[-1]' : '';
   const borderCls = it.bricked ? 'border-slate-600' : it.mirrored ? 'border-sky-400/80 ring-1 ring-sky-400/50' : it.fractured ? 'border-amber-400/80' : '';
-  const fracTag = (!it.bricked && it.fractured) ? '<span class="text-[8px] leading-none">✴️</span>' : '';
-  const lockTag = it.locked ? '<span class="text-[8px] leading-none bg-black/85 rounded px-0.5 border border-amber-400/70 text-amber-300" title="Locked">🔒</span>' : '';
+  const fracTag = (!it.bricked && it.fractured) ? '<span class="text-[8px] leading-none">\uE100</span>' : '';
+  const lockTag = it.locked ? '<span class="text-[8px] leading-none bg-black/85 rounded px-0.5 border border-amber-400/70 text-amber-300" title="Locked">\uE103</span>' : '';
   const topRightBadges = (fracTag || lockTag)
     ? `<span class="absolute top-0.5 right-0.5 flex items-center gap-0.5">${fracTag}${lockTag}</span>`
     : '';
-  const mirTag = it.mirrored ? '<span class="absolute bottom-0.5 left-0.5 text-[8px] leading-none">🪞</span>' : '';
+  const mirTag = it.mirrored ? '<span class="absolute bottom-0.5 left-0.5 text-[8px] leading-none">\uE10D</span>' : '';
   return `<div class="relative ${sizeCls} shrink-0 rounded-lg overflow-hidden border bg-black/80 flex items-center justify-center rarity-${it.rarity} ${borderCls}">
     <img src="${src}" alt="${it.name}" class="w-full h-full object-cover ${brickCls} ${mirrorImgCls}" data-img-fallback="next" />
     <span style="display:none" class="w-full h-full items-center justify-center text-lg ${brickCls} ${mirrorImgCls}">${fallback}</span>

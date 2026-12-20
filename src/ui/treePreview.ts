@@ -9,13 +9,13 @@ export function drawPointBadge(ctx: CanvasRenderingContext2D, node: { x:number, 
   count: number, available: number, refund = false, locked = false) {
   if (!count) return;
   const amount = `${count} pt${count === 1 ? '' : 's'}`;
-  const label = refund ? '+' + amount : locked ? '🔒 ' + amount : count <= available ? amount : `${count}/${available} pts`;
+  const label = refund ? '+' + amount : locked ? '\uE103 ' + amount : count <= available ? amount : `${count}/${available} pts`;
   const affordable = !refund && !locked && count <= available;
   const transform = ctx.getTransform();
   const anchor = transform.transformPoint({ x:node.x, y:node.y-radius });
   ctx.save();
   ctx.resetTransform();
-  ctx.font = 'bold 11px sans-serif';
+  ctx.font = 'bold 11px AtlasSigils, sans-serif';
   const w = ctx.measureText(label).width + 14;
   const x = Math.max(w/2+8, Math.min(ctx.canvas.width-w/2-8,anchor.x));
   const y = Math.max(18, Math.min(ctx.canvas.height-18,anchor.y-16));

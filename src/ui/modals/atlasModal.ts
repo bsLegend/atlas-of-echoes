@@ -223,7 +223,7 @@ function updateAtlasHoverBox(found: any): void {
   const locked = isAtlasLocked();
   const meta = found.league ? ATLAS_LEAGUE_META[found.league] : null;
   const catLbl = meta ? `${leagueBadgeHtml(meta.id, meta.icon)} ${meta.name} ${found.isSpawn ? 'Spawn Cluster' : 'Specialization'} (${found.type})` : found.type;
-  const lockedNote = locked ? '<div class="text-amber-300 mt-1">🔒 Locked while inside a map</div>' : '';
+  const lockedNote = locked ? '<div class="text-amber-300 mt-1">\uE103 Locked while inside a map</div>' : '';
   const refundCount = !locked && alloc ? atlasRefund(new Set(draftNodes), found.id).size : 0;
   const depNote = refundCount ? `<div class="text-rose-300 font-semibold mt-1">${refundHint(refundCount)}</div>` : '';
   let pathNote = '';
@@ -264,7 +264,7 @@ export function renameAtlasLoadout(value: string) {
 
 export function selectAtlasLoadout(idx: number): boolean {
   if (isAtlasLocked()) {
-    showLootBanner('🔒 Atlas Tree is locked while inside a map. Return to Hideout to switch or edit loadouts.', 'text-amber-300');
+    showLootBanner('\uE103 Atlas Tree is locked while inside a map. Return to Hideout to switch or edit loadouts.', 'text-amber-300');
     return false;
   }
   if (!Number.isInteger(idx) || idx < 0 || idx >= ATLAS_LOADOUT_COUNT) return false;
@@ -343,7 +343,7 @@ export function findShortestAtlasPath(targetId: string, allocSet: Set<string> | 
 export function allocateAtlasPath(targetId: string): boolean {
   if (!state) return false;
   if (isAtlasLocked()) {
-    showLootBanner('🔒 Atlas Tree is locked while inside a map. Return to Hideout to edit.', 'text-amber-300');
+    showLootBanner('\uE103 Atlas Tree is locked while inside a map. Return to Hideout to edit.', 'text-amber-300');
     return false;
   }
   ensureAtlasDraftInitialized();
@@ -431,7 +431,7 @@ export function saveAtlasChanges(): boolean {
   updateHUD();
   renderAtlasModal();
   updateAtlasHoverBox(atlasView.hoverNode);
-  showLootBanner(`✅ Saved Atlas Tree (Active: ${state.atlasLoadouts[state.activeAtlasLoadout].name.replaceAll('&', '&amp;').replaceAll('<', '&lt;')})`, 'text-emerald-300');
+  showLootBanner(`✓ Saved Atlas Tree (Active: ${state.atlasLoadouts[state.activeAtlasLoadout].name.replaceAll('&', '&amp;').replaceAll('<', '&lt;')})`, 'text-emerald-300');
   return true;
 }
 
@@ -443,7 +443,7 @@ export function discardAtlasChanges(silent = false): void {
     updateAtlasHoverBox(atlasView.hoverNode);
   }
   if (!silent && hadChanges) {
-    showLootBanner('↩️ Discarded unsaved Atlas Tree changes.', 'text-slate-300');
+    showLootBanner('\uE11A Discarded unsaved Atlas Tree changes.', 'text-slate-300');
   }
 }
 
@@ -497,7 +497,7 @@ export function renderAtlasQuestsDrawer() {
     const qPts = q.pts || 1;
     return `<div class="rounded-lg p-2 border ${done ? 'bg-emerald-950/35 border-emerald-500/45' : 'bg-black/45 border-slate-700/80'}">
       <div class="flex items-center justify-between gap-2 text-[11px]">
-        <span class="font-bold ${done ? 'text-emerald-300' : 'text-amber-200'}">${done ? '✓ ' : '🗺️ '}${q.title}</span>
+        <span class="font-bold ${done ? 'text-emerald-300' : 'text-amber-200'}">${done ? '✓ ' : '\uE11B '}${q.title}</span>
         <span class="font-mono text-[10px] ${done ? 'text-emerald-300 font-bold' : 'text-amber-300'}">${done ? `Claimed (+${qPts} Pt${qPts>1?'s':''})` : `${curDisp}/${q.target} (+${qPts} Pt${qPts>1?'s':''})`}</span>
       </div>
       <div class="text-[10px] text-slate-400 mb-1">${q.desc}</div>
@@ -649,12 +649,12 @@ export function renderAtlasCanvas() {
     aCtx.strokeStyle = isFiltered ? w.color : (w.color + '44');
     aCtx.lineWidth = isFiltered ? 2.4 : 1.5;
     aCtx.stroke();
-    aCtx.font = 'bold 11px sans-serif';
+    aCtx.font = 'bold 11px AtlasSigils, sans-serif';
     aCtx.textAlign = 'center';
     aCtx.textBaseline = 'middle';
     aCtx.fillStyle = w.color;
     if (!drawLeagueBadge(aCtx, w.league, w.cx, w.cy - 10, 23)) aCtx.fillText(w.icon, w.cx, w.cy - 9);
-    aCtx.font = 'bold 8.5px Inter, sans-serif';
+    aCtx.font = 'bold 8.5px AtlasSigils, Inter, sans-serif';
     aCtx.fillStyle = w.isSpawn ? '#fde68a' : '#cbd5e1';
     aCtx.fillText(w.isSpawn ? 'SPAWN' : 'SPEC', w.cx, w.cy + 7);
     aCtx.restore();
@@ -763,7 +763,7 @@ export function renderAtlasCanvas() {
 
     if (n.type !== 'origin') drawNodeStar(aCtx, n.x, n.y, rad, alloc, canAlloc);
     if (n.type === 'origin') {
-      aCtx.font = 'bold 13px sans-serif';
+      aCtx.font = 'bold 13px AtlasSigils, sans-serif';
       aCtx.textAlign = 'center';
       aCtx.textBaseline = 'middle';
       aCtx.fillStyle = '#090d16';
@@ -772,7 +772,7 @@ export function renderAtlasCanvas() {
     }
 
     if (n.type === 'origin' || (n.type === 'notable' && (showLabels || match)) || (isSearchHit && showLabels)) {
-      aCtx.font = `bold ${n.type === 'origin' ? 12 : 10}px sans-serif`;
+      aCtx.font = `bold ${n.type === 'origin' ? 12 : 10}px AtlasSigils, sans-serif`;
       aCtx.textAlign = 'center';
       aCtx.fillStyle = isSearchHit ? '#fde047' : alloc ? '#fef3c7' : (n.color || '#cbd5e1');
       aCtx.fillText(n.name, n.x, n.y + rad + 13);
@@ -825,7 +825,7 @@ export function initAtlasInput() {
       const locked = isAtlasLocked();
       if (e.button === 2 && hit && getDraftActiveNodes().includes(hit.id)) {
         if (locked) {
-          showLootBanner('🔒 Atlas Tree is locked while inside a map. Return to Hideout to edit.', 'text-amber-300');
+          showLootBanner('\uE103 Atlas Tree is locked while inside a map. Return to Hideout to edit.', 'text-amber-300');
         } else {
           refundAtlasNode(hit.id);
         }

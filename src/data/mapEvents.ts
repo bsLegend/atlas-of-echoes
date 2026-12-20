@@ -4,7 +4,7 @@ export const SHRINES: Record<string, any> = {
   shrine_accel: {
     id: 'shrine_accel',
     name: 'Acceleration Shrine',
-    icon: '⚡',
+    icon: '\uE102',
     color: '#38bdf8',
     duration: 45,
     weight: 12,
@@ -14,7 +14,7 @@ export const SHRINES: Record<string, any> = {
   shrine_brutal: {
     id: 'shrine_brutal',
     name: 'Brutal Shrine',
-    icon: '⚔️',
+    icon: '\uE101',
     color: '#ef4444',
     duration: 45,
     weight: 12,
@@ -24,7 +24,7 @@ export const SHRINES: Record<string, any> = {
   shrine_diamond: {
     id: 'shrine_diamond',
     name: 'Diamond Shrine',
-    icon: '💎',
+    icon: '\uE113',
     color: '#facc15',
     duration: 45,
     weight: 10,
@@ -34,7 +34,7 @@ export const SHRINES: Record<string, any> = {
   shrine_echo: {
     id: 'shrine_echo',
     name: 'Echoing Shrine',
-    icon: '🌀',
+    icon: '\uE10A',
     color: '#a855f7',
     duration: 45,
     weight: 10,
@@ -44,7 +44,7 @@ export const SHRINES: Record<string, any> = {
   shrine_massive: {
     id: 'shrine_massive',
     name: 'Massive Shrine',
-    icon: '🛡️',
+    icon: '\uE105',
     color: '#22c55e',
     duration: 45,
     weight: 12,
@@ -54,7 +54,7 @@ export const SHRINES: Record<string, any> = {
   shrine_replenish: {
     id: 'shrine_replenish',
     name: 'Replenishing Shrine',
-    icon: '💚',
+    icon: '\uE133',
     color: '#10b981',
     duration: 45,
     weight: 12,
@@ -64,7 +64,7 @@ export const SHRINES: Record<string, any> = {
   shrine_impenetrable: {
     id: 'shrine_impenetrable',
     name: 'Impenetrable Shrine',
-    icon: '🏰',
+    icon: '\uE110',
     color: '#94a3b8',
     duration: 45,
     weight: 10,
@@ -74,7 +74,7 @@ export const SHRINES: Record<string, any> = {
   shrine_gloom: {
     id: 'shrine_gloom',
     name: 'Gloom Shrine',
-    icon: '🌑',
+    icon: '\uE121',
     color: '#6366f1',
     duration: 45,
     weight: 10,
@@ -84,7 +84,7 @@ export const SHRINES: Record<string, any> = {
   shrine_covetous: {
     id: 'shrine_covetous',
     name: 'Covetous Shrine',
-    icon: '💰',
+    icon: '\uE108',
     color: '#f59e0b',
     duration: 45,
     weight: 8,
@@ -94,7 +94,7 @@ export const SHRINES: Record<string, any> = {
   shrine_divine: {
     id: 'shrine_divine',
     name: 'Divine Shrine',
-    icon: '✨',
+    icon: '\uE100',
     color: '#fde047',
     duration: 15,
     weight: 3,
@@ -120,7 +120,7 @@ export const STRONGBOX_TYPES: Record<string, any> = {
   box_armour: {
     id: 'box_armour',
     name: "Armourer's Strongbox",
-    icon: '🛡️',
+    icon: '\uE105',
     color: '#94a3b8',
     weight: 20,
     desc: '4–7 Armour pieces (Helm, Chest, Gloves, Boots, Offhand) with +50% Rarity'
@@ -128,7 +128,7 @@ export const STRONGBOX_TYPES: Record<string, any> = {
   box_blacksmith: {
     id: 'box_blacksmith',
     name: "Blacksmith's Strongbox",
-    icon: '⚔️',
+    icon: '\uE101',
     color: '#f97316',
     weight: 20,
     desc: '3–6 Weapons with +50% Rarity'
@@ -136,7 +136,7 @@ export const STRONGBOX_TYPES: Record<string, any> = {
   box_jeweller: {
     id: 'box_jeweller',
     name: "Jeweller's Strongbox",
-    icon: '💍',
+    icon: '\uE120',
     color: '#ec4899',
     weight: 16,
     desc: '3–5 Accessories (Rings, Amulets, Belts)'
@@ -144,7 +144,7 @@ export const STRONGBOX_TYPES: Record<string, any> = {
   box_arcanist: {
     id: 'box_arcanist',
     name: "Arcanist's Strongbox",
-    icon: '🔮',
+    icon: '\uE10B',
     color: '#eab308',
     weight: 15,
     desc: '4–8 Crafting Currencies / Orbs (weighted toward mid/high-tier orbs)'
@@ -152,7 +152,7 @@ export const STRONGBOX_TYPES: Record<string, any> = {
   box_gemcutter: {
     id: 'box_gemcutter',
     name: "Gemcutter's Strongbox",
-    icon: '💠',
+    icon: '\uE113',
     color: '#06b6d4',
     weight: 12,
     desc: '2–4 Energy Cores'
@@ -160,7 +160,7 @@ export const STRONGBOX_TYPES: Record<string, any> = {
   box_cartographer: {
     id: 'box_cartographer',
     name: "Cartographer's Strongbox",
-    icon: '🗺️',
+    icon: '\uE11B',
     color: '#a855f7',
     weight: 9,
     desc: '2–4 League Fragments, Scarabs & Mapping Orbs'
@@ -168,7 +168,7 @@ export const STRONGBOX_TYPES: Record<string, any> = {
   box_echo: {
     id: 'box_echo',
     name: 'Echo Strongbox',
-    icon: '👑',
+    icon: '\uE104',
     color: '#facc15',
     weight: 8,
     desc: '2–4 High-value chase drops: Uniques, high-tier Currencies, or League rewards'

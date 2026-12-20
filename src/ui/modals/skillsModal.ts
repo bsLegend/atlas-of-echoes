@@ -1,3 +1,4 @@
+import { gemArt } from '../gemArt';
 import { canLinkBrand } from '../../engine/brands';
 import { MAX_GEM_INVENTORY_SIZE } from '../../data/constants';
 import { buyGem, changeActive, changeAura, changeSupport, gemDefinitions, spaceError, type ShopKind } from '../../state/gems';
@@ -175,7 +176,7 @@ function renderGems(purchased = '') {
       nameOnly ? '' : `${target && delta > 0 ? '▲ +' : target && delta < 0 ? '▼ ' : ''}${delta} DPS`;
     const html = `<button ${tip} data-action="choose-gem" data-id="${gemId}" data-idx="${index}"
       class="gem-card text-left rounded-lg p-2 text-xs space-y-1 ${purchased === gemId ? 'gem-bought' : ''}">
-      <span class="flex justify-between gap-2"><b style="color:${g.color || '#e9d5ff'}">${g.icon || '◆'} ${g.name}</b>${hasLevel ? `<span class="text-slate-300">Lv.${level}</span>` : ''}</span>
+      <span class="flex justify-between gap-2"><b style="color:${g.color || '#e9d5ff'}">${gemArt(gemId,g.color,kind,28)} ${g.name}</b>${hasLevel ? `<span class="text-slate-300">Lv.${level}</span>` : ''}</span>
       <span class="block text-slate-300">${g.desc || g.description}</span>
       <span class="flex justify-between text-cyan-200"><span>${shop ? 'Buy · Free' : 'Equip'}</span><b class="${color}">${metric}</b></span></button>`;
     return { html, name:g.name, dps };
@@ -307,7 +308,7 @@ export function toggleGemSelectMenu(
     const links = (sid==='arcanist_brand' ? state.brandTriggers : state.cocTriggers)[sid] || [];
     html = (sid==='arcanist_brand' ? ARCANIST_BRAND_SPELLS.filter(s=>canLinkBrand(s.id)) : COC_SPELLS).map(sp => {
       const sel = links.includes(sp.id);
-      return `<button type="button" role="option" aria-selected="${sel}" data-action="pick-gem-option" data-kind="coc" data-target-sid="${sid}" data-val="${sp.id}" data-tip="skill" data-sid="${sp.id}" class="w-full px-2.5 py-1.5 rounded text-xs text-left flex items-center justify-between gap-2 transition ${sel ? 'bg-rose-950/60 text-amber-200 font-bold' : 'text-amber-100 hover:bg-slate-800/80'}"><span class="truncate">${sp.icon} ${sp.name}</span>${sel ? '<span class="text-[10px] text-emerald-300 shrink-0">✓</span>' : ''}</button>`;
+      return `<button type="button" role="option" aria-selected="${sel}" data-action="pick-gem-option" data-kind="coc" data-target-sid="${sid}" data-val="${sp.id}" data-tip="skill" data-sid="${sp.id}" class="w-full px-2.5 py-1.5 rounded text-xs text-left flex items-center justify-between gap-2 transition ${sel ? 'bg-rose-950/60 text-amber-200 font-bold' : 'text-amber-100 hover:bg-slate-800/80'}"><span class="truncate">${gemArt(sp.id,sp.color)} ${sp.name}</span>${sel ? '<span class="text-[10px] text-emerald-300 shrink-0">✓</span>' : ''}</button>`;
     }).join('');
   }
 
@@ -364,7 +365,7 @@ function mediumPicker(sid: string) {
     const action = equipped ? (compatible ? 'Remove' : 'Incompatible · Remove') : owner ? 'Linked to ' + SKILLS[owner].name : compatible ? 'Socket' : 'Incompatible';
     return `<button data-action="select-medium" data-id="${sid}" data-idx="${equipped ? -1 : i}"
       ${!equipped && (owner || !compatible) ? 'disabled' : ''} class="arpg-btn w-full p-2 text-left rounded-lg text-[11px] leading-snug">
-      <span class="flex justify-between gap-2"><b class="text-amber-200">[T${gem.tier}] ${ACTIVATION_MEDIUMS[gem.mediumId].name}</b>
+      <span class="flex justify-between gap-2"><b class="text-amber-200">${gemArt(gem.mediumId,'#fbbf24','medium')} [T${gem.tier}] ${ACTIVATION_MEDIUMS[gem.mediumId].name}</b>
       <span class="text-cyan-200">${action}</span></span><span class="block text-slate-300">${mediumStats(gem)}</span></button>`;
   });
   return `<div class="border-t border-slate-700 pt-2">
@@ -439,7 +440,7 @@ export function renderSkillsModal(keepSupportPicker = false) {
         ${m ? `<span class="text-cyan-300 font-bold mr-6">Lv.${m.skLvl}</span>` : '<span class="text-slate-500">Empty</span>'}
       </div>
       <div class="my-1 flex items-center gap-1.5">
-        <span class="text-lg">${sk ? sk.icon : '＋'}</span>
+        <span class="text-lg">${sk ? gemArt(sk.id,sk.color,'active',32) : '＋'}</span>
         <span class="text-xs font-bold truncate ${sk ? (isMov ? 'text-cyan-100' : 'text-amber-100') : 'text-slate-500'}">${sk && getEffectiveSkillTags(sk,supps).includes("Totem") ? "Totem · " : ""}${sk ? sk.name : 'Assign Skill'}</span>
       </div>
       <div class="flex items-center justify-between">
@@ -473,7 +474,7 @@ export function renderSkillsModal(keepSupportPicker = false) {
       <div class="md:col-span-5 space-y-2.5">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2.5">
-            <div class="w-12 h-12 rounded-xl bg-black/80 border border-amber-400/60 flex items-center justify-center text-2xl">${sk ? sk.icon : '＋'}</div>
+            <div class="w-12 h-12 rounded-xl bg-black/80 border border-amber-400/60 flex items-center justify-center text-2xl">${sk ? gemArt(sk.id,sk.color,'active',44) : '＋'}</div>
             <div>
               <div class="text-[10px] font-mono text-amber-300 uppercase">Hotbar Slot: ${labels[inspectSlot]}</div>
               <div class="font-arpg font-bold text-base text-amber-100">${sk ? sk.name : 'Empty Slot'}</div>
@@ -508,7 +509,7 @@ export function renderSkillsModal(keepSupportPicker = false) {
           ${Array.from({length: 5}, (_, si) => {
             if (si >= maxSock) {
               return `<div class="rounded-lg border border-dashed border-slate-800 bg-black/35 p-2 flex items-center justify-between text-[11px] text-slate-500">
-                <span>🔒 Locked Socket #${si+1}</span>
+                <span>\uE103 Locked Socket #${si+1}</span>
                 <span class="text-[9.5px]">${SOCKET_COSTS[si]} Energy</span>
               </div>`;
             }
@@ -518,7 +519,7 @@ export function renderSkillsModal(keepSupportPicker = false) {
             return `<div>${inactive ? '<div class="text-yellow-300 text-[10px]">Incompatible with current skill</div>' : ''}
             <div ${gem ? `data-tip="support" data-gid="${gid}" data-sid="${sid}" data-slot-idx="${si}"` : ''} class="${inactive ? 'gem-inactive' : ''} rounded-lg border p-2 flex flex-col gap-1.5 bg-[#101626]" style="border-color:${gem ? gem.color + '88' : 'rgba(56,189,248,0.28)'}">
               <div class="flex items-center justify-between gap-2 text-[10.5px]">
-                <span class="font-bold truncate" style="color:${gem ? gem.color : '#94a3b8'}">${gem ? `● ${gem.short}: ${gem.name}` : `○ Support Socket #${si+1}`}</span>
+                <span class="font-bold truncate" style="color:${gem ? gem.color : '#94a3b8'}">${gem ? `${gemArt(gid,gem.color,'support')} ${gem.short}: ${gem.name}` : `○ Support Socket #${si+1}`}</span>
                 <button type="button" data-action="open-support-picker" data-sid="${sid}" data-slot="${si}" class="px-2 py-0.5 rounded border text-[10px] font-bold shrink-0 transition ${gem ? 'bg-slate-900/90 border-cyan-500/45 text-cyan-200 hover:border-cyan-300' : 'bg-emerald-950/60 border-emerald-500/50 text-emerald-200 hover:border-emerald-300'}">${gem ? 'Change' : '+ Add'}</button>
               </div>
               <div class="text-[10px] text-slate-400 truncate">${gem ? gem.desc : 'Click + Add to choose from compatible supports'}</div>
@@ -529,7 +530,7 @@ export function renderSkillsModal(keepSupportPicker = false) {
         </div>` : ''}
         ${hasCoC || sid==="arcanist_brand" ? `<div class="p-2 rounded-xl bg-rose-950/45 border border-rose-500/60 flex items-center flex-wrap gap-2 text-xs">
           <span class="font-bold text-rose-200">Trigger order</span>
-          ${spells.map((id, i) => `<button type="button" class="arpg-btn px-2 py-1" data-action="pick-gem-option" data-kind="coc" data-target-sid="${sid}" data-val="remove-${i}" data-tip="skill" data-sid="${id}" aria-label="Remove ${SKILLS[id].name} at position ${i + 1}">${i + 1}. ${SKILLS[id].name} &times;</button>`).join("")}
+          ${spells.map((id, i) => `<button type="button" class="arpg-btn px-2 py-1" data-action="pick-gem-option" data-kind="coc" data-target-sid="${sid}" data-val="remove-${i}" data-tip="skill" data-sid="${id}" aria-label="Remove ${SKILLS[id].name} at position ${i + 1}">${i + 1}. ${gemArt(id,SKILLS[id].color)} ${SKILLS[id].name} &times;</button>`).join("")}
           <button type="button" aria-haspopup="listbox" aria-expanded="false" data-action="toggle-gem-menu" data-kind="coc" data-target-sid="${sid}" class="arpg-btn px-2 py-1 text-cyan-200">+ Link spell</button>
         </div>` : ''}
       </div>
@@ -574,7 +575,7 @@ function renderAuraLoadout() {
     const status = active ? 'Active' : state.activeAuras.includes(id) ? 'Paused' : 'Off';
     return `<div class="relative"><button class="aura-slot w-full h-full rounded-lg p-2" aria-pressed="${i === auraSlot}" ${au ? `data-tip="aura" data-gid="${id}"` : ''} data-action="inspect-aura" data-idx="${i}">
       <small class="block text-slate-400 px-5">SLOT ${i + 1}</small>
-      <b style="color:${au?.color || 'var(--cyan)'}">${au ? au.icon + ' ' + au.name : '+ Choose aura'}</b>
+      <b style="color:${au?.color || 'var(--cyan)'}">${au ? gemArt(id,au.color,'aura') + ' ' + au.name : '+ Choose aura'}</b>
       <span class="block ${active ? 'text-emerald-300' : 'text-slate-400'}">${au ? status + ' / ' + price(id) : 'Empty'}</span>
     </button>${au ? refreshButton('aura', i, au.name) : ''}</div>`;
   }).join('');
@@ -587,7 +588,7 @@ function renderAuraLoadout() {
     const blocked = st.reservedMpPct + cost.mana > 90 ? 'Insufficient mana' :
       cost.life && st.reservedLifePct + cost.life > 90 ? 'Insufficient life' : '';
     inspector = `<div class="flex flex-wrap gap-2 items-center">
-      <b class="text-sm" style="color:${au.color}">${au.icon} ${au.name} Lv.${st.effectiveAuraLevels[selected] || state.unlockedAuras[selected]}</b>
+      <b class="text-sm" style="color:${au.color}">${gemArt(selected,au.color,'aura',32)} ${au.name} Lv.${st.effectiveAuraLevels[selected] || state.unlockedAuras[selected]}</b>
       <span class="flex-1 text-slate-300">${au.desc}</span>
       ${granted ? 'Granted by Lone Walker' : button('toggle-aura', selected, enabled ? 'Deactivate' : blocked || 'Activate / ' + price(selected), !enabled && !!blocked)}
       <span class="text-cyan-200">${gemProgress(state.equippedAuraGems[selected].active)}</span>
@@ -600,7 +601,7 @@ function renderAuraLoadout() {
       const choose = `data-action="choose-aura-support" data-id="${selected}" data-idx="${i}"`;
       if (!item) return `<button ${choose} class="rounded border border-dashed border-slate-600 py-2 text-cyan-200">+ Support ${i+1}</button>`;
       return `<div class="rounded border border-slate-600 p-2" data-tip="auraSupport" data-gid="${item.gemId}">
-        <button ${choose} class="text-purple-200 w-full font-bold">${gem.name} ↻</button>
+        <button ${choose} class="text-purple-200 w-full font-bold">${gemArt(item.gemId,'#b58fff','auraSupport')} ${gem.name} ↻</button>
         <p class="text-slate-300 my-1">${gem.bonus}% · ${gem.description}</p>
         <div class="flex gap-1 flex-wrap">
           <button data-action="remove-aura-support" data-idx="${i}" class="arpg-btn px-2 py-1 text-amber-200">Remove</button>

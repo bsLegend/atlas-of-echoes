@@ -595,7 +595,7 @@ export function renderTreeCanvas() {
       tCtx.strokeStyle = removing ? refundColor : match ? '#fde047' : alloc ? (mPool?.color || '#facc15') : mUnlocked ? '#38bdf8' : '#334155';
       tCtx.lineWidth = (treeView.hoverNode===n || match || mUnlocked) ? 3.0 : 1.6;
       tCtx.stroke();
-      tCtx.font = '15px sans-serif';
+      tCtx.font = '15px AtlasSigils, sans-serif';
       tCtx.textAlign = 'center';
       tCtx.textBaseline = 'middle';
       tCtx.globalAlpha = mUnlocked ? 1.0 : 0.45;
@@ -603,7 +603,7 @@ export function renderTreeCanvas() {
       tCtx.globalAlpha = 1.0;
       tCtx.textBaseline = 'alphabetic';
       if (showLabels || match) {
-        tCtx.font = 'bold 10px sans-serif';
+        tCtx.font = 'bold 10px AtlasSigils, sans-serif';
         tCtx.textAlign = 'center';
         tCtx.fillStyle = alloc ? '#fde68a' : mUnlocked ? '#bae6fd' : '#64748b';
         tCtx.fillText(n.name, n.x, n.y + rad + 13);
@@ -630,14 +630,14 @@ export function renderTreeCanvas() {
 
     if (!lockedOtherStart) drawNodeStar(tCtx, n.x, n.y, rad, alloc, canAlloc);
     if (lockedOtherStart) {
-      tCtx.font = 'bold 12px sans-serif';
+      tCtx.font = 'bold 12px AtlasSigils, sans-serif';
       tCtx.textAlign = 'center';
       tCtx.fillStyle = '#94a3b8';
-      tCtx.fillText('🔒', n.x, n.y + 4);
+      tCtx.fillText('\uE103', n.x, n.y + 4);
     }
 
     if ((showLabels || match) && n.type !== 'minor') {
-      tCtx.font = `bold ${n.type==='keystone'?13:11}px sans-serif`;
+      tCtx.font = `bold ${n.type==='keystone'?13:11}px AtlasSigils, sans-serif`;
       tCtx.textAlign = 'center';
       tCtx.fillStyle = match ? '#fde047' : alloc ? '#fef3c7' : lockedOtherStart ? '#64748b' : '#cbd5e1';
       tCtx.fillText(n.name, n.x, n.y + rad + 14);
@@ -719,14 +719,14 @@ function updateTreeHoverBox(found: any): void {
     const used = getAllocatedMasteryEffectIds(found.id, treeDraft());
     box.innerHTML = `<div class="font-arpg font-bold text-sm" style="color:${pool?.color||'#fde047'}">${pool?.icon||'✦'} ${found.name}</div>
       <div class="text-[10px] uppercase text-slate-400 mb-0.5">Mastery Socket</div>
-      ${activeEff ? `<div class="text-amber-200 font-semibold">✓ Active: ${activeEff.desc}</div><div class="text-[10px] text-slate-400 mt-1">Right-click to refund (+1 pt)</div>` : `<div class="${hasNotable?'text-cyan-300':'text-slate-400'} mb-1">${hasNotable ? '✓ Unlocked — Left-click to choose Mastery bonus (1 pt)' : '🔒 Allocate a Notable in this cluster to unlock'}</div><div class="text-[10px] text-slate-300 space-y-0.5">${(pool?.effects||[]).slice(0,4).map(ef => `<div class="${used.has(ef.id)?'line-through opacity-50':''}">• ${ef.desc}</div>`).join('')}</div>`}`;
+      ${activeEff ? `<div class="text-amber-200 font-semibold">✓ Active: ${activeEff.desc}</div><div class="text-[10px] text-slate-400 mt-1">Right-click to refund (+1 pt)</div>` : `<div class="${hasNotable?'text-cyan-300':'text-slate-400'} mb-1">${hasNotable ? '✓ Unlocked — Left-click to choose Mastery bonus (1 pt)' : '\uE103 Allocate a Notable in this cluster to unlock'}</div><div class="text-[10px] text-slate-300 space-y-0.5">${(pool?.effects||[]).slice(0,4).map(ef => `<div class="${used.has(ef.id)?'line-through opacity-50':''}">• ${ef.desc}</div>`).join('')}</div>`}`;
     return;
   }
   const allocSet = new Set<number>((treeDraft().allocatedNodes || []).map(Number));
   const isAlloc = allocSet.has(found.id);
   let statusNote = '';
   if (isOtherClassStartNode(found)) {
-    statusNote = '<div class="text-rose-400 font-semibold mt-1">🔒 Locked — Another class\'s starting node</div>';
+    statusNote = '<div class="text-rose-400 font-semibold mt-1">\uE103 Locked — Another class\'s starting node</div>';
   } else if (isAlloc && found.type !== 'start') {
     statusNote = `<div class="text-rose-300 font-semibold mt-1">${refundHint(passiveRefundNodes(found.id, allocSet).size)}</div>`;
   } else if (!isAlloc) {
@@ -783,7 +783,7 @@ export function initTreeInput() {
         const allocSet = new Set(treeDraft().allocatedNodes || []);
         const hasNotable = Array.isArray(clickedNode.clusterNotables) && clickedNode.clusterNotables.some(cid => allocSet.has(cid));
         if (allocSet.has(clickedNode.id) || hasNotable) openMasteryPicker(clickedNode.id);
-        else showLootBanner(`🔒 Allocate a Notable in this cluster first to unlock ${clickedNode.name}!`, 'text-amber-300');
+        else showLootBanner(`\uE103 Allocate a Notable in this cluster first to unlock ${clickedNode.name}!`, 'text-amber-300');
         return;
       }
       if (!isOtherClassStartNode(clickedNode)) {

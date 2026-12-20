@@ -7,18 +7,18 @@ export const ATLAS_MAX_POINTS = 80;
 export const MAX_ATLAS_POINTS = ATLAS_MAX_POINTS;
 
 export const ATLAS_LEAGUE_META = {
-  exile: { id:'exile', name:'Rogue Exiles', icon:'☠', color:'#ff647c', chanceKey:'exileChance' },
-  overrealm:  { id:'overrealm',  name:'Overrealm',  icon:'🚪', color:'#a5b4fc', chanceKey:'overrealmChance' },
-  breach:     { id:'breach',     name:'Breach',     icon:'🟣', color:'#c084fc', chanceKey:'breachChance' },
-  abyss:      { id:'abyss',      name:'Abyss',      icon:'🟢', color:'#4ade80', chanceKey:'abyssChance' },
-  ritual:     { id:'ritual',     name:'Ritual',     icon:'🩸', color:'#fb7185', chanceKey:'ritualChance' },
-  legion:     { id:'legion',     name:'Legion',     icon:'⚔️', color:'#f59e0b', chanceKey:'legionChance' },
-  expedition: { id:'expedition', name:'Expedition', icon:'💣', color:'#38bdf8', chanceKey:'expeditionChance' },
-  afterlight: { id:'afterlight', name:'Afterlight', icon:'🕯️', color:'#2dd4bf', chanceKey:'afterlightChance' },
-  shrine:     { id:'shrine',     name:'Shrines',    icon:'⛩️', color:'#38bdf8', chanceKey:'shrineAlways', alwaysSpawn:true },
-  strongbox:  { id:'strongbox',  name:'Strongboxes',icon:'📦', color:'#f59e0b', chanceKey:'strongboxAlways', alwaysSpawn:true },
-  delirium:   { id:'delirium', name:'Delirium', icon:'💨', color:'#94a3b8', chanceKey:'deliriumChance' },
-  outlaw:     { id:'outlaw',     name:'Outlaw',     icon:'🪙', color:'#fbbf24', chanceKey:'outlawChance' }
+  exile: { id:'exile', name:'Rogue Exiles', icon:'\uE109', color:'#ff647c', chanceKey:'exileChance' },
+  overrealm:  { id:'overrealm',  name:'Overrealm',  icon:'\uE11E', color:'#a5b4fc', chanceKey:'overrealmChance' },
+  breach:     { id:'breach',     name:'Breach',     icon:'\uE13B', color:'#c084fc', chanceKey:'breachChance' },
+  abyss:      { id:'abyss',      name:'Abyss',      icon:'\uE139', color:'#4ade80', chanceKey:'abyssChance' },
+  ritual:     { id:'ritual',     name:'Ritual',     icon:'\uE106', color:'#fb7185', chanceKey:'ritualChance' },
+  legion:     { id:'legion',     name:'Legion',     icon:'\uE101', color:'#f59e0b', chanceKey:'legionChance' },
+  expedition: { id:'expedition', name:'Expedition', icon:'\uE124', color:'#38bdf8', chanceKey:'expeditionChance' },
+  afterlight: { id:'afterlight', name:'Afterlight', icon:'\uE117', color:'#2dd4bf', chanceKey:'afterlightChance' },
+  shrine:     { id:'shrine',     name:'Shrines',    icon:'\uE110', color:'#38bdf8', chanceKey:'shrineAlways', alwaysSpawn:true },
+  strongbox:  { id:'strongbox',  name:'Strongboxes',icon:'\uE112', color:'#f59e0b', chanceKey:'strongboxAlways', alwaysSpawn:true },
+  delirium:   { id:'delirium', name:'Delirium', icon:'\uE10E', color:'#94a3b8', chanceKey:'deliriumChance' },
+  outlaw:     { id:'outlaw',     name:'Outlaw',     icon:'\uE108', color:'#fbbf24', chanceKey:'outlawChance' }
 };
 
 const exileChance = { type:'minor', name:'Rogue Exile Chance', desc:'+25% Surpassing Chance for a Rogue Exile. Each full 100% guarantees one.', mod:{ exileChance:25 } };

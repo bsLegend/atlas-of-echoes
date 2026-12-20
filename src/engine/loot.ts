@@ -264,7 +264,7 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {},
   if (opts.source === 'breach' && !opts.noSplinter && Math.random() < (0.095 * (1 + (lb.breachSplinter || 0)))) {
     const amt = leagueCurrencyMult;
     audio.playDrop(CURRENCIES.breach_splinter.tier);
-    if (amt > 1) spawnFloater(x, y - 22, `✨ ${amt}× 🟣`, amt >= 3 ? '#f472b6' : '#fde047', amt >= 3);
+    if (amt > 1) spawnFloater(x, y - 22, `\uE100 ${amt}× \uE13B`, amt >= 3 ? '#f472b6' : '#fde047', amt >= 3);
     runtime.groundLoot.push({ kind:'currency', curId:'breach_splinter', amt, x, y, tx, ty, t:0 });
     recordCurrencyDrop('breach_splinter', amt);
     recordDropFeed({ kind:'currency', curId:'breach_splinter', amt });
@@ -273,7 +273,7 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {},
   if (opts.source === 'abyss' && Math.random() < (0.07 * (1 + (lb.abyssEyeBonus || 0)))) {
     const amt = leagueCurrencyMult;
     audio.playDrop(CURRENCIES.abyss_eye.tier);
-    if (amt > 1) spawnFloater(x, y - 22, `✨ ${amt}× 🟢`, amt >= 3 ? '#f472b6' : '#fde047', amt >= 3);
+    if (amt > 1) spawnFloater(x, y - 22, `\uE100 ${amt}× \uE139`, amt >= 3 ? '#f472b6' : '#fde047', amt >= 3);
     runtime.groundLoot.push({ kind:'currency', curId:'abyss_eye', amt, x, y, tx, ty, t:0 });
     recordCurrencyDrop('abyss_eye', amt);
     recordDropFeed({ kind:'currency', curId:'abyss_eye', amt });
@@ -282,7 +282,7 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {},
   if (opts.source === 'legion' && !opts.noSplinter && Math.random() < (0.09 * (1 + (lb.legionSplinter || 0)))) {
     const amt = leagueCurrencyMult;
     audio.playDrop(CURRENCIES.legion_splinter.tier);
-    if (amt > 1) spawnFloater(x, y - 22, `✨ ${amt}× ⚔️`, amt >= 3 ? '#f472b6' : '#fde047', amt >= 3);
+    if (amt > 1) spawnFloater(x, y - 22, `\uE100 ${amt}× \uE101`, amt >= 3 ? '#f472b6' : '#fde047', amt >= 3);
     runtime.groundLoot.push({ kind:'currency', curId:'legion_splinter', amt, x, y, tx, ty, t:0 });
     recordCurrencyDrop('legion_splinter', amt);
     recordDropFeed({ kind:'currency', curId:'legion_splinter', amt });
@@ -293,7 +293,7 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {},
     const cid = Math.random() < coinCh ? 'expedition_coin' : 'expedition_artifact';
     const amt = (cid === 'expedition_coin' ? 1 : (1 + Math.floor(Math.random() * 2))) * leagueCurrencyMult;
     audio.playDrop(CURRENCIES[cid].tier);
-    if (leagueCurrencyMult > 1) spawnFloater(x, y - 22, `✨ ${leagueCurrencyMult}× ${CURRENCIES[cid].icon}`, leagueCurrencyMult >= 3 ? '#f472b6' : '#fde047', leagueCurrencyMult >= 3);
+    if (leagueCurrencyMult > 1) spawnFloater(x, y - 22, `\uE100 ${leagueCurrencyMult}× ${CURRENCIES[cid].icon}`, leagueCurrencyMult >= 3 ? '#f472b6' : '#fde047', leagueCurrencyMult >= 3);
     runtime.groundLoot.push({ kind:'currency', curId:cid, amt, x, y, tx, ty, t:0 });
     recordCurrencyDrop(cid, amt);
     recordDropFeed({ kind:'currency', curId:cid, amt });
@@ -304,7 +304,7 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {},
     const coinScale = cid === 'tower_coin' ? (1 + (lb.outlawCoinBonus || 0)) : (cid === 'tower_token' ? (1 + (lb.outlawTokenBonus || 0)) : 1);
     const amt = Math.max(1, Math.round(coinScale)) * leagueCurrencyMult;
     audio.playDrop(CURRENCIES[cid].tier);
-    if (leagueCurrencyMult > 1) spawnFloater(x, y - 22, `✨ ${leagueCurrencyMult}× ${CURRENCIES[cid].icon}`, leagueCurrencyMult >= 3 ? '#f472b6' : '#fde047', leagueCurrencyMult >= 3);
+    if (leagueCurrencyMult > 1) spawnFloater(x, y - 22, `\uE100 ${leagueCurrencyMult}× ${CURRENCIES[cid].icon}`, leagueCurrencyMult >= 3 ? '#f472b6' : '#fde047', leagueCurrencyMult >= 3);
     runtime.groundLoot.push({ kind:'currency', curId:cid, amt, x, y, tx, ty, t:0 });
     recordCurrencyDrop(cid, amt);
     recordDropFeed({ kind:'currency', curId:cid, amt });
@@ -316,7 +316,7 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {},
     const cid = 'energy_core';
     const amt = leagueCurrencyMult;
     audio.playDrop(CURRENCIES[cid].tier);
-    if (amt > 1) spawnFloater(x, y - 22, `✨ ${amt}× ${CURRENCIES[cid].icon}`, amt >= 3 ? '#f472b6' : '#fde047', amt >= 3);
+    if (amt > 1) spawnFloater(x, y - 22, `\uE100 ${amt}× ${CURRENCIES[cid].icon}`, amt >= 3 ? '#f472b6' : '#fde047', amt >= 3);
     runtime.groundLoot.push({ kind:'currency', curId:cid, amt, x, y, tx, ty, t:0 });
     recordCurrencyDrop(cid, amt);
     recordDropFeed({ kind:'currency', curId:cid, amt });
@@ -327,7 +327,7 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {},
     const coinScale = cid === 'tower_coin' ? (1 + (lb.outlawCoinBonus || 0)) : (cid === 'tower_token' ? (1 + (lb.outlawTokenBonus || 0)) : 1);
     const amt = Math.max(1, Math.round(coinScale)) * leagueCurrencyMult;
     audio.playDrop(CURRENCIES[cid].tier);
-    if (leagueCurrencyMult > 1) spawnFloater(x, y - 22, `✨ ${leagueCurrencyMult}× ${CURRENCIES[cid].icon}`, leagueCurrencyMult >= 3 ? '#f472b6' : '#fde047', leagueCurrencyMult >= 3);
+    if (leagueCurrencyMult > 1) spawnFloater(x, y - 22, `\uE100 ${leagueCurrencyMult}× ${CURRENCIES[cid].icon}`, leagueCurrencyMult >= 3 ? '#f472b6' : '#fde047', leagueCurrencyMult >= 3);
     runtime.groundLoot.push({ kind:'currency', curId:cid, amt, x, y, tx, ty, t:0 });
     recordCurrencyDrop(cid, amt);
     recordDropFeed({ kind:'currency', curId:cid, amt });
@@ -360,7 +360,7 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {},
       if (!visible) return;
       if (alert) triggerDivineAlert(...alert);
       if (dropMult > 1) {
-        spawnFloater(x, y - 24, `✨ ${dropMult}× ${CURRENCIES[curId].icon}`, dropMult >= 3 ? '#f472b6' : '#fde047', dropMult >= 3);
+        spawnFloater(x, y - 24, `\uE100 ${dropMult}× ${CURRENCIES[curId].icon}`, dropMult >= 3 ? '#f472b6' : '#fde047', dropMult >= 3);
       }
       audio.playCurrencyDrop(curId);
       recordDropFeed({ kind:'currency', curId, amt });
@@ -373,8 +373,8 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {},
     if (visible) playItemDropSound(baseItem);
     if (visible && rarity === 'unique') {
       const ut = UNIQUE_TIERS[baseItem.utier ?? 3];
-      if (baseItem.utier === 0) triggerDivineAlert(`👑 [T0 CHASE UNIQUE] ${baseItem.name}!`, 'text-yellow-300');
-      else showLootBanner(`✨ [${ut.label}] ${baseItem.name}!`, baseItem.utier===1 ? 'text-orange-300' : 'text-amber-300');
+      if (baseItem.utier === 0) triggerDivineAlert(`\uE104 [T0 CHASE UNIQUE] ${baseItem.name}!`, 'text-yellow-300');
+      else showLootBanner(`\uE100 [${ut.label}] ${baseItem.name}!`, baseItem.utier===1 ? 'text-orange-300' : 'text-amber-300');
     }
     for (let d = 0; d < dropMult; d++) {
       const item = d === 0 ? baseItem : cloneDroppedItem(baseItem);
@@ -384,7 +384,7 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {},
       if (visible) recordDropFeed({ kind:'item', item });
     }
     if (visible && dropMult > 1) {
-      spawnFloater(x, y - 24, `✨ ${dropMult}× LOOT!`, dropMult >= 3 ? '#f472b6' : '#fde047', dropMult >= 3);
+      spawnFloater(x, y - 24, `\uE100 ${dropMult}× LOOT!`, dropMult >= 3 ? '#f472b6' : '#fde047', dropMult >= 3);
     }
   }
 
@@ -447,8 +447,8 @@ function pushStrongboxItem(item: Record<string, any>, bx: number, by: number, is
   if (item.rarity === 'unique') {
     const ut = UNIQUE_TIERS[item.utier ?? 3];
     audio.playDrop(ut.id <= 1 ? 5 : 3, item.utier);
-    if (item.utier === 0) triggerDivineAlert(`👑 [T0 CHASE UNIQUE] ${item.name}!`, 'text-yellow-300');
-    else showLootBanner(`✨ [${ut.label}] ${item.name}!`, item.utier === 1 ? 'text-orange-300' : 'text-amber-300');
+    if (item.utier === 0) triggerDivineAlert(`\uE104 [T0 CHASE UNIQUE] ${item.name}!`, 'text-yellow-300');
+    else showLootBanner(`\uE100 [${ut.label}] ${item.name}!`, item.utier === 1 ? 'text-orange-300' : 'text-amber-300');
   } else if (item.rarity === 'rare' && (item.lootTier || 1) >= 5) {
     audio.playT1Drop();
   }
@@ -592,9 +592,9 @@ export function dropStrongboxLoot(box: any) {
   }
 
   if (isMirrored) {
-    spawnFloater(box.x, box.y - 44, '🪞 MIRRORED LOOT FOUNTAIN!', '#38bdf8', true);
+    spawnFloater(box.x, box.y - 44, '\uE10D MIRRORED LOOT FOUNTAIN!', '#38bdf8', true);
   } else {
     const tMeta = STRONGBOX_TYPES[bType];
-    spawnFloater(box.x, box.y - 44, `${tMeta?.icon || '📦'} UNLOCKED!`, tMeta?.color || '#facc15', true);
+    spawnFloater(box.x, box.y - 44, `${tMeta?.icon || '\uE112'} UNLOCKED!`, tMeta?.color || '#facc15', true);
   }
 }

@@ -231,7 +231,7 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
   document.getElementById('hudMapIIR').textContent = `IIR: +${ms.iir}%`;
   document.getElementById('hudMapPack').textContent = `Pack: +${ms.pack}%`;
   document.getElementById('hudMapModList').innerHTML =
-    (runtime.mapCorrupted ? '<div class="text-red-400 font-bold uppercase text-[9.5px]">🔴 CORRUPTED MAP</div>' : '') +
+    (runtime.mapCorrupted ? '<div class="text-red-400 font-bold uppercase text-[9.5px]">\uE138 CORRUPTED MAP</div>' : '') +
     (runtime.mapVaalImplicit ? `<div class="text-red-300 font-semibold">• ${runtime.mapVaalImplicit.text}</div>` : '') +
     (mods.length
       ? mods.map(m => `<div>• ${m.text}</div>`).join('')

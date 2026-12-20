@@ -51,7 +51,7 @@ function startRitual(rt, proc: LeagueProc) {
   runtime.ritual.freeRerolls = Math.max(runtime.ritual.freeRerolls || 0, baseLb.ritualFreeRerolls || 0);
   runtime.ritual.activeAltarId = rt.id;
   audio.playRitualBell();
-  showLootBanner('🩸 BLOOD RITUAL BEGUN! Survive 3 Waves!', 'text-rose-300');
+  showLootBanner('\uE106 BLOOD RITUAL BEGUN! Survive 3 Waves!', 'text-rose-300');
 }
 
 export function tryActivateRitualNearby() {

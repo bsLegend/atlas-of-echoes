@@ -5,9 +5,9 @@ import { audio } from '../render/audio';
 import { openModal } from './modals/modalManager';
 import { focusAscendancy, treeDraft } from './modals/treeModal';
 
-export const crests: Record<AscendancyId, string> = { titan:'⛰', warbringer:'⚒', deadeye:'◎', pathfinder:'⚗',
-  stormweaver:'ϟ', chronomancer:'⌛︎', nightblade:'⚔', acolyte_of_chayula:'☾',
-  infernalist:'♨', blood_mage:'♦', shaman:'⚡︎', oracle:'✧' };
+export const crests: Record<AscendancyId, string> = { titan:'\uE125', warbringer:'\uE101', deadeye:'◎', pathfinder:'\uE129',
+  stormweaver:'ϟ', chronomancer:'\uE123', nightblade:'\uE101', acolyte_of_chayula:'\uE121',
+  infernalist:'\uE107', blood_mage:'\uE113', shaman:'\uE102', oracle:'✧' };
 
 export function initAscendancyToast() {
   on<number>('ASCENDANCY_MILESTONE_REACHED', level => {

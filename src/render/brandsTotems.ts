@@ -200,13 +200,13 @@ export function drawBrandsTotems(ctx:CanvasRenderingContext2D,project?,st?) {
       ctx.fillStyle='#653a21'; ctx.strokeStyle='#e9bf70'; ctx.lineWidth=2;
       ctx.fillRect(-9,-42,18,42); ctx.strokeRect(-9,-42,18,42);
       ctx.fillStyle=t.hitFlash>0 ? '#fff' : t.totemKind==='spell' ? '#c084fc' : '#fbbf24';
-      ctx.font='bold 34px serif'; ctx.textAlign='center';
+      ctx.font='bold 34px AtlasSigils, serif'; ctx.textAlign='center';
       if (t.totemKind==='slam') {
         ctx.fillRect(-24,-49,48,17);
         ctx.strokeRect(-24,-49,48,17);
         ctx.fillStyle='#8c3417';
-        ctx.fillText('♦',0,-30);
-      } else ctx.fillText(t.totemKind==='spell' ? '♦' : '➶',0,-28);
+        ctx.fillText('\uE113',0,-30);
+      } else ctx.fillText(t.totemKind==='spell' ? '\uE113' : '➶',0,-28);
       if (t.totemKind==='ballista') arc(0,-11,28,'#b77938',0.5,5);
       ctx.restore();
     }

@@ -316,7 +316,7 @@ body .poe-hdr-unique { color: #ffad68; background: radial-gradient(ellipse, #532
   box-shadow: inset 0 0 0 2px #070d18, inset 0 0 0 3px #d4b87a33, 0 3px 7px #0009;
 }
 #skillBar button:last-child { width: 75px; }
-#skillBar button > .font-mono { bottom: -9px; font-size: 10px; color: #efd7a1; }
+#skillBar button > .font-mono { bottom: -9px; line-height: 13px; font-size: 10px; color: #efd7a1; }
 #combatDock .tl-orb-glass {
   width: 110px;
   height: 110px;
@@ -619,7 +619,7 @@ body:has(#tlMenuDrawer:not(.hidden)) #dropFeed { display: none; }
   padding: 0;
   place-content: center;
   text-align: center;
-  font: 16px/19px Inter, sans-serif;
+  font: 16px/19px AtlasSigils, Inter, sans-serif;
 }
 #buffToggle[aria-expanded="false"] + #buffBar .buff-pill:not([data-counter=""])::after {
   content: attr(data-counter);
@@ -891,3 +891,25 @@ body:has(#activeMapModsPanel:not(.hidden)) #gemNotices {
 }
 .div-slots .ready::before { content:'✦'; position:absolute; top:-10px; left:0; right:0; color:var(--cyan); text-shadow:0 0 6px var(--cyan); }
 .div-slots button:hover, .div-slots [aria-pressed="true"] { border-color:var(--card-color); box-shadow:0 0 9px var(--card-color); }
+
+.gem-art {
+  display: inline-block;
+  vertical-align: middle;
+  flex: none;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 2px #000b);
+}
+
+.class-crest {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: #fff1c8;
+  font: 25px/1 AtlasSigils;
+  border: 1px solid var(--gold);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 80%, var(--crest), #0a0c1a 78%);
+  box-shadow: inset 0 0 0 3px #070914, inset 0 0 0 4px #b58b51aa;
+  text-shadow: 0 1px 3px #000;
+}

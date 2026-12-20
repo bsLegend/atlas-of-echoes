@@ -137,7 +137,7 @@ export function openAbyssalChamberChest(pr) {
 export function enterAbyssalDepths(ab) {
   if (runtime.mode !== 'map' || runtime.inAbyssDepths) return false;
   if (ab?.depthsPortal?.locked) {
-    showLootBanner('🚫 ABYSSAL DEPTHS PORTAL IS SEALED!', 'text-red-400');
+    showLootBanner('\uE13F ABYSSAL DEPTHS PORTAL IS SEALED!', 'text-red-400');
     return false;
   }
   if (ab && ab.depthsPortal) { ab.depthsPortal.entered = true; ab.state = 'done'; }
@@ -260,7 +260,7 @@ export function enterAbyssalDepths(ab) {
   recordLeagueQuestProgress('abyss', 'abyssDepths', 1);
   recordLeagueRun('abyss', 'completed');
   audio.playAbyssCrack();
-  showLootBanner(`🟢 ENTERED ABYSSAL DEPTHS!${dropMult>1?` (${dropMult}× DROPS!)`:''}`, 'text-emerald-300');
+  showLootBanner(`\uE139 ENTERED ABYSSAL DEPTHS!${dropMult>1?` (${dropMult}× DROPS!)`:''}`, 'text-emerald-300');
   if (typeof Engine3D !== 'undefined' && Engine3D.active) Engine3D.rebuildLevel();
   updateHUD(); saveGame();
   return true;
@@ -305,7 +305,7 @@ export function exitAbyssalDepths() {
   document.getElementById('zoneTitle').textContent = s.zoneTitle;
   document.getElementById('zoneSub').textContent = s.zoneSub;
   audio.playAbyssCrack();
-  showLootBanner('🌀 RETURNED TO ATLAS MAP', 'text-cyan-300');
+  showLootBanner('\uE10A RETURNED TO ATLAS MAP', 'text-cyan-300');
   if (typeof Engine3D !== 'undefined' && Engine3D.active) Engine3D.rebuildLevel();
   updateHUD(); saveGame();
   return true;

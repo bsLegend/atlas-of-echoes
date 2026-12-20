@@ -127,10 +127,10 @@ export function dropAfterlightBaseCurrency(x, y, _lb: Record<string, any> = {}, 
     if (r <= 0) { curId = cid; break; }
   }
   curId = balanceBonusOrb(curId);
-  if (curId === 'divine') triggerDivineAlert('👑 [AFTERLIGHT] DIVINE ORB!', 'text-amber-200');
+  if (curId === 'divine') triggerDivineAlert('\uE104 [AFTERLIGHT] DIVINE ORB!', 'text-amber-200');
   const totalAmt = mult;
   audio.playCurrencyDrop(curId);
-  if (mult > 1) spawnFloater(x, y - 22, `✨ ${mult}× ${CURRENCIES[curId].icon}`, mult >= 3 ? '#f472b6' : '#fde047', mult >= 3);
+  if (mult > 1) spawnFloater(x, y - 22, `\uE100 ${mult}× ${CURRENCIES[curId].icon}`, mult >= 3 ? '#f472b6' : '#fde047', mult >= 3);
   runtime.groundLoot.push({ kind:'currency', curId, amt: totalAmt, x, y, tx: x + (Math.random()-0.5)*46, ty: y + (Math.random()-0.5)*44, t:0 });
   recordCurrencyDrop(curId, totalAmt);
   recordDropFeed({ kind:'currency', curId, amt: totalAmt });
@@ -147,7 +147,7 @@ export function triggerAfterlightEvent(al) {
   return ev;
 }
 
-export function showAfterlightEventCue({ icon = '🕯️', title = 'AFTERLIGHT EVENT', subtitle = '', color = '#2dd4bf', wx = null, wy = null } = {}) {
+export function showAfterlightEventCue({ icon = '\uE117', title = 'AFTERLIGHT EVENT', subtitle = '', color = '#2dd4bf', wx = null, wy = null } = {}) {
   if (wx != null && wy != null) {
     runtime.effects.push({ type:'slam', x:wx, y:wy, r:125, life:0.55, maxLife:0.55, color });
     spawnFloater(wx, wy - 44, `${icon} ${title}`, color, true);
@@ -155,7 +155,7 @@ export function showAfterlightEventCue({ icon = '🕯️', title = 'AFTERLIGHT E
   const cueEl = document.getElementById('afterlightEventCue');
   if (!cueEl) return;
   cueEl.innerHTML = `<div class="arpg-panel rounded-xl px-4 py-2.5 text-center shadow-2xl border-2" style="border-color:${color};box-shadow:0 0 28px ${color}55">
-    <div class="text-[10px] uppercase tracking-widest font-bold" style="color:${color}">🕯️ RITE OF VIGIL EVENT</div>
+    <div class="text-[10px] uppercase tracking-widest font-bold" style="color:${color}">\uE117 RITE OF VIGIL EVENT</div>
     <div class="font-arpg text-base sm:text-lg font-extrabold text-white mt-0.5">${icon} ${title}</div>
     ${subtitle ? `<div class="text-xs text-slate-200 mt-0.5">${subtitle}</div>` : ''}
   </div>`;
@@ -193,7 +193,7 @@ function startAfterlight(al, proc: LeagueProc) {
     });
   }
   showLootBanner(
-    `🕯️ RITE OF VIGIL BEGUN: Escort ${cMeta.name}!`,
+    `\uE117 RITE OF VIGIL BEGUN: Escort ${cMeta.name}!`,
     'text-teal-300'
   );
 }
@@ -265,7 +265,7 @@ export function spawnAfterlightWave(al, isAnomaly = false, opts: Record<string, 
   } else if (goldenAmbush) {
     audio?.playAfterlightLantern?.();
     showAfterlightEventCue({
-      icon: '✨',
+      icon: '\uE100',
       title: 'GOLDEN WRAITH AMBUSH!',
       subtitle: spawnedGoldens > 1 ? 'Twin Golden Wraiths descend — slay them for a base-loot burst!' : 'A Golden Wraith ambushes the procession — slay it for a base-loot burst!',
       color: '#fde047',
@@ -275,7 +275,7 @@ export function spawnAfterlightWave(al, isAnomaly = false, opts: Record<string, 
     recordLeagueQuestProgress('afterlight', 'afterlightAnomalies', 1);
     audio?.playAfterlightLantern?.();
     showAfterlightEventCue({
-      icon: '⚠️',
+      icon: '\uE114',
       title: `VIGIL ANOMALY: ${anomalyTag.toUpperCase()}S!`,
       subtitle: 'Elite ambush pack grants bonus currency & Vigil progress!',
       color: '#fbbf24',
@@ -284,7 +284,7 @@ export function spawnAfterlightWave(al, isAnomaly = false, opts: Record<string, 
   } else if (spawnedGoldens > 0) {
     audio?.playDrop?.(3);
     showAfterlightEventCue({
-      icon: '✨',
+      icon: '\uE100',
       title: spawnedGoldens > 1 ? 'TWIN GOLDEN WRAITHS SPAWNED!' : 'GOLDEN WRAITH SPAWNED!',
       subtitle: 'Slay the glowing Golden Wraith for bonus loot & rare gear!',
       color: '#fde047',
@@ -312,7 +312,7 @@ export function spawnAfterlightBoss(al, lb: Record<string, any> = {}) {
   spawnAfterlightWave(al, false);
   audio?.playAfterlightBell?.();
   showAfterlightEventCue({
-    icon: '👻',
+    icon: '\uE132',
     title: bossName.toUpperCase(),
     subtitle: isTrueForm
       ? 'Rare True Form Boss Wraith — rich base-pool Unique & Currency hoard!'
@@ -320,7 +320,7 @@ export function spawnAfterlightBoss(al, lb: Record<string, any> = {}) {
     color: isTrueForm ? '#fbbf24' : '#5eead4',
     wx: al.curX, wy: al.curY
   });
-  showLootBanner(`👻 ${bossName.toUpperCase()} AWAKENS AT THE FINALE!`, isTrueForm ? 'text-amber-300' : 'text-teal-300');
+  showLootBanner(`\uE132 ${bossName.toUpperCase()} AWAKENS AT THE FINALE!`, isTrueForm ? 'text-amber-300' : 'text-teal-300');
 }
 
 export function openAfterlightReliquary(al) {
@@ -355,7 +355,7 @@ export function openAfterlightReliquary(al) {
     if (!it) return;
     if (it.rarity === 'unique' && it.utier === 0) {
       audio?.playDrop?.(5, 0);
-      triggerDivineAlert(`👑 [${cMeta.name.toUpperCase()} T0 UNIQUE] ${it.name}!`, 'text-yellow-300');
+      triggerDivineAlert(`\uE104 [${cMeta.name.toUpperCase()} T0 UNIQUE] ${it.name}!`, 'text-yellow-300');
     } else if (it.rarity === 'rare' && (it.lootTier || 1) >= 5) {
       audio?.playT1Drop?.();
     } else {

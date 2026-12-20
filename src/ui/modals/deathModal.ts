@@ -89,7 +89,7 @@ export function renderDeathModal() {
 
     <div class="rounded-xl bg-black/55 border border-slate-700/80 p-3 space-y-1.5">
       <div class="flex items-center justify-between gap-2">
-        <span class="text-[10.5px] uppercase tracking-wider font-bold text-amber-300">⚔️ Last Hit Details</span>
+        <span class="text-[10.5px] uppercase tracking-wider font-bold text-amber-300">\uE101 Last Hit Details</span>
         <div class="flex items-center gap-1">${tags.join('')}</div>
       </div>
       <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -101,7 +101,7 @@ export function renderDeathModal() {
 
     <div class="rounded-xl bg-black/55 border border-slate-700/80 p-3 space-y-2">
       <div class="flex items-center justify-between gap-2 flex-wrap">
-        <span class="text-[10.5px] uppercase tracking-wider font-bold text-rose-300">📊 Damage Taken (Last 5.0s)</span>
+        <span class="text-[10.5px] uppercase tracking-wider font-bold text-rose-300">\uE126 Damage Taken (Last 5.0s)</span>
         <div class="font-mono text-xs text-slate-200"><b class="text-red-300 text-sm">${Math.round(total5s)}</b> Total • <span class="text-amber-300">${Math.round(dps5s)}/s</span> • ${s.hitCount5s || 0} Event${(s.hitCount5s||0)===1?'':'s'}</div>
       </div>
       ${barSegments ? `<div class="w-full h-2.5 rounded-full overflow-hidden flex bg-slate-900 border border-slate-800">${barSegments}</div>` : ''}
@@ -109,7 +109,7 @@ export function renderDeathModal() {
     </div>
 
     <div class="rounded-xl bg-black/55 border border-slate-700/80 p-3 space-y-1.5">
-      <div class="text-[10.5px] uppercase tracking-wider font-bold text-slate-300">🕒 Incoming Damage Timeline (Last 5s)</div>
+      <div class="text-[10.5px] uppercase tracking-wider font-bold text-slate-300">\uE123 Incoming Damage Timeline (Last 5s)</div>
       <div class="space-y-1 max-h-44 overflow-y-auto pr-1">${eventsHtml || '<div class="text-xs text-slate-500">None</div>'}</div>
     </div>
   `;

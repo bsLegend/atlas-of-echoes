@@ -516,6 +516,9 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   if (isSpellSkill && (st.spellCritPct || 0) > 0) rawCrit *= (1 + st.spellCritPct / 100);
   rawCrit *= 1 + ((st.globalCritPct || 0) + (castParams.isAttack ? st.attackCritPct || 0 : 0))/100;
   rawCrit *= suppCritChanceMult;
+  const elementalBlocker = baseDmg === 0 && ['cold','fire','light'].includes(sk.elem)
+    ? suppDefs.find(g => g.noElements)?.name ?? (st.uniques.has('cold_iron') ? 'Cold Iron Point' : st.uniques.has('starforge') ? 'Starforge' : null)
+    : null;
   const pureDot = skillId==='wintertide_brand' || sk.type==='wall' || sk.type==='rf';
   const critChance = pureDot ? 0 : st.shrineDiamond ? 100 : st.keystones.has('rt') || st.keystones.has('precise_technique') ? 0 : Math.max(0, Math.min(98, rawCrit));
   const elusiveBonus = ((st.elusiveEffect || 0) > 0 || supps.includes('nightblade')) ? suppElusiveCritMulti : 0;
@@ -644,7 +647,7 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   return {
     curseInfo, bane, vortex, brand, totem, sk, medium, supps, rawLvl, skLvl, bonusLvl: skLvl-rawLvl, manaCost, effectiveCd, castsPerSec: vortex ? 1/effectiveCd : hitsPerSec,
     dotDps, low, high, minFactor, maxFactor, dmgMin, dmgMax, avgHit:curseInfo ? 0 : avgHit, critChance, critMulti, projCount, aoeRadius:curseInfo?.radius ?? aoeRadius, effectiveElem, woRates, woOverlap,
-    dmgMap: bd.dmgMap, shares: bd.shares, appliedConversions: bd.appliedConversions, appliedExtras: bd.appliedExtras, brutalityBlocked: bd.brutalityBlocked,
+    dmgMap: bd.dmgMap, shares: bd.shares, appliedConversions: bd.appliedConversions, appliedExtras: bd.appliedExtras, brutalityBlocked: bd.brutalityBlocked, elementalBlocker,
     hasCoC, cocOrder, cocMaxAPS, cocIcdMs, cocProcsPerSec, cocEstDps, singleDps, totalDps, combos:curseInfo ? [] : combos
   };
 }
@@ -734,9 +737,13 @@ export function showSkillTooltip(e, sid, level = 0, index = -1) {
   const brutalityWarnHtml = m.brutalityBlocked
     ? `<div class="text-[10px] text-rose-400 font-semibold">\uE114 Brutality blocks all non-Physical damage!</div>`
     : '';
+  const baseColdHtml = sid === 'ice_spear'
+    ? `<div class="text-cyan-200">Base cold damage ${sk.baseMin}–${sk.baseMax}</div>`
+    : '';
   const breakdownHtml = `<div class="bg-black/50 border border-slate-700/80 rounded px-2 py-1.5 space-y-0.5">
     <div class="text-[10px] uppercase tracking-wider text-slate-300 font-semibold">Damage Type Breakdown</div>
-    ${barHtml}${elemRowsHtml || '<div class="text-[10px] text-slate-500 italic">0 Damage</div>'}${convHtml}${extraHtml}${brutalityWarnHtml}
+    ${baseColdHtml}${barHtml}${elemRowsHtml || '<div class="text-[10px] text-slate-500 italic">0 Damage</div>'}${convHtml}${extraHtml}${brutalityWarnHtml}
+    ${m.elementalBlocker ? `<div class="text-[10px] text-rose-400 font-semibold">${m.elementalBlocker} blocks elemental damage.</div>` : ''}
   </div>`;
   const suppLines = [
     ...m.supps.map(gid => {

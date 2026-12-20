@@ -97,7 +97,7 @@ const curves:Record<string,Curve> = {
   explosive_arrow: {cost:[7,11],effect:[90,130],min:[10,420],max:[15,630],convert:['fire',100],step:0.115},
   elemental_hit: {cost:[6,10],effect:[110,145],min:[20,580],max:[36,1060],step:0.115},
   galvanic_arrow: {cost:[6,10],effect:[110,150],convert:['light',50],step:0.115},
-  ice_spear: {cost:[8,22],effect:[160,200],min:[18,720],max:[27,1080],step:0.118},
+  ice_spear: {cost:[8,22],effect:[160,320],min:[18,1440],max:[27,2160],step:0.118},
   incinerate: {cost:[3,5],effect:[40,55],min:[8,220],max:[12,330],step:0.115},
   rolling_magma: {cost:[6,21],effect:[240,310],min:[11,1520],max:[17,2280],step:0.12},
   blazing_salvo: {cost:[8,23],effect:[65,85],min:[14,380],max:[21,570],step:0.115},

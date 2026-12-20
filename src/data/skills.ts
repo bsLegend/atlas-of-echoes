@@ -82,7 +82,7 @@ const definitions = {
     desc:"Fires an arrow accompanied by a short-range lightning cone in front of the player (100% Phys→Light in cone). Projectile Speed scales cone length." },
   ice_spear: { id:'ice_spear', name:'Ice Spear', icon:'\uE113', cls:'elementalist', kind:'spell', type:'proj', elem:'cold', range:600, color:'#7dd3fc',
     tags:['Spell','Projectile','Cold'], cd:0.7, isSpell:true, castTimeSec:0.7, baseCrit:7, proj:1, projSpeedMps:18, speed:900, pierces:1,
-    desc:"Fires a fast icy spear. Second Form (after traveling 30% range): gains +300% inc Crit Chance, +50% Crit Multi, and pierces less." },
+    desc:"Fires an icy spear that pierces one enemy. After traveling 30% of its range, it loses that pierce and gains 300% increased critical strike chance and +50% critical strike multiplier." },
   incinerate: { id:'incinerate', name:'Incinerate', icon:'\uE107', cls:'elementalist', kind:'spell', type:'aoe', elem:'fire', range:200, color:'#fb923c',
     tags:['Spell','AoE','Channelling','Fire'], cd:0.25, isSpell:true, castTimeSec:0.25, baseCrit:5, stages:8,
     desc:"Channel a widening cone of fire (+25% more dmg per stage). Releasing fires a massive wave dealing 500% more Hit & Ignite damage at max stages." },

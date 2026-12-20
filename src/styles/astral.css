@@ -60,10 +60,10 @@
   #minimapBox.in-hideout canvas { width: 100%; height: auto; }
 }
 #modalBackdrop, .tl-panel, .arpg-panel { scrollbar-color: #9c865f #080d18; scrollbar-width: thin; }
-#characterSlots, #gearPanel > .grid > div, #invGrid { scrollbar-width: thin; }
+#characterSlots, #gearPanel > .grid > div, #invGrid, #craftBenchPanel, #craftBenchPanel * { scrollbar-width: thin; }
 /* In Chromium, inherited scrollbar-color overrides the game's custom scrollbar. */
 @supports selector(::-webkit-scrollbar) {
-  #characterSlots, #gearPanel > .grid > div, #invGrid { scrollbar-color: auto; scrollbar-width: auto; }
+  #characterSlots, #gearPanel > .grid > div, #invGrid, #craftBenchPanel, #craftBenchPanel * { scrollbar-color: auto; scrollbar-width: auto; }
 }
 body .arpg-panel, body .tl-panel {
   background: var(--glass);
@@ -146,6 +146,10 @@ body .poe-hdr-unique { color: #ffad68; background: radial-gradient(ellipse, #532
 #craftDrawer:not(.hidden) + #gearPanel { display:none; }
 #craftBenchPanel { display:grid; grid-template-columns: minmax(0, 9fr) minmax(0, 11fr); min-height:0; flex:1; gap:18px; }
 #craftBenchPanel > section { overflow-y:auto; padding-right:5px; }
+/* Rerolls change damage lines and affix counts. Keep currency under the pointer. */
+#craftBenchPanel .bench-weapon { height: 208px; }
+#craftBenchPanel .bench-affixes { height: 190px; overflow-y: auto; }
+#craftBenchPanel .arpg-btn:hover:enabled { transform: none; }
 .bench-crafted { color:#57caff; font-weight:600; }
 .bench-recipes { display:flex; flex-direction:column; gap:10px; font-size:12px; }
 .bench-recipes .tl-tab { padding:8px 2px; }

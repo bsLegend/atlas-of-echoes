@@ -16,12 +16,14 @@ function lastPlayed(time: number) {
 export function renderCharSelectModal() {
   const { slots, activeSlotIndex } = getSaveContainer();
   const full = !slots.includes(null);
+  const countEl = document.getElementById('characterSlotCount');
+  if (countEl) countEl.textContent = `${slots.filter(Boolean).length} / ${slots.length} slots used`;
   document.getElementById('characterSlots').innerHTML = slots.map((slot, i) => {
     const action = (arg: string) => `data-action="character-slot" data-arg="${arg}" data-idx="${i}"`;
     const number = `<span class="slot-number">Slot ${i + 1}</span>`;
     if (!slot) return `<section class="save-slot empty">
       <button class="slot-create" ${action('create')}>${number}
-        <span><strong>＋ Empty Save Slot</strong><small>Click to create a new character</small></span>
+        <span><strong>＋ Empty Save Slot</strong><small>Click to create a new character, or import a save</small></span>
       </button>
       <div class="slot-actions"><button ${action('import')}>Import</button></div>
     </section>`;

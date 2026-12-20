@@ -318,8 +318,11 @@
   <!-- MODAL BACKDROP -->
   <div id="modalBackdrop" class="fixed inset-0 z-40 bg-black/70 backdrop-blur-[2px] hidden items-center justify-center p-3">
     <div id="modal-characters" class="modal-box hidden arpg-panel rounded-xl p-5" role="dialog" aria-labelledby="charactersTitle">
-      <div class="flex justify-between items-center mb-3">
-        <h2 id="charactersTitle" class="font-arpg text-2xl font-bold text-amber-300">Character Saves</h2>
+      <div class="flex justify-between items-center mb-3 shrink-0">
+        <div class="flex items-baseline gap-3">
+          <h2 id="charactersTitle" class="font-arpg text-2xl font-bold text-amber-300">Character Saves</h2>
+          <span id="characterSlotCount" class="text-xs text-slate-400"></span>
+        </div>
         <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs text-slate-300">Close</button>
       </div>
       <div id="characterSlots"></div>

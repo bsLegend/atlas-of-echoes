@@ -33,6 +33,7 @@
 }
 #modal-skills .medium-list button { display: block; width: 100%; white-space: normal; }
 #modal-characters, #modal-class { --panel-height: 610px; }
+#modal-characters:not(.hidden) { display: flex; flex-direction: column; overflow: hidden; }
 #modal-death, #modal-outlaw_bounty { --panel-height: 480px; }
 #modal-ascendancy, #modal-map, #modal-ritual, #modal-expedition { --panel-height: 696px; }
 #modal-tree, #modal-atlas, #modal-codex { --panel-height: 880px; }

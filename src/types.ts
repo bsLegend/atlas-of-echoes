@@ -830,7 +830,7 @@ export interface AscendancyDef {
   nodes: AscendancyNodeDef[];
 }
 
-export const MAX_SAVE_SLOTS = 5;
+export const MAX_SAVE_SLOTS = 20;
 
 export interface CharacterSlotMeta {
   slotIndex: number;

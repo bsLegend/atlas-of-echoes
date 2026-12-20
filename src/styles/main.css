@@ -464,14 +464,14 @@ img[data-legendary] {
 }
 
 /* Character saves */
-#modal-characters { width: 720px; max-width: 100%; max-height: 90vh; overflow-y: auto; }
-#characterSlots { display: grid; gap: 8px; }
+#modal-characters { width: 720px; max-width: 100%; max-height: 90vh; }
+#characterSlots { display: grid; gap: 8px; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; align-content: start; padding-right: 4px; }
 .save-slot {
   display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
   min-height: 92px; padding: 12px 16px; text-align: left;
   border: 1px solid #6c5735; border-radius: 9px; background: #070b13c9; color: #fde68a;
 }
-.slot-number { color: #c9ab7a; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
+.slot-number { flex: none; min-width: 56px; color: #c9ab7a; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
 .save-slot strong { font-size: 15px; }
 .save-slot small { display: block; font-size: 12px; color: #cbd5e1; }
 .save-slot.current { border-color: #e6b951; background: linear-gradient(110deg,#352916,#101522); }
@@ -482,6 +482,7 @@ img[data-legendary] {
 .slot-actions button, .slot-actions span { padding: 6px 11px; border-radius: 5px; }
 .slot-actions span { background: #064e3b; color: #a7f3d0; border-radius: 20px; }
 .slot-actions button { background: #191d27; border: 1px solid #665637; }
+.slot-actions [data-arg="import"] { color: var(--cyan); border-color: #0e7490; }
 .slot-actions [data-arg="delete"] { color: #fca5a5; border-color: #743737; }
 .slot-actions button:enabled:hover { border-color: currentColor; }
 .slot-actions button:disabled { opacity: .4; cursor: not-allowed; }

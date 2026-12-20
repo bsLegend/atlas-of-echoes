@@ -11,6 +11,7 @@ globalThis.document = { getElementById: () => canvas, createElement: () => canva
 globalThis.window = { addEventListener() {} };
 const save = await server.ssrLoadModule('/src/state/save.ts');
 const store = await server.ssrLoadModule('/src/state/store.ts');
+const { MAX_SAVE_SLOTS } = await server.ssrLoadModule('/src/types.ts');
 const { runtime } = store;
 let raw;
 globalThis.localStorage = { getItem: () => raw, setItem: (_, value) => { raw = value; } };
@@ -28,7 +29,8 @@ test('legacy migration, slot isolation and reload', () => {
   hero.maxTierUnlocked = 12;
   raw = JSON.stringify(hero);
   store.setState(save.loadGame());
-  assert.equal(JSON.parse(raw).slots.length, 5);
+  assert.equal(MAX_SAVE_SLOTS, 20);
+  assert.equal(JSON.parse(raw).slots.length, MAX_SAVE_SLOTS);
   assert.equal(JSON.parse(raw).slots[0].data.currencies.chaos, 42);
   store.state.unspentPts = 13;
   store.state.hideoutLayout = { vendor: {x: 413, y: 712} };
@@ -83,18 +85,19 @@ test('first creation, full slots, deleted active fallback and empty file', () =>
   save.createCharacterInSlot(0, 'witch');
   assert.equal(store.state.classId, 'druid');
   assert.equal(save.copySlot(0, 0), false);
-  for (let i = 1; i < 5; i++) assert.ok(save.copySlot(0, i));
+  for (let i = 1; i < MAX_SAVE_SLOTS; i++) assert.ok(save.copySlot(0, i));
   assert.equal(save.copySlot(0), false);
-  assert.equal(save.switchToSlot(5), false);
+  assert.equal(save.switchToSlot(MAX_SAVE_SLOTS), false);
   assert.ok(save.deleteSlot(2));
   assert.equal(save.getSaveContainer().activeSlotIndex, 0);
-  for (const i of [0, 1, 3, 4]) {
+  const remaining = Array.from({ length: MAX_SAVE_SLOTS }, (_, i) => i).filter(i => i !== 2);
+  for (const i of remaining) {
     assert.equal(save.getSaveContainer().activeSlotIndex, i);
     assert.ok(save.deleteSlot(i));
   }
   save.saveGame();
   assert.equal(save.loadGame(), null);
-  assert.deepEqual(JSON.parse(raw).slots, Array(5).fill(null));
+  assert.deepEqual(JSON.parse(raw).slots, Array(MAX_SAVE_SLOTS).fill(null));
 });
 
 test('character export isolates each slot and includes unsaved progress without writing', () => {
@@ -167,11 +170,50 @@ test('short containers recover an occupied slot and failed writes leave it activ
   raw = JSON.stringify({ activeSlotIndex: 4, slots: [null, { data: save.createNewSave('witch') }] });
   store.setState(save.loadGame());
   assert.equal(save.getSaveContainer().activeSlotIndex, 1);
-  assert.equal(JSON.parse(raw).slots.length, 5);
+  assert.equal(JSON.parse(raw).slots.length, MAX_SAVE_SLOTS);
+  const origSetItem = localStorage.setItem;
   localStorage.setItem = () => { throw Error('quota'); };
-  assert.equal(save.importCharacter(0, save.serializeCharacter(1)), false);
-  assert.equal(save.deleteSlot(1), false);
-  save.createCharacterInSlot(0, 'ranger');
+  try {
+    assert.equal(save.importCharacter(0, save.serializeCharacter(1)), false);
+    assert.equal(save.deleteSlot(1), false);
+    save.createCharacterInSlot(0, 'ranger');
+    assert.equal(store.state.classId, 'witch');
+    assert.equal(save.getSaveContainer().slots[0], null);
+  } finally {
+    localStorage.setItem = origSetItem;
+  }
+});
+
+test('5-slot container upgrades to 20 slots and importing into slot 20 persists', () => {
+  const witch = save.createNewSave('witch');
+  witch.level = 55;
+  const ranger = save.createNewSave('ranger');
+  ranger.level = 30;
+  const legacySlots = [
+    { meta: { slotIndex: 0, createdAt: 1, lastPlayedAt: 1 }, data: witch },
+    null,
+    { meta: { slotIndex: 2, createdAt: 2, lastPlayedAt: 2 }, data: ranger },
+    null,
+    null,
+  ];
+  raw = JSON.stringify({ version: 6, activeSlotIndex: 2, slots: legacySlots });
+  store.setState(save.loadGame());
+  const container = save.getSaveContainer();
+  assert.equal(container.slots.length, MAX_SAVE_SLOTS);
+  assert.equal(container.activeSlotIndex, 2);
+  assert.equal(container.slots[0].data.level, 55);
+  assert.equal(container.slots[2].data.level, 30);
+  assert.equal(container.slots[MAX_SAVE_SLOTS - 1], null);
+  assert.equal(JSON.parse(raw).slots.length, MAX_SAVE_SLOTS);
+
+  const exported = save.serializeCharacter(0);
+  assert.ok(save.importCharacter(MAX_SAVE_SLOTS - 1, exported));
+  assert.equal(save.getSaveContainer().activeSlotIndex, MAX_SAVE_SLOTS - 1);
   assert.equal(store.state.classId, 'witch');
-  assert.equal(save.getSaveContainer().slots[0], null);
+  assert.equal(store.state.level, 55);
+
+  const reloaded = save.loadGame();
+  assert.equal(reloaded.classId, 'witch');
+  assert.equal(reloaded.level, 55);
+  assert.equal(save.getSaveContainer().slots[2].data.level, 30);
 });

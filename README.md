@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/logo.svg?v=3" alt="Atlas of Echoes" width="760" />
+  <img src="assets/banner.jpg" alt="Atlas of Echoes" width="100%" />
 </p>
 
 <p align="center">

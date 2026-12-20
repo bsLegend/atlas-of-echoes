@@ -7,6 +7,7 @@ import { SUPPORT_GEMS, getEffectiveSkillTags, getSupportDefs, isSupportCompatibl
 import { DELIRIUM_ORBS, OVERREALM_SHADOWS } from '../data/leagues';
 import { deliriousPct } from '../engine/leagues/delirium';
 import { currentAscendancy, optionsFor, getTotalAscendancyPoints } from '../engine/ascendancy';
+import { startFlask } from '../engine/flasks';
 import { ascCombat } from '../engine/ascendancyEffects';
 import { CLASSES } from '../data/classes';
 
@@ -585,6 +586,30 @@ export function updateBarsHUD() {
   document.getElementById('xpBarFill').style.width = state.level >= MAX_PLAYER_LEVEL ? '100%' : `${Math.min(100, (state.xp / Math.max(1, state.nextXp)) * 100)}%`;
   const xpPctHud = state.level >= MAX_PLAYER_LEVEL ? 'MAX' : `${((state.xp / Math.max(1, state.nextXp)) * 100).toFixed(1)}% XP`;
   setHudText('charInfoText', `Lv.${state.level} ${currentAscendancy()?.name ?? CLASSES[state.classId].name} • ${xpPctHud}`);
+  const bark=document.getElementById('wardenBark'), avatar=document.getElementById('wardenAvatar');
+  const powers=ascCombat();
+  const detonate=document.getElementById('mineDetonate');
+  if (detonate) {
+    const mines=powers.devices.filter(d=>d.kind==='mine').length;
+    detonate.hidden=!mines;
+    if (mines) setHudText('mineDetonate','[5] Detonate '+mines);
+  }
+  if (bark) {
+    bark.hidden=!st.asc.mothersTeachings;
+    if (!bark.hidden) {
+      const cd=Math.ceil(powers.timers.barkCd-powers.time);
+      setHudText('wardenBark','[3] Bark '+(powers.barkskin?powers.bark:'Off')+(cd>0?' '+cd+'s':''));
+      bark.toggleAttribute('disabled',cd>0);
+    }
+  }
+  if (avatar) {
+    avatar.hidden=!st.asc.avatarOfTheWilds;
+    if (!avatar.hidden) {
+      const left=Math.ceil(powers.timers.unbound-powers.time);
+      setHudText('wardenAvatar','[4] '+(left>0?'Unbound '+left+'s':'Fury '+powers.fury+'/100'));
+      avatar.toggleAttribute('disabled',powers.fury<100 || powers.timers.avatarCd>powers.time);
+    }
+  }
   setHudText('flaskHpCharges', `${p.flasks.hp}/5`);
   setHudText('flaskMpCharges', `${p.flasks.mp}/5`);
 
@@ -754,14 +779,9 @@ export function updateBarsHUD() {
 }
 
 export function useFlask(type) {
-  const p = runtime.player; if (p.flasks[type] <= 0) return;
-  const stats = getPlayerStats();
-  if (type==='mp' && !stats.maxMp || type==='hp' && !stats.lifeRecovery) return;
-  if (stats.asc.masterAlchemist) p.bleedT=p.poisonT=p.strongboxIgniteT=p.freezeT=0;
-  if (Math.random()*100 >= (stats.gear.flaskSaving||0)+(stats.asc.masterAlchemist?50:0)) p.flasks[type]--;
-  const mbBoost = (1+((stats.gear.flaskRecovery||0)+(type==='hp'?stats.gear.lifeFlask||0:0))/100)*(1+(stats.gear.flaskEffect||0)/100);
-  if (type === 'hp') { p.hp = Math.min(Math.max(p.hp,p.maxHp), p.hp + p.maxHp*0.45*mbBoost*stats.lifeRecovery); spawnFloater(p.x, p.y-24, '+LIFE', '#4ade80', false); }
-  else { p.mp = Math.min(p.maxMp, p.mp + p.maxMp*0.5*mbBoost); spawnFloater(p.x, p.y-24, '+MANA', '#60a5fa', false); }
+  if ((type!=='hp' && type!=='mp') || !startFlask(type,getPlayerStats())) return;
+  const p=runtime.player;
+  spawnFloater(p.x,p.y-24,type==='hp'?'+LIFE':'+MANA',type==='hp'?'#4ade80':'#60a5fa',false);
   audio.playDash();
 }
 
@@ -869,6 +889,16 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     buffs.push({key,label,title:label,category:'Active skills',icon,stacks:n+'/'+max,stats:[label],
       accentColor:'#fbbf24',pillClass:'buff-pill pointer-events-auto px-2 py-0.5 rounded border border-amber-400/60 bg-black/80 text-[10px] text-amber-200'});
   }
+  for (const key of ['hp','mp'] as const) {
+    const active=ascCombat().flasks[key][0];
+    if (!active) continue;
+    const label=key==='hp'?'Life Flask':'Mana Flask';
+    buffs.push({key:key+'Flask',label,title:label,category:'Flasks',icon:key==='hp'?'+':'?',
+      stacks:active.time.toFixed(1)+'s',stats:[Math.round(active.rate)+' per second'],
+      accentColor:key==='hp'?'#f87171':'#60a5fa',pillClass:'buff-pill pointer-events-auto px-2 py-0.5 rounded border border-cyan-400/60 bg-black/80 text-[10px] text-cyan-200'});
+  }
+  const cry=ascCombat().cry;
+  if (cry.exerts) count('Exerted attacks','?',cry.exerts,(2+(st.gear?.extraExert||0))*(st.asc?.warBringer?2:1));
   if (runtime.brands.length) count('Brands','ϟ',runtime.brands.length,st.maxBrands);
   if (runtime.totems.length) {
     const cap = Math.max(0,1+st.maxTotems-Number(st.keystones.has('runebinder')));
@@ -1349,8 +1379,8 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
       accentColor: '#ea580c',
       stacks: `${st.rage}/${st.maxRage}`,
       stats: [
-        `+${+(st.rage*0.7).toFixed(1)}% More Attack Damage`,
-        `+${Math.round(st.rage * 0.4)}% Increased Attack Speed`,
+        `+${st.rageEffect}% More Attack Damage`,
+        ...(st.asc.craveTheSlaughter?[`+${st.rageEffect}% Increased Attack Speed`]:[]),
       ],
     });
   }

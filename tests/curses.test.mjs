@@ -180,6 +180,7 @@ test('Alchemist grants charges once per cooldown and produces separate elemental
 
 test('attack rewards, Warlord stun and kill charges stay specific to each Mark',async()=>{
   const {killEnemy} = await load('engine/combat');
+  const {tickLeech} = await load('engine/ascendancyEffects');
   for(const [id,charge] of [['poachers_mark','frenzy'],['warlords_mark','end'],['assassins_mark','power']]) {
     setup();
     const e=enemy(), p=r.player;
@@ -187,7 +188,9 @@ test('attack rewards, Warlord stun and kill charges stay specific to each Mark',
     apply(e,id,20,{});
     if (charge==='frenzy') {
       fixed(()=>applyDamage(e,100,'phys',[],'cleave'));
-      close(p.hp,25+getPlayerStats().leech*0.22);
+      close(p.hp,25);
+      tickLeech(1,getPlayerStats());
+      close(p.hp,25+(e.maxHp-e.hp)*getPlayerStats().leech/100);
       close(p.mp,18);
       close(e.maxHp-e.hp,135*1.2);
     }
@@ -195,6 +198,7 @@ test('attack rewards, Warlord stun and kill charges stay specific to each Mark',
       fixed(()=>applyDamage(e,100,'phys',[],'cleave'),0.3);
       close(e.stunT,0.7);
       close(p.warlordT,3);
+      tickLeech(1,getPlayerStats());
       assert.ok(p.mp>10 && p.hp>10);
       p.warlordT=0;
     }

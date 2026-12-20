@@ -156,6 +156,9 @@ const curves:Record<string,Curve> = {
   blink_arrow: {cost:[14,20],effect:[100,135]},
   flicker: {cost:[5,8],effect:[177,409]},
   phase_dash: {cost:[8,13]},
+  lightning_spire_trap:{cost:[13,25],effect:[65,85],min:[15,238],max:[45,713],step:.11},
+  stormblast_mine:{cost:[2,6],effect:[120,130],min:[3,367],max:[8,1102],step:.11},
+  intimidating_cry: {cost:[13,19]},
   phase_run: {cost:[8,13]}
 };
 

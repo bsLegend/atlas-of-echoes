@@ -124,6 +124,7 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
     }
 
     const extraFrom = createEmptyConvTable();
+    if (gear.physExtraLight) extraFrom.phys.light=gear.physExtraLight;
     if (gear.physExtraCold) extraFrom.phys.cold=gear.physExtraCold;
     if ((st.physAsExtraFire || 0) > 0) extraFrom.phys.fire = (extraFrom.phys.fire || 0) + st.physAsExtraFire;
     if ((gear.physAsChaos || 0) > 0) extraFrom.phys.chaos = (extraFrom.phys.chaos || 0) + gear.physAsChaos;
@@ -245,7 +246,7 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
   if (st.lifetapActive || (opts.forTooltip && supps.includes('lifetap'))) globalMoreMult *= 1.20;
   if (st.infusionActive || (opts.forTooltip && supps.includes('infused_channelling'))) globalMoreMult *= 1.08;
   const effRage = isAttack ? ((st.rage || 0) > 0 ? st.rage : (opts.forTooltip && supps.includes('rage') ? 25 : 0)) : 0;
-  if (effRage > 0) globalMoreMult *= (1 + effRage * 0.007*(st.asc?.riteOfRuin?1.5:1));
+  if (effRage > 0) globalMoreMult *= (1 + effRage * 0.01*(st.asc?.riteOfRuin?1.5:1));
   if (opts.forTooltip && isSpell && supps.includes('arcane_surge') && !((player?.arcaneSurgeBuffT || 0) > 0)) {
     globalMoreMult *= 1.20;
   }
@@ -324,6 +325,7 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
   const dmgScale = opts.dmgScale ?? 1;
   const elemPct = st.elemDmgPct || 0;
   const sharedInc = ironWill
+    + (sk.type==='mine'?gear.mineDamage||0:sk.type==='trap'?gear.trapDamage||0:0)
     + (sk.tags.includes('AoE') ? gear.areaDamage||0 : 0)
     + (sk.tags.includes('Melee') ? gear.meleeDamage||0 : 0)
     + ((isSpell && st.keystones?.has('iron_will') && !ironWill) || (isAttack && sk.tags.includes('Projectile') && st.keystones?.has('iron_grip')) ? Math.floor((st.str||0)/5) : 0)

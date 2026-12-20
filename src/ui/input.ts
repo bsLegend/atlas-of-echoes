@@ -44,6 +44,8 @@ import { clearGameplayInput, runtime, state } from '../state/store';
 import { collectCard } from '../state/divination';
 import { inventoryCapacity } from '../engine/ascendancy';
 
+import { detonateMines } from '../engine/devices';
+import { toggleWardenPower } from '../engine/ascendancyEffects';
 import { showLootBanner, toggleHudDrawer, triggerDivineAlert, updateHUD, useFlask } from './hud';
 
 import { closeCraftBench, getCraftTargetItem } from './modals/crafting';
@@ -340,6 +342,9 @@ export function initInput() {
     }
     else if (e.code === 'Digit1') useFlask('hp');
     else if (e.code === 'Digit2') useFlask('mp');
+    else if (e.code==='Digit5' && !e.repeat) detonateMines();
+    else if (e.code==='Digit3' && !e.repeat) toggleWardenPower('bark');
+    else if (e.code==='Digit4' && !e.repeat) toggleWardenPower('avatar');
     else if (e.code === 'KeyM') openModal('map');
     else if (e.code === 'KeyK') openModal('skills');
     else if (e.code === 'KeyP') openModal('tree');

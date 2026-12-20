@@ -174,6 +174,15 @@ const definitions = {
   blink_arrow:     { id:'blink_arrow',     name:'Blink Arrow',     icon:'\uE116', cls:'ranger',       kind:'attack', type:'dash_blink_arrow', elem:'phys', cd:3, range:300, proj:6, speed:700, pierces:2, color:'#38bdf8', tags:['Attack','Bow','Projectile','Movement','Travel','Blink'], desc:'Blinks toward cursor and fires 6 piercing arrows in a ring on arrival.' },
   flicker:         { id:'flicker',         name:'Flicker Strike',  icon:'\uE102', cls:'assassin',     kind:'attack', type:'dash_flicker', elem:'phys', cd:2, range:330, color:'#c084fc', tags:['Attack','Melee','Strike','AoE','Movement','Travel','Blink'], desc:'Teleports to the nearest enemy and strikes in a Physical shockwave.' },
   phase_dash:      { id:'phase_dash',      name:'Phase Dash',      icon:'\uE10E', cls:'witch',  kind:'spell', isSpell:true, type:'dash_phase', elem:'phys', cd:4, range:280, color:'#34d399', tags:['Spell','Movement','Travel','Blink','Duration','Guard'], desc:'Phase-dash toward cursor, gaining brief Phasing and +25% Movement Speed.' },
+  lightning_spire_trap:{id:'lightning_spire_trap',name:'Lightning Spire Trap',icon:'\uE102',cls:'assassin',kind:'spell',isSpell:true,
+    type:'trap',elem:'light',color:'#67e8f9',cd:8,cooldownSec:8,range:400,reqLvlStart:28,baseCrit:6,
+    tags:['Trap','Spell','Duration','AoE','Lightning'],desc:'Throw a trap that strikes three areas repeatedly when triggered. Throwing speed increases strike frequency.'},
+  stormblast_mine:{id:'stormblast_mine',name:'Stormblast Mine',icon:'\uE102',cls:'assassin',kind:'spell',isSpell:true,
+    type:'mine',elem:'light',color:'#c4b5fd',cd:.25,range:400,baseCrit:6,
+    tags:['Mine','Spell','AoE','Nova','Lightning','Aura'],desc:'Reserve Mana to place a mine. Nearby enemies take increased damage. Use Detonate to begin a sequence.'},
+  intimidating_cry: {id:'intimidating_cry',name:'Intimidating Cry',icon:'\uE122',cls:'berserker',kind:'warcry',type:'warcry',
+    elem:'phys',color:'#f59e0b',cd:8,cooldownSec:8,range:300,reqLvlStart:10,tags:['Warcry','AoE','Duration','Physical'],
+    desc:'Taunt and Intimidate nearby enemies. Gain movement speed based on their Power and exert the next two eligible melee attacks to deal double damage.'},
   phase_run:       { id:'phase_run',       name:'Phase Run',       icon:'\uE10E', cls:'assassin', kind:'spell', isSpell:true, type:'phase_run', elem:'phys', cd:4, range:0, color:'#10b981', tags:['Spell','Movement','Duration','Guard'], desc:'Consume Frenzy Charges for longer phasing, movement speed and stealth. Using a skill grants a brief melee physical damage bonus.' }
 };
 
@@ -198,14 +207,14 @@ for (const sk of Object.values(SKILLS)) {
 }
 
 for (const sk of Object.values(SKILLS)) {
-  if (sk.tags.includes('Hex') || sk.tags.includes('Mark') || ['brand_recall','phase_dash','phase_run','flame_dash','frostblink'].includes(sk.id)) continue;
+  if (sk.tags.includes('Trap') || sk.tags.includes('Mine') || sk.tags.includes('Warcry') || sk.tags.includes('Hex') || sk.tags.includes('Mark') || ['brand_recall','phase_dash','phase_run','flame_dash','frostblink'].includes(sk.id)) continue;
   sk.requiredWeaponTypes = sk.kind === 'spell' ? ['wand_1h','staff_2h','sceptre_1h','dagger']
     : sk.cls === 'ranger' ? ['bow']
     : sk.cls === 'assassin' ? ['dagger','claw','sword_1h']
     : ['sword_1h','axe_1h','mace_1h','sword_2h','axe_2h','mace_2h','staff_2h'];
 }
 
-export const COC_SPELLS = Object.values(SKILLS).filter(s => s.isSpell && s.tags.includes('Spell') && !s.tags.includes('Movement') && s.type !== 'rf' && !['brand_recall','arcanist_brand'].includes(s.id));
+export const COC_SPELLS = Object.values(SKILLS).filter(s => s.isSpell && s.type!=='trap' && s.type!=='mine' && s.tags.includes('Spell') && !s.tags.includes('Movement') && s.type !== 'rf' && !['brand_recall','arcanist_brand'].includes(s.id));
 export const ARCANIST_BRAND_SPELLS = COC_SPELLS.filter(s => !s.tags.some(t => ['Brand','Aura','Herald','Travel','Blink','Channelling','Trigger'].includes(t)));
 
 export function gearSkillLevel(sk:SkillDef, st) {

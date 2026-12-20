@@ -5,6 +5,10 @@ import { updateBladeVortex } from './bladeVortex';
 import { advanceLob, embedFuse, projectileBurst, tickChannel, tickGround } from './activeSkills';
 import { updateBrands } from './brands';
 import { tickSupportEffects, tickImpulse } from './supportEffects';
+import { tickDevices, destroyDevices } from './devices';
+import { tickWarcry } from './warcries';
+import { tickFlasks } from './flasks';
+import { tickPhantasm, damagePhantasm } from './phantasms';
 import { updateTotems, damageTotem, enemyTarget } from './totems';
 import { effectiveSkillLevel } from '../state/gems';
 import { SKILLS } from '../data/skills';
@@ -25,7 +29,7 @@ import { inferEnemyDmgType } from '../data/statsMeta';
 
 import { createEmptyEternityBuffs } from '../data/uniques';
 
-import { nearbyTargets, tickAscendancy } from './ascendancyEffects';
+import { ascCombat, nearbyTargets, tickAscendancy } from './ascendancyEffects';
 import { applySkillDebuff, applyDamage, damageLegionShell, castSkill, computeEnemyHitBonus, createHitBatch, damagePlayer, executeEnemyAttack, fireEnemyProjectile, getSuppProjMods, killEnemy, pickStrafeDirection } from './combat';
 
 import { openAbyssalChamberChest } from './leagues/abyss';
@@ -74,7 +78,8 @@ export function update(dt) {
     }
   }
   const p = runtime.player, st = getPlayerStats();
-  tickSupportEffects(dt,st);
+  tickSupportEffects(dt);
+  tickFlasks(dt,st);
   if (p.snapLock>0) p.snapLock-=dt;
   if (p.warlordT>0) p.warlordT -= dt;
   if (p.alchemistCd>0) p.alchemistCd -= dt;
@@ -96,7 +101,10 @@ export function update(dt) {
   } else if (!st.keystones.has('vaal_pact')) {
     p.hp = Math.min(Math.max(p.hp,p.maxHp), p.hp + st.lifeRecovery * regen*dt);
   }
-  if (p.esDelay > 0) p.esDelay -= dt;
+  if (p.esDelay > 0) {
+    p.esDelay -= dt;
+    if (p.esDelay<=0 && st.esRechargeMult>0) ascCombat().timers.recharge=ascCombat().time+4;
+  }
   else if (st.keystones.has('eternal_youth')) p.hp=Math.min(p.maxHp,p.hp+p.maxHp*.18*st.esRechargeMult*dt*st.lifeRecovery);
   else if (p.maxEs > 0) p.es = Math.min(p.maxEs, p.es + p.maxEs*0.18*st.esRechargeMult*dt);
   if (p.maxEs) p.es=Math.min(p.maxEs,p.es+((st.gear.esRegen||0)+p.maxEs*(st.gear.esRegenPct||0)/100)*dt);
@@ -122,17 +130,21 @@ export function update(dt) {
   if ((p.rageGenCd || 0) > 0) p.rageGenCd = Math.max(0, p.rageGenCd - dt);
   if ((p.fortifyT || 0) > 0) {
     p.fortifyT = Math.max(0, p.fortifyT - dt);
-    if (p.fortifyT <= 0) p.fortifyStacks = 0;
+    if (p.fortifyT <= 0) {
+      if (st.gear.lostFortifyLife && !st.asc.fortitude && st.lifeRecovery)
+        p.hp=Math.min(p.maxHp,p.hp+st.fortifyStacks*st.gear.lostFortifyLife);
+      p.fortifyStacks = 0;
+    }
   }
   if ((p.channelDecayT || 0) > 0) {
     p.channelDecayT = Math.max(0, p.channelDecayT - dt);
     if (p.channelDecayT <= 0) p.channelTime = 0;
   }
   if ((p.rageDecayDelay || 0) > 0) {
-    if (st.asc.riteOfRuin) p.hp-=p.maxHp*.001*(p.rage||0)*dt;
+    if (st.asc.riteOfRuin) p.hp-=st.fullLife*.001*st.rage*dt;
     p.rageDecayDelay = Math.max(0, p.rageDecayDelay - dt);
   } else if ((p.rage || 0) > 0) {
-    p.rage = Math.max(0, p.rage - 5 * dt*Math.max(0,1-(st.gear.slowerRage||0)/100));
+    p.rage = Math.max(0, p.rage - 10 * dt*Math.max(0,1+((st.gear.fasterRage||0)-(st.gear.slowerRage||0))/100));
   }
   if ((p.elusiveT || 0) > 0) {
     p.elusiveT = Math.max(0, p.elusiveT - dt);
@@ -190,31 +202,18 @@ export function update(dt) {
   }
   if ((runtime.zealotryGroundCd || 0) > 0) runtime.zealotryGroundCd = Math.max(0, runtime.zealotryGroundCd - dt);
   if (Array.isArray(runtime.consecratedZones) && runtime.consecratedZones.length) {
-    let inZealotryZone = false;
-    for (let zi = runtime.consecratedZones.length - 1; zi >= 0; zi--) {
-      const cz = runtime.consecratedZones[zi];
-      cz.t -= dt;
-      if (cz.t <= 0) {
-        runtime.consecratedZones.splice(zi, 1);
-      } else if (Math.hypot(p.x - cz.x, p.y - cz.y) <= cz.r) {
-        inZealotryZone = true;
-      }
-    }
-    if (inZealotryZone) {
-      const zHeal = p.maxHp * 0.04 * dt;
-      if (st.keystones.has('zealots_oath') && p.maxEs > 0) p.es = Math.min(p.maxEs, p.es + zHeal);
-      else if (!st.keystones.has('vaal_pact')) p.hp = Math.min(Math.max(p.hp,p.maxHp), p.hp + st.lifeRecovery * zHeal);
+    for (let zi=runtime.consecratedZones.length-1;zi>=0;zi--) {
+      if ((runtime.consecratedZones[zi].t-=dt)<=0) runtime.consecratedZones.splice(zi,1);
     }
   }
-  if ((runtime._ashProcCd || 0) > 0) runtime._ashProcCd = Math.max(0, runtime._ashProcCd - dt);
   if ((p._invulnMsgCd || 0) > 0) p._invulnMsgCd = Math.max(0, p._invulnMsgCd - dt);
-  const reduction=(st.gear.ailmentReduction||0)+(st.keystones.has('solipsism')?2*Math.floor(st.int/15):0);
+  const reduction=st.fortifyStacks*(st.gear.fortifyAilments||0)+(st.gear.ailmentReduction||0)+(st.keystones.has('solipsism')?2*Math.floor(st.int/15):0);
   const ailmentDt = dt/Math.max(0.1,(st.keystones.has('lethe_shade')?2:1)-reduction/100);
   if ((p.freezeT || 0) > 0) p.freezeT = (st.asc.frigidWake || st.asc.unstoppable || st.shrineImpenetrable || st.seqFreezeImmune || st.uniques.has('kaoms_roots') || st.gear.avoidSlow >= 100) ? 0 : Math.max(0, p.freezeT - ailmentDt);
   if ((p.strongboxIgniteT || 0) > 0) {
     if (st.purityImmune || (st.effEnd===st.maxEnd && st.masteryFlags.has('charge_ignite')) || st.asc.pyromaniac || st.asc.tasalioCleansingWater || st.asc.shadowedBlood) p.strongboxIgniteT = 0;
     else {
-      p.strongboxIgniteT = Math.max(0, p.strongboxIgniteT - ailmentDt);
+      p.strongboxIgniteT = Math.max(0, p.strongboxIgniteT - ailmentDt/(1+(st.gear.selfIgniteDuration||0)/100));
       damagePlayer(p.maxHp * 0.045 * dt, true, { dmgType: 'fire', source: 'Strongbox Ignite' });
     }
   }
@@ -291,14 +290,16 @@ export function update(dt) {
         runtime.phantasms.splice(pi, 1);
         continue;
       }
-      ph.orbitAng += dt * 1.9;
+      tickPhantasm(ph,dt,st);
+      const movement=1+((ph.cryUntil>ascCombat().time?ph.crySpeed:0)+(st.gear.minionMove||0)+(ph.onslaught?20:0))/100;
+      ph.orbitAng += dt * 1.9*movement;
       const ptx = p.x + Math.cos(ph.orbitAng + pi * 0.63) * 56;
       const pty = p.y + Math.sin(ph.orbitAng + pi * 0.63) * 34 - 12;
-      ph.x += (ptx - ph.x) * Math.min(1, dt * 6);
-      ph.y += (pty - ph.y) * Math.min(1, dt * 6);
+      ph.x += (ptx - ph.x) * Math.min(1, dt * 6*movement);
+      ph.y += (pty - ph.y) * Math.min(1, dt * 6*movement);
       ph.fireCd -= dt;
       if (ph.fireCd <= 0) {
-        ph.fireCd = .95/(1+(st.gear.minionCast||0)/100);
+        ph.fireCd = .95/(1+((st.gear.minionCast||0)+(ph.onslaught?20:0))/100);
         let tgt: any = null;
         let bestD = 500;
         const nearPh = findEnemiesNear(ph.x, ph.y, 500, 24);
@@ -317,7 +318,7 @@ export function update(dt) {
           const pSpd = 660;
           runtime.projectiles.push({
             x: ph.x, y: ph.y, vx: Math.cos(pa) * pSpd, vy: Math.sin(pa) * pSpd,
-            dmg: getElemBaseDmg(st, 'phys')*.55*(1+(st.gear.minionDamage||0)/100)*(st.asc.mindlessAggression?1.1:1), dmgMap:null, elem:st.asc.unnaturalStrength?'chaos':'phys',
+            dmg: getElemBaseDmg(st, 'phys')*.55*(1+(st.gear.minionDamage||0)/100)*(st.asc.mindlessAggression?1.1:1), dmgMap:null, elem:st.asc.unnaturalStrength||ph.unholy?'chaos':'phys', phantasmId:ph.id,
             supps: [], skillId: null, isTriggered: true, color: '#e9d5ff',
             life: 0.95, ignited: false, isPhantasmProj: true, targetId: tgt.id,
             pierces: 0, chains: 0, fork: false, hitSet: new Set()
@@ -418,7 +419,7 @@ export function update(dt) {
     if (Math.hypot(p.x-hz.x, p.y-hz.y) < hz.r) {
       if (hz.type === 'burn') damagePlayer(p.maxHp * 0.06 * dt, true, { dmgType:'fire', source:'Burning Ground' });
       if (hz.type === 'caustic' && !st.keystones.has('ci')) damagePlayer(p.maxHp * 0.045 * dt, true, { dmgType:'chaos', source:'Caustic Ground' });
-      if (hz.type === 'chill' && !(st.effFrenzy===st.maxFrenzy && st.masteryFlags.has('charge_chill')) && !st.asc.frigidWake && !st.keystones.has('unwavering') && !st.purityImmune && !st.shrineImpenetrable && !st.masteryFlags?.has('prot_immune_slow')) inChill = true;
+      if (hz.type === 'chill' && !(st.effFrenzy===st.maxFrenzy && st.masteryFlags.has('charge_chill')) && !st.asc.frigidWake && !st.purityImmune && !st.shrineImpenetrable && !st.masteryFlags?.has('prot_immune_slow')) inChill = true;
     }
   }
 
@@ -640,6 +641,8 @@ export function update(dt) {
 
   const grounds = runtime.effects.filter(ef=>ef.type==='markGround');
   tickAscendancy(dt,st,grounds);
+  tickWarcry(dt,st);
+  tickDevices(dt,st);
   const modIds = new Set<string>();
   const activeRangeSq = 1150 * 1150;
   let dotKills: ReturnType<typeof createHitBatch>;
@@ -648,7 +651,10 @@ export function update(dt) {
     if (!e) continue;
     if (e.exileSummon && (e.lifespan -= dt) <= 0) e.dead = true;
     if (e.dead) { runtime.enemies.splice(i, 1); continue; }
-    const target = runtime.totems.length ? enemyTarget(e) : p;
+    let target:typeof p | typeof runtime.totems[number] | import('../types').PhantasmMinion = runtime.totems.length ? enemyTarget(e) : p;
+    if (e.tauntedUntil>ascCombat().time) target=p;
+    else for (const ph of runtime.phantasms||[]) if (ph.hp>0 &&
+      (ph.x-e.x)**2+(ph.y-e.y)**2 < (target.x-e.x)**2+(target.y-e.y)**2) target=ph;
     const dx = target.x - e.x, dy = target.y - e.y;
     const distanceSq = dx*dx + dy*dy;
     const playerDistanceSq = target===p ? distanceSq : (p.x-e.x)**2+(p.y-e.y)**2;
@@ -838,11 +844,12 @@ export function update(dt) {
     if ((e.lungeCooldown || 0) > 0) e.lungeCooldown = Math.max(0, e.lungeCooldown - actionDt);
     if ((e.skillCooldown || 0) > 0) e.skillCooldown = Math.max(0, e.skillCooldown - actionDt);
     if (e.rogueExile?.exileId === 'igna' && dist < 118) {
-      if (target!==p) damageTotem(target as typeof runtime.totems[number],e.dmg*outgoing*0.4*dt,{dmgType:"fire"});
+      if ('orbitAng' in target) damagePhantasm(target as import('../types').PhantasmMinion,e.dmg*outgoing*.4*dt,'fire',false,true,st);
+      else if (target!==p) damageTotem(target as typeof runtime.totems[number],e.dmg*outgoing*0.4*dt,{dmgType:"fire"});
       else damagePlayer(e.dmg*outgoing*0.4*dt,true,{ dmgType:'fire', attacker:e, source:'Igna Phoenix (Righteous Fire)' });
       if (runtime.mode !== 'map') break;
     }
-    e.atkCd -= actionDt * berserkMult;
+    e.atkCd -= actionDt * berserkMult*(st.asc.likeClockwork && playerDistanceSq<=300**2?.9:1);
 
     if ((e.burstLeft || 0) > 0) {
       e.burstTimer = (e.burstTimer || 0) - actionDt;
@@ -872,7 +879,7 @@ export function update(dt) {
 
     if ((e.stunT || 0) > 0) continue;
 
-    const spd = e.vulnerability>0 ? 0 : e.speed * cm.moveMult * berserkMult * timeScale * ((e.maimT || 0) > 0 ? 0.70 : 1);
+    const spd = e.vulnerability>0 ? 0 : e.speed * cm.moveMult * (ascCombat().hindered.get(e)>ascCombat().time?.7:1) * berserkMult * timeScale * ((e.maimT || 0) > 0 ? 0.70 : 1);
     const atkRange = e.combatRange || (e.ranged ? 340 : (e.r + 28));
 
     if (e.aiState === 'lunge_windup') {
@@ -898,7 +905,8 @@ export function update(dt) {
       if (!e.lungeHitDone && curPDist <= e.r + 36) {
         e.lungeHitDone = true;
         const lungeDmg = (e.dmg || BASE_MONSTER_DAMAGE_T1) * computeEnemyHitBonus(e, p) * 1.15;
-        if (target!==p) damageTotem(target as typeof runtime.totems[number],lungeDmg,{dmgType:inferEnemyDmgType(e,"melee")});
+        if ('orbitAng' in target) damagePhantasm(target as import('../types').PhantasmMinion,lungeDmg,inferEnemyDmgType(e,'melee'));
+        else if (target!==p) damageTotem(target as typeof runtime.totems[number],lungeDmg,{dmgType:inferEnemyDmgType(e,"melee")});
         else damagePlayer(lungeDmg, false, { dmgType: inferEnemyDmgType(e, 'melee'), attacker:e, source: `${e.name} (Lunge Strike)` });
         if (runtime.mode !== 'map') break;
         runtime.effects.push({ type: 'nova', x: e.x, y: e.y, r: e.r + 34, life: 0.22, maxLife: 0.22, color: '#d97706' });
@@ -991,6 +999,12 @@ export function update(dt) {
     }
     ep.x += ep.vx*dt; ep.y += ep.vy*dt; ep.life -= dt;
     if (ep.life <= 0 || !isWalkable(ep.x, ep.y)) { runtime.enemyProjs.splice(i, 1); continue; }
+    const phantasm=runtime.phantasms?.find(ph=>ph.hp>0 && Math.hypot(ph.x-ep.x,ph.y-ep.y)<12+ep.r);
+    if (phantasm) {
+      damagePhantasm(phantasm,ep.dmg,ep.dmgType,true,false,st);
+      runtime.enemyProjs.splice(i,1);
+      continue;
+    }
     const totem = runtime.totems.find(t=>Math.hypot(t.x-ep.x,t.y-ep.y)<t.r+ep.r);
     if (totem) {
       damageTotem(totem,ep.dmg,{dmgType:ep.dmgType});
@@ -1436,6 +1450,9 @@ export function update(dt) {
       if (ef.type==='gem_delay' || ef.type==='gem_channel') ef.resolve();
       if (ef.type==='burstingToad') curseBlast('bursting_toad',ef,ef.level,ef.links);
       if (ef.type === 'telegraph') {
+        if (ef.dmg>0) destroyDevices(ef,ef.r,st);
+        for (const ph of runtime.phantasms||[]) if (Math.hypot(ph.x-ef.x,ph.y-ef.y)<=ef.r)
+          damagePhantasm(ph,ef.dmg,ef.dmgType,true,false,st);
         for (const t of [...runtime.totems]) if (Math.hypot(t.x-ef.x,t.y-ef.y)<=ef.r)
           damageTotem(t,ef.dmg,{dmgType:ef.dmgType,chill:ef.chillPlayer ? 0.3 : 0});
         if (ef.dashEnemy && !ef.dashEnemy.dead && fits(ef.x,ef.y,ef.dashEnemy.r)) {
@@ -1444,7 +1461,7 @@ export function update(dt) {
         runtime.effects.push({ type:'slam', x:ef.x, y:ef.y, r:ef.r, life:0.25, maxLife:0.25, color:ef.color || '#dc2626' });
         audio.playSlam();
         if (Math.hypot(p.x-ef.x, p.y-ef.y) <= ef.r) {
-          damagePlayer(ef.dmg, false, { dmgType: ef.dmgType || 'phys', attacker:ef.attacker, source: ef.source || 'Enemy Slam', extraMobCrit:ef.extraMobCrit });
+          damagePlayer(ef.dmg, false, { area:true, dmgType: ef.dmgType || 'phys', attacker:ef.attacker, source: ef.source || 'Enemy Slam', extraMobCrit:ef.extraMobCrit });
           if (runtime.mode!=='map') break;
           if (ef.chillPlayer && !avoidsSlow(st) && !st.purityImmune && !st.shrineImpenetrable) p.hinderT = Math.max(p.hinderT || 0, 2.5);
           if (ef.burnPlayer) spawnFloater(p.x, p.y - 42, '\uE107 SCORCHED!', '#fb923c', false);

@@ -1,6 +1,6 @@
 import type { SkillDef, Projectile } from '../types';
 import { runtime, state } from '../state/store';
-import { nearbyTargets, persistentDummy } from './ascendancyEffects';
+import { ascCombat, nearbyTargets, persistentDummy } from './ascendancyEffects';
 import { spread } from './ailments';
 import { applyDamage, createHitBatch, damagePlayer, spawnProjectilePattern, getSuppProjMods } from './combat';
 import { calculateSkillDamage, scaleDmgMap, evalLinear } from './skillDamage';
@@ -78,6 +78,7 @@ export function tickChannel(ef) {
 }
 
 type Cast = {
+  st:Record<string,any>;
   sk:SkillDef; skLvl:number; ox:number; oy:number; tx:number; ty:number; ang:number;
   baseDmg:number; dmgMap:Record<string,number>; elem:string; supps:string[]; isTriggered:boolean;
   hitOpts:Record<string,any>; pMods:ReturnType<typeof getSuppProjMods>; projSpdMult:number;
@@ -129,9 +130,12 @@ export function castActive(c:Cast) {
     case 'lightning_strike':
     case 'molten_strike':
     case 'frost_blades': {
-      const reach=sk.meleeRange || 105;
+      const reach=(sk.meleeRange||105)+50*(c.st.gear.strikeRange||0);
       const e=nearbyTargets(origin,reach).filter(t=>Math.cos(Math.atan2(t.y-oy,t.x-ox)-ang)>=0)
         .sort((a,b)=>distance(a,aim)-distance(b,aim))[0];
+      const clock=ascCombat();
+      const previous=!owner && c.st.asc.ancestralFury ? clock.lastStrike : null;
+      if (!owner) clock.lastStrike=c.st.asc.ancestralFury ? {x:e?.x??tx,y:e?.y??ty} : null;
       const strike=()=>{
         if (!e || e.dead) return;
         const bleed=id==='double_strike' && e.ailments?.bleedStacks;
@@ -140,6 +144,11 @@ export function castActive(c:Cast) {
         flash(e,38,sk.color);
       };
       strike();
+      if (previous) {
+        const extra=nearest(previous,reach);
+        flash(previous,38,sk.color);
+        if (extra && extra!==e) hit(extra);
+      }
       if (id==='double_strike' && e) delay(.09,strike);
       if (id==='lightning_strike') fire(origin,sk.proj);
       if (id==='frost_blades' && e) fire(along(e,ang,30),sk.proj,1,()=>({hitSet:new Set([e.id])}));

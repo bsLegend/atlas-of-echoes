@@ -137,7 +137,8 @@ test('channelling rotates spells every 350ms without charging the triggered spel
   resetSupportEffects();
 });
 
-test('resonance, leech cap, movement decay and delayed Slam procs',()=>{
+test('resonance, leech cap, movement decay and delayed Slam procs',async()=>{
+  const {tickLeech}=await load('engine/ascendancyEffects');
   const hero=setup();
   resetSupportEffects();
   const e=enemy(), p=r.player, st=getPlayerStats();
@@ -145,7 +146,8 @@ test('resonance, leech cap, movement decay and delayed Slam procs',()=>{
   for(let i=0;i<3;i++) applyDamage(e,500,'fire',['trinity_support','mana_leech'],'fireball');
   assert.deepEqual(p.trinityResonance,{fire:0,cold:30,light:30});
   tickSupportEffects(0.5,st);
-  close(p.mp,st.effectiveMaxMp*0.1);
+  tickLeech(.5,st);
+  close(p.mp,st.maxMp*.03); // 3 instances at 2% per second for half a second
   p.mp=500;
   hero.skillSupports.fireball=['intensify'];
   castSkill('fireball',300,200);

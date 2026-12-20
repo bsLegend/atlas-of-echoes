@@ -1,3 +1,12 @@
+- **Parity audit** on feat/tree-mechanics from c3dbe38
+  - Regenerated bundled data with Python 3.14. No diff. Baseline parser reports 1,314 distinct lines including separate combat hooks. 111 of 139 ascendancy notables and both choices rely entirely on separate hooks or lack behavior.
+  - Added separate attack and spell block caps, block rewards, shield and staff conditions, minimum charges and per-charge scaling. Replaced fixed fractional leech with timed hit instances, caps, instant portions and retention. Support leech now shares the same resource caps. Impale stacks retain expiry, additional hit count and conditional effect. Added recent suppression tracking.
+  - User excluded tincture nodes including Bloodsoaked Blade and associated Warden branches. Keep their geometry and warnings, exclude them from parity counts.
+  - Added Rage and Fortify rules, conditional equipment modifiers, strikes, typed penetration, Hallowing Flame with allied totems, Fungal Ground, and shared flask recovery. Atlas life and mana flask amounts use a four-second base duration. The first 512-test run passed. A rerun hit the known intermittent layouts guard count.
+  - Lightning Spire Trap and Stormblast Mine use runtime devices, mana or life reservation, detonation sequences and trigger radii. Added pooled 3D models and Canvas symbols. Device triggers and gem compatibility under test.
+  - Intimidating Cry uses the existing skill gem and cooldown pipeline. Enemy.tauntedUntil tracks simulation deadlines. PhantasmMinion.cryUntil and crySpeed hold the allied movement bonus.
+  - EnemyAilmentState adds hoarfrost and hoarfrostTime for Oath of Winter.
+  - PhantasmMinion adds hp/maxHp, es/maxEs, onslaught, unholy and leech. Projectile.phantasmId identifies the owner. Removed RuntimeState.player.manaLeechPool. Phantasm base life uses 80 + 12 per character level, a local balance assumption absent from the tree export. Verified behavior tests pending.
 - **Status** In progress on `feat/poe-tree-overhaul` from `fea18ef`, 2026-12-20.
   - Implementation commit `fece9c4`. Headless Edge repeated the interaction check after integration at roughly 236 animation callbacks per second. This is a synthetic measurement.
   - Imported 2,351 base nodes including 315 masteries and 49 keystones, plus 308 nodes across 18 ascendancies. Excluded proxies, alternate trees and Scion ascendancies. The central Scion start is locked.
@@ -14,6 +23,7 @@
   - Save treeVersion 5 refunds spent points once, removes obsolete temporary Oracle points, resets masteries and ascendancy, and returns socketed jewels and inverse images. Base class save keys remain stable. Dynamic jewel nodes start above 65535.
   - `parseTreeStats` handles exact clauses and equipment conditions. `unmatchedTreeStats` reports lines in development, including mechanics handled separately by combat hooks.
 - **Remaining Work**
-  - Combat parity is incomplete. 283/1476 base small nodes, 136/483 base notables and 1/149 ascendancy small nodes have no parsed modifiers. 81/353 mastery options have parsed modifiers. Audit mixed lines and custom hooks separately.
-  - Implement remaining systems including tinctures, warcries, traps/mines, party and minion interactions. Revisit `effectNotice` in `treeModal.ts` as hooks land. Unavailable mastery choices are disabled.
-  - The all-node test checks finite results. Add individual behavior tests for missing and approximate effects. Verify sustained frame rate in actual play beyond headless browser checks.
+  - Run node scripts/audit-tree.mjs --lines with the supplied export. All 2,659 positions and connections matched, including 1,502 orbit arcs and 1,133 straight links. 34 tincture-related entries excluded. 142 base small nodes, 87 base notables and 185 mastery options still have empty parser results. No mastery has a partially parsed list. 890 distinct lines still require hook review, including separately implemented effects.
+  - Remaining systems include retaliation, banners, links, party sharing, shield transfer, corpse skills, utility flasks and companion abilities. Check individual effects against actual consumers. Keep unavailable selections disabled.
+  - Seven new passive tests and seven more paired mastery, flask and Warden tests passed, followed by five cast and trigger tests. The latter caught and fixed order dependence when several traps arm together. The 519-test full run predates those five tests.
+  - Headless Edge at both sizes confirmed search, pan and zoom in a populated map. The tree pauses simulation. Live combat at sustained 60 FPS remains unverified.

@@ -1,4 +1,5 @@
-﻿import { SKILLS } from '../data/skills';
+﻿import { ascCombat } from '../engine/ascendancyEffects';
+import { SKILLS } from '../data/skills';
 import { runtime } from '../state/store';
 import { attachmentRange } from '../engine/brands';
 import { hardware, bronze, gold, iron, ivory } from './leagueHardware';
@@ -60,6 +61,23 @@ function take(parent,key,build) {
 
 export function syncBrandsTotems(parent,time,st,models) {
   for (const pool of pools.values()) pool.used=0;
+  for (const v of ascCombat().devices) {
+    const mesh=take(parent,v.kind,()=>{
+      const h=hardware(), mine=v.kind==='mine', tint=mine?0xc4b5fd:0x67e8f9;
+      h.loft(iron,[[0,0,0,13,13],[5,0,0,15,15],[9,0,0,10,10],[9,0,0,0,0]]);
+      h.ring(bronze,[0,6,0],14,14,1.5);
+      for (let i=0;i<4;i++) {
+        const x=Math.cos(i*tau/4),z=Math.sin(i*tau/4);
+        h.strand(gold,[[13*x,3,13*z],[17*x,12,17*z],[12*x,17,12*z]],[2,1.5,.1]);
+      }
+      h.shard(tint,[0,15,0],mine?[8,8,8]:[5,15,5],0,true);
+      h.ring(tint,[0,10,0],10,10,.8,true);
+      return h.finish();
+    });
+    mesh.position.set(v.x,Math.max(0,.2-v.age)*120,v.y);
+    mesh.scale.y=v.spires.length?1.6:1;
+    mesh.rotation.y=time*(v.sequence?5:.5);
+  }
   for (const t of runtime.totems) {
     const mesh = take(parent,t.totemKind,()=>model(t.totemKind));
     mesh.position.set(t.x,0,t.y);
@@ -149,6 +167,14 @@ export function drawBrandsTotems(ctx:CanvasRenderingContext2D,project?,st?) {
     ctx.lineWidth=width;
     ctx.arc(x,y,r,-tau/4,tau*(f-0.25));
     ctx.stroke();
+  }
+  if (!project) for (const v of ascCombat().devices) {
+    const color=v.kind==='trap'?'#67e8f9':'#c4b5fd';
+    arc(v.x,v.y,14,'#b77938',1,5);
+    arc(v.x,v.y,10,color,v.armed?1:.5,2);
+    ctx.fillStyle=color;
+    ctx.beginPath(); ctx.moveTo(v.x,v.y-15); ctx.lineTo(v.x+6,v.y);
+    ctx.lineTo(v.x,v.y+7); ctx.lineTo(v.x-6,v.y); ctx.fill();
   }
   if (!project) for (const ef of runtime.effects) {
     if (!ef.eruption) continue;

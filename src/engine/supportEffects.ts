@@ -14,18 +14,13 @@ export function startChannel(id:string, step:number, x:number, y:number) {
   p.cwc = {id,elapsed,remaining:step+1/TICK_RATE,x,y};
 }
 
-export function tickSupportEffects(dt:number,st) {
+export function tickSupportEffects(dt:number) {
   const p = runtime.player;
   for (const key of ['innervationT','esLeechT','devourIcd','crueltyT','traumaSupportT']) {
     if (p[key]>0) p[key]=Math.max(0,p[key]-dt);
   }
   if (!p.traumaSupportT) p.traumaSupportStacks=0;
   if (!p.crueltyT) p.crueltyPct=0;
-  if (p.manaLeechPool>0) {
-    const recovered = Math.min(p.manaLeechPool,st.effectiveMaxMp*0.2*dt);
-    p.mp = Math.min(st.effectiveMaxMp,p.mp+recovered);
-    p.manaLeechPool = p.mp>=st.effectiveMaxMp ? 0 : p.manaLeechPool-recovered;
-  }
   if (p.intensityStacks>0) {
     p.intensityDistance += Math.hypot(p.x-p.intensityX,p.y-p.intensityY);
     p.intensityX=p.x;
@@ -102,10 +97,6 @@ export function supportHit(defs:SupportDef[],e:Enemy,hit,dmg:number,level:number
     }
     if (e.isDummy) continue;
     if (g.lifeOnHitBase) p.hp=Math.min(p.maxHp,p.hp+g.lifeOnHitBase+g.lifeOnHitPerLvl*level);
-    if (g.manaLeechPct) p.manaLeechPool=Math.min(p.effectiveMaxMp||p.maxMp,(p.manaLeechPool||0)+dmg*g.manaLeechPct/100);
-    if (g.esLeechPct && p.maxEs>0) {
-      p.es=Math.min(p.maxEs,p.es+dmg*g.esLeechPct/100);
-      p.esLeechT=2;
-    }
+
   }
 }

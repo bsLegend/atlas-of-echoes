@@ -241,6 +241,8 @@ export interface AilmentInstance {
 }
 
 export interface EnemyAilmentState {
+  hoarfrost?:number;
+  hoarfrostTime?:number;
   bonechill?:boolean;
   instances: AilmentInstance[];
   shockEffect: number;
@@ -653,6 +655,15 @@ export interface PendingBarrageShot {
 }
 
 export interface PhantasmMinion {
+  cryUntil?:number;
+  crySpeed?:number;
+  hp:number;
+  maxHp:number;
+  es:number;
+  maxEs:number;
+  onslaught:number;
+  unholy:number;
+  leech:number[];
   id: number;
   x: number;
   y: number;
@@ -717,6 +728,7 @@ export interface Enemy {
   withered?:number[];
   curseImmune?:boolean;
   hexproof?:boolean;
+  tauntedUntil?:number;
   debilitatedT?:number;
   bane?:{dps:number; remaining:number; hexCount:number};
   penanceEnergy?: number;
@@ -809,6 +821,7 @@ export interface Projectile {
   originY?: number;
   targetId?: any;
   isPhantasmProj?: boolean;
+  phantasmId?: number;
   isFrostbolt?: boolean;
   isTornadoPrimary?: boolean;
   isTornadoSecondary?: boolean;
@@ -1220,7 +1233,6 @@ export interface RuntimeState {
     crueltyPct?:number;
     innervationT?:number;
     esLeechT?:number;
-    manaLeechPool?:number;
     devourIcd?:number;
     traumaSupportStacks?:number;
     traumaSupportT?:number;

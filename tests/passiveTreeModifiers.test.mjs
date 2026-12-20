@@ -215,3 +215,260 @@ test('individual resistance caps spread through Valako and respect the equipped 
   assert.deepEqual(setup(build).elementCaps,{fire:76,cold:75,light:75});
   assert.deepEqual(setup({...build,allocatedAscendancyNodes:[valako.id]}).elementCaps,{fire:76,cold:76,light:76});
 });
+
+const {ASCENDANCIES}=await server.ssrLoadModule('/src/data/ascendancies.ts');
+const {MASTERY_POOLS}=await server.ssrLoadModule('/src/data/passiveTree.ts');
+const {ascCombat,handleLeech,tickLeech,absorbAscendancyDamage}=await server.ssrLoadModule('/src/engine/ascendancyEffects.ts');
+const {resolveImpales,impaleCount}=await server.ssrLoadModule('/src/engine/keystoneEffects.ts');
+const {spawnPhantasm}=await server.ssrLoadModule('/src/engine/combat.ts');
+const {damagePhantasm,syncPhantasm}=await server.ssrLoadModule('/src/engine/phantasms.ts');
+function mastery(name,phrase) {
+  const node=findNode(name);
+  const choice=MASTERY_POOLS[name].effects.find(e=>e.desc.includes(phrase));
+  return {allocatedNodes:[node.id],allocatedMasteries:{[node.id]:choice.id}};
+}
+function ascendancy(id,name) {
+  return {ascendancyId:id,allocatedAscendancyNodes:[ASCENDANCIES[id].nodes.find(n=>n.name===name).id]};
+}
+function fixedRoll(value,run) {
+  const original=Math.random;
+  try { Math.random=()=>value; run(); } finally { Math.random=original; }
+}
+const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,a+' vs '+b);
+
+test('block mastery grants both resources on a block and stops on refund',()=>{
+  const equipped={offhand:{offhandType:'shield',stats:{block:75}}};
+  const p=runtime.player;
+  for (const active of [false,true,false]) {
+    const st=setup({equipped,...(active?mastery('Block Mastery','20 Life'): {})});
+    p.hp=30; p.mp=1;
+    fixedRoll(.3,()=>damagePlayer(5,false,{dmgType:'phys'}));
+    assert.equal(p.hp,active?50:30);
+    assert.equal(p.mp,active?Math.min(st.effectiveMaxMp,21):1);
+  }
+  const cap=mastery('Block Mastery','maximum Chance to Block Spell');
+  const st=setup({...cap,equipped:{offhand:{stats:{block:100,spellBlock:100}}}});
+  assert.equal(st.blockChance,75);
+  assert.equal(st.spellBlock,77);
+});
+
+test('Determined Survivor replaces only shield block and Safeguard requires a staff or shield',()=>{
+  const nodes=[findNode('Safeguard').id];
+  const build={...ascendancy('gladiator','Determined Survivor'),allocatedNodes:nodes};
+  const shield=setup({...build,equipped:{offhand:{offhandType:'shield',stats:{block:23}}}});
+  assert.equal(shield.blockChance,50);
+  assert.equal(shield.spellBlock,10);
+  assert.equal(setup(build).spellBlock,0);
+  assert.equal(setup({...build,equipped:{weapon:{weaponType:'staff_2h',handedness:'2h'}}}).spellBlock,10);
+  assert.equal(setup({...build,equipped:{offhand:{offhandType:'shield',bricked:true,stats:{block:23}}}}).blockChance,0);
+});
+
+test('minimum charges scale damage once and preserve actual charges through refund',()=>{
+  const base=setup();
+  const build=setup({allocatedNodes:['Disciple of the Forbidden','Disciple of the Slaughter','Disciple of the Unyielding'].map(n=>findNode(n).id)});
+  assert.deepEqual([build.effPower,build.effEnd,build.effFrenzy],[1,1,1]);
+  assert.equal(build.dmgPct-base.dmgPct,24);
+  runtime.player.charges.power=2;
+  assert.equal(getPlayerStats().dmgPct-base.dmgPct,32);
+  const {allocatedNodes}=currentSave();
+  allocatedNodes.length=0;
+  assert.equal(getPlayerStats().dmgPct,base.dmgPct);
+  assert.equal(getPlayerStats().effPower,2);
+});
+const store=await server.ssrLoadModule('/src/state/store.ts');
+function currentSave(){return store.state;}
+
+test('instant mastery splits recovery and Brutal Fervour retains life leech only across full life',()=>{
+  const st=setup(mastery('Leech Mastery','5% of Leech'));
+  const p=runtime.player;
+  p.hp=st.maxHp-20;
+  handleLeech(st,10);
+  close(p.hp,st.maxHp-19.5);
+  tickLeech(.1,st);
+  close(p.hp,st.maxHp-19.5+st.fullLife*.002);
+  p.hp=st.maxHp;
+  tickLeech(.1,st);
+  assert.equal(ascCombat().leeches.length,0);
+  const slayer=setup(ascendancy('slayer','Brutal Fervour'));
+  handleLeech(slayer,10000);
+  close(ascCombat().leeches[0].remaining,10);
+  close(absorbAscendancyDamage(100,false,slayer,'phys'),90);
+  p.hp-=20;
+  tickLeech(.5,slayer);
+  close(p.hp,slayer.maxHp-20+slayer.fullLife*.01);
+  runtime.grid=[];
+  assert.equal(ascCombat().leeches.length,0);
+  close(absorbAscendancyDamage(100,false,slayer,'phys'),100);
+});
+
+test('leech cap mastery scales concurrent recovery and Ghost Reaver redirects life to ES',()=>{
+  for (const bonus of [false,true]) {
+    const st=setup(bonus?mastery('Leech Mastery','25% increased Maximum total'):{});
+    runtime.player.hp=1;
+    for(let i=0;i<20;i++) handleLeech(st,500);
+    tickLeech(.5,st);
+    close(runtime.player.hp,1+st.fullLife*(bonus?.125:.1));
+  }
+  const st=setup({allocatedNodes:[findNode('Ghost Reaver').id],equipped:{helm:{stats:{es:100}}}});
+  runtime.player.hp=1;runtime.player.es=0;
+  handleLeech(st,10);
+  tickLeech(1,st);
+  close(runtime.player.es,st.maxEs*.02);
+  assert.equal(runtime.player.hp,1);
+});
+
+test('Impaler spreads six stacks, locks reapplication and expires by simulation time',()=>{
+  const chance=PASSIVE_NODES.find(n=>n?.desc==='10% chance to Impale Enemies on Hit with Attacks');
+  const st=setup({allocatedNodes:[chance.id,findNode('The Impaler').id,findNode('Brutal Skewering').id]});
+  const a={}, b={}, clock=ascCombat();
+  const strike=(target,attack=true)=>resolveImpales(target,100,attack,st,clock,()=>[a,b]);
+  fixedRoll(.01,()=>{
+    assert.equal(strike(a),0);
+    assert.equal(impaleCount(b,0),6);
+    for(let i=0;i<6;i++) assert.equal(strike(a),60);
+    assert.equal(strike(a),0);
+    clock.time=5;
+    assert.equal(strike(a),0);
+    assert.equal(impaleCount(b,5),12);
+    clock.time=8;
+    assert.equal(strike(b,false),60);
+    clock.time=13;
+    assert.equal(strike(b,false),0);
+  });
+});
+
+test('minion health, mitigation, instability threshold and shared attack speed follow allocations',()=>{
+  runtime.phantasms=[];
+  const base=setup();
+  spawnPhantasm(0,0);
+  const ph=runtime.phantasms[0], hp=ph.maxHp;
+  const st=setup({allocatedNodes:[32024,...['Indomitable Army','Minion Instability','Spiritual Command'].map(n=>findNode(n).id)]});
+  syncPhantasm(ph,st);
+  assert.equal(ph.maxHp,Math.round(hp*1.1));
+  assert.equal(st.attackSpeedBonus,base.attackSpeedBonus+8);
+  damagePhantasm(ph,10,'phys',false,false,st);
+  close(ph.hp,ph.maxHp-8.5);
+  damagePhantasm(ph,ph.maxHp*.55,'phys',false,false,st);
+  assert.equal(ph.hp,0);
+  assert.ok(runtime.effects.some(e=>e.type==='nova'));
+  runtime.phantasms=[];
+});
+
+const effects=await server.ssrLoadModule('/src/engine/ascendancyEffects.ts');
+const {startFlask,tickFlasks}=await server.ssrLoadModule('/src/engine/flasks.ts');
+const {applyHitAilments,tickEnemyAilments}=await server.ssrLoadModule('/src/engine/ailments.ts');
+
+test('Unbound Fury limits each ailment type separately and stops during Unbound',()=>{
+  setup(ascendancy('warden','Avatar of the Wilds'));
+  const clock=ascCombat();
+  assert.equal(effects.toggleWardenPower('avatar'),false);
+  for (let i=0;i<50;i++) {
+    effects.gainUnboundFury([{type:'shock'},{type:'chill'},{type:'shock'},{type:'poison'}]);
+    assert.equal(clock.fury,2*(i+1));
+    clock.time+=.21;
+  }
+  assert.ok(effects.toggleWardenPower('avatar'));
+  effects.gainUnboundFury([{type:'freeze'}]);
+  assert.equal(clock.fury,0);
+  assert.equal(getPlayerStats().gear.unbound,1);
+  clock.time+=15;
+  assert.equal(getPlayerStats().gear.unbound,undefined);
+});
+
+test('Barkskin grows between attacks, absorbs physical hits, and loses bark on spells only with Lesson',()=>{
+  for (const lesson of [false,true]) {
+    const build=ascendancy('warden',"Mother's Teachings");
+    if (lesson) build.allocatedAscendancyNodes.push(...ascendancy('warden','Lesson of the Seasons').allocatedAscendancyNodes);
+    const st=setup(build);
+    assert.ok(effects.toggleWardenPower('bark'));
+    const clock=ascCombat();
+    for(let i=0;i<12;i++) effects.tickAscendancy(1,st);
+    assert.equal(clock.bark,10);
+    fixedRoll(.99,()=>{
+      damagePlayer(100,false,{dmgType:'phys',attacker:{}});
+      assert.equal(runtime.player.hp,st.maxHp);
+      assert.equal(clock.bark,9);
+      damagePlayer(5,false,{dmgType:'fire',spell:true,attacker:{}});
+      assert.equal(clock.bark,lesson?8:9);
+    });
+  }
+});
+
+test('Hoarfrost refreshes on short attempts, clears on successful freeze and expires after ten seconds',()=>{
+  const stats=setup(ascendancy('warden','Oath of Winter'));
+  const enemy={hp:1000,maxHp:1000,x:0,y:0};
+  const hit={cold:44};
+  const strike=()=>applyHitAilments({enemy,hit,base:hit,stats,isCrit:true});
+  strike();
+  assert.equal(enemy.ailments.hoarfrost,1);
+  const freeze=strike().find(i=>i.type==='freeze');
+  assert.equal(freeze.remaining,2);
+  assert.equal(enemy.ailments.hoarfrost,0);
+  tickEnemyAilments(enemy,3,false,stats);
+  strike();
+  tickEnemyAilments(enemy,10,false,stats);
+  assert.equal(enemy.ailments.hoarfrost,0);
+});
+
+test('Hallowing Flame requires allied consumption, expires, and grants lightning for four seconds',()=>{
+  const st=setup(ascendancy('guardian','Marshal of Divinity'));
+  const e={}, clock=ascCombat();
+  assert.equal(effects.hallowingFlame(e,st,false,true),0);
+  assert.equal(effects.hallowingFlame(e,st,false,true),0);
+  assert.equal(effects.hallowingFlame(e,st,true,false),.25);
+  assert.equal(getPlayerStats().gear.physExtraLight,10);
+  effects.tickAscendancy(4,st);
+  assert.equal(getPlayerStats().gear.physExtraLight,undefined);
+  effects.tickAscendancy(2,st);
+  assert.equal(effects.hallowingFlame(e,st,true,false),0);
+});
+
+test('flask mastery replenishes both flasks and Master Surgeon retains a single effect at full life',()=>{
+  const st=setup(mastery('Flask Mastery','Life Flasks gain'));
+  const p=runtime.player;
+  p.flasks={hp:0,mp:0};
+  effects.tickAscendancy(2,st);
+  assert.deepEqual(p.flasks,{hp:0,mp:0});
+  effects.tickAscendancy(1,st);
+  assert.deepEqual(p.flasks,{hp:1,mp:1});
+  assert.equal(startFlask('hp',st),false);
+  p.hp-=1;
+  assert.ok(startFlask('hp',st));
+  tickFlasks(1,st);
+  assert.equal(ascCombat().flasks.hp.length,0);
+  const surgeon=setup(ascendancy('pathfinder','Master Surgeon'));
+  p.flasks.hp=5;
+  assert.ok(startFlask('hp',surgeon));
+  assert.ok(startFlask('hp',surgeon));
+  tickFlasks(2,surgeon);
+  assert.equal(ascCombat().flasks.hp.length,1);
+  p.hp=1;
+  tickFlasks(1,surgeon);
+  close(p.hp,1+surgeon.fullLife*.45/8);
+  tickFlasks(5,surgeon);
+  assert.equal(ascCombat().flasks.hp.length,0);
+});
+
+test('paired mastery drawbacks apply with their benefits and remain equipment-specific',()=>{
+  const sword={weapon:{weaponType:'sword_1h',handedness:'1h'}};
+  const choice=mastery('Sword Mastery','120% increased');
+  const base=setup({equipped:sword});
+  const bonus=setup({...choice,equipped:sword});
+  assert.equal(bonus.critMulti,base.critMulti-20);
+  assert.equal(bonus.attackCritPct,base.attackCritPct+120);
+  assert.equal(setup(choice).critMulti,base.critMulti);
+  const dual={...sword,offhand:{...sword.weapon}};
+  assert.equal(setup({equipped:dual}).blockChance,15);
+  const swapped=setup({...mastery('Dual Wielding Mastery','20% Chance to Block Spell'),equipped:dual});
+  assert.equal(swapped.blockChance,0);
+  assert.equal(swapped.spellBlock,20);
+});
+
+test('each enabled mastery has a parser rule for every exported line',async()=>{
+  const {parseTreeStats}=await server.ssrLoadModule('/src/engine/treeStatParser.ts');
+  const {default:data}=await server.ssrLoadModule('/src/data/treeExport.json');
+  for(const entry of Object.values(data.pools).flat()) {
+    if (!Object.keys(parseTreeStats(entry.stats)).length) continue;
+    for(const line of entry.stats) assert.ok(Object.keys(parseTreeStats([line])).length,entry.effect+' '+line);
+  }
+});

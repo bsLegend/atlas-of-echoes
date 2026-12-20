@@ -80,6 +80,15 @@ function storeApplications(e: Enemy, instances: AilmentInstance[], copy:boolean,
   const list = a.instances;
   let removed = false;
   for (const next of instances) {
+    if (next.type==='shock' && a.oathOfSpring) {
+      const shocks=list.filter(i=>i.type==='shock');
+      if (shocks.length>=50) {
+        const shortest=shocks.reduce((x,y)=>x.remaining<y.remaining?x:y);
+        if (next.remaining<=shortest.remaining) continue;
+        list.splice(list.indexOf(shortest),1);
+        removed=true;
+      }
+    }
     if (!e.isDummy && !next.aura && next.type!=='poison' && next.type!=='bleed' && !(next.type==='shock' && a.oathOfSpring)) {
       const keepTwo = next.type==='scorch' || next.type==='ignite';
       let needed = keepTwo ? 2 : 1;
@@ -170,9 +179,11 @@ export function applyHitAilments(ctx: HitAilmentContext) {
     combustion = Math.max(combustion,g.combustionFireResPen || 0);
     blocked ||= !!g.cannotInflictElemAilments;
   }
+  if (ctx.isAttack && s.gear?.attackPoison) mods.poisonChance=(mods.poisonChance||0)+s.gear.attackPoison;
   if (ctx.isAttack && s.gear?.attackIgnite) mods.igniteChance=(mods.igniteChance||0)+s.gear.attackIgnite;
   const stat = (k:string) => (s[k]||0)+(mods[k]||0);
   const secrets = s.secretsOfSuffering;
+  if (!s.asc?.oathOfWinter) a.hoarfrost=a.hoarfrostTime=0;
   const rulesChanged = a.crimsonDance !== !!s.crimsonDance ||
     a.oathOfSpring !== !!s.asc?.oathOfSpring || a.oathOfSummer !== !!s.asc?.oathOfSummer;
   a.crimsonDance = !!s.crimsonDance;
@@ -184,7 +195,7 @@ export function applyHitAilments(ctx: HitAilmentContext) {
     if (s.cannotInflict?.[type] || s['cannotInflict'+type[0].toUpperCase()+type.slice(1)]) return false;
     const chance = stat(type+'Chance') + (type === 'shock' && s.uniques?.has('call_brother')
       && (a.isFrozen || a.chillEffect > 0) ? 25 : 0);
-    return guaranteed || chance>=100 || (chance>0 && random()*100<chance);
+    return guaranteed || (s.gear?.unbound && ['freeze','shock','ignite'].includes(type)) || chance>=100 || (chance>0 && random()*100<chance);
   }
   function add(type:AilmentType,magnitude:number,remaining:number) {
     magnitude *= 1-(e.ailmentResistance||0);
@@ -214,8 +225,14 @@ export function applyHitAilments(ctx: HitAilmentContext) {
       if (s.guaranteedChill && hit.cold>0 && !added.some(i=>i.type==='chill')) add('chill',0.1,2);
       const freezing = s.allDamageCanFreeze ? total(hit) : hit.cold;
       if (freezing>0 && t>0 && can('freeze',isCrit)) {
-        const seconds = 6*freezing/t*duration('freeze');
-        if (seconds>=0.3) add('freeze',1,Math.max(s.asc?.oathOfWinter?2:0,Math.min(3,seconds)));
+        const seconds=6*freezing/t*(duration('freeze')+.2*(a.hoarfrost||0));
+        if (seconds>=.3) {
+          add('freeze',1,Math.max(s.asc?.oathOfWinter?2:0,Math.min(3,seconds)));
+          a.hoarfrost=a.hoarfrostTime=0;
+        } else if (s.asc?.oathOfWinter) {
+          a.hoarfrost=(a.hoarfrost||0)+1;
+          a.hoarfrostTime=10;
+        }
       }
     }
     const summer=s.asc?.oathOfSummer && !secrets && can('ignite',isCrit);
@@ -231,12 +248,16 @@ export function applyHitAilments(ctx: HitAilmentContext) {
     const inc = (type==='poison' && !a.poisonStacks && s.masteryFlags?.has('first_poison')?300:0)+(ctx.isAttack?s.gear?.attackAilment||0:0)+(ctx.isAttack && s.gear?.bowEquipped?s.gear.bowDot||0:0)+stat('ailmentDamage')+stat('dotDamage')+stat(type+'Damage')+stat(element+'DmgPct')
       + (type==='ignite' && s.uniques?.has('taming') ? 20*elementalCount(a) : 0);
     let scale = more*(1+stat('moreDot')/100)*(s.gear?.treeMore||1);
+    if (s.masteryFlags?.has('low_more') && e.hp<=e.maxHp*.5) scale*=1.1;
+    if (s.gear?.axeMaster && e.hp<=e.maxHp*.5) scale*=1.3;
+    if (type==='poison' && s.asc?.masterToxicist && s.flaskActive && random()<.2) scale*=2;
     if (type==='poison' && s.asc?.toxicDelivery && isCrit) scale*=1.2;
     if (type==='ignite' && s.keystones?.has('voracious_flame')) { seconds=1; scale*=.75; }
     if (s.uniques?.has('quill')) scale *= 0.70;
     if (s.squireActive) scale *= 1.25;
     if (type === 'ignite' && s.omniMore) scale *= 1 + s.omniMore/100;
     if (type==='ignite') {
+      if (s.gear?.unbound) scale*=2;
       if (s.masteryFlags?.has('elem_more_12')) scale *= 1.12;
       scale *= 1+stat('seqMoreElem')/100;
     } else if (type==='bleed') {
@@ -272,6 +293,7 @@ export function applyHitAilments(ctx: HitAilmentContext) {
 // Split at expirations so a weaker application takes over even within a long frame.
 export function tickEnemyAilments(e:DotTarget, dt:number, moving:boolean, st:StatsMap={}) {
   const a = e.ailments;
+  if (a?.hoarfrostTime>0 && (a.hoarfrostTime-=dt)<=0) a.hoarfrost=0;
   if (!a?.instances.length) {
     if (e.ruptureT>0 && (e.ruptureT-=dt)<=0) e.ruptureStacks=0;
     return 0;

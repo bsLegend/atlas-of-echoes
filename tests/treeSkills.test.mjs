@@ -1,0 +1,130 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { setup, enemy, load, castSkill, r, getPlayerStats } from './brandTotemFixture.mjs';
+
+const {ascCombat}=await load('engine/ascendancyEffects');
+const {tickDevices,detonateMines,destroyDevices,mineAura}=await load('engine/devices');
+const {tickWarcry,consumeExertion}=await load('engine/warcries');
+const {ASCENDANCIES}=await load('data/ascendancies');
+const {PASSIVE_NODES,MASTERY_POOLS}=await load('data/passiveTree');
+const {SKILLS}=await load('data/skills');
+
+function build(nodes=[],asc=null,major=null) {
+  const hero=setup(nodes);
+  if (asc) {
+    hero.ascendancyId=asc;
+    hero.allocatedAscendancyNodes=[ASCENDANCIES[asc].nodes.find(n=>n.name===major).id];
+  }
+  hero.level=90;
+  r.skillCharges={};
+  r.skillChargeMax={};
+  r.skillChargeUseLock={};
+  for (const id of ['lightning_spire_trap','stormblast_mine','intimidating_cry']) hero.unlockedSkills[id]=1;
+  return hero;
+}
+
+function mastery(hero,name,text) {
+  const n=PASSIVE_NODES.find(n=>n?.name===name);
+  hero.allocatedNodes.push(n.id);
+  hero.allocatedMasteries[n.id]=MASTERY_POOLS[name].effects.find(e=>e.desc.includes(text)).id;
+}
+
+test('Stormblast reserves only while deployed and scales nearby but not distant enemies',()=>{
+  const hero=build(['Successive Detonations']);
+  const target=enemy(300,200);
+  const base=getPlayerStats();
+  const cast=castSkill('stormblast_mine',300,200);
+  assert.ok(cast);
+  const clock=ascCombat();
+  assert.equal(getPlayerStats().effectiveMaxMp,base.effectiveMaxMp-cast.manaCost);
+  assert.equal(mineAura(target,base),0);
+  tickDevices(.25,base);
+  assert.equal(mineAura(target,base),.03);
+  mastery(hero,'Mine Mastery','increased Damage taken');
+  assert.equal(mineAura(target,getPlayerStats()),.05);
+  assert.equal(mineAura({x:601,y:200},getPlayerStats()),0);
+  detonateMines();
+  tickDevices(.1,getPlayerStats());
+  assert.ok(target.hp<target.maxHp);
+  assert.equal(getPlayerStats().effectiveMaxMp,base.effectiveMaxMp);
+  assert.equal(getPlayerStats().critMulti,base.critMulti+4);
+  clock.time+=4;
+  tickDevices(.1,getPlayerStats());
+  assert.equal(getPlayerStats().critMulti,base.critMulti);
+});
+
+test('mine destruction, mastery protection, timeout and zone changes release reservation',()=>{
+  for (const immune of [false,true]) {
+    const hero=build();
+    if (immune) mastery(hero,'Mine Mastery','cannot be Damaged');
+    const st=getPlayerStats();
+    castSkill('stormblast_mine',290,200);
+    tickDevices(.6,st);
+    destroyDevices({x:290,y:200},20,st);
+    assert.equal(ascCombat().devices.length,Number(immune));
+    tickDevices(5,st);
+    assert.equal(getPlayerStats().effectiveMaxMp,st.effectiveMaxMp);
+    r.skillCds={};
+    castSkill('stormblast_mine',290,200);
+    assert.equal(ascCombat().devices.length,1);
+    r.grid=new Uint8Array(1600);
+    assert.equal(ascCombat().devices.length,0);
+  }
+});
+
+test('trigger radius, cooldown uses, enemy-trigger healing and chain reaction are distinct',()=>{
+  for (const active of [false,true]) {
+    const hero=build(active?['Overprepared','Expeditious Munitions']:[],'saboteur','Chain Reaction');
+    mastery(hero,'Trap Mastery','Recover 30 Life');
+    const target=enemy(355,200);
+    const st=getPlayerStats();
+    r.player.hp=1;
+    const cast=castSkill('lightning_spire_trap',300,200);
+    assert.equal(cast.maxCharges,active?4:3);
+    assert.equal(r.skillCharges.lightning_spire_trap,cast.maxCharges-1);
+    r.skillChargeUseLock.lightning_spire_trap=0;
+    castSkill('lightning_spire_trap',205,200);
+    tickDevices(.25,st);
+    tickDevices(.05,st);
+    assert.equal(ascCombat().trapTimes.length,active?2:0);
+    assert.equal(r.player.hp,active?31:1);
+    if (!active) assert.equal(target.hp,target.maxHp);
+    tickDevices(5,st);
+    assert.equal(ascCombat().devices.length,0);
+  }
+});
+
+test('warcry resolves after windup, taunts and debilitates, and exerts only eligible attacks',()=>{
+  const hero=build([],'berserker','War Bringer');
+  mastery(hero,'Warcry Mastery','Debilitate');
+  const target=enemy();
+  target.rarity='rare';
+  const base=getPlayerStats(), clock=ascCombat();
+  const cast=castSkill('intimidating_cry',300,200);
+  tickWarcry(cast.stepCd/2,base);
+  assert.equal(clock.cry.exerts,0);
+  tickWarcry(cast.stepCd/2,base);
+  assert.equal(clock.cry.exerts,4);
+  assert.ok(target.tauntedUntil>clock.time);
+  assert.equal(target.debilitatedT,1);
+  assert.ok(getPlayerStats().speed>base.speed);
+  assert.equal(consumeExertion(SKILLS.fireball,base,false),false);
+  assert.equal(consumeExertion(SKILLS.cleave,base,true),false);
+  assert.equal(consumeExertion(SKILLS.cleave,base,false),true);
+  assert.equal(clock.cry.exerts,3);
+  clock.time+=4;
+  assert.equal(getPlayerStats().speed,base.speed);
+});
+
+test('Call to Arms doubles allied duration while withholding self buffs and retaining exerts',()=>{
+  build(['Call to Arms'],'chieftain',"Sione, Sun's Roar");
+  r.phantasms=[{x:210,y:210}];
+  const base=getPlayerStats();
+  castSkill('intimidating_cry',300,200);
+  tickWarcry(1,base);
+  assert.equal(getPlayerStats().speed,base.speed);
+  assert.equal(ascCombat().cry.exerts,2);
+  assert.equal(r.phantasms[0].cryUntil,5);
+  assert.equal(r.phantasms[0].crySpeed,18*1.3);
+  r.phantasms=[];
+});

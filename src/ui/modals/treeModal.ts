@@ -720,18 +720,18 @@ export function respecTree() {
 
 // Some exported rules refer to systems that have no equivalent in this game.
 const unavailableKeystones = new Set([
-  'call_to_arms','arsenal_of_vengeance','necromantic_aegis','worship_the_blightheart',
-  'minion_instability','conduit','bloodsoaked_blade'
+  'arsenal_of_vengeance','necromantic_aegis',
+  'conduit','bloodsoaked_blade'
 ]);
 const unhandledMajors = new Set([
-  'ancestralFury','warBringer','unwaveringFaith','radiantCrusade','unwaveringCrusade','marshalOfDivinity',
-  'tukohamaWarsHerald','ramakoSunsLight','sioneSunsRoar','ngamahuFlamesAdvance','instrumentsOfZeal',
-  'instrumentsOfVirtue','determinedSurvivor','measuredRetaliation','weaponMaster','unhallowedRite',
+  'radiantCrusade','unwaveringCrusade',
+  'tukohamaWarsHerald','ramakoSunsLight','ngamahuFlamesAdvance','instrumentsOfZeal',
+  'instrumentsOfVirtue','measuredRetaliation','unhallowedRite',
   'bringerOfRuin','liegeOfThePrimordial','inspirational','worthyCauses','mistressOfSacrifice','essenceGlutton',
-  'plaguebringer','corpsePact','brutalFervour','mysticalInfusion','masterDistiller','masterToxicist',
-  'masterSurgeon','naturesBoon','perfectCrime','demolitionsSpecialist','chainReaction','shrapnelSpecialist',
-  'avatarOfTheWilds','experiencedHerbalist','enduringSuffusion','seasonedHunter','mothersTeachings',
-  'lessonOfTheSeasons','occupyingForce'
+  'plaguebringer','corpsePact','mysticalInfusion','masterDistiller',
+  'naturesBoon','perfectCrime',
+  'experiencedHerbalist','enduringSuffusion','seasonedHunter',
+  'occupyingForce'
 ]);
 function effectNotice(node) {
   const missing=unavailableKeystones.has(node.stats?.keystone) ||

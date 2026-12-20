@@ -13,6 +13,17 @@ type Point = { x: number, y: number };
 function freshCombat() {
   return {
     grid:runtime.grid, owner:state, id:state.ascendancyId, time:0,
+    flames:new WeakMap<object,{until:number;extra:number}[]>(), removedFlames:[] as number[],
+    groundEnemies:new WeakMap<object,number>(),
+    flasks:{hp:[],mp:[]} as Record<'hp'|'mp',{rate:number;time:number}[]>,
+    bark:0,barkskin:false,barkElapsed:0,fury:0,
+    devices:[] as import('./devices').Device[],trapTimes:[] as number[],mineTimes:[] as number[],
+    detonation:0,sequence:0,hindered:new WeakMap<object,number>(),
+    cry:{pending:null as {time:number;level:number;area:number;duration:number}|null,
+      exerts:0,speed:0,start:0,uses:[] as number[],taunts:new WeakMap<object,number>()},
+    lastStrike:null as Point|null,
+    suppressed:[] as number[],
+    leeches:[] as {resource:'hp'|'es'|'mp'; remaining:number}[],
     timers:{} as Record<string, number>, dummy:null as StatsMap | null,
     tailwind:0, lastX:runtime.player.x, lastY:runtime.player.y, moving:false,
     prevented:[] as {time:number;amount:number}[], defiance:[] as number[], aegis:0, aegisMax:0,
@@ -26,6 +37,64 @@ export function ascCombat() {
   if (!active || active.grid !== runtime.grid || active.owner !== state || active.id !== state.ascendancyId)
     active = freshCombat();
   return active;
+}
+
+// The applier cannot consume its own flame. A totem is a separate attacker.
+export function hallowingFlame(enemy, st, alliedAttack:boolean, melee:boolean) {
+  const a=ascCombat();
+  if (!st.asc.marshalOfDivinity) return 0;
+  const stacks=(a.flames.get(enemy)||[]).filter(f=>f.until>a.time);
+  let extra=0;
+  if (alliedAttack && stacks.length) {
+    extra=stacks.shift().extra;
+    a.removedFlames.push(a.time+4);
+  } else if (melee && !alliedAttack) {
+    if (stacks.length===2) stacks.shift();
+    stacks.push({until:a.time+6,extra:.25*(1+(st.gear.hallowingEffect||0)/100)});
+  }
+  a.flames.set(enemy,stacks);
+  return extra;
+}
+
+export function onCreatedGround(at:Point, asc, player=false) {
+  const a=ascCombat(), p=runtime.player;
+  const inside=(asc.sanctuary && !a.moving && Math.hypot(at.x-p.x,at.y-p.y)<=120) ||
+    runtime.consecratedZones?.some(z=>z.t>0 && Math.hypot(at.x-z.x,at.y-z.y)<=z.r);
+  if (!asc.piousPath) return !!inside;
+  if (player) {
+    if (inside) a.timers.ground=a.time+4;
+    return a.timers.ground>a.time;
+  }
+  if (inside) a.groundEnemies.set(at,a.time+4);
+  return a.groundEnemies.get(at)>a.time;
+}
+
+export function toggleWardenPower(power:string) {
+  const a=ascCombat(), f=ascendancyFlags();
+  if (power==='bark' && f.mothersTeachings && !(a.timers.barkCd>a.time)) {
+    a.barkskin=!a.barkskin;
+    a.bark=a.barkElapsed=0;
+    a.timers.barkCd=a.time+10;
+    return true;
+  }
+  if (power==='avatar' && f.avatarOfTheWilds && a.fury>=100 && !(a.timers.avatarCd>a.time)) {
+    a.fury=0;
+    a.timers.unbound=a.time+15;
+    a.timers.avatarCd=a.time+15.5;
+    return true;
+  }
+  return false;
+}
+
+export function gainUnboundFury(ailments:{type:string}[]) {
+  const a=ascCombat();
+  if (a.timers.unbound>a.time) return;
+  for (const {type} of ailments) {
+    const key='fury_'+type;
+    if (!['freeze','chill','shock','ignite','scorch','sap','brittle'].includes(type) || a.timers[key]>a.time) continue;
+    a.fury=Math.min(100,a.fury+1);
+    a.timers[key]=a.time+.2;
+  }
 }
 
 export function persistentDummy(hit: Point) {
@@ -52,6 +121,8 @@ export function ascendancyStats(apply: (stats: StatsMap) => void) {
   for (const n of currentAscendancy()?.nodes ?? []) {
     if (n.stats && state.allocatedAscendancyNodes.includes(n.id)) apply(n.stats);
   }
+  if (!f.avatarOfTheWilds) { a.fury=0; a.timers.unbound=0; }
+  if (!f.mothersTeachings) { a.barkskin=false; a.bark=0; }
   if (f.bastionOfElements) {
     const cap=75*(state.allocatedNodes.filter(id=>PASSIVE_NODES[id]?.type==='notable').length+
       currentAscendancy().nodes.filter(n=>n.type==='major' && state.allocatedAscendancyNodes.includes(n.id)).length);
@@ -88,7 +159,7 @@ on('ASCENDANCY_SKILL_USED', ({sk})=>{
 
 export function isElite(e) { return e.isBoss || e.isLeagueBoss || !!e.rogueExile || e.rarity==='rare' || e.isDummy; }
 
-export function onAscendancyHit(e,dmg:number,crit:boolean,spell:boolean) {
+export function onAscendancyHit(e,crit:boolean,spell:boolean) {
   const f=ascendancyFlags(), a=ascCombat(), p=runtime.player;
   if (f.mistwalker && crit) { p.elusiveT=5; p.elusiveEffect=100; }
   if (f.unstableInfusion && !crit && Math.random()<.30) gainCharge('power');
@@ -96,7 +167,6 @@ export function onAscendancyHit(e,dmg:number,crit:boolean,spell:boolean) {
   if (f.naturesReprisal && Math.random()<.25) wither(e,2);
   if (f.bornInTheShadows) e.blindT=4;
   if (f.worthyFoe) e.tauntedUntil=a.time+3;
-  if (f.soulDrinker) p.es=Math.min(p.maxEs,p.es+dmg*.02);
   if (f.heartOfDestruction && (e.isBoss||e.isLeagueBoss) && !(a.timers.convergenceCd>a.time)) {
     a.timers.convergence=a.time+4;
     a.timers.convergenceCd=a.time+8;
@@ -121,14 +191,59 @@ on('ASCENDANCY_KILL', e=>{
     p.es=Math.min(p.maxEs,p.es+p.maxEs*a.masteries/100);
     p.mp=Math.min(p.effectiveMaxMp,p.mp+p.maxMp*a.masteries/100);
   }
-  if (f.endlessHunger && e._lastOverkill>0) handleLeech(e._lastOverkill*.2,false);
 });
 
-export function handleLeech(value:number,instant:boolean,shield=false) {
-  const p=runtime.player, f=ascendancyFlags();
-  const amount=value*(instant?1:f.goreDancer ? .454 : .22);
-  if (shield) p.es=Math.min(p.maxEs,p.es+amount);
-  else p.hp=Math.min(p.maxHp,p.hp+amount);
+type Resource = 'hp'|'es'|'mp';
+function retainsLeech(st, resource:Resource) {
+  return resource==='hp' ? st.asc.brutalFervour : resource==='es' && st.asc.soulDrinker;
+}
+
+export function handleLeech(st, value:number, resource:Resource='hp', instant=false) {
+  if (!(value>0)) return;
+  if (resource==='hp' && st.keystones.has('ghost_reaver')) resource='es';
+  const p=runtime.player, g=st.gear;
+  const max=resource==='hp'?st.fullLife:resource==='mp'?st.maxMp:st.maxEs;
+  const limit=resource==='hp'?st.maxHp:resource==='mp'?st.effectiveMaxMp:st.maxEs;
+  if (!max || !limit) return;
+  const amount=Math.min(value,max*(resource==='hp' && st.asc.brutalFervour?.2:.1));
+  const pct=(g.instantLeech||0)+(resource==='hp'?g.instantLifeLeech||0:0)+(st.asc.deathmarked?3*st.maxPower:0);
+  const fraction=instant?1:Math.min(1,pct/100);
+  if (fraction && p[resource]<limit) p[resource]=Math.min(limit,p[resource]+amount*fraction);
+  if (fraction<1 && (p[resource]<limit || retainsLeech(st,resource))) {
+    const remaining=amount*(1-fraction)/(.02*max);
+    if (resource==='es') p.esLeechT=Math.max(p.esLeechT||0,remaining);
+    ascCombat().leeches.push({resource,remaining});
+  }
+}
+
+// Each hit has its own duration. Total recovery modifiers scale the rate, not the duration.
+export function tickLeech(dt:number,st) {
+  const a=ascCombat(), p=runtime.player, g=st.gear;
+  if (!a.leeches.length) return;
+  for (const resource of ['hp','mp','es'] as const) {
+    const hp=resource==='hp', es=resource==='es';
+    const max=hp?st.fullLife:es?st.maxEs:st.maxMp;
+    const limit=hp?st.maxHp:es?st.maxEs:st.effectiveMaxMp;
+    const retain=retainsLeech(st,resource);
+    const rate=.02*max*(1+((hp?g.leechRecovery:es?g.esLeechRate:g.manaLeechRate)||0)/100);
+    let cap=max*(es?.1:.2)*(1+((hp?g.lifeLeechCap:es?g.esLeechCap:g.manaLeechCap)||0)/100);
+    if (hp && st.keystones.has('eternal_youth')) cap*=.5;
+    if (es && st.keystones.has('ghost_reaver')) cap*=2;
+    let recovery=0;
+    for (const l of a.leeches) if (l.resource===resource) {
+      recovery+=rate*Math.min(dt,l.remaining);
+      l.remaining-=dt;
+    }
+    if (recovery && p[resource]<limit) p[resource]=Math.min(limit,p[resource]+Math.min(cap*dt,recovery));
+    if (!retain && p[resource]>=limit) {
+      for (const l of a.leeches) if (l.resource===resource) {
+        if (hp && l.remaining>0) a.timers.filledLife=a.time+4;
+        l.remaining=0;
+      }
+    }
+  }
+  a.leeches=a.leeches.filter(l=>l.remaining>0);
+  if (!a.leeches.some(l=>l.resource==='es')) p.esLeechT=0;
 }
 
 export function mitigateElements(type:string,_dot:boolean,st:StatsMap) {
@@ -138,6 +253,7 @@ export function mitigateElements(type:string,_dot:boolean,st:StatsMap) {
 
 export function absorbAscendancyDamage(dmg:number,dot:boolean,st:StatsMap,type:string) {
   const f=st.asc, a=ascCombat();
+  if (f.brutalFervour && a.leeches.length) dmg*=.9;
   if (f.aspectOfCarnage) dmg*=1.1;
   if (f.heartstopper) dmg*=a.time%10<5 ? (dot?1:.5) : (dot ? .25 : 1);
   if (f.opportunistic && nearby(runtime.player,240).filter(isElite).length>=2) dmg*=.65;
@@ -166,18 +282,33 @@ export function tickAscendancy(dt: number, st: StatsMap, grounds = []) {
       recordDummyDamage(damage);
       if (d.curse) d.curse.stored += damage*0.15;
     }
-    if (!runtime.dummyDps.visible && !(d.foresight>0 || d.vulnerability>0) && !d.curse && !d.curses?.length && !d.bane && !d.ailments?.instances.length) combat.dummy = null;
+    if (!runtime.dummyDps.visible && !(d.foresight>0 || d.vulnerability>0) && !d.curse && !d.curses?.length && !d.bane && !d.ailments?.instances.length && !d.ailments?.hoarfrost) combat.dummy = null;
   }
   const a=combat, p=runtime.player, f=st.asc;
   a.moving=p.x!==a.lastX || p.y!==a.lastY;
   a.lastX=p.x; a.lastY=p.y;
   a.time+=dt;
-  if (f.sanctuary && !a.moving) a.timers.ground=a.time+(f.piousPath?4:.1);
-  if (f.sanctuary && a.timers.ground>a.time) {
-    p.hp=Math.min(p.maxHp,p.hp+.05*p.maxHp*dt*st.lifeRecovery);
-    if (f.piousPath) p.es=Math.min(p.maxEs,p.es+(.05*p.maxHp+p.maxHp*(.015+st.lifeRegenPct/100)+st.hpRegen)*dt);
+  tickLeech(dt,st);
+  if (a.barkskin && f.mothersTeachings) {
+    if (a.timers.attackHit>a.time) a.barkElapsed=0;
+    else {
+      a.barkElapsed+=dt;
+      const gained=Math.floor(a.barkElapsed);
+      a.bark=Math.min(10,a.bark+gained);
+      a.barkElapsed-=gained;
+    }
+  }
+  while (a.removedFlames[0]<=a.time) a.removedFlames.shift();
+  if (st.onGround && !st.fungalGround) {
+    const regen=.05*st.fullLife*(1+(st.gear.groundEffect||0)/100);
+    if (!st.keystones.has('zealots_oath')) p.hp=Math.min(p.maxHp,p.hp+regen*dt*st.lifeRecovery);
+    if (f.piousPath || st.keystones.has('zealots_oath')) {
+      const extra=f.piousPath && !st.keystones.has('zealots_oath') ? st.fullLife*(.015+st.lifeRegenPct/100)+st.hpRegen : 0;
+      p.es=Math.min(p.maxEs,p.es+(regen+extra)*dt);
+    }
   }
   if (a.timers.aegis<=a.time) a.aegis=a.aegisMax;
+  while (a.suppressed[0]<=a.time) a.suppressed.shift();
   while (a.defiance[0]<=a.time) a.defiance.shift();
   while (a.prevented[0]?.time<=a.time-10) a.prevented.shift();
   for (const hit of a.prevented) {
@@ -199,7 +330,10 @@ export function tickAscendancy(dt: number, st: StatsMap, grounds = []) {
     if (f.witheringPresence) for (const e of nearby(p,240)) wither(e,15);
   }
   if (crossed(2) && st.keystones.has('ghost_dance')) a.shrouds=Math.min(3,a.shrouds+1);
-  if (crossed(3) && f.naturesAdrenaline) for (const key of ['hp','mp']) p.flasks[key]=Math.min(5,p.flasks[key]+3);
+  if (crossed(3)) for (const key of ['hp','mp']) {
+    const n=(f.naturesAdrenaline?3:0)+(st.gear[key==='hp'?'lifeFlaskGen':'manaFlaskGen']||0);
+    if (n) p.flasks[key]=Math.min(5,p.flasks[key]+n);
+  }
   if (crossed(4) && f.timeOfNeed) {
     p.bleedT=p.poisonT=p.strongboxIgniteT=p.freezeT=0;
     p.strongboxCurse=null;

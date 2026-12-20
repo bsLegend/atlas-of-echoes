@@ -213,7 +213,7 @@ export function isOtherClassStartNode(n, classId = state?.classId) {
 
 export function canAllocateMasteryNode(n, allocSet = null) {
   if (!n || n.type !== 'mastery' || !state) return false;
-  const set = allocSet || new Set(treeDraft().allocatedNodes || []);
+  const set = allocSet || new Set((treeDraft().allocatedNodes || []).map(Number));
   if (set.has(n.id) || (treeDraft().unspentPts || 0) <= 0) return false;
   if (!Array.isArray(n.clusterNotables) || !n.clusterNotables.some(nid => set.has(nid))) return false;
   const pool = MASTERY_POOLS[n.masteryCat];
@@ -353,7 +353,7 @@ export function closeMasteryPicker() {
 export function canAllocatePassiveNode(n, allocSet = null) {
   if (!n || !state) return false;
   if (n.type === 'mastery') return canAllocateMasteryNode(n, allocSet);
-  const set = allocSet || new Set(treeDraft().allocatedNodes || []);
+  const set = allocSet || new Set((treeDraft().allocatedNodes || []).map(Number));
   if (set.has(n.id) || (treeDraft().unspentPts || 0) <= 0 || isOtherClassStartNode(n)) return false;
   return Array.isArray(n.links) && n.links.some(lid => set.has(lid));
 }
@@ -755,7 +755,7 @@ function updateTreeHoverBox(found: any): void {
   }
   if (found.type === 'mastery') {
     const pool = MASTERY_POOLS[found.masteryCat];
-    const allocSet = new Set(treeDraft().allocatedNodes || []);
+    const allocSet = new Set((treeDraft().allocatedNodes || []).map(Number));
     const isAlloc = allocSet.has(found.id);
     const effId = isAlloc ? treeDraft().allocatedMasteries?.[found.id] : null;
     const activeEff = effId ? getMasteryEffect(found.masteryCat, effId) : null;
@@ -826,7 +826,7 @@ export function initTreeInput() {
     if (wasDragging && !wasMoved && e.button === 0 && clickedNode) {
       if ('ascendancyId' in clickedNode) return clickAnnex(clickedNode);
       if (clickedNode.type === 'mastery') {
-        const allocSet = new Set(treeDraft().allocatedNodes || []);
+        const allocSet = new Set((treeDraft().allocatedNodes || []).map(Number));
         const hasNotable = Array.isArray(clickedNode.clusterNotables) && clickedNode.clusterNotables.some(cid => allocSet.has(cid));
         if (allocSet.has(clickedNode.id) || hasNotable || treeDraft().inverseImages.length) openMasteryPicker(clickedNode.id);
         else showLootBanner(`\uE103 Allocate a Notable in this cluster first to unlock ${clickedNode.name}!`, 'text-amber-300');

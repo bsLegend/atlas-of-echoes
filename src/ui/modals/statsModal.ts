@@ -226,6 +226,7 @@ export function renderStatsOffenceTab({ st, p, hotbarIds, activeSkillId, primary
   const moreMods = [];
   if (st.effFrenzy > 0 && st.frenzyDamage) moreMods.push(`Frenzy Charges (${st.effFrenzy}×${st.frenzyDamage}% = +${st.effFrenzy * st.frenzyDamage}% More)`);
   if (st.keystones.has('glass_cannon')) moreMods.push('Glass Cannon (+38% More Dmg)');
+  if (st.keystones.has('rt')) moreMods.push('Resolute Technique (+25% More Attack Dmg)');
   if (st.eoActive) moreMods.push('Elemental Overload Active (40% more elemental damage for skills that crit in the last 8s)');
   if (st.keystones.has('trinity')) moreMods.push(`Resonance Trinity (${(p.trinityTimer || 0) > 0 ? '+32% More ACTIVE' : 'Inactive'})`);
   if (st.keystones.has('pain_attunement')) {
@@ -314,7 +315,7 @@ export function renderStatsOffenceTab({ st, p, hotbarIds, activeSkillId, primary
           st.masteryFlags?.has('elem_invert') ? '25% Ignore Elem Res' : null,
           st.masteryFlags?.has('phys_ignore_arm') ? 'Ignore Enemy Armour' : null,
           st.keystones.has('twin_cast') ? '35% Twin Cast' : null,
-          st.keystones.has('point_blank') ? 'Point Blank (+35% Close)' : null,
+          st.keystones.has('point_blank') ? 'Point Blank (+40% Close / −20% Far)' : null,
           st.keystones.has('avatar_fire') ? 'Avatar of Fire (100%→Fire)' : null
         ].filter(Boolean).join(', ') || 'Standard', 'Special passive & keystone hit rules', 'text-cyan-200')}
         ${convRows || statRow('Damage Conversion', 'None', 'No Phys/Elem conversion modifiers active', 'text-slate-400')}
@@ -327,6 +328,12 @@ export function renderStatsDefenceTab({ st, p, refLvl, refHit, armorPdr, evaChan
   const maxDodge = st.maxDodge ?? MAX_DODGE;
   const rawDodge = st.rawDodge ?? st.dodge ?? 0;
   const maxRes = st.maxRes || 75;
+  const rawMaxRes = st.rawMaxRes ?? maxRes;
+  const maxResNote = st.uniques?.has('loreweave')
+    ? `Locked at 78% by Loreweave (Raw ${rawMaxRes}%)`
+    : rawMaxRes > 90
+    ? `Raw ${rawMaxRes}% (Hard Cap 90%)`
+    : 'Base 75% (Hard Cap 90%)';
   const rawRes = Math.min(...Object.values(st.rawElementRes) as number[]);
   const overcap = rawRes - maxRes;
   const overcapLabel = overcap >= 0 ? `<span class="text-emerald-300">(+${overcap}% Overcap)</span>` : `<span class="text-rose-400">(${overcap}% below ${maxRes}% cap)</span>`;
@@ -380,7 +387,7 @@ export function renderStatsDefenceTab({ st, p, refLvl, refHit, armorPdr, evaChan
           el.isChaos && st.keystones.has('ci') ? 'Chaos Inoculation sets Max Life to 1' : el.isChaos && st.asc.ravenousDoubt ? 'Ravenous Doubt grants +25% and raises the cap by 5%' : el.isChaos ? 'Chaos mitigation' : `Uncapped ${st.rawElementRes[el.key]}%`,
           el.color
         )).join('')}
-        ${statRow('Maximum Resistance Cap', `${maxRes}%`, 'Base 75% (Hard Cap 90%)', 'text-cyan-300')}
+        ${statRow('Maximum Resistance Cap', `${maxRes}%`, maxResNote, 'text-cyan-300')}
         ${statRow('Combined Elem Mitigation', `${combinedElemMit.toFixed(1)}%`, `${effRes}% Res + ${elemDr}% Elemental DR${st.evasionDr ? ` + ${st.evasionDr.toFixed(1)}% from Evasion` : ''}`, 'text-emerald-200')}
       `, `Lowest ${effRes}%`)}
 
@@ -483,7 +490,7 @@ export function renderStatsOtherTab({ st, p, cls }) {
     return `<div class="text-[10.5px] text-amber-200 bg-black/40 border border-amber-500/25 rounded px-2 py-1">★ ${statsEscHtml(label)}</div>`;
   });
 
-  const allocSet = new Set(state.allocatedNodes || []);
+  const allocSet = new Set((state.allocatedNodes || []).map(Number));
   const masteryItems = Object.entries(state.allocatedMasteries || {}).map(([nidStr, effId]) => {
     const nid = Number(nidStr);
     const node = Number.isInteger(nid) ? PASSIVE_NODES[nid] : null;

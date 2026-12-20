@@ -34,7 +34,11 @@ const { applyDamage, damagePlayer } = await load('engine/combat');
 const { rebuildSpatial } = await load('engine/spatial');
 const { PASSIVE_NODES } = await load('data/passiveTree');
 
-const QUIVER_IDS = ['voidfletcher', 'rigwalds_quills', 'signal_fire', 'soul_strike', 'drillneck'];
+const QUIVER_IDS = [
+  'voidfletcher', 'rigwalds_quills', 'signal_fire', 'soul_strike', 'drillneck',
+  'skirmish', 'hyrri_bite', 'maloney_mech', 'rearguard', 'asphyxia_wrath',
+  'blackgleam', 'cragfall', 'saemus_gift', 'scorned_quiver', 'widowhail_q'
+];
 
 function setupBowRanger(quiverId = null) {
   const hero = createNewSave('ranger');
@@ -62,7 +66,7 @@ function setupBowRanger(quiverId = null) {
   return hero;
 }
 
-test('all 5 unique quivers exist with flavor, quiver offhandType, bow-only equip rules, and quiver artwork', () => {
+test('unique quivers have flavor, quiver offhandType, bow-only equip rules, and quiver artwork', () => {
   const bow = normalizeItem({ slot: 'weapon', weaponType: 'bow', rarity: 'normal', ilvl: 1, stats: {} });
   const sword = normalizeItem({ slot: 'weapon', weaponType: 'sword_1h', rarity: 'normal', ilvl: 1, stats: {} });
   const staff = normalizeItem({ slot: 'weapon', weaponType: 'staff_2h', rarity: 'normal', ilvl: 1, stats: {} });

@@ -14,13 +14,19 @@ const { dropCurseSupport }=await load('engine/loot');
 const { spaceError, createGem }=await load('state/gems');
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,a+' != '+b);
 
-test('all 138 supports have costs and the ten Ritual gems are exclusive drops',()=>{
+test('all 138 supports have costs and all twelve Exceptional gems are exclusive Ritual drops',()=>{
   assert.equal(Object.keys(gems).length,138);
   for (const g of Object.values(gems)) assert.ok(g.manaCostMult>0 || g.curseReservation>0,g.id);
-  assert.equal(pool.length,10);
-  for (const id of ['hextoad','hexpass','annihilation','crystalfall','fissure','void_shockwave','greater_multistrike','greater_chain','greater_fork','cull_the_weak']) {
+  assert.equal(pool.length,12);
+  const exceptional=Object.values(gems).filter(g=>g.tags.includes('Exceptional')).map(g=>g.id);
+  assert.equal(exceptional.length,12);
+  for (const id of exceptional) {
+    assert.ok(pool.some(g=>g.id===id) && gems[id].dropOnly,id);
+  }
+  for (const id of ['hextoad','hexpass','eldritch_blasphemy','empower','annihilation','crystalfall','fissure','void_shockwave','greater_multistrike','greater_chain','greater_fork','cull_the_weak']) {
     assert.ok(pool.some(g=>g.id===id) && gems[id].dropOnly && gems[id].tags.includes('Exceptional'),id);
-    if (!id.startsWith('hex')) assert.equal(gems[id].maxLevel,1);
+    if (id==='empower') assert.equal(gems[id].maxLevel,3);
+    else if (!id.startsWith('hex') && id!=='eldritch_blasphemy') assert.equal(gems[id].maxLevel,1);
   }
 });
 
@@ -97,7 +103,8 @@ test('Ritual boss chance scales to a 10% cap and uses the weighted pool',t=>{
   assert.equal(r.groundLoot.length,0);
   r.mapTier=11;
   dropCurseSupport(e,1);
-  assert.equal(r.groundLoot.pop().gem.gemId,'greater_multistrike');
+  assert.equal(r.groundLoot.pop().gem.gemId,pool.at(-1).id);
+  assert.equal(pool.at(-1).id,'empower');
   r.mapTier=40;
   dropCurseSupport(e,1);
   assert.equal(r.groundLoot.length,0);

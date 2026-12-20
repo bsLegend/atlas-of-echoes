@@ -227,7 +227,7 @@ export function dropCurseSupport(e, count:number) {
   if (!ritual && !endgame) return;
   const roll = Math.random();
   const id = ritual ? (roll<Math.min(0.10,0.06+0.0025*Math.max(0,runtime.mapTier-10)) ? pickRitualSupport().id : null)
-    : roll<0.01 ? 'eldritch_blasphemy' : roll<0.03 ? 'awakened_blasphemy' : roll<0.05 ? 'awakened_hextouch' : null;
+    : roll<0.02 ? 'awakened_blasphemy' : roll<0.04 ? 'awakened_hextouch' : null;
   if (id) dropSupport(runtime.groundLoot,id,count,e.x,e.y,e.x,e.y-40);
 }
 
@@ -380,9 +380,6 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {},
   function apply(drop: DropResult) {
     if (owner !== state) return;
     const visible = ground === runtime.groundLoot;
-    if (drop.kind === 'gem') {
-      return dropSupport(ground, drop.gemId, dropMult, x, y, tx, ty);
-    }
     if (drop.kind === 'currency') {
       const { curId, alert } = drop;
       const amt = wishAmount(wish, curId, drop.amt);
@@ -639,11 +636,9 @@ export function dropStrongboxLoot(box: any) {
         const mirrorWeight = 0.35;
         const highRewards: Array<[string, number]> = [
           ['exalted', 36], ['divine', 8], ['annulment', 8], ['vaal', 22], ['energy_core', 16],
-          ['ancient_bone', 8], ['expedition_coin', 12], ['fracturing', 2.5], ['volatile_vaal', 2.5], ['reflecting_mist', 1.73], ['hinekora', 1.2], ['mirror', mirrorWeight], ['empower', mirrorWeight]
+          ['ancient_bone', 8], ['expedition_coin', 12], ['fracturing', 2.5], ['volatile_vaal', 2.5], ['reflecting_mist', 1.73], ['hinekora', 1.2], ['mirror', mirrorWeight]
         ];
-        const reward = pickWeightedCur(highRewards);
-        if (reward === 'empower') dropSupport(runtime.groundLoot, reward, isMirrored ? 2 : 1, box.x, box.y, box.x, box.y - 48);
-        else pushStrongboxCurrency(reward, 1, box.x, box.y, isMirrored);
+        pushStrongboxCurrency(pickWeightedCur(highRewards), 1, box.x, box.y, isMirrored);
       } else {
         const it = finalizeBoxItem(makeItem(null, 'rare', mlvl + 1, 0.8, { lootTier: boostTier(Math.random() < 0.5 ? 5 : 4), rarityBonus: 2.8, allowFractured: true }));
         if (it) pushStrongboxItem(it, box.x, box.y, isMirrored);

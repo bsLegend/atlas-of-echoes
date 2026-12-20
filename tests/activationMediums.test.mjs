@@ -13,11 +13,16 @@ globalThis.document = {getElementById:()=>canvas,createElement:()=>canvas,addEve
 globalThis.window = {addEventListener(){}};
 const { createNewSave, migrateSave } = await load('state/save');
 const { runtime, setState } = await load('state/store');
+const { changeSupport, collectMedium, grantGemXp, buyGem } = await load('state/gems');
 const { socketMedium } = await load('state/mediums');
+const { makeItem } = await load('state/items');
+const { SKILLS } = await load('data/skills');
+const { acceptsMedium } = await load('data/supports');
 const { rollExpeditionMedium, rollExpeditionMediumCard } = await load('engine/leagues/expedition');
 const { getLeagueBonuses, onLeagueEnemyKilled } = await load('engine/leagues/shared');
 const { ATLAS_NODE_MAP } = await load('data/atlasTree');
 const { updateActivationMediums: tick } = await load('engine/activationMediums');
+const { update } = await load('engine/update');
 const { castSkill } = await load('engine/combat');
 const { computeSkillCastParams, getPlayerStats } = await load('state/stats');
 const { rebuildSpatial } = await load('engine/spatial');
@@ -63,9 +68,12 @@ function setup(sid,gem) {
   const hero = createNewSave(sid === 'split_arrow' ? 'ranger' : 'elementalist');
   hero.hotbar = [sid,sid];
   hero.unlockedSkills[sid] = 1;
-  hero.ownedActivationMediums = [gem];
+  hero.skillSockets[sid] = 5;
+  hero.ownedActivationMediums = [];
   setState(hero);
-  assert.ok(socketMedium(sid,gem.uid));
+  assert.equal(collectMedium(gem),'');
+  assert.equal(changeSupport(sid,0,gem.uid),'');
+  assert.equal(hero.equippedGems[sid].supports[0].kind,'medium');
   Object.assign(runtime,{mode:'map',grid:new Uint8Array(1),skillCds:{},projectiles:[],enemies:[{x:0,y:300},{x:200,y:0}]});
   Object.assign(p,{hp:100,mp:0,x:0,y:0});
   rebuildSpatial();
@@ -175,4 +183,96 @@ test('only Runic Expedition kills produce the jackpot outside the boss and chest
   assert.equal(drops[0].label,'[T3] Activation Medium: Rhythm');
   assert.equal(cardDrops.length,1);
   clearTimeout(canvas._t);
+});
+
+test('mediums occupy support sockets, enforce max 1, reject totems/movement and never gain XP',()=>{
+  const gemA = { ...roll(0,0), uid:'med_a' };
+  const gemB = { ...roll(.9,0), uid:'med_b' };
+  const hero = setup('fireball', gemA);
+  hero.equippedGems.fireball.active.sockets = 5;
+  hero.skillSockets.fireball = 5;
+  assert.equal(collectMedium(gemB),'');
+  assert.match(changeSupport('fireball',1,gemB.uid), /Only one Activation Medium/);
+  assert.equal(changeSupport('fireball',0,gemB.uid),'');
+  assert.equal(hero.equippedGems.fireball.supports[0].id,'med_b');
+  assert.equal(hero.activationMediumUid.fireball,'med_b');
+  assert.ok(hero.gemInventory.some(g=>g.kind==='medium' && g.id==='med_a'));
+
+  assert.equal(buyGem('support','spell_totem'),'');
+  const totemId = hero.gemInventory.at(-1).id;
+  assert.match(changeSupport('fireball',1,totemId), /Incompatible/);
+  assert.equal(changeSupport('fireball',0,null),'');
+  assert.equal(changeSupport('fireball',0,totemId),'');
+  assert.match(changeSupport('fireball',1,'med_b'), /Incompatible/);
+
+  grantGemXp(hero, 1e9);
+  assert.equal(changeSupport('fireball',0,null),'');
+  assert.equal(changeSupport('fireball',0,'med_b'),'');
+  grantGemXp(hero, 1e9);
+  assert.equal(hero.equippedGems.fireball.supports[0].level, gemB.tier);
+  assert.equal(hero.equippedGems.fireball.supports[0].xp, undefined);
+
+  // Migration keeps 1 medium per skill and returns overflow or full-socket legacy links to gemInventory.
+  hero.equippedGems.fireball.supports[1] = { kind:'medium', id:'med_a', gemId:'rhythm', level:3 };
+  const migrated = migrateSave(JSON.parse(JSON.stringify(hero)));
+  assert.equal(migrated.equippedGems.fireball.supports.filter(g=>g?.kind==='medium').length,1);
+  assert.ok(migrated.gemInventory.some(g=>g.kind==='medium' && g.id==='med_a'));
+
+  const legacyFull = createNewSave('elementalist');
+  delete legacyFull.equippedGems;
+  legacyFull.hotbar = ['fireball',null,null,null,null,null];
+  legacyFull.unlockedSkills.fireball = 1;
+  legacyFull.skillSockets.fireball = 1;
+  legacyFull.skillSupports.fireball = ['spell_echo'];
+  legacyFull.ownedActivationMediums = [gemB];
+  legacyFull.activationMediumUid = { fireball:'med_b' };
+  const legacySaved = migrateSave(JSON.parse(JSON.stringify(legacyFull)));
+  assert.equal(legacySaved.equippedGems.fireball.supports[0].gemId,'spell_echo');
+  assert.equal(legacySaved.activationMediumUid.fireball,undefined);
+  assert.ok(legacySaved.gemInventory.some(g=>g.kind==='medium' && g.id==='med_b'));
+
+  for (const id of ['flame_dash','frostblink','leap_slam','blink_arrow','flicker','flicker_leap']) {
+    for (const mid of ['rhythm','still_attack','wind_rhythm']) {
+      assert.equal(acceptsMedium(SKILLS[id], mid), false, `${id} should reject ${mid}`);
+    }
+  }
+});
+
+test('rolling_magma, molten_strike range gating and consecrated_nova stationary trigger work cleanly',()=>{
+  const runScenario = (sid, mid, dist, cls='elementalist', weaponType='wand_1h') => {
+    const hero = createNewSave(cls);
+    hero.equipped.weapon = makeItem('weapon','rare',50,0,{weaponType});
+    hero.hotbar = [sid,null,null,null,null,null];
+    hero.unlockedSkills[sid] = 1;
+    hero.skillSockets[sid] = 5;
+    hero.equippedGems = { [sid]: { active: { id:'act_' + sid, kind:'active', gemId:sid, level:1, sockets:5 }, supports: [] } };
+    hero.ownedActivationMediums = [];
+    setState(hero);
+    const gem = { uid:'m1', mediumId:mid, tier:1, triggerInterval:0.3, moveDmgPerStep:3, moveDmgCap:20, stillMoreDmg:20, stillDmgReduction:10, stillAtkSpeed:15, baseCooldown:0.6, castSpeedToCdr:0.8 };
+    assert.equal(collectMedium(gem),'');
+    assert.equal(changeSupport(sid,0,gem.uid),'');
+    const enemy = { id:1, x:400+dist, y:400, r:18, hp:1e6, maxHp:1e6, es:0, maxEs:0, speed:0, dmg:0, dead:false, mods:[], type:'vanguard' };
+    Object.assign(runtime, {
+      mode:'map', paused:false, modalOpen:null, mapW:40, mapH:40, grid:new Uint8Array(1600).fill(1), explored:new Uint8Array(1600),
+      skillCds:{}, skillCdMax:{}, skillCharges:{}, skillChargeMax:{}, skillChargeUseLock:{},
+      movementGlobalCooldown:0, projectiles:[], effects:[], brands:[], brandMeteors:[], totems:[],
+      enemies:[enemy], pendingEchoCasts:[], enemyProjs:[], props:[], groundLoot:[], floaters:[], particles:[],
+      leagues:{breaches:[],abysses:[],rituals:[],legions:[],expeditions:[],afterlights:[],outlaws:[]},
+      strongboxes:[], shrines:[], mapStats:{iiq:0,iir:0,turbo:0}
+    });
+    Object.assign(runtime.player, { hp:5000, maxHp:5000, mp:500, maxMp:500, effectiveMaxMp:500, x:400, y:400, freezeT:0, bvBlades:[], charges:{end:0,frenzy:0,power:0}, attackDeadlines:{}, buffs:[] });
+    for (let f = 0; f < 90; f++) { try { update(1/60); } catch {} }
+    return { dealt: Math.round(1e6 - enemy.hp), moved: Math.hypot(runtime.player.x - 400, runtime.player.y - 400), cd: runtime.skillCds[sid], resolute: runtime.resoluteReduction };
+  };
+
+  assert.ok(runScenario('rolling_magma','rhythm',240).dealt > 0);
+  assert.ok(runScenario('rolling_magma','wind_rhythm',240).dealt > 0);
+  const msFar = runScenario('molten_strike','rhythm',240,'berserker','sword_1h');
+  assert.equal(msFar.dealt, 0);
+  assert.equal(msFar.cd, undefined, 'molten_strike must not trigger when enemy is out of melee reach');
+  assert.ok(runScenario('molten_strike','rhythm',80,'berserker','sword_1h').dealt > 0);
+  const cn = runScenario('consecrated_nova','still_attack',120,'druid','mace_1h');
+  assert.ok(cn.dealt > 0);
+  assert.equal(cn.moved, 0);
+  assert.equal(cn.resolute, 10);
 });

@@ -52,8 +52,8 @@ globalThis.window = { addEventListener() {} };
 const load = path => server.ssrLoadModule('/src/' + path + '.ts');
 const { createNewSave } = await load('state/save');
 const { runtime, setState } = await load('state/store');
-const { buyGem, changeActive, changeAura, changeSupport } = await load('state/gems');
-const { openGemPicker, closeSupportPicker, editAura, gemTab, renderSkillsModal, setGemShopSearch, setSkillsTab } = await load('ui/modals/skillsModal');
+const { buyGem, changeActive, changeAura, changeSupport, collectMedium } = await load('state/gems');
+const { openGemPicker, closeSupportPicker, chooseGem, editAura, gemTab, renderSkillsModal, setGemShopSearch, setSkillsTab } = await load('ui/modals/skillsModal');
 
 function setupHero() {
   const hero = createNewSave('ranger');
@@ -265,5 +265,42 @@ test('curse picker enforces mutually exclusive modes and Mark-only triggers',()=
   changeActive(1,hero.gemInventory.at(-1).id);
   openGemPicker('support',0,'assassins_mark');
   assert.deepEqual(renderedIds('supportPickerList'),['mark_on_hit']);
+  closeSupportPicker();
+});
+
+test('activation mediums equip inside support sockets without the old separate panel', () => {
+  const hero = setupHero();
+  const medA = { uid:'med_ui_a', mediumId:'rhythm', tier:2, triggerInterval:0.8, moveDmgPerStep:2, moveDmgCap:14 };
+  const medB = { uid:'med_ui_b', mediumId:'wind_rhythm', tier:1, baseCooldown:0.6, castSpeedToCdr:0.8 };
+  assert.equal(collectMedium(medA), '');
+  assert.equal(collectMedium(medB), '');
+
+  runtime.inspectSkillSlot = 0;
+  renderSkillsModal();
+  const inspector = getEl('skillInspectorPanel').innerHTML;
+  assert.ok(!inspector.includes('medium-list'));
+  assert.ok(!inspector.includes('select-medium'));
+
+  openGemPicker('support', 0, 'fireball');
+  assert.ok(renderedIds('supportPickerList').includes('rhythm'));
+  assert.ok(renderedIds('supportPickerList').includes('wind_rhythm'));
+  gemTab('buy');
+  assert.ok(!renderedIds('supportPickerList').includes('rhythm'));
+  gemTab('owned');
+
+  const idxA = hero.gemInventory.findIndex(g => g.id === medA.uid);
+  chooseGem('rhythm', idxA);
+  assert.equal(hero.equippedGems.fireball.supports[0].kind, 'medium');
+  assert.equal(hero.equippedGems.fireball.supports[0].id, medA.uid);
+  assert.ok(getEl('skillInspectorPanel').innerHTML.includes('[T2] Rhythm'));
+
+  // Socket 1 must hide all mediums because a skill allows only 1 Activation Medium.
+  openGemPicker('support', 1, 'fireball');
+  assert.ok(!renderedIds('supportPickerList').includes('wind_rhythm'));
+  closeSupportPicker();
+
+  // Changing socket 0 offers the other medium to swap in.
+  openGemPicker('support', 0, 'fireball');
+  assert.ok(renderedIds('supportPickerList').includes('wind_rhythm'));
   closeSupportPicker();
 });

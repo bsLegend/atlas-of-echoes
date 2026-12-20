@@ -1159,7 +1159,7 @@ export function isSupportCompatible(skill: SkillDef | null | undefined, suppId: 
   if (skill.type==='bane' && (gem.totemKind || gem.spellCascade)) return false;
   if (skill.bv && (gem.totemKind || gem.spellCascade)) return false;
   if (skill.type === 'winter_orb' && (suppId === 'pierce' || suppId === 'chain' || gem.fork || gem.extraChains || suppId === 'return_proj')) return false;
-  if (gem.totemKind && (skill.type === 'rf' || skill.id === 'brand_recall')) return false;
+  if (gem.totemKind && (skill.type === 'rf' || skill.id === 'brand_recall' || linkedSupps.some(id => isActivationMediumId(id)))) return false;
   const tags = gem.totemKind ? skill.tags : getEffectiveSkillTags(skill, linkedSupps);
   if (tags.includes('Totem') && ['spell_echo','multistrike','unleash','coc','greater_multistrike'].includes(suppId)) return false;
   if (gem.excludedTags && gem.excludedTags.some(t => tags.includes(t))) return false;
@@ -1197,8 +1197,13 @@ export function mediumUnits(key: string) {
   return key === 'castSpeedToCdr' ? 100 : key === 'triggerInterval' || key === 'baseCooldown' ? 10 : 1;
 }
 
-export function acceptsMedium(sk: SkillDef, id: ActivationMediumId) {
-  if (!sk || !(sk.dmg > 0) || sk.tags?.some(t => t === 'Aura' || t === 'Channelling')) return false;
-  if (id === 'rhythm') return !sk.tags?.includes('Movement') && !sk.type.startsWith('dash_');
+export function isActivationMediumId(id: string | null | undefined): id is ActivationMediumId {
+  return !!id && Object.hasOwn(ACTIVATION_MEDIUMS, id);
+}
+
+export function acceptsMedium(sk: SkillDef, id: ActivationMediumId, linkedSupps: (string | null | undefined)[] = []) {
+  if (!sk || !(sk.dmg > 0) || sk.tags?.some(t => t === 'Aura' || t === 'Channelling' || t === 'Movement') || sk.type.startsWith('dash_')) return false;
+  if (getEffectiveSkillTags(sk, linkedSupps.filter((x): x is string => Boolean(x))).includes('Totem')) return false;
+  if (id === 'rhythm') return true;
   return id === 'still_attack' ? sk.kind === 'attack' : id === 'wind_rhythm' && sk.kind === 'spell';
 }

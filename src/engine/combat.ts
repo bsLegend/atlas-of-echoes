@@ -716,7 +716,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     audio.playGachaCharge();
   } else if (sk.type === 'consecrate') {
     const rad = sk.range * aoeMult;
-    if (direct) Object.assign(p,movementLanding(ox,oy,ang,Math.min(165,Math.hypot(tx-ox,ty-oy))));
+    if (direct && !opts.fromMedium) Object.assign(p,movementLanding(ox,oy,ang,Math.min(165,Math.hypot(tx-ox,ty-oy))));
     const {x:cx,y:cy} = opts.cascadeOrigin || triggerOrigin || p;
     runtime.effects.push({ type:'slam', x:cx, y:cy, r:rad, life:0.28, maxLife:0.28, color:sk.color });
     runtime.effects.push({ type:'consecrated', x:cx, y:cy, r:Math.round(175 * aoeMult), life:4.0*durMult, maxLife:4.0*durMult, color:'#fcd34d' });

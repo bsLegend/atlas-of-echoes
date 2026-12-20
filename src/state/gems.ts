@@ -1,10 +1,10 @@
 import { energyBudget, SOCKET_COSTS } from '../data/energy';
 import { gemXpRequired } from '../data/experience';
-import type { ActivationMediumInstance, GemItem, SaveState } from '../types';
+import type { ActivationMediumId, ActivationMediumInstance, GemItem, SaveState } from '../types';
 import { MAX_GEM_LEVEL, MAX_GEM_INVENTORY_SIZE as CAP } from '../data/constants';
 import { AURA_SOCKET_LIMIT, AURA_SUPPORTS } from '../data/auraSupports';
 import { AURAS, gearSkillLevel, SKILLS } from '../data/skills';
-import { SUPPORT_GEMS, isSupportCompatible } from '../data/supports';
+import { SUPPORT_GEMS, acceptsMedium, isSupportCompatible } from '../data/supports';
 import { clearBladeVortex, nextItemUid, state } from './store';
 
 export const gemDefinitions = { active: SKILLS, support: SUPPORT_GEMS, aura: AURAS, auraSupport: AURA_SUPPORTS };
@@ -17,6 +17,7 @@ export function createGem(kind: ShopKind, gemId: string, level = 1): GemItem {
 export type GemProgress = Pick<GemItem, 'level' | 'xp'> & Partial<Pick<GemItem, 'kind' | 'gemId'>>;
 
 export function gemLevelCap(gem: GemProgress): number {
+  if (gem.kind === 'medium') return gem.level || 1;
   if (gem.kind === 'support') return SUPPORT_GEMS[gem.gemId]?.maxLevel || 1;
   return gem.kind === 'auraSupport' ? 1 : MAX_GEM_LEVEL;
 }
@@ -52,7 +53,7 @@ function normalizeGem(gem: GemItem) {
 export function grantGemXp(hero: SaveState, amount: number): GemItem[] {
   const leveled: GemItem[] = [];
   function grant(gem: GemItem, levels?: Record<string, number>) {
-    if (!gem) return;
+    if (!gem || gem.kind === 'medium') return;
     const cap = gemLevelCap(gem);
     if (gem.level >= cap) return;
     const start = gem.level;
@@ -91,11 +92,15 @@ function project(hero: SaveState, sid: string) {
     delete hero.unlockedSkills[sid];
     delete hero.skillSockets[sid];
     delete hero.skillSupports[sid];
+    delete hero.activationMediumUid[sid];
     return;
   }
   hero.unlockedSkills[sid] = links.active.level;
   hero.skillSockets[sid] = links.active.sockets || 1;
   hero.skillSupports[sid] = links.supports.map(g => g?.gemId ?? null);
+  const med = links.supports.slice(0, hero.skillSockets[sid]).find(g => g?.kind === 'medium');
+  if (med) hero.activationMediumUid[sid] = med.id;
+  else delete hero.activationMediumUid[sid];
 }
 
 export function migrateGems(hero: SaveState) {
@@ -106,6 +111,8 @@ export function migrateGems(hero: SaveState) {
     !seen.has(g.id) && (kind === 'active' || kind === 'aura' || kind === 'support' || kind === 'auraSupport' || (Number.isSafeInteger(g.level) && g.level > 0)) &&
     Object.hasOwn(gemDefinitions[kind], g.gemId);
   const sockets = (n: number) => Math.min(5, Math.max(1, Math.floor(n) || 1));
+  const ownedMediums = new Map((hero.ownedActivationMediums || []).map(g => [g.uid, g]));
+  const placedMediums = new Set<string>();
   hero.equippedGems = {};
   hero.hotbar = hero.hotbar.map(sid => {
     if (!sid || !Object.hasOwn(SKILLS, sid) || hero.equippedGems[sid]) return null;
@@ -114,9 +121,17 @@ export function migrateGems(hero: SaveState) {
       ? normalizeGem(saved.active) : createGem('active', sid, Math.max(1, Math.floor(hero.unlockedSkills[sid]) || 1));
     seen.add(active.id);
     const used = new Set<string>();
+    let hasMedium = false;
     const raw = Array.isArray(saved?.supports) ? saved.supports :
       (hero.skillSupports[sid] || []).map(id => createGem('support', id));
     const supports = raw.slice(0, 5).map(g => {
+      if (g?.kind === 'medium') {
+        const med = ownedMediums.get(g.id);
+        if (!med || placedMediums.has(med.uid) || hasMedium) return null;
+        placedMediums.add(med.uid);
+        hasMedium = true;
+        return mediumItem(med);
+      }
       if (!valid(g, 'support') || used.has(g.gemId)) return null;
       used.add(g.gemId);
       seen.add(g.id);
@@ -165,11 +180,21 @@ export function migrateGems(hero: SaveState) {
     }
   }
   delete (hero as unknown as { auraSupportLevels?: unknown }).auraSupportLevels;
-  for (const sid of Object.keys(hero.activationMediumUid)) {
-    if (!hero.equippedGems[sid]) delete hero.activationMediumUid[sid];
+  for (const [sid, uid] of Object.entries(hero.activationMediumUid || {})) {
+    const links = hero.equippedGems[sid];
+    const med = ownedMediums.get(uid);
+    if (!links || !med || placedMediums.has(uid) || links.supports.some(g => g?.kind === 'medium')) continue;
+    if (!acceptsMedium(SKILLS[sid], med.mediumId, links.supports.map(g => g?.gemId))) continue;
+    const cap = links.active.sockets || 1;
+    let slot = links.supports.findIndex(g => !g);
+    if (slot < 0 && links.supports.length < cap) slot = links.supports.length;
+    if (slot >= 0 && slot < cap) {
+      while (links.supports.length <= slot) links.supports.push(null);
+      links.supports[slot] = mediumItem(med);
+      placedMediums.add(uid);
+    }
   }
-  const linked = new Set(Object.values(hero.activationMediumUid));
-  const loose = new Map(hero.ownedActivationMediums.filter(g => !linked.has(g.uid)).map(g => [g.uid, g]));
+  const loose = new Map((hero.ownedActivationMediums || []).filter(g => !placedMediums.has(g.uid)).map(g => [g.uid, g]));
   for (const list of [hero.gemInventory, hero.pendingGems]) {
     if (!Array.isArray(list)) continue;
     for (const g of list) {
@@ -216,6 +241,7 @@ export function migrateGems(hero: SaveState) {
   hero.unlockedSkills = {};
   hero.skillSockets = {};
   hero.skillSupports = {};
+  hero.activationMediumUid = {};
   for (const sid of Object.keys(hero.equippedGems)) project(hero, sid);
   return hero;
 }
@@ -255,11 +281,9 @@ export function changeActive(slot: number, itemId: string | null) {
   const sid = state.hotbar[slot];
   const old = state.equippedGems[sid];
   const bag = state.gemInventory;
-  const uid = state.activationMediumUid[sid];
   if (itemId === null) {
     if (!old) return 'Empty slot.';
     const items = [old.active, ...old.supports.filter(Boolean)];
-    if (uid) items.push(mediumItem(state.ownedActivationMediums.find(g => g.uid === uid)));
     if (spaceError(items.length)) return spaceError(items.length);
     bag.push(...items);
     state.hotbar[slot] = null;
@@ -274,12 +298,10 @@ export function changeActive(slot: number, itemId: string | null) {
     if (old) bag.push(old.active);
     state.hotbar[slot] = next;
     state.equippedGems[next] = { active, supports: old?.supports || [] };
-    if (uid) state.activationMediumUid[next] = uid;
     project(state, next);
   }
   if (sid === 'blade_vortex') clearBladeVortex();
   if (sid && state.hotbar[slot] !== sid) {
-    delete state.activationMediumUid[sid];
     delete state.equippedGems[sid];
     project(state, sid);
   }
@@ -344,10 +366,18 @@ export function changeSupport(sid: string, slot: number, itemId: string | null, 
     if (spaceError()) return spaceError();
     supports[slot] = null;
   } else {
-    const index = bag.findIndex(g => g.id === itemId && g.kind === kind);
+    const index = bag.findIndex(g => g.id === itemId && (g.kind === kind || (!aura && g.kind === 'medium')));
     const gem = bag[index];
-    if (!gem || (!aura && !isSupportCompatible(SKILLS[sid], gem.gemId, supports.map((g,i) => i === slot ? null : g?.gemId)))) return 'Incompatible with current skill.';
-    if (supports.some((g, i) => i !== slot && g?.gemId === gem.gemId)) return 'Already linked to this skill.';
+    if (!gem) return 'Incompatible with current skill.';
+    const otherLinks = supports.map((g, i) => i === slot ? null : g?.gemId);
+    if (gem.kind === 'medium') {
+      if (!state.ownedActivationMediums.some(m => m.uid === gem.id)) return 'Gem unavailable.';
+      if (supports.some((g, i) => i !== slot && g?.kind === 'medium')) return 'Only one Activation Medium can be linked per skill.';
+      if (!acceptsMedium(SKILLS[sid], gem.gemId as ActivationMediumId, otherLinks)) return 'Incompatible with current skill.';
+    } else {
+      if (!aura && !isSupportCompatible(SKILLS[sid], gem.gemId, otherLinks)) return 'Incompatible with current skill.';
+      if (supports.some((g, i) => i !== slot && g?.gemId === gem.gemId)) return 'Already linked to this skill.';
+    }
     while (supports.length <= slot) supports.push(null);
     supports[slot] = bag.splice(index, 1)[0];
   }

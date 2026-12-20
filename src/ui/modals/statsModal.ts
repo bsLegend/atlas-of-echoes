@@ -22,7 +22,7 @@ import { AURAS, SKILLS } from '../../data/skills';
 
 import { ELEM_LIST, ELEM_META } from '../../data/statsMeta';
 
-import { SUPPORT_GEMS } from '../../data/supports';
+import { ACTIVATION_MEDIUMS, SUPPORT_GEMS } from '../../data/supports';
 
 import { EQUIP_SLOTS, MAGES_LEGACIES, getMagebloodSummary } from '../../data/uniques';
 
@@ -177,11 +177,14 @@ export function renderStatsOffenceTab({ st, p, hotbarIds, activeSkillId, primary
         <span style="color:${ELEM_META[k].color}" class="font-semibold">${ELEM_META[k].icon} ${ELEM_META[k].name}</span>
         <span class="font-mono text-slate-200">${Math.round(m.dmgMap[k])} <span class="text-slate-400">(${Math.round(m.shares[k])}%)</span></span>
       </div>`).join('');
-    const suppBadges = m.supps.length
-      ? m.supps.map(gid => {
-          const g = SUPPORT_GEMS[gid];
-          return g ? `<span class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-[10px] font-semibold" style="color:${g.color}">${statsEscHtml(g.short)} ${statsEscHtml(g.name)}</span>` : '';
-        }).join('')
+    const suppBadges = (m.supps.length || m.medium)
+      ? [
+          ...m.supps.map(gid => {
+            const g = SUPPORT_GEMS[gid];
+            return g ? `<span class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-[10px] font-semibold" style="color:${g.color}">${statsEscHtml(g.short)} ${statsEscHtml(g.name)}</span>` : '';
+          }),
+          ...(m.medium ? [`<span class="px-1.5 py-0.5 rounded bg-slate-900 border border-amber-500/50 text-[10px] font-semibold text-amber-200">[T${m.medium.tier}] ${statsEscHtml(ACTIVATION_MEDIUMS[m.medium.mediumId].name)}</span>`] : [])
+        ].join('')
       : '<span class="text-[10.5px] text-slate-500">No Support Gems linked</span>';
     const convText = m.appliedConversions?.length
       ? m.appliedConversions.map(c => `${ELEM_META[c.from]?.name || c.from} → ${ELEM_META[c.to]?.name || c.to} ${c.pct}%`).join(' • ')

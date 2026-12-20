@@ -1,10 +1,10 @@
+import type { ActivationMediumId } from '../../types';
 import { gemArt } from '../gemArt';
 import { canLinkBrand } from '../../engine/brands';
 import { MAX_GEM_INVENTORY_SIZE } from '../../data/constants';
-import { buyGem, changeActive, changeAura, changeSupport, gemDefinitions, spaceError, type ShopKind } from '../../state/gems';
+import { buyGem, changeActive, changeAura, changeSupport, gemDefinitions, type ShopKind } from '../../state/gems';
 import { gemProgress, mediumStats } from '../tooltip';
-import { ACTIVATION_MEDIUMS, acceptsMedium } from '../../data/supports';
-import { socketMedium } from '../../state/mediums';
+import { ACTIVATION_MEDIUMS, acceptsMedium, isActivationMediumId } from '../../data/supports';
 import { energyBudget, SOCKET_COSTS } from '../../data/energy';
 import { changeSocket } from '../../state/gems';
 
@@ -148,14 +148,42 @@ function renderGems(purchased = '') {
   const equippedSupports = picker ? getEquippedSupportIds(kind, supportPickerSkillId) : new Set<string>();
   const base = target ? computeSkillMetrics(target)?.totalDps || 0 : 0;
   const defs = gemDefinitions[kind];
-  const items = shop ? Object.keys(defs).filter(id => !defs[id].dropOnly).map(gemId => ({ gemId, level: 1, index: -1 })) :
-    state.gemInventory.map((g,index) => ({...g,index})).filter(g => g.kind === kind);
-  const rows = items.filter(({gemId}) => {
+  const items: { id?: string; kind?: string; gemId: string; level: number; index: number }[] = shop
+    ? Object.keys(defs).filter(id => !defs[id].dropOnly).map(gemId => ({ kind, gemId, level: 1, index: -1 }))
+    : state.gemInventory.map((g,index) => ({...g,index})).filter(g => g.kind === kind || (picker && kind === 'support' && target && g.kind === 'medium'));
+  const hasOtherMedium = target
+    ? (state.equippedGems[target]?.supports || []).some((g, i) => i !== supportSlot && g?.kind === 'medium')
+    : false;
+  const rows = items.filter(({gemId, id: itemUid, kind: itemKind}) => {
+    if (itemKind === 'medium') {
+      const med = state.ownedActivationMediums.find(m => m.uid === itemUid);
+      const def = ACTIVATION_MEDIUMS[gemId];
+      if (!target || !med || !def || hasOtherMedium) return false;
+      if (!acceptsMedium(SKILLS[target], med.mediumId, links.filter((_,i)=>!picker || i!==supportSlot))) return false;
+      return [def.name, 'activation medium', 't' + med.tier, mediumStats(med)].join(' ').toLowerCase().includes(query);
+    }
     const g = defs[gemId];
     return (!target || isSupportCompatible(SKILLS[target], gemId, links.filter((_,i)=>!picker || i!==supportSlot))) &&
       !equippedSupports.has(gemId) &&
       [g.name,g.short || '',g.desc || g.description,...(g.tags || [])].join(' ').toLowerCase().includes(query);
-  }).map(({gemId, level, index}) => {
+  }).map(({gemId, level, index, id: itemUid, kind: itemKind}) => {
+    if (itemKind === 'medium') {
+      const med = state.ownedActivationMediums.find(m => m.uid === itemUid)!;
+      const def = ACTIVATION_MEDIUMS[med.mediumId];
+      const preview = [...links];
+      if (supportSlot >= 0) preview[supportSlot] = med.mediumId;
+      else preview.push(med.mediumId);
+      const dps = (computeSkillMetrics(target, preview.filter(Boolean), 0, state.gemInventory[index])?.totalDps || 0) - base;
+      const delta = Math.round(dps);
+      const color = delta > 0 ? 'delta-up' : delta < 0 ? 'delta-down' : 'text-slate-400';
+      const metric = `${delta > 0 ? '▲ +' : delta < 0 ? '▼ ' : ''}${delta} DPS`;
+      const html = `<button data-tip="medium" data-idx="${index}" data-action="choose-gem" data-id="${med.mediumId}"
+        class="gem-card text-left rounded-lg p-2 text-xs space-y-1">
+        <span class="flex justify-between gap-2"><b class="text-amber-200">${gemArt(med.mediumId,'#fbbf24','medium',28)} [T${med.tier}] ${def.name}</b><span class="text-slate-300">T${med.tier}</span></span>
+        <span class="block text-slate-300">${mediumStats(med)}</span>
+        <span class="flex justify-between text-cyan-200"><span>Equip</span><b class="${color}">${metric}</b></span></button>`;
+      return { html, name: def.name, dps };
+    }
     const g = defs[gemId];
     let dps = 0;
     if (kind === 'active') dps = computeSkillMetrics(gemId, [], level)?.totalDps || 0;
@@ -341,40 +369,6 @@ export function pickGemOption(
   if (kind === 'coc' && opts.sid) setCoCSpell(opts.sid, val);
 }
 
-export function selectMedium(sid: string, index: number) {
-  const uid = index === -1 ? null : state.ownedActivationMediums[index]?.uid;
-  const selected = index === -1
-    ? state.ownedActivationMediums.findIndex(g => g.uid === state.activationMediumUid[sid])
-    : index;
-  if (index === -1 && spaceError()) return notice(spaceError());
-  if (uid === undefined || !socketMedium(sid, uid)) return;
-  saveGame();
-  renderSkillsModal();
-  document.querySelectorAll<HTMLButtonElement>('.medium-list button')[selected]?.focus();
-  updateHUD();
-}
-
-
-
-function mediumPicker(sid: string) {
-  const rows = state.ownedActivationMediums.map((gem, i) => {
-    if (state.pendingGems.some(g => g.id === gem.uid)) return '';
-    const owner = Object.keys(state.activationMediumUid).find(id => state.activationMediumUid[id] === gem.uid);
-    const equipped = owner === sid;
-    const compatible = acceptsMedium(SKILLS[sid], gem.mediumId);
-    const action = equipped ? (compatible ? 'Remove' : 'Incompatible · Remove') : owner ? 'Linked to ' + SKILLS[owner].name : compatible ? 'Socket' : 'Incompatible';
-    return `<button data-action="select-medium" data-id="${sid}" data-idx="${equipped ? -1 : i}"
-      ${!equipped && (owner || !compatible) ? 'disabled' : ''} class="arpg-btn w-full p-2 text-left rounded-lg text-[11px] leading-snug">
-      <span class="flex justify-between gap-2"><b class="text-amber-200">${gemArt(gem.mediumId,'#fbbf24','medium')} [T${gem.tier}] ${ACTIVATION_MEDIUMS[gem.mediumId].name}</b>
-      <span class="text-cyan-200">${action}</span></span><span class="block text-slate-300">${mediumStats(gem)}</span></button>`;
-  });
-  return `<div class="border-t border-slate-700 pt-2">
-    <div class="text-xs text-cyan-200 font-bold">Activation Medium · ${state.activationMediumUid[sid] ? 1 : 0}/1</div>
-    <div class="text-[11px] text-slate-400 mb-1">Expedition drops only · Triggers cost full mana</div>
-    <div class="medium-list space-y-1">${rows.join('') || '<span class="text-xs text-slate-400">No mediums collected</span>'}</div>
-  </div>`;
-}
-
 export function setSkillsTab(tab) {
   runtime.activeSkillsTab = (tab === 'shop' || tab === 'auras') ? tab : 'loadout';
   renderSkillsModal();
@@ -430,7 +424,11 @@ export function renderSkillsModal(keepSupportPicker = false) {
     const pips = sk ? Array.from({length: 5}, (_, pi) => {
       if (pi >= maxSock) return `<span class="w-2 h-2 rounded-full border border-slate-700 bg-black/60 inline-block"></span>`;
       const gid = supps[pi];
-      const gCol = gid && isSupportCompatible(sk, gid, supps) ? SUPPORT_GEMS[gid].color : '#334155';
+      const gCol = gid
+        ? isActivationMediumId(gid)
+          ? (acceptsMedium(sk, gid, supps) ? '#fbbf24' : '#334155')
+          : (isSupportCompatible(sk, gid, supps) ? SUPPORT_GEMS[gid].color : '#334155')
+        : '#334155';
       return `<span class="w-2 h-2 rounded-full inline-block border" style="background:${gid?gCol:'#0f172a'};border-color:${gid?gCol:'#475569'}"></span>`;
     }).join('') : '';
     const keyCls = (isSpace || isMov) ? 'text-cyan-300' : 'text-amber-300';
@@ -465,7 +463,15 @@ export function renderSkillsModal(keepSupportPicker = false) {
     const hasCoC = sk && ['coc','cwc'].some(id=>supps.includes(id) && isSupportCompatible(sk,id,supps));
     const spells = (sid==='arcanist_brand' ? state.brandTriggers : state.cocTriggers)[sid] || [];
     const equippedSupportIds = sk ? getEquippedSupportIds('support', sid) : new Set<string>();
-    const compatCount = sk ? getCompatibleSupports(sk,supps).filter(g => !equippedSupportIds.has(g.id)).length : 0;
+    const hasLinkedMedium = sk ? (state.equippedGems[sid]?.supports || []).some(g => g?.kind === 'medium') : false;
+    const compatMediumCount = sk && !hasLinkedMedium
+      ? state.gemInventory.filter(g => {
+          if (g.kind !== 'medium') return false;
+          const med = state.ownedActivationMediums.find(m => m.uid === g.id);
+          return med && acceptsMedium(sk, med.mediumId, supps);
+        }).length
+      : 0;
+    const compatCount = sk ? getCompatibleSupports(sk,supps).filter(g => !equippedSupportIds.has(g.id)).length + compatMediumCount : 0;
     const skillTagsHtml = sk
       ? getEffectiveSkillTags(sk,supps).map(t => `<span class="skill-tag-pill ${t === 'Movement' ? 'skill-tag-pill-movement' : ''}">${t}</span>`).join('')
       : '';
@@ -493,8 +499,7 @@ export function renderSkillsModal(keepSupportPicker = false) {
             <div><div class="text-slate-400 text-[9px]">CRIT</div><b class="text-amber-300">${m.critChance}%</b></div>
             <div><div class="text-slate-400 text-[9px]">MANA / CD</div><b class="text-cyan-300">${m.manaCost} / ${m.effectiveCd.toFixed(2)}s</b></div>
           </div>
-          <div class="text-xs text-cyan-200">${gemProgress(state.equippedGems[sid].active)}</div>
-          ${mediumPicker(sid)}` : '<div class="text-xs text-slate-400 italic py-2">Click an empty slot to equip a gem or visit the Gem Shop.</div>'}
+          <div class="text-xs text-cyan-200">${gemProgress(state.equippedGems[sid].active)}</div>` : '<div class="text-xs text-slate-400 italic py-2">Click an empty slot to equip a gem or visit the Gem Shop.</div>'}
       </div>
 
       <div class="md:col-span-7 space-y-2.5">
@@ -512,6 +517,21 @@ export function renderSkillsModal(keepSupportPicker = false) {
                 <span>\uE103 Locked Socket #${si+1}</span>
                 <span class="text-[9.5px]">${SOCKET_COSTS[si]} Energy</span>
               </div>`;
+            }
+            const socketItem = state.equippedGems[sid]?.supports[si];
+            if (socketItem?.kind === 'medium') {
+              const medInst = state.ownedActivationMediums.find(m => m.uid === socketItem.id);
+              const medDef = ACTIVATION_MEDIUMS[socketItem.gemId];
+              const inactive = !medInst || !acceptsMedium(sk, socketItem.gemId as ActivationMediumId, supps);
+              return `<div>${inactive ? '<div class="text-yellow-300 text-[10px]">Incompatible with current skill</div>' : ''}
+              <div data-tip="medium" data-uid="${socketItem.id}" class="${inactive ? 'gem-inactive' : ''} rounded-lg border p-2 flex flex-col gap-1.5 bg-[#101626]" style="border-color:#fbbf2488">
+                <div class="flex items-center justify-between gap-2 text-[10.5px]">
+                  <span class="font-bold truncate text-amber-200">${gemArt(socketItem.gemId,'#fbbf24','medium')} [T${medInst?.tier ?? socketItem.level}] ${medDef?.name ?? socketItem.gemId}</span>
+                  <button type="button" data-action="open-support-picker" data-sid="${sid}" data-slot="${si}" class="px-2 py-0.5 rounded border text-[10px] font-bold shrink-0 transition bg-slate-900/90 border-cyan-500/45 text-cyan-200 hover:border-cyan-300">Change</button>
+                </div>
+                <div class="text-[10px] text-slate-400 truncate">${medInst ? mediumStats(medInst) : 'Activation Medium'}</div>
+                <button data-action="remove-gem" data-id="${sid}" data-idx="${si}" class="text-xs text-amber-200">Remove</button>
+              </div></div>`;
             }
             const gid = supps[si] || '';
             const gem = gid ? SUPPORT_GEMS[gid] : null;

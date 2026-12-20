@@ -1,3 +1,4 @@
+import type { GemItem } from '../types';
 import { skillAtLevel } from '../data/skillLevels';
 import { isWeaponLocal, localDamageTypes } from '../data/affixes';
 import { beltShrines } from '../data/mirage';
@@ -758,10 +759,11 @@ export function getElemBaseDmg(st, elem) {
 // Enumerable symbol survives projectile spreads without appearing as a damage component.
 export { AILMENT_BASE, scaleDmgMap } from '../engine/skillDamage';
 
-export function computeSkillCastParams(skillId, st, rawSupps: string[] = [], skLvl = 1) {
+export function computeSkillCastParams(skillId, st, rawSupps?: string[], skLvl = 1, preview?: GemItem) {
   const sk = SKILLS[skillId] && skillAtLevel(SKILLS[skillId],skLvl);
   if (!sk) return null;
-  const supps = (rawSupps || []).filter(gid => gid && isSupportCompatible(sk, gid, rawSupps));
+  const list = rawSupps || [];
+  const supps = list.filter(gid => gid && isSupportCompatible(sk, gid, list));
   const defs = getSupportDefs(supps);
   const isSpell = !!(sk.kind === 'spell' || sk.isSpell || sk.tags?.includes('Spell'));
   const isAttack = !!(sk.kind === 'attack' || sk.tags?.includes('Attack'));
@@ -805,7 +807,7 @@ export function computeSkillCastParams(skillId, st, rawSupps: string[] = [], skL
     }
   }
 
-  const medium = linkedMedium(skillId);
+  const medium = rawSupps === undefined ? linkedMedium(skillId) : linkedMedium(skillId, rawSupps, preview);
   if (medium?.mediumId === 'still_attack') bonusSpdPct += medium.stillAtkSpeed;
   const incSpdPct = (st.atkSpd || 0) + bonusSpdPct;
   if (medium?.mediumId === 'wind_rhythm') {

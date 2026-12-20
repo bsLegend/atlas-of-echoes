@@ -42,7 +42,6 @@ import {
   setSkillsTab,
   setSupportPickerSearch,
   inspectAura, editAura, changeSkillKey,
-  selectMedium,
   toggleGemSelectMenu,
 } from './modals/skillsModal';
 import {
@@ -127,7 +126,7 @@ function triggerTooltip(el: HTMLElement, ev: MouseEvent): void {
   } else if (kind === 'aura' || kind === 'auraSupport') {
     showAuraGemTooltip(ev, kind, el.dataset.gid, Number(el.dataset.level) || 0, Number(el.dataset.idx));
   } else if (kind === 'medium') {
-    showMediumTooltip(ev, Number(el.dataset.idx));
+    showMediumTooltip(ev, Number(el.dataset.idx), el.dataset.uid);
   } else if (kind === 'support') {
     const gid = el.dataset.gid;
     const rawSlot = el.dataset.slotIdx;
@@ -272,7 +271,6 @@ export function initDelegation(): void {
         setGemShopSearch('');
         document.getElementById('gemShopSearch')?.focus();
         break;
-      case 'select-medium': selectMedium(id, idx); break;
       case 'toggle-gem-menu':
         toggleGemSelectMenu(el.dataset.kind || '', el, {
           slot: Number(el.dataset.slot),

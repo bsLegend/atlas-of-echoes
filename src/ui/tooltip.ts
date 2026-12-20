@@ -11,7 +11,7 @@ import { cocLinks, cocTiming } from '../engine/castOnCrit';
 import { AURA_SUPPORTS } from '../data/auraSupports';
 import type { ActivationMediumInstance, GemItem } from '../types';
 import { linkedMedium } from '../state/mediums';
-import { ACTIVATION_MEDIUMS } from '../data/supports';
+import { ACTIVATION_MEDIUMS, isActivationMediumId } from '../data/supports';
 import { CURRENCIES } from '../data/currencies';
 
 import { STRONGBOX_RARITY_META, STRONGBOX_TYPES, computeStrongboxTotals } from '../data/mapEvents';
@@ -459,10 +459,10 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   const rawLvl = itemLevel || state.unlockedSkills[skillId] || 1;
   const skLvl = effectiveSkillLevel(skillId, st, rawSupps, rawLvl, preview);
   sk = skillAtLevel(sk,skLvl);
-  const castParams = computeSkillCastParams(skillId, st, rawSupps, skLvl);
+  const castParams = computeSkillCastParams(skillId, st, rawSupps, skLvl, preview);
   const supps = castParams.supps;
   const manaCost = castParams.manaCost;
-  const medium = linkedMedium(skillId);
+  const medium = linkedMedium(skillId, rawSupps, preview);
   const effectiveCd = Math.max(castParams.effectiveCd, castParams.windCooldown, medium?.triggerInterval || 0);
 
   const previewDamage = (weaponRoll: number) => computeSkillDamageBreakdown(skillId, st, supps, skLvl,
@@ -675,9 +675,10 @@ export function showAuraGemTooltip(e: MouseEvent, kind: string, id: string, leve
   positionTooltip(e);
 }
 
-export function showMediumTooltip(e: MouseEvent, index: number) {
-  const item = state.gemInventory[index];
-  const gem = state.ownedActivationMediums.find(g => g.uid === item?.id);
+export function showMediumTooltip(e: MouseEvent, index: number, uid?: string) {
+  const gem = uid
+    ? state.ownedActivationMediums.find(g => g.uid === uid)
+    : state.ownedActivationMediums.find(g => g.uid === state.gemInventory[index]?.id);
   if (!gem) return;
   const box = document.getElementById('itemTooltip');
   box.innerHTML = `<div class="poe-card"><div class="poe-hdr text-amber-200">${gemArt(gem.mediumId,'#fbbf24','medium')} [T${gem.tier}] ${ACTIVATION_MEDIUMS[gem.mediumId].name}</div>
@@ -735,10 +736,13 @@ export function showSkillTooltip(e, sid, level = 0, index = -1) {
     <div class="text-[10px] uppercase tracking-wider text-slate-300 font-semibold">Damage Type Breakdown</div>
     ${barHtml}${elemRowsHtml || '<div class="text-[10px] text-slate-500 italic">0 Damage</div>'}${convHtml}${extraHtml}${brutalityWarnHtml}
   </div>`;
-  const suppLines = m.supps.map(gid => {
-    const g = SUPPORT_GEMS[gid];
-    return g ? `<div class="flex items-start justify-between gap-2 text-[10.5px]"><span class="font-bold" style="color:${g.color}">${gemArt(g.id,g.color,'support',18)} ${g.short}: ${g.name}</span><span class="text-slate-300 text-right">${g.desc}</span></div>` : '';
-  }).join('');
+  const suppLines = [
+    ...m.supps.map(gid => {
+      const g = SUPPORT_GEMS[gid];
+      return g ? `<div class="flex items-start justify-between gap-2 text-[10.5px]"><span class="font-bold" style="color:${g.color}">${gemArt(g.id,g.color,'support',18)} ${g.short}: ${g.name}</span><span class="text-slate-300 text-right">${g.desc}</span></div>` : '';
+    }),
+    ...(m.medium ? [`<div class="flex items-start justify-between gap-2 text-[10.5px]"><span class="font-bold text-amber-200">${gemArt(m.medium.mediumId,'#fbbf24','medium',18)} [T${m.medium.tier}] ${ACTIVATION_MEDIUMS[m.medium.mediumId].name}</span><span class="text-slate-300 text-right">${mediumStats(m.medium)}</span></div>`] : [])
+  ].join('');
 
   const tagPillsHtml = Array.isArray(sk.tags) && sk.tags.length
     ? `<div class="flex flex-wrap gap-1 justify-center mt-1">${getEffectiveSkillTags(sk,m.supps).map(t => `<span class="skill-tag-pill ${t === 'Movement' ? 'skill-tag-pill-movement' : ''}">${t}</span>`).join('')}</div>`
@@ -782,7 +786,7 @@ export function showSkillTooltip(e, sid, level = 0, index = -1) {
       </div>` : ''}
       ${m.medium ? `<div class="text-cyan-200">[T${m.medium.tier}] ${ACTIVATION_MEDIUMS[m.medium.mediumId].name} · Trigger estimate${m.medium.mediumId === 'still_attack' ? ' while stationary' : ' · Manual damage −80%'}${m.medium.mediumId === 'rhythm' ? ' · Excludes movement bonus' : ''}</div>` : ''}
       ${breakdownHtml}`}
-      ${suppLines ? `<div class="poe-divider"></div><div class="text-[10px] uppercase text-cyan-300 font-semibold">Linked Supports (${m.supps.length}/${getSkillSockets(sid)})</div><div class="space-y-0.5">${suppLines}</div>` : ''}
+      ${suppLines ? `<div class="poe-divider"></div><div class="text-[10px] uppercase text-cyan-300 font-semibold">Linked Supports (${m.supps.length + (m.medium ? 1 : 0)}/${getSkillSockets(sid)})</div><div class="space-y-0.5">${suppLines}</div>` : ''}
       ${m.hasCoC ? `<div class="p-1.5 rounded bg-rose-950/45 border border-rose-500/50 text-[10.5px] space-y-0.5">
         <div class="font-bold text-rose-300">\uE102 ${m.supps.includes('cwc')?'Cast while Channelling':'Cast on Crit'} → ${m.cocOrder}</div>
         <div class="flex justify-between text-slate-300 font-mono"><span>${m.cocIcdMs} ms (${Number(m.cocMaxAPS.toFixed(2))}/s${m.supps.includes('cwc')?'':' per spell'})</span><span>Est: ${m.cocProcsPerSec.toFixed(1)}/s (+${Math.round(m.cocEstDps)} DPS)</span></div>
@@ -821,8 +825,12 @@ export function showSupportTooltip(e, suppId, linkedSkillId = null, slotIdx: num
       else previewSupps.push(suppId);
       withGem = computeSkillMetrics(linkedSkillId, previewSupps, 0, item);
       withoutGem = computeSkillMetrics(linkedSkillId, curSupps);
-      deltaLabel = (replacingId && replacingId !== suppId && SUPPORT_GEMS[replacingId])
-        ? `vs ${SUPPORT_GEMS[replacingId].short}:`
+      deltaLabel = replacingId && replacingId !== suppId
+        ? SUPPORT_GEMS[replacingId]
+          ? `vs ${SUPPORT_GEMS[replacingId].short}:`
+          : isActivationMediumId(replacingId)
+            ? `vs ${ACTIVATION_MEDIUMS[replacingId].name}:`
+            : 'DPS if Socketed:'
         : 'DPS if Socketed:';
     }
     const dpsDelta = Math.round(withGem.totalDps - withoutGem.totalDps);

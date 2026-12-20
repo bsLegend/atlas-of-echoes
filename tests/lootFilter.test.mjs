@@ -123,3 +123,21 @@ test('filter codes round trip ordered rules and toggles and reject invalid impor
     assert.equal(parse(invalid),undefined);
   }
 });
+
+test('jewel rules match the selected base and its own modifiers across export and import', () => {
+  for (const [base,stat] of Object.entries({
+    Crimson:'physDmgPct', Cobalt:'spellDamage', Viridian:'evaPct',
+    Small:'Fettle', Medium:'Pressure Points', Large:'Prismatic Heart'
+  })) {
+    const target = 'jewel:'+base;
+    assert.ok(gearTargets().get(target).stats.has(stat));
+    const rules = [{target,action:'highlight',mods:[{stat,maxTier:0}]}];
+    const saved = importFilter(exportFilter('strict',{},rules),LOOT_FILTER_ORDER);
+    const item = {slot:'jewel',jewel:base,rarity:'rare',mods:[{stat,tier:1}]};
+    const match = changes => gearAction({kind:'item',item:{...item,...changes}},saved.gear);
+    assert.equal(match({}),'highlight');
+    assert.equal(match({mods:[]}),undefined);
+    assert.equal(match({jewel:base==='Small'?'Large':'Small'}),undefined);
+    assert.equal(match({rarity:'unique'}),undefined);
+  }
+});

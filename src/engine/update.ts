@@ -12,7 +12,7 @@ import { simulation } from './clock';
 import { fits } from './placement';
 import { updatePendingEncounter } from './pactspirits';
 import { updateActivationMediums } from './activationMediums';
-import { TILE_SIZE } from '../data/constants';
+import { BASE_MONSTER_DAMAGE_T1, TILE_SIZE } from '../data/constants';
 
 import { CURRENCIES } from '../data/currencies';
 
@@ -817,7 +817,7 @@ export function update(dt) {
       e.burstTimer = (e.burstTimer || 0) - actionDt;
       if (e.burstTimer <= 0) {
         const bAng = e.burstAngle ?? Math.atan2(dy, dx);
-        const bDmg = (e.dmg || 120) * computeEnemyHitBonus(e, p) * 0.82;
+        const bDmg = (e.dmg || BASE_MONSTER_DAMAGE_T1) * computeEnemyHitBonus(e, p) * 0.82;
         fireEnemyProjectile(e.x, e.y, bAng, 415, bDmg, {
           hinder: !!e.mods?.some((m: any) => m.id === 'hinder'),
           life: 1.7,
@@ -866,7 +866,7 @@ export function update(dt) {
       const curPDist = Math.hypot(target.x - e.x, target.y - e.y);
       if (!e.lungeHitDone && curPDist <= e.r + 36) {
         e.lungeHitDone = true;
-        const lungeDmg = (e.dmg || 120) * computeEnemyHitBonus(e, p) * 1.15;
+        const lungeDmg = (e.dmg || BASE_MONSTER_DAMAGE_T1) * computeEnemyHitBonus(e, p) * 1.15;
         if (target!==p) damageTotem(target as typeof runtime.totems[number],lungeDmg,{dmgType:inferEnemyDmgType(e,"melee")});
         else damagePlayer(lungeDmg, false, { dmgType: inferEnemyDmgType(e, 'melee'), attacker:e, source: `${e.name} (Lunge Strike)` });
         if (runtime.mode !== 'map') break;

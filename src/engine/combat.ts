@@ -14,7 +14,7 @@ import { wishAmount } from '../data/mirage';
 import { deliriousPct, deliriumMitigation, onDeliriumEnemyKilled, reviveInSimulacrum } from './leagues/delirium';
 import { simulation } from './clock';
 import { linkedMedium } from '../state/mediums';
-import { MAX_PLAYER_LEVEL } from '../data/constants';
+import { BASE_MONSTER_DAMAGE_T1, MAX_PLAYER_LEVEL } from '../data/constants';
 
 import { ENEMY_ARCHETYPES, RARITY_SKILL_CD_MULT } from '../data/enemyArchetypes';
 
@@ -2548,7 +2548,7 @@ export function executeEnemyAttack(
   const hasHinder = !!e.mods?.some((m: any) => m.id === 'hinder');
   const hasDeadeye = !!e.mods?.some((m: any) => m.id === 'deadeye');
   const echoCdMult = hasEchoist ? 0.72 : 1;
-  const hitDmg = (e.dmg || 120) * computeEnemyHitBonus(e, p);
+  const hitDmg = (e.dmg || BASE_MONSTER_DAMAGE_T1) * computeEnemyHitBonus(e, p);
   const baseA = Math.atan2(dy, dx);
   if (e.rogueExile) return attackAsExile(e,p,dist,baseA,hitDmg,extraMobCrit);
   if (e.exileSummon === 'thrall') {

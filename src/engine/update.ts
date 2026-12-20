@@ -997,7 +997,16 @@ export function update(dt) {
   const walls: typeof runtime.effects = [];
   let enemies = runtime.enemies, indexed = 0;
   const targetsById = new Map<number | string, typeof enemies[number]>();
-  let volley: ReturnType<typeof createHitBatch>, volleySupports: string[];
+  let lastVolley: ReturnType<typeof createHitBatch>, volleySupports: string[];
+  // Sibling projectiles share the cast's support array. The batch
+  // revalidates offensive stats after each hit, proc and kill.
+  function volleyBatch(supps: string[]) {
+    if (!lastVolley || volleySupports !== supps) {
+      volleySupports = supps;
+      lastVolley = createHitBatch(supps);
+    }
+    return lastVolley;
+  }
   for (let i=runtime.projectiles.length-1; i>=0; i--) {
     const pr = runtime.projectiles[i];
     if (pr.flight) {
@@ -1149,7 +1158,7 @@ export function update(dt) {
       runtime.projectiles.splice(i, 1); continue;
     }
     if (pr.life <= 0 || hitWall) {
-      if (pr.groundLife && !pr.landed) projectileBurst(pr,hitWall?{x:prevX,y:prevY}:pr);
+      if (pr.groundLife && !pr.landed) projectileBurst(pr,hitWall?{x:prevX,y:prevY}:pr,volleyBatch(pr.supps));
       if (pr.isOrb) {
         const orbR = pr.orbRadius || 150;
         runtime.effects.push({ type:'nova', x:pr.x, y:pr.y, r:orbR, life:0.28, maxLife:0.28, color:'#7dd3fc' });
@@ -1242,7 +1251,7 @@ export function update(dt) {
       if (pr.skillId==='explosive_arrow') return embedFuse(pr,target);
       if (pr.groundLife || pr.skillId==='elemental_hit') {
         pr.landed=true;
-        return projectileBurst(pr,target);
+        return projectileBurst(pr,target,volleyBatch(pr.supps));
       }
       if ((pr.isEtherealKnife || pr.isTornadoSecondary) && pr.castId) {
         const cMap = getCastHitMap(pr.castId);
@@ -1268,12 +1277,7 @@ export function update(dt) {
         hitDmg *= lrMult;
         if (hitMap) hitMap = scaleDmgMap(hitMap, lrMult);
       }
-      // Sibling projectiles share the cast's support array. The batch
-      // revalidates offensive stats after each hit, proc and kill.
-      if (!volley || volleySupports !== pr.supps) {
-        volleySupports = pr.supps;
-        volley = createHitBatch(volleySupports);
-      }
+      const volley = volleyBatch(pr.supps);
       applyDamage(target, hitDmg, pr.elem, pr.supps, pr.skillId, pr.canCombo !== false, pr.isTriggered, hitMap, { ...pr.proxyHit, fromMinion:pr.isPhantasmProj, originX: pr.originX ?? p.x, originY: pr.originY ?? p.y, distance:pr.distTraveled, projectile:true, projectileSource:pr, split:pr.split || pr.hasSplit }, volley);
       if (pr.skillId==='fireball' || pr.skillId==='frost_shot' || pr.skillId==='lightning_arrow') {
         const r = pr.burstRadius || 110;
@@ -1359,6 +1363,8 @@ export function update(dt) {
     }
   }
 
+  // Overlapping zones share stat lookups for this tick, but each still deals its own damage.
+  let groundHits: ReturnType<typeof createHitBatch>;
   for (let i=runtime.effects.length-1; i>=0; i--) {
     const ef = runtime.effects[i]; ef.life -= dt;
     if (ef.sweep && sweepHitsPlayer(ef)) {
@@ -1366,7 +1372,7 @@ export function update(dt) {
       if (runtime.mode!=='map') break;
     }
     if (ef.type==='gem_channel') tickChannel(ef);
-    if (ef.type==='gem_ground') tickGround(ef,dt);
+    if (ef.type==='gem_ground') tickGround(ef,dt,groundHits ??= createHitBatch([]));
     if (ef.type==='skill_dot' || ef.type==='wall' || ef.type==='toxic_pod') {
       ef.tick += Math.min(dt,Math.max(0,ef.life+dt));
       if (ef.tick>=.2 || ef.life<=0) {

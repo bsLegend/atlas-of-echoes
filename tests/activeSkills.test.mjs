@@ -6,6 +6,7 @@ const {SKILLS,gearSkillLevel,COC_SPELLS,ARCANIST_BRAND_SPELLS}=await load('data/
 const {calculateSkillDamage,evalLinear,evalSpellFlat,AILMENT_BASE}=await load('engine/skillDamage');
 const {skillAtLevel}=await load('data/skillLevels');
 const {update}=await load('engine/update');
+const {projectileBurst}=await load('engine/activeSkills');
 const {updateBrands}=await load('engine/brands');
 const {computeSkillMetrics}=await load('ui/tooltip');
 const {createGem}=await load('state/gems');
@@ -22,6 +23,32 @@ function prepare(id) {
   r.player.snapLock=0;
   return hero;
 }
+test('overlapping Caustic Arrow bursts and ground ticks each damage every target in range',t=>{
+  t.mock.method(Math,'random',()=>.5);
+  prepare('caustic_arrow');
+  const a=enemy(), b=enemy(320), edge=enemy(250), outside=enemy(450);
+  const shot={skillId:'caustic_arrow',burstRadius:60,elem:'chaos',dmg:100,supps:[],
+    groundLife:.2,groundDps:1000,color:'#a3e635'};
+  projectileBurst(shot,a);
+  const impact=a.maxHp-a.hp;
+  assert.ok(impact>0);
+  projectileBurst(shot,b);
+  close(edge.maxHp-edge.hp,impact);
+  close(a.maxHp-a.hp,2*impact);
+  close(b.hp,a.hp);
+  const before=a.hp, edgeBefore=edge.hp;
+  update(.1);
+  const first=before-a.hp;
+  assert.ok(first>0);
+  close(first,2*(edgeBefore-edge.hp));
+  close(b.hp,a.hp);
+  update(.1);
+  close(before-a.hp,2*first);
+  close(b.hp,a.hp);
+  close(outside.hp,outside.maxHp);
+  assert.equal(r.effects.filter(e=>e.type==='gem_ground').length,0);
+});
+
 test('30 gems use level curves, restrictions and distinct active and support inventories',()=>{
   setup();
   assert.equal(ids.filter(id=>SKILLS[id].isAttack).length,14);

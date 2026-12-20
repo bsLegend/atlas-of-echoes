@@ -2,7 +2,7 @@ import type { SkillDef, Projectile } from '../types';
 import { runtime, state } from '../state/store';
 import { nearby, persistentDummy } from './ascendancyEffects';
 import { spread } from './ailments';
-import { applyDamage, damagePlayer, spawnProjectilePattern, getSuppProjMods } from './combat';
+import { applyDamage, createHitBatch, damagePlayer, spawnProjectilePattern, getSuppProjMods } from './combat';
 import { calculateSkillDamage, scaleDmgMap, evalLinear } from './skillDamage';
 import { audio } from '../render/audio';
 
@@ -29,16 +29,17 @@ export function ground(skillId:string,at:Point,r:number,life:number,dmg:number,p
     color:cold?'#7dd3fc':'#a3e635',elem:cold?'cold':'chaos',proxyHit});
 }
 
-export function tickGround(ef,dt:number) {
+export function tickGround(ef,dt:number,batch:ReturnType<typeof createHitBatch>) {
   if (ef.skillId==='creeping_frost') {
     const target=nearest(ef,350);
     if (target) Object.assign(ef,along(ef,Math.atan2(target.y-ef.y,target.x-ef.x),Math.min(distance(ef,target),55*dt)));
   }
   ef.tick+=Math.min(dt,Math.max(0,ef.life+dt));
   if (ef.tick<.1 && ef.life>0) return;
+  const opts={...ef.proxyHit,isDot:true};
   for (const e of nearby(ef,ef.r)) {
     if (ef.elem==='cold') spread(e,[{type:'chill',magnitude:.3,remaining:.2,maxDuration:.2}]);
-    if (ef.dmg) applyDamage(e,ef.dmg*ef.tick,ef.elem,[],ef.skillId,false,true,null,{...ef.proxyHit,isDot:true});
+    if (ef.dmg) applyDamage(e,ef.dmg*ef.tick,ef.elem,[],ef.skillId,false,true,null,opts,batch);
   }
   ef.tick=0;
 }
@@ -302,11 +303,13 @@ export function advanceLob(pr:Projectile,dt:number) {
   return false;
 }
 
-export function projectileBurst(pr:Projectile,at:Point) {
+export function projectileBurst(pr:Projectile,at:Point,batch?:ReturnType<typeof createHitBatch>) {
   const {skillId:id,burstRadius:r,proxyHit}=pr;
   flash(at,r,pr.color);
-  for (const e of nearby(at,r)) applyDamage(e,pr.dmg,pr.elem,pr.supps,id,true,pr.isTriggered,pr.dmgMap,
-    {...proxyHit,projectile:true,projectileSource:pr});
+  const targets=nearby(at,r);
+  if (targets.length>1) batch ??= createHitBatch(pr.supps ?? []);
+  for (const e of targets) applyDamage(e,pr.dmg,pr.elem,pr.supps,id,true,pr.isTriggered,pr.dmgMap,
+    {...proxyHit,projectile:true,projectileSource:pr},batch);
   if (pr.groundLife) ground(id,at,r,pr.groundLife,pr.groundDps,proxyHit);
 }
 

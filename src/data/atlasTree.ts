@@ -553,7 +553,7 @@ export const ATLAS_CLUSTERS = [
       { suffix:'s0', type:'minor',   name:'Convoy Trackers',   desc:'+10% chance for an Outlaw Carjack in Maps & +12% TOWER Coin Drops.', mod:{ outlawChance:10, outlawCoinBonus:0.12 } },
       { suffix:'s1', type:'minor',   name:'Smuggler Stashes',  desc:'+10% chance for an Outlaw Carjack & +20% Outlaw IIQ.',             mod:{ outlawChance:10, outlawIiq:0.20 } },
       { suffix:'s2', type:'minor',   name:'Black Market Tips', desc:'+10% chance for an Outlaw Carjack & +15% TOWER Token Drops.',       mod:{ outlawChance:10, outlawTokenBonus:0.15 } },
-      { suffix:'not',type:'notable', name:'Carjack Ambush',    desc:'+12% Outlaw chance, +20% TOWER Coin Drops & +1 Bonus Chest.',       mod:{ outlawChance:12, outlawCoinBonus:0.20, outlawExtraChests:1 } }
+      { suffix:'not',type:'notable', name:'Carjack Ambush',    desc:'+12% Outlaw chance, +20% TOWER Coin Drops & +1 Bonus Bounty Chest on Bounties.', mod:{ outlawChance:12, outlawCoinBonus:0.20, outlawExtraChests:1 } }
     ]
   },
   {
@@ -561,7 +561,7 @@ export const ATLAS_CLUSTERS = [
     nodes:[
       { suffix:'s0', type:'minor',   name:'Warrant Alert',     desc:'+10% Outlaw Carjack chance & +20% Ambush Pack Size.',               mod:{ outlawChance:10, outlawPack:0.20 } },
       { suffix:'s1', type:'minor',   name:'Syndicate Targets', desc:'+10% Outlaw Carjack chance & +15% Experimental Mod Weight.',        mod:{ outlawChance:10, outlawExpModBoost:0.15 } },
-      { suffix:'s2', type:'minor',   name:'Rigged Tires',      desc:'+10% Outlaw Carjack chance & +15% Carjack Escape Timer.',           mod:{ outlawChance:10, outlawTimerBonus:0.15 } },
+      { suffix:'s2', type:'minor',   name:'Rigged Tires',      desc:'+10% Outlaw Carjack chance & +15% Outlaw Ambush Timer.',            mod:{ outlawChance:10, outlawTimerBonus:0.15 } },
       { suffix:'not',type:'notable', name:'Heavy Escort',      desc:'+12% Outlaw chance, +2 Guaranteed Rare Enforcers & +25% Outlaw IIQ.', mod:{ outlawChance:12, outlawExtraEnforcers:2, outlawIiq:0.25 } }
     ]
   },
@@ -585,13 +585,13 @@ export const ATLAS_CLUSTERS = [
     ]
   },
   {
-    id:'c_ol_ek2', league:'outlaw', isSpawn:false, name:'Syndicate Arsenal', zone:4, ...wheelAt(168, 1180), anchor:'hw_800_-100',
+    id:'c_ol_ek2', league:'outlaw', isSpawn:false, name:'Bounty Contracts', zone:4, ...wheelAt(168, 1180), anchor:'hw_800_-100',
     nodes:[
-      { suffix:'s0', type:'minor',   name:'Loaded Coffers',    desc:'+20% TOWER Coin Drops & +15% Outlaw IIR.',                          mod:{ outlawCoinBonus:0.20, outlawIir:0.15 } },
-      { suffix:'s1', type:'minor',   name:'Ambush Reinforcements',desc:'+25% Carjack Ambush Pack Size.',                                mod:{ outlawPack:0.25 } },
-      { suffix:'s2', type:'minor',   name:'Fine Tuning',       desc:'+15% Sequence High-Roll Calibration Odds.',                         mod:{ outlawSeqHighRoll:0.15 } },
-      { suffix:'s3', type:'minor',   name:'Double Down',       desc:'+20% Outlaw IIQ & +20% TOWER Token Drops.',                         mod:{ outlawIiq:0.20, outlawTokenBonus:0.20 } },
-      { suffix:'not',type:'notable', name:'Syndicate Arsenal', desc:'+1 Bonus Bounty Chest, +25% Pack Size & +25% TOWER Coin Drops.',    mod:{ outlawExtraChests:1, outlawPack:0.25, outlawCoinBonus:0.25 } }
+      { suffix:'s0', type:'minor',   name:'Wanted Posters',      desc:'+2% Outlaw Bounty Chance & +15% TOWER Coin Drops.',                                    mod:{ outlawBountyChance:0.02, outlawCoinBonus:0.15 } },
+      { suffix:'s1', type:'minor',   name:'Syndicate Intel',     desc:'+2% Outlaw Bounty Chance & +20% Ambush Pack Size.',                                    mod:{ outlawBountyChance:0.02, outlawPack:0.20 } },
+      { suffix:'s2', type:'minor',   name:'Contraband Leads',    desc:'+2% Outlaw Bounty Chance & +15% chance for an extra Bounty Chest.',                    mod:{ outlawBountyChance:0.02, outlawExtraBountyChestChance:0.15 } },
+      { suffix:'s3', type:'minor',   name:'Black Market Ledger', desc:'+2% Outlaw Bounty Chance & +15% chance for an extra Bounty Chest.',                    mod:{ outlawBountyChance:0.02, outlawExtraBountyChestChance:0.15 } },
+      { suffix:'not',type:'notable', name:'High-Priority Bounty',desc:'+4% Outlaw Bounty Chance, +40% chance for an extra Bounty Chest & +25% TOWER Coin Drops.', mod:{ outlawBountyChance:0.04, outlawExtraBountyChestChance:0.40, outlawCoinBonus:0.25 } }
     ]
   },
   {
@@ -599,7 +599,7 @@ export const ATLAS_CLUSTERS = [
     nodes:[
       { suffix:'s0', type:'minor',   name:'Vault Clearance',   desc:'+30% Vault Keycard Drop Odds.',                                     mod:{ outlawKeycardBoost:0.30 } },
       { suffix:'s1', type:'minor',   name:'Apex Enforcers',    desc:'+25% Outlaw T0/T1 Unique Weight & +20% Outlaw IIQ.',                mod:{ outlawTierBoost:0.25, outlawIiq:0.20 } },
-      { suffix:'s2', type:'minor',   name:'Armored Coffers',   desc:'+1 Bounty Chest per Carjack & +25% Outlaw IIR.',                    mod:{ outlawExtraChests:1, outlawIir:0.25 } },
+      { suffix:'s2', type:'minor',   name:'Armored Coffers',   desc:'+1 Bounty Chest on Bounties & +25% Outlaw IIR.',                    mod:{ outlawExtraChests:1, outlawIir:0.25 } },
       { suffix:'s3', type:'minor',   name:'Central Vault Loot',desc:'+30% Central Vault Chest Rolls & IIQ.',                             mod:{ outlawVaultLoot:0.30 } },
       { suffix:'not',type:'notable', name:'TOWER Most Wanted', desc:'+100% Outlaw T0/T1 Unique Odds, +40% Keycard Odds & +30% Vault Loot.', mod:{ outlawTierBoost:1.00, outlawKeycardBoost:0.40, outlawVaultLoot:0.30 } }
     ]

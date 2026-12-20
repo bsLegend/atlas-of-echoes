@@ -330,9 +330,10 @@ export function render() {
         if (Math.hypot((cv.curX ?? cv.x) - runtime.player.x, (cv.curY ?? cv.y) - runtime.player.y) > 950) return;
         if (cv.state === 'dormant') {
           const s = propLabel('outlaw', cv.x, cv.y);
-          drawWorldLabel(s.x, s.y, `Carjack Convoy (Bounty 5) [F]`, '#fbbf24', 'outlaw');
+          const isBounty = !!cv.isBounty;
+          drawWorldLabel(s.x, s.y, isBounty ? '\uE108 Rare Bounty Convoy [F]' : 'Outlaw Convoy [F]', isBounty ? '#fde047' : '#fbbf24', 'outlaw');
         } else if (cv.state === 'escort' || cv.state === 'finale') {
-          const s = propLabel('outlaw', cv.curX, cv.curY);
+          const s = propLabel('outlaw', cv.x, cv.y);
           const statusTag = (cv.state === 'escort' && cv.inZone === false)
             ? ' • HOLD'
             : (cv.state === 'escort' && cv.overdriveMode === 'throttle')
@@ -340,7 +341,8 @@ export function render() {
               : (cv.state === 'escort' && cv.overdriveMode === 'overdrive')
                 ? ' • \uE102 OVERDRIVE'
                 : '';
-          drawWorldLabel(s.x, s.y, `Carjack Convoy (${Math.round((cv.progress||0)*100)}%${statusTag})`, '#fbbf24', 'outlaw');
+          const label = cv.isBounty ? 'Outlaw Bounty' : 'Outlaw Ambush';
+          drawWorldLabel(s.x, s.y, `${label} (${Math.round((cv.progress||0)*100)}%${statusTag})`, cv.isBounty ? '#fde047' : '#fbbf24', 'outlaw');
         }
         (cv.chests || []).forEach(ch => {
           if (ch.opened) return;
@@ -736,32 +738,23 @@ export function render() {
         drawWorldLabel(rx, ry - 84, `${cm.icon} Afterlight Reliquary [F]`, cm.color);
       }
     });
-    // Outlaw Carjack Convoys & Bounty Chests
+    // Outlaw Convoys & Bounty Chests
     (runtime.leagues.outlaws || []).forEach(cv => {
-      if (cv.pts && cv.pts.length > 1 && cv.state !== 'done') {
-        ctx.save();
-        ctx.strokeStyle = 'rgba(251,191,36,0.55)'; ctx.lineWidth = 2.4;
-        ctx.setLineDash([10, 6]);
-        ctx.beginPath(); ctx.moveTo(cv.pts[0].x, cv.pts[0].y);
-        for (let k = 1; k < cv.pts.length; k++) ctx.lineTo(cv.pts[k].x, cv.pts[k].y);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.restore();
-      }
       if (cv.state === 'dormant') {
-        ctx.drawImage(SpriteBank.getGlow('#fbbf24', 0.50, 118), cv.x-59, cv.y-59);
+        const isBounty = !!cv.isBounty;
+        ctx.drawImage(SpriteBank.getGlow(isBounty ? '#fde047' : '#fbbf24', isBounty ? 0.65 : 0.50, isBounty ? 136 : 118), cv.x - (isBounty ? 68 : 59), cv.y - (isBounty ? 68 : 59));
         drawLeagueProp(ctx, 'outlaw', cv.x, cv.y);
-        drawWorldLabel(cv.x, cv.y - 84, 'Carjack Convoy (Bounty 5) [F]', '#fbbf24', 'outlaw');
+        drawWorldLabel(cv.x, cv.y - 84, isBounty ? '\uE108 Rare Bounty Convoy [F]' : 'Outlaw Convoy [F]', isBounty ? '#fde047' : '#fbbf24', 'outlaw');
       } else if (cv.state === 'escort' || cv.state === 'finale') {
         const inZ = cv.state === 'finale' || cv.inZone !== false;
         const surging = cv.state === 'escort' && inZ && !!cv.overdriveMode;
         ctx.save();
-        ctx.fillStyle = !inZ ? 'rgba(148,163,184,0.02)' : (surging ? 'rgba(251,146,60,0.06)' : 'rgba(251,191,36,0.04)');
-        ctx.strokeStyle = !inZ ? 'rgba(148,163,184,0.38)' : (surging ? 'rgba(251,146,60,0.78)' : 'rgba(251,191,36,0.60)');
-        ctx.beginPath(); ctx.arc(cv.curX, cv.curY, cv.auraR || 720, 0, Math.PI*2); ctx.fill(); strokeBoundary();
+        ctx.fillStyle = !inZ ? 'rgba(148,163,184,0.02)' : (surging ? 'rgba(251,146,60,0.06)' : (cv.isBounty ? 'rgba(253,224,71,0.05)' : 'rgba(251,191,36,0.04)'));
+        ctx.strokeStyle = !inZ ? 'rgba(148,163,184,0.38)' : (surging ? 'rgba(251,146,60,0.78)' : (cv.isBounty ? 'rgba(253,224,71,0.70)' : 'rgba(251,191,36,0.60)'));
+        ctx.beginPath(); ctx.arc(cv.x, cv.y, cv.auraR || 720, 0, Math.PI*2); ctx.fill(); strokeBoundary();
         ctx.restore();
-        ctx.drawImage(SpriteBank.getGlow('#f59e0b', 0.42, 96), cv.curX-48, cv.curY-48);
-        drawLeagueProp(ctx, 'outlaw', cv.curX, cv.curY + Math.sin(t*5)*2);
+        ctx.drawImage(SpriteBank.getGlow('#f59e0b', 0.42, 96), cv.x-48, cv.y-48);
+        drawLeagueProp(ctx, 'outlaw', cv.x, cv.y);
         const statusTag = (cv.state === 'escort' && !inZ)
           ? ' • HOLD'
           : (cv.state === 'escort' && cv.overdriveMode === 'throttle')
@@ -769,7 +762,8 @@ export function render() {
             : (cv.state === 'escort' && cv.overdriveMode === 'overdrive')
               ? ' • \uE102 OVERDRIVE'
               : '';
-        drawWorldLabel(cv.curX, cv.curY - 84, `Carjack Convoy (${Math.round((cv.progress||0)*100)}%${statusTag})`, '#fbbf24', 'outlaw');
+        const label = cv.isBounty ? 'Outlaw Bounty' : 'Outlaw Ambush';
+        drawWorldLabel(cv.x, cv.y - 84, `${label} (${Math.round((cv.progress||0)*100)}%${statusTag})`, cv.isBounty ? '#fde047' : '#fbbf24', 'outlaw');
       }
       (cv.chests || []).forEach(ch => {
         if (ch.opened) return;

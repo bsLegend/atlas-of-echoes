@@ -201,33 +201,35 @@ export const OVERREALM_MARKERS = {
 // === OUTLAW LEAGUE DATA ===
 export const EXP_MOD_IDS = ['exp_mod_warlock', 'exp_mod_vanguard', 'exp_mod_sniper', 'exp_mod_tank'] as const;
 
+export const OUTLAW_BASE_BOUNTY_CHANCE = 0.10;
+
 export const OUTLAW_RAID_EFFECTS = [
   {
     id:'loot_overcharge', name:'Loot Overcharge', icon:'\uE108', color:'#fbbf24',
-    desc:'Convoy Cargo IIQ +80%, Enemy Damage +25%',
-    iiqBonus: 0.80, dmgMult: 1.25, speedMult: 1.0, extraChests: 0, extraEscorts: 0, drMult: 1.0, t0Boost: 0
+    desc:'Bounty Cargo IIQ +120%, +40% TOWER Coins & Tokens, Enemy Damage +25%',
+    iiqBonus: 1.20, coinBonus: 0.40, tokenBonus: 0.40, dmgMult: 1.25, speedMult: 1.0, extraChests: 0, extraEscorts: 0, drMult: 1.0, t0Boost: 0.25
   },
   {
-    id:'armored_convoy', name:'Armored Convoy', icon:'\uE105', color:'#38bdf8',
-    desc:'Syndicate Escorts take 25% less damage; Drops +1 Extra Bounty Chest',
-    iiqBonus: 0.25, dmgMult: 1.0, speedMult: 1.0, extraChests: 1, extraEscorts: 0, drMult: 0.75, t0Boost: 0
+    id:'armored_convoy', name:'Armored Vault Rig', icon:'\uE105', color:'#38bdf8',
+    desc:'Syndicate Guards take 25% less damage; Drops +2 Extra Bounty Chests',
+    iiqBonus: 0.45, coinBonus: 0, tokenBonus: 0, dmgMult: 1.0, speedMult: 1.0, extraChests: 2, extraEscorts: 0, drMult: 0.75, t0Boost: 0.25
   },
   {
-    id:'turbo_escort', name:'Turbo Escort', icon:'\uE102', color:'#a78bfa',
-    desc:'Convoy & Escorts +30% Speed; +50% Vault Keycard & Experimental Mod odds',
-    iiqBonus: 0.35, dmgMult: 1.15, speedMult: 1.30, extraChests: 0, extraEscorts: 0, drMult: 1.0, t0Boost: 0.50
+    id:'turbo_escort', name:'High-Speed Breach', icon:'\uE102', color:'#a78bfa',
+    desc:'Hijack Progress & Guards +30% Speed; +1 Bounty Chest & +75% Keycard / Exp. Mod odds',
+    iiqBonus: 0.55, coinBonus: 0, tokenBonus: 0, dmgMult: 1.15, speedMult: 1.30, extraChests: 1, extraEscorts: 0, drMult: 1.0, t0Boost: 0.75
   },
   {
     id:'syndicate_ambush', name:'Syndicate Ambush', icon:'\uE109', color:'#fb7185',
-    desc:'+2 Rare Enforcers; Drops +1 Extra Experimental Mod & +100% T0/T1 Weight',
-    iiqBonus: 0.45, dmgMult: 1.20, speedMult: 1.0, extraChests: 0, extraEscorts: 2, drMult: 1.0, t0Boost: 1.00
+    desc:'+3 Rare Enforcers; +1 Bounty Chest, Bonus Experimental Mod chance & +125% T0/T1 Weight',
+    iiqBonus: 0.70, coinBonus: 0, tokenBonus: 0, dmgMult: 1.20, speedMult: 1.0, extraChests: 1, extraEscorts: 3, drMult: 1.0, t0Boost: 1.25
   }
 ];
 
 export const OUTLAW_CHEST_TYPES = {
-  bounty_small:  { id:'bounty_small',  name:'TOWER Supply Crate',    icon:'\uE112', color:'#cbd5e1', tier:1, rolls:2, coinMin:2, coinMax:5  },
-  bounty_silver: { id:'bounty_silver', name:'Syndicate Lockbox',     icon:'\uE112', color:'#38bdf8', tier:2, rolls:4, coinMin:4, coinMax:8  },
-  bounty_gold:   { id:'bounty_gold',   name:'Vault Contraband Safe', icon:'\uE103', color:'#fbbf24', tier:3, rolls:6, coinMin:7, coinMax:14 }
+  bounty_small:  { id:'bounty_small',  name:'TOWER Supply Crate',    icon:'\uE112', color:'#cbd5e1', tier:1, rolls:3, coinMin:4, coinMax:8  },
+  bounty_silver: { id:'bounty_silver', name:'Syndicate Lockbox',     icon:'\uE112', color:'#38bdf8', tier:2, rolls:5, coinMin:7, coinMax:13 },
+  bounty_gold:   { id:'bounty_gold',   name:'Vault Contraband Safe', icon:'\uE103', color:'#fbbf24', tier:3, rolls:8, coinMin:12, coinMax:22 }
 };
 
 export interface SequenceDef {

@@ -296,7 +296,7 @@ export function renderOutlawBountyModal() {
         <div class="font-arpg font-bold text-sm" style="color:${eff.color}">${eff.name}</div>
         <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">${eff.desc}</p>
       </div>
-      <div class="text-[11px] font-bold text-amber-300 uppercase tracking-wider pt-2 border-t border-slate-800">Launch Carjack Convoy →</div>
+      <div class="text-[11px] font-bold text-amber-300 uppercase tracking-wider pt-2 border-t border-slate-800">Launch Bounty Ambush →</div>
     </button>
   `).join('');
 }

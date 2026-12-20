@@ -171,8 +171,7 @@ export function uniqueAffixes(it): { lines: string[], notes: string[] } {
   return { lines, notes };
 }
 
-export function uniqueStats(u, ilvl:number): Record<string,number> {
-  if (u.fx === 'eternity') return { hp:Math.round(u.hp * (1 + (ilvl - 1) * 0.14)) };
+export function uniqueStats(u, _ilvl?:number): Record<string,number> {
   if (u.fx === 'lone_walkers_boots') return { eva:u.eva, speed:u.speed, auraEffAt4Auras:u.auraEffAt4Auras };
   const stats: Record<string,number> = {};
   for (const [key,value] of Object.entries(u)) {
@@ -449,8 +448,28 @@ export function normalizeItem(it) {
     if (it.fx === 'mageblood' && (!Array.isArray(it.legacies) || it.legacies.length !== 4 || typeof it.legacyDupPct !== 'number')) {
       rollMagebloodLegacies(it);
     }
-    if (it.fx === 'eternity' && (!it.eternityCaps || ['morale','nightmare','shadow','guard'].some(k => typeof it.eternityCaps[k] !== 'number'))) {
-      rollEternityCaps(it);
+    if (it.fx === 'eternity') {
+      if (!it.eternityCaps || ['morale','nightmare','shadow','guard'].some(k => typeof it.eternityCaps[k] !== 'number')) {
+        rollEternityCaps(it);
+      }
+      const baseHp = UNIQUES.find(u => u.fx === 'eternity')?.hp ?? 300;
+      const [minHp, maxHp] = uniqueRange('eternity', baseHp);
+      const oldRange = it.rollRanges?.hp;
+      const legacyRange = Array.isArray(oldRange) && (oldRange[0] !== minHp || oldRange[1] !== maxHp);
+      if (legacyRange || (!it.volatileCorrupted && typeof it.stats?.hp === 'number' && (it.stats.hp < minHp || it.stats.hp > maxHp))) {
+        it.stats = it.stats || {};
+        const oldHp = Number(it.stats.hp);
+        if (it.volatileCorrupted && Array.isArray(oldRange) && oldRange[1] > 0) {
+          const oldBase = (oldRange[0] + oldRange[1]) / 2;
+          it.stats.hp = Math.max(Math.round(minHp * 0.78), Math.min(Math.round(maxHp * 1.22), Math.round(oldHp * baseHp / oldBase)));
+        } else if (Array.isArray(oldRange) && oldRange[1] > oldRange[0] && Number.isFinite(oldHp)) {
+          const ratio = Math.max(0, Math.min(1, (oldHp - oldRange[0]) / (oldRange[1] - oldRange[0])));
+          it.stats.hp = Math.round(minHp + ratio * (maxHp - minHp));
+        } else {
+          it.stats.hp = baseHp;
+        }
+      }
+      it.rollRanges = { ...(it.rollRanges || {}), hp: [minHp, maxHp] };
     }
     if (it.fx === 'lone_walkers_boots') {
       if (!it.grantedAuraId || !AURAS[it.grantedAuraId]) rollLoneWalkerAura(it);

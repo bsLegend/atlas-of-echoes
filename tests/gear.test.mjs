@@ -200,10 +200,10 @@ const { UNIQUES, MAGES_LEGACY_KEYS, getMagebloodSummary } = await load('data/uni
 const { buildCodexPreviewItem } = await load('ui/modals/codexModal');
 const unique = (uniqueId, level=97) => makeItem(null,'unique',level,0,{uniqueId,inMirage:true});
 
-test('all 98 rebalanced uniques use the same signed stats and Divine ranges at every level',()=>{
-  const pool = UNIQUES.filter(u=>!['eternity','lone_walkers_boots','solid_river'].includes(u.id));
-  assert.equal(pool.length,98);
-  assert.equal(new Set(pool.map(u=>u.fx)).size,98);
+test('all 99 rebalanced uniques use the same signed stats and Divine ranges at every level',()=>{
+  const pool = UNIQUES.filter(u=>!['lone_walkers_boots','solid_river'].includes(u.id));
+  assert.equal(pool.length,99);
+  assert.equal(new Set(pool.map(u=>u.fx)).size,99);
   for (const u of pool) {
     const expected = Object.fromEntries(Object.entries(u).filter(([k,v])=>k!=='utier' && !k.startsWith('local') && typeof v==='number'));
     const low = unique(u.id,1);
@@ -219,7 +219,24 @@ test('all 98 rebalanced uniques use the same signed stats and Divine ranges at e
     }
   }
   assert.deepEqual(unique('kalandra_touch').stats,{});
-  assert.equal(unique('eternity',97).stats.hp,Math.round(115*(1+96*0.14)));
+  assert.equal(unique('eternity',97).stats.hp,300);
+  assert.deepEqual(unique('eternity',97).rollRanges.hp,[240,366]);
+  const legacyEternity = normalizeItem({
+    name:'Eternity', slot:'belt', rarity:'unique', fx:'eternity', ilvl:97,
+    stats:{ hp:1661 }, rollRanges:{ hp:[1329,2026] }, eternityCaps:{ morale:160, nightmare:160, shadow:160, guard:160 }
+  });
+  assert.equal(legacyEternity.stats.hp,300);
+  assert.deepEqual(legacyEternity.rollRanges.hp,[240,366]);
+  const maxDivinedEternity = normalizeItem({
+    name:'Eternity', slot:'belt', rarity:'unique', fx:'eternity', ilvl:97,
+    stats:{ hp:2026 }, rollRanges:{ hp:[1329,2026] }, eternityCaps:{ morale:160, nightmare:160, shadow:160, guard:160 }
+  });
+  assert.equal(maxDivinedEternity.stats.hp,366);
+  const volatileEternity = normalizeItem({
+    name:'Eternity', slot:'belt', rarity:'unique', fx:'eternity', ilvl:97, volatileCorrupted:true,
+    stats:{ hp:420 }, rollRanges:{ hp:[240,366] }, eternityCaps:{ morale:160, nightmare:160, shadow:160, guard:160 }
+  });
+  assert.equal(volatileEternity.stats.hp,420);
   assert.deepEqual(unique('lone_walkers_boots').rollRanges,{eva:[350,500],speed:[110,135],auraEffAt4Auras:[15,30]});
 });
 

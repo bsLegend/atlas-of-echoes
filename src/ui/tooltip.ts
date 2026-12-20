@@ -17,7 +17,7 @@ import { STRONGBOX_RARITY_META, STRONGBOX_TYPES } from '../data/mapEvents';
 
 import { AURAS, gearSkillLevel, SKILLS } from '../data/skills';
 
-import { ELEM_LIST, ELEM_META, STAT_META } from '../data/statsMeta';
+import { ELEM_LIST, ELEM_META, STAT_META, localDamageLabel } from '../data/statsMeta';
 
 import { ALL_SKILL_TAGS, RITUAL_EXCEPTIONAL_SUPPORTS, SUPPORT_GEMS, getSupportDefs } from '../data/supports';
 
@@ -158,6 +158,7 @@ export function getItemEffectiveStats(it) {
 export function renderAffixGroups(it, showRollRanges = true) {
   function row(m, implicit=false) {
     const meta = STAT_META[m.stat] || {};
+    const local = localDamageLabel(it,m.stat,m.val,m.damageMax);
     const nativeCrit = m.source === 'base' && it.slot === 'weapon' &&
       (m.stat === 'crit' ? 'Increased Global Critical Chance' : m.stat === 'attackCrit' ? 'Increased Attack Critical Chance' : '');
     const tier = 'T'+m.tier;
@@ -165,7 +166,7 @@ export function renderAffixGroups(it, showRollRanges = true) {
     const mark = m.fractured ? 'Fractured ' : m.desecrated ? 'Desecrated ' : m.sequence ? 'Sequence '+(m.sequenceTier || m.tier)+' ' : '';
     const color = m.val < 0 || m.source === 'corruption' ? 'text-rose-300' : m.fractured || m.sequence ? 'text-amber-300' : m.desecrated ? 'text-emerald-300' : implicit ? 'text-slate-200' : 'text-blue-200';
     return `<div class="flex items-baseline gap-2 ${color}">
-      <span class="flex-1">${mark}${m.val > 0 ? '+' : ''}${m.val}${range}${m.unit ?? meta.unit ?? ''} ${m.label || nativeCrit || meta.label || m.stat}</span>
+      <span class="flex-1">${mark}${local ? local + (range ? ' '+range : '') : `${m.val > 0 ? '+' : ''}${m.val}${range}${m.unit ?? meta.unit ?? ''} ${m.label || nativeCrit || meta.label || m.stat}`}</span>
       ${showRollRanges && !implicit ? '<b class="font-mono" style="color:'+(tier === 'T1' ? '#f7e1a0' : '#94a3b8')+'">'+tier+'</b>' : ''}
     </div>`;
   }
@@ -184,6 +185,27 @@ export function renderAffixGroups(it, showRollRanges = true) {
   return { implicitsHtml, explicitHtml };
 }
 
+export function renderWeaponOverview(it) {
+  const modified = [...(it.mods || []), ...it.implicits].some(m =>
+    ['localPhys','physAttack','hybridPhys','physDmgPct'].includes(m.stat));
+  const ranges = ELEM_LIST.filter(e=>e === 'phys' || it[e+'Max']).map(e=>{
+    const color = e === 'phys' && modified ? '#93c5fd' : ELEM_META[e].color;
+    return `<div>${ELEM_META[e].name} Damage: <b style="color:${color}">${it[e+'Min']}&ndash;${it[e+'Max']}</b></div>`;
+  }).join('');
+  const crit = it.baseCrit + (it.stats.attackCrit || 0) + (it.weaponType === 'bow' ? it.stats.bowCrit || 0 : 0);
+  return `<div class="text-slate-300 tabular-nums">
+    ${ranges}
+    <div>Critical Strike Chance: <b class="text-slate-100">${crit.toFixed(1)}%</b></div>
+    <div>Attacks per Second: <b class="text-slate-100">${it.aps.toFixed(2)}</b></div>
+    <div class="grid grid-cols-2 gap-x-2 mt-1 pt-1 border-t border-slate-700">
+      <div class="text-amber-200">Total DPS: <b>${it.totalDps.toFixed(1)}</b></div>
+      <div>Phys DPS: <b>${it.pDps.toFixed(1)}</b></div>
+      <div class="text-cyan-200">Ele DPS: <b>${it.eDps.toFixed(1)}</b></div>
+      <div class="text-purple-300">Chaos DPS: <b>${it.cDps.toFixed(1)}</b></div>
+    </div>
+  </div>`;
+}
+
 export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
   const { badgeLabel = null, compareTo = null, shopCost = null, hint = null, showRollRanges = false, isCodexPreview = false } = opts;
   const sellVal = getSellValue(it);
@@ -198,6 +220,7 @@ export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
     affixRows = entries.map(([k, v]) => {
       const meta = STAT_META[k] || { label: k.toUpperCase(), unit: '', role: 'Mod' };
       const sign = Number(v) > 0 ? '+' : '';
+      const local = localDamageLabel(it,k,v);
       const isBase = (k === baseKey && entries.length > 1 && it.rarity !== 'unique');
       const isDesecrated = Boolean(it.mods?.some(m => m && m.desecrated && m.stat === k) || (it.desecratedMod && it.desecratedMod.stat === k && it.mods && !it.mods.some(m => !m.desecrated && m.stat === k)));
       const rr = it.rollRanges?.[k];
@@ -215,7 +238,7 @@ export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
         ? 'text-red-400 font-semibold'
         : isBase ? 'text-slate-100 font-semibold' : isDesecrated ? 'text-emerald-300 font-semibold' : 'text-blue-200';
       return `<div class="flex items-center justify-between gap-2 ${rowColorCls}">
-        <span>${sign}${v}${rangeTag}${meta.unit} ${meta.label}</span>${rightTag ? `<span class="shrink-0 flex items-center gap-1">${rightTag}</span>` : ''}
+        <span>${local ? local+rangeTag : `${sign}${v}${rangeTag}${meta.unit} ${meta.label}`}</span>${rightTag ? `<span class="shrink-0 flex items-center gap-1">${rightTag}</span>` : ''}
       </div>`;
     }).join('');
   }
@@ -266,9 +289,7 @@ export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
   const weaponHeader = it.baseId ? `
     <div class="text-slate-300 tabular-nums">
       ${it.baseName && !it.name.includes(it.baseName) ? '<div class="text-amber-200">'+it.baseName+'</div>' : ''}
-      <div>Physical Damage: <b class="text-slate-100">${it.physMin}&ndash;${it.physMax}</b></div>
-      <div>Critical Strike Chance: <b class="text-slate-100">${it.baseCrit.toFixed(1)}%</b></div>
-      <div>Attacks per Second: <b class="text-slate-100">${it.baseAps.toFixed(2)}</b></div>
+      ${renderWeaponOverview(it)}
     </div><div class="poe-divider"></div>` : '';
   const slotLabel = weapons[it.weaponType]?.[0] || it.offhandType || getDisplaySlotName(it.slot);
   const names = {one_hand_weapon:'1H Weapon',two_hand_weapon:'2H Weapon'};

@@ -26,10 +26,12 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
   const flat = { phys: 0, fire: 0, cold: 0, light: 0, chaos: 0 };
   flat[sk.elem] = baseFlat;
   if (isAttack && !isSpell && st.weapon) {
-    const { physMin, physMax } = st.weapon;
     const roll = opts.weaponRoll ?? 0.5;
-    const physical = physMin + roll * (physMax - physMin);
-    flat.phys += physical * sk.dmg * lvlMult;
+    for (const e of ELEM_LIST) {
+      const min = st.weapon[e+'Min'] || 0;
+      const max = st.weapon[e+'Max'] || 0;
+      flat[e] += (min + roll * (max - min)) * sk.dmg * lvlMult;
+    }
   }
   const gear = st.gear || {};
   for (const e of ELEM_LIST) {

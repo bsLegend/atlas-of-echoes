@@ -9,6 +9,8 @@ export interface ItemMod {
   label?: string;
   stat?: string;
   val: number;
+  /** Upper endpoint of local added damage. val is the lower endpoint, min/max are tier bounds. */
+  damageMax?: number;
   min?: number;
   max?: number;
   tier?: number | SequenceDef['tier'];
@@ -77,6 +79,19 @@ export interface Item {
   /** Local damage after weapon prefixes, rebuilt from baseId. */
   physMin?: number;
   physMax?: number;
+  fireMin?: number;
+  fireMax?: number;
+  coldMin?: number;
+  coldMax?: number;
+  lightMin?: number;
+  lightMax?: number;
+  chaosMin?: number;
+  chaosMax?: number;
+  aps?: number;
+  pDps?: number;
+  eDps?: number;
+  cDps?: number;
+  totalDps?: number;
   baseCrit?: number;
   baseAps?: number;
   offhandType?: OffhandType;

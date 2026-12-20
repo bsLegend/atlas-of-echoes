@@ -1,3 +1,4 @@
+import { isWeaponLocal, localDamageTypes } from '../data/affixes';
 import { beltShrines } from '../data/mirage';
 import { resolveAuras } from './auras';
 import { linkedMedium } from './mediums';
@@ -125,7 +126,10 @@ export function getPlayerStats(): Record<string, any> {
   EQUIP_SLOTS.forEach(s => {
     const it = state.equipped[s]; if (!it || it.bricked) return;
     if (it.fx) uniques.add(it.fx);
-    addItemStatMap(it.stats || {});
+    // Unique rolls remain on the item for Divine Orbs and the codex.
+    const stats = it.stats || {};
+    addItemStatMap(it.baseId && it.rarity === 'unique'
+      ? Object.fromEntries(Object.entries(stats).filter(([key])=>!isWeaponLocal(key))) : stats);
     // These local bonuses depend on the skill, unlike other gear bonuses.
     if (it.fx === 'asenaths' || it.fx === 'bubonic_trail') explodePct -= it.stats?.explodePct || 0;
     if (it.fx === 'abyssus') critMulti -= it.stats?.critMulti || 0;
@@ -139,6 +143,7 @@ export function getPlayerStats(): Record<string, any> {
       const impStats: Record<string, any> = {};
       it.implicits.forEach(imp => {
         if (imp && imp.stat && typeof imp.val === 'number') {
+          if (it.baseId && isWeaponLocal(imp.stat)) return;
           // Native critical chance increases are relative. Explicit crit rolls add points.
           if (imp.source === 'base' && it.slot === 'weapon' && (imp.stat === 'crit' || imp.stat === 'attackCrit')) {
             const pct = imp.val * (asc.wisdomOfTheMaji ? 1.25 : 1);
@@ -487,12 +492,16 @@ export function getPlayerStats(): Record<string, any> {
     && !state.equipped.weapon.bricked && !state.equipped.offhand.bricked;
   const main = state.equipped.weapon;
   const off = state.equipped.offhand;
-  const average = (key: 'physMin' | 'physMax' | 'baseCrit' | 'baseAps') =>
-    dual ? (main[key] + off[key]) / 2 : main[key];
+  const average = (key:string) => dual ? ((main[key] || 0) + (off[key] || 0)) / 2 : main[key];
   const weapon = main?.baseId && !main.bricked ? {
     physMin:average('physMin'), physMax:average('physMax'),
-    baseCrit:average('baseCrit'), baseAps:average('baseAps')
+    baseCrit:average('baseCrit'), baseAps:average('aps') ?? main.baseAps
   } : null;
+  if (weapon) for (const e of localDamageTypes.values()) {
+    if (e === 'phys' || !(main[e+'Max'] || (dual && off[e+'Max']))) continue;
+    weapon[e+'Min'] = average(e+'Min');
+    weapon[e+'Max'] = average(e+'Max');
+  }
   if (armorPct !== 0) armor = Math.round(armor * Math.max(0.1, 1 + armorPct / 100));
   if (evaPct !== 0) eva = Math.round(eva * Math.max(0.1, 1 + evaPct / 100));
   if (keystones.has('iron_reflexes')) { armor += eva; eva = 0; }

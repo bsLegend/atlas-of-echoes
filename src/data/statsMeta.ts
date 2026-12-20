@@ -1,3 +1,4 @@
+import { localDamageTypes } from './affixes';
 import { biomeTheme } from './biomes';
 import { runtime } from '../state/store';
 
@@ -76,7 +77,7 @@ export const STAT_META = {
   chaosDotMulti: { label:'Chaos DoT Multiplier', short:'Chaos DoT Multiplier', unit:'%', role:'Passive' },
   fireDotMulti: { label:'Fire DoT Multiplier', short:'Fire DoT Multiplier', unit:'%', role:'Passive' },
   dotMulti:   { label:'to Damage Over Time Multiplier',      short:'DoT Multi',        unit:'%',  role:'Prefix', base:18 },
-  extraProj:  { label:'Additional Projectiles',              short:'Extra Proj',       unit:'',   role:'Prefix', base:1  },
+  extraProj:  { label:'Additional Projectiles',              short:'Extra Proj',       unit:'',   role:'Suffix', base:1  },
   projChain:  { label:'Additional Projectile Chains',        short:'Proj Chain',       unit:'',   role:'Suffix', base:1  },
   projFork:   { label:'Projectile Fork',                     short:'Proj Fork',        unit:'',   role:'Suffix', base:1  },
   explodePct: { label:'Enemy Max Life Explode on Kill',      short:'Explode %',        unit:'%',  role:'Prefix', base:8  },
@@ -107,7 +108,7 @@ const gearLabels = {
   physLeech:'%Physical Damage Leeched as Life', physManaLeech:'%Physical Damage Leeched as Mana',
   manaLeech:'%Damage Leeched as Mana', manaRegenRate:'%Mana Regeneration Rate',
   attackSpeed:'%Increased Attack Speed', castSpeed:'%Increased Cast Speed',
-  localPhys:'%Increased Weapon Physical Damage', elementalAttack:'%Elemental Damage with Attacks',
+  localPhys:'%Increased Physical Damage', elementalAttack:'%Elemental Damage with Attacks',
   attackCrit:'%Attack Critical Chance', spellCrit:'%Spell Critical Chance', bowCrit:'%Bow Critical Chance',
   bowMulti:'%Bow Critical Multiplier', spellDamage:'%Spell Damage', bowDamage:'%Bow Damage',
   projectileSpeed:'%Projectile Speed', projectileDamage:'%Projectile Damage', slamDamage:'%Slam Damage',
@@ -166,6 +167,13 @@ export function inferEnemyDmgType(e, kind = 'attack') {
 }
 
 export const ELEM_LIST = ['phys', 'fire', 'cold', 'light', 'chaos'];
+
+export function localDamageLabel(it, stat:string, min?:unknown, max = min) {
+  const e = it.slot === 'weapon' && localDamageTypes.get(stat);
+  if (!e) return '';
+  const range = min == null ? '' : `${min} to ${max} `;
+  return `Added ${range}${ELEM_META[e].name} Damage`;
+}
 
 export const ELEM_META = {
   phys:  { name:'Physical',  icon:'\uE101', color:'#cbd5e1' },

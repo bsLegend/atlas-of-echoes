@@ -4,6 +4,11 @@ const res = 'fireRes coldRes lightRes chaosRes';
 const attributes = 'str dex int';
 const def = 'armor eva es armorPct evaPct esPct';
 const flat = 'physAttack fireAttack coldAttack lightAttack';
+const weaponFlat = flat+' chaosAttack';
+export const localDamageTypes = new Map(weaponFlat.split(' ').map(stat=>[stat,stat.slice(0,-6)]));
+export function isWeaponLocal(stat:string) {
+  return localDamageTypes.has(stat) || ['localPhys','hybridPhys','physDmgPct','attackSpeed'].includes(stat);
+}
 const pools: Record<string,[string,string]> = {
   chest:['hp '+def+' hybridLife', res+' physDr hpRegen '+attributes+' ailmentReduction'],
   helm:['hp mp '+def+' iir spellLevel projectileLevel meleeLevel', res+' accuracy '+attributes+' cdr'],
@@ -13,7 +18,7 @@ const pools: Record<string,[string,string]> = {
     'allAttributes '+attributes+' crit critMulti elemRes '+res+' castSpeed manaRegenRate'],
   ring:['hp mp es '+flat+' elementalAttack iir',res+' elemRes '+attributes+' castSpeed attackSpeed accuracy manaRegenRate lifeOnKill manaOnKill'],
   belt:['hp es armor elementalAttack flaskRecovery',res+' str flaskDuration flaskSaving flaskGain hpRegen'],
-  attack:['localPhys '+flat+' chaosAttack hybridPhys elementalAttack','attackSpeed attackCrit critMulti accuracy leech manaLeech '+attributes],
+  attack:['localPhys '+weaponFlat+' hybridPhys elementalAttack','attackSpeed attackCrit critMulti accuracy leech manaLeech '+attributes],
   caster:['spellDamage fireSpellPct coldSpellPct lightSpellPct chaosSpellPct physSpellPct fireSpell coldSpell lightSpell mp elementalLevel chaosLevel minionLevel spellLevel',
     'castSpeed spellCrit critMulti manaRegenRate int extraElemental extraChaos'],
   shield:['hp '+def+' block',res+' elemRes maxRes physDr '+attributes],
@@ -36,8 +41,8 @@ for (const k of 'physDr crit attackCrit spellCrit bowCrit leech manaLeech physLe
 for (const k of 'attackSpeed castSpeed cdr extraElemental extraChaos'.split(' ')) bounds[k] = [2,5,8,12,16,20];
 
 function tiersFor(stat:string, pool:string, staff:boolean): AffixTierDef[] {
-  if (stat === 'extraProj' || stat === 'pierce') return [{tier:1,minILvl:78,min:1,max:1,weight:1}];
-  if (stat.endsWith('Level') || stat === 'skillLvl' || stat === 'maxRes') return [
+  if (stat === 'pierce' || (stat === 'extraProj' && pool === 'quiver')) return [{tier:1,minILvl:78,min:1,max:1,weight:1}];
+  if (stat.endsWith('Level') || stat === 'skillLvl' || stat === 'maxRes' || stat === 'extraProj') return [
     {tier:2,minILvl:50,min:1,max:1,weight:4},
     {tier:1,minILvl:78,min:2,max:staff ? 3 : 2,weight:1}
   ];
@@ -59,7 +64,7 @@ function buildPool(key:string, weapon:string, base:string) {
   if (key === 'gloves' && ['int','dex'].includes(base)) suffix += ' critMulti';
   if (key === 'shield' && base === 'int') { prefix += ' spellDamage'; suffix += ' spellCrit'; }
   if (key === 'attack') {
-    if (weapon === 'bow') prefix += ' projectileLevel';
+    if (weapon === 'bow') suffix += ' projectileLevel extraProj';
     else if (weapon.endsWith('_2h')) prefix += ' meleeLevel';
     if (['bow','claw','dagger'].includes(weapon)) suffix += ' poisonChance bleedChance';
   }

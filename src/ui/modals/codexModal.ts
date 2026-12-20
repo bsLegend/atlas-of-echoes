@@ -1,6 +1,6 @@
 import { identifyBase, uniqueOffhands, uniqueWeapons } from '../../data/weapons';
 import { UNIQUE_FLAVOR, UNIQUE_TIERS, UNIQUES } from '../../data/uniques';
-import { attachWeaponBase, uniqueStats, uniqueRange, getDisplaySlotName, getItemIconHtml, isRingSlot } from '../../state/items';
+import { attachWeaponBase, rebuildItemStats, uniqueStats, uniqueRange, getDisplaySlotName, getItemIconHtml, isRingSlot } from '../../state/items';
 import { saveGame } from '../../state/save';
 import { state } from '../../state/store';
 import { showTooltip } from '../tooltip';
@@ -68,7 +68,10 @@ export function buildCodexPreviewItem(u: Record<string, any>) {
     locked: false,
     foreseeing: null
   };
-  if (preview.weaponType) attachWeaponBase(preview, 0.999);
+  if (preview.weaponType) {
+    attachWeaponBase(preview, 0.999);
+    rebuildItemStats(preview);
+  }
   return preview;
 }
 

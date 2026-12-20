@@ -39,6 +39,9 @@ function check(it) {
     assert.ok(tier.minILvl<=it.itemLevel);
     assert.deepEqual([m.min,m.max],[tier.min,tier.max]);
     assert.ok(m.value>=m.min && m.value<=m.max && m.value===m.val);
+    if (it.slot==='weapon' && /^(phys|fire|cold|light|chaos)Attack$/.test(m.stat)) {
+      assert.ok(m.val < m.damageMax && m.damageMax <= m.max);
+    }
   }
 }
 
@@ -162,8 +165,9 @@ test('weapon families open two adjacent tiers and the entire endgame triad',()=>
     for (const b of bases) {
       for (const m of b.implicit || []) assert.ok(STAT_META[m.stat],m.stat);
       const item = normalizeItem({slot:'weapon',weaponType:type,rarity:'normal',ilvl:b.minILvl,baseId:b.id,mods:[]});
+      const mult = b.name === 'Runic Hatchet' ? 1.12 : 1;
       assert.deepEqual([item.baseName,item.physMin,item.physMax,item.baseCrit,item.baseAps],
-        [b.name,b.physMin,b.physMax,b.baseCrit,b.baseAps]);
+        [b.name,Math.round(b.physMin*mult),Math.round(b.physMax*mult),b.baseCrit,b.baseAps]);
       assert.deepEqual(item.implicits.map(m=>[m.stat,m.val]),(b.implicit || []).map(m=>[m.stat,m.min]));
       assert.ok(item.baseId && !item.baseStat && !item.stats.dmg);
     }
@@ -192,6 +196,73 @@ test('local physical prefixes rebuild from the base once, survive saves and scou
   assert.equal(st.gear.physAttack,undefined);
   assert.ok(applyOrbMutation(restored,'scouring').ok);
   assert.deepEqual([restored.name,restored.physMin,restored.physMax],['Crude Bow',5,13]);
+});
+
+test('local damage, speed and DPS rebuild from rolls and stay out of global gear',()=>{
+  const bow = weapon('bow');
+  bow.rarity='rare';
+  bow.mods=[{stat:'physAttack',val:3,damageMax:7},{stat:'localPhys',val:120},
+    {stat:'fireAttack',val:4,damageMax:8},{stat:'attackSpeed',val:20}];
+  rebuildItemStats(bow);
+  assert.deepEqual([bow.physMin,bow.physMax,bow.fireMin,bow.fireMax],[18,44,4,8]);
+  assert.equal(bow.aps,1.4*1.2);
+  assert.equal(bow.pDps,31*bow.aps);
+  assert.equal(bow.eDps,6*bow.aps);
+  assert.equal(bow.totalDps,bow.pDps+bow.eDps);
+  assert.equal(normalizeItem(structuredClone(bow)).totalDps,bow.totalDps);
+  const html=renderItemCardHtml(bow);
+  assert.match(html,/Added 3 to 7 Physical Damage/);
+  assert.match(html,/Added 4 to 8 Fire Damage/);
+  assert.match(html,/Total DPS: <b>62.2/);
+  const st=equippedStats({weapon:bow,ring1:{stats:{fireAttack:2}}});
+  assert.equal(st.gear.fireAttack,2);
+  assert.equal(st.gear.localPhys,undefined);
+  assert.equal(st.gear.attackSpeed,undefined);
+  for (const roll of [0,0.5,1]) {
+    const hit=computeSkillDamageBreakdown('split_arrow',st,[],1,{weaponRoll:roll});
+    assert.ok(Math.abs(hit.base.fire-(6+4*roll)*SKILLS.split_arrow.dmg)<1e-8);
+  }
+  assert.ok(applyOrbMutation(bow,'scouring').ok);
+  assert.equal(bow.eDps,0);
+  assert.equal(bow.totalDps,9*1.4);
+});
+
+test('Divine rerolls both endpoints and dual wield averages local damage before attack scaling',t=>{
+  const main=weapon('claw'), offhand=weapon('axe_1h');
+  main.rarity='rare';
+  main.mods=['coldAttack','lightAttack','chaosAttack'].map(stat=>({stat,kind:'prefix',val:3,min:3,max:8,tier:5}));
+  t.mock.method(Math,'random',()=>0.999);
+  assert.ok(applyOrbMutation(main,'divine').ok);
+  for (const m of main.mods) assert.deepEqual([m.val,m.damageMax],[5,8]);
+  assert.equal(main.eDps,13*main.aps);
+  assert.equal(main.cDps,6.5*main.aps);
+  const st=equippedStats({weapon:main,offhand});
+  for (const e of ['cold','light','chaos']) {
+    assert.equal(st.weapon[e+'Min'],2.5);
+    assert.equal(st.weapon[e+'Max'],4);
+    assert.equal(computeSkillDamageBreakdown('cleave',st).base[e],3.25*SKILLS.cleave.dmg);
+  }
+  assert.deepEqual(computeSkillDamageBreakdown('arc',st).base,computeSkillDamageBreakdown('arc',{...st,weapon:null}).base);
+  const wind=unique('windripper');
+  const stats=equippedStats({weapon:wind});
+  assert.equal(stats.weapon.lightMax,wind.stats.lightAttack);
+  assert.equal(stats.gear.lightAttack,undefined);
+});
+
+test('bows share suffix slots for projectile levels and tiered additional projectiles',()=>{
+  const bow=weapon('bow');
+  const pool=affixPool(bow);
+  for (const stat of ['projectileLevel','extraProj']) {
+    const mods=pool.filter(m=>m.stat===stat);
+    assert.deepEqual(mods.map(m=>m.kind),['suffix']);
+    assert.deepEqual(mods[0].tiers.map(t=>[t.minILvl,t.min,t.max]),[[50,1,1],[78,2,2]]);
+  }
+  assert.equal(affixPool(off('quiver')).find(m=>m.stat==='extraProj').tiers[0].max,1);
+  bow.rarity='rare';
+  bow.mods=[{stat:'projectileLevel',val:1,kind:'prefix'},{stat:'extraProj',val:2,kind:'suffix'}];
+  normalizeItem(bow);
+  assert.equal(bow.suffixes.length,2);
+  assert.equal(equippedStats({weapon:bow}).extraProj,2);
 });
 
 test('weapon range, crit and APS apply to attacks independently of spells',t=>{

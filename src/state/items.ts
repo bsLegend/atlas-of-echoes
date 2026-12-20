@@ -1,6 +1,6 @@
 import type { Item, OffhandType, WeaponType } from '../types';
 import { normalizeEnergy } from '../data/energy';
-import { affixPool, CLASS_SMART_STATS, family } from '../data/affixes';
+import { affixPool, CLASS_SMART_STATS, family, localDamageTypes, isWeaponLocal } from '../data/affixes';
 import { identifyBase, pickWeaponBase, weaponById, uniqueOffhands, uniqueWeapons, weapons, starters } from '../data/weapons';
 export { hasItemTag } from '../data/weapons';
 import { rollShrines } from '../data/mirage';
@@ -166,6 +166,17 @@ function weighted<T>(pool:T[], weight:(entry:T)=>number): T {
   return pool.find((_,i)=>(roll -= weights[i]) < 0) || pool[pool.length-1];
 }
 
+export function rollAffixValue(it, mod, quality=1) {
+  const {min,max} = mod;
+  // Split the tier around its midpoint so the two rolls stay ordered.
+  if (it.slot === 'weapon' && localDamageTypes.has(mod.stat) && min < max) {
+    const mid = Math.floor((min+max)/2);
+    mod.val = rollLuckyRange(min,mid,quality);
+    mod.damageMax = rollLuckyRange(mid+1,max,quality);
+  } else mod.val = rollLuckyRange(min,max,quality);
+  mod.value = mod.val;
+}
+
 export function fillAffixes(it, count:number, quality=1, rarityBonus=1, classId='') {
   const cap = it.rarity === 'rare' ? 3 : it.rarity === 'magic' ? 1 : 0;
   const preferred = CLASS_SMART_STATS[classId] || [];
@@ -179,8 +190,9 @@ export function fillAffixes(it, count:number, quality=1, rarityBonus=1, classId=
       (quality >= 2 && preferred.includes(a.stat) ? 1.5 : 1));
     const {tier,min,max} = weighted(a.tiers.filter(t=>t.minILvl <= it.itemLevel),
       t=>t.weight*(1+bias*(5-t.tier)/4));
-    const val = rollLuckyRange(min,max,quality);
-    it.mods.push({id:a.stat,affixId:a.affixId,stat:a.stat,statKey:a.stat,kind:a.kind,tier,min,max,val,value:val});
+    const mod = {id:a.stat,affixId:a.affixId,stat:a.stat,statKey:a.stat,kind:a.kind,tier,min,max};
+    rollAffixValue(it,mod,quality);
+    it.mods.push(mod);
   }
 }
 
@@ -189,6 +201,11 @@ function syncAffixes(it) {
   it.prefixes = [];
   it.suffixes = [];
   const cap = it.rarity === 'magic' ? 1 : 3;
+  // Preserve old full items without displacing an existing suffix.
+  if (it.weaponType === 'bow' && it.mods?.filter(m=>m.kind === 'suffix').length < cap) {
+    const level = it.mods.find(m=>(m.stat || m.statKey) === 'projectileLevel');
+    if (level) level.kind = 'suffix';
+  }
   const pool = it.slot && it.mods?.some(m=>!m.kind) ? affixPool(it) : [];
   for (const m of [...it.implicits,...(it.mods || [])]) {
     m.stat ||= m.statKey;
@@ -253,15 +270,40 @@ export function attachWeaponBase(it, roll?: number) {
   it.name ||= base.name;
   it.baseCrit = base.baseCrit;
   it.baseAps = base.baseAps;
-  it.physMin = base.physMin;
-  it.physMax = base.physMax;
+}
+
+function rebuildWeapon(it, st, base) {
+  const local = {...st};
+  const spread: Record<string,number> = {};
+  for (const m of it.implicits) local[m.stat] = (local[m.stat] || 0) + m.val;
+  for (const m of [...(it.mods || []), ...it.implicits]) {
+    if (m.damageMax != null) spread[m.stat] = (spread[m.stat] || 0) + m.damageMax - m.val;
+  }
+  const mult = Math.max(0,1+((local.localPhys || 0)+(local.hybridPhys || 0)+(local.physDmgPct || 0))/100);
+  for (const [stat,e] of localDamageTypes) {
+    const min = local[stat] || 0;
+    const max = min + (spread[stat] || 0);
+    it[e+'Min'] = e === 'phys' ? Math.round((base.physMin+min)*mult) : min;
+    it[e+'Max'] = e === 'phys' ? Math.round((base.physMax+max)*mult) : max;
+  }
+  // atkSpd is the global attack and cast speed bonus, separate from weapon attackSpeed.
+  it.aps = base.baseAps * Math.max(0,1+(local.attackSpeed || 0)/100);
+  const dps = (e:string) => (it[e+'Min']+it[e+'Max'])/2 * it.aps;
+  it.pDps = dps('phys');
+  it.eDps = dps('fire')+dps('cold')+dps('light');
+  it.cDps = dps('chaos');
+  it.totalDps = it.pDps+it.eDps+it.cDps;
 }
 
 export function rebuildItemStats(it) {
   if (!it) return;
   it.implicits ||= [];
   syncAffixes(it);
-  if (it.rarity === 'unique') return;
+  const base = weaponById.get(it.baseId);
+  if (it.rarity === 'unique') {
+    if (base) rebuildWeapon(it,it.stats,base);
+    return;
+  }
   const st: Record<string, any> = {};
   if (it.baseStat && it.baseStat.stat) st[it.baseStat.stat] = (st[it.baseStat.stat] || 0) + it.baseStat.val;
   if (Array.isArray(it.mods)) {
@@ -275,13 +317,9 @@ export function rebuildItemStats(it) {
     st.armor = (st.armor || 0)+2*st.hybridLife;
   }
   if (st.hybridPhys) st.accuracy = (st.accuracy || 0)+3*st.hybridPhys;
-  const base = weaponById.get(it.baseId);
   if (base) {
-    const flat = st.physAttack || 0;
-    const mult = Math.max(0, 1 + ((st.localPhys || 0) + (st.hybridPhys || 0))/100);
-    it.physMin = Math.max(0, Math.round((base.physMin + flat) * mult));
-    it.physMax = Math.max(0, Math.round((base.physMax + flat) * mult));
-    delete st.physAttack; // Already included locally. Other slots still add global attack damage.
+    rebuildWeapon(it,st,base);
+    for (const key in st) if (isWeaponLocal(key)) delete st[key];
   }
   it.stats = st;
 }
@@ -336,7 +374,7 @@ export function normalizeItem(it) {
         it.rollRanges[k] = uniqueRange(it.fx, v);
       }
     });
-    syncAffixes(it);
+    rebuildItemStats(it);
     return it;
   }
   if (it.baseStat) {

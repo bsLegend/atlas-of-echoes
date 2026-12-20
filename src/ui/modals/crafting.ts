@@ -5,7 +5,7 @@ import { CURRENCIES, VAAL_OUTCOMES } from '../../data/currencies';
 
 import { DESECRATED_MOD_POOL } from '../../data/leagues';
 
-import { STAT_META } from '../../data/statsMeta';
+import { STAT_META, localDamageLabel } from '../../data/statsMeta';
 
 import { EQUIP_SLOTS, rollEternityCaps, rollMagebloodLegacies } from '../../data/uniques';
 
@@ -13,7 +13,7 @@ import { cloneDroppedItem } from '../../engine/loot';
 
 import { audio } from '../../render/audio';
 
-import { LOOT_TIERS, fillAffixes, getVaalPool, getDisplaySlotName, getItemIconHtml, isItemFractured, normalizeItem, rebuildItemStats, rollVaalImplicit } from '../../state/items';
+import { LOOT_TIERS, fillAffixes, getVaalPool, getDisplaySlotName, getItemIconHtml, isItemFractured, normalizeItem, rebuildItemStats, rollAffixValue, rollVaalImplicit } from '../../state/items';
 
 import { saveGame } from '../../state/save';
 
@@ -24,7 +24,7 @@ import { showLootBanner, updateHUD } from '../hud';
 
 import { renderInvModal, refreshEquipmentEnergy } from './invModal';
 
-import { hideTooltip, positionTooltip, renderAffixGroups, renderEternityModsHtml, renderItemCardHtml, renderLoneWalkerHtml, renderMagebloodLegacyHtml } from '../tooltip';
+import { hideTooltip, positionTooltip, renderAffixGroups, renderEternityModsHtml, renderItemCardHtml, renderLoneWalkerHtml, renderMagebloodLegacyHtml, renderWeaponOverview } from '../tooltip';
 
 
 
@@ -189,7 +189,7 @@ export function applyOrbMutation(it, orb) {
     it.mods.splice(it.mods.indexOf(removed), 1);
     if (removed.desecrated) delete it.desecratedMod;
     rebuildItemStats(it);
-    bannerText = 'Annulled ' + (STAT_META[removed.stat]?.short || removed.stat);
+    bannerText = 'Annulled ' + (localDamageLabel(it,removed.stat,removed.val,removed.damageMax) || STAT_META[removed.stat]?.short || removed.stat);
     bannerCls = 'text-cyan-200';
   } else if (orb === 'divine') {
     for (const imp of it.implicits || []) imp.value = imp.val = imp.min + Math.floor(Math.random()*(imp.max-imp.min+1));
@@ -202,17 +202,19 @@ export function applyOrbMutation(it, orb) {
     } else {
       if (it.baseStat) it.baseStat.val = it.baseStat.min + Math.floor(Math.random() * (it.baseStat.max - it.baseStat.min + 1));
       (it.mods || []).forEach(m => {
-        if (m) m.val = m.min + Math.floor(Math.random() * (m.max - m.min + 1));
+        if (m) rollAffixValue(it,m);
       });
-      rebuildItemStats(it);
     }
+    rebuildItemStats(it);
   } else if (orb === 'fracturing') {
     const fIdx = Math.floor(Math.random() * it.mods.length);
     it.mods[fIdx].fractured = true;
     it.fractured = true;
     fracturedMod = it.mods[fIdx];
     const meta = STAT_META[fracturedMod.stat];
-    bannerText = `\uE100 FRACTURED: +${fracturedMod.val}${meta?.unit || ''} ${meta?.short || fracturedMod.stat} is permanently locked!`;
+    const label = localDamageLabel(it,fracturedMod.stat,fracturedMod.val,fracturedMod.damageMax)
+      || `+${fracturedMod.val}${meta?.unit || ''} ${meta?.short || fracturedMod.stat}`;
+    bannerText = `\uE100 FRACTURED: ${label} is permanently locked!`;
     bannerCls = 'text-amber-300';
   } else if (orb === 'vaal') {
     it.corrupted = true;
@@ -224,6 +226,7 @@ export function applyOrbMutation(it, orb) {
       const nonSeqIdx = it.implicits.findIndex(x => x && !x.sequence && x.source !== 'base');
       if (nonSeqIdx >= 0) it.implicits[nonSeqIdx] = imp;
       else it.implicits.push(imp);
+      rebuildItemStats(it);
       if (it.fx === 'lone_walkers_boots') {
         it.grantedAuraLvl = Math.max(it.grantedAuraLvl || 20, 20 + Math.floor(Math.random() * 6));
       }
@@ -297,6 +300,7 @@ export function applyOrbMutation(it, orb) {
     });
     bannerText = `\uE106 VOLATILE CORRUPTION SUCCEEDED on ${it.name}!`;
     bannerCls = 'text-orange-300';
+    rebuildItemStats(it);
     return { ok: true, bannerText, bannerCls, volatileDestroyed: false };
   } else {
     return { ok: false };
@@ -307,7 +311,11 @@ export function applyOrbMutation(it, orb) {
 export function getHinekoraPreview(it, orb) {
   if (!it || !it.foreseeing || !HINEKORA_PREVIEW_ORBS.includes(orb) || !canApplyOrbToItem(it, orb)) return null;
   if (!it.foreseeing.previews) it.foreseeing.previews = {};
-  if (it.foreseeing.previews[orb]) return it.foreseeing.previews[orb];
+  const cached = it.foreseeing.previews[orb];
+  if (cached) {
+    if (it.baseId && cached.outcomeItem.totalDps == null) normalizeItem(cached.outcomeItem);
+    return cached;
+  }
   const clone = cloneDroppedItem(it);
   clone.uid = it.uid;
   clone.foreseeing = null;
@@ -353,7 +361,7 @@ export function applyForeseenSnapshot(it, outcomeItem) {
   else delete it.desecratedMod;
   if (snap.desecratedPending) it.desecratedPending = snap.desecratedPending;
   else delete it.desecratedPending;
-  if (it.rarity !== 'unique') rebuildItemStats(it);
+  rebuildItemStats(it);
   if (snap.legacies) it.legacies = snap.legacies;
   if (typeof snap.legacyDupPct === 'number') it.legacyDupPct = snap.legacyDupPct;
   if (snap.eternityCaps) it.eternityCaps = { ...snap.eternityCaps };
@@ -643,21 +651,21 @@ export function revealDesecratedMod(choiceIdx = 0) {
   return true;
 }
 
-type ModifierRange = { stat: string; min: number; max: number; note?: string; tiers?: import('../../types').AffixTierDef[] };
+type ModifierRange = { stat: string; min: number; max: number; label?: string; note?: string; tiers?: import('../../types').AffixTierDef[] };
 
 function modifierSection(title: string, color: string, rows: ModifierRange[]) {
   if (!rows.length) return '';
   return `<section class="bg-black/50 border border-slate-800 rounded-lg p-2.5">
     <h4 class="text-xs font-bold uppercase tracking-wider mb-2 ${color}">${title}</h4>
     <div class="grid grid-cols-1 sm:grid-cols-2 items-start gap-1.5">
-      ${rows.map(({ stat, min, max, note, tiers }) => {
+      ${rows.map(({ stat, min, max, note, tiers, label }) => {
         const meta = STAT_META[stat];
         const format = (lo, hi) => '+' + (lo === hi ? lo : lo + '–' + hi) + (meta?.unit || '');
         const range = format(min, max);
         if (tiers?.length > 1) {
           return `<details class="rounded bg-black/65 border border-slate-800/90 text-[11px]">
             <summary class="cursor-pointer px-2 py-1.5 text-slate-200 hover:text-white">
-              <b class="float-right ml-2 ${color}">${range}</b>${meta?.label || stat}
+              <b class="float-right ml-2 ${color}">${range}</b>${label || meta?.label || stat}
             </summary>
             <div class="px-2 pb-1 font-mono text-slate-300">${tiers.map(t =>
               `<div class="flex justify-between border-t border-slate-800 py-1">
@@ -667,7 +675,7 @@ function modifierSection(title: string, color: string, rows: ModifierRange[]) {
           </details>`;
         }
         return `<div class="px-2 py-1.5 rounded bg-black/65 border border-slate-800/90 flex items-center justify-between gap-2 text-[11px]">
-          <span class="text-slate-200">${meta?.label || stat}</span>
+          <span class="text-slate-200">${label || meta?.label || stat}</span>
           <span class="shrink-0">${note ? `<span class="text-slate-400 mr-2">${note}</span>` : ''}<b class="${color}">${range}</b></span>
         </div>`;
       }).join('')}
@@ -692,12 +700,12 @@ export function openModifierIndex() {
       const tiers = a.tiers.filter(t => t.minILvl <= ilvl).reverse();
       if (!tiers.length) return [];
       return [{ stat:a.stat, kind:a.kind, min:tiers[tiers.length-1].min, max:tiers[0].max,
-        tiers, note:tiers.length === 1 ? 'T'+tiers[0].tier : '' }];
+        label:localDamageLabel(it,a.stat), tiers, note:tiers.length === 1 ? 'T'+tiers[0].tier : '' }];
     });
   const bones = bonePool(it).filter(m => !excluded.includes(m.stat));
   list.innerHTML = [
     modifierSection('Base stat · Divine Orb', 'text-slate-300', it.baseStat ? [{ stat: it.baseStat.stat, min: it.baseStat.min, max: it.baseStat.max }] : []),
-    modifierSection('Fractured · Locked', 'text-amber-300', locked.map(m => ({ stat: m.stat, min: m.val, max: m.val }))),
+    modifierSection('Fractured · Locked', 'text-amber-300', locked.map(m => ({ stat: m.stat, min: m.val, max: m.damageMax ?? m.val, label:localDamageLabel(it,m.stat) }))),
     '<p class="text-[11px] text-slate-400">Chaos rerolls unlocked modifiers. Exalted adds one. Expand a range to see tiers available at this item level.</p>',
     modifierSection('Prefixes', 'text-cyan-300', affixes.filter(a => a.kind === 'prefix')),
     modifierSection('Suffixes', 'text-indigo-300', affixes.filter(a => a.kind === 'suffix')),
@@ -765,7 +773,7 @@ export function renderCraftBench() {
         ? `<span class="text-[9.5px] font-mono text-orange-400 font-bold shrink-0">(${Math.round(Number(v) * 0.78)}–${Math.round(Number(v) * 1.22)}${unit})</span>`
         : formatRollRangeBadge(rr?.[0], rr?.[1], unit);
       return `<div class="flex items-baseline justify-between gap-2 ${isOvercapped ? 'text-orange-400 font-bold' : showVolatilePreview ? 'text-orange-200' : 'text-amber-100'}">
-        <span>• ${Number(v) > 0 ? '+' : ''}${v}${unit} ${meta?.label || k}</span>
+        <span>• ${localDamageLabel(it,k,v) || `${Number(v) > 0 ? '+' : ''}${v}${unit} ${meta?.label || k}`}</span>
         ${rangeBadge}
       </div>`;
     }).join('') + (it.fx === 'mageblood' ? renderMagebloodLegacyHtml(it, false, true) : '') + (it.fx === 'eternity' ? renderEternityModsHtml(it, false, true) : '') + (it.fx === 'lone_walkers_boots' ? renderLoneWalkerHtml(it) : '');
@@ -826,7 +834,7 @@ export function renderCraftBench() {
              const meta = STAT_META[k];
              const unit = meta?.unit || '';
              const rr = outIt.rollRanges?.[k];
-             return `<div class="flex items-baseline justify-between gap-2 text-amber-200"><span>• ${Number(v) > 0 ? '+' : ''}${v}${unit} ${meta?.short || meta?.label || k}</span>${formatRollRangeBadge(rr?.[0], rr?.[1], unit)}</div>`;
+             return `<div class="flex items-baseline justify-between gap-2 text-amber-200"><span>• ${localDamageLabel(outIt,k,v) || `${Number(v) > 0 ? '+' : ''}${v}${unit} ${meta?.short || meta?.label || k}`}</span>${formatRollRangeBadge(rr?.[0], rr?.[1], unit)}</div>`;
            }).join('') +
            (outIt.fx === 'mageblood' ? renderMagebloodLegacyHtml(outIt, false, true) : '') +
            (outIt.fx === 'eternity' ? renderEternityModsHtml(outIt, false, true) : '') +
@@ -896,6 +904,7 @@ export function renderCraftBench() {
         <div class="text-[10.5px] text-slate-400 uppercase">${getDisplaySlotName(it.slot)} • iLvl ${it.ilvl||1}${it.fractured ? ' • <span class="text-amber-300 font-bold">\uE100 Fractured</span>' : ''}${it.foreseeing ? ' • <span class="text-fuchsia-300 font-bold">\uE10B Foreseeing</span>' : ''}${isMirrored ? ' • <span class="text-sky-300 font-bold">\uE10D Mirrored</span>' : ''}${isCorrupted ? ' • <span class="text-red-400 font-bold">Corrupted</span>' : ''}${it.bricked ? ' • <span class="text-rose-400 font-bold">Unusable</span>' : ''}</div>
       </div>
     </div>
+    ${it.baseId ? `<section class="tl-panel rounded-lg p-2 text-[11px]" aria-live="polite"><h4 class="font-arpg text-amber-200 mb-1">Weapon DPS Overview</h4>${renderWeaponOverview(it)}</section>` : ''}
     ${cap ? `<section class="craft-energy">
       <div class="flex items-center justify-between gap-2">
         <b>Energy &nbsp; ${it.energy} / ${cap}</b>

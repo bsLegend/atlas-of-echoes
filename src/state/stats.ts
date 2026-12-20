@@ -28,7 +28,7 @@ import { getActiveAtlasNodes } from './save';
 
 import { clearBladeVortex, resetSupportEffects, runtime, state } from './store';
 
-
+export const MAX_DODGE = 75;
 
 export function getPlayerStats(): Record<string, any> {
   const asc = ascendancyFlags();
@@ -560,7 +560,9 @@ export function getPlayerStats(): Record<string, any> {
   dmg = Math.max(0, dmg);
   armor = Math.max(0, armor);
   eva = Math.max(0, eva);
-  dodge = Math.max(0, dodge);
+  const rawDodge = Math.max(0, dodge);
+  const maxDodge = MAX_DODGE;
+  dodge = Math.min(maxDodge, rawDodge);
   leech = Math.max(0, leech);
   crit = Math.max(0, crit);
   critMulti = Math.max(100, critMulti);
@@ -683,7 +685,7 @@ export function getPlayerStats(): Record<string, any> {
     },
     crit:finalCrit, critMulti, speed, atkSpd, spdMult, leech, extraProj, projChain, projFork, explodePct, resEff,
     lifeOnKill, manaOnKill, esOnKill, hpRegen, mpRegen, dotMulti,
-    aoe, res:Math.min(maxRes, res), armor:Math.round(armor), eva:Math.round(eva), armorPct, evaPct, dodge, cdr, cdrMult, iiq, iir, skillLvl, manaCost, keystones, uniques, masteryFlags
+    aoe, res:Math.min(maxRes, res), armor:Math.round(armor), eva:Math.round(eva), armorPct, evaPct, dodge, rawDodge, maxDodge, cdr, cdrMult, iiq, iir, skillLvl, manaCost, keystones, uniques, masteryFlags
   };
 }
 

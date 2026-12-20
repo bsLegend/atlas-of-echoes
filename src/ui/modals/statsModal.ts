@@ -30,7 +30,7 @@ import { getPetBonuses } from '../../engine/pactspirits';
 
 import { getActiveAtlasNodes, getDeathXpLossPct, getExpectedAtlasPoints } from '../../state/save';
 
-import { getPlayerStats } from '../../state/stats';
+import { MAX_DODGE, getPlayerStats } from '../../state/stats';
 
 import { runtime, state } from '../../state/store';
 
@@ -110,7 +110,8 @@ export function renderStatsModal() {
 
   const curHp = Math.max(0, Math.round(p.hp ?? st.maxHp));
   const curEs = Math.max(0, Math.round(p.es ?? st.maxEs));
-  const effDodge = Math.max(0, Math.min(100, st.dodge || 0));
+  const maxDodge = st.maxDodge ?? MAX_DODGE;
+  const effDodge = Math.max(0, Math.min(maxDodge, st.dodge || 0));
   const evaChance = st.eva > 0 ? Math.min(60, (st.eva / (st.eva + 320 + refLvl * 18)) * 100) : 0;
   const armorPdr = st.armor > 0 ? Math.min(65, (st.armor / (st.armor + 4 * Math.max(20, refHit) + 250)) * 100) : 0;
   const effRes = Math.min(st.maxRes || 75, Math.max(-60, Math.min(...Object.values(st.elementRes) as number[])));
@@ -318,6 +319,8 @@ export function renderStatsOffenceTab({ st, p, hotbarIds, activeSkillId, primary
 }
 
 export function renderStatsDefenceTab({ st, p, refLvl, refHit, armorPdr, evaChance, effDodge, effRes }) {
+  const maxDodge = st.maxDodge ?? MAX_DODGE;
+  const rawDodge = st.rawDodge ?? st.dodge ?? 0;
   const maxRes = st.maxRes || 75;
   const rawRes = Math.min(...Object.values(st.rawElementRes) as number[]);
   const overcap = rawRes - maxRes;
@@ -385,7 +388,7 @@ export function renderStatsDefenceTab({ st, p, refLvl, refHit, armorPdr, evaChan
       `, `Armour ${st.armor}`)}
 
       ${statCard('Avoidance: Dodge, Evasion & Block', '\uE10E', 'text-sky-300', `
-        ${statRow('Dodge Chance', `${effDodge}%`, st.dodge > 100 ? `Raw ${st.dodge}% (capped at 100% vs hits)` : 'Avoids incoming hits completely (not DoT)', 'text-sky-300')}
+        ${statRow('Dodge Chance', `${effDodge}%`, rawDodge > maxDodge ? `Raw ${rawDodge}% (Hard Cap ${maxDodge}% vs hits)` : `Avoids incoming hits completely (not DoT • Hard Cap ${maxDodge}%)`, 'text-sky-300')}
         ${statRow('Evasion Rating', `${st.eva}`, evaNotes.join(' • '), 'text-emerald-300')}
         ${statRow(`Estimated Evade Chance (Lv.${refLvl})`, `${evaChance.toFixed(1)}%`, `Formula: eva / (eva + 320 + 18×Lv.${refLvl}), Cap 60%`, 'text-emerald-200')}
         ${statRow('Attack / Hit Block Chance', blockChance.toFixed(2)+'%', lucky ? 'Lucky, rolled twice at '+st.blockChance+'% (65% cap)' : st.asc.turtleCharm ? 'Blocked hits deal 15% damage' : 'Blocked hits deal no damage', blockChance > 0 ? 'text-yellow-300' : 'text-slate-400')}

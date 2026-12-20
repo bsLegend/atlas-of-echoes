@@ -128,6 +128,7 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
     }
 
     const extraFrom = createEmptyConvTable();
+    if (gear.physExtraChaos) extraFrom.phys.chaos=(extraFrom.phys.chaos||0)+gear.physExtraChaos;
     extraFrom.phys.light=(gear.physExtraLight||0)+(isAttack?gear.wandExtraLight||0:0);
     if (gear.physExtraCold) extraFrom.phys.cold=gear.physExtraCold;
     if ((st.physAsExtraFire || 0) > 0) extraFrom.phys.fire = (extraFrom.phys.fire || 0) + st.physAsExtraFire;
@@ -218,7 +219,7 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
   if (isAttack && st.virtue) globalMoreMult*=1+.1*st.virtue;
   if (isSpell && sk.type!=='rf') globalMoreMult *= 1+(player?.rfActive ? player.rfMore || 0 : 0);
   if (dot!=null) {
-    globalMoreMult *= (1+((st.dotMulti||0)+(isSpell?gear.spellDotMulti||0:0))/100)*(1+(st.moreDot||0)/100)*(1+(player?.crueltyPct||0)/100);
+    globalMoreMult *= (1+((st.dotMulti||0)+(gear[sk.elem+'DotMulti']||0)+(isSpell?gear.spellDotMulti||0:0))/100)*(1+(st.moreDot||0)/100)*(1+(player?.crueltyPct||0)/100);
     for (const g of defs) {
       globalMoreMult *= 1+(g.moreDotPct||0)/100;
       if (sk.elem==='fire') globalMoreMult *= 1+(g.moreBurnDotPct||0)/100;
@@ -343,6 +344,7 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
     + (isSpell ? st.spellIncrease || 0 : 0)
     + (sk.type === 'brand' || opts.fromArcanistBrand ? st.brandDmgPct || 0 : 0)
     + (defs.some(g => g.totemKind) ? st.totemDmgPct || 0 : 0)
+    + (sk.tags.includes('Retaliation') ? gear.retDamage||0 : 0)
     + (st.dmgPct || 0);
   const { dmgMap, totalDmg } = scaleConvertedBuckets(buckets, {
     sharedInc,

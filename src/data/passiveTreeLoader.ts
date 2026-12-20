@@ -47,7 +47,7 @@ for (const source of data.nodes) {
 
 export const MASTERY_POOLS = Object.fromEntries(Object.entries(data.pools).map(([name,list])=>[name,{
   name, icon:'\u2727', color:'#eec980', effects:list.map(e=>({
-    id:String(e.effect), desc:e.stats.join('\n'), stats:parseTreeStats(e.stats)
+    id:String(e.effect), desc:e.stats.join('\n'), stats:e.stats.every(line=>Object.keys(parseTreeStats([line])).length) ? parseTreeStats(e.stats) : {}
   }))
 }]));
 

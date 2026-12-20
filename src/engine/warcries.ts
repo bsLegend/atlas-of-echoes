@@ -1,3 +1,4 @@
+import { clearDamagingAilments } from './playerAilments';
 import { runtime } from '../state/store';
 import { ascCombat, nearbyTargets } from './ascendancyEffects';
 
@@ -38,7 +39,7 @@ export function tickWarcry(dt:number,st) {
     ph.crySpeed=speed;
   }
   if (g.cryHeal && st.lifeRecovery) p.hp=Math.min(st.maxHp,p.hp+st.fullLife*g.cryHeal/100);
-  if (st.masteryFlags.has('cry_cleanse')) p.poisonT=p.bleedT=p.strongboxIgniteT=0;
+  if (st.masteryFlags.has('cry_cleanse')) clearDamagingAilments(p);
   if (st.masteryFlags.has('cry_rage') && power>=5) {
     p.rage=Math.min(st.maxRage,st.rage+Math.min(5,Math.floor(power/5)));
     p.rageDecayDelay=2+(g.rageDelay||0);

@@ -261,6 +261,25 @@ export function getPlayerStats(): Record<string, any> {
       'lifeOnHit','rageMelee','attackIgnite','slowerRage','curseCast','projectileCrit','critDefence','physToChaos',
       'endDuration','frenzyDuration','powerDuration','costEfficiency','attackEfficiency','shieldDefences','extremityArmour',
       'helmShield','chestEvasion','totemCrit','totemMulti','chaosCap','shockCap','coldDotMulti','spellMulti',
+      'bodyTrans','mindTrans','soulTrans','onslaughtEffect','onslaughtDefence','onslaughtKill',
+      'surgeKill','brandCast','coldCast','fireCast','lightCast','attackArea',
+      'killArea','fullEsDamage','totemMove','totemSurge','markMove','markAttack',
+      'movementMana','shockedCrit','bleedingMulti','criticalPoison','spellPoison','treeCost',
+      'physExtraChaos','lifeExtraEs','chaosPen','attackFirePen','attackLightPen','attackPen',
+      'fasterRecharge','esKillPct','lifeKillPct','manaKillPct','igniteHeal','attackHealChance',
+      'attackIntimidate','criticalMaim','chillFreeze','attackProjectile','bowArrow','curseLevel',
+      'lowRegen','lowHit','totemDr','totemTaken','brandTaken','markTaken',
+      'markAccuracyLoss','markCull','cursedRegen','criticalLeechCap','witherEffect','returnSpeed',
+      'shockRecent','shatterRecent','flatPhysLevel','flatPhys','masteryRecharge','manaSpell',
+      'bleedingSafe','poisonRes','shockedTaken','staffKnock',
+      'retBlock','retSpellBlock','retOther','retEfficiency','retKeep','retArmor',
+      'retAilment','retFourth','retRage','retDuration','retSeconds','retDamage',
+      'retDebilitate','retFortify','retThreshold','retCooldown','retArea','retSpeed',
+      'retStun',
+      'stationaryArmor','stationaryMana','phaseEva','phaseMove','killPhase','chainRange','forkAngle','extraFork',
+      'avoidBleed','avoidPoison','avoidElemental','avoidIgnite','avoidFreeze','avoidChill','avoidPhysical',
+      'avoidStun','ignoreCastingStun','stunThreshold','stunRecovery','blockRecovery','fortifyRecovery','stunLife',
+      'stunEsRegen','stunLifeRegen','recentStunRegen','recentStunArea','meleeStunPower','castingStunMore',
       'rageCap','fortifyCap','fireCap','coldCap','lightCap','bowDot','esRegenPct','mpRegenPct','firePen','coldPen','lightPen']) {
       if (x[key]) gear[key]=(gear[key]||0)+x[key];
     }
@@ -305,22 +324,29 @@ export function getPlayerStats(): Record<string, any> {
     if (!stats) return;
     applyPassiveStats(stats);
   });
+  const masteryCategories=new Set<string>();
   let masteryCount=0;
   Object.entries(state.allocatedMasteries || {}).forEach(([nidStr, effId]) => {
     const nid = Number(nidStr);
     const n = Number.isInteger(nid) ? PASSIVE_NODES[nid] : null;
     if (!n || n.type !== 'mastery' || !allocSet.has(nid)) return;
     const eff = getMasteryEffect(n.masteryCat, effId);
-    if (eff && Object.keys(eff.stats).length) { masteryCount++; applyPassiveStats(eff.stats); }
+    if (eff && Object.keys(eff.stats).length) { masteryCategories.add(n.masteryCat); masteryCount++; applyPassiveStats(eff.stats); }
   });
 
-  const bonuses = ascendancyStats(applyPassiveStats);
+  const bonuses = ascendancyStats(applyPassiveStats,masteryCategories.size);
+  esRechargeMult+=masteryCategories.size*(gear.masteryRecharge||0)/100;
   const frenzySpeed = 4;
   const frenzyDamage = uniques.has('olesya_delight') ? 0 : 4;
   const equippedStats=(slot:string)=>state.equipped[slot]?.bricked ? {} : state.equipped[slot]?.stats||{};
   const armourSlots=['helm','chest','gloves','boots'];
   if (masteryFlags.has('armour_res') && armourSlots.every(slot=>equippedStats(slot).armor>0)) maxRes++;
   if (masteryFlags.has('evasion_suppress') && armourSlots.every(slot=>equippedStats(slot).eva>0)) gear.suppress=(gear.suppress||0)+15;
+  if (masteryFlags.has('helmet_ailment')) {
+    const helm=equippedStats('helm');
+    if ((helm.armor||0)>(helm.eva||0)) gear.avoidBleed=100;
+    if ((helm.eva||0)>(helm.armor||0)) gear.avoidPoison=100;
+  }
   if (masteryFlags.has('stationary_armour')) armorPct+=20*Math.min(5,Math.floor(runtime.player.stationaryT||0));
   if (masteryFlags.has('shield_evasion') && runtime.player.es>0) evaPct+=30;
   if (masteryFlags.has('life_unmodified') && !equippedStats('chest').hp && !equippedStats('chest').hpPct) hpPct+=15;
@@ -561,7 +587,7 @@ export function getPlayerStats(): Record<string, any> {
     speed += Math.round((cls.speed || 240) * (asc.mistwalker ? 0.25 : 0.20) * elFrac);
   }
   const arcaneSurgeBuffActive = (runtime.player.arcaneSurgeBuffT || 0) > 0;
-  const surge=1+(gear.surgeEffect||0)/100;
+  const surge=1+((gear.surgeEffect||0)+runtime.totems.length*(gear.totemSurge||0))/100;
   if (arcaneSurgeBuffActive) moreSpellDmg += 20*surge;
   const infusionActive = (runtime.player.infusionT || 0) > 0;
   if (infusionActive) { physDr += 8; elemDr += 8; }
@@ -583,13 +609,14 @@ export function getPlayerStats(): Record<string, any> {
   if (uniques.has('badge')) maxFrenzy = maxPower;
   const warlord = runtime.player.warlordT > 0;
   if (warlord) dmgPct += 15;
-  const adrenaline = uniques.has('death_rush') && runtime.player.adrenalineT > 0;
-  if (adrenaline) { dmgPct += 25; physDr += 5; }
-  const haste = (adrenaline ? 15 : 0) + (uniques.has('perseverance') ? 15 : 0);
+  const adrenaline = runtime.player.adrenalineT > 0;
+  if (adrenaline) { dmgPct += 100; physDr += 10; }
+  const haste = (adrenaline ? 25 : 0) + (uniques.has('perseverance') ? 15 : 0);
   atkSpd += haste;
   const slowImmune = uniques.has('kaoms_roots') || gear.avoidSlow >= 100;
   if (!slowImmune && !masteryFlags.has('prot_immune_slow') && !shrineImpenetrable && (runtime.player.hinderT || 0) > 0) { speed = Math.round(speed * (0.70)); }
   const clock=ascCombat();
+  if (asc.mastermindOfDiscord && clock.timers.exposure>clock.time) gear.mpRegenPct=(gear.mpRegenPct||0)+1;
   if (asc.avatarOfTheWilds && clock.timers.unbound>clock.time) gear.unbound=1;
   const onGround=onCreatedGround(runtime.player,asc,true);
   const fungalGround=keystones.has('worship_the_blightheart');
@@ -638,6 +665,32 @@ export function getPlayerStats(): Record<string, any> {
   addGear('manaRegenRate',effPower*gear.powerMana);
   addGear('attackSpeed',effFrenzy*gear.frenzyAttack);
   addGear('moveSpeed',effFrenzy*gear.frenzyMove);
+  if (!keystones.has('arsenal_of_vengeance')) clock.retaliation.hits=0;
+  if (!gear.retFourth) clock.retaliation.fourth=0;
+  if (clock.timers.retaliated>clock.time) {
+    addGear('block',gear.retBlock);
+    addGear('spellBlock',gear.retSpellBlock);
+  }
+  if (gear.retArmor) armorPct+=gear.retArmor*Object.values(clock.retaliation.used).filter(t=>t>clock.time).length;
+  if (clock.timers.onslaught>clock.time) {
+    const bonus=20*(1+(gear.onslaughtEffect||0)/100);
+    for(const key of ['attackSpeed','castSpeed','moveSpeed']) addGear(key,bonus);
+    evaPct+=gear.onslaughtDefence||0;
+    armorPct+=gear.onslaughtDefence||0;
+  }
+  if (clock.timers.crit>clock.time) addGear('lifeLeechCap',gear.criticalLeechCap);
+  if (clock.timers.kill>clock.time) aoe+=gear.killArea||0;
+  if (clock.timers.shockedEnemy>clock.time) dmgPct+=gear.shockRecent||0;
+  if (clock.timers.shattered>clock.time) dmgPct+=gear.shatterRecent||0;
+  if (clock.timers.markCast>clock.time) {
+    addGear('moveSpeed',gear.markMove);
+    addGear('attackSpeed',gear.markAttack);
+  }
+  if (clock.timers.movement>clock.time) addGear('manaRegenRate',gear.movementMana);
+  addGear('moveSpeed',runtime.totems.length*gear.totemMove);
+  if (runtime.player.maxEs>0 && runtime.player.es>=runtime.player.maxEs) dmgPct+=gear.fullEsDamage||0;
+  if (runtime.player.hp<=runtime.player.maxHp*(masteryFlags.has('life_low55')?.55:.5)) lifeRegenPct+=gear.lowRegen||0;
+  if (conditions.has('bow')) addGear('attackProjectile',gear.bowArrow);
   if (onGround && fungalGround) addGear('chaosRes',25);
   if (asc.marshalOfDivinity) addGear('physExtraLight',Math.min(80,10*clock.removedFlames.length));
   const detonated=clock.mineTimes.length;
@@ -663,7 +716,17 @@ export function getPlayerStats(): Record<string, any> {
     aoe+=gear.critArea||0;
     addGear('block',gear.critBlock);
   } else critMulti+=gear.noCritMulti||0;
-  if (clock.timers.stun>clock.time) addGear('block',gear.stunBlock);
+  if (clock.timers.stun>clock.time) {
+    addGear('block',gear.stunBlock);
+    aoe+=gear.recentStunArea||0;
+    lifeRegenPct+=gear.recentStunRegen||0;
+  }
+  if (clock.timers.stunRegen>clock.time) {
+    lifeRegenPct+=gear.stunLifeRegen||0;
+    addGear('esRegenPct',gear.stunEsRegen);
+  }
+  if (clock.timers.stunnedCasting>clock.time && gear.castingStunMore)
+    moreSpellDmg=(100+moreSpellDmg)*(1+gear.castingStunMore/100)-100;
   if (!(clock.timers.block>clock.time)) addGear('block',gear.noBlockChance);
   if (asc.masterOfMetal && clock.timers.impaled>clock.time) armor+=1000;
   if (clock.timers.hit>clock.time) {
@@ -698,6 +761,25 @@ export function getPlayerStats(): Record<string, any> {
   if (conditions.has('dual') && !masteryFlags.has('no_dual_block')) addGear('block',asc.determinedSurvivor?30:15);
   if (masteryFlags.has('int_evasion')) evaPct+=Math.floor(int/10);
   const wielding=(type:string)=>[state.equipped.weapon,state.equipped.offhand].some(it=>!it?.bricked && it?.weaponType?.split('_')[0]===type);
+  const heldCount=(type:string)=>[state.equipped.weapon,state.equipped.offhand].filter(it=>!it?.bricked && it?.weaponType?.split('_')[0]===type).length;
+  if (masteryFlags.has('dagger_suppress')) addGear('suppress',heldCount('dagger')*10);
+  if (masteryFlags.has('dagger_speed') && wielding('dagger')) addGear('projectileSpeed',50);
+  if (masteryFlags.has('claw_instant')) addGear('instantLifeLeech',heldCount('claw')*10);
+  if (masteryFlags.has('double_claws') && heldCount('claw')===2) gear.doubleClaws=1;
+  if (masteryFlags.has('claw_low') && wielding('claw')) gear.clawLow=60;
+  if (masteryFlags.has('shield_intimidate') && conditions.has('shield')) gear.shieldIntimidate=1;
+  const phaseMastery=masteryFlags.has('suppression_phase');
+  const phasing=runtime.player.phaseDashT>0 || runtime.player.phaseRunT>0 || clock.timers.phase>clock.time ||
+    (phaseMastery && clock.suppressed.some(until=>until>clock.time));
+  if (phasing) {
+    evaPct+=gear.phaseEva||0;
+    addGear('moveSpeed',gear.phaseMove);
+    if (phaseMastery) addGear('suppress',8);
+  }
+  if (runtime.player.stationaryT>0) {
+    armorPct+=gear.stationaryArmor||0;
+    addGear('manaRegenRate',gear.stationaryMana);
+  }
   if (asc.weaponMaster) {
     if (wielding('claw')) addGear('instantLeech',20);
     if (wielding('axe')) gear.axeMaster=1;
@@ -743,6 +825,7 @@ export function getPlayerStats(): Record<string, any> {
   if (evaPct !== 0) eva = Math.round(eva * Math.max(0.1, 1 + evaPct / 100));
   if (keystones.has('iron_reflexes')) { armor += eva; eva = 0; }
   if (uniques.has('kaoms_roots')) eva = 0;
+  if (gear.bodyTrans) addGear('attackDamage',hpPct*.3);
   const attackIncrease = (gear.attackDamage || 0) + (uniques.has('perseverance') ? Math.min(80, Math.floor(Math.min(armor,eva)/200)) : 0);
   if (masteryFlags.has('res_dmg_per_aura')) dmgPct += activeAuras.size * 8;
 
@@ -754,8 +837,8 @@ export function getPlayerStats(): Record<string, any> {
 
   // Map Elemental Weakness
   const elemWeakPenalty = (runtime.mode === 'map' && runtime.mapStats?.elemWeak) ? runtime.mapStats.elemWeak : 0;
-  if (elemWeakPenalty) res -= elemWeakPenalty;
-  if (activeBoxCurse?.kind === 'elem_weak') res -= 20*curseTaken;
+  if (elemWeakPenalty && !masteryFlags.has('curse_resist')) res -= elemWeakPenalty;
+  if (activeBoxCurse?.kind === 'elem_weak' && !masteryFlags.has('curse_resist')) res -= 20*curseTaken;
   if (masteryFlags.has('fire_res_regen')) hpRegen += Math.floor(Math.max(0,res+omniSteps+(gear.elemRes||0)+(gear.fireRes||0)));
 
   // PoE Charges: Endurance (4% Phys & Elem DR), Frenzy (4% Speed & 4% More Dmg), Power (50% Inc Crit) + Ralakesh's Impatience
@@ -830,11 +913,14 @@ export function getPlayerStats(): Record<string, any> {
   if (uniques.has('soul_strike')) esRechargeMult += 0.40;
   const maxMp = bloodMagic ? 0 : Math.max(1, Math.round(mp * Math.max(0.05, 1 + mpPct / 100)));
   const effectiveMaxMp = bloodMagic ? 0 : Math.max(1, Math.round(maxMp * (1 - reservedMpPct / 100))-mineMana);
-  if (asc.divineGuidance) dmgPct+=mpPct*.3;
+  if (asc.divineGuidance || gear.mindTrans) dmgPct+=mpPct*.3;
+  if (gear.manaSpell) addGear('spellDamage',Math.min(40,gear.manaSpell*Math.floor(maxMp/100)));
+  if (gear.lifeExtraEs) es+=fullLife*gear.lifeExtraEs/100;
   if (asc.sanctuaryOfThought) { es+=maxMp*.2; aoe+=Math.min(100,Math.floor(effectiveMaxMp/50)); }
   if (asc.radiantFaith) { armor+=(maxMp-effectiveMaxMp)*.25; es+=(maxMp-effectiveMaxMp)*.1; }
   if (asc.arcaneBlessing && arcaneSurgeBuffActive) moreSpellDmg+=20;
   if (asc.illuminatedDevotion && arcaneSurgeBuffActive) aoe+=30;
+  if (gear.soulTrans) addGear('spellDamage',esPct*.3);
   if (keystones.has('wicked_ward')) esRechargeMult*=.6;
   if (keystones.has('eldritch_battery')) esRechargeMult*=.5;
   if (keystones.has('ghost_reaver')) esRechargeMult=0;
@@ -860,6 +946,7 @@ export function getPlayerStats(): Record<string, any> {
   }
   const elementCaps = Object.fromEntries(Object.keys(rawElementRes).map(k=>
     [k,uniques.has('loreweave') ? maxRes : Math.min(90,maxRes+(gear[k+'Cap']||0))]));
+  if (masteryFlags.has('overcap_cold')) addGear('coldDotMulti',Math.floor(Math.max(0,rawElementRes.cold-elementCaps.cold)/4));
   const elementRes = Object.fromEntries(Object.entries(rawElementRes).map(([k,v])=>[k,Math.min(elementCaps[k],v)]));
   const chaosRes = keystones.has('ci') ? 100 : Math.max(-60, Math.min(maxChaosRes, res + (gear.chaosRes || 0)));
   const manaShare = (keystones.has('mom') ? 0.4 : 0)+(asc.divineGuidance ? 0.1 : 0);
@@ -893,7 +980,7 @@ export function getPlayerStats(): Record<string, any> {
     chaos: computeTypedDmg('chaos', chaosDmgPct)
   };
   const chilled = !(effFrenzy===maxFrenzy && masteryFlags.has('charge_chill')) && !asc.frigidWake && !slowImmune && !purityImmune && !shrineImpenetrable && !masteryFlags.has('prot_immune_slow')
-    && runtime.hazards?.some(h=>h.type==='chill' && Math.hypot(runtime.player.x-h.x,runtime.player.y-h.y)<h.r);
+    && (runtime.player.chillT>0 || (gear.avoidElemental||0)+(gear.avoidChill||0)<100 && runtime.hazards?.some(h=>h.type==='chill' && Math.hypot(runtime.player.x-h.x,runtime.player.y-h.y)<h.r));
   const actionOnlySpeed = Math.max(asc.oneStepAhead?5:0,bonuses.tailwind)
     + (activeShrines.shrine_accel?.t > 0 ? Math.round(50*shrineEffectMult) : 0) + (shrineEcho ? Math.round(45*shrineEffectMult) : 0);
   const finalCrit = shrineDiamond ? 100 : (keystones.has('rt') || keystones.has('precise_technique') ? 0 : Math.max(0, Math.min(98, Number(crit.toFixed(1)))));
@@ -919,7 +1006,7 @@ export function getPlayerStats(): Record<string, any> {
     battlemage:asc.instrumentsOfVirtue && weapon ? main : null,
     virtue:asc.instrumentsOfVirtue ? Math.min(3,clock.virtue.length) : 0,
     fanaticism:!!asc.instrumentsOfZeal && clock.timers.fanatic>clock.time,
-    twoHandWeapon:conditions.has('twoHandWeapon'), gear, weapon, globalCritPct, attackCritPct, dual, omni, omniMore, powerCrit, maxBlock, maxSpellBlock, attackIncrease, adrenaline,
+    phasing,twoHandWeapon:conditions.has('twoHandWeapon'), gear, weapon, globalCritPct, attackCritPct, dual, omni, omniMore, powerCrit, maxBlock, maxSpellBlock, attackIncrease, adrenaline,
     meleeCritMulti:(gear.meleeMulti||0)+(uniques.has('abyssus') ? state.equipped.helm?.stats?.critMulti || 0 : 0),
     squireActive:uniques.has('squire') && state.equipped.weapon?.handedness === '1h' && !state.equipped.weapon.bricked,
     elementCaps, elementRes, rawElementRes,
@@ -931,6 +1018,7 @@ export function getPlayerStats(): Record<string, any> {
     actionOnlySpeed,
     actionSpeed: Math.max(asc.oneStepAhead?1.05:0,(1+actionOnlySpeed/100)*(chilled ? 0.65 : 1)),
     castSpeedBonus:(gear.castSpeed || 0),
+    stunLifeBase:keystones.has('ci') ? Math.max(1,Math.round(hp*(1+hpPct/100))) : fullLife,
     fullLife, lifeRecovery:keystones.has('vaal_pact') ? 0 : 1,
     spellIncrease:rathpith*2+(uniques.has('voidbat') ? effPower*25 : 0)+(gear.spellDamage || 0),
     spellCritBaseBonus:rathpith/10+(gear.spellCrit || 0),
@@ -981,12 +1069,22 @@ export function computeSkillCastParams(skillId, st, rawSupps?: string[], skLvl =
   let bonusSpdPct = (isSpell ? st.castSpeedBonus || 0 : isAttack ? st.attackSpeedBonus || 0 : 0)
     + (isSpell && st.arcaneSurgeCastSpd ? st.arcaneSurgeCastSpd : 0)
     + (isMovement && st.combatRushActive ? 20 : 0);
+  const retaliation=sk.tags.includes('Retaliation');
+  if (retaliation) bonusSpdPct+=st.gear?.retSpeed||0;
+  if (isSpell) {
+    if (sk.type==='brand') bonusSpdPct+=st.gear?.brandCast||0;
+    if (sk.tags.includes('Fire')) bonusSpdPct+=st.gear?.fireCast||0;
+    if (sk.tags.includes('Cold')) bonusSpdPct+=st.gear?.coldCast||0;
+    if (sk.tags.includes('Lightning')) bonusSpdPct+=st.gear?.lightCast||0;
+  }
   if (sk.tags.includes('Melee')) bonusSpdPct+=st.gear?.meleeSpeed||0;
   if (sk.tags.includes('Mark')) bonusSpdPct+=st.gear?.markCast||0;
   const fanatic=st.fanaticism && isSpell && !triggered && !defs.some(g=>g.totemKind) && !['trap','mine'].includes(sk.type);
   let moreSpdMult = fanatic ? 1.75 : 1;
   let suppDurMult = (st.masteryFlags?.has('duration_more')?1.1:1)*(st.masteryFlags?.has('duration_less')?.9:1);
   let aoeAddPct = skillId==='whirlwind' ? 15*(st.gear?.strikeRange || 0) : 0;
+  if (retaliation) aoeAddPct+=st.gear?.retArea||0;
+  if (isAttack) aoeAddPct+=st.gear?.attackArea||0;
   if (fanatic) aoeAddPct+=75;
   if (isSpell) aoeAddPct+=st.gear?.spellArea||0;
   if (sk.tags.includes('Melee')) aoeAddPct+=st.gear?.meleeArea||0;
@@ -1032,7 +1130,7 @@ export function computeSkillCastParams(skillId, st, rawSupps?: string[], skLvl =
   }
   const brand = sk.type==='brand';
   const baseSpeed = incSpdPct - (brand ? st.actionOnlySpeed||0 : 0);
-  const effSpdMult = Math.max(0.25, (1 + baseSpeed / 100) * (brand ? st.actionSpeed||1 : 1) * moreSpdMult * (isAttack ? st.weapon?.baseAps ?? 1 : 1) * (isAttack && st.dual ? (st.asc?.determinedSurvivor ? 1.2 : 1.1) : 1));
+  const effSpdMult = Math.max(0.25, (1 + baseSpeed / 100) * (brand ? st.actionSpeed||1 : 1) * moreSpdMult * (isAttack ? st.weapon?.baseAps ?? 1 : 1) * (isAttack && st.dual ? (st.asc?.determinedSurvivor || st.gear?.doubleClaws ? 1.2 : 1.1) : 1));
   const durationBonus = sk.type==='warcry'?st.gear?.warcryDuration||0:sk.type==='hex' ? (st.curseDurationPct || 0)+(supps.includes('hexpass') ? 10 : 0)
     : brand ? st.brandDurationPct || 0 : 0;
   const durMult = (sk.type==='warcry' && st.keystones?.has('call_to_arms')?2:1)*Math.max(0.2, (1+((st.skillDurationPct || 0)+durationBonus)/100)*suppDurMult);
@@ -1044,7 +1142,7 @@ export function computeSkillCastParams(skillId, st, rawSupps?: string[], skLvl =
   const recall = skillId === 'brand_recall';
   const baseMana = skillId==='soul_vortex' ? sk.mana*(1+.2*(runtime.player.soulCharges||0)) : sk.mana;
   const cost = supportCost(baseMana,st,manaCostMult*(fanatic?.25:1),defs.find(g=>g.archmage)?.archmage);
-  const efficiency=((sk.tags.includes('Curse') || sk.type==='hex' || sk.type==='mark') ? st.gear?.curseCostEfficiency||0 : 0)+(st.gear?.costEfficiency||0)+(isAttack?st.gear?.attackEfficiency||0:0)+(isSpell?st.gear?.spellEfficiency||0:0)+(sk.type==='mark'?st.gear?.markEfficiency||0:0);
+  const efficiency=(retaliation?st.gear?.retEfficiency||0:0)+((sk.tags.includes('Curse') || sk.type==='hex' || sk.type==='mark') ? st.gear?.curseCostEfficiency||0 : 0)+(st.gear?.costEfficiency||0)+(isAttack?st.gear?.attackEfficiency||0:0)+(isSpell?st.gear?.spellEfficiency||0:0)+(sk.type==='mark'?st.gear?.markEfficiency||0:0);
   if (efficiency) cost.manaCost=Math.ceil(cost.manaCost/(1+efficiency/100));
   if (sk.type==='rf') cost.manaCost = 0;
   if (skillId==='flame_dash') extraCdrPct += skLvl-1;
@@ -1054,7 +1152,10 @@ export function computeSkillCastParams(skillId, st, rawSupps?: string[], skLvl =
   let stepCd: number;
   let effectiveCd: number;
   const totem = defs.find(g => g.totemKind);
-  if (sk.type==='trap') {
+  if (retaliation) {
+    stepCd=sk.cd*cdMult/effSpdMult;
+    effectiveCd=Math.max(stepCd,3/(totalCdrMult+(st.gear?.retCooldown||0)/100));
+  } else if (sk.type==='trap') {
     stepCd=.6/(1+(st.gear?.trapSpeed||0)/100);
     effectiveCd=8/(totalCdrMult+(st.gear?.trapCdr||0)/100);
     extraCharges+=2+(st.gear?.trapUses||0);
@@ -1139,7 +1240,7 @@ export function resetPlayerTempBuffs() {
   p.eoSkills = {};
   p.exilePoison = p.exileVulnerability = 0;
   p.bleedT = 0;
-  p.hinderT = 0;
+  p.chillT = p.hinderT = 0;
   p.strongboxIgniteT = 0;
   p.strongboxCurse = null;
   p.rfActive = false;

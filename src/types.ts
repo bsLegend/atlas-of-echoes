@@ -221,7 +221,7 @@ export interface ClassDef {
 export type SkillTag =
   | 'Fire' | 'Cold' | 'Lightning' | 'Chaos' | 'Critical' | 'Physical' | 'Brand' | 'Totem' | 'AoE' | 'Projectile' | 'Melee' | 'Bow' | 'Strike' | 'Slam'
   | 'Trap' | 'Mine' | 'Minion' | 'Golem'
-  | 'Aura' | 'Herald' | 'Curse' | 'Hex' | 'Mark' | 'Warcry' | 'Guard'
+  | 'Aura' | 'Herald' | 'Curse' | 'Hex' | 'Mark' | 'Warcry' | 'Guard' | 'Retaliation'
   | 'Stance' | 'Arcane' | 'Movement' | 'Travel' | 'Blink' | 'Duration'
   | 'Attack' | 'Spell' | 'Support' | 'Trigger' | 'Channelling'
   | 'Chaining' | 'Nova' | 'Orb' | 'Awakened' | 'Exceptional';
@@ -722,6 +722,7 @@ export interface CursedGroundZone {
 }
 
 export interface Enemy {
+  intimidatedUntil?:number;
   curses?: ActiveCurse[];
   hextouchReady?:Record<string,number>;
   malignantMadness?:number;
@@ -791,6 +792,8 @@ export interface Enemy {
 }
 
 export interface Projectile {
+  piercedCount?:number;
+  chainedCount?:number;
   forkDepthRemaining?: number;
   hasSplit?:boolean;
   fromTotemId?: number;
@@ -1097,6 +1100,7 @@ export interface MirageEncounters {
 }
 
 export interface BrandInstance {
+  jumpCooldown?:number;
   dmgScale: number;
   id: number;
   skillId: 'storm_brand' | 'armageddon_brand' | 'penance_brand' | 'arcanist_brand' | 'wintertide_brand';

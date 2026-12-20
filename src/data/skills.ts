@@ -180,6 +180,12 @@ const definitions = {
   stormblast_mine:{id:'stormblast_mine',name:'Stormblast Mine',icon:'\uE102',cls:'assassin',kind:'spell',isSpell:true,
     type:'mine',elem:'light',color:'#c4b5fd',cd:.25,range:400,baseCrit:6,
     tags:['Mine','Spell','AoE','Nova','Lightning','Aura'],desc:'Reserve Mana to place a mine. Nearby enemies take increased damage. Use Detonate to begin a sequence.'},
+  fault_reply:{id:'fault_reply',name:'Fault Reply',icon:'\uE10F',cls:'berserker',kind:'attack',type:'slam',
+    elem:'phys',color:'#f59e0b',cd:1,range:160,reqLvlStart:4,tags:['Retaliation','Melee','Attack','Slam','AoE','Physical'],
+    desc:'Slam the ground ahead of you. Usable for 2 seconds after blocking a hit. Base cooldown 3 seconds.'},
+  storm_rebuke:{id:'storm_rebuke',name:'Storm Rebuke',icon:'\uE102',cls:'druid',kind:'spell',isSpell:true,type:'nova',
+    elem:'light',color:'#a5b4fc',cd:.75,range:200,baseCrit:6,reqLvlStart:12,tags:['Retaliation','Spell','Nova','AoE','Lightning'],
+    desc:'Discharge a lightning nova around you. Usable for 2 seconds after blocking a hit. Base cooldown 3 seconds.'},
   intimidating_cry: {id:'intimidating_cry',name:'Intimidating Cry',icon:'\uE122',cls:'berserker',kind:'warcry',type:'warcry',
     elem:'phys',color:'#f59e0b',cd:8,cooldownSec:8,range:300,reqLvlStart:10,tags:['Warcry','AoE','Duration','Physical'],
     desc:'Taunt and Intimidate nearby enemies. Gain movement speed based on their Power and exert the next two eligible melee attacks to deal double damage.'},
@@ -227,6 +233,8 @@ export function gearSkillLevel(sk:SkillDef, st) {
   if (sk.tags.includes('Projectile')) level += g.projectileLevel || 0;
   if (sk.tags.includes('Minion')) level += g.minionLevel || 0;
   if (types.some(t=>['fire','cold','light'].includes(t))) level += g.elementalLevel || 0;
+  if (types.includes('cold') || sk.tags.includes('Cold')) level+=g.coldLevel||0;
+  if (sk.tags.includes('Curse') || sk.type==='mark' || sk.type==='hex') level+=g.curseLevel||0;
   if (types.includes('chaos')) level += g.chaosLevel || 0;
   return level;
 }

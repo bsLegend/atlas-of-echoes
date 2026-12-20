@@ -158,6 +158,8 @@ const curves:Record<string,Curve> = {
   phase_dash: {cost:[8,13]},
   lightning_spire_trap:{cost:[13,25],effect:[65,85],min:[15,238],max:[45,713],step:.11},
   stormblast_mine:{cost:[2,6],effect:[120,130],min:[3,367],max:[8,1102],step:.11},
+  fault_reply:{cost:[8,14],effect:[210,520]},
+  storm_rebuke:{cost:[11,23],effect:[150,200],min:[12,330],max:[92,1250],step:.11},
   intimidating_cry: {cost:[13,19]},
   phase_run: {cost:[8,13]}
 };

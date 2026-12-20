@@ -1,3 +1,5 @@
+import { exposureReduction, fireDotResistanceMultiplier } from './exposure';
+import { getEnemyCurseModifiers } from './curseModifiers';
 import { effectiveSkillLevel } from '../state/gems';
 import { SKILLS } from '../data/skills';
 import { isSupportCompatible } from '../data/supports';
@@ -105,7 +107,7 @@ export function resolveAilments(e:Enemy, dt:number, moving:boolean, st) {
   const next = preparedDots.get(e);
   if (next) {
     preparedDots.delete(e);
-    if (!e.ruptureT && !e.curses?.length && !e.withered?.length && next.generation === generation && next.dt === dt && next.moving === moving &&
+    if (!st.asc?.ramakoSunsLight && !exposureReduction(e,'fire') && !st.keystones?.has('voracious_flame') && !e.ruptureT && !e.curses?.length && !e.withered?.length && next.generation === generation && next.dt === dt && next.moving === moving &&
         next.original === e.ailments && next.revision === ailmentRevision(e.ailments) &&
         next.mods === e.mods && next.expMods === e.expMods &&
         next.wither === e.wither && next.vulnerability === e.vulnerability &&
@@ -116,7 +118,7 @@ export function resolveAilments(e:Enemy, dt:number, moving:boolean, st) {
       return next.result.damage;
     }
   }
-  return tickEnemyAilments(e,dt,moving,st);
+  return tickEnemyAilments(e,dt,moving,st,fireDotResistanceMultiplier(e,st,getEnemyCurseModifiers(e,st).fireResDelta));
 }
 
 export function castDamage(id:string, st, supports:string[], level:number, dmgScale=1, baseScale=dmgScale) {

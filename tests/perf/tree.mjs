@@ -56,15 +56,22 @@ try {
       const start=performance.now();
       let casts=0;
       let frames=0;
-      while (performance.now()-start<3000) {
+      let previous=start;
+      const intervals=[];
+      while (performance.now()-start<10000) {
         await new Promise(requestAnimationFrame);
+        const now=performance.now();
+        intervals.push(now-previous);
+        previous=now;
         if (!(runtime.skillCds.fireball>0) && castSkill('fireball',target.x,target.y)) casts++;
         tree.treeView.x+=Math.cos(frames/20)*2;
         tree.renderTreeCanvas();
         frames++;
       }
       runtime.modalOpen='tree';
-      return {casts,mana:p.mp,cd:runtime.skillCds.fireball,seconds:runtime.mapTime-mapTime,search:tree.treeView.search,zoom:tree.treeView.zoom,mode:runtime.mode,
+      intervals.sort((a,b)=>a-b);
+      const percentile=p=>intervals[Math.ceil(intervals.length*p)-1];
+      return {frameMs:{p50:percentile(.5),p95:percentile(.95),p99:percentile(.99),worst:percentile(1)},casts,mana:p.mp,cd:runtime.skillCds.fireball,seconds:runtime.mapTime-mapTime,search:tree.treeView.search,zoom:tree.treeView.zoom,mode:runtime.mode,
         enemies:runtime.enemies.length,modal:runtime.modalOpen,fps:frames*1000/(performance.now()-start)};
     });
     console.log(viewport,result,errors.slice(0,3));

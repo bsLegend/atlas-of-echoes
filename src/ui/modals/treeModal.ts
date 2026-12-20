@@ -720,13 +720,13 @@ export function respecTree() {
 
 // Some exported rules refer to systems that have no equivalent in this game.
 const unavailableKeystones = new Set([
-  'arsenal_of_vengeance','necromantic_aegis',
+  'necromantic_aegis',
   'conduit','bloodsoaked_blade'
 ]);
 const unhandledMajors = new Set([
   'radiantCrusade','unwaveringCrusade',
-  'tukohamaWarsHerald','ramakoSunsLight','ngamahuFlamesAdvance',
-  'measuredRetaliation','unhallowedRite',
+  'tukohamaWarsHerald','ngamahuFlamesAdvance',
+  'unhallowedRite',
   'bringerOfRuin','liegeOfThePrimordial','inspirational','worthyCauses','mistressOfSacrifice','essenceGlutton',
   'plaguebringer','corpsePact','mysticalInfusion','masterDistiller',
   'naturesBoon','perfectCrime',

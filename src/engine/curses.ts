@@ -1,3 +1,4 @@
+import { fireDotResistanceMultiplier } from './exposure';
 import { SUPPORT_GEMS, isSupportCompatible } from '../data/supports';
 import { applyDamage } from './combat';
 import type { CursedGroundZone, ActiveCurse, Enemy, Projectile } from '../types';
@@ -361,7 +362,7 @@ export function curseDotDamage(e:Enemy,dt:number,st,grounds) {
     chaos += e.bane.dps*Math.min(dt,e.bane.remaining/m.ailmentDecayMult);
     if ((e.bane.remaining-=dt*m.ailmentDecayMult)<=1e-9) delete e.bane;
   }
-  fire *= ((e.mods?.some(v=>v.id==='elem_resistant') ? 0.6 : 1)+(e.ailments?.scorchEffect||0)+(e.ailments?.combustion||0)+m.fireResDelta/100);
+  fire *= (fireDotResistanceMultiplier(e,st,m.fireResDelta));
   chaos *= ((e.mods?.some(v=>v.id==='toxic') ? 0.65 : 1)+m.chaosResDelta/100)*witherMultiplier(e,st);
   for (const mod of e.expMods || []) {
     if (mod.danger?.drElem==='fire') fire *= 1-(mod.danger.drPct ?? 0.8);

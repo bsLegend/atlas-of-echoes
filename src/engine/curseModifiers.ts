@@ -2,7 +2,7 @@ import { CURSE_DEFS } from '../data/curses';
 import type { ActiveCurse } from '../types';
 
 export function witherMultiplier(e,st=null) {
-  return 1+(e.wither>0 ? 0.15 : 0)+(e.withered?.length || 0)*(st?.asc?.naturesReprisal ? .09 : .06);
+  return 1+(e.wither>0 ? 0.15 : 0)+(e.withered?.length || 0)*.06*(1+(st?.gear?.witherEffect||0)/100);
 }
 
 const neutral = {
@@ -39,7 +39,7 @@ export function getEnemyCurseModifiers(e, st?:Record<string,any>) {
   m.splitCount = Math.floor(m.splitCount);
   m.actionSpeedMult = Math.max(0.1,1-m.slow/100);
   m.ailmentDecayMult = 1/(1+m.expiry/100);
-  m.accuracyMult = Math.max(0,1-m.lessAccuracy/100);
+  m.accuracyMult = Math.max(0,1-m.lessAccuracy/100)*(m.mark?1-(st?.gear?.markAccuracyLoss||0)/100:1);
   m.dmgDealtMult = Math.max(0,1-m.lessDamage/100);
   if (e.malignantMadness>0) {
     m.actionSpeedMult *= 0.9;

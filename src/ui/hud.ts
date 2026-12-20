@@ -8,6 +8,7 @@ import { DELIRIUM_ORBS, OVERREALM_SHADOWS } from '../data/leagues';
 import { deliriousPct } from '../engine/leagues/delirium';
 import { currentAscendancy, optionsFor, getTotalAscendancyPoints } from '../engine/ascendancy';
 import { startFlask } from '../engine/flasks';
+import { retaliationRemaining } from '../engine/retaliation';
 import { ascCombat } from '../engine/ascendancyEffects';
 import { CLASSES } from '../data/classes';
 
@@ -647,7 +648,13 @@ export function updateBarsHUD() {
     const effectiveSkillRem = maxCh>1 && curCh>0 ? runtime.skillChargeUseLock?.[sid] || 0
       : sid==='flicker' && runtime.player.charges?.frenzy>0 ? (maxCh>1 ? runtime.skillChargeUseLock?.[sid] || 0 : 0) : skillRem;
     const rem = Math.max(effectiveSkillRem, gcdRem);
-    if (rem > 0.02) {
+    if (sk.tags.includes('Retaliation') && rem<=.02) {
+      const remaining=retaliationRemaining(sid);
+      ov.classList.toggle('hidden',remaining>0);
+      ov.style.setProperty('--cd-deg','360deg');
+      txt.textContent=remaining>0 ? remaining.toFixed(1)+'s' : st.keystones.has('arsenal_of_vengeance') ? ascCombat().retaliation.hits+'/6' : 'Block';
+      txt.classList.remove('hidden');
+    } else if (rem > 0.02) {
       const usingGcd = isMov && gcdRem > 0 && gcdRem >= effectiveSkillRem;
       const maxCd = Math.max(0.05, usingGcd ? gcdMax : skillMax);
       const deg = Math.min(360, Math.max(0, (rem / maxCd) * 360));
@@ -1446,9 +1453,9 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     const duration = p.adrenalineT.toFixed(1) + 's';
     buffs.push({
       key:'death_rush', label:'Adrenaline ' + duration, title:'Adrenaline', icon:'DR',
-      pillClass:'buff-pill pointer-events-auto text-rose-200', category:'Death Rush',
+      pillClass:'buff-pill pointer-events-auto text-rose-200', category:'Adrenaline',
       accentColor:'#fb7185', duration,
-      stats:['+15% Attack, Cast and Movement Speed', '+25% Damage', '+5% Physical Damage Reduction']
+      stats:['+25% Attack, Cast and Movement Speed', '+100% Damage', '+10% Physical Damage Reduction']
     });
   }
 

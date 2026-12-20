@@ -1,3 +1,4 @@
+import { clearPlayerAilments } from './playerAilments';
 import { SHRINE_LIST } from '../data/mapEvents';
 import { curseDotDamage, updateEnemyCurses } from './curses';
 import type { StatsMap } from '../types';
@@ -6,6 +7,8 @@ import { on } from '../events';
 import { state, runtime } from '../state/store';
 import { ascendancyFlags, currentAscendancy } from './ascendancy';
 import { findEnemiesNear } from './spatial';
+import { fireDotResistanceMultiplier } from './exposure';
+import { getEnemyCurseModifiers } from './curseModifiers';
 import { legacyScorch, tickEnemyAilments } from './ailments';
 import type { Enemy } from '../types';
 import { gainCharge, recordDummyDamage } from './combat';
@@ -13,6 +16,7 @@ type Point = { x: number, y: number };
 function freshCombat() {
   return {
     grid:runtime.grid, owner:state, id:state.ascendancyId, time:0,
+    exposures:new WeakMap<object,import("./exposure").ExposureState>(),
     flames:new WeakMap<object,{until:number;extra:number}[]>(), removedFlames:[] as number[],
     tauntingTotems:new WeakMap<object,{id:number;until:number}>(),
     groundEnemies:new WeakMap<object,number>(),
@@ -25,6 +29,7 @@ function freshCombat() {
     cry:{pending:null as {time:number;level:number;area:number;duration:number}|null,
       exerts:0,speed:0,start:0,uses:[] as number[],taunts:new WeakMap<object,number>()},
     lastStrike:null as Point|null,
+    retaliation:{hits:0,fourth:0,ready:{} as Record<string,number>,used:{} as Record<string,number>},
     suppressed:[] as number[],
     leeches:[] as {resource:'hp'|'es'|'mp'; remaining:number}[],
     timers:{} as Record<string, number>, dummy:null as StatsMap | null,
@@ -119,7 +124,7 @@ export function nearbyTargets(at: StatsMap, range: number, limit=80) {
   return enemies;
 }
 
-export function ascendancyStats(apply: (stats: StatsMap) => void) {
+export function ascendancyStats(apply: (stats: StatsMap) => void,masteryCategories=0) {
   const f = ascendancyFlags(), a = ascCombat();
   for (const n of currentAscendancy()?.nodes ?? []) {
     if (n.stats && state.allocatedAscendancyNodes.includes(n.id)) apply(n.stats);
@@ -133,7 +138,7 @@ export function ascendancyStats(apply: (stats: StatsMap) => void) {
   }
   let more = f.aspectOfCarnage ? 1.4 : 1;
   if (f.polymath) {
-    a.masteries = new Set(Object.keys(state.allocatedMasteries).map(id=>PASSIVE_NODES[id]?.masteryCat)).size;
+    a.masteries = masteryCategories;
     more *= 1+.02*a.masteries;
   }
   if (f.ritualOfAwakening) {
@@ -182,7 +187,7 @@ function wither(e,duration:number) {
   stacks.push(duration);
 }
 
-on('ASCENDANCY_KILL', e=>{
+on('ASCENDANCY_KILL', ({enemy:e,lifeRecovery})=>{
   const f=ascendancyFlags(), a=ascCombat(), p=runtime.player;
   a.timers.kill=a.time+4;
   if (f.headsman) {
@@ -190,7 +195,7 @@ on('ASCENDANCY_KILL', e=>{
     if (isElite(e)) a.timers.execute=a.time+20;
   }
   if (f.polymath) {
-    p.hp=Math.min(p.maxHp,p.hp+p.maxHp*a.masteries/100);
+    if (lifeRecovery) p.hp=Math.min(p.maxHp,p.hp+p.maxHp*a.masteries/100);
     p.es=Math.min(p.maxEs,p.es+p.maxEs*a.masteries/100);
     p.mp=Math.min(p.effectiveMaxMp,p.mp+p.maxMp*a.masteries/100);
   }
@@ -279,7 +284,7 @@ export function tickAscendancy(dt: number, st: StatsMap, grounds = []) {
   if (d) {
     for (const key of ['stunT','maimT','timeFreeze']) if (d[key]>0) d[key]-=dt;
     legacyScorch(d,st,Math.hypot(d.x-runtime.player.x,d.y-runtime.player.y)<=200);
-    const damage = tickEnemyAilments(d,dt,false,st)+curseDotDamage(d,dt,st,grounds);
+    const damage = tickEnemyAilments(d,dt,false,st,fireDotResistanceMultiplier(d,st,getEnemyCurseModifiers(d,st).fireResDelta))+curseDotDamage(d,dt,st,grounds);
     updateEnemyCurses(d,dt,st);
     if (damage) {
       recordDummyDamage(damage);
@@ -359,7 +364,7 @@ export function tickAscendancy(dt: number, st: StatsMap, grounds = []) {
     if (n) p.flasks[key]=Math.min(5,p.flasks[key]+n);
   }
   if (crossed(4) && f.timeOfNeed) {
-    p.bleedT=p.poisonT=p.strongboxIgniteT=p.freezeT=0;
+    clearPlayerAilments(p);
     p.strongboxCurse=null;
     a.timeOfNeed=1;
   }

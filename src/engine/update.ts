@@ -1,3 +1,5 @@
+import { recoveringFromHit } from './playerStun';
+import { fireDotResistanceMultiplier } from './exposure';
 import { skillAtLevel } from '../data/skillLevels';
 import { curseBlast, updateCurseSupports, curseDotDamage, updateEnemyCurses, getEnemyCurseModifiers } from './curses';
 import { curseTaken } from './curseModifiers';
@@ -57,7 +59,7 @@ import { panTabMap } from '../render/minimap';
 
 import { actionSpeed, legacyScorch, taken } from './ailments';
 import { prepareDamage, resolveAilments } from './damagePipeline';
-import { avoidsSlow, AILMENT_BASE, computeSkillCastParams, computeSkillDamageBreakdown, computeWinterOrbFireRate, getElemBaseDmg, getPlayerStats, scaleDmgMap, WINTER_ORB_BASE_AOE, winterOrbLineStep } from '../state/stats';
+import { AILMENT_BASE, computeSkillCastParams, computeSkillDamageBreakdown, computeWinterOrbFireRate, getElemBaseDmg, getPlayerStats, scaleDmgMap, WINTER_ORB_BASE_AOE, winterOrbLineStep } from '../state/stats';
 
 import { runtime, state } from '../state/store';
 
@@ -66,6 +68,22 @@ import { recomputeDummyDps, resetDummyDps, updateBarsHUD, updateDropFeed, update
 import { hideStrongboxTooltipIfActive, showStrongboxTooltip } from '../ui/tooltip';
 
 
+
+export function chainProjectile(pr,st,x:number,y:number) {
+  if (!(pr.chains>0)) return false;
+  const radius=(pr.proxyHit?.fromArcanistBrand?144:240)*(1+(st.gear.chainRange||0)/100);
+  const target=findEnemiesNear(x,y,radius,pr.hitSet.size+1).find(e=>!pr.hitSet.has(e.id));
+  if (!target) return false;
+  const angle=Math.atan2(target.y-y,target.x-x), speed=Math.hypot(pr.vx,pr.vy);
+  pr.x=x;
+  pr.y=y;
+  pr.vx=Math.cos(angle)*speed;
+  pr.vy=Math.sin(angle)*speed;
+  pr.life=Math.max(.5,radius/Math.max(1,speed));
+  pr.chains--;
+  pr.chainedCount=(pr.chainedCount||0)+1;
+  return true;
+}
 
 export function update(dt) {
   updatePendingEncounter();
@@ -214,6 +232,7 @@ export function update(dt) {
   const expire=st.masteryFlags.has('debuff_expire')?1.15:1;
   const ailmentDt=dt*expire/((st.keystones.has('lethe_shade')?2:1)*Math.max(.1,1-reduction/100));
   const elementalDt=ailmentDt/(st.masteryFlags.has('element_duration')?.8:1);
+  if (p.chillT>0) p.chillT=Math.max(0,p.chillT-elementalDt);
   if ((p.freezeT || 0) > 0) p.freezeT = (st.asc.frigidWake || st.asc.unstoppable || st.shrineImpenetrable || st.seqFreezeImmune || st.uniques.has('kaoms_roots') || st.gear.avoidSlow >= 100) ? 0 : Math.max(0, p.freezeT - elementalDt);
   if ((p.strongboxIgniteT || 0) > 0) {
     if (st.purityImmune || (st.effEnd===st.maxEnd && st.masteryFlags.has('charge_ignite')) || st.asc.pyromaniac || st.asc.tasalioCleansingWater || st.asc.shadowedBlood) p.strongboxIgniteT = 0;
@@ -343,10 +362,10 @@ export function update(dt) {
     }
   }
   if (st.purityImmune || st.asc.shadowedBlood || st.masteryFlags.has('blood_immune')) p.bleedT = 0;
-  else if (p.bleedT > 0) { p.bleedT -= ailmentDt; damagePlayer(p.maxHp * 0.03 * dt * (p.bleedScale ?? 1), true, { dmgType:'phys', source:'Corrupting Blood (Bleed)', bypassMitigation:true }); }
+  else if (p.bleedT > 0) { p.bleedT -= ailmentDt; damagePlayer(p.maxHp * 0.03 * dt * (p.bleedScale ?? 1) * (ascCombat().moving && !st.masteryFlags.has('moving_bleed') ? 3 : 1), true, { dmgType:'phys', source:'Corrupting Blood (Bleed)', bypassMitigation:true }); }
   p.exileVulnerability = Math.max(0,(p.exileVulnerability || 0)-dt);
   if (p.exilePoison > 0) {
-    p.exilePoison -= dt;
+    p.exilePoison -= ailmentDt;
     if (!st.purityImmune && !st.asc.shadowedBlood && !st.keystones.has('ci')) damagePlayer(p.maxHp*0.025*dt*(p.poisonScale ?? 1),true,{ dmgType:'chaos', source:'Poison Shot' });
   }
   p.hinderT = Math.max(0, (p.hinderT || 0) - ailmentDt);
@@ -424,12 +443,12 @@ export function update(dt) {
     if (Math.hypot(p.x-hz.x, p.y-hz.y) < hz.r) {
       if (hz.type === 'burn') damagePlayer(p.maxHp * 0.06 * dt, true, { dmgType:'fire', source:'Burning Ground' });
       if (hz.type === 'caustic' && !st.keystones.has('ci')) damagePlayer(p.maxHp * 0.045 * dt, true, { dmgType:'chaos', source:'Caustic Ground' });
-      if (hz.type === 'chill' && !(st.effFrenzy===st.maxFrenzy && st.masteryFlags.has('charge_chill')) && !st.asc.frigidWake && !st.purityImmune && !st.shrineImpenetrable && !st.masteryFlags?.has('prot_immune_slow')) inChill = true;
+      if (hz.type === 'chill' && (st.gear.avoidElemental||0)+(st.gear.avoidChill||0)<100 && !(st.effFrenzy===st.maxFrenzy && st.masteryFlags.has('charge_chill')) && !st.asc.frigidWake && !st.purityImmune && !st.shrineImpenetrable && !st.masteryFlags?.has('prot_immune_slow')) inChill = true;
     }
   }
 
   let mx = 0, my = 0;
-  if ((p.freezeT || 0) <= 0) {
+  if ((p.freezeT || 0) <= 0 && !recoveringFromHit()) {
     if (runtime.keys['KeyW']) my -= 1;
     if (runtime.keys['KeyS']) my += 1;
     if (runtime.keys['KeyA']) mx -= 1;
@@ -443,7 +462,7 @@ export function update(dt) {
   if (mx!==0 || my!==0) {
     const len = Math.hypot(mx, my); mx/=len; my/=len;
     const slow = 0.35;
-    const spd = st.speed * (inChill ? 1-slow : 1);
+    const spd = st.speed * (inChill || p.chillT>0 && st.actionSpeed<1 ? 1-slow : 1);
     const nx = p.x + mx*spd*dt, ny = p.y + my*spd*dt;
     if (isWalkable(nx, p.y)) p.x = nx;
     if (isWalkable(p.x, ny)) p.y = ny;
@@ -469,7 +488,7 @@ export function update(dt) {
     }
   }
 
-  if ((p.freezeT || 0) <= 0) {
+  if ((p.freezeT || 0) <= 0 && !recoveringFromHit()) {
     for (let i = 0; i < state.hotbar.length; i++) {
       const code = state.skillKeys[i];
       const held = code === 'RMB' ? runtime.mouse.right : runtime.keys[code];
@@ -701,7 +720,7 @@ export function update(dt) {
       e.ashBurn -= decay;
       const preAshHp = e.hp;
       let ashTick = (e.ashBurnDps || 0) * (1 + (st.moreDot || 0) / 100) * dt;
-      ashTick *= curseTaken(e,cm,'fire',true)*taken(e,st.uniques.has('yoke'))*(cm.fireResDelta/100+(e.mods?.some(m=>m.id==='elem_resistant') ? 0.6 : 1)+(a?.scorchEffect||0)+(a?.combustion||0));
+      ashTick *= curseTaken(e,cm,'fire',true)*taken(e,st.uniques.has('yoke'))*(fireDotResistanceMultiplier(e,st,cm.fireResDelta));
       if (e.expMods && e.expMods.length) {
         for (const em of e.expMods) {
           if (em.danger?.drElem === 'fire') ashTick *= (1 - (em.danger.drPct || 0.80));
@@ -742,9 +761,12 @@ export function update(dt) {
     const actionDt = dt*timeScale;
     if (runtime.leagues.delirium) updateNightmare(e,actionDt,dist);
     const outgoing = (1+deliriousPct(e)*0.003)*(st.asc.shaperOfWinter && a?.chillEffect ? 1-a.chillEffect/2 : 1)*(1-(a?.sapEffect||0));
-    const canRegenerate=!(cm.mark && st.masteryFlags.has('mark_regen'));
+    const nearPlayer=Math.hypot(e.x-p.x,e.y-p.y)<=240;
+    const canRegenerate=!(cm.mark && st.masteryFlags.has('mark_regen')) && !(nearPlayer && st.asc.voidBeacon);
+    const regenRate=Math.max(0,1-(nearPlayer && st.masteryFlags.has('nearby_regen') ? .5 : 0)
+      -(e.curses?.length?st.gear.cursedRegen||0:0)/100);
     if (canRegenerate && e.shrineBuffId === 'shrine_replenish' && e.hp > 0 && e.hp < e.maxHp && !(e.bloodCurse>0)) {
-      e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.04 * dt);
+      e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.04 * dt * regenRate);
     }
 
     // Rare & Abyssal Monster Active Mechanics
@@ -754,7 +776,7 @@ export function update(dt) {
       for (const mod of e.mods) modIds.add(mod.id);
       if (modIds.has('berserk') && e.hp < e.maxHp*0.5) berserkMult = 1.45;
       if (target===p && modIds.has('siphoner') && dist < 130 && dist > 55) p.mp = Math.max(0, p.mp - 16*dt);
-      if (canRegenerate && modIds.has('rejuvenating') && e.hp > 0 && e.hp < e.maxHp && !(e.bloodCurse>0)) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.032 * dt);
+      if (canRegenerate && modIds.has('rejuvenating') && e.hp > 0 && e.hp < e.maxHp && !(e.bloodCurse>0)) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.032 * dt * regenRate);
       if (e.magmaBarrierActive && e.es <= 0) {
         e.magmaBarrierActive = false;
         runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:115, life:0.28, maxLife:0.28, color:'#ea580c' });
@@ -1029,9 +1051,7 @@ export function update(dt) {
         if (p.hitVolleys.size > 48) p.hitVolleys.clear();
         p.hitVolleys.add(ep.volleyId);
       }
-      damagePlayer(ep.dmg, false, { projectile:true, spell:ep.dmgType!=='phys', dmgType: ep.dmgType || 'phys', attacker:ep.attacker, source: ep.source || 'Enemy Projectile', extraMobCrit: ep.extraMobCrit || 0 });
-      if (ep.poison) { p.exilePoison = 3; p.poisonScale = ep.poisonScale ?? 1; }
-      if (ep.hinder && !avoidsSlow(st)) p.hinderT = 2.5;
+      damagePlayer(ep.dmg, false, { projectile:true, spell:ep.spell, poison:ep.poison,poisonScale:ep.poisonScale,hinder:ep.hinder?2.5:0, dmgType: ep.dmgType || 'phys', attacker:ep.attacker, source: ep.source || 'Enemy Projectile', extraMobCrit: ep.extraMobCrit || 0 });
       if (runtime.enemyProjs.length === 0) break;
       runtime.enemyProjs.splice(i, 1);
     }
@@ -1108,7 +1128,7 @@ export function update(dt) {
       }
     }
     const prevX = pr.x, prevY = pr.y;
-    const travelTime=pr.groundLife ? Math.min(dt,Math.max(0,pr.life)) : dt;
+    const travelTime=pr.returning ? dt*(1+(st.gear.returnSpeed||0)/100) : pr.groundLife ? Math.min(dt,Math.max(0,pr.life)) : dt;
     const nxtX = pr.x + pr.vx * travelTime, nxtY = pr.y + pr.vy * travelTime;
     if (!pr.returning && (pr.bounces || 0) > 0 && !isWalkable(nxtX, nxtY)) {
       if (!isWalkable(nxtX, pr.y)) pr.vx = -pr.vx;
@@ -1213,6 +1233,7 @@ export function update(dt) {
       }
       runtime.projectiles.splice(i, 1); continue;
     }
+    if (hitWall && pr.life>0 && pr.chains>0 && st.asc.ricochet && Math.random()<.3 && chainProjectile(pr,st,prevX,prevY)) continue;
     if (pr.life <= 0 || hitWall) {
       if (pr.groundLife && !pr.landed) projectileBurst(pr,hitWall?{x:prevX,y:prevY}:pr,volleyBatch(pr.supps));
       if (pr.isOrb) {
@@ -1354,7 +1375,7 @@ export function update(dt) {
         pr.hitSet.add('dummy');
         applyProjImpact({ isDummy:true, x:dummy.x, y:dummy.y }, 'dummy');
         if ((pr.pierces || 0) > 0) {
-          pr.pierces--;
+          pr.pierces--; pr.piercedCount=(pr.piercedCount||0)+1;
           if (!pr.isFreezingPulse && !pr.isFrostbolt && pr.skillId!=='soulrend' && !pr.isTornadoPrimary) continue;
         } else {
           if (pr.canReturn && !pr.returning) {
@@ -1374,6 +1395,7 @@ export function update(dt) {
       for (const h of hits) {
         pr.hitSet.add(h.id);
         applyProjImpact(h, h.id);
+        pr.piercedCount=(pr.piercedCount||0)+1;
         if ((pr.pierces || 0) > 0) pr.pierces--;
       }
       continue;
@@ -1383,27 +1405,22 @@ export function update(dt) {
     if (hit) {
       pr.hitSet.add(hit.id);
       applyProjImpact(hit, hit.id);
-      if ((pr.pierces || 0) > 0) { pr.pierces--; continue; }
-      if (pr.chains > 0) {
-        pr.chains--;
-        const nxt = findEnemiesNear(hit.x, hit.y, pr.proxyHit?.fromArcanistBrand ? 144 : 240, 4).find(x => !pr.hitSet.has(x.id));
-        if (nxt) {
-          const a = Math.atan2(nxt.y-pr.y, nxt.x-pr.x), spd = Math.hypot(pr.vx, pr.vy);
-          pr.vx = Math.cos(a)*spd; pr.vy = Math.sin(a)*spd; pr.life = 0.5; continue;
-        }
-      }
+      if ((pr.pierces || 0) > 0) { pr.pierces--; pr.piercedCount=(pr.piercedCount||0)+1; continue; }
       if (pr.fork) {
         pr.fork = false;
         const baseA = Math.atan2(pr.vy, pr.vx), spd = Math.hypot(pr.vx, pr.vy);
         const gem=getSupportDefs(pr.supps).find(g=>g.fork);
-        const count=gem?.forkCount??2;
+        const count=(gem?.forkCount??2)+(st.gear.extraFork && Math.random()*100<st.gear.extraFork?1:0);
         const depth=(pr.forkDepthRemaining??gem?.forkDepth??1)-1;
         for (let j=0;j<count;j++) {
-          const angle=baseA+0.42*(2*j/(count-1)-1);
+          const angle=baseA+0.42*(1+(st.gear.forkAngle||0)/100)*(2*j/(count-1)-1);
           runtime.projectiles.push({...pr,vx:Math.cos(angle)*spd,vy:Math.sin(angle)*spd,life:0.45,
             fork:depth>0,forkDepthRemaining:depth,hitSet:new Set(pr.hitSet)});
         }
+        runtime.projectiles.splice(i,1);
+        continue;
       }
+      if (chainProjectile(pr,st,hit.x,hit.y)) continue;
       if (pr.canReturn && !pr.returning) {
         const retMult = pr.returnDamageMult ?? 0.50;
         pr.returning = true;
@@ -1470,9 +1487,8 @@ export function update(dt) {
         runtime.effects.push({ type:'slam', x:ef.x, y:ef.y, r:ef.r, life:0.25, maxLife:0.25, color:ef.color || '#dc2626' });
         audio.playSlam();
         if (Math.hypot(p.x-ef.x, p.y-ef.y) <= ef.r) {
-          damagePlayer(ef.dmg, false, { area:true, dmgType: ef.dmgType || 'phys', attacker:ef.attacker, source: ef.source || 'Enemy Slam', extraMobCrit:ef.extraMobCrit });
+          damagePlayer(ef.dmg, false, { area:true, chill:ef.chillPlayer?2.5:0, dmgType: ef.dmgType || 'phys', attacker:ef.attacker, source: ef.source || 'Enemy Slam', extraMobCrit:ef.extraMobCrit });
           if (runtime.mode!=='map') break;
-          if (ef.chillPlayer && !avoidsSlow(st) && !st.purityImmune && !st.shrineImpenetrable) p.hinderT = Math.max(p.hinderT || 0, 2.5);
           if (ef.burnPlayer) spawnFloater(p.x, p.y - 42, '\uE107 SCORCHED!', '#fb923c', false);
         }
       } else if (ef.type === 'lunge_line') {

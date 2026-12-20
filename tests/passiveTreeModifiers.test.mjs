@@ -467,8 +467,11 @@ test('paired mastery drawbacks apply with their benefits and remain equipment-sp
 test('each enabled mastery has a parser rule for every exported line',async()=>{
   const {parseTreeStats}=await server.ssrLoadModule('/src/engine/treeStatParser.ts');
   const {default:data}=await server.ssrLoadModule('/src/data/treeExport.json');
-  for(const entry of Object.values(data.pools).flat()) {
-    if (!Object.keys(parseTreeStats(entry.stats)).length) continue;
+  for(const [name,entries] of Object.entries(data.pools)) for(const entry of entries) {
+    const effect=MASTERY_POOLS[name].effects.find(e=>e.id===String(entry.effect));
+    const supported=entry.stats.every(line=>Object.keys(parseTreeStats([line])).length);
+    assert.deepEqual(effect.stats,supported ? parseTreeStats(entry.stats) : {},String(entry.effect));
+    if (!Object.keys(effect.stats).length) continue;
     for(const line of entry.stats) assert.ok(Object.keys(parseTreeStats([line])).length,entry.effect+' '+line);
   }
 });
@@ -503,4 +506,232 @@ test('curse casting efficiency is independent of curse aura reservation',async()
   assert.equal(aura.gear.curseEfficiency,10);
   assert.equal(cast.gear.curseEfficiency,undefined);
   assert.equal(setup({allocatedNodes:[15400]}).gear.curseEfficiency,20);
+});
+
+const {exposureReduction,inflictExposure,fireDotResistanceMultiplier}=await server.ssrLoadModule('/src/engine/exposure.ts');
+function exposureTarget(){
+  return {x:runtime.player.x+80,y:runtime.player.y,hp:100000,maxHp:100000,es:0,maxEs:0,mods:[],rarity:'normal'};
+}
+function hitTarget(e,element,st,opts={}){
+  const before=e.hp;
+  fixedRoll(.99,()=>applyDamage(e,1000,element,[],'cleave',false,false,null,opts,{stats:()=>st}));
+  return before-e.hp;
+}
+test('Equilibrium applies after a hit, swaps elements, excludes DoT and minions and stops after refund',()=>{
+  const st=setup({allocatedNodes:[39085]});
+  const e=exposureTarget();
+  const base=hitTarget(exposureTarget(),'cold',st);
+  hitTarget(e,'fire',st);
+  close(exposureReduction(e,'fire'),0);
+  close(exposureReduction(e,'cold'),.25);
+  hitTarget(e,'cold',st,{isDot:true});
+  hitTarget(e,'cold',st,{fromMinion:true});
+  close(hitTarget(e,'cold',st),base*1.25);
+  close(exposureReduction(e,'cold'),0);
+  close(exposureReduction(e,'fire'),.25);
+
+  const refunded=setup({});
+  hitTarget(e,'cold',refunded);
+  close(exposureReduction(e,'fire'),0);
+});
+
+test('exposure magnitude, independent deadlines and Mastermind mana regeneration',()=>{
+  const st=setup({...ascendancy('elementalist','Mastermind of Discord'),...mastery('Fire Mastery','Fire Exposure')});
+  const e=exposureTarget();
+  const clock=ascCombat();
+  inflictExposure(e,'fire',st,25);
+  clock.time+=2;
+  inflictExposure(e,'fire',st);
+  close(exposureReduction(e,'fire'),.55);
+  clock.time+=2;
+  close(exposureReduction(e,'fire'),.4);
+  close(getPlayerStats().gear.mpRegenPct,(st.gear.mpRegenPct||0)+1);
+  clock.time+=2;
+  close(getPlayerStats().gear.mpRegenPct||0,st.gear.mpRegenPct||0);
+  close(exposureReduction(e,'fire'),0);
+});
+
+test('suppression mastery exposes the caster, not an attacker or a dodged spell',()=>{
+  const build=mastery('Spell Suppression Mastery','Exposure');
+  build.allocatedNodes.push(44103);
+  for (const [spell,acro] of [[false,false],[true,false],[true,true]]) {
+    setup({...build,allocatedNodes:[...build.allocatedNodes,...(acro?[findNode('Acrobatics').id]:[])]});
+    const attacker=exposureTarget();
+    fixedRoll(.03,()=>damagePlayer(5,false,{dmgType:'fire',attacker,spell}));
+    for (const k of ['cold','fire','light']) close(exposureReduction(attacker,k),spell&&!acro?.1:0);
+  }
+});
+
+test('Ramako replaces fire DoT resistance only while stationary and within six metres',()=>{
+  const st=setup(ascendancy('chieftain',"Ramako, Sun's Light"));
+  const e=exposureTarget();
+  e.mods=[{id:'elem_resistant'}];
+  inflictExposure(e,'fire',st);
+  runtime.player.stationaryT=1;
+  close(fireDotResistanceMultiplier(e,st,10),1.2);
+  e.x+=241;
+  close(fireDotResistanceMultiplier(e,st,10),.8);
+  runtime.player.stationaryT=0;
+  e.x-=241;
+  close(fireDotResistanceMultiplier(e,st,10),.8);
+});
+
+const {resolvePlayerStun,recoveringFromHit}=await server.ssrLoadModule('/src/engine/playerStun.ts');
+const {castSkill}=await server.ssrLoadModule('/src/engine/combat.ts');
+test('a stunning hit interrupts actions until recovery, Unwavering prevents it and refund restores stun',async()=>{
+  const store=await server.ssrLoadModule('/src/state/store.ts');
+  setup({allocatedNodes:[40907]});
+  const p=runtime.player;
+  p.recentHitTimer=0;
+  fixedRoll(.4,()=>damagePlayer(p.maxHp*.55,false,{spell:true,dmgType:'fire'}));
+  assert.equal(recoveringFromHit(),false);
+  store.state.allocatedNodes=[];
+  p.hp=p.maxHp;
+  p.recentHitTimer=0;
+  fixedRoll(.4,()=>damagePlayer(p.maxHp*.55,false,{spell:true,dmgType:'fire'}));
+  assert.ok(recoveringFromHit());
+  assert.equal(castSkill('fireball',0,0),false);
+  ascCombat().time+=.35;
+  assert.equal(recoveringFromHit(),false);
+});
+
+test('stun and block recovery add, block does not grant Trial of the Faith, casting and regen expire independently',()=>{
+  const st=setup({allocatedNodes:[45657,55381,22577]});
+  const c=ascCombat();
+  assert.equal(resolvePlayerStun(st,st.fullLife,'fire',true),false);
+  close(c.timers.blockEnd,.175);
+  assert.equal(c.timers.stunRegen,undefined);
+  c.time=1;
+  c.timers.casting=1.5;
+  assert.ok(resolvePlayerStun(st,st.fullLife,'fire',false));
+  close(c.timers.stunEnd,1+.35/1.5);
+  close(getPlayerStats().lifeRegenPct,st.lifeRegenPct+5);
+  close(getPlayerStats().gear.esRegenPct,(st.gear.esRegenPct||0)+5);
+  c.time=2;
+  close(getPlayerStats().lifeRegenPct,st.lifeRegenPct);
+  close(getPlayerStats().moreSpellDmg,25);
+  c.time=5;
+  close(getPlayerStats().moreSpellDmg,0);
+});
+
+test('stun threshold, physical-only immunity and Adrenaline duration use the selected effects',()=>{
+  let st=setup({allocatedNodes:[14001]});
+  fixedRoll(0,()=>assert.equal(resolvePlayerStun(st,.14*st.fullLife,'cold',false),false));
+  st=setup(mastery('Physical Mastery','Cannot be Stunned'));
+  assert.equal(resolvePlayerStun(st,st.fullLife,'phys',false),false);
+  assert.ok(resolvePlayerStun(st,st.fullLife,'fire',false));
+  runtime.player.adrenalineT=0;
+  st=setup(mastery('Stun Mastery','Adrenaline'));
+  assert.ok(resolvePlayerStun(st,st.fullLife,'phys',false));
+  close(runtime.player.adrenalineT,7);
+  close(getPlayerStats().dmgPct,st.dmgPct+100);
+  runtime.player.adrenalineT=0;
+});
+
+test('Vaal Pact blocks Life Gain on Hit support while retaining melee leech',()=>{
+  for (const active of [false,true]) {
+    const st=setup({allocatedNodes:active?[10808]:[]});
+    const p=runtime.player;
+    p.hp=1;
+    fixedRoll(.99,()=>applyDamage(exposureTarget(),100,'phys',['life_gain_on_hit'],'cleave',false,false,null,{}, {stats:()=>st}));
+    // The base 1% life leech is instant with Vaal Pact. Compare the same hit without the support.
+    const supported=p.hp;
+    p.hp=1;
+    fixedRoll(.99,()=>applyDamage(exposureTarget(),100,'phys',[],'cleave',false,false,null,{}, {stats:()=>st}));
+    close(supported-p.hp,active?0:9.5);
+    if (active) {
+      assert.ok(p.hp>1);
+      p.hp=1;
+      handleLeech(st,1000,'hp',true);
+      close(p.hp,1+st.fullLife*.1);
+    }
+  }
+});
+
+test('avoidance combines elemental, specific and shield chances only while equipped',async()=>{
+  const {avoidsPlayerAilment}=await server.ssrLoadModule('/src/engine/playerAilments.ts');
+  const build=mastery('Shield Mastery','Avoid Elemental');
+  build.allocatedNodes.push(40743,64241);
+  const shield=setup({...build,equipped:{offhand:{offhandType:'shield',stats:{}}}});
+  fixedRoll(.5,()=>{
+    assert.ok(avoidsPlayerAilment(shield,'Freeze'));
+    assert.equal(avoidsPlayerAilment(shield,'Ignite'),false);
+    assert.equal(avoidsPlayerAilment(setup(build),'Freeze'),false);
+  });
+});
+
+test('suppressed hits scale poison, blocked and avoided attacks apply no bleed or poison and cleanse clears both',async()=>{
+  const {clearPlayerAilments}=await server.ssrLoadModule('/src/engine/playerAilments.ts');
+  const p=runtime.player;
+  const hit=spell=>damagePlayer(5,false,{poison:true,bleed:3,spell,dmgType:'fire'});
+  clearPlayerAilments(p);
+  setup({equipped:{offhand:{offhandType:'shield',stats:{block:75}}}});
+  fixedRoll(.25,()=>hit(false));
+  assert.equal(p.exilePoison+p.bleedT,0);
+  setup({allocatedNodes:[10511]});
+  fixedRoll(.25,()=>hit(true));
+  assert.equal(p.exilePoison+p.bleedT,0);
+  setup({allocatedNodes:[44103]});
+  fixedRoll(.05,()=>hit(true));
+  assert.equal(p.exilePoison,3);
+  assert.equal(p.bleedT,3);
+  close(p.poisonScale,.6);
+  close(p.bleedScale,.6);
+  clearPlayerAilments(p);
+  assert.equal(p.exilePoison+p.bleedT,0);
+});
+
+test('chain range only spends a chain on an eligible target, chain damage uses completed chains',async()=>{
+  const {chainProjectile}=await server.ssrLoadModule('/src/engine/update.ts');
+  const {rebuildSpatial}=await server.ssrLoadModule('/src/engine/spatial.ts');
+  const build=mastery('Projectile Mastery','each time they have Chained');
+  const base=setup(build);
+  const target={...exposureTarget(),id:77,x:280};
+  const source={vx:0,vy:500,chains:2,hitSet:new Set()};
+  runtime.enemies=[target];
+  rebuildSpatial();
+  try {
+    assert.equal(chainProjectile(source,base,0,0),false);
+    assert.equal(source.chains,2);
+    build.allocatedNodes.push(45329);
+    const st=setup(build);
+    const hit=()=>hitTarget(exposureTarget(),'phys',st,{projectile:true,projectileSource:source});
+    const first=hit();
+    assert.ok(chainProjectile(source,st,0,0));
+    assert.equal(source.vx,500);
+    assert.equal(source.chains,1);
+    assert.ok(hit()>first);
+    source.hitSet.add(77);
+    assert.equal(chainProjectile(source,st,0,0),false);
+    assert.equal(source.chains,1);
+  } finally { runtime.enemies=[]; rebuildSpatial(); }
+});
+
+test('recent suppression phases for four seconds and applies Freedom of Movement only during phasing',()=>{
+  const build=mastery('Spell Suppression Mastery','Phasing');
+  build.allocatedNodes.push(44103,15344);
+  const st=setup(build);
+  assert.equal(st.phasing,false);
+  fixedRoll(.05,()=>damagePlayer(5,false,{spell:true,dmgType:'light'}));
+  const recent=getPlayerStats();
+  assert.ok(recent.phasing);
+  close(recent.gear.suppress,st.gear.suppress+8);
+  assert.ok(recent.speed>st.speed && recent.eva>st.eva);
+  ascCombat().time=4;
+  assert.equal(getPlayerStats().phasing,false);
+  close(getPlayerStats().gear.suppress,st.gear.suppress);
+});
+
+test('daggers and claws count both live weapon slots without counting bricked offhands',()=>{
+  for (const [type,pool,phrase,key] of [
+    ['dagger','Dagger Mastery','Suppress Spell Damage','suppress'],
+    ['claw','Claw Mastery','Instant per Equipped Claw','instantLifeLeech']
+  ]) {
+    const weapon={weaponType:type,handedness:'1h',stats:{}};
+    const build=mastery(pool,phrase);
+    for(const bricked of [true,false]){
+      const st=setup({...build,equipped:{weapon,offhand:{...weapon,bricked}}});
+      close(st.gear[key],bricked?10:20);
+    }
+  }
 });

@@ -60,7 +60,7 @@ import { STAT_META } from '../../data/statsMeta';
 
 import { EQUIP_SLOTS } from '../../data/uniques';
 
-import { getDisplaySlotName, getItemIconHtml, isRingSlot } from '../../state/items';
+import { uniqueAffixes, getDisplaySlotName, getItemIconHtml, isRingSlot } from '../../state/items';
 
 import { saveGame } from '../../state/save';
 
@@ -75,7 +75,7 @@ import { renderCraftBench } from './crafting';
 
 import { renderVendorModal } from './vendorModal';
 
-import { getItemEffectiveStats, hideTooltip } from '../tooltip';
+import { escapeHtml, getItemEffectiveStats, hideTooltip } from '../tooltip';
 
 export function syncPlayerVitals(): void {
   const st = getPlayerStats();
@@ -260,13 +260,14 @@ function buildRingDeltaHtml(newItem: Record<string, any>, curItem: Record<string
       }).join('')}</div>`
     : '<div class="text-[10px] delta-same text-center py-0.5">Identical base stats</div>';
 
-  const affixNotes: string[] = [];
-  if (newItem?.affix && newItem.affix !== curItem?.affix) {
-    affixNotes.push(`<div class="text-[10px] text-orange-300 leading-snug">+ ★ ${newItem.affix}</div>`);
-  }
-  if (curItem?.affix && curItem.affix !== newItem?.affix) {
-    affixNotes.push(`<div class="text-[10px] text-rose-300/80 leading-snug">− ★ ${curItem.affix}</div>`);
-  }
+  const next = uniqueAffixes(newItem).lines;
+  const current = uniqueAffixes(curItem).lines;
+  const affixNotes = [
+    ...next.filter(line => !current.includes(line)).map(line =>
+      `<div class="text-[10px] text-orange-300 leading-snug">+ \u2605 ${escapeHtml(line)}</div>`),
+    ...current.filter(line => !next.includes(line)).map(line =>
+      `<div class="text-[10px] text-rose-300/80 leading-snug">\u2212 \u2605 ${escapeHtml(line)}</div>`)
+  ];
   const affixHtml = affixNotes.length
     ? `<div class="border-t border-slate-800/80 pt-1 mt-1 space-y-0.5">${affixNotes.join('')}</div>`
     : '';
@@ -326,7 +327,7 @@ export function openRingEquipPicker(idx: number): void {
         <div class="min-w-0 flex-1">
           <div class="text-[9.5px] uppercase text-slate-400">Equipping ${getDisplaySlotName(it.slot)} • iLvl ${it.ilvl || 1}</div>
           <div class="font-bold text-xs truncate">${it.name}</div>
-          ${it.affix ? `<div class="text-[10px] text-orange-300 truncate">★ ${it.affix}</div>` : ''}
+          ${uniqueAffixes(it).lines.map(line => `<div class="text-[10px] text-orange-300">\u2605 ${escapeHtml(line)}</div>`).join('')}
         </div>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">

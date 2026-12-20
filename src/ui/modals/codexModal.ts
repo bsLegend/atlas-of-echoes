@@ -1,3 +1,4 @@
+import { STAT_META } from '../../data/statsMeta';
 import { identifyBase, uniqueOffhands } from '../../data/weapons';
 import { UNIQUE_FLAVOR, UNIQUE_TIERS, UNIQUES } from '../../data/uniques';
 import { normalizeItem, uniqueStats, uniqueRange, getDisplaySlotName, getItemIconHtml, isRingSlot } from '../../state/items';
@@ -30,6 +31,14 @@ let codexTierFilter = 'all';
 let codexSlotFilter = 'all';
 let codexSearch = '';
 
+function codexSummary(u: typeof UNIQUES[number]) {
+  const stats = Object.entries(uniqueStats(u, 1)).map(([key, value]) => {
+    const meta = STAT_META[key];
+    return `${value}${meta?.unit || ''} ${meta?.label || key}`;
+  });
+  return [...u.affixLines, ...(u.affixNotes || []), ...stats].join(' / ');
+}
+
 export function buildCodexPreviewItem(u: Record<string, any>) {
   const ilvl = Math.max(1, state?.level || 1);
   const stats = uniqueStats(u, ilvl);
@@ -58,7 +67,6 @@ export function buildCodexPreviewItem(u: Record<string, any>) {
     stats,
     rollRanges,
     fx: u.fx,
-    affix: u.affix,
     implicits: [],
     corrupted: false,
     bricked: false,
@@ -148,7 +156,7 @@ export function renderCodexModal(): void {
       const offType = u.slot === 'offhand' ? uniqueOffhands[u.id] : null;
       const slotName = getDisplaySlotName(u.slot);
       const flavor = (u.fx && UNIQUE_FLAVOR[u.fx]) || '';
-      const hay = `${u.name} ${slotName} ${offType || ''} ${u.affix || ''} ${flavor}`.toLowerCase();
+      const hay = `${u.name} ${slotName} ${offType || ''} ${codexSummary(u)} ${flavor}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -173,7 +181,7 @@ export function renderCodexModal(): void {
             <span class="text-[9px] font-bold px-1.5 py-0.5 rounded utier-${ut.id}">T${ut.id}</span>
           </div>
           <div class="font-arpg font-bold text-xs text-orange-300 truncate">${u.name}</div>
-          <div class="text-[10px] text-slate-300 truncate">${u.affix || ''}</div>
+          <div class="text-[10px] text-slate-300 truncate">${codexSummary(u)}</div>
         </div>
       </div>`;
     }).join('')

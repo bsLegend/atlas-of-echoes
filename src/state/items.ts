@@ -145,12 +145,22 @@ export function computeBaseStatSpec(slot, rarity, _ilvl, item: Record<string,any
   return range('hp',20,45);
 }
 
+// Resolve descriptions from the current definitions, including for old saves with a single affix string.
+export function uniqueAffixes(it): { lines: string[], notes: string[] } {
+  const def = it?.fx && UNIQUES.find(u => u.fx === it.fx);
+  const notes = def?.affixNotes ?? [];
+  if (it?.fx === 'djinn_sash' && it.shrines?.length) {
+    return { lines: it.shrines.map(id => 'You have ' + SHRINES[id].name + '.'), notes };
+  }
+  return { lines: def?.affixLines ?? (it?.affix ? [it.affix] : []), notes };
+}
+
 export function uniqueStats(u, ilvl:number): Record<string,number> {
   if (u.fx === 'eternity') return { hp:Math.round(u.hp * (1 + (ilvl - 1) * 0.14)) };
   if (u.fx === 'lone_walkers_boots') return { eva:u.eva, speed:u.speed, auraEffAt4Auras:u.auraEffAt4Auras };
   const stats: Record<string,number> = {};
   for (const [key,value] of Object.entries(u)) {
-    if (typeof value === 'number' && !key.startsWith('local') && !['id','name','slot','utier','fx','affix','rollRandomAura'].includes(key)) stats[key] = value;
+    if (typeof value === 'number' && !key.startsWith('local') && !['id','name','slot','utier','fx','rollRandomAura'].includes(key)) stats[key] = value;
   }
   return stats;
 }
@@ -259,7 +269,6 @@ function hydrateUniqueWeapon(it) {
   it.weaponType = base.weaponType;
   it.name = u.name;
   it.fx = u.fx;
-  it.affix = u.affix;
   it.stats = { ...uniqueStats(u,it.ilvl), ...it.stats };
   // Preserve Divine and corruption rolls on global effects, including older saves.
   for (const key of ['attackSpeed','attackCrit','bowCrit','coldAttack','lightAttack','chaosAttack']) {
@@ -476,10 +485,9 @@ export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string,
     const tierPool = pool.filter(u => u.utier === chosenTier);
     const u = (tierPool.length ? tierPool : pool)[Math.floor(Math.random() * (tierPool.length || pool.length))] || pool[0] || UNIQUES.find(u => u.fx !== 'djinn_sash');
     const st = uniqueStats(u, ilvl);
-    const item: Record<string, any> = { uid:nextItemUid('u'), name:u.name, slot:u.slot, rarity:'unique', utier:u.utier, ilvl, stats:st, fx:u.fx, affix:u.affix, implicits:[], corrupted:false, bricked:false, mirrored:false, fractured:false, locked:false, foreseeing:null };
+    const item: Record<string, any> = { uid:nextItemUid('u'), name:u.name, slot:u.slot, rarity:'unique', utier:u.utier, ilvl, stats:st, fx:u.fx, implicits:[], corrupted:false, bricked:false, mirrored:false, fractured:false, locked:false, foreseeing:null };
     if (u.fx === 'djinn_sash') {
       item.shrines = rollShrines();
-      item.affix = item.shrines.map(id => 'You have ' + SHRINES[id].name + '.').join(' ');
     }
     if (u.rollRandomAura || u.fx === 'lone_walkers_boots') {
       st.eva = 350 + Math.floor(Math.random() * 151);

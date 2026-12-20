@@ -1,3 +1,5 @@
+import { STAT_META } from '../../data/statsMeta';
+import { uniqueAffixes } from '../../state/items';
 import { gemArt } from '../gemArt';
 import { energyBudget } from '../../data/energy';
 import { cocTiming } from '../../engine/castOnCrit';
@@ -502,12 +504,18 @@ export function renderStatsOtherTab({ st, p, cls }) {
   }).filter(Boolean);
 
   const uniqueItems = EQUIP_SLOTS.map(s => state.equipped?.[s]).filter(it => it && !it.bricked && it.fx).map(it => {
-    let extra = it.affix || '';
+    const extra = [...uniqueAffixes(it).lines];
+    if (!extra.length) {
+      for (const [key, value] of Object.entries(it.stats || {})) {
+        const meta = STAT_META[key];
+        extra.push(`${value}${meta?.unit || ''} ${meta?.label || key}`);
+      }
+    }
     if (it.fx === 'mageblood' && typeof getMagebloodSummary === 'function') {
       const mb = getMagebloodSummary(it);
-      extra = mb.legacies.map(id => MAGES_LEGACIES[id]?.name || id).join(', ');
+      extra.push(mb.legacies.map(id => MAGES_LEGACIES[id]?.name || id).join(', '));
     }
-    return `<div class="text-[10.5px] text-orange-200 bg-black/40 border border-orange-500/25 rounded px-2 py-1"><b>${statsEscHtml(it.name)}:</b> <span class="text-slate-300">${statsEscHtml(extra)}</span></div>`;
+    return `<div class="text-[10.5px] text-orange-200 bg-black/40 border border-orange-500/25 rounded px-2 py-1"><b>${statsEscHtml(it.name)}</b>${extra.map(line => `<div class="text-slate-300">${statsEscHtml(line)}</div>`).join('')}</div>`;
   });
 
   const tempBuffs = [];

@@ -1,3 +1,4 @@
+import { drawMastery, passiveLabels } from '../passiveLabels';
 import { drawNodeStar, drawStarfield } from './constellation';
 import { annexX, drawAnnex, findAnnexNode } from '../passiveTree';
 import { openAscendancyPicker } from '../ascendancyModal';
@@ -563,6 +564,7 @@ export function renderTreeCanvas() {
   // 4) Nodes + Center Mastery Sockets
   const q = treeView.search;
   const showLabels = treeView.zoom >= 0.42;
+  const labels = passiveLabels(tCtx,treeView.zoom);
   PASSIVE_NODES.forEach(n => {
     if (n.x < minWx || n.x > maxWx || n.y < minWy || n.y > maxWy) return;
     const alloc = allocSet.has(n.id);
@@ -578,6 +580,7 @@ export function renderTreeCanvas() {
     ));
     const rad = n.type==='keystone' ? 24 : n.type==='start' ? 20 : n.type==='mastery' ? 18 : n.type==='notable' ? 15.5 : 9.5;
 
+    labels.node(n.x,n.y,match ? rad+9 : rad);
     if (match) {
       tCtx.beginPath(); tCtx.arc(n.x, n.y, rad+11, 0, Math.PI*2);
       tCtx.fillStyle = 'rgba(250,204,21,0.40)'; tCtx.fill();
@@ -595,18 +598,9 @@ export function renderTreeCanvas() {
       tCtx.strokeStyle = removing ? refundColor : match ? '#fde047' : alloc ? (mPool?.color || '#facc15') : mUnlocked ? '#38bdf8' : '#334155';
       tCtx.lineWidth = (treeView.hoverNode===n || match || mUnlocked) ? 3.0 : 1.6;
       tCtx.stroke();
-      tCtx.font = '15px AtlasSigils, sans-serif';
-      tCtx.textAlign = 'center';
-      tCtx.textBaseline = 'middle';
-      tCtx.globalAlpha = mUnlocked ? 1.0 : 0.45;
-      tCtx.fillText(mPool?.icon || '✦', n.x, n.y + 1);
-      tCtx.globalAlpha = 1.0;
-      tCtx.textBaseline = 'alphabetic';
-      if (showLabels || match) {
-        tCtx.font = 'bold 10px AtlasSigils, sans-serif';
-        tCtx.textAlign = 'center';
-        tCtx.fillStyle = alloc ? '#fde68a' : mUnlocked ? '#bae6fd' : '#64748b';
-        tCtx.fillText(n.name, n.x, n.y + rad + 13);
+      drawMastery(tCtx,n.x,n.y,mPool?.icon || '✦',removing ? '#ffe4e6' : alloc ? '#fff1aa' : mPool?.color || '#bae6fd');
+      if (showLabels || match || hoverNode===n) {
+        labels.name(n,match ? rad+9 : rad,match ? '#fde047' : alloc ? '#fde68a' : mUnlocked ? '#bae6fd' : '#9daec6',match,hoverNode===n);
       }
       return;
     }
@@ -636,13 +630,11 @@ export function renderTreeCanvas() {
       tCtx.fillText('\uE103', n.x, n.y + 4);
     }
 
-    if ((showLabels || match) && n.type !== 'minor') {
-      tCtx.font = `bold ${n.type==='keystone'?13:11}px AtlasSigils, sans-serif`;
-      tCtx.textAlign = 'center';
-      tCtx.fillStyle = match ? '#fde047' : alloc ? '#fef3c7' : lockedOtherStart ? '#64748b' : '#cbd5e1';
-      tCtx.fillText(n.name, n.x, n.y + rad + 14);
+    if ((showLabels || match || hoverNode===n) && n.type !== 'minor') {
+      labels.name(n,match ? rad+9 : rad,match ? '#fde047' : alloc ? '#fef3c7' : lockedOtherStart ? '#8192af' : '#cbd5e1',match,hoverNode===n);
     }
   });
+  labels.draw();
   drawAnnex(tCtx, treeView.hoverNode, treeView.search, treeDraft());
   if (hoverNode && (hoverPath || refund.size)) {
     const radius = hoverNode.type === 'keystone' ? 24 : hoverNode.type === 'mastery' ? 18 : hoverNode.type === 'notable' ? 15.5 : 9.5;

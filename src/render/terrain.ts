@@ -9,7 +9,7 @@ const landscapes: Record<string, string[]> = {
   strand: ['sand','reef','#535665','#577f81','#95d5cb'],
   crimson_temple: ['marble','spire','#48243a','#ae7950','#ff365c'],
   burial_chambers: ['loam','grave','#47473e','#a09576','#b6cb79'],
-  city_square: ['marble','pillar','#66605a','#b79e75','#91bdcb'],
+  city_square: ['marble','ruin','#66605a','#b79e75','#91bdcb'],
   mesa: ['clay','strata','#813e30','#c16038','#f5a956'],
   toxic_sewer: ['marble','reef','#33463e','#628735','#c1ef42'],
   cemetery: ['loam','grave','#3c424c','#827d73','#b9cccc'],
@@ -20,18 +20,17 @@ const landscapes: Record<string, string[]> = {
   atoll: ['sand','ice','#325469','#5e98ad','#bbffff'],
   shore: ['sand','reef','#485565','#4b8793','#b2dfef'],
   park: ['loam','fern','#415132','#719443','#efbc67'],
-  promenade: ['marble','pillar','#635c54','#c5b495','#71bab9'],
+  promenade: ['marble','ruin','#635c54','#c5b495','#71bab9'],
   glacier: ['ice','ice','#467496','#67bada','#deffff'],
   underground_sea: ['ice','reef','#22374b','#236b82','#5bdcc9'],
   ashen_wood: ['clay','snag','#382c31','#70453b','#ff6c30'],
   overrealm: ['marble','spire','#383663','#716cc0','#bdfaff'],
   breach_domain: ['ice','ice','#412354','#9339a6','#ec90ff'],
-  legion_domain: ['marble','pillar','#63442f','#bb7932','#ffd873'],
+  legion_domain: ['marble','ruin','#63442f','#bb7932','#ffd873'],
   depths: ['ice','reef','#15372d','#28785b','#a1ff58','#244438'],
-  vault: ['marble','pillar','#484153','#da9735','#ffdc91','#62503d'],
+  vault: ['marble','ruin','#484153','#da9735','#ffdc91','#62503d'],
   simulacrum: ['loam','snag','#29283c','#78738f','#cbcede','#565467'],
   mirage: ['sand','spire','#635166','#e9ad67','#42eee4','#a17b71'],
-  hideout: ['marble','pillar','#253655','#86765a','#98d5ff']
 };
 
 export const coastalMaps=new Set(['strand','shore','beach','tropical_island','atoll']);
@@ -187,14 +186,15 @@ function outcrop(tx:number,tz:number,id:string,place:Place) {
     const count=2+Math.floor(rand()*6);
     for(let j=0;j<count;j++) place('shard',x+rand()*26-13,z+rand()*26-13,top-14,6+rand()*9,
       (kind==='ice'?74:35)*(.44+rand()*.8),9,j===1?light:trim,angle+j,.12+j*.16);
-  } else if(rand()<.53){
-    const tall=kind==='grave'?28:46+rand()*22;
-    const r=kind==='grave'?11:16;
-    place('pillar',x,z,top-10,r,tall,r,stone,angle,0);
-    for(const y of [top-10,top-5,top+tall-13]) place('band',x,z,y,r+3,4,r+3,trim,angle,0);
-    if(kind==='spire') place('shard',x,z,top+tall-9,14,34,14,trim,angle,0);
-    if(kind==='grave') place('stem',x-15,z,top+7,4,30,4,trim,0,-Math.PI/2);
-    place('shard',x,z+14,top+tall*.38,4,12,4,light,0,0);
+  } else if(rand()<.14){
+    // Occasional fans of fractured slate and mineral seams among the rubble.
+    const count=2+Math.floor(rand()*3);
+    for(let j=0;j<count;j++){
+      const a=angle+j*.45;
+      place('slate',x+Math.cos(a)*12,z+Math.sin(a)*12,top-11,13+rand()*12,
+        (kind==='grave'?30:42)+rand()*16,5+rand()*4,j===0?trim:stone,a,.55+j*.24);
+    }
+    if(kind==='spire') place('shard',x,z,top-8,5,32,5,light,angle,.12);
   }
 }
 
@@ -248,8 +248,7 @@ export function buildTerrain(group,id:string) {
     leaf:[[0,.12],[.45,1],[.76,.7],[1,.01]],
     stem:[[0,1],[.7,.58],[1,.27]],
     shard:[[0,.68],[.64,1],[1,.01]],
-    pillar:[[0,1],[.16,.85],[.85,.78],[1,1]],
-    band:[[0,.9],[.35,1],[.8,1],[1,.89]]
+    slate:[[0,1],[.61,.91],[1,.03]]
   };
   const batches=new Map<string, {matrix:any,color:any}[]>();
   const obj=new THREE.Object3D();
@@ -262,13 +261,15 @@ export function buildTerrain(group,id:string) {
   for(let z=0;z<h;z++) for(let x=0;x<w;x++) outcrop(x,z,id,place);
   for(const [shape,items] of batches){
     const points=[],indices=[],colors=[];
-    const sides=shape==='rock'?9:shape==='leaf'?4:shape==='shard'?6:12;
+    const sides=shape==='rock'?9:shape==='leaf'?4:shape==='shard'?6:shape==='slate'?5:12;
     const rings=profiles[shape];
     rings.forEach(([y,r],j)=>{
       for(let i=0;i<sides;i++){
         const a=i*Math.PI*2/sides;
         const radius=shape==='rock'?r*(1+.13*Math.cos(i*13.9+j)):r;
-        points.push(Math.cos(a)*radius-(shape==='leaf'?y*y*.95:0),y,Math.sin(a)*radius);
+        const offset=shape==='leaf'?y*y*.95:shape==='slate'?y*y*.68:0;
+        const height=shape==='slate' && j===1?y+.23*Math.cos(a+.7):y;
+        points.push(Math.cos(a)*radius-offset,height,Math.sin(a)*radius);
         const shade=.34+y*.86; colors.push(shade,shade,shade);
         const p=j*sides+i,q=j*sides+(i+1)%sides;
         if(j) indices.push(p-sides,p,q,q,q-sides,p-sides);
@@ -279,8 +280,8 @@ export function buildTerrain(group,id:string) {
     geo.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
     geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
     geo.setIndex(indices); geo.computeVertexNormals();
-    const mat=new THREE.MeshStandardMaterial({vertexColors:true,flatShading:shape==='rock'||shape==='shard',
-      roughness:shape==='shard'?.31:.86,metalness:shape==='band'?.58:.04});
+    const mat=new THREE.MeshStandardMaterial({vertexColors:true,flatShading:shape==='rock'||shape==='shard'||shape==='slate',
+      roughness:shape==='shard'?.31:.86,metalness:.04});
     // Bound each batch spatially so distant walls are culled in the camera and shadow passes.
     const sectors=new Map<number,typeof items>();
     for(const item of items){

@@ -340,7 +340,7 @@ export function render() {
     } else if (runtime.mode === 'hideout') {
       runtime.props.forEach(pr => {
         if (!pr.label) return;
-        const s = worldToScreen(pr.x, pr.y, pr.type === 'map_device' ? 106 : pr.type === 'vendor' || pr.type === 'navali' ? 100 : 84);
+        const s = worldToScreen(pr.x, pr.y, pr.type === 'map_device' ? 106 : pr.type === 'vendor' ? 100 : pr.type === 'navali' ? -35 : 84);
         drawWorldLabel(s.x, s.y, pr.label, '#f3d299');
       });
     }

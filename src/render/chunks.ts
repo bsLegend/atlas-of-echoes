@@ -33,7 +33,7 @@ export function getOrBakeChunk(cx, cy) {
       }
     }
   }
-  paintBorder(cx2,id,cx*CHUNK_TILES,cy*CHUNK_TILES,CHUNK_TILES);
+  if (!isHideout) paintBorder(cx2,id,cx*CHUNK_TILES,cy*CHUNK_TILES,CHUNK_TILES);
   runtime.chunks.set(key, c);
   return c;
 }

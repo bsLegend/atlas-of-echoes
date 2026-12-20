@@ -1,3 +1,5 @@
+import { border, extent } from '../data/hideout';
+import { cathedral } from './cathedral';
 import { createBladeVortex } from './bladeVortex';
 import { syncBrandsTotems } from './brandsTotems';
 import { eventColor } from './eventArt';
@@ -354,10 +356,10 @@ export const Engine3D = {
     const fogCol = isHideout ? '#0b101b' : (bId === 'breach_domain' ? '#13071d' : bId === 'legion_domain' ? '#191107' : runtime.biome?.fogColor || '#090b12');
     this.hemi.intensity = isHideout ? .85 : runtime.biome?.ambientLight ?? .85;
     this.scene.background = new THREE.Color(fogCol);
-    this.scene.fog = new THREE.FogExp2(fogCol, isHideout ? 0.00042 : 0.00058);
+    this.scene.fog = new THREE.FogExp2(fogCol, isHideout ? 0.00017 : 0.00058);
 
-    buildTerrain(this.worldGroup, landscapeId());
     if (isHideout) {
+      this.worldGroup.add(cathedral());
       const chart = sanctuaryFloor(runtime.props);
       const mat = this._mat('sanctuary', () => {
         const map = new THREE.CanvasTexture(chart);
@@ -370,11 +372,13 @@ export const Engine3D = {
         mat.map.needsUpdate = true;
       }
       const w = runtime.mapW*TILE_SIZE, h = runtime.mapH*TILE_SIZE;
-      const floor = new THREE.Mesh(this._geo('sanctuaryFloor',()=>new THREE.PlaneGeometry(w,h)),mat);
+      mat.map.offset.set(border/w,border/h);
+      mat.map.repeat.set(extent/w,extent/h);
+      const floor = new THREE.Mesh(this._geo('sanctuaryFloor',()=>new THREE.PlaneGeometry(extent,extent)),mat);
       floor.rotation.x = -Math.PI / 2;
       floor.position.set(w/2,0,h/2);
       this.worldGroup.add(floor);
-    }
+    } else buildTerrain(this.worldGroup, landscapeId());
 
     // 3D Props (Map Device, Vendor, Dummy, Chests, Shrines, Braziers)
     runtime.props.forEach(pr => {
@@ -562,8 +566,19 @@ export const Engine3D = {
     const zDist = 1 / z;
     const cullR = Math.max(950, Math.round(980 * zDist));
     const cullRSq = cullR * cullR;
-    this.cam.position.set(p.x, 660 * zDist, p.y + 560 * zDist);
-    this.cam.lookAt(p.x, 12, p.y);
+    if (runtime.mode === 'hideout') {
+      // Frame the clerestory above the devices. Preserve the player's saved map zoom.
+      const distance = Math.min(2.85, 2.22*zDist);
+      const mid = border + extent/2;
+      const follow = Math.min(1,1.35/distance);
+      const x = mid+(p.x-mid)*follow;
+      const focus = p.y - 103*distance;
+      this.cam.position.set(x, 566*distance, focus + 670*distance);
+      this.cam.lookAt(x,12,focus);
+    } else {
+      this.cam.position.set(p.x, 660 * zDist, p.y + 560 * zDist);
+      this.cam.lookAt(p.x, 12, p.y);
+    }
 
     this.dirLight.position.set(p.x + 280, 560, p.y + 220);
     if (this.dirLight.target) {
@@ -587,6 +602,7 @@ export const Engine3D = {
     this.propObjs.forEach(po => {
       if (po.pr.type === 'dummy') po.grp.rotation.z = po.pr.hitShake > 0 ? Math.sin(t*65)*.08 : 0;
       if (po.spin) po.spin.rotation.y = t * 1.8;
+      if (po.spin2) po.spin2.rotation.z = -t * 2.4;
       if (po.model) po.model.update(t,po.pr.used);
       if (po.box && po.pr.type === 'chest') po.box.scale.y = po.pr.opened ? 0.55 : 1;
       if (po.chest) {

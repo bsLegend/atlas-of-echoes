@@ -1,5 +1,7 @@
+import { hardware, bronze, gold as gilt } from './leagueHardware';
+import { stainedGlass } from './cathedralGlass';
 import { buildNavali } from './navali';
-import { radius as deviceRadius, center } from '../data/hideout';
+import { radius as deviceRadius, center, border, extent } from '../data/hideout';
 import { HIDEOUT_TILES, TILE_SIZE } from '../data/constants';
 
 const tau = Math.PI * 2;
@@ -58,77 +60,125 @@ export function drawChart(props) {
   g.fillRect(-center, -center, size, size);
   let seed = 375;
   const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-  for (let i = 0; i < 170; i++) {
-    const x = rand()*size - center;
-    halo(x, x*.55 + rand()*450 - 225, 60 + rand()*200, i%2 ? '#07598522' : '#6547bf22');
-  }
-  for (let i = 0; i < 4200; i++) {
-    const x = rand()*size-center, y = rand()*size-center;
-    const r = .4 + rand()**5 * 1.8;
-    g.fillStyle = i%3 ? '#9ebefa88' : '#ffecc699';
-    g.fillRect(x, y, r, r);
-    if (i%43 === 0) {
-      halo(x,y,15,'#38bdf855');
-      star(x,y,4,'#ddf8ff');
+  // Veined limestone, the processional aisle and inlaid brass bands.
+  g.save();
+  g.translate(border-center,border-center);
+  g.fillStyle='#242432';g.fillRect(0,0,extent,extent);
+  for(let y=0;y<extent;y+=48) for(let x=0;x<extent;x+=48){
+    const dark=Math.abs(x+24-extent/2)>383;
+    const grey=Math.round((dark?54:78)+rand()*15);
+    g.fillStyle='rgb('+grey+','+(grey+1)+','+(grey+9)+')';
+    g.fillRect(x+1,y+1,47,47);
+    g.strokeStyle='#c2b79a44';g.lineWidth=1;
+    g.beginPath();g.moveTo(x+2,y+47);g.lineTo(x+2,y+2);g.lineTo(x+47,y+2);g.stroke();
+    if(rand()<.43){
+      g.strokeStyle='#0a0a182e';
+      g.beginPath();g.moveTo(x+rand()*48,y);
+      for(let j=1;j<=6;j++)g.lineTo(x+18+rand()*15,y+j*8);
+      g.stroke();
     }
   }
+  for(const d of [15,22,166,175,185]){
+    g.strokeStyle=d===175?'#17192a':'#b89c6e99';
+    g.lineWidth=d===175?11:2;
+    g.strokeRect(d,d,extent-d*2,extent-d*2);
+  }
+  for(const x of [431,440,712,721]){
+    g.fillStyle='#b4986b95'; g.fillRect(x,0,2,extent);
+  }
+  for(let i=0;i<4;i++){
+    const shade=g.createLinearGradient(0,0,0,238);
+    shade.addColorStop(0,'#030815db');shade.addColorStop(1,'#0c112200');
+    g.fillStyle=shade;g.fillRect(0,0,extent,238);
+    g.translate(extent,0);g.rotate(tau/4);
+  }
+  g.globalCompositeOperation='screen';
+  for(let side=0;side<3;side++){
+    for(let i=0;i<6;i++){
+      if(side===0 && (i===2||i===3))continue;
+      if(side===2 && i===5 || side===1 && i===0)continue;
+      g.save();g.translate((i+.5)*192,43);
+      g.transform(1,0,side===1?-.3:.3,1,0,0);
+      g.globalAlpha=.29; g.filter='blur(5px)';
+      g.drawImage(stainedGlass(false),-68,0,136,208);g.restore();
+    }
+    g.translate(extent,0);g.rotate(tau/4);
+    if(side===1){g.translate(extent,0);g.rotate(tau/4);}
+  }
+  g.globalAlpha=.24;g.filter='blur(7px)';
+  g.drawImage(stainedGlass(true),425,52,300,248);
+  g.restore();
 
-  // Brass orbits, inset stone courses and the compass at the arrival point.
-  circle(481, gold+'55');
-  circle(394, gold+'88');
-  circle(337, '#856745', 3, '#050c1bbd');
-  circle(323, gold, 1.5, '#101e36d9');
-  halo(0,0,320,'#275884cc');
-  for (let i = 0; i < 48; i++) {
-    g.rotate(tau/48);
-    g.fillStyle = i%2 ? '#02061730' : '#658ab315';
-    g.beginPath();
-    g.arc(0,0,316,0,tau/48);
-    g.arc(0,0,109,tau/48,0,true);
-    g.closePath();
-    g.fill();
-    g.strokeStyle = '#060b1877';
-    g.stroke();
-    if (i%3 === 0) {
-      star(0,330,10,gold);
-      star(0,394,6,'#a1dbff');
+  // The brass planisphere is centered on the saved arrival point.
+  halo(0,0,410,'#dabb8266');
+  circle(222,'#292438',7,'#151c2bbf');
+  for(const radius of [49,56,110,156,182,193,213,220]){
+    circle(radius,radius===213?'#9c7d52':'#c6a567',radius===213?6:1.75);
+  }
+  for(let i=0;i<144;i++){
+    g.rotate(tau/144);
+    g.fillStyle=i%6?'#ccad7c88':gold;
+    g.fillRect(-.85,194,1.7,i%6?6:14);
+    if(i%12===0){
+      star(0,187,8,gold);
+      g.beginPath();g.moveTo(0,56);g.lineTo(0,181);g.strokeStyle='#dac18e66';g.lineWidth=1;g.stroke();
+      let x=-5,y=63;
+      for(let j=0;j<5;j++){
+        const nx=(rand()-.5)*43,ny=y+17+rand()*6;
+        g.beginPath();g.moveTo(x,y);g.lineTo(nx,ny);g.strokeStyle='#dfc895a8';g.stroke();
+        halo(nx,ny,10,'#7ecbff99');star(nx,ny,3+rand()*3,'#fffae4');x=nx;y=ny;
+      }
     }
   }
-  for (const r of [109,117,166,224,229,279,306,315]) circle(r, '#86adc255');
-  for (const r of [83,102,294,299,332]) circle(r, '#bc9b61ba', 1.5);
-  for (let i = 0; i < 192; i++) {
-    g.rotate(tau/192);
-    g.fillStyle = i%4 ? '#b2936088' : gold;
-    g.fillRect(-.75,300,1.5,i%4 ? 5 : 13);
-    if (i%2 === 0) g.fillRect(-.6,86,1.2,i%8 ? 5 : 13);
-  }
-  circle(78, cyan, 1, '#091932');
-  for (let i = 0; i < 16; i++) {
+  for(let i=0;i<16;i++){
     g.rotate(tau/16);
-    const length = i%2 ? 52 : i%4 ? 76 : 105;
-    for (const side of [-1,1]) {
-      g.beginPath();
-      g.moveTo(0,18);
-      g.lineTo(side*9,30);
-      g.lineTo(0,length);
-      g.fillStyle = side < 0 ? '#bfa672' : '#504633';
-      g.fill();
+    for(const s of [-1,1]){
+      g.beginPath();g.moveTo(0,8);g.lineTo(s*7,22);g.lineTo(0,i%2?34:i%4?49:72);
+      g.fillStyle=s<0?'#ead4a2':'#866136';g.fill();
     }
   }
-  circle(29, gold, 2, ink);
-  circle(23, cyan);
-  star(0,0,19,'#fff2c8');
+  circle(12,gold,2,ink);star(0,0,10,'#fff2c8');
+  const pixels=g.getImageData(0,0,size,size);
+  for(let i=0;i<pixels.data.length;i+=4){
+    const grain=(rand()-.5)*14;
+    for(let j=0;j<3;j++)pixels.data[i+j]+=grain;
+  }
+  g.putImageData(pixels,0,0);
+  // Canvas shows the same windows around the perimeter. The 3D floor samples
+  // only the nave, leaving the raised walls to the cathedral model.
+  g.save();
+  g.translate(border-center,border-center);
+  for(let side=0;side<4;side++){
+    for(let i=0;i<6;i++){
+      const x=192*i;
+      g.fillStyle='#504c50'; g.fillRect(x,-15,192,15);
+      g.fillStyle='#b49b77'; g.fillRect(x,-5,192,2);
+      if(side===2) continue;
+      g.fillStyle='#373544';g.fillRect(x,-124,192,109);
+      g.fillStyle='#18182a';g.fillRect(x+32,-120,128,100);
+      const rose=side===0&&(i===2||i===3);
+      g.drawImage(stainedGlass(rose),x+49,-116,94,94);
+      g.strokeStyle='#baa585'; g.lineWidth=3;
+      g.beginPath();g.moveTo(x+44,-20);g.lineTo(x+44,-72);
+      g.quadraticCurveTo(x+44,-100,x+96,-120);
+      g.quadraticCurveTo(x+148,-100,x+148,-72);g.lineTo(x+148,-20);g.stroke();
+      g.fillStyle='#817b78';g.fillRect(x+4,-125,16,115);
+      g.fillStyle='#c2b499';g.fillRect(x+4,-23,16,10);
+    }
+    g.translate(extent,0);g.rotate(tau/4);
+  }
+  g.restore();
 
   for (const pr of props) {
     g.save();
     g.translate(pr.x-center, pr.y-center);
     const color = stationColors[pr.type] || pr.color;
     const radius = deviceRadius(pr.type);
-    halo(0,0,radius*1.8,color+'66');
+    halo(0,0,radius*1.8,'#080718dd');
     circle(radius+4,gold+'99');
-    circle(radius,gold,1.5,ink);
+    circle(radius,gold,1.5,'#141726bd');
     circle(radius-5,color,1);
-    halo(0,0,radius,color+'88');
+    halo(0,0,radius,color+'55');
     for (let i = 0; i < 4; i++) {
       g.rotate(tau/4);
       star(radius,0,7,'#fff0c7');
@@ -136,6 +186,24 @@ export function drawChart(props) {
     g.restore();
   }
   return chart;
+}
+
+const plinths=new Map<number,any>();
+function carvedPlinth(r:number) {
+  if(!plinths.has(r)){
+    const k=hardware();
+    k.loft(0x485166,[[0,0,0,r,r],[2,0,0,r+1,r+1],[4,0,0,r-2,r-2],
+      [7,0,0,r-3,r-3],[10,0,0,r,r],[12,0,0,r-1,r-1]],.03);
+    for(const y of [2,9,12]){
+      k.part(new THREE.TorusGeometry(r-1,1,10,72).rotateX(Math.PI/2).translate(0,y,0),bronze);
+    }
+    for(let i=0;i<24;i++){
+      const a=i*tau/24;
+      k.stud(i%3?bronze:gilt,[Math.cos(a)*(r-2),6,Math.sin(a)*(r-2)],1.9);
+    }
+    plinths.set(r,k.finish(.32));
+  }
+  return plinths.get(r).clone();
 }
 
 export function buildStation(engine, group, prop) {
@@ -161,10 +229,10 @@ export function buildStation(engine, group, prop) {
     return obj;
   }
   function drum(y,top,bottom,h,color,lit = false) {
-    return mesh([top,bottom,h].join('_'), () => new THREE.CylinderGeometry(top,bottom,h,16),color,0,y,0,lit);
+    return mesh([top,bottom,h].join('_'), () => new THREE.CylinderGeometry(top,bottom,h,48),color,0,y,0,lit);
   }
   function ring(y,r,width,color,tilt = Math.PI/2) {
-    const obj = mesh('ring'+r+'_'+width, () => new THREE.TorusGeometry(r,width,8,48),color,0,y,0,true);
+    const obj = mesh('ring'+r+'_'+width, () => new THREE.TorusGeometry(r,width,12,80),color,0,y,0,true);
     obj.rotation.x = tilt;
     return obj;
   }
@@ -174,6 +242,7 @@ export function buildStation(engine, group, prop) {
     return obj;
   }
   if (type === 'brazier') {
+    group.add(carvedPlinth(14));
     drum(10,6,11,20,slate);
     drum(21,13,6,7,brass);
     parts.spin = jewel(0,35,0,7,accent);
@@ -182,8 +251,8 @@ export function buildStation(engine, group, prop) {
   }
 
   const radius = type === 'map_device' ? 45 : 32;
-  drum(4,radius-4,radius,8,slate);
-  ring(8,radius-4,1.3,gold);
+  group.add(carvedPlinth(radius));
+  ring(12,radius-4,1.3,gold);
   drum(10,radius-8,radius-5,5,ink);
   if (type === 'map_device') {
     ring(14,32,1,cyan);

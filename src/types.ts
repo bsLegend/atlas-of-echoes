@@ -30,6 +30,18 @@ export type WeaponType =
   | 'bow' | 'dagger' | 'claw'
   | 'wand_1h' | 'staff_2h' | 'sceptre_1h';
 
+export interface WeaponBaseDef {
+  id: string;
+  name: string;
+  weaponType: WeaponType;
+  minILvl: number;
+  physMin: number;
+  physMax: number;
+  baseCrit: number;
+  baseAps: number;
+  implicit?: { stat: string; min: number; max: number }[] | null;
+}
+
 export type OffhandType = 'shield' | 'quiver' | 'focus';
 
 export type ItemTag =
@@ -60,6 +72,13 @@ export interface RolledAffix extends ItemMod {
 export interface Item {
   itemLevel: number;
   weaponType?: WeaponType;
+  baseId?: string;
+  baseName?: string;
+  /** Local damage after weapon prefixes, rebuilt from baseId. */
+  physMin?: number;
+  physMax?: number;
+  baseCrit?: number;
+  baseAps?: number;
   offhandType?: OffhandType;
   handedness?: '1h' | '2h' | 'offhand';
   tags: ItemTag[];

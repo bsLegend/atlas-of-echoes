@@ -279,7 +279,8 @@ export function renderStatsOffenceTab({ st, p, hotbarIds, activeSkillId, primary
     `)}
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
       ${statCard('Global & Typed Base Damage', '\uE101', 'text-amber-300', `
-        ${statRow('Raw Base Weapon / Class Dmg', `${Math.round(st.rawFlatDmg || 0)}`, 'Before % Increased & More multipliers', 'text-slate-100')}
+        ${st.weapon ? statRow('Weapon Physical Damage', st.weapon.physMin+' &ndash; '+st.weapon.physMax, st.weapon.baseAps.toFixed(2)+' APS, '+st.weapon.baseCrit.toFixed(2)+'% base crit', 'text-slate-100') : ''}
+        ${statRow('Class & Global Flat Damage', `${Math.round(st.rawFlatDmg || 0)}`, 'Before % Increased & More multipliers', 'text-slate-100')}
         ${statRow('Effective Global Base Hit', `${st.dmg}`, `${st.dmgPct >= 0 ? '+' : ''}${st.dmgPct}% Increased Global Damage`, 'text-amber-300')}
         ${elemDamageRows}
         ${statRow('Active More Multipliers', `${moreMods.length}`, moreMods.length ? moreMods.join(' • ') : 'None active', moreMods.length ? 'text-emerald-300' : 'text-slate-400')}

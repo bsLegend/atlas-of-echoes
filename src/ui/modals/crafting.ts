@@ -140,7 +140,7 @@ export function applyOrbMutation(it, orb) {
   const baseMap = { weapon:'Blade', offhand:'Aegis', helm:'Crown', chest:'Plate', gloves:'Gauntlets', boots:'Greaves', belt:'Sash', ring:'Band', ring1:'Band', ring2:'Signet', amulet:'Talisman' };
   const pre = ['Fierce','Vampiric','Storm','Molten','Glacial','Blighted','Astral','Dread'];
   if (it.slot) normalizeItem(it);
-  if (it.weaponType) baseMap.weapon = weapons[it.weaponType][0];
+  if (it.weaponType) baseMap.weapon = it.baseName || weapons[it.weaponType][0];
   if (it.offhandType) baseMap.offhand = it.offhandType[0].toUpperCase()+it.offhandType.slice(1);
   let bannerText = null, bannerCls = 'text-amber-300', vaalOutcome = null, fracturedMod = null;
 
@@ -157,7 +157,7 @@ export function applyOrbMutation(it, orb) {
     delete it.desecratedPending;
     if (fracMods.length === 0) {
       it.rarity = 'normal';
-      it.name = `Iron ${baseMap[it.slot] || 'Gear'}`;
+      it.name = it.baseName || `Iron ${baseMap[it.slot] || 'Gear'}`;
     } else if (fracMods.length === 1) {
       it.rarity = 'magic';
       it.name = `Fractured ${baseMap[it.slot] || 'Gear'}`;
@@ -339,7 +339,7 @@ export function applyForeseenSnapshot(it, outcomeItem) {
   it.rarity = snap.rarity;
   it.name = snap.name;
   if (snap.energy) it.energy = snap.energy;
-  it.baseStat = snap.baseStat || null;
+  if (it.slot !== 'weapon') it.baseStat = snap.baseStat || null;
   it.mods = Array.isArray(snap.mods) ? snap.mods : [];
   it.implicits = Array.isArray(snap.implicits) ? snap.implicits : [];
   it.corrupted = !!snap.corrupted;

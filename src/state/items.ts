@@ -1,7 +1,7 @@
 import type { Item, OffhandType, WeaponType } from '../types';
 import { normalizeEnergy } from '../data/energy';
 import { affixPool, CLASS_SMART_STATS, family } from '../data/affixes';
-import { identifyBase, uniqueOffhands, uniqueWeapons, weapons, starters } from '../data/weapons';
+import { identifyBase, pickWeaponBase, weaponById, uniqueOffhands, uniqueWeapons, weapons, starters } from '../data/weapons';
 export { hasItemTag } from '../data/weapons';
 import { rollShrines } from '../data/mirage';
 import { SHRINES } from '../data/mapEvents';
@@ -136,7 +136,6 @@ export function computeBaseStatSpec(slot, rarity, _ilvl, item: Record<string,any
   const scale = rarity === 'rare' ? 1 : rarity === 'magic' ? 0.9 : 0.8;
   const range = (stat:string, lo:number, hi:number) =>
     ({ stat, min:Math.round(lo*scale), max:Math.round(hi*scale) });
-  if (slot === 'weapon') return item.handedness === '2h' ? range('dmg',22,34) : range('dmg',14,22);
   if (item.offhandType === 'quiver') return { stat:'projectileSpeed', min:5, max:12 };
   const defence = item.offhandType === 'focus' || item.defenceBase === 'int' ? 'es'
     : item.defenceBase === 'dex' ? 'eva' : 'armor';
@@ -231,6 +230,33 @@ export function rollVaalImplicit(slot, excluded: string[] = []) {
   return { id:tpl.stat, affixId:tpl.stat, kind:'implicit' as const, tier:1, statKey:tpl.stat, value:val, stat: tpl.stat, val, min: tpl.min, max: tpl.max, source: 'corruption' };
 }
 
+export function attachWeaponBase(it, roll?: number) {
+  const saved = weaponById.get(it.baseId);
+  const base = saved?.weaponType === it.weaponType ? saved : pickWeaponBase(it.weaponType, it.ilvl, roll);
+  delete it.baseStat;
+  if (it.stats) delete it.stats.dmg;
+  if (it.rollRanges) delete it.rollRanges.dmg;
+  if (saved !== base || (base.implicit && !it.implicits.some(m => m.source === 'base'))) {
+    // Replace legacy family implicits without disturbing corruption or sequence rewards.
+    it.implicits = it.implicits.filter(m => m.source !== 'base');
+    for (const mod of base.implicit || []) {
+      it.implicits.push({ ...mod, val:mod.min === mod.max ? mod.min : rollLuckyRange(mod.min,mod.max,it.lootTier), tier:1, source:'base' });
+    }
+    if (saved !== base && it.rarity !== 'unique') {
+      const family = weapons[it.weaponType][0];
+      it.name = it.name?.endsWith(' '+family) && it.rarity !== 'normal'
+        ? it.name.slice(0,-family.length)+base.name : base.name;
+    }
+  }
+  it.baseId = base.id;
+  it.baseName = base.name;
+  it.name ||= base.name;
+  it.baseCrit = base.baseCrit;
+  it.baseAps = base.baseAps;
+  it.physMin = base.physMin;
+  it.physMax = base.physMax;
+}
+
 export function rebuildItemStats(it) {
   if (!it) return;
   it.implicits ||= [];
@@ -249,9 +275,13 @@ export function rebuildItemStats(it) {
     st.armor = (st.armor || 0)+2*st.hybridLife;
   }
   if (st.hybridPhys) st.accuracy = (st.accuracy || 0)+3*st.hybridPhys;
-  if (st.localPhys || st.hybridPhys) {
-    st.physAttack = Math.round(((st.dmg || 0)+(st.physAttack || 0)) *
-      (1+((st.localPhys || 0)+(st.hybridPhys || 0))/100)) - (st.dmg || 0);
+  const base = weaponById.get(it.baseId);
+  if (base) {
+    const flat = st.physAttack || 0;
+    const mult = Math.max(0, 1 + ((st.localPhys || 0) + (st.hybridPhys || 0))/100);
+    it.physMin = Math.max(0, Math.round((base.physMin + flat) * mult));
+    it.physMax = Math.max(0, Math.round((base.physMax + flat) * mult));
+    delete st.physAttack; // Already included locally. Other slots still add global attack damage.
   }
   it.stats = st;
 }
@@ -276,6 +306,10 @@ export function normalizeItem(it) {
   if (!it.mods && it.prefixes) it.mods = [...it.prefixes,...(it.suffixes || [])];
   if (Array.isArray(it.mods)) it.mods = it.mods.filter(m=>m && (m.stat || m.statKey));
   if (!Array.isArray(it.implicits)) it.implicits = [];
+  if (it.slot === 'weapon') {
+    if (!it.baseId && it.foreseeing) it.foreseeing.previews = {};
+    attachWeaponBase(it);
+  }
   if (typeof it.corrupted !== 'boolean') it.corrupted = false;
   if (typeof it.bricked !== 'boolean') it.bricked = false;
   if (typeof it.mirrored !== 'boolean') it.mirrored = false;
@@ -309,7 +343,7 @@ export function normalizeItem(it) {
     it.baseStat.min ??= it.baseStat.val;
     it.baseStat.max ??= it.baseStat.val;
   }
-  if (!it.baseStat) {
+  if (!it.baseStat && it.slot !== 'weapon') {
     const spec = computeBaseStatSpec(it.slot || 'helm', it.rarity || 'normal', it.ilvl || 1, it);
     const curVal = (it.stats && it.stats[spec.stat]) ? Math.min(spec.max, it.stats[spec.stat]) : spec.min;
     it.baseStat = { stat: spec.stat, min: spec.min, max: spec.max, val: curVal };
@@ -317,7 +351,7 @@ export function normalizeItem(it) {
   if (!Array.isArray(it.mods)) {
     it.mods = [];
     Object.entries(it.stats || {}).forEach(([k, v]) => {
-      if (k === it.baseStat.stat) {
+      if (k === it.baseStat?.stat) {
         const rem = Number(v) - it.baseStat.val;
         if (rem > 0) it.mods.push({ stat: k, min: Math.max(1, Math.round(rem*0.7)), max: Math.max(rem+1, Math.round(rem*1.3)), val: rem });
       } else if (v) {
@@ -347,7 +381,7 @@ export function normalizeItem(it) {
     }
   });
   if (it.rarity !== 'unique' && !it.lootTier) it.lootTier = 1;
-  if (!it.stats) rebuildItemStats(it);
+  if (!it.stats || it.slot === 'weapon') rebuildItemStats(it);
   else syncAffixes(it);
   return it;
 }
@@ -405,9 +439,12 @@ export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string,
   if (['helm','gloves','boots','chest'].includes(s) || item.offhandType === 'shield') item.defenceBase = opts.defenceBase || pick(['str','dex','int']);
   identifyBase(item);
   normalizeEnergy(item as Item);
-  const spec = computeBaseStatSpec(s, rarity, ilvl, item);
-  item.baseStat = {...spec,val:rollLuckyRange(spec.min,spec.max,lootTier)};
-  const identity = weapons[item.weaponType] || {
+  if (s === 'weapon') attachWeaponBase(item);
+  else {
+    const spec = computeBaseStatSpec(s, rarity, ilvl, item);
+    item.baseStat = {...spec,val:rollLuckyRange(spec.min,spec.max,lootTier)};
+  }
+  const identity = {
     shield:['Shield',[],'block',8,14], focus:['Focus',[],'spellDamage',8,16], quiver:['Quiver',[],'bowDamage',8,16]
   }[item.offhandType];
   if (identity) {
@@ -420,8 +457,8 @@ export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string,
   fillAffixes(item,count,lootTier,opts.rarityBonus,clsId);
   const pre = ['Fierce','Vampiric','Storm','Molten','Glacial','Blighted','Astral','Dread'];
   const base = { weapon:'Blade', offhand:'Aegis', helm:'Crown', chest:'Plate', gloves:'Gauntlets', boots:'Greaves', belt:'Sash', ring:'Band', ring1:'Band', ring2:'Signet', amulet:'Talisman' };
-  const baseName = identity?.[0] || base[s];
-  item.name = (rarity === 'normal' ? 'Iron' : pick(pre))+' '+baseName;
+  const baseName = item.baseName || identity?.[0] || base[s];
+  item.name = s === 'weapon' && rarity === 'normal' ? baseName : (rarity === 'normal' ? 'Iron' : pick(pre))+' '+baseName;
   let isFractured = false;
   if (rarity === 'rare' && opts.allowFractured && mods.length >= 3 && Math.random() < Math.min(0.85, FRACTURED_DROP_CHANCE + (opts.fracturedBonus || 0))) {
     const fIdx = Math.floor(Math.random() * mods.length);

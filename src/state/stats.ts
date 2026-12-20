@@ -89,6 +89,7 @@ export function getPlayerStats(): Record<string, any> {
     for (const key in ailments) if (x[key]) ailments[key] = typeof ailments[key]==='boolean' ? true : ailments[key]+x[key];
   }
   const gear: Record<string,number> = {};
+  let globalCritPct = 0, attackCritPct = 0;
   const addItemStatMap = (x, implicit = false) => {
     if (asc.wisdomOfTheMaji) x = Object.fromEntries(Object.entries(x).map(([key,v]) =>
       [key, typeof v === 'number' && (implicit || /^(fire|cold|light|elem|res$|maxRes)/.test(key)) ? v*1.25 : v]));
@@ -138,6 +139,13 @@ export function getPlayerStats(): Record<string, any> {
       const impStats: Record<string, any> = {};
       it.implicits.forEach(imp => {
         if (imp && imp.stat && typeof imp.val === 'number') {
+          // Native critical chance increases are relative. Explicit crit rolls add points.
+          if (imp.source === 'base' && it.slot === 'weapon' && (imp.stat === 'crit' || imp.stat === 'attackCrit')) {
+            const pct = imp.val * (asc.wisdomOfTheMaji ? 1.25 : 1);
+            if (imp.stat === 'crit') globalCritPct += pct;
+            else attackCritPct += pct;
+            return;
+          }
           impStats[imp.stat] = (impStats[imp.stat] || 0) + imp.val;
         }
       });
@@ -477,6 +485,14 @@ export function getPlayerStats(): Record<string, any> {
   seqProjPierce += gear.pierce || 0;
   const dual = state.equipped.weapon?.handedness === '1h' && state.equipped.offhand?.handedness === '1h'
     && !state.equipped.weapon.bricked && !state.equipped.offhand.bricked;
+  const main = state.equipped.weapon;
+  const off = state.equipped.offhand;
+  const average = (key: 'physMin' | 'physMax' | 'baseCrit' | 'baseAps') =>
+    dual ? (main[key] + off[key]) / 2 : main[key];
+  const weapon = main?.baseId && !main.bricked ? {
+    physMin:average('physMin'), physMax:average('physMax'),
+    baseCrit:average('baseCrit'), baseAps:average('baseAps')
+  } : null;
   if (armorPct !== 0) armor = Math.round(armor * Math.max(0.1, 1 + armorPct / 100));
   if (evaPct !== 0) eva = Math.round(eva * Math.max(0.1, 1 + evaPct / 100));
   if (keystones.has('iron_reflexes')) { armor += eva; eva = 0; }
@@ -622,7 +638,7 @@ export function getPlayerStats(): Record<string, any> {
     physicalExplosion:uniques.has('asenaths') ? state.equipped.gloves?.stats?.explodePct || 0 : 0,
     deathWalk:uniques.has('bubonic_trail') ? state.equipped.boots?.stats?.explodePct || 0 : 0,
     ...curses, curseLimit:Math.max(1,1+Math.floor(curses.extraCurses)),
-    gear, dual, omni, omniMore, powerCrit, maxBlock, attackIncrease, adrenaline,
+    gear, weapon, globalCritPct, attackCritPct, dual, omni, omniMore, powerCrit, maxBlock, attackIncrease, adrenaline,
     meleeCritMulti:uniques.has('abyssus') ? state.equipped.helm?.stats?.critMulti || 0 : 0,
     squireActive:uniques.has('squire') && state.equipped.weapon?.handedness === '1h' && !state.equipped.weapon.bricked,
     elementRes, rawElementRes,
@@ -725,7 +741,7 @@ export function computeSkillCastParams(skillId, st, rawSupps: string[] = [], skL
   }
   const brand = sk.type==='brand';
   const baseSpeed = incSpdPct - (brand ? st.actionOnlySpeed||0 : 0);
-  const effSpdMult = Math.max(0.25, (1 + baseSpeed / 100) * (brand ? st.actionSpeed||1 : 1) * moreSpdMult * (isAttack && st.dual ? 1.1 : 1));
+  const effSpdMult = Math.max(0.25, (1 + baseSpeed / 100) * (brand ? st.actionSpeed||1 : 1) * moreSpdMult * (isAttack ? st.weapon?.baseAps ?? 1 : 1) * (isAttack && st.dual ? 1.1 : 1));
   const durationBonus = sk.type==='hex' ? (st.curseDurationPct || 0)+(supps.includes('hexpass') ? 10 : 0)
     : brand ? st.brandDurationPct || 0 : 0;
   const durMult = Math.max(0.2, (1+((st.skillDurationPct || 0)+durationBonus)/100)*suppDurMult);
@@ -797,8 +813,11 @@ export function computeSkillDamageBreakdown(skillId, st, rawSupps: string[] = []
 }
 
 export function skillBaseCrit(sk, st) {
-  if (!sk?.baseCrit || st.asc?.sunderTheFlesh || st.shrineDiamond) return st.crit;
-  return st.crit + (sk.baseCrit - st.classCrit) * (1 + st.powerCrit * 0.5);
+  if (st.shrineDiamond || st.keystones?.has('rt')) return st.crit;
+  const attack = sk?.kind === 'attack' || sk?.tags?.includes('Attack');
+  const base = attack ? st.weapon?.baseCrit : st.asc?.sunderTheFlesh ? null : sk?.baseCrit;
+  const delta = base == null ? 0 : (base - st.classCrit) * (1 + st.powerCrit * 0.5);
+  return st.crit + delta;
 }
 
 export function resetPlayerTempBuffs() {

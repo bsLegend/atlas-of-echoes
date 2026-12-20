@@ -112,7 +112,9 @@ test('Rhythm targets nearest, charges movement once, caps bonus and penalizes ma
 });
 
 test('Still Attack requires stationary time and ends stance on movement',()=>{
-  setup('split_arrow',roll(.5));
+  const hero = setup('split_arrow',roll(.5));
+  // Compare the stance multiplier with identical weapon rolls.
+  hero.equipped.weapon.physMax = hero.equipped.weapon.physMin;
   p.x++;
   tick(.1);
   tick(.09);

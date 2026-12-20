@@ -1,6 +1,6 @@
 import { identifyBase, uniqueOffhands, uniqueWeapons } from '../../data/weapons';
 import { UNIQUE_FLAVOR, UNIQUE_TIERS, UNIQUES } from '../../data/uniques';
-import { uniqueStats, uniqueRange, getDisplaySlotName, getItemIconHtml, isRingSlot } from '../../state/items';
+import { attachWeaponBase, uniqueStats, uniqueRange, getDisplaySlotName, getItemIconHtml, isRingSlot } from '../../state/items';
 import { saveGame } from '../../state/save';
 import { state } from '../../state/store';
 import { showTooltip } from '../tooltip';
@@ -47,7 +47,7 @@ export function buildCodexPreviewItem(u: Record<string, any>) {
     rollRanges.speed = [110, 135];
     rollRanges.auraEffAt4Auras = [15, 30];
   }
-  return {
+  const preview = {
     uid: `codex_${u.id}`,
     name: u.name,
     slot: u.slot,
@@ -68,6 +68,8 @@ export function buildCodexPreviewItem(u: Record<string, any>) {
     locked: false,
     foreseeing: null
   };
+  if (preview.weaponType) attachWeaponBase(preview, 0.999);
+  return preview;
 }
 
 export function showCodexUniqueTooltip(e: MouseEvent, uniqueId: string): void {

@@ -158,12 +158,14 @@ export function getItemEffectiveStats(it) {
 export function renderAffixGroups(it, showRollRanges = true) {
   function row(m, implicit=false) {
     const meta = STAT_META[m.stat] || {};
+    const nativeCrit = m.source === 'base' && it.slot === 'weapon' &&
+      (m.stat === 'crit' ? 'Increased Global Critical Chance' : m.stat === 'attackCrit' ? 'Increased Attack Critical Chance' : '');
     const tier = 'T'+m.tier;
     const range = showRollRanges && m.min != null && m.max != null && m.min !== m.max ? '('+m.min+'-'+m.max+')' : '';
     const mark = m.fractured ? 'Fractured ' : m.desecrated ? 'Desecrated ' : m.sequence ? 'Sequence '+(m.sequenceTier || m.tier)+' ' : '';
     const color = m.val < 0 || m.source === 'corruption' ? 'text-rose-300' : m.fractured || m.sequence ? 'text-amber-300' : m.desecrated ? 'text-emerald-300' : implicit ? 'text-slate-200' : 'text-blue-200';
     return `<div class="flex items-baseline gap-2 ${color}">
-      <span class="flex-1">${mark}${m.val > 0 ? '+' : ''}${m.val}${range}${m.unit ?? meta.unit ?? ''} ${m.label || meta.label || m.stat}</span>
+      <span class="flex-1">${mark}${m.val > 0 ? '+' : ''}${m.val}${range}${m.unit ?? meta.unit ?? ''} ${m.label || nativeCrit || meta.label || m.stat}</span>
       ${showRollRanges && !implicit ? '<b class="font-mono" style="color:'+(tier === 'T1' ? '#f7e1a0' : '#94a3b8')+'">'+tier+'</b>' : ''}
     </div>`;
   }
@@ -186,7 +188,7 @@ export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
   const { badgeLabel = null, compareTo = null, shopCost = null, hint = null, showRollRanges = false, isCodexPreview = false } = opts;
   const sellVal = getSellValue(it);
   const entries = Object.entries(it.stats || {}).filter(([, v]) => v);
-  const baseKey = it.slot === 'weapon' ? 'dmg' : it.slot === 'offhand' ? 'es' : 'hp';
+  const baseKey = it.slot === 'offhand' ? 'es' : 'hp';
 
   const { implicitsHtml, explicitHtml } = renderAffixGroups(it, showRollRanges);
   let affixRows = '';
@@ -261,6 +263,13 @@ export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
   const sTierBadge = ltSpec ? `<span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider mb-1 bg-black/80 border" style="color:${ltSpec.color};border-color:${ltSpec.color}88">QUALITY ${ltSpec.id}</span>` : '';
   const fracBadge = isItemFractured(it) ? `<span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider mb-1 ml-1 bg-amber-950/90 border border-amber-400/70 text-amber-300">\uE100 FRACTURED</span>` : '';
   const lockBadge = it.locked ? `<span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider mb-1 ml-1 bg-amber-950/90 border border-amber-400/70 text-amber-300">\uE103 LOCKED</span>` : '';
+  const weaponHeader = it.baseId ? `
+    <div class="text-slate-300 tabular-nums">
+      ${it.baseName && !it.name.includes(it.baseName) ? '<div class="text-amber-200">'+it.baseName+'</div>' : ''}
+      <div>Physical Damage: <b class="text-slate-100">${it.physMin}&ndash;${it.physMax}</b></div>
+      <div>Critical Strike Chance: <b class="text-slate-100">${it.baseCrit.toFixed(1)}%</b></div>
+      <div>Attacks per Second: <b class="text-slate-100">${it.baseAps.toFixed(2)}</b></div>
+    </div><div class="poe-divider"></div>` : '';
   const slotLabel = weapons[it.weaponType]?.[0] || it.offhandType || getDisplaySlotName(it.slot);
   const names = {one_hand_weapon:'1H Weapon',two_hand_weapon:'2H Weapon'};
   const tags = (it.tags || []).filter(t=>t !== slotLabel.toLowerCase()).map(t=>names[t] || t[0].toUpperCase()+t.slice(1));
@@ -283,6 +292,7 @@ export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
       </div>
     </div>
     <div class="p-2.5 text-[11px] space-y-1">
+      ${weaponHeader}
       ${implicitsHtml}
       ${affixRows || '<div class="text-slate-500 italic">No explicit modifiers</div>'}
       ${pendingBanner || ''}
@@ -383,7 +393,9 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   const medium = linkedMedium(skillId);
   const effectiveCd = Math.max(castParams.effectiveCd, castParams.windCooldown, medium?.triggerInterval || 0);
 
-  const bd = computeSkillDamageBreakdown(skillId, st, supps, skLvl, { forTooltip: true, dmgScale: 1 + (medium?.stillMoreDmg || 0) / 100 });
+  const previewDamage = (weaponRoll: number) => computeSkillDamageBreakdown(skillId, st, supps, skLvl,
+    { forTooltip:true, weaponRoll, dmgScale:1 + (medium?.stillMoreDmg || 0) / 100 });
+  const bd = previewDamage(0.5);
   const baseDmg = bd.totalDmg;
   const effectiveElem = bd.dominantElem;
 
@@ -428,6 +440,7 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   let rawCrit = skillBaseCrit(sk, st) + (isSpellSkill ? st.spellCritBaseBonus : st.attackCrit + (sk.tags.includes('Bow') ? st.gear.bowCrit || 0 : 0)) + (sk.baseCritBonus || 0) + suppFlatCrit;
   if (sk.type==='brand') rawCrit *= 1+st.brandCritPct/100;
   if (isSpellSkill && (st.spellCritPct || 0) > 0) rawCrit *= (1 + st.spellCritPct / 100);
+  rawCrit *= 1 + ((st.globalCritPct || 0) + (castParams.isAttack ? st.attackCritPct || 0 : 0))/100;
   rawCrit *= suppCritChanceMult;
   const critChance = st.shrineDiamond ? 100 : st.keystones.has('rt') ? 0 : Math.max(0, Math.min(98, rawCrit));
   const elusiveBonus = ((st.elusiveEffect || 0) > 0 || supps.includes('nightblade')) ? suppElusiveCritMulti : 0;
@@ -435,8 +448,13 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   const expectedCritFactor = 1 + (critChance / 100) * ((critMulti / 100) - 1);
   const variance=suppDefs.find(g=>g.minDmgMult);
   const mean=variance ? (variance.minDmgMult+variance.maxDmgMult)/2 : 1;
-  const dmgMin = Math.round(baseDmg * (variance?.minDmgMult??0.9)/mean);
-  const dmgMax = Math.round(baseDmg * (variance?.maxDmgMult??1.1)/mean);
+  const rangedHit = castParams.isAttack && st.weapon;
+  const low = rangedHit ? previewDamage(0) : bd;
+  const high = rangedHit ? previewDamage(1) : bd;
+  const minFactor = (variance?.minDmgMult ?? 0.9)/mean;
+  const maxFactor = (variance?.maxDmgMult ?? 1.1)/mean;
+  const dmgMin = Math.round(low.totalDmg * minFactor);
+  const dmgMax = Math.round(high.totalDmg * maxFactor);
 
   let repeatAvgFactor = 1;
   if (castParams.repeatCount > 0 && castParams.repeatDamageScale.length > 0) {
@@ -547,7 +565,7 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
 
   return {
     curseInfo, bane, vortex, brand, totem, sk, medium, supps, rawLvl, skLvl, bonusLvl: skLvl-rawLvl, manaCost, effectiveCd, castsPerSec: vortex ? 1/effectiveCd : hitsPerSec,
-    dmgMin, dmgMax, avgHit:curseInfo ? 0 : avgHit, critChance, critMulti, projCount, aoeRadius:curseInfo?.radius ?? aoeRadius, effectiveElem, woRates, woOverlap,
+    low, high, minFactor, maxFactor, dmgMin, dmgMax, avgHit:curseInfo ? 0 : avgHit, critChance, critMulti, projCount, aoeRadius:curseInfo?.radius ?? aoeRadius, effectiveElem, woRates, woOverlap,
     dmgMap: bd.dmgMap, shares: bd.shares, appliedConversions: bd.appliedConversions, brutalityBlocked: bd.brutalityBlocked,
     hasCoC, cocOrder, cocMaxAPS, cocIcdMs, cocProcsPerSec, cocEstDps, singleDps, totalDps, combos:curseInfo ? [] : combos
   };
@@ -619,12 +637,13 @@ export function showSkillTooltip(e, sid, level = 0, index = -1) {
     ? `<div class="h-2 rounded overflow-hidden flex bg-black/70 border border-slate-700/80 my-1">${activeElems.map(k => `<div style="width:${m.shares[k].toFixed(2)}%;background:${ELEM_META[k].color}" title="${ELEM_META[k].name} ${Math.round(m.shares[k])}%"></div>`).join('')}</div>`
     : '';
   const elemRowsHtml = activeElems.map(k => {
-    const val = m.dmgMap[k] || 0;
+    const min = (m.low.dmgMap[k] || 0)*m.minFactor;
+    const max = (m.high.dmgMap[k] || 0)*m.maxFactor;
     const pct = m.shares[k] || 0;
     const pctStr = pct > 0 && pct < 1 ? '<1%' : `${Math.round(pct)}%`;
     return `<div class="flex items-center justify-between font-mono text-[10.5px]">
       <span style="color:${ELEM_META[k].color}">${ELEM_META[k].icon} ${ELEM_META[k].name}</span>
-      <span class="text-slate-200">${Math.round(val*0.9)}–${Math.round(val*1.1)} <span class="font-bold" style="color:${ELEM_META[k].color}">(${pctStr})</span></span>
+      <span class="text-slate-200">${Math.round(min)}–${Math.round(max)} <span class="font-bold" style="color:${ELEM_META[k].color}">(${pctStr})</span></span>
     </div>`;
   }).join('');
   const convHtml = m.appliedConversions && m.appliedConversions.length

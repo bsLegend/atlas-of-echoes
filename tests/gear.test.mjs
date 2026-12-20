@@ -10,18 +10,20 @@ const load = name => server.ssrLoadModule('/src/'+name+'.ts');
 const canvas = { getContext:()=>({}), style:{}, addEventListener(){} };
 globalThis.document = {getElementById:()=>canvas,createElement:()=>canvas,addEventListener(){}};
 globalThis.window = {addEventListener(){}};
-const { makeItem, hasItemTag } = await load('state/items');
+const { makeItem, hasItemTag, normalizeItem, rebuildItemStats } = await load('state/items');
 const { affixPool } = await load('data/affixes');
-const { weapons, starters, fitsOffhand, weaponError } = await load('data/weapons');
+const { WEAPON_BASES, pickWeaponBase, weapons, starters, fitsOffhand, weaponError } = await load('data/weapons');
 const { SKILLS, gearSkillLevel } = await load('data/skills');
 const { createNewSave, migrateSave } = await load('state/save');
 const { setState } = await load('state/store');
-const { getPlayerStats, computeSkillCastParams, computeSkillDamageBreakdown } = await load('state/stats');
+const { skillBaseCrit, getPlayerStats, computeSkillCastParams, computeSkillDamageBreakdown } = await load('state/stats');
 const { renderItemCardHtml } = await load('ui/tooltip');
 const { applyOrbMutation, getHinekoraPreview, applyForeseenSnapshot } = await load('ui/modals/crafting');
 const { rollDrop, rollCurrency } = await load('engine/dropRoll');
 const {mitigateElements} = await load('engine/ascendancyEffects');
 const { castSkill } = await load('engine/combat');
+const { STAT_META } = await load('data/statsMeta');
+const { castDamage } = await load('engine/damagePipeline');
 const weapon = weaponType=>makeItem('weapon','normal',1,0,{weaponType});
 const off = offhandType=>makeItem('offhand','normal',1,0,{offhandType});
 
@@ -152,10 +154,71 @@ test('all 98 rebalanced uniques use the same signed stats and Divine ranges at e
   assert.deepEqual(unique('lone_walkers_boots').rollRanges,{eva:[350,500],speed:[110,135],auraEffAt4Auras:[15,30]});
 });
 
-test('fixed equipment bases respect handedness, defence type and rarity',()=>{
+test('weapon families open two adjacent tiers and the entire endgame triad',()=>{
+  assert.equal(new Set(WEAPON_BASES.map(b=>b.id)).size,120);
+  for (const type of Object.keys(weapons)) {
+    const bases = WEAPON_BASES.filter(b=>b.weaponType===type);
+    assert.deepEqual(bases.map(b=>b.minILvl),[1,10,20,30,40,50,60,68,74,78]);
+    for (const b of bases) {
+      for (const m of b.implicit || []) assert.ok(STAT_META[m.stat],m.stat);
+      const item = normalizeItem({slot:'weapon',weaponType:type,rarity:'normal',ilvl:b.minILvl,baseId:b.id,mods:[]});
+      assert.deepEqual([item.baseName,item.physMin,item.physMax,item.baseCrit,item.baseAps],
+        [b.name,b.physMin,b.physMax,b.baseCrit,b.baseAps]);
+      assert.deepEqual(item.implicits.map(m=>[m.stat,m.val]),(b.implicit || []).map(m=>[m.stat,m.min]));
+      assert.ok(item.baseId && !item.baseStat && !item.stats.dmg);
+    }
+    for (let level=1;level<=100;level++) {
+      const expected = bases.filter(b=>b.minILvl<=level).slice(level>=78?-3:-2);
+      const actual = [0,.5,.999].map(r=>pickWeaponBase(type,level,r));
+      assert.deepEqual([...new Set(actual)],expected);
+    }
+  }
+});
+
+test('local physical prefixes rebuild from the base once, survive saves and scour cleanly',()=>{
+  const bow = weapon('bow');
+  assert.equal(bow.name,'Crude Bow');
+  assert.deepEqual(bow.implicits,[]);
+  bow.rarity='rare';
+  bow.mods=[{stat:'physAttack',val:5},{stat:'localPhys',val:75},{stat:'hybridPhys',val:25}];
+  rebuildItemStats(bow);
+  const restored = normalizeItem(JSON.parse(JSON.stringify(bow)));
+  assert.deepEqual([restored.physMin,restored.physMax],[20,36]);
+  assert.equal(restored.stats.accuracy,75);
+  const html = renderItemCardHtml(restored);
+  assert.match(html,/Physical Damage:.*20&ndash;36.*Critical Strike Chance:.*5.0%.*Attacks per Second:.*1.40.*poe-divider/s);
+  assert.doesNotMatch(html,/Added Physical & Spell Damage/);
+  const st = equippedStats({weapon:restored});
+  assert.equal(st.gear.physAttack,undefined);
+  assert.ok(applyOrbMutation(restored,'scouring').ok);
+  assert.deepEqual([restored.name,restored.physMin,restored.physMax],['Crude Bow',5,13]);
+});
+
+test('weapon range, crit and APS apply to attacks independently of spells',t=>{
+  const main = weapon('claw'), offhand = weapon('axe_1h');
+  const st = equippedStats({weapon:main,offhand});
+  const plain = {...st,weapon:null};
+  assert.deepEqual(st.weapon,{physMin:5,physMax:11,baseCrit:6.15,baseAps:1.55});
+  const damage = (id,stats)=>computeSkillDamageBreakdown(id,stats).base.phys;
+  const speed = (id,stats)=>computeSkillCastParams(id,stats).effSpdMult;
+  assert.equal(damage('ethereal_knives',st),damage('ethereal_knives',plain));
+  assert.equal(speed('arc',st),speed('arc',plain));
+  assert.equal(skillBaseCrit(SKILLS.arc,st),skillBaseCrit(SKILLS.arc,plain));
+  assert.equal(skillBaseCrit(SKILLS.cleave,st),st.crit+(6.15-st.classCrit));
+  assert.ok(Math.abs(speed('cleave',st)/speed('cleave',plain)-1.55)<1e-8);
+  const base = damage('cleave',plain);
+  assert.equal(damage('cleave',st),base+8*SKILLS.cleave.dmg);
+  const rng = t.mock.method(Math,'random',()=>0);
+  assert.equal(castDamage('cleave',st,[],1).base.phys,base+5*SKILLS.cleave.dmg);
+  rng.mock.mockImplementation(()=>.75);
+  assert.equal(castDamage('cleave',st,[],1).base.phys,base+9.5*SKILLS.cleave.dmg);
+  const uniqueBow = unique('quill_rain');
+  assert.ok(uniqueBow.baseId && !uniqueBow.stats.dmg && !uniqueBow.rollRanges.dmg);
+});
+
+test('fixed equipment bases respect defence type and rarity',()=>{
   for (const [slot,opts,stat,min,max] of [
-    ['weapon',{weaponType:'wand_1h'},'dmg',14,22],['weapon',{weaponType:'bow'},'dmg',22,34],
-    ['weapon',{weaponType:'axe_2h'},'dmg',22,34],['chest',{defenceBase:'dex'},'eva',220,360],
+    ['chest',{defenceBase:'dex'},'eva',220,360],
     ['chest',{defenceBase:'int'},'es',80,140],['offhand',{offhandType:'focus'},'es',70,130],
     ['offhand',{offhandType:'shield',defenceBase:'str'},'armor',160,280],
     ['boots',{defenceBase:'str'},'armor',100,180],['helm',{defenceBase:'int'},'es',40,80]
@@ -287,6 +350,8 @@ test('legacy migration preserves rolls through reload and inspection hides inter
   assert.equal(w.weaponType,'sword_1h');
   assert.equal(o.offhandType,'shield');
   assert.equal(w.itemLevel,51);
+  assert.ok(w.baseId && !w.baseStat && !w.stats.dmg);
+  assert.equal(normalizeItem(structuredClone(w)).baseId,w.baseId);
   assert.equal(w.mods[0].tier,3);
   assert.equal(w.mods[0].value,4);
   const item = makeItem('offhand','rare',85,0,{offhandType:'focus'});

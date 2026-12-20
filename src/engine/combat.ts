@@ -1180,6 +1180,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   if (!e.isDummy && Array.isArray(runtime.consecratedZones) && runtime.consecratedZones.some(cz => Math.hypot(e.x - cz.x, e.y - cz.y) <= cz.r)) {
     rawCrit *= 1.15;
   }
+  rawCrit *= 1 + ((st.globalCritPct || 0) + (attack ? st.attackCritPct || 0 : 0))/100;
   rawCrit *= suppCritChanceMult;
   const critChance = st.shrineDiamond ? 100 : (st.keystones.has('rt') ? 0 : Math.max(0, Math.min(ambush ? 100 : 98,rawCrit)));
   const elusiveCritBonus = (st.elusiveEffect || 0) > 0 ? suppElusiveCritMulti : 0;
@@ -2087,8 +2088,7 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
     if (Math.random() < 0.45) {
       const imp = rollVaalImplicit(baseCorruptUniq.slot);
       if (!Array.isArray(baseCorruptUniq.implicits)) baseCorruptUniq.implicits = [];
-      if (baseCorruptUniq.implicits.length === 0) baseCorruptUniq.implicits.push(imp);
-      else baseCorruptUniq.implicits[0] = imp;
+      baseCorruptUniq.implicits.push(imp);
     }
     const ut = UNIQUE_TIERS[baseCorruptUniq.utier ?? 3];
     audio.playDrop(ut.id <= 1 ? 5 : 4, baseCorruptUniq.utier);

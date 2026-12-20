@@ -26,7 +26,7 @@ export function totemParams(id:string, st, params) {
   const count = defs.reduce((n,g)=>Math.max(n,g.summonCount||1),1);
   const speed = gem.totemKind!=='spell' ? st.totemAttackSpeedPct : st.totemCastSpeedPct;
   const inc = params.incSpdPct + (speed || 0) - (st.actionOnlySpeed || 0);
-  const rate = Math.max(0.25,(1+inc/100)*params.moreSpdMult);
+  const rate = Math.max(0.25,(1+inc/100)*params.moreSpdMult*(params.isAttack ? st.weapon?.baseAps ?? 1 : 1));
   const interval = Math.max(0.05,SKILLS[id].cd/rate,(SKILLS[id].cooldown||0)/(st.cdrMult||1));
   return {gem,cap,level,hp,life,emerge,count,interval};
 }

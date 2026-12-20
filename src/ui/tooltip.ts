@@ -633,7 +633,7 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   return {
     curseInfo, bane, vortex, brand, totem, sk, medium, supps, rawLvl, skLvl, bonusLvl: skLvl-rawLvl, manaCost, effectiveCd, castsPerSec: vortex ? 1/effectiveCd : hitsPerSec,
     dotDps, low, high, minFactor, maxFactor, dmgMin, dmgMax, avgHit:curseInfo ? 0 : avgHit, critChance, critMulti, projCount, aoeRadius:curseInfo?.radius ?? aoeRadius, effectiveElem, woRates, woOverlap,
-    dmgMap: bd.dmgMap, shares: bd.shares, appliedConversions: bd.appliedConversions, brutalityBlocked: bd.brutalityBlocked,
+    dmgMap: bd.dmgMap, shares: bd.shares, appliedConversions: bd.appliedConversions, appliedExtras: bd.appliedExtras, brutalityBlocked: bd.brutalityBlocked,
     hasCoC, cocOrder, cocMaxAPS, cocIcdMs, cocProcsPerSec, cocEstDps, singleDps, totalDps, combos:curseInfo ? [] : combos
   };
 }
@@ -716,12 +716,15 @@ export function showSkillTooltip(e, sid, level = 0, index = -1) {
   const convHtml = m.appliedConversions && m.appliedConversions.length
     ? `<div class="text-[9.5px] text-amber-200/90 pt-0.5 border-t border-slate-800/80">\uE11A Converted: ${m.appliedConversions.map(c => `${ELEM_META[c.from].icon}→${ELEM_META[c.to].icon} ${c.pct}%`).join(' • ')}</div>`
     : '';
+  const extraHtml = m.appliedExtras && m.appliedExtras.length
+    ? `<div class="text-[9.5px] text-orange-200/90 pt-0.5${convHtml ? '' : ' border-t border-slate-800/80'}">+ Extra: ${m.appliedExtras.map(c => `${c.from === 'all' ? 'All' : ELEM_META[c.from].icon}→${ELEM_META[c.to].icon} +${c.pct}%`).join(' • ')}</div>`
+    : '';
   const brutalityWarnHtml = m.brutalityBlocked
     ? `<div class="text-[10px] text-rose-400 font-semibold">\uE114 Brutality blocks all non-Physical damage!</div>`
     : '';
   const breakdownHtml = `<div class="bg-black/50 border border-slate-700/80 rounded px-2 py-1.5 space-y-0.5">
     <div class="text-[10px] uppercase tracking-wider text-slate-300 font-semibold">Damage Type Breakdown</div>
-    ${barHtml}${elemRowsHtml || '<div class="text-[10px] text-slate-500 italic">0 Damage</div>'}${convHtml}${brutalityWarnHtml}
+    ${barHtml}${elemRowsHtml || '<div class="text-[10px] text-slate-500 italic">0 Damage</div>'}${convHtml}${extraHtml}${brutalityWarnHtml}
   </div>`;
   const suppLines = m.supps.map(gid => {
     const g = SUPPORT_GEMS[gid];

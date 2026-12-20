@@ -20,7 +20,7 @@ function snapshot(st) {
   const { rawFlatDmg, physAsExtraFire, seqPhysExtra, seqNonChaosAsChaos, shrineExtraChaosPct,
     conv, keystones, effFrenzy, frenzyDamage, keystoneEffect, masteryFlags, moreSpellDmg,
     shrineMoreDmg, lifetapActive, infusionActive, rage, seqMoreElem, seqMorePhys,
-    seqMeleeAoeDmg, spellIncrease, dmgPct, physDmgPct, fireDmgPct, coldDmgPct, lightDmgPct,
+    seqMeleeAoeDmg, spellIncrease, dmgPct, physDmgPct, elemDmgPct, fireDmgPct, coldDmgPct, lightDmgPct,
     brandDmgPct, totemDmgPct, chaosDmgPct, season } = st;
   return {
     stats:{ str:st.str, classDamage:st.classDamage, effPower:st.effPower, effEnd:st.effEnd, effectiveMaxMp:st.effectiveMaxMp, manaCost:st.manaCost,
@@ -28,7 +28,7 @@ function snapshot(st) {
       rawFlatDmg, physAsExtraFire, seqPhysExtra, seqNonChaosAsChaos, shrineExtraChaosPct,
       conv, keystones, effFrenzy, frenzyDamage, keystoneEffect, masteryFlags, moreSpellDmg,
       shrineMoreDmg, lifetapActive, infusionActive, rage, seqMoreElem, seqMorePhys,
-      seqMeleeAoeDmg, spellIncrease, dmgPct, physDmgPct, fireDmgPct, coldDmgPct, lightDmgPct,
+      seqMeleeAoeDmg, spellIncrease, dmgPct, physDmgPct, elemDmgPct, fireDmgPct, coldDmgPct, lightDmgPct,
       brandDmgPct, totemDmgPct, chaosDmgPct, season, asc:{ druidicChampion:st.asc.druidicChampion, pyromanticPact:st.asc.pyromanticPact } },
     player:{ rfActive:p.rfActive, rfMore:p.rfMore, soulCharges:p.soulCharges, trinityTimer:Number(p.trinityTimer>0), momentumTimer:Number(p.momentumTimer>0),
       momentumStacks:p.momentumStacks, hp:p.hp, maxHp:p.maxHp, es:p.es, maxEs:p.maxEs,

@@ -38,7 +38,30 @@ export function getPlayerStats(): Record<string, any> {
   let hp = cls.hp + (lvl-1)*24, mp = cls.mp + (lvl-1)*7, es = 0;
   const classDamage = cls.dmg + (lvl-1)*4.2;
   let dmg = classDamage, crit = cls.crit, critMulti = 175, speed = cls.speed, atkSpd = 0;
-  let leech = 1, dmgPct = 0, physDmgPct = 0, fireDmgPct = 0, coldDmgPct = 0, lightDmgPct = 0, chaosDmgPct = 0;
+  let leech = 1, dmgPct = 0, physDmgPct = 0, elemDmgPct = 0, fireDmgPct = 0, coldDmgPct = 0, lightDmgPct = 0, chaosDmgPct = 0;
+  const addTypedDmgPct = (x) => {
+    physDmgPct += x.physDmgPct || 0;
+    chaosDmgPct += x.chaosDmgPct || 0;
+    if (x.elemDmgPct) {
+      elemDmgPct += x.elemDmgPct;
+      fireDmgPct += x.elemDmgPct + (x.fireDmgPct || 0);
+      coldDmgPct += x.elemDmgPct + (x.coldDmgPct || 0);
+      lightDmgPct += x.elemDmgPct + (x.lightDmgPct || 0);
+    } else if (
+      x.fireDmgPct &&
+      Math.abs((x.fireDmgPct || 0) - (x.coldDmgPct || 0)) < 1e-9 &&
+      Math.abs((x.coldDmgPct || 0) - (x.lightDmgPct || 0)) < 1e-9
+    ) {
+      elemDmgPct += x.fireDmgPct;
+      fireDmgPct += x.fireDmgPct;
+      coldDmgPct += x.coldDmgPct;
+      lightDmgPct += x.lightDmgPct;
+    } else {
+      fireDmgPct += x.fireDmgPct || 0;
+      coldDmgPct += x.coldDmgPct || 0;
+      lightDmgPct += x.lightDmgPct || 0;
+    }
+  };
   let convPhysToFire = 0, convPhysToCold = 0, convPhysToLight = 0, convLightToCold = 0, convLightToFire = 0, convColdToFire = 0, convElemToChaos = 0;
   let hpPct = 0, esPct = 0, mpPct = 0, extraProj = 0, aoe = 0, res = 15, armor = 20, eva = 20;
   let cdr = 0, iiq = 0, iir = 0, skillLvl = 0, manaCost = 0, dodge = 0;
@@ -102,7 +125,7 @@ export function getPlayerStats(): Record<string, any> {
     addSpecialStats(x);
     hp+=x.hp||0; mp+=x.mp||0; es+=x.es||0; dmg+=x.dmg||0; crit+=x.crit||0; critMulti+=x.critMulti||0;
     speed+=x.speed||0; atkSpd+=x.atkSpd||0; leech+=x.leech||0; dmgPct+=x.dmgPct||0; hpPct+=x.hpPct||0;
-    physDmgPct+=x.physDmgPct||0; fireDmgPct+=x.fireDmgPct||0; coldDmgPct+=x.coldDmgPct||0; lightDmgPct+=x.lightDmgPct||0; chaosDmgPct+=x.chaosDmgPct||0;
+    addTypedDmgPct(x);
     convPhysToFire+=x.convPhysToFire||0; convPhysToCold+=x.convPhysToCold||0; convPhysToLight+=x.convPhysToLight||0;
     convLightToCold+=x.convLightToCold||0; convLightToFire+=x.convLightToFire||0; convColdToFire+=x.convColdToFire||0; convElemToChaos+=x.convElemToChaos||0;
     aoe+=x.aoe||0; res+=x.res||0; armor+=x.armor||0; eva+=x.eva||0; cdr+=x.cdr||0;
@@ -191,7 +214,7 @@ export function getPlayerStats(): Record<string, any> {
     if (!x) return;
     addSpecialStats(x);
     hp+=x.hp||0; mp+=x.mp||0; es+=x.es||0; dmg+=x.dmg||0; dmgPct+=x.dmgPct||0; hpPct+=x.hpPct||0; esPct+=x.esPct||0;
-    physDmgPct+=x.physDmgPct||0; fireDmgPct+=x.fireDmgPct||0; coldDmgPct+=x.coldDmgPct||0; lightDmgPct+=x.lightDmgPct||0; chaosDmgPct+=x.chaosDmgPct||0;
+    addTypedDmgPct(x);
     convPhysToFire+=x.convPhysToFire||0; convPhysToCold+=x.convPhysToCold||0; convPhysToLight+=x.convPhysToLight||0;
     convLightToCold+=x.convLightToCold||0; convLightToFire+=x.convLightToFire||0; convColdToFire+=x.convColdToFire||0; convElemToChaos+=x.convElemToChaos||0;
     crit+=x.crit||0; critMulti+=x.critMulti||0; speed+=x.speed||0; atkSpd+=x.atkSpd||0;
@@ -314,6 +337,10 @@ export function getPlayerStats(): Record<string, any> {
     if (x.dmg) dmg += Math.round(x.dmg * sc);
     if (x.dmgPct) dmgPct += Math.round(x.dmgPct * sc);
     if (x.physDmgPct) physDmgPct += Math.round(x.physDmgPct * sc);
+    if (x.elemDmgPct) {
+      const e = Math.round(x.elemDmgPct * sc);
+      elemDmgPct += e; fireDmgPct += e; coldDmgPct += e; lightDmgPct += e;
+    }
     if (x.fireDmgPct) fireDmgPct += Math.round(x.fireDmgPct * sc);
     if (x.coldDmgPct) coldDmgPct += Math.round(x.coldDmgPct * sc);
     if (x.lightDmgPct) lightDmgPct += Math.round(x.lightDmgPct * sc);
@@ -352,7 +379,7 @@ export function getPlayerStats(): Record<string, any> {
       seenHh.add(k);
       const hm = (b.id && HH_MOD_STATS[b.id]) || { dmgPct:12, speed:10 };
       dmgPct += hm.dmgPct || 0; atkSpd += hm.atkSpd || 0; speed += hm.speed || 0;
-      physDmgPct += hm.physDmgPct || 0; fireDmgPct += hm.fireDmgPct || 0; coldDmgPct += hm.coldDmgPct || 0; lightDmgPct += hm.lightDmgPct || 0; chaosDmgPct += hm.chaosDmgPct || 0;
+      addTypedDmgPct(hm);
       convPhysToFire += hm.convPhysToFire || 0; convPhysToCold += hm.convPhysToCold || 0; convPhysToLight += hm.convPhysToLight || 0;
       convLightToCold += hm.convLightToCold || 0; convLightToFire += hm.convLightToFire || 0; convColdToFire += hm.convColdToFire || 0; convElemToChaos += hm.convElemToChaos || 0;
       hpPct += hm.hpPct || 0; aoe += hm.aoe || 0; leech += hm.leech || 0;
@@ -705,7 +732,7 @@ export function getPlayerStats(): Record<string, any> {
     seqPhysExtra, seqMoreElem, seqElemPen, seqMoreDot, seqArcaneSurge, seqNonChaosAsChaos, seqMorePhys, seqDoubleDmg,
     seqCull12, seqMeleeAoeDmg, seqSpellLvl, seqAttackLvl, seqProjLongRange, seqProjPierce, seqProjSpd, seqSniperFocus,
     seqEsRegenPct: seqLifeEsRegen, seqRecoupPct, seqFortress, seqFreezeImmune,
-    dmg:finalDmg, rawFlatDmg:dmg, classCrit:cls.crit, classDamage, eoActive, momentumStacks, dmgByElem, dmgPct, physDmgPct, fireDmgPct, coldDmgPct, lightDmgPct, chaosDmgPct,
+    dmg:finalDmg, rawFlatDmg:dmg, classCrit:cls.crit, classDamage, eoActive, momentumStacks, dmgByElem, dmgPct, physDmgPct, elemDmgPct, fireDmgPct, coldDmgPct, lightDmgPct, chaosDmgPct,
     rage, elusiveEffect, arcaneSurgeCastSpd, arcaneSurgeManaRegen, infusionActive, fortifyStacks, combatRushActive, lifetapActive,
     conv: {
       physToFire: convPhysToFire, physToCold: convPhysToCold, physToLight: convPhysToLight,

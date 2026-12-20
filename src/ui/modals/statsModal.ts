@@ -186,6 +186,9 @@ export function renderStatsOffenceTab({ st, p, hotbarIds, activeSkillId, primary
     const convText = m.appliedConversions?.length
       ? m.appliedConversions.map(c => `${ELEM_META[c.from]?.name || c.from} → ${ELEM_META[c.to]?.name || c.to} ${c.pct}%`).join(' • ')
       : '';
+    const extraText = m.appliedExtras?.length
+      ? m.appliedExtras.map(c => `${c.from === 'all' ? 'All' : ELEM_META[c.from]?.name || c.from} → ${ELEM_META[c.to]?.name || c.to} +${c.pct}%`).join(' • ')
+      : '';
 
     activeSkillHtml = m.curseInfo ? curseSummary(m) + `<div class="mt-2 text-sm text-slate-300">${m.sk.desc}</div><div class="mt-2">${suppBadges}</div>` : `
       <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
@@ -204,6 +207,7 @@ export function renderStatsOffenceTab({ st, p, hotbarIds, activeSkillId, primary
           ${barHtml}
           <div class="space-y-1">${elemRows || '<div class="text-xs text-slate-500">No hit damage.</div>'}</div>
           ${convText ? `<div class="text-[10px] text-amber-300 font-mono">Converted: ${convText}</div>` : ''}
+          ${extraText ? `<div class="text-[10px] text-orange-300 font-mono">Extra: ${extraText}</div>` : ''}
           ${m.brutalityBlocked ? '<div class="text-[10px] text-rose-400 font-semibold">\uE114 Brutality Support suppresses non-Physical damage.</div>' : ''}
           <div class="pt-1 border-t border-slate-800/80">
             <div class="text-[10px] uppercase tracking-wider text-slate-400 mb-1">Linked Supports (${m.supps.length})</div>
@@ -304,7 +308,7 @@ export function renderStatsOffenceTab({ st, p, hotbarIds, activeSkillId, primary
         ${statRow('Area of Effect', `${st.aoe >= 0 ? '+' : ''}${st.aoe}%`, 'Applies to Slams, Novas, Consecrate & AoE skills', 'text-lime-300')}
         ${statRow('DoT Multiplier', `+${st.dotMulti}%`, (st.moreDot || 0) > 0 ? `Damage over Time +${st.moreDot}% More DoT active` : 'Scales Ignite, Bleed, Poison & Burning trails', 'text-fuchsia-300')}
         ${statRow('Skill Effect Duration', `+${st.skillDurationPct || 0}%`, 'Scales Winter Orb, Ground & DoT durations', 'text-lime-200')}
-        ${(st.physAsExtraFire || 0) > 0 ? statRow('Physical as Extra Fire', `+${st.physAsExtraFire}%`, 'Herald of Ash (applied before conversion)', 'text-orange-300') : ''}
+        ${(st.physAsExtraFire || 0) > 0 ? statRow('Physical as Extra Fire', `+${st.physAsExtraFire}%`, 'Herald of Ash / Gear (applied at Physical stage before conversion)', 'text-orange-300') : ''}
         ${statRow('Enemy Explode on Kill', `${st.explodePct + st.physicalExplosion + st.deathWalk}%`, st.keystones.has('obliterate_key') ? '+18% Obliteration keystone active' : 'Corpse explosion % of monster Max Life', 'text-purple-300')}
       `)}
     </div>

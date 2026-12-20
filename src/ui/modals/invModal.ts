@@ -193,10 +193,17 @@ export function renderInvModal() {
       <div><dt>Mana</dt><dd class="text-base font-bold text-blue-300">${st.maxMp.toLocaleString()}</dd></div>
       <div title="${energy.free} free • ${energy.reserved} reserved"><dt>Energy</dt><dd class="text-base font-bold text-sky-300">${energy.maximum.toLocaleString()}</dd></div>
     </dl>
+    <dl class="grid grid-cols-3 gap-x-5 px-2 py-1">
+      ${stat('Str', st.str, 'text-rose-300')}
+      ${stat('Dex', st.dex, 'text-emerald-300')}
+      ${stat('Int', st.int, 'text-sky-300')}
+    </dl>
     <dl class="grid grid-cols-2 gap-x-5 gap-y-1 px-2 py-2">
       ${stat('Armor', st.armor, 'text-slate-100')}
       ${stat('Evasion', st.eva, 'text-emerald-300')}
-      ${['fire','cold','light'].map(k=>stat(k === 'light' ? 'Lightning Res' : k+' Res', st.elementRes[k], 'text-emerald-300', '%')).join('')}
+      ${stat('Fire Res', st.elementRes.fire, 'text-emerald-300', '%')}
+      ${stat('Cold Res', st.elementRes.cold, 'text-emerald-300', '%')}
+      ${stat('Lightning Res', st.elementRes.light, 'text-emerald-300', '%')}
       ${stat('Chaos Res',st.chaosRes,'text-purple-300','%')}
     </dl>
     <dl class="grid grid-cols-2 gap-x-5 px-2 py-2">

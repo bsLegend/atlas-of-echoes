@@ -1,3 +1,4 @@
+import { effectBatch, modelInstances } from './instances';
 import { arrowGeometry, arrowMaterial, boundaryGeometry, boundaryStyle, bowShot, fractureGeometry, moteMaterial, pulseGeometry, shieldMaterial } from './combatArt';
 import { border, extent } from '../data/hideout';
 import { cathedral } from './cathedral';
@@ -46,54 +47,6 @@ import { runtime, state } from '../state/store';
 
 
 
-// Group simultaneous cosmetic effects by opacity. Reuse fixed-size chunks
-// across frames so a large burst needs no resizing or per-effect materials.
-function effectBatch(group, geometry, materialOptions, createMaterial = null) {
-  const capacity = 128;
-  const pool = [];
-  const active = new Map<number, any>();
-  const transform = new THREE.Object3D();
-  const tint = new THREE.Color();
-  let used = 0;
-  return {
-    begin() {
-      for (let i = 0; i < used; i++) pool[i].visible = false;
-      active.clear();
-      used = 0;
-    },
-    add(x, y, z, rx, ry, sx, sy, sz, color, opacity) {
-      let mesh = active.get(opacity);
-      if (!mesh || mesh.count === capacity) {
-        mesh = pool[used++];
-        if (!mesh) {
-          const material = createMaterial ? createMaterial() : new THREE.MeshBasicMaterial({ transparent:true, ...materialOptions });
-          mesh = new THREE.InstancedMesh(geometry,material,capacity);
-          mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-          group.add(mesh);
-          pool.push(mesh);
-        }
-        mesh.visible = true;
-        mesh.count = 0;
-        mesh.material.opacity = opacity;
-        active.set(opacity,mesh);
-      }
-      transform.position.set(x,y,z);
-      transform.rotation.set(rx,ry,0);
-      transform.scale.set(sx,sy,sz);
-      transform.updateMatrix();
-      mesh.setMatrixAt(mesh.count,transform.matrix);
-      mesh.setColorAt(mesh.count++,tint.set(color));
-    },
-    finish() {
-      for (let i = 0; i < used; i++) {
-        const mesh = pool[i];
-        mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true;
-        mesh.computeBoundingSphere();
-      }
-    }
-  };
-}
-
 function enemyGlow(e,mat) {
   if (e.hitFlash > 0) { mat.emissive.set('#ffffff'); mat.emissiveIntensity = 0.9; }
   else if (e.aiState === 'lunge_windup') { mat.emissive.set('#d97706'); mat.emissiveIntensity = 0.55; }
@@ -131,15 +84,10 @@ export const Engine3D = {
   vfxLights: [],
   enemyPool: new Map(),
   visibleEnemies: [] as typeof runtime.enemies,
-  projMeshes: [],
-  beamMeshes: [],
-  vfxMeshes: [],
-  groundDiscMeshes: [],
+  models: null,
   gates: null,
   leagueModels: new Map(),
   fissures: [],
-  beamVfxMeshes: [],
-  wallVfxMeshes: [],
   breachMeshes: [],
   abyssMeshes: [],
   ritualMeshes: [],
@@ -526,6 +474,11 @@ export const Engine3D = {
       return { grp, model, mat: shell.material };
     }
     const actor = buildMonster(model, e, fine);
+    // Keep batched pose nodes outside the scene to avoid drawing twice.
+    if (!e.isBoss && !e.isLeagueBoss && !e.isLegionGeneral && !e.rogueExile &&
+        (e.rarity === 'normal' || e.rarity === 'magic')) {
+      return { grp, model, ...actor, instanced:true };
+    }
     const shadow = new THREE.Mesh(
       this._geo('enemy_contact', () => new THREE.CircleGeometry(1, 16)),
       this._mat('enemy_contact', () => new THREE.MeshBasicMaterial({ color:0x100b1a, transparent:true, opacity:.44, depthWrite:false }))
@@ -612,7 +565,10 @@ export const Engine3D = {
 
     const heroStats = getPlayerStats();
     this._syncHero(t, heroStats);
-    syncBrandsTotems(this.dynGroup,t,heroStats);
+    const crowd = this.crowd ??= monsterCrowd(this.dynGroup);
+    crowd.begin(this.cam,this.renderer.domElement.clientHeight || window.innerHeight);
+    const models = this.models ??= modelInstances(this.dynGroup,crowd.frustum);
+    syncBrandsTotems(this.dynGroup,t,heroStats,models);
 
     // Update props animations
     this.propObjs.forEach(po => {
@@ -637,8 +593,6 @@ export const Engine3D = {
     });
 
     // Enemies (with facing, stride/wing/halo animation & status glows)
-    const crowd = this.crowd ??= monsterCrowd(this.dynGroup);
-    crowd.begin(this.cam,this.renderer.domElement.clientHeight || window.innerHeight);
     const activeIds = new Set();
     const visible = this.visibleEnemies;
     visible.length = 0;
@@ -681,8 +635,8 @@ export const Engine3D = {
       if (e.rogueExile) rig.model.scale.multiplyScalar(1 + 0.3*e.rogueExile.giantStage);
       rig.pose?.(t,far);
       enemyGlow(e,rig.mat);
+      if (rig.instanced) crowd.addRig(rig);
     }
-    crowd.finish(t);
     for (const [id, rig] of this.enemyPool.entries()) {
       if (activeIds.has(id)) continue;
       if (rig.enemy?.dead) {
@@ -692,6 +646,7 @@ export const Engine3D = {
           rig.model.rotation.x = -fall*1.4;
           rig.model.scale.y = 1-fall;
           rig.mat.emissiveIntensity = 0;
+          if (rig.instanced) crowd.addRig(rig);
           continue;
         }
       }
@@ -699,10 +654,9 @@ export const Engine3D = {
       rig.mat.dispose();
       this.enemyPool.delete(id);
     }
+    crowd.finish(t);
 
     // Elemental & stylized 3D Projectiles (oriented along travel direction)
-    this.projMeshes.forEach(m => m.visible = false);
-    const orbGeo = this._geo('proj_orb', () => new THREE.SphereGeometry(6.5, 10, 8));
     const shots = this.shots ??= {
       waves: effectBatch(this.dynGroup,pulseGeometry(),{side:THREE.DoubleSide,depthWrite:false,toneMapped:false}),
       cracks: effectBatch(this.dynGroup,fractureGeometry(),{side:THREE.DoubleSide,depthWrite:false,toneMapped:false}),
@@ -710,12 +664,6 @@ export const Engine3D = {
       orbs: effectBatch(this.dynGroup,this._geo('mote',()=>new THREE.PlaneGeometry(1,1)),{},moteMaterial),
       shards: effectBatch(this.dynGroup,new THREE.OctahedronGeometry(1),{transparent:false,toneMapped:false})
     };
-    shots.arrows.begin();
-    shots.waves.begin();
-    shots.cracks.begin();
-    shots.orbs.begin();
-    shots.shards.begin();
-    let pCursor = 0;
     for (const pr of runtime.projectiles) {
       if (Math.hypot(pr.x-p.x,pr.y-p.y)>cullR+100) continue;
       const angle = Math.atan2(pr.vx,pr.vy);
@@ -754,12 +702,16 @@ export const Engine3D = {
         shots.orbs.add(ep.x,20,ep.y,0,0,size,size,size,color,1);
       }
     }
-    shots.orbs.finish();
 
-    // Loot Pillars (3D vertical skybeams for T2+, Divines, T0 Uniques)
-    this.beamMeshes.forEach(m => m.visible = false);
-    let bCursor = 0;
-    const pillarGeo = this._geo('skybeam', () => new THREE.CylinderGeometry(5, 8, 1, 8, 1, true));
+    // Shared effects across loot, encounters and skills.
+    const batches = this.effectBatches ??= {
+      sparks: effectBatch(this.dynGroup,new THREE.OctahedronGeometry(3.2),{transparent:false}),
+      toads: effectBatch(this.dynGroup,new THREE.SphereGeometry(6.5,10,8),{transparent:false}),
+      pillars: effectBatch(this.dynGroup,new THREE.CylinderGeometry(5,8,1,8,1,true),{side:THREE.DoubleSide}),
+      beams: effectBatch(this.dynGroup,new THREE.BoxGeometry(1,1,1),{}),
+      discs: effectBatch(this.dynGroup,new THREE.CircleGeometry(1,112),{depthWrite:false},null,-2),
+      rings: effectBatch(this.dynGroup,this._geo('fx_ring',boundaryGeometry),boundaryStyle,null,-1)
+    };
     runtime.groundLoot.forEach(l => {
       if (Math.hypot(l.x - p.x, l.y - p.y) > cullR) return;
       if (!passesLootFilter(l)) return;
@@ -771,58 +723,21 @@ export const Engine3D = {
       if (tier < 2) return;
       const col = (l.kind === 'card' || l.kind === 'gem') ? l.color : medium ? '#67e8f9' : !isItem ? CURRENCIES[l.curId].beam : (ut ? ut.beam : (lt>=4 ? LOOT_TIERS[lt].color : '#facc15'));
       const h = tier >= 5 ? 240 : tier === 4 ? 155 : 95;
-      const m = this._ensurePoolMesh(this.beamMeshes, bCursor++, () => new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: '#fde047', transparent: true, opacity: 0.45, side: THREE.DoubleSide })));
-      m.scale.set(tier >= 5 ? 1.5 : 0.9, h, tier >= 5 ? 1.5 : 0.9);
-      m.position.set(l.x, h / 2, l.y);
-      m.material.color.set(col);
+      const width = tier >= 5 ? 1.5 : 0.9;
+      batches.pillars.add(l.x,h/2,l.y,0,0,width,h,width,col,.45);
     });
 
-    // Shared flat disc & ring geometries for League Zones, Hazards, Shockwaves & Telegraphs
-    const discGeo = this._geo('fx_disc', () => typeof THREE.CircleGeometry === 'function' ? new THREE.CircleGeometry(1, 112) : new THREE.RingGeometry(0.01, 1, 36));
-    const ringGeo = this._geo('fx_ring', boundaryGeometry);
-    const unitBoxGeo = this._geo('fx_box', () => new THREE.BoxGeometry(1, 1, 1));
-
-    const sparkGeo = this._geo('fx_spark', () => new THREE.OctahedronGeometry(3.2, 0));
-
-    this.vfxMeshes.forEach(m => m.visible = false);
-    this.groundDiscMeshes.forEach(m => m.visible = false);
     this.gates.reset();
     if (runtime.portalPos && !runtime.inOutlawVault && Math.hypot(runtime.portalPos.x-p.x,runtime.portalPos.y-p.y)<cullR)
       this.gates.show(runtime.portalPos,'#269dff',t);
-    this.beamVfxMeshes.forEach(m => m.visible = false);
-    this.wallVfxMeshes.forEach(m => m.visible = false);
 
-    let vCursor = 0, dCursor = 0, bvCursor = 0, wCursor = 0;
-
-    const placeDisc = (x, y, z, rad, color, opacity) => {
-      const m = this._ensurePoolMesh(this.groundDiscMeshes, dCursor++, () => new THREE.Mesh(discGeo, new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity, depthWrite: false })));
-      m.renderOrder = -2;
-      m.rotation.set(-Math.PI / 2, 0, 0);
-      m.position.set(x, y, z);
-      m.scale.set(rad, rad, 1);
-      m.material.color.set(color);
-      m.material.opacity = opacity;
-      return m;
-    };
-    const placeRing = (x, y, z, rad, color, opacity) => {
-      const m = this._ensurePoolMesh(this.vfxMeshes, vCursor++, () => new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ ...boundaryStyle, color, opacity })));
-      m.renderOrder = -1;
-      m.rotation.set(-Math.PI / 2, 0, 0);
-      m.position.set(x, y, z);
-      m.scale.set(rad, rad, 1);
-      m.material.color.set(color);
-      m.material.opacity = opacity;
-      return m;
-    };
-    const placeBeam3D = (x1, z1, x2, z2, y, w, color, opacity) => {
-      const dx = x2 - x1, dz = z2 - z1, len = Math.max(4, Math.hypot(dx, dz));
-      const m = this._ensurePoolMesh(this.beamVfxMeshes, bvCursor++, () => new THREE.Mesh(unitBoxGeo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity })));
-      m.position.set((x1 + x2) / 2, y, (z1 + z1 + dz) / 2);
-      m.rotation.set(0, Math.atan2(dx, dz), 0);
-      m.scale.set(w, w * 0.7, len);
-      m.material.color.set(color);
-      m.material.opacity = opacity;
-      return m;
+    const placeDisc = (x,y,z,rad,color,opacity) =>
+      batches.discs.add(x,y,z,-Math.PI/2,0,rad,rad,1,color,opacity);
+    const placeRing = (x,y,z,rad,color,opacity) =>
+      batches.rings.add(x,y,z,-Math.PI/2,0,rad,rad,1,color,opacity);
+    const placeBeam3D = (x1,z1,x2,z2,y,w,color,opacity) => {
+      const dx = x2-x1, dz = z2-z1, len = Math.max(4,Math.hypot(dx,dz));
+      batches.beams.add((x1+x2)/2,y,(z1+z2)/2,0,Math.atan2(dx,dz),w,w*.7,len,color,opacity);
     };
 
     // 1) Map Ground Hazards (Burning & Chilled Ground)
@@ -943,10 +858,7 @@ export const Engine3D = {
           placeDisc(h.x, 2.2, h.y, 26, '#d97706', 0.45);
           placeRing(h.x, 2.7, h.y, 30, '#fde047', 0.94);
           placeProp('hoard', h.x, h.y);
-          const hBeam = this._ensurePoolMesh(this.beamMeshes, bCursor++, () => new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: '#fde047', transparent: true, opacity: 0.42, side: THREE.DoubleSide })));
-          hBeam.scale.set(0.95, 105, 0.95);
-          hBeam.position.set(h.x, 52, h.y);
-          hBeam.material.color.set('#fde047');
+          batches.pillars.add(h.x,52,h.y,0,0,.95,105,.95,'#fde047',.42);
         });
       });
 
@@ -986,10 +898,7 @@ export const Engine3D = {
             placeDisc(ch.x, 2.1, ch.y, 24, cMeta.color, 0.38);
             placeRing(ch.x, 2.6, ch.y, 28, cMeta.color, 0.94);
             placeProp('cache', ch.x, ch.y);
-            const cBeam = this._ensurePoolMesh(this.beamMeshes, bCursor++, () => new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: cMeta.color, transparent: true, opacity: 0.42, side: THREE.DoubleSide })));
-            cBeam.scale.set(0.85, 95, 0.85);
-            cBeam.position.set(ch.x, 48, ch.y);
-            cBeam.material.color.set(cMeta.color);
+            batches.pillars.add(ch.x,48,ch.y,0,0,.85,95,.85,cMeta.color,.42);
           } else {
             const flag = placeProp('digSite', ch.x, ch.y);
             flag.children[1].material = this._mat('dig_'+ch.tier, () =>
@@ -1121,16 +1030,13 @@ export const Engine3D = {
       });
     }
 
-    // 3) Upgraded 3D Skill Effects (Beams, Blazing Flame Walls, Boss Telegraphs & Filled Shockwaves)
-    const batches = this.effectBatches ??= {
-      sparks: effectBatch(this.dynGroup,sparkGeo,{transparent:false}),
-      beams: effectBatch(this.dynGroup,unitBoxGeo,{}),
-      discs: effectBatch(this.dynGroup,discGeo,{side:THREE.DoubleSide,depthWrite:false}),
-      rings: effectBatch(this.dynGroup,ringGeo,boundaryStyle)
-    };
-    batches.beams.begin();
-    batches.discs.begin();
-    batches.rings.begin();
+    for (const id of ['hoard','charge','remnant','runic','cache','digSite','vault']) {
+      const pool = this.leagueModels.get(id);
+      if (pool) models.submit(pool.models,pool.used);
+    }
+    models.finish();
+
+    // Skill effects share the same batches as encounter markers.
     runtime.effects.forEach(ef => {
       const a = Math.max(0.05, ef.life / ef.maxLife);
       if (ef.skillId === 'rain_of_arrows' && ef.type === 'nova') {
@@ -1152,29 +1058,16 @@ export const Engine3D = {
       } else if (ef.type === 'wall') {
         const wLen = Math.max(40, ef.len || 160);
         const wH = 34 + Math.sin(t * 14) * 5;
-        const wm = this._ensurePoolMesh(this.wallVfxMeshes, wCursor++, () => new THREE.Mesh(unitBoxGeo, new THREE.MeshBasicMaterial({ color: '#f97316', transparent: true, opacity: 0.65 })));
-        wm.position.set(ef.x, wH / 2 + 2, ef.y);
-        wm.rotation.set(0, -(ef.ang || 0), 0);
-        wm.scale.set(wLen, wH, 16);
-        wm.material.color.set('#f97316');
-        wm.material.opacity = Math.min(0.75, a * 0.85);
-        const wCore = this._ensurePoolMesh(this.wallVfxMeshes, wCursor++, () => new THREE.Mesh(unitBoxGeo, new THREE.MeshBasicMaterial({ color: '#fde047', transparent: true, opacity: 0.78 })));
-        wCore.position.set(ef.x, 8, ef.y);
-        wCore.rotation.set(0, -(ef.ang || 0), 0);
-        wCore.scale.set(wLen, 12, 6);
-        wCore.material.color.set('#fde047');
-        wCore.material.opacity = Math.min(0.85, a * 0.9);
+        const yaw = -(ef.ang || 0);
+        batches.beams.add(ef.x,wH/2+2,ef.y,0,yaw,wLen,wH,16,'#f97316',Math.min(.75,a*.85));
+        batches.beams.add(ef.x,8,ef.y,0,yaw,wLen,12,6,'#fde047',Math.min(.85,a*.9));
       } else if (ef.type==='burstingToad') {
         const x = ef.x+(ef.ox-ef.x)*a, z = ef.y+(ef.oy-ef.y)*a;
         const height = 9+65*Math.sin(Math.PI*a);
         const angle = Math.atan2(ef.x-ef.ox,ef.y-ef.oy);
         const part = (side,forward,up,w,h,len,color) => {
-          const m = this._ensurePoolMesh(this.projMeshes,pCursor++,()=>new THREE.Mesh(orbGeo,new THREE.MeshBasicMaterial()));
-          m.geometry = orbGeo;
-          m.position.set(x+side*Math.cos(angle)+forward*Math.sin(angle),height+up,z-side*Math.sin(angle)+forward*Math.cos(angle));
-          m.rotation.set(0,angle,0);
-          m.scale.set(w,h,len);
-          m.material.color.set(color);
+          batches.toads.add(x+side*Math.cos(angle)+forward*Math.sin(angle),height+up,
+            z-side*Math.sin(angle)+forward*Math.cos(angle),0,angle,w,h,len,color,1);
         };
         placeDisc(x,2,z,12,'#581c87',0.35);
         part(0,0,0,1.65,1.2,2,ef.color);
@@ -1237,22 +1130,10 @@ export const Engine3D = {
         if (ef.type === 'slam') {
           shots.cracks.add(ef.x,4,ef.y,0,-(ef.ang || 0),rad,1,rad,col,a);
         }
-        if (ef.type === 'nova') {
-          batches.discs.add(ef.x ?? p.x,2.8,ef.y ?? p.y,-Math.PI/2,0,rad,rad,1,col,a*0.34);
-          batches.rings.add(ef.x ?? p.x,5.5,ef.y ?? p.y,-Math.PI/2,0,rad,rad,1,col,a*0.92);
-        } else {
-          placeDisc(ef.x ?? p.x, 2.8, ef.y ?? p.y, rad, col, a * 0.34);
-          placeRing(ef.x ?? p.x, 5.5, ef.y ?? p.y, rad, col, a * 0.92);
-        }
+        placeDisc(ef.x ?? p.x, 2.8, ef.y ?? p.y, rad, col, a * 0.34);
+        placeRing(ef.x ?? p.x, 5.5, ef.y ?? p.y, rad, col, a * 0.92);
       }
     });
-    batches.beams.finish();
-    batches.discs.finish();
-    batches.rings.finish();
-    shots.arrows.finish();
-    shots.waves.finish();
-    shots.cracks.finish();
-    shots.shards.finish();
 
     if (Array.isArray(runtime.consecratedZones)) {
       runtime.consecratedZones.forEach(cz => {
@@ -1287,7 +1168,6 @@ export const Engine3D = {
     }
 
     // 4) 3D Flying Sparks (runtime.particles)
-    batches.sparks.begin();
     let sparks = 0;
     for (const pt of runtime.particles) {
       if (Math.hypot(pt.x - p.x, pt.y - p.y) > cullR) continue;
@@ -1297,6 +1177,16 @@ export const Engine3D = {
       if (++sparks===90) break;
     }
     batches.sparks.finish();
+    batches.pillars.finish();
+    batches.discs.finish();
+    batches.rings.finish();
+    batches.beams.finish();
+    batches.toads.finish();
+    shots.orbs.finish();
+    shots.arrows.finish();
+    shots.waves.finish();
+    shots.cracks.finish();
+    shots.shards.finish();
 
     // Dynamic lights pool from first 6 player projectiles
     this.vfxLights.forEach((vl, idx) => {

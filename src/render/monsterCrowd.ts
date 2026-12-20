@@ -1,3 +1,4 @@
+import { instances } from './instances';
 import type { Enemy } from '../types';
 import { monsterLook, monsterScale, variation, type MonsterLook } from '../data/monsterLooks';
 import { makeMonster } from './monsterModels';
@@ -16,8 +17,9 @@ function bake(look:MonsterLook) {
   return sculptureGeometry(body);
 }
 
-function crowdMaterial() {
-  const mat = new THREE.MeshLambertMaterial({vertexColors:true});
+function crowdMaterial(fine=false) {
+  const mat = fine ? new THREE.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:.22})
+    : new THREE.MeshLambertMaterial({vertexColors:true});
   mat.onBeforeCompile = shader => {
     lightInlays(shader);
     // Keep vertex paint independent of each instance's additive status glow.
@@ -29,39 +31,10 @@ function crowdMaterial() {
   return mat;
 }
 
-function instances(group, geometry, material) {
-  const chunks = [];
-  const size = 128;
-  let count = 0;
-  return {
-    add(matrix, glow?) {
-      const index = count % size, slot = Math.floor(count++/size);
-      let mesh = chunks[slot];
-      if (!mesh) {
-        mesh = new THREE.InstancedMesh(geometry,material,size);
-        mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-        mesh.frustumCulled = false; // Individual bounds already checked.
-        group.add(mesh);
-        chunks.push(mesh);
-      }
-      mesh.setMatrixAt(index,matrix);
-      if (glow) mesh.setColorAt(index,glow);
-    },
-    finish() {
-      for (const mesh of chunks) {
-        mesh.visible = count>0;
-        if (!mesh.visible) continue;
-        mesh.count = Math.min(count,size);
-        count -= mesh.count;
-        mesh.instanceMatrix.needsUpdate = true;
-        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-      }
-    }
-  };
-}
-
 export function monsterCrowd(group) {
-  const material = crowdMaterial();
+  const material = crowdMaterial(), detailed = crowdMaterial(true);
+  const parts = new Map<number,ReturnType<typeof instances>>();
+  const glow = new THREE.Color();
   const batches = new Map<string,ReturnType<typeof instances>>();
   const shadows = instances(group,new THREE.CircleGeometry(1,16),
     new THREE.MeshBasicMaterial({color:0x100b1a,transparent:true,opacity:.44,depthWrite:false}));
@@ -86,8 +59,12 @@ export function monsterCrowd(group) {
     transform.scale.set(scale,scale*(1-fall),scale);
     transform.updateMatrix();
     actor.batch.add(transform.matrix,flash.emissive.multiplyScalar(flash.emissiveIntensity));
+    ground(e);
+  }
+
+  function ground(e:Enemy) {
+    transform.position.set(e.x,1,e.y);
     transform.rotation.set(-Math.PI/2,0,0);
-    transform.position.y = 1;
     transform.scale.setScalar(e.r);
     transform.updateMatrix();
     shadows.add(transform.matrix);
@@ -100,7 +77,7 @@ export function monsterCrowd(group) {
   }
 
   return {
-    flash,
+    flash, frustum,
     reset() { actors.clear(); dense = false; },
     begin(camera,height:number) {
       frame++;
@@ -132,13 +109,29 @@ export function monsterCrowd(group) {
       return pixels < (batched ? 54 : 48) ||
         distanceSq > range*range && pixels < (batched ? 99 : 91);
     },
+    // Nearby actors retain the full pose hierarchy. Submit each visible
+    // joint with its own world matrix, including bow draw and death poses.
+    addRig(rig) {
+      rig.grp.updateMatrixWorld(true);
+      glow.copy(rig.mat.emissive).multiplyScalar(rig.mat.emissiveIntensity);
+      for (const mesh of rig.root.children) {
+        if (!mesh.visible) continue;
+        let batch = parts.get(mesh.geometry.id);
+        if (!batch) {
+          batch = instances(group,mesh.geometry,rig.fine ? detailed : material,{capacity:32,culled:false});
+          parts.set(mesh.geometry.id,batch);
+        }
+        batch.add(mesh.matrixWorld,glow);
+      }
+      ground(rig.enemy);
+    },
     add(e:Enemy,facing:number,t:number) {
       let actor = actors.get(e);
       if (!actor) {
         const look = monsterLook(e);
         let batch = batches.get(look.key);
         if (!batch) {
-          batch = instances(group,bake(look),material);
+          batch = instances(group,bake(look),material,{culled:false});
           batches.set(look.key,batch);
         }
         actor = {batch,floating:look.floating,phase:variation(e.id)%628*.01,
@@ -163,6 +156,7 @@ export function monsterCrowd(group) {
         actors.delete(e);
       }
       for (const batch of batches.values()) batch.finish();
+      for (const part of parts.values()) part.finish();
       shadows.finish();
       rings.finish();
     }

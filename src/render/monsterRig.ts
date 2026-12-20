@@ -122,5 +122,5 @@ export function buildMonster(model,e:Enemy,fine:boolean) {
       }
     }
   }
-  return {mat,pose,fine,enemy:e};
+  return {mat,pose,fine,enemy:e,root};
 }

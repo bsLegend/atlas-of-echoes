@@ -58,7 +58,7 @@ function take(parent,key,build) {
   return item;
 }
 
-export function syncBrandsTotems(parent,time,st) {
+export function syncBrandsTotems(parent,time,st,models) {
   for (const pool of pools.values()) pool.used=0;
   for (const t of runtime.totems) {
     const mesh = take(parent,t.totemKind,()=>model(t.totemKind));
@@ -134,7 +134,10 @@ export function syncBrandsTotems(parent,time,st) {
     group.rotation.y=-ef.ang;
     group.scale.set(scale,scale*Math.sin(Math.PI*ef.life/ef.maxLife),scale);
   }
-  for (const {used,items} of pools.values()) for (let i=used;i<items.length;i++) items[i].visible=false;
+  for (const {used,items} of pools.values()) {
+    for (let i=used;i<items.length;i++) items[i].visible=false;
+    models.submit(items,used);
+  }
 }
 
 export function drawBrandsTotems(ctx:CanvasRenderingContext2D,project?,st?) {

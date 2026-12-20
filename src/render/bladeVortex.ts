@@ -1,3 +1,4 @@
+import { instances } from './instances';
 import type { RuntimeState } from '../types';
 
 type Player = RuntimeState['player'];
@@ -60,20 +61,16 @@ export function createBladeVortex() {
   ],3));
   steel.setIndex([0,5,1, 1,5,2, 2,5,6, 2,6,3, 3,6,4, 4,6,5, 4,5,0]);
   steel.computeVertexNormals();
-  const blade = new THREE.Mesh(steel,new THREE.MeshStandardMaterial({
+  const blades = instances(group,steel,new THREE.MeshStandardMaterial({
     color:0xf5f3ff, emissive:0x8b77c9, roughness:0.22, metalness:0.35, side:THREE.DoubleSide, flatShading:true
-  }));
-  blade.rotation.z = 0.44;
-  const trail = new THREE.Mesh(new THREE.RingGeometry(0.976,1.024,24,1,0,0.52),
-    new THREE.MeshBasicMaterial({color:0xb794ff,transparent:true,opacity:0.32,depthWrite:false,side:THREE.DoubleSide}));
-  trail.rotation.x = -Math.PI/2;
-  const orbits = Array.from({length:10},()=>{
-    const pivot = new THREE.Group();
-    const knife = blade.clone(), arc = trail.clone();
-    pivot.add(knife,arc);
-    group.add(pivot);
-    return {pivot,knife,arc};
-  });
+  }),{capacity:10});
+  const trails = instances(group,new THREE.RingGeometry(0.976,1.024,24,1,0,0.52),
+    new THREE.MeshBasicMaterial({color:0xb794ff,transparent:true,opacity:0.32,depthWrite:false,side:THREE.DoubleSide}),
+    {capacity:10});
+  const pivot = new THREE.Group(), knife = new THREE.Object3D(), arc = new THREE.Object3D();
+  knife.rotation.z = 0.44;
+  arc.rotation.x = -Math.PI/2;
+  pivot.add(knife,arc);
   return {group, update(p: Player) {
     const n = p.bvBlades.length;
     group.visible = n > 0;
@@ -81,14 +78,17 @@ export function createBladeVortex() {
     group.position.set(p.x,2,p.y);
     ring.scale.setScalar(p.bvRadius);
     ring.material.opacity = 0.28 + 0.55 * p.bvPulse;
-    orbits.forEach(({pivot,knife,arc},i)=>{
-      pivot.visible = i < n;
-      if (!pivot.visible) return;
+    for (let i=0;i<n;i++) {
       pivot.rotation.y = -p.bvSpinAngle - i * Math.PI*2 / n;
       pivot.position.y = 17 + 5*Math.sin(p.bvSpinAngle + 2*i);
       const r = orbitRadius(p,i);
       knife.position.x = r;
       arc.scale.setScalar(r);
-    });
+      pivot.updateMatrixWorld(true);
+      blades.add(knife.matrixWorld);
+      trails.add(arc.matrixWorld);
+    }
+    blades.finish();
+    trails.finish();
   }};
 }

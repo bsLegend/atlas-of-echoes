@@ -1,4 +1,0 @@
-- **Status** Feature verified on fix/gear-vendor-playtime.
-- **Files Touched** src/types.ts, src/state/save.ts, src/state/stats.ts, passive tree, loot, vendor, playtime and gear UI.
-- **Exposed Hooks/Types** SaveState.playedMs stores visible play time in milliseconds. SaveState.inverseImages stores InverseImage entries. InverseImage.stats holds two per-node rolls and InverseImage.wheelId identifies the cluster or null for a loose Image. Existing saves start with zero and an empty collection.
-- **Remaining Work** Merge after branch handoff.

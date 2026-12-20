@@ -208,7 +208,7 @@ export function getPlayerStats(): Record<string, any> {
     if (x.masteryFlag) masteryFlags.add(x.masteryFlag);
   };
 
-  const allocSet = new Set(state.allocatedNodes || []);
+  const allocSet = new Set((state.allocatedNodes || []).map(Number));
   for (const image of state.inverseImages || []) {
     if (image.wheelId === null) continue;
     for (const id of allocSet) {
@@ -474,7 +474,7 @@ export function getPlayerStats(): Record<string, any> {
   const haste = (adrenaline ? 15 : 0) + (uniques.has('perseverance') ? 15 : 0);
   atkSpd += haste;
   const slowImmune = uniques.has('kaoms_roots') || gear.avoidSlow >= 100;
-  if (!slowImmune && !masteryFlags.has('prot_immune_slow') && !shrineImpenetrable && (runtime.player.hinderT || 0) > 0) { speed = Math.round(speed * (asc.runningAssault && runtime.player.swingT>0 ? 0.85 : 0.70)); }
+  if (!slowImmune && !masteryFlags.has('prot_immune_slow') && !keystones.has('unwavering') && !shrineImpenetrable && (runtime.player.hinderT || 0) > 0) { speed = Math.round(speed * (asc.runningAssault && runtime.player.swingT>0 ? 0.85 : 0.70)); }
   if (uniques.has('maligaro')) critMulti = 300;
   if (keystones.has('eo')) critMulti = 100;
   const allAttributes = gear.allAttributes || 0;
@@ -516,8 +516,6 @@ export function getPlayerStats(): Record<string, any> {
   const attackIncrease = uniques.has('perseverance') ? Math.min(80, Math.floor(Math.min(armor,eva)/200)) : 0;
   if (keystones.has('iron_will')) dmgPct += Math.floor(armor / 18)*keystoneEffect;
   if (masteryFlags.has('res_dmg_per_aura')) dmgPct += activeAuras.size * 10;
-  if (masteryFlags.has('fire_res_regen')) hpRegen += Math.floor(Math.max(0, res) / 2);
-  if (masteryFlags.has('light_mana_scale')) lightDmgPct += Math.floor(Math.max(0, mp) / 12);
   if (masteryFlags.has('es_full_dr') && runtime.player.maxEs > 0 && runtime.player.es >= runtime.player.maxEs * 0.5) physDr += 10;
 
   // Pactspirit Standard Pet Bonuses (IIQ, IIR, Speed)
@@ -529,6 +527,7 @@ export function getPlayerStats(): Record<string, any> {
   // Map Elemental Weakness
   const elemWeakPenalty = (runtime.mode === 'map' && runtime.mapStats?.elemWeak) ? runtime.mapStats.elemWeak : 0;
   if (elemWeakPenalty) res -= elemWeakPenalty;
+  if (masteryFlags.has('fire_res_regen')) hpRegen += Math.floor(Math.max(0, res + omniSteps + (gear.elemRes || 0)) / 2);
 
   // PoE Charges: Endurance (4% Phys & Elem DR), Frenzy (4% Speed & 4% More Dmg), Power (50% Inc Crit) + Ralakesh's Impatience
   const ch = runtime.player.charges || { end:0, frenzy:0, power:0 };
@@ -574,14 +573,21 @@ export function getPlayerStats(): Record<string, any> {
   critMulti = Math.max(100, critMulti);
   extraProj = Math.max(0, Math.round(extraProj));
   projChain = Math.max(0, Math.round(projChain));
+  projFork = Math.max(0, Math.floor(projFork + 1e-6));
+  skillLvl = Math.floor(skillLvl + 1e-6);
+  maxEnd = Math.max(0, Math.floor(maxEnd + 1e-6));
+  maxFrenzy = Math.max(0, Math.floor(maxFrenzy + 1e-6));
+  maxPower = Math.max(0, Math.floor(maxPower + 1e-6));
+  proxies.maxBrands = Math.max(1, Math.floor(proxies.maxBrands + 1e-6));
   aoe = Math.max(-50, aoe);
   hp = Math.max(1, hp);
   mp = Math.max(1, mp);
   es = Math.max(0, es);
   speed = Math.max(Math.round(cls.speed * (asc.relentlessPursuit ? 1 : 0.35)), bonuses.move ? Math.round(speed) : speed);
   if (uniques.has('skyforth')) hpRegen = lifeRegenPct = 0;
-  const maxChaosRes = Math.min(90,maxRes+(asc.ravenousDoubt ? 5 : 0));
-  maxRes = uniques.has('loreweave') ? 78 : Math.min(90, Math.max(20, maxRes + (gear.maxRes || 0)));
+  const maxChaosRes = Math.min(90, 75 + (asc.ravenousDoubt ? 5 : 0));
+  const rawMaxRes = Math.floor(maxRes + (gear.maxRes || 0) + 1e-6);
+  maxRes = uniques.has('loreweave') ? 78 : Math.min(90, Math.max(20, rawMaxRes));
   let fullLife = keystones.has('ci') ? 1 : Math.max(1, Math.round(hp * Math.max(0.05, 1 + hpPct / 100) * (asc.mysteriousLineage ? 1.15 : 1)));
   const convertedLife = uniques.has('presence_chay') ? Math.floor(fullLife * 0.2) : 0;
   fullLife -= convertedLife;
@@ -593,6 +599,7 @@ export function getPlayerStats(): Record<string, any> {
   if (asc.goreSpike && !keystones.has('eo')) critMulti += Math.floor(fullLife/40);
   const maxEs = convertedLife + Math.max(0, Math.round(es * Math.max(0.1, 1 + esPct / 100)));
   const maxMp = Math.max(1, Math.round(mp * Math.max(0.05, 1 + mpPct / 100)));
+  if (masteryFlags.has('light_mana_scale')) lightDmgPct += Math.floor(Math.max(0, maxMp) / 12);
   const effectiveMaxMp = Math.max(1, Math.round(maxMp * (1 - reservedMpPct / 100)));
   const maxDarkness = asc.embraceTheDarkness ? Math.round((maxHp+maxEs)*0.35) : 0;
   const surge = asc.forceOfWill ? 1 + 0.2*Math.max(0,Math.floor(10-10*runtime.player.mp/effectiveMaxMp)) : 1;
@@ -602,7 +609,7 @@ export function getPlayerStats(): Record<string, any> {
   const jadeDr = asc.jadeHeritage ? bonuses.jade*1.5 : 0;
   const rawElementRes = Object.fromEntries(['fire','cold','light'].map(k=>[k,res+omniSteps+(gear.elemRes || 0)+(gear[k+'Res'] || 0)]));
   const elementRes = Object.fromEntries(Object.entries(rawElementRes).map(([k,v])=>[k,Math.min(maxRes,v)]));
-  const chaosRes = Math.max(-60,Math.min(maxChaosRes,res+(gear.chaosRes || 0)+(asc.ravenousDoubt ? 25 : 0)));
+  const chaosRes = keystones.has('ci') ? 100 : Math.max(-60, Math.min(maxChaosRes, res + (gear.chaosRes || 0) + (asc.ravenousDoubt ? 25 : 0)));
   const maxBlock = uniques.has('svallin') ? 65 : 75;
   const blockChance = Math.min(maxBlock,(gear.block || 0)+(asc.turtleCharm ? 20 : 0));
   const manaShare = (keystones.has('mom') ? 0.3 : 0)+(asc.forceOfWill ? 0.2 : 0);
@@ -679,7 +686,7 @@ export function getPlayerStats(): Record<string, any> {
     physAsExtraFire, lifeRegenPct, moreDot, skillDurationPct, moreSpellDmg, spellCritPct,
     activeShrines, shrineEffectMult, shrineProjSpeedMult, shrineMoreDmg, shrineKnockback, shrineDiamond, shrineEcho,
     shrineMassiveScale, shrineReplenishPct, shrineImpenetrable, shrineExtraChaosPct, shrineGloom, shrineInvuln,
-    maxRes, rawRes: Math.round(res), elemWeakPenalty, sulphurGround,
+    maxRes, rawMaxRes, rawRes: Math.round(res), elemWeakPenalty, sulphurGround,
     seqPhysExtra, seqMoreElem, seqElemPen, seqMoreDot, seqArcaneSurge, seqNonChaosAsChaos, seqMorePhys, seqDoubleDmg,
     seqCull12, seqMeleeAoeDmg, seqSpellLvl, seqAttackLvl, seqProjLongRange, seqProjPierce, seqProjSpd, seqSniperFocus,
     seqEsRegenPct: seqLifeEsRegen, seqRecoupPct, seqFortress, seqFreezeImmune,
@@ -931,5 +938,10 @@ export function resetPlayerTempBuffs() {
 }
 
 export function avoidsSlow(st) {
-  return st.uniques?.has('kaoms_roots') || !!st.gear.avoidSlow && Math.random()*100 < st.gear.avoidSlow;
+  return !!(
+    st.uniques?.has('kaoms_roots') ||
+    st.masteryFlags?.has('prot_immune_slow') ||
+    st.keystones?.has('unwavering') ||
+    (st.gear?.avoidSlow && Math.random() * 100 < st.gear.avoidSlow)
+  );
 }

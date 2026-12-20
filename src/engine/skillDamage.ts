@@ -149,6 +149,7 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
   if (unique?.has('nimis') && sk.tags.includes('Projectile')) globalMoreMult *= 1.35;
   if (st.effFrenzy > 0) globalMoreMult *= (1 + st.effFrenzy * (st.frenzyDamage ?? 4) / 100);
   if (st.keystones && st.keystones.has('glass_cannon')) globalMoreMult *= 1+0.38*(st.keystoneEffect ?? 1);
+  if (isAttack && st.keystones && st.keystones.has('rt')) globalMoreMult *= 1 + 0.25 * (st.keystoneEffect ?? 1);
   if (st.keystones && st.keystones.has('trinity') && player?.trinityTimer > 0) globalMoreMult *= 1+0.32*(st.keystoneEffect ?? 1);
   if (isSpell && st.keystones && st.keystones.has('pain_attunement') && player && player.hp < player.maxHp * (st.masteryFlags?.has('life_low55') ? 0.55 : 0.35)) globalMoreMult *= 1+0.4*(st.keystoneEffect ?? 1);
   if (isSpell && (st.moreSpellDmg || 0) > 0) {

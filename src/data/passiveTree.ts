@@ -212,7 +212,7 @@ export function getMasteryEffect(catId, effId) {
 export function getAllocatedMasteryEffectIds(excludeNodeId = null, save = state) {
   const used = new Set();
   if (!save || !save.allocatedMasteries) return used;
-  const allocSet = new Set(save.allocatedNodes || []);
+  const allocSet = new Set((save.allocatedNodes || []).map(Number));
   Object.entries(save.allocatedMasteries).forEach(([nidStr, effId]) => {
     const nid = Number(nidStr);
     if (excludeNodeId !== null && nid === excludeNodeId) return;
@@ -731,7 +731,7 @@ export const PASSIVE_WHEEL_EDGES = new Set();
     { ang:105,  corr:'105',  r:1375, name:'Vaal Pact',          desc:'Life Leech is Instant, Cannot Regenerate Life',                                     stats:{ keystone:'vaal_pact', leech:5 }, color:'#fb7185' },
     { ang:120,  corr:'120',  r:1375, name:'Blood Magic',        desc:'Skills spend Life instead of Mana (50% reduced cost), +25% Max Life, +15/kill',     stats:{ keystone:'blood_magic' }, color:'#f43f5e' },
     { ang:135,  corr:'135',  r:1375, name:'Crimson Dance',      desc:'Up to 8 Bleeds. 50% less Bleed damage and no moving bonus.', stats:{ keystone:'crimson_dance' }, color:'#dc2626' },
-    { ang:150,  corr:'150',  r:1375, name:'Resolute Technique', desc:'Never miss, +25% More Attack Dmg, Cannot Crit',                                     stats:{ keystone:'rt', dmgPct:25 }, color:'#ef4444' },
+    { ang:150,  corr:'150',  r:1375, name:'Resolute Technique', desc:'Never miss, +25% More Attack Dmg, Cannot Crit',                                     stats:{ keystone:'rt' }, color:'#ef4444' },
     { ang:165,  corr:'165',  r:1375, name:'Unwavering Stance',  desc:'Cannot be Stunned or Chilled/Slowed (+60 Life)',                                    stats:{ keystone:'unwavering', hp:60 }, color:'#fb923c' }
   ];
 
@@ -752,18 +752,18 @@ export const PASSIVE_WHEEL_EDGES = new Set();
       prev = n;
     }
     if (brand) {
-      branch(1280,'small','Brand Damage','+12% Brand Damage',{brandDmgPct:12});
+      branch(1280,'minor','Brand Damage','+12% Brand Damage',{brandDmgPct:12});
       branch(1375,'notable','Brand Equity','+2 maximum Brands, +20% Brand Duration and Recall Cooldown Recovery',{maxBrands:2,brandDurationPct:20,brandRecallCdrPct:20});
       branch(1470,'keystone','Runebinder','Attach one additional Brand per enemy. −1 maximum Totems.',{keystone:'runebinder'});
     } else {
-      branch(1280,'small','Totem Life','+10% Totem Life',{totemLifePct:10});
+      branch(1280,'minor','Totem Life','+10% Totem Life',{totemLifePct:10});
       branch(1375,'notable','Shamanistic Fury','+25% Totem Damage and Placement Speed, +20% Totem Life',{totemDmgPct:25,totemPlacementSpeedPct:25,totemLifePct:20});
       branch(1470,'keystone','Ancestral Bond','+1 maximum Totems. Your own skills deal no damage.',{keystone:'ancestral_bond'});
     }
   }
   // Keep the new branch after all saved node IDs.
   const curseAngle = deg(-112.5);
-  const mastery = add(Math.cos(curseAngle)*1280,Math.sin(curseAngle)*1280,'small','Curse Effect',
+  const mastery = add(Math.cos(curseAngle)*1280,Math.sin(curseAngle)*1280,'minor','Curse Effect',
     '+10% Curse Effect and +15% Curse Duration',{curseEffectPct:10,curseDurationPct:15},[],'#d8b4fe');
   const whispers = add(Math.cos(curseAngle)*1375,Math.sin(curseAngle)*1375,'notable','Whispers of Doom',
     'You can apply one additional Curse.',{extraCurses:1},[],'#d8b4fe');

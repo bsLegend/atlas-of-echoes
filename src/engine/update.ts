@@ -314,7 +314,7 @@ export function update(dt) {
   p.exileVulnerability = Math.max(0,(p.exileVulnerability || 0)-dt);
   if (p.exilePoison > 0) {
     p.exilePoison -= dt;
-    if (!st.purityImmune) damagePlayer(p.maxHp*0.025*dt*(p.poisonScale ?? 1),true,{ dmgType:'chaos', source:'Poison Shot' });
+    if (!st.purityImmune && !st.keystones.has('ci')) damagePlayer(p.maxHp*0.025*dt*(p.poisonScale ?? 1),true,{ dmgType:'chaos', source:'Poison Shot' });
   }
   p.hinderT = Math.max(0, (p.hinderT || 0) - ailmentDt);
 

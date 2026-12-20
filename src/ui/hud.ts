@@ -1533,7 +1533,7 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
       isDebuff: true,
     });
   }
-  if (!st.uniques.has('kaoms_roots') && !st.masteryFlags?.has('prot_immune_slow') && !st.shrineImpenetrable && (p.hinderT || 0) > 0) {
+  if (!st.uniques.has('kaoms_roots') && !st.masteryFlags?.has('prot_immune_slow') && !st.keystones?.has('unwavering') && !st.shrineImpenetrable && (p.hinderT || 0) > 0) {
     const sec = p.hinderT.toFixed(1);
     buffs.push({
       key: 'hindered',

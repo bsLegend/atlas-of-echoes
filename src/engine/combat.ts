@@ -1260,7 +1260,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   if (!proxy && grantsCombatRush) p.combatRushT = 4.0;
 
   // Point Blank Keystone
-  if (st.keystones.has('point_blank')) {
+  if (projectile && st.keystones.has('point_blank')) {
     const dist = Math.hypot(e.x - (hitOpts.originX ?? p.x), e.y - (hitOpts.originY ?? p.y));
     hitMult *= dist < 240 ? 1.4 : (dist > 420 ? 0.8 : 1.0);
   }

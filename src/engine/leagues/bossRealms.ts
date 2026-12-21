@@ -103,7 +103,7 @@ function startBossRealm(realmId: BossRealmId, proc: LeagueProc) {
   runtime.props = [];
   runtime.portalPos = null;
   runtime.targetEnemy = null;
-  runtime._ashProcCd = 0;
+  runtime.storm = runtime.crawler = undefined;
   runtime.shrines = [];
   runtime.activeShrines = {};
   runtime.strongboxes = [];

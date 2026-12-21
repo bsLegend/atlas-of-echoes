@@ -40,7 +40,7 @@ export function findEnemiesNear(x, y, radius, limit=80) {
 
 type Burst = {
   targets: typeof runtime.enemies; index: number; depth: number;
-  dmg: number; elem: string; dmgMap: Record<string, any> | null; hitOpts: Record<string, any>;
+  sourceSkillId: string | null; dmg: number; elem: string; dmgMap: Record<string, any> | null; hitOpts: Record<string, any>;
 };
 let buffered = false;
 let owner: typeof state, world: typeof runtime.enemies;
@@ -70,7 +70,7 @@ export function drainBursts(deadline: number) {
       runtime._explodeDepth = burst.depth;
       const target = burst.targets[burst.index++];
       if (!target.dead) {
-        applyDamage(target, burst.dmg, burst.elem, [], null, false, true, burst.dmgMap, burst.hitOpts, batch);
+        applyDamage(target, burst.dmg, burst.elem, [], burst.sourceSkillId, false, true, burst.dmgMap, burst.hitOpts, batch);
         if (bursts[head] !== burst || world !== runtime.enemies || owner !== state || runtime.mode !== 'map') {
           head = 0;
           checkWorld();
@@ -89,10 +89,10 @@ export function drainBursts(deadline: number) {
 export function hitEnemiesInRadius(x, y, rad, dmg, elem, supps, sourceSkillId, canCombo, isTriggered=false, dmgMap=null, hitOpts: Record<string, any> = {}) {
   // Snapshot targets before any nested hits, movement or death effects.
   const targets = hitOpts.exactRadius ? findEnemiesNear(x, y, rad, Infinity) : findEnemiesNear(x, y, rad+24, 120);
-  if (buffered && runtime.mode === 'map' && isTriggered && !sourceSkillId && !canCombo && !supps.length && targets.length) {
+  if (buffered && runtime.mode === 'map' && isTriggered && (!sourceSkillId || sourceSkillId==='herald_ice') && !canCombo && !supps.length && targets.length) {
     checkWorld();
     if (targets.length >= 12 || bursts.length) {
-      bursts.push({ targets, index:0, depth:runtime._explodeDepth || 0, dmg, elem, dmgMap, hitOpts });
+      bursts.push({ sourceSkillId, targets, index:0, depth:runtime._explodeDepth || 0, dmg, elem, dmgMap, hitOpts });
       return;
     }
   }

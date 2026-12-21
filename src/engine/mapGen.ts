@@ -62,7 +62,7 @@ export function enterHideout() {
   runtime.consecratedZones = [];
   runtime.zealotryGroundCd = 0;
   runtime._castHits = new Map();
-  runtime._ashProcCd = 0;
+  runtime.storm = runtime.crawler = undefined;
   runtime.shrines = [];
   runtime.activeShrines = {};
   runtime.strongboxes = [];
@@ -185,7 +185,7 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
   runtime.consecratedZones = [];
   runtime.zealotryGroundCd = 0;
   runtime._castHits = new Map();
-  runtime._ashProcCd = 0;
+  runtime.storm = runtime.crawler = undefined;
   runtime.shrines = [];
   runtime.activeShrines = {};
   runtime.strongboxes = [];

@@ -661,17 +661,24 @@ export function gemProgress(gem: GemProgress) {
   return 'Level ' + gem.level + ' / ' + cap + ' · ' + progress;
 }
 
+function heraldDetails(sk) {
+  if (sk.buffMin) return 'Adds '+sk.buffMin+'-'+sk.buffMax+' to attacks and spells. Secondary hit deals '+sk.baseMin+'-'+sk.baseMax+'.';
+  if (sk.physAsExtraFire) return sk.physAsExtraFire+'% physical as extra fire. '+sk.moreBurnPct+'% more burning damage.';
+  return 'Per Virulence, the Crawler gains '+sk.physMinPerVir+'-'+sk.physMaxPerVir+' physical damage, '+sk.incPhysPctPerVir+'% increased physical damage and '+sk.incAtkSpdPctPerVir+'% increased attack speed.';
+}
+
 export function showAuraGemTooltip(e: MouseEvent, kind: string, id: string, level: number, index = -1) {
   const item = level ? state.gemInventory[index] : state.equippedAuraGems[id]?.active;
   level ||= item?.level || 1;
   const support = kind === 'auraSupport';
   const gem = support ? AURA_SUPPORTS[id] : AURAS[id];
+  const herald = !support && AURAS[id]?.type==='herald' ? skillAtLevel(AURAS[id],level+gearSkillLevel(AURAS[id],getPlayerStats())) : null;
   if (!gem) return;
   const box = document.getElementById('itemTooltip');
   box.innerHTML = `<div class="poe-card"><div class="poe-hdr" style="color:${gem.color || '#e9d5ff'}">${gemArt(id,gem.color,kind,32)} ${gem.name}</div>
     ${support ? '' : '<div class="text-xs text-cyan-200 px-3 pt-2">' + gemProgress(item || { level }) + '</div>'}
     <div class="p-3 text-xs">${support ? gem.bonus + '% · ' + gem.description :
-      gem.desc + '<br>Base reservation ' + gem.res + '% mana'}<br>${support ? 'Aura Support' : 'Passive Aura'}</div></div>`;
+      gem.desc + (herald ? '<br>'+heraldDetails(herald) : '') + '<br>Base reservation ' + gem.res + '% mana'}<br>${support ? 'Aura Support' : herald ? herald.tags.join(' / ') : 'Passive Aura'}</div></div>`;
   box.classList.remove('hidden');
   positionTooltip(e);
 }

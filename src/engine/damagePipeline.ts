@@ -23,7 +23,10 @@ function snapshot(st) {
     seqMeleeAoeDmg, spellIncrease, dmgPct, physDmgPct, elemDmgPct, fireDmgPct, coldDmgPct, lightDmgPct,
     brandDmgPct, totemDmgPct, chaosDmgPct, season } = st;
   return {
-    stats:{ str:st.str, classDamage:st.classDamage, effPower:st.effPower, effEnd:st.effEnd, effectiveMaxMp:st.effectiveMaxMp, manaCost:st.manaCost,
+    stats:{
+      addedSpellColdMin:st.addedSpellColdMin, addedSpellColdMax:st.addedSpellColdMax,
+      addedSpellLightMin:st.addedSpellLightMin, addedSpellLightMax:st.addedSpellLightMax,
+      str:st.str, classDamage:st.classDamage, effPower:st.effPower, effEnd:st.effEnd, effectiveMaxMp:st.effectiveMaxMp, manaCost:st.manaCost,
       gear:st.gear, uniques:st.uniques, omniMore:st.omniMore, squireActive:st.squireActive, attackIncrease:st.attackIncrease,
       rawFlatDmg, physAsExtraFire, seqPhysExtra, seqNonChaosAsChaos, shrineExtraChaosPct,
       conv, keystones, effFrenzy, frenzyDamage, keystoneEffect, masteryFlags, moreSpellDmg,

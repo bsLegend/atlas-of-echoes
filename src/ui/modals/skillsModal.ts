@@ -646,6 +646,8 @@ export function inspectAura(idx: number, change = false) {
   if (change || !state.auraSlots[idx]) openGemPicker('aura');
 }
 
+// The skills panel pauses simulation, so use real time for instant toggles.
+const heraldReady = new Map<string,number>();
 export function editAura(action: string, id: string, idx: number) {
   const selected = state.auraSlots[auraSlot];
   const equipped = state.equippedAuraGems[selected];
@@ -654,11 +656,18 @@ export function editAura(action: string, id: string, idx: number) {
   if (action === 'remove-aura-support') return finishChange(changeSupport(selected, idx, null, 'auraSupport'));
   if (action === 'toggle-aura') {
     if (id !== selected || getPlayerStats().grantedAuraId === id) return;
+    const herald = AURAS[id]?.type==='herald';
+    if (herald && performance.now() < (heraldReady.get(id) || 0)) return;
     const enabled = state.activeAuras.includes(id);
     if (enabled) state.activeAuras = state.activeAuras.filter(a => a !== id);
     else {
       state.activeAuras.push(id);
       if (!getPlayerStats().activeAuras.has(id)) { state.activeAuras.pop(); return; }
+    }
+    if (herald) {
+      heraldReady.set(id,performance.now()+AURAS[id].cd*1000);
+      if (enabled && id==='herald_agony') runtime.crawler = undefined;
+      if (enabled && id==='herald_thunder') runtime.storm = undefined;
     }
     audio.playAuraToggle(!enabled);
   } else return;

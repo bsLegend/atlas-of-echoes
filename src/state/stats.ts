@@ -17,7 +17,7 @@ import { PASSIVE_NODES } from '../data/passiveTree';
 
 import { HH_MOD_STATS } from '../data/rareMods';
 
-import { AURAS, SKILLS } from '../data/skills';
+import { AURAS, SKILLS, HERALD_SKILLS, gearSkillLevel } from '../data/skills';
 
 import { calculateSkillDamage } from '../engine/skillDamage';
 
@@ -87,7 +87,7 @@ export function getPlayerStats(): Record<string, any> {
     igniteChance:0, shockChance:0, freezeChance:0, scorchChance:0, brittleChance:0, sapChance:0, bleedChance:0, poisonChance:0,
     nonDamagingAilmentEffect:0, shockEffectMod:0, chillEffectMod:0, scorchEffectMod:0, brittleEffectMod:0, sapEffectMod:0,
     ailmentDuration:0, freezeDuration:0, igniteDuration:0, bleedDuration:0, poisonDuration:0,
-    ailmentDamage:0, dotDamage:0, bleedDamage:0, dotMultiplier:0, fireDotMulti:0, physDotMulti:0, chaosDotMulti:0,
+    ailmentDamage:0, burnDmgPct:0, dotDamage:0, bleedDamage:0, dotMultiplier:0, fireDotMulti:0, physDotMulti:0, chaosDotMulti:0,
     fasterAilments:0, fasterIgnite:0, fasterBleed:0, fasterPoison:0,
     allDamageCanIgnite:false, allDamageCanShock:false, allDamageCanChill:false, allDamageCanPoison:false
   };
@@ -336,11 +336,32 @@ export function getPlayerStats(): Record<string, any> {
 
   if (keystones.has('runebinder')) proxies.maxBrandsPerEnemy++;
   if (keystones.has('ancestral_bond')) proxies.maxTotems++;
+  const heralds: Record<string,import('../types').SkillDef> = {};
+  const heraldFlat: Record<string,number> = {};
   const alliedAuras: Record<string,number> = {};
   let pridePct = 0;
   // Passive Buffs / Auras (Mana Reservation scaled by Reservation Efficiency)
   activeAuras.forEach(aid => {
     const au = AURAS[aid]; if (!au) return;
+    if (HERALD_SKILLS[aid]) {
+      const bonus = gearSkillLevel(au,{gear,skillLvl,seqSpellLvl});
+      const lvl = effectiveAuraLevels[aid] = Math.floor(effectiveAuraLevels[aid]+bonus);
+      const sk = heralds[aid] = skillAtLevel(au,lvl);
+      const effect = auraCosts[aid].multiplier;
+      if (sk.buffMin) {
+        for (const kind of ['Attack','Spell']) {
+          const key = 'added'+kind+(sk.elem==='cold'?'Cold':'Light');
+          heraldFlat[key+'Min'] = sk.buffMin*effect;
+          heraldFlat[key+'Max'] = sk.buffMax*effect;
+        }
+      }
+      if (sk.physAsExtraFire) physAsExtraFire += sk.physAsExtraFire*effect;
+      if (sk.poisonChance) {
+        ailments.poisonChance += sk.poisonChance*effect;
+        heraldFlat.morePoisonDmg = sk.morePoisonDmg*effect;
+      }
+      return;
+    }
     const lvl = effectiveAuraLevels[aid] || 1;
     const sc = (1 + (lvl - 1) * 0.10) * auraEffMult * auraCosts[aid].multiplier;
     alliedAuras[aid] = sc*(a(19641)&&['anger','hatred','wrath','purity'].includes(aid)?1.5:1);
@@ -468,7 +489,6 @@ export function getPlayerStats(): Record<string, any> {
   }
   if (activeShrines.shrine_diamond && activeShrines.shrine_diamond.t > 0) {
     shrineDiamond = true;
-    crit = 100;
   }
   if (activeShrines.shrine_echo && activeShrines.shrine_echo.t > 0) {
     atkSpd += Math.round(45 * shrineEffectMult);
@@ -762,7 +782,7 @@ export function getPlayerStats(): Record<string, any> {
     str, dex, int, accuracy,
     attackCrit:(gear.attackCrit || 0)+accuracy/100,
     frenzyDamage, frenzySpeed, attackSpeedBonus:(warlord ? 10 : 0)+bonuses.rush+(gear.attackSpeed || 0),
-    ...proxies, alliedAuras,
+    ...proxies, alliedAuras, heralds, ...heraldFlat,
     actionOnlySpeed,
     actionSpeed: (1+actionOnlySpeed/100)*(chilled ? 0.65 : 1),
     castSpeedBonus:(bonuses.haste ? 35 : bonuses.cast)+(gear.castSpeed || 0),
@@ -788,6 +808,7 @@ export function getPlayerStats(): Record<string, any> {
       physToFire: convPhysToFire, physToCold: convPhysToCold, physToLight: convPhysToLight,
       lightToCold: convLightToCold, lightToFire: convLightToFire, coldToFire: convColdToFire, elemToChaos: convElemToChaos
     },
+    secondaryCrit:Math.max(0,crit-cls.crit*(1+powerCrit*.5))+(gear.baseCrit||0),
     crit:finalCrit, critMulti, speed:a(5819)||a(23225)?Math.max(cls.speed,speed):speed, atkSpd, spdMult, leech, extraProj, projChain, projFork, explodePct, resEff,
     lifeOnKill, manaOnKill, esOnKill, hpRegen, mpRegen, dotMulti,
     aoe, res:Math.min(maxRes, res), armor:Math.round(armor), eva:Math.round(eva), armorPct, evaPct, dodge, rawDodge, maxDodge, cdr, cdrMult, iiq, iir, skillLvl, manaCost, keystones, uniques, masteryFlags
@@ -971,6 +992,7 @@ export function computeSkillDamageBreakdown(skillId, st, rawSupps: string[] = []
 }
 
 export function skillBaseCrit(sk, st) {
+  if (sk?.isSecondary) return st.secondaryCrit ?? st.gear?.baseCrit ?? 0;
   if (st.shrineDiamond || st.keystones?.has('rt')) return st.crit;
   const attack = sk?.kind === 'attack' || sk?.tags?.includes('Attack');
   const base = attack ? st.weapon?.baseCrit : st.asc?.sunderTheFlesh ? null : sk?.baseCrit;
@@ -1043,7 +1065,7 @@ export function resetPlayerTempBuffs() {
   runtime.consecratedZones = [];
   runtime.zealotryGroundCd = 0;
   runtime._castHits = new Map();
-  runtime._ashProcCd = 0;
+  runtime.storm = runtime.crawler = undefined;
   runtime.activeShrines = {};
   runtime.pendingEchoCasts = [];
   runtime.pendingBarrageShots = [];

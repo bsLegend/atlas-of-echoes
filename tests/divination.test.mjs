@@ -63,7 +63,8 @@ test('all sets pay once, preserve leftovers, item levels and implicits through m
     assert.ok(item.implicits.every(m=>m.source === 'corruption'));
   }
   assert.equal(saved.gemInventory.at(-2).level,21);
-  assert.equal(saved.gemInventory.at(-2).kind,'active');
+  const reward = saved.gemInventory.at(-2);
+  assert.equal(reward.kind,reward.gemId.startsWith('herald_') ? 'aura' : 'active');
   assert.equal(saved.ownedActivationMediums.length,1);
   const m = saved.ownedActivationMediums[0];
   assert.deepEqual(saved.gemInventory.at(-1), { kind:'medium', id:m.uid, gemId:m.mediumId, level:m.tier });

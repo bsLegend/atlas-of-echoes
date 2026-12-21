@@ -26,6 +26,7 @@ function resetCombat() {
   runtime.pendingEchoCasts = [];
   runtime.pendingBarrageShots = [];
   runtime.phantasms = [];
+  runtime.storm = runtime.crawler = undefined;
   runtime.effects = [];
   runtime.particles = [];
   runtime.floaters = [];

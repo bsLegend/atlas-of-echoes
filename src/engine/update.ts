@@ -45,6 +45,7 @@ import { dropLootAt, pullPickup, stackNewPickups } from './loot';
 
 import { isWalkable } from './mapGen';
 
+import { updateHeralds } from './heralds';
 import { findEnemiesNear, hitEnemiesInRadius, rebuildSpatial } from './spatial';
 
 import { audio } from '../render/audio';
@@ -207,7 +208,6 @@ export function update(dt) {
       else if (!st.keystones.has('vaal_pact')) p.hp = Math.min(Math.max(p.hp,p.maxHp), p.hp + st.lifeRecovery * zHeal);
     }
   }
-  if ((runtime._ashProcCd || 0) > 0) runtime._ashProcCd = Math.max(0, runtime._ashProcCd - dt);
   if ((p._invulnMsgCd || 0) > 0) p._invulnMsgCd = Math.max(0, p._invulnMsgCd - dt);
   const ailmentDt = dt/Math.max(0.1,1-(st.gear.ailmentReduction || 0)/100);
   if ((p.freezeT || 0) > 0) p.freezeT = (st.tree.a(47630)||st.shrineImpenetrable || st.seqFreezeImmune || st.uniques.has('kaoms_roots') || st.gear.avoidSlow >= 100) ? 0 : Math.max(0, p.freezeT - ailmentDt);
@@ -515,6 +515,7 @@ export function update(dt) {
   }
 
   rebuildSpatial();
+  updateHeralds(dt,st);
   updateCurseSupports(dt,st);
   if (p.bvBlades.length) updateBladeVortex(dt, st);
   if (runtime.totems.length) updateTotems(dt,st);
@@ -689,9 +690,10 @@ export function update(dt) {
     }
     if (e.bane || grounds.length) e.hp -= curseDotDamage(e,dt,st,grounds);
     if (e.ashBurn > 0) {
-      e.ashBurn -= decay;
+      const burnTime = Math.min(e.ashBurn,dt);
+      e.ashBurn -= dt;
       const preAshHp = e.hp;
-      let ashTick = (e.ashBurnDps || 0) * (1 + (st.moreDot || 0) / 100) * dt;
+      let ashTick = (e.ashBurnDps || 0) * burnTime;
       ashTick *= curseTaken(e,cm,'fire',true)*taken(e,st.uniques.has('yoke'))*(cm.fireResDelta/100+(e.mods?.some(m=>m.id==='elem_resistant') ? 0.6 : 1)+(a?.scorchEffect||0)+(a?.combustion||0));
       if (e.expMods && e.expMods.length) {
         for (const em of e.expMods) {

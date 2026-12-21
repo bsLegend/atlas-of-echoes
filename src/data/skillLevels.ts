@@ -180,8 +180,157 @@ function damageRow(id:string, c:Curve, l:number):Row {
   return [start[0]+Math.round((l-a)*(c.cost[1]-c.cost[0])/19),Math.round(start[1]*factor),Math.round(start[2]*factor)];
 }
 
+export const HERALD_ICE_LEVELS: Record<number, [number, number, number, number, number]> = {
+  1:  [16,  4,   5,   18,   26],
+  2:  [20,  5,   7,   23,   35],
+  3:  [24,  6,   8,   30,   45],
+  4:  [28,  7,  10,   38,   57],
+  5:  [31,  8,  12,   45,   67],
+  6:  [34,  9,  14,   53,   80],
+  7:  [37, 10,  16,   62,   94],
+  8:  [40, 12,  18,   73,  110],
+  9:  [43, 13,  20,   85,  128],
+  10: [46, 15,  23,   99,  149],
+  11: [49, 17,  26,  115,  173],
+  12: [52, 19,  29,  134,  200],
+  13: [55, 22,  33,  154,  232],
+  14: [58, 24,  37,  178,  267],
+  15: [60, 26,  39,  195,  293],
+  16: [62, 28,  42,  214,  321],
+  17: [64, 30,  46,  235,  352],
+  18: [66, 33,  49,  257,  386],
+  19: [68, 35,  53,  282,  422],
+  20: [70, 38,  56,  308,  462],
+  21: [72, 40,  61,  337,  505],
+  22: [74, 43,  65,  368,  552],
+  23: [76, 46,  70,  402,  603],
+  24: [78, 50,  75,  438,  658],
+  25: [80, 53,  80,  478,  717],
+  26: [82, 57,  85,  521,  782],
+  27: [84, 61,  91,  568,  852],
+  28: [86, 65,  98,  619,  928],
+  29: [88, 69, 104,  674, 1010],
+  30: [90, 74, 111,  733, 1100],
+};
+
+export const HERALD_THUNDER_LEVELS: Record<number, [number, number, number, number, number]> = {
+  1:  [16,  2,   7,   1,   31],
+  2:  [20,  2,   9,   1,   42],
+  3:  [24,  3,  11,   1,   58],
+  4:  [28,  3,  14,   2,   78],
+  5:  [31,  4,  16,   2,   96],
+  6:  [34,  5,  18,   3,  120],
+  7:  [37,  5,  21,   3,  147],
+  8:  [40,  6,  24,   4,  179],
+  9:  [43,  7,  27,   4,  218],
+  10: [46,  8,  31,   5,  264],
+  11: [49,  9,  35,   7,  317],
+  12: [52, 10,  39,   8,  380],
+  13: [55, 11,  44,  10,  453],
+  14: [58, 12,  49,  11,  539],
+  15: [60, 13,  53,  13,  611],
+  16: [62, 14,  57,  15,  691],
+  17: [64, 15,  61,  16,  779],
+  18: [66, 16,  66,  18,  878],
+  19: [68, 18,  71,  20,  986],
+  20: [70, 19,  76,  23, 1108],
+  21: [72, 20,  81,  26, 1230],
+  22: [74, 22,  87,  29, 1364],
+  23: [76, 23,  94,  32, 1512],
+  24: [78, 25, 100,  36, 1675],
+  25: [80, 27, 107,  40, 1854],
+  26: [82, 29, 115,  45, 2050],
+  27: [84, 31, 123,  50, 2264],
+  28: [86, 33, 131,  56, 2500],
+  29: [88, 35, 140,  62, 2758],
+  30: [90, 37, 150,  68, 3041],
+};
+
+export const HERALD_ASH_LEVELS: Record<number, [number, number, number]> = {
+  1:  [16,  0, 15],
+  2:  [20,  2, 15],
+  3:  [24,  4, 15],
+  4:  [28,  6, 15],
+  5:  [31,  8, 15],
+  6:  [34, 10, 16],
+  7:  [37, 12, 16],
+  8:  [40, 14, 16],
+  9:  [43, 16, 17],
+  10: [46, 18, 17],
+  11: [49, 20, 17],
+  12: [52, 22, 18],
+  13: [55, 24, 18],
+  14: [58, 26, 18],
+  15: [60, 28, 19],
+  16: [62, 30, 19],
+  17: [64, 32, 19],
+  18: [66, 34, 20],
+  19: [68, 36, 20],
+  20: [70, 38, 20],
+  21: [72, 40, 21],
+  22: [74, 42, 21],
+  23: [76, 44, 21],
+  24: [78, 46, 21],
+  25: [80, 48, 22],
+  26: [82, 50, 22],
+  27: [84, 52, 22],
+  28: [86, 54, 23],
+  29: [88, 56, 23],
+  30: [90, 58, 23],
+};
+
+export const HERALD_AGONY_LEVELS: Record<number, [number, number, number, number, number]> = {
+  1:  [16,  1,   3,  5, 2],
+  2:  [20,  2,   4,  5, 2],
+  3:  [24,  3,   5,  5, 2],
+  4:  [28,  3,   6,  6, 2],
+  5:  [31,  4,   8,  6, 3],
+  6:  [34,  5,  10,  6, 3],
+  7:  [37,  6,  12,  6, 3],
+  8:  [40,  8,  14,  6, 3],
+  9:  [43,  9,  17,  7, 3],
+  10: [46, 11,  21,  7, 3],
+  11: [49, 13,  25,  7, 3],
+  12: [52, 16,  30,  7, 3],
+  13: [55, 19,  35,  8, 4],
+  14: [58, 23,  42,  8, 4],
+  15: [60, 26,  47,  8, 4],
+  16: [62, 29,  53,  8, 4],
+  17: [64, 32,  60,  8, 4],
+  18: [66, 36,  67,  9, 4],
+  19: [68, 40,  75,  9, 4],
+  20: [70, 45,  84,  9, 4],
+  21: [72, 51,  94,  9, 5],
+  22: [74, 57, 105,  9, 5],
+  23: [76, 63, 117, 10, 5],
+  24: [78, 71, 131, 10, 5],
+  25: [80, 79, 146, 10, 5],
+  26: [82, 88, 163, 10, 5],
+  27: [84, 98, 182, 10, 5],
+  28: [86, 109, 203, 11, 5],
+  29: [88, 122, 226, 11, 6],
+  30: [90, 136, 252, 11, 6],
+};
+
+function heraldAtLevel(sk:SkillDef, level:number):SkillDef {
+  const row = Math.min(30,level);
+  const common = {...sk,baseCritChance:0,reqLvlStart:16};
+  if (sk.id==='herald_ash') {
+    const [reqLvl,moreBurnPct,physAsExtraFire] = HERALD_ASH_LEVELS[row];
+    return {...common,reqLvl,moreBurnPct,physAsExtraFire:level>=40 ? 25 : level>=35 ? 24 : physAsExtraFire};
+  }
+  if (sk.id==='herald_agony') {
+    const [reqLvl,physMinPerVir,physMaxPerVir,incPhysPctPerVir,incAtkSpdPctPerVir] = HERALD_AGONY_LEVELS[row];
+    return {...common,reqLvl,physMinPerVir,physMaxPerVir,incPhysPctPerVir,incAtkSpdPctPerVir};
+  }
+  const table = sk.id==='herald_ice' ? HERALD_ICE_LEVELS : HERALD_THUNDER_LEVELS;
+  const [reqLvl,buffMin,buffMax,baseMin,baseMax] = table[row];
+  return {...common,reqLvl,buffMin,buffMax,baseMin,baseMax,baseDmg:(baseMin+baseMax)/2};
+}
+
 export function skillAtLevel(sk:SkillDef, level:number):SkillDef {
   const id = sk.id, c = curves[id];
+  if (sk.type==='herald') return heraldAtLevel(sk,Math.max(1,Math.floor(level)));
   if (!c) return sk;
   const l = Math.max(1,Math.floor(level));
   const [mana,min,max] = damageRow(id,c,l);

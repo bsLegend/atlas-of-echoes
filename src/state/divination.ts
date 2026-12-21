@@ -1,6 +1,6 @@
 import { cards, type Card } from '../data/divination';
 import { CURRENCIES } from '../data/currencies';
-import { SKILLS } from '../data/skills';
+import { HERALD_SKILLS, SKILLS } from '../data/skills';
 import { ACTIVATION_MEDIUMS } from '../data/supports';
 import { UNIQUES } from '../data/uniques';
 import { inventoryCapacity } from '../engine/ascendancy';
@@ -14,7 +14,7 @@ export function describeReward({ reward: r }: Card) {
   switch (r.kind) {
     case 'card': return '1 × ' + cards.find(c => c.id === r.id).name;
     case 'currency': return r.amount + ' × ' + (r.id ? CURRENCIES[r.id].name : 'Random currency');
-    case 'skill': return 'Level ' + r.level + ' random active skill gem';
+    case 'skill': return 'Level ' + r.level + ' random active skill or Herald gem';
     case 'medium': return 'Random Activation Medium';
     case 'unique': {
       const prefix = r.corrupted ? (r.implicits === 2 ? 'Double corrupted ' : 'Corrupted ') : '';
@@ -58,10 +58,11 @@ export function exchangeCard(id: string) {
     case 'skill': {
       const error = spaceError();
       if (error) return { error };
-      const skills = Object.keys(SKILLS);
+      const skills = [...Object.keys(SKILLS), ...Object.keys(HERALD_SKILLS)];
       const skill = skills[Math.floor(Math.random() * skills.length)];
-      state.gemInventory.push(createGem('active', skill, r.level));
-      received = 'Level ' + r.level + ' ' + SKILLS[skill].name;
+      const herald = HERALD_SKILLS[skill];
+      state.gemInventory.push(createGem(herald ? 'aura' : 'active', skill, r.level));
+      received = 'Level ' + r.level + ' ' + (herald || SKILLS[skill]).name;
       break;
     }
     case 'medium': {

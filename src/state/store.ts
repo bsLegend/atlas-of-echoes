@@ -112,7 +112,6 @@ const createRuntime = (): RuntimeState => ({
   zealotryGroundCd: 0,
   _castSeq: 0,
   _castHits: new Map(),
-  _ashProcCd: 0,
   shrines: [],
   activeShrines: {},
   strongboxes: [],

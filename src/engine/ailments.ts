@@ -14,6 +14,7 @@ export interface HitAilmentContext {
   isCrit?: boolean;
   isAttack?: boolean;
   isSpell?: boolean;
+  cannotShock?: boolean;
   critMultiplier?: number;
   overload?: boolean;
   random?: () => number;
@@ -213,7 +214,7 @@ export function applyHitAilments(ctx: HitAilmentContext) {
   if (!blocked) {
     if (!secrets) {
       const shock = s.allDamageCanShock ? total(hit) : (s.elementalCanShock ? elemental(hit) : hit.light||0)+(s.physCanShock ? hit.phys||0 : 0);
-      effect('shock',shock*overcharge,isCrit);
+      if (!ctx.cannotShock) effect('shock',shock*overcharge,isCrit);
       effect('chill',s.allDamageCanChill ? total(hit) : hit.cold,true);
       if (s.guaranteedChill && hit.cold>0 && !added.some(i=>i.type==='chill')) add('chill',0.1,2);
       const freezing = s.keystones?.has('roiling_tempest')?0:s.allDamageCanFreeze ? total(hit) : hit.cold;
@@ -235,6 +236,7 @@ export function applyHitAilments(ctx: HitAilmentContext) {
       + (type==='bleed'?0:s.gear?.[type+'Damage']||0)+(ctx.stats?.targetMods?.[type+'Damage']||0)+(ctx.stats?.targetMods?.dotDamage||0)+stat('ailmentDamage')+stat('dotDamage')+stat(type+'Damage')+stat(element+'DmgPct')
       + (type==='ignite' && s.uniques?.has('taming') ? 20*elementalCount(a) : 0);
     let scale = more*(1+stat('moreDot')/100);
+    if(type==='poison') scale*=1+stat('morePoisonDmg')/100;
     if(type==='poison'&&s.gear?.cursePoison&&e.curses?.length) scale*=1.35;
     if(type==='poison'&&isCrit&&s.gear?.critPoison) scale*=1.35;
     if(type==='ignite'&&s.gear?.fireIgnite&&hit.fire) scale*=1.3;

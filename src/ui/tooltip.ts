@@ -388,17 +388,10 @@ function renderEquipmentDetails(it, opts: Record<string, any>, implicitsHtml:str
       ${hint ? `<div class="text-[9.5px] text-center text-cyan-300/90 pt-0.5">${hint}</div>` : ''}`;
 }
 
-let inspected: {it:any; opts:any; event:MouseEvent} | null = null;
-export function inspectGear(alt:boolean) {
-  if (!inspected || document.getElementById('itemTooltip')?.classList.contains('hidden')) return;
-  const {it,opts,event} = inspected;
-  showTooltip(event,it,opts,alt);
-}
-
-export function showTooltip(e, it, opts: Record<string, any> = {}, alt = !!e?.altKey) {
-  inspected = {it,opts,event:e};
+export function showTooltip(e, it, opts: Record<string, any> = {}) {
   if (!it) return;
   const box = document.getElementById('itemTooltip');
+  const showRollRanges = opts.showRollRanges ?? true;
   const compare = !it.jewel && opts.compare !== false;
   let equippedItem = null;
   let emptySlotCompare = false;
@@ -427,11 +420,11 @@ export function showTooltip(e, it, opts: Record<string, any> = {}, alt = !!e?.al
       emptySlotCompare,
       shopCost: opts.shopCost || null,
       hint: opts.hint || null,
-      showRollRanges: alt || !!opts.showRollRanges,
+      showRollRanges,
       isCodexPreview: !!opts.isCodexPreview
     });
     if (equippedItem) {
-      html += renderItemCardHtml(equippedItem, { badgeLabel: eqLabel, showRollRanges:alt });
+      html += renderItemCardHtml(equippedItem, { badgeLabel: eqLabel, showRollRanges });
     }
     box.innerHTML = html;
     box.classList.remove('hidden');
@@ -445,7 +438,7 @@ export function showTooltip(e, it, opts: Record<string, any> = {}, alt = !!e?.al
     emptySlotCompare: false,
     shopCost: opts.shopCost || null,
     hint: opts.hint || null,
-    showRollRanges: alt || !!opts.showRollRanges,
+    showRollRanges,
     isCodexPreview: !!opts.isCodexPreview
   });
   box.classList.remove('hidden');
@@ -986,7 +979,6 @@ export function syncActiveBuffTooltip(buffs: HudBuffInfo[]): void {
 }
 
 export function hideTooltip() {
-  inspected = null;
   const box = document.getElementById('itemTooltip');
   if (box) {
     box.dataset.mode = '';

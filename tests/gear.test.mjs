@@ -17,7 +17,7 @@ const { SKILLS, gearSkillLevel } = await load('data/skills');
 const { createNewSave, migrateSave } = await load('state/save');
 const { setState } = await load('state/store');
 const { skillBaseCrit, getPlayerStats, computeSkillCastParams, computeSkillDamageBreakdown } = await load('state/stats');
-const { renderItemCardHtml } = await load('ui/tooltip');
+const { renderItemCardHtml, showTooltip } = await load('ui/tooltip');
 const { applyOrbMutation, getHinekoraPreview, applyForeseenSnapshot } = await load('ui/modals/crafting');
 const { monsterLootBonus, rollDrop, rollCurrency } = await load('engine/dropRoll');
 const {mitigateElements} = await load('engine/ascendancyEffects');
@@ -627,6 +627,24 @@ test('legacy migration preserves rolls through reload and inspection hides inter
   assert.match(card,/IMPLICIT.*PREFIX.*SUFFIX/s);
   for (const label of ['IMPLICIT','PREFIX','SUFFIX']) assert.equal(card.split(label).length,2);
   assert.doesNotMatch(card,/Shield &bull; Offhand/i);
+});
+
+test('hover shows affix groups and tiers on both item cards without Alt', () => {
+  const hero = createNewSave('ranger');
+  setState(hero);
+  const focus = () => ({
+    ...makeItem('offhand','rare',85,0,{offhandType:'focus'}),
+    mods:[{kind:'prefix',stat:'hp',tier:1,val:90,min:85,max:95},{kind:'suffix',stat:'fireRes',tier:2,val:35}]
+  });
+  hero.equipped.offhand = focus();
+  canvas.classList = {remove(){},contains:()=>false};
+  const item = focus();
+  showTooltip({altKey:false}, item);
+  const cards = canvas.innerHTML.split('CURRENTLY EQUIPPED');
+  assert.equal(cards.length,2);
+  for (const card of cards) assert.match(card,/PREFIX.*90\(85-95\).*>T1<.*SUFFIX.*>T2</s);
+  showTooltip({altKey:false}, item, {compare:false});
+  assert.match(canvas.innerHTML,/PREFIX.*>T[0-9]+<.*SUFFIX/s);
 });
 
 test('legacy caster keeps the blade and receives only one usable fallback',()=>{

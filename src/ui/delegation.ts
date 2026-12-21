@@ -111,7 +111,7 @@ import {
   showBuffTooltip,
   showSkillTooltip, showMediumTooltip, showAuraGemTooltip,
   showSupportTooltip,
-  inspectGear, showTooltip,
+  showTooltip,
 } from './tooltip';
 
 let activeTipEl: HTMLElement | null = null;
@@ -179,8 +179,6 @@ export function initDelegation(): void {
   });
   initAscendancyToast();
   initEquipmentDrag();
-  document.addEventListener('keydown',e=>{ if (activeTipEl?.dataset.tip?.startsWith('item-') && e.key === 'Alt' && !e.repeat) inspectGear(true); });
-  document.addEventListener('keyup',e=>{ if (activeTipEl?.dataset.tip?.startsWith('item-') && e.key === 'Alt') inspectGear(false); });
   window.addEventListener('blur',hideTooltip);
   initialized = true;
 

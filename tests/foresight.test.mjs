@@ -15,6 +15,49 @@ const { runtime, setState } = await load('state/store');
 const { makeItem, normalizeItem, uniqueAffixes } = await load('state/items');
 const { canApplyOrbToItem, getHinekoraPreview, renderCraftBench, showHinekoraPreviewTooltip, applyForeseenSnapshot, applyOrbMutation } = await load('ui/modals/crafting');
 
+test('fractures survive Divine, both Mist halves, and stale Foresight results',t=>{
+  const item=makeItem('ring1','rare',85);
+  item.mods[0].fractured=true;
+  item.mods[1].fractured=true;
+  normalizeItem(item);
+  const locked=structuredClone(item.mods.slice(0,2));
+  const check=it=>assert.deepEqual(it.mods.filter(m=>m.fractured),locked);
+  t.mock.method(Math,'random',()=>.999);
+  for (const orb of ['divine','reflecting_mist','scouring','chaos','annulment','abyss_bone','ancient_bone','vaal']) {
+    const copy=structuredClone(item);
+    const result=applyOrbMutation(copy,orb);
+    assert.ok(result.ok,orb);
+    check(copy);
+    if (orb==='reflecting_mist') check(result.reflectedTwin);
+  }
+  const stale=structuredClone(item);
+  stale.mods[0].val++;
+  item.foreseeing={seed:42,previews:{divine:{outcomeItem:stale}}};
+  assert.equal(applyForeseenSnapshot(item,stale),false);
+  check(item);
+  const preview=getHinekoraPreview(item,'divine');
+  check(preview.outcomeItem);
+  applyForeseenSnapshot(item,preview.outcomeItem);
+  check(item);
+});
+
+test('Divine keeps both endpoints of fractured weapon damage and rerolls unlocked stats',t=>{
+  const item=makeItem('weapon','rare',85,0,{weaponType:'bow'});
+  item.mods=[
+    {stat:'physAttack',kind:'prefix',min:1,max:50,val:10,damageMax:35,fractured:true},
+    {stat:'accuracy',kind:'suffix',min:1,max:50,val:1}
+  ];
+  normalizeItem(item);
+  const locked=structuredClone(item.mods[0]);
+  t.mock.method(Math,'random',()=>.999);
+  assert.ok(applyOrbMutation(item,'divine').ok);
+  assert.deepEqual(item.mods[0],locked);
+  assert.equal(item.mods[1].val,50);
+  item.mods.pop();
+  item.implicits=[];
+  assert.equal(canApplyOrbToItem(item,'divine'),false);
+});
+
 test("Death's Opus keeps foreseen local rolls, implicit and DPS after reload", () => {
   const hero = createNewSave('ranger');
   setState(hero);

@@ -101,6 +101,30 @@ test('Mirror spawns on floor, pauses for combat, resets grace and pays out once'
   assert.equal(runtime.groundLoot.length,drops);
 });
 
+test('fractured maps reject Divine without payment and keep locked mods through rerolls',async t=>{
+  const {applyOrbMutation}=await load('ui/modals/crafting');
+  const save=map();
+  const locked={id:'locked',dmg:23,fractured:true};
+  const cm=save.craftedMap;
+  cm.mods=[structuredClone(locked),{id:'replace'}];
+  cm.rarity='rare';
+  save.currencies.divine=1;
+  const before=structuredClone(cm);
+  assert.equal(craftMap('divine'),false);
+  assert.equal(applyOrbMutation(cm,'divine').ok,false);
+  assert.equal(save.currencies.divine,1);
+  assert.deepEqual(cm,before);
+  const random=t.mock.method(Math,'random',()=>0);
+  for (const [orb,roll,count] of [['transmute',0,1],['alchemy',0,4],['chaos',0,4],['vaal',0,4],['vaal',.99,8]]) {
+    random.mock.mockImplementation(()=>roll);
+    cm.corrupted=false;
+    save.currencies[orb]=1;
+    assert.ok(craftMap(orb));
+    assert.equal(cm.mods.length,count);
+    assert.deepEqual(cm.mods.filter(m=>m.fractured),[locked]);
+  }
+});
+
 test('five locked orbs, mitigation, immediate payout and boss Orb drops',()=>{
   const save=map(16);
   for (const id of Object.keys(DELIRIUM_ORBS)) {

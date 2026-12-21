@@ -196,14 +196,20 @@ export function craftMap(orb) {
     const avail = MAP_MOD_POOL.filter(m => !arr.some(x => x.id === m.id));
     return avail.length ? avail[Math.floor(Math.random()*avail.length)] : null;
   };
+  const reroll = (count: number) => {
+    cm.mods = cm.mods.filter(m => m.fractured);
+    while (cm.mods.length < count) {
+      const mod = pickUnique(cm.mods);
+      if (!mod) break;
+      cm.mods.push(mod);
+    }
+  };
   if (orb === 'transmute') {
-    cm.rarity = 'magic'; cm.mods = [];
-    const cnt = 1 + Math.floor(Math.random()*2);
-    for (let i=0; i<cnt; i++) { const m=pickUnique(cm.mods); if (m) cm.mods.push(m); }
+    cm.rarity = 'magic';
+    reroll(1 + Math.floor(Math.random()*2));
   } else if (orb === 'alchemy' || orb === 'chaos') {
-    cm.rarity = 'rare'; cm.mods = [];
-    const cnt = 4 + Math.floor(Math.random()*2);
-    for (let i=0; i<cnt; i++) { const m=pickUnique(cm.mods); if (m) cm.mods.push(m); }
+    cm.rarity = 'rare';
+    reroll(4 + Math.floor(Math.random()*2));
   } else if (orb === 'exalted' || orb === 'regal') {
     cm.rarity = 'rare';
     const m = pickUnique(cm.mods);
@@ -212,9 +218,8 @@ export function craftMap(orb) {
     cm.corrupted = true;
     const outcome = Math.floor(Math.random() * 4);
     if (outcome === 0) {
-      cm.rarity = 'rare'; cm.mods = [];
-      const cnt = 4 + Math.floor(Math.random() * 3); // 4-6 affixes
-      for (let i = 0; i < cnt; i++) { const m = pickUnique(cm.mods); if (m) cm.mods.push(m); }
+      cm.rarity = 'rare';
+      reroll(4 + Math.floor(Math.random() * 3));
       showLootBanner(`\uE138 VAAL MAP: Corrupted & rerolled ${cm.mods.length} modifiers!`, 'text-red-300');
     } else if (outcome === 1) {
       let added = 0;
@@ -229,8 +234,8 @@ export function craftMap(orb) {
       cm.vaalImplicit = { ...MAP_VAAL_IMPLICITS[Math.floor(Math.random() * MAP_VAAL_IMPLICITS.length)] };
       showLootBanner(`\uE138 VAAL MAP: ${cm.vaalImplicit.text}!`, 'text-red-300');
     } else {
-      cm.rarity = 'rare'; cm.mods = [];
-      for (let i = 0; i < 8; i++) { const m = pickUnique(cm.mods); if (m) cm.mods.push(m); }
+      cm.rarity = 'rare';
+      reroll(8);
       showLootBanner('\uE138 VAAL MAP: 8-MOD CORRUPTED MAP! Extreme risk & reward!', 'text-rose-300');
     }
   }

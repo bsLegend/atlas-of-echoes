@@ -199,6 +199,7 @@ function weighted<T>(pool:T[], weight:(entry:T)=>number): T {
 }
 
 export function rollAffixValue(it, mod, quality=1) {
+  if (mod.fractured) return;
   if (it.jewel && mod.bonus) rollAffixValue(it,mod.bonus,quality);
   const {min,max} = mod;
   // Split the tier around its midpoint so the two rolls stay ordered.
@@ -252,7 +253,7 @@ function syncAffixes(it) {
   // Preserve old full items without displacing an existing suffix.
   if (it.weaponType === 'bow' && it.mods?.filter(m=>m.kind === 'suffix').length < cap) {
     const level = it.mods.find(m=>(m.stat || m.statKey) === 'projectileLevel');
-    if (level) level.kind = 'suffix';
+    if (level && !level.fractured) level.kind = 'suffix';
   }
   const pool = it.slot && it.mods?.some(m=>!m.kind) ? affixPool(it) : [];
   for (const m of [...it.implicits,...(it.mods || [])]) {
@@ -273,7 +274,7 @@ function syncAffixes(it) {
       if (t) { m.min = Math.min(m.val,t.min); m.max = Math.max(m.val,t.max); }
     }
     m.kind ||= def?.kind || (['res','crit','critMulti','atkSpd','cdr','leech','hpRegen','mpRegen'].includes(m.stat) ? 'suffix' : 'prefix');
-    if (it[m.kind+'es'].length >= cap) m.kind = m.kind === 'prefix' ? 'suffix' : 'prefix';
+    if (!m.fractured && it[m.kind+'es'].length >= cap) m.kind = m.kind === 'prefix' ? 'suffix' : 'prefix';
     it[m.kind+'es'].push(m);
   }
 }
@@ -516,7 +517,8 @@ export function normalizeItem(it) {
     });
   }
   if (it.desecratedMod && Array.isArray(it.mods) && !it.mods.some(m => m && m.desecrated)) {
-    if (it.mods.length > 0) it.mods.pop();
+    const replace = it.mods.findLastIndex(m => !m.fractured);
+    if (replace >= 0) it.mods.splice(replace, 1);
     it.mods.push({ ...it.desecratedMod, desecrated: true });
     rebuildItemStats(it);
   }

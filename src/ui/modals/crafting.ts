@@ -128,6 +128,7 @@ function fractureCandidates(it) {
 
 export function canApplyOrbToItem(it, orb) {
   if (!it || it.mirrored || it.fx==='voices') return false;
+  if (it.slot === 'map' || (!it.slot && it.tier != null)) return false;
   if (it.jewel && (orb==='energy_core' || orb==='volatile_vaal')) return false;
   if (it.jewel && orb==='divine') return !it.corrupted && (!!it.rollRanges || it.mods.some(m=>!m.fractured && (m.min<m.max || m.bonus?.min<m.bonus?.max)));
   if (orb === 'mirror') return true;
@@ -146,9 +147,15 @@ export function canApplyOrbToItem(it, orb) {
   if (orb === 'exalted') return it.rarity === 'rare' && modCount < (it.jewel?4:6);
   if (orb === 'annulment') return (it.rarity === 'magic' || it.rarity === 'rare') &&
     !it.desecratedPending && !!it.mods?.some(m => m && !m.fractured);
-  if (orb === 'divine') return true;
+  if (orb === 'divine') {
+    if (!isItemFractured(it)) return true;
+    const variable = m => m && !m.fractured && (m.min < m.max || m.bonus?.min < m.bonus?.max);
+    return variable(it.baseStat) || !!it.implicits?.some(variable) ||
+      it.mods.some(m => canReplace(it,m) && variable(m));
+  }
   if (orb === 'fracturing') return it.rarity === 'rare' && !isItemFractured(it) && (it.mods?.length || 0) >= 4 && fractureCandidates(it).length > 0;
-  if (orb === 'reflecting_mist') return it.rarity === 'rare' && isReflectingMistEligibleSlot(it.slot) && Array.isArray(it.mods) && it.mods.length > 0;
+  if (orb === 'reflecting_mist') return it.rarity === 'rare' && isReflectingMistEligibleSlot(it.slot) &&
+    !!it.mods?.some(m => canReplace(it,m) && !metaNames.has(m.stat));
   if (orb === 'volatile_vaal') return it.rarity === 'unique';
   if (orb === 'hinekora') return (it.rarity === 'magic' || it.rarity === 'rare' || it.rarity === 'unique') && !it.foreseeing;
   if (orb === 'vaal') return true;
@@ -183,7 +190,7 @@ export function applyOrbMutation(it, orb) {
 
   if (orb === 'transmute' || orb === 'alchemy') {
     it.rarity = orb === 'alchemy' ? 'rare' : 'magic';
-    it.mods = [];
+    it.mods = (it.mods || []).filter(m => m.fractured);
     fillAffixes(it,it.rarity === 'rare' ? (it.jewel?3+Math.floor(Math.random()*2):4+Math.floor(Math.random()*3)) : 1+Math.floor(Math.random()*2));
     it.name = pre[Math.floor(Math.random()*pre.length)]+' '+baseMap[it.slot];
     rebuildItemStats(it);
@@ -230,15 +237,17 @@ export function applyOrbMutation(it, orb) {
     bannerText = 'Annulled ' + (metaNames.get(removed.stat) || localDamageLabel(it,removed.stat,removed.val,removed.damageMax) || STAT_META[removed.stat]?.short || removed.stat);
     bannerCls = 'text-cyan-200';
   } else if (orb === 'divine') {
-    for (const imp of it.implicits || []) imp.value = imp.val = imp.min + Math.floor(Math.random()*(imp.max-imp.min+1));
+    for (const imp of it.implicits || []) {
+      if (!imp.fractured) imp.value = imp.val = imp.min + Math.floor(Math.random()*(imp.max-imp.min+1));
+    }
     if (it.fx === 'mageblood') rollMagebloodLegacies(it);
     if (it.rarity === 'unique' && it.fx === 'eternity') rollEternityCaps(it);
     if (it.rarity === 'unique' && it.rollRanges) {
       rollUniqueStats(it.stats, it.rollRanges);
     } else {
-      if (it.baseStat) it.baseStat.val = it.baseStat.min + Math.floor(Math.random() * (it.baseStat.max - it.baseStat.min + 1));
+      if (it.baseStat && !it.baseStat.fractured) it.baseStat.val = it.baseStat.min + Math.floor(Math.random() * (it.baseStat.max - it.baseStat.min + 1));
       (it.mods || []).forEach(m => {
-        if (m && !protectingMod(it,m.kind) && !(it.jewel && m.fractured)) rollAffixValue(it,m);
+        if (canReplace(it,m)) rollAffixValue(it,m);
       });
     }
     rebuildItemStats(it);
@@ -259,7 +268,7 @@ export function applyOrbMutation(it, orb) {
     if (outcome === 'implicit') {
       const imp = rollVaalImplicit(it.slot);
       if (!Array.isArray(it.implicits)) it.implicits = [];
-      const nonSeqIdx = it.implicits.findIndex(x => x && !x.sequence && x.source !== 'base');
+      const nonSeqIdx = it.implicits.findIndex(x => x && !x.fractured && !x.sequence && x.source !== 'base');
       if (nonSeqIdx >= 0) it.implicits[nonSeqIdx] = imp;
       else it.implicits.push(imp);
       rebuildItemStats(it);
@@ -291,14 +300,14 @@ export function applyOrbMutation(it, orb) {
     delete twin.desecratedPending;
     const origMods = it.mods.map(m => ({ ...m }));
     it.mods = origMods.map((m, idx) => {
-      if (protectingMod(it,m.kind) || metaNames.has(m.stat)) return m;
+      if (!canReplace(it,m) || metaNames.has(m.stat)) return m;
       const mag = m.val === 0 ? 0 : Math.max(1, Math.floor(Math.abs(m.val) * mult));
       const sign = posSet.has(idx) ? 1 : -1;
       const newVal = sign * mag;
       return { ...m, val: newVal, min: newVal, max: newVal };
     });
     twin.mods = origMods.map((m, idx) => {
-      if (protectingMod(it,m.kind) || metaNames.has(m.stat)) return m;
+      if (!canReplace(it,m) || metaNames.has(m.stat)) return twin.mods[idx];
       const mag = m.val === 0 ? 0 : Math.max(1, Math.floor(Math.abs(m.val) * mult));
       const sign = posSet.has(idx) ? -1 : 1;
       const newVal = sign * mag;
@@ -337,6 +346,7 @@ export function applyOrbMutation(it, orb) {
       it.stats[k] = Math.round(divinedVal * multiplier());
     });
     for (const mod of [...it.implicits, ...(it.slot === 'weapon' ? it.mods || [] : [])]) {
+      if (mod.fractured) continue;
       const base = mod.max > mod.min ? mod.min + Math.floor(Math.random() * (mod.max - mod.min + 1)) : mod.val;
       // Both endpoints of added damage belong to the same modifier.
       const scale = multiplier();
@@ -353,11 +363,19 @@ export function applyOrbMutation(it, orb) {
   return { ok: true, bannerText, bannerCls, vaalOutcome, fracturedMod };
 }
 
+// A saved preview may predate fracture protection. Reroll it from its original seed.
+function preservesFractures(it, outcome) {
+  const locked = it.mods?.filter(m => m.fractured);
+  if (!locked?.length) return true;
+  return JSON.stringify(locked) === JSON.stringify(outcome?.mods?.filter(m => m.fractured));
+}
+
 export function getHinekoraPreview(it, orb) {
   if (!it || !it.foreseeing || !HINEKORA_PREVIEW_ORBS.includes(orb) || !canApplyOrbToItem(it, orb)) return null;
   if (!it.foreseeing.previews) it.foreseeing.previews = {};
   const cached = it.foreseeing.previews[orb];
-  if (cached) {
+  if (cached && preservesFractures(it, cached.outcomeItem) &&
+      (!cached.reflectedTwin || preservesFractures(it, cached.reflectedTwin))) {
     if (it.baseId && cached.outcomeItem.totalDps == null) normalizeItem(cached.outcomeItem);
     return cached;
   }
@@ -388,6 +406,7 @@ export function getHinekoraPreview(it, orb) {
 }
 
 export function applyForeseenSnapshot(it, outcomeItem) {
+  if (!preservesFractures(it, outcomeItem)) return false;
   const snap = cloneDroppedItem(outcomeItem);
   it.rarity = snap.rarity;
   it.name = snap.name;
@@ -412,6 +431,7 @@ export function applyForeseenSnapshot(it, outcomeItem) {
   if (snap.eternityCaps) it.eternityCaps = { ...snap.eternityCaps };
   if (snap.grantedAuraId) it.grantedAuraId = snap.grantedAuraId;
   if (typeof snap.grantedAuraLvl === 'number') it.grantedAuraLvl = snap.grantedAuraLvl;
+  return true;
 }
 
 export function craftItem(orb) {
@@ -465,10 +485,10 @@ export function craftItem(orb) {
   if (it.foreseeing) {
     const prev = getHinekoraPreview(it, orb);
     if (!prev) return false;
-    state.currencies[orb]--;
     volatileDestroyed = !!prev.volatileDestroyed;
     reflectedTwin = prev.reflectedTwin ? cloneDroppedItem(prev.reflectedTwin) : null;
-    if (!volatileDestroyed) applyForeseenSnapshot(it, prev.outcomeItem);
+    if (!volatileDestroyed && !applyForeseenSnapshot(it, prev.outcomeItem)) return false;
+    state.currencies[orb]--;
     it.foreseeing = null;
     runtime.hinekoraSelectedOrb = null;
     bannerText = prev.bannerText;
@@ -677,7 +697,7 @@ export function revealDesecratedMod(choiceIdx = 0) {
   const committed = { ...chosen, desecrated: true };
   if (!Array.isArray(it.mods)) it.mods = [];
   if (!it.desecratedPending.replacedStat && it.mods.length > 0) {
-    const nonDescIdx = it.mods.findIndex(m => m && !m.desecrated);
+    const nonDescIdx = it.mods.findIndex(m => canReplace(it,m) && !m.desecrated);
     if (nonDescIdx >= 0) it.mods.splice(nonDescIdx, 1);
   }
   const insIdx = Number.isInteger(it.desecratedPending.replacedIdx)

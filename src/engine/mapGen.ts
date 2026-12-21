@@ -8,7 +8,7 @@ import { ATLAS_BASE_SPAWN_CHANCE } from '../data/atlasTree';
 
 import { HIDEOUT_TILES, MAP_TILES, TILE_SIZE } from '../data/constants';
 
-import { computeMonsterDamage, createEnemyAiFields, getMobArchetypeConfig } from '../data/enemyArchetypes';
+import { computeMonsterDamage, createEnemyAiFields, getMobArchetypeConfig, rareBossLifeMultiplier } from '../data/enemyArchetypes';
 
 import { computeMapTotals } from '../data/mapMods';
 
@@ -262,6 +262,7 @@ export function populateMap(layout: GeneratedLayout, opts: Record<string, any> =
   const spdMult = 1 + ms.turbo/100;
 
   const baseHp = computeMobBaseHp(mlvl, hpMult);
+  const eliteLife = rareBossLifeMultiplier(tier);
   const targetMobs = getTargetMonsters(tier, ms.pack);
   let spawned = 0;
 
@@ -276,7 +277,7 @@ export function populateMap(layout: GeneratedLayout, opts: Record<string, any> =
     const hasMod = id => rMods.some(m => m.id === id);
     const arch = getMobArchetypeConfig(mobType);
     const aiFields = createEnemyAiFields(mobType, false);
-    let hp = baseHp * arch.hpMult * (isRare ? 4.4 : rarity==='magic' ? 2.1 : 1.1) * (hasMod('extra_life') ? 1.65 : 1) * (hasMod('gargantuan') ? 1.55 : 1);
+    let hp = baseHp * arch.hpMult * (isRare ? 4.4 * eliteLife : rarity==='magic' ? 2.1 : 1.1) * (hasMod('extra_life') ? 1.65 : 1) * (hasMod('gargantuan') ? 1.55 : 1);
     const hasMagma = hasMod('magma_barrier');
     let es = (hasMod('arcane_es') ? hp * 0.45 : 0) + (hasMagma ? hp * 0.35 : 0);
     let spd = (95 + Math.random()*35) * arch.speedMult * spdMult * (hasMod('hasted') ? 1.35 : 1) * (hasMod('overcharged') ? 1.18 : 1);
@@ -367,7 +368,7 @@ export function populateMap(layout: GeneratedLayout, opts: Record<string, any> =
   const bossCount = ms.twinned ? 2 : 1;
   const bossDmg = computeMonsterDamage({ tier, rarity: 'boss', archetype: 'boss', mapStats: ms });
   for (let b=0; b<bossCount; b++) {
-    const bossHp = baseHp * 28;
+    const bossHp = baseHp * 28 * eliteLife;
     addEnemy({
       id: 99990 + b, type: 'boss', biomeId: biome.id, name: b===1 ? `${biome.boss} (Twin)` : biome.boss,
       rarity:'boss', isBoss:true,

@@ -1,4 +1,5 @@
 import { REALM_BIOMES } from '../../data/biomes';
+import { rareBossLifeMultiplier } from '../../data/enemyArchetypes';
 import { TILE_SIZE } from '../../data/constants';
 import { balanceBonusOrb, CURRENCIES } from '../../data/currencies';
 import { BOSS_REALMS } from '../../data/leagues';
@@ -35,7 +36,7 @@ export function computeBossRealmHp(playerLevel: number, tier: number, realmId: B
   const tierScale = Math.pow(1.12, t - 1);
   const levelScale = 1 + Math.pow(lvl / 50, 1.45);
   const realmBonus = realmId === 'breach' ? 1.25 : 1.0;
-  const hp = Math.round(baseHp * 65 * tierScale * levelScale * realmBonus);
+  const hp = Math.round(baseHp * 65 * tierScale * levelScale * realmBonus * rareBossLifeMultiplier(t));
   const es = Math.round(hp * 0.25);
   return { hp, es };
 }

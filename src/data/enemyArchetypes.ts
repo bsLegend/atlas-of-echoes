@@ -97,6 +97,14 @@ export function getMobArchetypeConfig(mobType: string): EnemyArchetypeDef & MobA
   };
 }
 
+// Keep T1-4 intact. A reciprocal curve tapers the reduction as base HP growth
+// slows in relative terms, so even at level 100 each tier still adds life.
+// At T16 the multiplier is 28 / (28 + 12) = 0.70. Apply before deriving ES.
+export function rareBossLifeMultiplier(tier: number): number {
+  const steps = Math.max(0, Math.min(16, tier || 1) - 4);
+  return 28 / (28 + steps);
+}
+
 export function computeMonsterDamage(opts: {
   tier: number;
   rarity?: string;

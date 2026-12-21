@@ -1,9 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { load } from './brandTotemFixture.mjs';
+import { load, setup, r } from './brandTotemFixture.mjs';
 
-const { computeMobBaseHp } = await load('engine/mapGen');
+const { computeMobBaseHp, generateEndgameMap } = await load('engine/mapGen');
 const { computeBossRealmHp } = await load('engine/leagues/bossRealms');
+
+const {rareBossLifeMultiplier, getMobArchetypeConfig}=await load('data/enemyArchetypes');
+const {spawnLeagueMob}=await load('engine/leagues/shared');
+const {BIOMES}=await load('data/biomes');
 
 function oldComputeMobBaseHp(mlvl, hpMult = 1) {
   const m = Math.max(1, Number(mlvl) || 1);
@@ -45,12 +49,64 @@ test('T16 map monster HP for player levels 70-100 is half the previous formula',
   }
 });
 
-test('computeBossRealmHp uses the halved computeMobBaseHp', () => {
+test('pinnacle life and shield include the T16 reduction once', () => {
   const lvl = 90, tier = 16;
   const bossMlvl = lvl + (tier - 1) * 2 + 3;
   const baseHp = computeMobBaseHp(bossMlvl, 1);
-  const expectedHp = Math.round(baseHp * 65 * Math.pow(1.12, tier - 1) * (1 + Math.pow(lvl / 50, 1.45)) * 1.25);
+  const expectedHp = Math.round(baseHp * 65 * Math.pow(1.12, tier - 1) * (1 + Math.pow(lvl / 50, 1.45)) * 1.25 * 0.7);
   const { hp, es } = computeBossRealmHp(lvl, tier, 'breach');
   assert.equal(hp, expectedHp);
   assert.equal(es, Math.round(expectedHp * 0.25));
+});
+
+test('elite life stays unchanged through T4 and increases across tiers at every player level',()=>{
+  for (const tier of [1,2,3,4]) assert.equal(rareBossLifeMultiplier(tier),1);
+  assert.equal(rareBossLifeMultiplier(8),0.875);
+  assert.equal(rareBossLifeMultiplier(12),28/36);
+  assert.equal(rareBossLifeMultiplier(16),0.7);
+  for (let level=1;level<=100;level++){
+    let last=0, lastRealm=0;
+    for (let tier=1;tier<=16;tier++){
+      const hp=computeMobBaseHp(level+2*(tier-1))*rareBossLifeMultiplier(tier);
+      const realm=computeBossRealmHp(level,tier,'legion').hp;
+      assert.ok(hp>last && realm>lastRealm, 'level '+level+' tier '+tier);
+      last=hp;
+      lastRealm=realm;
+    }
+  }
+});
+
+test('maps and league encounters scale only rare and boss life, including modifiers and shields',t=>{
+  // The layout seed does not control pack rarity or monster modifiers.
+  let seed=42;
+  t.mock.method(Math,'random',()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296));
+  const hero=setup();
+  hero.level=100;
+  const close=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-5,actual+' vs '+expected);
+  for (const [tier,scale] of [[4,1],[16,0.7]]){
+    generateEndgameMap(BIOMES[0],tier,[],{mapSeed:42});
+    const base=computeMobBaseHp(r.monsterLevel,1+r.mapStats.hp/100);
+    const boss=r.enemies.find(e=>e.isBoss);
+    close(boss.maxHp,base*28*scale);
+    close(boss.maxEs,boss.maxHp*0.2);
+    function check(mob,mult,leagueBoss=false){
+      const has=id=>mob.mods.some(m=>m.id===id);
+      const arch=leagueBoss?1:getMobArchetypeConfig(mob.type).hpMult;
+      const hp=base*arch*mult*(has('extra_life')?1.65:1)*(has('gargantuan')?1.55:1);
+      const es=hp*((leagueBoss?0.22:0)+(has('arcane_es')?0.45:0)+(has('magma_barrier')?0.35:0));
+      close(mob.maxHp,hp);
+      close(mob.hp,hp);
+      close(mob.maxEs,es);
+      close(mob.es,es);
+    }
+    const pack=r.enemies.filter(e=>e.id<r.totalMapMobs && !e.isBoss);
+    check(pack.find(e=>e.rarity==='rare'),4.4*scale);
+    check(pack.find(e=>e.rarity==='normal'),1.1);
+    check(pack.find(e=>e.rarity==='magic'),2.1);
+    const spawn=(rarity,tags)=>spawnLeagueMob(r.player.x,r.player.y,'stalker',rarity,tags);
+    check(spawn('rare'),4.2*scale);
+    check(spawn('rare',{isLeagueBoss:true}),14*scale,true);
+    check(spawn('normal'),1.15);
+    check(spawn('magic'),2);
+  }
 });

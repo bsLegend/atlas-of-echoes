@@ -6,7 +6,7 @@ import { BIOMES } from '../../data/biomes';
 
 import { balanceBonusOrb, CURRENCIES } from '../../data/currencies';
 
-import { computeMonsterDamage, createEnemyAiFields, getMobArchetypeConfig } from '../../data/enemyArchetypes';
+import { computeMonsterDamage, createEnemyAiFields, getMobArchetypeConfig, rareBossLifeMultiplier } from '../../data/enemyArchetypes';
 
 import { ABYSSAL_MODS, getAfterlightEventMods } from '../../data/leagues';
 
@@ -127,7 +127,8 @@ export function spawnLeagueMob(x, y, mobType, rarity, tags: Record<string, any> 
   const arch = getMobArchetypeConfig(mobType);
   const aiFields = createEnemyAiFields(mobType, isBoss);
   const archHpMult = isBoss ? 1 : arch.hpMult;
-  const hp = baseHp * archHpMult * (isBoss ? 14 : isRare ? 4.2 : rarity==='magic' ? 2.0 : 1.15) * (tags.isAfterlight ? 1.20 : 1) * (hasLichborn ? 1.15 : 1) * (hasLMod('extra_life') ? 1.65 : 1) * (hasLMod('gargantuan') ? 1.55 : 1);
+  const eliteLife = isBoss || isRare ? rareBossLifeMultiplier(runtime.mapTier) : 1;
+  const hp = baseHp * eliteLife * archHpMult * (isBoss ? 14 : isRare ? 4.2 : rarity==='magic' ? 2.0 : 1.15) * (tags.isAfterlight ? 1.20 : 1) * (hasLichborn ? 1.15 : 1) * (hasLMod('extra_life') ? 1.65 : 1) * (hasLMod('gargantuan') ? 1.55 : 1);
   const hasLMagma = hasLMod('magma_barrier');
   const esTotal = ((isBoss || hasLichborn) ? hp*0.22 : 0) + (tags.isAfterlight ? hp*0.10 : 0) + (hasLMod('arcane_es') ? hp*0.45 : 0) + (hasLMagma ? hp*0.35 : 0);
   const spd = (105 + Math.random()*35) * arch.speedMult * spdMult * (isBoss ? 1.15 : 1) * (hasLMod('hasted') ? 1.35 : 1) * (hasLMod('overcharged') ? 1.18 : 1);

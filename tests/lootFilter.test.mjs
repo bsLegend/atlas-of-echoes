@@ -112,6 +112,27 @@ test('all required stats must independently meet their tier thresholds', () => {
   assert.equal(gearAction(entry,rules),undefined);
 });
 
+test('Count requires a minimum of distinct qualifying mods and survives saves and sharing', () => {
+  const mods = [{stat:'hp',maxTier:2},{stat:'fireRes',maxTier:0},{stat:'coldRes',maxTier:0}];
+  const rule = {action:'highlight',target:'slot:ring',mods,count:2};
+  const rules = [rule,{action:'hide',target:'any',mods:[]}];
+  const hero = createNewSave('ranger');
+  hero.lootGearRules = {strict:rules};
+  assert.deepEqual(migrateSave(JSON.parse(JSON.stringify(hero))).lootGearRules.strict,rules);
+  const parse = gear => importFilter(exportFilter('strict',{},gear),LOOT_FILTER_ORDER);
+  assert.deepEqual(parse(rules).gear,rules);
+  const rolls = [{stat:'hp',tier:3},{stat:'fireRes',tier:5},{stat:'fireRes',tier:1}];
+  const entry = {kind:'item',item:{slot:'ring1',mods:rolls}};
+  assert.equal(gearAction(entry,rules),'hide');
+  assert.equal(gearAction(entry,[{...rule,count:1}]),'highlight');
+  rolls.push({stat:'coldRes',tier:4});
+  assert.equal(gearAction(entry,rules),'highlight');
+  rolls[0].tier = 1;
+  assert.equal(gearAction(entry,rules),'highlight');
+  for (const count of [0,-1,1.5,4,'2',null]) assert.equal(parse([{...rule,count}]),undefined);
+  assert.equal(parse([{...rule,mods:[mods[0],mods[0]]}]),undefined);
+});
+
 test('filter codes round trip ordered rules and toggles and reject invalid imports atomically', () => {
   const overrides = {'currency:chaos':false,'rare:2:weapon':true};
   const code = exportFilter('strict',overrides,bowRules);

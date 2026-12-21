@@ -277,13 +277,14 @@ test('Elemental Hit never repeats an element or mixes damage types',()=>{
   }
 });
 
-test('Frostblink lands on the cursor, chills both endpoints after the cast regardless of enemy count',()=>{
+test('Frostblink lands immediately on the cursor and chills both endpoints regardless of enemy count',()=>{
   prepare('frostblink');
   for(let i=0;i<6;i++) enemy(200+i*5,200);
   const params=castSkill('frostblink',430,200);
-  tick(Math.ceil(params.stepCd*60)+1);
+  close(params.stepCd,.85);
   close(r.player.x,430);
   assert.ok(!r.skillCds.frostblink);
+  close(r.skillChargeUseLock.frostblink,.85);
   assert.deepEqual(r.effects.filter(f=>f.type==='gem_ground').map(f=>f.x),[200,430]);
 });
 

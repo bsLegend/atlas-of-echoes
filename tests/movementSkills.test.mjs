@@ -256,7 +256,7 @@ test('whirlwind and flicker_leap execute properly without setting movementGlobal
   assert.equal(SKILLS.phase_run.type, 'phase_run');
 });
 
-test('frostblink requires no weapon, blinks to cursor (clamped to 280px), chills both endpoints, and waits for cast time', () => {
+test('frostblink requires no weapon, blinks immediately to cursor (clamped to 280px), chills both endpoints, and locks recast for cast time', () => {
   const hero = resetMove([], {}, 'bow');
   hero.equipped = {};
   const depart = enemy(220, 200);
@@ -265,9 +265,10 @@ test('frostblink requires no weapon, blinks to cursor (clamped to 280px), chills
 
   const params = castSkill('frostblink', 430, 200);
   close(params.stepCd,.85);
-  update(.80);
-  close(r.player.x,200);
-  update(.06);
+  close(r.player.x, 430);
+  close(r.skillChargeUseLock.frostblink, .85);
+  close(r.movementGlobalCooldown, .85);
+  castSkill('frostblink', 200, 200);
   close(r.player.x, 430);
   assert.ok(depart.hp < depart.maxHp);
   assert.ok(arrive.hp < arrive.maxHp);
@@ -279,10 +280,10 @@ test('frostblink requires no weapon, blinks to cursor (clamped to 280px), chills
 
   // Clamps blink distance to 280px
   r.skillCds = {};
+  r.skillChargeUseLock = {};
   r.movementGlobalCooldown = 0;
   r.player.x = 200;
   castSkill('frostblink', 900, 200);
-  update(.86);
   close(r.player.x, 480);
 });
 

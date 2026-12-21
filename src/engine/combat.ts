@@ -6,7 +6,7 @@ import { calculateSkillDamage } from './skillDamage';
 import { CURSE_BLASTS } from '../data/curses';
 import { endDeathCurses, passiveCurse, triggerHitCurses, alchemistGround, castCurse, getEnemyCurseModifiers, splitProjectile } from './curses';
 import { witherMultiplier, curseTaken } from './curseModifiers';
-import { castActive, castModifiers, delay, ground, recordRemnant } from './activeSkills';
+import { castActive, castModifiers, ground, recordRemnant } from './activeSkills';
 import { cutCooldown, nearbyTargets } from './ascendancyEffects';
 import { addBlades } from './bladeVortex';
 import type { Enemy, TotemInstance } from '../types';
@@ -921,23 +921,19 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     });
     audio.playFrostCast();
   } else if (skillId==='frostblink') {
-    const blink = () => {
-      const start = {x:p.x,y:p.y};
-      const angle = Math.atan2(ty-start.y,tx-start.x);
-      const range = Math.min(sk.range,Math.hypot(tx-start.x,ty-start.y));
-      const end = movementLanding(start.x,start.y,angle,range);
-      Object.assign(p,end,{aimAng:angle});
-      audio.playDash();
-      runtime.effects.push({type:'beam',x1:start.x,y1:start.y,x2:end.x,y2:end.y,life:.22,maxLife:.22,color:sk.color});
-      const r = 100*aoeMult;
-      for (const at of [start,end]) {
-        runtime.effects.push({...at,type:'nova',r,color:sk.color,life:.25,maxLife:.25});
-        ground(skillId,at,r,2*durMult,0,proxyHit);
-        for (const e of nearbyTargets(at,r)) applyDamage(e,baseDmg,elem,supps,skillId,true,isTriggered,dmgMap,hitOpts);
-      }
-    };
-    if (isTriggered) blink();
-    else delay(castParams.stepCd,blink);
+    const start = {x:p.x,y:p.y};
+    const angle = Math.atan2(ty-start.y,tx-start.x);
+    const range = Math.min(sk.range,Math.hypot(tx-start.x,ty-start.y));
+    const end = movementLanding(start.x,start.y,angle,range);
+    Object.assign(p,end,{aimAng:angle});
+    audio.playDash();
+    runtime.effects.push({type:'beam',x1:start.x,y1:start.y,x2:end.x,y2:end.y,life:.22,maxLife:.22,color:sk.color});
+    const r = 100*aoeMult;
+    for (const at of [start,end]) {
+      runtime.effects.push({...at,type:'nova',r,color:sk.color,life:.25,maxLife:.25});
+      ground(skillId,at,r,2*durMult,0,proxyHit);
+      for (const e of nearbyTargets(at,r)) applyDamage(e,baseDmg,elem,supps,skillId,true,isTriggered,dmgMap,hitOpts);
+    }
   } else if (isMovement) {
     audio.playDash();
     let dashAng = ang;

@@ -1,3 +1,4 @@
+import { simulation } from '../engine/clock';
 import { stationColors } from './sanctuary';
 import { TILE_SIZE } from '../data/constants';
 
@@ -114,7 +115,15 @@ function skullBadge(c:CanvasRenderingContext2D,x:number,y:number,boss=false) {
   c.restore();
 }
 
+// The minimap owns its canvas. Retain its pixels between simulation ticks
+// instead of rescanning explored terrain, enemies and drops at monitor Hz.
+let lastTick = -1, lastZoom = 0;
+let lastGrid: typeof runtime.grid;
 export function renderMinimap() {
+  if (lastTick === simulation.tick && lastGrid === runtime.grid && lastZoom === runtime.minimapZoom) return;
+  lastTick = simulation.tick;
+  lastGrid = runtime.grid;
+  lastZoom = runtime.minimapZoom;
   const mw = miniCanvas.width, mh = miniCanvas.height;
   miniCtx.fillStyle = '#06080e'; miniCtx.fillRect(0, 0, mw, mh);
   if (!runtime.grid || !runtime.explored || !runtime.mapW || !runtime.mapH) return;

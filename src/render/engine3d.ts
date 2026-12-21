@@ -41,7 +41,7 @@ import { gatePool } from './waygate';
 
 import { LOOT_TIERS } from '../state/items';
 
-import { getPlayerStats } from '../state/stats';
+import { renderStats } from './renderStats';
 
 import { runtime, state } from '../state/store';
 
@@ -569,7 +569,7 @@ export const Engine3D = {
     }
     this.playerLight.position.set(p.x, 65, p.y);
 
-    const heroStats = getPlayerStats();
+    const heroStats = renderStats();
     this._syncHero(t, heroStats);
     const crowd = this.crowd ??= monsterCrowd(this.dynGroup);
     crowd.begin(this.cam,this.renderer.domElement.clientHeight || window.innerHeight);
@@ -716,6 +716,7 @@ export const Engine3D = {
     }
 
     // Shared effects across loot, encounters and skills.
+    const coldEffects = !this.effectBatches;
     const batches = this.effectBatches ??= {
       sparks: effectBatch(this.dynGroup,new THREE.OctahedronGeometry(3.2),{transparent:false}),
       toads: effectBatch(this.dynGroup,new THREE.SphereGeometry(6.5,10,8),{transparent:false}),
@@ -724,6 +725,13 @@ export const Engine3D = {
       discs: effectBatch(this.dynGroup,new THREE.CircleGeometry(1,112),{depthWrite:false},null,-2),
       rings: effectBatch(this.dynGroup,this._geo('fx_ring',boundaryGeometry),boundaryStyle,null,-1)
     };
+    // Compile common hit materials with the first scene. A zero-area instance
+    // exercises the same instanced shader variants without drawing pixels.
+    if (coldEffects) {
+      for (const batch of [batches.sparks, batches.discs, batches.rings, batches.beams, batches.pillars]) {
+        batch.add(p.x, 0, p.y, 0, 0, 0, 0, 0, '#ffffff', 0);
+      }
+    }
     runtime.groundLoot.forEach(l => {
       if (Math.hypot(l.x - p.x, l.y - p.y) > cullR) return;
       if (!passesLootFilter(l)) return;

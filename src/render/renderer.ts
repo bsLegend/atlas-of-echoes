@@ -41,7 +41,7 @@ import { SpriteBank } from './sprites';
 
 import { LOOT_TIERS } from '../state/items';
 
-import { getPlayerStats } from '../state/stats';
+import { renderStats } from './renderStats';
 
 import { runtime, state } from '../state/store';
 
@@ -1239,7 +1239,7 @@ export function render() {
     });
   }
 
-  const stHero = getPlayerStats();
+  const stHero = renderStats();
   if (stHero.prideRadius) {
     const prRad = stHero.prideRadius;
     ctx.save();

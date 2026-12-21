@@ -45,6 +45,7 @@ import { initCodexInput } from './ui/modals/codexModal';
 
 let lastTime: number | undefined, fpsFrames = 0, fpsTimer = 0;
 const motion = new MotionBuffer();
+let drawnWidth = 0, drawnHeight = 0;
 
 function tick(dt: number) {
   const enemies = runtime.enemies;
@@ -103,7 +104,13 @@ export function gameLoop(now: number) {
   drainBursts(slowFrame ? hitStart + 1 : Math.min(frameStart + 1.5, hitStart + 1));
   const dropStart = performance.now();
   drainDrops(slowFrame ? dropStart + 0.5 : Math.min(frameStart + 2, dropStart + 0.5));
-  motion.draw(simulation.fraction, render);
+  // The tree has its own canvas and input-driven redraws. Keep pending loot
+  // flowing while the paused world behind it stays on its last frame.
+  if (runtime.modalOpen !== 'tree' || drawnWidth !== window.innerWidth || drawnHeight !== window.innerHeight) {
+    motion.draw(simulation.fraction, render);
+    drawnWidth = window.innerWidth;
+    drawnHeight = window.innerHeight;
+  }
   requestAnimationFrame(gameLoop);
 }
 

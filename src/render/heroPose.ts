@@ -1,7 +1,7 @@
 import type { Sculpture } from './monsterSculpt';
 
 export function dualWields(id:string) {
-  return id==='assassin'||id==='berserker';
+  return id==='elementalist'||id==='assassin'||id==='berserker';
 }
 
 type Part=Sculpture[number];
@@ -25,8 +25,8 @@ function ease(t:number) {
   return x*x*(3-2*x);
 }
 
-function dualPose(id:string,parts:Sculpture) {
-  const heavy=id==='berserker';
+function articulatedPose(id:string,parts:Sculpture) {
+  const templar=id==='druid', witch=id==='witch', heavy=id==='berserker'||templar;
   const bones=parts.map(part=>{
     const anchor=parts.find(p=>p.joint===parent[part.joint]&&(!p.side||p.side===part.side));
     const delta=part.pivot.map((v,i)=>v-(anchor?.pivot[i]??0));
@@ -46,20 +46,23 @@ function dualPose(id:string,parts:Sculpture) {
   });
   const upperBody=bones.filter(b=>!['leg','shin','boot'].includes(b.part.joint));
   function pose(t:number,stride:number,lift:number,progress:number,lead:number) {
-    const breath=Math.sin(t*(heavy?2.54:3.26));
-    const peak=heavy ? .24 : .15;
+    if(templar||witch) lead=-1;
+    const breath=Math.sin(t*(witch?2.12:heavy?2.54:3.26));
+    const peak=witch ? .39:heavy ? .24 : .15;
     const load=ease(progress/peak);
     const drive=ease((progress-peak)/(heavy ? .32 : .27));
     const follow=ease((progress-(heavy ? .56 : .42))/.16);
-    const recovery=1-ease((progress-(heavy ? .72 : .58))/(heavy ? .28 : .42));
+    const recoverAt=heavy||witch ? .72 : .58;
+    const recovery=1-ease((progress-recoverAt)/(1-recoverAt));
     const wind=load*(1-drive), hit=drive*recovery, finish=follow*recovery;
     const turn=lead*(.32*wind-(heavy ? .53 : .69)*hit-.18*finish)+stride*.13;
     const lean=(heavy ? .14 : .24)*hit-.085*wind;
-    const lunge=hit*(heavy?1.12:2.55);
+    const lunge=hit*(witch ? .45:heavy?1.12:2.55);
     let rise=breath*.23-Math.abs(stride)*1.12-hit*(heavy?1.26:1.75);
+    const stepLength=witch?3:5.82;
     for(const {leg,boot,upper,lower} of legs) {
       const s=leg.part.side;
-      const dz=boot.part.pivot[2]-s*stride*5.82-lunge;
+      const dz=boot.part.pivot[2]-s*stride*stepLength-lunge;
       const reach=Math.sqrt((upper+lower)**2-dz*dz);
       rise=Math.min(rise,reach+boot.part.pivot[1]+Math.max(0,-s*lift)*3.42-leg.part.pivot[1]);
     }
@@ -69,7 +72,7 @@ function dualPose(id:string,parts:Sculpture) {
       hip[9]=leg.part.pivot[0]; hip[10]=leg.part.pivot[1]+rise;
       hip[11]=lunge;
       const dy=hip[10]-boot.part.pivot[1]-step*3.42;
-      const dz=boot.part.pivot[2]-s*stride*5.82-hip[11];
+      const dz=boot.part.pivot[2]-s*stride*stepLength-hip[11];
       const length=Math.min(Math.hypot(dy,dz),upper+lower);
       const angle=Math.atan2(dz,dy);
       const bend=Math.acos(Math.min(1,(upper*upper+length*length-lower*lower)/(2*upper*length)));
@@ -99,12 +102,32 @@ function dualPose(id:string,parts:Sculpture) {
         rotate(m,lean,turn,lead*(wind*.077-hit*.073));
         // Twist the torso around the belt, not around the floor.
         m[9]-=25*m[3]; m[10]+=25*(1-m[4]); m[11]-=25*m[5];
-      } else if(joint==='waist') rotate(m,0,turn*.38,0);
-      else if(joint==='head') rotate(m,lean*.33+breath*.017,turn*.17,0);
+      } else if(joint==='waist') {
+        rotate(m,0,turn*.38,0);
+        // Compress the long skirt at the belt as the knees bend.
+        if(witch) m[4]+=rise/23;
+      } else if(joint==='head') rotate(m,lean*.33+breath*.017,turn*.17,0);
       else if(joint==='cape') rotate(m,.06+.21*Math.abs(stride)+hit*.22+breath*.044,turn*.28,-.11*stride);
       else {
         const run=-s*stride*(heavy ? .26 : .37)*(1-load*recovery);
-        const ready=joint==='grip'&&!heavy ? .36 : 0;
+        if(witch) {
+          // Raise the staff, then tip its focus forward. Keep the tome level.
+          if(joint==='grip') rotate(m,s<0 ? .51*hit-.24*wind:-.08*wind,turn*.42,.05*stride);
+          else rotate(m,run*.36+breath*.044-(s<0 ? .81*wind+.48*hit:.22*wind),turn*.45,s*.13*wind);
+          continue;
+        }
+        if(templar&&s>0) {
+          rotate(m,run*.23-.18*hit+.12*wind,turn*.34,-.08*wind);
+          continue;
+        }
+        if(id==='elementalist'&&joint==='grip'&&s>0) {
+          // Parry across the waist and open the guard before a left-hand cut.
+          const strike=s===lead;
+          rotate(m,.69+run*.31-(strike?1.02*wind-.21*hit:.18*hit),
+            -1.98+(strike?2.31*wind+.9*hit-.71*finish:hit),.04*stride);
+          continue;
+        }
+        const ready=joint==='grip'&&id==='assassin' ? .36 : 0;
         if(s!==lead) {
           // The free hand draws back as the lead shoulder advances.
           const pull=.33*hit-.2*wind;
@@ -126,11 +149,9 @@ function dualPose(id:string,parts:Sculpture) {
   return {bones,pose};
 }
 
-// The remaining classes share a torso, but use different casting beats.
-// A separate staff pivot lets the tip swing without moving the hand off the shaft.
+// The archer draws the string independently of the bow.
 export function heroPose(id:string,parts:Sculpture) {
-  if(dualWields(id)) return dualPose(id,parts);
-  const ranger=id==='ranger', witch=id==='witch', druid=id==='druid';
+  if(id!=='ranger') return articulatedPose(id,parts);
   const bones=parts.map(part=>{
     const sole:number[]=[];
     if(part.joint==='leg') for(let i=0;i<part.xyz.length;i+=3) {
@@ -140,21 +161,17 @@ export function heroPose(id:string,parts:Sculpture) {
   });
   const body=bones[0].m;
   const nock=parts.find(p=>p.joint==='arrow'), string=parts.find(p=>p.joint==='bowstring');
-  const drawLength=ranger?string.pivot[2]-nock.pivot[2]:0;
-  const left=bones.find(b=>b.part.joint==='arm'&&b.part.side<0);
-  const right=bones.find(b=>b.part.joint==='arm'&&b.part.side>0);
+  const drawLength=string.pivot[2]-nock.pivot[2];
 
   function pose(t:number,stride:number,lift:number,progress:number) {
-    const breath=Math.sin(t*(witch?2.12:druid?2.47:3.1));
-    const peak=ranger ? .29:witch ? .43:druid ? .39 : .35;
-    const gather=ease(progress/peak), release=ease((progress-peak)/(ranger ? .16 : .26));
+    const breath=Math.sin(t*3.1);
+    const peak=.29;
+    const gather=ease(progress/peak), release=ease((progress-peak)/.16);
     const settle=ease((progress-peak-.25)/(1-peak-.25));
     const wind=gather*(1-release), cast=release*(1-settle);
     const bob=.32*breath+.66*Math.abs(stride);
-    const twist=(ranger ? .04 : .12)*stride+(witch ? .24:druid?-.22 : .18)*wind+
-      (ranger ? .036:witch?-.36:druid ? .27:-.28)*cast;
-    const lean=(ranger ? .046:druid ? .17 : .09)*cast-.055*wind;
-    const drop=druid ? .74*cast:0;
+    const twist=.04*stride+.18*wind+.036*cast;
+    const lean=.046*cast-.055*wind;
     const recoil=ease((progress-.31)/.13)*(1-ease((progress-.47)/.32));
     const draw=1+.14*wind-.98*recoil;
     for(const bone of bones) {
@@ -162,7 +179,7 @@ export function heroPose(id:string,parts:Sculpture) {
       const {joint,pivot,side:s}=part;
       const [x,y,z]=pivot;
       if(joint==='leg') {
-        const angle=s*stride*(ranger ? .4:druid ? .33 : .24);
+        const angle=s*stride*.4;
         rotate(m,angle,0,0);
         let floor=0;
         for(const i of sole) floor=Math.max(floor,-part.xyz[i+1]*m[4]-part.xyz[i+2]*m[7]);
@@ -171,20 +188,16 @@ export function heroPose(id:string,parts:Sculpture) {
       }
       if(joint==='body') {
         rotate(m,lean,twist,wind*.033-cast*.048);
-        m[9]=-25*m[3]; m[10]=25*(1-m[4])+bob-drop; m[11]=-25*m[5];
+        m[9]=-25*m[3]; m[10]=25*(1-m[4])+bob; m[11]=-25*m[5];
         continue;
       }
-      const carrier=joint==='staff'?left:joint==='halo'?right:null;
-      const p=carrier?carrier.m:body;
-      const a=carrier?x-carrier.part.pivot[0]:x;
-      const b=carrier?y-carrier.part.pivot[1]:y;
-      const c=carrier?z-carrier.part.pivot[2]:z;
+      const p=body, a=x, b=y, c=z;
       m[9]=p[9]+p[0]*a+p[3]*b+p[6]*c;
       m[10]=p[10]+p[1]*a+p[4]*b+p[7]*c;
       m[11]=p[11]+p[2]*a+p[5]*b+p[8]*c;
       if(joint==='cape') {
         rotate(m,.06+.19*Math.abs(stride)+.12*cast+.04*breath,twist*.44,-.088*stride);
-      } else if(ranger) {
+      } else {
         // Bow and extended arm rotate with the chest. Draw toward the
         // cheek, release the string, then bring the hand back to the nock.
         for(let i=0;i<9;i++) m[i]=body[i];
@@ -196,26 +209,6 @@ export function heroPose(id:string,parts:Sculpture) {
         } else if(joint==='arrow') {
           bone.visible=progress<.41||progress>.88;
           for(let i=0;i<3;i++) m[i+9]+=body[6+i]*drawLength*(1-draw);
-        }
-      } else if(joint==='staff') {
-        // The druid plants the butt, the witch lifts her focus and the
-        // elementalist aims the crystal downrange.
-        const tilt=druid?-.21*wind+.09*cast:witch ? .12*wind-.14*cast:-.18*wind+.66*cast;
-        rotate(m,tilt+.046*stride,twist,.069*stride+(druid ? .11:witch ? .08 : .13)*wind-.1*cast);
-      } else if(joint==='halo') {
-        rotate(m,witch?-.11*wind:.26*cast,twist+cast*.38,witch?-.09*breath:-.39*cast);
-        m[10]+=witch?1.08*breath+2.1*wind:.45*breath;
-        if(witch) m[11]+=4.12*cast;
-      } else if(joint==='arm') {
-        if(s<0) {
-          const raise=druid?-.66*wind:witch?-.35*wind-.22*cast:-.39*wind-.21*cast;
-          rotate(m,raise-.052*Math.abs(stride),twist+(druid ? .3 : .24)*cast,.04*stride);
-        } else if(druid) {
-          rotate(m,-.34*stride+.21*wind-.85*cast,twist-.45*cast,.12*wind);
-        } else if(witch) {
-          rotate(m,-.18*stride-.89*wind-.28*cast,twist+.21*wind-.53*cast,.23*wind);
-        } else {
-          rotate(m,-.23*stride-.48*wind-.78*cast,twist-.39*wind+.31*cast,-.18*wind+.14*cast);
         }
       }
     }

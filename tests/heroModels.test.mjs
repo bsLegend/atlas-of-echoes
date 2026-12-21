@@ -41,7 +41,7 @@ for (const id of Object.keys(CLASSES)) {
 }
 
 const { heroPose } = await server.ssrLoadModule('/src/render/heroPose.ts');
-for(const id of ['ranger','druid','witch','elementalist']) {
+for(const id of ['ranger','druid','witch']) {
   test(id + ' recovers from its cast and keeps equipment aligned',()=>{
     const {bones,pose}=heroPose(id,makeHero(id));
     const find=name=>bones.find(b=>b.part.joint===name);
@@ -56,12 +56,14 @@ for(const id of ['ranger','druid','witch','elementalist']) {
           assert.ok(Math.abs(find('bowstring').m[8])<.1);
         }
       } else {
-        const {part,m}=find('staff');
-        const arm=bones.find(b=>b.part.joint==='arm'&&b.part.side<0);
-        const [x,y,z]=part.pivot.map((v,j)=>v-arm.part.pivot[j]);
-        for(let j=0;j<3;j++) {
-          const hand=arm.m[9+j]+arm.m[j]*x+arm.m[3+j]*y+arm.m[6+j]*z;
-          assert.ok(Math.abs(hand-m[9+j])<1e-5);
+        for(const side of [-1,1]) {
+          const {part,m}=bones.find(b=>b.part.joint==='grip'&&b.part.side===side);
+          const arm=bones.find(b=>b.part.joint==='forearm'&&b.part.side===side);
+          const [x,y,z]=part.pivot.map((v,j)=>v-arm.part.pivot[j]);
+          for(let j=0;j<3;j++) {
+            const hand=arm.m[9+j]+arm.m[j]*x+arm.m[3+j]*y+arm.m[6+j]*z;
+            assert.ok(Math.abs(hand-m[9+j])<1e-5);
+          }
         }
       }
       if(i===10) assert.notDeepEqual(bones.map(b=>Array.from(b.m)),rest);
@@ -73,7 +75,7 @@ for(const id of ['ranger','druid','witch','elementalist']) {
   });
 }
 
-for (const id of ['berserker','assassin']) {
+for (const id of ['berserker','assassin','elementalist']) {
   test(id + ' alternates independent strokes and keeps the supporting boot grounded', () => {
     const {bones,pose}=heroPose(id,makeHero(id));
     const joint=(name,s)=>bones.find(b=>b.part.joint===name && b.part.side===s);
@@ -101,3 +103,19 @@ for (const id of ['berserker','assassin']) {
     }
   });
 }
+
+test('Witch robe and equipment clear the floor during a moving cast',()=>{
+  const {bones,pose}=heroPose('witch',makeHero('witch'));
+  const gear=bones.filter(b=>['waist','grip'].includes(b.part.joint));
+  for(let i=0;i<=48;i++) {
+    const t=i/48;
+    pose(t,Math.sin(t*4*Math.PI),Math.cos(t*4*Math.PI),t,1);
+    for(const {part,m} of gear) {
+      const {xyz}=part;
+      for(let j=0;j<xyz.length;j+=3) {
+        const height=m[1]*xyz[j]+m[4]*xyz[j+1]+m[7]*xyz[j+2]+m[10];
+        assert.ok(height>=0,part.joint+' below the floor');
+      }
+    }
+  }
+});

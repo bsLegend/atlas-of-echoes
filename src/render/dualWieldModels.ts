@@ -1,6 +1,6 @@
-import { sculpt, type Point } from './monsterSculpt';
+import type { Point } from './monsterSculpt';
+import { heroSculpt } from './heroSculpt';
 import { emission } from './monsterModels';
-import { curve, type Ring } from './heroCurve';
 
 const sides=[-1,1];
 const dark=0x171420, leather=0x53372f, skin=0xd6997a, steel=0x59535a, trim=0xb3a59b;
@@ -12,26 +12,7 @@ export function makeDualWielder(id:'assassin'|'berserker') {
   const heavy=id==='berserker';
   const metal=heavy?steel:violet, edge=heavy?trim:lavender;
   const suit=heavy?0x43332f:midnight, strap=heavy?leather:0x372c43;
-  const {joint,parts,sweep,panel}=sculpt(true);
-  const flow=(color:number,rings:Ring[],flat=false)=>sweep(color,curve(rings),flat?28:12,flat);
-  const seam=(color:number,r:number,...points:Point[])=>{
-    const path:Ring[]=points.map(p=>[...p,r]);
-    sweep(color,points.length>8?path:curve(path,3),r<.4?7:10);
-  };
-  function stud(c:number,x:number,y:number,z:number,r:number,d=r) {
-    sweep(c,curve([[x,y-r,z,0],[x,y-r*.68,z,r*.78,d*.78],[x,y,z,r,d],[x,y+r*.68,z,r*.78,d*.78],[x,y+r,z,0]],2),14,true);
-  }
-  // Loft a gridded surface with shared normals. u runs across, t down.
-  function surface(color:number,cols:number,rows:number,point:(u:number,t:number)=>Point) {
-    const part=parts[parts.length-1], [x,y,z]=part.pivot;
-    for(let i=0;i<=rows;i++) for(let j=0;j<=cols;j++) {
-      const [a,b,c]=point(j*2/cols-1,i/rows);
-      const k=part.colors.length;
-      part.xyz.push(a-x,b-y,c-z);
-      part.colors.push(color);
-      if(i&&j) part.indices.push(k-cols-2,k-1,k,k-cols-2,k,k-cols-1);
-    }
-  }
+  const {joint,parts,sweep,panel,flow,seam,stud,surface}=heroSculpt();
   function shield(x:number,y:number,z:number,w:number,h:number,c=metal) {
     for(let i=0;i<3;i++) {
       const a=w*(1-.12*i), b=h*(1-.115*i), q=z+i*.22;

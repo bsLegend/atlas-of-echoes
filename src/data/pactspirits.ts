@@ -59,10 +59,10 @@ export const PACTSPIRITS = {
   },
   kuroha_gem: {
     id:'kuroha_gem', name:'Kuroha, Prism Kitsune', title:'Gem Maiden', category:'standard', rarity:'legendary',
-    desc:'+55% Energy Core Drop Rate. C2:+25% Energy Cores • C4:+45% Energy Core Drop Rate • C6:+60% Energy Cores',
+    desc:'+1 to all Active Skills, +60% Energy Core Weight & +12% Global IIQ. C2:+20% XP Gain • C4:+30% Item Rarity • C6:+1 more to all Active Skills',
     pal:{ hair:'#f43f5e', hairHi:'#fbcfe8', eyes:'#22d3ee', skin:'#fdf0ed', outfit:'#500724', accent:'#f472b6', motif:'fox' },
-    mods:{ gemDropBoost:0.55 },
-    milestones:{ c2:'+25% Energy Cores', c4:'+45% Energy Core Drop Rate', c6:'+60% Energy Core Weight' }
+    mods:{ skillLvl:1, coreDropBoost:0.60, iiq:12 },
+    milestones:{ c2:'+20% XP Gain', c4:'+30% Item Rarity', c6:'+1 more to all Active Skills' }
   },
   lyra_fortune: {
     id:'lyra_fortune', name:'Lyra, Astral Muse', title:'Fortune Weaver', category:'standard', rarity:'legendary',
@@ -183,7 +183,14 @@ export function getFeaturedEpic(featuredId: string) {
 
 export const PET_TRIGGER_CHANCES = [0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.45];
 
+export function petModAtRank(key: string, value: number, rank: number) {
+  // Skill levels increase only at explicit milestones.
+  return key === 'skillLvl' ? value : value * (1 + rank * 0.25);
+}
+
 export const PET_MOD_LABELS = {
+  skillLvl: ['+', ' to all Active Skills'],
+  coreDropBoost: ['+', '% Energy Core Weight'],
   breachDensity: ['+', '% Breach Density'],
   breachSplinter: ['+', '% Splinters'],
   breachTierBoost: ['+', '% Breach T0/T1 Weight'],

@@ -1,6 +1,6 @@
 import { balanceBonusOrb, CURRENCIES } from '../../data/currencies';
 
-import { EPIC_PACTSPIRITS, EPIC_PITY_LIMIT, FEATURED_EPIC_CHANCE, getFeaturedEpic, PACTSPIRITS, PET_MOD_LABELS } from '../../data/pactspirits';
+import { EPIC_PACTSPIRITS, EPIC_PITY_LIMIT, FEATURED_EPIC_CHANCE, getFeaturedEpic, PACTSPIRITS, PET_MOD_LABELS, petModAtRank } from '../../data/pactspirits';
 
 import { getLeaguePetDupSpec, getPetBonuses } from '../../engine/pactspirits';
 
@@ -278,13 +278,12 @@ export function pullGacha(count, opts: Record<string, any> = {}) {
 }
 
 export function formatPetModsAtRank(pet, c) {
-  const scale = 1 + c * 0.25;
   const parts = [];
   Object.entries(pet.mods || {}).forEach(([k, v]) => {
     const [pre, suf] = PET_MOD_LABELS[k] || ['+', ` ${k}`];
-    const isInt = k === 'abyssTroveRolls' || k === 'iiq' || k === 'iir' || k === 'breachDur' || k === 'legionDur' || k === 'expeditionExplosives' || k === 'expeditionRunicMarkers' || k === 'expeditionRemnants' || k === 'expeditionChests' || k === 'extraExpeditions' || k === 'afterlightRolls' || k === 'afterlightDur' || k === 'extraAfterlights' || k === 'outlawExtraChests' || k === 'outlawExtraEnforcers' || k === 'extraOutlawConvoys';
+    const isInt = k === 'skillLvl' || k === 'abyssTroveRolls' || k === 'iiq' || k === 'iir' || k === 'breachDur' || k === 'legionDur' || k === 'expeditionExplosives' || k === 'expeditionRunicMarkers' || k === 'expeditionRemnants' || k === 'expeditionChests' || k === 'extraExpeditions' || k === 'afterlightRolls' || k === 'afterlightDur' || k === 'extraAfterlights' || k === 'outlawExtraChests' || k === 'outlawExtraEnforcers' || k === 'extraOutlawConvoys';
     // Overrealm uses percentage points in both Atlas and pet bonuses.
-    const disp = Math.round(Number(v) * scale * (isInt || k.startsWith('overrealm') ? 1 : 100));
+    const disp = Math.round(petModAtRank(k, Number(v), c) * (isInt || k.startsWith('overrealm') ? 1 : 100));
     parts.push(`${pre}${disp}${suf}`);
   });
   const unlockedMs = [];

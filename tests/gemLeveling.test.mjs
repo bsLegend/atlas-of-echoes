@@ -212,3 +212,33 @@ test('Empower is excluded from core and Echo Strongbox drops and comes only from
     globalThis.document.getElementById = prevGet;
   }
 });
+
+test('Kuroha raises effective active levels without changing the saved gem', async () => {
+  const { getPetBonuses } = await load('engine/pactspirits');
+  const { formatPetModsAtRank } = await load('ui/modals/gachaModal');
+  const { PACTSPIRITS } = await load('data/pactspirits');
+  const hero = createNewSave('ranger');
+  setState(hero);
+  const id = hero.hotbar[0];
+  const gem = hero.equippedGems[id].active;
+  const base = getPlayerStats();
+  const level = effectiveSkillLevel(id, base);
+  const saved = gem.level;
+  hero.equippedStandardPets = ['kuroha_gem'];
+  for (let rank = 0; rank <= 6; rank++) {
+    hero.petsOwned.kuroha_gem = { constellation:rank };
+    const stats = getPlayerStats();
+    const bonuses = getPetBonuses();
+    assert.equal(effectiveSkillLevel(id, stats), level + (rank === 6 ? 2 : 1));
+    assert.equal(stats.iiq - base.iiq, 12 + rank * 3);
+    assert.equal(stats.iir - base.iir, rank >= 4 ? 30 : 0);
+    assert.equal(bonuses.xpBonus, rank >= 2 ? 0.20 : 0);
+    assert.equal(Math.round(bonuses.coreDropBoost * 100), 60 + rank * 15);
+    const line = formatPetModsAtRank(PACTSPIRITS.kuroha_gem, rank);
+    assert.ok(line.startsWith('+1 to all Active Skills'));
+    assert.equal(line.includes('+1 more to all Active Skills'), rank === 6);
+  }
+  hero.equippedStandardPets = [];
+  assert.equal(effectiveSkillLevel(id, getPlayerStats()), level);
+  assert.equal(gem.level, saved);
+});

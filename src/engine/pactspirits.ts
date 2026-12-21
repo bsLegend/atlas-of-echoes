@@ -1,5 +1,5 @@
 import { DELIRIUM_BONUSES } from "../data/leagues";
-import { PACTSPIRITS, PET_TRIGGER_CHANCES } from '../data/pactspirits';
+import { PACTSPIRITS, PET_TRIGGER_CHANCES, petModAtRank } from '../data/pactspirits';
 
 import { runtime, state } from '../state/store';
 
@@ -18,7 +18,7 @@ export function computePetBonusesForIds(petIds: any[] = []): Record<string, any>
     iiq:0, iir:0, speed:0, xpBonus:0,
     uniqueChance:0, uniqueTierBoost:0, bossUniqueBoost:0, t0WeightMult:0, bossExtraRoll:0, rollBonus:0,
     currencyMult:0, highCurBoost:0, chaosAlchBoost:0, divineWeightBoost:0, goldBoost:0,
-    gemDropBoost:0, coreDropBoost:0,
+    gemDropBoost:0, coreDropBoost:0, skillLvl:0,
     breachDensity:0, breachSplinter:0, breachTierBoost:0, breachDur:0, breachHands:0, extraBreaches:0,
     abyssDensity:0, abyssEyeBonus:0, abyssTroveRolls:0, abyssXp:0, abyssPits:0, abyssGemTrove:false,
     ritualTribute:0, ritualDiscount:0, ritualUniqueBoost:0, ritualPack:0, ritualFreeRerolls:0, ritualSlots:0, ritualHighTier:false,
@@ -34,10 +34,9 @@ export function computePetBonusesForIds(petIds: any[] = []): Record<string, any>
     const owned = state.petsOwned && state.petsOwned[pid];
     if (!pet || !owned) continue;
     const c = Math.max(0, Math.min(6, owned.constellation || 0));
-    const scale = 1 + c * 0.25;
     if (pet.mods) {
       Object.entries(pet.mods).forEach(([k, v]) => {
-        if (typeof v === 'number') b[k] = (b[k] || 0) + v * scale;
+        if (typeof v === 'number') b[k] = (b[k] || 0) + petModAtRank(k, v, c);
       });
     }
     if (pid === 'nyx_breach') {
@@ -73,9 +72,9 @@ export function computePetBonusesForIds(petIds: any[] = []): Record<string, any>
       if (c >= 4) b.iiq += 15;
       if (c >= 6) b.divineWeightBoost += 0.60;
     } else if (pid === 'kuroha_gem') {
-      if (c >= 2) b.coreDropBoost += 0.25;
-      if (c >= 4) b.gemDropBoost += 0.45;
-      if (c >= 6) b.coreDropBoost += 0.60;
+      if (c >= 2) b.xpBonus += 0.20;
+      if (c >= 4) b.iir += 30;
+      if (c >= 6) b.skillLvl += 1;
     } else if (pid === 'lyra_fortune') {
       if (c >= 2) b.speed += 8;
       if (c >= 4) b.xpBonus += 0.15;

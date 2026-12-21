@@ -598,6 +598,7 @@ export function getPlayerStats(): Record<string, any> {
   iiq += pb.iiq || 0;
   iir += pb.iir || 0;
   speed += pb.speed || 0;
+  skillLvl += pb.skillLvl || 0;
 
   // Map Elemental Weakness
   const elemWeakPenalty = (runtime.mode === 'map' && runtime.mapStats?.elemWeak) ? runtime.mapStats.elemWeak : 0;

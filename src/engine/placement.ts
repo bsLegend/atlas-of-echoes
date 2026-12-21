@@ -12,6 +12,22 @@ export function isWalkable(x: number, y: number) {
   return isFloor(Math.floor(x / TILE_SIZE), Math.floor(y / TILE_SIZE));
 }
 
+// Walk the tile boundaries in flight order. A fast arrow can cross an entire
+// blocked tile between two walkable endpoints.
+export function projectileWallTime(x:number, y:number, vx:number, vy:number, duration:number) {
+  let col = Math.floor(x/TILE_SIZE), row = Math.floor(y/TILE_SIZE);
+  const sx = Math.sign(vx), sy = Math.sign(vy);
+  let tx = vx ? ((col + (vx>0 ? 1 : 0))*TILE_SIZE-x)/vx : Infinity;
+  let ty = vy ? ((row + (vy>0 ? 1 : 0))*TILE_SIZE-y)/vy : Infinity;
+  while (Math.min(tx,ty) <= duration) {
+    const t = Math.min(tx,ty);
+    if (tx===t) { col += sx; tx += TILE_SIZE/Math.abs(vx); }
+    if (ty===t) { row += sy; ty += TILE_SIZE/Math.abs(vy); }
+    if (!isFloor(col,row)) return t;
+  }
+  return Infinity;
+}
+
 export function skillLanding(tx:number,ty:number,range=Infinity) {
   const {x,y} = runtime.player;
   const angle = Math.atan2(ty-y,tx-x);

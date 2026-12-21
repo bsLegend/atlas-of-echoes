@@ -205,7 +205,9 @@ export function spawnProjectilePattern(opts: {
     } else if (coneSpread && count > 1) {
       a = ang + ((i / (count - 1)) - 0.5) * coneSpread;
     } else {
-      a = ang + (i - (count - 1) / 2) * spread;
+      // Keep one aimed arrow when extra projectiles make the fan even.
+      if (!SKILLS[skillId]?.tags.includes('Bow') || i !== count/2)
+        a = ang + (i - (count - 1) / 2) * spread;
     }
     const extra = buildExtra ? buildExtra(i, a, count) : {};
     runtime.projectiles.push({
@@ -870,7 +872,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
       proxyHit,
       ox, oy, ang, baseCount: sk.proj || 1, spd, spread: 0.14, minNovaCount: 6,
       dmg: baseDmg, dmgMap, elem, supps, skillId, isTriggered, color: sk.color,
-      life: Math.max(0.08, targetDist / spd) + 0.08, pierces: 9999, canReturn: false, returnDamageMult: pMods.returnDamageMult,
+      life: targetDist / spd, pierces: 9999, canReturn: false, returnDamageMult: pMods.returnDamageMult,
       chains: 0, fork: false, pMods,
       buildExtra: (_i, a) => ({
         isTornadoPrimary: true,

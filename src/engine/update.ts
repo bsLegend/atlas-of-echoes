@@ -13,7 +13,7 @@ import { SKILLS } from '../data/skills';
 import { weaponError } from '../data/weapons';
 import { deliriousPct, deliriumMitigation, sweepHitsPlayer, updateNightmare } from './leagues/delirium';
 import { simulation } from './clock';
-import { fits } from './placement';
+import { fits, projectileWallTime } from './placement';
 import { updatePendingEncounter } from './pactspirits';
 import { updateActivationMediums } from './activationMediums';
 import { BASE_MONSTER_DAMAGE_T1, TILE_SIZE } from '../data/constants';
@@ -45,7 +45,7 @@ import { dropLootAt, pullPickup, stackNewPickups } from './loot';
 
 import { isWalkable } from './mapGen';
 
-import { findEnemiesNear, hitEnemiesInRadius, rebuildSpatial } from './spatial';
+import { findEnemiesNear, hitEnemiesInRadius, projectileContacts, rebuildSpatial } from './spatial';
 
 import { audio } from '../render/audio';
 
@@ -1044,7 +1044,7 @@ export function update(dt) {
     }
     return lastVolley;
   }
-  for (let i=runtime.projectiles.length-1; i>=0; i--) {
+  shots: for (let i=runtime.projectiles.length-1; i>=0; i--) {
     const pr = runtime.projectiles[i];
     if (pr.flight) {
       if (advanceLob(pr,dt)) runtime.projectiles.splice(i,1);
@@ -1089,7 +1089,14 @@ export function update(dt) {
       }
     }
     const prevX = pr.x, prevY = pr.y;
-    const travelTime=pr.groundLife ? Math.min(dt,Math.max(0,pr.life)) : dt;
+    const direct = !pr.isWinterOrbProj && !pr.isBallLightning && !pr.isOrb;
+    let travelTime = direct ? Math.min(dt, Math.max(0,pr.life)) : dt;
+    const homeTime = pr.returning && direct
+      ? Math.hypot(p.x-prevX,p.y-prevY)/Math.hypot(pr.vx,pr.vy) : Infinity;
+    travelTime = Math.min(travelTime,homeTime);
+    const wallTime = direct && !pr.returning && !pr.bounces
+      ? projectileWallTime(prevX, prevY, pr.vx, pr.vy, travelTime) : Infinity;
+    if (wallTime !== Infinity) travelTime = Math.max(0,wallTime-1e-7);
     const nxtX = pr.x + pr.vx * travelTime, nxtY = pr.y + pr.vy * travelTime;
     if (!pr.returning && (pr.bounces || 0) > 0 && !isWalkable(nxtX, nxtY)) {
       if (!isWalkable(nxtX, pr.y)) pr.vx = -pr.vx;
@@ -1117,7 +1124,7 @@ export function update(dt) {
     }
     pr.life -= dt;
 
-    const hitWall = !pr.returning && (pr.bounces || 0) <= 0 && !isWalkable(pr.x, pr.y);
+    const hitWall = wallTime !== Infinity || (!pr.returning && (pr.bounces || 0) <= 0 && !isWalkable(pr.x, pr.y));
     if (pr.isOrb) {
       const ending = hitWall || pr.life<=0;
       const count = ending ? 39 : Math.floor(31*(1-pr.life/pr.orbLife));
@@ -1131,32 +1138,6 @@ export function update(dt) {
         });
       }
       if (!ending) continue;
-    }
-    const tornadoReached = pr.isTornadoPrimary && (
-      Math.hypot((pr.targetX ?? pr.x) - pr.x, (pr.targetY ?? pr.y) - pr.y) <= Math.max(18, Math.hypot(pr.vx, pr.vy) * dt * 1.15)
-    );
-    if (pr.isTornadoPrimary && (tornadoReached || pr.life <= 0 || hitWall)) {
-      const dx = hitWall ? pr.x : (pr.targetX ?? pr.x);
-      const dy = hitWall ? pr.y : (pr.targetY ?? pr.y);
-      const secCnt = pr.secondaryCount || 3;
-      const detCastId = (runtime._castSeq = (runtime._castSeq || 0) + 1);
-      const offset = Math.random() * Math.PI * 2;
-      for (let k = 0; k < secCnt; k++) {
-        const sa = offset + (k / secCnt) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
-        runtime.projectiles.push({
-          fromTotemId:pr.fromTotemId, proxyHit:pr.proxyHit, x: dx, y: dy, vx:Math.cos(sa)*Math.hypot(pr.vx,pr.vy), vy:Math.sin(sa)*Math.hypot(pr.vx,pr.vy),
-          dmg: pr.dmg, dmgMap: pr.dmgMap ? { ...pr.dmgMap } : null, elem: pr.elem,
-          supps: pr.supps || [], skillId: pr.skillId, isTriggered: pr.isTriggered,
-          color: pr.color, life: 0.48, ignited: pr.ignited,
-          isTornadoSecondary: true, castId: detCastId,
-          pierces: pr.secondaryPierces || 0, canReturn: !!pr.secondaryCanReturn, returning: false,
-          returnDamageMult: pr.secondaryReturnDamageMult ?? 0.50,
-          chains: pr.secondaryChains || 0, fork: !!pr.secondaryFork, hitSet: new Set()
-        });
-      }
-      runtime.effects.push({ type: 'tornado_vortex', x: dx, y: dy, r: 44, life: 0.24, maxLife: 0.24, color: '#e2e8f0' });
-      audio.playWindBurst();
-      runtime.projectiles.splice(i, 1); continue;
     }
     const woReached = pr.isWinterOrbProj && Math.hypot((pr.targetX ?? pr.x) - pr.x, (pr.targetY ?? pr.y) - pr.y) <= Math.max(14, Math.hypot(pr.vx, pr.vy) * dt * 1.15);
     if (pr.isWinterOrbProj && (woReached || pr.life <= 0 || hitWall)) {
@@ -1194,31 +1175,6 @@ export function update(dt) {
       }
       runtime.projectiles.splice(i, 1); continue;
     }
-    if (pr.life <= 0 || hitWall) {
-      if (pr.groundLife && !pr.landed) projectileBurst(pr,hitWall?{x:prevX,y:prevY}:pr,volleyBatch(pr.supps));
-      if (pr.isOrb) {
-        const orbR = pr.orbRadius || 150;
-        runtime.effects.push({ type:'nova', x:pr.x, y:pr.y, r:orbR, life:0.28, maxLife:0.28, color:'#7dd3fc' });
-        pr.canReturn = false;
-        audio.playShatter();
-      }
-      if (pr.canReturn && !pr.returning) {
-        const retMult = pr.returnDamageMult ?? 0.50;
-        pr.returning = true;
-        pr.canReturn = false;
-        pr.hitSet = new Set();
-        if (pr.isEtherealKnife || pr.isTornadoSecondary || pr.isBallLightning) pr.castId = (runtime._castSeq = (runtime._castSeq || 0) + 1);
-        pr.dmg *= retMult;
-        if (pr.dmgMap) pr.dmgMap = scaleDmgMap(pr.dmgMap, retMult);
-        pr.life = 0.75;
-        continue;
-      }
-      runtime.projectiles.splice(i, 1); continue;
-    }
-    if (pr.returning && !pr.isWinterOrbProj && Math.hypot(p.x - pr.x, p.y - pr.y) < 24) {
-      runtime.projectiles.splice(i, 1); continue;
-    }
-
     if (!pr.ignited) {
       if (effects !== runtime.effects || scanned > effects.length) {
         effects = runtime.effects;
@@ -1248,7 +1204,7 @@ export function update(dt) {
 
     if (pr.isWinterOrbProj) continue;
 
-    if (pr.isBallLightning) {
+    if (pr.isBallLightning && pr.life > 0 && !hitWall) {
       pr.pulseTimer = (pr.pulseTimer ?? 0) - dt;
       if (pr.pulseTimer <= 0) {
         pr.pulseTimer += 0.15;
@@ -1284,16 +1240,11 @@ export function update(dt) {
       continue;
     }
 
-    const applyProjImpact = (target: any, targetId: any) => {
+    const applyProjImpact = (target: any) => {
       if (pr.skillId==='explosive_arrow') return embedFuse(pr,target);
       if (pr.groundLife || pr.skillId==='elemental_hit') {
         pr.landed=true;
         return projectileBurst(pr,target,volleyBatch(pr.supps));
-      }
-      if ((pr.isEtherealKnife || pr.isTornadoSecondary) && pr.castId) {
-        const cMap = getCastHitMap(pr.castId);
-        if (cMap.has(targetId)) return;
-        cMap.set(targetId, 1);
       }
       let hitDmg = pr.dmg;
       let hitMap = pr.dmgMap || null;
@@ -1328,49 +1279,31 @@ export function update(dt) {
       }
     };
 
-    const hitR = pr.hitRadius || 26;
-    if (runtime.mode === 'hideout') {
-      const dummy = runtime.props.find(x => x.type === 'dummy');
-      if (dummy && !pr.hitSet.has('dummy') && Math.hypot(dummy.x-pr.x, dummy.y-pr.y) < hitR + 4) {
-        pr.hitSet.add('dummy');
-        applyProjImpact({ isDummy:true, x:dummy.x, y:dummy.y }, 'dummy');
-        if ((pr.pierces || 0) > 0) {
-          pr.pierces--;
-          if (!pr.isFreezingPulse && !pr.isFrostbolt && pr.skillId!=='soulrend' && !pr.isTornadoPrimary) continue;
-        } else {
-          if (pr.canReturn && !pr.returning) {
-            const retMult = pr.returnDamageMult ?? 0.50;
-            pr.returning = true; pr.canReturn = false; pr.hitSet = new Set();
-            if (pr.isEtherealKnife || pr.isTornadoSecondary) pr.castId = (runtime._castSeq = (runtime._castSeq || 0) + 1);
-            pr.dmg *= retMult; if (pr.dmgMap) pr.dmgMap = scaleDmgMap(pr.dmgMap, retMult); pr.life = 0.75; continue;
-          }
-          runtime.projectiles.splice(i, 1); continue;
-        }
+    const wide = pr.pierces===Infinity || pr.isFreezingPulse || pr.isFrostbolt || pr.skillId==='soulrend' || pr.isTornadoPrimary;
+    const endX = pr.x, endY = pr.y, endLife = pr.life, endDistance = pr.distTraveled;
+    const contacts = direct
+      ? projectileContacts(prevX, prevY, endX, endY, pr.hitRadius || 26, pr.hitSet) : [];
+    for (const {target:hit, t} of contacts) {
+      if (hit.dead || (hit.inStasis && hit.brokenOut)) continue;
+      if ((pr.isEtherealKnife || pr.isTornadoSecondary) && pr.castId) {
+        const hits = getCastHitMap(pr.castId);
+        if (hits.has(hit.id)) continue;
+        hits.set(hit.id, 1);
       }
-    }
-
-    const isWidePierce = !!(pr.pierces===Infinity || pr.isFreezingPulse || pr.isFrostbolt || pr.skillId==='soulrend' || pr.isTornadoPrimary);
-    if (isWidePierce) {
-      const hits = findEnemiesNear(pr.x, pr.y, hitR, 24).filter(e => !pr.hitSet.has(e.id));
-      for (const h of hits) {
-        pr.hitSet.add(h.id);
-        applyProjImpact(h, h.id);
-        if ((pr.pierces || 0) > 0) pr.pierces--;
-      }
-      continue;
-    }
-
-    const hit = findEnemiesNear(pr.x, pr.y, hitR, 4).find(e => !pr.hitSet.has(e.id));
-    if (hit) {
+      pr.x = prevX + (endX-prevX)*t;
+      pr.y = prevY + (endY-prevY)*t;
       pr.hitSet.add(hit.id);
-      applyProjImpact(hit, hit.id);
-      if ((pr.pierces || 0) > 0) { pr.pierces--; continue; }
-      if (pr.chains > 0) {
+      if (endDistance) pr.distTraveled = endDistance - (1-t)*Math.hypot(endX-prevX,endY-prevY);
+      if (pr.frostShard || pr.isTornadoSecondary) pr.life = endLife + dt - travelTime*t;
+      applyProjImpact(hit);
+      if (pr.pierces > 0) { pr.pierces--; continue; }
+      if (wide) continue;
+      if (!hit.isDummy && pr.chains > 0) {
         pr.chains--;
         const nxt = findEnemiesNear(hit.x, hit.y, pr.proxyHit?.fromArcanistBrand ? 144 : 240, 4).find(x => !pr.hitSet.has(x.id));
         if (nxt) {
           const a = Math.atan2(nxt.y-pr.y, nxt.x-pr.x), spd = Math.hypot(pr.vx, pr.vy);
-          pr.vx = Math.cos(a)*spd; pr.vy = Math.sin(a)*spd; pr.life = 0.5; continue;
+          pr.vx = Math.cos(a)*spd; pr.vy = Math.sin(a)*spd; pr.life = 0.5; continue shots;
         }
       }
       if (pr.fork) {
@@ -1394,9 +1327,61 @@ export function update(dt) {
         pr.dmg *= retMult;
         if (pr.dmgMap) pr.dmgMap = scaleDmgMap(pr.dmgMap, retMult);
         pr.life = 0.75;
-        continue;
+        continue shots;
       }
       runtime.projectiles.splice(i, 1);
+      continue shots;
+    }
+    pr.x = endX;
+    pr.y = endY;
+    pr.life = endLife;
+    pr.distTraveled = endDistance;
+    if (pr.isTornadoPrimary && (pr.life <= 0 || hitWall)) {
+      const dx = pr.x;
+      const dy = pr.y;
+      const secCnt = pr.secondaryCount || 3;
+      const detCastId = (runtime._castSeq = (runtime._castSeq || 0) + 1);
+      const offset = Math.random() * Math.PI * 2;
+      for (let k = 0; k < secCnt; k++) {
+        const sa = offset + (k / secCnt) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
+        runtime.projectiles.push({
+          fromTotemId:pr.fromTotemId, proxyHit:pr.proxyHit, x: dx, y: dy, vx:Math.cos(sa)*Math.hypot(pr.vx,pr.vy), vy:Math.sin(sa)*Math.hypot(pr.vx,pr.vy),
+          dmg: pr.dmg, dmgMap: pr.dmgMap ? { ...pr.dmgMap } : null, elem: pr.elem,
+          supps: pr.supps || [], skillId: pr.skillId, isTriggered: pr.isTriggered,
+          color: pr.color, life: 0.48, ignited: pr.ignited,
+          isTornadoSecondary: true, castId: detCastId,
+          pierces: pr.secondaryPierces || 0, canReturn: !!pr.secondaryCanReturn, returning: false,
+          returnDamageMult: pr.secondaryReturnDamageMult ?? 0.50,
+          chains: pr.secondaryChains || 0, fork: !!pr.secondaryFork, hitSet: new Set()
+        });
+      }
+      runtime.effects.push({ type: 'tornado_vortex', x: dx, y: dy, r: 44, life: 0.24, maxLife: 0.24, color: '#e2e8f0' });
+      audio.playWindBurst();
+      runtime.projectiles.splice(i, 1); continue;
+    }
+    if (pr.life <= 0 || hitWall) {
+      if (pr.groundLife && !pr.landed) projectileBurst(pr,pr,volleyBatch(pr.supps));
+      if (pr.isOrb) {
+        const orbR = pr.orbRadius || 150;
+        runtime.effects.push({ type:'nova', x:pr.x, y:pr.y, r:orbR, life:0.28, maxLife:0.28, color:'#7dd3fc' });
+        pr.canReturn = false;
+        audio.playShatter();
+      }
+      if (pr.canReturn && !pr.returning) {
+        const retMult = pr.returnDamageMult ?? 0.50;
+        pr.returning = true;
+        pr.canReturn = false;
+        pr.hitSet = new Set();
+        if (pr.isEtherealKnife || pr.isTornadoSecondary || pr.isBallLightning) pr.castId = (runtime._castSeq = (runtime._castSeq || 0) + 1);
+        pr.dmg *= retMult;
+        if (pr.dmgMap) pr.dmgMap = scaleDmgMap(pr.dmgMap, retMult);
+        pr.life = 0.75;
+        continue;
+      }
+      runtime.projectiles.splice(i, 1); continue;
+    }
+    if (pr.returning && !pr.isWinterOrbProj && (homeTime <= dt || Math.hypot(p.x - pr.x, p.y - pr.y) < 24)) {
+      runtime.projectiles.splice(i, 1); continue;
     }
   }
 

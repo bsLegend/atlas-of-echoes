@@ -9,7 +9,9 @@ function spatialCellKey(gx: number, gy: number): number {
 }
 
 const spareCells: (typeof runtime.enemies)[] = [];
+let largestRadius = 0;
 export function rebuildSpatial() {
+  largestRadius = 0;
   for (const cell of runtime.spatial.values()) {
     cell.length = 0;
     spareCells.push(cell);
@@ -17,6 +19,7 @@ export function rebuildSpatial() {
   runtime.spatial.clear();
   for (let i=0; i<runtime.enemies.length; i++) {
     const e = runtime.enemies[i]; if (!e || e.dead || (e.inStasis && e.brokenOut)) continue;
+    largestRadius = Math.max(largestRadius, e.r || 15);
     const k = spatialCellKey(Math.floor(e.x/160), Math.floor(e.y/160));
     let cell = runtime.spatial.get(k); if (!cell) { cell=spareCells.pop() ?? []; runtime.spatial.set(k, cell); }
     cell.push(e);
@@ -36,6 +39,35 @@ export function findEnemiesNear(x, y, radius, limit=80) {
     }
   }
   return res;
+}
+
+// The old hit radius includes a normal monster's 15-unit body.
+export function projectileContacts(x:number, y:number, endX:number, endY:number, hitRadius:number, seen:Set<any>) {
+  const dx = endX-x, dy = endY-y, lengthSq = dx*dx + dy*dy;
+  const width = Math.max(0,hitRadius-15);
+  const reach = Math.sqrt(lengthSq)/2 + width + largestRadius;
+  const candidates = findEnemiesNear(x+dx/2, y+dy/2, reach, Infinity);
+  if (runtime.mode === 'hideout') {
+    const dummy = runtime.props.find(prop => prop.type === 'dummy');
+    if (dummy) candidates.push({isDummy:true, id:'dummy', x:dummy.x, y:dummy.y, r:19});
+  }
+  const contacts = [];
+  for (const target of candidates) {
+    if (seen.has(target.id)) continue;
+    const rx = target.x-x, ry = target.y-y, radius = width + (target.r || 15);
+    const gap = rx*rx + ry*ry - radius*radius;
+    let t = 0;
+    if (gap > 0) {
+      // First intersection of the segment with the expanded target circle.
+      const dot = rx*dx + ry*dy;
+      const discriminant = dot*dot - lengthSq*gap;
+      if (dot <= 0 || discriminant < 0) continue;
+      t = (dot - Math.sqrt(discriminant))/lengthSq;
+      if (t > 1) continue;
+    }
+    contacts.push({target,t});
+  }
+  return contacts.sort((a,b) => a.t-b.t);
 }
 
 type Burst = {

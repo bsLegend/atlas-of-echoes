@@ -1,3 +1,4 @@
+import { INCREASE_RATIO } from './skillDamage';
 import { onCast,targetEffects,hitEvents,killEvents,resistanceLoss,targetMemory } from './passiveCombat';
 import { mark as remember,remaining,recent,ready,counters,heal } from './passiveEvents';
 import { evalLinear, skillAtLevel } from '../data/skillLevels';
@@ -1428,7 +1429,6 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
       if(c.melee&&has(21210)) hitMult*=2;
       if(c.melee&&a(63490)) hitMult*=2;
       c.melee=0;
-      if(has(19730)&&st.effEnd===st.maxEnd&&!c.endSpent){hitMult*=1.3;c.endSpent=1;}
       if(a(3154)) c.elementSpell=1;
     }
   }
@@ -1588,12 +1588,15 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
         if (em.danger?.critDr) hitMult *= (1 - em.danger.critDr * 0.55);
       }
     }
+    const longshot = projectile && !periodic && v.longshot
+      ? v.longshot * Math.min(1, Math.max(0, hitOpts.distance ?? target.range) / 700) : 0;
     let preMitSum = 0;
     for (const k of ELEM_LIST) {
       const comp = components[k] || 0;
       if (comp <= 0) continue;
       preMitSum += comp;
-      let cDmg = comp * target.component(k) * hitMult * curseTaken(e,cm,k,periodic,projectile);
+      const distanceBonus = longshot ? longshot * (dmgMap?.[INCREASE_RATIO]?.[k] ?? .01) : 0;
+      let cDmg = comp * (target.component(k) + distanceBonus) * hitMult * curseTaken(e,cm,k,periodic,projectile);
       if (k === 'phys') cDmg *= pridePhysMult * maimPhysMult;
       if (k === 'phys') cDmg *= armorMult;
       if (k === 'fire' || k === 'cold' || k === 'light') {
@@ -2530,6 +2533,7 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
       counters().count.spell=counters().count.melee=1;
       if(a(39728)&&!info.spell) remember('spellBlock');
       if(a(4494)&&attacker&&ready('radiant',1)) hitEnemiesInRadius(attacker.x,attacker.y,110,1.5*st.dmg,'light',[],null,false,true);
+      if(!info.spell && v.frenzyOnAttackBlock && Math.random()<v.frenzyOnAttackBlock/100) gainCharge('frenzy',1,st);
       if(has(64882)) gainCharge('end',1,st);
       if(has(36949)&&ready('blockLife',1)) heal(p,3);
       if(v.lifeBlock) p.hp=Math.min(p.maxHp,p.hp+v.lifeBlock);

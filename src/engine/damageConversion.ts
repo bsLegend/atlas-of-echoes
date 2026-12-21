@@ -236,6 +236,8 @@ export function applyVoidforgeBuckets(
 }
 
 export interface ScaleConvertedBucketsContext {
+  // Fraction of each final damage component contributed by one point of increased damage.
+  perIncrease?: Partial<Record<DamageType, number>>;
   sharedInc: number;
   physInc: number;
   lightInc: number;
@@ -287,7 +289,7 @@ export function scaleConvertedBuckets(
     const e = CONV_ORDER[elemIdx];
     const offset = elemIdx << 5;
     const fMult = finalTypeMult[e] ?? 1;
-    let scaledSum = 0;
+    let scaledSum = 0, perIncrease = 0;
 
     for (let mask = 1; mask < 32; mask++) {
       const amt = buckets[offset | mask];
@@ -308,15 +310,12 @@ export function scaleConvertedBuckets(
       }
 
       const cMult = druidicChampion && (isSpell || (mask & ELEM_MASK) !== 0) ? champFactor : 1;
-      scaledSum += amt
-        * Math.max(0.05, 1 + (sharedInc + typeInc) / 100)
-        * globalMoreMult
-        * typedMore
-        * fMult
-        * cMult
-        * dmgScale;
+      const scaled = amt * globalMoreMult * typedMore * fMult * cMult * dmgScale;
+      scaledSum += scaled * Math.max(0.05, 1 + (sharedInc + typeInc) / 100);
+      if (ctx.perIncrease) perIncrease += scaled / 100;
     }
 
+    if (ctx.perIncrease) ctx.perIncrease[e] = scaledSum > 0 ? perIncrease / scaledSum : 0;
     dmgMap[e] = scaledSum;
     totalDmg += scaledSum;
   }

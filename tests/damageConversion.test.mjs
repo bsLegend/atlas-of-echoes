@@ -152,8 +152,10 @@ test('End-to-end Ranger: mastery 40% Phys→Cold conversion with Herald of Ash k
 
   const bd = computeSkillDamageBreakdown('tornado_shot', st, [], 1);
   assert.ok(bd.base.phys>0);
-  assert.ok(bd.base.cold > 0);
-  close(bd.base.fire, (bd.base.phys+bd.base.cold) * (st.physAsExtraFire / 100));
+  const originalPhys = bd.base.phys / .6;
+  close(bd.base.cold, originalPhys * (.4 + .2));
+  close(bd.base.fire, originalPhys * (st.physAsExtraFire / 100));
+  assert.ok(bd.appliedExtras.some(c => c.from === 'phys' && c.to === 'cold' && c.pct === 20));
   assert.ok(bd.dmgMap.fire > 0);
   assert.ok(bd.appliedConversions.some(c => c.from === 'phys' && c.to === 'cold' && c.pct === 40));
   assert.ok(bd.appliedExtras.some(c => c.from === 'phys' && c.to === 'fire' && c.pct === st.physAsExtraFire));

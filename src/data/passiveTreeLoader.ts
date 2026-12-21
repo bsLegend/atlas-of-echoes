@@ -72,6 +72,10 @@ export function adaptGraph(list:Node[]) {
       if (!key) throw Error('Unknown passive stat '+label);
       stats[key]=(stats[key]||0)+value;
       const [text,unit]=data.labels[label];
+      if(key==='longshot'){
+        lines.push(`Projectile hits deal up to ${value}% increased damage as they travel farther (maximum at 700 units).`);
+        continue;
+      }
       lines.push((value>0?'+':'')+value+unit+' '+text);
     }
     if(t==='keystone') Object.assign(stats,{keystone:keystones[id]});

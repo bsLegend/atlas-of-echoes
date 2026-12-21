@@ -45,7 +45,7 @@
       "g": 95,
       "o": 3,
       "t": "minor",
-      "name": "Elemental damage / Opportunity",
+      "name": "Elemental damage",
       "x": -8637,
       "y": -2419,
       "l": [
@@ -53,8 +53,9 @@
         14665
       ],
       "cat": "elemental",
-      "desc": "+20% elemental damage while above half mana.",
-      "conditional": true
+      "stats": {
+        "Elemental damage": 12
+      }
     },
     {
       "cx": -8302,
@@ -63,7 +64,7 @@
       "g": 95,
       "o": 3,
       "t": "minor",
-      "name": "Elemental damage / Momentum",
+      "name": "Elemental damage",
       "x": -7967,
       "y": -2419,
       "l": [
@@ -73,8 +74,9 @@
         60472
       ],
       "cat": "elemental",
-      "desc": "+20% elemental damage for 4 seconds after applying an elemental ailment.",
-      "conditional": true
+      "stats": {
+        "Elemental damage": 12
+      }
     },
     {
       "cx": -8302,
@@ -103,7 +105,7 @@
       "g": 95,
       "o": 2,
       "t": "minor",
-      "name": "Fire damage / Opportunity",
+      "name": "Fire damage",
       "x": -8302,
       "y": -2257,
       "l": [
@@ -111,8 +113,9 @@
         13164
       ],
       "cat": "fire",
-      "desc": "+20% fire damage against cursed enemies.",
-      "conditional": true
+      "stats": {
+        "Fire damage": 12
+      }
     },
     {
       "cx": -8302,
@@ -167,9 +170,11 @@
         31153,
         44298
       ],
-      "cat": "physical",
-      "desc": "+52% physical damage against enemies below half life.",
-      "conditional": true
+      "cat": "fire",
+      "stats": {
+        "Fire damage": 30,
+        "Fire penetration": 8
+      }
     },
     {
       "cx": -8302,
@@ -186,9 +191,11 @@
         11016,
         44298
       ],
-      "cat": "physical",
-      "desc": "+52% physical damage while leeching life.",
-      "conditional": true
+      "cat": "lightning",
+      "stats": {
+        "Lightning damage": 30,
+        "Lightning penetration": 8
+      }
     },
     {
       "cx": -8289,
@@ -273,7 +280,7 @@
       "g": 97,
       "o": 2,
       "t": "minor",
-      "name": "Sword damage / Momentum",
+      "name": "Sword damage",
       "x": -8430,
       "y": 3424,
       "l": [
@@ -281,8 +288,9 @@
         7082
       ],
       "cat": "physical",
-      "desc": "+20% sword damage for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Sword damage": 12
+      }
     },
     {
       "cx": -8289,
@@ -340,8 +348,10 @@
         25682
       ],
       "cat": "physical",
-      "desc": "+52% physical damage against bleeding enemies.",
-      "conditional": true
+      "stats": {
+        "Axe damage": 34,
+        "Bleed chance": 15
+      }
     },
     {
       "cx": -8285,
@@ -412,8 +422,10 @@
         47427
       ],
       "cat": "physical",
-      "desc": "+49% attack damage for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Staff damage": 30,
+        "Attack speed": 8
+      }
     },
     {
       "cx": -8134,
@@ -422,7 +434,7 @@
       "g": 105,
       "o": 2,
       "t": "minor",
-      "name": "Block chance / Momentum",
+      "name": "Block chance",
       "x": -7993,
       "y": -1354,
       "l": [
@@ -430,8 +442,9 @@
         42917
       ],
       "cat": "protection",
-      "desc": "+3% block chance for 4 seconds after a critical strike.",
-      "conditional": true
+      "stats": {
+        "Block chance": 2
+      }
     },
     {
       "cx": -8134,
@@ -440,7 +453,7 @@
       "g": 105,
       "o": 3,
       "t": "minor",
-      "name": "Staff damage / Opportunity",
+      "name": "Staff damage",
       "x": -8424,
       "y": -1603,
       "l": [
@@ -448,8 +461,9 @@
         39761
       ],
       "cat": "elemental",
-      "desc": "+23% staff damage against cursed enemies.",
-      "conditional": true
+      "stats": {
+        "Staff damage": 14
+      }
     },
     {
       "cx": -8134,
@@ -498,7 +512,7 @@
       "g": 105,
       "o": 2,
       "t": "minor",
-      "name": "Slam damage / Opportunity",
+      "name": "Slam damage",
       "x": -7993,
       "y": -1516,
       "l": [
@@ -506,8 +520,9 @@
         51559
       ],
       "cat": "physical",
-      "desc": "+23% slam damage while leeching life.",
-      "conditional": true
+      "stats": {
+        "Slam damage": 14
+      }
     },
     {
       "cx": -8134,
@@ -552,7 +567,7 @@
       "g": 108,
       "o": 2,
       "t": "minor",
-      "name": "Slam damage / Opportunity",
+      "name": "Slam damage",
       "x": -7952,
       "y": 812,
       "l": [
@@ -560,8 +575,9 @@
         27806
       ],
       "cat": "physical",
-      "desc": "+23% slam damage while fortified.",
-      "conditional": true
+      "stats": {
+        "Slam damage": 14
+      }
     },
     {
       "cx": -8114,
@@ -578,8 +594,9 @@
         65125
       ],
       "cat": "physical",
-      "desc": "+61% slam damage for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Slam damage": 38
+      }
     },
     {
       "cx": -8113,
@@ -597,8 +614,10 @@
         20966
       ],
       "cat": "physical",
-      "desc": "+52% physical damage against rare or unique enemies.",
-      "conditional": true
+      "stats": {
+        "Mace damage": 32,
+        "Stun duration": 25
+      }
     },
     {
       "cx": -8113,
@@ -627,7 +646,7 @@
       "g": 109,
       "o": 4,
       "t": "minor",
-      "name": "Slam damage / Opportunity",
+      "name": "Slam damage",
       "x": -8598,
       "y": 1257,
       "l": [
@@ -635,8 +654,9 @@
         16703
       ],
       "cat": "physical",
-      "desc": "+23% slam damage while fortified.",
-      "conditional": true
+      "stats": {
+        "Slam damage": 14
+      }
     },
     {
       "cx": -8113,
@@ -730,7 +750,7 @@
       "g": 121,
       "o": 2,
       "t": "minor",
-      "name": "Melee area / Momentum",
+      "name": "Melee area",
       "x": -8042,
       "y": 3216,
       "l": [
@@ -738,8 +758,9 @@
         4918
       ],
       "cat": "physical",
-      "desc": "+17% melee area for 4 seconds after a critical strike.",
-      "conditional": true
+      "stats": {
+        "Melee area": 10
+      }
     },
     {
       "cx": -7961,
@@ -755,8 +776,9 @@
         44268
       ],
       "cat": "physical",
-      "desc": "+51% melee area for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Melee area": 30
+      }
     },
     {
       "cx": -7953,
@@ -765,7 +787,7 @@
       "g": 122,
       "o": 4,
       "t": "minor",
-      "name": "Totem damage / Opportunity",
+      "name": "Totem damage",
       "x": -7707,
       "y": -4297,
       "l": [
@@ -773,8 +795,9 @@
         19103
       ],
       "cat": "physical",
-      "desc": "+23% totem damage while you are moving.",
-      "conditional": true
+      "stats": {
+        "Totem damage": 14
+      }
     },
     {
       "cx": -7953,
@@ -802,7 +825,7 @@
       "g": 122,
       "o": 3,
       "t": "minor",
-      "name": "Totem damage / Opportunity",
+      "name": "Totem damage",
       "x": -7663,
       "y": -3702,
       "l": [
@@ -810,8 +833,9 @@
         19103
       ],
       "cat": "physical",
-      "desc": "+23% totem damage while you are channelling.",
-      "conditional": true
+      "stats": {
+        "Totem damage": 14
+      }
     },
     {
       "cx": -7953,
@@ -845,10 +869,10 @@
         43647,
         41190
       ],
-      "cat": "physical",
+      "cat": "totem",
       "stats": {
-        "Totem damage": 42,
-        "Physical damage against bosses": 24
+        "Totem damage": 30,
+        "Maximum life": 6
       }
     },
     {
@@ -867,8 +891,9 @@
         25332
       ],
       "cat": "physical",
-      "desc": "+61% totem damage against cursed enemies.",
-      "conditional": true
+      "stats": {
+        "Totem damage": 38
+      }
     },
     {
       "cx": -7953,
@@ -885,10 +910,10 @@
         38989,
         43647
       ],
-      "cat": "physical",
+      "cat": "totem",
       "stats": {
-        "Totem damage": 42,
-        "Attack speed": 12
+        "Totem damage": 30,
+        "Attack and cast speed": 8
       }
     },
     {
@@ -1187,8 +1212,9 @@
         10851
       ],
       "cat": "protection",
-      "desc": "+9% block chance for 4 seconds after hitting a rare or unique enemy.",
-      "conditional": true
+      "stats": {
+        "Block chance": 6
+      }
     },
     {
       "cx": -7403,
@@ -1294,9 +1320,11 @@
         31292,
         27134
       ],
-      "cat": "critical",
-      "desc": "+44% attack critical multiplier against enemies above 80% life.",
-      "conditional": true
+      "cat": "physical",
+      "stats": {
+        "Mace damage": 24,
+        "Attack critical multiplier": 20
+      }
     },
     {
       "cx": -7386,
@@ -1313,8 +1341,9 @@
         27134
       ],
       "cat": "physical",
-      "desc": "+58% mace damage against bleeding enemies.",
-      "conditional": true
+      "stats": {
+        "Mace damage": 36
+      }
     },
     {
       "cx": -7386,
@@ -1367,8 +1396,9 @@
         18208
       ],
       "cat": "critical",
-      "desc": "+44% attack critical multiplier against enemies above 80% life.",
-      "conditional": true
+      "stats": {
+        "Attack critical multiplier": 26
+      }
     },
     {
       "cx": -7353,
@@ -1500,9 +1530,10 @@
       "l": [
         61388
       ],
-      "cat": "projectile",
+      "cat": "physical",
       "stats": {
-        "Chain #": 1
+        "Two-handed damage": 32,
+        "Melee area": 20
       },
       "fixed": true
     },
@@ -1580,8 +1611,9 @@
         34750
       ],
       "cat": "fire",
-      "desc": "+55% fire damage for 4 seconds after igniting an enemy.",
-      "conditional": true
+      "stats": {
+        "Fire damage": 34
+      }
     },
     {
       "cx": -7336,
@@ -1734,7 +1766,7 @@
       "g": 155,
       "o": 2,
       "t": "minor",
-      "name": "Melee damage / Opportunity",
+      "name": "Melee damage",
       "x": -7391,
       "y": 488,
       "l": [
@@ -1743,8 +1775,9 @@
         24716
       ],
       "cat": "physical",
-      "desc": "+20% melee damage while fortified.",
-      "conditional": true
+      "stats": {
+        "Melee damage": 12
+      }
     },
     {
       "cx": -7277,
@@ -1753,7 +1786,7 @@
       "g": 155,
       "o": 2,
       "t": "minor",
-      "name": "Melee damage / Momentum",
+      "name": "Melee damage",
       "x": -7162,
       "y": 488,
       "l": [
@@ -1761,8 +1794,9 @@
         24716
       ],
       "cat": "physical",
-      "desc": "+20% melee damage for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Melee damage": 12
+      }
     },
     {
       "cx": -7277,
@@ -1797,9 +1831,11 @@
         56355,
         37501
       ],
-      "cat": "projectile",
-      "desc": "+52% bow damage against enemies at close range.",
-      "conditional": true
+      "cat": "critical",
+      "stats": {
+        "Critical multiplier": 26,
+        "Base critical chance": 1
+      }
     },
     {
       "cx": -7251,
@@ -1808,7 +1844,7 @@
       "g": 156,
       "o": 2,
       "t": "minor",
-      "name": "Critical multiplier / Opportunity",
+      "name": "Critical multiplier",
       "x": -7111,
       "y": 812,
       "l": [
@@ -1816,8 +1852,9 @@
         58831
       ],
       "cat": "critical",
-      "desc": "+20% critical multiplier while at maximum Power charges.",
-      "conditional": true
+      "stats": {
+        "Critical multiplier": 10
+      }
     },
     {
       "cx": -7251,
@@ -2069,8 +2106,10 @@
         55676
       ],
       "cat": "armour",
-      "desc": "+67% armour for 4 seconds after blocking.",
-      "conditional": true
+      "stats": {
+        "Armour": 36,
+        "Maximum life": 6
+      }
     },
     {
       "cx": -6983,
@@ -2079,7 +2118,7 @@
       "g": 161,
       "o": 2,
       "t": "minor",
-      "name": "Melee area / Momentum",
+      "name": "Melee area",
       "x": -7064,
       "y": 3683,
       "l": [
@@ -2087,8 +2126,9 @@
         40619
       ],
       "cat": "physical",
-      "desc": "+17% melee area for 4 seconds after blocking.",
-      "conditional": true
+      "stats": {
+        "Melee area": 10
+      }
     },
     {
       "cx": -6983,
@@ -2116,16 +2156,16 @@
       "g": 162,
       "o": 2,
       "t": "minor",
-      "name": "Elemental damage",
+      "name": "Maximum life",
       "x": -6753,
       "y": 1795,
       "l": [
         53118,
         55649
       ],
-      "cat": "elemental",
+      "cat": "life",
       "stats": {
-        "Elemental damage": 12
+        "Maximum life": 5
       }
     },
     {
@@ -2135,16 +2175,17 @@
       "g": 162,
       "o": 2,
       "t": "minor",
-      "name": "Elemental damage / Opportunity",
+      "name": "Maximum life",
       "x": -7077,
       "y": 1795,
       "l": [
         59928,
         53118
       ],
-      "cat": "elemental",
-      "desc": "+20% elemental damage against cursed enemies.",
-      "conditional": true
+      "cat": "life",
+      "stats": {
+        "Maximum life": 5
+      }
     },
     {
       "cx": -6915,
@@ -2431,9 +2472,11 @@
         21929,
         38906
       ],
-      "cat": "critical",
-      "desc": "+49% critical multiplier for 4 seconds after using a movement skill.",
-      "conditional": true
+      "cat": "es",
+      "stats": {
+        "Maximum energy shield": 20,
+        "Shield recharge rate": 30
+      }
     },
     {
       "cx": -6829,
@@ -2522,8 +2565,10 @@
         46897
       ],
       "cat": "armour",
-      "desc": "+67% armour while leeching life.",
-      "conditional": true
+      "stats": {
+        "Armour": 32,
+        "Maximum energy shield": 16
+      }
     },
     {
       "cx": -6821,
@@ -2612,7 +2657,7 @@
       "g": 168,
       "o": 2,
       "t": "minor",
-      "name": "Physical damage / Opportunity",
+      "name": "Physical damage",
       "x": -6888,
       "y": 551,
       "l": [
@@ -2620,8 +2665,9 @@
         55854
       ],
       "cat": "physical",
-      "desc": "+18% physical damage against rare or unique enemies.",
-      "conditional": true
+      "stats": {
+        "Physical damage": 12
+      }
     },
     {
       "cx": -6748,
@@ -2638,8 +2684,9 @@
         55854
       ],
       "cat": "physical",
-      "desc": "+52% physical damage for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Physical damage": 32
+      }
     },
     {
       "cx": -6748,
@@ -2726,16 +2773,17 @@
       "g": 173,
       "o": 2,
       "t": "minor",
-      "name": "Melee damage / Opportunity",
+      "name": "Maximum mana",
       "x": -6566,
       "y": 3343,
       "l": [
         53793,
         56359
       ],
-      "cat": "physical",
-      "desc": "+20% melee damage against rare or unique enemies.",
-      "conditional": true
+      "cat": "mana",
+      "stats": {
+        "Maximum mana": 8
+      }
     },
     {
       "cx": -6706,
@@ -2780,16 +2828,16 @@
       "g": 173,
       "o": 2,
       "t": "minor",
-      "name": "Melee damage",
+      "name": "Maximum mana",
       "x": -6846,
       "y": 3505,
       "l": [
         56359,
         5233
       ],
-      "cat": "physical",
+      "cat": "mana",
       "stats": {
-        "Melee damage": 12
+        "Maximum mana": 8
       }
     },
     {
@@ -2819,7 +2867,7 @@
       "g": 174,
       "o": 2,
       "t": "minor",
-      "name": "Fire damage / Opportunity",
+      "name": "Fire damage",
       "x": -6705,
       "y": -5876,
       "l": [
@@ -2827,8 +2875,9 @@
         29049
       ],
       "cat": "fire",
-      "desc": "+20% fire damage against cursed enemies.",
-      "conditional": true
+      "stats": {
+        "Fire damage": 12
+      }
     },
     {
       "cx": -6705,
@@ -2845,8 +2894,9 @@
         4713
       ],
       "cat": "fire",
-      "desc": "+55% fire damage for 4 seconds after igniting an enemy.",
-      "conditional": true
+      "stats": {
+        "Fire damage": 34
+      }
     },
     {
       "cx": -6667,
@@ -2855,7 +2905,7 @@
       "g": 175,
       "o": 2,
       "t": "minor",
-      "name": "Melee area",
+      "name": "Aura effect",
       "x": -6748,
       "y": -4615,
       "l": [
@@ -2863,9 +2913,9 @@
         21974,
         32932
       ],
-      "cat": "physical",
+      "cat": "reservation",
       "stats": {
-        "Melee area": 10
+        "Aura effect": 5
       }
     },
     {
@@ -2914,7 +2964,7 @@
       "g": 176,
       "o": 2,
       "t": "minor",
-      "name": "Block chance / Opportunity",
+      "name": "Block chance",
       "x": -6498,
       "y": 1508,
       "l": [
@@ -2923,8 +2973,9 @@
         41305
       ],
       "cat": "protection",
-      "desc": "+3% block chance while leeching life.",
-      "conditional": true
+      "stats": {
+        "Block chance": 2
+      }
     },
     {
       "cx": -6498,
@@ -2933,7 +2984,7 @@
       "g": 176,
       "o": 2,
       "t": "minor",
-      "name": "Slam damage / Opportunity",
+      "name": "Slam damage",
       "x": -6358,
       "y": 1265,
       "l": [
@@ -2941,8 +2992,9 @@
         45163
       ],
       "cat": "physical",
-      "desc": "+23% slam damage against bleeding enemies.",
-      "conditional": true
+      "stats": {
+        "Slam damage": 14
+      }
     },
     {
       "cx": -6498,
@@ -2959,8 +3011,9 @@
         45163
       ],
       "cat": "physical",
-      "desc": "+61% slam damage against bleeding enemies.",
-      "conditional": true
+      "stats": {
+        "Slam damage": 38
+      }
     },
     {
       "cx": -6470,
@@ -2969,7 +3022,7 @@
       "g": 177,
       "o": 2,
       "t": "minor",
-      "name": "Armour / Opportunity",
+      "name": "Armour",
       "x": -6470,
       "y": 4563,
       "l": [
@@ -2977,8 +3030,9 @@
         54629
       ],
       "cat": "armour",
-      "desc": "+26% armour while you have a Frenzy charge.",
-      "conditional": true
+      "stats": {
+        "Armour": 16
+      }
     },
     {
       "cx": -6470,
@@ -3111,7 +3165,7 @@
       "g": 180,
       "o": 2,
       "t": "minor",
-      "name": "Slam damage / Opportunity",
+      "name": "Slam damage",
       "x": -6574,
       "y": 2890,
       "l": [
@@ -3119,8 +3173,9 @@
         34973
       ],
       "cat": "physical",
-      "desc": "+23% slam damage against enemies below half life.",
-      "conditional": true
+      "stats": {
+        "Slam damage": 14
+      }
     },
     {
       "cx": -6459,
@@ -3287,8 +3342,9 @@
         53987
       ],
       "cat": "physical",
-      "desc": "+61% slam damage against bleeding enemies.",
-      "conditional": true
+      "stats": {
+        "Slam damage": 38
+      }
     },
     {
       "cx": -6215,
@@ -3318,7 +3374,7 @@
       "g": 185,
       "o": 3,
       "t": "minor",
-      "name": "Cold damage / Momentum",
+      "name": "Cold damage",
       "x": -5906,
       "y": 302,
       "l": [
@@ -3326,8 +3382,9 @@
         25989
       ],
       "cat": "cold",
-      "desc": "+20% cold damage for 4 seconds after shattering an enemy.",
-      "conditional": true
+      "stats": {
+        "Cold damage": 12
+      }
     },
     {
       "cx": -6196,
@@ -3355,7 +3412,7 @@
       "g": 185,
       "o": 3,
       "t": "minor",
-      "name": "Lightning damage / Momentum",
+      "name": "Lightning damage",
       "x": -6486,
       "y": 302,
       "l": [
@@ -3363,8 +3420,9 @@
         25989
       ],
       "cat": "lightning",
-      "desc": "+20% lightning damage for 4 seconds after casting a spell.",
-      "conditional": true
+      "stats": {
+        "Lightning damage": 12
+      }
     },
     {
       "cx": -6196,
@@ -3397,9 +3455,9 @@
         27195,
         7399
       ],
-      "cat": "elemental",
+      "cat": "armour",
       "stats": {
-        "Elemental damage": 36,
+        "Armour": 32,
         "Elemental resistances": 12
       }
     },
@@ -3620,7 +3678,8 @@
       ],
       "cat": "elemental",
       "stats": {
-        "Movement skill cooldown recovery": 22
+        "Staff damage": 26,
+        "Elemental damage": 16
       },
       "fixed": true
     },
@@ -3730,8 +3789,8 @@
       ],
       "cat": "life",
       "stats": {
-        "Maximum life": 12,
-        "Life on kill #": 45
+        "Maximum life": 10,
+        "Reduced mana cost": 10
       }
     },
     {
@@ -3760,7 +3819,7 @@
       "g": 192,
       "o": 2,
       "t": "minor",
-      "name": "Attack speed / Opportunity",
+      "name": "Attack speed",
       "x": -5934,
       "y": 3714,
       "l": [
@@ -3768,8 +3827,9 @@
         63422
       ],
       "cat": "physical",
-      "desc": "+7% attack speed while leeching life.",
-      "conditional": true
+      "stats": {
+        "Attack speed": 4
+      }
     },
     {
       "cx": -6019,
@@ -3793,7 +3853,7 @@
       "g": 194,
       "o": 2,
       "t": "minor",
-      "name": "Melee damage / Opportunity",
+      "name": "Melee damage",
       "x": -6160,
       "y": 4663,
       "l": [
@@ -3802,8 +3862,9 @@
         50842
       ],
       "cat": "physical",
-      "desc": "+20% melee damage while leeching life.",
-      "conditional": true
+      "stats": {
+        "Melee damage": 12
+      }
     },
     {
       "cx": -6019,
@@ -3812,7 +3873,7 @@
       "g": 194,
       "o": 2,
       "t": "minor",
-      "name": "Melee damage / Opportunity",
+      "name": "Melee damage",
       "x": -6160,
       "y": 4501,
       "l": [
@@ -3820,8 +3881,9 @@
         50842
       ],
       "cat": "physical",
-      "desc": "+20% melee damage against bleeding enemies.",
-      "conditional": true
+      "stats": {
+        "Melee damage": 12
+      }
     },
     {
       "cx": -6019,
@@ -4052,7 +4114,7 @@
       "g": 201,
       "o": 2,
       "t": "minor",
-      "name": "Block chance / Opportunity",
+      "name": "Block chance",
       "x": -5671,
       "y": -4615,
       "l": [
@@ -4061,8 +4123,9 @@
         6967
       ],
       "cat": "protection",
-      "desc": "+3% block chance while you have a Frenzy charge.",
-      "conditional": true
+      "stats": {
+        "Block chance": 2
+      }
     },
     {
       "cx": -5752,
@@ -4419,8 +4482,10 @@
         9052
       ],
       "cat": "protection",
-      "desc": "+9% block chance for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Block chance": 5,
+        "Armour": 24
+      }
     },
     {
       "cx": -5651,
@@ -4572,7 +4637,7 @@
       "g": 219,
       "o": 2,
       "t": "minor",
-      "name": "Slam damage / Opportunity",
+      "name": "Slam damage",
       "x": -5461,
       "y": 5689,
       "l": [
@@ -4581,8 +4646,9 @@
         5126
       ],
       "cat": "physical",
-      "desc": "+23% slam damage against rare or unique enemies.",
-      "conditional": true
+      "stats": {
+        "Slam damage": 14
+      }
     },
     {
       "cx": -5461,
@@ -4618,8 +4684,9 @@
         43822
       ],
       "cat": "physical",
-      "desc": "+52% physical damage against rare or unique enemies.",
-      "conditional": true
+      "stats": {
+        "Physical damage": 32
+      }
     },
     {
       "cx": -5461,
@@ -4752,7 +4819,7 @@
       "g": 222,
       "o": 2,
       "t": "minor",
-      "name": "Critical multiplier / Opportunity",
+      "name": "Critical multiplier",
       "x": -5570,
       "y": -6038,
       "l": [
@@ -4761,8 +4828,9 @@
         35685
       ],
       "cat": "critical",
-      "desc": "+20% critical multiplier against rare or unique enemies.",
-      "conditional": true
+      "stats": {
+        "Critical multiplier": 10
+      }
     },
     {
       "cx": -5429,
@@ -4779,8 +4847,9 @@
         48713
       ],
       "cat": "critical",
-      "desc": "+49% critical multiplier against enemies above 80% life.",
-      "conditional": true
+      "stats": {
+        "Critical multiplier": 28
+      }
     },
     {
       "cx": -5429,
@@ -4789,7 +4858,7 @@
       "g": 222,
       "o": 2,
       "t": "minor",
-      "name": "Critical multiplier / Opportunity",
+      "name": "Critical multiplier",
       "x": -5315,
       "y": -6004,
       "l": [
@@ -4797,8 +4866,9 @@
         48713
       ],
       "cat": "critical",
-      "desc": "+20% critical multiplier while at maximum Power charges.",
-      "conditional": true
+      "stats": {
+        "Critical multiplier": 10
+      }
     },
     {
       "cx": -5371,
@@ -4845,7 +4915,7 @@
       "g": 226,
       "o": 3,
       "t": "minor",
-      "name": "Attack speed / Opportunity",
+      "name": "Attack speed",
       "x": -5697,
       "y": 1795,
       "l": [
@@ -4855,8 +4925,9 @@
         35663
       ],
       "cat": "physical",
-      "desc": "+7% attack speed while you have a Frenzy charge.",
-      "conditional": true
+      "stats": {
+        "Attack speed": 4
+      }
     },
     {
       "cx": -5362,
@@ -4885,7 +4956,7 @@
       "g": 226,
       "o": 3,
       "t": "minor",
-      "name": "One-handed damage / Opportunity",
+      "name": "One-handed damage",
       "x": -5072,
       "y": 1963,
       "l": [
@@ -4894,8 +4965,9 @@
         38777
       ],
       "cat": "physical",
-      "desc": "+20% one-handed damage while leeching life.",
-      "conditional": true
+      "stats": {
+        "One-handed damage": 12
+      }
     },
     {
       "cx": -5362,
@@ -4933,8 +5005,9 @@
         34130
       ],
       "cat": "physical",
-      "desc": "+51% melee area for 4 seconds after blocking.",
-      "conditional": true
+      "stats": {
+        "Melee area": 30
+      }
     },
     {
       "cx": -5362,
@@ -4952,11 +5025,9 @@
         38777
       ],
       "cat": "physical",
-      "conditional": true,
       "stats": {
-        "Physical damage": 10
-      },
-      "desc": "Gain another 12% physical damage while leeching with a two-handed weapon."
+        "Physical damage": 12
+      }
     },
     {
       "cx": -5362,
@@ -5007,7 +5078,7 @@
       "g": 227,
       "o": 3,
       "t": "minor",
-      "name": "Armour / Momentum",
+      "name": "Armour",
       "x": -5652,
       "y": 2899,
       "l": [
@@ -5016,8 +5087,9 @@
         65308
       ],
       "cat": "armour",
-      "desc": "+26% armour for 4 seconds after a critical strike.",
-      "conditional": true
+      "stats": {
+        "Armour": 16
+      }
     },
     {
       "cx": -5362,
@@ -5054,8 +5126,9 @@
         6718
       ],
       "cat": "armour",
-      "desc": "+67% armour for 4 seconds after a critical strike.",
-      "conditional": true
+      "stats": {
+        "Armour": 44
+      }
     },
     {
       "cx": -5362,
@@ -5112,9 +5185,11 @@
         31928,
         32482
       ],
-      "cat": "elemental",
-      "desc": "+52% elemental damage while above half mana.",
-      "conditional": true
+      "cat": "armour",
+      "stats": {
+        "Armour": 28,
+        "Elemental resistances": 12
+      }
     },
     {
       "cx": -5264,
@@ -5170,8 +5245,10 @@
         41599
       ],
       "cat": "physical",
-      "desc": "+49% attack damage against bleeding enemies.",
-      "conditional": true
+      "stats": {
+        "Staff damage": 28,
+        "Block chance with a staff": 5
+      }
     },
     {
       "cx": -5264,
@@ -5227,8 +5304,9 @@
         64426
       ],
       "cat": "protection",
-      "desc": "+9% block chance for 4 seconds after a critical strike.",
-      "conditional": true
+      "stats": {
+        "Block chance": 6
+      }
     },
     {
       "cx": -5245,
@@ -5267,8 +5345,9 @@
         58453
       ],
       "cat": "physical",
-      "desc": "+61% totem damage while you are channelling.",
-      "conditional": true
+      "stats": {
+        "Totem damage": 38
+      }
     },
     {
       "cx": -5245,
@@ -5391,8 +5470,9 @@
         10221
       ],
       "cat": "fire",
-      "desc": "+55% fire damage while a fire aura is active.",
-      "conditional": true
+      "stats": {
+        "Fire damage": 34
+      }
     },
     {
       "cx": -5242,
@@ -5444,10 +5524,10 @@
         48267,
         10221
       ],
-      "cat": "physical",
+      "cat": "fire",
       "stats": {
-        "Physical damage": 36,
-        "Bleed chance": 18
+        "Fire damage": 30,
+        "Attack speed": 8
       }
     },
     {
@@ -5477,7 +5557,7 @@
       "g": 234,
       "o": 2,
       "t": "minor",
-      "name": "Mace damage / Momentum",
+      "name": "Mace damage",
       "x": -5161,
       "y": 884,
       "l": [
@@ -5485,8 +5565,9 @@
         55772
       ],
       "cat": "physical",
-      "desc": "+23% mace damage for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Mace damage": 14
+      }
     },
     {
       "cx": -5242,
@@ -5504,8 +5585,10 @@
         24155
       ],
       "cat": "physical",
-      "desc": "+52% physical damage while leeching life.",
-      "conditional": true
+      "stats": {
+        "Mace damage": 32,
+        "Attack speed": 8
+      }
     },
     {
       "cx": -5242,
@@ -5529,16 +5612,17 @@
       "g": 236,
       "o": 2,
       "t": "minor",
-      "name": "Slam damage / Momentum",
+      "name": "Block chance",
       "x": -5016,
       "y": -5380,
       "l": [
         40366,
         55381
       ],
-      "cat": "physical",
-      "desc": "+23% slam damage for 4 seconds after using a movement skill.",
-      "conditional": true
+      "cat": "protection",
+      "stats": {
+        "Block chance": 2
+      }
     },
     {
       "cx": -5156,
@@ -5554,8 +5638,9 @@
         18239
       ],
       "cat": "protection",
-      "desc": "+10% block chance while you have a Frenzy charge.",
-      "conditional": true
+      "stats": {
+        "Block chance": 6
+      }
     },
     {
       "cx": -5127,
@@ -5609,8 +5694,10 @@
         42800
       ],
       "cat": "physical",
-      "desc": "+52% physical damage against bleeding enemies.",
-      "conditional": true
+      "stats": {
+        "Axe damage": 30,
+        "Attack speed": 8
+      }
     },
     {
       "cx": -5042,
@@ -5619,7 +5706,7 @@
       "g": 242,
       "o": 3,
       "t": "minor",
-      "name": "Block chance / Opportunity",
+      "name": "Block chance",
       "x": -4707,
       "y": 7476,
       "l": [
@@ -5628,8 +5715,9 @@
         56330
       ],
       "cat": "protection",
-      "desc": "+3% block chance while you have a Frenzy charge.",
-      "conditional": true
+      "stats": {
+        "Block chance": 2
+      }
     },
     {
       "cx": -5042,
@@ -5688,8 +5776,9 @@
         32376
       ],
       "cat": "protection",
-      "desc": "+10% block chance for 4 seconds after hitting a rare or unique enemy.",
-      "conditional": true
+      "stats": {
+        "Block chance": 6
+      }
     },
     {
       "cx": -5042,
@@ -5714,7 +5803,7 @@
       "g": 245,
       "o": 2,
       "t": "minor",
-      "name": "Totem damage / Momentum",
+      "name": "Totem damage",
       "x": -4763,
       "y": -7238,
       "l": [
@@ -5722,8 +5811,9 @@
         28034
       ],
       "cat": "physical",
-      "desc": "+23% totem damage for 4 seconds after placing a totem.",
-      "conditional": true
+      "stats": {
+        "Totem damage": 14
+      }
     },
     {
       "cx": -4925,
@@ -5739,10 +5829,10 @@
         9213,
         57404
       ],
-      "cat": "physical",
+      "cat": "totem",
       "stats": {
-        "Totem damage": 42,
-        "Attack speed": 12
+        "Totem damage": 30,
+        "Totem attack and cast speed": 10
       }
     },
     {
@@ -5774,8 +5864,10 @@
         6764
       ],
       "cat": "protection",
-      "desc": "+9% block chance for 4 seconds after blocking.",
-      "conditional": true
+      "stats": {
+        "Block chance": 5,
+        "Life on block #": 40
+      }
     },
     {
       "cx": -4887,
@@ -5866,7 +5958,7 @@
       "g": 248,
       "o": 2,
       "t": "minor",
-      "name": "Melee area / Opportunity",
+      "name": "Melee area",
       "x": -4955,
       "y": -2859,
       "l": [
@@ -5875,8 +5967,9 @@
         15365
       ],
       "cat": "physical",
-      "desc": "+17% melee area while you have a Frenzy charge.",
-      "conditional": true
+      "stats": {
+        "Melee area": 10
+      }
     },
     {
       "cx": -4874,
@@ -5885,7 +5978,7 @@
       "g": 248,
       "o": 2,
       "t": "minor",
-      "name": "Melee area / Opportunity",
+      "name": "Melee area",
       "x": -4712,
       "y": -2999,
       "l": [
@@ -5894,8 +5987,9 @@
         49254
       ],
       "cat": "physical",
-      "desc": "+17% melee area while you have a Frenzy charge.",
-      "conditional": true
+      "stats": {
+        "Melee area": 10
+      }
     },
     {
       "cx": -4874,
@@ -6013,8 +6107,10 @@
         25781
       ],
       "cat": "armour",
-      "desc": "+55% armour and evasion for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Armour and evasion": 30,
+        "Physical reduction": 2
+      }
     },
     {
       "cx": -4864,
@@ -6099,7 +6195,7 @@
       "g": 254,
       "o": 2,
       "t": "minor",
-      "name": "Slam damage / Opportunity",
+      "name": "Slam damage",
       "x": -4772,
       "y": 5021,
       "l": [
@@ -6107,8 +6203,9 @@
         38922
       ],
       "cat": "physical",
-      "desc": "+23% slam damage while leeching life.",
-      "conditional": true
+      "stats": {
+        "Slam damage": 14
+      }
     },
     {
       "cx": -4853,
@@ -6125,8 +6222,9 @@
         46756
       ],
       "cat": "physical",
-      "desc": "+61% slam damage against enemies below half life.",
-      "conditional": true
+      "stats": {
+        "Slam damage": 38
+      }
     },
     {
       "cx": -4783,
@@ -6202,8 +6300,9 @@
         2913
       ],
       "cat": "physical",
-      "desc": "+55% melee damage for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Melee damage": 32
+      }
     },
     {
       "cx": -4769,
@@ -6303,7 +6402,8 @@
       ],
       "cat": "physical",
       "stats": {
-        "Movement skill cooldown recovery": 22
+        "Slam area": 24,
+        "Cooldown recovery": 12
       },
       "fixed": true
     },
@@ -6401,8 +6501,9 @@
         1252
       ],
       "cat": "physical",
-      "desc": "+55% melee damage against enemies below half life.",
-      "conditional": true
+      "stats": {
+        "Melee damage": 32
+      }
     },
     {
       "cx": -4713,
@@ -6411,7 +6512,7 @@
       "g": 261,
       "o": 2,
       "t": "minor",
-      "name": "Melee damage / Opportunity",
+      "name": "Melee damage",
       "x": -4713,
       "y": 4169,
       "l": [
@@ -6419,8 +6520,9 @@
         30160
       ],
       "cat": "physical",
-      "desc": "+20% melee damage against enemies below half life.",
-      "conditional": true
+      "stats": {
+        "Melee damage": 12
+      }
     },
     {
       "cx": -4636,
@@ -6548,7 +6650,7 @@
       "g": 274,
       "o": 2,
       "t": "minor",
-      "name": "Attack critical multiplier / Momentum",
+      "name": "Attack critical multiplier",
       "x": -4436,
       "y": -2257,
       "l": [
@@ -6556,8 +6658,9 @@
         26866
       ],
       "cat": "critical",
-      "desc": "+17% attack critical multiplier for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Attack critical multiplier": 10
+      }
     },
     {
       "cx": -4436,
@@ -6653,8 +6756,10 @@
         44529
       ],
       "cat": "elemental",
-      "desc": "+52% spell damage while a brand is attached.",
-      "conditional": true
+      "stats": {
+        "Attack critical multiplier": 24,
+        "Attack speed": 6
+      }
     },
     {
       "cx": -4436,
@@ -6675,8 +6780,10 @@
         31758
       ],
       "cat": "armour",
-      "desc": "+67% armour for 4 seconds after hitting a rare or unique enemy.",
-      "conditional": true
+      "stats": {
+        "Armour": 30,
+        "Life regeneration per second": 1
+      }
     },
     {
       "cx": -4436,
@@ -6794,7 +6901,7 @@
       "g": 280,
       "o": 2,
       "t": "minor",
-      "name": "Attack critical multiplier / Opportunity",
+      "name": "Attack critical multiplier",
       "x": -4517,
       "y": 2564,
       "l": [
@@ -6802,8 +6909,9 @@
         12795
       ],
       "cat": "critical",
-      "desc": "+17% attack critical multiplier while at maximum Power charges.",
-      "conditional": true
+      "stats": {
+        "Attack critical multiplier": 10
+      }
     },
     {
       "cx": -4436,
@@ -6882,9 +6990,11 @@
         39768,
         32739
       ],
-      "cat": "evasion",
+      "cat": "physical",
       "stats": {
-        "Movement skill cooldown recovery": 22
+        "Dexterity #": 24,
+        "Intelligence #": 24,
+        "Attack speed": 6
       },
       "fixed": true
     },
@@ -6906,8 +7016,9 @@
         63048
       ],
       "cat": "physical",
-      "desc": "+61% slam damage against rare or unique enemies.",
-      "conditional": true
+      "stats": {
+        "Slam damage": 38
+      }
     },
     {
       "cx": -4436,
@@ -7030,7 +7141,7 @@
       "g": 287,
       "o": 2,
       "t": "minor",
-      "name": "Block chance / Momentum",
+      "name": "Block chance",
       "x": -4390,
       "y": -6478,
       "l": [
@@ -7038,8 +7149,9 @@
         12246
       ],
       "cat": "protection",
-      "desc": "+3% block chance for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Block chance": 2
+      }
     },
     {
       "cx": -4390,
@@ -7109,7 +7221,7 @@
       "g": 288,
       "o": 2,
       "t": "minor",
-      "name": "Lightning damage / Momentum",
+      "name": "Lightning damage",
       "x": -4274,
       "y": -4956,
       "l": [
@@ -7117,8 +7229,9 @@
         32455
       ],
       "cat": "lightning",
-      "desc": "+20% lightning damage for 4 seconds after a critical strike.",
-      "conditional": true
+      "stats": {
+        "Lightning damage": 12
+      }
     },
     {
       "cx": -4355,
@@ -7147,7 +7260,7 @@
       "g": 289,
       "o": 2,
       "t": "minor",
-      "name": "Totem damage",
+      "name": "Maximum life",
       "x": -4436,
       "y": -3946,
       "l": [
@@ -7155,9 +7268,9 @@
         10904,
         36915
       ],
-      "cat": "physical",
+      "cat": "life",
       "stats": {
-        "Totem damage": 14
+        "Maximum life": 5
       }
     },
     {
@@ -7167,7 +7280,7 @@
       "g": 289,
       "o": 2,
       "t": "minor",
-      "name": "Totem damage",
+      "name": "Maximum life",
       "x": -4517,
       "y": -4087,
       "l": [
@@ -7175,9 +7288,9 @@
         34880,
         36915
       ],
-      "cat": "physical",
+      "cat": "life",
       "stats": {
-        "Totem damage": 14
+        "Maximum life": 5
       }
     },
     {
@@ -7206,7 +7319,7 @@
       "g": 290,
       "o": 2,
       "t": "minor",
-      "name": "Melee damage / Opportunity",
+      "name": "Melee damage",
       "x": -4260,
       "y": 7064,
       "l": [
@@ -7214,8 +7327,9 @@
         27119
       ],
       "cat": "physical",
-      "desc": "+20% melee damage against enemies below half life.",
-      "conditional": true
+      "stats": {
+        "Melee damage": 12
+      }
     },
     {
       "cx": -4260,
@@ -7247,8 +7361,10 @@
         487
       ],
       "cat": "armour",
-      "desc": "+67% armour while you have a Frenzy charge.",
-      "conditional": true
+      "stats": {
+        "Armour": 40,
+        "Physical reduction": 3
+      }
     },
     {
       "cx": -4260,
@@ -7307,7 +7423,7 @@
       "g": 296,
       "o": 2,
       "t": "minor",
-      "name": "Slam damage / Opportunity",
+      "name": "Slam damage",
       "x": -4252,
       "y": 5249,
       "l": [
@@ -7315,8 +7431,9 @@
         14001
       ],
       "cat": "physical",
-      "desc": "+23% slam damage against enemies below half life.",
-      "conditional": true
+      "stats": {
+        "Slam damage": 14
+      }
     },
     {
       "cx": -4252,
@@ -7332,8 +7449,9 @@
         5103
       ],
       "cat": "physical",
-      "desc": "+61% slam damage for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Slam damage": 38
+      }
     },
     {
       "cx": -4247,
@@ -7479,7 +7597,7 @@
       "g": 305,
       "o": 2,
       "t": "minor",
-      "name": "Attack critical multiplier / Opportunity",
+      "name": "Attack critical multiplier",
       "x": -4286,
       "y": -1061,
       "l": [
@@ -7487,8 +7605,9 @@
         61007
       ],
       "cat": "critical",
-      "desc": "+17% attack critical multiplier while at maximum Power charges.",
-      "conditional": true
+      "stats": {
+        "Attack critical multiplier": 10
+      }
     },
     {
       "cx": -4146,
@@ -7525,8 +7644,9 @@
         61007
       ],
       "cat": "critical",
-      "desc": "+44% attack critical multiplier for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Attack critical multiplier": 26
+      }
     },
     {
       "cx": -4119,
@@ -7558,8 +7678,9 @@
         24229
       ],
       "cat": "elemental",
-      "desc": "+61% staff damage for 4 seconds after applying an elemental ailment.",
-      "conditional": true
+      "stats": {
+        "Staff damage": 38
+      }
     },
     {
       "cx": -4119,
@@ -7568,7 +7689,7 @@
       "g": 307,
       "o": 2,
       "t": "minor",
-      "name": "Staff damage / Opportunity",
+      "name": "Staff damage",
       "x": -3979,
       "y": -5762,
       "l": [
@@ -7576,8 +7697,9 @@
         22702
       ],
       "cat": "elemental",
-      "desc": "+23% staff damage while above half mana.",
-      "conditional": true
+      "stats": {
+        "Staff damage": 14
+      }
     },
     {
       "cx": -4062,
@@ -7726,8 +7848,9 @@
         47785
       ],
       "cat": "armour",
-      "desc": "+55% armour and evasion while you have a Frenzy charge.",
-      "conditional": true
+      "stats": {
+        "Armour and evasion": 36
+      }
     },
     {
       "cx": -3879,
@@ -7789,7 +7912,7 @@
       "g": 320,
       "o": 2,
       "t": "minor",
-      "name": "Melee damage / Opportunity",
+      "name": "Melee damage",
       "x": -3816,
       "y": 1633,
       "l": [
@@ -7797,8 +7920,9 @@
         32480
       ],
       "cat": "physical",
-      "desc": "+20% melee damage against bleeding enemies.",
-      "conditional": true
+      "stats": {
+        "Melee damage": 12
+      }
     },
     {
       "cx": -3816,
@@ -7807,7 +7931,7 @@
       "g": 320,
       "o": 2,
       "t": "minor",
-      "name": "Melee damage / Opportunity",
+      "name": "Melee damage",
       "x": -3654,
       "y": 1795,
       "l": [
@@ -7816,8 +7940,9 @@
         31628
       ],
       "cat": "physical",
-      "desc": "+20% melee damage against rare or unique enemies.",
-      "conditional": true
+      "stats": {
+        "Melee damage": 12
+      }
     },
     {
       "cx": -3816,
@@ -7846,7 +7971,7 @@
       "g": 321,
       "o": 2,
       "t": "minor",
-      "name": "Armour / Opportunity",
+      "name": "Armour",
       "x": -3978,
       "y": 3067,
       "l": [
@@ -7855,8 +7980,9 @@
         15868
       ],
       "cat": "armour",
-      "desc": "+26% armour while leeching life.",
-      "conditional": true
+      "stats": {
+        "Armour": 16
+      }
     },
     {
       "cx": -3816,
@@ -7884,7 +8010,7 @@
       "g": 323,
       "o": 2,
       "t": "minor",
-      "name": "Totem damage / Opportunity",
+      "name": "Totem damage",
       "x": -3964,
       "y": -2523,
       "l": [
@@ -7893,8 +8019,9 @@
         70105
       ],
       "cat": "physical",
-      "desc": "+23% totem damage while you are channelling.",
-      "conditional": true
+      "stats": {
+        "Totem damage": 14
+      }
     },
     {
       "cx": -3802,
@@ -8052,7 +8179,7 @@
       "g": 327,
       "o": 2,
       "t": "minor",
-      "name": "Sword damage / Opportunity",
+      "name": "Sword damage",
       "x": -3611,
       "y": 7642,
       "l": [
@@ -8060,8 +8187,9 @@
         57839
       ],
       "cat": "physical",
-      "desc": "+20% sword damage against enemies below half life.",
-      "conditional": true
+      "stats": {
+        "Sword damage": 12
+      }
     },
     {
       "cx": -3751,
@@ -8070,7 +8198,7 @@
       "g": 327,
       "o": 2,
       "t": "minor",
-      "name": "Sword damage / Opportunity",
+      "name": "Sword damage",
       "x": -3892,
       "y": 7642,
       "l": [
@@ -8079,8 +8207,9 @@
         57839
       ],
       "cat": "physical",
-      "desc": "+20% sword damage while leeching life.",
-      "conditional": true
+      "stats": {
+        "Sword damage": 12
+      }
     },
     {
       "cx": -3751,
@@ -8153,7 +8282,8 @@
       ],
       "cat": "evasion",
       "stats": {
-        "Movement skill cooldown recovery": 22
+        "Dexterity #": 30,
+        "Movement speed": 8
       },
       "fixed": true
     },
@@ -8208,10 +8338,10 @@
       "l": [
         34513
       ],
-      "cat": "physical",
+      "cat": "reservation",
       "stats": {
-        "Melee area": 35,
-        "Physical damage against bosses": 24
+        "Reservation efficiency": 10,
+        "Aura effect": 12
       }
     },
     {
@@ -8284,9 +8414,10 @@
         26585,
         5462
       ],
-      "cat": "physical",
+      "cat": "elemental",
       "stats": {
-        "Area of effect": 30
+        "Area of effect": 22,
+        "Elemental damage": 16
       },
       "fixed": true
     },
@@ -8297,7 +8428,7 @@
       "g": 335,
       "o": 2,
       "t": "minor",
-      "name": "Elemental damage / Momentum",
+      "name": "Elemental damage",
       "x": -3613,
       "y": -3904,
       "l": [
@@ -8307,8 +8438,9 @@
         11820
       ],
       "cat": "elemental",
-      "desc": "+20% elemental damage for 4 seconds after dealing damage with a different element.",
-      "conditional": true
+      "stats": {
+        "Elemental damage": 12
+      }
     },
     {
       "cx": -3613,
@@ -8336,7 +8468,7 @@
       "g": 335,
       "o": 2,
       "t": "minor",
-      "name": "Lightning damage / Opportunity",
+      "name": "Lightning damage",
       "x": -3753,
       "y": -4147,
       "l": [
@@ -8344,8 +8476,9 @@
         11820
       ],
       "cat": "lightning",
-      "desc": "+20% lightning damage while above half mana.",
-      "conditional": true
+      "stats": {
+        "Lightning damage": 12
+      }
     },
     {
       "cx": -3613,
@@ -8576,9 +8709,11 @@
         34144,
         52412
       ],
-      "cat": "physical",
-      "desc": "+61% totem damage while you are moving.",
-      "conditional": true
+      "cat": "totem",
+      "stats": {
+        "Totem damage": 30,
+        "Cast speed": 8
+      }
     },
     {
       "cx": -3374,
@@ -8621,7 +8756,7 @@
       "g": 346,
       "o": 2,
       "t": "minor",
-      "name": "Totem damage / Momentum",
+      "name": "Totem damage",
       "x": -3455,
       "y": -7853,
       "l": [
@@ -8630,8 +8765,9 @@
         19897
       ],
       "cat": "physical",
-      "desc": "+23% totem damage for 4 seconds after placing a totem.",
-      "conditional": true
+      "stats": {
+        "Totem damage": 14
+      }
     },
     {
       "cx": -3326,
@@ -8704,7 +8840,7 @@
       "g": 349,
       "o": 3,
       "t": "minor",
-      "name": "Fire damage / Opportunity",
+      "name": "Fire damage",
       "x": -3480,
       "y": 3966,
       "l": [
@@ -8712,8 +8848,9 @@
         50340
       ],
       "cat": "fire",
-      "desc": "+20% fire damage against burning enemies.",
-      "conditional": true
+      "stats": {
+        "Fire damage": 12
+      }
     },
     {
       "cx": -3313,
@@ -8831,8 +8968,10 @@
         32519
       ],
       "cat": "physical",
-      "desc": "+49% attack damage while fortified.",
-      "conditional": true
+      "stats": {
+        "Axe damage": 36,
+        "Attack critical multiplier": 15
+      }
     },
     {
       "cx": -3245,
@@ -8868,8 +9007,9 @@
         22703
       ],
       "cat": "critical",
-      "desc": "+44% attack critical multiplier for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Attack critical multiplier": 26
+      }
     },
     {
       "cx": -3225,
@@ -8987,8 +9127,10 @@
         56066
       ],
       "cat": "physical",
-      "desc": "+19% attack speed for 4 seconds after hitting a rare or unique enemy.",
-      "conditional": true
+      "stats": {
+        "Wand damage": 30,
+        "Wand attack speed": 10
+      }
     },
     {
       "cx": -3161,
@@ -8997,7 +9139,7 @@
       "g": 357,
       "o": 2,
       "t": "minor",
-      "name": "Damage over time / Momentum",
+      "name": "Damage over time",
       "x": -3161,
       "y": -6523,
       "l": [
@@ -9005,8 +9147,9 @@
         25970
       ],
       "cat": "dot",
-      "desc": "+20% damage over time for 4 seconds after inflicting a damaging ailment.",
-      "conditional": true
+      "stats": {
+        "Damage over time": 12
+      }
     },
     {
       "cx": -3161,
@@ -9095,8 +9238,10 @@
         46340
       ],
       "cat": "dot",
-      "desc": "+55% damage over time for 4 seconds after inflicting a damaging ailment.",
-      "conditional": true
+      "stats": {
+        "Damage over time": 26,
+        "Faster ailments": 10
+      }
     },
     {
       "cx": -3038,
@@ -9565,7 +9710,7 @@
       "g": 374,
       "o": 2,
       "t": "minor",
-      "name": "Two-handed damage / Opportunity",
+      "name": "Two-handed damage",
       "x": -2608,
       "y": 3920,
       "l": [
@@ -9574,8 +9719,9 @@
         27301
       ],
       "cat": "physical",
-      "desc": "+23% two-handed damage against rare or unique enemies.",
-      "conditional": true
+      "stats": {
+        "Two-handed damage": 14
+      }
     },
     {
       "cx": -2689,
@@ -9639,7 +9785,7 @@
       "g": 375,
       "o": 2,
       "t": "minor",
-      "name": "Critical multiplier / Opportunity",
+      "name": "Critical multiplier",
       "x": -2495,
       "y": 7016,
       "l": [
@@ -9647,8 +9793,9 @@
         37647
       ],
       "cat": "critical",
-      "desc": "+20% critical multiplier against rare or unique enemies.",
-      "conditional": true
+      "stats": {
+        "Critical multiplier": 10
+      }
     },
     {
       "cx": -2635,
@@ -9666,8 +9813,9 @@
         38664
       ],
       "cat": "critical",
-      "desc": "+49% critical multiplier against rare or unique enemies.",
-      "conditional": true
+      "stats": {
+        "Critical multiplier": 28
+      }
     },
     {
       "cx": -2629,
@@ -9716,7 +9864,7 @@
       "g": 377,
       "o": 2,
       "t": "minor",
-      "name": "Chaos damage / Opportunity",
+      "name": "Chaos damage",
       "x": -2649,
       "y": -7988,
       "l": [
@@ -9724,8 +9872,9 @@
         26620
       ],
       "cat": "chaos",
-      "desc": "+20% chaos damage against enemies affected by damage over time.",
-      "conditional": true
+      "stats": {
+        "Chaos damage": 12
+      }
     },
     {
       "cx": -2568,
@@ -9754,7 +9903,7 @@
       "g": 377,
       "o": 2,
       "t": "minor",
-      "name": "Chaos damage / Opportunity",
+      "name": "Chaos damage",
       "x": -2487,
       "y": -7988,
       "l": [
@@ -9762,8 +9911,9 @@
         48556
       ],
       "cat": "chaos",
-      "desc": "+20% chaos damage against poisoned enemies.",
-      "conditional": true
+      "stats": {
+        "Chaos damage": 12
+      }
     },
     {
       "cx": -2568,
@@ -9780,8 +9930,10 @@
         56671
       ],
       "cat": "chaos",
-      "desc": "+55% chaos damage for 4 seconds after applying a curse.",
-      "conditional": true
+      "stats": {
+        "Chaos damage": 28,
+        "Chaos penetration": 8
+      }
     },
     {
       "cx": -2568,
@@ -9835,8 +9987,10 @@
         91477
       ],
       "cat": "curse",
-      "desc": "+29% curse effect against bosses.",
-      "conditional": true
+      "stats": {
+        "Curse effect": 16,
+        "Skill duration": 18
+      }
     },
     {
       "cx": -2563,
@@ -9972,7 +10126,7 @@
       "g": 380,
       "o": 2,
       "t": "minor",
-      "name": "Bleed damage / Momentum",
+      "name": "Bleed damage",
       "x": -2462,
       "y": 5642,
       "l": [
@@ -9981,8 +10135,9 @@
         26294
       ],
       "cat": "dot",
-      "desc": "+23% bleed damage for 4 seconds after a critical strike.",
-      "conditional": true
+      "stats": {
+        "Bleed damage": 14
+      }
     },
     {
       "cx": -2462,
@@ -9991,7 +10146,7 @@
       "g": 380,
       "o": 2,
       "t": "minor",
-      "name": "Bleed damage / Opportunity",
+      "name": "Bleed damage",
       "x": -2321,
       "y": 5561,
       "l": [
@@ -9999,8 +10154,9 @@
         26294
       ],
       "cat": "dot",
-      "desc": "+23% bleed damage against cursed enemies.",
-      "conditional": true
+      "stats": {
+        "Bleed damage": 14
+      }
     },
     {
       "cx": -2462,
@@ -10032,7 +10188,7 @@
       "g": 382,
       "o": 2,
       "t": "minor",
-      "name": "Physical damage / Momentum",
+      "name": "Physical damage",
       "x": -2462,
       "y": 6094,
       "l": [
@@ -10041,8 +10197,9 @@
         9194
       ],
       "cat": "physical",
-      "desc": "+18% physical damage for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Physical damage": 12
+      }
     },
     {
       "cx": -2462,
@@ -10051,7 +10208,7 @@
       "g": 382,
       "o": 2,
       "t": "minor",
-      "name": "Attack physical damage / Opportunity",
+      "name": "Attack physical damage",
       "x": -2321,
       "y": 6337,
       "l": [
@@ -10059,8 +10216,9 @@
         40841
       ],
       "cat": "physical",
-      "desc": "+21% attack physical damage against enemies below half life.",
-      "conditional": true
+      "stats": {
+        "Attack physical damage": 12
+      }
     },
     {
       "cx": -2462,
@@ -10078,8 +10236,9 @@
         40841
       ],
       "cat": "physical",
-      "desc": "+58% attack physical damage for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Attack physical damage": 36
+      }
     },
     {
       "cx": -2462,
@@ -10196,10 +10355,10 @@
       "l": [
         60398
       ],
-      "cat": "life",
+      "cat": "mana",
       "stats": {
-        "Life on kill #": 40,
-        "Movement speed": 12
+        "Maximum mana": 20,
+        "Mana on kill #": 20
       }
     },
     {
@@ -10209,7 +10368,7 @@
       "g": 388,
       "o": 2,
       "t": "minor",
-      "name": "Spell damage / Opportunity",
+      "name": "Spell damage",
       "x": -2172,
       "y": -324,
       "l": [
@@ -10217,8 +10376,9 @@
         46910
       ],
       "cat": "elemental",
-      "desc": "+20% spell damage against cursed enemies.",
-      "conditional": true
+      "stats": {
+        "Spell damage": 12
+      }
     },
     {
       "cx": -2312,
@@ -10328,8 +10488,9 @@
         61262
       ],
       "cat": "armour",
-      "desc": "+55% armour and evasion for 4 seconds after hitting a rare or unique enemy.",
-      "conditional": true
+      "stats": {
+        "Armour and evasion": 36
+      }
     },
     {
       "cx": -2202,
@@ -10357,7 +10518,7 @@
       "g": 392,
       "o": 2,
       "t": "minor",
-      "name": "Bleed damage / Momentum",
+      "name": "Bleed damage",
       "x": -2044,
       "y": 4671,
       "l": [
@@ -10365,8 +10526,9 @@
         30691
       ],
       "cat": "dot",
-      "desc": "+23% bleed damage for 4 seconds after inflicting a damaging ailment.",
-      "conditional": true
+      "stats": {
+        "Bleed damage": 14
+      }
     },
     {
       "cx": -2184,
@@ -10417,8 +10579,9 @@
         15451
       ],
       "cat": "physical",
-      "desc": "+61% slam damage while leeching life.",
-      "conditional": true
+      "stats": {
+        "Slam damage": 38
+      }
     },
     {
       "cx": -2184,
@@ -10427,7 +10590,7 @@
       "g": 393,
       "o": 2,
       "t": "minor",
-      "name": "Slam damage / Opportunity",
+      "name": "Slam damage",
       "x": -2325,
       "y": 4942,
       "l": [
@@ -10435,8 +10598,9 @@
         50858
       ],
       "cat": "physical",
-      "desc": "+23% slam damage while leeching life.",
-      "conditional": true
+      "stats": {
+        "Slam damage": 14
+      }
     },
     {
       "cx": -2164,
@@ -10471,8 +10635,9 @@
         17429
       ],
       "cat": "physical",
-      "desc": "+58% attack physical damage while leeching life.",
-      "conditional": true
+      "stats": {
+        "Attack physical damage": 36
+      }
     },
     {
       "cx": -2152,
@@ -10688,7 +10853,7 @@
       "g": 399,
       "o": 2,
       "t": "minor",
-      "name": "Critical multiplier / Opportunity",
+      "name": "Critical multiplier",
       "x": -1985,
       "y": -5534,
       "l": [
@@ -10696,8 +10861,9 @@
         44562
       ],
       "cat": "critical",
-      "desc": "+20% critical multiplier against rare or unique enemies.",
-      "conditional": true
+      "stats": {
+        "Critical multiplier": 10
+      }
     },
     {
       "cx": -2066,
@@ -10844,7 +11010,7 @@
       "g": 402,
       "o": 2,
       "t": "minor",
-      "name": "Melee damage / Momentum",
+      "name": "Melee damage",
       "x": -1758,
       "y": 6852,
       "l": [
@@ -10852,8 +11018,9 @@
         53840
       ],
       "cat": "physical",
-      "desc": "+20% melee damage for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Melee damage": 12
+      }
     },
     {
       "cx": -1920,
@@ -10870,8 +11037,9 @@
         55420
       ],
       "cat": "physical",
-      "desc": "+49% melee damage for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Melee damage": 32
+      }
     },
     {
       "cx": -1903,
@@ -10896,7 +11064,7 @@
       "g": 404,
       "o": 2,
       "t": "minor",
-      "name": "Physical damage / Opportunity",
+      "name": "Physical damage",
       "x": -1763,
       "y": -554,
       "l": [
@@ -10905,8 +11073,9 @@
         28878
       ],
       "cat": "physical",
-      "desc": "+18% physical damage against enemies below half life.",
-      "conditional": true
+      "stats": {
+        "Physical damage": 12
+      }
     },
     {
       "cx": -1903,
@@ -11000,8 +11169,9 @@
         2355
       ],
       "cat": "protection",
-      "desc": "+9% block chance for 4 seconds after blocking.",
-      "conditional": true
+      "stats": {
+        "Block chance": 6
+      }
     },
     {
       "cx": -1834,
@@ -11050,7 +11220,7 @@
       "g": 408,
       "o": 2,
       "t": "minor",
-      "name": "Block chance / Momentum",
+      "name": "Block chance",
       "x": -1810,
       "y": 5649,
       "l": [
@@ -11059,8 +11229,9 @@
         2599
       ],
       "cat": "protection",
-      "desc": "+3% block chance for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Block chance": 2
+      }
     },
     {
       "cx": -1810,
@@ -11078,8 +11249,9 @@
         56920
       ],
       "cat": "protection",
-      "desc": "+10% block chance for 4 seconds after a critical strike.",
-      "conditional": true
+      "stats": {
+        "Block chance": 6
+      }
     },
     {
       "cx": -1810,
@@ -11103,7 +11275,7 @@
       "g": 409,
       "o": 2,
       "t": "minor",
-      "name": "Slam damage / Opportunity",
+      "name": "Physical damage reduction",
       "x": -1729,
       "y": 6080,
       "l": [
@@ -11111,9 +11283,10 @@
         24865,
         1340
       ],
-      "cat": "physical",
-      "desc": "+23% slam damage against rare or unique enemies.",
-      "conditional": true
+      "cat": "armour",
+      "stats": {
+        "Physical damage reduction": 2
+      }
     },
     {
       "cx": -1810,
@@ -11223,7 +11396,7 @@
       "g": 412,
       "o": 2,
       "t": "minor",
-      "name": "Melee damage / Opportunity",
+      "name": "Melee damage",
       "x": -1554,
       "y": 4755,
       "l": [
@@ -11231,8 +11404,9 @@
         27422
       ],
       "cat": "physical",
-      "desc": "+20% melee damage while leeching life.",
-      "conditional": true
+      "stats": {
+        "Melee damage": 12
+      }
     },
     {
       "cx": -1694,
@@ -11324,7 +11498,7 @@
       "g": 414,
       "o": 2,
       "t": "minor",
-      "name": "Life leech / Opportunity",
+      "name": "Life leech",
       "x": -1733,
       "y": 7732,
       "l": [
@@ -11333,8 +11507,9 @@
         22356
       ],
       "cat": "leech",
-      "desc": "+0.7% life leech against rare or unique enemies.",
-      "conditional": true
+      "stats": {
+        "Life leech": 0.4
+      }
     },
     {
       "cx": -1652,
@@ -11343,7 +11518,7 @@
       "g": 414,
       "o": 2,
       "t": "minor",
-      "name": "Life leech / Momentum",
+      "name": "Life leech",
       "x": -1490,
       "y": 7872,
       "l": [
@@ -11351,8 +11526,9 @@
         37800
       ],
       "cat": "leech",
-      "desc": "+0.7% life leech for 4 seconds after a critical strike.",
-      "conditional": true
+      "stats": {
+        "Life leech": 0.4
+      }
     },
     {
       "cx": -1652,
@@ -11502,7 +11678,7 @@
       "g": 418,
       "o": 2,
       "t": "minor",
-      "name": "Melee area / Momentum",
+      "name": "Melee area",
       "x": -1500,
       "y": 7038,
       "l": [
@@ -11510,8 +11686,9 @@
         58541
       ],
       "cat": "physical",
-      "desc": "+17% melee area for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Melee area": 10
+      }
     },
     {
       "cx": -1500,
@@ -11623,8 +11800,9 @@
         33479
       ],
       "cat": "elemental",
-      "desc": "+52% elemental damage for 4 seconds after dealing damage with a different element.",
-      "conditional": true
+      "stats": {
+        "Elemental damage": 32
+      }
     },
     {
       "cx": -1427,
@@ -11912,7 +12090,7 @@
       "g": 427,
       "o": 2,
       "t": "minor",
-      "name": "Slam damage / Momentum",
+      "name": "Slam damage",
       "x": -1482,
       "y": 6243,
       "l": [
@@ -11920,8 +12098,9 @@
         64226
       ],
       "cat": "physical",
-      "desc": "+23% slam damage for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Slam damage": 14
+      }
     },
     {
       "cx": -1320,
@@ -11938,8 +12117,9 @@
         8904
       ],
       "cat": "physical",
-      "desc": "+61% slam damage while fortified.",
-      "conditional": true
+      "stats": {
+        "Slam damage": 38
+      }
     },
     {
       "cx": -1287,
@@ -11964,7 +12144,7 @@
       "g": 429,
       "o": 2,
       "t": "minor",
-      "name": "Melee area / Momentum",
+      "name": "Curse effect",
       "x": -1415,
       "y": -130,
       "l": [
@@ -11972,9 +12152,10 @@
         16775,
         15400
       ],
-      "cat": "physical",
-      "desc": "+17% melee area for 4 seconds after hitting a rare or unique enemy.",
-      "conditional": true
+      "cat": "curse",
+      "stats": {
+        "Curse effect": 6
+      }
     },
     {
       "cx": -1274,
@@ -12102,7 +12283,7 @@
       "g": 433,
       "o": 3,
       "t": "minor",
-      "name": "Movement skill cooldown recovery",
+      "name": "Elemental damage",
       "x": -1073,
       "y": -5026,
       "l": [
@@ -12113,7 +12294,7 @@
       ],
       "cat": "elemental",
       "stats": {
-        "Movement skill cooldown recovery": 8
+        "Elemental damage": 12
       },
       "fixed": true
     },
@@ -12132,8 +12313,10 @@
         12852
       ],
       "cat": "fire",
-      "desc": "+55% fire damage against cursed enemies.",
-      "conditional": true
+      "stats": {
+        "Fire damage": 30,
+        "Ignite chance": 15
+      }
     },
     {
       "cx": -1073,
@@ -12172,7 +12355,8 @@
       ],
       "cat": "lightning",
       "stats": {
-        "Movement skill cooldown recovery": 22
+        "Lightning damage": 30,
+        "Shock chance": 15
       },
       "fixed": true
     },
@@ -12416,15 +12600,16 @@
       "g": 442,
       "o": 3,
       "t": "minor",
-      "name": "Melee area / Opportunity",
+      "name": "Melee area",
       "x": -770,
       "y": -772,
       "l": [
         5560
       ],
       "cat": "physical",
-      "desc": "+17% melee area while leeching life.",
-      "conditional": true
+      "stats": {
+        "Melee area": 10
+      }
     },
     {
       "cx": -770,
@@ -12623,7 +12808,7 @@
       "g": 444,
       "o": 2,
       "t": "minor",
-      "name": "Fire damage / Momentum",
+      "name": "Fire damage",
       "x": -823,
       "y": -7943,
       "l": [
@@ -12632,8 +12817,9 @@
         11924
       ],
       "cat": "fire",
-      "desc": "+20% fire damage for 4 seconds after igniting an enemy.",
-      "conditional": true
+      "stats": {
+        "Fire damage": 12
+      }
     },
     {
       "cx": -742,
@@ -12670,8 +12856,10 @@
         13559
       ],
       "cat": "fire",
-      "desc": "+55% fire damage against cursed enemies.",
-      "conditional": true
+      "stats": {
+        "Fire damage": 24,
+        "Ignite damage": 24
+      }
     },
     {
       "cx": -742,
@@ -12775,7 +12963,7 @@
       "g": 447,
       "o": 3,
       "t": "minor",
-      "name": "Block chance / Momentum",
+      "name": "Block chance",
       "x": -828,
       "y": 7715,
       "l": [
@@ -12784,8 +12972,9 @@
         44207
       ],
       "cat": "protection",
-      "desc": "+3% block chance for 4 seconds after hitting a rare or unique enemy.",
-      "conditional": true
+      "stats": {
+        "Block chance": 2
+      }
     },
     {
       "cx": -661,
@@ -13113,7 +13302,7 @@
       "g": 455,
       "o": 2,
       "t": "minor",
-      "name": "Armour and evasion / Momentum",
+      "name": "Elemental resistances",
       "x": -649,
       "y": 6840,
       "l": [
@@ -13121,8 +13310,9 @@
         21435
       ],
       "cat": "armour",
-      "desc": "+23% armour and evasion for 4 seconds after a critical strike.",
-      "conditional": true
+      "stats": {
+        "Elemental resistances": 5
+      }
     },
     {
       "cx": -568,
@@ -13139,8 +13329,10 @@
         17566
       ],
       "cat": "projectile",
-      "desc": "+61% armour and evasion while leeching life.",
-      "conditional": true
+      "stats": {
+        "Armour and evasion": 30,
+        "Elemental resistances": 12
+      }
     },
     {
       "cx": -515,
@@ -13175,8 +13367,9 @@
         10073
       ],
       "cat": "armour",
-      "desc": "+67% armour for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Armour": 44
+      }
     },
     {
       "cx": -483,
@@ -13378,7 +13571,7 @@
       "g": 461,
       "o": 2,
       "t": "minor",
-      "name": "Block chance / Opportunity",
+      "name": "Block chance",
       "x": -365,
       "y": 5073,
       "l": [
@@ -13387,8 +13580,9 @@
         25324
       ],
       "cat": "protection",
-      "desc": "+3% block chance while leeching life.",
-      "conditional": true
+      "stats": {
+        "Block chance": 2
+      }
     },
     {
       "cx": -284,
@@ -13708,7 +13902,7 @@
       "g": 469,
       "o": 6,
       "t": "minor",
-      "name": "Melee area",
+      "name": "Area damage",
       "x": 540,
       "y": -5149,
       "l": [
@@ -13716,9 +13910,9 @@
         21075,
         27929
       ],
-      "cat": "physical",
+      "cat": "spell",
       "stats": {
-        "Melee area": 10
+        "Area damage": 12
       }
     },
     {
@@ -13728,7 +13922,7 @@
       "g": 469,
       "o": 6,
       "t": "minor",
-      "name": "Melee area",
+      "name": "Area damage",
       "x": 353,
       "y": -5268,
       "l": [
@@ -13736,9 +13930,9 @@
         19635,
         21075
       ],
-      "cat": "physical",
+      "cat": "spell",
       "stats": {
-        "Melee area": 10
+        "Area damage": 12
       }
     },
     {
@@ -13788,7 +13982,7 @@
       "g": 469,
       "o": 5,
       "t": "minor",
-      "name": "Spell damage / Opportunity",
+      "name": "Spell damage",
       "x": -643,
       "y": -4330,
       "l": [
@@ -13796,8 +13990,9 @@
         33296
       ],
       "cat": "elemental",
-      "desc": "+20% spell damage while a brand is attached.",
-      "conditional": true
+      "stats": {
+        "Spell damage": 12
+      }
     },
     {
       "cx": -4,
@@ -13938,8 +14133,8 @@
       ],
       "cat": "life",
       "stats": {
-        "Maximum life": 12,
-        "Life on hit #": 12
+        "Maximum life": 10,
+        "Maximum mana": 16
       }
     },
     {
@@ -13957,10 +14152,10 @@
         60554,
         19635
       ],
-      "cat": "life",
+      "cat": "totem",
       "stats": {
-        "Maximum life": 12,
-        "Life on hit #": 12
+        "Totem damage": 28,
+        "Totem attack and cast speed": 10
       }
     },
     {
@@ -13990,7 +14185,7 @@
       "g": 469,
       "o": 4,
       "t": "minor",
-      "name": "Totem damage / Opportunity",
+      "name": "Totem damage",
       "x": 165,
       "y": -4965,
       "l": [
@@ -13999,8 +14194,9 @@
         27929
       ],
       "cat": "physical",
-      "desc": "+23% totem damage against cursed enemies.",
-      "conditional": true
+      "stats": {
+        "Totem damage": 14
+      }
     },
     {
       "cx": -4,
@@ -14041,10 +14237,10 @@
         11128,
         17579
       ],
-      "cat": "physical",
+      "cat": "spell",
       "stats": {
-        "Totem damage": 42,
-        "Physical critical multiplier": 28
+        "Spell damage": 28,
+        "Cast speed": 8
       }
     },
     {
@@ -14054,7 +14250,7 @@
       "g": 469,
       "o": 6,
       "t": "minor",
-      "name": "Critical multiplier / Momentum",
+      "name": "Critical multiplier",
       "x": -362,
       "y": -5268,
       "l": [
@@ -14063,8 +14259,9 @@
         16790
       ],
       "cat": "critical",
-      "desc": "+20% critical multiplier for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Critical multiplier": 10
+      }
     },
     {
       "cx": -4,
@@ -14093,7 +14290,7 @@
       "g": 469,
       "o": 5,
       "t": "minor",
-      "name": "Critical multiplier / Opportunity",
+      "name": "Critical multiplier",
       "x": -384,
       "y": -5044,
       "l": [
@@ -14102,8 +14299,9 @@
         1346
       ],
       "cat": "critical",
-      "desc": "+20% critical multiplier while at maximum Power charges.",
-      "conditional": true
+      "stats": {
+        "Critical multiplier": 10
+      }
     },
     {
       "cx": -4,
@@ -14171,7 +14369,7 @@
       "g": 469,
       "o": 2,
       "t": "minor",
-      "name": "Elemental damage / Momentum",
+      "name": "Elemental damage",
       "x": -144,
       "y": -4420,
       "l": [
@@ -14179,8 +14377,9 @@
         8135
       ],
       "cat": "elemental",
-      "desc": "+20% elemental damage for 4 seconds after dealing damage with a different element.",
-      "conditional": true
+      "stats": {
+        "Elemental damage": 12
+      }
     },
     {
       "cx": -4,
@@ -14198,8 +14397,9 @@
         70103
       ],
       "cat": "elemental",
-      "desc": "+52% elemental damage against cursed enemies.",
-      "conditional": true
+      "stats": {
+        "Elemental damage": 32
+      }
     },
     {
       "cx": -4,
@@ -14386,7 +14586,7 @@
       "g": 475,
       "o": 3,
       "t": "minor",
-      "name": "Attack speed / Momentum",
+      "name": "Attack speed",
       "x": 170,
       "y": 3479,
       "l": [
@@ -14395,8 +14595,9 @@
         50986
       ],
       "cat": "physical",
-      "desc": "+7% attack speed for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Attack speed": 4
+      }
     },
     {
       "cx": 3,
@@ -14422,7 +14623,7 @@
       "g": 475,
       "o": 3,
       "t": "minor",
-      "name": "Physical damage / Opportunity",
+      "name": "Physical damage",
       "x": -165,
       "y": 3479,
       "l": [
@@ -14431,8 +14632,9 @@
         5612
       ],
       "cat": "physical",
-      "desc": "+18% physical damage while fortified.",
-      "conditional": true
+      "stats": {
+        "Physical damage": 12
+      }
     },
     {
       "cx": 3,
@@ -14647,7 +14849,7 @@
       "g": 481,
       "o": 3,
       "t": "minor",
-      "name": "Attack speed / Momentum",
+      "name": "Attack speed",
       "x": 338,
       "y": 7,
       "l": [
@@ -14657,8 +14859,9 @@
         70109
       ],
       "cat": "physical",
-      "desc": "+7% attack speed for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Attack speed": 4
+      }
     },
     {
       "cx": 3,
@@ -14708,7 +14911,7 @@
       "g": 481,
       "o": 3,
       "t": "minor",
-      "name": "Physical damage / Opportunity",
+      "name": "Physical damage",
       "x": -164,
       "y": 297,
       "l": [
@@ -14718,8 +14921,9 @@
         70109
       ],
       "cat": "physical",
-      "desc": "+18% physical damage against bleeding enemies.",
-      "conditional": true
+      "stats": {
+        "Physical damage": 12
+      }
     },
     {
       "cx": 3,
@@ -14768,15 +14972,16 @@
       "g": 482,
       "o": 3,
       "t": "minor",
-      "name": "Block chance / Momentum",
+      "name": "Block chance",
       "x": -287,
       "y": 1067,
       "l": [
         45887
       ],
       "cat": "protection",
-      "desc": "+3% block chance for 4 seconds after a critical strike.",
-      "conditional": true
+      "stats": {
+        "Block chance": 2
+      }
     },
     {
       "cx": 3,
@@ -14804,7 +15009,7 @@
       "g": 482,
       "o": 2,
       "t": "minor",
-      "name": "Cold damage / Opportunity",
+      "name": "Cold damage",
       "x": -159,
       "y": 900,
       "l": [
@@ -14813,8 +15018,9 @@
         33508
       ],
       "cat": "cold",
-      "desc": "+20% cold damage against cursed enemies.",
-      "conditional": true
+      "stats": {
+        "Cold damage": 12
+      }
     },
     {
       "cx": 3,
@@ -14859,7 +15065,7 @@
       "g": 482,
       "o": 2,
       "t": "minor",
-      "name": "Lightning damage / Opportunity",
+      "name": "Lightning damage",
       "x": -78,
       "y": 1040,
       "l": [
@@ -14867,8 +15073,9 @@
         19144
       ],
       "cat": "lightning",
-      "desc": "+20% lightning damage while above half mana.",
-      "conditional": true
+      "stats": {
+        "Lightning damage": 12
+      }
     },
     {
       "cx": 3,
@@ -14877,7 +15084,7 @@
       "g": 482,
       "o": 2,
       "t": "minor",
-      "name": "Projectile damage / Momentum",
+      "name": "Projectile damage",
       "x": 165,
       "y": 900,
       "l": [
@@ -14886,8 +15093,9 @@
         39773
       ],
       "cat": "projectile",
-      "desc": "+20% projectile damage for 4 seconds after a critical strike.",
-      "conditional": true
+      "stats": {
+        "Projectile damage": 12
+      }
     },
     {
       "cx": 3,
@@ -14896,7 +15104,7 @@
       "g": 482,
       "o": 2,
       "t": "minor",
-      "name": "Projectile damage / Opportunity",
+      "name": "Projectile damage",
       "x": 84,
       "y": 760,
       "l": [
@@ -14904,8 +15112,9 @@
         43162
       ],
       "cat": "projectile",
-      "desc": "+20% projectile damage while at maximum Frenzy charges.",
-      "conditional": true
+      "stats": {
+        "Projectile damage": 12
+      }
     },
     {
       "cx": 3,
@@ -14914,7 +15123,7 @@
       "g": 482,
       "o": 2,
       "t": "minor",
-      "name": "Projectile damage / Momentum",
+      "name": "Projectile damage",
       "x": 84,
       "y": 1040,
       "l": [
@@ -14922,8 +15131,9 @@
         19144
       ],
       "cat": "projectile",
-      "desc": "+20% projectile damage for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Projectile damage": 12
+      }
     },
     {
       "cx": 3,
@@ -14942,8 +15152,9 @@
         23122
       ],
       "cat": "armour",
-      "desc": "+67% armour for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Armour": 44
+      }
     },
     {
       "cx": 5,
@@ -15343,10 +15554,10 @@
         39836,
         36107
       ],
-      "cat": "physical",
+      "cat": "reservation",
       "stats": {
-        "Melee area": 35,
-        "Attack speed": 12
+        "Reservation efficiency": 10,
+        "Skill duration": 20
       }
     },
     {
@@ -15432,7 +15643,7 @@
       "g": 493,
       "o": 2,
       "t": "minor",
-      "name": "Block chance / Momentum",
+      "name": "Block chance",
       "x": 388,
       "y": -6264,
       "l": [
@@ -15441,8 +15652,9 @@
         43000
       ],
       "cat": "protection",
-      "desc": "+3% block chance for 4 seconds after hitting a rare or unique enemy.",
-      "conditional": true
+      "stats": {
+        "Block chance": 2
+      }
     },
     {
       "cx": 529,
@@ -15565,16 +15777,16 @@
       "g": 495,
       "o": 2,
       "t": "minor",
-      "name": "Melee area",
+      "name": "Maximum mana",
       "x": 647,
       "y": 6563,
       "l": [
         14813,
         17201
       ],
-      "cat": "physical",
+      "cat": "mana",
       "stats": {
-        "Melee area": 10
+        "Maximum mana": 8
       }
     },
     {
@@ -15584,16 +15796,16 @@
       "g": 495,
       "o": 2,
       "t": "minor",
-      "name": "Melee area",
+      "name": "Maximum mana",
       "x": 647,
       "y": 6843,
       "l": [
         8544,
         14813
       ],
-      "cat": "physical",
+      "cat": "mana",
       "stats": {
-        "Melee area": 10
+        "Maximum mana": 8
       }
     },
     {
@@ -15797,7 +16009,7 @@
       "g": 499,
       "o": 1,
       "t": "minor",
-      "name": "Movement speed / Momentum",
+      "name": "Movement speed",
       "x": 695,
       "y": 406,
       "l": [
@@ -15806,8 +16018,9 @@
         15144
       ],
       "cat": "evasion",
-      "desc": "+7% movement speed for 4 seconds after a critical strike.",
-      "conditional": true
+      "stats": {
+        "Movement speed": 4
+      }
     },
     {
       "cx": 650,
@@ -15884,16 +16097,16 @@
       "g": 503,
       "o": 2,
       "t": "minor",
-      "name": "Life on kill",
+      "name": "Mana regeneration",
       "x": 524,
       "y": 1859,
       "l": [
         41967,
         21634
       ],
-      "cat": "life",
+      "cat": "mana",
       "stats": {
-        "Life on kill #": 12
+        "Mana regeneration": 14
       }
     },
     {
@@ -15911,10 +16124,10 @@
         17546,
         45019
       ],
-      "cat": "mana",
+      "cat": "life",
       "stats": {
-        "Maximum mana": 24,
-        "Reduced mana cost": 12
+        "Maximum life": 8,
+        "Reduced mana cost": 10
       }
     },
     {
@@ -15939,7 +16152,7 @@
       "g": 504,
       "o": 2,
       "t": "minor",
-      "name": "Cold damage / Opportunity",
+      "name": "Cold damage",
       "x": 641,
       "y": -7943,
       "l": [
@@ -15947,8 +16160,9 @@
         21460
       ],
       "cat": "cold",
-      "desc": "+20% cold damage against chilled enemies.",
-      "conditional": true
+      "stats": {
+        "Cold damage": 12
+      }
     },
     {
       "cx": 722,
@@ -16006,8 +16220,10 @@
         36226
       ],
       "cat": "cold",
-      "desc": "+55% cold damage for 4 seconds after shattering an enemy.",
-      "conditional": true
+      "stats": {
+        "Cold damage": 26,
+        "Cold ailment effect": 24
+      }
     },
     {
       "cx": 722,
@@ -16057,8 +16273,9 @@
         18033
       ],
       "cat": "evasion",
-      "desc": "+17% movement speed for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Movement speed": 10
+      }
     },
     {
       "cx": 730,
@@ -16088,7 +16305,7 @@
       "g": 506,
       "o": 2,
       "t": "minor",
-      "name": "Projectile damage / Momentum",
+      "name": "Projectile damage",
       "x": 649,
       "y": 5532,
       "l": [
@@ -16097,8 +16314,9 @@
         30155
       ],
       "cat": "projectile",
-      "desc": "+20% projectile damage for 4 seconds after a critical strike.",
-      "conditional": true
+      "stats": {
+        "Projectile damage": 12
+      }
     },
     {
       "cx": 730,
@@ -16202,7 +16420,7 @@
       "g": 509,
       "o": 3,
       "t": "minor",
-      "name": "Attack critical multiplier / Opportunity",
+      "name": "Attack critical multiplier",
       "x": 776,
       "y": -104,
       "l": [
@@ -16210,8 +16428,9 @@
         37575
       ],
       "cat": "critical",
-      "desc": "+17% attack critical multiplier against rare or unique enemies.",
-      "conditional": true
+      "stats": {
+        "Attack critical multiplier": 10
+      }
     },
     {
       "cx": 776,
@@ -16220,15 +16439,16 @@
       "g": 509,
       "o": 3,
       "t": "minor",
-      "name": "Attack critical multiplier / Opportunity",
+      "name": "Attack critical multiplier",
       "x": 1066,
       "y": -272,
       "l": [
         3992
       ],
       "cat": "critical",
-      "desc": "+17% attack critical multiplier against enemies above 80% life.",
-      "conditional": true
+      "stats": {
+        "Attack critical multiplier": 10
+      }
     },
     {
       "cx": 776,
@@ -16312,7 +16532,7 @@
       "g": 509,
       "o": 2,
       "t": "minor",
-      "name": "Spell damage / Opportunity",
+      "name": "Spell damage",
       "x": 857,
       "y": -579,
       "l": [
@@ -16320,8 +16540,9 @@
         11688
       ],
       "cat": "elemental",
-      "desc": "+20% spell damage while channelling.",
-      "conditional": true
+      "stats": {
+        "Spell damage": 12
+      }
     },
     {
       "cx": 776,
@@ -16349,7 +16570,7 @@
       "g": 509,
       "o": 2,
       "t": "minor",
-      "name": "Spell damage / Momentum",
+      "name": "Spell damage",
       "x": 695,
       "y": -579,
       "l": [
@@ -16358,8 +16579,9 @@
         48768
       ],
       "cat": "elemental",
-      "desc": "+20% spell damage for 4 seconds after hitting with an attack.",
-      "conditional": true
+      "stats": {
+        "Spell damage": 12
+      }
     },
     {
       "cx": 902,
@@ -16375,7 +16597,6 @@
         16544,
         58545,
         29937,
-        38772,
         49547,
         10661,
         59766
@@ -16434,8 +16655,9 @@
         29185
       ],
       "cat": "physical",
-      "desc": "+61% two-handed damage against bleeding enemies.",
-      "conditional": true
+      "stats": {
+        "Two-handed damage": 38
+      }
     },
     {
       "cx": 1064,
@@ -16487,7 +16709,7 @@
       "g": 515,
       "o": 2,
       "t": "minor",
-      "name": "Curse effect / Opportunity",
+      "name": "Curse effect",
       "x": 1064,
       "y": -7211,
       "l": [
@@ -16496,8 +16718,9 @@
         34591
       ],
       "cat": "chaos",
-      "desc": "+10% curse effect while at maximum Power charges.",
-      "conditional": true
+      "stats": {
+        "Curse effect": 6
+      }
     },
     {
       "cx": 1064,
@@ -16639,41 +16862,6 @@
       }
     },
     {
-      "cx": 1127,
-      "cy": 7086,
-      "id": 38772,
-      "g": 518,
-      "o": 2,
-      "t": "minor",
-      "name": "Melee damage / Opportunity",
-      "x": 1046,
-      "y": 7226,
-      "l": [
-        8544,
-        19730
-      ],
-      "cat": "physical",
-      "desc": "+20% melee damage against rare or unique enemies.",
-      "conditional": true
-    },
-    {
-      "cx": 1127,
-      "cy": 7086,
-      "id": 19730,
-      "g": 518,
-      "o": 2,
-      "t": "notable",
-      "name": "Assured Strike",
-      "x": 1208,
-      "y": 6946,
-      "l": [
-        38772
-      ],
-      "cat": "physical",
-      "desc": "Your first melee hit at maximum Endurance charges deals 30% more damage.",
-      "conditional": true
-    },
-    {
       "cx": 1146,
       "cy": -6404,
       "id": 22972,
@@ -16688,7 +16876,8 @@
       ],
       "cat": "elemental",
       "stats": {
-        "Attack speed": 16
+        "Wand attack speed": 16,
+        "Wand damage": 24
       },
       "fixed": true
     },
@@ -16727,8 +16916,9 @@
         19711
       ],
       "cat": "physical",
-      "desc": "+58% attack physical damage against bleeding enemies.",
-      "conditional": true
+      "stats": {
+        "Attack physical damage": 36
+      }
     },
     {
       "cx": 1222,
@@ -16776,10 +16966,10 @@
         38235,
         28574
       ],
-      "cat": "life",
+      "cat": "critical",
       "stats": {
-        "Maximum life": 12,
-        "Life on hit #": 12
+        "Maximum life": 8,
+        "Critical multiplier": 18
       }
     },
     {
@@ -16972,8 +17162,9 @@
         18033
       ],
       "cat": "physical",
-      "desc": "+51% melee area for 4 seconds after hitting a rare or unique enemy.",
-      "conditional": true
+      "stats": {
+        "Melee area": 30
+      }
     },
     {
       "cx": 1464,
@@ -16982,7 +17173,7 @@
       "g": 530,
       "o": 2,
       "t": "minor",
-      "name": "Area damage / Momentum",
+      "name": "Area damage",
       "x": 1302,
       "y": -1815,
       "l": [
@@ -16991,8 +17182,9 @@
         21602
       ],
       "cat": "elemental",
-      "desc": "+23% area damage for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Area damage": 14
+      }
     },
     {
       "cx": 1464,
@@ -17009,8 +17201,9 @@
         17849
       ],
       "cat": "elemental",
-      "desc": "+58% area damage while a brand is attached.",
-      "conditional": true
+      "stats": {
+        "Area damage": 36
+      }
     },
     {
       "cx": 1464,
@@ -17019,7 +17212,7 @@
       "g": 530,
       "o": 2,
       "t": "minor",
-      "name": "Area damage / Opportunity",
+      "name": "Area damage",
       "x": 1464,
       "y": -1653,
       "l": [
@@ -17027,8 +17220,9 @@
         21602
       ],
       "cat": "elemental",
-      "desc": "+23% area damage while a brand is attached.",
-      "conditional": true
+      "stats": {
+        "Area damage": 14
+      }
     },
     {
       "cx": 1480,
@@ -17060,7 +17254,7 @@
       "g": 532,
       "o": 2,
       "t": "minor",
-      "name": "Totem damage / Opportunity",
+      "name": "Totem damage",
       "x": 1362,
       "y": -7310,
       "l": [
@@ -17068,8 +17262,9 @@
         34506
       ],
       "cat": "physical",
-      "desc": "+23% totem damage while you are moving.",
-      "conditional": true
+      "stats": {
+        "Totem damage": 14
+      }
     },
     {
       "cx": 1502,
@@ -17086,8 +17281,9 @@
         15167
       ],
       "cat": "physical",
-      "desc": "+61% totem damage for 4 seconds after placing a totem.",
-      "conditional": true
+      "stats": {
+        "Totem damage": 38
+      }
     },
     {
       "cx": 1502,
@@ -17224,8 +17420,10 @@
         50041
       ],
       "cat": "projectile",
-      "desc": "30% increased bow damage if you used a movement skill in the last 4 seconds.",
-      "conditional": true
+      "stats": {
+        "Bow damage": 26,
+        "Attack speed": 8
+      }
     },
     {
       "cx": 1709,
@@ -17234,16 +17432,17 @@
       "g": 537,
       "o": 3,
       "t": "minor",
-      "name": "Melee area / Opportunity",
+      "name": "Projectile damage",
       "x": 1876,
       "y": 5181,
       "l": [
         48823,
         42720
       ],
-      "cat": "physical",
-      "desc": "+17% melee area while leeching life.",
-      "conditional": true
+      "cat": "projectile",
+      "stats": {
+        "Projectile damage": 12
+      }
     },
     {
       "cx": 1709,
@@ -17280,9 +17479,11 @@
         41047,
         50041
       ],
-      "cat": "physical",
-      "desc": "+52% physical damage while fortified.",
-      "conditional": true
+      "cat": "projectile",
+      "stats": {
+        "Bow damage": 34,
+        "Projectile speed": 18
+      }
     },
     {
       "cx": 1709,
@@ -17326,7 +17527,7 @@
       "g": 538,
       "o": 2,
       "t": "minor",
-      "name": "Attack speed / Momentum",
+      "name": "Attack speed",
       "x": 1628,
       "y": 6117,
       "l": [
@@ -17335,8 +17536,9 @@
         34284
       ],
       "cat": "physical",
-      "desc": "+7% attack speed for 4 seconds after a critical strike.",
-      "conditional": true
+      "stats": {
+        "Attack speed": 4
+      }
     },
     {
       "cx": 1709,
@@ -17353,8 +17555,9 @@
         8410
       ],
       "cat": "physical",
-      "desc": "+55% sword damage against bleeding enemies.",
-      "conditional": true
+      "stats": {
+        "Sword damage": 36
+      }
     },
     {
       "cx": 1734,
@@ -17448,8 +17651,8 @@
       ],
       "cat": "life",
       "stats": {
-        "Maximum life": 12,
-        "Life regeneration per second": 2
+        "Maximum life": 10,
+        "Life leech": 1.2
       },
       "recovery": true
     },
@@ -17475,7 +17678,7 @@
       "g": 545,
       "o": 2,
       "t": "minor",
-      "name": "Block chance / Opportunity",
+      "name": "Block chance",
       "x": 1848,
       "y": 7099,
       "l": [
@@ -17484,8 +17687,9 @@
         33725
       ],
       "cat": "protection",
-      "desc": "+3% block chance while leeching life.",
-      "conditional": true
+      "stats": {
+        "Block chance": 2
+      }
     },
     {
       "cx": 1848,
@@ -17538,8 +17742,9 @@
         56807
       ],
       "cat": "protection",
-      "desc": "+9% block chance while leeching life.",
-      "conditional": true
+      "stats": {
+        "Block chance": 6
+      }
     },
     {
       "cx": 1848,
@@ -17560,25 +17765,6 @@
       "cat": "evasion",
       "stats": {
         "Dexterity #": 12
-      }
-    },
-    {
-      "cx": 1849,
-      "cy": 8219,
-      "id": 58336,
-      "g": 547,
-      "o": 3,
-      "t": "minor",
-      "name": "Armour and evasion",
-      "x": 2016,
-      "y": 8509,
-      "l": [
-        58382,
-        63033
-      ],
-      "cat": "armour",
-      "stats": {
-        "Armour and evasion": 14
       }
     },
     {
@@ -17613,12 +17799,12 @@
       "y": 8387,
       "l": [
         55281,
-        58336,
         35406
       ],
       "cat": "armour",
-      "desc": "+55% armour and evasion for 4 seconds after a critical strike.",
-      "conditional": true
+      "stats": {
+        "Armour and evasion from boots and gloves": 50
+      }
     },
     {
       "cx": 1849,
@@ -17631,13 +17817,13 @@
       "x": 2139,
       "y": 8387,
       "l": [
-        58336,
         55281,
         35406
       ],
       "cat": "armour",
-      "desc": "+55% armour and evasion for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Armour and evasion from body armour": 100
+      }
     },
     {
       "cx": 1849,
@@ -17705,8 +17891,9 @@
         12032
       ],
       "cat": "elemental",
-      "desc": "+52% spell damage for 4 seconds after hitting with an attack.",
-      "conditional": true
+      "stats": {
+        "Spell damage": 32
+      }
     },
     {
       "cx": 1896,
@@ -17790,7 +17977,7 @@
       "g": 551,
       "o": 2,
       "t": "minor",
-      "name": "Damage over time / Momentum",
+      "name": "Damage over time",
       "x": 2089,
       "y": -5643,
       "l": [
@@ -17798,8 +17985,9 @@
         27623
       ],
       "cat": "dot",
-      "desc": "+20% damage over time for 4 seconds after a critical strike.",
-      "conditional": true
+      "stats": {
+        "Damage over time": 12
+      }
     },
     {
       "cx": 2008,
@@ -17816,8 +18004,9 @@
         15452
       ],
       "cat": "dot",
-      "desc": "+55% damage over time against cursed enemies.",
-      "conditional": true
+      "stats": {
+        "Damage over time": 34
+      }
     },
     {
       "cx": 2074,
@@ -17885,7 +18074,7 @@
       "g": 554,
       "o": 2,
       "t": "minor",
-      "name": "Lightning damage / Momentum",
+      "name": "Lightning damage",
       "x": 2230,
       "y": -7310,
       "l": [
@@ -17893,8 +18082,9 @@
         26557
       ],
       "cat": "lightning",
-      "desc": "+20% lightning damage for 4 seconds after a critical strike.",
-      "conditional": true
+      "stats": {
+        "Lightning damage": 12
+      }
     },
     {
       "cx": 2090,
@@ -17923,7 +18113,7 @@
       "g": 555,
       "o": 2,
       "t": "minor",
-      "name": "Life leech / Opportunity",
+      "name": "Life leech",
       "x": 2021,
       "y": 4351,
       "l": [
@@ -17931,8 +18121,9 @@
         63727
       ],
       "cat": "leech",
-      "desc": "+0.7% life leech against rare or unique enemies.",
-      "conditional": true
+      "stats": {
+        "Life leech": 0.4
+      }
     },
     {
       "cx": 2102,
@@ -17969,8 +18160,10 @@
         29359
       ],
       "cat": "physical",
-      "desc": "+19% attack speed for 4 seconds after blocking.",
-      "conditional": true
+      "stats": {
+        "Life leech": 1.2,
+        "Attack speed": 8
+      }
     },
     {
       "cx": 2118,
@@ -17979,7 +18172,7 @@
       "g": 556,
       "o": 2,
       "t": "minor",
-      "name": "Totem damage / Opportunity",
+      "name": "Totem damage",
       "x": 2258,
       "y": -7792,
       "l": [
@@ -17987,8 +18180,9 @@
         29381
       ],
       "cat": "physical",
-      "desc": "+23% totem damage while you are channelling.",
-      "conditional": true
+      "stats": {
+        "Totem damage": 14
+      }
     },
     {
       "cx": 2118,
@@ -18003,10 +18197,10 @@
       "l": [
         9370
       ],
-      "cat": "evasion",
+      "cat": "totem",
       "stats": {
-        "Movement speed": 12,
-        "Dodge chance": 5
+        "Totem attack and cast speed": 12,
+        "Movement speed": 8
       }
     },
     {
@@ -18087,7 +18281,7 @@
       "g": 559,
       "o": 2,
       "t": "minor",
-      "name": "Totem damage / Opportunity",
+      "name": "Totem damage",
       "x": 2036,
       "y": -6040,
       "l": [
@@ -18096,8 +18290,9 @@
         25409
       ],
       "cat": "physical",
-      "desc": "+23% totem damage while you are moving.",
-      "conditional": true
+      "stats": {
+        "Totem damage": 14
+      }
     },
     {
       "cx": 2176,
@@ -18242,7 +18437,7 @@
       "g": 563,
       "o": 2,
       "t": "minor",
-      "name": "Fire damage / Opportunity",
+      "name": "Fire damage",
       "x": 2506,
       "y": 4937,
       "l": [
@@ -18251,8 +18446,9 @@
         36736
       ],
       "cat": "fire",
-      "desc": "+20% fire damage against burning enemies.",
-      "conditional": true
+      "stats": {
+        "Fire damage": 12
+      }
     },
     {
       "cx": 2344,
@@ -18261,7 +18457,7 @@
       "g": 563,
       "o": 2,
       "t": "minor",
-      "name": "Attack speed / Momentum",
+      "name": "Attack speed",
       "x": 2263,
       "y": 4797,
       "l": [
@@ -18269,8 +18465,9 @@
         26365
       ],
       "cat": "physical",
-      "desc": "+7% attack speed for 4 seconds after blocking.",
-      "conditional": true
+      "stats": {
+        "Attack speed": 4
+      }
     },
     {
       "cx": 2344,
@@ -18287,8 +18484,10 @@
         26365
       ],
       "cat": "fire",
-      "desc": "+55% fire damage against burning enemies.",
-      "conditional": true
+      "stats": {
+        "Fire damage": 28,
+        "Attack speed": 8
+      }
     },
     {
       "cx": 2357,
@@ -18401,8 +18600,10 @@
         36704
       ],
       "cat": "leech",
-      "desc": "+2.6% life leech against rare or unique enemies.",
-      "conditional": true
+      "stats": {
+        "Life leech": 1.5,
+        "Maximum life": 6
+      }
     },
     {
       "cx": 2389,
@@ -18487,7 +18688,7 @@
       "g": 568,
       "o": 2,
       "t": "minor",
-      "name": "Attack physical damage / Opportunity",
+      "name": "Attack physical damage",
       "x": 2544,
       "y": 7167,
       "l": [
@@ -18495,8 +18696,9 @@
         6783
       ],
       "cat": "physical",
-      "desc": "+21% attack physical damage while fortified.",
-      "conditional": true
+      "stats": {
+        "Attack physical damage": 12
+      }
     },
     {
       "cx": 2403,
@@ -18512,8 +18714,9 @@
         56659
       ],
       "cat": "physical",
-      "desc": "+58% attack physical damage against rare or unique enemies.",
-      "conditional": true
+      "stats": {
+        "Attack physical damage": 36
+      }
     },
     {
       "cx": 2406,
@@ -18608,7 +18811,7 @@
       "g": 571,
       "o": 2,
       "t": "minor",
-      "name": "Bow damage / Opportunity",
+      "name": "Bow damage",
       "x": 2365,
       "y": 3814,
       "l": [
@@ -18617,8 +18820,9 @@
         36687
       ],
       "cat": "projectile",
-      "desc": "+20% bow damage against rare or unique enemies.",
-      "conditional": true
+      "stats": {
+        "Bow damage": 12
+      }
     },
     {
       "cx": 2446,
@@ -18654,8 +18858,10 @@
         6363
       ],
       "cat": "physical",
-      "desc": "+49% attack damage against rare or unique enemies.",
-      "conditional": true
+      "stats": {
+        "Axe damage": 32,
+        "Attack speed": 8
+      }
     },
     {
       "cx": 2524,
@@ -18733,7 +18939,7 @@
       "g": 574,
       "o": 2,
       "t": "minor",
-      "name": "Cold damage / Momentum",
+      "name": "Cold damage",
       "x": 2390,
       "y": -5386,
       "l": [
@@ -18741,8 +18947,9 @@
         58198
       ],
       "cat": "cold",
-      "desc": "+20% cold damage for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Cold damage": 12
+      }
     },
     {
       "cx": 2530,
@@ -19186,7 +19393,7 @@
       "g": 588,
       "o": 2,
       "t": "minor",
-      "name": "Fire damage / Opportunity",
+      "name": "Fire damage",
       "x": 2780,
       "y": -6694,
       "l": [
@@ -19195,8 +19402,9 @@
         38849
       ],
       "cat": "fire",
-      "desc": "+20% fire damage against cursed enemies.",
-      "conditional": true
+      "stats": {
+        "Fire damage": 12
+      }
     },
     {
       "cx": 2861,
@@ -19214,8 +19422,9 @@
         27709
       ],
       "cat": "fire",
-      "desc": "+55% fire damage while a fire aura is active.",
-      "conditional": true
+      "stats": {
+        "Fire damage": 34
+      }
     },
     {
       "cx": 2861,
@@ -19224,7 +19433,7 @@
       "g": 588,
       "o": 2,
       "t": "minor",
-      "name": "Fire damage / Momentum",
+      "name": "Fire damage",
       "x": 2780,
       "y": -6975,
       "l": [
@@ -19232,8 +19441,9 @@
         38849
       ],
       "cat": "fire",
-      "desc": "+20% fire damage for 4 seconds after igniting an enemy.",
-      "conditional": true
+      "stats": {
+        "Fire damage": 12
+      }
     },
     {
       "cx": 2861,
@@ -19295,7 +19505,7 @@
       "g": 590,
       "o": 2,
       "t": "minor",
-      "name": "Physical damage",
+      "name": "Projectile damage",
       "x": 3027,
       "y": -6041,
       "l": [
@@ -19303,9 +19513,9 @@
         41635,
         63207
       ],
-      "cat": "physical",
+      "cat": "projectile",
       "stats": {
-        "Physical damage": 11
+        "Projectile damage": 12
       }
     },
     {
@@ -19315,7 +19525,7 @@
       "g": 590,
       "o": 2,
       "t": "minor",
-      "name": "Attack speed / Momentum",
+      "name": "Attack speed",
       "x": 2865,
       "y": -6041,
       "l": [
@@ -19323,8 +19533,9 @@
         63207
       ],
       "cat": "physical",
-      "desc": "+7% attack speed for 4 seconds after blocking.",
-      "conditional": true
+      "stats": {
+        "Attack speed": 4
+      }
     },
     {
       "cx": 2946,
@@ -19342,7 +19553,8 @@
       ],
       "cat": "projectile",
       "stats": {
-        "Chain #": 1
+        "Chain #": 1,
+        "Projectile speed": 15
       },
       "fixed": true
     },
@@ -19460,7 +19672,7 @@
       "g": 594,
       "o": 2,
       "t": "minor",
-      "name": "Block chance / Momentum",
+      "name": "Block chance",
       "x": 2821,
       "y": -4559,
       "l": [
@@ -19468,8 +19680,9 @@
         39743
       ],
       "cat": "protection",
-      "desc": "+3% block chance for 4 seconds after blocking.",
-      "conditional": true
+      "stats": {
+        "Block chance": 2
+      }
     },
     {
       "cx": 2983,
@@ -19485,10 +19698,10 @@
         57457,
         13573
       ],
-      "cat": "protection",
+      "cat": "physical",
       "stats": {
-        "Block chance": 6,
-        "Armour": 36
+        "Dual wield damage": 32,
+        "Attack speed while dual wielding": 10
       }
     },
     {
@@ -19508,7 +19721,8 @@
       ],
       "cat": "es",
       "stats": {
-        "Maximum energy shield": 8
+        "Maximum energy shield": 8,
+        "Spell damage": 12
       }
     },
     {
@@ -19560,8 +19774,9 @@
         6363
       ],
       "cat": "physical",
-      "desc": "+55% melee damage while fortified.",
-      "conditional": true
+      "stats": {
+        "Melee damage": 32
+      }
     },
     {
       "cx": 3104,
@@ -19577,8 +19792,9 @@
         6363
       ],
       "cat": "physical",
-      "desc": "+19% attack speed while you have a Frenzy charge.",
-      "conditional": true
+      "stats": {
+        "Attack speed": 12
+      }
     },
     {
       "cx": 3166,
@@ -19653,8 +19869,9 @@
         56589
       ],
       "cat": "critical",
-      "desc": "+44% attack critical multiplier while at maximum Power charges.",
-      "conditional": true
+      "stats": {
+        "Attack critical multiplier": 26
+      }
     },
     {
       "cx": 3268,
@@ -19710,9 +19927,11 @@
         36371,
         37175
       ],
-      "cat": "physical",
-      "desc": "+61% totem damage while you are moving.",
-      "conditional": true
+      "cat": "totem",
+      "stats": {
+        "Totem damage": 28,
+        "Skill duration": 18
+      }
     },
     {
       "cx": 3268,
@@ -19809,8 +20028,9 @@
         40287
       ],
       "cat": "critical",
-      "desc": "+49% critical multiplier for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Critical multiplier": 28
+      }
     },
     {
       "cx": 3342,
@@ -19845,8 +20065,9 @@
         41635
       ],
       "cat": "critical",
-      "desc": "+49% critical multiplier against rare or unique enemies.",
-      "conditional": true
+      "stats": {
+        "Critical multiplier": 28
+      }
     },
     {
       "cx": 3363,
@@ -19910,8 +20131,10 @@
         39521
       ],
       "cat": "physical",
-      "desc": "+19% attack speed for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Wand attack speed": 14,
+        "Projectile speed": 20
+      }
     },
     {
       "cx": 3376,
@@ -19946,8 +20169,10 @@
         27879
       ],
       "cat": "elemental",
-      "desc": "+61% wand damage for 4 seconds after applying an elemental ailment.",
-      "conditional": true
+      "stats": {
+        "Wand damage": 34,
+        "Critical multiplier": 16
+      }
     },
     {
       "cx": 3376,
@@ -19996,7 +20221,7 @@
       "g": 613,
       "o": 3,
       "t": "minor",
-      "name": "Wand damage / Momentum",
+      "name": "Wand damage",
       "x": 3376,
       "y": -7958,
       "l": [
@@ -20005,8 +20230,9 @@
         16243
       ],
       "cat": "elemental",
-      "desc": "+23% wand damage for 4 seconds after dealing damage with a different element.",
-      "conditional": true
+      "stats": {
+        "Wand damage": 14
+      }
     },
     {
       "cx": 3376,
@@ -20062,8 +20288,10 @@
         33310
       ],
       "cat": "cold",
-      "desc": "+55% cold damage for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Cold damage": 30,
+        "Freeze chance": 15
+      }
     },
     {
       "cx": 3380,
@@ -20126,7 +20354,7 @@
       "g": 616,
       "o": 0,
       "t": "minor",
-      "name": "Evasion / Momentum",
+      "name": "Evasion",
       "x": 3415,
       "y": 2612,
       "l": [
@@ -20135,8 +20363,9 @@
         720
       ],
       "cat": "evasion",
-      "desc": "+26% evasion for 4 seconds after blocking.",
-      "conditional": true
+      "stats": {
+        "Evasion": 16
+      }
     },
     {
       "cx": 3415,
@@ -20165,7 +20394,7 @@
       "g": 618,
       "o": 0,
       "t": "minor",
-      "name": "Attack speed / Momentum",
+      "name": "Attack speed",
       "x": 3426,
       "y": 1647,
       "l": [
@@ -20174,8 +20403,9 @@
         65033
       ],
       "cat": "physical",
-      "desc": "+7% attack speed for 4 seconds after hitting a rare or unique enemy.",
-      "conditional": true
+      "stats": {
+        "Attack speed": 4
+      }
     },
     {
       "cx": 3503,
@@ -20247,16 +20477,17 @@
       "g": 621,
       "o": 2,
       "t": "minor",
-      "name": "Poison damage / Opportunity",
+      "name": "Maximum life",
       "x": 3442,
       "y": -4076,
       "l": [
         57746,
         10511
       ],
-      "cat": "dot",
-      "desc": "+23% poison damage against rare or unique enemies.",
-      "conditional": true
+      "cat": "life",
+      "stats": {
+        "Maximum life": 5
+      }
     },
     {
       "cx": 3582,
@@ -20274,10 +20505,10 @@
         12873,
         57746
       ],
-      "cat": "protection",
+      "cat": "critical",
       "stats": {
-        "Chaos resistance": 20,
-        "Armour": 36
+        "Chaos resistance": 18,
+        "Critical multiplier": 18
       }
     },
     {
@@ -20340,7 +20571,7 @@
       "g": 623,
       "o": 4,
       "t": "minor",
-      "name": "Chaos damage / Momentum",
+      "name": "Chaos damage",
       "x": 3135,
       "y": -1604,
       "l": [
@@ -20349,8 +20580,9 @@
         41689
       ],
       "cat": "chaos",
-      "desc": "+20% chaos damage for 4 seconds after applying a curse.",
-      "conditional": true
+      "stats": {
+        "Chaos damage": 12
+      }
     },
     {
       "cx": 3652,
@@ -20378,16 +20610,16 @@
       "g": 625,
       "o": 2,
       "t": "minor",
-      "name": "Fire damage",
+      "name": "Maximum life",
       "x": 3513,
       "y": 3996,
       "l": [
         15837,
         40743
       ],
-      "cat": "fire",
+      "cat": "life",
       "stats": {
-        "Fire damage": 12
+        "Maximum life": 5
       }
     },
     {
@@ -20397,16 +20629,16 @@
       "g": 625,
       "o": 3,
       "t": "minor",
-      "name": "Lightning damage",
+      "name": "Maximum life",
       "x": 3821,
       "y": 3625,
       "l": [
         40743,
         15837
       ],
-      "cat": "lightning",
+      "cat": "life",
       "stats": {
-        "Lightning damage": 12
+        "Maximum life": 5
       }
     },
     {
@@ -20416,7 +20648,7 @@
       "g": 625,
       "o": 2,
       "t": "minor",
-      "name": "Damage over time",
+      "name": "Maximum life",
       "x": 3654,
       "y": 3753,
       "l": [
@@ -20425,9 +20657,9 @@
         26471,
         40743
       ],
-      "cat": "dot",
+      "cat": "life",
       "stats": {
-        "Damage over time": 12
+        "Maximum life": 5
       }
     },
     {
@@ -20446,8 +20678,10 @@
         15837
       ],
       "cat": "elemental",
-      "desc": "+52% elemental damage for 4 seconds after applying an elemental ailment.",
-      "conditional": true
+      "stats": {
+        "Elemental resistances": 14,
+        "Maximum life": 6
+      }
     },
     {
       "cx": 3661,
@@ -20564,7 +20798,7 @@
       "g": 632,
       "o": 2,
       "t": "minor",
-      "name": "Sword damage / Opportunity",
+      "name": "Sword damage",
       "x": 3934,
       "y": 7287,
       "l": [
@@ -20572,8 +20806,9 @@
         65093
       ],
       "cat": "physical",
-      "desc": "+20% sword damage while fortified.",
-      "conditional": true
+      "stats": {
+        "Sword damage": 12
+      }
     },
     {
       "cx": 3793,
@@ -20590,8 +20825,10 @@
         40135
       ],
       "cat": "physical",
-      "desc": "+49% attack damage against enemies below half life.",
-      "conditional": true
+      "stats": {
+        "Sword damage": 30,
+        "Attack speed": 8
+      }
     },
     {
       "cx": 3802,
@@ -20700,7 +20937,8 @@
       ],
       "cat": "es",
       "stats": {
-        "Maximum energy shield": 8
+        "Maximum energy shield": 8,
+        "Spell damage": 12
       }
     },
     {
@@ -20729,7 +20967,7 @@
       "g": 638,
       "o": 2,
       "t": "minor",
-      "name": "Elemental damage / Momentum",
+      "name": "Elemental damage",
       "x": 3957,
       "y": -2780,
       "l": [
@@ -20737,8 +20975,9 @@
         63639
       ],
       "cat": "elemental",
-      "desc": "+20% elemental damage for 4 seconds after applying an elemental ailment.",
-      "conditional": true
+      "stats": {
+        "Elemental damage": 12
+      }
     },
     {
       "cx": 3879,
@@ -20747,7 +20986,7 @@
       "g": 639,
       "o": 2,
       "t": "minor",
-      "name": "Attack speed / Momentum",
+      "name": "Attack speed",
       "x": 3738,
       "y": 1724,
       "l": [
@@ -20756,8 +20995,9 @@
         70113
       ],
       "cat": "physical",
-      "desc": "+7% attack speed for 4 seconds after hitting a rare or unique enemy.",
-      "conditional": true
+      "stats": {
+        "Attack speed": 4
+      }
     },
     {
       "cx": 3879,
@@ -20785,7 +21025,7 @@
       "g": 640,
       "o": 2,
       "t": "minor",
-      "name": "Evasion / Opportunity",
+      "name": "Evasion",
       "x": 3739,
       "y": 2531,
       "l": [
@@ -20794,8 +21034,9 @@
         70113
       ],
       "cat": "evasion",
-      "desc": "+26% evasion while you have a Frenzy charge.",
-      "conditional": true
+      "stats": {
+        "Evasion": 16
+      }
     },
     {
       "cx": 3879,
@@ -20868,8 +21109,9 @@
         5237
       ],
       "cat": "chaos",
-      "desc": "+29% curse effect while a brand is attached.",
-      "conditional": true
+      "stats": {
+        "Curse effect": 18
+      }
     },
     {
       "cx": 3942,
@@ -20878,7 +21120,7 @@
       "g": 645,
       "o": 2,
       "t": "minor",
-      "name": "Spell damage / Momentum",
+      "name": "Spell damage",
       "x": 4082,
       "y": -1523,
       "l": [
@@ -20886,8 +21128,10 @@
         41689
       ],
       "cat": "elemental",
-      "desc": "+20% spell damage for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Spell damage": 12,
+        "Cast speed": 12
+      }
     },
     {
       "cx": 3942,
@@ -20906,7 +21150,8 @@
       ],
       "cat": "chaos",
       "stats": {
-        "Chaos damage": 12
+        "Chaos damage": 12,
+        "Physical damage": 12
       }
     },
     {
@@ -20916,7 +21161,7 @@
       "g": 645,
       "o": 2,
       "t": "minor",
-      "name": "Chaos damage / Opportunity",
+      "name": "Chaos damage",
       "x": 4082,
       "y": -1685,
       "l": [
@@ -20924,8 +21169,10 @@
         41689
       ],
       "cat": "chaos",
-      "desc": "+20% chaos damage against cursed enemies.",
-      "conditional": true
+      "stats": {
+        "Chaos damage": 12,
+        "Physical damage": 12
+      }
     },
     {
       "cx": 3948,
@@ -20960,10 +21207,10 @@
         60834,
         49978
       ],
-      "cat": "critical",
+      "cat": "dot",
       "stats": {
-        "Critical multiplier": 34,
-        "Base critical chance": 2
+        "Damage over time multiplier": 14,
+        "Critical multiplier": 20
       }
     },
     {
@@ -21023,7 +21270,7 @@
       "g": 649,
       "o": 2,
       "t": "minor",
-      "name": "Attack critical multiplier / Opportunity",
+      "name": "Attack critical multiplier",
       "x": 4038,
       "y": 4817,
       "l": [
@@ -21032,8 +21279,9 @@
         47743
       ],
       "cat": "critical",
-      "desc": "+17% attack critical multiplier against rare or unique enemies.",
-      "conditional": true
+      "stats": {
+        "Attack critical multiplier": 10
+      }
     },
     {
       "cx": 3957,
@@ -21050,8 +21298,10 @@
         34625
       ],
       "cat": "projectile",
-      "desc": "+52% bow damage while at maximum Frenzy charges.",
-      "conditional": true
+      "stats": {
+        "Bow damage": 30,
+        "Projectile critical multiplier": 20
+      }
     },
     {
       "cx": 3987,
@@ -21060,16 +21310,17 @@
       "g": 651,
       "o": 2,
       "t": "minor",
-      "name": "Slam damage / Opportunity",
+      "name": "Maximum energy shield",
       "x": 3825,
       "y": -5764,
       "l": [
         32710,
         45945
       ],
-      "cat": "physical",
-      "desc": "+23% slam damage against bleeding enemies.",
-      "conditional": true
+      "cat": "es",
+      "stats": {
+        "Maximum energy shield": 8
+      }
     },
     {
       "cx": 3987,
@@ -21084,10 +21335,10 @@
       "l": [
         48275
       ],
-      "cat": "physical",
+      "cat": "es",
       "stats": {
-        "Slam damage": 42,
-        "Slam area": 24
+        "Maximum energy shield": 20,
+        "Block chance": 4
       }
     },
     {
@@ -21137,7 +21388,7 @@
       "g": 657,
       "o": 2,
       "t": "minor",
-      "name": "Damage over time / Momentum",
+      "name": "Maximum life",
       "x": 4038,
       "y": 6232,
       "l": [
@@ -21145,9 +21396,10 @@
         19069,
         58271
       ],
-      "cat": "dot",
-      "desc": "+20% damage over time for 4 seconds after a critical strike.",
-      "conditional": true
+      "cat": "life",
+      "stats": {
+        "Maximum life": 5
+      }
     },
     {
       "cx": 4178,
@@ -21156,16 +21408,17 @@
       "g": 657,
       "o": 2,
       "t": "minor",
-      "name": "Damage over time / Opportunity",
+      "name": "Maximum life",
       "x": 4319,
       "y": 6394,
       "l": [
         30679,
         34678
       ],
-      "cat": "dot",
-      "desc": "+20% damage over time against cursed enemies.",
-      "conditional": true
+      "cat": "life",
+      "stats": {
+        "Maximum life": 5
+      }
     },
     {
       "cx": 4178,
@@ -21233,7 +21486,7 @@
       "g": 659,
       "o": 2,
       "t": "minor",
-      "name": "Area damage / Momentum",
+      "name": "Area damage",
       "x": 4216,
       "y": -6886,
       "l": [
@@ -21241,8 +21494,9 @@
         44102
       ],
       "cat": "elemental",
-      "desc": "+23% area damage for 4 seconds after hitting with an attack.",
-      "conditional": true
+      "stats": {
+        "Area damage": 14
+      }
     },
     {
       "cx": 4216,
@@ -21258,9 +21512,11 @@
         53738,
         42006
       ],
-      "cat": "elemental",
-      "desc": "+58% area damage while channelling.",
-      "conditional": true
+      "cat": "channel",
+      "stats": {
+        "Area damage": 30,
+        "Cast speed": 8
+      }
     },
     {
       "cx": 4219,
@@ -21337,8 +21593,10 @@
         51404
       ],
       "cat": "cold",
-      "desc": "+55% cold damage for 4 seconds after shattering an enemy.",
-      "conditional": true
+      "stats": {
+        "Cold damage": 28,
+        "Cold penetration": 10
+      }
     },
     {
       "cx": 4260,
@@ -21347,7 +21605,7 @@
       "g": 662,
       "o": 2,
       "t": "minor",
-      "name": "Cold damage / Opportunity",
+      "name": "Cold damage",
       "x": 4260,
       "y": 7098,
       "l": [
@@ -21355,8 +21613,9 @@
         57199
       ],
       "cat": "cold",
-      "desc": "+20% cold damage against chilled enemies.",
-      "conditional": true
+      "stats": {
+        "Cold damage": 12
+      }
     },
     {
       "cx": 4260,
@@ -21403,7 +21662,8 @@
       ],
       "cat": "projectile",
       "stats": {
-        "Attack speed": 16
+        "Projectile damage": 24,
+        "Projectile speed": 20
       },
       "fixed": true
     },
@@ -21464,8 +21724,7 @@
         60942,
         63139,
         54142,
-        17421,
-        16602
+        17421
       ],
       "cat": "evasion",
       "stats": {
@@ -21479,16 +21738,16 @@
       "g": 669,
       "o": 2,
       "t": "minor",
-      "name": "Life on kill",
+      "name": "Maximum mana",
       "x": 4299,
       "y": 3964,
       "l": [
         61306,
         51440
       ],
-      "cat": "life",
+      "cat": "mana",
       "stats": {
-        "Life on kill #": 12
+        "Maximum mana": 8
       }
     },
     {
@@ -21498,16 +21757,16 @@
       "g": 669,
       "o": 2,
       "t": "minor",
-      "name": "Life on kill",
+      "name": "Maximum mana",
       "x": 4440,
       "y": 4207,
       "l": [
         51440,
         64709
       ],
-      "cat": "life",
+      "cat": "mana",
       "stats": {
-        "Life on kill #": 12
+        "Maximum mana": 8
       }
     },
     {
@@ -21526,8 +21785,8 @@
       ],
       "cat": "mana",
       "stats": {
-        "Maximum mana": 24,
-        "Mana on kill #": 24
+        "Maximum mana": 20,
+        "Mana regeneration": 32
       }
     },
     {
@@ -21652,8 +21911,8 @@
       ],
       "cat": "mana",
       "stats": {
-        "Maximum mana": 24,
-        "Mana on kill #": 24
+        "Maximum mana": 18,
+        "Intelligence #": 24
       }
     },
     {
@@ -21847,8 +22106,11 @@
         35283
       ],
       "cat": "critical",
-      "desc": "+49% critical multiplier against enemies above 80% life.",
-      "conditional": true
+      "stats": {
+        "Critical multiplier": 28,
+        "Dexterity #": 20,
+        "Intelligence #": 20
+      }
     },
     {
       "cx": 4560,
@@ -21870,8 +22132,10 @@
         9877
       ],
       "cat": "physical",
-      "desc": "+19% attack speed while leeching life.",
-      "conditional": true
+      "stats": {
+        "Attack speed": 12,
+        "Cast speed": 12
+      }
     },
     {
       "cx": 4626,
@@ -21887,9 +22151,11 @@
         10141,
         49978
       ],
-      "cat": "physical",
-      "desc": "+55% melee damage while leeching life.",
-      "conditional": true
+      "cat": "life",
+      "stats": {
+        "Maximum life": 8,
+        "Life leech": 1.2
+      }
     },
     {
       "cx": 4626,
@@ -21937,8 +22203,10 @@
         64509
       ],
       "cat": "dot",
-      "desc": "+61% poison damage for 4 seconds after a critical strike.",
-      "conditional": true
+      "stats": {
+        "Dagger damage": 30,
+        "Poison chance": 20
+      }
     },
     {
       "cx": 4647,
@@ -22034,8 +22302,8 @@
       ],
       "cat": "life",
       "stats": {
-        "Life on kill #": 40,
-        "Movement speed": 12
+        "Life regeneration per second": 2,
+        "Life on kill #": 30
       }
     },
     {
@@ -22052,8 +22320,9 @@
         49978
       ],
       "cat": "leech",
-      "desc": "+2.6% life leech against bleeding enemies.",
-      "conditional": true
+      "stats": {
+        "Life leech": 1.6
+      }
     },
     {
       "cx": 4704,
@@ -22094,70 +22363,13 @@
       }
     },
     {
-      "cx": 4713,
-      "cy": 3780,
-      "id": 16602,
-      "g": 692,
-      "o": 2,
-      "t": "minor",
-      "name": "Life on kill",
-      "x": 4573,
-      "y": 3699,
-      "l": [
-        41137,
-        61306
-      ],
-      "cat": "life",
-      "stats": {
-        "Life on kill #": 12
-      }
-    },
-    {
-      "cx": 4713,
-      "cy": 3780,
-      "id": 41137,
-      "g": 692,
-      "o": 2,
-      "t": "notable",
-      "name": "Field Medicine",
-      "x": 4854,
-      "y": 3699,
-      "l": [
-        16602,
-        46761,
-        64709
-      ],
-      "cat": "life",
-      "conditional": true,
-      "stats": {
-        "Movement speed": 12
-      },
-      "desc": "Recover 6% life on using a movement skill, once every 3 seconds.",
-      "recovery": true
-    },
-    {
-      "cx": 4713,
-      "cy": 3780,
-      "id": 46761,
-      "g": 692,
-      "o": 0,
-      "t": "mastery",
-      "name": "Life Mastery",
-      "x": 4713,
-      "y": 3780,
-      "l": [
-        41137
-      ],
-      "cat": "life"
-    },
-    {
       "cx": 4742,
       "cy": -3687,
       "id": 14157,
       "g": 694,
       "o": 2,
       "t": "minor",
-      "name": "Dagger damage / Opportunity",
+      "name": "Dagger damage",
       "x": 4602,
       "y": -3606,
       "l": [
@@ -22166,8 +22378,9 @@
         56276
       ],
       "cat": "critical",
-      "desc": "+23% dagger damage while at maximum Power charges.",
-      "conditional": true
+      "stats": {
+        "Dagger damage": 14
+      }
     },
     {
       "cx": 4742,
@@ -22176,7 +22389,7 @@
       "g": 694,
       "o": 2,
       "t": "minor",
-      "name": "Dagger damage / Opportunity",
+      "name": "Dagger damage",
       "x": 4602,
       "y": -3768,
       "l": [
@@ -22184,8 +22397,9 @@
         56276
       ],
       "cat": "critical",
-      "desc": "+23% dagger damage against rare or unique enemies.",
-      "conditional": true
+      "stats": {
+        "Dagger damage": 14
+      }
     },
     {
       "cx": 4742,
@@ -22202,8 +22416,9 @@
         14157
       ],
       "cat": "critical",
-      "desc": "+55% dagger damage for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Dagger damage": 36
+      }
     },
     {
       "cx": 4799,
@@ -22219,8 +22434,9 @@
         52407
       ],
       "cat": "critical",
-      "desc": "+49% critical multiplier against enemies above 80% life.",
-      "conditional": true
+      "stats": {
+        "Critical multiplier": 28
+      }
     },
     {
       "cx": 4799,
@@ -22229,7 +22445,7 @@
       "g": 695,
       "o": 2,
       "t": "minor",
-      "name": "Critical multiplier / Opportunity",
+      "name": "Critical multiplier",
       "x": 4637,
       "y": -7268,
       "l": [
@@ -22237,45 +22453,8 @@
         58168
       ],
       "cat": "critical",
-      "desc": "+20% critical multiplier against enemies above 80% life.",
-      "conditional": true
-    },
-    {
-      "cx": 4800,
-      "cy": 4689,
-      "id": 50734,
-      "g": 696,
-      "o": 2,
-      "t": "minor",
-      "name": "Fire damage",
-      "x": 4881,
-      "y": 4549,
-      "l": [
-        64709,
-        26763
-      ],
-      "cat": "fire",
       "stats": {
-        "Fire damage": 12
-      }
-    },
-    {
-      "cx": 4800,
-      "cy": 4689,
-      "id": 26763,
-      "g": 696,
-      "o": 2,
-      "t": "notable",
-      "name": "Perfected Formula",
-      "x": 4800,
-      "y": 4851,
-      "l": [
-        50734
-      ],
-      "cat": "life",
-      "stats": {
-        "Life on kill #": 40,
-        "Movement speed": 12
+        "Critical multiplier": 10
       }
     },
     {
@@ -22285,7 +22464,7 @@
       "g": 697,
       "o": 2,
       "t": "minor",
-      "name": "Dual wield damage / Opportunity",
+      "name": "Dual wield damage",
       "x": 4889,
       "y": -6504,
       "l": [
@@ -22294,8 +22473,9 @@
         44824
       ],
       "cat": "physical",
-      "desc": "+20% dual wield damage against bleeding enemies.",
-      "conditional": true
+      "stats": {
+        "Dual wield damage": 12
+      }
     },
     {
       "cx": 4808,
@@ -22312,10 +22492,10 @@
         17411,
         50382
       ],
-      "cat": "physical",
+      "cat": "elemental",
       "stats": {
-        "Dual wield damage": 38,
-        "Melee area": 24
+        "Dual wield damage": 28,
+        "Elemental damage with attacks": 18
       }
     },
     {
@@ -22418,7 +22598,7 @@
       "g": 702,
       "o": 2,
       "t": "minor",
-      "name": "Fire damage / Opportunity",
+      "name": "Fire damage",
       "x": 4784,
       "y": -4614,
       "l": [
@@ -22426,8 +22606,9 @@
         42649
       ],
       "cat": "fire",
-      "desc": "+20% fire damage while a fire aura is active.",
-      "conditional": true
+      "stats": {
+        "Fire damage": 12
+      }
     },
     {
       "cx": 4865,
@@ -22444,8 +22625,9 @@
         20852
       ],
       "cat": "fire",
-      "desc": "+55% fire damage against burning enemies.",
-      "conditional": true
+      "stats": {
+        "Fire damage": 34
+      }
     },
     {
       "cx": 4884,
@@ -22462,9 +22644,7 @@
         60942,
         3469,
         32802,
-        34660,
-        50734,
-        41137
+        34660
       ],
       "cat": "evasion",
       "stats": {
@@ -22520,7 +22700,7 @@
       "g": 707,
       "o": 3,
       "t": "minor",
-      "name": "Bow damage / Momentum",
+      "name": "Bow damage",
       "x": 5217,
       "y": 1806,
       "l": [
@@ -22528,8 +22708,9 @@
         65224
       ],
       "cat": "projectile",
-      "desc": "+20% bow damage for 4 seconds after a critical strike.",
-      "conditional": true
+      "stats": {
+        "Bow damage": 12
+      }
     },
     {
       "cx": 4926,
@@ -22567,8 +22748,9 @@
         57819
       ],
       "cat": "projectile",
-      "desc": "+52% bow damage for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Bow damage": 34
+      }
     },
     {
       "cx": 5030,
@@ -22583,10 +22765,10 @@
       "l": [
         8938
       ],
-      "cat": "life",
+      "cat": "dot",
       "stats": {
-        "Life on kill #": 40,
-        "Movement speed": 12
+        "Poison damage": 28,
+        "Ailment duration": 18
       }
     },
     {
@@ -22611,7 +22793,7 @@
       "g": 710,
       "o": 2,
       "t": "minor",
-      "name": "Life on kill",
+      "name": "Evasion",
       "x": 5191,
       "y": 5270,
       "l": [
@@ -22619,9 +22801,9 @@
         30679,
         6383
       ],
-      "cat": "life",
+      "cat": "evasion",
       "stats": {
-        "Life on kill #": 12
+        "Evasion": 16
       }
     },
     {
@@ -22631,16 +22813,16 @@
       "g": 710,
       "o": 2,
       "t": "minor",
-      "name": "Life on kill",
+      "name": "Evasion",
       "x": 4910,
       "y": 5108,
       "l": [
         3469,
         4656
       ],
-      "cat": "life",
+      "cat": "evasion",
       "stats": {
-        "Life on kill #": 12
+        "Evasion": 16
       }
     },
     {
@@ -22657,9 +22839,10 @@
         4656,
         20730
       ],
-      "cat": "elemental",
-      "desc": "+52% spell damage against cursed enemies.",
-      "conditional": true
+      "cat": "evasion",
+      "stats": {
+        "Evasion": 46
+      }
     },
     {
       "cx": 5110,
@@ -22716,7 +22899,7 @@
       "g": 714,
       "o": 2,
       "t": "minor",
-      "name": "Movement speed / Momentum",
+      "name": "Movement speed",
       "x": 4972,
       "y": 2542,
       "l": [
@@ -22724,8 +22907,9 @@
         2715
       ],
       "cat": "evasion",
-      "desc": "+7% movement speed for 4 seconds after blocking.",
-      "conditional": true
+      "stats": {
+        "Movement speed": 4
+      }
     },
     {
       "cx": 5112,
@@ -22772,7 +22956,7 @@
       "g": 714,
       "o": 2,
       "t": "minor",
-      "name": "Elemental damage / Opportunity",
+      "name": "Elemental damage",
       "x": 5252,
       "y": 2704,
       "l": [
@@ -22780,8 +22964,9 @@
         37504
       ],
       "cat": "elemental",
-      "desc": "+20% elemental damage against cursed enemies.",
-      "conditional": true
+      "stats": {
+        "Elemental damage": 12
+      }
     },
     {
       "cx": 5112,
@@ -22798,8 +22983,10 @@
         18670
       ],
       "cat": "elemental",
-      "desc": "+52% elemental damage against cursed enemies.",
-      "conditional": true
+      "stats": {
+        "Elemental damage with attacks": 30,
+        "Elemental resistances": 10
+      }
     },
     {
       "cx": 5191,
@@ -22876,7 +23063,7 @@
       "g": 718,
       "o": 2,
       "t": "minor",
-      "name": "Bleed damage / Opportunity",
+      "name": "Bleed damage",
       "x": 5050,
       "y": 6988,
       "l": [
@@ -22884,8 +23071,9 @@
         5632
       ],
       "cat": "dot",
-      "desc": "+23% bleed damage against rare or unique enemies.",
-      "conditional": true
+      "stats": {
+        "Bleed damage": 14
+      }
     },
     {
       "cx": 5191,
@@ -23118,8 +23306,9 @@
         10763
       ],
       "cat": "critical",
-      "desc": "+49% critical multiplier against rare or unique enemies.",
-      "conditional": true
+      "stats": {
+        "Critical multiplier": 28
+      }
     },
     {
       "cx": 5351,
@@ -23128,7 +23317,7 @@
       "g": 724,
       "o": 3,
       "t": "minor",
-      "name": "Critical multiplier / Momentum",
+      "name": "Critical multiplier",
       "x": 5061,
       "y": -3036,
       "l": [
@@ -23137,8 +23326,9 @@
         7920
       ],
       "cat": "critical",
-      "desc": "+20% critical multiplier for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Critical multiplier": 10
+      }
     },
     {
       "cx": 5351,
@@ -23147,7 +23337,7 @@
       "g": 724,
       "o": 3,
       "t": "minor",
-      "name": "Critical multiplier / Opportunity",
+      "name": "Critical multiplier",
       "x": 5642,
       "y": -3036,
       "l": [
@@ -23156,8 +23346,9 @@
         24050
       ],
       "cat": "critical",
-      "desc": "+20% critical multiplier against enemies above 80% life.",
-      "conditional": true
+      "stats": {
+        "Critical multiplier": 10
+      }
     },
     {
       "cx": 5351,
@@ -23214,8 +23405,9 @@
         40644
       ],
       "cat": "elemental",
-      "desc": "+52% elemental damage for 4 seconds after applying an elemental ailment.",
-      "conditional": true
+      "stats": {
+        "Elemental damage": 32
+      }
     },
     {
       "cx": 5351,
@@ -23346,7 +23538,7 @@
       "g": 725,
       "o": 2,
       "t": "minor",
-      "name": "One-handed damage / Momentum",
+      "name": "One-handed damage",
       "x": 5513,
       "y": -1604,
       "l": [
@@ -23355,8 +23547,9 @@
         60737
       ],
       "cat": "physical",
-      "desc": "+20% one-handed damage for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "One-handed damage": 12
+      }
     },
     {
       "cx": 5351,
@@ -23365,7 +23558,7 @@
       "g": 725,
       "o": 3,
       "t": "minor",
-      "name": "Physical damage / Opportunity",
+      "name": "Physical damage",
       "x": 5061,
       "y": -1772,
       "l": [
@@ -23374,8 +23567,9 @@
         33903
       ],
       "cat": "physical",
-      "desc": "+18% physical damage while leeching life.",
-      "conditional": true
+      "stats": {
+        "Physical damage": 12
+      }
     },
     {
       "cx": 5351,
@@ -23412,8 +23606,9 @@
         54338
       ],
       "cat": "critical",
-      "desc": "+49% critical multiplier while at maximum Power charges.",
-      "conditional": true
+      "stats": {
+        "Critical multiplier": 28
+      }
     },
     {
       "cx": 5351,
@@ -23430,8 +23625,9 @@
         42623
       ],
       "cat": "physical",
-      "desc": "+52% one-handed damage against bleeding enemies.",
-      "conditional": true
+      "stats": {
+        "One-handed damage": 32
+      }
     },
     {
       "cx": 5373,
@@ -23459,7 +23655,7 @@
       "g": 726,
       "o": 2,
       "t": "minor",
-      "name": "Critical multiplier / Opportunity",
+      "name": "Critical multiplier",
       "x": 5535,
       "y": -4319,
       "l": [
@@ -23468,8 +23664,9 @@
         45608
       ],
       "cat": "critical",
-      "desc": "+20% critical multiplier against enemies above 80% life.",
-      "conditional": true
+      "stats": {
+        "Critical multiplier": 10
+      }
     },
     {
       "cx": 5373,
@@ -23486,8 +23683,9 @@
         42744
       ],
       "cat": "critical",
-      "desc": "+49% critical multiplier for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Critical multiplier": 28
+      }
     },
     {
       "cx": 5395,
@@ -23521,10 +23719,10 @@
       "l": [
         49515
       ],
-      "cat": "elemental",
+      "cat": "evasion",
       "stats": {
-        "Spell damage": 36,
-        "Elemental penetration": 10
+        "Evasion": 30,
+        "Maximum energy shield": 16
       }
     },
     {
@@ -23560,8 +23758,9 @@
         34660
       ],
       "cat": "chaos",
-      "desc": "+29% curse effect while at maximum Power charges.",
-      "conditional": true
+      "stats": {
+        "Curse effect": 18
+      }
     },
     {
       "cx": 5452,
@@ -23598,8 +23797,10 @@
         12801
       ],
       "cat": "evasion",
-      "desc": "+67% evasion for 4 seconds after hitting a rare or unique enemy.",
-      "conditional": true
+      "stats": {
+        "Evasion": 36,
+        "Maximum life": 6
+      }
     },
     {
       "cx": 5452,
@@ -23608,7 +23809,7 @@
       "g": 733,
       "o": 2,
       "t": "minor",
-      "name": "Evasion / Momentum",
+      "name": "Evasion",
       "x": 5592,
       "y": 513,
       "l": [
@@ -23616,8 +23817,9 @@
         53114
       ],
       "cat": "evasion",
-      "desc": "+26% evasion for 4 seconds after a critical strike.",
-      "conditional": true
+      "stats": {
+        "Evasion": 16
+      }
     },
     {
       "cx": 5452,
@@ -23720,16 +23922,17 @@
       "g": 735,
       "o": 3,
       "t": "minor",
-      "name": "Melee area / Momentum",
+      "name": "Curse effect",
       "x": 5776,
       "y": -7328,
       "l": [
         31973,
         30767
       ],
-      "cat": "physical",
-      "desc": "+17% melee area for 4 seconds after a critical strike.",
-      "conditional": true
+      "cat": "curse",
+      "stats": {
+        "Curse effect": 6
+      }
     },
     {
       "cx": 5486,
@@ -23860,62 +24063,6 @@
       "portal": "Shadow · Travel to any of the other 18 portals. Each endpoint costs one point, including its passive."
     },
     {
-      "cx": 5526,
-      "cy": 5413,
-      "id": 26820,
-      "g": 737,
-      "o": 2,
-      "t": "minor",
-      "name": "Life leech / Opportunity",
-      "x": 5526,
-      "y": 5251,
-      "l": [
-        61039,
-        50038
-      ],
-      "cat": "leech",
-      "desc": "+0.7% life leech against bleeding enemies.",
-      "conditional": true
-    },
-    {
-      "cx": 5526,
-      "cy": 5413,
-      "id": 50038,
-      "g": 737,
-      "o": 2,
-      "t": "minor",
-      "name": "Life leech",
-      "x": 5667,
-      "y": 5494,
-      "l": [
-        26820,
-        61039,
-        22266
-      ],
-      "cat": "leech",
-      "stats": {
-        "Life leech": 0.4
-      }
-    },
-    {
-      "cx": 5526,
-      "cy": 5413,
-      "id": 61039,
-      "g": 737,
-      "o": 2,
-      "t": "notable",
-      "name": "Wild Hunger",
-      "x": 5386,
-      "y": 5494,
-      "l": [
-        26820,
-        50038
-      ],
-      "cat": "leech",
-      "desc": "+2.6% life leech against rare or unique enemies.",
-      "conditional": true
-    },
-    {
       "cx": 5540,
       "cy": -793,
       "id": 2121,
@@ -23963,9 +24110,11 @@
         12518,
         2121
       ],
-      "cat": "physical",
-      "desc": "+19% attack speed for 4 seconds after a critical strike.",
-      "conditional": true
+      "cat": "leech",
+      "stats": {
+        "Life leech": 1,
+        "Attack speed": 10
+      }
     },
     {
       "cx": 5625,
@@ -24028,7 +24177,7 @@
       "g": 745,
       "o": 2,
       "t": "minor",
-      "name": "Dual wield damage / Momentum",
+      "name": "Dual wield damage",
       "x": 5544,
       "y": 6826,
       "l": [
@@ -24036,8 +24185,9 @@
         6
       ],
       "cat": "physical",
-      "desc": "+20% dual wield damage for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Dual wield damage": 12
+      }
     },
     {
       "cx": 5685,
@@ -24085,7 +24235,7 @@
       "g": 747,
       "o": 2,
       "t": "minor",
-      "name": "Melee damage / Opportunity",
+      "name": "Melee damage",
       "x": 5793,
       "y": 2270,
       "l": [
@@ -24094,8 +24244,9 @@
         37504
       ],
       "cat": "physical",
-      "desc": "+20% melee damage while fortified.",
-      "conditional": true
+      "stats": {
+        "Melee damage": 12
+      }
     },
     {
       "cx": 5712,
@@ -24238,8 +24389,10 @@
         19228
       ],
       "cat": "dot",
-      "desc": "+61% poison damage against rare or unique enemies.",
-      "conditional": true
+      "stats": {
+        "Poison damage": 32,
+        "Poison chance": 20
+      }
     },
     {
       "cx": 5741,
@@ -24248,7 +24401,7 @@
       "g": 750,
       "o": 2,
       "t": "minor",
-      "name": "Poison damage / Momentum",
+      "name": "Poison damage",
       "x": 5660,
       "y": -6202,
       "l": [
@@ -24257,8 +24410,9 @@
         58032
       ],
       "cat": "dot",
-      "desc": "+23% poison damage for 4 seconds after a critical strike.",
-      "conditional": true
+      "stats": {
+        "Poison damage": 14
+      }
     },
     {
       "cx": 5741,
@@ -24267,7 +24421,7 @@
       "g": 750,
       "o": 2,
       "t": "minor",
-      "name": "Poison damage / Momentum",
+      "name": "Poison damage",
       "x": 5579,
       "y": -6061,
       "l": [
@@ -24275,8 +24429,9 @@
         58032
       ],
       "cat": "dot",
-      "desc": "+23% poison damage for 4 seconds after inflicting a damaging ailment.",
-      "conditional": true
+      "stats": {
+        "Poison damage": 14
+      }
     },
     {
       "cx": 5741,
@@ -24292,9 +24447,10 @@
         45810,
         5018
       ],
-      "cat": "projectile",
+      "cat": "dot",
       "stats": {
-        "Chain #": 1
+        "Poison damage": 26,
+        "Cast speed": 10
       },
       "fixed": true
     },
@@ -24340,7 +24496,7 @@
       "g": 752,
       "o": 2,
       "t": "minor",
-      "name": "Critical multiplier / Momentum",
+      "name": "Critical multiplier",
       "x": 5970,
       "y": 5227,
       "l": [
@@ -24349,8 +24505,9 @@
         41119
       ],
       "cat": "critical",
-      "desc": "+20% critical multiplier for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Critical multiplier": 10
+      }
     },
     {
       "cx": 5889,
@@ -24367,10 +24524,10 @@
         47212,
         14804
       ],
-      "cat": "critical",
+      "cat": "projectile",
       "stats": {
-        "Critical multiplier": 34,
-        "Attack and cast speed": 10
+        "Projectile critical multiplier": 30,
+        "Projectile damage": 20
       }
     },
     {
@@ -24411,7 +24568,7 @@
       "g": 753,
       "o": 2,
       "t": "minor",
-      "name": "Projectile damage / Opportunity",
+      "name": "Projectile damage",
       "x": 5753,
       "y": 6394,
       "l": [
@@ -24420,8 +24577,9 @@
         31513
       ],
       "cat": "projectile",
-      "desc": "+20% projectile damage against rare or unique enemies.",
-      "conditional": true
+      "stats": {
+        "Projectile damage": 12
+      }
     },
     {
       "cx": 5893,
@@ -24439,7 +24597,8 @@
       ],
       "cat": "projectile",
       "stats": {
-        "Projectile damage": 36,
+        "Projectile speed": 30,
+        "Projectile hit damage at maximum distance": 60,
         "Projectile pierces #": 1
       }
     },
@@ -24458,8 +24617,10 @@
         11678
       ],
       "cat": "projectile",
-      "desc": "+52% projectile damage for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Projectile speed": -20,
+        "Projectile damage": 50
+      }
     },
     {
       "cx": 5914,
@@ -24697,9 +24858,7 @@
         30679,
         32555,
         9786,
-        14804,
-        50038,
-        16882
+        14804
       ],
       "cat": "evasion",
       "stats": {
@@ -24762,7 +24921,7 @@
       ],
       "cat": "elemental",
       "stats": {
-        "Spell damage": 36,
+        "Elemental damage with attacks": 24,
         "Elemental penetration": 10
       }
     },
@@ -24853,35 +25012,16 @@
       "g": 767,
       "o": 2,
       "t": "minor",
-      "name": "Life leech / Opportunity",
+      "name": "Mana leech",
       "x": 6256,
       "y": 4667,
       "l": [
         65053,
-        49481,
         32555
       ],
       "cat": "leech",
-      "desc": "+0.7% life leech against bleeding enemies.",
-      "conditional": true
-    },
-    {
-      "cx": 6116,
-      "cy": 4586,
-      "id": 49481,
-      "g": 767,
-      "o": 2,
-      "t": "minor",
-      "name": "Maximum mana",
-      "x": 5976,
-      "y": 4667,
-      "l": [
-        51420,
-        65053
-      ],
-      "cat": "mana",
       "stats": {
-        "Maximum mana": 8
+        "Mana leech": 0.4
       }
     },
     {
@@ -24895,12 +25035,13 @@
       "x": 6116,
       "y": 4424,
       "l": [
-        51420,
-        49481
+        51420
       ],
       "cat": "leech",
-      "desc": "+2.6% life leech for 4 seconds after a critical strike.",
-      "conditional": true
+      "stats": {
+        "Mana leech": 1.5,
+        "Reduced mana cost": 10
+      }
     },
     {
       "cx": 6143,
@@ -24919,8 +25060,9 @@
         1767
       ],
       "cat": "cold",
-      "desc": "+55% cold damage against chilled enemies.",
-      "conditional": true
+      "stats": {
+        "Cold damage": 34
+      }
     },
     {
       "cx": 6143,
@@ -24997,8 +25139,9 @@
         46896
       ],
       "cat": "dot",
-      "desc": "+55% damage over time for 4 seconds after a critical strike.",
-      "conditional": true
+      "stats": {
+        "Damage over time": 34
+      }
     },
     {
       "cx": 6167,
@@ -25087,10 +25230,10 @@
       "l": [
         3656
       ],
-      "cat": "physical",
+      "cat": "elemental",
       "stats": {
-        "Melee area": 35,
-        "Melee damage": 24
+        "Area damage": 30,
+        "Cooldown recovery": 12
       }
     },
     {
@@ -25126,8 +25269,9 @@
         39814
       ],
       "cat": "elemental",
-      "desc": "+58% area damage for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Area damage": 36
+      }
     },
     {
       "cx": 6259,
@@ -25182,9 +25326,11 @@
       "l": [
         59252
       ],
-      "cat": "armour",
-      "desc": "+64% armour for 4 seconds after hitting a rare or unique enemy.",
-      "conditional": true
+      "cat": "physical",
+      "stats": {
+        "Sword damage": 28,
+        "Block chance": 4
+      }
     },
     {
       "cx": 6292,
@@ -25243,9 +25389,9 @@
         27865,
         54868
       ],
-      "cat": "chaos",
+      "cat": "projectile",
       "stats": {
-        "Chaos damage": 38,
+        "Projectile damage": 24,
         "Chaos penetration": 10
       }
     },
@@ -25278,8 +25424,9 @@
         59606
       ],
       "cat": "evasion",
-      "desc": "+17% movement speed for 4 seconds after hitting a rare or unique enemy.",
-      "conditional": true
+      "stats": {
+        "Movement speed": 10
+      }
     },
     {
       "cx": 6294,
@@ -25295,8 +25442,9 @@
         39718
       ],
       "cat": "elemental",
-      "desc": "+52% elemental damage while above half mana.",
-      "conditional": true
+      "stats": {
+        "Elemental damage": 32
+      }
     },
     {
       "cx": 6402,
@@ -25363,65 +25511,6 @@
       "portal": "Shadow · Travel to any of the other 18 portals. Each endpoint costs one point, including its passive."
     },
     {
-      "cx": 6409,
-      "cy": 5575,
-      "id": 16882,
-      "g": 783,
-      "o": 2,
-      "t": "minor",
-      "name": "Life on kill",
-      "x": 6268,
-      "y": 5494,
-      "l": [
-        43491,
-        22266,
-        41420
-      ],
-      "cat": "life",
-      "stats": {
-        "Life on kill #": 12
-      }
-    },
-    {
-      "cx": 6409,
-      "cy": 5575,
-      "id": 43491,
-      "g": 783,
-      "o": 2,
-      "t": "minor",
-      "name": "Life on kill",
-      "x": 6268,
-      "y": 5656,
-      "l": [
-        16882,
-        41420
-      ],
-      "cat": "life",
-      "stats": {
-        "Life on kill #": 12
-      }
-    },
-    {
-      "cx": 6409,
-      "cy": 5575,
-      "id": 41420,
-      "g": 783,
-      "o": 2,
-      "t": "notable",
-      "name": "Natural Remedies",
-      "x": 6571,
-      "y": 5575,
-      "l": [
-        43491,
-        16882
-      ],
-      "cat": "life",
-      "stats": {
-        "Life on kill #": 40,
-        "Movement speed": 12
-      }
-    },
-    {
       "cx": 6504,
       "cy": 3271,
       "id": 33196,
@@ -25456,8 +25545,11 @@
         33196
       ],
       "cat": "cold",
-      "desc": "+55% cold damage against cursed enemies.",
-      "conditional": true
+      "stats": {
+        "Cold damage": 30,
+        "Freeze chance": 15,
+        "Cold ailment effect": 30
+      }
     },
     {
       "cx": 6504,
@@ -25489,9 +25581,10 @@
         44179,
         33196
       ],
-      "cat": "physical",
-      "desc": "+52% physical damage while fortified.",
-      "conditional": true
+      "cat": "cold",
+      "stats": {
+        "Physical damage as extra cold": 20
+      }
     },
     {
       "cx": 6512,
@@ -25500,7 +25593,7 @@
       "g": 785,
       "o": 2,
       "t": "minor",
-      "name": "Evasion / Momentum",
+      "name": "Evasion",
       "x": 6371,
       "y": 1071,
       "l": [
@@ -25509,8 +25602,9 @@
         17608
       ],
       "cat": "evasion",
-      "desc": "+26% evasion for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Evasion": 16
+      }
     },
     {
       "cx": 6512,
@@ -25549,7 +25643,8 @@
       ],
       "cat": "evasion",
       "stats": {
-        "Movement skill cooldown recovery": 22
+        "Evasion": 28,
+        "Movement speed": 8
       },
       "fixed": true
     },
@@ -25594,7 +25689,7 @@
       "g": 787,
       "o": 2,
       "t": "minor",
-      "name": "Elemental damage",
+      "name": "Elemental damage with attacks",
       "x": 6693,
       "y": 4145,
       "l": [
@@ -25604,7 +25699,7 @@
       ],
       "cat": "elemental",
       "stats": {
-        "Elemental damage": 12
+        "Elemental damage with attacks": 12
       }
     },
     {
@@ -25614,16 +25709,17 @@
       "g": 787,
       "o": 2,
       "t": "minor",
-      "name": "Damage over time / Opportunity",
+      "name": "Elemental damage with attacks",
       "x": 6834,
       "y": 3902,
       "l": [
         36281,
         64878
       ],
-      "cat": "dot",
-      "desc": "+20% damage over time against rare or unique enemies.",
-      "conditional": true
+      "cat": "elemental",
+      "stats": {
+        "Elemental damage with attacks": 12
+      }
     },
     {
       "cx": 6693,
@@ -25639,10 +25735,10 @@
         32477,
         64878
       ],
-      "cat": "life",
+      "cat": "elemental",
       "stats": {
-        "Life on kill #": 40,
-        "Movement speed": 12
+        "Elemental damage with attacks": 34,
+        "Attack speed": 8
       }
     },
     {
@@ -25806,10 +25902,10 @@
         16141,
         25789
       ],
-      "cat": "es",
+      "cat": "leech",
       "stats": {
-        "Maximum energy shield": 26,
-        "Shield recharge rate": 40
+        "Maximum energy shield": 20,
+        "Life leech": 1
       }
     },
     {
@@ -25943,8 +26039,10 @@
         27283
       ],
       "cat": "evasion",
-      "desc": "+67% evasion for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Evasion": 32,
+        "Elemental resistances": 12
+      }
     },
     {
       "cx": 6837,
@@ -25962,7 +26060,7 @@
       "cat": "life",
       "stats": {
         "Maximum life": 12,
-        "Life on hit #": 12
+        "Life regeneration per second": 1
       }
     },
     {
@@ -26151,8 +26249,10 @@
         7488
       ],
       "cat": "leech",
-      "desc": "+2.6% life leech for 4 seconds after a critical strike.",
-      "conditional": true
+      "stats": {
+        "Life leech": 1,
+        "Mana leech": 1
+      }
     },
     {
       "cx": 6873,
@@ -26423,7 +26523,7 @@
       "g": 802,
       "o": 2,
       "t": "minor",
-      "name": "Lightning damage / Opportunity",
+      "name": "Lightning damage",
       "x": 7202,
       "y": -4147,
       "l": [
@@ -26431,8 +26531,9 @@
         6615
       ],
       "cat": "lightning",
-      "desc": "+20% lightning damage against shocked enemies.",
-      "conditional": true
+      "stats": {
+        "Lightning damage": 12
+      }
     },
     {
       "cx": 7133,
@@ -26464,8 +26565,9 @@
         23616
       ],
       "cat": "physical",
-      "desc": "+52% physical damage for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Physical damage": 32
+      }
     },
     {
       "cx": 7146,
@@ -26559,9 +26661,11 @@
       "l": [
         62744
       ],
-      "cat": "elemental",
-      "desc": "+52% spell damage for 4 seconds after using a movement skill.",
-      "conditional": true
+      "cat": "evasion",
+      "stats": {
+        "Evasion": 36,
+        "Dodge chance": 4
+      }
     },
     {
       "cx": 7191,
@@ -26626,8 +26730,10 @@
         11162
       ],
       "cat": "cold",
-      "desc": "+55% cold damage for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Cold damage": 28,
+        "Freeze chance": 18
+      }
     },
     {
       "cx": 7202,
@@ -26636,7 +26742,7 @@
       "g": 808,
       "o": 2,
       "t": "minor",
-      "name": "Cold damage / Opportunity",
+      "name": "Cold damage",
       "x": 7364,
       "y": -5286,
       "l": [
@@ -26644,8 +26750,9 @@
         11162
       ],
       "cat": "cold",
-      "desc": "+20% cold damage against cursed enemies.",
-      "conditional": true
+      "stats": {
+        "Cold damage": 12
+      }
     },
     {
       "cx": 7202,
@@ -26674,7 +26781,7 @@
       "g": 809,
       "o": 2,
       "t": "minor",
-      "name": "Curse effect",
+      "name": "Chaos damage",
       "x": 7058,
       "y": 4667,
       "l": [
@@ -26684,7 +26791,7 @@
       ],
       "cat": "chaos",
       "stats": {
-        "Curse effect": 6
+        "Chaos damage": 12
       }
     },
     {
@@ -26694,16 +26801,16 @@
       "g": 809,
       "o": 2,
       "t": "minor",
-      "name": "Curse effect",
+      "name": "Poison damage",
       "x": 7220,
       "y": 4829,
       "l": [
         53574,
         25738
       ],
-      "cat": "chaos",
+      "cat": "dot",
       "stats": {
-        "Curse effect": 6
+        "Poison damage": 14
       }
     },
     {
@@ -26721,10 +26828,10 @@
         62759,
         53574
       ],
-      "cat": "physical",
+      "cat": "chaos",
       "stats": {
-        "Attack speed": 13,
-        "Melee damage": 24
+        "Chaos damage": 30,
+        "Attack speed": 8
       }
     },
     {
@@ -26755,10 +26862,10 @@
       "l": [
         17790
       ],
-      "cat": "life",
+      "cat": "mana",
       "stats": {
-        "Life on kill #": 40,
-        "Movement speed": 12
+        "Reduced mana cost": 10,
+        "Mana regeneration": 30
       }
     },
     {
@@ -26787,7 +26894,7 @@
       "g": 811,
       "o": 2,
       "t": "minor",
-      "name": "Fire damage / Opportunity",
+      "name": "Life on kill",
       "x": 7398,
       "y": 187,
       "l": [
@@ -26795,9 +26902,10 @@
         31438,
         52030
       ],
-      "cat": "fire",
-      "desc": "+20% fire damage while a fire aura is active.",
-      "conditional": true
+      "cat": "life",
+      "stats": {
+        "Life on kill #": 12
+      }
     },
     {
       "cx": 7258,
@@ -26834,8 +26942,8 @@
       ],
       "cat": "life",
       "stats": {
-        "Life on kill #": 40,
-        "Movement speed": 12
+        "Life on kill #": 35,
+        "Mana on kill #": 20
       }
     },
     {
@@ -26871,8 +26979,9 @@
         59220
       ],
       "cat": "critical",
-      "desc": "+49% critical multiplier while at maximum Power charges.",
-      "conditional": true
+      "stats": {
+        "Critical multiplier": 28
+      }
     },
     {
       "cx": 7267,
@@ -26907,10 +27016,10 @@
         58302,
         57080
       ],
-      "cat": "physical",
+      "cat": "critical",
       "stats": {
-        "Attack speed": 13,
-        "Melee damage": 24
+        "Attack speed": 10,
+        "Attack critical multiplier": 20
       }
     },
     {
@@ -27012,9 +27121,11 @@
       "l": [
         17749
       ],
-      "cat": "physical",
-      "desc": "+55% melee damage while leeching life.",
-      "conditional": true
+      "cat": "life",
+      "stats": {
+        "Maximum life": 10,
+        "Life on hit #": 10
+      }
     },
     {
       "cx": 7408,
@@ -27050,8 +27161,9 @@
         60592
       ],
       "cat": "critical",
-      "desc": "+44% attack critical multiplier against rare or unique enemies.",
-      "conditional": true
+      "stats": {
+        "Attack critical multiplier": 26
+      }
     },
     {
       "cx": 7408,
@@ -27215,7 +27327,6 @@
         57080,
         36287,
         12412,
-        61573,
         10840,
         38149
       ],
@@ -27254,7 +27365,7 @@
       "g": 827,
       "o": 2,
       "t": "minor",
-      "name": "Totem damage / Opportunity",
+      "name": "Totem damage",
       "x": 7544,
       "y": 4316,
       "l": [
@@ -27262,8 +27373,9 @@
         63618
       ],
       "cat": "physical",
-      "desc": "+23% totem damage against cursed enemies.",
-      "conditional": true
+      "stats": {
+        "Totem damage": 14
+      }
     },
     {
       "cx": 7684,
@@ -27272,7 +27384,7 @@
       "g": 827,
       "o": 2,
       "t": "minor",
-      "name": "Totem damage / Momentum",
+      "name": "Totem damage",
       "x": 7684,
       "y": 4073,
       "l": [
@@ -27281,8 +27393,9 @@
         15290
       ],
       "cat": "physical",
-      "desc": "+23% totem damage for 4 seconds after placing a totem.",
-      "conditional": true
+      "stats": {
+        "Totem damage": 14
+      }
     },
     {
       "cx": 7684,
@@ -27328,7 +27441,7 @@
       "g": 828,
       "o": 3,
       "t": "minor",
-      "name": "Area damage / Opportunity",
+      "name": "Area damage",
       "x": 8133,
       "y": -4559,
       "l": [
@@ -27336,8 +27449,9 @@
         33777
       ],
       "cat": "elemental",
-      "desc": "+23% area damage while channelling.",
-      "conditional": true
+      "stats": {
+        "Area damage": 14
+      }
     },
     {
       "cx": 7798,
@@ -27346,7 +27460,7 @@
       "g": 828,
       "o": 3,
       "t": "minor",
-      "name": "Area damage / Opportunity",
+      "name": "Area damage",
       "x": 7965,
       "y": -4269,
       "l": [
@@ -27354,8 +27468,9 @@
         9055
       ],
       "cat": "elemental",
-      "desc": "+23% area damage against cursed enemies.",
-      "conditional": true
+      "stats": {
+        "Area damage": 14
+      }
     },
     {
       "cx": 7798,
@@ -27394,8 +27509,9 @@
         35334
       ],
       "cat": "critical",
-      "desc": "+49% critical multiplier while at maximum Power charges.",
-      "conditional": true
+      "stats": {
+        "Critical multiplier": 28
+      }
     },
     {
       "cx": 7798,
@@ -27404,7 +27520,7 @@
       "g": 828,
       "o": 3,
       "t": "minor",
-      "name": "Area damage / Opportunity",
+      "name": "Area damage",
       "x": 7463,
       "y": -4559,
       "l": [
@@ -27413,8 +27529,9 @@
         61689
       ],
       "cat": "elemental",
-      "desc": "+23% area damage while channelling.",
-      "conditional": true
+      "stats": {
+        "Area damage": 14
+      }
     },
     {
       "cx": 7798,
@@ -27450,9 +27567,11 @@
         27872,
         2260
       ],
-      "cat": "elemental",
-      "desc": "+58% area damage for 4 seconds after hitting with an attack.",
-      "conditional": true
+      "cat": "lightning",
+      "stats": {
+        "Area damage": 24,
+        "Lightning damage": 20
+      }
     },
     {
       "cx": 7922,
@@ -27493,7 +27612,7 @@
       "g": 831,
       "o": 2,
       "t": "minor",
-      "name": "Melee damage / Opportunity",
+      "name": "Maximum mana",
       "x": 7922,
       "y": 1827,
       "l": [
@@ -27501,9 +27620,10 @@
         35086,
         13935
       ],
-      "cat": "physical",
-      "desc": "+20% melee damage while fortified.",
-      "conditional": true
+      "cat": "mana",
+      "stats": {
+        "Maximum mana": 8
+      }
     },
     {
       "cx": 8003,
@@ -27512,16 +27632,16 @@
       "g": 831,
       "o": 2,
       "t": "minor",
-      "name": "Melee damage",
+      "name": "Maximum mana",
       "x": 8084,
       "y": 1827,
       "l": [
         10840,
         13935
       ],
-      "cat": "physical",
+      "cat": "mana",
       "stats": {
-        "Melee damage": 12
+        "Maximum mana": 8
       }
     },
     {
@@ -27542,64 +27662,6 @@
       "stats": {
         "Maximum mana": 24,
         "Mana regeneration": 40
-      }
-    },
-    {
-      "cx": 8003,
-      "cy": 2582,
-      "id": 45246,
-      "g": 832,
-      "o": 2,
-      "t": "minor",
-      "name": "Fire damage / Momentum",
-      "x": 8165,
-      "y": 2582,
-      "l": [
-        37425,
-        61573
-      ],
-      "cat": "fire",
-      "desc": "+20% fire damage for 4 seconds after igniting an enemy.",
-      "conditional": true
-    },
-    {
-      "cx": 8003,
-      "cy": 2582,
-      "id": 61573,
-      "g": 832,
-      "o": 2,
-      "t": "minor",
-      "name": "Life on kill",
-      "x": 7922,
-      "y": 2441,
-      "l": [
-        20807,
-        45246,
-        37425
-      ],
-      "cat": "life",
-      "stats": {
-        "Life on kill #": 12
-      }
-    },
-    {
-      "cx": 8003,
-      "cy": 2582,
-      "id": 37425,
-      "g": 832,
-      "o": 2,
-      "t": "notable",
-      "name": "Practised Reapplication",
-      "x": 8003,
-      "y": 2744,
-      "l": [
-        45246,
-        61573
-      ],
-      "cat": "life",
-      "stats": {
-        "Life on kill #": 40,
-        "Movement speed": 12
       }
     },
     {
@@ -27625,7 +27687,7 @@
       "g": 834,
       "o": 2,
       "t": "minor",
-      "name": "Curse effect / Opportunity",
+      "name": "Curse effect",
       "x": 7989,
       "y": -1089,
       "l": [
@@ -27633,8 +27695,9 @@
         32681
       ],
       "cat": "chaos",
-      "desc": "+10% curse effect while a brand is attached.",
-      "conditional": true
+      "stats": {
+        "Curse effect": 6
+      }
     },
     {
       "cx": 8151,
@@ -27725,8 +27788,10 @@
         55414
       ],
       "cat": "critical",
-      "desc": "+55% dagger damage against enemies above 80% life.",
-      "conditional": true
+      "stats": {
+        "Dagger damage": 28,
+        "Critical multiplier": 20
+      }
     },
     {
       "cx": 8154,
@@ -27743,8 +27808,9 @@
         7634
       ],
       "cat": "physical",
-      "desc": "+49% attack damage while leeching life.",
-      "conditional": true
+      "stats": {
+        "Attack damage": 30
+      }
     },
     {
       "cx": 8154,
@@ -27769,7 +27835,7 @@
       "g": 836,
       "o": 3,
       "t": "minor",
-      "name": "Claw damage / Momentum",
+      "name": "Claw damage",
       "x": 8321,
       "y": -1457,
       "l": [
@@ -27777,8 +27843,9 @@
         5629
       ],
       "cat": "leech",
-      "desc": "+20% claw damage for 4 seconds after a critical strike.",
-      "conditional": true
+      "stats": {
+        "Claw damage": 12
+      }
     },
     {
       "cx": 8154,
@@ -27787,7 +27854,7 @@
       "g": 836,
       "o": 3,
       "t": "minor",
-      "name": "Claw damage / Opportunity",
+      "name": "Claw damage",
       "x": 7863,
       "y": -1580,
       "l": [
@@ -27796,8 +27863,9 @@
         54791
       ],
       "cat": "leech",
-      "desc": "+20% claw damage while below half life.",
-      "conditional": true
+      "stats": {
+        "Claw damage": 12
+      }
     },
     {
       "cx": 8154,
@@ -27814,8 +27882,10 @@
         19050
       ],
       "cat": "leech",
-      "desc": "+52% claw damage against bleeding enemies.",
-      "conditional": true
+      "stats": {
+        "Claw damage": 30,
+        "Attack critical multiplier": 18
+      }
     },
     {
       "cx": 8154,
@@ -27860,7 +27930,7 @@
       "g": 837,
       "o": 2,
       "t": "minor",
-      "name": "Poison damage / Opportunity",
+      "name": "Poison damage",
       "x": 8172,
       "y": -751,
       "l": [
@@ -27868,8 +27938,9 @@
         1648
       ],
       "cat": "dot",
-      "desc": "+23% poison damage against cursed enemies.",
-      "conditional": true
+      "stats": {
+        "Poison damage": 14
+      }
     },
     {
       "cx": 8172,
@@ -27878,7 +27949,7 @@
       "g": 837,
       "o": 2,
       "t": "minor",
-      "name": "Poison damage / Momentum",
+      "name": "Poison damage",
       "x": 8032,
       "y": -508,
       "l": [
@@ -27887,8 +27958,9 @@
         31359
       ],
       "cat": "dot",
-      "desc": "+23% poison damage for 4 seconds after inflicting a damaging ailment.",
-      "conditional": true
+      "stats": {
+        "Poison damage": 14
+      }
     },
     {
       "cx": 8172,
@@ -27932,7 +28004,7 @@
       "g": 838,
       "o": 3,
       "t": "minor",
-      "name": "Area damage / Momentum",
+      "name": "Area damage",
       "x": 7907,
       "y": -3469,
       "l": [
@@ -27941,8 +28013,9 @@
         55380
       ],
       "cat": "elemental",
-      "desc": "+23% area damage for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Area damage": 14
+      }
     },
     {
       "cx": 8197,
@@ -27960,8 +28033,9 @@
         28753
       ],
       "cat": "elemental",
-      "desc": "+58% area damage against cursed enemies.",
-      "conditional": true
+      "stats": {
+        "Area damage": 36
+      }
     },
     {
       "cx": 8197,
@@ -27998,8 +28072,10 @@
         54974
       ],
       "cat": "elemental",
-      "desc": "+58% area damage against cursed enemies.",
-      "conditional": true
+      "stats": {
+        "Area damage": 28,
+        "Area of effect": 16
+      }
     },
     {
       "cx": 8197,
@@ -28075,9 +28151,11 @@
         56509,
         31291
       ],
-      "cat": "protection",
-      "desc": "+9% block chance for 4 seconds after using a movement skill.",
-      "conditional": true
+      "cat": "physical",
+      "stats": {
+        "Sword attack damage with hits and ailments": 24,
+        "Frenzy charge chance on blocking attack damage": 20
+      }
     },
     {
       "cx": 8291,
@@ -28142,7 +28220,7 @@
       "g": 839,
       "o": 3,
       "t": "minor",
-      "name": "Sword damage / Opportunity",
+      "name": "Sword damage",
       "x": 8291,
       "y": 3840,
       "l": [
@@ -28150,8 +28228,9 @@
         54354
       ],
       "cat": "physical",
-      "desc": "+20% sword damage against rare or unique enemies.",
-      "conditional": true
+      "stats": {
+        "Sword damage": 12
+      }
     },
     {
       "cx": 8291,
@@ -28188,7 +28267,8 @@
       ],
       "cat": "projectile",
       "stats": {
-        "Chain #": 1
+        "Chain #": 1,
+        "Projectile speed": 15
       },
       "fixed": true
     },
@@ -28209,7 +28289,8 @@
       ],
       "cat": "projectile",
       "stats": {
-        "Chain #": 1
+        "Chain #": 1,
+        "Projectile damage": 16
       },
       "fixed": true
     },
@@ -28237,7 +28318,7 @@
       "g": 843,
       "o": 3,
       "t": "minor",
-      "name": "Projectile damage / Opportunity",
+      "name": "Projectile damage",
       "x": 8198,
       "y": 939,
       "l": [
@@ -28247,8 +28328,9 @@
         45329
       ],
       "cat": "projectile",
-      "desc": "+20% projectile damage against enemies at close range.",
-      "conditional": true
+      "stats": {
+        "Projectile damage": 12
+      }
     },
     {
       "cx": 8533,
@@ -28257,7 +28339,7 @@
       "g": 843,
       "o": 2,
       "t": "minor",
-      "name": "Projectile damage / Opportunity",
+      "name": "Projectile damage",
       "x": 8371,
       "y": 939,
       "l": [
@@ -28266,8 +28348,9 @@
         7069
       ],
       "cat": "projectile",
-      "desc": "+20% projectile damage while at maximum Frenzy charges.",
-      "conditional": true
+      "stats": {
+        "Projectile damage": 12
+      }
     },
     {
       "cx": 8533,
@@ -28296,7 +28379,7 @@
       "g": 843,
       "o": 2,
       "t": "minor",
-      "name": "Projectile damage / Opportunity",
+      "name": "Projectile damage",
       "x": 8533,
       "y": 777,
       "l": [
@@ -28304,8 +28387,9 @@
         7069
       ],
       "cat": "projectile",
-      "desc": "+20% projectile damage against enemies at close range.",
-      "conditional": true
+      "stats": {
+        "Projectile damage": 12
+      }
     },
     {
       "cx": 8533,
@@ -28353,7 +28437,7 @@
       "g": 844,
       "o": 3,
       "t": "minor",
-      "name": "Bow damage / Momentum",
+      "name": "Bow damage",
       "x": 8366,
       "y": 1859,
       "l": [
@@ -28361,8 +28445,9 @@
         49459
       ],
       "cat": "projectile",
-      "desc": "+20% bow damage for 4 seconds after using a movement skill.",
-      "conditional": true
+      "stats": {
+        "Bow damage": 12
+      }
     },
     {
       "cx": 8533,
@@ -30578,6 +30663,38 @@
     ],
     "Block chance with a staff": [
       "Block chance with a staff",
+      "%"
+    ],
+    "Elemental damage with attacks": [
+      "Elemental damage with attacks",
+      "%"
+    ],
+    "Physical damage as extra cold": [
+      "Physical damage as extra cold",
+      "%"
+    ],
+    "Cold ailment effect": [
+      "Cold ailment effect",
+      "%"
+    ],
+    "Sword attack damage with hits and ailments": [
+      "Sword attack damage with hits and ailments",
+      "%"
+    ],
+    "Frenzy charge chance on blocking attack damage": [
+      "Frenzy charge chance on blocking attack damage",
+      "%"
+    ],
+    "Projectile hit damage at maximum distance": [
+      "Projectile hit damage at maximum distance",
+      "%"
+    ],
+    "Armour and evasion from boots and gloves": [
+      "Armour and evasion from boots and gloves",
+      "%"
+    ],
+    "Armour and evasion from body armour": [
+      "Armour and evasion from body armour",
       "%"
     ]
   },

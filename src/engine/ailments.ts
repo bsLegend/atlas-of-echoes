@@ -231,7 +231,8 @@ export function applyHitAilments(ctx: HitAilmentContext) {
     const crit = !isCrit || s.elementalOverload ? 0 : s.perfectAgony ? ((ctx.critMultiplier ?? 1.75)-1)*.5 : 0.5;
     const multi = 1+crit+(stat('dotMultiplier')+stat(element+'DotMulti')+(type==='bleed'?s.gear?.bleedMulti||0:0))/100;
     const faster = (type==='ignite'&&s.gear?.doubleIgnite?2:1)*(1+(e.curses?.length&&s.masteryFlags?.has('dot_new0')?.2:0)+(e.curses?.length&&type==='ignite'&&s.gear?.curseIgnite?.3:0)+(stat('fasterAilments')+stat('faster'+type[0].toUpperCase()+type.slice(1)))/100);
-    const inc = (type==='bleed'?0:s.gear?.[type+'Damage']||0)+(ctx.stats?.targetMods?.[type+'Damage']||0)+(ctx.stats?.targetMods?.dotDamage||0)+stat('ailmentDamage')+stat('dotDamage')+stat(type+'Damage')+stat(element+'DmgPct')
+    const inc = (ctx.isAttack ? s.gear?.attackAilmentDamage||0 : 0)
+      + (type==='bleed'?0:s.gear?.[type+'Damage']||0)+(ctx.stats?.targetMods?.[type+'Damage']||0)+(ctx.stats?.targetMods?.dotDamage||0)+stat('ailmentDamage')+stat('dotDamage')+stat(type+'Damage')+stat(element+'DmgPct')
       + (type==='ignite' && s.uniques?.has('taming') ? 20*elementalCount(a) : 0);
     let scale = more*(1+stat('moreDot')/100);
     if(type==='poison'&&s.gear?.cursePoison&&e.curses?.length) scale*=1.35;

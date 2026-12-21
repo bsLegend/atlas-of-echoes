@@ -40,7 +40,6 @@ export function onCast(st,sk,params,opts,triggered:boolean,paid:number,summon,ga
   if(params.isMovement||sk.type.startsWith('dash_')){
     mark('dash');mark('moved');count.slam=1;
     if(has(58921)) gain('frenzy',1,st);
-    if(has(41137)&&ready('dashLife',3)) heal(p,6);
     if(m('es_new0')&&ready('dashEs',3)) p.es=Math.min(p.maxEs,p.es+p.maxEs*.05);
     if(m('charge_new1')&&ready('refresh',6)) for(const k of ['end','frenzy','power']) if(p.charges[k]) gain(k,0,st);
     if(has(23090)&&ready('resetSlam',5)) for(const id in runtime.skillCds) if(SKILLS[id]?.tags.includes('Slam')) runtime.skillCds[id]=0;
@@ -115,11 +114,6 @@ export function targetEffects(st,e,sk,attack,spell,projectile,brand,proxy,period
   if(burning) apply(rules.burn);
   if(ail?.shockEffect) apply(rules.shock);
   if(ail?.poisonStacks) apply(rules.poison);
-  if(ail?.poisonStacks||bleeding||burning||e.bane) apply(rules.dot);
-  if(elite(e)) apply(rules.elite);
-  if(e.hp<e.maxHp*.5) apply(rules.low);
-  if(e.hp>e.maxHp*.8) apply(rules.high);
-  if(range<240) apply(rules.close);
   const inc=(cursed?v.cursedDamage||0:0)+(chilled?v.chilledDamage||0:0)+(e.rarity==='rare'?v.rareDamage||0:0)
     +(e.hp<e.maxHp*.5?v.lowDamage||0:0)+(attack?(mod.attackDamage||0)+(mod[weapon+'Damage']||0)
     +(dual?mod.dualDamage||0:0)+(one?mod.oneDamage||0:mod.twoDamage||0):0)

@@ -4,6 +4,11 @@ import { tree, MASTERY_POOLS } from './passiveTreeLoader';
 export { MASTERY_POOLS };
 
 // Preserve export IDs for saves and constant-time lookup. Iterate the dense list for drawing.
+// Refund retired allocations before save validation discards unknown IDs.
+export const RETIRED_PASSIVES = new Set([
+  38772,19730,58336,16602,41137,46761,50734,26763,26820,
+  50038,61039,49481,16882,43491,41420,45246,61573,37425,
+]);
 export const PASSIVE_NODES = [];
 export const PASSIVE_WHEELS = [];
 for (const node of tree) {

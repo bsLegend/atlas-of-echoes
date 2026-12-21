@@ -264,7 +264,7 @@ export function getPlayerStats(): Record<string, any> {
   applyPassiveStats(v);
   lifeRegenPct+=v.regenPct||0;
   for(const key of ['str','dex','int','attackDamage','firePen','coldPen','lightPen','chaosPen','spellDamage',
-    'mpPct','elemRes','chaosRes','attackSpeed','castSpeed','moveSpeed','manaRegenRate','pierce','projectileDamage',
+    'longshot','elementalAttack','physAsExtraCold','attackAilmentDamage','mpPct','elemRes','chaosRes','attackSpeed','castSpeed','moveSpeed','manaRegenRate','pierce','projectileDamage',
     'projectileSpeed','bowDamage','slamDamage','block','lifeOnHit','manaLeech','areaDamage','meleeDamage','attackPhys',
     'igniteDamage','poisonDamage','bleedMulti','stunDuration']) if(v[key]) gear[key]=(gear[key]||0)+v[key];
   gear.treeDot=v.dotDamage||0;

@@ -1,5 +1,5 @@
 import {tickPassives} from './passiveCombat';
-import {mark,counters} from './passiveEvents';
+import {mark} from './passiveEvents';
 import { skillAtLevel } from '../data/skillLevels';
 import { curseBlast, updateCurseSupports, curseDotDamage, updateEnemyCurses, getEnemyCurseModifiers } from './curses';
 import { curseTaken } from './curseModifiers';
@@ -94,7 +94,6 @@ export function update(dt) {
   }
   if(st.tree.a(32816)&&!st.tree.has(63425)&&!st.tree.has(10808)) p.es=Math.min(p.maxEs,p.es+hpRegenRate*dt);
   tickPassives(dt,st,gainCharge);
-  if(st.effEnd<st.maxEnd) counters().count.endSpent=0;
   if (p.esDelay > 0) p.esDelay -= dt;
   else if(st.tree.has(21650)) p.hp=Math.min(p.maxHp,p.hp+p.maxHp*.18*st.esRechargeMult*dt);
   else if (p.maxEs > 0) p.es = Math.min(p.maxEs, p.es + p.maxEs*0.18*st.esRechargeMult*dt);
@@ -1097,7 +1096,7 @@ export function update(dt) {
     } else {
       pr.x = nxtX; pr.y = nxtY;
     }
-    if (pr.skillId==='ice_spear' || pr.isFreezingPulse || pr.isWinterOrbProj || pr.proxyHit?.fromArcanistBrand || st.asc.farShot) {
+    if (pr.skillId==='ice_spear' || pr.isFreezingPulse || pr.isWinterOrbProj || pr.proxyHit?.fromArcanistBrand || st.asc.farShot || st.gear.longshot) {
       pr.distTraveled = (pr.distTraveled || 0) + Math.hypot(pr.x - prevX, pr.y - prevY);
     }
     if (pr.skillId==='ice_spear' && !pr.secondForm && pr.distTraveled>=.3*(pr.maxDist||SKILLS.ice_spear.range)) {
@@ -1321,7 +1320,7 @@ export function update(dt) {
           if (other===target) continue;
           const dx=other.x-target.x, dy=other.y-target.y;
           if (pr.skillId==='frost_shot' && dx*pr.vx+dy*pr.vy<.5*Math.hypot(dx,dy)*Math.hypot(pr.vx,pr.vy)) continue;
-          applyDamage(other,hitDmg,pr.elem,pr.supps,pr.skillId,true,pr.isTriggered,hitMap,pr.proxyHit,volley);
+          applyDamage(other,hitDmg,pr.elem,pr.supps,pr.skillId,true,pr.isTriggered,hitMap,{...pr.proxyHit, distance:pr.distTraveled},volley);
         }
       }
     };

@@ -6,7 +6,7 @@ import type { Enemy } from '../types';
 import { ailmentRevision, tickEnemyAilments } from './ailments';
 import type { calculateDamage, DamageInput, Cast } from './damageJobs';
 import { WorkerQueue } from './jobs';
-import { AILMENT_BASE, calculateSkillDamage, scaleDmgMap } from './skillDamage';
+import { INCREASE_RATIO, AILMENT_BASE, calculateSkillDamage, scaleDmgMap } from './skillDamage';
 
 type Output = ReturnType<typeof calculateDamage>;
 const worker = new WorkerQueue<DamageInput, Output>(
@@ -133,6 +133,7 @@ export function castDamage(id:string, st, supports:string[], level:number, dmgSc
       const base = scaleDmgMap(result.base, baseScale);
       const dmgMap = scaleDmgMap(result.dmgMap, dmgScale);
       Object.assign(dmgMap, { [AILMENT_BASE]:base });
+      if (result.perIncrease) Object.assign(dmgMap,{[INCREASE_RATIO]:result.perIncrease});
       return { ...result, totalDmg:result.totalDmg*dmgScale, base, dmgMap };
     }
   }

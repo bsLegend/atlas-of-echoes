@@ -24,7 +24,7 @@ import { MAX_PLAYER_LEVEL, POE_HIGH_LVL_XP_DIV, PREFS_KEY, SAVE_KEY } from '../d
 
 import { EPIC_PITY_LIMIT, PACTSPIRITS } from '../data/pactspirits';
 
-import { PASSIVE_NODES, getMasteryEffect } from '../data/passiveTree';
+import { PASSIVE_NODES, RETIRED_PASSIVES, getMasteryEffect } from '../data/passiveTree';
 import { uniqueJewels } from '../data/jewels';
 import { jewelTree, canSocket } from './jewels';
 import { restoreInverseImages } from '../data/inverseImages';
@@ -660,6 +660,9 @@ export function migrateSave(p) {
     } else p.inventory.push(it);
   }
   const restoredNodes = jewelTree(p.socketedJewels);
+  if (Array.isArray(p.allocatedNodes)) {
+    for (const id of new Set(p.allocatedNodes)) if (typeof id === "number" && RETIRED_PASSIVES.has(id)) p.unspentPts++;
+  }
   const rawNodes = Array.isArray(p.allocatedNodes)
     ? p.allocatedNodes.filter(id => Number.isInteger(id) && id >= 0 && restoredNodes[id])
     : [cls.startNode];

@@ -16,7 +16,7 @@ const {SKILLS}=await load('data/skills');
 const classes=['berserker','ranger','witch','assassin','druid','elementalist'];
 const roundTrip=s=>migrateSave(JSON.parse(JSON.stringify(s)));
 test('approved graph inventory, reciprocal edges, terminal masteries, stat mapping and wormholes',()=>{
-  assert.equal(data.nodes.length,1484);
+  assert.equal(data.nodes.length,1466);
   assert.equal(data.asc.length,18);
   assert.equal(builds.length,18);
   assert.equal(data.asc.flatMap(d=>d.list).length,306);
@@ -159,13 +159,13 @@ test('cursed spell damage, hit ownership, totem sharing and instant attack mana 
   assert.equal(r.totems[0].hp,80);
   assert.equal(r.player.hp,420);
 });
-test('movement grants frenzy and immediate recovery once per cooldown',()=>{
+test('movement grants frenzy without the retired Field Medicine heal',()=>{
   const hero=setup();
   hero.allocatedNodes=[58921,41137];
   r.player.hp=200;
   hero.unlockedSkills.flame_dash=1;
   castSkill('flame_dash',250,200);
-  assert.equal(r.player.hp,230);
+  assert.equal(r.player.hp,200);
   assert.equal(r.player.charges.frenzy,1);
 });
 
@@ -220,4 +220,101 @@ test('Avatar of Fire converts Arc and scales fire hits',()=>{
   assert.ok(arc.dmgMap.fire>0);
   assert.equal(arc.dmgMap.light,0);
   assert.ok(Math.abs(cast('fireball').totalDmg/base-1.3)<1e-6);
+});
+
+test('retired nodes and mastery refund once, preserving connected allocations',()=>{
+  const hero=createNewSave('ranger');
+  hero.allocatedNodes.push(39821,41137,46761,49481,58336,19730);
+  hero.allocatedMasteries[46761]='life_pct';
+  hero.unspentPts=0;
+  const result=roundTrip(roundTrip(hero));
+  assert.equal(result.unspentPts,5);
+  assert.deepEqual(result.allocatedNodes,[50459,39821]);
+  assert.deepEqual(result.allocatedMasteries,{});
+  assert.ok(data.nodes.every(n=>n.t!=='minor'||!n.conditional));
+});
+
+test('local defences respect item slots, implicits and bricked gear',()=>{
+  const hero=setup(['Bannerman','Renowned Deeds']);
+  Object.assign(hero.equipped,{
+    chest:{stats:{armor:80,eva:60}},boots:{stats:{eva:20},implicits:[{stat:'armor',val:10}]},
+    gloves:{stats:{armor:30,eva:50}},helm:{stats:{eva:80}}
+  });
+  const stats=()=>getPlayerStats().tree.v;
+  assert.equal(stats().armor,100);
+  assert.equal(stats().eva,95);
+  hero.equipped.gloves.bricked=true;
+  assert.equal(stats().armor,85);
+  assert.equal(stats().eva,70);
+  hero.allocatedNodes=[59866,4656,6383,34678,58271];
+  assert.equal(stats().evaPct,78);
+  assert.equal(stats().hpPct,10);
+});
+
+test('Intuition scales elemental attacks only and Flash Freeze affects cold ailments',()=>{
+  const hero=setup([],{coldAttack:50});
+  const cast=id=>computeSkillDamageBreakdown(id,getPlayerStats(),[],1);
+  const spell=cast('fireball'),attack=cast('cleave');
+  hero.allocatedNodes=[37504];
+  assert.equal(getPlayerStats().tree.v.elemPen,10);
+  assert.equal(cast('fireball').totalDmg,spell.totalDmg);
+  assert.equal(cast('cleave').dmgMap.phys,attack.dmgMap.phys);
+  assert.ok(cast('cleave').dmgMap.cold>attack.dmgMap.cold);
+  const base=getPlayerStats();
+  hero.allocatedNodes.push(17171);
+  const st=getPlayerStats();
+  for(const key of ['coldDmgPct','chillEffectMod','brittleEffectMod']) assert.equal(st[key]-base[key],30);
+  assert.equal(st.freezeChance-base.freezeChance,15);
+});
+
+test('Brutal Blade scales sword hits and damaging ailments and grants frenzy on attack blocks',async t=>{
+  const {applyHitAilments}=await load('engine/ailments');
+  const hero=setup(['Brutal Blade'],{block:75,bleedChance:100});
+  const bleed=()=>applyHitAilments({enemy:enemy(),base:{phys:100},hit:{phys:100},stats:getPlayerStats(),isAttack:true}).find(i=>i.type==='bleed').magnitude;
+  const before=bleed(),base=getPlayerStats();
+  hero.equipped.weapon.weaponType='sword_1h';
+  assert.equal(getPlayerStats().attackIncrease-base.attackIncrease,24);
+  assert.ok(Math.abs(bleed()-before-16.8)<1e-6);
+  t.mock.method(Math,'random',()=>.15);
+  damagePlayer(10,false,{spell:true});
+  assert.equal(r.player.charges.frenzy,0);
+  damagePlayer(10);
+  assert.equal(r.player.charges.frenzy,1);
+});
+
+test('Longshot adds projectile damage linearly up to 700 units alongside Adjacent Animosity',t=>{
+  t.mock.method(Math,'random',()=>.8);
+  setup(['Longshot','Adjacent Animosity']);
+  const st=getPlayerStats();
+  assert.equal(st.gear.projectileSpeed,10);
+  assert.equal(st.gear.projectileDamage,50);
+  assert.equal(st.seqProjPierce,1);
+  const damage=computeSkillDamageBreakdown('fireball',st,[],1);
+  const hit=distance=>{
+    const foe=enemy();
+    applyDamage(foe,damage.totalDmg,'fire',[],'fireball',false,false,damage.dmgMap,{projectile:true,distance});
+    return foe.maxHp-foe.hp;
+  };
+  const near=hit(0),mid=hit(350),far=hit(700);
+  assert.ok(far>mid&&mid>near);
+  assert.ok(Math.abs(mid-(near+far)/2)<1);
+  assert.equal(hit(1200),far);
+  const equivalent=computeSkillDamageBreakdown('fireball',{...st,gear:{...st.gear,projectileDamage:110}},[],1);
+  assert.ok(Math.abs(far-near*equivalent.totalDmg/damage.totalDmg)<1);
+});
+
+test('Shadow route keeps its original bonuses alongside the reviewed additions',()=>{
+  const hero=setup();
+  const base=getPlayerStats();
+  hero.allocatedNodes=[5823,35894,41689,27276,38129,63639,48477];
+  const st=getPlayerStats();
+  assert.equal(st.tree.v.attackSpeed,12);
+  assert.equal(st.tree.v.castSpeed,24);
+  assert.equal(st.tree.v.critMulti,28);
+  assert.equal(st.dex-base.dex,20);
+  assert.equal(st.int-base.int,20);
+  assert.equal(st.tree.v.chaosDmgPct,24);
+  assert.equal(st.tree.v.physDmgPct,24);
+  assert.equal(st.tree.v.esPct,16);
+  assert.equal(st.tree.v.spellDamage,36);
 });

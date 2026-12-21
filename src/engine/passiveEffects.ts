@@ -78,10 +78,7 @@ export function passiveEffects(jewels,allocated:Set<number>,caps:Values){
   const charge={Endurance:Math.min(caps.end+(v.maxEnd||0),p.charges?.end||0),
     Power:Math.min(capP,p.charges?.power||0),Frenzy:Math.min(capF,p.charges?.frenzy||0)};
   for(const s of stacks) add(v,statKeys[s.k],charge[s.type]*s.v);
-  const active:Partial<Record<Condition,boolean>>={mana:p.mp>p.maxMp/2,hurt:low,leech,moving,channel,
-    attached:!!attached,fortify:fortified,maxPower:charge.Power===capP,maxFrenzy:charge.Frenzy===capF,
-    frenzy:charge.Frenzy>0,fireAura:state.activeAuras.some(id=>['anger','herald_ash','purity_fire'].includes(id))};
-  for(const key in rules) if(active[key]??remaining(key)>0) merge(v,rules[key]);
+  if(charge.Power===capP) merge(v,rules.maxPower);
   const plus=(key:string,n:number)=>{if(n)add(v,key,n);};
   if(a(62504)) plus('aoe',10*charge.Power);
   plus('elemDmgPct',v.elementalDamage);
@@ -93,8 +90,18 @@ export function passiveEffects(jewels,allocated:Set<number>,caps:Values){
   if(dual) plus('attackDamage',v.dualDamage);
   if(weapon && weapon!=='bow') plus('attackDamage',v[weapon+'Damage']);
   if(weapon==='wand') plus('spellDamage',v.wandDamage);
-  if(weapon==='sword') plus('attackMulti',v.swordMulti);
-  if(leech) { plus('dmgPct',v.leechDamage); if(has(2454)&&w?.handedness==='2h') plus('physDmgPct',12); }
+  if(weapon==='sword'){
+    plus('attackMulti',v.swordMulti);
+    plus('attackDamage',v.swordHitAilment);
+    plus('attackAilmentDamage',v.swordHitAilment);
+  }
+  if(leech) plus('dmgPct',v.leechDamage);
+  plus('chillEffectMod',v.coldEffect);
+  plus('brittleEffectMod',v.coldEffect);
+  for(const key of ['armor','eva']){
+    if(v.chestDefense) plus(key,local(eq.chest,key)*v.chestDefense/100);
+    if(v.bootsGlovesDefense) plus(key,(local(eq.gloves,key)+local(eq.boots,key))*v.bootsGlovesDefense/100);
+  }
   if(remaining('moved')) plus('dmgPct',v.movedDamage);
   if(remaining('block')) plus('dmgPct',v.blockedDamage);
   if(remaining('dash')&&m('spell_4')) plus('spellDamage',30);

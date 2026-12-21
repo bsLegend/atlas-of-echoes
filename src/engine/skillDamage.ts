@@ -21,11 +21,13 @@ import {
 
 export { evalLinear, evalSpellFlat } from '../data/skillLevels';
 
+export const INCREASE_RATIO = Symbol('relative damage per point of increased damage');
 export const AILMENT_BASE = Symbol('converted base damage');
 export function scaleDmgMap(dmgMap, factor, baseFactor=factor) {
   if (!dmgMap) return null;
   const out: Record<string, any> = {};
   for (const e of ELEM_LIST) out[e] = (dmgMap[e] || 0) * factor;
+  if (dmgMap[INCREASE_RATIO]) Object.assign(out,{[INCREASE_RATIO]:dmgMap[INCREASE_RATIO]});
   if (dmgMap[AILMENT_BASE]) Object.assign(out,{[AILMENT_BASE]:scaleDmgMap(dmgMap[AILMENT_BASE],baseFactor)});
   return out;
 }
@@ -125,6 +127,7 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
     }
 
     const extraFrom = createEmptyConvTable();
+    if (gear.physAsExtraCold) extraFrom.phys.cold = gear.physAsExtraCold;
     if ((st.physAsExtraFire || 0) > 0) extraFrom.phys.fire = (extraFrom.phys.fire || 0) + st.physAsExtraFire;
     if ((gear.physAsChaos || 0) > 0) extraFrom.phys.chaos = (extraFrom.phys.chaos || 0) + gear.physAsChaos;
     for (const g of defs) {
@@ -349,14 +352,16 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
     + (sk.type === 'brand' || opts.fromArcanistBrand ? st.brandDmgPct || 0 : 0)
     + (defs.some(g => g.totemKind) ? st.totemDmgPct || 0 : 0)
     + (st.dmgPct || 0);
+  const perIncrease = gear.longshot ? {} : undefined;
   const { dmgMap, totalDmg } = scaleConvertedBuckets(buckets, {
+    perIncrease,
     sharedInc,
     physInc: (isAttack?gear.attackPhys||0:0) + (st.physDmgPct || 0) + (isSpell ? gear.physSpellPct || 0 : 0),
     lightInc: (st.lightDmgPct || 0) - elemPct + (isSpell ? gear.lightSpellPct || 0 : 0),
     coldInc: (st.coldDmgPct || 0) - elemPct + (isSpell ? gear.coldSpellPct || 0 : 0),
     fireInc: (st.fireDmgPct || 0) - elemPct + (isSpell ? gear.fireSpellPct || 0 : 0),
     chaosInc: (st.chaosDmgPct || 0) + (isSpell ? gear.chaosSpellPct || 0 : 0),
-    elemInc: elemPct + (!isSpell ? gear.elementalAttack || 0 : 0),
+    elemInc: elemPct + (isAttack ? gear.elementalAttack || 0 : 0),
     globalMoreMult,
     typedMoreRules,
     finalTypeMult,
@@ -379,5 +384,6 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
 
   const base = scaleDmgMap(flat,opts.baseScale ?? dmgScale);
   Object.assign(dmgMap,{[AILMENT_BASE]:base});
-  return { base, dmgMap, totalDmg, shares, dominantElem, appliedConversions, appliedExtras, brutalityBlocked };
+  if (perIncrease) Object.assign(dmgMap,{[INCREASE_RATIO]:perIncrease});
+  return { base, dmgMap, perIncrease, totalDmg, shares, dominantElem, appliedConversions, appliedExtras, brutalityBlocked };
 }

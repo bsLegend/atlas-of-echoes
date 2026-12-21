@@ -319,6 +319,28 @@ test('cluster crafting groups rolls and preserves notable descriptions',async()=
   assert.match(renderItemCardHtml(it,{showRollRanges:true}),/SUFFIX.*Unrevealed/s);
 });
 
+test('Codex highlights borrow T0 visuals without changing the drop tier', async()=>{
+  const {uniqueDropStyle}=await load('render/uniqueStyle');
+  const s=setup();
+  const item={fx:'clear',utier:3,rarity:'unique'};
+  s.highlightedUniqueFx=['clear'];
+  assert.equal(uniqueDropStyle(item).id,0);
+  assert.equal(item.utier,3);
+  s.highlightedUniqueFx=[];
+  assert.equal(uniqueDropStyle(item).id,3);
+});
+
+test('jewel suffixes raise only the matching elemental cap',()=>{
+  const s=setup();
+  s.allocatedNodes.push(regular[0].id);
+  for(const [stat,element] of [['maxFireRes','fire'],['maxColdRes','cold'],['maxLightRes','light']]){
+    const jewel=makeJewel(85,'magic');
+    jewel.stats={res:200,[stat]:2};
+    s.socketedJewels[regular[0].id]=jewel;
+    assert.deepEqual(getPlayerStats().elementRes,{fire:75,cold:75,light:75,[element]:77});
+  }
+});
+
 test('jewel and equipment modifier indexes use the same section cards',async()=>{
   const {openModifierIndex}=await load('ui/modals/crafting');
   const {makeItem}=await load('state/items');
@@ -339,6 +361,12 @@ test('jewel and equipment modifier indexes use the same section cards',async()=>
     if(it.jewel) assert.match(bones,/Fire Penetration/);
     else assert.match(bones,/Increased Fire Damage.*?Ancient \+39% min.*?\+26–48%/s);
     if(it.cluster) assert.match(html,/Fettle/);
+    if(it.jewel && !it.cluster) {
+      const suffixes=html.split('Suffixes')[1].split('</section>')[0];
+      for(const element of ['Fire','Cold','Lightning']) {
+        assert.match(suffixes,new RegExp('Maximum '+element+' Resistance.*?[+]1\u20132%','s'));
+      }
+    }
   }
 });
 

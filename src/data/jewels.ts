@@ -98,6 +98,7 @@ export function jewelPool(it:Pick<Item,'jewel'|'cluster'|'ilvl'>) {
   const suffix:Range[] = it.cluster ? [['res',1,3],['atkSpd',1,it.ilvl>=84?3:2],['mp',3,8],['lifeOnKill',1,3]]
     : [['crit',1,2],['critMulti',9,12],['res',4,6],['aoe',6,8],['lifeOnKill',2,4],
       ['fireRes',12,15],['coldRes',12,15],['lightRes',12,15],['chaosRes',7,9],
+      ['maxFireRes',1,2],['maxColdRes',1,2],['maxLightRes',1,2],
       ['str',12,16],['dex',12,16],['int',12,16],['chargeDurPct',12,18]];
   const notables = Object.keys(themes[it.cluster?.theme]?.notables || {});
   notables.forEach((key,i)=>(it.jewel==='Large' && i>=2 ? suffix : prefix).push([key,1,1]));

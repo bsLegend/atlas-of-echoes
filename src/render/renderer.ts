@@ -24,7 +24,7 @@ import { SHRINES, SHRINE_AURA_RADIUS, STRONGBOX_RARITY_META, STRONGBOX_TYPES } f
 
 import { AURAS } from '../data/skills';
 
-import { UNIQUE_TIERS } from '../data/uniques';
+import { uniqueDropStyle } from './uniqueStyle';
 
 import { ascCombat } from '../engine/ascendancyEffects';
 import { passesLootFilter } from '../engine/loot';
@@ -987,7 +987,7 @@ export function render() {
     if (l.x < runtime.cam.x-80 || l.x > runtime.cam.x+vw+80 || l.y < runtime.cam.y-80 || l.y > runtime.cam.y+vh+80) return;
     if (!passesLootFilter(l)) return;
     const isItem = l.kind === 'item';
-    const ut = isItem && l.item.rarity === 'unique' ? UNIQUE_TIERS[l.item.utier ?? 2] : null;
+    const ut = isItem && l.item.rarity === 'unique' ? uniqueDropStyle(l.item) : null;
     const lt = isItem && l.item.rarity !== 'unique' ? (l.item.lootTier || 1) : 1;
     const tier = (l.kind === 'card' || l.kind === 'gem' || l.kind === 'inverse') ? l.tier : l.kind === 'medium' ? 6 : !isItem ? CURRENCIES[l.curId].tier : (ut ? (ut.id===0?6 : ut.id===1?5 : ut.id===2?4 : 3) : lt>=5?5 : lt>=4?4 : l.item.rarity==='rare'?3 : l.item.rarity==='magic'?1 : 0);
     const col = (l.kind === 'card' || l.kind === 'gem' || l.kind === 'inverse') ? l.color : l.kind === 'medium' ? '#67e8f9' : !isItem ? CURRENCIES[l.curId].beam : (ut ? ut.beam : (lt>=3 ? LOOT_TIERS[lt].color : l.item.rarity==='rare'?'#facc15' : l.item.rarity==='magic'?'#60a5fa' : '#9ca3af'));
@@ -1715,14 +1715,14 @@ function drawLootTag(l, height: number) {
   const pos = worldToScreen(l.x, l.y, height);
   if (pos.x < 0 || pos.x > canvas.width || pos.y < 0 || pos.y > canvas.height) return;
   const isItem = l.kind === 'item';
-  const ut = isItem && l.item.rarity === 'unique' ? UNIQUE_TIERS[l.item.utier ?? 2] : null;
+  const ut = isItem && l.item.rarity === 'unique' ? uniqueDropStyle(l.item) : null;
   const lt = isItem && l.item.rarity !== 'unique' ? (l.item.lootTier || 1) : 1;
   const tier = (l.kind === 'card' || l.kind === 'gem' || l.kind === 'inverse') ? l.tier : l.kind === 'medium' ? 6 : !isItem ? CURRENCIES[l.curId].tier : (ut ? (ut.id===0?6:ut.id===1?5:ut.id===2?4:3) : lt>=5?5 : lt>=4?4 : l.item.rarity==='rare'?3:1);
   const color = (l.kind === 'card' || l.kind === 'gem' || l.kind === 'inverse') ? l.color : l.kind === 'medium' ? '#67e8f9' : !isItem ? CURRENCIES[l.curId].beam : (ut ? ut.beam : (lt>=3 ? LOOT_TIERS[lt].color : l.item.rarity==='rare'?'#facc15' : l.item.rarity==='magic'?'#60a5fa' : '#9ca3af'));
   if (isItem && l.item.fx === 'solid_river' && !l.riverCopy)
     drawFrozenCurrent(pos.x,pos.y,l.riverAge ?? 0);
   const highlighted = isItem && gearAction(l, state.lootGearRules?.[state.lootFilter]) === 'highlight';
-  const uTag = ut && ut.id <= 1 ? `[T${ut.id}] ` : (lt >= 2 ? `[Q${lt}] ` : '');
+  const uTag = ut && l.item.utier <= 1 ? `[T${l.item.utier}] ` : (lt >= 2 ? `[Q${lt}] ` : '');
   const text = (l.kind === 'card' || l.kind === 'gem' || l.kind === 'inverse') ? (l.amt > 1 ? l.amt + ' × ' : '') + l.label : l.kind === 'medium' ? l.label : !isItem ? `${CURRENCIES[l.curId].icon} ${l.amt>1?l.amt+' ':''}${CURRENCIES[l.curId].name}` : `${highlighted ? '★ ' : ''}${uTag}${l.item.name}`;
   const isDivine = highlighted || tier >= 5 || lt >= 5, medium = l.kind === 'medium';
   ctx.font = isDivine ? 'bold 12.5px AtlasSigils, Cinzel, serif' : '600 10.5px AtlasSigils, Inter'; ctx.textAlign = 'center';

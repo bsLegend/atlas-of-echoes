@@ -32,7 +32,7 @@ import { PACTSPIRITS } from '../data/pactspirits';
 
 import { AURAS } from '../data/skills';
 
-import { UNIQUE_TIERS } from '../data/uniques';
+import { uniqueDropStyle } from './uniqueStyle';
 
 import { passesLootFilter } from '../engine/loot';
 
@@ -737,7 +737,7 @@ export const Engine3D = {
       if (!passesLootFilter(l)) return;
       const medium = l.kind === 'medium';
       const isItem = l.kind === 'item';
-      const ut = isItem && l.item.rarity === 'unique' ? UNIQUE_TIERS[l.item.utier ?? 2] : null;
+      const ut = isItem && l.item.rarity === 'unique' ? uniqueDropStyle(l.item) : null;
       const lt = isItem && l.item.rarity !== 'unique' ? (l.item.lootTier || 1) : 1;
       const tier = (l.kind === 'card' || l.kind === 'gem' || l.kind === 'inverse') ? l.tier : medium ? 6 : !isItem ? CURRENCIES[l.curId].tier : (ut ? (ut.id===0?6:ut.id===1?5:ut.id===2?4:3) : lt>=5?5 : lt>=4?4 : l.item.rarity==='rare'?3:0);
       if (tier < 2) return;

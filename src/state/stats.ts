@@ -247,7 +247,7 @@ export function getPlayerStats(): Record<string, any> {
   const jewels = jewelEffects(state,allocSet,x=>{
     applyPassiveStats(x);
     for (const key of ['str','dex','int','strPct','dexPct','intPct','attackDamage','firePen','coldPen','lightPen',
-      'spellDamage','mpPct','fireRes','coldRes','lightRes','chaosRes','fireAsChaos','coldAsChaos','lightAsChaos']) {
+      'spellDamage','mpPct','fireRes','coldRes','lightRes','chaosRes','maxFireRes','maxColdRes','maxLightRes','fireAsChaos','coldAsChaos','lightAsChaos']) {
       if (x?.[key]) gear[key]=(gear[key]||0)+x[key];
     }
   });
@@ -690,9 +690,15 @@ export function getPlayerStats(): Record<string, any> {
     rawElementRes.cold+=rawElementRes.fire/2;
     rawElementRes.light+=rawElementRes.fire/2;
   }
+  const sharedFireCap = a(32249) ? gear.maxFireRes || 0 : 0;
+  const cap = (bonus = 0) => uniques.has('loreweave') ? 78 : Math.min(90,maxRes+bonus);
+  const elementCaps = {
+    fire: cap(gear.maxFireRes),
+    cold: cap((gear.maxColdRes || 0)+sharedFireCap),
+    light: cap((gear.maxLightRes || 0)+sharedFireCap)
+  };
   const elementRes = Object.fromEntries(Object.entries(rawElementRes).map(([k,v])=>{
-    const cap=(k==='fire'||a(32249))?gear.maxFireRes||0:0;
-    return [k,Math.min(uniques.has('loreweave')?78:Math.min(90,maxRes+cap),v)];
+    return [k,Math.min(elementCaps[k],v)];
   }));
   const chaosRes = keystones.has('ci') ? 100 : Math.max(-60, Math.min(maxChaosRes, res + (gear.chaosRes || 0) + (asc.ravenousDoubt ? 25 : 0)));
   const maxBlock = uniques.has('svallin') ? 65 : 75;
@@ -751,7 +757,7 @@ export function getPlayerStats(): Record<string, any> {
     gear, weapon, globalCritPct, attackCritPct, dual, omni, omniMore, powerCrit, maxBlock, attackIncrease, adrenaline,
     meleeCritMulti:uniques.has('abyssus') ? state.equipped.helm?.stats?.critMulti || 0 : 0,
     squireActive:uniques.has('squire') && state.equipped.weapon?.handedness === '1h' && !state.equipped.weapon.bricked,
-    elementRes, rawElementRes,
+    elementRes, rawElementRes, elementCaps,
     mpRegenMult:(gear.manaRegenRate || 0)/100 + (asc.harmonyWithin ? 1.25 : 1) + arcaneSurgeManaRegen/100,
     str, dex, int, accuracy,
     attackCrit:(gear.attackCrit || 0)+accuracy/100,

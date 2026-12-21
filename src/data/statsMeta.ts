@@ -103,6 +103,7 @@ const gearLabels = {
   coldPen:'%Cold Penetration', lightPen:'%Lightning Penetration',
   str:'Strength', dex:'Dexterity', int:'Intelligence', allAttributes:'All Attributes', accuracy:'Accuracy Rating',
   fireRes:'%Fire Resistance', coldRes:'%Cold Resistance', lightRes:'%Lightning Resistance', chaosRes:'%Chaos Resistance',
+  maxFireRes:'%Maximum Fire Resistance', maxColdRes:'%Maximum Cold Resistance', maxLightRes:'%Maximum Lightning Resistance',
   elemRes:'%All Elemental Resistances', maxRes:'%Maximum Elemental Resistances',
   mpPct:'%Increased Maximum Mana', armorPct:'%Increased Armour', evaPct:'%Increased Evasion', esPct:'%Increased Energy Shield',
   hybridLife:'Life and twice as much Armour', hybridPhys:'%Physical Damage and triple Accuracy',

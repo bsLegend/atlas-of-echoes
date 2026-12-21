@@ -1,3 +1,4 @@
+import { uniqueDropStyle } from './uniqueStyle';
 import { simulation } from '../engine/clock';
 import { stationColors } from './sanctuary';
 import { TILE_SIZE } from '../data/constants';
@@ -60,7 +61,7 @@ export function getMinimapLootMarker(l) {
   if (l.kind === 'item' && l.item) {
     const it = l.item;
     if (it.rarity === 'unique') {
-      const ut = it.utier ?? 2;
+      const ut = uniqueDropStyle(it).id;
       if (ut <= 1) return { shape:'star', color: ut === 0 ? '#fde047' : '#fb923c', r:6 };
       return { shape:'circle', color:'#f97316', r:4.4 };
     }

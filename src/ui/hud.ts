@@ -1,3 +1,4 @@
+import { hint, keyHints } from './keyHints';
 import { getSkillSockets } from '../engine/combat';
 import { gemArt } from './gemArt';
 import { bladeInterval } from '../engine/bladeVortex';
@@ -271,6 +272,7 @@ export function triggerDivineAlert(text = '✦ DIVINE ORB DROPPED! ✦', cls = '
 }
 
 export function showLootBanner(text, colorCls) {
+  text = keyHints(text);
   const wrap = document.getElementById('lootBanner');
   document.getElementById('lootBannerInner').innerHTML = `<div class="font-arpg font-bold text-base tracking-wider ${colorCls}">${text}</div>`;
   wrap.classList.remove('hidden'); clearTimeout(wrap._t);
@@ -304,6 +306,7 @@ function ascendancyDebuffs(e: Record<string,any>) {
 }
 
 function setHudText(id: string, value: string) {
+  value = keyHints(value);
   const el = document.getElementById(id);
   if (el && el.textContent !== value) el.textContent = value;
 }
@@ -429,7 +432,7 @@ export function updateHUD() {
 
   document.getElementById('ascChoose').hidden = !!state.ascendancyId || !getTotalAscendancyPoints(state.level) || !optionsFor(state.classId).length;
   const ptBadge = document.getElementById('unspentPtsBadge');
-  if (state.unspentPts > 0) { ptBadge.classList.remove('hidden'); ptBadge.textContent = `${state.unspentPts} Pt [P]`; ptBadge.onclick = ()=>openModal('tree'); }
+  if (state.unspentPts > 0) { ptBadge.classList.remove('hidden'); ptBadge.textContent = `${state.unspentPts} Pt ${hint("tree")}`; ptBadge.onclick = ()=>openModal('tree'); }
   else ptBadge.classList.add('hidden');
 
   const tribBtn = document.getElementById('ritualTributeBtn');
@@ -483,6 +486,7 @@ function updateOverrealmHUD() {
   if (panel.hidden !== !run) panel.hidden = !run;
   if (!run) return;
   const set = (id: string, value: string) => {
+    value = keyHints(value);
     const el = document.getElementById(id);
     if (el.textContent !== value) el.textContent = value;
   };
@@ -744,7 +748,7 @@ export function updateBarsHUD() {
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <span class="text-[9.5px] font-mono text-emerald-300">${totalParts.join(' · ')}</span>
-              <button data-action="open-strongbox" data-id="${nearBox.id}" class="arpg-btn rounded px-2 py-0.5 text-[10.5px] font-bold text-amber-200 border-amber-400/70">[E] Open</button>
+              <button data-action="open-strongbox" data-id="${nearBox.id}" class="arpg-btn rounded px-2 py-0.5 text-[10.5px] font-bold text-amber-200 border-amber-400/70">${hint("interact")} Open</button>
             </div>
           </div>
           <div class="flex-1 min-h-0 overflow-y-auto space-y-0.5 pr-1 border-y border-slate-700/60 py-1">${modListHtml}</div>

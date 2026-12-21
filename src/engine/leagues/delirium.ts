@@ -1,3 +1,4 @@
+import { keyHints } from '../../ui/keyHints';
 import { balanceBonusOrb } from '../../data/currencies';
 import { BIOMES } from '../../data/biomes';
 import { TILE_SIZE } from '../../data/constants';
@@ -365,7 +366,7 @@ export function enterSimulacrum() {
   newFog({x:center,y:center},'arena',20);
   activateDelirium();
   document.getElementById('zoneTitle').textContent='Simulacrum · T'+tier;
-  document.getElementById('zoneSub').textContent='[F] Start wave · [T] Leave arena';
+  document.getElementById('zoneSub').textContent = keyHints('[F] Start wave · [T] Leave arena');
   document.getElementById('btnPortal').classList.remove('hidden');
   document.getElementById('activeMapModsPanel').classList.add('hidden');
   refreshArena();

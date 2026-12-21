@@ -1,3 +1,4 @@
+import { keyHints } from '../../ui/keyHints';
 import { REALM_BIOMES } from '../../data/biomes';
 import { rareBossLifeMultiplier } from '../../data/enemyArchetypes';
 import { TILE_SIZE } from '../../data/constants';
@@ -380,7 +381,7 @@ function startBossRealm(realmId: BossRealmId, proc: LeagueProc) {
   const titleEl = document.getElementById('zoneTitle');
   if (titleEl) titleEl.textContent = `${def.icon} ${def.name} (T${tier})`;
   const subEl = document.getElementById('zoneSub');
-  if (subEl) subEl.textContent = `Monster Lv. ${baseMlvl} (Boss Lv. ${bossMlvl}) • Slay ${def.bossName} • [T] Hideout`;
+  if (subEl) subEl.textContent = keyHints(`Monster Lv. ${baseMlvl} (Boss Lv. ${bossMlvl}) • Slay ${def.bossName} • [T] Hideout`);
 
   audio.playBreachOpen?.();
   showLootBanner(
@@ -518,7 +519,7 @@ export function onBossRealmBossKilled(e: Record<string, any>): void {
   br.exitPortal = { x: e.x, y: e.y };
   runtime.effects.push({ type: 'nova', x: e.x, y: e.y, r: 190, life: 0.6, maxLife: 0.6, color: def.color });
   const subEl = document.getElementById('zoneSub');
-  if (subEl) subEl.textContent = `${def.bossName} Slain! • Loot & Return to Hideout [F] / [T]`;
+  if (subEl) subEl.textContent = keyHints(`${def.bossName} Slain! • Loot & Return to Hideout [F] / [T]`);
   updateHUD();
   saveGame();
 }

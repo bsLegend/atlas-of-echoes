@@ -95,8 +95,40 @@ test('custom keys persist and malformed or conflicting bindings reset', () => {
   assert.equal(migrateSave(save).skillKeys[1], 'Digit3');
   save.skillKeys[1] = 'Space';
   assert.deepEqual(migrateSave(save).skillKeys, DEFAULT_SKILL_KEYS);
-  save.skillKeys[2] = 'KeyK';
+  save.skillKeys[2] = '<invalid>';
   assert.deepEqual(migrateSave(save).skillKeys, DEFAULT_SKILL_KEYS);
+});
+
+const { rebind, bindings, keyFor, defaultControls, restoreControls, validSkillKeys } = await load('data/controls');
+
+test('every action can take movement, menu, modifier and navigation keys and survive migration', () => {
+  const save = createNewSave('ranger');
+  delete save.controls;
+  assert.deepEqual(migrateSave(save).controls, defaultControls());
+  for (const id of bindings) {
+    for (const key of ['KeyW', 'KeyK', 'Escape', 'ControlLeft', 'Tab', 'ArrowUp', 'F9']) {
+      const layout = { controls: defaultControls(), skillKeys: [...save.skillKeys] };
+      rebind(layout, id, key);
+      assert.ok(validSkillKeys(layout.skillKeys));
+      layout.controls = restoreControls(layout.controls, layout.skillKeys);
+      assert.equal(keyFor(layout, id), key, String(id));
+    }
+  }
+});
+
+test('swaps preserve unrelated shared defaults and unbound slots', () => {
+  const save = createNewSave('ranger');
+  rebind(save, 'left', 'KeyK');
+  assert.equal(save.controls.skills, 'KeyA');
+  rebind(save, 0, 'KeyD');
+  assert.equal(save.controls.right, '');
+  rebind(save, 1, 'KeyW');
+  assert.equal(save.controls.up, 'KeyQ');
+  assert.equal(save.skillKeys[2], '');
+  rebind(save, 3, '');
+  const restored = migrateSave(save);
+  assert.deepEqual(restored.skillKeys, ['KeyD', 'KeyW', '', '', 'KeyR', 'Space']);
+  assert.equal(restored.controls.interact, 'KeyE');
 });
 
 test('annulment preserves base, implicit and fractured stats and removes the desecrated copy', () => {

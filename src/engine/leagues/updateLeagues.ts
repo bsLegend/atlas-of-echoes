@@ -1,3 +1,4 @@
+import { keyHints } from '../../ui/keyHints';
 import type { LeagueArt } from '../../render/leagueArt';
 import { updateDelirium } from './delirium';
 import {
@@ -507,7 +508,7 @@ export function updateLeagues(dt) {
         al.reliquary = { x: al.curX, y: al.curY, opened: false };
         al.state = 'reward';
         audio?.playAfterlightBell?.();
-        spawnFloater(al.curX, al.curY - 40, `${cMeta.icon} RELIQUARY UNLOCKED [F]`, cMeta.color, true);
+        spawnFloater(al.curX, al.curY - 40, `${cMeta.icon} RELIQUARY UNLOCKED ${keyHints("[F]")}`, cMeta.color, true);
       }
     } else if (al.state === 'reward' && al.reliquary && !al.reliquary.opened) {
       hudLeague = 'afterlight';
@@ -537,6 +538,7 @@ export function updateLeagues(dt) {
       const src = './assets/leagues/' + hudLeague + '-badge.png';
       if (badge.getAttribute('src') !== src) badge.src = src;
       const label = document.getElementById('leagueHudText');
+      hudMsg = keyHints(hudMsg);
       if (label.textContent !== hudMsg) label.textContent = hudMsg;
     } else {
       pill.classList.add('hidden');

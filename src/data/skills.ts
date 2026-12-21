@@ -2,21 +2,7 @@ import { skillAtLevel } from './skillLevels';
 import { CURSE_SKILLS } from './curses';
 import type { SkillDef } from '../types';
 
-export const DEFAULT_SKILL_KEYS = ['RMB', 'KeyQ', 'KeyW', 'KeyE', 'KeyR', 'Space'];
-const extraKeys = { Space:'SPC', BracketLeft:'[', BracketRight:']', Backslash:'\\', Semicolon:';', Quote:"'", Comma:',', Period:'.', Slash:'/', Backquote:'~' };
-export function skillKeyLabel(code: string) {
-  return extraKeys[code] ?? code.replace(/^(Key|Digit)/, '').replace('Numpad', 'N');
-}
-
-// W and E retain their existing movement and interaction behavior.
-export function validSkillKey(code: string) {
-  return /^(Key[EHJQRWYZ]|Digit[3-9]|Numpad[1-9])$/.test(code) || Object.hasOwn(extraKeys, code);
-}
-
-export function validSkillKeys(keys: unknown): keys is string[] {
-  return Array.isArray(keys) && keys.length === DEFAULT_SKILL_KEYS.length && new Set(keys).size === keys.length &&
-    keys.every((code, i) => typeof code === 'string' && ((!i && code === 'RMB') || validSkillKey(code)));
-}
+export { DEFAULT_SKILL_KEYS, skillKeyLabel, validSkillKey, validSkillKeys } from './controls';
 
 export const AURAS: Record<string, any> = {
   determination:  { id:'determination',  name:'Determination',     icon:'\uE105', color:'#fb923c', res:50, desc:'+Armor & Physical Damage Reduction',              stats:{ armor:140, physDr:16 } },

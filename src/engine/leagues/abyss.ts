@@ -1,3 +1,4 @@
+import { keyHints } from '../../ui/keyHints';
 import { restoreParent, suspendMirage } from './sideArea';
 import { BIOMES } from '../../data/biomes';
 
@@ -256,7 +257,7 @@ export function enterAbyssalDepths(ab) {
   };
   runtime.totalMapMobs = runtime.enemies.length;
   document.getElementById('zoneTitle').textContent = `Abyssal Depths (Subrealm • T${runtime.mapTier})`;
-  document.getElementById('zoneSub').textContent = `Monster Lv. ${runtime.monsterLevel} • Slay the Abyssal Lich • [T] Return`;
+  document.getElementById('zoneSub').textContent = keyHints(`Monster Lv. ${runtime.monsterLevel} • Slay the Abyssal Lich • [T] Return`);
   recordLeagueQuestProgress('abyss', 'abyssDepths', 1);
   recordLeagueRun('abyss', 'completed');
   audio.playAbyssCrack();

@@ -1,9 +1,10 @@
+import { captureBinding } from './modals/controlsModal';
 import { renderFilterList } from './modals/lootFilterModal';
 import { collectMedium, spaceError } from '../state/gems';
 import { initHideoutEditor } from './modals/hideoutModal';
 import { interactDelirium, exitSimulacrum, startWave } from '../engine/leagues/delirium';
 import { lootLabels } from '../render/lootLabels';
-import { skillKeyLabel } from '../data/skills';
+import { gameplayActions, skillKeyLabel } from '../data/controls';
 import { EQUIP_SLOTS } from '../data/uniques';
 
 import { castSkill } from '../engine/combat';
@@ -263,27 +264,35 @@ export function initInput() {
   });
   window.addEventListener('mouseup', e => { if (e.button===0) runtime.mouse.left=false; if (e.button===2) runtime.mouse.right=false; }, true);
   const binding = document.getElementById('bindSkillKey');
-  binding.addEventListener('focus', () => { binding.textContent = 'Press a key (Esc cancels)'; });
+  binding.addEventListener('focus', () => { binding.textContent = 'Press any key'; });
   binding.addEventListener('blur', () => {
     binding.textContent = 'Rebind ' + skillKeyLabel(state.skillKeys[runtime.inspectSkillSlot || 0]);
   });
   window.addEventListener('keydown', e => {
+    if (!e.code) return;
+    const keys = state.controls;
+    if (runtime.modalOpen === 'controls' && captureBinding(e)) return;
     if (runtime.modalOpen === 'hideout') {
-      if (e.code === 'Escape') closeModal();
+      if (e.code === keys.close) { e.preventDefault(); closeModal(); }
       return;
     }
-    if ((document.getElementById('modifierIndex') as HTMLDialogElement)?.open) return;
-    if (runtime.modalOpen === 'skills' && document.activeElement === binding && e.code !== 'Tab') {
+    const modifierIndex = document.getElementById('modifierIndex') as HTMLDialogElement;
+    if (modifierIndex?.open) {
+      if (e.code === 'Escape' || e.code === keys.close) e.preventDefault();
+      if (!e.repeat && e.code === keys.close) modifierIndex.close();
+      return;
+    }
+    if (runtime.modalOpen === 'skills' && document.activeElement === binding) {
       e.preventDefault();
-      if (e.code === 'Escape') binding.blur();
-      else if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) changeSkillKey(e.code);
+      if (!e.repeat) changeSkillKey(e.code);
       return;
     }
-    if (document.activeElement?.matches('input, #filterList textarea, #filterList select')) {
-      if (e.code === 'Enter' && document.activeElement.id.endsWith('LoadoutName')) {
+    if (document.activeElement?.matches('input, textarea, select, [contenteditable=true]')) {
+      if (e.code === keys.rename && document.activeElement.id.endsWith('LoadoutName')) {
+        e.preventDefault();
         (document.activeElement as HTMLInputElement).blur();
       }
-      if (e.code === 'Escape') {
+      if (e.code === keys.close && e.key.length > 1 && !['Shift','Control','Alt','Meta','Backspace','Delete'].includes(e.key)) {
         if (isConfirmPopupOpen()) closeConfirmPopup();
         else if (isSupportPickerOpen()) closeSupportPicker();
         else if (isOutlawSequenceIndexOpen()) closeOutlawSequenceIndex();
@@ -294,7 +303,8 @@ export function initInput() {
     // Held keys can keep repeating through a popup or focus loss.
     if (e.repeat && !runtime.keys[e.code]) return;
     audio.init();
-    if (e.code === 'Escape') {
+    if (e.code === keys.close) {
+      e.preventDefault();
       if (isConfirmPopupOpen()) { closeConfirmPopup(); return; }
       if (isSupportPickerOpen()) { closeSupportPicker(); return; }
       if (isOutlawSequenceIndexOpen()) { closeOutlawSequenceIndex(); return; }
@@ -303,33 +313,29 @@ export function initInput() {
       if (runtime.modalOpen === 'inv' && runtime.craftOpen) { closeCraftBench(); return; }
       toggleHudDrawer(null); closeModal(); return;
     }
-    if (e.code === 'Tab') { e.preventDefault(); runtime.tabMap = !runtime.tabMap; document.getElementById('minimapBox').classList.toggle('hidden', runtime.tabMap); return; }
-    if (e.code === 'KeyC' && runtime.modalOpen === 'stats') { closeModal(); return; }
-    if (e.code === 'KeyO' && runtime.modalOpen === 'realms') { closeModal(); return; }
-    if (e.code === 'KeyU' && runtime.modalOpen === 'codex') { closeModal(); return; }
+    if (runtime.modalOpen === 'controls') return;
+    if (e.code === keys.overlay) { e.preventDefault(); runtime.tabMap = !runtime.tabMap; document.getElementById('minimapBox').classList.toggle('hidden', runtime.tabMap); return; }
+    if (e.code === keys.stats && runtime.modalOpen === 'stats') { closeModal(); return; }
+    if (e.code === keys.realms && runtime.modalOpen === 'realms') { closeModal(); return; }
+    if (e.code === keys.codex && runtime.modalOpen === 'codex') { closeModal(); return; }
     if (runtime.modalOpen) return;
+    if (!gameplayActions.some(id => keys[id] === e.code) && !state.skillKeys.includes(e.code)) return;
+    e.preventDefault();
     runtime.keys[e.code] = true;
-    if (!e.ctrlKey && !e.metaKey && !e.altKey) {
-      const isZoomIn = e.key === '+' || e.code === 'NumpadAdd' || (e.key === '=' && e.code === 'Equal');
-      const isZoomOut = e.key === '-' || e.code === 'NumpadSubtract';
-      if (isZoomIn) { e.preventDefault(); adjustMinimapZoom(1); return; }
-      if (isZoomOut) { e.preventDefault(); adjustMinimapZoom(-1); return; }
-    }
+    if (e.code === keys.zoomIn || e.code === keys.zoomInAlt) { adjustMinimapZoom(1); return; }
+    if (e.code === keys.zoomOut || e.code === keys.zoomOutAlt) { adjustMinimapZoom(-1); return; }
     if (runtime.tabMap) {
-      if (e.code === 'ArrowLeft' || e.code === 'ArrowRight' || e.code === 'ArrowUp' || e.code === 'ArrowDown') {
-        e.preventDefault();
-        if (!e.repeat) {
-          const dx = e.code === 'ArrowLeft' ? -24 : e.code === 'ArrowRight' ? 24 : 0;
-          const dy = e.code === 'ArrowUp' ? -24 : e.code === 'ArrowDown' ? 24 : 0;
-          panTabMap(dx, dy);
-        }
+      const dx = e.code === keys.panLeft ? -24 : e.code === keys.panRight ? 24 : 0;
+      const dy = e.code === keys.panUp ? -24 : e.code === keys.panDown ? 24 : 0;
+      if (dx || dy) {
+        if (!e.repeat) panTabMap(dx, dy);
         return;
       }
-      if (e.code === 'Digit0' || e.code === 'Numpad0' || e.code === 'Home') {
-        e.preventDefault(); resetTabMapOffset(); return;
+      if ([keys.center, keys.centerAlt, keys.home].includes(e.code)) {
+        resetTabMapOffset(); return;
       }
     }
-    if (e.code === 'KeyE' && !e.repeat && runtime.mode === 'map' && tryInteractMapEventNearby()) {
+    if (e.code === keys.interact && !e.repeat && runtime.mode === 'map' && tryInteractMapEventNearby()) {
       runtime.keys[e.code] = false;
       return;
     }
@@ -338,28 +344,28 @@ export function initInput() {
       e.preventDefault();
       if (!e.repeat && state.hotbar[slot]) castSkill(state.hotbar[slot], runtime.mouse.wx, runtime.mouse.wy);
     }
-    else if (e.code === 'Digit1') useFlask('hp');
-    else if (e.code === 'Digit2') useFlask('mp');
-    else if (e.code === 'KeyM') openModal('map');
-    else if (e.code === 'KeyK') openModal('skills');
-    else if (e.code === 'KeyP') openModal('tree');
-    else if (e.code === 'KeyL') openModal('atlas');
-    else if (e.code === 'KeyB') openModal('gacha');
-    else if (e.code === 'KeyI') openModal('inv');
-    else if (e.code === 'KeyC') openModal('stats');
-    else if (e.code === 'KeyV') openModal('vendor');
-    else if (e.code === 'KeyX') openModal('expedition');
-    else if (e.code === 'KeyO') openModal('realms');
-    else if (e.code === 'KeyN') openModal('outlaw');
-    else if (e.code === 'KeyU') openModal('codex');
-    else if (e.code === 'KeyG' && runtime.mode === 'map' && runtime.ritual && (runtime.ritual.completed > 0 || runtime.ritual.tribute > 0)) openModal('ritual');
-    else if (e.code === 'KeyF') {
+    else if (e.code === keys.hp) useFlask('hp');
+    else if (e.code === keys.mp) useFlask('mp');
+    else if (e.code === keys.map) openModal('map');
+    else if (e.code === keys.skills) openModal('skills');
+    else if (e.code === keys.tree) openModal('tree');
+    else if (e.code === keys.atlas) openModal('atlas');
+    else if (e.code === keys.gacha) openModal('gacha');
+    else if (e.code === keys.inv) openModal('inv');
+    else if (e.code === keys.stats) openModal('stats');
+    else if (e.code === keys.vendor) openModal('vendor');
+    else if (e.code === keys.expedition) openModal('expedition');
+    else if (e.code === keys.realms) openModal('realms');
+    else if (e.code === keys.outlaw) openModal('outlaw');
+    else if (e.code === keys.codex) openModal('codex');
+    else if (e.code === keys.ritual && runtime.mode === 'map' && runtime.ritual && (runtime.ritual.completed > 0 || runtime.ritual.tribute > 0)) openModal('ritual');
+    else if (e.code === keys.activate) {
       if (runtime.inSimulacrum) { if (!e.repeat) startWave(); return; }
       if (e.repeat && runtime.overrealm) return;
       if ((!e.repeat && interactMirage()) || interactOverrealm()) return;
       if (!tryInteractMapEventNearby()) tryActivateRitualNearby();
     }
-    else if (!e.repeat && e.code === 'KeyT' && runtime.mode === 'map') usePortal();
+    else if (!e.repeat && e.code === keys.portal && runtime.mode === 'map') usePortal();
   });
   window.addEventListener('keyup', e => { runtime.keys[e.code] = false; }, true);
   window.addEventListener('blur', clearGameplayInput);

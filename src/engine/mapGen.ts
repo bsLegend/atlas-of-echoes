@@ -1,3 +1,4 @@
+import { keyHints } from '../ui/keyHints';
 import type { GeneratedLayout, MirageEncounters } from '../types';
 import { MIRAGE_CHANCE, rollWish } from '../data/mirage';
 import { center as hideoutCenter, createLayout } from '../data/hideout';
@@ -87,7 +88,7 @@ export function enterHideout() {
   document.getElementById('zoneTitle').textContent = 'Sanctuary Hideout';
   document.getElementById('zoneSub').textContent = `Endgame Hub • Player Lv. ${state.level}`;
   document.getElementById('minimapBox').classList.add('in-hideout');
-  document.getElementById('btnPortal').title = 'Town Portal [T]';
+  document.getElementById('btnPortal').title = keyHints('Town Portal [T]');
   document.getElementById('btnPortal').classList.add('hidden');
   document.getElementById('activeMapModsPanel').classList.add('hidden');
   document.getElementById('targetBarWrap').classList.add('hidden');

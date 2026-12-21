@@ -1,3 +1,4 @@
+import { refreshKeyHints } from './ui/keyHints';
 import './styles/main.css';
 import './styles/astral.css';
 
@@ -123,6 +124,7 @@ function showCharacter() {
   document.getElementById('minimapBox').classList.remove('hidden');
   if (!state.shopStock?.length) rollShopStock(false);
   enterHideout();
+  refreshKeyHints();
   if (needsFirstCharacter()) startCharacterCreation(0);
 }
 

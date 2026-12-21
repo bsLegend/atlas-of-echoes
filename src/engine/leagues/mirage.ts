@@ -1,3 +1,4 @@
+import { keyHints } from '../../ui/keyHints';
 import { runtime } from '../../state/store';
 import { Engine3D } from '../../render/engine3d';
 import { showLootBanner, updateHUD } from '../../ui/hud';
@@ -21,7 +22,7 @@ function refresh() {
   runtime.targetEnemy = null;
   runtime._castHits = new Map();
   runtime.mouse.left = runtime.mouse.right = false;
-  document.getElementById('btnPortal').title = runtime.mirage ? 'Leave Mirage [T]' : 'Town Portal [T]';
+  document.getElementById('btnPortal').title = keyHints(runtime.mirage ? 'Leave Mirage [T]' : 'Town Portal [T]');
   document.getElementById('hudMapPack').textContent = 'Pack: +' + runtime.mapStats.pack + '%';
   document.getElementById('leagueHudPill').classList.add('hidden');
   rebuildSpatial();

@@ -979,6 +979,8 @@ export interface SaveState {
   skillSockets: Record<string, number>;
   hotbar: Array<string | null>;
   skillKeys: string[];
+  /** Physical key codes for non-skill actions. Empty strings indicate unbound actions. */
+  controls: import('./data/controls').Controls;
   dashSkill?: string;
   dashLevels?: Record<string, number>;
   skillSupports: Record<string, Array<string | null>>;

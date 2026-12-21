@@ -1,3 +1,4 @@
+import { keyHints } from '../../ui/keyHints';
 import { restoreParent, suspendMirage } from './sideArea';
 import { BIOMES } from '../../data/biomes';
 import { TILE_SIZE } from '../../data/constants';
@@ -848,7 +849,7 @@ function startVault(vaultTier: number, proc: LeagueProc) {
   };
   runtime.totalMapMobs = runtime.enemies.length;
   document.getElementById('zoneTitle')!.textContent = `TOWER Central Vault (Tier ${vaultTier})`;
-  document.getElementById('zoneSub')!.textContent = `Monster Lv. ${runtime.monsterLevel} • Defeat Director Thorne • [T] / [F] Exit`;
+  document.getElementById('zoneSub')!.textContent = keyHints(`Monster Lv. ${runtime.monsterLevel} • Defeat Director Thorne • [T] / [F] Exit`);
   audio?.playOutlawSiren?.();
   showLootBanner(`\uE110 BREACHED TOWER CENTRAL VAULT TIER ${vaultTier}!`, 'text-amber-300');
   if (typeof Engine3D !== 'undefined' && Engine3D.active) Engine3D.rebuildLevel();

@@ -79,8 +79,8 @@
     <div id="levelUpToast" class="hidden pointer-events-auto">
       <div class="arpg-panel level-pulse rounded-full px-5 py-1.5 flex items-center gap-3 border-amber-400">
         <span class="font-arpg font-bold text-sm text-amber-300">✦ LEVEL UP!</span>
-        <button data-action="open-modal" data-arg="skills" class="arpg-btn rounded-full px-3 py-0.5 text-xs font-semibold text-cyan-300">[K] Skills</button>
-        <button data-action="open-modal" data-arg="tree" class="arpg-btn rounded-full px-3 py-0.5 text-xs font-semibold text-purple-300">[P] Tree</button>
+        <button data-action="open-modal" data-arg="skills" class="arpg-btn rounded-full px-3 py-0.5 text-xs font-semibold text-cyan-300"><span data-key-hint="skills">[K]</span> Skills</button>
+        <button data-action="open-modal" data-arg="tree" class="arpg-btn rounded-full px-3 py-0.5 text-xs font-semibold text-purple-300"><span data-key-hint="tree">[P]</span> Tree</button>
       </div>
     </div>
     <div id="strongboxPrompt" class="hidden pointer-events-auto"></div>
@@ -139,7 +139,7 @@
       <span title="Sequence Mod Chips (Base)" class="text-slate-300">&#xE115; Base Mods: <b id="hudBaseMod">0</b></span>
     </div>
     <div id="buffRow" class="flex flex-wrap gap-1 items-center max-w-full pointer-events-none">
-      <button id="ritualTributeBtn" data-action="open-modal" data-arg="ritual" class="hidden arpg-btn rounded-md px-2.5 py-0.5 text-[11px] font-bold text-rose-300 border-rose-500/70 pointer-events-auto">&#xE106; Tribute: <b id="hudTribute">0</b> [G]</button>
+      <button id="ritualTributeBtn" data-action="open-modal" data-arg="ritual" class="hidden arpg-btn rounded-md px-2.5 py-0.5 text-[11px] font-bold text-rose-300 border-rose-500/70 pointer-events-auto">&#xE106; Tribute: <b id="hudTribute">0</b> <span data-key-hint="ritual">[G]</span></button>
       <div id="buffSummary">
         <button id="buffToggle" hidden class="arpg-btn pointer-events-auto" aria-expanded="false" aria-controls="buffBar" aria-label="Toggle effect details" title="Toggle effect details" data-action="toggle-buffs">All</button>
         <div id="buffBar"></div>
@@ -150,12 +150,12 @@
   <!-- Top-Right: Torchlight Quick Dock, Chamfered Minimap & Sub-Menu Drawer -->
   <div id="topRightHud" class="fixed top-2.5 right-2.5 z-20 flex flex-col items-end gap-1.5">
     <div class="tl-panel p-1.5 flex items-center gap-1 flex-wrap justify-end">
-      <button data-action="open-modal" data-arg="inv" class="arpg-btn rounded px-2.5 py-1 text-[11px] font-bold text-emerald-300" title="Gear & Crafting [I]">Gear <span class="text-[9px] text-slate-400">[I]</span></button>
-      <button id="btnHudStats" data-action="open-modal" data-arg="stats" class="arpg-btn rounded px-2.5 py-1 text-[11px] font-bold text-amber-200" title="Full Character Stats [C]">Stats <span class="text-[9px] text-slate-400">[C]</span></button>
-      <button data-action="open-modal" data-arg="skills" class="arpg-btn rounded px-2.5 py-1 text-[11px] font-bold text-cyan-300" title="Skills, Dashes & Auras [K]">Skills <span class="text-[9px] text-slate-400">[K]</span></button>
-      <button data-action="open-modal" data-arg="map" class="arpg-btn rounded px-2.5 py-1 text-[11px] font-bold text-amber-300" title="Map Device [M]">Atlas <span class="text-[9px] text-slate-400">[M]</span></button>
-      <button data-action="open-modal" data-arg="gacha" class="arpg-btn rounded px-2.5 py-1 text-[11px] font-bold text-pink-300" title="Pactspirit Sanctuary [B]">Pets <span class="text-[9px] text-slate-400">[B]</span></button>
-      <button id="btnPortal" class="hidden arpg-btn rounded px-2.5 py-1 text-[11px] font-bold text-cyan-200" title="Town Portal [T]">&#xE10A; [T]</button>
+      <button data-action="open-modal" data-arg="inv" class="arpg-btn rounded px-2.5 py-1 text-[11px] font-bold text-emerald-300" data-key-title="Gear & Crafting [I]">Gear <span class="text-[9px] text-slate-400"><span data-key-hint="inv">[I]</span></span></button>
+      <button id="btnHudStats" data-action="open-modal" data-arg="stats" class="arpg-btn rounded px-2.5 py-1 text-[11px] font-bold text-amber-200" data-key-title="Full Character Stats [C]">Stats <span class="text-[9px] text-slate-400"><span data-key-hint="stats">[C]</span></span></button>
+      <button data-action="open-modal" data-arg="skills" class="arpg-btn rounded px-2.5 py-1 text-[11px] font-bold text-cyan-300" data-key-title="Skills, Dashes & Auras [K]">Skills <span class="text-[9px] text-slate-400"><span data-key-hint="skills">[K]</span></span></button>
+      <button data-action="open-modal" data-arg="map" class="arpg-btn rounded px-2.5 py-1 text-[11px] font-bold text-amber-300" data-key-title="Map Device [M]">Atlas <span class="text-[9px] text-slate-400"><span data-key-hint="map">[M]</span></span></button>
+      <button data-action="open-modal" data-arg="gacha" class="arpg-btn rounded px-2.5 py-1 text-[11px] font-bold text-pink-300" data-key-title="Pactspirit Sanctuary [B]">Pets <span class="text-[9px] text-slate-400"><span data-key-hint="gacha">[B]</span></span></button>
+      <button id="btnPortal" class="hidden arpg-btn rounded px-2.5 py-1 text-[11px] font-bold text-cyan-200" data-key-title="Town Portal [T]">&#xE10A; <span data-key-hint="portal">[T]</span></button>
       <button data-action="toggle-hud-drawer" data-arg="menu" class="arpg-btn rounded px-2.5 py-1 text-[11px] font-bold text-orange-300 border-orange-400/60">≡ Menu</button>
     </div>
 
@@ -163,32 +163,33 @@
       <div>
         <div class="text-[9.5px] uppercase tracking-wider text-orange-300/90 font-bold mb-1">Character & Build</div>
         <div class="grid grid-cols-2 gap-1.5">
-          <button data-action="open-modal" data-arg="inv" class="arpg-btn rounded py-1 text-emerald-300 font-semibold">&#xE112; Gear & Craft [I]</button>
-          <button data-action="open-modal" data-arg="skills" class="arpg-btn rounded py-1 text-cyan-300 font-semibold">&#xE102; Skills [K]</button>
-          <button data-action="open-modal" data-arg="tree" class="arpg-btn rounded py-1 text-purple-300 font-semibold">&#xE11C; Passives [P]</button>
+          <button data-action="open-modal" data-arg="inv" class="arpg-btn rounded py-1 text-emerald-300 font-semibold">&#xE112; Gear & Craft <span data-key-hint="inv">[I]</span></button>
+          <button data-action="open-modal" data-arg="skills" class="arpg-btn rounded py-1 text-cyan-300 font-semibold">&#xE102; Skills <span data-key-hint="skills">[K]</span></button>
+          <button data-action="open-modal" data-arg="tree" class="arpg-btn rounded py-1 text-purple-300 font-semibold">&#xE11C; Passives <span data-key-hint="tree">[P]</span></button>
           <button id="btnClassSwitch" data-action="open-modal" data-arg="characters" class="arpg-btn rounded py-1 text-slate-200 font-semibold">&#xE101; Change Char</button>
-          <button data-action="open-modal" data-arg="stats" class="col-span-2 arpg-btn rounded py-1 text-amber-200 font-semibold">&#xE126; Full Character Stats [C]</button>
+          <button data-action="open-modal" data-arg="stats" class="col-span-2 arpg-btn rounded py-1 text-amber-200 font-semibold">&#xE126; Full Character Stats <span data-key-hint="stats">[C]</span></button>
         </div>
       </div>
       <div>
         <div class="text-[9.5px] uppercase tracking-wider text-orange-300/90 font-bold mb-1">Atlas, Pactspirits & Trade</div>
         <div class="grid grid-cols-2 gap-1.5">
-          <button data-action="open-modal" data-arg="map" class="arpg-btn rounded py-1 text-amber-300 font-semibold">&#xE11B; Map Device [M]</button>
-          <button data-action="open-modal" data-arg="atlas" class="arpg-btn rounded py-1 text-fuchsia-300 font-semibold">&#xE10A; League Trees [L]</button>
-          <button data-action="open-modal" data-arg="gacha" class="arpg-btn rounded py-1 text-pink-300 font-semibold">&#xE100; Pactspirits [B]</button>
-          <button data-action="open-modal" data-arg="vendor" class="arpg-btn rounded py-1 text-yellow-300 font-semibold">&#xE135; Vendor [V]</button>
-          <button data-action="open-modal" data-arg="expedition" class="col-span-2 arpg-btn rounded py-1 text-sky-300 font-semibold">&#xE118; Kalguuran Exchange [X]</button>
-          <button data-action="open-modal" data-arg="realms" class="col-span-2 arpg-btn rounded py-1 text-purple-300 font-semibold">&#xE10A; Boss Realms [O]</button>
-          <button data-action="open-modal" data-arg="outlaw" class="col-span-2 arpg-btn rounded py-1 text-amber-300 font-semibold">&#xE108; Black Market Fixer [N]</button>
-          <button data-action="open-modal" data-arg="codex" class="col-span-2 arpg-btn rounded py-1 text-orange-300 font-semibold">&#xE11B; Unique Codex [U]</button>
+          <button data-action="open-modal" data-arg="map" class="arpg-btn rounded py-1 text-amber-300 font-semibold">&#xE11B; Map Device <span data-key-hint="map">[M]</span></button>
+          <button data-action="open-modal" data-arg="atlas" class="arpg-btn rounded py-1 text-fuchsia-300 font-semibold">&#xE10A; League Trees <span data-key-hint="atlas">[L]</span></button>
+          <button data-action="open-modal" data-arg="gacha" class="arpg-btn rounded py-1 text-pink-300 font-semibold">&#xE100; Pactspirits <span data-key-hint="gacha">[B]</span></button>
+          <button data-action="open-modal" data-arg="vendor" class="arpg-btn rounded py-1 text-yellow-300 font-semibold">&#xE135; Vendor <span data-key-hint="vendor">[V]</span></button>
+          <button data-action="open-modal" data-arg="expedition" class="col-span-2 arpg-btn rounded py-1 text-sky-300 font-semibold">&#xE118; Kalguuran Exchange <span data-key-hint="expedition">[X]</span></button>
+          <button data-action="open-modal" data-arg="realms" class="col-span-2 arpg-btn rounded py-1 text-purple-300 font-semibold">&#xE10A; Boss Realms <span data-key-hint="realms">[O]</span></button>
+          <button data-action="open-modal" data-arg="outlaw" class="col-span-2 arpg-btn rounded py-1 text-amber-300 font-semibold">&#xE108; Black Market Fixer <span data-key-hint="outlaw">[N]</span></button>
+          <button data-action="open-modal" data-arg="codex" class="col-span-2 arpg-btn rounded py-1 text-orange-300 font-semibold">&#xE11B; Unique Codex <span data-key-hint="codex">[U]</span></button>
         </div>
       </div>
       <div>
         <div class="text-[9.5px] uppercase tracking-wider text-orange-300/90 font-bold mb-1">Utility & Display</div>
         <div class="grid grid-cols-2 gap-1.5 mb-1.5">
+          <button data-action="open-modal" data-arg="controls" class="arpg-btn col-span-2 py-1 font-semibold text-cyan-200">Key Bindings</button>
           <button id="btnMagnet" class="arpg-btn rounded py-1 font-semibold text-amber-300">&#xE12E; ON</button>
           <button id="btnLootFilter" data-action="open-modal" data-arg="lootFilter" aria-haspopup="dialog" class="arpg-btn rounded py-1 font-semibold text-emerald-300">&#xE12C; Filter: ALL</button>
-          <button id="btnTabMap" class="arpg-btn rounded py-1 font-semibold text-cyan-200">&#xE11B; TAB Map</button>
+          <button id="btnTabMap" class="arpg-btn rounded py-1 font-semibold text-cyan-200">&#xE11B; <span data-key-hint="overlay">[Tab]</span> Map</button>
           <button id="btnTestAudio" class="arpg-btn rounded py-1 font-semibold text-amber-100">&#xE12A; Drops</button>
         </div>
         <div class="flex items-center gap-2 bg-black/55 rounded px-2 py-1 border border-amber-500/25">
@@ -245,18 +246,18 @@
         <span id="charInfoText" class="font-arpg font-bold text-amber-200 tracking-wide">Lv.1 Berserker</span>
         <div class="flex items-center gap-1.5">
           <button id="ascChoose" data-action="pick-ascendancy" class="ascReady" hidden>★ Choose Ascendancy</button>
-          <span id="unspentPtsBadge" class="hidden px-2 py-0.5 rounded bg-purple-500/20 border border-purple-400/70 text-purple-200 font-bold cursor-pointer">2 Pts [P]</span>
+          <span id="unspentPtsBadge" class="hidden px-2 py-0.5 rounded bg-purple-500/20 border border-purple-400/70 text-purple-200 font-bold cursor-pointer">2 Pts <span data-key-hint="tree">[P]</span></span>
         </div>
       </div>
 
       <div class="flex items-center gap-1.5 flex-wrap justify-center">
-        <button id="btnFlaskHp" class="tl-skill-btn relative w-9 h-11 rounded-md flex flex-col items-center justify-center text-xs" title="Life Flask (1)">
+        <button id="btnFlaskHp" class="tl-skill-btn relative w-9 h-11 rounded-md flex flex-col items-center justify-center text-xs" data-key-title="Life Flask [1]">
           <span>&#xE129;</span><span id="flaskHpCharges" class="text-[9px] text-red-300 font-mono">5/5</span>
-          <span class="absolute -top-1.5 -left-1 text-[8.5px] bg-black/95 px-1 rounded border border-red-400/40 text-slate-200 font-mono">1</span>
+          <span class="absolute -top-1.5 -left-1 text-[8.5px] bg-black/95 px-1 rounded border border-red-400/40 text-slate-200 font-mono"><span data-key-hint="hp">[1]</span></span>
         </button>
-        <button id="btnFlaskMp" class="tl-skill-btn relative w-9 h-11 rounded-md flex flex-col items-center justify-center text-xs" title="Mana Flask (2)">
+        <button id="btnFlaskMp" class="tl-skill-btn relative w-9 h-11 rounded-md flex flex-col items-center justify-center text-xs" data-key-title="Mana Flask [2]">
           <span>&#xE106;</span><span id="flaskMpCharges" class="text-[9px] text-blue-300 font-mono">5/5</span>
-          <span class="absolute -top-1.5 -left-1 text-[8.5px] bg-black/95 px-1 rounded border border-blue-400/40 text-slate-200 font-mono">2</span>
+          <span class="absolute -top-1.5 -left-1 text-[8.5px] bg-black/95 px-1 rounded border border-blue-400/40 text-slate-200 font-mono"><span data-key-hint="mp">[2]</span></span>
         </button>
         <div class="w-px h-9 bg-orange-400/30 mx-0.5"></div>
         <div id="skillBar" class="flex items-center gap-2"></div>
@@ -346,7 +347,7 @@
       <button id="importCharacter" data-action="character-slot" data-arg="import" class="arpg-btn rounded px-3 py-1 mb-3 text-xs">Import Character</button>
       <div id="classCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-3"></div>
       <div class="text-[11px] text-slate-400 bg-black/45 rounded-lg p-2.5 border border-amber-500/20">
-        <b class="text-amber-300">Controls:</b> Hold <b>Left-Click</b> (or WASD) to move • <b>Right-Click / Q / W / E / R / Space</b> for active skills • <b>Shift</b> Hold Position • <b>1 & 2</b> Flasks • <b>TAB</b> Translucent Map Overlay • <b>+ / -</b> Minimap Zoom • <b>T</b> Town Portal.
+        <b class="text-amber-300">Default controls:</b> Hold <b>Left-Click</b> (or WASD) to move • <b>Right-Click / Q / W / E / R / Space</b> for active skills • <b>Shift</b> Hold Position • <b>1 & 2</b> Flasks • <b>TAB</b> Translucent Map Overlay • <b>+ / -</b> Minimap Zoom • <b>T</b> Town Portal.
       </div>
     </div>
 
@@ -354,7 +355,7 @@
     <div id="modal-hideout" class="modal-box hidden arpg-panel p-5" role="dialog" aria-labelledby="hideoutTitle">
       <div class="flex items-center justify-between gap-2">
         <h2 id="hideoutTitle" class="font-arpg font-bold text-lg">Edit Hideout</h2>
-        <button class="arpg-btn px-3 py-1 text-xs" data-action="close-modal">Cancel [Esc]</button>
+        <button class="arpg-btn px-3 py-1 text-xs" data-action="close-modal">Cancel <span data-key-hint="close">[Esc]</span></button>
       </div>
       <div class="hideout-workspace">
         <canvas id="hideoutPlan" aria-label="Hideout floor plan"></canvas>
@@ -375,7 +376,7 @@
       <p class="text-sm text-slate-300 mt-3">Enter a copy of this map with its modifiers. Defeat the djinn’s wardens to open the return portal.</p>
       <p id="mirageWish" class="my-5 py-3 border-y border-amber-200/30 text-amber-200 font-semibold"></p>
       <button id="acceptWish" data-action="enter-mirage" class="arpg-btn px-4 py-2 text-cyan-300">Accept &amp; enter</button>
-      <button data-action="close-modal" class="arpg-btn px-4 py-2">Later [Esc]</button>
+      <button data-action="close-modal" class="arpg-btn px-4 py-2">Later <span data-key-hint="close">[Esc]</span></button>
     </div>
     <div id="modal-map" class="modal-box hidden arpg-panel rounded-xl max-w-6xl w-full p-5 max-h-[90vh] overflow-y-auto">
       <div class="flex justify-between items-center mb-3">
@@ -383,7 +384,7 @@
           <h2 class="font-arpg text-xl font-bold text-amber-300">ATLAS MAP DEVICE</h2>
           <p class="text-xs text-slate-400">6400×6400 Endgame Maps. Monster Level scales dynamically to <b>Player Level + (Tier − 1) × 2</b>.</p>
         </div>
-        <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs">✕ [ESC]</button>
+        <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs">✕ <span data-key-hint="close">[ESC]</span></button>
       </div>
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <div class="lg:col-span-4">
@@ -426,8 +427,22 @@
             <span id="mapAtlasQuestsCount" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-950/60 border border-amber-500/40 text-amber-200">0 Active</span>
           </div>
           <div id="mapAtlasQuestsList" class="space-y-1.5 overflow-y-auto pr-1 flex-1"></div>
-          <button data-action="open-modal" data-arg="atlas" class="mt-2 w-full arpg-btn rounded py-1 text-[10.5px] font-semibold text-fuchsia-300">&#xE10A; Open Atlas Tree [L]</button>
+          <button data-action="open-modal" data-arg="atlas" class="mt-2 w-full arpg-btn rounded py-1 text-[10.5px] font-semibold text-fuchsia-300">&#xE10A; Open Atlas Tree <span data-key-hint="atlas">[L]</span></button>
         </div>
+      </div>
+    </div>
+
+    <div id="modal-controls" class="modal-box hidden arpg-panel max-w-3xl w-full p-5" role="dialog" aria-labelledby="bindingsTitle">
+      <div class="flex items-center justify-between mb-3">
+        <h2 id="bindingsTitle" class="font-arpg text-xl font-bold">Key Bindings</h2>
+        <button data-action="close-modal" class="arpg-btn px-3 py-1 text-xs">Close <span data-key-hint="close">[Esc]</span></button>
+      </div>
+      <p class="text-xs text-slate-300">Select a binding and press any key. Occupied keys swap when possible. Shared keys may leave an action unbound.</p>
+      <div id="bindingList" class="flex-1 min-h-0 overflow-y-auto my-3 pr-2"></div>
+      <div class="flex items-center justify-between gap-3 text-xs">
+        <span id="bindingStatus" class="text-cyan-200" role="status"></span>
+        <button id="bindRmb" class="arpg-btn hidden shrink-0 px-3 py-1" data-action="edit-binding" data-arg="rmb">Use right click</button>
+        <button class="arpg-btn shrink-0 px-3 py-1" data-action="edit-binding" data-arg="reset">Restore defaults</button>
       </div>
     </div>
 
@@ -440,7 +455,7 @@
             <span id="modalEnergyInfo" class="px-2 py-0.5 rounded bg-blue-950/50 border border-sky-500/40 text-sky-200"></span>
           </div>
         </div>
-        <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs font-bold">✕ [ESC]</button>
+        <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs font-bold">✕ <span data-key-hint="close">[ESC]</span></button>
       </div>
 
       <div id="gemNotice" role="status" class="hidden text-xs text-amber-200 mb-2"></div>
@@ -458,8 +473,8 @@
         </div>
         <div class="flex flex-wrap gap-2 items-center text-xs">
           <button id="bindSkillKey" class="arpg-btn px-3 py-1 text-cyan-200"></button>
-          <button data-action="reset-skill-keys" class="arpg-btn px-2 py-1">Reset keys</button>
-          <span id="skillKeyHint" aria-live="polite" class="text-slate-400">W also moves up. E interacts first. Duplicate bindings swap.</span>
+          <button data-action="open-modal" data-arg="controls" class="arpg-btn px-2 py-1">All bindings</button>
+          <span id="skillKeyHint" aria-live="polite" class="text-slate-400"></span>
         </div>
         <div id="skillInspectorPanel" class="bg-[#080c15]/90 border border-cyan-500/35 rounded-xl p-3.5"></div>
         <div class="text-[11px] text-amber-200/90 bg-amber-950/25 border border-amber-500/30 rounded-lg p-2">
@@ -508,7 +523,7 @@
           <button id="btnSaveTree" data-action="save-tree" class="arpg-btn rounded px-3 py-1 text-xs font-bold text-emerald-300" disabled>Save Changes</button>
           <button id="btnDiscardTree" data-action="discard-tree" class="arpg-btn rounded px-3 py-1 text-xs" disabled>Discard</button>
           <button data-action="respec-tree" class="arpg-btn rounded px-2.5 py-1 text-xs text-rose-300">Respec (150g)</button>
-          <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs">✕ [ESC]</button>
+          <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs">✕ <span data-key-hint="close">[ESC]</span></button>
         </div>
       </div>
       <div class="relative flex-1 rounded-lg overflow-hidden border border-amber-500/30 bg-[#060810]">
@@ -525,7 +540,7 @@
         <div id="craftDrawer" role="dialog" aria-label="Crafting Bench" class="hidden arpg-panel rounded-xl w-full max-w-5xl shrink-0 p-5 border-cyan-400/55 shadow-2xl">
           <div class="flex items-center justify-between gap-2 pb-2 mb-3 border-b border-cyan-500/30">
             <span class="font-arpg text-base font-bold text-cyan-300">&#xE10F; CRAFTING BENCH</span>
-            <button id="btnCloseCraft" data-action="close-craft-bench" class="arpg-btn rounded px-2 py-0.5 text-xs text-slate-200 hover:text-white" title="Close Crafting Bench">Back to gear [Esc]</button>
+            <button id="btnCloseCraft" data-action="close-craft-bench" class="arpg-btn rounded px-2 py-0.5 text-xs text-slate-200 hover:text-white" title="Close Crafting Bench">Back to gear <span data-key-hint="close">[Esc]</span></button>
           </div>
           <div id="craftBenchPanel"></div>
         </div>
@@ -536,7 +551,7 @@
               <h2 class="font-arpg text-xl font-bold text-emerald-300">Gear &amp; Backpack</h2>
               <p class="text-xs text-slate-400">Drag gear between slots and backpack, or click to equip or remove.</p>
             </div>
-            <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs">✕ [ESC]</button>
+            <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs">✕ <span data-key-hint="close">[ESC]</span></button>
           </div>
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <div class="bg-black/45 p-3 rounded-lg border border-amber-500/25 space-y-3">
@@ -547,7 +562,7 @@
               <div>
                 <div class="flex items-center justify-between gap-2 mb-1.5">
                   <div class="text-sm font-semibold text-amber-200">Character Stats</div>
-                  <button id="btnInvFullStats" data-action="open-modal" data-arg="stats" class="arpg-btn rounded px-2 py-0.5 text-xs font-bold text-amber-200 border-amber-400/55">&#xE126; Full Stats [C]</button>
+                  <button id="btnInvFullStats" data-action="open-modal" data-arg="stats" class="arpg-btn rounded px-2 py-0.5 text-xs font-bold text-amber-200 border-amber-400/55">&#xE126; Full Stats <span data-key-hint="stats">[C]</span></button>
                 </div>
                 <div id="charStatsBox" class="text-sm tabular-nums text-slate-300 divide-y divide-slate-700/70"></div>
               </div>
@@ -575,7 +590,7 @@
     <div id="modal-navali" class="modal-box hidden arpg-panel max-w-3xl w-full p-5" role="dialog" aria-labelledby="navaliTitle">
       <div class="flex items-center justify-between mb-3">
         <h2 id="navaliTitle" class="font-arpg text-xl font-bold">Navali · Divination</h2>
-        <button data-action="close-modal" class="arpg-btn px-3 py-1 text-xs">Close [Esc]</button>
+        <button data-action="close-modal" class="arpg-btn px-3 py-1 text-xs">Close <span data-key-hint="close">[Esc]</span></button>
       </div>
       <div id="navaliCollection"></div>
       <div id="navaliReceipt" role="status"></div>
@@ -587,7 +602,7 @@
           <h2 class="font-arpg text-xl font-bold text-yellow-300">SANCTUARY VENDOR & VAULT</h2>
           <p class="text-xs text-slate-400">Buy leveled gear, Uniques & Mystery Vaults with currencies, or sell dropped loot.</p>
         </div>
-        <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs">✕ [ESC]</button>
+        <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs">✕ <span data-key-hint="close">[ESC]</span></button>
       </div>
       <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
         <div class="flex gap-2">
@@ -642,7 +657,7 @@
           <button data-action="center-atlas" class="arpg-btn rounded px-2 py-1 text-xs text-cyan-200">Center</button>
           <button id="btnToggleAtlasQuests" data-action="toggle-atlas-quests" class="arpg-btn rounded px-2.5 py-1 text-xs text-amber-200 border-amber-500/45">&#xE11B; Quests</button>
           <button id="btnRespecAtlas" data-action="respec-atlas" class="arpg-btn rounded px-2.5 py-1 text-xs text-rose-300">Respec (150g)</button>
-          <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs">✕ [ESC]</button>
+          <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs">✕ <span data-key-hint="close">[ESC]</span></button>
         </div>
       </div>
       <div id="atlasLockedBanner" class="hidden mb-2 px-3 py-1.5 rounded-lg bg-amber-950/75 border border-amber-400/70 text-amber-200 text-xs font-semibold flex items-center gap-2">
@@ -692,10 +707,10 @@
     <div id="modal-ritual" class="modal-box hidden arpg-panel rounded-xl max-w-4xl w-full p-5 max-h-[90vh] overflow-y-auto">
       <div class="flex justify-between items-center mb-3 flex-wrap gap-2">
         <div>
-          <h2 class="font-arpg text-xl font-bold text-rose-300">RITUAL ALTAR FAVORS [G]</h2>
+          <h2 class="font-arpg text-xl font-bold text-rose-300">RITUAL ALTAR FAVORS <span data-key-hint="ritual">[G]</span></h2>
           <p class="text-xs text-slate-400">Spend Tribute earned from Blood Rituals on rare currencies, Energy Cores & Uniques.</p>
         </div>
-        <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs">✕ [ESC]</button>
+        <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs">✕ <span data-key-hint="close">[ESC]</span></button>
       </div>
       <div class="flex items-center justify-between bg-black/50 border border-rose-500/35 rounded-lg px-3.5 py-2 mb-3 flex-wrap gap-2">
         <div class="text-sm font-bold text-rose-200">Available Tribute: <b id="ritualModalTribute" class="text-amber-300 font-mono text-base">0</b> &#xE106;</div>
@@ -711,10 +726,10 @@
     <div id="modal-expedition" class="modal-box hidden arpg-panel rounded-xl max-w-4xl w-full p-5 max-h-[90vh] overflow-y-auto">
       <div class="flex justify-between items-center mb-3 flex-wrap gap-2">
         <div>
-          <h2 class="font-arpg text-xl font-bold text-sky-300">KALGUURAN EXPEDITION EXCHANGE [X]</h2>
+          <h2 class="font-arpg text-xl font-bold text-sky-300">KALGUURAN EXPEDITION EXCHANGE <span data-key-hint="expedition">[X]</span></h2>
           <p class="text-xs text-slate-400">Barter Kalguuran Artifacts with Tujen, Gwennen &amp; Rog for currency stacks, Uniques &amp; Smart Rares. Use Exotic Coinage to refresh stock.</p>
         </div>
-        <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs">✕ [ESC]</button>
+        <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs">✕ <span data-key-hint="close">[ESC]</span></button>
       </div>
       <div class="flex items-center justify-between bg-black/50 border border-sky-500/35 rounded-lg px-3.5 py-2 mb-3 flex-wrap gap-2">
         <div class="flex items-center gap-4 text-sm font-bold">
@@ -730,10 +745,10 @@
     <div id="modal-realms" class="modal-box hidden arpg-panel rounded-xl max-w-6xl w-full p-5 max-h-[90vh] overflow-y-auto border-purple-500/45">
       <div class="flex justify-between items-center mb-3 flex-wrap gap-2">
         <div>
-          <h2 class="font-arpg text-xl font-bold text-purple-300">REALM ALTAR [O]</h2>
+          <h2 class="font-arpg text-xl font-bold text-purple-300">REALM ALTAR <span data-key-hint="realms">[O]</span></h2>
           <p class="text-xs text-slate-400">Spend Splinters in your Hideout to enter a Boss Domain or challenge 15 waves in the Simulacrum.</p>
         </div>
-        <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs">✕ [ESC]</button>
+        <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs">✕ <span data-key-hint="close">[ESC]</span></button>
       </div>
       <div id="realmsTierBanner" class="mb-3"></div>
       <div id="realmsGrid" class="grid grid-cols-1 lg:grid-cols-3 gap-4"></div>
@@ -743,10 +758,10 @@
     <div id="modal-gacha" class="modal-box hidden arpg-panel rounded-xl max-w-5xl w-full p-5 max-h-[90vh] overflow-y-auto">
       <div class="flex justify-between items-center mb-3 flex-wrap gap-2">
         <div>
-          <h2 class="font-arpg text-xl font-bold text-pink-300">PACTSPIRIT SANCTUARY & DROP PETS [B]</h2>
+          <h2 class="font-arpg text-xl font-bold text-pink-300">PACTSPIRIT SANCTUARY & DROP PETS <span data-key-hint="gacha">[B]</span></h2>
           <p class="text-xs text-slate-400">Summon anime Pactspirits with <b>50 &#xE113; Exalted (1×)</b>, <b>500 &#xE113; Exalted (10×)</b>, or <b>5 ✦ Divine (10×)</b>. Duplicates awaken Constellations (C0–C6)!</p>
         </div>
-        <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs">✕ [ESC]</button>
+        <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs">✕ <span data-key-hint="close">[ESC]</span></button>
       </div>
       <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
         <div class="flex gap-2">
@@ -821,11 +836,11 @@
           <h2 class="font-arpg text-xl font-bold text-red-400">YOU WERE SLAIN</h2>
           <p id="deathZoneMeta" class="text-xs text-slate-400 mt-0.5"></p>
         </div>
-        <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs">✕ [ESC]</button>
+        <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs">✕ <span data-key-hint="close">[ESC]</span></button>
       </div>
       <div id="deathSummaryBody" class="space-y-3"></div>
       <div class="flex justify-end mt-4 pt-2.5 border-t border-slate-800">
-        <button data-action="close-modal" class="arpg-btn rounded px-4 py-1.5 text-xs font-bold text-amber-200 border-amber-500/50">Continue in Hideout [ESC]</button>
+        <button data-action="close-modal" class="arpg-btn rounded px-4 py-1.5 text-xs font-bold text-amber-200 border-amber-500/50">Continue in Hideout <span data-key-hint="close">[ESC]</span></button>
       </div>
     </div>
 
@@ -837,8 +852,8 @@
           <p id="statsModalMeta" class="text-xs text-slate-400 mt-0.5"></p>
         </div>
         <div class="flex items-center gap-2">
-          <button data-action="open-modal" data-arg="inv" class="arpg-btn rounded px-2.5 py-1 text-xs font-semibold text-emerald-300">&#xE112; Gear [I]</button>
-          <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs">✕ [ESC]</button>
+          <button data-action="open-modal" data-arg="inv" class="arpg-btn rounded px-2.5 py-1 text-xs font-semibold text-emerald-300">&#xE112; Gear <span data-key-hint="inv">[I]</span></button>
+          <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs">✕ <span data-key-hint="close">[ESC]</span></button>
         </div>
       </div>
       <div id="statsVitalRibbon" class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3"></div>
@@ -855,7 +870,7 @@
     <div id="modal-lootFilter" class="modal-box hidden arpg-panel rounded-xl max-w-4xl w-full flex flex-col p-5 text-xs" role="dialog" aria-labelledby="filterTitle">
       <div class="flex items-center justify-between">
         <h2 id="filterTitle" class="font-arpg text-xl font-bold">&#xE12C; Loot Filter</h2>
-        <button data-action="close-modal" class="arpg-btn">Close [Esc]</button>
+        <button data-action="close-modal" class="arpg-btn">Close <span data-key-hint="close">[Esc]</span></button>
       </div>
       <div id="filterPresets" aria-label="Active preset"></div>
       <div class="flex items-center justify-between gap-2">
@@ -879,7 +894,7 @@
           <h2 class="font-arpg text-xl font-bold text-orange-300">UNIQUE ITEMS CODEX</h2>
           <p class="text-xs text-slate-400">Browse all <b id="codexTotalCount" class="text-amber-200">0</b> droppable Uniques • Showing <b id="codexShowingCount" class="text-amber-200">0</b> • Highlighted Uniques appear unless explicitly hidden in the loot filter.</p>
         </div>
-        <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs">✕ [ESC]</button>
+        <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs">✕ <span data-key-hint="close">[ESC]</span></button>
       </div>
       <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
         <input id="codexSearch" type="text" placeholder="Search name, slot, or effect..." class="bg-black/80 border border-amber-500/40 rounded px-2.5 py-1 text-xs text-amber-100 w-64 focus:outline-none focus:border-amber-300" />
@@ -896,7 +911,7 @@
           <h2 class="font-arpg text-xl font-bold text-amber-300">BLACK MARKET FIXER — OUTLAW SYNDICATE</h2>
           <p class="text-xs text-slate-400 mt-0.5">Install Syndicate Sequences onto Weapons/Offhands, recalibrate Sequence rolls with TOWER Coins, or breach the Central Vault.</p>
         </div>
-        <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs">✕ [ESC]</button>
+        <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs">✕ <span data-key-hint="close">[ESC]</span></button>
       </div>
       <div id="outlawCurrencyRibbon" class="flex flex-wrap gap-1.5 mb-3"></div>
       <div class="flex items-center gap-2 mb-3 border-b border-slate-800/90 pb-2.5">
@@ -913,7 +928,7 @@
           <h2 class="font-arpg text-xl font-bold text-amber-300">RARE OUTLAW BOUNTY — SELECT RAID ORDER</h2>
           <p class="text-xs text-slate-400 mt-0.5">High-value Syndicate target located! Choose a directive to ambush the parked rig and claim Bounty Chests.</p>
         </div>
-        <button type="button" data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs shrink-0">✕ [ESC]</button>
+        <button type="button" data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs shrink-0">✕ <span data-key-hint="close">[ESC]</span></button>
       </div>
       <div id="outlawBountyChoices" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
     </div>

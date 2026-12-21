@@ -1,3 +1,4 @@
+import { editBinding } from './modals/controlsModal';
 import { editLootFilter, changeGearCondition } from './modals/lootFilterModal';
 import { on } from '../events';
 import { enterMirage } from '../engine/leagues/mirage';
@@ -41,7 +42,7 @@ import {
   setGemShopSearch,
   setSkillsTab,
   setSupportPickerSearch,
-  inspectAura, editAura, changeSkillKey,
+  inspectAura, editAura,
   toggleGemSelectMenu,
 } from './modals/skillsModal';
 import {
@@ -287,7 +288,7 @@ export function initDelegation(): void {
         });
         break;
       case 'change-socket': changeSupportSocket(id, el.dataset.aura === 'true', el.dataset.add === 'true'); break;
-      case 'reset-skill-keys': changeSkillKey(); break;
+      case 'edit-binding': editBinding(el); break;
       case 'inspect-aura': inspectAura(idx); break;
       case 'change-aura': inspectAura(idx, true); break;
       case 'choose-aura-support': openGemPicker('auraSupport', idx, id); break;

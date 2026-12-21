@@ -1,3 +1,4 @@
+import { keyHints } from '../ui/keyHints';
 import { gearAction } from '../data/lootFilter';
 import { bowShot, fractures, paintArrow, paintMote } from './combatArt';
 import { paintGate } from './waygate';
@@ -1638,6 +1639,7 @@ export function render() {
 }
 
 export function drawWorldLabel(x, y, text, color, badge?: string) {
+  text = keyHints(text);
   ctx.font = 'bold 11px AtlasSigils, Inter'; ctx.textAlign = 'center';
   const w = ctx.measureText(text).width + 12 + (badge ? 18 : 0);
   ctx.fillStyle = 'rgba(9,11,18,0.88)'; ctx.fillRect(x-w/2, y-12, w, 16);

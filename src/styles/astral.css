@@ -1037,3 +1037,13 @@ body:has(#activeMapModsPanel:not(.hidden)) #gemNotices {
   #ascCards .ascCrest { margin: 2px 0 8px; transform: rotate(45deg) scale(.75); }
   #ascCards p { margin: 4px 0 8px; }
 }
+
+#modal-controls:not(.hidden) { display:flex; flex-direction:column; }
+#bindingList h3 { font-weight:700; color:var(--gold); padding:10px 0 5px; font-size:14px; }
+.binding-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(295px,100%),1fr)); gap:4px 16px; }
+.binding-row { display:grid; grid-template-columns:1fr 100px 24px; align-items:center; background:#04071480; padding:4px 0 4px 10px; font-size:12px; }
+.binding-row small { display:block; color:var(--gold); }
+.binding-row .arpg-btn { padding:5px; color:var(--cyan); overflow-wrap:anywhere; }
+.binding-row [aria-pressed=true] { border-color:var(--cyan); background:#075985; color:white; }
+.binding-row [data-arg=clear] { font-size:16px; color:#94a3b8; }
+.binding-row [data-arg=clear]:hover { color:white; }

@@ -8,7 +8,7 @@ import { migrateGems, reconcileEnergy } from './gems';
 import { DELIRIUM_ORBS } from '../data/leagues';
 import { normalizeAuras } from './auras';
 import { AURA_LIMIT } from '../data/auraSupports';
-import { DEFAULT_SKILL_KEYS, validSkillKeys } from '../data/skills';
+import { DEFAULT_SKILL_KEYS, defaultControls, restoreControls, validSkillKeys } from '../data/controls';
 import { ACTIVATION_MEDIUMS, acceptsMedium, mediumUnits } from '../data/supports';
 import { reconcileAscendancy } from '../engine/ascendancy';
 import { emit } from '../events';
@@ -126,6 +126,7 @@ export function createNewSave(classId) {
     unlockedSkills: { [cls.starter]: 1, [cls.dash]: 1 },
     skillSockets: { [cls.starter]: 1, [cls.dash]: 1 },
     skillKeys: [...DEFAULT_SKILL_KEYS],
+    controls: defaultControls(),
     hotbar: [cls.starter, null, null, null, null, cls.dash],
     skillSupports: { [cls.starter]: [], [cls.dash]: [] },
     brandTriggers: {},
@@ -467,6 +468,7 @@ export function migrateSave(p) {
   if (!p.skillSockets || typeof p.skillSockets !== 'object') p.skillSockets = {};
   if (!p.skillSupports || typeof p.skillSupports !== 'object') p.skillSupports = {};
   if (!validSkillKeys(p.skillKeys)) p.skillKeys = [...DEFAULT_SKILL_KEYS];
+  p.controls = restoreControls(p.controls, p.skillKeys);
   if (!Array.isArray(p.hotbar)) p.hotbar = [cls.starter, null, null, null, null, null];
   while (p.hotbar.length < 6) p.hotbar.push(null);
   if (p.hotbar.length > 6) p.hotbar = p.hotbar.slice(0, 6);

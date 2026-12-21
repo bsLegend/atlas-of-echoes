@@ -1,3 +1,4 @@
+import { hint } from '../keyHints';
 import { openModal } from './modalManager';
 import { highlightSockets } from './treeModal';
 import { gemArt } from '../gemArt';
@@ -222,7 +223,7 @@ export function renderInvModal() {
   document.querySelectorAll<HTMLElement>('[data-action="backpack-tab"]').forEach(btn =>
     btn.classList.toggle('tl-tab-active', btn.dataset.arg === backpackTab));
   document.getElementById('gemQueue').textContent = backpackTab === 'gems'
-    ? 'Equip in Skills [K].' + (state.pendingGems.length ? ` ${state.pendingGems.length} legacy gems waiting for space.` : '') : '';
+    ? 'Equip in Skills ' + hint('skills') + '.' + (state.pendingGems.length ? ` ${state.pendingGems.length} legacy gems waiting for space.` : '') : '';
   if (backpackTab === 'cards') return renderCollection();
   if (backpackTab === 'gems') return renderGemInventory();
   const capacity = inventoryCapacity();
@@ -329,7 +330,7 @@ export function openRingEquipPicker(idx: number): void {
     <div class="relative z-10 arpg-panel rounded-xl max-w-2xl w-full p-4 border-amber-400/60 shadow-2xl space-y-3">
       <div class="flex items-center justify-between gap-2 pb-2 border-b border-amber-500/25">
         <span class="font-arpg text-base font-bold text-amber-200">\uE120 EQUIP RING — CHOOSE SLOT</span>
-        <button data-action="close-ring-picker" class="arpg-btn rounded px-2.5 py-0.5 text-xs text-slate-200">✕ [ESC]</button>
+        <button data-action="close-ring-picker" class="arpg-btn rounded px-2.5 py-0.5 text-xs text-slate-200">✕ ${hint('close')}</button>
       </div>
       <div class="flex items-center gap-2.5 bg-black/55 border rounded-lg p-2 rarity-${it.rarity}">
         ${getItemIconHtml(it, 'w-10 h-10')}

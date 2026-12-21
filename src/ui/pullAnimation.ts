@@ -1,3 +1,4 @@
+import { state as playerState } from '../state/store';
 import { PULL_TIMING as time, startPullAudio } from '../render/audio';
 
 export let pullActive = false;
@@ -436,10 +437,12 @@ export function playPullAnimation(rewards: PullReward[], onComplete?: () => void
   dialog.addEventListener('cancel', event => { event.preventDefault(); skipAhead(); });
   window.addEventListener('keydown', event => {
     event.stopImmediatePropagation();
-    if (event.code === 'Escape' || event.code === 'Space' || event.key === 'Enter') {
+    const keys = playerState.controls;
+    if (event.code === 'Escape') event.preventDefault();
+    if (event.code && [keys.close, keys.advance, keys.advanceAlt, keys.advanceNum].includes(event.code)) {
       event.preventDefault();
       if (!event.repeat) {
-        if (event.code === 'Escape') skipAhead();
+        if (event.code === keys.close) skipAhead();
         else advance();
       }
     }

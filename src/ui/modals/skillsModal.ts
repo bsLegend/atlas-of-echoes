@@ -1,3 +1,5 @@
+import { hint, refreshKeyHints } from '../keyHints';
+import { rebind } from '../../data/controls';
 import type { ActivationMediumId } from '../../types';
 import { gemArt } from '../gemArt';
 import { canLinkBrand } from '../../engine/brands';
@@ -8,7 +10,7 @@ import { ACTIVATION_MEDIUMS, acceptsMedium, isActivationMediumId } from '../../d
 import { energyBudget, SOCKET_COSTS } from '../../data/energy';
 import { changeSocket } from '../../state/gems';
 
-import { AURAS, ARCANIST_BRAND_SPELLS, COC_SPELLS, DEFAULT_SKILL_KEYS, skillKeyLabel, validSkillKey, SKILLS } from '../../data/skills';
+import { AURAS, ARCANIST_BRAND_SPELLS, COC_SPELLS, skillKeyLabel, SKILLS } from '../../data/skills';
 
 import { SUPPORT_GEMS, getEffectiveSkillTags, getCompatibleSupports, isSupportCompatible } from '../../data/supports';
 
@@ -133,7 +135,7 @@ function renderGems(purchased = '') {
       target ? 'Supports for ' + SKILLS[target].name : 'Active Gems · ' + skillKeyLabel(state.skillKeys[runtime.inspectSkillSlot]);
     header.innerHTML = `<div class="space-y-2"><h3 class="font-arpg text-amber-200">${title}</h3>
       <div class="flex flex-wrap gap-2 items-center">${tab('owned','My Gems',!shop)}${tab('buy','Gem Shop',shop)}${count}</div></div>
-      <button data-action="close-support-picker" class="arpg-btn px-2 py-1 text-xs">Close [Esc]</button>`;
+      <button data-action="close-support-picker" class="arpg-btn px-2 py-1 text-xs">Close ${hint('close')}</button>`;
     document.getElementById('supportPickerSortBtn').textContent = sort;
   } else {
     header.innerHTML = Object.entries(shopTabs).map(([id,label]) => tab(id,label,kind === id)).join('') +
@@ -411,7 +413,7 @@ export function renderSkillsModal(keepSupportPicker = false) {
 
   const labels = state.skillKeys.map(skillKeyLabel);
   document.getElementById('bindSkillKey').textContent = 'Rebind ' + labels[inspectSlot];
-  document.getElementById('skillKeyHint').textContent = 'W also moves up. E interacts first. Duplicate bindings swap.';
+  document.getElementById('skillKeyHint').textContent = 'Press any key to rebind. Occupied keys swap when possible.';
   const slotCardsHtml = Array.from({ length: 6 }, (_, idx) => {
     const isSel = inspectSlot === idx;
     const isSpace = idx === 5;
@@ -665,27 +667,11 @@ export function editAura(action: string, id: string, idx: number) {
   finishChange('');
 }
 
-export function changeSkillKey(code?: string) {
-  const keys = state.skillKeys;
-  const slot = runtime.inspectSkillSlot || 0;
-  if (!code) state.skillKeys = [...DEFAULT_SKILL_KEYS];
-  else {
-    if (!validSkillKey(code)) {
-      document.getElementById('skillKeyHint').textContent = 'Reserved key. Try Q, W, E, R, H, J, Y, Z, 3-9, Space or punctuation.';
-      return;
-    }
-    const other = keys.indexOf(code);
-    if (other >= 0) {
-      if (keys[slot] === 'RMB') {
-        document.getElementById('skillKeyHint').textContent = 'Choose an unused key to replace RMB.';
-        return;
-      }
-      keys[other] = keys[slot];
-    }
-    keys[slot] = code;
-  }
+export function changeSkillKey(code: string) {
+  rebind(state, runtime.inspectSkillSlot || 0, code);
   document.getElementById('bindSkillKey').blur();
   runtime.keys = {};
+  refreshKeyHints();
   updateHUD();
   renderSkillsModal();
   saveGame();

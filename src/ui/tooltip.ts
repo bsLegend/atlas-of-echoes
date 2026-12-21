@@ -1,3 +1,4 @@
+import { hint } from './keyHints';
 import { metaNames } from '../data/bench';
 import { skillAtLevel } from '../data/skillLevels';
 import { gemArt } from './gemArt';
@@ -871,7 +872,7 @@ export function showSupportTooltip(e, suppId, linkedSkillId = null, slotIdx: num
       <div class="text-slate-100 font-medium">${g.desc}</div>
       ${supportsListHtml}
       ${requiresListHtml}
-      <div class="text-[10px] text-slate-400">Equip in any unlocked Support slot on a compatible skill in [K] Skills.</div>
+      <div class="text-[10px] text-slate-400">Equip in any unlocked Support slot on a compatible skill in ${hint('skills')} Skills.</div>
       ${linkHtml}
     </div>
   </div>`;
@@ -1046,7 +1047,7 @@ export function showStrongboxTooltip(sb: Record<string, any>, clientX: number, c
       ${prefixHtml}
       ${suffixHtml ? `<div class="poe-divider"></div>${suffixHtml}` : ''}
       <div class="poe-divider"></div>
-      <div class="text-[10px] text-amber-200/85">Click or press [E] within 110px to Open • ${craftHint}</div>
+      <div class="text-[10px] text-amber-200/85">Click or press ${hint('interact')} within 110px to Open • ${craftHint}</div>
     </div>
   </div>`;
   box.classList.remove('hidden');

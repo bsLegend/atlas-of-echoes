@@ -425,11 +425,11 @@ export function update(dt) {
 
   let mx = 0, my = 0;
   if ((p.freezeT || 0) <= 0) {
-    if (runtime.keys['KeyW']) my -= 1;
-    if (runtime.keys['KeyS']) my += 1;
-    if (runtime.keys['KeyA']) mx -= 1;
-    if (runtime.keys['KeyD']) mx += 1;
-    if (mx===0 && my===0 && runtime.mouse.left && !runtime.keys['ShiftLeft'] && !runtime.keys['ShiftRight']) {
+    if (runtime.keys[state.controls.up]) my -= 1;
+    if (runtime.keys[state.controls.down]) my += 1;
+    if (runtime.keys[state.controls.left]) mx -= 1;
+    if (runtime.keys[state.controls.right]) mx += 1;
+    if (mx===0 && my===0 && runtime.mouse.left && !runtime.keys[state.controls.hold] && !runtime.keys[state.controls.holdAlt]) {
       const dx = runtime.mouse.wx - p.x, dy = runtime.mouse.wy - p.y, dist = Math.hypot(dx, dy);
       if (dist > 14) { mx = dx/dist; my = dy/dist; }
     }
@@ -455,10 +455,10 @@ export function update(dt) {
 
   if (runtime.tabMap && !runtime.modalOpen) {
     let adx = 0, ady = 0;
-    if (runtime.keys['ArrowLeft']) adx -= 1;
-    if (runtime.keys['ArrowRight']) adx += 1;
-    if (runtime.keys['ArrowUp']) ady -= 1;
-    if (runtime.keys['ArrowDown']) ady += 1;
+    if (runtime.keys[state.controls.panLeft]) adx -= 1;
+    if (runtime.keys[state.controls.panRight]) adx += 1;
+    if (runtime.keys[state.controls.panUp]) ady -= 1;
+    if (runtime.keys[state.controls.panDown]) ady += 1;
     if (adx !== 0 || ady !== 0) {
       const alen = Math.hypot(adx, ady);
       panTabMap((adx / alen) * 340 * dt, (ady / alen) * 340 * dt);

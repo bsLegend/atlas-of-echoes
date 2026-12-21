@@ -4,13 +4,17 @@ The main tree now has 1,438 nodes. Of 374 original groups containing a notable, 
 
 | Main tree | Before | After | Effects revised | Removed |
 | --- | ---: | ---: | ---: | ---: |
-| Notables | 454 | 448 | 207 | 6 |
-| Minor nodes | 818 | 778 | 215 | 40 |
+| Notables | 454 | 448 | 208 | 6 |
+| Minor nodes | 818 | 778 | 217 | 40 |
 | Mastery locations | 130 | 130 | 0 | 1 |
 
 ## Second review
 
 Removed 29 minor nodes and linked the remaining wand damage minor directly to Elder Power. Thick Skin now unlocks Life Mastery #91484 for one additional point. Aspect of the Lynx now gives bow damage and Thrill of Battle grants 14% reservation efficiency.
+
+## Prismatic Skin
+
+Prismatic Skin raises all three elemental resistance caps by 3 points. Each minor adds 2 points to its own cap. The full cluster raises the standard caps from 75% to 80% without granting resistance or changing the chaos cap.
 
 ## Balance choices
 
@@ -401,8 +405,8 @@ Groups are alphabetical by the first notable listed. Each row gives the group ID
 | 787 | Minors | +12% Elemental damage<br>+20% damage over time against rare or unique enemies. | +12% Elemental damage with attacks |
 | 356 | **Prism Weave** | +19% attack speed for 4 seconds after hitting a rare or unique enemy. | +30% Wand damage, +10% Wand attack speed |
 | 356 | Minors | +9% Wand attack speed<br>+14% Wand damage | Unchanged |
-| 349 | **Prismatic Skin** | +36% Elemental damage, +10% Elemental penetration | Unchanged |
-| 349 | Minors | +12% Cold damage<br>+20% fire damage against burning enemies.<br>+12% Elemental damage | +12% Cold damage<br>+12% Fire damage<br>+12% Elemental damage |
+| 349 | **Prismatic Skin** | +36% Elemental damage, +10% Elemental penetration | +3% Maximum elemental resistances |
+| 349 | Minors | +12% Cold damage<br>+20% fire damage against burning enemies.<br>+12% Elemental damage | +2% Maximum lightning resistance<br>+2% Maximum fire resistance<br>+2% Maximum cold resistance |
 | 714 | **Quickstep** | +1 Maximum frenzy charges, +5% Dash cooldown recovery per Frenzy charge. | Unchanged |
 | 714 | **One With Nature** | +52% elemental damage against cursed enemies. | +30% Elemental damage with attacks, +10% Elemental resistances |
 | 714 | Minors | +7% movement speed for 4 seconds after blocking.<br>+4% Movement speed<br>+12% Elemental damage<br>+20% elemental damage against cursed enemies. | 2 x +4% Movement speed<br>2 x +12% Elemental damage |

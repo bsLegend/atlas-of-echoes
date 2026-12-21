@@ -137,6 +137,10 @@ export const statKeys = {
   "Projectile hit damage at maximum distance": "longshot",
   "Armour and evasion from boots and gloves": "bootsGlovesDefense",
   "Armour and evasion from body armour": "chestDefense",
+  "Maximum elemental resistances": "maxRes",
+  "Maximum cold resistance": "maxColdRes",
+  "Maximum fire resistance": "maxFireRes",
+  "Maximum lightning resistance": "maxLightRes",
 } as const satisfies Record<keyof typeof data.labels,string>;
 
 export type Modifier = typeof statKeys[keyof typeof statKeys];

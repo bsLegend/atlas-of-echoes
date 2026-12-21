@@ -577,6 +577,17 @@ test('level bonuses and fixed unique ranges',t=>{
   assert.deepEqual(u.rollRanges,ranges);
 });
 
+test('new Duelists start with dual swords, Cleave, Leap Slam and Pride',()=>{
+  const hero = migrateSave(JSON.parse(JSON.stringify(createNewSave('elementalist'))));
+  assert.deepEqual(hero.hotbar,['cleave',null,null,null,null,'leap_slam']);
+  assert.deepEqual(hero.unlockedSkills,{cleave:1,leap_slam:1});
+  assert.deepEqual(hero.activeAuras,['pride']);
+  assert.equal(hero.equipped.weapon.weaponType,'sword_1h');
+  assert.equal(hero.equipped.offhand.weaponType,'sword_1h');
+  setState(hero);
+  assert.ok(getPlayerStats().dual);
+});
+
 test('class starters, dual wield, hidden tags and invalid casts',()=>{
   for (const cls of Object.keys(starters)) {
     const hero = createNewSave(cls);
@@ -649,9 +660,14 @@ test('hover shows affix groups and tiers on both item cards without Alt', () => 
 
 test('legacy caster keeps the blade and receives only one usable fallback',()=>{
   const hero = createNewSave('elementalist');
+  hero.hotbar = ['fireball',null,null,null,null,'flame_dash'];
+  hero.unlockedSkills = {fireball:1,flame_dash:1};
+  hero.equipped.offhand = null;
+  delete hero.equippedGems;
   const blade = hero.equipped.weapon;
   delete blade.weaponType;
   const save = migrateSave(JSON.parse(JSON.stringify(migrateSave(hero))));
+  assert.deepEqual(save.hotbar,['fireball',null,null,null,null,'flame_dash']);
   assert.equal(save.equipped.weapon.weaponType,'sword_1h');
   assert.equal(save.inventory.filter(it=>it.weaponType==='wand_1h').length,1);
 });

@@ -172,7 +172,7 @@ export function pickWeaponBase(type: WeaponType, ilvl: number, roll = Math.rando
 }
 
 export const starters: Record<string, WeaponType> = {
-  berserker:'sword_1h', ranger:'bow', assassin:'dagger', elementalist:'wand_1h', druid:'staff_2h', witch:'sceptre_1h'
+  berserker:'sword_1h', ranger:'bow', assassin:'dagger', elementalist:'sword_1h', druid:'staff_2h', witch:'sceptre_1h'
 };
 export const uniqueOffhands: Record<string, OffhandType> = {
   voidfletcher: 'quiver',

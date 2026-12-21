@@ -115,7 +115,8 @@ export function createNewSave(classId) {
       tower_coin: 0, tower_token: 0, vault_keycard: 0, base_mod: 0, exp_mod_warlock: 0, exp_mod_vanguard: 0, exp_mod_sniper: 0, exp_mod_tank: 0
     },
     equipped: {
-      weapon: makeItem('weapon', 'magic', 1, 0, { classId: cls.id, weaponType:starters[cls.id] }), offhand: null,
+      weapon: makeItem('weapon', 'magic', 1, 0, { classId: cls.id, weaponType:starters[cls.id] }),
+      offhand: cls.id === 'elementalist' ? makeItem('weapon', 'normal', 1, 0, { classId: cls.id, weaponType:starters[cls.id] }) : null,
       helm: makeItem('helm', 'normal', 1, 0, { classId: cls.id }), chest: makeItem('chest', 'magic', 1, 0, { classId: cls.id }),
       gloves: null, boots: makeItem('boots', 'normal', 1, 0, { classId: cls.id }), belt: null,
       ring1: null, ring2: null, amulet: null
@@ -726,10 +727,12 @@ export function migrateSave(p) {
     p.equipped.offhand = null;
   }
   p.inventory.forEach(ensureNorm);
-  if (legacyHands && weaponError(SKILLS[cls.starter],p.equipped) &&
-      !p.inventory.some(it=>it?.weaponType && !it.bricked && !weaponError(SKILLS[cls.starter],{weapon:it}))) {
+  // Untyped legacy weapons predate the Duelist's switch from Fireball to Cleave.
+  const legacyStarter = SKILLS[cls.id === 'elementalist' ? 'fireball' : cls.starter];
+  if (legacyHands && weaponError(legacyStarter,p.equipped) &&
+      !p.inventory.some(it=>it?.weaponType && !it.bricked && !weaponError(legacyStarter,{weapon:it}))) {
     // Preserve the equipped legacy blade and give the player a usable starter in the bag.
-    p.inventory.push(makeItem('weapon','normal',1,0,{weaponType:starters[cls.id]}));
+    p.inventory.push(makeItem('weapon','normal',1,0,{weaponType:cls.id === 'elementalist' ? 'wand_1h' : starters[cls.id]}));
   }
   (p.shopStock || []).forEach(e => ensureNorm(e?.item));
   (p.expeditionShop || []).forEach(e => ensureNorm(e?.item));

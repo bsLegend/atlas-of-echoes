@@ -65,7 +65,7 @@ test('Expedition source thresholds, Atlas links, cap and tier boundaries',()=>{
 });
 
 const p = runtime.player;
-function setup(sid,gem,classId = sid === 'split_arrow' ? 'ranger' : 'elementalist') {
+function setup(sid,gem,classId = sid === 'split_arrow' ? 'ranger' : 'witch') {
   const hero = createNewSave(classId);
   hero.hotbar = [sid,sid];
   hero.unlockedSkills[sid] = 1;

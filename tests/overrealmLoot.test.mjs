@@ -314,7 +314,8 @@ test('Solid River discharges on the fourth direct spell or the third at high spe
   const { castSkill } = await load('engine/combat');
   const { makeItem } = await load('state/items');
   const { rebuildSpatial } = await load('engine/spatial');
-  const save = createNewSave('elementalist');
+  const save = createNewSave('witch');
+  save.unlockedSkills.fireball = 1;
   setState(save);
   generateEndgameMap(BIOMES[0],1,[],{mapSeed:42});
   assert.throws(()=>makeItem(null,'unique',90,0,{uniqueId:'solid_river'}));

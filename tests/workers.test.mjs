@@ -35,7 +35,7 @@ const dt = 1/30;
 
 test('prepared casts restore converted bases, respect scaling and reject stale buffs',t=>{
   t.mock.method(Math,'random',()=>.5);
-  const hero = createNewSave('elementalist');
+  const hero = createNewSave('witch');
   setState(hero);
   runtime.mode = 'map';
   const id = hero.hotbar[0], st = getPlayerStats();

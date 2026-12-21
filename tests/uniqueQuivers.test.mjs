@@ -66,6 +66,26 @@ function setupBowRanger(quiverId = null) {
   return hero;
 }
 
+test("Asphyxia's Wrath and Cold Mastery each convert 40% of Tornado Shot's physical damage", () => {
+  const hero = setupBowRanger('asphyxia_wrath');
+  assert.equal(getPlayerStats().conv.physToCold, 40);
+
+  // Existing saves stored a zero fire stat and no cold conversion on the quiver.
+  hero.equipped.offhand.stats = { coldAttack: 18, coldRes: 30, convPhysToFire: 0 };
+  const mastery = Object.values(PASSIVE_NODES).find(n => n.type === 'mastery' && n.masteryCat === 'cold');
+  hero.allocatedNodes = [mastery.id];
+  hero.allocatedMasteries = { [mastery.id]: 'cold_conv' };
+  const shot = () => computeSkillDamageBreakdown('tornado_shot', getPlayerStats(), [], 1);
+  const combined = shot();
+  assert.ok(combined.appliedConversions.some(c => c.from === 'phys' && c.to === 'cold' && c.pct === 80));
+
+  hero.equipped.offhand = null;
+  const masteryOnly = shot();
+  assert.equal(getPlayerStats().conv.physToCold, 40);
+  assert.ok(masteryOnly.base.phys > 0);
+  assert.ok(Math.abs(combined.base.phys * 3 - masteryOnly.base.phys) < 1e-6);
+});
+
 test('unique quivers have flavor, quiver offhandType, bow-only equip rules, and quiver artwork', () => {
   const bow = normalizeItem({ slot: 'weapon', weaponType: 'bow', rarity: 'normal', ilvl: 1, stats: {} });
   const sword = normalizeItem({ slot: 'weapon', weaponType: 'sword_1h', rarity: 'normal', ilvl: 1, stats: {} });

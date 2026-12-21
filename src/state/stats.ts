@@ -23,7 +23,7 @@ import { calculateSkillDamage } from '../engine/skillDamage';
 
 import { supportCost, isSupportCompatible, getSupportDefs } from '../data/supports';
 
-import { EQUIP_SLOTS, createEmptyEternityBuffs, getMagebloodSummary } from '../data/uniques';
+import { ASPHYXIA_COLD_CONVERSION, EQUIP_SLOTS, createEmptyEternityBuffs, getMagebloodSummary } from '../data/uniques';
 
 import { getPetBonuses } from '../engine/pactspirits';
 
@@ -526,6 +526,7 @@ export function getPlayerStats(): Record<string, any> {
   if (runtime.player.soulHarvStacks > 0) { dmgPct += runtime.player.soulHarvStacks * 5; atkSpd += runtime.player.soulHarvStacks * 3; }
   if (runtime.player.consecratedActive) dmgPct += 20;
   if (keystones.has('sanctuary')) { res += 12*keystoneEffect; hpRegen += 14*keystoneEffect; physDr += 6*keystoneEffect; }
+  if (uniques.has('asphyxia_wrath')) convPhysToCold += ASPHYXIA_COLD_CONVERSION;
   if (uniques.has('cloak_defiance')) keystones.add('mom');
   if (uniques.has('badge')) maxFrenzy = maxPower;
   const warlord = runtime.player.warlordT > 0;

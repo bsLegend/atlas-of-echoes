@@ -16,7 +16,7 @@ const {SKILLS}=await load('data/skills');
 const classes=['berserker','ranger','witch','assassin','druid','elementalist'];
 const roundTrip=s=>migrateSave(JSON.parse(JSON.stringify(s)));
 test('approved graph inventory, reciprocal edges, terminal masteries, stat mapping and wormholes',()=>{
-  assert.equal(data.nodes.length,1466);
+  assert.equal(data.nodes.length,1438);
   assert.equal(data.asc.length,18);
   assert.equal(builds.length,18);
   assert.equal(data.asc.flatMap(d=>d.list).length,306);
@@ -317,4 +317,48 @@ test('Shadow route keeps its original bonuses alongside the reviewed additions',
   assert.equal(st.tree.v.physDmgPct,24);
   assert.equal(st.tree.v.esPct,16);
   assert.equal(st.tree.v.spellDamage,36);
+});
+
+test('Thick Skin unlocks a paid Life Mastery that saves and refunds with its notable',()=>{
+  const hero=createNewSave('ranger');
+  const root=hero.allocatedNodes[0];
+  const route=passivePath(new Set([root]),91484);
+  assert.deepEqual(route.slice(-2),[19069,91484]);
+  hero.allocatedNodes=route;
+  hero.allocatedMasteries[91484]='life_flat';
+  const restored=roundTrip(hero);
+  assert.equal(restored.allocatedMasteries[91484],'life_flat');
+  const removed=passiveRefund(new Set(restored.allocatedNodes),root,19069);
+  assert.ok(removed.has(91484));
+});
+
+test('removed wand minor refunds once and keeps the Elder Power path connected',()=>{
+  const hero=createNewSave('witch');
+  hero.allocatedNodes=passivePath(new Set(hero.allocatedNodes),39521);
+  assert.ok(!hero.allocatedNodes.includes(41476));
+  hero.allocatedNodes.push(49779,41476,34625,56922);
+  hero.unspentPts=0;
+  const result=roundTrip(roundTrip(hero));
+  assert.equal(result.unspentPts,3);
+  assert.ok(result.allocatedNodes.includes(41476));
+  assert.ok(nodes[39521].links.includes(41476));
+});
+
+test('reviewed bow, reservation and defensive passives grant the specified stats',()=>{
+  const hero=setup();
+  hero.allocatedNodes=[31508,13935,19919,58763,12246,46896,64769,58210];
+  hero.equipped.offhand={offhandType:'shield',stats:{armor:100}};
+  const {tree:{v},resEff}=getPlayerStats();
+  assert.equal(v.bowDamage,38);
+  assert.equal(v.physMulti,28);
+  assert.equal(v.meleeDamage,undefined);
+  assert.equal(resEff,14);
+  assert.equal(v.armor,40);
+  assert.equal(v.block,7);
+  assert.equal(v.elemRes,5);
+  assert.equal(v.coldDmgPct,12);
+  assert.equal(v.lightDmgPct,12);
+  assert.equal(v.dotDamage,6);
+  assert.equal(v.attackSpeed,4);
+  assert.equal(v.spellDamage,12);
 });

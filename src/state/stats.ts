@@ -934,9 +934,14 @@ export function computeSkillCastParams(skillId, st, rawSupps?: string[], skLvl =
 
 export const WINTER_ORB_BASE_RATE = 1 / 1.2;
 export const WINTER_ORB_STAGE_FREQ_PCT = 20;
+export const WINTER_ORB_BASE_MAX_STAGES = 8;
 
-export function computeWinterOrbFireRate(stages: number, incCastSpdPct: number, channeling=false): number {
-  const s = Math.min(8, Math.floor(stages || 0));
+export function winterOrbMaxStages(st?: { tree?: { has?: (id: number) => boolean } }): number {
+  return WINTER_ORB_BASE_MAX_STAGES + (st?.tree?.has?.(1006) ? 3 : 0);
+}
+
+export function computeWinterOrbFireRate(stages: number, incCastSpdPct: number, channeling=false, maxStages = WINTER_ORB_BASE_MAX_STAGES): number {
+  const s = Math.min(maxStages, Math.floor(stages || 0));
   if (s <= 0) return 0;
   const stageFreqPct = s * WINTER_ORB_STAGE_FREQ_PCT;
   const totalIncMult = Math.max(0.25, 1 + (stageFreqPct + (incCastSpdPct || 0)) / 100);

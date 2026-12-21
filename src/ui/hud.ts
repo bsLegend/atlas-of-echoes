@@ -46,7 +46,7 @@ import { canvas, worldToScreen } from '../render/canvas';
 
 import { LOOT_TIERS } from '../state/items';
 
-import { computeSkillCastParams, computeWinterOrbFireRate, getPlayerStats, WINTER_ORB_STAGE_FREQ_PCT } from '../state/stats';
+import { computeSkillCastParams, computeWinterOrbFireRate, getPlayerStats, WINTER_ORB_STAGE_FREQ_PCT, winterOrbMaxStages } from '../state/stats';
 
 import { createDefaultDummyDps, runtime, state } from '../state/store';
 
@@ -966,7 +966,7 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     if (effect.owner!=null || (effect.type!=='gem_channel' && effect.type!=='reave')) continue;
     const reave=effect.type==='reave';
     const skill=SKILLS[reave?'reave':effect.skillId];
-    const stacks=effect.stages+'/'+(reave?4:skill.stages);
+    const stacks=effect.stages+'/'+(reave?4:skill.stages+(st.tree?.has(1006)?3:0));
     buffs.push({
       key:skill.id,title:skill.name,icon:skill.icon,category:reave?'Attack':'Channelling',
       label:skill.name+' '+stacks,stacks,accentColor:skill.color,
@@ -987,24 +987,25 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     });
   }
   if ((runtime.winterOrbStages || 0) > 0 && (runtime.winterOrbTimer || 0) > 0) {
-    const stages = runtime.winterOrbStages;
+    const maxStages = winterOrbMaxStages(st);
+    const stages = Math.min(maxStages, runtime.winterOrbStages);
     const sec = Math.ceil(runtime.winterOrbTimer);
     const woSupps = runtime.winterOrbSupps || [];
     const woLvl = runtime.winterOrbLvl || effectiveSkillLevel('winter_orb', st, woSupps);
     const woParams = computeSkillCastParams('winter_orb', st, woSupps, woLvl);
     const incCastSpdPct = woParams ? woParams.incSpdPct : ((st.atkSpd || 0) + (st.castSpeedBonus || 0) + (st.arcaneSurgeCastSpd || 0));
     const stageFreqPct = Math.max(0, stages) * WINTER_ORB_STAGE_FREQ_PCT;
-    const fireRate = computeWinterOrbFireRate(stages, incCastSpdPct,runtime.winterOrbChannelTimer>0);
+    const fireRate = computeWinterOrbFireRate(stages, incCastSpdPct, runtime.winterOrbChannelTimer > 0, maxStages);
     buffs.push({
       key: 'winter_orb',
-      label: `\uE10C Winter Orb ${stages}/8 (${sec}s)`,
+      label: `\uE10C Winter Orb ${stages}/${maxStages} (${sec}s)`,
       pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-sky-950/90 border border-sky-400 text-[10px] text-sky-200 font-bold',
       icon: '\uE10C',
       title: 'Winter Orb',
       category: 'Channelling Buff',
       accentColor: '#38bdf8',
       duration: `${sec}s`,
-      stacks: `${stages}/8`,
+      stacks: `${stages}/${maxStages}`,
       stats: [
         `Projectile Rate: ${fireRate.toFixed(2)}/s`,
         `+${stageFreqPct}% Stage Frequency (${incCastSpdPct >= 0 ? '+' : ''}${Math.round(incCastSpdPct)}% Cast Speed additive)`,

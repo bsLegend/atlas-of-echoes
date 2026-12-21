@@ -55,7 +55,7 @@ import { panTabMap } from '../render/minimap';
 
 import { actionSpeed, legacyScorch, taken } from './ailments';
 import { prepareDamage, resolveAilments } from './damagePipeline';
-import { avoidsSlow, AILMENT_BASE, computeSkillCastParams, computeSkillDamageBreakdown, computeWinterOrbFireRate, getElemBaseDmg, getPlayerStats, scaleDmgMap, WINTER_ORB_BASE_AOE, winterOrbLineStep } from '../state/stats';
+import { avoidsSlow, AILMENT_BASE, computeSkillCastParams, computeSkillDamageBreakdown, computeWinterOrbFireRate, getElemBaseDmg, getPlayerStats, scaleDmgMap, WINTER_ORB_BASE_AOE, winterOrbLineStep, winterOrbMaxStages } from '../state/stats';
 
 import { runtime, state } from '../state/store';
 
@@ -542,6 +542,8 @@ export function update(dt) {
     runtime.winterOrbChannelTimer = Math.max(0, runtime.winterOrbChannelTimer - dt);
   }
   if ((runtime.winterOrbStages || 0) > 0 && (runtime.winterOrbTimer || 0) > 0) {
+    const woMaxStages = winterOrbMaxStages(st);
+    if (runtime.winterOrbStages > woMaxStages) runtime.winterOrbStages = woMaxStages;
     const woSupps = runtime.winterOrbSupps || [];
     const woLvl = runtime.winterOrbLvl || effectiveSkillLevel('winter_orb', st, woSupps);
     const woParams = computeSkillCastParams('winter_orb', st, woSupps, woLvl);
@@ -562,7 +564,7 @@ export function update(dt) {
         }
       }
       if (runtime.winterOrbStages > 0) {
-        const woRate = computeWinterOrbFireRate(runtime.winterOrbStages, woCastSpdPct,isChan);
+        const woRate = computeWinterOrbFireRate(runtime.winterOrbStages, woCastSpdPct, isChan, woMaxStages);
         const fireInterval = woRate > 0 ? 1 / woRate : 1.2;
         if ((runtime.winterOrbFireCd || 0) > fireInterval) runtime.winterOrbFireCd = fireInterval;
         runtime.winterOrbFireCd = (runtime.winterOrbFireCd || 0) - dt;

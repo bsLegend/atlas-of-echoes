@@ -63,7 +63,7 @@ import { makeItem, normalizeItem, rollVaalImplicit } from '../state/items';
 import { calcPoeXpMultiplier, getDeathXpLossPct, getEffectiveXpMonsterLevel, getMonsterBaseXp, getXpForNextLevel, saveGame } from '../state/save';
 
 import { applyHitAilments, elementalCount, legacyScorch, spread, taken } from './ailments';
-import { MAX_DODGE, skillBaseCrit, avoidsSlow, AILMENT_BASE, computeSkillCastParams, getElemBaseDmg, getPlayerStats, scaleDmgMap } from '../state/stats';
+import { MAX_DODGE, skillBaseCrit, avoidsSlow, AILMENT_BASE, computeSkillCastParams, getElemBaseDmg, getPlayerStats, scaleDmgMap, winterOrbMaxStages } from '../state/stats';
 import { castDamage } from './damagePipeline';
 
 import { resetCurseSupports, clearBladeVortex, resetSupportEffects, runtime, state } from '../state/store';
@@ -851,7 +851,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
       p.unleashCd = 1.0;
     }
     const echoStage = (!isTriggered && st.shrineEcho) ? 1 : 0;
-    runtime.winterOrbStages = Math.min(8, (runtime.winterOrbStages || 0) + 1 + bonusStages + echoStage);
+    runtime.winterOrbStages = Math.min(winterOrbMaxStages(st), (runtime.winterOrbStages || 0) + 1 + bonusStages + echoStage);
     runtime.winterOrbTimer = 1.6*(1+.3*runtime.winterOrbStages)*durMult;
     runtime.winterOrbDecayTimer = 0.8 * durMult;
     runtime.winterOrbChannelTimer = Math.max(runtime.winterOrbChannelTimer || 0, Math.max(0.32, castParams.effectiveCd * 1.6));

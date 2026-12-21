@@ -30,7 +30,7 @@ import { getSkillSockets } from '../engine/combat';
 import { jewelModifier, jewelDetails } from './jewels';
 import { uniqueAffixes, LOOT_TIERS, getDisplaySlotName, getItemIconHtml, isItemFractured, isRingSlot, normalizeItem } from '../state/items';
 
-import { skillBaseCrit, computeSkillCastParams, computeSkillDamageBreakdown, computeWinterOrbFireRate, estimateWinterOrbOverlap, getPlayerStats } from '../state/stats';
+import { skillBaseCrit, computeSkillCastParams, computeSkillDamageBreakdown, computeWinterOrbFireRate, estimateWinterOrbOverlap, getPlayerStats, winterOrbMaxStages } from '../state/stats';
 
 import { runtime, state } from '../state/store';
 
@@ -544,9 +544,11 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
     rate:blades ? 1 / bladeInterval(blades, quality) : 0,
     maxRate:1 / bladeInterval(sk.bv.maxBlades, quality)
   } : null;
+  const woMaxStages = winterOrbMaxStages(st);
   const woRates = sk.type === 'winter_orb' ? {
-    base: computeWinterOrbFireRate(1, castParams.incSpdPct),
-    max: computeWinterOrbFireRate(8, castParams.incSpdPct,true),
+    base: computeWinterOrbFireRate(1, castParams.incSpdPct, false, woMaxStages),
+    max: computeWinterOrbFireRate(woMaxStages, castParams.incSpdPct, true, woMaxStages),
+    maxStages: woMaxStages,
   } : null;
   const totem = totemParams(skillId,st,castParams);
   const interval = sk.type==='brand' ? brandInterval(skillId,st,supps) : 0;
@@ -788,7 +790,7 @@ export function showSkillTooltip(e, sid, level = 0, index = -1) {
         <br>At 10 blades: ${m.vortex.maxRate.toFixed(2)} hits/s &middot; 30% added damage effectiveness
       </div>` : ''}
       ${m.woRates ? `<div class="bg-sky-950/40 border border-sky-500/35 rounded px-2 py-1 text-[10px] font-mono text-sky-200 space-y-0.5">
-        <div class="flex justify-between"><span class="text-slate-300">Rate (1 stage → 8 channelling):</span><span>${m.woRates.base.toFixed(2)}/s → ${m.woRates.max.toFixed(2)}/s</span></div>
+        <div class="flex justify-between"><span class="text-slate-300">Rate (1 stage → ${m.woRates.maxStages} channelling):</span><span>${m.woRates.base.toFixed(2)}/s → ${m.woRates.max.toFixed(2)}/s</span></div>
         <div class="flex justify-between"><span class="text-slate-300">Est. AoE Overlap:</span><span>${m.woOverlap}/${m.projCount} bolts</span></div>
       </div>` : ''}
       ${m.medium ? `<div class="text-cyan-200">[T${m.medium.tier}] ${ACTIVATION_MEDIUMS[m.medium.mediumId].name} · Trigger estimate${m.medium.mediumId === 'still_attack' ? ' while stationary' : ' · Manual damage −80%'}${m.medium.mediumId === 'rhythm' ? ' · Excludes movement bonus' : ''}</div>` : ''}

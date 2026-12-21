@@ -58,7 +58,8 @@ const { SKILLS } = await load('data/skills');
 const { isSupportCompatible } = await load('data/supports');
 const { createNewSave } = await load('state/save');
 const { runtime, setState } = await load('state/store');
-const { computeSkillCastParams, computeSkillDamageBreakdown, computeWinterOrbFireRate, estimateWinterOrbOverlap, getPlayerStats } = await load('state/stats');
+const { computeSkillCastParams, computeSkillDamageBreakdown, computeWinterOrbFireRate, estimateWinterOrbOverlap, getPlayerStats, winterOrbMaxStages } = await load('state/stats');
+const { castSkill } = await load('engine/combat');
 const { update } = await load('engine/update');
 const { TICK_RATE } = await load('engine/clock');
 const { rebuildSpatial } = await load('engine/spatial');
@@ -67,8 +68,9 @@ const { buildHudBuffs } = await load('ui/hud');
 
 const close = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} != ${b}`);
 
-function setupWinterOrbHero({ castSpeed = 0, atkSpd = 0, extraProj = 0, projectileSpeed = 0, projectileDamage = 0, aoe = 0, seqProjPierce = 0, projChain = 0, projFork = 0, seqProjLongRange = 0, supps = [], arcaneSurge = false } = {}) {
+function setupWinterOrbHero({ castSpeed = 0, atkSpd = 0, extraProj = 0, projectileSpeed = 0, projectileDamage = 0, aoe = 0, seqProjPierce = 0, projChain = 0, projFork = 0, seqProjLongRange = 0, supps = [], arcaneSurge = false, allocatedNodes = [] } = {}) {
   const hero = createNewSave('elementalist');
+  hero.allocatedNodes = [...allocatedNodes];
   hero.unlockedSkills.winter_orb = 1;
   hero.hotbar = ['winter_orb'];
   hero.skillSupports.winter_orb = supps;
@@ -456,4 +458,90 @@ test('Winter Orb benefits from both area and projectile damage modifiers and upd
   assert.equal(gmpAoeM.projCount, 6);
   assert.equal(gmpAoeM.woOverlap, 4);
   close(gmpAoeM.totalDps / baseAoeSt.totalDps, 2 * 0.74 * 1.10, 1e-6);
+});
+
+test('Potency of Will (1006) grants Winter Orb +3 maximum stages across cast, update, tooltip, HUD, and respec', () => {
+  // Without node 1006, Winter Orb caps at 8 stages
+  setupWinterOrbHero({ allocatedNodes: [] });
+  assert.equal(winterOrbMaxStages(getPlayerStats()), 8);
+  runtime.winterOrbStages = 0;
+  for (let i = 0; i < 12; i++) {
+    runtime.skillCds.winter_orb = 0;
+    runtime.player.mp = 500;
+    castSkill('winter_orb', 300, 200);
+  }
+  assert.equal(runtime.winterOrbStages, 8);
+
+  // With node 1006, Winter Orb ramps to 11 stages and scales duration
+  const hero = setupWinterOrbHero({ allocatedNodes: [1006] });
+  const st = getPlayerStats();
+  assert.equal(winterOrbMaxStages(st), 11);
+  runtime.winterOrbStages = 0;
+  for (let i = 0; i < 12; i++) {
+    runtime.skillCds.winter_orb = 0;
+    runtime.player.mp = 500;
+    castSkill('winter_orb', 300, 200);
+  }
+  assert.equal(runtime.winterOrbStages, 11);
+  const durMult = computeSkillCastParams('winter_orb', st, [], 1).durMult;
+  close(runtime.winterOrbTimer, 1.6 * (1 + 0.3 * 11) * durMult, 1e-6);
+
+  // Verify firing rate at 11 stages (not channelling: 3.2/1.2 = 8/3/s; channelling: 4.8/s)
+  const expectedIntervalMoving = 1 / (3.2 / 1.2);
+  let fired = 0;
+  runtime.winterOrbFireCd = expectedIntervalMoving;
+  for (let i = 0; i < 12 * TICK_RATE; i++) {
+    runtime.winterOrbStages = 11;
+    runtime.winterOrbTimer = 5;
+    runtime.winterOrbDecayTimer = 0.8;
+    runtime.winterOrbChannelTimer = 0;
+    const before = runtime.projectiles.length;
+    update(1 / TICK_RATE);
+    fired += runtime.projectiles.length - before;
+    runtime.projectiles.length = 0;
+  }
+  // 12s * (8/3 volleys/s) * 2 bolts/volley = 64 bolts
+  assert.equal(fired, 64);
+
+  fired = 0;
+  runtime.winterOrbFireCd = expectedIntervalMoving;
+  for (let i = 0; i < 12 * TICK_RATE; i++) {
+    runtime.winterOrbStages = 11;
+    runtime.winterOrbTimer = 5;
+    runtime.winterOrbChannelTimer = 1.0;
+    const before = runtime.projectiles.length;
+    update(1 / TICK_RATE);
+    fired += runtime.projectiles.length - before;
+    runtime.projectiles.length = 0;
+  }
+  // 12s * 4.8 volleys/s * 2 bolts/volley = 115.2 -> 114 complete bolts (57 volleys)
+  assert.equal(fired, 114);
+
+  // Tooltip metrics reflect 11 max stages
+  const m = computeSkillMetrics('winter_orb');
+  assert.equal(m.woRates.maxStages, 11);
+  close(m.woRates.max, (3.2 / 1.2) * 1.8, 1e-6);
+
+  // HUD buff reflects 11/11 stages and rates
+  runtime.winterOrbStages = 11;
+  runtime.winterOrbTimer = 5;
+  runtime.winterOrbChannelTimer = 0;
+  const buffMoving = buildHudBuffs(runtime.player, getPlayerStats()).find(b => b.key === 'winter_orb');
+  assert.ok(buffMoving);
+  assert.equal(buffMoving.stacks, '11/11');
+  assert.ok(buffMoving.stats.some(s => s.includes('+220% Stage Frequency')));
+  assert.ok(buffMoving.stats.includes('Projectile Rate: 2.67/s'));
+
+  runtime.winterOrbChannelTimer = 0.5;
+  const buffChan = buildHudBuffs(runtime.player, getPlayerStats()).find(b => b.key === 'winter_orb');
+  assert.ok(buffChan);
+  assert.ok(buffChan.stats.includes('Projectile Rate: 4.80/s'));
+
+  // Removing Potency of Will clamps active Winter Orb stages back to 8 on next tick
+  const respecced = { ...hero, allocatedNodes: [] };
+  setState(respecced);
+  runtime.winterOrbStages = 11;
+  runtime.winterOrbTimer = 5;
+  update(1 / TICK_RATE);
+  assert.equal(runtime.winterOrbStages, 8);
 });

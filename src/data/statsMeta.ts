@@ -116,7 +116,8 @@ const gearLabels = {
   attackSpeed:'%Increased Attack Speed', castSpeed:'%Increased Cast Speed',
   localPhys:'%Increased Physical Damage', elementalAttack:'%Elemental Damage with Attacks',
   attackCrit:'%Attack Critical Chance', spellCrit:'%Spell Critical Chance', bowCrit:'%Bow Critical Chance',
-  bowMulti:'%Bow Critical Multiplier', spellDamage:'%Spell Damage', bowDamage:'%Bow Damage',
+  bowMulti:'%Bow Critical Multiplier', spellDamage:'%Increased Spell Damage', bowDamage:'%Bow Damage',
+  hybridSpell:'%Increased Spell Damage', elemDmgPct:'%Increased Elemental Damage',
   projectileSpeed:'%Projectile Speed', projectileDamage:'%Projectile Damage', slamDamage:'%Slam Damage',
   extraElemental:'%Damage as Extra Elemental Damage', extraChaos:'%Damage as Extra Chaos Damage',
   flaskRecovery:'%Life and Mana Flask Recovery', flaskDuration:'%Flask Effect Duration',
@@ -130,6 +131,7 @@ for (const [k,name] of Object.entries({phys:'Physical',fire:'Fire',cold:'Cold',l
   gearLabels[k+'Attack'] = 'Added '+name+' Damage to Attacks';
   gearLabels[k+'Spell'] = 'Added '+name+' Damage to Spells';
   gearLabels[k+'SpellPct'] = '%Increased '+name+' Spell Damage';
+  gearLabels[k+'SpellLevel'] = 'to Level of all '+name+' Spell Skill Gems';
 }
 for (const [k,text] of Object.entries(gearLabels)) {
   const label = text.replace(/^%/,'');

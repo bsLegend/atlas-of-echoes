@@ -295,6 +295,13 @@ export function gearSkillLevel(sk:SkillDef, st) {
   const spell = sk.kind === 'spell';
   let level = (st.skillLvl || 0) + (spell ? (st.seqSpellLvl || 0)+(g.spellLevel || 0) : (st.seqAttackLvl || 0)+(g.attackLevel || 0));
   const types = sk.damageTypes ?? [sk.elem];
+  if (spell) {
+    if (types.includes('fire') || sk.tags.includes('Fire')) level += g.fireSpellLevel || 0;
+    if (types.includes('cold') || sk.tags.includes('Cold')) level += g.coldSpellLevel || 0;
+    if (types.includes('light') || sk.tags.includes('Lightning')) level += g.lightSpellLevel || 0;
+    if (types.includes('chaos') || sk.tags.includes('Chaos')) level += g.chaosSpellLevel || 0;
+    if (types.includes('phys') || sk.tags.includes('Physical')) level += g.physSpellLevel || 0;
+  }
   if (types.includes('phys') || sk.tags.includes('Physical')) level += g.physicalLevel || 0;
   if (sk.tags.includes('Melee')) level += g.meleeLevel || 0;
   if (sk.tags.includes('Projectile')) level += g.projectileLevel || 0;

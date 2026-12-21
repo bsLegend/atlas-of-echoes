@@ -42,7 +42,37 @@ for (const k of 'physDr crit attackCrit spellCrit bowCrit leech manaLeech physLe
   bounds[k] = [1,1,2,3,4,5];
 for (const k of 'attackSpeed castSpeed cdr extraElemental extraChaos'.split(' ')) bounds[k] = [2,5,8,12,16,20];
 
-function tiersFor(stat:string, pool:string, weapon:string): AffixTierDef[] {
+export type EquipmentTier = AffixTierDef & { bonus?: {stat:string; min:number; max:number} };
+
+const casterDamage = new Set(['spellDamage','elemDmgPct','fireSpellPct','coldSpellPct','lightSpellPct']);
+const casterBounds = {
+  hybridSpell:[31,36,43,49],
+  dotMulti:[16,19,23,26]
+};
+const hybridMana = [34,37,41,45];
+
+function tiersFor(stat:string, pool:string, weapon:string): EquipmentTier[] {
+  if (weapon === 'staff_2h') {
+    // Scale the completed wand ranges once, including flat damage and fixed levels.
+    return tiersFor(stat,pool,'wand_1h').map(t=>({
+      ...t,min:2*t.min,max:2*t.max,
+      ...(t.bonus && {bonus:{...t.bonus,min:2*t.bonus.min,max:2*t.bonus.max}})
+    }));
+  }
+  if (weapon === 'wand_1h') {
+    if (stat.endsWith('SpellLevel')) return [{tier:1,minILvl:78,min:1,max:1,weight:1}];
+    if (casterDamage.has(stat)) {
+      const b = [40,54,69,84,99,109];
+      return [1,20,40,60,78].map((minILvl,i)=>({
+        tier:5-i,minILvl,min:b[i]+Number(i>0),max:b[i+1],weight:[1500,1500,500,19,6][i]
+      }));
+    }
+    const b = casterBounds[stat];
+    if (b) return [40,stat==='dotMulti' ? 76 : 60,78].map((minILvl,i)=>({
+      tier:3-i,minILvl,min:b[i]+Number(i>0),max:b[i+1],weight:[42,19,6][i],
+      ...(stat==='hybridSpell' && {bonus:{stat:'mp',min:hybridMana[i]+Number(i>0),max:hybridMana[i+1]}})
+    }));
+  }
   if (stat === 'pierce' || (stat === 'extraProj' && pool === 'quiver')) return [{tier:1,minILvl:78,min:1,max:1,weight:1}];
   if (stat === 'convPhysToLight' || stat === 'convPhysToCold' || stat === 'convPhysToFire') return [
     {tier:2,minILvl:50,min:20,max:29,weight:4},
@@ -50,11 +80,10 @@ function tiersFor(stat:string, pool:string, weapon:string): AffixTierDef[] {
   ];
   if (stat.endsWith('Level') || stat === 'skillLvl' || stat === 'maxRes' || stat === 'extraProj') return [
     {tier:2,minILvl:50,min:1,max:1,weight:4},
-    {tier:1,minILvl:78,min:2,max:weapon === 'staff_2h' ? 3 : 2,weight:1}
+    {tier:1,minILvl:78,min:2,max:2,weight:1}
   ];
   const b = bounds[stat] || [3,8,14,21,30,40];
-  const flatDamage = (pool === 'attack' && localDamageTypes.has(stat)) ||
-    (pool === 'caster' && ['fireSpell','coldSpell','lightSpell'].includes(stat));
+  const flatDamage = pool === 'attack' && localDamageTypes.has(stat);
   const damageScale = flatDamage && isTwoHanded(weapon) ? 2 : 1;
   const scale = (['chest','shield'].includes(pool) && def.split(' ').includes(stat)) ||
     (pool === 'chest' && stat === 'hp') || (pool === 'focus' && stat.startsWith('es')) ? 2 : 1;
@@ -72,6 +101,10 @@ export function family(stat:string) {
 
 function buildPool(key:string, weapon:string, base:string) {
   let [prefix,suffix] = pools[key];
+  if (key === 'caster' && (weapon === 'wand_1h' || weapon === 'staff_2h')) {
+    prefix += ' elemDmgPct hybridSpell fireSpellLevel coldSpellLevel lightSpellLevel chaosSpellLevel physSpellLevel';
+    suffix += ' dotMulti';
+  }
   if (key === 'helm' && base === 'int') suffix += ' crit';
   if (key === 'gloves' && ['int','dex'].includes(base)) suffix += ' critMulti';
   if (key === 'shield' && base === 'int') { prefix += ' spellDamage'; suffix += ' spellCrit'; }

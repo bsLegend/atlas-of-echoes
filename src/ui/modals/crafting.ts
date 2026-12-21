@@ -725,7 +725,7 @@ function jewelRow(it,stat:string) {
   return {};
 }
 
-type ModifierRange = { display?:string; unit?:string; bonus?:{stat:string; min:number; max:number}; stat: string; min: number; max: number; label?: string; note?: string; tiers?: import('../../types').AffixTierDef[] };
+type ModifierRange = { display?:string; unit?:string; bonus?:{stat:string; min:number; max:number}; stat: string; min: number; max: number; label?: string; note?: string; tiers?: import('../../data/affixes').EquipmentTier[] };
 
 function modifierSection(title: string, color: string, rows: ModifierRange[]) {
   if (!rows.length) return '';
@@ -735,7 +735,8 @@ function modifierSection(title: string, color: string, rows: ModifierRange[]) {
       ${rows.map(({ stat, min, max, note, tiers, label, display, unit, bonus }) => {
         const meta = STAT_META[stat];
         const format = (lo, hi) => '+' + (lo === hi ? lo : lo + '–' + hi) + (unit ?? meta?.unit ?? '');
-        const range = display || format(min, max);
+        const mana = (lo,hi) => ' / +'+lo+'–'+hi+' Mana';
+        const range = display || format(min, max) + (tiers?.[0].bonus ? mana(tiers[tiers.length-1].bonus.min,tiers[0].bonus.max) : '');
         if (tiers?.length > 1) {
           return `<details class="rounded bg-black/65 border border-slate-800/90 text-[11px]">
             <summary class="cursor-pointer px-2 py-1.5 text-slate-200 hover:text-white">
@@ -744,7 +745,7 @@ function modifierSection(title: string, color: string, rows: ModifierRange[]) {
             <div class="px-2 pb-1 font-mono text-slate-300">${tiers.map(t =>
               `<div class="flex justify-between border-t border-slate-800 py-1">
                 <b class="${t.tier === 1 ? 'text-amber-200' : color}">T${t.tier}</b>
-                <span>iLvl ${t.minILvl}+</span><span>${format(t.min,t.max)}</span>
+                <span>iLvl ${t.minILvl}+</span><span>${format(t.min,t.max)}${t.bonus ? mana(t.bonus.min,t.bonus.max) : ''}</span>
               </div>`).join('')}</div>
           </details>`;
         }
@@ -793,7 +794,7 @@ export function openModifierIndex() {
     : 'Expand a range to see tiers available at this item level.';
   list.innerHTML = [
     modifierSection('Base stat · Implicit', 'text-slate-300', it.baseStat ? [{ stat: it.baseStat.stat, min: it.baseStat.min, max: it.baseStat.max }] : []),
-    modifierSection('Fractured · Locked', 'text-amber-300', locked.map(m => ({ stat: m.stat, min: m.val, max: m.damageMax ?? m.val, ...(m.bonus ? {display:boneText(m),label:'Desecrated'} : it.jewel ? jewelRow(it,m.stat) : {label:localDamageLabel(it,m.stat)}) }))),
+    modifierSection('Fractured · Locked', 'text-amber-300', locked.map(m => ({ stat: m.stat, min: m.val, max: m.damageMax ?? m.val, ...(m.bonus ? {display:boneText(m),label:m.desecrated ? 'Desecrated' : 'Hybrid'} : it.jewel ? jewelRow(it,m.stat) : {label:localDamageLabel(it,m.stat)}) }))),
     `<p class="text-[11px] text-slate-400">${it.rarity === 'magic'
       ? 'A Regal Orb upgrades this item to Rare, keeping its modifiers and adding one.'
       : 'Chaos rerolls unlocked modifiers. Exalted adds one.'} ${guidance}</p>`,

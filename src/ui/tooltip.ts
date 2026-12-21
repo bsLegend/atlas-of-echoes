@@ -28,7 +28,7 @@ import { MAGES_LEGACIES, UNIQUE_FLAVOR, UNIQUE_TIERS, getMagebloodSummary } from
 
 import { getSkillSockets } from '../engine/combat';
 
-import { jewelModifier, jewelDetails } from './jewels';
+import { boneText, jewelModifier, jewelDetails } from './jewels';
 import { uniqueAffixes, LOOT_TIERS, getDisplaySlotName, getItemIconHtml, isItemFractured, isRingSlot, normalizeItem } from '../state/items';
 
 import { skillBaseCrit, computeSkillCastParams, computeSkillDamageBreakdown, computeWinterOrbFireRate, estimateWinterOrbOverlap, getPlayerStats, winterOrbMaxStages } from '../state/stats';
@@ -170,7 +170,7 @@ export function foresightChanges(current, outcome): AffixChanges {
     // Match identical rolls first so an Annul cannot mark a surviving duplicate.
     for (const mod of before) {
       const index = remaining.findIndex(next => next.stat === mod.stat && next.val === mod.val &&
-        next.damageMax === mod.damageMax && next.tier === mod.tier && !!next.fractured === !!mod.fractured &&
+        next.bonus?.val === mod.bonus?.val && next.damageMax === mod.damageMax && next.tier === mod.tier && !!next.fractured === !!mod.fractured &&
         !!next.desecrated === !!mod.desecrated && next.source === mod.source);
       if (index >= 0) remaining.splice(index, 1);
       else unmatched.push(mod);
@@ -201,7 +201,8 @@ export function renderAffixGroups(it, showRollRanges = true, changes?: AffixChan
     const mark = crafted ? 'Crafted · ' : m.fractured ? (m.desecrated ? 'Fractured Desecrated ' : 'Fractured ') : m.desecrated ? 'Desecrated ' : m.sequence ? 'Sequence '+(m.sequenceTier || m.tier)+' ' : '';
     const color = crafted ? 'bench-crafted' : m.val < 0 || m.source === 'corruption' ? 'text-rose-300' : m.fractured || m.sequence ? 'text-amber-300' : m.desecrated ? 'text-emerald-300' : implicit ? 'text-slate-200' : 'text-blue-200';
     const change = changes?.get(m);
-    const description = metaNames.get(m.stat) || (it.cluster && !implicit ? jewelModifier(it,m,showRollRanges)
+    const description = metaNames.get(m.stat) || (m.bonus ? boneText(m,showRollRanges)
+      : it.cluster && !implicit ? jewelModifier(it,m,showRollRanges)
       : local ? local + (range ? ' '+range : '') : `${m.val > 0 ? '+' : ''}${m.val}${range}${m.unit ?? meta.unit ?? ''} ${m.label || nativeCrit || meta.label || m.stat}`);
     return `<div class="flex items-baseline gap-2 ${change ? 'foresight-' + change : color}">
       <span class="flex-1">${change ? '<strong>'+change+'</strong> ' : ''}${mark}${description}</span>

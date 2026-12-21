@@ -16,7 +16,8 @@ const advanced = 'Bases & Mods';
 const sharing = 'Import / Export';
 const actions = {highlight:'★ Highlight', show:'Show', hide:'Hide'};
 const tiers = ['Any tier','T1','T2 or better','T3 or better','T4 or better','T5 or better'];
-const label = (stat:string) => stat === 'effect' ? 'Increased effect of small passives' : STAT_META[stat]?.label || stat;
+const label = (stat:string) => stat === 'effect' ? 'Increased effect of small passives'
+  : stat === 'hybridSpell' ? 'Increased Spell Damage and Maximum Mana' : STAT_META[stat]?.label || stat;
 const value = (id:string) => (el(id) as HTMLSelectElement).value;
 const actionButton = (arg:string, text:string, id = '', disabled = false) =>
   `<button class="arpg-btn" data-action="loot-filter" data-arg="${arg}" data-id="${id}" ${disabled ? 'disabled' : ''}>${text}</button>`;

@@ -106,9 +106,54 @@ test('two-handed weapons double both bounds of each flat damage tier',()=>{
       assert.deepEqual(base.map(t=>[t.min,t.max]),[[3,8],[9,14],[15,21],[22,30],[31,40]]);
       assert.deepEqual(tiers(type,stat),base.map(t=>({...t,min:t.min*scale,max:t.max*scale})));
     }
-    const percent = caster ? 'fireSpellPct' : 'localPhys';
-    assert.deepEqual(tiers(type,percent),tiers(reference,percent));
+    if (!caster) assert.deepEqual(tiers(type,'localPhys'),tiers(reference,'localPhys'));
   }
+});
+
+test('wand tiers and every staff explicit have matching gates and doubled ranges',()=>{
+  const wand = affixPool(weapon('wand_1h'));
+  const staff = affixPool(weapon('staff_2h'));
+  const find = stat=>wand.find(a=>a.stat===stat);
+  for (const stat of ['spellDamage','elemDmgPct','fireSpellPct','coldSpellPct','lightSpellPct']) {
+    assert.deepEqual(find(stat).tiers.map(t=>[t.min,t.max,t.weight]),
+      [[40,54,1500],[55,69,1500],[70,84,500],[85,99,19],[100,109,6]]);
+  }
+  assert.deepEqual(find('hybridSpell').tiers.map(t=>[t.min,t.max,t.bonus.min,t.bonus.max]),
+    [[31,36,34,37],[37,43,38,41],[44,49,42,45]]);
+  assert.equal(find('dotMulti').kind,'suffix');
+  assert.deepEqual(find('dotMulti').tiers.map(t=>[t.min,t.max,t.minILvl]),[[16,19,40],[20,23,76],[24,26,78]]);
+  assert.deepEqual(staff,wand.map(a=>({...a,tiers:a.tiers.map(t=>({...t,min:t.min*2,max:t.max*2,
+    ...(t.bonus && {bonus:{...t.bonus,min:t.bonus.min*2,max:t.bonus.max*2}})}))})));
+  assert.ok(!affixPool(weapon('sceptre_1h')).some(a=>a.stat==='hybridSpell'));
+  for (const elem of ['phys','fire','cold','light','chaos']) {
+    const stat = elem+'SpellLevel';
+    assert.deepEqual(find(stat).tiers.map(t=>[t.tier,t.min,t.max]),[[1,1,1]]);
+    const sk = {kind:'spell',elem,tags:[]};
+    const stats = {gear:{[stat]:2}};
+    assert.equal(gearSkillLevel(sk,stats),2);
+    assert.equal(gearSkillLevel({...sk,kind:'attack'},stats),0);
+    assert.equal(gearSkillLevel({...sk,elem:elem==='fire'?'cold':'fire'},stats),0);
+  }
+});
+
+test('hybrid spell prefix rolls both stats, stacks, survives saving and rerolls together',async t=>{
+  const {fillAffixes} = await load('state/items');
+  const it = makeItem('weapon','normal',40,0,{weaponType:'wand_1h'});
+  it.rarity='rare';
+  const choices = affixPool(it).filter(a=>a.tiers[0].minILvl<=40);
+  const weights = choices.map(a=>a.tiers.length<5 ? .06 : 1);
+  const sum = list=>list.reduce((a,b)=>a+b,0);
+  const pick = (sum(weights.slice(0,choices.findIndex(a=>a.stat==='hybridSpell')))+.03)/sum(weights);
+  const rolls = [pick,0,0,0];
+  t.mock.method(Math,'random',()=>rolls.shift() ?? .99999);
+  fillAffixes(it,1);
+  it.mods.push({stat:'spellDamage',kind:'prefix',val:40,min:40,max:54,tier:5,fractured:true});
+  const saved = normalizeItem(JSON.parse(JSON.stringify(it)));
+  assert.equal(saved.prefixes.length,2);
+  assert.deepEqual([saved.stats.spellDamage,saved.stats.mp],[71,34]);
+  assert.match(renderItemCardHtml(saved),/Maximum Mana/);
+  assert.ok(applyOrbMutation(saved,'divine').ok);
+  assert.deepEqual([saved.stats.spellDamage,saved.stats.mp],[76,37]);
 });
 
 test('every equipment pool respects level gates, caps and families through crafting',()=>{
@@ -124,7 +169,11 @@ test('every equipment pool respects level gates, caps and families through craft
       if (a.stat.startsWith('bow')) assert.equal(opts.offhandType,'quiver');
       a.tiers.forEach((t,i,tiers)=>{
         assert.ok(t.min<=t.max);
-        if (i) assert.ok(t.min>tiers[i-1].max && t.weight<tiers[i-1].weight);
+        if (i) {
+          assert.ok(t.min>tiers[i-1].max);
+          if (t.tier===4 && tiers[i-1].weight===1500) assert.equal(t.weight,1500);
+          else assert.ok(t.weight<tiers[i-1].weight);
+        }
       });
     }
     check(item);

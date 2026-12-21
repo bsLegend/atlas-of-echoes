@@ -1,9 +1,9 @@
 import { metaNames } from '../data/bench';
 import { bases, sizes, uniqueJewels, jewelTier, voicesRoll, jewelPool, clusterSize, themes, corruptions } from '../data/jewels';
-import type { AffixTierDef, Item, OffhandType, WeaponType } from '../types';
+import type { Item, OffhandType, WeaponType } from '../types';
 import { normalizeEnergy } from '../data/energy';
 import { localDamageLabel } from '../data/statsMeta';
-import { affixPool, CLASS_SMART_STATS, family, localDamageTypes, isWeaponLocal } from '../data/affixes';
+import { affixPool, CLASS_SMART_STATS, family, localDamageTypes, isWeaponLocal, type EquipmentTier } from '../data/affixes';
 import { identifyBase, pickWeaponBase, weaponById, uniqueOffhands, weapons, starters } from '../data/weapons';
 export { hasItemTag } from '../data/weapons';
 import { rollShrines } from '../data/mirage';
@@ -200,7 +200,7 @@ function weighted<T>(pool:T[], weight:(entry:T)=>number): T {
 
 export function rollAffixValue(it, mod, quality=1) {
   if (mod.fractured) return;
-  if (it.jewel && mod.bonus) rollAffixValue(it,mod.bonus,quality);
+  if (mod.bonus) rollAffixValue(it,mod.bonus,quality);
   const {min,max} = mod;
   // Split the tier around its midpoint so the two rolls stay ordered.
   if (it.slot === 'weapon' && localDamageTypes.has(mod.stat) && min < max) {
@@ -211,8 +211,8 @@ export function rollAffixValue(it, mod, quality=1) {
   mod.value = mod.val;
 }
 
-function rollAffixTier(tiers: AffixTierDef[], bias: number) {
-  const weight = (t: AffixTierDef) => t.weight * (1 + bias * (5 - t.tier) / 4);
+function rollAffixTier(tiers: EquipmentTier[], bias: number) {
+  const weight = (t: EquipmentTier) => t.weight * (1 + bias * (5 - t.tier) / 4);
   const top = tiers.find(t => t.tier === 1);
   if (!top) return weighted(tiers, weight);
 
@@ -250,8 +250,9 @@ export function fillAffixes(it, count:number, quality=1, rarityBonus=1, classId=
     if (!choices.length) break;
     const a = weighted(choices,a=>(a.tiers.length < 5 ? 0.06 : 1) *
       (quality >= 2 && preferred.includes(a.stat) ? 1.5 : 1));
-    const {tier,min,max} = rollAffixTier(a.tiers.filter(t=>t.minILvl <= it.itemLevel), bias);
-    const mod = {id:a.stat,affixId:a.affixId,stat:a.stat,statKey:a.stat,kind:a.kind,tier,min,max};
+    const {tier,min,max,bonus} = rollAffixTier(a.tiers.filter(t=>t.minILvl <= it.itemLevel), bias);
+    const mod = {id:a.stat,affixId:a.affixId,stat:a.stat,statKey:a.stat,kind:a.kind,tier,min,max,
+      ...(bonus && {bonus:{...bonus}})};
     rollAffixValue(it,mod,quality);
     it.mods.push(mod);
   }
@@ -414,7 +415,12 @@ export function rebuildItemStats(it) {
   const st: Record<string, any> = {};
   if (it.baseStat && it.baseStat.stat) st[it.baseStat.stat] = (st[it.baseStat.stat] || 0) + it.baseStat.val;
   if (Array.isArray(it.mods)) {
-    it.mods.forEach(m => { if (m && m.stat && !metaNames.has(m.stat)) st[m.stat] = (st[m.stat] || 0) + m.val; });
+    for (const m of it.mods) {
+      if (!m?.stat || metaNames.has(m.stat)) continue;
+      const stat = m.stat === 'hybridSpell' ? 'spellDamage' : m.stat;
+      st[stat] = (st[stat] || 0) + m.val;
+      if (m.bonus) st[m.bonus.stat] = (st[m.bonus.stat] || 0) + m.bonus.val;
+    }
   }
   if (it.desecratedMod && it.desecratedMod.stat && !it.mods?.some(m => m && m.desecrated)) {
     st[it.desecratedMod.stat] = (st[it.desecratedMod.stat] || 0) + it.desecratedMod.val;

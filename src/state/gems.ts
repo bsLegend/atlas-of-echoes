@@ -3,9 +3,9 @@ import { gemXpRequired } from '../data/experience';
 import type { ActivationMediumId, ActivationMediumInstance, GemItem, SaveState } from '../types';
 import { MAX_GEM_LEVEL, MAX_GEM_INVENTORY_SIZE as CAP } from '../data/constants';
 import { AURA_SOCKET_LIMIT, AURA_SUPPORTS } from '../data/auraSupports';
-import { AURAS, gearSkillLevel, SKILLS } from '../data/skills';
+import { AURAS, HERALD_SKILLS, gearSkillLevel, SKILLS } from '../data/skills';
 import { SUPPORT_GEMS, acceptsMedium, isSupportCompatible } from '../data/supports';
-import { clearBladeVortex, nextItemUid, state } from './store';
+import { clearBladeVortex, nextItemUid, runtime, state } from './store';
 
 export const gemDefinitions = { active: SKILLS, support: SUPPORT_GEMS, aura: AURAS, auraSupport: AURA_SUPPORTS };
 export type ShopKind = keyof typeof gemDefinitions;
@@ -29,6 +29,7 @@ export function nextGemXp(gem: GemProgress): number {
 
 export function effectiveSkillLevel(id: string, stats, links = state.skillSupports[id] || [],
     base = state.unlockedSkills[id] || 1, preview?: GemItem) {
+  if (HERALD_SKILLS[id]) return (preview?.level ?? state.unlockedAuras[id] ?? base) + gearSkillLevel(HERALD_SKILLS[id],stats);
   let level = base + gearSkillLevel(SKILLS[id], stats);
   for (const key of links) {
     const bonus = SUPPORT_GEMS[key]?.skillLevelsPerLevel;
@@ -41,8 +42,8 @@ export function effectiveSkillLevel(id: string, stats, links = state.skillSuppor
 
 function normalizeGem(gem: GemItem) {
   const cap = gemLevelCap(gem);
-  // The Cataclysm grants active gems one level above the natural XP cap.
-  if (!(gem.kind === 'active' && gem.level === 21)) {
+  // The Cataclysm grants active gems and Heralds one level above the natural XP cap.
+  if (!((gem.kind === 'active' || (gem.kind === 'aura' && HERALD_SKILLS[gem.gemId])) && gem.level === 21)) {
     gem.level = Math.min(cap, Math.max(1, Math.floor(gem.level) || 1));
   }
   if (cap === 1) delete gem.xp;
@@ -341,6 +342,8 @@ export function changeAura(slot: number, itemId: string | null) {
   }
   if (id && state.auraSlots[slot] !== id) {
     state.activeAuras = state.activeAuras.filter(key => key !== id);
+    if (id==='herald_agony') runtime.crawler = undefined;
+    if (id==='herald_thunder') runtime.storm = undefined;
     delete state.equippedAuraGems[id];
     delete state.unlockedAuras[id];
     delete state.auraSupports[id];

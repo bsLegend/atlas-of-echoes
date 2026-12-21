@@ -4,6 +4,92 @@ import type { SkillDef } from '../types';
 
 export { DEFAULT_SKILL_KEYS, skillKeyLabel, validSkillKey, validSkillKeys } from './controls';
 
+// Heralds use the reservation inventory, never the active skill shop.
+export const HERALD_SKILLS: Record<string, SkillDef> = {
+  herald_ice: {
+    id: 'herald_ice',
+    name: 'Herald of Ice',
+    icon: '\uE113',
+    cls: 'elementalist',
+    kind: 'spell',
+    type: 'herald', mana:0, isInstant:true,
+    elem: 'cold',
+    color: '#38bdf8',
+    tags: ['Spell', 'AoE', 'Cold', 'Herald'],
+    res: 25,
+    cd: 1.0,
+    castTimeSec: 0,
+    isSpell: false,
+    isSecondary: true,
+    baseCrit: 0,
+    addedDmgEff: 0.80, cannotReflect:true,
+    aoeRadius: 60,
+    desc: 'Grants a buff adding cold damage to spells and attacks. Shattering a frozen enemy causes an AoE cold explosion not affected by modifiers to spell damage.'
+  },
+  herald_thunder: {
+    id: 'herald_thunder',
+    name: 'Herald of Thunder',
+    icon: '\uE102',
+    cls: 'elementalist',
+    kind: 'spell',
+    type: 'herald', mana:0, isInstant:true,
+    elem: 'light',
+    color: '#fef08a',
+    tags: ['Spell', 'AoE', 'Duration', 'Lightning', 'Herald'],
+    res: 25,
+    cd: 1.0,
+    castTimeSec: 0,
+    isSpell: false,
+    isSecondary: true,
+    baseCrit: 0,
+    cannotShock: true, addedDmgEff:0,
+    baseDuration: 6.0,
+    hitInterval: 0.25,
+    range: 400,
+    desc: 'Grants a buff adding lightning damage to spells and attacks. Killing a shocked enemy creates a 6s storm that strikes nearby enemies every 0.25s. Not affected by spell damage and cannot inflict Shock.'
+  },
+  herald_ash: {
+    id: 'herald_ash',
+    name: 'Herald of Ash',
+    icon: '\uE107',
+    cls: 'berserker',
+    kind: 'spell',
+    type: 'herald', mana:0, isInstant:true,
+    elem: 'fire',
+    color: '#ea580c',
+    tags: ['Spell', 'AoE', 'Fire', 'Herald', 'Duration'],
+    res: 25,
+    cd: 1.0,
+    castTimeSec: 0,
+    isSpell: false,
+    isSecondary: true,
+    baseCrit: 0,
+    baseDuration: 4.0,
+    overkillBurnPct: 25,
+    aoeRadius: 50,
+    desc: 'Grants Physical Damage as Extra Fire Damage. Killing an enemy burns nearby foes for 4s based on overkill damage. Only affected by Damage over Time modifiers.'
+  },
+  herald_agony: {
+    id: 'herald_agony',
+    name: 'Herald of Agony',
+    icon: '\uE116',
+    cls: 'ranger',
+    kind: 'spell',
+    type: 'herald', mana:0, isInstant:true,
+    elem: 'chaos',
+    color: '#4ade80',
+    tags: ['Spell', 'Herald', 'Minion', 'Chaos', 'Physical'],
+    res: 25,
+    cd: 1.0,
+    castTimeSec: 0,
+    isSpell: false,
+    baseCrit:0, maxVirulence: 40,
+    poisonChance: 20,
+    morePoisonDmg: 10,
+    desc: 'Grants 20% chance to Poison and 10% more Poison damage. Poisoning grants Virulence and summons an invulnerable Agony Crawler that scales with your Virulence.'
+  }
+};
+
 export const AURAS: Record<string, any> = {
   determination:  { id:'determination',  name:'Determination',     icon:'\uE105', color:'#fb923c', res:50, desc:'+Armor & Physical Damage Reduction',              stats:{ armor:140, physDr:16 } },
   grace:          { id:'grace',          name:'Grace',             icon:'\uE11C', color:'#4ade80', res:50, desc:'+Evasion, Dodge & Movement Speed',               stats:{ eva:140, dodge:12, speed:18 } },
@@ -14,9 +100,7 @@ export const AURAS: Record<string, any> = {
   anger:          { id:'anger',          name:'Anger',             icon:'\uE107', color:'#f97316', res:50, desc:'+14 Flat Damage & +24% Fire Damage',             stats:{ dmg:14, fireDmgPct:24 } },
   precision:      { id:'precision',      name:'Precision',         icon:'\uE119', color:'#facc15', res:15, desc:'+5% Crit Chance & +20% Crit Multiplier',         stats:{ crit:5, critMulti:20 } },
   purity:         { id:'purity',         name:'Purity of Elements',icon:'\uE100', color:'#e2e8f0', res:50, desc:'+30% All Res & Immune to Chill/Bleed',           stats:{ res:30, immuneAil:true } },
-  herald_ice:     { id:'herald_ice',     name:'Herald of Ice',     icon:'\uE113', color:'#38bdf8', res:25, desc:'+18% Cold Dmg; Chilled enemies shatter in a Cold AoE on kill',  stats:{ coldDmgPct:18, herald:'ice' } },
-  herald_thunder: { id:'herald_thunder', name:'Herald of Thunder', icon:'\uE102', color:'#fef08a', res:25, desc:'+18% Lightning Dmg; Shocked enemies call lightning bolts on kill',stats:{ lightDmgPct:18, herald:'thunder' } },
-  herald_ash:     { id:'herald_ash',     name:'Herald of Ash',     icon:'\uE107', color:'#ea580c', res:25, desc:'+15% Phys as Extra Fire (cap 50%); Direct overkill burns nearby foes for 4s (does not chain)', stats:{ physAsExtraFire:15, herald:'ash' } },
+  ...HERALD_SKILLS,
   vitality:       { id:'vitality',       name:'Vitality',          icon:'\uE133', color:'#22c55e', res:15, desc:'+12 Flat Life Regen/s & +1.5% Max Life Regen/s (cap 6%)', stats:{ hpRegen:12, lifeRegenPct:1.5 } },
   malevolence:    { id:'malevolence',    name:'Malevolence',       icon:'\uE137', color:'#84cc16', res:50, desc:'+15% More DoT Damage (cap 45%) & +12% Skill Effect Duration (cap 40%)', stats:{ moreDot:15, skillDurationPct:12 } },
   zealotry:       { id:'zealotry',       name:'Zealotry',          icon:'\uE100', color:'#facc15', res:50, desc:'+15% More Spell Dmg (cap 40%), +20% Inc Spell Crit (cap 80%) & Consecrated Ground vs Rares/Bosses', stats:{ moreSpellDmg:15, spellCritPct:20, zealotryGround:true } }
@@ -203,7 +287,7 @@ for (const sk of Object.values(SKILLS)) {
     : ['sword_1h','axe_1h','mace_1h','sword_2h','axe_2h','mace_2h','staff_2h'];
 }
 
-export const COC_SPELLS = Object.values(SKILLS).filter(s => s.isSpell && s.tags.includes('Spell') && (!s.tags.includes('Movement') || s.id==='frostblink') && s.type !== 'rf' && !['brand_recall','arcanist_brand'].includes(s.id));
+export const COC_SPELLS = Object.values(SKILLS).filter(s => !s.tags.includes('Herald') && s.isSpell && s.tags.includes('Spell') && (!s.tags.includes('Movement') || s.id==='frostblink') && s.type !== 'rf' && !['brand_recall','arcanist_brand'].includes(s.id));
 export const ARCANIST_BRAND_SPELLS = COC_SPELLS.filter(s => !s.tags.some(t => ['Brand','Aura','Herald','Travel','Blink','Channelling','Trigger'].includes(t)));
 
 export function gearSkillLevel(sk:SkillDef, st) {
@@ -216,6 +300,7 @@ export function gearSkillLevel(sk:SkillDef, st) {
   if (sk.tags.includes('Projectile')) level += g.projectileLevel || 0;
   if (sk.tags.includes('Minion')) level += g.minionLevel || 0;
   if (types.some(t=>['fire','cold','light'].includes(t))) level += g.elementalLevel || 0;
+  if (sk.type==='herald' && sk.elem!=='chaos') level += g[sk.elem+'Level'] || 0;
   if (types.includes('chaos')) level += g.chaosLevel || 0;
   return level;
 }

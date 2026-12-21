@@ -879,6 +879,7 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     buffs.push({key,label,title:label,category:'Active skills',icon,stacks:n+'/'+max,stats:[label],
       accentColor:'#fbbf24',pillClass:'buff-pill pointer-events-auto px-2 py-0.5 rounded border border-amber-400/60 bg-black/80 text-[10px] text-amber-200'});
   }
+  if (runtime.crawler) count('Virulence','V',runtime.crawler.stacks,40);
   if (runtime.brands.length) count('Brands','ϟ',runtime.brands.length,st.maxBrands);
   if (runtime.totems.length) {
     const cap = Math.max(0,1+st.maxTotems-Number(st.keystones.has('runebinder')));
@@ -927,7 +928,7 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     const isGranted = st.grantedAuraId === aid;
     const effLvl = st.effectiveAuraLevels?.[aid] || 1;
     const cost = st.auraCosts[aid];
-    const auraEffMult = AURAS[aid] ? st.auraEffMult * cost.multiplier : 1;
+    const auraEffMult = au.type==='herald' ? cost.multiplier : AURAS[aid] ? st.auraEffMult * cost.multiplier : 1;
     const sc = (1 + (effLvl - 1) * 0.10) * auraEffMult;
     const badgeCls = isGranted
       ? 'bg-amber-950/90 border-amber-400/80'
@@ -952,7 +953,7 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
       title: `${au.name} (Lv.${effLvl})`,
       category: isGranted ? 'Granted Aura' : 'Active Aura',
       accentColor: au.color || '#c084fc',
-      stats: !AURAS[aid] ? [au.desc] : aid === 'pride'
+      stats: !AURAS[aid] || au.type==='herald' ? [au.desc] : aid === 'pride'
         ? [`Enemies within ${Math.round(st.prideRadius)}px take ${+st.pridePct.toFixed(2)}% → ${+(st.pridePct * 2).toFixed(2)}% more Physical Damage over 4s`]
         : formatAuraBuffStats(au, sc),
       notes,

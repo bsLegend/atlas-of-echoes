@@ -1313,7 +1313,8 @@ export interface RuntimeState {
   zealotryGroundCd?: number;
   _castSeq?: number;
   _castHits?: Map<number, Map<any, number>>;
-  _ashProcCd?: number;
+  storm?: { remaining:number; next:number };
+  crawler?: { x:number; y:number; stacks:number; decay:number; cooldown:number; attack:number; angle:number };
   shrines?: ShrineEntity[];
   activeShrines?: Record<string, ActiveShrineBuff>;
   strongboxes?: StrongboxEntity[];

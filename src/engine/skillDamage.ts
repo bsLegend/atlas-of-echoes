@@ -1,5 +1,5 @@
 import { skillAtLevel } from '../data/skillLevels';
-import { SKILLS } from '../data/skills';
+import { SKILLS, HERALD_SKILLS } from '../data/skills';
 import { ELEM_LIST } from '../data/statsMeta';
 import { SUPPORT_GEMS, highResonance, supportCost, isSupportCompatible, getSupportDefs } from '../data/supports';
 import {
@@ -33,18 +33,19 @@ export function scaleDmgMap(dmgMap, factor, baseFactor=factor) {
 }
 
 export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [], skLvl = 1, opts: Record<string, any> = {}) {
-  const sk = opts.skill ?? (SKILLS[skillId] && skillAtLevel(SKILLS[skillId],skLvl));
+  const def = SKILLS[skillId] || HERALD_SKILLS[skillId];
+  const sk = opts.skill ?? (def && skillAtLevel(def,skLvl));
   if (!sk) return null;
   const supps = (rawSupps || []).filter(gid => gid && isSupportCompatible(sk, gid, rawSupps));
   const defs = getSupportDefs(supps);
-  const isSpell = !!(sk.kind === 'spell' || sk.isSpell || sk.tags?.includes('Spell'));
+  const isSpell = !sk.isSecondary && !opts.isSecondaryDamage && !!(sk.kind === 'spell' || sk.isSpell || sk.tags?.includes('Spell'));
   const isAttack = !!(sk.kind === 'attack' || sk.tags?.includes('Attack'));
   const effectiveness = sk.addedDmgEff ?? sk.dmg;
   const roll = opts.weaponRoll ?? 0.5;
   const intrinsic = sk.baseMin != null ? sk.baseMin + roll*(sk.baseMax-sk.baseMin) : sk.baseDmg || 0;
   // Curses and proc-only spells keep their existing progression.
   const legacy = sk.addedDmgEff == null ? 1 + (skLvl-1)*0.14 : 1;
-  const generic = isSpell && sk.baseMin != null ? (st.rawFlatDmg || 0)-(st.classDamage || 0) : st.rawFlatDmg ?? 10;
+  const generic = sk.isSecondary ? 0 : isSpell && sk.baseMin != null ? (st.rawFlatDmg || 0)-(st.classDamage || 0) : st.rawFlatDmg ?? 10;
   let flat: Record<DamageType, number> = { phys: 0, fire: 0, cold: 0, light: 0, chaos: 0 };
   const exclusive = skillId==='elemental_hit' ? opts.element || 'fire' : skillId==='explosive_arrow' ? 'fire' : null;
   flat[sk.convert ? 'phys' : exclusive || sk.elem] = (intrinsic + generic * effectiveness)*legacy;
@@ -61,10 +62,17 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
     }
   }
   const gear = st.gear || {};
+  if (isAttack || isSpell) {
+    for (const elem of ['cold','light'] as const) {
+      const key = 'added'+(isSpell?'Spell':'Attack')+(elem==='cold'?'Cold':'Light');
+      const min = st[key+'Min'] || 0;
+      flat[elem] += (min+roll*((st[key+'Max'] || 0)-min))*effectiveness;
+    }
+  }
   if(isSpell&&gear.mainPhysical) flat.phys+=gear.mainPhysical*effectiveness;
   for (const e of ELEM_LIST) {
     if(gear[e+'Steps']) flat[e]+=gear[e+'Steps']*(1+2*roll)*effectiveness;
-    flat[e] += ((gear[e+'Flat'] || 0)+(gear[e+(isSpell ? 'Spell' : 'Attack')] || 0)) * effectiveness * legacy;
+    flat[e] += ((gear[e+'Flat'] || 0)+(isSpell || isAttack ? gear[e+(isSpell ? 'Spell' : 'Attack')] || 0 : 0)) * effectiveness * legacy;
   }
 
   for (const g of defs) {

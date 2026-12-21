@@ -11,7 +11,7 @@ const families: Partial<Record<keyof typeof marks,string>> = {
   fire:'anger fireball flammability righteous_fire flame_dash fire flat_fire burning_damage combustion fire_penetration conv_l2f conv_c2f molten_strike incinerate',
   target:'precision snipers_mark pinpoint point_blank crit crit_strike_affliction elemental_focus mark_on_hit',
   spark:'purity spark inspiration prismatic_burst innervate pcoc shock_nova',
-  gem:'herald_ice frostbolt crystalfall amplification',
+  gem:'herald_agony herald_ice frostbolt crystalfall amplification',
   burst:'herald_thunder sunder shockwave trauma void_shockwave fissure rupture',
   bomb:'herald_ash meteor armageddon_brand impending_doom explosive_arrow rolling_magma',
   heart:'vitality life_gain_on_hit damage_on_full_life',

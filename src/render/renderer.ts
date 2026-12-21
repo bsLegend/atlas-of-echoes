@@ -52,6 +52,39 @@ import type { Enemy } from '../types';
 
 
 
+function drawCrawler(projected:boolean) {
+  const c = runtime.crawler;
+  if (!c) return;
+  const pos = projected ? worldToScreen(c.x,c.y,10) : c;
+  ctx.save();
+  ctx.translate(pos.x,pos.y);
+  ctx.rotate(c.angle);
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#65d996';
+  ctx.fillStyle = '#102923';
+  for (const side of [-1,1]) {
+    for (const x of [-6,0,6]) {
+      ctx.beginPath();
+      ctx.moveTo(x,0);
+      ctx.lineTo(x-3,side*9);
+      ctx.lineTo(x+2,side*13);
+      ctx.stroke();
+    }
+  }
+  ctx.beginPath();
+  ctx.moveTo(-8,0);
+  ctx.quadraticCurveTo(-26,-6,-15,-15);
+  ctx.stroke();
+  for (const x of [-15,-7,0,7]) {
+    ctx.beginPath();
+    ctx.arc(x,x===-15?-15:0,x===-15?3:5,0,2*Math.PI);
+    ctx.fillStyle = x===-15 || x===7 ? '#bafa77' : '#102923';
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function drawAscendancyActors(projected: boolean) {
   if (!state?.ascendancyId) return;
   const a = ascCombat();
@@ -499,6 +532,7 @@ export function render() {
         ctx.restore();
       });
     }
+    drawCrawler(true);
     drawAscendancyActors(true);
     runtime.floaters.forEach(fl => {
       const s = worldToScreen(fl.x, fl.y, 38);
@@ -1624,6 +1658,7 @@ export function render() {
     ctx.fillStyle = pt.color; ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.sz*0.65, 0, Math.PI*2); ctx.fill();
   });
   ctx.textAlign = 'center';
+  drawCrawler(false);
   drawAscendancyActors(false);
   runtime.floaters.forEach(fl => {
     ctx.font = fl.big ? 'bold 14px AtlasSigils, Cinzel, serif' : 'bold 11.5px AtlasSigils, Inter, sans-serif';

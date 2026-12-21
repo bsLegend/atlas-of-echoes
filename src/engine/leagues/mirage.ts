@@ -17,6 +17,7 @@ function refresh() {
   runtime.pendingEchoCasts = [];
   runtime.pendingBarrageShots = [];
   runtime.phantasms = [];
+  runtime.storm = runtime.crawler = undefined;
   runtime.consecratedZones = [];
   runtime.hoveredStrongboxId = null;
   runtime.targetEnemy = null;

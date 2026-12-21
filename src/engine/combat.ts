@@ -28,6 +28,7 @@ import { ENEMY_ARCHETYPES, RARITY_SKILL_CD_MULT } from '../data/enemyArchetypes'
 import { RARE_MODS } from '../data/rareMods';
 
 import { SKILLS } from '../data/skills';
+import { gainVirulence, heraldKill } from './heralds';
 
 import { highResonance, getSupportDefs, SUPPORT_GEMS } from '../data/supports';
 
@@ -1332,11 +1333,11 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   const stunBefore = e.stunT || 0;
   const overload = st.elementalOverload && p.eoSkills?.[sourceSkillId]>0;
   const taming = st.uniques.has('taming') ? 20*elementalCount(e.ailments) : 0;
-  const srcSk = sourceSkillId ? SKILLS[sourceSkillId] || CURSE_BLASTS[sourceSkillId] : null;
+  const srcSk = sourceSkillId ? st.heralds[sourceSkillId] || SKILLS[sourceSkillId] || CURSE_BLASTS[sourceSkillId] : null;
   const attack = srcSk?.kind === 'attack' || srcSk?.tags.includes('Attack');
   const melee = attack && srcSk.tags.includes('Melee');
   const bow = attack && srcSk.tags.includes('Bow');
-  const isSpellHit = !!(srcSk && (srcSk.kind === 'spell' || srcSk.isSpell || srcSk.tags?.includes('Spell')));
+  const isSpellHit = !srcSk?.isSecondary && !!(srcSk && (srcSk.kind === 'spell' || srcSk.isSpell || srcSk.tags?.includes('Spell')));
 
   const projectile = hitOpts.projectile || srcSk?.tags.includes('Projectile');
   const ambush = asc.firstStrike && e.hp > e.maxHp*0.90;
@@ -1379,7 +1380,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   }
 
   const fullHpBonus = (st.masteryFlags?.has('crit_full_hp') && !e.isDummy && e.maxHp > 0 && e.hp >= e.maxHp * 0.80) ? 12 : 0;
-  let rawCrit = skillBaseCrit(srcSk, st) + (periodic ? 0 : cm.critChanceAdd*(1+st.powerCrit*0.5)) + (e.ailments?.brittleEffect || 0)*100*(1+st.powerCrit*0.5) + (isSpellHit ? st.spellCritBaseBonus : st.attackCrit + (bow ? st.gear.bowCrit || 0 : 0)) + (srcSk?.baseCritBonus || 0) + fullHpBonus + suppFlatCrit + (asc.bullseye ? e.weakness || 0 : 0);
+  let rawCrit = skillBaseCrit(srcSk, st) + (periodic ? 0 : cm.critChanceAdd*(1+st.powerCrit*0.5)) + (e.ailments?.brittleEffect || 0)*100*(1+st.powerCrit*0.5) + (isSpellHit ? st.spellCritBaseBonus : srcSk?.isSecondary ? 0 : st.attackCrit + (bow ? st.gear.bowCrit || 0 : 0)) + (srcSk?.baseCritBonus || 0) + fullHpBonus + suppFlatCrit + (asc.bullseye ? e.weakness || 0 : 0);
   const branded = hitOpts.fromArcanistBrand || srcSk?.type==='brand';
   const {has,a,m,v}=st.tree;
   const target=targetEffects(st,e,srcSk,attack,isSpellHit,projectile,branded,proxy,periodic);
@@ -1390,7 +1391,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   }
   if(a(17315)&&attack) rawCrit+=Math.max(0,8-(st.weapon?.baseCrit||st.classCrit));
   if (branded) rawCrit *= (1+(st.brandCritPct||0)/100);
-  if (ambush) rawCrit += 100;
+  if (ambush && !srcSk?.isSecondary) rawCrit += 100;
   if (isSpellHit && (st.spellCritPct || 0) > 0) rawCrit *= (1 + st.spellCritPct / 100);
   if (!e.isDummy && Array.isArray(runtime.consecratedZones) && runtime.consecratedZones.some(cz => Math.hypot(e.x - cz.x, e.y - cz.y) <= cz.r)) {
     rawCrit *= 1.15;
@@ -1398,13 +1399,13 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   rawCrit *= 1 + ((hitOpts.projectileSource?.secondForm ? 300 : 0) + (st.globalCritPct || 0) + (attack ? st.attackCritPct || 0 : 0))/100;
   if (hitOpts.projectileSource?.secondForm) suppCritMulti+=50;
   rawCrit *= suppCritChanceMult;
-  const critChance = st.shrineDiamond ? 100 : (st.keystones.has('rt') ? 0 : Math.max(0, Math.min(ambush ? 100 : 98,rawCrit)));
+  const critChance = st.shrineDiamond && !srcSk?.isSecondary ? 100 : (st.keystones.has('rt') ? 0 : Math.max(0, Math.min(ambush ? 100 : 98,rawCrit)));
   const elusiveCritBonus = (st.elusiveEffect || 0) > 0 ? suppElusiveCritMulti : 0;
   const critMulti = st.uniques.has('maligaro') ? 3 : (st.critMulti + (periodic ? 0 : cm.critMultiAdd) + (melee ? st.meleeCritMulti : 0) + (branded ? st.brandCritMulti||0 : 0) + (bow ? st.gear.bowMulti || 0 : 0) + suppCritMulti + elusiveCritBonus + (ambush ? 50 : 0)) / 100
     + ((e.ailments?.shockEffect > 0 && st.masteryFlags?.has('light_shock_crit')) ? 0.25 : 0)
     + (((e.isBoss || e.rarity === 'rare') && st.masteryFlags?.has('crit_vs_boss')) ? 0.45 : 0);
   const foresight = asc.fatefulVision && e.foresight>0;
-  const isCrit = !periodic && !(melee&&has(31961)||attack&&has(63620)) && (foresight || Math.random()*100 < critChance);
+  const isCrit = !hitOpts.fromCrawler && !periodic && !(melee&&has(31961)||attack&&has(63620)) && ((foresight && !srcSk?.isSecondary) || Math.random()*100 < critChance);
   const doubleChance = st.seqDoubleDmg + (attack && st.uniques.has('paradoxica') ? 50 : 0);
   const doubleDmgMult = doubleChance > 0 && Math.random()*100 < doubleChance ? 2 : 1;
   let hitMult = ((dmgMap && srcSk?.baseMin!=null) || supps.includes('volatility') ? 1 : 0.9 + Math.random()*0.2) * (isCrit && !st.elementalOverload ? critMulti : 1) * doubleDmgMult;
@@ -1631,6 +1632,18 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
 
   if(isSpellHit&&!proxy&&a(3154)) counters().count.elementSpell=0;
   dmg *= deliriumMitigation(e);
+  // Crawler hits use enemy mitigation, but never grant player hit events or leech.
+  if (hitOpts.fromCrawler) {
+    if (e.inStasis) return damageLegionShell(e,dmg);
+    if (e.isDummy) return recordDummyDamage(dmg);
+    const absorbed = Math.min(e.es || 0,dmg);
+    if (absorbed) e.es -= absorbed;
+    e.hp -= dmg-absorbed;
+    e.hitFlash = .1;
+    spawnFloater(e.x,e.y-26,Math.round(dmg),'#86efac',false);
+    if (e.hp<=0) killEnemy(e,batch,hitOpts);
+    return;
+  }
   if (periodic) {
     if (e.inStasis) return damageLegionShell(e,dmg);
     if (e.isDummy) recordDummyDamage(dmg);
@@ -1714,7 +1727,8 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   const level = srcSk && suppDefs.some(g=>g.lifeOnHitBase || g.decay) ? effectiveSkillLevel(sourceSkillId,st,supps) : 1;
   if (!periodic && !e.inStasis && dmg>0) supportHit(suppDefs,e,hit,dmg,level,proxy,hitOpts);
   const added = srcSk?.type==='rf' ? [] : applyHitAilments({ enemy:e, stats, base, hit,
-    supports:suppDefs, skillLevel:level, crueltyPct:p.crueltyPct, isCrit, isAttack:attack, isSpell:isSpellHit, critMultiplier:critMulti, overload });
+    cannotShock:srcSk?.cannotShock, supports:suppDefs, skillLevel:level, crueltyPct:p.crueltyPct, isCrit, isAttack:attack, isSpell:isSpellHit, critMultiplier:critMulti, overload });
+  if (!proxy && !hitOpts.fromMinion && st.heralds.herald_agony && added.some(i=>i.type==='poison')) gainVirulence(st.heralds.herald_agony);
   if(target.area&&a(39834)) targetMemory(e).area=simulation.time+4;
   if(!proxy&&!hitOpts.fromMinion&&!e.inStasis&&dmg>0) hitEvents(st,e,added,attack,isSpellHit,melee,isCrit,dmg,hit,gainCharge);
   if (cm.splitCount && !hitOpts.cannotSplit) splitProjectile(hitOpts.projectileSource,e,cm.splitCount);
@@ -1894,7 +1908,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
       spawnFloater(e.x, e.y - 36, '\uE109 CULLED!', '#fb923c', true);
     }
   }
-  e._lastOverkill = (!isTriggered && !culled && !!sourceSkillId && e.hp <= 0) ? Math.max(0, dmg - remHp) : 0;
+  e._lastOverkill = (!proxy && !hitOpts.fromMinion && !culled && e.hp <= 0) ? Math.max(0, dmg - remHp) : 0;
 
   // Life Leech (Instant with Vaal Pact or Atziri's Acuity)
   const physHit = dmgMap ? (dmgMap.phys || 0) : elem === 'phys' ? rawDmg : 0;
@@ -1934,7 +1948,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   }
   const owner = proxy && runtime.totems.find(t=>t.id===hitOpts.fromTotemId);
   if (owner) owner.hp = Math.min(owner.maxHp,owner.hp+dmg*leechPct/100+(!isSpellHit ? st.gear.lifeOnHit||0 : 0));
-  const reflected = dmg*(e.reflectPct || 0)/100;
+  const reflected = srcSk?.cannotReflect ? 0 : dmg*(e.reflectPct || 0)/100;
   if (reflected && owner) damageTotem(owner,reflected,{isEnemy:false,dmgType:elem});
   else if (reflected && !proxy) damagePlayer(reflected,false,{dmgType:elem,source:'Reflect'});
   if (!proxy && leechPct > 0) {
@@ -2019,7 +2033,7 @@ function killBonuses(petIds) {
 const markCharge = {assassins_mark:'power', poachers_mark:'frenzy', warlords_mark:'end'};
 
 export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:Record<string,any>={}) {
-  const playerKill = hitOpts.fromTotemId==null || hitOpts.isDot;
+  const playerKill = (hitOpts.fromTotemId==null && !hitOpts.fromCrawler) || hitOpts.isDot;
   if (e.dead) return;
   if (!batch || e.isBoss || e.isLeagueBoss || e.rogueExile) combatRevision++;
   e.dead = true;
@@ -2228,38 +2242,7 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
     }
   }
 
-  // Passive Herald Procs (Herald of Ice / Herald of Thunder / Herald of Ash)
-  if (st.activeAuras.has('herald_ice') && e.ailments?.chillEffect > 0 && !e.isHeraldProc) {
-    const radius = 110 * st.auraCosts.herald_ice.multiplier;
-    runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:radius, life:0.24, maxLife:0.24, color:'#38bdf8' });
-    hitEnemiesInRadius(e.x, e.y, radius, getElemBaseDmg(st, 'cold') * 1.15 * st.auraCosts.herald_ice.multiplier, 'cold', [], null, false, true);
-  }
-  if (st.activeAuras.has('herald_thunder') && e.ailments?.shockEffect > 0 && !e.isHeraldProc) {
-    const nxt = findEnemiesNear(e.x, e.y, 240 * st.auraCosts.herald_thunder.multiplier, 2).find(n => n !== e && !n.dead);
-    if (nxt) {
-      runtime.effects.push({ type:'beam', x1:e.x, y1:e.y, x2:nxt.x, y2:nxt.y, life:0.20, maxLife:0.20, color:'#fde047' });
-      applyDamage(nxt, getElemBaseDmg(st, 'light') * 1.25 * st.auraCosts.herald_thunder.multiplier, 'light', [], null, false, true);
-    }
-  }
-  if (st.activeAuras.has('herald_ash') && runtime._explodeDepth === 0 && !e.isHeraldProc && !e._killedByAshBurn && !e.isDummy && !e.inStasis && (e._lastOverkill || 0) > 0 && (runtime._ashProcCd || 0) <= 0) {
-    runtime._ashProcCd = 0.15;
-    const ashLvl = st.effectiveAuraLevels?.herald_ash || (state.unlockedAuras?.herald_ash || 1);
-    const cappedOverkill = Math.min(e._lastOverkill, (e.maxHp || 100) * 1.5);
-    const rad = st.auraCosts.herald_ash.multiplier * Math.min(145, Math.round(90 * (1 + Math.min(80, st.aoe || 0) / 100)));
-    const moreBurn = 1 + Math.min(20, Math.max(0, ashLvl - 1)) * 0.015;
-    const rawBurnDps = cappedOverkill * 0.12 * moreBurn * st.auraCosts.herald_ash.multiplier;
-    const burnDps = Math.min(rawBurnDps, (e.maxHp || 100) * 0.35);
-    const ashDur = 4.0 * (1 + (st.skillDurationPct || 0) / 100);
-    findEnemiesNear(e.x, e.y, rad, 12).forEach(n => {
-      if (n !== e && !n.dead && !n.inStasis && !n.isDummy) {
-        n.ashBurn = Math.max(n.ashBurn || 0, ashDur);
-        n.ashBurnDps = Math.max(n.ashBurnDps || 0, burnDps);
-      }
-    });
-    runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:rad, life:0.26, maxLife:0.26, color:'#ea580c' });
-    spawnParticles(e.x, e.y, '#ea580c', 8);
-    audio.playAshBurn();
-  }
+  if (playerKill && !hitOpts.fromMinion && !e.isDummy && !e.inStasis) heraldKill(e,st);
   const run = e.overrealmRole && runtime.overrealm;
   const keeper = e.overrealmRole === 'keeper';
   const quantity = run && !keeper ? run.ordinaryQuantity : 1;
@@ -2649,6 +2632,7 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
   }
   if (p.hp <= 0) {
     clearBladeVortex();
+    runtime.storm = runtime.crawler = undefined;
     resetSupportEffects(); resetCurseSupports(); runtime.brands = []; runtime.brandMeteors = []; runtime.totems = [];
     const wasInMap = runtime.mode === 'map';
     const wasInDepths = !!runtime.inAbyssDepths;

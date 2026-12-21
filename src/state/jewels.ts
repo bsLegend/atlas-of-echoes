@@ -25,41 +25,7 @@ function largeWheel(it:Item, notableCount:number) {
   return positions.sort((a,b)=>a-b);
 }
 
-const rootStart = (i:number) => 1000+i*64;
-
-// Version 3 placed sockets a quarter turn from the entry. Keep each child in
-// its original lane when its new socket is unlocked. Otherwise restore it and
-// its descendants to the backpack and refund only the points in that lane.
-export function migrateLargeWheels(save:SaveState) {
-  const sockets = save.socketedJewels;
-  if (!sockets || !Array.isArray(save.allocatedNodes)) return;
-  roots.forEach((root,i)=>{
-    const it = sockets[root.id];
-    if (!fitsSocket(root,it) || !Array.isArray(it.mods)) return;
-    const positions = largeWheel(it,clusterStats(it).notables.length);
-    if (!positions) return;
-    const start = rootStart(i);
-    const quarter = Math.round(it.cluster.count/4);
-    [quarter,it.cluster.count-quarter].forEach((offset,lane)=>{
-      const oldId = start+offset;
-      const newId = start+positions.indexOf(lane===0 ? 4 : 8);
-      if (oldId===newId || !sockets[oldId]) return;
-      if (save.allocatedNodes.includes(newId)) sockets[newId]=sockets[oldId];
-      else {
-        save.inventory.push(sockets[oldId]);
-        const first = start+12+lane*12;
-        for (let id=first;id<first+12;id++) {
-          if (sockets[id]) save.inventory.push(sockets[id]);
-          delete sockets[id];
-        }
-        const before = save.allocatedNodes.length;
-        save.allocatedNodes = save.allocatedNodes.filter(id=>Number(id)<first || Number(id)>=first+12);
-        save.unspentPts += before-save.allocatedNodes.length;
-      }
-      delete sockets[oldId];
-    });
-  });
-}
+const rootStart = (i:number) => 100000+i*64;
 
 // Each outer socket owns a fixed ID range, independent of insertion order or other rolls.
 // A large ring reserves 12 IDs, then three lanes each have room for a medium and a small.
@@ -195,7 +161,7 @@ export function jewelEffects(save:SaveState, allocated:Set<number>, apply:(stats
         if (n.type==='notable') suppressed.add(n.id);
         if (n.type==='minor') amplified.add(n.id);
       }
-      if (def.charge && allocated.has(n.id) && n.stats?.res) apply({[def.charge]:n.stats.res});
+      if (def.charge && allocated.has(n.id) && (n.stats?.res || n.stats?.elemRes)) apply({[def.charge]:n.stats.res || n.stats.elemRes});
     }
   }
   function stats(n) {
@@ -215,7 +181,7 @@ export function jewelEffects(save:SaveState, allocated:Set<number>, apply:(stats
     }
     return rest;
   }
-  for (const id of granted) apply(stats(nodes[id]));
+
   return {nodes,stats,granted,clear:entries.some(([,it])=>it.fx==='clear'),
     ringOfBlades:entries.some(([,it])=>it.fx==='ringOfBlades')};
 }

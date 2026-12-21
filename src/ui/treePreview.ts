@@ -33,7 +33,7 @@ export function drawPointBadge(ctx: CanvasRenderingContext2D, node: { x:number, 
   ctx.restore();
 }
 
-export function drawRefundEdges<Id extends string | number, Node extends { links: Id[] }>(
+export function drawRefundEdges<Id extends string | number, Node extends { links: Id[]; pair?:boolean }>(
   ctx: CanvasRenderingContext2D, refund: Set<Id>, allocated: Set<Id>,
   nodes: Record<Id, Node>, stroke: (ctx: CanvasRenderingContext2D, a: Node, b: Node) => void,
 ) {
@@ -45,7 +45,7 @@ export function drawRefundEdges<Id extends string | number, Node extends { links
   ctx.shadowBlur = 6;
   for (const id of refund) {
     for (const next of nodes[id].links) {
-      if (!allocated.has(next) || (refund.has(next) && next < id)) continue;
+      if ((nodes[id].pair && nodes[next].pair) || !allocated.has(next) || (refund.has(next) && next < id)) continue;
       stroke(ctx,nodes[id],nodes[next]);
     }
   }

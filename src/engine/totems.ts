@@ -1,3 +1,5 @@
+import {targetMemory} from './passiveCombat';
+import {hitEnemiesInRadius} from './spatial';
 ﻿import type { TotemInstance } from '../types';
 import { SKILLS, AURAS } from '../data/skills';
 import { skillAtLevel } from '../data/skillLevels';
@@ -21,7 +23,7 @@ export function totemParams(id:string, st, params) {
   const global = Math.max(0,1+(st.maxTotems || 0)-Number(!!st.keystones?.has('runebinder')));
   const cap = global + defs.reduce((n,g)=>n+(g.extraMaxTotems||0),0) + (ballista ? st.maxBallistaTotems || 0 : 0);
   const level = state.equippedGems?.[id]?.supports.find(g=>g?.gemId===gem.id)?.level || 1;
-  const hp = Math.round(10000*(1+(st.totemLifePct || 0)/100));
+  const hp = Math.round((10000+(st.transferred?.hp||0))*(st.tree?.m("totem_1")?1.35:1)*(1+(st.totemLifePct || 0)/100));
   const life = gem.totemDuration*(1+(st.totemDurationPct || 0)/100);
   const emerge = gem.totemEmergeTime/(1+(st.totemPlacementSpeedPct || 0)/100);
   const count = defs.reduce((n,g)=>Math.max(n,g.summonCount||1),1);
@@ -34,10 +36,12 @@ export function totemParams(id:string, st, params) {
 
 function defenses(t:TotemInstance,st) {
   const a = st.alliedAuras || {};
-  const res = (a.purity || 0)*AURAS.purity.stats.res;
+  const shield=st.transferred||{};
+  const res = (a.purity || 0)*AURAS.purity.stats.res+(shield.res||0);
   t.fireRes = t.lightRes = t.coldRes = Math.min(75,40+res+(st.totemElemRes||0));
-  t.chaosRes = Math.min(75,20+res);
-  const es = Math.round((a.discipline || 0)*AURAS.discipline.stats.es);
+  for(const key of ['fireRes','coldRes','lightRes']) t[key]=Math.min(75,t[key]+(shield.elemRes||0)+(shield[key]||0));
+  t.chaosRes = Math.min(75,20+res+(shield.chaosRes||0));
+  const es = Math.round((shield.es||0)+(a.discipline || 0)*AURAS.discipline.stats.es);
   t.es = Math.min(es,t.es+Math.max(0,es-t.maxEs));
   t.maxEs = es;
   if (a.purity) t.ailments = undefined;
@@ -74,13 +78,16 @@ export function placeTotems(skillId,tx,ty,skLvl,supps,stats,config) {
 
 export function damageTotem(t:TotemInstance,raw:number,opts:{dmgType?:string;isEnemy?:boolean;chill?:number;freeze?:boolean}={}) {
   if (t.hp<=0) return;
-  const a = defenses(t,getPlayerStats());
+  const st=getPlayerStats(),a=defenses(t,st);
+  const c=targetMemory(t);
+  if(st.tree.has(23540)&&c.endUntil>simulation.time) raw*=1-.04*c.end;
+  if(opts.isEnemy!==false&&st.transferred.block&&Math.random()*100<st.transferred.block) return;
   const enemy = opts.isEnemy!==false;
   const type = opts.dmgType || 'phys';
   const grace = AURAS.grace.stats;
   if (enemy && a.grace && Math.random()<Math.min(0.75,a.grace*(grace.dodge+grace.eva/20)/100)) return;
   const det = AURAS.determination.stats;
-  const armor = (a.determination||0)*det.armor;
+  const armor = (st.transferred.armor||0)+(a.determination||0)*det.armor;
   const dr = type==='phys' ? Math.min(0.9,(a.determination||0)*det.physDr/100+armor/(armor+Math.max(1,5*raw)))
     : (t[type==='lightning' ? 'lightRes' : type+'Res']||0)/100;
   const dmg = raw*(1-dr)*(enemy ? 0.2 : 1);
@@ -122,7 +129,11 @@ export function fireFocusedBallistas(x:number,y:number) {
 
 export function updateTotems(dt:number,st=getPlayerStats()) {
   for (const t of [...runtime.totems]) {
-    if ((t.life-=dt)<=1e-9 || t.hp<=0) { destroyTotem(t); continue; }
+    if ((t.life-=dt)<=1e-9 || t.hp<=0) {
+      destroyTotem(t);
+      if(t.hp>0&&st.tree?.has(18663)) hitEnemiesInRadius(t.x,t.y,150,t.maxHp*.2,'fire',[],null,false,true,null,{fromTotemId:t.id});
+      continue;
+    }
     if (t.traumaTimer>0 && (t.traumaTimer-=dt)<=0) t.traumaStacks=0;
     t.hitFlash = Math.max(0,(t.hitFlash||0)-dt);
     const a = defenses(t,st);
@@ -135,7 +146,9 @@ export function updateTotems(dt:number,st=getPlayerStats()) {
       ail.chillEffect = ail.instances.find(i=>i.type==='chill')?.magnitude || 0;
     }
     if (ail?.isFrozen) continue;
-    const elapsed = dt*(1-(ail?.chillEffect||0));
+    const c=targetMemory(t);
+    const haste=st.tree?.has(23540)&&c.frenzyUntil>simulation.time?.04*c.frenzy:0;
+    const elapsed = dt*(1+haste)*(1-(ail?.chillEffect||0));
     if (t.emergeTimer>0 && (t.emergeTimer-=elapsed)>1e-9) continue;
     if (t.skillCd>0) {
       t.skillCd-=elapsed;

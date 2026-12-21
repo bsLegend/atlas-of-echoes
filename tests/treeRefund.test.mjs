@@ -8,23 +8,23 @@ const server = await createServer({
 after(() => server.close());
 const { passiveRefund, atlasRefund } = await server.ssrLoadModule('/src/engine/treeRefund.ts');
 
-test('passive refunds include forks while preserving the start and independent branches', () => {
-  const allocated = new Set([0,18,16,15,17,50,51]);
-  assert.deepEqual(passiveRefund(allocated,0,18),new Set([18,16,15,17]));
-  assert.deepEqual(passiveRefund(allocated,0,15),new Set([15]));
-  assert.equal(passiveRefund(allocated,0,0).size,0);
-  assert.equal(passiveRefund(allocated,0,14).size,0);
-  assert.equal(allocated.size,7);
+const {passivePath}=await server.ssrLoadModule('/src/engine/treeRefund.ts');
+const {PASSIVE_NODES}=await server.ssrLoadModule('/src/data/passiveTree.ts');
+test('refund retains the root, alternate portals and unrelated branches',()=>{
+  const ids=new Set([47175,31628,50904,22627,70112,16544,70115]);
+  assert.deepEqual(passiveRefund(ids,47175,47175),new Set());
+  assert.deepEqual(passiveRefund(ids,47175,16544),new Set([16544]));
+  assert.deepEqual(passiveRefund(ids,47175,50904),new Set([50904,22627,70112,16544,70115]));
 });
 
-test('a passive wheel retains a Mastery until its last connected Notable is removed', () => {
-  const allocated = new Set([0,18,16,17,6,7,24,61,62,162,163,164,165,166,167]);
-  assert.deepEqual(passiveRefund(allocated,0,163),new Set([163]));
-  assert.deepEqual(passiveRefund(allocated,0,165),new Set([165]));
-  assert.deepEqual(passiveRefund(allocated,0,167),new Set([167]));
-  assert.deepEqual(passiveRefund(allocated,0,162),new Set([162,163,164,165,166,167]));
-  allocated.delete(164);
-  assert.deepEqual(passiveRefund(allocated,0,163),new Set([163,165,166,167]));
+test('a passive wheel retains a Mastery until its last connected Notable is removed',()=>{
+  const ids=new Set([47175]), mastery=PASSIVE_NODES[44298];
+  for(const i of mastery.clusterNotables.slice(0,2)) for(const id of passivePath(ids,i)??[]) ids.add(id);
+  ids.add(mastery.id);
+  const last=mastery.clusterNotables[1];
+  assert.ok(!passiveRefund(ids,47175,last).has(mastery.id));
+  ids.delete(last);
+  assert.ok(passiveRefund(ids,47175,mastery.clusterNotables[0]).has(mastery.id));
 });
 
 test('Atlas refunds respect loops, side branches, and the free origin', () => {

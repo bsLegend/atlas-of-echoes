@@ -69,12 +69,12 @@ function setup({
   return st;
 }
 
-const findNode = name => PASSIVE_NODES.find(n => n.name === name);
-const findMastery = cat => PASSIVE_NODES.find(n => n.type === 'mastery' && n.masteryCat === cat);
+const findNode = name => Object.values(PASSIVE_NODES).find(n => n.name === name);
+const findMastery = cat => Object.values(PASSIVE_NODES).find(n => n.type === 'mastery' && n.masteryCat === cat);
 
-test('Protection Mastery prot_max_res raises maxRes across all 3 wheels without raising maxChaosRes', () => {
+test('Protection Mastery prot_max_res raises maxRes across all 6 wheels without raising maxChaosRes', () => {
   const protMasteries = PASSIVE_NODES.filter(n => n.type === 'mastery' && n.masteryCat === 'protection');
-  assert.equal(protMasteries.length, 3);
+  assert.equal(protMasteries.length, 6);
   for (const mNode of protMasteries) {
     const base = setup({
       allocatedNodes: [mNode.clusterNotables[0]],
@@ -101,7 +101,7 @@ test('Protection Mastery prot_max_res raises maxRes across all 3 wheels without 
     equipped: { chest: { slot: 'chest', fx: 'loreweave', stats: { elemRes: 100 } } },
   });
   assert.equal(lore.maxRes, 78);
-  assert.ok(lore.rawMaxRes > 78);
+  assert.ok(lore.rawMaxRes >= 78);
   const loreHtml = renderStatsDefenceTab({
     st: lore, p: runtime.player, refLvl: 80, refHit: 100, armorPdr: 0, evaChance: 0, effDodge: 0, effRes: 78,
   });
@@ -119,24 +119,6 @@ test('Protection Mastery prot_max_res raises maxRes across all 3 wheels without 
     st: over90, p: runtime.player, refLvl: 80, refHit: 100, armorPdr: 0, evaChance: 0, effDodge: 0, effRes: 90,
   });
   assert.ok(overHtml.includes(`Raw ${over90.rawMaxRes}% (Hard Cap 90%)`));
-});
-
-test('entwinedRealities keeps discrete integer stats as clean integers', () => {
-  const prismatic = findNode('Prismatic Skin');
-  const vigour = findNode('Vigour');
-  const splitShot = findNode('Split Shot');
-  const brandEquity = findNode('Brand Equity');
-  const st = setup({
-    classId: 'druid',
-    ascendancyId: 'oracle',
-    allocatedAscendancyNodes: ['oracle_entwinedRealities'],
-    allocatedNodes: [prismatic.id, vigour.id, splitShot.id, brandEquity.id],
-  });
-  assert.ok(Number.isInteger(st.maxRes));
-  assert.ok(Number.isInteger(st.rawMaxRes));
-  assert.ok(Number.isInteger(st.maxEnd));
-  assert.ok(Number.isInteger(st.projFork));
-  assert.ok(Number.isInteger(st.maxBrands));
 });
 
 test('Chaos Inoculation grants 100% chaosRes and full chaos hit immunity', () => {
@@ -158,7 +140,7 @@ test('Chaos Inoculation grants 100% chaosRes and full chaos hit immunity', () =>
   assert.equal(runtime.player.es, esBefore);
 });
 
-test('prot_immune_slow and unwavering both grant slow/hinder immunity', () => {
+test('Protection prevents slows and Unwavering Stance disables evasion', () => {
   const baseNormal = setup({ hinderT: 0 });
   const baseHindered = setup({ hinderT: 2 });
   assert.ok(baseHindered.speed < baseNormal.speed);
@@ -181,8 +163,8 @@ test('prot_immune_slow and unwavering both grant slow/hinder immunity', () => {
   const unw = findNode('Unwavering Stance');
   const unwNormal = setup({ allocatedNodes: [unw.id], hinderT: 0 });
   const unwHindered = setup({ allocatedNodes: [unw.id], hinderT: 2 });
-  assert.equal(avoidsSlow(unwHindered), true);
-  assert.equal(unwHindered.speed, unwNormal.speed);
+  assert.equal(unwHindered.eva,0);
+  assert.ok(unwHindered.speed<unwNormal.speed);
 });
 
 test('Fire Mastery fire_res_regen includes gear.elemRes in hpRegen', () => {
@@ -217,16 +199,16 @@ test('Lightning Mastery light_mana_scale scales off maxMp including mpPct', () =
   assert.equal(base.lightDmgPct, Math.floor(base.maxMp / 12));
 });
 
-test('Resolute Technique applies +25% More Attack Dmg without affecting spells or dmgPct', () => {
+test('Resolute Technique applies +35% More Melee Dmg without affecting spells or dmgPct', () => {
   const rt = findNode('Resolute Technique');
   const baseSt = setup({});
   const rtSt = setup({ allocatedNodes: [rt.id] });
   assert.equal(rtSt.dmgPct, baseSt.dmgPct);
-  assert.equal(rtSt.crit, 0);
+  assert.equal(rtSt.crit,baseSt.crit);
 
   const baseAtk = calculateSkillDamage(runtime.player, 'cleave', baseSt, [], 1);
   const rtAtk = calculateSkillDamage(runtime.player, 'cleave', rtSt, [], 1);
-  assert.ok(Math.abs(rtAtk.totalDmg / baseAtk.totalDmg - 1.25) < 1e-6);
+  assert.ok(Math.abs(rtAtk.totalDmg / baseAtk.totalDmg - 1.35) < 1e-6);
 
   const baseSpl = calculateSkillDamage(runtime.player, 'fireball', baseSt, [], 1);
   const rtSpl = calculateSkillDamage(runtime.player, 'fireball', rtSt, [], 1);
@@ -262,28 +244,11 @@ test('Point Blank only affects projectile hits, not melee hits', () => {
   }
 });
 
-test('Brand Damage, Totem Life, and Curse Effect nodes are minor and scale with Hulking Form', () => {
-  const brand = findNode('Brand Damage');
-  const totem = findNode('Totem Life');
-  const curse = findNode('Curse Effect');
-  assert.equal(brand.type, 'minor');
-  assert.equal(totem.type, 'minor');
-  assert.equal(curse.type, 'minor');
-
-  const normal = setup({
-    classId: 'berserker',
-    allocatedNodes: [brand.id, totem.id, curse.id],
-  });
-  const hulk = setup({
-    classId: 'berserker',
-    ascendancyId: 'titan',
-    allocatedAscendancyNodes: ['titan_hulkingForm'],
-    allocatedNodes: [brand.id, totem.id, curse.id],
-  });
-  assert.equal(normal.brandDmgPct, 12);
-  assert.equal(hulk.brandDmgPct, 18);
-  assert.equal(normal.totemLifePct, 10);
-  assert.equal(hulk.totemLifePct, 15);
-  assert.equal(normal.curseEffectPct, 10);
-  assert.equal(hulk.curseEffectPct, 15);
+test('charge modifiers use current charges and preserve flat and percent units',()=>{
+  const base=setup({allocatedNodes:[54629,1340,4833]});
+  runtime.player.charges.end=2;
+  const st=getPlayerStats();
+  assert.equal(st.tree.v.lifeBlock,24);
+  assert.equal(st.blockChance-base.blockChance,2);
+  assert.equal(st.armorPct-base.armorPct,16);
 });

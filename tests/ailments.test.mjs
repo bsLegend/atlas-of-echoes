@@ -231,7 +231,7 @@ test('Bleed requires attacks, ignores armour, respects movement, Aggravation and
   const d=enemy();
   for(let n=1;n<=9;n++) hit(d,{phys:100*n},{bleedChance:100,crimsonDance:true},opts);
   assert.equal(d.ailments.bleedStacks,8);
-  close(tickEnemyAilments(d,1,true),44*35);
+  close(tickEnemyAilments(d,1,true),44*31.5);
 });
 
 test('Poison stacks independently without a cap and faster damage conserves total',()=>{
@@ -252,7 +252,7 @@ test('critical multiplier, resistances, supports and proliferation',()=>{
   close(stacks[0].remaining,5.8);
   const other=enemy();
   spread(other,stacks);
-  const expected=90*2.2*1.45*1.25*1.2;
+  const expected=90*1.7*1.45*1.25*1.2;
   close(tickEnemyAilments(e,1,false),expected*0.7);
   close(tickEnemyAilments(other,1,false),expected*1.1);
   close(stacks[0].remaining,4.8);
@@ -283,11 +283,12 @@ test('real skill hits keep their converted base and dummy ticks without ascendan
 test('passive bonuses and unique flags reach combat stats',()=>{
   const save=createNewSave('ranger');
   setState(save);
-  for (const name of ['Breath of Rime','Breath of Flames','Static Blows','Dirty Techniques','Elemental Focus','Crimson Dance','Perfect Agony']) {
-    const n=PASSIVE_NODES.find(n=>n.name===name);
+  for (const name of ['Crimson Dance','Perfect Agony']) {
+    const n=Object.values(PASSIVE_NODES).find(n=>n.name===name);
     assert.ok(n.desc.length>5,name);
     save.allocatedNodes.push(n.id);
   }
+  save.allocatedNodes.push(31473,44955);
   save.equipped.weapon = null; // Isolate passives from random bow ailments.
   save.equipped.amulet={fx:'interrogation'};
   save.equipped.gloves={fx:'haemo',stats:{bleedChance:25}};
@@ -295,16 +296,14 @@ test('passive bonuses and unique flags reach combat stats',()=>{
   const s=getPlayerStats();
   assert.ok(s.perfectAgony && s.crimsonDance && s.secretsOfSuffering);
   assert.equal(s.bleedChance,50);
-  assert.equal(s.igniteChance,25);
-  assert.equal(s.shockEffectMod,30);
-  assert.equal(s.freezeDuration,30);
-  assert.equal(s.nonDamagingAilmentEffect,25);
+  assert.equal(s.freezeChance,18);
+  assert.equal(s.bleedDamage,70);
   assert.equal(s.scorchEffectMod,35);
 });
 
 test('Elemental Overload is skill-specific on the dummy, lasts 8s and disables critical bonus',()=>{
   const save=createNewSave('elementalist');
-  save.allocatedNodes.push(PASSIVE_NODES.find(n=>n.name==='Elemental Overload').id);
+  save.allocatedNodes.push(Object.values(PASSIVE_NODES).find(n=>n.name==='Elemental Overload').id);
   setState(save);
   const rand=Math.random;
   runtime.player.eoSkills={};

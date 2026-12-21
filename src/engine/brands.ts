@@ -61,7 +61,7 @@ export function placeBrand(skillId:BrandInstance['skillId'], tx, ty, params, skL
   }
   const {x,y} = skillLanding(tx,ty);
   const sk = SKILLS[skillId];
-  const detachedMax = sk.detached*params.durMult, attachedMax = sk.attached*params.durMult;
+  const detachedMax = sk.detached*params.durMult, attachedMax = sk.attached*params.durMult*(st.tree?.m('brand_2')?1.3:1);
   list.push({ id:nextId++, skillId, anchorX:x, anchorY:y, x,y, attachedEnemyId:null,
     detachedMax, detachedRemaining:detachedMax, attachedMax, attachedRemaining:attachedMax,
     activationTimer:0, supps:[...params.supps], skLvl, recalledRangeBonusPct:0, arcanistSeqIndex:0,
@@ -83,6 +83,15 @@ function burst(x,y,r,dmg,elem,supps,id,map,hit) {
   for (const e of nearby(x,y,r)) applyDamage(e,dmg,elem,supps,id,true,false,map,hit);
 }
 
+const previousHits=new WeakMap<BrandInstance,{dmg:number;elem:string;map:Record<string,number>}>();
+export function rememberBrandHit(b:BrandInstance,dmg:number,elem:string,map:Record<string,number>){
+  previousHits.set(b,{dmg,elem,map});
+}
+function expire(b:BrandInstance,st){
+  const last=previousHits.get(b);
+  if(last&&st.tree?.has(29861)) burst(b.x,b.y,150,last.dmg,last.elem,[],b.skillId,last.map,{fromTotemId:b.ownerTotemId});
+  previousHits.delete(b);
+}
 function activate(b:BrandInstance, host:Enemy | null, st) {
   const {x,y,skillId:id,skLvl:l,supps,ownerTotemId:fromTotemId} = b;
   const sk = SKILLS[id];
@@ -107,7 +116,7 @@ function activate(b:BrandInstance, host:Enemy | null, st) {
     const minion = SKILLS[spell].tags.includes('Minion');
     castSkill(spell,target?.x ?? x+Math.cos(a)*290,target?.y ?? y+Math.sin(a)*290,true,{x,y},
       minion ? 1 : 0.4+0.15*Math.min(19,l-1)/19,
-      {...hit,keepSupps:true,fromArcanistBrand:true,brandedMoreMult:minion ? 1 : 1.39+l*0.01});
+      {...hit,brandSource:b,keepSupps:true,fromArcanistBrand:true,brandedMoreMult:minion ? 1 : 1.39+l*0.01});
     return;
   }
   if (id==='penance_brand') {
@@ -121,6 +130,7 @@ function activate(b:BrandInstance, host:Enemy | null, st) {
   }
   const {aoeMult} = computeSkillCastParams(id,st,supps,l);
   const {totalDmg:dmg,dmgMap:map,dominantElem:elem} = castDamage(id,st,supps,l,b.dmgScale);
+  if(st.tree?.has(29861)) rememberBrandHit(b,dmg,elem,map);
   if (id==='armageddon_brand') {
     runtime.brandMeteors.push({x,y,delay:0.55,maxDelay:0.55,radius:sk.range*aoeMult,dmg,dmgMap:map,
       elem,supps,skillId:id,brandedEnemyId:host?.id ?? null,brandedMoreMult:1.09+0.01*Math.min(20,l),
@@ -172,15 +182,16 @@ export function updateBrands(dt:number,st=getPlayerStats()) {
     let host = b.attachedEnemyId==null ? null : attachedTarget(b);
     if (!host || lostHost(host)) {
       if (b.attachedEnemyId!=null) detach(b);
-      if ((b.detachedRemaining-=dt)<=1e-9) continue;
+      if ((b.detachedRemaining-=dt)<=1e-9) { expire(b,st);continue; }
       host = nearby(b.x,b.y,attachmentRange(st,b.recalledRangeBonusPct))
         .find(e=>runtime.brands.filter(other=>other.attachedEnemyId===e.id).length<st.maxBrandsPerEnemy);
       if (!host) continue;
       b.attachedEnemyId = host.id;
       b.recalledRangeBonusPct = b.activationTimer = 0;
     } else {
-      if ((b.attachedRemaining-=dt)<=1e-9) { detach(b); continue; }
-      b.activationTimer-=dt;
+      if ((b.attachedRemaining-=dt)<=1e-9) { expire(b,st);detach(b); continue; }
+      b.activationTimer-=dt*(st.tree?.has(21389)&&(host.isBoss||host.isLeagueBoss||host.rarity==='rare')?1.25:1)
+        *(st.tree?.a(51492)&&b.attachedRemaining<=1?2:1);
     }
     b.x = host.x;
     b.y = host.y;
@@ -191,6 +202,7 @@ export function updateBrands(dt:number,st=getPlayerStats()) {
     if (b.activationTimer<=1e-9) {
       b.activationTimer += brandInterval(b.skillId,st,b.supps);
       activate(b,host,st);
+      if(b.attachedRemaining<=0) expire(b,st);
       if (lostHost(host)) detach(b);
     }
   }

@@ -1,3 +1,4 @@
+import { mark as markPassive } from './passiveEvents';
 import { SUPPORT_GEMS, isSupportCompatible } from '../data/supports';
 import { applyDamage } from './combat';
 import type { CursedGroundZone, ActiveCurse, Enemy, Projectile } from '../types';
@@ -41,9 +42,9 @@ export function applyCurse(e:Enemy,id:string,level:number,st,isAura=false,durati
   const def = CURSE_DEFS[id];
   if (!def || e.dead || e.curseImmune) return false;
   const mark = def.kind==='mark';
-  const scalar = curseBoss(e) ? (mark ? 1 : 0.67) : e.rarity==='rare' ? 0.85 : 1;
-  const effectMult = scalar*curseEffect(id,links,st);
-  const maxDuration = mark ? Infinity : duration ?? 9*(1+((st.skillDurationPct||0)+(st.curseDurationPct||0))/100);
+  const scalar = curseBoss(e) ? (mark || st.tree?.a(5502) ? 1 : 0.67) : e.rarity==='rare' ? 0.85 : 1;
+  const effectMult = scalar*(st.tree?.has(43988)?.8:1)*(curseEffect(id,links,st)+(curseBoss(e)?(st.tree?.rules.boss?.curseEffectPct||0)/100:0));
+  const maxDuration = mark || st.tree?.has(43988) ? Infinity : duration ?? 9*(1+((st.skillDurationPct||0)+(st.curseDurationPct||0))/100);
   const list = e.curses ??= [];
   const old = list.find(c=>c.id===id);
   if (old?.isAura && !isAura) return false;
@@ -60,7 +61,7 @@ export function applyCurse(e:Enemy,id:string,level:number,st,isAura=false,durati
     appliedAt:old?.appliedAt ?? simulation.time,isAura,links,ground,
     bypassHexproof:!!st.bypassHexproof || links.includes('hexpass'),preventCrit:links.includes('hexpass'),
     impendingDoom:links.includes('impending_doom'),
-    hexBloomRadius:links.includes('hex_bloom') ? 165*computeSkillCastParams(id,st,links,level).aoeMult : 0,
+    hexBloomRadius:st.tree?.has(15400)?150:links.includes('hex_bloom') ? 165*computeSkillCastParams(id,st,links,level).aoeMult : 0,
     linger:isAura && links.length ? 0.2 : undefined,
     eldritchTimer:links.includes('eldritch_blasphemy') ? old?.eldritchTimer || 0 : undefined
   };
@@ -74,6 +75,8 @@ export function applyCurse(e:Enemy,id:string,level:number,st,isAura=false,durati
     }
     list.push(curse);
   }
+  markPassive('curse');
+  if(st.tree?.has(39986)) for(const i of e.ailments?.instances||[]) if(['ignite','poison','bleed'].includes(i.type)) i.remaining=i.maxDuration;
   return true;
 }
 
@@ -281,7 +284,7 @@ export function castCurse(id:string,x:number,y:number,level:number,st,params,cha
   }) : [];
   for (const e of nearbyTargets({x,y},r,Infinity)) {
     if (e.inStasis) {
-      if (sk.type==='bane' && !st.keystones?.has('ancestral_bond')) e.bane = baneStats(chaosDps,params.durMult,0,st);
+      if (sk.type==='bane') e.bane = baneStats(chaosDps,params.durMult,0,st);
       continue;
     }
     if (sk.type==='hex') {
@@ -303,7 +306,7 @@ export function castCurse(id:string,x:number,y:number,level:number,st,params,cha
     }
     let count = 0;
     for (const h of selected) if (applyCurse(e,h.key,h.lvl,st,false,h.duration,h.links)) count++;
-    if (!st.keystones?.has('ancestral_bond')) e.bane = baneStats(chaosDps,params.durMult,count,st);
+    e.bane = baneStats(chaosDps,params.durMult,count,st);
   }
 }
 

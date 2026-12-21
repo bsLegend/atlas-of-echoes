@@ -6,7 +6,7 @@ const { passiveLabels }=await load('ui/passiveLabels');
 const { PASSIVE_NODES }=await load('data/passiveTree');
 
 test('mastery labels stay visible and avoid neighbouring names and nodes across zoom levels',()=>{
-  const mastery=PASSIVE_NODES.find(n=>n.type==='mastery');
+  const mastery=Object.values(PASSIVE_NODES).find(n=>n.type==='mastery');
   for(const zoom of [.44,.7,1,1.4,1.8]){
     const boxes=[];
     const transformPoint=({x,y})=>({x:550+(x-mastery.x)*zoom,y:340+(y-mastery.y)*zoom});
@@ -18,7 +18,7 @@ test('mastery labels stay visible and avoid neighbouring names and nodes across 
     };
     const plan=passiveLabels(c,zoom);
     const nodes=[];
-    for(const n of PASSIVE_NODES){
+    for(const n of Object.values(PASSIVE_NODES)){
       const r=n.type==='minor'?9.5:n.type==='mastery'?18:n.type==='notable'?15.5:24;
       plan.node(n.x,n.y,r);
       nodes.push({...transformPoint(n),w:r*zoom*2,h:r*zoom*2});

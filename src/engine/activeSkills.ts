@@ -78,6 +78,7 @@ export function tickChannel(ef) {
 }
 
 type Cast = {
+  extraStages?:number;
   sk:SkillDef; skLvl:number; ox:number; oy:number; tx:number; ty:number; ang:number;
   baseDmg:number; dmgMap:Record<string,number>; elem:string; supps:string[]; isTriggered:boolean;
   hitOpts:Record<string,any>; pMods:ReturnType<typeof getSuppProjMods>; projSpdMult:number;
@@ -193,8 +194,9 @@ export function castActive(c:Cast) {
       let ch=runtime.effects.find(f=>f.type==='gem_channel' && f.owner===owner && f.skillId===id);
       if (!ch) runtime.effects.push(ch={type:'gem_channel',owner,skillId:id,manual:c.manual,stages:0});
       ch.life=ch.maxLife=c.stepCd+.08;
-      const stage=ch.stages=Math.min(sk.stages,ch.stages+1);
-      const full=stage===sk.stages;
+      const maxStages=sk.stages+(c.extraStages||0);
+      const stage=ch.stages=Math.min(maxStages,ch.stages+1);
+      const full=stage===maxStages;
       if (id==='incinerate') cone(radius,.45+.14*stage,1+.25*stage);
       if (id==='blade_flurry') cone(radius,1.9,1+.2*stage);
       ch.resolve=()=>{

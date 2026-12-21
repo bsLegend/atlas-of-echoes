@@ -103,7 +103,7 @@ export function prepareDamage(st, dt:number) {
 
 export function resolveAilments(e:Enemy, dt:number, moving:boolean, st) {
   const next = preparedDots.get(e);
-  if (next) {
+  if (next && !st.tree?.a(61355) && !st.tree?.a(15616)) {
     preparedDots.delete(e);
     if (!e.ruptureT && !e.curses?.length && !e.withered?.length && next.generation === generation && next.dt === dt && next.moving === moving &&
         next.original === e.ailments && next.revision === ailmentRevision(e.ailments) &&

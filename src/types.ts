@@ -875,20 +875,15 @@ export interface CharacterTracker {
 }
 
 export type BaseClassId = 'berserker' | 'ranger' | 'elementalist' | 'assassin' | 'druid' | 'witch';
-export type AscendancyId =
-  | 'titan' | 'warbringer'
-  | 'deadeye' | 'pathfinder'
-  | 'stormweaver' | 'chronomancer'
-  | 'nightblade' | 'acolyte_of_chayula'
-  | 'infernalist' | 'blood_mage' | 'shaman' | 'oracle';
+export type AscendancyId = 'juggernaut' | 'berserker' | 'chieftain' | 'warden' | 'deadeye' | 'pathfinder' | 'occultist' | 'elementalist' | 'necromancer' | 'slayer' | 'gladiator' | 'champion' | 'inquisitor' | 'hierophant' | 'guardian' | 'assassin' | 'trickster' | 'saboteur';
 
 export interface AscendancyNodeDef {
   id: string;
   ascendancyId: AscendancyId;
   name: string;
   type: 'origin' | 'small' | 'major';
-  branch: number;
-  tier: 0 | 1 | 2 | 3 | 4;
+  choice?: boolean;
+  wheel?: { cx:number; cy:number; r:number };
   x: number;
   y: number;
   connections: string[];
@@ -1003,6 +998,8 @@ export interface SaveState {
   atlasClearedTiers: number[];
   atlasQuestProgress: Record<string, number>;
   completedAtlasQuests: string[];
+  /** Atlas quest IDs whose +1 character passive tree point reward has already been granted. */
+  claimedAtlasQuestPassivePts: string[];
   atlasT16Biomes: string[];
   atlasMapsCompleted: number;
   leagueProgress: Record<string, number>;

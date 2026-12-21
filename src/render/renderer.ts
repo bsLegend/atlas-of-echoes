@@ -73,8 +73,7 @@ function drawAscendancyActors(projected: boolean) {
   }
   for (const o of a.orbs) draw(o,o.color);
   for (const s of a.spirits) {
-    if (state.ascendancyId==='infernalist') draw(s,'#e85d2a','\uE128');
-    else draw(s,'#6ee7b7','\uE101');
+    draw(s,'#6ee7b7','\uE101');
   }
   if (a.mirage) draw(a.mirage,'#fde68a','◎');
   if (a.clone) draw(a.clone,'#fa799f','\uE101');

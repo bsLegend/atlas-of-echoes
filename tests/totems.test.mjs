@@ -83,16 +83,18 @@ test('Runebinder blocks summoning before payment and Ancestral Bond permits prox
   assert.equal(r.totems.length,2);
   const e=enemy(), t=r.totems[0];
   applyDamage(e,100,'fire',[],'fireball');
-  assert.equal(e.hp,e.maxHp);
+  assert.ok(e.hp<e.maxHp);
+  const own=e.maxHp-e.hp;
   t.hp=r.player.hp=50;
   applyDamage(e,100,'fire',[],'fireball',true,true,null,{fromTotemId:t.id});
   assert.ok(e.hp<e.maxHp);
   assert.ok(t.hp>50);
+  assert.ok(e.maxHp-e.hp>own);
   assert.equal(r.player.hp,50);
 });
 
 test('direct totem kills award XP but only damage over time grants player on-kill buffs',()=>{
-  const hero=setup(['Soul Harvester'],{lifeOnKill:30});
+  const hero=setup([],{lifeOnKill:30});
   r.player.hp=100;
   const xp=hero.xp;
   killEnemy(enemy(),undefined,{fromTotemId:1});
@@ -100,7 +102,7 @@ test('direct totem kills award XP but only damage over time grants player on-kil
   assert.equal(r.player.hp,100);
   assert.equal(r.player.soulHarvStacks,0);
   killEnemy(enemy(),undefined,{fromTotemId:1,isDot:true});
-  assert.equal(r.player.soulHarvStacks,1);
+  assert.equal(r.player.soulHarvStacks,0);
   assert.ok(r.player.hp>100);
 });
 

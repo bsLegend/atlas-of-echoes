@@ -59,7 +59,9 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
     }
   }
   const gear = st.gear || {};
+  if(isSpell&&gear.mainPhysical) flat.phys+=gear.mainPhysical*effectiveness;
   for (const e of ELEM_LIST) {
+    if(gear[e+'Steps']) flat[e]+=gear[e+'Steps']*(1+2*roll)*effectiveness;
     flat[e] += ((gear[e+'Flat'] || 0)+(gear[e+(isSpell ? 'Spell' : 'Attack')] || 0)) * effectiveness * legacy;
   }
 
@@ -171,6 +173,15 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
     appliedExtras = convRes.appliedExtras;
   }
 
+  if(dot==null&&st.keystones?.has('avatar_fire')){
+    for(const element of ['phys','cold','light','chaos'] as const){
+      const offset=TYPE_INDEX[element]<<5;
+      for(let mask=1;mask<32;mask++){
+        buckets[(TYPE_INDEX.fire<<5)|(mask|TYPE_BIT.fire)]+=buckets[offset|mask];
+        buckets[offset|mask]=0;
+      }
+    }
+  }
   if (exclusive) {
     for (const e of ELEM_LIST) if (e !== exclusive) zeroDamageType(buckets, e as DamageType);
   }
@@ -205,7 +216,12 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
   }
   flat = sumBucketsByType(buckets);
 
-  let globalMoreMult = 1;
+  let globalMoreMult = (gear.treeMore||1)*(gear.channelMore||1);
+  if(sk.tags.includes('Melee')) globalMoreMult*=(gear.meleeMore||1)*(st.keystones?.has('melee_rt')?1.35:1);
+  if(isAttack && st.keystones?.has('precise_technique') && player.hp>player.maxHp*.8) globalMoreMult*=1.35;
+  if(isSpell) globalMoreMult*=(gear.spellMore||1)*(1+(gear.powerSpell||0)*(st.effPower||0)/100);
+  if(sk.type==='brand'||opts.fromArcanistBrand||defs.some(g=>g.totemKind)) globalMoreMult*=gear.proxyMore||1;
+  if(dot==null&&st.keystones?.has('avatar_fire')) globalMoreMult*=1.3;
   if (skillId==='soul_vortex') globalMoreMult *= 1+.15*(player?.soulCharges||0);
   if (isSpell && sk.type!=='rf') globalMoreMult *= 1+(player?.rfActive ? player.rfMore || 0 : 0);
   if (dot!=null) {
@@ -222,7 +238,7 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
   if (st.keystones && st.keystones.has('glass_cannon')) globalMoreMult *= 1+0.38*(st.keystoneEffect ?? 1);
   if (isAttack && st.keystones && st.keystones.has('rt')) globalMoreMult *= 1 + 0.25 * (st.keystoneEffect ?? 1);
   if (st.keystones && st.keystones.has('trinity') && player?.trinityTimer > 0) globalMoreMult *= 1+0.32*(st.keystoneEffect ?? 1);
-  if (isSpell && st.keystones && st.keystones.has('pain_attunement') && player && player.hp < player.maxHp * (st.masteryFlags?.has('life_low55') ? 0.55 : 0.35)) globalMoreMult *= 1+0.4*(st.keystoneEffect ?? 1);
+  if (isSpell && st.keystones && st.keystones.has('pain_attunement') && player && player.hp < player.maxHp * (st.masteryFlags?.has('life_low55') ? 0.55 : 0.5)) globalMoreMult *= 1+0.35*(st.keystoneEffect ?? 1);
   if (isSpell && (st.moreSpellDmg || 0) > 0) {
     globalMoreMult *= (1 + st.moreSpellDmg / 100);
   }
@@ -310,7 +326,7 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
     if (st.uniques?.has('drillneck') && sk.tags.includes('Bow') && ((st.seqProjPierce || 0) > 0 || defs.some(g => g.extraPierce))) {
       globalMoreMult *= 1.15;
     }
-    if (st.perfectAgony) globalMoreMult *= 0.7;
+    if (st.perfectAgony) globalMoreMult *= 0.75;
     for (const g of defs) globalMoreMult *= g.hitMultiplier ?? 1;
   }
   if ((st.seqMeleeAoeDmg || 0) > 0 && (sk.kind === 'melee' || sk.tags?.includes('Melee'))) {
@@ -321,6 +337,9 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
   const dmgScale = opts.dmgScale ?? 1;
   const elemPct = st.elemDmgPct || 0;
   const sharedInc = ironWill
+    + (sk.tags.includes('AoE') ? gear.areaDamage||0 : 0)
+    + (sk.tags.includes('Melee') ? gear.meleeDamage||0 : 0)
+    + (dot!=null ? gear.treeDot||0 : 0)
     + (sk.tags.includes('Projectile') ? gear.projectileDamage || 0 : 0)
     + (sk.tags.includes('Slam') ? gear.slamDamage || 0 : 0)
     + (sk.requiredWeaponTypes?.includes('bow') ? gear.bowDamage || 0 : 0)
@@ -332,7 +351,7 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
     + (st.dmgPct || 0);
   const { dmgMap, totalDmg } = scaleConvertedBuckets(buckets, {
     sharedInc,
-    physInc: (st.physDmgPct || 0) + (isSpell ? gear.physSpellPct || 0 : 0),
+    physInc: (isAttack?gear.attackPhys||0:0) + (st.physDmgPct || 0) + (isSpell ? gear.physSpellPct || 0 : 0),
     lightInc: (st.lightDmgPct || 0) - elemPct + (isSpell ? gear.lightSpellPct || 0 : 0),
     coldInc: (st.coldDmgPct || 0) - elemPct + (isSpell ? gear.coldSpellPct || 0 : 0),
     fireInc: (st.fireDmgPct || 0) - elemPct + (isSpell ? gear.fireSpellPct || 0 : 0),

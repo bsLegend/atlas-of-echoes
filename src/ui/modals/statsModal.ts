@@ -494,7 +494,7 @@ export function renderStatsOtherTab({ st, p, cls }) {
     : 'None equipped';
 
   const keystoneItems = Array.from(st.keystones || []).map(kid => {
-    const node = PASSIVE_NODES.find(n => n.type === 'keystone' && n.stats?.keystone === kid);
+    const node = PASSIVE_NODES.find(n => n?.type === 'keystone' && n.stats?.keystone === kid);
     const label = node ? `${node.name}: ${node.desc}` : kid;
     return `<div class="text-[10.5px] text-amber-200 bg-black/40 border border-amber-500/25 rounded px-2 py-1">★ ${statsEscHtml(label)}</div>`;
   });

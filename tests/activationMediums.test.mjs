@@ -103,7 +103,7 @@ test('migration strips legacy flags and rejects incompatible, duplicate and inva
   assert.ok(!('autoCast' in save || 'autoAttack' in save));
 });
 
-test('Rhythm adds the full Ethereal Knives cost to Infernal Flame at zero mana',()=>{
+test('legacy Infernal Flame cannot bypass Rhythm mana costs',()=>{
   const sid = 'ethereal_knives';
   const hero = setup(sid,roll(0,.65),'witch');
   hero.ascendancyId = 'infernalist';
@@ -114,8 +114,8 @@ test('Rhythm adds the full Ethereal Knives cost to Infernal Flame at zero mana',
   const cost = computeSkillCastParams(sid,st,links,effectiveSkillLevel(sid,st,links)).manaCost;
   assert.ok(cost > 0 && cost < st.effectiveMaxMp);
   tick(.1);
-  assert.ok(runtime.projectiles.length > 0);
-  assert.equal(ascCombat().flame,cost);
+  assert.equal(runtime.projectiles.length,0);
+  assert.equal(ascCombat().flame,0);
   assert.equal(p.mp,0);
 });
 

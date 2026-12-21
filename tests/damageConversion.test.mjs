@@ -127,19 +127,19 @@ test('Herald of Ash still adds Physical as Extra Fire when Tornado Shot is 100% 
   assert.deepEqual(bd.appliedExtras, [{ from: 'phys', to: 'fire', pct: 15 }]);
 });
 
-test('End-to-end Ranger: passive 100%+ Phys→Cold conversion with Herald of Ash keeps extra fire damage', () => {
+test('End-to-end Ranger: mastery 40% Phys→Cold conversion with Herald of Ash keeps extra fire damage', () => {
   const hero = createNewSave('ranger');
   hero.equipped = {
     weapon: normalizeItem({ uid: 'w_bow', name: 'Test Bow', slot: 'weapon', weaponType: 'bow', rarity: 'normal', ilvl: 10, stats: { dmg: 100 } }),
     offhand: null, helm: null, chest: null, gloves: null, boots: null, belt: null, ring1: null, ring2: null, amulet: null,
   };
-  const fangs = PASSIVE_NODES.find(n => n.name === 'Fangs of Frost');
-  const winter = PASSIVE_NODES.find(n => n.name === 'Winter Spirit');
-  const coldMastery = PASSIVE_NODES.find(n => n.type === 'mastery' && n.masteryCat === 'cold');
+  const fangs = Object.values(PASSIVE_NODES).find(n => n.name === 'Fangs of Frost');
+  const winter = Object.values(PASSIVE_NODES).find(n => n.name === 'Winter Spirit');
+  const coldMastery = Object.values(PASSIVE_NODES).find(n => n.type === 'mastery' && n.masteryCat === 'cold');
   assert.ok(fangs && winter && coldMastery);
 
   hero.allocatedNodes = [fangs.id, winter.id, coldMastery.id];
-  hero.allocatedMasteries = { [coldMastery.id]: 'cold_conv' }; // 40 + 40 + 40 = 120% Phys->Cold
+  hero.allocatedMasteries = { [coldMastery.id]: 'cold_conv' };
   hero.unlockedAuras = { ...hero.unlockedAuras, herald_ash: 1 };
   hero.auraSlots = ['herald_ash', null, null, null, null];
   hero.activeAuras = ['herald_ash'];
@@ -147,15 +147,15 @@ test('End-to-end Ranger: passive 100%+ Phys→Cold conversion with Herald of Ash
   runtime.mode = 'map';
 
   const st = getPlayerStats();
-  assert.ok(st.conv.physToCold >= 100);
+  assert.equal(st.conv.physToCold,40);
   assert.ok(st.physAsExtraFire >= 15);
 
   const bd = computeSkillDamageBreakdown('tornado_shot', st, [], 1);
-  assert.equal(bd.base.phys, 0);
+  assert.ok(bd.base.phys>0);
   assert.ok(bd.base.cold > 0);
-  close(bd.base.fire, bd.base.cold * (st.physAsExtraFire / 100));
+  close(bd.base.fire, (bd.base.phys+bd.base.cold) * (st.physAsExtraFire / 100));
   assert.ok(bd.dmgMap.fire > 0);
-  assert.ok(bd.appliedConversions.some(c => c.from === 'phys' && c.to === 'cold' && c.pct === 100));
+  assert.ok(bd.appliedConversions.some(c => c.from === 'phys' && c.to === 'cold' && c.pct === 40));
   assert.ok(bd.appliedExtras.some(c => c.from === 'phys' && c.to === 'fire' && c.pct === st.physAsExtraFire));
   assert.equal(bd.dmgMap[AILMENT_BASE].fire, bd.base.fire);
 });
@@ -358,7 +358,7 @@ test('Damage pipeline worker snapshot includes elemDmgPct and matches direct cal
   hero.unlockedAuras = { ...hero.unlockedAuras, herald_ash: 1 };
   hero.auraSlots = ['herald_ash', null, null, null, null];
   hero.activeAuras = ['herald_ash'];
-  const fangs = PASSIVE_NODES.find(n => n.name === 'Fangs of Frost');
+  const fangs = PASSIVE_NODES[55993];
   hero.allocatedNodes = [fangs.id];
   setState(hero);
   runtime.mode = 'map';
@@ -367,7 +367,7 @@ test('Damage pipeline worker snapshot includes elemDmgPct and matches direct cal
   hero.hotbar[0] = id;
   hero.unlockedSkills[id] = 1;
   const st = getPlayerStats();
-  assert.equal(st.elemDmgPct, 20);
+  assert.equal(st.elemDmgPct, 32);
   assert.ok(st.physAsExtraFire >= 15);
 
   prepareDamage(st, 1 / 30);

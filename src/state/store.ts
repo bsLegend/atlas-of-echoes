@@ -1,3 +1,4 @@
+import {resetPassiveEvents} from '../engine/passiveEvents';
 import type { RuntimeState, SaveState } from '../types';
 
 import { BIOMES } from '../data/biomes';
@@ -9,7 +10,7 @@ import { createEmptyEternityBuffs } from '../data/uniques';
 
 
 export let state: SaveState = null as any;
-export function setState(next: SaveState) { state = next; resetCurseSupports(); }
+export function setState(next: SaveState) { state = next; resetPassiveEvents(); resetCurseSupports(); }
 
 export function createDefaultDummyDps() {
   return { dmg:0, timer:0, display:0, display5s:0, hits:[], elapsed:0, activeTime:0, idleTimer:99, visible:false, cocCount:0 };
@@ -29,6 +30,7 @@ function emptyCurseSupports() {
 }
 
 export function resetSupportEffects(p=runtime.player) {
+  resetPassiveEvents();
   Object.assign(p,{intensityStacks:0,intensityDistance:0,traumaSupportStacks:0,traumaSupportT:0,
     trinityResonance:null,resonanceT:0,esLeechT:0,manaLeechPool:0,innervationT:0,crueltyT:0,crueltyPct:0,
     devourIcd:0,voidCharges:4,voidRecharge:0,cwc:null});

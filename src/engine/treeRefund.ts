@@ -27,7 +27,7 @@ function dependentNodes<Id extends number | string>(
 
 export function passiveRefund(allocated: ReadonlySet<number>, root: number, target: number, nodes = PASSIVE_NODES) {
   const node = nodes[target];
-  if (!node || node.type === 'start' || !allocated.has(target)) return new Set<number>();
+  if (!node || target === root || !allocated.has(target)) return new Set<number>();
   if (node.type === 'mastery') return new Set([target]);
 
   const refund = dependentNodes(allocated, root, target, id => nodes[id]?.links ?? []);
@@ -44,4 +44,26 @@ export function passiveRefund(allocated: ReadonlySet<number>, root: number, targ
 export function atlasRefund(allocated: ReadonlySet<string>, target: string) {
   if (!ATLAS_NODE_MAP[target]) return new Set<string>();
   return dependentNodes(allocated, 'atlas_origin', target, id => ATLAS_NODE_MAP[id]?.links ?? []);
+}
+
+// Return the paid route including its already allocated anchor. Masteries are leaves.
+export function passivePath(allocated:ReadonlySet<number>,target:number,nodes=PASSIVE_NODES,jumps=true){
+  if(allocated.has(target)||!nodes[target]) return null;
+  const parents=new Map<number,number>();
+  for(const id of allocated) if(nodes[id]?.type!=='mastery') parents.set(id,null);
+  for(const id of parents.keys()){
+    const n=nodes[id];
+    if(!n) continue;
+    const links=nodes[target].clusterNotables?.includes(id) ? [target] : n.links;
+    for(const next of links){
+      if(parents.has(next)||(!jumps&&n.pair&&nodes[next].pair)) continue;
+      parents.set(next,id);
+      if(next===target){
+        const route=[];
+        for(let i=next;i!=null;i=parents.get(i)) route.push(i);
+        return route.reverse();
+      }
+    }
+  }
+  return null;
 }

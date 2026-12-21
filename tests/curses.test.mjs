@@ -28,11 +28,11 @@ test('all 14 curses cast without a hit and the passive branch grants a second sl
     assert.equal(computeSkillMetrics(id).totalDps,0);
     assert.equal(SKILLS[id].mana,16);
   }
-  setup(['Whispers of Doom','Curse Effect']);
+  setup(['Whispers of Doom','Curse effect']);
   const st = getPlayerStats();
   assert.equal(st.curseLimit,2);
-  assert.equal(st.curseEffectPct,10);
-  close(computeSkillMetrics('despair').curseInfo.duration,10.35);
+  assert.equal(st.curseEffectPct,6);
+  close(computeSkillMetrics('despair').curseInfo.duration,9);
 });
 
 test('FIFO, refreshing in place, aura priority, immunity and Hexproof',()=>{

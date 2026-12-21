@@ -3,7 +3,7 @@ import type { SkillDef, StatsMap } from '../types';
 import { SKILLS } from '../data/skills';
 import { on } from '../events';
 import { state, runtime } from '../state/store';
-import { ascendancyFlags, currentAscendancy } from './ascendancy';
+import { ascendancyFlags } from './ascendancy';
 import { findEnemiesNear, hitEnemiesInRadius } from './spatial';
 import { applyHitAilments, legacyScorch, spread, tickEnemyAilments } from './ailments';
 import type { Enemy } from '../types';
@@ -73,9 +73,6 @@ export function nearbyTargets(at: StatsMap, range: number, limit=80) {
 
 export function ascendancyStats(apply: (stats: StatsMap) => void) {
   const f = ascendancyFlags(), a = ascCombat();
-  for (const n of currentAscendancy()?.nodes ?? []) {
-    if (n.stats && state.allocatedAscendancyNodes.includes(n.id)) apply(n.stats);
-  }
   const tail = f.gatheringWinds && a.timers.wind > a.time ? a.tailwind : 0;
   const haste = f.quicksandHourglass && a.time % 10 < 5;
   const focus = f.quicksandHourglass && !haste;

@@ -1,3 +1,5 @@
+import {tickPassives} from './passiveCombat';
+import {mark,counters} from './passiveEvents';
 import { skillAtLevel } from '../data/skillLevels';
 import { curseBlast, updateCurseSupports, curseDotDamage, updateEnemyCurses, getEnemyCurseModifiers } from './curses';
 import { curseTaken } from './curseModifiers';
@@ -26,7 +28,7 @@ import { inferEnemyDmgType } from '../data/statsMeta';
 import { createEmptyEternityBuffs } from '../data/uniques';
 
 import { nearbyTargets, tickAscendancy, tickAscendancyTarget } from './ascendancyEffects';
-import { applySkillDebuff, applyDamage, damageLegionShell, castSkill, computeEnemyHitBonus, createHitBatch, damagePlayer, executeEnemyAttack, fireEnemyProjectile, getSuppProjMods, killEnemy, pickStrafeDirection } from './combat';
+import { gainCharge, applySkillDebuff, applyDamage, damageLegionShell, castSkill, computeEnemyHitBonus, createHitBatch, damagePlayer, executeEnemyAttack, fireEnemyProjectile, getSuppProjMods, killEnemy, pickStrafeDirection } from './combat';
 
 import { openAbyssalChamberChest } from './leagues/abyss';
 
@@ -90,7 +92,11 @@ export function update(dt) {
   } else if (!st.keystones.has('vaal_pact')) {
     p.hp = Math.min(Math.max(p.hp,p.maxHp), p.hp + st.lifeRecovery * hpRegenRate*dt);
   }
+  if(st.tree.a(32816)&&!st.tree.has(63425)&&!st.tree.has(10808)) p.es=Math.min(p.maxEs,p.es+hpRegenRate*dt);
+  tickPassives(dt,st,gainCharge);
+  if(st.effEnd<st.maxEnd) counters().count.endSpent=0;
   if (p.esDelay > 0) p.esDelay -= dt;
+  else if(st.tree.has(21650)) p.hp=Math.min(p.maxHp,p.hp+p.maxHp*.18*st.esRechargeMult*dt);
   else if (p.maxEs > 0) p.es = Math.min(p.maxEs, p.es + p.maxEs*0.18*st.esRechargeMult*dt);
   if (p.maxEs > 0 && st.masteryFlags?.has('es_regen_3')) p.es = Math.min(p.maxEs, p.es + p.maxEs * 0.03 * dt);
   if (p.maxEs > 0 && (st.seqEsRegenPct || 0) > 0) p.es = Math.min(p.maxEs, p.es + p.maxEs * (st.seqEsRegenPct / 100) * dt);
@@ -205,7 +211,7 @@ export function update(dt) {
   if ((runtime._ashProcCd || 0) > 0) runtime._ashProcCd = Math.max(0, runtime._ashProcCd - dt);
   if ((p._invulnMsgCd || 0) > 0) p._invulnMsgCd = Math.max(0, p._invulnMsgCd - dt);
   const ailmentDt = dt/Math.max(0.1,1-(st.gear.ailmentReduction || 0)/100);
-  if ((p.freezeT || 0) > 0) p.freezeT = (st.shrineImpenetrable || st.seqFreezeImmune || st.uniques.has('kaoms_roots') || st.gear.avoidSlow >= 100) ? 0 : Math.max(0, p.freezeT - ailmentDt);
+  if ((p.freezeT || 0) > 0) p.freezeT = (st.tree.a(47630)||st.shrineImpenetrable || st.seqFreezeImmune || st.uniques.has('kaoms_roots') || st.gear.avoidSlow >= 100) ? 0 : Math.max(0, p.freezeT - ailmentDt);
   if ((p.strongboxIgniteT || 0) > 0) {
     if (st.purityImmune) p.strongboxIgniteT = 0;
     else {
@@ -437,6 +443,7 @@ export function update(dt) {
     if (isWalkable(nx, p.y)) p.x = nx;
     if (isWalkable(p.x, ny)) p.y = ny;
     p.walkT += dt * 10;
+    mark('moved');
     p.stationaryT = 0;
   } else if (st.sulphurGround) {
     p.stationaryT = (p.stationaryT || 0) + dt;
@@ -703,7 +710,7 @@ export function update(dt) {
     if (e.hitFlash > 0) e.hitFlash -= dt;
     if (e.hp <= 0) {
       e._lastOverkill = 0;
-      killEnemy(e, dotKills ??= createHitBatch([]));
+      killEnemy(e, dotKills ??= createHitBatch([]),{isDot:true});
       if (runtime.enemies.length === 0) break;
       continue;
     }
@@ -1000,7 +1007,7 @@ export function update(dt) {
         if (p.hitVolleys.size > 48) p.hitVolleys.clear();
         p.hitVolleys.add(ep.volleyId);
       }
-      damagePlayer(ep.dmg, false, { dmgType: ep.dmgType || 'phys', attacker:ep.attacker, source: ep.source || 'Enemy Projectile', extraMobCrit: ep.extraMobCrit || 0 });
+      damagePlayer(ep.dmg, false, { projectile:true, dmgType: ep.dmgType || 'phys', attacker:ep.attacker, source: ep.source || 'Enemy Projectile', extraMobCrit: ep.extraMobCrit || 0 });
       if (ep.poison) { p.exilePoison = 3; p.poisonScale = ep.poisonScale ?? 1; }
       if (ep.hinder && !avoidsSlow(st)) p.hinderT = 2.5;
       if (runtime.enemyProjs.length === 0) break;
@@ -1438,7 +1445,7 @@ export function update(dt) {
         runtime.effects.push({ type:'slam', x:ef.x, y:ef.y, r:ef.r, life:0.25, maxLife:0.25, color:ef.color || '#dc2626' });
         audio.playSlam();
         if (Math.hypot(p.x-ef.x, p.y-ef.y) <= ef.r) {
-          damagePlayer(ef.dmg, false, { dmgType: ef.dmgType || 'phys', attacker:ef.attacker, source: ef.source || 'Enemy Slam', extraMobCrit:ef.extraMobCrit });
+          damagePlayer(ef.dmg, false, { spell:true, dmgType: ef.dmgType || 'phys', attacker:ef.attacker, source: ef.source || 'Enemy Slam', extraMobCrit:ef.extraMobCrit });
           if (runtime.mode!=='map') break;
           if (ef.chillPlayer && !avoidsSlow(st) && !st.purityImmune && !st.shrineImpenetrable) p.hinderT = Math.max(p.hinderT || 0, 2.5);
           if (ef.burnPlayer) spawnFloater(p.x, p.y - 42, '\uE107 SCORCHED!', '#fb923c', false);

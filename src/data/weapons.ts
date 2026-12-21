@@ -223,7 +223,7 @@ export function fitsOffhand(cls, main, off) {
   if (hasItemTag(off,'shield')) return true;
   if (!hasItemTag(off,'one_hand_weapon')) return false;
   const pair = [main.weaponType, off.weaponType];
-  if (cls === 'berserker') return true;
+  if (cls === 'berserker' || (cls === 'elementalist' && pair.every(w=>w!=='wand_1h'))) return true;
   if (cls === 'druid') return pair.every(w => w === 'claw');
   if (cls === 'assassin' || cls === 'ranger') return pair.every(w => w === 'dagger' || w === 'claw');
   return pair.every(w => w === 'wand_1h');

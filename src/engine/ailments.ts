@@ -185,7 +185,7 @@ export function applyHitAilments(ctx: HitAilmentContext) {
   a.crimsonDance = !!s.crimsonDance;
   a.strikeTwice = !!s.asc?.strikeTwice;
   a.heavySnows = !!s.asc?.heavySnows;
-  const duration = (type:string) => 1+(stat('ailmentDuration')+stat(type+'Duration'))/100;
+  const duration = (type:string) => (ctx.isAttack&&s.gear?.attackAilment?2:1)*(type==='poison'&&s.masteryFlags?.has('chaos_new0')&&(e.isBoss||e.rarity==='rare'||e.isLeagueBoss)?1.3:1)*(1+(stat('ailmentDuration')+stat(type+'Duration'))/100);
   function can(type:AilmentType, guaranteed=false) {
     if (s.cannotInflict?.[type] || s['cannotInflict'+type[0].toUpperCase()+type.slice(1)]) return false;
     const chance = stat(type+'Chance') + (type === 'shock' && s.uniques?.has('call_brother')
@@ -204,7 +204,9 @@ export function applyHitAilments(ctx: HitAilmentContext) {
   function effect(type:keyof typeof effects, damage:number, guaranteed:boolean) {
     if (!(damage>0 && t>0) || !can(type,guaranteed)) return;
     const [coef,min,cap,seconds] = effects[type];
-    const m = coef*(damage/t)**0.4*(1+(stat('nonDamagingAilmentEffect')+stat(type+'EffectMod'))/100);
+    let m = coef*(damage/t)**0.4*(1+(stat('nonDamagingAilmentEffect')+stat(type+'EffectMod'))/100);
+    if(type==='shock'&&s.tree?.a(27038)) m=Math.max(.18,m);
+    if(type==='chill'&&s.tree?.a(40810)) m=Math.max(.1,m);
     const siphon = type==='shock' && s.siphonShock;
     if (siphon || m+1e-12>=min) add(type,Math.min(siphon ? .6 : cap,Math.max(min,m)),seconds*duration(type));
   }
@@ -214,7 +216,7 @@ export function applyHitAilments(ctx: HitAilmentContext) {
       effect('shock',shock*overcharge,isCrit);
       effect('chill',s.allDamageCanChill ? total(hit) : hit.cold,true);
       if (s.guaranteedChill && hit.cold>0 && !added.some(i=>i.type==='chill')) add('chill',0.1,2);
-      const freezing = s.allDamageCanFreeze ? total(hit) : hit.cold;
+      const freezing = s.keystones?.has('roiling_tempest')?0:s.allDamageCanFreeze ? total(hit) : hit.cold;
       if (freezing>0 && t>0 && can('freeze',isCrit)) {
         const seconds = 6*freezing/t*duration('freeze');
         if (seconds>=0.3) add('freeze',1,Math.min(3,seconds));
@@ -226,12 +228,15 @@ export function applyHitAilments(ctx: HitAilmentContext) {
   }
   function dot(type:'ignite'|'bleed'|'poison', element:string, amount:number, rate:number, seconds:number) {
     if (!(amount>0) || !can(type,type==='ignite' && isCrit)) return;
-    const crit = !isCrit || s.elementalOverload ? 0 : s.perfectAgony ? (ctx.critMultiplier ?? 1.75)-1 : 0.5;
-    const multi = 1+crit+(stat('dotMultiplier')+stat(element+'DotMulti'))/100;
-    const faster = 1+(stat('fasterAilments')+stat('faster'+type[0].toUpperCase()+type.slice(1)))/100;
-    const inc = stat('ailmentDamage')+stat('dotDamage')+stat(type+'Damage')+stat(element+'DmgPct')
+    const crit = !isCrit || s.elementalOverload ? 0 : s.perfectAgony ? ((ctx.critMultiplier ?? 1.75)-1)*.5 : 0.5;
+    const multi = 1+crit+(stat('dotMultiplier')+stat(element+'DotMulti')+(type==='bleed'?s.gear?.bleedMulti||0:0))/100;
+    const faster = (type==='ignite'&&s.gear?.doubleIgnite?2:1)*(1+(e.curses?.length&&s.masteryFlags?.has('dot_new0')?.2:0)+(e.curses?.length&&type==='ignite'&&s.gear?.curseIgnite?.3:0)+(stat('fasterAilments')+stat('faster'+type[0].toUpperCase()+type.slice(1)))/100);
+    const inc = (type==='bleed'?0:s.gear?.[type+'Damage']||0)+(ctx.stats?.targetMods?.[type+'Damage']||0)+(ctx.stats?.targetMods?.dotDamage||0)+stat('ailmentDamage')+stat('dotDamage')+stat(type+'Damage')+stat(element+'DmgPct')
       + (type==='ignite' && s.uniques?.has('taming') ? 20*elementalCount(a) : 0);
     let scale = more*(1+stat('moreDot')/100);
+    if(type==='poison'&&s.gear?.cursePoison&&e.curses?.length) scale*=1.35;
+    if(type==='poison'&&isCrit&&s.gear?.critPoison) scale*=1.35;
+    if(type==='ignite'&&s.gear?.fireIgnite&&hit.fire) scale*=1.3;
     if (s.uniques?.has('quill')) scale *= 0.70;
     if (s.squireActive) scale *= 1.25;
     if (type === 'ignite' && s.omniMore) scale *= 1 + s.omniMore/100;
@@ -251,12 +256,12 @@ export function applyHitAilments(ctx: HitAilmentContext) {
     }
     add(type,amount*rate*(1+inc/100)*scale*multi*faster,seconds*duration(type)/faster);
   }
-  if (!blocked && !secrets) dot('ignite','fire',s.allDamageCanIgnite ? total(base) : base.fire,0.9,4);
+  if (!blocked && !secrets && !s.keystones?.has('bitter_frost')) dot('ignite','fire',s.allDamageCanIgnite ? total(base) : base.fire,0.9,4);
   // Blood Barbs explicitly allows spells and elemental damage to bleed.
   const barbs = s.asc?.bloodBarbs;
   if ((ctx.isAttack || (barbs && ctx.isSpell)) && !supports.some(g=>g.cannotInflictBleed)) {
     const amount = (base.phys||0)+(barbs ? elemental(base) : 0);
-    dot('bleed','phys',amount,a.crimsonDance ? 0.35 : 0.7,5);
+    dot('bleed','phys',amount,a.crimsonDance ? 0.315 : 0.7,5);
   }
   dot('poison','chaos',s.allDamageCanPoison ? total(base) : (base.phys||0)+(base.chaos||0),0.3,2);
   for (const {decay} of supports) if (decay) {
@@ -292,11 +297,11 @@ export function tickEnemyAilments(e:DotTarget, dt:number, moving:boolean, st:Sta
       if (i.type==='poison') poison += i.magnitude;
       if (i.type==='bleed') {
         if (dance) dance.push(i.magnitude);
-        else bleed = Math.max(bleed,i.magnitude*(moving || i.aggravated ? 3 : 1));
+        else bleed = Math.max(bleed,i.magnitude*(moving || st.gear?.movingBleed || i.aggravated ? 3 : 1));
       }
     }
     if (dance) bleed = dance.sort((x,y)=>y-x).slice(0,8).reduce((x,y)=>x+y,0);
-    ignite *= (e.mods?.some(m=>m.id==='elem_resistant') ? 0.6 : 1)+a.scorchEffect+a.combustion+cm.fireResDelta/100;
+    ignite *= (e.mods?.some(m=>m.id==='elem_resistant') ? (st.tree?.a(61355)?.7:.6) : 1)+a.scorchEffect+a.combustion+cm.fireResDelta/100;
     poison += decay;
     bleed *= 1+rupture.moreBleedPct*stacks/100;
     poison *= ((e.mods?.some(m=>m.id==='toxic') ? 0.65 : 1)+cm.chaosResDelta/100)*witherMultiplier(e);

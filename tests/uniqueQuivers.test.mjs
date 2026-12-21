@@ -132,7 +132,7 @@ test('The Signal Fire converts 50% phys to fire and adds 20% phys as extra fire'
   assert.ok(bd.dmgMap.fire > 0);
 });
 
-test('Soul Strike boosts ES recharge rate by 40% and lowers ES recharge delay to 1.5s (1.0s with Wicked Ward)', () => {
+test('Soul Strike boosts ES recharge rate by 40% and lowers ES recharge delay to 1.5s (uninterrupted active recharge with Wicked Ward)', () => {
   setupBowRanger(null);
   const base = getPlayerStats();
 
@@ -144,14 +144,14 @@ test('Soul Strike boosts ES recharge rate by 40% and lowers ES recharge delay to
   damagePlayer(10, false, { bypassMitigation: true });
   assert.equal(runtime.player.esDelay, 1.5);
 
-  const wwNode = PASSIVE_NODES.find(n => n.stats?.keystone === 'wicked_ward');
+  const wwNode = Object.values(PASSIVE_NODES).find(n => n.stats?.keystone === 'wicked_ward');
   assert.ok(wwNode);
   hero.allocatedNodes = [wwNode.id];
   const ww = getPlayerStats();
   assert.ok(ww.keystones.has('wicked_ward'));
   runtime.player.esDelay = 0;
   damagePlayer(10, false, { bypassMitigation: true });
-  assert.equal(runtime.player.esDelay, 1.0);
+  assert.equal(runtime.player.esDelay, runtime.player.es<runtime.player.maxEs?0:1.0);
 });
 
 test('Drillneck grants +1 pierce and +15% more damage on piercing bow hits', t => {

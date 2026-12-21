@@ -26,7 +26,7 @@ const jewelTarget = () => value('gearTarget') === 'slot:jewel' || value('gearTar
 function modRow() {
   const stats = [...gearTargets().get(value('gearTarget')).stats].sort((a,b) => label(a).localeCompare(label(b)));
   return `<div class="gear-row">
-    <select aria-label="Required mod"><option value="">Any mods</option>${stats.map(s => `<option value="${s}">${label(s)}</option>`).join('')}</select>
+    <select aria-label="Item mod"><option value="">Any mods</option>${stats.map(s => `<option value="${s}">${label(s)}</option>`).join('')}</select>
     <select aria-label="Mod tier" disabled>${tiers.map((t,i) => `<option value="${i}">${t}</option>`).join('')}</select>
   </div>`;
 }
@@ -39,7 +39,21 @@ export function changeGearCondition(select:HTMLSelectElement) {
     const tier = select.nextElementSibling as HTMLSelectElement;
     tier.disabled = !select.value || jewelTarget();
     if (!select.value) tier.selectedIndex = 0;
+  } else return;
+
+  const stats = el('gearConditions').querySelectorAll<HTMLSelectElement>('select:first-child');
+  const selected = new Set(Array.from(stats, s => s.value).filter(Boolean));
+  for (const stat of stats) {
+    for (const option of Array.from(stat.options)) {
+      option.disabled = !option.selected && selected.has(option.value);
+    }
   }
+  const count = el('gearCount') as HTMLSelectElement;
+  const previous = count.value;
+  count.options.length = 1;
+  for (let i = 1; i <= selected.size; i++) count.add(new Option('Count: '+i, String(i)));
+  count.value = previous && Number(previous) <= selected.size ? previous : '';
+  count.disabled = !selected.size;
 }
 
 function drawGear(list:HTMLElement, rules:GearRule[]) {
@@ -59,13 +73,16 @@ function drawGear(list:HTMLElement, rules:GearRule[]) {
         <select id="gearAction" aria-label="Rule action">${Object.entries(actions).map(([id,name]) => `<option value="${id}">${name}</option>`).join('')}</select>
       </div>
       <div id="gearConditions"></div>
-      <div class="gear-row"><button id="moreMods" class="arpg-btn" data-action="loot-filter" data-arg="more">+ Require another mod</button>
-      ${actionButton('add',rules.length >= RULE_LIMIT ? 'Rule limit reached' : 'Add rule at top','',rules.length >= RULE_LIMIT)}</div>
-      <p>All selected mods must roll on the item. Jewel mods have one tier. All jewels with Any mods includes unique jewels. Other uniques use the Uniques tab.</p>
+      <div class="gear-row"><button id="moreMods" class="arpg-btn" data-action="loot-filter" data-arg="more">+ Add another mod</button>
+        <select id="gearCount" aria-label="Minimum matching mods" disabled><option value="">Count: All</option></select>
+      </div>
+      <p>Count sets the minimum number of selected mods that must meet their tier requirements. Choose All to require every selected mod.</p>
+      ${actionButton('add',rules.length >= RULE_LIMIT ? 'Rule limit reached' : 'Add rule at top','',rules.length >= RULE_LIMIT)}
+      <p>Jewel mods have one tier. All jewels with Any mods includes unique jewels. Other uniques use the Uniques tab.</p>
     </div></section>
     <section><header><h3 class="font-arpg">Priority</h3>First match wins. Other drops use the regular filter.</header>
     ${rules.map((r,i) => `<div class="gear-priority">
-      <span><strong class="gear-${r.action}">${i+1}. ${actions[r.action]}</strong> · ${targets.get(r.target).name}
+      <span><strong class="gear-${r.action}">${i+1}. ${actions[r.action]}</strong> · ${targets.get(r.target).name}${r.mods.length ? ' &middot; Count: '+(r.count ?? 'All') : ''}
       ${r.mods.map(m => `<br>${label(m.stat)} · ${tiers[m.maxTier]}`).join('')}</span>
       ${actionButton('up','Up',String(i),!i)}${actionButton('down','Down',String(i),i === rules.length-1)}
       ${actionButton('remove','Remove',String(i))}</div>`).join('') ||
@@ -186,13 +203,16 @@ export function editLootFilter(button:HTMLElement) {
     const rows = el('gearConditions');
     rows.insertAdjacentHTML('beforeend',modRow());
     (button as HTMLButtonElement).disabled = rows.childElementCount >= (jewelTarget() ? 4 : 6);
-    rows.lastElementChild.querySelector('select').focus();
+    const stat = rows.lastElementChild.querySelector('select');
+    changeGearCondition(stat);
+    stat.focus();
     return;
   } else if (arg === 'add') {
     const mods = Array.from(el('gearConditions').children).map(row => ({
       stat:row.querySelector('select').value, maxTier:Number(row.querySelector<HTMLSelectElement>('select:last-child').value)
     })).filter(m => m.stat);
-    const rule = {action:value('gearAction') as GearRule['action'],target:value('gearTarget'),mods};
+    const rule:GearRule = {action:value('gearAction') as GearRule['action'],target:value('gearTarget'),mods};
+    if (value('gearCount')) rule.count = Number(value('gearCount'));
     if (!validGearRule(rule) || gear[preset]?.length >= RULE_LIMIT) return;
     previous = snapshot(preset);
     (gear[preset] ??= []).unshift(rule);

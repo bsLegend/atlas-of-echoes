@@ -87,6 +87,7 @@ export function sanitizeOverrides(raw: unknown, presets: string[]) {
 export interface GearRule {
   action: 'highlight' | 'show' | 'hide';
   target: string;
+  count?: number; // Minimum matching stats. Omit to require all selected mods.
   mods: { stat:string; maxTier:number }[];
 }
 
@@ -142,20 +143,27 @@ export function gearAction(entry, rules?:GearRule[]) {
   const slot = 'slot:'+slotName(it.slot);
   const type = it.jewel ? 'jewel:'+it.jewel : 'type:'+it.weaponType;
   const base = 'base:'+it.baseId;
-  for (const {action,target,mods} of rules) {
+  for (const {action,target,mods,count = mods.length} of rules) {
     if (target !== 'any' && target !== slot && target !== type && target !== base) continue;
-    if (mods.every(({stat,maxTier}) => it.mods?.some(m =>
-      !m.unrevealed && m.kind !== 'implicit' && (m.stat ?? m.statKey ?? m.id) === stat &&
-      (maxTier === 0 || (m.tier >= 1 && m.tier <= maxTier))))) return action;
+    let needed = count;
+    for (let i = 0; needed > 0 && needed <= mods.length - i; i++) {
+      const {stat,maxTier} = mods[i];
+      if (it.mods?.some(m =>
+        !m.unrevealed && m.kind !== 'implicit' && (m.stat ?? m.statKey ?? m.id) === stat &&
+        (maxTier === 0 || (m.tier >= 1 && m.tier <= maxTier)))) needed--;
+    }
+    if (needed === 0) return action;
   }
 }
 
 export const RULE_LIMIT = 200;
 export function validGearRule(rule:GearRule) {
   const target = gearTargets().get(rule?.target);
-  return !!target && Object.keys(rule).length === 3 && ['highlight','show','hide'].includes(rule.action) &&
+  return !!target && Object.keys(rule).length === (rule.count === undefined ? 3 : 4) && ['highlight','show','hide'].includes(rule.action) &&
     Array.isArray(rule.mods) && rule.mods.length <= 6 &&
-    rule.mods.every(m => target.stats.has(m?.stat) && Object.keys(m).length === 2 && Number.isInteger(m.maxTier) && m.maxTier >= 0 && m.maxTier <= 5);
+    rule.mods.every(m => target.stats.has(m?.stat) && Object.keys(m).length === 2 && Number.isInteger(m.maxTier) && m.maxTier >= 0 && m.maxTier <= 5) &&
+    (rule.count === undefined || (Number.isInteger(rule.count) && rule.count >= 1 && rule.count <= rule.mods.length &&
+      new Set(rule.mods.map(m => m.stat)).size === rule.mods.length));
 }
 
 export function sanitizeGearRules(raw:unknown, presets:string[]) {

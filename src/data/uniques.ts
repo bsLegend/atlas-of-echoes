@@ -15,6 +15,8 @@ export const SOLID_RIVER_RANGES = {
   es:[146 + 250, 146 + 350], burstStep:[40,50], burstHit:[25,30], burstAuto:[130,150]
 };
 
+export const ASPHYXIA_COLD_CONVERSION = 40;
+
 export const UNIQUES = [
   { id:'solid_river', name:'Solid River', slot:'helm', utier:0, fx:'solid_river',
     es:446, moveSpeed:-30, burstStep:45, burstHit:28, burstAuto:140,
@@ -194,7 +196,7 @@ export const UNIQUES = [
   { id:'hyrri_bite', name:"Hyrri's Bite", slot:'offhand', utier:3, str:20, dex:20, int:20, aoe:12, attackSpeed:10, fx:'hyrri_bite', affixLines:["Great all-around leveling Quiver"] },
   { id:'maloney_mech', name:"Maloney's Mechanism", slot:'offhand', utier:1, attackSpeed:12, hp:55, fx:'maloney_mech', affixLines:["Trigger a Socketed Bow Skill when you Attack (0.5s CD)"] },
   { id:'rearguard', name:'Rearguard', slot:'offhand', utier:2, armor:220, block:14, projectileSpeed:25, fx:'rearguard', affixLines:["Block Chance with a Bow"] },
-  { id:'asphyxia_wrath', name:"Asphyxia's Wrath", slot:'offhand', utier:3, coldAttack:18, coldRes:30, convPhysToFire:0, fx:'asphyxia_wrath', affixLines:["40% of Physical Damage Converted to Cold Damage", "Curses spread on Shatter"] },
+  { id:'asphyxia_wrath', name:"Asphyxia's Wrath", slot:'offhand', utier:3, coldAttack:18, coldRes:30, fx:'asphyxia_wrath', affixLines:[`${ASPHYXIA_COLD_CONVERSION}% of Physical Damage Converted to Cold Damage`, "Curses spread on Shatter"] },
   { id:'blackgleam', name:'Blackgleam', slot:'offhand', utier:3, fireAttack:14, convPhysToFire:50, eva:90, fx:'blackgleam', affixLines:["50% of Physical Damage Converted to Fire Damage"] },
   { id:'cragfall', name:'Cragfall', slot:'offhand', utier:3, physAttack:16, stunChance:25, projectileSpeed:15, fx:'cragfall', affixLines:["Arrows pierce/stun enemies at range"] },
   { id:'saemus_gift', name:"Saemus' Gift", slot:'offhand', utier:2, dex:35, int:25, lightRes:30, castSpeed:10, fx:'saemus_gift', affixLines:["+1% Lightning Damage per 10 Intelligence"] },

@@ -1,7 +1,7 @@
 import {runtime} from '../state/store';
 import {simulation} from './clock';
 import {counters,heal,mark,ready,recent,remaining} from './passiveEvents';
-import {elementalCount,spread} from './ailments';
+import {elementalCount,spread,type AilmentInstance} from './ailments';
 import {nearby} from './ascendancyEffects';
 import {SKILLS} from '../data/skills';
 import type {passiveEffects} from './passiveEffects';
@@ -227,7 +227,21 @@ export function killEvents(st,e,dot){
   if(a(37492)&&e.curses?.length) p.es=Math.min(p.maxEs,p.es+p.maxEs*.08);
   if(a(3554)){p.es=Math.min(p.maxEs,p.es+p.maxEs*.05);p.mp=Math.min(st.effectiveMaxMp,p.mp+p.maxMp*.05);}
   if(e.ailments?.instances.length){
-    const list=e.ailments.instances.filter(i=>i.type==='poison'?a(1697):a(258)||i.type==='ignite'&&m('fire_new0')||i.type==='shock'&&(m('lightning_new0')||has(40351)));
+    // Copying every inherited stack doubles the poison count with each nearby death.
+    // Master Toxicist can keep chaining, but each kill passes on one strongest poison.
+    const toxicist=a(1697), ruin=a(258);
+    const list:AilmentInstance[]=[];
+    let strongest:AilmentInstance | undefined;
+    for(const i of e.ailments.instances as AilmentInstance[]){
+      if(i.type==='poison'){
+        if(toxicist && (!strongest || i.magnitude>strongest.magnitude ||
+          (i.magnitude===strongest.magnitude && i.remaining>strongest.remaining))) strongest=i;
+      } else if(i.type!=='bleed' && i.type!=='decay' &&
+        (ruin || i.type==='ignite' && m('fire_new0') || i.type==='shock' && (m('lightning_new0') || has(40351)))){
+        list.push(i);
+      }
+    }
+    if(strongest) list.push(strongest);
     if(list.length) for(const other of nearby(e,160)) if(other!==e&&!other.dead) spread(other,list);
   }
 }

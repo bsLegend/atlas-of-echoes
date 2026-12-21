@@ -19,6 +19,7 @@ const { grantGemXp } = await load('state/gems');
 const { applyDamage, createHitBatch, killEnemy } = await load('engine/combat');
 const { rebuildSpatial, findEnemiesNear, hitEnemiesInRadius } = await load('engine/spatial');
 const { ascCombat,tickAscendancy } = await load('engine/ascendancyEffects');
+const { killEvents } = await load('engine/passiveCombat');
 
 const { PASSIVE_NODES } = await load('data/passiveTree');
 const enemy = (props={}) => ({maxHp:1000,...props});
@@ -43,6 +44,52 @@ test('area hits reuse stats until a charge, buff or kill changes combat state',(
     killEnemy({exileSummon:true});
     assert.notEqual(batch.stats(),buffed);
   } finally { Object.assign(p,{ charges, rage }); }
+});
+
+test('Master Toxicist chains the strongest poison once per death in a dense pack',()=>{
+  const hero = createNewSave('ranger');
+  hero.ascendancyId = 'pathfinder';
+  hero.allocatedAscendancyNodes = ['0','32662','59800','20480','40813','6038','1697'];
+  setState(hero);
+  const st = getPlayerStats();
+  const { enemies, mode } = runtime;
+  try {
+    runtime.mode = 'map';
+    const pack = runtime.enemies = Array.from({length:80},(_,id)=>enemy({id,x:100+id,y:100}));
+    rebuildSpatial();
+    const poison = {type:'poison',magnitude:10,remaining:1,maxDuration:2};
+    spread(pack[0],[poison,{...poison,magnitude:30},{...poison,magnitude:20}]);
+    const survivor = pack.at(-1);
+    spread(survivor,[poison,poison]);
+    for (let i=0;i<pack.length-1;i++) {
+      pack[i].dead = true;
+      killEvents(st,pack[i],true);
+      assert.equal(survivor.ailments.poisonStacks,2+i+1);
+      assert.equal(survivor.ailments.instances.at(-1).magnitude,30);
+    }
+    close(tickEnemyAilments(survivor,1,false),20+79*30);
+    assert.equal(survivor.ailments.poisonStacks,0);
+  } finally {
+    Object.assign(runtime,{enemies,mode});
+    rebuildSpatial();
+  }
+});
+
+test('Bringer of Ruin transfers elemental ailments without multiplying bleed stacks',()=>{
+  const { enemies, mode } = runtime;
+  try {
+    runtime.mode = 'map';
+    const victim = enemy({x:100,y:100,dead:true});
+    const target = enemy({x:120,y:100});
+    runtime.enemies = [victim,target];
+    rebuildSpatial();
+    spread(victim,['bleed','decay','chill','ignite'].map(type=>({type,magnitude:.2,remaining:1,maxDuration:1})));
+    killEvents({tree:{a:id=>id===258,has:()=>false,m:()=>false}},victim,false);
+    assert.deepEqual(target.ailments.instances.map(i=>i.type),['chill','ignite']);
+  } finally {
+    Object.assign(runtime,{enemies,mode});
+    rebuildSpatial();
+  }
 });
 
 test('a lethal area hit reuses unchanged stats and still awards each kill',()=>{

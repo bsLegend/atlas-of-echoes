@@ -181,6 +181,12 @@ export function uniqueStats(u, _ilvl?:number): Record<string,number> {
   return stats;
 }
 
+export function rollUniqueStats(stats: Record<string, number>, ranges: Record<string, [number, number]>) {
+  for (const [stat, [min, max]] of Object.entries(ranges)) {
+    stats[stat] = min + Math.floor(Math.random() * (max - min + 1));
+  }
+}
+
 export function uniqueRange(fx:string, value:number): [number,number] {
   const wide = fx === 'ventors';
   return [Math.max(1, Math.round(value * (wide ? 0.2 : 0.8))), Math.max(value + 1, Math.round(value * (wide ? 1.8 : 1.22)))];
@@ -597,22 +603,15 @@ export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string,
     const item: Record<string, any> = { uid:nextItemUid('u'), name:u.name, slot:u.slot, rarity:'unique', utier:u.utier, ilvl, stats:st, fx:u.fx, implicits:[], corrupted:false, bricked:false, mirrored:false, fractured:false, locked:false, foreseeing:null };
     if (u.fx === 'solid_river') {
       item.rollRanges = structuredClone(SOLID_RIVER_RANGES);
-      for (const [key,[min,max]] of Object.entries(SOLID_RIVER_RANGES)) {
-        st[key] = min + Math.floor(Math.random() * (max - min + 1));
-      }
     }
     if (u.fx === 'djinn_sash') {
       item.shrines = rollShrines();
     }
-    if (u.rollRandomAura || u.fx === 'lone_walkers_boots') {
-      st.eva = 350 + Math.floor(Math.random() * 151);
-      st.speed = 110 + Math.floor(Math.random() * 26);
-      st.auraEffAt4Auras = 15 + Math.floor(Math.random() * 16);
-      item.rollRanges = { eva: [350, 500], speed: [110, 135], auraEffAt4Auras: [15, 30] };
-      rollLoneWalkerAura(item);
-    }
     if (u.slot === 'offhand' && uniqueOffhands[u.id]) item.offhandType = uniqueOffhands[u.id];
-    return normalizeItem(item);
+    // Establish ranges from the template first. Loading an existing item must never reroll it.
+    const drop = normalizeItem(item);
+    rollUniqueStats(drop.stats, drop.rollRanges);
+    return drop;
   }
   const s = slot || EQUIP_SLOTS[Math.floor(Math.random()*EQUIP_SLOTS.length)];
   const lootTier = rarity === 'normal' ? 1 : (opts.lootTier || rollLootTier(rarity, ilvl, opts.rarityBonus || 1, tierBoost));

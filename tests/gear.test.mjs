@@ -206,25 +206,39 @@ test('unique definitions have distinct IDs, effects and matching flavor',()=>{
   for (const u of UNIQUES.slice(101)) assert.ok(UNIQUE_FLAVOR[u.fx],u.id);
 });
 
-test('fixed uniques use the same signed stats and Divine ranges at every level',()=>{
+test('Le Heup rolls independently on drop and keeps its ranges through reload and Divine',t=>{
+  let i=0;
+  const random=t.mock.method(Math,'random',()=>[0,.25,.5,.999][i++%4]);
+  const ring=unique('le_heup');
+  assert.deepEqual(Object.values(ring.stats).sort((a,b)=>a-b),[16,18,20,24]);
+  for (const range of Object.values(ring.rollRanges)) assert.deepEqual(range,[16,24]);
+  random.mock.mockImplementation(()=>0);
+  const saved=normalizeItem(structuredClone(ring));
+  assert.deepEqual(saved.stats,ring.stats);
+  assert.deepEqual(saved.rollRanges,ring.rollRanges);
+  applyOrbMutation(saved,'divine');
+  assert.deepEqual(Object.values(saved.stats),[16,16,16,16]);
+});
+
+test('unique drops roll within level-independent Divine ranges and preserve fixed stats',()=>{
   const pool = UNIQUES.filter(u=>!['lone_walkers_boots','solid_river'].includes(u.id));
   assert.equal(pool.length,299);
   for (const u of pool) {
     const expected = Object.fromEntries(Object.entries(u).filter(([k,v])=>k!=='utier' && !k.startsWith('local') && typeof v==='number'));
-    const low = unique(u.id,1);
-    for (const item of [low,unique(u.id),buildCodexPreviewItem(u)]) {
-      assert.deepEqual(item.stats,expected,u.id);
-      assert.deepEqual(item.rollRanges,low.rollRanges,u.id);
-    }
+    const preview = buildCodexPreviewItem(u);
+    assert.deepEqual(preview.stats,expected,u.id);
     const high = unique(u.id);
-    applyOrbMutation(high,'divine');
-    for (const [k,v] of Object.entries(expected)) {
-      if (v<=0) assert.equal(high.stats[k],v,u.id);
-      else assert.ok(high.stats[k]>=high.rollRanges[k][0] && high.stats[k]<=high.rollRanges[k][1],u.id);
+    const divined = structuredClone(high);
+    applyOrbMutation(divined,'divine');
+    for (const item of [unique(u.id,1),high,divined]) {
+      assert.deepEqual(item.rollRanges,preview.rollRanges,u.id);
+      for (const [k,v] of Object.entries(expected)) {
+        if (v<=0) assert.equal(item.stats[k],v,u.id);
+        else assert.ok(item.stats[k]>=item.rollRanges[k][0] && item.stats[k]<=item.rollRanges[k][1],u.id);
+      }
     }
   }
   assert.deepEqual(unique('kalandra_touch').stats,{});
-  assert.equal(unique('eternity',97).stats.hp,300);
   assert.deepEqual(unique('eternity',97).rollRanges.hp,[240,366]);
   const legacyEternity = normalizeItem({
     name:'Eternity', slot:'belt', rarity:'unique', fx:'eternity', ilvl:97,
@@ -288,7 +302,8 @@ test('unique weapons use fixed bases and local ranges across levels, Codex and r
     }
   }
   assert.match(renderItemCardHtml(unique('cospri')), /7\.15%/);
-  assert.equal(equippedStats({weapon:unique('wasp_nest')}).gear.lifeOnHit,48);
+  const wasp = unique('wasp_nest');
+  assert.equal(equippedStats({weapon:wasp}).gear.lifeOnHit,40+wasp.stats.lifeOnHit);
 });
 
 test('legacy unique weapons replace random bases and obsolete rolls while preserving upgrades',()=>{
@@ -466,9 +481,10 @@ function equippedStats(equipped) {
 
 test('weapon restrictions and conversion apply to the converted base before hit scaling',()=>{
   const damage = (st,id='split_arrow')=>computeSkillDamageBreakdown(id,st,[],1);
-  const cold = equippedStats({weapon:unique('cold_iron')});
+  const dagger = unique('cold_iron');
+  const cold = equippedStats({weapon:dagger});
   assert.equal(gearSkillLevel(SKILLS.arc,cold),0);
-  assert.equal(gearSkillLevel(SKILLS.leap_slam,cold),3);
+  assert.equal(gearSkillLevel(SKILLS.leap_slam,cold),dagger.stats.spellLevel);
   assert.equal(damage(cold,'arc').totalDmg,0);
   assert.equal(damage(equippedStats({weapon:unique('starforge')}),'arc').totalDmg,0);
   const doom = damage(equippedStats({weapon:unique('doomfletch')})).base;
@@ -502,9 +518,10 @@ test('unique defences respect elemental caps and attribute tradeoffs',()=>{
   const lore = equippedStats({chest:unique('loreweave'),offhand:unique('aegis')});
   assert.equal(lore.maxRes,78);
   assert.equal(lore.maxChaosRes,75);
-  const brass = equippedStats({chest:unique('brass_dome'),amulet:unique('astramentis')});
-  assert.equal(brass.maxRes,78);
-  assert.equal(brass.maxHp,equippedStats({chest:unique('brass_dome')}).maxHp);
+  const chest = unique('brass_dome');
+  const brass = equippedStats({chest,amulet:unique('astramentis')});
+  assert.equal(brass.maxRes,75+chest.stats.maxRes);
+  assert.equal(brass.maxHp,equippedStats({chest}).maxHp);
   const omni = equippedStats({amulet:unique('omni'),boots:unique('kaoms_roots')});
   assert.equal(omni.accuracy,0);
   assert.equal(omni.eva,0);

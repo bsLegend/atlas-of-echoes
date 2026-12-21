@@ -18,7 +18,7 @@ import { cloneDroppedItem } from '../../engine/loot';
 
 import { audio } from '../../render/audio';
 
-import { LOOT_TIERS, fillAffixes, getVaalPool, getDisplaySlotName, getItemIconHtml, isItemFractured, normalizeItem, rebuildItemStats, rollAffixValue, rollVaalImplicit, uniqueWeaponLines } from '../../state/items';
+import { LOOT_TIERS, fillAffixes, getVaalPool, getDisplaySlotName, getItemIconHtml, isItemFractured, normalizeItem, rebuildItemStats, rollAffixValue, rollUniqueStats, rollVaalImplicit, uniqueWeaponLines } from '../../state/items';
 
 import { saveGame } from '../../state/save';
 
@@ -234,9 +234,7 @@ export function applyOrbMutation(it, orb) {
     if (it.fx === 'mageblood') rollMagebloodLegacies(it);
     if (it.rarity === 'unique' && it.fx === 'eternity') rollEternityCaps(it);
     if (it.rarity === 'unique' && it.rollRanges) {
-      Object.entries(it.rollRanges).forEach(([k, [mn, mx]]: [string, any]) => {
-        it.stats[k] = mn + Math.floor(Math.random() * (mx - mn + 1));
-      });
+      rollUniqueStats(it.stats, it.rollRanges);
     } else {
       if (it.baseStat) it.baseStat.val = it.baseStat.min + Math.floor(Math.random() * (it.baseStat.max - it.baseStat.min + 1));
       (it.mods || []).forEach(m => {

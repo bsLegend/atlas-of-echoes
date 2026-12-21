@@ -690,10 +690,16 @@ export function getPlayerStats(): Record<string, any> {
     rawElementRes.cold+=rawElementRes.fire/2;
     rawElementRes.light+=rawElementRes.fire/2;
   }
-  const elementRes = Object.fromEntries(Object.entries(rawElementRes).map(([k,v])=>{
-    const cap=(k==='fire'||a(32249))?gear.maxFireRes||0:0;
-    return [k,Math.min(uniques.has('loreweave')?78:Math.min(90,maxRes+cap),v)];
-  }));
+  const fireBonus = (gear.maxFireRes || 0) + (v.maxFireRes || 0);
+  const sharedFire = a(32249) ? fireBonus : 0;
+  const capElement = (bonus: number) => uniques.has('loreweave') ? 78 : Math.min(90, maxRes + bonus);
+  const maxElementRes = {
+    fire: capElement(fireBonus),
+    cold: capElement(sharedFire + (v.maxColdRes || 0)),
+    light: capElement(sharedFire + (v.maxLightRes || 0)),
+  };
+  const elementRes = Object.fromEntries(Object.entries(rawElementRes).map(([k,value]) =>
+    [k, Math.min(maxElementRes[k], value)]));
   const chaosRes = keystones.has('ci') ? 100 : Math.max(-60, Math.min(maxChaosRes, res + (gear.chaosRes || 0) + (asc.ravenousDoubt ? 25 : 0)));
   const maxBlock = uniques.has('svallin') ? 65 : 75;
   const blockChance = Math.min(maxBlock,(gear.block || 0)*(has(39713)?2:1)+(asc.turtleCharm ? 20 : 0));
@@ -751,7 +757,7 @@ export function getPlayerStats(): Record<string, any> {
     gear, weapon, globalCritPct, attackCritPct, dual, omni, omniMore, powerCrit, maxBlock, attackIncrease, adrenaline,
     meleeCritMulti:uniques.has('abyssus') ? state.equipped.helm?.stats?.critMulti || 0 : 0,
     squireActive:uniques.has('squire') && state.equipped.weapon?.handedness === '1h' && !state.equipped.weapon.bricked,
-    elementRes, rawElementRes,
+    elementRes, rawElementRes, maxElementRes,
     mpRegenMult:(gear.manaRegenRate || 0)/100 + (asc.harmonyWithin ? 1.25 : 1) + arcaneSurgeManaRegen/100,
     str, dex, int, accuracy,
     attackCrit:(gear.attackCrit || 0)+accuracy/100,

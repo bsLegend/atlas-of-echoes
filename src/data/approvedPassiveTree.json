@@ -8698,16 +8698,16 @@
       "g": 349,
       "o": 2,
       "t": "minor",
-      "name": "Cold damage",
+      "name": "Maximum lightning resistance",
       "x": -3172,
       "y": 4337,
       "l": [
         50340,
         60031
       ],
-      "cat": "cold",
+      "cat": "lightning",
       "stats": {
-        "Cold damage": 12
+        "Maximum lightning resistance": 2
       }
     },
     {
@@ -8717,7 +8717,7 @@
       "g": 349,
       "o": 3,
       "t": "minor",
-      "name": "Fire damage",
+      "name": "Maximum fire resistance",
       "x": -3480,
       "y": 3966,
       "l": [
@@ -8726,7 +8726,7 @@
       ],
       "cat": "fire",
       "stats": {
-        "Fire damage": 12
+        "Maximum fire resistance": 2
       }
     },
     {
@@ -8736,7 +8736,7 @@
       "g": 349,
       "o": 2,
       "t": "minor",
-      "name": "Elemental damage",
+      "name": "Maximum cold resistance",
       "x": -3313,
       "y": 4094,
       "l": [
@@ -8745,9 +8745,9 @@
         31080,
         60031
       ],
-      "cat": "elemental",
+      "cat": "cold",
       "stats": {
-        "Elemental damage": 12
+        "Maximum cold resistance": 2
       }
     },
     {
@@ -8767,8 +8767,7 @@
       ],
       "cat": "elemental",
       "stats": {
-        "Elemental damage": 36,
-        "Elemental penetration": 10
+        "Maximum elemental resistances": 3
       }
     },
     {
@@ -30102,6 +30101,22 @@
     ],
     "Armour and evasion from body armour": [
       "Armour and evasion from body armour",
+      "%"
+    ],
+    "Maximum elemental resistances": [
+      "Maximum elemental resistances",
+      "%"
+    ],
+    "Maximum cold resistance": [
+      "Maximum cold resistance",
+      "%"
+    ],
+    "Maximum fire resistance": [
+      "Maximum fire resistance",
+      "%"
+    ],
+    "Maximum lightning resistance": [
+      "Maximum lightning resistance",
       "%"
     ]
   },

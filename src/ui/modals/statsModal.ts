@@ -121,7 +121,7 @@ export function renderStatsModal() {
   const effDodge = Math.max(0, Math.min(maxDodge, st.dodge || 0));
   const evaChance = st.eva > 0 ? Math.min(60, (st.eva / (st.eva + 320 + refLvl * 18)) * 100) : 0;
   const armorPdr = st.armor > 0 ? Math.min(65, (st.armor / (st.armor + 4 * Math.max(20, refHit) + 250)) * 100) : 0;
-  const effRes = Math.min(st.maxRes || 75, Math.max(-60, Math.min(...Object.values(st.elementRes) as number[])));
+  const effRes = Math.max(-60, Math.min(...Object.values(st.elementRes) as number[]));
 
   const ribbonEl = document.getElementById('statsVitalRibbon');
   if (ribbonEl) {
@@ -343,9 +343,15 @@ export function renderStatsDefenceTab({ st, p, refLvl, refHit, armorPdr, evaChan
     : rawMaxRes > 90
     ? `Raw ${rawMaxRes}% (Hard Cap 90%)`
     : 'Base 75% (Hard Cap 90%)';
-  const rawRes = Math.min(...Object.values(st.rawElementRes) as number[]);
-  const overcap = rawRes - maxRes;
-  const overcapLabel = overcap >= 0 ? `<span class="text-emerald-300">(+${overcap}% Overcap)</span>` : `<span class="text-rose-400">(${overcap}% below ${maxRes}% cap)</span>`;
+  const lowest = Object.keys(st.elementRes).sort((a,b) =>
+    st.elementRes[a]-st.elementRes[b] || st.rawElementRes[a]-st.rawElementRes[b])[0];
+  const rawRes = st.rawElementRes[lowest];
+  const lowestCap = st.maxElementRes[lowest];
+  const caps = Object.values(st.maxElementRes) as number[];
+  const capLabel = Math.min(...caps) === Math.max(...caps)
+    ? `${caps[0]}%` : `${Math.min(...caps)}% to ${Math.max(...caps)}%`;
+  const overcap = rawRes - lowestCap;
+  const overcapLabel = overcap >= 0 ? `<span class="text-emerald-300">(+${overcap}% Overcap)</span>` : `<span class="text-rose-400">(${overcap}% below ${lowestCap}% cap)</span>`;
   const elemDr = st.elemDr || 0;
   const combinedElemMit = (1 - (1 - effRes / 100) * (1 - elemDr / 100) * (1 - st.evasionDr / 100)) * 100;
 
@@ -389,14 +395,14 @@ export function renderStatsDefenceTab({ st, p, refLvl, refHit, armorPdr, evaChan
   return `
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
       ${statCard('Resistances', '\uE105', 'text-emerald-300', `
-        ${statRow('Lowest Elemental Resistance', `${effRes}% / ${maxRes}%`, `Uncapped ${rawRes}% ${overcapLabel}${st.elemWeakPenalty ? ` • <span class="text-rose-400">Map −${st.elemWeakPenalty}% Elem Weak</span>` : ''}`, effRes >= maxRes ? 'text-emerald-300' : 'text-amber-300')}
+        ${statRow('Lowest Elemental Resistance', `${effRes}% / ${lowestCap}%`, `Uncapped ${rawRes}% ${overcapLabel}${st.elemWeakPenalty ? ` • <span class="text-rose-400">Map −${st.elemWeakPenalty}% Elem Weak</span>` : ''}`, effRes >= lowestCap ? 'text-emerald-300' : 'text-amber-300')}
         ${resElements.map(el => statRow(
           `${el.icon} ${el.name}`,
-          el.isChaos && st.keystones.has('ci') ? '100% (CI)' : `${el.isChaos ? st.chaosRes : st.elementRes[el.key]}% <span class="text-slate-400 text-[10px]">(Max ${el.isChaos ? st.maxChaosRes : maxRes}%)</span>`,
+          el.isChaos && st.keystones.has('ci') ? '100% (CI)' : `${el.isChaos ? st.chaosRes : st.elementRes[el.key]}% <span class="text-slate-400 text-[10px]">(Max ${el.isChaos ? st.maxChaosRes : st.maxElementRes[el.key]}%)</span>`,
           el.isChaos && st.keystones.has('ci') ? 'Chaos Inoculation sets Max Life to 1' : el.isChaos && st.asc.ravenousDoubt ? 'Ravenous Doubt grants +25% and raises the cap by 5%' : el.isChaos ? 'Chaos mitigation' : `Uncapped ${st.rawElementRes[el.key]}%`,
           el.color
         )).join('')}
-        ${statRow('Maximum Resistance Cap', `${maxRes}%`, maxResNote, 'text-cyan-300')}
+        ${statRow('Maximum Elemental Resistances', capLabel, maxResNote, 'text-cyan-300')}
         ${statRow('Combined Elem Mitigation', `${combinedElemMit.toFixed(1)}%`, `${effRes}% Res + ${elemDr}% Elemental DR${st.evasionDr ? ` + ${st.evasionDr.toFixed(1)}% from Evasion` : ''}`, 'text-emerald-200')}
       `, `Lowest ${effRes}%`)}
 

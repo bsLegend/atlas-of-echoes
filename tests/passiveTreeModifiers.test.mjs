@@ -72,6 +72,37 @@ function setup({
 const findNode = name => Object.values(PASSIVE_NODES).find(n => n.name === name);
 const findMastery = cat => Object.values(PASSIVE_NODES).find(n => n.type === 'mastery' && n.masteryCat === cat);
 
+test('Prismatic Skin raises only elemental caps and its minors apply independently', () => {
+  const full = [60031, 6043, 50340, 45341];
+  const capped = (allocatedNodes, stats={}, fx=undefined) => setup({
+    allocatedNodes, equipped:{chest:{slot:'chest', fx, stats:{elemRes:120, ...stats}}}
+  });
+  const all = value => ({fire:value, cold:value, light:value});
+  assert.deepEqual(setup({allocatedNodes:full}).elementRes, setup().elementRes);
+  assert.deepEqual(capped([60031]).elementRes, all(78));
+  for (const [id, key] of [[6043,'fire'], [50340,'cold'], [45341,'light']]) {
+    const st = capped([id]);
+    assert.deepEqual(st.maxElementRes, {...all(75), [key]:77});
+    assert.deepEqual(st.elementRes, st.maxElementRes);
+    assert.ok(Math.abs(mitigateElements(key, false, st) - .23) < 1e-8);
+    const html = renderStatsDefenceTab({
+      st, p:runtime.player, refLvl:80, refHit:100, armorPdr:0, evaChance:0, effDodge:0, effRes:75
+    });
+    assert.equal(html.split('(Max 77%)').length, 2);
+  }
+  const st = capped(full);
+  assert.deepEqual(st.elementRes, all(80));
+  assert.equal(st.maxChaosRes, 75);
+  assert.equal(st.tree.v.elemPen, undefined);
+  assert.deepEqual(capped(full, {maxRes:11}).elementRes, all(90));
+  assert.deepEqual(capped(full, {}, 'loreweave').elementRes, all(78));
+  const chieftain = setup({
+    classId:'berserker', ascendancyId:'chieftain', allocatedAscendancyNodes:['0','32249'],
+    allocatedNodes:full, equipped:{chest:{slot:'chest',stats:{elemRes:120}}}
+  });
+  assert.deepEqual(chieftain.elementRes, {fire:80, cold:82, light:82});
+});
+
 test('Protection Mastery prot_max_res raises maxRes across all 6 wheels without raising maxChaosRes', () => {
   const protMasteries = PASSIVE_NODES.filter(n => n.type === 'mastery' && n.masteryCat === 'protection');
   assert.equal(protMasteries.length, 6);

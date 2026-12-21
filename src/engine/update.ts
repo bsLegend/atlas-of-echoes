@@ -327,7 +327,7 @@ export function update(dt) {
     }
   }
   if (p.rfActive && runtime.mode === 'map') {
-    const selfBurn = (.9*p.maxHp+.7*p.maxEs) * (1 - Math.min(st.maxRes || 75, st.elementRes.fire) / 100) * dt;
+    const selfBurn = (.9*p.maxHp+.7*p.maxEs) * (1 - st.elementRes.fire / 100) * dt;
     const absorbed = Math.min(p.es,selfBurn);
     p.es -= absorbed;
     p.hp -= selfBurn-absorbed;

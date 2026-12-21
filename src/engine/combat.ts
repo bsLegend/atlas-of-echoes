@@ -2391,7 +2391,7 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
   const bossUniqBonus = e.isBoss ? (1 + (pb.bossUniqueBoost || 0)) : 1;
   for (let i=0; i<rolls; i++) {
     // Each IIQ-scaled roll has an independent card chance, before any currency modifiers.
-    const card = rollCard();
+    const card = rollCard(Math.random, run?.cardDropBonus);
     if (card) {
       const { color, tier } = cardRarity(card);
       runtime.groundLoot.push({ kind:'card', cardId:card.id, amt:run ? overrealmDropMult(run) : 1, label:'✧ ' + card.name, color, tier,

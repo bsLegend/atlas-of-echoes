@@ -1062,6 +1062,8 @@ export interface OverrealmRun {
   currency: number;
   rare: number;
   unique: number;
+  /** Additive percent increase to Divination Card drop chance for this run. */
+  cardDropBonus: number;
   currencyEcho: number;
   upgrade: number;
   extra: number;

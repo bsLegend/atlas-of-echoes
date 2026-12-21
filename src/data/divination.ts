@@ -57,8 +57,8 @@ export const cards: Card[] = [
 
 const globalCards = cards.filter(c => !c.source && c.weight > 0);
 const totalWeight = globalCards.reduce((sum, c) => sum + c.weight, 0);
-export function rollCard(random = Math.random) {
-  if (random() >= 0.03) return;
+export function rollCard(random = Math.random, increasedDropPct = 0) {
+  if (random() >= 0.03 * (1 + increasedDropPct / 100)) return;
   let roll = random() * totalWeight;
   return globalCards.find(c => (roll -= c.weight) < 0);
 }

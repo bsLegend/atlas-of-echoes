@@ -370,3 +370,33 @@ test('the full Atlas penalty scales ordinary caches once, including fractional r
   random.mock.restore();
   exitOverrealm();
 });
+
+test('rare Prophecy bottles scale by quality and boost only Overrealm card rolls', async t => {
+  const { killEnemy } = await load('engine/combat');
+  const { rollCard } = await load('data/divination');
+  const hero = enterFloor();
+  hero.level = 100;
+  const run = runtime.overrealm;
+  Object.assign(run, { shadowKills:[2, 4], disturbance:null });
+  const random = t.mock.method(Math, 'random', () => 0.05);
+  function cardDrops(overrealmRole) {
+    runtime.groundLoot = [];
+    killEnemy({ x:500, y:500, rarity:'rare', mods:[], maxHp:100, overrealmRole });
+    return runtime.groundLoot.filter(d => d.kind === 'card').length;
+  }
+  assert.equal(cardDrops('pack'), 0);
+  random.mock.mockImplementationOnce(() => 0.99);
+  onOverrealmKill({overrealmRole:'pack'});
+  assert.equal(run.cardDropBonus, 100);
+  assert.match(cards.at(-1), /Blue Bottled Shadow.*Prophecy.*100% Divination Card drop rate/);
+  assert.ok(cardDrops('pack') > 0);
+  assert.equal(cardDrops(undefined), 0);
+  random.mock.mockImplementation(() => 0.999);
+  onOverrealmKill({overrealmRole:'pack'});
+  assert.equal(run.cardDropBonus, 600);
+  assert.ok(rollCard(() => 0.209, run.cardDropBonus));
+  assert.equal(rollCard(() => 0.21, run.cardDropBonus), undefined);
+  random.mock.restore();
+  exitOverrealm();
+  assert.ok(!runtime.overrealm);
+});

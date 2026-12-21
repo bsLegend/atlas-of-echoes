@@ -173,16 +173,17 @@ export const SHADOW_QUALITIES = [
   { name:'Rainbow', weight:1, multiplier:5 }
 ] as const;
 export const OVERREALM_SHADOWS = [
-  { name:'Abundance', stat:'iiq', label:'item quantity', amount:10 },
-  { name:'Fortune', stat:'iir', label:'item rarity', amount:20 },
-  { name:'Reflection', stat:'echo', label:'chance to duplicate loot', amount:3 },
-  { name:'Wealth', stat:'currency', label:'currency quantity', amount:12 },
-  { name:'Treasure', stat:'rare', label:'rare equipment chance', amount:15 },
-  { name:'Destiny', stat:'unique', label:'unique drop chance', amount:25 },
-  { name:'Prosperity', stat:'currencyEcho', label:'chance to double currency', amount:3 },
-  { name:'Ascension', stat:'upgrade', label:'chance to upgrade gear', amount:1 },
-  { name:'Multiplicity', stat:'extra', label:'extra drop chance per kill', amount:1 },
-  { name:'Resonance', stat:'cache', label:'containment & boss loot', amount:16 }
+  { name:'Abundance', stat:'iiq', label:'item quantity', weight:5, amount:10 },
+  { name:'Fortune', stat:'iir', label:'item rarity', weight:5, amount:20 },
+  { name:'Reflection', stat:'echo', label:'chance to duplicate loot', weight:5, amount:3 },
+  { name:'Wealth', stat:'currency', label:'currency quantity', weight:5, amount:12 },
+  { name:'Treasure', stat:'rare', label:'rare equipment chance', weight:5, amount:15 },
+  { name:'Destiny', stat:'unique', label:'unique drop chance', weight:5, amount:25 },
+  { name:'Prosperity', stat:'currencyEcho', label:'chance to double currency', weight:5, amount:3 },
+  { name:'Ascension', stat:'upgrade', label:'chance to upgrade gear', weight:5, amount:1 },
+  { name:'Multiplicity', stat:'extra', label:'extra drop chance per kill', weight:5, amount:1 },
+  { name:'Resonance', stat:'cache', label:'containment & boss loot', weight:5, amount:16 },
+  { name:'Prophecy', stat:'cardDropBonus', label:'Divination Card drop rate', weight:1, amount:100 }
 ] as const;
 export const OVERREALM_DOSSIER = {
   clock: { at: 1, name: 'Reverse Clock (+4s on touch)' },

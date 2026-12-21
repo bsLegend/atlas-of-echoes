@@ -71,14 +71,15 @@ function enterOverrealm(entry: { x:number, y:number }, proc: LeagueProc) {
   runtime.overrealm = {
     blessedPets:proc.pets, ordinaryQuantity:0.9, everyDoor:false,
     floor:0, phase:'hunt', seconds:0, floorKills:0, earlyFinishKills:0, shadowKills:[], keeperChance:2, advanceChance:0,
-    shadows:[], iiq:0, iir:0, echo:0, currency:0, rare:0, unique:0, currencyEcho:0, upgrade:0, extra:0, cache:0, disturbance:null, eventTimer:0
+    shadows:[], iiq:0, iir:0, echo:0, currency:0, rare:0, unique:0, cardDropBonus:0, currencyEcho:0, upgrade:0, extra:0, cache:0, disturbance:null, eventTimer:0
   };
   recordLeagueRun('overrealm', 'started');
   startFloor(runtime.overrealm);
 }
 
 function collectShadow(run: OverrealmRun, lb: Record<string, any>) {
-  const shadow = pick(OVERREALM_SHADOWS);
+  let draw = Math.random() * OVERREALM_SHADOWS.reduce((sum, shadow) => sum + shadow.weight, 0);
+  const shadow = OVERREALM_SHADOWS.find(s => (draw -= s.weight) < 0)!;
   let roll = Math.random() * 100;
   let tier = 0;
   while (tier < SHADOW_QUALITIES.length - 1 && roll >= SHADOW_QUALITIES[tier].weight) {

@@ -1,5 +1,5 @@
 import { DELIRIUM_BONUSES } from "../data/leagues";
-import { PACTSPIRITS, PET_TRIGGER_CHANCES, petModAtRank } from '../data/pactspirits';
+import { PACTSPIRITS, PET_TRIGGER_CHANCES } from '../data/pactspirits';
 
 import { runtime, state } from '../state/store';
 
@@ -15,10 +15,10 @@ export function computePetBonusesForIds(petIds: any[] = []): Record<string, any>
   const b: Record<string, any> = {
     overrealmIiq:0, overrealmIir:0, overrealmEmpower:0, overrealmAdvance:0, overrealmTime:0,
     overrealmRolls:0, overrealmKeeperRolls:0, overrealmFirstOrange:0,
-    iiq:0, iir:0, speed:0, xpBonus:0,
+    iiq:0, iir:0, xpBonus:0,
     uniqueChance:0, uniqueTierBoost:0, bossUniqueBoost:0, t0WeightMult:0, bossExtraRoll:0, rollBonus:0,
     currencyMult:0, highCurBoost:0, chaosAlchBoost:0, divineWeightBoost:0, goldBoost:0,
-    gemDropBoost:0, coreDropBoost:0, skillLvl:0,
+    gemDropBoost:0, coreDropBoost:0,
     breachDensity:0, breachSplinter:0, breachTierBoost:0, breachDur:0, breachHands:0, extraBreaches:0,
     abyssDensity:0, abyssEyeBonus:0, abyssTroveRolls:0, abyssXp:0, abyssPits:0, abyssGemTrove:false,
     ritualTribute:0, ritualDiscount:0, ritualUniqueBoost:0, ritualPack:0, ritualFreeRerolls:0, ritualSlots:0, ritualHighTier:false,
@@ -34,9 +34,10 @@ export function computePetBonusesForIds(petIds: any[] = []): Record<string, any>
     const owned = state.petsOwned && state.petsOwned[pid];
     if (!pet || !owned) continue;
     const c = Math.max(0, Math.min(6, owned.constellation || 0));
+    const scale = 1 + c * 0.25;
     if (pet.mods) {
       Object.entries(pet.mods).forEach(([k, v]) => {
-        if (typeof v === 'number') b[k] = (b[k] || 0) + petModAtRank(k, v, c);
+        if (typeof v === 'number') b[k] = (b[k] || 0) + v * scale;
       });
     }
     if (pid === 'nyx_breach') {
@@ -74,9 +75,9 @@ export function computePetBonusesForIds(petIds: any[] = []): Record<string, any>
     } else if (pid === 'kuroha_gem') {
       if (c >= 2) b.xpBonus += 0.20;
       if (c >= 4) b.iir += 30;
-      if (c >= 6) b.skillLvl += 1;
+      if (c >= 6) b.bossExtraRoll += 1;
     } else if (pid === 'lyra_fortune') {
-      if (c >= 2) b.speed += 8;
+      if (c >= 2) b.uniqueChance += 0.15;
       if (c >= 4) b.xpBonus += 0.15;
       if (c >= 6) b.bossExtraRoll += 1;
     } else if (pid === 'mira_breach') {
@@ -129,7 +130,7 @@ export function computePetBonusesForIds(petIds: any[] = []): Record<string, any>
       if (c >= 6) { b.outlawExtraChests += 1; b.outlawExpModBoost += 0.30; }
     } else if (pid === 'pip_gold') {
       if (c >= 2) b.iir += 10;
-      if (c >= 4) b.speed += 5;
+      if (c >= 4) b.currencyMult += 0.10;
       if (c >= 6) b.iiq += 15;
     } else if (pid === 'lumi_prism') {
       if (c >= 2) b.currencyMult += 0.10;

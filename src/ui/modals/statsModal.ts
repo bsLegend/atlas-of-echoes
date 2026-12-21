@@ -577,7 +577,7 @@ export function renderStatsOtherTab({ st, p, cls }) {
       ${statCard('Loot, Magic Find & Progression', '\uE113', 'text-amber-200', `
         ${statRow('Item Quantity (IIQ)', `+${st.iiq}%`, `Includes +${pb.iiq || 0}% Pets${mapIiq ? ` • +${mapIiq}% Map IIQ` : ''}`, 'text-amber-300')}
         ${statRow('Item Rarity (IIR)', `+${st.iir}%`, `Includes +${pb.iir || 0}% Pets${mapIir ? ` • +${mapIir}% Map IIR` : ''}`, 'text-amber-200')}
-        ${statRow(`Equipped Pactspirits (${equippedPets.length}/6)`, `+${pb.speed || 0} Pet Spd`, `${statsEscHtml(activePetLoadoutName)} • ${petNames}`, 'text-pink-300')}
+        ${statRow(`Equipped Pactspirits (${equippedPets.length}/6)`, `+${Math.round((pb.rollBonus || 0) * 100)}% Bonus Rolls`, `${statsEscHtml(activePetLoadoutName)} • ${petNames}`, 'text-pink-300')}
         ${statRow('Experience & Tree Points', `Lv.${state.level} (${xpPct.toFixed(1)}%)`, `${(state.xp || 0).toLocaleString()} / ${(state.nextXp || 0).toLocaleString()} XP • ${state.allocatedNodes?.length || 0} Nodes (${state.unspentPts || 0} Unspent)`, 'text-slate-100')}
         ${statRow('Atlas Progression', `${earnedAtlasPts} / ${ATLAS_MAX_POINTS} Pts`, `Loadout ${activeAtlasIdx + 1} (${allocatedAtlasCount} Allocated, ${unspentAtlasPts} Unspent) • Highest T${state.maxTierUnlocked || 1} • ${state.atlasMapsCompleted || 0} Maps Done`, 'text-fuchsia-300')}
       `)}

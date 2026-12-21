@@ -59,17 +59,17 @@ export const PACTSPIRITS = {
   },
   kuroha_gem: {
     id:'kuroha_gem', name:'Kuroha, Prism Kitsune', title:'Gem Maiden', category:'standard', rarity:'legendary',
-    desc:'+1 to all Active Skills, +60% Energy Core Weight & +12% Global IIQ. C2:+20% XP Gain • C4:+30% Item Rarity • C6:+1 more to all Active Skills',
+    desc:'+60% Energy Core Weight, +12% Global IIQ & +12% Bonus Rolls. C2:+20% XP Gain • C4:+30% Item Rarity • C6:+1 Boss Loot Roll',
     pal:{ hair:'#f43f5e', hairHi:'#fbcfe8', eyes:'#22d3ee', skin:'#fdf0ed', outfit:'#500724', accent:'#f472b6', motif:'fox' },
-    mods:{ skillLvl:1, coreDropBoost:0.60, iiq:12 },
-    milestones:{ c2:'+20% XP Gain', c4:'+30% Item Rarity', c6:'+1 more to all Active Skills' }
+    mods:{ coreDropBoost:0.60, iiq:12, rollBonus:0.12 },
+    milestones:{ c2:'+20% XP Gain', c4:'+30% Item Rarity', c6:'+1 Extra Boss Loot Roll' }
   },
   lyra_fortune: {
     id:'lyra_fortune', name:'Lyra, Astral Muse', title:'Fortune Weaver', category:'standard', rarity:'legendary',
-    desc:'+25% Global IIQ, +35% IIR & +15% Rare/Boss Rolls. C2:+8% Move Spd • C4:+15% XP • C6:+1 Boss Roll',
+    desc:'+25% Global IIQ, +35% IIR & +15% Rare/Boss Rolls. C2:+15% Unique Chance • C4:+15% XP • C6:+1 Boss Roll',
     pal:{ hair:'#6366f1', hairHi:'#c7d2fe', eyes:'#fde047', skin:'#fce8e4', outfit:'#1e1b4b', accent:'#a5b4fc', motif:'halo' },
     mods:{ iiq:25, iir:35, rollBonus:0.15 },
-    milestones:{ c2:'+8% Move Speed', c4:'+15% XP Gain', c6:'+1 Extra Boss Loot Roll' }
+    milestones:{ c2:'+15% Unique Chance', c4:'+15% XP Gain', c6:'+1 Extra Boss Loot Roll' }
   },
   // Epic Drop Pactspirits (5)
   mira_breach: {
@@ -161,7 +161,7 @@ export const PACTSPIRITS = {
     desc:'+35% Gold & +15% Global IIQ.',
     pal:{ hair:'#fbbf24', hairHi:'#fef9c3', eyes:'#10b981', skin:'#fdebe4', outfit:'#713f12', accent:'#facc15', motif:'fox' },
     mods:{ goldBoost:0.35, iiq:15 },
-    milestones:{ c2:'+10% IIR', c4:'+5% Move Speed', c6:'+15% Global IIQ' }
+    milestones:{ c2:'+10% IIR', c4:'+10% Currency Drops', c6:'+15% Global IIQ' }
   },
   lumi_prism: {
     id:'lumi_prism', name:'Lumi, Crystal Fairy', title:'Gem Sprite', category:'standard', rarity:'epic',
@@ -183,14 +183,7 @@ export function getFeaturedEpic(featuredId: string) {
 
 export const PET_TRIGGER_CHANCES = [0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.45];
 
-export function petModAtRank(key: string, value: number, rank: number) {
-  // Skill levels increase only at explicit milestones.
-  return key === 'skillLvl' ? value : value * (1 + rank * 0.25);
-}
-
 export const PET_MOD_LABELS = {
-  skillLvl: ['+', ' to all Active Skills'],
-  coreDropBoost: ['+', '% Energy Core Weight'],
   breachDensity: ['+', '% Breach Density'],
   breachSplinter: ['+', '% Splinters'],
   breachTierBoost: ['+', '% Breach T0/T1 Weight'],
@@ -246,6 +239,7 @@ export const PET_MOD_LABELS = {
   uniqueTierBoost: ['+', '% T0/T1 Weight'],
   currencyMult: ['+', '% Currency Drops'],
   highCurBoost: ['+', '% Exalt/Divine Weight'],
+  coreDropBoost: ['+', '% Energy Core Weight'],
   gemDropBoost: ['+', '% Energy Cores'],
   iiq: ['+', '% IIQ'],
   iir: ['+', '% IIR'],

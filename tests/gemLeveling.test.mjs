@@ -213,32 +213,36 @@ test('Empower is excluded from core and Echo Strongbox drops and comes only from
   }
 });
 
-test('Kuroha raises effective active levels without changing the saved gem', async () => {
+test('Pactspirits can change loot stats but never combat stats at any rank', async () => {
   const { getPetBonuses } = await load('engine/pactspirits');
-  const { formatPetModsAtRank } = await load('ui/modals/gachaModal');
   const { PACTSPIRITS } = await load('data/pactspirits');
   const hero = createNewSave('ranger');
   setState(hero);
-  const id = hero.hotbar[0];
-  const gem = hero.equippedGems[id].active;
-  const base = getPlayerStats();
-  const level = effectiveSkillLevel(id, base);
-  const saved = gem.level;
-  hero.equippedStandardPets = ['kuroha_gem'];
-  for (let rank = 0; rank <= 6; rank++) {
-    hero.petsOwned.kuroha_gem = { constellation:rank };
-    const stats = getPlayerStats();
-    const bonuses = getPetBonuses();
-    assert.equal(effectiveSkillLevel(id, stats), level + (rank === 6 ? 2 : 1));
-    assert.equal(stats.iiq - base.iiq, 12 + rank * 3);
-    assert.equal(stats.iir - base.iir, rank >= 4 ? 30 : 0);
-    assert.equal(bonuses.xpBonus, rank >= 2 ? 0.20 : 0);
-    assert.equal(Math.round(bonuses.coreDropBoost * 100), 60 + rank * 15);
-    const line = formatPetModsAtRank(PACTSPIRITS.kuroha_gem, rank);
-    assert.ok(line.startsWith('+1 to all Active Skills'));
-    assert.equal(line.includes('+1 more to all Active Skills'), rank === 6);
-  }
   hero.equippedStandardPets = [];
-  assert.equal(effectiveSkillLevel(id, getPlayerStats()), level);
-  assert.equal(gem.level, saved);
+  hero.equippedLeaguePets = [];
+  function snapshot() {
+    const { iiq, iir, tree, ...stats } = getPlayerStats();
+    // The passive tree creates new lookup functions on each evaluation.
+    stats.tree = Object.fromEntries(Object.entries(tree).filter(([, value]) => typeof value !== 'function'));
+    return { iiq, iir, stats };
+  }
+  const { iiq, iir, stats:base } = snapshot();
+  for (const pet of Object.values(PACTSPIRITS)) {
+    const slots = pet.category === 'league' ? hero.equippedLeaguePets : hero.equippedStandardPets;
+    slots.push(pet.id);
+    for (let rank = 0; rank <= 6; rank++) {
+      hero.petsOwned[pet.id] = { constellation:rank };
+      const { iiq:quantity, iir:rarity, stats } = snapshot();
+      assert.deepEqual(stats, base, pet.id + ' C' + rank);
+      if (pet.id !== 'kuroha_gem') continue;
+      const bonuses = getPetBonuses();
+      assert.equal(quantity - iiq, 12 + rank * 3);
+      assert.equal(rarity - iir, rank >= 4 ? 30 : 0);
+      assert.equal(Math.round(bonuses.rollBonus * 100), 12 + rank * 3);
+      assert.equal(Math.round(bonuses.coreDropBoost * 100), 60 + rank * 15);
+      assert.equal(bonuses.xpBonus, rank >= 2 ? 0.20 : 0);
+      assert.equal(bonuses.bossExtraRoll, rank === 6 ? 1 : 0);
+    }
+    slots.pop();
+  }
 });

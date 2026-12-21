@@ -1,6 +1,6 @@
 import { metaNames } from '../data/bench';
 import { bases, sizes, uniqueJewels, jewelTier, voicesRoll, jewelPool, clusterSize, themes, corruptions } from '../data/jewels';
-import type { Item, OffhandType, WeaponType } from '../types';
+import type { AffixTierDef, Item, OffhandType, WeaponType } from '../types';
 import { normalizeEnergy } from '../data/energy';
 import { localDamageLabel } from '../data/statsMeta';
 import { affixPool, CLASS_SMART_STATS, family, localDamageTypes, isWeaponLocal } from '../data/affixes';
@@ -211,6 +211,19 @@ export function rollAffixValue(it, mod, quality=1) {
   mod.value = mod.val;
 }
 
+function rollAffixTier(tiers: AffixTierDef[], bias: number) {
+  const weight = (t: AffixTierDef) => t.weight * (1 + bias * (5 - t.tier) / 4);
+  const top = tiers.find(t => t.tier === 1);
+  if (!top) return weighted(tiers, weight);
+
+  // Transfer one T1 share from the lower tiers proportionally, keeping total weight fixed.
+  const lowerWeight = tiers.reduce((sum, t) => t === top ? sum : sum + weight(t), 0);
+  const topWeight = weight(top);
+  if (topWeight >= lowerWeight) return top;
+  const lowerScale = 1 - topWeight / lowerWeight;
+  return weighted(tiers, t => t === top ? 2 * topWeight : weight(t) * lowerScale);
+}
+
 export function fillAffixes(it, count:number, quality=1, rarityBonus=1, classId='') {
   if (it.jewel) {
     const cap = it.rarity==='rare' ? 2 : 1;
@@ -237,8 +250,7 @@ export function fillAffixes(it, count:number, quality=1, rarityBonus=1, classId=
     if (!choices.length) break;
     const a = weighted(choices,a=>(a.tiers.length < 5 ? 0.06 : 1) *
       (quality >= 2 && preferred.includes(a.stat) ? 1.5 : 1));
-    const {tier,min,max} = weighted(a.tiers.filter(t=>t.minILvl <= it.itemLevel),
-      t=>t.weight*(1+bias*(5-t.tier)/4));
+    const {tier,min,max} = rollAffixTier(a.tiers.filter(t=>t.minILvl <= it.itemLevel), bias);
     const mod = {id:a.stat,affixId:a.affixId,stat:a.stat,statKey:a.stat,kind:a.kind,tier,min,max};
     rollAffixValue(it,mod,quality);
     it.mods.push(mod);

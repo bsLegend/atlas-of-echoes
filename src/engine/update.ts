@@ -569,16 +569,18 @@ export function update(dt) {
         if ((runtime.winterOrbFireCd || 0) > fireInterval) runtime.winterOrbFireCd = fireInterval;
         runtime.winterOrbFireCd = (runtime.winterOrbFireCd || 0) - dt;
         if (runtime.winterOrbFireCd <= 1e-9) {
+          const woSk = SKILLS.winter_orb;
+          const woRange = woSk.range;
           let woTarget: any = null;
-          let bestDist = 520;
-          const nearList = findEnemiesNear(p.x, p.y, 520, 40);
+          let bestDist = woRange;
+          const nearList = findEnemiesNear(p.x, p.y, woRange, 40);
           for (const cand of nearList) {
             const cd = Math.hypot(cand.x - p.x, cand.y - p.y);
             if (cd < bestDist) { bestDist = cd; woTarget = cand; }
           }
           if (!woTarget && runtime.mode === 'hideout') {
             const dummy = runtime.props.find(pr => pr.type === 'dummy');
-            if (dummy && Math.hypot(dummy.x - p.x, dummy.y - p.y) <= 520) {
+            if (dummy && Math.hypot(dummy.x - p.x, dummy.y - p.y) <= woRange) {
               woTarget = { id: 'dummy', x: dummy.x, y: dummy.y, isDummy: true };
             }
           }
@@ -586,7 +588,6 @@ export function update(dt) {
             runtime.winterOrbFireCd = Math.max(0, runtime.winterOrbFireCd + fireInterval);
             const activeWoSupps = woParams ? woParams.supps : woSupps;
             const woBd = computeSkillDamageBreakdown('winter_orb', st, activeWoSupps, woLvl,{weaponRoll:Math.random()});
-            const woSk = SKILLS.winter_orb;
             const woAoeMult = woParams ? woParams.aoeMult : Math.max(0.45, 1 + st.aoe / 100 + (activeWoSupps.includes('aoe') ? 0.35 : 0) - (activeWoSupps.includes('conc') ? 0.28 : 0));
             const woProjSpdMult = (st.shrineProjSpeedMult || 1) * (1 + ((st.seqProjSpd || 0) + (st.gear.projectileSpeed || 0)) / 100);
             const woPMods = getSuppProjMods(activeWoSupps, st);

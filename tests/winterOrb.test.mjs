@@ -545,3 +545,33 @@ test('Potency of Will (1006) grants Winter Orb +3 maximum stages across cast, up
   update(1 / TICK_RATE);
   assert.equal(runtime.winterOrbStages, 8);
 });
+
+test('Winter Orb targeting range is increased by 30% to 676', () => {
+  assert.equal(SKILLS.winter_orb.range, 676);
+
+  // Enemy at distance 650 (beyond old 520, within new 676) is targeted and fired upon
+  setupWinterOrbHero();
+  runtime.mode = 'map';
+  runtime.mapStats = {};
+  runtime.props = [];
+  runtime.enemies = [makeEnemy(30, runtime.player.x + 650, runtime.player.y)];
+  runtime.winterOrbStages = 1;
+  runtime.winterOrbTimer = 5;
+  runtime.winterOrbFireCd = 0;
+  rebuildSpatial();
+  update(1 / TICK_RATE);
+  assert.equal(runtime.projectiles.length, 2);
+
+  // Enemy at distance 700 (beyond 676) is not targeted
+  setupWinterOrbHero();
+  runtime.mode = 'map';
+  runtime.mapStats = {};
+  runtime.props = [];
+  runtime.enemies = [makeEnemy(31, runtime.player.x + 700, runtime.player.y)];
+  runtime.winterOrbStages = 1;
+  runtime.winterOrbTimer = 5;
+  runtime.winterOrbFireCd = 0;
+  rebuildSpatial();
+  update(1 / TICK_RATE);
+  assert.equal(runtime.projectiles.length, 0);
+});

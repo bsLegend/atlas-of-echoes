@@ -374,7 +374,8 @@ export function update(dt) {
 
   if (runtime.skillChargeUseLock) {
     Object.keys(runtime.skillChargeUseLock).forEach(k => {
-      if (runtime.skillChargeUseLock[k] > 0) runtime.skillChargeUseLock[k] = Math.max(0, runtime.skillChargeUseLock[k] - dt);
+      const remaining = runtime.skillChargeUseLock[k] - dt;
+      runtime.skillChargeUseLock[k] = remaining < 1e-9 ? 0 : remaining;
     });
   }
   Object.keys(runtime.skillCds).forEach(k => {

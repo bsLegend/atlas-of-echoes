@@ -17,7 +17,7 @@ function flash(at:Point,r:number,color:string) {
 }
 
 // Use simulation time and the zone's effect lifetime for every deferred impact.
-function delay<T extends object>(life:number,resolve:()=>void,visual?:T) {
+export function delay<T extends object>(life:number,resolve:()=>void,visual?:T) {
   const effect = Object.assign({type:'gem_delay',life,maxLife:life,resolve},visual);
   runtime.effects.push(effect);
   return effect;

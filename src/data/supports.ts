@@ -966,8 +966,8 @@ export const SUPPORT_GEMS: Record<string, SupportDef> = {
   second_wind: {
     manaCostMult:1.25,
     id: 'second_wind', name: 'Second Wind', short: '2ND', color: '#6ee7b7',
-    extraCharges: 1, cooldownRecovery: 20,
-    desc: 'Supported cooldown skills gain +1 Maximum Charge & +20% Cooldown Recovery Rate',
+    extraCharges: 2, cooldownRecovery: 20,
+    desc: 'Supported cooldown skills gain +2 Maximum Charges & +20% Cooldown Recovery Rate',
     tags: ['Support'],
     supportedTags: ['Movement', 'Travel', 'Blink', 'Guard', 'Warcry', 'Spell', 'Attack'],
     excludedTags: ['Channelling', 'Aura', 'Herald']
@@ -1148,6 +1148,7 @@ export function isSupportCompatible(skill: SkillDef | null | undefined, suppId: 
   if (!skill || !Array.isArray(skill.tags) || !skill.tags.length) return false;
   const gem = SUPPORT_GEMS[suppId];
   if (!gem) return false;
+  if (gem.extraCharges && skill.tags.includes('Movement') && !skill.cd) return false;
   if (exclusive.some(group=>group.includes(suppId) && linkedSupps.some(id=>id!==suppId && group.includes(id)))) return false;
   if (skill.id==='bone_shatter' && suppId==='trauma') return false;
   if (skill.type==='rf' && suppId==='burning_damage') return true;

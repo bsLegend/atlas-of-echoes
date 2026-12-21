@@ -1,3 +1,4 @@
+import { getSkillSockets } from '../engine/combat';
 import { gemArt } from './gemArt';
 import { bladeInterval } from '../engine/bladeVortex';
 import { weaponError } from '../data/weapons';
@@ -606,8 +607,11 @@ export function updateBarsHUD() {
       if (chBadge) chBadge.classList.add('hidden');
       continue;
     }
-    const maxCh = runtime.skillChargeMax?.[sid] || (sid==='flame_dash' ? 3 : 1);
-    const curCh = maxCh > 1 ? (runtime.skillCharges?.[sid] ?? maxCh) : 1;
+    const links = state.skillSupports[sid] || [];
+    const maxCh = links.some(id=>SUPPORT_GEMS[id]?.extraCharges)
+      ? computeSkillCastParams(sid,st,links.slice(0,getSkillSockets(sid))).maxCharges : sid==='flame_dash' ? 3 : 1;
+    const previousMax = runtime.skillChargeMax?.[sid] || maxCh;
+    const curCh = Math.min(maxCh,(runtime.skillCharges?.[sid] ?? previousMax) + Math.max(0,maxCh-previousMax));
     if (chBadge) {
       if (maxCh > 1) {
         if (chBadge.textContent !== String(curCh)) chBadge.textContent = String(curCh);
@@ -621,8 +625,8 @@ export function updateBarsHUD() {
     const skillMax = runtime.skillCdMax?.[sid] || sk.cd || 1;
     const gcdRem = isMov ? (runtime.movementGlobalCooldown || 0) : 0;
     const gcdMax = isMov ? (runtime.movementGlobalCooldownMax || 1) : 1;
-    const effectiveSkillRem = maxCh>1 && curCh>0 ? runtime.skillChargeUseLock?.[sid] || 0
-      : sid==='flicker' && runtime.player.charges?.frenzy>0 ? (maxCh>1 ? runtime.skillChargeUseLock?.[sid] || 0 : 0) : skillRem;
+    const actionRem = runtime.skillChargeUseLock?.[sid] || 0;
+    const effectiveSkillRem = maxCh>1 && curCh>0 ? actionRem : Math.max(skillRem,actionRem);
     const rem = Math.max(effectiveSkillRem, gcdRem);
     if (rem > 0.02) {
       const usingGcd = isMov && gcdRem > 0 && gcdRem >= effectiveSkillRem;

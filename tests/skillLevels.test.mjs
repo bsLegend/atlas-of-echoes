@@ -126,11 +126,11 @@ test('spell effectiveness applies only to added damage and attack conversion inc
 test('travel recovery, weapon attack time and levelled projectile counts',()=>{
   setup();
   const params = id=>computeSkillCastParams(id,{weapon:{baseAps:2}},[],20);
-  close(params('leap_slam').effectiveCd,1.05);
+  close(params('leap_slam').effectiveCd,.75);
   close(params('brand_recall').effectiveCd,4/1.57);
-  close(params('flame_dash').effectiveCd,3.5/1.19);
+  close(params('flame_dash').effectiveCd,.5/1.19);
   assert.equal(params('flame_dash').maxCharges,3);
-  close(params('whirlwind').effectiveCd,1/6);
+  close(params('whirlwind').effectiveCd,.75);
   assert.deepEqual(['split_arrow','spark','skeletal_volley','ethereal_knives','freezing_pulse','winter_orb'].map(id=>gem(id,20).proj),[9,8,6,15,1,2]);
 });
 

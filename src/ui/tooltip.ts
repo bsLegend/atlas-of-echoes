@@ -589,8 +589,10 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   const links = cocLinks(skillId, state.cocTriggers[skillId]);
   const cocOrder = links.map(id => SKILLS[id].name).join(' \u2192 ') || 'No spells linked';
   const timing = hasCwc ? {ms:1000*SUPPORT_GEMS.cwc.cwcInterval,maxAPS:1/SUPPORT_GEMS.cwc.cwcInterval} : cocTiming(st.cdrMult);
-  const cocIcdMs = timing.ms.toFixed(2);
-  const cocMaxAPS = timing.maxAPS;
+  const frostDelay = links.includes('frostblink') ? computeSkillCastParams('frostblink',st,[]).stepCd : 0;
+  const triggerMs = timing.ms + (links.every(id=>id==='frostblink') ? frostDelay*1000 : 0);
+  const cocIcdMs = triggerMs.toFixed(2);
+  const cocMaxAPS = 1000/triggerMs;
   const critsPerSec = hitsPerSec * (critChance / 100) * (sk.type === 'proj' ? Math.min(2, projCount) : 1);
   const cocProcsPerSec = hasCwc && links.length ? cocMaxAPS : hasCoC ? Math.min(new Set(links).size * cocMaxAPS, critsPerSec) : 0;
   const cocEstDps = cocProcsPerSec ? cocProcsPerSec * links.reduce((total, id) => {
@@ -642,6 +644,8 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   if ((bd.dmgMap.chaos || 0) > 0 || (bd.dmgMap.fire || 0) > 0 || supps.includes('poison')) combos.push('\uE109 Chaos/Fire hits on Poisoned foes trigger Plague Burst');
 
   return {
+    timingLabel: castParams.isMovement && !sk.cd ? (castParams.isAttack ? "Attack time" : "Cast time") : castParams.maxCharges>1 ? "Recharge" : "Cooldown",
+    maxCharges:castParams.maxCharges, stepTime:castParams.stepCd,
     curseInfo, bane, vortex, brand, totem, sk, medium, supps, rawLvl, skLvl, bonusLvl: skLvl-rawLvl, manaCost, effectiveCd, castsPerSec: vortex ? 1/effectiveCd : hitsPerSec,
     dotDps, low, high, minFactor, maxFactor, dmgMin, dmgMax, avgHit:curseInfo ? 0 : avgHit, critChance, critMulti, projCount, aoeRadius:curseInfo?.radius ?? aoeRadius, effectiveElem, woRates, woOverlap,
     dmgMap: bd.dmgMap, shares: bd.shares, appliedConversions: bd.appliedConversions, appliedExtras: bd.appliedExtras, brutalityBlocked: bd.brutalityBlocked,
@@ -773,7 +777,8 @@ export function showSkillTooltip(e, sid, level = 0, index = -1) {
         ${m.dotDps ? `<div>DoT · ${Math.round(m.dotDps)}/s</div>` : ''}
         ${m.brand ? `<div class="text-amber-200">Brand · ${(1/m.brand.interval).toFixed(2)} activations/s · ${Math.round(m.brand.range)} px attachment range<br>Attached ${isFinite(m.brand.attached) ? m.brand.attached.toFixed(2)+'s' : '∞'} · Detached ${m.brand.detached.toFixed(2)}s</div>` : ''}
         ${m.totem ? `<div class="text-cyan-200">Totem · ${m.totem.hp} Life · ${m.effectiveCd.toFixed(2)}s placement<br>Max Totems ${m.totem.cap} · ${Math.round(m.singleDps)} DPS per totem</div>` : ''}
-        <div class="flex justify-between"><span class="text-slate-400">Cooldown:</span><span class="text-slate-200">${m.effectiveCd.toFixed(2)}s</span></div>
+        ${m.maxCharges>1 ? `<div>Maximum charges ${m.maxCharges}${sid==="flame_dash" ? " &middot; Cast time "+m.stepTime.toFixed(2)+"s" : ""}</div>` : ""}
+        <div class="flex justify-between"><span class="text-slate-400">${m.timingLabel}:</span><span class="text-slate-200">${m.effectiveCd.toFixed(2)}s</span></div>
         <div class="flex justify-between"><span class="text-slate-400">Mana:</span><span class="text-blue-300">${m.manaCost}</span></div>
         ${(sk.type==='spark' || sk.type==='orb' || sk.type==='proj' || sk.type==='ethereal_knives' || sk.type==='tornado_shot' || sk.type==='ball_lightning' || sk.type==='freezing_pulse' || sk.type==='frostbolt' || sk.type==='winter_orb' || sk.type==='dash_blink_arrow') ? `<div class="flex justify-between"><span class="text-slate-400">Projectiles:</span><span class="text-emerald-300">${m.projCount}</span></div>` : ''}
         ${m.aoeRadius>0 ? `<div class="flex justify-between"><span class="text-slate-400">AoE Radius:</span><span class="text-amber-300">${m.aoeRadius}px</span></div>` : ''}

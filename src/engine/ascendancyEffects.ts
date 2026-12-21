@@ -133,7 +133,7 @@ function warcry() {
   }
 }
 
-function cutCooldown(skill: string, amount: number) {
+export function cutCooldown(skill: string, amount: number) {
   if (!skill || !(runtime.skillCds[skill] > 0)) return;
   runtime.skillCds[skill] = Math.max(0,runtime.skillCds[skill]-amount);
   if (SKILLS[skill]?.tags.includes('Movement')) {

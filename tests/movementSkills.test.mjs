@@ -49,7 +49,7 @@ test('flame_dash teleports, stops before walls, hits landing AoE, spawns wall, u
   const target = enemy(475, 200);
   const params = computeSkillCastParams('flame_dash', getPlayerStats(), [], 20);
   assert.equal(params.maxCharges, 3);
-  close(params.effectiveCd, 3.5 / 1.19);
+  close(params.effectiveCd, .5 / 1.19);
 
   castSkill('flame_dash', 600, 200);
   assert.equal(r.player.x, 475, 'should blink across thin wall when landing is floor');
@@ -104,54 +104,52 @@ test('blink_arrow requires bow, blinks, fires 6 piercing arrows (scales with lmp
   assert.equal(r.projectiles.length, 8);
 });
 
-test('flicker requires assassin weapon, hits nearest enemy, bypasses cooldown with Frenzy at 1 and 2 max charges, and sets GCD', () => {
+test('flicker requires assassin weapon, hits nearest enemy, uses attack time without consuming Frenzy, and sets GCD', () => {
   resetMove([], {}, 'bow');
   assert.equal(castSkill('flicker', 400, 200), false);
 
-  // Single charge Frenzy bypass
   resetMove([], {}, 'dagger');
   const e = enemy(360, 200);
   castSkill('flicker', 600, 200);
   assert.ok(r.player.x > 300 && r.player.x < 360);
   assert.ok(e.hp < e.maxHp);
-  assert.ok(r.skillCds.flicker > 0);
+  assert.ok(!r.skillCds.flicker);
   assert.ok(r.movementGlobalCooldown > 0);
-
   r.movementGlobalCooldown = 0;
   r.player.charges.frenzy = 1;
-  r.player.x = 200;
-  const hpBefore = e.hp;
-  castSkill('flicker', 600, 200);
-  assert.equal(r.player.charges.frenzy, 0);
-  assert.ok(e.hp < hpBefore, 'Frenzy bypass should cast Flicker Strike on cooldown');
-  assert.ok(r.movementGlobalCooldown > 0);
+  assert.ok(!castSkill('flicker',600,200));
+  assert.equal(r.player.charges.frenzy,1);
+});
 
-  // Multi-charge (Second Wind) Frenzy bypass when charges hit 0
-  const hero = resetMove([], {}, 'dagger');
-  hero.skillSockets.flicker = 2;
-  hero.skillSupports.flicker = ['second_wind'];
-  r.player.x = 200;
-  const e2 = enemy(360, 200);
-  castSkill('flicker', 600, 200, false, null, 1, { supps: ['second_wind'] });
-  assert.equal(r.skillChargeMax.flicker, 2);
-  assert.equal(r.skillCharges.flicker, 1);
-  r.skillChargeUseLock.flicker = 0;
-  r.movementGlobalCooldown = 0;
-  r.player.x = 200;
-  castSkill('flicker', 600, 200, false, null, 1, { supps: ['second_wind'] });
-  assert.equal(r.skillCharges.flicker, 0);
-  assert.ok(r.skillCds.flicker > 0);
+test('all movement attacks use local APS then add 0.25s before global speed',()=>{
+  const hero=resetMove([],{},'axe_1h');
+  Object.assign(hero.equipped.weapon,{baseId:'test',baseAps:1.6,aps:1.6*1.25});
+  const st={...getPlayerStats(),atkSpd:30,attackSpeedBonus:20,cdrMult:4};
+  for (const sk of Object.values(SKILLS).filter(s=>s.kind==='attack' && s.tags.includes('Movement'))) {
+    const params=computeSkillCastParams(sk.id,st,['second_wind']);
+    close(params.stepCd,(1/2+.25)/1.5);
+    assert.equal(params.maxCharges,1);
+    assert.equal(sk.cd,0);
+  }
+});
 
-  r.skillChargeUseLock.flicker = 0;
-  r.movementGlobalCooldown = 0;
-  r.player.x = 200;
-  r.player.charges.frenzy = 1;
-  const hpBeforeBypass = e2.hp;
-  castSkill('flicker', 600, 200, false, null, 1, { supps: ['second_wind'] });
-  assert.equal(r.player.charges.frenzy, 0);
-  assert.equal(r.skillCharges.flicker, 0);
-  assert.ok(e2.hp < hpBeforeBypass, 'Frenzy bypass should work with Second Wind at 0 charges');
-  assert.ok(r.movementGlobalCooldown > 0);
+test('caster movement recharge scales with recovery independently from rapid Flame Dash casts',()=>{
+  resetMove();
+  for (const id of ['phase_dash','phase_run','flame_dash']) {
+    close(computeSkillCastParams(id,{cdrMult:2},[]).effectiveCd,.25);
+    const p=computeSkillCastParams(id,{},['second_wind']);
+    close(p.effectiveCd,.5/1.2);
+    assert.equal(p.maxCharges,id==='flame_dash'?5:3);
+  }
+  for(let i=4;i>=0;i--){
+    const p=castSkill('flame_dash',i%2?0:600,200,false,null,1,{supps:['second_wind']});
+    close(p.stepCd,.05);
+    assert.equal(r.skillCharges.flame_dash,i);
+    update(.06);
+  }
+  assert.equal(r.skillCharges.flame_dash,0);
+  update(.13);
+  assert.equal(r.skillCharges.flame_dash,1);
 });
 
 test('phase_dash requires no weapon, teleports, grants 2s phasing +25% speed, ignores Frenzy, persists on attack, sets GCD', () => {
@@ -258,7 +256,7 @@ test('whirlwind and flicker_leap execute properly without setting movementGlobal
   assert.equal(SKILLS.phase_run.type, 'phase_run');
 });
 
-test('frostblink requires no weapon, blinks to cursor (clamped to 280px), chills both endpoints, scales CD recovery, and stays instant (no GCD)', () => {
+test('frostblink requires no weapon, blinks to cursor (clamped to 280px), chills both endpoints, and waits for cast time', () => {
   const hero = resetMove([], {}, 'bow');
   hero.equipped = {};
   const depart = enemy(220, 200);
@@ -266,15 +264,17 @@ test('frostblink requires no weapon, blinks to cursor (clamped to 280px), chills
   const extras = [enemy(205, 200), enemy(210, 200), enemy(430, 200), enemy(435, 200)];
 
   const params = castSkill('frostblink', 430, 200);
+  close(params.stepCd,.85);
+  update(.80);
+  close(r.player.x,200);
+  update(.06);
   close(r.player.x, 430);
   assert.ok(depart.hp < depart.maxHp);
   assert.ok(arrive.hp < arrive.maxHp);
   assert.ok(extras.every(e => e.hp < e.maxHp));
   const grounds = r.effects.filter(ef => ef.type === 'gem_ground' && ef.skillId === 'frostblink');
   assert.deepEqual(grounds.map(g => g.x), [200, 430]);
-  close(r.skillCds.frostblink, params.effectiveCd / 2);
-  // Frostblink is instant (castTimeSec: 0), so stepCd and movementGlobalCooldown stay 0
-  assert.equal(r.movementGlobalCooldown, 0);
+  assert.ok(!r.skillCds.frostblink);
   assert.equal(computeSkillMetrics('frostblink').aoeRadius, 100);
 
   // Clamps blink distance to 280px
@@ -282,5 +282,31 @@ test('frostblink requires no weapon, blinks to cursor (clamped to 280px), chills
   r.movementGlobalCooldown = 0;
   r.player.x = 200;
   castSkill('frostblink', 900, 200);
+  update(.86);
   close(r.player.x, 480);
+});
+
+test('triggered Frostblink blinks immediately and adds cast time to trigger cooldown',()=>{
+  resetMove();
+  close(computeSkillCastParams('frostblink',{castSpeedBonus:70,cdrMult:2},['second_wind']).stepCd,.5);
+  castSkill('frostblink',430,200,true,null,1,{triggerCooldown:.15});
+  close(r.player.x,430);
+  close(r.skillCds.frostblink,1);
+  castSkill('frostblink',200,200,true);
+  close(r.player.x,430);
+});
+
+test('CoC and CwC add their trigger intervals to Frostblink cast time',async()=>{
+  const {triggerCastOnCrit}=await load('engine/combat');
+  const {startChannel,tickSupportEffects}=await load('engine/supportEffects');
+  const hero=resetMove([],{},'axe_1h');
+  hero.cocTriggers.whirlwind=['frostblink'];
+  triggerCastOnCrit('whirlwind',enemy(400,200),1);
+  close(r.player.x,400);
+  close(r.skillCds.frostblink,.85+5/30);
+  r.skillCds.frostblink=0;
+  startChannel('whirlwind',1,200,200);
+  tickSupportEffects(.35,getPlayerStats());
+  close(r.player.x,200);
+  close(r.skillCds.frostblink,.85+.35);
 });

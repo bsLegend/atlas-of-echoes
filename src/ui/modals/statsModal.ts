@@ -200,7 +200,7 @@ export function renderStatsOffenceTab({ st, p, hotbarIds, activeSkillId, primary
           ${statRow(m.vortex ? 'Sustained DPS (10 blades)' : 'Estimated Total DPS', `${Math.round(m.totalDps).toLocaleString()} DPS`, m.vortex ? m.vortex.maxRate.toFixed(2) + ' hits/s at 10 blades' : m.sk.type === 'proj' ? `Up to ${Math.min(m.projCount, 3)} shotgun/multi-hit factor + CoC` : 'Continuous cast/attack output', 'text-amber-300')}
           ${m.vortex ? statRow('Blades', m.vortex.blades + ' / 10', m.vortex.rate.toFixed(2) + ' hits/s, ' + m.vortex.duration.toFixed(1) + 's duration', 'text-violet-200') : statRow('Single-Hit DPS', `${Math.round(m.singleDps).toLocaleString()} DPS`, `Avg Crit-weighted Hit: ${Math.round(m.avgHit)}`, 'text-amber-200')}
           ${statRow('Hit Damage Range', `${m.dmgMin} – ${m.dmgMax}`, `Base hit before crit (${m.effectiveElem.toUpperCase()} dominant)`, 'text-slate-100')}
-          ${statRow('Attack / Cast Rate', `${m.castsPerSec.toFixed(2)} /s`, `Effective Cooldown: ${(m.effectiveCd * 1000).toFixed(0)} ms`, 'text-sky-300')}
+          ${statRow('Attack / Cast Rate', `${m.castsPerSec.toFixed(2)} /s`, `${m.timingLabel}: ${(m.effectiveCd * 1000).toFixed(0)} ms`, 'text-sky-300')}
           ${statRow('Skill Crit & Cost', `${m.critChance}% (${m.critMulti}%)`, `Resource Cost: ${m.manaCost} ${st.keystones.has('blood_magic') ? 'Life' : 'Mana'}`, 'text-yellow-300')}
           ${m.projCount > 1 || m.sk.type === 'proj' ? statRow('Projectiles & AoE', `${m.projCount} Proj${m.aoeRadius ? ` • ${m.aoeRadius}px` : ''}`, `Chain +${st.projChain} • Fork +${st.projFork}`, 'text-lime-300') : (m.aoeRadius ? statRow('Area Radius', `${m.aoeRadius} px`, `+${st.aoe}% Area of Effect`, 'text-lime-300') : '')}
           ${m.hasCoC ? statRow('Cast on Crit Trigger', `${statsEscHtml(m.cocOrder)}`, `${m.cocProcsPerSec.toFixed(2)} procs/s (${m.cocIcdMs}ms ICD) → +${Math.round(m.cocEstDps).toLocaleString()} DPS`, 'text-rose-300') : ''}
@@ -554,7 +554,7 @@ export function renderStatsOtherTab({ st, p, cls }) {
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
       ${statCard('Movement & Utility', '\uE136', 'text-cyan-300', `
         ${statRow('Movement Speed', `${st.speed} (${spdRatio}%)`, hindered ? `Base ${baseClsSpd} • \uE114 Hindered −30% Speed` : `Class Base ${baseClsSpd}`, hindered ? 'text-rose-300' : 'text-cyan-300')}
-        ${statRow('Movement / Travel Skill', movObj ? `${gemArt(movObj.id,movObj.color)} ${statsEscHtml(movObj.name)} Lv.${movLvl}` : 'None Slotted', movObj ? `Cooldown ${movCd.toFixed(2)}s • Range ${movObj.range} px • Shared Movement GCD` : 'Assign a Movement skill to any hotbar slot (e.g., SPACE)', movObj ? 'text-sky-300' : 'text-slate-400')}
+        ${statRow('Movement / Travel Skill', movObj ? `${gemArt(movObj.id,movObj.color)} ${statsEscHtml(movObj.name)} Lv.${movLvl}` : 'None Slotted', movObj ? `${movMetrics.timingLabel} ${movCd.toFixed(2)}s • Range ${movObj.range} px${movObj.type.startsWith("dash_") ? " &bull; Shared movement timer" : ""}` : 'Assign a Movement skill to any hotbar slot (e.g., SPACE)', movObj ? 'text-sky-300' : 'text-slate-400')}
         ${statRow('Loot Magnet & Filter', `${state.magnet !== false ? 'Magnet ON' : 'Magnet OFF'} • ${lf.label}`, lf.desc || 'Filter controls visible ground loot', 'text-emerald-300')}
         ${statRow('Map Death XP Penalty', `${deathLossPct}%`, state.level <= 45 ? 'Protected at Lv. 45 & below' : 'Lost on Atlas Map deaths (0% in Hideout)', deathLossPct > 0 ? 'text-amber-300' : 'text-emerald-300')}
       `)}

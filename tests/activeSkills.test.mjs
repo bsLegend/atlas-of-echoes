@@ -107,7 +107,7 @@ test('30 gems use level curves, restrictions and distinct active and support inv
   close(evalSpellFlat({lv1:1,lv20:100},31),100*1.115**10*1.0575);
   assert.equal(skillAtLevel(SKILLS.ice_spear,30).baseMax,Math.round(1080*1.118**10));
   assert.deepEqual([1,10,20].map(l=>skillAtLevel(SKILLS.lightning_strike,l).proj),[3,5,7]);
-  assert.ok(!COC_SPELLS.includes(SKILLS.frostblink));
+  assert.ok(COC_SPELLS.includes(SKILLS.frostblink));
   assert.ok(ARCANIST_BRAND_SPELLS.includes(SKILLS.shock_nova));
   for(const id of ['wintertide_brand','incinerate','blade_flurry']) assert.ok(!ARCANIST_BRAND_SPELLS.includes(SKILLS[id]));
   assert.equal(createGem('support','barrage').kind,'support');
@@ -277,12 +277,13 @@ test('Elemental Hit never repeats an element or mixes damage types',()=>{
   }
 });
 
-test('Frostblink lands on the cursor, chills both endpoints and caps recovery at double speed',()=>{
+test('Frostblink lands on the cursor, chills both endpoints after the cast regardless of enemy count',()=>{
   prepare('frostblink');
   for(let i=0;i<6;i++) enemy(200+i*5,200);
   const params=castSkill('frostblink',430,200);
+  tick(Math.ceil(params.stepCd*60)+1);
   close(r.player.x,430);
-  close(r.skillCds.frostblink,params.effectiveCd/2);
+  assert.ok(!r.skillCds.frostblink);
   assert.deepEqual(r.effects.filter(f=>f.type==='gem_ground').map(f=>f.x),[200,430]);
 });
 

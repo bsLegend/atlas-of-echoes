@@ -69,7 +69,7 @@ export function setup(nodes=[],stats={}) {
   hero.allocatedNodes = nodes.map(name=>Object.values(PASSIVE_NODES).find(n=>n.name===name).id);
   setState(hero);
   Object.assign(runtime,{mode:'map',explored:new Uint8Array(1600),grid:new Uint8Array(1600).fill(1),mapW:40,mapH:40,
-    enemies:[],effects:[],particles:[],floaters:[],props:[],skillCds:{},brands:[],brandMeteors:[],
+    enemies:[],effects:[],particles:[],floaters:[],props:[],skillCds:{},skillChargeUseLock:{},brands:[],brandMeteors:[],
     projectiles:[],enemyProjs:[],totems:[],pendingEchoCasts:[],groundLoot:[],hazards:[]});
   Object.assign(runtime.player,{hp:500,maxHp:500,mp:500,maxMp:500,x:200,y:200,swingT:0,
     charges:{end:0,frenzy:0,power:0},soulHarvStacks:0});

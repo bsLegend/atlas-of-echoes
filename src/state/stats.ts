@@ -878,7 +878,10 @@ export function computeSkillCastParams(skillId, st, rawSupps?: string[], skLvl =
   }
   const brand = sk.type==='brand';
   const baseSpeed = incSpdPct - (brand ? st.actionOnlySpeed||0 : 0);
-  const effSpdMult = Math.max(0.25, (1 + baseSpeed / 100) * (brand ? st.actionSpeed||1 : 1) * moreSpdMult * (isAttack ? st.weapon?.baseAps ?? 1 : 1) * (isAttack && st.dual ? 1.1 : 1));
+  // Player stats already include local weapon modifiers in baseAps.
+  const weaponRate = isAttack ? st.weapon?.baseAps || 1 : 1;
+  const globalSpeed = (1 + baseSpeed / 100) * (brand ? st.actionSpeed||1 : 1) * moreSpdMult * (isAttack && st.dual ? 1.1 : 1);
+  const effSpdMult = Math.max(0.25, globalSpeed * weaponRate);
   const durationBonus = sk.type==='hex' ? (st.curseDurationPct || 0)+(supps.includes('hexpass') ? 10 : 0)
     : brand ? st.brandDurationPct || 0 : 0;
   const durMult = Math.max(0.2, (1+((st.skillDurationPct || 0)+durationBonus)/100)*suppDurMult);
@@ -902,14 +905,17 @@ export function computeSkillCastParams(skillId, st, rawSupps?: string[], skLvl =
   } else if (totem) {
     const placement = totem.totemPlacementTime / ((1+(st.totemPlacementSpeedPct || 0)/100)*(st.actionSpeed || 1));
     effectiveCd = stepCd = Math.max(placement,(sk.cooldown || 0)/totalCdrMult);
+  } else if (isMovement && isAttack) {
+    stepCd = (1 / weaponRate + .25) / Math.max(.25, globalSpeed);
+    effectiveCd = stepCd * (1 + repeatCount);
+  } else if (skillId==='frostblink') {
+    stepCd = effectiveCd = sk.castTimeSec / effSpdMult;
   } else if (sk.cooldownSec) {
     stepCd = sk.castTimeSec*cdMult/effSpdMult;
     effectiveCd = Math.max(stepCd,sk.cooldownSec*cdMult/totalCdrMult);
-  } else if (skillId==='leap_slam') {
-    stepCd = effectiveCd = (1+.55*(st.weapon?.baseAps ?? 1))*cdMult/effSpdMult;
   } else if (sk.type.startsWith('dash_') || sk.type==='phase_run' || sk.type==='rf') {
     effectiveCd = sk.cd*cdMult/totalCdrMult;
-    stepCd = skillId==='flame_dash' ? .8/effSpdMult : skillId==='flicker' ? 1/(1.2*effSpdMult) : effectiveCd;
+    stepCd = skillId==='flame_dash' ? sk.castTimeSec/effSpdMult : isMovement && extraCharges ? .18 : effectiveCd;
   } else {
     stepCd = Math.max(0.05, (sk.cd / effSpdMult) * cdMult / (1 + natureCdr + extraCdrPct / 100));
     effectiveCd = stepCd * (1 + repeatCount);

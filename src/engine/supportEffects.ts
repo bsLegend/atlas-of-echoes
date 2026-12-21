@@ -52,7 +52,7 @@ export function tickSupportEffects(dt:number,st) {
     if (!links.length) break;
     const index=(p.cocNext[channel.id]||0)%links.length;
     p.cocNext[channel.id]=(index+1)%links.length;
-    castSkill(links[index],channel.x,channel.y,true);
+    castSkill(links[index],channel.x,channel.y,true,null,1,{triggerCooldown:interval});
   }
   if ((channel.remaining-=dt)<=1e-9) p.cwc=null;
 }

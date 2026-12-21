@@ -497,7 +497,7 @@ export function renderSkillsModal(keepSupportPicker = false) {
           <div class="grid grid-cols-3 gap-1.5 text-center text-[10.5px] font-mono bg-black/55 rounded-lg p-2 border border-slate-700/70">
             <div><div class="text-slate-400 text-[9px]">EST. DPS</div><b class="text-emerald-300">${Math.round(m.totalDps)}</b></div>
             <div><div class="text-slate-400 text-[9px]">CRIT</div><b class="text-amber-300">${m.critChance}%</b></div>
-            <div><div class="text-slate-400 text-[9px]">MANA / CD</div><b class="text-cyan-300">${m.manaCost} / ${m.effectiveCd.toFixed(2)}s</b></div>
+            <div><div class="text-slate-400 text-[9px]">MANA / ${m.timingLabel.toUpperCase()}</div><b class="text-cyan-300">${m.manaCost} / ${m.effectiveCd.toFixed(2)}s</b></div>
           </div>
           <div class="text-xs text-cyan-200">${gemProgress(state.equippedGems[sid].active)}</div>` : '<div class="text-xs text-slate-400 italic py-2">Click an empty slot to equip a gem or visit the Gem Shop.</div>'}
       </div>

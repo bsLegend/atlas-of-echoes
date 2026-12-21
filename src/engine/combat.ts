@@ -5,8 +5,8 @@ import { calculateSkillDamage } from './skillDamage';
 import { CURSE_BLASTS } from '../data/curses';
 import { endDeathCurses, passiveCurse, triggerHitCurses, alchemistGround, castCurse, getEnemyCurseModifiers, splitProjectile } from './curses';
 import { witherMultiplier, curseTaken } from './curseModifiers';
-import { castActive, castModifiers, ground, recordRemnant } from './activeSkills';
-import { nearbyTargets } from './ascendancyEffects';
+import { castActive, castModifiers, delay, ground, recordRemnant } from './activeSkills';
+import { cutCooldown, nearbyTargets } from './ascendancyEffects';
 import { addBlades } from './bladeVortex';
 import type { Enemy, TotemInstance } from '../types';
 import { placeBrand, recallBrands,rememberBrandHit } from './brands';
@@ -14,7 +14,7 @@ import { addWither, impulse, startChannel, supportHit } from './supportEffects';
 import { fireFocusedBallistas, damageTotem, placeTotems, totemParams } from './totems';
 import { weaponError } from '../data/weapons';
 import { effectiveSkillLevel, grantGemXp } from '../state/gems';
-import { attackInterval, cocLinks, nextCocSpell } from './castOnCrit';
+import { attackInterval, cocLinks, cocTiming, nextCocSpell } from './castOnCrit';
 import { onMirageKill } from './leagues/mirage';
 import { wishAmount } from '../data/mirage';
 import { deliriousPct, deliriumMitigation, onDeliriumEnemyKilled, reviveInSimulacrum } from './leagues/delirium';
@@ -274,9 +274,11 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
   const supps = useSupps ? castParams.supps : [];
   const suppDefs = getSupportDefs(supps);
   const isMovement = sk.type.startsWith('dash_');
+  const timedMovement = castParams.isMovement && !sk.cd;
+  if (isTriggered && skillId==='frostblink' && runtime.skillCds[skillId]>0) return;
   const maxCharges = castParams.maxCharges || 1;
   const cooling = maxCharges > 1 ? (runtime.skillCharges?.[skillId] ?? maxCharges) <= 0 : (runtime.skillCds[skillId] || 0) > 0;
-  const bypass = (skillId==='flicker' || (skillId==='cold_snap' && !(p.snapLock>0))) && cooling && (p.charges?.frenzy || 0) > 0;
+  const bypass = skillId==='cold_snap' && !(p.snapLock>0) && cooling && (p.charges?.frenzy || 0) > 0;
   const summon = !isTriggered && totemParams(skillId,st,castParams);
   if (!isTriggered && (summon || sk.type==='brand') && p.freezeT>0) return false;
   if (summon && summon.cap<=0) {
@@ -285,10 +287,15 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
   }
 
   if (!isTriggered) {
+    if (timedMovement && runtime.skillChargeUseLock?.[skillId]>0) return;
     if (maxCharges > 1) {
       if (!runtime.skillCharges) runtime.skillCharges = {};
       if (!runtime.skillChargeMax) runtime.skillChargeMax = {};
       if (!runtime.skillChargeUseLock) runtime.skillChargeUseLock = {};
+      const previousMax = runtime.skillChargeMax[skillId];
+      if (previousMax && previousMax < maxCharges && runtime.skillCharges[skillId] != null) {
+        runtime.skillCharges[skillId] += maxCharges - previousMax;
+      }
       runtime.skillChargeMax[skillId] = maxCharges;
       if (runtime.skillCharges[skillId] === undefined) runtime.skillCharges[skillId] = maxCharges;
       runtime.skillCharges[skillId] = Math.min(maxCharges, runtime.skillCharges[skillId]);
@@ -373,17 +380,28 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     p.cycloneSpeed = evalLinear(.8,.7,Math.min(20,skLvl));
   }
   if (!isTriggered && sk.kind === 'spell' && st.uniques.has('rathpith')) p.hp = Math.max(1, p.hp * 0.95);
+  if (isTriggered && skillId==='frostblink') {
+    runtime.skillCds[skillId] = runtime.skillCdMax[skillId] = castParams.stepCd + (opts.triggerCooldown || 0);
+  }
   if (!isTriggered) {
     if (!runtime.skillCdMax) runtime.skillCdMax = {};
-    if (maxCharges > 1) {
+    if (timedMovement) {
+      // Action time cannot be recovered or reset by cooldown modifiers.
+      runtime.skillChargeUseLock ??= {};
+      runtime.skillChargeUseLock[skillId] = supps.includes('coc')
+        ? attackInterval(p.attackDeadlines, skillId, simulation.tick, castParams.effectiveCd)
+        : castParams.effectiveCd;
+      runtime.skillCdMax[skillId] = castParams.effectiveCd;
+      if (isMovement) runtime.movementGlobalCooldown = runtime.movementGlobalCooldownMax = castParams.stepCd;
+    } else if (maxCharges > 1) {
       if (!bypass) runtime.skillCharges[skillId] = Math.max(0, (runtime.skillCharges[skillId] ?? maxCharges) - 1);
-      runtime.skillChargeUseLock[skillId] = skillId==='flame_dash' ? castParams.stepCd : 0.22;
+      runtime.skillChargeUseLock[skillId] = castParams.isMovement ? castParams.stepCd : 0.22;
       if ((runtime.skillCds[skillId] || 0) <= 0) {
         runtime.skillCds[skillId] = castParams.effectiveCd;
         runtime.skillCdMax[skillId] = castParams.effectiveCd;
       }
       if (isMovement) {
-        const movGcd = bypass ? castParams.stepCd : (runtime.skillCharges[skillId] <= 0 ? Math.min(castParams.effectiveCd, runtime.skillCds[skillId] || castParams.effectiveCd) : 0.18);
+        const movGcd = castParams.stepCd;
         runtime.movementGlobalCooldown = movGcd;
         runtime.movementGlobalCooldownMax = movGcd;
       }
@@ -901,11 +919,28 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
       buildExtra: () => ({ isFrostbolt: true, hitRadius: 26 })
     });
     audio.playFrostCast();
+  } else if (skillId==='frostblink') {
+    const blink = () => {
+      const start = {x:p.x,y:p.y};
+      const angle = Math.atan2(ty-start.y,tx-start.x);
+      const range = Math.min(sk.range,Math.hypot(tx-start.x,ty-start.y));
+      const end = movementLanding(start.x,start.y,angle,range);
+      Object.assign(p,end,{aimAng:angle});
+      audio.playDash();
+      runtime.effects.push({type:'beam',x1:start.x,y1:start.y,x2:end.x,y2:end.y,life:.22,maxLife:.22,color:sk.color});
+      const r = 100*aoeMult;
+      for (const at of [start,end]) {
+        runtime.effects.push({...at,type:'nova',r,color:sk.color,life:.25,maxLife:.25});
+        ground(skillId,at,r,2*durMult,0,proxyHit);
+        for (const e of nearbyTargets(at,r)) applyDamage(e,baseDmg,elem,supps,skillId,true,isTriggered,dmgMap,hitOpts);
+      }
+    };
+    if (isTriggered) blink();
+    else delay(castParams.stepCd,blink);
   } else if (isMovement) {
     audio.playDash();
     let dashAng = ang;
     let targetRange = sk.range || 280;
-    if (skillId==='frostblink') targetRange=Math.min(targetRange,Math.hypot(tx-ox,ty-oy));
     let nx = p.x, ny = p.y;
     if (sk.type === 'dash_flame' && isTriggered) {
       if (opts.dashChain) {
@@ -937,18 +972,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
       runtime.effects.push({ type:'beam', x1:p.x, y1:p.y, x2:nx, y2:ny, life:0.22, maxLife:0.22, color:sk.color });
     }
     if (!isTriggered) { p.x = nx; p.y = ny; p.aimAng = dashAng; }
-    if (skillId==='frostblink') {
-      const targets=new Set(), r=100*aoeMult;
-      for (const at of [{x:ox,y:oy},{x:nx,y:ny}]) {
-        runtime.effects.push({...at,type:'nova',r,color:sk.color,life:.25,maxLife:.25});
-        ground(skillId,at,r,2*durMult,0,proxyHit);
-        for (const e of nearbyTargets(at,r)) {
-          targets.add(e);
-          applyDamage(e,baseDmg,elem,supps,skillId,true,isTriggered,dmgMap,hitOpts);
-        }
-      }
-      if (!isTriggered) runtime.skillCds[skillId]=runtime.skillCdMax[skillId]=castParams.effectiveCd/(1+Math.min(1,.2*targets.size));
-    } else if (sk.type === 'dash_leap' || sk.type === 'dash_flicker') {
+    if (sk.type === 'dash_leap' || sk.type === 'dash_flicker') {
       const hitR = Math.round((sk.aoeRadius || 135) * aoeMult);
       runtime.effects.push({ type:'slam', x:nx, y:ny, r:hitR, life:0.25, maxLife:0.25, color:sk.color });
       audio.playSlam();
@@ -1130,11 +1154,11 @@ export function triggerCastOnCrit(sourceSkillId, targetEnemy, cdrMult = getPlaye
   const links = cocLinks(sourceSkillId, state.cocTriggers[sourceSkillId]);
   if (links.some(id=>weaponError(SKILLS[id],state.equipped))) return;
   const { cocNext, cocCds } = runtime.player;
-  const id = nextCocSpell({ cocNext, cocCds }, sourceSkillId, links, simulation.tick, cdrMult);
-  if (id) castCritSpell(SKILLS[id], targetEnemy);
+  const id = nextCocSpell({ cocNext, cocCds }, sourceSkillId, links, simulation.tick, cdrMult, runtime.skillCds);
+  if (id) castCritSpell(SKILLS[id], targetEnemy, false, cocTiming(cdrMult).ms/1000);
 }
 
-function castCritSpell(sp, targetEnemy, grantedByUnique=false) {
+function castCritSpell(sp, targetEnemy, grantedByUnique=false, triggerCooldown=0) {
   // Visual CoC Ring & Sound
   runtime.effects.push({ type:'coc_ring', x:targetEnemy.x, y:targetEnemy.y, r:48, life:0.22, maxLife:0.22, color:'#f43f5e' });
   spawnFloater(targetEnemy.x, targetEnemy.y - 44, `\uE102 CoC: ${sp.name}`, '#fb7185', false);
@@ -1145,7 +1169,7 @@ function castCritSpell(sp, targetEnemy, grantedByUnique=false) {
   const origin = (sp.type === 'nova' || sp.type === 'aoe' || sp.type === 'slam')
     ? { x: targetEnemy.x, y: targetEnemy.y }
     : { x: runtime.player.x, y: runtime.player.y };
-  castSkill(sp.id, targetEnemy.x, targetEnemy.y, true, origin, 1, {grantedByUnique});
+  castSkill(sp.id, targetEnemy.x, targetEnemy.y, true, origin, 1, {grantedByUnique,triggerCooldown});
 }
 
 export function gainCharge(type, count = 1, st = getPlayerStats()) {
@@ -2488,7 +2512,7 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
       if(a(4849)&&ready('evadeHeal',1)) heal(p,8);
       if(has(35255)) p.es=Math.min(p.maxEs,p.es+st.eva*.04);
       if(a(41891)&&ready('evadeRecharge',1)) p.esDelay=0;
-      if(m('evasion_new1')) for(const id in runtime.skillCds) if(SKILLS[id]?.tags.includes('Movement')) runtime.skillCds[id]=Math.max(0,runtime.skillCds[id]-.1*(runtime.skillCdMax[id]||0));
+      if(m('evasion_new1')) for(const id in runtime.skillCds) if(SKILLS[id]?.tags.includes('Movement')) cutCooldown(id,.1*(runtime.skillCdMax[id]||0));
       spawnFloater(p.x, p.y-26, 'EVADE', '#4ade80', false); return;
     }
     if (!isDot && st.asc.theLesserHarm) {

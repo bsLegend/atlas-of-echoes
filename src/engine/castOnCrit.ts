@@ -31,11 +31,12 @@ export function attackInterval(deadlines: Record<string, number>, id: string, ti
 
 type Rotation = { cocNext: Record<string, number>, cocCds: Record<string, number> };
 
-export function nextCocSpell(player: Rotation, source: string, links: string[], tick: number, cdrMult: number) {
+export function nextCocSpell(player: Rotation, source: string, links: string[], tick: number, cdrMult: number, cooldowns?: Record<string,number>) {
   const start = player.cocNext[source] || 0;
   for (let offset = 0; offset < links.length; offset++) {
     const index = (start + offset) % links.length;
     const id = links[index];
+    if (id==='frostblink' && cooldowns?.[id]>0) continue;
     if (tick < (player.cocCds[id] || 0)) continue;
     player.cocCds[id] = tick + cocTiming(cdrMult).ticks;
     player.cocNext[source] = (index + 1) % links.length;

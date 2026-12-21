@@ -185,8 +185,20 @@ for (const def of Object.values(definitions)) {
 
 Object.assign(SKILLS, CURSE_SKILLS);
 
+const BASE_SKILL_RATE = 1.25;
 for (const sk of Object.values(SKILLS)) {
   sk.isAttack = sk.kind === 'attack';
+  // Apply once to each gem's own base timing, before levels, supports and gear.
+  // cd stores the action interval except on skills with a separate cooldown or toggle.
+  if (!sk.tags.includes('Movement') && sk.type !== 'brand_recall' && sk.type !== 'rf') {
+    if (sk.isAttack) {
+      sk.cd /= BASE_SKILL_RATE;
+      sk.attackSpeedMult = 100 / sk.cd;
+    } else if (sk.kind === 'spell') {
+      sk.castTimeSec = (sk.castTimeSec ?? sk.cd) / BASE_SKILL_RATE;
+      if (!sk.cooldownSec) sk.cd = sk.castTimeSec;
+    }
+  }
   if (sk.ailmentStats || !sk.dmg || sk.type==='rf') continue;
   switch (sk.elem) {
     case 'phys': if (sk.isAttack) sk.ailmentStats = { bleedChance:25 }; break;

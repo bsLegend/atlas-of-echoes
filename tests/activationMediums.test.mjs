@@ -170,7 +170,7 @@ test('Wind Rhythm converts speed on spell and trigger, casts while moving and re
   const stats={...getPlayerStats(),atkSpd:0,castSpeedBonus:50,cdrMult:1};
   const params=computeSkillCastParams('fireball',stats);
   close(params.windCooldown,.6/1.4);
-  close(params.effectiveCd,.75/1.5/1.4);
+  close(params.effectiveCd,.6/1.5/1.4);
   runtime.enemies[0].dead=true;
   p.x=-401;
   tick(.1);

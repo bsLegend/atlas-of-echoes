@@ -123,6 +123,28 @@ test('spell effectiveness applies only to added damage and attack conversion inc
   close(gem('toxic_rain',20).dot/gem('toxic_rain',1).dot,18);
 });
 
+test('25% faster bases preserve individual attack rates and stack with weapon and global speed',()=>{
+  setup();
+  for (const [id,oldRate] of Object.entries({tornado_shot:.8,split_arrow:1.1,earthquake:.75,blade_flurry:1.6,scourge_arrow:.95})) {
+    const rate=oldRate*1.25;
+    close(gem(id,20).attackSpeedMult,rate*100);
+    const params=computeSkillCastParams(id,{weapon:{baseAps:1.5},attackSpeedBonus:20},[],20);
+    close(params.stepCd,1/(rate*1.5*1.2));
+  }
+});
+
+test('25% faster spell casting preserves instant skills, cooldowns and brand activation intervals',()=>{
+  setup();
+  for (const [id,oldTime] of Object.entries({fireball:.75,arc:.6,incinerate:.25,storm_brand:.75,flammability:.5,cold_snap:.6})) {
+    const params=computeSkillCastParams(id,{castSpeedBonus:50},[],20);
+    close(params.stepCd,oldTime/1.25/1.5);
+  }
+  close(SKILLS.storm_brand.interval,.5);
+  close(computeSkillCastParams('cold_snap',{},[]).effectiveCd,3);
+  close(computeSkillCastParams('vortex',{},[]).stepCd,0);
+  close(computeSkillCastParams('righteous_fire',{},[]).effectiveCd,.3);
+});
+
 test('travel recovery, weapon attack time and levelled projectile counts',()=>{
   setup();
   const params = id=>computeSkillCastParams(id,{weapon:{baseAps:2}},[],20);

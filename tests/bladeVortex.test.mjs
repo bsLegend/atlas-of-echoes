@@ -110,7 +110,7 @@ test('spell and duration links work while projectile and melee links are rejecte
 
 test('level scaling preserves flat damage effectiveness, cast speed only changes ramp time',()=>{
   start([], {castSpeed:100});
-  close(computeSkillMetrics(id).effectiveCd,0.25);
+  close(computeSkillMetrics(id).effectiveCd,0.2);
   close(computeSkillMetrics(id).vortex.maxRate,1/0.15);
   const hit = gear => calculateSkillDamage({},id,{gear},[],20).totalDmg;
   close(hit({physFlat:100})-hit({}),30);

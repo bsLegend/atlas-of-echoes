@@ -122,6 +122,11 @@ function canReplace(it, m) {
   return m && !m.fractured && !protectingMod(it,m.kind);
 }
 
+function canDivineMod(it, m) {
+  return canReplace(it,m) && m.kind !== 'implicit' && !m.sequence &&
+    (m.min < m.max || m.bonus?.min < m.bonus?.max);
+}
+
 function fractureCandidates(it) {
   return it.mods.filter(m => canReplace(it,m) && m.source !== 'crafted');
 }
@@ -130,7 +135,6 @@ export function canApplyOrbToItem(it, orb) {
   if (!it || it.mirrored || it.fx==='voices') return false;
   if (it.slot === 'map' || (!it.slot && it.tier != null)) return false;
   if (it.jewel && (orb==='energy_core' || orb==='volatile_vaal')) return false;
-  if (it.jewel && orb==='divine') return !it.corrupted && (!!it.rollRanges || it.mods.some(m=>!m.fractured && (m.min<m.max || m.bonus?.min<m.bonus?.max)));
   if (orb === 'mirror') return true;
   if (it.corrupted) return false;
   if (isBone(orb)) return it.rarity === 'rare' && !it.desecratedMod && !it.desecratedPending &&
@@ -148,10 +152,9 @@ export function canApplyOrbToItem(it, orb) {
   if (orb === 'annulment') return (it.rarity === 'magic' || it.rarity === 'rare') &&
     !it.desecratedPending && !!it.mods?.some(m => m && !m.fractured);
   if (orb === 'divine') {
-    if (!isItemFractured(it)) return true;
-    const variable = m => m && !m.fractured && (m.min < m.max || m.bonus?.min < m.bonus?.max);
-    return variable(it.baseStat) || !!it.implicits?.some(variable) ||
-      it.mods.some(m => canReplace(it,m) && variable(m));
+    if (it.rarity === 'unique') return it.fx === 'mageblood' || it.fx === 'eternity' ||
+      Object.values(it.rollRanges || {}).some(([min,max]: [number,number]) => min < max);
+    return !!it.mods?.some(m => canDivineMod(it,m));
   }
   if (orb === 'fracturing') return it.rarity === 'rare' && !isItemFractured(it) && (it.mods?.length || 0) >= 4 && fractureCandidates(it).length > 0;
   if (orb === 'reflecting_mist') return it.rarity === 'rare' && isReflectingMistEligibleSlot(it.slot) &&
@@ -237,17 +240,13 @@ export function applyOrbMutation(it, orb) {
     bannerText = 'Annulled ' + (metaNames.get(removed.stat) || localDamageLabel(it,removed.stat,removed.val,removed.damageMax) || STAT_META[removed.stat]?.short || removed.stat);
     bannerCls = 'text-cyan-200';
   } else if (orb === 'divine') {
-    for (const imp of it.implicits || []) {
-      if (!imp.fractured) imp.value = imp.val = imp.min + Math.floor(Math.random()*(imp.max-imp.min+1));
-    }
     if (it.fx === 'mageblood') rollMagebloodLegacies(it);
     if (it.rarity === 'unique' && it.fx === 'eternity') rollEternityCaps(it);
     if (it.rarity === 'unique' && it.rollRanges) {
       rollUniqueStats(it.stats, it.rollRanges);
     } else {
-      if (it.baseStat && !it.baseStat.fractured) it.baseStat.val = it.baseStat.min + Math.floor(Math.random() * (it.baseStat.max - it.baseStat.min + 1));
       (it.mods || []).forEach(m => {
-        if (canReplace(it,m)) rollAffixValue(it,m);
+        if (canDivineMod(it,m)) rollAffixValue(it,m);
       });
     }
     rebuildItemStats(it);
@@ -374,7 +373,9 @@ export function getHinekoraPreview(it, orb) {
   if (!it || !it.foreseeing || !HINEKORA_PREVIEW_ORBS.includes(orb) || !canApplyOrbToItem(it, orb)) return null;
   if (!it.foreseeing.previews) it.foreseeing.previews = {};
   const cached = it.foreseeing.previews[orb];
-  if (cached && preservesFractures(it, cached.outcomeItem) &&
+  const implicitRolls = item => JSON.stringify([item.baseStat, item.implicits]);
+  if (cached && (orb !== 'divine' || implicitRolls(it) === implicitRolls(cached.outcomeItem)) &&
+      preservesFractures(it, cached.outcomeItem) &&
       (!cached.reflectedTwin || preservesFractures(it, cached.reflectedTwin))) {
     if (it.baseId && cached.outcomeItem.totalDps == null) normalizeItem(cached.outcomeItem);
     return cached;
@@ -791,7 +792,7 @@ export function openModifierIndex() {
     ? 'A bone replaces one modifier. Paired bonuses occupy one slot.' + (it.cluster ? ' Desecrated bonuses apply once per socketed cluster.' : '')
     : 'Expand a range to see tiers available at this item level.';
   list.innerHTML = [
-    modifierSection('Base stat · Divine Orb', 'text-slate-300', it.baseStat ? [{ stat: it.baseStat.stat, min: it.baseStat.min, max: it.baseStat.max }] : []),
+    modifierSection('Base stat · Implicit', 'text-slate-300', it.baseStat ? [{ stat: it.baseStat.stat, min: it.baseStat.min, max: it.baseStat.max }] : []),
     modifierSection('Fractured · Locked', 'text-amber-300', locked.map(m => ({ stat: m.stat, min: m.val, max: m.damageMax ?? m.val, ...(m.bonus ? {display:boneText(m),label:'Desecrated'} : it.jewel ? jewelRow(it,m.stat) : {label:localDamageLabel(it,m.stat)}) }))),
     `<p class="text-[11px] text-slate-400">${it.rarity === 'magic'
       ? 'A Regal Orb upgrades this item to Rare, keeping its modifiers and adding one.'
@@ -1102,7 +1103,7 @@ export function renderCraftBench() {
       <button data-action="craft-item" data-arg="chaos"      ${canChaos?'':'disabled'} title="Reroll Rare modifiers (keeps protected and fractured mods)" class="arpg-btn rounded py-1.5 font-semibold text-yellow-300">\uE13C Chaos (${c.chaos||0})</button>
       <button data-action="craft-item" data-arg="exalted"    ${canEx?'':'disabled'}    title="Add 1 modifier to Rare (up to ${it.jewel?4:6})" class="arpg-btn rounded py-1.5 font-semibold text-rose-300">\uE113 Exalt (${c.exalted||0})</button>
       <button data-action="craft-item" data-arg="annulment" ${canAnnul?'':'disabled'} title="Orb of Annulment: remove one random non-fractured modifier from a Magic or Rare item" class="arpg-btn rounded py-1.5 font-semibold text-cyan-200">&#9678; Annul (${c.annulment||0})</button>
-      <button data-action="craft-item" data-arg="divine"     ${canDiv?'':'disabled'}   title="Reroll unprotected values within their current tiers" class="arpg-btn rounded py-1.5 font-semibold text-amber-100">✦ Divine (${c.divine||0})</button>
+      <button data-action="craft-item" data-arg="divine"     ${canDiv?'':'disabled'}   title="Reroll unlocked explicit values. Implicits and sequences stay unchanged." class="arpg-btn rounded py-1.5 font-semibold text-amber-100">✦ Divine (${c.divine||0})</button>
       <button data-action="craft-item" data-arg="fracturing"       ${canFrac?'':'disabled'}  title="Lock 1 unprotected, non-crafted modifier permanently in gold (Rare with 4+ mods)" class="arpg-btn rounded py-1.5 font-semibold text-amber-300 border-amber-500/50">\uE100 Frac (${c.fracturing||0})</button>
       <button data-action="craft-item" data-arg="hinekora"         ${canLock?'':'disabled'}  title="Preview the next currency effect. Bones reveal only which modifier will be replaced." class="arpg-btn rounded py-1.5 font-semibold text-fuchsia-300 border-fuchsia-500/50">\uE10B Lock (${c.hinekora||0})</button>
       <button data-action="request-vaal"                           ${canVaal?'':'disabled'}  title="Corrupt item unpredictably (irreversible)" class="arpg-btn rounded py-1.5 font-semibold text-red-400 border-red-500/50">\uE138 Vaal (${c.vaal||0})</button>

@@ -139,7 +139,9 @@ test('every equipment pool respects level gates, caps and families through craft
     assert.equal(applyOrbMutation(item,'exalted').ok,false);
     const signature = ()=>[...item.mods,...item.implicits].map(m=>[m.affixId,m.kind,m.tier,m.min,m.max]);
     const before = signature();
+    const implicitRolls = structuredClone([item.baseStat,item.implicits]);
     assert.ok(applyOrbMutation(item,'divine').ok);
+    assert.deepEqual([item.baseStat,item.implicits],implicitRolls);
     assert.deepEqual(signature(),before);
     check(item);
     for (const rarity of ['magic','rare']) check(makeItem(slot,rarity,level,0,{...opts,rarityBonus:100}));
@@ -230,6 +232,7 @@ test('unique drops roll within level-independent Divine ranges and preserve fixe
     const high = unique(u.id);
     const divined = structuredClone(high);
     applyOrbMutation(divined,'divine');
+    assert.deepEqual(divined.implicits,high.implicits,u.id);
     for (const item of [unique(u.id,1),high,divined]) {
       assert.deepEqual(item.rollRanges,preview.rollRanges,u.id);
       for (const [k,v] of Object.entries(expected)) {

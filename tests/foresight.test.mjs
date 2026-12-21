@@ -15,6 +15,30 @@ const { runtime, setState } = await load('state/store');
 const { makeItem, normalizeItem, uniqueAffixes } = await load('state/items');
 const { canApplyOrbToItem, getHinekoraPreview, renderCraftBench, showHinekoraPreviewTooltip, applyForeseenSnapshot, applyOrbMutation } = await load('ui/modals/crafting');
 
+test('Divine preserves base stats, implicits and sequences even with an old preview',t=>{
+  const item=makeItem('offhand','normal',85,0,{offhandType:'quiver'});
+  item.implicits.push({stat:'seqMorePhys',sequence:true,sequenceTier:'T1',min:5,max:20,val:8});
+  normalizeItem(item);
+  const {baseStat,implicits}=structuredClone(item);
+  assert.equal(applyOrbMutation(item,'divine').ok,false);
+  item.rarity='magic';
+  item.mods.push({stat:'accuracy',kind:'suffix',min:1,max:50,val:1});
+  normalizeItem(item);
+  t.mock.method(Math,'random',()=>.999);
+  assert.ok(applyOrbMutation(item,'divine').ok);
+  assert.equal(item.mods[0].val,50);
+  assert.deepEqual(item.baseStat,baseStat);
+  assert.deepEqual(item.implicits,implicits);
+  const stale=structuredClone(item);
+  stale.baseStat.val++;
+  stale.implicits[1].val++;
+  item.foreseeing={seed:42,previews:{divine:{outcomeItem:stale}}};
+  const preview=getHinekoraPreview(item,'divine');
+  assert.ok(applyForeseenSnapshot(item,preview.outcomeItem));
+  assert.deepEqual(item.baseStat,baseStat);
+  assert.deepEqual(item.implicits,implicits);
+});
+
 test('fractures survive Divine, both Mist halves, and stale Foresight results',t=>{
   const item=makeItem('ring1','rare',85);
   item.mods[0].fractured=true;
@@ -54,7 +78,7 @@ test('Divine keeps both endpoints of fractured weapon damage and rerolls unlocke
   assert.deepEqual(item.mods[0],locked);
   assert.equal(item.mods[1].val,50);
   item.mods.pop();
-  item.implicits=[];
+  item.implicits=[{stat:'crit',min:1,max:4,val:2}];
   assert.equal(canApplyOrbToItem(item,'divine'),false);
 });
 

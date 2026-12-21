@@ -80,7 +80,12 @@ for (const [lock,kind,stat] of [['lockPrefixes','prefix','hp'],['lockSuffixes','
     t.mock.method(Math,'random',()=>0);
     for (const orb of ['divine','scouring','chaos','annulment','abyss_bone']) {
       const copy=structuredClone(it);
+      if (orb==='divine') {
+        assert.equal(applyOrbMutation(copy,orb).ok,false);
+        add(copy,kind==='prefix'?'suffix':'prefix',kind==='prefix'?'coldRes':'armor');
+      }
       assert.ok(applyOrbMutation(copy,orb).ok);
+      if (orb==='divine') assert.equal(copy.mods[2].val,10);
       assert.equal(copy.mods[0].stat,stat);
       assert.equal(copy.mods[0].val,12);
       assert.equal(copy.mods.some(m=>m.stat===lock),orb==='divine');

@@ -781,7 +781,7 @@ export function openModifierIndex() {
     modifierSection('Prefixes', 'text-cyan-300', affixes.filter(a => a.kind === 'prefix')),
     modifierSection('Suffixes', 'text-indigo-300', affixes.filter(a => a.kind === 'suffix')),
     modifierSection('Desecrated · Preserved Bone', 'text-emerald-300', bones.map(m => ({
-      ...m, label:it.jewel ? STAT_META[m.stat].label : m.label, note:ancientNote(m)
+      ...m, label:STAT_META[m.stat].label, note:ancientNote(m)
     }))),
     modifierSection('Corruption implicits · Vaal Orb', 'text-rose-300', getVaalPool(it.slot))
   ].join('');

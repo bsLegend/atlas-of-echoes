@@ -333,7 +333,11 @@ test('jewel and equipment modifier indexes use the same section cards',async()=>
     const html=document.getElementById('modifierIndexList').innerHTML;
     for (const title of ['Prefixes','Suffixes','Desecrated','Corruption implicits']) assert.ok(html.includes(title));
     assert.match(html,/sm:grid-cols-2/);
-    if(it.jewel) assert.match(html,/Fire Penetration/);
+    const bones=html.split('Desecrated · Preserved Bone')[1].split('</section>')[0];
+    assert.match(bones,/Increased Fire Damage/);
+    assert.doesNotMatch(bones,/Cinder of the Abyss|Abyssal Breach/);
+    if(it.jewel) assert.match(bones,/Fire Penetration/);
+    else assert.match(bones,/Increased Fire Damage.*?Ancient \+39% min.*?\+26–48%/s);
     if(it.cluster) assert.match(html,/Fettle/);
   }
 });

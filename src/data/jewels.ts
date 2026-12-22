@@ -12,7 +12,7 @@ type Unique = { name:string; base:JewelBase; weight:number; text:string; stats?:
 export const uniqueJewels:Record<string,Unique> = {
   ringOfBlades:{ name:'Ring of Blades', base:'Viridian', weight:15, ranges:{physDmgPct:[10,15]},
     text:'Ethereal Knives fires Projectiles in a circle.' },
-  instinct:{ name:'Unnatural Instinct', base:'Viridian', weight:1, radius:480,
+  instinct:{ name:'Unnatural Instinct', base:'Viridian', weight:1, radius:960,
     text:'Gain the bonuses of unallocated small passives in range. Allocated small passives there grant nothing.' },
   meek:{ name:'Might of the Meek', base:'Crimson', weight:5, radius:662,
     text:'Nearby small passives are 50% stronger. Nearby notables grant nothing.' },

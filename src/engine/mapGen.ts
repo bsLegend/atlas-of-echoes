@@ -1,6 +1,6 @@
 import { keyHints } from '../ui/keyHints';
 import type { GeneratedLayout, MirageEncounters } from '../types';
-import { SECRET_REALM_BOSSES } from '../data/secretRealm';
+import { SECRET_REALM_BOSSES, SECRET_REALM_LOOT } from '../data/secretRealm';
 import { secretRealmStatus } from './leagues/secretRealm';
 import { MIRAGE_CHANCE, rollWish } from '../data/mirage';
 import { center as hideoutCenter, createLayout } from '../data/hideout';
@@ -233,13 +233,13 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
   // Show Active Map Mods Panel on Top-Right
   const panel = document.getElementById('activeMapModsPanel');
   panel.classList.remove('hidden');
-  document.getElementById('hudMapIIQ').textContent = runtime.secretRealm ? 'IIQ: ×10' : `IIQ: +${ms.iiq}%`;
-  document.getElementById('hudMapIIR').textContent = runtime.secretRealm ? 'IIR: ×10' : `IIR: +${ms.iir}%`;
+  document.getElementById('hudMapIIQ').textContent = runtime.secretRealm ? `IIQ: ×${SECRET_REALM_LOOT}` : `IIQ: +${ms.iiq}%`;
+  document.getElementById('hudMapIIR').textContent = runtime.secretRealm ? `IIR: ×${SECRET_REALM_LOOT}` : `IIR: +${ms.iir}%`;
   document.getElementById('hudMapPack').textContent = `Pack: +${ms.pack}%`;
   document.getElementById('hudMapModList').innerHTML =
     (runtime.mapCorrupted ? '<div class="text-red-400 font-bold uppercase text-[9.5px]">\uE138 CORRUPTED MAP</div>' : '') +
     (runtime.mapVaalImplicit ? `<div class="text-red-300 font-semibold">• ${runtime.mapVaalImplicit.text}</div>` : '') +
-    (runtime.secretRealm ? '<div class="text-teal-200 font-semibold">• Item Quantity and Rarity ×10</div>' : mods.length
+    (runtime.secretRealm ? `<div class="text-teal-200 font-semibold">• Item Quantity and Rarity ×${SECRET_REALM_LOOT}</div>` : mods.length
       ? mods.map(m => `<div>• ${m.text}</div>`).join('')
       : (runtime.mapVaalImplicit ? '' : '<div class="text-slate-500 italic">Normal Map (No Modifiers)</div>'));
   if (typeof Engine3D !== 'undefined' && Engine3D.active) Engine3D.rebuildLevel();

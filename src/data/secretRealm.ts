@@ -3,7 +3,7 @@ import type { BiomeDef } from '../types';
 /** Rolled once per completed map. */
 export const SECRET_REALM_CHANCE = 0.01;
 /** Multiplies item quantity and item rarity against a regular map. */
-export const SECRET_REALM_LOOT = 10;
+export const SECRET_REALM_LOOT = 3;
 
 export const SECRET_REALM_COLOR = '#8dffe0';
 

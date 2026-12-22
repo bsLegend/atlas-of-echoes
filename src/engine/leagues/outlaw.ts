@@ -22,7 +22,7 @@ import { makeItem, normalizeItem } from '../../state/items';
 import { saveGame } from '../../state/save';
 import { resetCurseSupports, clearBladeVortex, runtime, state } from '../../state/store';
 import { recordCurrencyDrop, recordLeagueRun } from '../../state/tracker';
-import { recordDropFeed, showLootBanner, triggerDivineAlert, updateHUD } from '../../ui/hud';
+import { recordDropFeed, showLootBanner, updateHUD } from '../../ui/hud';
 import { closeModal, openModal } from '../../ui/modals/modalManager';
 
 export function findOutlawItemByUid(uid: string | null) {
@@ -984,7 +984,7 @@ export function onOutlawEnemyKilled(e: any) {
     if (passesLootFilter({kind:'item', item:bossItem})) {
       if (bossItem.rarity === 'unique' && bossItem.utier === 0) {
         audio?.playDrop?.(5, 0);
-        triggerDivineAlert(`\uE104 [VAULT T0 UNIQUE] ${bossItem.name}!`, 'text-yellow-300');
+        showLootBanner(`\uE104 [VAULT T0 UNIQUE] ${bossItem.name}!`, 'text-yellow-300');
       } else if (bossItem.rarity === 'rare' && (bossItem.lootTier || 1) >= 5) {
         audio?.playT1Drop?.();
       } else {

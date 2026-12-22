@@ -108,9 +108,12 @@ html, body {
 .rarity-unique { color: #fb923c; border-color: #ea580c; box-shadow: 0 0 12px rgba(234,88,12,0.32); }
 .divine-flash {
   pointer-events: none; position: fixed; inset: 0; z-index: 60;
-  box-shadow: inset 0 0 140px 45px rgba(255, 228, 150, 0.9), inset 0 0 60px 15px rgba(225, 29, 72, 0.55);
+  --glow: 255 228 150;
+  --rim: 225 29 72;
+  box-shadow: inset 0 0 140px 45px rgb(var(--glow) / 0.9), inset 0 0 60px 15px rgb(var(--rim) / 0.55);
   opacity: 0; transition: opacity 0.65s ease-out;
 }
+.divine-flash.unique { --glow: 251 146 60; --rim: 234 88 12; }
 .divine-flash.active { opacity: 1; transition: opacity 0.05s ease-in; }
 @keyframes lowLifePulse {
   0%, 100% { filter: brightness(1.0); transform: scale(1); }

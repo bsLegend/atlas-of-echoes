@@ -1,4 +1,5 @@
 import type { ChaseDrop } from '../engine/loot';
+import { flashLootBorder } from './hud';
 import icons from '../styles/chaseIcons.svg?raw';
 import '../styles/chaseDrop.css';
 
@@ -79,4 +80,5 @@ function revealNext() {
     revealNext();
   });
   document.body.append(root);
+  if (drop.t0) flashLootBorder('unique');
 }

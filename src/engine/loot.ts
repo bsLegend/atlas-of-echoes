@@ -137,6 +137,7 @@ export function cloneDroppedItem(it) {
 const PICKUP_MERGE_RADIUS = TILE_SIZE * 1.25;
 
 export type ChaseDrop = {
+  t0?:boolean;
   name:string;
   category:string;
   count:number;
@@ -147,7 +148,7 @@ function chaseDrop(drop: typeof runtime.groundLoot[number]): ChaseDrop | undefin
   switch (drop.kind) {
     case 'item':
       if (drop.item?.rarity === 'unique' && drop.item.utier === 0)
-        return { icon:itemIcon(drop.item), name:drop.item.name, category:UNIQUE_TIERS[0].label, count:1 };
+        return { t0:true, icon:itemIcon(drop.item), name:drop.item.name, category:UNIQUE_TIERS[0].label, count:1 };
       break;
     case 'currency':
       if (drop.curId === 'mirror' || drop.curId === 'hinekora')
@@ -158,7 +159,7 @@ function chaseDrop(drop: typeof runtime.groundLoot[number]): ChaseDrop | undefin
         return { icon:'empower', name:SUPPORT_GEMS[drop.gem.gemId].name, category:'Support Gem', count:1 };
       break;
     case 'inverse':
-      return { icon:'inverse', name:'Inverse Image', category:'T0 · Passive Cluster', count:drop.amt };
+      return { t0:true, icon:'inverse', name:'Inverse Image', category:'T0 · Passive Cluster', count:drop.amt };
     case 'medium':
       return { icon:drop.gem.mediumId, name:'Activation Medium', category:'T' + drop.gem.tier + ' - ' + ACTIVATION_MEDIUMS[drop.gem.mediumId].name, count:1 };
     case 'card':
@@ -402,7 +403,7 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {},
     if (shown) playItemDropSound(baseItem);
     if (shown && rarity === 'unique') {
       const ut = UNIQUE_TIERS[baseItem.utier ?? 3];
-      if (baseItem.utier === 0) triggerDivineAlert(`\uE104 [T0 CHASE UNIQUE] ${baseItem.name}!`, 'text-yellow-300');
+      if (baseItem.utier === 0) showLootBanner(`\uE104 [T0 CHASE UNIQUE] ${baseItem.name}!`, 'text-yellow-300');
       else showLootBanner(`\uE100 [${ut.label}] ${baseItem.name}!`, baseItem.utier===1 ? 'text-orange-300' : 'text-amber-300');
     }
     for (let d = 0; d < dropMult; d++) {
@@ -477,7 +478,7 @@ function pushStrongboxItem(item: Record<string, any>, bx: number, by: number, is
   if (item.rarity === 'unique') {
     const ut = UNIQUE_TIERS[item.utier ?? 3];
     audio.playDrop(ut.id <= 1 ? 5 : 3, item.utier);
-    if (item.utier === 0) triggerDivineAlert(`\uE104 [T0 CHASE UNIQUE] ${item.name}!`, 'text-yellow-300');
+    if (item.utier === 0) showLootBanner(`\uE104 [T0 CHASE UNIQUE] ${item.name}!`, 'text-yellow-300');
     else showLootBanner(`\uE100 [${ut.label}] ${item.name}!`, item.utier === 1 ? 'text-orange-300' : 'text-amber-300');
   } else if (item.rarity === 'rare' && (item.lootTier || 1) >= 5) {
     audio.playT1Drop();

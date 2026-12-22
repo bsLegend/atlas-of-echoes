@@ -71,7 +71,7 @@ import { resetCurseSupports, clearBladeVortex, resetSupportEffects, runtime, sta
 
 import { recordCurrencyDrop, recordEnemyKill, recordPlayerDeath } from '../state/tracker';
 
-import { recomputeDummyDps, recordDropFeed, showLootBanner, triggerDivineAlert, updateHUD } from '../ui/hud';
+import { recomputeDummyDps, recordDropFeed, showLootBanner, updateHUD } from '../ui/hud';
 
 import { openModal } from '../ui/modals/modalManager';
 
@@ -2401,7 +2401,7 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
     const ut = UNIQUE_TIERS[baseCorruptUniq.utier ?? 3];
     if (passesLootFilter({kind:'item', item:baseCorruptUniq})) {
       audio.playDrop(ut.id <= 1 ? 5 : 4, baseCorruptUniq.utier);
-      if (baseCorruptUniq.utier === 0) triggerDivineAlert(`\uE104\uE138 [CORRUPTED T0 UNIQUE] ${baseCorruptUniq.name}!`, 'text-rose-300');
+      if (baseCorruptUniq.utier === 0) showLootBanner(`\uE104\uE138 [CORRUPTED T0 UNIQUE] ${baseCorruptUniq.name}!`, 'text-rose-300');
       else showLootBanner(`\uE138 [CORRUPTED UNIQUE] ${baseCorruptUniq.name}!`, 'text-red-300');
     }
     for (let d = 0; d < dropMult; d++) {

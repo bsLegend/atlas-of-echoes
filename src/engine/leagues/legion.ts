@@ -55,7 +55,7 @@ export function dropLegionReward(x, y, rewardType = 'currency', opts: Record<str
       const ut = UNIQUE_TIERS[baseUniq.utier ?? 3];
       if (passesLootFilter({kind:'item', item:baseUniq})) {
         audio?.playDrop?.(ut.id <= 1 ? 5 : 3, baseUniq.utier);
-        if (baseUniq.utier === 0) triggerDivineAlert(`\uE104 [LEGION T0 UNIQUE] ${baseUniq.name}!`, 'text-yellow-300');
+        if (baseUniq.utier === 0) showLootBanner(`\uE104 [LEGION T0 UNIQUE] ${baseUniq.name}!`, 'text-yellow-300');
       }
       for (let d = 0; d < dropMult; d++) {
         const it = d === 0 ? baseUniq : cloneDroppedItem(baseUniq);

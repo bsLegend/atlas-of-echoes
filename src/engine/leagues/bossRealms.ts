@@ -457,7 +457,7 @@ export function onBossRealmBossKilled(e: Record<string, any>): void {
     if (passesLootFilter({kind:'item', item:item})) {
       if (item.rarity === 'unique' && item.utier === 0) {
         audio.playDrop?.(5, 0);
-        triggerDivineAlert(`\uE104 [${def.shortName.toUpperCase()} T0 UNIQUE] ${item.name}!`, 'text-yellow-300');
+        showLootBanner(`\uE104 [${def.shortName.toUpperCase()} T0 UNIQUE] ${item.name}!`, 'text-yellow-300');
       } else if (item.rarity === 'rare' && (item.lootTier || 1) >= 5) {
         audio.playT1Drop?.();
       } else {

@@ -358,7 +358,7 @@ export function openAfterlightReliquary(al) {
     if (passesLootFilter({kind:'item', item:it})) {
       if (it.rarity === 'unique' && it.utier === 0) {
         audio?.playDrop?.(5, 0);
-        triggerDivineAlert(`\uE104 [${cMeta.name.toUpperCase()} T0 UNIQUE] ${it.name}!`, 'text-yellow-300');
+        showLootBanner(`\uE104 [${cMeta.name.toUpperCase()} T0 UNIQUE] ${it.name}!`, 'text-yellow-300');
       } else if (it.rarity === 'rare' && (it.lootTier || 1) >= 5) {
         audio?.playT1Drop?.();
       } else {

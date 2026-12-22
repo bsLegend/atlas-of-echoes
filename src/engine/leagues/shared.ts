@@ -43,7 +43,7 @@ import { createDefaultLeagueStats, runtime, state } from '../../state/store';
 
 import { recordCurrencyDrop } from '../../state/tracker';
 
-import { recordDropFeed, showLootBanner, triggerDivineAlert, updateHUD } from '../../ui/hud';
+import { recordDropFeed, showLootBanner, updateHUD } from '../../ui/hud';
 
 
 
@@ -363,7 +363,7 @@ export function onLeagueEnemyKilled(e) {
       if (passesLootFilter({kind:'item', item:bossItem})) {
         if (bossItem.rarity === 'unique' && bossItem.utier === 0) {
           audio?.playDrop?.(5, 0);
-          triggerDivineAlert(`\uE104 [OLROTH T0 UNIQUE] ${bossItem.name}!`, 'text-yellow-300');
+          showLootBanner(`\uE104 [OLROTH T0 UNIQUE] ${bossItem.name}!`, 'text-yellow-300');
         } else if (bossItem.rarity === 'rare' && (bossItem.lootTier || 1) >= 5) {
           audio?.playT1Drop?.();
         } else {
@@ -399,7 +399,7 @@ export function onLeagueEnemyKilled(e) {
       const gItem = makeItem(null, Math.random() < 0.20 ? 'unique' : 'rare', (runtime.monsterLevel || 1) + 1, 0.55 + (lb.afterlightTierBoost || 0) + (alMods.tierBoost || 0), { lootTier: Math.random() < 0.40 ? 4 : 3, rarityBonus: 2.7, allowFractured: true, fracturedBonus: alMods.fracturedBonus || 0 });
       if (gItem.rarity === 'unique' && passesLootFilter({kind:'item', item:gItem})) {
         audio?.playDrop?.((gItem.utier ?? 3) <= 1 ? 5 : 4, gItem.utier ?? null);
-        if (gItem.utier === 0) triggerDivineAlert(`\uE104 [GOLDEN WRAITH T0 UNIQUE] ${gItem.name}!`, 'text-yellow-300');
+        if (gItem.utier === 0) showLootBanner(`\uE104 [GOLDEN WRAITH T0 UNIQUE] ${gItem.name}!`, 'text-yellow-300');
       }
       for (let d = 0; d < dropMult; d++) {
         const copy = d === 0 ? gItem : cloneDroppedItem(gItem);
@@ -424,7 +424,7 @@ export function onLeagueEnemyKilled(e) {
       if (passesLootFilter({kind:'item', item:bossLoot})) {
         if (bossLoot.rarity === 'unique' && bossLoot.utier === 0) {
           audio?.playDrop?.(5, 0);
-          triggerDivineAlert(`\uE104 [AFTERLIGHT T0 UNIQUE] ${bossLoot.name}!`, 'text-yellow-300');
+          showLootBanner(`\uE104 [AFTERLIGHT T0 UNIQUE] ${bossLoot.name}!`, 'text-yellow-300');
         } else if (bossLoot.rarity === 'rare' && (bossLoot.lootTier || 1) >= 5) {
           audio?.playT1Drop?.();
         } else {

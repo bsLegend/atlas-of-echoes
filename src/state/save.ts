@@ -42,7 +42,7 @@ import { LOOT_FILTER_ORDER } from '../engine/loot';
 import { audio } from '../render/audio';
 
 import { setCameraZoom } from '../render/canvas';
-import { graphics, qualityModes } from '../render/astral/quality';
+import { restoreGraphics, storedGraphics } from '../render/astral/quality';
 
 import { setMinimapZoom } from '../render/minimap';
 
@@ -783,21 +783,6 @@ export function setMinimapOpacity(percent = minimapOpacity) {
   return alpha;
 }
 
-export function setGraphicsQuality(mode = 'auto') {
-  graphics.mode = qualityModes.includes(mode) ? mode : 'auto';
-  const select = document.getElementById('graphicsQuality') as HTMLSelectElement | null;
-  if (select) select.value = graphics.mode;
-}
-
-export function setGlow(percent = 100) {
-  const glow = Number.isFinite(percent) ? Math.min(200, Math.max(0, Math.round(percent))) : 100;
-  graphics.glow = glow / 100;
-  const slider = document.getElementById('glow') as HTMLInputElement | null;
-  if (slider) slider.value = String(glow);
-  const output = document.getElementById('glowValue');
-  if (output) output.textContent = glow + '%';
-}
-
 export function savePrefs() {
   try {
     localStorage.setItem(PREFS_KEY, JSON.stringify({
@@ -805,8 +790,7 @@ export function savePrefs() {
       muted: !!audio.muted,
       dockScale,
       minimapOpacity,
-      graphics: graphics.mode,
-      glow: Math.round(graphics.glow * 100),
+      graphics: storedGraphics(),
       camZoom: runtime?.cam?.targetZoom || 1,
       minimapZoom: runtime?.minimapZoom || 1
     }));
@@ -816,8 +800,9 @@ export function savePrefs() {
 export function applyPrefs(prefs) {
   setDockScale(prefs?.dockScale ?? 100);
   setMinimapOpacity(prefs?.minimapOpacity ?? 100);
-  setGraphicsQuality(prefs?.graphics);
-  setGlow(prefs?.glow);
+  // Early versions stored only a preset name and one glow percentage.
+  const glow = typeof prefs?.glow === 'number' ? prefs.glow / 100 : undefined;
+  restoreGraphics(typeof prefs?.graphics === 'string' ? { mode: prefs.graphics, bloom: glow, lighting: glow } : prefs?.graphics);
   if (!prefs || typeof prefs !== 'object') return;
   if (typeof prefs.muted === 'boolean') audio.muted = prefs.muted;
   if (typeof prefs.volume === 'number' && !Number.isNaN(prefs.volume)) {

@@ -27,8 +27,9 @@ if(isMainThread){
   const {parentPort}=await import('node:worker_threads');
   const n=workerData,t=Date.now(),hero=n in heroes,prop=n in kit,{bones,pieces,boss,cell}=(heroes[n]||mobs[n]||kit[n])();
   const full=bake(pieces,bones,cell??(hero?1.75:1.5));
+  if(!full.pos.every(Number.isFinite)||!full.nor.every(Number.isFinite))throw Error(n+' has invalid vertices: check for roots or powers of negative numbers');
   // Triangle budgets: close-up, normal zoom, full zoom-out, shadows.
-  const want=hero?[42000,14000,4200,1500]:n.startsWith('st_')?[24000]:prop?[9000,2600,700]:boss?[26000,9000,3000,1200]:[14000,5000,1700,700];
+  const want=hero?[42000,14000,4200,1500]:n.startsWith('st_')?[n==='st_vendor'?36000:24000]:prop?[9000,2600,700]:boss?[26000,9000,3000,1200]:[14000,5000,1700,700];
   const levels=[];let m=full;for(const k of want){if(m.idx.length/3>k)m=simplify(m,k);levels.push(m);}
   const b=pack(levels,bones);fs.writeFileSync(dir+n+'.bin',b);parentPort.postMessage(b.length);
   console.log(n.padEnd(14),(full.idx.length/3+'').padStart(7),'->',levels.map(l=>l.idx.length/3).join(' / '),(b.length/1e3|0)+' KB',Date.now()-t+'ms');

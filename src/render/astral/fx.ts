@@ -154,7 +154,7 @@ export function effects(group, renderer) {
   const splatData = new Float32Array(900 * 8), splatGeo = new THREE.InstancedBufferGeometry(), splatBuffer = new THREE.InstancedInterleavedBuffer(splatData, 8, 1).setUsage(THREE.DynamicDrawUsage);
   splatGeo.index = quad.index; splatGeo.setAttribute('position', quad.attributes.position);
   splatGeo.setAttribute('iA', new THREE.InterleavedBufferAttribute(splatBuffer, 4, 0)); splatGeo.setAttribute('iB', new THREE.InterleavedBufferAttribute(splatBuffer, 4, 4));
-  const splat = new THREE.Mesh(splatGeo, new THREE.ShaderMaterial({ uniforms: { uFieldAt: shared.uFieldAt, uGlow: { get value() { return graphics.glow; } } }, depthTest: false, depthWrite: false, transparent: true, toneMapped: false,
+  const splat = new THREE.Mesh(splatGeo, new THREE.ShaderMaterial({ uniforms: { uFieldAt: shared.uFieldAt, uGlow: { get value() { return graphics.lighting; } } }, depthTest: false, depthWrite: false, transparent: true, toneMapped: false,
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
     vertexShader: 'attribute vec4 iA,iB;uniform vec3 uFieldAt;varying vec2 q;varying vec3 c;void main(){q=position.xy*2.;c=iB.rgb;gl_Position=vec4((iA.xy+q*iA.z-uFieldAt.xy)*uFieldAt.z*2.,0.,1.);}',
     fragmentShader: 'uniform float uGlow;varying vec2 q;varying vec3 c;void main(){float r=dot(q,q);if(r>1.)discard;float a=1.-r;gl_FragColor=vec4(c*uGlow*(a*a*.55+.45*a*a/(1.+r*22.)*1.6),1.);}' }));
@@ -283,7 +283,7 @@ export function effects(group, renderer) {
     },
     begin(t: number, dt: number, detail: number) {
       if (t < now - .5) { lasting.clear(); marks.clear(); bolts.clear(); flashes.length = recent.length = sheets.length = 0; }
-      now = t; density = .45 + .55 * detail; splats = 0;
+      now = t; density = detail; splats = 0;
       budget = min(520, budget + dt * 5200); fraction = min(1, max(.12, budget / 300));
     },
     finish() {

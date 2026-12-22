@@ -1081,7 +1081,29 @@ body:has(#activeMapModsPanel:not(.hidden)) #gemNotices {
   #ascCards p { margin: 4px 0 8px; }
 }
 
-#modal-controls:not(.hidden) { display:flex; flex-direction:column; }
+#modal-controls:not(.hidden), #modal-graphics:not(.hidden) { display:flex; flex-direction:column; }
+/* Docked to the side without a dimmed backdrop, so changes show in the scene. */
+#modalBackdrop:has(#modal-graphics:not(.hidden)) { background: none; backdrop-filter: none; justify-content: flex-start; }
+#modal-graphics h3 { color: var(--gold); font-size: 15px; margin: 16px 0 6px; }
+#modal-graphics h3:first-child { margin-top: 0; }
+.gfx-presets { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.gfx-presets button { padding: 5px 0; font-size: 12px; }
+.gfx-presets button[aria-pressed=true] { border-color: var(--cyan); color: #d6faff; box-shadow: inset 0 0 14px #38bdf855; }
+.gfx-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 2px 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid #d4b87a26;
+  font-size: 13px;
+  color: #e8edf8;
+}
+.gfx-row small { grid-column: 1 / -1; font-size: 11.5px; color: #9fb0cc; }
+.gfx-row input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: #fcd34d; }
+.gfx-row input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--cyan); }
+.gfx-row select { min-width: 104px; padding: 3px 8px; font-size: 12px; }
+.gfx-row output { font-variant-numeric: tabular-nums; color: #fde68a; }
 #bindingList h3 { font-weight:700; color:var(--gold); padding:10px 0 5px; font-size:14px; }
 .binding-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(295px,100%),1fr)); gap:4px 16px; }
 .binding-row { display:grid; grid-template-columns:1fr 100px 24px; align-items:center; background:#04071480; padding:4px 0 4px 10px; font-size:12px; }

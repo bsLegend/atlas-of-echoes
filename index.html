@@ -187,6 +187,7 @@
         <div class="text-[9.5px] uppercase tracking-wider text-orange-300/90 font-bold mb-1">Utility & Display</div>
         <div class="grid grid-cols-2 gap-1.5 mb-1.5">
           <button data-action="open-modal" data-arg="controls" class="arpg-btn col-span-2 py-1 font-semibold text-cyan-200">Key Bindings</button>
+          <button data-action="open-modal" data-arg="graphics" class="arpg-btn col-span-2 py-1 font-semibold text-cyan-200">Graphics Settings</button>
           <button id="btnMagnet" class="arpg-btn rounded py-1 font-semibold text-amber-300">&#xE12E; ON</button>
           <button id="btnLootFilter" data-action="open-modal" data-arg="lootFilter" aria-haspopup="dialog" class="arpg-btn rounded py-1 font-semibold text-emerald-300">&#xE12C; Filter: ALL</button>
           <button id="btnTabMap" class="arpg-btn rounded py-1 font-semibold text-cyan-200">&#xE11B; <span data-key-hint="overlay">[Tab]</span> Map</button>
@@ -204,19 +205,6 @@
           Minimap opacity <output id="minimapOpacityValue" for="minimapOpacity">100%</output>
         </label>
         <input id="minimapOpacity" type="range" min="15" max="100" step="5" value="100" class="w-full accent-amber-300" />
-        <label for="graphicsQuality" class="flex items-center justify-between text-amber-200 mt-2">
-          Graphics
-          <select id="graphicsQuality" class="arpg-btn rounded px-2 py-0.5">
-            <option value="auto">Auto</option>
-            <option value="high">High</option>
-            <option value="medium">Medium</option>
-            <option value="low">Low</option>
-          </select>
-        </label>
-        <label for="glow" class="flex items-center justify-between text-amber-200 mt-2">
-          Bloom &amp; lighting <output id="glowValue" for="glow">100%</output>
-        </label>
-        <input id="glow" type="range" min="0" max="200" step="5" value="100" class="w-full accent-amber-300" />
       </div>
     </div>
 
@@ -456,6 +444,18 @@
         <span id="bindingStatus" class="text-cyan-200" role="status"></span>
         <button id="bindRmb" class="arpg-btn hidden shrink-0 px-3 py-1" data-action="edit-binding" data-arg="rmb">Use right click</button>
         <button class="arpg-btn shrink-0 px-3 py-1" data-action="edit-binding" data-arg="reset">Restore defaults</button>
+      </div>
+    </div>
+
+    <div id="modal-graphics" class="modal-box hidden arpg-panel max-w-md w-full p-5" role="dialog" aria-labelledby="graphicsTitle">
+      <div class="flex items-center justify-between mb-3">
+        <h2 id="graphicsTitle" class="font-arpg text-xl font-bold">Graphics</h2>
+        <button data-action="close-modal" class="arpg-btn px-3 py-1 text-xs">Close <span data-key-hint="close">[Esc]</span></button>
+      </div>
+      <div id="graphicsBody" class="flex-1 min-h-0 overflow-y-auto pr-2"></div>
+      <div class="flex items-center justify-between gap-3 text-xs mt-3">
+        <span id="graphicsStatus" class="text-cyan-200" role="status"></span>
+        <button class="arpg-btn shrink-0 px-3 py-1" data-action="graphics-preset" data-arg="reset">Restore defaults</button>
       </div>
     </div>
 

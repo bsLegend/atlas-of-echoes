@@ -18,7 +18,7 @@ void main(){gl_FragColor=vec4(tap(vec2(0.))*.25+(tap(vec2(-1.1,-1.1))+tap(vec2(1
 const up = `uniform sampler2D tS,tB;uniform vec2 uPx;void main(){vec3 c=texture2D(tS,vUv).rgb*4.;
  c+=(texture2D(tS,vUv+vec2(uPx.x,0.)).rgb+texture2D(tS,vUv-vec2(uPx.x,0.)).rgb+texture2D(tS,vUv+vec2(0.,uPx.y)).rgb+texture2D(tS,vUv-vec2(0.,uPx.y)).rgb)*2.;
  c+=texture2D(tS,vUv+uPx).rgb+texture2D(tS,vUv-uPx).rgb+texture2D(tS,vUv+uPx*vec2(1.,-1.)).rgb+texture2D(tS,vUv+uPx*vec2(-1.,1.)).rgb;gl_FragColor=vec4(texture2D(tB,vUv).rgb+c/16.,1.);}`;
-const grade = `uniform sampler2D tC,tB,tO,tD;uniform mat4 uIVP;uniform float uAO,uBloom,uTime,uMist,uFar,uFade,uVig;uniform vec3 uFogC,uMistC,uHero;
+const grade = `uniform sampler2D tC,tB,tO,tD;uniform mat4 uIVP;uniform float uAO,uBloom,uBright,uColor,uTime,uMist,uFar,uFade,uVig;uniform vec3 uFogC,uMistC,uHero;
 ${noiseGLSL}${cloudGLSL}
 vec3 aces(vec3 x){x*=.62;return clamp(x*(2.51*x+.03)/(x*(2.43*x+.59)+.14),0.,1.);}
 void main(){vec3 c=texture2D(tC,vUv).rgb;float d=texture2D(tD,vUv).r;vec4 w=uIVP*vec4(vec3(vUv,d)*2.-1.,1.);vec3 p=w.xyz/w.w;
@@ -28,10 +28,10 @@ void main(){vec3 c=texture2D(tC,vUv).rgb;float d=texture2D(tD,vUv).r;vec4 w=uIVP
   float mi=nf(p.xz*.0052+vec2(uTime*.03,uTime*.012))*ng(p.xz*.013-vec2(uTime*.05,0.))*2.6;
   c+=uMistC*uMist*mi*exp(-max(p.y,0.)*.045)*(.3+.7*smoothstep(80.,520.,r));
  }
- c+=texture2D(tB,vUv).rgb*uBloom;c*=1.24;
+ c+=texture2D(tB,vUv).rgb*uBloom;c*=uBright;
  // Keep the hue of very bright effects while they roll off to white.
  float pk=max(c.r,max(c.g,c.b));vec3 hp=c/max(pk,1e-4)*aces(vec3(pk)).r;c=mix(aces(c),hp,.68*smoothstep(.5,2.5,pk));c=mix(c,vec3(1.),smoothstep(5.,26.,pk)*.8);
- float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,1.04);c+=mix(vec3(-.008,0.,.03),vec3(.034,.018,-.014),smoothstep(0.,.75,l))*(.35+.65*(1.-abs(l*2.-1.)));
+ float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,uColor);c+=mix(vec3(-.008,0.,.03),vec3(.034,.018,-.014),smoothstep(0.,.75,l))*(.35+.65*(1.-abs(l*2.-1.)));
  c=clamp(c,0.,1.);c=mix(c,c*c*(3.-2.*c),.3);
  vec2 v=vUv-.5;c*=1.-uVig*smoothstep(.22,.95,length(v*vec2(1.,.86))*1.25);
  c=mix(c*12.92,1.055*pow(max(c,vec3(0.)),vec3(1./2.4))-.055,step(.0031308,c));
@@ -43,7 +43,7 @@ export function postPipeline(renderer) {
   const half = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false };
   const mAO = screenPass(contact, { tD: v(null), uIP: v(null), uP: v(null), uPx: px(), uR: v(20) }), mBlur = screenPass(blur, { tS: v(null), uPx: px() });
   const mDown = screenPass(down, { tS: v(null), uPx: px(), uT: v(0) }), mUp = screenPass(up, { tS: v(null), tB: v(null), uPx: px() });
-  const mGrade = screenPass(grade, { tC: v(null), tB: v(null), tO: v(null), tD: v(null), uIVP: v(new THREE.Matrix4()), uAO: v(1), uBloom: v(.8), uMist: v(.12), uFar: v(900), uFade: v(.9), uVig: v(.45),
+  const mGrade = screenPass(grade, { tC: v(null), tB: v(null), tO: v(null), tD: v(null), uIVP: v(new THREE.Matrix4()), uAO: v(1), uBloom: v(.8), uBright: v(1.24), uColor: v(1.04), uMist: v(.12), uFar: v(900), uFade: v(.9), uVig: v(.45),
     uFogC: v(new THREE.Color()), uMistC: v(new THREE.Color()), uTime: shared.uTime, uHero: shared.uHero, uNoise: shared.uNoise });
   let main, aoA, aoB, mips = [], ups = [], tier: Tier, warm;
   const each = f => [main, aoA, aoB, ...mips, ...ups].forEach(t => t && f(t));
@@ -79,14 +79,14 @@ export function postPipeline(renderer) {
         mBlur.uniforms.tS.value = aoA.texture; mBlur.uniforms.uPx.value.set(1 / aoA.width, 1 / aoA.height); drawScreen(renderer, mBlur, aoB);
       }
       let from = main;
-      const bloom = graphics.glow > 0;
+      const bloom = graphics.bloom > 0;
       if (bloom) mips.forEach((m, i) => { mDown.uniforms.tS.value = from.texture; mDown.uniforms.uPx.value.set(1 / from.width, 1 / from.height); mDown.uniforms.uT.value = i ? 0 : 1.05; drawScreen(renderer, mDown, m); from = m; });
       if (bloom) for (let i = 4; i >= 0; i--) { mUp.uniforms.tS.value = from.texture; mUp.uniforms.tB.value = mips[i].texture; mUp.uniforms.uPx.value.set(1 / from.width, 1 / from.height); drawScreen(renderer, mUp, ups[i]); from = ups[i]; }
       const u = mGrade.uniforms;
-      u.uBloom.value = .8 * graphics.glow;
+      u.uBloom.value = .8 * graphics.bloom; u.uBright.value = 1.24 * graphics.brightness; u.uColor.value = 1.04 * graphics.color;
       u.tC.value = main.texture; u.tB.value = from.texture; u.tO.value = aoB.texture; u.tD.value = depth; u.uAO.value = tier.contact ? .85 : 0;
       u.uIVP.value.multiplyMatrices(cam.matrixWorld, cam.projectionMatrixInverse);
-      u.uFogC.value.copy(air.fog); u.uMistC.value.copy(air.mist); u.uMist.value = air.mistAmount; u.uFar.value = air.far; u.uFade.value = air.fade; u.uVig.value = air.vignette;
+      u.uFogC.value.copy(air.fog); u.uMistC.value.copy(air.mist); u.uMist.value = air.mistAmount * graphics.mist; u.uFar.value = air.far; u.uFade.value = air.fade; u.uVig.value = air.vignette * graphics.vignette;
       drawScreen(renderer, mGrade, null);
     }
   };

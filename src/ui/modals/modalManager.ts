@@ -1,4 +1,5 @@
 import { renderControls } from './controlsModal';
+import { renderGraphics } from './graphicsModal';
 import { openLootFilter } from './lootFilterModal';
 import { wishes } from '../../data/mirage';
 import { openHideoutEditor } from './hideoutModal';
@@ -73,6 +74,7 @@ export function openModal(id) {
   document.querySelectorAll('.modal-box').forEach(b => b.classList.add('hidden'));
   document.getElementById('modal-'+id).classList.remove('hidden');
   if (id === 'controls') renderControls();
+  if (id === 'graphics') renderGraphics();
   if (id === 'hideout') openHideoutEditor();
   if (id === 'characters') renderCharSelectModal();
   if (id === 'class') renderClassModal();

@@ -32,7 +32,7 @@ function seal(id: string) {
 let stone, depth, leafMaterials: Record<string, any>, shaftMaterial;
 const mixHex = (a: string, b: string, t: number) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString();
 
-export function buildWorld(renderer, group, id: string, density: number): World {
+export function buildWorld(renderer, group, id: string): World {
   const { grid, mapW: w, mapH: h } = runtime, [surface, border, rock, second, glint] = landscapes[id] || landscapes.overrealm;
   const at = (x: number, z: number) => x >= 0 && z >= 0 && x < w && z < h && grid[z * w + x] === 1;
   let seed = (runtime.mapSeed || 1) + 7;
@@ -145,7 +145,7 @@ export function buildWorld(renderer, group, id: string, density: number): World 
       world.meshes.push(near, caster);
     }
   }
-  if (surface === 'loam' && id !== 'simulacrum') grove(world, group, at, rand, w, h, density, second, glint, border);
+  if (surface === 'loam' && id !== 'simulacrum') grove(world, group, at, rand, w, h, second, glint, border);
   if (built) shafts(world, group, at, rand, w, h);
   return world;
 }
@@ -193,11 +193,11 @@ function foliage(root: string, tip: string, sway: number) {
   return mat;
 }
 let bladeGeometry, fernGeometry;
-function grove(world: World, group, at, rand, w: number, h: number, density: number, second: string, glint: string, border: string) {
+function grove(world: World, group, at, rand, w: number, h: number, second: string, glint: string, border: string) {
   leafMaterials ??= {};
   const key = second + glint, pair = leafMaterials[key] ??= [foliage(mixHex(second, '#0a1c10', .75), mixHex(second, glint, .35), 1), foliage(mixHex(second, '#06170c', .7), mixHex(second, glint, .2), .4)];
   bladeGeometry ??= blades(); fernGeometry ??= fern();
-  const patches = [new Map<string, any[]>(), new Map<string, any[]>()], o = new THREE.Object3D(), per = Math.round((border === 'grave' ? 5 : 9) * density);
+  const patches = [new Map<string, any[]>(), new Map<string, any[]>()], o = new THREE.Object3D(), per = border === 'grave' ? 5 : 9;
   const wave = (x: number, z: number) => sin(x * .011 + 3 * sin(z * .006)) * sin(z * .013 + 2 * sin(x * .005));
   for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) {
     if (!at(x, z)) continue;
@@ -213,6 +213,8 @@ function grove(world: World, group, at, rand, w: number, h: number, density: num
   }
   patches.forEach((map, kind) => { for (const list of map.values()) {
     const mesh = new THREE.InstancedMesh(kind ? fernGeometry : bladeGeometry, pair[kind], list.length);
+    // Shuffled, so drawing only part of a patch thins it evenly.
+    for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
     list.forEach((m, i) => mesh.setMatrixAt(i, m));
     mesh.receiveShadow = true; mesh.computeBoundingSphere(); group.add(mesh); world.meshes.push(mesh); world.grass.push(mesh);
   } });

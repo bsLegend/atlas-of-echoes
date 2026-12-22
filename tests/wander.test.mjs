@@ -6,7 +6,7 @@ const {SKILLS}=await load('data/skills');
 const {affixPool}=await load('data/affixes');
 const {benchRecipes}=await load('data/bench');
 const {weaponById,weapons,weaponError}=await load('data/weapons');
-const {normalizeItem,getVaalPool,rollAffixValue}=await load('state/items');
+const {normalizeItem,getVaalPool,rollVaalImplicit,rollAffixValue}=await load('state/items');
 const {skillAtLevel}=await load('data/skillLevels');
 const {calculateSkillDamage}=await load('engine/skillDamage');
 const {update}=await load('engine/update');
@@ -19,15 +19,22 @@ test('all equipment, bench, jewel and corruption stats have explicit valid tags'
   const {MOD_TAGS,modTagsFor,tagsForStats}=await load('data/modTags');
   const {jewelPool,jewelBones,themes,corruptions,bases,uniqueJewels}=await load('data/jewels');
   const {VAAL_IMPLICIT_POOL,VAAL_RING_IMPLICITS}=await load('data/currencies');
-  const valid='attack caster critical physical damage elemental fire cold lightning chaos ailment life mana defense resistance speed gem aura curse'.split(' ');
-  for (const tags of Object.values(MOD_TAGS)) assert.ok(tags.every(tag=>valid.includes(tag)));
+  const valid='attribute attack caster crit physical damage elemental fire cold lightning chaos ailment life mana defense resistance speed gem aura curse flask charge projectile rarity quantity cooldown area crafting passive stun brand totem'.split(' ');
+  for (const [stat,tags] of Object.entries(MOD_TAGS)) {
+    assert.ok(tags.length && tags.every(tag=>valid.includes(tag)),stat);
+    assert.equal(new Set(tags).size,tags.length,stat);
+  }
   const check=k=>assert.ok(Object.hasOwn(MOD_TAGS,k),k);
+  const {STAT_META}=await load('data/statsMeta');
+  Object.keys(STAT_META).forEach(check);
+  for (const base of weaponById.values()) for (const mod of base.implicit || []) check(mod.stat);
+  const {SYNDICATE_SEQUENCES,DESECRATED_MOD_POOL}=await load('data/leagues');
   const items=Object.entries(weapons).map(([weaponType,[,tags]])=>({slot:'weapon',weaponType,tags}));
   for (const defenceBase of ['str','dex','int']) {
     for (const slot of ['helm','chest','gloves','boots','amulet','ring1','belt']) items.push({slot,defenceBase});
     for (const offhandType of ['focus','shield','quiver']) items.push({slot:'offhand',offhandType,defenceBase});
   }
-  const mods=[...jewelBones,...corruptions,...VAAL_RING_IMPLICITS,...Object.values(VAAL_IMPLICIT_POOL).flat()];
+  const mods=[...DESECRATED_MOD_POOL,...Object.values(SYNDICATE_SEQUENCES).flat(),...jewelBones,...corruptions,...VAAL_RING_IMPLICITS,...Object.values(VAAL_IMPLICIT_POOL).flat()];
   for (const item of items) mods.push(...affixPool(item),...benchRecipes({...item,itemLevel:100}));
   for (const jewel of bases) mods.push(...jewelPool({jewel,ilvl:85}));
   for (const u of Object.values(uniqueJewels)) Object.keys(u.stats||{}).forEach(check);
@@ -48,6 +55,26 @@ test('all equipment, bench, jewel and corruption stats have explicit valid tags'
     assert.deepEqual(m.tags,tagsForStats(m.stat,bonus?.stat));
   }
   assert.deepEqual(modTagsFor('unknown'),[]);
+});
+
+test('hidden modifier tags cover attributes, critical strikes, life, skill levels and mixed rolls',async()=>{
+  const {MOD_TAGS,modTagsFor}=await load('data/modTags');
+  for (const stat of 'str dex int allAttributes strPct dexPct intPct'.split(' '))
+    assert.deepEqual(modTagsFor(stat),['attribute']);
+  for (const [stat,tags] of Object.entries(MOD_TAGS)) {
+    if (/Level$|Lvl$/.test(stat)) assert.ok(tags.includes('gem'),stat);
+    if (/crit/i.test(stat) || ['bowMulti','seqSniperFocus'].includes(stat)) assert.ok(tags.includes('crit'),stat);
+    if (/life|^hp/i.test(stat) || ['leech','physLeech','flaskRecovery','seqRecoupPct'].includes(stat))
+      assert.ok(tags.includes('life'),stat);
+  }
+  assert.deepEqual(modTagsFor('fireRes').sort(),['elemental','fire','resistance']);
+  const it=wand('opal_wand',[{stat:'localPhys',val:20},{stat:'physDmgPct',val:10},
+    {stat:'hp',val:10,bonus:{stat:'str',val:2}}]);
+  for (const mod of it.mods.slice(0,2)) assert.deepEqual([...mod.tags].sort(),['attack','damage','physical']);
+  assert.ok(rollVaalImplicit(it).tags.length);
+  const saved=JSON.parse(JSON.stringify(it));
+  assert.ok(saved.mods.every(m=>!('tags' in m)));
+  assert.deepEqual(normalizeItem(saved).mods[2].tags,['life','attribute']);
 });
 
 test('attack bases block caster rolls on all paths and preserve the ordinary wand pool',()=>{

@@ -1,3 +1,4 @@
+import { tagsForStats } from '../data/modTags';
 import { wandTiers } from '../data/wandAffixes';
 import { metaNames } from '../data/bench';
 import { bases, sizes, uniqueJewels, jewelTier, voicesRoll, jewelPool, clusterSize, themes, corruptions } from '../data/jewels';
@@ -268,7 +269,15 @@ export function fillAffixes(it, count:number, quality=1, rarityBonus=1, classId=
 }
 
 // Re-link the flat crafting list and the two groups after a JSON/worker round trip.
+// Recompute on load and after crafting. Derived tags stay out of character saves.
+function attachModTags(it, mod) {
+  const stat = it.slot === 'weapon' && mod.stat === 'physDmgPct' ? 'localPhys' : mod.stat;
+  const tags = themes[it.cluster?.theme]?.notables[stat]?.tags ?? tagsForStats(stat, mod.bonus?.stat);
+  Object.defineProperty(mod, 'tags', {value:tags, enumerable:false, configurable:true});
+}
+
 function syncAffixes(it) {
+  if (it.baseStat) attachModTags(it, it.baseStat);
   it.prefixes = [];
   it.suffixes = [];
   const cap = it.rarity === 'magic' ? 1 : 3;
@@ -283,6 +292,7 @@ function syncAffixes(it) {
     m.val ??= m.value;
     m.value = m.val;
     m.statKey = m.stat;
+    attachModTags(it, m);
     m.id ||= m.stat;
     if (it.weaponType==='wand_1h' || !m.affixId) m.affixId = family(m.stat,it.weaponType);
     if (m.sequence && typeof m.tier === 'string') { m.sequenceTier = m.tier; m.tier = 1; }
@@ -327,7 +337,9 @@ export function rollVaalImplicit(item, excluded: string[] = []) {
     if (r <= 0) { tpl = pool[i]; break; }
   }
   const val = tpl.min + Math.floor(Math.random() * (tpl.max - tpl.min + 1));
-  return { id:tpl.stat, affixId:tpl.stat, kind:'implicit' as const, tier:1, statKey:tpl.stat, value:val, stat: tpl.stat, val, min: tpl.min, max: tpl.max, source: 'corruption' };
+  const implicit = { id:tpl.stat, affixId:tpl.stat, kind:'implicit' as const, tier:1, statKey:tpl.stat, value:val, stat: tpl.stat, val, min: tpl.min, max: tpl.max, source: 'corruption' };
+  attachModTags(item, implicit);
+  return implicit;
 }
 
 function hydrateUniqueWeapon(it) {

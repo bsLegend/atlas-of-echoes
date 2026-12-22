@@ -15,7 +15,7 @@ export const landscapes: Record<string, string[]> = {
   cemetery: ['loam','grave','#3c424c','#827d73','#b9cccc'],
   defiled_cathedral: ['marble','spire','#323047','#847e92','#c07dfb'],
   beach: ['sand','reef','#746253','#698d85','#ffb686'],
-  tropical_island: ['sand','fern','#594e38','#288064','#dfdb68'],
+  tropical_island: ['sand','fern','#594e38','#288064','#dfdb68','#b3a06c'],
   canyon: ['clay','strata','#723f29','#b26c3c','#ffc272'],
   atoll: ['sand','ice','#325469','#5e98ad','#bbffff'],
   shore: ['sand','reef','#485565','#4b8793','#b2dfef'],

@@ -28,7 +28,7 @@ export function figureMaterial(options: { bones?: any; far?: boolean; ice?: bool
       .replace('#include <beginnormal_vertex>', (bones ? 'mat4 figure=posed();\n' : '') + 'vec3 objectNormal=' + (bones ? 'mat3(figure)*normal;' : 'normal;'))
       .replace('#include <begin_vertex>', 'vMat=aMat; vRest=position; vec3 transformed=' + (bones ? '(figure*vec4(position,1.)).xyz; vGlow=iGlow; vTint=iTint; vGone=iAnim.w;' : 'position;'))
       .replace('#include <project_vertex>', '#include <project_vertex>\n vWorld=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;');
-    shader.fragmentShader = 'varying vec4 vMat; varying vec3 vRest,vWorld; uniform float uTime; uniform vec3 uRune;\n' +
+    shader.fragmentShader = 'varying vec4 vMat; varying vec3 vRest,vWorld; uniform float uTime; uniform vec3 uRune,uRim;\n' +
       (bones ? 'varying vec4 vGlow,vTint; varying float vGone;\n' : '') + noiseGLSL + fieldGLSL + shader.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
         ${bones ? `float dn=0.; if(vGone>0.){dn=n3(vRest*.32)*.7+n3(vRest*1.3)*.3; if(dn<vGone)discard;}` : ''}
@@ -64,7 +64,7 @@ export function figureMaterial(options: { bones?: any; far?: boolean; ice?: bool
         reflectedLight.directDiffuse*=mix(1.,ao,.45); reflectedLight.directSpecular*=ao;
         reflectedLight.indirectDiffuse+=near*ao*material.diffuseColor+near*ao*material.specularColor*.35;
         float edge=pow(1.-saturate(dot(normal,normalize(vViewPosition))),2.6);
-        totalEmissiveRadiance+=edge*ao*${bones ? 'vec3(.3,.5,.95)' : 'vec3(.13,.29,.6)'}*(.35+.65*saturate(wn.y*.7-wn.z*.8+.2))${bones ? '+edge*vGlow.a*vTint.rgb*.42' : ''};`);
+        totalEmissiveRadiance+=edge*ao*uRim*${bones ? '1.' : '.6'}*(.35+.65*saturate(wn.y*.7-wn.z*.8+.2))${bones ? '+edge*vGlow.a*vTint.rgb*.42' : ''};`);
   };
   mat.customProgramCacheKey = () => ['figure', !!bones, !!far].join();
   return mat;

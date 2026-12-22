@@ -1,7 +1,11 @@
 # 013 — Astral rendering pipeline
 
-- The look is Astral Arcane: midnight blue ambience, warm torchlight, gold inlay and
+- The look is Astral Arcane: painterly contrast, warm torchlight, gold inlay and
   glowing runes. Keep strong colour for skills, rarity and danger.
+- `src/render/astral/moods.ts` gives every map its own light source, such as desert sun,
+  candlelight or an overcast sky. Moonlight belongs to the hideout and cemetery. Add a mood
+  with each new landscape. Take light, haze and shadow colours from it instead of fixing
+  them in shaders, and keep them near neutral because the ground is already coloured.
 - Sculptures live in `scripts/sculpt/` as signed-distance shapes. After changing one, run
   `node scripts/sculpt/bake.mjs <name>` and commit `public/assets/models/<name>.bin`.
   Every file holds several levels of detail. The last one of a character only casts shadows.

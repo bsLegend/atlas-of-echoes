@@ -83,17 +83,17 @@ export function cloudTexture(renderer) {
   return out.texture;
 }
 
-export interface GroundLook { base: string; second: string; glow: string; inlay: boolean; water: boolean; wet: number; seal?: any }
+export interface GroundLook { base: string; second: string; glow: string; sea: string; inlay: boolean; water: boolean; wet: number; seal?: any }
 export function groundMaterial(renderer, kind: string, mask, width: number, height: number, look: GroundLook) {
   const [tone, slope] = synthesize(renderer, kind), color = (c: string) => new THREE.Color(c);
   const own = { tA: { value: tone }, tN: { value: slope }, tM: { value: mask }, tSeal: { value: look.seal ?? mask }, uSize: { value: new THREE.Vector2(width, height) },
-    uC1: { value: color(look.base) }, uC2: { value: color(look.second) }, uGlow: { value: color(look.glow) }, uWet: { value: look.wet } };
+    uC1: { value: color(look.base) }, uC2: { value: color(look.second) }, uGlow: { value: color(look.glow) }, uSea: { value: color(look.sea) }, uWet: { value: look.wet } };
   const mat = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1, envMapIntensity: .9 });
   mat.defines = { ...mat.defines, ...(look.inlay && { INLAY: '' }), ...(look.water && { WATER: '' }), ...(look.seal && { SEAL: '' }) };
   mat.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, shared, own);
     shader.vertexShader = 'varying vec3 vW;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vW=(modelMatrix*vec4(position,1.)).xyz;');
-    shader.fragmentShader = `varying vec3 vW;uniform sampler2D tA,tN,tM,tSeal;uniform vec2 uSize;uniform vec3 uC1,uC2,uGlow,uHero;uniform float uTime,uWet;float gR,gM,gC;vec3 gN,gE;\n` + cloudGLSL + fieldGLSL + shader.fragmentShader
+    shader.fragmentShader = `varying vec3 vW;uniform sampler2D tA,tN,tM,tSeal;uniform vec2 uSize;uniform vec3 uC1,uC2,uGlow,uSea,uHero;uniform float uTime,uWet;float gR,gM,gC;vec3 gN,gE;\n` + cloudGLSL + fieldGLSL + shader.fragmentShader
       .replace('#include <color_fragment>', `
         vec2 p=vW.xz; vec4 A=texture2D(tA,p/512.),Q=texture2D(tN,p/512.);
         float big=nf(p*.0042),mid=nf(p*.017+3.),mask=texture2D(tM,p/uSize).r;
@@ -125,7 +125,7 @@ export function groundMaterial(renderer, kind: string, mask, width: number, heig
         { // Shoreline: waves roll in and leave a line of foam.
           float t=uTime*.5,w1=nf(p*.012+vec2(t*.16,-t*.1)),w2=ng(p*.031-vec2(t*.2,t*.13)),sea=1.-mk;
           float shore=mask+(w1-.5)*.24+.05*sin(uTime*.8+p.x*.01),foam=smoothstep(.3,.36,shore)*smoothstep(.5,.4,shore)+smoothstep(.62,.74,w2)*.2*smoothstep(.06,.3,mask);
-          vec3 deep=mix(vec3(.004,.02,.05),vec3(.012,.12,.15),smoothstep(0.,.42,mask));
+          vec3 deep=uSea*vec3(.3,1.,1.)*mix(.09,.4,smoothstep(0.,.42,mask));
           al=mix(al,deep+foam*.55,sea);gR=mix(gR,.24+foam*.6,sea);gN.xy=mix(gN.xy,(vec2(w1,w2)-.5)*.75,sea);gC*=mk;gM*=mk;gE=gE*mk+uGlow*sea*foam*.05;
         }
         #else

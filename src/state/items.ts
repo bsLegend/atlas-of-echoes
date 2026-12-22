@@ -3,7 +3,7 @@ import { bases, sizes, uniqueJewels, jewelTier, voicesRoll, jewelPool, clusterSi
 import type { Item, OffhandType, WeaponType } from '../types';
 import { normalizeEnergy } from '../data/energy';
 import { localDamageLabel } from '../data/statsMeta';
-import { affixPool, CLASS_SMART_STATS, family, localDamageTypes, isWeaponLocal, type EquipmentTier } from '../data/affixes';
+import { affixPool, hybridPhysTiers, CLASS_SMART_STATS, family, localDamageTypes, isWeaponLocal, type EquipmentTier } from '../data/affixes';
 import { identifyBase, pickWeaponBase, weaponById, uniqueOffhands, weapons, starters } from '../data/weapons';
 export { hasItemTag } from '../data/weapons';
 import { rollShrines } from '../data/mirage';
@@ -286,6 +286,15 @@ function syncAffixes(it) {
       const t = def.tiers.find(t=>t.tier === 3);
       if (t) { m.min = Math.min(m.val,t.min); m.max = Math.max(m.val,t.max); }
     }
+    // Preserve legacy rolls while letting a Divine Orb use the new tier ranges.
+    if (m.stat === 'hybridPhys' && !m.bonus) {
+      const tier = hybridPhysTiers.find(t=>t.tier === m.tier);
+      if (tier) {
+        m.min = tier.min;
+        m.max = tier.max;
+        m.bonus = {...tier.bonus,val:3*m.val};
+      }
+    }
     m.kind ||= def?.kind || (['res','crit','critMulti','atkSpd','cdr','leech','hpRegen','mpRegen'].includes(m.stat) ? 'suffix' : 'prefix');
     if (!m.fractured && it[m.kind+'es'].length >= cap) m.kind = m.kind === 'prefix' ? 'suffix' : 'prefix';
     it[m.kind+'es'].push(m);
@@ -429,7 +438,7 @@ export function rebuildItemStats(it) {
     st.hp = (st.hp || 0)+st.hybridLife;
     st.armor = (st.armor || 0)+2*st.hybridLife;
   }
-  if (st.hybridPhys) st.accuracy = (st.accuracy || 0)+3*st.hybridPhys;
+
   if (base) {
     rebuildWeapon(it,st,base);
     if (it.rarity === 'unique') return;

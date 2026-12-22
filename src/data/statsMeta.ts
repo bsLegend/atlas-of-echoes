@@ -106,7 +106,7 @@ const gearLabels = {
   maxFireRes:'%Maximum Fire Resistance', maxColdRes:'%Maximum Cold Resistance', maxLightRes:'%Maximum Lightning Resistance',
   elemRes:'%All Elemental Resistances', maxRes:'%Maximum Elemental Resistances',
   mpPct:'%Increased Maximum Mana', armorPct:'%Increased Armour', evaPct:'%Increased Evasion', esPct:'%Increased Energy Shield',
-  hybridLife:'Life and twice as much Armour', hybridPhys:'%Physical Damage and triple Accuracy',
+  hybridLife:'Life and twice as much Armour', hybridPhys:'%Physical Damage and Accuracy',
   burstStep:'%Cast Speed per Burst Step', burstHit:'%More Burst Hit Damage per Step',
   burstAuto:'%Cast Speed for Automatic Burst',
   moveSpeed:'%Increased Movement Speed', avoidSlow:'%Chance to Avoid Chill, Freeze and Slow',

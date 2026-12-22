@@ -1,6 +1,5 @@
 import { captureBinding } from './modals/controlsModal';
 import { renderFilterList } from './modals/lootFilterModal';
-import { collectMedium, spaceError } from '../state/gems';
 import { initHideoutEditor } from './modals/hideoutModal';
 import { interactDelirium, exitSimulacrum, startWave } from '../engine/leagues/delirium';
 import { lootLabels } from '../render/lootLabels';
@@ -31,7 +30,7 @@ import { claimShrine, openStrongbox, tryInteractMapEventNearby } from '../engine
 
 import { enterHideout } from '../engine/mapGen';
 
-import { spawnFloater } from '../engine/update';
+import { collectDrop, pickUpNearest } from '../engine/pickup';
 
 import { audio } from '../render/audio';
 
@@ -42,8 +41,6 @@ import { adjustMinimapZoom, panTabMap, resetTabMapOffset } from '../render/minim
 import { saveGame, savePrefs, setDockScale, setMinimapOpacity } from '../state/save';
 
 import { clearGameplayInput, runtime, state } from '../state/store';
-import { collectCard } from '../state/divination';
-import { inventoryCapacity } from '../engine/ascendancy';
 
 import { showLootBanner, toggleHudDrawer, triggerDivineAlert, updateHUD, useFlask } from './hud';
 
@@ -228,35 +225,12 @@ export function initInput() {
         const sp = typeof worldToScreen === 'function' ? worldToScreen(l.x, l.y, 12) : null;
         const screenHit = sp && Math.hypot(sp.x - e.clientX, sp.y - e.clientY) < 42;
         if (clickedLabel ? clickedLabel === l : screenHit || Math.hypot(l.x-runtime.mouse.wx, l.y-runtime.mouse.wy) < 36) {
-          if (l.kind === 'inverse') {
-            for (let copy = 0; copy < l.amt; copy++) {
-              state.inverseImages.push({ wheelId:null, stats:{ ...l.image.stats } });
-            }
-            runtime.groundLoot.splice(i, 1);
-            showLootBanner(`Inverse Image ×${l.amt} · Select a Mastery in the Passive Tree to socket it`, 'text-amber-300');
-            saveGame();
-            return;
-          }
-          if (l.kind === 'card') {
-            collectCard(l.cardId, l.amt);
-            spawnFloater(runtime.player.x, runtime.player.y-26, l.label, l.color, true);
-            runtime.groundLoot.splice(i, 1); saveGame(); return;
-          }
-          if (l.kind === 'gem' || l.kind === 'medium') {
-            const error = l.kind === 'gem' ? spaceError() : collectMedium(l.gem);
-            if (error) { showLootBanner(error, 'text-rose-400'); return; }
-            if (l.kind === 'gem') state.gemInventory.push(l.gem);
-            spawnFloater(runtime.player.x, runtime.player.y-26, l.label, l.color || '#67e8f9', true);
-            runtime.groundLoot.splice(i, 1); updateHUD(); saveGame(); return;
-          }
-          if (l.kind === 'currency') {
-            state.currencies[l.curId] = (state.currencies[l.curId]||0) + l.amt;
-            runtime.groundLoot.splice(i, 1); updateHUD(); saveGame(); return;
-          } else if (state.inventory.length < inventoryCapacity()) {
-            state.inventory.push(l.item);
-            spawnFloater(runtime.player.x, runtime.player.y - 26, `+ ${l.item.name}`, '#facc15', false);
-            runtime.groundLoot.splice(i, 1); updateHUD(); saveGame(); return;
-          }
+          const error = collectDrop(l);
+          if (!error) return;
+          // With a full backpack the click still moves the player.
+          if (l.kind === 'item') continue;
+          showLootBanner(error, 'text-rose-400');
+          return;
         }
       }
       runtime.mouse.left = true;
@@ -346,6 +320,7 @@ export function initInput() {
     }
     else if (e.code === keys.hp) useFlask('hp');
     else if (e.code === keys.mp) useFlask('mp');
+    else if (e.code === keys.pickup) { if (!e.repeat) pickUpNearest(); }
     else if (e.code === keys.map) openModal('map');
     else if (e.code === keys.skills) openModal('skills');
     else if (e.code === keys.tree) openModal('tree');

@@ -173,18 +173,6 @@ for (let i=0;i<9;i++) {
   }
 }
 
-export function fractureGeometry() {
-  const vertices:number[]=[];
-  for (const [x,y,u,v] of fractures) {
-    const w=.016*(1-Math.hypot(x,y))/Math.hypot(u-x,v-y);
-    const dx=(v-y)*w, dy=(x-u)*w;
-    vertices.push(x+dx,0,y+dy,x-dx,0,y-dy,u,0,v);
-  }
-  const geo=new THREE.BufferGeometry();
-  geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
-  return geo;
-}
-
 export function pulseGeometry() {
   const geo = new THREE.RingGeometry(.8,1,36,1,-1.25,2.5);
   geo.translate(-.85,0,0);

@@ -16,7 +16,7 @@ Tailwind CSS and Three.js load via CDN in `index.html`; GitHub Pages deploys `di
 - `src/data/` — Pure static data & tree builders (`skills.ts`, `uniques.ts`, `passiveTree.ts`, `atlasTree.ts`, `leagues.ts`, etc.).
 - `src/state/` — State container (`store.ts`), persistence (`save.ts`), items (`items.ts`), stats (`stats.ts`).
 - `src/engine/` — Simulation (`combat.ts`, `update.ts`, `mapGen.ts`, `loot.ts`, `spatial.ts`, `pactspirits.ts`, `leagues/`).
-- `src/render/` — `engine3d.ts`, `renderer.ts`, `sprites.ts`, `chunks.ts`, `canvas.ts`, `minimap.ts`, `audio.ts`.
+- `src/render/` — `engine3d.ts`, `astral/` (3D scene; models are baked by `scripts/sculpt/`), `renderer.ts`, `sprites.ts`, `chunks.ts`, `canvas.ts`, `minimap.ts`, `audio.ts`.
 - `src/ui/` — `delegation.ts`, `hud.ts`, `tooltip.ts`, `input.ts`, and `modals/` (13 modals).
 - `public/assets/` — Static item/pet `.webp` sprites copied into `dist/assets/`.
 

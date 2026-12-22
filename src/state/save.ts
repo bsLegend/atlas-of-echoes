@@ -42,6 +42,7 @@ import { LOOT_FILTER_ORDER } from '../engine/loot';
 import { audio } from '../render/audio';
 
 import { setCameraZoom } from '../render/canvas';
+import { graphics, qualityModes } from '../render/astral/quality';
 
 import { setMinimapZoom } from '../render/minimap';
 
@@ -782,6 +783,12 @@ export function setMinimapOpacity(percent = minimapOpacity) {
   return alpha;
 }
 
+export function setGraphicsQuality(mode = 'auto') {
+  graphics.mode = qualityModes.includes(mode) ? mode : 'auto';
+  const select = document.getElementById('graphicsQuality') as HTMLSelectElement | null;
+  if (select) select.value = graphics.mode;
+}
+
 export function savePrefs() {
   try {
     localStorage.setItem(PREFS_KEY, JSON.stringify({
@@ -789,6 +796,7 @@ export function savePrefs() {
       muted: !!audio.muted,
       dockScale,
       minimapOpacity,
+      graphics: graphics.mode,
       camZoom: runtime?.cam?.targetZoom || 1,
       minimapZoom: runtime?.minimapZoom || 1
     }));
@@ -798,6 +806,7 @@ export function savePrefs() {
 export function applyPrefs(prefs) {
   setDockScale(prefs?.dockScale ?? 100);
   setMinimapOpacity(prefs?.minimapOpacity ?? 100);
+  setGraphicsQuality(prefs?.graphics);
   if (!prefs || typeof prefs !== 'object') return;
   if (typeof prefs.muted === 'boolean') audio.muted = prefs.muted;
   if (typeof prefs.volume === 'number' && !Number.isNaN(prefs.volume)) {

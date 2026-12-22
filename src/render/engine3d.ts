@@ -1,5 +1,5 @@
 import { effectBatch, modelInstances } from './instances';
-import { arrowGeometry, arrowMaterial, boundaryGeometry, boundaryStyle, bowShot, fractureGeometry, moteMaterial, pulseGeometry, shieldMaterial } from './combatArt';
+import { arrowGeometry, arrowMaterial, boundaryGeometry, boundaryStyle, bowShot, moteMaterial, pulseGeometry, shieldMaterial } from './combatArt';
 import { border, extent } from '../data/hideout';
 import { cathedral } from './cathedral';
 import { createBladeVortex } from './bladeVortex';
@@ -14,11 +14,15 @@ import { buildLeagueModel, modelSizes, type LeagueModel } from './leagueModels';
 import { animateClock } from './leagueRelics';
 import { poseTruck } from './leagueConvoy';
 import { buildFissure, updateFissure } from './abyssFissure';
-import { sanctuaryFloor, sanctuarySky, skyCrop, buildStation } from './sanctuary';
-import { monsterCrowd } from './monsterCrowd';
-import { buildMonster } from './monsterRig';
-import { BIOMES } from '../data/biomes';
-import { heroRig } from './heroRig';
+import { sanctuaryFloor, sanctuarySky, skyCrop, buildStation, stationColors } from './sanctuary';
+import { actorStage, newActor } from './astral/actors';
+import { Chip, Fire, Glow, Orb, Smoke, Spark, Star, Trail, effects, element, glow } from './astral/fx';
+import { chartMaterial, cloudTexture } from './astral/ground';
+import { postPipeline, starlight } from './astral/pipeline';
+import { governor } from './astral/quality';
+import { heroNames, loadSculpture, mobNames, propNames } from './astral/sculptures';
+import { fieldSpan, initShared, rgb, shared } from './astral/shared';
+import { buildWorld, disposeWorld, shaftOf } from './astral/world';
 
 import { TILE_SIZE } from '../data/constants';
 
@@ -36,7 +40,7 @@ import { uniqueDropStyle } from './uniqueStyle';
 
 import { passesLootFilter } from '../engine/loot';
 
-import { buildTerrain, landscapeId } from './terrain';
+import { landscapeId, landscapes } from './terrain';
 import { gatePool } from './waygate';
 
 import { LOOT_TIERS } from '../state/items';
@@ -47,23 +51,43 @@ import { runtime, state } from '../state/store';
 
 
 
-function enemyGlow(e,mat) {
-  if (e.hitFlash > 0) { mat.emissive.set('#ffffff'); mat.emissiveIntensity = 0.9; }
-  else if (e.aiState === 'lunge_windup') { mat.emissive.set('#d97706'); mat.emissiveIntensity = 0.55; }
-  else if (e.mods?.some(m=>m.id==='consecrator')) { mat.emissive.set('#fef08a'); mat.emissiveIntensity = 0.35; }
-  else if (e.magmaBarrierActive) { mat.emissive.set('#ea580c'); mat.emissiveIntensity = 0.50; }
-  else if (e.inStasis && e.brokenOut) { mat.emissive.set('#fbbf24'); mat.emissiveIntensity = 0.85; }
-  else if (e.inStasis) { mat.emissive.set('#9333ea'); mat.emissiveIntensity = e.isLegionHoard ? 0.23 : 0.48; }
-  else if (e.ailments?.isIgnited || e.ashBurn > 0) { mat.emissive.set(e.ashBurn > 0 ? '#ea580c' : '#f97316'); mat.emissiveIntensity = e.ashBurn > 0 ? 0.65 : 0.55; }
-  else if (e.ailments?.chillEffect > 0) { mat.emissive.set('#38bdf8'); mat.emissiveIntensity = 0.55; }
-  else if (e.ailments?.shockEffect > 0) { mat.emissive.set('#fde047'); mat.emissiveIntensity = 0.55; }
-  else if (e.shrineBuffId && SHRINES[e.shrineBuffId]) { mat.emissive.set(SHRINES[e.shrineBuffId].color); mat.emissiveIntensity = 0.42; }
-  else { mat.emissiveIntensity = 0; }
-  if (!e.isLegionHoard && !(e.hitFlash > 0)) mat.emissiveIntensity *= .34;
+// Status light, kept dim enough that the sculpt stays readable underneath.
+function enemyGlow(e, actor) {
+  let color = '', power = 0;
+  if (e.hitFlash > 0) { color = '#ffffff'; power = .75; }
+  else if (e.aiState === 'lunge_windup') { color = '#d97706'; power = .5; }
+  else if (e.mods?.some(m=>m.id==='consecrator')) { color = '#fef08a'; power = .12; }
+  else if (e.magmaBarrierActive) { color = '#ea580c'; power = .3; }
+  else if (e.inStasis) { color = e.brokenOut ? '#fbbf24' : '#9333ea'; power = e.brokenOut ? .4 : .3; }
+  else if (e.ashBurn > 0) { color = '#ea580c'; power = .28; }
+  else if (e.ailments?.isIgnited) { color = '#f97316'; power = .24; }
+  else if (e.ailments?.chillEffect > 0) { color = '#38bdf8'; power = .2; }
+  else if (e.ailments?.shockEffect > 0) { color = '#fde047'; power = .18; }
+  else if (e.shrineBuffId && SHRINES[e.shrineBuffId]) { color = SHRINES[e.shrineBuffId].color; power = .16; }
+  if (!color) { actor.glow[0] = actor.glow[1] = actor.glow[2] = 0; return; }
+  const c = rgb(color);
+  for (let i = 0; i < 3; i++) actor.glow[i] = c[i] * power;
 }
 
+const instancedProps = ['hoard','charge','remnant','runic','cache','digSite','vault'] as const;
+const meleeClasses = new Set(['berserker', 'elementalist', 'assassin', 'druid']);
+
 export const Engine3D = {
-  crowd: null,
+  actors: null as ReturnType<typeof actorStage>,
+  fx: null as ReturnType<typeof effects>,
+  post: null as ReturnType<typeof postPipeline>,
+  quality: null as ReturnType<typeof governor>,
+  world: null as ReturnType<typeof buildWorld>,
+  air: null,
+  hero: null,
+  frustum: null,
+  shown: new WeakSet<object>(),
+  lastDraw: 0,
+  frameAt: undefined as number | undefined,
+  _projView: null,
+  _sphere: null,
+  detailZoom: 1,
+  propsReady: false,
   effectBatches: null,
   active: false,
   scene: null,
@@ -72,16 +96,13 @@ export const Engine3D = {
   worldGroup: null,
   dynGroup: null,
   heroRig: null,
-  heroClassId: null,
   heroPets: [],
   chargeOrbs: [],
   shots: null,
   winterOrbMesh: null,
   bladeVortex: null,
   dirLight: null,
-  rimLight: null,
   playerLight: null,
-  vfxLights: [],
   enemyPool: new Map(),
   visibleEnemies: [] as typeof runtime.enemies,
   models: null,
@@ -140,62 +161,114 @@ export const Engine3D = {
       this._rayVec = new THREE.Vector3();
       this._rayDir = new THREE.Vector3();
       const cw = window.innerWidth || 1280, ch = window.innerHeight || 720;
-      this.renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, powerPreference: 'high-performance' });
+      // The pipeline renders off screen, so the canvas itself needs no smoothing.
+      this.renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: false, powerPreference: 'high-performance' });
       this.renderer.setSize(cw, ch, false);
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
-      if (this.renderer.shadowMap) {
-        this.renderer.shadowMap.enabled = true;
-        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-      }
-      if (THREE.ACESFilmicToneMapping !== undefined) {
-        this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        this.renderer.toneMappingExposure = 1.2;
-      }
+      this.renderer.shadowMap.enabled = true;
+      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      this.renderer.toneMapping = THREE.NoToneMapping;
+      initShared();
+      shared.uNoise.value = cloudTexture(this.renderer);
 
       this.scene = new THREE.Scene();
-      this.scene.background = new THREE.Color('#070910');
-      this.scene.fog = new THREE.FogExp2('#070910', 0.00055);
+      this.scene.background = new THREE.Color(0x010103);
+      this.scene.environment = starlight(this.renderer);
       this.cam = new THREE.PerspectiveCamera(34, cw / Math.max(1, ch), 20, 4400);
+      this.frustum = new THREE.Frustum();
+      this.air = { fog: new THREE.Color('#050a1c'), mist: new THREE.Color(.22, .42, 1), mistAmount: .12, far: 900, fade: .9, vignette: .45 };
 
-      const hemi = new THREE.HemisphereLight(0x8bb8ff, 0x1a1426, 0.85);
-      this.scene.add(hemi);
-      this.hemi = hemi;
+      this.hemi = new THREE.HemisphereLight(0x4a6cc4, 0x140c30, .62);
+      this.scene.add(this.hemi);
 
-      this.dirLight = new THREE.DirectionalLight(0xffe7c2, 1.45);
+      this.dirLight = new THREE.DirectionalLight(0xaec4ff, 2.2);
       this.dirLight.castShadow = true;
-      if (this.dirLight.shadow) {
-        this.dirLight.shadow.mapSize.set(1024, 1024);
-        const sCam = this.dirLight.shadow.camera;
-        if (sCam) { sCam.left = -760; sCam.right = 760; sCam.top = 760; sCam.bottom = -760; sCam.near = 50; sCam.far = 2200; }
-      }
-      this.scene.add(this.dirLight);
-      if (this.dirLight.target) this.scene.add(this.dirLight.target);
+      Object.assign(this.dirLight.shadow, { bias: -.0004, normalBias: 1.1, radius: 3 });
+      this.dirLight.shadow.camera.near = 50;
+      this.dirLight.shadow.camera.far = 2600;
+      this.scene.add(this.dirLight, this.dirLight.target);
 
-      this.rimLight = new THREE.DirectionalLight(0x7dd3fc, 0.78);
-      this.scene.add(this.rimLight);
-      if (this.rimLight.target) this.scene.add(this.rimLight.target);
-
-      this.playerLight = new THREE.PointLight(0xffb454, 1.6, 520, 1.4);
+      this.playerLight = new THREE.PointLight(0xffd08a, 1232, 440, 1.5);
       this.scene.add(this.playerLight);
-
-      for (let i = 0; i < 6; i++) {
-        const vl = new THREE.PointLight(0x38bdf8, 0, 280, 1.8);
-        this.scene.add(vl);
-        this.vfxLights.push(vl);
-      }
 
       this.worldGroup = new THREE.Group();
       this.dynGroup = new THREE.Group();
       this.scene.add(this.worldGroup);
       this.scene.add(this.dynGroup);
       this.gates = gatePool(this.dynGroup);
+      this.post = postPipeline(this.renderer);
+      this.quality = governor(tier => {
+        this.post.setTier(tier);
+        this.dirLight.shadow.mapSize.set(tier.shadow, tier.shadow);
+        this.dirLight.shadow.map?.dispose();
+        this.dirLight.shadow.map = null;
+      });
+      this.post.setTier(this.quality.tier);
+      this.dirLight.shadow.mapSize.set(this.quality.tier.shadow, this.quality.tier.shadow);
+      this.actors = actorStage(this.dynGroup);
+      this.fx = effects(this.dynGroup, this.renderer);
+      this.hero = { ...newActor(), walk: 0, run: 0, strike: -1, rate: 3, left: false, swing: 0, swungAt: -9, spin: 0, turn: 0, x: 0, y: 0, shots: 0 };
       this._buildHeroRig();
       this.active = true;
+      this._loadSculptures();
       return true;
     } catch (err) {
       this.active = false;
       return false;
     }
+  },
+
+  /** Hero first, then scenery and monsters while the player is in the hideout. */
+  async _loadSculptures() {
+    await loadSculpture(state?.classId || 'berserker');
+    await Promise.all(propNames.map(loadSculpture));
+    this.propsReady = true;
+    if (runtime.mode === 'map') this.rebuildLevel();
+    for (const name of mobNames) {
+      await loadSculpture(name);
+      this.actors.family(name);
+      // Yield between figures so decoding never holds up a frame for long.
+      await new Promise(resolve => setTimeout(resolve, 30));
+    }
+    for (const name of heroNames) await loadSculpture(name);
+  },
+
+  /** Draws every hidden model once, off screen, so nothing compiles or uploads mid-fight. */
+  _prewarm() {
+    const hidden = [], culled = [];
+    this.actors.warm(mobNames);
+    this._batches();
+    for (const batch of [...Object.values(this.effectBatches), ...Object.values(this.shots)] as ReturnType<typeof effectBatch>[]) {
+      batch.add(0, -900, 0, 0, 0, .001, .001, .001, '#ffffff', 0);
+      batch.finish();
+    }
+    // Repeated encounter props switch to instancing once two are in view.
+    for (const id of instancedProps) {
+      const pool = this.leagueModels.get(id);
+      if (pool) { pool.models[0].visible = true; this.models.submit([pool.models[0], pool.models[0]], 2, true); }
+    }
+    this.models.finish();
+    this.gates.show({ x: 0, y: -900 }, '#269dff', 0);
+    this.dynGroup.traverse(o => { if (!o.visible) { hidden.push(o); o.visible = true; } });
+    for (const group of [this.dynGroup, this.worldGroup]) group.traverse(o => { if (o.isMesh && o.frustumCulled) { culled.push(o); o.frustumCulled = false; } });
+    this.post.prewarm(this.scene, this.cam);
+    for (const o of hidden) o.visible = false;
+    this.gates.reset();
+    for (const o of culled) o.frustumCulled = true;
+  },
+
+  _batches() {
+    this.models ??= modelInstances(this.dynGroup,this.frustum);
+    this.effectBatches ??= {
+      toads: effectBatch(this.dynGroup,new THREE.SphereGeometry(6.5,10,8),{transparent:false}),
+      beams: effectBatch(this.dynGroup,new THREE.BoxGeometry(1,1,1),{}),
+      rings: effectBatch(this.dynGroup,this._geo('fx_ring',boundaryGeometry),boundaryStyle,null,7)
+    };
+    this.shots ??= {
+      waves: effectBatch(this.dynGroup,pulseGeometry(),{side:THREE.DoubleSide,depthWrite:false,toneMapped:false}),
+      arrows: effectBatch(this.dynGroup,arrowGeometry(),{},arrowMaterial),
+      shards: effectBatch(this.dynGroup,new THREE.OctahedronGeometry(1),{transparent:false,toneMapped:false})
+    };
   },
 
   skyTexture: null,
@@ -214,16 +287,8 @@ export const Engine3D = {
     this.renderer.setSize(cw, ch, false);
   },
 
-  _buildHeroRig(classId = (typeof state !== 'undefined' && state?.classId) ? state.classId : 'berserker') {
-    if (this.heroRig && this.heroRig.root) {
-      this.dynGroup.remove(this.heroRig.root);
-      this.heroRig.auraRing.material.dispose();
-      this.heroRig.esDome.material.dispose();
-    }
-    this.heroClassId = classId;
+  _buildHeroRig() {
     const g = new THREE.Group();
-    const {modelGrp,pose}=heroRig(classId);
-    g.add(modelGrp);
 
     const ring = this._geo('fx_ring', boundaryGeometry);
     const auraRing = new THREE.Mesh(ring, new THREE.MeshBasicMaterial({ ...boundaryStyle, opacity:0.72 }));
@@ -234,7 +299,7 @@ export const Engine3D = {
     esDome.visible = false; g.add(esDome);
 
     const quad = this._geo('mote', () => new THREE.PlaneGeometry(1,1));
-    this.heroRig = { root: g, modelGrp, pose, auraRing, esDome };
+    this.heroRig = { root: g, auraRing, esDome };
     this.dynGroup.add(g);
 
     if (!this.heroPets.length) {
@@ -284,14 +349,17 @@ export const Engine3D = {
 
   rebuildLevel() {
     if (!this.active) return;
-    this._clearGroup(this.worldGroup);
     this.enemyPool.forEach(obj => {
       this.dynGroup.remove(obj.grp);
       obj.mat.dispose();
     });
     this.enemyPool.clear();
+    disposeWorld(this.world, this.worldGroup);
+    this.world = null;
     this.visibleEnemies.length = 0;
-    this.crowd?.reset();
+    this._clearGroup(this.worldGroup);
+    this.actors.reset();
+    this.fx.reset();
     this.propObjs = [];
     this.shrineObjs = [];
     this.strongboxObjs = [];
@@ -305,9 +373,11 @@ export const Engine3D = {
         this._leaguePool('pit');
       }
       if (leagues.rituals?.length) this._leaguePool('ritual');
-      if (leagues.legions?.length) this._leaguePool('legion');
-      if (leagues.expeditions?.length) this._leaguePool('expedition');
-      if (leagues.outlaws?.length) this._leaguePool('outlaw');
+      if (leagues.legions?.length) for (const id of ['legion','hoard'] as const) this._leaguePool(id);
+      if (leagues.expeditions?.length) for (const id of ['expedition','charge','remnant','runic','cache','digSite'] as const) this._leaguePool(id);
+      if (leagues.outlaws?.length) for (const id of ['outlaw','vault'] as const) this._leaguePool(id);
+      if (leagues.mirage) for (const id of ['mirage','djinn'] as const) this._leaguePool(id);
+      if (leagues.abysses?.length && !this.fissures.length) this._ensurePoolMesh(this.fissures, 0, buildFissure);
       if (leagues.overrealm?.some(o => o.kind === 'clock')) this._leaguePool('clock');
       if (leagues.delirium?.mode === 'mirror' || leagues.delirium?.mode === 'arena') this._leaguePool('delirium');
       if (leagues.overrealm?.some(o => o.kind !== 'clock')) this._leaguePool('overrealm');
@@ -316,12 +386,19 @@ export const Engine3D = {
     }
 
     const isHideout = runtime.mode === 'hideout';
-    const bId = isHideout ? 'hideout' : (runtime.biome?.id || BIOMES[0].id);
     const accent = isHideout ? '#38bdf8' : (runtime.biome?.accent || '#38bdf8');
-    const fogCol = isHideout ? '#0b101b' : (bId === 'breach_domain' ? '#13071d' : bId === 'legion_domain' ? '#191107' : runtime.biome?.fogColor || '#090b12');
-    this.hemi.intensity = isHideout ? .85 : runtime.biome?.ambientLight ?? .85;
-    this.scene.background = new THREE.Color(fogCol);
-    this.scene.fog = new THREE.FogExp2(fogCol, isHideout ? 0.00017 : 0.00058);
+    const place = landscapeId(), glint = landscapes[place]?.[4] || '#8fb4ff', day = landscapes[place]?.[0] === 'sand' || landscapes[place]?.[0] === 'clay';
+    // One moonlit grade; each region leans the key light and mist towards its own colour.
+    this.scene.background = new THREE.Color(0x010103);
+    this.dirLight.color.set(0xaec4ff).lerp(new THREE.Color(day ? '#ffcf9a' : glint), isHideout ? 0 : day ? .5 : .06);
+    this.dirLight.intensity = isHideout ? 1.9 : day ? 2.7 : 2.3;
+    this.hemi.color.set(0x4a6cc4).lerp(new THREE.Color(glint), isHideout ? 0 : .1);
+    this.hemi.intensity = isHideout ? .9 : .58;
+    shared.uRune.value.set(...glow(glint));
+    this.air.fog.set('#050a1c').lerp(new THREE.Color(glint), isHideout ? 0 : .03);
+    this.air.mist.setRGB(.22, .42, 1).lerp(new THREE.Color(glint), isHideout ? 0 : .15);
+    this.air.mistAmount = isHideout ? .03 : place === 'simulacrum' ? .26 : day ? .05 : .085;
+    this.air.fade = isHideout ? 0 : .9;
 
     if (isHideout) {
       if (!this.skyTexture) {
@@ -333,13 +410,15 @@ export const Engine3D = {
         this._fitSky();
       }
       this.scene.background = this.skyTexture;
-      this.worldGroup.add(cathedral());
+      const hall = cathedral();
+      hall.traverse(o => { if (o.isMesh) o.receiveShadow = true; });
+      this.worldGroup.add(hall);
       const chart = sanctuaryFloor(runtime.props);
       const mat = this._mat('sanctuary', () => {
         const map = new THREE.CanvasTexture(chart);
         map.colorSpace = THREE.SRGBColorSpace;
         map.anisotropy = 4;
-        return new THREE.MeshBasicMaterial({ map });
+        return chartMaterial(map);
       });
       if (mat.map.image !== chart) {
         mat.map.image = chart;
@@ -351,8 +430,22 @@ export const Engine3D = {
       const floor = new THREE.Mesh(this._geo('sanctuaryFloor',()=>new THREE.PlaneGeometry(extent,extent)),mat);
       floor.rotation.x = -Math.PI / 2;
       floor.position.set(w/2,0,h/2);
+      floor.receiveShadow = true;
       this.worldGroup.add(floor);
-    } else buildTerrain(this.worldGroup, landscapeId());
+      // Moonlight falling through the lancets on both sides of the nave.
+      const light = new THREE.InstancedMesh(this._geo('shaft', () => new THREE.PlaneGeometry(1,1)), this._mat('shaft', () => shaftOf([.07,.13,.3])), 8);
+      const ray = new THREE.Object3D();
+      for (let i = 0; i < 8; i++) {
+        const side = i%2 ? 1 : -1;
+        ray.position.set(w/2 + side*extent*.3, 140, border + (1+(i>>1))*extent/5);
+        ray.rotation.set(0, .2, side*.62); ray.scale.set(96, 380, 1); ray.updateMatrix();
+        light.setMatrixAt(i, ray.matrix);
+      }
+      light.frustumCulled = false;
+      light.renderOrder = 15;
+      this.worldGroup.add(light);
+    } else if (this.propsReady) this.world = buildWorld(this.renderer, this.worldGroup, place, this.quality.tier.density);
+    this.detailZoom = 0;
 
     // 3D Props (Map Device, Vendor, Dummy, Chests, Shrines, Braziers)
     runtime.props.forEach(pr => {
@@ -370,19 +463,16 @@ export const Engine3D = {
         grp.add(chest);
         this.propObjs.push({ pr, grp, chest, lid: chest.getObjectByName('lid'), glow: chest.children[1] });
       } else if (pr.type === 'brazier') {
-        const bowl = new THREE.Mesh(new THREE.CylinderGeometry(12, 8, 22, 8), new THREE.MeshStandardMaterial({ color: '#27272a', metalness: 0.6 }));
-        bowl.position.y = 11; grp.add(bowl);
-        const flame = new THREE.Mesh(new THREE.ConeGeometry(8, 20, 7), new THREE.MeshBasicMaterial({ color: pr.color || accent }));
-        flame.position.y = 28; grp.add(flame);
-        this.propObjs.push({ pr, grp, spin: flame });
+        this.propObjs.push({ pr, grp, flame: glow(pr.color || accent) });
       } else if (pr.type === 'shrine') {
         const model = createEventModel('shrine_accel');
         grp.add(model.root);
         this.propObjs.push({ pr, grp, model });
       } else if (pr.type === 'chest') {
-        const box = new THREE.Mesh(new THREE.BoxGeometry(24, 16, 18), new THREE.MeshStandardMaterial({ color: '#92400e', metalness: 0.5, roughness: 0.4 }));
-        box.position.y = 8; box.castShadow = true; grp.add(box);
-        this.propObjs.push({ pr, grp, box });
+        const model = createEventModel('box_armour');
+        model.root.scale.setScalar(.62);
+        grp.add(model.root);
+        this.propObjs.push({ pr, grp, chestModel: model });
       }
       this.worldGroup.add(grp);
     });
@@ -401,18 +491,46 @@ export const Engine3D = {
         this.strongboxObjs.push({ box, model });
       });
     }
+    this.dynGroup.updateMatrixWorld(true);
+    this._prewarm();
   },
 
-  _syncHero(t, stC) {
-    if (this.heroClassId !== state.classId) this._buildHeroRig(state.classId);
-    const p = runtime.player;
+  _syncHero(t, stC, dt, pixelScale) {
+    const p = runtime.player, hero = this.hero, fx = this.fx;
     this.heroRig.root.position.set(p.x, 0, p.y);
-    const yaw = Math.PI / 2 - (p.aimAng || 0);
-    this.heroRig.modelGrp.rotation.y = yaw;
     const heroScale3D = (1 + (p.eternityBuffs?.reign || 0) * 0.05) * (stC.shrineMassiveScale || 1);
-    this.heroRig.modelGrp.scale.setScalar(heroScale3D);
-
-    this.heroRig.pose(t,p.walkT,p.swingT);
+    const moved = Math.hypot(p.x-hero.x, p.y-hero.y);
+    hero.x = p.x; hero.y = p.y;
+    const jumped = moved > 120;
+    if (jumped && runtime.mode === 'map') for (let i = fx.count(16); i > 0; i--) fx.emit(Spark, p.x, 20, p.y, Math.random()*300-150, Math.random()*160, Math.random()*300-150, 1.3, .5, [.4,.75,1], 1, -200, 2);
+    hero.run += ((moved > .02 && !jumped ? 1 : 0) - hero.run) * Math.min(1, dt*12);
+    hero.walk += jumped ? 0 : Math.min(.12, moved*.0132);
+    const spinning = p.cycloneT > 0;
+    hero.spin += ((spinning ? 1 : 0) - hero.spin) * Math.min(1, dt*11);
+    if (hero.spin < .02) hero.spin = 0;
+    hero.turn += dt*17*hero.spin;
+    if (p.swingT > hero.swing && !spinning) {
+      // Match the draw or swing to the real attack rate, however fast it gets.
+      hero.rate = Math.min(9, Math.max(2.6, 1 / Math.max(.05, t-hero.swungAt)));
+      hero.swungAt = t;
+      hero.strike = hero.rate > 4 ? .24 : .1;
+      hero.left = !hero.left;
+      if (meleeClasses.has(state.classId) && runtime.projectiles.length <= hero.shots) fx.slash(p.x, 26, p.y, p.aimAng || 0, 62*heroScale3D, state.classId === 'assassin' ? '#b98cff' : state.classId === 'druid' ? '#ffd87a' : '#ff9a5c', hero.left ? 1 : -1);
+    }
+    hero.shots = runtime.projectiles.length;
+    hero.swing = p.swingT;
+    if (hero.strike >= 0) { hero.strike += dt*hero.rate; if (hero.strike > 1) hero.strike = -1; }
+    const f = this.actors.family(state.classId);
+    if (f) {
+      const { row } = this.actors, base = hero.run > .5 ? row(f, 'run', hero.walk) : row(f, 'idle', t*.4);
+      hero.rowA = base;
+      if (hero.spin) { hero.rowB = row(f, 'spin', t*2); hero.blend = hero.spin; }
+      else if (hero.strike >= 0) { hero.rowB = row(f, hero.left ? 'strike2' : 'strike', hero.strike, false); hero.blend = Math.min(1, hero.strike*7, (1-hero.strike)*5); }
+      else { hero.rowA = row(f, 'idle', t*.4); hero.rowB = row(f, 'run', hero.walk); hero.blend = hero.run; }
+      hero.aura = 1.1; hero.tint = [.55, .75, 1, 0];
+      this.actors.draw(f, hero, p.x, 0, p.y, Math.PI/2 - (p.aimAng || 0) + hero.turn*Math.min(1,hero.spin*1.2), heroScale3D*1.06, pixelScale*52);
+    } else loadSculpture(state.classId || 'berserker');
+    if (hero.spin > .05) fx.cyclone(p.x, p.y, 58*heroScale3D, hero.turn, '#8fb4ff', dt);
 
     this.heroRig.esDome.visible = p.maxEs > 0 && p.es > 0;
     const shield = this.heroRig.esDome;
@@ -420,7 +538,7 @@ export const Engine3D = {
       shield.position.y = 25*heroScale3D;
       shield.scale.setScalar(heroScale3D);
       shield.material.uniforms.time.value = t;
-      shield.material.uniforms.strength.value = .45+.55*p.es/p.maxEs;
+      shield.material.uniforms.strength.value = .3+.35*p.es/p.maxEs;
     }
     const auras = Array.from(stC.activeAuras || []) as string[];
     if (auras.length && AURAS[auras[0]]) {
@@ -455,6 +573,7 @@ export const Engine3D = {
       const ang = t * 1.45 + (idx / Math.max(1, activePets.length)) * Math.PI * 2;
       slot.grp.position.set(p.x + Math.cos(ang) * 44, 34 + Math.sin(t * 4 + idx) * 4, p.y + Math.sin(ang) * 44);
       slot.grp.rotation.y = t * 2.2;
+      if (pet) fx.light(slot.grp.position.x, slot.grp.position.z, 90, glow(pet.pal.accent), .35);
     });
 
     const cColors = [];
@@ -472,55 +591,20 @@ export const Engine3D = {
     });
   },
 
-  _createEnemyRig(e, fine = !!(e.isBoss || e.isLeagueBoss)) {
+  _createHoard() {
     const grp = new THREE.Group();
-    const model = new THREE.Group();
-    grp.add(model);
-    if (e.isLegionHoard) {
-      // Stasis uses enemy hit flashes. Isolate that material from the reward chests.
-      const chest = this._leaguePool('hoard').models[0].clone();
-      chest.visible = true;
-      chest.position.set(0, 2, 0);
-      chest.scale.setScalar(modelSizes.hoard / 100);
-      const shell = chest.children[0];
-      const original = shell.material;
-      shell.material = original.clone();
-      shell.material.onBeforeCompile = original.onBeforeCompile;
-      model.add(chest);
-      this.dynGroup.add(grp);
-      return { grp, model, mat: shell.material };
-    }
-    const actor = buildMonster(model, e, fine);
-    // Keep batched pose nodes outside the scene to avoid drawing twice.
-    if (!e.isBoss && !e.isLeagueBoss && !e.isLegionGeneral && !e.rogueExile &&
-        (e.rarity === 'normal' || e.rarity === 'magic')) {
-      return { grp, model, ...actor, instanced:true };
-    }
-    const shadow = new THREE.Mesh(
-      this._geo('enemy_contact', () => new THREE.CircleGeometry(1, 16)),
-      this._mat('enemy_contact', () => new THREE.MeshBasicMaterial({ color:0x100b1a, transparent:true, opacity:.44, depthWrite:false }))
-    );
-    shadow.rotation.x = -Math.PI/2;
-    shadow.position.y = 1;
-    shadow.scale.setScalar(e.r);
-    grp.add(shadow);
-    if (e.rogueExile || e.isBoss || e.isLeagueBoss || e.rarity === 'rare' || e.rarity === 'magic') {
-      const ringCol = e.rogueExile ? (e.rogueExile.isPossessed ? '#34ff99' : '#ff1744') : e.isBoss ? '#f97316' : e.rarity === 'magic' ? '#3b82f6' : '#facc15';
-      const ringGeo = this._geo(`mob_ring_${e.r}_${ringCol}`, () => new THREE.RingGeometry(e.r + 3, e.r + (e.rarity === 'magic' ? 4.5 : 6), 32));
-      const ringMat = this._mat(`mob_ring_mat_${ringCol}`, () => new THREE.MeshBasicMaterial({ color: ringCol, side: THREE.DoubleSide }));
-      const ring = new THREE.Mesh(ringGeo, ringMat);
-      ring.rotation.x = -Math.PI / 2; ring.position.y = 1.8; grp.add(ring);
-      if (e.rogueExile) {
-        const glow = new THREE.Mesh(ringGeo, this._mat('exile_glow_'+ringCol, () =>
-          new THREE.MeshBasicMaterial({color:ringCol, transparent:true, opacity:0.35, blending:THREE.AdditiveBlending, side:THREE.DoubleSide})));
-        glow.rotation.x = -Math.PI/2;
-        glow.position.y = 2;
-        glow.scale.setScalar(1.16);
-        grp.add(glow);
-      }
-    }
+    // Stasis uses enemy hit flashes. Isolate that material from the reward chests.
+    const chest = this._leaguePool('hoard').models[0].clone();
+    chest.visible = true;
+    chest.position.set(0, 2, 0);
+    chest.scale.setScalar(modelSizes.hoard / 100);
+    const shell = chest.children[0];
+    const original = shell.material;
+    shell.material = original.clone();
+    shell.material.onBeforeCompile = original.onBeforeCompile;
+    grp.add(chest);
     this.dynGroup.add(grp);
-    return { grp, model, ...actor };
+    return { grp, mat: shell.material };
   },
 
   _leaguePool(id: LeagueModel) {
@@ -552,29 +636,92 @@ export const Engine3D = {
     const zDist = 1 / z;
     const cullR = Math.max(950, Math.round(980 * zDist));
     const cullRSq = cullR * cullR;
+    const started = performance.now();
+    const dt = Math.min(.05, Math.max(0, t - this.lastDraw)), interval = started - (this.frameAt ?? started);
+    this.lastDraw = t; this.frameAt = started;
+    const { fx, actors, quality, frustum } = this;
     this.cam.position.set(p.x, 660 * zDist, p.y + 560 * zDist);
     this.cam.lookAt(p.x, 12, p.y);
+    this.cam.updateMatrixWorld();
+    this._projView ??= new THREE.Matrix4();
+    this._projView.multiplyMatrices(this.cam.projectionMatrix, this.cam.matrixWorldInverse);
+    frustum.setFromProjectionMatrix(this._projView);
+    const tall = this.renderer.domElement.height * quality.tier.scale;
+    const pixelScale = tall / (2 * Math.tan(this.cam.fov * Math.PI / 360) * Math.hypot(660, 560) * zDist);
 
-    this.dirLight.position.set(p.x + 280, 560, p.y + 220);
-    if (this.dirLight.target) {
-      this.dirLight.target.position.set(p.x, 0, p.y);
-      this.dirLight.target.updateMatrixWorld();
+    shared.uTime.value = t;
+    shared.uHero.value.set(p.x, 0, p.y);
+    shared.uFieldAt.value.set(p.x, p.y - 60 * zDist, 1 / fieldSpan);
+    this.air.far = 900 * zDist;
+    this.air.vignette = runtime.mode === 'hideout' ? .3 : .45;
+    fx.begin(t, dt, quality.tier.density);
+    actors.begin();
+
+    // Snap the shadow map to its own texels so edges stay still while walking.
+    const reach = z < .8 ? 1080 : z < 1.2 ? 760 : 520, shadowCam = this.dirLight.shadow.camera;
+    if (shadowCam.right !== reach) {
+      shadowCam.left = shadowCam.bottom = -reach; shadowCam.right = shadowCam.top = reach;
+      shadowCam.updateProjectionMatrix();
     }
-    if (this.rimLight) {
-      this.rimLight.position.set(p.x - 240, 320, p.y - 280);
-      if (this.rimLight.target) {
-        this.rimLight.target.position.set(p.x, 20, p.y);
-        this.rimLight.target.updateMatrixWorld();
+    const texel = reach * 2 / quality.tier.shadow * 4, sx = Math.round(p.x / texel) * texel, sz = Math.round(p.y / texel) * texel;
+    this.dirLight.position.set(sx - 420, 840, sz - 180);
+    this.dirLight.target.position.set(sx, 0, sz);
+    this.dirLight.target.updateMatrixWorld();
+    this.playerLight.position.set(p.x + 34, 84, p.y + 52);
+
+    // Scenery detail follows the zoom level.
+    const band = z > 1.25 ? 0 : 1;
+    if (this.world && this.detailZoom !== band + 1) {
+      this.detailZoom = band + 1;
+      for (const mesh of this.world.meshes) if (mesh.userData.lods) mesh.geometry = mesh.userData.lods[band];
+    }
+    if (this.world) {
+      for (const mesh of this.world.grass) mesh.count = Math.ceil(mesh.instanceMatrix.count * (z < .75 ? .62 : 1));
+      for (const f of this.world.torches) {
+        const dx = f.x - p.x, dz = f.z - p.y;
+        if (dx*dx + dz*dz > 1.5*cullRSq) continue;
+        const flicker = .86 + .09*Math.sin(t*11 + f.x) + .07*Math.sin(t*17.3 + f.z);
+        fx.light(f.x, f.z, f.power === 1 ? 330 : 150, f.color, 2.6*f.power*flicker);
+        if (f.power === 1) {
+          for (let i = 0; i < 3; i++) {
+            const k = (t*1.5 + i/3 + f.x*.13) % 1;
+            fx.sprite(Fire, f.x + 4*Math.sin(i*2.4 + t*3 + f.z), f.y + 26*k, f.z + 1, 15*(1-k*.7), f.color, Math.min(1, k*5)*(1-k*.6));
+          }
+          if (Math.random() < dt*2.2) fx.emit(Spark, f.x, f.y+12, f.z, Math.random()*30-15, 50, Math.random()*30-15, .7, 1.2, f.color, 1, 16);
+        }
+        fx.sprite(Glow, f.x, f.y + 6, f.z, f.power === 1 ? 58 : 30, f.color, .3*flicker);
       }
+    } else if (runtime.mode === 'hideout') {
+      for (const pr of runtime.props) fx.light(pr.x, pr.y, 210, glow(stationColors[pr.type] || pr.color || '#ffc877'), pr.type === 'map_device' ? 1.5 : .9);
+      for (const s of [-1, 1]) fx.light(runtime.mapW*TILE_SIZE/2 + s*92, border + 30, 330, [.45, .65, 1], 1.6);
+      fx.light(runtime.mapW*TILE_SIZE/2, runtime.mapH*TILE_SIZE/2, 460, [1, .72, .4], .5);
     }
-    this.playerLight.position.set(p.x, 65, p.y);
+    if (Math.random() < dt*12) {
+      const c = glow(landscapes[landscapeId()]?.[4] || '#8fb4ff');
+      fx.emit(Glow, p.x + (Math.random()-.5)*1500*zDist, Math.random()*70 + 8, p.y + (Math.random()-.5)*1100*zDist, 8, 5, 4, 3.4, 5, [c[0]*.6+.2, c[1]*.6+.3, c[2]*.6+.5], .6);
+    }
 
     const heroStats = renderStats();
-    this._syncHero(t, heroStats);
-    const crowd = this.crowd ??= monsterCrowd(this.dynGroup);
-    crowd.begin(this.cam,this.renderer.domElement.clientHeight || window.innerHeight);
-    const models = this.models ??= modelInstances(this.dynGroup,crowd.frustum);
+    this._syncHero(t, heroStats, dt, pixelScale);
+    this._batches();
+    const models = this.models;
     syncBrandsTotems(this.dynGroup,t,heroStats,models);
+
+    // Shared batches for boundaries and encounter markers.
+    const batches = this.effectBatches, shots = this.shots;
+    const placeDisc = (x,y,z,rad,color,opacity) => fx.zone(x,y,z,rad,color,opacity);
+    const placeRing = (x,y,z,rad,color,opacity) =>
+      batches.rings.add(x,y,z,-Math.PI/2,0,rad,rad,1,color,opacity);
+    const placeBeam3D = (x1,z1,x2,z2,y,w,color,opacity) => {
+      const dx = x2-x1, dz = z2-z1, len = Math.max(4,Math.hypot(dx,dz));
+      batches.beams.add((x1+x2)/2,y,(z1+z2)/2,0,Math.atan2(dx,dz),w,w*.7,len,color,opacity);
+    };
+    const pillar = (x,z,h,width,color,alpha) => {
+      const c = glow(color);
+      fx.sprite(Trail,x,1,z,width,c,alpha,0,h,0);
+      fx.sprite(Glow,x,6,z,width*7,c,alpha*.8);
+      fx.light(x,z,120,c,.9*alpha);
+    };
 
     // Update props animations
     this.propObjs.forEach(po => {
@@ -582,7 +729,18 @@ export const Engine3D = {
       if (po.spin) po.spin.rotation.y = t * 1.8;
       if (po.spin2) po.spin2.rotation.z = -t * 2.4;
       if (po.model) po.model.update(t,po.pr.used);
-      if (po.box && po.pr.type === 'chest') po.box.scale.y = po.pr.opened ? 0.55 : 1;
+      const near = (po.pr.x-p.x)**2 + (po.pr.y-p.y)**2 < cullRSq;
+      if (po.chestModel) {
+        po.grp.visible = near;
+        if (near) po.chestModel.update(t, po.pr.opened ? 'opened' : 'idle');
+      }
+      if (po.flame && near) {
+        for (let i = 0; i < 3; i++) {
+          const k = (t*1.5 + i/3) % 1;
+          fx.sprite(Fire, po.pr.x + 4*Math.sin(i*2.4+t*3), 30+26*k, po.pr.y+1, 15*(1-k*.7), po.flame, Math.min(1,k*5)*(1-k*.6));
+        }
+        fx.light(po.pr.x, po.pr.y, 320, po.flame, 2.1);
+      }
       if (po.chest) {
         if (po.lid) po.lid.rotation.x = po.pr.opened ? -1.32 : 0;
         else po.grp.scale.y = po.pr.opened ? .55 : 1;
@@ -598,140 +756,104 @@ export const Engine3D = {
       if (model.root.visible) model.update(t, box.state, box.rarity);
     });
 
-    // Enemies (with facing, stride/wing/halo animation & status glows)
+    // Enemies: the actor stage batches every figure by family and detail level.
     const activeIds = new Set();
-    const visible = this.visibleEnemies;
+    const visible = this.visibleEnemies, sphere = this._sphere ??= new THREE.Sphere();
     visible.length = 0;
-    let nearby = 0;
     for (let i = 0; i < runtime.enemies.length; i++) {
       const e = runtime.enemies[i];
       if (!e || e.dead) continue;
       const ex = e.x - p.x, ey = e.y - p.y;
-      const distanceSq = ex*ex + ey*ey;
-      if (distanceSq > cullRSq || !crowd.visible(e)) continue;
+      if (ex*ex + ey*ey > cullRSq) continue;
+      sphere.center.set(e.x, 40, e.y);
+      sphere.radius = 60 + e.r*2;
+      if (!frustum.intersectsSphere(sphere)) continue;
       visible.push(e);
-      if (distanceSq < 350**2) nearby++;
-    }
-    crowd.setDensity(nearby);
-    for (const e of visible) {
-      const ex = e.x - p.x, ey = e.y - p.y;
-      const distanceSq = ex*ex + ey*ey;
-      if (crowd.use(e,distanceSq)) {
-        enemyGlow(e,crowd.flash);
-        crowd.add(e,Math.atan2(-ex,-ey),t);
+      const lunging = e.aiState === 'lunge_windup' || e.aiState === 'lunge_dash';
+      const facing = Math.atan2((lunging ? e.lungeTargetX : p.x) - e.x, (lunging ? e.lungeTargetY : p.y) - e.y);
+      if (e.isLegionHoard) {
+        activeIds.add(e.id);
+        let rig = this.enemyPool.get(e.id);
+        if (!rig) { rig = this._createHoard(); this.enemyPool.set(e.id, rig); }
+        rig.grp.position.set(e.x, 0, e.y);
+        rig.mat.emissive.set(e.hitFlash > 0 ? '#ffffff' : e.brokenOut ? '#fbbf24' : '#9333ea');
+        rig.mat.emissiveIntensity = e.hitFlash > 0 ? .9 : e.brokenOut ? .85 : e.inStasis ? .23 : 0;
         continue;
       }
-      activeIds.add(e.id);
-      let rig = this.enemyPool.get(e.id);
-      const far = distanceSq > 480*480;
-      // Hysteresis prevents rebuilding the rig every time an enemy takes a step near the boundary.
-      const closeUp = z > (rig?.fine ? 1.18 : 1.25);
-      const detailRange = closeUp || e.rarity === 'rare' || e.rogueExile ? (rig?.fine ? 460 : 420) : 0;
-      const fine = !!(e.isBoss || e.isLeagueBoss || distanceSq < detailRange*detailRange);
-      if (rig && rig.enemy && (rig.enemy !== e || rig.fine !== fine)) {
-        this.dynGroup.remove(rig.grp);
-        rig.mat.dispose();
-        rig = null;
+      actors.mob(e, facing, dt, t, pixelScale, enemyGlow);
+      if (e.rogueExile || e.isBoss || e.isLeagueBoss || e.rarity === 'rare' || e.rarity === 'magic') {
+        const magic = e.rarity === 'magic' && !e.isBoss && !e.isLeagueBoss && !e.rogueExile;
+        const color = e.rogueExile ? (e.rogueExile.isPossessed ? '#34ff99' : '#ff1744') : e.isBoss ? '#f97316' : magic ? '#3b82f6' : '#facc15';
+        placeRing(e.x, 1.8, e.y, e.r + (magic ? 4 : 6), color, magic ? .55 : .9);
+        if (!magic) fx.light(e.x, e.y, e.r*4 + 60, glow(color), .4);
       }
-      if (!rig) { rig = this._createEnemyRig(e, fine); this.enemyPool.set(e.id, rig); }
-      rig.grp.position.set(e.x, 0, e.y);
-      const lunging = e.aiState === 'lunge_windup' || e.aiState === 'lunge_dash';
-      rig.model.rotation.y = e.isLegionHoard ? 0 : Math.atan2((lunging ? e.lungeTargetX : p.x) - e.x, (lunging ? e.lungeTargetY : p.y) - e.y);
-      rig.model.scale.setScalar(e.shrineBuffId === 'shrine_massive' ? 1.2 : 1);
-      if (e.rogueExile) rig.model.scale.multiplyScalar(1 + 0.3*e.rogueExile.giantStage);
-      rig.pose?.(t,far);
-      enemyGlow(e,rig.mat);
-      if (rig.instanced) crowd.addRig(rig);
     }
     for (const [id, rig] of this.enemyPool.entries()) {
       if (activeIds.has(id)) continue;
-      if (rig.enemy?.dead) {
-        rig.fellAt ??= t;
-        const fall = (t-rig.fellAt)/.22;
-        if (fall < 1) {
-          rig.model.rotation.x = -fall*1.4;
-          rig.model.scale.y = 1-fall;
-          rig.mat.emissiveIntensity = 0;
-          if (rig.instanced) crowd.addRig(rig);
-          continue;
-        }
-      }
       this.dynGroup.remove(rig.grp);
       rig.mat.dispose();
       this.enemyPool.delete(id);
     }
-    crowd.finish(t);
+    actors.finish(dt, pixelScale);
 
     // Elemental & stylized 3D Projectiles (oriented along travel direction)
-    const shots = this.shots ??= {
-      waves: effectBatch(this.dynGroup,pulseGeometry(),{side:THREE.DoubleSide,depthWrite:false,toneMapped:false}),
-      cracks: effectBatch(this.dynGroup,fractureGeometry(),{side:THREE.DoubleSide,depthWrite:false,toneMapped:false}),
-      arrows: effectBatch(this.dynGroup,arrowGeometry(),{},arrowMaterial),
-      orbs: effectBatch(this.dynGroup,this._geo('mote',()=>new THREE.PlaneGeometry(1,1)),{},moteMaterial),
-      shards: effectBatch(this.dynGroup,new THREE.OctahedronGeometry(1),{transparent:false,toneMapped:false})
-    };
+    // Light from a volley is shared out, so hundreds of arrows glow like dozens.
+    const volley = Math.min(1, 26 / Math.max(1, runtime.projectiles.length)), reachSq = (cullR+100)**2;
     for (const pr of runtime.projectiles) {
-      if (Math.hypot(pr.x-p.x,pr.y-p.y)>cullR+100) continue;
+      const px = pr.x-p.x, py = pr.y-p.y;
+      if (px*px+py*py > reachSq) continue;
+      const speed = Math.hypot(pr.vx,pr.vy) || 1, ux = pr.vx/speed, uz = pr.vy/speed;
       const angle = Math.atan2(pr.vx,pr.vy);
-      const color = pr.ignited ? '#ffb327' : pr.color || '#cbeaff';
+      const color = pr.ignited ? '#ffb327' : pr.color || '#cbeaff', c = glow(color), kind = element(color);
+      const burning = kind === 'fire' || kind === 'blood' || kind === 'void' || kind === 'venom';
       if (pr.flight) {
         const height=pr.skillId==='volatile_dead' ? 32+4*Math.sin(8*t) : 8+65*Math.sin(Math.PI*pr.life/pr.flight);
-        shots.orbs.add(pr.x,height,pr.y,0,0,44,44,44,color,1);
-        shots.shards.add(pr.x,height,pr.y,t*4,angle,6,6,6,'#fff3ca',1);
+        fx.sprite(Orb,pr.x,height,pr.y,24,c);
+        fx.light(pr.x,pr.y,170,c,1.1*volley);
+        for (let i=fx.count(dt*34);i>0;i--) fx.emit(Fire,pr.x,height,pr.y,Math.random()*20-10,12,Math.random()*20-10,11,.34,c,.8,0,0,-6);
         continue;
       }
       if (bowShot(pr)) {
+        const reach = Math.min(92, 26+speed*.07);
         shots.arrows.add(pr.x,20,pr.y,0,angle,1,1,1,color,1);
+        fx.sprite(Trail,pr.x-ux*6,20,pr.y-uz*6,3.4,c,.8,-ux*reach,0,-uz*reach);
+        fx.light(pr.x,pr.y,110,c,.8*volley);
+        if (Math.random()<dt*7*volley) fx.emit(Spark,pr.x,20,pr.y,-pr.vx*.12,14,-pr.vy*.12,.9,.3,c,1,-60);
         continue;
       }
       const progress = Math.min(1,(pr.distTraveled || 0)/Math.max(1,pr.maxDist || 480));
       const height = pr.isWinterOrbProj ? 28*(1-progress+Math.sin(progress*Math.PI)) : pr.skillId==='sunder' ? 5 : 20;
       const sphere = pr.isOrb || pr.isBallLightning || pr.isFrostbolt;
-      const size = sphere ? (pr.isFrostbolt ? 54 : 64)+Math.sin(t*14)*3 :
-        pr.elem==='chaos' || pr.elem==='fire' || pr.isWinterOrbProj ? 34 : 18;
-      shots.orbs.add(pr.x,height,pr.y,0,0,size,size,size,color,1);
-      if (sphere) continue;
-      // Trail tapers backwards along the current velocity, including returns.
+      const size = sphere ? (pr.isFrostbolt ? 25 : 31)+Math.sin(t*14)*1.5 : burning || pr.isWinterOrbProj ? 17 : 10;
+      fx.light(pr.x,pr.y,sphere ? 230 : 160,c,(sphere ? 1.8 : 1.2)*Math.max(volley,.3));
       if (pr.isFreezingPulse) {
         const r = 28*(1-progress*.35);
-        shots.waves.add(pr.x,height,pr.y,0,angle,r,1,r,color,.88);
-        shots.waves.add(pr.x,height,pr.y,0,angle,r*.78,1,r*.78,'#e0faff',.58);
+        shots.waves.add(pr.x,height,pr.y,0,angle,r,1,r,color,.9);
+        shots.waves.add(pr.x,height,pr.y,0,angle,r*.78,1,r*.78,'#e0faff',.7);
+        fx.sprite(Glow,pr.x,height,pr.y,r*1.3,c,.6);
+        for (let i=fx.count(dt*26);i>0;i--) fx.emit(Smoke,pr.x,14,pr.y,pr.vx*.2,8,pr.vy*.2,14,.6,[.2,.32,.5],.3,0,2,22,.4);
         continue;
       }
-      const width = pr.isEtherealKnife ? 4 : 2.6;
-      const length = pr.isEtherealKnife ? 14 : 16;
-      const back = pr.isEtherealKnife ? 0 : 9;
-      shots.shards.add(pr.x-back*Math.sin(angle),height,pr.y-back*Math.cos(angle),
-        0,angle,width,1.8,length,pr.isEtherealKnife ? '#edfaff' : color,1);
+      if (!pr.isEtherealKnife) fx.sprite(Orb,pr.x,height,pr.y,size,c);
+      const tail = sphere ? 64 : 46;
+      fx.sprite(Trail,pr.x,height,pr.y,sphere ? 10 : 5.5,c,.75,-ux*tail,0,-uz*tail);
+      if (burning) for (let i=fx.count(dt*40*(sphere?1.5:1)*Math.max(volley,.25));i>0;i--) fx.emit(Fire,pr.x-ux*4,height,pr.y-uz*4,Math.random()*24-12,Math.random()*26,Math.random()*24-12,size*.7,.36,c,.85,0,0,-6);
+      else if (Math.random()<dt*22*Math.max(volley,.25)) fx.emit(kind==='cold' ? Chip : Spark,pr.x,height,pr.y,Math.random()*70-35,Math.random()*70,Math.random()*70-35,kind==='cold'?1.8:1.1,.5,c,1,-160);
+      if (!sphere && !burning) {
+        const width = pr.isEtherealKnife ? 4 : 2.6;
+        shots.shards.add(pr.x,height,pr.y,0,angle,width,1.8,pr.isEtherealKnife ? 14 : 10,pr.isEtherealKnife ? '#edfaff' : color,1);
+      }
     }
     for (const ep of runtime.enemyProjs) {
-      if (Math.hypot(ep.x-p.x,ep.y-p.y)>cullR+100) continue;
-      const color = ep.color || '#ef4444';
-      if (ep.arrow) {
-        shots.arrows.add(ep.x,20,ep.y,0,Math.atan2(ep.vx,ep.vy),1,1,1,color,1);
-      } else {
-        const size = (ep.r || 8)*4.7;
-        shots.orbs.add(ep.x,20,ep.y,0,0,size,size,size,color,1);
-      }
+      const px = ep.x-p.x, py = ep.y-p.y;
+      if (px*px+py*py > reachSq) continue;
+      const color = ep.color || '#ef4444', c = glow(color), speed = Math.hypot(ep.vx,ep.vy) || 1, ux = ep.vx/speed, uz = ep.vy/speed;
+      if (ep.arrow) shots.arrows.add(ep.x,20,ep.y,0,Math.atan2(ep.vx,ep.vy),1,1,1,color,1);
+      else fx.sprite(Orb,ep.x,20,ep.y,(ep.r || 8)*2.1,c);
+      fx.sprite(Trail,ep.x,20,ep.y,ep.arrow ? 3 : (ep.r || 8)*.8,c,.75,-ux*44,0,-uz*44);
+      fx.light(ep.x,ep.y,140,c,.9);
     }
 
-    // Shared effects across loot, encounters and skills.
-    const coldEffects = !this.effectBatches;
-    const batches = this.effectBatches ??= {
-      sparks: effectBatch(this.dynGroup,new THREE.OctahedronGeometry(3.2),{transparent:false}),
-      toads: effectBatch(this.dynGroup,new THREE.SphereGeometry(6.5,10,8),{transparent:false}),
-      pillars: effectBatch(this.dynGroup,new THREE.CylinderGeometry(5,8,1,8,1,true),{side:THREE.DoubleSide}),
-      beams: effectBatch(this.dynGroup,new THREE.BoxGeometry(1,1,1),{}),
-      discs: effectBatch(this.dynGroup,new THREE.CircleGeometry(1,112),{depthWrite:false},null,-2),
-      rings: effectBatch(this.dynGroup,this._geo('fx_ring',boundaryGeometry),boundaryStyle,null,-1)
-    };
-    // Compile common hit materials with the first scene. A zero-area instance
-    // exercises the same instanced shader variants without drawing pixels.
-    if (coldEffects) {
-      for (const batch of [batches.sparks, batches.discs, batches.rings, batches.beams, batches.pillars]) {
-        batch.add(p.x, 0, p.y, 0, 0, 0, 0, 0, '#ffffff', 0);
-      }
-    }
     runtime.groundLoot.forEach(l => {
       if (Math.hypot(l.x - p.x, l.y - p.y) > cullR) return;
       if (!passesLootFilter(l)) return;
@@ -743,22 +865,16 @@ export const Engine3D = {
       if (tier < 2) return;
       const col = (l.kind === 'card' || l.kind === 'gem' || l.kind === 'inverse') ? l.color : medium ? '#67e8f9' : !isItem ? CURRENCIES[l.curId].beam : (ut ? ut.beam : (lt>=4 ? LOOT_TIERS[lt].color : '#facc15'));
       const h = tier >= 5 ? 240 : tier === 4 ? 155 : 95;
-      const width = tier >= 5 ? 1.5 : 0.9;
-      batches.pillars.add(l.x,h/2,l.y,0,0,width,h,width,col,.45);
+      pillar(l.x,l.y,h*1.25,tier >= 5 ? 9 : tier === 4 ? 6.5 : 4.5,col,tier >= 5 ? 1 : .7);
+      if (tier >= 5) {
+        fx.sprite(Star,l.x,14,l.y,26+5*Math.sin(t*4+l.x),glow(col),.8);
+        if (Math.random()<dt*6) fx.emit(Glow,l.x+Math.random()*24-12,4,l.y+Math.random()*24-12,0,60,0,3,1.3,glow(col),1);
+      }
     });
 
     this.gates.reset();
     if (runtime.portalPos && !runtime.inOutlawVault && Math.hypot(runtime.portalPos.x-p.x,runtime.portalPos.y-p.y)<cullR)
       this.gates.show(runtime.portalPos,'#269dff',t);
-
-    const placeDisc = (x,y,z,rad,color,opacity) =>
-      batches.discs.add(x,y,z,-Math.PI/2,0,rad,rad,1,color,opacity);
-    const placeRing = (x,y,z,rad,color,opacity) =>
-      batches.rings.add(x,y,z,-Math.PI/2,0,rad,rad,1,color,opacity);
-    const placeBeam3D = (x1,z1,x2,z2,y,w,color,opacity) => {
-      const dx = x2-x1, dz = z2-z1, len = Math.max(4,Math.hypot(dx,dz));
-      batches.beams.add((x1+x2)/2,y,(z1+z2)/2,0,Math.atan2(dx,dz),w,w*.7,len,color,opacity);
-    };
 
     // 1) Map Ground Hazards (Burning & Chilled Ground)
     if (runtime.mode === 'map' && Array.isArray(runtime.hazards)) {
@@ -768,7 +884,12 @@ export const Engine3D = {
         const isCaustic = hz.type === 'caustic';
         const col = isBurn ? '#f97316' : isCaustic ? '#4ade80' : '#38bdf8';
         const edgeCol = isBurn ? '#fde047' : isCaustic ? '#bef264' : '#bae6fd';
-        placeDisc(hz.x, 1.9, hz.y, hz.r, col, 0.28 + Math.sin(t * 6 + hz.x * 0.01) * 0.05);
+        fx.zone(hz.x, 1.9, hz.y, hz.r, col, .5 + Math.sin(t * 6 + hz.x * 0.01) * 0.06, 1);
+        fx.light(hz.x, hz.y, hz.r*1.7, glow(col), .7);
+        for (let i=fx.count(dt*14);i>0;i--) {
+          const a=Math.random()*6.28, q=Math.sqrt(Math.random())*hz.r*.9;
+          fx.emit(isBurn ? Fire : isCaustic ? Glow : Smoke,hz.x+q*Math.cos(a),4,hz.y+q*Math.sin(a),0,isBurn?40:18,0,isBurn?13:isCaustic?4:20,isBurn?.6:1.1,isBurn||isCaustic?glow(col):[.2,.32,.5],isBurn?.8:.35,0,0,isBurn?-4:14,.4);
+        }
         placeRing(hz.x, 2.3, hz.y, hz.r, edgeCol, 0.65);
       });
     }
@@ -776,7 +897,7 @@ export const Engine3D = {
     this.fissures.forEach(mesh => mesh.visible = false);
     let fissureCursor = 0;
     leagueTime.value = t;
-    leagueViewport.value = this.renderer.domElement.height;
+    leagueViewport.value = tall;
     for (const pool of this.leagueModels.values()) {
       for (let i = 0; i < pool.used; i++) pool.models[i].visible = false;
       pool.used = 0;
@@ -879,7 +1000,7 @@ export const Engine3D = {
           placeDisc(h.x, 2.2, h.y, 26, '#d97706', 0.45);
           placeRing(h.x, 2.7, h.y, 30, '#fde047', 0.94);
           placeProp('hoard', h.x, h.y);
-          batches.pillars.add(h.x,52,h.y,0,0,.95,105,.95,'#fde047',.42);
+          pillar(h.x,h.y,130,5,'#fde047',.7);
         });
       });
 
@@ -919,7 +1040,7 @@ export const Engine3D = {
             placeDisc(ch.x, 2.1, ch.y, 24, cMeta.color, 0.38);
             placeRing(ch.x, 2.6, ch.y, 28, cMeta.color, 0.94);
             placeProp('cache', ch.x, ch.y);
-            batches.pillars.add(ch.x,48,ch.y,0,0,.85,95,.85,cMeta.color,.42);
+            pillar(ch.x,ch.y,118,4.5,cMeta.color,.7);
           } else {
             const flag = placeProp('digSite', ch.x, ch.y);
             flag.children[1].material = this._mat('dig_'+ch.tier, () =>
@@ -1048,7 +1169,7 @@ export const Engine3D = {
       });
     }
 
-    for (const id of ['hoard','charge','remnant','runic','cache','digSite','vault']) {
+    for (const id of instancedProps) {
       const pool = this.leagueModels.get(id);
       if (pool) models.submit(pool.models,pool.used);
     }
@@ -1056,29 +1177,28 @@ export const Engine3D = {
 
     // Skill effects share the same batches as encounter markers.
     runtime.effects.forEach(ef => {
-      const a = Math.max(0.05, ef.life / ef.maxLife);
+      const a = Math.max(0.05, ef.life / ef.maxLife), x = ef.x ?? p.x, y = ef.y ?? p.y;
+      // Impacts are handed to the effect system once; it animates them from there.
+      const fresh = !this.shown.has(ef);
+      if (fresh) this.shown.add(ef);
       if (ef.skillId === 'rain_of_arrows' && ef.type === 'nova') {
         for (let i=0;i<14;i++) {
           const r = ef.r*Math.sqrt((i+.5)/14)*.9;
           const h = Math.max(0,160*a-36-i%4*11);
           shots.arrows.add(ef.x+r*Math.cos(i*2.4),h,ef.y+r*Math.sin(i*2.4),
             Math.PI/2,0,1,1,Math.min(1,a*4),ef.color,1);
+          if (h) fx.sprite(Trail,ef.x+r*Math.cos(i*2.4),h,ef.y+r*Math.sin(i*2.4),3,glow(ef.color || '#fde047'),.6,0,60,0);
         }
       }
       if (ef.type === 'beam') {
-        const col = ef.color || '#fde047';
-        const dx = ef.x2 - ef.x1, dz = ef.y2 - ef.y1;
-        const x = ef.x1 + dx/2, z = ef.y1 + dz/2;
-        const len = Math.max(4, Math.hypot(dx,dz)), angle = Math.atan2(dx,dz);
-        const outer = Math.max(2.5,8*a), inner = Math.max(1.2,3.2*a);
-        batches.beams.add(x,22,z,0,angle,outer,outer*0.7,len,col,a*0.88);
-        batches.beams.add(x,22,z,0,angle,inner,inner*0.7,len,'#ffffff',a*0.95);
+        if (fresh) fx.bolt(ef.x1,26,ef.y1,ef.x2,22,ef.y2,ef.color || '#fde047',Math.min(.4,Math.max(.16,ef.maxLife || .25)));
       } else if (ef.type === 'wall') {
-        const wLen = Math.max(40, ef.len || 160);
-        const wH = 34 + Math.sin(t * 14) * 5;
-        const yaw = -(ef.ang || 0);
-        batches.beams.add(ef.x,wH/2+2,ef.y,0,yaw,wLen,wH,16,'#f97316',Math.min(.75,a*.85));
-        batches.beams.add(ef.x,8,ef.y,0,yaw,wLen,12,6,'#fde047',Math.min(.85,a*.9));
+        const length = Math.max(40, ef.len || 160), dx = Math.cos(ef.ang || 0), dz = Math.sin(ef.ang || 0), n = Math.ceil(length/9), c = glow('#ff8a2b');
+        for (let i=0;i<n;i++) {
+          const q = (i+.5)/n-.5, k = (t*1.7+i*.381)%1, wx = ef.x+dx*q*length, wz = ef.y+dz*q*length;
+          fx.sprite(Fire,wx,4+44*k,wz,20*(1-k*.55),c,Math.min(1,k*5)*(1-k*.5)*Math.min(1,a*4));
+          if (i%4===0) fx.light(wx,wz,170,c,.8*Math.min(1,a*3));
+        }
       } else if (ef.type==='burstingToad') {
         const x = ef.x+(ef.ox-ef.x)*a, z = ef.y+(ef.oy-ef.y)*a;
         const height = 9+65*Math.sin(Math.PI*a);
@@ -1088,94 +1208,82 @@ export const Engine3D = {
             z-side*Math.sin(angle)+forward*Math.cos(angle),0,angle,w,h,len,color,1);
         };
         placeDisc(x,2,z,12,'#581c87',0.35);
+        fx.light(x,z,110,glow(ef.color),.9);
         part(0,0,0,1.65,1.2,2,ef.color);
         for (const side of [-1,1]) {
           part(9*side,-8,-3,0.65,0.65,1.7,'#9333ea');
           part(6*side,7,6,0.55,0.6,0.55,'#f5d0fe');
           part(6*side,10,7,0.3,0.32,0.3,'#3b0764');
         }
-      } else if (ef.type==='curseZone' || ef.type==='hexRune' || ef.type==='sigil' || ef.type==='markGround') {
-        const ground = ef.type==='markGround' || ef.type==='curseZone';
-        const radius = ef.r*(ground ? 1 : 1-a*0.55);
-        placeDisc(ef.x,2,ef.y,radius,ef.color,ground ? 0.24 : a*0.15);
-        placeRing(ef.x,3,ef.y,radius,ef.color,ground ? 0.55 : a);
-        if (!ground) {
-          placeRing(ef.x,4,ef.y,radius*0.76,ef.color,a);
-          for (let i=0;i<8;i++) {
-            const dx = radius*Math.cos(a+i*Math.PI/4), dy = radius*Math.sin(a+i*Math.PI/4);
-            placeBeam3D(ef.x+dx*0.64,ef.y+dy*0.64,ef.x+dx,ef.y+dy,4,2,ef.color,a);
-          }
-        }
+      } else if (ef.type==='curseZone' || ef.type==='markGround') {
+        fx.zone(ef.x,2,ef.y,ef.r,ef.color,.34,1);
+        placeRing(ef.x,3,ef.y,ef.r,ef.color,.7);
+        fx.seal(ef.x,ef.y,ef.r*.94,ef.color,.42);
+        fx.light(ef.x,ef.y,ef.r*1.5,glow(ef.color),.6);
+      } else if (ef.type==='hexRune' || ef.type==='sigil') {
+        fx.seal(ef.x,ef.y,ef.r*(1-a*.4),ef.color,Math.min(1,a*1.6));
+        fx.light(ef.x,ef.y,ef.r*1.8,glow(ef.color),1.3*a);
       } else if (ef.type === 'telegraph') {
-        const rad = Math.max(12, ef.r || 80);
-        const col = ef.color || '#dc2626';
-        placeDisc(ef.x, 2.2, ef.y, rad, col, 0.26);
-        placeRing(ef.x, 3.0, ef.y, rad, col, 0.90);
-        placeRing(ef.x, 3.6, ef.y, Math.max(4, rad * (1 - a)), '#f59e0b', 0.95);
+        fx.telegraph(ef.x, ef.y, Math.max(12, ef.r || 80), ef.color || '#dc2626', 1-a);
       } else if (ef.type === 'lunge_line') {
         const x2 = ef.x2 ?? ef.x, y2 = ef.y2 ?? ef.y;
         const col = ef.color || '#b45309';
         placeBeam3D(ef.x, ef.y, x2, y2, 2.4, Math.max(12, (ef.r || 18) * 0.9), col, 0.26 + (1 - a) * 0.25);
         placeBeam3D(ef.x, ef.y, x2, y2, 2.9, 3.2, '#f59e0b', 0.78);
-        placeRing(x2, 2.8, y2, ef.r || 22, '#d97706', 0.72);
+        fx.telegraph(x2, y2, ef.r || 22, '#d97706', 1-a);
       } else if (ef.type==='gem_ground') {
         const opacity=Math.min(1,4*a);
-        placeDisc(ef.x,2,ef.y,ef.r,ef.color,.22*opacity);
-        placeRing(ef.x,3,ef.y,ef.r,ef.color,.7*opacity);
+        fx.zone(ef.x,2,ef.y,ef.r,ef.color,.45*opacity,1);
+        placeRing(ef.x,3,ef.y,ef.r,ef.color,.75*opacity);
+        fx.light(ef.x,ef.y,ef.r*1.6,glow(ef.color),.7*opacity);
         for (let j=0;j<8;j++) {
           const theta=t*1.6+j*Math.PI/4, radius=ef.r*(.55+.25*(j%2));
           shots.shards.add(ef.x+radius*Math.cos(theta),5,ef.y+radius*Math.sin(theta),
             0,-theta,2,3,9,ef.color,opacity);
         }
       } else if (ef.type==='gem_arc') {
-        for (let j=0;j<14;j++) {
-          const angle=ef.ang+ef.width*(j/14-.5), next=angle+ef.width/14;
-          const x=ef.x+ef.r*Math.cos(angle), z=ef.y+ef.r*Math.sin(angle);
-          placeBeam3D(x,z,ef.x+ef.r*Math.cos(next),ef.y+ef.r*Math.sin(next),12,5,ef.color,a);
-          placeBeam3D(ef.x,ef.y,x,z,8,7,ef.color,.35*a);
-        }
+        if (fresh) fx.slash(ef.x,18,ef.y,ef.ang || 0,ef.r,ef.color || '#ffb56c');
       } else if (ef.type==='lingering_blade') {
         shots.shards.add(ef.x,12,ef.y,0,.4,3,17,2,ef.color,a);
+        fx.sprite(Glow,ef.x,14,ef.y,20,glow(ef.color),.4*a);
       } else if (ef.type==='remnant' || ef.fuse || ef.pod) {
         const at=ef.target||ef, h=ef.fuse?50:9;
-        const size=ef.fuse?18+ef.count:20;
-        shots.orbs.add(at.x,h,at.y,0,0,size,size,size,ef.color||'#c47653',Math.min(1,4*a));
+        const c=glow(ef.color||'#c47653');
+        fx.sprite(Orb,at.x,h,at.y,(ef.fuse?18+ef.count:20)*.55,c,Math.min(1,4*a));
+        fx.light(at.x,at.y,120,c,.7);
       } else if (ef.fissure) {
-        shots.cracks.add(ef.x,4,ef.y,0,0,ef.r,1,ef.r,'#ffb56c',1-.65*a);
+        if (fresh) fx.slam(ef.x,ef.y,ef.r,'#ffb56c');
       } else if (ef.type==='gem_delay' || ef.type==='gem_channel' || ef.type==='reave') {
         return;
       } else if (ef.type === 'toxic_pod') {
         const rad = Math.max(16, ef.r || 85);
-        placeDisc(ef.x, 2.0, ef.y, rad, '#22c55e', Math.min(0.42, a * 0.45));
+        fx.zone(ef.x, 2.0, ef.y, rad, '#22c55e', Math.min(.6, a * .7), 1);
         placeRing(ef.x, 2.8, ef.y, rad * (0.85 + Math.sin(t * 7) * 0.1), '#4ade80', Math.min(0.9, a));
         placeRing(ef.x, 3.6, ef.y, rad * 0.55, '#a855f7', Math.min(0.85, a));
+        fx.light(ef.x, ef.y, rad*1.8, glow('#4ade80'), a);
       } else if (ef.type === 'god_hammer') {
         const rad = Math.max(18, ef.r || 180);
-        placeDisc(ef.x, 2.2, ef.y, rad, '#f59e0b', 0.24);
-        placeRing(ef.x, 3.0, ef.y, rad, '#fbbf24', 0.94);
-        placeRing(ef.x, 4.0, ef.y, Math.max(8, rad * a), '#fef08a', 0.95);
+        fx.telegraph(ef.x, ef.y, rad, '#fbbf24', 1-a);
+        fx.seal(ef.x, ef.y, rad*.8, '#fef08a', .7);
+        fx.sprite(Trail, ef.x, 4, ef.y, 46*(1-a)+6, glow('#ffd978'), .9, 0, 520, 0);
+        fx.light(ef.x, ef.y, rad*2, glow('#fbbf24'), 1.6);
       } else if (ef.type === 'consecrated') {
         const rad = Math.max(24, ef.r || 175);
-        placeDisc(ef.x, 1.8, ef.y, rad, '#f59e0b', Math.min(0.26, a * 0.34));
+        fx.holy(ef.x, ef.y, rad, '#fcd34d', Math.min(.9, a * 1.2));
         placeRing(ef.x, 2.4, ef.y, rad, '#fcd34d', Math.min(0.88, a * 1.1));
-        placeRing(ef.x, 3.0, ef.y, rad * 0.62, '#fef08a', Math.min(0.65, a * 0.9));
       } else if (ef.type === 'tornado_vortex') {
-        const rad = Math.max(12, ef.r || 42);
-        placeRing(ef.x, 4.0, ef.y, rad * (1.2 - a * 0.4), '#e2e8f0', a * 0.9);
-        placeRing(ef.x, 5.2, ef.y, rad * 0.65, '#f8fafc', a * 0.85);
+        const rad = Math.max(12, ef.r || 42), c = glow(ef.color || '#bcd9ff');
+        for (let i=0;i<4;i++) fx.vortex(ef.x+3*Math.sin(t*6+i), 5+i*13, ef.y, rad*(.55+i*.2), c, .8*a);
+        fx.light(ef.x, ef.y, rad*2.4, c, .7*a);
       } else if (ef.type === 'siphon') {
         const rad = Math.max(16, (ef.r || 200) * (1.05 - a * 0.72));
-        placeDisc(ef.x ?? p.x, 2.4, ef.y ?? p.y, rad, '#0284c7', a * 0.28);
-        placeRing(ef.x ?? p.x, 5.2, ef.y ?? p.y, rad, '#38bdf8', a * 0.96);
-        placeRing(ef.x ?? p.x, 6.2, ef.y ?? p.y, rad * 0.72, '#e0f2fe', a * 0.85);
-      } else {
-        const rad = Math.max(8, (ef.r || 45) * (1.14 - a * 0.32));
-        const col = ef.color || '#38bdf8';
-        if (ef.type === 'slam') {
-          shots.cracks.add(ef.x,4,ef.y,0,-(ef.ang || 0),rad,1,rad,col,a);
-        }
-        placeDisc(ef.x ?? p.x, 2.8, ef.y ?? p.y, rad, col, a * 0.34);
-        placeRing(ef.x ?? p.x, 5.5, ef.y ?? p.y, rad, col, a * 0.92);
+        fx.vortex(x, 4, y, rad, glow('#38bdf8'), a);
+        placeRing(x, 5.2, y, rad, '#38bdf8', a * 0.96);
+        placeRing(x, 6.2, y, rad * 0.72, '#e0f2fe', a * 0.85);
+      } else if (fresh) {
+        const inView = (x-p.x)**2+(y-p.y)**2 < cullRSq;
+        if (inView && ef.type === 'slam') fx.slam(x, y, Math.max(20, ef.r || 45), ef.color || '#ff9a4d');
+        else if (inView) fx.impact(x, y, Math.max(12, ef.r || 45), ef.color || '#38bdf8');
       }
     });
 
@@ -1183,7 +1291,7 @@ export const Engine3D = {
       runtime.consecratedZones.forEach(cz => {
         if (Math.hypot(cz.x - p.x, cz.y - p.y) > cullR) return;
         const a = Math.max(0.15, Math.min(1, cz.t / Math.max(0.1, cz.maxT || 4.0)));
-        placeDisc(cz.x, 1.8, cz.y, cz.r, '#facc15', Math.min(0.28, a * 0.34));
+        fx.holy(cz.x, cz.y, cz.r, '#facc15', Math.min(.8, a));
         placeRing(cz.x, 2.5, cz.y, cz.r, '#fef08a', Math.min(0.92, a * 1.1));
       });
     }
@@ -1192,6 +1300,7 @@ export const Engine3D = {
       runtime.shrines.forEach(sh => {
         if (sh.claimed || Math.hypot(sh.x - p.x, sh.y - p.y) > cullR + SHRINE_AURA_RADIUS) return;
         const col = eventColor(sh.shrineId);
+        fx.light(sh.x, sh.y, 260, glow(col), 1);
         placeDisc(sh.x, 1.6, sh.y, SHRINE_AURA_RADIUS, col, 0.08 + Math.sin(t * 4) * 0.02);
         placeRing(sh.x, 2.4, sh.y, SHRINE_AURA_RADIUS, col, 0.83);
       });
@@ -1206,39 +1315,34 @@ export const Engine3D = {
 
     if (p.rfActive) {
       const rfRad = runtime.player.rfRadius;
-      placeDisc(p.x, 1.9, p.y, rfRad, '#ea580c', 0.18 + Math.sin(t * 9) * 0.05);
+      fx.zone(p.x, 1.9, p.y, rfRad, '#ea580c', .42 + Math.sin(t * 9) * .06, 1);
+      fx.light(p.x, p.y, rfRad*1.7, glow('#fb923c'), 1.5);
+      for (let i=0;i<26;i++) {
+        const k=(t*1.5+i*.381)%1, q=i*.2417+t*.5;
+        fx.sprite(Fire,p.x+rfRad*.93*Math.cos(q),3+26*k,p.y+rfRad*.93*Math.sin(q),15*(1-k*.6),glow('#ff8a2b'),Math.min(1,k*5)*(1-k));
+      }
       placeRing(p.x, 3.2, p.y, rfRad, '#fb923c', 0.92);
       placeRing(p.x, 3.8, p.y, rfRad * 0.82, '#fde047', 0.65);
     }
 
-    // 4) 3D Flying Sparks (runtime.particles)
+    // 4) Flying sparks from hits
     let sparks = 0;
     for (const pt of runtime.particles) {
-      if (Math.hypot(pt.x - p.x, pt.y - p.y) > cullR) continue;
+      const px = pt.x-p.x, py = pt.y-p.y;
+      if (px*px+py*py > cullRSq) continue;
       const a = Math.max(0.1, pt.life / (pt.maxLife || 0.35));
-      const sc = Math.max(0.35, ((pt.sz || 4) / 3.5) * a);
-      batches.sparks.add(pt.x,12+(1-a)*22,pt.y,t*6+sparks,t*4,sc,sc,sc,pt.color||'#fb923c',1);
-      if (++sparks===90) break;
+      fx.sprite(Spark,pt.x,12+(1-a)*22,pt.y,(pt.sz||4)*.34,glow(pt.color||'#fb923c'),a,pt.vx || 0,30*a,pt.vy || 0);
+      if (++sparks===220) break;
     }
-    batches.sparks.finish();
-    batches.pillars.finish();
-    batches.discs.finish();
     batches.rings.finish();
     batches.beams.finish();
     batches.toads.finish();
-    shots.orbs.finish();
     shots.arrows.finish();
     shots.waves.finish();
-    shots.cracks.finish();
     shots.shards.finish();
+    fx.finish();
 
-    // Dynamic lights pool from first 6 player projectiles
-    this.vfxLights.forEach((vl, idx) => {
-      const pr = runtime.projectiles[idx];
-      if (pr) { vl.intensity = 1.4; vl.position.set(pr.x, 24, pr.y); vl.color.set(pr.color || '#fb923c'); }
-      else vl.intensity = 0;
-    });
-
-    this.renderer.render(this.scene, this.cam);
+    this.post.render(this.scene, this.cam, this.air);
+    quality.frame(interval, performance.now() - started);
   }
 };

@@ -24,8 +24,8 @@
   projectile origins and danger areas consistent with the simulation.
 - Preserve collision sizes, targeting, movement speed and combat mechanics. Keep the
   model rooted at the gameplay position and health bars clear of the silhouette.
-- Follow the rig lifecycle in `src/render/engine3d.ts` (`_buildHeroRig`, `_syncHero`,
-  `enemyPool`). Share geometry and materials where possible. Keep poses, flashes and
+- Follow the sculpting and instancing pipeline in
+  [Astral rendering](013-astral-rendering.md). Share geometry and materials where possible. Keep poses, flashes and
   status effects independent per actor. Avoid per-frame mesh and texture creation.
 - Match Canvas fallback silhouettes and colors in `src/render/sprites.ts`. Check both
   renderers at gameplay zoom and close up, from multiple directions and in motion.

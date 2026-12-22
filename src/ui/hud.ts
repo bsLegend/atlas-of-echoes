@@ -59,6 +59,12 @@ import { gemProgress, syncActiveBuffTooltip, type HudBuffInfo } from './tooltip'
 
 const pendingLevels = new Map<string, GemItem>();
 
+// Every class write, even one that changes nothing, makes the Tailwind runtime
+// rescan the page. Per-frame code only writes real changes.
+function flag(el: Element, name: string, on: boolean) {
+  if (el.classList.contains(name) !== on) el.classList.toggle(name, on);
+}
+
 export function resetGemNotices() {
   pendingLevels.clear();
   document.getElementById('gemNotices').replaceChildren();
@@ -127,7 +133,7 @@ export function updateDummyDpsPopup() {
   const d = runtime.dummyDps;
   const dummy = runtime.mode === 'hideout' ? runtime.props.find(pr => pr.type === 'dummy') : null;
   if (!dummy || !d || !d.visible || runtime.modalOpen) {
-    el.classList.add('hidden');
+    flag(el, 'hidden', true);
     return;
   }
   const sp = worldToScreen(dummy.x, dummy.y, 76);
@@ -156,7 +162,7 @@ export function updateDummyDpsPopup() {
       </div>
     </div>
   </div>`;
-  el.classList.remove('hidden');
+  flag(el, 'hidden', false);
 }
 
 export function recordDropFeed(entry) {
@@ -320,8 +326,8 @@ const cooldownSlots: { ov: HTMLElement, txt: HTMLElement, chBadge: HTMLElement }
 export function updateTargetBar() {
   const wrap = document.getElementById('targetBarWrap');
   const e = runtime.targetEnemy;
-  if (!e || e.dead) { wrap.classList.add('hidden'); return; }
-  wrap.classList.remove('hidden');
+  if (!e || e.dead) { flag(wrap, 'hidden', true); return; }
+  flag(wrap, 'hidden', false);
   const card = document.getElementById('targetBarCard');
   card.dataset.rank = e.isBoss ? 'boss' : e.rarity;
   setHudText('targetName', e.name);
@@ -574,17 +580,17 @@ export function updateBarsHUD() {
       ? (p.es / Math.max(1, p.maxEs))
       : (p.hp / Math.max(1, p.maxHp));
     if (vitalPct <= 0.35) {
-      llEl.classList.add('active');
-      llEl.classList.toggle('critical', vitalPct <= 0.18);
+      flag(llEl, 'active', true);
+      flag(llEl, 'critical', vitalPct <= 0.18);
       llEl.style.opacity = String(Math.min(1, 0.32 + ((0.35 - vitalPct) / 0.35) * 0.68).toFixed(2));
     } else {
-      llEl.classList.remove('active', 'critical');
+      flag(llEl, 'active', false); flag(llEl, 'critical', false);
       llEl.style.opacity = '0';
     }
   }
   const esEl = document.getElementById('esText');
-  if (p.maxEs > 0) { esEl.classList.remove('hidden'); esEl.textContent = `${Math.ceil(p.es)} ES`; document.getElementById('esOrbRing').style.borderColor = 'rgba(34,211,238,0.75)'; }
-  else { esEl.classList.add('hidden'); document.getElementById('esOrbRing').style.borderColor = 'rgba(34,211,238,0)'; }
+  if (p.maxEs > 0) { flag(esEl, 'hidden', false); const es = `${Math.ceil(p.es)} ES`; if (esEl.textContent !== es) esEl.textContent = es; document.getElementById('esOrbRing').style.borderColor = 'rgba(34,211,238,0.75)'; }
+  else { flag(esEl, 'hidden', true); document.getElementById('esOrbRing').style.borderColor = 'rgba(34,211,238,0)'; }
   const flame = st.asc.pyromanticPact;
   const resource = flame ? ascCombat().flame : p.mp;
   const mpResPct = st.reservedMpPct || 0;
@@ -609,9 +615,9 @@ export function updateBarsHUD() {
     const sid = state.hotbar?.[i];
     const sk = sid ? SKILLS[sid] : null;
     if (!sk) {
-      ov.classList.add('hidden');
-      txt.classList.add('hidden');
-      if (chBadge) chBadge.classList.add('hidden');
+      flag(ov, 'hidden', true);
+      flag(txt, 'hidden', true);
+      if (chBadge) flag(chBadge, 'hidden', true);
       continue;
     }
     const links = state.skillSupports[sid] || [];
@@ -622,9 +628,9 @@ export function updateBarsHUD() {
     if (chBadge) {
       if (maxCh > 1) {
         if (chBadge.textContent !== String(curCh)) chBadge.textContent = String(curCh);
-        chBadge.classList.remove('hidden');
+        flag(chBadge, 'hidden', false);
       } else {
-        chBadge.classList.add('hidden');
+        flag(chBadge, 'hidden', true);
       }
     }
     const isMov = sk.type.startsWith('dash_');
@@ -640,15 +646,15 @@ export function updateBarsHUD() {
       const maxCd = Math.max(0.05, usingGcd ? gcdMax : skillMax);
       const deg = Math.min(360, Math.max(0, (rem / maxCd) * 360));
       ov.style.setProperty('--cd-deg', `${deg.toFixed(1)}deg`);
-      ov.classList.toggle('skill-cd-gcd', usingGcd);
-      ov.classList.remove('hidden');
+      flag(ov, 'skill-cd-gcd', usingGcd);
+      flag(ov, 'hidden', false);
       const label = rem.toFixed(1);
       if (txt.textContent !== label) txt.textContent = label;
-      txt.classList.remove('hidden');
+      flag(txt, 'hidden', false);
     } else {
-      ov.classList.add('hidden');
-      ov.classList.remove('skill-cd-gcd');
-      txt.classList.add('hidden');
+      flag(ov, 'hidden', true);
+      flag(ov, 'skill-cd-gcd', false);
+      flag(txt, 'hidden', true);
     }
   }
 
@@ -758,10 +764,10 @@ export function updateBarsHUD() {
           ${footerHtml}
         </div>`;
       }
-      sbPrompt.classList.remove('hidden');
+      flag(sbPrompt, 'hidden', false);
     } else {
       lastStrongboxPromptKey = '';
-      sbPrompt.classList.add('hidden');
+      flag(sbPrompt, 'hidden', true);
     }
   }
 }

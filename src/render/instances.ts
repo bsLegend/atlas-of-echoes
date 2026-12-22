@@ -70,8 +70,9 @@ export function instances(group, geometry, material, options: {
 // matter: e.g. buried Expedition flags share their shape but vary by tier.
 export function modelInstances(group,frustum) {
   const batches = new Map<string,ReturnType<typeof instances>>();
+  let everywhere = false;
   function addPart(mesh) {
-    if (!mesh.isMesh || !frustum.intersectsObject(mesh)) return;
+    if (!mesh.isMesh || !everywhere && !frustum.intersectsObject(mesh)) return;
     const key = mesh.geometry.id + '/' + mesh.material.id;
     let batch = batches.get(key);
     if (!batch) {
@@ -81,8 +82,9 @@ export function modelInstances(group,frustum) {
     batch.add(mesh.matrixWorld);
   }
   return {
-    submit(items, used) {
+    submit(items, used, all = false) {
       if (used < 2) return;
+      everywhere = all;
       for (let i=0;i<used;i++) {
         const item = items[i];
         item.updateMatrixWorld(true);

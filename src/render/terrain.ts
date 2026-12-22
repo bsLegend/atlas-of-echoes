@@ -3,7 +3,7 @@ import marks from './sigils.json';
 import { runtime } from '../state/store';
 
 // Surface, border silhouette, weathered stone, secondary material, highlights.
-const landscapes: Record<string, string[]> = {
+export const landscapes: Record<string, string[]> = {
   dunes: ['sand','strata','#916540','#cb9154','#ffdc91'],
   jungle_valley: ['loam','fern','#354837','#397a48','#bbda63'],
   strand: ['sand','reef','#535665','#577f81','#95d5cb'],
@@ -216,85 +216,4 @@ export function paintBorder(g:CanvasRenderingContext2D,id:string,left:number,top
   };
   for(let z=top-2;z<top+size+2;z++) for(let x=left-2;x<left+size+2;x++) outcrop(x,z,id,draw);
   g.restore();
-}
-
-export function buildTerrain(group,id:string) {
-  const {mapW:w,mapH:h,grid}=runtime;
-  if(id!=='hideout'){
-    const texture=new THREE.CanvasTexture(ground(id));
-    texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
-    texture.repeat.set(w/12,h/12); texture.colorSpace=THREE.SRGBColorSpace;
-    texture.anisotropy=4;
-    const plane=new THREE.PlaneGeometry(w*tile,h*tile,w*2,h*2);
-    const coast=coastalMaps.has(id);
-    const colors=[];
-    for(let y=0;y<=h*2;y++) for(let x=0;x<=w*2;x++){
-      let weight=0;
-      for(const dy of [-1,0]) for(const dx of [-1,0]) weight+=Number(grid[((y+dy)>>1)*w+((x+dx)>>1)]===1);
-      const v=.013+.245*weight;
-      if(!weight && coast){
-        const ripple=.8+.2*Math.sin(y*3+x*.6+Math.sin(x*.45));
-        colors.push(.02*ripple,.24*ripple,.48*ripple);
-      } else colors.push(v,v,v);
-    }
-    plane.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
-    const mesh=new THREE.Mesh(plane,new THREE.MeshStandardMaterial({map:texture,vertexColors:true,roughness:.94}));
-    mesh.rotation.x=-Math.PI/2; mesh.position.set(w*tile/2,0,h*tile/2);mesh.receiveShadow=true;
-    group.add(mesh);
-  }
-  // Loft irregular cross sections. Radii are normalized, heights run from foot to tip.
-  const profiles={
-    rock:[[0,.96],[.58,1],[.89,.82],[1,.53]],
-    leaf:[[0,.12],[.45,1],[.76,.7],[1,.01]],
-    stem:[[0,1],[.7,.58],[1,.27]],
-    shard:[[0,.68],[.64,1],[1,.01]],
-    slate:[[0,1],[.61,.91],[1,.03]]
-  };
-  const batches=new Map<string, {matrix:any,color:any}[]>();
-  const obj=new THREE.Object3D();
-  const place:Place=(shape,x,z,y,w,h,d,color,a,lean)=>{
-    obj.position.set(x,y,z); obj.rotation.set(0,a,lean,'YXZ'); obj.scale.set(w,h,d); obj.updateMatrix();
-    if(!batches.has(shape)) batches.set(shape,[]);
-    const tint=new THREE.Color(color).multiplyScalar(.84+.32*Math.sin(x*7+z));
-    batches.get(shape).push({matrix:obj.matrix.clone(),color:tint});
-  };
-  for(let z=0;z<h;z++) for(let x=0;x<w;x++) outcrop(x,z,id,place);
-  for(const [shape,items] of batches){
-    const points=[],indices=[],colors=[];
-    const sides=shape==='rock'?9:shape==='leaf'?4:shape==='shard'?6:shape==='slate'?5:12;
-    const rings=profiles[shape];
-    rings.forEach(([y,r],j)=>{
-      for(let i=0;i<sides;i++){
-        const a=i*Math.PI*2/sides;
-        const radius=shape==='rock'?r*(1+.13*Math.cos(i*13.9+j)):r;
-        const offset=shape==='leaf'?y*y*.95:shape==='slate'?y*y*.68:0;
-        const height=shape==='slate' && j===1?y+.23*Math.cos(a+.7):y;
-        points.push(Math.cos(a)*radius-offset,height,Math.sin(a)*radius);
-        const shade=.34+y*.86; colors.push(shade,shade,shade);
-        const p=j*sides+i,q=j*sides+(i+1)%sides;
-        if(j) indices.push(p-sides,p,q,q,q-sides,p-sides);
-        if(j===rings.length-1 && i>0 && i<sides-1) indices.push(j*sides,q,p);
-      }
-    });
-    const geo=new THREE.BufferGeometry();
-    geo.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
-    geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
-    geo.setIndex(indices); geo.computeVertexNormals();
-    const mat=new THREE.MeshStandardMaterial({vertexColors:true,flatShading:shape==='rock'||shape==='shard'||shape==='slate',
-      roughness:shape==='shard'?.31:.86,metalness:.04});
-    // Bound each batch spatially so distant walls are culled in the camera and shadow passes.
-    const sectors=new Map<number,typeof items>();
-    for(const item of items){
-      const e=item.matrix.elements;
-      const sector=Math.floor(e[12]/1024)+Math.floor(e[14]/1024)*Math.ceil(w*tile/1024);
-      if(!sectors.has(sector)) sectors.set(sector,[]);
-      sectors.get(sector).push(item);
-    }
-    for(const sector of sectors.values()){
-      const mesh=new THREE.InstancedMesh(geo,mat,sector.length);
-      sector.forEach(({matrix,color},i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,color);});
-      mesh.castShadow=mesh.receiveShadow=true;
-      group.add(mesh);
-    }
-  }
 }

@@ -1,0 +1,56 @@
+// Loads the sculptures baked by scripts/sculpt. Each file is a gzip-packed
+// stack of detail levels, from close-up to shadow proxy.
+export interface Bone { n: string; p?: string; at: number[]; tip?: number[] }
+export interface Sculpture3D { name: string; bones: Bone[]; lods: any[]; height: number }
+
+const ready = new Map<string, Sculpture3D>();
+const pending = new Map<string, Promise<Sculpture3D | null>>();
+export const heroNames = ['berserker', 'ranger', 'elementalist', 'assassin', 'druid', 'witch'];
+export const mobNames = ['husk', 'marksman', 'ravager', 'ghoul', 'brute', 'golem', 'behemoth', 'colossus', 'cultist',
+  'weaver', 'soulweaver', 'harbinger', 'archon', 'champion', 'dreadlord', 'imperator', 'spitter', 'brood'];
+export const propNames = ['wall', 'arch', 'pillar', 'broken', 'rubble', 'candles', 'brazier', 'boulder', 'tree',
+  'spikes', 'cliff', 'crystal', 'tomb', 'monolith', 'deadtree', 'palm', 'coral'];
+
+export const sculpture = (name: string) => ready.get(name);
+
+export function loadSculpture(name: string) {
+  let job = pending.get(name);
+  if (!job) {
+    job = decode(name).catch(error => {
+      console.error('Sculpture ' + name + ' failed to load', error);
+      pending.delete(name);
+      return null;
+    });
+    pending.set(name, job);
+  }
+  return job;
+}
+
+async function decode(name: string): Promise<Sculpture3D> {
+  const response = await fetch('./assets/models/' + name + '.bin');
+  if (!response.ok) throw Error(String(response.status));
+  const data = await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const size = new DataView(data).getUint32(0, true), base = 4 + size;
+  const { bones, lo, hi, lods } = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, size)));
+  const sculpt: Sculpture3D = { name, bones, height: hi[1], lods: lods.map(l => {
+    const geo = new THREE.BufferGeometry();
+    const packed = new Uint16Array(data, base + l.pos, l.n * 3), position = new Float32Array(l.n * 3);
+    for (let i = 0; i < position.length; i++) position[i] = lo[i % 3] + packed[i] / 65535 * (hi[i % 3] - lo[i % 3]);
+    const bytes = (key: string, width: number, normalized = true) =>
+      new THREE.BufferAttribute(new Uint8Array(data, base + l[key], l.n * width), width, normalized);
+    geo.setAttribute('position', new THREE.BufferAttribute(position, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(data, base + l.nor, l.n * 3), 3, true));
+    geo.setAttribute('color', bytes('col', 3));
+    geo.setAttribute('aMat', bytes('mat', 4));
+    if (bones.length > 1) {
+      geo.setAttribute('aJoint', bytes('joi', 4, false));
+      geo.setAttribute('aWeight', bytes('wei', 4));
+    }
+    geo.setIndex(new THREE.BufferAttribute(l.wide ? new Uint32Array(data, base + l.idx, l.t) : new Uint16Array(data, base + l.idx, l.t), 1));
+    geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(...lo.map((v, i) => (v + hi[i]) / 2)),
+      Math.hypot(...lo.map((v, i) => (hi[i] - v) / 2)));
+    return geo;
+  }) };
+  ready.set(name, sculpt);
+  return sculpt;
+}

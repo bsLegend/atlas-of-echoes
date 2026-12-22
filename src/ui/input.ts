@@ -39,7 +39,7 @@ import { adjustCameraZoom, canvas, resizeCanvas, screenToWorld, worldToScreen } 
 
 import { adjustMinimapZoom, panTabMap, resetTabMapOffset } from '../render/minimap';
 
-import { saveGame, savePrefs, setDockScale, setMinimapOpacity } from '../state/save';
+import { saveGame, savePrefs, setDockScale, setGraphicsQuality, setMinimapOpacity } from '../state/save';
 
 import { clearGameplayInput, runtime, state } from '../state/store';
 import { collectCard } from '../state/divination';
@@ -89,6 +89,8 @@ export function initInput() {
   const minimapOpacitySlider = document.getElementById('minimapOpacity') as HTMLInputElement;
   minimapOpacitySlider.addEventListener('input', () => setMinimapOpacity(minimapOpacitySlider.valueAsNumber));
   minimapOpacitySlider.addEventListener('change', savePrefs);
+  const qualitySelect = document.getElementById('graphicsQuality') as HTMLSelectElement;
+  qualitySelect.addEventListener('change', () => { setGraphicsQuality(qualitySelect.value); savePrefs(); qualitySelect.blur(); });
   document.getElementById('mapTierSlider').oninput = e => { state.craftedMap.tier = parseInt((e.target as HTMLInputElement).value, 10); renderMapModal(); };
   canvas.addEventListener('contextmenu', e => e.preventDefault());
   canvas.addEventListener('wheel', e => {

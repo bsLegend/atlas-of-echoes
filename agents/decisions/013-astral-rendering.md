@@ -1,0 +1,24 @@
+# 013 — Astral rendering pipeline
+
+- The look is Astral Arcane: midnight blue ambience, warm torchlight, gold inlay and
+  glowing runes. Keep strong colour for skills, rarity and danger.
+- Sculptures live in `scripts/sculpt/` as signed-distance shapes. After changing one, run
+  `node scripts/sculpt/bake.mjs <name>` and commit `public/assets/models/<name>.bin`.
+  Every file holds several levels of detail. The last one of a character only casts shadows.
+- Material emission from .1 to .3 is drawn as glowing cracks. Stay outside that range for
+  evenly lit parts.
+- `src/render/astral/` draws the scene: `actors.ts` (instanced characters with baked
+  poses), `ground.ts`, `world.ts` (borders and props), `fx.ts` (particles, decals, bolts)
+  and `pipeline.ts` (bloom, grade, fog). League encounters keep their own models.
+- Characters change level of detail by their height on screen, so full zoom-out stays
+  cheap. Check new models at zoom .55 as well as close up.
+- Create meshes, materials and shaders while the map loads. Anything first seen in a
+  fight must also be covered by `_prewarm`, otherwise it compiles mid-fight and stutters.
+- Never share one material between meshes that differ in instancing or instance colour.
+  Three.js then resolves the shader again for every object.
+- Per-frame HUD code must only write class changes that change something. Each write makes
+  the Tailwind runtime rescan the page.
+- `quality.ts` holds the tiers behind the Graphics menu row. The choice is stored as
+  `graphics` in the saved preferences.
+- Target: over 160 FPS on average, without stutters, on a fully modded T16 map at full
+  zoom-out. Measure a dense fight before and after renderer changes.

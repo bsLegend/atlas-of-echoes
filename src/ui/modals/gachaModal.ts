@@ -1,3 +1,4 @@
+import { procBannerArt } from '../procBanner';
 import { balanceBonusOrb, CURRENCIES } from '../../data/currencies';
 
 import { EPIC_PACTSPIRITS, EPIC_PITY_LIMIT, FEATURED_EPIC_CHANCE, getFeaturedEpic, PACTSPIRITS, PET_MOD_LABELS } from '../../data/pactspirits';
@@ -54,17 +55,24 @@ export function showPetActivationBanner(petIds, scope = 'map', wx = null, wy = n
   const banner = document.getElementById('petCenterBanner');
   if (!banner) return false;
   const name = firstPet.name.split(',')[0];
+  banner.dataset.tier = mult >= 3 ? 'triple' : 'double';
+  banner.style.setProperty('--spirit', firstPet.pal.accent);
   banner.innerHTML = `
-    <div class="proc-plaque">
-      <div class="proc-copy">
-        <div>✧ &nbsp; ${name} · ${scope} &nbsp; ✧</div>
-        <span>Rewards from all<br>units are <strong>${mult === 3 ? 'tripled' : 'doubled'}</strong></span>
+    <div class="proc-stage">
+      <div class="proc-seam"></div>
+      <div class="proc-band"></div>
+      ${procBannerArt(mult)}
+      <div class="proc-portrait">
+        <img src="${getPetPortraitUrl(petIds[0])}" data-pet-fallback="${petIds[0]}" alt="${firstPet.name}">
       </div>
-    </div>
-    <div class="proc-portrait" style="--spirit:${firstPet.pal.accent}">
-      <img src="${getPetPortraitUrl(petIds[0])}" data-pet-fallback="${petIds[0]}" alt="${firstPet.name}">
-    </div>
-    <div class="proc-mult">×${mult}</div>`;
+      <div class="proc-copy">
+        <span>${scope} encounter</span>
+        <strong>${name}</strong>
+        <p>Rewards from all units are <b>${mult === 3 ? 'tripled' : 'doubled'}</b></p>
+      </div>
+      <div class="proc-mult"><small>×</small>${mult}</div>
+      <div class="proc-glint"></div>
+    </div>`;
   banner.classList.remove('hidden');
   const fade = banner.animate([{ opacity: 1 }, { opacity: 0 }], {
     delay: 1500, duration: 200, easing: 'ease-out', fill: 'both'

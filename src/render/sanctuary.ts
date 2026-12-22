@@ -1,6 +1,8 @@
 import { hardware, bronze, gold as gilt } from './leagueHardware';
 import { stainedGlass } from './cathedralGlass';
 import { buildNavali } from './navali';
+import { figureMaterial } from './astral/figure';
+import { loadSculpture } from './astral/sculptures';
 import { radius as deviceRadius, center, border, extent } from '../data/hideout';
 import { HIDEOUT_TILES, TILE_SIZE } from '../data/constants';
 
@@ -219,129 +221,53 @@ function carvedPlinth(r:number) {
   return plinths.get(r).clone();
 }
 
+const sculpts: Record<string, string> = {
+  map_device: 'device', vendor: 'vendor', dummy: 'dummy', well_of_souls: 'well',
+  expedition_camp: 'camp', realm_altar: 'altar', outlaw_fixer: 'outlaw', brazier: 'brazier'
+};
+let stone;
+
 export function buildStation(engine, group, prop) {
   const { type } = prop;
   const accent = stationColors[type] || prop.color;
-  const slate = '#334875';
-  const brass = '#bd9054';
-  const light = '#ffefc0';
   const parts: { spin?: any, spin2?: any } = {};
-  function mesh(key, make, color, x, y, z, luminous = false) {
-    const geometry = engine._geo('station_' + key, make);
-    const material = engine._mat('station_' + color + luminous, () => luminous
-      ? new THREE.MeshBasicMaterial({ color })
-      : new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: .28, roughness: .48 }));
-    const obj = new THREE.Mesh(geometry, material);
-    obj.position.set(x,y,z);
+  const lit = color => engine._mat('station_' + color, () => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(1.35) }));
+  function ring(y,r,width,color,tilt = Math.PI/2) {
+    const obj = new THREE.Mesh(engine._geo('station_ring'+r+'_'+width, () => new THREE.TorusGeometry(r,width,12,80)),lit(color));
+    obj.position.y = y;
+    obj.rotation.x = tilt;
     group.add(obj);
     return obj;
   }
-  function block(x,y,z,w,h,d,color) {
-    const obj = mesh('box', () => new THREE.BoxGeometry(), color,x,y,z);
-    obj.scale.set(w,h,d);
-    return obj;
-  }
-  function drum(y,top,bottom,h,color,lit = false) {
-    return mesh([top,bottom,h].join('_'), () => new THREE.CylinderGeometry(top,bottom,h,48),color,0,y,0,lit);
-  }
-  function ring(y,r,width,color,tilt = Math.PI/2) {
-    const obj = mesh('ring'+r+'_'+width, () => new THREE.TorusGeometry(r,width,12,80),color,0,y,0,true);
-    obj.rotation.x = tilt;
-    return obj;
-  }
-  function jewel(x,y,z,r,color) {
-    const obj = mesh('gem', () => new THREE.OctahedronGeometry(1),color,x,y,z,true);
+  function jewel(y,r,color) {
+    const obj = new THREE.Mesh(engine._geo('station_gem', () => new THREE.OctahedronGeometry(1)),lit(color));
+    obj.position.y = y;
     obj.scale.set(r,r*1.65,r);
+    group.add(obj);
     return obj;
   }
-  if (type === 'brazier') {
-    group.add(carvedPlinth(14));
-    drum(10,6,11,20,slate);
-    drum(21,13,6,7,brass);
-    parts.spin = jewel(0,35,0,7,accent);
-    ring(30,10,1,gold);
-    return parts;
-  }
-
-  const radius = type === 'map_device' ? 45 : 32;
+  const radius = type === 'map_device' ? 45 : type === 'brazier' ? 14 : 32;
   group.add(carvedPlinth(radius));
-  ring(12,radius-4,1.3,gold);
-  drum(10,radius-8,radius-5,5,ink);
-  if (type === 'map_device') {
-    ring(14,32,1,cyan);
-    ring(47,37,2.4,gold,.48);
-    parts.spin = ring(47,30,1.5,light,.8);
-    parts.spin2 = ring(47,23,1.8,cyan,-.45);
-    mesh('sphere', () => new THREE.IcosahedronGeometry(1,1),'#0284c7',0,47,0).scale.setScalar(16);
-    ring(47,17,.8,light);
-    for (const x of [-35,35]) {
-      block(x,24,0,7,32,9,brass);
-      jewel(x,46,0,5,light);
-    }
-    jewel(0,80,-16,5,cyan);
-  } else if (type === 'navali') {
+  if (type === 'navali') {
+    ring(12,radius-4,1.3,gold);
     return { model: buildNavali(group) };
-  } else if (type === 'dummy') {
-    drum(25,6,9,30,brass);
-    block(0,40,0,53,7,7,brass);
-    for (const x of [-20,20]) block(x,44,0,12,12,15,slate).rotation.z = -x/55;
-    mesh('helm', () => new THREE.DodecahedronGeometry(11),gold,0,59,0);
-    block(0,60,8,16,4,4,ink);
-    for (const [i,color] of [gold,accent,light,accent].entries()) {
-      const disc = drum(38,18-i*4,18-i*4,2,color,true);
-      disc.rotation.x = .85;
-      disc.position.z = 8+i*2;
-      disc.position.y += i*1.75;
-    }
-  } else if (type === 'well_of_souls') {
-    drum(19,31,20,14,slate);
-    ring(26,30,2,gold);
-    drum(26,26,26,1,'#0e947f',true);
-    ring(27,21,1,accent);
-    parts.spin = jewel(0,45,0,9,accent);
-    for (const x of [-19,19]) jewel(x,39,-10,3,light);
-  } else if (type === 'realm_altar') {
-    for (const x of [-23,23]) {
-      block(x,30,0,8,40,10,slate).rotation.z = -x/80;
-      jewel(x*1.3,55,0,5,gold);
-    }
-    ring(37,21,2,accent,.65);
-    ring(37,25,1,gold);
-    parts.spin = jewel(0,40,0,12,'#e6baff');
-  } else {
-    // Merchant pavilion, expedition chart table and the Fixer's masked broker.
-    block(0,19,6,54,15,22,slate);
-    block(0,27,6,58,3,25,brass);
-    if (type === 'expedition_camp') {
-      block(-5,29,6,28,1,17,light).rotation.y = .2;
-      block(-20,38,-10,3,53,3,brass);
-      block(-10,54,-10,19,19,2,'#1479ad');
-      jewel(-10,54,-8,4,light);
-      parts.spin = jewel(18,39,5,6,cyan);
-      for (const x of [-15,2]) block(x,31,6,3,3,19,gold).rotation.y = .2;
-    } else {
-      const vendor = type === 'vendor';
-      const cloth = vendor ? '#4454a4' : '#8c253c';
-      block(0,30,-10,23,27,13,cloth);
-      mesh('hood', () => new THREE.DodecahedronGeometry(12),cloth,0,48,-10);
-      block(0,48,-1,15,10,6,ink);
-      for (const x of [-4,4]) jewel(x,49,3,2,accent);
-      for (const x of [-23,23]) block(x,37,-12,3,49,3,brass);
-      if (vendor) {
-        for (let i=-3; i<=3; i++) {
-          block(i*10,57,-16,10,4,28,i%2 ? cloth : '#253267').rotation.x = .48;
-          jewel(i*10,49,-3,3,gold);
-        }
-        block(0,65,-28,72,3,3,brass);
-        jewel(-17,35,8,5,cyan);
-        jewel(-7,34,8,4,'#ff577b');
-      } else {
-        for (const x of [-23,23]) jewel(x,63,-12,4,accent);
-        block(-12,33,7,19,9,12,ink);
-        block(-12,33,14,4,6,2,gold);
-      }
-      block(15,31,7,13,5,9,gold);
-    }
   }
+  // The figure arrives as soon as its sculpture is decoded.
+  loadSculpture('st_' + sculpts[type]).then(model => {
+    if (!model) return;
+    const mesh = new THREE.InstancedMesh(model.lods[0],stone ??= figureMaterial(),1);
+    mesh.setMatrixAt(0,new THREE.Matrix4());
+    mesh.setColorAt(0,new THREE.Color('#ffffff'));
+    mesh.castShadow = mesh.receiveShadow = true;
+    mesh.frustumCulled = false;
+    group.add(mesh);
+  });
+  if (type === 'map_device') {
+    parts.spin = ring(47,30,.9,'#ffefc0',.8);
+    parts.spin2 = ring(47,23,1,cyan,-.45);
+    jewel(82,4.5,cyan);
+  } else if (type === 'well_of_souls') parts.spin = jewel(43,5,accent);
+  else if (type === 'realm_altar') parts.spin = jewel(49,9,'#e6baff');
+  else if (type === 'brazier') parts.spin = jewel(42,6,accent);
   return parts;
 }

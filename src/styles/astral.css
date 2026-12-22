@@ -1084,6 +1084,18 @@ body:has(#activeMapModsPanel:not(.hidden)) #gemNotices {
 #modal-controls:not(.hidden), #modal-graphics:not(.hidden) { display:flex; flex-direction:column; }
 /* Docked to the side without a dimmed backdrop, so changes show in the scene. */
 #modalBackdrop:has(#modal-graphics:not(.hidden)) { background: none; backdrop-filter: none; justify-content: flex-start; }
+/* A popover, so it also covers dialogs in the browser's top layer. */
+#blueLightFilter {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
 #modal-graphics h3 { color: var(--gold); font-size: 15px; margin: 16px 0 6px; }
 #modal-graphics h3:first-child { margin-top: 0; }
 .gfx-presets { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }

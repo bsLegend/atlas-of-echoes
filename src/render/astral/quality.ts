@@ -8,8 +8,9 @@ export const tiers: Record<string, Tier> = {
 };
 const ladder = ['high', 'medium', 'low'];
 export const qualityModes = ['auto', ...ladder];
-/** The player's choice, saved with the other preferences. */
-export const graphics = { mode: 'auto' };
+/** The player's choices, saved with the other preferences. Glow scales bloom and
+ *  the light cast by torches, skills and projectiles; 1 is the intended look. */
+export const graphics = { mode: 'auto', glow: 1 };
 
 export function governor(apply: (tier: Tier) => void) {
   let mode = 'auto', level = 0, frames = 0, elapsed = 0, script = 0, strikes = 0, settle = 0;

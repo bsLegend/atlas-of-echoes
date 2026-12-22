@@ -789,6 +789,15 @@ export function setGraphicsQuality(mode = 'auto') {
   if (select) select.value = graphics.mode;
 }
 
+export function setGlow(percent = 100) {
+  const glow = Number.isFinite(percent) ? Math.min(200, Math.max(0, Math.round(percent))) : 100;
+  graphics.glow = glow / 100;
+  const slider = document.getElementById('glow') as HTMLInputElement | null;
+  if (slider) slider.value = String(glow);
+  const output = document.getElementById('glowValue');
+  if (output) output.textContent = glow + '%';
+}
+
 export function savePrefs() {
   try {
     localStorage.setItem(PREFS_KEY, JSON.stringify({
@@ -797,6 +806,7 @@ export function savePrefs() {
       dockScale,
       minimapOpacity,
       graphics: graphics.mode,
+      glow: Math.round(graphics.glow * 100),
       camZoom: runtime?.cam?.targetZoom || 1,
       minimapZoom: runtime?.minimapZoom || 1
     }));
@@ -807,6 +817,7 @@ export function applyPrefs(prefs) {
   setDockScale(prefs?.dockScale ?? 100);
   setMinimapOpacity(prefs?.minimapOpacity ?? 100);
   setGraphicsQuality(prefs?.graphics);
+  setGlow(prefs?.glow);
   if (!prefs || typeof prefs !== 'object') return;
   if (typeof prefs.muted === 'boolean') audio.muted = prefs.muted;
   if (typeof prefs.volume === 'number' && !Number.isNaN(prefs.volume)) {

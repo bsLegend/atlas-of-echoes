@@ -18,7 +18,7 @@
   Three.js then resolves the shader again for every object.
 - Per-frame HUD code must only write class changes that change something. Each write makes
   the Tailwind runtime rescan the page.
-- `quality.ts` holds the tiers behind the Graphics menu row. The choice is stored as
-  `graphics` in the saved preferences.
+- `quality.ts` holds the Graphics tiers and the Bloom & lighting scale, stored as
+  `graphics` and `glow` in the saved preferences.
 - Target: over 160 FPS on average, without stutters, on a fully modded T16 map at full
   zoom-out. Measure a dense fight before and after renderer changes.

@@ -18,7 +18,8 @@ import { sanctuaryFloor, sanctuarySky, skyCrop, buildStation, stationColors } fr
 import { actorStage, newActor } from './astral/actors';
 import { Chip, Fire, Glow, Orb, Smoke, Spark, Star, Trail, effects, element, glow } from './astral/fx';
 import { chartMaterial, cloudTexture } from './astral/ground';
-import { postPipeline, starlight } from './astral/pipeline';
+import { moodOf } from './astral/moods';
+import { postPipeline, skylight } from './astral/pipeline';
 import { governor } from './astral/quality';
 import { heroNames, loadSculpture, mobNames, propNames } from './astral/sculptures';
 import { fieldSpan, initShared, rgb, shared } from './astral/shared';
@@ -101,6 +102,7 @@ export const Engine3D = {
   shots: null,
   winterOrbMesh: null,
   bladeVortex: null,
+  mood: null,
   dirLight: null,
   playerLight: null,
   enemyPool: new Map(),
@@ -173,15 +175,14 @@ export const Engine3D = {
 
       this.scene = new THREE.Scene();
       this.scene.background = new THREE.Color(0x010103);
-      this.scene.environment = starlight(this.renderer);
       this.cam = new THREE.PerspectiveCamera(34, cw / Math.max(1, ch), 20, 4400);
       this.frustum = new THREE.Frustum();
-      this.air = { fog: new THREE.Color('#050a1c'), mist: new THREE.Color(.22, .42, 1), mistAmount: .12, far: 900, fade: .9, vignette: .45 };
+      this.air = { fog: new THREE.Color(), mist: new THREE.Color(), shade: new THREE.Color(), mistAmount: 0, far: 900, fade: .9, vignette: .45 };
 
-      this.hemi = new THREE.HemisphereLight(0x4a6cc4, 0x140c30, .62);
+      this.hemi = new THREE.HemisphereLight();
       this.scene.add(this.hemi);
 
-      this.dirLight = new THREE.DirectionalLight(0xaec4ff, 2.2);
+      this.dirLight = new THREE.DirectionalLight();
       this.dirLight.castShadow = true;
       Object.assign(this.dirLight.shadow, { bias: -.0004, normalBias: 1.1, radius: 3 });
       this.dirLight.shadow.camera.near = 50;
@@ -197,6 +198,7 @@ export const Engine3D = {
       this.scene.add(this.dynGroup);
       this.gates = gatePool(this.dynGroup);
       this.post = postPipeline(this.renderer);
+      this._setMood('hideout');
       let shadowSize = -1;
       this.quality = governor(tier => {
         this.post.setTier(tier);
@@ -350,6 +352,24 @@ export const Engine3D = {
     }
   },
 
+  /** Points every light and tint of the scene at the light source of a place. */
+  _setMood(place: string) {
+    const mood = this.mood = moodOf(place), { air, hemi, dirLight } = this;
+    this.scene.environment = skylight(this.renderer, mood);
+    dirLight.color.set(mood.key);
+    dirLight.intensity = mood.power;
+    hemi.color.set(mood.sky);
+    hemi.groundColor.set(mood.bounce);
+    hemi.intensity = mood.fill;
+    this.playerLight.intensity = 1232 * mood.lamp;
+    const rim = shared.uRim.value.set(mood.key).lerp(new THREE.Color(mood.sky), .4);
+    rim.multiplyScalar(.85 / Math.max(rim.r, rim.g, rim.b));
+    air.fog.set(mood.fog);
+    air.mist.set(mood.mist);
+    air.shade.set(mood.shade);
+    air.mistAmount = mood.haze;
+  },
+
   rebuildLevel() {
     if (!this.active) return;
     this.enemyPool.forEach(obj => {
@@ -390,17 +410,10 @@ export const Engine3D = {
 
     const isHideout = runtime.mode === 'hideout';
     const accent = isHideout ? '#38bdf8' : (runtime.biome?.accent || '#38bdf8');
-    const place = landscapeId(), glint = landscapes[place]?.[4] || '#8fb4ff', day = landscapes[place]?.[0] === 'sand' || landscapes[place]?.[0] === 'clay';
-    // One moonlit grade; each region leans the key light and mist towards its own colour.
+    const place = landscapeId(), glint = landscapes[place]?.[4] || '#8fb4ff';
+    this._setMood(place);
     this.scene.background = new THREE.Color(0x010103);
-    this.dirLight.color.set(0xaec4ff).lerp(new THREE.Color(day ? '#ffcf9a' : glint), isHideout ? 0 : day ? .5 : .06);
-    this.dirLight.intensity = isHideout ? 1.9 : day ? 2.7 : 2.3;
-    this.hemi.color.set(0x4a6cc4).lerp(new THREE.Color(glint), isHideout ? 0 : .1);
-    this.hemi.intensity = isHideout ? .9 : .58;
     shared.uRune.value.set(...glow(glint));
-    this.air.fog.set('#050a1c').lerp(new THREE.Color(glint), isHideout ? 0 : .03);
-    this.air.mist.setRGB(.22, .42, 1).lerp(new THREE.Color(glint), isHideout ? 0 : .15);
-    this.air.mistAmount = isHideout ? .03 : place === 'simulacrum' ? .26 : day ? .05 : .085;
     this.air.fade = isHideout ? 0 : .9;
 
     if (isHideout) {
@@ -668,7 +681,8 @@ export const Engine3D = {
       shadowCam.updateProjectionMatrix();
     }
     const texel = reach * 2 / (quality.tier.shadow || 1024) * 4, sx = Math.round(p.x / texel) * texel, sz = Math.round(p.y / texel) * texel;
-    this.dirLight.position.set(sx - 420, 840, sz - 180);
+    const [kx, ky, kz] = this.mood.from;
+    this.dirLight.position.set(sx + kx, ky, sz + kz);
     this.dirLight.target.position.set(sx, 0, sz);
     this.dirLight.target.updateMatrixWorld();
     this.playerLight.position.set(p.x + 34, 84, p.y + 52);
@@ -701,8 +715,8 @@ export const Engine3D = {
       fx.light(runtime.mapW*TILE_SIZE/2, runtime.mapH*TILE_SIZE/2, 460, [1, .72, .4], .5);
     }
     if (Math.random() < dt*12) {
-      const c = glow(landscapes[landscapeId()]?.[4] || '#8fb4ff');
-      fx.emit(Glow, p.x + (Math.random()-.5)*1500*zDist, Math.random()*70 + 8, p.y + (Math.random()-.5)*1100*zDist, 8, 5, 4, 3.4, 5, [c[0]*.6+.2, c[1]*.6+.3, c[2]*.6+.5], .6);
+      const c = glow(landscapes[landscapeId()]?.[4] || '#8fb4ff'), k = glow(this.mood.key);
+      fx.emit(Glow, p.x + (Math.random()-.5)*1500*zDist, Math.random()*70 + 8, p.y + (Math.random()-.5)*1100*zDist, 8, 5, 4, 3.4, 5, [c[0]*.6+k[0]*.5, c[1]*.6+k[1]*.5, c[2]*.6+k[2]*.5], .6);
     }
 
     const heroStats = renderStats();

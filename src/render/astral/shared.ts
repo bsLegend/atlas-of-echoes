@@ -16,6 +16,7 @@ export const shared = {
   uField: { value: null as any },
   uFieldAt: { value: null as any },
   uRune: { value: null as any },
+  uRim: { value: null as any },
   uHero: { value: null as any },
   uNoise: { value: null as any }
 };
@@ -24,6 +25,7 @@ export const fieldSpan = 2800;
 export function initShared() {
   shared.uFieldAt.value = new THREE.Vector3(0, 0, 1 / fieldSpan);
   shared.uRune.value = new THREE.Vector3(.16, .6, 1.3);
+  shared.uRim.value = new THREE.Color();
   shared.uHero.value = new THREE.Vector3();
 }
 

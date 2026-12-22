@@ -5,6 +5,7 @@ import { runtime } from '../../state/store';
 import { coastalMaps, landscapes } from '../terrain';
 import { figureDepth, figureMaterial } from './figure';
 import { groundMaterial } from './ground';
+import { moodOf } from './moods';
 import { sculpture } from './sculptures';
 import { cloudGLSL, fieldGLSL, noiseGLSL, rgb, shadowOnlyMaterial, shared } from './shared';
 
@@ -33,7 +34,7 @@ let stone, depth, leafMaterials: Record<string, any>, shaftMaterial;
 const mixHex = (a: string, b: string, t: number) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString();
 
 export function buildWorld(renderer, group, id: string): World {
-  const { grid, mapW: w, mapH: h } = runtime, [surface, border, rock, second, glint] = landscapes[id] || landscapes.overrealm;
+  const { grid, mapW: w, mapH: h } = runtime, [surface, border, rock, second, glint] = landscapes[id] || landscapes.overrealm, mood = moodOf(id);
   const at = (x: number, z: number) => x >= 0 && z >= 0 && x < w && z < h && grid[z * w + x] === 1;
   let seed = (runtime.mapSeed || 1) + 7;
   const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
@@ -45,8 +46,8 @@ export function buildWorld(renderer, group, id: string): World {
   mask.unpackAlignment = 1; mask.magFilter = mask.minFilter = THREE.LinearFilter; mask.needsUpdate = true;
   const floor = landscapes[id]?.[5] || runtime.biome?.floor || '#4a4658', base = Array.isArray(floor) ? floor[1] : floor;
   const built = surface === 'marble', coast = coastalMaps.has(id);
-  const land = groundMaterial(renderer, surface, mask, w * tile, h * tile, { base: surface === 'ice' ? mixHex(rock, '#1c3350', .45) : mixHex(base, built ? '#8d8b9c' : '#8f97ad', built ? .3 : .16),
-    second: surface === 'ice' ? mixHex(base, '#8fa6bf', .5) : mixHex(rock, base, .4), glow: mixHex(glint, '#2f7dff', .72), inlay: built || !!seals[id], water: coast,
+  const land = groundMaterial(renderer, surface, mask, w * tile, h * tile, { base: surface === 'ice' ? mixHex(rock, mood.shade, .45) : mixHex(base, built ? '#8f8c88' : '#97938c', built ? .3 : .16),
+    second: surface === 'ice' ? mixHex(base, '#a3a9ad', .4) : mixHex(rock, base, .4), glow: mixHex(glint, mood.sky, .5), sea: mood.sky, inlay: built || !!seals[id], water: coast,
     wet: surface === 'sand' && !coast ? .12 : surface === 'clay' ? .3 : surface === 'ice' ? .4 : .85, seal: seal(id) });
   const plane = new THREE.Mesh(new THREE.PlaneGeometry(w * tile + 4000, h * tile + 4000).rotateX(-PI / 2), land);
   plane.position.set(w * tile / 2, 0, h * tile / 2);
@@ -63,7 +64,7 @@ export function buildWorld(renderer, group, id: string): World {
   };
   const flame = rgb(id === 'depths' || id === 'toxic_sewer' ? '#7dff5a' : id === 'breach_domain' || id === 'simulacrum' ? '#c77dff' : id === 'overrealm' ? '#8fb8ff' : id === 'crimson_temple' ? '#ff5a3c' : '#ffa64d');
   const fire = (kind: string, x: number, z: number) => { add(kind, x, z, rand() * 6, kind === 'candles' ? 1.1 : 1); world.torches.push({ x, y: kind === 'candles' ? 12 : 30, z, power: kind === 'candles' ? .4 : 1, color: flame }); };
-  const wash = mixHex(rock, built ? '#c9d3dc' : '#ffffff', built ? .62 : .5), tone = '#' + new THREE.Color(wash).multiplyScalar(1.55).getHexString();
+  const wash = mixHex(rock, built ? '#d3d0ca' : '#ffffff', built ? .62 : .5), tone = '#' + new THREE.Color(wash).multiplyScalar(1.55).getHexString();
   const clear = (x: number, z: number) => hypot(x - runtime.player.x, z - runtime.player.y) > 190;
   let run = 0;
   for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) {
@@ -146,7 +147,7 @@ export function buildWorld(renderer, group, id: string): World {
     }
   }
   if (surface === 'loam' && id !== 'simulacrum') grove(world, group, at, rand, w, h, second, glint, border);
-  if (built) shafts(world, group, at, rand, w, h);
+  if (built) shafts(world, group, at, rand, w, h, mood.key);
   return world;
 }
 
@@ -226,8 +227,9 @@ export function shaftOf(color: [number, number, number]) {
     vertexShader: 'varying vec2 u;varying vec3 w;void main(){u=uv;vec4 q=modelMatrix*instanceMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}',
     fragmentShader: 'varying vec2 u;varying vec3 w;uniform float uTime;uniform vec3 c;' + noiseGLSL + cloudGLSL + 'void main(){float a=pow(sin(3.1416*u.x),2.)*smoothstep(0.,.25,u.y)*smoothstep(1.,.45,u.y);a*=.55+.9*nf(vec2(u.x*5.,uTime*.12+w.x*.01));gl_FragColor=vec4(c*a,1.);}' });
 }
-function shafts(world: World, group, at, rand, w: number, h: number) {
-  shaftMaterial ??= shaftOf([.03, .06, .15]);
+function shafts(world: World, group, at, rand, w: number, h: number, color: string) {
+  shaftMaterial ??= shaftOf([0, 0, 0]);
+  shaftMaterial.uniforms.c.value.set(...rgb(color)).multiplyScalar(.12);
   const list = [], o = new THREE.Object3D();
   for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) if (at(x, z) && (x * 7 + z * 13) % 71 === 0) {
     o.position.set(x * tile - 60, 120, z * tile - 45); o.rotation.set(0, .25, -.5); o.scale.set(74 + rand() * 50, 300, 1); o.updateMatrix(); list.push(o.matrix.clone());

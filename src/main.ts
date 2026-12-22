@@ -19,6 +19,7 @@ import { MotionBuffer } from './render/interpolation';
 import { applyPrefs, createNewSave, loadGame, loadPrefs, saveCurrentSlot } from './state/save';
 
 import { graphics } from './render/astral/quality';
+import { initBlueLight } from './ui/blueLight';
 import { runtime, setState, state } from './state/store';
 
 import { resetGemNotices, showGemLevels, showLootBanner } from './ui/hud';
@@ -146,6 +147,7 @@ export function boot() {
   Engine3D.init();
   resizeCanvas();
   applyPrefs(loadPrefs());
+  initBlueLight();
   on<string>('save-message', message => showLootBanner(message, 'text-red-300'));
   on('chase-drop', queueChaseDrop);
   on('gem-xp', showGemLevels);

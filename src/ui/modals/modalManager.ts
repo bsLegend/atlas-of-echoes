@@ -5,7 +5,7 @@ import { wishes } from '../../data/mirage';
 import { openHideoutEditor } from './hideoutModal';
 import { cancelPendingOutlawBounty } from '../../engine/leagues/outlaw';
 
-import { clearGameplayInput, runtime } from '../../state/store';
+import { clearGameplayInput, runtime, state } from '../../state/store';
 
 import { showLootBanner, toggleHudDrawer } from '../hud';
 
@@ -26,6 +26,7 @@ import { renderInvModal } from './invModal';
 import { closeConfirmPopup } from './confirmPopup';
 
 import { renderMapModal } from './mapModal';
+import { clearRift, revealRift } from '../riftAnimation';
 
 import { renderRealmsModal } from './realmsModal';
 
@@ -52,6 +53,7 @@ function leavingTree(next?: string) {
 export function openModal(id) {
   if ((id === 'hideout' || id === 'navali') && runtime.mode !== 'hideout') return;
   leavingTree(id);
+  clearRift();
   if (runtime.modalOpen === 'atlas' && id !== 'atlas') {
     if (hasUnsavedAtlasChanges()) {
       discardAtlasChanges(true);
@@ -82,7 +84,10 @@ export function openModal(id) {
     document.getElementById('mirageWish').textContent = wishes[runtime.leagues.mirage.wish];
     document.getElementById('acceptWish').focus();
   }
-  if (id === 'map') renderMapModal();
+  if (id === 'map') {
+    renderMapModal();
+    if (state.secretRealm && !state.secretRealm.seen && runtime.mode === 'hideout') revealRift();
+  }
   if (id === 'skills') renderSkillsModal();
   if (id === 'tree') renderTreeCanvas();
   if (id === 'inv') renderInvModal();
@@ -114,6 +119,7 @@ export function closeModal() {
       showLootBanner('\uE11A Unsaved Atlas changes discarded.', 'text-slate-300');
     }
   }
+  clearRift();
   clearGameplayInput();
   runtime.modalOpen = null;
   runtime.craftOpen = false;

@@ -1,5 +1,7 @@
 import { keyHints } from '../ui/keyHints';
 import type { GeneratedLayout, MirageEncounters } from '../types';
+import { SECRET_REALM_BOSSES } from '../data/secretRealm';
+import { secretRealmStatus } from './leagues/secretRealm';
 import { MIRAGE_CHANCE, rollWish } from '../data/mirage';
 import { center as hideoutCenter, createLayout } from '../data/hideout';
 import { mirrorPosition, prepareDelirium, updateDeliriumRadius } from './leagues/delirium';
@@ -44,6 +46,7 @@ import { showLootBanner, resetDummyDps, updateBarsHUD, updateHUD } from '../ui/h
 export function enterHideout() {
   runtime.mirage = null;
   runtime.overrealm = null;
+  runtime.secretRealm = false;
   const wasInMap = runtime.mode === 'map';
   runtime.mode = 'hideout';
   runtime.mapW = HIDEOUT_TILES; runtime.mapH = HIDEOUT_TILES;
@@ -145,6 +148,7 @@ export function getTargetMonsters(tier: number, mapPackPct = 0): number {
 export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> = {}) {
   runtime.mirage = null;
   runtime.overrealm = null;
+  runtime.secretRealm = !!opts.secretRealm;
   resetDummyDps();
   runtime.inSimulacrum=false; runtime.simulacrumState=null;
   runtime.inAbyssDepths = false;
@@ -221,20 +225,21 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
   runtime.player.flasks = { hp:5, mp:5 };
 
   document.getElementById('zoneTitle').textContent = `${biome.name} (Tier ${tier})`;
-  document.getElementById('zoneSub').textContent = `Monster Lv. ${mlvl} • ${ms.twinned?'Twinned Bosses!':biome.boss}`;
+  document.getElementById('zoneSub').textContent = runtime.secretRealm
+    ? secretRealmStatus(SECRET_REALM_BOSSES.length) : `Monster Lv. ${mlvl} • ${ms.twinned?'Twinned Bosses!':biome.boss}`;
   document.getElementById('minimapBox').classList.remove('in-hideout');
   document.getElementById('btnPortal').classList.remove('hidden');
 
   // Show Active Map Mods Panel on Top-Right
   const panel = document.getElementById('activeMapModsPanel');
   panel.classList.remove('hidden');
-  document.getElementById('hudMapIIQ').textContent = `IIQ: +${ms.iiq}%`;
-  document.getElementById('hudMapIIR').textContent = `IIR: +${ms.iir}%`;
+  document.getElementById('hudMapIIQ').textContent = runtime.secretRealm ? 'IIQ: ×10' : `IIQ: +${ms.iiq}%`;
+  document.getElementById('hudMapIIR').textContent = runtime.secretRealm ? 'IIR: ×10' : `IIR: +${ms.iir}%`;
   document.getElementById('hudMapPack').textContent = `Pack: +${ms.pack}%`;
   document.getElementById('hudMapModList').innerHTML =
     (runtime.mapCorrupted ? '<div class="text-red-400 font-bold uppercase text-[9.5px]">\uE138 CORRUPTED MAP</div>' : '') +
     (runtime.mapVaalImplicit ? `<div class="text-red-300 font-semibold">• ${runtime.mapVaalImplicit.text}</div>` : '') +
-    (mods.length
+    (runtime.secretRealm ? '<div class="text-teal-200 font-semibold">• Item Quantity and Rarity ×10</div>' : mods.length
       ? mods.map(m => `<div>• ${m.text}</div>`).join('')
       : (runtime.mapVaalImplicit ? '' : '<div class="text-slate-500 italic">Normal Map (No Modifiers)</div>'));
   if (typeof Engine3D !== 'undefined' && Engine3D.active) Engine3D.rebuildLevel();
@@ -382,16 +387,26 @@ export function populateMap(layout: GeneratedLayout, opts: Record<string, any> =
     });
   }
   const boss = runtime.enemies.find(e => e.isBoss)!;
+  if (runtime.secretRealm) {
+    // The generated boss guards the last island. Its siblings wait along the spiral.
+    SECRET_REALM_BOSSES.forEach(({ name, look }, i) => {
+      const last = i === SECRET_REALM_BOSSES.length - 1;
+      const room = rooms[Math.round((rooms.length - 1) * (i + 1) / SECRET_REALM_BOSSES.length)];
+      const kin = { name, biomeId:look, specialCd:3.6 + i*.8 };
+      if (last) Object.assign(boss, kin);
+      else addEnemy({ ...structuredClone(boss), ...kin, id:100000 + i, x:room.cx*TILE_SIZE + 32, y:room.cy*TILE_SIZE + 32 });
+    });
+  }
 
   // Spawn PoE2 League Mechanics: Breach, Abyss, Ritual, Legion
   const lb = getLeagueBonuses();
 
   const encounterStart = runtime.enemies.length;
-  const invasion = !mirage && spawnExiles(rooms.filter(r => r !== startRoom && r !== bossRoom), boss, lb, baseHp);
+  const invasion = !mirage && !runtime.secretRealm && spawnExiles(rooms.filter(r => r !== startRoom && r !== bossRoom), boss, lb, baseHp);
   if (invasion) showLootBanner('Anarchy! 20 Rogue Exiles have invaded this map!', 'text-red-400');
 
   const rollMechanicCount = (bonusChancePct, extraIfPresent, baseCountWhenPresent = 1) => {
-    if (mirage) return 0;
+    if (mirage || runtime.secretRealm) return 0;
     const chance = Math.max(0, Math.min(100, ATLAS_BASE_SPAWN_CHANCE + (bonusChancePct || 0)));
     if ((Math.random() * 100) >= chance) return 0;
     return baseCountWhenPresent + Math.max(0, Math.round(extraIfPresent || 0));
@@ -452,7 +467,7 @@ export function populateMap(layout: GeneratedLayout, opts: Record<string, any> =
         }
       }
     }
-  } else if (Math.random() < MIRAGE_CHANCE) {
+  } else if (!runtime.secretRealm && Math.random() < MIRAGE_CHANCE) {
     const room = takeRoom();
     mirageEntry = { x:room.cx*TILE_SIZE+32, y:room.cy*TILE_SIZE+32, wish:rollWish(), layout };
   }
@@ -493,7 +508,8 @@ export function populateMap(layout: GeneratedLayout, opts: Record<string, any> =
     }
   }
 
-  const boxTarget = copy ? copy.strongboxes.length : (1 + (Math.random() < 0.55 ? 1 : 0)) + Math.max(0, Math.round(lb.extraStrongboxes || 0));
+  // Strongboxes have their own capped rewards, so the secret realm leaves them out.
+  const boxTarget = runtime.secretRealm ? 0 : copy ? copy.strongboxes.length : (1 + (Math.random() < 0.55 ? 1 : 0)) + Math.max(0, Math.round(lb.extraStrongboxes || 0));
   for (let bi = runtime.strongboxes.length; bi < boxTarget + (wish === 'boxes' ? 3 : 0); bi++) {
     const rm = takeRoom();
     const bx = rm.cx * TILE_SIZE + 18;

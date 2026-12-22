@@ -13,7 +13,7 @@ const { PI, sin, cos, min, hypot } = Math;
 export interface Torch { x: number; y: number; z: number; power: number; color: [number, number, number] }
 export interface World { torches: Torch[]; meshes: any[]; grass: any[] }
 
-const seals: Record<string, string> = { breach_domain: marks.purple, legion_domain: marks.swords, depths: marks.green, overrealm: marks.time, vault: marks.lock, simulacrum: marks.ghost, mirage: marks.mirror };
+const seals: Record<string, string> = { breach_domain: marks.purple, legion_domain: marks.swords, depths: marks.green, overrealm: marks.time, vault: marks.lock, simulacrum: marks.ghost, mirage: marks.mirror, glasswake: marks.burst };
 const sealTextures = new Map<string, any>();
 function seal(id: string) {
   const path = seals[id];
@@ -62,7 +62,7 @@ export function buildWorld(renderer, group, id: string): World {
     if (!placed.has(kind)) placed.set(kind, []);
     placed.get(kind).push({ m: dummy.matrix.clone(), c: new THREE.Color(tint).multiplyScalar(shade * (.88 + rand() * .24)), x, z });
   };
-  const flame = rgb(id === 'depths' || id === 'toxic_sewer' ? '#7dff5a' : id === 'breach_domain' || id === 'simulacrum' ? '#c77dff' : id === 'overrealm' ? '#8fb8ff' : id === 'crimson_temple' ? '#ff5a3c' : '#ffa64d');
+  const flame = rgb(id === 'depths' || id === 'toxic_sewer' ? '#7dff5a' : id === 'breach_domain' || id === 'simulacrum' ? '#c77dff' : id === 'overrealm' ? '#8fb8ff' : id === 'glasswake' ? '#ffb08e' : id === 'crimson_temple' ? '#ff5a3c' : '#ffa64d');
   const fire = (kind: string, x: number, z: number) => { add(kind, x, z, rand() * 6, kind === 'candles' ? 1.1 : 1); world.torches.push({ x, y: kind === 'candles' ? 12 : 30, z, power: kind === 'candles' ? .4 : 1, color: flame }); };
   const wash = mixHex(rock, built ? '#d3d0ca' : '#ffffff', built ? .62 : .5), tone = '#' + new THREE.Color(wash).multiplyScalar(1.55).getHexString();
   const clear = (x: number, z: number) => hypot(x - runtime.player.x, z - runtime.player.y) > 190;
@@ -82,6 +82,7 @@ export function buildWorld(renderer, group, id: string): World {
         add(run % 4 === 2 ? 'arch' : 'wall', X, Z, 0, 1, .92, tone);
         if (run % 8 === 5) add('pillar', X + tile / 2, Z + tile * .56, 0, 1.1, 1.1, tone);
         if (run % 8 === 1) fire('brazier', X, Z + tile * .8); else if (run % 8 === 4) fire('candles', X + 12, Z + tile * .7);
+        else if (id === 'glasswake' && rand() < .55) add('crystal', X + rand() * 20 - 10, Z + tile * .6, rand() * 6, .7 + rand() * .5, .9 + rand() * .8, mixHex(glint, '#ffffff', rand() * .7));
         else if (rand() < .2) add('rubble', X, Z + tile * .7, rand() * 6, .7 + rand() * .4, undefined, tone);
         else if (border === 'spire' && run % 8 === 7) add('crystal', X, Z + tile * .6, rand() * 6, .5, .6, mixHex(glint, '#ffffff', .3));
       }
@@ -116,7 +117,8 @@ export function buildWorld(renderer, group, id: string): World {
     if (!at(x, z)) continue;
     const X = (x + rand()) * tile, Z = (z + rand()) * tile, roll = rand();
     if (!clear(X, Z)) continue;
-    if (built) { if (roll < .014) add('rubble', X, Z, rand() * 6, .45 + rand() * .4, .45, tone); }
+    if (id === 'glasswake' && roll > .985) add('crystal', X, Z, rand() * 6, .18 + rand() * .16, undefined, mixHex(glint, '#ffffff', rand() * .8));
+    else if (built) { if (roll < .014) add('rubble', X, Z, rand() * 6, .45 + rand() * .4, .45, tone); }
     else if (roll < .016) add('boulder', X, Z, rand() * 6, .14 + rand() * .2, undefined, tone);
     else if (surface === 'ice' && roll < .024) add('crystal', X, Z, rand() * 6, .22 + rand() * .14, undefined, glint);
     else if (coast && roll < .021) add('coral', X, Z, rand() * 6, .2 + rand() * .14);

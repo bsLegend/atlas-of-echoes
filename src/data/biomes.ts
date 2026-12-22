@@ -3,7 +3,7 @@ import type { BiomeDef, LayoutArchetypeId } from '../types';
 export const LAYOUT_LABELS: Record<LayoutArchetypeId,string> = {
   open_basin:'Open Basin', linear_strand:'Linear', concentric_mesa:'Concentric Ring',
   city_grid:'City Grid', tunnel_loop:'Tunnel Loop', hybrid_zones:'Hybrid Zones',
-  indoor_cathedral:'Cathedral', cellular_cavern:'Cavern'
+  indoor_cathedral:'Cathedral', cellular_cavern:'Cavern', shard_spiral:'Shard Spiral'
 };
 
 // Repeated entries give the signature monster twice the pack weight.

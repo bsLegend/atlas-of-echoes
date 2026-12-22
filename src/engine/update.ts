@@ -32,6 +32,7 @@ import { gainCharge, applySkillDebuff, applyDamage, damageLegionShell, castSkill
 
 import { openAbyssalChamberChest } from './leagues/abyss';
 
+import { SECRET_REALM_LOOT } from '../data/secretRealm';
 import { openRealmChest } from './leagues/bossRealms';
 
 import { openVaultChamberChest } from './leagues/outlaw';
@@ -504,7 +505,8 @@ export function update(dt) {
       if (runtime.inAbyssDepths && runtime.depthsState) {
         dropLootAt(pr.x, pr.y, 1.5, { source:'abyss', petIds: runtime.depthsState.blessedPets || [], dropMult: runtime.depthsState.dropMult || 1 });
       } else {
-        dropLootAt(pr.x, pr.y, runtime.mirage?.wish === 'rarity' ? 2.3 : 1.5);
+        for (let i = runtime.secretRealm ? SECRET_REALM_LOOT : 1; i > 0; i--)
+          dropLootAt(pr.x, pr.y, runtime.mirage?.wish === 'rarity' ? 2.3 : 1.5);
       }
     } else if (pr.type==='abyss_chest' && !pr.opened && Math.hypot(pr.x-p.x, pr.y-p.y) < 50) {
       openAbyssalChamberChest(pr);

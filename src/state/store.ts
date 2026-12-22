@@ -93,6 +93,7 @@ const createRuntime = (): RuntimeState => ({
   _dropFeedDirty: false,
   inAbyssDepths: false,
   overrealm: null,
+  secretRealm: false,
   savedParentMap: null,
   depthsState: null,
   bossRealm: null,

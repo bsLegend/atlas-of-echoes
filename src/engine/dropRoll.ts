@@ -16,6 +16,8 @@ export function monsterLootBonus(e: Enemy) {
 type Bonuses = Record<string, number>;
 export type DropInput = {
   monster?: ReturnType<typeof monsterLootBonus>;
+  /** Applied after every cap. */
+  rarityScale?: number;
   rarityBonus: number; level: number; classId: string; dropMult: number;
   opts: { keeper?: boolean; inMirage?: boolean; source?: string; rarity?: string; tierBoost?: number };
   alMods?: Bonuses; pb: Bonuses;
@@ -68,10 +70,10 @@ export function rollCurrency(level: number, rarityBonus = 1, pb: Bonuses = {}, a
   return { curId, amt, alert };
 }
 
-export function rollDrop({ rarityBonus: baseRarity, monster, level, classId, dropMult, opts, alMods, pb, shadows }: DropInput): DropResult {
+export function rollDrop({ rarityBonus: baseRarity, monster, level, classId, dropMult, opts, alMods, pb, shadows, rarityScale = 1 }: DropInput): DropResult {
   const multiplier = monster?.multiplier ?? 1;
   const modRarity = (monster?.iir ?? 0) / 100;
-  const rarityBonus = (baseRarity + modRarity) * multiplier;
+  const rarityBonus = (baseRarity + modRarity) * multiplier * rarityScale;
   const baseCurChance = opts.source === 'afterlight' ? 0.68 : opts.source === 'overrealm' ? (opts.keeper ? 0.76 : 0.74) : 0.88;
   const curChance = Math.min(0.93, Math.max(0.25, baseCurChance * (1 + (pb.currencyMult || 0) * 0.06) * (alMods?.curChanceMult || 1)));
   if (Math.random() < curChance) {
@@ -89,7 +91,7 @@ export function rollDrop({ rarityBonus: baseRarity, monster, level, classId, dro
   } else {
     const uniqMult = 1 + (pb.uniqueChance || 0);
     // Cap ordinary bonuses before applying the monster's rarity and modifiers.
-    const gearRarity = (Math.min(2.6, baseRarity * uniqMult) + modRarity * uniqMult) * multiplier;
+    const gearRarity = (Math.min(2.6, baseRarity * uniqMult) + modRarity * uniqMult) * multiplier * rarityScale;
     const r = Math.random() / gearRarity;
     const uniqCut = 0.014 * (alMods?.uniqueMult || 1);
     const rareCut = Math.min(0.60, Math.max(uniqCut + 0.08, (level < 35 ? 0.11 : 0.24) * (alMods?.rareMult || 1)));

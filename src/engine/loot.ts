@@ -1,4 +1,5 @@
 import { gearAction, filterKey } from '../data/lootFilter';
+import { SECRET_REALM_LOOT } from '../data/secretRealm';
 import { emit } from '../events';
 import { cards } from '../data/divination';
 import { ACTIVATION_MEDIUMS, SUPPORT_GEMS, pickRitualSupport } from '../data/supports';
@@ -369,6 +370,7 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {},
     monster: opts.monster,
     opts:{ source:opts.source, keeper:opts.keeper, inMirage:!!wish, rarity:opts.rarity, tierBoost:opts.tierBoost },
     classId:state?.classId, level:runtime.monsterLevel, rarityBonus, dropMult, alMods,
+    rarityScale:runtime.secretRealm ? SECRET_REALM_LOOT : 1,
     pb:{
       currencyMult:pb.currencyMult, goldBoost:pb.goldBoost, highCurBoost:pb.highCurBoost,
       divineWeightBoost:pb.divineWeightBoost, gemDropBoost:pb.gemDropBoost,

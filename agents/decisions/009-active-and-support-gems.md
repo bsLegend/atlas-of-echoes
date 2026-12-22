@@ -3,6 +3,7 @@
 ## Active Gems
 - **Level cap (XP):** Active gems can be leveled through experience up to a maximum of **level 20**.
 - **Level 21 chase tier:** Level 21 active gems exist, but are **drop-only** (cannot be reached by leveling).
+- There is no lvl or attribute requirements on Active Gems
 
 ## Support Gems
 - **Standard supports:** Regular support gems **cannot be leveled** (fixed power/scaling).

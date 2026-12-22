@@ -1,6 +1,7 @@
 import { currentTier, graphics, qualityModes, resetGraphics, setGraphic, setPreset, type GraphicsKey } from '../../render/astral/quality';
 import { Engine3D } from '../../render/engine3d';
 import { savePrefs } from '../../state/save';
+import { applyBlueLight } from '../blueLight';
 
 type Row = [key: GraphicsKey, label: string, help: string, control: [number, number] | [number, string][] | 'toggle'];
 const sections: [string, Row[]][] = [
@@ -18,7 +19,8 @@ const sections: [string, Row[]][] = [
     ['brightness', 'Brightness', 'Overall brightness of the 3D scene.', [50, 150]],
     ['color', 'Color intensity', 'From black and white to vivid.', [0, 150]],
     ['mist', 'Mist', 'Drifting ground mist.', [0, 200]],
-    ['vignette', 'Edge darkening', 'Shade towards the corners of the screen.', [0, 200]]
+    ['vignette', 'Edge darkening', 'Shade towards the corners of the screen.', [0, 200]],
+    ['blueLight', 'Blue light filter', 'Warms the whole screen, menus included, for playing at night.', [0, 100]]
   ]],
   ['Performance', [
     ['fps', 'Frame rate limit', 'A limit lowers heat and fan noise.', [[0, 'Unlimited'], ...[60, 90, 120, 144, 165, 240].map((n): [number, string] => [n, n + ' FPS'])]]
@@ -51,7 +53,7 @@ function sync() {
     }
   }
   document.getElementById('graphicsStatus').textContent = !Engine3D.active
-    ? '3D graphics are unavailable in this browser, so only the frame rate limit applies.'
+    ? '3D graphics are unavailable in this browser, so only the blue light filter and frame rate limit apply.'
     : graphics.mode === 'auto' ? `Auto is using ${title(graphics.auto)} detail.`
     : graphics.mode === 'custom' ? 'Using your own detail settings.' : `Using the ${title(graphics.mode)} preset.`;
 }
@@ -69,6 +71,7 @@ export function renderGraphics() {
 export function changeGraphic(el: HTMLInputElement | HTMLSelectElement, save: boolean) {
   const key = el.dataset.graphic as GraphicsKey;
   setGraphic(key, el instanceof HTMLSelectElement ? Number(el.value) : el.type === 'checkbox' ? el.checked : el.valueAsNumber / 100);
+  applyBlueLight();
   sync();
   if (save) savePrefs();
 }
@@ -76,6 +79,7 @@ export function changeGraphic(el: HTMLInputElement | HTMLSelectElement, save: bo
 export function choosePreset(mode: string) {
   if (mode === 'reset') resetGraphics();
   else setPreset(mode);
+  applyBlueLight();
   sync();
   savePrefs();
 }

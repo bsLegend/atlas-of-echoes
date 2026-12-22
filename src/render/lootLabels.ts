@@ -71,6 +71,10 @@ export class LootLabels {
     return label;
   }
 
+  find(drop: object) {
+    return this.labels.find(l => l.drop === drop);
+  }
+
   hit(x: number, y: number) {
     return this.labels.find(l => Math.abs(l.x - x) <= l.width / 2 &&
       Math.abs(l.y - y) <= LABEL_HEIGHT / 2)?.drop;

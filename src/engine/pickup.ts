@@ -1,0 +1,62 @@
+import { TILE_SIZE } from '../data/constants';
+import { collectCard } from '../state/divination';
+import { collectMedium, spaceError } from '../state/gems';
+import { saveGame } from '../state/save';
+import { runtime, state } from '../state/store';
+import { showLootBanner, updateHUD } from '../ui/hud';
+import { inventoryCapacity } from './ascendancy';
+import { passesLootFilter } from './loot';
+import { spawnFloater } from './update';
+
+export const PICKUP_RANGE = TILE_SIZE * 4;
+
+// The drop the pickup key takes next. The renderer puts brackets around it.
+export function nearestPickup() {
+  if (!state.controls.pickup) return null;
+  const { x, y } = runtime.player;
+  let nearest = null, best = PICKUP_RANGE ** 2;
+  for (const drop of runtime.groundLoot) {
+    // The magnet already collects these within a larger radius.
+    if (state.magnet !== false && (drop.kind === 'currency' || drop.kind === 'card')) continue;
+    const distance = (drop.x - x) ** 2 + (drop.y - y) ** 2;
+    if (distance > best || !passesLootFilter(drop)) continue;
+    best = distance;
+    nearest = drop;
+  }
+  return nearest;
+}
+
+// Returns why the drop has to stay on the ground, or an empty string once collected.
+export function collectDrop(drop): string {
+  const { x, y } = runtime.player;
+  if (drop.kind === 'inverse') {
+    for (let copy = 0; copy < drop.amt; copy++) {
+      state.inverseImages.push({ wheelId:null, stats:{ ...drop.image.stats } });
+    }
+    showLootBanner(`Inverse Image ×${drop.amt} · Select a Mastery in the Passive Tree to socket it`, 'text-amber-300');
+  } else if (drop.kind === 'card') {
+    collectCard(drop.cardId, drop.amt);
+    spawnFloater(x, y - 26, drop.label, drop.color, true);
+  } else if (drop.kind === 'gem' || drop.kind === 'medium') {
+    const error = drop.kind === 'gem' ? spaceError() : collectMedium(drop.gem);
+    if (error) return error;
+    if (drop.kind === 'gem') state.gemInventory.push(drop.gem);
+    spawnFloater(x, y - 26, drop.label, drop.color || '#67e8f9', true);
+  } else if (drop.kind === 'currency') {
+    state.currencies[drop.curId] = (state.currencies[drop.curId] || 0) + drop.amt;
+  } else {
+    if (state.inventory.length >= inventoryCapacity()) return 'Your backpack is full.';
+    state.inventory.push(drop.item);
+    spawnFloater(x, y - 26, `+ ${drop.item.name}`, '#facc15', false);
+  }
+  runtime.groundLoot.splice(runtime.groundLoot.indexOf(drop), 1);
+  updateHUD();
+  saveGame();
+  return '';
+}
+
+export function pickUpNearest() {
+  const drop = nearestPickup();
+  const error = drop && collectDrop(drop);
+  if (error) showLootBanner(error, 'text-rose-400');
+}

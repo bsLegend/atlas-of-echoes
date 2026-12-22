@@ -16,7 +16,9 @@ export const definitions = {
   expedition:['Expedition exchange','KeyX'], realms:['Boss realms','KeyO'], outlaw:['Black market','KeyN'],
   codex:['Unique codex','KeyU'], ritual:['Ritual favors','KeyG'],
   rename:['Confirm loadout name','Enter'],
-  advance:['Advance reveal','Space'], advanceAlt:['Advance reveal (alternate)','Enter'], advanceNum:['Advance reveal (numpad)','NumpadEnter']
+  advance:['Advance reveal','Space'], advanceAlt:['Advance reveal (alternate)','Enter'], advanceNum:['Advance reveal (numpad)','NumpadEnter'],
+  // Last, so in older saves a key the player already assigned wins over this default.
+  pickup:['Pick up nearest item','KeyZ']
 } as const;
 
 export type Action = keyof typeof definitions;

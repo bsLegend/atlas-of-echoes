@@ -30,6 +30,7 @@ import { uniqueDropStyle } from './uniqueStyle';
 
 import { ascCombat } from '../engine/ascendancyEffects';
 import { passesLootFilter } from '../engine/loot';
+import { nearestPickup } from '../engine/pickup';
 
 import { canvas, ctx, worldToScreen } from './canvas';
 
@@ -520,6 +521,7 @@ export function render() {
       if (Math.hypot(l.x - runtime.player.x, l.y - runtime.player.y) > overlayCull) return;
       if (passesLootFilter(l)) drawLootTag(l, 12);
     });
+    drawPickupBrackets();
     if (Array.isArray(runtime.phantasms) && runtime.phantasms.length) {
       runtime.phantasms.forEach(ph => {
         const s = worldToScreen(ph.x, ph.y, 26);
@@ -1039,6 +1041,7 @@ export function render() {
   runtime.groundLoot.forEach(l => {
     if (passesLootFilter(l)) drawLootTag(l, 0);
   });
+  drawPickupBrackets();
   ctx.restore();
 
   // 5) Effects (Flame Wall curtains, pulsing telegraphs, radial bursts)
@@ -1759,6 +1762,26 @@ function drawFrozenCurrent(x:number, y:number, age:number) {
     ctx.globalAlpha = Math.sin(u*Math.PI);
     ctx.fillRect(Math.sin(i*37+u*5)*17,-u*140,2,4);
   }
+  ctx.restore();
+}
+
+// Drawn after every label so neighbouring tags never cover the brackets.
+function drawPickupBrackets() {
+  const drop = nearestPickup();
+  const box = drop && lootLabels.find(drop);
+  if (!box) return;
+  const right = box.width / 2 + 4, bottom = LABEL_HEIGHT / 2 + 4, arm = 6;
+  ctx.save();
+  ctx.translate(box.x, box.y);
+  ctx.beginPath();
+  for (const side of [-1, 1]) {
+    ctx.moveTo(side * (right - arm), -bottom);
+    ctx.lineTo(side * right, -bottom);
+    ctx.lineTo(side * right, bottom);
+    ctx.lineTo(side * (right - arm), bottom);
+  }
+  ctx.strokeStyle = '#040714'; ctx.lineWidth = 4.5; ctx.stroke();
+  ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.stroke();
   ctx.restore();
 }
 

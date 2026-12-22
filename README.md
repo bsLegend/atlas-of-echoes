@@ -22,6 +22,7 @@
 | Right click, `Q`, `W`, `E`, `R` | Cast a skill. For automatic use, socket an Expedition Activation Medium in the Skills menu |
 | `Space` | Use the movement skill |
 | `1` / `2` | Life flask / mana flask |
+| `Z` | Pick up the nearest item, marked with brackets. Assign another key under Key Bindings |
 | `F` / `T` | Interact with an encounter / leave the current area |
 | Mouse wheel / `Tab` | Zoom the camera / toggle the map overlay |
 | `I` / `C` / `V` | Equipment and crafting / character stats / vendor and vault |

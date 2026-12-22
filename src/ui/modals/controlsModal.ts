@@ -7,7 +7,7 @@ import { updateHUD } from '../hud';
 const sections: [string, Binding[]][] = [
   ['Movement', ['up','left','down','right','hold','holdAlt']],
   ['Skill bar', [0,1,2,3,4,5]],
-  ['Combat & encounters', ['hp','mp','interact','activate','portal','ritual']],
+  ['Combat & encounters', ['hp','mp','interact','activate','pickup','portal','ritual']],
   ['Map overlay', ['overlay','center','panUp','panDown','panLeft','panRight','zoomIn','zoomOut','zoomInAlt','zoomOutAlt','centerAlt','home']],
   ['Menus', ['close','inv','skills','stats','tree','atlas','map','gacha','vendor','expedition','realms','outlaw','codex','rename']],
   ['Pactspirit reveals', ['advance','advanceAlt','advanceNum']]

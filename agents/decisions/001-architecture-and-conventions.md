@@ -5,7 +5,7 @@
 - `state` is an ES module live binding updated only via `setState(...)`; `runtime` holds ephemeral map, entity, and UI state.
 - `src/state/save.ts` persists to `localStorage` using keys from `src/data/constants.ts`:
   - `SAVE_KEY` (`'atlas_echoes_v5_complete'`) — validated and upgraded by `migrateSave`; `saveGame()` syncs `runtime.autoCast` into `state.autoCast`.
-  - `PREFS_KEY` (`'atlas_echoes_prefs_v1'`) — stores audio `volume`, `muted`, and `camZoom`.
+  - `PREFS_KEY` (`'atlas_echoes_prefs_v1'`) — stores device preferences such as audio, zoom, HUD sizes and `graphics` ([015](015-graphics-settings.md)).
 
 ## Stats & Damage Stacking (`src/state/stats.ts`)
 - `getPlayerStats()` sums flat and `% increased` stats additively across class base + level, equipped non-bricked gear (incl. implicits, `kalandra_touch`, `mageblood`), passive tree + masteries, keystones, auras (`+10%` effect/lvl; reservation capped at `90%`), unique Headhunter mods, Eternity buffs, shrine/temp buffs, and Pactspirit bonuses.
@@ -19,5 +19,5 @@
 - Canvas, keyboard, and slider listeners are registered in `initInput()`, `initTreeInput()`, and `initAtlasInput()` from `src/main.ts`.
 
 ## Visual, Audio & Controls Direction
-- Dark painterly 2D + toon-lit Three.js isometric aesthetic with procedural Web Audio (`src/render/audio.ts`) — **no 8-bit/chiptune style**.
+- Painterly isometric Three.js scene in the Astral Arcane style ([013](013-astral-rendering.md), [014](014-scene-lighting.md)), a Canvas 2D fallback and procedural Web Audio (`src/render/audio.ts`) — **no 8-bit/chiptune style**.
 - Mouse-driven controls (with optional `WASD`) and levelable **dash skills** (`DASH_SKILLS` on `Space`) — **no dodge roll**.

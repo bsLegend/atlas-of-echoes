@@ -18,13 +18,9 @@ export type ModTag =
   | 'defense'
   | 'resistance'
   // Speed & Utility
-  | 'flask'
-  | 'charge'
   | 'projectile'
-  | 'rarity'
+  | 'drop'
   | 'quantity'
-  | 'cooldown'
-  | 'area'
   | 'crafting'
   | 'passive'
   | 'stun'
@@ -35,6 +31,7 @@ export type ModTag =
   | 'aura'
   | 'curse';
 
+// Empty arrays mark known modifiers that intentionally have no tags.
 export const MOD_TAGS: Record<string, ModTag[]> = {
   hp: ['life'],
   hpPct: ['life'],
@@ -104,7 +101,7 @@ export const MOD_TAGS: Record<string, ModTag[]> = {
   brandDurationPct: ['brand'],
   brandActivationFreqPct: ['brand', 'speed'],
   brandAttachmentRangePct: ['brand'],
-  brandRecallCdrPct: ['brand', 'cooldown'],
+  brandRecallCdrPct: ['brand'],
   maxTotems: ['totem'],
   maxBallistaTotems: ['totem', 'attack'],
   totemDmgPct: ['totem', 'damage'],
@@ -175,28 +172,28 @@ export const MOD_TAGS: Record<string, ModTag[]> = {
   dexPct: ['attribute'],
   intPct: ['attribute'],
   accuracy: ['attack'],
-  iir: ['rarity'],
-  cdr: ['cooldown'],
+  iir: ['drop'],
+  cdr: [],
   avoidSlow: ['cold', 'elemental', 'ailment', 'defense'],
-  flaskDuration: ['flask'],
-  flaskGain: ['flask'],
-  flaskRecovery: ['flask', 'life', 'mana'],
-  flaskSaving: ['flask'],
-  extraProj: ['projectile'],
+  flaskDuration: [],
+  flaskGain: [],
+  flaskRecovery: [],
+  flaskSaving: [],
+  extraProj: ['attack'],
   pierce: ['projectile'],
   projChain: ['projectile'],
-  maxPower: ['charge'],
-  maxFrenzy: ['charge'],
-  maxEnd: ['charge'],
-  chargeDurPct: ['charge'],
-  endOnHit: ['charge'],
-  endOnKill: ['charge'],
-  frenzyOnKill: ['charge'],
-  powerOnKill: ['charge'],
-  aoe: ['area'],
+  maxPower: [],
+  maxFrenzy: [],
+  maxEnd: [],
+  chargeDurPct: [],
+  endOnHit: [],
+  endOnKill: [],
+  frenzyOnKill: [],
+  powerOnKill: [],
+  aoe: [],
   effect: ['passive'],
-  lockPrefixes: ['crafting'],
-  lockSuffixes: ['crafting'],
+  lockPrefixes: [],
+  lockSuffixes: [],
   multimod: ['crafting'],
   lightDotMulti: ['elemental', 'lightning', 'damage'],
   fireDotMulti: ['elemental', 'fire', 'damage'],
@@ -230,9 +227,9 @@ export const MOD_TAGS: Record<string, ModTag[]> = {
 
   iiq: ['quantity'],
   projFork: ['projectile'],
-  frenzyOnHit: ['charge'],
-  powerOnCrit: ['charge', 'crit'],
-  frenzyOnShatter: ['charge', 'cold', 'elemental', 'ailment'],
+  frenzyOnHit: [],
+  powerOnCrit: ['crit'],
+  frenzyOnShatter: ['cold', 'elemental', 'ailment'],
   stunChance: ['stun'],
   projectileDamage: ['projectile', 'damage'],
 
@@ -257,8 +254,8 @@ export const MOD_TAGS: Record<string, ModTag[]> = {
   seqProjLongRange: ['projectile', 'damage'],
   seqProjSpd: ['projectile', 'speed'],
   seqSniperFocus: ['projectile', 'crit'],
-  seqAoeSpeed: ['area', 'speed'],
-  seqMeleeAoeDmg: ['area', 'attack', 'damage'],
+  seqAoeSpeed: ['speed'],
+  seqMeleeAoeDmg: ['attack', 'damage'],
 };
 
 export function modTagsFor(stat:string): ModTag[] {

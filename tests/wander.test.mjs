@@ -19,9 +19,19 @@ test('all equipment, bench, jewel and corruption stats have explicit valid tags'
   const {MOD_TAGS,modTagsFor,tagsForStats}=await load('data/modTags');
   const {jewelPool,jewelBones,themes,corruptions,bases,uniqueJewels}=await load('data/jewels');
   const {VAAL_IMPLICIT_POOL,VAAL_RING_IMPLICITS}=await load('data/currencies');
-  const valid='attribute attack caster crit physical damage elemental fire cold lightning chaos ailment life mana defense resistance speed gem aura curse flask charge projectile rarity quantity cooldown area crafting passive stun brand totem'.split(' ');
+  const valid='attribute attack caster crit physical damage elemental fire cold lightning chaos ailment life mana defense resistance speed gem aura curse projectile drop quantity crafting passive stun brand totem'.split(' ');
+  const untagged = [
+    'flaskDuration','flaskGain','flaskRecovery','flaskSaving','maxPower','maxFrenzy','maxEnd',
+    'chargeDurPct','endOnHit','endOnKill','frenzyOnKill','powerOnKill','frenzyOnHit',
+    'cdr','aoe','lockPrefixes','lockSuffixes'
+  ];
+  assert.deepEqual(Object.keys(MOD_TAGS).filter(k=>!MOD_TAGS[k].length).sort(),untagged.sort());
+  assert.deepEqual(modTagsFor('iir'),['drop']);
+  assert.deepEqual(modTagsFor('extraProj'),['attack']);
+  assert.deepEqual(modTagsFor('powerOnCrit'),['crit']);
+  assert.deepEqual(modTagsFor('seqAoeSpeed'),['speed']);
   for (const [stat,tags] of Object.entries(MOD_TAGS)) {
-    assert.ok(tags.length && tags.every(tag=>valid.includes(tag)),stat);
+    assert.ok(tags.every(tag=>valid.includes(tag)),stat);
     assert.equal(new Set(tags).size,tags.length,stat);
   }
   const check=k=>assert.ok(Object.hasOwn(MOD_TAGS,k),k);
@@ -64,14 +74,15 @@ test('hidden modifier tags cover attributes, critical strikes, life, skill level
   for (const [stat,tags] of Object.entries(MOD_TAGS)) {
     if (/Level$|Lvl$/.test(stat)) assert.ok(tags.includes('gem'),stat);
     if (/crit/i.test(stat) || ['bowMulti','seqSniperFocus'].includes(stat)) assert.ok(tags.includes('crit'),stat);
-    if (/life|^hp/i.test(stat) || ['leech','physLeech','flaskRecovery','seqRecoupPct'].includes(stat))
+    if (/life|^hp/i.test(stat) || ['leech','physLeech','seqRecoupPct'].includes(stat))
       assert.ok(tags.includes('life'),stat);
   }
   assert.deepEqual(modTagsFor('fireRes').sort(),['elemental','fire','resistance']);
   const it=wand('opal_wand',[{stat:'localPhys',val:20},{stat:'physDmgPct',val:10},
     {stat:'hp',val:10,bonus:{stat:'str',val:2}}]);
   for (const mod of it.mods.slice(0,2)) assert.deepEqual([...mod.tags].sort(),['attack','damage','physical']);
-  assert.ok(rollVaalImplicit(it).tags.length);
+  const implicit=rollVaalImplicit(it);
+  assert.deepEqual(implicit.tags,modTagsFor(implicit.stat==='physDmgPct'?'localPhys':implicit.stat));
   const saved=JSON.parse(JSON.stringify(it));
   assert.ok(saved.mods.every(m=>!('tags' in m)));
   assert.deepEqual(normalizeItem(saved).mods[2].tags,['life','attribute']);

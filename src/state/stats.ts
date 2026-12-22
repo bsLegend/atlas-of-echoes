@@ -926,7 +926,7 @@ export function computeSkillCastParams(skillId, st, rawSupps?: string[], skLvl =
   const cost = supportCost(baseMana,st,manaCostMult,defs.find(g=>g.archmage)?.archmage,sk.lifeCostPct);
   if (sk.type==='rf') cost.manaCost = 0;
   if (skillId==='flame_dash') extraCdrPct += skLvl-1;
-  const natureCdr = st.asc?.sacredFlow && (sk.cls==='druid' || ['fire','cold','light'].includes(sk.elem)) ? 0.2 : 0;
+  const natureCdr = st.asc?.sacredFlow && (sk.cls==='templar' || ['fire','cold','light'].includes(sk.elem)) ? 0.2 : 0;
   const totalCdrMult = Math.max(0.25, (st.cdrMult || 1) + natureCdr + extraCdrPct / 100 + (isMovement && st.combatRushActive ? 0.20 : 0));
 
   let stepCd: number;

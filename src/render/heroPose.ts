@@ -1,7 +1,7 @@
 import type { Sculpture } from './monsterSculpt';
 
 export function dualWields(id:string) {
-  return id==='elementalist'||id==='assassin'||id==='berserker';
+  return id==='duelist'||id==='shadow'||id==='berserker';
 }
 
 type Part=Sculpture[number];
@@ -26,7 +26,7 @@ function ease(t:number) {
 }
 
 function articulatedPose(id:string,parts:Sculpture) {
-  const templar=id==='druid', witch=id==='witch', heavy=id==='berserker'||templar;
+  const templar=id==='templar', witch=id==='witch', heavy=id==='berserker'||templar;
   const bones=parts.map(part=>{
     const anchor=parts.find(p=>p.joint===parent[part.joint]&&(!p.side||p.side===part.side));
     const delta=part.pivot.map((v,i)=>v-(anchor?.pivot[i]??0));
@@ -120,14 +120,14 @@ function articulatedPose(id:string,parts:Sculpture) {
           rotate(m,run*.23-.18*hit+.12*wind,turn*.34,-.08*wind);
           continue;
         }
-        if(id==='elementalist'&&joint==='grip'&&s>0) {
+        if(id==='duelist'&&joint==='grip'&&s>0) {
           // Parry across the waist and open the guard before a left-hand cut.
           const strike=s===lead;
           rotate(m,.69+run*.31-(strike?1.02*wind-.21*hit:.18*hit),
             -1.98+(strike?2.31*wind+.9*hit-.71*finish:hit),.04*stride);
           continue;
         }
-        const ready=joint==='grip'&&id==='assassin' ? .36 : 0;
+        const ready=joint==='grip'&&id==='shadow' ? .36 : 0;
         if(s!==lead) {
           // The free hand draws back as the lead shoulder advances.
           const pull=.33*hit-.2*wind;

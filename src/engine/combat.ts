@@ -1997,8 +1997,10 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   if (sourceSkillId==='bone_shatter' && e.stunT>stunBefore && !hitOpts.pulse) {
     const radius = 65*Math.sqrt(1+Math.min(4,1.5*e.stunT));
     runtime.effects.push({mine:true,type:'nova',x:e.x,y:e.y,r:radius,life:.2,maxLife:.2,color:'#f59e0b'});
+    // Resolve these now: the stuns they apply decide which later hits of this strike pulse.
+    const pulse = {...hitOpts,pulse:true}, pulseBatch = batch ?? createHitBatch(supps);
     for (const other of findEnemiesNear(e.x,e.y,radius,60)) {
-      if (other!==e && !other.dead) applyDamage(other,rawDmg,elem,supps,sourceSkillId,false,true,dmgMap,{...hitOpts,pulse:true});
+      if (other!==e && !other.dead) applyDamage(other,rawDmg,elem,supps,sourceSkillId,false,true,dmgMap,pulse,pulseBatch);
     }
   }
   const owner = proxy && runtime.totems.find(t=>t.id===hitOpts.fromTotemId);

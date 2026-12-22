@@ -41,7 +41,7 @@ for (const id of Object.keys(CLASSES)) {
 }
 
 const { heroPose } = await server.ssrLoadModule('/src/render/heroPose.ts');
-for(const id of ['ranger','druid','witch']) {
+for(const id of ['ranger','templar','witch']) {
   test(id + ' recovers from its cast and keeps equipment aligned',()=>{
     const {bones,pose}=heroPose(id,makeHero(id));
     const find=name=>bones.find(b=>b.part.joint===name);
@@ -75,7 +75,7 @@ for(const id of ['ranger','druid','witch']) {
   });
 }
 
-for (const id of ['berserker','assassin','elementalist']) {
+for (const id of ['berserker','shadow','duelist']) {
   test(id + ' alternates independent strokes and keeps the supporting boot grounded', () => {
     const {bones,pose}=heroPose(id,makeHero(id));
     const joint=(name,s)=>bones.find(b=>b.part.joint===name && b.part.side===s);

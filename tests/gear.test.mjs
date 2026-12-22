@@ -656,7 +656,7 @@ test('level bonuses and fixed unique ranges',t=>{
 });
 
 test('new Duelists start with dual swords, Cleave, Leap Slam and Pride',()=>{
-  const hero = migrateSave(JSON.parse(JSON.stringify(createNewSave('elementalist'))));
+  const hero = migrateSave(JSON.parse(JSON.stringify(createNewSave('duelist'))));
   assert.deepEqual(hero.hotbar,['cleave',null,null,null,null,'leap_slam']);
   assert.deepEqual(hero.unlockedSkills,{cleave:1,leap_slam:1});
   assert.deepEqual(hero.activeAuras,['pride']);
@@ -679,7 +679,7 @@ test('class starters, dual wield, hidden tags and invalid casts',()=>{
   }
   assert.deepEqual(off('quiver').tags,[]);
   assert.ok(hasItemTag(off('focus'),'shield'));
-  for (const [cls,type] of Object.entries({berserker:'axe_1h',ranger:'dagger',assassin:'claw',druid:'claw',elementalist:'wand_1h',witch:'wand_1h'}))
+  for (const [cls,type] of Object.entries({berserker:'axe_1h',ranger:'dagger',shadow:'claw',templar:'claw',duelist:'wand_1h',witch:'wand_1h'}))
     assert.ok(fitsOffhand(cls,weapon(type),weapon(type)));
   const h = createNewSave('berserker');
   setState(h);
@@ -737,7 +737,7 @@ test('hover shows affix groups and tiers on both item cards without Alt', () => 
 });
 
 test('legacy caster keeps the blade and receives only one usable fallback',()=>{
-  const hero = createNewSave('elementalist');
+  const hero = createNewSave('duelist');
   hero.hotbar = ['fireball',null,null,null,null,'flame_dash'];
   hero.unlockedSkills = {fireball:1,flame_dash:1};
   hero.equipped.offhand = null;
@@ -832,7 +832,7 @@ test('gloves roll mutually exclusive T2/T1 phys-to-element conversion prefixes u
 });
 
 test('all classes can dual-wield two 1H wands but cannot mix wands with other 1H weapons', () => {
-  const classes = ['berserker', 'ranger', 'elementalist', 'assassin', 'druid', 'witch'];
+  const classes = ['berserker', 'ranger', 'duelist', 'shadow', 'templar', 'witch'];
   const wand = () => weapon('wand_1h');
   const otherOneHand = ['sword_1h', 'axe_1h', 'mace_1h', 'dagger', 'claw', 'sceptre_1h'];
   for (const cls of classes) {
@@ -940,7 +940,7 @@ test('dual-wielding two 1H wands sets dual, sums stats/energy and stacks unique 
   };
   rebuildItemStats(offhand);
 
-  const hero = createNewSave('assassin');
+  const hero = createNewSave('shadow');
   hero.equipped = { weapon: main, offhand };
   setState(hero);
   const st = getPlayerStats();

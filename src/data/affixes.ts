@@ -154,8 +154,8 @@ export function affixPool(it) {
 export const CLASS_SMART_STATS = {
   berserker:['hp','armor','localPhys','physAttack','attackSpeed','hpRegen','meleeLevel','str'],
   ranger:['eva','moveSpeed','attackSpeed','bowDamage','bowMulti','bowCrit','projectileLevel','dex'],
-  elementalist:['mp','es','spellDamage','critMulti','cdr','manaRegenRate','castSpeed','elementalLevel'],
-  assassin:['attackCrit','critMulti','attackSpeed','eva','moveSpeed','chaosAttack','poisonChance','lifeOnKill'],
-  druid:['hp','armor','hpRegen','physAttack','spellDamage','meleeLevel','cdr','lifeOnKill'],
+  duelist:['mp','es','spellDamage','critMulti','cdr','manaRegenRate','castSpeed','elementalLevel'],
+  shadow:['attackCrit','critMulti','attackSpeed','eva','moveSpeed','chaosAttack','poisonChance','lifeOnKill'],
+  templar:['hp','armor','hpRegen','physAttack','spellDamage','meleeLevel','cdr','lifeOnKill'],
   witch:['es','mp','manaRegenRate','manaOnKill','chaosSpellPct','physSpellPct','spellCrit','minionLevel']
 };

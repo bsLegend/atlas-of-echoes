@@ -532,16 +532,15 @@ export function updateLeagues(dt) {
 
   const pill = document.getElementById('leagueHudPill');
   if (pill) {
+    // Rewriting an unchanged class still makes the Tailwind runtime rescan the page.
+    if (pill.classList.contains('hidden') === !!hudMsg) pill.classList.toggle('hidden', !hudMsg);
     if (hudMsg) {
-      pill.classList.remove('hidden');
       const badge = document.getElementById('leagueHudBadge') as HTMLImageElement;
       const src = './assets/leagues/' + hudLeague + '-badge.png';
       if (badge.getAttribute('src') !== src) badge.src = src;
       const label = document.getElementById('leagueHudText');
       hudMsg = keyHints(hudMsg);
       if (label.textContent !== hudMsg) label.textContent = hudMsg;
-    } else {
-      pill.classList.add('hidden');
     }
   }
 }

@@ -63,7 +63,7 @@ export const { getPlayerStats } = await load('state/stats');
 export { runtime as r };
 
 export function setup(nodes=[],stats={}) {
-  const hero = createNewSave('elementalist');
+  const hero = createNewSave('duelist');
   hero.activeAuras=[]; hero.auraSlots=[];
   hero.equipped = {weapon:{id:'wand',slot:'weapon',weaponType:'wand_1h',handedness:'1h',rarity:'rare',stats}};
   hero.allocatedNodes = nodes.map(name=>Object.values(PASSIVE_NODES).find(n=>n.name===name).id);

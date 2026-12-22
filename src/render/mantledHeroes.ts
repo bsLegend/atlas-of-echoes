@@ -8,7 +8,7 @@ const silver=0xd6e2eb, black=0x16121c, leather=0x55352c, velvet=0x42295c, braid=
 export const plateMetals=[steel,pewter,ivory,brass];
 
 export function makeMantledHero(id:string) {
-  const templar=id==='druid', witch=id==='witch', duelist=id==='elementalist';
+  const templar=id==='templar', witch=id==='witch', duelist=id==='duelist';
   const cloth=witch?velvet:templar?0x982639:0x792f2d;
   const metal=templar?ivory:steel, trim=templar?gold:witch?braid:silver;
   const width=witch?6:templar?9:8;

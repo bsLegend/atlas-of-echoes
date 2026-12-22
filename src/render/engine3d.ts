@@ -3,7 +3,7 @@ import { arrowGeometry, arrowMaterial, boundaryGeometry, boundaryStyle, bowShot,
 import { border, extent } from '../data/hideout';
 import { cathedral } from './cathedral';
 import { createBladeVortex } from './bladeVortex';
-import { syncBrandsTotems } from './brandsTotems';
+import { syncBrandsTotems, warmEruptions } from './brandsTotems';
 import { eventColor } from './eventArt';
 import { createEventModel } from './eventModels';
 import { poseAfterlight } from './leagueSpirits';
@@ -71,7 +71,7 @@ function enemyGlow(e, actor) {
 }
 
 const instancedProps = ['hoard','charge','remnant','runic','cache','digSite','vault'] as const;
-const meleeClasses = new Set(['berserker', 'elementalist', 'assassin', 'druid']);
+const meleeClasses = new Set(['berserker', 'duelist', 'shadow', 'templar']);
 
 export const Engine3D = {
   actors: null as ReturnType<typeof actorStage>,
@@ -252,10 +252,11 @@ export const Engine3D = {
       const pool = this.leagueModels.get(id);
       if (pool) { pool.models[0].visible = true; this.models.submit([pool.models[0], pool.models[0]], 2, true); }
     }
+    warmEruptions(this.dynGroup, this.models);
     this.models.finish();
     this.gates.show({ x: 0, y: -900 }, '#269dff', 0);
     this.dynGroup.traverse(o => { if (!o.visible) { hidden.push(o); o.visible = true; } });
-    for (const group of [this.dynGroup, this.worldGroup]) group.traverse(o => { if (o.isMesh && o.frustumCulled) { culled.push(o); o.frustumCulled = false; } });
+    for (const group of [this.dynGroup, this.worldGroup]) group.traverse(o => { if ((o.isMesh || o.isPoints) && o.frustumCulled) { culled.push(o); o.frustumCulled = false; } });
     this.post.prewarm(this.scene, this.cam);
     for (const o of hidden) o.visible = false;
     this.gates.reset();
@@ -532,7 +533,7 @@ export const Engine3D = {
       hero.strike = hero.rate > 4 ? .24 : .1;
       hero.left = !hero.left;
       fx.fade(graphics.attacks);
-      if (meleeClasses.has(state.classId) && runtime.projectiles.length <= hero.shots) fx.slash(p.x, 26, p.y, p.aimAng || 0, 62*heroScale3D, state.classId === 'assassin' ? '#b98cff' : state.classId === 'druid' ? '#ffd87a' : '#ff9a5c', hero.left ? 1 : -1);
+      if (meleeClasses.has(state.classId) && runtime.projectiles.length <= hero.shots) fx.slash(p.x, 26, p.y, p.aimAng || 0, 62*heroScale3D, state.classId === 'shadow' ? '#b98cff' : state.classId === 'templar' ? '#ffd87a' : '#ff9a5c', hero.left ? 1 : -1);
       fx.fade();
     }
     hero.shots = runtime.projectiles.length;

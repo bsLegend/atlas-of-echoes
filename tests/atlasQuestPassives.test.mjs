@@ -12,7 +12,7 @@ const el = {
   style: {},
   dataset: {},
   getContext: () => ({}),
-  classList: { add() {}, remove() {}, toggle() {} },
+  classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
   addEventListener() {},
   setAttribute() {},
 };
@@ -145,7 +145,7 @@ test('retroactive passive point granting on migrateSave is idempotent', () => {
 });
 
 test('retroactive granting works when unspentPts is missing or invalid', () => {
-  const save = createNewSave('druid');
+  const save = createNewSave('templar');
   delete save.unspentPts;
   delete save.claimedAtlasQuestPassivePts;
   save.completedAtlasQuests = ['aq_t1'];

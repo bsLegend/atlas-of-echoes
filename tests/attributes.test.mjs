@@ -9,10 +9,10 @@ test('each class gains its starting attributes before pool and defence scaling',
   for (const [id, str, dex, int] of [
     ['berserker', 15, 7, 7],
     ['ranger', 7, 15, 7],
-    ['druid', 7, 15, 7],
-    ['elementalist', 7, 7, 15],
+    ['templar', 7, 15, 7],
+    ['duelist', 7, 7, 15],
     ['witch', 7, 7, 15],
-    ['assassin', 7, 11, 11],
+    ['shadow', 7, 11, 11],
   ]) {
     hero.classId = id;
     const st = getPlayerStats();

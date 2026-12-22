@@ -7,7 +7,7 @@ const server = await createServer({
 });
 after(() => server.close());
 const load = name => server.ssrLoadModule('/src/' + name + '.ts');
-const el = {getContext:()=>({}), style:{}, addEventListener(){}, classList:{add(){},remove(){}}};
+const el = {getContext:()=>({}), style:{}, addEventListener(){}, classList:{add(){},remove(){},toggle(){},contains:()=>false}};
 globalThis.document = {getElementById:()=>el,createElement:()=>el,addEventListener(){}};
 globalThis.window = {addEventListener(){}};
 const { createNewSave, migrateSave } = await load('state/save');

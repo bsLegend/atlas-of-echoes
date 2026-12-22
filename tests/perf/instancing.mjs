@@ -23,7 +23,7 @@ try {
   await page.goto(server.resolvedUrls.local[0]);
   const report = await page.evaluate(async () => {
     const {runtime:r} = await import('/src/state/store.ts');
-    document.querySelector('[data-action=select-class][data-id=elementalist]').click();
+    document.querySelector('[data-action=select-class][data-id=duelist]').click();
     (await import('/src/ui/modals/modalManager.ts')).closeModal();
     const {Engine3D:engine} = await import('/src/render/engine3d.ts');
     const {generateEndgameMap} = await import('/src/engine/mapGen.ts');

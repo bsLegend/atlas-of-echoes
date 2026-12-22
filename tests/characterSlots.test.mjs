@@ -81,9 +81,9 @@ test('first creation, full slots, deleted active fallback and empty file', () =>
   assert.equal(save.loadGame(), null);
   save.saveGame();
   assert.equal(raw, null);
-  save.createCharacterInSlot(0, 'druid');
+  save.createCharacterInSlot(0, 'templar');
   save.createCharacterInSlot(0, 'witch');
-  assert.equal(store.state.classId, 'druid');
+  assert.equal(store.state.classId, 'templar');
   assert.equal(save.copySlot(0, 0), false);
   for (let i = 1; i < MAX_SAVE_SLOTS; i++) assert.ok(save.copySlot(0, i));
   assert.equal(save.copySlot(0), false);
@@ -157,7 +157,7 @@ test('import rejects invalid files and occupied slots without changing saves', (
 test('another tab cannot silently lose its changes', () => {
   raw = null;
   save.loadGame();
-  save.createCharacterInSlot(0, 'druid');
+  save.createCharacterInSlot(0, 'templar');
   const other = JSON.parse(raw);
   other.slots[0].data.currencies.gold = 888;
   raw = JSON.stringify(other);
@@ -216,4 +216,30 @@ test('5-slot container upgrades to 20 slots and importing into slot 20 persists'
   assert.equal(reloaded.classId, 'witch');
   assert.equal(reloaded.level, 55);
   assert.equal(save.getSaveContainer().slots[2].data.level, 30);
+});
+
+test('retired class keys load and import as the renamed classes', () => {
+  const renamed = { elementalist: 'duelist', assassin: 'shadow', druid: 'templar', paladin: 'templar', necromancer: 'witch' };
+  for (const [old, id] of Object.entries(renamed)) {
+    const hero = JSON.parse(JSON.stringify(save.createNewSave(id)));
+    hero.classId = old;
+    hero.level = 40;
+    const meta = { slotIndex: 0, createdAt: 1, lastPlayedAt: 1 };
+    raw = JSON.stringify({ activeSlotIndex: 0, slots: [{ meta, data: hero }] });
+    assert.equal(save.loadGame().classId, id);
+    assert.ok(save.importCharacter(1, JSON.stringify(hero)));
+    assert.equal(store.state.classId, id);
+    assert.equal(store.state.level, 40);
+    assert.equal(JSON.parse(save.serializeCharacter(1)).classId, id, 'exports use the new key');
+  }
+});
+
+test('the Assassin and Elementalist ascendancies keep their IDs', () => {
+  for (const [classId, ascendancyId] of [['shadow', 'assassin'], ['witch', 'elementalist']]) {
+    const hero = JSON.parse(JSON.stringify(save.createNewSave(classId)));
+    Object.assign(hero, { level: 60, ascendancyId, allocatedAscendancyNodes: [] });
+    const loaded = save.migrateSave(hero);
+    assert.equal(loaded.classId, classId);
+    assert.equal(loaded.ascendancyId, ascendancyId);
+  }
 });

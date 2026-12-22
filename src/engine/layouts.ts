@@ -317,6 +317,34 @@ class Layout {
     this.rooms.push(this.rooms.splice(1,1)[0]);
   }
 
+  // Splinter islands on a bridge that winds inward to the largest shard.
+  spiral() {
+    const count = 15, phase = this.rand()*tau, turn = this.rand()<.5 ? 1 : -1;
+    let last: RoomAnchor | undefined;
+    for (let i=0; i<count; i++) {
+      const t = i/(count-1), a = phase + turn*tau*1.8*Math.sqrt(t), r = 38*(1-t);
+      const p = this.anchor(Math.round(50+r*Math.cos(a)), Math.round(50+r*Math.sin(a)), i===count-1 ? 18 : 12);
+      this.shard(p.cx,p.cy,i===count-1 ? 13 : this.int(8,10));
+      if (last) this.line(last.cx,last.cy,p.cx,p.cy,5);
+      last = p;
+    }
+  }
+
+  // A convex polygon with five to seven uneven corners.
+  shard(cx: number, cy: number, r: number) {
+    const n = this.int(5,7), spin = this.rand()*tau;
+    const corners = Array.from({length:n}, (_,i) => {
+      const a = spin + tau*(i+(this.rand()-.5)*.5)/n;
+      return [r*Math.cos(a), r*Math.sin(a)];
+    });
+    for (let y=-r; y<=r; y++) for (let x=-r; x<=r; x++) {
+      if (inside(cx+x,cy+y) && corners.every(([ax,ay],i) => {
+        const [bx,by] = corners[(i+1)%n];
+        return (bx-ax)*(y-ay) >= (by-ay)*(x-ax);
+      })) this.grid[index(cx+x,cy+y)] = 1;
+    }
+  }
+
   ensureConnectivity(start: RoomAnchor, boss: RoomAnchor) {
     const seen=new Uint8Array(N*N);
     flood(this.grid,center(start),seen);
@@ -374,6 +402,7 @@ function buildLayout(config: LayoutConfig) {
     case 'hybrid_zones': layout.hybrid(); break;
     case 'indoor_cathedral': layout.cathedral(); break;
     case 'cellular_cavern': layout.cavern(); break;
+    case 'shard_spiral': layout.spiral(); break;
   }
   return layout.finish();
 }

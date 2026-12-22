@@ -175,7 +175,7 @@ export interface CurrencyDef {
 }
 
 export type LayoutArchetypeId = 'open_basin' | 'linear_strand' | 'concentric_mesa' | 'city_grid'
-  | 'tunnel_loop' | 'hybrid_zones' | 'indoor_cathedral' | 'cellular_cavern';
+  | 'tunnel_loop' | 'hybrid_zones' | 'indoor_cathedral' | 'cellular_cavern' | 'shard_spiral';
 
 export interface RoomAnchor {
   x: number; y: number; w: number; h: number; cx: number; cy: number;
@@ -1046,6 +1046,8 @@ export interface SaveState {
   deferredRituals: RitualOffer[];
   expeditionShop: any[];
   craftedMap: MapItem;
+  /** A secret realm waiting in the map device. `seen` once its reveal has played. */
+  secretRealm?: { tier: number; seen: boolean } | null;
   shopStock: any[];
   lootFilter: string;
   /** First matching non-unique gear rule wins, per loot filter preset. */
@@ -1309,6 +1311,8 @@ export interface RuntimeState {
   /** Live side area. Only members of guards count toward freeing the djinn. */
   mirage?: { x:number; y:number; wish:import('./data/mirage').Wish; guards:Set<Enemy>; souls:number } | null;
   overrealm: OverrealmRun | null;
+  /** The current map is the secret realm. */
+  secretRealm: boolean;
   savedParentMap: any;
   depthsState: any;
   bossRealm: any;

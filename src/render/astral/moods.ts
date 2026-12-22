@@ -47,6 +47,8 @@ export const moods: Record<string, Mood> = {
   underground_sea: { ...candlelit, key: '#b4dcd4', power: 1.9, sky: '#50747c', bounce: '#16302f', shade: '#12262c', fog: '#060f10', mist: '#80dcd0', haze: .11 },
   depths: { ...candlelit, key: '#d0e4c0', power: 1.6, sky: '#54705f', bounce: '#182a1e', shade: '#14221c', fog: '#060e0a', mist: '#90e088', haze: .11 },
   vault: { ...candlelit, key: '#ffd8a4', power: 2, sky: '#706860', bounce: '#33281a' },
+  // Pearl light through sea-green glass.
+  glasswake: { ...moon, key: '#ffeade', power: 2.2, sky: '#5c8a90', bounce: '#2a2c2c', shade: '#18262c', fog: '#050c10', mist: '#c4ece2', haze: .06 },
   legion_domain: { ...sunset, key: '#ffd6a0', power: 2.9, sky: '#827c78', bounce: '#4c3a24', shade: '#2a211a', fog: '#1a120a', mist: '#ffd498', haze: .09 },
   mirage: { ...sunset, key: '#ffdcbc', sky: '#8c88a0', bounce: '#5c463c', shade: '#30243a', fog: '#20161f', mist: '#ffd0b8', haze: .1 },
   breach_domain: { ...moon, key: '#e4d0f4', sky: '#6c5890', bounce: '#281a30', shade: '#24183a', fog: '#0e0818', mist: '#c090f0' },

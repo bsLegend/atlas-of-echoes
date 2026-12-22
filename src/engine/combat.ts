@@ -49,6 +49,8 @@ import { passesLootFilter, cloneDroppedItem, dropCurseSupport, dropExileLoot, dr
 import { monsterLootBonus } from './dropRoll';
 
 import { enterHideout } from './mapGen';
+import { SECRET_REALM_LOOT } from '../data/secretRealm';
+import { onSecretRealmBossKilled, rollSecretRealm } from './leagues/secretRealm';
 import { addEnemy, isWalkable, movementLanding } from './placement';
 
 import { getPetBonuses } from './pactspirits';
@@ -2273,14 +2275,16 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
   const run = e.overrealmRole && runtime.overrealm;
   const keeper = e.overrealmRole === 'keeper';
   const quantity = run && !keeper ? run.ordinaryQuantity : 1;
+  const realmLoot = runtime.secretRealm ? SECRET_REALM_LOOT : 1;
   if (e.shrineBuffId === 'shrine_covetous' && !e.isDummy && Math.random() < 0.45 * quantity) {
-    const goldAmt = (run ? overrealmDropMult(run) : 1) * wishAmount(runtime.mirage?.wish, 'gold', Math.max(5, Math.round((10 + (runtime.monsterLevel || 1) * 3) * 0.25)));
+    const goldAmt = realmLoot * (run ? overrealmDropMult(run) : 1) * wishAmount(runtime.mirage?.wish, 'gold', Math.max(5, Math.round((10 + (runtime.monsterLevel || 1) * 3) * 0.25)));
     runtime.groundLoot.push({ kind: 'currency', curId: 'gold', amt: goldAmt, x: e.x, y: e.y, tx: e.x + (Math.random() - 0.5) * 32, ty: e.y + (Math.random() - 0.5) * 32, t: 0 });
     recordCurrencyDrop('gold', goldAmt);
   }
 
   spawnParticles(e.x, e.y, e.isBoss ? '#facc15' : '#f97316', e.isBoss ? 28 : 8);
-  if (e.isBoss && !runtime.mirage && !runtime.inAbyssDepths && !runtime.bossRealm) {
+  if (e.isBoss && runtime.secretRealm) onSecretRealmBossKilled(e);
+  else if (e.isBoss && !runtime.mirage && !runtime.inAbyssDepths && !runtime.bossRealm) {
     if (runtime.mapTier >= state.maxTierUnlocked && state.maxTierUnlocked < 16) {
       state.maxTierUnlocked++;
       showLootBanner(`\uE134 BOSS SLAIN! TIER ${state.maxTierUnlocked} UNLOCKED!`, 'text-amber-300');
@@ -2294,6 +2298,7 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
         rarity: runtime.mapRarity || 'normal',
         corrupted: !!runtime.mapCorrupted
       });
+      rollSecretRealm(runtime.mapTier || 1);
     }
   }
   if (Math.random() < 0.20*(1+(st.gear.flaskGain || 0)/100)) runtime.player.flasks.hp = Math.min(5, runtime.player.flasks.hp + 1);
@@ -2386,13 +2391,15 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
     const wildIir = e.rogueExile.isBodyguard ? 0 : (lb.exileIir || 0) / 100;
     dropExileLoot(e.x, e.y, e.rogueExile, iiqMult, (iirMult + wildIir) * monster.multiplier);
   }
-  dropCurseSupport(e,dropMult);
+  for (let i = 0; i < realmLoot; i++) dropCurseSupport(e,dropMult);
+  // The realm spreads its extra rolls over more monsters instead of dropping them in heaps.
+  const rollFor = (chance: number) => runtime.secretRealm ? chance : Number(Math.random() < chance);
   const baseRolls = e.rogueExile ? 0 : e.isBoss ? (1 + (Math.random() < 0.25 ? 1 : 0) + (pb.bossExtraRoll || 0))
-    : e.isLeagueBoss ? (Math.random() < 0.80 ? 1 : 0)
-    : e.rarity === 'rare' ? (Math.random() < 0.40 ? 1 : 0)
-    : e.rarity === 'magic' ? (Math.random() < 0.11 ? 1 : 0)
-    : (Math.random() < 0.022 ? 1 : 0);
-  const exactRolls = quantity * (baseRolls * iiqMult * (1 + (pb.rollBonus || 0)) + (run ? run.extra / 100 : 0));
+    : e.isLeagueBoss ? rollFor(0.80)
+    : e.rarity === 'rare' ? rollFor(0.40)
+    : e.rarity === 'magic' ? rollFor(0.11)
+    : rollFor(0.022);
+  const exactRolls = quantity * realmLoot * (baseRolls * iiqMult * (1 + (pb.rollBonus || 0)) + (run ? run.extra / 100 : 0));
   const rolls = Math.floor(exactRolls) + (Math.random() < (exactRolls % 1) ? 1 : 0);
   const dropSource = run ? 'overrealm' : e.isDelirium ? 'delirium' : e.isBreach ? 'breach' : e.isAbyss ? 'abyss' : e.isLegion ? 'legion' : e.isExpedition ? 'expedition' : e.isAfterlight ? 'afterlight' : e.isOutlaw ? 'outlaw' : runtime.mirage ? 'mirage' : null;
   const tierBoost = (e.deliriumBoss?lb.deliriumTierBoost:0) + (pb.uniqueTierBoost || 0) + (e.isBreach ? (pb.breachTierBoost || 0) : 0) + (e.isLegion ? ((lb.legionTierBoost || 0) + (pb.legionTierBoost || 0)) : 0) + (e.isExpedition ? ((lb.expeditionTierBoost || 0) + (pb.expeditionTierBoost || 0) + (e.expUniqueBoost || 0)) : 0) + (e.isAfterlight ? (0.20 + (lb.afterlightTierBoost || 0) + (e.isGoldenWraith ? 0.35 : 0)) : 0) + (e.isOutlaw ? (lb.outlawTierBoost || 0) : 0) + (e.isBoss ? 0.6 : (e.isLeagueBoss ? (lb.breachApex ? 1.2 : 0.8) : 0));

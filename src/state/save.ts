@@ -577,6 +577,8 @@ export function migrateSave(p) {
     p.gacha.epicPity = 0;
   }
   p.delirium = { maxSimulacrumWave: Math.min(15, Math.max(0, p.delirium?.maxSimulacrumWave | 0)) };
+  p.secretRealm = p.secretRealm && Number.isFinite(p.secretRealm.tier)
+    ? { tier: Math.max(1, Math.min(16, Math.floor(p.secretRealm.tier))), seen: p.secretRealm.seen === true } : null;
   if (!p.craftedMap || typeof p.craftedMap !== 'object') {
     p.craftedMap = { tier: 1, rarity: 'normal', mods: [], corrupted: false, vaalImplicit: null };
   } else {

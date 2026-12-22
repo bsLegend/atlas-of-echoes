@@ -28,7 +28,8 @@ import {
 } from './modals/outlawModal';
 import { handleSlotAction } from './modals/charSelectModal';
 import { selectClass } from './modals/classModal';
-import { craftMap, launchSelectedMap } from './modals/mapModal';
+import { craftMap, enterRift, launchSelectedMap, leaveRift } from './modals/mapModal';
+import { revealRift } from './riftAnimation';
 import {
   changeSupportSocket,
   closeGemSelectMenu,
@@ -247,6 +248,9 @@ export function initDelegation(): void {
       case 'end-delirium': endDelirium(); break;
       case 'enter-simulacrum': if (enterSimulacrum()) closeModal(); break;
       case 'launch-map': launchSelectedMap(); break;
+      case 'open-rift': revealRift(); break;
+      case 'leave-rift': leaveRift(); break;
+      case 'enter-secret-realm': enterRift(); break;
       case 'highlight-unique': toggleUniqueHighlight(id, el); break;
       case 'set-skills-tab': setSkillsTab(arg); break;
       case 'discard-gem': confirmDiscardGem(idx); break;

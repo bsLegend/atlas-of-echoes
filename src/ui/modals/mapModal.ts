@@ -24,6 +24,8 @@ import { runtime, state } from '../../state/store';
 import { showLootBanner, updateHUD } from '../hud';
 
 import { closeModal } from './modalManager';
+import { enterSecretRealm } from '../../engine/leagues/secretRealm';
+import { clearRift, diveIntoRift } from '../riftAnimation';
 
 on('atlas-quests-updated', () => {
   if (runtime.modalOpen === 'map') renderMapAtlasQuests();
@@ -101,6 +103,7 @@ export function renderMapAtlasQuests() {
 
 
 export function renderMapModal() {
+  document.getElementById('riftButton').classList.toggle('hidden', !state.secretRealm?.seen || runtime.mode !== 'hideout');
   const cm = state.craftedMap;
   cm.mods = Array.isArray(cm.mods) ? cm.mods : [];
   cm.corrupted = !!cm.corrupted;
@@ -242,6 +245,15 @@ export function craftMap(orb) {
   audio.playItemUse(CURRENCIES[orb].tier);
   updateHUD(); renderMapModal(); saveGame();
   return true;
+}
+
+export function leaveRift() {
+  clearRift();
+  renderMapModal();
+}
+
+export function enterRift() {
+  diveIntoRift(() => { if (enterSecretRealm()) closeModal(); });
 }
 
 export function launchSelectedMap() {

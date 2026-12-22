@@ -26,6 +26,7 @@ export const landscapes: Record<string, string[]> = {
   ashen_wood: ['clay','snag','#382c31','#70453b','#ff6c30'],
   overrealm: ['marble','spire','#383663','#716cc0','#bdfaff'],
   breach_domain: ['ice','ice','#412354','#9339a6','#ec90ff'],
+  glasswake: ['marble','spire','#4d6d6b','#c98a78','#8dffe0'],
   legion_domain: ['marble','ruin','#63442f','#bb7932','#ffd873'],
   depths: ['ice','reef','#15372d','#28785b','#a1ff58','#244438'],
   vault: ['marble','ruin','#484153','#da9735','#ffdc91','#62503d'],
@@ -51,7 +52,7 @@ export function landscapeId() {
 
 const realmSeals:Record<string,string> = {
   breach_domain: marks.purple, legion_domain: marks.swords, depths: marks.green,
-  overrealm: marks.time, vault: marks.lock, simulacrum: marks.ghost, mirage: marks.mirror
+  overrealm: marks.time, vault: marks.lock, simulacrum: marks.ghost, mirage: marks.mirror, glasswake: marks.burst
 };
 
 const span = tile * 12;

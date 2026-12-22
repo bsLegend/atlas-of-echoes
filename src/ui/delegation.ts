@@ -1,4 +1,5 @@
 import { editBinding } from './modals/controlsModal';
+import { changeGraphic, choosePreset } from './modals/graphicsModal';
 import { editLootFilter, changeGearCondition } from './modals/lootFilterModal';
 import { on } from '../events';
 import { enterMirage } from '../engine/leagues/mirage';
@@ -289,6 +290,7 @@ export function initDelegation(): void {
         break;
       case 'change-socket': changeSupportSocket(id, el.dataset.aura === 'true', el.dataset.add === 'true'); break;
       case 'edit-binding': editBinding(el); break;
+      case 'graphics-preset': choosePreset(el.dataset.arg); break;
       case 'inspect-aura': inspectAura(idx); break;
       case 'change-aura': inspectAura(idx, true); break;
       case 'choose-aura-support': openGemPicker('auraSupport', idx, id); break;
@@ -455,6 +457,7 @@ export function initDelegation(): void {
 
   document.addEventListener('change', e => {
     const el = e.target;
+    if ((el instanceof HTMLSelectElement || el instanceof HTMLInputElement) && el.dataset.graphic) changeGraphic(el, true);
     if (el instanceof HTMLSelectElement && el.closest('#gearConditions, #gearTarget')) changeGearCondition(el);
     if (el instanceof HTMLSelectElement && el.id === 'petSort') renderPetRoster();
     if (el instanceof HTMLInputElement && el.id === 'pactspiritLoadoutName') renamePactspiritLoadout(el.value);
@@ -463,6 +466,7 @@ export function initDelegation(): void {
   document.addEventListener('input', (e) => {
     const el = e.target instanceof HTMLInputElement ? e.target : null;
     if (!el) return;
+    if (el.dataset.graphic && el.type === 'range') changeGraphic(el, false);
     if (el.id === 'petSearch') renderPetRoster();
     if (el.id === 'atlasLoadoutName') renameAtlasLoadout(el.value);
     if (el.dataset.input === 'support-picker-search') {

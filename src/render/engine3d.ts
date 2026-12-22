@@ -197,14 +197,17 @@ export const Engine3D = {
       this.scene.add(this.dynGroup);
       this.gates = gatePool(this.dynGroup);
       this.post = postPipeline(this.renderer);
+      let shadowSize = -1;
       this.quality = governor(tier => {
         this.post.setTier(tier);
-        this.dirLight.shadow.mapSize.set(tier.shadow, tier.shadow);
+        this.detailZoom = 0;
+        if (tier.shadow === shadowSize) return;
+        shadowSize = tier.shadow;
+        this.dirLight.castShadow = tier.shadow > 0;
+        if (tier.shadow) this.dirLight.shadow.mapSize.set(tier.shadow, tier.shadow);
         this.dirLight.shadow.map?.dispose();
         this.dirLight.shadow.map = null;
       });
-      this.post.setTier(this.quality.tier);
-      this.dirLight.shadow.mapSize.set(this.quality.tier.shadow, this.quality.tier.shadow);
       this.actors = actorStage(this.dynGroup);
       this.fx = effects(this.dynGroup, this.renderer);
       this.hero = { ...newActor(), walk: 0, run: 0, strike: -1, rate: 3, left: false, swing: 0, swungAt: -9, spin: 0, turn: 0, x: 0, y: 0, shots: 0 };
@@ -444,7 +447,7 @@ export const Engine3D = {
       light.frustumCulled = false;
       light.renderOrder = 15;
       this.worldGroup.add(light);
-    } else if (this.propsReady) this.world = buildWorld(this.renderer, this.worldGroup, place, this.quality.tier.density);
+    } else if (this.propsReady) this.world = buildWorld(this.renderer, this.worldGroup, place);
     this.detailZoom = 0;
 
     // 3D Props (Map Device, Vendor, Dummy, Chests, Shrines, Braziers)
@@ -640,6 +643,7 @@ export const Engine3D = {
     const dt = Math.min(.05, Math.max(0, t - this.lastDraw)), interval = started - (this.frameAt ?? started);
     this.lastDraw = t; this.frameAt = started;
     const { fx, actors, quality, frustum } = this;
+    quality.refresh();
     this.cam.position.set(p.x, 660 * zDist, p.y + 560 * zDist);
     this.cam.lookAt(p.x, 12, p.y);
     this.cam.updateMatrixWorld();
@@ -654,7 +658,7 @@ export const Engine3D = {
     shared.uFieldAt.value.set(p.x, p.y - 60 * zDist, 1 / fieldSpan);
     this.air.far = 900 * zDist;
     this.air.vignette = runtime.mode === 'hideout' ? .3 : .45;
-    fx.begin(t, dt, quality.tier.density);
+    fx.begin(t, dt, quality.tier.particles);
     actors.begin();
 
     // Snap the shadow map to its own texels so edges stay still while walking.
@@ -663,7 +667,7 @@ export const Engine3D = {
       shadowCam.left = shadowCam.bottom = -reach; shadowCam.right = shadowCam.top = reach;
       shadowCam.updateProjectionMatrix();
     }
-    const texel = reach * 2 / quality.tier.shadow * 4, sx = Math.round(p.x / texel) * texel, sz = Math.round(p.y / texel) * texel;
+    const texel = reach * 2 / (quality.tier.shadow || 1024) * 4, sx = Math.round(p.x / texel) * texel, sz = Math.round(p.y / texel) * texel;
     this.dirLight.position.set(sx - 420, 840, sz - 180);
     this.dirLight.target.position.set(sx, 0, sz);
     this.dirLight.target.updateMatrixWorld();
@@ -676,7 +680,7 @@ export const Engine3D = {
       for (const mesh of this.world.meshes) if (mesh.userData.lods) mesh.geometry = mesh.userData.lods[band];
     }
     if (this.world) {
-      for (const mesh of this.world.grass) mesh.count = Math.ceil(mesh.instanceMatrix.count * (z < .75 ? .62 : 1));
+      for (const mesh of this.world.grass) mesh.count = Math.ceil(mesh.instanceMatrix.count * (z < .75 ? .62 : 1) * quality.tier.plants);
       for (const f of this.world.torches) {
         const dx = f.x - p.x, dz = f.z - p.y;
         if (dx*dx + dz*dz > 1.5*cullRSq) continue;

@@ -1,6 +1,6 @@
 import {sph,ell,cap,box,ring,cyl,U,cut,I,shell,disp,rot,chain,noise,fbm} from './sdf.mjs';
 import {folds,horn,STEEL,DARK,GOLD,LEATHER,IRON,BONE} from './shared.mjs';
-const {sin,cos,abs,PI,max,min,hypot}=Math;
+const {sin,cos,abs,PI,max,min,hypot,sqrt}=Math;
 
 // Hideout stations. Each stands on the shared carved plinth, whose top is y 11,
 // and faces +z towards the camera.
@@ -29,10 +29,13 @@ const counter=(trim=GOLD)=>[
 export const stations={
   st_vendor:()=>S(...keeper(0x33408c,0x4c5cb8,0xffd277,0xb98f74),...counter(),
     [U(1.4,...[-3,-2,-1,0,1,2,3].map(i=>cap([i*1.1,45.5,-3.6],[i*.55,39-abs(i)*-.9,-2.2],1.1,.25))),{c:0xd8d3c8,rough:.9,wear:.2},.34],
-    ...[-1,1].flatMap(s=>[-24,-2].map(z=>[grain(U(.5,cyl([s*31,z<-9?44:39,z],1.5,z<-9?34:29,.3),cyl([s*31,13,z],2.6,2,.4))),{...WOOD,c:0x6a4529},.5])),
-    // Draped awning, striped with gold thread and a scalloped hem.
-    [{f:(x,y,z)=>{const u=(z+15)/14,c=79-9*max(0,u+.75)**1.35-1.8*(1-(x/35)**2)+.5*sin(x*.9+z*.1),hem=u>.8?(3.4*abs(sin((x+35)*PI/14))):0;const d=max(abs(y-c)-.75,abs(x)-35,abs(u)-1);const drop=max(abs(z+1)-.75,abs(x)-35,c+.4-y>0?c-3.4-hem-y:y-c-.4);return min(d,drop)*.6;},lo:[-36,44,-30],hi:[36,82,1]},{c:0x2f3c93,c2:0xe0c072,pick:(x)=>(abs(((x+35)%14+14)%14-7)-3.4)*2,rough:.85,wear:.25,vary:.4},.6],
-    [U(.4,cap([-36,78.5,-28],[36,78.5,-28],1.2),...[-1,1].map(s=>U(.6,sph([s*37,78.5,-28],2.3),gem([s*31,71,0],2.4)))),GOLD,.45],
+    ...[-1,1].flatMap(s=>[-24,-4].map(z=>[grain(U(.5,cyl([s*31,z<-9?42:35.5,z],1.5,z<-9?32:25.5,.3),cyl([s*31,13,z],2.6,2,.4))),{...WOOD,c:0x6a4529},.5])),
+    // Awning of ten sewn panels. Each stripe is its own piece, so its edges stay clean.
+    ...Array.from({length:10},(_,i)=>{const cx=-31.5+i*7,top=(x,z)=>{const u=min(1,max(0,(z+29)/28));return 78-18*u**1.25-1.6*sin(PI*u)-1.2*(1-(x/35)**2)+.9*(1-((x-cx)/3.5)**2);};
+      const roof={f:(x,y,z)=>max((abs(y-top(x,z))-1.1)*.78,abs(x-cx)-3.52,abs(z+15)-14),lo:[cx-3.6,54,-29.2],hi:[cx+3.6,82,-.8]};
+      const hem={f:(x,y,z)=>{const q=(x-cx)/3.5,t=top(x,-1),b=t-3.4-3.2*sqrt(max(0,1-q*q));return max(abs(z+1.4-.5*(1-q*q))-1.1,abs(x-cx)-3.52,y-t-1,(b-y)*.6)*.85;},lo:[cx-3.6,46,-3.2],hi:[cx+3.6,63,1]};
+      return [U(.5,roof,hem),{c:i%2?0xd9b768:0x2f3f9e,rough:.88,wear:.2,vary:.25},.36];}),
+    [U(.4,cap([-36,78.5,-28],[36,78.5,-28],1.2),...[-1,1].map(s=>U(.6,sph([s*37,78.5,-28],2.3)))),GOLD,.45],
     ...flask(-22,29.4,8,0x38c6ff,1.1),...flask(-16.6,29.4,5,0xff4d78,.9),...flask(-18,29.4,14,0x7dff9a,.75),...coins(15,29.4,14,5),...coins(19,29.4,11.6,3),...coins(18.6,29.4,16,2),
     [rot(U(.3,box([22,31.4,5],[4.6,1.3,5.6],.3),box([22.4,34,5],[4,1.2,5],.3)),'y',.3,[22,31,5]),{...LEATHER,c:0x7b2c3a},.42]),
   st_outlaw:()=>S(...keeper(0x4a1420,0x8a2434,0xff7a3a,0),...counter(STEEL),

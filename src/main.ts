@@ -18,6 +18,7 @@ import { MotionBuffer } from './render/interpolation';
 
 import { applyPrefs, createNewSave, loadGame, loadPrefs, saveCurrentSlot } from './state/save';
 
+import { graphics } from './render/astral/quality';
 import { runtime, setState, state } from './state/store';
 
 import { resetGemNotices, showGemLevels, showLootBanner } from './ui/hud';
@@ -46,6 +47,7 @@ import { initCodexInput } from './ui/modals/codexModal';
 
 let lastTime: number | undefined, fpsFrames = 0, fpsTimer = 0;
 const motion = new MotionBuffer();
+let frameDue = 0;
 let drawnWidth = 0, drawnHeight = 0;
 
 function tick(dt: number) {
@@ -74,6 +76,11 @@ function paused() {
 }
 
 export function gameLoop(now: number) {
+  if (graphics.fps) {
+    // Allow a millisecond of display jitter, and never bank missed frames.
+    if (now < frameDue - 1) { requestAnimationFrame(gameLoop); return; }
+    frameDue = Math.max(frameDue + 1000 / graphics.fps, now);
+  }
   const frameStart = performance.now();
   const elapsedMs = Math.max(0, now - (lastTime ?? now));
   lastTime = now;

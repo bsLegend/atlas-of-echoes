@@ -120,7 +120,7 @@ export function arrowGeometry() {
 
 // Keep the attack tint on the vanes and add a bright bevel to the steel.
 export function arrowMaterial() {
-  const mat = new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false});
+  const mat = new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false,transparent:true});
   mat.onBeforeCompile = shader => {
     shader.vertexShader = shader.vertexShader.replace('#include <color_vertex>', `
       #include <color_vertex>

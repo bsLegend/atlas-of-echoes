@@ -8,6 +8,9 @@
   switches to Custom. Look settings (`looks`) are personal taste and survive a preset change.
 - Look settings multiply the intended look, with 1 as the default. The blue light filter is
   a strength that starts at 0.
+- `attacks` fades the player's own attacks in both renderers. Tag every visual a player attack
+  adds to `runtime.effects` or `runtime.particles` with `mine: true`. Leave enemy and
+  encounter visuals untagged so danger always stays fully visible.
 - Auto starts on High and only steps down, and only when the graphics card is the
   bottleneck. Lower detail cannot fix a slow simulation. It does not step back up by itself,
   which avoids switching back and forth.

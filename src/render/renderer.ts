@@ -4,6 +4,7 @@ import { bowShot, fractures, paintArrow, paintMote } from './combatArt';
 import { paintGate } from './waygate';
 import { sanctuarySky, skyCrop } from './sanctuary';
 import { CURSE_DEFS } from '../data/curses';
+import { graphics } from './astral/quality';
 import { drawBladeVortex } from './bladeVortex';
 import { drawBrandsTotems } from './brandsTotems';
 import { dualWields } from './heroPose';
@@ -1051,13 +1052,17 @@ export function render() {
       if (Math.max(ef.x1,ef.x2) < left-4 || Math.min(ef.x1,ef.x2) > right+4 ||
           Math.max(ef.y1,ef.y2) < top-4 || Math.min(ef.y1,ef.y2) > bottom+4) return;
     }
+    // The player's own attacks fade with their setting. Everything else stays solid.
+    const own = ef.mine ? graphics.attacks : 1;
+    if (!own) return;
+    ctx.globalAlpha = own;
     const a = Math.max(0, ef.life / ef.maxLife);
     if (ef.type==='gem_ground' || ef.type==='gem_arc' || ef.fissure) {
       ctx.save();
       ctx.translate(ef.x,ef.y);
       const arc=ef.type==='gem_arc', width=arc?ef.width:2*Math.PI;
       ctx.rotate(arc?ef.ang:ef.life*1.6);
-      ctx.globalAlpha=arc?a:Math.min(1,a*4);
+      ctx.globalAlpha = own * (arc?a:Math.min(1,a*4));
       const wash=ctx.createRadialGradient(0,0,0,0,0,ef.r);
       wash.addColorStop(0,ef.color+'0a');
       wash.addColorStop(.8,ef.color+'46');
@@ -1082,7 +1087,7 @@ export function render() {
       ctx.save();
       const at=ef.target||ef;
       ctx.translate(at.x,at.y-(ef.fuse?32:0));
-      ctx.globalAlpha=Math.min(1,4*a);
+      ctx.globalAlpha = own * (Math.min(1,4*a));
       ctx.fillStyle=ef.color||'#c47653';
       ctx.beginPath();
       if (ef.type==='lingering_blade') {
@@ -1132,9 +1137,9 @@ export function render() {
       ctx.save();
       ctx.translate(ef.x,ef.y);
       ctx.fillStyle = ctx.strokeStyle = ef.color;
-      ctx.globalAlpha = ground ? 0.24 : a*0.15;
+      ctx.globalAlpha = own * (ground ? 0.24 : a*0.15);
       ctx.beginPath(); ctx.arc(0,0,radius,0,Math.PI*2); ctx.fill();
-      ctx.globalAlpha = ground ? 0.55 : a;
+      ctx.globalAlpha = own * (ground ? 0.55 : a);
       ctx.lineWidth = 2;
       ctx.stroke();
       if (!ground) {
@@ -1149,12 +1154,12 @@ export function render() {
     } else if (ef.type === 'telegraph') {
       const col = ef.color || '#dc2626';
       ctx.save();
-      ctx.globalAlpha = 0.24;
+      ctx.globalAlpha = own * 0.24;
       ctx.fillStyle = col;
       ctx.beginPath(); ctx.arc(ef.x, ef.y, ef.r, 0, Math.PI*2); ctx.fill();
-      ctx.globalAlpha = 0.85;
+      ctx.globalAlpha = own * 0.85;
       ctx.strokeStyle = col; strokeBoundary();
-      ctx.globalAlpha = 0.92;
+      ctx.globalAlpha = own * 0.92;
       ctx.strokeStyle = '#f59e0b';
       ctx.beginPath(); ctx.arc(ef.x, ef.y, Math.max(2, ef.r*(1-a)), 0, Math.PI*2); strokeBoundary();
       ctx.restore();
@@ -1167,10 +1172,10 @@ export function render() {
       ctx.save();
       ctx.translate(ef.x, ef.y);
       ctx.rotate(ang);
-      ctx.globalAlpha = 0.22 + (1 - a) * 0.22;
+      ctx.globalAlpha = own * (0.22 + (1 - a) * 0.22);
       ctx.fillStyle = col;
       ctx.fillRect(0, -halfW, len, halfW * 2);
-      ctx.globalAlpha = 0.72;
+      ctx.globalAlpha = own * 0.72;
       ctx.strokeStyle = '#f59e0b';
       ctx.lineWidth = 1.6;
       ctx.beginPath();
@@ -1179,7 +1184,7 @@ export function render() {
       ctx.stroke();
       ctx.restore();
       ctx.save();
-      ctx.globalAlpha = 0.75;
+      ctx.globalAlpha = own * 0.75;
       ctx.strokeStyle = col;
       ctx.lineWidth = 2.0;
       ctx.beginPath(); ctx.arc(x2, y2, Math.max(10, ef.r || 18), 0, Math.PI * 2); ctx.stroke();
@@ -1191,7 +1196,7 @@ export function render() {
       ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6*a; ctx.stroke();
       ctx.restore();
     } else if (ef.type === 'toxic_pod') {
-      ctx.save(); ctx.globalAlpha = Math.min(1, a * 1.2);
+      ctx.save(); ctx.globalAlpha = own * (Math.min(1, a * 1.2));
       const pg = ctx.createRadialGradient(ef.x, ef.y, 4, ef.x, ef.y, ef.r);
       pg.addColorStop(0, 'rgba(168,85,247,0.34)'); pg.addColorStop(0.65, 'rgba(34,197,94,0.28)'); pg.addColorStop(1, 'rgba(34,197,94,0)');
       ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(ef.x, ef.y, ef.r, 0, Math.PI*2); ctx.fill();
@@ -1207,14 +1212,14 @@ export function render() {
       ctx.beginPath(); ctx.arc(ef.x, ef.y, Math.max(6, ef.r * a), 0, Math.PI*2); strokeBoundary();
       ctx.restore();
     } else if (ef.type === 'consecrated') {
-      ctx.save(); ctx.globalAlpha = Math.min(1, a * 1.4);
+      ctx.save(); ctx.globalAlpha = own * (Math.min(1, a * 1.4));
       const cg = ctx.createRadialGradient(ef.x, ef.y, 8, ef.x, ef.y, ef.r);
       cg.addColorStop(0, 'rgba(254,240,138,0.28)'); cg.addColorStop(0.75, 'rgba(245,158,11,0.20)'); cg.addColorStop(1, 'rgba(245,158,11,0)');
       ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(ef.x, ef.y, ef.r, 0, Math.PI*2); ctx.fill();
       ctx.strokeStyle = '#fcd34d'; strokeBoundary();
       ctx.restore();
     } else if (ef.type === 'tornado_vortex') {
-      ctx.save(); ctx.globalAlpha = a; ctx.translate(ef.x, ef.y); ctx.rotate(t * 14);
+      ctx.save(); ctx.globalAlpha = own * a; ctx.translate(ef.x, ef.y); ctx.rotate(t * 14);
       ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2.4;
       for (let arm = 0; arm < 3; arm++) {
         ctx.rotate((Math.PI * 2) / 3);
@@ -1223,7 +1228,7 @@ export function render() {
       ctx.restore();
     } else if (ef.type === 'siphon') {
       const rad = Math.max(12, ef.r * (1.05 - a * 0.72));
-      ctx.save(); ctx.globalAlpha = a;
+      ctx.save(); ctx.globalAlpha = own * a;
       ctx.strokeStyle = '#38bdf8';
       ctx.beginPath(); ctx.arc(ef.x, ef.y, rad, 0, Math.PI*2); strokeBoundary();
       ctx.strokeStyle = '#e0f2fe';
@@ -1233,7 +1238,7 @@ export function render() {
       const rad = Math.max(2, ef.r*(1.15-a*0.35));
       if (ef.type==='slam') {
         ctx.save(); ctx.translate(ef.x,ef.y); ctx.rotate(ef.ang || 0);
-        ctx.strokeStyle=ef.color; ctx.globalAlpha=a; ctx.lineWidth=2;
+        ctx.strokeStyle=ef.color; ctx.globalAlpha = own * a; ctx.lineWidth=2;
         ctx.beginPath();
         for (const [x,y,u,v] of fractures) {
           ctx.moveTo(x*rad,y*rad); ctx.lineTo(u*rad,v*rad);
@@ -1245,12 +1250,12 @@ export function render() {
           const r = ef.r*Math.sqrt((i+.5)/14)*.9;
           ctx.save();
           ctx.translate(ef.x+r*Math.cos(i*2.4),ef.y+r*Math.sin(i*2.4)-Math.max(0,160*a-36-i%4*11));
-          ctx.rotate(Math.PI/2); ctx.globalAlpha = Math.min(1,a*4);
+          ctx.rotate(Math.PI/2); ctx.globalAlpha = own * (Math.min(1,a*4));
           paintArrow(ctx,ef.color);
           ctx.restore();
         }
       }
-      ctx.save(); ctx.globalAlpha = a;
+      ctx.save(); ctx.globalAlpha = own * a;
       const rg = ctx.createRadialGradient(ef.x, ef.y, rad*0.25, ef.x, ef.y, rad);
       rg.addColorStop(0, 'rgba(255,255,255,0)');
       rg.addColorStop(0.7, ef.color + '44');
@@ -1262,10 +1267,13 @@ export function render() {
     }
   });
 
+  ctx.globalAlpha = 1;
+
+  const own = graphics.attacks;
   if (Array.isArray(runtime.consecratedZones)) {
     runtime.consecratedZones.forEach(cz => {
       const a = Math.max(0.15, Math.min(1, cz.t / Math.max(0.1, cz.maxT || 4.0)));
-      ctx.save(); ctx.globalAlpha = Math.min(1, a * 1.2);
+      ctx.save(); ctx.globalAlpha = own * (Math.min(1, a * 1.2));
       const cg = ctx.createRadialGradient(cz.x, cz.y, 6, cz.x, cz.y, cz.r);
       cg.addColorStop(0, 'rgba(254,240,138,0.34)'); cg.addColorStop(0.75, 'rgba(250,204,21,0.20)'); cg.addColorStop(1, 'rgba(250,204,21,0)');
       ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(cz.x, cz.y, cz.r, 0, Math.PI * 2); ctx.fill();
@@ -1290,6 +1298,7 @@ export function render() {
   if (runtime.player.rfActive) {
     const rfRad = runtime.player.rfRadius;
     ctx.save();
+    ctx.globalAlpha = own;
     ctx.strokeStyle = 'rgba(251,146,60,0.88)';
     ctx.setLineDash([14, 6]); ctx.lineDashOffset = -t * 50;
     ctx.beginPath(); ctx.arc(runtime.player.x, runtime.player.y, rfRad, 0, Math.PI*2); strokeBoundary();
@@ -1516,7 +1525,7 @@ export function render() {
   ctx.rotate(p.aimAng);
   ctx.scale(heroScale,heroScale);
   if (p.swingT > 0) {
-    ctx.strokeStyle = cls.color; ctx.globalAlpha = Math.min(1, p.swingT * 4.5); ctx.lineWidth = 3.5;
+    ctx.strokeStyle = cls.color; ctx.globalAlpha = own * Math.min(1, p.swingT * 4.5); ctx.lineWidth = 3.5;
     ctx.beginPath(); ctx.arc(14, 0, 30, -0.75, 0.75); ctx.stroke();
   }
   ctx.restore();
@@ -1571,6 +1580,7 @@ export function render() {
   runtime.projectiles.forEach(pr => {
     const ang = Math.atan2(pr.vy, pr.vx);
     ctx.save(); ctx.translate(pr.x, pr.y); ctx.rotate(ang);
+    ctx.globalAlpha = own;
     if (pr.flight) {
       ctx.rotate(-ang);
       const height=pr.skillId==='volatile_dead'?18:48*Math.sin(Math.PI*pr.life/pr.flight);
@@ -1595,7 +1605,7 @@ export function render() {
       ctx.beginPath(); ctx.arc(0, 0, 11 + Math.sin(t * 24) * 2, 0, Math.PI * 2); ctx.stroke();
     } else if (pr.isFreezingPulse) {
       const ratio = Math.max(0, Math.min(1, (pr.distTraveled || 0) / Math.max(1, pr.maxDist || 480)));
-      ctx.globalAlpha = Math.max(0.45, 1 - ratio * 0.45);
+      ctx.globalAlpha = own * Math.max(0.45, 1 - ratio * 0.45);
       const halfSpan = 28 * (1 - ratio * 0.35);
       ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 5.5;
       ctx.beginPath(); ctx.arc(-4, 0, halfSpan, -Math.PI * 0.42, Math.PI * 0.42); ctx.stroke();
@@ -1655,8 +1665,10 @@ export function render() {
   });
   runtime.particles.forEach(pt => {
     if (pt.x < left-pt.sz || pt.x > right+pt.sz || pt.y < top-pt.sz || pt.y > bottom+pt.sz) return;
+    ctx.globalAlpha = pt.mine ? own : 1;
     ctx.fillStyle = pt.color; ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.sz*0.65, 0, Math.PI*2); ctx.fill();
   });
+  ctx.globalAlpha = 1;
   ctx.textAlign = 'center';
   drawCrawler(false);
   drawAscendancyActors(false);

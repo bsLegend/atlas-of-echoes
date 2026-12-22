@@ -77,7 +77,7 @@ function kineticImpact(pr, damage=pr.dmg, map=pr.dmgMap) {
     const dx = Math.cos(angle)*spread, dy = Math.sin(angle)*spread;
     if (projectileWallTime(pr.x,pr.y,dx,dy,1)!==Infinity) continue;
     const x=pr.x+dx, y=pr.y+dy, r=pr.burstRadius;
-    runtime.effects.push({type:'nova',x,y,r,life:.2,maxLife:.2,color:pr.color});
+    runtime.effects.push({mine:true,type:'nova',x,y,r,life:.2,maxLife:.2,color:pr.color});
     hitEnemiesInRadius(x,y,r,damage*mult,pr.elem,pr.supps,pr.skillId,true,pr.isTriggered,scaled,
       {...pr.proxyHit,exactRadius:true,area:true,distance:pr.distTraveled,cannotSplit:true});
   }
@@ -1172,7 +1172,7 @@ export function update(dt) {
       const ex = hitWall ? pr.x : (pr.targetX ?? pr.x);
       const ey = hitWall ? pr.y : (pr.targetY ?? pr.y);
       const woR = pr.aoeRadius || WINTER_ORB_BASE_AOE;
-      runtime.effects.push({ type: 'nova', x: ex, y: ey, r: woR, life: 0.20, maxLife: 0.20, color: pr.ignited ? '#fb923c' : '#38bdf8' });
+      runtime.effects.push({mine:true, type: 'nova', x: ex, y: ey, r: woR, life: 0.20, maxLife: 0.20, color: pr.ignited ? '#fb923c' : '#38bdf8' });
       const travelDist = Math.hypot(ex - (pr.originX ?? p.x), ey - (pr.originY ?? p.y));
       let hitDmg = pr.dmg;
       let hitMap = pr.dmgMap || null;
@@ -1238,7 +1238,7 @@ export function update(dt) {
           const lastT = cMap.get(tEnemy.id) ?? -99;
           if (now - lastT >= 0.145) {
             cMap.set(tEnemy.id, now);
-            runtime.effects.push({ type: 'beam', x1: pr.x, y1: pr.y, x2: tEnemy.x, y2: tEnemy.y, life: 0.12, maxLife: 0.12, color: '#60a5fa' });
+            runtime.effects.push({mine:true, type: 'beam', x1: pr.x, y1: pr.y, x2: tEnemy.x, y2: tEnemy.y, life: 0.12, maxLife: 0.12, color: '#60a5fa' });
             applyDamage(tEnemy, pr.dmg, pr.elem, pr.supps, pr.skillId, pr.canCombo !== false, pr.isTriggered, pr.dmgMap || null, { ...pr.proxyHit, projectile:true,projectileSource:pr,distance:pr.distTraveled }, batch);
             zapped = true;
           }
@@ -1249,7 +1249,7 @@ export function update(dt) {
             const lastT = cMap.get('dummy') ?? -99;
             if (now - lastT >= 0.145) {
               cMap.set('dummy', now);
-              runtime.effects.push({ type: 'beam', x1: pr.x, y1: pr.y, x2: dummy.x, y2: dummy.y, life: 0.12, maxLife: 0.12, color: '#60a5fa' });
+              runtime.effects.push({mine:true, type: 'beam', x1: pr.x, y1: pr.y, x2: dummy.x, y2: dummy.y, life: 0.12, maxLife: 0.12, color: '#60a5fa' });
               applyDamage({ isDummy:true, x:dummy.x, y:dummy.y }, pr.dmg, pr.elem, pr.supps, pr.skillId, pr.canCombo !== false, pr.isTriggered, pr.dmgMap || null, { ...pr.proxyHit, projectile:true,distance:pr.distTraveled });
               zapped = true;
             }
@@ -1290,7 +1290,7 @@ export function update(dt) {
       if (pr.kinetic) kineticImpact(pr,hitDmg,hitMap);
       if (pr.skillId==='fireball' || pr.skillId==='frost_shot' || pr.skillId==='lightning_arrow') {
         const r = pr.burstRadius || 110;
-        runtime.effects.push({type:'nova',x:target.x,y:target.y,r,life:.2,maxLife:.2,color:pr.color});
+        runtime.effects.push({mine:true,type:'nova',x:target.x,y:target.y,r,life:.2,maxLife:.2,color:pr.color});
         for (const other of findEnemiesNear(target.x,target.y,r,pr.skillId==='lightning_arrow' ? 4 : 60)) {
           if (other===target) continue;
           const dx=other.x-target.x, dy=other.y-target.y;
@@ -1377,7 +1377,7 @@ export function update(dt) {
           chains: pr.secondaryChains || 0, fork: !!pr.secondaryFork, hitSet: new Set()
         });
       }
-      runtime.effects.push({ type: 'tornado_vortex', x: dx, y: dy, r: 44, life: 0.24, maxLife: 0.24, color: '#e2e8f0' });
+      runtime.effects.push({mine:true, type: 'tornado_vortex', x: dx, y: dy, r: 44, life: 0.24, maxLife: 0.24, color: '#e2e8f0' });
       audio.playWindBurst();
       runtime.projectiles.splice(i, 1); continue;
     }
@@ -1385,7 +1385,7 @@ export function update(dt) {
       if (pr.groundLife && !pr.landed) projectileBurst(pr,pr,volleyBatch(pr.supps));
       if (pr.isOrb) {
         const orbR = pr.orbRadius || 150;
-        runtime.effects.push({ type:'nova', x:pr.x, y:pr.y, r:orbR, life:0.28, maxLife:0.28, color:'#7dd3fc' });
+        runtime.effects.push({mine:true, type:'nova', x:pr.x, y:pr.y, r:orbR, life:0.28, maxLife:0.28, color:'#7dd3fc' });
         pr.canReturn = false;
         audio.playShatter();
       }
@@ -1463,14 +1463,14 @@ export function update(dt) {
       } else if (ef.type === 'lunge_line') {
         // Visual wind-up telegraph expires cleanly
       } else if (ef.supportProc) {
-        runtime.effects.push({type:'slam',eruption:ef.supportProc,ang:ef.ang,x:ef.x,y:ef.y,r:ef.r,life:0.32,maxLife:0.32,color:ef.color});
+        runtime.effects.push({mine:true,type:'slam',eruption:ef.supportProc,ang:ef.ang,x:ef.x,y:ef.y,r:ef.r,life:0.32,maxLife:0.32,color:ef.color});
         hitEnemiesInRadius(ef.x,ef.y,ef.r,ef.dmg,ef.supportProc==='fissure'?'fire':'cold',[],null,false,true,ef.dmgMap,
           {...ef.proxyHit,supportProc:ef.supportProc});
       } else if (ef.type==='ground_wave') {
-        runtime.effects.push({type:'slam',x:ef.x,y:ef.y,r:ef.r,life:.24,maxLife:.24,color:ef.color});
+        runtime.effects.push({mine:true,type:'slam',x:ef.x,y:ef.y,r:ef.r,life:.24,maxLife:.24,color:ef.color});
         hitEnemiesInRadius(ef.x,ef.y,ef.r,ef.dmg,ef.elem,ef.supps,ef.skillId,true,ef.isTriggered,ef.dmgMap,ef.proxyHit);
       } else if (ef.type === 'god_hammer') {
-        runtime.effects.push({ type:'slam', x:ef.x, y:ef.y, r:ef.r, life:0.35, maxLife:0.35, color:'#fbbf24' });
+        runtime.effects.push({mine:true, type:'slam', x:ef.x, y:ef.y, r:ef.r, life:0.35, maxLife:0.35, color:'#fbbf24' });
         audio.playSlam();
         hitEnemiesInRadius(ef.x, ef.y, ef.r, ef.dmg, ef.elem || 'fire', ef.supps || [], ef.skillId || 'hammer_of_gods', true, ef.isTriggered, ef.dmgMap || null, { ...ef.proxyHit, isRuthless: !!ef.isRuthless });
       }
@@ -1540,12 +1540,12 @@ export function updateGroundLoot(dt: number) {
   return collectedLoot;
 }
 
-export function spawnParticles(x, y, color, count) {
+export function spawnParticles(x, y, color, count, mine = false) {
   // Keep a second screenful in reserve for expiring and offscreen sparks.
   count = Math.min(count, 180 - runtime.particles.length);
   for (let i=0; i<count; i++) {
     const a = Math.random()*Math.PI*2, s = 40+Math.random()*130;
-    runtime.particles.push({ x, y, vx:Math.cos(a)*s, vy:Math.sin(a)*s, color, life:0.22+Math.random()*0.22, sz:2.5+Math.random()*2.5 });
+    runtime.particles.push({ mine, x, y, vx:Math.cos(a)*s, vy:Math.sin(a)*s, color, life:0.22+Math.random()*0.22, sz:2.5+Math.random()*2.5 });
   }
 }
 

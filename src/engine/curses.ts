@@ -158,7 +158,7 @@ export function curseBlast(id:string,at,level:number,links:string[]) {
   const st = getPlayerStats();
   const {totalDmg,dmgMap} = computeSkillDamageBreakdown(id,st,links,level,{skill});
   const r = skill.range*Math.sqrt(Math.max(0.25,1+(st.aoe || 0)/100));
-  runtime.effects.push({type:'hexRune',x:at.x,y:at.y,r,color:skill.color,life:0.32,maxLife:0.32});
+  runtime.effects.push({mine:true,type:'hexRune',x:at.x,y:at.y,r,color:skill.color,life:0.32,maxLife:0.32});
   for (const target of nearbyTargets(at,r,Infinity)) {
     applyDamage(target,totalDmg,'chaos',links,id,false,true,dmgMap,{curseBlast:true});
   }
@@ -200,7 +200,7 @@ function createGround(id:string,x:number,y:number,level:number,st,params) {
   const z = {curseId:id,x,y,level,links,radius:SKILLS[id].range*params.aoeMult,duration,maxDuration:duration,
     toadTimer:toad ? previous?.toadTimer ?? 0.9 : undefined};
   runtime.cursedGrounds.push(z);
-  runtime.effects.push({type:'curseZone',zone:z,x,y,r:z.radius,life:duration,maxLife:duration,color:SKILLS[id].color});
+  runtime.effects.push({mine:true,type:'curseZone',zone:z,x,y,r:z.radius,life:duration,maxLife:duration,color:SKILLS[id].color});
   coverGround(z,st);
   return true;
 }
@@ -226,7 +226,7 @@ export function updateCurseSupports(dt:number,st) {
     z.toadTimer += 0.9;
     const dist = e=>(e.x-z.x)**2+(e.y-z.y)**2;
     const target = nearbyTargets(z,z.radius+110,Infinity).reduce((best,e)=>!best || dist(e)<dist(best) ? e : best,null);
-    if (target) runtime.effects.push({type:'burstingToad',x:target.x,y:target.y,ox:z.x,oy:z.y,
+    if (target) runtime.effects.push({mine:true,type:'burstingToad',x:target.x,y:target.y,ox:z.x,oy:z.y,
       level:z.level,links:z.links,life:0.3,maxLife:0.3,color:'#c084fc'});
   }
   if ((runtime.cursePulse-=dt)>1e-9) return;
@@ -272,11 +272,11 @@ export function castCurse(id:string,x:number,y:number,level:number,st,params,cha
       }
     }
     if (!target || !applyCurse(target,id,level,st)) return;
-    runtime.effects.push({type:'sigil',x:target.x,y:target.y,r:36,color:sk.color,life:0.45,maxLife:0.45});
+    runtime.effects.push({mine:true,type:'sigil',x:target.x,y:target.y,r:36,color:sk.color,life:0.45,maxLife:0.45});
     return;
   }
   if (sk.type==='hex' && createGround(id,x,y,level,st,params)) return;
-  runtime.effects.push({type:'hexRune',x,y,r,color:sk.color,life:0.48,maxLife:0.48});
+  runtime.effects.push({mine:true,type:'hexRune',x,y,r,color:sk.color,life:0.48,maxLife:0.48});
   const hexes = sk.type==='bane' ? equippedHexes(st).map(key=>{
     const links = equippedLinks(key);
     const lvl = effectiveSkillLevel(key,st,links);
@@ -331,7 +331,7 @@ export function alchemistGround(e:Enemy,added) {
     const dps = a.magnitude*0.4;
     const old = runtime.effects.find(f=>f.type==='markGround' && f.elem===element && f.x===e.x && f.y===e.y);
     if (old && old.dmg<=dps) { old.life=4; old.dmg=dps; continue; }
-    runtime.effects.push({type:'markGround',elem:element,x:e.x,y:e.y,r:85,life:4,maxLife:4,
+    runtime.effects.push({mine:true,type:'markGround',elem:element,x:e.x,y:e.y,r:85,life:4,maxLife:4,
       color:fire ? '#f97316' : '#84cc16',dmg:dps});
   }
 }

@@ -618,8 +618,9 @@ export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string,
     });
     const totalW = weights.reduce((a, b) => a + b, 0);
     let r = Math.random() * totalW, chosenTier = availTiers[availTiers.length - 1] ?? 3;
-    // Redistribute half the Legion T0 interval proportionally across the other tiers.
-    if (opts.source === 'legion' && availTiers[0] === 0 && availTiers.length > 1 && r < weights[0] / 2) {
+    // Redistribute the removed share of T0 rolls proportionally across the other tiers.
+    const redirect = opts.source === 'singularOrb' ? 0.75 : opts.source === 'legion' ? 0.5 : 0;
+    if (availTiers[0] === 0 && availTiers.length > 1 && r < weights[0] * redirect) {
       r = totalW - Math.random() * (totalW - weights[0]);
     }
     for (let i = 0; i < availTiers.length; i++) {

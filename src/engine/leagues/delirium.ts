@@ -120,7 +120,7 @@ function orb(at:Point, chance:number) {
   if (Math.random()<chance*(1+lb.deliriumOrbChance)) currency(at,pick(Object.keys(DELIRIUM_ORBS)));
 }
 
-function reward(at:Point, type:string) {
+function reward(at:Point, type:string, source?:string) {
   const d=fog();
   switch (type) {
     case 'Currency': return currency(at,pick(['chaos','chaos','alchemy','vaal','exalted']),2);
@@ -135,13 +135,14 @@ function reward(at:Point, type:string) {
     type==='Jewellery'?pick(['amulet','ring1','belt']):null;
   for (let i=0;i<d.dropMult;i++) {
     const item=makeItem(slot,type==='Unique'?'unique':'rare',runtime.monsterLevel+1,d.lb.deliriumTierBoost,
-      {lootTier:4,rarityBonus:2.5,allowFractured:true});
+      {source,lootTier:4,rarityBonus:2.5,allowFractured:true});
     runtime.groundLoot.push({kind:'item',item,...scatter(at)});
   }
 }
 
 function payout(at:Point, t) {
-  reward(at,t.type);
+  const singular = fog().mode==='map' && t.type==='Unique';
+  reward(at,t.type,singular ? 'singularOrb' : undefined);
   if (t.bonus) reward(at,t.bonus);
 }
 

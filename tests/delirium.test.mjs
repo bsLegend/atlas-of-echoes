@@ -149,6 +149,36 @@ test('five locked orbs, mitigation, immediate payout and boss Orb drops',()=>{
   assert.ok(runtime.groundLoot.some(l=>l.curId?.startsWith('delirium_orb')));
 });
 
+test('Singular Orbs retain one quarter of boosted T0 rolls without reducing payouts or bonus and boss odds',t=>{
+  map(16,{deliriousPct:20,deliriumRewards:['Unique']});
+  const d=runtime.leagues.delirium;
+  const enemy={x:1,y:1,rarity:'normal'};
+  d.dropMult=3;
+  let roll;
+  t.mock.method(Math,'random',()=>roll);
+  function uniques(e=enemy) {
+    runtime.groundLoot.length=0;
+    d.progress=e.deliriumBoss ? 0 : d.cost-1;
+    onDeliriumEnemyKilled(e);
+    return runtime.groundLoot.filter(l=>l.item?.rarity==='unique').map(l=>l.item.utier);
+  }
+  for (const boost of [0,.2]) {
+    d.lb.deliriumTierBoost=boost;
+    const t0=.375*(1+1.4*boost);
+    const chance=t0/(t0+8*(1+.8*boost)+28+62.5);
+    roll=chance*.749;
+    assert.deepEqual(uniques(),[3,3,3]);
+    roll=chance*.751;
+    assert.deepEqual(uniques(),[0,0,0]);
+    roll=chance*1.001;
+    assert.deepEqual(uniques(),[1,1,1]);
+  }
+  roll=.002;
+  assert.deepEqual(uniques({...enemy,deliriumBoss:'kosis'}),[0,0,0,3,3,3,3,3,3]);
+  d.tiles=[{type:'Gear',bonus:'Unique',tier:0}];
+  assert.deepEqual(uniques(),[0,0,0]);
+});
+
 test('ordinary Delirium enemies drop splinters less often than before', t=>{
   const save=map(16);
   save.currencies.delirium_orb_currency=1;

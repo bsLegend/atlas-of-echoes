@@ -31,6 +31,8 @@ export const cards: Card[] = [
     art:'M9 29L6 8L18 19Q24 17 30 19L42 8L39 29Q44 45 24 52Q4 45 9 29ZM12 29Q23 27 21 35ZM36 29Q25 27 27 35ZM21 38H27L24 41ZM17 41Q24 49 31 41M14 37L3 34M14 40L3 44M34 37L45 34M34 40L45 44' },
   { id:'devotion', name:'The Price of Devotion', size:7, weight:3, reward:{kind:'unique', id:'mageblood', corrupted:true, implicits:2},
     art:'M24 49Q-9 16 15 18L24 25L33 18Q57 16 24 49ZM24 6V40M17 12H31M9 53L24 58L39 53M7 12L3 7M41 12L45 7' },
+  { id:'blueprint', name:'Eternity Blueprint', size:5, weight:7, reward:{kind:'unique', id:'eternity'},
+    art:'M6 6H32L42 16V58H6ZM32 6V16H42M11 18H24M11 22H18M24 34C4 10 4 58 24 34S44 58 24 34ZM11 50H37M11 47V53M37 47V53M18 48V52M24 48V52M30 48V52' },
   { id:'fire', name:'Fire of Unknown Origin', size:7, weight:15, reward:{kind:'unique', id:'nimis'},
     art:'M24 57Q-3 49 14 23L16 33Q26 23 19 5Q36 16 32 34L39 25Q48 50 24 57ZM24 53Q12 48 25 32Q36 48 24 53Z' },
   { id:'house', name:'House of Mirrors', size:9, weight:2, reward:{kind:'currency', id:'mirror', amount:1},

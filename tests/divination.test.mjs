@@ -32,8 +32,8 @@ test('all sets pay once, preserve leftovers, item levels and implicits through m
   delete hero.divinationCards;
   migrateSave(hero);
   assert.deepEqual(hero.divinationCards,{});
-  assert.equal(cards.length,17);
-  const amounts = [8,11,10,5,9,7,7,9,10,1,7,5,5,2,4,13,5];
+  assert.equal(cards.length,18);
+  const amounts = [8,11,10,5,9,7,5,7,9,10,1,7,5,5,2,4,13,5];
   for (const [i,c] of cards.entries()) {
     assert.equal(c.size, amounts[i]);
     hero.divinationCards[c.id] = c.size + Number(c.size > 1);
@@ -50,11 +50,11 @@ test('all sets pay once, preserve leftovers, item levels and implicits through m
   assert.equal(saved.currencies.annulment,1);
   assert.equal(saved.currencies.chaos,5);
   assert.equal(saved.currencies.alchemy,5);
-  assert.equal(saved.inventory.length,8);
-  assert.deepEqual(saved.inventory.slice(0,7).map(it=>it.fx),
-    ['headhunter','headhunter','headhunter','mageblood','mageblood','mageblood','nimis']);
+  assert.equal(saved.inventory.length,9);
+  assert.deepEqual(saved.inventory.slice(0,8).map(it=>it.fx),
+    ['headhunter','headhunter','headhunter','mageblood','mageblood','mageblood','eternity','nimis']);
   for (const [i,item] of saved.inventory.entries()) {
-    const n = [0,1,2,0,1,2,0,0][i];
+    const n = [0,1,2,0,1,2,0,0,0][i];
     assert.equal(item.itemLevel,81);
     assert.equal(item.rarity,'unique');
     assert.equal(item.corrupted, n > 0);

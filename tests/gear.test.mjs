@@ -136,6 +136,29 @@ test('wand tiers and every staff explicit have matching gates and doubled ranges
   }
 });
 
+test('physical damage and accuracy roll independently on one local prefix',async t=>{
+  const {fillAffixes} = await load('state/items');
+  const bow = weapon('bow');
+  bow.rarity='rare';
+  const pool = affixPool(bow);
+  const hybrid = pool.find(a=>a.stat==='hybridPhys');
+  assert.deepEqual(hybrid.tiers.map(t=>[t.tier,t.min,t.max,t.bonus.min,t.bonus.max]),[
+    [5,20,24,21,46],[4,25,34,47,72],[3,45,54,98,124],[2,55,64,124,149],[1,75,79,175,200]
+  ]);
+  const choices = pool.filter(a=>a.tiers[0].minILvl===1);
+  const rolls = [(choices.indexOf(hybrid)+.5)/choices.length,0,.99999,0,0,.99999];
+  t.mock.method(Math,'random',()=>rolls.shift() ?? 0);
+  fillAffixes(bow,1);
+  bow.mods.push({stat:'accuracy',kind:'suffix',val:30,fractured:true});
+  const saved = normalizeItem(JSON.parse(JSON.stringify(bow)));
+  assert.equal(saved.prefixes.length,1);
+  assert.deepEqual([saved.physMin,saved.physMax,saved.stats.accuracy],[6,16,76]);
+  assert.match(renderItemCardHtml(saved),/Increased Physical Damage.*46.*Accuracy Rating/);
+  assert.ok(applyOrbMutation(saved,'divine').ok);
+  assert.deepEqual([saved.physMin,saved.physMax,saved.stats.accuracy],[6,16,51]);
+  assert.equal(saved.mods[0].val,24);
+});
+
 test('hybrid spell prefix rolls both stats, stacks, survives saving and rerolls together',async t=>{
   const {fillAffixes} = await load('state/items');
   const it = makeItem('weapon','normal',40,0,{weaponType:'wand_1h'});

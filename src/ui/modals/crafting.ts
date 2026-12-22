@@ -735,8 +735,8 @@ function modifierSection(title: string, color: string, rows: ModifierRange[]) {
       ${rows.map(({ stat, min, max, note, tiers, label, display, unit, bonus }) => {
         const meta = STAT_META[stat];
         const format = (lo, hi) => '+' + (lo === hi ? lo : lo + '–' + hi) + (unit ?? meta?.unit ?? '');
-        const mana = (lo,hi) => ' / +'+lo+'–'+hi+' Mana';
-        const range = display || format(min, max) + (tiers?.[0].bonus ? mana(tiers[tiers.length-1].bonus.min,tiers[0].bonus.max) : '');
+        const bonusRange = (lo,hi) => ' / +'+lo+'–'+hi+' '+STAT_META[tiers[0].bonus.stat].label;
+        const range = display || format(min, max) + (tiers?.[0].bonus ? bonusRange(tiers[tiers.length-1].bonus.min,tiers[0].bonus.max) : '');
         if (tiers?.length > 1) {
           return `<details class="rounded bg-black/65 border border-slate-800/90 text-[11px]">
             <summary class="cursor-pointer px-2 py-1.5 text-slate-200 hover:text-white">
@@ -745,7 +745,7 @@ function modifierSection(title: string, color: string, rows: ModifierRange[]) {
             <div class="px-2 pb-1 font-mono text-slate-300">${tiers.map(t =>
               `<div class="flex justify-between border-t border-slate-800 py-1">
                 <b class="${t.tier === 1 ? 'text-amber-200' : color}">T${t.tier}</b>
-                <span>iLvl ${t.minILvl}+</span><span>${format(t.min,t.max)}${t.bonus ? mana(t.bonus.min,t.bonus.max) : ''}</span>
+                <span>iLvl ${t.minILvl}+</span><span>${format(t.min,t.max)}${t.bonus ? bonusRange(t.bonus.min,t.bonus.max) : ''}</span>
               </div>`).join('')}</div>
           </details>`;
         }

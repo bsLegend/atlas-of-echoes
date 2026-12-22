@@ -15,7 +15,7 @@ function modifier(it:Item, key:string, value:string) {
 
 export function boneText(mod, ranges=false) {
   return [mod,mod.bonus].filter(Boolean).map(part=>{
-    const meta = STAT_META[part.stat];
+    const meta = STAT_META[part.stat === 'hybridPhys' ? 'localPhys' : part.stat];
     const range = ranges && part.min!==part.max ? ` (${part.min}–${part.max})` : '';
     return `+${part.val}${meta?.unit || ''}${range} ${meta?.label || part.stat}`;
   }).join(' · ');

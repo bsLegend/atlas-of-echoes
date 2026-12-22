@@ -49,6 +49,13 @@ const casterBounds = {
   hybridSpell:[31,36,43,49],
   dotMulti:[16,19,23,26]
 };
+export const hybridPhysTiers = [
+  [20,24,21,46], [25,34,47,72], [45,54,98,124], [55,64,124,149], [75,79,175,200]
+].map(([min,max,accuracyMin,accuracyMax],i)=>({
+  tier:5-i, minILvl:[1,20,40,60,78][i], weight:[100,70,42,19,6][i], min, max,
+  bonus:{stat:'accuracy',min:accuracyMin,max:accuracyMax}
+}));
+
 const hybridMana = [34,37,41,45];
 
 function tiersFor(stat:string, pool:string, weapon:string): EquipmentTier[] {
@@ -73,6 +80,7 @@ function tiersFor(stat:string, pool:string, weapon:string): EquipmentTier[] {
       ...(stat==='hybridSpell' && {bonus:{stat:'mp',min:hybridMana[i]+Number(i>0),max:hybridMana[i+1]}})
     }));
   }
+  if (stat === 'hybridPhys') return hybridPhysTiers;
   if (stat === 'pierce' || (stat === 'extraProj' && pool === 'quiver')) return [{tier:1,minILvl:78,min:1,max:1,weight:1}];
   if (stat === 'convPhysToLight' || stat === 'convPhysToCold' || stat === 'convPhysToFire') return [
     {tier:2,minILvl:50,min:20,max:29,weight:4},

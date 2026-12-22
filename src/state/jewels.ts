@@ -73,7 +73,7 @@ export function jewelTree(sockets:Sockets) {
       : nodes.slice(start+1,start+count).filter(n=>n.type==='minor');
     for (const name of notables) {
       const node = (positions || candidates.length%2) ? candidates.shift() : candidates.pop();
-      const stats = themes[it.cluster.theme].notables[name];
+      const stats = themes[it.cluster.theme].notables[name].stats;
       Object.assign(node,{type:'notable',name,stats,desc:fmtStats(stats),color:'#fcd34d'});
     }
     // Fan the side lanes away from Voices' central branch, including six-node mediums.

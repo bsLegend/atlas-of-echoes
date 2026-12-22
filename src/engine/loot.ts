@@ -450,7 +450,7 @@ export function dropExileLoot(x:number, y:number, meta:RogueExileMeta, iiq = 1, 
       const item = makeItem(target,rarity,level,0,{ rarityBonus, lootTier:quality ? 5 : undefined });
       if (conversion === 'all_corrupted') {
         item.corrupted = true;
-        item.implicits.push(rollVaalImplicit(item.slot));
+        item.implicits.push(rollVaalImplicit(item));
       }
       pushStrongboxItem(item,x,y,false);
     }
@@ -517,7 +517,7 @@ export function dropStrongboxLoot(box: any) {
     if (totals.allCorrupted && !it.corrupted) {
       it.corrupted = true;
       it.implicits = Array.isArray(it.implicits) ? it.implicits : [];
-      it.implicits.push(rollVaalImplicit(it.slot));
+      it.implicits.push(rollVaalImplicit(it));
     }
     return it;
   };

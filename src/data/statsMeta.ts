@@ -130,6 +130,7 @@ for (const [k,name] of Object.entries({phys:'Physical',fire:'Fire',cold:'Cold',l
   gearLabels[k+'Flat'] = 'Added '+name+' Damage';
   gearLabels[k+'Attack'] = 'Added '+name+' Damage to Attacks';
   gearLabels[k+'Spell'] = 'Added '+name+' Damage to Spells';
+  gearLabels[k+'DotMulti'] = '%to '+name+' Damage over Time Multiplier';
   gearLabels[k+'SpellPct'] = '%Increased '+name+' Spell Damage';
   gearLabels[k+'SpellLevel'] = 'to Level of all '+name+' Spell Skill Gems';
 }
@@ -177,6 +178,15 @@ export function inferEnemyDmgType(e, kind = 'attack') {
 export const ELEM_LIST = ['phys', 'fire', 'cold', 'light', 'chaos'];
 
 export function localDamageLabel(it, stat:string, min?:unknown, max = min) {
+  if (it.weaponType==='wand_1h') {
+    const elem = /^(fire|cold|light)Spell(Pct)?$/.exec(stat);
+    if (elem) {
+      const name = ELEM_META[elem[1]].name;
+      if (elem[2]) return (min==null ? '' : min+'% ')+'Increased '+name+' Damage';
+      return 'Added '+(min==null ? '' : min+' to '+max+' ')+name+' Damage to Spells';
+    }
+    if (stat==='attackCrit') return (min==null ? '' : min+'% ')+'Increased Local Critical Chance';
+  }
   const e = it.slot === 'weapon' && localDamageTypes.get(stat);
   if (!e) return '';
   const range = min == null ? '' : `${min} to ${max} `;

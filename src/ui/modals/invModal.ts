@@ -3,7 +3,7 @@ import { openModal } from './modalManager';
 import { highlightSockets } from './treeModal';
 import { gemArt } from '../gemArt';
 import { energyBudget } from '../../data/energy';
-import { fitsOffhand } from '../../data/weapons';
+import { fitsOffhand, weaponById } from '../../data/weapons';
 import { discardGem, gemDefinitions, reconcileEnergy } from '../../state/gems';
 import { MAX_GEM_INVENTORY_SIZE } from '../../data/constants';
 import { ACTIVATION_MEDIUMS, SUPPORT_GEMS } from '../../data/supports';
@@ -395,6 +395,11 @@ export function equipItem(idx: number, forcedSlot?: string): boolean {
     openModal('tree');
     highlightSockets(it);
     return true;
+  }
+  const base = weaponById.get(it.baseId);
+  if (base?.reqInt && (state.level<base.minILvl || getPlayerStats().int<base.reqInt)) {
+    showLootBanner('Requires Level '+base.minILvl+' and '+base.reqInt+' Intelligence','text-rose-400');
+    return false;
   }
   const targetSlot = forcedSlot || (isRingSlot(it.slot)
     ? (state.equipped.ring1 && !state.equipped.ring2 ? 'ring2' : 'ring1')

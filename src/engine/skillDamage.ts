@@ -49,6 +49,7 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
   let flat: Record<DamageType, number> = { phys: 0, fire: 0, cold: 0, light: 0, chaos: 0 };
   const exclusive = skillId==='elemental_hit' ? opts.element || 'fire' : skillId==='explosive_arrow' ? 'fire' : null;
   flat[sk.convert ? 'phys' : exclusive || sk.elem] = (intrinsic + generic * effectiveness)*legacy;
+  if (sk.manaAsPhysPct) flat.phys += (st.maxMp ?? player?.maxMp ?? 0)*sk.manaAsPhysPct/100*effectiveness;
   if (skillId==='forbidden_rite') flat.chaos += .12*(player?.maxHp||0)+.05*(player?.maxEs||0);
   if (skillId==='detonate_dead') flat.fire += opts.corpseBonus || 0;
   if (skillId==='double_strike') flat.phys += opts.bleedBonus || 0;
@@ -58,7 +59,7 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
     for (const e of ELEM_LIST) {
       const min = st.weapon[e+'Min'] || 0;
       const max = st.weapon[e+'Max'] || 0;
-      flat[e] += (min + roll * (max - min)) * effectiveness * hands;
+      flat[e] += (min + roll * (max - min)) * (sk.arcaneMightPct ? sk.dmg : effectiveness) * hands;
     }
   }
   const gear = st.gear || {};
@@ -71,6 +72,7 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
   }
   if(isSpell&&gear.mainPhysical) flat.phys+=gear.mainPhysical*effectiveness;
   for (const e of ELEM_LIST) {
+    if (isSpell) flat[e] += roll*(gear[e+'SpellSpread'] || 0)*effectiveness;
     if(gear[e+'Steps']) flat[e]+=gear[e+'Steps']*(1+2*roll)*effectiveness;
     flat[e] += ((gear[e+'Flat'] || 0)+(isSpell || isAttack ? gear[e+(isSpell ? 'Spell' : 'Attack')] || 0 : 0)) * effectiveness * legacy;
   }
@@ -355,7 +357,7 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
     + (sk.tags.includes('Slam') ? gear.slamDamage || 0 : 0)
     + (sk.requiredWeaponTypes?.includes('bow') ? gear.bowDamage || 0 : 0)
     + (isAttack ? st.attackIncrease || 0 : 0)
-    + (isAttack && unique?.has('crown_eyes') ? 1.5 * (st.spellIncrease || 0) : 0)
+    + (isAttack ? Math.max(sk.arcaneMightPct || 0,unique?.has('crown_eyes') ? 150 : 0)*(st.spellIncrease || 0)/100 : 0)
     + (isSpell ? st.spellIncrease || 0 : 0)
     + (sk.type === 'brand' || opts.fromArcanistBrand ? st.brandDmgPct || 0 : 0)
     + (defs.some(g => g.totemKind) ? st.totemDmgPct || 0 : 0)

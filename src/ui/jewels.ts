@@ -6,7 +6,7 @@ import { STAT_META } from '../data/statsMeta';
 function modifier(it:Item, key:string, value:string) {
   if (it.fx==='ringOfBlades' && key==='physDmgPct') return `${value}% increased Global Physical Damage`;
   const notable = themes[it.cluster?.theme]?.notables[key];
-  if (notable) return `<b class="text-amber-200">${key}</b> · ${fmtStats(notable)}`;
+  if (notable) return `<b class="text-amber-200">${key}</b> · ${fmtStats(notable.stats)}`;
   if (key==='effect') return `+${value}% effect of small passives`;
   if (key.endsWith('AsChaos')) return `Gain ${value}% of ${key==='fireAsChaos'?'fire':key==='coldAsChaos'?'cold':'lightning'} damage as extra chaos damage`;
   const meta = STAT_META[key];

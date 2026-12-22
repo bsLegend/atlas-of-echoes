@@ -1,3 +1,5 @@
+import { skillAtLevel } from '../data/skillLevels';
+import { getPlayerStats } from './stats';
 import { allocateEnergy, energyBudget, SOCKET_COSTS } from '../data/energy';
 import { gemXpRequired } from '../data/experience';
 import type { ActivationMediumId, ActivationMediumInstance, GemItem, SaveState } from '../types';
@@ -292,6 +294,11 @@ export function changeActive(slot: number, itemId: string | null) {
     if (index < 0) return 'Gem unavailable.';
     const active = bag[index];
     const next = active.gemId;
+    if (SKILLS[next]?.arcaneMightPct) {
+      const {reqLvl,reqInt} = skillAtLevel(SKILLS[next],active.level);
+      if (state.level<reqLvl || getPlayerStats().int<reqInt)
+        return 'Requires Level '+reqLvl+' and '+reqInt+' Intelligence.';
+    }
     if (next !== sid && state.equippedGems[next]) return 'That skill is already equipped in another slot.';
     bag.splice(index, 1);
     active.sockets = old?.active.sockets || 1;

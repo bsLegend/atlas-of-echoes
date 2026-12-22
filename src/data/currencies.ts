@@ -1,3 +1,5 @@
+import { tagged } from './modTags';
+
 export const CURRENCIES = {
   simulacrum_splinter: { id:'simulacrum_splinter', name:'Simulacrum Splinter', icon:'\uE10E', color:'#cbd5e1', beam:'#94a3b8', tier:3 },
   delirium_orb_currency: { id:'delirium_orb_currency', name:'Fine Delirium Orb', icon:'\uE10B', color:'#eab308', beam:'#ca8a04', tier:4 },
@@ -78,7 +80,7 @@ export const VAAL_RING_IMPLICITS = [
   { stat:'critMulti',   min:15, max:20, weight:80  },
   { stat:'dotMulti',    min:10, max:15, weight:80  },
   { stat:'iir',         min:15, max:25, weight:60  }
-];
+].map(tagged);
 
 export const VAAL_IMPLICIT_POOL = {
   weapon: [
@@ -93,14 +95,14 @@ export const VAAL_IMPLICIT_POOL = {
     { stat:'explodePct', min:5,  max:8,  weight:25  },
     { stat:'skillLvl',   min:1,  max:1,  weight:15  },
     { stat:'extraProj',  min:1,  max:1,  weight:10  }
-  ],
+  ].map(tagged),
   offhand: [
     { stat:'es',       min:20, max:40, weight:100 },
     { stat:'res',      min:6,  max:10, weight:100 },
     { stat:'physDr',   min:3,  max:5,  weight:60  },
     { stat:'dotMulti', min:10, max:15, weight:60  },
     { stat:'skillLvl', min:1,  max:1,  weight:15  }
-  ],
+  ].map(tagged),
   helm: [
     { stat:'hpPct',    min:4,  max:6,  weight:100 },
     { stat:'hpRegen',  min:8,  max:14, weight:100 },
@@ -108,7 +110,7 @@ export const VAAL_IMPLICIT_POOL = {
     { stat:'resEff',   min:5,  max:10, weight:60  },
     { stat:'skillLvl', min:1,  max:1,  weight:15  },
     { stat:'maxPower', min:1,  max:1,  weight:10  }
-  ],
+  ].map(tagged),
   chest: [
     { stat:'hpPct',       min:6,  max:10, weight:100 },
     { stat:'physDmgPct',  min:22, max:34, weight:16  },
@@ -119,7 +121,7 @@ export const VAAL_IMPLICIT_POOL = {
     { stat:'physDr',      min:3,  max:5,  weight:80  },
     { stat:'res',      min:8,  max:12, weight:60  },
     { stat:'skillLvl', min:1,  max:1,  weight:15  }
-  ],
+  ].map(tagged),
   gloves: [
     { stat:'atkSpd',          min:6,  max:10, weight:100 },
     { stat:'crit',            min:1,  max:2,  weight:80  },
@@ -129,21 +131,21 @@ export const VAAL_IMPLICIT_POOL = {
     { stat:'convPhysToLight', min:20, max:35, weight:15  },
     { stat:'convLightToFire', min:20, max:35, weight:15  },
     { stat:'convColdToFire',  min:20, max:35, weight:15  }
-  ],
+  ].map(tagged),
   boots: [
     { stat:'speed',   min:8, max:12, weight:100 },
     { stat:'hpPct',   min:4, max:6,  weight:80  },
     { stat:'cdr',     min:5, max:8,  weight:60  },
     { stat:'hpRegen', min:8, max:14, weight:60  },
     { stat:'maxEnd',  min:1, max:1,  weight:10  }
-  ],
+  ].map(tagged),
   belt: [
     { stat:'hpPct',  min:6,  max:10, weight:100 },
     { stat:'aoe',    min:8,  max:10, weight:80  },
     { stat:'cdr',    min:6,  max:10, weight:80  },
     { stat:'atkSpd', min:6,  max:10, weight:60  },
     { stat:'iir',    min:15, max:25, weight:60  }
-  ],
+  ].map(tagged),
   ring: VAAL_RING_IMPLICITS,
   ring1: VAAL_RING_IMPLICITS,
   ring2: VAAL_RING_IMPLICITS,
@@ -154,7 +156,7 @@ export const VAAL_IMPLICIT_POOL = {
     { stat:'iir',       min:20, max:30, weight:60  },
     { stat:'skillLvl',  min:1,  max:1,  weight:15  },
     { stat:'extraProj', min:1,  max:1,  weight:10  }
-  ]
+  ].map(tagged)
 };
 
 export const SILENT_CURRENCIES = new Set(['gold', 'transmute', 'alchemy', 'regal']);

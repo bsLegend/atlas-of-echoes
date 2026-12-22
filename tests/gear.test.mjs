@@ -97,7 +97,8 @@ test('two-handed weapons double both bounds of each flat damage tier',()=>{
   const tiers = (type,stat)=>affixPool(weapon(type)).find(a=>a.stat===stat).tiers;
   for (const type of Object.keys(weapons)) {
     const caster = weapons[type][1].includes('caster');
-    const reference = caster ? 'wand_1h' : 'sword_1h';
+    if (type==='wand_1h') continue;
+    const reference = caster ? 'sceptre_1h' : 'sword_1h';
     const stats = caster ? ['fireSpell','coldSpell','lightSpell']
       : ['physAttack','fireAttack','coldAttack','lightAttack','chaosAttack'];
     const scale = ['sword_2h','axe_2h','mace_2h','bow','staff_2h'].includes(type) ? 2 : 1;
@@ -110,20 +111,20 @@ test('two-handed weapons double both bounds of each flat damage tier',()=>{
   }
 });
 
-test('wand tiers and every staff explicit have matching gates and doubled ranges',()=>{
+test('wand tiers use their own gates while staff caster ranges stay doubled',()=>{
   const wand = affixPool(weapon('wand_1h'));
   const staff = affixPool(weapon('staff_2h'));
   const find = stat=>wand.find(a=>a.stat===stat);
-  for (const stat of ['spellDamage','elemDmgPct','fireSpellPct','coldSpellPct','lightSpellPct']) {
-    assert.deepEqual(find(stat).tiers.map(t=>[t.min,t.max,t.weight]),
-      [[40,54,1500],[55,69,1500],[70,84,500],[85,99,19],[100,109,6]]);
+  for (const stat of ['spellDamage','fireSpellPct','coldSpellPct','lightSpellPct']) {
+    assert.deepEqual(find(stat).tiers.map(t=>[t.minILvl,t.min,t.max]),
+      [[2,10,19],[11,20,29],[23,30,39],[35,40,54],[46,55,69],[58,70,84],[64,85,99],[84,100,109]]);
+    assert.deepEqual(staff.find(a=>a.stat===stat).tiers.map(t=>[t.min,t.max]),
+      [[80,108],[110,138],[140,168],[170,198],[200,218]]);
   }
-  assert.deepEqual(find('hybridSpell').tiers.map(t=>[t.min,t.max,t.bonus.min,t.bonus.max]),
+  assert.deepEqual(find('hybridSpell').tiers.slice(-3).map(t=>[t.min,t.max,t.bonus.min,t.bonus.max]),
     [[31,36,34,37],[37,43,38,41],[44,49,42,45]]);
   assert.equal(find('dotMulti').kind,'suffix');
-  assert.deepEqual(find('dotMulti').tiers.map(t=>[t.min,t.max,t.minILvl]),[[16,19,40],[20,23,76],[24,26,78]]);
-  assert.deepEqual(staff,wand.map(a=>({...a,tiers:a.tiers.map(t=>({...t,min:t.min*2,max:t.max*2,
-    ...(t.bonus && {bonus:{...t.bonus,min:t.bonus.min*2,max:t.bonus.max*2}})}))})));
+  assert.deepEqual(find('dotMulti').tiers.map(t=>[t.min,t.max,t.minILvl]),[[7,11,44],[12,15,55],[16,19,68],[20,23,76],[24,26,82]]);
   assert.ok(!affixPool(weapon('sceptre_1h')).some(a=>a.stat==='hybridSpell'));
   for (const elem of ['phys','fire','cold','light','chaos']) {
     const stat = elem+'SpellLevel';
@@ -161,10 +162,10 @@ test('physical damage and accuracy roll independently on one local prefix',async
 
 test('hybrid spell prefix rolls both stats, stacks, survives saving and rerolls together',async t=>{
   const {fillAffixes} = await load('state/items');
-  const it = makeItem('weapon','normal',40,0,{weaponType:'wand_1h'});
+  const it = normalizeItem({slot:'weapon',rarity:'normal',ilvl:40,weaponType:'wand_1h',baseId:'spiraled_wand',mods:[]});
   it.rarity='rare';
   const choices = affixPool(it).filter(a=>a.tiers[0].minILvl<=40);
-  const weights = choices.map(a=>a.tiers.length<5 ? .06 : 1);
+  const weights = choices.map(a=>a.tiers.reduce((w,t)=>w+(t.minILvl<=40?t.weight:0),0));
   const sum = list=>list.reduce((a,b)=>a+b,0);
   const pick = (sum(weights.slice(0,choices.findIndex(a=>a.stat==='hybridSpell')))+.03)/sum(weights);
   const rolls = [pick,0,0,0];
@@ -173,10 +174,10 @@ test('hybrid spell prefix rolls both stats, stacks, survives saving and rerolls 
   it.mods.push({stat:'spellDamage',kind:'prefix',val:40,min:40,max:54,tier:5,fractured:true});
   const saved = normalizeItem(JSON.parse(JSON.stringify(it)));
   assert.equal(saved.prefixes.length,2);
-  assert.deepEqual([saved.stats.spellDamage,saved.stats.mp],[71,34]);
+  assert.deepEqual([saved.stats.spellDamage,saved.stats.mp],[48,17]);
   assert.match(renderItemCardHtml(saved),/Maximum Mana/);
   assert.ok(applyOrbMutation(saved,'divine').ok);
-  assert.deepEqual([saved.stats.spellDamage,saved.stats.mp],[76,37]);
+  assert.deepEqual([saved.stats.spellDamage,saved.stats.mp],[52,20]);
 });
 
 test('every equipment pool respects level gates, caps and families through crafting',()=>{
@@ -192,7 +193,10 @@ test('every equipment pool respects level gates, caps and families through craft
       if (a.stat.startsWith('bow')) assert.equal(opts.offhandType,'quiver');
       a.tiers.forEach((t,i,tiers)=>{
         assert.ok(t.min<=t.max);
-        if (i) {
+        if (opts.weaponType==='wand_1h') {
+          assert.ok(t.weight>0 && (!i || t.minILvl>tiers[i-1].minILvl));
+          if (t.highMin!=null) assert.ok(t.min<=t.lowMax && t.lowMax<=t.highMin && t.highMin<=t.max);
+        } else if (i) {
           assert.ok(t.min>tiers[i-1].max);
           if (t.tier===4 && tiers[i-1].weight===1500) assert.equal(t.weight,1500);
           else assert.ok(t.weight<tiers[i-1].weight);
@@ -401,10 +405,10 @@ test('legacy unique weapons replace random bases and obsolete rolls while preser
 });
 
 test('weapon families open two adjacent tiers and the entire endgame triad',()=>{
-  assert.equal(new Set(WEAPON_BASES.map(b=>b.id)).size,120);
+  assert.equal(new Set(WEAPON_BASES.map(b=>b.id)).size,123);
   for (const type of Object.keys(weapons)) {
     const bases = WEAPON_BASES.filter(b=>b.weaponType===type);
-    assert.deepEqual(bases.map(b=>b.minILvl),[1,10,20,30,40,50,60,68,74,78]);
+    assert.deepEqual(bases.filter(b=>!b.cannotRollCaster).map(b=>b.minILvl),[1,10,20,30,40,50,60,68,74,78]);
     for (const b of bases) {
       for (const m of b.implicit || []) assert.ok(STAT_META[m.stat],m.stat);
       const item = normalizeItem({slot:'weapon',weaponType:type,rarity:'normal',ilvl:b.minILvl,baseId:b.id,mods:[]});
@@ -415,8 +419,10 @@ test('weapon families open two adjacent tiers and the entire endgame triad',()=>
       assert.ok(item.baseId && !item.baseStat && !item.stats.dmg);
     }
     for (let level=1;level<=100;level++) {
-      const expected = bases.filter(b=>b.minILvl<=level).slice(level>=78?-3:-2);
-      const actual = [0,.5,.999].map(r=>pickWeaponBase(type,level,r));
+      const expected = bases.filter(b=>!b.cannotRollCaster && b.minILvl<=level).slice(level>=78?-3:-2);
+      const attack = bases.findLast(b=>b.cannotRollCaster && b.minILvl<=level);
+      if (attack) expected.push(attack);
+      const actual = expected.map((_,i)=>pickWeaponBase(type,level,i/expected.length));
       assert.deepEqual([...new Set(actual)],expected);
     }
   }
@@ -872,6 +878,8 @@ test('equipItem auto-equips second 1H wand into empty offhand and replaces corre
   try {
     const { equipItem } = await load('ui/modals/invModal');
     const hero = createNewSave('ranger');
+    hero.level = 100;
+    hero.equipped.helm = {slot:'helm',stats:{int:200}};
     const wand1 = makeItem('weapon', 'normal', 20, 0, { weaponType: 'wand_1h' });
     const wand2 = makeItem('weapon', 'normal', 20, 0, { weaponType: 'wand_1h' });
     const wand3 = makeItem('weapon', 'normal', 20, 0, { weaponType: 'wand_1h' });

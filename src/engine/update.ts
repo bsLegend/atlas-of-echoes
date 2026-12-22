@@ -66,6 +66,22 @@ import { hideStrongboxTooltipIfActive, showStrongboxTooltip } from '../ui/toolti
 
 
 
+function kineticImpact(pr, damage=pr.dmg, map=pr.dmgMap) {
+  const {count,spread,mult} = pr.kinetic;
+  const n = Math.floor(count)+(count%1 && Math.random()<count%1 ? 1 : 0);
+  const phase = Math.atan2(pr.vy,pr.vx)+Math.random()*2*Math.PI/n;
+  const scaled = map && scaleDmgMap(map,mult);
+  for (let k=0;k<n;k++) {
+    const angle = phase-2*Math.PI*k/n;
+    const dx = Math.cos(angle)*spread, dy = Math.sin(angle)*spread;
+    if (projectileWallTime(pr.x,pr.y,dx,dy,1)!==Infinity) continue;
+    const x=pr.x+dx, y=pr.y+dy, r=pr.burstRadius;
+    runtime.effects.push({type:'nova',x,y,r,life:.2,maxLife:.2,color:pr.color});
+    hitEnemiesInRadius(x,y,r,damage*mult,pr.elem,pr.supps,pr.skillId,true,pr.isTriggered,scaled,
+      {...pr.proxyHit,exactRadius:true,area:true,distance:pr.distTraveled,cannotSplit:true});
+  }
+}
+
 export function update(dt) {
   updatePendingEncounter();
   if (runtime.modalOpen) return;
@@ -1269,6 +1285,7 @@ export function update(dt) {
       }
       const volley = volleyBatch(pr.supps);
       applyDamage(target, hitDmg, pr.elem, pr.supps, pr.skillId, pr.canCombo !== false, pr.isTriggered, hitMap, { ...pr.proxyHit, fromMinion:pr.isPhantasmProj, originX: pr.originX ?? p.x, originY: pr.originY ?? p.y, distance:pr.distTraveled, projectile:true, projectileSource:pr, split:pr.split || pr.hasSplit }, volley);
+      if (pr.kinetic) kineticImpact(pr,hitDmg,hitMap);
       if (pr.skillId==='fireball' || pr.skillId==='frost_shot' || pr.skillId==='lightning_arrow') {
         const r = pr.burstRadius || 110;
         runtime.effects.push({type:'nova',x:target.x,y:target.y,r,life:.2,maxLife:.2,color:pr.color});
@@ -1338,6 +1355,7 @@ export function update(dt) {
     pr.y = endY;
     pr.life = endLife;
     pr.distTraveled = endDistance;
+    if (hitWall && pr.kinetic) kineticImpact(pr);
     if (pr.isTornadoPrimary && (pr.life <= 0 || hitWall)) {
       const dx = pr.x;
       const dy = pr.y;

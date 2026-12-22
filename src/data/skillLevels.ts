@@ -328,7 +328,45 @@ function heraldAtLevel(sk:SkillDef, level:number):SkillDef {
   return {...common,reqLvl,buffMin,buffMax,baseMin,baseMax,baseDmg:(baseMin+baseMax)/2};
 }
 
+// Clustering lists no attack effectiveness override. Keep the default tunable.
+export const CLUSTERING_EFFECTIVENESS = 100;
+const blastReq = [28,31,34,37,40,42,44,46,48,50,52,54,56,58,60,62,64,66,68,70];
+const blastInt = [67,73,79,85,92,96,100,104,109,113,117,121,125,130,134,138,142,146,151,155];
+const siphonReq = [12,15,19,23,27,31,35,38,41,44,47,50,53,56,59,62,64,66,68,70];
+const siphonInt = [33,39,48,56,64,73,81,88,94,100,106,113,119,125,132,138,142,146,151,155];
+
+function wandAtLevel(sk:SkillDef, level:number):SkillDef {
+  const l = Math.min(40,Math.max(1,Math.floor(level)));
+  const siphon = sk.id==='power_siphon', cluster = sk.id==='kinetic_blast_of_clustering';
+  const req = siphon ? siphonReq : blastReq;
+  const mana = l>=27 ? 10 : l>=18 ? 9 : l>=(siphon?12:10) ? 8 : l>=(siphon?6:2) ? 7 : siphon && l===1 ? 5 : 6;
+  // After level 30 each level grants half the normal damage increment.
+  const start = siphon ? 90 : cluster ? CLUSTERING_EFFECTIVENESS : 140;
+  const end = cluster ? start : start+15;
+  const pct = evalLinear(start,end,l>30 ? 30+(l-30)/2 : l);
+  const dmg = Math.round(pct*10)/1000;
+  return {...sk, mana, manaCost:[siphon?5:6,9], reqLvlStart:req[0],
+    reqLvl:req[l-1] ?? (l<=30 ? 30+2*l : 60+l), reqInt:(siphon?siphonInt:blastInt)[l-1] ?? 159,
+    attackDmgPct:[start,end], dmg, addedDmgEff:siphon ? dmg : Math.round(pct)/100, damageTypes:['phys'],
+    ...(cluster && {manaAsPhysPct:evalLinear(10,15,l)}),
+    ...(siphon && {targets:4+Math.floor((l-1)/5)})};
+}
+
+export function wandQuality(quality=0) {
+  return Math.min(20,Math.max(0,quality));
+}
+
+export function wandCounts(sk:SkillDef, extra:number, nova:boolean, quality=0) {
+  const count = nova ? Math.max(8,6+extra) : 1+extra;
+  return {
+    targets:sk.targets ? Math.max(1,sk.targets+count-1) : 0,
+    explosions:sk.explosions ? Math.max(1,sk.explosions+wandQuality(quality)/20+(sk.cannotSplit ? count-1 : 0)) : 0,
+    projectiles:sk.cannotSplit ? 1 : Math.max(1,count)
+  };
+}
+
 export function skillAtLevel(sk:SkillDef, level:number):SkillDef {
+  if (sk.arcaneMightPct) return wandAtLevel(sk,level);
   const id = sk.id, c = curves[id];
   if (sk.type==='herald') return heraldAtLevel(sk,Math.max(1,Math.floor(level)));
   if (!c) return sk;

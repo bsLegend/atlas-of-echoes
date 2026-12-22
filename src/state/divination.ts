@@ -41,7 +41,7 @@ export function exchangeCard(id: string) {
       if (r.corrupted) {
         item.corrupted = true;
         for (let i = 0; i < (r.implicits ?? 1); i++) {
-          item.implicits.push(rollVaalImplicit(item.slot, item.implicits.map(m => m.stat)));
+          item.implicits.push(rollVaalImplicit(item, item.implicits.map(m => m.stat)));
         }
       }
       state.inventory.push(item);

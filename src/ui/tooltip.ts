@@ -1,13 +1,13 @@
 import { hint } from './keyHints';
 import { metaNames } from '../data/bench';
-import { skillAtLevel } from '../data/skillLevels';
+import { skillAtLevel, wandCounts, wandQuality } from '../data/skillLevels';
 import { gemArt } from './gemArt';
 import { curseEffect, baneStats, equippedHexes } from '../engine/curses';
 import { bladeInterval, bladeRadius } from '../engine/bladeVortex';
 import { attachmentRange, brandInterval } from '../engine/brands';
 import { totemParams } from '../engine/totems';
 import { getEffectiveSkillTags } from '../data/supports';
-import { fitsOffhand, weaponError, weapons } from '../data/weapons';
+import { fitsOffhand, weaponError, weapons, weaponById } from '../data/weapons';
 import { effectiveSkillLevel, gemLevelCap, nextGemXp, type GemProgress } from '../state/gems';
 import { cocLinks, cocTiming } from '../engine/castOnCrit';
 import { AURA_SUPPORTS } from '../data/auraSupports';
@@ -218,7 +218,7 @@ export function renderAffixGroups(it, showRollRanges = true, changes?: AffixChan
   }
   const mods = it.rarity === 'unique' ? [] : [...(it.mods || [])];
   if (it.cluster && it.desecratedPending) mods.push(it.desecratedPending);
-  const implicitsHtml = group('IMPLICIT', implicitRows, true) +
+  const implicitsHtml = (it.cannotRollCaster ? '<div>Requires Level '+weaponById.get(it.baseId)?.minILvl+', '+weaponById.get(it.baseId)?.reqInt+' Int</div><div>Cannot roll Caster Modifiers</div>' : '') + group('IMPLICIT', implicitRows, true) +
     (implicitRows.length && !showRollRanges ? '<div class="poe-divider"></div>' : '');
   const explicitHtml = group('PREFIX', mods.filter(m => m.kind !== 'suffix')) +
     group('SUFFIX', mods.filter(m => m.kind === 'suffix'));
@@ -512,6 +512,11 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   if (sk.type==='brand') rawCrit *= 1+st.brandCritPct/100;
   if (isSpellSkill && (st.spellCritPct || 0) > 0) rawCrit *= (1 + st.spellCritPct / 100);
   rawCrit *= 1 + ((st.globalCritPct || 0) + (castParams.isAttack ? st.attackCritPct || 0 : 0))/100;
+  const quality = wandQuality((preview?.gemId===skillId ? preview : state.equippedGems?.[skillId]?.active)?.quality);
+  if (sk.targets) {
+    rawCrit *= 1+.1*st.effPower;
+    suppCritMulti += (20+quality/2)*st.effPower;
+  }
   rawCrit *= suppCritChanceMult;
   const pureDot = skillId==='wintertide_brand' || sk.type==='wall' || sk.type==='rf';
   const critChance = pureDot ? 0 : st.shrineDiamond ? 100 : st.keystones.has('rt') ? 0 : Math.max(0, Math.min(98, rawCrit));
@@ -535,7 +540,6 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
     repeatAvgFactor = sum / (1 + castParams.repeatCount);
   }
   const blades = runtime.player.bvBlades.length;
-  const quality = preview?.gemId === skillId ? preview.quality || 0 : state.equippedGems[skillId]?.active.quality || 0;
   const vortex = sk.bv ? {
     blades, duration:sk.bv.baseDuration * castParams.durMult,
     rate:blades ? 1 / bladeInterval(blades, quality) : 0,
@@ -573,6 +577,12 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
     if (hasNova) projCount = Math.max(8, projCount + 5);
   }
   projCount=Math.max(1,projCount);
+  if (sk.arcaneMightPct) {
+    const counts = wandCounts(sk,st.extraProj+extraProj,hasNova,quality);
+    projCount = counts.targets || counts.projectiles;
+    const {reqLvl,reqInt} = skillAtLevel(sk,rawLvl);
+    sk = {...sk,reqLvl,reqInt,explosions:counts.explosions,targets:counts.targets,quality};
+  }
   const aoeMult = castParams.aoeMult;
   const aoeRadius = sk.aoeRadius ? Math.round(sk.aoeRadius*aoeMult) : sk.type==='rf' || sk.type==='toxic' ? Math.round(sk.range*aoeMult) : vortex ? Math.round(bladeRadius(skLvl, aoeMult)) : (sk.type === 'slam' || sk.type === 'aoe' || sk.type === 'nova' || sk.type === 'wall' || sk.type === 'flicker' || sk.type === 'god_hammer' || sk.type === 'consecrate' || sk.type === 'soul_scythe')
     ? Math.round((sk.type==='flicker' ? 78 : sk.range) * aoeMult)
@@ -621,7 +631,7 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   const firstHit = sk.chains ? 1+.15*(sk.chains+suppDefs.reduce((n,g)=>n+(g.extraChains||0),0)) : 1;
   const singleDps = bane ? bane.dps : curse ? 0 : pureDot ? dotDps : avgHit*hitsPerSec*firstHit*(skillId==='double_strike'?2:1)+dotDps;
   const woOverlap = sk.type === 'winter_orb' ? (hasNova || st.uniques.has('sire_shards') ? 1 : estimateWinterOrbOverlap(projCount, aoeRadius)) : 0;
-  const projHitFactor = hasBarrage ? projCount : sk.type === 'winter_orb' ? woOverlap : Math.min(projCount, 3);
+  const projHitFactor = sk.targets ? 1 : hasBarrage ? projCount : sk.type === 'winter_orb' ? woOverlap : Math.min(projCount, 3);
   const shockwaveDps = hasShockwave ? Math.min(1 * st.cdrMult, hitsPerSec) * (baseDmg * 1.65 * expectedCritFactor) : 0;
   const prismaticDps = hasPrismatic ? Math.min(2 * st.cdrMult, hitsPerSec) * (st.dmg * 1.35 * (1 + (st.moreSpellDmg || 0) / 100) * expectedCritFactor) : 0;
   const phantasmDps = hasPhantasm ? (st.dmg * 0.55 * 5) : 0;
@@ -778,6 +788,9 @@ export function showSkillTooltip(e, sid, level = 0, index = -1) {
         <div class="flex justify-between"><span class="text-slate-400">${sk.type==='rf'||sk.type==='wall' ? 'Avg DPS' : 'Avg Hit'}:</span><span class="text-amber-200">${Math.round(m.avgHit)}</span></div>
         <div class="flex justify-between"><span class="text-slate-400">Crit:</span><span class="text-yellow-300">${Number(m.critChance.toFixed(2))}% ×${(m.critMulti/100).toFixed(2)}</span></div>
         <div class="flex justify-between"><span class="text-slate-400">${m.vortex ? "Cast Rate" : "Rate"}:</span><span class="text-cyan-200">${m.castsPerSec.toFixed(2)}/s</span></div>
+        ${sk.arcaneMightPct ? `<div class="col-span-2">Requires Wand, Level ${sk.reqLvl}, ${sk.reqInt} Int<br>Spell damage increases apply at 150%<br>
+          ${sk.targets ? 'Up to '+sk.targets+' targets. Per Power Charge, 10% more crit chance and +'+(20+sk.quality/2)+'% crit multiplier'
+            : +sk.explosions.toFixed(2)+' explosions per collision'+(sk.manaAsPhysPct ? '<br>Added physical damage from '+ +sk.manaAsPhysPct.toFixed(2)+'% of maximum mana' : '')}</div>` : ''}
         ${sk.addedDmgEff ? `<div>Added effectiveness · ${+(100*sk.addedDmgEff).toFixed(1)}%</div>` : ''}
         ${sk.chains ? `<div>${sk.chains} base chains · 15% more per remaining chain</div>` : ''}
         ${m.dotDps ? `<div>DoT · ${Math.round(m.dotDps)}/s</div>` : ''}

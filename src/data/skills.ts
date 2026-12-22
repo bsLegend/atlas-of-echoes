@@ -108,6 +108,17 @@ export const AURAS: Record<string, any> = {
 
 // Level-dependent values are populated by skillAtLevel below.
 const definitions = {
+  kinetic_blast: { id:'kinetic_blast', name:'Kinetic Blast', icon:'\uE113', cls:'witch', kind:'attack', type:'proj', elem:'phys',
+    cd:1/1.15, range:560, proj:1, speed:1630, color:'#67e8f9', tags:['Attack','Projectile','AoE'],
+    arcaneMightPct:150, explosions:4, aoeRadius:70, spreadRadius:100, areaDamageMult:.6,
+    desc:'Wand hits and terrain collisions create surrounding explosions that deal 40% less damage.' },
+  kinetic_blast_of_clustering: { id:'kinetic_blast_of_clustering', name:'Kinetic Blast of Clustering', icon:'\uE113', cls:'witch', kind:'attack', type:'proj', elem:'phys',
+    cd:1/1.15, range:560, proj:1, speed:1630, color:'#a78bfa', tags:['Attack','Projectile','AoE','Physical'],
+    arcaneMightPct:150, explosions:3, aoeRadius:95, spreadRadius:140, areaDamageMult:1, cannotSplit:true,
+    desc:'Fires one wand projectile. Extra projectiles add explosions around each collision. Cannot split.' },
+  power_siphon: { id:'power_siphon', name:'Power Siphon', icon:'\uE102', cls:'witch', kind:'attack', type:'proj', elem:'phys',
+    cd:1/1.50, range:560, proj:1, speed:1630, color:'#818cf8', tags:['Critical','Attack','Projectile'], arcaneMightPct:150,
+    desc:'Fires once per nearby target and culls at 10% life. Gain a Power Charge on death within 0.5s or on 20% of hits against rare and unique enemies.' },
   double_strike: { id:'double_strike', name:'Double Strike', icon:'\uE111', cls:'assassin', kind:'attack', type:'slam', elem:'phys', range:105, color:'#e2e8f0',
     tags:['Attack','Melee','Strike','Physical'], cd:1.25, attackSpeedMult:80, ailmentStats:{bleedChance:25},
     desc:"Performs 2 rapid strikes per attack. Each hit deals bonus flat Physical damage against Bleeding enemies (25% base Bleed chance on hit)." },
@@ -281,7 +292,7 @@ for (const sk of Object.values(SKILLS)) {
 
 for (const sk of Object.values(SKILLS)) {
   if (sk.tags.includes('Hex') || sk.tags.includes('Mark') || ['brand_recall','phase_dash','phase_run','flame_dash','frostblink'].includes(sk.id)) continue;
-  sk.requiredWeaponTypes = sk.kind === 'spell' ? ['wand_1h','staff_2h','sceptre_1h','dagger']
+  sk.requiredWeaponTypes = sk.arcaneMightPct ? ['wand_1h'] : sk.kind === 'spell' ? ['wand_1h','staff_2h','sceptre_1h','dagger']
     : sk.cls === 'ranger' ? ['bow']
     : sk.cls === 'assassin' ? ['dagger','claw','sword_1h']
     : ['sword_1h','axe_1h','mace_1h','sword_2h','axe_2h','mace_2h','staff_2h'];

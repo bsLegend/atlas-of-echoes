@@ -1,7 +1,7 @@
 import { INCREASE_RATIO } from './skillDamage';
 import { onCast,targetEffects,hitEvents,killEvents,resistanceLoss,targetMemory } from './passiveCombat';
 import { mark as remember,remaining,recent,ready,counters,heal } from './passiveEvents';
-import { evalLinear, skillAtLevel } from '../data/skillLevels';
+import { evalLinear, skillAtLevel, wandCounts, wandQuality } from '../data/skillLevels';
 import { calculateSkillDamage } from './skillDamage';
 import { CURSE_BLASTS } from '../data/curses';
 import { endDeathCurses, passiveCurse, triggerHitCurses, alchemistGround, castCurse, getEnemyCurseModifiers, splitProjectile } from './curses';
@@ -1037,6 +1037,12 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     p.phaseSpeed = evalLinear(0.3, 0.39, skLvl);
     p.phaseMore = evalLinear(0.2, 0.3, skLvl);
   } else {
+    const counts = sk.arcaneMightPct && wandCounts(sk,pMods.extraProj,pMods.nova,state.equippedGems?.[skillId]?.active.quality);
+    if (sk.targets || sk.cannotSplit) {
+      pMods.extraProj = 0;
+      pMods.nova = false;
+      pMods.radial = false;
+    }
     const groundLife=skillId==='caustic_arrow'?2.5:skillId==='creeping_frost'?4:0;
     const groundDps=groundLife?dotDps(sk.dot):0;
     const debuff = sk.dot && !groundLife ? {dps:dotDps(sk.dot),duration:(skillId==='essence_drain'?3.8:.6)*durMult} : undefined;
@@ -1044,15 +1050,25 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     const color=skillId==='elemental_hit' ? {fire:'#fb923c',cold:'#7dd3fc',light:'#60a5fa'}[elem] : sk.color;
     const reach=groundLife?Math.min(sk.range,Math.hypot(tx-ox,ty-oy)):sk.range;
     const spd = sk.speed * projSpdMult;
-    spawnProjectilePattern({
+    const fire = (ang:number)=>spawnProjectilePattern({
       proxyHit,
       ox, oy, ang, baseCount: sk.proj || 1, spd, spread: 0.14, minNovaCount: 8,
       dmg: baseDmg, dmgMap, elem, supps, skillId, isTriggered, color: sk.color,
       life: reach / spd, pierces: (sk.pierces || 0) + pMods.extraPierce,
       canReturn: pMods.canReturn, returnDamageMult: pMods.returnDamageMult,
       chains: pMods.extraChains, fork: pMods.fork, pMods,
-      buildExtra:()=>({color,debuff,groundLife:groundLife*durMult,groundDps,burstRadius:(sk.aoeRadius || 110)*aoeMult})
+      buildExtra:()=>({color,debuff,groundLife:groundLife*durMult,groundDps,burstRadius:(sk.aoeRadius || 110)*aoeMult,
+        ...(sk.explosions && {kinetic:{count:counts.explosions,spread:sk.spreadRadius*aoeMult,mult:sk.areaDamageMult}})})
     });
+    if (sk.targets) {
+      pMods.randomDirection = false;
+      const targets = findEnemiesNear(ox,oy,reach,Infinity);
+      const dummy = runtime.mode==='hideout' && runtime.props.find(p=>p.type==='dummy');
+      if (dummy && Math.hypot(dummy.x-ox,dummy.y-oy)<=reach) targets.push(dummy);
+      const distance = e=>(e.x-ox)**2+(e.y-oy)**2;
+      targets.sort((a,b)=>distance(a)-distance(b));
+      for (const e of targets.slice(0,counts.targets)) fire(Math.atan2(e.y-oy,e.x-ox));
+    } else fire(ang);
     if (elem === 'light') audio.playLightning(); else audio.playBow();
   }
 
@@ -1398,6 +1414,11 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   }
   rawCrit *= 1 + ((hitOpts.projectileSource?.secondForm ? 300 : 0) + (st.globalCritPct || 0) + (attack ? st.attackCritPct || 0 : 0))/100;
   if (hitOpts.projectileSource?.secondForm) suppCritMulti+=50;
+  if (sourceSkillId==='power_siphon') {
+    rawCrit *= 1+.1*st.effPower;
+    suppCritMulti += (20+wandQuality(state.equippedGems?.power_siphon?.active.quality)/2)*st.effPower;
+    suppCullThresh = Math.max(.1,suppCullThresh);
+  }
   rawCrit *= suppCritChanceMult;
   const critChance = st.shrineDiamond && !srcSk?.isSecondary ? 100 : (st.keystones.has('rt') ? 0 : Math.max(0, Math.min(ambush ? 100 : 98,rawCrit)));
   const elusiveCritBonus = (st.elusiveEffect || 0) > 0 ? suppElusiveCritMulti : 0;
@@ -1731,7 +1752,11 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   if (!proxy && !hitOpts.fromMinion && st.heralds.herald_agony && added.some(i=>i.type==='poison')) gainVirulence(st.heralds.herald_agony);
   if(target.area&&a(39834)) targetMemory(e).area=simulation.time+4;
   if(!proxy&&!hitOpts.fromMinion&&!e.inStasis&&dmg>0) hitEvents(st,e,added,attack,isSpellHit,melee,isCrit,dmg,hit,gainCharge);
-  if (cm.splitCount && !hitOpts.cannotSplit) splitProjectile(hitOpts.projectileSource,e,cm.splitCount);
+  if (sourceSkillId==='power_siphon' && !periodic && !proxy && !e.inStasis && !e.isDummy && dmg>0) {
+    e.siphonUntil = simulation.time+.5;
+    if ((e.isBoss || e.isLeagueBoss || e.rarity==='rare' || e.rarity==='unique') && Math.random()<.2) gainCharge('power',1,st);
+  }
+  if (cm.splitCount && !srcSk?.cannotSplit && !hitOpts.cannotSplit) splitProjectile(hitOpts.projectileSource,e,cm.splitCount);
   if (cm.hasAlchemistMark && !periodic) alchemistGround(e,added);
   if (prolifRadius && !e.isDummy && !e.inStasis && added.length) {
     const pRad = prolifRadius;
@@ -2037,6 +2062,7 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
   if (e.dead) return;
   if (!batch || e.isBoss || e.isLeagueBoss || e.rogueExile) combatRevision++;
   e.dead = true;
+  if (e.siphonUntil>=simulation.time) gainCharge('power');
   if (e.exileSummon) return;
   if (runtime.mirage) onMirageKill(e);
   if (e.rogueExile) splitExile(e);
@@ -2394,7 +2420,7 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
     const baseCorruptUniq = makeItem(null, 'unique', runtime.monsterLevel+2, tierBoost, { source: dropSource, inMirage: !!runtime.mirage });
     baseCorruptUniq.corrupted = true;
     if (Math.random() < 0.45) {
-      const imp = rollVaalImplicit(baseCorruptUniq.slot);
+      const imp = rollVaalImplicit(baseCorruptUniq);
       if (!Array.isArray(baseCorruptUniq.implicits)) baseCorruptUniq.implicits = [];
       baseCorruptUniq.implicits.push(imp);
     }

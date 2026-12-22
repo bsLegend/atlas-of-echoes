@@ -35,6 +35,10 @@ export type WeaponType =
   | 'wand_1h' | 'staff_2h' | 'sceptre_1h';
 
 export interface WeaponBaseDef {
+  cannotRollCaster?: boolean;
+  reqInt?: number;
+  slot?: 'weapon';
+  tags?: ItemTag[];
   id: string;
   name: string;
   weaponType: WeaponType;
@@ -49,14 +53,14 @@ export interface WeaponBaseDef {
 export type OffhandType = 'shield' | 'quiver' | 'focus';
 
 export type ItemTag =
-  | 'one_hand_weapon' | 'two_hand_weapon'
+  | 'weapon' | 'onehand' | 'top_tier_base_item_type' | 'one_hand_weapon' | 'two_hand_weapon'
   | 'melee' | 'ranged' | 'caster'
   | 'sword' | 'axe' | 'mace' | 'bow' | 'dagger' | 'claw'
   | 'wand' | 'staff' | 'sceptre'
   | 'shield' | 'focus' | 'offhand';
 
 export interface AffixTierDef {
-  tier: number;        // 1 = highest (T1), up to 5 (T5)
+  tier: number;        // 1 = highest (T1), wand attack speed stops at T4
   minILvl: number;
   min: number;
   max: number;
@@ -76,6 +80,7 @@ export interface RolledAffix extends ItemMod {
 export type JewelBase = 'Cobalt' | 'Crimson' | 'Viridian' | 'Small' | 'Medium' | 'Large';
 
 export interface Item {
+  cannotRollCaster?: boolean;
   jewel?: JewelBase;
   cluster?: { count: number; theme: string };
   itemLevel: number;
@@ -280,6 +285,15 @@ export interface ActivationMediumInstance {
 export type ElemType = 'phys' | 'light' | 'cold' | 'fire' | 'chaos';
 export interface DamageConversion { from:ElemType; to:ElemType; pct:number }
 export interface SkillDef {
+  arcaneMightPct?: number;
+  manaAsPhysPct?: number;
+  cannotSplit?: boolean;
+  explosions?: number;
+  spreadRadius?: number;
+  areaDamageMult?: number;
+  targets?: number;
+  reqInt?: number;
+  reqLvl?: number;
   damageTypes?: ElemType[];
   conversion?: DamageConversion[];
   reqLvlStart?: number;
@@ -711,6 +725,7 @@ export interface CursedGroundZone {
 }
 
 export interface Enemy {
+  siphonUntil?: number;
   curses?: ActiveCurse[];
   hextouchReady?:Record<string,number>;
   malignantMadness?:number;
@@ -779,6 +794,7 @@ export interface Enemy {
 }
 
 export interface Projectile {
+  kinetic?: {count:number; spread:number; mult:number};
   forkDepthRemaining?: number;
   hasSplit?:boolean;
   fromTotemId?: number;

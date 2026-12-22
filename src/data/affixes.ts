@@ -1,3 +1,5 @@
+import { tagsForStats } from './modTags';
+import { wandFamily, wandTiers } from './wandAffixes';
 ﻿import type { AffixTierDef } from '../types';
 
 import { isTwoHanded } from './weapons';
@@ -42,7 +44,7 @@ for (const k of 'physDr crit attackCrit spellCrit bowCrit leech manaLeech physLe
   bounds[k] = [1,1,2,3,4,5];
 for (const k of 'attackSpeed castSpeed cdr extraElemental extraChaos'.split(' ')) bounds[k] = [2,5,8,12,16,20];
 
-export type EquipmentTier = AffixTierDef & { bonus?: {stat:string; min:number; max:number} };
+export type EquipmentTier = AffixTierDef & { name?:string; lowMax?:number; highMin?:number; bonus?: {stat:string; min:number; max:number} };
 
 const casterDamage = new Set(['spellDamage','elemDmgPct','fireSpellPct','coldSpellPct','lightSpellPct']);
 const casterBounds = {
@@ -59,14 +61,19 @@ export const hybridPhysTiers = [
 const hybridMana = [34,37,41,45];
 
 function tiersFor(stat:string, pool:string, weapon:string): EquipmentTier[] {
+  if (weapon==='wand_1h') return wandTiers[stat];
   if (weapon === 'staff_2h') {
-    // Scale the completed wand ranges once, including flat damage and fixed levels.
-    return tiersFor(stat,pool,'wand_1h').map(t=>({
+    // Preserve the staff's original caster progression independently of wand tiers.
+    return baseTiers(stat,pool,weapon).map(t=>({
       ...t,min:2*t.min,max:2*t.max,
       ...(t.bonus && {bonus:{...t.bonus,min:2*t.bonus.min,max:2*t.bonus.max}})
     }));
   }
-  if (weapon === 'wand_1h') {
+  return baseTiers(stat,pool,weapon);
+}
+
+function baseTiers(stat:string, pool:string, weapon:string): EquipmentTier[] {
+  if (weapon === 'staff_2h') {
     if (stat.endsWith('SpellLevel')) return [{tier:1,minILvl:78,min:1,max:1,weight:1}];
     if (casterDamage.has(stat)) {
       const b = [40,54,69,84,99,109];
@@ -101,7 +108,8 @@ function tiersFor(stat:string, pool:string, weapon:string): EquipmentTier[] {
   }));
 }
 
-export function family(stat:string) {
+export function family(stat:string, weapon?:string) {
+  if (weapon==='wand_1h') return wandFamily(stat);
   if (stat.endsWith('Level') || stat === 'skillLvl') return 'skillLevel';
   if (stat === 'convPhysToLight' || stat === 'convPhysToCold' || stat === 'convPhysToFire') return 'physConversion';
   return stat;
@@ -109,7 +117,13 @@ export function family(stat:string) {
 
 function buildPool(key:string, weapon:string, base:string) {
   let [prefix,suffix] = pools[key];
-  if (key === 'caster' && (weapon === 'wand_1h' || weapon === 'staff_2h')) {
+  if (weapon==='wand_1h') {
+    prefix = 'localPhys hybridPhys '+weaponFlat+' mp spellDamage fireSpellPct coldSpellPct lightSpellPct hybridSpell '+
+      'fireSpell coldSpell lightSpell spellLevel fireSpellLevel coldSpellLevel lightSpellLevel chaosSpellLevel physSpellLevel';
+    suffix = 'attackSpeed attackCrit critMulti projectileSpeed manaRegenRate lifeOnHit lifeOnKill manaOnKill '+
+      'dotMulti fireDotMulti coldDotMulti chaosDotMulti physDotMulti castSpeed spellCrit int';
+  }
+  if (key === 'caster' && weapon === 'staff_2h') {
     prefix += ' elemDmgPct hybridSpell fireSpellLevel coldSpellLevel lightSpellLevel chaosSpellLevel physSpellLevel';
     suffix += ' dotMulti';
   }
@@ -121,17 +135,20 @@ function buildPool(key:string, weapon:string, base:string) {
     else if (weapon.endsWith('_2h')) prefix += ' meleeLevel';
     if (['bow','claw','dagger'].includes(weapon)) suffix += ' poisonChance bleedChance';
   }
-  return [prefix,suffix].flatMap((list,i)=>list.split(' ').map(stat=>({
-    stat, kind:i ? 'suffix' : 'prefix', affixId:family(stat), tiers:tiersFor(stat,key,weapon)
-  })));
+  return [prefix,suffix].flatMap((list,i)=>list.split(' ').map(stat=>{
+    const tiers = tiersFor(stat,key,weapon);
+    return {stat, kind:i ? 'suffix' : 'prefix', affixId:family(stat,weapon), tiers,
+      tags:tagsForStats(stat,tiers[0].bonus?.stat)};
+  }));
 }
 const cache = new Map<string,ReturnType<typeof buildPool>>();
 export function affixPool(it) {
-  const key = it.slot === 'weapon' ? (it.tags.includes('caster') ? 'caster' : 'attack')
+  const key = it.slot === 'weapon' ? (it.tags?.includes('caster') ? 'caster' : 'attack')
     : it.offhandType || (it.slot.startsWith('ring') ? 'ring' : it.slot);
   const id = [key,it.weaponType,it.defenceBase].join('/');
   if (!cache.has(id)) cache.set(id,buildPool(key,it.weaponType,it.defenceBase));
-  return cache.get(id);
+  const pool = cache.get(id);
+  return it.cannotRollCaster ? pool.filter(m=>!m.tags.includes('caster')) : pool;
 }
 
 export const CLASS_SMART_STATS = {

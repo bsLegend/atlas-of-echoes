@@ -1,3 +1,4 @@
+import { modTagsFor, type ModTag } from './modTags';
 import { affixPool } from './affixes';
 
 // PoEDB equipment crafts mapped to native item pools and their level-scaled ranges.
@@ -21,6 +22,7 @@ export const metaNames = new Map([
 ]);
 
 export interface Recipe {
+  tags:readonly ModTag[];
   id:string;
   stat:string;
   kind:string;
@@ -34,19 +36,19 @@ export interface Recipe {
 export function benchRecipes(it): Recipe[] {
   if (it.jewel || it.rarity === 'unique' || !it.slot) return [];
   const recipes:Recipe[] = [];
-  for (const {stat,kind,tiers} of affixPool(it)) {
-    if (!craftable.has(stat)) continue;
+  for (const {stat,kind,tiers,tags} of affixPool(it)) {
+    if (!craftable.has(stat) || tiers.length===1) continue;
     // Conversion has only two tiers. Offer the lower one.
     const ranks = tiers.length === 2 ? tiers.slice(0,1) : tiers.slice(0,3);
     for (const {tier,min,max,minILvl} of ranks) {
       if (minILvl > it.itemLevel) continue;
-      const currency = tier === 5 ? 'transmute' : tier === 4 ? 'alchemy' : 'chaos';
+      const currency = tier >= 5 ? 'transmute' : tier === 4 ? 'alchemy' : 'chaos';
       const cost = currency === 'chaos' ? (stat.endsWith('Res') ? 3 : 2) : 1;
-      recipes.push({id:stat+'-'+tier,stat,kind,tier,min,max,currency,cost});
+      recipes.push({tags,id:stat+'-'+tier,stat,kind,tier,min,max,currency,cost});
     }
   }
   for (const stat of metaNames.keys()) {
-    recipes.push({id:stat,stat,kind:stat === 'lockSuffixes' ? 'prefix' : 'suffix',
+    recipes.push({tags:modTagsFor(stat),id:stat,stat,kind:stat === 'lockSuffixes' ? 'prefix' : 'suffix',
       tier:1,min:0,max:0,currency:'divine',cost:2});
   }
   return recipes;

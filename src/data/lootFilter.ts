@@ -101,7 +101,7 @@ function buildTargets() {
     const stats = affixPool({slot:'weapon',weaponType:type,tags}).map(a => a.stat);
     add('type:'+type, 'Any '+name, stats);
     for (const base of WEAPON_BASES.filter(b => b.weaponType === type)) {
-      add('base:'+base.id, base.name+' · iLvl '+base.minILvl+'+', stats);
+      add('base:'+base.id, base.name+' · iLvl '+base.minILvl+'+', base.cannotRollCaster ? affixPool(base).map(a=>a.stat) : stats);
     }
   }
   add('slot:weapon','All weapons',combined());

@@ -88,7 +88,7 @@ export function getPlayerStats(): Record<string, any> {
     igniteChance:0, shockChance:0, freezeChance:0, scorchChance:0, brittleChance:0, sapChance:0, bleedChance:0, poisonChance:0,
     nonDamagingAilmentEffect:0, shockEffectMod:0, chillEffectMod:0, scorchEffectMod:0, brittleEffectMod:0, sapEffectMod:0,
     ailmentDuration:0, freezeDuration:0, igniteDuration:0, bleedDuration:0, poisonDuration:0,
-    ailmentDamage:0, burnDmgPct:0, dotDamage:0, bleedDamage:0, dotMultiplier:0, fireDotMulti:0, physDotMulti:0, chaosDotMulti:0,
+    ailmentDamage:0, burnDmgPct:0, dotDamage:0, bleedDamage:0, dotMultiplier:0, coldDotMulti:0, fireDotMulti:0, physDotMulti:0, chaosDotMulti:0,
     fasterAilments:0, fasterIgnite:0, fasterBleed:0, fasterPoison:0,
     allDamageCanIgnite:false, allDamageCanShock:false, allDamageCanChill:false, allDamageCanPoison:false
   };
@@ -758,6 +758,7 @@ export function getPlayerStats(): Record<string, any> {
   const finalCrit = shrineDiamond ? 100 : (keystones.has('rt') ? 0 : Math.max(0, Math.min(98, Number(crit.toFixed(1)))));
   const cdrMult = Math.max(0.25, 1 + cdr / 100);
   const spdMult = Math.max(0.25, 1 + atkSpd / 100);
+  spellCritPct += gear.spellCritPct || 0;
   ailments.dotMultiplier += dotMulti;
   if (uniques.has('haemo')) ailments.bleedDamage += 25;
   if (uniques.has('legacy_fury')) ailments.scorchEffectMod += 35;

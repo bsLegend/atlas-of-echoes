@@ -21,8 +21,8 @@ export function benchBlocked(it) {
 
 export function recipeBlocked(it, recipe:Recipe) {
   const {kind,stat} = recipe;
-  const group = family(stat);
-  if (it.mods.some(m => m.affixId === group || family(m.stat) === group)) return 'Already present';
+  const group = family(stat,it.weaponType);
+  if (it.mods.some(m => m.affixId === group || family(m.stat,it.weaponType) === group)) return 'Already present';
   if (it.mods.filter(m => m.kind === kind).length >= (it.rarity === 'rare' ? 3 : 1))
     return 'No open ' + kind;
   if (it.mods.filter(m => m.source === 'crafted').length >= craftLimit(it)) return 'Craft limit reached';
@@ -41,7 +41,7 @@ export function applyBenchCraft(it, wallet, id:string) {
     const recipe = benchRecipes(it).find(r => r.id === id);
     if (!recipe || recipeBlocked(it,recipe) || !(wallet[recipe.currency] >= recipe.cost)) return false;
     const {stat,kind,tier,min,max} = recipe;
-    const mod = {id:stat,stat,kind,tier,min,max,source:'crafted',affixId:family(stat)};
+    const mod = {id:stat,stat,kind,tier,min,max,source:'crafted',affixId:family(stat,it.weaponType)};
     rollAffixValue(it,mod);
     if (it.rarity === 'normal') it.rarity = 'magic';
     it.mods.push(mod);

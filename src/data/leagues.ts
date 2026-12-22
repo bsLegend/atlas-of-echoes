@@ -1,3 +1,4 @@
+import { tagged } from './modTags';
 export const ABYSSAL_MODS = {
   abyss_soul_eater: { id:'abyss_soul_eater', name:'Abyssal Soul-Eater', color:'#4ade80' },
   lightless_nova:   { id:'lightless_nova',   name:'Lightless Nova',     color:'#a3e635' },
@@ -36,7 +37,7 @@ export const DESECRATED_MOD_POOL = [
   { stat:'endOnHit',        min:18, max:32, label:'Monolith Fortitude' },
   { stat:'chargeDurPct',    min:22, max:40, label:'Eternal Echo' },
   { stat:'lifeOnKill',      min:18, max:34, label:'Soul Siphon' }
-];
+].map(tagged);
 
 export const AFTERLIGHT_COFFIN_TYPES = {
   standard:      { id:'standard',      name:'Vigil Coffin',         icon:'\uE117', color:'#2dd4bf', weight:62, rolls:8,  uniqueBoost:0.25, curBonus:1, rareFloor:3 },

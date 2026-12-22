@@ -1,3 +1,4 @@
+import { wandTiers } from '../data/wandAffixes';
 import { metaNames } from '../data/bench';
 import { bases, sizes, uniqueJewels, jewelTier, voicesRoll, jewelPool, clusterSize, themes, corruptions } from '../data/jewels';
 import type { Item, OffhandType, WeaponType } from '../types';
@@ -202,6 +203,12 @@ export function rollAffixValue(it, mod, quality=1) {
   if (mod.fractured) return;
   if (mod.bonus) rollAffixValue(it,mod.bonus,quality);
   const {min,max} = mod;
+  const t = it.weaponType==='wand_1h' && wandTiers[mod.stat]?.find(t=>t.tier===mod.tier && t.min===min && t.max===max);
+  if (t && t.highMin!=null) {
+    mod.val = mod.value = rollLuckyRange(min,t.lowMax,quality);
+    mod.damageMax = rollLuckyRange(t.highMin,max,quality);
+    return;
+  }
   // Split the tier around its midpoint so the two rolls stay ordered.
   if (it.slot === 'weapon' && localDamageTypes.has(mod.stat) && min < max) {
     const mid = Math.floor((min+max)/2);
@@ -243,14 +250,16 @@ export function fillAffixes(it, count:number, quality=1, rarityBonus=1, classId=
   const cap = it.rarity === 'rare' ? 3 : it.rarity === 'magic' ? 1 : 0;
   const preferred = CLASS_SMART_STATS[classId] || [];
   const bias = Math.min(0.35,Math.max(0,rarityBonus-1)*0.08);
-  const pool = affixPool(it).filter(a=>a.tiers[0].minILvl <= it.itemLevel);
+  const wand = it.weaponType==='wand_1h';
+  const pool = affixPool(it).filter(a=>a.tiers[0].minILvl <= it.itemLevel)
+    .map(a=>({...a,eligible:a.tiers.filter(t=>t.minILvl<=it.itemLevel)}));
   while (it.mods.length < Math.min(count,2*cap)) {
     const choices = pool.filter(a=>it.mods.filter(m=>m.kind === a.kind).length < cap &&
       !it.mods.some(m=>m.affixId === a.affixId));
     if (!choices.length) break;
-    const a = weighted(choices,a=>(a.tiers.length < 5 ? 0.06 : 1) *
+    const a = weighted(choices,a=>(wand ? a.eligible.reduce((sum,t)=>sum+t.weight,0) : a.tiers.length < 5 ? 0.06 : 1) *
       (quality >= 2 && preferred.includes(a.stat) ? 1.5 : 1));
-    const {tier,min,max,bonus} = rollAffixTier(a.tiers.filter(t=>t.minILvl <= it.itemLevel), bias);
+    const {tier,min,max,bonus} = wand ? weighted(a.eligible,t=>t.weight) : rollAffixTier(a.eligible,bias);
     const mod = {id:a.stat,affixId:a.affixId,stat:a.stat,statKey:a.stat,kind:a.kind,tier,min,max,
       ...(bonus && {bonus:{...bonus}})};
     rollAffixValue(it,mod,quality);
@@ -275,7 +284,7 @@ function syncAffixes(it) {
     m.value = m.val;
     m.statKey = m.stat;
     m.id ||= m.stat;
-    m.affixId ||= family(m.stat);
+    if (it.weaponType==='wand_1h' || !m.affixId) m.affixId = family(m.stat,it.weaponType);
     if (m.sequence && typeof m.tier === 'string') { m.sequenceTier = m.tier; m.tier = 1; }
     m.tier ??= 3;
     m.min ??= m.val;
@@ -301,14 +310,16 @@ function syncAffixes(it) {
   }
 }
 
-export function getVaalPool(slot: string) {
+export function getVaalPool(item: string | Pick<Item,'slot'|'cannotRollCaster'>) {
+  const slot = typeof item==='string' ? item : item.slot;
   if (slot==='jewel') return corruptions;
   const lookupSlot = slot === 'ring' ? 'ring1' : slot;
-  return VAAL_IMPLICIT_POOL[lookupSlot] || VAAL_IMPLICIT_POOL.weapon;
+  const pool = VAAL_IMPLICIT_POOL[lookupSlot] || VAAL_IMPLICIT_POOL.weapon;
+  return typeof item!=='string' && item.cannotRollCaster ? pool.filter(m=>!m.tags.includes('caster')) : pool;
 }
 
-export function rollVaalImplicit(slot, excluded: string[] = []) {
-  const pool = getVaalPool(slot).filter(mod => !excluded.includes(mod.stat));
+export function rollVaalImplicit(item, excluded: string[] = []) {
+  const pool = getVaalPool(item).filter(mod => !excluded.includes(mod.stat));
   const totalW = pool.reduce((s, e) => s + e.weight, 0);
   let r = Math.random() * totalW, tpl = pool[pool.length - 1];
   for (let i = 0; i < pool.length; i++) {
@@ -369,6 +380,7 @@ export function attachWeaponBase(it, roll?: number) {
     }
   }
   it.baseId = base.id;
+  if (base.cannotRollCaster || it.cannotRollCaster || !it.tags?.length) identifyBase(it);
   it.baseName = base.name;
   it.name ||= base.name;
   it.baseCrit = base.baseCrit;
@@ -392,7 +404,7 @@ function rebuildWeapon(it, st, base) {
   }
   // atkSpd is the global attack and cast speed bonus, separate from weapon attackSpeed.
   it.aps = base.baseAps * Math.max(0,1+(local.attackSpeed || 0)/100);
-  it.baseCrit = base.baseCrit * (1+(local.localCrit || 0)/100);
+  it.baseCrit = base.baseCrit * (1+((local.localCrit || 0)+(it.weaponType==='wand_1h' ? local.attackCrit || 0 : 0))/100);
   const dps = (e:string) => (it[e+'Min']+it[e+'Max'])/2 * it.aps;
   it.pDps = dps('phys');
   it.eDps = dps('fire')+dps('cold')+dps('light');
@@ -428,6 +440,8 @@ export function rebuildItemStats(it) {
       if (!m?.stat || metaNames.has(m.stat)) continue;
       const stat = m.stat === 'hybridSpell' ? 'spellDamage' : m.stat;
       st[stat] = (st[stat] || 0) + m.val;
+      if (it.weaponType==='wand_1h' && stat.endsWith('Spell') && m.damageMax!=null)
+        st[stat+'Spread'] = m.damageMax-m.val;
       if (m.bonus) st[m.bonus.stat] = (st[m.bonus.stat] || 0) + m.bonus.val;
     }
   }
@@ -441,6 +455,14 @@ export function rebuildItemStats(it) {
 
   if (base) {
     rebuildWeapon(it,st,base);
+    if (it.weaponType==='wand_1h') {
+      delete st.attackCrit;
+      if (st.spellCrit) { st.spellCritPct = st.spellCrit; delete st.spellCrit; }
+      for (const e of ['fire','cold','light']) {
+        const pct = e+'SpellPct';
+        if (st[pct]) { st[e+'DmgPct'] = (st[e+'DmgPct']||0)+st[pct]; delete st[pct]; }
+      }
+    }
     if (it.rarity === 'unique') return;
     for (const key in st) if (isWeaponLocal(key)) delete st[key];
   }

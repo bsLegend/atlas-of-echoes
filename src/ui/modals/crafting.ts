@@ -265,7 +265,7 @@ export function applyOrbMutation(it, orb) {
     const outcome = VAAL_OUTCOMES[Math.floor(Math.random() * VAAL_OUTCOMES.length)];
     vaalOutcome = outcome;
     if (outcome === 'implicit') {
-      const imp = rollVaalImplicit(it.slot);
+      const imp = rollVaalImplicit(it);
       if (!Array.isArray(it.implicits)) it.implicits = [];
       const nonSeqIdx = it.implicits.findIndex(x => x && !x.fractured && !x.sequence && x.source !== 'base');
       if (nonSeqIdx >= 0) it.implicits[nonSeqIdx] = imp;
@@ -641,6 +641,7 @@ function ancientMinimum({ min, max }: { min: number; max: number }) {
 
 function bonePool(it) {
   return DESECRATED_MOD_POOL.filter(m=>{
+    if (it.cannotRollCaster && m.tags.includes('caster')) return false;
     if (m.stat === 'speed') return it.slot === 'boots';
     if (m.stat === 'extraProj') return it.offhandType === 'quiver' && it.itemLevel >= 78;
     if (m.stat === 'skillLvl') return it.slot === 'amulet' && it.itemLevel >= 50;
@@ -720,7 +721,7 @@ function ancientNote(mod: {stat:string; min:number; max:number}) {
 
 function jewelRow(it,stat:string) {
   const notable = themes[it.cluster?.theme]?.notables[stat];
-  if (notable) return {label:stat,display:fmtStats(notable)};
+  if (notable) return {label:stat,display:fmtStats(notable.stats)};
   if (stat==='effect') return {label:'Increased effect of small passives',unit:'%'};
   return {};
 }
@@ -745,7 +746,7 @@ function modifierSection(title: string, color: string, rows: ModifierRange[]) {
             <div class="px-2 pb-1 font-mono text-slate-300">${tiers.map(t =>
               `<div class="flex justify-between border-t border-slate-800 py-1">
                 <b class="${t.tier === 1 ? 'text-amber-200' : color}">T${t.tier}</b>
-                <span>iLvl ${t.minILvl}+</span><span>${format(t.min,t.max)}${t.bonus ? bonusRange(t.bonus.min,t.bonus.max) : ''}</span>
+                <span>iLvl ${t.minILvl}+</span><span>${t.highMin!=null ? format(t.min,t.lowMax)+' to '+format(t.highMin,t.max) : format(t.min,t.max)}${t.bonus ? bonusRange(t.bonus.min,t.bonus.max) : ''}</span>
               </div>`).join('')}</div>
           </details>`;
         }
@@ -803,7 +804,7 @@ export function openModifierIndex() {
     modifierSection('Desecrated · Preserved Bone', 'text-emerald-300', bones.map(m => ({
       ...m, label:STAT_META[m.stat].label, note:ancientNote(m)
     }))),
-    modifierSection('Corruption implicits · Vaal Orb', 'text-rose-300', getVaalPool(it.slot))
+    modifierSection('Corruption implicits · Vaal Orb', 'text-rose-300', getVaalPool(it))
   ].join('');
   dialog.showModal();
   list.scrollTop = 0;

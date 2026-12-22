@@ -1,3 +1,4 @@
+import { tagged, tagsForStats } from './modTags';
 import type { Item, JewelBase, StatsMap } from '../types';
 
 export const bases = ['Crimson','Viridian','Cobalt'] as const;
@@ -36,7 +37,7 @@ export const uniqueJewels:Record<string,Unique> = {
 };
 
 type Theme = { label:string; size:JewelBase; small:StatsMap; notables:Record<string,StatsMap> };
-export const themes:Record<string,Theme> = {
+const themeData:Record<string,Theme> = {
   life:{label:'Life',size:'Small',small:{hpPct:4},notables:{
     Fettle:{hp:20,hpPct:10}, 'Surging Vitality':{hpPct:8,hpRegen:12}, 'Feast of Flesh':{hpPct:8,lifeOnKill:10}}},
   shield:{label:'Energy Shield',size:'Small',small:{esPct:6},notables:{
@@ -57,6 +58,11 @@ export const themes:Record<string,Theme> = {
     'Wicked Pall':{chaosDmgPct:30}, 'Unholy Grace':{chaosDmgPct:30,atkSpd:8}, 'Unwaveringly Evil':{chaosDmgPct:35}, 'Touch of Cruelty':{chaosDmgPct:24,dotMulti:6}}},
 };
 
+export const themes = Object.fromEntries(Object.entries(themeData).map(([id,theme])=>[id,{
+  ...theme, notables:Object.fromEntries(Object.entries(theme.notables).map(([name,stats])=>
+    [name,{stats,tags:tagsForStats(...Object.keys(stats))}]))
+}]));
+
 export const jewelTier = (fx:string) => fx==='voices' ? 1 :
   uniqueJewels[fx].weight===1 ? 0 : uniqueJewels[fx].weight<=5 ? 1 : 2;
 
@@ -76,7 +82,7 @@ type BoneStat = {stat:string; min:number; max:number};
 type JewelBone = BoneStat & {label:string; bonus?:BoneStat};
 
 // A paired desecration occupies one affix. Both values roll independently.
-export const jewelBones:JewelBone[] = [
+export const jewelBones = ([
   ...['armorPct','evaPct','esPct'].flatMap(stat =>
     ['totemDmgPct','spellDamage','attackDamage'].map(damage=>({
       stat,min:5,max:10,label:'Abyssal Bulwark',bonus:{stat:damage,min:4,max:8}
@@ -85,12 +91,12 @@ export const jewelBones:JewelBone[] = [
     stat:element+'DmgPct',min:4,max:8,label:'Abyssal Breach',bonus:{stat:element+'Pen',min:4,max:7}
   })),
   ...['strPct','dexPct','intPct'].map(stat=>({stat,min:1,max:2,label:'Abyssal Potential'}))
-];
+] as JewelBone[]).map(tagged);
 
 export const corruptions = [
   {stat:'resEff',min:2,max:2,weight:1}, {stat:'dmgPct',min:4,max:5,weight:4},
   {stat:'critMulti',min:5,max:7,weight:3}, {stat:'aoe',min:4,max:5,weight:4},
-];
+].map(tagged);
 
 export function jewelPool(it:Pick<Item,'jewel'|'cluster'|'ilvl'>) {
   const prefix:Range[] = it.cluster ? [['hp',2,8],['es',3,10],['armor',12,32],['effect',10,it.ilvl>=84?35:25]]
@@ -103,6 +109,7 @@ export function jewelPool(it:Pick<Item,'jewel'|'cluster'|'ilvl'>) {
   const notables = Object.keys(themes[it.cluster?.theme]?.notables || {});
   notables.forEach((key,i)=>(it.jewel==='Large' && i>=2 ? suffix : prefix).push([key,1,1]));
   return [prefix,suffix].flatMap((pool,i)=>pool.map(([stat,min,max])=>({
+    tags:themes[it.cluster?.theme]?.notables[stat]?.tags ?? tagsForStats(stat),
     stat,min,max,kind:i?'suffix':'prefix',notable:notables.includes(stat)
   })));
 }

@@ -13,6 +13,9 @@ const sections: [string, Row[]][] = [
     ['plants', 'Grass and plants', 'Amount of foliage in outdoor maps.', [0, 100]],
     ['particles', 'Effect particles', 'Sparks, embers and debris from skills.', [20, 100]]
   ]],
+  ['Combat', [
+    ['attacks', 'Player attack opacity', 'Fades your own skills and projectiles. Enemy attacks stay fully visible.', [0, 100]]
+  ]],
   ['Light and color', [
     ['bloom', 'Bloom', 'Glow around bright things.', [0, 200]],
     ['lighting', 'Effect lighting', 'Light cast by torches, skills and projectiles.', [0, 200]],
@@ -53,7 +56,7 @@ function sync() {
     }
   }
   document.getElementById('graphicsStatus').textContent = !Engine3D.active
-    ? '3D graphics are unavailable in this browser, so only the blue light filter and frame rate limit apply.'
+    ? '3D graphics are unavailable in this browser, so only attack opacity, the blue light filter and the frame rate limit apply.'
     : graphics.mode === 'auto' ? `Auto is using ${title(graphics.auto)} detail.`
     : graphics.mode === 'custom' ? 'Using your own detail settings.' : `Using the ${title(graphics.mode)} preset.`;
 }

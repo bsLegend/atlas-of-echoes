@@ -161,29 +161,33 @@ export function effects(group, renderer) {
   splat.frustumCulled = false;
   fieldScene.add(splat);
   shared.uField.value = fieldTarget.texture;
-  let splats = 0, now = 0, budget = 600, fraction = 1, density = 1;
+  let splats = 0, now = 0, budget = 600, fraction = 1, density = 1, fade = 1;
   const flashes: { x: number; z: number; r: number; c: RGB; i: number; at: number; life: number }[] = [];
-  const sheets: { x: number; z: number; r: number; at: number }[] = [];
-  const recent: { x: number; z: number; r: number; at: number }[] = [];
+  const sheets: { x: number; z: number; r: number; at: number; fade: number }[] = [];
+  const recent: { x: number; z: number; r: number; at: number; fade: number }[] = [];
 
   function particle(p: typeof lasting, birth: number, kind: number, x, y, z, vx, vy, vz, size, life, c: RGB, alpha, gravity, drag, grow, add) {
+    if (!fade) return;
     const o = p.next();
     if (o < 0) return;
     const d = p.data;
     d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = size; d[o + 4] = vx; d[o + 5] = vy; d[o + 6] = vz; d[o + 7] = kind === Trail ? 0 : random() * 6.28;
-    d[o + 8] = c[0]; d[o + 9] = c[1]; d[o + 10] = c[2]; d[o + 11] = alpha; d[o + 12] = kind; d[o + 13] = birth; d[o + 14] = life; d[o + 15] = random();
+    d[o + 8] = c[0]; d[o + 9] = c[1]; d[o + 10] = c[2]; d[o + 11] = alpha * fade; d[o + 12] = kind; d[o + 13] = birth; d[o + 14] = life; d[o + 15] = random();
     d[o + 16] = gravity; d[o + 17] = drag; d[o + 18] = grow; d[o + 19] = add;
   }
   function decal(p: typeof lasting, kind: number, x, y, z, r, life, c: RGB, alpha = 1, angle = 0, arg = 0, tilt = 0) {
+    if (!fade) return;
     const o = p.next();
     if (o < 0) return;
     const d = p.data;
-    d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = r; d[o + 4] = c[0]; d[o + 5] = c[1]; d[o + 6] = c[2]; d[o + 7] = alpha;
+    d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = r; d[o + 4] = c[0]; d[o + 5] = c[1]; d[o + 6] = c[2]; d[o + 7] = alpha * fade;
     d[o + 8] = kind; d[o + 9] = now; d[o + 10] = life; d[o + 11] = random(); d[o + 12] = angle; d[o + 13] = arg; d[o + 14] = tilt; d[o + 15] = 0;
   }
   const dust: Record<string, RGB> = { warm: [.1, .08, .075], cold: [.2, .32, .5], void: [.13, .05, .2], venom: [.06, .14, .04] };
 
   const fx = {
+    /** Opacity of everything added until the next call. */
+    fade(alpha = 1) { fade = alpha; },
     emit(kind: number, x: number, y: number, z: number, vx: number, vy: number, vz: number, size: number, life: number, c: RGB, alpha = 1, gravity = 0, drag = 0, grow = 0, add = 1) {
       particle(lasting, now, kind, x, y, z, vx, vy, vz, size, life, c, alpha, gravity, drag, grow, add);
     },
@@ -192,13 +196,14 @@ export function effects(group, renderer) {
       particle(instant, now, kind, x, y, z, vx, vy, vz, size, 1, c, alpha, 0, 0, 0, 1);
     },
     light(x: number, z: number, r: number, c: RGB, i: number) {
-      if (splats >= 900) return;
+      if (splats >= 900 || !fade) return;
+      i *= fade;
       const o = splats++ * 8;
       splatData[o] = x; splatData[o + 1] = z; splatData[o + 2] = r; splatData[o + 4] = c[0] * i; splatData[o + 5] = c[1] * i; splatData[o + 6] = c[2] * i;
     },
-    flash(x: number, z: number, r: number, c: RGB, i: number, life: number) { if (flashes.length < 160) flashes.push({ x, z, r, c, i, at: now, life }); },
+    flash(x: number, z: number, r: number, c: RGB, i: number, life: number) { if (fade && flashes.length < 160) flashes.push({ x, z, r, c, i: i * fade, at: now, life }); },
     /** Scales an emission count so huge fights thin out evenly. */
-    count(n: number) { const k = Math.round(n * fraction * density + random() * .5); budget -= k; return k; },
+    count(n: number) { if (!fade) return 0; const k = Math.round(n * fraction * density + random() * .5); budget -= k; return k; },
     zone(x: number, y: number, z: number, r: number, color: string, alpha: number, lively = 0) { decal(zones, Zone, x, y, z, r, 1, glow(color), alpha * 1.15, 0, lively); },
     telegraph(x: number, z: number, r: number, color: string, progress: number) { decal(zones, Telegraph, x, 2.4, z, r, 1, glow(color), .9, 0, min(.975, progress)); },
     holy(x: number, z: number, r: number, color: string, alpha: number) { decal(zones, Holy, x, 2.2, z, r, 1, glow(color), alpha); fx.light(x, z, r * 1.2, glow(color), .5 * alpha); },
@@ -206,9 +211,10 @@ export function effects(group, renderer) {
     sigil(x: number, z: number, r: number, color: string, life = 1.4) { const c = glow(color); decal(marks, Sigil, x, 2, z, r, life, c); fx.flash(x, z, r * 2, c, 1.6, life); },
     seal(x: number, z: number, r: number, color: string, alpha: number) {
       // A held sigil: sit in the middle of its lifetime every frame.
+      if (!fade) return;
       const o = zones.next(), d = zones.data, c = glow(color);
       if (o < 0) return;
-      d[o] = x; d[o + 1] = 2; d[o + 2] = z; d[o + 3] = r; d[o + 4] = c[0]; d[o + 5] = c[1]; d[o + 6] = c[2]; d[o + 7] = alpha; d[o + 8] = Sigil; d[o + 9] = now - .5; d[o + 10] = 1; d[o + 11] = 0; d[o + 12] = d[o + 13] = d[o + 14] = 0;
+      d[o] = x; d[o + 1] = 2; d[o + 2] = z; d[o + 3] = r; d[o + 4] = c[0]; d[o + 5] = c[1]; d[o + 6] = c[2]; d[o + 7] = alpha * fade; d[o + 8] = Sigil; d[o + 9] = now - .5; d[o + 10] = 1; d[o + 11] = 0; d[o + 12] = d[o + 13] = d[o + 14] = 0;
     },
     wave(x: number, z: number, r: number, c: RGB, life = .5, alpha = 1) { decal(marks, Wave, x, 3, z, r, life, c, alpha); },
     slash(x: number, y: number, z: number, angle: number, r: number, color: string, side = 1) {
@@ -218,17 +224,19 @@ export function effects(group, renderer) {
       fx.flash(x + cos(angle) * r * .5, z + sin(angle) * r * .5, r * 2.2, c, 1.1, .2);
     },
     cyclone(x: number, z: number, r: number, spin: number, color: string, dt: number) {
+      if (!fade) return;
       const c = glow(color);
       for (let i = 0; i < 2; i++) { const o = zones.next(), d = zones.data; if (o < 0) break;
-        d[o] = x; d[o + 1] = 24 + i * 6; d[o + 2] = z; d[o + 3] = r; d[o + 4] = c[0]; d[o + 5] = c[1]; d[o + 6] = c[2]; d[o + 7] = 1.15; d[o + 8] = Arc; d[o + 9] = now - .4; d[o + 10] = 1; d[o + 11] = .3; d[o + 12] = -spin + i * PI; d[o + 13] = 0; d[o + 14] = .05 * (i ? 1 : -1); d[o + 15] = 0; }
+        d[o] = x; d[o + 1] = 24 + i * 6; d[o + 2] = z; d[o + 3] = r; d[o + 4] = c[0]; d[o + 5] = c[1]; d[o + 6] = c[2]; d[o + 7] = 1.15 * fade; d[o + 8] = Arc; d[o + 9] = now - .4; d[o + 10] = 1; d[o + 11] = .3; d[o + 12] = -spin + i * PI; d[o + 13] = 0; d[o + 14] = .05 * (i ? 1 : -1); d[o + 15] = 0; }
       fx.vortex(x, 5, z, r * 1.05, c, .55);
       fx.light(x, z, r * 2.4, c, .9);
       for (let i = fx.count(dt * 90); i > 0; i--) { const a = around(PI); fx.emit(Spark, x + cos(a) * r * .92, between(12, 34), z + sin(a) * r * .92, -sin(a) * 230, between(10, 120), cos(a) * 230, between(.6, 1.3), between(.2, .5), c, 1, -260, 1.4); }
       for (let i = fx.count(dt * 45); i > 0; i--) { const a = around(PI); fx.emit(Smoke, x + cos(a) * r * .8, 5, z + sin(a) * r * .8, -sin(a) * 140, between(5, 30), cos(a) * 140, between(14, 26), between(.4, .9), dust.warm, .35, 0, 2, 36, 0); }
     },
     bolt(x1: number, y1: number, z1: number, x2: number, y2: number, z2: number, color: string, life = .3, width = 7) {
+      if (!fade) return;
       const c = glow(color), jag = element(color) === 'volt' || element(color) === 'holy' || element(color) === 'cold', length = hypot(x2 - x1, z2 - z1);
-      const line = (ax, ay, az, bx, by, bz, w, amp, l) => { const o = bolts.next(), d = bolts.data; d[o] = ax; d[o + 1] = ay; d[o + 2] = az; d[o + 3] = w; d[o + 4] = bx; d[o + 5] = by; d[o + 6] = bz; d[o + 7] = random() * 9; d[o + 8] = c[0]; d[o + 9] = c[1]; d[o + 10] = c[2]; d[o + 11] = 1; d[o + 12] = now; d[o + 13] = l; d[o + 14] = amp; d[o + 15] = 0; };
+      const line = (ax, ay, az, bx, by, bz, w, amp, l) => { const o = bolts.next(), d = bolts.data; d[o] = ax; d[o + 1] = ay; d[o + 2] = az; d[o + 3] = w; d[o + 4] = bx; d[o + 5] = by; d[o + 6] = bz; d[o + 7] = random() * 9; d[o + 8] = c[0]; d[o + 9] = c[1]; d[o + 10] = c[2]; d[o + 11] = fade; d[o + 12] = now; d[o + 13] = l; d[o + 14] = amp; d[o + 15] = 0; };
       line(x1, y1, z1, x2, y2, z2, width, jag ? min(24, length * .14) : 1.5, life);
       if (jag) { line(x1, y1, z1, x2, y2, z2, width * .45, min(34, length * .2), life * .6);
         for (let i = 0; i < 2 * fraction; i++) { const t = between(.2, .9), x = x1 + (x2 - x1) * t, z = z1 + (z2 - z1) * t; line(x, y1 + (y2 - y1) * t, z, x + around(46), max(2, y1 + around(24)), z + around(46), width * .4, 9, life * .7); } }
@@ -247,10 +255,12 @@ export function effects(group, renderer) {
     /** Area impact, dressed by the element its colour stands for. */
     impact(x: number, z: number, r: number, color: string) {
       // Dozens of explosions on one pack merge into a single readable blast.
+      // A faded one never stands in for one that should be easier to see.
+      if (!fade) return;
       let crowded = 0;
-      for (const q of recent) if (now - q.at < .14 && hypot(q.x - x, q.z - z) < (q.r + r) * .3) crowded++;
+      for (const q of recent) if (q.fade >= fade && now - q.at < .14 && hypot(q.x - x, q.z - z) < (q.r + r) * .3) crowded++;
       if (recent.length > 40) recent.shift();
-      recent.push({ x, z, r, at: now });
+      recent.push({ x, z, r, at: now, fade });
       const c = glow(color), e = element(color), small = r < 48, k = min(1.7, r / 85) / (1 + crowded * .8);
       if (crowded > 5) return;
       if (crowded < 3) fx.wave(x, z, r * 1.3, c, small ? .32 : .5, (.35 + .5 * fraction) / (1 + crowded * .7));
@@ -258,7 +268,7 @@ export function effects(group, renderer) {
       if (e === 'cold') {
         // Rime spreads as one sheet: skip ground that is still frozen over.
         while (sheets.length && now - sheets[0].at > 1.3) sheets.shift();
-        if (!small && !sheets.some(q => hypot(q.x - x, q.z - z) < q.r * .85)) { sheets.push({ x, z, r, at: now }); decal(marks, Frost, x, 1.4, z, r * 1.02, 1.7, c, .95 / (1 + sheets.length * .07)); }
+        if (!small && !sheets.some(q => q.fade >= fade && hypot(q.x - x, q.z - z) < q.r * .85)) { sheets.push({ x, z, r, at: now, fade }); decal(marks, Frost, x, 1.4, z, r * 1.02, 1.7, c, .95 / (1 + sheets.length * .07)); }
         for (let i = fx.count(20 * k); i > 0; i--) { const a = around(PI), v = between(60, 300); fx.emit(Spark, x, 14, z, cos(a) * v, between(20, 220), sin(a) * v, between(.6, 1.5), between(.3, .9), [.6, .85, 1], 1, -300, 1.6); }
         for (let i = fx.count(9 * k); i > 0; i--) { const a = around(PI), v = between(50, 170); fx.emit(Smoke, x, 10, z, cos(a) * v, between(4, 30), sin(a) * v, between(18, 38), between(.6, 1.2), dust.cold, .26, 0, 2.4, 30, .4); }
         for (let i = fx.count(8 * k); i > 0; i--) { const a = around(PI), v = between(40, 160); fx.emit(Chip, x, 12, z, cos(a) * v, between(80, 220), sin(a) * v, between(1.4, 3.6), between(.5, .9), [.45, .8, 1.3], .9, -560, .6); }
@@ -271,7 +281,7 @@ export function effects(group, renderer) {
       }
       if (e === 'volt' || e === 'holy') {
         decal(marks, Rays, x, 4, z, r * 1.1, .34, c);
-        if (e === 'volt') for (let i = 0; i < 3 * fraction; i++) { const a = around(PI), o = bolts.next(), d = bolts.data; d[o] = x; d[o + 1] = 16; d[o + 2] = z; d[o + 3] = 4; d[o + 4] = x + cos(a) * r * .9; d[o + 5] = 5; d[o + 6] = z + sin(a) * r * .9; d[o + 7] = random() * 9; d[o + 8] = c[0]; d[o + 9] = c[1]; d[o + 10] = c[2]; d[o + 11] = 1; d[o + 12] = now; d[o + 13] = .24; d[o + 14] = r * .13; d[o + 15] = 0; }
+        if (e === 'volt') for (let i = 0; i < 3 * fraction; i++) { const a = around(PI), o = bolts.next(), d = bolts.data; d[o] = x; d[o + 1] = 16; d[o + 2] = z; d[o + 3] = 4; d[o + 4] = x + cos(a) * r * .9; d[o + 5] = 5; d[o + 6] = z + sin(a) * r * .9; d[o + 7] = random() * 9; d[o + 8] = c[0]; d[o + 9] = c[1]; d[o + 10] = c[2]; d[o + 11] = fade; d[o + 12] = now; d[o + 13] = .24; d[o + 14] = r * .13; d[o + 15] = 0; }
         for (let i = fx.count(24 * k); i > 0; i--) { const a = around(PI), v = between(80, 340); fx.emit(e === 'holy' && i % 3 === 0 ? Star : Spark, x, 16, z, cos(a) * v, between(20, 260), sin(a) * v, e === 'holy' && i % 3 === 0 ? between(4, 9) : between(.7, 1.6), between(.3, .8), c, 1, -340, 1.8); }
         return;
       }
@@ -283,10 +293,11 @@ export function effects(group, renderer) {
     },
     begin(t: number, dt: number, detail: number) {
       if (t < now - .5) { lasting.clear(); marks.clear(); bolts.clear(); flashes.length = recent.length = sheets.length = 0; }
-      now = t; density = detail; splats = 0;
+      now = t; density = detail; splats = 0; fade = 1;
       budget = min(520, budget + dt * 5200); fraction = min(1, max(.12, budget / 300));
     },
     finish() {
+      fade = 1;
       for (let i = flashes.length - 1; i >= 0; i--) { const f = flashes[i], k = 1 - (now - f.at) / f.life; if (k <= 0) { flashes[i] = flashes[flashes.length - 1]; flashes.pop(); continue; } fx.light(f.x, f.z, f.r, f.c, f.i * k * k); }
       for (const p of [lasting, instant, marks, zones, bolts]) p.finish();
       splatGeo.instanceCount = splats;

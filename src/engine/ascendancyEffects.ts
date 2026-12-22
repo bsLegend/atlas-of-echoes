@@ -48,7 +48,7 @@ function ready(key: string, duration: number) {
 }
 
 function pulse(at: StatsMap, r: number, color: string, text?: string) {
-  runtime.effects.push({ type:'nova', x:at.x, y:at.y, r, life:0.35, maxLife:0.35, color });
+  runtime.effects.push({mine:true, type:'nova', x:at.x, y:at.y, r, life:0.35, maxLife:0.35, color });
   if (text) spawnFloater(at.x,at.y-48,text,color,true);
 }
 
@@ -221,7 +221,7 @@ on('ASCENDANCY_FLASK', ({ type, boost, damage, duration }) => {
   }
   if (f.brewConcoction && ready('brew',1.5)) {
     const at = { x:runtime.mouse.wx, y:runtime.mouse.wy };
-    runtime.effects.push({ type:'beam', x1:runtime.player.x,y1:runtime.player.y,x2:at.x,y2:at.y,life:0.2,maxLife:0.2,color:'#bef264' });
+    runtime.effects.push({mine:true, type:'beam', x1:runtime.player.x,y1:runtime.player.y,x2:at.x,y2:at.y,life:0.2,maxLife:0.2,color:'#bef264' });
     pulse(at,155,'#a3e635','Acidic Concoction');
     for (const e of nearby(at,155)) {
       e.wither = 4;

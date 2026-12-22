@@ -31,13 +31,13 @@ export function heraldKill(e,st) {
       n.ashBurn = ash.baseDuration;
       n.ashBurnDps = dps;
     }
-    runtime.effects.push({type:'nova',x:e.x,y:e.y,r,life:.26,maxLife:.26,color:ash.color});
+    runtime.effects.push({mine:true,type:'nova',x:e.x,y:e.y,r,life:.26,maxLife:.26,color:ash.color});
     audio.playAshBurn();
   }
   if (ice && e.ailments?.isFrozen) {
     const r = ice.aoeRadius*(1+st.aoe/100);
     const hit = secondary(st,ice);
-    runtime.effects.push({type:'nova',x:e.x,y:e.y,r,life:.24,maxLife:.24,color:ice.color});
+    runtime.effects.push({mine:true,type:'nova',x:e.x,y:e.y,r,life:.24,maxLife:.24,color:ice.color});
     hitEnemiesInRadius(e.x,e.y,r,hit.totalDmg,hit.dominantElem,[],ice.id,false,true,hit.dmgMap,{exactRadius:true});
   }
 }
@@ -62,7 +62,7 @@ function crawlerAttack(c,sk,target) {
       if (Math.cos(Math.atan2(e.y-c.y,e.x-c.x)-c.angle)>.25)
         applyDamage(e,dmg,'phys',[],null,false,true,dmgMap,proxyHit);
     }
-    runtime.effects.push({type:'nova',x:c.x+dx*.5,y:c.y+dy*.5,r:45,life:.15,maxLife:.15,color:sk.color});
+    runtime.effects.push({mine:true,type:'nova',x:c.x+dx*.5,y:c.y+dy*.5,r:45,life:.15,maxLife:.15,color:sk.color});
     return;
   }
   const mortar = attack===2;
@@ -87,7 +87,7 @@ export function updateHeralds(dt:number,st) {
       const target = nearbyTargets(p,thunder.range)[0];
       if (!target) continue;
       const hit = secondary(st,thunder);
-      runtime.effects.push({type:'beam',x1:target.x-20,y1:target.y-125,x2:target.x,y2:target.y,life:.16,maxLife:.16,color:thunder.color});
+      runtime.effects.push({mine:true,type:'beam',x1:target.x-20,y1:target.y-125,x2:target.x,y2:target.y,life:.16,maxLife:.16,color:thunder.color});
       applyDamage(target,hit.totalDmg,hit.dominantElem,[],thunder.id,false,true,hit.dmgMap);
     }
     if (storm.remaining<=1e-9 && runtime.storm===storm) runtime.storm = undefined;

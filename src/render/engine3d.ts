@@ -20,7 +20,7 @@ import { Chip, Fire, Glow, Orb, Smoke, Spark, Star, Trail, effects, element, glo
 import { chartMaterial, cloudTexture } from './astral/ground';
 import { moodOf } from './astral/moods';
 import { postPipeline, skylight } from './astral/pipeline';
-import { governor } from './astral/quality';
+import { governor, graphics } from './astral/quality';
 import { heroNames, loadSculpture, mobNames, propNames } from './astral/sculptures';
 import { fieldSpan, initShared, rgb, shared } from './astral/shared';
 import { buildWorld, disposeWorld, shaftOf } from './astral/world';
@@ -265,14 +265,14 @@ export const Engine3D = {
   _batches() {
     this.models ??= modelInstances(this.dynGroup,this.frustum);
     this.effectBatches ??= {
-      toads: effectBatch(this.dynGroup,new THREE.SphereGeometry(6.5,10,8),{transparent:false}),
+      toads: effectBatch(this.dynGroup,new THREE.SphereGeometry(6.5,10,8),{}),
       beams: effectBatch(this.dynGroup,new THREE.BoxGeometry(1,1,1),{}),
       rings: effectBatch(this.dynGroup,this._geo('fx_ring',boundaryGeometry),boundaryStyle,null,7)
     };
     this.shots ??= {
       waves: effectBatch(this.dynGroup,pulseGeometry(),{side:THREE.DoubleSide,depthWrite:false,toneMapped:false}),
       arrows: effectBatch(this.dynGroup,arrowGeometry(),{},arrowMaterial),
-      shards: effectBatch(this.dynGroup,new THREE.OctahedronGeometry(1),{transparent:false,toneMapped:false})
+      shards: effectBatch(this.dynGroup,new THREE.OctahedronGeometry(1),{toneMapped:false})
     };
   },
 
@@ -531,7 +531,9 @@ export const Engine3D = {
       hero.swungAt = t;
       hero.strike = hero.rate > 4 ? .24 : .1;
       hero.left = !hero.left;
+      fx.fade(graphics.attacks);
       if (meleeClasses.has(state.classId) && runtime.projectiles.length <= hero.shots) fx.slash(p.x, 26, p.y, p.aimAng || 0, 62*heroScale3D, state.classId === 'assassin' ? '#b98cff' : state.classId === 'druid' ? '#ffd87a' : '#ff9a5c', hero.left ? 1 : -1);
+      fx.fade();
     }
     hero.shots = runtime.projectiles.length;
     hero.swing = p.swingT;
@@ -546,7 +548,9 @@ export const Engine3D = {
       hero.aura = 1.1; hero.tint = [.55, .75, 1, 0];
       this.actors.draw(f, hero, p.x, 0, p.y, Math.PI/2 - (p.aimAng || 0) + hero.turn*Math.min(1,hero.spin*1.2), heroScale3D*1.06, pixelScale*52);
     } else loadSculpture(state.classId || 'berserker');
+    fx.fade(graphics.attacks);
     if (hero.spin > .05) fx.cyclone(p.x, p.y, 58*heroScale3D, hero.turn, '#8fb4ff', dt);
+    fx.fade();
 
     this.heroRig.esDome.visible = p.maxEs > 0 && p.es > 0;
     const shield = this.heroRig.esDome;
@@ -727,12 +731,15 @@ export const Engine3D = {
 
     // Shared batches for boundaries and encounter markers.
     const batches = this.effectBatches, shots = this.shots;
+    // The player's own attacks fade with their setting. Everything else stays solid.
+    let own = 1;
+    const setOwner = (mine) => fx.fade(own = mine ? graphics.attacks : 1);
     const placeDisc = (x,y,z,rad,color,opacity) => fx.zone(x,y,z,rad,color,opacity);
     const placeRing = (x,y,z,rad,color,opacity) =>
-      batches.rings.add(x,y,z,-Math.PI/2,0,rad,rad,1,color,opacity);
+      batches.rings.add(x,y,z,-Math.PI/2,0,rad,rad,1,color,opacity*own);
     const placeBeam3D = (x1,z1,x2,z2,y,w,color,opacity) => {
       const dx = x2-x1, dz = z2-z1, len = Math.max(4,Math.hypot(dx,dz));
-      batches.beams.add((x1+x2)/2,y,(z1+z2)/2,0,Math.atan2(dx,dz),w,w*.7,len,color,opacity);
+      batches.beams.add((x1+x2)/2,y,(z1+z2)/2,0,Math.atan2(dx,dz),w,w*.7,len,color,opacity*own);
     };
     const pillar = (x,z,h,width,color,alpha) => {
       const c = glow(color);
@@ -817,7 +824,8 @@ export const Engine3D = {
     // Elemental & stylized 3D Projectiles (oriented along travel direction)
     // Light from a volley is shared out, so hundreds of arrows glow like dozens.
     const volley = Math.min(1, 26 / Math.max(1, runtime.projectiles.length)), reachSq = (cullR+100)**2;
-    for (const pr of runtime.projectiles) {
+    setOwner(true);
+    if (own) for (const pr of runtime.projectiles) {
       const px = pr.x-p.x, py = pr.y-p.y;
       if (px*px+py*py > reachSq) continue;
       const speed = Math.hypot(pr.vx,pr.vy) || 1, ux = pr.vx/speed, uz = pr.vy/speed;
@@ -833,7 +841,7 @@ export const Engine3D = {
       }
       if (bowShot(pr)) {
         const reach = Math.min(92, 26+speed*.07);
-        shots.arrows.add(pr.x,20,pr.y,0,angle,1,1,1,color,1);
+        shots.arrows.add(pr.x,20,pr.y,0,angle,1,1,1,color,own);
         fx.sprite(Trail,pr.x-ux*6,20,pr.y-uz*6,3.4,c,.8,-ux*reach,0,-uz*reach);
         fx.light(pr.x,pr.y,110,c,.8*volley);
         if (Math.random()<dt*7*volley) fx.emit(Spark,pr.x,20,pr.y,-pr.vx*.12,14,-pr.vy*.12,.9,.3,c,1,-60);
@@ -846,8 +854,8 @@ export const Engine3D = {
       fx.light(pr.x,pr.y,sphere ? 230 : 160,c,(sphere ? 1.8 : 1.2)*Math.max(volley,.3));
       if (pr.isFreezingPulse) {
         const r = 28*(1-progress*.35);
-        shots.waves.add(pr.x,height,pr.y,0,angle,r,1,r,color,.9);
-        shots.waves.add(pr.x,height,pr.y,0,angle,r*.78,1,r*.78,'#e0faff',.7);
+        shots.waves.add(pr.x,height,pr.y,0,angle,r,1,r,color,.9*own);
+        shots.waves.add(pr.x,height,pr.y,0,angle,r*.78,1,r*.78,'#e0faff',.7*own);
         fx.sprite(Glow,pr.x,height,pr.y,r*1.3,c,.6);
         for (let i=fx.count(dt*26);i>0;i--) fx.emit(Smoke,pr.x,14,pr.y,pr.vx*.2,8,pr.vy*.2,14,.6,[.2,.32,.5],.3,0,2,22,.4);
         continue;
@@ -859,9 +867,10 @@ export const Engine3D = {
       else if (Math.random()<dt*22*Math.max(volley,.25)) fx.emit(kind==='cold' ? Chip : Spark,pr.x,height,pr.y,Math.random()*70-35,Math.random()*70,Math.random()*70-35,kind==='cold'?1.8:1.1,.5,c,1,-160);
       if (!sphere && !burning) {
         const width = pr.isEtherealKnife ? 4 : 2.6;
-        shots.shards.add(pr.x,height,pr.y,0,angle,width,1.8,pr.isEtherealKnife ? 14 : 10,pr.isEtherealKnife ? '#edfaff' : color,1);
+        shots.shards.add(pr.x,height,pr.y,0,angle,width,1.8,pr.isEtherealKnife ? 14 : 10,pr.isEtherealKnife ? '#edfaff' : color,own);
       }
     }
+    setOwner(false);
     for (const ep of runtime.enemyProjs) {
       const px = ep.x-p.x, py = ep.y-p.y;
       if (px*px+py*py > reachSq) continue;
@@ -1199,12 +1208,14 @@ export const Engine3D = {
       // Impacts are handed to the effect system once; it animates them from there.
       const fresh = !this.shown.has(ef);
       if (fresh) this.shown.add(ef);
+      setOwner(ef.mine);
+      if (!own) return;
       if (ef.skillId === 'rain_of_arrows' && ef.type === 'nova') {
         for (let i=0;i<14;i++) {
           const r = ef.r*Math.sqrt((i+.5)/14)*.9;
           const h = Math.max(0,160*a-36-i%4*11);
           shots.arrows.add(ef.x+r*Math.cos(i*2.4),h,ef.y+r*Math.sin(i*2.4),
-            Math.PI/2,0,1,1,Math.min(1,a*4),ef.color,1);
+            Math.PI/2,0,1,1,Math.min(1,a*4),ef.color,own);
           if (h) fx.sprite(Trail,ef.x+r*Math.cos(i*2.4),h,ef.y+r*Math.sin(i*2.4),3,glow(ef.color || '#fde047'),.6,0,60,0);
         }
       }
@@ -1223,7 +1234,7 @@ export const Engine3D = {
         const angle = Math.atan2(ef.x-ef.ox,ef.y-ef.oy);
         const part = (side,forward,up,w,h,len,color) => {
           batches.toads.add(x+side*Math.cos(angle)+forward*Math.sin(angle),height+up,
-            z-side*Math.sin(angle)+forward*Math.cos(angle),0,angle,w,h,len,color,1);
+            z-side*Math.sin(angle)+forward*Math.cos(angle),0,angle,w,h,len,color,own);
         };
         placeDisc(x,2,z,12,'#581c87',0.35);
         fx.light(x,z,110,glow(ef.color),.9);
@@ -1257,12 +1268,12 @@ export const Engine3D = {
         for (let j=0;j<8;j++) {
           const theta=t*1.6+j*Math.PI/4, radius=ef.r*(.55+.25*(j%2));
           shots.shards.add(ef.x+radius*Math.cos(theta),5,ef.y+radius*Math.sin(theta),
-            0,-theta,2,3,9,ef.color,opacity);
+            0,-theta,2,3,9,ef.color,opacity*own);
         }
       } else if (ef.type==='gem_arc') {
         if (fresh) fx.slash(ef.x,18,ef.y,ef.ang || 0,ef.r,ef.color || '#ffb56c');
       } else if (ef.type==='lingering_blade') {
-        shots.shards.add(ef.x,12,ef.y,0,.4,3,17,2,ef.color,a);
+        shots.shards.add(ef.x,12,ef.y,0,.4,3,17,2,ef.color,a*own);
         fx.sprite(Glow,ef.x,14,ef.y,20,glow(ef.color),.4*a);
       } else if (ef.type==='remnant' || ef.fuse || ef.pod) {
         const at=ef.target||ef, h=ef.fuse?50:9;
@@ -1305,7 +1316,8 @@ export const Engine3D = {
       }
     });
 
-    if (Array.isArray(runtime.consecratedZones)) {
+    setOwner(true);
+    if (own && Array.isArray(runtime.consecratedZones)) {
       runtime.consecratedZones.forEach(cz => {
         if (Math.hypot(cz.x - p.x, cz.y - p.y) > cullR) return;
         const a = Math.max(0.15, Math.min(1, cz.t / Math.max(0.1, cz.maxT || 4.0)));
@@ -1314,6 +1326,7 @@ export const Engine3D = {
       });
     }
 
+    setOwner(false);
     if (runtime.mode === 'map' && Array.isArray(runtime.shrines)) {
       runtime.shrines.forEach(sh => {
         if (sh.claimed || Math.hypot(sh.x - p.x, sh.y - p.y) > cullR + SHRINE_AURA_RADIUS) return;
@@ -1331,7 +1344,8 @@ export const Engine3D = {
       placeRing(p.x, 3.6, p.y, prRad * 0.92, '#facc15', 0.55);
     }
 
-    if (p.rfActive) {
+    setOwner(true);
+    if (own && p.rfActive) {
       const rfRad = runtime.player.rfRadius;
       fx.zone(p.x, 1.9, p.y, rfRad, '#ea580c', .42 + Math.sin(t * 9) * .06, 1);
       fx.light(p.x, p.y, rfRad*1.7, glow('#fb923c'), 1.5);
@@ -1349,6 +1363,7 @@ export const Engine3D = {
       const px = pt.x-p.x, py = pt.y-p.y;
       if (px*px+py*py > cullRSq) continue;
       const a = Math.max(0.1, pt.life / (pt.maxLife || 0.35));
+      setOwner(pt.mine);
       fx.sprite(Spark,pt.x,12+(1-a)*22,pt.y,(pt.sz||4)*.34,glow(pt.color||'#fb923c'),a,pt.vx || 0,30*a,pt.vy || 0);
       if (++sparks===220) break;
     }

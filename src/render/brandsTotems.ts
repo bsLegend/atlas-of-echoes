@@ -3,6 +3,7 @@ import { runtime } from '../state/store';
 import { attachmentRange } from '../engine/brands';
 import { hardware, bronze, gold, iron, ivory } from './leagueHardware';
 import { tau } from './leagueGeometry';
+import { graphics } from './astral/quality';
 
 function model(kind:string) {
   const h = hardware();
@@ -58,8 +59,22 @@ function take(parent,key,build) {
   return item;
 }
 
+// Totems are allies on the field and stay solid. Brands and impacts are attacks
+// and fade. Their materials are always transparent, so moving the slider never
+// compiles another shader.
+const attackMaterials:{material:any;opacity:number}[] = [];
+function attack(object) {
+  object.traverse(({material}) => {
+    if (!material) return;
+    material.transparent = true;
+    attackMaterials.push({material,opacity:material.opacity});
+  });
+  return object;
+}
+
 export function syncBrandsTotems(parent,time,st,models) {
   for (const pool of pools.values()) pool.used=0;
+  const fade = graphics.attacks;
   for (const t of runtime.totems) {
     const mesh = take(parent,t.totemKind,()=>model(t.totemKind));
     mesh.position.set(t.x,0,t.y);
@@ -67,7 +82,7 @@ export function syncBrandsTotems(parent,time,st,models) {
     mesh.rotation.y = t.totemKind==='spell' ? time*0.65 : -(t.aimAng||0)-Math.PI/2;
     mesh.rotation.z = t.hitFlash>0 ? Math.sin(time*85)*0.07 : 0;
   }
-  for (const b of runtime.brands) {
+  if (fade) for (const b of runtime.brands) {
     const attached = b.attachedEnemyId!=null;
     const disc = take(parent,b.skillId,()=>{
       const h=hardware(), color=Number.parseInt(SKILLS[b.skillId].color.slice(1),16);
@@ -78,35 +93,35 @@ export function syncBrandsTotems(parent,time,st,models) {
         h.strand(color,[[20*Math.cos(a),20*Math.sin(a),0],[20*Math.cos(a+tau/3),20*Math.sin(a+tau/3),0]],0.8,true);
         h.shard(color,[24*Math.cos(a),24*Math.sin(a),0],[2,3,2],a,true);
       }
-      return h.finish();
+      return attack(h.finish());
     });
     disc.position.set(b.x,attached ? 64+3*Math.sin(time*5) : 3,b.y);
     disc.rotation.set(attached ? -0.5 : -Math.PI/2,0,time*1.6);
     disc.scale.setScalar(attached ? 0.8+0.12*Math.sin(time*8) : 1);
     if (!attached) {
-      const ring=take(parent,b.skillId+'-range',()=>new THREE.Mesh(new THREE.RingGeometry(0.992,1,96),
-        new THREE.MeshBasicMaterial({color:SKILLS[b.skillId].color,transparent:true,opacity:0.23,depthWrite:false})));
+      const ring=take(parent,b.skillId+'-range',()=>attack(new THREE.Mesh(new THREE.RingGeometry(0.992,1,96),
+        new THREE.MeshBasicMaterial({color:SKILLS[b.skillId].color,transparent:true,opacity:0.23,depthWrite:false}))));
       ring.position.set(b.x,2,b.y);
       ring.rotation.x=-Math.PI/2;
       ring.scale.setScalar(attachmentRange(st,b.recalledRangeBonusPct));
     }
   }
-  for (const m of runtime.brandMeteors) {
+  if (fade) for (const m of runtime.brandMeteors) {
     const meteor=take(parent,'meteor',()=>{
       const h=hardware();
       h.oval(0xff7c18,[0,0,0],[16,18,16],true);
       h.oval(0xffec94,[0,-3,6],[12,14,12],true);
       for (const x of [-9,0,9]) h.strand(0xff4b15,[[x,4,0],[x+5,35,0],[x,70-Math.abs(x)*2,0]],[7,4,0.1],true);
-      return h.finish();
+      return attack(h.finish());
     });
     const f=m.delay/m.maxDelay;
     meteor.position.set(m.x,12+240*f,m.y);
-    const ring=take(parent,'impact',()=>new THREE.Mesh(new THREE.RingGeometry(0.96,1,64),new THREE.MeshBasicMaterial({color:0xff7c18})));
+    const ring=take(parent,'impact',()=>attack(new THREE.Mesh(new THREE.RingGeometry(0.96,1,64),new THREE.MeshBasicMaterial({color:0xff7c18}))));
     ring.rotation.x=-Math.PI/2;
     ring.position.set(m.x,3,m.y);
     ring.scale.setScalar(m.radius*(0.1+0.9*f));
   }
-  for (const ef of runtime.effects) {
+  if (fade) for (const ef of runtime.effects) {
     if (!ef.eruption) continue;
     const crystal=ef.eruption==='crystalfall';
     const group=take(parent,ef.eruption,()=>{
@@ -127,13 +142,14 @@ export function syncBrandsTotems(parent,time,st,models) {
           h.shard(0xff6918,[x,11,z],[4,9+i%3*6,5],angle,true);
         }
       }
-      return h.finish();
+      return attack(h.finish());
     });
     const scale=ef.r/100;
     group.position.set(ef.x,0,ef.y);
     group.rotation.y=-ef.ang;
     group.scale.set(scale,scale*Math.sin(Math.PI*ef.life/ef.maxLife),scale);
   }
+  for (const {material,opacity} of attackMaterials) material.opacity = opacity*fade;
   for (const {used,items} of pools.values()) {
     for (let i=used;i<items.length;i++) items[i].visible=false;
     models.submit(items,used);
@@ -155,7 +171,7 @@ export function drawBrandsTotems(ctx:CanvasRenderingContext2D,project?,st?) {
     ctx.save();
     ctx.translate(ef.x,ef.y);
     ctx.rotate(ef.ang);
-    ctx.globalAlpha=Math.sin(Math.PI*ef.life/ef.maxLife);
+    ctx.globalAlpha=graphics.attacks*Math.sin(Math.PI*ef.life/ef.maxLife);
     ctx.fillStyle=ef.color;
     ctx.strokeStyle='#fff4dc';
     ctx.lineWidth=2;
@@ -177,6 +193,8 @@ export function drawBrandsTotems(ctx:CanvasRenderingContext2D,project?,st?) {
     const pos=project ? project(b.x,b.y,64) : {x:b.x,y:b.y-(attached ? 52 : 0)};
     const sk=SKILLS[b.skillId];
     if (!project) {
+      ctx.save();
+      ctx.globalAlpha=graphics.attacks;
       if (!attached) arc(pos.x,pos.y,attachmentRange(st,b.recalledRangeBonusPct),sk.color+'44',1,1);
       ctx.save();
       ctx.translate(pos.x,pos.y);
@@ -188,6 +206,7 @@ export function drawBrandsTotems(ctx:CanvasRenderingContext2D,project?,st?) {
         ctx.rotate(tau/6);
         ctx.beginPath(); ctx.moveTo(0,-17); ctx.lineTo(15,9); ctx.lineTo(-15,9); ctx.closePath(); ctx.stroke();
       }
+      ctx.restore();
       ctx.restore();
     }
     if (attached && b.skillId==='wintertide_brand') {
@@ -221,6 +240,7 @@ export function drawBrandsTotems(ctx:CanvasRenderingContext2D,project?,st?) {
     ctx.fillStyle=t.hitFlash>0 ? '#fff' : '#55df95'; ctx.fillRect(x-18,y+7,36*t.hp/t.maxHp,3);
     ctx.fillStyle='#e9bf70'; ctx.fillRect(x-18,y+12,36*t.life/t.maxLife,2);
   }
+  ctx.globalAlpha=graphics.attacks;
   if (!project) for (const m of runtime.brandMeteors) {
     const f=m.delay/m.maxDelay,y=m.y-200*f;
     arc(m.x,m.y,m.radius*(0.1+0.9*f),'#f97316');

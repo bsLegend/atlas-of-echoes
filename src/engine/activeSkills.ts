@@ -13,19 +13,19 @@ function nearest(at:Point,r:number) {
   return nearbyTargets(at,r).sort((a,b)=>distance(a,at)-distance(b,at))[0];
 }
 function flash(at:Point,r:number,color:string) {
-  runtime.effects.push({type:'nova',x:at.x,y:at.y,r,color,life:.24,maxLife:.24});
+  runtime.effects.push({mine:true,type:'nova',x:at.x,y:at.y,r,color,life:.24,maxLife:.24});
 }
 
 // Use simulation time and the zone's effect lifetime for every deferred impact.
 export function delay<T extends object>(life:number,resolve:()=>void,visual?:T) {
-  const effect = Object.assign({type:'gem_delay',life,maxLife:life,resolve},visual);
+  const effect = Object.assign({type:'gem_delay',mine:true,life,maxLife:life,resolve},visual);
   runtime.effects.push(effect);
   return effect;
 }
 
 export function ground(skillId:string,at:Point,r:number,life:number,dmg:number,proxyHit?) {
   const cold = skillId!=='caustic_arrow';
-  runtime.effects.push({type:'gem_ground',skillId,x:at.x,y:at.y,r,life,maxLife:life,tick:0,dmg,
+  runtime.effects.push({mine:true,type:'gem_ground',skillId,x:at.x,y:at.y,r,life,maxLife:life,tick:0,dmg,
     color:cold?'#7dd3fc':'#a3e635',elem:cold?'cold':'chaos',proxyHit});
 }
 
@@ -104,7 +104,7 @@ export function castActive(c:Cast) {
     }
   }
   function cone(r:number,width:number,m=1,bd?) {
-    runtime.effects.push({type:'gem_arc',x:ox,y:oy,r,ang,width,life:.19,maxLife:.19,color:sk.color});
+    runtime.effects.push({mine:true,type:'gem_arc',x:ox,y:oy,r,ang,width,life:.19,maxLife:.19,color:sk.color});
     const targets=nearbyTargets(origin,r).filter(e=>Math.cos(Math.atan2(e.y-oy,e.x-ox)-ang)>=Math.cos(width/2));
     for (const e of targets) hit(e,m,{},bd);
     return targets.length;
@@ -260,7 +260,7 @@ export function castActive(c:Cast) {
         const at=along(aim,ang,i*56);
         delay(.09*(i+3),()=>{
           burst(at,90*aoeMult);
-          runtime.effects.push({...at,type:'lingering_blade',life:5,maxLife:5,color:sk.color});
+          runtime.effects.push({mine:true,...at,type:'lingering_blade',life:5,maxLife:5,color:sk.color});
         });
       }
       audio.playKnifeFan();

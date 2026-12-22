@@ -86,7 +86,7 @@ test('wand gates, attack timing, exact level rows and mana scaling',()=>{
     assert.ok(weaponError(sk,{weapon:{weaponType:'bow'}},['ballista_totem']));
     assert.ok(Math.abs(sk.attackSpeedMult-(id===siphon?187.5:143.75))<1e-8);
     const end=skillAtLevel(sk,40);
-    assert.deepEqual([end.reqLvl,end.reqInt,end.mana],[100,159,10]);
+    assert.equal(end.mana,10);
   }
   assert.equal(skillAtLevel(SKILLS[blast],40).dmg,1.668);
   assert.equal(skillAtLevel(SKILLS[siphon],40).targets,11);
@@ -174,15 +174,21 @@ test('rare hits can grant a charge and late deaths cannot grant another',t=>{
   assert.equal(r.player.charges.power,1);
 });
 
-test('socketing a wand gem checks its own level and Intelligence requirements',async()=>{
+test('a level one character can socket all three wand attacks at any gem level',async()=>{
   const {createGem,changeActive}=await load('state/gems');
-  const hero=setup();
-  const gem=createGem('active',blast,1);
-  hero.gemInventory.push(gem);
-  assert.match(changeActive(3,gem.id),/Level 28/);
-  hero.level=28;
-  assert.match(changeActive(3,gem.id),/67 Intelligence/);
-  hero.equipped.weapon.stats.int=100;
-  changeActive(3,gem.id);
-  assert.equal(hero.hotbar[3],blast);
+  for (const id of [blast,cluster,siphon]) {
+    const hero=setup();
+    assert.equal(hero.level,1);
+    for (const level of [1,20,21]) {
+      const gem=createGem('active',id,level);
+      hero.gemInventory.push(gem);
+      changeActive(3,gem.id);
+      assert.equal(hero.equippedGems[id].active.id,gem.id);
+      const {sk}=computeSkillMetrics(id);
+      assert.equal(sk.reqLvl,undefined);
+      assert.equal(sk.reqLvlStart,undefined);
+      assert.equal(sk.reqInt,undefined);
+      assert.deepEqual(sk.requiredWeaponTypes,['wand_1h']);
+    }
+  }
 });

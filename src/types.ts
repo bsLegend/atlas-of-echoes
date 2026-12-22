@@ -292,7 +292,6 @@ export interface SkillDef {
   spreadRadius?: number;
   areaDamageMult?: number;
   targets?: number;
-  reqInt?: number;
   reqLvl?: number;
   damageTypes?: ElemType[];
   conversion?: DamageConversion[];

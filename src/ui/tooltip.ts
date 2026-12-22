@@ -580,8 +580,7 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   if (sk.arcaneMightPct) {
     const counts = wandCounts(sk,st.extraProj+extraProj,hasNova,quality);
     projCount = counts.targets || counts.projectiles;
-    const {reqLvl,reqInt} = skillAtLevel(sk,rawLvl);
-    sk = {...sk,reqLvl,reqInt,explosions:counts.explosions,targets:counts.targets,quality};
+    sk = {...sk,explosions:counts.explosions,targets:counts.targets,quality};
   }
   const aoeMult = castParams.aoeMult;
   const aoeRadius = sk.aoeRadius ? Math.round(sk.aoeRadius*aoeMult) : sk.type==='rf' || sk.type==='toxic' ? Math.round(sk.range*aoeMult) : vortex ? Math.round(bladeRadius(skLvl, aoeMult)) : (sk.type === 'slam' || sk.type === 'aoe' || sk.type === 'nova' || sk.type === 'wall' || sk.type === 'flicker' || sk.type === 'god_hammer' || sk.type === 'consecrate' || sk.type === 'soul_scythe')
@@ -788,7 +787,7 @@ export function showSkillTooltip(e, sid, level = 0, index = -1) {
         <div class="flex justify-between"><span class="text-slate-400">${sk.type==='rf'||sk.type==='wall' ? 'Avg DPS' : 'Avg Hit'}:</span><span class="text-amber-200">${Math.round(m.avgHit)}</span></div>
         <div class="flex justify-between"><span class="text-slate-400">Crit:</span><span class="text-yellow-300">${Number(m.critChance.toFixed(2))}% ×${(m.critMulti/100).toFixed(2)}</span></div>
         <div class="flex justify-between"><span class="text-slate-400">${m.vortex ? "Cast Rate" : "Rate"}:</span><span class="text-cyan-200">${m.castsPerSec.toFixed(2)}/s</span></div>
-        ${sk.arcaneMightPct ? `<div class="col-span-2">Requires Wand, Level ${sk.reqLvl}, ${sk.reqInt} Int<br>Spell damage increases apply at 150%<br>
+        ${sk.arcaneMightPct ? `<div class="col-span-2">Requires Wand<br>Spell damage increases apply at 150%<br>
           ${sk.targets ? 'Up to '+sk.targets+' targets. Per Power Charge, 10% more crit chance and +'+(20+sk.quality/2)+'% crit multiplier'
             : +sk.explosions.toFixed(2)+' explosions per collision'+(sk.manaAsPhysPct ? '<br>Added physical damage from '+ +sk.manaAsPhysPct.toFixed(2)+'% of maximum mana' : '')}</div>` : ''}
         ${sk.addedDmgEff ? `<div>Added effectiveness · ${+(100*sk.addedDmgEff).toFixed(1)}%</div>` : ''}

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { load, r, setup, killEnemy } from './brandTotemFixture.mjs';
 
 const { rollSecretRealm, enterSecretRealm } = await load('engine/leagues/secretRealm');
-const { GLASSWAKE, SECRET_REALM_BOSSES, SECRET_REALM_CHANCE } = await load('data/secretRealm');
+const { GLASSWAKE, SECRET_REALM_BOSSES, SECRET_REALM_CHANCE, SECRET_REALM_LOOT } = await load('data/secretRealm');
 const { generateEndgameMap, enterHideout } = await load('engine/mapGen');
 const { generateLayout } = await load('engine/layouts');
 const { rollDrop } = await load('engine/dropRoll');
@@ -73,7 +73,7 @@ test('the realm is consumed on entry, holds three distinct bosses and no nested 
   assert.equal(r.secretRealm, false);
 });
 
-test('monsters drop ten times the loot of a regular map', () => {
+test('monsters drop three times the loot of a regular map', () => {
   const drops = secret => {
     setup();
     return withRandom(seeded(77), () => {
@@ -91,10 +91,10 @@ test('monsters drop ten times the loot of a regular map', () => {
     });
   };
   const ratio = drops(true) / drops(false);
-  assert.ok(ratio > 8.7 && ratio < 11.4, String(ratio));
+  assert.ok(SECRET_REALM_LOOT === 3 && ratio > 2.6 && ratio < 3.4, String(ratio));
 });
 
-test('rarity is ten times higher after every cap', () => {
+test('rarity is three times higher after every cap', () => {
   const uniques = rarityScale => withRandom(seeded(5), () => {
     let count = 0;
     for (let i = 0; i < 40000; i++) {
@@ -103,8 +103,8 @@ test('rarity is ten times higher after every cap', () => {
     }
     return count;
   });
-  const ratio = uniques(10) / uniques(1);
-  assert.ok(ratio > 8 && ratio < 12, String(ratio));
+  const ratio = uniques(SECRET_REALM_LOOT) / uniques(1);
+  assert.ok(ratio > 2.4 && ratio < 3.6, String(ratio));
 });
 
 test('the spiral keeps its full layout for every seed and leads to the last boss', () => {

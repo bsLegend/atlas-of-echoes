@@ -1,4 +1,4 @@
-import { GLASSWAKE, SECRET_REALM_CHANCE, SECRET_REALM_COLOR } from '../../data/secretRealm';
+import { GLASSWAKE, SECRET_REALM_CHANCE, SECRET_REALM_COLOR, SECRET_REALM_LOOT } from '../../data/secretRealm';
 import { audio } from '../../render/audio';
 import { saveGame } from '../../state/save';
 import { runtime, state } from '../../state/store';
@@ -22,7 +22,7 @@ export function enterSecretRealm() {
   generateEndgameMap(GLASSWAKE, offer.tier, [], { rarity: 'rare', secretRealm: true });
   updateHUD();
   saveGame();
-  showLootBanner('\uE10D THE GLASSWAKE · Item Quantity and Rarity ×10', 'text-teal-200');
+  showLootBanner(`\uE10D THE GLASSWAKE · Item Quantity and Rarity ×${SECRET_REALM_LOOT}`, 'text-teal-200');
   return true;
 }
 

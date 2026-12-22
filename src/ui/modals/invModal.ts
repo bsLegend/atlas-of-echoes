@@ -241,7 +241,7 @@ export function renderInvModal() {
         </div>
       </div>
       <div class="flex gap-1">
-        ${it.weaponType && fitsSlot(it,'offhand') ? `<button data-action="equip-item" data-slot="offhand" data-idx="${idx}" data-stop="1" class="arpg-btn text-[10px]">Offhand</button>` : ''}
+        ${!it.bricked && it.weaponType && fitsSlot(it,'offhand') ? `<button data-action="equip-item" data-slot="offhand" data-idx="${idx}" data-stop="1" class="arpg-btn text-[10px]">Offhand</button>` : ''}
         <button data-action="equip-item" data-idx="${idx}" data-stop="1" class="flex-1 arpg-btn rounded py-0.5 text-[10px] font-semibold ${it.bricked ? 'text-rose-400 opacity-75' : 'text-emerald-200'}">${it.bricked ? 'Unusable' : it.jewel ? 'Find socket' : 'Equip'}</button>
         <button data-action="toggle-item-lock" data-idx="${idx}" data-stop="1" title="${it.locked ? 'Unlock item' : 'Lock item (protects from quick-sell)'}" class="arpg-btn rounded px-1.5 py-0.5 text-[10px] ${it.locked ? 'border-amber-400 text-amber-300 bg-amber-950/50' : 'text-slate-400'}">${it.locked ? '\uE103' : '\uE131'}</button>
         <button data-action="select-craft-item" data-loc="inv" data-key="${idx}" data-stop="1" class="arpg-btn rounded px-2 py-0.5 text-[10px] text-cyan-200">\uE10F</button>
@@ -398,6 +398,8 @@ export function equipItem(idx: number, forcedSlot?: string): boolean {
   }
   const targetSlot = forcedSlot || (isRingSlot(it.slot)
     ? (state.equipped.ring1 && !state.equipped.ring2 ? 'ring2' : 'ring1')
+    : it.slot === 'weapon' && state.equipped.weapon && !state.equipped.offhand && fitsOffhand(state.classId, state.equipped.weapon, it)
+    ? 'offhand'
     : it.slot);
   if (!fitsSlot(it,targetSlot)) {
     showLootBanner(it.offhandType === 'quiver' ? 'Requires Bow' : 'Incompatible offhand', 'text-rose-400');

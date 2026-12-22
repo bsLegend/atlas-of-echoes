@@ -2100,7 +2100,8 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
     runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:125, life:0.25, maxLife:0.25, color:'#38bdf8' });
     hitEnemiesInRadius(e.x, e.y, 125, e.maxHp*0.06, 'light', [], null, false, true);
   }
-  if (st.uniques.has('oblit') && Math.random()<0.20) {
+  const oblitChance = (st.oblitCount ?? (st.uniques.has('oblit') ? 1 : 0)) * 0.20;
+  if (oblitChance > 0 && Math.random() < oblitChance) {
     runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:115, life:0.25, maxLife:0.25, color:'#a855f7' });
     hitEnemiesInRadius(e.x, e.y, 115, e.maxHp*0.25, 'chaos', [], null, false, true);
   }

@@ -82,6 +82,7 @@ export function getPlayerStats(): Record<string, any> {
   let maxEnd = 3, maxFrenzy = 3, maxPower = 3, chargeDurPct = 0, elemDr = 0;
   let endOnHit = 0, endOnKill = 0, frenzyOnKill = 0, frenzyOnHit = 0, frenzyOnShatter = 0, powerOnCrit = 0, powerOnKill = 0;
   const keystones = new Set(), uniques = new Set(), masteryFlags = new Set();
+  let voidbatCount = 0, oblitCount = 0;
 
   const ailments = {
     igniteChance:0, shockChance:0, freezeChance:0, scorchChance:0, brittleChance:0, sapChance:0, bleedChance:0, poisonChance:0,
@@ -161,6 +162,8 @@ export function getPlayerStats(): Record<string, any> {
       return;
     }
     if (it.fx) uniques.add(it.fx);
+    if (it.fx === 'voidbat') voidbatCount++;
+    if (it.fx === 'oblit') oblitCount++;
     // Unique rolls remain on the item for Divine Orbs and the codex.
     const stats = it.stats || {};
     addItemStatMap(it.baseId && it.rarity === 'unique'
@@ -774,7 +777,7 @@ export function getPlayerStats(): Record<string, any> {
     deathWalk:uniques.has('bubonic_trail') ? state.equipped.boots?.stats?.explodePct || 0 : 0,
     ...curses, curseLimit:Math.max(1,1+Math.floor(curses.extraCurses)),
     ringOfBlades:jewels.ringOfBlades,
-    gear, weapon, globalCritPct, attackCritPct, dual, omni, omniMore, powerCrit, maxBlock, attackIncrease, adrenaline,
+    gear, weapon, globalCritPct, attackCritPct, dual, oblitCount, omni, omniMore, powerCrit, maxBlock, attackIncrease, adrenaline,
     meleeCritMulti:uniques.has('abyssus') ? state.equipped.helm?.stats?.critMulti || 0 : 0,
     squireActive:uniques.has('squire') && state.equipped.weapon?.handedness === '1h' && !state.equipped.weapon.bricked,
     elementRes, rawElementRes, maxElementRes,
@@ -787,7 +790,7 @@ export function getPlayerStats(): Record<string, any> {
     actionSpeed: (1+actionOnlySpeed/100)*(chilled ? 0.65 : 1),
     castSpeedBonus:(bonuses.haste ? 35 : bonuses.cast)+(gear.castSpeed || 0),
     fullLife, season:bonuses.season, lifeRecovery:asc.graspingWounds ? 1.2 : 1,
-    spellIncrease:rathpith*2+(uniques.has('voidbat') ? effPower*25 : 0)+(gear.spellDamage || 0)+bonuses.spell + (asc.beidatsGaze ? Math.floor(fullLife/40) : 0),
+    spellIncrease:rathpith*2+voidbatCount*effPower*25+(gear.spellDamage || 0)+bonuses.spell + (asc.beidatsGaze ? Math.floor(fullLife/40) : 0),
     spellCritBaseBonus:rathpith/10+(gear.spellCrit || 0)+(asc.sunderTheFlesh ? Math.max(0,15-cls.crit)*(1+powerCrit*0.5) : 0),
     maxHp, maxEs, maxMp, effectiveMaxMp, reservedMpPct, reservedLifePct, auraCosts, physDr: Math.min(maxPhysDr, physDr), elemDr: Math.min(75, elemDr),
     baseHp: Math.round(hp), baseEs: Math.round(es), baseMp: Math.round(mp), hpPct, esPct, mpPct,

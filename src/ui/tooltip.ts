@@ -7,7 +7,7 @@ import { bladeInterval, bladeRadius } from '../engine/bladeVortex';
 import { attachmentRange, brandInterval } from '../engine/brands';
 import { totemParams } from '../engine/totems';
 import { getEffectiveSkillTags } from '../data/supports';
-import { weaponError, weapons } from '../data/weapons';
+import { fitsOffhand, weaponError, weapons } from '../data/weapons';
 import { effectiveSkillLevel, gemLevelCap, nextGemXp, type GemProgress } from '../state/gems';
 import { cocLinks, cocTiming } from '../engine/castOnCrit';
 import { AURA_SUPPORTS } from '../data/auraSupports';
@@ -409,6 +409,8 @@ export function showTooltip(e, it, opts: Record<string, any> = {}) {
       } else {
         targetSlot = 'ring1';
       }
+    } else if (it.slot === 'weapon' && opts.compareSlot !== 'weapon' && state.equipped.weapon && !state.equipped.offhand && fitsOffhand(state.classId, state.equipped.weapon, it)) {
+      targetSlot = 'offhand';
     }
     equippedItem = state.equipped[targetSlot] || null;
     if (!equippedItem) emptySlotCompare = true;

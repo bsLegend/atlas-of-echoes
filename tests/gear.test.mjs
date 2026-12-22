@@ -824,3 +824,142 @@ test('gloves roll mutually exclusive T2/T1 phys-to-element conversion prefixes u
   assert.equal(bd.base.cold, 40);
   assert.equal(bd.base.phys, 60);
 });
+
+test('all classes can dual-wield two 1H wands but cannot mix wands with other 1H weapons', () => {
+  const classes = ['berserker', 'ranger', 'elementalist', 'assassin', 'druid', 'witch'];
+  const wand = () => weapon('wand_1h');
+  const otherOneHand = ['sword_1h', 'axe_1h', 'mace_1h', 'dagger', 'claw', 'sceptre_1h'];
+  for (const cls of classes) {
+    assert.equal(fitsOffhand(cls, wand(), wand()), true, `${cls} should dual-wield 2x wand_1h`);
+    assert.equal(fitsOffhand(cls, wand(), off('shield')), true, `${cls} wand + shield`);
+    assert.equal(fitsOffhand(cls, wand(), off('focus')), true, `${cls} wand + focus`);
+    assert.equal(fitsOffhand(cls, wand(), off('quiver')), false, `${cls} wand + quiver`);
+    for (const other of otherOneHand) {
+      assert.equal(fitsOffhand(cls, wand(), weapon(other)), false, `${cls} wand + ${other}`);
+      assert.equal(fitsOffhand(cls, weapon(other), wand()), false, `${cls} ${other} + wand`);
+    }
+    const hero = createNewSave(cls);
+    hero.equipped.weapon = wand();
+    hero.equipped.offhand = wand();
+    const migrated = migrateSave(JSON.parse(JSON.stringify(hero)));
+    assert.equal(migrated.equipped.weapon.weaponType, 'wand_1h', `${cls} migration keeps mainhand wand`);
+    assert.equal(migrated.equipped.offhand.weaponType, 'wand_1h', `${cls} migration keeps offhand wand`);
+  }
+});
+
+test('equipItem auto-equips second 1H wand into empty offhand and replaces correctly', async () => {
+  const origDoc = globalThis.document;
+  const origLocalStorage = globalThis.localStorage;
+  const origInnerWidth = globalThis.innerWidth;
+  const makeEl = () => ({
+    classList: { add(){}, remove(){}, toggle(){}, contains:()=>false },
+    style: {}, dataset: {}, innerHTML: '', textContent: '', value: '', className: '', children: [],
+    addEventListener(){}, removeEventListener(){}, setAttribute(){}, getAttribute: () => null, removeAttribute(){},
+    querySelector: () => makeEl(), querySelectorAll: () => [],
+    closest: () => null, appendChild(){}, insertBefore(){}, remove(){}, contains: () => false,
+  });
+  const el = makeEl();
+  globalThis.innerWidth = 1280;
+  globalThis.document = {
+    body: el,
+    getElementById: () => el,
+    querySelectorAll: () => [],
+    querySelector: () => el,
+    createElement: () => makeEl(),
+    addEventListener(){},
+  };
+  globalThis.localStorage = { getItem: () => null, setItem(){}, removeItem(){} };
+  try {
+    const { equipItem } = await load('ui/modals/invModal');
+    const hero = createNewSave('ranger');
+    const wand1 = makeItem('weapon', 'normal', 20, 0, { weaponType: 'wand_1h' });
+    const wand2 = makeItem('weapon', 'normal', 20, 0, { weaponType: 'wand_1h' });
+    const wand3 = makeItem('weapon', 'normal', 20, 0, { weaponType: 'wand_1h' });
+    const wand4 = makeItem('weapon', 'normal', 20, 0, { weaponType: 'wand_1h' });
+    hero.equipped.weapon = null;
+    hero.equipped.offhand = null;
+    hero.inventory = [wand1, wand2, wand3, wand4];
+    setState(hero);
+
+    assert.equal(equipItem(0), true);
+    assert.equal(hero.equipped.weapon, wand1);
+    assert.equal(hero.equipped.offhand, null);
+
+    // Second wand auto-fills empty offhand
+    assert.equal(equipItem(hero.inventory.indexOf(wand2)), true);
+    assert.equal(hero.equipped.weapon, wand1);
+    assert.equal(hero.equipped.offhand, wand2);
+
+    // Third wand replaces mainhand by default
+    assert.equal(equipItem(hero.inventory.indexOf(wand3)), true);
+    assert.equal(hero.equipped.weapon, wand3);
+    assert.equal(hero.equipped.offhand, wand2);
+    assert.ok(hero.inventory.includes(wand1));
+
+    // Forced offhand replaces offhand
+    assert.equal(equipItem(hero.inventory.indexOf(wand4), 'offhand'), true);
+    assert.equal(hero.equipped.weapon, wand3);
+    assert.equal(hero.equipped.offhand, wand4);
+    assert.ok(hero.inventory.includes(wand2));
+  } finally {
+    globalThis.document = origDoc;
+    globalThis.localStorage = origLocalStorage;
+    if (origInnerWidth === undefined) delete globalThis.innerWidth;
+    else globalThis.innerWidth = origInnerWidth;
+  }
+});
+
+test('dual-wielding two 1H wands sets dual, sums stats/energy and stacks unique wand effects', async () => {
+  const { energyBudget } = await load('data/energy');
+  const main = {
+    ...makeItem('weapon', 'rare', 82, 0, { weaponType: 'wand_1h' }),
+    energy: 30,
+    implicits: [{ source: 'base', stat: 'spellDamage', val: 30 }],
+    mods: [
+      { stat: 'spellDamage', kind: 'prefix', val: 50 },
+      { stat: 'fireSpellLevel', kind: 'prefix', val: 1 },
+    ],
+  };
+  rebuildItemStats(main);
+  const offhand = {
+    ...makeItem('weapon', 'rare', 82, 0, { weaponType: 'wand_1h' }),
+    energy: 25,
+    implicits: [{ source: 'base', stat: 'spellDamage', val: 35 }],
+    mods: [
+      { stat: 'spellDamage', kind: 'prefix', val: 45 },
+      { stat: 'fireSpellLevel', kind: 'prefix', val: 1 },
+    ],
+  };
+  rebuildItemStats(offhand);
+
+  const hero = createNewSave('assassin');
+  hero.equipped = { weapon: main, offhand };
+  setState(hero);
+  const st = getPlayerStats();
+  assert.equal(st.dual, true);
+  assert.equal(st.gear.spellDamage, 160);
+  assert.equal(gearSkillLevel(SKILLS.fireball, st), 2);
+  assert.equal(energyBudget(hero).maximum, hero.level + 55);
+
+  const vb1 = unique('void_bat');
+  const vb2 = unique('void_bat');
+  const stOne = equippedStats({ weapon: vb1 });
+  const stTwo = equippedStats({ weapon: vb1, offhand: vb2 });
+  assert.equal(stTwo.dual, true);
+  assert.equal(stTwo.maxPower, stOne.maxPower + vb2.stats.maxPower);
+  // Ralakesh sets effPower = maxPower; verify +25% spellIncrease per Power Charge per Void Battery
+  const rala = unique('ralakesh');
+  const s1 = equippedStats({ weapon: vb1, boots: rala });
+  const s2 = equippedStats({ weapon: vb1, offhand: vb2, boots: rala });
+  const imp1 = vb1.implicits.reduce((s, m) => s + (m.stat === 'spellDamage' ? m.val : 0), 0);
+  const imp2 = vb2.implicits.reduce((s, m) => s + (m.stat === 'spellDamage' ? m.val : 0), 0);
+  assert.equal(s1.gear.spellDamage, vb1.stats.spellDamage + imp1);
+  assert.equal(s2.gear.spellDamage, vb1.stats.spellDamage + imp1 + vb2.stats.spellDamage + imp2);
+  assert.equal(s1.spellIncrease, s1.gear.spellDamage + s1.effPower * 25);
+  assert.equal(s2.spellIncrease, s2.gear.spellDamage + s2.effPower * 50);
+
+  const ob1 = unique('obliteration');
+  const ob2 = unique('obliteration');
+  assert.equal(equippedStats({ weapon: ob1 }).oblitCount, 1);
+  assert.equal(equippedStats({ weapon: ob1, offhand: ob2 }).oblitCount, 2);
+});

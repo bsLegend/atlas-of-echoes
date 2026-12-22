@@ -72,6 +72,38 @@ function attack(object) {
   return object;
 }
 
+function eruption(kind:string) {
+  const crystal=kind==='crystalfall';
+  const h=hardware();
+  for (let i=0;i<9;i++) {
+    const angle=i*tau/9;
+    const radius=18+(i%3)*21;
+    if (crystal) {
+      const x=Math.cos(angle)*radius,z=Math.sin(angle)*radius;
+      const height=32-i%3*7;
+      h.shard(0x3498cc,[x,height,z],[10,height,11],-0.35*Math.cos(angle));
+      h.shard(0xb9f9ff,[x+3,height*1.1,z+2],[6,height,6],-0.35*Math.cos(angle),true);
+    } else {
+      const x=i*18-81,z=(i%2 ? 1 : -1)*10;
+      const path:[number,number,number][]=[[x,5,z],[x+18,5,-z]];
+      h.strand(0xa32e0c,path,7);
+      h.strand(0xffc253,path,3,true);
+      h.shard(0xff6918,[x,11,z],[4,9+i%3*6,5],angle,true);
+    }
+  }
+  return attack(h.finish());
+}
+
+/** Support procs erupt mid-fight. Build them while the map loads, alone and as a batch. */
+export function warmEruptions(parent,models) {
+  for (const kind of ['crystalfall','fissure']) {
+    const pool = pools.get(kind);
+    const item = pool?.items[0] ?? take(parent,kind,()=>eruption(kind));
+    item.visible = true;
+    models.submit([item,item],2,true);
+  }
+}
+
 export function syncBrandsTotems(parent,time,st,models) {
   for (const pool of pools.values()) pool.used=0;
   const fade = graphics.attacks;
@@ -123,27 +155,7 @@ export function syncBrandsTotems(parent,time,st,models) {
   }
   if (fade) for (const ef of runtime.effects) {
     if (!ef.eruption) continue;
-    const crystal=ef.eruption==='crystalfall';
-    const group=take(parent,ef.eruption,()=>{
-      const h=hardware();
-      for (let i=0;i<9;i++) {
-        const angle=i*tau/9;
-        const radius=18+(i%3)*21;
-        if (crystal) {
-          const x=Math.cos(angle)*radius,z=Math.sin(angle)*radius;
-          const height=32-i%3*7;
-          h.shard(0x3498cc,[x,height,z],[10,height,11],-0.35*Math.cos(angle));
-          h.shard(0xb9f9ff,[x+3,height*1.1,z+2],[6,height,6],-0.35*Math.cos(angle),true);
-        } else {
-          const x=i*18-81,z=(i%2 ? 1 : -1)*10;
-          const path:[number,number,number][]=[[x,5,z],[x+18,5,-z]];
-          h.strand(0xa32e0c,path,7);
-          h.strand(0xffc253,path,3,true);
-          h.shard(0xff6918,[x,11,z],[4,9+i%3*6,5],angle,true);
-        }
-      }
-      return attack(h.finish());
-    });
+    const group=take(parent,ef.eruption,()=>eruption(ef.eruption));
     const scale=ef.r/100;
     group.position.set(ef.x,0,ef.y);
     group.rotation.y=-ef.ang;

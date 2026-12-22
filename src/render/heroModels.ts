@@ -11,7 +11,7 @@ const frost=emission+0x42caff;
 export const heroMetals = new Set([...plateMetals,iron,edge,gold,silver,0x899da6,0x504973,0x9993c4,0x807980]);
 // Y up, +Z forward. Keep all fittings in the batch of the joint they follow.
 export function makeHero(id:string) {
-  if(id==='berserker'||id==='assassin') return makeDualWielder(id);
+  if(id==='berserker'||id==='shadow') return makeDualWielder(id);
   if(id!=='ranger') return makeMantledHero(id);
   const {parts, joint, torso, sweep, panel}=sculpt(true);
   const cloth=0x35646a, armor=0x899da6, trim=gold, width=6.5;

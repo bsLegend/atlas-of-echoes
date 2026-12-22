@@ -8,7 +8,7 @@ const violet=0x504973, lavender=0x9993c4, silk=0x32284c, midnight=0x242239;
 const fire=emission+0xff4512, light=emission+0x9e44ff, glint=emission+0xffbcff;
 
 // Model coordinates are also the rest pose for the articulated rig.
-export function makeDualWielder(id:'assassin'|'berserker') {
+export function makeDualWielder(id:'shadow'|'berserker') {
   const heavy=id==='berserker';
   const metal=heavy?steel:violet, edge=heavy?trim:lavender;
   const suit=heavy?0x43332f:midnight, strap=heavy?leather:0x372c43;

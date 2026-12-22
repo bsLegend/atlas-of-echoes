@@ -5,7 +5,7 @@ export interface Sculpture3D { name: string; bones: Bone[]; lods: any[]; height:
 
 const ready = new Map<string, Sculpture3D>();
 const pending = new Map<string, Promise<Sculpture3D | null>>();
-export const heroNames = ['berserker', 'ranger', 'elementalist', 'assassin', 'druid', 'witch'];
+export const heroNames = ['berserker', 'ranger', 'duelist', 'shadow', 'templar', 'witch'];
 export const mobNames = ['husk', 'marksman', 'ravager', 'ghoul', 'brute', 'golem', 'behemoth', 'colossus', 'cultist',
   'weaver', 'soulweaver', 'harbinger', 'archon', 'champion', 'dreadlord', 'imperator', 'spitter', 'brood'];
 export const propNames = ['wall', 'arch', 'pillar', 'broken', 'rubble', 'candles', 'brazier', 'boulder', 'tree',

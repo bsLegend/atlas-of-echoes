@@ -314,13 +314,19 @@ function ascendancyDebuffs(e: Record<string,any>) {
   return tags.join(' · ');
 }
 
-function setHudText(id: string, value: string) {
-  value = keyHints(value);
-  const el = document.getElementById(id);
-  if (el && el.textContent !== value) el.textContent = value;
+/** Edits the text node in place. Replacing it would make the Tailwind runtime rescan the page. */
+function setText(el: Element | null, value: string) {
+  if (!el || el.textContent === value) return;
+  const node = el.firstChild;
+  if (node?.nodeType === 3 && !node.nextSibling) (node as Text).data = value;
+  else el.textContent = value;
 }
 
-let lastTargetMods: string;
+function setHudText(id: string, value: string) {
+  setText(document.getElementById(id), keyHints(value));
+}
+
+let lastTargetMods: string, lastSkillBar: string;
 const cooldownSlots: { ov: HTMLElement, txt: HTMLElement, chBadge: HTMLElement }[] = [];
 
 export function updateTargetBar() {
@@ -380,81 +386,65 @@ export function toggleHudDrawer(which) {
 
 export function updateHUD() {
   const c = state.currencies;
-  document.getElementById('hudGold').textContent = String(c.gold || 0);
-  document.getElementById('hudTransmute').textContent = String(c.transmute || 0);
-  document.getElementById('hudRegal').textContent = String(c.regal || 0);
-  document.getElementById('hudAlchemy').textContent = String(c.alchemy || 0);
-  const hudScouring = document.getElementById('hudScouring');
-  if (hudScouring) hudScouring.textContent = String(c.scouring || 0);
-  document.getElementById('hudChaos').textContent = String(c.chaos || 0);
-  document.getElementById('hudExalted').textContent = String(c.exalted || 0);
-  document.getElementById('hudDivine').textContent = String(c.divine || 0);
-  const hudVaal = document.getElementById('hudVaal');
-  if (hudVaal) hudVaal.textContent = String(c.vaal || 0);
-  document.getElementById('hudAnnulment').textContent = String(c.annulment || 0);
-  const hudFracturing = document.getElementById('hudFracturing');
-  if (hudFracturing) hudFracturing.textContent = String(c.fracturing || 0);
-  const hudRefMist = document.getElementById('hudReflectingMist');
-  if (hudRefMist) hudRefMist.textContent = String(c.reflecting_mist || 0);
-  const hudVolVaal = document.getElementById('hudVolatileVaal');
-  if (hudVolVaal) hudVolVaal.textContent = String(c.volatile_vaal || 0);
-  const hudHinekora = document.getElementById('hudHinekora');
-  if (hudHinekora) hudHinekora.textContent = String(c.hinekora || 0);
-  const hudMirror = document.getElementById('hudMirror');
-  if (hudMirror) hudMirror.textContent = String(c.mirror || 0);
-  document.getElementById('hudCores').textContent = String(c.energy_core || 0);
+  setText(document.getElementById('hudGold'), String(c.gold || 0));
+  setText(document.getElementById('hudTransmute'), String(c.transmute || 0));
+  setText(document.getElementById('hudRegal'), String(c.regal || 0));
+  setText(document.getElementById('hudAlchemy'), String(c.alchemy || 0));
+  setText(document.getElementById('hudScouring'), String(c.scouring || 0));
+  setText(document.getElementById('hudChaos'), String(c.chaos || 0));
+  setText(document.getElementById('hudExalted'), String(c.exalted || 0));
+  setText(document.getElementById('hudDivine'), String(c.divine || 0));
+  setText(document.getElementById('hudVaal'), String(c.vaal || 0));
+  setText(document.getElementById('hudAnnulment'), String(c.annulment || 0));
+  setText(document.getElementById('hudFracturing'), String(c.fracturing || 0));
+  setText(document.getElementById('hudReflectingMist'), String(c.reflecting_mist || 0));
+  setText(document.getElementById('hudVolatileVaal'), String(c.volatile_vaal || 0));
+  setText(document.getElementById('hudHinekora'), String(c.hinekora || 0));
+  setText(document.getElementById('hudMirror'), String(c.mirror || 0));
+  setText(document.getElementById('hudCores'), String(c.energy_core || 0));
   setHudText('hudSplinters',String(c.simulacrum_splinter||0));
   setHudText('hudMistOrbs',String(Object.keys(DELIRIUM_ORBS).reduce((sum,key)=>sum+(c[key]||0),0)));
-  document.getElementById('hudBreach').textContent = String(c.breach_splinter || 0);
-  document.getElementById('hudAbyss').textContent = String(c.abyss_eye || 0);
-  const hudBones = document.getElementById('hudBones');
-  if (hudBones) hudBones.textContent = String(c.abyss_bone || 0);
-  const hudAncBones = document.getElementById('hudAncientBones');
-  if (hudAncBones) hudAncBones.textContent = String(c.ancient_bone || 0);
-  const hudOmen = document.getElementById('hudAbyssOmen');
-  if (hudOmen) hudOmen.textContent = String(c.abyss_omen || 0);
-  const hudLegion = document.getElementById('hudLegion');
-  if (hudLegion) hudLegion.textContent = String(c.legion_splinter || 0);
-  const hudExpArt = document.getElementById('hudExpArtifact');
-  if (hudExpArt) hudExpArt.textContent = String(c.expedition_artifact || 0);
-  const hudExpCoin = document.getElementById('hudExpCoin');
-  if (hudExpCoin) hudExpCoin.textContent = String(c.expedition_coin || 0);
-  const hudTCoin = document.getElementById('hudTowerCoin');
-  if (hudTCoin) hudTCoin.textContent = String(c.tower_coin || 0);
-  const hudTTok = document.getElementById('hudTowerToken');
-  if (hudTTok) hudTTok.textContent = String(c.tower_token || 0);
-  const hudVKey = document.getElementById('hudVaultKey');
-  if (hudVKey) hudVKey.textContent = String(c.vault_keycard || 0);
-  const hudBMod = document.getElementById('hudBaseMod');
-  if (hudBMod) hudBMod.textContent = String(c.base_mod || 0);
+  setText(document.getElementById('hudBreach'), String(c.breach_splinter || 0));
+  setText(document.getElementById('hudAbyss'), String(c.abyss_eye || 0));
+  setText(document.getElementById('hudBones'), String(c.abyss_bone || 0));
+  setText(document.getElementById('hudAncientBones'), String(c.ancient_bone || 0));
+  setText(document.getElementById('hudAbyssOmen'), String(c.abyss_omen || 0));
+  setText(document.getElementById('hudLegion'), String(c.legion_splinter || 0));
+  setText(document.getElementById('hudExpArtifact'), String(c.expedition_artifact || 0));
+  setText(document.getElementById('hudExpCoin'), String(c.expedition_coin || 0));
+  setText(document.getElementById('hudTowerCoin'), String(c.tower_coin || 0));
+  setText(document.getElementById('hudTowerToken'), String(c.tower_token || 0));
+  setText(document.getElementById('hudVaultKey'), String(c.vault_keycard || 0));
+  setText(document.getElementById('hudBaseMod'), String(c.base_mod || 0));
   const xpPctTxt = state.level >= MAX_PLAYER_LEVEL ? 'MAX' : `${((state.xp / Math.max(1, state.nextXp)) * 100).toFixed(1)}% XP`;
-  document.getElementById('charInfoText').textContent = `Lv.${state.level} ${currentAscendancy()?.name ?? CLASSES[state.classId].name} • ${xpPctTxt}`;
+  setHudText('charInfoText', `Lv.${state.level} ${currentAscendancy()?.name ?? CLASSES[state.classId].name} • ${xpPctTxt}`);
   const lf = LOOT_FILTERS[state.lootFilter] || LOOT_FILTERS.all;
   const lfBtn = document.getElementById('btnLootFilter');
   if (lfBtn) {
     const custom = !!(state.lootFilterOverrides?.[state.lootFilter] || state.lootGearRules?.[state.lootFilter]?.length);
-    lfBtn.textContent = `\uE12C Filter: ${lf.label}${custom ? '*' : ''}`;
+    setText(lfBtn, `\uE12C Filter: ${lf.label}${custom ? '*' : ''}`);
     lfBtn.title = `Loot Filter: ${custom ? 'Customized ' + lf.label : lf.desc} (Click to edit)`;
-    lfBtn.className = `arpg-btn rounded py-1 font-semibold ${lf.cls}`;
+    const cls = `arpg-btn rounded py-1 font-semibold ${lf.cls}`;
+    if (lfBtn.className !== cls) lfBtn.className = cls;
   }
-  document.getElementById('btnMagnet').textContent = state.magnet !== false ? '\uE12E ON' : '\uE12E OFF';
+  setText(document.getElementById('btnMagnet'), state.magnet !== false ? '\uE12E ON' : '\uE12E OFF');
 
   document.getElementById('ascChoose').hidden = !!state.ascendancyId || !getTotalAscendancyPoints(state.level) || !optionsFor(state.classId).length;
   const ptBadge = document.getElementById('unspentPtsBadge');
-  if (state.unspentPts > 0) { ptBadge.classList.remove('hidden'); ptBadge.textContent = `${state.unspentPts} Pt ${hint("tree")}`; ptBadge.onclick = ()=>openModal('tree'); }
-  else ptBadge.classList.add('hidden');
+  if (state.unspentPts > 0) { flag(ptBadge, 'hidden', false); setText(ptBadge, `${state.unspentPts} Pt ${hint("tree")}`); ptBadge.onclick = ()=>openModal('tree'); }
+  else flag(ptBadge, 'hidden', true);
 
   const tribBtn = document.getElementById('ritualTributeBtn');
   if (tribBtn) {
     if (runtime.mode === 'map' && runtime.ritual && (runtime.ritual.completed > 0 || runtime.ritual.tribute > 0)) {
-      tribBtn.classList.remove('hidden');
-      document.getElementById('hudTribute').textContent = String(runtime.ritual.tribute);
-    } else tribBtn.classList.add('hidden');
+      flag(tribBtn, 'hidden', false);
+      setText(document.getElementById('hudTribute'), String(runtime.ritual.tribute));
+    } else flag(tribBtn, 'hidden', true);
   }
 
   const barEl = document.getElementById('skillBar');
   if (barEl) {
-    barEl.innerHTML = Array.from({ length: 6 }, (_, i) => {
+    const markup = Array.from({ length: 6 }, (_, i) => {
       const sid = state.hotbar?.[i] || null;
       const keyLabel = skillKeyLabel(state.skillKeys[i]);
       const isSpaceSlot = i === 5;
@@ -476,7 +466,10 @@ export function updateHUD() {
         ${trigger ? `<span class="absolute -top-1 -right-1 z-10 text-[8px] bg-rose-600 px-1 rounded text-white font-bold">${SUPPORT_GEMS[trigger].short}</span>` : ''}
       </button>`;
     }).join('');
-    cooldownSlots.length = 0;
+    if (lastSkillBar !== markup) {
+      barEl.innerHTML = lastSkillBar = markup;
+      cooldownSlots.length = 0;
+    }
   }
 }
 
@@ -589,7 +582,7 @@ export function updateBarsHUD() {
     }
   }
   const esEl = document.getElementById('esText');
-  if (p.maxEs > 0) { flag(esEl, 'hidden', false); const es = `${Math.ceil(p.es)} ES`; if (esEl.textContent !== es) esEl.textContent = es; document.getElementById('esOrbRing').style.borderColor = 'rgba(34,211,238,0.75)'; }
+  if (p.maxEs > 0) { flag(esEl, 'hidden', false); const es = `${Math.ceil(p.es)} ES`; setText(esEl, es); document.getElementById('esOrbRing').style.borderColor = 'rgba(34,211,238,0.75)'; }
   else { flag(esEl, 'hidden', true); document.getElementById('esOrbRing').style.borderColor = 'rgba(34,211,238,0)'; }
   const flame = st.asc.pyromanticPact;
   const resource = flame ? ascCombat().flame : p.mp;
@@ -627,7 +620,7 @@ export function updateBarsHUD() {
     const curCh = Math.min(maxCh,(runtime.skillCharges?.[sid] ?? previousMax) + Math.max(0,maxCh-previousMax));
     if (chBadge) {
       if (maxCh > 1) {
-        if (chBadge.textContent !== String(curCh)) chBadge.textContent = String(curCh);
+        setText(chBadge, String(curCh));
         flag(chBadge, 'hidden', false);
       } else {
         flag(chBadge, 'hidden', true);
@@ -649,7 +642,7 @@ export function updateBarsHUD() {
       flag(ov, 'skill-cd-gcd', usingGcd);
       flag(ov, 'hidden', false);
       const label = rem.toFixed(1);
-      if (txt.textContent !== label) txt.textContent = label;
+      setText(txt, label);
       flag(txt, 'hidden', false);
     } else {
       flag(ov, 'hidden', true);

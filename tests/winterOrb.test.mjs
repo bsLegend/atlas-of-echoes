@@ -69,7 +69,7 @@ const { buildHudBuffs } = await load('ui/hud');
 const close = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} != ${b}`);
 
 function setupWinterOrbHero({ castSpeed = 0, atkSpd = 0, extraProj = 0, projectileSpeed = 0, projectileDamage = 0, aoe = 0, seqProjPierce = 0, projChain = 0, projFork = 0, seqProjLongRange = 0, supps = [], arcaneSurge = false, allocatedNodes = [] } = {}) {
-  const hero = createNewSave('elementalist');
+  const hero = createNewSave('duelist');
   hero.allocatedNodes = [...allocatedNodes];
   hero.unlockedSkills.winter_orb = 1;
   hero.hotbar = ['winter_orb'];
@@ -180,7 +180,7 @@ test('simulation fires Winter Orb bolts at scaled average rates with and without
   setupWinterOrbHero({ castSpeed: 0, atkSpd: 0 });
   const st0 = getPlayerStats();
   const baseInc = computeSkillCastParams('winter_orb', st0, [], 1).incSpdPct;
-  assert.equal(baseInc, 0, 'baseline elementalist should have 0% inc cast speed');
+  assert.equal(baseInc, 0, 'baseline Duelist should have 0% inc cast speed');
 
   let fired = 0;
   runtime.winterOrbStages = 1;

@@ -15,7 +15,7 @@ after(() => server.close());
 const { BIOMES } = await server.ssrLoadModule('/src/data/biomes.ts');
 const { generateLayout, clearance } = await server.ssrLoadModule('/src/engine/layouts.ts');
 
-const el={getContext:()=>({}),style:{},classList:{remove(){},add(){}},addEventListener(){}};
+const el={getContext:()=>({}),style:{},classList:{remove(){},add(){},toggle(){},contains:()=>false},addEventListener(){}};
 globalThis.document={getElementById:()=>el,createElement:()=>el,addEventListener(){}};
 globalThis.window={addEventListener(){}};
 const { createNewSave, migrateSave } = await server.ssrLoadModule('/src/state/save.ts');

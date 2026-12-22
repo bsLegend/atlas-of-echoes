@@ -187,7 +187,7 @@ test('only Runic Expedition kills produce the jackpot outside the boss and chest
   setState(createNewSave('ranger'));
   const { groundLoot } = runtime;
   groundLoot.length=0;
-  canvas.classList={add(){},remove(){}};
+  canvas.classList={add(){},remove(){},toggle(){},contains:()=>false};
   t.mock.method(Math,'random',()=>0);
   const mob={x:100,y:100,expeditionId:1,isExpedition:true};
   onLeagueEnemyKilled({...mob,isExpedition:false,isRunic:true});
@@ -236,7 +236,7 @@ test('mediums occupy support sockets, enforce max 1, reject totems/movement and 
   assert.equal(migrated.equippedGems.fireball.supports.filter(g=>g?.kind==='medium').length,1);
   assert.ok(migrated.gemInventory.some(g=>g.kind==='medium' && g.id==='med_a'));
 
-  const legacyFull = createNewSave('elementalist');
+  const legacyFull = createNewSave('duelist');
   delete legacyFull.equippedGems;
   legacyFull.hotbar = ['fireball',null,null,null,null,null];
   legacyFull.unlockedSkills.fireball = 1;
@@ -257,7 +257,7 @@ test('mediums occupy support sockets, enforce max 1, reject totems/movement and 
 });
 
 test('rolling_magma, molten_strike range gating and consecrated_nova stationary trigger work cleanly',()=>{
-  const runScenario = (sid, mid, dist, cls='elementalist', weaponType='wand_1h') => {
+  const runScenario = (sid, mid, dist, cls='duelist', weaponType='wand_1h') => {
     const hero = createNewSave(cls);
     hero.equipped.weapon = makeItem('weapon','rare',50,0,{weaponType});
     hero.hotbar = [sid,null,null,null,null,null];
@@ -289,7 +289,7 @@ test('rolling_magma, molten_strike range gating and consecrated_nova stationary 
   assert.equal(msFar.dealt, 0);
   assert.equal(msFar.cd, undefined, 'molten_strike must not trigger when enemy is out of melee reach');
   assert.ok(runScenario('molten_strike','rhythm',80,'berserker','sword_1h').dealt > 0);
-  const cn = runScenario('consecrated_nova','still_attack',120,'druid','mace_1h');
+  const cn = runScenario('consecrated_nova','still_attack',120,'templar','mace_1h');
   assert.ok(cn.dealt > 0);
   assert.equal(cn.moved, 0);
   assert.equal(cn.resolute, 10);

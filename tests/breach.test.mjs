@@ -6,7 +6,7 @@ const server = await createServer({
   configFile:false, server:{ middlewareMode:true, hmr:false, ws:false }, optimizeDeps:{ noDiscovery:true },
 });
 after(() => server.close());
-const el = { getContext:()=>({}), style:{}, classList:{ remove(){}, add(){} }, addEventListener(){} };
+const el = { getContext:()=>({}), style:{}, classList:{ remove(){}, add(){}, toggle(){}, contains:()=>false }, addEventListener(){} };
 const badge = { getAttribute(name) { return this[name]; } };
 globalThis.document = { getElementById:id=>id === 'leagueHudBadge' ? badge : el, createElement:()=>el, addEventListener(){} };
 globalThis.window = { addEventListener(){} };

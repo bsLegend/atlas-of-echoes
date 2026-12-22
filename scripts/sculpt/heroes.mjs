@@ -136,7 +136,7 @@ export function ranger(){
 }
 
 // Duelist: polished plate, open sallet, red scarf and half cape, two arming swords.
-export function elementalist(){
+export function duelist(){
   const {B,P,add}=start({});const SKIN={c:0xb9805c,rough:.6,wear:.1,vary:.22},RED={c:0x86201c,rough:.9,wear:.35,vary:.5,c2:0x3a0a0c,pick:(x,y)=>(24-y)*.05};
   const PL={c:0xa3a8b4,rough:.3,metal:.95,wear:.7,vary:.35},t=torsoOf(1,1);
   add(t,{c:0x2f2622,rough:.9,wear:.3},['hips','spine','chest'],.36);
@@ -162,7 +162,7 @@ export function elementalist(){
 }
 
 // Shadow: layered dark leather, deep hood with lit eyes, violet curved blades.
-export function assassin(){
+export function shadow(){
   const {B,P,add}=start({sh:8.2,lean:1});const CL={c:0x241b38,rough:.88,wear:.4,vary:.5,c2:0x0c0a16,pick:(x,y)=>(20-y)*.05},LE={c:0x352a4c,rough:.52,metal:.25,wear:.75,vary:.5};
   const ED={c:0x6d5f92,rough:.4,metal:.8,wear:.8,vary:.3},VI={c:0xa24bff,emit:1,rough:.2,wear:0,vary:.1},t=torsoOf(.9,.95);
   add(t,CL,['hips','spine','chest'],.36);
@@ -187,7 +187,7 @@ export function assassin(){
 }
 
 // Templar: ivory and gold plate, sun halo, kite shield and sun mace.
-export function druid(){
+export function templar(){
   const {B,P,add}=start({sh:9.6});const IV={c:0xd3c8b0,rough:.4,metal:.45,wear:.6,vary:.35,c2:0x8f8069,pick:(x,y,z,n)=>(n-.62)*5},RED={c:0x8a1224,rough:.88,wear:.35,vary:.45,c2:0x3d0712,pick:(x,y)=>(22-y)*.05};
   const G={...GOLD,c:0xd4a24a},t=torsoOf(1.06,1.06),SUN={c:0xffc34a,emit:.9,rough:.3,wear:0,vary:.1};
   add(t,{c:0x3a3038,rough:.9},['hips','spine','chest'],.36);

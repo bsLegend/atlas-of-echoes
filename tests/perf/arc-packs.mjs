@@ -33,7 +33,7 @@ try {
   await page.mouse.click(15,15);
   const report = await page.evaluate(async () => {
     const {runtime:r} = await import('/src/state/store.ts');
-    document.querySelector('[data-action=select-class][data-id=elementalist]').click();
+    document.querySelector('[data-action=select-class][data-id=duelist]').click();
     const {state:s} = await import('/src/state/store.ts');
     const {closeModal} = await import('/src/ui/modals/modalManager.ts');
     closeModal();

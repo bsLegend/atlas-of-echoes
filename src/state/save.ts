@@ -117,7 +117,7 @@ export function createNewSave(classId) {
     },
     equipped: {
       weapon: makeItem('weapon', 'magic', 1, 0, { classId: cls.id, weaponType:starters[cls.id] }),
-      offhand: cls.id === 'elementalist' ? makeItem('weapon', 'normal', 1, 0, { classId: cls.id, weaponType:starters[cls.id] }) : null,
+      offhand: cls.id === 'duelist' ? makeItem('weapon', 'normal', 1, 0, { classId: cls.id, weaponType:starters[cls.id] }) : null,
       helm: makeItem('helm', 'normal', 1, 0, { classId: cls.id }), chest: makeItem('chest', 'magic', 1, 0, { classId: cls.id }),
       gloves: null, boots: makeItem('boots', 'normal', 1, 0, { classId: cls.id }), belt: null,
       ring1: null, ring2: null, amulet: null
@@ -404,9 +404,14 @@ export function reconcileAtlasPoints(p) {
 
 export const reconcileLeagueTreePoints = reconcileAtlasPoints;
 
+// Saves and exports made before a class was renamed still hold its old ID.
+const legacyClasses = new Map([
+  ['elementalist','duelist'], ['assassin','shadow'], ['druid','templar'],
+  ['paladin','templar'], ['necromancer','witch']
+]);
+
 function migrateClass(p) {
-  if (p?.classId === 'paladin') p.classId = 'druid';
-  if (p?.classId === 'necromancer') p.classId = 'witch';
+  if (p) p.classId = legacyClasses.get(p.classId) ?? p.classId;
 }
 
 const legacyBiomes = new Map([
@@ -733,11 +738,11 @@ export function migrateSave(p) {
   }
   p.inventory.forEach(ensureNorm);
   // Untyped legacy weapons predate the Duelist's switch from Fireball to Cleave.
-  const legacyStarter = SKILLS[cls.id === 'elementalist' ? 'fireball' : cls.starter];
+  const legacyStarter = SKILLS[cls.id === 'duelist' ? 'fireball' : cls.starter];
   if (legacyHands && weaponError(legacyStarter,p.equipped) &&
       !p.inventory.some(it=>it?.weaponType && !it.bricked && !weaponError(legacyStarter,{weapon:it}))) {
     // Preserve the equipped legacy blade and give the player a usable starter in the bag.
-    p.inventory.push(makeItem('weapon','normal',1,0,{weaponType:cls.id === 'elementalist' ? 'wand_1h' : starters[cls.id]}));
+    p.inventory.push(makeItem('weapon','normal',1,0,{weaponType:cls.id === 'duelist' ? 'wand_1h' : starters[cls.id]}));
   }
   (p.shopStock || []).forEach(e => ensureNorm(e?.item));
   (p.expeditionShop || []).forEach(e => ensureNorm(e?.item));

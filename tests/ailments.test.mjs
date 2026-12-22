@@ -27,7 +27,7 @@ const hit = (e,base,stats={},opts={}) => applyHitAilments({enemy:e,hit:base,base
 const close = (x,y) => assert.ok(Math.abs(x-y)<1e-8, x+' != '+y);
 
 test('area hits reuse stats until a charge, buff or kill changes combat state',()=>{
-  setState(createNewSave('elementalist'));
+  setState(createNewSave('duelist'));
   const p = runtime.player;
   const { charges, rage } = p;
   try {
@@ -93,7 +93,7 @@ test('Bringer of Ruin transfers elemental ailments without multiplying bleed sta
 });
 
 test('a lethal area hit reuses unchanged stats and still awards each kill',()=>{
-  const hero = createNewSave('elementalist');
+  const hero = createNewSave('duelist');
   hero.level = 100;
   // Gem level-ups also invalidate stats, even at character level 100.
   grantGemXp(hero, Number.MAX_SAFE_INTEGER);
@@ -123,7 +123,7 @@ test('a lethal area hit reuses unchanged stats and still awards each kill',()=>{
 });
 
 test('overlapping Shatters hit every target and rebuilding cells removes stale targets',()=>{
-  setState(createNewSave('elementalist'));
+  setState(createNewSave('duelist'));
   const { enemies, mode, effects, floaters } = runtime;
   const rand = Math.random;
   try {
@@ -307,7 +307,7 @@ test('critical multiplier, resistances, supports and proliferation',()=>{
 });
 
 test('real skill hits keep their converted base and dummy ticks without ascendancy',()=>{
-  const save=createNewSave('elementalist');
+  const save=createNewSave('duelist');
   setState(save);
   const st=getPlayerStats();
   const bd=computeSkillDamageBreakdown('fireball',st);
@@ -349,7 +349,7 @@ test('passive bonuses and unique flags reach combat stats',()=>{
 });
 
 test('Elemental Overload is skill-specific on the dummy, lasts 8s and disables critical bonus',()=>{
-  const save=createNewSave('elementalist');
+  const save=createNewSave('duelist');
   save.allocatedNodes.push(Object.values(PASSIVE_NODES).find(n=>n.name==='Elemental Overload').id);
   setState(save);
   const rand=Math.random;

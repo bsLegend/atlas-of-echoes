@@ -1686,6 +1686,8 @@ export function render() {
 }
 
 export function drawWorldLabel(x, y, text, color, badge?: string) {
+  // Positions are in screen pixels here, and most encounters are elsewhere on the map.
+  if (Engine3D.active && (x < -400 || x > canvas.width+400 || y < -20 || y > canvas.height+20)) return;
   text = keyHints(text);
   ctx.font = 'bold 11px AtlasSigils, Inter'; ctx.textAlign = 'center';
   const w = ctx.measureText(text).width + 12 + (badge ? 18 : 0);

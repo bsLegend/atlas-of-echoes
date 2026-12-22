@@ -5,7 +5,7 @@ import { createServer } from 'vite';
 const server = await createServer({
   configFile:false, server:{ middlewareMode:true, hmr:false, ws:false }, optimizeDeps:{ noDiscovery:true }
 });
-const el = {getContext:()=>({}),style:{},classList:{remove(){},add(){},contains:()=>true},addEventListener(){}};
+const el = {getContext:()=>({}),style:{},classList:{remove(){},add(){},toggle(){},contains:()=>true},addEventListener(){}};
 const banner = {};
 globalThis.document = {querySelector:()=>null,querySelectorAll:()=>[],getElementById:id=>id==='lootBannerInner' ? banner : el,createElement:()=>el,addEventListener(){}};
 globalThis.window = {addEventListener(){}};

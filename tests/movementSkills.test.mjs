@@ -104,7 +104,7 @@ test('blink_arrow requires bow, blinks, fires 6 piercing arrows (scales with lmp
   assert.equal(r.projectiles.length, 8);
 });
 
-test('flicker requires assassin weapon, hits nearest enemy, uses attack time without consuming Frenzy, and sets GCD', () => {
+test('flicker requires a Shadow weapon, hits nearest enemy, uses attack time without consuming Frenzy, and sets GCD', () => {
   resetMove([], {}, 'bow');
   assert.equal(castSkill('flicker', 400, 200), false);
 

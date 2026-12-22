@@ -120,7 +120,7 @@ test('shop purchase and socket enable only direct attack crits to launch linked 
 
 test('trigger links tax the source and preserve valid channel rotations on load',async()=>{
   const {computeSkillCastParams}=await load('state/stats');
-  const hero=createNewSave('elementalist');
+  const hero=createNewSave('duelist');
   setState(hero);
   hero.cocTriggers.winter_orb=['arc','fireball','unknown'];
   const saved=migrateSave(hero);

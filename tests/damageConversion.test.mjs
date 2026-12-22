@@ -351,7 +351,7 @@ test('Restrictions (Brutality, Starforge+Original Sin, Voidforge) and DoTs respe
 
 test('Damage pipeline worker snapshot includes elemDmgPct and matches direct calculation', t => {
   t.mock.method(Math, 'random', () => 0.5);
-  const hero = createNewSave('elementalist');
+  const hero = createNewSave('duelist');
   hero.equipped = {
     weapon: null, offhand: null, helm: null,
     chest: unique('loreweave'),

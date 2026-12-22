@@ -890,7 +890,7 @@ export interface CharacterTracker {
   realmBossRuns: Record<string, number>;
 }
 
-export type BaseClassId = 'berserker' | 'ranger' | 'elementalist' | 'assassin' | 'druid' | 'witch';
+export type BaseClassId = 'berserker' | 'ranger' | 'duelist' | 'shadow' | 'templar' | 'witch';
 export type AscendancyId = 'juggernaut' | 'berserker' | 'chieftain' | 'warden' | 'deadeye' | 'pathfinder' | 'occultist' | 'elementalist' | 'necromancer' | 'slayer' | 'gladiator' | 'champion' | 'inquisitor' | 'hierophant' | 'guardian' | 'assassin' | 'trickster' | 'saboteur';
 
 export interface AscendancyNodeDef {

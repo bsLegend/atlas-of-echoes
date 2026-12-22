@@ -16,7 +16,7 @@ import { DESECRATED_MOD_POOL } from '../data/leagues';
 
 import { AURAS } from '../data/skills';
 
-import { SOLID_RIVER_RANGES, EQUIP_SLOTS, UNIQUES, UNIQUE_TIERS, rollEternityCaps, rollMagebloodLegacies } from '../data/uniques';
+import { WHISPERS_BASE, WHISPERS_IMPLICIT, WHISPERS_RANGES, SOLID_RIVER_RANGES, EQUIP_SLOTS, UNIQUES, UNIQUE_TIERS, rollEternityCaps, rollMagebloodLegacies } from '../data/uniques';
 
 import { nextItemUid, state } from './store';
 
@@ -640,6 +640,7 @@ export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string,
   if (slot==='jewel') return makeJewel(ilvl,rarity);
   if (rarity === 'unique') {
     const pool = UNIQUES.filter(u => (!opts.uniqueId || opts.uniqueId === u.id) && (u.fx !== 'solid_river' || (opts.source === 'doorkeeper' && opts.uniqueId === u.id))
+      && (u.fx !== 'whispers_of_infinity' || (opts.bossTier >= 14))
       && (u.fx !== 'djinn_sash' || opts.inMirage || opts.source === 'mirage')
       && u.utier >= (opts.minUniqueTier ?? 0)
       && (!slot || u.slot === slot || (isRingSlot(slot) && isRingSlot(u.slot))));
@@ -662,9 +663,15 @@ export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string,
       if (r <= 0) { chosenTier = availTiers[i]; break; }
     }
     const tierPool = pool.filter(u => u.utier === chosenTier);
-    const u = (tierPool.length ? tierPool : pool)[Math.floor(Math.random() * (tierPool.length || pool.length))] || pool[0] || UNIQUES.find(u => u.fx !== 'djinn_sash' && u.fx !== 'solid_river');
+    const u = (tierPool.length ? tierPool : pool)[Math.floor(Math.random() * (tierPool.length || pool.length))] || pool[0] || UNIQUES.find(u => u.fx !== 'djinn_sash' && u.fx !== 'solid_river' && u.fx !== 'whispers_of_infinity');
     const st = uniqueStats(u, ilvl);
     const item: Record<string, any> = { uid:nextItemUid('u'), name:u.name, slot:u.slot, rarity:'unique', utier:u.utier, ilvl, stats:st, fx:u.fx, implicits:[], corrupted:false, bricked:false, mirrored:false, fractured:false, locked:false, foreseeing:null };
+    if (u.fx === 'whispers_of_infinity') {
+      Object.assign(item, WHISPERS_BASE);
+      item.rollRanges = structuredClone(WHISPERS_RANGES);
+      const { min, max } = WHISPERS_IMPLICIT;
+      item.implicits.push({ ...WHISPERS_IMPLICIT, val:rollLuckyRange(min,max,1) });
+    }
     if (u.fx === 'solid_river') {
       item.rollRanges = structuredClone(SOLID_RIVER_RANGES);
     }

@@ -40,9 +40,25 @@ export function pickRitualSupport() {
   return RITUAL_EXCEPTIONAL_SUPPORTS.find(g=>(roll-=g.weight)<0) ?? RITUAL_EXCEPTIONAL_SUPPORTS[0];
 }
 
-export function supportCost(baseMana:number, st, mult:number, archmage?:SupportDef['archmage']) {
-  let manaCost = Math.max(0, Math.round((baseMana + (st.manaCost || 0)) * (st.keystones?.has('twin_cast') ? 1.15 : 1) * mult));
-  if (archmage) manaCost += Math.round((st.effectiveMaxMp || 0)*archmage.unreservedManaPctCost/100);
+// Support multipliers apply to all resources unless the modifier is specific to Mana.
+const manaOnlyMultipliers = new Set(['inspiration']);
+export function supportCostMultiplier(g:SupportDef, st) {
+  return st.skillsCostEs && manaOnlyMultipliers.has(g.id) ? 1 : g.manaCostMult || 1;
+}
+
+export function supportCost(baseMana:number, st, mult:number, archmage?:SupportDef['archmage'], lifeCostPct=0) {
+  // manaCost is the shared payment amount used by casts, triggers and previews.
+  let manaCost: number;
+  const generic = st.skillCostMult ?? 1;
+  mult *= generic;
+  if (st.skillsCostEs) {
+    const pct = lifeCostPct + (archmage?.unreservedManaPctCost || 0);
+    manaCost = Math.round(baseMana * mult) + Math.round((st.maxEs || 0) * pct / 100 * generic);
+    if (st.asc?.sanguimancy) manaCost *= 1.5;
+  } else {
+    manaCost = Math.max(0, Math.round((baseMana + (st.manaCost || 0)) * (st.keystones?.has('twin_cast') ? 1.15 : 1) * mult));
+    if (archmage) manaCost += Math.round((st.effectiveMaxMp || 0)*archmage.unreservedManaPctCost/100);
+  }
   return { manaCost, manaCostMult:mult, archmageAddedLight:archmage ? Math.round(manaCost*archmage.addedLightPctOfCost/100) : 0 };
 }
 

@@ -18,6 +18,14 @@ export const SOLID_RIVER_RANGES = {
 export const ASPHYXIA_COLD_CONVERSION = 40;
 export const HRIMSORROW_COLD_CONVERSION = 100;
 
+export const WHISPERS_RANGES: Record<string, [number, number]> = {
+  chaosAttackMinPer100Mp:[5,10], chaosAttackMaxPer100Mp:[20,25], es:[50,100], mpPct:[-60,-40]
+};
+export const WHISPERS_BASE = {
+  baseName:'Seaglass Amulet', reqLvl:0, reqStr:0, reqDex:0, reqInt:0
+};
+export const WHISPERS_IMPLICIT = { stat:'esRecharge', min:20, max:30, tier:1, source:'base' };
+
 export const UNIQUES = [
   { id:'solid_river', name:'Solid River', slot:'helm', utier:0, fx:'solid_river',
     es:446, moveSpeed:-30, burstStep:45, burstHit:28, burstAuto:140,
@@ -26,6 +34,10 @@ export const UNIQUES = [
       'At the automatic threshold, burst at the nearest enemy on reaching 3 charges.',
       'Recover 10% of missing Life and Energy Shield on discharge.'],
     affixNotes:['Doorkeeper exclusive. Includes 146 base Energy Shield.'] },
+  { id:'whispers_of_infinity', name:'Whispers of Infinity', slot:'amulet', utier:0, fx:'whispers_of_infinity',
+    chaosAttackMinPer100Mp:10, chaosAttackMaxPer100Mp:25, es:100, mpPct:-40, skillsCostEs:true,
+    affixLines:['Skills Cost Energy Shield instead of Mana or Life'],
+    affixNotes:['Drops from bosses in Tier 14 or higher maps.'] },
   { id:'djinn_sash', name:"The Djinn’s Sash", slot:'belt', utier:0, hp:45, elemRes:10, fx:'djinn_sash', affixLines:["You have 1 permanent Shrine effect (25% chance for 2, excluding Divine Shrine)"], affixNotes:["Found only in Mirages"] },
   // Weapons (20)
   { id:'cospri',      name:"Cospri's Malice",        slot:'weapon',  utier:1, baseId:'jewelled_foil', localFlatCold:[45,95], localAps:12, localCrit:30, int:25, fx:'cospri', affixLines:["Added 45 to 95 Cold Damage", "12% Increased Attack Speed", "30% Increased Critical Strike Chance", "Trigger Ice Nova on Melee Critical Strike (0.25s CD)"] },
@@ -70,7 +82,7 @@ export const UNIQUES = [
   { id:'carcass',     name:'Carcass Jack',           slot:'chest',   utier:2, hp:65, eva:260, es:85, aoe:30, dmgPct:22, elemRes:12, fx:'carcass', affixLines:[] },
   { id:'belly',       name:'Belly of the Beast',     slot:'chest',   utier:2, armor:220, eva:220, hpPct:30, elemRes:12, flaskRecovery:25, fx:'belly', affixLines:[] },
   { id:'lightning_coil', name:'Lightning Coil',      slot:'chest',   utier:2, hp:70, armor:260, eva:260, physDr:14, lightRes:-45, fx:'lightning_coil', affixLines:["Converts Physical hits taken to Lightning"] },
-  { id:'cloak_defiance', name:'Cloak of Defiance',   slot:'chest',   utier:2, eva:240, es:110, mp:140, manaRegenRate:40, fx:'cloak_defiance', affixLines:["Grants Mind Over Matter (30% of damage taken from Mana before Life)"] },
+  { id:'cloak_defiance', name:'Cloak of Defiance',   slot:'chest',   utier:2, eva:240, es:110, mp:140, manaRegenRate:40, fx:'cloak_defiance', affixLines:["Grants Mind Over Matter (50% of damage taken from Mana before Life)"] },
   { id:'brass_dome',  name:'The Brass Dome',         slot:'chest',   utier:1, armor:1150, maxRes:3, fx:'brass_dome', affixLines:["Take No Extra Damage from Critical Strikes", "Strength grants no bonus to Maximum Life"] },
   { id:'loreweave',   name:'Loreweave',              slot:'chest',   utier:1, hp:55, es:55, allAttributes:15, physAttack:10, crit:2, fireDmgPct:20, coldDmgPct:20, lightDmgPct:20, elemRes:15, fx:'loreweave', affixLines:["Your Maximum Elemental Resistances are set to 78% (cannot be raised or lowered)"], affixNotes:["Balanced Elemental/Life/ES stats"] },
   { id:'farruls_fur', name:"Farrul's Fur",           slot:'chest',   utier:1, hp:90, armor:240, eva:280, attackSpeed:12, frenzyOnHit:20, powerOnCrit:20, chargeDurPct:30, fx:'farruls_fur', affixLines:["Aspect of the Cat"] },
@@ -426,6 +438,7 @@ export function getEternityBelt(equipped = state?.equipped ?? null) {
 }
 
 export const UNIQUE_FLAVOR = {
+  whispers_of_infinity: '"In the Atlas, you do not go mad. You are rewritten."',
   cospri:      '"Winter answers the swift blade before blood hits the stone."',
   mjolner:     '"Raise the storm-forged hammer and the sky itself obeys."',
   quill:       '"Ten arrows loosed before the bowstring ceases its hum."',

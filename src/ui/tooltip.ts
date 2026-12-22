@@ -255,7 +255,7 @@ export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
   const sTierBadge = ltSpec ? `<span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider mb-1 bg-black/80 border" style="color:${ltSpec.color};border-color:${ltSpec.color}88">QUALITY ${ltSpec.id}</span>` : '';
   const fracBadge = isItemFractured(it) ? `<span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider mb-1 ml-1 bg-amber-950/90 border border-amber-400/70 text-amber-300">\uE100 FRACTURED</span>` : '';
   const lockBadge = it.locked ? `<span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider mb-1 ml-1 bg-amber-950/90 border border-amber-400/70 text-amber-300">\uE103 LOCKED</span>` : '';
-  const slotLabel = it.jewel ? it.baseName : weapons[it.weaponType]?.[0] || it.offhandType || getDisplaySlotName(it.slot);
+  const slotLabel = it.jewel || it.fx === 'whispers_of_infinity' ? it.baseName : weapons[it.weaponType]?.[0] || it.offhandType || getDisplaySlotName(it.slot);
   const names = {one_hand_weapon:'1H Weapon',two_hand_weapon:'2H Weapon'};
   const tags = (it.tags || []).filter(t=>t !== slotLabel.toLowerCase()).map(t=>names[t] || t[0].toUpperCase()+t.slice(1));
   if (it.defenceBase) tags.push(it.defenceBase === 'int' ? 'Intelligence' : it.defenceBase === 'dex' ? 'Dexterity' : 'Strength');
@@ -299,6 +299,15 @@ function renderEquipmentDetails(it, opts: Record<string, any>, implicitsHtml:str
     affixRows = explicitHtml;
   } else {
     affixRows = entries.map(([k, v]) => {
+      if (it.fx === 'whispers_of_infinity') {
+        if (k === 'chaosAttackMaxPer100Mp') return '';
+        if (k === 'chaosAttackMinPer100Mp') {
+          const low = showRollRanges ? ' ('+it.rollRanges[k].join('-')+')' : '';
+          const high = showRollRanges ? ' ('+it.rollRanges.chaosAttackMaxPer100Mp.join('-')+')' : '';
+          return '<div class="text-blue-200">'+v+low+' to '+it.stats.chaosAttackMaxPer100Mp+high+' Added Attack Chaos Damage per 100 Maximum Mana</div>';
+        }
+        if (k === 'mpPct') return '<div class="text-red-400">'+Math.abs(Number(v))+(showRollRanges ? ' ('+it.rollRanges[k].map(Math.abs).join('-')+')' : '')+'% reduced maximum Mana</div>';
+      }
       const meta = STAT_META[k] || { label: k.toUpperCase(), unit: '', role: 'Mod' };
       const sign = Number(v) > 0 ? '+' : '';
       const local = localDamageLabel(it,k,v);
@@ -462,6 +471,8 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   const castParams = computeSkillCastParams(skillId, st, rawSupps, skLvl, preview);
   const supps = castParams.supps;
   const manaCost = castParams.manaCost;
+  const costResource = st.skillsCostEs ? 'ES' : 'Mana';
+  const costText = manaCost + (st.skillsCostEs ? ' ES' : ' mana');
   const medium = linkedMedium(skillId, rawSupps, preview);
   const effectiveCd = Math.max(castParams.effectiveCd, castParams.windCooldown, medium?.triggerInterval || 0);
 
@@ -619,7 +630,7 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   const curseInfo = curse || bane ? {
     mode:aura ? (st.activeAuras.has(skillId) ? 'Aura' : 'Aura (inactive)') : onHit ? 'On hit' : 'Cast',
     cost:aura ? (st.auraCosts[skillId]?.mana ?? Math.round(SUPPORT_GEMS[aura].curseReservation/(1+st.resEff/100)))+'% reserved'
-      : markHit ? manaCost+' mana every '+(4/st.cdrMult).toFixed(2)+'s' : onHit ? '0.25s per enemy' : manaCost+' mana',
+      : markHit ? costText+' every '+(4/st.cdrMult).toFixed(2)+'s' : onHit ? '0.25s per enemy' : costText,
     limit:st.curseLimit,
     duration:bane ? bane.remaining : aura ? Infinity : (supps.includes('hextoad') ? 12 : supps.includes('cursed_ground') ? 10 : sk.baseDuration)*castParams.durMult,
     radius:sk.type==='mark' ? 0 : Math.round((aura ? 190 : sk.range)*castParams.aoeMult),
@@ -654,7 +665,7 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   return {
     timingLabel: castParams.isMovement && !sk.cd ? (castParams.isAttack ? "Attack time" : "Cast time") : castParams.maxCharges>1 ? "Recharge" : "Cooldown",
     maxCharges:castParams.maxCharges, stepTime:castParams.stepCd,
-    curseInfo, bane, vortex, brand, totem, sk, medium, supps, rawLvl, skLvl, bonusLvl: skLvl-rawLvl, manaCost, effectiveCd, castsPerSec: vortex ? 1/effectiveCd : hitsPerSec,
+    curseInfo, bane, vortex, brand, totem, sk, medium, supps, rawLvl, skLvl, bonusLvl: skLvl-rawLvl, costResource, manaCost, effectiveCd, castsPerSec: vortex ? 1/effectiveCd : hitsPerSec,
     dotDps, low, high, minFactor, maxFactor, dmgMin, dmgMax, avgHit:curseInfo ? 0 : avgHit, critChance, critMulti, projCount, aoeRadius:curseInfo?.radius ?? aoeRadius, effectiveElem, woRates, woOverlap,
     dmgMap: bd.dmgMap, shares: bd.shares, appliedConversions: bd.appliedConversions, appliedExtras: bd.appliedExtras, brutalityBlocked: bd.brutalityBlocked,
     hasCoC, cocOrder, cocMaxAPS, cocIcdMs, cocProcsPerSec, cocEstDps, singleDps, totalDps, combos:curseInfo ? [] : combos
@@ -702,8 +713,9 @@ export function showMediumTooltip(e: MouseEvent, index: number, uid?: string) {
     : state.ownedActivationMediums.find(g => g.uid === state.gemInventory[index]?.id);
   if (!gem) return;
   const box = document.getElementById('itemTooltip');
+  const st = getPlayerStats();
   box.innerHTML = `<div class="poe-card"><div class="poe-hdr text-amber-200">${gemArt(gem.mediumId,'#fbbf24','medium')} [T${gem.tier}] ${ACTIVATION_MEDIUMS[gem.mediumId].name}</div>
-    <div class="p-3 text-xs">${mediumStats(gem)}<br>${getPlayerStats().asc.pyromanticPact ? 'Triggers add the full mana cost to Infernal Flame.' : 'Triggers cost full mana.'}</div></div>`;
+    <div class="p-3 text-xs">${mediumStats(gem)}<br>${st.skillsCostEs ? 'Triggers cost Energy Shield.' : st.asc.pyromanticPact ? 'Triggers add the full mana cost to Infernal Flame.' : 'Triggers cost full mana.'}</div></div>`;
   box.classList.remove('hidden');
   positionTooltip(e);
 }
@@ -798,7 +810,7 @@ export function showSkillTooltip(e, sid, level = 0, index = -1) {
         ${m.totem ? `<div class="text-cyan-200">Totem · ${m.totem.hp} Life · ${m.effectiveCd.toFixed(2)}s placement<br>Max Totems ${m.totem.cap} · ${Math.round(m.singleDps)} DPS per totem</div>` : ''}
         ${m.maxCharges>1 ? `<div>Maximum charges ${m.maxCharges}${sid==="flame_dash" ? " &middot; Cast time "+m.stepTime.toFixed(2)+"s" : ""}</div>` : ""}
         <div class="flex justify-between"><span class="text-slate-400">${m.timingLabel}:</span><span class="text-slate-200">${m.effectiveCd.toFixed(2)}s</span></div>
-        <div class="flex justify-between"><span class="text-slate-400">Mana:</span><span class="text-blue-300">${m.manaCost}</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">${m.costResource}:</span><span class="text-blue-300">${m.manaCost}</span></div>
         ${(sk.type==='spark' || sk.type==='orb' || sk.type==='proj' || sk.type==='ethereal_knives' || sk.type==='tornado_shot' || sk.type==='ball_lightning' || sk.type==='freezing_pulse' || sk.type==='frostbolt' || sk.type==='winter_orb' || sk.type==='dash_blink_arrow') ? `<div class="flex justify-between"><span class="text-slate-400">Projectiles:</span><span class="text-emerald-300">${m.projCount}</span></div>` : ''}
         ${m.aoeRadius>0 ? `<div class="flex justify-between"><span class="text-slate-400">AoE Radius:</span><span class="text-amber-300">${m.aoeRadius}px</span></div>` : ''}
       </div>
@@ -867,7 +879,7 @@ export function showSupportTooltip(e, suppId, linkedSkillId = null, slotIdx: num
       <div class="flex justify-between font-mono text-[10.5px] ${dpsDelta>=0?'delta-up':'delta-down'}">
         <span>${deltaLabel}</span><span>${dpsDelta>=0?'▲ +':'▼ '}${dpsDelta} DPS</span>
       </div>
-      <div class="flex justify-between font-mono text-[10.5px] text-blue-300"><span>Mana Cost:</span><span>${withoutGem.manaCost} → ${withGem.manaCost}</span></div>
+      <div class="flex justify-between font-mono text-[10.5px] text-blue-300"><span>${withGem.costResource} Cost:</span><span>${withoutGem.manaCost} → ${withGem.manaCost}</span></div>
       ${suppId==='coc' ? `<div class="text-[10px] text-rose-300">Live ICD: ${withGem.cocIcdMs}ms • Trigger: ${withGem.cocOrder}</div>` : ''}`;
   }
   const tagPillsHtml = Array.isArray(g.tags) && g.tags.length

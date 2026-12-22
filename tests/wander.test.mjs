@@ -23,7 +23,7 @@ test('all equipment, bench, jewel and corruption stats have explicit valid tags'
   const untagged = [
     'flaskDuration','flaskGain','flaskRecovery','flaskSaving','maxPower','maxFrenzy','maxEnd',
     'chargeDurPct','endOnHit','endOnKill','frenzyOnKill','powerOnKill','frenzyOnHit',
-    'cdr','aoe','lockPrefixes','lockSuffixes'
+    'cdr','aoe','lockPrefixes','lockSuffixes','skillsCostEs'
   ];
   assert.deepEqual(Object.keys(MOD_TAGS).filter(k=>!MOD_TAGS[k].length).sort(),untagged.sort());
   assert.deepEqual(modTagsFor('iir'),['drop']);

@@ -1,7 +1,7 @@
 import { skillAtLevel } from '../data/skillLevels';
 import { SKILLS, HERALD_SKILLS } from '../data/skills';
 import { ELEM_LIST } from '../data/statsMeta';
-import { SUPPORT_GEMS, highResonance, supportCost, isSupportCompatible, getSupportDefs } from '../data/supports';
+import { SUPPORT_GEMS, highResonance, supportCostMultiplier, supportCost, isSupportCompatible, getSupportDefs } from '../data/supports';
 import {
   ELEM_MASK,
   TYPE_BIT,
@@ -64,6 +64,11 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
     }
   }
   const gear = st.gear || {};
+  if (isAttack && !isSpell && !sk.isSecondary && !opts.isSecondaryDamage && gear.chaosAttackMinPer100Mp) {
+    const steps = Math.floor(Math.max(0, st.maxMp) / 100);
+    const min = gear.chaosAttackMinPer100Mp;
+    flat.chaos += steps * (min + roll * (gear.chaosAttackMaxPer100Mp - min)) * effectiveness;
+  }
   if (isAttack || isSpell) {
     for (const elem of ['cold','light'] as const) {
       const key = 'added'+(isSpell?'Spell':'Attack')+(elem==='cold'?'Cold':'Light');
@@ -79,7 +84,7 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
   }
 
   for (const g of defs) {
-    if (g.archmage) flat.light += supportCost(sk.mana,st,defs.reduce((m,d)=>m*(d.manaCostMult||1),1),g.archmage).archmageAddedLight * effectiveness;
+    if (g.archmage) flat.light += supportCost(sk.mana,st,defs.reduce((m,d)=>m*supportCostMultiplier(d,st),1),g.archmage,sk.lifeCostPct).archmageAddedLight * effectiveness;
     if (g.iceBiteFlatPerFrenzy) flat.cold += g.iceBiteFlatPerFrenzy*(st.effFrenzy||0)*effectiveness;
     if (g.bloodthirstLifePct && player?.hp<=player?.maxHp*0.5) flat.phys += player.maxHp*g.bloodthirstLifePct/100*effectiveness;
     if (g.trauma) flat.phys += (player?.traumaSupportStacks||0)*g.trauma.flatPhysPerStack*effectiveness;

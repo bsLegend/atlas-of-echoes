@@ -334,6 +334,11 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
   let spentMana = false;
   function pay(manaCost:number,castParams) {
     if (!manaCost) return true;
+    if (st.skillsCostEs) {
+      if (p.es < manaCost) return false;
+      p.es -= manaCost;
+      return true;
+    }
     const bloodCost = st.asc.sanguimancy ? manaCost*0.5 : 0;
     if (bloodCost && p.hp <= bloodCost) return;
     if (st.asc.pyromanticPact) {
@@ -2624,9 +2629,7 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
   }
 
   const hasWicked = st.keystones.has('wicked_ward');
-  const hasSoulStrike = st.uniques.has('soul_strike');
-  const esDelayTarget = hasWicked && hasSoulStrike ? 1.0 : (hasWicked || hasSoulStrike ? 1.5 : 3.0);
-  if(!hasWicked||p.esDelay>0||p.es>=p.maxEs) p.esDelay=esDelayTarget;
+  if(!hasWicked||p.esDelay>0||p.es>=p.maxEs) p.esDelay=st.esRechargeDelay;
   if(has(63150)&&runtime.totems.length){
     const each=.2*dmg/runtime.totems.length;
     for(const totem of [...runtime.totems]) damageTotem(totem,each,{dmgType,isEnemy:false});

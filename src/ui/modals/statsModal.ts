@@ -201,7 +201,7 @@ export function renderStatsOffenceTab({ st, p, hotbarIds, activeSkillId, primary
           ${m.vortex ? statRow('Blades', m.vortex.blades + ' / 10', m.vortex.rate.toFixed(2) + ' hits/s, ' + m.vortex.duration.toFixed(1) + 's duration', 'text-violet-200') : statRow('Single-Hit DPS', `${Math.round(m.singleDps).toLocaleString()} DPS`, `Avg Crit-weighted Hit: ${Math.round(m.avgHit)}`, 'text-amber-200')}
           ${statRow('Hit Damage Range', `${m.dmgMin} – ${m.dmgMax}`, `Base hit before crit (${m.effectiveElem.toUpperCase()} dominant)`, 'text-slate-100')}
           ${statRow('Attack / Cast Rate', `${m.castsPerSec.toFixed(2)} /s`, `${m.timingLabel}: ${(m.effectiveCd * 1000).toFixed(0)} ms`, 'text-sky-300')}
-          ${statRow('Skill Crit & Cost', `${m.critChance}% (${m.critMulti}%)`, `Resource Cost: ${m.manaCost} ${st.keystones.has('blood_magic') ? 'Life' : 'Mana'}`, 'text-yellow-300')}
+          ${statRow('Skill Crit & Cost', `${m.critChance}% (${m.critMulti}%)`, `Resource Cost: ${m.manaCost} ${st.skillsCostEs ? 'Energy Shield' : st.keystones.has('blood_magic') ? 'Life' : 'Mana'}`, 'text-yellow-300')}
           ${m.projCount > 1 || m.sk.type === 'proj' ? statRow('Projectiles & AoE', `${m.projCount} Proj${m.aoeRadius ? ` • ${m.aoeRadius}px` : ''}`, `Chain +${st.projChain} • Fork +${st.projFork}`, 'text-lime-300') : (m.aoeRadius ? statRow('Area Radius', `${m.aoeRadius} px`, `+${st.aoe}% Area of Effect`, 'text-lime-300') : '')}
           ${m.hasCoC ? statRow('Cast on Crit Trigger', `${statsEscHtml(m.cocOrder)}`, `${m.cocProcsPerSec.toFixed(2)} procs/s (${m.cocIcdMs}ms ICD) → +${Math.round(m.cocEstDps).toLocaleString()} DPS`, 'text-rose-300') : ''}
         </div>
@@ -372,7 +372,7 @@ export function renderStatsDefenceTab({ st, p, refLvl, refHit, armorPdr, evaChan
   const hpRegenRate = (st.maxHp || 0) * (baseRegenPct / 100) + (st.hpRegen || 0);
   const effectiveLifeRegen = (st.keystones.has('vaal_pact') || st.keystones.has('zealots_oath')) ? 0 : hpRegenRate;
   const esRechargeRate = (st.maxEs || 0) * 0.18 * (st.esRechargeMult || 1);
-  const esRechargeDelay = st.keystones.has('wicked_ward') && st.uniques.has('soul_strike') ? 1.0 : (st.keystones.has('wicked_ward') || st.uniques.has('soul_strike')) ? 1.5 : 3.0;
+  const esRechargeDelay = st.esRechargeDelay;
   const esExtraRegen = (st.uniques.has('graven_secret') ? st.effPower*4 : 0) + (st.keystones.has('zealots_oath') && st.maxEs > 0 ? hpRegenRate + 8 : 0) + (st.maxEs > 0 && st.masteryFlags?.has('es_regen_3') ? st.maxEs * 0.03 : 0);
   const mbFlaskMult = (1+(st.gear.flaskRecovery || 0)/100)*(st.asc.sacredFlow ? 1.2 : 1);
 

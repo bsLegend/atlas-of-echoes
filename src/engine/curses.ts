@@ -137,8 +137,9 @@ export function triggerHitCurses(e:Enemy,st) {
     const level = effectiveSkillLevel(id,st,links);
     const params = computeSkillCastParams(id,st,links,level);
     if (mark) {
-      if (runtime.player.mp<params.manaCost || !applyCurse(e,id,level,st,false,Infinity,links)) continue;
-      runtime.player.mp -= params.manaCost;
+      const resource = st.skillsCostEs ? 'es' : 'mp';
+      if (runtime.player[resource]<params.manaCost || !applyCurse(e,id,level,st,false,Infinity,links)) continue;
+      runtime.player[resource] -= params.manaCost;
       runtime.markCooldown = 4/(st.cdrMult || 1);
     } else {
       (e.hextouchReady ??= {})[id] = simulation.time+0.25;

@@ -21,7 +21,7 @@ import { AURAS, SKILLS, HERALD_SKILLS, gearSkillLevel } from '../data/skills';
 
 import { calculateSkillDamage } from '../engine/skillDamage';
 
-import { supportCost, isSupportCompatible, getSupportDefs } from '../data/supports';
+import { supportCostMultiplier, supportCost, isSupportCompatible, getSupportDefs } from '../data/supports';
 
 import { ASPHYXIA_COLD_CONVERSION, HRIMSORROW_COLD_CONVERSION, EQUIP_SLOTS, createEmptyEternityBuffs, getMagebloodSummary } from '../data/uniques';
 
@@ -727,7 +727,8 @@ export function getPlayerStats(): Record<string, any> {
   const chaosRes = keystones.has('ci') ? 100 : Math.max(-60, Math.min(maxChaosRes, res + (gear.chaosRes || 0) + (asc.ravenousDoubt ? 25 : 0)));
   const maxBlock = uniques.has('svallin') ? 65 : 75;
   const blockChance = Math.min(maxBlock,(gear.block || 0)*(has(39713)?2:1)+(asc.turtleCharm ? 20 : 0));
-  const manaShare = (a(922)?.3:0)+(keystones.has('mom') ? 0.3 : 0)+(asc.forceOfWill ? 0.2 : 0);
+  const esRechargeDelay = 3 / (1 + Number(keystones.has('wicked_ward')) + Number(uniques.has('soul_strike')) + (gear.esRecharge || 0)/100);
+  const manaShare = (a(922)?.3:0)+(keystones.has('mom') ? 0.5 : 0)+(asc.forceOfWill ? 0.2 : 0);
   const evasionDr = asc.sustainablePractices ? Math.min(40,50*eva/(eva+320+(runtime.monsterLevel || 1)*18)) : 0;
   const eoActive = runtime.player.eoTimer > 0 && keystones.has('eo');
   const etReign = (uniques.has('eternity') && runtime.player.eternityBuffs) ? (runtime.player.eternityBuffs.reign || 0) : 0;
@@ -799,7 +800,8 @@ export function getPlayerStats(): Record<string, any> {
     maxEnd, maxFrenzy, maxPower, effEnd, effFrenzy, effPower, chargeDurPct,
     endOnHit, endOnKill, frenzyOnKill, frenzyOnHit, frenzyOnShatter, powerOnCrit, powerOnKill,
     pridePct, prideRadius: pridePct ? AURAS.pride.range * (1 + aoe / 100) : 0,
-    esRechargeMult, purityImmune, activeAuras, auraEffMult, auraEffPct, grantedAuraId, grantedAuraLvl, effectiveAuraLevels,
+    esRechargeDelay, esRechargeMult, skillsCostEs:uniques.has('whispers_of_infinity'), skillCostMult:a(29026) ? .7 : 1,
+    purityImmune, activeAuras, auraEffMult, auraEffPct, grantedAuraId, grantedAuraLvl, effectiveAuraLevels,
     physAsExtraFire, lifeRegenPct, moreDot, skillDurationPct, moreSpellDmg, spellCritPct,
     activeShrines, shrineEffectMult, shrineProjSpeedMult, shrineMoreDmg, shrineKnockback, shrineDiamond, shrineEcho,
     shrineMassiveScale, shrineReplenishPct, shrineImpenetrable, shrineExtraChaosPct, shrineGloom, shrineInvuln,
@@ -863,7 +865,7 @@ export function computeSkillCastParams(skillId, st, rawSupps?: string[], skLvl =
     if (g.intensify) aoeAddPct += (runtime.player.intensityStacks || 0)*g.intensify.aoePctPerStack;
     if (g.aoePct) aoeAddPct += g.aoePct;
     if (g.moreAoe) aoeMoreMult *= g.moreAoe;
-    if (g.manaCostMult) manaCostMult *= g.manaCostMult;
+    manaCostMult *= supportCostMultiplier(g,st);
     if (g.costsLife) costsLife = true;
     if (g.cdMult) cdMult *= g.cdMult;
     if (g.cooldownRecovery) extraCdrPct += g.cooldownRecovery;
@@ -898,10 +900,10 @@ export function computeSkillCastParams(skillId, st, rawSupps?: string[], skLvl =
     if(isSpell) aoeAddPct+=v.spellArea||0;
     if(sk.tags.includes('Hex')&&m('curse_3')) aoeAddPct+=35;
     if(sk.tags.includes('Channelling')){
-      if(m('channel_0')) manaCostMult*=.75;
+      if(!st.skillsCostEs && m('channel_0')) manaCostMult*=.75;
       if(m('channel_2')) aoeAddPct+=25;
     }
-    manaCostMult*=Math.max(0,1-(v.costReduction||0)/100)*(a(29026)?.7:1);
+    if (!st.skillsCostEs) manaCostMult*=Math.max(0,1-(v.costReduction||0)/100);
   }
   const incSpdPct = (st.atkSpd || 0) + bonusSpdPct;
   if (medium?.mediumId === 'wind_rhythm') {
@@ -921,7 +923,7 @@ export function computeSkillCastParams(skillId, st, rawSupps?: string[], skLvl =
     : Math.max(0.45, (1 + (st.aoe || 0) / 100 + aoeAddPct / 100) * aoeMoreMult);
   const recall = skillId === 'brand_recall';
   const baseMana = skillId==='soul_vortex' ? sk.mana*(1+.2*(runtime.player.soulCharges||0)) : sk.mana;
-  const cost = supportCost(baseMana,st,manaCostMult,defs.find(g=>g.archmage)?.archmage);
+  const cost = supportCost(baseMana,st,manaCostMult,defs.find(g=>g.archmage)?.archmage,sk.lifeCostPct);
   if (sk.type==='rf') cost.manaCost = 0;
   if (skillId==='flame_dash') extraCdrPct += skLvl-1;
   const natureCdr = st.asc?.sacredFlow && (sk.cls==='druid' || ['fire','cold','light'].includes(sk.elem)) ? 0.2 : 0;

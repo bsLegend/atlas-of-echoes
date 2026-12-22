@@ -103,6 +103,8 @@ const curves:Record<string,Curve> = {
   blazing_salvo: {cost:[8,23],effect:[65,85],min:[14,380],max:[21,570],step:0.115},
   creeping_frost: {cost:[8,22],effect:[180,240],min:[18,880],max:[27,1320],dot:[45,1950],step:0.115},
   forbidden_rite: {cost:[14,26],effect:[150,200],min:[45,760],max:[68,1140],step:0.115},
+  contagion: {cost:[5,20],dot:[3.4,336.5],radius:[1.7,2.1],step:.115},
+  power_siphon_of_the_archmage: {cost:[5,9],effect:[60,60]},
   essence_drain: {cost:[8,23],effect:[130,160],min:[14,620],max:[21,930],dot:[35,2850],step:0.115},
   detonate_dead: {cost:[10,22],effect:[160,210],min:[32,1180],max:[48,1770],step:0.115},
   volatile_dead: {cost:[12,25],effect:[120,160],min:[24,860],max:[36,1290],step:0.115},
@@ -115,6 +117,7 @@ const curves:Record<string,Curve> = {
   frostblink: {cost:[8,18],effect:[140,190],min:[12,840],max:[18,1260],step:0.115},
   storm_brand: {cost:[8,21],effect:[45,55],min:[3,150],max:[10,449],step:.11},
   armageddon_brand: {cost:[15,27],effect:[180,210],min:[69,924],max:[104,1386],step:.118},
+  penance_brand_of_dissipation: {cost:[15,27],effect:[60,60],min:[16,231],max:[24,347],step:.115,convert:['light',50]},
   penance_brand: {cost:[15,27],effect:[520,630],min:[194,2795],max:[292,4192],step:.118,convert:['light',50]},
   arcanist_brand: {cost:[18,32]},
   brand_recall: {cost:[7,16]},
@@ -359,8 +362,8 @@ export function wandCounts(sk:SkillDef, extra:number, nova:boolean, quality=0) {
   };
 }
 
-export function skillAtLevel(sk:SkillDef, level:number):SkillDef {
-  if (sk.arcaneMightPct) return wandAtLevel(sk,level);
+export function skillAtLevel(sk:SkillDef, level:number, quality=0):SkillDef {
+  if (sk.arcaneMightPct && !curves[sk.id]) return wandAtLevel(sk,level);
   const id = sk.id, c = curves[id];
   if (sk.type==='herald') return heraldAtLevel(sk,Math.max(1,Math.floor(level)));
   if (!c) return sk;
@@ -388,6 +391,13 @@ export function skillAtLevel(sk:SkillDef, level:number):SkillDef {
   if (max) Object.assign(result,{baseMin:min,baseMax:max,baseDmg:(min+max)/2});
   if (c.count) result.proj = Math.round(evalLinear(...c.count,Math.min(l,20)));
   if (c.radius) result.range = 50*evalLinear(...c.radius,l);
+  if (id==='power_siphon_of_the_archmage') {
+    result.manaAsLightPct = evalLinear(15,24,l)+.15*wandQuality(quality);
+    result.proj = result.targets = 4+Math.floor((l-1)/5);
+    result.reqInt = Math.round(evalLinear(33,155,l));
+  }
+  if (id==='contagion') result.range += .5*wandQuality(quality);
+  if (id==='contagion' || id==='power_siphon_of_the_archmage') result.reqLvl = Math.round(evalLinear(sk.reqLvlStart,70,l));
   if (c.dot) result.dot = evalSpellFlat({lv1:c.dot[0],lv20:c.dot[1],post20Step:c.step},l);
   if (id==='fireball') result.aoeRadius = l<=20 ? 50*evalLinear(1,1.8,l) : 100+5*(l-21);
   if (id==='arc') result.chains = 4+Math.floor((l-1)/5);

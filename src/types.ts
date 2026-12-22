@@ -287,6 +287,7 @@ export interface DamageConversion { from:ElemType; to:ElemType; pct:number }
 export interface SkillDef {
   arcaneMightPct?: number;
   manaAsPhysPct?: number;
+  manaAsLightPct?: number;
   cannotSplit?: boolean;
   explosions?: number;
   spreadRadius?: number;
@@ -1107,7 +1108,7 @@ export interface MirageEncounters {
 export interface BrandInstance {
   dmgScale: number;
   id: number;
-  skillId: 'storm_brand' | 'armageddon_brand' | 'penance_brand' | 'arcanist_brand' | 'wintertide_brand';
+  skillId: 'storm_brand' | 'armageddon_brand' | 'penance_brand' | 'penance_brand_of_dissipation' | 'arcanist_brand' | 'wintertide_brand';
   winterStages?: number;
   winterDps?: number;
   winterRadius?: number;

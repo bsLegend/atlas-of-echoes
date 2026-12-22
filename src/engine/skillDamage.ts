@@ -34,7 +34,7 @@ export function scaleDmgMap(dmgMap, factor, baseFactor=factor) {
 
 export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [], skLvl = 1, opts: Record<string, any> = {}) {
   const def = SKILLS[skillId] || HERALD_SKILLS[skillId];
-  const sk = opts.skill ?? (def && skillAtLevel(def,skLvl));
+  const sk = opts.skill ?? (def && skillAtLevel(def,skLvl,opts.quality));
   if (!sk) return null;
   const supps = (rawSupps || []).filter(gid => gid && isSupportCompatible(sk, gid, rawSupps));
   const defs = getSupportDefs(supps);
@@ -49,6 +49,7 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
   let flat: Record<DamageType, number> = { phys: 0, fire: 0, cold: 0, light: 0, chaos: 0 };
   const exclusive = skillId==='elemental_hit' ? opts.element || 'fire' : skillId==='explosive_arrow' ? 'fire' : null;
   flat[sk.convert ? 'phys' : exclusive || sk.elem] = (intrinsic + generic * effectiveness)*legacy;
+  if (sk.manaAsLightPct) flat.light += (st.maxMp ?? player?.maxMp ?? 0)*sk.manaAsLightPct/100*effectiveness;
   if (sk.manaAsPhysPct) flat.phys += (st.maxMp ?? player?.maxMp ?? 0)*sk.manaAsPhysPct/100*effectiveness;
   if (skillId==='forbidden_rite') flat.chaos += .12*(player?.maxHp||0)+.05*(player?.maxEs||0);
   if (skillId==='detonate_dead') flat.fire += opts.corpseBonus || 0;
@@ -90,7 +91,7 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
   if (player?.innervationT>0) flat.light += (24+7*skLvl)*effectiveness;
   const unique = st.uniques;
   const elements = ['fire','cold','light'] as const;
-  const dot = opts.dot ?? (skillId==='wintertide_brand' ? sk.dot : undefined) ?? (sk.type==='rf' ? .7*((player?.maxHp||0)+(player?.maxEs||0)) : sk.type==='wall' ? sk.dot : undefined);
+  const dot = opts.dot ?? (sk.doesNotHit || skillId==='wintertide_brand' ? sk.dot : undefined) ?? (sk.type==='rf' ? .7*((player?.maxHp||0)+(player?.maxEs||0)) : sk.type==='wall' ? sk.dot : undefined);
 
   let buckets: Float64Array;
   let appliedConversions: ConversionEntry[] = [];
@@ -262,11 +263,11 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
     if (g.fullLifeMoreDmg && player?.hp>=player?.maxHp*0.95) globalMoreMult *= g.fullLifeMoreDmg;
     if (g.esLeechPct && player?.maxEs>0) globalMoreMult *= player.es>=player.maxEs*0.95 ? g.moreDmgOnFullEs : player.esLeechT>0 ? g.moreDmgWhileEsLeech : 1;
     const intensity=g.intensify||g.pinpoint;
-    if (intensity) globalMoreMult *= 1+(player?.intensityStacks||0)*intensity.moreDmgPerStack;
+    if (intensity && !(g.intensify && sk.dealsAreaDamage===false)) globalMoreMult *= 1+(player?.intensityStacks||0)*intensity.moreDmgPerStack;
     if (g.moreDmgPerPowerCharge) globalMoreMult *= 1+(st.effPower||0)*g.moreDmgPerPowerCharge/100;
     if (g.moreDmgPerEnduranceCharge && sk.tags.includes('Melee')) globalMoreMult *= 1+(st.effEnd??st.effEndurance??0)*g.moreDmgPerEnduranceCharge/100;
     if (opts.forTooltip && g.minDmgMult) globalMoreMult *= (g.minDmgMult+g.maxDmgMult)/2;
-    if (g.moreDmg) globalMoreMult *= g.moreDmg;
+    if (g.moreDmg && !(g.areaDamageOnly && sk.dealsAreaDamage===false)) globalMoreMult *= g.moreDmg;
     if (g.moreSpellDmg && isSpell) globalMoreMult *= g.moreSpellDmg;
   }
   if (st.lifetapActive || (opts.forTooltip && supps.includes('lifetap'))) globalMoreMult *= 1.20;
@@ -350,7 +351,7 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
   const dmgScale = opts.dmgScale ?? 1;
   const elemPct = st.elemDmgPct || 0;
   const sharedInc = ironWill
-    + (sk.tags.includes('AoE') ? gear.areaDamage||0 : 0)
+    + (sk.dealsAreaDamage!==false && sk.tags.includes('AoE') ? gear.areaDamage||0 : 0)
     + (sk.tags.includes('Melee') ? gear.meleeDamage||0 : 0)
     + (dot!=null ? gear.treeDot||0 : 0)
     + (sk.tags.includes('Projectile') ? gear.projectileDamage || 0 : 0)

@@ -14,11 +14,13 @@ import { nearbyTargets, persistentDummy } from './ascendancyEffects';
 
 let nextId = 1;
 export function brandInterval(id:string, st, supps:string[]) {
-  let inc = (st.atkSpd || 0)+(st.castSpeedBonus || 0)+(st.brandActivationFreqPct || 0)-(st.actionOnlySpeed || 0);
+  const dissipation = id==='penance_brand_of_dissipation';
+  let inc = (st.atkSpd || 0)+(st.castSpeedBonus || 0)-(st.actionOnlySpeed || 0);
+  if (!dissipation) inc += st.brandActivationFreqPct || 0;
   let more = 1;
   for (const g of getSupportDefs(supps)) {
     inc += (g.castSpdPct || 0)+(g.atkCastSpdPct || 0);
-    more *= g.brandMoreFreq || 1;
+    if (!dissipation) more *= g.brandMoreFreq || 1;
   }
   return SKILLS[id].interval / (Math.max(0.2,1+inc/100)*more);
 }
@@ -42,7 +44,7 @@ function detach(b:BrandInstance, pulse=true) {
     ground(b.skillId,b,b.winterRadius,1,b.winterDps,{fromTotemId:b.ownerTotemId});
     b.winterDps=b.winterStages=0;
   }
-  if (b.skillId==='penance_brand' && b.attachedEnemyId!=null) {
+  if ((b.skillId==='penance_brand' || b.skillId==='penance_brand_of_dissipation') && b.attachedEnemyId!=null) {
     const e = attachedTarget(b);
     if (e) e.penanceEnergy = 0;
   }
@@ -119,7 +121,14 @@ function activate(b:BrandInstance, host:Enemy | null, st) {
       {...hit,brandSource:b,keepSupps:true,fromArcanistBrand:true,brandedMoreMult:minion ? 1 : 1.39+l*0.01});
     return;
   }
-  if (id==='penance_brand') {
+  let scale = b.dmgScale, radius = sk.range;
+  if (id==='penance_brand_of_dissipation') {
+    if (!host) return;
+    host.penanceEnergy = Math.min(sk.maxEnergy,(host.penanceEnergy || 0)+1);
+    scale *= 1+sk.moreDmgPerEnergy*(host.penanceEnergy-1)/100;
+    radius += sk.radiusPerEnergy*host.penanceEnergy;
+    hit.brandedMoreMult = 1;
+  } else if (id==='penance_brand') {
     if (!host) return;
     host.penanceEnergy = (host.penanceEnergy || 0)+1;
     if (host.penanceEnergy<20) return;
@@ -129,14 +138,14 @@ function activate(b:BrandInstance, host:Enemy | null, st) {
     audio.playPenance();
   }
   const {aoeMult} = computeSkillCastParams(id,st,supps,l);
-  const {totalDmg:dmg,dmgMap:map,dominantElem:elem} = castDamage(id,st,supps,l,b.dmgScale);
+  const {totalDmg:dmg,dmgMap:map,dominantElem:elem} = castDamage(id,st,supps,l,scale);
   if(st.tree?.has(29861)) rememberBrandHit(b,dmg,elem,map);
   if (id==='armageddon_brand') {
     runtime.brandMeteors.push({x,y,delay:0.55,maxDelay:0.55,radius:sk.range*aoeMult,dmg,dmgMap:map,
       elem,supps,skillId:id,brandedEnemyId:host?.id ?? null,brandedMoreMult:1.09+0.01*Math.min(20,l),
       fromRecall:!host,ownerTotemId:fromTotemId});
-  } else if (id==='penance_brand') {
-    burst(x,y,sk.range*aoeMult,dmg,elem,supps,id,map,hit);
+  } else if (id==='penance_brand' || id==='penance_brand_of_dissipation') {
+    burst(x,y,radius*aoeMult,dmg,elem,supps,id,map,hit);
   } else {
     const targets = nearby(x,y,sk.range).filter(e=>e!==host);
     if (host) targets.unshift(host);
@@ -190,7 +199,8 @@ export function updateBrands(dt:number,st=getPlayerStats()) {
       b.recalledRangeBonusPct = b.activationTimer = 0;
     } else {
       if ((b.attachedRemaining-=dt)<=1e-9) { expire(b,st);detach(b); continue; }
-      b.activationTimer-=dt*(st.tree?.has(21389)&&(host.isBoss||host.isLeagueBoss||host.rarity==='rare')?1.25:1)
+      if (b.skillId==='penance_brand_of_dissipation') b.activationTimer-=dt;
+      else b.activationTimer-=dt*(st.tree?.has(21389)&&(host.isBoss||host.isLeagueBoss||host.rarity==='rare')?1.25:1)
         *(st.tree?.a(51492)&&b.attachedRemaining<=1?2:1);
     }
     b.x = host.x;

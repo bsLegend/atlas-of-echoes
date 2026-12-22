@@ -116,8 +116,13 @@ const definitions = {
     cd:1/1.15, range:560, proj:1, speed:1630, color:'#a78bfa', tags:['Attack','Projectile','AoE','Physical'],
     arcaneMightPct:150, explosions:3, aoeRadius:95, spreadRadius:140, areaDamageMult:1, cannotSplit:true,
     desc:'Fires one wand projectile. Extra projectiles add explosions around each collision. Cannot split.' },
+  power_siphon_of_the_archmage: { id:'power_siphon_of_the_archmage', name:'Power Siphon of the Archmage', icon:'\uE102', cls:'elementalist', kind:'attack', type:'proj', elem:'light',
+    tags:['Attack','Projectile','Lightning'], cd:1/1.50, attackSpeedMult:150, range:580, proj:4, projSpeedMps:28, speed:1400, color:'#60a5fa',
+    arcaneMightPct:150, cullingStrike:true, powerChargeOnHitRareUnique:20, powerChargeOnKillWindow:.5, modsProjToTargets:true, reqLvlStart:12,
+    desc:'Fires once per nearby target. Adds 15-24% of maximum Mana as Lightning damage and culls at 10% life. Gain a Power Charge on death within 0.5s or on 20% of hits against rare and unique enemies.' },
   power_siphon: { id:'power_siphon', name:'Power Siphon', icon:'\uE102', cls:'witch', kind:'attack', type:'proj', elem:'phys',
     cd:1/1.50, range:560, proj:1, speed:1630, color:'#818cf8', tags:['Critical','Attack','Projectile'], arcaneMightPct:150,
+    cullingStrike:true, powerChargeOnHitRareUnique:20, powerChargeOnKillWindow:.5, modsProjToTargets:true,
     desc:'Fires once per nearby target and culls at 10% life. Gain a Power Charge on death within 0.5s or on 20% of hits against rare and unique enemies.' },
   double_strike: { id:'double_strike', name:'Double Strike', icon:'\uE111', cls:'assassin', kind:'attack', type:'slam', elem:'phys', range:105, color:'#e2e8f0',
     tags:['Attack','Melee','Strike','Physical'], cd:1.25, attackSpeedMult:80, ailmentStats:{bleedChance:25},
@@ -179,6 +184,10 @@ const definitions = {
   forbidden_rite: { id:'forbidden_rite', name:'Forbidden Rite', icon:'\uE111', cls:'witch', kind:'spell', type:'proj', elem:'chaos', range:550, color:'#c084fc',
     tags:['Spell','Projectile','AoE','Chaos'], cd:0.75, isSpell:true, castTimeSec:0.75, baseCrit:6, proj:1, projSpeedMps:16, speed:800, ailmentStats:{},
     desc:"Lobs chaos orbs at the cursor and nearby enemies. Adds 12% of maximum life and 5% of maximum ES as chaos. Take 40% of maximum life as chaos damage." },
+  contagion: { id:'contagion', name:'Contagion', icon:'\uE116', cls:'witch', kind:'spell', isSpell:true, type:'aoe', elem:'chaos',
+    tags:['Spell','AoE','Duration','Chaos'], baseCrit:0, cd:.6, castTimeSec:.6, range:105, baseDuration:5, reqLvlStart:4,
+    dealsAreaDamage:false, spellDmgAppliesToDot:true, doesNotHit:true, spreadsOnDeath:true, spreadsEssenceDrain:true, ailmentStats:{}, color:'#a855f7',
+    desc:'Applies Chaos damage over 5s without hitting. Spell damage applies to this debuff. On death, Contagion and Essence Drain spread to nearby enemies for their remaining durations.' },
   essence_drain: { id:'essence_drain', name:'Essence Drain', icon:'\uE111', cls:'witch', kind:'spell', type:'proj', elem:'chaos', range:600, color:'#c084fc',
     tags:['Spell','Projectile','Duration','Chaos'], cd:0.7, isSpell:true, castTimeSec:0.7, baseCrit:5, proj:1, projSpeedMps:16, speed:800, ailmentStats:{},
     desc:"Fires a chaos bolt applying a 3.8s draining debuff that deals high Chaos DoT and regenerates 0.5% of debuff DPS as Life." },
@@ -211,6 +220,10 @@ const definitions = {
     desc:"Instantly blink toward the cursor, dealing Cold damage and chilling the ground at both ends. When triggered, cast time is added to cooldown." },
   storm_brand: { id:'storm_brand', name:'Storm Brand', icon:'ϟ', cls:'elementalist', kind:'spell', isSpell:true, type:'brand', elem:'light', tags:['Spell','AoE','Chaining','Duration','Brand'], baseCrit:6, cd:0.75, range:240, aoeRadius:45, interval:0.5, detached:6, attached:5, color:'#fde047', desc:'Lightning beams burst around three enemies. 80% more hit damage against the branded enemy.' },
   armageddon_brand: { id:'armageddon_brand', name:'Armageddon Brand', icon:'\uE124', cls:'elementalist', kind:'spell', isSpell:true, type:'brand', elem:'fire', tags:['Spell','AoE','Duration','Brand'], cd:0.4, range:110, interval:1.5, detached:6, attached:5, color:'#f97316', desc:'Drops an igniting meteor after 0.55 seconds.' },
+  penance_brand_of_dissipation: { id:'penance_brand_of_dissipation', name:'Penance Brand of Dissipation', icon:'\uE11F', cls:'elementalist', kind:'spell', isSpell:true, type:'brand', elem:'phys',
+    tags:['Spell','AoE','Physical','Lightning','Duration','Brand'], baseCrit:6, cd:.75, castTimeSec:.75, range:140, interval:1, detached:6, attached:5,
+    maxEnergy:20, moreDmgPerEnergy:20, radiusPerEnergy:5, color:'#fbbf24',
+    desc:'Pulses each second, gaining radius and Energy up to 20 without exploding. Each Energy after the first grants 20% more Hit and Ailment damage. Converts half of Physical damage to Lightning.' },
   penance_brand: { id:'penance_brand', name:'Penance Brand', icon:'\uE11F', cls:'elementalist', kind:'spell', isSpell:true, type:'brand', elem:'phys', tags:['Spell','AoE','Duration','Brand'], baseCrit:6, cd:0.75, range:140, interval:0.1, detached:6, attached:Infinity, color:'#fbbf24', desc:'Explodes at 20 Energy. Converts half of physical damage to lightning.' },
   arcanist_brand: { id:'arcanist_brand', name:'Arcanist Brand', icon:'✧', cls:'elementalist', kind:'spell', isSpell:true, type:'brand', elem:'phys', tags:['Spell','Duration','Brand','Trigger'], cd:0.8, range:320, interval:1, detached:5, attached:3, color:'#a855f7', desc:'Triggers linked spells in sequence with reduced damage, area and range.' },
   brand_recall: { id:'brand_recall', name:'Brand Recall', icon:'◎', cls:'elementalist', kind:'spell', isSpell:true, type:'brand_recall', elem:'light', tags:['Spell','Brand'], cd:4, range:180, color:'#fde047', desc:'Instantly recall brands and spend 20% of each cost to activate them.' },
@@ -318,6 +331,7 @@ export function gearSkillLevel(sk:SkillDef, st) {
   if (sk.tags.includes('Projectile')) level += g.projectileLevel || 0;
   if (sk.tags.includes('Minion')) level += g.minionLevel || 0;
   if (types.some(t=>['fire','cold','light'].includes(t))) level += g.elementalLevel || 0;
+  if (sk.id==='power_siphon_of_the_archmage') level += g.lightLevel || 0;
   if (sk.type==='herald' && sk.elem!=='chaos') level += g[sk.elem+'Level'] || 0;
   if (types.includes('chaos')) level += g.chaosLevel || 0;
   return level;

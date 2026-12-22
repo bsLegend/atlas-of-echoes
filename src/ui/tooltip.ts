@@ -457,7 +457,8 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   const rawSupps = customSupps ? customSupps.filter(Boolean) : (state.skillSupports[skillId] || []).slice(0, maxSock).filter(Boolean);
   const rawLvl = itemLevel || state.unlockedSkills[skillId] || 1;
   const skLvl = effectiveSkillLevel(skillId, st, rawSupps, rawLvl, preview);
-  sk = skillAtLevel(sk,skLvl);
+  const quality = wandQuality((preview?.gemId===skillId ? preview : state.equippedGems?.[skillId]?.active)?.quality);
+  sk = skillAtLevel(sk,skLvl,quality);
   const castParams = computeSkillCastParams(skillId, st, rawSupps, skLvl, preview);
   const supps = castParams.supps;
   const manaCost = castParams.manaCost;
@@ -465,7 +466,7 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   const effectiveCd = Math.max(castParams.effectiveCd, castParams.windCooldown, medium?.triggerInterval || 0);
 
   const previewDamage = (weaponRoll: number) => computeSkillDamageBreakdown(skillId, st, supps, skLvl,
-    { forTooltip:true, weaponRoll, dmgScale:1 + (medium?.stillMoreDmg || 0) / 100 });
+    { forTooltip:true, quality, weaponRoll, dmgScale:1 + (medium?.stillMoreDmg || 0) / 100 });
   const bd = previewDamage(0.5);
   const baseDmg = bd.totalDmg;
   const effectiveElem = bd.dominantElem;
@@ -512,13 +513,12 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   if (sk.type==='brand') rawCrit *= 1+st.brandCritPct/100;
   if (isSpellSkill && (st.spellCritPct || 0) > 0) rawCrit *= (1 + st.spellCritPct / 100);
   rawCrit *= 1 + ((st.globalCritPct || 0) + (castParams.isAttack ? st.attackCritPct || 0 : 0))/100;
-  const quality = wandQuality((preview?.gemId===skillId ? preview : state.equippedGems?.[skillId]?.active)?.quality);
-  if (sk.targets) {
+  if (skillId==='power_siphon') {
     rawCrit *= 1+.1*st.effPower;
     suppCritMulti += (20+quality/2)*st.effPower;
   }
   rawCrit *= suppCritChanceMult;
-  const pureDot = skillId==='wintertide_brand' || sk.type==='wall' || sk.type==='rf';
+  const pureDot = sk.doesNotHit || skillId==='wintertide_brand' || sk.type==='wall' || sk.type==='rf';
   const critChance = pureDot ? 0 : st.shrineDiamond ? 100 : st.keystones.has('rt') ? 0 : Math.max(0, Math.min(98, rawCrit));
   const elusiveBonus = ((st.elusiveEffect || 0) > 0 || supps.includes('nightblade')) ? suppElusiveCritMulti : 0;
   const critMulti = st.keystones.has('eo') ? 100 : st.uniques.has('maligaro') ? 300 : (st.critMulti + (sk.tags.includes('Melee') ? st.meleeCritMulti : 0) + (sk.type==='brand' ? st.brandCritMulti : 0) + (sk.tags.includes('Bow') ? st.gear.bowMulti || 0 : 0) + suppCritMulti + elusiveBonus);
@@ -783,12 +783,13 @@ export function showSkillTooltip(e, sid, level = 0, index = -1) {
         <span class="font-arpg font-bold text-base text-amber-300">${Math.round(m.totalDps).toLocaleString()}</span>
       </div>
       <div class="grid grid-cols-2 gap-x-3 gap-y-1 font-mono text-[10.5px]">
-        <div class="flex justify-between"><span class="text-slate-400">${sk.type==='rf'||sk.type==='wall' ? 'Damage/s' : 'Hit Dmg'}:</span><span class="text-slate-100">${m.dmgMin}–${m.dmgMax}</span></div>
-        <div class="flex justify-between"><span class="text-slate-400">${sk.type==='rf'||sk.type==='wall' ? 'Avg DPS' : 'Avg Hit'}:</span><span class="text-amber-200">${Math.round(m.avgHit)}</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">${sk.doesNotHit||sk.type==='rf'||sk.type==='wall' ? 'Damage/s' : 'Hit Dmg'}:</span><span class="text-slate-100">${m.dmgMin}–${m.dmgMax}</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">${sk.doesNotHit||sk.type==='rf'||sk.type==='wall' ? 'Avg DPS' : 'Avg Hit'}:</span><span class="text-amber-200">${Math.round(m.avgHit)}</span></div>
         <div class="flex justify-between"><span class="text-slate-400">Crit:</span><span class="text-yellow-300">${Number(m.critChance.toFixed(2))}% ×${(m.critMulti/100).toFixed(2)}</span></div>
         <div class="flex justify-between"><span class="text-slate-400">${m.vortex ? "Cast Rate" : "Rate"}:</span><span class="text-cyan-200">${m.castsPerSec.toFixed(2)}/s</span></div>
         ${sk.arcaneMightPct ? `<div class="col-span-2">Requires Wand<br>Spell damage increases apply at 150%<br>
-          ${sk.targets ? 'Up to '+sk.targets+' targets. Per Power Charge, 10% more crit chance and +'+(20+sk.quality/2)+'% crit multiplier'
+          ${sk.manaAsLightPct ? 'Up to '+sk.targets+' targets. Added Lightning damage from '+ +sk.manaAsLightPct.toFixed(2)+'% of maximum Mana'
+            : sk.targets ? 'Up to '+sk.targets+' targets. Per Power Charge, 10% more crit chance and +'+(20+sk.quality/2)+'% crit multiplier'
             : +sk.explosions.toFixed(2)+' explosions per collision'+(sk.manaAsPhysPct ? '<br>Added physical damage from '+ +sk.manaAsPhysPct.toFixed(2)+'% of maximum mana' : '')}</div>` : ''}
         ${sk.addedDmgEff ? `<div>Added effectiveness · ${+(100*sk.addedDmgEff).toFixed(1)}%</div>` : ''}
         ${sk.chains ? `<div>${sk.chains} base chains · 15% more per remaining chain</div>` : ''}

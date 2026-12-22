@@ -295,7 +295,7 @@ export const SUPPORT_GEMS: Record<string, SupportDef> = {
   annihilation: {
     id: 'annihilation', name: 'Annihilation Support', short: 'ANH', icon: 'ANH', color: '#e879f9', manaCostMult: 1.40,
     tags: ['Support','AoE','Chaos','Exceptional'], supportedTags: ['AoE','Slam','Nova','Orb'], requiredTags: ['AoE'], dropOnly: true, maxLevel: 1,
-    moreDmg: 1.28, explodeOnKill: { chance: 0.35, lifePct: 0.14, elem: 'chaos', radius: 135 },
+    areaDamageOnly:true, moreDmg: 1.28, explodeOnKill: { chance: 0.35, lifePct: 0.14, elem: 'chaos', radius: 135 },
     desc: "+28% More Area Damage; 35% chance for killed enemies to violently explode for 14% of Max Life as Chaos AoE."
   },
   crystalfall: {
@@ -638,7 +638,7 @@ export const SUPPORT_GEMS: Record<string, SupportDef> = {
   aoe: {
     manaCostMult:1.30,
     id: 'aoe', name: 'Increased AoE', short: 'AOE', color: '#fbbf24',
-    aoePct: 40, moreDmg: 1.10,
+    areaDamageOnly:true, aoePct: 40, moreDmg: 1.10,
     desc: '+40% Area Radius & +10% More AoE Dmg',
     tags: ['Support', 'AoE'],
     supportedTags: ['AoE', 'Slam', 'Nova', 'Orb']
@@ -664,7 +664,7 @@ export const SUPPORT_GEMS: Record<string, SupportDef> = {
   conc: {
     manaCostMult:1.35,
     id: 'conc', name: 'Concentrated Effect', short: 'CNC', color: '#f59e0b',
-    moreDmg: 1.38, aoePct: -26,
+    areaDamageOnly:true, moreDmg: 1.38, aoePct: -26,
     desc: '+38% More AoE Dmg, -26% Area Radius',
     tags: ['Support', 'AoE'],
     supportedTags: ['AoE', 'Slam', 'Nova', 'Orb']
@@ -836,7 +836,7 @@ export const SUPPORT_GEMS: Record<string, SupportDef> = {
   pulverise: {
     manaCostMult:1.30,
     id: 'pulverise', name: 'Pulverise', short: 'PLV', color: '#dc2626',
-    moreDmg: 1.36, moreAoe: 1.28, moreAttackSpeed: 0.85,
+    areaDamageOnly:true, moreDmg: 1.36, moreAoe: 1.28, moreAttackSpeed: 0.85,
     desc: '+36% More Melee Area Damage & +28% More Area of Effect, 15% Less Attack Speed',
     tags: ['Support', 'Attack', 'Melee', 'AoE'],
     supportedTags: ['Melee', 'AoE', 'Slam'],

@@ -103,7 +103,7 @@ export function targetEffects(st,e,sk,attack,spell,projectile,brand,proxy,period
   const p=runtime.player, ail=e.ailments, cursed=!!e.curses?.length, chilled=ail?.chillEffect>0;
   const bleeding=ail?.bleedStacks>0, burning=ail?.isIgnited, marked=e.curses?.some(c=>c.kind==='mark');
   const range=Math.hypot(e.x-p.x,e.y-p.y);
-  const area=sk?.tags.includes('AoE'), melee=sk?.tags.includes('Melee'), slam=sk?.tags.includes('Slam');
+  const area=sk?.dealsAreaDamage!==false && sk?.tags.includes('AoE'), melee=sk?.tags.includes('Melee'), slam=sk?.tags.includes('Slam');
   const mod:Record<string,number>={};
   function apply(values){
     for(const key in values) mod[key]=(mod[key]||0)+values[key];

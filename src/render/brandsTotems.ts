@@ -194,7 +194,7 @@ export function drawBrandsTotems(ctx:CanvasRenderingContext2D,project?,st?) {
       arc(pos.x,pos.y,26,'#082f49');
       arc(pos.x,pos.y,26,'#a5f3fc',(b.winterStages||0)/sk.stages,3);
     }
-    if (attached && b.skillId==='penance_brand') {
+    if (attached && (b.skillId==='penance_brand' || b.skillId==='penance_brand_of_dissipation')) {
       const energy=runtime.enemies.find(e=>e.id===b.attachedEnemyId)?.penanceEnergy || 0;
       arc(pos.x,pos.y,26,'#251703');
       arc(pos.x,pos.y,26,'#fff2a1',energy/20,3);

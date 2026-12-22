@@ -61,7 +61,7 @@ export function prepareDamage(st, dt:number) {
     const sk = SKILLS[id];
     if (st.uniques.has('voidforge')) break;
     // Weapon attacks roll their local range per cast and cannot reuse a cached hit.
-    if (!sk || sk.type==='wall' || sk.type==='rf' || !sk.dmg || sk.bv || sk.tags.includes('Attack') || sk.kind === 'attack') continue;
+    if (!sk || sk.doesNotHit || sk.type==='wall' || sk.type==='rf' || !sk.dmg || sk.bv || sk.tags.includes('Attack') || sk.kind === 'attack') continue;
     const sockets = Math.max(1, Math.min(5, state.skillSockets[id] || 1));
     const supports = (state.skillSupports[id] || []).slice(0,sockets).filter(g => g && isSupportCompatible(sk,g,state.skillSupports[id].slice(0,sockets)));
     const level = effectiveSkillLevel(id, st, supports);
@@ -140,5 +140,5 @@ export function castDamage(id:string, st, supports:string[], level:number, dmgSc
       return { ...result, totalDmg:result.totalDmg*dmgScale, base, dmgMap };
     }
   }
-  return calculateSkillDamage(runtime.player, id, st, supports, level, { dmgScale, baseScale, weaponRoll:weaponRoll ?? (sk?.baseMin!=null ? Math.random() : undefined) });
+  return calculateSkillDamage(runtime.player, id, st, supports, level, { dmgScale, baseScale, quality:state.equippedGems?.[id]?.active.quality, weaponRoll:weaponRoll ?? (sk?.baseMin!=null ? Math.random() : undefined) });
 }

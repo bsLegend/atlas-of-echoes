@@ -170,6 +170,43 @@ test('only allocated jewel stats apply and Instinct exchanges nearby small bonus
   assert.ok(effects.granted.has(near[1].id));
 });
 
+test('Unnatural Instinct grants unallocated Notables and suppresses allocated ones in range',async ()=>{
+  const {passiveEffects}=await load('engine/passiveEffects');
+  const s=setup(), socket=regular[0];
+  const distance=n=>Math.hypot(n.x-socket.x,n.y-socket.y);
+  const near=nodes.filter(n=>n.type==='notable' && distance(n)<=960);
+  assert.ok(near.length>=2);
+  s.socketedJewels={[socket.id]:{...makeJewel(80,'magic'),fx:'instinct',stats:{}}};
+  s.allocatedNodes=[socket.id,near[0].id];
+  const allocated=new Set(s.allocatedNodes);
+  const effects=jewelEffects(s,allocated,()=>{});
+  const tree=passiveEffects(effects,allocated,{end:3,frenzy:3,power:3});
+  assert.equal(effects.stats(near[0]),null);
+  assert.ok(!tree.has(near[0].id));
+  for (const n of near.slice(1)) assert.ok(tree.has(n.id));
+  for (const id of effects.granted) {
+    assert.ok(['minor','notable'].includes(nodes[id].type));
+    assert.ok(distance(nodes[id])<=960);
+  }
+});
+
+test('Might of the Meek suppresses Instinct grants when their radii overlap',()=>{
+  const s=setup(), [instinct,meek]=regular;
+  const item=makeJewel(80,'magic');
+  s.socketedJewels={[instinct.id]:{...item,fx:'instinct'},[meek.id]:{...item,fx:'meek'}};
+  const n=nodes.find(n=>n?.type==='notable' && Math.hypot(n.x-instinct.x,n.y-instinct.y)<=960);
+  // Regular sockets are too far apart for overlap on the current tree.
+  const radius=uniqueJewels.meek.radius;
+  try {
+    uniqueJewels.meek.radius=Math.ceil(Math.hypot(n.x-meek.x,n.y-meek.y));
+    const effects=jewelEffects(s,new Set([instinct.id,meek.id]),()=>{});
+    assert.equal(effects.stats(n),null);
+    assert.ok(!effects.granted.has(n.id));
+  } finally {
+    uniqueJewels.meek.radius=radius;
+  }
+});
+
 test('Delirium drops require an affected kill, Voices also requires an arena boss',t=>{
   setup();
   t.mock.method(Math,'random',()=>0);

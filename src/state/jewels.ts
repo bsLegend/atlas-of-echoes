@@ -156,7 +156,9 @@ export function jewelEffects(save:SaveState, allocated:Set<number>, apply:(stats
     for (const n of inRadius(center,def.radius)) {
       if (it.fx==='within' && n.stats?.hp) flatLifeToShield.add(n.id);
       if (n.stats?.hpPct && (it.fx==='healthy' || it.fx==='within')) converted.set(n.id,it.fx);
-      if (it.fx==='instinct' && n.type==='minor') (allocated.has(n.id)?suppressed:granted).add(n.id);
+      if (it.fx==='instinct' && (n.type==='minor' || n.type==='notable')) {
+        (allocated.has(n.id)?suppressed:granted).add(n.id);
+      }
       if (it.fx==='meek') {
         if (n.type==='notable') suppressed.add(n.id);
         if (n.type==='minor') amplified.add(n.id);
@@ -164,6 +166,8 @@ export function jewelEffects(save:SaveState, allocated:Set<number>, apply:(stats
       if (def.charge && allocated.has(n.id) && (n.stats?.res || n.stats?.elemRes)) apply({[def.charge]:n.stats.res || n.stats.elemRes});
     }
   }
+  // Might of the Meek can suppress a Notable granted by Unnatural Instinct.
+  for (const id of suppressed) granted.delete(id);
   function stats(n) {
     if (suppressed.has(n.id)) return null;
     const result = amplified.has(n.id) ? scaled(n.stats,1.5) : n.stats;

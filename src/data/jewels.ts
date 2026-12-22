@@ -13,7 +13,7 @@ export const uniqueJewels:Record<string,Unique> = {
   ringOfBlades:{ name:'Ring of Blades', base:'Viridian', weight:15, ranges:{physDmgPct:[10,15]},
     text:'Ethereal Knives fires Projectiles in a circle.' },
   instinct:{ name:'Unnatural Instinct', base:'Viridian', weight:1, radius:960,
-    text:'Gain the bonuses of unallocated small passives in range. Allocated small passives there grant nothing.' },
+    text:'Gain the bonuses of unallocated small passives and Notables in range. Allocated small passives and Notables in range grant nothing.' },
   meek:{ name:'Might of the Meek', base:'Crimson', weight:5, radius:662,
     text:'Nearby small passives are 50% stronger. Nearby notables grant nothing.' },
   within:{ name:'Energy From Within', base:'Cobalt', weight:6, radius:662, corrupted:true,

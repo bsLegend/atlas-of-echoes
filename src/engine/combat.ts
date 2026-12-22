@@ -323,7 +323,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     runtime.skillCds[skillId] = castParams.effectiveCd;
     if (!runtime.skillCdMax) runtime.skillCdMax = {};
     runtime.skillCdMax[skillId] = castParams.effectiveCd;
-    runtime.effects.push({ type:'nova', x:p.x, y:p.y, r:sk.range*castParams.aoeMult, life:0.30, maxLife:0.30, color:sk.color });
+    runtime.effects.push({mine:true, type:'nova', x:p.x, y:p.y, r:sk.range*castParams.aoeMult, life:0.30, maxLife:0.30, color:sk.color });
     spawnFloater(p.x, p.y - 42, p.rfActive ? '\uE11F RIGHTEOUS FIRE ON' : 'RIGHTEOUS FIRE OFF', '#fb923c', true);
     if (state.ascendancyId) emit('ASCENDANCY_SKILL_USED',{sk,tx,ty,damage:0});
     audio.playAuraToggle(p.rfActive);
@@ -496,7 +496,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
       effDmgScale *= fowGem.cooldownBoost.moreDamage;
       aoeBoostMult *= fowGem.cooldownBoost.moreAoe;
       spawnFloater(p.x, p.y - 44, '\uE122 FIST OF WAR!', '#f97316', true);
-      runtime.effects.push({ type:'nova', x:p.x, y:p.y, r:Math.round((sk.range || 165) * castParams.aoeMult * aoeBoostMult), life:0.28, maxLife:0.28, color:'#f97316' });
+      runtime.effects.push({mine:true, type:'nova', x:p.x, y:p.y, r:Math.round((sk.range || 165) * castParams.aoeMult * aoeBoostMult), life:0.28, maxLife:0.28, color:'#f97316' });
     }
     if (ruthGem?.everyNthHit) {
       if (!p.ruthlessCounts) p.ruthlessCounts = {};
@@ -570,7 +570,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
           const dist=crystal ? 0 : r*0.68;
           const life=delay+(crystal ? 0.4 : 0.15*(i+1));
           const power=dmg*(crystal ? 0.65 : 0.35);
-          runtime.effects.push({type:'nova',supportProc:g.triggerSkill,ang:angle,proxyHit,
+          runtime.effects.push({mine:true,type:'nova',supportProc:g.triggerSkill,ang:angle,proxyHit,
             x:x+Math.cos(angle)*dist,y:y+Math.sin(angle)*dist,r:r*(crystal ? 0.85 : 0.6),
             color:crystal ? '#a5f3fc' : '#f97316',life,maxLife:life,dmg:power,
             dmgMap:crystal ? {phys:power/2,cold:power/2} : {fire:power}});
@@ -608,7 +608,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     placeBrand(skillId,tx,ty,castParams,skLvl,st,opts.fromTotemId,effDmgScale);
   } else if (sk.type === 'wall') {
     const life = evalLinear(3,4.9,skLvl)*durMult;
-    runtime.effects.push({type:'wall',proxyHit,skillId,supps,x:tx,y:ty,ang:ang+Math.PI/2,len:165*aoeMult,
+    runtime.effects.push({mine:true,type:'wall',proxyHit,skillId,supps,x:tx,y:ty,ang:ang+Math.PI/2,len:165*aoeMult,
       life,maxLife:life,dmg:baseDmg,secondary:dotDps(sk.secondaryDot),duration:evalLinear(1,2,skLvl)*durMult,
       added:sk.wallAdded,tick:0,color:'#f97316'});
     audio.playDash();
@@ -619,13 +619,13 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
       const dist = i*sk.range/count, life = i*.09;
       const final = ice && i===count;
       const mult = final ? 3 : 1;
-      runtime.effects.push({type:'ground_wave',x:ox+Math.cos(ang)*dist,y:oy+Math.sin(ang)*dist,
+      runtime.effects.push({mine:true,type:'ground_wave',x:ox+Math.cos(ang)*dist,y:oy+Math.sin(ang)*dist,
         life,maxLife:life,r:sk.aoeRadius*aoeMult*(final ? 2 : 1),color:sk.color,skillId,supps,elem,
         dmg:baseDmg*mult,dmgMap:scaleDmgMap(dmgMap,mult),proxyHit:hitOpts,isTriggered});
     }
   } else if (sk.spreadsOnDeath) {
     const radius = sk.range*aoeMult;
-    runtime.effects.push({type:'nova',x:tx,y:ty,r:radius,life:.3,maxLife:.3,color:sk.color});
+    runtime.effects.push({mine:true,type:'nova',x:tx,y:ty,r:radius,life:.3,maxLife:.3,color:sk.color});
     for (const target of nearbyTargets({x:tx,y:ty},radius,Infinity)) {
       applySkillDebuff(target,skillId,sk.elem,baseDmg,sk.baseDuration*durMult,proxyHit,radius);
     }
@@ -639,20 +639,20 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
       if (fbs.length > 0) {
         audio.playShatter();
         fbs.forEach(fb => {
-          runtime.effects.push({ type: 'nova', x: fb.x, y: fb.y, r: rad, life: 0.26, maxLife: 0.26, color: sk.color });
+          runtime.effects.push({mine:true, type: 'nova', x: fb.x, y: fb.y, r: rad, life: 0.26, maxLife: 0.26, color: sk.color });
           hitEnemiesInRadius(fb.x, fb.y, rad, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap, hitOpts);
         });
       } else {
         const cx = triggerOrigin ? triggerOrigin.x : p.x;
         const cy = triggerOrigin ? triggerOrigin.y : p.y;
-        runtime.effects.push({ type: sk.type, x: cx, y: cy, r: rad, life: 0.26, maxLife: 0.26, color: sk.color });
+        runtime.effects.push({mine:true, type: sk.type, x: cx, y: cy, r: rad, life: 0.26, maxLife: 0.26, color: sk.color });
         audio.playBow();
         hitEnemiesInRadius(cx, cy, rad, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap, hitOpts);
       }
     } else {
       const cx = opts.cascadeOrigin ? opts.cascadeOrigin.x : (triggerOrigin ? triggerOrigin.x : (sk.type==='slam' ? p.x+Math.cos(ang)*70 : (sk.id==='rain_of_arrows'||sk.id==='meteor' ? tx : p.x)));
       const cy = opts.cascadeOrigin ? opts.cascadeOrigin.y : (triggerOrigin ? triggerOrigin.y : (sk.type==='slam' ? p.y+Math.sin(ang)*70 : (sk.id==='rain_of_arrows'||sk.id==='meteor' ? ty : p.y)));
-      runtime.effects.push({ type: sk.type, skillId, ang, x: cx, y: cy, r: rad, life: 0.26, maxLife: 0.26, color: sk.color });
+      runtime.effects.push({mine:true, type: sk.type, skillId, ang, x: cx, y: cy, r: rad, life: 0.26, maxLife: 0.26, color: sk.color });
       if (sk.type === 'slam' || sk.id === 'meteor') audio.playSlam();
       else audio.playBow();
       hitEnemiesInRadius(cx, cy, rad, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap, hitOpts);
@@ -661,7 +661,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
         for (let i=0;i<count;i++) {
           const a = i*2*Math.PI/count, dist = rad*(i%3+1)*.29;
           const x = cx+Math.cos(a)*dist, y = cy+Math.sin(a)*dist;
-          runtime.effects.push({type:'nova',x,y,r:rad*.4,life:.2,maxLife:.2,color:sk.color});
+          runtime.effects.push({mine:true,type:'nova',x,y,r:rad*.4,life:.2,maxLife:.2,color:sk.color});
           hitEnemiesInRadius(x,y,rad*.4,baseDmg,elem,supps,skillId,true,isTriggered,dmgMap,hitOpts);
         }
       }
@@ -671,7 +671,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     const rad = sk.range * aoeMult;
     const cx = ox;
     const cy = oy;
-    runtime.effects.push({ type:'siphon', x:cx, y:cy, r:rad, life:0.34, maxLife:0.34, color:sk.color });
+    runtime.effects.push({mine:true, type:'siphon', x:cx, y:cy, r:rad, life:0.34, maxLife:0.34, color:sk.color });
     const hitTargets = findEnemiesNear(cx, cy, rad + 24, 60);
     const areaBatch = hitTargets.length > 1 ? createHitBatch(supps) : undefined;
     hitTargets.forEach(e => applyDamage(e, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap, hitOpts, areaBatch));
@@ -704,7 +704,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     const selfMit = Math.min(0.85, (st.armor / (st.armor + 450)) + (st.physDr / 100));
     const selfDmg = Math.max(1, Math.round(owner.traumaStacks * evalLinear(6,194,skLvl) * (1 - selfMit)));
     if (runtime.mode === 'map' && owner.hp > owner.maxHp * 0.15) owner.hp = Math.max(1, owner.hp - selfDmg);
-    runtime.effects.push({ type:'slam', x:cx, y:cy, r:rad, life:0.28, maxLife:0.28, color:sk.color });
+    runtime.effects.push({mine:true, type:'slam', x:cx, y:cy, r:rad, life:0.28, maxLife:0.28, color:sk.color });
     audio.playSlam();
     aftershock(cx,cy,rad,tDmg,tMap);
     hitEnemiesInRadius(cx, cy, rad, tDmg, elem, supps, skillId, true, isTriggered, tMap, hitOpts);
@@ -718,7 +718,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
       const dist = k === 0 ? 18 : (44 + (k % 3) * 20);
       hitEnemiesInRadius(tx+Math.cos(pAng)*dist,ty+Math.sin(pAng)*dist,podR,baseDmg,elem,supps,skillId,true,isTriggered,dmgMap,hitOpts);
       runtime.effects.push({
-        type:'toxic_pod', proxyHit, x: tx + Math.cos(pAng)*dist, y: ty + Math.sin(pAng)*dist,
+        type:'toxic_pod', mine:true, proxyHit, x: tx + Math.cos(pAng)*dist, y: ty + Math.sin(pAng)*dist,
         r: podR, life: 3.6*durMult, maxLife: 3.6*durMult, tick: 0, dmg:podDps, elem:'chaos', color: sk.color, supps, skillId
       });
     }
@@ -730,7 +730,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     let lx = ox, ly = oy;
     const chainBatch = targets.length > 1 ? createHitBatch(supps) : undefined;
     targets.forEach((e,index) => {
-      runtime.effects.push({ type:'beam', x1:lx, y1:ly, x2:e.x, y2:e.y, life:0.18, maxLife:0.18, color:'#fde047' });
+      runtime.effects.push({mine:true, type:'beam', x1:lx, y1:ly, x2:e.x, y2:e.y, life:0.18, maxLife:0.18, color:'#fde047' });
       applyDamage(e, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap, {...hitOpts,remainingChains:Math.max(0,sk.chains+pMods.extraChains-index)}, chainBatch);
       lx = e.x; ly = e.y;
     });
@@ -754,10 +754,10 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
       const step = Math.min(220, searchDist * 0.5);
       ({ x: nx, y: ny } = movementLanding(p.x, p.y, ang, step));
     }
-    runtime.effects.push({ type:'beam', x1:p.x, y1:p.y, x2:nx, y2:ny, life:0.20, maxLife:0.20, color:sk.color });
+    runtime.effects.push({mine:true, type:'beam', x1:p.x, y1:p.y, x2:nx, y2:ny, life:0.20, maxLife:0.20, color:sk.color });
     if (!isTriggered || opts.autoTargetMelee) { p.x = nx; p.y = ny; p.aimAng = Math.atan2((nearest ? nearest.y : ty) - p.y, (nearest ? nearest.x : tx) - p.x); }
     const hitR = Math.round(78 * aoeMult);
-    runtime.effects.push({ type:'slam', x:nx, y:ny, r:hitR, life:0.18, maxLife:0.18, color:sk.color });
+    runtime.effects.push({mine:true, type:'slam', x:nx, y:ny, r:hitR, life:0.18, maxLife:0.18, color:sk.color });
     audio.playDash(); audio.playSlam();
     if (nearest && !nearest.dead) applyDamage(nearest, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap, hitOpts);
     aftershock(nx,ny,hitR,baseDmg*0.65,scaleDmgMap(dmgMap,0.65));
@@ -767,8 +767,8 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     const cy = opts.cascadeOrigin ? opts.cascadeOrigin.y : (triggerOrigin ? triggerOrigin.y : ty);
     const rad = sk.range * aoeMult;
     const delay = Math.max(0.18, 0.55 * (supps.includes('less_duration') ? 0.65 : 1));
-    runtime.effects.push({ type:'god_hammer', proxyHit, x:cx, y:cy, r:rad, life:delay, maxLife:delay, dmg:baseDmg, dmgMap, elem, supps, skillId, isTriggered, isRuthless, color:sk.color });
-    runtime.effects.push({type:'ground_wave',x:cx,y:cy,r:rad,life:delay+1,maxLife:delay+1,color:sk.color,
+    runtime.effects.push({mine:true, type:'god_hammer', proxyHit, x:cx, y:cy, r:rad, life:delay, maxLife:delay, dmg:baseDmg, dmgMap, elem, supps, skillId, isTriggered, isRuthless, color:sk.color });
+    runtime.effects.push({mine:true,type:'ground_wave',x:cx,y:cy,r:rad,life:delay+1,maxLife:delay+1,color:sk.color,
       skillId,supps,elem,dmg:baseDmg,dmgMap,proxyHit:hitOpts,isTriggered:true});
     aftershock(cx,cy,rad,baseDmg,dmgMap,delay);
     audio.playGachaCharge();
@@ -776,8 +776,8 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     const rad = sk.range * aoeMult;
     if (direct && !opts.fromMedium) Object.assign(p,movementLanding(ox,oy,ang,Math.min(165,Math.hypot(tx-ox,ty-oy))));
     const {x:cx,y:cy} = opts.cascadeOrigin || triggerOrigin || p;
-    runtime.effects.push({ type:'slam', x:cx, y:cy, r:rad, life:0.28, maxLife:0.28, color:sk.color });
-    runtime.effects.push({ type:'consecrated', x:cx, y:cy, r:Math.round(175 * aoeMult), life:4.0*durMult, maxLife:4.0*durMult, color:'#fcd34d' });
+    runtime.effects.push({mine:true, type:'slam', x:cx, y:cy, r:rad, life:0.28, maxLife:0.28, color:sk.color });
+    runtime.effects.push({mine:true, type:'consecrated', x:cx, y:cy, r:Math.round(175 * aoeMult), life:4.0*durMult, maxLife:4.0*durMult, color:'#fcd34d' });
     audio.playSlam();
     hitEnemiesInRadius(cx, cy, rad, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap, hitOpts);
     aftershock(cx,cy,rad);
@@ -785,7 +785,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     const rad = sk.range * aoeMult;
     const cx = opts.cascadeOrigin ? opts.cascadeOrigin.x : (triggerOrigin ? triggerOrigin.x : (p.x + Math.cos(ang)*65));
     const cy = opts.cascadeOrigin ? opts.cascadeOrigin.y : (triggerOrigin ? triggerOrigin.y : (p.y + Math.sin(ang)*65));
-    runtime.effects.push({ type:'nova', x:cx, y:cy, r:rad, life:0.24, maxLife:0.24, color:sk.color });
+    runtime.effects.push({mine:true, type:'nova', x:cx, y:cy, r:rad, life:0.24, maxLife:0.24, color:sk.color });
     hitOpts.debuff = {dps:dotDps(sk.dot),duration:durMult};
     const hitTargets = findEnemiesNear(cx, cy, rad + 24, 50);
     const areaBatch = hitTargets.length > 1 ? createHitBatch(supps) : undefined;
@@ -943,10 +943,10 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     const end = movementLanding(start.x,start.y,angle,range);
     Object.assign(p,end,{aimAng:angle});
     audio.playDash();
-    runtime.effects.push({type:'beam',x1:start.x,y1:start.y,x2:end.x,y2:end.y,life:.22,maxLife:.22,color:sk.color});
+    runtime.effects.push({mine:true,type:'beam',x1:start.x,y1:start.y,x2:end.x,y2:end.y,life:.22,maxLife:.22,color:sk.color});
     const r = 100*aoeMult;
     for (const at of [start,end]) {
-      runtime.effects.push({...at,type:'nova',r,color:sk.color,life:.25,maxLife:.25});
+      runtime.effects.push({mine:true,...at,type:'nova',r,color:sk.color,life:.25,maxLife:.25});
       ground(skillId,at,r,2*durMult,0,proxyHit);
       for (const e of nearbyTargets(at,r)) applyDamage(e,baseDmg,elem,supps,skillId,true,isTriggered,dmgMap,hitOpts);
     }
@@ -966,7 +966,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
         ny = p.y;
       }
       if (Math.hypot(nx - ox, ny - oy) >= 4) {
-        runtime.effects.push({ type:'beam', x1:ox, y1:oy, x2:nx, y2:ny, life:0.22, maxLife:0.22, color:sk.color });
+        runtime.effects.push({mine:true, type:'beam', x1:ox, y1:oy, x2:nx, y2:ny, life:0.22, maxLife:0.22, color:sk.color });
       }
     } else {
       if (sk.type === 'dash_flicker') {
@@ -982,12 +982,12 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
         }
       }
       ({ x: nx, y: ny } = movementLanding(p.x, p.y, dashAng, targetRange));
-      runtime.effects.push({ type:'beam', x1:p.x, y1:p.y, x2:nx, y2:ny, life:0.22, maxLife:0.22, color:sk.color });
+      runtime.effects.push({mine:true, type:'beam', x1:p.x, y1:p.y, x2:nx, y2:ny, life:0.22, maxLife:0.22, color:sk.color });
     }
     if (!isTriggered) { p.x = nx; p.y = ny; p.aimAng = dashAng; }
     if (sk.type === 'dash_leap' || sk.type === 'dash_flicker') {
       const hitR = Math.round((sk.aoeRadius || 135) * aoeMult);
-      runtime.effects.push({ type:'slam', x:nx, y:ny, r:hitR, life:0.25, maxLife:0.25, color:sk.color });
+      runtime.effects.push({mine:true, type:'slam', x:nx, y:ny, r:hitR, life:0.25, maxLife:0.25, color:sk.color });
       audio.playSlam();
       aftershock(nx,ny,hitR);
       hitEnemiesInRadius(nx, ny, hitR, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap, hitOpts);
@@ -995,7 +995,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
       hitEnemiesInRadius(nx,ny,65*aoeMult,baseDmg,elem,supps,skillId,true,isTriggered,dmgMap,hitOpts);
       const wallLen = Math.max(40, Math.hypot(nx-ox,ny-oy));
       const wall = {
-        type:'wall', skillId, supps,
+        type:'wall', mine:true, skillId, supps,
         x: nx - Math.cos(dashAng) * (FLAME_DASH_WALL_GAP + wallLen * 0.5),
         y: ny - Math.sin(dashAng) * (FLAME_DASH_WALL_GAP + wallLen * 0.5),
         ang: dashAng, len: wallLen,
@@ -1037,12 +1037,12 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
       }
       audio.playBow();
     } else if (sk.type === 'dash_phase') {
-      runtime.effects.push({ type:'nova', x:nx, y:ny, r:Math.round(68 * aoeMult), life:0.20, maxLife:0.20, color:sk.color });
+      runtime.effects.push({mine:true, type:'nova', x:nx, y:ny, r:Math.round(68 * aoeMult), life:0.20, maxLife:0.20, color:sk.color });
       p.phaseDashT = Math.max(p.phaseDashT || 0, 2.0 * durMult);
     }
   } else if (sk.type === 'phase_run') {
     audio.playDash();
-    runtime.effects.push({ type:'nova', x:p.x, y:p.y, r:Math.round(68 * aoeMult), life:0.20, maxLife:0.20, color:sk.color });
+    runtime.effects.push({mine:true, type:'nova', x:p.x, y:p.y, r:Math.round(68 * aoeMult), life:0.20, maxLife:0.20, color:sk.color });
     const duration = durMult * (1 + (p.charges?.frenzy || 0));
     if (p.charges) p.charges.frenzy = 0;
     p.phaseRunT = 1.8 * duration;
@@ -1099,8 +1099,8 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
       }
       const extraTargets = nearAnc.filter(e => e.id !== primaryId).slice(0, ancCount);
       for (const ae of extraTargets) {
-        runtime.effects.push({ type:'beam', x1:p.x, y1:p.y, x2:ae.x, y2:ae.y, life:0.18, maxLife:0.18, color:'#fb923c' });
-        runtime.effects.push({ type:'slam', x:ae.x, y:ae.y, r:68, life:0.20, maxLife:0.20, color:'#fb923c' });
+        runtime.effects.push({mine:true, type:'beam', x1:p.x, y1:p.y, x2:ae.x, y2:ae.y, life:0.18, maxLife:0.18, color:'#fb923c' });
+        runtime.effects.push({mine:true, type:'slam', x:ae.x, y:ae.y, r:68, life:0.20, maxLife:0.20, color:'#fb923c' });
         applyDamage(ae, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap, { ...hitOpts, fromAncestral: true });
       }
     }
@@ -1189,7 +1189,7 @@ export function triggerCastOnCrit(sourceSkillId, targetEnemy, cdrMult = getPlaye
 
 function castCritSpell(sp, targetEnemy, grantedByUnique=false, triggerCooldown=0) {
   // Visual CoC Ring & Sound
-  runtime.effects.push({ type:'coc_ring', x:targetEnemy.x, y:targetEnemy.y, r:48, life:0.22, maxLife:0.22, color:'#f43f5e' });
+  runtime.effects.push({mine:true, type:'coc_ring', x:targetEnemy.x, y:targetEnemy.y, r:48, life:0.22, maxLife:0.22, color:'#f43f5e' });
   spawnFloater(targetEnemy.x, targetEnemy.y - 44, `\uE102 CoC: ${sp.name}`, '#fb7185', false);
   audio.playCoC();
   if (targetEnemy.isDummy) runtime.dummyDps.cocCount++;
@@ -1317,7 +1317,7 @@ export function applySkillDebuff(target,skillId,elem,dps,duration,proxyHit?,radi
     old.proxyHit=proxyHit;
     return;
   }
-  const effect = {type:'skill_dot',target,skillId,elem,proxyHit,radius,dmg:dps,life:duration,tick:0};
+  const effect = {type:'skill_dot',mine:true,target,skillId,elem,proxyHit,radius,dmg:dps,life:duration,tick:0};
   const effects = activeDebuffs.get(target) ?? {};
   effects[skillId] = effect;
   activeDebuffs.set(target,effects);
@@ -1330,7 +1330,7 @@ function spreadContagion(source:Enemy) {
   if (!contagion?.radius || contagion.life<=0) return;
   const drain = effects.essence_drain;
   const radius = contagion.radius;
-  runtime.effects.push({type:'nova',x:source.x,y:source.y,r:radius,life:.2,maxLife:.2,color:SKILLS.contagion.color});
+  runtime.effects.push({mine:true,type:'nova',x:source.x,y:source.y,r:radius,life:.2,maxLife:.2,color:SKILLS.contagion.color});
   for (const target of nearbyTargets(source,radius,Infinity)) {
     if (target===source || target.dead || target.hp<=0) continue;
     applySkillDebuff(target,'contagion','chaos',contagion.dmg,contagion.life,contagion.proxyHit,radius);
@@ -1345,7 +1345,7 @@ export function damageLegionShell(e: Enemy, dmg: number, isCrit = false) {
   e.hitFlash = 0.10;
   e.stasisHp = (e.stasisHp ?? 1) - dmg;
   spawnFloater(e.x + (Math.random()-0.5)*14, e.y - 20, Math.round(dmg), isCrit ? '#fde047' : '#e9d5ff', isCrit);
-  spawnParticles(e.x, e.y, '#c084fc', 3);
+  spawnParticles(e.x, e.y, '#c084fc', 3, true);
   if (e.stasisHp <= 0) {
     e.stasisHp = 0;
     e.brokenOut = true;
@@ -1796,7 +1796,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
     }
     if ((p.prolifFxCd || 0) <= 0) {
       p.prolifFxCd = 0.25;
-      runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:pRad, life:0.22, maxLife:0.22, color:'#a855f7' });
+      runtime.effects.push({mine:true, type:'nova', x:e.x, y:e.y, r:pRad, life:0.22, maxLife:0.22, color:'#a855f7' });
     }
   }
 
@@ -1876,7 +1876,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   if (bow && proc('voidfletcher',0.25,0.25)) {
     const rad = Math.round(105 * (1 + (st.aoe || 0) / 100));
     const voidDmg = rawDmg * 0.45;
-    runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:rad, life:0.28, maxLife:0.28, color:'#a855f7' });
+    runtime.effects.push({mine:true, type:'nova', x:e.x, y:e.y, r:rad, life:0.28, maxLife:0.28, color:'#a855f7' });
     hitEnemiesInRadius(e.x, e.y, rad, voidDmg, 'cold', [], null, false, true, {
       cold: voidDmg * 0.5, chaos: voidDmg * 0.5,
       [AILMENT_BASE]: { cold: baseTotal * 0.225, chaos: baseTotal * 0.225 }
@@ -1887,7 +1887,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   if (canCombo && wasChilled && (hasPhys || hasCold)) {
     if (showCombo(e.x,e.y,false)) {
       spawnFloater(e.x, e.y - 34, '\uE10C SHATTER!', '#7dd3fc', true);
-      runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:130, life:0.25, maxLife:0.25, color:'#7dd3fc' });
+      runtime.effects.push({mine:true, type:'nova', x:e.x, y:e.y, r:130, life:0.25, maxLife:0.25, color:'#7dd3fc' });
     }
     hitEnemiesInRadius(e.x, e.y, 130, rawDmg*0.9*(asc.heavySnows ? 1.4 : 1), 'cold', [], null, false, true, secondary('cold',0.9),{fromTotemId:hitOpts.fromTotemId});
     audio.playShatter();
@@ -1899,7 +1899,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
     if (show) spawnFloater(e.x, e.y - 34, '\uE102 OVERLOAD!', '#fde047', true);
     findEnemiesNear(e.x, e.y, 195, 3).forEach(n => {
       if (n !== e) {
-        if (show) runtime.effects.push({ type:'beam', x1:e.x, y1:e.y, x2:n.x, y2:n.y, life:0.18, maxLife:0.18, color:'#fde047' });
+        if (show) runtime.effects.push({mine:true, type:'beam', x1:e.x, y1:e.y, x2:n.x, y2:n.y, life:0.18, maxLife:0.18, color:'#fde047' });
         n.hp -= rawDmg * 0.75 * taken(n,st.uniques.has('yoke')) * (n.rogueExile?.isBodyguard ? 0.65 : 1);
         if (n.curse) n.curse.stored += rawDmg*0.75*0.15;
         if (proxy && n.hp<=0) killEnemy(n,undefined,hitOpts);
@@ -1909,7 +1909,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   }
   if (canCombo && (hasChaos || hasFire) && wasPoisoned) {
     spawnFloater(e.x, e.y - 34, '\uE109 PLAGUE BURST!', '#4ade80', true);
-    runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:120, life:0.25, maxLife:0.25, color:'#4ade80' });
+    runtime.effects.push({mine:true, type:'nova', x:e.x, y:e.y, r:120, life:0.25, maxLife:0.25, color:'#4ade80' });
     hitEnemiesInRadius(e.x, e.y, 120, rawDmg*0.85, 'poison', [], null, false, true, secondary('chaos',0.85),{fromTotemId:hitOpts.fromTotemId});
     audio.playSlam();
   }
@@ -1996,7 +1996,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   const leechPct = target.leech + markLeech + st.leech + suppLeechPct + (st.gear.physLeech || 0)*physHit/Math.max(1,rawDmg);
   if (sourceSkillId==='bone_shatter' && e.stunT>stunBefore && !hitOpts.pulse) {
     const radius = 65*Math.sqrt(1+Math.min(4,1.5*e.stunT));
-    runtime.effects.push({type:'nova',x:e.x,y:e.y,r:radius,life:.2,maxLife:.2,color:'#f59e0b'});
+    runtime.effects.push({mine:true,type:'nova',x:e.x,y:e.y,r:radius,life:.2,maxLife:.2,color:'#f59e0b'});
     for (const other of findEnemiesNear(e.x,e.y,radius,60)) {
       if (other!==e && !other.dead) applyDamage(other,rawDmg,elem,supps,sourceSkillId,false,true,dmgMap,{...hitOpts,pulse:true});
     }
@@ -2013,7 +2013,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   }
 
   spawnFloater(e.x + (Math.random()-0.5)*16, e.y - 20, Math.round(dmg), isCrit ? '#facc15' : '#f1f5f9', isCrit);
-  spawnParticles(e.x, e.y, isCrit ? '#facc15' : '#ef4444', isCrit ? 5 : 2);
+  spawnParticles(e.x, e.y, isCrit ? '#facc15' : '#ef4444', isCrit ? 5 : 2, true);
   e._lastSupps = supps;
   if (supps.includes('annihilation')) e._lastAoeMult=computeSkillCastParams(sourceSkillId,st,supps,level)?.aoeMult;
 
@@ -2021,7 +2021,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   // Melee Splash Support
   if (!hitOpts.fromSplash && meleeSplash && !e.inStasis) {
     const splashR = meleeSplash.radius * (1 + (st.aoe || 0) / 100);
-    runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:splashR, life:0.20, maxLife:0.20, color:'#f87171' });
+    runtime.effects.push({mine:true, type:'nova', x:e.x, y:e.y, r:splashR, life:0.20, maxLife:0.20, color:'#f87171' });
     const splashDmg = rawDmg * meleeSplash.damageMult;
     const splashMap = dmgMap ? scaleDmgMap(dmgMap, meleeSplash.damageMult) : null;
     const splashBatch = batch ?? createHitBatch(supps);
@@ -2037,7 +2037,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
     if ((p.voidCharges??4)===4) p.voidRecharge=0.75;
     p.voidCharges=(p.voidCharges??4)-1;
     const r=155*(1+(st.aoe||0)/100);
-    runtime.effects.push({type:'slam',x:e.x,y:e.y,r,life:0.3,maxLife:0.3,color:'#c084fc'});
+    runtime.effects.push({mine:true,type:'slam',x:e.x,y:e.y,r,life:0.3,maxLife:0.3,color:'#c084fc'});
     for (const target of findEnemiesNear(e.x,e.y,r,Infinity)) {
       impulse(target,e.x,e.y,-Math.min(55,Math.hypot(target.x-e.x,target.y-e.y)));
       addWither(target,2.5);
@@ -2053,7 +2053,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
       p.shockwaveIcd = 0.25;
       if ((p.shockwaveCd || 0) <= 0) p.shockwaveCd = 1.0 / st.cdrMult;
       const swR = Math.round(155 * (1 + (st.aoe || 0) / 100));
-      runtime.effects.push({ type:'slam', x:e.x, y:e.y, r:swR, life:0.26, maxLife:0.26, color:'#f59e0b' });
+      runtime.effects.push({mine:true, type:'slam', x:e.x, y:e.y, r:swR, life:0.26, maxLife:0.26, color:'#f59e0b' });
       audio.playSlam();
       hitEnemiesInRadius(e.x, e.y, swR, rawDmg * 1.65, 'phys', [], null, false, true, secondary('phys',1.65));
     }
@@ -2064,7 +2064,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
       const pbCol = chosen === 'fire' ? '#f97316' : chosen === 'cold' ? '#38bdf8' : '#fde047';
       const pbR = Math.round(140 * (1 + (st.aoe || 0) / 100));
       const pbDmg = getElemBaseDmg(st, chosen) * 1.35 * (1 + (st.moreSpellDmg || 0) / 100);
-      runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:pbR, life:0.24, maxLife:0.24, color:pbCol });
+      runtime.effects.push({mine:true, type:'nova', x:e.x, y:e.y, r:pbR, life:0.24, maxLife:0.24, color:pbCol });
       if (chosen === 'light') audio.playLightning(); else if (chosen === 'cold') audio.playFrostCast(); else audio.playSlam();
       hitEnemiesInRadius(e.x, e.y, pbR, pbDmg, chosen, [], null, false, true);
     }
@@ -2142,7 +2142,7 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
   for (const {explodeOnKill:boom} of killSupports) {
     if (!boom || Math.random()>=boom.chance) continue;
     const r=boom.radius*(e._lastAoeMult||1);
-    runtime.effects.push({type:'nova',x:e.x,y:e.y,r,life:0.24,maxLife:0.24,color:'#c084fc'});
+    runtime.effects.push({mine:true,type:'nova',x:e.x,y:e.y,r,life:0.24,maxLife:0.24,color:'#c084fc'});
     hitEnemiesInRadius(e.x,e.y,r,e.maxHp*boom.lifePct,boom.elem,[],null,false,true,null,{fromTotemId:hitOpts.fromTotemId});
   }
   // Unique On-Death Explosions (Inpulsa, Obliteration, Haemophilia) & Headhunter
@@ -2151,16 +2151,16 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
     combatRevision++;
   }
   if (st.uniques.has('arakaali_fang') && e.ailments?.poisonStacks) {
-    runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:115, life:0.25, maxLife:0.25, color:'#a855f7' });
+    runtime.effects.push({mine:true, type:'nova', x:e.x, y:e.y, r:115, life:0.25, maxLife:0.25, color:'#a855f7' });
     hitEnemiesInRadius(e.x,e.y,115,e.maxHp*0.06,'chaos',[],null,false,true);
   }
   if (st.uniques.has('inpulsa') && e.ailments?.shockEffect > 0) {
-    runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:125, life:0.25, maxLife:0.25, color:'#38bdf8' });
+    runtime.effects.push({mine:true, type:'nova', x:e.x, y:e.y, r:125, life:0.25, maxLife:0.25, color:'#38bdf8' });
     hitEnemiesInRadius(e.x, e.y, 125, e.maxHp*0.06, 'light', [], null, false, true);
   }
   const oblitChance = (st.oblitCount ?? (st.uniques.has('oblit') ? 1 : 0)) * 0.20;
   if (oblitChance > 0 && Math.random() < oblitChance) {
-    runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:115, life:0.25, maxLife:0.25, color:'#a855f7' });
+    runtime.effects.push({mine:true, type:'nova', x:e.x, y:e.y, r:115, life:0.25, maxLife:0.25, color:'#a855f7' });
     hitEnemiesInRadius(e.x, e.y, 115, e.maxHp*0.25, 'chaos', [], null, false, true);
   }
   if (st.uniques.has('bereks') && e.ailments) {
@@ -2169,11 +2169,11 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
     for (const o of findEnemiesNear(e.x,e.y,180,Infinity)) if (o!==e && !o.dead && !o.inStasis) spread(o,transfer);
   }
   if (st.uniques.has('legacy_fury') && e.ailments?.scorchEffect) {
-    runtime.effects.push({ type:'nova', x:e.x,y:e.y,r:115,life:0.25,maxLife:0.25,color:'#fb923c' });
+    runtime.effects.push({mine:true, type:'nova', x:e.x,y:e.y,r:115,life:0.25,maxLife:0.25,color:'#fb923c' });
     hitEnemiesInRadius(e.x,e.y,115,e.maxHp*0.06,'fire',[],null,false,true);
   }
   if (st.uniques.has('haemo') && e.ailments?.bleedStacks) {
-    runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:115, life:0.25, maxLife:0.25, color:'#ef4444' });
+    runtime.effects.push({mine:true, type:'nova', x:e.x, y:e.y, r:115, life:0.25, maxLife:0.25, color:'#ef4444' });
     hitEnemiesInRadius(e.x, e.y, 115, e.maxHp*0.05, 'phys', [], null, false, true);
   }
   if (st.uniques.has('headhunter') && e.rarity === 'rare') {
@@ -2263,7 +2263,7 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
     const half = e.maxHp * st.deathWalk / 200;
     runtime._explodeDepth++;
     try {
-      runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:120, life:0.25, maxLife:0.25, color:half ? '#f97316' : '#cbd5e1' });
+      runtime.effects.push({mine:true, type:'nova', x:e.x, y:e.y, r:120, life:0.25, maxLife:0.25, color:half ? '#f97316' : '#cbd5e1' });
       hitEnemiesInRadius(e.x,e.y,120,phys+2*half,half ? 'fire' : 'phys',[],null,false,true,{phys,fire:half,chaos:half});
     } finally {
       runtime._explodeDepth--;
@@ -2272,7 +2272,7 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
   if (runtime._explodeDepth < 2 && expPct > 0 && Math.random() < expChance) {
     runtime._explodeDepth++;
     try {
-      runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:120, life:0.25, maxLife:0.25, color:'#c084fc' });
+      runtime.effects.push({mine:true, type:'nova', x:e.x, y:e.y, r:120, life:0.25, maxLife:0.25, color:'#c084fc' });
       hitEnemiesInRadius(e.x, e.y, 120, e.maxHp * (expPct / 100), 'chaos', [], null, false, true);
     } finally {
       runtime._explodeDepth--;
@@ -2282,7 +2282,7 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
   if (runtime._explodeDepth < 2 && e.ailments?.isIgnited && st.masteryFlags?.has('fire_explode') && Math.random() < 0.12) {
     runtime._explodeDepth++;
     try {
-      runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:120, life:0.25, maxLife:0.25, color:'#fb923c' });
+      runtime.effects.push({mine:true, type:'nova', x:e.x, y:e.y, r:120, life:0.25, maxLife:0.25, color:'#fb923c' });
       hitEnemiesInRadius(e.x, e.y, 120, e.maxHp * 0.12, 'fire', [], null, false, true);
     } finally {
       runtime._explodeDepth--;
@@ -2294,7 +2294,7 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
     runtime._explodeDepth++;
     try {
       const gDmg = e.maxHp * 0.15 * (st.shrineEffectMult || 1);
-      runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:125, life:0.25, maxLife:0.25, color:'#6366f1' });
+      runtime.effects.push({mine:true, type:'nova', x:e.x, y:e.y, r:125, life:0.25, maxLife:0.25, color:'#6366f1' });
       hitEnemiesInRadius(e.x, e.y, 125, gDmg, 'chaos', [], null, false, true);
     } finally {
       runtime._explodeDepth--;

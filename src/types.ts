@@ -1270,6 +1270,7 @@ export interface RuntimeState {
   projectiles: Projectile[];
   enemyProjs: any[];
   hazards: any[];
+  /** mine marks visuals of the player's own attacks, which fade with graphics.attacks. */
   effects: any[];
   particles: any[];
   floaters: any[];

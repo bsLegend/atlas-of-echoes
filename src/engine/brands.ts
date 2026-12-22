@@ -81,7 +81,7 @@ function nearby(x,y,r): Enemy[] {
 }
 
 function burst(x,y,r,dmg,elem,supps,id,map,hit) {
-  runtime.effects.push({type:'nova',x,y,r,life:0.25,maxLife:0.25,color:SKILLS[id].color});
+  runtime.effects.push({mine:true,type:'nova',x,y,r,life:0.25,maxLife:0.25,color:SKILLS[id].color});
   for (const e of nearby(x,y,r)) applyDamage(e,dmg,elem,supps,id,true,false,map,hit);
 }
 
@@ -109,7 +109,7 @@ function activate(b:BrandInstance, host:Enemy | null, st) {
   if (id==='arcanist_brand') {
     const links = (state.brandTriggers.arcanist_brand || []).filter(canLinkBrand);
     if (!links.length) {
-      runtime.effects.push({type:'nova',x,y,r:42,life:0.2,maxLife:0.2,color:sk.color});
+      runtime.effects.push({mine:true,type:'nova',x,y,r:42,life:0.2,maxLife:0.2,color:sk.color});
       return;
     }
     const spell = links[b.arcanistSeqIndex++ % links.length];
@@ -154,7 +154,7 @@ function activate(b:BrandInstance, host:Enemy | null, st) {
       let prev = {x,y}, target = first;
       const seen = new Set<Enemy>();
       for (let i=0; target && i<=chains; i++) {
-        runtime.effects.push({type:'beam',x1:prev.x,y1:prev.y,x2:target.x,y2:target.y,life:0.18,maxLife:0.18,color:sk.color});
+        runtime.effects.push({mine:true,type:'beam',x1:prev.x,y1:prev.y,x2:target.x,y2:target.y,life:0.18,maxLife:0.18,color:sk.color});
         burst(target.x,target.y,sk.aoeRadius*aoeMult,dmg,elem,supps,id,map,hit);
         seen.add(target);
         prev = target;
@@ -169,7 +169,7 @@ export function recallBrands(level,st,pay) {
   const {x,y} = runtime.player;
   audio.playRecall();
   for (const b of runtime.brands) {
-    runtime.effects.push({type:'beam',x1:b.x,y1:b.y,x2:x,y2:y,life:0.25,maxLife:0.25,color:SKILLS[b.skillId].color});
+    runtime.effects.push({mine:true,type:'beam',x1:b.x,y1:b.y,x2:x,y2:y,life:0.25,maxLife:0.25,color:SKILLS[b.skillId].color});
     detach(b,false);
     b.x = b.anchorX = x;
     b.y = b.anchorY = y;

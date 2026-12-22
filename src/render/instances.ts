@@ -101,7 +101,7 @@ export function modelInstances(group,frustum) {
 export function effectBatch(group, geometry, materialOptions, createMaterial = null, order = 0) {
   const material = createMaterial ? createMaterial() :
     new THREE.MeshBasicMaterial({transparent:true, ...materialOptions});
-  const batch = instances(group,geometry,material,{fade:material.transparent && !createMaterial,order});
+  const batch = instances(group,geometry,material,{fade:material.transparent,order});
   const transform = new THREE.Object3D();
   const tint = new THREE.Color();
   return {

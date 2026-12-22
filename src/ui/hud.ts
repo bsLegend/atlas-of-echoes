@@ -266,16 +266,11 @@ export function updateDropFeed(dt) {
 }
 
 let flashTimer: ReturnType<typeof setTimeout>;
-export function flashLootBorder(tone: 'divine' | 'unique') {
+export function triggerDivineAlert(text = '✦ DIVINE ORB DROPPED! ✦', cls = 'text-amber-100') {
   const fl = document.getElementById('divineFlash');
   clearTimeout(flashTimer);
-  fl.classList.toggle('unique', tone === 'unique');
   fl.classList.add('active');
   flashTimer = setTimeout(() => fl.classList.remove('active'), 650);
-}
-
-export function triggerDivineAlert(text = '✦ DIVINE ORB DROPPED! ✦', cls = 'text-amber-100') {
-  flashLootBorder('divine');
   showLootBanner(text, cls);
 }
 

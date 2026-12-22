@@ -1,4 +1,5 @@
 .chase-reveal {
+  --flight-duration: 1.48s;
   position: fixed;
   inset: 0;
   z-index: 51;
@@ -34,8 +35,9 @@
   width: 56vmin;
   aspect-ratio: 1;
   filter: drop-shadow(0 1vmin 1vmin #031138aa) drop-shadow(0 0 1vmin #bafaff);
-  animation: chase-flight 1.48s both;
+  animation: chase-flight var(--flight-duration) both;
 }
+.chase-glow { animation: chase-glow var(--flight-duration) both; }
 .chase-icon img, .chase-icon svg { width: 100%; height: 100%; object-fit: contain; }
 .chase-icon img {
   box-sizing: border-box;
@@ -86,6 +88,11 @@
 @keyframes chase-life {
   0%, 86% { opacity: 1; }
   100% { opacity: 0; }
+}
+/* Match the icon's final shrink and fade in chase-flight. */
+@keyframes chase-glow {
+  0%, 100% { opacity: 0; }
+  3.4%, 70% { opacity: 1; }
 }
 @keyframes chase-flight {
   0% { opacity: 0; transform: perspective(90vmin) translate(12%, 20%) rotateY(-135deg) rotate(-23deg) scale(.08); }

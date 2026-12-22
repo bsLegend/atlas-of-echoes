@@ -1,5 +1,4 @@
 import type { ChaseDrop } from '../engine/loot';
-import { flashLootBorder } from './hud';
 import icons from '../styles/chaseIcons.svg?raw';
 import '../styles/chaseDrop.css';
 
@@ -53,6 +52,7 @@ function revealNext() {
   const root = document.createElement('div');
   root.className = 'chase-reveal';
   root.innerHTML = `
+    ${drop.t0 ? '<div class="divine-flash unique chase-glow"></div>' : ''}
     <div class="chase-halo"></div>
     <div class="chase-dial"></div>
     <div class="chase-ring"></div>
@@ -80,5 +80,4 @@ function revealNext() {
     revealNext();
   });
   document.body.append(root);
-  if (drop.t0) flashLootBorder('unique');
 }

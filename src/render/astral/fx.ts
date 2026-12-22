@@ -1,5 +1,6 @@
 // Combat effects. Nothing here creates a mesh or material during play: an
 // effect writes a few numbers into a ring buffer and the shader animates it.
+import { graphics } from './quality';
 import { cloudGLSL, noiseGLSL, rgb, shared } from './shared';
 
 type RGB = [number, number, number];
@@ -153,10 +154,10 @@ export function effects(group, renderer) {
   const splatData = new Float32Array(900 * 8), splatGeo = new THREE.InstancedBufferGeometry(), splatBuffer = new THREE.InstancedInterleavedBuffer(splatData, 8, 1).setUsage(THREE.DynamicDrawUsage);
   splatGeo.index = quad.index; splatGeo.setAttribute('position', quad.attributes.position);
   splatGeo.setAttribute('iA', new THREE.InterleavedBufferAttribute(splatBuffer, 4, 0)); splatGeo.setAttribute('iB', new THREE.InterleavedBufferAttribute(splatBuffer, 4, 4));
-  const splat = new THREE.Mesh(splatGeo, new THREE.ShaderMaterial({ uniforms: { uFieldAt: shared.uFieldAt }, depthTest: false, depthWrite: false, transparent: true, toneMapped: false,
+  const splat = new THREE.Mesh(splatGeo, new THREE.ShaderMaterial({ uniforms: { uFieldAt: shared.uFieldAt, uGlow: { get value() { return graphics.glow; } } }, depthTest: false, depthWrite: false, transparent: true, toneMapped: false,
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
     vertexShader: 'attribute vec4 iA,iB;uniform vec3 uFieldAt;varying vec2 q;varying vec3 c;void main(){q=position.xy*2.;c=iB.rgb;gl_Position=vec4((iA.xy+q*iA.z-uFieldAt.xy)*uFieldAt.z*2.,0.,1.);}',
-    fragmentShader: 'varying vec2 q;varying vec3 c;void main(){float r=dot(q,q);if(r>1.)discard;float a=1.-r;gl_FragColor=vec4(c*(a*a*.55+.45*a*a/(1.+r*22.)*1.6),1.);}' }));
+    fragmentShader: 'uniform float uGlow;varying vec2 q;varying vec3 c;void main(){float r=dot(q,q);if(r>1.)discard;float a=1.-r;gl_FragColor=vec4(c*uGlow*(a*a*.55+.45*a*a/(1.+r*22.)*1.6),1.);}' }));
   splat.frustumCulled = false;
   fieldScene.add(splat);
   shared.uField.value = fieldTarget.texture;

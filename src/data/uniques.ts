@@ -16,6 +16,7 @@ export const SOLID_RIVER_RANGES = {
 };
 
 export const ASPHYXIA_COLD_CONVERSION = 40;
+export const HRIMSORROW_COLD_CONVERSION = 100;
 
 export const UNIQUES = [
   { id:'solid_river', name:'Solid River', slot:'helm', utier:0, fx:'solid_river',
@@ -265,7 +266,7 @@ export const UNIQUES = [
   // === NEW GLOVES (20) ===
   { id:'tombfist', name:'Tombfist', slot:'gloves', utier:2, armor:180, eva:180, hpPct:8, attackSpeed:10, fx:'tombfist', affixLines:["Intimidate enemies on Hit (+10% Damage taken)"] },
   { id:'null_inclination', name:'Command of the Pit', slot:'gloves', utier:2, es:95, hpPct:6, accuracy:250, fx:'command_pit', affixLines:["Minions have +1000 Accuracy Rating"] },
-  { id:'hrym_sorrow', name:'Hrimsorrow', slot:'gloves', utier:3, eva:110, coldRes:25, coldAttack:15, fx:'hrimsorrow', affixLines:["100% of Physical Damage Converted to Cold Damage"] },
+  { id:'hrym_sorrow', name:'Hrimsorrow', slot:'gloves', utier:3, eva:110, coldRes:25, coldAttack:15, fx:'hrimsorrow', affixLines:[`${HRIMSORROW_COLD_CONVERSION}% of Physical Damage Converted to Cold Damage`] },
   { id:'null_gloves', name:'Shaper\'s Touch', slot:'gloves', utier:1, armor:180, es:95, fx:'shapers_touch', affixLines:["Massive Attribute-scaling: +Accuracy per Int, +Life per Dex, +Mana per Str, +ES per Str"] },
   { id:'kaoms_spirit', name:"Kaom's Spirit", slot:'gloves', utier:1, armor:220, hp:65, fireRes:25, fx:'kaoms_spirit', affixLines:["Life Regeneration does not recover Life; instead generates Rage"] },
   { id:'tanu_ahi', name:'Tanu Ahi', slot:'gloves', utier:2, eva:180, attackSpeed:12, hp:55, fx:'tanu_ahi', affixLines:["10% chance to gain Adrenaline or Onslaught when Hit or Leeching"] },

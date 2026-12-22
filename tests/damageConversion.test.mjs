@@ -381,3 +381,37 @@ test('Damage pipeline worker snapshot includes elemDmgPct and matches direct cal
   const ready = castDamage(id, st, cast.supports, cast.level);
   assert.deepEqual(ready, direct);
 });
+
+test('Hrimsorrow converts 100% of physical damage to cold for new, saved, attack, and spell setups (unless bricked)', () => {
+  const hero = createNewSave('ranger');
+  hero.equipped = {
+    weapon: normalizeItem({ uid: 'w_bow', name: 'Test Bow', slot: 'weapon', weaponType: 'bow', rarity: 'normal', ilvl: 10, stats: { dmg: 100 } }),
+    offhand: null, helm: null, chest: null,
+    gloves: unique('hrym_sorrow'),
+    boots: null, belt: null, ring1: null, ring2: null, amulet: null,
+  };
+  setState(hero);
+  runtime.mode = 'map';
+
+  const assertFullColdConversion = (label) => {
+    const st = getPlayerStats();
+    assert.equal(st.conv.physToCold, 100, label);
+    for (const skillId of ['tornado_shot', 'ethereal_knives']) {
+      const bd = computeSkillDamageBreakdown(skillId, st, [], 1, { forTooltip: true });
+      assert.equal(bd.base.phys, 0, `${label} ${skillId} base.phys`);
+      assert.equal(bd.dmgMap.phys, 0, `${label} ${skillId} dmgMap.phys`);
+      assert.ok(bd.dmgMap.cold > 0, `${label} ${skillId} dmgMap.cold`);
+      assert.ok(bd.appliedConversions.some(c => c.from === 'phys' && c.to === 'cold' && c.pct === 100), `${label} ${skillId} appliedConversions`);
+    }
+  };
+
+  assertFullColdConversion('fresh drop');
+
+  // Legacy saved Hrimsorrow gloves only carry the base numeric stats.
+  hero.equipped.gloves.stats = { eva: 110, coldRes: 25, coldAttack: 15 };
+  assertFullColdConversion('legacy save');
+
+  // Bricked Hrimsorrow gloves must not grant the conversion.
+  hero.equipped.gloves.bricked = true;
+  assert.equal(getPlayerStats().conv.physToCold, 0);
+});

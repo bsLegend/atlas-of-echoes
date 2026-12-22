@@ -87,6 +87,22 @@ export const MOB_ARCHETYPE_MAP: Record<string, MobArchetypeAssignment> = {
   weaver: { archetype: 'caster', canLunge: false, canStrafe: true }
 };
 
+// Advance only on successful placements, so clipped packs stay balanced.
+export function rollPack(pool: readonly string[], roll = Math.random()): () => string {
+  function pick(role: EnemyArchetype) {
+    const matches = (type: string) => MOB_ARCHETYPE_MAP[type]?.archetype === role;
+    const local = pool.filter(matches);
+    const choices = local.length ? local : Object.keys(MOB_ARCHETYPE_MAP).filter(matches);
+    return choices[Math.floor(Math.random() * choices.length)];
+  }
+  const melee = pick('melee');
+  if (roll < 0.5) return () => melee;
+  const support = pick(roll < 0.75 ? 'ranged' : 'caster');
+  // Randomize who leads and gets the extra slot in an odd-sized pack.
+  let index = Math.random() < 0.5 ? 0 : 1;
+  return () => index++ % 2 === 0 ? melee : support;
+}
+
 export function getMobArchetypeConfig(mobType: string): EnemyArchetypeDef & MobArchetypeAssignment {
   const assign = MOB_ARCHETYPE_MAP[mobType] || MOB_ARCHETYPE_MAP.vanguard;
   return {

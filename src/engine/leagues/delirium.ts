@@ -1,3 +1,4 @@
+import { rollPack } from '../../data/enemyArchetypes';
 import { keyHints } from '../../ui/keyHints';
 import { balanceBonusOrb } from '../../data/currencies';
 import { BIOMES } from '../../data/biomes';
@@ -274,8 +275,10 @@ function engaged() {
     || runtime.enemies.some(e=>!e.dead && (e.isBoss || e.deliriumBoss) && distance(e,runtime.player)<620);
 }
 
-function demon(at:Point, rare=false) {
-  return spawnLeagueMob(at.x,at.y,pick(['revenant','cultist','stalker']),rare?'rare':Math.random()<0.2?'magic':'normal',
+const demonTypes = ['revenant','cultist','stalker'];
+
+function demon(at:Point, type:string, rare=false) {
+  return spawnLeagueMob(at.x,at.y,type,rare?'rare':Math.random()<0.2?'magic':'normal',
     {isDelirium:true,customName:'Delirium Demon'});
 }
 
@@ -316,7 +319,8 @@ export function updateDelirium(dt:number) {
     d.packCd=5;
     d.packs++;
     const center=radial(p,Math.random()*Math.PI*2,205);
-    for (let i=0;i<5;i++) demon(radial(center,i*1.257,52));
+    const nextMob = rollPack(demonTypes);
+    for (let i=0;i<5;i++) demon(radial(center,i*1.257,52),nextMob());
   }
 }
 
@@ -404,7 +408,8 @@ export function startWave() {
   d.speed=1+stacks(2)*0.04;
   d.tiles=Array.from({length:3+Math.floor(Math.random()*4)},()=>tile(d));
   const count=12+wave*2;
-  for (let i=0;i<count;i++) demon(radial(d,i*2.4,300+Math.random()*180),i%9===0);
+  const nextMob = rollPack(demonTypes);
+  for (let i=0;i<count;i++) demon(radial(d,i*2.4,300+Math.random()*180),nextMob(),i%9===0);
   if ([8,12,15].includes(wave)) boss(radial(d,0,350),false);
   if ([10,14,15].includes(wave)) boss(radial(d,Math.PI,350),true);
   for (const e of runtime.enemies) if (!e.dead) {

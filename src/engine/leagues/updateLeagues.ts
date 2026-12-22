@@ -1,3 +1,4 @@
+import { rollPack } from '../../data/enemyArchetypes';
 import { keyHints } from '../../ui/keyHints';
 import type { LeagueArt } from '../../render/leagueArt';
 import { updateDelirium } from './delirium';
@@ -116,6 +117,7 @@ export function updateLeagues(dt) {
           }
           // Immediate opening Breach swarm spread across zone (clamped to MAX_CONCURRENT_BREACH_MOBS)
           const initCnt = Math.min(Math.round(10 * (1 + (brLb.breachDensity || 0))), remainingBreachSlots(br.id));
+          const nextMob = rollPack(['weaver','stalker','cultist','bats']);
           for (let k = 0; k < initCnt; k++) {
             let sx = null, sy = null;
             for (let tries = 0; tries < 4; tries++) {
@@ -126,7 +128,7 @@ export function updateLeagues(dt) {
             }
             if (sx === null && isWalkable(br.x, br.y)) { sx = br.x; sy = br.y; }
             if (sx !== null) {
-              const mt = ['weaver','stalker','cultist','bats'][k % 4];
+              const mt = nextMob();
               spawnLeagueMob(sx, sy, mt, k < 1 ? 'rare' : (k < 4 ? 'magic' : 'normal'), { isBreach:true, breachId:br.id });
             }
           }
@@ -148,6 +150,7 @@ export function updateLeagues(dt) {
         );
         const maxSpread = Math.max(150, br.radius * 0.92);
         const minSpread = Math.min(95, maxSpread * 0.20);
+        const nextMob = rollPack(['weaver','stalker','cultist','bats']);
         for (let k = 0; k < packN; k++) {
           let sx = null, sy = null;
           for (let tries = 0; tries < 5; tries++) {
@@ -164,7 +167,7 @@ export function updateLeagues(dt) {
             if (isWalkable(bx, by)) { sx = bx; sy = by; }
           }
           if (sx !== null) {
-            const mt = ['weaver','stalker','cultist','bats'][Math.floor(Math.random()*4)];
+            const mt = nextMob();
             spawnLeagueMob(sx, sy, mt, Math.random()<0.12?'rare':(Math.random()<0.30?'magic':'normal'), { isBreach:true, breachId:br.id });
           }
         }
@@ -230,11 +233,12 @@ export function updateLeagues(dt) {
       ab.runnerCd = (ab.runnerCd || 0) - dt;
       if (ab.runnerCd <= 0) {
         ab.runnerCd = 0.35;
+        const nextMob = rollPack(['stalker','bats','juggernaut']);
         for (let r = 0; r < 3; r++) {
           const rAng = Math.random() * Math.PI * 2;
           const rx = ab.headX + Math.cos(rAng) * (40 + r * 20), ry = ab.headY + Math.sin(rAng) * (40 + r * 20);
           if (isWalkable(rx, ry)) {
-            spawnLeagueMob(rx, ry, ['stalker','bats','juggernaut'][r % 3], Math.random()<0.3?'magic':'normal', { isAbyss:true, abyssId:ab.id });
+            spawnLeagueMob(rx, ry, nextMob(), Math.random()<0.3?'magic':'normal', { isAbyss:true, abyssId:ab.id });
           }
         }
       }
@@ -260,21 +264,23 @@ export function updateLeagues(dt) {
         ab.waveSpawned = true;
         ab.pitWave = 1;
         const cnt = Math.round((14 + ab.pitIdx * 4 + emp * 2) * (1 + (abLb.abyssDensity || 0)));
+        const nextMob = rollPack(['stalker','juggernaut','bats','golem']);
         for (let k = 0; k < cnt; k++) {
           const a = (k / cnt) * Math.PI * 2, rad = 54 + (k % 4) * 28;
           const sx = ab.headX + Math.cos(a) * rad, sy = ab.headY + Math.sin(a) * rad;
           const rar = k <= (1 + Math.min(2, emp)) ? 'rare' : (k < 6 + emp ? 'magic' : 'normal');
-          spawnLeagueMob(isWalkable(sx,sy)?sx:ab.headX, isWalkable(sx,sy)?sy:ab.headY, ['stalker','juggernaut','bats','golem'][k%4], rar, { isAbyss:true, abyssId:ab.id });
+          spawnLeagueMob(isWalkable(sx,sy)?sx:ab.headX, isWalkable(sx,sy)?sy:ab.headY, nextMob(), rar, { isAbyss:true, abyssId:ab.id });
         }
       }
       const alive = runtime.enemies.filter(e => !e.dead && e.abyssId === ab.id).length;
       if (ab.pitWave === 1 && alive <= 4) {
         ab.pitWave = 2;
         const cnt2 = Math.round((10 + ab.pitIdx * 3 + emp) * (1 + (abLb.abyssDensity || 0)));
+        const nextMob = rollPack(['stalker','weaver','juggernaut','golem']);
         for (let k = 0; k < cnt2; k++) {
           const a = (k / cnt2) * Math.PI * 2 + 0.3, rad = 60 + (k % 3) * 30;
           const sx = ab.headX + Math.cos(a) * rad, sy = ab.headY + Math.sin(a) * rad;
-          spawnLeagueMob(isWalkable(sx,sy)?sx:ab.headX, isWalkable(sx,sy)?sy:ab.headY, ['stalker','weaver','juggernaut','golem'][k%4], k<(2 + Math.floor(emp/2))?'rare':(k<5?'magic':'normal'), { isAbyss:true, abyssId:ab.id });
+          spawnLeagueMob(isWalkable(sx,sy)?sx:ab.headX, isWalkable(sx,sy)?sy:ab.headY, nextMob(), k<(2 + Math.floor(emp/2))?'rare':(k<5?'magic':'normal'), { isAbyss:true, abyssId:ab.id });
         }
         if (isFinal && (abLb.abyssSpire || Math.random() < 0.50)) {
           spawnLeagueMob(ab.headX, ab.headY, 'golem', 'rare', { isAbyss:true, abyssId:ab.id, isLeagueBoss:true, customName:'Stygian Spire' });
@@ -327,11 +333,12 @@ export function updateLeagues(dt) {
         rt.waveCd -= dt;
         if (rt.waveCd <= 0) {
           const cnt = Math.round((22 + rt.wave * 10) * (1 + (rtLb.ritualPack || 0)));
+          const nextMob = rollPack(runtime.biome.mobs);
           for (let k = 0; k < cnt; k++) {
             const a = (k / cnt) * Math.PI * 2 + (k % 2) * 0.12, rad = rt.r * (0.26 + (k % 5) * 0.15);
             let sx = rt.x + Math.cos(a) * rad, sy = rt.y + Math.sin(a) * rad;
             if (!isWalkable(sx, sy)) { sx = rt.x + Math.cos(a) * 90; sy = rt.y + Math.sin(a) * 90; }
-            const mt = runtime.biome.mobs[k % runtime.biome.mobs.length];
+            const mt = nextMob();
             const rar = (k < 2 || (k === 2 && rt.wave >= 2)) ? 'rare' : (k < Math.floor(cnt * 0.35) ? 'magic' : 'normal');
             spawnLeagueMob(isWalkable(sx,sy)?sx:rt.x, isWalkable(sx,sy)?sy:rt.y, mt, rar, { ritualWaveId:rt.id });
           }

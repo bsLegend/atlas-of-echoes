@@ -152,7 +152,16 @@ test('strongboxes add a rare guard and the faster convoy pays out on captain dea
   const box={id:'test',state:'closed',x,y,mods:[],rarity:'normal'};
   assert.ok(openStrongbox(box));
   const guards=runtime.enemies.filter(e=>e.strongboxId===box.id);
-  assert.ok(guards.length>=10);
+  // Two or three equal packs of three or four, then one bonus rare.
+  assert.ok([7, 9, 10, 13].includes(guards.length));
+  assert.equal(guards.at(-1).rarity, 'rare');
+  const size = (guards.length - 1) % 4 === 0 ? 4 : 3;
+  for (let i = 0; i < guards.length - 1; i += size) {
+    const roles = guards.slice(i, i + size).map(e => e.archetype);
+    const melee = roles.filter(role => role === 'melee').length;
+    assert.ok(melee === size || Math.abs(2 * melee - size) <= 1);
+    assert.ok(new Set(roles).size <= 2);
+  }
   assert.ok(guards.filter(e=>e.rarity==='rare').length>=2);
 
   const cv=outlaw.createOutlawConvoy(99,x,y,{},{isBounty:true});

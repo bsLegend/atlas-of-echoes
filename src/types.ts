@@ -756,6 +756,7 @@ export interface Enemy {
   mods?: Array<{ id: string; [key: string]: any }>;
   archetype?: EnemyArchetype;
   aggroRange?: number;
+  firstAggroDelay?: number; // Seconds remaining. Undefined until first aggro, zero once ready.
   combatRange?: number;
   atkSpeedMult?: number;
   canLunge?: boolean;

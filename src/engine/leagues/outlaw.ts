@@ -1,3 +1,4 @@
+import { rollPack } from '../../data/enemyArchetypes';
 import { keyHints } from '../../ui/keyHints';
 import { restoreParent, suspendMirage } from './sideArea';
 import { BIOMES } from '../../data/biomes';
@@ -160,11 +161,11 @@ function spawnOutlawAmbushPack(cv: any, count: number, enforcerCount: number, pr
   }
   if (!anchors.length) return;
 
-  const mobPool = ['stalker', 'archer', 'cultist', 'vanguard'] as const;
+  const squads = anchors.map(() => rollPack(['stalker', 'archer', 'cultist', 'vanguard', 'juggernaut']));
   for (let k = 0; k < count; k++) {
     const anchor = anchors[k % anchors.length];
     const pos = pickPackMemberPos(anchor);
-    const mt = mobPool[k % mobPool.length];
+    const mt = squads[k % squads.length]();
     const rar = k < Math.max(2, Math.floor(count * 0.25)) ? 'magic' : 'normal';
     const mob = spawnLeagueMob(pos.x, pos.y, mt, rar, {
       isOutlaw: true, outlawId: cv.id, outlawRole: 'courier', customName: 'TOWER Convoy Raider'
@@ -174,7 +175,7 @@ function spawnOutlawAmbushPack(cv: any, count: number, enforcerCount: number, pr
   for (let k = 0; k < enforcerCount; k++) {
     const anchor = anchors[k % anchors.length];
     const pos = pickPackMemberPos(anchor, 8, 34);
-    const mob = spawnLeagueMob(pos.x, pos.y, k % 2 === 0 ? 'vanguard' : 'juggernaut', 'rare', {
+    const mob = spawnLeagueMob(pos.x, pos.y, squads[k % squads.length](), 'rare', {
       isOutlaw: true, outlawId: cv.id, outlawRole: 'enforcer', customName: 'TOWER Syndicate Enforcer'
     });
     applyOutlawOrderMods(mob, ord);
@@ -808,12 +809,13 @@ function startVault(vaultTier: number, proc: LeagueProc) {
 
   for (let ci = 1; ci < 4; ci++) {
     const ch = chambers[ci];
+    const nextMob = rollPack(['vanguard', 'stalker']);
     const cnt = 12 + vaultTier * 2;
     for (let k = 0; k < cnt; k++) {
       const mx = (ch.x + 1 + Math.random() * (ch.w - 2)) * TILE_SIZE;
       const my = (ch.y + 1 + Math.random() * (ch.h - 2)) * TILE_SIZE;
       if (isWalkable(mx, my)) {
-        spawnLeagueMob(mx, my, k % 3 === 0 ? 'vanguard' : 'stalker', k < 2 ? 'rare' : (k < 6 ? 'magic' : 'normal'), {
+        spawnLeagueMob(mx, my, nextMob(), k < 2 ? 'rare' : (k < 6 ? 'magic' : 'normal'), {
           isOutlaw: true, outlawRole: 'vault_guard', outlawVaultRoom: ci, customName: `Vault Security Wing ${ci}`
         });
       }
@@ -827,11 +829,12 @@ function startVault(vaultTier: number, proc: LeagueProc) {
   spawnLeagueMob(bx, by, 'juggernaut', 'rare', {
     isOutlaw: true, isLeagueBoss: true, outlawRole: 'vault_boss', outlawVaultRoom: 4, customName: `Director Thorne (Vault T${vaultTier})`
   });
+  const nextGuard = rollPack(['archer', 'vanguard']);
   for (let k = 0; k < 10; k++) {
     const a = (k / 10) * Math.PI * 2;
     const gx = bx + Math.cos(a) * 125, gy = by + Math.sin(a) * 125;
     if (isWalkable(gx, gy)) {
-      spawnLeagueMob(gx, gy, k % 2 === 0 ? 'archer' : 'vanguard', k < 3 ? 'rare' : 'magic', {
+      spawnLeagueMob(gx, gy, nextGuard(), k < 3 ? 'rare' : 'magic', {
         isOutlaw: true, outlawRole: 'vault_guard', outlawVaultRoom: 4, customName: 'Vault Elite Praetorian'
       });
     }

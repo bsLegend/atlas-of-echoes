@@ -264,7 +264,7 @@ test('Endless fog stays active, allows Orb drops and respects pet duplication',a
 test('Kosis beams have a safe windup and hit at most once per sweep',()=>{
   map(16,{deliriousPct:20,deliriumRewards:['Gems']});
   const p=runtime.player;
-  updateNightmare({x:p.x-100,y:p.y,dmg:100,deliriumBoss:'kosis',nightmareCd:0},0.1,100);
+  updateNightmare({x:p.x-100,y:p.y,dmg:100,isLeagueBoss:true,deliriumBoss:'kosis',nightmareCd:0},0.1,100);
   const beams=runtime.effects.filter(ef=>ef.sweep);
   assert.equal(beams.length,2);
   for (const beam of beams) {

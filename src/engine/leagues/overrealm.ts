@@ -1,3 +1,4 @@
+import { rollPack } from '../../data/enemyArchetypes';
 import { restoreParent, suspendMirage } from './sideArea';
 import type { Enemy, OverrealmRun } from '../../types';
 import { OVERREALM_BIOME } from '../../data/biomes';
@@ -99,10 +100,10 @@ function collectShadow(run: OverrealmRun, lb: Record<string, any>) {
   audio.playPetProc();
 }
 
-function spawnAbnormality(x: number, y: number, rarity: string, role: Enemy['overrealmRole']) {
+function spawnAbnormality(x: number, y: number, rarity: string, role: Enemy['overrealmRole'], type?: string) {
   const boss = role === 'keeper' || role === 'hunter';
   const name = role === 'keeper' ? 'The Doorkeeper' : role === 'hunter' ? 'Doorhunter' : null;
-  const mob = spawnLeagueMob(x, y, boss ? 'juggernaut' : pick(OVERREALM_BIOME.mobs), rarity,
+  const mob = spawnLeagueMob(x, y, boss ? 'juggernaut' : type ?? pick(OVERREALM_BIOME.mobs), rarity,
     { overrealmRole:role, isLeagueBoss:boss, customName:name });
   const life = OVERREALM_FLOORS[runtime.overrealm.floor - 1].life * (role === 'keeper' ? 1.5 : 1);
   mob.hp = mob.maxHp *= life;
@@ -121,10 +122,12 @@ function spawnFloorPacks(dossier: number) {
   // nearest first so the timed objectives stay within the first few packs.
   const objectiveSpacing = 15;
   const offset = Math.random();
+  let nextMob: () => string;
   for (let i = 0; i < count; i++) {
     const { x, y, rarity } = points[Math.floor((i + offset) * points.length / count)];
     const role = i === 3 * objectiveSpacing && hunter ? 'hunter' : 'pack';
-    spawnAbnormality(x, y, role === 'pack' ? rarity : 'rare', role);
+    if (i % objectiveSpacing === 0) nextMob = rollPack(OVERREALM_BIOME.mobs);
+    spawnAbnormality(x, y, role === 'pack' ? rarity : 'rare', role, role === 'pack' ? nextMob() : undefined);
     if (i === objectiveSpacing && dossier >= OVERREALM_DOSSIER.clock.at) {
       runtime.leagues.overrealm.push({ x, y, kind:'clock' });
     }

@@ -1,3 +1,4 @@
+import { rollPack } from '../../data/enemyArchetypes';
 import { balanceBonusOrb, CURRENCIES } from '../../data/currencies';
 
 import { AFTERLIGHT_COFFIN_TYPES, AFTERLIGHT_EVENTS, getAfterlightEventMods } from '../../data/leagues';
@@ -203,7 +204,7 @@ function startAfterlight(al, proc: LeagueProc) {
 export function spawnAfterlightWave(al, isAnomaly = false, opts: Record<string, any> = {}) {
   if (!al) return;
   const lb = getLeagueBonuses(al.blessedPets || []);
-  const mobTypes = ['revenant', 'cultist', 'stalker', 'weaver'];
+  const nextMob = rollPack(['revenant', 'cultist', 'stalker', 'weaver']);
   const goldenAmbush = !!opts.goldenAmbush;
   const baseCnt = isAnomaly ? 15 : goldenAmbush ? 14 : 13;
   const cnt = Math.max(10, Math.round(baseCnt * (1 + (lb.afterlightDensity || 0))));
@@ -234,7 +235,7 @@ export function spawnAfterlightWave(al, isAnomaly = false, opts: Record<string, 
       const fx = al.curX + Math.cos(a) * 110, fy = al.curY + Math.sin(a) * 110;
       if (typeof isWalkable !== 'function' || isWalkable(fx, fy)) { sx = fx; sy = fy; }
     }
-    const mType = mobTypes[i % mobTypes.length];
+    const mType = nextMob();
     const isGolden = i < goldCount;
     const isRareSlot = !isGolden && i < goldCount + rareSlots;
     const rarity = (isGolden || isRareSlot) ? 'rare' : (i < magicEnd ? 'magic' : 'normal');

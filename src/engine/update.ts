@@ -681,6 +681,10 @@ export function update(dt) {
     } else if (e.prideTime > 0) {
       e.prideTime = st.prideRadius ? Math.max(0, e.prideTime - 2 * dt) : 0;
     }
+    if (e.firstAggroDelay > 0) {
+      e.firstAggroDelay -= dt;
+      if (e.firstAggroDelay < 1e-9) e.firstAggroDelay = 0;
+    }
     const dormant = distanceSq > activeRangeSq || (target===p && (p.phaseRunT || 0) > 0);
     const cm = getEnemyCurseModifiers(e,st);
     const decay = dt*cm.ailmentDecayMult;
@@ -741,6 +745,11 @@ export function update(dt) {
     if (e.curses?.length || e.debilitatedT>0 || e.withered?.length || e.malignantMadness>0) updateEnemyCurses(e,dt,st,cm);
     if (e.dead) continue;
     if (dormant) continue;
+    const aggroR = e.aggroRange || 620;
+    const engaged = dist <= aggroR || e.hp < e.maxHp || e.aiState === 'lunge_dash';
+    // Start once, independent of attack speed, target changes and later disengagement.
+    if (engaged) e.firstAggroDelay ??= 0.2;
+    const canAttack = engaged && e.firstAggroDelay === 0;
     let timeScale = st.asc.apexOfTheMoment && playerDistanceSq<=300**2 ? 0.8 : 1;
     if (e.timeFreeze>0) {
       e.timeFreeze -= dt;
@@ -750,7 +759,7 @@ export function update(dt) {
     timeScale *= actionSpeed(e,cm)*(runtime.leagues.delirium?.speed||1);
     if (!timeScale) continue;
     const actionDt = dt*timeScale;
-    if (runtime.leagues.delirium) updateNightmare(e,actionDt,dist);
+    if (canAttack && runtime.leagues.delirium) updateNightmare(e,actionDt,dist);
     const outgoing = (1+deliriousPct(e)*0.003)*(st.asc.shaperOfWinter && a?.chillEffect ? 0.85 : 1)*(1-(a?.sapEffect||0));
     if (e.shrineBuffId === 'shrine_replenish' && e.hp > 0 && e.hp < e.maxHp && !(e.bloodCurse>0)) {
       e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.04 * dt);
@@ -764,7 +773,7 @@ export function update(dt) {
       if (modIds.has('berserk') && e.hp < e.maxHp*0.5) berserkMult = 1.45;
       if (target===p && modIds.has('siphoner') && dist < 130 && dist > 55) p.mp = Math.max(0, p.mp - 16*dt);
       if (modIds.has('rejuvenating') && e.hp > 0 && e.hp < e.maxHp && !(e.bloodCurse>0)) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.032 * dt);
-      if (e.magmaBarrierActive && e.es <= 0) {
+      if (canAttack && e.magmaBarrierActive && e.es <= 0) {
         e.magmaBarrierActive = false;
         runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:115, life:0.28, maxLife:0.28, color:'#ea580c' });
         for (let k=0; k<5; k++) {
@@ -774,7 +783,7 @@ export function update(dt) {
       }
       if (modIds.has('bombardier')) {
         e.mortarCd = (e.mortarCd ?? 2.6) - actionDt;
-        if (e.mortarCd <= 0 && dist < 460) {
+        if (canAttack && e.mortarCd <= 0 && dist < 460) {
           e.mortarCd = 3.4;
           for (let k = 0; k < 3; k++) {
             const ang = (k / 3) * Math.PI * 2 + Math.random() * 0.6;
@@ -785,7 +794,7 @@ export function update(dt) {
       }
       if (modIds.has('consecrator')) {
         e.consCd = (e.consCd ?? 2.2) - actionDt;
-        if (e.consCd <= 0) {
+        if (canAttack && e.consCd <= 0) {
           e.consCd = 3.8;
           runtime.effects.push({ type:'consecrated', x:e.x, y:e.y, r:105, life:3.2, maxLife:3.2 });
         }
@@ -798,7 +807,7 @@ export function update(dt) {
       }
       if (target===p && modIds.has('siphons_flask') && dist < 150) {
         e.droughtCd = (e.droughtCd ?? 2.0) - actionDt;
-        if (e.droughtCd <= 0) {
+        if (canAttack && e.droughtCd <= 0) {
           e.droughtCd = 3.5;
           if (p.flasks.hp > 0) p.flasks.hp--;
           else if (p.flasks.mp > 0) p.flasks.mp--;
@@ -806,7 +815,7 @@ export function update(dt) {
       }
       if (modIds.has('shroud_walker')) {
         e.blinkCd = (e.blinkCd ?? 3.0) - actionDt;
-        if (e.blinkCd <= 0 && dist > 95 && dist < 440) {
+        if (canAttack && e.blinkCd <= 0 && dist > 95 && dist < 440) {
           e.blinkCd = 4.5;
           const ba = Math.random() * Math.PI * 2;
           const bx = target.x + Math.cos(ba) * 52, by = target.y + Math.sin(ba) * 52;
@@ -819,14 +828,14 @@ export function update(dt) {
       }
       if (modIds.has('storm_strider')) {
         e.stormCd = (e.stormCd ?? 2.6) - actionDt;
-        if (e.stormCd <= 0 && dist < 420) {
+        if (canAttack && e.stormCd <= 0 && dist < 420) {
           e.stormCd = 3.2;
           runtime.effects.push({ type:'telegraph', x:target.x, y:target.y, r:72, life:0.85, maxLife:0.85, dmg:e.dmg*outgoing*1.1, color:'#fde047', dmgType:'light', attacker:e, source:`${e.name} (Storm Strider)` });
         }
       }
       if (modIds.has('mirage')) {
         e.modTimer -= actionDt;
-        if (e.modTimer <= 0) {
+        if (canAttack && e.modTimer <= 0) {
           e.modTimer = 3.5;
           runtime.effects.push({ type:'telegraph', x:target.x, y:target.y, r:65, life:0.9, maxLife:0.9, dmg:e.dmg*outgoing*1.2, dmgType:'light', attacker:e, source:`${e.name} (Lightning Mirage)` });
         }
@@ -837,7 +846,7 @@ export function update(dt) {
         berserkMult += Math.min(0.45, e.soulStacks * 0.05);
       }
       e.abyssCd = (e.abyssCd ?? 2.4) - actionDt;
-      if (e.abyssCd <= 0 && dist < 380) {
+      if (canAttack && e.abyssCd <= 0 && dist < 380) {
         if (e.abyssMods.some(m => m.id === 'lightless_nova')) {
           e.abyssCd = 4.2;
           runtime.effects.push({ type:'telegraph', x:e.x, y:e.y, r:88, life:0.85, maxLife:0.85, dmg:e.dmg*outgoing*1.15, color:'#4ade80', dmgType:'chaos', attacker:e, source:`${e.name} (Lightless Nova)` });
@@ -853,8 +862,7 @@ export function update(dt) {
       }
     }
 
-    const aggroR = e.aggroRange || 620;
-    if (dist > aggroR && e.hp >= e.maxHp && e.aiState !== 'lunge_dash') {
+    if (!engaged) {
       e.aiState = 'idle';
       continue;
     }
@@ -868,7 +876,7 @@ export function update(dt) {
     }
     e.atkCd -= actionDt * berserkMult;
 
-    if ((e.burstLeft || 0) > 0) {
+    if (canAttack && (e.burstLeft || 0) > 0) {
       e.burstTimer = (e.burstTimer || 0) - actionDt;
       if (e.burstTimer <= 0) {
         const bAng = e.burstAngle ?? Math.atan2(dy, dx);
@@ -954,7 +962,7 @@ export function update(dt) {
         e.strafeDir = null;
       }
     } else {
-      if (e.canLunge && !e.isBoss && (e.lungeCooldown || 0) <= 0 && dist > e.r + 75 && dist < Math.min(aggroR, 380)) {
+      if (canAttack && e.canLunge && !e.isBoss && (e.lungeCooldown || 0) <= 0 && dist > e.r + 75 && dist < Math.min(aggroR, 380)) {
         const lungeSpan = Math.min(260, dist + 20);
         const tx = e.x + (dx / dist) * lungeSpan;
         const ty = e.y + (dy / dist) * lungeSpan;
@@ -982,8 +990,8 @@ export function update(dt) {
         if (isWalkable(nx, e.y)) e.x = nx;
         if (isWalkable(e.x, ny)) e.y = ny;
       } else {
-        e.aiState = 'attack';
-        if (e.atkCd <= 0) {
+        e.aiState = canAttack ? 'attack' : 'idle';
+        if (canAttack && e.atkCd <= 0) {
           executeEnemyAttack(e, target, dx, dy, dist, berserkMult);
           if (runtime.mode !== 'map') break;
         }
@@ -991,7 +999,7 @@ export function update(dt) {
     }
     if (e.isBoss) {
       e.specialCd -= actionDt;
-      if (e.specialCd <= 0) {
+      if (canAttack && e.specialCd <= 0) {
         e.specialCd = 3.8;
         runtime.effects.push({ type:'telegraph', x:target.x, y:target.y, r:120, life:1.1, maxLife:1.1, dmg:e.dmg*outgoing*1.75, color:'#b91c1c', dmgType:inferEnemyDmgType(e, 'slam'), attacker:e, source:`${e.name} (Boss Slam)` });
       }

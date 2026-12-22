@@ -1,3 +1,4 @@
+import { rollPack } from '../data/enemyArchetypes';
 import { CURRENCIES } from '../data/currencies';
 
 import {
@@ -123,21 +124,21 @@ function spawnStrongboxWave(box: any, packCount: number, opts: StrongboxWaveOpti
   };
 
   for (let pIdx = 0; pIdx < packCount; pIdx++) {
-    const mobType = mobPool[Math.floor(Math.random() * mobPool.length)];
+    const nextMob = rollPack(mobPool);
     for (let k = 0; k < mobsPerPack; k++) {
       const pos = findWalkableOffset(box.x, box.y, 90, 180);
       const rar = (pIdx === 0 && k === 0) ? 'rare' : (k === 1 && Math.random() < 0.45 ? 'magic' : 'normal');
-      tagAndBuff(spawnLeagueMob(pos.x, pos.y, mobType, rar, { strongboxId: box.id }));
+      tagAndBuff(spawnLeagueMob(pos.x, pos.y, nextMob(), rar, { strongboxId: box.id }));
       spawnedCount++;
     }
   }
 
   const magicPacks = opts.magicPacks || 0;
   for (let pIdx = 0; pIdx < magicPacks; pIdx++) {
-    const mobType = mobPool[Math.floor(Math.random() * mobPool.length)];
+    const nextMob = rollPack(mobPool);
     for (let k = 0; k < 4; k++) {
       const pos = findWalkableOffset(box.x, box.y, 95, 185);
-      tagAndBuff(spawnLeagueMob(pos.x, pos.y, mobType, 'magic', { strongboxId: box.id }));
+      tagAndBuff(spawnLeagueMob(pos.x, pos.y, nextMob(), 'magic', { strongboxId: box.id }));
       spawnedCount++;
     }
   }

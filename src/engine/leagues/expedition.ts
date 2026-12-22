@@ -1,3 +1,4 @@
+import { rollPack } from '../../data/enemyArchetypes';
 import { cards, cardRarity, EXPEDITION_MEDIUM_CARD_ID } from '../../data/divination';
 import { ACTIVATION_MEDIUMS } from '../../data/supports';
 import { rollRandomMedium } from '../../state/mediums';
@@ -187,6 +188,7 @@ export function detonateExpeditionCharge(ex, chargeIdx) {
     if (rk.unearthed || Math.hypot(rk.x - ch.x, rk.y - ch.y) > ch.r) return;
     rk.unearthed = true;
     const packCnt = Math.max(3, Math.round((4.5 + Math.random() * 2.0) * (1 + (exLb.expeditionPack || 0) + cum.pack)));
+    const nextMob = rollPack(['juggernaut', 'vanguard', 'archer', 'cultist', 'stalker']);
     const rareCnt = exLb.expeditionDoubleRunic ? 2 : 1;
     const tagBase = {
       isExpedition: true, expeditionId: ex.id,
@@ -210,7 +212,7 @@ export function detonateExpeditionCharge(ex, chargeIdx) {
       }
       const isR = k < rareCnt;
       const rar = isR ? 'rare' : (k < rareCnt + 2 ? 'magic' : 'normal');
-      const mt = isR ? 'juggernaut' : ['vanguard','archer','cultist','stalker'][k % 4];
+      const mt = nextMob();
       const mob = spawnLeagueMob(sx, sy, mt, rar, {
         ...tagBase,
         isRunic: isR,

@@ -1,3 +1,4 @@
+import { rollPack } from '../../data/enemyArchetypes';
 import { balanceBonusOrb, CURRENCIES } from '../../data/currencies';
 
 import { LEGION_REWARDS } from '../../data/leagues';
@@ -121,6 +122,7 @@ function startLegion(lg, proc: LeagueProc) {
     const faction = pIdx % 2 === 0 ? 'karui' : 'templar';
     const baseAng = faction === 'karui' ? 0 : Math.PI;
     const anchor = findWalkableSpotNear(110, lg.radius * 0.85, baseAng, Math.PI * 0.92);
+    const nextMob = rollPack(['juggernaut', 'vanguard', 'archer', 'cultist']);
     const packSize = 6 + (pIdx % 3); // Dense packs of 6-8 soldiers
     for (let k = 0; k < packSize; k++) {
       const jAng = (k / packSize) * Math.PI * 2 + Math.random() * 0.35;
@@ -130,7 +132,7 @@ function startLegion(lg, proc: LeagueProc) {
       const isSgt = (k === 0 && sgtsPlaced < sgtTarget) || (sgtsPlaced < sgtTarget && pIdx >= packCount - 2 && k === 1);
       if (isSgt) sgtsPlaced++;
       const rar = isSgt ? 'rare' : (k <= 2 ? 'magic' : 'normal');
-      const mt = faction === 'karui' ? (k % 3 === 0 ? 'juggernaut' : 'vanguard') : (k % 3 === 0 ? 'archer' : 'cultist');
+      const mt = nextMob();
       const rewardType = isSgt ? rewardPool[(sgtsPlaced - 1) % rewardPool.length] : null;
       const rw = rewardType ? LEGION_REWARDS[rewardType] : null;
       const mob = spawnLeagueMob(sx, sy, mt, rar, {

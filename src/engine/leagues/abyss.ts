@@ -1,3 +1,4 @@
+import { rollPack } from '../../data/enemyArchetypes';
 import { keyHints } from '../../ui/keyHints';
 import { restoreParent, suspendMirage } from './sideArea';
 import { BIOMES } from '../../data/biomes';
@@ -221,12 +222,13 @@ export function enterAbyssalDepths(ab) {
   const packMul = 1 + (lb.abyssDensity || 0);
   for (let ci = 1; ci < chambers.length - 1; ci++) {
     const ch = chambers[ci];
+    const nextMob = rollPack(['stalker','juggernaut','bats','golem','weaver']);
     const cnt = Math.round(18 * packMul);
     for (let k = 0; k < cnt; k++) {
       const mx = (ch.x + 1 + Math.random() * (ch.w - 2)) * TILE_SIZE;
       const my = (ch.y + 1 + Math.random() * (ch.h - 2)) * TILE_SIZE;
       if (isWalkable(mx, my)) {
-        const mt = ['stalker','juggernaut','bats','golem','weaver'][k % 5];
+        const mt = nextMob();
         spawnLeagueMob(mx, my, mt, k < 3 ? 'rare' : (k < 8 ? 'magic' : 'normal'), { isAbyss:true, inDepths:true });
       }
     }
@@ -239,10 +241,11 @@ export function enterAbyssalDepths(ab) {
   const bx = bossCh.cx * TILE_SIZE + 32, by = bossCh.cy * TILE_SIZE + 32;
   spawnLeagueMob(bx, by, 'weaver', 'rare', { isAbyss:true, inDepths:true, isLeagueBoss:true, isAbyssBoss:true, customName:'Ulaman, Abyssal Lich' });
   spawnLeagueMob(bx - 110, by - 70, 'golem', 'rare', { isAbyss:true, inDepths:true, isLeagueBoss:true, customName:'Stygian Spire' });
+  const nextGuard = rollPack(['stalker', 'juggernaut']);
   for (let k = 0; k < 14; k++) {
     const a = (k / 14) * Math.PI * 2;
     const gx = bx + Math.cos(a) * 145, gy = by + Math.sin(a) * 145;
-    if (isWalkable(gx, gy)) spawnLeagueMob(gx, gy, k % 2 === 0 ? 'stalker' : 'juggernaut', k < 3 ? 'rare' : 'magic', { isAbyss:true, inDepths:true });
+    if (isWalkable(gx, gy)) spawnLeagueMob(gx, gy, nextGuard(), k < 3 ? 'rare' : 'magic', { isAbyss:true, inDepths:true });
   }
   runtime.props.push({ type:'brazier', x:bx - 140, y:by + 120, seed:91, color:'#4ade80' });
   runtime.props.push({ type:'brazier', x:bx + 140, y:by + 120, seed:97, color:'#4ade80' });

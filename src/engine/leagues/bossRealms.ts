@@ -1,3 +1,4 @@
+import { rollPack } from '../../data/enemyArchetypes';
 import { keyHints } from '../../ui/keyHints';
 import { REALM_BIOMES } from '../../data/biomes';
 import { rareBossLifeMultiplier } from '../../data/enemyArchetypes';
@@ -228,6 +229,7 @@ function startBossRealm(realmId: BossRealmId, proc: LeagueProc) {
   if (realmId === 'breach') {
     let chestIdx = 0;
     breachPath.forEach((ch, ci) => {
+      const nextMob = rollPack(biome.mobs);
       const cnt = Math.round(22 * (1 + densityBonus));
       for (let k = 0; k < cnt; k++) {
         const ang = Math.random() * Math.PI * 2;
@@ -235,7 +237,7 @@ function startBossRealm(realmId: BossRealmId, proc: LeagueProc) {
         const mx = ch.cx * TILE_SIZE + 32 + Math.cos(ang) * rad;
         const my = ch.cy * TILE_SIZE + 32 + Math.sin(ang) * rad;
         if (!isWalkable(mx, my)) continue;
-        const mt = biome.mobs[k % biome.mobs.length];
+        const mt = nextMob();
         const rar = k < 4 ? 'rare' : k < 10 ? 'magic' : 'normal';
         spawnLeagueMob(mx, my, mt, rar, { isBreach: true, inBossRealm: 'breach' });
       }
@@ -265,12 +267,13 @@ function startBossRealm(realmId: BossRealmId, proc: LeagueProc) {
     void chestIdx;
   } else {
     legionPlazas.forEach((pl, ci) => {
+      const nextMob = rollPack(biome.mobs);
       const cnt = Math.round(38 * (1 + densityBonus));
       for (let k = 0; k < cnt; k++) {
         const mx = (pl.x + 1.5 + Math.random() * (pl.w - 3)) * TILE_SIZE;
         const my = (pl.y + 1.5 + Math.random() * (pl.h - 3)) * TILE_SIZE;
         if (!isWalkable(mx, my)) continue;
-        const mt = biome.mobs[k % biome.mobs.length];
+        const mt = nextMob();
         const rar = k < 6 ? 'rare' : k < 16 ? 'magic' : 'normal';
         spawnLeagueMob(mx, my, mt, rar, {
           isLegion: true,
@@ -294,13 +297,14 @@ function startBossRealm(realmId: BossRealmId, proc: LeagueProc) {
       );
     });
     // Avenue patrols along the causeway
-    [84, 67, 50].forEach((ay, ai) => {
+    [84, 67, 50].forEach(ay => {
+      const nextMob = rollPack(biome.mobs);
       for (let k = 0; k < 12; k++) {
         const mx = (46 + Math.random() * 8) * TILE_SIZE;
         const my = (ay - 1.5 + Math.random() * 3) * TILE_SIZE;
         if (!isWalkable(mx, my)) continue;
         const rar = k < 2 ? 'rare' : k < 6 ? 'magic' : 'normal';
-        spawnLeagueMob(mx, my, biome.mobs[(k + ai) % biome.mobs.length], rar, { isLegion: true, inBossRealm: 'legion' });
+        spawnLeagueMob(mx, my, nextMob(), rar, { isLegion: true, inBossRealm: 'legion' });
       }
     });
     // Symmetrical avenue & gate braziers
@@ -332,13 +336,14 @@ function startBossRealm(realmId: BossRealmId, proc: LeagueProc) {
   boss.maxEs = scaled.es;
   runtime.monsterLevel = baseMlvl;
 
+  const nextGuard = rollPack(biome.mobs);
   if (realmId === 'breach') {
     for (let k = 0; k < 12; k++) {
       const a = (k / 12) * Math.PI * 2;
       const gx = bx + Math.cos(a) * 240;
       const gy = by + Math.sin(a) * 240;
       if (isWalkable(gx, gy)) {
-        spawnLeagueMob(gx, gy, k % 2 === 0 ? 'stalker' : 'cultist', k < 3 ? 'rare' : 'magic', { isBreach: true, inBossRealm: 'breach' });
+        spawnLeagueMob(gx, gy, nextGuard(), k < 3 ? 'rare' : 'magic', { isBreach: true, inBossRealm: 'breach' });
       }
     }
   } else {
@@ -359,7 +364,7 @@ function startBossRealm(realmId: BossRealmId, proc: LeagueProc) {
       const gx = bx + Math.cos(a) * 240;
       const gy = by + Math.sin(a) * 240;
       if (isWalkable(gx, gy)) {
-        spawnLeagueMob(gx, gy, k % 2 === 0 ? 'vanguard' : 'archer', 'magic', { isLegion: true, inBossRealm: 'legion' });
+        spawnLeagueMob(gx, gy, nextGuard(), 'magic', { isLegion: true, inBossRealm: 'legion' });
       }
     }
   }

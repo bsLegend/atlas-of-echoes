@@ -11,7 +11,7 @@ import { ATLAS_BASE_SPAWN_CHANCE } from '../data/atlasTree';
 
 import { HIDEOUT_TILES, MAP_TILES, TILE_SIZE } from '../data/constants';
 
-import { computeMonsterDamage, createEnemyAiFields, getMobArchetypeConfig, rareBossLifeMultiplier } from '../data/enemyArchetypes';
+import { computeMonsterDamage, createEnemyAiFields, getMobArchetypeConfig, rareBossLifeMultiplier, rollPack } from '../data/enemyArchetypes';
 
 import { computeMapTotals } from '../data/mapMods';
 
@@ -306,7 +306,7 @@ export function populateMap(layout: GeneratedLayout, opts: Record<string, any> =
   const spawnPackInRoom = (r: { x: number; y: number; w: number; h: number }, desiredCount: number) => {
     const px = (r.x + 1 + Math.random() * Math.max(1, r.w - 2)) * TILE_SIZE;
     const py = (r.y + 1 + Math.random() * Math.max(1, r.h - 2)) * TILE_SIZE;
-    const mobType = biome.mobs[Math.floor(Math.random() * biome.mobs.length)];
+    const nextMob = rollPack(biome.mobs);
     const isRarePack = Math.random() < 0.24;
     for (let k = 0; k < desiredCount && spawned < targetMobs; k++) {
       let ex = px, ey = py, placed = false;
@@ -323,7 +323,7 @@ export function populateMap(layout: GeneratedLayout, opts: Record<string, any> =
         }
       }
       if (!placed && !isWalkable(ex, ey)) continue;
-      spawnMob(ex, ey, mobType, (k === 0 && isRarePack) ? 'rare' : (Math.random() < 0.16 ? 'magic' : 'normal'));
+      spawnMob(ex, ey, nextMob(), (k === 0 && isRarePack) ? 'rare' : (Math.random() < 0.16 ? 'magic' : 'normal'));
     }
   };
 
@@ -363,9 +363,9 @@ export function populateMap(layout: GeneratedLayout, opts: Record<string, any> =
   // Extra Rares Map Modifier (+5 Additional Rare Packs)
   for (let er=0; er<ms.extraRares; er++) {
     const r = rooms[1 + Math.floor(Math.random()*(rooms.length-1))];
-    const mobType = biome.mobs[Math.floor(Math.random()*biome.mobs.length)];
-    spawnMob(r.cx*TILE_SIZE, r.cy*TILE_SIZE, mobType, 'rare');
-    for (let m=0; m<4; m++) spawnMob(r.cx*TILE_SIZE+(Math.random()-0.5)*70, r.cy*TILE_SIZE+(Math.random()-0.5)*70, mobType, 'magic');
+    const nextMob = rollPack(biome.mobs);
+    spawnMob(r.cx*TILE_SIZE, r.cy*TILE_SIZE, nextMob(), 'rare');
+    for (let m=0; m<4; m++) spawnMob(r.cx*TILE_SIZE+(Math.random()-0.5)*70, r.cy*TILE_SIZE+(Math.random()-0.5)*70, nextMob(), 'magic');
   }
 
   const mapPackCount = runtime.enemies.length;
@@ -443,11 +443,12 @@ export function populateMap(layout: GeneratedLayout, opts: Record<string, any> =
     const center = takeRoom();
     mirage.x = center.cx * TILE_SIZE + 32;
     mirage.y = center.cy * TILE_SIZE + 32;
+    const nextWarden = rollPack(biome.mobs);
     const start = runtime.enemies.length;
     for (let i = 0; i < 12; i++) {
       const a = i * Math.PI / 6;
       spawnMob(mirage.x + 115 * Math.cos(a), mirage.y + 115 * Math.sin(a),
-        biome.mobs[i % biome.mobs.length], i % 4 ? 'magic' : 'rare');
+        nextWarden(), i % 4 ? 'magic' : 'rare');
     }
     for (const guard of runtime.enemies.slice(start)) {
       guard.name = 'Djinn Warden · ' + guard.name;
@@ -457,13 +458,13 @@ export function populateMap(layout: GeneratedLayout, opts: Record<string, any> =
       const bosses = wish === 'bosses';
       for (let i = 0; i < (bosses ? 3 : 12); i++) {
         const room = takeRoom();
-        const type = biome.mobs[Math.floor(Math.random() * biome.mobs.length)];
+        const nextMob = rollPack(biome.mobs);
         for (let j = 0; j < (bosses ? 2 : 10); j++) {
           const a = j * Math.PI / 5;
           const x = room.cx * TILE_SIZE + 32 + (bosses ? (j ? 60 : -60) : 90 * Math.cos(a));
           const y = room.cy * TILE_SIZE + 32 + (bosses ? 0 : 90 * Math.sin(a));
           if (bosses) addEnemy({ ...structuredClone(boss), id:100000 + i * 2 + j, x, y });
-          else spawnMob(x, y, type, j === 0 ? 'rare' : 'normal');
+          else spawnMob(x, y, nextMob(), j === 0 ? 'rare' : 'normal');
         }
       }
     }
@@ -482,13 +483,13 @@ export function populateMap(layout: GeneratedLayout, opts: Record<string, any> =
     const shrineId = rollRandomShrineId();
     runtime.shrines.push({ id: `sh_${si + 1}`, shrineId, x: sx, y: sy, claimed: false });
     const guardCount = 4 + Math.floor(Math.random() * 3); // 4-6 Magic/Normal guards + 1 Rare
-    const sMobType = biome.mobs[Math.floor(Math.random() * biome.mobs.length)];
-    spawnMob(sx + 38, sy + 24, sMobType, 'rare');
+    const nextGuard = rollPack(biome.mobs);
+    spawnMob(sx + 38, sy + 24, nextGuard(), 'rare');
     for (let g = 0; g < guardCount; g++) {
       const a = (g / guardCount) * Math.PI * 2;
       const gx = sx + Math.cos(a) * (75 + Math.random() * 55);
       const gy = sy + Math.sin(a) * (75 + Math.random() * 55);
-      if (isWalkable(gx, gy)) spawnMob(gx, gy, sMobType, g < 2 ? 'magic' : 'normal');
+      if (isWalkable(gx, gy)) spawnMob(gx, gy, nextGuard(), g < 2 ? 'magic' : 'normal');
     }
   }
 
@@ -616,10 +617,11 @@ export function populateMap(layout: GeneratedLayout, opts: Record<string, any> =
       wave: 0, maxWaves: 3, waveCd: 0, r: 460, blessedPets: [], dropMult: 1
     });
     // Spawn initial guard pack tagged to this Ritual Altar
+    const nextGuard = rollPack(biome.mobs);
     for (let g = 0; g < 14; g++) {
       const ang = (g / 14) * Math.PI * 2, gx = rx + Math.cos(ang) * 135, gy = ry + Math.sin(ang) * 135;
       if (!isWalkable(gx, gy)) continue;
-      const mType = biome.mobs[g % biome.mobs.length];
+      const mType = nextGuard();
       const gRar = g < 2 ? 'magic' : 'normal';
       const gArch = getMobArchetypeConfig(mType);
       const gHp = baseHp * gArch.hpMult * (g < 2 ? 1.9 : 1.15);

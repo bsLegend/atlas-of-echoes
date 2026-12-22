@@ -448,7 +448,7 @@ test('Energy Core rerolls only Energy and stops at cap', t => {
   assert.equal(canApplyOrbToItem(makeItem('boots','normal',39),'energy_core'),false);
 });
 
-test('Energy is shared, refunds the most expensive link first and queues overflow safely', () => {
+test('Energy is shared, pauses the most expensive link first without displacing gems', () => {
   const hero = gemHero();
   const id = hero.hotbar[0];
   const aura = hero.auraSlots[0];
@@ -466,7 +466,8 @@ test('Energy is shared, refunds the most expensive link first and queues overflo
   while (hero.gemInventory.length < CAP) buyGem('support','spell_echo');
   hero.equipped.chest.energy = 10;
   assert.equal(reconcileEnergy(hero),1);
-  assert.equal(hero.pendingGems[0].id,gem.id);
+  assert.equal(hero.pendingGems.length,0);
+  assert.equal(hero.equippedAuraGems[aura].supports[4].id,gem.id);
   assert.equal(hero.auraSupports[aura].length,4);
   assert.equal(hero.skillSockets[id],2);
   assert.equal(changeSocket(id,false,false),'');
@@ -474,7 +475,39 @@ test('Energy is shared, refunds the most expensive link first and queues overflo
   assert.equal(changeSocket(id,false,false),'The first socket is free.');
   migrateSave(hero);
   assert.equal(energyBudget(hero).reserved,75);
+  assert.equal(hero.pendingGems.length,0);
+  assert.equal(hero.equippedAuraGems[aura].supports[4].id,gem.id);
+  hero.equipped.chest.energy = 100;
+  assert.equal(reconcileEnergy(hero),0);
+  assert.equal(hero.auraSupports[aura][4],'amplification');
+  assert.equal(changeSocket(aura,true,false),'');
   assert.equal(hero.pendingGems[0].id,gem.id);
+});
+
+test('a fifth support stays equipped through Energy loss and reload and resumes at the exact threshold', () => {
+  const hero = gemHero();
+  buyGem('active','fireball');
+  changeActive(0, hero.gemInventory.at(-1).id);
+  hero.equipped.chest = {...makeItem('chest','normal',82), energy:100};
+  for (let i=1;i<5;i++) assert.equal(changeSocket('fireball',false,true),'');
+  buyGem('support','spell_echo');
+  const echo = hero.gemInventory.at(-1);
+  assert.equal(changeSupport('fireball',4,echo.id),'');
+  hero.equipped.chest.energy = 99;
+  assert.equal(reconcileEnergy(hero),1);
+  const saved = migrateSave(JSON.parse(JSON.stringify(hero)));
+  setState(saved);
+  const casts = () => computeSkillCastParams('fireball', getPlayerStats(), saved.skillSupports.fireball).supps;
+  assert.deepEqual(casts(),[]);
+  assert.equal(saved.skillSockets.fireball,4);
+  assert.equal(saved.equippedGems.fireball.active.sockets,5);
+  assert.deepEqual(saved.equippedGems.fireball.supports[4],echo);
+  assert.ok(!saved.gemInventory.some(g=>g.id===echo.id));
+  assert.equal(changeSocket('fireball',false,true),'All sockets are open.');
+  saved.equipped.chest.energy = 100;
+  assert.equal(reconcileEnergy(saved),0);
+  assert.deepEqual(casts(),['spell_echo']);
+  assert.equal(energyBudget(saved).free,0);
 });
 
 test('old currency balances convert once and starter sockets cost nothing', () => {

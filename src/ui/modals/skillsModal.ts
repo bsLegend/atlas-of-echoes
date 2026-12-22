@@ -7,7 +7,7 @@ import { MAX_GEM_INVENTORY_SIZE } from '../../data/constants';
 import { buyGem, changeActive, changeAura, changeSupport, gemDefinitions, type ShopKind } from '../../state/gems';
 import { gemProgress, mediumStats } from '../tooltip';
 import { ACTIVATION_MEDIUMS, acceptsMedium, isActivationMediumId } from '../../data/supports';
-import { energyBudget, SOCKET_COSTS } from '../../data/energy';
+import { allocateEnergy, energyBudget, SOCKET_COSTS } from '../../data/energy';
 import { changeSocket } from '../../state/gems';
 
 import { AURAS, ARCANIST_BRAND_SPELLS, COC_SPELLS, skillKeyLabel, SKILLS } from '../../data/skills';
@@ -404,7 +404,7 @@ export function renderSkillsModal(keepSupportPicker = false) {
   const { free, maximum, reserved } = energyBudget(state);
   if (energy) {
     energy.textContent = `Energy  ${free} / ${maximum} free · ${reserved} reserved`;
-    energy.title = `${state.level} from level + ${maximum - state.level} from gear. Each socket reserves Energy even when empty.`;
+    energy.title = `${state.level} from level + ${maximum - state.level} from gear. Powered sockets reserve Energy even when empty. Inactive sockets reactivate automatically when Energy returns.`;
   }
   notice();
 
@@ -424,6 +424,7 @@ export function renderSkillsModal(keepSupportPicker = false) {
     const m = sk ? computeSkillMetrics(sid) : null;
     const isMov = !!sk?.tags?.includes('Movement');
     const pips = sk ? Array.from({length: 5}, (_, pi) => {
+      if (pi >= maxSock && pi < state.equippedGems[sid].active.sockets) return `<span title="Inactive - insufficient Energy" class="w-2 h-2 rounded-full bg-slate-500 inline-block"></span>`;
       if (pi >= maxSock) return `<span class="w-2 h-2 rounded-full border border-slate-700 bg-black/60 inline-block"></span>`;
       const gid = supps[pi];
       const gCol = gid
@@ -462,6 +463,7 @@ export function renderSkillsModal(keepSupportPicker = false) {
     const m = sk ? computeSkillMetrics(sid) : null;
     const maxSock = sk ? getSkillSockets(sid) : 0;
     const supps = sk ? (state.skillSupports[sid] || []) : [];
+    const opened = sk ? state.equippedGems[sid].active.sockets : 0;
     const hasCoC = sk && ['coc','cwc'].some(id=>supps.includes(id) && isSupportCompatible(sk,id,supps));
     const spells = (sid==='arcanist_brand' ? state.brandTriggers : state.cocTriggers)[sid] || [];
     const equippedSupportIds = sk ? getEquippedSupportIds('support', sid) : new Set<string>();
@@ -506,26 +508,27 @@ export function renderSkillsModal(keepSupportPicker = false) {
 
       <div class="md:col-span-7 space-y-2.5">
         <div class="flex items-center justify-between flex-wrap gap-2">
-          <span class="text-xs font-bold uppercase tracking-wider text-cyan-200">Support Link Chain (${sk ? `${supps.filter(Boolean).length}/${maxSock} Linked` : '0/5'})</span>
+          <span class="text-xs font-bold uppercase tracking-wider text-cyan-200">Support Link Chain (${sk ? `${supps.filter(Boolean).length}/${opened} Active` : '0/5'})</span>
           <div class="flex items-center gap-1.5 flex-wrap">
             ${sk ? `<button type="button" data-action="open-support-picker" data-sid="${sid}" class="arpg-btn rounded-lg px-3 py-1 text-[11px] font-bold text-emerald-300 border-emerald-500/50">✦ Manage Supports (${compatCount})</button>` : ''}
-            ${sk ? socketButtons(sid, maxSock, false) : ''}
+            ${sk ? socketButtons(sid, opened, false, maxSock) : ''}
           </div>
         </div>
         ${sk ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           ${Array.from({length: 5}, (_, si) => {
-            if (si >= maxSock) {
+            if (si >= opened) {
               return `<div class="rounded-lg border border-dashed border-slate-800 bg-black/35 p-2 flex items-center justify-between text-[11px] text-slate-500">
                 <span>\uE103 Locked Socket #${si+1}</span>
                 <span class="text-[9.5px]">${SOCKET_COSTS[si]} Energy</span>
               </div>`;
             }
+            const paused = si >= maxSock;
             const socketItem = state.equippedGems[sid]?.supports[si];
             if (socketItem?.kind === 'medium') {
               const medInst = state.ownedActivationMediums.find(m => m.uid === socketItem.id);
               const medDef = ACTIVATION_MEDIUMS[socketItem.gemId];
-              const inactive = !medInst || !acceptsMedium(sk, socketItem.gemId as ActivationMediumId, supps);
-              return `<div>${inactive ? '<div class="text-yellow-300 text-[10px]">Incompatible with current skill</div>' : ''}
+              const inactive = paused || !medInst || !acceptsMedium(sk, socketItem.gemId as ActivationMediumId, supps);
+              return `<div>${paused ? energyNotice : inactive ? '<div class="text-yellow-300 text-[10px]">Incompatible with current skill</div>' : ''}
               <div data-tip="medium" data-uid="${socketItem.id}" class="${inactive ? 'gem-inactive' : ''} rounded-lg border p-2 flex flex-col gap-1.5 bg-[#101626]" style="border-color:#fbbf2488">
                 <div class="flex items-center justify-between gap-2 text-[10.5px]">
                   <span class="font-bold truncate text-amber-200">${gemArt(socketItem.gemId,'#fbbf24','medium')} [T${medInst?.tier ?? socketItem.level}] ${medDef?.name ?? socketItem.gemId}</span>
@@ -535,10 +538,10 @@ export function renderSkillsModal(keepSupportPicker = false) {
                 <button data-action="remove-gem" data-id="${sid}" data-idx="${si}" class="text-xs text-amber-200">Remove</button>
               </div></div>`;
             }
-            const gid = supps[si] || '';
+            const gid = socketItem?.gemId || '';
             const gem = gid ? SUPPORT_GEMS[gid] : null;
-            const inactive = gem && !isSupportCompatible(sk, gid, supps);
-            return `<div>${inactive ? '<div class="text-yellow-300 text-[10px]">Incompatible with current skill</div>' : ''}
+            const inactive = paused || gem && !isSupportCompatible(sk, gid, supps);
+            return `<div>${paused ? energyNotice : inactive ? '<div class="text-yellow-300 text-[10px]">Incompatible with current skill</div>' : ''}
             <div ${gem ? `data-tip="support" data-gid="${gid}" data-sid="${sid}" data-slot-idx="${si}"` : ''} class="${inactive ? 'gem-inactive' : ''} rounded-lg border p-2 flex flex-col gap-1.5 bg-[#101626]" style="border-color:${gem ? gem.color + '88' : 'rgba(56,189,248,0.28)'}">
               <div class="flex items-center justify-between gap-2 text-[10.5px]">
                 <span class="font-bold truncate" style="color:${gem ? gem.color : '#94a3b8'}">${gem ? `${gemArt(gid,gem.color,'support')} ${gem.short}: ${gem.name}` : `○ Support Socket #${si+1}`}</span>
@@ -563,13 +566,15 @@ export function renderSkillsModal(keepSupportPicker = false) {
   if (activeTab === 'shop') renderGems();
 }
 
-function socketButtons(id: string, count: number, aura: boolean) {
+const energyNotice = '<div class="text-amber-200 text-[10px]">Inactive - insufficient Energy</div>';
+
+function socketButtons(id: string, count: number, aura: boolean, powered: number) {
   const button = (add: boolean, cost: number) => `<button data-action="change-socket" data-id="${id}"
     data-aura="${aura}" data-add="${add}" class="arpg-btn rounded px-2 py-1 text-[11px] text-sky-200"
     ${add && energyBudget(state).free < cost ? 'disabled' : ''}
     title="${add ? 'Reserve Energy for another socket' : 'Close the last socket and return its gem to inventory'}">
     ${add ? '+ Add' : '− Remove'} Socket · ${add ? '' : '+'}${cost} Energy</button>`;
-  return (count > 1 ? button(false, SOCKET_COSTS[count - 1]) : '') +
+  return (count > 1 ? button(false, powered < count ? 0 : SOCKET_COSTS[count - 1]) : '') +
     (count < SOCKET_COSTS.length ? button(true, SOCKET_COSTS[count]) : '');
 }
 
@@ -583,6 +588,7 @@ function renderAuraLoadout() {
   const st = getPlayerStats();
   const root = document.getElementById('auraGrid');
   const selected = state.auraSlots[auraSlot];
+  const powered = allocateEnergy(state).powered.get(state.equippedAuraGems[selected]) ?? 1;
   const links = state.equippedAuraGems[selected]?.supports || [];
   const costOf = (id: string) => auraCost(state, id, st.resEff, id === st.grantedAuraId);
   const price = (id: string) => {
@@ -616,13 +622,15 @@ function renderAuraLoadout() {
       <span class="text-cyan-200">${gemProgress(state.equippedAuraGems[selected].active)}</span>
       ${button('remove-aura', selected, 'Unequip')}
     </div>
-    <div class="flex gap-2 mt-2 flex-wrap">${socketButtons(selected, state.equippedAuraGems[selected].active.sockets, true)}</div>
+    <div class="flex gap-2 mt-2 flex-wrap">${socketButtons(selected, state.equippedAuraGems[selected].active.sockets, true, powered)}</div>
     <div class="grid sm:grid-cols-3 gap-2 mt-2">${Array.from({ length: state.equippedAuraGems[selected].active.sockets }, (_, i) => {
+      const paused = i >= powered;
       const item = links[i];
       const gem = item && AURA_SUPPORTS[item.gemId];
       const choose = `data-action="choose-aura-support" data-id="${selected}" data-idx="${i}"`;
-      if (!item) return `<button ${choose} class="rounded border border-dashed border-slate-600 py-2 text-cyan-200">+ Support ${i+1}</button>`;
-      return `<div class="rounded border border-slate-600 p-2" data-tip="auraSupport" data-gid="${item.gemId}">
+      if (!item) return `<button ${choose} class="${paused ? 'gem-inactive' : ''} rounded border border-dashed border-slate-600 py-2 text-cyan-200">${paused ? energyNotice : ''}+ Support ${i+1}</button>`;
+      return `<div class="${paused ? 'gem-inactive' : ''} rounded border border-slate-600 p-2" data-tip="auraSupport" data-gid="${item.gemId}">
+        ${paused ? energyNotice : ''}
         <button ${choose} class="text-purple-200 w-full font-bold">${gemArt(item.gemId,'#b58fff','auraSupport')} ${gem.name} ↻</button>
         <p class="text-slate-300 my-1">${gem.bonus}% · ${gem.description}</p>
         <div class="flex gap-1 flex-wrap">

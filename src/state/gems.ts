@@ -1,4 +1,4 @@
-import { energyBudget, SOCKET_COSTS } from '../data/energy';
+import { allocateEnergy, energyBudget, SOCKET_COSTS } from '../data/energy';
 import { gemXpRequired } from '../data/experience';
 import type { ActivationMediumId, ActivationMediumInstance, GemItem, SaveState } from '../types';
 import { MAX_GEM_LEVEL, MAX_GEM_INVENTORY_SIZE as CAP } from '../data/constants';
@@ -86,8 +86,8 @@ export function refillGems(hero: SaveState) {
   hero.gemInventory.push(...hero.pendingGems.splice(0, Math.max(0, CAP - hero.gemInventory.length)));
 }
 
-// Combat indexes are derived from equipped items. Keep holes and dormant links.
-function project(hero: SaveState, sid: string) {
+// Combat indexes are derived from equipped items. Keep dormant sockets only on the equipped items.
+function project(hero: SaveState, sid: string, powered: number) {
   const links = hero.equippedGems[sid];
   if (!links) {
     delete hero.unlockedSkills[sid];
@@ -97,8 +97,8 @@ function project(hero: SaveState, sid: string) {
     return;
   }
   hero.unlockedSkills[sid] = links.active.level;
-  hero.skillSockets[sid] = links.active.sockets || 1;
-  hero.skillSupports[sid] = links.supports.map(g => g?.gemId ?? null);
+  hero.skillSockets[sid] = powered;
+  hero.skillSupports[sid] = links.supports.slice(0, powered).map(g => g?.gemId ?? null);
   const med = links.supports.slice(0, hero.skillSockets[sid]).find(g => g?.kind === 'medium');
   if (med) hero.activationMediumUid[sid] = med.id;
   else delete hero.activationMediumUid[sid];
@@ -167,7 +167,6 @@ export function migrateGems(hero: SaveState) {
     if (equipped) {
       active.sockets = Math.max(sockets(active.sockets), supports.length);
       hero.equippedAuraGems[id] = {active, supports};
-      projectAura(hero, id);
     } else {
       hero.unlockedAuras[id] = active.level;
       bag.push(active, ...supports.filter(Boolean));
@@ -243,7 +242,7 @@ export function migrateGems(hero: SaveState) {
   hero.skillSockets = {};
   hero.skillSupports = {};
   hero.activationMediumUid = {};
-  for (const sid of Object.keys(hero.equippedGems)) project(hero, sid);
+  reconcileEnergy(hero);
   return hero;
 }
 
@@ -299,21 +298,21 @@ export function changeActive(slot: number, itemId: string | null) {
     if (old) bag.push(old.active);
     state.hotbar[slot] = next;
     state.equippedGems[next] = { active, supports: old?.supports || [] };
-    project(state, next);
   }
   if (sid === 'blade_vortex') clearBladeVortex();
   if (sid && state.hotbar[slot] !== sid) {
     delete state.equippedGems[sid];
-    project(state, sid);
+    project(state, sid, 0);
   }
+  reconcileEnergy(state);
   refillGems(state);
   return '';
 }
 
-function projectAura(hero: SaveState, id: string) {
+function projectAura(hero: SaveState, id: string, powered: number) {
   const links = hero.equippedAuraGems[id];
   hero.unlockedAuras[id] = links.active.level;
-  hero.auraSupports[id] = links.supports.map(g => g?.gemId ?? null);
+  hero.auraSupports[id] = links.supports.slice(0, powered).map(g => g?.gemId ?? null);
 }
 
 export function changeAura(slot: number, itemId: string | null) {
@@ -338,7 +337,6 @@ export function changeAura(slot: number, itemId: string | null) {
     if (old) bag.push(old.active);
     state.auraSlots[slot] = next;
     state.equippedAuraGems[next] = { active, supports: old?.supports || [] };
-    projectAura(state, next);
   }
   if (id && state.auraSlots[slot] !== id) {
     state.activeAuras = state.activeAuras.filter(key => key !== id);
@@ -348,6 +346,7 @@ export function changeAura(slot: number, itemId: string | null) {
     delete state.unlockedAuras[id];
     delete state.auraSupports[id];
   }
+  reconcileEnergy(state);
   refillGems(state);
   return '';
 }
@@ -385,8 +384,7 @@ export function changeSupport(sid: string, slot: number, itemId: string | null, 
     supports[slot] = bag.splice(index, 1)[0];
   }
   if (old) bag.push(old);
-  if (aura) projectAura(state, sid);
-  else project(state, sid);
+  reconcileEnergy(state);
   refillGems(state);
   return '';
 }
@@ -397,8 +395,6 @@ function releaseSocket(hero: SaveState, id: string, aura: boolean) {
   const gem = links.supports[index];
   if (gem) (hero.gemInventory.length < CAP ? hero.gemInventory : hero.pendingGems).push(gem);
   links.supports.splice(index);
-  if (aura) projectAura(hero, id);
-  else project(hero, id);
 }
 
 export function changeSocket(id: string, aura: boolean, add: boolean) {
@@ -409,29 +405,17 @@ export function changeSocket(id: string, aura: boolean, add: boolean) {
     if (count >= SOCKET_COSTS.length) return 'All sockets are open.';
     if (energyBudget(state).free < SOCKET_COSTS[count]) return 'Not enough free Energy.';
     links.active.sockets = count + 1;
-    if (!aura) project(state, id);
   } else {
     if (count <= 1) return 'The first socket is free.';
     releaseSocket(state, id, aura);
   }
+  reconcileEnergy(state);
   return '';
 }
 
-// Process the highest price across both loadouts before touching cheaper links.
 export function reconcileEnergy(hero: SaveState) {
-  let { free } = energyBudget(hero);
-  let removed = 0;
-  for (let i = SOCKET_COSTS.length - 1; i > 0 && free < 0; i--) {
-    for (const aura of [true, false]) {
-      const group = aura ? hero.equippedAuraGems : hero.equippedGems;
-      for (const [id, links] of Object.entries(group)) {
-        if (links.active.sockets !== i + 1) continue;
-        releaseSocket(hero, id, aura);
-        removed++;
-        free += SOCKET_COSTS[i];
-        if (free >= 0) return removed;
-      }
-    }
-  }
-  return removed;
+  const { powered, paused } = allocateEnergy(hero);
+  for (const [id, links] of Object.entries(hero.equippedGems)) project(hero, id, powered.get(links) ?? 1);
+  for (const [id, links] of Object.entries(hero.equippedAuraGems)) projectAura(hero, id, powered.get(links) ?? 1);
+  return paused;
 }

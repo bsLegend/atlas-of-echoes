@@ -352,8 +352,8 @@ export function openRingEquipPicker(idx: number): void {
 }
 
 export function refreshEquipmentEnergy() {
-  const removed = reconcileEnergy(state);
-  if (removed) showLootBanner('Energy reduced. Closed ' + removed + (removed === 1 ? ' socket.' : ' sockets.') + ' Displaced supports returned to Gems.', 'text-sky-300');
+  const paused = reconcileEnergy(state);
+  if (paused) showLootBanner(paused + (paused === 1 ? ' socket inactive.' : ' sockets inactive.') + ' Restore Energy to reactivate automatically.', 'text-sky-300');
   syncPlayerVitals();
 }
 

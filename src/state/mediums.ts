@@ -22,7 +22,7 @@ export function linkedMedium(sid: string, customSupps?: (string | null | undefin
     return gem && acceptsMedium(SKILLS[sid], gem.mediumId, customSupps || []) ? gem : undefined;
   }
   const links = state?.equippedGems?.[sid];
-  const maxSock = links?.active?.sockets || state?.skillSockets?.[sid] || 1;
+  const maxSock = state?.skillSockets?.[sid] || links?.active?.sockets || 1;
   const supps = customSupps ?? (state?.skillSupports?.[sid] || []).slice(0, maxSock);
   const uid = links
     ? links.supports.slice(0, maxSock).find(g => g?.kind === 'medium')?.id

@@ -818,7 +818,9 @@ export function showSupportTooltip(e, suppId, linkedSkillId = null, slotIdx: num
   if (!g) return;
   const box = document.getElementById('itemTooltip');
   let linkHtml = '';
-  if (linkedSkillId && SKILLS[linkedSkillId]) {
+  if (linkedSkillId && Number.isInteger(slotIdx) && slotIdx >= getSkillSockets(linkedSkillId)) {
+    linkHtml = '<div class="text-amber-200">Inactive until enough Energy is available.</div>';
+  } else if (linkedSkillId && SKILLS[linkedSkillId]) {
     const maxSock = getSkillSockets(linkedSkillId);
     const curSupps = (state.skillSupports[linkedSkillId] || []).slice(0, maxSock);
     const isEquipped = curSupps.includes(suppId);

@@ -14,7 +14,7 @@ import { placeBrand, recallBrands,rememberBrandHit } from './brands';
 import { addWither, impulse, startChannel, supportHit } from './supportEffects';
 import { fireFocusedBallistas, damageTotem, placeTotems, totemParams } from './totems';
 import { weaponError } from '../data/weapons';
-import { effectiveSkillLevel, grantGemXp } from '../state/gems';
+import { effectiveSkillLevel, grantGemXp, reconcileEnergy } from '../state/gems';
 import { attackInterval, cocLinks, cocTiming, nextCocSpell } from './castOnCrit';
 import { onMirageKill } from './leagues/mirage';
 import { wishAmount } from '../data/mirage';
@@ -2419,6 +2419,7 @@ export function gainXp(amt) {
   let leveled = false;
   while (state.level < MAX_PLAYER_LEVEL && state.nextXp > 0 && state.xp >= state.nextXp) {
     state.xp -= state.nextXp; state.level++;
+    reconcileEnergy(state);
     state.nextXp = getXpForNextLevel(state.level);
     if (state.level >= MAX_PLAYER_LEVEL) state.xp = 0;
     if (state.level <= 99) state.unspentPts++;

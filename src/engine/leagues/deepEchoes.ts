@@ -89,9 +89,10 @@ export function tickAwakening(dt: number) {
 /** The player cannot die while the screen shakes. */
 export const awakeningProtects = () => !!runtime.deepEchoAwakening && runtime.deepEchoAwakening.t < SHAKE_END;
 
-/** Camera offset in world units. */
+/** Camera offset in world units, also while the arena of the Cosmic Being breaks apart. */
 export function awakeningShake() {
-  const t = runtime.deepEchoAwakening?.t;
+  const scene = runtime.deepEchoAwakening, split = runtime.pinnacleBoss?.splitAge ?? Infinity;
+  const t = scene ? scene.t : split + FREEZE;
   if (!(t >= FREEZE && t < SHAKE_END) || matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
   const k = 24 * (1 - (t - FREEZE) / (SHAKE_END - FREEZE)) ** 2;
   return { x: k * Math.sin(t * 71), y: k * Math.sin(t * 93 + 1) };
@@ -128,15 +129,16 @@ export function enterDeepEcho(nodeId: DeepEchoNodeId, uid: string | null = null)
     echoes.socketedUid = null;
   }
   const node = DEEP_ECHO_NODES[nodeId];
+  const isFirstClear = !echoes.clearedNodes.includes(nodeId), lootless = isFirstClear && echoes.failedNodes.includes(nodeId);
   const deepEcho: DeepEchoRun = {
-    active: true, nodeId, isFirstClear: !echoes.clearedNodes.includes(nodeId), echoItem: item,
+    active: true, nodeId, isFirstClear, lootless, echoItem: item,
     totals: computeDeepEchoTotals(item), cargoLootBuffer: [], data: { eruptions: [] }
   };
   generateEndgameMap(node.biome, 17, (item ? deepEchoMods(item) : []).map(m => ({ ...m, text: m.desc })),
     { rarity: item?.rarity ?? 'normal', corrupted: !!item?.corrupted, deepEcho });
   updateHUD();
   saveGame();
-  showLootBanner(`${node.name.toUpperCase()} · ${node.objective}`, 'text-violet-200');
+  showLootBanner(`${node.name.toUpperCase()} · ${lootless ? 'You died here before. No loot drops until it is cleared.' : node.objective}`, 'text-violet-200');
   return true;
 }
 
@@ -151,6 +153,7 @@ export function enterPinnacle() {
   if (!echoes?.starUnlocked || runtime.mode !== 'hideout' || !pinnacleUnlocked()) return false;
   if (echoes.pinnacleDefeated) echoes.fragments -= FRAGMENT_COST;
   const deepEcho: DeepEchoRun = { active: true, nodeId: 'pinnacle_boss', isFirstClear: !echoes.pinnacleDefeated, echoItem: null,
+    lootless: !echoes.pinnacleDefeated && echoes.failedNodes.includes('pinnacle_boss'),
     totals: computeDeepEchoTotals(null), cargoLootBuffer: [], data: { eruptions: [] } };
   generateEndgameMap(PINNACLE.biome, 17, [], { rarity: 'normal', deepEcho });
   updateHUD();
@@ -166,6 +169,14 @@ export function unlockRepeats() {
   return echoes.repeatUnlocked = true;
 }
 
+/** Call before the player leaves. Dying on a free attempt takes the loot out of the next ones, so nobody farms a node by dying before its end. */
+export function onDeepEchoDeath() {
+  const run = runtime.deepEcho, { failedNodes } = state.deepEchoes;
+  if (!run?.isFirstClear || run.completed || failedNodes.includes(run.nodeId)) return;
+  failedNodes.push(run.nodeId);
+  saveGame();
+}
+
 export const rewardScale = (run = runtime.deepEcho) => 1 + (run?.totals.rewardMultPct || 0) / 100;
 
 /** Pays the node's progress and bonus Deepecho, and opens the way home. */
@@ -179,6 +190,7 @@ export function completeDeepEcho(at: Point) {
   audio.playMirrorReflect();
   echoes.nodeClears[run.nodeId] = (echoes.nodeClears[run.nodeId] || 0) + 1;
   if (!echoes.clearedNodes.includes(run.nodeId)) echoes.clearedNodes.push(run.nodeId);
+  echoes.failedNodes = echoes.failedNodes.filter(id => id !== run.nodeId);
   echoes.fragments++;
   audio.playDeepEchoDrop();
   runtime.effects.push({ type: 'fragment', x: at.x, y: at.y, r: 60, life: 6, maxLife: 6, color: DEEP_ECHO_COLOR });
@@ -206,6 +218,7 @@ type Banked = { rarityBonus: number; opts: Record<string, any>; bonuses?: any } 
 
 /** Stores a roll that would otherwise land in the middle of the fight. */
 export function bankLoot(entry: Banked) {
+  if (runtime.deepEcho.lootless) return;
   runtime.deepEcho.cargoLootBuffer.push(entry);
 }
 
@@ -218,6 +231,7 @@ export function banksLoot() {
 /** Releases everything banked so far as a fountain. */
 export function eruptLoot({ x, y }: Point, extra: Banked[] = []) {
   const run = runtime.deepEcho;
+  if (run.lootless) return;
   run.data.eruptions.push({ x, y, entries: [...run.cargoLootBuffer, ...extra] });
   run.cargoLootBuffer = [];
 }

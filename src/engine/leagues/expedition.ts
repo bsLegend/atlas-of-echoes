@@ -146,7 +146,8 @@ function startExpedition(ex, proc: LeagueProc) {
   updateHUD(); saveGame();
 }
 
-export function detonateExpeditionCharge(ex, chargeIdx) {
+/** `horde` multiplies the monsters of every unearthed marker. */
+export function detonateExpeditionCharge(ex, chargeIdx, horde = 1) {
   const ch = ex?.explosives?.[chargeIdx];
   if (!ch || ch.detonated) return false;
   ch.detonated = true;
@@ -187,9 +188,9 @@ export function detonateExpeditionCharge(ex, chargeIdx) {
   (ex.runicMarkers || []).forEach(rk => {
     if (rk.unearthed || Math.hypot(rk.x - ch.x, rk.y - ch.y) > ch.r) return;
     rk.unearthed = true;
-    const packCnt = Math.max(3, Math.round((4.5 + Math.random() * 2.0) * (1 + (exLb.expeditionPack || 0) + cum.pack)));
+    const packCnt = Math.max(3, Math.round(horde * (4.5 + Math.random() * 2.0) * (1 + (exLb.expeditionPack || 0) + cum.pack)));
     const nextMob = rollPack(['juggernaut', 'vanguard', 'archer', 'cultist', 'stalker']);
-    const rareCnt = exLb.expeditionDoubleRunic ? 2 : 1;
+    const rareCnt = horde * (exLb.expeditionDoubleRunic ? 2 : 1);
     const tagBase = {
       isExpedition: true, expeditionId: ex.id,
       expMods: ex.activeMods.map(m => m),
@@ -211,7 +212,7 @@ export function detonateExpeditionCharge(ex, chargeIdx) {
         else { sx = rk.x; sy = rk.y; }
       }
       const isR = k < rareCnt;
-      const rar = isR ? 'rare' : (k < rareCnt + 2 ? 'magic' : 'normal');
+      const rar = isR ? 'rare' : (k < rareCnt + 2 * horde ? 'magic' : 'normal');
       const mt = nextMob();
       const mob = spawnLeagueMob(sx, sy, mt, rar, {
         ...tagBase,

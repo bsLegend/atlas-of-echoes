@@ -11,7 +11,9 @@ const { deliriumMitigation, deliriumDamage } = await load('engine/leagues/deliri
 const { generateEndgameMap, enterHideout } = await load('engine/mapGen');
 const { isWalkable } = await load('engine/placement');
 const { crossesBarrier, planRain, rollPinnacleUniques } = await load('engine/leagues/pinnacleBoss');
-const { applyDamage } = await load('engine/combat');
+const { applyDamage, damagePlayer } = await load('engine/combat');
+const { findEnemiesNear, rebuildSpatial } = await load('engine/spatial');
+const { updateGroundLoot } = await load('engine/update');
 const { makeItem, makeJewel } = await load('state/items');
 const { PASSIVE_NODES } = await load('data/passiveTree');
 const { AURAS } = await load('data/skills');
@@ -202,6 +204,8 @@ test("the Usurpers' Wake freezes sixty exiles until the pylon's timers or the pl
   assert.equal(interactDeepEcho(), true);
   assert.equal(r.enemies.length, 60);
   assert.equal(echo.stasisExiles.length, 60);
+  assert.ok(pylon.radius >= 1300 && r.enemies.some(e => Math.hypot(e.x - pylon.x, e.y - pylon.y) > 1200), 'the circle fills the court');
+  assert.ok(r.grid.reduce((n, v) => n + v, 0) < 2000, 'a small court');
   assert.ok(r.enemies.every(e => e.rogueExile && e.inStasis && !e.hunter && isWalkable(e.x, e.y) && e.stasisHp > 0));
   const delays = echo.stasisExiles.map(s => s.breakDelay).sort((x, y) => x - y);
   assert.ok(delays[0] >= 6 && delays[59] <= 35);
@@ -289,10 +293,18 @@ test('the Cosmic Being waits at the top, turns its beam around and splits the ar
   assert.ok(b.arenaEyes.length >= 30 && b.arenaEyes.every(eye => Math.hypot(eye.x - arena.x, eye.y - arena.y) > arena.r));
   run(.2);
   for (const eye of b.arenaEyes) assert.ok(Math.abs(eye.pupilAngle - Math.atan2(player.y - eye.y, player.x - eye.x)) < 1e-9);
-  assert.equal(interactDeepEcho(), false);
-  Object.assign(player, { x: being.x, y: being.y + 90 });
-  assert.equal(interactDeepEcho({ x: being.x, y: being.y }), true);
+  assert.equal(b.started, false);
+  assert.equal(being.r, 230);
+  rebuildSpatial();
+  assert.deepEqual(findEnemiesNear(being.x, being.y + 260, 100), [being], 'hits reach its body, not only its middle');
+  assert.deepEqual(findEnemiesNear(being.x, being.y + 420, 100), []);
+  Object.assign(player, { x: being.x, y: being.y + 480 });
+  run(.1);
+  assert.equal(b.started, true, 'it wakes when the player comes near');
   run(1.4);
+  player.x = arena.x + 10; player.y = arena.y;
+  run(.1);
+  assert.ok(Math.hypot(player.x - arena.x, player.y - arena.y) > 180, 'nobody hides inside its body');
   assert.deepEqual([being.x, being.y, being.sealed, b.phase, b.beamDir], [arena.x, arena.y, false, 1, 1]);
 
   // The player rides behind the beam, so nothing kills them here.
@@ -315,7 +327,12 @@ test('the Cosmic Being waits at the top, turns its beam around and splits the ar
   being.hp = being.maxHp * .5;
   Object.assign(player, { x: arena.x + 300, y: arena.y + 300 });
   updateDeepEcho(.05);
-  assert.deepEqual([b.phase, b.quadrantSplit, b.beamPower], [2, true, null]);
+  assert.deepEqual([b.phase, b.quadrantSplit, b.beamPower, r.deepEcho.data.lines.length], [2, true, null, 0]);
+  for (let t = 0; t < 1; t += .05) updateDeepEcho(.05);
+  assert.ok(b.splitAge > .9 && Math.abs(Math.hypot(player.x - arena.x, player.y - arena.y) - 870) < 1, 'the shock hurls the player to the rim');
+  assert.ok(player.x > arena.x + 100 && player.y > arena.y + 100, 'within their quadrant');
+  assert.equal(crossesBarrier({ x: arena.x + 10, y: player.y }, arena.x + 14, player.y), false, 'a rift can be left');
+  assert.equal(crossesBarrier({ x: arena.x + 30, y: player.y }, arena.x + 20, player.y), true);
   assert.equal(crossesBarrier(player, arena.x - 5, player.y), true);
   assert.equal(crossesBarrier(player, player.x, arena.y - 5), true);
   assert.equal(crossesBarrier(player, player.x + 50, player.y + 50), false);
@@ -479,20 +496,22 @@ test('the tether drains in seven seconds, refills in three, and snapping it lose
 test('the cargo reaches the depot and erupts there', () => {
   start('mourning_engine', ['de_suf_turbo']);
   const echo = r.deepEcho, [train] = r.leagues.afterlights;
-  assert.ok(r.leagues.expeditions[0].explosives.length >= 8 && r.leagues.expeditions[0].explosives.length <= 12);
+  assert.ok(r.leagues.expeditions[0].explosives.length === 18);
   Object.assign(r.player, { x: train.curX, y: train.curY });
   interactDeepEcho(train);
-  let seconds = 0;
+  let seconds = 0, runic = 0;
   while (!echo.completed && seconds < 400) {
     updateDeepEcho(.1);
     seconds += .1;
     assert.ok(echo.trainSpeed <= 336);
     assert.ok(isWalkable(train.curX, train.curY), 'the rail stays on the ground');
     Object.assign(r.player, { x: train.curX, y: train.curY });
+    runic = Math.max(runic, r.enemies.filter(e => e.isExpedition).length);
     if (Math.round(seconds * 10) % 50 === 0) slay(e => !e.isLeagueBoss);
     if (echo.data.wardens) break;
   }
   assert.ok(seconds < 60, 'a fast ride');
+  assert.ok(runic >= 100, 'hordes climb out of the sites');
   assert.equal(echo.data.wardens.length, 3);
   slay(e => e === echo.data.wardens[0]);
   run(1);
@@ -535,6 +554,66 @@ test('the Blood Convoy floods four ever harder rituals while its cars open thems
   assert.equal(r.mapCompleted, true);
   assert.ok(r.ritual.tribute > 1000 && r.ritual.freeRerolls >= 16);
   assert.ok(r.ritual.offerings.some(o => o.curId === 'base_mod'));
+});
+
+test('the altar demands movement and stillness in turns, and stuns whoever fails', () => {
+  start('blood_convoy');
+  const echo = r.deepEcho, [rt] = r.leagues.rituals, p = r.player;
+  slay(e => e.ritualGuardId === rt.id);
+  Object.assign(p, { x: rt.x, y: rt.y });
+  run(1);
+  assert.equal(echo.stance, undefined, 'only while an altar is active');
+  interactDeepEcho();
+  const tick = (seconds, speed) => { for (let t = 0; t < seconds - .001; t += .05) { p.x += speed * .05 * (p.x > rt.x + 300 ? -(speed = -speed, 1) : 1); updateDeepEcho(.05); } };
+  tick(4.8, 0);
+  assert.deepEqual([echo.stance.kind, echo.stance.phase, p.stunT], ['move', 'warn', 0]);
+  tick(2.1, 200);
+  assert.deepEqual([echo.stance.kind, echo.stance.phase, p.stunT], ['move', 'hold', 0]);
+  tick(5.3, 0);
+  assert.deepEqual([echo.stance.kind, echo.stance.phase, p.stunT], ['stand', 'hold', 0]);
+  tick(.7, 200);
+  assert.deepEqual([echo.stance.kind, echo.stance.phase, p.stunT], ['move', 'warn', 3], 'moving on red');
+  p.stunT = 0;
+  tick(5.6, 0);
+  assert.deepEqual([echo.stance.kind, p.stunT], ['stand', 3], 'standing on green');
+});
+
+test('a death on a free attempt leaves only the Deepecho, the fragment and the uniques of the being', () => {
+  const save = start('usurpers_wake'), echoes = save.deepEchoes;
+  const die = () => { r.player.es = r.player.mp = 0; r.player.hp = 1; for (let i = 0; i < 50 && r.mode === 'map'; i++) damagePlayer(1e12, true, { dmgType: 'phys' }); };
+  const finish = () => {
+    Object.assign(r.player, { x: r.leagues.legions[0].x, y: r.leagues.legions[0].y });
+    interactDeepEcho();
+    withRandom(seeded(3), () => { slay(() => true); updateDeepEcho(.1); });
+    updateGroundLoot(0);
+  };
+  assert.equal(r.deepEcho.lootless, false);
+  die();
+  assert.equal(r.mode, 'hideout');
+  assert.deepEqual(migrateSave(JSON.parse(JSON.stringify(save))).deepEchoes.failedNodes, ['usurpers_wake']);
+  assert.equal(enterDeepEcho('usurpers_wake'), true);
+  assert.equal(r.deepEcho.lootless, true);
+  const coins = JSON.stringify(save.currencies);
+  finish();
+  assert.equal(r.mapCompleted, true);
+  assert.ok(r.groundLoot.every(l => l.kind === 'deepecho'));
+  assert.equal(JSON.stringify(save.currencies), coins);
+  assert.deepEqual([echoes.fragments, echoes.failedNodes], [1, []]);
+  die();
+  assert.deepEqual(echoes.failedNodes, [], 'dying after the end costs nothing');
+  assert.equal(enterDeepEcho('green_maw'), true);
+  assert.equal(r.deepEcho.lootless, false, 'other nodes keep their loot');
+  enterHideout();
+  assert.deepEqual(echoes.failedNodes, [], 'leaving is no death');
+
+  echoes.fragments = 5;
+  enterPinnacle();
+  die();
+  enterPinnacle();
+  assert.equal(r.deepEcho.lootless, true);
+  slayBeing();
+  updateGroundLoot(0);
+  assert.ok(r.groundLoot.length >= 1 && r.groundLoot.every(l => l.item?.rarity === 'unique'));
 });
 
 test('every echo has its own landscape, and its objective is written down', async () => {

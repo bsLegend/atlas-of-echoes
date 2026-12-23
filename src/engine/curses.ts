@@ -9,6 +9,7 @@ import { effectiveSkillLevel } from '../state/gems';
 import { computeSkillCastParams, computeSkillDamageBreakdown, getPlayerStats } from '../state/stats';
 import { simulation } from './clock';
 import { nearby, nearbyTargets } from './ascendancyEffects';
+import { bulk } from './spatial';
 import { witherMultiplier, curseBoss, curseTaken, getEnemyCurseModifiers } from './curseModifiers';
 import { taken } from './ailments';
 
@@ -343,7 +344,7 @@ export function curseDotDamage(e:Enemy,dt:number,st,grounds) {
   const m = getEnemyCurseModifiers(e,st);
   let fire = 0, chaos = 0;
   for (const zone of grounds) {
-    if ((e.x-zone.x)**2+(e.y-zone.y)**2>zone.r**2) continue;
+    if ((e.x-zone.x)**2+(e.y-zone.y)**2>(zone.r+bulk(e))**2) continue;
     const tick = zone.dmg*Math.min(zone.life,dt);
     if (zone.elem==='fire') fire = Math.max(fire,tick);
     else chaos = Math.max(chaos,tick);

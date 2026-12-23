@@ -45,7 +45,7 @@ export const DEEP_ECHO_NODES: Record<DeepEchoNodeId, DeepEchoNode> = {
     id: 'usurpers_wake', name: "The Usurpers' Wake", position: 'top', color: '#fb7185',
     badges: ['Legion', 'Rogue Exiles'], art: ['legion'],
     twist: [
-      'A giant Legion Pylon stands in an open arena. Touch it and 60 Rogue Exiles appear around it, frozen in stasis.',
+      'A giant Legion Pylon stands in a round court. Touch it and 60 Rogue Exiles fill the whole circle, frozen in stasis.',
       'Break a shell to release its exile early. The bar above each exile shows when it breaks free by itself, after 6 to 35 seconds.',
       'Empowered exiles move, attack and cast far faster than the rest, and burst into Legion rewards.'
     ],
@@ -72,7 +72,7 @@ export const DEEP_ECHO_NODES: Record<DeepEchoNodeId, DeepEchoNode> = {
     badges: ['Afterlight', 'Expedition'], art: ['afterlight', 'expedition'],
     twist: [
       'Choose Track Remnants before you pull the lever.',
-      'The cargo train races from burial site to burial site while a swarm hunts you.',
+      'The cargo train races past at least 18 burial sites. Hordes climb out of each while a swarm hunts you.',
       `Stay inside the golden ring. Outside it, the train slows down and the tether snaps after ${TETHER_SECONDS} seconds.`
     ],
     objective: 'Escort the cargo to the Final Depot and kill its three Wardens.', fail: 'A snapped tether forfeits all loot on board.',
@@ -84,9 +84,9 @@ export const DEEP_ECHO_NODES: Record<DeepEchoNodeId, DeepEchoNode> = {
     id: 'blood_convoy', name: 'The Blood Convoy', position: 'left', color: '#f43f5e',
     badges: ['Ritual', 'Outlaw'], art: ['ritual', 'outlaw'],
     twist: [
-      'Every Ritual floods its circle with hundreds of monsters for 12 seconds.',
+      'Every Ritual floods its circle with hundreds of monsters, each time more and tougher. The fourth raises ghosts.',
       'Armoured Outlaw cars skid in and open by themselves. Each releases a swarm and raises Contraband.',
-      'Each Ritual is larger and tougher than the last. The fourth raises ghosts of slain lieutenants.'
+      'Watch the edge of your screen. After its countdown, keep moving on green and stand still on red, or be stunned for 3 seconds.'
     ],
     objective: 'Survive and complete all 4 Rituals.', fail: 'Death ends the echo.',
     rewards: ['Tribute', 'Contraband', 'Black Market'],

@@ -18,7 +18,7 @@ import { effectiveSkillLevel, grantGemXp, reconcileEnergy } from '../state/gems'
 import { attackInterval, cocLinks, cocTiming, nextCocSpell } from './castOnCrit';
 import { onMirageKill } from './leagues/mirage';
 import { wishAmount } from '../data/mirage';
-import { awakeningProtects, bankLoot, banksLoot, onMapCleared } from './leagues/deepEchoes';
+import { awakeningProtects, bankLoot, banksLoot, onDeepEchoDeath, onMapCleared } from './leagues/deepEchoes';
 import { onDeepEchoEnemyKilled, releaseExile } from './leagues/deepEchoNodes';
 import { deliriousPct, deliriumDamage, deliriumMitigation, onDeliriumEnemyKilled, reviveInSimulacrum } from './leagues/delirium';
 import { simulation } from './clock';
@@ -57,7 +57,7 @@ import { addEnemy, isWalkable, movementLanding } from './placement';
 
 import { getPetBonuses } from './pactspirits';
 
-import { findEnemiesNear, hitEnemiesInRadius } from './spatial';
+import { bulk, findEnemiesNear, hitEnemiesInRadius } from './spatial';
 
 import { spawnFloater, spawnParticles } from './update';
 
@@ -755,13 +755,13 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     let nearest = null, bestD = searchDist;
     for (const e of runtime.enemies) {
       if (e.dead || (e.inStasis && e.brokenOut)) continue;
-      const dist = Math.hypot(e.x - p.x, e.y - p.y);
+      const dist = Math.hypot(e.x - p.x, e.y - p.y) - bulk(e);
       if (dist < bestD) { bestD = dist; nearest = e; }
     }
     let nx = p.x, ny = p.y;
     if (nearest) {
       const aTo = Math.atan2(nearest.y - p.y, nearest.x - p.x);
-      const stepD = Math.max(0, bestD - Math.max(18, nearest.r + 6));
+      const stepD = Math.max(0, bestD + bulk(nearest) - Math.max(18, nearest.r + 6));
       const candX = p.x + Math.cos(aTo) * stepD, candY = p.y + Math.sin(aTo) * stepD;
       if (isWalkable(candX, candY)) { nx = candX; ny = candY; }
       else if (isWalkable(nearest.x, nearest.y)) { nx = nearest.x; ny = nearest.y; }
@@ -2415,6 +2415,8 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
   if (e.isAbyss) rawXp *= (1 + (lb.abyssXp || 0) + (e.isLeagueBoss && lb.abyssApex ? 1.5 : 0));
   gainXp(Math.max(1, Math.round(rawXp * xpMult * (1 + (pb.xpBonus || 0)))));
 
+  if (runtime.deepEcho?.lootless) return;
+
   // Nerfed (~1/5th) Loot Rolls + IIQ/IIR + Mechanic-Scoped 2x/3x Pactspirit Drop Multiplier
   const monster = monsterLootBonus(e);
   let extraIiq = (lb.atlasIiq || 0) + monster.iiq, extraIir = lb.atlasIir || 0;
@@ -2789,6 +2791,7 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
     } else {
       showLootBanner(`\uE109 YOU DIED${xpLossTag} — RETURNING TO HIDEOUT`, 'text-red-400');
     }
+    onDeepEchoDeath();
     enterHideout();
     if (wasInMap && typeof openModal === 'function') openModal('death');
   }

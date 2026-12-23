@@ -8,6 +8,13 @@ function isFloor(tx: number, ty: number) {
     && runtime.grid[ty * runtime.mapW + tx] === 1;
 }
 
+/** Replaces the floor with one round arena in the middle of the map. */
+export function carveArena(r: number) {
+  const { grid, mapW } = runtime, x = Math.floor(mapW / 2) * TILE_SIZE + 32;
+  for (let i = 0; i < grid.length; i++) grid[i] = Number(Math.hypot(i % mapW * TILE_SIZE + 32 - x, Math.floor(i / mapW) * TILE_SIZE + 32 - x) <= r);
+  return { x, y: x, r };
+}
+
 export function isWalkable(x: number, y: number) {
   return isFloor(Math.floor(x / TILE_SIZE), Math.floor(y / TILE_SIZE));
 }

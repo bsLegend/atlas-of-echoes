@@ -556,7 +556,17 @@ function updateDeliriumHUD() {
     d.lb.deliriumEndless?'Endless fog':d.innerR?'Stay ahead of the silver ring':'Fog recedes in '+Math.ceil(18+d.lb.deliriumDelay-d.elapsed)+'s');
 }
 
+/** Green or red edges of the screen while an altar of the Blood Convoy demands movement or stillness. */
+function updateStance() {
+  const s = runtime.deepEcho?.stance, veil = document.getElementById('stanceVeil');
+  const look = s ? s.kind + ' ' + s.phase : '';
+  if ((veil.className || '') !== look) veil.className = look;
+  if (s) setHudText('stanceText', s.phase === 'hold' ? s.kind === 'move' ? 'KEEP MOVING!' : 'STAND STILL!'
+    : (s.kind === 'move' ? 'Move in ' : 'Stand still in ') + Math.ceil(s.left));
+}
+
 function updateEchoVeils() {
+  updateStance();
   const run = runtime.deepEcho;
   const outside = run?.trainStarted && !run.completed && !run.objectiveFailed && run.tetherGrace < 1;
   for (const [id, level] of [['deepEchoVeil', awakeningDarkness()], ['tetherVeil', outside ? 1 - .75 * run.tetherGrace : 0]] as const) {
@@ -1717,6 +1727,21 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
       title: 'Frozen',
       category: 'Debuff',
       accentColor: '#ef4444',
+      duration: `${sec}s`,
+      stats: ['Cannot move or use skills'],
+      isDebuff: true,
+    });
+  }
+  if (p.stunT > 0) {
+    const sec = p.stunT.toFixed(1);
+    buffs.push({
+      key: 'stunned',
+      label: `STUNNED ${sec}s`,
+      pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-amber-950/95 border border-amber-300 text-[10px] text-amber-200 font-bold',
+      icon: '\uE10C',
+      title: 'Stunned',
+      category: 'Debuff',
+      accentColor: '#fbbf24',
       duration: `${sec}s`,
       stats: ['Cannot move or use skills'],
       isDebuff: true,

@@ -1,6 +1,6 @@
 // The Deep Echoes star, the warp that leads to it, and the Deepechoes tab of the backpack.
 import { CURRENCIES } from '../../data/currencies';
-import { FRAGMENT_COST, DEEP_ECHO_CLEARS, DEEP_ECHO_NODES, DEEP_ECHO_NODE_IDS, computeDeepEchoTotals, deepEchoMods } from '../../data/deepEchoes';
+import { FRAGMENT_COST, DEEP_ECHO_CLEARS, DEEP_ECHO_REPEAT_CHANCE, DEEP_ECHO_NODES, DEEP_ECHO_NODE_IDS, computeDeepEchoTotals, deepEchoMods } from '../../data/deepEchoes';
 import { deepEchoEntryError, enterDeepEcho, enterPinnacle, pinnacleUnlocked } from '../../engine/leagues/deepEchoes';
 import { audio } from '../../render/audio';
 import { leagueBadgeHtml, type LeagueArt } from '../../render/leagueArt';
@@ -142,9 +142,9 @@ export function renderDeepEchoModal() {
 
 /** The eye of the Cosmic Being. It follows the cursor once it can be entered and closes under it. */
 function renderEye() {
-  const { fragments, pinnacleDefeated, pinnacleClears } = state.deepEchoes, open = pinnacleUnlocked();
+  const { fragments, pinnacleDefeated, pinnacleClears, failedNodes } = state.deepEchoes, open = pinnacleUnlocked();
   const hint = pinnacleDefeated ? `Consume ${FRAGMENT_COST} Fragment of the Echoes to enter.`
-    : open ? 'Enter the Unknown — Unlimited attempts until defeated once.' : `Sealed. Collect ${FRAGMENT_COST} Fragments of the Echoes. Every completed echo grants one.`;
+    : open ? 'Enter the Unknown — Unlimited attempts until defeated once.' + (failedNodes.includes('pinnacle_boss') ? ' You died here, so only the being itself drops loot.' : '') : `Sealed. Collect ${FRAGMENT_COST} Fragments of the Echoes. Every completed echo grants one.`;
   const rays = Array.from({ length: 28 }, (_, i) => {
     const a = i / 28 * 2 * Math.PI, r = i % 3 ? 20 : 23;
     return `M${(9 * Math.cos(a)).toFixed(1)} ${(9 * Math.sin(a)).toFixed(1)}L${(r * Math.cos(a + .2)).toFixed(1)} ${(r * Math.sin(a + .2)).toFixed(1)}`;
@@ -226,7 +226,9 @@ function renderDrawer() {
   if (!repeatUnlocked && clearedNodes.includes(selected)) {
     launch = `<p class="echo-hint">${left ? `Clear the remaining ${plural(left, 'star node')}, then defeat` : 'Defeat'} the being behind the eye to unlock repeat farming.</p>`;
   } else if (!repeatUnlocked) {
-    launch = '<p class="echo-free">FIRST CLEAR — FREE</p><button class="echo-enter font-arpg" data-action="echo-enter">Enter Echo</button>';
+    const died = state.deepEchoes.failedNodes.includes(selected);
+    launch = (died ? `<p class="echo-forfeit">You died here. Until you clear it, nothing drops except the ${Math.round(100 * DEEP_ECHO_REPEAT_CHANCE)}% chance for a Deepecho at the end. You still earn the fragment.</p>`
+      : '<p class="echo-hint">If you die, later free attempts here drop no loot.</p>') + '<p class="echo-free">FIRST CLEAR — FREE</p><button class="echo-enter font-arpg" data-action="echo-enter">Enter Echo</button>';
   } else {
     const totals = computeDeepEchoTotals(item), error = deepEchoEntryError(selected, item);
     launch = `<div class="echo-socket"><span>Deepecho Socket</span>

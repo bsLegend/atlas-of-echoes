@@ -269,7 +269,7 @@ export function shortcuts(grid: Uint8Array, size = N) {
   return found;
 }
 /** Brings both banks closer wherever a jump would only just fall short. */
-function closeNearMisses(grid: Uint8Array) {
+export function closeNearMisses(grid: Uint8Array) {
   for (let pass = 0; pass < 6; pass++) {
     const misses = shortcuts(grid).filter(g => g.width > JUMP_TILES);
     if (!misses.length) return;

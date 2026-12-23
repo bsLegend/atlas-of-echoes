@@ -1,5 +1,6 @@
 // The land, water, mist and foliage outside the walkable floor.
 import { TILE_SIZE as T } from '../../data/constants';
+import type { Surrounding } from '../../data/surroundings';
 import { distanceTo } from '../../engine/grid';
 import { runtime } from '../../state/store';
 import { cloudGLSL, fieldGLSL, noiseGLSL, shared } from './shared';
@@ -44,7 +45,7 @@ export const tallest = (north: number) => north * T * 1.08;
 export function readEdge(): Edge {
   const { grid, mapW: w } = runtime, n = (w + PAD * 2) * RES, dry = new Uint8Array(w * w);
   for (const f of runtime.mapFeatures) {
-    if (f.kind === 'pond') continue;
+    if (f.kind === 'pond' || f.kind === 'rotunda') continue;
     const rx = f.w ? f.w / 2 : f.r + (f.kind === 'wreck' ? 4 : 0), rz = f.h ? f.h / 2 : rx;
     for (let z = max(0, floor(f.y - rz - 1)); z <= min(w - 1, f.y + rz + 1); z++) for (let x = max(0, floor(f.x - rx - 1)); x <= min(w - 1, f.x + rx + 1); x++) if (!grid[z * w + x]) dry[z * w + x] = 1;
   }
@@ -168,15 +169,15 @@ export function terrain(style: string, edge: Edge, colors: string[], group) {
   return meshes;
 }
 
-/** Mist that thickens away from the floor. */
-export function mistPlane(edge: Edge, [color, height, density]: [string, number, number], group) {
+/** Mist that thickens away from the floor. Shining mist is a closed sea of clouds. */
+export function mistPlane(edge: Edge, [color, height, density, light = 1]: Surrounding['mist'], group) {
   const w = (runtime.mapW + PAD * 2) * T;
   const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false,
-    uniforms: { uTime: shared.uTime, uNoise: shared.uNoise, m: { value: edge.mask }, c: { value: new THREE.Color(color) }, k: { value: density } },
+    uniforms: { uTime: shared.uTime, uNoise: shared.uNoise, m: { value: edge.mask }, c: { value: new THREE.Color(color).multiplyScalar(light) }, k: { value: density } },
     vertexShader: 'varying vec2 u,p;void main(){u=vec2(uv.x,1.-uv.y);vec4 q=modelMatrix*vec4(position,1.);p=q.xz;gl_Position=projectionMatrix*viewMatrix*q;}',
     fragmentShader: 'varying vec2 u,p;uniform sampler2D m;uniform vec3 c;uniform float k,uTime;' + cloudGLSL + `void main(){
       float d=(.5-texture2D(m,u).r)*16.,n=nf(p*.006+vec2(uTime*.03,uTime*.014)),l=ng(p*.015-vec2(uTime*.04,0.)),a=smoothstep(.1,2.8,d+(l-.5)*1.4)*(.45+.9*n*l*2.2);
-      gl_FragColor=vec4(c*(.07+.24*n*l*2.),clamp(a*k,0.,.94));}` });
+      gl_FragColor=vec4(c*(.07+.24*n*l*2.),${light > 1 ? '1.' : 'clamp(a*k,0.,.94)'});}` });
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, w).rotateX(-Math.PI / 2), mat);
   mesh.position.set(runtime.mapW * T / 2, height, runtime.mapW * T / 2);
   mesh.renderOrder = 6;
@@ -240,19 +241,19 @@ export function canopies(list: Clump[], dark: string, light: string, group) {
   });
 }
 
-const billboard = (kind: 'fire' | 'smoke') => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, blending: kind === 'fire' ? THREE.AdditiveBlending : THREE.NormalBlending,
+const billboard = (kind: 'fire' | 'smoke', ghost = false) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, blending: kind === 'fire' ? THREE.AdditiveBlending : THREE.NormalBlending,
   uniforms: { uTime: shared.uTime, uNoise: shared.uNoise },
   vertexShader: `varying vec2 u;varying float s;void main(){u=uv;vec3 at=instanceMatrix[3].xyz;float w=length(instanceMatrix[0].xyz),h=length(instanceMatrix[1].xyz);s=fract(at.x*.0137+at.z*.0171)*17.;
     vec3 right=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]);gl_Position=projectionMatrix*viewMatrix*vec4(at+right*(uv.x-.5)*w+vec3(0.,uv.y*h,0.),1.);}`,
   fragmentShader: 'varying vec2 u;varying float s;uniform float uTime;' + cloudGLSL + (kind === 'fire'
     ? `void main(){float t=uTime*1.5+s,n=nf(vec2(u.x*3.2+s,u.y*2.3-t)),m=ng(vec2(u.x*7.+s,u.y*5.-t*1.7)),x=(u.x-.5)*2.+(n-.5)*1.3*u.y,shape=(1.-abs(x)*(1.15+u.y*1.7))-u.y*.72+(n-.5)*.95+(m-.5)*.4;
-      float a=smoothstep(.0,.42,shape)*smoothstep(0.,.2,u.y)*smoothstep(1.,.72,u.y),core=smoothstep(.25,.85,shape);gl_FragColor=vec4(mix(vec3(1.2,.2,.025),vec3(2.1,1.05,.3),core)*a,1.);}`
+      float a=smoothstep(.0,.42,shape)*smoothstep(0.,.2,u.y)*smoothstep(1.,.72,u.y),core=smoothstep(.25,.85,shape);gl_FragColor=vec4(mix(vec3(1.2,.2,.025),vec3(2.1,1.05,.3),core)${ghost ? '.bgr*vec3(.75,1.25,1.)' : ''}*a,1.);}`
     : `void main(){float t=uTime*.16+s,n=nf(vec2(u.x*2.2+s,u.y*1.7-t)),m=ng(vec2(u.x*4.5-s,u.y*3.4-t*1.5)),x=(u.x-.5)*2.+(n-.5)*.8*u.y;
       float a=smoothstep(1.,.05,abs(x)/(.34+.66*u.y))*smoothstep(0.,.16,u.y)*smoothstep(1.,.5,u.y)*smoothstep(.2,.62,n*.7+m*.45);gl_FragColor=vec4(mix(vec3(.42,.15,.05),vec3(.15,.125,.12),smoothstep(0.,.4,u.y)),a*.85);}`) });
-let fireLook, smokeLook, card;
+let fireLook, ghostLook, smokeLook, card;
 /** Flames or smoke that always face the camera. One draw call per sector. */
-export function plumes(kind: 'fire' | 'smoke', list: { x: number; y: number; z: number; wide: number; tall: number }[], group) {
-  const mat = kind === 'fire' ? fireLook ??= billboard('fire') : smokeLook ??= billboard('smoke'), o = new THREE.Object3D();
+export function plumes(kind: 'fire' | 'smoke', list: { x: number; y: number; z: number; wide: number; tall: number }[], group, ghost = false) {
+  const mat = kind === 'fire' ? ghost ? ghostLook ??= billboard('fire', true) : fireLook ??= billboard('fire') : smokeLook ??= billboard('smoke'), o = new THREE.Object3D();
   card ??= new THREE.PlaneGeometry(1, 1);
   return sectors(list).map(part => {
     // Far to near, so smoke blends in the right order.

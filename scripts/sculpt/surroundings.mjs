@@ -5,19 +5,19 @@ const {sin,cos,atan2,hypot,abs,PI,max,min,floor,sqrt}=Math;
 // Everything that surrounds the endgame maps: cliffs, ice, sea rocks, wrecks and masonry.
 // The stone is a neutral grey, so each map tints it.
 const one=[{n:'root',at:[0,0,0]}];
-const S=(tris,...p)=>({bones:one,tris,pieces:p.map(([s,m,h=1])=>({s,m,b:'root',h}))});
+export const S=(tris,...p)=>({bones:one,tris,pieces:p.map(([s,m,h=1])=>({s,m,b:'root',h}))});
 const WALL=[15000,6500,1700],PROP=[12000,4500,1100];
 const ROCK={c:0x787470,rough:.9,wear:.7,vary:.65,wearR:1.5};
 const WOOD={c:0x6a5442,rough:.9,wear:.6,vary:.8,wearR:1,c2:0x8b8272,pick:(x,y,z,n)=>(n-.5)*4};
-const MASON={c:0x77716a,rough:.86,wear:.6,vary:.6,wearR:1.3};
-const h3=(x,y,z,s=0)=>{let n=Math.imul(x,374761393)^Math.imul(y,668265263)^Math.imul(z,1274126177)^Math.imul(s,1103515245);n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)/4294967296;};
+export const MASON={c:0x77716a,rough:.86,wear:.6,vary:.6,wearR:1.3};
+export const h3=(x,y,z,s=0)=>{let n=Math.imul(x,374761393)^Math.imul(y,668265263)^Math.imul(z,1274126177)^Math.imul(s,1103515245);n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)/4294967296;};
 /** Breaks a shape into tilted blocks with open joints. `sx` and `sy` are the block width and height. */
-const fracture=(a,sx,sy,depth,joint=1,tilt=.5,seed=0)=>disp(a,(x,y,z)=>{
+export const fracture=(a,sx,sy,depth,joint=1,tilt=.5,seed=0)=>disp(a,(x,y,z)=>{
   const X=x/sx+.35*noise(x*.03,y*.02,z*.03),Y=y/sy,Z=z/sx,i=floor(X),j=floor(Y),k=floor(Z);let d1=9,d2=9,o=0;
   for(let c=-1;c<2;c++)for(let b=-1;b<2;b++)for(let e=-1;e<2;e++){const u=i+c,v=j+b,w=k+e,px=u+.15+.7*h3(u,v,w,seed),py=v+.15+.7*h3(u,v,w,seed+1),pz=w+.15+.7*h3(u,v,w,seed+2),dx=X-px,dy=Y-py,dz=Z-pz,d=dx*dx+dy*dy+dz*dz;
     if(d<d1){d2=d1;d1=d;o=(h3(u,v,w,seed+3)-.5)*depth+tilt*depth*((h3(u,v,w,seed+4)-.5)*dx+(h3(u,v,w,seed+5)-.5)*dy*1.4+(h3(u,v,w,seed+6)-.5)*dz);}else if(d<d2)d2=d;}
   return o+joint*max(0,1-(sqrt(d2)-sqrt(d1))*7);},depth+joint);
-const grit=(a,amp,s=.2)=>disp(a,(x,y,z)=>amp*(fbm(x*s,y*s,z*s)-.5)*2,amp);
+export const grit=(a,amp,s=.2)=>disp(a,(x,y,z)=>amp*(fbm(x*s,y*s,z*s)-.5)*2,amp);
 /** Large tilted faces with a finer layer of cracks. */
 const craggy=(a,sx,sy,depth,seed=0)=>fracture(fracture(a,sx,sy,depth,.9,1.5,seed),sx*.42,sy*.4,depth*.3,.5,1.2,seed+31);
 /** Rock mass that narrows upwards, with an uneven plan and a broken top. */

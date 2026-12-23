@@ -9,3 +9,7 @@
 - The edge of the floor must be clear at a glance. Nothing down-screen of the floor may be taller than `tallest(edge.north(x, z))`, or it hides a fight. Smoke follows the same rule.
 - Rocks are scaled evenly, never squashed, and face the floor. Models in `crispNames` are drawn with hard facets.
 - Sculptures for the surroundings live in `scripts/sculpt/surroundings.mjs`. Bake them with `node scripts/sculpt/bake.mjs <name>`.
+- A Mirage keeps the layout, ground and scenery of its map. `mirageOf` in `data/surroundings.ts` only shifts the colours, so a new map needs no Mirage version of its own.
+- The Breach and Legion realms have their own plans in `engine/realmPlans.ts` (stops, chests, lamps, arena), about 1.5 times the old floor and monsters. Chests, reward soldiers and the boss stay the same in number. `render/astral/realms.ts` dresses them and the Simulacrum, with sculptures from `scripts/sculpt/realms.mjs`.
+- A `rotunda` in `LayoutFeature` is round floor, not an obstacle. Its walls follow the circle.
+- Code that swaps the map out for another place must save and restore `runtime.mapFeatures`, or old features shape the new edge.

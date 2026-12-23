@@ -18,7 +18,9 @@ import { effectiveSkillLevel, grantGemXp, reconcileEnergy } from '../state/gems'
 import { attackInterval, cocLinks, cocTiming, nextCocSpell } from './castOnCrit';
 import { onMirageKill } from './leagues/mirage';
 import { wishAmount } from '../data/mirage';
-import { deliriousPct, deliriumMitigation, onDeliriumEnemyKilled, reviveInSimulacrum } from './leagues/delirium';
+import { awakeningProtects, bankLoot, banksLoot, onMapCleared } from './leagues/deepEchoes';
+import { onDeepEchoEnemyKilled } from './leagues/deepEchoNodes';
+import { deliriousPct, deliriumDamage, deliriumMitigation, onDeliriumEnemyKilled, reviveInSimulacrum } from './leagues/delirium';
 import { simulation } from './clock';
 import { linkedMedium } from '../state/mediums';
 import { BASE_MONSTER_DAMAGE_T1, MAX_PLAYER_LEVEL } from '../data/constants';
@@ -2325,7 +2327,7 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
 
   spawnParticles(e.x, e.y, e.isBoss ? '#facc15' : '#f97316', e.isBoss ? 28 : 8);
   if (e.isBoss && runtime.secretRealm) onSecretRealmBossKilled(e);
-  else if (e.isBoss && !runtime.mirage && !runtime.inAbyssDepths && !runtime.bossRealm) {
+  else if (e.isBoss && !runtime.deepEcho && !runtime.mirage && !runtime.inAbyssDepths && !runtime.bossRealm) {
     if (runtime.mapTier >= state.maxTierUnlocked && state.maxTierUnlocked < 16) {
       state.maxTierUnlocked++;
       showLootBanner(`\uE134 BOSS SLAIN! TIER ${state.maxTierUnlocked} UNLOCKED!`, 'text-amber-300');
@@ -2340,6 +2342,7 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
         corrupted: !!runtime.mapCorrupted
       });
       rollSecretRealm(runtime.mapTier || 1);
+      onMapCleared(e);
     }
   }
   if (Math.random() < 0.20*(1+(st.gear.flaskGain || 0)/100)) runtime.player.flasks.hp = Math.min(5, runtime.player.flasks.hp + 1);
@@ -2348,6 +2351,7 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
   // League Kill Hooks (Breach / Abyss / Ritual)
   onDeliriumEnemyKilled(e);
   if (typeof onLeagueEnemyKilled === 'function') onLeagueEnemyKilled(e);
+  onDeepEchoEnemyKilled(e);
 
   let activePets = runtime.mapBlessedPets || [];
   let dropMult = 1;
@@ -2457,11 +2461,14 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
         if (tier >= 5) showLootBanner('✧ ' + card.name, 'text-fuchsia-200');
       }
     }
-    dropLootAt(e.x, e.y, iirMult * bossUniqBonus, {
+    const rarityBonus = iirMult * bossUniqBonus, bonuses = { lb, pb };
+    const lootOpts = {
       monster,
       source:dropSource, rarity:e.isBoss || e.isLeagueBoss ? 'boss' : e.rarity, tierBoost, petIds:activePets,
       keeper, dropMult:run ? overrealmDropMult(run) : dropMult, afterlightMods
-    }, { lb, pb });
+    };
+    if (banksLoot()) bankLoot({ rarityBonus, opts:lootOpts, bonuses });
+    else dropLootAt(e.x, e.y, rarityBonus, lootOpts, bonuses);
   }
   if (runtime.mode === 'map' && !runtime.inAbyssDepths && !runtime.bossRealm && e.rarity === 'rare' && (runtime.mapStats?.rareCorruptUniqChance || 0) > 0 && Math.random() < runtime.mapStats.rareCorruptUniqChance * quantity) {
     if (run) dropMult = overrealmDropMult(run);
@@ -2518,7 +2525,7 @@ export function gainXp(amt) {
 export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}) {
   combatRevision++;
   const p = runtime.player, st = getPlayerStats();
-  if (runtime.leagues?.delirium?.protection>0) return;
+  if (runtime.leagues?.delirium?.protection>0 || awakeningProtects()) return;
   if (st.shrineInvuln) {
     if ((p._invulnMsgCd || 0) <= 0) {
       spawnFloater(p.x, p.y - 30, '\uE100 DIVINE INVULN', '#fde047', false);
@@ -2831,7 +2838,7 @@ export function computeEnemyHitBonus(e: Record<string, any>, p: Record<string, a
   }
   if (e.shrineBuffId === 'shrine_brutal') add += 0.35;
   else if (e.shrineBuffId === 'shrine_gloom') add += 0.25;
-  return (1+deliriousPct(e)*0.003)*Math.min(2.0, 1 + add)*(1-(e.ailments?.sapEffect||0))*(ascendancyFlags().shaperOfWinter && e.ailments?.chillEffect > 0 ? 0.85 : 1);
+  return deliriumDamage(e)*Math.min(2.0, 1 + add)*(1-(e.ailments?.sapEffect||0))*(ascendancyFlags().shaperOfWinter && e.ailments?.chillEffect > 0 ? 0.85 : 1);
 }
 
 export function fireEnemyProjectile(

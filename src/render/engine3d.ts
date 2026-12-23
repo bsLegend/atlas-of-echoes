@@ -19,6 +19,7 @@ import { actorStage, newActor } from './astral/actors';
 import { Chip, Fire, Glow, Orb, Smoke, Spark, Star, Trail, effects, element, glow } from './astral/fx';
 import { chartMaterial, cloudTexture } from './astral/ground';
 import { moodOf } from './astral/moods';
+import { awakeningDarkness, awakeningShake } from '../engine/leagues/deepEchoes';
 import { postPipeline, skylight } from './astral/pipeline';
 import { governor, graphics } from './astral/quality';
 import { heroNames, loadSculpture, mobNames, propNames } from './astral/sculptures';
@@ -662,8 +663,10 @@ export const Engine3D = {
     this.lastDraw = t; this.frameAt = started;
     const { fx, actors, quality, frustum } = this;
     quality.refresh();
-    this.cam.position.set(p.x, 660 * zDist, p.y + 560 * zDist);
-    this.cam.lookAt(p.x, 12, p.y);
+    const shake = awakeningShake(), cx = p.x + (shake?.x || 0), cy = p.y + (shake?.y || 0);
+    this.cam.position.set(cx, 660 * zDist, cy + 560 * zDist);
+    this.cam.lookAt(cx, 12, cy);
+    this.dirLight.intensity = this.mood.power * (1 - .8 * awakeningDarkness());
     this.cam.updateMatrixWorld();
     this._projView ??= new THREE.Matrix4();
     this._projView.multiplyMatrices(this.cam.projectionMatrix, this.cam.matrixWorldInverse);
@@ -889,9 +892,9 @@ export const Engine3D = {
       const isItem = l.kind === 'item';
       const ut = isItem && l.item.rarity === 'unique' ? uniqueDropStyle(l.item) : null;
       const lt = isItem && l.item.rarity !== 'unique' ? (l.item.lootTier || 1) : 1;
-      const tier = (l.kind === 'card' || l.kind === 'gem' || l.kind === 'inverse') ? l.tier : medium ? 6 : !isItem ? CURRENCIES[l.curId].tier : (ut ? (ut.id===0?6:ut.id===1?5:ut.id===2?4:3) : lt>=5?5 : lt>=4?4 : l.item.rarity==='rare'?3:0);
+      const tier = (l.kind === 'card' || l.kind === 'gem' || l.kind === 'inverse' || l.kind === 'deepecho') ? l.tier : medium ? 6 : !isItem ? CURRENCIES[l.curId].tier : (ut ? (ut.id===0?6:ut.id===1?5:ut.id===2?4:3) : lt>=5?5 : lt>=4?4 : l.item.rarity==='rare'?3:0);
       if (tier < 2) return;
-      const col = (l.kind === 'card' || l.kind === 'gem' || l.kind === 'inverse') ? l.color : medium ? '#67e8f9' : !isItem ? CURRENCIES[l.curId].beam : (ut ? ut.beam : (lt>=4 ? LOOT_TIERS[lt].color : '#facc15'));
+      const col = (l.kind === 'card' || l.kind === 'gem' || l.kind === 'inverse' || l.kind === 'deepecho') ? l.color : medium ? '#67e8f9' : !isItem ? CURRENCIES[l.curId].beam : (ut ? ut.beam : (lt>=4 ? LOOT_TIERS[lt].color : '#facc15'));
       const h = tier >= 5 ? 240 : tier === 4 ? 155 : 95;
       pillar(l.x,l.y,h*1.25,tier >= 5 ? 9 : tier === 4 ? 6.5 : 4.5,col,tier >= 5 ? 1 : .7);
       if (tier >= 5) {
@@ -949,12 +952,17 @@ export const Engine3D = {
         if (br.state === 'done') return;
         const distP = Math.hypot(br.x - p.x, br.y - p.y);
         if (br.state === 'closed' && distP < 1200) {
-          placeProp('breach', br.x, br.y);
+          if (br.emerald) {
+            const beat = 1 + .08 * Math.sin(t * 2.6);
+            placeDisc(br.x, 1.8, br.y, 96 * beat, '#10b981', .3);
+            placeRing(br.x, 2.4, br.y, 104 * beat, '#6ee7b7', .92);
+            placeProp('breach', br.x, br.y, modelSizes.breach * 2.1 * beat);
+          } else placeProp('breach', br.x, br.y);
         } else if (br.state === 'open' || br.state === 'closing') {
           const rad = Math.max(12, br.radius);
-          placeDisc(br.x, 1.6, br.y, rad, '#7e22ce', 0.24);
-          placeRing(br.x, 2.2, br.y, rad * 0.56, '#c084fc', 0.36);
-          placeRing(br.x, 2.8, br.y, rad, '#e879f9', 0.92);
+          placeDisc(br.x, 1.6, br.y, rad, br.emerald ? '#047857' : '#7e22ce', br.emerald ? 0.12 : 0.24);
+          placeRing(br.x, 2.2, br.y, rad * 0.56, br.emerald ? '#34d399' : '#c084fc', 0.36);
+          placeRing(br.x, 2.8, br.y, rad, br.emerald ? '#6ee7b7' : '#e879f9', 0.92);
           (br.hands || []).forEach(h => {
             if (h.opened || Math.hypot(h.x - p.x, h.y - p.y) > 950) return;
             placeDisc(h.x, 2.3, h.y, 22, '#a855f7', 0.45);
@@ -1084,15 +1092,15 @@ export const Engine3D = {
         if (al.pts && al.pts.length > 1 && al.state !== 'done') {
           for (let k = 0; k < al.pts.length - 1; k++) {
             const p0 = al.pts[k], p1 = al.pts[k + 1];
-            placeBeam3D(p0.x, p0.y, p1.x, p1.y, 4, 2.2, '#2dd4bf', al.state === 'escort' ? 0.55 : 0.30);
+            placeBeam3D(p0.x, p0.y, p1.x, p1.y, 4, 2.2, al.cargo ? '#fbbf24' : '#2dd4bf', al.state === 'escort' ? 0.55 : 0.30);
           }
           const endPt = al.pts[al.pts.length - 1];
-          placeRing(endPt.x, 2.2, endPt.y, 26, '#5eead4', 0.65);
+          placeRing(endPt.x, 2.2, endPt.y, al.cargo ? 90 : 26, al.cargo ? '#fde68a' : '#5eead4', 0.65);
         }
         if (al.state === 'dormant') {
           poseAfterlight(placeProp('afterlight', al.x, al.y), al, t);
         } else if (al.state === 'escort' || al.state === 'finale') {
-          const auraCol = al.inAura ? '#2dd4bf' : '#94a3b8';
+          const auraCol = !al.inAura ? '#94a3b8' : al.cargo ? '#fbbf24' : '#2dd4bf';
           placeDisc(al.curX, 1.8, al.curY, al.auraR || 700, auraCol, al.inAura ? 0.06 : 0.025);
           placeRing(al.curX, 2.4, al.curY, al.auraR || 700, auraCol, al.inAura ? 0.68 : 0.36);
           poseAfterlight(placeProp('afterlight', al.curX, al.curY), al, t);

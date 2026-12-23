@@ -11,7 +11,7 @@ const bosses = {
   crimson_temple:'harbinger', burial_chambers:'harbinger', defiled_cathedral:'harbinger',
   strand:'harbinger', atoll:'harbinger', shore:'harbinger', underground_sea:'harbinger',
   jungle_valley:'brood', toxic_sewer:'brood', beach:'brood', tropical_island:'brood',
-  park:'brood', glacier:'brood', overrealm:'harbinger',
+  park:'brood', glacier:'brood', overrealm:'harbinger', echo_fog:'harbinger',
   glasswake_ovrin:'colossus', glasswake_facet:'brood', glasswake_last:'harbinger'
 } as const;
 
@@ -35,6 +35,7 @@ function family(e: Enemy): Family {
   if (e.deliriumBoss) return e.deliriumBoss === 'kosis' ? 'harbinger' : 'colossus';
   if (e.isLegionGeneral || e.ritualWaveId != null && e.isLeagueBoss) return 'champion';
   if (e.isAbyssBoss || e.isAfterlightBoss) return 'soulweaver';
+  if (e.mirrorEcho) return bosses[e.biomeId] ?? 'colossus';
   if (e.isLeagueBoss) {
     if (e.isAbyss || e.overrealmRole === 'hunter') return 'behemoth';
     if (e.isBreach || e.overrealmRole === 'keeper') return 'harbinger';
@@ -55,7 +56,7 @@ const bossGlow = {
   crimson_temple:0xe256ff, burial_chambers:0x95ffca, defiled_cathedral:0xad72ff,
   strand:0x58efe9, atoll:0x99dbff, shore:0x6cb3ff, underground_sea:0x52d3ff,
   jungle_valley:0xe7d652, toxic_sewer:0xbaff39, beach:0xffb981,
-  tropical_island:0xff8653, park:0x65ef72, glacier:0x92edff, overrealm:0xb699ff,
+  tropical_island:0xff8653, park:0x65ef72, glacier:0x92edff, overrealm:0xb699ff, echo_fog:0xe9e4ff,
   glasswake_ovrin:0xffb3a0, glasswake_facet:0x8dffe0, glasswake_last:0xf2fffb
 };
 

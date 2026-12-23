@@ -94,6 +94,8 @@ const createRuntime = (): RuntimeState => ({
   inAbyssDepths: false,
   overrealm: null,
   secretRealm: false,
+  deepEcho: null,
+  deepEchoAwakening: null,
   savedParentMap: null,
   depthsState: null,
   bossRealm: null,

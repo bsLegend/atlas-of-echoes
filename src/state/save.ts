@@ -12,7 +12,8 @@ import { DEFAULT_SKILL_KEYS, defaultControls, restoreControls, validSkillKeys } 
 import { ACTIVATION_MEDIUMS, acceptsMedium, mediumUnits } from '../data/supports';
 import { reconcileAscendancy } from '../engine/ascendancy';
 import { emit } from '../events';
-import { MAX_SAVE_SLOTS, type BaseClassId, type CharacterSaveSlot, type SaveFileContainer, type SaveState, type Item, type AtlasLoadout, type PactspiritLoadout } from '../types';
+import { DEEP_ECHO_CLEARS, DEEP_ECHO_IMPLICITS, DEEP_ECHO_MODS, DEEP_ECHO_NODE_IDS } from '../data/deepEchoes';
+import { MAX_SAVE_SLOTS, type DeepEchoItem, type DeepEchoMod, type DeepEchoSaveState, type BaseClassId, type CharacterSaveSlot, type SaveFileContainer, type SaveState, type Item, type AtlasLoadout, type PactspiritLoadout } from '../types';
 
 import { ATLAS_MAX_POINTS, ATLAS_NODE_MAP, ATLAS_QUESTS, ATLAS_QUEST_PASSIVE_POINTS } from '../data/atlasTree';
 
@@ -94,6 +95,56 @@ export function getDeathXpLossPct(playerLevel) {
   return 0.10;
 }
 
+export function createDefaultDeepEchoState(): DeepEchoSaveState {
+  return {
+    awakened: false,
+    t16BossClears: 0,
+    starUnlocked: false,
+    warpSeen: false,
+    clearedNodes: [],
+    repeatUnlocked: false,
+    dryStreak: 0,
+    inventory: [],
+    socketedUid: null,
+    nodeClears: {},
+  };
+}
+
+export function sanitizeDeepEchoes(raw: any): DeepEchoSaveState {
+  const clean = createDefaultDeepEchoState();
+  if (!raw || typeof raw !== 'object') return clean;
+  const count = (n: unknown, max = Infinity) => Math.min(max, Math.max(0, Math.floor(Number(n)) || 0));
+  // Saved affixes keep only their id, so later balance changes reach old Deepechoes.
+  const mods = (list: unknown, kind: DeepEchoMod['kind'], cap: number) => {
+    const ids = new Set(Array.isArray(list) ? list.map(m => m?.id) : []);
+    return [...ids].map(id => DEEP_ECHO_MODS.find(m => m.kind === kind && m.id === id)).filter(Boolean).slice(0, cap).map(m => ({ ...m }));
+  };
+  const seen = new Set<string>();
+  for (const it of Array.isArray(raw.inventory) ? raw.inventory : []) {
+    if (typeof it?.uid !== 'string' || seen.has(it.uid) || !['normal', 'magic', 'rare'].includes(it.rarity)) continue;
+    seen.add(it.uid);
+    const cap = it.rarity === 'rare' ? 3 : it.rarity === 'magic' ? 1 : 0;
+    const implicit = DEEP_ECHO_IMPLICITS.find(m => m.id === it.vaalImplicit?.id);
+    const item: DeepEchoItem = {
+      uid: it.uid, name: typeof it.name === 'string' ? it.name.slice(0, 80) : 'Deepecho', rarity: it.rarity, tier: 17,
+      prefixes: mods(it.prefixes, 'prefix', cap), suffixes: mods(it.suffixes, 'suffix', cap),
+      corrupted: it.corrupted === true, vaalImplicit: implicit ? { ...implicit } : null,
+      locked: it.locked === true, createdAt: count(it.createdAt)
+    };
+    clean.inventory.push(item);
+  }
+  clean.awakened = raw.awakened === true;
+  clean.t16BossClears = count(raw.t16BossClears, DEEP_ECHO_CLEARS);
+  clean.starUnlocked = raw.starUnlocked === true || clean.t16BossClears >= DEEP_ECHO_CLEARS;
+  clean.warpSeen = raw.warpSeen === true;
+  clean.clearedNodes = DEEP_ECHO_NODE_IDS.filter(id => Array.isArray(raw.clearedNodes) && raw.clearedNodes.includes(id));
+  clean.repeatUnlocked = clean.clearedNodes.length === DEEP_ECHO_NODE_IDS.length;
+  clean.dryStreak = count(raw.dryStreak);
+  clean.socketedUid = seen.has(raw.socketedUid) ? raw.socketedUid : null;
+  for (const id of DEEP_ECHO_NODE_IDS) if (count(raw.nodeClears?.[id])) clean.nodeClears[id] = count(raw.nodeClears[id]);
+  return clean;
+}
+
 export function createNewSave(classId) {
   const cls = CLASSES[classId] || CLASSES.berserker;
   const hero = {
@@ -124,6 +175,7 @@ export function createNewSave(classId) {
     },
     divinationCards: {},
     inventory: [],
+    deepEchoes: createDefaultDeepEchoState(),
     unlockedSkills: { [cls.starter]: 1, [cls.dash]: 1 },
     skillSockets: { [cls.starter]: 1, [cls.dash]: 1 },
     skillKeys: [...DEFAULT_SKILL_KEYS],
@@ -584,6 +636,7 @@ export function migrateSave(p) {
   p.delirium = { maxSimulacrumWave: Math.min(15, Math.max(0, p.delirium?.maxSimulacrumWave | 0)) };
   p.secretRealm = p.secretRealm && Number.isFinite(p.secretRealm.tier)
     ? { tier: Math.max(1, Math.min(16, Math.floor(p.secretRealm.tier))), seen: p.secretRealm.seen === true } : null;
+  p.deepEchoes = sanitizeDeepEchoes(p.deepEchoes);
   if (!p.craftedMap || typeof p.craftedMap !== 'object') {
     p.craftedMap = { tier: 1, rarity: 'normal', mods: [], corrupted: false, vaalImplicit: null };
   } else {

@@ -15,6 +15,7 @@ export function filterKey(entry): string {
     case 'currency': return 'currency:' + entry.curId;
     case 'card': return 'card:' + entry.cardId;
     case 'inverse': return 'inverse';
+    case 'deepecho': return 'deepecho';
     case 'gem': return 'gem:' + entry.gem?.gemId;
     case 'medium': return 'medium:' + entry.gem?.mediumId + ':' + entry.gem?.tier;
     case 'item': {
@@ -53,6 +54,7 @@ function buildRules() {
   for (const cur of Object.values(CURRENCIES).sort((a,b) => b.tier - a.tier || a.name.localeCompare(b.name))) {
     add('Currency', 'Currency · Tier ' + cur.tier, cur.name, { kind:'currency', curId:cur.id });
   }
+  add('Currency', 'Deep Echoes', 'Deepecho', { kind:'deepecho' });
   for (const card of cards) add('Cards', 'Divination cards', card.name, { kind:'card', cardId:card.id });
   for (const [gemId, gem] of Object.entries(SUPPORT_GEMS)) {
     if (gem.dropOnly) add('Gems', 'Support gems', gem.name, { kind:'gem', gem:{ gemId } });

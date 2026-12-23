@@ -10,6 +10,7 @@ import { ATLAS_LEAGUE_META } from '../data/atlasTree';
 import { drawEventBadge } from './eventArt';
 
 import { passesLootFilter } from '../engine/loot';
+import { deepEchoPings } from '../engine/leagues/deepEchoNodes';
 
 import { canvas, ctx, miniCanvas, miniCtx } from './canvas';
 
@@ -48,7 +49,7 @@ export const MINIMAP_CUR_COLORS = {
 
 export function getMinimapLootMarker(l) {
   if (!l || !passesLootFilter(l)) return null;
-  if ((l.kind === 'card' || l.kind === 'gem' || l.kind === 'inverse')) return { shape:'star', color:l.color, r:5 };
+  if ((l.kind === 'card' || l.kind === 'gem' || l.kind === 'inverse' || l.kind === 'deepecho')) return { shape:'star', color:l.color, r:5 };
   if (l.kind === 'medium') return { shape:'star', color:'#67e8f9', r:6 };
   if (l.kind === 'currency') {
     if (l.curId === 'gold') return null;
@@ -245,6 +246,7 @@ export function renderMinimap() {
       miniCtx.fill();
     }
   }
+  drawEchoPings(miniCtx, toMx, toMy, 5, 5, mw - 5, mh - 5);
   miniCtx.fillStyle = '#38bdf8';
   miniCtx.fillRect(toMx(runtime.player.x)-2, toMy(runtime.player.y)-2, 4, 4);
 
@@ -337,6 +339,7 @@ export function renderTabOverlay() {
   });
   if (runtime.mode === 'map' && runtime.leagues) {
     drawLeagueMarkers(ctx, x => ox + x/TILE_SIZE*sc, y => oy + y/TILE_SIZE*sc, 28);
+    drawEchoPings(ctx, x => ox + x/TILE_SIZE*sc, y => oy + y/TILE_SIZE*sc, 12, 12, canvas.width - 12, canvas.height - 12);
   }
   if (runtime.mode === 'map') {
     ctx.font = 'bold 12px AtlasSigils, Inter'; ctx.textAlign = 'center';
@@ -380,6 +383,32 @@ export function renderTabOverlay() {
   ctx.fillStyle = 'rgba(226,232,240,0.78)';
   ctx.fillText(`Arrow Keys: Shift Center • +/-: Zoom (${Math.round(zoom * 100)}%) • 0 / Home: Reset • Tab: Close`, cw / 2, Math.max(24, ch - 126));
   ctx.restore();
+}
+
+/** Rings around the current objectives. Beyond the rim they turn into arrows. */
+function drawEchoPings(c: CanvasRenderingContext2D, mapX: (x: number) => number, mapY: (y: number) => number,
+  left: number, top: number, right: number, bottom: number) {
+  if (!runtime.deepEcho) return;
+  c.save();
+  const beat = (simulation.time * 1.2) % 1;
+  for (const ping of deepEchoPings()) {
+    const x = mapX(ping.x), y = mapY(ping.y);
+    const ex = Math.min(right, Math.max(left, x)), ey = Math.min(bottom, Math.max(top, y));
+    c.fillStyle = c.strokeStyle = ping.color;
+    if (ex === x && ey === y) {
+      c.globalAlpha = 1 - beat;
+      c.lineWidth = 1.6;
+      c.beginPath(); c.arc(x, y, 6 + 8 * beat, 0, 2 * Math.PI); c.stroke();
+      c.globalAlpha = 1;
+      continue;
+    }
+    c.save();
+    c.translate(ex, ey);
+    c.rotate(Math.atan2(y - ey, x - ex));
+    c.beginPath(); c.moveTo(4, 0); c.lineTo(-5, 5); c.lineTo(-5, -5); c.fill();
+    c.restore();
+  }
+  c.restore();
 }
 
 function drawLeagueMarkers(

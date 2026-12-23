@@ -1,4 +1,6 @@
 import { hint, keyHints } from './keyHints';
+import type { LeagueArt } from '../render/leagueArt';
+import { awakeningDarkness } from '../engine/leagues/deepEchoes';
 import { getSkillSockets } from '../engine/combat';
 import { gemArt } from './gemArt';
 import { bladeInterval } from '../engine/bladeVortex';
@@ -178,6 +180,12 @@ export function recordDropFeed(entry) {
     color = cur.beam || cur.color || '#fbbf24';
     tier = cur.tier || 0;
     addAmt = Math.max(1, Math.round(entry.amt || 1));
+  } else if (entry.kind === 'deepecho') {
+    key = 'deepecho';
+    icon = '✧';
+    label = 'Deepecho';
+    color = entry.color;
+    tier = 5;
   } else if (entry.kind === 'item' && entry.item) {
     const it = entry.item;
     if (it.rarity === 'unique') {
@@ -544,8 +552,33 @@ function updateDeliriumHUD() {
   document.getElementById('mistProgress').style.width=Math.max(0,100*progress)+'%';
   setHudText('mistHint',s ? (s.fighting ? left+' left · '+[...new Set(s.mods)].map(m=>m+' ×'+s.mods.filter(x=>x===m).length).join(' · ')
     : s.wave===15?'Complete · [T] Return':'[F] Start wave '+(s.wave+1)) :
-    d.mode==='map'?'Permanent fog · Loot drops each tier':d.paused?'Fog paused':!pct?'Return to fog · '+d.outOfFogTimer.toFixed(1)+'s':
+    d.banked?'Unbroken fog · Rewards burst when the boss dies':d.mode==='map'?'Permanent fog · Loot drops each tier':d.paused?'Fog paused':!pct?'Return to fog · '+d.outOfFogTimer.toFixed(1)+'s':
     d.lb.deliriumEndless?'Endless fog':d.innerR?'Stay ahead of the silver ring':'Fog recedes in '+Math.ceil(18+d.lb.deliriumDelay-d.elapsed)+'s');
+}
+
+function updateEchoVeils() {
+  const run = runtime.deepEcho;
+  const outside = run?.trainStarted && !run.completed && !run.objectiveFailed && run.tetherGrace < 1;
+  for (const [id, level] of [['deepEchoVeil', awakeningDarkness()], ['tetherVeil', outside ? 1 - .75 * run.tetherGrace : 0]] as const) {
+    const veil = document.getElementById(id), opacity = level.toFixed(2);
+    if (veil.style.opacity !== opacity) veil.style.opacity = opacity;
+  }
+}
+
+/** Shows a league objective, or hides the pill without a message. */
+export function setLeaguePill(message: string, league: LeagueArt | null) {
+  const pill = document.getElementById('leagueHudPill');
+  if (!pill) return;
+  // Rewriting an unchanged class still makes the Tailwind runtime rescan the page.
+  if (pill.classList.contains('hidden') === !!message) pill.classList.toggle('hidden', !message);
+  if (!message) return;
+  const badge = document.getElementById('leagueHudBadge') as HTMLImageElement;
+  if (badge.hidden !== !league) badge.hidden = !league;
+  const src = './assets/leagues/' + league + '-badge.png';
+  if (league && badge.getAttribute('src') !== src) badge.src = src;
+  const label = document.getElementById('leagueHudText');
+  const text = keyHints(message);
+  if (label.textContent !== text) label.textContent = text;
 }
 
 export function updateBarsHUD() {
@@ -553,6 +586,7 @@ export function updateBarsHUD() {
   if (editHideout.hidden !== (runtime.mode !== 'hideout')) editHideout.hidden = runtime.mode !== 'hideout';
   updateDeliriumHUD();
   updateOverrealmHUD();
+  updateEchoVeils();
   const panel = document.getElementById('mirageHud');
   const run = runtime.mirage;
   const entry = runtime.leagues?.mirage;

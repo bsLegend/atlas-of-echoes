@@ -1050,6 +1050,7 @@ export interface SaveState {
   craftedMap: MapItem;
   /** A secret realm waiting in the map device. `seen` once its reveal has played. */
   secretRealm?: { tier: number; seen: boolean } | null;
+  deepEchoes?: DeepEchoSaveState;
   shopStock: any[];
   lootFilter: string;
   /** First matching non-unique gear rule wins, per loot filter preset. */
@@ -1203,6 +1204,121 @@ export interface TotemInstance {
   createdTick: number;
 }
 
+export type DeepEchoNodeId =
+  | 'usurpers_wake'      // Node 1: Empowered Rogue Exiles
+  | 'unbroken_fog'       // Node 2: Permanent 200% Delirious (Center)
+  | 'green_maw'          // Node 3: Abyss x Breach
+  | 'mourning_engine'    // Node 4: Afterlight x Expedition Train
+  | 'blood_convoy';      // Node 5: Ritual x Outlaw
+
+export interface DeepEchoMod {
+  id: string;
+  kind: 'prefix' | 'suffix' | 'implicit';
+  label: string;
+  desc: string;
+  /** Optional node IDs this affix specifically amplifies (highlighted in UI). */
+  synergyNodes?: DeepEchoNodeId[];
+  /** Standard map-mod fields reused by computeMapTotals */
+  pack?: number;
+  hp?: number;
+  dmg?: number;
+  turbo?: number;
+  multiproj?: number;
+  extraElem?: string;
+  extraRares?: number;
+  ground?: string;
+  elemWeak?: number;
+  mobCrit?: number;
+  iiq?: number;
+  iir?: number;
+  /** Deep Echo specific modifiers */
+  rewardMultPct?: number;      // Scales Tribute, Burial Cargo, Delirium bar rate, or Splinters
+  extraEvents?: number;        // +1 Outlaw Car, +1 Breach Boss, or +1 Burial Site
+  echoDupChance?: number;      // % chance to duplicate a dropped Deepecho
+  reducedRecoveryPct?: number; // Reduced player life/ES/mana recovery
+  enemyPenPct?: number;        // Enemy elemental penetration
+  volatileOrbs?: boolean;      // Monsters spawn volatile echo orbs on death
+}
+
+export interface DeepEchoItem {
+  uid: string;
+  name: string;
+  rarity: 'normal' | 'magic' | 'rare';
+  tier: 17;
+  prefixes: DeepEchoMod[];
+  suffixes: DeepEchoMod[];
+  corrupted: boolean;
+  vaalImplicit: DeepEchoMod | null;
+  locked?: boolean;
+  createdAt: number;
+}
+
+export interface DeepEchoSaveState {
+  /** True after the first T16 boss kill awakening animation has played. */
+  awakened: boolean;
+  /** Counts T16 map completions (0..50). Capped at 50 for the fracture unlock. */
+  t16BossClears: number;
+  /** True once t16BossClears >= 50 and the Map Device fractures. */
+  starUnlocked: boolean;
+  /** True once the player has clicked "Travel Deeper" at least once (allows skipping long warp). */
+  warpSeen: boolean;
+  /** Node IDs cleared at least once during the initiation phase. */
+  clearedNodes: DeepEchoNodeId[];
+  /** True once all 5 nodes are in clearedNodes. Enables consuming Deepechoes to repeat any node. */
+  repeatUnlocked: boolean;
+  /** Tracks consecutive T16 boss kills without a Deepecho drop (for optional bad-luck safety). */
+  dryStreak: number;
+  /** Itemized Deepecho maps held in the dedicated Inventory tab. */
+  inventory: DeepEchoItem[];
+  /** Optional last-socketed Deepecho UID in the Star Menu. */
+  socketedUid: string | null;
+  /** Per-node completion counts for stats/codex tracking. */
+  nodeClears: Partial<Record<DeepEchoNodeId, number>>;
+}
+
+/** Live state of a T17 encounter. Null outside the Deep Echoes. */
+export interface DeepEchoRun {
+  active: boolean;
+  nodeId: DeepEchoNodeId;
+  isFirstClear: boolean;
+  echoItem: DeepEchoItem | null;
+  objectiveFailed?: boolean;
+  // Node 1: Usurpers' Wake
+  exilesTotal?: number;
+  exilesKilled?: number;
+  // Node 2: Unbroken Fog
+  deliriumPhase?: number; // 0, 1 (66%), 2 (33%)
+  // Node 3: Green Maw
+  breachHandOpened?: boolean;
+  breachExpansion?: number; // 0..1
+  abyssPitsTotal?: number;
+  abyssPitsCleared?: number;
+  breachBossesTotal?: number;
+  breachBossesKilled?: number;
+  // Node 4: Mourning Engine
+  trainStarted?: boolean;
+  trainProgress?: number; // 0..1 along rail loop
+  trainSpeed?: number;
+  tetherGrace?: number;   // 0..1 (1 = full, 0 = snap/fail)
+  tetherMaxSec?: number;  // 7.0s default
+  remnantsChosen?: string[];
+  cargoLootBuffer?: any[];
+  // Node 5: Blood Convoy
+  ritualsTotal?: number;
+  ritualsCompleted?: number;
+  activeRitualIdx?: number | null;
+  carsArmedThisRitual?: number;
+  carsTotalThisRitual?: number;
+  tributePool?: number;
+  contrabandBonus?: number;
+  /** computeDeepEchoTotals of the consumed Deepecho. */
+  totals: import('./data/deepEchoes').DeepEchoTotals;
+  /** Set once the objective is met and its rewards have dropped. */
+  completed?: boolean;
+  /** State of the current node that no other module reads. */
+  data: Record<string, any>;
+}
+
 export interface RuntimeState {
   cursedGrounds:CursedGroundZone[];
   doomBlastCharges:number;
@@ -1318,6 +1434,9 @@ export interface RuntimeState {
   overrealm: OverrealmRun | null;
   /** The current map is the secret realm. */
   secretRealm: boolean;
+  deepEcho?: DeepEchoRun | null;
+  /** The first T16 kill shakes the camera and darkens the world. `t` counts seconds of simulation time. */
+  deepEchoAwakening?: { t: number } | null;
   savedParentMap: any;
   depthsState: any;
   bossRealm: any;

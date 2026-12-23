@@ -11,6 +11,7 @@ import { castSkill } from '../engine/combat';
 import { enterBossRealm, type BossRealmId } from '../engine/leagues/bossRealms';
 import { craftStrongbox, openStrongbox } from '../engine/mapEvents';
 import { toggleHudDrawer } from './hud';
+import { craftEcho, launchEcho, selectEchoNode, setEchoFilter, showEchoTooltip, socketEcho, toggleEchoLock, travelDeeper } from './modals/deepEchoModal';
 import { closeModal, openModal } from './modals/modalManager';
 import {
   closeOutlawSequenceIndex,
@@ -150,6 +151,8 @@ function triggerTooltip(el: HTMLElement, ev: MouseEvent): void {
     const idx = Number(el.dataset.idx);
     const item = state?.inventory?.[idx];
     if (item) showTooltip(ev, item, { compare: true, compareSlot: el.dataset.compareSlot, hint: el.dataset.hint || 'Click card to Equip • \uE103 to Lock • \uE10F to Craft' });
+  } else if (kind === 'deepecho') {
+    showEchoTooltip(ev, el.dataset.uid);
   } else if (kind === 'item-codex') {
     showCodexUniqueTooltip(ev, el.dataset.uid || '');
   } else if (kind === 'item-shop') {
@@ -248,6 +251,13 @@ export function initDelegation(): void {
       case 'end-delirium': endDelirium(); break;
       case 'enter-simulacrum': if (enterSimulacrum()) closeModal(); break;
       case 'launch-map': launchSelectedMap(); break;
+      case 'travel-deeper': travelDeeper(); break;
+      case 'echo-node': selectEchoNode(arg); break;
+      case 'echo-craft': craftEcho(arg); break;
+      case 'echo-enter': launchEcho(); break;
+      case 'echo-socket': socketEcho(arg); break;
+      case 'echo-filter': setEchoFilter(arg); break;
+      case 'echo-lock': toggleEchoLock(arg); break;
       case 'open-rift': revealRift(); break;
       case 'leave-rift': leaveRift(); break;
       case 'enter-secret-realm': enterRift(); break;
@@ -464,6 +474,7 @@ export function initDelegation(): void {
     if ((el instanceof HTMLSelectElement || el instanceof HTMLInputElement) && el.dataset.graphic) changeGraphic(el, true);
     if (el instanceof HTMLSelectElement && el.closest('#gearConditions, #gearTarget')) changeGearCondition(el);
     if (el instanceof HTMLSelectElement && el.id === 'petSort') renderPetRoster();
+    if (el instanceof HTMLSelectElement && el.id === 'echoSocket') socketEcho(el.value);
     if (el instanceof HTMLInputElement && el.id === 'pactspiritLoadoutName') renamePactspiritLoadout(el.value);
   });
 

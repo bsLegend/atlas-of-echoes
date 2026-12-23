@@ -53,6 +53,12 @@ export const moods: Record<string, Mood> = {
   mirage: { ...sunset, key: '#ffdcbc', sky: '#8c88a0', bounce: '#5c463c', shade: '#30243a', fog: '#20161f', mist: '#ffd0b8', haze: .1 },
   breach_domain: { ...moon, key: '#e4d0f4', sky: '#6c5890', bounce: '#281a30', shade: '#24183a', fog: '#0e0818', mist: '#c090f0' },
   simulacrum: { ...overcast, key: '#d8d8e0', power: 2, sky: '#7c7c8c', bounce: '#2c2c34', shade: '#22222c', fog: '#15151b', mist: '#d0d0dc', haze: .26 },
+  // Deep Echoes. The Unbroken Fog is silver and violet, so crimson and gold warnings stand out.
+  echo_usurpers: { ...evening, key: '#ffc0b8', power: 2.6, sky: '#80708c', bounce: '#4a2c34', shade: '#281c2c', fog: '#180f18', mist: '#ff9aa8', haze: .08 },
+  echo_maw: { ...canopy, key: '#d8f4cc', power: 2.5, sky: '#5c8a74', bounce: '#1c3826', shade: '#142a20', fog: '#07130d', mist: '#7dffac', haze: .11 },
+  echo_engine: { ...evening, key: '#ffd79a', power: 2.8, sky: '#7c7888', bounce: '#4a3820', shade: '#262030', fog: '#17120f', mist: '#ffd88c' },
+  echo_convoy: { ...candlelit, key: '#ffb8a8', power: 2.3, sky: '#705868', bounce: '#3c1a1e', shade: '#28141e', fog: '#12060a', mist: '#ff7c84', haze: .09, lamp: 1 },
+  echo_fog: { ...overcast, key: '#ece6ff', power: 2.1, sky: '#8a84ac', bounce: '#34304a', shade: '#28243c', fog: '#1a1828', mist: '#dcd6ff', haze: .24, lamp: .8 },
   overrealm: { ...moon, key: '#dcd6f0', sky: '#6c6896', bounce: '#201a30', shade: '#20203a', fog: '#090a18', mist: '#a8b0e8' }
 };
 

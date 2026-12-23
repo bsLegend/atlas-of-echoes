@@ -37,6 +37,7 @@ export const MAX_DODGE = 75;
 
 export function getPlayerStats(): Record<string, any> {
   const asc = ascendancyFlags();
+  const recovery = 1 - (runtime.mode === 'map' ? runtime.mapStats?.reducedRecoveryPct || 0 : 0) / 100;
   const cls = CLASSES[state.classId], lvl = state.level;
   let hp = cls.hp + (lvl-1)*24, mp = cls.mp + (lvl-1)*7, es = 0;
   const classDamage = cls.dmg + (lvl-1)*4.2;
@@ -784,7 +785,7 @@ export function getPlayerStats(): Record<string, any> {
     meleeCritMulti:uniques.has('abyssus') ? state.equipped.helm?.stats?.critMulti || 0 : 0,
     squireActive:uniques.has('squire') && state.equipped.weapon?.handedness === '1h' && !state.equipped.weapon.bricked,
     elementRes, rawElementRes, maxElementRes,
-    mpRegenMult:(gear.manaRegenRate || 0)/100 + (asc.harmonyWithin ? 1.25 : 1) + arcaneSurgeManaRegen/100,
+    mpRegenMult:recovery*((gear.manaRegenRate || 0)/100 + (asc.harmonyWithin ? 1.25 : 1) + arcaneSurgeManaRegen/100),
     str, dex, int, accuracy,
     attackCrit:(gear.attackCrit || 0)+accuracy/100,
     frenzyDamage, frenzySpeed, attackSpeedBonus:(warlord ? 10 : 0)+bonuses.rush+(gear.attackSpeed || 0),
@@ -792,7 +793,7 @@ export function getPlayerStats(): Record<string, any> {
     actionOnlySpeed,
     actionSpeed: (1+actionOnlySpeed/100)*(chilled ? 0.65 : 1),
     castSpeedBonus:(bonuses.haste ? 35 : bonuses.cast)+(gear.castSpeed || 0),
-    fullLife, season:bonuses.season, lifeRecovery:asc.graspingWounds ? 1.2 : 1,
+    fullLife, season:bonuses.season, lifeRecovery:recovery*(asc.graspingWounds ? 1.2 : 1),
     spellIncrease:rathpith*2+voidbatCount*effPower*25+(gear.spellDamage || 0)+bonuses.spell + (asc.beidatsGaze ? Math.floor(fullLife/40) : 0),
     spellCritBaseBonus:rathpith/10+(gear.spellCrit || 0)+(asc.sunderTheFlesh ? Math.max(0,15-cls.crit)*(1+powerCrit*0.5) : 0),
     maxHp, maxEs, maxMp, effectiveMaxMp, reservedMpPct, reservedLifePct, auraCosts, physDr: Math.min(maxPhysDr, physDr), elemDr: Math.min(75, elemDr),
@@ -800,7 +801,7 @@ export function getPlayerStats(): Record<string, any> {
     maxEnd, maxFrenzy, maxPower, effEnd, effFrenzy, effPower, chargeDurPct,
     endOnHit, endOnKill, frenzyOnKill, frenzyOnHit, frenzyOnShatter, powerOnCrit, powerOnKill,
     pridePct, prideRadius: pridePct ? AURAS.pride.range * (1 + aoe / 100) : 0,
-    esRechargeDelay, esRechargeMult, skillsCostEs:uniques.has('whispers_of_infinity'), skillCostMult:a(29026) ? .7 : 1,
+    esRechargeDelay, esRechargeMult:esRechargeMult*recovery, skillsCostEs:uniques.has('whispers_of_infinity'), skillCostMult:a(29026) ? .7 : 1,
     purityImmune, activeAuras, auraEffMult, auraEffPct, grantedAuraId, grantedAuraLvl, effectiveAuraLevels,
     physAsExtraFire, lifeRegenPct, moreDot, skillDurationPct, moreSpellDmg, spellCritPct,
     activeShrines, shrineEffectMult, shrineProjSpeedMult, shrineMoreDmg, shrineKnockback, shrineDiamond, shrineEcho,

@@ -11,7 +11,8 @@ import { updateTotems, damageTotem, enemyTarget } from './totems';
 import { effectiveSkillLevel } from '../state/gems';
 import { SKILLS } from '../data/skills';
 import { weaponError } from '../data/weapons';
-import { deliriousPct, deliriumMitigation, sweepHitsPlayer, updateNightmare } from './leagues/delirium';
+import { awakeningShake, tickAwakening } from './leagues/deepEchoes';
+import { deliriumDamage, deliriumMitigation, sweepHitsPlayer, updateNightmare } from './leagues/delirium';
 import { simulation } from './clock';
 import { fits, projectileWallTime } from './placement';
 import { updatePendingEncounter } from './pactspirits';
@@ -86,6 +87,7 @@ function kineticImpact(pr, damage=pr.dmg, map=pr.dmgMap) {
 export function update(dt) {
   updatePendingEncounter();
   if (runtime.modalOpen) return;
+  if (tickAwakening(dt)) return;
   if (runtime.mode === 'map') {
     runtime.mapTime = (runtime.mapTime || 0) + dt;
     if (Array.isArray(runtime.damageLog) && runtime.damageLog.length) {
@@ -761,7 +763,7 @@ export function update(dt) {
     if (!timeScale) continue;
     const actionDt = dt*timeScale;
     if (canAttack && runtime.leagues.delirium) updateNightmare(e,actionDt,dist);
-    const outgoing = (1+deliriousPct(e)*0.003)*(st.asc.shaperOfWinter && a?.chillEffect ? 0.85 : 1)*(1-(a?.sapEffect||0));
+    const outgoing = deliriumDamage(e)*(st.asc.shaperOfWinter && a?.chillEffect ? 0.85 : 1)*(1-(a?.sapEffect||0));
     if (e.shrineBuffId === 'shrine_replenish' && e.hp > 0 && e.hp < e.maxHp && !(e.bloodCurse>0)) {
       e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.04 * dt);
     }
@@ -1519,6 +1521,11 @@ export function update(dt) {
   const camZ = runtime.cam.zoom || 1;
   runtime.cam.x = p.x - (canvas.width / 2) / camZ;
   runtime.cam.y = p.y - (canvas.height / 2) / camZ;
+  const shake = awakeningShake();
+  if (shake) {
+    runtime.cam.x += shake.x;
+    runtime.cam.y += shake.y;
+  }
   updateBarsHUD();
   updateDropFeed(dt);
   prepareDamage(st,dt);

@@ -483,11 +483,12 @@ export function update(dt) {
   }
 
   if ((p.freezeT || 0) <= 0) {
-    for (let i = 0; i < state.hotbar.length; i++) {
+    const heldSkills = state.hotbar.filter((id, i) => {
       const code = state.skillKeys[i];
-      const held = code === 'RMB' ? runtime.mouse.right : runtime.keys[code];
-      if (held && state.hotbar[i]) castSkill(state.hotbar[i], runtime.mouse.wx, runtime.mouse.wy);
-    }
+      return id && (code === 'RMB' ? runtime.mouse.right : runtime.keys[code]);
+    });
+    if (!heldSkills.includes(runtime.manaWaiting)) runtime.manaWaiting = null;
+    for (const id of heldSkills) castSkill(id, runtime.mouse.wx, runtime.mouse.wy, false, null, 1, { held:true });
   }
 
   // Fog of War

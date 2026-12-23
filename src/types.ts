@@ -1286,6 +1286,8 @@ export interface RuntimeState {
   skillCharges?: Record<string, number>;
   skillChargeMax?: Record<string, number>;
   skillChargeUseLock?: Record<string, number>;
+  /** Held skill that is ready but short on mana. Other held skills save mana for it. */
+  manaWaiting?: string | null;
   movementGlobalCooldown: number;
   movementGlobalCooldownMax: number;
   resoluteReduction: number;

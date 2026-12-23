@@ -4,7 +4,7 @@ import type { Bone, Sculpture3D } from './sculptures';
 
 const { sin, cos, max, abs, PI, hypot } = Math;
 export const FRAMES = 48;
-export const clips = ['idle', 'run', 'strike', 'strike2', 'spin', 'cast'] as const;
+export const clips = ['idle', 'run', 'strike', 'strike2', 'spin', 'cast', 'slam'] as const;
 export type Clip = typeof clips[number];
 
 type Style = 'dual' | 'blade' | 'shield' | 'archer' | 'heavy' | 'mage' | 'staff' | 'beast' | 'insect';
@@ -91,6 +91,15 @@ function pose(style: Style, name: string, clip: Clip, u: number, leg: { l1: numb
       fore[m] = key(atk, [0, -.5], [.34, -1.25], [.53, -.1], [1, -.5]); hand[m][0] = key(atk, [0, .3], [.34, -.5], [.53, .9], [1, .3]);
       cy += f * key(atk, [0, 0], [.34, .75], [.56, -.85], [1, 0]); cx += key(atk, [0, 0], [.34, -.12], [.56, .34], [1, 0]);
     }
+  }
+  if (clip === 'slam') {
+    // Both arms lift the staff, hold it, and drive it down. The hand turns against the arm, so the staff stays upright.
+    const lift = key(u, [0, 0], [.3, .9], [.5, 1], [.65, 0], [1, 0]), down = key(u, [0, 0], [.5, 0], [.65, 1], [1, 1]);
+    cx = .07 - .3 * lift + .42 * down;
+    arm.R = [-.15 - 2.25 * lift - .5 * down, -.1, -.14 + .1 * lift]; fore.R = -.15 - .35 * lift;
+    arm.L = [-.3 - 2 * lift - .55 * down, .1 - .35 * (lift + down), .22]; fore.L = -.35 - .3 * lift;
+    hand.R = [-cx - arm.R[0] - fore.R, 0, 0];
+    move.y -= 3.4 * down;
   }
   if (spin) {
     for (const [k, f] of [['L', 1], ['R', -1]] as const) { arm[k] = [-.25, 0, f * 1.28]; fore[k] = -.1; hand[k] = [0, f * 1.15, -f * 1.2]; }

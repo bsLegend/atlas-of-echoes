@@ -633,9 +633,9 @@ test('the black lasers come out of the eyes and hurt once, only after their warn
   assert.equal(tick(2), 0);
 });
 
-test('the gaze burns everyone outside the shadow of a stone, and the shadow is always in reach', () => {
+test('the staff sends a wave through the arena that only the shadow of a stone breaks, and one is always in reach', () => {
   for (let n = 0; n < 30; n++) withRandom(seeded(n + 1), () => {
-    const { b, p, tick } = wake(), a = n * 1.7, d = 320 + n * 22, safe = n % 2 === 0;
+    const { b, being, p, tick } = wake(), a = n * 1.7, d = 320 + n * 22, safe = n % 2 === 0;
     b.abilityTimer = b.lineVolleyTimer = 1e9;
     Object.assign(b, { beamPower: 1, beamSwitchTimer: 1e9 });
     r.deepEcho.data.gazeCd = 0;
@@ -648,9 +648,18 @@ test('the gaze burns everyone outside the shadow of a stone, and the shadow is a
     const [s] = b.gaze.stones, goal = { x: b.arena.x + 700 * Math.cos(s.angle), y: b.arena.y + 700 * Math.sin(s.angle) };
     // 170 units per second is slower than every class.
     const walk = () => { const w = Math.hypot(goal.x - p.x, goal.y - p.y), k = Math.min(1, 170 * .05 / (w || 1)); p.x += (goal.x - p.x) * k; p.y += (goal.y - p.y) * k; };
-    const burnt = tick(4.2, safe ? walk : () => { if (inShadow(b, p)) p.x = b.arena.x, p.y = b.arena.y + 300; });
-    assert.equal(burnt > 0, !safe, 'run ' + n);
-    tick(.5);
+    const act = safe ? walk : () => { if (inShadow(b, p)) p.x = b.arena.x, p.y = b.arena.y + 300; };
+    let struck = tick(2, act);
+    assert.ok(being.lift > 150 && being.slam > .3 && being.slam < .5, 'it hovers with its staff raised');
+    struck += tick(1.7, act);
+    assert.equal(struck, 0, 'the warning is harmless');
+    struck = tick(.2, act);
+    assert.equal(being.lift, 0, 'it has come down');
+    if (!safe && Math.hypot(p.x - b.arena.x, p.y - b.arena.y) > 500) assert.equal(struck, 0, 'the wave needs time to arrive');
+    struck += tick(1.2, act);
+    assert.equal(struck > 0, !safe, 'run ' + n);
+    tick(1.1);
+    assert.deepEqual([being.lift, being.slam], [0, undefined]);
     assert.ok(b.gaze === null && b.beamPower !== null, 'the beam gathers again');
   });
 });

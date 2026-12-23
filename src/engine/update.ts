@@ -13,7 +13,7 @@ import { SKILLS } from '../data/skills';
 import { huntDirection } from './hunt';
 import { weaponError } from '../data/weapons';
 import { awakeningShake, tickAwakening } from './leagues/deepEchoes';
-import { crossesBarrier } from './leagues/pinnacleBoss';
+import { crossesBarrier, gazeView } from './leagues/pinnacleBoss';
 import { deliriumDamage, deliriumMitigation, sweepHitsPlayer, updateNightmare } from './leagues/delirium';
 import { simulation } from './clock';
 import { fits, projectileWallTime } from './placement';
@@ -1522,10 +1522,15 @@ export function update(dt) {
     }
   }
 
-  runtime.cam.zoom = (runtime.cam.zoom || 1) + ((runtime.cam.targetZoom || 1) - (runtime.cam.zoom || 1)) * Math.min(1, dt * 12);
+  const lean = gazeView(), wanted = runtime.cam.targetZoom || 1;
+  runtime.cam.zoom = (runtime.cam.zoom || 1) + (wanted + (Math.min(wanted, .46) - wanted) * lean - (runtime.cam.zoom || 1)) * Math.min(1, dt * 12);
   const camZ = runtime.cam.zoom || 1;
   runtime.cam.x = p.x - (canvas.width / 2) / camZ;
   runtime.cam.y = p.y - (canvas.height / 2) / camZ;
+  if (lean) {
+    runtime.cam.x += (runtime.pinnacleBoss.arena.x - p.x) * .16 * lean;
+    runtime.cam.y += (runtime.pinnacleBoss.arena.y - p.y) * .16 * lean;
+  }
   const shake = awakeningShake();
   if (shake) {
     runtime.cam.x += shake.x;

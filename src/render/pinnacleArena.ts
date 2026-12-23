@@ -1,7 +1,7 @@
 // The arena of the Cosmic Being: watching eyes, the beam, the barriers and the falling rain, for both renderers.
-import { BEAM_FLICKER, BEAM_HALF_WIDTH, GAZE_FADE, GAZE_WARN, LASER_REACH, LASER_SECONDS, LASER_WIDTH, RIFT, STAR_FADE, STAR_SECONDS } from '../engine/leagues/pinnacleBoss';
+import { BEAM_FLICKER, BEAM_HALF_WIDTH, GAZE_FADE, GAZE_WARN, LASER_REACH, LASER_SECONDS, LASER_WIDTH, RIFT, STAR_FADE, STAR_SECONDS, WAVE_SPEED, waveRadius } from '../engine/leagues/pinnacleBoss';
 import type { PinnacleBoss } from '../types';
-import { Glow, Orb, Trail, glow } from './astral/fx';
+import { Chip, Glow, Orb, Smoke, Spark, Trail, glow } from './astral/fx';
 import { shared } from './astral/shared';
 
 type Point = { x: number; y: number };
@@ -45,8 +45,10 @@ function eyeTexture() {
 
 /** Thickness of a laser from 0 to 1: it bursts open, holds, then collapses. */
 const laserPower = (age: number) => age < 0 ? 0 : min(1.12 - .12 * min(1, age / .15), age / .06 + .15, max(0, (LASER_SECONDS - age) / .3));
-/** Height of the stones: they rise with the gaze and sink once it has burnt out. */
-const stoneRise = (left: number) => min(1, (GAZE_WARN - left) / .45, max(0, (left + GAZE_FADE) / GAZE_FADE));
+/** Height of the stones: they rise with the staff and sink once the wave has passed. */
+const stoneRise = (left: number) => min(1, (GAZE_WARN - left) / .45, max(0, (left + GAZE_FADE) / .45));
+/** Colours of the splinters of a stone and of the dust around them. */
+const rubble: [number, number, number] = [.42, .37, .68], dust: [number, number, number] = [.34, .29, .5];
 
 const NOISE = `float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
   float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}`;
@@ -62,28 +64,43 @@ const voidMaterial = () => new THREE.ShaderMaterial({ toneMapped: false, uniform
       vec3 c=vec3(.004,.001,.012)+vec3(.55,.2,1.)*(pow(rim,5.)*1.7+streak*.3)+vec3(1.,.85,1.)*pow(rim,14.);
       gl_FragColor=vec4(c,1.);}` });
 
-/** The whole floor as an iris around the being. It opens towards the rim, and only the shadows of the stones stay dark. */
-function irisMesh() {
-  const geo = new THREE.CircleGeometry(1, 96);
-  geo.rotateX(PI / 2);
-  const mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
-    uniforms: { uTime: shared.uTime, uOpen: { value: 0 }, uFlash: { value: 0 }, uFade: { value: 1 }, uStone: { value: [0, 1, 2].map(() => new THREE.Vector3()) } },
+/** True where a stone breaks the shockwave. `s` holds direction, half angle and distance of each stone. */
+const BROKEN = `uniform vec3 uStone[3];
+  float broken(float a,float d){float k=0.;for(int i=0;i<3;i++){vec3 s=uStone[i];float off=abs(atan(sin(a-s.x),cos(a-s.x)));k=max(k,step(s.z,d)*smoothstep(s.y+.012,s.y-.012,off));}return k;}`;
+
+/** The shockwave of the staff: a wall that runs outwards, and the glowing trail and safe shadows on the floor. */
+function waveMeshes() {
+  const uniforms = { uTime: shared.uTime, uFront: { value: 0 }, uSafe: { value: 0 }, uPower: { value: 1 }, uStone: { value: [0, 1, 2].map(() => new THREE.Vector3()) } };
+  const look = { transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, uniforms };
+  const disc = new THREE.CircleGeometry(1, 96);
+  disc.rotateX(PI / 2);
+  const floor = new THREE.Mesh(disc, new THREE.ShaderMaterial({ ...look,
     vertexShader: 'varying vec2 vP;void main(){vP=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `uniform float uTime,uOpen,uFlash,uFade;uniform vec3 uStone[3];varying vec2 vP;${NOISE}
-      void main(){float d=length(vP),a=atan(vP.y,vP.x),shade=0.,edge=0.;
-        for(int i=0;i<3;i++){vec3 s=uStone[i];float off=abs(atan(sin(a-s.x),cos(a-s.x)));
-          float far=smoothstep(s.z,s.z+.01,d),gap=(s.y-off)*d;
-          shade=max(shade,far*step(0.,gap));edge=max(edge,far*smoothstep(.012,.0,abs(gap)));}
-        float rays=.35+.65*n2(vec2(a*26.,d*3.-uTime*.7))*n2(vec2(a*9.+4.,d*2.));
-        float front=smoothstep(uOpen+.02,uOpen-.02,d),line=smoothstep(.03,0.,abs(d-uOpen))*step(uOpen,.995);
-        vec3 c=mix(vec3(.85,.06,.28),vec3(1.,.42,.5),rays)*(1.+uFlash*1.6)+uFlash*vec3(.5,.35,.6);
-        float alpha=front*(.14+.4*rays+.45*uFlash)+line*.8;
-        c=mix(c,vec3(.01,.03,.09),shade);alpha=mix(alpha,.62,shade);
-        c=mix(c,vec3(.45,.95,1.),edge);alpha=max(alpha,edge*.95);
-        gl_FragColor=vec4(c,alpha*uFade);}` }));
-  mesh.frustumCulled = false;
-  mesh.renderOrder = 3;
-  return mesh;
+    fragmentShader: `uniform float uTime,uFront,uSafe,uPower;varying vec2 vP;${NOISE}${BROKEN}
+      void main(){float d=length(vP),a=atan(vP.y,vP.x),k=broken(a,d),edge=0.;
+        for(int i=0;i<3;i++){vec3 s=uStone[i];float off=abs(atan(sin(a-s.x),cos(a-s.x)));edge=max(edge,step(s.z,d)*smoothstep(.009,.0,abs(s.y-off)*d));}
+        float behind=uFront-d,ray=n2(vec2(a*34.,d*5.));
+        float trail=step(0.,behind)*exp(-behind*15.)*(.3+.7*ray)*(1.-k)*uPower;
+        float veins=step(0.,behind)*smoothstep(.035,.0,abs(n2(vP*19.+n2(vP*47.)*.9)-.5))*smoothstep(.35,.7,n2(vP*7.+3.))*exp(-behind*4.)*(1.-k)*uPower;
+        vec3 c=vec3(.45,.2,.95)*trail+vec3(.72,.5,1.)*veins*.8;float alpha=max(trail*.85,veins*.8);
+        float safe=uSafe*(k*.3+edge*.75);
+        c=mix(c/max(alpha,.001),vec3(.25,.7,1.),safe/max(safe+alpha,.001));alpha=max(alpha,safe);
+        gl_FragColor=vec4(c,alpha);}` }));
+  const tube = new THREE.CylinderGeometry(1.03, 1, 1, 160, 6, true);
+  tube.translate(0, .5, 0);
+  const wall = new THREE.Mesh(tube, new THREE.ShaderMaterial({ ...look,
+    vertexShader: `uniform float uTime;varying vec3 vP;
+      void main(){vP=position;vec3 p=position;float a=atan(p.z,p.x);p.y*=.75+.2*sin(a*23.+uTime*9.)+.12*sin(a*51.-uTime*13.);p.xz*=1.+.035*p.y*p.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
+    fragmentShader: `uniform float uTime,uFront,uPower;varying vec3 vP;${NOISE}${BROKEN}
+      void main(){float a=atan(vP.z,vP.x),k=broken(a,uFront);if(k>.5)discard;
+        float n=n2(vec2(a*42.,vP.y*3.-uTime*7.))*.6+n2(vec2(a*110.,vP.y*7.-uTime*12.))*.4,foot=exp(-vP.y*3.2);
+        float alpha=(smoothstep(1.,.45,vP.y)*(.45+.65*n)+foot*.6)*uPower;
+        vec3 c=mix(vec3(.36,.12,.9),vec3(.96,.88,1.),clamp(foot*.9+smoothstep(.62,.85,n)*.7,0.,1.));
+        gl_FragColor=vec4(c,min(.96,alpha));}` }));
+  floor.renderOrder = 3;
+  wall.renderOrder = 6;
+  floor.frustumCulled = wall.frustumCulled = false;
+  return { floor, wall, uniforms };
 }
 
 // ---- The broken floor ----
@@ -188,13 +205,13 @@ export function createPinnacleArena(parent) {
   const rift = riftMesh(1000), pieces = slabsOf(1000);
   const slabs = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: '#5a5288', emissive: '#1a1440', roughness: .85, flatShading: true }), SLABS);
   const spin = new THREE.Euler(), turned = new THREE.Quaternion(), spot = new THREE.Vector3();
-  const group = new THREE.Group(), black = voidMaterial(), iris = irisMesh();
+  const group = new THREE.Group(), black = voidMaterial(), wave = waveMeshes();
   const lasers = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 24, 1, true), black, MAX_LASERS);
   // One ball for the dying star, the others gather in the eyes that are about to shoot.
   const orbs = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 24, 16), black, MAX_LASERS + 1);
   const stones = new THREE.InstancedMesh(new THREE.CylinderGeometry(.5, 1, 1, 6), new THREE.MeshStandardMaterial({ color: '#4b4478', emissive: '#1d1650', roughness: .7, flatShading: true }), 3);
   stones.castShadow = true;
-  group.add(balls, lids, rift, slabs, lasers, orbs, stones, iris);
+  group.add(balls, lids, rift, slabs, lasers, orbs, stones, wave.floor, wave.wall);
   for (const mesh of [balls, lids, slabs, lasers, orbs, stones]) mesh.frustumCulled = false;
   slabs.castShadow = true;
   let shown = -1;
@@ -241,10 +258,10 @@ export function createPinnacleArena(parent) {
         const reach = arena.r + 30, dx = cos(b.beamAngle), dz = sin(b.beamAngle), yaw = Math.atan2(dx, dz);
         const x = arena.x + dx * reach / 2, z = arena.y + dz * reach / 2, width = 2 * BEAM_HALF_WIDTH;
         beams.add(x, 3, z, 0, yaw, width, 1, reach, '#7c3aed', .55 * power);
-        beams.add(x, 24, z, 0, yaw, width * .55, 22, reach, '#a78bfa', .5 * power);
-        beams.add(x, 24, z, 0, yaw, width * .22, 12, reach, '#ffffff', .95 * power);
-        for (let d = 90; d < reach; d += 130) fx.light(arena.x + dx * d, arena.y + dz * d, 260, glow('#a78bfa'), 1.4 * power);
-        fx.sprite(Orb, arena.x + dx * 40, 40, arena.y + dz * 40, 60 * power, glow('#c4b5fd'));
+        beams.add(x, 32, z, 0, yaw, width * .55, 40, reach, '#a78bfa', .5 * power);
+        beams.add(x, 32, z, 0, yaw, width * .22, 22, reach, '#ffffff', .95 * power);
+        for (let d = 90; d < reach; d += 130) fx.light(arena.x + dx * d, arena.y + dz * d, 420, glow('#a78bfa'), 1.6 * power);
+        fx.sprite(Orb, arena.x + dx * 40, 40, arena.y + dz * 40, 110 * power, glow('#c4b5fd'));
       }
 
       let orb = 0;
@@ -281,22 +298,59 @@ export function createPinnacleArena(parent) {
       });
       lasers.instanceMatrix.needsUpdate = true;
 
-      iris.visible = stones.visible = !!b.gaze;
+      wave.floor.visible = stones.visible = !!b.gaze;
+      wave.wall.visible = !!b.gaze && b.gaze.left <= 0 && waveRadius(b.gaze.left) < arena.r + 60;
       if (b.gaze) {
-        const { left } = b.gaze, u = iris.material.uniforms, up = stoneRise(left);
-        iris.position.set(arena.x, 3.2, arena.y);
-        iris.scale.setScalar(arena.r);
-        u.uOpen.value = left > 0 ? .2 + .8 * (1 - left / GAZE_WARN) : 1;
-        u.uFlash.value = left > 0 ? 0 : max(0, 1 + left / GAZE_FADE) ** 2;
-        u.uFade.value = left > 0 ? min(1, (GAZE_WARN - left) / .3) : max(0, 1 + left / GAZE_FADE);
+        const { left } = b.gaze, u = wave.uniforms, up = stoneRise(left), front = waveRadius(left);
+        // The wall runs on a little beyond the rim and dies there.
+        const power = left > 0 ? 0 : min(1, -left / .06, max(0, (arena.r + 60 - front) / 160));
+        wave.floor.position.set(arena.x, 3.2, arena.y);
+        wave.floor.scale.setScalar(arena.r);
+        wave.wall.position.set(arena.x, 1, arena.y);
+        wave.wall.scale.set(max(1, front), 190 - 60 * min(1, front / arena.r), max(1, front));
+        u.uFront.value = front / arena.r;
+        u.uPower.value = left > 0 ? 0 : min(1, max(0, (GAZE_FADE + left) / .7));
+        u.uSafe.value = left > 0 ? min(1, (GAZE_WARN - left) / .5) * (.8 + .2 * sin(t * 6)) : max(0, 1 + left / .9);
         b.gaze.stones.forEach((s, i) => {
           u.uStone.value[i].set(s.angle, s.half, s.d / arena.r);
-          const tall = 130 * up;
-          stones.setMatrixAt(i, matrix.makeRotationY(i * 1.3).scale(size.set(s.r * .95, max(.01, tall), s.r * .95)).setPosition(s.x, tall / 2, s.y));
+          const since = (front - s.d) / WAVE_SPEED, struck = left <= 0 && since > 0, shiver = struck ? 5 * max(0, 1 - since / .4) : 0, tall = 130 * up;
+          stones.setMatrixAt(i, matrix.makeRotationY(i * 1.3).scale(size.set(s.r * .95, max(.01, tall), s.r * .95)).setPosition(s.x + shiver * sin(t * 90), tall / 2, s.y + shiver * sin(t * 77)));
           placeRing(s.x, 4, s.y, s.r, '#a5f3fc', .8 * up);
           fx.light(s.x, s.y, 240, glow('#22d3ee'), .8 * up);
+          if (!struck || since > .55) return;
+          // While the wave tears past, rubble breaks off both flanks and is swept along with it.
+          const dx = cos(s.angle), dz = sin(s.angle), fierce = 1 - since / .55;
+          fx.light(s.x - dx * 60, s.y - dz * 60, 420, glow('#c4b5fd'), 2.4 * fierce);
+          if (since < .12) fx.sprite(Glow, s.x - dx * 70, 50, s.y - dz * 70, 230, glow('#e9d5ff'), 1 - since / .12);
+          for (const flank of [-1, 1]) {
+            const ex = s.x - flank * dz * s.r * .9, ez = s.y + flank * dx * s.r * .9;
+            const fling = (kind: number, slow: number, fast: number, rise: number, big: number, life: number, c, alpha: number, fall: number, drag: number, grow: number, add: number) => {
+              const v = slow + (fast - slow) * Math.random(), out = flank * (40 + 190 * Math.random());
+              fx.emit(kind, ex + (Math.random() - .5) * 26, 8 + Math.random() * 100, ez + (Math.random() - .5) * 26, dx * v - dz * out, Math.random() * rise, dz * v + dx * out, big * (.5 + Math.random()), life * (.7 + .6 * Math.random()), c, alpha, fall, drag, grow, add);
+            };
+            for (let n = fx.count(9 * fierce); n > 0; n--) fling(Chip, 220, 720, 260, 11, 1, rubble, 1, -620, .8, 0, 0);
+            for (let n = fx.count(4 * fierce); n > 0; n--) fling(Smoke, 160, 460, 60, 30, .9, dust, .5, 0, 2.2, 60, 0);
+            for (let n = fx.count(4 * fierce); n > 0; n--) fling(Spark, 420, 900, 160, 3, .45, glow('#d8b4fe'), 1, -200, .6, 0, 1);
+          }
         });
         stones.instanceMatrix.needsUpdate = true;
+        if (left > 0) {
+          // Power gathers below the hovering being.
+          const ready = 1 - left / GAZE_WARN;
+          for (const lag of [0, .5]) { const k = (t * .9 + lag) % 1; placeRing(arena.x, 3.4, arena.y, 380 - 300 * k, '#c4b5fd', ready * k); }
+          fx.light(arena.x, arena.y, 620, glow('#8b5cf6'), 1.8 * ready);
+          for (let n = fx.count(3 * ready); n > 0; n--) {
+            const a = Math.random() * 2 * PI, far = 120 + Math.random() * 260;
+            fx.emit(Orb, arena.x + far * cos(a), 4, arena.y + far * sin(a), -far * .5 * cos(a), 180 + Math.random() * 240, -far * .5 * sin(a), 5 + Math.random() * 6, 1, glow('#c4b5fd'), .9);
+          }
+        } else if (power) for (let i = 0; i < 48; i++) {
+          // Dust and splinters ride on the crest, except where a stone broke it.
+          const a = (i + Math.random()) / 48 * 2 * PI, x = arena.x + front * cos(a), z = arena.y + front * sin(a);
+          if (hypot(x - player.x, z - player.y) > 900 || b.gaze.stones.some(s => front > s.d && abs(Math.atan2(sin(a - s.angle), cos(a - s.angle))) < s.half)) continue;
+          fx.light(x, z, 260, glow('#a78bfa'), 1.3 * power);
+          for (let n = fx.count(.6); n > 0; n--) fx.emit(Smoke, x, 10, z, 340 * cos(a), 30 + Math.random() * 60, 340 * sin(a), 24, .8, dust, .4, 0, 2.6, 50, 0);
+          for (let n = fx.count(.4); n > 0; n--) fx.emit(Chip, x, 10, z, 420 * cos(a), 120 + Math.random() * 200, 420 * sin(a), 7, .8, rubble, 1, -560, .8, 0, 0);
+        }
       }
 
       if (b.star) {
@@ -387,15 +441,29 @@ export function drawPinnacleArena(ctx: CanvasRenderingContext2D, b: PinnacleBoss
     ctx.restore();
   });
   if (b.gaze) {
-    const { left, stones } = b.gaze, fade = left > 0 ? 1 : max(0, 1 + left / GAZE_FADE), open = left > 0 ? .2 + .8 * (1 - left / GAZE_WARN) : 1;
+    const { left, stones } = b.gaze, front = waveRadius(left);
     ctx.save();
-    ctx.globalAlpha = fade * (left > 0 ? .34 : .7);
-    ctx.fillStyle = '#e11d48'; ctx.beginPath(); ctx.arc(arena.x, arena.y, arena.r * open, 0, 2 * PI); ctx.fill();
-    ctx.globalAlpha = fade;
     for (const s of stones) {
+      ctx.globalAlpha = left > 0 ? .55 : max(0, .55 * (1 + left / .9));
       ctx.beginPath(); ctx.arc(arena.x, arena.y, arena.r, s.angle - s.half, s.angle + s.half); ctx.arc(arena.x, arena.y, s.d, s.angle + s.half, s.angle - s.half, true); ctx.closePath();
-      ctx.fillStyle = '#0b1026'; ctx.fill(); ctx.strokeStyle = '#a5f3fc'; ctx.lineWidth = 4; ctx.stroke();
+      ctx.fillStyle = 'rgba(56,189,248,.35)'; ctx.fill(); ctx.strokeStyle = '#a5f3fc'; ctx.lineWidth = 4; ctx.stroke();
+      ctx.globalAlpha = 1;
       ctx.beginPath(); ctx.arc(s.x, s.y, s.r * stoneRise(left), 0, 2 * PI); ctx.fillStyle = '#4b4478'; ctx.fill(); ctx.stroke();
+      // Rubble flies off both flanks as the wave passes.
+      const since = (front - s.d) / WAVE_SPEED;
+      if (left <= 0 && since > 0 && since < .6) for (let i = 0; i < 24; i++) {
+        const way = since * (260 + i * 53 % 420), out = (i % 2 ? 1 : -1) * (s.r + since * (30 + i * 37 % 170));
+        ctx.fillStyle = '#8a80c4'; ctx.fillRect(s.x + cos(s.angle) * way - sin(s.angle) * out, s.y + sin(s.angle) * way + cos(s.angle) * out, 5 + i % 6, 5 + i % 6);
+      }
+    }
+    if (left <= 0 && front < arena.r) {
+      const order = [...stones].filter(s => front > s.d).map(s => ({ from: ((s.angle - s.half) % (2 * PI) + 2 * PI) % (2 * PI), wide: 2 * s.half })).sort((u, v) => u.from - v.from);
+      const gaps = order.length ? order : [{ from: 0, wide: 0 }];
+      gaps.forEach((gap, i) => {
+        const next = gaps[i + 1]?.from ?? gaps[0].from + 2 * PI;
+        ctx.beginPath(); ctx.arc(arena.x, arena.y, front, gap.from + gap.wide, next);
+        ctx.strokeStyle = 'rgba(124,58,237,.55)'; ctx.lineWidth = 46; ctx.stroke(); ctx.strokeStyle = '#ede9fe'; ctx.lineWidth = 10; ctx.stroke();
+      });
     }
     ctx.restore();
   }
@@ -451,7 +519,7 @@ export function drawPinnacleArena(ctx: CanvasRenderingContext2D, b: PinnacleBoss
     ctx.beginPath();
     ctx.moveTo(arena.x, arena.y);
     ctx.lineTo(arena.x + arena.r * cos(b.beamAngle), arena.y + arena.r * sin(b.beamAngle));
-    for (const [color, width, alpha] of [['#7c3aed', 2 * BEAM_HALF_WIDTH, .6], ['#c4b5fd', BEAM_HALF_WIDTH, .75], ['#fff', 14, 1]] as const) {
+    for (const [color, width, alpha] of [['#7c3aed', 2 * BEAM_HALF_WIDTH, .6], ['#c4b5fd', BEAM_HALF_WIDTH, .75], ['#fff', 26, 1]] as const) {
       ctx.globalAlpha = alpha * power; ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke();
     }
   }

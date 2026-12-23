@@ -62,6 +62,9 @@ export const RARITY_DAMAGE_MULT: Record<string, number> = {
   boss: 2.0
 };
 
+/** Monster damage ignores its type, so chaos hits are halved when they land. Ailments and ground damage are not hits. */
+export const ENEMY_CHAOS_HIT_MULT = 0.5;
+
 export const RARITY_SKILL_CD_MULT: Record<string, number> = {
   normal: 1.0,
   magic: 0.85,

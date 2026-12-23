@@ -61,13 +61,13 @@ test('totem defenses, target priority, independent ailments, defensive auras and
   damageTotem(t,100,{dmgType:'fire'});
   assert.equal(t.hp,9988);
   damageTotem(t,100,{dmgType:'chaos',freeze:true});
-  assert.equal(t.hp,9972);
+  assert.equal(t.hp,9980);
   updateTotems(1);
   assert.equal(r.projectiles.length,0);
   updateTotems(0.1,{...getPlayerStats(),alliedAuras:{purity:1,discipline:1,vitality:1}});
   assert.equal(t.fireRes,70);
   assert.equal(t.es,110);
-  assert.ok(t.hp>9972);
+  assert.ok(t.hp>9980);
   assert.equal(t.ailments,undefined);
   updateTotems(8);
   assert.equal(r.totems.length,0);

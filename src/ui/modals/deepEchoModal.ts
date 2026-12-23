@@ -132,7 +132,21 @@ function craftStrip(item: DeepEchoItem | null) {
   }).join('')}</div>`;
 }
 
+/** The rucksack beside the drawer. Hover for details, click to socket or to take the Deepecho out again. */
+function renderBag() {
+  const { inventory, socketedUid, repeatUnlocked } = state.deepEchoes;
+  document.getElementById('echoBag').hidden = !repeatUnlocked;
+  document.getElementById('echoBagCount').textContent = String(inventory.length);
+  document.getElementById('echoBagGrid').innerHTML = inventory.map(it => {
+    const active = it.uid === socketedUid;
+    return `<button class="echo-cell rarity-${it.rarity} ${it.corrupted ? 'corrupted' : ''}" data-action="echo-socket" data-arg="${it.uid}" data-tip="deepecho" data-uid="${it.uid}"
+      aria-pressed="${active}" aria-label="${it.name}, ${it.rarity}${it.corrupted ? ', corrupted' : ''}${it.locked ? ', locked' : ''}, juice +${juice(it)}%">
+      <span class="echo-gem">✧</span><small>+${juice(it)}%</small>${it.locked ? '<i>\uE103</i>' : ''}</button>`;
+  }).join('') + '<div class="empty-cell" aria-hidden="true"></div>'.repeat(Math.max(0, 28 - inventory.length));
+}
+
 function renderDrawer() {
+  renderBag();
   const drawer = document.getElementById('echoDrawer');
   if (!selected) {
     drawer.innerHTML = '<p class="echo-hint">Choose an echo to see what waits there.</p>';
@@ -147,15 +161,14 @@ function renderDrawer() {
     launch = '<p class="echo-free">FIRST CLEAR — FREE</p><button class="echo-enter font-arpg" data-action="echo-enter">Enter Echo</button>';
   } else {
     const totals = computeDeepEchoTotals(item), error = deepEchoEntryError(selected, item);
-    launch = `<label class="echo-socket"><span>Deepecho Socket</span>
-        <select id="echoSocket" ${inventory.length ? '' : 'disabled'}>
-          <option value="">${inventory.length ? 'Choose a Deepecho' : 'No Deepechoes · T16 bosses drop them'}</option>
-          ${[...inventory].sort((a, b) => juice(b) - juice(a)).map(it => `<option value="${it.uid}" ${it === item ? 'selected' : ''}>${it.name} · ${it.rarity}${it.corrupted ? ' · corrupted' : ''} · +${juice(it)}%</option>`).join('')}
-        </select></label>
+    launch = `<div class="echo-socket"><span>Deepecho Socket</span>
+        ${item ? `<button class="rarity-${item.rarity}" data-action="echo-socket" data-arg="${item.uid}" data-tip="deepecho" data-uid="${item.uid}" aria-label="Remove ${item.name}">
+          <span class="echo-gem">✧</span><b>${item.name}</b><small>Click to remove</small></button>`
+        : `<p>${inventory.length ? 'Click a Deepecho in the backpack' : 'No Deepechoes · T16 bosses drop them'}</p>`}</div>
       ${craftStrip(item)}
       <p class="echo-totals">IIQ +${totals.iiq}% · IIR +${totals.iir}% · Reward +${totals.rewardMultPct}%</p>
       <ul class="echo-mods">${item ? deepEchoMods(item).map(modRow).join('') || '<li class="text-slate-400">No modifiers</li>' : ''}</ul>
-      <p class="echo-notice" role="status">${notice}</p>
+      <p class="echo-notice" role="status">${notice || (item ? error : '')}</p>
       <button class="echo-enter font-arpg" data-action="echo-enter" title="${error}" ${error ? 'disabled' : ''}>Consume &amp; Enter Echo</button>`;
   }
   const clears = state.deepEchoes.nodeClears[selected] || 0;
@@ -175,10 +188,11 @@ export function selectEchoNode(id: string) {
 }
 
 export function socketEcho(uid: string) {
-  state.deepEchoes.socketedUid = uid || null;
+  state.deepEchoes.socketedUid = uid === state.deepEchoes.socketedUid ? null : uid;
   notice = '';
   saveGame();
   refresh();
+  document.querySelector<HTMLElement>(`#modal-${runtime.modalOpen} [data-action="echo-socket"][data-arg="${uid}"]:not(.echo-socket *)`)?.focus({ preventScroll: true });
 }
 
 export function craftEcho(orb: string) {
@@ -240,10 +254,10 @@ export function showEchoTooltip(e: MouseEvent, uid: string) {
     <small class="text-slate-400">${[m.iiq && `+${m.iiq}% IIQ`, m.iir && `+${m.iir}% IIR`].filter(Boolean).join(' · ')}</small>
     ${m.synergyNodes && m.synergyNodes.length < DEEP_ECHO_NODE_IDS.length ? `<div class="text-[10px] text-amber-200">Fits ${m.synergyNodes.map(id => DEEP_ECHO_NODES[id].name).join(', ')}</div>` : ''}</div>`);
   const totals = computeDeepEchoTotals(item), box = document.getElementById('itemTooltip');
-  box.innerHTML = `<div class="font-arpg font-bold rarity-${item.rarity}">${item.name}</div>
-    <div class="text-[11px] text-slate-400">Tier 17 Deepecho · ${item.rarity}${item.corrupted ? ' · <span class="text-red-400">Corrupted</span>' : ''}</div>
+  box.innerHTML = `<div class="poe-card poe-card-${item.rarity} w-80"><div class="poe-hdr poe-hdr-${item.rarity}"><div class="font-arpg font-bold">${item.name}</div></div>
+    <div class="p-3"><div class="text-[11px] text-slate-400">Tier 17 Deepecho · ${item.rarity}${item.corrupted ? ' · <span class="text-red-400">Corrupted</span>' : ''}</div>
     <div class="space-y-1 my-2 text-xs">${rows.join('') || '<span class="text-slate-400">No modifiers. Craft it with orbs.</span>'}</div>
-    <div class="text-xs text-emerald-300">IIQ +${totals.iiq}% · IIR +${totals.iir}% · Reward +${totals.rewardMultPct}%</div>`;
+    <div class="text-xs text-emerald-300">IIQ +${totals.iiq}% · IIR +${totals.iir}% · Reward +${totals.rewardMultPct}%</div></div></div>`;
   box.classList.remove('hidden');
   positionTooltip(e);
 }

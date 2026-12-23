@@ -380,7 +380,16 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     return true;
   }
   const beforeMana=p.mp;
-  if (!pay(manaCost,castParams)) return;
+  // Take turns while mana is short, or the cheaper held skill would spend it first every time.
+  const usesMana = opts.held && manaCost>0 && !st.skillsCostEs && !castParams.costsLife && !st.keystones.has('blood_magic');
+  if (usesMana && runtime.manaWaiting && runtime.manaWaiting!==skillId
+      && !isMovement && !castParams.isMovement && !sk.tags.includes('Channelling')) return;
+  if (!pay(manaCost,castParams)) {
+    // A skill that costs more than the whole pool must not block the others.
+    if (usesMana && (runtime.manaWaiting ?? skillId)===skillId) runtime.manaWaiting = p.mp<manaCost && manaCost<=st.effectiveMaxMp ? skillId : null;
+    return;
+  }
+  if (!isTriggered && runtime.manaWaiting===skillId) runtime.manaWaiting = null;
   dmgScale*=onCast(st,sk,castParams,opts,isTriggered,beforeMana-p.mp,summon,gainCharge,tx,ty);
   if (!isTriggered && bypass) p.charges.frenzy--;
   if (!isTriggered && skillId==='cold_snap') p.snapLock=castParams.stepCd;

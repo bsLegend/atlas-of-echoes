@@ -668,7 +668,14 @@ export function updateBarsHUD() {
     const actionRem = runtime.skillChargeUseLock?.[sid] || 0;
     const effectiveSkillRem = maxCh>1 && curCh>0 ? actionRem : Math.max(skillRem,actionRem);
     const rem = Math.max(effectiveSkillRem, gcdRem);
-    if (rem > 0.02) {
+    const noMana = runtime.manaWaiting === sid;
+    flag(ov, 'skill-no-mana', noMana);
+    if (noMana) {
+      flag(ov, 'skill-cd-gcd', false);
+      flag(ov, 'hidden', false);
+      setText(txt, 'MANA');
+      flag(txt, 'hidden', false);
+    } else if (rem > 0.02) {
       const usingGcd = isMov && gcdRem > 0 && gcdRem >= effectiveSkillRem;
       const maxCd = Math.max(0.05, usingGcd ? gcdMax : skillMax);
       const deg = Math.min(360, Math.max(0, (rem / maxCd) * 360));

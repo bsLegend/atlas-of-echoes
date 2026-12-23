@@ -1,9 +1,14 @@
 // What fills the space around the walkable floor of the endgame maps and boss realms. Other places keep the borders in world.ts.
-export type SurroundStyle = 'cliffs' | 'drop' | 'mountains' | 'ice' | 'cave' | 'forest' | 'jungle' | 'river' | 'deadwood' | 'fire' | 'sea' | 'quay' | 'fog' | 'rift' | 'legion' | 'dream';
+export type SurroundStyle = 'cliffs' | 'drop' | 'mountains' | 'ice' | 'cave' | 'forest' | 'jungle' | 'river' | 'deadwood' | 'fire' | 'sea' | 'quay' | 'fog' | 'rift' | 'legion' | 'dream'
+  | 'wake' | 'maw' | 'engine' | 'blood' | 'shroud' | 'gaze';
+/** A sea of clouds below the floor: colours of shade, body, sunlit tops and the glow in the gaps, then its height. */
+export interface Clouds { colors: [shade: string, body: string, light: string, glow: string]; height: number; stars?: boolean }
 export interface Water {
   shallow: string; deep: string;
   /** Strength of breaking waves, and how much the water glows by itself. */
   foam: number; glow: number;
+  /** Dull, thick liquid hardly mirrors the sky. */
+  thick?: boolean;
 }
 export interface Surrounding {
   style: SurroundStyle;
@@ -15,6 +20,9 @@ export interface Surrounding {
   /** Drifting mist: colour, height and density. Below the floor it hides the bottom of a drop.
    *  `light` makes it shine by itself, 1 by default. */
   mist?: [color: string, height: number, density: number, light?: number];
+  clouds?: Clouds;
+  /** Strength of the light that seeps through the cracks of the floor, 1 by default. */
+  veins?: number;
   /** Brightness of bare ground outside the floor, from 0 to 1. */
   ground?: number;
 }
@@ -41,9 +49,15 @@ export const surroundings: Record<string, Surrounding> = {
   crimson_temple: { style: 'fog', mist: ['#ff8478', 10, .9], ground: .03 },
   city_square: { style: 'fog', mist: ['#a9b4c8', 10, .92], ground: .02 },
   defiled_cathedral: { style: 'fog', mist: ['#c0a0e0', 10, .9], ground: .03 },
-  breach_domain: { style: 'rift', rock: ['#35303f', '#564c66', '#83769a'], tint: '#b9b0c8', water: { shallow: '#c13dff', deep: '#3a0a86', foam: 0, glow: .75 } },
+  breach_domain: { style: 'rift', rock: ['#35303f', '#564c66', '#83769a'], tint: '#b9b0c8', clouds: { colors: ['#1a0740', '#6428b4', '#cf9cff', '#8a1cff'], height: -150 } },
   legion_domain: { style: 'legion', tint: '#f0dcb8', mist: ['#c0605c', -130, 1, 2.3] },
-  simulacrum: { style: 'dream', tint: '#c8cad6', mist: ['#dcdcec', 14, .62], ground: .5 }
+  simulacrum: { style: 'dream', tint: '#c8cad6', mist: ['#dcdcec', 14, .62], ground: .5 },
+  echo_usurpers: { style: 'wake', rock: ['#5c474d', '#7d6066', '#a98a8c'], tint: '#d8b8b6', clouds: { colors: ['#1f0c26', '#5e2a50', '#ea927c', '#a01838'], height: -160 } },
+  echo_maw: { style: 'maw', tint: '#8fae92', mist: ['#7fe0c0', 14, .14], ground: .5, veins: 2 },
+  echo_engine: { style: 'engine', rock: ['#5b4a34', '#8a6b40', '#c9a05c'], tint: '#dcbf90', clouds: { colors: ['#170d0a', '#4a2e22', '#c98648', '#f0560a'], height: -170 }, veins: 3 },
+  echo_convoy: { style: 'blood', tint: '#a98884', water: { shallow: '#4a0a12', deep: '#1c0206', foam: .22, glow: .02, thick: true }, veins: 3, mist: ['#ff8a80', 12, .1], ground: .5 },
+  echo_fog: { style: 'shroud', rock: ['#3d3e63', '#6668a0', '#c9caf4'], tint: '#a9aad8', mist: ['#b9b9e6', 16, .42], ground: .22 },
+  echo_pinnacle: { style: 'gaze', rock: ['#28244c', '#3e3870', '#6b60a8'], tint: '#9a92cc', clouds: { colors: ['#020212', '#120d3c', '#4a42b0', '#3a10a0'], height: -190, stars: true }, veins: 2 }
 };
 
 /** A Mirage shows the same place through rose and turquoise glass. Each colour moves towards its counterpart. */

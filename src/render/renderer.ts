@@ -573,6 +573,17 @@ export function render() {
       const { width, height } = skyCrop(cw / ch);
       ctx.drawImage(sky, (cw - cw / width) / 2, (ch - ch / height) / 2, cw / width, ch / height);
     }
+    // The sea below the summit, with swells that roll towards the viewer.
+    const shore = ch * .2, sea = ctx.createLinearGradient(0, shore, 0, ch);
+    sea.addColorStop(0, '#2b5f86'); sea.addColorStop(.12, '#0f3a56'); sea.addColorStop(1, '#04121f');
+    ctx.fillStyle = sea; ctx.fillRect(0, shore, cw, ch - shore);
+    for (let i = 0; i < 16; i++) {
+      const k = (i / 16 + t * .012) % 1, y = shore + (ch - shore) * k * k;
+      ctx.strokeStyle = `rgba(120,215,220,${.32 * Math.sin(Math.PI * k)})`; ctx.lineWidth = 1 + 3 * k;
+      ctx.beginPath();
+      for (let x = 0; x <= cw; x += 24) ctx.lineTo(x, y + (3 + 9 * k) * Math.sin(x * .012 / (.4 + k) + i * 2.4 + t * .8));
+      ctx.stroke();
+    }
   }
   ctx.save(); ctx.scale(z, z); ctx.translate(-runtime.cam.x, -runtime.cam.y);
 

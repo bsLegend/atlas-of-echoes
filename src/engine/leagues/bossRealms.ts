@@ -1,7 +1,6 @@
 import { rollPack } from '../../data/enemyArchetypes';
 import { keyHints } from '../../ui/keyHints';
 import { REALM_BIOMES } from '../../data/biomes';
-import { rareBossLifeMultiplier } from '../../data/enemyArchetypes';
 import { TILE_SIZE } from '../../data/constants';
 import { balanceBonusOrb, CURRENCIES } from '../../data/currencies';
 import { BOSS_REALMS } from '../../data/leagues';
@@ -14,7 +13,7 @@ import { resetCurseSupports, runtime, state } from '../../state/store';
 import { recordCurrencyDrop, recordRealmBossKill, recordRealmBossRun } from '../../state/tracker';
 import { recordDropFeed, resetDummyDps, showLootBanner, triggerDivineAlert, updateBarsHUD, updateHUD } from '../../ui/hud';
 import { passesLootFilter, cloneDroppedItem, dropLootAt } from '../loot';
-import { computeMobBaseHp, isWalkable } from '../mapGen';
+import { computeMapBossHp, computeMobBaseHp, isWalkable } from '../mapGen';
 import { startLeagueEncounter, type LeagueProc } from '../pactspirits';
 import { breachPlan, legionPlan } from '../realmPlans';
 import { spawnFloater } from '../update';
@@ -30,18 +29,15 @@ export function getBossRealmTierInfo(): { tier: number; baseMlvl: number; bossMl
   return { tier, baseMlvl, bossMlvl: baseMlvl + 3 };
 }
 
-/** Deterministic pinnacle boss HP & ES scaling with both player level and highest unlocked tier. */
-export function computeBossRealmHp(playerLevel: number, tier: number, realmId: BossRealmId): { hp: number; es: number } {
+/** Life of a realm boss compared to the boss of an unmodified map at the same level and tier. */
+const REALM_BOSS_LIFE = 5;
+
+/** HP and energy shield of the Breach and Legion bosses. They grow with map bosses at every level and tier. */
+export function computeBossRealmHp(playerLevel: number, tier: number): { hp: number; es: number } {
   const lvl = Math.max(1, Math.min(100, Number(playerLevel) || 1));
   const t = Math.max(1, Math.min(16, Number(tier) || 1));
-  const bossMlvl = lvl + (t - 1) * 2 + 3;
-  const baseHp = computeMobBaseHp(bossMlvl, 1);
-  const tierScale = Math.pow(1.12, t - 1);
-  const levelScale = 1 + Math.pow(lvl / 50, 1.45);
-  const realmBonus = realmId === 'breach' ? 1.25 : 1.0;
-  const hp = Math.round(baseHp * 65 * tierScale * levelScale * realmBonus * rareBossLifeMultiplier(t));
-  const es = Math.round(hp * 0.25);
-  return { hp, es };
+  const mapBoss = computeMapBossHp(computeMobBaseHp(lvl + (t - 1) * 2), t);
+  return { hp: Math.round(mapBoss.hp * REALM_BOSS_LIFE), es: Math.round(mapBoss.es * REALM_BOSS_LIFE) };
 }
 
 /** Spends splinters from the Hideout and generates the themed ~5x Breach or Legion boss realm. */
@@ -180,7 +176,7 @@ function startBossRealm(realmId: BossRealmId, proc: LeagueProc) {
     customName: def.bossName,
     r: 38
   });
-  const scaled = computeBossRealmHp(state.level || 1, tier, realmId);
+  const scaled = computeBossRealmHp(state.level || 1, tier);
   boss.hp = scaled.hp;
   boss.maxHp = scaled.hp;
   boss.es = scaled.es;

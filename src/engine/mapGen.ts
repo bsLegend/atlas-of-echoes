@@ -139,6 +139,12 @@ export function computeMobBaseHp(mlvl, hpMult = 1) {
   return hp * hpMult;
 }
 
+/** Life and energy shield of a map boss, from the base life of its monster level. */
+export function computeMapBossHp(baseHp: number, tier: number) {
+  const hp = baseHp * 28 * rareBossLifeMultiplier(tier);
+  return { hp, es: hp * 0.2 };
+}
+
 /** Endgame maps have 1.5 times the floor, and 1.3 times the packs on it at .7 times the size. */
 const MAP_MOBS = 1.5 * 1.3 * .7;
 export const MAP_PACKS = 70;
@@ -415,12 +421,12 @@ export function populateMap(layout: GeneratedLayout, opts: Record<string, any> =
   const bossCount = ms.twinned ? 2 : 1;
   const bossDmg = computeMonsterDamage({ tier, rarity: 'boss', archetype: 'boss', mapStats: ms });
   for (let b=0; b<bossCount; b++) {
-    const bossHp = baseHp * 28 * eliteLife;
+    const { hp: bossHp, es: bossEs } = computeMapBossHp(baseHp, tier);
     addEnemy({
       id: 99990 + b, type: 'boss', biomeId: biome.id, name: b===1 ? `${biome.boss} (Twin)` : biome.boss,
       rarity:'boss', isBoss:true,
       x: bossRoom.cx*TILE_SIZE + 32 + (b===1?70:0), y: bossRoom.cy*TILE_SIZE + 32,
-      r: 38, hp: bossHp, maxHp: bossHp, es: bossHp*0.2, maxEs: bossHp*0.2,
+      r: 38, hp: bossHp, maxHp: bossHp, es: bossEs, maxEs: bossEs,
       dmg: bossDmg, speed: 120 * spdMult, atkCd: 1.4, specialCd: 3.6 + b*1.2,
       mods: [{ id:'boss_mod', name:'Map Boss', color:'#f59e0b' }],
       burn:0, chill:0, shock:0, poison:0, bleed:0, hitFlash:0,

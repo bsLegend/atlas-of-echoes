@@ -52,6 +52,18 @@ export const realms={
       ...[-1,1].map(s=>[grit(col(s*25,6,56,4.6),.3),T,.65]),...[-1,1].map(s=>[grit(col(s*25,69,44,3.7),.3),T,.65]),...Array.from({length:7},(_,i)=>[box([-27+i*9,111,16.4],[2,1.8,2.6],.4),T,.7]),
       ...[-1,0,1].map(i=>[grit(box([0+i*4.6,56+(-abs(i))*1.2,14.6],[2.1,4,2.4],.4),.2),T,.6]),[grit(fracture(box([-17,127,1],[13,6,11],.8),14,12,1.4,.4,1.2,2),.3),T,.85],[grit(fracture(box([20,125,0],[8,4,10],.8),12,10,1.4,.4,1.2,6),.3),T,.85]);},
 
+  // A dead gear of the Mourning Engine, with a bite broken out of its rim.
+  cogwheel:()=>{const B={c:0xa9793a,c2:0x4d3a26,pick:(x,y,z,n)=>(n-.5)*4+(40-y)*.02,rough:.42,metal:.8,wear:.7,vary:.7,wearR:1.4},D={...IRON,c:0x4c4238},Y=78;
+    const teeth=(x,y)=>max(-1,min(1,sin(Math.atan2(y-Y,x)*18)*2.6));
+    const spokes=(x,y,w)=>{const r=hypot(x,y-Y),k=PI/3,a=Math.atan2(y-Y,x),q=a-k*Math.round(a/k);return max(abs(r*sin(q))-w,r-56);};
+    const box_={lo:[-80,-6,-14],hi:[80,164,14]},bite=(x,y)=>14-hypot(x-54,y-Y-46)+3*noise(x*.2,y*.2,1);
+    return S([15000,5200,1100],
+      [grit({f:(x,y,z)=>{const r=hypot(x,y-Y);return max(r-70-5*teeth(x,y),52-r,abs(z)-9+max(0,abs(r-61)-6)*.5,bite(x,y))*.6;},...box_},.5,.2),B,1],
+      [grit({f:(x,y,z)=>max(min(spokes(x,y,5.4-hypot(x,y-Y)*.03),hypot(x,y-Y)-19),8-hypot(x,y-Y),abs(z)-6)*.7,...box_},.4,.25),D,.9],
+      [{f:(x,y,z)=>{const r=hypot(x,y-Y);return hypot(max(0,abs(r-55)-1.2),max(0,abs(abs(z)-9.4)-.8))-1.1;},...box_},{...B,c:0xd0a050},.9],
+      [{f:(x,y,z)=>{const r=hypot(x,y-Y);return hypot(max(0,abs(r-17)-1.6),max(0,abs(abs(z)-7.4)-1.4))-1.1;},...box_},{...B,c:0xd0a050},.8],
+      ...Array.from({length:12},(_,i)=>{const a=(i+.5)*PI/6;return [sph([61*cos(a),Y+61*sin(a),9.4],2.4),D,.7];}));},
+
   // Standing shards of a shattered mirror in the remains of its silver frame.
   mirrorshard:()=>{const M={c:0x9fb2de,c2:0xc9b4ef,pick:(x,y,z,n)=>(n-.45)*3+y*.01,rough:.1,metal:.55,wear:.9,vary:.2,wearR:.9,emit:.06},F={c:0x8d8a94,rough:.4,metal:.7,wear:.7,vary:.6},E={...MASON,c:0x5b5a63};
     const shard=(x0,z0,w,h,turn,lean,cutA,i)=>{const c=cos(turn),s=sin(turn);return {f:(x,y,z)=>{const u0=x-x0-lean*y,v=(z-z0)*c-u0*s,u=u0*c+(z-z0)*s;return max(abs(v)-1.7,abs(u)-w*(1-.25*y/h),y-h+u*cutA,y-h*1.04-u*cutA*1.7+w*.3,-4-y,(u*.8-y*.35)-w*.72)*.72;},lo:[x0-w-4-abs(lean)*h,-4,z0-w-4],hi:[x0+w+4+abs(lean)*h,h+w*abs(cutA)+4,z0+w+4]};};

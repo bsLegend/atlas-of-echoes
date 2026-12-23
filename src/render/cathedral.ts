@@ -1,4 +1,4 @@
-import { border, center, extent } from '../data/hideout';
+import { center, extent } from '../data/hideout';
 import { hardware, type Hardware, bronze, gold, iron } from './leagueHardware';
 import { tau, type Point } from './leagueGeometry';
 import { stainedGlass } from './cathedralGlass';
@@ -220,69 +220,33 @@ function pinnacle(){
   return k.finish(.2);
 }
 
-function armillary(){
-  const k=hardware();
-  k.box(ash,[0,15,0],[48,30,48],2);
-  for(const y of [4,28,35]) k.box(pale,[0,y,0],[53,5,53],1);
-  k.loft(bronze,[[37,0,0,18,18],[42,0,0,15,15],[47,0,0,7,7],[58,0,0,5,5],[64,0,0,12,12]],.07);
-  for(let i=0;i<5;i++) {
-    const ring=new THREE.TorusGeometry(32+i*1.6,1.35,12,96);
-    k.part(ring.rotateX(i*.63).rotateY(.42*i).translate(0,100,0),i%2?bronze:gold);
-  }
-  k.pin(gold,[-17,53,0],[17,147,0],1.5);
-  k.oval(gold,[0,100,0],[9,9,9]);
-  k.stud(0xc3eeff,[17,147,0],3,true);
-  return k.finish(.65);
-}
-
-function gallery(){
-  const k=hardware();
-  for(let i=-4;i<=4;i++){
-    const x=i*20;
-    k.loft(ash,[[5,x,0,8,8],[9,x,0,6,6],[14,x,0,3,3],[23,x,0,5,5],[31,x,0,3,3],[35,x,0,7,7]]);
-  }
-  for(const [y,h,d] of [[-26,56,24],[4,6,27],[35,4,19],[40,6,24]]) k.box(y===40?pale:ash,[0,y,0],[bay,h,d],1.2);
-  return k.finish(.1);
-}
-
-// The outer walks sit outside the editor bounds. The low front rail keeps the player visible.
-let hall;
-export function cathedral(){
-  if(hall) return hall;
-  hall=new THREE.Group();
-  const window=lancetBay(), tower=pinnacle(), sphere=armillary(), rail=gallery();
-  const roof=chapelRoof(), buttress=flyingButtress();
-  const mid=border+extent/2, far=border+extent;
-  function place(model,x:number,z:number,angle=0,scale=1,y=0){
+/** The hall that sank off the coast: facade, spires and nave, seen from the Sanctuary. */
+export function drownedCathedral(){
+  const hall=new THREE.Group();
+  const window=lancetBay(), tower=pinnacle(), roof=chapelRoof(), buttress=flyingButtress();
+  function place(model,x:number,z:number,angle=0,scale=1,tall=scale){
     const instance=model.clone();
-    instance.position.set(x,y,z); instance.rotation.y=angle;
-    instance.scale.setScalar(scale);hall.add(instance);
+    instance.position.set(x,0,z); instance.rotation.y=angle;
+    instance.scale.set(scale,tall,scale);hall.add(instance);
   }
-  place(facade(),mid,border-24);
+  place(facade(),0,0);
   for(const s of [-1,1]){
-    const x=mid+s*(extent/2+27);
-    for(const i of [1.5,2.5]){
-      place(window,mid+s*bay*i,border-24);
-      place(roof,mid+s*bay*i,border-24);
+    place(tower,s*205,6,0,1.15,1.75);
+    place(tower,s*150,-420,0,1,1.35);
+    for(let i=0;i<4;i++){
+      place(window,s*190,-110-i*bay,s*Math.PI/2);
+      place(roof,s*190,-110-i*bay,s*Math.PI/2);
+      if(i<3)place(buttress,s*312,-206-i*bay,s*Math.PI/2+Math.PI);
     }
-    place(tower,mid+s*bay*2,border-16,0,.68);
-    place(sphere,mid+s*bay*1.52,border-84,0,.7,270);
-    place(tower,mid+s*176,border-8);
-    place(tower,x,border-4,0,.79);
-    for(let i=0;i<6;i++) {
-      const z=border+(i+.5)*bay;
-      if(i<5){
-        place(window,x,z,-s*Math.PI/2);
-        place(roof,x,z,-s*Math.PI/2);
-        place(buttress,x+s*122,z-bay/2,-s*Math.PI/2);
-      }
-      else place(rail,x,z,-s*Math.PI/2);
-      if(i===2 || i===4)place(tower,x,border+i*bay,-s*Math.PI/2,.67);
-    }
-    for(const i of [1.5,2.5])place(rail,mid+s*bay*i,far+18);
-    for(const i of [1,3])place(sphere,mid+s*bay*i,far+24);
+    place(tower,s*330,-90,0,.6,.9);
   }
-  // A low brass rim and set stones pick up reflections above the painted chart.
+  // The crossing tower rises above everything else.
+  place(tower,0,-330,0,1.9,2.1);
+  return hall;
+}
+
+/** A low brass rim and set stones that pick up reflections above the painted chart. */
+export function sanctuaryInlay(){
   const inlay=hardware();
   for(const r of [56,182,193,213,220]){
     inlay.part(new THREE.TorusGeometry(r,r===213?2.5:.85,12,256)
@@ -294,28 +258,5 @@ export function cathedral(){
     inlay.part(new THREE.CylinderGeometry(9,10,1,24).translate(x,2.4,z),lead);
     inlay.oval(i%3?0x71b5e8:0xffe6a8,[x,3,z],[4,2,4],true);
   }
-  hall.add(inlay.finish(.58));
-  const stairs=hardware();
-  stairs.box(dark,[mid,-34,mid],[extent+42,66,extent+42],3);
-  for(const s of [-1,1]) {
-    stairs.box(ash,[mid+s*(extent/2+12),-5,mid],[25,10,extent],1);
-    stairs.box(ash,[mid,-5,mid+s*(extent/2+12)],[extent,10,25],1);
-  }
-  for(let j=0;j<10;j++) stairs.box(j%2?ash:pale,[mid,-3-j*4,far+j*13+6],[384+j*5,6,15],1);
-  hall.add(stairs.finish(.1));
-  // Local halos for the door lamps. No dynamic lights are needed on map transitions.
-  const canvas=document.createElement('canvas');
-  canvas.width=canvas.height=128;
-  const g=canvas.getContext('2d');
-  const halo=g.createRadialGradient(64,64,0,64,64,64);
-  halo.addColorStop(0,'#e1faff');halo.addColorStop(.24,'#81aaff88');halo.addColorStop(1,'#693fff00');
-  g.fillStyle=halo;g.fillRect(0,0,128,128);
-  const lamp=new THREE.SpriteMaterial({map:new THREE.CanvasTexture(canvas),blending:THREE.AdditiveBlending,depthWrite:false});
-  for(const side of [-1,1]){
-    const sprite=new THREE.Sprite(lamp);
-    sprite.position.set(mid+side*92,83,border+25);
-    sprite.scale.setScalar(103);
-    hall.add(sprite);
-  }
-  return hall;
+  return inlay.finish(.58);
 }

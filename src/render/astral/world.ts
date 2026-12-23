@@ -6,6 +6,7 @@ import { runtime } from '../../state/store';
 import { coastalMaps, landscapes } from '../terrain';
 import { PAD, readEdge } from './beyond';
 import { figureDepth, figureMaterial } from './figure';
+import { cloudSea } from './clouds';
 import { groundMaterial } from './ground';
 import { moodOf } from './moods';
 import { crispNames, sculpture } from './sculptures';
@@ -58,24 +59,26 @@ export function buildWorld(renderer, group, place: string): World {
   const floor = landscapes[id]?.[5] || runtime.biome?.floor || '#4a4658', plain = Array.isArray(floor) ? floor[1] : floor, base = mirage ? mixHex(plain, '#bf94b4', .55) : plain;
   const built = surface === 'marble', coast = coastalMaps.has(id);
   const arena = runtime.bossRealm?.bossArena;
-  const center: [number, number, number] | undefined = arena && edge ? [arena.x, arena.y, 3.6] : id === 'simulacrum' ? [w * tile / 2, h * tile / 2, 1.5] : undefined;
+  const center: [number, number, number] | undefined = arena && edge ? [arena.x, arena.y, 3.6] : ['simulacrum', 'echo_usurpers', 'echo_pinnacle', 'echo_fog', 'echo_convoy'].includes(id) ? [w * tile / 2, h * tile / 2, id === 'simulacrum' ? 1.5 : 3.6] : undefined;
   const look = { base: surface === 'ice' ? mixHex(rock, mood.shade, .45) : mixHex(base, built ? '#8f8c88' : '#97938c', built ? .3 : .16),
-    second: surface === 'ice' ? mixHex(base, '#a3a9ad', .4) : mixHex(rock, base, .4), glow: mixHex(glint, mood.sky, .5), sea: mood.sky, inlay: built || !!seals[id], ...(center && { sealAt: center }), water: coast,
+    second: surface === 'ice' ? mixHex(base, '#a3a9ad', style === 'shroud' ? .2 : .4) : mixHex(rock, base, .4), glow: mixHex(glint, mood.sky, .5), sea: mood.sky, inlay: built || !!seals[id] || style === 'engine' || !!center, veins: around?.veins, ...(center && { sealAt: center }), water: coast,
     wet: surface === 'sand' && !coast ? .12 : surface === 'clay' ? .3 : surface === 'ice' ? .4 : .85, seal: seal(place),
-    ...(edge && { edge: { pad: PAD * tile, shade: around.ground ?? .02, water: around.water, cut: style === 'legion' ? .5 : ['drop', 'quay', 'rift'].includes(style) ? 0 : undefined, ember: style === 'fire' } }) };
+    ...(edge && { edge: { pad: PAD * tile, shade: around.ground ?? .02, water: around.water, cut: style === 'legion' ? .5 : around.clouds || ['drop', 'quay'].includes(style) ? 0 : undefined, ember: style === 'fire' } }) };
   const land = groundMaterial(renderer, surface, edge ? edge.mask : mask, w * tile, h * tile, look);
   const plane = new THREE.Mesh(new THREE.PlaneGeometry(w * tile + 4000, h * tile + 4000).rotateX(-PI / 2), land);
   plane.position.set(w * tile / 2, 0, h * tile / 2);
   plane.receiveShadow = true;
   group.add(plane);
   world.meshes.push(plane);
-  if (style === 'quay' || style === 'rift') {
-    // Water laps at the foot of the quay wall, and light fills the bottom of the rift.
+  if (style === 'quay') {
+    // Water laps at the foot of the quay wall.
     const lower = new THREE.Mesh(plane.geometry.clone(), groundMaterial(renderer, surface, edge.mask, w * tile, h * tile, { ...look, edge: { ...look.edge, cut: undefined, lower: true } }));
-    lower.position.set(w * tile / 2, style === 'rift' ? -230 : -66, h * tile / 2);
+    lower.position.set(w * tile / 2, -66, h * tile / 2);
     group.add(lower);
     world.meshes.push(lower);
   }
+
+  if (around?.clouds) world.meshes.push(cloudSea(renderer, around.clouds, mood.from, group));
 
   const placed = new Map<string, { m: any; c: any; x: number; z: number }[]>(), dummy = new THREE.Object3D();
   const add = (kind: string, x: number, z: number, turn: number, size = 1, tall = size, tint = '#ffffff', shade = 1, y = 0) => {
@@ -84,14 +87,14 @@ export function buildWorld(renderer, group, place: string): World {
     if (!placed.has(kind)) placed.set(kind, []);
     placed.get(kind).push({ m: dummy.matrix.clone(), c: new THREE.Color(tint).multiplyScalar(shade * (.88 + rand() * .24)), x, z });
   };
-  const flame = rgb(mirage ? '#4fe9dd' : id === 'depths' || id === 'toxic_sewer' ? '#7dff5a' : id === 'breach_domain' || id === 'simulacrum' ? '#c77dff' : id === 'overrealm' ? '#8fb8ff' : id === 'glasswake' ? '#ffb08e' : id === 'crimson_temple' ? '#ff5a3c' : '#ffa64d');
+  const flame = rgb(mirage ? '#4fe9dd' : id === 'depths' || id === 'toxic_sewer' ? '#7dff5a' : id === 'breach_domain' || id === 'simulacrum' ? '#c77dff' : id === 'overrealm' ? '#8fb8ff' : id === 'glasswake' ? '#ffb08e' : id === 'crimson_temple' || id === 'echo_convoy' ? '#ff5a3c' : id === 'echo_maw' ? '#6dffa0' : id === 'echo_pinnacle' || id === 'echo_fog' ? '#b9a8ff' : '#ffa64d');
   const fire = (kind: string, x: number, z: number) => { add(kind, x, z, rand() * 6, kind === 'candles' ? 1.1 : 1); world.torches.push({ x, y: kind === 'candles' ? 12 : 30, z, power: kind === 'candles' ? .4 : 1, color: flame }); };
   const wash = mixHex(rock, built ? '#d3d0ca' : '#ffffff', built ? .62 : .5), tone = '#' + new THREE.Color(wash).multiplyScalar(1.55).getHexString();
   const clear = (x: number, z: number) => hypot(x - runtime.player.x, z - runtime.player.y) > 190;
   let run = 0;
   const facade = edge ? 'rampart' : 'wall';
   if (edge) surround({ world, group, id, look: around, edge, add, fire, rand, second, glint, mix: mixHex, mirage });
-  if (!edge || built && style !== 'legion') for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) {
+  if (!edge || built && !['legion', 'wake', 'gaze'].includes(style)) for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) {
     if (at(x, z)) continue;
     const S = at(x, z + 1), N = at(x, z - 1), E = at(x + 1, z), W = at(x - 1, z), X = (x + .5) * tile, Z = (z + .5) * tile;
     if (!(S || N || E || W)) {
@@ -100,11 +103,6 @@ export function buildWorld(renderer, group, place: string): World {
       continue;
     }
     const front = N && !S;
-    if (id === 'echo_pinnacle') {
-      // The arena floats. Nothing stands between it and the watching eyes.
-      if (rand() < .3) add('crystal', X, Z, rand() * 6, .4 + rand() * .3, .4 + rand() * .3, glint);
-      continue;
-    }
     if (id === 'promenade') {
       // An open harbour front: railings on every side, lamps at intervals.
       for (const [open, dx, dz, turn] of [[S, 0, .4, 0], [N, 0, -.4, PI], [E, .4, 0, PI / 2], [W, -.4, 0, -PI / 2]] as const) if (open) {
@@ -194,8 +192,8 @@ export function buildWorld(renderer, group, place: string): World {
     }
   }
   // Undergrowth runs on beneath the trees.
-  const planted = edge && ['forest', 'jungle', 'river', 'deadwood'].includes(style) ? (x: number, z: number) => at(x, z) || edge.land((x + .5) * tile, (z + .5) * tile) < (style === 'river' ? .1 : 2.5) : at;
-  if ((surface === 'loam' || style === 'jungle') && id !== 'simulacrum') grove(world, group, planted, rand, w, h, mirage ? '#8f6fae' : second, mirage ? '#a5f0e6' : glint, border);
+  const planted = edge && ['forest', 'jungle', 'river', 'deadwood', 'maw'].includes(style) ? (x: number, z: number) => at(x, z) || edge.land((x + .5) * tile, (z + .5) * tile) < (style === 'river' ? .1 : 2.5) : at;
+  if ((surface === 'loam' || style === 'jungle' || style === 'maw') && id !== 'simulacrum') grove(world, group, planted, rand, w, h, mirage ? '#8f6fae' : second, mirage ? '#a5f0e6' : glint, border);
   if (built) shafts(world, group, at, rand, w, h, mood.key);
   return world;
 }

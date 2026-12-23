@@ -49,14 +49,15 @@ test('T16 map monster HP for player levels 70-100 is half the previous formula',
   }
 });
 
-test('pinnacle life and shield include the T16 reduction once', () => {
-  const lvl = 90, tier = 16;
-  const bossMlvl = lvl + (tier - 1) * 2 + 3;
-  const baseHp = computeMobBaseHp(bossMlvl, 1);
-  const expectedHp = Math.round(baseHp * 65 * Math.pow(1.12, tier - 1) * (1 + Math.pow(lvl / 50, 1.45)) * 1.25 * 0.7);
-  const { hp, es } = computeBossRealmHp(lvl, tier, 'breach');
-  assert.equal(hp, expectedHp);
-  assert.equal(es, Math.round(expectedHp * 0.25));
+test('Breach and Legion bosses have five times the life and shield of a map boss at every level and tier', () => {
+  const hero = setup();
+  for (const level of [1, 40, 90, 100]) for (const tier of [1, 8, 16]) {
+    hero.level = level;
+    generateEndgameMap(BIOMES[0], tier, [], { mapSeed:42 });
+    const boss = r.enemies.find(e => e.isBoss), realm = computeBossRealmHp(level, tier);
+    assert.ok(Math.abs(realm.hp / boss.maxHp - 5) < .001, level+' T'+tier);
+    assert.ok(Math.abs(realm.es / boss.maxEs - 5) < .001);
+  }
 });
 
 test('elite life stays unchanged through T4 and increases across tiers at every player level',()=>{
@@ -68,7 +69,7 @@ test('elite life stays unchanged through T4 and increases across tiers at every 
     let last=0, lastRealm=0;
     for (let tier=1;tier<=16;tier++){
       const hp=computeMobBaseHp(level+2*(tier-1))*rareBossLifeMultiplier(tier);
-      const realm=computeBossRealmHp(level,tier,'legion').hp;
+      const realm=computeBossRealmHp(level,tier).hp;
       assert.ok(hp>last && realm>lastRealm, 'level '+level+' tier '+tier);
       last=hp;
       lastRealm=realm;

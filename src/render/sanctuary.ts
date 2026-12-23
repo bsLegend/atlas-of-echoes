@@ -1,5 +1,4 @@
 import { hardware, bronze, gold as gilt } from './leagueHardware';
-import { stainedGlass } from './cathedralGlass';
 import { buildNavali } from './navali';
 import { figureMaterial } from './astral/figure';
 import { loadSculpture } from './astral/sculptures';
@@ -101,27 +100,13 @@ export function drawChart(props) {
   for(const x of [431,440,712,721]){
     g.fillStyle='#b4986b95'; g.fillRect(x,0,2,extent);
   }
+  // Rain and salt have darkened the outer stones.
   for(let i=0;i<4;i++){
-    const shade=g.createLinearGradient(0,0,0,238);
-    shade.addColorStop(0,'#030815db');shade.addColorStop(1,'#0c112200');
-    g.fillStyle=shade;g.fillRect(0,0,extent,238);
+    const shade=g.createLinearGradient(0,0,0,150);
+    shade.addColorStop(0,'#0a1020a8');shade.addColorStop(1,'#0c112200');
+    g.fillStyle=shade;g.fillRect(0,0,extent,150);
     g.translate(extent,0);g.rotate(tau/4);
   }
-  g.globalCompositeOperation='screen';
-  for(let side=0;side<3;side++){
-    for(let i=0;i<6;i++){
-      if(side===0 && (i===2||i===3))continue;
-      if(side===2 && i===5 || side===1 && i===0)continue;
-      g.save();g.translate((i+.5)*192,43);
-      g.transform(1,0,side===1?-.3:.3,1,0,0);
-      g.globalAlpha=.29; g.filter='blur(5px)';
-      g.drawImage(stainedGlass(false),-68,0,136,208);g.restore();
-    }
-    g.translate(extent,0);g.rotate(tau/4);
-    if(side===1){g.translate(extent,0);g.rotate(tau/4);}
-  }
-  g.globalAlpha=.24;g.filter='blur(7px)';
-  g.drawImage(stainedGlass(true),425,52,300,248);
   g.restore();
 
   // The brass planisphere is centered on the saved arrival point.
@@ -159,26 +144,16 @@ export function drawChart(props) {
     for(let j=0;j<3;j++)pixels.data[i+j]+=grain;
   }
   g.putImageData(pixels,0,0);
-  // Canvas shows the same windows around the perimeter. The 3D floor samples
-  // only the nave, leaving the raised walls to the cathedral model.
+  // Canvas shows the cliffs around the summit. The 3D floor samples only the paving.
   g.save();
   g.translate(border-center,border-center);
   for(let side=0;side<4;side++){
-    for(let i=0;i<6;i++){
-      const x=192*i;
-      g.fillStyle='#504c50'; g.fillRect(x,-15,192,15);
-      g.fillStyle='#b49b77'; g.fillRect(x,-5,192,2);
-      if(side===2) continue;
-      g.fillStyle='#373544';g.fillRect(x,-124,192,109);
-      g.fillStyle='#18182a';g.fillRect(x+32,-120,128,100);
-      const rose=side===0&&(i===2||i===3);
-      g.drawImage(stainedGlass(rose),x+49,-116,94,94);
-      g.strokeStyle='#baa585'; g.lineWidth=3;
-      g.beginPath();g.moveTo(x+44,-20);g.lineTo(x+44,-72);
-      g.quadraticCurveTo(x+44,-100,x+96,-120);
-      g.quadraticCurveTo(x+148,-100,x+148,-72);g.lineTo(x+148,-20);g.stroke();
-      g.fillStyle='#817b78';g.fillRect(x+4,-125,16,115);
-      g.fillStyle='#c2b499';g.fillRect(x+4,-23,16,10);
+    for(let row=2;row>=0;row--) for(let x=-40;x<extent+40;x+=30){
+      const y=-row*34-6,w=34+rand()*26,h=30+rand()*34,grey=Math.round(76-row*17+rand()*22);
+      g.fillStyle='rgb('+(grey-6)+','+grey+','+(grey+16)+')';
+      g.beginPath();g.moveTo(x-w/2,y+8);g.lineTo(x-w*.3,y-h*.7);g.lineTo(x+w*.1,y-h);g.lineTo(x+w*.5,y-h*.35);g.lineTo(x+w*.55,y+6);g.fill();
+      g.fillStyle='#0a10205c';
+      g.beginPath();g.moveTo(x+w*.1,y-h);g.lineTo(x+w*.5,y-h*.35);g.lineTo(x+w*.55,y+6);g.lineTo(x+w*.15,y+4);g.fill();
     }
     g.translate(extent,0);g.rotate(tau/4);
   }

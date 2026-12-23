@@ -33,12 +33,12 @@ export const landscapes: Record<string, string[]> = {
   vault: ['marble','ruin','#484153','#da9735','#ffdc91','#62503d'],
   simulacrum: ['loam','snag','#29283c','#78738f','#cbcede','#565467'],
   mirage: ['sand','spire','#635166','#e9ad67','#42eee4','#a17b71'],
-  echo_usurpers: ['marble','ruin','#54464e','#a8707c','#ff9aa8'],
-  echo_maw: ['loam','fern','#2f4a3a','#3b9a5f','#7dffac'],
-  echo_engine: ['clay','ruin','#4d4638','#b98a3c','#ffd46b'],
-  echo_convoy: ['clay','snag','#4e3034','#a8474f','#ff6a7c'],
-  echo_pinnacle: ['marble','spire','#25224a','#6d5bd0','#c4b5fd'],
-  echo_fog: ['ice','ice','#5a5870','#a29ec8','#e9e4ff'],
+  echo_usurpers: ['marble','ruin','#4c4a58','#a8707c','#ff9aa8','#6c6674'],
+  echo_maw: ['loam','fern','#3a443a','#3a8a72','#8dffb4','#4c5042'],
+  echo_engine: ['clay','ruin','#4a453f','#b98a3c','#ffb347','#5e564c'],
+  echo_convoy: ['clay','snag','#40383d','#8f3a42','#ff4a55','#564b4e'],
+  echo_pinnacle: ['marble','spire','#2c2a4c','#6d5bd0','#c4b5fd','#3c3a62'],
+  echo_fog: ['ice','ice','#3f4060','#8f8cc0','#e9e4ff','#3a3b54'],
 };
 
 export const coastalMaps=new Set(['strand','shore','beach','tropical_island','atoll']);

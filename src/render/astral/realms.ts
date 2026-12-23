@@ -15,7 +15,7 @@ export function dressRealm(o: Dressing) {
 }
 
 /** Void around the floor in random order, so that spacing rules do not favour one side. */
-function outside({ edge, rand }: Dressing, near: number, far: number) {
+export function outside({ edge, rand }: Dressing, near: number, far: number) {
   const spots: { x: number; z: number; d: number }[] = [];
   for (let z = -10; z < runtime.mapH + 10; z++) for (let x = -10; x < runtime.mapW + 10; x++) {
     const X = (x + .2 + rand() * .6) * T, Z = (z + .2 + rand() * .6) * T, d = edge.at(X, Z);
@@ -25,7 +25,7 @@ function outside({ edge, rand }: Dressing, near: number, far: number) {
   return spots;
 }
 /** Landmarks that keep their distance from each other and rise from below without hiding the floor. */
-function landmarks(o: Dressing, kind: string, near: number, far: number, gap: number, size: () => number, sunk: () => number, tint: string, shade = 1) {
+export function landmarks(o: Dressing, kind: string, near: number, far: number, gap: number, size: () => number, sunk: () => number, tint: string, shade = 1) {
   const { edge, add, rand } = o, placed: { x: number; z: number }[] = [], height = sculpture(kind)?.height || 150;
   for (const { x, z } of outside(o, near, far)) {
     if (placed.some(p => hypot(p.x - x, p.z - z) < gap * T)) continue;
@@ -35,6 +35,7 @@ function landmarks(o: Dressing, kind: string, near: number, far: number, gap: nu
     placed.push({ x, z });
     add(kind, x, z, edge.facing(x, z) + rand() * .5 - .25, s, s, tint, shade, y);
   }
+  return placed;
 }
 
 /** Torn rock above a sea of violet light. Hands reach for whoever crosses. */

@@ -8,7 +8,7 @@ import { cloudGLSL, fieldGLSL, noiseGLSL, shared } from './shared';
 const { min, max, sin, cos, floor, abs, hypot } = Math;
 /** Tiles drawn beyond the grid, and distance samples per tile. */
 export const PAD = 14, RES = 3;
-const smooth = (a: number, b: number, x: number) => { const t = max(0, min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+export const smooth = (a: number, b: number, x: number) => { const t = max(0, min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const hash = (x: number, y: number) => { let n = Math.imul(x, 374761393) ^ Math.imul(y, 668265263); n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967296; };
 function noise(x: number, y: number) {
@@ -17,7 +17,7 @@ function noise(x: number, y: number) {
 }
 const cloud = (x: number, y: number) => noise(x, y) * .57 + noise(x * 2.1 + 5, y * 2.1) * .29 + noise(x * 4.3, y * 4.3 + 9) * .14;
 /** Tilted slabs with sharp seams, from -.5 to .5. */
-function slabs(x: number, y: number) {
+export function slabs(x: number, y: number) {
   const i = floor(x), j = floor(y);
   let near = 9, height = 0;
   for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) {
@@ -112,14 +112,9 @@ const reliefs: Record<string, (d: number, x: number, z: number, room: number) =>
 };
 const CHUNK = 12, FINE = 4;
 
-/** Rocky ground outside the floor, cut into chunks so only the visible part is drawn. */
-export function terrain(style: string, edge: Edge, colors: string[], group) {
-  const relief = reliefs[style], w = runtime.mapW, below = style === 'drop', step = T / FINE, meshes = [];
-  const height = (X: number, Z: number) => {
-    const d = edge.at(X, Z);
-    if (d < -.12 || edge.feature(X, Z)) return -4;
-    return relief(max(0, d), X / T, Z / T, tallest(edge.north(X, Z))) - (d < .04 && !below ? 4 : 0);
-  };
+/** Layered rock. `drop` darkens with depth, `summit` is wet and dark near the sea. */
+export function rockMaterial(style: string, colors: string[]) {
+  const below = style === 'drop';
   const own = { a: { value: new THREE.Color(colors[0]) }, b: { value: new THREE.Color(colors[1]) }, c: { value: new THREE.Color(colors[2]) } };
   const mat = new THREE.MeshStandardMaterial({ roughness: style === 'ice' ? .45 : .92, metalness: 0, envMapIntensity: .8, side: THREE.DoubleSide });
   mat.onBeforeCompile = shader => {
@@ -130,11 +125,23 @@ export function terrain(style: string, edge: Edge, colors: string[], group) {
         float up=normalize(vG).y,q=n3(vW*.012),w=n3(vW*.05),k=n3(vW*.21);
         ${style === 'ice' ? 'diffuseColor.rgb=mix(mix(a,b,q),c,smoothstep(.5,.85,up)*.95)*(.75+.4*w);'
       : `float y=vW.y+q*46.+w*12.,bed=.5+.5*sin(y*.115),seam=.5+.5*sin(y*.31+2.);vec3 r=mix(a,b,smoothstep(.25,.75,bed));r=mix(r,c,smoothstep(.75,.98,seam)*.4);diffuseColor.rgb=r*(.6+.5*w+.3*k)*mix(1.,.8,smoothstep(.6,.95,up));`}
-        ${below ? 'diffuseColor.rgb*=mix(1.,.2,smoothstep(60.,420.,-vW.y));' : 'diffuseColor.rgb*=mix(.75,1.,smoothstep(-4.,42.,vW.y));'}`)
+        ${below ? 'diffuseColor.rgb*=mix(1.,.2,smoothstep(60.,420.,-vW.y));' : style === 'summit' ? 'diffuseColor.rgb*=mix(1.,.34,smoothstep(120.,500.,-vW.y));' : 'diffuseColor.rgb*=mix(.75,1.,smoothstep(-4.,42.,vW.y));'}`)
       .replace('#include <normal_fragment_maps>', `{float e=1.5,h=n3(vW*.09)*8.+n3(vW*.3)*2.4;vec3 g=vec3(n3((vW+vec3(e,0,0))*.09)*8.+n3((vW+vec3(e,0,0))*.3)*2.4-h,n3((vW+vec3(0,e,0))*.09)*8.+n3((vW+vec3(0,e,0))*.3)*2.4-h,n3((vW+vec3(0,0,e))*.09)*8.+n3((vW+vec3(0,0,e))*.3)*2.4-h)/e;normal=normalize(normal-(viewMatrix*vec4(g,0.)).xyz*.8);}`)
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=diffuseColor.rgb*fieldAt(vW.xz)*.5;');
   };
   mat.customProgramCacheKey = () => 'terrain' + style;
+  return mat;
+}
+
+/** Rocky ground outside the floor, cut into chunks so only the visible part is drawn. */
+export function terrain(style: string, edge: Edge, colors: string[], group) {
+  const relief = reliefs[style], w = runtime.mapW, below = style === 'drop', step = T / FINE, meshes = [];
+  const height = (X: number, Z: number) => {
+    const d = edge.at(X, Z);
+    if (d < -.12 || edge.feature(X, Z)) return -4;
+    return relief(max(0, d), X / T, Z / T, tallest(edge.north(X, Z))) - (d < .04 && !below ? 4 : 0);
+  };
+  const mat = rockMaterial(style, colors);
   const n = CHUNK * FINE + 1;
   for (let cz = -PAD; cz < w + PAD; cz += CHUNK) for (let cx = -PAD; cx < w + PAD; cx += CHUNK) {
     // One extra ring of samples keeps the normals continuous across chunks.

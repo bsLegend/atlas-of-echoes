@@ -13,3 +13,8 @@
 - The Breach and Legion realms have their own plans in `engine/realmPlans.ts` (stops, chests, lamps, arena), about 1.5 times the old floor and monsters. Chests, reward soldiers and the boss stay the same in number. `render/astral/realms.ts` dresses them and the Simulacrum, with sculptures from `scripts/sculpt/realms.mjs`.
 - A `rotunda` in `LayoutFeature` is round floor, not an obstacle. Its walls follow the circle.
 - Code that swaps the map out for another place must save and restore `runtime.mapFeatures`, or old features shape the new edge.
+- Deep Echoes keep their plans from `engine/layouts.ts` but have entries in `surroundings`. `render/astral/echoes.ts` dresses each one with the signs of its own encounter.
+- `clouds` in a surrounding draws a sea of cumulus below the floor (`render/astral/clouds.ts`). It writes its own depth, so cliffs and landmarks sink into it.
+- A floor that ends in the open (`cut`) must stay solid up to its last pixel. Water that blends in at the rim flickers when the camera moves.
+- The Sanctuary is built once in `render/astral/summit.ts` and kept. Its camera sits lower than on maps, so nothing north of the terrace may rise into the view except at the western corner. The sea ends at `HORIZON`, because the real horizon lies above the screen.
+- Breach and Legion bosses have five times the life and shield of a map boss at the same level and tier (`REALM_BOSS_LIFE`).

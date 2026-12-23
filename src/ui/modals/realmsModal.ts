@@ -1,7 +1,7 @@
 import { canEnterSimulacrum } from '../../engine/leagues/delirium';
 import { CURRENCIES } from '../../data/currencies';
 import { BOSS_REALMS, SIMULACRUM } from '../../data/leagues';
-import { computeBossRealmHp, getBossRealmTierInfo, type BossRealmId } from '../../engine/leagues/bossRealms';
+import { computeBossRealmHp, getBossRealmTierInfo } from '../../engine/leagues/bossRealms';
 import { runtime, state } from '../../state/store';
 
 function fmtHp(n: number): string {
@@ -46,7 +46,7 @@ export function renderRealmsModal(): void {
       details = `<div><span class="text-slate-400">Wave Bosses:</span> <b class="text-amber-200">Omniphobia &amp; Kosis</b></div>
         <div class="font-mono text-[10.5px] text-cyan-300">Best wave: <b>${state.delirium?.maxSimulacrumWave || 0} / 15</b></div>`;
     } else {
-      const { hp, es } = computeBossRealmHp(state.level || 1, tier, r.id as BossRealmId);
+      const { hp, es } = computeBossRealmHp(state.level || 1, tier);
       details = `<div>
             <span class="text-slate-400">Domain Boss:</span>
             <b class="text-amber-200 ml-1">${r.bossName}</b>

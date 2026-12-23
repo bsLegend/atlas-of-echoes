@@ -1,7 +1,6 @@
 import { effectBatch, modelInstances } from './instances';
 import { arrowGeometry, arrowMaterial, boundaryGeometry, boundaryStyle, bowShot, moteMaterial, pulseGeometry, shieldMaterial } from './combatArt';
 import { border, extent } from '../data/hideout';
-import { cathedral } from './cathedral';
 import { createBladeVortex } from './bladeVortex';
 import { createPinnacleArena } from './pinnacleArena';
 import { syncBrandsTotems, warmEruptions } from './brandsTotems';
@@ -19,13 +18,14 @@ import { sanctuaryFloor, sanctuarySky, skyCrop, buildStation, stationColors } fr
 import { actorStage, newActor } from './astral/actors';
 import { Chip, Fire, Glow, Orb, Smoke, Spark, Star, Trail, effects, element, glow } from './astral/fx';
 import { chartMaterial, cloudTexture } from './astral/ground';
+import { summit, type Summit } from './astral/summit';
 import { moodOf } from './astral/moods';
 import { awakeningDarkness, awakeningShake } from '../engine/leagues/deepEchoes';
 import { postPipeline, skylight } from './astral/pipeline';
 import { governor, graphics } from './astral/quality';
 import { heroNames, loadSculpture, mobNames, propNames } from './astral/sculptures';
 import { fieldSpan, initShared, rgb, shared } from './astral/shared';
-import { buildWorld, disposeWorld, shaftOf } from './astral/world';
+import { buildWorld, disposeWorld } from './astral/world';
 
 import { TILE_SIZE } from '../data/constants';
 
@@ -279,6 +279,7 @@ export const Engine3D = {
     };
   },
 
+  summit: null as Summit | null,
   skyTexture: null,
   _fitSky() {
     const { width, height } = skyCrop(this.cam.aspect);
@@ -431,9 +432,8 @@ export const Engine3D = {
         this._fitSky();
       }
       this.scene.background = this.skyTexture;
-      const hall = cathedral();
-      hall.traverse(o => { if (o.isMesh) o.receiveShadow = true; });
-      this.worldGroup.add(hall);
+      this.summit = summit(() => { if (runtime.mode === 'hideout') this._prewarm(); });
+      this.worldGroup.add(this.summit.group);
       const chart = sanctuaryFloor(runtime.props);
       const mat = this._mat('sanctuary', () => {
         const map = new THREE.CanvasTexture(chart);
@@ -453,18 +453,6 @@ export const Engine3D = {
       floor.position.set(w/2,0,h/2);
       floor.receiveShadow = true;
       this.worldGroup.add(floor);
-      // Moonlight falling through the lancets on both sides of the nave.
-      const light = new THREE.InstancedMesh(this._geo('shaft', () => new THREE.PlaneGeometry(1,1)), this._mat('shaft', () => shaftOf([.07,.13,.3])), 8);
-      const ray = new THREE.Object3D();
-      for (let i = 0; i < 8; i++) {
-        const side = i%2 ? 1 : -1;
-        ray.position.set(w/2 + side*extent*.3, 140, border + (1+(i>>1))*extent/5);
-        ray.rotation.set(0, .2, side*.62); ray.scale.set(96, 380, 1); ray.updateMatrix();
-        light.setMatrixAt(i, ray.matrix);
-      }
-      light.frustumCulled = false;
-      light.renderOrder = 15;
-      this.worldGroup.add(light);
     } else if (this.propsReady) this.world = buildWorld(this.renderer, this.worldGroup, place);
     this.detailZoom = 0;
 
@@ -667,8 +655,11 @@ export const Engine3D = {
     const { fx, actors, quality, frustum } = this;
     quality.refresh();
     const shake = awakeningShake(), cx = p.x + (shake?.x || 0), cy = p.y + (shake?.y || 0);
-    this.cam.position.set(cx, 660 * zDist, cy + 560 * zDist);
-    this.cam.lookAt(cx, 12, cy);
+    // The Sanctuary is seen from lower down, so the sea and the sky open up behind it.
+    const home = runtime.mode === 'hideout', [high, back] = home ? [480, 810] : [660, 560], far = home ? 7000 : 4400;
+    if (this.cam.far !== far) { this.cam.far = far; this.cam.updateProjectionMatrix(); }
+    this.cam.position.set(cx, high * zDist, cy + back * zDist);
+    this.cam.lookAt(cx, 12, cy - (home ? 70 * zDist : 0));
     this.dirLight.intensity = this.mood.power * (1 - .8 * awakeningDarkness());
     this.cam.updateMatrixWorld();
     this._projView ??= new THREE.Matrix4();
@@ -722,7 +713,16 @@ export const Engine3D = {
       }
     } else if (runtime.mode === 'hideout') {
       for (const pr of runtime.props) fx.light(pr.x, pr.y, 210, glow(stationColors[pr.type] || pr.color || '#ffc877'), pr.type === 'map_device' ? 1.5 : .9);
-      for (const s of [-1, 1]) fx.light(runtime.mapW*TILE_SIZE/2 + s*92, border + 30, 330, [.45, .65, 1], 1.6);
+      this.summit?.update(t);
+      for (const f of this.summit?.torches || []) {
+        const flicker = .86 + .09*Math.sin(t*11 + f.x) + .07*Math.sin(t*17.3 + f.z);
+        fx.light(f.x, f.z, 340, [1, .62, .28], 2*flicker);
+        for (let i = 0; i < 3; i++) {
+          const k = (t*1.5 + i/3 + f.x*.13) % 1;
+          fx.sprite(Fire, f.x + 4*Math.sin(i*2.4 + t*3 + f.z), 34 + 30*k, f.z + 1, 18*(1-k*.7), [1, .55, .2], Math.min(1, k*5)*(1-k*.6));
+        }
+        fx.sprite(Glow, f.x, 42, f.z, 66, [1, .62, .28], .3*flicker);
+      }
       fx.light(runtime.mapW*TILE_SIZE/2, runtime.mapH*TILE_SIZE/2, 460, [1, .72, .4], .5);
     }
     if (Math.random() < dt*12) {

@@ -59,7 +59,7 @@ export const moods: Record<string, Mood> = {
   echo_engine: { ...evening, key: '#ffcb8c', power: 3, sky: '#6f7a98', bounce: '#5a3414', shade: '#201d30', fog: '#17120f', mist: '#ffd88c' },
   echo_convoy: { ...candlelit, key: '#ffcbb4', power: 2.7, sky: '#5e5a7c', bounce: '#48161a', shade: '#1e1626', fog: '#12060a', mist: '#ff7c84', haze: .09, lamp: 1 },
   echo_fog: { ...overcast, key: '#ece6ff', power: 2.1, sky: '#8a84ac', bounce: '#34304a', shade: '#28243c', fog: '#1a1828', mist: '#dcd6ff', haze: .24, lamp: .8 },
-  echo_pinnacle: { ...moon, key: '#d6d0ff', power: 2, sky: '#5a549c', bounce: '#1c1838', shade: '#16142e', fog: '#04030e', mist: '#8f86e8', haze: .05 },
+  echo_pinnacle: { ...moon, key: '#c2bcf4', power: 1, fill: .4, sky: '#2f2a66', bounce: '#1c1838', shade: '#16142e', fog: '#04030e', mist: '#8f86e8', haze: .05 },
   overrealm: { ...moon, key: '#dcd6f0', sky: '#6c6896', bounce: '#201a30', shade: '#20203a', fog: '#090a18', mist: '#a8b0e8' }
 };
 

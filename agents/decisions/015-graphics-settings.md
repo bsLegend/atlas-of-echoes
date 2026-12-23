@@ -8,6 +8,8 @@
   switches to Custom. Look settings (`looks`) are personal taste and survive a preset change.
 - Look settings multiply the intended look, with 1 as the default. The blue light filter is
   a strength that starts at 0.
+- `hideoutCam` blends the camera of the hideout between a low view over the sea (0) and the angle of
+  the maps (1). The default is halfway. Maps always use their own angle.
 - `attacks` fades the player's own attacks in both renderers. Tag every visual a player attack
   adds to `runtime.effects` or `runtime.particles` with `mine: true`. Leave enemy and
   encounter visuals untagged so danger always stays fully visible.

@@ -474,7 +474,6 @@ export function initDelegation(): void {
     if ((el instanceof HTMLSelectElement || el instanceof HTMLInputElement) && el.dataset.graphic) changeGraphic(el, true);
     if (el instanceof HTMLSelectElement && el.closest('#gearConditions, #gearTarget')) changeGearCondition(el);
     if (el instanceof HTMLSelectElement && el.id === 'petSort') renderPetRoster();
-    if (el instanceof HTMLSelectElement && el.id === 'echoSocket') socketEcho(el.value);
     if (el instanceof HTMLInputElement && el.id === 'pactspiritLoadoutName') renamePactspiritLoadout(el.value);
   });
 

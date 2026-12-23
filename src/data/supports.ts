@@ -417,7 +417,7 @@ export const SUPPORT_GEMS: Record<string, SupportDef> = {
   hexpass: {
     id:'hexpass', name:'Hexpass', short:'HP', color:'#e879f9', icon:'HP',
     tags:['Support','Hex','Exceptional'], supportedTags:['Hex'], manaCostMult:1.45, aoePct:-25, dropOnly:true,
-    desc:'Bypass Hexproof. Cursed enemies cannot crit. 10% increased curse duration and 25% reduced area.'
+    desc:'Bypass Hexproof. 10% increased curse duration and 25% reduced area.'
   },
   empower: {
     manaCostMult:1.30,

@@ -6,7 +6,6 @@ export function witherMultiplier(e) {
 }
 
 const neutral = {
-  cannotCrit:false,
   fireResDelta:0, coldResDelta:0, lightResDelta:0, chaosResDelta:0, physDrDelta:0,
   physTakenPct:0, projTakenPct:0, dotTakenPct:0, lowLifeTakenPct:0,
   critChanceAdd:0, critMultiAdd:0, flatPhysAdded:0, igniteChanceAdd:0, freezeChanceAdd:0,
@@ -25,7 +24,6 @@ export function getEnemyCurseModifiers(e, st?:Record<string,any>) {
   const m = {...neutral};
   for (const c of (e.curses || []) as ActiveCurse[]) {
     if (c.kind==='hex' && e.hexproof && !c.bypassHexproof && !st?.bypassHexproof) continue;
-    if (c.preventCrit) m.cannotCrit = true;
     if (c.kind==='mark') m.mark = c.id;
     if (c.id==='punishment') m.punishment = true;
     const t = (c.level-1)/19;

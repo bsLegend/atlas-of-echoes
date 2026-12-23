@@ -31,7 +31,7 @@ export const SHRINES: Record<string, any> = {
     duration: 45,
     weight: 10,
     playerDesc: 'All hits are Guaranteed Crits (100% Crit Chance)',
-    monsterDesc: '+50% Crit Chance'
+    monsterDesc: 'No bonus'
   },
   shrine_echo: {
     id: 'shrine_echo',

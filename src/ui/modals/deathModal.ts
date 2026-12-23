@@ -26,7 +26,6 @@ export function renderDeathModal() {
   const total5s = Math.max(0, s.total5s || 0);
   const dps5s = total5s / 5;
   const tags = [];
-  if (lh.isCrit) tags.push('<span class="px-1.5 py-0.5 rounded bg-red-500/25 border border-red-400/50 text-red-200 text-[10px] font-bold">CRIT</span>');
   if (lh.isDot) tags.push('<span class="px-1.5 py-0.5 rounded bg-amber-500/25 border border-amber-400/50 text-amber-200 text-[10px] font-bold">DoT</span>');
 
   const poolParts = [`<span class="text-rose-300">${Math.round(lh.hpDmg || 0)} Life</span>`];
@@ -61,7 +60,7 @@ export function renderDeathModal() {
   const eventsHtml = (s.events || []).map(ev => {
     const em = PLAYER_DMG_TYPE_META[ev.dmgType] || PLAYER_DMG_TYPE_META.phys;
     const agoStr = ev.ago < 0.05 ? 'Fatal' : `-${ev.ago.toFixed(1)}s`;
-    const evFlags = `${ev.isCrit ? ' <b class="text-red-300">[CRIT]</b>' : ''}${ev.isDot ? ' <b class="text-amber-300">[DoT]</b>' : ''}`;
+    const evFlags = `${ev.isDot ? ' <b class="text-amber-300">[DoT]</b>' : ''}`;
     return `<div class="flex items-center justify-between gap-2 text-[11px] py-1 px-2 rounded bg-black/45 border border-slate-800/80">
       <div class="flex items-center gap-2 min-w-0">
         <span class="font-mono text-[10px] w-11 shrink-0 ${ev.ago < 0.05 ? 'text-red-400 font-bold' : 'text-slate-400'}">${agoStr}</span>

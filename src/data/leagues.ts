@@ -326,7 +326,7 @@ export const DELIRIUM_ORBS = {
   delirium_orb_map:'Maps & Fragments', delirium_orb_gear:'Gear'
 };
 export const DELIRIUM_MONSTER_MODS = ['Vengeful Blast', 'Cascading Storm', 'Winter Whorl'];
-export const SIMULACRUM_WAVE_MODS = ['Extra lightning', 'Critical strikes', 'Action speed', 'Ailment resistance'];
+export const SIMULACRUM_WAVE_MODS = ['Extra lightning', 'Action speed', 'Ailment resistance'];
 export const DELIRIUM_BONUSES = {
   deliriumChance:0, deliriumProgress:0, deliriumDelay:0, deliriumPersist:0, deliriumExtraReward:0,
   deliriumEndless:false, deliriumBossChance:0, deliriumSplinterMult:0, deliriumBossSplinters:0,

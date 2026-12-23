@@ -430,9 +430,8 @@ export function startWave() {
   d.pct=Math.round(20+80*(wave-1)/14);
   s.mods.push(pick(SIMULACRUM_WAVE_MODS));
   const stacks=(i:number)=>s.mods.filter(m=>m===SIMULACRUM_WAVE_MODS[i]).length;
-  runtime.mapStats.mobCrit=stacks(1)*2;
   d.extraLightning=stacks(0)*0.04;
-  d.speed=1+stacks(2)*0.04;
+  d.speed=1+stacks(1)*0.04;
   d.tiles=Array.from({length:3+Math.floor(Math.random()*4)},()=>tile(d));
   const count=12+wave*2;
   const nextMob = rollPack(demonTypes);
@@ -440,7 +439,7 @@ export function startWave() {
   if ([8,12,15].includes(wave)) boss(radial(d,0,350),false);
   if ([10,14,15].includes(wave)) boss(radial(d,Math.PI,350),true);
   for (const e of runtime.enemies) if (!e.dead) {
-    e.ailmentResistance=Math.min(0.5,stacks(3)*0.06);
+    e.ailmentResistance=Math.min(0.5,stacks(2)*0.06);
   }
   runtime.totalMapMobs=count+Number([8,10,12,14,15].includes(wave))+Number(wave===15);
   rebuildSpatial();

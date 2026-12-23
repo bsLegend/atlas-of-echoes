@@ -644,7 +644,8 @@ export function migrateSave(p) {
     const rewards=p.craftedMap.deliriumRewards;
     p.craftedMap.deliriumRewards=Array.isArray(rewards) ? rewards.filter(r=>Object.values(DELIRIUM_ORBS).includes(r)).slice(0,5) : [];
     p.craftedMap.deliriousPct=p.craftedMap.deliriumRewards.length*20;
-    p.craftedMap.mods = Array.isArray(p.craftedMap.mods) ? p.craftedMap.mods : [];
+    p.craftedMap.mods = Array.isArray(p.craftedMap.mods)
+      ? p.craftedMap.mods.filter(m => m?.id !== 'crit') : []; // Monster crits were removed
     p.craftedMap.corrupted = !!p.craftedMap.corrupted;
     p.craftedMap.vaalImplicit = p.craftedMap.vaalImplicit || null;
   }

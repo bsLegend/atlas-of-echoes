@@ -59,7 +59,7 @@ export function applyCurse(e:Enemy,id:string,level:number,st,isAura=false,durati
   const curse:ActiveCurse = {
     id,kind:def.kind,level:Math.max(1,Math.min(20,level)),effectMult,maxDuration,duration:maxDuration,
     appliedAt:old?.appliedAt ?? simulation.time,isAura,links,ground,
-    bypassHexproof:!!st.bypassHexproof || links.includes('hexpass'),preventCrit:links.includes('hexpass'),
+    bypassHexproof:!!st.bypassHexproof || links.includes('hexpass'),
     impendingDoom:links.includes('impending_doom'),
     hexBloomRadius:st.tree?.has(15400)?150:links.includes('hex_bloom') ? 165*computeSkillCastParams(id,st,links,level).aoeMult : 0,
     linger:isAura && links.length ? 0.2 : undefined,
@@ -93,7 +93,7 @@ export function updateEnemyCurses(e:Enemy,dt:number,st?:Record<string,any>,m = g
     if (c.kind==='mark') {
       if (e.dead || Math.hypot(e.x-runtime.player.x,e.y-runtime.player.y)>markRange) list.splice(i,1);
     } else {
-      if (st) c.bypassHexproof = !!st.bypassHexproof || c.preventCrit;
+      if (st) c.bypassHexproof = !!st.bypassHexproof || !!c.links?.includes('hexpass');
       if (c.linger!=null) {
         const inside = st?.activeAuras?.has(c.id) && Math.hypot(e.x-runtime.player.x,e.y-runtime.player.y)<=c.auraRadius;
         if (inside) {

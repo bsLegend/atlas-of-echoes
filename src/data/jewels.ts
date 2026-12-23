@@ -3,13 +3,13 @@ import type { Item, JewelBase, StatsMap } from '../types';
 
 export const bases = ['Crimson','Viridian','Cobalt'] as const;
 export const sizes = ['Small','Medium','Large'] as const;
-export const jewelColors = { Crimson:'#f43f5e', Viridian:'#34d399', Cobalt:'#38bdf8',
+export const jewelColors = { Crimson:'#f43f5e', Viridian:'#34d399', Cobalt:'#38bdf8', Prismatic:'#d8a4ff',
   Small:'#d8b4fe', Medium:'#c084fc', Large:'#a78bfa' };
 export const clusterSize = (it:Item) => sizes.findIndex(s=>s===it.jewel)+1;
 export const socketCount = (it:Item) => it.fx==='voices' ? 3 : Math.max(0,clusterSize(it)-1);
 export const voicesRoll = (r = Math.random()) => r < .001 ? 1 : r < .02 ? 3 : r < .20 ? 5 : 7;
 
-type Unique = { name:string; base:JewelBase; weight:number; text:string; stats?:StatsMap; radius?:number; charge?:string; ranges?:Record<string,[number,number]>; corrupted?:boolean };
+type Unique = { name:string; base:JewelBase; weight:number; text:string; stats?:StatsMap; radius?:number; charge?:string; ranges?:Record<string,[number,number]>; corrupted?:boolean; bossOnly?:boolean };
 export const uniqueJewels:Record<string,Unique> = {
   ringOfBlades:{ name:'Ring of Blades', base:'Viridian', weight:15, ranges:{physDmgPct:[10,15]},
     text:'Ethereal Knives fires Projectiles in a circle.' },
@@ -34,6 +34,9 @@ export const uniqueJewels:Record<string,Unique> = {
   spectrumCrit:{ name:'Grand Spectrum of Precision', base:'Cobalt', weight:12, stats:{crit:2}, text:'Per Grand Spectrum.' },
   spectrumElement:{ name:'Grand Spectrum of Elements', base:'Viridian', weight:12,
     stats:{fireDmgPct:15,coldDmgPct:15,lightDmgPct:15}, text:'Per Grand Spectrum.' },
+  // Never rolled as an ordinary jewel, so the weight only sets its rarity tier.
+  watchersEye:{ name:"Watcher's Eye", base:'Prismatic', weight:1, bossOnly:true, ranges:{esPct:[4,6],hpPct:[4,6],mpPct:[4,6]},
+    text:'Four random modifiers, each active only while affected by its aura.' },
 };
 
 type Theme = { label:string; size:JewelBase; small:StatsMap; notables:Record<string,StatsMap> };

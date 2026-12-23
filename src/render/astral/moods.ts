@@ -59,6 +59,7 @@ export const moods: Record<string, Mood> = {
   echo_engine: { ...evening, key: '#ffd79a', power: 2.8, sky: '#7c7888', bounce: '#4a3820', shade: '#262030', fog: '#17120f', mist: '#ffd88c' },
   echo_convoy: { ...candlelit, key: '#ffb8a8', power: 2.3, sky: '#705868', bounce: '#3c1a1e', shade: '#28141e', fog: '#12060a', mist: '#ff7c84', haze: .09, lamp: 1 },
   echo_fog: { ...overcast, key: '#ece6ff', power: 2.1, sky: '#8a84ac', bounce: '#34304a', shade: '#28243c', fog: '#1a1828', mist: '#dcd6ff', haze: .24, lamp: .8 },
+  echo_pinnacle: { ...moon, key: '#d6d0ff', power: 2, sky: '#5a549c', bounce: '#1c1838', shade: '#16142e', fog: '#04030e', mist: '#8f86e8', haze: .05 },
   overrealm: { ...moon, key: '#dcd6f0', sky: '#6c6896', bounce: '#201a30', shade: '#20203a', fog: '#090a18', mist: '#a8b0e8' }
 };
 

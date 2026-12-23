@@ -7,7 +7,7 @@ import { center as hideoutCenter, createLayout } from '../data/hideout';
 import { mirrorPosition, prepareDelirium, updateDeliriumRadius } from './leagues/delirium';
 import { spawnExiles } from './rogueExiles';
 import { clearance, generateLayout } from './layouts';
-import { DEEP_ECHO_NODES, deepEchoMapStats } from '../data/deepEchoes';
+import { DEEP_ECHO_NODES, PINNACLE, deepEchoMapStats } from '../data/deepEchoes';
 import { clearAwakening } from './leagues/deepEchoes';
 import { populateDeepEcho } from './leagues/deepEchoNodes';
 import { ATLAS_BASE_SPAWN_CHANCE } from '../data/atlasTree';
@@ -48,6 +48,7 @@ import { showLootBanner, resetDummyDps, updateBarsHUD, updateHUD } from '../ui/h
 
 export function enterHideout() {
   runtime.deepEcho = null;
+  runtime.pinnacleBoss = null;
   clearAwakening();
   runtime.mirage = null;
   runtime.overrealm = null;
@@ -152,6 +153,7 @@ export function getTargetMonsters(tier: number, mapPackPct = 0): number {
 
 export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> = {}) {
   runtime.deepEcho = opts.deepEcho || null;
+  runtime.pinnacleBoss = null;
   clearAwakening();
   runtime.mirage = null;
   runtime.overrealm = null;
@@ -233,7 +235,7 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
   runtime.player.flasks = { hp:5, mp:5 };
 
   document.getElementById('zoneTitle').textContent = `${biome.name} (Tier ${tier})`;
-  document.getElementById('zoneSub').textContent = runtime.deepEcho ? DEEP_ECHO_NODES[runtime.deepEcho.nodeId].objective : runtime.secretRealm
+  document.getElementById('zoneSub').textContent = runtime.deepEcho ? (runtime.deepEcho.nodeId === 'pinnacle_boss' ? PINNACLE : DEEP_ECHO_NODES[runtime.deepEcho.nodeId]).objective : runtime.secretRealm
     ? secretRealmStatus(SECRET_REALM_BOSSES.length) : `Monster Lv. ${mlvl} • ${ms.twinned?'Twinned Bosses!':biome.boss}`;
   document.getElementById('minimapBox').classList.remove('in-hideout');
   document.getElementById('btnPortal').classList.remove('hidden');

@@ -12,13 +12,15 @@ import { openModal } from '../../ui/modals/modalManager';
 import { populateMap } from '../mapGen';
 import { isWalkable } from '../placement';
 import { fireEnemyProjectile } from '../combat';
-import { spawnExileSquad } from '../rogueExiles';
+import { spawnEchoExile } from '../rogueExiles';
 import { spawnFloater } from '../update';
 import { dropAbyssChestHoard } from './abyss';
 import { bankLoot, completeDeepEcho, eruptLoot, failDeepEcho, rewardScale, tickEruptions } from './deepEchoes';
 import { burstFog, startUnbrokenFog, updateDelirium } from './delirium';
 import { aggregateExpeditionMods, detonateExpeditionCharge } from './expedition';
+import { dropLegionReward } from './legion';
 import { rollExperimentalModId } from './outlaw';
+import { onPinnacleEnemyKilled, pinnaclePings, pinnacleStatus, populatePinnacle, startPinnacle, updatePinnacle } from './pinnacleBoss';
 import { rollRitualOfferings } from './ritual';
 import { getLeagueBonuses, spawnLeagueMob } from './shared';
 
@@ -104,48 +106,86 @@ export function populateDeepEcho(layout: GeneratedLayout) {
     freeRerolls: getLeagueBonuses().ritualFreeRerolls || 0, blessedPets: [] };
   const start = at(startRoom), anchors = rooms.filter(r => r !== startRoom).map(at);
   switch (run.nodeId) {
-    case 'usurpers_wake': return populateUsurpers(start, anchors);
+    case 'usurpers_wake': return populateUsurpers();
     case 'green_maw': return populateMaw(start, anchors);
     case 'mourning_engine': return populateEngine(rooms.map(at));
+    case 'pinnacle_boss': return populatePinnacle();
     case 'blood_convoy': return populateConvoy(start, anchors.filter(p => distance(p, at(bossRoom)) > 1 || anchors.length < 8));
   }
 }
 
 // ---- Node 1: The Usurpers' Wake ----
 
-function populateUsurpers(start: Point, anchors: Point[]) {
-  // 24 squads of 3, 3 and 2 make 64 exiles. Every third squad has an empowered leader.
-  const run = runtime.deepEcho, squads = dense(24), leaders = min(squads, 8 + run.totals.extraRares);
-  const spots = spread(anchors.filter(p => distance(p, start) > 900), squads, start);
-  let total = 0;
-  for (let i = 0; i < squads; i++) {
-    // Dense Deepechoes place more squads than there are anchors.
-    const base = spots[i % spots.length], spot = i < spots.length ? base : towards(base, random() * 2 * PI, 240);
-    total += spawnExileSquad(spot.x, spot.y, i + 1, i % 3 === 2 ? 2 : 3, i * leaders % squads < leaders).length;
+function populateUsurpers() {
+  const run = runtime.deepEcho, middle = { x: runtime.mapW * TILE_SIZE / 2, y: runtime.mapH * TILE_SIZE / 2 };
+  runtime.leagues.legions.push({ id: 'echo', ...middle, state: 'dormant', radius: 0, scale: 2.4 });
+  Object.assign(run, { pylonActivated: false, stasisExiles: [], exilesTotal: dense(60), exilesKilled: 0 });
+}
+
+function activatePylon() {
+  const run = runtime.deepEcho, [pylon] = runtime.leagues.legions, total = run.exilesTotal, leaders = min(total, 8 + run.totals.extraRares);
+  run.pylonActivated = true;
+  pylon.state = 'stasis';
+  // Even steps between 6 and 35 seconds, dealt out at random, never let the whole crowd loose at once.
+  const delays = Array.from({ length: total }, (_, i) => 6 + 29 * (i + random()) / total).sort(() => random() - .5);
+  for (let placed = 0, ring = 300; placed < total; ring += 170) {
+    const count = min(total - placed, floor(2 * PI * ring / 165)), turn = random() * 2 * PI;
+    for (let i = 0; i < count; i++, placed++) {
+      const at = towards(pylon, turn + i / count * 2 * PI, ring);
+      const e = spawnEchoExile(at.x, at.y, floor(placed * leaders / total) !== floor((placed + 1) * leaders / total));
+      const shell = round(e.maxHp * .12);
+      e.inStasis = true;
+      e.stasisHp = e.maxStasisHp = shell;
+      e.stasis = { enemyId: e.id, inStasis: true, stasisHp: shell, stasisMaxHp: shell, breakDelay: delays[placed], breakRemaining: delays[placed] };
+      run.stasisExiles.push(e.stasis);
+    }
+    pylon.radius = ring + 90;
   }
-  run.exilesTotal = total;
-  run.exilesKilled = 0;
+  runtime.totalMapMobs = runtime.enemies.length;
+  runtime.effects.push({ type: 'nova', x: pylon.x, y: pylon.y, r: pylon.radius, life: .9, maxLife: .9, color: '#fbbf24' });
+  audio.playRitualBell();
+  showLootBanner(`${total} EXILES STIR IN STASIS`, 'text-amber-300');
+  return true;
+}
+
+/** Shatters the shell of a frozen exile, early or on its own. It hunts the player from then on. */
+export function releaseExile(e: Enemy) {
+  Object.assign(e.stasis, { inStasis: false, stasisHp: 0, breakRemaining: 0 });
+  Object.assign(e, { inStasis: false, stasisHp: 0, hunter: true, atkCd: .5, hitFlash: 0, ailments: undefined, bane: undefined });
+  runtime.effects.push({ type: 'nova', x: e.x, y: e.y, r: 60, life: .3, maxLife: .3, color: '#fbbf24' });
+  spawnFloater(e.x, e.y - 34, 'BROKEN OUT!', '#fbbf24', false);
+  audio.playDrop(1);
+}
+
+function updateUsurpers(dt: number) {
+  const run = runtime.deepEcho;
+  for (const e of runtime.enemies) {
+    if (!e.inStasis || e.dead || !e.stasis) continue;
+    e.stasis.stasisHp = e.stasisHp;
+    e.stasis.breakRemaining = max(0, e.stasis.breakRemaining - dt);
+    if (!e.stasis.breakRemaining) releaseExile(e);
+  }
+  if (run.pylonActivated && !run.stasisExiles.some(s => s.inStasis)) runtime.leagues.legions[0].state = 'combat';
+}
+
+const LEGION_BURSTS = ['currency', 'armor', 'splinter', 'energy_core', 'unique'];
+
+function legionBurst(at: Point, types: string[]) {
+  runtime.effects.push({ type: 'nova', x: at.x, y: at.y, r: 150, life: .5, maxLife: .5, color: '#fbbf24' });
+  for (const type of types) dropLegionReward(at.x, at.y, type);
 }
 
 function onExileKilled(e: Enemy) {
-  const run = runtime.deepEcho;
+  const run = runtime.deepEcho, scale = rewardScale(run);
   run.exilesKilled++;
-  for (const kin of runtime.enemies) {
-    if (kin.dead || kin === e || kin.echoSquad !== e.echoSquad) continue;
-    kin.hp = min(kin.maxHp, kin.hp + kin.maxHp * .25);
-    if ((kin.frenzyLinks = (kin.frenzyLinks || 0) + 1) <= 2) {
-      kin.speed *= 1.15;
-      kin.atkSpeedMult = (kin.atkSpeedMult || 1) * 1.15;
-      kin.dmg *= 1.1;
-    }
-    runtime.effects.push({ type: 'beam', x1: e.x, y1: e.y, x2: kin.x, y2: kin.y, life: .45, maxLife: .45, color: '#fb7185' });
-    spawnFloater(kin.x, kin.y - 40, 'DEATH-LINK', '#fb7185', true);
-  }
-  if (random() < .2 * rewardScale(run)) {
+  if (e.rogueExile.isPossessed) legionBurst(e, [pick(LEGION_BURSTS), pick(LEGION_BURSTS)]);
+  if (random() < .2 * scale) {
     const item = makeJewel(runtime.monsterLevel, random() < .12 ? 'unique' : 'rare', random() < .4);
     runtime.groundLoot.push({ kind: 'item', item, x: e.x, y: e.y, tx: e.x + 40, ty: e.y - 30, t: 0 });
   }
-  if (run.exilesKilled >= run.exilesTotal) completeDeepEcho(e);
+  if (run.exilesKilled < run.exilesTotal) return;
+  for (let i = 0; i < round(2 * scale); i++) legionBurst(towards(e, i * 2.4, 110), LEGION_BURSTS);
+  completeDeepEcho(e);
 }
 
 // ---- Node 2: The Unbroken Fog ----
@@ -679,11 +719,15 @@ export function contrabandOffers(): RitualOffer[] {
 export function updateDeepEcho(dt: number) {
   const run = runtime.deepEcho;
   switch (run.nodeId) {
+    case 'usurpers_wake': updateUsurpers(dt); break;
+    case 'pinnacle_boss': updatePinnacle(dt); break;
     case 'unbroken_fog': updateFog(dt); break;
     case 'green_maw': updateMaw(dt); break;
     case 'mourning_engine': updateEngine(dt); break;
     case 'blood_convoy': updateConvoy(dt); break;
   }
+  // A fatal hit has already sent the player back to the Sanctuary.
+  if (runtime.deepEcho !== run) return;
   tickEruptions();
   const [art, message] = deepEchoStatus();
   setLeaguePill(message, art);
@@ -694,7 +738,9 @@ export function deepEchoStatus(): [LeagueArt | null, string] {
   if (run.objectiveFailed) return [null, 'Objective failed · [T] Return to the Sanctuary'];
   if (run.completed) return [null, 'Echo answered · [T] Return to the Sanctuary'];
   switch (run.nodeId) {
-    case 'usurpers_wake': return [null, `Exiles Remaining: ${run.exilesTotal - run.exilesKilled} / ${run.exilesTotal}`];
+    case 'usurpers_wake': return ['legion', run.pylonActivated ? `Exiles Remaining: ${run.exilesTotal - run.exilesKilled} / ${run.exilesTotal}`
+      : 'Reach the giant pylon at the centre · [F] Awaken'];
+    case 'pinnacle_boss': return [null, pinnacleStatus()];
     case 'unbroken_fog': return ['delirium', run.data.boss.sealed ? `Pillars: ${run.pillarsDestroyed} / 4 • The boss is shielded` : `Kill ${run.data.boss.name} • Phase ${run.deliriumPhase + 1} / 3`];
     case 'green_maw': return ['breach', run.breachHandOpened
       ? `Pits: ${run.abyssPitsCleared} / ${run.abyssPitsTotal} | Bosses: ${run.breachBossesKilled} / ${run.breachBossesTotal}`
@@ -712,8 +758,10 @@ export function deepEchoStatus(): [LeagueArt | null, string] {
 export function interactDeepEcho(point?: Point) {
   const run = runtime.deepEcho, p = runtime.player;
   if (!run) return false;
-  const near = (o: Point) => distance(o, p) < (point ? 150 : 130) && (!point || distance(o, point) < 60);
+  const near = (o: Point, size = 0) => distance(o, p) < (point ? 150 : 130) + size && (!point || distance(o, point) < 60 + size);
   switch (run.nodeId) {
+    case 'usurpers_wake': return !run.pylonActivated && near(runtime.leagues.legions[0], 50) && activatePylon();
+    case 'pinnacle_boss': return !runtime.pinnacleBoss.started && near(run.data.being, 40) && startPinnacle();
     case 'green_maw': return near(runtime.leagues.breaches[0]) && openHand();
     case 'mourning_engine': {
       if (run.trainStarted) return false;
@@ -736,7 +784,8 @@ export function onDeepEchoEnemyKilled(e: Enemy) {
   if (!run || run.objectiveFailed) return;
   if (e.isBoss && run.nodeId === 'unbroken_fog' && !run.completed) onFogBossKilled(e);
   if (e.echoPillar) onPillarKilled(e);
-  if (e.echoSquad) onExileKilled(e);
+  if (e.stasis) onExileKilled(e);
+  if (run.nodeId === 'pinnacle_boss') onPinnacleEnemyKilled(e);
   if (e.echoBoss) {
     run.breachBossesKilled++;
     eruptLoot(e, [{ curId: 'breach_splinter', amt: round(8 * rewardScale(run)) }]);
@@ -750,12 +799,14 @@ export function onDeepEchoEnemyKilled(e: Enemy) {
 }
 
 /** Objectives that both maps point at, even when they lie beyond the edge. */
-export function deepEchoPings(): (Point & { color: string })[] {
+export function deepEchoPings(): (Point & { color: string; skull?: boolean })[] {
   const run = runtime.deepEcho;
   if (!run || run.completed || run.objectiveFailed) return [];
   const live = (test: (e: Enemy) => unknown, color: string) => runtime.enemies.filter(e => !e.dead && test(e)).map(({ x, y }) => ({ x, y, color }));
   switch (run.nodeId) {
-    case 'usurpers_wake': return run.exilesTotal - run.exilesKilled <= 5 ? live(e => e.echoSquad, '#fb7185') : [];
+    case 'usurpers_wake': return !run.pylonActivated ? [{ x: runtime.leagues.legions[0].x, y: runtime.leagues.legions[0].y, color: '#fbbf24' }]
+      : run.exilesTotal - run.exilesKilled <= 5 ? live(e => e.stasis, '#fb7185').map(p => ({ ...p, skull: true })) : [];
+    case 'pinnacle_boss': return pinnaclePings();
     case 'unbroken_fog': return run.data.boss.sealed ? live(e => e.echoPillar, '#c4b5fd') : live(e => e.isBoss, '#e9e4ff');
     case 'green_maw': return run.breachHandOpened
       ? [...runtime.leagues.abysses.filter(a => a.state === 'fighting').map(a => ({ x: a.headX, y: a.headY, color: '#4ade80' })), ...live(e => e.echoBoss, '#e879f9')]

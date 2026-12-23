@@ -5,12 +5,17 @@ import { load, r, setup, killEnemy, getPlayerStats } from './brandTotemFixture.m
 globalThis.matchMedia ??= () => ({ matches: false });
 const { DEEP_ECHO_NODES, DEEP_ECHO_NODE_IDS, DEEP_ECHO_MODS, DEEP_ECHO_IMPLICITS, computeDeepEchoTotals } = await load('data/deepEchoes');
 const { createDeepEcho, craftDeepEcho, deepEchoCraftError } = await load('state/deepEchoes');
-const { onMapCleared, enterDeepEcho, completeDeepEcho, tickAwakening } = await load('engine/leagues/deepEchoes');
-const { updateDeepEcho, interactDeepEcho } = await load('engine/leagues/deepEchoNodes');
+const { onMapCleared, enterDeepEcho, enterPinnacle, pinnacleUnlocked, completeDeepEcho, tickAwakening } = await load('engine/leagues/deepEchoes');
+const { updateDeepEcho, interactDeepEcho, deepEchoPings, deepEchoStatus } = await load('engine/leagues/deepEchoNodes');
 const { deliriumMitigation, deliriumDamage } = await load('engine/leagues/delirium');
 const { generateEndgameMap, enterHideout } = await load('engine/mapGen');
 const { isWalkable } = await load('engine/placement');
-const { huntDirection } = await load('engine/hunt');
+const { crossesBarrier, planRain, rollPinnacleUniques } = await load('engine/leagues/pinnacleBoss');
+const { applyDamage } = await load('engine/combat');
+const { makeItem, makeJewel } = await load('state/items');
+const { PASSIVE_NODES } = await load('data/passiveTree');
+const { AURAS } = await load('data/skills');
+const { WATCHER_POOL } = await load('data/watchersEye');
 const { collectDrop } = await load('engine/pickup');
 const { mitigateElements } = await load('engine/ascendancyEffects');
 const { passesLootFilter } = await load('engine/loot');
@@ -33,7 +38,7 @@ function start(nodeId, mods = []) {
   save.deepEchoes.starUnlocked = true;
   let uid = null;
   if (mods.length) {
-    save.deepEchoes.repeatUnlocked = true;
+    Object.assign(save.deepEchoes, { repeatUnlocked: true, pinnacleDefeated: true });
     const item = createDeepEcho();
     item.rarity = 'rare';
     for (const id of mods) {
@@ -131,7 +136,7 @@ test('crafting respects rarity, affix limits, locks and corruption', () => {
   assert.deepEqual(migrateSave(structuredClone(save)).deepEchoes.inventory, [item].map(it => ({ ...it })), 'survives a save');
 });
 
-test('first clears are free, five of them unlock repeats, repeats consume a Deepecho', () => {
+test('first clears are free, repeats need all five and the Cosmic Being, and consume a Deepecho', () => {
   const save = setup(), echoes = save.deepEchoes;
   enterHideout();
   assert.equal(enterDeepEcho('unbroken_fog'), false, 'sealed without the star');
@@ -142,13 +147,21 @@ test('first clears are free, five of them unlock repeats, repeats consume a Deep
     assert.equal(r.mapTier, 17);
     withRandom(.9, () => { completeDeepEcho(r.player); completeDeepEcho(r.player); });
     assert.equal(echoes.nodeClears[id], 1);
-    assert.equal(echoes.repeatUnlocked, i === 4);
+    assert.equal(echoes.fragments, i + 1, 'one fragment for every echo');
+    assert.equal(echoes.repeatUnlocked, false);
+    enterHideout();
+    assert.equal(pinnacleUnlocked(), i === 4);
     enterHideout();
     assert.equal(r.deepEcho, null);
     assert.equal(enterDeepEcho(id), false);
   });
   const item = createDeepEcho();
   echoes.inventory.push(item);
+  assert.equal(enterDeepEcho('green_maw', item.uid), false);
+  assert.equal(enterPinnacle(), true);
+  slayBeing();
+  assert.equal(echoes.repeatUnlocked, true);
+  enterHideout();
   assert.equal(enterDeepEcho('green_maw', item.uid), true);
   assert.equal(echoes.inventory.length, 0);
   withRandom(.17, () => completeDeepEcho(r.player));
@@ -179,44 +192,206 @@ test('modifiers reach combat', () => {
   assert.equal(computeDeepEchoTotals(null).rewardMultPct, 0);
 });
 
-test('sixty-four exiles hunt the player from anywhere on the map', () => {
+test("the Usurpers' Wake freezes sixty exiles until the pylon's timers or the player set them free", () => {
   start('usurpers_wake');
-  assert.equal(r.enemies.length, 64);
-  const leaders = r.enemies.filter(e => e.rogueExile.isPossessed), rest = r.enemies.filter(e => !e.rogueExile.isPossessed);
-  assert.equal(leaders.length, 8);
-  const mean = (list, key) => list.reduce((n, e) => n + e[key], 0) / list.length;
-  assert.ok(mean(leaders, 'speed') > 1.4 * mean(rest, 'speed') && mean(leaders, 'atkSpeedMult') > 1.6 * mean(rest, 'atkSpeedMult'));
-  assert.ok(r.enemies.every(e => e.hunter && Math.hypot(e.x - r.player.x, e.y - r.player.y) > 500));
-  for (const e of r.enemies) {
-    const at = { x: e.x, y: e.y, hunter: true };
-    let dist = Infinity;
-    for (let i = 0; i < 1500 && dist > 60; i++) {
-      dist = Math.hypot(r.player.x - at.x, r.player.y - at.y);
-      const way = huntDirection(at, r.player, dist, .05), nx = at.x + way.x * 10, ny = at.y + way.y * 10;
-      if (isWalkable(nx, at.y)) at.x = nx;
-      if (isWalkable(at.x, ny)) at.y = ny;
-    }
-    assert.ok(dist <= 60, 'every exile finds a way around the walls');
+  const echo = r.deepEcho, [pylon] = r.leagues.legions;
+  assert.equal(r.enemies.length, 0);
+  assert.ok(Math.hypot(pylon.x - 3200, pylon.y - 3200) < 64);
+  assert.equal(interactDeepEcho(), false, 'too far away');
+  Object.assign(r.player, { x: pylon.x, y: pylon.y });
+  assert.equal(interactDeepEcho(), true);
+  assert.equal(r.enemies.length, 60);
+  assert.equal(echo.stasisExiles.length, 60);
+  assert.ok(r.enemies.every(e => e.rogueExile && e.inStasis && !e.hunter && isWalkable(e.x, e.y) && e.stasisHp > 0));
+  const delays = echo.stasisExiles.map(s => s.breakDelay).sort((x, y) => x - y);
+  assert.ok(delays[0] >= 6 && delays[59] <= 35);
+  assert.ok(delays.every((d, i) => !i || d - delays[i - 1] < 1), 'spread out evenly');
+
+  const early = r.enemies[0];
+  applyDamage(early, early.stasisHp * .01, 'phys');
+  assert.ok(early.inStasis && early.stasisHp < early.maxStasisHp && early.hp === early.maxHp);
+  for (let i = 0; i < 50 && early.inStasis; i++) applyDamage(early, early.maxStasisHp, 'phys');
+  assert.ok(!early.inStasis && early.hunter && !early.dead && echo.stasisExiles.find(s => s.enemyId === early.id).inStasis === false);
+  run(5.5);
+  assert.equal(r.enemies.filter(e => e.inStasis).length, 59);
+  let most = 0;
+  for (let left = 59; left;) {
+    updateDeepEcho(.1);
+    const now = r.enemies.filter(e => e.inStasis).length;
+    most = Math.max(most, left - now);
+    left = now;
   }
+  assert.ok(most <= 3, 'never a whole crowd at once');
+  assert.ok(r.enemies.every(e => e.hunter));
+  assert.equal(echo.exilesKilled, 0);
+  assert.match(deepEchoStatus()[1], /Exiles Remaining: 60 \/ 60/);
+
+  slay(e => r.enemies.indexOf(e) >= 6);
+  assert.equal(deepEchoPings().length, 0);
+  slay(e => r.enemies.indexOf(e) === 5);
+  assert.equal(deepEchoPings().filter(p => p.skull).length, 5);
+  assert.equal(r.mapCompleted, false);
+  slay(() => true);
+  assert.equal(r.mapCompleted, true);
+  assert.equal(echo.exilesKilled, 60);
 });
 
-test("the Usurpers' Wake holds linked exile squads and ends with the last one", () => {
-  start('usurpers_wake', ['de_pre_pack', 'de_pre_rares']);
-  const echo = r.deepEcho;
-  assert.ok(r.enemies.length > 30 && r.enemies.every(e => e.rogueExile && e.echoSquad));
-  assert.ok(r.enemies.every(e => isWalkable(e.x, e.y)));
-  assert.equal(r.enemies.filter(e => e.rogueExile.isPossessed).length, 13);
-  const [first, second] = r.enemies;
-  assert.equal(first.echoSquad, second.echoSquad);
-  second.hp = second.maxHp / 2;
-  const { dmg } = second;
-  slay(e => e === first);
-  assert.ok(second.hp > second.maxHp * .7 && second.dmg > dmg, 'death-link');
-  slay(e => e !== second);
-  assert.equal(r.mapCompleted, false);
-  slay(e => e === second);
-  assert.equal(echo.exilesKilled, echo.exilesTotal);
+function slayBeing() {
+  const { being } = r.deepEcho.data;
+  being.hp = 0;
+  killEnemy(being);
+}
+function enterArena(echoes = {}) {
+  const save = setup();
+  Object.assign(save.deepEchoes, { starUnlocked: true, fragments: 5, ...echoes });
+  enterHideout();
+  assert.equal(enterPinnacle(), true);
+  const { being } = r.deepEcho.data;
+  return { save, being, b: r.pinnacleBoss };
+}
+
+test('the Cosmic Being is free until its first death, then costs five fragments', () => {
+  const { deepEchoes } = setup();
+  Object.assign(deepEchoes, { starUnlocked: true, fragments: 4 });
+  enterHideout();
+  assert.equal(enterPinnacle(), false);
+  deepEchoes.fragments = 5;
+  for (let i = 0; i < 3; i++) {
+    assert.equal(enterPinnacle(), true);
+    assert.equal(deepEchoes.fragments, 5);
+    enterHideout();
+    assert.equal(r.pinnacleBoss, null);
+  }
+  enterPinnacle();
+  slayBeing();
+  assert.deepEqual([deepEchoes.pinnacleDefeated, deepEchoes.pinnacleClears, deepEchoes.fragments, deepEchoes.repeatUnlocked], [true, 1, 5, false]);
+  enterHideout();
+  assert.equal(enterPinnacle(), true);
+  assert.equal(deepEchoes.fragments, 0);
+  enterHideout();
+  assert.equal(enterPinnacle(), false);
+});
+
+test('fragments and the first kill survive a save, and older saves receive their fragments', () => {
+  const save = setup();
+  Object.assign(save.deepEchoes, { starUnlocked: true, clearedNodes: [...DEEP_ECHO_NODE_IDS], fragments: 3, pinnacleDefeated: true, pinnacleClears: 2, repeatUnlocked: true });
+  const restored = migrateSave(JSON.parse(JSON.stringify(save))).deepEchoes;
+  assert.deepEqual([restored.fragments, restored.pinnacleDefeated, restored.pinnacleClears, restored.repeatUnlocked], [3, true, 2, true]);
+  const old = JSON.parse(JSON.stringify(save));
+  for (const key of ['fragments', 'pinnacleDefeated', 'pinnacleClears']) delete old.deepEchoes[key];
+  const moved = migrateSave(old).deepEchoes;
+  assert.deepEqual([moved.fragments, moved.pinnacleDefeated, moved.repeatUnlocked], [5, false, false]);
+});
+
+test('the Cosmic Being waits at the top, turns its beam around and splits the arena at half life', () => {
+  const { being, b } = enterArena(), { player } = r, { arena } = b;
+  assert.ok(being.y < arena.y && being.sealed && player.y > arena.y);
+  assert.ok(b.arenaEyes.length >= 30 && b.arenaEyes.every(eye => Math.hypot(eye.x - arena.x, eye.y - arena.y) > arena.r));
+  run(.2);
+  for (const eye of b.arenaEyes) assert.ok(Math.abs(eye.pupilAngle - Math.atan2(player.y - eye.y, player.x - eye.x)) < 1e-9);
+  assert.equal(interactDeepEcho(), false);
+  Object.assign(player, { x: being.x, y: being.y + 90 });
+  assert.equal(interactDeepEcho({ x: being.x, y: being.y }), true);
+  run(1.4);
+  assert.deepEqual([being.x, being.y, being.sealed, b.phase, b.beamDir], [arena.x, arena.y, false, 1, 1]);
+
+  // The player rides behind the beam, so nothing kills them here.
+  const turns = [];
+  let dir = 1, since = 0, lines = 0, adds = 0;
+  for (let t = 0; t < 60; t += .05) {
+    r.player.hp = r.player.maxHp = 1e12;
+    const angle = b.beamAngle + Math.PI;
+    Object.assign(player, { x: arena.x + 500 * Math.cos(angle), y: arena.y + 500 * Math.sin(angle) });
+    updateDeepEcho(.05);
+    since += .05;
+    if (b.beamDir !== dir) { turns.push(since); since = 0; dir = b.beamDir; }
+    lines = Math.max(lines, r.deepEcho.data.lines.length);
+    adds = Math.max(adds, r.enemies.filter(e => e.cosmicSpawn).length);
+  }
+  assert.ok(turns.length >= 5);
+  assert.ok(turns.slice(1).every(s => s > 4.9 && s < 10.2), turns.join());
+  assert.ok(lines >= 3 && adds === 8);
+
+  being.hp = being.maxHp * .5;
+  Object.assign(player, { x: arena.x + 300, y: arena.y + 300 });
+  updateDeepEcho(.05);
+  assert.deepEqual([b.phase, b.quadrantSplit, b.beamPower], [2, true, null]);
+  assert.equal(crossesBarrier(player, arena.x - 5, player.y), true);
+  assert.equal(crossesBarrier(player, player.x, arena.y - 5), true);
+  assert.equal(crossesBarrier(player, player.x + 50, player.y + 50), false);
+  let rains = 0, was = null;
+  for (let t = 0; t < 20; t += .05) { r.player.hp = 1e12; updateDeepEcho(.05); if (b.rain && !was) rains++; was = b.rain; }
+  assert.ok(rains >= 2);
+  withRandom(.5, slayBeing);
   assert.equal(r.mapCompleted, true);
+  assert.ok(r.deepEchoAwakening, 'the screen shakes');
+  assert.equal(crossesBarrier(player, arena.x - 5, player.y), false);
+  assert.ok(r.groundLoot.some(l => l.item?.rarity === 'unique'));
+});
+
+test('cosmic rain leaves about a tenth of every quadrant dry, with a pocket near the player', () => {
+  const arena = { x: 0, y: 0, r: 1000 };
+  withRandom(seeded(11), () => {
+    for (let n = 0; n < 40; n++) {
+      const a = Math.random() * 2 * Math.PI, d = 100 + Math.random() * 850, player = { x: d * Math.cos(a), y: d * Math.sin(a) };
+      const { circles, pockets } = planRain(arena, player), dry = [0, 0, 0, 0], all = [0, 0, 0, 0];
+      let nearest = Infinity;
+      assert.ok(pockets.length === 8 && pockets.every(q => circles.every(c => Math.hypot(c.x - q.x, c.y - q.y) >= c.r + q.r - 1e-6)));
+      for (let x = -990; x < 1000; x += 20) for (let y = -990; y < 1000; y += 20) {
+        if (Math.hypot(x, y) > 985) continue;
+        const q = Number(x > 0) + 2 * Number(y > 0);
+        all[q]++;
+        if (circles.some(c => Math.hypot(c.x - x, c.y - y) <= c.r)) continue;
+        dry[q]++;
+        if (x > 0 === player.x > 0 && y > 0 === player.y > 0) nearest = Math.min(nearest, Math.hypot(player.x - x, player.y - y));
+      }
+      dry.forEach((k, q) => assert.ok(k / all[q] > .06 && k / all[q] < .16, 'dry share ' + k / all[q]));
+      assert.ok(nearest < 400, 'reachable ' + nearest);
+    }
+  });
+});
+
+test('the Cosmic Being drops each unique equally often, and two in a tenth of all kills', () => {
+  withRandom(seeded(5), () => {
+    const count = {}, kills = 40000;
+    let doubles = 0, total = 0;
+    for (let i = 0; i < kills; i++) {
+      const drops = rollPinnacleUniques();
+      assert.ok(drops.length === 1 || drops.length === 2);
+      doubles += drops.length - 1;
+      for (const id of drops) { count[id] = (count[id] || 0) + 1; total++; }
+    }
+    assert.ok(Math.abs(doubles / kills - .1) < .01);
+    assert.deepEqual(Object.keys(count).sort(), ['jiquanis_potential', 'lone_walkers_boots', 'watchersEye', 'whispers_of_infinity']);
+    for (const n of Object.values(count)) assert.ok(Math.abs(n / total - .25) < .01);
+  });
+});
+
+test("Watcher's Eye rolls four mods of existing auras, active only with their aura", () => {
+  assert.ok(WATCHER_POOL.length >= 20 && WATCHER_POOL.every(m => AURAS[m.aura]));
+  for (let i = 0; i < 200; i++) {
+    const { auraMods } = makeJewel(84, 'unique', false, false, 'watchersEye');
+    assert.equal(new Set(auraMods.map(m => m.aura + m.stat)).size, 4);
+    assert.ok(auraMods.every(m => AURAS[m.aura] && m.val >= m.min && m.val <= m.max));
+  }
+  const hero = setup(), socket = PASSIVE_NODES.filter(n => n.socket === 0)[0], jewel = makeJewel(84, 'unique', false, false, 'watchersEye');
+  jewel.auraMods = [{ aura: 'precision', stat: 'critMulti', val: 40, min: 30, max: 50 }];
+  hero.allocatedNodes.push(socket.id);
+  hero.unlockedAuras.precision = hero.unlockedAuras.hatred = 1;
+  const crit = aura => { hero.activeAuras = hero.auraSlots = [aura]; return getPlayerStats().critMulti; };
+  const plain = [crit('precision'), crit('hatred')];
+  hero.socketedJewels = { [socket.id]: jewel };
+  assert.deepEqual([crit('precision') - plain[0], crit('hatred') - plain[1]], [40, 0]);
+});
+
+test("Jiquani's Potential removes all mana and lets skills cost life", () => {
+  const hero = setup(), before = getPlayerStats();
+  hero.equipped.weapon = makeItem(null, 'unique', 84, 0, { uniqueId: 'jiquanis_potential', source: 'pinnacle' });
+  const st = getPlayerStats();
+  assert.ok(before.maxMp > 0);
+  assert.equal(st.maxMp, 0);
+  assert.ok(st.keystones.has('blood_magic'));
+  assert.ok(Math.abs(st.skillCostMult / before.skillCostMult - 1.31) < 1e-9);
 });
 
 test('the Unbroken Fog caps mitigation, answers at two thirds and pays when the boss dies', () => {
@@ -364,6 +539,7 @@ test('the Blood Convoy floods four ever harder rituals while its cars open thems
 
 test('every echo has its own landscape, and its objective is written down', async () => {
   const { landscapes } = await load('render/terrain');
+  assert.ok(landscapes.echo_pinnacle);
   for (const node of Object.values(DEEP_ECHO_NODES)) {
     assert.ok(landscapes[node.biome.id], node.id);
     assert.ok(node.twist.length >= 2 && node.twist.length <= 3 && node.objective && node.fail);

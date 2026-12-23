@@ -50,6 +50,7 @@ import { runtime, state } from '../state/store';
 
 import { updateDummyDpsPopup, updateTargetBar } from '../ui/hud';
 import { monsterLook, monsterScale, variation } from '../data/monsterLooks';
+import { drawPinnacleArena } from './pinnacleArena';
 import type { Enemy } from '../types';
 
 
@@ -196,6 +197,15 @@ function drawMirageMarker() {
 
 // Approximate the projected silhouette including the depth of each model.
 const handLabel = br => br.emerald ? 'Giant Breach Hand [F]' : 'Breach Hand (Touch)';
+const legionLabel = lg => runtime.deepEcho
+  ? lg.state === 'dormant' ? 'Giant Legion Pylon (Click / [F])' : `Frozen Exiles: ${runtime.deepEcho.stasisExiles.filter(s => s.inStasis).length}`
+  : lg.state === 'dormant' ? 'Timeless Monolith (Touch / [F])' : `BREAKOUT ${Math.max(0, Math.ceil(lg.timer))}s (${lg.brokenCount}/${lg.totalSpawned})`;
+/** Seconds until a frozen exile frees itself, as a draining bar that turns red near the end. */
+function breakoutBar(e, x, y) {
+  const { breakRemaining, breakDelay } = e.stasis, k = breakRemaining / breakDelay;
+  ctx.fillStyle = 'rgba(0,0,0,0.88)'; ctx.fillRect(x - 22, y - 1, 44, 6);
+  ctx.fillStyle = breakRemaining < 4 ? '#ef4444' : '#fbbf24'; ctx.fillRect(x - 21, y, 42 * k, 4);
+}
 const ritualLabel = rt => runtime.deepEcho
   ? `Cars Open ${runtime.deepEcho.carsArmedThisRitual} / ${runtime.deepEcho.carsTotalThisRitual}` : `Wave ${rt.wave}/${rt.maxWaves}`;
 
@@ -321,10 +331,10 @@ export function render() {
       (runtime.leagues.legions || []).forEach(lg => {
         if (lg.state === 'dormant') {
           const s = propLabel('legion', lg.x, lg.y);
-          drawWorldLabel(s.x, s.y, 'Timeless Monolith (Touch / [F])', '#fbbf24', 'legion');
+          drawWorldLabel(s.x, s.y, legionLabel(lg), '#fbbf24', 'legion');
         } else if (lg.state === 'stasis') {
           const s = propLabel('legion', lg.x, lg.y);
-          drawWorldLabel(s.x, s.y, `BREAKOUT ${Math.max(0, Math.ceil(lg.timer))}s (${lg.brokenCount}/${lg.totalSpawned})`, '#fde047', 'legion');
+          drawWorldLabel(s.x, s.y, legionLabel(lg), '#fde047', 'legion');
         }
         (lg.hoards || []).forEach(h => {
           if (h.opened) return;
@@ -503,8 +513,9 @@ export function render() {
         const bw = 34;
         ctx.fillStyle = 'rgba(0,0,0,0.88)'; ctx.fillRect(ss.x - bw/2 - 1, ss.y - 1, bw + 2, 6);
         ctx.fillStyle = e.brokenOut ? '#fbbf24' : '#a855f7';
-        const pct = e.brokenOut ? 1 : Math.max(0, 1 - (e.stasisHp || 0) / Math.max(1, e.maxStasisHp || 1));
-        ctx.fillRect(ss.x - bw/2, ss.y, bw * pct, 4);
+        const left = Math.max(0, (e.stasisHp || 0) / Math.max(1, e.maxStasisHp || 1));
+        ctx.fillRect(ss.x - bw/2, ss.y, bw * (e.brokenOut ? 1 : e.stasis ? left : 1 - left), 4);
+        if (e.stasis) breakoutBar(e, ss.x, ss.y - 9);
       } else if (e.curses?.length || e.ailments?.instances.length || e.rogueExile || e.hp < e.maxHp || e.rarity === 'rare' || e.isBoss) {
         const s = worldToScreen(e.x, e.y, top);
         drawAilments(e,s.x,s.y-(e.rogueExile ? 32 : e.prideTime>0 ? 28 : 12));
@@ -691,8 +702,8 @@ export function render() {
       if (lg.state !== 'done') {
         if (lg.state === 'dormant') ctx.drawImage(SpriteBank.getGlow('#c084fc', 0.50, 128), lg.x-64, lg.y-64);
         drawLeagueProp(ctx, 'legion', lg.x, lg.y);
-        if (lg.state === 'dormant') drawWorldLabel(lg.x, lg.y - 84, 'Timeless Monolith (Touch / [F])', '#fbbf24', 'legion');
-        else if (lg.state === 'stasis') drawWorldLabel(lg.x, lg.y - 84, `BREAKOUT ${Math.max(0, Math.ceil(lg.timer))}s (${lg.brokenCount}/${lg.totalSpawned})`, '#fde047', 'legion');
+        if (lg.state === 'dormant') drawWorldLabel(lg.x, lg.y - 84, legionLabel(lg), '#fbbf24', 'legion');
+        else if (lg.state === 'stasis') drawWorldLabel(lg.x, lg.y - 84, legionLabel(lg), '#fde047', 'legion');
       }
       (lg.hoards || []).forEach(h => {
         if (h.opened) return;
@@ -1026,6 +1037,8 @@ export function render() {
       else if (box.state === 'closed') drawWorldLabel(box.x, box.y - 64, `${tDef?.name || 'Strongbox'}${box.corrupted ? ' [Corrupted]' : ''}`, rCol, box.boxType);
     });
   }
+
+  if (runtime.pinnacleBoss) drawPinnacleArena(ctx, runtime.pinnacleBoss, t);
 
   // 4) Ground Loot & Skybeams
   runtime.groundLoot.forEach(l => {
@@ -1423,6 +1436,12 @@ export function render() {
       ctx.lineWidth = e.brokenOut ? 3 : 2;
       ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 7, 0, Math.PI * 2); ctx.stroke();
       ctx.restore();
+      if (e.stasis) {
+        const y = e.y - e.r - 34;
+        ctx.fillStyle = 'rgba(0,0,0,0.88)'; ctx.fillRect(e.x - 18, y - 1, 36, 6);
+        ctx.fillStyle = '#a855f7'; ctx.fillRect(e.x - 17, y, 34 * Math.max(0, e.stasisHp / e.maxStasisHp), 4);
+        breakoutBar(e, e.x, y - 9);
+      }
     }
     if (e.rewardType && (e.isLegionSergeant || e.isLegionGeneral || e.isLegionHoard)) {
       const rw = LEGION_REWARDS[e.rewardType] || LEGION_REWARDS.currency;

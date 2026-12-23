@@ -16,7 +16,8 @@ import { DESECRATED_MOD_POOL } from '../data/leagues';
 
 import { AURAS } from '../data/skills';
 
-import { WHISPERS_BASE, WHISPERS_IMPLICIT, WHISPERS_RANGES, SOLID_RIVER_RANGES, EQUIP_SLOTS, UNIQUES, UNIQUE_TIERS, rollEternityCaps, rollMagebloodLegacies } from '../data/uniques';
+import { rollAuraMods, validAuraMods } from '../data/watchersEye';
+import { JIQUANI_RANGES, WHISPERS_BASE, WHISPERS_IMPLICIT, WHISPERS_RANGES, SOLID_RIVER_RANGES, EQUIP_SLOTS, UNIQUES, UNIQUE_TIERS, rollEternityCaps, rollMagebloodLegacies } from '../data/uniques';
 
 import { nextItemUid, state } from './store';
 
@@ -496,6 +497,7 @@ export function normalizeItem(it) {
   }
   if (it.jewel) {
     if (it.fx==='voices') it.corrupted=true;
+    if (it.fx==='watchersEye' && !validAuraMods(it.auraMods)) it.auraMods = rollAuraMods();
     it.mods ||= [];
     rebuildItemStats(it);
     return it;
@@ -605,9 +607,9 @@ export function normalizeItem(it) {
   return it;
 }
 
-export function makeJewel(ilvl:number, rarity:string, cluster=false, voices=false):Item {
+export function makeJewel(ilvl:number, rarity:string, cluster=false, voices=false, uniqueFx?:string):Item {
   const pick = <T>(options:readonly T[]) => options[Math.floor(Math.random()*options.length)];
-  const fx = voices ? 'voices' : rarity==='unique' ? weighted(Object.keys(uniqueJewels),k=>uniqueJewels[k].weight) : undefined;
+  const fx = voices ? 'voices' : uniqueFx || (rarity==='unique' ? weighted(Object.keys(uniqueJewels).filter(k=>!uniqueJewels[k].bossOnly),k=>uniqueJewels[k].weight) : undefined);
   const unique = uniqueJewels[fx];
   const jewel = voices ? 'Large' : cluster ? pick(sizes) : unique?.base || pick(bases);
   const baseName = jewel + (cluster ? ' Cluster Jewel' : ' Jewel');
@@ -640,7 +642,7 @@ export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string,
   if (slot==='jewel') return makeJewel(ilvl,rarity);
   if (rarity === 'unique') {
     const pool = UNIQUES.filter(u => (!opts.uniqueId || opts.uniqueId === u.id) && (u.fx !== 'solid_river' || (opts.source === 'doorkeeper' && opts.uniqueId === u.id))
-      && (u.fx !== 'whispers_of_infinity' || (opts.bossTier >= 14))
+      && (!u.bossOnly || opts.source === 'pinnacle')
       && (u.fx !== 'djinn_sash' || opts.inMirage || opts.source === 'mirage')
       && u.utier >= (opts.minUniqueTier ?? 0)
       && (!slot || u.slot === slot || (isRingSlot(slot) && isRingSlot(u.slot))));
@@ -663,7 +665,7 @@ export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string,
       if (r <= 0) { chosenTier = availTiers[i]; break; }
     }
     const tierPool = pool.filter(u => u.utier === chosenTier);
-    const u = (tierPool.length ? tierPool : pool)[Math.floor(Math.random() * (tierPool.length || pool.length))] || pool[0] || UNIQUES.find(u => u.fx !== 'djinn_sash' && u.fx !== 'solid_river' && u.fx !== 'whispers_of_infinity');
+    const u = (tierPool.length ? tierPool : pool)[Math.floor(Math.random() * (tierPool.length || pool.length))] || pool[0] || UNIQUES.find(u => u.fx !== 'djinn_sash' && u.fx !== 'solid_river' && !u.bossOnly);
     const st = uniqueStats(u, ilvl);
     const item: Record<string, any> = { uid:nextItemUid('u'), name:u.name, slot:u.slot, rarity:'unique', utier:u.utier, ilvl, stats:st, fx:u.fx, implicits:[], corrupted:false, bricked:false, mirrored:false, fractured:false, locked:false, foreseeing:null };
     if (u.fx === 'whispers_of_infinity') {
@@ -672,6 +674,7 @@ export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string,
       const { min, max } = WHISPERS_IMPLICIT;
       item.implicits.push({ ...WHISPERS_IMPLICIT, val:rollLuckyRange(min,max,1) });
     }
+    if (u.fx === 'jiquanis_potential') item.rollRanges = structuredClone(JIQUANI_RANGES);
     if (u.fx === 'solid_river') {
       item.rollRanges = structuredClone(SOLID_RIVER_RANGES);
     }

@@ -9,7 +9,7 @@ const roots = PASSIVE_NODES.filter(n=>n.socket===3);
 export function fitsSocket(node, it:Item) {
   if (node?.type!=='socket' || !it?.jewel || it.bricked) return false;
   const size = clusterSize(it);
-  if (!size) return !it.cluster && bases.some(base=>it.jewel===base) && node.socket!==3;
+  if (!size) return !it.cluster && (it.jewel==='Prismatic' || bases.some(base=>it.jewel===base)) && node.socket!==3;
   if (size>node.socket || !Number.isInteger(it.cluster?.count)) return false;
   const {count,theme} = it.cluster;
   if (it.fx==='voices') return size===3 && theme==='voices' && [4,6,8,10].includes(count);
@@ -187,5 +187,6 @@ export function jewelEffects(save:SaveState, allocated:Set<number>, apply:(stats
   }
 
   return {nodes,stats,granted,clear:entries.some(([,it])=>it.fx==='clear'),
-    ringOfBlades:entries.some(([,it])=>it.fx==='ringOfBlades')};
+    ringOfBlades:entries.some(([,it])=>it.fx==='ringOfBlades'),
+    auraMods:entries.flatMap(([,it])=>it.auraMods || [])};
 }

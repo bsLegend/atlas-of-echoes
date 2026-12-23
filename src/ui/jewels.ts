@@ -1,5 +1,6 @@
 import type { Item } from '../types';
 import { clusterStats, socketCount, themes, uniqueJewels } from '../data/jewels';
+import { auraModText } from '../data/watchersEye';
 import { fmtStats } from '../data/passiveTree';
 import { STAT_META } from '../data/statsMeta';
 
@@ -42,6 +43,8 @@ export function jewelDetails(it:Item, ranges=false, groupedAffixes?:string) {
     for (const [key,[min,max]] of Object.entries(def.ranges || {})) {
       lines.push(modifier(it,key,it.stats[key]+(ranges?' ('+min+'–'+max+')':'')));
     }
+    for (const m of it.auraMods || []) lines.push(auraModText(m,ranges));
+    if (def.bossOnly) lines.push('<span class="text-violet-200">Dropped only by the Cosmic Being in the Deep Echoes.</span>');
     lines.push(def.text, it.fx.startsWith('spectrum')?'Limit 3 Grand Spectrums':'Limit 1');
   }
   if (it.codexVoices) lines.push('Simulacrum bosses only · Three sockets', 'Rolls 1, 3, 5 or 7 small passives that grant nothing.');

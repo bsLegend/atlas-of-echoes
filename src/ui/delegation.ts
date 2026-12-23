@@ -11,7 +11,7 @@ import { castSkill } from '../engine/combat';
 import { enterBossRealm, type BossRealmId } from '../engine/leagues/bossRealms';
 import { craftStrongbox, openStrongbox } from '../engine/mapEvents';
 import { toggleHudDrawer } from './hud';
-import { craftEcho, launchEcho, selectEchoNode, setEchoFilter, showEchoTooltip, socketEcho, toggleEchoLock, travelBack, travelDeeper } from './modals/deepEchoModal';
+import { craftEcho, launchEcho, launchPinnacle, trackCosmicEye, selectEchoNode, setEchoFilter, showEchoTooltip, socketEcho, toggleEchoLock, travelBack, travelDeeper } from './modals/deepEchoModal';
 import { closeModal, openModal } from './modals/modalManager';
 import {
   closeOutlawSequenceIndex,
@@ -256,6 +256,7 @@ export function initDelegation(): void {
       case 'echo-node': selectEchoNode(arg); break;
       case 'echo-craft': craftEcho(arg); break;
       case 'echo-enter': launchEcho(); break;
+      case 'echo-eye': launchPinnacle(); break;
       case 'echo-socket': socketEcho(arg); break;
       case 'echo-filter': setEchoFilter(arg); break;
       case 'echo-lock': toggleEchoLock(arg); break;
@@ -450,6 +451,7 @@ export function initDelegation(): void {
     }
     if (activeTipEl) { lastTipEvent = e; positionTooltip(e); }
   });
+  document.addEventListener('mousemove', trackCosmicEye);
 
   document.addEventListener('mouseout', (e) => {
     if (!activeTipEl) return;

@@ -289,9 +289,9 @@ export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
 function renderEquipmentDetails(it, opts: Record<string, any>, implicitsHtml:string, explicitHtml:string) {
   const { compareTo = null, shopCost = null, hint = null, showRollRanges = false, isCodexPreview = false } = opts;
   // Lone Walker's dedicated panel already shows the granted aura and reservation rules.
-  const { lines, notes } = it.fx === 'lone_walkers_boots' ? { lines: [], notes: [] } : uniqueAffixes(it);
+  const { lines, notes } = it.fx === 'lone_walkers_boots' ? { lines: [], notes: uniqueAffixes(it).notes } : uniqueAffixes(it);
   const sellVal = getSellValue(it);
-  const entries = Object.entries(it.stats || {}).filter(([, v]) => v);
+  const entries = Object.entries(it.stats || {}).filter(([k, v]) => v || showRollRanges && it.rollRanges?.[k]?.[0] < 0);
   const baseKey = it.slot === 'offhand' ? 'es' : 'hp';
 
   let affixRows = '';
@@ -307,6 +307,11 @@ function renderEquipmentDetails(it, opts: Record<string, any>, implicitsHtml:str
           return '<div class="text-blue-200">'+v+low+' to '+it.stats.chaosAttackMaxPer100Mp+high+' Added Attack Chaos Damage per 100 Maximum Mana</div>';
         }
         if (k === 'mpPct') return '<div class="text-red-400">'+Math.abs(Number(v))+(showRollRanges ? ' ('+it.rollRanges[k].map(Math.abs).join('-')+')' : '')+'% reduced maximum Mana</div>';
+      }
+      if (k === 'lightSpellPer10IntMin') return '';
+      if (k === 'lightSpellPer10IntMax') {
+        const range = showRollRanges ? ' ('+it.rollRanges[k].join('-')+')' : '';
+        return '<div class="text-blue-200">Adds '+it.stats.lightSpellPer10IntMin+' to '+v+range+' Lightning Damage to Spells per 10 Intelligence</div>';
       }
       const meta = STAT_META[k] || { label: k.toUpperCase(), unit: '', role: 'Mod' };
       const sign = Number(v) > 0 ? '+' : '';
@@ -471,8 +476,8 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   const castParams = computeSkillCastParams(skillId, st, rawSupps, skLvl, preview);
   const supps = castParams.supps;
   const manaCost = castParams.manaCost;
-  const costResource = st.skillsCostEs ? 'ES' : 'Mana';
-  const costText = manaCost + (st.skillsCostEs ? ' ES' : ' mana');
+  const costResource = st.skillsCostEs ? 'ES' : st.manaless ? 'Life' : 'Mana';
+  const costText = manaCost + (st.skillsCostEs ? ' ES' : st.manaless ? ' life' : ' mana');
   const medium = linkedMedium(skillId, rawSupps, preview);
   const effectiveCd = Math.max(castParams.effectiveCd, castParams.windCooldown, medium?.triggerInterval || 0);
 
@@ -629,7 +634,7 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   const onHit = markHit || supps.some(k=>k==='hextouch' || k==='awakened_hextouch');
   const curseInfo = curse || bane ? {
     mode:aura ? (st.activeAuras.has(skillId) ? 'Aura' : 'Aura (inactive)') : onHit ? 'On hit' : 'Cast',
-    cost:aura ? (st.auraCosts[skillId]?.mana ?? Math.round(SUPPORT_GEMS[aura].curseReservation/(1+st.resEff/100)))+'% reserved'
+    cost:aura ? (st.auraCosts[skillId] ? st.auraCosts[skillId].mana + st.auraCosts[skillId].life : Math.round(SUPPORT_GEMS[aura].curseReservation/(1+st.resEff/100)))+'% reserved'
       : markHit ? costText+' every '+(4/st.cdrMult).toFixed(2)+'s' : onHit ? '0.25s per enemy' : costText,
     limit:st.curseLimit,
     duration:bane ? bane.remaining : aura ? Infinity : (supps.includes('hextoad') ? 12 : supps.includes('cursed_ground') ? 10 : sk.baseDuration)*castParams.durMult,

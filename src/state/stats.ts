@@ -255,13 +255,15 @@ export function getPlayerStats(): Record<string, any> {
   };
 
   const allocSet = new Set((state.allocatedNodes || []).map(Number));
-  const jewels = jewelEffects(state,allocSet,x=>{
+  const applyJewelStats = x => {
     applyPassiveStats(x);
     for (const key of ['str','dex','int','strPct','dexPct','intPct','attackDamage','firePen','coldPen','lightPen',
-      'spellDamage','mpPct','fireRes','coldRes','lightRes','chaosRes','maxFireRes','maxColdRes','maxLightRes','fireAsChaos','coldAsChaos','lightAsChaos']) {
+      'spellDamage','mpPct','fireRes','coldRes','lightRes','chaosRes','maxFireRes','maxColdRes','maxLightRes','fireAsChaos','coldAsChaos','lightAsChaos',
+      'attackSpeed','castSpeed','moveSpeed','block','spellCritPct','lifeRecoveryRate']) {
       if (x?.[key]) gear[key]=(gear[key]||0)+x[key];
     }
-  });
+  };
+  const jewels = jewelEffects(state,allocSet,applyJewelStats);
   for (const image of state.inverseImages || []) {
     if (image.wheelId === null) continue;
     for (const id of allocSet) {
@@ -316,6 +318,9 @@ export function getPlayerStats(): Record<string, any> {
 
   if (keystones.has('glass_cannon')) { critMulti += 25*keystoneEffect; hpPct -= 20*keystoneEffect; }
 
+  const manaless = uniques.has('jiquanis_potential');
+  if (manaless) keystones.add('blood_magic');
+
   // Lone Walker's Boots: Granted Aura (0% Reservation, deduplicated) + Reservation/Aura-count Aura Effect
   const equippedBoots = state.equipped?.boots;
   const validBoots = (equippedBoots && !equippedBoots.bricked) ? equippedBoots : null;
@@ -330,7 +335,8 @@ export function getPlayerStats(): Record<string, any> {
       && isSupportCompatible(SKILLS[id],'awakened_hextouch',state.skillSupports[id]))) curses.extraCurses++;
   const { activeAuras, effectiveAuraLevels, auraCosts, reservedMpPct, reservedLifePct } =
     resolveAuras(state, resEff, grantedAuraId, grantedAuraLvl, lifeSeal,
-      {single:has(49639),first:m('reservation_new0'),less:a(35750)});
+      {single:has(49639),first:m('reservation_new0'),less:a(35750),life:manaless});
+  for (const mod of jewels.auraMods) if (activeAuras.has(mod.aura)) applyJewelStats({[mod.stat]:mod.val});
   if(has(21330)&&activeAuras.size) lifeRegenPct+=2;
   if(m('reservation_new1')&&activeAuras.size>=2) gear.moveSpeed=(gear.moveSpeed||0)+8;
   if(a(64768)) physDr+=4*Math.min(4,activeAuras.size);
@@ -586,6 +592,11 @@ export function getPlayerStats(): Record<string, any> {
   if(has(50288)) gear.spellDamage=(gear.spellDamage||0)+Math.floor(str/5);
   if(has(12926)) gear.projectileDamage=(gear.projectileDamage||0)+Math.floor(str/5);
   if(a(53884)) critMulti+=Math.floor(Math.min(str,int)/5);
+  if (gear.lightSpellPer10IntMax) {
+    const steps = Math.floor(int/10);
+    heraldFlat.addedSpellLightMin = (heraldFlat.addedSpellLightMin||0)+steps*gear.lightSpellPer10IntMin;
+    heraldFlat.addedSpellLightMax = (heraldFlat.addedSpellLightMax||0)+steps*gear.lightSpellPer10IntMax;
+  }
   const omni = uniques.has('omni') ? str + dex + int : 0;
   const omniSteps = Math.floor(omni / 15);
   const omniMore = Math.min(35, omniSteps * 0.8);
@@ -695,7 +706,7 @@ export function getPlayerStats(): Record<string, any> {
   const maxChaosRes = Math.min(90, 75 + (asc.ravenousDoubt ? 5 : 0));
   const rawMaxRes = Math.floor(maxRes + (gear.maxRes || 0) + 1e-6);
   maxRes = uniques.has('loreweave') ? 78 : Math.min(90, Math.max(20, rawMaxRes));
-  let fullLife = keystones.has('ci') ? 1 : Math.max(1, Math.round(hp * Math.max(0.05, 1 + hpPct / 100) * (asc.mysteriousLineage ? 1.15 : 1)));
+  let fullLife = keystones.has('ci') ? 1 : Math.max(1, Math.round(hp * Math.max(0.05, 1 + hpPct / 100) * (asc.mysteriousLineage ? 1.15 : 1) * (manaless ? 1.1 : 1)));
   const convertedLife = uniques.has('presence_chay') ? Math.floor(fullLife * 0.2) : 0;
   fullLife -= convertedLife;
   const rathpith = uniques.has('rathpith') ? Math.min(60, Math.floor(fullLife/100)) : 0;
@@ -705,14 +716,14 @@ export function getPlayerStats(): Record<string, any> {
   if (uniques.has('soul_strike')) esRechargeMult += 0.40;
   if (asc.goreSpike && !keystones.has('eo')) critMulti += Math.floor(fullLife/40);
   let maxEs = convertedLife + Math.max(0, Math.round(es * Math.max(0.1, 1 + esPct / 100)));
-  const maxMp = Math.max(1, Math.round(mp * Math.max(0.05, 1 + mpPct / 100)));
+  const maxMp = manaless ? 0 : Math.max(1, Math.round(mp * Math.max(0.05, 1 + mpPct / 100)));
   if(a(29026)) maxEs+=Math.floor(.2*maxMp);
   if(a(42264)) maxEs+=Math.floor(.35*maxMp*reservedMpPct/100);
   if(has(19732)) maxEs=0;
   if (masteryFlags.has('light_mana_scale')) lightDmgPct += Math.floor(Math.max(0, maxMp) / 12);
-  const effectiveMaxMp = Math.max(1, Math.round(maxMp * (1 - reservedMpPct / 100)));
+  const effectiveMaxMp = manaless ? 0 : Math.max(1, Math.round(maxMp * (1 - reservedMpPct / 100)));
   const maxDarkness = asc.embraceTheDarkness ? Math.round((maxHp+maxEs)*0.35) : 0;
-  const surge = asc.forceOfWill ? 1 + 0.2*Math.max(0,Math.floor(10-10*runtime.player.mp/effectiveMaxMp)) : 1;
+  const surge = asc.forceOfWill && !manaless ? 1 + 0.2*Math.max(0,Math.floor(10-10*runtime.player.mp/effectiveMaxMp)) : 1;
   const arcaneSurgeCastSpd = asc.constantGale ? 15*surge : arcaneSurgeBuffActive ? 15 : 0;
   const arcaneSurgeManaRegen = Math.max(asc.constantGale ? 30*surge : 0,arcaneSurgeBuffActive ? 40 : 0);
   const maxPhysDr = has(24720) ? 60 : MAX_PHYS_DR;
@@ -800,7 +811,7 @@ export function getPlayerStats(): Record<string, any> {
     actionOnlySpeed,
     actionSpeed: (1+actionOnlySpeed/100)*(chilled ? 0.65 : 1),
     castSpeedBonus:(bonuses.haste ? 35 : bonuses.cast)+(gear.castSpeed || 0),
-    fullLife, season:bonuses.season, lifeRecovery:recovery*(asc.graspingWounds ? 1.2 : 1),
+    fullLife, season:bonuses.season, lifeRecovery:recovery*(asc.graspingWounds ? 1.2 : 1)*(1+(gear.lifeRecoveryRate||0)/100),
     spellIncrease:rathpith*2+voidbatCount*effPower*25+(gear.spellDamage || 0)+bonuses.spell + (asc.beidatsGaze ? Math.floor(fullLife/40) : 0),
     spellCritBaseBonus:rathpith/10+(gear.spellCrit || 0)+(asc.sunderTheFlesh ? Math.max(0,15-cls.crit)*(1+powerCrit*0.5) : 0),
     maxHp, maxEs, maxMp, effectiveMaxMp, reservedMpPct, reservedLifePct, auraCosts, physDr: Math.min(maxPhysDr, physDr), elemDr: Math.min(75, elemDr),
@@ -808,7 +819,7 @@ export function getPlayerStats(): Record<string, any> {
     maxEnd, maxFrenzy, maxPower, effEnd, effFrenzy, effPower, chargeDurPct,
     endOnHit, endOnKill, frenzyOnKill, frenzyOnHit, frenzyOnShatter, powerOnCrit, powerOnKill,
     pridePct, prideRadius: pridePct ? AURAS.pride.range * (1 + aoe / 100) : 0,
-    esRechargeDelay, esRechargeMult:esRechargeMult*recovery, skillsCostEs:uniques.has('whispers_of_infinity'), skillCostMult:a(29026) ? .7 : 1,
+    esRechargeDelay, esRechargeMult:esRechargeMult*recovery, skillsCostEs:uniques.has('whispers_of_infinity'), skillCostMult:(a(29026) ? .7 : 1)*(1+(gear.skillCost||0)/100), manaless,
     purityImmune, activeAuras, auraEffMult, auraEffPct, grantedAuraId, grantedAuraLvl, effectiveAuraLevels,
     physAsExtraFire, lifeRegenPct, moreDot, skillDurationPct, moreSpellDmg, spellCritPct,
     activeShrines, shrineEffectMult, shrineProjSpeedMult, shrineMoreDmg, shrineKnockback, shrineDiamond, shrineEcho,

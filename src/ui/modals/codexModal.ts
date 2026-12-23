@@ -1,7 +1,7 @@
 import { uniqueJewels, jewelEntries } from '../../data/jewels';
 import { STAT_META } from '../../data/statsMeta';
 import { identifyBase, uniqueOffhands } from '../../data/weapons';
-import { WHISPERS_BASE, WHISPERS_IMPLICIT, WHISPERS_RANGES, SOLID_RIVER_RANGES, UNIQUE_FLAVOR, UNIQUE_TIERS, UNIQUES } from '../../data/uniques';
+import { JIQUANI_RANGES, WHISPERS_BASE, WHISPERS_IMPLICIT, WHISPERS_RANGES, SOLID_RIVER_RANGES, UNIQUE_FLAVOR, UNIQUE_TIERS, UNIQUES } from '../../data/uniques';
 import { normalizeItem, uniqueStats, uniqueRange, getDisplaySlotName, getItemIconHtml, isRingSlot } from '../../state/items';
 import { saveGame } from '../../state/save';
 import { state } from '../../state/store';
@@ -62,6 +62,7 @@ export function buildCodexPreviewItem(u: Record<string, any>) {
     }
   });
   if (u.fx === 'whispers_of_infinity') Object.assign(rollRanges, WHISPERS_RANGES);
+  if (u.fx === 'jiquanis_potential') Object.assign(rollRanges, JIQUANI_RANGES);
   if (u.fx === 'solid_river') Object.assign(rollRanges, SOLID_RIVER_RANGES);
   if (u.fx === 'lone_walkers_boots') {
     stats.eva = 425;

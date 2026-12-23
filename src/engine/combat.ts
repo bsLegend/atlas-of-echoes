@@ -19,7 +19,7 @@ import { attackInterval, cocLinks, cocTiming, nextCocSpell } from './castOnCrit'
 import { onMirageKill } from './leagues/mirage';
 import { wishAmount } from '../data/mirage';
 import { awakeningProtects, bankLoot, banksLoot, onMapCleared } from './leagues/deepEchoes';
-import { onDeepEchoEnemyKilled } from './leagues/deepEchoNodes';
+import { onDeepEchoEnemyKilled, releaseExile } from './leagues/deepEchoNodes';
 import { deliriousPct, deliriumDamage, deliriumMitigation, onDeliriumEnemyKilled, reviveInSimulacrum } from './leagues/delirium';
 import { simulation } from './clock';
 import { linkedMedium } from '../state/mediums';
@@ -351,7 +351,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
         damagePlayer(st.fullLife*0.15,true,{dmgType:'fire',source:'Infernal Flame'});
         if (p.hp<=0 || a.grid!==runtime.grid) return;
       }
-    } else if (opts.fromMedium) {
+    } else if (opts.fromMedium && !st.manaless) {
       // Outside Pyromantic Pact, mediums require full mana even with life or ES substitution.
       if (p.mp < manaCost) return;
       p.mp -= manaCost;
@@ -1358,6 +1358,7 @@ export function damageLegionShell(e: Enemy, dmg: number, isCrit = false) {
   spawnFloater(e.x + (Math.random()-0.5)*14, e.y - 20, Math.round(dmg), isCrit ? '#fde047' : '#e9d5ff', isCrit);
   spawnParticles(e.x, e.y, '#c084fc', 3, true);
   if (e.stasisHp <= 0) {
+    if (e.stasis) return releaseExile(e);
     e.stasisHp = 0;
     e.brokenOut = true;
     e.ailments = undefined; e.bane = undefined; e.hitFlash = 0;
@@ -2590,7 +2591,8 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
     dmg = rawDmg;
     if (st.elemDr > 0 && ['fire','cold','light'].includes(dmgType)) dmg *= (1 - Math.min(75, st.elemDr) / 100);
     if (st.evasionDr && ['fire','cold','light'].includes(dmgType)) dmg *= 1-st.evasionDr/100;
-    const block=st.blockChance+(info.spell&&remaining('spellBlock')?20:0);
+    const block=(info.spell ? Math.min(st.maxBlock,st.blockChance+(st.gear.spellBlock||0)) : st.blockChance)
+      +(info.spell&&remaining('spellBlock')?20:0);
     const blocked = !isDot && block > 0 && (Math.random() < block/100 ||
       ((st.uniques.has('svallin')||a(2598)) && Math.random() < block/100));
     if(blocked){

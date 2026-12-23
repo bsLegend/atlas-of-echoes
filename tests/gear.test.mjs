@@ -276,10 +276,10 @@ test('currency weights and bonus rolls preserve the requested scarcity',async t=
 
 const { UNIQUES, UNIQUE_FLAVOR, MAGES_LEGACY_KEYS, getMagebloodSummary } = await load('data/uniques');
 const { buildCodexPreviewItem } = await load('ui/modals/codexModal');
-const unique = (uniqueId, level=97) => makeItem(null,'unique',level,0,{uniqueId,inMirage:true});
+const unique = (uniqueId, level=97) => makeItem(null,'unique',level,0,{uniqueId,inMirage:true,source:'pinnacle'});
 
 test('unique definitions have distinct IDs, effects and matching flavor',()=>{
-  assert.equal(UNIQUES.length,302);
+  assert.equal(UNIQUES.length,303);
   for (const key of ['id','fx']) assert.equal(new Set(UNIQUES.map(u=>u[key])).size,UNIQUES.length);
   for (const u of UNIQUES.slice(101)) assert.ok(UNIQUE_FLAVOR[u.fx],u.id);
 });
@@ -299,7 +299,7 @@ test('Le Heup rolls independently on drop and keeps its ranges through reload an
 });
 
 test('unique drops roll within level-independent Divine ranges and preserve fixed stats',()=>{
-  const pool = UNIQUES.filter(u=>!['lone_walkers_boots','solid_river','whispers_of_infinity'].includes(u.id));
+  const pool = UNIQUES.filter(u=>!['lone_walkers_boots','solid_river','whispers_of_infinity','jiquanis_potential'].includes(u.id));
   assert.equal(pool.length,299);
   for (const u of pool) {
     const expected = Object.fromEntries(Object.entries(u).filter(([k,v])=>k!=='utier' && !k.startsWith('local') && typeof v==='number'));

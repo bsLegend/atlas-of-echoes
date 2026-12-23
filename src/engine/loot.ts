@@ -368,7 +368,7 @@ export function dropLootAt(x, y, rarityBonus=1, opts: Record<string, any> = {},
 
   const input: DropInput = {
     monster: opts.monster,
-    opts:{ bossTier:opts.rarity === 'boss' ? runtime.mapTier : undefined, source:opts.source, keeper:opts.keeper, inMirage:!!wish, rarity:opts.rarity, tierBoost:opts.tierBoost },
+    opts:{ source:opts.source, keeper:opts.keeper, inMirage:!!wish, rarity:opts.rarity, tierBoost:opts.tierBoost },
     classId:state?.classId, level:runtime.monsterLevel, rarityBonus, dropMult, alMods,
     rarityScale:runtime.secretRealm ? SECRET_REALM_LOOT : 1,
     pb:{

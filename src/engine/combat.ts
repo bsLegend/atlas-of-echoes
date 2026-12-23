@@ -25,7 +25,7 @@ import { simulation } from './clock';
 import { linkedMedium } from '../state/mediums';
 import { BASE_MONSTER_DAMAGE_T1, MAX_PLAYER_LEVEL } from '../data/constants';
 
-import { ENEMY_ARCHETYPES, RARITY_SKILL_CD_MULT } from '../data/enemyArchetypes';
+import { ENEMY_ARCHETYPES, ENEMY_CHAOS_HIT_MULT, RARITY_SKILL_CD_MULT } from '../data/enemyArchetypes';
 
 import { RARE_MODS } from '../data/rareMods';
 
@@ -2560,6 +2560,8 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
   rawDmg *= sourceCurse.dmgDealtMult;
   const dmgType = PLAYER_DMG_TYPE_META[info?.dmgType] ? info.dmgType : 'phys';
   const source = info?.source || (isDot ? 'Damage over Time' : 'Monster Hit');
+  // Reflect returns the player's own damage.
+  if (!isDot && dmgType === 'chaos' && source !== 'Reflect') rawDmg *= ENEMY_CHAOS_HIT_MULT;
   const boxCurseMult = (p.strongboxCurse?.kind === 'vulnerability' && !st.purityImmune && !st.shrineImpenetrable) ? 1.25 : 1;
   let dmg = rawDmg * (p.exileVulnerability > 0 && dmgType === 'phys' ? 1.25 : 1) * boxCurseMult;
 

@@ -1,6 +1,7 @@
 import {targetMemory} from './passiveCombat';
 import {hitEnemiesInRadius} from './spatial';
 ﻿import type { TotemInstance } from '../types';
+import { ENEMY_CHAOS_HIT_MULT } from '../data/enemyArchetypes';
 import { SKILLS, AURAS } from '../data/skills';
 import { skillAtLevel } from '../data/skillLevels';
 import { getSupportDefs } from '../data/supports';
@@ -84,6 +85,7 @@ export function damageTotem(t:TotemInstance,raw:number,opts:{dmgType?:string;isE
   if(opts.isEnemy!==false&&st.transferred.block&&Math.random()*100<st.transferred.block) return;
   const enemy = opts.isEnemy!==false;
   const type = opts.dmgType || 'phys';
+  if (enemy && type==='chaos') raw *= ENEMY_CHAOS_HIT_MULT;
   const grace = AURAS.grace.stats;
   if (enemy && a.grace && Math.random()<Math.min(0.75,a.grace*(grace.dodge+grace.eva/20)/100)) return;
   const det = AURAS.determination.stats;

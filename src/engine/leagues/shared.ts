@@ -132,7 +132,7 @@ export function spawnLeagueMob(x, y, mobType, rarity, tags: Record<string, any> 
   const hasLMagma = hasLMod('magma_barrier');
   const esTotal = ((isBoss || hasLichborn) ? hp*0.22 : 0) + (tags.isAfterlight ? hp*0.10 : 0) + (hasLMod('arcane_es') ? hp*0.45 : 0) + (hasLMagma ? hp*0.35 : 0);
   const spd = (105 + Math.random()*35) * arch.speedMult * spdMult * (isBoss ? 1.15 : 1) * (hasLMod('hasted') ? 1.35 : 1) * (hasLMod('overcharged') ? 1.18 : 1);
-  const mobR = (isBoss ? 28 : isRare ? (hasLMod('gargantuan') ? 28 : 21) : 15) * (tags.bodyScale || 1);
+  const mobR = isBoss ? 28 : isRare ? (hasLMod('gargantuan') ? 28 : 21) : 15;
   const mobDmg = computeMonsterDamage({
     tier: runtime.mapTier || 1,
     rarity: isBoss ? 'league_boss' : rarity,

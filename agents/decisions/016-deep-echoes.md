@@ -10,7 +10,6 @@
 - The Cosmic Being wakes by proximity and has five times the body of a map boss (`Enemy.bodyScale`, `r` 230). Range checks measure to the surface of such bodies through `bulk` in `engine/spatial.ts`. The figure shader draws it as a veil while it covers the hero (negative `Actor.gone`).
 - At half life `splitArena` starts `pinnacleBoss.splitAge`, which times the cracks, the camera shake, the flight of the player to the rim and the rise of the barriers. `RIFT` is the half width of the chasm for both rules and drawing.
 - An active altar of The Blood Convoy alternates two demands (`run.stance`): move, then stand. Each has a 5 second countdown and is enforced for 2 seconds. Failing sets `player.stunT`, which no immunity to freezing prevents. While it runs, `castSkill` refuses everything the player casts, movement skills included.
-- Every monster of The Blood Convoy has `bodyScale: 2`, which `spawnLeagueMob` also applies to `r` and the melee reach. The crowd keeps the detail level of ordinary monsters. Only bodies with a `bulk` count as a colossus.
 - The Mourning Engine has twice the burial sites of an ordinary route and passes `SITE_HORDE` to `detonateExpeditionCharge`, which triples what climbs out.
 - The lines of the Cosmic Being are `pinnacleBoss.lasers`, fired by the `arenaEyes`. A negative `age` is the warning. `LASER_WIDTH` is both the warning and the hit area.
 - Phase 1 adds `pinnacleBoss.gaze`: the beam rests, three stones rise and everyone outside their shadow (`inShadow`) burns. Phase 2 adds `pinnacleBoss.star` after every other rain: it pulls, then implodes. Volleys pause during both, so each always leaves a way out on foot.
@@ -23,4 +22,4 @@
 - Tier 17 baseline: life ×3 and pack size ×2 (`src/data/deepEchoes.ts`), damage ×2.5 (`T17_DAMAGE`). Encounters with fixed monster counts ignore the pack bonus and scale only with the Deepecho.
 - `Enemy.hunter` chases the player from any distance through `engine/hunt.ts`. Use it for waves that must arrive, not for resting packs.
 - The Unanswered never moves and is `sealed` until all four pillars are gone. Its warnings are crimson or gold, because violet disappears in the fog.
-- Tribute per kill is reduced in The Blood Convoy, since a ritual holds up to 1600 monsters plus car swarms.
+- Tribute per kill is reduced in The Blood Convoy, since a ritual brings up to 3200 monsters plus car swarms, of which 2200 live at once (`CONVOY_LIMIT`).

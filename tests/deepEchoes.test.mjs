@@ -540,7 +540,7 @@ test('the Blood Convoy floods four ever harder rituals while its cars open thems
     assert.equal(interactDeepEcho(), true);
     if (i === 3) assert.ok(r.enemies.some(e => e.echoGhost));
     run(1);
-    assert.equal(r.enemies.filter(e => !e.dead && e.name === 'Bloodsworn').length, [200, 260, 330, 400][i]);
+    assert.equal(r.enemies.filter(e => !e.dead && e.name === 'Bloodsworn').length, [400, 520, 660, 800][i]);
     assert.equal(rt.wave, 1);
     const cars = outlaws.filter(c => c.ritualId === rt.id && !c.ghost);
     assert.equal(cars.length, [2, 3, 3, 4][i] + 1);
@@ -551,7 +551,7 @@ test('the Blood Convoy floods four ever harder rituals while its cars open thems
     run(12);
     assert.equal(rt.wave, 4);
     assert.equal(echo.carsArmedThisRitual, cars.length);
-    assert.ok(r.enemies.filter(e => !e.dead && e.ritualWaveId).length <= 1100 + cars.length * 80 + 12, 'crowd limit');
+    assert.ok(r.enemies.filter(e => !e.dead && e.ritualWaveId).length <= 2200 + cars.length * 160 + 12, 'crowd limit');
     for (let n = 0; n < 40 && rt.state === 'active'; n++) { slay(e => e.ritualWaveId); run(.2); }
     assert.equal(rt.state, 'done');
   }
@@ -593,20 +593,6 @@ test('a stunned player casts nothing, movement skills included', () => {
     p.stunT = 0;
     assert.equal(cast(), true, id + ' works again');
   }
-});
-
-test('everything in the convoy is twice as large', () => {
-  start('blood_convoy');
-  const [rt] = r.leagues.rituals, plain = { normal: 15, magic: 15 };
-  assert.ok(r.enemies.length && r.enemies.every(e => e.bodyScale === 2));
-  slay(e => e.ritualGuardId === rt.id);
-  Object.assign(r.player, { x: rt.x, y: rt.y });
-  run(1);
-  interactDeepEcho();
-  run(5);
-  const mobs = r.enemies.filter(e => e.ritualWaveId === rt.id);
-  assert.ok(mobs.length > 50 && mobs.every(e => e.bodyScale === 2 && e.r >= 30 && e.r < 60));
-  assert.ok(mobs.filter(e => plain[e.rarity]).every(e => e.r === 30));
 });
 
 /** Wakes the being with an immortal player whose lost life tells what hit them. */

@@ -1,6 +1,5 @@
 // GPU crowd. One draw call per family and detail level, whatever the pack size.
 import type { Enemy } from '../../types';
-import { bulk } from '../../engine/spatial';
 import { runtime } from '../../state/store';
 import { monsterLook, monsterScale, variation } from '../../data/monsterLooks';
 import { figureDepth, figureMaterial } from './figure';
@@ -139,16 +138,14 @@ export function actorStage(group) {
         m.blend = Math.min(1, strike * 6, (1 - strike) * 5);
       } else { m.rowA = row(f, 'idle', idle); m.rowB = row(f, 'run', m.walk + m.phase); m.blend = m.run; }
       glow(e, m);
-      if (bulk(e)) {
+      if (e.bodyScale) {
         // A colossus between the camera and the hero turns into a thin veil.
         const { x, y } = runtime.player, hides = e.y > y + 20 && e.y < y + 1100 && Math.abs(e.x - x) < 620;
         m.gone += ((hides ? -.78 : 0) - m.gone) * Math.min(1, dt * 7);
         if (m.gone > -.01) m.gone = 0;
       }
       const scale = m.scale * (e.shrineBuffId === 'shrine_massive' ? 1.2 : 1) * (1 + .3 * (e.rogueExile?.giantStage || 0));
-      this.draw(f, m, e.x, 0, e.y, m.yaw, scale,
-        // Crowds of enlarged monsters keep the meshes of ordinary ones, or their triangles would multiply.
-        pixelScale * scale * 48 / (bulk(e) ? 1 : e.bodyScale || 1), -m.hit * .1);
+      this.draw(f, m, e.x, 0, e.y, m.yaw, scale, pixelScale * scale * 48, -m.hit * .1);
     },
     /** Dissolves the fallen, then submits every batch. */
     finish(dt: number, pixelScale: number) {

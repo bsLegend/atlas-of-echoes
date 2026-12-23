@@ -749,7 +749,7 @@ export interface Enemy {
   huntClear?: boolean;
   /** Immune to all damage. */
   sealed?: boolean;
-  /** Multiplies the model of an enlarged monster or colossal boss. Its hit area follows `r`. */
+  /** Multiplies the model of a colossal boss. Its hit area follows `r`. */
   bodyScale?: number;
   /** Set on the frozen exiles of the Usurpers' Wake. */
   stasis?: StasisExileEntry;

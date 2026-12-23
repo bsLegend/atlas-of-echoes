@@ -573,10 +573,8 @@ function updateWardens() {
 // ---- Node 5: The Blood Convoy ----
 
 const CONVOY_RADIUS = 1200, OPEN_SECONDS = 1.75, SLIDE_SECONDS = .9;
-/** Everything that fights in the convoy is twice as large, in looks, hit area and reach. */
-const GIANT = { bodyScale: 2 };
 /** Four waves, three seconds apart. Monsters beyond the limit wait until there is room. */
-const WAVES = 4, WAVE_SECONDS = 3, WAVE_MOBS = [200, 260, 330, 400], CAR_MOBS = [40, 50, 65, 80], RITUAL_LIFE = [1, 1.4, 1.8, 2.3], CONVOY_LIMIT = 1100;
+const WAVES = 4, WAVE_SECONDS = 3, WAVE_MOBS = [400, 520, 660, 800], CAR_MOBS = [80, 100, 130, 160], RITUAL_LIFE = [1, 1.4, 1.8, 2.3], CONVOY_LIMIT = 2200;
 
 function populateConvoy(start: Point, anchors: Point[]) {
   const run = runtime.deepEcho, rituals = spread(anchors.filter(p => distance(p, start) > 700), 4, start)
@@ -584,7 +582,7 @@ function populateConvoy(start: Point, anchors: Point[]) {
   rituals.forEach(({ x, y }, i) => {
     const id = i + 1, cars = [2, 3, 3, 4][i] + run.totals.extraEvents;
     runtime.leagues.rituals.push({ id, x, y, state: 'guarded', wave: 0, maxWaves: WAVES, waveCd: 0, r: CONVOY_RADIUS, blessedPets: [], dropMult: 1 });
-    spawnRing({ x, y }, 12 * T17_PACK, 200, runtime.biome.mobs, { ...GIANT, ritualGuardId: id, customName: 'Bloodsworn Outrider' }, 1);
+    spawnRing({ x, y }, 24 * T17_PACK, 260, runtime.biome.mobs, { ritualGuardId: id, customName: 'Bloodsworn Outrider' }, 1);
     // Cars stay out of sight until the ritual starts. The fourth ritual also brings three ghost cars.
     for (let c = 0; c < cars + (i === 3 ? 3 : 0); c++) runtime.leagues.outlaws.push({
       id: id * 100 + c, ritualId: id, echoCar: true, ghost: c >= cars, x, y, state: 'done', heading: 0, auraR: 64, inZone: true, progress: 0, chests: [], arm: 0, slide: 0 });
@@ -626,15 +624,15 @@ function harden(rt, mobs: Record<string, any>[]) {
 }
 
 function ambush(rt, at: Point, count: number) {
-  const mobs = harden(rt, spawnRing(at, dense(count), 170, runtime.biome.mobs,
-    { ...GIANT, ritualWaveId: rt.id, isOutlaw: true, outlawRole: 'courier', customName: 'Outlaw Ambusher', hunter: true }, 1));
+  const mobs = harden(rt, spawnRing(at, dense(count), 240, runtime.biome.mobs,
+    { ritualWaveId: rt.id, isOutlaw: true, outlawRole: 'courier', customName: 'Outlaw Ambusher', hunter: true }, 1));
   Object.assign(mobs[0], { outlawRole: 'enforcer', name: pick(['Bonecutter', 'Red Ledger', 'Slag', 'Widowmaker']) + ', Convoy Lieutenant' });
 }
 
 function raiseGhosts(at: Point, fallen: { type: string; name: string }[]) {
   fallen.forEach(({ type, name }, i) => {
     const p = towards(at, i / fallen.length * 2 * PI, 210);
-    spawnLeagueMob(p.x, p.y, type, 'rare', { ...GIANT, ritualWaveId: 4, echoGhost: true, hunter: true, customName: 'Ghost of ' + name });
+    spawnLeagueMob(p.x, p.y, type, 'rare', { ritualWaveId: 4, echoGhost: true, hunter: true, customName: 'Ghost of ' + name });
   });
 }
 
@@ -685,8 +683,8 @@ function updateConvoy(dt: number) {
     rt.wave++;
     audio.playRitualBell();
   }
-  const living = alive(e => e.ritualWaveId === rt.id), arrivals = min(data.waiting, 40, CONVOY_LIMIT - living);
-  if (arrivals > 0) data.waiting -= harden(rt, swarm(rt, arrivals, 200, rt.r - 40, runtime.biome.mobs, { ...GIANT, ritualWaveId: rt.id, customName: 'Bloodsworn' })).length;
+  const living = alive(e => e.ritualWaveId === rt.id), arrivals = min(data.waiting, 80, CONVOY_LIMIT - living);
+  if (arrivals > 0) data.waiting -= harden(rt, swarm(rt, arrivals, 200, rt.r - 40, runtime.biome.mobs, { ritualWaveId: rt.id, customName: 'Bloodsworn' })).length;
   data.hudCd = (data.hudCd || 0) - dt;
   if (data.hudCd <= 0) {
     data.hudCd = .5;

@@ -15,6 +15,7 @@ import { activateLegionMonolith } from './legion';
 
 import { tryInteractOutlawNearby } from './outlaw';
 
+import { contrabandOffers, interactDeepEcho } from './deepEchoNodes';
 import { getLeagueBonuses } from './shared';
 
 import { enterHideout } from '../mapGen';
@@ -55,6 +56,7 @@ function startRitual(rt, proc: LeagueProc) {
 }
 
 export function tryActivateRitualNearby() {
+  if (runtime.deepEcho) return interactDeepEcho();
   if (tryInteractOutlawNearby()) return true;
   if (runtime.mode !== 'map') return false;
   const p = runtime.player;
@@ -172,5 +174,5 @@ export function rollRitualOfferings() {
       offers.push({ kind:'item', item, cost: Math.round(540 * disc) });
     }
   }
-  runtime.ritual.offerings = offers;
+  runtime.ritual.offerings = [...offers, ...contrabandOffers()];
 }

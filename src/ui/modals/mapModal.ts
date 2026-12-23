@@ -24,6 +24,7 @@ import { runtime, state } from '../../state/store';
 import { showLootBanner, updateHUD } from '../hud';
 
 import { closeModal } from './modalManager';
+import { renderMapFracture } from './deepEchoModal';
 import { enterSecretRealm } from '../../engine/leagues/secretRealm';
 import { clearRift, diveIntoRift } from '../riftAnimation';
 
@@ -103,6 +104,7 @@ export function renderMapAtlasQuests() {
 
 
 export function renderMapModal() {
+  renderMapFracture();
   document.getElementById('riftButton').classList.toggle('hidden', !state.secretRealm?.seen || runtime.mode !== 'hideout');
   const cm = state.craftedMap;
   cm.mods = Array.isArray(cm.mods) ? cm.mods : [];

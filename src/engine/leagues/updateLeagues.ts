@@ -1,6 +1,7 @@
 import { rollPack } from '../../data/enemyArchetypes';
 import { keyHints } from '../../ui/keyHints';
 import type { LeagueArt } from '../../render/leagueArt';
+import { updateDeepEcho } from './deepEchoNodes';
 import { updateDelirium } from './delirium';
 import {
   ABYSS_CHEST_TYPES,
@@ -42,7 +43,7 @@ import { runtime, state } from '../../state/store';
 
 import { recordCurrencyDrop, recordLeagueRun } from '../../state/tracker';
 
-import { recordDropFeed, showLootBanner, updateHUD } from '../../ui/hud';
+import { recordDropFeed, setLeaguePill, showLootBanner, updateHUD } from '../../ui/hud';
 
 
 
@@ -62,6 +63,7 @@ export function updateLeagues(dt) {
     updateOverrealm(dt);
     return;
   }
+  if (runtime.deepEcho) return updateDeepEcho(dt);
   const p = runtime.player;
   updateDelirium(dt);
   let hudMsg = '';
@@ -537,17 +539,5 @@ export function updateLeagues(dt) {
     hudMsg = '[F] Enter Overrealm · Kill before time runs out · [T] Return with loot';
   }
 
-  const pill = document.getElementById('leagueHudPill');
-  if (pill) {
-    // Rewriting an unchanged class still makes the Tailwind runtime rescan the page.
-    if (pill.classList.contains('hidden') === !!hudMsg) pill.classList.toggle('hidden', !hudMsg);
-    if (hudMsg) {
-      const badge = document.getElementById('leagueHudBadge') as HTMLImageElement;
-      const src = './assets/leagues/' + hudLeague + '-badge.png';
-      if (badge.getAttribute('src') !== src) badge.src = src;
-      const label = document.getElementById('leagueHudText');
-      hudMsg = keyHints(hudMsg);
-      if (label.textContent !== hudMsg) label.textContent = hudMsg;
-    }
-  }
+  setLeaguePill(hudMsg, hudLeague);
 }

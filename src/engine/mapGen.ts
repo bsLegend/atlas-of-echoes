@@ -7,6 +7,9 @@ import { center as hideoutCenter, createLayout } from '../data/hideout';
 import { mirrorPosition, prepareDelirium, updateDeliriumRadius } from './leagues/delirium';
 import { spawnExiles } from './rogueExiles';
 import { clearance, generateLayout } from './layouts';
+import { DEEP_ECHO_NODES, deepEchoMapStats } from '../data/deepEchoes';
+import { clearAwakening } from './leagues/deepEchoes';
+import { populateDeepEcho } from './leagues/deepEchoNodes';
 import { ATLAS_BASE_SPAWN_CHANCE } from '../data/atlasTree';
 
 import { HIDEOUT_TILES, MAP_TILES, TILE_SIZE } from '../data/constants';
@@ -44,6 +47,8 @@ import { showLootBanner, resetDummyDps, updateBarsHUD, updateHUD } from '../ui/h
 
 
 export function enterHideout() {
+  runtime.deepEcho = null;
+  clearAwakening();
   runtime.mirage = null;
   runtime.overrealm = null;
   runtime.secretRealm = false;
@@ -146,6 +151,8 @@ export function getTargetMonsters(tier: number, mapPackPct = 0): number {
 }
 
 export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> = {}) {
+  runtime.deepEcho = opts.deepEcho || null;
+  clearAwakening();
   runtime.mirage = null;
   runtime.overrealm = null;
   runtime.secretRealm = !!opts.secretRealm;
@@ -170,7 +177,7 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
   runtime.mapCompleted = false;
   runtime.mapTime = 0;
   runtime.damageLog = [];
-  runtime.mapStats = computeMapTotals(mods, runtime.mapVaalImplicit);
+  runtime.mapStats = runtime.deepEcho ? deepEchoMapStats(runtime.deepEcho.totals) : computeMapTotals(mods, runtime.mapVaalImplicit);
   const ms = runtime.mapStats;
 
   runtime.mapW = MAP_TILES; runtime.mapH = MAP_TILES;
@@ -209,7 +216,8 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
   runtime.player.x = startRoom.cx*TILE_SIZE + 32; runtime.player.y = startRoom.cy*TILE_SIZE + 32;
   runtime.portalPos = { x: runtime.player.x, y: runtime.player.y - 68 };
 
-  populateMap(layout, opts);
+  if (runtime.deepEcho) populateDeepEcho(layout);
+  else populateMap(layout, opts);
   const mlvl = runtime.monsterLevel;
   runtime.totalMapMobs = runtime.enemies.length;
 
@@ -225,7 +233,7 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
   runtime.player.flasks = { hp:5, mp:5 };
 
   document.getElementById('zoneTitle').textContent = `${biome.name} (Tier ${tier})`;
-  document.getElementById('zoneSub').textContent = runtime.secretRealm
+  document.getElementById('zoneSub').textContent = runtime.deepEcho ? DEEP_ECHO_NODES[runtime.deepEcho.nodeId].objective : runtime.secretRealm
     ? secretRealmStatus(SECRET_REALM_BOSSES.length) : `Monster Lv. ${mlvl} • ${ms.twinned?'Twinned Bosses!':biome.boss}`;
   document.getElementById('minimapBox').classList.remove('in-hideout');
   document.getElementById('btnPortal').classList.remove('hidden');
@@ -263,6 +271,8 @@ export function populateMap(layout: GeneratedLayout, opts: Record<string, any> =
   const { grid, rooms, startRoom, bossRoom } = layout;
   const { biome, mapTier:tier, mapStats:ms, monsterLevel:mlvl, mirage } = runtime;
   const wish = mirage?.wish;
+  // These places hold no random league encounters.
+  const sealed = runtime.secretRealm || !!runtime.deepEcho;
   const packModMult = 1 + Math.max(0, ms.pack || 0) / 100;
   const hpMult = 1 + ms.hp/100;
   const spdMult = 1 + ms.turbo/100;
@@ -402,11 +412,11 @@ export function populateMap(layout: GeneratedLayout, opts: Record<string, any> =
   const lb = getLeagueBonuses();
 
   const encounterStart = runtime.enemies.length;
-  const invasion = !mirage && !runtime.secretRealm && spawnExiles(rooms.filter(r => r !== startRoom && r !== bossRoom), boss, lb, baseHp);
+  const invasion = !mirage && !sealed && spawnExiles(rooms.filter(r => r !== startRoom && r !== bossRoom), boss, lb, baseHp);
   if (invasion) showLootBanner('Anarchy! 20 Rogue Exiles have invaded this map!', 'text-red-400');
 
   const rollMechanicCount = (bonusChancePct, extraIfPresent, baseCountWhenPresent = 1) => {
-    if (mirage || runtime.secretRealm) return 0;
+    if (mirage || sealed) return 0;
     const chance = Math.max(0, Math.min(100, ATLAS_BASE_SPAWN_CHANCE + (bonusChancePct || 0)));
     if ((Math.random() * 100) >= chance) return 0;
     return baseCountWhenPresent + Math.max(0, Math.round(extraIfPresent || 0));
@@ -468,7 +478,7 @@ export function populateMap(layout: GeneratedLayout, opts: Record<string, any> =
         }
       }
     }
-  } else if (!runtime.secretRealm && Math.random() < MIRAGE_CHANCE) {
+  } else if (!sealed && Math.random() < MIRAGE_CHANCE) {
     const room = takeRoom();
     mirageEntry = { x:room.cx*TILE_SIZE+32, y:room.cy*TILE_SIZE+32, wish:rollWish(), layout };
   }
@@ -509,8 +519,8 @@ export function populateMap(layout: GeneratedLayout, opts: Record<string, any> =
     }
   }
 
-  // Strongboxes have their own capped rewards, so the secret realm leaves them out.
-  const boxTarget = runtime.secretRealm ? 0 : copy ? copy.strongboxes.length : (1 + (Math.random() < 0.55 ? 1 : 0)) + Math.max(0, Math.round(lb.extraStrongboxes || 0));
+  // Strongboxes have their own capped rewards, so sealed places leave them out.
+  const boxTarget = sealed ? 0 : copy ? copy.strongboxes.length : (1 + (Math.random() < 0.55 ? 1 : 0)) + Math.max(0, Math.round(lb.extraStrongboxes || 0));
   for (let bi = runtime.strongboxes.length; bi < boxTarget + (wish === 'boxes' ? 3 : 0); bi++) {
     const rm = takeRoom();
     const bx = rm.cx * TILE_SIZE + 18;

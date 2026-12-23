@@ -10,6 +10,7 @@ import { ACTIVATION_MEDIUMS, SUPPORT_GEMS } from '../../data/supports';
 import { openConfirmPopup } from './confirmPopup';
 
 import { renderCollection } from './divinationModal';
+import { renderEchoInventory } from './deepEchoModal';
 
 let backpackTab = 'gear';
 
@@ -226,6 +227,7 @@ export function renderInvModal() {
     ? 'Equip in Skills ' + hint('skills') + '.' + (state.pendingGems.length ? ` ${state.pendingGems.length} legacy gems waiting for space.` : '') : '';
   if (backpackTab === 'cards') return renderCollection();
   if (backpackTab === 'gems') return renderGemInventory();
+  if (backpackTab === 'echoes') return renderEchoInventory();
   const capacity = inventoryCapacity();
   document.getElementById('invCap').textContent = String(capacity);
   document.getElementById('invCount').textContent = String(state.inventory.length);

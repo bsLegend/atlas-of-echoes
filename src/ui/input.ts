@@ -1,6 +1,8 @@
 import { captureBinding } from './modals/controlsModal';
 import { renderFilterList } from './modals/lootFilterModal';
 import { initHideoutEditor } from './modals/hideoutModal';
+import { skipWarp } from './modals/deepEchoModal';
+import { interactDeepEcho } from '../engine/leagues/deepEchoNodes';
 import { interactDelirium, exitSimulacrum, startWave } from '../engine/leagues/delirium';
 import { lootLabels } from '../render/lootLabels';
 import { gameplayActions, skillKeyLabel } from '../data/controls';
@@ -132,7 +134,7 @@ export function initInput() {
           }
         }
       }
-      if (interactDelirium(runtime.mouse.wx,runtime.mouse.wy)) return;
+      if (interactDelirium(runtime.mouse.wx,runtime.mouse.wy) || interactDeepEcho(mw)) return;
       if (runtime.mode === 'map' && runtime.inAbyssDepths) {
         for (const pr of runtime.props) {
           if (pr.type === 'abyss_chest' && !pr.opened && Math.hypot(pr.x-runtime.mouse.wx, pr.y-runtime.mouse.wy) < 52 && Math.hypot(pr.x-runtime.player.x, pr.y-runtime.player.y) < 120) {
@@ -154,7 +156,7 @@ export function initInput() {
           }
         }
       }
-      if (runtime.mode === 'map' && runtime.leagues) {
+      if (runtime.mode === 'map' && runtime.leagues && !runtime.deepEcho) {
         if (interactMirage(mw) || interactOverrealm(mw)) return;
         for (const rt of runtime.leagues.rituals) {
           if (Math.hypot(rt.x-runtime.mouse.wx, rt.y-runtime.mouse.wy) < 52 && Math.hypot(rt.x-runtime.player.x, rt.y-runtime.player.y) < 130) {
@@ -277,6 +279,7 @@ export function initInput() {
     // Held keys can keep repeating through a popup or focus loss.
     if (e.repeat && !runtime.keys[e.code]) return;
     audio.init();
+    if (skipWarp()) return e.preventDefault();
     if (e.code === keys.close) {
       e.preventDefault();
       if (isConfirmPopupOpen()) { closeConfirmPopup(); return; }

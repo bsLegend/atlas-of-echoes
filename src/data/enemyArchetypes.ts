@@ -121,6 +121,9 @@ export function rareBossLifeMultiplier(tier: number): number {
   return 28 / (28 + steps);
 }
 
+/** T17 hits this much harder than T16, on top of the tier curve that ends there. */
+const T17_DAMAGE = 1.25;
+
 export function computeMonsterDamage(opts: {
   tier: number;
   rarity?: string;
@@ -128,7 +131,7 @@ export function computeMonsterDamage(opts: {
   mapStats?: Record<string, any>;
   mods?: Array<{ id: string }>;
 }): number {
-  const base = getTierMonsterDamage(opts.tier);
+  const base = getTierMonsterDamage(opts.tier) * (opts.tier > 16 ? T17_DAMAGE : 1);
   const rarityMult = RARITY_DAMAGE_MULT[opts.rarity || 'normal'] ?? 1.0;
   const archMult = opts.archetype === 'boss'
     ? 1.0

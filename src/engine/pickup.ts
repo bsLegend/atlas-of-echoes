@@ -34,6 +34,10 @@ export function collectDrop(drop): string {
       state.inverseImages.push({ wheelId:null, stats:{ ...drop.image.stats } });
     }
     showLootBanner(`Inverse Image ×${drop.amt} · Select a Mastery in the Passive Tree to socket it`, 'text-amber-300');
+  } else if (drop.kind === 'deepecho') {
+    // Deepechoes have their own tab and never fill the backpack.
+    state.deepEchoes.inventory.push(drop.echo);
+    spawnFloater(x, y - 26, '+ ' + drop.echo.name, drop.color, true);
   } else if (drop.kind === 'card') {
     collectCard(drop.cardId, drop.amt);
     spawnFloater(x, y - 26, drop.label, drop.color, true);

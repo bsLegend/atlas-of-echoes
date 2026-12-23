@@ -17,6 +17,7 @@ import { needsFirstCharacter, renderClassModal } from './classModal';
 import { renderCodexModal } from './codexModal';
 
 import { renderDeathModal } from './deathModal';
+import { renderDeepEchoModal } from './deepEchoModal';
 
 import { renderExpeditionModal } from './expeditionModal';
 
@@ -102,6 +103,7 @@ export function openModal(id) {
   if (id === 'realms') renderRealmsModal();
   if (id === 'gacha') renderGachaModal();
   if (id === 'death') renderDeathModal();
+  if (id === 'deepEcho') renderDeepEchoModal();
   if (id === 'stats') renderStatsModal();
   if (id === 'lootFilter') openLootFilter();
   if (id === 'codex') renderCodexModal();

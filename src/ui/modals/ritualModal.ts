@@ -23,6 +23,7 @@ import { hideTooltip } from '../tooltip';
 
 
 export function renderRitualModal() {
+  document.getElementById('ritualTitle').textContent = runtime.deepEcho?.nodeId === 'blood_convoy' ? 'BLACK MARKET TRIBUTE' : 'RITUAL ALTAR FAVORS';
   document.getElementById('ritualModalTribute').textContent = runtime.ritual.tribute;
   state.deferredRituals = sanitizeDeferredRituals(state.deferredRituals);
   const defCount = state.deferredRituals.length;

@@ -24,7 +24,7 @@ function newFog(origin:Point, mode:'mirror'|'map'|'arena', pct=0) {
   return runtime.leagues.delirium = {
     x:origin.x, y:origin.y, mode, state:'dormant', pct, innerR:0, outerR:mode==='mirror'?96:Infinity,
     elapsed:0, outOfFogTimer:5, paused:false, radius:1, packCd:2, packs:0,
-    progress:0, cost:80, tiles:[], kills:0, dropMult:1, blessedPets:[], bossRoll:Math.random(), bossSpawned:false,
+    progress:0, cost:80, costStep:45, packLimit:20, packDelay:5, tiles:[], kills:0, dropMult:1, blessedPets:[], bossRoll:Math.random(), bossSpawned:false,
     lb:getLeagueBonuses()
   };
 }
@@ -94,7 +94,34 @@ export function deliriousPct(at:Point) {
 }
 
 export function deliriumMitigation(e) {
-  return 1-deliriousPct(e)*(e.isBoss || e.isLeagueBoss || e.rarity==='rare' ? 0.0065 : 0.0072);
+  const elite=e.isBoss || e.isLeagueBoss || e.rarity==='rare', pct=deliriousPct(e);
+  const cut=Math.min(100,pct)*(elite ? 0.0065 : 0.0072);
+  if (pct<=100) return 1-cut;
+  // Past 100% the reduction approaches its cap instead of reaching immunity.
+  const cap=elite ? .92 : .95;
+  return 1-cap+(cap-cut)*Math.exp((100-pct)/100);
+}
+
+/** Monster damage in the fog: +30% at 100% Delirious, +40% at 200%. */
+export function deliriumDamage(at:Point) {
+  const pct=deliriousPct(at);
+  return 1+Math.min(100,pct)*.003+Math.max(0,pct-100)*.001;
+}
+
+/** Permanent 200% fog. Its reward bars fill quickly and pay out when the boss dies. */
+export function startUnbrokenFog(goal:Point, scale:number) {
+  const d=newFog(goal,'map',200);
+  Object.assign(d,{state:'active',banked:true,cost:60/scale,costStep:30/scale,speed:1.15,packLimit:40,packDelay:4});
+  updateDeliriumRadius();
+  d.tiles=['Currency','Jewellery',pick(DELIRIUM_REWARD_TYPES)].map(type=>tile(d,type,0));
+  audio.playDeliriumStart();
+}
+
+export function burstFog(at:Point) {
+  for (const t of fog().tiles) {
+    for (let i=0;i<t.tier;i++) payout(at,t);
+    t.tier=0;
+  }
 }
 
 function scatter({x,y}:Point) {
@@ -150,11 +177,11 @@ function payout(at:Point, t) {
 function tierUp(d) {
   for (const t of d.tiles) {
     t.tier++;
-    if (d.mode==='map') payout(runtime.player,t);
+    if (d.mode==='map' && !d.banked) payout(runtime.player,t);
   }
   const tier=d.tiles[0].tier;
   if (d.mode==='mirror' && [3,5,7].includes(tier) && d.tiles.length<4) d.tiles.push(tile(d));
-  d.cost+=45;
+  d.cost+=d.costStep;
   audio.playDeliriumTierUp();
 }
 
@@ -212,7 +239,7 @@ function boss(at:Point, kosis:boolean) {
 
 function blast(e, at:Point, r:number, life:number, dmgType:string, scale:number, extra={}) {
   runtime.effects.push({type:'telegraph',x:at.x,y:at.y,r,life,maxLife:life,dmgType,
-    dmg:e.dmg*scale*(1+deliriousPct(e)*0.003),attacker:e,source:e.deliriumMod || e.name,color:'#c084fc',...extra});
+    dmg:e.dmg*scale*deliriumDamage(e),attacker:e,source:e.deliriumMod || e.name,color:'#c084fc',...extra});
 }
 
 function radial(at:Point,a:number,r:number) {
@@ -241,14 +268,14 @@ export function updateNightmare(e,dt:number,dist:number) {
     for (let i=0;i<4;i++) blast(e,radial(p,i*Math.PI/2,80),86,1.3+i*0.22,'chaos',0.8);
   } else if (e.deliriumMod==='Winter Whorl') {
     for (let i=0;i<4;i++) runtime.enemyProjs.push({x:e.x,y:e.y,vx:0,vy:0,orbit:e,angle:i*Math.PI/2,
-      life:3,r:7,dmg:e.dmg*0.55*(1+deliriousPct(e)*0.003),color:'#bae6fd',dmgType:'cold',attacker:e,source:e.deliriumMod});
+      life:3,r:7,dmg:e.dmg*0.55*deliriumDamage(e),color:'#bae6fd',dmgType:'cold',attacker:e,source:e.deliriumMod});
   } else {
     if (e.deliriumBoss==='kosis') {
       // Hold two warning lines for 0.9s, then sweep across the original target.
       for (const side of [-1,1]) {
         const tip=radial(e,a+side*0.55,570);
         runtime.effects.push({type:'lunge_line',x:e.x,y:e.y,x2:tip.x,y2:tip.y,r:26,life:2,maxLife:2,
-          sweep:side,angle:a,color:'#94a3b8',dmg:e.dmg*0.7*(1+deliriousPct(e)*0.003),attacker:e,source:e.name});
+          sweep:side,angle:a,color:'#94a3b8',dmg:e.dmg*0.7*deliriumDamage(e),attacker:e,source:e.name});
       }
     } else for (let i=1;i<=8;i++) blast(e,radial(e,a,i*65),36,0.8+i*0.09,'light',0.58);
   }
@@ -315,8 +342,8 @@ export function updateDelirium(dt:number) {
     boss(radial(p,Math.atan2(p.y-d.y,p.x-d.x),190),runtime.mapTier>=11 && Math.random()<0.5);
   }
   d.packCd-=dt;
-  if (d.packCd<=0 && d.packs<20 && d.packs<=Math.floor(d.kills/20)+2) {
-    d.packCd=5;
+  if (d.packCd<=0 && d.packs<d.packLimit && d.packs<=Math.floor(d.kills/20)+2) {
+    d.packCd=d.packDelay;
     d.packs++;
     const center=radial(p,Math.random()*Math.PI*2,205);
     const nextMob = rollPack(demonTypes);

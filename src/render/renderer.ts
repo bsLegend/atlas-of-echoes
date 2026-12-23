@@ -195,6 +195,10 @@ function drawMirageMarker() {
 }
 
 // Approximate the projected silhouette including the depth of each model.
+const handLabel = br => br.emerald ? 'Giant Breach Hand [F]' : 'Breach Hand (Touch)';
+const ritualLabel = rt => runtime.deepEcho
+  ? `Cars Armed ${runtime.deepEcho.carsArmedThisRitual} / ${runtime.deepEcho.carsTotalThisRitual}` : `Wave ${rt.wave}/${rt.maxWaves}`;
+
 function propLabel(id: LeagueArt, x: number, y: number, height = labelHeights[id]) {
   const size = leagueSizes[id];
   const cam = Engine3D.cam;
@@ -297,7 +301,7 @@ export function render() {
         drawWorldLabel(s.x, s.y, marker.label, marker.color, kind === 'clock' ? undefined : 'overrealm');
       }
       runtime.leagues.breaches.forEach(br => {
-        if (br.state === 'closed') { const s = propLabel('breach', br.x, br.y); drawWorldLabel(s.x, s.y, 'Breach Hand (Touch)', '#e879f9', 'breach'); }
+        if (br.state === 'closed') { const s = propLabel('breach', br.x, br.y); drawWorldLabel(s.x, s.y - (br.emerald ? 60 : 0), handLabel(br), br.emerald ? '#6ee7b7' : '#e879f9', 'breach'); }
       });
       runtime.leagues.abysses.forEach(ab => {
         if (ab.state === 'dormant') { const s = propLabel('abyss', ab.headX, ab.headY); drawWorldLabel(s.x, s.y, 'Abyssal Crack (Approach)', '#4ade80', 'abyss'); }
@@ -311,7 +315,7 @@ export function render() {
         const s = propLabel('ritual', rt.x, rt.y);
         if (rt.state === 'guarded') drawWorldLabel(s.x, s.y, 'Ritual Altar (Clear Guards)', '#fda4af', 'ritual');
         else if (rt.state === 'ready') drawWorldLabel(s.x, s.y, 'Ritual Ready (Click / [F])', '#fb7185', 'ritual');
-        else if (rt.state === 'active') drawWorldLabel(s.x, s.y, `Wave ${rt.wave}/${rt.maxWaves}`, '#f43f5e', 'ritual');
+        else if (rt.state === 'active') drawWorldLabel(s.x, s.y, ritualLabel(rt), '#f43f5e', 'ritual');
         else if (rt.state === 'done') drawWorldLabel(s.x, s.y, 'Ritual Store (Click / [G])', '#fda4af', 'ritual');
       });
       (runtime.leagues.legions || []).forEach(lg => {
@@ -338,7 +342,7 @@ export function render() {
         (ex.remnants || []).forEach(rm => {
           if (rm.detonated) return;
           const s = worldToScreen(rm.x, rm.y, 58);
-          drawWorldLabel(s.x, s.y, `\uE130 ${rm.reward.short} | ${rm.danger.short}`, rm.danger.color);
+          drawWorldLabel(s.x, s.y, `\uE130 ${rm.reward.short} | ${rm.danger.short}${runtime.deepEcho ? ' [F]' : ''}`, rm.danger.color);
         });
         (ex.chests || []).forEach(ch => {
           if (!ch.unearthed || ch.opened) return;
@@ -352,10 +356,10 @@ export function render() {
         const cm = AFTERLIGHT_COFFIN_TYPES[al.coffinType] || AFTERLIGHT_COFFIN_TYPES.standard;
         if (al.state === 'dormant') {
           const s = propLabel('afterlight', al.x, al.y);
-          drawWorldLabel(s.x, s.y, `Afterlight Vigil (${cm.name}) [F]`, '#5eead4', 'afterlight');
+          drawWorldLabel(s.x, s.y, al.cargo ? 'Cargo Train · Pull the Lever [F]' : `Afterlight Vigil (${cm.name}) [F]`, al.cargo ? '#fde68a' : '#5eead4', 'afterlight');
         } else if (al.state === 'escort' || al.state === 'finale') {
           const s = propLabel('afterlight', al.curX, al.curY, labelHeights.afterlight - .23 * escortTilt(al));
-          drawWorldLabel(s.x, s.y, `${cm.name} (${Math.round((al.progress||0)*100)}%)`, cm.color, 'afterlight');
+          drawWorldLabel(s.x, s.y, `${al.cargo ? 'Cargo Train' : cm.name} (${Math.round((al.progress||0)*100)}%)`, al.cargo ? '#fde68a' : cm.color, 'afterlight');
         } else if (al.reliquary && !al.reliquary.opened) {
           const s = propLabel('afterlight', al.reliquary.x, al.reliquary.y, .76);
           drawWorldLabel(s.x, s.y, `${cm.icon} Afterlight Reliquary [F]`, cm.color);
@@ -366,7 +370,7 @@ export function render() {
         if (cv.state === 'dormant') {
           const s = propLabel('outlaw', cv.x, cv.y);
           const isBounty = !!cv.isBounty;
-          drawWorldLabel(s.x, s.y, isBounty ? '\uE108 Rare Bounty Convoy [F]' : 'Outlaw Convoy [F]', isBounty ? '#fde047' : '#fbbf24', 'outlaw');
+          drawWorldLabel(s.x, s.y, cv.echoCar ? 'Armoured Car · Arm [F]' : isBounty ? '\uE108 Rare Bounty Convoy [F]' : 'Outlaw Convoy [F]', isBounty ? '#fde047' : '#fbbf24', 'outlaw');
         } else if (cv.state === 'escort' || cv.state === 'finale') {
           const s = propLabel('outlaw', cv.x, cv.y);
           const statusTag = (cv.state === 'escort' && cv.inZone === false)
@@ -377,7 +381,7 @@ export function render() {
                 ? ' • \uE102 OVERDRIVE'
                 : '';
           const label = cv.isBounty ? 'Outlaw Bounty' : 'Outlaw Ambush';
-          drawWorldLabel(s.x, s.y, `${label} (${Math.round((cv.progress||0)*100)}%${statusTag})`, cv.isBounty ? '#fde047' : '#fbbf24', 'outlaw');
+          drawWorldLabel(s.x, s.y, cv.label || `${label} (${Math.round((cv.progress||0)*100)}%${statusTag})`, cv.isBounty ? '#fde047' : '#fbbf24', 'outlaw');
         }
         (cv.chests || []).forEach(ch => {
           if (ch.opened) return;
@@ -608,17 +612,20 @@ export function render() {
     runtime.leagues.breaches.forEach(br => {
       if (br.state === 'open' || br.state === 'closing') {
         const g = ctx.createRadialGradient(br.x, br.y, Math.max(8, br.radius*0.6), br.x, br.y, Math.max(12, br.radius));
-        g.addColorStop(0, 'rgba(88,28,135,0.06)'); g.addColorStop(0.75, 'rgba(168,85,247,0.22)'); g.addColorStop(1, 'rgba(232,121,249,0.52)');
+        const [inner, middle, edge] = br.emerald ? ['rgba(6,78,59,0.05)', 'rgba(16,185,129,0.12)', 'rgba(110,231,183,0.4)']
+          : ['rgba(88,28,135,0.06)', 'rgba(168,85,247,0.22)', 'rgba(232,121,249,0.52)'];
+        g.addColorStop(0, inner); g.addColorStop(0.75, middle); g.addColorStop(1, edge);
         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(br.x, br.y, br.radius, 0, Math.PI*2); ctx.fill();
-        ctx.strokeStyle = '#e879f9'; strokeBoundary();
+        ctx.strokeStyle = br.emerald ? '#6ee7b7' : '#e879f9'; strokeBoundary();
         br.hands.forEach(h => {
           if (h.opened) return;
           drawLeagueProp(ctx, 'breach', h.x, h.y, 48);
         });
       } else if (br.state === 'closed') {
-        ctx.drawImage(SpriteBank.getGlow('#c084fc', 0.45, 128), br.x-64, br.y-64);
-        drawLeagueProp(ctx, 'breach', br.x, br.y);
-        drawWorldLabel(br.x, br.y - 84, 'Breach Hand (Touch)', '#e879f9', 'breach');
+        ctx.drawImage(SpriteBank.getGlow(br.emerald ? '#34d399' : '#c084fc', 0.45, 128), br.x-64, br.y-64);
+        if (br.emerald) drawLeagueProp(ctx, 'breach', br.x, br.y, 210 + 10 * Math.sin(t * 2.6));
+        else drawLeagueProp(ctx, 'breach', br.x, br.y);
+        drawWorldLabel(br.x, br.y - (br.emerald ? 180 : 84), handLabel(br), br.emerald ? '#6ee7b7' : '#e879f9', 'breach');
       }
     });
 
@@ -669,7 +676,7 @@ export function render() {
       drawLeagueProp(ctx, 'ritual', rt.x, rt.y);
       if (rt.state === 'guarded') drawWorldLabel(rt.x, rt.y - 84, 'Ritual Altar (Clear Guards)', '#fda4af', 'ritual');
       else if (rt.state === 'ready') drawWorldLabel(rt.x, rt.y - 84, 'Ritual Ready (Click / [F])', '#fb7185', 'ritual');
-      else if (rt.state === 'active') drawWorldLabel(rt.x, rt.y - 84, `Wave ${rt.wave}/${rt.maxWaves}`, '#f43f5e', 'ritual');
+      else if (rt.state === 'active') drawWorldLabel(rt.x, rt.y - 84, ritualLabel(rt), '#f43f5e', 'ritual');
       else if (rt.state === 'done') drawWorldLabel(rt.x, rt.y - 84, 'Ritual Store (Click / [G])', '#fda4af', 'ritual');
     });
 
@@ -722,7 +729,7 @@ export function render() {
         if (rm.detonated) return;
         const rSp = SpriteBank.getProp('expedition_remnant');
         ctx.drawImage(rSp, rm.x - rSp.width/2, rm.y - rSp.height/2);
-        drawWorldLabel(rm.x, rm.y - 44, `\uE130 ${rm.reward.short} | ${rm.danger.short}`, rm.danger.color);
+        drawWorldLabel(rm.x, rm.y - 44, `\uE130 ${rm.reward.short} | ${rm.danger.short}${runtime.deepEcho ? ' [F]' : ''}`, rm.danger.color);
       });
       (ex.runicMarkers || []).forEach(rk => {
         if (rk.unearthed) return;
@@ -750,7 +757,7 @@ export function render() {
       const cm = AFTERLIGHT_COFFIN_TYPES[al.coffinType] || AFTERLIGHT_COFFIN_TYPES.standard;
       if (al.pts && al.pts.length > 1 && al.state !== 'done') {
         ctx.save();
-        ctx.strokeStyle = 'rgba(45,212,191,0.52)'; ctx.lineWidth = 2.2;
+        ctx.strokeStyle = al.cargo ? 'rgba(251,191,36,0.6)' : 'rgba(45,212,191,0.52)'; ctx.lineWidth = 2.2;
         ctx.setLineDash([8, 6]);
         ctx.beginPath(); ctx.moveTo(al.pts[0].x, al.pts[0].y);
         for (let k = 1; k < al.pts.length; k++) ctx.lineTo(al.pts[k].x, al.pts[k].y);
@@ -761,16 +768,16 @@ export function render() {
       if (al.state === 'dormant') {
         ctx.drawImage(SpriteBank.getGlow('#2dd4bf', 0.48, 112), al.x-56, al.y-56);
         drawLeagueProp(ctx, 'afterlight', al.x, al.y + Math.sin(t*3)*3);
-        drawWorldLabel(al.x, al.y - 84, `Afterlight Vigil (${cm.name}) [F]`, '#5eead4', 'afterlight');
+        drawWorldLabel(al.x, al.y - 84, al.cargo ? 'Cargo Train · Pull the Lever [F]' : `Afterlight Vigil (${cm.name}) [F]`, al.cargo ? '#fde68a' : '#5eead4', 'afterlight');
       } else if (al.state === 'escort' || al.state === 'finale') {
         ctx.save();
         ctx.fillStyle = al.inAura ? 'rgba(45,212,191,0.05)' : 'rgba(148,163,184,0.025)';
-        ctx.strokeStyle = al.inAura ? 'rgba(45,212,191,0.68)' : 'rgba(148,163,184,0.40)';
+        ctx.strokeStyle = !al.inAura ? 'rgba(148,163,184,0.40)' : al.cargo ? 'rgba(251,191,36,0.8)' : 'rgba(45,212,191,0.68)';
         ctx.beginPath(); ctx.arc(al.curX, al.curY, al.auraR || 700, 0, Math.PI*2); ctx.fill(); strokeBoundary();
         ctx.restore();
         ctx.drawImage(SpriteBank.getGlow(cm.color, 0.42, 96), al.curX-48, al.curY-48);
         drawLeagueProp(ctx, 'afterlight', al.curX, al.curY + Math.sin(t*3)*3);
-        drawWorldLabel(al.curX, al.curY - 84, `${cm.name} (${Math.round((al.progress||0)*100)}%)`, cm.color, 'afterlight');
+        drawWorldLabel(al.curX, al.curY - 84, `${al.cargo ? 'Cargo Train' : cm.name} (${Math.round((al.progress||0)*100)}%)`, al.cargo ? '#fde68a' : cm.color, 'afterlight');
       }
       if (al.reliquary && !al.reliquary.opened) {
         const rx = al.reliquary.x, ry = al.reliquary.y;
@@ -786,7 +793,7 @@ export function render() {
         const isBounty = !!cv.isBounty;
         ctx.drawImage(SpriteBank.getGlow(isBounty ? '#fde047' : '#fbbf24', isBounty ? 0.65 : 0.50, isBounty ? 136 : 118), cv.x - (isBounty ? 68 : 59), cv.y - (isBounty ? 68 : 59));
         drawLeagueProp(ctx, 'outlaw', cv.x, cv.y);
-        drawWorldLabel(cv.x, cv.y - 84, isBounty ? '\uE108 Rare Bounty Convoy [F]' : 'Outlaw Convoy [F]', isBounty ? '#fde047' : '#fbbf24', 'outlaw');
+        drawWorldLabel(cv.x, cv.y - 84, cv.echoCar ? 'Armoured Car · Arm [F]' : isBounty ? '\uE108 Rare Bounty Convoy [F]' : 'Outlaw Convoy [F]', isBounty ? '#fde047' : '#fbbf24', 'outlaw');
       } else if (cv.state === 'escort' || cv.state === 'finale') {
         const inZ = cv.state === 'finale' || cv.inZone !== false;
         const surging = cv.state === 'escort' && inZ && !!cv.overdriveMode;
@@ -805,7 +812,7 @@ export function render() {
               ? ' • \uE102 OVERDRIVE'
               : '';
         const label = cv.isBounty ? 'Outlaw Bounty' : 'Outlaw Ambush';
-        drawWorldLabel(cv.x, cv.y - 84, `${label} (${Math.round((cv.progress||0)*100)}%${statusTag})`, cv.isBounty ? '#fde047' : '#fbbf24', 'outlaw');
+        drawWorldLabel(cv.x, cv.y - 84, cv.label || `${label} (${Math.round((cv.progress||0)*100)}%${statusTag})`, cv.isBounty ? '#fde047' : '#fbbf24', 'outlaw');
       }
       (cv.chests || []).forEach(ch => {
         if (ch.opened) return;
@@ -1027,8 +1034,8 @@ export function render() {
     const isItem = l.kind === 'item';
     const ut = isItem && l.item.rarity === 'unique' ? uniqueDropStyle(l.item) : null;
     const lt = isItem && l.item.rarity !== 'unique' ? (l.item.lootTier || 1) : 1;
-    const tier = (l.kind === 'card' || l.kind === 'gem' || l.kind === 'inverse') ? l.tier : l.kind === 'medium' ? 6 : !isItem ? CURRENCIES[l.curId].tier : (ut ? (ut.id===0?6 : ut.id===1?5 : ut.id===2?4 : 3) : lt>=5?5 : lt>=4?4 : l.item.rarity==='rare'?3 : l.item.rarity==='magic'?1 : 0);
-    const col = (l.kind === 'card' || l.kind === 'gem' || l.kind === 'inverse') ? l.color : l.kind === 'medium' ? '#67e8f9' : !isItem ? CURRENCIES[l.curId].beam : (ut ? ut.beam : (lt>=3 ? LOOT_TIERS[lt].color : l.item.rarity==='rare'?'#facc15' : l.item.rarity==='magic'?'#60a5fa' : '#9ca3af'));
+    const tier = (l.kind === 'card' || l.kind === 'gem' || l.kind === 'inverse' || l.kind === 'deepecho') ? l.tier : l.kind === 'medium' ? 6 : !isItem ? CURRENCIES[l.curId].tier : (ut ? (ut.id===0?6 : ut.id===1?5 : ut.id===2?4 : 3) : lt>=5?5 : lt>=4?4 : l.item.rarity==='rare'?3 : l.item.rarity==='magic'?1 : 0);
+    const col = (l.kind === 'card' || l.kind === 'gem' || l.kind === 'inverse' || l.kind === 'deepecho') ? l.color : l.kind === 'medium' ? '#67e8f9' : !isItem ? CURRENCIES[l.curId].beam : (ut ? ut.beam : (lt>=3 ? LOOT_TIERS[lt].color : l.item.rarity==='rare'?'#facc15' : l.item.rarity==='magic'?'#60a5fa' : '#9ca3af'));
     if (tier >= 2) {
       const h = ut ? ut.beamH : (tier>=5 ? 270 : tier===4 ? 175 : tier===3 ? 110 : 60);
       const g = ctx.createLinearGradient(l.x, l.y, l.x, l.y-h);
@@ -1791,13 +1798,13 @@ function drawLootTag(l, height: number) {
   const isItem = l.kind === 'item';
   const ut = isItem && l.item.rarity === 'unique' ? uniqueDropStyle(l.item) : null;
   const lt = isItem && l.item.rarity !== 'unique' ? (l.item.lootTier || 1) : 1;
-  const tier = (l.kind === 'card' || l.kind === 'gem' || l.kind === 'inverse') ? l.tier : l.kind === 'medium' ? 6 : !isItem ? CURRENCIES[l.curId].tier : (ut ? (ut.id===0?6:ut.id===1?5:ut.id===2?4:3) : lt>=5?5 : lt>=4?4 : l.item.rarity==='rare'?3:1);
-  const color = (l.kind === 'card' || l.kind === 'gem' || l.kind === 'inverse') ? l.color : l.kind === 'medium' ? '#67e8f9' : !isItem ? CURRENCIES[l.curId].beam : (ut ? ut.beam : (lt>=3 ? LOOT_TIERS[lt].color : l.item.rarity==='rare'?'#facc15' : l.item.rarity==='magic'?'#60a5fa' : '#9ca3af'));
+  const tier = (l.kind === 'card' || l.kind === 'gem' || l.kind === 'inverse' || l.kind === 'deepecho') ? l.tier : l.kind === 'medium' ? 6 : !isItem ? CURRENCIES[l.curId].tier : (ut ? (ut.id===0?6:ut.id===1?5:ut.id===2?4:3) : lt>=5?5 : lt>=4?4 : l.item.rarity==='rare'?3:1);
+  const color = (l.kind === 'card' || l.kind === 'gem' || l.kind === 'inverse' || l.kind === 'deepecho') ? l.color : l.kind === 'medium' ? '#67e8f9' : !isItem ? CURRENCIES[l.curId].beam : (ut ? ut.beam : (lt>=3 ? LOOT_TIERS[lt].color : l.item.rarity==='rare'?'#facc15' : l.item.rarity==='magic'?'#60a5fa' : '#9ca3af'));
   if (isItem && l.item.fx === 'solid_river' && !l.riverCopy)
     drawFrozenCurrent(pos.x,pos.y,l.riverAge ?? 0);
   const highlighted = isItem && gearAction(l, state.lootGearRules?.[state.lootFilter]) === 'highlight';
   const uTag = ut && l.item.utier <= 1 ? `[T${l.item.utier}] ` : (lt >= 2 ? `[Q${lt}] ` : '');
-  const text = (l.kind === 'card' || l.kind === 'gem' || l.kind === 'inverse') ? (l.amt > 1 ? l.amt + ' × ' : '') + l.label : l.kind === 'medium' ? l.label : !isItem ? `${CURRENCIES[l.curId].icon} ${l.amt>1?l.amt+' ':''}${CURRENCIES[l.curId].name}` : `${highlighted ? '★ ' : ''}${uTag}${l.item.name}`;
+  const text = (l.kind === 'card' || l.kind === 'gem' || l.kind === 'inverse' || l.kind === 'deepecho') ? (l.amt > 1 ? l.amt + ' × ' : '') + l.label : l.kind === 'medium' ? l.label : !isItem ? `${CURRENCIES[l.curId].icon} ${l.amt>1?l.amt+' ':''}${CURRENCIES[l.curId].name}` : `${highlighted ? '★ ' : ''}${uTag}${l.item.name}`;
   const isDivine = highlighted || tier >= 5 || lt >= 5, medium = l.kind === 'medium';
   ctx.font = isDivine ? 'bold 12.5px AtlasSigils, Cinzel, serif' : '600 10.5px AtlasSigils, Inter'; ctx.textAlign = 'center';
   const w = Math.min(canvas.width - 8, Math.ceil(ctx.measureText(text).width) + 12);

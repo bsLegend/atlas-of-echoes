@@ -10,6 +10,8 @@ import { CLASSES } from '../../data/classes';
 
 import { CURRENCIES } from '../../data/currencies';
 
+import { computeMonsterDamage } from '../../data/enemyArchetypes';
+
 import { BOSS_REALMS } from '../../data/leagues';
 
 import { SHRINES } from '../../data/mapEvents';
@@ -89,7 +91,13 @@ export function renderStatsModal() {
   runtime.activeStatsTab = tab;
 
   const refLvl = runtime.mode === 'map' ? (runtime.monsterLevel || state.level || 1) : (state.level || 1);
-  const refHit = Math.round(20 + refLvl * 5);
+  const inMap = runtime.mode === 'map';
+  const refTier = (inMap ? runtime.mapTier : state.maxTierUnlocked) || 1;
+  const refMapStats = inMap ? runtime.mapStats : undefined;
+  const refHit = computeMonsterDamage({ tier: refTier, mapStats: refMapStats });
+  const refHits = [refHit,
+    computeMonsterDamage({ tier: refTier, rarity: 'rare', mapStats: refMapStats }),
+    computeMonsterDamage({ tier: refTier, rarity: 'boss', archetype: 'boss', mapStats: refMapStats })];
   const hotbarIds = (state.hotbar || []).filter(sid => sid && SKILLS[sid]);
   if (!runtime.inspectStatsSkillId || !SKILLS[runtime.inspectStatsSkillId] || (hotbarIds.length && !hotbarIds.includes(runtime.inspectStatsSkillId))) {
     runtime.inspectStatsSkillId = hotbarIds[0] || cls.starter || Object.keys(SKILLS)[0];
@@ -146,7 +154,7 @@ export function renderStatsModal() {
     `;
   }
 
-  const ctx = { st, p, cls, refLvl, refHit, hotbarIds, activeSkillId, primaryMetrics, effDodge, evaChance, armorPdr, effRes };
+  const ctx = { st, p, cls, refLvl, refTier, refHit, refHits, hotbarIds, activeSkillId, primaryMetrics, effDodge, evaChance, armorPdr, effRes };
   const bodyEl = document.getElementById('statsModalBody');
   if (!bodyEl) return;
   if (tab === 'defence') bodyEl.innerHTML = renderStatsDefenceTab(ctx);
@@ -333,7 +341,7 @@ export function renderStatsOffenceTab({ st, p, hotbarIds, activeSkillId, primary
   `;
 }
 
-export function renderStatsDefenceTab({ st, p, refLvl, refHit, armorPdr, evaChance, effDodge, effRes }) {
+export function renderStatsDefenceTab({ st, p, refLvl, refTier = 1, refHit, refHits = [refHit, refHit, refHit], armorPdr, evaChance, effDodge, effRes }) {
   const maxDodge = st.maxDodge ?? MAX_DODGE;
   const rawDodge = st.rawDodge ?? st.dodge ?? 0;
   const maxRes = st.maxRes || 75;
@@ -408,10 +416,10 @@ export function renderStatsDefenceTab({ st, p, refLvl, refHit, armorPdr, evaChan
 
       ${statCard('Armour & Physical Mitigation', '\uE125', 'text-slate-200', `
         ${statRow('Armour Rating', `${st.armor}`, armorNotes.join(' • '), 'text-slate-100')}
-        ${statRow(`Estimated Armour PDR (Lv.${refLvl})`, `${armorPdr.toFixed(1)}%`, `Against ~${refHit} raw hit damage (Armour cap 65%)`, 'text-amber-200')}
+        ${statRow(`Estimated Armour PDR (T${refTier})`, `${armorPdr.toFixed(1)}%`, `Against a normal melee hit of ${refHit} (Armour cap 65%)`, 'text-amber-200')}
         ${statRow('Additional Flat Physical DR', `${st.physDr + st.jadeDr}%`, `Gear/Passives + ${st.jadeDr}% Jade + ${st.uniques.has('arn_anguish') ? 0 : st.effEnd * 4}% from ${st.effEnd} Endurance Charges`, 'text-emerald-300')}
-        ${statRow(`Total Physical DR (Lv.${refLvl})`, `${combPdrRef.toFixed(1)}%`, `Armour + Flat Phys DR (Hard Cap ${st.maxPhysDr}%)`, 'text-amber-300')}
-        ${statRow('PDR by Hit Size (50 / 150 / 400)', `${pdrForHit(50).toFixed(0)}% / ${pdrForHit(150).toFixed(0)}% / ${pdrForHit(400).toFixed(0)}%`, 'Armour scales higher vs smaller hits', 'text-slate-300')}
+        ${statRow(`Total Physical DR (T${refTier})`, `${combPdrRef.toFixed(1)}%`, `Armour + Flat Phys DR (Hard Cap ${st.maxPhysDr}%)`, 'text-amber-300')}
+        ${statRow('Armour PDR vs Normal / Rare / Boss', refHits.map(hit => `${pdrForHit(hit).toFixed(0)}%`).join(' / '), `Hits of ${refHits.join(' / ')} • Physical hits only`, 'text-slate-300')}
       `, `Armour ${st.armor}`)}
 
       ${statCard('Avoidance: Dodge, Evasion & Block', '\uE10E', 'text-sky-300', `
@@ -442,10 +450,9 @@ export function renderStatsDefenceTab({ st, p, refLvl, refHit, armorPdr, evaChan
         ${statRow('Life Leech', `${st.leech}% of Hit`, `${(st.keystones.has('vaal_pact') || st.uniques.has('acuity')) ? 'Instant / Boosted Leech (55% cap factor)' : 'Standard Leech rate (22% per hit factor)'}`, 'text-rose-300')}
         ${statRow('Recovery on Kill', `+${st.lifeOnKill} HP / +${st.esOnKill} ES / +${st.manaOnKill} MP`, 'Triggered per monster slain', 'text-emerald-200')}
         ${statRow('Life & Mana Flasks', `${Math.round(st.maxHp * 0.45 * mbFlaskMult)} HP / ${Math.round(st.effectiveMaxMp * 0.50 * mbFlaskMult)} MP`, `${p.flasks?.hp ?? 0} HP / ${p.flasks?.mp ?? 0} MP charges${st.uniques.has('mageblood') ? ' (Mageblood Auto <45%)' : ''}`, 'text-amber-200')}
-        ${statRow('Ailment & Crit Immunities', [
+        ${statRow('Ailment Immunities', [
           st.purityImmune ? 'Chill & Bleed Immune (Purity)' : null,
           (st.uniques.has('kaoms_roots') || st.masteryFlags?.has('prot_immune_slow')) ? 'Slow/Hinder Immune' : null,
-          st.uniques.has('brass_dome') ? 'Crit Bonus Damage Immune' : null,
           st.uniques.has('abyssus') ? '\uE114 Abyssus +40% Physical Hit Damage Taken' : null,
           st.uniques.has('defiance_dest') ? 'Defiance: +15% Missing HP Pre-Hit' : null,
           st.uniques.has('aegis') ? 'Aegis recovers 2% of Armour as ES on block or hit (10% Max ES cap)' : null

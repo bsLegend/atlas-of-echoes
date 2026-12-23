@@ -10,8 +10,7 @@ export const MAP_MOD_POOL = [
   { id:'twinned', text:'Twinned: Area contains Two Unique Bosses!', twinned:true, iiq:30, iir:45 },
   { id:'burn',    text:'Burning Ground: Fiery hazard zones',        ground:'burn', iiq:16, iir:14 },
   { id:'chill',   text:'Chilled Ground: Freezing hazard zones',     ground:'chill', iiq:16, iir:14 },
-  { id:'weak',    text:'Elemental Weakness: -15% All Resistances',  elemWeak:15, iiq:20, iir:20 },
-  { id:'crit',    text:'Monster Crit: +30% Crit Chance & Multi',    mobCrit:30, iiq:22, iir:20 }
+  { id:'weak',    text:'Elemental Weakness: -15% All Resistances',  elemWeak:15, iiq:20, iir:20 }
 ];
 
 export const MAP_VAAL_IMPLICITS = [
@@ -22,12 +21,12 @@ export const MAP_VAAL_IMPLICITS = [
 ];
 
 export function computeMapTotals(mods, vaalImplicit = null) {
-  const s = { pack:0, hp:0, dmg:0, turbo:0, multiproj:0, extraElem:null, extraRares:0, twinned:false, ground:null, elemWeak:0, mobCrit:0, iiq:0, iir:0, rareCorruptUniqChance:0 };
+  const s = { pack:0, hp:0, dmg:0, turbo:0, multiproj:0, extraElem:null, extraRares:0, twinned:false, ground:null, elemWeak:0, iiq:0, iir:0, rareCorruptUniqChance:0 };
   mods.forEach(m => {
     s.pack += m.pack||0; s.hp += m.hp||0; s.dmg += m.dmg||0; s.turbo += m.turbo||0;
     s.multiproj += m.multiproj||0; if (m.extraElem) s.extraElem = m.extraElem;
     s.extraRares += m.extraRares||0; if (m.twinned) s.twinned = true;
-    if (m.ground) s.ground = m.ground; s.elemWeak += m.elemWeak||0; s.mobCrit += m.mobCrit||0;
+    if (m.ground) s.ground = m.ground; s.elemWeak += m.elemWeak||0;
     s.iiq += m.iiq||0; s.iir += m.iir||0;
   });
   if (vaalImplicit) {

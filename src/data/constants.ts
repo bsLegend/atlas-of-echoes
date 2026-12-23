@@ -3,7 +3,9 @@ export const SAVE_KEY = 'atlas_echoes_v5_complete';
 
 export const TILE_SIZE = 64;
 
+/** Sides of the square grid: special areas, and the larger endgame maps. */
 export const MAP_TILES = 100;
+export const FIELD_TILES = 122;
 
 export const CHUNK_TILES = 8;
 

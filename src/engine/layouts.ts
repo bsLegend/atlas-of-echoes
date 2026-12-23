@@ -1,5 +1,7 @@
 import { MAP_TILES as N, TILE_SIZE } from '../data/constants';
 import type { GeneratedLayout, LayoutArchetypeId, RoomAnchor } from '../types';
+import { mulberry32 } from './grid';
+import { generateMapPlan, isMapPlan } from './mapPlans';
 export type { GeneratedLayout, LayoutArchetypeId, RoomAnchor } from '../types';
 
 export interface LayoutConfig {
@@ -7,16 +9,8 @@ export interface LayoutConfig {
   seed: number;
   corridorWidth?: number;
   obstacleDensity?: number;
+  floorTiles?: number;
   variant?: string;
-}
-
-function mulberry32(seed: number) {
-  return () => {
-    seed = (seed + 0x6d2b79f5) | 0;
-    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
-    t ^= t + Math.imul(t ^ t >>> 7, 61 | t);
-    return ((t ^ t >>> 14) >>> 0) / 4294967296;
-  };
 }
 
 const offsets = [-N-1, -N, -N+1, -1, 1, N-1, N, N+1];
@@ -101,12 +95,11 @@ class Layout {
   }
 
   basin() {
-    const jungle = this.config.variant === 'jungle_valley';
     const phase = this.rand()*tau;
     for (let y=3; y<=96; y++) for (let x=3; x<=96; x++) {
       const angle = Math.atan2(y-50,x-50);
       const radius = 39 + 3*Math.sin(5*angle+phase) + 2*Math.cos(8*angle-phase);
-      if (Math.hypot(x-50,y-50) < radius && !(jungle && x>=73 && y<=31)) this.grid[index(x,y)] = 1;
+      if (Math.hypot(x-50,y-50) < radius) this.grid[index(x,y)] = 1;
     }
     const start = this.anchor(26,74);
     for (let y=26; y<=74; y+=16) for (let x=26; x<=74; x+=16) {
@@ -114,11 +107,7 @@ class Layout {
       this.anchor(x,y);
       this.disk(x,y,5);
     }
-    const boss = jungle ? this.anchor(87,15,16) : this.anchor(74,26,16);
-    if (jungle) {
-      this.rect(87,15,16,16);
-      this.line(68,22,82,17,5);
-    }
+    const boss = this.anchor(74,26,16);
     const obstacles: RoomAnchor[] = [];
     const count = this.config.obstacleDensity ?? this.int(12,22);
     for (let i=0; i<400 && obstacles.length<count; i++) {
@@ -132,7 +121,6 @@ class Layout {
   }
 
   strand() {
-    const promenade = this.config.variant === 'promenade';
     const width = this.config.corridorWidth ?? 13;
     const bend = this.int(3,8);
     // Two broad bends lengthen the route without needing a wider corridor.
@@ -144,177 +132,6 @@ class Layout {
       this.anchor(x,y);
       this.disk(x,y,i===9 ? 8 : 7);
     });
-    if (promenade) {
-      this.rect(54,81,14,2,0);
-      this.rect(42,19,14,2,0);
-    }
-  }
-
-  mesa() {
-    const phase = this.rand()*tau;
-    for (let y=4; y<96; y++) for (let x=4; x<96; x++) {
-      const d = Math.hypot(x-50,y-50), a = Math.atan2(y-50,x-50);
-      if (d>=26 && d<=42+Math.sin(7*a+phase)*1.5) this.grid[index(x,y)] = 1;
-    }
-    const ramps = this.config.variant==='park' ? 4 : 3;
-    const rotation = this.int(0,11);
-    for (let i=0; i<12; i++) {
-      const a = tau*(i+3)/12;
-      const x = Math.round(34*Math.cos(a)), y = Math.round(34*Math.sin(a));
-      this.anchor(50+x,50+y);
-      if ((i+rotation)%(12/ramps)===0) {
-        this.line(50,50,50+x,50+y,6);
-        this.anchor(50+Math.round(.68*x),50+Math.round(.68*y),6);
-      }
-    }
-    this.disk(50,50,14);
-    this.anchor(50,50,20);
-  }
-
-  city() {
-    const roads = [15,36,64,85];
-    for (const c of roads) {
-      this.rect(c,50,7,76);
-      this.rect(50,c,76,7);
-      for (const x of roads) this.anchor(x,100-c,8);
-    }
-    const blocks = [[25,25],[50,25],[75,25],[25,50],[75,50],[25,75],[50,75],[75,75]];
-    for (let i=this.int(4,6); i>0; i--) {
-      const [x,y] = blocks.splice(this.int(0,blocks.length-1),1)[0];
-      this.rect(x,y,9,9);
-      this.line(x,y,x,y+(y>=50 ? 10 : -10),5);
-      this.anchor(x,y,9);
-    }
-    this.rect(50,50,28,28);
-    this.anchor(50,50,28);
-  }
-
-  loop() {
-    if (this.config.variant === 'atoll') {
-      const span = this.int(32,36);
-      for (let i=0; i<=180; i++) {
-        const a = tau*i/180;
-        const x = 50+Math.round(span*Math.sin(2*a)), y = 52+Math.round(32*Math.cos(a));
-        this.rect(x,y,9,9);
-        if (i%15===0 && i!==135 && i!==180) {
-          this.disk(x,y,8);
-          this.anchor(x,y);
-        }
-      }
-    } else {
-      const cross = this.int(43,57);
-      const cols = [16,cross,84], rows = [84,52,20];
-      for (const x of cols) this.rect(x,52,7,65);
-      for (const y of rows) this.rect(50,y,69,7);
-      for (const y of rows) for (const x of cols) {
-        this.disk(x,y,7);
-        this.anchor(x,y);
-      }
-    }
-    const x = this.config.variant==='atoll' ? 50 : 72;
-    this.line(x,20,x,11,6);
-    this.disk(x,11,8);
-    this.anchor(x,11,14);
-  }
-
-  hybrid() {
-    const dx = this.int(-5,5);
-    this.rect(50,79,56,28);
-    this.anchor(50,86);
-    for (const x of [32,68]) this.anchor(x,86);
-    for (const x of [32,50,68]) this.anchor(x,74);
-    if (this.config.variant==='burial_chambers') {
-      for (const y of [58,42]) for (const x of [38+dx,62+dx]) {
-        this.rect(x,y,16,12);
-        this.line(x,y,x,y+16,5);
-        this.line(x,y,50+dx,y,5);
-        this.anchor(x,y,16,12);
-      }
-      this.line(38+dx,42,38+dx,28,5);
-    } else {
-      const glacier = this.config.variant==='glacier';
-      let px=50, py=68;
-      for (let i=1; i<=5; i++) {
-        const x=50+dx+(i%2 ? 1 : -1)*(glacier ? 6 : 16), y=68-8*i;
-        this.line(px,py,x,y,glacier ? 12-i : 7);
-        if (i<5) this.anchor(x,y,8);
-        if (glacier) this.rect(x+(i%2 ? -4 : 4),y,2,3,0);
-        px=x; py=y;
-      }
-    }
-    this.rect(50+dx,20,40,26);
-    this.anchor(38+dx,24);
-    this.anchor(62+dx,24);
-    this.anchor(50+dx,14,14);
-  }
-
-  cathedral() {
-    const edges: {a:number,b:number,cost:number}[] = [];
-    for (let i=0; i<16; i++) {
-      const column=this.config.variant==='crimson_temple' ? 3-i%4 : i%4;
-      const x=16+22*column, y=83-22*Math.floor(i/4);
-      const a=this.anchor(x,y,i===15 ? 18 : this.int(12,16),i===15 ? 16 : this.int(11,15));
-      this.rect(x,y,a.w,a.h);
-      if (i%4) edges.push({a:i-1,b:i,cost:this.rand()});
-      if (i>=4) edges.push({a:i-4,b:i,cost:this.rand()});
-    }
-    // Kruskal on equal-length cloister edges with seeded tie breaking.
-    let groups=this.rooms.map((_,i)=>i);
-    for (const {a,b} of edges.sort((u,v)=>u.cost-v.cost)) {
-      if (groups[a]===groups[b] && this.rand()>=.25) continue;
-      groups=groups.map(g=>g===groups[b] ? groups[a] : g);
-      const u=this.rooms[a], v=this.rooms[b];
-      this.line(u.cx,u.cy,v.cx,v.cy,5);
-    }
-  }
-
-  cavern() {
-    let best: number[][] = [];
-    for (let attempt=0; attempt<6; attempt++) {
-      let grid = new Uint8Array(N*N);
-      for (let y=6; y<=94; y++) for (let x=6; x<=94; x++) grid[index(x,y)] = Number(this.rand()<.48);
-      for (let pass=0; pass<5; pass++) {
-        const next = grid.slice();
-        for (let y=6; y<=94; y++) for (let x=6; x<=94; x++) {
-          const i=index(x,y);
-          const count=offsets.reduce((sum,d)=>sum+grid[i+d],0);
-          next[i] = count===4 ? grid[i] : Number(count>=5);
-        }
-        grid=next;
-      }
-      const seen = new Uint8Array(N*N), parts: number[][] = [];
-      grid.forEach((v,i)=>{ if (v && !seen[i]) parts.push(flood(grid,i,seen)); });
-      parts.sort((a,b)=>b.length-a.length);
-      if (!best.length || parts[0].length>best[0].length) best=parts;
-      if (best[0].length>=3000) break;
-    }
-    // Sparse rolls retain nearby grottoes via short tunnels after the retry limit.
-    const main = best[0];
-    for (const part of best.slice(1)) {
-      if (main.length>=2850) break;
-      const p=part[0];
-      const dist=(q:number)=>Math.hypot(p%N-q%N,Math.floor(p/N)-Math.floor(q/N));
-      const q=main.reduce((a,b)=>dist(a)<dist(b) ? a : b);
-      this.line(p%N,Math.floor(p/N),q%N,Math.floor(q/N),5);
-      main.push(...part);
-    }
-    for (const i of main) this.grid[i]=1;
-    const valid=(i:number)=>i%N>=10 && i%N<=89 && i>=10*N && i<90*N;
-    const far=(i:number)=>flood(this.grid,i).filter(valid).pop()!;
-    const start=far(main[0]), boss=far(start);
-    for (const i of [start,boss]) {
-      this.anchor(i%N,Math.floor(i/N));
-      this.rect(i%N,Math.floor(i/N),12,12);
-    }
-    const candidates=main.filter(valid);
-    while (candidates.length && this.rooms.length<16) {
-      const i=candidates.splice(this.int(0,candidates.length-1),1)[0];
-      const x=i%N, y=Math.floor(i/N);
-      if (this.rooms.some(a=>Math.abs(a.cx-x)<11 && Math.abs(a.cy-y)<11)) continue;
-      this.anchor(x,y,10);
-      this.rect(x,y,10,10);
-    }
-    this.rooms.push(this.rooms.splice(1,1)[0]);
   }
 
   // Splinter islands on a bridge that winds inward to the largest shard.
@@ -385,11 +202,12 @@ class Layout {
   validateAnchors(startRoom: RoomAnchor, bossRoom: RoomAnchor): GeneratedLayout {
     const rooms=this.rooms.filter(a=>this.grid[center(a)]);
     const floorCount=this.grid.reduce((sum,v)=>sum+v,0);
-    return {grid:this.grid,rooms,startRoom,bossRoom,floorCount};
+    return {size:N,grid:this.grid,rooms,startRoom,bossRoom,floorCount};
   }
 }
 
 export function generateLayout(config: LayoutConfig): GeneratedLayout {
+  if (isMapPlan(config.archetype)) return generateMapPlan(config.archetype, config.seed, config.floorTiles, config.variant);
   // Retry dense rolls deterministically. Seed zero is the tested fallback for each map.
   for (let attempt=0; attempt<12; attempt++) {
     const layout=buildLayout({ ...config, seed:config.seed+attempt });
@@ -405,12 +223,6 @@ function buildLayout(config: LayoutConfig) {
   switch (config.archetype) {
     case 'open_basin': layout.basin(); break;
     case 'linear_strand': layout.strand(); break;
-    case 'concentric_mesa': layout.mesa(); break;
-    case 'city_grid': layout.city(); break;
-    case 'tunnel_loop': layout.loop(); break;
-    case 'hybrid_zones': layout.hybrid(); break;
-    case 'indoor_cathedral': layout.cathedral(); break;
-    case 'cellular_cavern': layout.cavern(); break;
     case 'shard_spiral': layout.spiral(); break;
     case 'arena': layout.arena(); break;
   }

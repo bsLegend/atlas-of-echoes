@@ -56,7 +56,7 @@ const createRuntime = (): RuntimeState => ({
   monsterLevel: 1,
   mapMods: [],
   mapStats: { pack:0, hp:0, dmg:0, turbo:0, multiproj:0, extraElem:null, extraRares:0, twinned:false, ground:null, elemWeak:0, iiq:0, iir:0 },
-  grid: null, mapW: HIDEOUT_TILES, mapH: HIDEOUT_TILES,
+  grid: null, mapW: HIDEOUT_TILES, mapH: HIDEOUT_TILES, mapFeatures: [],
   chunks: new Map(), explored: null,
   player: {
     ...emptyVortex(),

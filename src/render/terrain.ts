@@ -1,3 +1,4 @@
+import { surroundings } from '../data/surroundings';
 import { TILE_SIZE as tile } from '../data/constants';
 import marks from './sigils.json';
 import { runtime } from '../state/store';
@@ -160,6 +161,8 @@ type Place = (shape:string,x:number,z:number,y:number,w:number,h:number,d:number
 
 // Both renderers sample the same border, including across chunk seams.
 function outcrop(tx:number,tz:number,id:string,place:Place) {
+  // Open water has no rim of rock.
+  if(surroundings[id]?.style==='sea') return;
   const {grid,mapW:w,mapH:h}=runtime;
   const i=tz*w+tx;
   if(tx<0||tz<0||tx>=w||tz>=h||grid[i] || !(grid[i-1]||grid[i+1]||grid[i-w]||grid[i+w])) return;

@@ -1,9 +1,11 @@
 import type { BiomeDef, LayoutArchetypeId } from '../types';
 
 export const LAYOUT_LABELS: Record<LayoutArchetypeId,string> = {
-  open_basin:'Open Basin', linear_strand:'Linear', concentric_mesa:'Concentric Ring',
-  city_grid:'City Grid', tunnel_loop:'Tunnel Loop', hybrid_zones:'Hybrid Zones',
-  indoor_cathedral:'Cathedral', cellular_cavern:'Cavern', shard_spiral:'Shard Spiral', arena:'Arena'
+  open_field:'Open Field', graveyard:'Graveyard', clearings:'Linked Clearings', island_chain:'Island Chain',
+  horseshoe_bay:'Horseshoe Bay', ring_lagoon:'Ring and Lagoon', winding_gorge:'Winding Gorge', braided_canyon:'Braided Canyon',
+  ring_summit:'Ring and Summit', nave:'Nave and Chapels', ring_cloister:'Ring Cloister', channels:'Parallel Channels',
+  cavern:'Cavern', split_shelves:'Split Shelves',
+  open_basin:'Open Basin', linear_strand:'Linear', shard_spiral:'Shard Spiral', arena:'Arena'
 };
 
 // Repeated entries give the signature monster twice the pack weight.
@@ -20,12 +22,10 @@ function shade(hex: string, factor: number) {
 }
 
 function map(id:string, name:string, layoutArchetype:LayoutArchetypeId, floor:string, wall:string,
-             detail:keyof typeof themes, boss:string, tuning?:number) {
+             detail:keyof typeof themes, boss:string, floorTiles:number) {
   const { accent, mobs } = themes[detail];
   return {
-    id, name, boss, mobs, layoutArchetype, layoutVariant:id,
-    corridorWidth: layoutArchetype==='linear_strand' ? tuning : undefined,
-    obstacleDensity: layoutArchetype==='open_basin' ? tuning : undefined,
+    id, name, boss, mobs, layoutArchetype, layoutVariant:id, floorTiles,
     floor, wall, accent, floorColor:floor, wallColor:wall, accentColor:accent,
     fogColor:shade(wall,.35), ambientLight:parseInt(floor.slice(1,3),16)>140 ? .68 : .9,
     palette: { f1:floor, f2:shade(floor,.76), mortar:shade(wall,.72),
@@ -34,26 +34,26 @@ function map(id:string, name:string, layoutArchetype:LayoutArchetypeId, floor:st
 }
 
 export const BIOMES = [
-  map('dunes', 'Dunes', 'open_basin', '#c2a36b', '#6e5636', 'magma', 'Sarth, the Dust King', 12),
-  map('jungle_valley', 'Jungle Valley', 'open_basin', '#4b6b3c', '#25381e', 'moss', 'Vesha, Root Mother', 20),
-  map('strand', 'Strand', 'linear_strand', '#b8b09c', '#4a525a', 'frost', 'Oryn, Tidebreaker', 12),
-  map('crimson_temple', 'Crimson Temple', 'indoor_cathedral', '#3a262c', '#1c1014', 'void', 'Aurelion, Void Architect'),
-  map('burial_chambers', 'Burial Chambers', 'hybrid_zones', '#526046', '#2e3238', 'runes', 'Malakor, Bone Sovereign'),
-  map('city_square', 'City Square', 'city_grid', '#7a766e', '#3d3a36', 'runes', 'The Last Magistrate'),
-  map('mesa', 'Mesa', 'concentric_mesa', '#a86444', '#593222', 'magma', 'Khar, Red Sun'),
-  map('toxic_sewer', 'Toxic Sewer', 'tunnel_loop', '#3c4a42', '#1e2622', 'moss', 'Xylar, Plague Weaver'),
-  map('cemetery', 'Cemetery', 'open_basin', '#61666b', '#2b2e33', 'runes', 'Warden of Ash', 22),
-  map('defiled_cathedral', 'Defiled Cathedral', 'indoor_cathedral', '#4a4f5c', '#1b1d24', 'void', 'The Hollow Prelate'),
-  map('beach', 'Beach', 'linear_strand', '#d1be8a', '#6b5d47', 'frost', 'Keeper of Shells', 14),
-  map('tropical_island', 'Tropical Island', 'hybrid_zones', '#8fa365', '#36302c', 'moss', 'Thornback'),
-  map('canyon', 'Canyon', 'linear_strand', '#b5804e', '#5e3c24', 'magma', 'Ignis, Molten Colossus', 16),
-  map('atoll', 'Atoll', 'tunnel_loop', '#9aa8b8', '#3d4c5c', 'frost', 'The Rime Herald'),
-  map('shore', 'Shore', 'open_basin', '#c7b68d', '#4f5d66', 'frost', 'Stormcaller', 14),
-  map('park', 'Park', 'concentric_mesa', '#7c8c68', '#2f4529', 'moss', 'Lord of Thorns'),
-  map('promenade', 'Promenade', 'linear_strand', '#a6a298', '#4f4c45', 'void', 'The Ivory Sentinel', 13),
-  map('glacier', 'Glacier', 'hybrid_zones', '#9ec4db', '#385266', 'frost', 'Voryn, Frost Matriarch'),
-  map('underground_sea', 'Underground Sea', 'cellular_cavern', '#3b525c', '#18242b', 'void', 'The Drowned Oracle'),
-  map('ashen_wood', 'Ashen Wood', 'open_basin', '#6b5b4e', '#2e2620', 'magma', 'Cinderheart', 18),
+  map('dunes', 'Dunes', 'open_field', '#c2a36b', '#6e5636', 'magma', 'Sarth, the Dust King', 7165),
+  map('jungle_valley', 'Jungle Valley', 'open_field', '#4b6b3c', '#25381e', 'moss', 'Vesha, Root Mother', 7370),
+  map('strand', 'Strand', 'island_chain', '#b8b09c', '#4a525a', 'frost', 'Oryn, Tidebreaker', 5900),
+  map('crimson_temple', 'Crimson Temple', 'nave', '#3a262c', '#1c1014', 'void', 'Aurelion, Void Architect', 6265),
+  map('burial_chambers', 'Burial Chambers', 'clearings', '#526046', '#2e3238', 'runes', 'Malakor, Bone Sovereign', 6000),
+  map('city_square', 'City Square', 'ring_summit', '#7a766e', '#3d3a36', 'runes', 'The Last Magistrate', 7900),
+  map('mesa', 'Mesa', 'braided_canyon', '#a86444', '#593222', 'magma', 'Khar, Red Sun', 6655),
+  map('toxic_sewer', 'Toxic Sewer', 'channels', '#3c4a42', '#1e2622', 'moss', 'Xylar, Plague Weaver', 6000),
+  map('cemetery', 'Cemetery', 'graveyard', '#61666b', '#2b2e33', 'runes', 'Warden of Ash', 7105),
+  map('defiled_cathedral', 'Defiled Cathedral', 'ring_cloister', '#4a4f5c', '#1b1d24', 'void', 'The Hollow Prelate', 6260),
+  map('beach', 'Beach', 'horseshoe_bay', '#d1be8a', '#6b5d47', 'frost', 'Keeper of Shells', 6100),
+  map('tropical_island', 'Tropical Island', 'island_chain', '#8fa365', '#36302c', 'moss', 'Thornback', 5900),
+  map('canyon', 'Canyon', 'winding_gorge', '#b5804e', '#5e3c24', 'magma', 'Ignis, Molten Colossus', 5940),
+  map('atoll', 'Atoll', 'ring_lagoon', '#9aa8b8', '#3d4c5c', 'frost', 'The Rime Herald', 5940),
+  map('shore', 'Shore', 'open_field', '#c7b68d', '#4f5d66', 'frost', 'Stormcaller', 7150),
+  map('park', 'Park', 'clearings', '#7c8c68', '#2f4529', 'moss', 'Lord of Thorns', 6805),
+  map('promenade', 'Promenade', 'channels', '#a6a298', '#4f4c45', 'void', 'The Ivory Sentinel', 5990),
+  map('glacier', 'Glacier', 'split_shelves', '#9ec4db', '#385266', 'frost', 'Voryn, Frost Matriarch', 5900),
+  map('underground_sea', 'Underground Sea', 'cavern', '#3b525c', '#18242b', 'void', 'The Drowned Oracle', 6995),
+  map('ashen_wood', 'Ashen Wood', 'split_shelves', '#6b5b4e', '#2e2620', 'magma', 'Cinderheart', 7115),
 ];
 
 export function biomeTheme(id: string) {

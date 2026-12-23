@@ -107,6 +107,8 @@ export function createDefaultDeepEchoState(): DeepEchoSaveState {
     inventory: [],
     socketedUid: null,
     nodeClears: {},
+    starOpen: false,
+    selectedNode: null,
   };
 }
 
@@ -142,6 +144,8 @@ export function sanitizeDeepEchoes(raw: any): DeepEchoSaveState {
   clean.dryStreak = count(raw.dryStreak);
   clean.socketedUid = seen.has(raw.socketedUid) ? raw.socketedUid : null;
   for (const id of DEEP_ECHO_NODE_IDS) if (count(raw.nodeClears?.[id])) clean.nodeClears[id] = count(raw.nodeClears[id]);
+  clean.starOpen = clean.starUnlocked && raw.starOpen === true;
+  clean.selectedNode = DEEP_ECHO_NODE_IDS.find(id => id === raw.selectedNode) ?? null;
   return clean;
 }
 

@@ -1281,6 +1281,10 @@ export interface DeepEchoSaveState {
   socketedUid: string | null;
   /** Per-node completion counts for stats/codex tracking. */
   nodeClears: Partial<Record<DeepEchoNodeId, number>>;
+  /** True while the star is the last view used in the Map Device, so the device reopens there. */
+  starOpen: boolean;
+  /** Node last selected on the star. */
+  selectedNode: DeepEchoNodeId | null;
 }
 
 /** Live state of a T17 encounter. Null outside the Deep Echoes. */

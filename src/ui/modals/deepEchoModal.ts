@@ -19,7 +19,6 @@ const juice = (item: DeepEchoItem) => {
   return iiq + iir;
 };
 
-let selected: DeepEchoNodeId | null = null;
 let filter = 'all';
 let notice = '';
 
@@ -40,8 +39,21 @@ export function renderMapFracture() {
 
 let warp: { skip: () => void; close: () => void } | null = null;
 
+/** The Map Device returns to the view last used. A new rift is always revealed on the normal device. */
+export function mapDeviceView() {
+  const riftWaits = state.secretRealm && !state.secretRealm.seen;
+  return state.deepEchoes.starOpen && runtime.mode === 'hideout' && !riftWaits ? 'deepEcho' : 'map';
+}
+
 export function travelDeeper() {
-  if (warp || !state.deepEchoes.starUnlocked || runtime.mode !== 'hideout') return;
+  if (state.deepEchoes.starUnlocked && runtime.mode === 'hideout') playWarp(true);
+}
+
+export const travelBack = () => playWarp(false);
+
+/** Flies into the star, or plays the same flight backwards to the normal Map Device. */
+function playWarp(deeper: boolean) {
+  if (warp) return;
   const canSkip = state.deepEchoes.warpSeen, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const veil = document.createElement('div');
   veil.className = 'echo-warp';
@@ -62,19 +74,27 @@ export function travelDeeper() {
   const finish = () => {
     close();
     state.deepEchoes.warpSeen = true;
+    state.deepEchoes.starOpen = deeper;
     saveGame();
-    openModal('deepEcho');
+    openModal(deeper ? 'deepEcho' : 'map');
   };
   const timer = window.setTimeout(finish, length);
   const draw = (now: number) => {
-    const t = Math.min(1, (now - started) / length), pull = t * t;
+    const t = Math.min(1, (now - started) / length), pull = (deeper ? t : 1 - t) ** 2;
     g.fillStyle = `rgba(4,3,14,${.5 - .35 * pull})`;
     g.fillRect(0, 0, 960, 540);
     for (const s of stars) {
-      const from = s.d * 560;
-      s.d += (.002 + .05 * pull) * (.3 + s.d);
-      if (s.d > 1.1) s.d = .03 + Math.random() * .1;
-      const to = Math.max(from, s.d * 560);
+      const last = s.d, step = .002 + .05 * pull;
+      if (deeper) {
+        s.d += step * (.3 + s.d);
+        if (s.d > 1.1) s.d = .03 + Math.random() * .1;
+      } else {
+        s.d = (s.d - step * .3) / (1 + step);
+        if (s.d < .03) s.d = 1 + Math.random() * .1;
+      }
+      // A star that starts over leaves no streak across the screen.
+      const wrapped = deeper === s.d < last;
+      const from = (wrapped ? last : Math.min(last, s.d)) * 560, to = (wrapped ? last : Math.max(last, s.d)) * 560;
       g.strokeStyle = `hsl(${s.hue} 90% ${70 + 25 * pull}%)`;
       g.lineWidth = .6 + 2 * s.d;
       g.beginPath();
@@ -101,7 +121,7 @@ export function skipWarp() {
 const places: Record<string, [number, number]> = { top: [50, 13], right: [86, 50], bottom: [50, 83], left: [14, 50], center: [50, 50] };
 
 export function renderDeepEchoModal() {
-  const { clearedNodes, repeatUnlocked } = state.deepEchoes;
+  const { clearedNodes, repeatUnlocked, selectedNode: selected } = state.deepEchoes;
   document.getElementById('echoProgress').textContent = repeatUnlocked
     ? 'Echoes Unlocked — Repeatable' : `Initiation: ${clearedNodes.length} / ${DEEP_ECHO_NODE_IDS.length} Cleared`;
   document.getElementById('echoStar').innerHTML = `
@@ -120,7 +140,7 @@ export function renderDeepEchoModal() {
 }
 
 function modRow(m: DeepEchoMod) {
-  const match = selected && m.synergyNodes?.includes(selected);
+  const match = m.synergyNodes?.includes(state.deepEchoes.selectedNode);
   return `<li class="${match ? 'echo-synergy' : m.kind === 'suffix' ? 'text-rose-300' : m.kind === 'implicit' ? 'text-red-300' : 'text-sky-200'}">${m.desc}${match ? ' <small>· Fits this echo</small>' : ''}</li>`;
 }
 
@@ -147,7 +167,7 @@ function renderBag() {
 
 function renderDrawer() {
   renderBag();
-  const drawer = document.getElementById('echoDrawer');
+  const drawer = document.getElementById('echoDrawer'), selected = state.deepEchoes.selectedNode;
   if (!selected) {
     drawer.innerHTML = '<p class="echo-hint">Choose an echo to see what waits there.</p>';
     return;
@@ -181,8 +201,9 @@ function renderDrawer() {
 
 export function selectEchoNode(id: string) {
   if (!DEEP_ECHO_NODES[id]) return;
-  selected = id as DeepEchoNodeId;
+  state.deepEchoes.selectedNode = id as DeepEchoNodeId;
   notice = '';
+  saveGame();
   for (const button of document.querySelectorAll<HTMLElement>('.echo-node')) button.setAttribute('aria-pressed', String(button.dataset.arg === id));
   renderDrawer();
 }
@@ -213,7 +234,8 @@ function refresh(orb?: string) {
 }
 
 export function launchEcho() {
-  if (selected && enterDeepEcho(selected, state.deepEchoes.socketedUid)) closeModal();
+  const { selectedNode, socketedUid } = state.deepEchoes;
+  if (selectedNode && enterDeepEcho(selectedNode, socketedUid)) closeModal();
 }
 
 // ---- Backpack tab ----

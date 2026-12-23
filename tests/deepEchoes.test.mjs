@@ -155,6 +155,18 @@ test('first clears are free, five of them unlock repeats, repeats consume a Deep
   assert.ok(r.groundLoot.some(l => l.kind === 'deepecho'));
 });
 
+test('the last Map Device view and echo survive a save, and bad values are dropped', () => {
+  const save = setup();
+  Object.assign(save.deepEchoes, { starUnlocked: true, starOpen: true, selectedNode: 'green_maw' });
+  const restored = migrateSave(JSON.parse(JSON.stringify(save))).deepEchoes;
+  assert.equal(restored.starOpen, true);
+  assert.equal(restored.selectedNode, 'green_maw');
+  Object.assign(save.deepEchoes, { starUnlocked: false, selectedNode: 'nowhere' });
+  const broken = migrateSave(JSON.parse(JSON.stringify(save))).deepEchoes;
+  assert.equal(broken.starOpen, false);
+  assert.equal(broken.selectedNode, null);
+});
+
 test('modifiers reach combat', () => {
   start('usurpers_wake', ['de_suf_pen', 'de_suf_recovery', 'de_pre_reward']);
   const { mapStats } = r, st = getPlayerStats();

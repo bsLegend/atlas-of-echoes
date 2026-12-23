@@ -94,6 +94,7 @@ export function deliriousPct(at:Point) {
 }
 
 export function deliriumMitigation(e) {
+  if (e.sealed) return 0;
   const elite=e.isBoss || e.isLeagueBoss || e.rarity==='rare', pct=deliriousPct(e);
   const cut=Math.min(100,pct)*(elite ? 0.0065 : 0.0072);
   if (pct<=100) return 1-cut;
@@ -284,11 +285,11 @@ export function updateNightmare(e,dt:number,dist:number) {
 export function sweepHitsPlayer(beam) {
   if (beam.life>1.1) return false;
   const angle=beam.angle+beam.sweep*(beam.life-0.55);
-  const tip=radial(beam,angle,570);
-  beam.x2=tip.x; beam.y2=tip.y; beam.color='#c084fc';
+  const reach=beam.reach ?? 570, tip=radial(beam,angle,reach);
+  beam.x2=tip.x; beam.y2=tip.y; beam.color=beam.hot ?? '#c084fc';
   const dx=runtime.player.x-beam.x, dy=runtime.player.y-beam.y;
   const along=dx*Math.cos(angle)+dy*Math.sin(angle);
-  if (beam.hit || along<0 || along>570 || Math.abs(dx*Math.sin(angle)-dy*Math.cos(angle))>beam.r) return false;
+  if (beam.hit || along<0 || along>reach || Math.abs(dx*Math.sin(angle)-dy*Math.cos(angle))>beam.r) return false;
   beam.hit=true;
   return true;
 }

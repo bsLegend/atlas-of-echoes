@@ -6,4 +6,7 @@
 - Deepechoes live in `state.deepEchoes.inventory`, not in the backpack. Saves restore affixes by id from `DEEP_ECHO_MODS`, so balance changes reach old Deepechoes.
 - Loot in The Green Maw and The Mourning Engine is banked with `bankLoot` and erupts at the end. Failing the objective forfeits it.
 - Fog above 100% Delirious uses the capped curve in `deliriumMitigation` and `deliriumDamage`. Never extend the linear formula, it reaches immunity.
-- Tuning constants belong in `src/data/deepEchoes.ts`.
+- Tier 17 baseline: life ×3 and pack size ×2 (`src/data/deepEchoes.ts`), damage ×2.5 (`T17_DAMAGE`). Encounters with fixed monster counts ignore the pack bonus and scale only with the Deepecho.
+- `Enemy.hunter` chases the player from any distance through `engine/hunt.ts`. Use it for waves that must arrive, not for resting packs.
+- The Unanswered never moves and is `sealed` until all four pillars are gone. Its warnings are crimson or gold, because violet disappears in the fog.
+- Tribute per kill is reduced in The Blood Convoy, since a ritual holds up to 1600 monsters plus car swarms.

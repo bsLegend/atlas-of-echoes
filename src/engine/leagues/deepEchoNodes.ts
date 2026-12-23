@@ -1,4 +1,4 @@
-import { TETHER_REFILL_SECONDS, TETHER_SECONDS } from '../../data/deepEchoes';
+import { T17_PACK, TETHER_REFILL_SECONDS, TETHER_SECONDS } from '../../data/deepEchoes';
 import { TILE_SIZE } from '../../data/constants';
 import { computeMonsterDamage, rollPack } from '../../data/enemyArchetypes';
 import { EXPEDITION_CHEST_TIERS, EXPEDITION_DANGER_MODS, EXPEDITION_REWARD_MODS } from '../../data/leagues';
@@ -11,6 +11,7 @@ import { setLeaguePill, showLootBanner, updateHUD } from '../../ui/hud';
 import { openModal } from '../../ui/modals/modalManager';
 import { populateMap } from '../mapGen';
 import { isWalkable } from '../placement';
+import { fireEnemyProjectile } from '../combat';
 import { spawnExileSquad } from '../rogueExiles';
 import { spawnFloater } from '../update';
 import { dropAbyssChestHoard } from './abyss';
@@ -55,6 +56,25 @@ function spawnRing(at: Point, count: number, radius: number, types: string[], ta
   });
 }
 
+/** Applies the density of the Deepecho to a monster count. */
+const dense = (count: number) => round(count * (1 + runtime.deepEcho.totals.pack / 100));
+
+/** Hunting packs at random spots between two distances from `at`, never on top of the player. */
+function swarm(at: Point, count: number, inner: number, outer: number, types: string[], tags: Record<string, any>, facing?: number) {
+  const mobs = [], p = runtime.player;
+  for (let tries = 0; mobs.length < count && tries < count; tries++) {
+    const a = facing === undefined ? random() * 2 * PI : facing + (random() - .5) * PI * 1.2;
+    const r = inner + (outer - inner) * Math.sqrt(random()), spot = { x: at.x + r * cos(a), y: at.y + r * sin(a) };
+    if (!isWalkable(spot.x, spot.y) || distance(spot, p) < 260) continue;
+    const next = rollPack(types);
+    for (let i = min(10, count - mobs.length); i > 0; i--) {
+      const q = towards(spot, random() * 2 * PI, random() * 90), roll = random();
+      mobs.push(spawnLeagueMob(q.x, q.y, next(), roll < .02 ? 'rare' : roll < .2 ? 'magic' : 'normal', { hunter: true, ...tags }));
+    }
+  }
+  return mobs;
+}
+
 // ---- Setup ----
 
 export function populateDeepEcho(layout: GeneratedLayout) {
@@ -62,9 +82,19 @@ export function populateDeepEcho(layout: GeneratedLayout) {
   const at = (room: { cx: number; cy: number }) => ({ x: room.cx * TILE_SIZE + 32, y: room.cy * TILE_SIZE + 32 });
   if (run.nodeId === 'unbroken_fog') {
     populateMap(layout);
-    run.data.boss = runtime.enemies.find(e => e.isBoss);
-    run.data.boss.hp = run.data.boss.maxHp *= 1.4;
-    run.deliriumPhase = 0;
+    const boss = runtime.enemies.find(e => e.isBoss);
+    boss.hp = boss.maxHp *= 1.4;
+    boss.sealed = true;
+    boss.speed = 0;
+    const pillars = [[24, 24], [76, 24], [24, 76], [76, 76]].map(([cx, cy], i) => {
+      const spot = at({ cx, cy });
+      spawnRing(spot, dense(30), 300, runtime.biome.mobs, { isDelirium: true }, 2);
+      const pillar = spawnLeagueMob(spot.x, spot.y, 'golem', 'rare', { isLeagueBoss: true, echoPillar: true, customName: 'Pillar of ' + ['Dread', 'Grief', 'Silence', 'Longing'][i] });
+      const life = pillar.maxHp / 2;
+      return Object.assign(pillar, { hp: life, maxHp: life, es: 0, maxEs: 0, mods: [], r: 44, speed: 0, atkCd: Infinity, canLunge: false, canStrafe: false, magmaBarrierActive: false });
+    });
+    Object.assign(run, { deliriumPhase: 0, pillarsDestroyed: 0 });
+    Object.assign(run.data, { boss, pillars, home: [boss, ...pillars].map(e => ({ e, x: e.x, y: e.y })), patternCd: 4, last: -1, spiral: null });
     startUnbrokenFog(run.data.boss, rewardScale(run));
     return;
   }
@@ -84,14 +114,14 @@ export function populateDeepEcho(layout: GeneratedLayout) {
 // ---- Node 1: The Usurpers' Wake ----
 
 function populateUsurpers(start: Point, anchors: Point[]) {
-  const run = runtime.deepEcho, { pack, extraRares } = run.totals;
-  const squads = round(13 * (1 + pack / 100));
-  const spots = spread(anchors.filter(p => distance(p, start) > 640), squads, start);
+  // 24 squads of 3, 3 and 2 make 64 exiles. Every third squad has an empowered leader.
+  const run = runtime.deepEcho, squads = dense(24), leaders = min(squads, 8 + run.totals.extraRares);
+  const spots = spread(anchors.filter(p => distance(p, start) > 900), squads, start);
   let total = 0;
   for (let i = 0; i < squads; i++) {
     // Dense Deepechoes place more squads than there are anchors.
-    const base = spots[i % spots.length], spot = i < spots.length ? base : towards(base, random() * 2 * PI, 360);
-    total += spawnExileSquad(spot.x, spot.y, i + 1, 2 + i % 2, i < extraRares).length;
+    const base = spots[i % spots.length], spot = i < spots.length ? base : towards(base, random() * 2 * PI, 240);
+    total += spawnExileSquad(spot.x, spot.y, i + 1, i % 3 === 2 ? 2 : 3, i * leaders % squads < leaders).length;
   }
   run.exilesTotal = total;
   run.exilesKilled = 0;
@@ -120,20 +150,101 @@ function onExileKilled(e: Enemy) {
 
 // ---- Node 2: The Unbroken Fog ----
 
+/** Seconds between two patterns: while the boss is sealed, then in each phase. */
+const PATTERN_SECONDS = [2.8, 2.4, 2, 1.6];
+
+function fogBlast(boss: Enemy, x: number, y: number, r: number, life: number, color: string, source: string, dmgType = 'cold') {
+  if (isWalkable(x, y)) runtime.effects.push({ type: 'telegraph', x, y, r, life, maxLife: life, dmg: boss.dmg * 1.2, dmgType, color, attacker: boss, source });
+}
+
+/** Crimson explodes first, gold second. Violet would vanish in the fog. Every pattern leaves a way out and starts at the boss, or beside a player who is far away from it. */
+const fogPatterns: ((boss: Enemy, from: Point) => void)[] = [
+  // Shockwave: rings with gaps. Step between the circles or walk out.
+  (boss, from) => {
+    for (const ring of [150, 300, 450, 600, 750]) for (let n = floor(2 * PI * ring / 134), i = 0; i < n; i++) {
+      const a = i / n * 2 * PI + ring;
+      fogBlast(boss, from.x + ring * cos(a), from.y + ring * sin(a), 58, .9 + ring / 500, '#ef4444', 'Fog Shockwave');
+    }
+  },
+  // Rain: keep moving.
+  boss => {
+    const p = runtime.player;
+    for (let i = 0; i < 16; i++) {
+      const a = random() * 2 * PI, r = i % 4 ? 90 + random() * 340 : random() * 50;
+      fogBlast(boss, p.x + r * cos(a), p.y + r * sin(a), 80, .9 + i * .09, '#ef4444', 'Falling Memories', 'chaos');
+    }
+  },
+  // Beams: four arms sweep after a warning. Run with the sweep or slip behind it.
+  (boss, from) => {
+    const start = Math.atan2(runtime.player.y - from.y, runtime.player.x - from.x) + PI / 4, side = random() < .5 ? 1 : -1;
+    for (let i = 0; i < 4; i++) {
+      const angle = start + i * PI / 2, tip = angle + side * .55;
+      runtime.effects.push({ type: 'lunge_line', x: from.x, y: from.y, x2: from.x + 950 * cos(tip), y2: from.y + 950 * sin(tip), r: 26, reach: 950,
+        life: 2, maxLife: 2, sweep: side, angle, color: '#fbbf24', hot: '#ef4444', dmg: boss.dmg * 1.2, attacker: boss, source: 'Sweeping Regret' });
+    }
+  },
+  // Checkerboard: the free cells explode second.
+  boss => {
+    const { x, y } = runtime.player;
+    for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++)
+      fogBlast(boss, x + i * 150, y + j * 150, 72, (i + j) % 2 ? 1.9 : 1.05, (i + j) % 2 ? '#fbbf24' : '#ef4444', 'Shattered Mirror');
+  },
+  // Cage: leave the middle, then stay off the ring.
+  boss => {
+    const { x, y } = runtime.player, gap = random() * 2 * PI;
+    fogBlast(boss, x, y, 190, 1.25, '#ef4444', 'Closing Silence', 'chaos');
+    for (let i = 2; i < 15; i++) fogBlast(boss, x + 270 * cos(gap + i / 16 * 2 * PI), y + 270 * sin(gap + i / 16 * 2 * PI), 60, 2, '#fbbf24', 'Closing Silence', 'chaos');
+  },
+  // Spiral of bullets from the boss itself.
+  () => { runtime.deepEcho.data.spiral = { left: 22, cd: 0, angle: random() * 2 * PI, turn: random() < .5 ? .19 : -.19 }; }
+];
+
+function castPattern(boss: Enemy) {
+  const { data } = runtime.deepEcho, p = runtime.player, far = distance(p, boss) > 850;
+  // Bullets would not reach a distant player.
+  const pool = fogPatterns.map((_, i) => i).filter(i => i !== data.last && !(far && i === 5));
+  data.last = pick(pool);
+  fogPatterns[data.last](boss, far ? towards(p, random() * 2 * PI, 320) : boss);
+}
+
+function tickSpiral(boss: Enemy, dt: number) {
+  const { data } = runtime.deepEcho, s = data.spiral;
+  if (!s || (s.cd -= dt) > 0) return;
+  s.cd = .11;
+  s.angle += s.turn;
+  for (let i = 0; i < 5; i++) fireEnemyProjectile(boss.x, boss.y, s.angle + i / 5 * 2 * PI, 300, boss.dmg * .8,
+    { life: 4, color: '#e9e4ff', r: 9, dmgType: 'cold', attacker: boss, source: 'Spiral of Whispers' });
+  if (!--s.left) data.spiral = null;
+}
+
+function onPillarKilled(pillar: Enemy) {
+  const run = runtime.deepEcho, boss: Enemy = run.data.boss;
+  run.pillarsDestroyed++;
+  runtime.effects.push({ type: 'nova', x: pillar.x, y: pillar.y, r: 260, life: .6, maxLife: .6, color: '#c4b5fd' });
+  audio.playMirrorReflect();
+  if (run.pillarsDestroyed < 4) return showLootBanner(`PILLAR ${run.pillarsDestroyed} / 4 DESTROYED`, 'text-violet-200');
+  boss.sealed = false;
+  showLootBanner('THE SHIELD BREAKS · Kill The Unanswered', 'text-rose-300');
+}
+
 function updateFog(dt: number) {
   const run = runtime.deepEcho, boss: Enemy = run.data.boss;
   updateDelirium(dt);
   if (run.completed || boss.dead) return;
+  // Neither knockback nor blinks may move the boss or its pillars.
+  for (const { e, x, y } of run.data.home) Object.assign(e, { x, y });
+  run.data.patternCd -= dt;
+  if (run.data.patternCd <= 0) {
+    run.data.patternCd = PATTERN_SECONDS[boss.sealed ? 0 : run.deliriumPhase + 1];
+    castPattern(boss);
+    if (run.deliriumPhase === 2) castPattern(boss);
+  }
+  tickSpiral(boss, dt);
   while (run.deliriumPhase < 2 && boss.hp / boss.maxHp <= [.66, .33][run.deliriumPhase]) {
     run.deliriumPhase++;
     audio.playDeliriumTierUp();
     spawnFloater(boss.x, boss.y - 60, 'THE FOG ANSWERS', '#e9e4ff', true);
-    // Rings with gaps: step between them or walk out.
-    for (const [ring, count] of [[150, 7], [300, 11], [450, 15]]) for (let i = 0; i < count; i++) {
-      const a = i / count * 2 * PI + ring;
-      runtime.effects.push({ type: 'telegraph', x: boss.x + ring * cos(a), y: boss.y + ring * sin(a), r: 58,
-        life: .9 + ring / 500, maxLife: .9 + ring / 500, dmg: boss.dmg * 1.3, dmgType: 'cold', color: '#ef4444', attacker: boss, source: 'Fog Shockwave' });
-    }
+    fogPatterns[0](boss, boss);
     const p = towards(boss, random() * 2 * PI, 150);
     const echo = spawnLeagueMob(p.x, p.y, 'revenant', 'rare', {
       isDelirium: true, isLeagueBoss: true, mirrorEcho: true, biomeId: boss.biomeId, customName: 'Mirrored Echo of ' + boss.name, r: 34 });
@@ -156,7 +267,7 @@ function onFogBossKilled(boss: Enemy) {
 
 // ---- Node 3: The Green Maw ----
 
-const MAW_SECONDS = 100, MAW_MOBS = 85;
+const MAW_SECONDS = 40, MAW_MOBS = 425, MAW_BURST = 25, PIT_WAVES = [80, 60];
 
 function populateMaw(start: Point, anchors: Point[]) {
   const run = runtime.deepEcho, middle = { x: runtime.mapW * TILE_SIZE / 2, y: runtime.mapH * TILE_SIZE / 2 };
@@ -164,9 +275,8 @@ function populateMaw(start: Point, anchors: Point[]) {
   // An obstacle may cover the exact centre.
   for (let r = 0; r < 600 && !isWalkable(hand.x, hand.y); r += 24)
     for (let i = 0; i < 12 && !isWalkable(hand.x, hand.y); i++) hand = { x: middle.x + r * cos(i * PI / 6), y: middle.y + r * sin(i * PI / 6) };
-  // Every second anchor from the centre outwards, so the wave keeps opening pits on all sides.
-  const ring = (p: Point) => round(distance(p, middle) / 100), angle = (p: Point) => Math.atan2(p.y - middle.y, p.x - middle.x);
-  const pits = [...anchors, start].sort((a, b) => ring(a) - ring(b) || angle(a) - angle(b)).filter((_, i) => i % 2 === 0).slice(0, 8);
+  // From the centre outwards, so the wave keeps opening pits on all sides.
+  const pits = [...anchors, start].sort((a, b) => distance(a, middle) - distance(b, middle)).slice(0, 16);
   runtime.leagues.breaches.push({
     id: 1, x: hand.x, y: hand.y, state: 'closed', radius: 26, maxR: distance(pits[pits.length - 1], hand) + 420,
     timer: 15, maxTimer: 15, elapsed: 0, spawnCd: 0, kills: 0, bossSpawned: false, hands: [], blessedPets: [], dropMult: 1, emerald: true
@@ -217,14 +327,14 @@ function updateMaw(dt: number) {
       const steps = Math.ceil(distance(previous, pit) / 22), from = previous;
       pit.trail = Array.from({ length: steps + 1 }, (_, i) => ({ x: from.x + (pit.x - from.x) * i / steps, y: from.y + (pit.y - from.y) * i / steps }));
       audio.playAbyssCrack();
-      spawnRing(pit, round(16 * (1 + run.totals.pack / 100)), 150, ['stalker', 'juggernaut', 'bats', 'golem'], { isAbyss: true, abyssId: pit.id }, 2);
+      spawnRing(pit, dense(PIT_WAVES[0]), 280, ['stalker', 'juggernaut', 'bats', 'golem'], { isAbyss: true, abyssId: pit.id }, 4);
       pit.pitWave = 1;
       if (pits.every(o => o.state !== 'waiting')) while (run.data.bossesSpawned < run.breachBossesTotal) spawnBreachBoss(pit);
     } else if (pit.state === 'fighting') {
       const left = alive(mine);
-      if (pit.pitWave === 1 && left <= 4) {
+      if (pit.pitWave === 1 && left <= PIT_WAVES[0] / 4) {
         pit.pitWave = 2;
-        spawnRing(pit, round(12 * (1 + run.totals.pack / 100)), 150, ['stalker', 'weaver', 'juggernaut', 'golem'], { isAbyss: true, abyssId: pit.id }, 2);
+        spawnRing(pit, dense(PIT_WAVES[1]), 280, ['stalker', 'weaver', 'juggernaut', 'golem'], { isAbyss: true, abyssId: pit.id }, 4);
       } else if (!left) {
         pit.state = 'done';
         run.abyssPitsCleared++;
@@ -247,10 +357,10 @@ function updateMaw(dt: number) {
     hand.spawnCd = run.breachExpansion < 1 ? .4 : .8;
     if (alive(e => e.isBreach) < MAW_MOBS) {
       const next = rollPack(['weaver', 'stalker', 'cultist', 'bats']);
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < MAW_BURST; i++) {
         const a = random() * 2 * PI, r = 280 + random() * 330, x = p.x + r * cos(a), y = p.y + r * sin(a);
         if (distance({ x, y }, hand) < hand.radius && isWalkable(x, y))
-          spawnLeagueMob(x, y, next(), random() < .08 ? 'rare' : random() < .3 ? 'magic' : 'normal', { isBreach: true, breachId: 1 });
+          spawnLeagueMob(x, y, next(), random() < .03 ? 'rare' : random() < .3 ? 'magic' : 'normal', { isBreach: true, breachId: 1, hunter: true });
       }
     }
   }
@@ -263,8 +373,10 @@ function updateMaw(dt: number) {
 
 // ---- Node 4: The Mourning Engine ----
 
-// The train ignores monster action speed. No modifier may push it past the elastic cap.
-const TRAIN_SPEED = 112, TRAIN_CAP = 122, TETHER_RADIUS = 430;
+// The train ignores monster action speed. It outruns a slow hero, so it falls back to TRAIN_WAIT
+// while the hero trails near the edge of the ring or outside it.
+const TRAIN_SPEED = 336, TRAIN_WAIT = 112, TETHER_RADIUS = 650, SWARM_MOBS = 170, SWARM_BURST = 16;
+const WARDENS = ['Olmec, Warden of the Depot', 'Sister Cinder, the Last Mourner', 'The Gilded Stoker'];
 
 /** Rounds the corners of the rail. Every new point lies on the old, walkable line. */
 function roundCorners(points: Point[]) {
@@ -308,9 +420,9 @@ function populateEngine(route: Point[]) {
     blessedPets: [], dropMult: 1, cargo: true
   });
   Object.assign(run, { trainStarted: false, trainProgress: 0, trainSpeed: 0, tetherGrace: 1, tetherMaxSec: TETHER_SECONDS, remnantsChosen: [] });
-  Object.assign(run.data, { rail, length, sites, d: 240, next: 0, pause: 0, waveCd: 2 });
+  Object.assign(run.data, { rail, length, sites, d: 240, next: 0, pause: 0, waveCd: 0, wardens: null });
   // Sentries at the platform keep the remnant choice from being free.
-  spawnRing(railPoint(rail, 760), 12, 150, runtime.biome.mobs, { isAfterlight: true, afterlightId: 1 }, 1);
+  spawnRing(railPoint(rail, 900), 12 * T17_PACK, 190, runtime.biome.mobs, { isAfterlight: true, afterlightId: 1 }, 1);
 }
 
 function startTrain() {
@@ -354,7 +466,10 @@ function updateEngine(dt: number) {
   const al = runtime.leagues.afterlights[0], ex = runtime.leagues.expeditions[0];
   al.timer = max(0, al.timer - dt);
   data.pause = max(0, data.pause - dt);
-  run.trainSpeed = data.pause ? 0 : min(TRAIN_CAP, TRAIN_SPEED * min(1, .4 + data.d / 1200));
+  if (data.wardens) return updateWardens();
+  const back = railPoint(data.rail, data.d).angle;
+  const lagging = distance(p, al) > al.auraR * .75 && (p.x - al.x) * cos(back) + (p.y - al.y) * sin(back) < 0;
+  run.trainSpeed = data.pause ? 0 : lagging ? TRAIN_WAIT : TRAIN_SPEED * min(1, .4 + data.d / 1200);
   data.d = min(data.length, data.d + run.trainSpeed * dt);
   const pos = railPoint(data.rail, data.d);
   run.trainProgress = al.progress = data.d / data.length;
@@ -365,7 +480,7 @@ function updateEngine(dt: number) {
   const site = data.sites[data.next];
   if (site && data.d >= site.d) {
     excavate(data.next++);
-    if (site.major) data.pause = 2.5;
+    if (site.major) data.pause = 1.2;
   }
   al.inAura = distance(p, pos) <= al.auraR;
   run.tetherGrace = min(1, max(0, run.tetherGrace + (al.inAura ? dt / TETHER_REFILL_SECONDS : -dt / run.tetherMaxSec)));
@@ -375,33 +490,49 @@ function updateEngine(dt: number) {
   }
   data.waveCd -= dt;
   if (data.waveCd <= 0) {
-    data.waveCd = 5;
-    // Pursuers rise from the rail behind the train.
-    if (alive(e => e.isAfterlight || e.isExpedition) < 80)
-      spawnRing(railPoint(data.rail, max(0, data.d - 360)), round(9 * (1 + run.totals.pack / 100)), 120, ['revenant', 'cultist', 'stalker', 'weaver'],
-        { isAfterlight: true, afterlightId: 1 }, Number(random() < .5));
+    data.waveCd = .5;
+    // Whatever the train has left far behind makes room for new hunters ahead.
+    for (const e of runtime.enemies) if (e.echoSwarm && distance(e, p) > 1500) e.dead = true;
+    const room = dense(SWARM_MOBS) - alive(e => e.echoSwarm);
+    if (room > 0) swarm(p, min(room, dense(SWARM_BURST)), 380, 680, ['revenant', 'cultist', 'stalker', 'weaver'],
+      { isAfterlight: true, afterlightId: 1, echoSwarm: true }, pos.angle);
   }
   if (data.d >= data.length) {
     al.state = 'done';
     audio.playAfterlightBell();
-    const scale = rewardScale(run);
-    for (let i = 0; i < round(8 * scale); i++) bankLoot({ rarityBonus: 2.8, opts: { source: 'expedition', rarity: 'rare', tierBoost: .8 } });
-    eruptLoot(pos, [{ curId: 'expedition_artifact', amt: round(20 * scale) }, { curId: 'expedition_coin', amt: round(3 * scale) }]);
-    completeDeepEcho(pos);
+    showLootBanner('THE FINAL DEPOT · Kill the three Wardens', 'text-amber-200');
+    data.wardens = WARDENS.map((customName, i) => {
+      const at = towards(pos, i / 3 * 2 * PI, 220);
+      return spawnLeagueMob(at.x, at.y, ['juggernaut', 'cultist', 'revenant'][i], 'rare',
+        { isAfterlight: true, afterlightId: 1, isLeagueBoss: true, hunter: true, customName });
+    });
   }
+}
+
+/** The tether no longer matters at the depot. The cargo erupts once all three Wardens are dead. */
+function updateWardens() {
+  const run = runtime.deepEcho, al = runtime.leagues.afterlights[0], depot = { x: al.curX, y: al.curY };
+  run.tetherGrace = 1;
+  if (run.data.wardens.some((e: Enemy) => !e.dead)) return;
+  const scale = rewardScale(run);
+  for (let i = 0; i < round(8 * scale); i++) bankLoot({ rarityBonus: 2.8, opts: { source: 'expedition', rarity: 'rare', tierBoost: .8 } });
+  eruptLoot(depot, [{ curId: 'expedition_artifact', amt: round(20 * scale) }, { curId: 'expedition_coin', amt: round(3 * scale) }]);
+  completeDeepEcho(depot);
 }
 
 // ---- Node 5: The Blood Convoy ----
 
-const CONVOY_RADIUS = 600, ARM_SECONDS = 1.75, SLIDE_SECONDS = .9;
+const CONVOY_RADIUS = 1200, OPEN_SECONDS = 1.75, SLIDE_SECONDS = .9;
+/** Four waves, three seconds apart. Monsters beyond the limit wait until there is room. */
+const WAVES = 4, WAVE_SECONDS = 3, WAVE_MOBS = [200, 260, 330, 400], CAR_MOBS = [40, 50, 65, 80], RITUAL_LIFE = [1, 1.4, 1.8, 2.3], CONVOY_LIMIT = 1100;
 
 function populateConvoy(start: Point, anchors: Point[]) {
   const run = runtime.deepEcho, rituals = spread(anchors.filter(p => distance(p, start) > 700), 4, start)
     .sort((a, b) => distance(a, start) - distance(b, start));
   rituals.forEach(({ x, y }, i) => {
     const id = i + 1, cars = [2, 3, 3, 4][i] + run.totals.extraEvents;
-    runtime.leagues.rituals.push({ id, x, y, state: 'guarded', wave: 0, maxWaves: cars + 1, waveCd: 0, r: CONVOY_RADIUS, blessedPets: [], dropMult: 1 });
-    spawnRing({ x, y }, 12, 170, runtime.biome.mobs, { ritualGuardId: id, customName: 'Bloodsworn Outrider' }, 1);
+    runtime.leagues.rituals.push({ id, x, y, state: 'guarded', wave: 0, maxWaves: WAVES, waveCd: 0, r: CONVOY_RADIUS, blessedPets: [], dropMult: 1 });
+    spawnRing({ x, y }, 12 * T17_PACK, 200, runtime.biome.mobs, { ritualGuardId: id, customName: 'Bloodsworn Outrider' }, 1);
     // Cars stay out of sight until the ritual starts. The fourth ritual also brings three ghost cars.
     for (let c = 0; c < cars + (i === 3 ? 3 : 0); c++) runtime.leagues.outlaws.push({
       id: id * 100 + c, ritualId: id, echoCar: true, ghost: c >= cars, x, y, state: 'done', heading: 0, auraR: 64, inZone: true, progress: 0, chests: [], arm: 0, slide: 0 });
@@ -414,12 +545,13 @@ function startConvoyRitual(rt) {
   const run = runtime.deepEcho;
   if (rt.state !== 'ready' || runtime.ritual.activeAltarId) return false;
   rt.state = 'active';
-  rt.wave = 1;
+  rt.wave = 0;
+  Object.assign(run.data, { clock: 0, waiting: 0 });
   runtime.ritual.activeAltarId = rt.id;
   const cars = runtime.leagues.outlaws.filter(c => c.ritualId === rt.id), turn = random() * 2 * PI;
   cars.forEach((car, i) => {
-    const a = turn + i / cars.length * 2 * PI, stop = towards(rt, a, rt.r * (car.ghost ? .5 : .74));
-    Object.assign(car, { state: 'escort', stop, from: { x: stop.x + 420 * cos(a + .5), y: stop.y + 420 * sin(a + .5) }, slide: SLIDE_SECONDS, label: car.ghost ? 'Ghost Car' : 'Armoured Car' });
+    const a = turn + i / cars.length * 2 * PI, stop = towards(rt, a, rt.r * (car.ghost ? .3 : .5));
+    Object.assign(car, { state: 'escort', stop, from: { x: stop.x + 420 * cos(a + .5), y: stop.y + 420 * sin(a + .5) }, slide: SLIDE_SECONDS, openAt: 2.5 + 7 * i / cars.length, label: car.ghost ? 'Ghost Car' : 'Armoured Car' });
     car.pts = [car.from, stop];
     Object.assign(car, car.from);
   });
@@ -427,34 +559,31 @@ function startConvoyRitual(rt) {
   run.carsArmedThisRitual = 0;
   run.carsTotalThisRitual = cars.filter(c => !c.ghost).length;
   run.data.tributeBefore = runtime.ritual.tribute;
-  ambush(rt, rt, 16);
   if (rt.id === 4) raiseGhosts(rt, run.data.fallen.slice(-6));
   audio.playRitualBell();
   audio.playOutlawSiren();
-  showLootBanner(`RITUAL ${rt.id} · Arm all ${run.carsTotalThisRitual} Outlaw cars`, 'text-rose-300');
+  showLootBanner(`RITUAL ${rt.id} · Survive the flood`, 'text-rose-300');
   return true;
 }
 
+/** Every further ritual has tougher monsters. */
+function harden(rt, mobs: Record<string, any>[]) {
+  const k = RITUAL_LIFE[rt.id - 1];
+  for (const e of mobs) for (const key of ['hp', 'maxHp', 'es', 'maxEs']) e[key] *= k;
+  return mobs;
+}
+
 function ambush(rt, at: Point, count: number) {
-  const run = runtime.deepEcho, mobs = spawnRing(at, round(count * (1 + run.totals.pack / 100)), 130, runtime.biome.mobs,
-    { ritualWaveId: rt.id, isOutlaw: true, outlawRole: 'courier', customName: 'Outlaw Ambusher' }, 1);
+  const mobs = harden(rt, spawnRing(at, dense(count), 170, runtime.biome.mobs,
+    { ritualWaveId: rt.id, isOutlaw: true, outlawRole: 'courier', customName: 'Outlaw Ambusher', hunter: true }, 1));
   Object.assign(mobs[0], { outlawRole: 'enforcer', name: pick(['Bonecutter', 'Red Ledger', 'Slag', 'Widowmaker']) + ', Convoy Lieutenant' });
 }
 
 function raiseGhosts(at: Point, fallen: { type: string; name: string }[]) {
   fallen.forEach(({ type, name }, i) => {
     const p = towards(at, i / fallen.length * 2 * PI, 210);
-    spawnLeagueMob(p.x, p.y, type, 'rare', { ritualWaveId: 4, echoGhost: true, customName: 'Ghost of ' + name });
+    spawnLeagueMob(p.x, p.y, type, 'rare', { ritualWaveId: 4, echoGhost: true, hunter: true, customName: 'Ghost of ' + name });
   });
-}
-
-function armCar(car) {
-  if (car.ghost || car.state !== 'dormant') return false;
-  car.state = 'escort';
-  car.arm = ARM_SECONDS;
-  car.label = 'Arming';
-  audio.playExpeditionFuse();
-  return true;
 }
 
 function updateConvoy(dt: number) {
@@ -468,6 +597,19 @@ function updateConvoy(dt: number) {
     p.x = rt.x + (p.x - rt.x) / d * limit;
     p.y = rt.y + (p.y - rt.y) / d * limit;
   }
+  data.clock += dt;
+  if (rt.wave < WAVES && data.clock >= rt.wave * WAVE_SECONDS) {
+    data.waiting += dense(WAVE_MOBS[rt.id - 1]);
+    rt.wave++;
+    audio.playRitualBell();
+  }
+  const living = alive(e => e.ritualWaveId === rt.id), arrivals = min(data.waiting, 40, CONVOY_LIMIT - living);
+  if (arrivals > 0) data.waiting -= harden(rt, swarm(rt, arrivals, 200, rt.r - 40, runtime.biome.mobs, { ritualWaveId: rt.id, customName: 'Bloodsworn' })).length;
+  data.hudCd = (data.hudCd || 0) - dt;
+  if (data.hudCd <= 0) {
+    data.hudCd = .5;
+    updateHUD();
+  }
   const scale = rewardScale(run);
   for (const car of runtime.leagues.outlaws) {
     if (car.ritualId !== rt.id) continue;
@@ -480,24 +622,26 @@ function updateConvoy(dt: number) {
         car.state = car.ghost ? 'finale' : 'dormant';
         if (car.ghost) raiseGhosts(car, [{ type: 'archer', name: 'the Driver' }]);
       }
+    } else if (car.state === 'dormant' && data.clock >= car.openAt) {
+      Object.assign(car, { state: 'escort', arm: OPEN_SECONDS, label: 'Opening' });
+      audio.playExpeditionFuse();
     } else if (car.arm > 0) {
       car.arm = max(0, car.arm - dt);
-      car.progress = 1 - car.arm / ARM_SECONDS;
+      car.progress = 1 - car.arm / OPEN_SECONDS;
       if (car.arm) continue;
       car.state = 'finale';
-      car.label = 'Armed';
+      car.label = 'Open';
       run.carsArmedThisRitual++;
       data.armed++;
-      rt.wave++;
       run.contrabandBonus += .12 * scale;
       runtime.ritual.tribute += round(90 * scale);
       runtime.effects.push({ type: 'nova', x: car.x, y: car.y, r: 130, life: .4, maxLife: .4, color: '#fbbf24' });
       audio.playOutlawSiren();
-      ambush(rt, towards(car, Math.atan2(rt.y - car.y, rt.x - car.x), 110), 13);
+      ambush(rt, towards(car, Math.atan2(rt.y - car.y, rt.x - car.x), 110), CAR_MOBS[rt.id - 1]);
       updateHUD();
     }
   }
-  if (run.carsArmedThisRitual < run.carsTotalThisRitual || alive(e => e.ritualWaveId === rt.id)) return;
+  if (rt.wave < WAVES || data.waiting || run.carsArmedThisRitual < run.carsTotalThisRitual || alive(e => e.ritualWaveId === rt.id)) return;
   rt.state = 'done';
   runtime.ritual.activeAltarId = null;
   runtime.ritual.completed++;
@@ -551,15 +695,16 @@ export function deepEchoStatus(): [LeagueArt | null, string] {
   if (run.completed) return [null, 'Echo answered · [T] Return to the Sanctuary'];
   switch (run.nodeId) {
     case 'usurpers_wake': return [null, `Exiles Remaining: ${run.exilesTotal - run.exilesKilled} / ${run.exilesTotal}`];
-    case 'unbroken_fog': return ['delirium', `Kill ${run.data.boss.name} • Phase ${run.deliriumPhase + 1} / 3`];
+    case 'unbroken_fog': return ['delirium', run.data.boss.sealed ? `Pillars: ${run.pillarsDestroyed} / 4 • The boss is shielded` : `Kill ${run.data.boss.name} • Phase ${run.deliriumPhase + 1} / 3`];
     case 'green_maw': return ['breach', run.breachHandOpened
       ? `Pits: ${run.abyssPitsCleared} / ${run.abyssPitsTotal} | Bosses: ${run.breachBossesKilled} / ${run.breachBossesTotal}`
       : 'Reach the giant hand at the centre · [F] Open'];
-    case 'mourning_engine': return ['afterlight', run.trainStarted
+    case 'mourning_engine': return ['afterlight', run.data.wardens
+      ? `Wardens slain: ${run.data.wardens.filter((e: Enemy) => e.dead).length} / 3 • Cargo: ${run.cargoLootBuffer.length}` : run.trainStarted
       ? `Depot: ${floor(run.trainProgress * 100)}% • Tether: ${Math.ceil(run.tetherGrace * 100)}% • Cargo: ${run.cargoLootBuffer.length}`
       : `Track Remnants: ${run.remnantsChosen.length} / 3 [F] • Pull the lever at the train [F]`];
     case 'blood_convoy': return ['ritual', run.activeRitualIdx === null ? `Ritual ${run.ritualsCompleted} / ${run.ritualsTotal} • Find the next altar`
-      : `Ritual ${run.activeRitualIdx + 1} / ${run.ritualsTotal} • Cars Armed: ${run.carsArmedThisRitual} / ${run.carsTotalThisRitual}`];
+      : `Ritual ${run.activeRitualIdx + 1} / ${run.ritualsTotal} • Wave ${runtime.leagues.rituals[run.activeRitualIdx].wave} / ${WAVES} • Cars Open: ${run.carsArmedThisRitual} / ${run.carsTotalThisRitual}`];
   }
 }
 
@@ -578,8 +723,6 @@ export function interactDeepEcho(point?: Point) {
       return near(train) && startTrain();
     }
     case 'blood_convoy': {
-      const car = runtime.leagues.outlaws.filter(c => c.state === 'dormant' && near(c)).sort((a, b) => distance(a, p) - distance(b, p))[0];
-      if (car) return armCar(car);
       const rt = runtime.leagues.rituals.find(r => near(r) && r.state !== 'guarded' && r.state !== 'active');
       if (rt?.state === 'done') { openModal('ritual'); return true; }
       return !!rt && startConvoyRitual(rt);
@@ -592,6 +735,7 @@ export function onDeepEchoEnemyKilled(e: Enemy) {
   const run = runtime.deepEcho;
   if (!run || run.objectiveFailed) return;
   if (e.isBoss && run.nodeId === 'unbroken_fog' && !run.completed) onFogBossKilled(e);
+  if (e.echoPillar) onPillarKilled(e);
   if (e.echoSquad) onExileKilled(e);
   if (e.echoBoss) {
     run.breachBossesKilled++;
@@ -612,7 +756,7 @@ export function deepEchoPings(): (Point & { color: string })[] {
   const live = (test: (e: Enemy) => unknown, color: string) => runtime.enemies.filter(e => !e.dead && test(e)).map(({ x, y }) => ({ x, y, color }));
   switch (run.nodeId) {
     case 'usurpers_wake': return run.exilesTotal - run.exilesKilled <= 5 ? live(e => e.echoSquad, '#fb7185') : [];
-    case 'unbroken_fog': return live(e => e.isBoss, '#e9e4ff');
+    case 'unbroken_fog': return run.data.boss.sealed ? live(e => e.echoPillar, '#c4b5fd') : live(e => e.isBoss, '#e9e4ff');
     case 'green_maw': return run.breachHandOpened
       ? [...runtime.leagues.abysses.filter(a => a.state === 'fighting').map(a => ({ x: a.headX, y: a.headY, color: '#4ade80' })), ...live(e => e.echoBoss, '#e879f9')]
       : [{ x: runtime.leagues.breaches[0].x, y: runtime.leagues.breaches[0].y, color: '#4ade80' }];

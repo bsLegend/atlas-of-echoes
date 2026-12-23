@@ -175,7 +175,7 @@ export interface CurrencyDef {
 }
 
 export type LayoutArchetypeId = 'open_basin' | 'linear_strand' | 'concentric_mesa' | 'city_grid'
-  | 'tunnel_loop' | 'hybrid_zones' | 'indoor_cathedral' | 'cellular_cavern' | 'shard_spiral';
+  | 'tunnel_loop' | 'hybrid_zones' | 'indoor_cathedral' | 'cellular_cavern' | 'shard_spiral' | 'arena';
 
 export interface RoomAnchor {
   x: number; y: number; w: number; h: number; cx: number; cy: number;
@@ -726,6 +726,16 @@ export interface CursedGroundZone {
 
 export interface Enemy {
   siphonUntil?: number;
+  /** Chases the player from any distance and around walls, see engine/hunt.ts. */
+  hunter?: boolean;
+  huntCd?: number;
+  huntClear?: boolean;
+  /** Immune to all damage. */
+  sealed?: boolean;
+  /** A stationary pillar of the Unbroken Fog that keeps the boss sealed. */
+  echoPillar?: boolean;
+  /** Spawned around the moving cargo train, removed once far behind it. */
+  echoSwarm?: boolean;
   curses?: ActiveCurse[];
   hextouchReady?:Record<string,number>;
   malignantMadness?:number;
@@ -1288,6 +1298,7 @@ export interface DeepEchoRun {
   exilesKilled?: number;
   // Node 2: Unbroken Fog
   deliriumPhase?: number; // 0, 1 (66%), 2 (33%)
+  pillarsDestroyed?: number; // the boss is immune until all four are gone
   // Node 3: Green Maw
   breachHandOpened?: boolean;
   breachExpansion?: number; // 0..1

@@ -300,12 +300,13 @@ export function onLeagueEnemyKilled(e) {
     const rtLb = getLeagueBonuses(rt?.blessedPets || []);
     const tribBase = (e.isLeagueBoss ? 80 : e.rarity==='rare' ? 28 : e.rarity==='magic' ? 12 : 6);
     const dropMult = Math.max(1, rt?.dropMult || 1);
-    const trib = Math.round(tribBase * (1 + rtLb.ritualTribute)) * dropMult;
+    // The Blood Convoy spreads its tribute over many more monsters.
+    const trib = Math.round(tribBase * (runtime.deepEcho ? .2 : 1) * (1 + rtLb.ritualTribute)) * dropMult;
     runtime.ritual.tribute += trib;
     recordLeagueQuestProgress('ritual', 'ritualKills', 1);
     recordLeagueQuestProgress('ritual', 'ritualTotalTribute', trib);
     spawnFloater(e.x, e.y - 18, `+${trib} \uE106${dropMult>1?` (${dropMult}×!)`:''}`, '#fb7185', dropMult >= 3);
-    updateHUD();
+    if (!runtime.deepEcho) updateHUD();
   }
   if (e.isLegion && e.legionId) {
     const lg = (runtime.leagues?.legions || []).find(l => l.id === e.legionId);

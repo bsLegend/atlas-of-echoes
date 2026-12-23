@@ -330,6 +330,15 @@ class Layout {
     }
   }
 
+  // One open square with the boss in the middle and room for a pillar in every corner.
+  arena() {
+    this.rect(50,50,68,68);
+    this.anchor(50,79);
+    for (const [x,y] of [[24,24],[76,24],[24,76],[76,76],[36,36],[64,36],[36,64],[64,64],[24,50],[76,50],[50,24],[50,37],[37,50],[63,50]])
+      this.anchor(x,y,16);
+    this.anchor(50,50,20);
+  }
+
   // A convex polygon with five to seven uneven corners.
   shard(cx: number, cy: number, r: number) {
     const n = this.int(5,7), spin = this.rand()*tau;
@@ -403,6 +412,7 @@ function buildLayout(config: LayoutConfig) {
     case 'indoor_cathedral': layout.cathedral(); break;
     case 'cellular_cavern': layout.cavern(); break;
     case 'shard_spiral': layout.spiral(); break;
+    case 'arena': layout.arena(); break;
   }
   return layout.finish();
 }

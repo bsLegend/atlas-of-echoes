@@ -197,7 +197,7 @@ function drawMirageMarker() {
 // Approximate the projected silhouette including the depth of each model.
 const handLabel = br => br.emerald ? 'Giant Breach Hand [F]' : 'Breach Hand (Touch)';
 const ritualLabel = rt => runtime.deepEcho
-  ? `Cars Armed ${runtime.deepEcho.carsArmedThisRitual} / ${runtime.deepEcho.carsTotalThisRitual}` : `Wave ${rt.wave}/${rt.maxWaves}`;
+  ? `Cars Open ${runtime.deepEcho.carsArmedThisRitual} / ${runtime.deepEcho.carsTotalThisRitual}` : `Wave ${rt.wave}/${rt.maxWaves}`;
 
 function propLabel(id: LeagueArt, x: number, y: number, height = labelHeights[id]) {
   const size = leagueSizes[id];
@@ -370,7 +370,7 @@ export function render() {
         if (cv.state === 'dormant') {
           const s = propLabel('outlaw', cv.x, cv.y);
           const isBounty = !!cv.isBounty;
-          drawWorldLabel(s.x, s.y, cv.echoCar ? 'Armoured Car · Arm [F]' : isBounty ? '\uE108 Rare Bounty Convoy [F]' : 'Outlaw Convoy [F]', isBounty ? '#fde047' : '#fbbf24', 'outlaw');
+          drawWorldLabel(s.x, s.y, cv.echoCar ? 'Armoured Car' : isBounty ? '\uE108 Rare Bounty Convoy [F]' : 'Outlaw Convoy [F]', isBounty ? '#fde047' : '#fbbf24', 'outlaw');
         } else if (cv.state === 'escort' || cv.state === 'finale') {
           const s = propLabel('outlaw', cv.x, cv.y);
           const statusTag = (cv.state === 'escort' && cv.inZone === false)
@@ -793,7 +793,7 @@ export function render() {
         const isBounty = !!cv.isBounty;
         ctx.drawImage(SpriteBank.getGlow(isBounty ? '#fde047' : '#fbbf24', isBounty ? 0.65 : 0.50, isBounty ? 136 : 118), cv.x - (isBounty ? 68 : 59), cv.y - (isBounty ? 68 : 59));
         drawLeagueProp(ctx, 'outlaw', cv.x, cv.y);
-        drawWorldLabel(cv.x, cv.y - 84, cv.echoCar ? 'Armoured Car · Arm [F]' : isBounty ? '\uE108 Rare Bounty Convoy [F]' : 'Outlaw Convoy [F]', isBounty ? '#fde047' : '#fbbf24', 'outlaw');
+        drawWorldLabel(cv.x, cv.y - 84, cv.echoCar ? 'Armoured Car' : isBounty ? '\uE108 Rare Bounty Convoy [F]' : 'Outlaw Convoy [F]', isBounty ? '#fde047' : '#fbbf24', 'outlaw');
       } else if (cv.state === 'escort' || cv.state === 'finale') {
         const inZ = cv.state === 'finale' || cv.inZone !== false;
         const surging = cv.state === 'escort' && inZ && !!cv.overdriveMode;
@@ -1324,6 +1324,7 @@ export function render() {
     const e = runtime.enemies[i];
     if (e.x < runtime.cam.x-130 || e.x > runtime.cam.x+vw+130 || e.y < runtime.cam.y-130 || e.y > runtime.cam.y+vh+130) continue;
     considerTarget(e);
+    if (e.echoPillar) { drawLeagueProp(ctx, 'legion', e.x, e.y); continue; }
 
     // Contact shadow
     ctx.fillStyle = 'rgba(0,0,0,0.48)';

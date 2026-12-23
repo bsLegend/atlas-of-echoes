@@ -398,6 +398,7 @@ export const Engine3D = {
         this._leaguePool('pit');
       }
       if (leagues.rituals?.length) this._leaguePool('ritual');
+      if (runtime.deepEcho?.data.pillars) this._leaguePool('legion');
       if (leagues.legions?.length) for (const id of ['legion','hoard'] as const) this._leaguePool(id);
       if (leagues.expeditions?.length) for (const id of ['expedition','charge','remnant','runic','cache','digSite'] as const) this._leaguePool(id);
       if (leagues.outlaws?.length) for (const id of ['outlaw','vault'] as const) this._leaguePool(id);
@@ -809,6 +810,8 @@ export const Engine3D = {
         rig.mat.emissiveIntensity = e.hitFlash > 0 ? .9 : e.brokenOut ? .85 : e.inStasis ? .23 : 0;
         continue;
       }
+      // Drawn as a monolith together with the league props.
+      if (e.echoPillar) continue;
       actors.mob(e, facing, dt, t, pixelScale, enemyGlow);
       if (e.rogueExile || e.isBoss || e.isLeagueBoss || e.rarity === 'rare' || e.rarity === 'magic') {
         const magic = e.rarity === 'magic' && !e.isBoss && !e.isLeagueBoss && !e.rogueExile;
@@ -1017,6 +1020,20 @@ export const Engine3D = {
           placeRing(rt.x, 2.9, rt.y, rt.r, '#fb7185', 0.94);
         }
       });
+
+      // DEEP ECHO: pillars that shield the boss of the Unbroken Fog
+      const fogBoss = runtime.deepEcho?.data.boss;
+      if (fogBoss?.sealed) {
+        placeDisc(fogBoss.x, 1.9, fogBoss.y, 120, '#a78bfa', .28);
+        placeRing(fogBoss.x, 2.6, fogBoss.y, 120 + 5*Math.sin(t*3), '#e9e4ff', .95);
+        for (const e of runtime.deepEcho.data.pillars) {
+          if (e.dead) continue;
+          placeBeam3D(e.x, e.y, fogBoss.x, fogBoss.y, 4, 5, '#c4b5fd', .5 + .2*Math.sin(t*5));
+          if (Math.hypot(e.x - p.x, e.y - p.y) > 1500) continue;
+          placeProp('legion', e.x, e.y).getObjectByName('orbit').rotation.y = t * .9;
+          placeRing(e.x, 2.4, e.y, e.r + 14, e.hitFlash > 0 ? '#ffffff' : '#c4b5fd', .95);
+        }
+      }
 
       // LEGION: Timeless Monoliths, Stasis Breakout Arena & Released War Hoards
       (runtime.leagues.legions || []).forEach(lg => {

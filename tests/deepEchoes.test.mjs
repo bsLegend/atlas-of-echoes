@@ -10,6 +10,7 @@ const { updateDeepEcho, interactDeepEcho } = await load('engine/leagues/deepEcho
 const { deliriumMitigation, deliriumDamage } = await load('engine/leagues/delirium');
 const { generateEndgameMap, enterHideout } = await load('engine/mapGen');
 const { isWalkable } = await load('engine/placement');
+const { huntDirection } = await load('engine/hunt');
 const { collectDrop } = await load('engine/pickup');
 const { mitigateElements } = await load('engine/ascendancyEffects');
 const { passesLootFilter } = await load('engine/loot');
@@ -166,12 +167,33 @@ test('modifiers reach combat', () => {
   assert.equal(computeDeepEchoTotals(null).rewardMultPct, 0);
 });
 
+test('sixty-four exiles hunt the player from anywhere on the map', () => {
+  start('usurpers_wake');
+  assert.equal(r.enemies.length, 64);
+  const leaders = r.enemies.filter(e => e.rogueExile.isPossessed), rest = r.enemies.filter(e => !e.rogueExile.isPossessed);
+  assert.equal(leaders.length, 8);
+  const mean = (list, key) => list.reduce((n, e) => n + e[key], 0) / list.length;
+  assert.ok(mean(leaders, 'speed') > 1.4 * mean(rest, 'speed') && mean(leaders, 'atkSpeedMult') > 1.6 * mean(rest, 'atkSpeedMult'));
+  assert.ok(r.enemies.every(e => e.hunter && Math.hypot(e.x - r.player.x, e.y - r.player.y) > 500));
+  for (const e of r.enemies) {
+    const at = { x: e.x, y: e.y, hunter: true };
+    let dist = Infinity;
+    for (let i = 0; i < 1500 && dist > 60; i++) {
+      dist = Math.hypot(r.player.x - at.x, r.player.y - at.y);
+      const way = huntDirection(at, r.player, dist, .05), nx = at.x + way.x * 10, ny = at.y + way.y * 10;
+      if (isWalkable(nx, at.y)) at.x = nx;
+      if (isWalkable(at.x, ny)) at.y = ny;
+    }
+    assert.ok(dist <= 60, 'every exile finds a way around the walls');
+  }
+});
+
 test("the Usurpers' Wake holds linked exile squads and ends with the last one", () => {
   start('usurpers_wake', ['de_pre_pack', 'de_pre_rares']);
   const echo = r.deepEcho;
   assert.ok(r.enemies.length > 30 && r.enemies.every(e => e.rogueExile && e.echoSquad));
   assert.ok(r.enemies.every(e => isWalkable(e.x, e.y)));
-  assert.equal(r.enemies.filter(e => e.rogueExile.isPossessed).length, 5);
+  assert.equal(r.enemies.filter(e => e.rogueExile.isPossessed).length, 13);
   const [first, second] = r.enemies;
   assert.equal(first.echoSquad, second.echoSquad);
   second.hp = second.maxHp / 2;
@@ -188,6 +210,20 @@ test("the Usurpers' Wake holds linked exile squads and ends with the last one", 
 test('the Unbroken Fog caps mitigation, answers at two thirds and pays when the boss dies', () => {
   start('unbroken_fog');
   const { boss } = r.deepEcho.data, trash = r.enemies.find(e => e.rarity === 'normal');
+  assert.ok(Math.hypot(boss.x - 3232, boss.y - 3232) < 40, 'the boss stands in the middle');
+  const pillars = r.enemies.filter(e => e.echoPillar);
+  assert.equal(pillars.length, 4);
+  assert.equal(deliriumMitigation(boss), 0, 'the pillars shield the boss');
+  Object.assign(r.player, { x: boss.x + 200, y: boss.y });
+  r.effects.length = r.enemyProjs.length = 0;
+  let attacks = 0;
+  for (let i = 0; i < 40; i++) { run(1); attacks += Number(r.effects.length + r.enemyProjs.length > 0); r.effects.length = r.enemyProjs.length = 0; }
+  assert.ok(attacks >= 14, 'the boss attacks all the time');
+  for (const pillar of pillars) {
+    assert.equal(boss.sealed, true);
+    slay(e => e === pillar);
+  }
+  assert.equal(boss.sealed, false);
   assert.ok(deliriumMitigation(boss) >= .08 && deliriumMitigation(trash) >= .05);
   assert.ok(deliriumMitigation(boss) < .35 && deliriumMitigation(trash) < .28);
   assert.ok(Math.abs(deliriumDamage(boss) - 1.4) < 1e-9);
@@ -219,7 +255,8 @@ test('the Green Maw opens every pit, never the Depths, and banks its loot', () =
     most = Math.max(most, r.enemies.filter(e => !e.dead && e.isBreach).length);
     if (t % 5 === 4) slay(() => true);
   }
-  assert.ok(most <= 95, 'swarm cap');
+  assert.ok(most > 200 && most <= 460, 'swarm cap');
+  assert.equal(echo.abyssPitsTotal, 16);
   assert.ok(echo.breachExpansion > .75);
   assert.equal(echo.abyssPitsCleared, echo.abyssPitsTotal);
   assert.equal(echo.breachBossesKilled, 3);
@@ -262,11 +299,19 @@ test('the cargo reaches the depot and erupts there', () => {
   while (!echo.completed && seconds < 400) {
     updateDeepEcho(.1);
     seconds += .1;
-    assert.ok(echo.trainSpeed <= 122);
+    assert.ok(echo.trainSpeed <= 336);
     assert.ok(isWalkable(train.curX, train.curY), 'the rail stays on the ground');
     Object.assign(r.player, { x: train.curX, y: train.curY });
-    if (Math.round(seconds * 10) % 50 === 0) slay(() => true);
+    if (Math.round(seconds * 10) % 50 === 0) slay(e => !e.isLeagueBoss);
+    if (echo.data.wardens) break;
   }
+  assert.ok(seconds < 60, 'a fast ride');
+  assert.equal(echo.data.wardens.length, 3);
+  slay(e => e === echo.data.wardens[0]);
+  run(1);
+  assert.equal(r.mapCompleted, false, 'the cargo waits for all three Wardens');
+  slay(() => true);
+  run(.2);
   assert.equal(r.mapCompleted, true);
   assert.ok(r.leagues.expeditions[0].chests.every(c => c.opened));
   const before = r.groundLoot.length;
@@ -274,7 +319,7 @@ test('the cargo reaches the depot and erupts there', () => {
   assert.ok(r.groundLoot.length > before + 40);
 });
 
-test('the Blood Convoy needs every car and all four rituals', () => {
+test('the Blood Convoy floods four ever harder rituals while its cars open themselves', () => {
   start('blood_convoy', ['de_pre_events']);
   const echo = r.deepEcho, { rituals, outlaws } = r.leagues;
   assert.equal(rituals.length, 4);
@@ -285,20 +330,19 @@ test('the Blood Convoy needs every car and all four rituals', () => {
     assert.equal(interactDeepEcho(), true);
     if (i === 3) assert.ok(r.enemies.some(e => e.echoGhost));
     run(1);
+    assert.equal(r.enemies.filter(e => !e.dead && e.name === 'Bloodsworn').length, [200, 260, 330, 400][i]);
+    assert.equal(rt.wave, 1);
     const cars = outlaws.filter(c => c.ritualId === rt.id && !c.ghost);
     assert.equal(cars.length, [2, 3, 3, 4][i] + 1);
+    assert.ok(cars.every(car => isWalkable(car.x, car.y)));
     slay(e => e.ritualWaveId);
     run(.5);
-    assert.equal(rt.state, 'active', 'unarmed cars keep the circle closed');
-    for (const car of cars) {
-      assert.ok(isWalkable(car.x, car.y));
-      Object.assign(r.player, { x: car.x, y: car.y });
-      assert.equal(interactDeepEcho(car), true);
-      assert.equal(echo.carsArmedThisRitual, cars.indexOf(car));
-      run(1.9);
-    }
-    slay(e => e.ritualWaveId);
-    run(.2);
+    assert.equal(rt.state, 'active', 'further waves keep the circle closed');
+    run(12);
+    assert.equal(rt.wave, 4);
+    assert.equal(echo.carsArmedThisRitual, cars.length);
+    assert.ok(r.enemies.filter(e => !e.dead && e.ritualWaveId).length <= 1100 + cars.length * 80 + 12, 'crowd limit');
+    for (let n = 0; n < 40 && rt.state === 'active'; n++) { slay(e => e.ritualWaveId); run(.2); }
     assert.equal(rt.state, 'done');
   }
   assert.equal(r.mapCompleted, true);

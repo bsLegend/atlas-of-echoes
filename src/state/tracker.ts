@@ -1,7 +1,7 @@
 import type { CharacterTracker, LeagueRunKey } from '../types';
 import { CURRENCIES } from '../data/currencies';
 import { BOSS_REALMS } from '../data/leagues';
-import { state } from './store';
+import { runtime, state } from './store';
 
 export const LEAGUE_RUN_KEYS: readonly LeagueRunKey[] = [
   'breach',
@@ -152,7 +152,7 @@ export function ensureTracker(): CharacterTracker | null {
 export function recordCurrencyDrop(curId: string, amt = 1): void {
   if (!curId || !(CURRENCIES as Record<string, any>)[curId]) return;
   const add = Math.max(0, Math.floor(Number(amt) || 0));
-  if (add <= 0) return;
+  if (add <= 0 || runtime.deepEcho?.lootless) return;
   const t = ensureTracker();
   if (!t) return;
   t.currencyDrops[curId] = (t.currencyDrops[curId] || 0) + add;

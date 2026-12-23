@@ -89,5 +89,5 @@ export type MonsterLook = ReturnType<typeof monsterLook>;
 
 export function monsterScale(e: Enemy) {
   return (e.isBoss || e.deliriumBoss==='kosis' ? 2.15 : e.isLeagueBoss ? 1.55 :
-    e.rarity==='rare' || e.rogueExile ? 1.28 : 1) * (e.mods?.some(m=>m.id==='gargantuan') ? 1.28 : 1);
+    e.rarity==='rare' || e.rogueExile ? 1.28 : 1) * (e.mods?.some(m=>m.id==='gargantuan') ? 1.28 : 1) * (e.bodyScale || 1);
 }

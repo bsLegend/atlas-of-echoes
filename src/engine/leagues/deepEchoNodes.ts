@@ -10,7 +10,7 @@ import type { Enemy, GeneratedLayout, RitualOffer } from '../../types';
 import { setLeaguePill, showLootBanner, updateHUD } from '../../ui/hud';
 import { openModal } from '../../ui/modals/modalManager';
 import { populateMap } from '../mapGen';
-import { isWalkable } from '../placement';
+import { carveArena, isWalkable } from '../placement';
 import { fireEnemyProjectile } from '../combat';
 import { spawnEchoExile } from '../rogueExiles';
 import { spawnFloater } from '../update';
@@ -20,7 +20,7 @@ import { burstFog, startUnbrokenFog, updateDelirium } from './delirium';
 import { aggregateExpeditionMods, detonateExpeditionCharge } from './expedition';
 import { dropLegionReward } from './legion';
 import { rollExperimentalModId } from './outlaw';
-import { onPinnacleEnemyKilled, pinnaclePings, pinnacleStatus, populatePinnacle, startPinnacle, updatePinnacle } from './pinnacleBoss';
+import { onPinnacleEnemyKilled, pinnaclePings, pinnacleStatus, populatePinnacle, updatePinnacle } from './pinnacleBoss';
 import { rollRitualOfferings } from './ritual';
 import { getLeagueBonuses, spawnLeagueMob } from './shared';
 
@@ -116,9 +116,13 @@ export function populateDeepEcho(layout: GeneratedLayout) {
 
 // ---- Node 1: The Usurpers' Wake ----
 
+const COURT_RADIUS = 1500, STASIS_RADIUS = 1380;
+
 function populateUsurpers() {
-  const run = runtime.deepEcho, middle = { x: runtime.mapW * TILE_SIZE / 2, y: runtime.mapH * TILE_SIZE / 2 };
-  runtime.leagues.legions.push({ id: 'echo', ...middle, state: 'dormant', radius: 0, scale: 2.4 });
+  const run = runtime.deepEcho, { x, y } = carveArena(COURT_RADIUS);
+  Object.assign(runtime.player, { x, y: y + COURT_RADIUS - 160 });
+  runtime.portalPos = { x, y: y + COURT_RADIUS - 80 };
+  runtime.leagues.legions.push({ id: 'echo', x, y, state: 'dormant', radius: 0, scale: 2.4 });
   Object.assign(run, { pylonActivated: false, stasisExiles: [], exilesTotal: dense(60), exilesKilled: 0 });
 }
 
@@ -128,8 +132,12 @@ function activatePylon() {
   pylon.state = 'stasis';
   // Even steps between 6 and 35 seconds, dealt out at random, never let the whole crowd loose at once.
   const delays = Array.from({ length: total }, (_, i) => 6 + 29 * (i + random()) / total).sort(() => random() - .5);
-  for (let placed = 0, ring = 300; placed < total; ring += 170) {
-    const count = min(total - placed, floor(2 * PI * ring / 165)), turn = random() * 2 * PI;
+  // Five rings with the same gap between neighbours fill the whole circle.
+  const rings = [340, 567, 795, 1022, 1250], sum = rings.reduce((a, b) => a + b);
+  let placed = 0, share = 0;
+  for (const ring of rings) {
+    share += ring;
+    const count = round(total * share / sum) - placed, turn = random() * 2 * PI;
     for (let i = 0; i < count; i++, placed++) {
       const at = towards(pylon, turn + i / count * 2 * PI, ring);
       const e = spawnEchoExile(at.x, at.y, floor(placed * leaders / total) !== floor((placed + 1) * leaders / total));
@@ -139,8 +147,8 @@ function activatePylon() {
       e.stasis = { enemyId: e.id, inStasis: true, stasisHp: shell, stasisMaxHp: shell, breakDelay: delays[placed], breakRemaining: delays[placed] };
       run.stasisExiles.push(e.stasis);
     }
-    pylon.radius = ring + 90;
   }
+  pylon.radius = STASIS_RADIUS;
   runtime.totalMapMobs = runtime.enemies.length;
   runtime.effects.push({ type: 'nova', x: pylon.x, y: pylon.y, r: pylon.radius, life: .9, maxLife: .9, color: '#fbbf24' });
   audio.playRitualBell();
@@ -416,6 +424,8 @@ function updateMaw(dt: number) {
 // The train ignores monster action speed. It outruns a slow hero, so it falls back to TRAIN_WAIT
 // while the hero trails near the edge of the ring or outside it.
 const TRAIN_SPEED = 336, TRAIN_WAIT = 112, TETHER_RADIUS = 650, SWARM_MOBS = 170, SWARM_BURST = 16;
+/** Monsters per buried marker, against an ordinary expedition. */
+const SITE_HORDE = 3;
 const WARDENS = ['Olmec, Warden of the Depot', 'Sister Cinder, the Last Mourner', 'The Gilded Stoker'];
 
 /** Rounds the corners of the rail. Every new point lies on the old, walkable line. */
@@ -439,10 +449,10 @@ function populateEngine(route: Point[]) {
   const run = runtime.deepEcho, pts = roundCorners(route), at = [0];
   for (let i = 1; i < pts.length; i++) at.push(at[i - 1] + distance(pts[i - 1], pts[i]));
   const rail = { pts, at }, length = at[at.length - 1], platform = railPoint(rail, 240);
-  const count = min(12, 9 + run.totals.extraEvents + Number(run.totals.pack > 0));
+  const count = 2 * min(12, 9 + run.totals.extraEvents + Number(run.totals.pack > 0));
   const sites = Array.from({ length: count }, (_, i) => {
     const d = 900 + (length - 1650) * i / (count - 1), p = railPoint(rail, d);
-    return { d, ...towards(p, p.angle + (i % 2 ? PI / 2 : -PI / 2), 120), major: i % 3 === 2 };
+    return { d, ...towards(p, p.angle + (i % 2 ? PI / 2 : -PI / 2), 120), major: i % 6 === 5 };
   });
   const dangers = [...EXPEDITION_DANGER_MODS].sort(() => random() - .5), rewards = [...EXPEDITION_REWARD_MODS].sort(() => random() - .5);
   const tiers = ['normal', 'rare', 'rare', 'relic'];
@@ -489,7 +499,7 @@ function chooseRemnant(rm) {
 
 function excavate(index: number) {
   const run = runtime.deepEcho, ex = runtime.leagues.expeditions[0], scale = rewardScale(run);
-  detonateExpeditionCharge(ex, index);
+  detonateExpeditionCharge(ex, index, SITE_HORDE);
   const chest = ex.chests[index], meta = EXPEDITION_CHEST_TIERS[chest.tier];
   const mods = aggregateExpeditionMods(ex.activeMods), relic = chest.tier === 'relic';
   chest.opened = true;
@@ -626,8 +636,37 @@ function raiseGhosts(at: Point, fallen: { type: string; name: string }[]) {
   });
 }
 
+const STANCE_WARN = 5, STANCE_HOLD = 2, STANCE_STUN = 3;
+
+/** The altar demands movement, then stillness, in turns. Each demand counts down before it is enforced. */
+function tickStance(dt: number) {
+  const run = runtime.deepEcho, p = runtime.player;
+  const s = run.stance ??= { kind: 'move', phase: 'warn', left: STANCE_WARN, fault: 0, x: p.x, y: p.y };
+  const step = distance(p, s);
+  s.x = p.x;
+  s.y = p.y;
+  s.left -= dt;
+  if (s.phase === 'warn') {
+    if (s.left > 0) return;
+    Object.assign(s, { phase: 'hold', left: STANCE_HOLD, fault: 0 });
+    audio.playPinnacleWarning();
+    return;
+  }
+  // A moment to react: .4 seconds of rest, or 90 units of movement.
+  s.fault += s.kind === 'move' ? step < 30 * dt ? dt / .4 : 0 : step / 90;
+  const failed = s.fault >= 1;
+  if (failed) {
+    p.stunT = STANCE_STUN;
+    runtime.effects.push({ type: 'nova', x: p.x, y: p.y, r: 110, life: .45, maxLife: .45, color: '#fbbf24' });
+    spawnFloater(p.x, p.y - 46, 'STUNNED', '#fbbf24', true);
+    audio.playSlam();
+  }
+  if (failed || s.left <= 0) Object.assign(s, { kind: s.kind === 'move' ? 'stand' : 'move', phase: 'warn', left: STANCE_WARN, fault: 0 });
+}
+
 function updateConvoy(dt: number) {
   const run = runtime.deepEcho, { data } = run, p = runtime.player;
+  if (run.lootless) runtime.ritual.tribute = 0;
   if (data.market > 0 && (data.market -= dt) <= 0) openModal('ritual');
   const rt = runtime.leagues.rituals.find(r => r.state === 'active');
   if (!rt) return;
@@ -637,6 +676,7 @@ function updateConvoy(dt: number) {
     p.x = rt.x + (p.x - rt.x) / d * limit;
     p.y = rt.y + (p.y - rt.y) / d * limit;
   }
+  tickStance(dt);
   data.clock += dt;
   if (rt.wave < WAVES && data.clock >= rt.wave * WAVE_SECONDS) {
     data.waiting += dense(WAVE_MOBS[rt.id - 1]);
@@ -683,6 +723,7 @@ function updateConvoy(dt: number) {
   }
   if (rt.wave < WAVES || data.waiting || run.carsArmedThisRitual < run.carsTotalThisRitual || alive(e => e.ritualWaveId === rt.id)) return;
   rt.state = 'done';
+  run.stance = null;
   runtime.ritual.activeAltarId = null;
   runtime.ritual.completed++;
   run.ritualsCompleted++;
@@ -692,7 +733,8 @@ function updateConvoy(dt: number) {
   for (const car of runtime.leagues.outlaws) if (car.ritualId === rt.id) car.state = 'done';
   if (run.ritualsCompleted === run.ritualsTotal) {
     runtime.ritual.freeRerolls += data.armed;
-    data.market = 2;
+    // Without tribute there is nothing to trade.
+    if (!run.lootless) data.market = 2;
     completeDeepEcho(rt);
   } else {
     showLootBanner(`RITUAL ${run.ritualsCompleted} / ${run.ritualsTotal} COMPLETE`, 'text-rose-300');
@@ -761,7 +803,6 @@ export function interactDeepEcho(point?: Point) {
   const near = (o: Point, size = 0) => distance(o, p) < (point ? 150 : 130) + size && (!point || distance(o, point) < 60 + size);
   switch (run.nodeId) {
     case 'usurpers_wake': return !run.pylonActivated && near(runtime.leagues.legions[0], 50) && activatePylon();
-    case 'pinnacle_boss': return !runtime.pinnacleBoss.started && near(run.data.being, 40) && startPinnacle();
     case 'green_maw': return near(runtime.leagues.breaches[0]) && openHand();
     case 'mourning_engine': {
       if (run.trainStarted) return false;
@@ -772,7 +813,7 @@ export function interactDeepEcho(point?: Point) {
     }
     case 'blood_convoy': {
       const rt = runtime.leagues.rituals.find(r => near(r) && r.state !== 'guarded' && r.state !== 'active');
-      if (rt?.state === 'done') { openModal('ritual'); return true; }
+      if (rt?.state === 'done') { if (run.lootless) return false; openModal('ritual'); return true; }
       return !!rt && startConvoyRitual(rt);
     }
   }

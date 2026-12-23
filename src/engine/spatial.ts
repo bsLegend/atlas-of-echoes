@@ -8,6 +8,10 @@ function spatialCellKey(gx: number, gy: number): number {
   return (gx + 512) * 2048 + (gy + 512);
 }
 
+/** How far a colossal body reaches beyond that of an ordinary boss. Range checks measure to its surface. */
+export const bulk = (e: { r?: number }) => Math.max(0, (e.r || 15) - 60);
+// Colossal bodies span many cells, so every search looks at them directly.
+const giants: typeof runtime.enemies = [];
 const spareCells: (typeof runtime.enemies)[] = [];
 let largestRadius = 0;
 export function rebuildSpatial() {
@@ -17,9 +21,11 @@ export function rebuildSpatial() {
     spareCells.push(cell);
   }
   runtime.spatial.clear();
+  giants.length = 0;
   for (let i=0; i<runtime.enemies.length; i++) {
     const e = runtime.enemies[i]; if (!e || e.dead || (e.inStasis && e.brokenOut)) continue;
     largestRadius = Math.max(largestRadius, e.r || 15);
+    if (bulk(e)) { giants.push(e); continue; }
     const k = spatialCellKey(Math.floor(e.x/160), Math.floor(e.y/160));
     let cell = runtime.spatial.get(k); if (!cell) { cell=spareCells.pop() ?? []; runtime.spatial.set(k, cell); }
     cell.push(e);
@@ -28,6 +34,7 @@ export function rebuildSpatial() {
 
 export function findEnemiesNear(x, y, radius, limit=80) {
   const res = [], r2 = radius*radius;
+  for (const e of giants) if (!e.dead && (e.x-x)**2 + (e.y-y)**2 <= (radius+bulk(e))**2) { res.push(e); if (res.length>=limit) return res; }
   const minX=Math.floor((x-radius)/160), maxX=Math.floor((x+radius)/160);
   const minY=Math.floor((y-radius)/160), maxY=Math.floor((y+radius)/160);
   for (let gy=minY; gy<=maxY; gy++) for (let gx=minX; gx<=maxX; gx++) {

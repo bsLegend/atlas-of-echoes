@@ -82,8 +82,18 @@ export const VERY_STRICT_HIDE_CUR = new Set(['gold', 'transmute', 'alchemy', 're
 
 export const UBER_STRICT_SHOW_CUR = new Set(['simulacrum_splinter', 'delirium_orb_currency', 'delirium_orb_unique', 'delirium_orb_gem', 'delirium_orb_map', 'delirium_orb_gear', 'exalted', 'divine', 'annulment', 'vaal', 'fracturing', 'reflecting_mist', 'volatile_vaal', 'hinekora', 'mirror', 'energy_core', 'breach_splinter', 'abyss_eye', 'abyss_bone', 'ancient_bone', 'abyss_omen', 'legion_splinter', 'expedition_artifact', 'expedition_coin', 'tower_coin', 'tower_token', 'vault_keycard', 'base_mod', 'exp_mod_warlock', 'exp_mod_vanguard', 'exp_mod_sniper', 'exp_mod_tank']);
 
+/** After a death on a free Deep Echo only a Deepecho and the uniques of the Cosmic Being still drop. */
+const forfeited = drop => !!runtime.deepEcho?.lootless && drop.kind !== 'deepecho' && !drop.prize;
+
+/** Removes forfeited drops before the magnet can pull them in. */
+export function sweepForfeitedLoot() {
+  const { groundLoot, deepEcho } = runtime;
+  if (deepEcho?.lootless) for (let i = groundLoot.length - 1; i >= 0; i--) if (forfeited(groundLoot[i])) groundLoot.splice(i, 1);
+}
+
 export function passesLootFilter(entry, filterId = (typeof state !== 'undefined' && state ? state.lootFilter : 'all')) {
-  if (!entry) return false;
+  // Sounds, banners and the drop feed all ask here first.
+  if (!entry || forfeited(entry)) return false;
   const f = LOOT_FILTER_ORDER.includes(filterId) ? filterId : 'all';
   const action = gearAction(entry, state?.lootGearRules?.[f]);
   if (action) return action !== 'hide';

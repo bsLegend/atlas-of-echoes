@@ -749,6 +749,8 @@ export interface Enemy {
   huntClear?: boolean;
   /** Immune to all damage. */
   sealed?: boolean;
+  /** Multiplies the model of a colossal boss. Its hit area follows `r`. */
+  bodyScale?: number;
   /** Set on the frozen exiles of the Usurpers' Wake. */
   stasis?: StasisExileEntry;
   /** A stationary pillar of the Unbroken Fog that keeps the boss sealed. */
@@ -1298,6 +1300,8 @@ export interface DeepEchoSaveState {
   pinnacleDefeated: boolean;
   /** Kills of the Cosmic Being. */
   pinnacleClears: number;
+  /** Places the player died in on a free attempt. Further free attempts there drop no loot. */
+  failedNodes: (DeepEchoNodeId | 'pinnacle_boss')[];
   /** True once all 5 nodes and the Cosmic Being are cleared. Enables consuming Deepechoes to repeat any node. */
   repeatUnlocked: boolean;
   /** Tracks consecutive T16 boss kills without a Deepecho drop (for optional bad-luck safety). */
@@ -1328,7 +1332,7 @@ export interface StasisExileEntry {
 /** Live state of the Cosmic Being. Null outside its arena. */
 export interface PinnacleBoss {
   active: boolean;
-  /** False while the being waits at the top of the arena. */
+  /** False while the being waits at the top of the arena. It wakes when the player comes near. */
   started: boolean;
   /** 2 from half life on, with the arena split into quadrants. */
   phase: 1 | 2;
@@ -1342,6 +1346,8 @@ export interface PinnacleBoss {
   lineVolleyTimer: number;
   rainTimer: number;
   quadrantSplit: boolean;
+  /** Seconds since the arena broke apart, null before that. */
+  splitAge: number | null;
   arenaEyes: { x: number; y: number; pupilAngle: number }[];
   defeated: boolean;
   /** Centre and radius of the arena in world units. */
@@ -1358,6 +1364,8 @@ export interface DeepEchoRun {
   nodeId: DeepEchoNodeId | 'pinnacle_boss';
   isFirstClear: boolean;
   echoItem: DeepEchoItem | null;
+  /** A free attempt after a death here. Only a Deepecho, the fragment and the uniques of the Cosmic Being can drop. */
+  lootless?: boolean;
   objectiveFailed?: boolean;
   // Node 1: Usurpers' Wake
   pylonActivated?: boolean;
@@ -1390,6 +1398,8 @@ export interface DeepEchoRun {
   carsTotalThisRitual?: number;
   tributePool?: number;
   contrabandBonus?: number;
+  /** The demand of the active altar: a countdown, then a short time in which the player must keep moving or stand still. */
+  stance?: { kind: 'move' | 'stand'; phase: 'warn' | 'hold'; left: number; fault: number; x: number; y: number } | null;
   /** computeDeepEchoTotals of the consumed Deepecho. */
   totals: import('./data/deepEchoes').DeepEchoTotals;
   /** Set once the objective is met and its rewards have dropped. */

@@ -45,7 +45,7 @@ import { updateLeagues } from './leagues/updateLeagues';
 import { updateStrongboxesAndShrines } from './mapEvents';
 
 import { collectCard } from '../state/divination';
-import { dropLootAt, pullPickup, stackNewPickups } from './loot';
+import { dropLootAt, pullPickup, stackNewPickups, sweepForfeitedLoot } from './loot';
 
 import { isWalkable } from './mapGen';
 
@@ -445,7 +445,9 @@ export function update(dt) {
   }
 
   let mx = 0, my = 0;
-  if ((p.freezeT || 0) <= 0) {
+  if (p.stunT > 0) p.stunT = Math.max(0, p.stunT - dt);
+  const helpless = p.freezeT > 0 || p.stunT > 0;
+  if (!helpless) {
     if (runtime.keys[state.controls.up]) my -= 1;
     if (runtime.keys[state.controls.down]) my += 1;
     if (runtime.keys[state.controls.left]) mx -= 1;
@@ -486,7 +488,7 @@ export function update(dt) {
     }
   }
 
-  if ((p.freezeT || 0) <= 0) {
+  if (!helpless) {
     const heldSkills = state.hotbar.filter((id, i) => {
       const code = state.skillKeys[i];
       return id && (code === 'RMB' ? runtime.mouse.right : runtime.keys[code]);
@@ -1537,6 +1539,7 @@ export function update(dt) {
 export function updateGroundLoot(dt: number) {
   const p = runtime.player;
   let collectedLoot = false;
+  sweepForfeitedLoot();
   stackNewPickups(runtime.groundLoot);
   const magnetOn = state.magnet !== false;
   for (let i=runtime.groundLoot.length-1; i>=0; i--) {

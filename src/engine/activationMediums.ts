@@ -75,7 +75,7 @@ export function updateActivationMediums(dt: number) {
     const still = gem.mediumId === 'still_attack';
     timer.cooldownRemaining = Math.max(0, timer.cooldownRemaining - dt);
     timer.distanceMovedSinceTrigger += moved;
-    if (p.freezeT > 0 || (still && stationary < 0.1)) {
+    if (p.freezeT > 0 || p.stunT > 0 || (still && stationary < 0.1)) {
       timer.attacking = false;
       continue;
     }

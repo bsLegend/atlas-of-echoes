@@ -105,6 +105,7 @@ export function createDefaultDeepEchoState(): DeepEchoSaveState {
     fragments: 0,
     pinnacleDefeated: false,
     pinnacleClears: 0,
+    failedNodes: [],
     repeatUnlocked: false,
     dryStreak: 0,
     inventory: [],
@@ -147,6 +148,7 @@ export function sanitizeDeepEchoes(raw: any): DeepEchoSaveState {
   clean.fragments = raw.fragments === undefined ? clean.clearedNodes.length : count(raw.fragments);
   clean.pinnacleDefeated = raw.pinnacleDefeated === true;
   clean.pinnacleClears = count(raw.pinnacleClears);
+  clean.failedNodes = ([...DEEP_ECHO_NODE_IDS, 'pinnacle_boss'] as const).filter(id => Array.isArray(raw.failedNodes) && raw.failedNodes.includes(id));
   clean.repeatUnlocked = clean.pinnacleDefeated && clean.clearedNodes.length === DEEP_ECHO_NODE_IDS.length;
   clean.dryStreak = count(raw.dryStreak);
   clean.socketedUid = seen.has(raw.socketedUid) ? raw.socketedUid : null;

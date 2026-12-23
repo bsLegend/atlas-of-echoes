@@ -1,6 +1,5 @@
 // The Cosmic Being: a round arena in the void, watched by eyes. The rest of the Deep Echo pipeline lives in deepEchoNodes.ts.
 import { PINNACLE } from '../../data/deepEchoes';
-import { MAP_TILES, TILE_SIZE } from '../../data/constants';
 import { computeMonsterDamage, createEnemyAiFields, rollPack } from '../../data/enemyArchetypes';
 import { PINNACLE_UNIQUES } from '../../data/uniques';
 import { audio } from '../../render/audio';
@@ -11,32 +10,39 @@ import type { Enemy } from '../../types';
 import { recordDropFeed, showLootBanner, updateHUD } from '../../ui/hud';
 import { damagePlayer } from '../combat';
 import { computeMobBaseHp } from '../mapGen';
-import { addEnemy, isWalkable } from '../placement';
+import { addEnemy, carveArena, isWalkable } from '../placement';
 import { spawnFloater } from '../update';
 import { startDread, unlockRepeats } from './deepEchoes';
 import { spawnLeagueMob } from './shared';
 
 type Point = { x: number; y: number };
-const { PI, cos, sin, hypot, min, random, floor, abs, atan2 } = Math;
+const { PI, cos, sin, hypot, min, max, random, floor, abs, atan2 } = Math;
 
 const RADIUS = 1000;
 /** Against an ordinary T17 map boss. */
-const LIFE = 6;
+const LIFE = 18;
+/** Five times the body of an ordinary map boss. */
+const SIZE = 5, BODY = 46 * SIZE;
+/** Distance from its body at which it notices the player. */
+const WAKE_RANGE = 260;
 const ROAR_SECONDS = 1.2;
-const BEAM_SPEED = .42, BEAM_WARM = 1.6, BEAM_HIT_SECONDS = .45;
+const BEAM_SPEED = 2.1, BEAM_WARM = 1.6, BEAM_HIT_SECONDS = .45;
 export const BEAM_HALF_WIDTH = 34, BEAM_FLICKER = .8;
 const LINE_WARN = 1.05, LINE_WIDTH = 64;
 const RAIN_WARN = 2.3, RAIN_SECONDS = 6.5, POCKET = 75;
+/** Seconds the player flies when the arena breaks, and the distance from the middle where the flight ends. */
+const THROW_SECONDS = .8, THROW_TO = RADIUS - 130;
+/** Half the width of the rifts between the quadrants. */
+export const RIFT = 28;
 const ADDS = 8, ADD_SECONDS = 12;
 
 const between = (a: number, b: number) => a + random() * (b - a);
 const distance = (a: Point, b: Point) => hypot(a.x - b.x, a.y - b.y);
-const angleGap = (a: number, b: number) => abs(atan2(sin(a - b), cos(a - b)));
+/** Signed way from angle `b` to angle `a`. */
+const turnTo = (a: number, b: number) => atan2(sin(a - b), cos(a - b));
 
 export function populatePinnacle() {
-  const run = runtime.deepEcho, middle = MAP_TILES * TILE_SIZE / 2 + 32, arena = { x: middle, y: middle, r: RADIUS };
-  for (let ty = 0; ty < MAP_TILES; ty++) for (let tx = 0; tx < MAP_TILES; tx++)
-    runtime.grid[ty * MAP_TILES + tx] = Number(hypot(tx * TILE_SIZE + 32 - middle, ty * TILE_SIZE + 32 - middle) <= RADIUS);
+  const run = runtime.deepEcho, arena = carveArena(RADIUS), middle = arena.x;
   runtime.explored.fill(1);
   Object.assign(runtime.player, { x: middle, y: middle + RADIUS - 200 });
   runtime.portalPos = { x: middle, y: middle + RADIUS - 110 };
@@ -44,7 +50,7 @@ export function populatePinnacle() {
   const life = computeMobBaseHp(runtime.monsterLevel, 1 + runtime.mapStats.hp / 100) * 28 * LIFE;
   const being: Enemy = {
     id: 99990, type: 'boss', biomeId: PINNACLE.biome.id, name: PINNACLE.biome.boss, rarity: 'boss', isBoss: true, sealed: true,
-    x: middle, y: middle - RADIUS + 230, r: 46, hp: life, maxHp: life, es: 0, maxEs: 0,
+    x: middle, y: middle - RADIUS + BODY + 60, r: BODY, bodyScale: SIZE, hp: life, maxHp: life, es: 0, maxEs: 0,
     dmg: computeMonsterDamage({ tier: 17, rarity: 'boss', archetype: 'boss', mapStats: runtime.mapStats }), speed: 0,
     mods: [], burn: 0, chill: 0, shock: 0, poison: 0, bleed: 0, hitFlash: 0, ...createEnemyAiFields('boss', true),
     // Its attacks all come from this file.
@@ -58,11 +64,11 @@ export function populatePinnacle() {
     return { x: middle + r * cos(a), y: middle + r * sin(a), pupilAngle: 0 };
   });
   runtime.pinnacleBoss = { active: true, started: false, phase: 1, abilityTimer: 5, activeAbility: null, beamAngle: 0, beamDir: 1,
-    beamSwitchTimer: 0, lineVolleyTimer: 3, rainTimer: 0, quadrantSplit: false, arenaEyes, defeated: false, arena, beamPower: null, rain: null };
+    beamSwitchTimer: 0, lineVolleyTimer: 3, rainTimer: 0, quadrantSplit: false, splitAge: null, arenaEyes, defeated: false, arena, beamPower: null, rain: null };
 }
 
 /** Wakes the being. It roars, then appears in the middle. */
-export function startPinnacle() {
+function startPinnacle() {
   const { data } = runtime.deepEcho, { being } = data;
   runtime.pinnacleBoss.started = true;
   data.roar = ROAR_SECONDS;
@@ -70,14 +76,15 @@ export function startPinnacle() {
   runtime.effects.push({ type: 'nova', x: being.x, y: being.y, r: 420, life: ROAR_SECONDS, maxLife: ROAR_SECONDS, color: '#c4b5fd' });
   audio.playPinnacleRoar();
   showLootBanner('THE COSMIC BEING OPENS ITS EYES', 'text-violet-200');
-  return true;
 }
 
 /** True when a step on foot would pass a barrier of phase 2. Movement skills set the position directly and ignore this. */
 export function crossesBarrier(from: Point, x: number, y: number) {
   const b = runtime.pinnacleBoss;
   if (!b?.quadrantSplit || b.defeated) return false;
-  return from.x < b.arena.x !== x < b.arena.x || from.y < b.arena.y !== y < b.arena.y;
+  // A step may leave a rift, never enter or cross it.
+  const blocked = (was: number, now: number) => was < 0 !== now < 0 || abs(now) < RIFT && abs(now) < abs(was);
+  return blocked(from.x - b.arena.x, x - b.arena.x) || blocked(from.y - b.arena.y, y - b.arena.y);
 }
 
 function hurt(mult: number, dmgType: string, source: string) {
@@ -99,10 +106,11 @@ function tickBeam(dt: number) {
     b.beamSwitchTimer = between(5, 10);
     data.flickered = false;
   }
-  // Angles grow clockwise on screen, because y points down.
-  b.beamAngle += b.beamDir * BEAM_SPEED * dt;
+  // Angles grow clockwise on screen, because y points down. The beam hits everything it swept over since the last tick.
+  const sweep = BEAM_SPEED * dt, ahead = b.beamDir * turnTo(atan2(p.y - b.arena.y, p.x - b.arena.x), b.beamAngle);
+  b.beamAngle += b.beamDir * sweep;
   data.beamCd -= dt;
-  const d = distance(p, b.arena), gap = angleGap(atan2(p.y - b.arena.y, p.x - b.arena.x), b.beamAngle);
+  const d = distance(p, b.arena), gap = max(0, -ahead, ahead - sweep);
   if (data.beamCd <= 0 && gap < PI / 2 && d * sin(gap) < BEAM_HALF_WIDTH + 8) {
     data.beamCd = BEAM_HIT_SECONDS;
     hurt(1.1, 'light', 'Unblinking Beam');
@@ -163,7 +171,8 @@ export function planRain(arena: { x: number; y: number; r: number }, player: Poi
   const pockets: Point[] = [], edge = POCKET + 45;
   for (const [sx, sy] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) {
     const own = player.x >= arena.x === sx > 0 && player.y >= arena.y === sy > 0, chosen: Point[] = [];
-    const fits = (q: Point) => (q.x - arena.x) * sx > edge && (q.y - arena.y) * sy > edge
+    // Dry ground never lies under the body of the being.
+    const fits = (q: Point) => distance(q, arena) > BODY + POCKET && (q.x - arena.x) * sx > edge && (q.y - arena.y) * sy > edge
       && distance(q, arena) < arena.r - edge && chosen.every(o => distance(o, q) > 2 * POCKET + 60);
     for (let tries = 0; chosen.length < 2 && tries < 400; tries++) {
       const a = random() * PI / 2, r = arena.r * Math.sqrt(random()), q = { x: arena.x + sx * r * cos(a), y: arena.y + sy * r * sin(a) };
@@ -201,13 +210,48 @@ function tickRain(dt: number) {
   }
 }
 
+/** The being stands in the middle, so nobody can hide inside it. */
+function keepOutside(being: Enemy) {
+  const p = runtime.player, d = distance(p, being), least = being.r * .8;
+  if (d >= least) return;
+  const a = d ? atan2(p.y - being.y, p.x - being.x) : PI / 2;
+  Object.assign(p, { x: being.x + least * cos(a), y: being.y + least * sin(a) });
+}
+
+/** Half life: the arena breaks into four, and the shock hurls the player to the rim. */
+function splitArena() {
+  const b = runtime.pinnacleBoss, { data } = runtime.deepEcho, p = runtime.player;
+  Object.assign(b, { phase: 2, quadrantSplit: true, splitAge: 0, beamPower: null, rainTimer: 3, lineVolleyTimer: 3.5, activeAbility: null });
+  data.lines = [];
+  runtime.effects = runtime.effects.filter(f => f.type !== 'lunge_line');
+  data.thrown = { angle: atan2(p.y - b.arena.y, p.x - b.arena.x), from: distance(p, b.arena), t: 0 };
+  runtime.effects.push({ type: 'nova', ...data.home, r: RADIUS, life: 1, maxLife: 1, color: '#7dd3fc' });
+  spawnFloater(data.home.x, data.home.y - 80, 'THE VOID DIVIDES', '#bae6fd', true);
+  showLootBanner('Only movement skills pass the rifts', 'text-sky-200');
+  audio.playPinnacleRoar();
+  audio.playSlam();
+}
+
+/** Carries the player outwards along a straight line, which never leaves their quadrant. */
+function tickThrow(dt: number) {
+  const b = runtime.pinnacleBoss, { data } = runtime.deepEcho, { thrown } = data;
+  if (!thrown) return;
+  thrown.t = min(1, thrown.t + dt / THROW_SECONDS);
+  const r = thrown.from + max(0, THROW_TO - thrown.from) * (1 - (1 - thrown.t) ** 3);
+  Object.assign(runtime.player, { x: b.arena.x + r * cos(thrown.angle), y: b.arena.y + r * sin(thrown.angle) });
+  if (thrown.t === 1) data.thrown = null;
+}
+
 export function updatePinnacle(dt: number) {
   const b = runtime.pinnacleBoss, { data } = runtime.deepEcho, being: Enemy = data.being, p = runtime.player;
   for (const eye of b.arenaEyes) eye.pupilAngle = atan2(p.y - eye.y, p.x - eye.x);
   if (b.defeated) return;
   // Neither knockback nor pulls may move the being.
   Object.assign(being, data.home);
-  if (!b.started) return;
+  if (!b.started) {
+    if (distance(p, being) < BODY + WAKE_RANGE) startPinnacle();
+    return;
+  }
   if (data.roar > 0) {
     if ((data.roar -= dt) > 0) return;
     data.home = { x: b.arena.x, y: b.arena.y };
@@ -216,13 +260,10 @@ export function updatePinnacle(dt: number) {
     // The beam starts on the far side of the player, clockwise.
     Object.assign(b, { beamPower: 0, beamDir: 1, beamAngle: atan2(p.y - b.arena.y, p.x - b.arena.x) + PI, beamSwitchTimer: between(5, 10), activeAbility: 'beam' });
   }
-  if (b.phase === 1 && being.hp <= being.maxHp / 2) {
-    Object.assign(b, { phase: 2, quadrantSplit: true, beamPower: null, rainTimer: 2, activeAbility: null });
-    runtime.effects.push({ type: 'nova', ...data.home, r: RADIUS, life: 1, maxLife: 1, color: '#7dd3fc' });
-    spawnFloater(being.x, being.y - 80, 'THE VOID DIVIDES', '#bae6fd', true);
-    showLootBanner('Only movement skills pass the barriers', 'text-sky-200');
-    audio.playPinnacleRoar();
-  }
+  keepOutside(being);
+  if (b.phase === 1 && being.hp <= being.maxHp / 2) splitArena();
+  if (b.splitAge !== null) b.splitAge += dt;
+  tickThrow(dt);
   if (b.phase === 1) tickBeam(dt);
   else tickRain(dt);
   // Every hit may kill the player and leave the arena.
@@ -249,7 +290,7 @@ function dropUniques(at: Point) {
   rollPinnacleUniques().forEach((id, i) => {
     const item = id === 'watchersEye' ? makeJewel(runtime.monsterLevel, 'unique', false, false, id)
       : makeItem(null, 'unique', runtime.monsterLevel, 0, { uniqueId: id, source: 'pinnacle' });
-    const drop = { kind: 'item', item, x: at.x, y: at.y, tx: at.x + (i ? 80 : -80), ty: at.y + 70, t: 0 };
+    const drop = { kind: 'item', prize: true, item, x: at.x, y: at.y, tx: at.x + (i ? 80 : -80), ty: at.y + 70, t: 0 };
     runtime.groundLoot.push(drop);
     recordDropFeed(drop);
   });
@@ -281,8 +322,8 @@ export function onPinnacleEnemyKilled(e: Enemy) {
 
 export function pinnacleStatus() {
   const b = runtime.pinnacleBoss;
-  if (!b.started) return 'Approach the Cosmic Being at the top · [F] Awaken';
-  return b.phase === 1 ? 'Phase 1 / 2 • Stay ahead of the beam' : 'Phase 2 / 2 • Stand where no rain will fall';
+  if (!b.started) return 'Something waits at the far end · It wakes when you come near';
+  return b.phase === 1 ? 'Phase 1 / 2 • Dodge through the beam' : 'Phase 2 / 2 • Stand where no rain will fall';
 }
 
 export function pinnaclePings() {

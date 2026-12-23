@@ -1096,7 +1096,7 @@ export function resetPlayerTempBuffs() {
   runtime.pendingEchoCasts = [];
   runtime.pendingBarrageShots = [];
   runtime.phantasms = [];
-  p.freezeT = 0;
+  p.freezeT = p.stunT = 0;
   p.arcaneSurgeT = 0;
   p.fortifyStacks = 0;
   p.fortifyT = 0;

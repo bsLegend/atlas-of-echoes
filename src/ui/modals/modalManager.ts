@@ -17,7 +17,7 @@ import { needsFirstCharacter, renderClassModal } from './classModal';
 import { renderCodexModal } from './codexModal';
 
 import { renderDeathModal } from './deathModal';
-import { renderDeepEchoModal } from './deepEchoModal';
+import { mapDeviceView, renderDeepEchoModal } from './deepEchoModal';
 
 import { renderExpeditionModal } from './expeditionModal';
 
@@ -53,6 +53,7 @@ function leavingTree(next?: string) {
 
 export function openModal(id) {
   if ((id === 'hideout' || id === 'navali') && runtime.mode !== 'hideout') return;
+  if (id === 'map') id = mapDeviceView();
   leavingTree(id);
   clearRift();
   if (runtime.modalOpen === 'atlas' && id !== 'atlas') {

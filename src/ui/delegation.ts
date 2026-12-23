@@ -11,7 +11,7 @@ import { castSkill } from '../engine/combat';
 import { enterBossRealm, type BossRealmId } from '../engine/leagues/bossRealms';
 import { craftStrongbox, openStrongbox } from '../engine/mapEvents';
 import { toggleHudDrawer } from './hud';
-import { craftEcho, launchEcho, selectEchoNode, setEchoFilter, showEchoTooltip, socketEcho, toggleEchoLock, travelDeeper } from './modals/deepEchoModal';
+import { craftEcho, launchEcho, selectEchoNode, setEchoFilter, showEchoTooltip, socketEcho, toggleEchoLock, travelBack, travelDeeper } from './modals/deepEchoModal';
 import { closeModal, openModal } from './modals/modalManager';
 import {
   closeOutlawSequenceIndex,
@@ -252,6 +252,7 @@ export function initDelegation(): void {
       case 'enter-simulacrum': if (enterSimulacrum()) closeModal(); break;
       case 'launch-map': launchSelectedMap(); break;
       case 'travel-deeper': travelDeeper(); break;
+      case 'travel-back': travelBack(); break;
       case 'echo-node': selectEchoNode(arg); break;
       case 'echo-craft': craftEcho(arg); break;
       case 'echo-enter': launchEcho(); break;

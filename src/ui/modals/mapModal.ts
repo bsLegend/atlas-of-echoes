@@ -273,6 +273,7 @@ export function launchSelectedMap() {
   const {deliriousPct,deliriumRewards}=cm;
   delete cm.deliriousPct;
   delete cm.deliriumRewards;
+  state.deepEchoes.starOpen = false;
   saveGame();
   generateEndgameMap(b, tier, rolledMods, { rarity, corrupted, vaalImplicit, deliriousPct, deliriumRewards });
   updateHUD();

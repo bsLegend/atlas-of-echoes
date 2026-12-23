@@ -158,7 +158,6 @@ export interface MapMod {
   twinned?: boolean;
   ground?: string;
   elemWeak?: number;
-  mobCrit?: number;
   iiq?: number;
   iir?: number;
   [key: string]: any;
@@ -702,7 +701,6 @@ export interface ActiveCurse {
   appliedAt:number;
   isAura?:boolean;
   bypassHexproof?:boolean;
-  preventCrit?:boolean;
   hexBloomRadius?:number;
   impendingDoom?:boolean;
   links?:string[];
@@ -1238,7 +1236,6 @@ export interface DeepEchoMod {
   extraRares?: number;
   ground?: string;
   elemWeak?: number;
-  mobCrit?: number;
   iiq?: number;
   iir?: number;
   /** Deep Echo specific modifiers */

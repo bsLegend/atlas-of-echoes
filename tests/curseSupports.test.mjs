@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { load, setup, r, enemy, getPlayerStats, castSkill, applyDamage, killEnemy } from './brandTotemFixture.mjs';
 
 const { applyCurse, getEnemyCurseModifiers:mods, updateEnemyCurses:tick, updateCurseSupports:step } = await load('engine/curses');
-const { damagePlayer } = await load('engine/combat');
 const { update } = await load('engine/update');
 const { createGem } = await load('state/gems');
 const { rebuildSpatial } = await load('engine/spatial');
@@ -100,7 +99,7 @@ test('Hex Bloom spreads remaining time with a floor and respects range',()=>{
   const b=enemy(445), far=enemy(520);
   killEnemy(a);
   close(b.curses[0].duration,2.5);
-  assert.ok(mods(b).cannotCrit);
+  assert.ok(b.curses[0].bypassHexproof);
   assert.ok(!far.curses?.length);
 });
 
@@ -135,25 +134,12 @@ test('Hextoad launches every 0.9s and impacts with stacking, expiring Withered',
   assert.equal(a.withered.length,0);
 });
 
-test('Hexpass bypasses Hexproof and prevents guaranteed enemy crits only while active',()=>{
+test('Hexpass bypasses Hexproof',()=>{
   link(['hexpass']);
   const a=enemy();
   a.hexproof=true;
   castSkill('despair',300,200);
   close(mods(a,getPlayerStats()).chaosResDelta,15);
-  const attack=()=>{
-    r.player.hp=500;
-    r.player.es=r.player.recentHitTimer=0;
-    damagePlayer(100,false,{attacker:a,extraMobCrit:100});
-    return 500-r.player.hp;
-  };
-  const old=Math.random;
-  try {
-    Math.random=()=>0.8;
-    const normal=attack();
-    tick(a,10);
-    assert.ok(attack()>normal);
-  } finally { Math.random=old; }
 });
 
 test('Eldritch requires five uninterrupted seconds and preserves the full exit grace period',()=>{

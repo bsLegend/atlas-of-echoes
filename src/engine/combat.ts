@@ -2562,7 +2562,6 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
   const source = info?.source || (isDot ? 'Damage over Time' : 'Monster Hit');
   const boxCurseMult = (p.strongboxCurse?.kind === 'vulnerability' && !st.purityImmune && !st.shrineImpenetrable) ? 1.25 : 1;
   let dmg = rawDmg * (p.exileVulnerability > 0 && dmgType === 'phys' ? 1.25 : 1) * boxCurseMult;
-  let isCrit = false;
 
   const aegisRecovery = !isDot && st.uniques.has('aegis') ? Math.min(st.armor*0.02, p.maxEs*0.10) : 0;
   if (!info?.bypassMitigation) {
@@ -2634,11 +2633,6 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
       }
       if ((st.fortifyStacks || 0) > 0) dmg *= (1 - Math.min(20, st.fortifyStacks) * 0.01);
     }
-    const mobCritChance = ((runtime.mode === 'map' && runtime.mapStats.mobCrit) ? runtime.mapStats.mobCrit : 0) + (info?.extraMobCrit || 0);
-    if (!isDot && !sourceCurse.cannotCrit && !st.uniques.has('brass_dome') && !(st.asc.phantomPrecision && st.elusiveEffect>0) && mobCritChance > 0 && Math.random() * 100 < mobCritChance && (!st.asc.theLesserHarm || Math.random()*100 < mobCritChance)) {
-      dmg *= 1.35;
-      isCrit = true;
-    }
     if (!isDot && dmgType === 'phys' && st.uniques.has('abyssus')) dmg *= 1.40;
     if (!isDot) {
       if ((p.recentHitTimer || 0) > 0) dmg *= 0.50;
@@ -2700,7 +2694,7 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
       runtime.damageLog.push({
         t: now, source, dmgType, rawDmg, totalTaken,
         hpDmg, esDmg: eAbs, mpDmg: mAbs,
-        isDot: !!isDot, isCrit,
+        isDot: !!isDot,
         hpAfter: Math.max(0, p.hp), esAfter: Math.max(0, p.es)
       });
     }
@@ -2751,7 +2745,7 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
         mp5s += ev.mpDmg;
       });
       const finalEv = winEvents.length ? winEvents[winEvents.length - 1] : {
-        t: now, source, dmgType, rawDmg, totalTaken, hpDmg, esDmg: eAbs, mpDmg: mAbs, isDot: !!isDot, isCrit, hpAfter: 0, esAfter: 0
+        t: now, source, dmgType, rawDmg, totalTaken, hpDmg, esDmg: eAbs, mpDmg: mAbs, isDot: !!isDot, hpAfter: 0, esAfter: 0
       };
       runtime.lastDeathSummary = {
         killingDmgType: finalEv.dmgType || dmgType,
@@ -2864,7 +2858,7 @@ export function fireEnemyProjectile(
     dmgType: opts.dmgType || 'phys',
     arrow: opts.attacker?.type === 'archer',
     attacker:opts.attacker, source: opts.source || 'Enemy Projectile',
-    poison: opts.poison, poisonScale:opts.poisonScale, extraMobCrit: opts.extraMobCrit || 0
+    poison: opts.poison, poisonScale:opts.poisonScale
   });
 }
 
@@ -2877,7 +2871,6 @@ export function spawnEnemyTelegraph(
   dmgType: string,
   source: string,
   color = '#dc2626',
-  extraMobCrit = 0,
   attacker?: Record<string,any>
 ): void {
   let activeTelegraphs = 0;
@@ -2886,7 +2879,7 @@ export function spawnEnemyTelegraph(
   }
   if (activeTelegraphs >= 36) return;
   runtime.effects.push({
-    type: 'telegraph', extraMobCrit, attacker,
+    type: 'telegraph', attacker,
     x,
     y,
     r,
@@ -2901,7 +2894,7 @@ export function spawnEnemyTelegraph(
 
 let summonId = 900000000;
 
-function attackAsExile(e, p, dist:number, angle:number, damage:number, crit:number) {
+function attackAsExile(e, p, dist:number, angle:number, damage:number) {
   const { exileId:id, color } = e.rogueExile;
   const has = (mod:string) => e.mods.some(m => m.id === mod);
   const turn = e.skillIndex = (e.skillIndex || 0) + 1;
@@ -2913,7 +2906,7 @@ function attackAsExile(e, p, dist:number, angle:number, damage:number, crit:numb
     runtime.effects.push({ type:'nova', x:e.x, y:e.y, r:radius, life:0.32, maxLife:0.32, color });
     if (Math.hypot(p.x-e.x,p.y-e.y) > radius) return;
     if (p.totemKind) return damageTotem(p,damage,{dmgType:element});
-    damagePlayer(damage,false,{ dmgType:element, attacker:e, source:e.name+' ('+skill+')', extraMobCrit:crit });
+    damagePlayer(damage,false,{ dmgType:element, attacker:e, source:e.name+' ('+skill+')' });
     if (id === 'dena' || id === 'xandro' || has('vampiric')) heal();
     if (id === 'ash' || has('corrupting')) { p.bleedT = 3; p.bleedScale = 1-(e.ailments?.sapEffect||0); }
     if (has('hinder') && !avoidsSlow(getPlayerStats())) p.hinderT = 2;
@@ -2924,12 +2917,12 @@ function attackAsExile(e, p, dist:number, angle:number, damage:number, crit:numb
     for (let i=0; i<count; i++) {
       fireEnemyProjectile(e.x,e.y,angle+(i-(count-1)/2)*spread,speed,damage,{
         dmgType:element, color, r:radius, life:3, volleyId, attacker:e, source:e.name+' ('+skill+')',
-        extraMobCrit:crit, hinder:element === 'cold' || has('hinder'), poisonScale:1-(e.ailments?.sapEffect||0), poison:id === 'antalie' && element === 'chaos'
+        hinder:element === 'cold' || has('hinder'), poisonScale:1-(e.ailments?.sapEffect||0), poison:id === 'antalie' && element === 'chaos'
       });
     }
   };
   const circle = (radius:number, delay:number, element:string, skill:string, scale=1) =>
-    spawnEnemyTelegraph(p.x,p.y,radius,delay,damage*scale,element,e.name+' ('+skill+')',color,crit,e);
+    spawnEnemyTelegraph(p.x,p.y,radius,delay,damage*scale,element,e.name+' ('+skill+')',color,e);
   const summon = (totem:boolean, side:number) => {
     const hp = e.maxHp * 0.035;
     addEnemy({ id:++summonId, x:e.x+side*54, y:e.y, r:13, type:totem ? 'golem' : 'stalker',
@@ -2956,11 +2949,9 @@ function attackAsExile(e, p, dist:number, angle:number, damage:number, crit:numb
     case 'magnus': circle(145,1.15,'fire','Flameblast',1.45); break;
     case 'ash':
       Object.assign(e,movementLanding(e.x,e.y,angle,Math.max(0,dist-32)));
-      crit += 35;
       nova(75,'phys','Blink Strike');
       break;
     case 'wilorin':
-      if (turn%3 === 0) crit += 55;
       volley(1,'light','Ball Lightning',0.2,165,18);
       circle(78,0.8,'light','Storm Call');
       break;
@@ -2989,17 +2980,16 @@ export function executeEnemyAttack(
   const rarCdMult = RARITY_SKILL_CD_MULT[rarKey] ?? 1.0;
   const shrineAtkMult = e.shrineBuffId === 'shrine_accel' ? 1.35 : e.shrineBuffId === 'shrine_echo' ? 1.30 : 1.0;
   const turboMult = (1 + (runtime.mapStats?.turbo || 0) / 100) * shrineAtkMult;
-  const extraMobCrit = e.shrineBuffId === 'shrine_diamond' ? 50 : 0;
   const hasEchoist = !!e.mods?.some((m: any) => m.id === 'echoist');
   const hasHinder = !!e.mods?.some((m: any) => m.id === 'hinder');
   const hasDeadeye = !!e.mods?.some((m: any) => m.id === 'deadeye');
   const echoCdMult = hasEchoist ? 0.72 : 1;
   const hitDmg = (e.dmg || BASE_MONSTER_DAMAGE_T1) * computeEnemyHitBonus(e, p);
   const baseA = Math.atan2(dy, dx);
-  if (e.rogueExile) return attackAsExile(e,p,dist,baseA,hitDmg,extraMobCrit);
+  if (e.rogueExile) return attackAsExile(e,p,dist,baseA,hitDmg);
   if (e.exileSummon === 'thrall') {
     e.dead = true;
-    spawnEnemyTelegraph(e.x,e.y,90,0.45,hitDmg,'chaos',e.name,'#c084fc',0,e);
+    spawnEnemyTelegraph(e.x,e.y,90,0.45,hitDmg,'chaos',e.name,'#c084fc',e);
     return;
   }
   if (e.exileSummon === 'totem') {
@@ -3021,8 +3011,7 @@ export function executeEnemyAttack(
         r: 6,
         volleyId,
         dmgType: rDmgType,
-        attacker:e, source: `${e.name} (Boss Bolt)`,
-        extraMobCrit
+        attacker:e, source: `${e.name} (Boss Bolt)`
       });
     }
     if (hasEchoist) {
@@ -3047,7 +3036,7 @@ export function executeEnemyAttack(
       const step = Math.min(28, Math.max(0, dist * 0.35));
       const tx = e.x + Math.cos(baseA) * step;
       const ty = e.y + Math.sin(baseA) * step;
-      spawnEnemyTelegraph(tx, ty, cleaveR, 0.68, hitDmg * 1.30, mDmgType, `${e.name} (Ground Cleave)`, '#b45309',0,e);
+      spawnEnemyTelegraph(tx, ty, cleaveR, 0.68, hitDmg * 1.30, mDmgType, `${e.name} (Ground Cleave)`, '#b45309',e);
       e.skillCooldown = (4.2 + Math.random() * 1.8) * rarCdMult;
       e.atkCd = (0.85 / turboMult) * rarCdMult;
       return;
@@ -3059,7 +3048,7 @@ export function executeEnemyAttack(
       if (hasEchoist) damageTotem(p as TotemInstance,hitDmg*0.55,{dmgType:mDmgType});
       return;
     }
-    damagePlayer(hitDmg, false, { dmgType: mDmgType, attacker:e, source: `${e.name} (Fast Strike)`, extraMobCrit });
+    damagePlayer(hitDmg, false, { dmgType: mDmgType, attacker:e, source: `${e.name} (Fast Strike)` });
     if (runtime.mode !== 'map') return;
     if (hasEchoist) {
       damagePlayer(hitDmg * 0.55, false, { dmgType: mDmgType, attacker:e, source: `${e.name} (Echo Strike)` });
@@ -3090,8 +3079,7 @@ export function executeEnemyAttack(
             r: 5.5,
             volleyId,
             dmgType: rDmgType,
-            attacker:e, source: `${e.name} (Spread Shot)`,
-            extraMobCrit
+            attacker:e, source: `${e.name} (Spread Shot)`
           });
         }
       } else {
@@ -3120,8 +3108,7 @@ export function executeEnemyAttack(
           r: 5.5,
           volleyId,
           dmgType: rDmgType,
-          attacker:e, source: `${e.name} (Quick Shot)`,
-          extraMobCrit
+          attacker:e, source: `${e.name} (Quick Shot)`
         });
       }
       if (hasEchoist) {
@@ -3171,7 +3158,7 @@ export function executeEnemyAttack(
     } else {
       const aoeR = e.rarity === 'rare' ? 88 : e.rarity === 'magic' ? 76 : 66;
       const delay = 0.85 + Math.random() * 0.30;
-      spawnEnemyTelegraph(p.x, p.y, aoeR, delay, hitDmg * 1.25, cDmgType, `${e.name} (Arcane Eruption)`, '#7e22ce',0,e);
+      spawnEnemyTelegraph(p.x, p.y, aoeR, delay, hitDmg * 1.25, cDmgType, `${e.name} (Arcane Eruption)`, '#7e22ce',e);
     }
     e.skillCooldown = (4.5 + Math.random() * 2.0) * rarCdMult;
     e.atkCd = (1.55 / turboMult) * echoCdMult * rarCdMult;
@@ -3186,8 +3173,7 @@ export function executeEnemyAttack(
         r: 9,
         volleyId,
         dmgType: cDmgType,
-        attacker:e, source: `${e.name} (Arcane Orb)`,
-        extraMobCrit
+        attacker:e, source: `${e.name} (Arcane Orb)`
       });
     }
     if (hasEchoist) {

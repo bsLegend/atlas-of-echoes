@@ -118,7 +118,6 @@ export const DEEP_ECHO_MODS: DeepEchoMod[] = [
   { id: 'de_pre_dup', kind: 'prefix', label: 'Resounding', desc: '+20% Chance to Duplicate Dropped Deepechoes', echoDupChance: 20, iir: 15 },
   { id: 'de_pre_rares', kind: 'prefix', label: "Champion's", desc: '+5 Additional Rare Packs / Empowered Champions', extraRares: 5, iiq: 22, iir: 30 },
   { id: 'de_suf_turbo', kind: 'suffix', label: 'of Haste', desc: '+20% Monster Action Speed', turbo: 20, iiq: 22, iir: 18 },
-  { id: 'de_suf_crit', kind: 'suffix', label: 'of Precision', desc: '+35% Enemy Crit Chance & Multi', mobCrit: 35, iiq: 24, iir: 20 },
   { id: 'de_suf_elemweak', kind: 'suffix', label: 'of Exposure', desc: 'Elemental Weakness: -15% All Resistances', elemWeak: 15, iiq: 20, iir: 20 },
   { id: 'de_suf_pen', kind: 'suffix', label: 'of Piercing', desc: 'Enemies Penetrate 10% Elemental Resistances', enemyPenPct: 10, iiq: 26, iir: 22 },
   { id: 'de_suf_recovery', kind: 'suffix', label: 'of Withering', desc: '30% Reduced Player Recovery Rate', reducedRecoveryPct: 30, iiq: 25, iir: 20 },

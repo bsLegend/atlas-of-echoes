@@ -13,5 +13,5 @@ export const ROGUE_EXILES = [
   { id:'augustina', name:'Augustina Solaria', classId:'templar', type:'vanguard', range:265, color:'#fde68a', damage:1.3 },
 ] as const;
 
-export const EXILE_SHRINES = ['shrine_brutal', 'shrine_massive', 'shrine_accel', 'shrine_diamond'];
+export const EXILE_SHRINES = ['shrine_brutal', 'shrine_massive', 'shrine_accel'];
 export const EXILE_CONVERSIONS = ['all_currency', 'all_jewellery', 'all_corrupted', 'high_quality'] as const;

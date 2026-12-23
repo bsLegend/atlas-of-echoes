@@ -776,7 +776,7 @@ function startVault(vaultTier: number, proc: LeagueProc) {
   runtime.mapTier = Math.min(16, baseTier);
   runtime.monsterLevel = Math.max(state.level, 65 + (vaultTier - 1) * 3);
   runtime.mapMods = [];
-  runtime.mapStats = { pack: 20, hp: (vaultTier - 1) * 35, dmg: (vaultTier - 1) * 18, turbo: 0, multiproj: 0, extraElem: null, extraRares: 1, twinned: false, ground: null, elemWeak: 0, mobCrit: 0, iiq: 60 + vaultTier * 20, iir: 80 + vaultTier * 25 };
+  runtime.mapStats = { pack: 20, hp: (vaultTier - 1) * 35, dmg: (vaultTier - 1) * 18, turbo: 0, multiproj: 0, extraElem: null, extraRares: 1, twinned: false, ground: null, elemWeak: 0, iiq: 60 + vaultTier * 20, iir: 80 + vaultTier * 25 };
   runtime.mapW = VW; runtime.mapH = VH;
   runtime.grid = new Uint8Array(VW * VH);
   runtime.explored = new Uint8Array(VW * VH);

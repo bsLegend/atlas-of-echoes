@@ -33,6 +33,13 @@ import { getActiveAtlasNodes } from './save';
 
 import { clearBladeVortex, resetSupportEffects, runtime, state } from './store';
 
+export const MAX_PHYS_DR = 90;
+const ARMOUR_AT_CAP = 15000;
+
+/** Physical reduction from armour, in percent. Linear, and the same for every hit size and map tier. */
+export const armourReduction = (armour: number) =>
+  MAX_PHYS_DR * Math.min(1, Math.max(0, armour) / ARMOUR_AT_CAP);
+
 export const MAX_DODGE = 75;
 
 export function getPlayerStats(): Record<string, any> {
@@ -708,7 +715,7 @@ export function getPlayerStats(): Record<string, any> {
   const surge = asc.forceOfWill ? 1 + 0.2*Math.max(0,Math.floor(10-10*runtime.player.mp/effectiveMaxMp)) : 1;
   const arcaneSurgeCastSpd = asc.constantGale ? 15*surge : arcaneSurgeBuffActive ? 15 : 0;
   const arcaneSurgeManaRegen = Math.max(asc.constantGale ? 30*surge : 0,arcaneSurgeBuffActive ? 40 : 0);
-  const maxPhysDr = has(24720)?60:asc.stoneSkin ? 77 : 75;
+  const maxPhysDr = has(24720) ? 60 : MAX_PHYS_DR;
   const jadeDr = asc.jadeHeritage ? bonuses.jade*1.5 : 0;
   const rawElementRes = Object.fromEntries(['fire','cold','light'].map(k=>[k,res+omniSteps+(gear.elemRes || 0)+(gear[k+'Res'] || 0)]));
   if(a(48480)){

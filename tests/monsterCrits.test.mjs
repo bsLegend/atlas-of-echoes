@@ -23,8 +23,6 @@ const { createNewSave, migrateSave } = await load('state/save');
 const { runtime, setState } = await load('state/store');
 const { damagePlayer } = await load('engine/combat');
 const { MAP_MOD_POOL } = await load('data/mapMods');
-const { computeMonsterDamage } = await load('data/enemyArchetypes');
-const { renderStatsModal } = await load('ui/modals/statsModal');
 
 test('monster hits never crit, even with leftover crit stats', t => {
   setState(createNewSave('berserker'));
@@ -49,13 +47,4 @@ test('the crit map mod is gone and old maps lose it', () => {
   const save = createNewSave('berserker');
   save.craftedMap.mods = [{ id: 'crit', mobCrit: 30, iiq: 22 }, { ...MAP_MOD_POOL[0] }];
   assert.deepEqual(migrateSave(save).craftedMap.mods.map(m => m.id), [MAP_MOD_POOL[0].id]);
-});
-
-test('the defence tab estimates armour against real hits of the map tier', () => {
-  setState(createNewSave('berserker'));
-  Object.assign(runtime, { mode: 'map', mapTier: 16, mapStats: {}, activeStatsTab: 'defence' });
-  renderStatsModal();
-  const html = elements.statsModalBody.innerHTML;
-  assert.match(html, new RegExp(`normal melee hit of ${computeMonsterDamage({ tier: 16 })} `));
-  assert.match(html, /Estimated Armour PDR \(T16\)/);
 });

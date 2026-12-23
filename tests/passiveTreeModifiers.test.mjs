@@ -86,7 +86,7 @@ test('Prismatic Skin raises only elemental caps and its minors apply independent
     assert.deepEqual(st.elementRes, st.maxElementRes);
     assert.ok(Math.abs(mitigateElements(key, false, st) - .23) < 1e-8);
     const html = renderStatsDefenceTab({
-      st, p:runtime.player, refLvl:80, refHit:100, armorPdr:0, evaChance:0, effDodge:0, effRes:75
+      st, p:runtime.player, refLvl:80, armorPdr:0, evaChance:0, effDodge:0, effRes:75
     });
     assert.equal(html.split('(Max 77%)').length, 2);
   }
@@ -134,7 +134,7 @@ test('Protection Mastery prot_max_res raises maxRes across all 6 wheels without 
   assert.equal(lore.maxRes, 78);
   assert.ok(lore.rawMaxRes >= 78);
   const loreHtml = renderStatsDefenceTab({
-    st: lore, p: runtime.player, refLvl: 80, refHit: 100, armorPdr: 0, evaChance: 0, effDodge: 0, effRes: 78,
+    st: lore, p: runtime.player, refLvl: 80, armorPdr: 0, evaChance: 0, effDodge: 0, effRes: 78,
   });
   assert.ok(loreHtml.includes(`Locked at 78% by Loreweave (Raw ${lore.rawMaxRes}%)`));
 
@@ -147,7 +147,7 @@ test('Protection Mastery prot_max_res raises maxRes across all 6 wheels without 
   assert.equal(over90.maxRes, 90);
   assert.ok(over90.rawMaxRes > 90);
   const overHtml = renderStatsDefenceTab({
-    st: over90, p: runtime.player, refLvl: 80, refHit: 100, armorPdr: 0, evaChance: 0, effDodge: 0, effRes: 90,
+    st: over90, p: runtime.player, refLvl: 80, armorPdr: 0, evaChance: 0, effDodge: 0, effRes: 90,
   });
   assert.ok(overHtml.includes(`Raw ${over90.rawMaxRes}% (Hard Cap 90%)`));
 });

@@ -1,5 +1,5 @@
-// What fills the space around the walkable floor of each endgame map. Other places keep the borders in world.ts.
-export type SurroundStyle = 'cliffs' | 'drop' | 'mountains' | 'ice' | 'cave' | 'forest' | 'jungle' | 'river' | 'deadwood' | 'fire' | 'sea' | 'quay' | 'fog';
+// What fills the space around the walkable floor of the endgame maps and boss realms. Other places keep the borders in world.ts.
+export type SurroundStyle = 'cliffs' | 'drop' | 'mountains' | 'ice' | 'cave' | 'forest' | 'jungle' | 'river' | 'deadwood' | 'fire' | 'sea' | 'quay' | 'fog' | 'rift' | 'legion' | 'dream';
 export interface Water {
   shallow: string; deep: string;
   /** Strength of breaking waves, and how much the water glows by itself. */
@@ -12,8 +12,9 @@ export interface Surrounding {
   /** Multiplies the stone of the sculpted rocks. */
   tint?: string;
   water?: Water;
-  /** Drifting mist: colour, height and density. Below the floor it hides the bottom of a drop. */
-  mist?: [color: string, height: number, density: number];
+  /** Drifting mist: colour, height and density. Below the floor it hides the bottom of a drop.
+   *  `light` makes it shine by itself, 1 by default. */
+  mist?: [color: string, height: number, density: number, light?: number];
   /** Brightness of bare ground outside the floor, from 0 to 1. */
   ground?: number;
 }
@@ -39,5 +40,18 @@ export const surroundings: Record<string, Surrounding> = {
   toxic_sewer: { style: 'quay', tint: '#9fae9a', water: { shallow: '#5f8c1e', deep: '#1f3a0b', foam: .1, glow: .2 }, mist: ['#b6e05a', -30, .16] },
   crimson_temple: { style: 'fog', mist: ['#ff8478', 10, .9], ground: .03 },
   city_square: { style: 'fog', mist: ['#a9b4c8', 10, .92], ground: .02 },
-  defiled_cathedral: { style: 'fog', mist: ['#c0a0e0', 10, .9], ground: .03 }
+  defiled_cathedral: { style: 'fog', mist: ['#c0a0e0', 10, .9], ground: .03 },
+  breach_domain: { style: 'rift', rock: ['#35303f', '#564c66', '#83769a'], tint: '#b9b0c8', water: { shallow: '#c13dff', deep: '#3a0a86', foam: 0, glow: .75 } },
+  legion_domain: { style: 'legion', tint: '#f0dcb8', mist: ['#c0605c', -130, 1, 2.3] },
+  simulacrum: { style: 'dream', tint: '#c8cad6', mist: ['#dcdcec', 14, .62], ground: .5 }
 };
+
+/** A Mirage shows the same place through rose and turquoise glass. Each colour moves towards its counterpart. */
+export function mirageOf(look: Surrounding, mix: (a: string, b: string, t: number) => string): Surrounding {
+  const { rock, tint, water, mist } = look;
+  return { ...look,
+    ...(rock && { rock: [mix(rock[0], '#8f6f96', .6), mix(rock[1], '#d79fae', .6), mix(rock[2], '#ffe6dc', .6)] }),
+    tint: mix(tint || '#ffffff', '#ffc2cf', .7),
+    ...(water && { water: { ...water, shallow: mix(water.shallow, '#59f2e2', .6), deep: mix(water.deep, '#43306e', .6), glow: water.glow + .12 } }),
+    ...(mist && { mist: [mix(mist[0], '#ffb9cc', .6), mist[1], mist[2], mist[3]] }) };
+}

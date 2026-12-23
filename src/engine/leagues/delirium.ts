@@ -367,11 +367,11 @@ export function canEnterSimulacrum() {
 export function enterSimulacrum() {
   if (!canEnterSimulacrum()) return false;
   const { mode, biome, mapTier, monsterLevel, mapMods, mapStats, mapTime, mapCompleted, mapCorrupted,
-    mapVaalImplicit, mapRarity, mapW, mapH, grid, explored, chunks, enemies, totalMapMobs, props,
+    mapVaalImplicit, mapRarity, mapW, mapH, mapFeatures, grid, explored, chunks, enemies, totalMapMobs, props,
     hazards, groundLoot, portalPos, leagues, ritual, shrines, activeShrines, strongboxes, player }=runtime;
   runtime.savedParentMap={
     world:{ mode, biome, mapTier, monsterLevel, mapMods, mapStats, mapTime, mapCompleted, mapCorrupted,
-      mapVaalImplicit, mapRarity, mapW, mapH, grid, explored, chunks, enemies, totalMapMobs, props,
+      mapVaalImplicit, mapRarity, mapW, mapH, mapFeatures, grid, explored, chunks, enemies, totalMapMobs, props,
       hazards, groundLoot, portalPos, leagues, ritual, shrines, activeShrines, strongboxes },
     x:player.x, y:player.y, title:document.getElementById('zoneTitle').textContent,
     sub:document.getElementById('zoneSub').textContent
@@ -384,7 +384,7 @@ export function enterSimulacrum() {
     inSimulacrum:true,simulacrumState:{wave:0,lives:6,fighting:false,mods:[]},
     mode:'map',biome:BIOMES.find(b=>b.id==='crimson_temple'),mapTier:tier,monsterLevel:state.level+2*(tier-1),
     mapMods:[],mapStats:computeMapTotals([]),mapTime:0,mapCompleted:false,mapCorrupted:false,mapVaalImplicit:null,mapRarity:'normal',
-    mapW:size,mapH:size,grid:floor,explored:new Uint8Array(size*size).fill(1),chunks:new Map(),
+    mapW:size,mapH:size,mapFeatures:[],grid:floor,explored:new Uint8Array(size*size).fill(1),chunks:new Map(),
     enemies:[],totalMapMobs:0,props:[],hazards:[],groundLoot:[],portalPos:null,shrines:[],activeShrines:{},strongboxes:[],
     ritual:{tribute:0,completed:0,activeAltarId:null,offerings:[],rerolls:0,freeRerolls:0},
     leagues:{breaches:[],abysses:[],rituals:[],legions:[],expeditions:[],afterlights:[],outlaws:[]}

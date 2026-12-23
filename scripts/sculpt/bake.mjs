@@ -4,8 +4,8 @@
 import {Worker,isMainThread,workerData} from 'node:worker_threads';
 import fs from 'node:fs';import os from 'node:os';import {gzipSync} from 'node:zlib';import {fileURLToPath} from 'node:url';
 import {bake} from './sdf.mjs';import {simplify} from './simplify.mjs';
-import * as heroes from './heroes.mjs';import * as mobs from './mobs.mjs';import {kit as scenery} from './props.mjs';import {stations} from './stations.mjs';import {surroundings} from './surroundings.mjs';
-const kit={...scenery,...stations,...surroundings};
+import * as heroes from './heroes.mjs';import * as mobs from './mobs.mjs';import {kit as scenery} from './props.mjs';import {stations} from './stations.mjs';import {surroundings} from './surroundings.mjs';import {realms} from './realms.mjs';
+const kit={...scenery,...stations,...surroundings,...realms};
 const dir=fileURLToPath(new URL('../../public/assets/models/',import.meta.url));
 const align=v=>v+3&~3;
 function pack(levels,bones){

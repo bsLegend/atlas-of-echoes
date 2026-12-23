@@ -181,9 +181,10 @@ export type MapPlanId = 'open_field' | 'graveyard' | 'clearings' | 'island_chain
 /** The others belong to Deep Echoes and the secret realm. */
 export type LayoutArchetypeId = MapPlanId | 'open_basin' | 'linear_strand' | 'shard_spiral' | 'arena';
 
-/** Something solid that stands in a gap of the floor, instead of the map's usual surroundings. Tiles. */
+/** Something solid that stands in a gap of the floor, instead of the map's usual surroundings. Tiles.
+ *  A rotunda is the exception: round floor whose walls follow the circle. */
 export interface LayoutFeature {
-  kind: 'wreck' | 'rocks' | 'thicket' | 'pond' | 'column' | 'graves' | 'mausoleum';
+  kind: 'wreck' | 'rocks' | 'thicket' | 'pond' | 'column' | 'graves' | 'mausoleum' | 'rotunda';
   x: number; y: number; r: number; turn: number;
   /** Size of a rectangular feature. */
   w?: number; h?: number;

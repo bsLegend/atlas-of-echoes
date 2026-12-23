@@ -5,21 +5,26 @@ import type { Surrounding } from '../../data/surroundings';
 import { runtime } from '../../state/store';
 import { canopies, mistPlane, plumes, tallest, terrain, type Clump, type Edge } from './beyond';
 import { sculpture } from './sculptures';
+import { dressRealm } from './realms';
 import { rgb, shadowOnlyMaterial } from './shared';
 import type { World } from './world';
 
 const { PI, min, max, sin, cos, hypot } = Math;
 export type Add = (kind: string, x: number, z: number, turn: number, size?: number, tall?: number, tint?: string, shade?: number, y?: number) => void;
-export interface Dressing { world: World; group: any; id: string; look: Surrounding; edge: Edge; add: Add; rand: () => number; second: string; glint: string; mix: (a: string, b: string, t: number) => string }
+export interface Dressing { world: World; group: any; id: string; look: Surrounding; edge: Edge; add: Add; fire: (kind: string, x: number, z: number) => void; rand: () => number; second: string; glint: string; mix: (a: string, b: string, t: number) => string;
+  /** Seen inside a Mirage. */
+  mirage?: boolean }
 
 /** Half the footprint of each model at scale 1. */
-const reach: Record<string, number> = { crag: 44, ledge: 44, peak: 48, icecliff: 40, seastack: 38, stalagmite: 36, boulder: 34, crystal: 24, tomb: 20, graves: 20, deadtree: 16, tree: 18, palm: 12, rubble: 16, cliff: 30 };
+export const reach: Record<string, number> = { crag: 44, ledge: 44, peak: 48, icecliff: 40, seastack: 38, stalagmite: 36, boulder: 34, crystal: 24, tomb: 20, graves: 20, deadtree: 16, tree: 18, palm: 12, rubble: 16, cliff: 30 };
 
 export function surround(o: Dressing) {
   const { world, group, look, edge, add, rand, glint, mix } = o, tint = look.tint || '#ffffff', w = runtime.mapW, h = runtime.mapH;
-  const relief = { cliffs: 'cliffs', drop: 'drop', mountains: 'mountains', ice: 'ice', cave: 'cave' }[look.style as string];
+  const relief = { cliffs: 'cliffs', drop: 'drop', rift: 'drop', mountains: 'mountains', ice: 'ice', cave: 'cave' }[look.style as string];
   if (relief) world.meshes.push(...terrain(relief, edge, look.rock, group));
   if (look.mist) world.meshes.push(mistPlane(edge, look.mist, group));
+
+  if (dressRealm(o)) return;
 
   const fires = [], smokes = [], crowns: Clump[] = [];
   /** Scales a model down until it fits between the floor and the line of sight. */
@@ -34,7 +39,7 @@ export function surround(o: Dressing) {
     const s = min(size, tallest(edge.north(x, z)) / 105);
     if (s < .3) return;
     fires.push({ x, y: -3, z, wide: 74 * s, tall: 105 * s });
-    if (rand() < .3) world.torches.push({ x, y: 8, z, power: .99, color: rgb('#ff7a30') });
+    if (rand() < .3) world.torches.push({ x, y: 8, z, power: .99, color: rgb(o.mirage ? '#3fe8dc' : '#ff7a30') });
   };
   const tree = (x: number, z: number, d: number) => {
     const room = tallest(edge.north(x, z)), size = min(56 + rand() * 36, room * .52, d * T * .9 + 22);
@@ -51,12 +56,14 @@ export function surround(o: Dressing) {
     else if (roll < .7 && d < 3) put(foot, x, z, .8 + rand() * .7, { turn });
   };
 
-  const far = 9;
+  const far = 9, below = ['drop', 'sea', 'quay', 'fog', 'river'].includes(look.style);
   for (let tz = -far; tz < h + far; tz++) for (let tx = -far; tx < w + far; tx++) {
     if (tx >= 0 && tz >= 0 && tx < w && tz < h && runtime.grid[tz * w + tx]) continue;
     const x = (tx + .2 + rand() * .6) * T, z = (tz + .2 + rand() * .6) * T, d = edge.at(x, z), roll = rand();
     if (d < .12 || d > far) continue;
     if (edge.feature(x, z)) { if (thicket(x, z)) { if (roll < .85) tree(x, z, d); else put('boulder', x, z, .5); } continue; }
+    // Rune stones mark the edge of the dream.
+    if (o.mirage && !below && d < 1.1 && rand() < .07 && put('monolith', x, z, .85, { turn: edge.facing(x, z), tint: '#ffffff', least: .4 })) continue;
     switch (look.style) {
       case 'cliffs': rocks(x, z, d, 'crag', 'ledge', roll); break;
       case 'mountains': rocks(x, z, d, d < 1.15 && roll < .6 ? 'crag' : 'peak', 'ledge', roll); break;
@@ -125,7 +132,8 @@ export function surround(o: Dressing) {
   }
 
   if (crowns.length) {
-    const leaves = canopies(crowns, mix(o.second, '#0f2a12', .55), mix(mix(o.second, '#4f8a3c', .6), glint, .14), group);
+    // Trees bloom inside a Mirage.
+    const leaves = o.mirage ? canopies(crowns, '#5b3a6e', '#ff9fb8', group) : canopies(crowns, mix(o.second, '#0f2a12', .55), mix(mix(o.second, '#4f8a3c', .6), glint, .14), group);
     world.meshes.push(...leaves);
     world.owned.push(leaves[0].material);
     for (const near of leaves) {
@@ -136,5 +144,5 @@ export function surround(o: Dressing) {
       group.add(caster); world.meshes.push(caster);
     }
   }
-  world.meshes.push(...plumes('fire', fires, group), ...plumes('smoke', smokes, group));
+  world.meshes.push(...plumes('fire', fires, group, o.mirage), ...plumes('smoke', smokes, group));
 }

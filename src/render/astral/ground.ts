@@ -84,27 +84,30 @@ export function cloudTexture(renderer) {
   return out.texture;
 }
 
-export interface GroundLook { base: string; second: string; glow: string; sea: string; inlay: boolean; water: boolean; wet: number; seal?: any; edge?: EdgeLook }
+export interface GroundLook { base: string; second: string; glow: string; sea: string; inlay: boolean; water: boolean; wet: number; seal?: any; edge?: EdgeLook;
+  /** One grand seal at a place in pixels and its size, instead of small ones all over the floor.
+   *  It has no sign in the middle, where the encounter stands. */
+  sealAt?: [x: number, y: number, size: number] }
 /** The look of everything outside the floor. The mask then holds distances to the floor and to dry land. */
 export interface EdgeLook {
   /** Pixels the mask reaches beyond the grid, and the brightness of dry ground out there. */
   pad: number; shade: number; water?: Water;
-  /** Leaves the outside open, draws only the water, or lets embers glow in the cracks. */
-  cut?: boolean; lower?: boolean; ember?: boolean;
+  /** Leaves the outside open from this many tiles beyond the floor, draws only the water, or lets embers glow in the cracks. */
+  cut?: number; lower?: boolean; ember?: boolean;
 }
 export function groundMaterial(renderer, kind: string, mask, width: number, height: number, look: GroundLook) {
   const { edge } = look;
   const [tone, slope] = synthesize(renderer, kind), color = (c: string) => new THREE.Color(c);
   const own = { tA: { value: tone }, tN: { value: slope }, tM: { value: mask }, tSeal: { value: look.seal ?? mask }, uSize: { value: new THREE.Vector2(width, height) },
-    uC1: { value: color(look.base) }, uC2: { value: color(look.second) }, uGlow: { value: color(look.glow) }, uSea: { value: color(look.sea) }, uWet: { value: look.wet },
+    uC1: { value: color(look.base) }, uC2: { value: color(look.second) }, uGlow: { value: color(look.glow) }, uSea: { value: color(look.sea) }, uWet: { value: look.wet }, uSealAt: { value: new THREE.Vector3(...(look.sealAt ?? [0, 0, 1])) },
     uShade: { value: edge?.shade ?? 1 }, uShallow: { value: color(edge?.water?.shallow ?? '#000') }, uDeep: { value: color(edge?.water?.deep ?? '#000') }, uFlow: { value: new THREE.Vector2(edge?.water?.foam, edge?.water?.glow) } };
   const mat = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1, envMapIntensity: .9 });
-  mat.defines = { ...mat.defines, ...(look.inlay && { INLAY: '' }), ...(look.water && { WATER: '' }), ...(look.seal && { SEAL: '' }),
-    ...(edge && { EDGE: '', EDGE_PAD: edge.pad.toFixed(1), ...(edge.water && { LIQUID: '' }), ...(edge.cut && { CUT: '' }), ...(edge.lower && { LOWER: '' }), ...(edge.ember && { EMBER: '' }) }) };
+  mat.defines = { ...mat.defines, ...(look.inlay && { INLAY: '' }), ...(look.water && { WATER: '' }), ...(look.seal && { SEAL: '' }), ...(look.sealAt && { ONE_SEAL: '' }),
+    ...(edge && { EDGE: '', EDGE_PAD: edge.pad.toFixed(1), ...(edge.water && { LIQUID: '' }), ...(edge.cut !== undefined && { CUT: edge.cut.toFixed(2) }), ...(edge.lower && { LOWER: '' }), ...(edge.ember && { EMBER: '' }) }) };
   mat.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, shared, own);
     shader.vertexShader = 'varying vec3 vW;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vW=(modelMatrix*vec4(position,1.)).xyz;');
-    shader.fragmentShader = `varying vec3 vW;uniform sampler2D tA,tN,tM,tSeal;uniform vec2 uSize;uniform vec3 uC1,uC2,uGlow,uSea,uHero;uniform float uTime,uWet,uShade;uniform vec3 uShallow,uDeep;uniform vec2 uFlow;float gR,gM,gC;vec3 gN,gE;\n` + cloudGLSL + fieldGLSL + shader.fragmentShader
+    shader.fragmentShader = `varying vec3 vW;uniform sampler2D tA,tN,tM,tSeal;uniform vec2 uSize;uniform vec3 uC1,uC2,uGlow,uSea,uHero;uniform float uTime,uWet,uShade;uniform vec3 uShallow,uDeep;uniform vec2 uFlow;uniform vec3 uSealAt;float gR,gM,gC;vec3 gN,gE;\n` + cloudGLSL + fieldGLSL + shader.fragmentShader
       .replace('#include <color_fragment>', `
         vec2 p=vW.xz; vec4 A=texture2D(tA,p/512.),Q=texture2D(tN,p/512.);
         float big=nf(p*.0042),mid=nf(p*.017+3.),mask=texture2D(tM,p/uSize).r;
@@ -118,13 +121,21 @@ export function groundMaterial(renderer, kind: string, mask, width: number, heig
         al*=mix(1.,.4,wet);gR=mix(gR,.07+.12*mid,wet);gN.xy*=1.-.88*smoothstep(.35,.9,wet);
         #ifdef INLAY
         { // Brass astrolabes let into the flagstones; starlight pools in the grooves.
-          vec2 c=(floor((p-288.)/1152.)+.5)*1152.+288.,d=p-c;float r=length(d);
+          #ifdef ONE_SEAL
+            vec2 d=(p-uSealAt.xy)/uSealAt.z;
+          #else
+            vec2 d=p-(floor((p-288.)/1152.)+.5)*1152.-288.;
+          #endif
+          float r=length(d);
           if(r<206.){float an=atan(d.y,d.x),px=max(fwidth(r)*.7,.5);
-            #ifdef SEAL
+            #if defined(SEAL)&&!defined(ONE_SEAL)
               float ln=min(min(abs(r-196.)-2.6,abs(r-184.)-.9),abs(r-132.)-1.4);vec4 mark=texture2D(tSeal,d/236.+.5);ln=min(ln,mix(4.,-1.,mark.a));
             #else
               float ln=min(min(abs(r-196.)-2.6,abs(r-184.)-.9),min(abs(r-96.)-2.,abs(r-60.)-1.));
               float s=abs(fract(an*12./6.28318)-.5)*2.;ln=min(ln,abs(max(abs(r-140.)-38.,(s*r*.26-(178.-r)*.24)))-1.1);
+            #endif
+            #ifdef ONE_SEAL
+              ln+=.55;
             #endif
             float s2=abs(fract(an*48./6.28318)-.5)*r*.13;ln=min(ln,max(s2-.9,abs(r-190.)-5.));
             float g=(1.-smoothstep(-px,px,ln))*step(r,200.),worn=smoothstep(.34,.56,ng(p*.05)+.1*A.b),groove=smoothstep(3.6,.4,ln);
@@ -138,7 +149,7 @@ export function groundMaterial(renderer, kind: string, mask, width: number, heig
         #ifdef EDGE
         dEdge+=(nf(p*.05)-.5)*.3;dLand+=(nf(p*.05)-.5)*.3;float land=1.-smoothstep(-.06,.06,dLand),out_=smoothstep(-.3,.9,dEdge);
         #ifdef CUT
-          if(dEdge>0.)discard;
+          if(dEdge>CUT)discard;
         #endif
         #ifdef LOWER
           land=0.;
@@ -177,7 +188,7 @@ export function groundMaterial(renderer, kind: string, mask, width: number, heig
         reflectedLight.directDiffuse+=near*ao*material.diffuseColor*(.35+.95*saturate(dot(gWN,toward)));
         reflectedLight.directSpecular+=near*ao*mix(.05,.5,gM)*pow(saturate(dot(gWN,half_)),mix(90.,10.,gR))*mix(3.,.4,gR);`);
   };
-  mat.customProgramCacheKey = () => 'ground' + [look.inlay, look.water, !!look.seal, !!edge, !!edge?.water, edge?.cut, edge?.lower, edge?.ember].join();
+  mat.customProgramCacheKey = () => 'ground' + [look.inlay, look.water, !!look.seal, !!look.sealAt, !!edge, !!edge?.water, edge?.cut, edge?.lower, edge?.ember].join();
   return mat;
 }
 

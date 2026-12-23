@@ -114,6 +114,58 @@ test('30 gems use level curves, restrictions and distinct active and support inv
   assert.equal(createGem('active','barrage').kind,'active');
 });
 
+function lightningStrike(...links) {
+  const hero=prepare('lightning_strike');
+  hero.skillSockets.lightning_strike=links.length;
+  hero.skillSupports.lightning_strike=links;
+}
+
+test('Ancestral Call aims one Lightning Strike fan per distinct extra target, including with Chain',t=>{
+  t.mock.method(Math,'random',()=>.5);
+  for (const links of [['ancestral_call'],['ancestral_call','chain']]) {
+    lightningStrike(...links);
+    const primary=enemy(275,200), north=enemy(200,70), south=enemy(200,330);
+    const distant=enemy(550,200);
+    castSkill('lightning_strike',550,200);
+    assert.ok(primary.hp<primary.maxHp);
+    close(north.hp,primary.hp);
+    close(south.hp,primary.hp);
+    close(distant.hp,distant.maxHp);
+    assert.equal(r.projectiles.length,9);
+    for (const angle of [0,Math.PI/2,-Math.PI/2]) {
+      assert.equal(r.projectiles.filter(p=>Math.abs(Math.atan2(p.vy,p.vx)-angle)<.2).length,3);
+    }
+    assert.ok(r.projectiles.every(p=>p.chains===(links.length===2?2:0)));
+  }
+  lightningStrike('ancestral_call');
+  enemy(275,200);
+  castSkill('lightning_strike',275,200);
+  assert.equal(r.projectiles.length,3);
+});
+
+test('Lightning Strike chains to off-axis enemies and retains independently added pierce',t=>{
+  t.mock.method(Math,'random',()=>.5);
+  for (const [support,count] of [['chain',2],['greater_chain',3]]) {
+    lightningStrike(support);
+    const first=enemy(340,200), next=enemy(340,360);
+    castSkill('lightning_strike',600,200);
+    const shot=r.projectiles.find(p=>Math.abs(p.vy)<1);
+    assert.equal(shot.chains,count);
+    assert.equal(shot.pierces,0);
+    tick(22);
+    assert.ok(first.hp<first.maxHp && next.hp<next.maxHp);
+    assert.ok(shot.hitSet.has(first.id) && shot.hitSet.has(next.id));
+  }
+  lightningStrike();
+  const first=enemy(340,200), behind=enemy(470,200);
+  castSkill('lightning_strike',600,200);
+  tick(22);
+  assert.ok(first.hp<first.maxHp && behind.hp<behind.maxHp);
+  lightningStrike('chain','pierce');
+  castSkill('lightning_strike',600,200);
+  assert.ok(r.projectiles.every(p=>p.pierces===3 && p.chains===2));
+});
+
 test('both conversion endpoints grant levels, then resistance affects hits but not ailment base',t=>{
   t.mock.method(Math,'random',()=>.5);
   prepare('molten_strike');

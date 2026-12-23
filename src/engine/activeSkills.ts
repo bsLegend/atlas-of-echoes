@@ -81,6 +81,7 @@ export function tickChannel(ef) {
 
 type Cast = {
   extraStages?:number;
+  ancestralTargets:number;
   sk:SkillDef; skLvl:number; ox:number; oy:number; tx:number; ty:number; ang:number;
   baseDmg:number; dmgMap:Record<string,number>; elem:string; supps:string[]; isTriggered:boolean;
   hitOpts:Record<string,any>; pMods:ReturnType<typeof getSuppProjMods>; projSpdMult:number;
@@ -111,11 +112,13 @@ export function castActive(c:Cast) {
     for (const e of targets) hit(e,m,{},bd);
     return targets.length;
   }
-  function fire(at:Point,count:number,m=1,buildExtra?:Parameters<typeof spawnProjectilePattern>[0]['buildExtra'],radial=false) {
+  function fire(at:Point,count:number,m=1,buildExtra?:Parameters<typeof spawnProjectilePattern>[0]['buildExtra'],{radial=false,direction=ang}={}) {
     const spd=sk.speed*projSpdMult;
-    spawnProjectilePattern({ox:at.x,oy:at.y,ang,baseCount:count,spd,spread:.16,
+    // Explicit pierce bonuses still resolve before chains.
+    const innatePierce = id==='lightning_strike' && pMods.supportChains>0 ? 0 : sk.pierces || 0;
+    spawnProjectilePattern({ox:at.x,oy:at.y,ang:direction,baseCount:count,spd,spread:.16,
       dmg:baseDmg*m,dmgMap:scaleDmgMap(dmgMap,m),elem,supps,skillId:id,isTriggered,color:sk.color,
-      life:sk.range/spd,pierces:(sk.pierces||0)+pMods.extraPierce,canReturn:pMods.canReturn,
+      life:sk.range/spd,pierces:innatePierce+pMods.extraPierce,canReturn:pMods.canReturn,
       returnDamageMult:pMods.returnDamageMult,chains:pMods.extraChains,fork:pMods.fork,
       pMods:radial?{...pMods,radial:true,extraProj:0}:pMods,proxyHit:hitOpts,buildExtra});
   }
@@ -166,7 +169,22 @@ export function castActive(c:Cast) {
       };
       strike();
       if (id==='double_strike' && e) delay(.09,strike);
-      if (id==='lightning_strike') fire(origin,sk.proj);
+      if (id==='lightning_strike') {
+        fire(origin,sk.proj);
+        if (c.ancestralTargets>0) {
+          // Exclude the actual melee target even when the cursor is beyond it.
+          const candidates=nearbyTargets(origin,Math.max(220,sk.range*1.25));
+          const primary=e ?? candidates.sort((a,b)=>distance(a,aim)-distance(b,aim))[0];
+          const extras=candidates.filter(t=>t.id!==primary.id)
+            .sort((a,b)=>distance(a,origin)-distance(b,origin)).slice(0,c.ancestralTargets);
+          for (const target of extras) {
+            const direction=Math.atan2(target.y-oy,target.x-ox);
+            hit(target,1,{fromAncestral:true});
+            flash(target,38,sk.color);
+            fire(origin,sk.proj,1,undefined,{direction});
+          }
+        }
+      }
       if (id==='frost_blades' && e) fire(along(e,ang,30),sk.proj,1,()=>({hitSet:new Set([e.id])}));
       if (id==='molten_strike' && e) {
         const n=Math.max(1,sk.proj+pMods.extraProj);
@@ -233,7 +251,7 @@ export function castActive(c:Cast) {
             const at=along(origin,ang,i*Math.min(sk.range,Math.max(120,distance(origin,aim)))/stage);
             delay(distance(origin,at)/(sk.speed*projSpdMult),()=>delay(.35,()=>{
               flash(at,45*aoeMult,sk.color);
-              fire(at,8,m,()=>({life:.35}),true);
+              fire(at,8,m,()=>({life:.35}),{radial:true});
             },{...at,pod:true,color:sk.color}));
           }
         }

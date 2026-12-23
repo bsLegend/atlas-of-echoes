@@ -121,7 +121,7 @@ export function getSuppProjMods(supps: string[], st: Record<string, any>) {
   const defs = getSupportDefs(supps);
   let extraProj = st.extraProj || 0;
   let extraPierce = st.seqProjPierce || 0;
-  let extraChains = st.projChain || 0;
+  let supportChains = 0;
   let fork = (st.projFork || 0) > 0;
   let nova = false;
   const randomDirection = !!st.uniques?.has('nimis');
@@ -133,7 +133,7 @@ export function getSuppProjMods(supps: string[], st: Record<string, any>) {
     if (g.pinpoint) extraProj += (runtime.player.intensityStacks||0)*g.pinpoint.projPerStack;
     if (g.extraProj) extraProj += g.extraProj;
     if (g.extraPierce) extraPierce += g.extraPierce;
-    if (g.extraChains) extraChains += g.extraChains;
+    if (g.extraChains) supportChains += g.extraChains;
     if (g.fork) fork = true;
     if (g.nova) nova = true;
     if (g.barrage) barrage = true;
@@ -146,7 +146,8 @@ export function getSuppProjMods(supps: string[], st: Record<string, any>) {
   if (randomDirection) { canReturn = true; returnDamageMult = 1; }
   const forkDepth = fork ? defs.find(g=>g.fork)?.forkDepth??1 : 0;
   const speedMult = Math.max(0.35,1+defs.reduce((n,g)=>n+(g.projSpeedPct||0),0)/100);
-  return { forkDepth, speedMult, randomDirection, radial:!!st.uniques?.has('sire_shards'), extraProj, extraPierce, extraChains, fork, nova, barrage, volley, canReturn, returnDamageMult };
+  const extraChains = (st.projChain || 0) + supportChains;
+  return { supportChains, forkDepth, speedMult, randomDirection, radial:!!st.uniques?.has('sire_shards'), extraProj, extraPierce, extraChains, fork, nova, barrage, volley, canReturn, returnDamageMult };
 }
 
 export function spawnProjectilePattern(opts: {
@@ -571,6 +572,9 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     triggerOrigin={x:ox+Math.cos(ang)*reach,y:oy+Math.sin(ang)*reach};
   }
   const direct = !isTriggered && !opts.isRepeat;
+  const ancestralTargets = direct && !opts.fromAncestral
+    ? (sk.tags.includes('Melee') ? st.tree.v.meleeTargets || 0 : 0) + suppDefs.reduce((n,g)=>n+(g.ancestralTargets||0),0)
+    : 0;
   if (direct && state.ascendancyId) emit('ASCENDANCY_SKILL_USED',{sk,tx,ty,damage:baseDmg});
   const aftershock = (x:number,y:number,r:number,dmg=baseDmg,map=dmgMap,delay=0) => {
     if (sk.tags.includes('Slam')) for (const g of suppDefs) {
@@ -603,7 +607,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
 
   let primaryFlameDashChain: { anchorX: number; anchorY: number; ang: number; walls: any[] } | null = null;
 
-  if (castActive({extraStages:st.tree.has(1006)?3:0,sk,skLvl,ox,oy,tx,ty,ang,baseDmg,dmgMap,elem,supps,isTriggered,hitOpts,pMods,
+  if (castActive({ancestralTargets,extraStages:st.tree.has(1006)?3:0,sk,skLvl,ox,oy,tx,ty,ang,baseDmg,dmgMap,elem,supps,isTriggered,hitOpts,pMods,
     projSpdMult,aoeMult,durMult,stepCd:castParams.stepCd,manual:direct && !opts.fromMedium,dotDps,recalc,aftershock})) {
     // Continue to shared repeat, cascade and support processing below.
   } else if (sk.tags.includes('Curse') || sk.type==='bane') {
@@ -1096,24 +1100,21 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     if (elem === 'light') audio.playLightning(); else audio.playBow();
   }
 
-  // Ancestral Call: simultaneously strike 2 additional nearby enemies
-  if (!isTriggered && !opts.isRepeat && !opts.fromAncestral) {
-    const ancCount = (sk.tags.includes("Melee")?st.tree.v.meleeTargets||0:0)+suppDefs.reduce((s, g) => s + (g.ancestralTargets || 0), 0);
-    if (ancCount > 0) {
-      const searchR = Math.max(220, (sk.range || 165) * 1.25);
-      const nearAnc = findEnemiesNear(p.x, p.y, searchR, 20).filter(e => !e.dead);
-      let primaryId: any = null;
-      let bestCursorD = Infinity;
-      for (const cand of nearAnc) {
-        const d = Math.hypot(cand.x - tx, cand.y - ty);
-        if (d < bestCursorD) { bestCursorD = d; primaryId = cand.id; }
-      }
-      const extraTargets = nearAnc.filter(e => e.id !== primaryId).slice(0, ancCount);
-      for (const ae of extraTargets) {
-        runtime.effects.push({mine:true, type:'beam', x1:p.x, y1:p.y, x2:ae.x, y2:ae.y, life:0.18, maxLife:0.18, color:'#fb923c' });
-        runtime.effects.push({mine:true, type:'slam', x:ae.x, y:ae.y, r:68, life:0.20, maxLife:0.20, color:'#fb923c' });
-        applyDamage(ae, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap, { ...hitOpts, fromAncestral: true });
-      }
+  // Lightning Strike resolves its extra targets together with their projectile fans.
+  if (ancestralTargets > 0 && skillId !== 'lightning_strike') {
+    const searchR = Math.max(220, (sk.range || 165) * 1.25);
+    const nearAnc = findEnemiesNear(p.x, p.y, searchR, 20).filter(e => !e.dead);
+    let primaryId: any = null;
+    let bestCursorD = Infinity;
+    for (const cand of nearAnc) {
+      const d = Math.hypot(cand.x - tx, cand.y - ty);
+      if (d < bestCursorD) { bestCursorD = d; primaryId = cand.id; }
+    }
+    const extraTargets = nearAnc.filter(e => e.id !== primaryId).slice(0, ancestralTargets);
+    for (const ae of extraTargets) {
+      runtime.effects.push({mine:true, type:'beam', x1:p.x, y1:p.y, x2:ae.x, y2:ae.y, life:0.18, maxLife:0.18, color:'#fb923c' });
+      runtime.effects.push({mine:true, type:'slam', x:ae.x, y:ae.y, r:68, life:0.20, maxLife:0.20, color:'#fb923c' });
+      applyDamage(ae, baseDmg, elem, supps, skillId, true, isTriggered, dmgMap, { ...hitOpts, fromAncestral: true });
     }
   }
 

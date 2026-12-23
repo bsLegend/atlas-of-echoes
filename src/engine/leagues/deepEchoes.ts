@@ -94,10 +94,12 @@ export const awakeningProtects = () => !!runtime.deepEchoAwakening && runtime.de
 export function awakeningShake() {
   const scene = runtime.deepEchoAwakening, split = runtime.pinnacleBoss?.splitAge ?? Infinity;
   const t = scene ? scene.t : split + FREEZE;
-  const laser = runtime.pinnacleBoss?.lasers.find(l => l.age >= 0), big = t >= FREEZE && t < SHAKE_END;
-  if (!(big || laser) || matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
-  const k = big ? 24 * (1 - (t - FREEZE) / (SHAKE_END - FREEZE)) ** 2 : 8 * Math.max(0, 1 - laser.age / LASER_SECONDS) ** 2;
-  if (!big) return { x: k * Math.sin(laser.age * 71), y: k * Math.sin(laser.age * 93 + 1) };
+  const laser = runtime.pinnacleBoss?.lasers.find(l => l.age >= 0), struck = -(runtime.pinnacleBoss?.gaze?.left ?? 1), big = t >= FREEZE && t < SHAKE_END;
+  const slam = struck >= 0 && struck < .7;
+  if (!(big || laser || slam) || matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+  const k = big ? 24 * (1 - (t - FREEZE) / (SHAKE_END - FREEZE)) ** 2 : slam ? 20 * (1 - struck / .7) ** 2 : 8 * Math.max(0, 1 - laser.age / LASER_SECONDS) ** 2;
+  const at = slam ? struck : laser?.age;
+  if (!big) return { x: k * Math.sin(at * 71), y: k * Math.sin(at * 93 + 1) };
   return { x: k * Math.sin(t * 71), y: k * Math.sin(t * 93 + 1) };
 }
 

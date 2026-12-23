@@ -137,6 +137,10 @@ export function actorStage(group) {
         m.rowB = row(f, 'strike', strike, false);
         m.blend = Math.min(1, strike * 6, (1 - strike) * 5);
       } else { m.rowA = row(f, 'idle', idle); m.rowB = row(f, 'run', m.walk + m.phase); m.blend = m.run; }
+      if (e.slam !== undefined) {
+        m.rowA = row(f, 'idle', idle); m.rowB = row(f, 'slam', e.slam, false);
+        m.blend = Math.min(1, e.slam * 10, (1 - e.slam) * 6);
+      }
       glow(e, m);
       if (e.bodyScale) {
         // A colossus between the camera and the hero turns into a thin veil.
@@ -145,7 +149,7 @@ export function actorStage(group) {
         if (m.gone > -.01) m.gone = 0;
       }
       const scale = m.scale * (e.shrineBuffId === 'shrine_massive' ? 1.2 : 1) * (1 + .3 * (e.rogueExile?.giantStage || 0));
-      this.draw(f, m, e.x, 0, e.y, m.yaw, scale, pixelScale * scale * 48, -m.hit * .1);
+      this.draw(f, m, e.x, e.lift || 0, e.y, m.yaw, scale, pixelScale * scale * 48, -m.hit * .1);
     },
     /** Dissolves the fallen, then submits every batch. */
     finish(dt: number, pixelScale: number) {

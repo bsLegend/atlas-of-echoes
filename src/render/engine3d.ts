@@ -21,6 +21,7 @@ import { chartMaterial, cloudTexture } from './astral/ground';
 import { summit, type Summit } from './astral/summit';
 import { moodOf } from './astral/moods';
 import { awakeningDarkness, awakeningShake } from '../engine/leagues/deepEchoes';
+import { gazeView } from '../engine/leagues/pinnacleBoss';
 import { postPipeline, skylight } from './astral/pipeline';
 import { governor, graphics } from './astral/quality';
 import { heroNames, loadSculpture, mobNames, propNames } from './astral/sculptures';
@@ -654,13 +655,14 @@ export const Engine3D = {
     this.lastDraw = t; this.frameAt = started;
     const { fx, actors, quality, frustum } = this;
     quality.refresh();
-    const shake = awakeningShake(), cx = p.x + (shake?.x || 0), cy = p.y + (shake?.y || 0);
+    const shake = awakeningShake(), lean = gazeView(), being = runtime.pinnacleBoss?.arena;
+    const cx = p.x + (shake?.x || 0) + (lean && (being.x - p.x) * .16 * lean), cy = p.y + (shake?.y || 0) + (lean && (being.y - p.y) * .16 * lean);
     // In the hideout the player chooses between a low view over the sea (0) and the angle of the maps (1).
     const home = runtime.mode === 'hideout', steep = home ? graphics.hideoutCam : 1, far = home ? 7000 : 4400;
     const high = 480 + 180 * steep, back = 810 - 250 * steep;
     if (this.cam.far !== far) { this.cam.far = far; this.cam.updateProjectionMatrix(); }
     this.cam.position.set(cx, high * zDist, cy + back * zDist);
-    this.cam.lookAt(cx, 12, cy - 70 * (1 - steep) * zDist);
+    this.cam.lookAt(cx, 12 + 60 * lean, cy - 70 * (1 - steep) * zDist);
     this.dirLight.intensity = this.mood.power * (1 - .8 * awakeningDarkness());
     this.cam.updateMatrixWorld();
     this._projView ??= new THREE.Matrix4();

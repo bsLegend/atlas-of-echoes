@@ -1415,7 +1415,7 @@ export function render() {
     const barY = e.y - drawSize*shrineScaleMob*.64;
 
     ctx.save();
-    ctx.translate(e.x, e.y - (e.isLegionHoard ? 4 : drawSize*.2*shrineScaleMob) + (e.inStasis ? 0 : bob));
+    ctx.translate(e.x, e.y - (e.lift || 0) - (e.isLegionHoard ? 4 : drawSize*.2*shrineScaleMob) + (e.inStasis ? 0 : bob));
     ctx.scale(facing * shrineScaleMob, shrineScaleMob);
     if (e.inStasis && !e.brokenOut) ctx.globalAlpha = 0.72;
     if (e.isDelirium) {

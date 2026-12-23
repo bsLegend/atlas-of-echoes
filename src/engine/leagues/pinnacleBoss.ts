@@ -28,13 +28,16 @@ const SIZE = 5, BODY = 46 * SIZE;
 const WAKE_RANGE = 260;
 const ROAR_SECONDS = 1.2;
 const BEAM_SPEED = 2.1, BEAM_WARM = 1.6, BEAM_HIT_SECONDS = .45;
-export const BEAM_HALF_WIDTH = 34, BEAM_FLICKER = .8;
+export const BEAM_HALF_WIDTH = 62, BEAM_FLICKER = .8;
 /** Lasers: seconds of warning, seconds at full strength in which they hurt, and seconds until they are gone. */
 const LINE_WARN = 1.05, LASER_HURTS = .35;
 export const LASER_WIDTH = 124, LASER_SECONDS = .75;
-/** The gaze: seconds to reach a shadow, seconds the burnt floor glows, and the size of the stones. */
-export const GAZE_WARN = 3.8, GAZE_FADE = .7;
-const STONE = 70;
+/** The gaze: seconds until the staff strikes, seconds until wave and stones are gone, and the size of the stones. */
+export const GAZE_WARN = 3.8, GAZE_FADE = 1.8;
+export const WAVE_SPEED = 760;
+const STONE = 70, HOVER = 180, PLUNGE = .26;
+/** Radius of the shockwave. It starts at the body and crosses the arena in one second. */
+export const waveRadius = (left: number) => left > 0 ? 0 : BODY - WAVE_SPEED * left;
 export const LASER_REACH = 2 * RADIUS + 900;
 /** The dying star: seconds it pulls, seconds it fades, its blast, and its pull as a share of the player's own speed. */
 export const STAR_SECONDS = 3.4, STAR_FADE = .6;
@@ -175,7 +178,7 @@ function openGaze() {
     const angle = a + i * 2 * PI / 3 + between(.15, .35) * (random() < .5 ? 1 : -1), d = between(430, 520);
     return { x: b.arena.x + d * cos(angle), y: b.arena.y + d * sin(angle), r: STONE, d, angle, half: Math.asin(STONE / d) };
   });
-  Object.assign(b, { gaze: { left: GAZE_WARN, stones }, beamPower: null, activeAbility: 'gaze', lineVolleyTimer: max(b.lineVolleyTimer, GAZE_WARN + 1.5) });
+  Object.assign(b, { gaze: { left: GAZE_WARN, passed: false, stones }, beamPower: null, activeAbility: 'gaze', lineVolleyTimer: max(b.lineVolleyTimer, GAZE_WARN + GAZE_FADE + .8) });
   spawnFloater(b.arena.x, b.arena.y - 80, 'IT SEES YOU', '#fda4af', true);
   audio.playPinnacleWarning();
 }
@@ -186,21 +189,44 @@ export function inShadow(b: { arena: Point; gaze: PinnacleBoss['gaze'] }, at: Po
   return b.gaze.stones.some(s => d > s.d && abs(turnTo(a, s.angle)) < s.half);
 }
 
+/** How far the camera leans towards the hovering being, from 0 to 1, so that its slam stays in view. */
+export function gazeView() {
+  const gaze = runtime.pinnacleBoss?.gaze;
+  if (!gaze) return 0;
+  const k = max(0, min(1, (GAZE_WARN - gaze.left) / .8, (gaze.left + GAZE_FADE) / .8));
+  return k * k * (3 - 2 * k);
+}
+
+/** The being rises, holds its staff high, then drops and drives it into the ground at the end of the warning. */
+function poseBeing() {
+  const { gaze } = runtime.pinnacleBoss, being: Enemy = runtime.deepEcho.data.being;
+  if (!gaze) { being.lift = 0; being.slam = undefined; return; }
+  const { left } = gaze, t = GAZE_WARN - left, rise = min(1, t / 1.1), plunge = max(0, min(1, 1 - left / PLUNGE));
+  being.lift = (HOVER * rise * rise * (3 - 2 * rise) + 9 * sin(t * 3) * rise) * (1 - plunge ** 2);
+  // The thresholds match the clip 'slam' in render/astral/poses.ts.
+  being.slam = left > PLUNGE ? min(.3, t * .3) + .2 * min(1, t / (GAZE_WARN - PLUNGE)) : left > 0 ? .5 + .15 * plunge : min(1, .65 - left * .35);
+}
+
 function tickGaze(dt: number) {
   const b = runtime.pinnacleBoss, { data } = runtime.deepEcho, p = runtime.player;
   if (!b.gaze) {
     if ((data.gazeCd -= dt) <= 0 && b.beamPower === 1 && !b.lasers.length) openGaze();
     return;
   }
-  const waiting = b.gaze.left > 0;
-  b.gaze.left -= dt;
-  if (waiting) for (const s of b.gaze.stones) keepOutside(s, s.r);
-  if (waiting && b.gaze.left <= 0) {
-    for (const s of b.gaze.stones) runtime.effects.push({ type: 'slam', x: s.x, y: s.y, r: s.r * 1.4, life: .35, maxLife: .35, color: '#c4b5fd' });
+  const { gaze } = b, waiting = gaze.left > 0;
+  gaze.left -= dt;
+  if (gaze.left > -GAZE_FADE + .5) for (const s of gaze.stones) keepOutside(s, s.r);
+  if (waiting && gaze.left <= 0) {
+    runtime.effects.push({ type: 'slam', x: b.arena.x, y: b.arena.y, r: BODY + 90, life: .5, maxLife: .5, color: '#c4b5fd' });
     audio.playSlam();
     audio.playVoidBeam();
-    if (!inShadow(b, p)) hurt(1.8, 'chaos', 'The Unseen Gaze');
-  } else if (b.gaze.left <= -GAZE_FADE) {
+  }
+  if (gaze.left <= 0 && !gaze.passed && distance(p, b.arena) <= waveRadius(gaze.left)) {
+    // The wave meets the player once. Only the shadow of a stone breaks it.
+    gaze.passed = true;
+    if (!inShadow(b, p)) hurt(1.8, 'phys', 'Staff of the Unseen');
+  }
+  if (gaze.left <= -GAZE_FADE && runtime.pinnacleBoss === b) {
     b.gaze = null;
     data.gazeCd = between(12, 16);
     gatherBeam();
@@ -314,6 +340,7 @@ function keepOutside(body: Point, least: number) {
 function splitArena() {
   const b = runtime.pinnacleBoss, { data } = runtime.deepEcho, p = runtime.player;
   Object.assign(b, { phase: 2, quadrantSplit: true, splitAge: 0, beamPower: null, rainTimer: 3, lineVolleyTimer: 3.5, activeAbility: null, lasers: [], gaze: null });
+  poseBeing();
   runtime.effects = runtime.effects.filter(f => f.type !== 'lunge_line');
   data.thrown = { angle: atan2(p.y - b.arena.y, p.x - b.arena.x), from: distance(p, b.arena), t: 0 };
   runtime.effects.push({ type: 'nova', ...data.home, r: RADIUS, life: 1, maxLife: 1, color: '#7dd3fc' });
@@ -358,6 +385,7 @@ export function updatePinnacle(dt: number) {
   if (b.phase === 1) {
     if (b.beamPower !== null) tickBeam(dt);
     if (runtime.pinnacleBoss === b) tickGaze(dt);
+    if (runtime.pinnacleBoss === b) poseBeing();
   } else {
     tickStar(dt);
     if (runtime.pinnacleBoss === b) tickRain(dt);
@@ -418,7 +446,7 @@ export function onPinnacleEnemyKilled(e: Enemy) {
 export function pinnacleStatus() {
   const b = runtime.pinnacleBoss;
   if (!b.started) return 'Something waits at the far end · It wakes when you come near';
-  if (b.gaze?.left > 0) return 'The gaze opens • Hide behind a stone';
+  if (b.gaze && !b.gaze.passed) return 'The staff rises • Hide behind a stone';
   if (b.star?.left > 0) return 'A star dies • Run from its pull';
   return b.phase === 1 ? 'Phase 1 / 2 • Dodge through the beam' : 'Phase 2 / 2 • Stand where no rain will fall';
 }

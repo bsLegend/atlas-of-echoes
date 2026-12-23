@@ -257,6 +257,8 @@ function chargeSolidRiver(skillId:string, tx:number, ty:number, range:number, sp
 export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null, dmgScale=1, opts: Record<string, any> = {}) {
   combatRevision++;
   let sk = SKILLS[skillId];
+  // A stunned player uses nothing at all, movement skills included. Totems and running effects go on.
+  if (!isTriggered && runtime.player.stunT > 0) return false;
   if (!sk || (['arcanist_brand','brand_recall'].includes(skillId) && (isTriggered || opts.fromMedium))) return;
   const maxSock = getSkillSockets(skillId);
   const linked = opts.supps ?? (state.skillSupports[skillId] || []).slice(0,maxSock).filter(Boolean);

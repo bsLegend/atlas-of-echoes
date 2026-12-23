@@ -3,11 +3,11 @@ import { computeMapTotals } from './mapMods';
 
 export const DEEP_ECHO_CLEARS = 50;
 /** Rolled on every T16 map boss. */
-export const DEEP_ECHO_DROP_CHANCE = 0.10;
+export const DEEP_ECHO_DROP_CHANCE = 0.15;
 /** This many T16 bosses in a row without a Deepecho make the next one certain. */
 export const DEEP_ECHO_DRY_LIMIT = 20;
 /** Rolled on every completed T17 encounter. */
-export const DEEP_ECHO_REPEAT_CHANCE = 0.18;
+export const DEEP_ECHO_REPEAT_CHANCE = 0.25;
 export const DEEP_ECHO_COLOR = '#a78bfa';
 
 /** T17 against T16 at the same monster level. Applied before Deepecho modifiers. */

@@ -749,7 +749,7 @@ export interface Enemy {
   huntClear?: boolean;
   /** Immune to all damage. */
   sealed?: boolean;
-  /** Multiplies the model of a colossal boss. Its hit area follows `r`. */
+  /** Multiplies the model of an enlarged monster or colossal boss. Its hit area follows `r`. */
   bodyScale?: number;
   /** Set on the frozen exiles of the Usurpers' Wake. */
   stasis?: StasisExileEntry;
@@ -1338,7 +1338,7 @@ export interface PinnacleBoss {
   phase: 1 | 2;
   /** Seconds until the next pack of weak monsters. */
   abilityTimer: number;
-  activeAbility: 'beam' | 'line_volley' | 'summon_mobs' | 'cosmic_rain' | null;
+  activeAbility: 'beam' | 'line_volley' | 'summon_mobs' | 'cosmic_rain' | 'gaze' | 'dying_star' | null;
   beamAngle: number;
   beamDir: 1 | -1;
   /** Seconds until the beam turns around. */
@@ -1354,6 +1354,13 @@ export interface PinnacleBoss {
   arena: { x: number; y: number; r: number };
   /** 0 while the beam gathers and cannot hurt, 1 at full strength, null without a beam. */
   beamPower: number | null;
+  /** Black lasers from the eyes around the arena. The age is negative while a line only warns. */
+  lasers: { x: number; y: number; heading: number; age: number }[];
+  /** Phase 1: seconds until the gaze burns, negative while it burns out, and the stones that shield from it.
+   *  `half` is half the angle of the shadow of a stone. */
+  gaze: { left: number; stones: { x: number; y: number; r: number; d: number; angle: number; half: number }[] } | null;
+  /** Phase 2: a star that drags the player in. It implodes at 0 and fades while negative. */
+  star: { x: number; y: number; r: number; left: number } | null;
   /** Impact circles of the falling rain, and the marked pockets it leaves dry. */
   rain: { life: number; maxLife: number; circles: { x: number; y: number; r: number }[]; pockets: { x: number; y: number; r: number }[] } | null;
 }

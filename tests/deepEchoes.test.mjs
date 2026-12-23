@@ -10,13 +10,13 @@ const { updateDeepEcho, interactDeepEcho, deepEchoPings, deepEchoStatus } = awai
 const { deliriumMitigation, deliriumDamage } = await load('engine/leagues/delirium');
 const { generateEndgameMap, enterHideout } = await load('engine/mapGen');
 const { isWalkable } = await load('engine/placement');
-const { crossesBarrier, planRain, rollPinnacleUniques } = await load('engine/leagues/pinnacleBoss');
-const { applyDamage, damagePlayer } = await load('engine/combat');
+const { crossesBarrier, planRain, inShadow, pinnacleStatus, rollPinnacleUniques } = await load('engine/leagues/pinnacleBoss');
+const { applyDamage, castSkill, damagePlayer } = await load('engine/combat');
 const { findEnemiesNear, rebuildSpatial } = await load('engine/spatial');
 const { updateGroundLoot } = await load('engine/update');
 const { makeItem, makeJewel } = await load('state/items');
 const { PASSIVE_NODES } = await load('data/passiveTree');
-const { AURAS } = await load('data/skills');
+const { AURAS, SKILLS } = await load('data/skills');
 const { WATCHER_POOL } = await load('data/watchersEye');
 const { collectDrop } = await load('engine/pickup');
 const { mitigateElements } = await load('engine/ascendancyEffects');
@@ -89,11 +89,11 @@ test('one map counts once, only on T16', () => {
   }
 });
 
-test('Deepechoes drop at ten percent, or after twenty dry bosses, into their own tab', () => {
+test('Deepechoes drop at fifteen percent, or after twenty dry bosses, into their own tab', () => {
   const save = setup(), echoes = save.deepEchoes;
-  withRandom(.1, clearT16);
+  withRandom(.15, clearT16);
   assert.equal(r.groundLoot.length, 0);
-  withRandom(.0999, clearT16);
+  withRandom(.1499, clearT16);
   const [drop] = r.groundLoot;
   assert.equal(drop.kind, 'deepecho');
   assert.equal(drop.echo.rarity, 'normal');
@@ -309,25 +309,29 @@ test('the Cosmic Being waits at the top, turns its beam around and splits the ar
 
   // The player rides behind the beam, so nothing kills them here.
   const turns = [];
+  const gazes = new Set();
   let dir = 1, since = 0, lines = 0, adds = 0;
   for (let t = 0; t < 60; t += .05) {
     r.player.hp = r.player.maxHp = 1e12;
     const angle = b.beamAngle + Math.PI;
     Object.assign(player, { x: arena.x + 500 * Math.cos(angle), y: arena.y + 500 * Math.sin(angle) });
     updateDeepEcho(.05);
-    since += .05;
+    // The gaze interrupts the beam and its countdown.
+    if (b.beamPower === 1) since += .05;
     if (b.beamDir !== dir) { turns.push(since); since = 0; dir = b.beamDir; }
-    lines = Math.max(lines, r.deepEcho.data.lines.length);
+    lines = Math.max(lines, b.lasers.length);
+    if (b.gaze) gazes.add(b.gaze);
     adds = Math.max(adds, r.enemies.filter(e => e.cosmicSpawn).length);
   }
-  assert.ok(turns.length >= 5);
-  assert.ok(turns.slice(1).every(s => s > 4.9 && s < 10.2), turns.join());
+  assert.ok(turns.length >= 4);
+  assert.ok(gazes.size >= 2);
+  assert.ok(turns.slice(1).every(s => s > 4.8 && s < 10.3), turns.join());
   assert.ok(lines >= 3 && adds === 8);
 
   being.hp = being.maxHp * .5;
   Object.assign(player, { x: arena.x + 300, y: arena.y + 300 });
   updateDeepEcho(.05);
-  assert.deepEqual([b.phase, b.quadrantSplit, b.beamPower, r.deepEcho.data.lines.length], [2, true, null, 0]);
+  assert.deepEqual([b.phase, b.quadrantSplit, b.beamPower, b.lasers.length, b.gaze], [2, true, null, 0, null]);
   for (let t = 0; t < 1; t += .05) updateDeepEcho(.05);
   assert.ok(b.splitAge > .9 && Math.abs(Math.hypot(player.x - arena.x, player.y - arena.y) - 870) < 1, 'the shock hurls the player to the rim');
   assert.ok(player.x > arena.x + 100 && player.y > arena.y + 100, 'within their quadrant');
@@ -576,6 +580,121 @@ test('the altar demands movement and stillness in turns, and stuns whoever fails
   p.stunT = 0;
   tick(5.6, 0);
   assert.deepEqual([echo.stance.kind, p.stunT], ['stand', 3], 'standing on green');
+});
+
+test('a stunned player casts nothing, movement skills included', () => {
+  for (const id of ['flame_dash', 'frostblink']) {
+    start('blood_convoy').level = 90;
+    assert.ok(SKILLS[id]);
+    const p = r.player;
+    const cast = () => { r.skillCds = {}; r.skillCharges = {}; r.skillChargeUseLock = {}; p.mp = p.maxMp = 1e6; const from = [p.x, p.y]; castSkill(id, p.x + 60, p.y); return p.x !== from[0] || p.y !== from[1] || !!r.skillCds[id]; };
+    p.stunT = 3;
+    assert.equal(cast(), false, id);
+    p.stunT = 0;
+    assert.equal(cast(), true, id + ' works again');
+  }
+});
+
+test('everything in the convoy is twice as large', () => {
+  start('blood_convoy');
+  const [rt] = r.leagues.rituals, plain = { normal: 15, magic: 15 };
+  assert.ok(r.enemies.length && r.enemies.every(e => e.bodyScale === 2));
+  slay(e => e.ritualGuardId === rt.id);
+  Object.assign(r.player, { x: rt.x, y: rt.y });
+  run(1);
+  interactDeepEcho();
+  run(5);
+  const mobs = r.enemies.filter(e => e.ritualWaveId === rt.id);
+  assert.ok(mobs.length > 50 && mobs.every(e => e.bodyScale === 2 && e.r >= 30 && e.r < 60));
+  assert.ok(mobs.filter(e => plain[e.rarity]).every(e => e.r === 30));
+});
+
+/** Wakes the being with an immortal player whose lost life tells what hit them. */
+function wake() {
+  const arena = enterArena(), { b, being } = arena, p = r.player;
+  Object.assign(p, { x: being.x, y: being.y + 480 });
+  const tick = (seconds, each = () => {}) => { let lost = 0; for (let t = 0; t < seconds - .001; t += .05) { each(); p.hp = p.maxHp = 1e12; p.es = 0; updateDeepEcho(.05); lost += 1e12 - p.hp; } return lost; };
+  tick(1.5);
+  return { ...arena, p, tick };
+}
+
+test('the black lasers come out of the eyes and hurt once, only after their warning', () => {
+  const { b, p, tick } = wake();
+  b.abilityTimer = r.deepEcho.data.gazeCd = 1e9;
+  b.beamPower = null;
+  b.lineVolleyTimer = 0;
+  Object.assign(p, { x: b.arena.x + 500, y: b.arena.y });
+  tick(.05);
+  b.lineVolleyTimer = 1e9;
+  assert.equal(b.lasers.length, 3);
+  assert.ok(b.lasers.every(l => b.arenaEyes.some(eye => eye.x === l.x && eye.y === l.y)));
+  assert.equal(tick(.9), 0, 'the warning is harmless');
+  const spot = { x: p.x, y: p.y };
+  assert.ok(tick(.3) > 0);
+  assert.equal(tick(.6), 0, 'one hit per volley');
+  assert.equal(b.lasers.length, 0);
+
+  // Beside the lasers nothing happens.
+  b.lineVolleyTimer = 0;
+  Object.assign(p, spot);
+  tick(.05);
+  b.lineVolleyTimer = 1e9;
+  const clear = q => b.lasers.every(l => Math.abs((q.x - l.x) * Math.sin(l.heading) - (q.y - l.y) * Math.cos(l.heading)) > 75);
+  let free;
+  for (let i = 0; !free && i < 72; i++) for (const d of [90, 120, 150]) { const q = { x: spot.x + d * Math.cos(i / 36 * Math.PI), y: spot.y + d * Math.sin(i / 36 * Math.PI) }; if (clear(q)) free ??= q; }
+  assert.ok(free, 'a safe place within a short walk');
+  Object.assign(p, free);
+  assert.equal(tick(2), 0);
+});
+
+test('the gaze burns everyone outside the shadow of a stone, and the shadow is always in reach', () => {
+  for (let n = 0; n < 30; n++) withRandom(seeded(n + 1), () => {
+    const { b, p, tick } = wake(), a = n * 1.7, d = 320 + n * 22, safe = n % 2 === 0;
+    b.abilityTimer = b.lineVolleyTimer = 1e9;
+    Object.assign(b, { beamPower: 1, beamSwitchTimer: 1e9 });
+    r.deepEcho.data.gazeCd = 0;
+    r.deepEcho.data.beamCd = 1;
+    Object.assign(p, { x: b.arena.x + d * Math.cos(a), y: b.arena.y + d * Math.sin(a) });
+    tick(.05);
+    assert.ok(b.gaze && b.beamPower === null, 'the beam rests');
+    assert.match(pinnacleStatus(), /Hide behind a stone/);
+    b.lineVolleyTimer = 1e9;
+    const [s] = b.gaze.stones, goal = { x: b.arena.x + 700 * Math.cos(s.angle), y: b.arena.y + 700 * Math.sin(s.angle) };
+    // 170 units per second is slower than every class.
+    const walk = () => { const w = Math.hypot(goal.x - p.x, goal.y - p.y), k = Math.min(1, 170 * .05 / (w || 1)); p.x += (goal.x - p.x) * k; p.y += (goal.y - p.y) * k; };
+    const burnt = tick(4.2, safe ? walk : () => { if (inShadow(b, p)) p.x = b.arena.x, p.y = b.arena.y + 300; });
+    assert.equal(burnt > 0, !safe, 'run ' + n);
+    tick(.5);
+    assert.ok(b.gaze === null && b.beamPower !== null, 'the beam gathers again');
+  });
+});
+
+test('a dying star drags the player in after the rain, yet can be outrun from anywhere', () => {
+  const { b, being, p, tick } = wake();
+  being.hp = being.maxHp / 2;
+  tick(1);
+  b.abilityTimer = b.lineVolleyTimer = 1e9;
+  tick(4.6);
+  assert.ok(b.star && !b.rain);
+  assert.match(pinnacleStatus(), /Run from its pull/);
+  const speed = getPlayerStats().speed, { arena } = b, side = Math.sign(b.star.x - arena.x);
+  assert.equal(Math.abs(b.star.x - arena.x), 430);
+  Object.assign(p, { x: b.star.x + side * 200, y: b.star.y });
+  assert.ok(tick(3.5) > 0, 'standing still is punished');
+  assert.ok(Math.abs(p.x - b.star.x) < 200, 'pulled in');
+  tick(.7);
+  assert.equal(b.star, null);
+
+  const pull = (x, y, move = 0) => {
+    b.star = { x: arena.x + 430, y: arena.y + 430, r: 280, left: 3.4 };
+    b.rainTimer = 1e9; b.rain = null;
+    Object.assign(p, { x, y });
+    return tick(3.45, () => { const d = Math.hypot(p.x - b.star.x, p.y - b.star.y) || 1; p.x += (p.x - b.star.x || 1) / d * move * .05; p.y += (p.y - b.star.y) / d * move * .05; });
+  };
+  assert.equal(pull(arena.x + 430, arena.y + 430, speed), 0, 'even from its middle');
+  const other = arena.x - 300;
+  assert.equal(pull(other, arena.y + 430), 0);
+  assert.equal(p.x, other, 'the barriers stop the pull');
 });
 
 test('a death on a free attempt leaves only the Deepecho, the fragment and the uniques of the being', () => {

@@ -68,7 +68,7 @@ import { makeItem, normalizeItem, rollVaalImplicit } from '../state/items';
 import { calcPoeXpMultiplier, getDeathXpLossPct, getEffectiveXpMonsterLevel, getMonsterBaseXp, getXpForNextLevel, saveGame } from '../state/save';
 
 import { applyHitAilments, elementalCount, legacyScorch, spread, taken } from './ailments';
-import { MAX_DODGE, skillBaseCrit, avoidsSlow, AILMENT_BASE, computeSkillCastParams, getElemBaseDmg, getPlayerStats, scaleDmgMap, winterOrbMaxStages } from '../state/stats';
+import { MAX_DODGE, armourReduction, skillBaseCrit, avoidsSlow, AILMENT_BASE, computeSkillCastParams, getElemBaseDmg, getPlayerStats, scaleDmgMap, winterOrbMaxStages } from '../state/stats';
 import { castDamage } from './damagePipeline';
 
 import { resetCurseSupports, clearBladeVortex, resetSupportEffects, runtime, state } from '../state/store';
@@ -2624,9 +2624,7 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
       if(a(9271)&&p.hp<p.maxHp*.5&&ready('guardCd',8)) remember('guard',3);
       if(has(11239)&&ready('wind',3)) dmg*=.7;
       if ((st.endOnHit || 0) > 0 && Math.random() < (st.endOnHit / 100)) gainCharge('end', 1, st);
-      const armorDr = st.armor > 0 ? Math.min(0.65, st.armor / (st.armor + 4 * Math.max(20, rawDmg) + 250)) : 0;
-      const jade = dmgType === 'phys' ? st.jadeDr/100 : 0;
-      const totalPhysDr = Math.min(dmgType === 'phys' ? st.maxPhysDr/100 : 0.75, armorDr + (st.physDr || 0) / 100 + jade);
+      const totalPhysDr = Math.min(st.maxPhysDr, armourReduction(st.armor) + (st.physDr || 0) + st.jadeDr) / 100;
       if (dmgType === 'phys' && totalPhysDr > 0) {
         if(has(58556)) p.es=Math.min(p.maxEs,p.es+.04*dmg*totalPhysDr);
         dmg *= (1 - totalPhysDr);

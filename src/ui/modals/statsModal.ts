@@ -10,8 +10,6 @@ import { CLASSES } from '../../data/classes';
 
 import { CURRENCIES } from '../../data/currencies';
 
-import { computeMonsterDamage } from '../../data/enemyArchetypes';
-
 import { BOSS_REALMS } from '../../data/leagues';
 
 import { SHRINES } from '../../data/mapEvents';
@@ -34,7 +32,7 @@ import { getPetBonuses } from '../../engine/pactspirits';
 
 import { getActiveAtlasNodes, getDeathXpLossPct, getExpectedAtlasPoints } from '../../state/save';
 
-import { MAX_DODGE, getPlayerStats } from '../../state/stats';
+import { MAX_DODGE, armourReduction, getPlayerStats } from '../../state/stats';
 
 import { runtime, state } from '../../state/store';
 import { formatPlaytime } from '../playtime';
@@ -91,13 +89,6 @@ export function renderStatsModal() {
   runtime.activeStatsTab = tab;
 
   const refLvl = runtime.mode === 'map' ? (runtime.monsterLevel || state.level || 1) : (state.level || 1);
-  const inMap = runtime.mode === 'map';
-  const refTier = (inMap ? runtime.mapTier : state.maxTierUnlocked) || 1;
-  const refMapStats = inMap ? runtime.mapStats : undefined;
-  const refHit = computeMonsterDamage({ tier: refTier, mapStats: refMapStats });
-  const refHits = [refHit,
-    computeMonsterDamage({ tier: refTier, rarity: 'rare', mapStats: refMapStats }),
-    computeMonsterDamage({ tier: refTier, rarity: 'boss', archetype: 'boss', mapStats: refMapStats })];
   const hotbarIds = (state.hotbar || []).filter(sid => sid && SKILLS[sid]);
   if (!runtime.inspectStatsSkillId || !SKILLS[runtime.inspectStatsSkillId] || (hotbarIds.length && !hotbarIds.includes(runtime.inspectStatsSkillId))) {
     runtime.inspectStatsSkillId = hotbarIds[0] || cls.starter || Object.keys(SKILLS)[0];
@@ -128,7 +119,7 @@ export function renderStatsModal() {
   const maxDodge = st.maxDodge ?? MAX_DODGE;
   const effDodge = Math.max(0, Math.min(maxDodge, st.dodge || 0));
   const evaChance = st.eva > 0 ? Math.min(60, (st.eva / (st.eva + 320 + refLvl * 18)) * 100) : 0;
-  const armorPdr = st.armor > 0 ? Math.min(65, (st.armor / (st.armor + 4 * Math.max(20, refHit) + 250)) * 100) : 0;
+  const armorPdr = armourReduction(st.armor);
   const effRes = Math.max(-60, Math.min(...Object.values(st.elementRes) as number[]));
 
   const ribbonEl = document.getElementById('statsVitalRibbon');
@@ -154,7 +145,7 @@ export function renderStatsModal() {
     `;
   }
 
-  const ctx = { st, p, cls, refLvl, refTier, refHit, refHits, hotbarIds, activeSkillId, primaryMetrics, effDodge, evaChance, armorPdr, effRes };
+  const ctx = { st, p, cls, refLvl, hotbarIds, activeSkillId, primaryMetrics, effDodge, evaChance, armorPdr, effRes };
   const bodyEl = document.getElementById('statsModalBody');
   if (!bodyEl) return;
   if (tab === 'defence') bodyEl.innerHTML = renderStatsDefenceTab(ctx);
@@ -341,7 +332,7 @@ export function renderStatsOffenceTab({ st, p, hotbarIds, activeSkillId, primary
   `;
 }
 
-export function renderStatsDefenceTab({ st, p, refLvl, refTier = 1, refHit, refHits = [refHit, refHit, refHit], armorPdr, evaChance, effDodge, effRes }) {
+export function renderStatsDefenceTab({ st, p, refLvl, armorPdr, evaChance, effDodge, effRes }) {
   const maxDodge = st.maxDodge ?? MAX_DODGE;
   const rawDodge = st.rawDodge ?? st.dodge ?? 0;
   const maxRes = st.maxRes || 75;
@@ -363,7 +354,6 @@ export function renderStatsDefenceTab({ st, p, refLvl, refTier = 1, refHit, refH
   const elemDr = st.elemDr || 0;
   const combinedElemMit = (1 - (1 - effRes / 100) * (1 - elemDr / 100) * (1 - st.evasionDr / 100)) * 100;
 
-  const pdrForHit = (hit) => st.armor > 0 ? Math.min(65, (st.armor / (st.armor + 4 * Math.max(20, hit) + 250)) * 100) : 0;
   const combPdrRef = Math.min(st.maxPhysDr, armorPdr + st.physDr + st.jadeDr);
   const lucky = st.uniques.has('svallin');
   const blockChance = lucky ? 100 * (1 - (1 - st.blockChance/100)**2) : st.blockChance;
@@ -416,10 +406,9 @@ export function renderStatsDefenceTab({ st, p, refLvl, refTier = 1, refHit, refH
 
       ${statCard('Armour & Physical Mitigation', '\uE125', 'text-slate-200', `
         ${statRow('Armour Rating', `${st.armor}`, armorNotes.join(' • '), 'text-slate-100')}
-        ${statRow(`Estimated Armour PDR (T${refTier})`, `${armorPdr.toFixed(1)}%`, `Against a normal melee hit of ${refHit} (Armour cap 65%)`, 'text-amber-200')}
+        ${statRow('Physical DR from Armour', `${armorPdr.toFixed(1)}%`, 'Physical hits of any size • 15,000 Armour gives 90%', 'text-amber-200')}
         ${statRow('Additional Flat Physical DR', `${st.physDr + st.jadeDr}%`, `Gear/Passives + ${st.jadeDr}% Jade + ${st.uniques.has('arn_anguish') ? 0 : st.effEnd * 4}% from ${st.effEnd} Endurance Charges`, 'text-emerald-300')}
-        ${statRow(`Total Physical DR (T${refTier})`, `${combPdrRef.toFixed(1)}%`, `Armour + Flat Phys DR (Hard Cap ${st.maxPhysDr}%)`, 'text-amber-300')}
-        ${statRow('Armour PDR vs Normal / Rare / Boss', refHits.map(hit => `${pdrForHit(hit).toFixed(0)}%`).join(' / '), `Hits of ${refHits.join(' / ')} • Physical hits only`, 'text-slate-300')}
+        ${statRow('Total Physical DR', `${combPdrRef.toFixed(1)}%`, `Armour + Flat Phys DR (Hard Cap ${st.maxPhysDr}%)`, 'text-amber-300')}
       `, `Armour ${st.armor}`)}
 
       ${statCard('Avoidance: Dodge, Evasion & Block', '\uE10E', 'text-sky-300', `

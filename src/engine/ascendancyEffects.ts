@@ -372,7 +372,8 @@ export function mitigateElements(type: string, dot: boolean, st: StatsMap) {
   const f = st.asc, a = ascCombat();
   function portion(elem: string) {
     const elemental = ['fire','cold','light'].includes(elem);
-    const res = elem==='chaos' ? st.chaosRes : elem==='fire' && f.alteredFlesh
+    // Resistances never apply to physical damage. Armour and physical reduction handle it.
+    const res = elem==='phys' ? 0 : elem==='chaos' ? st.chaosRes : elem==='fire' && f.alteredFlesh
       ? Math.min(90,st.uniques?.has('loreweave') ? 78 : (st.maxElementRes?.fire ?? st.maxRes)+4,st.rawElementRes?.fire ?? st.rawRes) : st.elementRes?.[elem] ?? st.res;
     const pen = elemental && !dot && runtime.mode==='map' ? runtime.mapStats?.enemyPenPct || 0 : 0;
     let mult = 1-Math.max(-60,res-pen)/100;

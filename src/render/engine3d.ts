@@ -655,11 +655,12 @@ export const Engine3D = {
     const { fx, actors, quality, frustum } = this;
     quality.refresh();
     const shake = awakeningShake(), cx = p.x + (shake?.x || 0), cy = p.y + (shake?.y || 0);
-    // The Sanctuary is seen from lower down, so the sea and the sky open up behind it.
-    const home = runtime.mode === 'hideout', [high, back] = home ? [480, 810] : [660, 560], far = home ? 7000 : 4400;
+    // In the hideout the player chooses between a low view over the sea (0) and the angle of the maps (1).
+    const home = runtime.mode === 'hideout', steep = home ? graphics.hideoutCam : 1, far = home ? 7000 : 4400;
+    const high = 480 + 180 * steep, back = 810 - 250 * steep;
     if (this.cam.far !== far) { this.cam.far = far; this.cam.updateProjectionMatrix(); }
     this.cam.position.set(cx, high * zDist, cy + back * zDist);
-    this.cam.lookAt(cx, 12, cy - (home ? 70 * zDist : 0));
+    this.cam.lookAt(cx, 12, cy - 70 * (1 - steep) * zDist);
     this.dirLight.intensity = this.mood.power * (1 - .8 * awakeningDarkness());
     this.cam.updateMatrixWorld();
     this._projView ??= new THREE.Matrix4();

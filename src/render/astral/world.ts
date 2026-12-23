@@ -6,7 +6,7 @@ import { runtime } from '../../state/store';
 import { coastalMaps, landscapes } from '../terrain';
 import { PAD, readEdge } from './beyond';
 import { figureDepth, figureMaterial } from './figure';
-import { cloudSea } from './clouds';
+import { cloudSea, sinkIntoMist } from './clouds';
 import { groundMaterial } from './ground';
 import { moodOf } from './moods';
 import { crispNames, sculpture } from './sculptures';
@@ -78,7 +78,8 @@ export function buildWorld(renderer, group, place: string): World {
     world.meshes.push(lower);
   }
 
-  if (around?.clouds) world.meshes.push(cloudSea(renderer, around.clouds, mood.from, group));
+  const clouds = around?.clouds && cloudSea(renderer, around.clouds, mood.from, group);
+  if (clouds) world.meshes.push(clouds);
 
   const placed = new Map<string, { m: any; c: any; x: number; z: number }[]>(), dummy = new THREE.Object3D();
   const add = (kind: string, x: number, z: number, turn: number, size = 1, tall = size, tint = '#ffffff', shade = 1, y = 0) => {
@@ -94,6 +95,7 @@ export function buildWorld(renderer, group, place: string): World {
   let run = 0;
   const facade = edge ? 'rampart' : 'wall';
   if (edge) surround({ world, group, id, look: around, edge, add, fire, rand, second, glint, mix: mixHex, mirage });
+  if (around?.clouds?.mist) world.owned.push(sinkIntoMist(clouds, edge.at, placed.get('rifthand') || [], mood.from));
   if (!edge || built && !['legion', 'wake', 'gaze'].includes(style)) for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) {
     if (at(x, z)) continue;
     const S = at(x, z + 1), N = at(x, z - 1), E = at(x + 1, z), W = at(x - 1, z), X = (x + .5) * tile, Z = (z + .5) * tile;

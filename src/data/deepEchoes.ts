@@ -11,7 +11,9 @@ export const DEEP_ECHO_REPEAT_CHANCE = 0.18;
 export const DEEP_ECHO_COLOR = '#a78bfa';
 
 /** T17 against T16 at the same monster level. Applied before Deepecho modifiers. */
-export const T17_LIFE = 1.5;
+export const T17_LIFE = 3;
+/** Pack size of ordinary packs and guards. Encounters with their own monster counts ignore it. */
+export const T17_PACK = 2;
 export const T17_BASE_IIQ = 40;
 export const T17_BASE_IIR = 60;
 
@@ -43,7 +45,8 @@ export const DEEP_ECHO_NODES: Record<DeepEchoNodeId, DeepEchoNode> = {
     id: 'usurpers_wake', name: "The Usurpers' Wake", position: 'top', color: '#fb7185',
     badges: ['Rogue Exiles'], art: [],
     twist: [
-      'Squads of 2 to 3 empowered Rogue Exiles replace every monster pack.',
+      '64 Rogue Exiles in squads of 2 to 3 hunt you across the whole map from the first second.',
+      'Empowered leaders move, attack and cast far faster than the rest.',
       'Death-Link: when an exile falls, the rest of its squad heals and enters a frenzy.'
     ],
     objective: 'Kill all Rogue Exiles.', fail: 'Death ends the echo.',
@@ -55,8 +58,8 @@ export const DEEP_ECHO_NODES: Record<DeepEchoNodeId, DeepEchoNode> = {
     id: 'green_maw', name: 'The Green Maw', position: 'right', color: '#4ade80',
     badges: ['Abyss', 'Breach'], art: ['abyss', 'breach'],
     twist: [
-      'A giant hand tears open a breach that grows across the whole map and never closes.',
-      'Abyss pits crack open as the wave passes over them.',
+      'A giant hand tears open a breach that races across the whole map and never closes.',
+      '16 Abyss pits crack open as the wave passes over them.',
       'Loot erupts from sealed pits and fallen Breach bosses.'
     ],
     objective: 'Seal every Abyss pit and kill every Breach boss.', fail: 'Death ends the echo.',
@@ -69,23 +72,23 @@ export const DEEP_ECHO_NODES: Record<DeepEchoNodeId, DeepEchoNode> = {
     badges: ['Afterlight', 'Expedition'], art: ['afterlight', 'expedition'],
     twist: [
       'Choose Track Remnants before you pull the lever.',
-      'The cargo train excavates every burial site it passes and takes the loot aboard.',
-      `Stay inside the golden ring. Outside it, the tether snaps after ${TETHER_SECONDS} seconds.`
+      'The cargo train races from burial site to burial site while a swarm hunts you.',
+      `Stay inside the golden ring. Outside it, the train slows down and the tether snaps after ${TETHER_SECONDS} seconds.`
     ],
-    objective: 'Escort the cargo to the Final Depot.', fail: 'A snapped tether forfeits all loot on board.',
+    objective: 'Escort the cargo to the Final Depot and kill its three Wardens.', fail: 'A snapped tether forfeits all loot on board.',
     rewards: ['Expedition Currency', 'Artifacts', 'Rare Gear'],
     biome: biome('echo_engine', 'The Mourning Engine', 'The Final Depot', 'linear_strand',
-      ['#4d4638', '#423c31', '#37322a'], '#26221b', '#fbbf24', ['revenant', 'cultist', 'juggernaut', 'archer'])
+      ['#4d4638', '#423c31', '#37322a'], '#26221b', '#fbbf24', ['revenant', 'cultist', 'juggernaut', 'archer'], { corridorWidth: 16 })
   },
   blood_convoy: {
     id: 'blood_convoy', name: 'The Blood Convoy', position: 'left', color: '#f43f5e',
     badges: ['Ritual', 'Outlaw'], art: ['ritual', 'outlaw'],
     twist: [
-      'Armoured Outlaw cars skid into every Ritual circle. Tap one to arm it, then keep moving.',
-      'Each armed car releases an ambush and raises Tribute and Contraband.',
-      'The fourth Ritual raises ghosts of the lieutenants you have slain.'
+      'Every Ritual floods its circle with hundreds of monsters for 12 seconds.',
+      'Armoured Outlaw cars skid in and open by themselves. Each releases a swarm and raises Contraband.',
+      'Each Ritual is larger and tougher than the last. The fourth raises ghosts of slain lieutenants.'
     ],
-    objective: 'Arm every Outlaw car and complete all 4 Rituals.', fail: 'Death ends the echo.',
+    objective: 'Survive and complete all 4 Rituals.', fail: 'Death ends the echo.',
     rewards: ['Tribute', 'Contraband', 'Black Market'],
     biome: biome('echo_convoy', 'The Blood Convoy', 'The Blood Convoy', 'open_basin',
       ['#4e3034', '#42292d', '#362226'], '#271519', '#f43f5e', ['juggernaut', 'cultist', 'stalker', 'archer'], { obstacleDensity: 8 })
@@ -94,13 +97,13 @@ export const DEEP_ECHO_NODES: Record<DeepEchoNodeId, DeepEchoNode> = {
     id: 'unbroken_fog', name: 'The Unbroken Fog', position: 'center', color: '#d8d4ff',
     badges: ['200% Delirious'], art: ['delirium'],
     twist: [
-      'The whole map is permanently 200% Delirious.',
-      'Reward bars fill quickly and burst open when the boss dies.',
-      'At 66% and 33% life the boss sends out a shockwave and a mirrored echo.'
+      'A vast, crowded arena under permanent 200% Delirium. Reward bars burst open when the boss dies.',
+      'Four pillars in the corners shield the boss. Destroy them all before it takes damage.',
+      'The boss never stops attacking: rain, cages, beams, bullets and shockwaves. It gets faster at 66% and 33% life.'
     ],
-    objective: 'Kill the map boss.', fail: 'Death ends the echo.',
+    objective: 'Destroy the four pillars, then kill the boss.', fail: 'Death ends the echo.',
     rewards: ['Cluster Jewels', 'Currency', 'Crafting Orbs'],
-    biome: biome('echo_fog', 'The Unbroken Fog', 'The Unanswered', 'concentric_mesa',
+    biome: biome('echo_fog', 'The Unbroken Fog', 'The Unanswered', 'arena',
       ['#5a5870', '#4d4b62', '#403f54'], '#2c2b3c', '#d8d4ff', ['revenant', 'stalker', 'cultist', 'weaver', 'vanguard', 'golem'])
   }
 };
@@ -154,6 +157,7 @@ export function deepEchoMapStats(totals: DeepEchoTotals) {
   return {
     ...totals,
     hp: Math.round(((1 + totals.hp / 100) * T17_LIFE - 1) * 100),
+    pack: Math.round(((1 + totals.pack / 100) * T17_PACK - 1) * 100),
     iiq: totals.iiq + T17_BASE_IIQ,
     iir: totals.iir + T17_BASE_IIR
   };

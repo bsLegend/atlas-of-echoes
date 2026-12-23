@@ -10,6 +10,7 @@ import { tickSupportEffects, tickImpulse } from './supportEffects';
 import { updateTotems, damageTotem, enemyTarget } from './totems';
 import { effectiveSkillLevel } from '../state/gems';
 import { SKILLS } from '../data/skills';
+import { huntDirection } from './hunt';
 import { weaponError } from '../data/weapons';
 import { awakeningShake, tickAwakening } from './leagues/deepEchoes';
 import { deliriumDamage, deliriumMitigation, sweepHitsPlayer, updateNightmare } from './leagues/delirium';
@@ -688,7 +689,7 @@ export function update(dt) {
       e.firstAggroDelay -= dt;
       if (e.firstAggroDelay < 1e-9) e.firstAggroDelay = 0;
     }
-    const dormant = distanceSq > activeRangeSq || (target===p && (p.phaseRunT || 0) > 0);
+    const dormant = (distanceSq > activeRangeSq && !e.hunter) || (target===p && (p.phaseRunT || 0) > 0);
     const cm = getEnemyCurseModifiers(e,st);
     const decay = dt*cm.ailmentDecayMult;
     // A permanent Mirage chill needs no offscreen ticks.
@@ -749,7 +750,7 @@ export function update(dt) {
     if (e.dead) continue;
     if (dormant) continue;
     const aggroR = e.aggroRange || 620;
-    const engaged = dist <= aggroR || e.hp < e.maxHp || e.aiState === 'lunge_dash';
+    const engaged = dist <= aggroR || (e.hp < e.maxHp && distanceSq <= activeRangeSq) || e.aiState === 'lunge_dash';
     // Start once, independent of attack speed, target changes and later disengagement.
     if (engaged) e.firstAggroDelay ??= 0.2;
     const canAttack = engaged && e.firstAggroDelay === 0;
@@ -865,7 +866,7 @@ export function update(dt) {
       }
     }
 
-    if (!engaged) {
+    if (!engaged && !e.hunter) {
       e.aiState = 'idle';
       continue;
     }
@@ -987,9 +988,10 @@ export function update(dt) {
         });
         continue;
       }
-      if (dist > atkRange) {
+      const hunt = e.hunter ? huntDirection(e,target,dist,dt) : null;
+      if (dist > atkRange || (hunt && !hunt.clear)) {
         e.aiState = 'chase';
-        const nx = e.x + (dx/dist)*spd*dt, ny = e.y + (dy/dist)*spd*dt;
+        const nx = e.x + (hunt ? hunt.x : dx/dist)*spd*dt, ny = e.y + (hunt ? hunt.y : dy/dist)*spd*dt;
         if (isWalkable(nx, e.y)) e.x = nx;
         if (isWalkable(e.x, ny)) e.y = ny;
       } else {

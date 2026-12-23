@@ -74,7 +74,7 @@ export function spawnExiles(rooms: {cx:number; cy:number}[], boss: Enemy, atlas:
   return invasion;
 }
 
-/** Spawns a linked squad with mixed roles. A champion is possessed and carries one more modifier. */
+/** Spawns a linked squad with mixed roles that hunts the player. A champion leads it, far faster and with one more modifier. */
 export function spawnExileSquad(x: number, y: number, squad: number, count: number, champion: boolean) {
   const baseHp = computeMobBaseHp(runtime.monsterLevel, 1 + runtime.mapStats.hp / 100);
   const melee = ROGUE_EXILES.filter(k => k.range <= 210), ranged = ROGUE_EXILES.filter(k => k.range > 210);
@@ -93,7 +93,10 @@ export function spawnExileSquad(x: number, y: number, squad: number, count: numb
       exileId:kit.id, classId:kit.classId, color:kit.color, isBodyguard:false, isExceptional:false, isPossessed:lead,
       hasAdditionalRewards:lead, giantStage:0, rewardConversion:'none'
     }, mods, life);
-    return Object.assign(mob, { echoSquad:squad, ailmentResistance:.3 });
+    mob.speed *= lead ? 1.7 : 1.3;
+    mob.atkSpeedMult! *= lead ? 2 : 1.3;
+    if (lead) mob.name = '[Empowered] ' + kit.name;
+    return Object.assign(mob, { echoSquad:squad, ailmentResistance:.3, hunter:true });
   });
 }
 

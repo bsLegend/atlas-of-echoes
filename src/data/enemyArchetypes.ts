@@ -122,7 +122,7 @@ export function rareBossLifeMultiplier(tier: number): number {
 }
 
 /** T17 hits this much harder than T16, on top of the tier curve that ends there. */
-const T17_DAMAGE = 1.25;
+const T17_DAMAGE = 2.5;
 
 export function computeMonsterDamage(opts: {
   tier: number;

@@ -143,6 +143,28 @@ test('Ancestral Call aims one Lightning Strike fan per distinct extra target, in
   assert.equal(r.projectiles.length,3);
 });
 
+test('Lightning Strike projectile speed scales the range of every fan at fixed flight time',()=>{
+  for (const [links,range] of [[[],580],[['faster_projectiles'],841],[['slower_projectiles'],406]]) {
+    lightningStrike('ancestral_call',...links);
+    enemy(275,200);
+    enemy(200,340);
+    enemy(200,60);
+    const inside=enemy(200+range-30,200), outside=enemy(200+range+40,200);
+    castSkill('lightning_strike',1000,200);
+    const shots=[...r.projectiles];
+    assert.equal(shots.length,9);
+    for (const shot of shots) {
+      close(shot.life,580/1100);
+      close(Math.hypot(shot.vx,shot.vy)*shot.life,range);
+    }
+    const center=shots.find(p=>Math.abs(p.vy)<1 && p.vx>0);
+    tick(36);
+    close(center.x-200,range);
+    assert.ok(inside.hp<inside.maxHp);
+    assert.equal(outside.hp,outside.maxHp);
+  }
+});
+
 test('Lightning Strike chains to off-axis enemies and retains independently added pierce',t=>{
   t.mock.method(Math,'random',()=>.5);
   for (const [support,count] of [['chain',2],['greater_chain',3]]) {

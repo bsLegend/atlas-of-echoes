@@ -114,11 +114,13 @@ export function castActive(c:Cast) {
   }
   function fire(at:Point,count:number,m=1,buildExtra?:Parameters<typeof spawnProjectilePattern>[0]['buildExtra'],{radial=false,direction=ang}={}) {
     const spd=sk.speed*projSpdMult;
+    // Lightning Strike keeps its base flight time so projectile speed also scales reach.
+    const life=sk.range/(id==='lightning_strike' ? sk.speed : spd);
     // Explicit pierce bonuses still resolve before chains.
     const innatePierce = id==='lightning_strike' && pMods.supportChains>0 ? 0 : sk.pierces || 0;
     spawnProjectilePattern({ox:at.x,oy:at.y,ang:direction,baseCount:count,spd,spread:.16,
       dmg:baseDmg*m,dmgMap:scaleDmgMap(dmgMap,m),elem,supps,skillId:id,isTriggered,color:sk.color,
-      life:sk.range/spd,pierces:innatePierce+pMods.extraPierce,canReturn:pMods.canReturn,
+      life,pierces:innatePierce+pMods.extraPierce,canReturn:pMods.canReturn,
       returnDamageMult:pMods.returnDamageMult,chains:pMods.extraChains,fork:pMods.fork,
       pMods:radial?{...pMods,radial:true,extraProj:0}:pMods,proxyHit:hitOpts,buildExtra});
   }

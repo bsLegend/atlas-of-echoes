@@ -132,7 +132,7 @@ const definitions = {
     desc:"Wide forward arc strike. Each hit grants 1 Reave Stage (max 4, +50% more AoE per stage, resets after 3s without hitting)." },
   lightning_strike: { id:'lightning_strike', name:'Lightning Strike', icon:'\uE102', cls:'shadow', kind:'attack', type:'proj', elem:'light', range:580, color:'#60a5fa',
     tags:['Attack','Melee','Strike','Projectile','Lightning'], cd:1, attackSpeedMult:100, proj:3, projSpeedMps:22, speed:1100, ailmentStats:{shockChance:25}, pierces:99,
-    desc:"Strikes with your weapon and fires a lightning fan (25% Shock chance). Melee and projectiles can both hit. Each extra strike fires its own fan. Chain supports replace innate pierce." },
+    desc:"Strikes with your weapon and fires a lightning fan (25% Shock chance). Melee and projectiles can both hit. Each extra strike fires its own fan. Projectile speed scales range. Chain supports replace innate pierce." },
   molten_strike: { id:'molten_strike', name:'Molten Strike', icon:'\uE107', cls:'berserker', kind:'attack', type:'slam', elem:'fire', range:105, color:'#fb923c',
     tags:['Attack','Melee','Strike','Projectile','AoE','Fire'], cd:1, attackSpeedMult:100, proj:4, projSpeedMps:16, speed:800, ailmentStats:{igniteChance:25},
     desc:"Heavy melee strike that ejects 4 bouncing magma balls landing around the target and exploding in small Fire AoEs (25% Ignite chance)." },

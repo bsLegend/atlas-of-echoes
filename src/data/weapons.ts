@@ -170,7 +170,9 @@ const uniqueBases = [
   base('dagger', 60, 'Imperial Skean', 20, 70, 8.2, 1.45, { attackCrit: 35 }),
   base('dagger', 74, 'Demon Dagger', 24, 86, 8.7, 1.30, { crit: 45 }),
   base('axe_1h', 68, 'Vaal Hatchet', 38, 70, 5, 1.50),
-  base('staff_2h', 68, 'Serpentine Staff', 62, 126, 8.5, 1.25, { block: 25 })
+  base('staff_2h', 68, 'Serpentine Staff', 62, 126, 8.5, 1.25, { block: 25 }),
+  // An Imperial Staff that blocks spells instead of attacks.
+  { ...base('staff_2h', 68, 'Imperial Staff', 62, 126, 8.5, 1.25, { spellBlock: 25 }), id:'jiquani_staff' }
 ];
 export const weaponById = new Map([...WEAPON_BASES, ...uniqueBases].map(b => [b.id, b]));
 

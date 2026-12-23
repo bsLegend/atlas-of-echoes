@@ -26,6 +26,15 @@ export const WHISPERS_BASE = {
 };
 export const WHISPERS_IMPLICIT = { stat:'esRecharge', min:20, max:30, tier:1, source:'base' };
 
+// Unlike other uniques, some of these rolls can be zero or negative.
+export const JIQUANI_RANGES: Record<string, [number, number]> = {
+  intPct:[1,7], hpPct:[-17,17], spellLevel:[-1,1], skillCost:[31,31], lightSpellPer10IntMin:[1,1], lightSpellPer10IntMax:[24,35]
+};
+
+// The Cosmic Being drops one of these per kill, each equally likely. Nothing else drops them.
+export const PINNACLE_UNIQUES = ['lone_walkers_boots','whispers_of_infinity','jiquanis_potential','watchersEye'] as const;
+const pinnacleNote = 'Dropped only by the Cosmic Being in the Deep Echoes.';
+
 export const UNIQUES = [
   { id:'solid_river', name:'Solid River', slot:'helm', utier:0, fx:'solid_river',
     es:446, moveSpeed:-30, burstStep:45, burstHit:28, burstAuto:140,
@@ -35,11 +44,15 @@ export const UNIQUES = [
       'Recover 10% of missing Life and Energy Shield on discharge.'],
     affixNotes:['Doorkeeper exclusive. Includes 146 base Energy Shield.'] },
   { id:'whispers_of_infinity', name:'Whispers of Infinity', slot:'amulet', utier:0, fx:'whispers_of_infinity',
-    chaosAttackMinPer100Mp:10, chaosAttackMaxPer100Mp:25, es:100, mpPct:-40, skillsCostEs:true,
+    chaosAttackMinPer100Mp:10, chaosAttackMaxPer100Mp:25, es:100, mpPct:-40, skillsCostEs:true, bossOnly:true,
     affixLines:['Skills Cost Energy Shield instead of Mana or Life'],
-    affixNotes:['Drops from bosses in Tier 14 or higher maps.'] },
+    affixNotes:[pinnacleNote] },
   { id:'djinn_sash', name:"The Djinn’s Sash", slot:'belt', utier:0, hp:45, elemRes:10, fx:'djinn_sash', affixLines:["You have 1 permanent Shrine effect (25% chance for 2, excluding Divine Shrine)"], affixNotes:["Found only in Mirages"] },
   // Weapons (20)
+  { id:'jiquanis_potential', name:"Jiquani's Potential", slot:'weapon', utier:0, baseId:'jiquani_staff', fx:'jiquanis_potential', bossOnly:true,
+    intPct:7, hpPct:17, spellLevel:1, skillCost:31, lightSpellPer10IntMin:1, lightSpellPer10IntMax:35,
+    affixLines:['Blood Magic: Removes all Mana, 10% more maximum Life', 'Skills Cost and Reserve Life instead of Mana'],
+    affixNotes:[pinnacleNote] },
   { id:'cospri',      name:"Cospri's Malice",        slot:'weapon',  utier:1, baseId:'jewelled_foil', localFlatCold:[45,95], localAps:12, localCrit:30, int:25, fx:'cospri', affixLines:["Added 45 to 95 Cold Damage", "12% Increased Attack Speed", "30% Increased Critical Strike Chance", "Trigger Ice Nova on Melee Critical Strike (0.25s CD)"] },
   { id:'mjolner',     name:'Mjölner',                slot:'weapon',  utier:1, baseId:'auric_mace', localPhys:100, localFlatLight:[25,85], str:40, int:30, lightDmgPct:35, fx:'mjolner', affixLines:["100% Increased Physical Damage", "Added 25 to 85 Lightning Damage", "30% chance on Melee Attack Hit to trigger Arc (0.25s CD)"] },
   { id:'quill_rain',  name:'Quill Rain',             slot:'weapon',  utier:3, baseId:'short_bow', localAps:100, projectileSpeed:50, accuracy:180, dex:20, manaOnKill:4, fx:'quill', affixLines:["100% Increased Attack Speed", "30% Less Damage"] },
@@ -115,7 +128,7 @@ export const UNIQUES = [
   { id:'darkray',     name:'Darkray Vectors',        slot:'boots',   utier:2, eva:180, lightRes:30, maxFrenzy:1, moveSpeed:5, dodge:2, fx:'darkray', affixLines:["+5% extra Move Speed per Frenzy Charge", "+2% Dodge per Frenzy Charge"] },
   { id:'kaoms_roots', name:"Kaom's Roots",           slot:'boots',   utier:2, hp:180, armor:160, fx:'kaoms_roots', affixLines:["Immune to Slow/Hinder & Freeze", "Unwavering Stance: You Cannot Evade — Evasion is 0"], affixNotes:["Zero Movement Speed!"] },
   { id:'bubonic_trail',name:'Bubonic Trail',         slot:'boots',   utier:1, hp:70, armor:140, es:55, moveSpeed:28, hpPct:6, explodePct:5, fx:'bubonic_trail', affixLines:["Death Walk", "Slain enemies erupt for 5% Max Life as Fire/Chaos damage"] },
-  { id:'lone_walkers_boots', name:"Lone Walker's Boots", slot:'boots', utier:0, eva:425, speed:122, auraEffAt4Auras:22, auraEffPer3PctRes:1, rollRandomAura:true, fx:'lone_walkers_boots', affixLines:["Grants a random Lv. 20 Aura (0% Mana Reservation)"] },
+  { id:'lone_walkers_boots', name:"Lone Walker's Boots", slot:'boots', utier:0, eva:425, speed:122, auraEffAt4Auras:22, auraEffPer3PctRes:1, rollRandomAura:true, fx:'lone_walkers_boots', bossOnly:true, affixLines:["Grants a random Lv. 20 Aura (0% Mana Reservation)"], affixNotes:[pinnacleNote] },
   // Belts (9)
   { id:'headhunter',  name:'Headhunter',             slot:'belt',    utier:0, str:45, dex:45, hp:55, fx:'headhunter', affixLines:["Killing a Rare steals its unique mods (1 copy per mod, 20s duration, refreshes on re-steal)"] },
   { id:'mageblood',   name:'Mageblood',              slot:'belt',    utier:0, dex:40, fireRes:20, coldRes:20, fx:'mageblood', affixLines:["Auto-Life Flask (<45% HP)", "4 permanent Mage's Legacies (duplicate effect bonus tuned to 15–25% per duplicate)"] },
@@ -438,6 +451,7 @@ export function getEternityBelt(equipped = state?.equipped ?? null) {
 }
 
 export const UNIQUE_FLAVOR = {
+  jiquanis_potential:   '"He asked how much light a body could hold. His own answered."',
   whispers_of_infinity: '"In the Atlas, you do not go mad. You are rewritten."',
   cospri:      '"Winter answers the swift blade before blood hits the stone."',
   mjolner:     '"Raise the storm-forged hammer and the sky itself obeys."',

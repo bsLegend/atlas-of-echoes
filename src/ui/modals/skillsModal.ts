@@ -590,9 +590,13 @@ function renderAuraLoadout() {
   const selected = state.auraSlots[auraSlot];
   const powered = allocateEnergy(state).powered.get(state.equippedAuraGems[selected]) ?? 1;
   const links = state.equippedAuraGems[selected]?.supports || [];
-  const costOf = (id: string) => auraCost(state, id, st.resEff, id === st.grantedAuraId);
+  const costOf = (id: string) => {
+    const cost = auraCost(state, id, st.resEff, id === st.grantedAuraId);
+    return st.manaless ? { ...cost, mana:0, life:cost.mana + cost.life } : cost;
+  };
   const price = (id: string) => {
     const { mana, life } = costOf(id);
+    if (st.manaless && id !== st.grantedAuraId) return life + '% life';
     return id === st.grantedAuraId ? 'Free' : mana + '% MP' + (life ? ' + ' + life + '% life' : '');
   };
   const button = (action: string, id: string, text: string, disabled = false) =>

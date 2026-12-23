@@ -76,6 +76,11 @@ export function buildWorld(renderer, group, id: string): World {
       continue;
     }
     const front = N && !S;
+    if (id === 'echo_pinnacle') {
+      // The arena floats. Nothing stands between it and the watching eyes.
+      if (rand() < .3) add('crystal', X, Z, rand() * 6, .4 + rand() * .3, .4 + rand() * .3, glint);
+      continue;
+    }
     if (built) {
       if (S) {
         run++;

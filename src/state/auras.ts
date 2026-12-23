@@ -31,7 +31,7 @@ export function auraCost(save: SaveState, id: string, efficiency: number, grante
   return { mana: total - life, life, multiplier: 1 + bonus('amplification') / 100 };
 }
 
-export function resolveAuras(save: SaveState, efficiency: number, granted: string | null, grantedLevel: number, baseLifeReservation: number, rules:{single?:boolean;first?:boolean;less?:boolean}={}) {
+export function resolveAuras(save: SaveState, efficiency: number, granted: string | null, grantedLevel: number, baseLifeReservation: number, rules:{single?:boolean;first?:boolean;less?:boolean;life?:boolean}={}) {
   const activeAuras = new Set<string>();
   const effectiveAuraLevels: Record<string, number> = {};
   const auraCosts: Record<string, ReturnType<typeof auraCost>> = {};
@@ -47,6 +47,7 @@ export function resolveAuras(save: SaveState, efficiency: number, granted: strin
     if(rules.single&&activeAuras.size) break;
     const cost = auraCost(save, id, efficiency);
     cost.mana=Math.round(cost.mana*(rules.less?.75:1)*(rules.first&&!activeAuras.size?.85:1));
+    if(rules.life){ cost.life+=cost.mana; cost.mana=0; }
     if (reservedMpPct + cost.mana > 90 || (cost.life && reservedLifePct + cost.life > 90)) continue;
     activeAuras.add(id);
     effectiveAuraLevels[id] = save.unlockedAuras[id];
@@ -61,11 +62,12 @@ export function resolveAuras(save: SaveState, efficiency: number, granted: strin
     if (!key) continue;
     if(rules.single&&activeAuras.size) break;
     const mana = Math.max(5,Math.round(SUPPORT_GEMS[key].curseReservation/(1+Math.max(-90,efficiency)/100)));
-    if (reservedMpPct+mana>90) continue;
-    reservedMpPct += mana;
+    if ((rules.life ? reservedLifePct : reservedMpPct)+mana>90) continue;
+    if (rules.life) reservedLifePct += mana;
+    else reservedMpPct += mana;
     activeAuras.add(id);
     effectiveAuraLevels[id] = save.unlockedSkills[id] || 1;
-    auraCosts[id] = {mana,life:0,multiplier:1};
+    auraCosts[id] = rules.life ? {mana:0,life:mana,multiplier:1} : {mana,life:0,multiplier:1};
   }
   return { activeAuras, effectiveAuraLevels, auraCosts, reservedMpPct, reservedLifePct };
 }

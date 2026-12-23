@@ -395,6 +395,11 @@ function drawEchoPings(c: CanvasRenderingContext2D, mapX: (x: number) => number,
     const x = mapX(ping.x), y = mapY(ping.y);
     const ex = Math.min(right, Math.max(left, x)), ey = Math.min(bottom, Math.max(top, y));
     c.fillStyle = c.strokeStyle = ping.color;
+    if (ping.skull) {
+      // Skulls stay at the rim until their target comes into range.
+      skullBadge(c, ex, ey);
+      continue;
+    }
     if (ex === x && ey === y) {
       c.globalAlpha = 1 - beat;
       c.lineWidth = 1.6;

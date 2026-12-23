@@ -1,4 +1,4 @@
-import { DEEP_ECHO_CLEARS, DEEP_ECHO_COLOR, DEEP_ECHO_DROP_CHANCE, DEEP_ECHO_DRY_LIMIT, DEEP_ECHO_NODES, DEEP_ECHO_NODE_IDS, DEEP_ECHO_REPEAT_CHANCE,
+import { FRAGMENT_COST, PINNACLE, DEEP_ECHO_CLEARS, DEEP_ECHO_COLOR, DEEP_ECHO_DROP_CHANCE, DEEP_ECHO_DRY_LIMIT, DEEP_ECHO_NODES, DEEP_ECHO_NODE_IDS, DEEP_ECHO_REPEAT_CHANCE,
   computeDeepEchoTotals, deepEchoMods } from '../../data/deepEchoes';
 import { audio } from '../../render/audio';
 import { createDeepEcho } from '../../state/deepEchoes';
@@ -54,13 +54,17 @@ export function dropDeepEcho({ x, y }: Point, dupPct = 0) {
 const FREEZE = 0.12, SHAKE_END = 1.6, DARK_START = 0.5, DARK_END = 5.4;
 
 function startAwakening() {
-  runtime.deepEchoAwakening = { t: 0 };
   audio.playDeepEchoAwakening();
+  startDread('The Echoes in the vast cosmos have begun to notice you.', 'Return to your Sanctuary. Your Map Device resonates.');
+}
+
+/** Shakes the screen, darkens the world and lets the given lines linger over it. */
+export function startDread(...lines: string[]) {
+  runtime.deepEchoAwakening = { t: 0 };
   const banner = document.getElementById('deepEchoBanner');
   banner.classList.remove('hidden');
   // Restart the animation if it is still attached from an earlier save.
-  banner.replaceChildren(...['The Echoes in the vast cosmos have begun to notice you.',
-    'Return to your Sanctuary. Your Map Device resonates.'].map((text, i) => {
+  banner.replaceChildren(...lines.map((text, i) => {
     const line = document.createElement(i ? 'p' : 'h2');
     line.textContent = text;
     return line;
@@ -106,7 +110,10 @@ export function awakeningDarkness() {
 export function deepEchoEntryError(nodeId: DeepEchoNodeId, item: DeepEchoItem | null = null) {
   const echoes = state.deepEchoes;
   if (!DEEP_ECHO_NODES[nodeId] || !echoes?.starUnlocked || runtime.mode !== 'hideout') return 'Return to the Sanctuary first';
-  if (!echoes.repeatUnlocked) return echoes.clearedNodes.includes(nodeId) ? 'Clear the remaining star nodes first' : '';
+  if (!echoes.repeatUnlocked) {
+    if (!echoes.clearedNodes.includes(nodeId)) return '';
+    return echoes.clearedNodes.length < DEEP_ECHO_NODE_IDS.length ? 'Clear the remaining star nodes first' : 'Defeat the Cosmic Being first';
+  }
   if (!item || !echoes.inventory.includes(item)) return 'Socket a Deepecho first';
   return item.locked ? 'Unlock this Deepecho first' : '';
 }
@@ -133,12 +140,38 @@ export function enterDeepEcho(nodeId: DeepEchoNodeId, uid: string | null = null)
   return true;
 }
 
+/** Before its first death the Cosmic Being can be faced as often as needed, once five fragments or all five nodes are earned. */
+export function pinnacleUnlocked() {
+  const { fragments, pinnacleDefeated, clearedNodes } = state.deepEchoes;
+  return fragments >= FRAGMENT_COST || !pinnacleDefeated && clearedNodes.length === DEEP_ECHO_NODE_IDS.length;
+}
+
+export function enterPinnacle() {
+  const echoes = state.deepEchoes;
+  if (!echoes?.starUnlocked || runtime.mode !== 'hideout' || !pinnacleUnlocked()) return false;
+  if (echoes.pinnacleDefeated) echoes.fragments -= FRAGMENT_COST;
+  const deepEcho: DeepEchoRun = { active: true, nodeId: 'pinnacle_boss', isFirstClear: !echoes.pinnacleDefeated, echoItem: null,
+    totals: computeDeepEchoTotals(null), cargoLootBuffer: [], data: { eruptions: [] } };
+  generateEndgameMap(PINNACLE.biome, 17, [], { rarity: 'normal', deepEcho });
+  updateHUD();
+  saveGame();
+  showLootBanner('Something waits at the far end of the void.', 'text-violet-200');
+  return true;
+}
+
+/** Repeats need all five nodes and the Cosmic Being. True when this call unlocks them. */
+export function unlockRepeats() {
+  const echoes = state.deepEchoes;
+  if (echoes.repeatUnlocked || !echoes.pinnacleDefeated || echoes.clearedNodes.length < DEEP_ECHO_NODE_IDS.length) return false;
+  return echoes.repeatUnlocked = true;
+}
+
 export const rewardScale = (run = runtime.deepEcho) => 1 + (run?.totals.rewardMultPct || 0) / 100;
 
 /** Pays the node's progress and bonus Deepecho, and opens the way home. */
 export function completeDeepEcho(at: Point) {
   const run = runtime.deepEcho, echoes = state.deepEchoes;
-  if (!run || run.completed || run.objectiveFailed) return;
+  if (!run || run.completed || run.objectiveFailed || run.nodeId === 'pinnacle_boss') return;
   run.completed = true;
   runtime.mapCompleted = true;
   runtime.portalPos = { x: at.x, y: at.y - 68 };
@@ -146,12 +179,12 @@ export function completeDeepEcho(at: Point) {
   audio.playMirrorReflect();
   echoes.nodeClears[run.nodeId] = (echoes.nodeClears[run.nodeId] || 0) + 1;
   if (!echoes.clearedNodes.includes(run.nodeId)) echoes.clearedNodes.push(run.nodeId);
-  if (echoes.clearedNodes.length === DEEP_ECHO_NODE_IDS.length && !echoes.repeatUnlocked) {
-    echoes.repeatUnlocked = true;
-    showLootBanner('All Five Echoes Answered. The Star is now repeatable.', 'text-amber-200');
-  } else {
-    showLootBanner(`${DEEP_ECHO_NODES[run.nodeId].name.toUpperCase()} FALLS SILENT`, 'text-violet-200');
-  }
+  echoes.fragments++;
+  audio.playDeepEchoDrop();
+  runtime.effects.push({ type: 'fragment', x: at.x, y: at.y, r: 60, life: 6, maxLife: 6, color: DEEP_ECHO_COLOR });
+  const opened = !echoes.pinnacleDefeated && echoes.clearedNodes.length === DEEP_ECHO_NODE_IDS.length;
+  if (unlockRepeats()) showLootBanner('All Five Echoes Answered. The Star is now repeatable.', 'text-amber-200');
+  else showLootBanner(`+1 Fragment of the Echoes (${echoes.fragments} / ${FRAGMENT_COST}) · ${opened ? 'An eye opens beneath the star' : DEEP_ECHO_NODES[run.nodeId].name + ' falls silent'}`, 'text-violet-200');
   if (Math.random() < DEEP_ECHO_REPEAT_CHANCE) dropDeepEcho(at, run.totals.echoDupChance);
   updateHUD();
   saveGame();

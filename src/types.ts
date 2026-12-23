@@ -77,7 +77,7 @@ export interface RolledAffix extends ItemMod {
   max: number;
 }
 
-export type JewelBase = 'Cobalt' | 'Crimson' | 'Viridian' | 'Small' | 'Medium' | 'Large';
+export type JewelBase = 'Cobalt' | 'Crimson' | 'Viridian' | 'Prismatic' | 'Small' | 'Medium' | 'Large';
 
 export interface Item {
   cannotRollCaster?: boolean;
@@ -141,6 +141,8 @@ export interface Item {
   eternityCaps?: Record<string, any>;
   grantedAuraId?: string;
   grantedAuraLvl?: number;
+  /** Watcher's Eye rolls. Each applies only while its aura is active. */
+  auraMods?: import('./data/watchersEye').AuraMod[];
   [key: string]: any;
 }
 
@@ -730,6 +732,8 @@ export interface Enemy {
   huntClear?: boolean;
   /** Immune to all damage. */
   sealed?: boolean;
+  /** Set on the frozen exiles of the Usurpers' Wake. */
+  stasis?: StasisExileEntry;
   /** A stationary pillar of the Unbroken Fog that keeps the boss sealed. */
   echoPillar?: boolean;
   /** Spawned around the moving cargo train, removed once far behind it. */
@@ -1271,7 +1275,13 @@ export interface DeepEchoSaveState {
   warpSeen: boolean;
   /** Node IDs cleared at least once during the initiation phase. */
   clearedNodes: DeepEchoNodeId[];
-  /** True once all 5 nodes are in clearedNodes. Enables consuming Deepechoes to repeat any node. */
+  /** Fragments of the Echoes held. Every completed node grants one. */
+  fragments: number;
+  /** True once the Cosmic Being has been killed. Later attempts cost fragments. */
+  pinnacleDefeated: boolean;
+  /** Kills of the Cosmic Being. */
+  pinnacleClears: number;
+  /** True once all 5 nodes and the Cosmic Being are cleared. Enables consuming Deepechoes to repeat any node. */
   repeatUnlocked: boolean;
   /** Tracks consecutive T16 boss kills without a Deepecho drop (for optional bad-luck safety). */
   dryStreak: number;
@@ -1287,14 +1297,54 @@ export interface DeepEchoSaveState {
   selectedNode: DeepEchoNodeId | null;
 }
 
+/** A Rogue Exile frozen in the Usurpers' Wake. The live enemy points here through `Enemy.stasis`. */
+export interface StasisExileEntry {
+  enemyId: number | string;
+  inStasis: boolean;
+  stasisHp: number;
+  stasisMaxHp: number;
+  /** Total seconds until this exile breaks free on its own. */
+  breakDelay: number;
+  breakRemaining: number;
+}
+
+/** Live state of the Cosmic Being. Null outside its arena. */
+export interface PinnacleBoss {
+  active: boolean;
+  /** False while the being waits at the top of the arena. */
+  started: boolean;
+  /** 2 from half life on, with the arena split into quadrants. */
+  phase: 1 | 2;
+  /** Seconds until the next pack of weak monsters. */
+  abilityTimer: number;
+  activeAbility: 'beam' | 'line_volley' | 'summon_mobs' | 'cosmic_rain' | null;
+  beamAngle: number;
+  beamDir: 1 | -1;
+  /** Seconds until the beam turns around. */
+  beamSwitchTimer: number;
+  lineVolleyTimer: number;
+  rainTimer: number;
+  quadrantSplit: boolean;
+  arenaEyes: { x: number; y: number; pupilAngle: number }[];
+  defeated: boolean;
+  /** Centre and radius of the arena in world units. */
+  arena: { x: number; y: number; r: number };
+  /** 0 while the beam gathers and cannot hurt, 1 at full strength, null without a beam. */
+  beamPower: number | null;
+  /** Impact circles of the falling rain, and the marked pockets it leaves dry. */
+  rain: { life: number; maxLife: number; circles: { x: number; y: number; r: number }[]; pockets: { x: number; y: number; r: number }[] } | null;
+}
+
 /** Live state of a T17 encounter. Null outside the Deep Echoes. */
 export interface DeepEchoRun {
   active: boolean;
-  nodeId: DeepEchoNodeId;
+  nodeId: DeepEchoNodeId | 'pinnacle_boss';
   isFirstClear: boolean;
   echoItem: DeepEchoItem | null;
   objectiveFailed?: boolean;
   // Node 1: Usurpers' Wake
+  pylonActivated?: boolean;
+  stasisExiles?: StasisExileEntry[];
   exilesTotal?: number;
   exilesKilled?: number;
   // Node 2: Unbroken Fog
@@ -1447,6 +1497,7 @@ export interface RuntimeState {
   /** The current map is the secret realm. */
   secretRealm: boolean;
   deepEcho?: DeepEchoRun | null;
+  pinnacleBoss?: PinnacleBoss | null;
   /** The first T16 kill shakes the camera and darkens the world. `t` counts seconds of simulation time. */
   deepEchoAwakening?: { t: number } | null;
   savedParentMap: any;

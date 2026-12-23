@@ -13,18 +13,18 @@ const {SKILLS}=await load('data/skills');
 const {supportCost}=await load('data/supports');
 const {passivePath}=await load('engine/treeRefund');
 const {PASSIVE_NODES:nodes}=await load('data/passiveTree');
-const whispers=(bossTier)=>makeItem('amulet','unique',84,0,{uniqueId:'whispers_of_infinity',bossTier});
+const whispers=(source='pinnacle')=>makeItem('amulet','unique',84,0,{uniqueId:'whispers_of_infinity',source});
 
 test('Whispers is boss restricted, has no requirements and preserves its implicit on Divine',t=>{
-  assert.throws(()=>whispers(),/Unavailable/);
-  assert.throws(()=>whispers(13),/Unavailable/);
+  assert.throws(()=>whispers('map'),/Unavailable/);
+  assert.throws(()=>whispers('legion'),/Unavailable/);
   const rng=t.mock.method(Math,'random',()=>0);
-  const item=whispers(14);
+  const item=whispers();
   assert.deepEqual([item.reqLvl,item.reqStr,item.reqDex,item.reqInt],[0,0,0,0]);
   assert.equal(item.implicits[0].val,20);
   assert.deepEqual(item.stats,{chaosAttackMinPer100Mp:5,chaosAttackMaxPer100Mp:20,es:50,mpPct:-60});
   rng.mock.mockImplementation(()=>.999);
-  assert.equal(whispers(16).implicits[0].val,30);
+  assert.equal(whispers().implicits[0].val,30);
   applyOrbMutation(item,'divine');
   assert.equal(item.implicits[0].val,20);
   assert.deepEqual(item.stats,{chaosAttackMinPer100Mp:10,chaosAttackMaxPer100Mp:25,es:100,mpPct:-40});
@@ -38,7 +38,7 @@ test('attack rolls scale per full 100 final mana before effectiveness, independe
   hero.activeAuras=hero.auraSlots=['herald_ice'];
   hero.unlockedAuras.herald_ice=1;
   const before=getPlayerStats();
-  const item=hero.equipped.amulet=whispers(16);
+  const item=hero.equipped.amulet=whispers();
   const st=getPlayerStats();
   assert.equal(st.mpPct,before.mpPct+item.stats.mpPct);
   assert.equal(st.maxMp,Math.round(st.baseMp*(1+st.mpPct/100)));
@@ -56,7 +56,7 @@ test('attack rolls scale per full 100 final mana before effectiveness, independe
 
 test('ES pays attacks and life costs without fallback or Mana discounts',()=>{
   const hero=setup();
-  hero.equipped.amulet=whispers(16);
+  hero.equipped.amulet=whispers();
   const wand=hero.equipped.weapon;
   hero.equipped.weapon=makeItem('weapon','normal',1,0,{weaponType:'sword_1h'});
   const st=getPlayerStats();

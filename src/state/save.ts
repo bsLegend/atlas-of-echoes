@@ -102,6 +102,9 @@ export function createDefaultDeepEchoState(): DeepEchoSaveState {
     starUnlocked: false,
     warpSeen: false,
     clearedNodes: [],
+    fragments: 0,
+    pinnacleDefeated: false,
+    pinnacleClears: 0,
     repeatUnlocked: false,
     dryStreak: 0,
     inventory: [],
@@ -140,7 +143,11 @@ export function sanitizeDeepEchoes(raw: any): DeepEchoSaveState {
   clean.starUnlocked = raw.starUnlocked === true || clean.t16BossClears >= DEEP_ECHO_CLEARS;
   clean.warpSeen = raw.warpSeen === true;
   clean.clearedNodes = DEEP_ECHO_NODE_IDS.filter(id => Array.isArray(raw.clearedNodes) && raw.clearedNodes.includes(id));
-  clean.repeatUnlocked = clean.clearedNodes.length === DEEP_ECHO_NODE_IDS.length;
+  // Nodes cleared before fragments existed still count towards the Cosmic Being.
+  clean.fragments = raw.fragments === undefined ? clean.clearedNodes.length : count(raw.fragments);
+  clean.pinnacleDefeated = raw.pinnacleDefeated === true;
+  clean.pinnacleClears = count(raw.pinnacleClears);
+  clean.repeatUnlocked = clean.pinnacleDefeated && clean.clearedNodes.length === DEEP_ECHO_NODE_IDS.length;
   clean.dryStreak = count(raw.dryStreak);
   clean.socketedUid = seen.has(raw.socketedUid) ? raw.socketedUid : null;
   for (const id of DEEP_ECHO_NODE_IDS) if (count(raw.nodeClears?.[id])) clean.nodeClears[id] = count(raw.nodeClears[id]);

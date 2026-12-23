@@ -43,16 +43,16 @@ const biome = (id: string, name: string, boss: string, archetype: BiomeDef['layo
 export const DEEP_ECHO_NODES: Record<DeepEchoNodeId, DeepEchoNode> = {
   usurpers_wake: {
     id: 'usurpers_wake', name: "The Usurpers' Wake", position: 'top', color: '#fb7185',
-    badges: ['Rogue Exiles'], art: [],
+    badges: ['Legion', 'Rogue Exiles'], art: ['legion'],
     twist: [
-      '64 Rogue Exiles in squads of 2 to 3 hunt you across the whole map from the first second.',
-      'Empowered leaders move, attack and cast far faster than the rest.',
-      'Death-Link: when an exile falls, the rest of its squad heals and enters a frenzy.'
+      'A giant Legion Pylon stands in an open arena. Touch it and 60 Rogue Exiles appear around it, frozen in stasis.',
+      'Break a shell to release its exile early. The bar above each exile shows when it breaks free by itself, after 6 to 35 seconds.',
+      'Empowered exiles move, attack and cast far faster than the rest, and burst into Legion rewards.'
     ],
-    objective: 'Kill all Rogue Exiles.', fail: 'Death ends the echo.',
-    rewards: ['Equipped Gear', 'Uniques', 'Jewels'],
-    biome: biome('echo_usurpers', "The Usurpers' Wake", 'The Usurpers', 'city_grid',
-      ['#54464e', '#473b44', '#3b323b'], '#2a2029', '#fb7185', ['vanguard', 'stalker', 'archer'])
+    objective: 'Kill all 60 Rogue Exiles.', fail: 'Death ends the echo.',
+    rewards: ['Equipped Gear', 'Uniques', 'Legion Rewards'],
+    biome: biome('echo_usurpers', "The Usurpers' Wake", 'The Usurpers', 'open_basin',
+      ['#54464e', '#473b44', '#3b323b'], '#2a2029', '#fb7185', ['vanguard', 'stalker', 'archer'], { obstacleDensity: 0 })
   },
   green_maw: {
     id: 'green_maw', name: 'The Green Maw', position: 'right', color: '#4ade80',
@@ -107,6 +107,15 @@ export const DEEP_ECHO_NODES: Record<DeepEchoNodeId, DeepEchoNode> = {
       ['#5a5870', '#4d4b62', '#403f54'], '#2c2b3c', '#d8d4ff', ['revenant', 'stalker', 'cultist', 'weaver', 'vanguard', 'golem'])
   }
 };
+
+/** The Cosmic Being. It is no node of the star and never takes a Deepecho. */
+export const PINNACLE = {
+  name: 'The Unseen Gaze', objective: 'Approach the Cosmic Being and defeat it.',
+  biome: biome('echo_pinnacle', 'The Unseen Gaze', 'Cosmic Being', 'open_basin',
+    ['#25224a', '#1f1c40', '#191735'], '#0c0a20', '#a78bfa', ['cultist', 'weaver', 'stalker'], { obstacleDensity: 0 })
+};
+/** Cost of an attempt after the first kill. */
+export const FRAGMENT_COST = 5;
 
 export const DEEP_ECHO_NODE_IDS = Object.keys(DEEP_ECHO_NODES) as DeepEchoNodeId[];
 

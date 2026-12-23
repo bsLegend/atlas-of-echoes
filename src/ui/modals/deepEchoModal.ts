@@ -1,7 +1,7 @@
 // The Deep Echoes star, the warp that leads to it, and the Deepechoes tab of the backpack.
 import { CURRENCIES } from '../../data/currencies';
-import { DEEP_ECHO_CLEARS, DEEP_ECHO_NODES, DEEP_ECHO_NODE_IDS, computeDeepEchoTotals, deepEchoMods } from '../../data/deepEchoes';
-import { deepEchoEntryError, enterDeepEcho } from '../../engine/leagues/deepEchoes';
+import { FRAGMENT_COST, DEEP_ECHO_CLEARS, DEEP_ECHO_NODES, DEEP_ECHO_NODE_IDS, computeDeepEchoTotals, deepEchoMods } from '../../data/deepEchoes';
+import { deepEchoEntryError, enterDeepEcho, enterPinnacle, pinnacleUnlocked } from '../../engine/leagues/deepEchoes';
 import { audio } from '../../render/audio';
 import { leagueBadgeHtml, type LeagueArt } from '../../render/leagueArt';
 import { DEEP_ECHO_ORBS, craftDeepEcho, deepEchoCraftError } from '../../state/deepEchoes';
@@ -123,7 +123,7 @@ const places: Record<string, [number, number]> = { top: [50, 13], right: [86, 50
 export function renderDeepEchoModal() {
   const { clearedNodes, repeatUnlocked, selectedNode: selected } = state.deepEchoes;
   document.getElementById('echoProgress').textContent = repeatUnlocked
-    ? 'Echoes Unlocked — Repeatable' : `Initiation: ${clearedNodes.length} / ${DEEP_ECHO_NODE_IDS.length} Cleared`;
+    ? 'Echoes Unlocked — Repeatable' : clearedNodes.length === DEEP_ECHO_NODE_IDS.length ? 'Initiation: Face the Unknown' : `Initiation: ${clearedNodes.length} / ${DEEP_ECHO_NODE_IDS.length} Cleared`;
   document.getElementById('echoStar').innerHTML = `
     <svg viewBox="0 0 100 100" aria-hidden="true">
       <path class="echo-shape" d="M50 9 57 43 91 50 57 57 50 88 43 57 9 50 43 43Z"/>
@@ -136,7 +136,55 @@ export function renderDeepEchoModal() {
       <span class="echo-orb">${node.art.length ? node.art.map(a => leagueBadgeHtml(a as LeagueArt)).join('') : '\uE109'}</span>
       <b>${done ? '✓ ' : ''}${node.name}</b><small>${node.badges.join(' × ')}</small></button>`;
   }).join('');
+  renderEye();
   renderDrawer();
+}
+
+/** The eye of the Cosmic Being. It follows the cursor once it can be entered and closes under it. */
+function renderEye() {
+  const { fragments, pinnacleDefeated, pinnacleClears } = state.deepEchoes, open = pinnacleUnlocked();
+  const hint = pinnacleDefeated ? `Consume ${FRAGMENT_COST} Fragment of the Echoes to enter.`
+    : open ? 'Enter the Unknown — Unlimited attempts until defeated once.' : `Sealed. Collect ${FRAGMENT_COST} Fragments of the Echoes. Every completed echo grants one.`;
+  const rays = Array.from({ length: 28 }, (_, i) => {
+    const a = i / 28 * 2 * Math.PI, r = i % 3 ? 20 : 23;
+    return `M${(9 * Math.cos(a)).toFixed(1)} ${(9 * Math.sin(a)).toFixed(1)}L${(r * Math.cos(a + .2)).toFixed(1)} ${(r * Math.sin(a + .2)).toFixed(1)}`;
+  }).join('');
+  document.getElementById('echoEye').innerHTML = `
+    <button class="cosmic-eye ${open ? 'open' : ''}" data-action="echo-eye" aria-disabled="${!open}" aria-label="The Cosmic Being" aria-describedby="cosmicEyeHint">
+      <svg viewBox="-100 -48 200 96" aria-hidden="true">
+        <defs>
+          <radialGradient id="eyeSclera"><stop offset=".2" stop-color="#4a3ba0"/><stop offset=".62" stop-color="#1d1650"/><stop offset="1" stop-color="#07051a"/></radialGradient>
+          <radialGradient id="eyeIris"><stop offset=".15" stop-color="#f5efff"/><stop offset=".45" stop-color="#a78bfa"/><stop offset=".85" stop-color="#5b2fd6"/><stop offset="1" stop-color="#1b0f52"/></radialGradient>
+          <linearGradient id="eyeLid" x2="0" y2="1"><stop stop-color="#0b0822"/><stop offset="1" stop-color="#2b2164"/></linearGradient>
+          <clipPath id="eyeShape"><path d="M-92 0Q0-82 92 0Q0 82-92 0Z"/></clipPath>
+        </defs>
+        <g clip-path="url(#eyeShape)">
+          <rect x="-100" y="-48" width="200" height="96" fill="url(#eyeSclera)"/>
+          <path class="eye-nebula" d="M-80 8Q-50-22-24-6T30 18 80-6M-66-10Q-30 26 6 20T70 12"/>
+          <path class="eye-stars" d="M-62-8h0M-48 14h0M-36-20h0M44-18h0M58 6h0M38 22h0M-70 6h0M66-4h0M-28 26h0"/>
+          <g class="eye-iris"><circle r="25" fill="url(#eyeIris)"/><path class="eye-rays" d="${rays}"/><ellipse class="eye-pupil" rx="4.6" ry="18"/></g>
+          <g class="eye-lid upper"><path d="M-100-60H100V0Q0-2-100 0Z" fill="url(#eyeLid)"/><path class="eye-sigil" d="M-46-14l6-7 6 7-6 7ZM-6-20a6 6 0 1 0 12 0 6 6 0 1 0-12 0M0-32v24M34-14l6-7 6 7-6 7Z"/></g>
+          <g class="eye-lid lower"><path d="M-100 60H100V0Q0 2-100 0Z" fill="url(#eyeLid)"/><path class="eye-sigil" d="M-24 12h16M8 12h16M0 6v14"/></g>
+        </g>
+        <path class="eye-rim" d="M-92 0Q0-82 92 0Q0 82-92 0Z"/>
+      </svg>
+      <span id="cosmicEyeHint" role="tooltip">${hint}</span>
+    </button>
+    <p class="echo-fragments" title="Fragment of the Echoes"><i>◆</i> <b>${fragments} / ${FRAGMENT_COST}</b> Fragment of the Echoes${pinnacleClears ? ` · Slain ×${pinnacleClears}` : ''}</p>`;
+}
+
+/** Turns the iris towards the cursor, held inside the white of the eye. */
+export function trackCosmicEye(e: MouseEvent) {
+  if (runtime.modalOpen !== 'deepEcho') return;
+  const iris = document.querySelector<SVGGElement>('.cosmic-eye.open .eye-iris');
+  if (!iris) return;
+  const box = iris.ownerSVGElement.getBoundingClientRect(), dx = e.clientX - box.left - box.width / 2, dy = e.clientY - box.top - box.height / 2;
+  const angle = Math.atan2(dy, dx), pull = Math.min(1, Math.hypot(dx, dy) / 220);
+  iris.style.transform = `translate(${(44 * pull * Math.cos(angle)).toFixed(1)}px, ${(13 * pull * Math.sin(angle)).toFixed(1)}px)`;
+}
+
+export function launchPinnacle() {
+  if (enterPinnacle()) closeModal();
 }
 
 function modRow(m: DeepEchoMod) {
@@ -176,7 +224,7 @@ function renderDrawer() {
   const item = socketed(), left = DEEP_ECHO_NODE_IDS.length - clearedNodes.length;
   let launch = '';
   if (!repeatUnlocked && clearedNodes.includes(selected)) {
-    launch = `<p class="echo-hint">Clear the remaining ${plural(left, 'star node')} to unlock repeat farming.</p>`;
+    launch = `<p class="echo-hint">${left ? `Clear the remaining ${plural(left, 'star node')}, then defeat` : 'Defeat'} the being behind the eye to unlock repeat farming.</p>`;
   } else if (!repeatUnlocked) {
     launch = '<p class="echo-free">FIRST CLEAR — FREE</p><button class="echo-enter font-arpg" data-action="echo-enter">Enter Echo</button>';
   } else {

@@ -13,6 +13,7 @@ import { SKILLS } from '../data/skills';
 import { huntDirection } from './hunt';
 import { weaponError } from '../data/weapons';
 import { awakeningShake, tickAwakening } from './leagues/deepEchoes';
+import { crossesBarrier } from './leagues/pinnacleBoss';
 import { deliriumDamage, deliriumMitigation, sweepHitsPlayer, updateNightmare } from './leagues/delirium';
 import { simulation } from './clock';
 import { fits, projectileWallTime } from './placement';
@@ -460,8 +461,8 @@ export function update(dt) {
     const slow = st.asc.runningAssault && p.swingT>0 ? 0.175 : 0.35;
     const spd = st.speed * (inChill ? 1-slow : 1);
     const nx = p.x + mx*spd*dt, ny = p.y + my*spd*dt;
-    if (isWalkable(nx, p.y)) p.x = nx;
-    if (isWalkable(p.x, ny)) p.y = ny;
+    if (isWalkable(nx, p.y) && !crossesBarrier(p, nx, p.y)) p.x = nx;
+    if (isWalkable(p.x, ny) && !crossesBarrier(p, p.x, ny)) p.y = ny;
     p.walkT += dt * 10;
     mark('moved');
     p.stationaryT = 0;

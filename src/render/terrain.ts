@@ -36,6 +36,7 @@ export const landscapes: Record<string, string[]> = {
   echo_maw: ['loam','fern','#2f4a3a','#3b9a5f','#7dffac'],
   echo_engine: ['clay','ruin','#4d4638','#b98a3c','#ffd46b'],
   echo_convoy: ['clay','snag','#4e3034','#a8474f','#ff6a7c'],
+  echo_pinnacle: ['marble','spire','#25224a','#6d5bd0','#c4b5fd'],
   echo_fog: ['ice','ice','#5a5870','#a29ec8','#e9e4ff'],
 };
 

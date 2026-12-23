@@ -74,30 +74,21 @@ export function spawnExiles(rooms: {cx:number; cy:number}[], boss: Enemy, atlas:
   return invasion;
 }
 
-/** Spawns a linked squad with mixed roles that hunts the player. A champion leads it, far faster and with one more modifier. */
-export function spawnExileSquad(x: number, y: number, squad: number, count: number, champion: boolean) {
+/** Spawns an exile of the Deep Echoes. Empowered ones are far faster and carry one more modifier. */
+export function spawnEchoExile(x: number, y: number, empowered: boolean) {
   const baseHp = computeMobBaseHp(runtime.monsterLevel, 1 + runtime.mapStats.hp / 100);
-  const melee = ROGUE_EXILES.filter(k => k.range <= 210), ranged = ROGUE_EXILES.filter(k => k.range > 210);
-  const kits = [pick(melee), pick(ranged)];
-  while (kits.length < count) {
-    const kit = pick(ROGUE_EXILES);
-    if (!kits.includes(kit)) kits.push(kit);
-  }
-  return kits.map((kit, i) => {
-    const lead = champion && !i, pool = [...RARE_MODS];
-    const mods = Array.from({ length:1 + Math.floor(Math.random() * 2) + Number(lead) }, () => pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
-    const has = (id: string) => mods.some(m => m.id === id);
-    const angle = i / count * 2 * Math.PI, reach = [70, 45, 0].find(r => fits(x + r * Math.cos(angle), y + r * Math.sin(angle), 20)) ?? 0;
-    const life = baseHp * getMobArchetypeConfig(kit.type).hpMult * 4.4 * 4.5 * 1.4 * (has('extra_life') ? 1.65 : 1) * (has('gargantuan') ? 1.55 : 1);
-    const mob = createExile(x + reach * Math.cos(angle), y + reach * Math.sin(angle), {
-      exileId:kit.id, classId:kit.classId, color:kit.color, isBodyguard:false, isExceptional:false, isPossessed:lead,
-      hasAdditionalRewards:lead, giantStage:0, rewardConversion:'none'
-    }, mods, life);
-    mob.speed *= lead ? 1.7 : 1.3;
-    mob.atkSpeedMult! *= lead ? 2 : 1.3;
-    if (lead) mob.name = '[Empowered] ' + kit.name;
-    return Object.assign(mob, { echoSquad:squad, ailmentResistance:.3, hunter:true });
-  });
+  const kit = pick(ROGUE_EXILES), pool = [...RARE_MODS];
+  const mods = Array.from({ length:1 + Math.floor(Math.random() * 2) + Number(empowered) }, () => pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+  const has = (id: string) => mods.some(m => m.id === id);
+  const life = baseHp * getMobArchetypeConfig(kit.type).hpMult * 4.4 * 4.5 * 1.4 * (has('extra_life') ? 1.65 : 1) * (has('gargantuan') ? 1.55 : 1);
+  const mob = createExile(x, y, {
+    exileId:kit.id, classId:kit.classId, color:kit.color, isBodyguard:false, isExceptional:false, isPossessed:empowered,
+    hasAdditionalRewards:empowered, giantStage:0, rewardConversion:'none'
+  }, mods, life);
+  mob.speed *= empowered ? 1.7 : 1.3;
+  mob.atkSpeedMult! *= empowered ? 2 : 1.3;
+  if (empowered) mob.name = '[Empowered] ' + kit.name;
+  return Object.assign(mob, { ailmentResistance:.3 });
 }
 
 export function splitExile(parent: Enemy) {

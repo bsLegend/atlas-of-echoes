@@ -1166,7 +1166,7 @@ body:has(#activeMapModsPanel:not(.hidden)) #gemNotices {
 }
 
 /* Deep Echoes */
-#modal-deepEcho { --panel-height: 720px; }
+#modal-deepEcho { --panel-height: 800px; }
 #deepEchoVeil, #tetherVeil { position: fixed; inset: 0; z-index: 17; opacity: 0; pointer-events: none; }
 #deepEchoVeil { background: radial-gradient(circle at 22% 30%, #c9beff90 0 1px, transparent 2px), radial-gradient(circle at 71% 22%, #fff9 0 1px, transparent 2px), radial-gradient(circle at 58% 68%, #a78bfa90 0 1px, transparent 2px), linear-gradient(#0a0728c4, #04030fd9); background-size: 190px 170px, 260px 230px, 150px 210px, auto; animation: echo-dust 14s linear infinite; }
 #tetherVeil { background: radial-gradient(ellipse, #04030f00 22%, #04030fe6 88%); box-shadow: inset 0 0 90px #fbbf2466; }
@@ -1196,7 +1196,34 @@ body:has(#activeMapModsPanel:not(.hidden)) #gemNotices {
 #modalBackdrop #modal-deepEcho { background: radial-gradient(circle at 32% 55%, #2a1b5e8c, transparent 55%), radial-gradient(circle at 85% 10%, #123a5c66, transparent 40%), #060511; }
 #echoProgress { margin-inline: auto 12px; padding: 4px 14px; border: 1px solid #a78bfa80; border-radius: 99px; color: #e4dcff; font-size: 12px; font-weight: 600; }
 .echo-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 370px); gap: 18px; height: calc(100% - 58px); }
-#echoStar { position: relative; align-self: center; justify-self: center; width: 100%; max-width: 600px; aspect-ratio: 1; }
+.echo-chart { display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; min-width: 0; min-height: 0; }
+#echoStar { position: relative; height: 100%; max-width: 100%; aspect-ratio: 1; }
+#echoEye { position: relative; z-index: 1; display: grid; justify-items: center; }
+.cosmic-eye { position: relative; width: 190px; filter: saturate(.35) brightness(.7); cursor: not-allowed; }
+.cosmic-eye svg { display: block; width: 100%; overflow: visible; }
+.cosmic-eye.open { filter: drop-shadow(0 0 12px #7c5cff90); cursor: pointer; }
+.eye-iris { transition: transform .14s ease-out; }
+.eye-rays { fill: none; stroke: #efe6ff; stroke-width: .7; opacity: .65; }
+.eye-pupil { fill: #04020e; stroke: #d9ceff; stroke-width: 1.2; }
+.eye-nebula { fill: none; stroke: #a78bfa; stroke-width: 7; stroke-linecap: round; opacity: .22; filter: blur(3px); }
+.eye-stars { fill: none; stroke: #efeaff; stroke-width: 1.6; stroke-linecap: round; opacity: .8; }
+.eye-rim { fill: none; stroke: #c4b5fd; stroke-width: 1.6; }
+.eye-sigil { fill: none; stroke: #a78bfa; stroke-width: 1; opacity: .5; }
+.eye-lid { transition: transform .32s cubic-bezier(.5, 0, .3, 1); }
+.eye-lid.upper { transform: translateY(-22px); }
+.eye-lid.lower { transform: translateY(22px); }
+.cosmic-eye.open .eye-lid.upper { transform: translateY(-46px); }
+.cosmic-eye.open .eye-lid.lower { transform: translateY(46px); }
+.cosmic-eye.open:is(:hover, :focus-visible) .eye-lid.upper { transform: translateY(3px); }
+.cosmic-eye.open:is(:hover, :focus-visible) .eye-lid.lower { transform: translateY(-1px); }
+.cosmic-eye.open:is(:hover, :focus-visible) .eye-rim { stroke: #6d5bd0; animation: eye-shimmer 1.6s ease-in-out infinite; }
+@keyframes eye-shimmer { 50% { stroke: #e9e4ff; filter: drop-shadow(0 0 6px #7c5cff); } }
+.cosmic-eye:focus-visible { outline: 2px solid #fff; outline-offset: 4px; border-radius: 50%; }
+#cosmicEyeHint { position: absolute; bottom: calc(100% + 6px); left: 50%; translate: -50%; width: 270px; padding: 7px 12px; border: 1px solid #a78bfa90; border-radius: 4px; background: #0a0820f5; color: #e9e4ff; font-size: 12px; text-align: center; opacity: 0; visibility: hidden; transition: opacity .2s; pointer-events: none; }
+.cosmic-eye:is(:hover, :focus-visible) #cosmicEyeHint { opacity: 1; visibility: visible; }
+.echo-fragments { margin-top: 4px; padding: 3px 14px; border: 1px solid #a78bfa70; border-radius: 99px; background: #100b2ae0; color: #c9bfee; font-size: 12px; }
+.echo-fragments b { color: #fff; }
+.echo-fragments i { color: #a78bfa; font-style: normal; text-shadow: 0 0 8px #a78bfa; }
 #echoStar::before { content: ''; position: absolute; inset: 0; background: url('./astrolabe.svg') center / contain no-repeat; opacity: .16; }
 #echoStar svg { position: absolute; inset: 0; }
 .echo-shape { fill: #a78bfa14; stroke: #c4b5fd70; stroke-width: .3; }
@@ -1261,5 +1288,5 @@ body:has(#activeMapModsPanel:not(.hidden)) #gemNotices {
 .echo-card.corrupted { box-shadow: inset 0 0 14px #dc262680; }
 .echo-gem { font-size: 24px; color: #a78bfa; text-shadow: 0 0 12px #a78bfa; }
 @media (max-width: 1280px) { .echo-layout:has(#echoBag:not([hidden])) { grid-template-columns: minmax(0, 1fr) 300px 210px; gap: 12px; } .echo-node { width: 118px; } .echo-node b { font-size: 11px; } }
-@media (max-width: 820px) { .echo-layout, .echo-layout:has(#echoBag:not([hidden])) { grid-template-columns: 1fr; height: auto; } #echoBag { max-height: 320px; } #echoStar { width: min(100%, 440px); } }
-@media (prefers-reduced-motion: reduce) { #deepEchoVeil, #echoCracks, #echoCounter, .echo-filament { animation: none !important; } }
+@media (max-width: 820px) { .echo-layout, .echo-layout:has(#echoBag:not([hidden])) { grid-template-columns: 1fr; height: auto; } #echoBag { max-height: 320px; } #echoStar { width: min(100%, 440px); height: auto; } }
+@media (prefers-reduced-motion: reduce) { #deepEchoVeil, #echoCracks, #echoCounter, .echo-filament, .eye-rim { animation: none !important; } .eye-iris, .eye-lid { transition: none; } }

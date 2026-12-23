@@ -3,6 +3,7 @@ import { arrowGeometry, arrowMaterial, boundaryGeometry, boundaryStyle, bowShot,
 import { border, extent } from '../data/hideout';
 import { cathedral } from './cathedral';
 import { createBladeVortex } from './bladeVortex';
+import { createPinnacleArena } from './pinnacleArena';
 import { syncBrandsTotems, warmEruptions } from './brandsTotems';
 import { eventColor } from './eventArt';
 import { createEventModel } from './eventModels';
@@ -393,6 +394,7 @@ export const Engine3D = {
     // interrupt a combat frame. Only prepare the models this level can display.
     const leagues = runtime.leagues;
     if (runtime.mode === 'map' && leagues) {
+      if (runtime.pinnacleBoss) this.pinnacleArena ??= createPinnacleArena(this.dynGroup);
       if (leagues.abysses?.length) {
         this._leaguePool('abyss');
         this._leaguePool('pit');
@@ -1040,7 +1042,7 @@ export const Engine3D = {
         const distP = Math.hypot(lg.x - p.x, lg.y - p.y);
         if (distP < (lg.radius || 720) + 950 && lg.state !== 'done') {
           const isStasis = lg.state === 'stasis';
-          const orbit = placeProp('legion', lg.x, lg.y).getObjectByName('orbit');
+          const orbit = placeProp('legion', lg.x, lg.y, modelSizes.legion * (lg.scale || 1)).getObjectByName('orbit');
           orbit.rotation.y = t * (isStasis ? .95 : .28);
           orbit.position.y = Math.sin(t*2.7)*3;
           if (isStasis) {
@@ -1194,6 +1196,8 @@ export const Engine3D = {
       }
     }
 
+    this.pinnacleArena?.update(runtime.pinnacleBoss, p, t, fx, batches.beams, placeRing);
+
     if (runtime.inOutlawVault && runtime.outlawVaultState) {
       [runtime.outlawVaultState.entrancePortal, runtime.outlawVaultState.exitPortal].filter(Boolean).forEach(pt => {
         if (Math.hypot(pt.x - p.x, pt.y - p.y) > cullR + 150) return;
@@ -1278,6 +1282,11 @@ export const Engine3D = {
       } else if (ef.type==='hexRune' || ef.type==='sigil') {
         fx.seal(ef.x,ef.y,ef.r*(1-a*.4),ef.color,Math.min(1,a*1.6));
         fx.light(ef.x,ef.y,ef.r*1.8,glow(ef.color),1.3*a);
+      } else if (ef.type === 'fragment') {
+        const k = Math.min(1, a * 3), h = 46 + 6 * Math.sin(t * 3);
+        pillar(ef.x, ef.y, 340, 10, ef.color, k);
+        shots.shards.add(ef.x, h, ef.y, t * .7, t * 1.6, 11, 19, 11, '#c4b5fd', k);
+        fx.sprite(Star, ef.x, h, ef.y, 44 + 8 * Math.sin(t * 4), glow('#e9e4ff'), .9 * k);
       } else if (ef.type === 'telegraph') {
         fx.telegraph(ef.x, ef.y, Math.max(12, ef.r || 80), ef.color || '#dc2626', 1-a);
       } else if (ef.type === 'lunge_line') {

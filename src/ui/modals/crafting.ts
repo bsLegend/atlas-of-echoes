@@ -18,6 +18,7 @@ import { cloneDroppedItem } from '../../engine/loot';
 
 import { audio } from '../../render/audio';
 
+import { rerollAuraMods } from '../../data/watchersEye';
 import { LOOT_TIERS, fillAffixes, getVaalPool, getDisplaySlotName, getItemIconHtml, isItemFractured, normalizeItem, rebuildItemStats, rollAffixValue, rollUniqueStats, rollVaalImplicit, uniqueWeaponLines } from '../../state/items';
 
 import { saveGame } from '../../state/save';
@@ -244,6 +245,7 @@ export function applyOrbMutation(it, orb) {
     if (it.rarity === 'unique' && it.fx === 'eternity') rollEternityCaps(it);
     if (it.rarity === 'unique' && it.rollRanges) {
       rollUniqueStats(it.stats, it.rollRanges);
+      if (it.auraMods) rerollAuraMods(it.auraMods);
     } else {
       (it.mods || []).forEach(m => {
         if (canDivineMod(it,m)) rollAffixValue(it,m);

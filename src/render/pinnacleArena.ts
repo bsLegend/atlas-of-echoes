@@ -1,5 +1,5 @@
 // The arena of the Cosmic Being: watching eyes, the beam, the barriers and the falling rain, for both renderers.
-import { BEAM_FLICKER, BEAM_HALF_WIDTH, RIFT } from '../engine/leagues/pinnacleBoss';
+import { BEAM_FLICKER, BEAM_HALF_WIDTH, GAZE_FADE, GAZE_WARN, LASER_REACH, LASER_SECONDS, LASER_WIDTH, RIFT, STAR_FADE, STAR_SECONDS } from '../engine/leagues/pinnacleBoss';
 import type { PinnacleBoss } from '../types';
 import { Glow, Orb, Trail, glow } from './astral/fx';
 import { shared } from './astral/shared';
@@ -39,6 +39,51 @@ function eyeTexture() {
   const map = new THREE.CanvasTexture(c);
   map.colorSpace = THREE.SRGBColorSpace;
   return map;
+}
+
+// ---- Lasers, gaze and dying star ----
+
+/** Thickness of a laser from 0 to 1: it bursts open, holds, then collapses. */
+const laserPower = (age: number) => age < 0 ? 0 : min(1.12 - .12 * min(1, age / .15), age / .06 + .15, max(0, (LASER_SECONDS - age) / .3));
+/** Height of the stones: they rise with the gaze and sink once it has burnt out. */
+const stoneRise = (left: number) => min(1, (GAZE_WARN - left) / .45, max(0, (left + GAZE_FADE) / GAZE_FADE));
+
+const NOISE = `float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}`;
+
+/** Solid black with a violet corona at the outline and thin streaks that race along the body. */
+const voidMaterial = () => new THREE.ShaderMaterial({ toneMapped: false, uniforms: { uTime: shared.uTime },
+  vertexShader: `varying vec3 vN,vV,vP;varying float vLong;
+    void main(){mat3 m=mat3(instanceMatrix);vec3 k=vec3(dot(m[0],m[0]),dot(m[1],m[1]),dot(m[2],m[2]));
+      vec4 q=modelMatrix*instanceMatrix*vec4(position,1.);vN=m*(normal/max(k,vec3(1e-6)));vV=cameraPosition-q.xyz;vP=position;vLong=position.y*sqrt(k.y);gl_Position=projectionMatrix*viewMatrix*q;}`,
+  fragmentShader: `uniform float uTime;varying vec3 vN,vV,vP;varying float vLong;${NOISE}
+    void main(){float rim=1.-abs(dot(normalize(vN),normalize(vV)));
+      float streak=smoothstep(.74,.95,n2(vec2(atan(vP.x,vP.z)*4.,vLong*.012-uTime*16.)));
+      vec3 c=vec3(.004,.001,.012)+vec3(.55,.2,1.)*(pow(rim,5.)*1.7+streak*.3)+vec3(1.,.85,1.)*pow(rim,14.);
+      gl_FragColor=vec4(c,1.);}` });
+
+/** The whole floor as an iris around the being. It opens towards the rim, and only the shadows of the stones stay dark. */
+function irisMesh() {
+  const geo = new THREE.CircleGeometry(1, 96);
+  geo.rotateX(PI / 2);
+  const mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
+    uniforms: { uTime: shared.uTime, uOpen: { value: 0 }, uFlash: { value: 0 }, uFade: { value: 1 }, uStone: { value: [0, 1, 2].map(() => new THREE.Vector3()) } },
+    vertexShader: 'varying vec2 vP;void main(){vP=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `uniform float uTime,uOpen,uFlash,uFade;uniform vec3 uStone[3];varying vec2 vP;${NOISE}
+      void main(){float d=length(vP),a=atan(vP.y,vP.x),shade=0.,edge=0.;
+        for(int i=0;i<3;i++){vec3 s=uStone[i];float off=abs(atan(sin(a-s.x),cos(a-s.x)));
+          float far=smoothstep(s.z,s.z+.01,d),gap=(s.y-off)*d;
+          shade=max(shade,far*step(0.,gap));edge=max(edge,far*smoothstep(.012,.0,abs(gap)));}
+        float rays=.35+.65*n2(vec2(a*26.,d*3.-uTime*.7))*n2(vec2(a*9.+4.,d*2.));
+        float front=smoothstep(uOpen+.02,uOpen-.02,d),line=smoothstep(.03,0.,abs(d-uOpen))*step(uOpen,.995);
+        vec3 c=mix(vec3(.85,.06,.28),vec3(1.,.42,.5),rays)*(1.+uFlash*1.6)+uFlash*vec3(.5,.35,.6);
+        float alpha=front*(.14+.4*rays+.45*uFlash)+line*.8;
+        c=mix(c,vec3(.01,.03,.09),shade);alpha=mix(alpha,.62,shade);
+        c=mix(c,vec3(.45,.95,1.),edge);alpha=max(alpha,edge*.95);
+        gl_FragColor=vec4(c,alpha*uFade);}` }));
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 3;
+  return mesh;
 }
 
 // ---- The broken floor ----
@@ -101,9 +146,7 @@ function riftMesh(radius: number) {
     vertexShader: `attribute vec2 aAcross;attribute vec3 aRun;uniform float uReach;varying vec3 vW;varying vec2 vN;varying vec2 vU;
       void main(){float w=aRun.y*smoothstep(0.,150.,uReach-aRun.z);vU=vec2(aRun.x*w,w);vN=aAcross;
         vec4 q=modelMatrix*vec4(position+vec3(aAcross.x,0.,aAcross.y)*aRun.x*w,1.);vW=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}`,
-    fragmentShader: `uniform float uTime,uHeat;varying vec3 vW;varying vec2 vN;varying vec2 vU;
-      float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-      float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
+    fragmentShader: `uniform float uTime,uHeat;varying vec3 vW;varying vec2 vN;varying vec2 vU;${NOISE}
       void main(){
         if(vU.y<.4)discard;
         // Follow the line of sight down until it meets the rock on the far side.
@@ -136,7 +179,7 @@ function slabsOf(radius: number) {
   });
 }
 
-const MAX_EYES = 40;
+const MAX_EYES = 40, MAX_LASERS = 8;
 
 export function createPinnacleArena(parent) {
   const balls = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 28, 20), new THREE.MeshBasicMaterial({ map: eyeTexture() }), MAX_EYES);
@@ -145,9 +188,14 @@ export function createPinnacleArena(parent) {
   const rift = riftMesh(1000), pieces = slabsOf(1000);
   const slabs = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: '#5a5288', emissive: '#1a1440', roughness: .85, flatShading: true }), SLABS);
   const spin = new THREE.Euler(), turned = new THREE.Quaternion(), spot = new THREE.Vector3();
-  const group = new THREE.Group();
-  group.add(balls, lids, rift, slabs);
-  for (const mesh of [balls, lids, slabs]) mesh.frustumCulled = false;
+  const group = new THREE.Group(), black = voidMaterial(), iris = irisMesh();
+  const lasers = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 24, 1, true), black, MAX_LASERS);
+  // One ball for the dying star, the others gather in the eyes that are about to shoot.
+  const orbs = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 24, 16), black, MAX_LASERS + 1);
+  const stones = new THREE.InstancedMesh(new THREE.CylinderGeometry(.5, 1, 1, 6), new THREE.MeshStandardMaterial({ color: '#4b4478', emissive: '#1d1650', roughness: .7, flatShading: true }), 3);
+  stones.castShadow = true;
+  group.add(balls, lids, rift, slabs, lasers, orbs, stones, iris);
+  for (const mesh of [balls, lids, slabs, lasers, orbs, stones]) mesh.frustumCulled = false;
   slabs.castShadow = true;
   let shown = -1;
   group.visible = false;
@@ -198,6 +246,77 @@ export function createPinnacleArena(parent) {
         for (let d = 90; d < reach; d += 130) fx.light(arena.x + dx * d, arena.y + dz * d, 260, glow('#a78bfa'), 1.4 * power);
         fx.sprite(Orb, arena.x + dx * 40, 40, arena.y + dz * 40, 60 * power, glow('#c4b5fd'));
       }
+
+      let orb = 0;
+      const ball = (x: number, z: number, h: number, r: number) => orbs.setMatrixAt(orb++, matrix.makeScale(r, r, r).setPosition(x, h, z));
+      lasers.count = min(MAX_LASERS, b.lasers.length);
+      b.lasers.slice(0, MAX_LASERS).forEach((l, i) => {
+        const dx = cos(l.heading), dz = sin(l.heading), k = laserPower(l.age), wide = LASER_WIDTH / 2 * k * (1 + .04 * sin(t * 70 + i));
+        const charge = l.age < 0 ? 1 + l.age : k;
+        ball(l.x, l.y, 60, 12 + 62 * max(0, charge));
+        fx.sprite(Glow, l.x, 60, l.y, 210 * max(0, charge), glow('#a855f7'), .8);
+        // Darkness streams into the eye before it shoots.
+        if (l.age < 0) for (let n = fx.count(1); n > 0; n--) {
+          const a = Math.random() * 2 * PI, far = 150 + Math.random() * 90;
+          fx.emit(Orb, l.x + far * cos(a), 60, l.y + far * sin(a), -far * 2.4 * cos(a), 0, -far * 2.4 * sin(a), 7, .4, glow('#c084fc'));
+        }
+        side.set(-dz * wide, 0, dx * wide);
+        up.set(dx * LASER_REACH, 0, dz * LASER_REACH);
+        look.set(0, max(.01, 46 * k), 0);
+        matrix.makeBasis(side, up, look).setPosition(l.x + dx * LASER_REACH / 2, 30, l.y + dz * LASER_REACH / 2);
+        lasers.setMatrixAt(i, matrix);
+        if (!k) return;
+        const x = l.x + dx * LASER_REACH / 2, z = l.y + dz * LASER_REACH / 2, yaw = Math.atan2(dx, dz);
+        beams.add(x, 2.2, z, 0, yaw, LASER_WIDTH * 1.75 * k, .6, LASER_REACH, '#6d28d9', .3 * k);
+        beams.add(x, 2.6, z, 0, yaw, LASER_WIDTH * 1.2 * k, .6, LASER_REACH, '#c084fc', .5 * k);
+        for (let d = 60; d < LASER_REACH; d += 150) {
+          const px = l.x + dx * d, pz = l.y + dz * d;
+          if (hypot(px - player.x, pz - player.y) > 1000) continue;
+          fx.light(px, pz, 330, glow('#a855f7'), 1.5 * k);
+          for (let n = fx.count(.5); n > 0; n--) {
+            const s = Math.random() < .5 ? 1 : -1;
+            fx.emit(Orb, px - dz * wide * s, 24, pz + dx * wide * s, -dz * s * 130 + dx * 160, 40 + Math.random() * 90, dx * s * 130 + dz * 160, 6 + Math.random() * 9, .55, glow('#c084fc'), .9, -120, 1, -4);
+          }
+        }
+      });
+      lasers.instanceMatrix.needsUpdate = true;
+
+      iris.visible = stones.visible = !!b.gaze;
+      if (b.gaze) {
+        const { left } = b.gaze, u = iris.material.uniforms, up = stoneRise(left);
+        iris.position.set(arena.x, 3.2, arena.y);
+        iris.scale.setScalar(arena.r);
+        u.uOpen.value = left > 0 ? .2 + .8 * (1 - left / GAZE_WARN) : 1;
+        u.uFlash.value = left > 0 ? 0 : max(0, 1 + left / GAZE_FADE) ** 2;
+        u.uFade.value = left > 0 ? min(1, (GAZE_WARN - left) / .3) : max(0, 1 + left / GAZE_FADE);
+        b.gaze.stones.forEach((s, i) => {
+          u.uStone.value[i].set(s.angle, s.half, s.d / arena.r);
+          const tall = 130 * up;
+          stones.setMatrixAt(i, matrix.makeRotationY(i * 1.3).scale(size.set(s.r * .95, max(.01, tall), s.r * .95)).setPosition(s.x, tall / 2, s.y));
+          placeRing(s.x, 4, s.y, s.r, '#a5f3fc', .8 * up);
+          fx.light(s.x, s.y, 240, glow('#22d3ee'), .8 * up);
+        });
+        stones.instanceMatrix.needsUpdate = true;
+      }
+
+      if (b.star) {
+        const { x, y, r, left } = b.star, grown = left > 0 ? min(1, (STAR_SECONDS - left) / .5) : 0;
+        const wide = left > 0 ? (64 - 26 * (1 - left / STAR_SECONDS)) * grown + 3 * sin(t * 30) * grown : 150 * max(0, 1 + left / STAR_FADE) ** 3;
+        ball(x, y, 70, max(.01, wide));
+        fx.sprite(Glow, x, 70, y, wide * 3.6, glow('#c084fc'), .7);
+        if (left > 0) {
+          fx.telegraph(x, y, r, '#ef4444', 1 - left / STAR_SECONDS);
+          fx.vortex(x, 4, y, r * 1.4, glow('#7c3aed'), .3 * grown);
+          fx.light(x, y, 520, glow('#a855f7'), .7 * grown);
+          for (let n = fx.count(4); n > 0; n--) {
+            const a = Math.random() * 2 * PI, far = 220 + Math.random() * 280, c = cos(a), s = sin(a);
+            // Matter spirals inwards.
+            fx.emit(Orb, x + far * c, 20 + Math.random() * 60, y + far * s, -far * 1.5 * c - far * .7 * s, 20, -far * 1.5 * s + far * .7 * c, 8, .6, glow('#d8b4fe'), .9);
+          }
+        }
+      }
+      orbs.count = orb;
+      orbs.instanceMatrix.needsUpdate = true;
 
       const reach = crackReach(b), rise = b.quadrantSplit ? wallHeight(b) : 0, age = b.splitAge ?? 0;
       rift.visible = slabs.visible = reach > 0;
@@ -267,6 +386,19 @@ export function drawPinnacleArena(ctx: CanvasRenderingContext2D, b: PinnacleBoss
     ctx.fillStyle = '#05030f'; ctx.beginPath(); ctx.ellipse(0, 0, h * .18, h * .52, 0, 0, 2 * PI); ctx.fill();
     ctx.restore();
   });
+  if (b.gaze) {
+    const { left, stones } = b.gaze, fade = left > 0 ? 1 : max(0, 1 + left / GAZE_FADE), open = left > 0 ? .2 + .8 * (1 - left / GAZE_WARN) : 1;
+    ctx.save();
+    ctx.globalAlpha = fade * (left > 0 ? .34 : .7);
+    ctx.fillStyle = '#e11d48'; ctx.beginPath(); ctx.arc(arena.x, arena.y, arena.r * open, 0, 2 * PI); ctx.fill();
+    ctx.globalAlpha = fade;
+    for (const s of stones) {
+      ctx.beginPath(); ctx.arc(arena.x, arena.y, arena.r, s.angle - s.half, s.angle + s.half); ctx.arc(arena.x, arena.y, s.d, s.angle + s.half, s.angle - s.half, true); ctx.closePath();
+      ctx.fillStyle = '#0b1026'; ctx.fill(); ctx.strokeStyle = '#a5f3fc'; ctx.lineWidth = 4; ctx.stroke();
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r * stoneRise(left), 0, 2 * PI); ctx.fillStyle = '#4b4478'; ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  }
   if (b.rain) {
     const progress = 1 - b.rain.life / b.rain.maxLife;
     ctx.strokeStyle = '#a5f3fc'; ctx.lineWidth = 3;
@@ -298,6 +430,21 @@ export function drawPinnacleArena(ctx: CanvasRenderingContext2D, b: PinnacleBoss
     ctx.moveTo(arena.x, arena.y - arena.r); ctx.lineTo(arena.x, arena.y + arena.r);
     ctx.strokeStyle = 'rgba(56,189,248,.45)'; ctx.lineWidth = 16; ctx.stroke();
     ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 4; ctx.stroke();
+  }
+  if (b.star?.left > 0) {
+    const { x, y, r, left } = b.star, progress = 1 - left / STAR_SECONDS;
+    ctx.fillStyle = 'rgba(239,68,68,.22)'; ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * PI); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#c084fc';
+    for (const lag of [0, .33, .66]) { ctx.beginPath(); ctx.arc(x, y, r * (1 - (t + lag) % 1), 0, 2 * PI); ctx.stroke(); }
+    ctx.fillStyle = '#04010c'; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.arc(x, y, 64 - 26 * progress, 0, 2 * PI); ctx.fill(); ctx.stroke();
+  }
+  for (const l of b.lasers) {
+    const k = laserPower(l.age);
+    if (!k) continue;
+    ctx.beginPath(); ctx.moveTo(l.x, l.y); ctx.lineTo(l.x + LASER_REACH * cos(l.heading), l.y + LASER_REACH * sin(l.heading));
+    for (const [color, extra] of [['rgba(109,40,217,.5)', 50], ['#c084fc', 12], ['#04010c', 0]] as const) { ctx.strokeStyle = color; ctx.lineWidth = LASER_WIDTH * k + extra * k; ctx.stroke(); }
   }
   const power = beamLight(b, t);
   if (power) {

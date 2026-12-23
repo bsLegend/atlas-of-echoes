@@ -1170,12 +1170,12 @@ body:has(#activeMapModsPanel:not(.hidden)) #gemNotices {
 #deepEchoVeil, #tetherVeil { position: fixed; inset: 0; z-index: 17; opacity: 0; pointer-events: none; }
 #deepEchoVeil { background: radial-gradient(circle at 22% 30%, #c9beff90 0 1px, transparent 2px), radial-gradient(circle at 71% 22%, #fff9 0 1px, transparent 2px), radial-gradient(circle at 58% 68%, #a78bfa90 0 1px, transparent 2px), linear-gradient(#0a0728c4, #04030fd9); background-size: 190px 170px, 260px 230px, 150px 210px, auto; animation: echo-dust 14s linear infinite; }
 #tetherVeil { background: radial-gradient(ellipse, #04030f00 22%, #04030fe6 88%); box-shadow: inset 0 0 90px #fbbf2466; }
-#stanceVeil { --edge: #22c55e; position: fixed; inset: 0; z-index: 18; opacity: 0; pointer-events: none; box-shadow: inset 0 0 0 5px var(--edge), inset 0 0 90px 12px var(--edge); transition: opacity .2s; }
+#stanceVeil { --edge: #22c55e; position: fixed; inset: 0; z-index: 18; opacity: 0; pointer-events: none; box-shadow: inset 0 0 0 26px var(--edge), inset 0 0 170px 60px var(--edge); transition: opacity .2s; }
 #stanceVeil.stand { --edge: #ef4444; }
-#stanceVeil.warn { opacity: .72; }
-#stanceVeil.hold { opacity: 1; box-shadow: inset 0 0 0 9px var(--edge), inset 0 0 130px 34px var(--edge); }
-#stanceText { position: absolute; bottom: 200px; left: 50%; transform: translateX(-50%); color: #fff; font-size: 30px; white-space: nowrap; text-shadow: 0 0 18px var(--edge), 0 0 6px var(--edge), 0 2px 4px #000; }
-#stanceVeil.hold #stanceText { font-size: 40px; }
+#stanceVeil.warn { opacity: .92; }
+#stanceVeil.hold { opacity: 1; box-shadow: inset 0 0 0 44px var(--edge), inset 0 0 230px 95px var(--edge); }
+#stanceText { position: absolute; top: max(226px, 30%); left: 50%; transform: translateX(-50%); color: #fff; font-size: 36px; line-height: 1.2; white-space: nowrap; text-shadow: 0 0 3px #000, 0 2px 5px #000, 0 0 10px #000, 0 0 26px var(--edge); }
+#stanceVeil.hold #stanceText { font-size: 48px; }
 @keyframes echo-dust { to { background-position: 190px 170px, -260px 230px, 150px -210px, 0 0; } }
 #deepEchoBanner { position: fixed; z-index: 24; inset: 24% 0 auto; padding: 0 24px; text-align: center; pointer-events: none; opacity: 0; text-shadow: 0 0 24px #7c5cff, 0 2px 6px #000; animation: echo-banner 3.2s 2s ease-in-out both; }
 #deepEchoBanner h2 { color: #f1ecff; font: bold clamp(20px, 2.6vw, 34px) Cinzel, serif; }

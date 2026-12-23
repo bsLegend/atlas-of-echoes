@@ -5,8 +5,9 @@ import { PINNACLE_UNIQUES } from '../../data/uniques';
 import { audio } from '../../render/audio';
 import { makeItem, makeJewel } from '../../state/items';
 import { saveGame } from '../../state/save';
+import { getPlayerStats } from '../../state/stats';
 import { runtime, state } from '../../state/store';
-import type { Enemy } from '../../types';
+import type { Enemy, PinnacleBoss } from '../../types';
 import { recordDropFeed, showLootBanner, updateHUD } from '../../ui/hud';
 import { damagePlayer } from '../combat';
 import { computeMobBaseHp } from '../mapGen';
@@ -28,7 +29,16 @@ const WAKE_RANGE = 260;
 const ROAR_SECONDS = 1.2;
 const BEAM_SPEED = 2.1, BEAM_WARM = 1.6, BEAM_HIT_SECONDS = .45;
 export const BEAM_HALF_WIDTH = 34, BEAM_FLICKER = .8;
-const LINE_WARN = 1.05, LINE_WIDTH = 64;
+/** Lasers: seconds of warning, seconds at full strength in which they hurt, and seconds until they are gone. */
+const LINE_WARN = 1.05, LASER_HURTS = .35;
+export const LASER_WIDTH = 124, LASER_SECONDS = .75;
+/** The gaze: seconds to reach a shadow, seconds the burnt floor glows, and the size of the stones. */
+export const GAZE_WARN = 3.8, GAZE_FADE = .7;
+const STONE = 70;
+export const LASER_REACH = 2 * RADIUS + 900;
+/** The dying star: seconds it pulls, seconds it fades, its blast, and its pull as a share of the player's own speed. */
+export const STAR_SECONDS = 3.4, STAR_FADE = .6;
+const STAR_RADIUS = 280, STAR_PULL = .4;
 const RAIN_WARN = 2.3, RAIN_SECONDS = 6.5, POCKET = 75;
 /** Seconds the player flies when the arena breaks, and the distance from the middle where the flight ends. */
 const THROW_SECONDS = .8, THROW_TO = RADIUS - 130;
@@ -57,14 +67,14 @@ export function populatePinnacle() {
     atkCd: Infinity, specialCd: Infinity, canLunge: false, canStrafe: false
   };
   addEnemy(being);
-  Object.assign(run.data, { being, home: { x: being.x, y: being.y }, roar: 0, beamCd: 0, flickered: false, lines: [] });
+  Object.assign(run.data, { being, home: { x: being.x, y: being.y }, roar: 0, beamCd: 0, laserCd: 0, gazeCd: 8, rains: 0, flickered: false });
 
   const arenaEyes = Array.from({ length: 40 }, (_, i) => {
     const a = i / 40 * 2 * PI + between(-.05, .05), r = RADIUS + (i % 2 ? between(230, 420) : between(95, 160));
     return { x: middle + r * cos(a), y: middle + r * sin(a), pupilAngle: 0 };
   });
   runtime.pinnacleBoss = { active: true, started: false, phase: 1, abilityTimer: 5, activeAbility: null, beamAngle: 0, beamDir: 1,
-    beamSwitchTimer: 0, lineVolleyTimer: 3, rainTimer: 0, quadrantSplit: false, splitAge: null, arenaEyes, defeated: false, arena, beamPower: null, rain: null };
+    beamSwitchTimer: 0, lineVolleyTimer: 3, rainTimer: 0, quadrantSplit: false, splitAge: null, arenaEyes, defeated: false, arena, beamPower: null, lasers: [], gaze: null, star: null, rain: null };
 }
 
 /** Wakes the being. It roars, then appears in the middle. */
@@ -92,6 +102,12 @@ function hurt(mult: number, dmgType: string, source: string) {
   damagePlayer(being.dmg * mult, false, { dmgType, attacker: being, source });
 }
 
+/** The beam gathers on the far side of the player. */
+function gatherBeam() {
+  const b = runtime.pinnacleBoss, p = runtime.player;
+  Object.assign(b, { beamPower: 0, beamAngle: atan2(p.y - b.arena.y, p.x - b.arena.x) + PI, activeAbility: 'beam' });
+}
+
 function tickBeam(dt: number) {
   const b = runtime.pinnacleBoss, { data } = runtime.deepEcho, p = runtime.player;
   b.beamPower = min(1, b.beamPower + dt / BEAM_WARM);
@@ -117,34 +133,108 @@ function tickBeam(dt: number) {
   }
 }
 
-/** Several lines from beyond the rim. The first is aimed at the player, the others beside them. */
+/** Several lines, each from one of the watching eyes. The first is aimed at the player, the others beside them. */
 function castLines() {
   const b = runtime.pinnacleBoss, p = runtime.player, start = random() * 2 * PI, count = b.phase === 1 ? 3 : 4;
   b.activeAbility = 'line_volley';
   for (let i = 0; i < count; i++) {
-    const a = start + i / count * 2 * PI + between(-.3, .3), side = i ? between(90, 220) * (i % 2 ? 1 : -1) : 0;
-    const from = { x: b.arena.x + (RADIUS + 240) * cos(a), y: b.arena.y + (RADIUS + 240) * sin(a) };
+    const a = start + i / count * 2 * PI + between(-.3, .3), side = i ? between(190, 330) * (i % 2 ? 1 : -1) : 0;
+    const from = b.arenaEyes[floor((a / (2 * PI) + 1) * b.arenaEyes.length) % b.arenaEyes.length];
     const heading = atan2(p.y - from.y, p.x - from.x);
-    const x = from.x - side * sin(heading), y = from.y + side * cos(heading), reach = 2 * RADIUS + 480;
-    const line = { x, y, heading, x2: x + reach * cos(heading), y2: y + reach * sin(heading), left: LINE_WARN };
-    runtime.deepEcho.data.lines.push(line);
-    runtime.effects.push({ type: 'lunge_line', x, y, x2: line.x2, y2: line.y2, r: LINE_WIDTH / .9, life: LINE_WARN, maxLife: LINE_WARN, color: '#fbbf24' });
+    // Shots beside the player leave the same eye at a slant.
+    const slant = heading + atan2(side, distance(from, p));
+    b.lasers.push({ x: from.x, y: from.y, heading: slant, age: -LINE_WARN });
+    runtime.effects.push({ type: 'lunge_line', x: from.x, y: from.y, x2: from.x + LASER_REACH * cos(slant), y2: from.y + LASER_REACH * sin(slant), r: LASER_WIDTH / .9, life: LINE_WARN, maxLife: LINE_WARN, color: '#fbbf24' });
   }
 }
 
-function tickLines(dt: number) {
-  const { data } = runtime.deepEcho, p = runtime.player;
-  let hit = false, struck = false;
-  data.lines = data.lines.filter(line => {
-    if ((line.left -= dt) > 0) return true;
-    struck = true;
-    hit ||= abs((p.x - line.x) * sin(line.heading) - (p.y - line.y) * cos(line.heading)) < LINE_WIDTH / 2 + 6;
-    runtime.effects.push({ type: 'beam', x1: line.x, y1: line.y, x2: line.x2, y2: line.y2, life: .22, maxLife: .22, color: '#fecaca' });
-    return false;
+function tickLasers(dt: number) {
+  const b = runtime.pinnacleBoss, { data } = runtime.deepEcho, p = runtime.player;
+  data.laserCd -= dt;
+  let hit = false;
+  b.lasers = b.lasers.filter(l => {
+    const warned = l.age < 0;
+    l.age += dt;
+    if (l.age < 0) return true;
+    if (warned) audio.playVoidBeam();
+    hit ||= l.age < LASER_HURTS + dt && abs((p.x - l.x) * sin(l.heading) - (p.y - l.y) * cos(l.heading)) < LASER_WIDTH / 2 + 6;
+    return l.age < LASER_SECONDS;
   });
-  if (struck) audio.playLightning();
-  // Crossing lines of one volley count once.
-  if (hit) hurt(1.2, 'phys', 'Slash from Beyond');
+  // Crossing lasers of one volley count once.
+  if (!hit || data.laserCd > 0) return;
+  data.laserCd = LASER_SECONDS;
+  hurt(1.2, 'phys', 'Slash from Beyond');
+}
+
+// ---- Phase 1: the gaze ----
+
+/** Three stones rise. The first stands close to the direction of the player, so its shadow is always in reach. */
+function openGaze() {
+  const b = runtime.pinnacleBoss, p = runtime.player, a = atan2(p.y - b.arena.y, p.x - b.arena.x);
+  const stones = [0, 1, 2].map(i => {
+    const angle = a + i * 2 * PI / 3 + between(.15, .35) * (random() < .5 ? 1 : -1), d = between(430, 520);
+    return { x: b.arena.x + d * cos(angle), y: b.arena.y + d * sin(angle), r: STONE, d, angle, half: Math.asin(STONE / d) };
+  });
+  Object.assign(b, { gaze: { left: GAZE_WARN, stones }, beamPower: null, activeAbility: 'gaze', lineVolleyTimer: max(b.lineVolleyTimer, GAZE_WARN + 1.5) });
+  spawnFloater(b.arena.x, b.arena.y - 80, 'IT SEES YOU', '#fda4af', true);
+  audio.playPinnacleWarning();
+}
+
+/** True in the shadow of a stone, seen from the middle of the arena. */
+export function inShadow(b: { arena: Point; gaze: PinnacleBoss['gaze'] }, at: Point) {
+  const d = distance(at, b.arena), a = atan2(at.y - b.arena.y, at.x - b.arena.x);
+  return b.gaze.stones.some(s => d > s.d && abs(turnTo(a, s.angle)) < s.half);
+}
+
+function tickGaze(dt: number) {
+  const b = runtime.pinnacleBoss, { data } = runtime.deepEcho, p = runtime.player;
+  if (!b.gaze) {
+    if ((data.gazeCd -= dt) <= 0 && b.beamPower === 1 && !b.lasers.length) openGaze();
+    return;
+  }
+  const waiting = b.gaze.left > 0;
+  b.gaze.left -= dt;
+  if (waiting) for (const s of b.gaze.stones) keepOutside(s, s.r);
+  if (waiting && b.gaze.left <= 0) {
+    for (const s of b.gaze.stones) runtime.effects.push({ type: 'slam', x: s.x, y: s.y, r: s.r * 1.4, life: .35, maxLife: .35, color: '#c4b5fd' });
+    audio.playSlam();
+    audio.playVoidBeam();
+    if (!inShadow(b, p)) hurt(1.8, 'chaos', 'The Unseen Gaze');
+  } else if (b.gaze.left <= -GAZE_FADE) {
+    b.gaze = null;
+    data.gazeCd = between(12, 16);
+    gatherBeam();
+  }
+}
+
+// ---- Phase 2: the dying star ----
+
+/** Opens in the middle of the player's own quadrant, where every way out is long enough. */
+function openStar() {
+  const b = runtime.pinnacleBoss, p = runtime.player, off = 430;
+  b.star = { x: b.arena.x + (p.x >= b.arena.x ? off : -off), y: b.arena.y + (p.y >= b.arena.y ? off : -off), r: STAR_RADIUS, left: STAR_SECONDS };
+  b.activeAbility = 'dying_star';
+  spawnFloater(b.star.x, b.star.y - 70, 'A STAR DIES', '#fda4af', true);
+  audio.playPinnacleWarning();
+}
+
+function tickStar(dt: number) {
+  const b = runtime.pinnacleBoss, { star } = b, p = runtime.player;
+  if (!star) return;
+  const waiting = star.left > 0, d = distance(p, star);
+  star.left -= dt;
+  if (star.left <= -STAR_FADE) b.star = null;
+  if (!waiting) return;
+  // The barriers also stop the pull, so a leap into another quadrant escapes it.
+  if (d > 12 && !crossesBarrier(p, star.x, star.y)) {
+    const step = min(d, getPlayerStats().speed * STAR_PULL * dt), x = p.x + (star.x - p.x) / d * step, y = p.y + (star.y - p.y) / d * step;
+    if (isWalkable(x, y)) Object.assign(p, { x, y });
+  }
+  if (star.left > 0) return;
+  runtime.effects.push({ type: 'nova', x: star.x, y: star.y, r: star.r, life: .5, maxLife: .5, color: '#c4b5fd' }, { type: 'slam', x: star.x, y: star.y, r: star.r, life: .4, maxLife: .4, color: '#a78bfa' });
+  audio.playSlam();
+  audio.playVoidBeam();
+  if (distance(p, star) <= star.r) hurt(1.7, 'cold', 'Dying Star');
 }
 
 function summonAdds() {
@@ -193,7 +283,7 @@ export function planRain(arena: { x: number; y: number; r: number }, player: Poi
 }
 
 function tickRain(dt: number) {
-  const b = runtime.pinnacleBoss, p = runtime.player;
+  const b = runtime.pinnacleBoss, { data } = runtime.deepEcho, p = runtime.player;
   b.rainTimer -= dt;
   if (!b.rain && b.rainTimer <= 0) {
     b.rainTimer = RAIN_SECONDS;
@@ -205,24 +295,25 @@ function tickRain(dt: number) {
     b.rain = null;
     for (const c of circles) if (distance(c, p) < 620) runtime.effects.push({ type: 'slam', ...c, life: .3, maxLife: .3, color: '#f472b6' });
     audio.playSlam();
+    // Every other rain is followed by a dying star, which is over before the next one falls.
+    if (data.rains++ % 2 === 0) openStar();
     // Overlapping circles count once.
     if (circles.some(c => distance(c, p) <= c.r)) hurt(1.5, 'cold', 'Cosmic Rain');
   }
 }
 
-/** The being stands in the middle, so nobody can hide inside it. */
-function keepOutside(being: Enemy) {
-  const p = runtime.player, d = distance(p, being), least = being.r * .8;
+/** Nobody can hide inside the being or a stone. */
+function keepOutside(body: Point, least: number) {
+  const p = runtime.player, d = distance(p, body);
   if (d >= least) return;
-  const a = d ? atan2(p.y - being.y, p.x - being.x) : PI / 2;
-  Object.assign(p, { x: being.x + least * cos(a), y: being.y + least * sin(a) });
+  const a = d ? atan2(p.y - body.y, p.x - body.x) : PI / 2;
+  Object.assign(p, { x: body.x + least * cos(a), y: body.y + least * sin(a) });
 }
 
 /** Half life: the arena breaks into four, and the shock hurls the player to the rim. */
 function splitArena() {
   const b = runtime.pinnacleBoss, { data } = runtime.deepEcho, p = runtime.player;
-  Object.assign(b, { phase: 2, quadrantSplit: true, splitAge: 0, beamPower: null, rainTimer: 3, lineVolleyTimer: 3.5, activeAbility: null });
-  data.lines = [];
+  Object.assign(b, { phase: 2, quadrantSplit: true, splitAge: 0, beamPower: null, rainTimer: 3, lineVolleyTimer: 3.5, activeAbility: null, lasers: [], gaze: null });
   runtime.effects = runtime.effects.filter(f => f.type !== 'lunge_line');
   data.thrown = { angle: atan2(p.y - b.arena.y, p.x - b.arena.x), from: distance(p, b.arena), t: 0 };
   runtime.effects.push({ type: 'nova', ...data.home, r: RADIUS, life: 1, maxLife: 1, color: '#7dd3fc' });
@@ -257,19 +348,24 @@ export function updatePinnacle(dt: number) {
     data.home = { x: b.arena.x, y: b.arena.y };
     Object.assign(being, data.home, { sealed: false });
     runtime.effects.push({ type: 'nova', ...data.home, r: 300, life: .6, maxLife: .6, color: '#e9e4ff' });
-    // The beam starts on the far side of the player, clockwise.
-    Object.assign(b, { beamPower: 0, beamDir: 1, beamAngle: atan2(p.y - b.arena.y, p.x - b.arena.x) + PI, beamSwitchTimer: between(5, 10), activeAbility: 'beam' });
+    Object.assign(b, { beamDir: 1, beamSwitchTimer: between(5, 10) });
+    gatherBeam();
   }
-  keepOutside(being);
+  keepOutside(being, being.r * .8);
   if (b.phase === 1 && being.hp <= being.maxHp / 2) splitArena();
   if (b.splitAge !== null) b.splitAge += dt;
   tickThrow(dt);
-  if (b.phase === 1) tickBeam(dt);
-  else tickRain(dt);
+  if (b.phase === 1) {
+    if (b.beamPower !== null) tickBeam(dt);
+    if (runtime.pinnacleBoss === b) tickGaze(dt);
+  } else {
+    tickStar(dt);
+    if (runtime.pinnacleBoss === b) tickRain(dt);
+  }
   // Every hit may kill the player and leave the arena.
   if (runtime.pinnacleBoss !== b) return;
   // Lines never strike together with the rain, or a pocket could offer no way out.
-  if ((b.lineVolleyTimer -= dt) <= 0 && !(b.rain && abs(b.rain.life - LINE_WARN) < .5)) {
+  if ((b.lineVolleyTimer -= dt) <= 0 && !b.gaze && !b.star && !(b.rain && abs(b.rain.life - LINE_WARN) < .8)) {
     b.lineVolleyTimer = between(2, 3);
     castLines();
   }
@@ -277,7 +373,7 @@ export function updatePinnacle(dt: number) {
     b.abilityTimer = ADD_SECONDS;
     summonAdds();
   }
-  tickLines(dt);
+  tickLasers(dt);
 }
 
 /** One certain unique, and a second one in ten percent of all kills. Every unique is equally likely. */
@@ -304,9 +400,8 @@ export function onPinnacleEnemyKilled(e: Enemy) {
   }
   const b = runtime.pinnacleBoss, run = runtime.deepEcho, echoes = state.deepEchoes;
   if (!e.isBoss || b.defeated) return;
-  Object.assign(b, { defeated: true, active: false, quadrantSplit: false, beamPower: null, rain: null, activeAbility: null });
+  Object.assign(b, { defeated: true, active: false, quadrantSplit: false, beamPower: null, rain: null, lasers: [], gaze: null, star: null, activeAbility: null });
   run.completed = true;
-  run.data.lines = [];
   runtime.mapCompleted = true;
   runtime.effects = runtime.effects.filter(f => f.type !== 'lunge_line');
   for (const mob of runtime.enemies) if (mob.cosmicSpawn) mob.dead = true;
@@ -323,6 +418,8 @@ export function onPinnacleEnemyKilled(e: Enemy) {
 export function pinnacleStatus() {
   const b = runtime.pinnacleBoss;
   if (!b.started) return 'Something waits at the far end · It wakes when you come near';
+  if (b.gaze?.left > 0) return 'The gaze opens • Hide behind a stone';
+  if (b.star?.left > 0) return 'A star dies • Run from its pull';
   return b.phase === 1 ? 'Phase 1 / 2 • Dodge through the beam' : 'Phase 2 / 2 • Stand where no rain will fall';
 }
 

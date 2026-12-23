@@ -16,8 +16,9 @@ mat4 poseAt(float row){
 mat4 posed(){mat4 m=poseAt(iAnim.z>.99?iAnim.y:iAnim.x);if(iAnim.z>=.01&&iAnim.z<=.99)m=m*(1.-iAnim.z)+poseAt(iAnim.y)*iAnim.z;return m;}
 `;
 
-export function figureMaterial(options: { bones?: any; far?: boolean; ice?: boolean } = {}) {
-  const { bones, far } = options;
+export function figureMaterial(options: { bones?: any; far?: boolean; crisp?: boolean } = {}) {
+  // Crisp stone keeps the hard facets of split rock instead of rounding them off.
+  const { bones, far, crisp } = options;
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, envMapIntensity: 1.25 });
   if (far) mat.defines = { ...mat.defines, FAR: '' };
   mat.onBeforeCompile = shader => {
@@ -39,6 +40,7 @@ export function figureMaterial(options: { bones?: any; far?: boolean; ice?: bool
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(vMat.r,.08,1.);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vMat.g*.88;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        ${crisp ? 'normal=normalize(mix(normal,normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition))),.72));' : ''}
         #ifndef FAR
         {vec3 q=vRest*2.6;float a=n3(q),b=n3(q+vec3(.35,0,0)),c=n3(q+vec3(0,.35,0)),d=n3(q+vec3(0,0,.35));
          normal=normalize(normal+(viewMatrix*vec4(b-a,c-a,d-a,0.)).xyz*.26);}
@@ -52,7 +54,7 @@ export function figureMaterial(options: { bones?: any; far?: boolean; ice?: bool
         if(vGone>0.)totalEmissiveRadiance+=mix(vec3(1.,.5,.2),vTint.rgb*1.4,vTint.a)*5.*smoothstep(vGone+.08,vGone,dn);`
     : 'totalEmissiveRadiance+=diffuseColor.rgb*lit*3.1;'}`)
       .replace('#include <aomap_fragment>', `
-        float ao=mix(1.,vMat.a,.9);
+        float ao=mix(1.,vMat.a,${crisp ? '.62' : '.9'});
         vec3 wn=(vec4(normal,0.)*viewMatrix).xyz, near=fieldAt(vWorld.xz);
         #ifndef FAR
           // The slope of the light field gives its splats a direction.
@@ -66,7 +68,7 @@ export function figureMaterial(options: { bones?: any; far?: boolean; ice?: bool
         float edge=pow(1.-saturate(dot(normal,normalize(vViewPosition))),2.6);
         totalEmissiveRadiance+=edge*ao*uRim*${bones ? '1.' : '.6'}*(.35+.65*saturate(wn.y*.7-wn.z*.8+.2))${bones ? '+edge*vGlow.a*vTint.rgb*.42' : ''};`);
   };
-  mat.customProgramCacheKey = () => ['figure', !!bones, !!far].join();
+  mat.customProgramCacheKey = () => ['figure', !!bones, !!far, !!crisp].join();
   return mat;
 }
 

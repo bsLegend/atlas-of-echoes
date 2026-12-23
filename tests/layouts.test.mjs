@@ -13,53 +13,82 @@ const server = await createServer({
 });
 after(() => server.close());
 const { BIOMES } = await server.ssrLoadModule('/src/data/biomes.ts');
-const { generateLayout, clearance } = await server.ssrLoadModule('/src/engine/layouts.ts');
+const { generateLayout } = await server.ssrLoadModule('/src/engine/layouts.ts');
 
 const el={getContext:()=>({}),style:{},classList:{remove(){},add(){},toggle(){},contains:()=>false},addEventListener(){}};
 globalThis.document={getElementById:()=>el,createElement:()=>el,addEventListener(){}};
 globalThis.window={addEventListener(){}};
 const { createNewSave, migrateSave } = await server.ssrLoadModule('/src/state/save.ts');
 
-test('20 unique maps span all eight layout families', () => {
+const { shortcuts, JUMP_TILES } = await server.ssrLoadModule('/src/engine/mapPlans.ts');
+const { FULL_ATLAS, START_SPACE, BOSS_SPACE, footprint, reserveSlots } = await server.ssrLoadModule('/src/engine/encounterSlots.ts');
+const { surroundings } = await server.ssrLoadModule('/src/data/surroundings.ts');
+const { mulberry32 } = await server.ssrLoadModule('/src/engine/grid.ts');
+const SIZE = 122;
+
+test('20 unique maps each have a layout and surroundings', () => {
   assert.equal(BIOMES.length, 20);
   assert.equal(new Set(BIOMES.map(b=>b.id)).size, 20);
-  assert.equal(new Set(BIOMES.map(b=>b.layoutArchetype)).size, 8);
+  assert.equal(new Set(BIOMES.map(b=>b.layoutArchetype)).size, 14);
   assert.equal(new Set(BIOMES.map(b=>b.floorColor)).size, 20);
+  assert.ok(BIOMES.every(b=>surroundings[b.id]));
 });
 
-for (const b of BIOMES) test(b.name+' has reproducible, connected floor and clear endpoints', () => {
+for (const b of BIOMES) test(b.name+' has reproducible, connected floor with room for a full Atlas', () => {
   const layouts = new Set();
-  for (const seed of [0,1,2,3,4,42,99,513,131071,0xffffffff]) {
+  for (const seed of [0,1,42,513,131071,0xffffffff]) {
     const cfg={...b,archetype:b.layoutArchetype,variant:b.layoutVariant,seed};
     const layout=generateLayout(cfg);
     const {grid,rooms,startRoom,bossRoom,floorCount}=layout;
     assert.deepEqual(layout,generateLayout(cfg));
     assert.ok(grid instanceof Uint8Array);
-    assert.equal(grid.length,10000);
+    assert.equal(layout.size,SIZE);
+    assert.equal(grid.length,SIZE*SIZE);
     layouts.add(Buffer.from(grid).toString('base64'));
-    assert.ok(floorCount>=3000 && floorCount<=5000, String(floorCount));
+    assert.ok(Math.abs(floorCount/b.floorTiles-1)<=.1, floorCount+' of '+b.floorTiles);
     assert.equal(grid.filter(v=>v===1).length,floorCount);
-    assert.ok(grid.every((v,i)=>!v || (v===1 && i%100>=3 && i%100<=96 && i>=300 && i<9700)));
-    const idx=a=>a.cy*100+a.cx;
+    assert.ok(grid.every((v,i)=>!v || (v===1 && i%SIZE>=3 && i%SIZE<SIZE-3 && i>=SIZE*3 && i<SIZE*(SIZE-3))));
+    const idx=a=>a.cy*SIZE+a.cx;
     const seen=new Set([idx(startRoom)]);
-    for (const i of seen) for (const d of [-100,-1,1,100]) if (grid[i+d]) seen.add(i+d);
+    for (const i of seen) for (const d of [-SIZE,-1,1,SIZE]) if (grid[i+d]) seen.add(i+d);
     assert.equal(seen.size,floorCount);
-    const spaces=rooms.slice(1,-1).map(r=>clearance(grid,r)*64).sort((a,b)=>b-a);
-    assert.ok(spaces[1]>=720 && spaces[4]>=460 && spaces[6]>=410);
     assert.equal(rooms[0],startRoom);
     assert.equal(rooms.at(-1),bossRoom);
-    for (const r of rooms) {
-      assert.ok(seen.has(idx(r)));
-      assert.ok(r.x>=0 && r.y>=0 && r.x+r.w<=100 && r.y+r.h<=100);
+    for (const r of rooms) assert.ok(seen.has(idx(r)));
+    for (const r of [startRoom,bossRoom]) for (let x=-6;x<=6;x++) for (let y=-6;y<=6;y++) {
+      if (x*x+y*y<=36) assert.equal(grid[idx(r)+x+y*SIZE],1);
     }
-    for (const r of [startRoom,bossRoom]) {
-      for (let x=-6;x<=6;x++) for (let y=-6;y<=6;y++) {
-        if (x*x+y*y<=36) assert.equal(grid[idx(r)+x+y*100],1);
-      }
-    }
-    if (['city_square','mesa','park'].includes(b.id)) assert.equal(idx(bossRoom),5050);
+    // A wall is either thin enough to jump or clearly too thick.
+    assert.deepEqual(shortcuts(grid).filter(gap=>gap.width>JUMP_TILES),[]);
+    const at=r=>({x:r.cx+.5,y:r.cy+.5});
+    assert.equal(reserveSlots(grid,SIZE,[{...at(startRoom),r:START_SPACE},{...at(bossRoom),r:BOSS_SPACE}],FULL_ATLAS,mulberry32(seed)).short,0);
   }
   assert.ok(layouts.size>1);
+});
+
+test('league encounters, shrines and strongboxes never overlap', async () => {
+  const {runtime,setState}=await server.ssrLoadModule('/src/state/store.ts');
+  const {generateEndgameMap}=await server.ssrLoadModule('/src/engine/mapGen.ts');
+  setState(createNewSave('berserker'));
+  for (const b of BIOMES) for (const seed of [1,2]) {
+    generateEndgameMap(b,16,[],{mapSeed:seed});
+    const {leagues:l}=runtime, held=[];
+    const tiles=p=>({x:p.x/64,y:p.y/64});
+    for (const [kind,list] of [['legion',l.legions],['breach',l.breaches],['ritual',l.rituals],['expedition',l.expeditions],['outlaw',l.outlaws],
+      ['abyss',l.abysses],['afterlight',l.afterlights],['shrine',runtime.shrines],['strongbox',runtime.strongboxes]]) {
+      for (const e of list||[]) held.push({kind,circles:footprint(kind,e.x/64,e.y/64,e.pts?.map(tiles))});
+    }
+    assert.ok(new Set(held.map(h=>h.kind)).size>=8, b.name);
+    held.forEach((a,i)=>held.slice(i+1).forEach(c=>{
+      for (const p of a.circles) for (const q of c.circles) assert.ok(Math.hypot(p.x-q.x,p.y-q.y)>=p.r+q.r-.01, b.name+': '+a.kind+' in '+c.kind);
+    }));
+  }
+});
+
+test('endgame maps hold more monsters while sealed places keep their number', async () => {
+  const {getTargetMonsters}=await server.ssrLoadModule('/src/engine/mapGen.ts');
+  assert.equal(getTargetMonsters(16,0,1),1500);
+  assert.ok(Math.abs(getTargetMonsters(16,0)-1500*1.5*1.3*.7)<=1);
 });
 
 test('migration retires biome selection and preserves conquest and T16 credit', () => {

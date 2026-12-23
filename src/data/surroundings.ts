@@ -1,0 +1,43 @@
+// What fills the space around the walkable floor of each endgame map. Other places keep the borders in world.ts.
+export type SurroundStyle = 'cliffs' | 'drop' | 'mountains' | 'ice' | 'cave' | 'forest' | 'jungle' | 'river' | 'deadwood' | 'fire' | 'sea' | 'quay' | 'fog';
+export interface Water {
+  shallow: string; deep: string;
+  /** Strength of breaking waves, and how much the water glows by itself. */
+  foam: number; glow: number;
+}
+export interface Surrounding {
+  style: SurroundStyle;
+  /** Three colours of the ground beyond the edge: main rock, second bed, highlights. */
+  rock?: [string, string, string];
+  /** Multiplies the stone of the sculpted rocks. */
+  tint?: string;
+  water?: Water;
+  /** Drifting mist: colour, height and density. Below the floor it hides the bottom of a drop. */
+  mist?: [color: string, height: number, density: number];
+  /** Brightness of bare ground outside the floor, from 0 to 1. */
+  ground?: number;
+}
+
+const greySea: Water = { shallow: '#7fa9a6', deep: '#1d4554', foam: 1, glow: 0 };
+export const surroundings: Record<string, Surrounding> = {
+  dunes: { style: 'cliffs', rock: ['#7d6450', '#9c8068', '#c4ab8a'], tint: '#e8cba4', ground: .7 },
+  mesa: { style: 'drop', rock: ['#8a4632', '#b8663f', '#e0a070'], tint: '#f7a47c', mist: ['#b98a78', -270, .85] },
+  canyon: { style: 'drop', rock: ['#8c5232', '#bd7c48', '#e8bd84'], tint: '#ffb880', mist: ['#bb9880', -270, .85] },
+  burial_chambers: { style: 'mountains', rock: ['#5c574c', '#7d7564', '#a39c86'], tint: '#d6cab2', ground: .7 },
+  glacier: { style: 'ice', rock: ['#5f9cc0', '#9acce4', '#f2faff'], tint: '#e4f4ff', ground: .8 },
+  underground_sea: { style: 'cave', rock: ['#33454f', '#4a606a', '#6f8a90'], tint: '#8fb0ba', water: { shallow: '#1d6f78', deep: '#052833', foam: .15, glow: .1 }, mist: ['#80dcd0', 14, .12] },
+  jungle_valley: { style: 'river', tint: '#9aa68c', water: { shallow: '#3b8270', deep: '#124047', foam: .4, glow: 0 }, mist: ['#d0e4a8', 14, .08], ground: .65 },
+  park: { style: 'forest', tint: '#a4a890', mist: ['#d0e4a8', 14, .1], ground: .65 },
+  tropical_island: { style: 'jungle', tint: '#b0a288', mist: ['#c8f0e8', 14, .08], ground: .65 },
+  cemetery: { style: 'deadwood', tint: '#a8b0bc', mist: ['#b0c4d8', 16, .34], ground: .55 },
+  ashen_wood: { style: 'fire', tint: '#a08478', mist: ['#ff8a4c', 10, .14], ground: .62 },
+  strand: { style: 'sea', tint: '#dfe3e6', water: greySea },
+  beach: { style: 'sea', tint: '#f4dfc0', water: { shallow: '#5fd0c0', deep: '#0d5f7d', foam: 1, glow: 0 } },
+  atoll: { style: 'sea', tint: '#e6f0f4', water: { shallow: '#7ff0d8', deep: '#0a86a4', foam: .8, glow: 0 } },
+  shore: { style: 'sea', tint: '#dcdfda', water: greySea },
+  promenade: { style: 'quay', tint: '#fff4e0', water: { shallow: '#4fb0a8', deep: '#0f566e', foam: .5, glow: 0 } },
+  toxic_sewer: { style: 'quay', tint: '#9fae9a', water: { shallow: '#5f8c1e', deep: '#1f3a0b', foam: .1, glow: .2 }, mist: ['#b6e05a', -30, .16] },
+  crimson_temple: { style: 'fog', mist: ['#ff8478', 10, .9], ground: .03 },
+  city_square: { style: 'fog', mist: ['#a9b4c8', 10, .92], ground: .02 },
+  defiled_cathedral: { style: 'fog', mist: ['#c0a0e0', 10, .9], ground: .03 }
+};

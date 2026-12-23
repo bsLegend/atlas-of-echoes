@@ -42,54 +42,8 @@ export function rollAfterlightCoffinType(lb: Record<string, any> = {}) {
   return 'standard';
 }
 
-export function createAfterlightProcession(id, sx, sy, lb: Record<string, any> = {}) {
-  const pts = [{ x: sx, y: sy }];
-  const numWaypoints = 4;
-  // Pick initial forward heading with the longest open walkable corridor
-  let curAng = Math.random() * Math.PI * 2;
-  let bestScore = -1;
-  if (typeof isWalkable === 'function') {
-    for (let k = 0; k < 12; k++) {
-      const a = (k / 12) * Math.PI * 2 + Math.random() * 0.18;
-      let sc = 0;
-      for (const d of [180, 340, 500]) {
-        if (isWalkable(sx + Math.cos(a) * d, sy + Math.sin(a) * d)) sc++;
-      }
-      if (sc > bestScore) { bestScore = sc; curAng = a; }
-    }
-  }
-  const hasSegPath = (x0, y0, x1, y1) => typeof isWalkable !== 'function' || (isWalkable((x0 + x1) * 0.5, (y0 + y1) * 0.5) && isWalkable(x1, y1));
-  for (let w = 0; w < numWaypoints; w++) {
-    const prev = pts[pts.length - 1];
-    let wx = prev.x, wy = prev.y, found = false;
-    // Band 1: Forward-biased gentle turn (+/-26 deg)
-    for (let tries = 0; tries < 10 && !found; tries++) {
-      const a = curAng + (Math.random() - 0.5) * 0.90;
-      const dist = 210 + Math.random() * 100;
-      const tx = prev.x + Math.cos(a) * dist, ty = prev.y + Math.sin(a) * dist;
-      if (hasSegPath(prev.x, prev.y, tx, ty)) { wx = tx; wy = ty; found = true; }
-    }
-    // Band 2: Moderate turn (+/-44 deg)
-    for (let tries = 0; tries < 8 && !found; tries++) {
-      const a = curAng + (Math.random() - 0.5) * 1.55;
-      const dist = 190 + Math.random() * 90;
-      const tx = prev.x + Math.cos(a) * dist, ty = prev.y + Math.sin(a) * dist;
-      if (typeof isWalkable !== 'function' || isWalkable(tx, ty)) { wx = tx; wy = ty; found = true; }
-    }
-    // Band 3: Wide fallback around room
-    for (let tries = 0; tries < 8 && !found; tries++) {
-      const a = Math.random() * Math.PI * 2;
-      const dist = 180 + Math.random() * 90;
-      const tx = prev.x + Math.cos(a) * dist, ty = prev.y + Math.sin(a) * dist;
-      if (typeof isWalkable !== 'function' || isWalkable(tx, ty)) { wx = tx; wy = ty; found = true; }
-    }
-    if (!found) {
-      wx = prev.x + Math.cos(curAng) * 72;
-      wy = prev.y + Math.sin(curAng) * 72;
-    }
-    curAng = Math.atan2(wy - prev.y, wx - prev.x);
-    pts.push({ x: wx, y: wy });
-  }
+/** `pts` is the reserved route of the coffin, starting where it stands. */
+export function createAfterlightProcession(id: number, sx: number, sy: number, lb: Record<string, any>, pts: { x: number; y: number }[]) {
   const coffinType = rollAfterlightCoffinType(lb);
   const dur = 35 + Math.round(lb.afterlightDur || 0);
   return {

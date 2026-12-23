@@ -1,5 +1,6 @@
 // Height-first ground. The relief is synthesised on the GPU, then its normal,
 // cavity and wear come from the same height so every crack catches the light.
+import type { Water } from '../../data/surroundings';
 import { cloudGLSL, drawScreen, fieldGLSL, noiseGLSL, screenPass, shared } from './shared';
 
 const periodic = noiseGLSL + `
@@ -83,20 +84,33 @@ export function cloudTexture(renderer) {
   return out.texture;
 }
 
-export interface GroundLook { base: string; second: string; glow: string; sea: string; inlay: boolean; water: boolean; wet: number; seal?: any }
+export interface GroundLook { base: string; second: string; glow: string; sea: string; inlay: boolean; water: boolean; wet: number; seal?: any; edge?: EdgeLook }
+/** The look of everything outside the floor. The mask then holds distances to the floor and to dry land. */
+export interface EdgeLook {
+  /** Pixels the mask reaches beyond the grid, and the brightness of dry ground out there. */
+  pad: number; shade: number; water?: Water;
+  /** Leaves the outside open, draws only the water, or lets embers glow in the cracks. */
+  cut?: boolean; lower?: boolean; ember?: boolean;
+}
 export function groundMaterial(renderer, kind: string, mask, width: number, height: number, look: GroundLook) {
+  const { edge } = look;
   const [tone, slope] = synthesize(renderer, kind), color = (c: string) => new THREE.Color(c);
   const own = { tA: { value: tone }, tN: { value: slope }, tM: { value: mask }, tSeal: { value: look.seal ?? mask }, uSize: { value: new THREE.Vector2(width, height) },
-    uC1: { value: color(look.base) }, uC2: { value: color(look.second) }, uGlow: { value: color(look.glow) }, uSea: { value: color(look.sea) }, uWet: { value: look.wet } };
+    uC1: { value: color(look.base) }, uC2: { value: color(look.second) }, uGlow: { value: color(look.glow) }, uSea: { value: color(look.sea) }, uWet: { value: look.wet },
+    uShade: { value: edge?.shade ?? 1 }, uShallow: { value: color(edge?.water?.shallow ?? '#000') }, uDeep: { value: color(edge?.water?.deep ?? '#000') }, uFlow: { value: new THREE.Vector2(edge?.water?.foam, edge?.water?.glow) } };
   const mat = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1, envMapIntensity: .9 });
-  mat.defines = { ...mat.defines, ...(look.inlay && { INLAY: '' }), ...(look.water && { WATER: '' }), ...(look.seal && { SEAL: '' }) };
+  mat.defines = { ...mat.defines, ...(look.inlay && { INLAY: '' }), ...(look.water && { WATER: '' }), ...(look.seal && { SEAL: '' }),
+    ...(edge && { EDGE: '', EDGE_PAD: edge.pad.toFixed(1), ...(edge.water && { LIQUID: '' }), ...(edge.cut && { CUT: '' }), ...(edge.lower && { LOWER: '' }), ...(edge.ember && { EMBER: '' }) }) };
   mat.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, shared, own);
     shader.vertexShader = 'varying vec3 vW;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vW=(modelMatrix*vec4(position,1.)).xyz;');
-    shader.fragmentShader = `varying vec3 vW;uniform sampler2D tA,tN,tM,tSeal;uniform vec2 uSize;uniform vec3 uC1,uC2,uGlow,uSea,uHero;uniform float uTime,uWet;float gR,gM,gC;vec3 gN,gE;\n` + cloudGLSL + fieldGLSL + shader.fragmentShader
+    shader.fragmentShader = `varying vec3 vW;uniform sampler2D tA,tN,tM,tSeal;uniform vec2 uSize;uniform vec3 uC1,uC2,uGlow,uSea,uHero;uniform float uTime,uWet,uShade;uniform vec3 uShallow,uDeep;uniform vec2 uFlow;float gR,gM,gC;vec3 gN,gE;\n` + cloudGLSL + fieldGLSL + shader.fragmentShader
       .replace('#include <color_fragment>', `
         vec2 p=vW.xz; vec4 A=texture2D(tA,p/512.),Q=texture2D(tN,p/512.);
         float big=nf(p*.0042),mid=nf(p*.017+3.),mask=texture2D(tM,p/uSize).r;
+        #ifdef EDGE
+        vec2 gap2=(.5-texture2D(tM,(p+EDGE_PAD)/(uSize+2.*EDGE_PAD)).rg)*16.;float dEdge=gap2.x,dLand=gap2.y;
+        #endif
         vec3 al=A.r*1.43*mix(uC1,uC2,clamp(A.g*.8+(big-.5)*1.1,0.,1.))*(.55+.9*mid);
         { float worn=smoothstep(.5,.72,nf(p*.0075+11.)),stain=smoothstep(.56,.74,ng(p*.0045+7.));al*=1.+.4*worn-.42*stain;al=mix(al,al*vec3(.8,1.02,.86),stain*.6); }
         gN=vec3((Q.xy*2.-1.)*1.35,0.);gR=Q.z;gC=A.a;gM=0.;gE=vec3(0.);
@@ -121,7 +135,28 @@ export function groundMaterial(renderer, kind: string, mask, width: number, heig
         #endif
         gE+=uGlow*pow(gC,3.)*smoothstep(.6,.78,nf(p*.011-uTime*.012))*.6;
         float mk=smoothstep(.32,.62,mask+(mid-.5)*.5);
-        #ifdef WATER
+        #ifdef EDGE
+        dEdge+=(nf(p*.05)-.5)*.3;dLand+=(nf(p*.05)-.5)*.3;float land=1.-smoothstep(-.06,.06,dLand),out_=smoothstep(-.3,.9,dEdge);
+        #ifdef CUT
+          if(dEdge>0.)discard;
+        #endif
+        #ifdef LOWER
+          land=0.;
+        #endif
+        al*=mix(1.,uShade*(.75+.6*mid),out_);gM*=1.-out_;gE*=1.-out_;
+        #ifdef EMBER
+          gE+=vec3(1.,.2,.03)*pow(gC,1.6)*out_*(.35+1.5*smoothstep(.45,.75,nf(p*.008+uTime*.02)));
+        #endif
+        #ifdef LIQUID
+        { float t=uTime*.5,w1=nf(p*.02+vec2(t*.12,-t*.08)),w2=ng(p*.045-vec2(t*.1,t*.07)),deep=smoothstep(0.,5.5,dLand+(w1-.5)*1.4);
+          vec3 bed=al*.8;al*=mix(1.,.6,smoothstep(-.55,-.02,dLand)*uFlow.x);
+          vec3 s=mix(uShallow,uDeep,deep);s=mix(bed*uShallow*1.3,s,smoothstep(0.,1.5,dLand));s*=.8+.4*w1;
+          float roll=.38+.26*sin(uTime*.8+p.x*.006+w1*5.),foam=(smoothstep(.17,.02,abs(dLand-roll+(w2-.5)*.35))+smoothstep(.1,0.,abs(dLand-roll-.62+(w1-.5)*.7))*.45+smoothstep(.1,.02,abs(dLand-.03))*.6)*uFlow.x;
+          float net=smoothstep(.035,0.,abs(w2-.5))*(1.-deep)*.3*uFlow.x;
+          al=mix(s+foam*.75+net*uShallow,al,land);gR=mix(.16+foam*.6,mix(gR,.35,smoothstep(-.5,0.,dLand)*uFlow.x),land);gN.xy=mix((vec2(w1,w2)-.5)*.55,gN.xy,land);gC*=land;gM*=land;
+          gE=gE*land+(1.-land)*uFlow.y*uShallow*(.25+1.6*smoothstep(.56,.75,w2)+.7*smoothstep(1.6,.1,dLand)); }
+        #endif
+        #elif defined(WATER)
         { // Shoreline: waves roll in and leave a line of foam.
           float t=uTime*.5,w1=nf(p*.012+vec2(t*.16,-t*.1)),w2=ng(p*.031-vec2(t*.2,t*.13)),sea=1.-mk;
           float shore=mask+(w1-.5)*.24+.05*sin(uTime*.8+p.x*.01),foam=smoothstep(.3,.36,shore)*smoothstep(.5,.4,shore)+smoothstep(.62,.74,w2)*.2*smoothstep(.06,.3,mask);
@@ -142,7 +177,7 @@ export function groundMaterial(renderer, kind: string, mask, width: number, heig
         reflectedLight.directDiffuse+=near*ao*material.diffuseColor*(.35+.95*saturate(dot(gWN,toward)));
         reflectedLight.directSpecular+=near*ao*mix(.05,.5,gM)*pow(saturate(dot(gWN,half_)),mix(90.,10.,gR))*mix(3.,.4,gR);`);
   };
-  mat.customProgramCacheKey = () => 'ground' + [look.inlay, look.water, !!look.seal].join();
+  mat.customProgramCacheKey = () => 'ground' + [look.inlay, look.water, !!look.seal, !!edge, !!edge?.water, edge?.cut, edge?.lower, edge?.ember].join();
   return mat;
 }
 

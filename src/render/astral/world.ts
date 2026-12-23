@@ -1,17 +1,21 @@
 // Turns the tile grid into architecture, cliffs, groves and shores.
 import { TILE_SIZE as tile } from '../../data/constants';
+import { surroundings } from '../../data/surroundings';
 import marks from '../sigils.json';
 import { runtime } from '../../state/store';
 import { coastalMaps, landscapes } from '../terrain';
+import { PAD, readEdge } from './beyond';
 import { figureDepth, figureMaterial } from './figure';
 import { groundMaterial } from './ground';
 import { moodOf } from './moods';
-import { sculpture } from './sculptures';
+import { crispNames, sculpture } from './sculptures';
+import { surround } from './surround';
 import { cloudGLSL, fieldGLSL, noiseGLSL, rgb, shadowOnlyMaterial, shared } from './shared';
 
 const { PI, sin, cos, min, hypot } = Math;
 export interface Torch { x: number; y: number; z: number; power: number; color: [number, number, number] }
-export interface World { torches: Torch[]; meshes: any[]; grass: any[] }
+/** `owned` holds materials and textures made for this map alone. */
+export interface World { torches: Torch[]; meshes: any[]; grass: any[]; owned: any[] }
 
 const seals: Record<string, string> = { breach_domain: marks.purple, legion_domain: marks.swords, depths: marks.green, overrealm: marks.time, vault: marks.lock, simulacrum: marks.ghost, mirage: marks.mirror, glasswake: marks.burst };
 const sealTextures = new Map<string, any>();
@@ -30,7 +34,7 @@ function seal(id: string) {
   return sealTextures.get(id);
 }
 
-let stone, depth, leafMaterials: Record<string, any>, shaftMaterial;
+let stone, splitStone, depth, leafMaterials: Record<string, any>, shaftMaterial;
 const mixHex = (a: string, b: string, t: number) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString();
 
 export function buildWorld(renderer, group, id: string): World {
@@ -38,27 +42,39 @@ export function buildWorld(renderer, group, id: string): World {
   const at = (x: number, z: number) => x >= 0 && z >= 0 && x < w && z < h && grid[z * w + x] === 1;
   let seed = (runtime.mapSeed || 1) + 7;
   const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
-  const world: World = { torches: [], meshes: [], grass: [] };
+  const world: World = { torches: [], meshes: [], grass: [], owned: [] };
 
+  const around = surroundings[id], edge = around && readEdge(), style = around?.style;
   const bytes = new Uint8Array(w * h);
   for (let i = 0; i < bytes.length; i++) bytes[i] = grid[i] === 1 ? 255 : 0;
   const mask = new THREE.DataTexture(bytes, w, h, THREE.RedFormat);
   mask.unpackAlignment = 1; mask.magFilter = mask.minFilter = THREE.LinearFilter; mask.needsUpdate = true;
+  world.owned.push(mask);
+  if (edge) world.owned.push(edge.mask);
   const floor = landscapes[id]?.[5] || runtime.biome?.floor || '#4a4658', base = Array.isArray(floor) ? floor[1] : floor;
   const built = surface === 'marble', coast = coastalMaps.has(id);
-  const land = groundMaterial(renderer, surface, mask, w * tile, h * tile, { base: surface === 'ice' ? mixHex(rock, mood.shade, .45) : mixHex(base, built ? '#8f8c88' : '#97938c', built ? .3 : .16),
+  const look = { base: surface === 'ice' ? mixHex(rock, mood.shade, .45) : mixHex(base, built ? '#8f8c88' : '#97938c', built ? .3 : .16),
     second: surface === 'ice' ? mixHex(base, '#a3a9ad', .4) : mixHex(rock, base, .4), glow: mixHex(glint, mood.sky, .5), sea: mood.sky, inlay: built || !!seals[id], water: coast,
-    wet: surface === 'sand' && !coast ? .12 : surface === 'clay' ? .3 : surface === 'ice' ? .4 : .85, seal: seal(id) });
+    wet: surface === 'sand' && !coast ? .12 : surface === 'clay' ? .3 : surface === 'ice' ? .4 : .85, seal: seal(id),
+    ...(edge && { edge: { pad: PAD * tile, shade: around.ground ?? .02, water: around.water, cut: style === 'drop' || style === 'quay', ember: style === 'fire' } }) };
+  const land = groundMaterial(renderer, surface, edge ? edge.mask : mask, w * tile, h * tile, look);
   const plane = new THREE.Mesh(new THREE.PlaneGeometry(w * tile + 4000, h * tile + 4000).rotateX(-PI / 2), land);
   plane.position.set(w * tile / 2, 0, h * tile / 2);
   plane.receiveShadow = true;
   group.add(plane);
   world.meshes.push(plane);
+  if (style === 'quay') {
+    // Water laps at the foot of the quay wall, below the walkway.
+    const lower = new THREE.Mesh(plane.geometry.clone(), groundMaterial(renderer, surface, edge.mask, w * tile, h * tile, { ...look, edge: { ...look.edge, cut: false, lower: true } }));
+    lower.position.set(w * tile / 2, -66, h * tile / 2);
+    group.add(lower);
+    world.meshes.push(lower);
+  }
 
   const placed = new Map<string, { m: any; c: any; x: number; z: number }[]>(), dummy = new THREE.Object3D();
-  const add = (kind: string, x: number, z: number, turn: number, size = 1, tall = size, tint = '#ffffff', shade = 1) => {
-    const fit = kind === 'wall' || kind === 'arch' ? tile / 48 : 1;
-    dummy.position.set(x, 0, z); dummy.rotation.set(0, turn, 0); dummy.scale.set(size * fit, tall * fit, size * fit); dummy.updateMatrix();
+  const add = (kind: string, x: number, z: number, turn: number, size = 1, tall = size, tint = '#ffffff', shade = 1, y = 0) => {
+    const fit = kind === 'wall' || kind === 'arch' || kind === 'rampart' ? tile / 48 : 1;
+    dummy.position.set(x, y, z); dummy.rotation.set(0, turn, 0); dummy.scale.set(size * fit, tall * fit, size * fit); dummy.updateMatrix();
     if (!placed.has(kind)) placed.set(kind, []);
     placed.get(kind).push({ m: dummy.matrix.clone(), c: new THREE.Color(tint).multiplyScalar(shade * (.88 + rand() * .24)), x, z });
   };
@@ -67,7 +83,9 @@ export function buildWorld(renderer, group, id: string): World {
   const wash = mixHex(rock, built ? '#d3d0ca' : '#ffffff', built ? .62 : .5), tone = '#' + new THREE.Color(wash).multiplyScalar(1.55).getHexString();
   const clear = (x: number, z: number) => hypot(x - runtime.player.x, z - runtime.player.y) > 190;
   let run = 0;
-  for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) {
+  const facade = edge ? 'rampart' : 'wall';
+  if (edge) surround({ world, group, id, look: around, edge, add, rand, second, glint, mix: mixHex });
+  if (!edge || built) for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) {
     if (at(x, z)) continue;
     const S = at(x, z + 1), N = at(x, z - 1), E = at(x + 1, z), W = at(x - 1, z), X = (x + .5) * tile, Z = (z + .5) * tile;
     if (!(S || N || E || W)) {
@@ -81,24 +99,40 @@ export function buildWorld(renderer, group, id: string): World {
       if (rand() < .3) add('crystal', X, Z, rand() * 6, .4 + rand() * .3, .4 + rand() * .3, glint);
       continue;
     }
+    if (id === 'promenade') {
+      // An open harbour front: railings on every side, lamps at intervals.
+      for (const [open, dx, dz, turn] of [[S, 0, .4, 0], [N, 0, -.4, PI], [E, .4, 0, PI / 2], [W, -.4, 0, -PI / 2]] as const) if (open) {
+        add('balustrade', X + dx * tile, Z + dz * tile, turn, 1, .94, around.tint);
+        add('quay', X + dx * tile, Z + dz * tile, turn + PI, 1, 1, around.tint);
+      }
+      if (run++ % 9 === 2) fire('brazier', X + (Number(E) - Number(W)) * tile * .95, Z + (Number(S) - Number(N)) * tile * .95);
+      continue;
+    }
     if (built) {
       if (S) {
         run++;
-        add(run % 4 === 2 ? 'arch' : 'wall', X, Z, 0, 1, .92, tone);
+        add(run % 4 === 2 ? 'arch' : facade, X, Z, 0, 1, .92, tone);
         if (run % 8 === 5) add('pillar', X + tile / 2, Z + tile * .56, 0, 1.1, 1.1, tone);
+        if (id === 'toxic_sewer' && run % 5 === 3) add('pipe', X, Z - 6, 0, 1.15, 1.05, '#ffffff');
         if (run % 8 === 1) fire('brazier', X, Z + tile * .8); else if (run % 8 === 4) fire('candles', X + 12, Z + tile * .7);
         else if (id === 'glasswake' && rand() < .55) add('crystal', X + rand() * 20 - 10, Z + tile * .6, rand() * 6, .7 + rand() * .5, .9 + rand() * .8, mixHex(glint, '#ffffff', rand() * .7));
         else if (rand() < .2) add('rubble', X, Z + tile * .7, rand() * 6, .7 + rand() * .4, undefined, tone);
         else if (border === 'spire' && run % 8 === 7) add('crystal', X, Z + tile * .6, rand() * 6, .5, .6, mixHex(glint, '#ffffff', .3));
       }
       for (const [open, turn, side] of [[E, PI / 2, 1], [W, -PI / 2, -1]] as const) if (open) {
-        add('wall', X, Z, turn, 1, S ? .92 : .88, tone);
+        add(facade, X, Z, turn, 1, S ? .92 : .88, tone);
         if (z % 7 === (side > 0 ? 3 : 6)) fire('brazier', X + side * tile * .8, Z);
         else if (rand() < .14) fire('candles', X + side * tile * .68, Z);
         else if (rand() < .2) add('rubble', X + side * tile * .7, Z, rand() * 6, .8, .8, tone);
       }
       // Low parapets towards the camera never hide a fight.
-      if (front && !E && !W) { add('wall', X, Z, PI, 1, .27, tone); if (rand() < .26) add('broken', X, Z - 4, rand() * 6, .9, .7, tone); else if (rand() < .4) add('rubble', X, Z - 16, rand() * 6, .9, .7, tone); }
+      if (edge) {
+        if (N) {
+          if (style === 'quay') add('quay', X, Z - tile * .42, 0, 1, 1, tone);
+          else add('balustrade', X, Z - tile * .3, 0, 1, .95, tone);
+          if (rand() < .1) add('rubble', X, Z - tile * .3, rand() * 6, .8, .5, tone);
+        }
+      } else if (front && !E && !W) { add('wall', X, Z, PI, 1, .27, tone); if (rand() < .26) add('broken', X, Z - 4, rand() * 6, .9, .7, tone); else if (rand() < .4) add('rubble', X, Z - 16, rand() * 6, .9, .7, tone); }
       continue;
     }
     const low = front ? .6 : 1, jx = X + rand() * 16 - 8, jz = Z + rand() * 16 - 8, turn = rand() * 6.3;
@@ -126,9 +160,10 @@ export function buildWorld(renderer, group, id: string): World {
     else if (built) { if (roll < .014) add('rubble', X, Z, rand() * 6, .45 + rand() * .4, .45, tone); }
     else if (roll < .016) add('boulder', X, Z, rand() * 6, .14 + rand() * .2, undefined, tone);
     else if (surface === 'ice' && roll < .024) add('crystal', X, Z, rand() * 6, .22 + rand() * .14, undefined, glint);
-    else if (coast && roll < .021) add('coral', X, Z, rand() * 6, .2 + rand() * .14);
+    else if (coast && !edge && roll < .021) add('coral', X, Z, rand() * 6, .2 + rand() * .14);
   }
   stone ??= figureMaterial();
+  splitStone ??= figureMaterial({ crisp: true });
   depth ??= figureDepth();
   for (const [kind, list] of placed) {
     const sculpt = sculpture(kind);
@@ -136,7 +171,7 @@ export function buildWorld(renderer, group, id: string): World {
     const sectors = new Map<string, typeof list>();
     for (const p of list) { const key = Math.floor(p.x / 900) + '_' + Math.floor(p.z / 900); if (!sectors.has(key)) sectors.set(key, []); sectors.get(key).push(p); }
     for (const sector of sectors.values()) {
-      const near = new THREE.InstancedMesh(sculpt.lods[1], stone, sector.length);
+      const near = new THREE.InstancedMesh(sculpt.lods[1], crispNames.has(kind) ? splitStone : stone, sector.length);
       sector.forEach((p, i) => { near.setMatrixAt(i, p.m); near.setColorAt(i, p.c); });
       near.receiveShadow = true;
       near.computeBoundingSphere();
@@ -153,7 +188,9 @@ export function buildWorld(renderer, group, id: string): World {
       world.meshes.push(near, caster);
     }
   }
-  if (surface === 'loam' && id !== 'simulacrum') grove(world, group, at, rand, w, h, second, glint, border);
+  // Undergrowth runs on beneath the trees.
+  const planted = edge && ['forest', 'jungle', 'river', 'deadwood'].includes(style) ? (x: number, z: number) => at(x, z) || edge.land((x + .5) * tile, (z + .5) * tile) < (style === 'river' ? .1 : 2.5) : at;
+  if ((surface === 'loam' || style === 'jungle') && id !== 'simulacrum') grove(world, group, planted, rand, w, h, second, glint, border);
   if (built) shafts(world, group, at, rand, w, h, mood.key);
   return world;
 }
@@ -253,4 +290,5 @@ export function disposeWorld(world: World | null, group) {
     if (mesh.isInstancedMesh) mesh.dispose();
     else { mesh.material.dispose(); mesh.geometry.dispose(); }
   }
+  for (const item of world?.owned || []) item.dispose();
 }

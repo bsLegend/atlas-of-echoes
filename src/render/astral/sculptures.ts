@@ -9,7 +9,10 @@ export const heroNames = ['berserker', 'ranger', 'duelist', 'shadow', 'templar',
 export const mobNames = ['husk', 'marksman', 'ravager', 'ghoul', 'brute', 'golem', 'behemoth', 'colossus', 'cultist',
   'weaver', 'soulweaver', 'harbinger', 'archon', 'champion', 'dreadlord', 'imperator', 'spitter', 'brood'];
 export const propNames = ['wall', 'arch', 'pillar', 'broken', 'rubble', 'candles', 'brazier', 'boulder', 'tree',
-  'spikes', 'cliff', 'crystal', 'tomb', 'monolith', 'deadtree', 'palm', 'coral'];
+  'spikes', 'cliff', 'crystal', 'tomb', 'monolith', 'deadtree', 'palm', 'coral', 'crag', 'ledge', 'peak', 'icecliff', 'seastack',
+  'stalagmite', 'wreck', 'mausoleum', 'graves', 'balustrade', 'quay', 'pipe', 'rampart'];
+/** Split rock and ice, drawn with hard facets. */
+export const crispNames = new Set(['crag', 'ledge', 'peak', 'icecliff', 'seastack']);
 
 export const sculpture = (name: string) => ready.get(name);
 

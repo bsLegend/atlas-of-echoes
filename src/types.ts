@@ -175,19 +175,33 @@ export interface CurrencyDef {
   [key: string]: any;
 }
 
-export type LayoutArchetypeId = 'open_basin' | 'linear_strand' | 'concentric_mesa' | 'city_grid'
-  | 'tunnel_loop' | 'hybrid_zones' | 'indoor_cathedral' | 'cellular_cavern' | 'shard_spiral' | 'arena';
+/** Layouts of the 20 endgame maps, drawn by `engine/mapPlans.ts`. */
+export type MapPlanId = 'open_field' | 'graveyard' | 'clearings' | 'island_chain' | 'horseshoe_bay' | 'ring_lagoon'
+  | 'winding_gorge' | 'braided_canyon' | 'ring_summit' | 'nave' | 'ring_cloister' | 'channels' | 'cavern' | 'split_shelves';
+/** The others belong to Deep Echoes and the secret realm. */
+export type LayoutArchetypeId = MapPlanId | 'open_basin' | 'linear_strand' | 'shard_spiral' | 'arena';
+
+/** Something solid that stands in a gap of the floor, instead of the map's usual surroundings. Tiles. */
+export interface LayoutFeature {
+  kind: 'wreck' | 'rocks' | 'thicket' | 'pond' | 'column' | 'graves' | 'mausoleum';
+  x: number; y: number; r: number; turn: number;
+  /** Size of a rectangular feature. */
+  w?: number; h?: number;
+}
 
 export interface RoomAnchor {
   x: number; y: number; w: number; h: number; cx: number; cy: number;
 }
 
 export interface GeneratedLayout {
+  /** Tiles along each side of the square grid. */
+  size: number;
   grid: Uint8Array;
   rooms: RoomAnchor[];
   startRoom: RoomAnchor;
   bossRoom: RoomAnchor;
   floorCount: number;
+  features?: LayoutFeature[];
 }
 
 export interface BiomeDef {
@@ -195,6 +209,8 @@ export interface BiomeDef {
   layoutVariant?: string;
   corridorWidth?: number;
   obstacleDensity?: number;
+  /** Walkable tiles an endgame map aims for. */
+  floorTiles?: number;
   floorColor?: string;
   wallColor?: string;
   accentColor?: string;
@@ -1405,6 +1421,7 @@ export interface RuntimeState {
   grid: Uint8Array | number[][] | null;
   mapW: number;
   mapH: number;
+  mapFeatures: LayoutFeature[];
   chunks: Map<string, any>;
   explored: Uint8Array | null;
   player: Record<string, any> & {

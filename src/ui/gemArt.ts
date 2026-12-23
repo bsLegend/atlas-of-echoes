@@ -19,7 +19,7 @@ const families: Partial<Record<keyof typeof marks,string>> = {
   sun:'zealotry consecrated_nova penance_brand penance_brand_of_dissipation nova aoe',
   mirror:'arcanist_brand spell_echo spell_cascade',
   gate:'brand_recall mana_siphon phase_dash swiftbrand return_proj conversion frostblink',
-  swords:'cleave punishment melee_phys_dmg multistrike greater_multistrike close_combat elem_dmg_attacks flat_phys double_strike',
+  swords:'whirling_blades cleave punishment melee_phys_dmg multistrike greater_multistrike close_combat elem_dmg_attacks flat_phys double_strike',
   hammer:'ground_slam hammer_of_gods leap_slam earthbreaker pulverise earthquake tectonic_slam',
   wind:'whirlwind tornado_shot freezing_pulse phase_run wind_burst wind_rhythm faster_casting momentum swift_affliction creeping_frost vortex',
   bow:'split_arrow frost_shot blink_arrow poachers_mark lmp gmp pierce focused_ballista faster_projectiles slower_projectiles scourge_arrow',

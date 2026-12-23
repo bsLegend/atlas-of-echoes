@@ -4,6 +4,8 @@ import { nearbyTargets, persistentDummy } from './ascendancyEffects';
 import { spread } from './ailments';
 import { applyDamage, createHitBatch, damagePlayer, spawnProjectilePattern, getSuppProjMods } from './combat';
 import { calculateSkillDamage, scaleDmgMap, evalLinear } from './skillDamage';
+import { projectileWallTime } from './placement';
+import { projectileContacts } from './spatial';
 import { audio } from '../render/audio';
 
 type Point = {x:number;y:number};
@@ -126,6 +128,28 @@ export function castActive(c:Cast) {
   }
 
   switch(id) {
+    case 'whirling_blades': {
+      const castId = runtime._castSeq = (runtime._castSeq || 0) + 1;
+      const hitSet = new Set();
+      const range = Math.min(sk.range, distance(origin,aim));
+      // Unit velocity makes the first blocked tile's entry time a distance.
+      const wall = projectileWallTime(ox,oy,Math.cos(ang),Math.sin(ang),range);
+      const end = along(origin,ang,Math.min(range,Math.max(0,wall-.01)));
+      audio.playDash();
+      runtime.effects.push({mine:true,type:'beam',x1:ox,y1:oy,x2:end.x,y2:end.y,life:.22,maxLife:.22,color:sk.color});
+      // Resolve the swept path in contact order within the movement action.
+      for (const {target,t} of projectileContacts(ox,oy,end.x,end.y,40,hitSet)) {
+        if (hitSet.has(target.id)) continue;
+        hitSet.add(target.id);
+        if (!isTriggered) {
+          p.x = ox + (end.x-ox)*t;
+          p.y = oy + (end.y-oy)*t;
+        }
+        hit(target,1,{castId});
+      }
+      if (!isTriggered) Object.assign(p,end,{aimAng:ang});
+      return true;
+    }
     case 'double_strike':
     case 'lightning_strike':
     case 'molten_strike':

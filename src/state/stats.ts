@@ -958,7 +958,7 @@ export function computeSkillCastParams(skillId, st, rawSupps?: string[], skLvl =
     const placement = totem.totemPlacementTime / ((1+(st.totemPlacementSpeedPct || 0)/100)*(st.actionSpeed || 1));
     effectiveCd = stepCd = Math.max(placement,(sk.cooldown || 0)/totalCdrMult);
   } else if (isMovement && isAttack) {
-    stepCd = (1 / weaponRate + .25) / Math.max(.25, globalSpeed);
+    stepCd = (sk.castTimeSec ?? (1 / weaponRate + .25)) / Math.max(.25, globalSpeed);
     effectiveCd = stepCd * (1 + repeatCount);
   } else if (skillId==='frostblink') {
     stepCd = effectiveCd = sk.castTimeSec / effSpdMult;

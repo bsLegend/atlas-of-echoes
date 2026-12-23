@@ -17,7 +17,7 @@ const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,a+' != '+b);
 test('all 138 supports have costs and all twelve Exceptional gems are exclusive Ritual drops',()=>{
   assert.equal(Object.keys(gems).length,138);
   for (const g of Object.values(gems)) assert.ok(g.manaCostMult>0 || g.curseReservation>0,g.id);
-  assert.equal(pool.length,12);
+  assert.equal(pool.length,13);
   const exceptional=Object.values(gems).filter(g=>g.tags.includes('Exceptional')).map(g=>g.id);
   assert.equal(exceptional.length,12);
   for (const id of exceptional) {
@@ -61,6 +61,48 @@ test('round the product once before Archmage surcharge and Lifetap conversion',(
   assert.equal(r.player.hp,500-Math.round(life.manaCost*0.75));
   assert.equal(r.player.mp,500);
   r.player.lifetapT=0;
+});
+
+test('Ritual-only supports can be offered, deferred and reclaimed but never bought from the shop',async t=>{
+  const {buyGem}=await load('state/gems');
+  globalThis.localStorage={getItem:()=>null,setItem(){}};
+  const total=pool.reduce((n,g)=>n+g.weight,0);
+  for (const id of ['greater_chain','greater_multistrike','awakened_blasphemy']) {
+    const hero=setup();
+    r.ritual={tribute:10000,offerings:[]};
+    assert.ok(buyGem('support',id));
+    const i=pool.findIndex(g=>g.id===id);
+    const rolls=[0,(pool.slice(0,i).reduce((n,g)=>n+g.weight,0)+.5)/total];
+    const random=t.mock.method(Math,'random',()=>rolls.shift()??0);
+    rollRitualOfferings();
+    assert.deepEqual(r.ritual.offerings[0],{kind:'gem',gemId:id,cost:pool[i].baseTribute});
+    deferRitualOffer(0);
+    rollRitualOfferings();
+    random.mock.restore();
+    assert.equal(r.ritual.offerings[0].isDeferred,true);
+    buyRitualOffer(0);
+    assert.equal(hero.gemInventory.at(-1).gemId,id);
+  }
+});
+
+test('Greater Chain stacks with projectile chains and Greater Multistrike schedules faster escalating repeats',async()=>{
+  const hero=setup();
+  const {getSuppProjMods}=await load('engine/combat');
+  assert.equal(getSuppProjMods(['greater_chain'],{projChain:2}).extraChains,5);
+  assert.ok(isSupportCompatible(SKILLS.arc,'greater_chain'));
+  assert.ok(!isSupportCompatible(SKILLS.double_strike,'greater_chain'));
+  assert.ok(!isSupportCompatible(SKILLS.whirling_blades,'greater_multistrike'));
+  hero.equipped.weapon.weaponType='sword_1h';
+  hero.skillSupports.cleave=['greater_multistrike'];
+  hero.skillSockets.cleave=1;
+  const st=getPlayerStats();
+  const step=params('cleave',st,[],1).stepCd/1.44;
+  const linked=params('cleave',st,hero.skillSupports.cleave,1);
+  close(linked.effectiveCd,4*step);
+  assert.equal(linked.repeatDamageScale[0],.85);
+  castSkill('cleave',300,200);
+  assert.deepEqual(r.pendingEchoCasts.map(e=>e.dmgScale),[1.18,1.38,1.58]);
+  r.pendingEchoCasts.forEach((e,i)=>close(e.t,(i+1)*step));
 });
 
 test('Ritual gems defer, discount, survive sanitization and protect a full inventory',t=>{
@@ -178,7 +220,7 @@ test('real hits apply penetration, conditional modifiers, Withered and control t
   close(hit(['fire_penetration'])/hit([]),0.88/0.6);
   target.blindT=4;
   close(hit(['blind'])/hit([]),1.12);
-  close(hit(['greater_chain'])/hit([]),1.24);
+  close(hit(['greater_chain'])/hit([]),0.88);
   applyDamage(target,100,'phys',['void_shockwave'],'cleave');
   assert.equal(target.withered.length,2);
   assert.equal(r.player.voidCharges,3);

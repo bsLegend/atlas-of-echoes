@@ -6,7 +6,7 @@ export const ALL_SKILL_TAGS: readonly SkillTag[] = [
   'Brand', 'Totem', 'AoE', 'Projectile', 'Melee', 'Bow', 'Strike', 'Slam',
   'Trap', 'Mine', 'Minion', 'Golem',
   'Aura', 'Herald', 'Curse', 'Hex', 'Mark', 'Warcry', 'Guard',
-  'Stance', 'Arcane', 'Movement', 'Travel', 'Blink', 'Duration',
+  'Stance', 'Arcane', 'Movement', 'Travel', 'Vaal', 'Blink', 'Duration',
   'Attack', 'Spell', 'Support', 'Trigger', 'Channelling',
   'Awakened', 'Exceptional', 'Chaining', 'Nova', 'Orb', 'Physical', 'Fire', 'Cold', 'Lightning', 'Chaos', 'Critical'
 ];
@@ -32,6 +32,7 @@ export const RITUAL_EXCEPTIONAL_SUPPORTS: ReadonlyArray<{ id: string; weight: nu
   { id: 'greater_chain',       weight: 9,  baseTribute: 3900 },
   { id: 'greater_multistrike', weight: 8,  baseTribute: 4100 },
   { id: 'eldritch_blasphemy',  weight: 9,  baseTribute: 3700 },
+  { id: 'awakened_blasphemy', weight: 8,  baseTribute: 4000 },
   { id: 'empower',             weight: 5,  baseTribute: 4800 },
 ];
 
@@ -333,16 +334,16 @@ export const SUPPORT_GEMS: Record<string, SupportDef> = {
     desc: "Melee hits unleash a Chaos/Physical Void Shockwave — 0.75s recharge, 4 charges — pulling nearby enemies inward and inflicting 2 stacks of Withered. Cannot link with Shockwave."
   },
   greater_multistrike: {
-    id: 'greater_multistrike', name: 'Greater Multistrike Support', short: 'GMS', icon: 'GMS', color: '#e879f9', manaCostMult: 1.65,
-    tags: ['Support','Attack','Melee','Exceptional'], requiredTags: ['Attack'], supportedTags: ['Melee','Strike','Slam'], excludedTags: ['Spell','Channelling','Trigger','Movement',...UTILITY_EXCLUDED_TAGS], dropOnly: true, maxLevel: 1,
-    moreAttackSpeed: 1.45, repeatCount: 3, repeatDamageScale: [0.70, 0.95, 1.25, 1.55],
-    desc: "Melee Attacks repeat 3 additional times with +45% More Attack Speed. Cannot link with Multistrike."
+    id: 'greater_multistrike', name: 'Greater Multistrike Support', short: 'G.Mst', icon: 'GMS', color: '#ff7043', manaCostMult: 1.50,
+    tags: ['Support','Attack','Melee','Exceptional'], requiredTags: ['Attack'], supportedTags: ['Melee'], excludedTags: ['Spell','Channelling','Trigger','Movement','Travel','Vaal',...UTILITY_EXCLUDED_TAGS], dropOnly: true, maxLevel: 1,
+    moreAttackSpeed: 1.44, repeatCount: 3, repeatDamageScale: [0.85, 1.18, 1.38, 1.58],
+    desc: "Melee Attacks repeat 3 additional times with 44% more Attack Speed. Deal 85%, 118%, 138% and 158% damage in sequence. Cannot link with Multistrike."
   },
   greater_chain: {
-    id: 'greater_chain', name: 'Greater Chain Support', short: 'GCH', icon: 'GCH', color: '#e879f9', manaCostMult: 1.50,
-    tags: ['Support','Chaining','Projectile','Exceptional'], supportedTags: ['Projectile','Chaining','Strike','Arcane'], dropOnly: true, maxLevel: 1,
-    extraChains: 4, moreDmg: 0.95, moreDmgPerRemainingChain: 6,
-    desc: "Chains +4 times, 5% Less Damage, and +6% More Damage per remaining Chain. Cannot link with Chain."
+    id: 'greater_chain', name: 'Greater Chain Support', short: 'G.Chn', icon: 'GCH', color: '#4dd0e1', manaCostMult: 1.50,
+    tags: ['Support','Chaining','Projectile','Exceptional'], supportedTags: ['Projectile','Chaining'], dropOnly: true, maxLevel: 1,
+    extraChains: 3, hitMultiplier: 0.88,
+    desc: "Chains 3 additional times. Deals 12% less Damage with Hits. Cannot link with Chain."
   },
   greater_fork: {
     id: 'greater_fork', name: 'Greater Fork Support', short: 'GFK', icon: 'GFK', color: '#e879f9', manaCostMult: 1.45,

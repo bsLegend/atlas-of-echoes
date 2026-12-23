@@ -899,7 +899,7 @@ export function showSupportTooltip(e, suppId, linkedSkillId = null, slotIdx: num
   const percent=Math.round((g.manaCostMult||1)*100);
   const costLabel = g.curseReservation ? g.curseReservation+'% Mana Reservation'
     : g.costsLife ? `${percent}% Cost (Paid as Life)` : `${percent}% Mana Multiplier`;
-  const dropLabel=RITUAL_EXCEPTIONAL_SUPPORTS.some(entry=>entry.id===suppId) ? 'Exceptional (Ritual Drop)'
+  const dropLabel=RITUAL_EXCEPTIONAL_SUPPORTS.some(entry=>entry.id===suppId) ? (g.tags.includes('Awakened') ? 'Awakened (Ritual Drop)' : 'Exceptional (Ritual Drop)')
     : g.tags.includes('Awakened') ? 'Awakened (Endgame Drop)' : 'Drop-Only Support';
   box.innerHTML = `<div class="poe-card poe-card-support">
     <div class="poe-hdr poe-hdr-support">

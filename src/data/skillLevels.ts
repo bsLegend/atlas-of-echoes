@@ -155,6 +155,7 @@ const curves:Record<string,Curve> = {
   soul_vortex: {cost:[25,46],effect:[150,210],min:[57,943],max:[86,1414],step:.115,convert:['chaos',50],dot:[147.2,2422.5]},
   flicker_leap: {cost:[5,8],effect:[120,240]},
   flame_dash: {cost:[8,23],effect:[90,170],min:[7,659],max:[11,988],dot:[22.6,1999.4]},
+  whirling_blades: {cost:[8,12],effect:[140,220]},
   leap_slam: {cost:[6,10],effect:[136,315]},
   blink_arrow: {cost:[14,20],effect:[100,135]},
   flicker: {cost:[5,8],effect:[177,409]},

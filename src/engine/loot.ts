@@ -229,7 +229,7 @@ export function dropCurseSupport(e, count:number) {
   if (!ritual && !endgame) return;
   const roll = Math.random();
   const id = ritual ? (roll<Math.min(0.10,0.06+0.0025*Math.max(0,runtime.mapTier-10)) ? pickRitualSupport().id : null)
-    : roll<0.02 ? 'awakened_blasphemy' : roll<0.04 ? 'awakened_hextouch' : null;
+    : roll<0.02 ? 'awakened_hextouch' : null;
   if (id) dropSupport(runtime.groundLoot,id,count,e.x,e.y,e.x,e.y-40);
 }
 

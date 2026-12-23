@@ -63,7 +63,7 @@ export function renderRitualModal() {
     if (o.kind==='gem') {
       const g = SUPPORT_GEMS[o.gemId];
       return `<div data-tip="support" data-gid="${o.gemId}" class="bg-violet-950/60 border border-rose-400/70 rounded-lg p-3 flex flex-col justify-between">
-        <div class="text-[10px] uppercase text-violet-200">Exceptional Support Gem ${badge}</div>
+        <div class="text-[10px] uppercase text-violet-200">${g.tags.includes('Awakened') ? 'Awakened' : 'Exceptional'} Support Gem ${badge}</div>
         <div class="text-xs font-bold text-rose-200">${gemArt(g.id,g.color,'support')} <span class="skill-tag-pill">${g.short}</span> ${g.name}</div>
         <div class="flex gap-1.5 mt-2.5"><button data-action="buy-ritual" data-idx="${idx}" ${can&&!gemsFull?'':'disabled'} class="flex-1 arpg-btn text-xs">${gemsFull?'Gems Full':claimLabel}</button>${deferBtn}</div>
       </div>`;

@@ -68,6 +68,54 @@ test('flame_dash teleports, stops before walls, hits landing AoE, spawns wall, u
   assert.ok(r.player.x > 475 && r.player.x < endWallTileX * TILE_SIZE, `expected backup before blocked endpoint, got ${r.player.x}`);
 });
 
+test('Whirling Blades uses fixed weapon-independent timing, level curves and Shadow weapons',async()=>{
+  const {skillAtLevel}=await load('data/skillLevels');
+  const id='whirling_blades', sk=SKILLS[id];
+  assert.deepEqual(sk.requiredWeaponTypes,['dagger','claw','sword_1h']);
+  for (const [level,mana,dmg] of [[1,8,1.4],[20,12,2.2]]) {
+    const gem=skillAtLevel(sk,level);
+    assert.equal(gem.mana,mana);
+    close(gem.dmg,dmg);
+  }
+  resetMove([],{},'axe_1h');
+  assert.equal(castSkill(id,300,200),false);
+  for (const weapon of sk.requiredWeaponTypes) {
+    resetMove([],{},weapon);
+    castSkill(id,300,200);
+    close(r.player.x,300);
+    assert.ok(r.movementGlobalCooldown>0);
+  }
+  for (const baseAps of [1,2]) {
+    const st={weapon:{baseAps},atkSpd:100};
+    close(computeSkillCastParams(id,st,[],1).stepCd,1.3);
+  }
+});
+
+test('Whirling Blades hits each crossed enemy once per dash and stops at the first wall',t=>{
+  t.mock.method(Math,'random',()=>.5);
+  resetMove([],{},'claw');
+  const id='whirling_blades';
+  const targets=[enemy(225),enemy(335,230),enemy(450),enemy(330,260)];
+  const hits=targets.map(e=>{
+    let hp=e.hp, count=0;
+    Object.defineProperty(e,'hp',{get:()=>hp,set:v=>{if(v<hp) count++; hp=v;}});
+    return ()=>count;
+  });
+  castSkill(id,700,200);
+  close(r.player.x,460);
+  assert.deepEqual(hits.map(read=>read()),[1,1,1,0]);
+  castSkill(id,200,200);
+  close(r.player.x,460);
+  r.skillChargeUseLock[id]=r.movementGlobalCooldown=0;
+  castSkill(id,200,200);
+  assert.deepEqual(hits.map(read=>read()),[2,2,2,0]);
+  r.skillChargeUseLock[id]=r.movementGlobalCooldown=0;
+  r.grid[Math.floor(200/TILE_SIZE)*r.mapW+4]=0;
+  castSkill(id,460,200);
+  assert.ok(r.player.x<4*TILE_SIZE && r.player.x>4*TILE_SIZE-1);
+  assert.deepEqual(hits.map(read=>read()),[3,2,2,0]);
+});
+
 test('leap_slam requires melee weapon, leaps, damages within 75px, stuns full-life enemy, and sets GCD', () => {
   resetMove([], {}, 'wand_1h');
   assert.equal(castSkill('leap_slam', 400, 200), false);
@@ -121,13 +169,13 @@ test('flicker requires a Shadow weapon, hits nearest enemy, uses attack time wit
   assert.equal(r.player.charges.frenzy,1);
 });
 
-test('all movement attacks use local APS then add 0.25s before global speed',()=>{
+test('movement attacks scale their fixed or weapon-based attack time with global speed',()=>{
   const hero=resetMove([],{},'axe_1h');
   Object.assign(hero.equipped.weapon,{baseId:'test',baseAps:1.6,aps:1.6*1.25});
   const st={...getPlayerStats(),atkSpd:30,attackSpeedBonus:20,cdrMult:4};
   for (const sk of Object.values(SKILLS).filter(s=>s.kind==='attack' && s.tags.includes('Movement'))) {
     const params=computeSkillCastParams(sk.id,st,['second_wind']);
-    close(params.stepCd,(1/2+.25)/1.5);
+    close(params.stepCd,(sk.id==='whirling_blades' ? 2.6 : 1/2+.25)/1.5);
     assert.equal(params.maxCharges,1);
     assert.equal(sk.cd,0);
   }

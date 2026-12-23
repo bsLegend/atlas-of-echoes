@@ -188,14 +188,14 @@ test('drop-only supports use Ritual champions and endgame bosses',async()=>{
   setup();
   const old=Math.random;
   try {
-    // RITUAL_EXCEPTIONAL_SUPPORTS total weight is 119:
-    // hextoad [0,12/119), hexpass [12/119,24/119), ..., eldritch_blasphemy [105/119,114/119), empower [114/119,1)
+    // RITUAL_EXCEPTIONAL_SUPPORTS total weight is 127:
+    // Eldritch and Awakened Blasphemy occupy [105,114) and [114,122).
     for(const [id,roll,pickRoll,ritual] of [
       ['hextoad',0.01,0.01,true],
       ['hexpass',0.03,0.15,true],
-      ['eldritch_blasphemy',0.02,0.90,true],
-      ['awakened_blasphemy',0.01,0,false],
-      ['awakened_hextouch',0.03,0,false]
+      ['eldritch_blasphemy',0.02,0.86,true],
+      ['awakened_blasphemy',0.01,0.93,true],
+      ['awakened_hextouch',0.01,0,false]
     ]) {
       assert.ok(buyGem('support',id));
       let first=true;
@@ -208,12 +208,12 @@ test('drop-only supports use Ritual champions and endgame bosses',async()=>{
       dropCurseSupport({...e,x:100,y:100},1);
       assert.equal(r.groundLoot.pop().gem.gemId,id);
     }
-    // Non-Ritual endgame bosses never drop eldritch_blasphemy (0.005 -> awakened_blasphemy, 0.045 -> none).
+    // Non-Ritual endgame bosses only drop Awakened Hextouch.
     r.mapTier=14;
     Math.random=()=>0.005;
     dropCurseSupport({isBoss:true,x:100,y:100},1);
-    assert.equal(r.groundLoot.pop().gem.gemId,'awakened_blasphemy');
-    Math.random=()=>0.045;
+    assert.equal(r.groundLoot.pop().gem.gemId,'awakened_hextouch');
+    Math.random=()=>0.025;
     dropCurseSupport({isBoss:true,x:100,y:100},1);
     assert.equal(r.groundLoot.length,0);
   } finally { Math.random=old; }

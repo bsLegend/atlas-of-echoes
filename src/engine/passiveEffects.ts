@@ -50,7 +50,7 @@ function compile(jewels,allocated:Set<number>){
     sockets:state.socketedJewels,asc:state.ascendancyId,ascIds:state.allocatedAscendancyNodes.slice()};
 }
 let cache:ReturnType<typeof compile>;
-export function passiveEffects(jewels,allocated:Set<number>,caps:Values){
+export function passiveEffects(jewels,allocated:Set<number>,caps:Values,hasBadge=false){
   if(!cache || cache.sockets!==state.socketedJewels || cache.asc!==state.ascendancyId ||
     cache.ascIds.length!==state.allocatedAscendancyNodes.length ||
     cache.ascIds.some((id,i)=>id!==state.allocatedAscendancyNodes[i]) ||
@@ -73,7 +73,9 @@ export function passiveEffects(jewels,allocated:Set<number>,caps:Values){
   if(a(62504)) add(v,'maxPower',1);
   if(a(32947)) add(v,'maxFrenzy',2);
   if(a(4242)) add(v,'maxPower',1);
-  const capF=caps.frenzy+(v.maxFrenzy||0), capP=caps.power+(v.maxPower||0);
+  const capP=caps.power+(v.maxPower||0);
+  // Masterful Form and per-charge passives need Badge's adjusted Frenzy cap.
+  const capF=hasBadge ? capP : caps.frenzy+(v.maxFrenzy||0);
   if(a(16306)) v.maxEnd=Math.max(v.maxEnd||0,capF-caps.end);
   const charge={Endurance:Math.min(caps.end+(v.maxEnd||0),p.charges?.end||0),
     Power:Math.min(capP,p.charges?.power||0),Frenzy:Math.min(capF,p.charges?.frenzy||0)};

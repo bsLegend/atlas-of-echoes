@@ -582,6 +582,27 @@ test('weapon restrictions and conversion apply to the converted base before hit 
   assert.ok(Math.abs(damage(quill).totalDmg/plain.totalDmg-0.7)<1e-8);
 });
 
+test('Masterful Form follows Badge of Brotherhood when it raises or lowers the Frenzy cap', async ()=>{
+  const {chooseAscendancy,changeAscendancyNode}=await load('engine/ascendancy');
+  const hero=createNewSave('duelist');
+  hero.level=100;
+  hero.equipped={amulet:{fx:'badge',stats:{}},ring1:{stats:{maxPower:2}}};
+  setState(hero);
+  assert.ok(chooseAscendancy('slayer'));
+  assert.ok(changeAscendancyNode('16306'));
+  function caps(){
+    const {maxFrenzy,maxEnd}=getPlayerStats();
+    return [maxFrenzy,maxEnd];
+  }
+  assert.deepEqual(caps(),[5,5]);
+  hero.equipped.ring1.stats={maxFrenzy:3,maxEnd:1};
+  assert.deepEqual(caps(),[3,4]);
+  hero.equipped.amulet=null;
+  assert.deepEqual(caps(),[6,6]);
+  assert.ok(changeAscendancyNode('16306',true));
+  assert.deepEqual(caps(),[6,4]);
+});
+
 test('Maven belts replace the original maximum charge effects',()=>{
   const stats = belt=>equippedStats({boots:unique('ralakesh'),belt:unique(belt)});
   const arn = stats('arn_anguish');

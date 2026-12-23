@@ -270,7 +270,7 @@ export function getPlayerStats(): Record<string, any> {
       if (PASSIVE_NODES[id]?.wheelId === image.wheelId) applyPassiveStats(image.stats);
     }
   }
-  const tree=passiveEffects(jewels,allocSet,{end:maxEnd,frenzy:maxFrenzy,power:maxPower});
+  const tree=passiveEffects(jewels,allocSet,{end:maxEnd,frenzy:maxFrenzy,power:maxPower},uniques.has('badge'));
   const {v,has,a,m}=tree;
   tree.flags.forEach(flag=>masteryFlags.add(flag));
   tree.keys.forEach(key=>keystones.add(key));

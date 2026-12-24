@@ -6,6 +6,31 @@ export { DEFAULT_SKILL_KEYS, skillKeyLabel, validSkillKey, validSkillKeys } from
 
 // Heralds use the reservation inventory, never the active skill shop.
 export const HERALD_SKILLS: Record<string, SkillDef> = {
+  // Granted by Lost Unity only. It has no gem and never enters a random pool.
+  herald_of_the_hive: {
+    id: 'herald_of_the_hive',
+    name: 'Herald of the Hive',
+    icon: '\uE137',
+    cls: 'witch',
+    kind: 'spell',
+    type: 'herald', mana:0, isInstant:true,
+    elem: 'chaos',
+    color: '#a78bfa',
+    tags: ['Spell', 'AoE', 'Physical', 'Fire', 'Cold', 'Lightning', 'Chaos', 'Herald'],
+    res: 25,
+    cd: 1.0,
+    castTimeSec: 0,
+    isSpell: false,
+    isSecondary: true,
+    baseCrit: 0,
+    addedDmgEff: 0, cannotReflect:true, cannotInflictAilments:true,
+    itemOnly: true, grantedBy: 'Lost Unity',
+    aoeRadius: 130,
+    pulseInterval: 2,
+    moreDmgPerHerald: 3,
+    maxPressure: 50, pulseFrequencyPerPressure: 10, pressureDecay: { base:0.5, perStack:0.12 },
+    desc: 'Tears reality around you every 2s, dealing damage of all types. Grants 3% more Damage per Herald affecting you. Inflicting an Ailment grants Otherworldly Pressure (max 50), each giving 10% increased pulse frequency. Pressure fades faster the more you have. Pulses cannot inflict Ailments and are not affected by spell damage.'
+  },
   herald_ice: {
     id: 'herald_ice',
     name: 'Herald of Ice',

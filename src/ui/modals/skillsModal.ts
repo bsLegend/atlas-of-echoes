@@ -658,7 +658,7 @@ function renderAuraLoadout() {
     }).join('')}</div>`;
   }
   root.innerHTML = `<div class="flex flex-wrap justify-between gap-2 text-amber-200">
-    <b>${st.activeAuras.size} active ${st.grantedAuraId ? 'including ' + AURAS[st.grantedAuraId].name + ' (Lone Walker)' : ''}</b>
+    <b>${st.activeAuras.size} active ${st.grantedAuraId ? 'including ' + AURAS[st.grantedAuraId].name + ' (Lone Walker)' : ''}${[...st.activeAuras].filter(id => AURAS[id]?.grantedBy).map(id => ' · ' + AURAS[id].name + ' (' + AURAS[id].grantedBy + ')').join('')}</b>
     <span>Mana reserved ${st.reservedMpPct}% / 90% &middot; ${st.effectiveMaxMp} free</span>
     <span>${st.reservedLifePct === 100 ? 'Life reservation unavailable' : 'Life reserved ' + st.reservedLifePct + '% / 90%'} &middot; ${st.maxHp} free</span>
   </div>

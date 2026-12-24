@@ -356,6 +356,22 @@ export type RitualOffer = { defId?:string; cost:number; deferCount?:number; isDe
   | { kind:'item'; item:Item }
 );
 
+/** A wisp orbiting the player that echoes one supported wand attack. */
+export interface SacredWispProxy {
+  id: number;
+  x: number;
+  y: number;
+  orbitAng: number;
+  life: number;
+  maxLife: number;
+  /** Seconds until this wisp may attack again. */
+  attackCd: number;
+  skillId: string;
+  supps: string[];
+  skLvl: number;
+  dmgMult: number;
+}
+
 export interface SupportDef {
   id: string;
   name: string;
@@ -446,6 +462,13 @@ export interface SupportDef {
   stunChance?: number;
   stunDuration?: number;
   decay?: { baseDps: number; perLvl: number; duration: number };
+  /** Only supports skills usable with this weapon type. */
+  requiredWeaponType?: WeaponType;
+  /** Less damage scales with the level of the supported skill. */
+  sacredWisps?: {
+    baseSummonCount: number; baseMaxWisps: number; procChanceNormal: number; procChanceRareOrUnique: number;
+    wispDurationSec: number; lessDmgBase: number; lessDmgPerLvl: number;
+  };
 
   // Stacking, Resource & Mechanical
   trauma?: { flatPhysPerStack: number; selfPhysPerStack: number; maxStacks: number; duration: number };
@@ -1461,6 +1484,11 @@ export interface RuntimeState {
     bvSupports: string[];
     bvScale: number;
     bvTriggered: boolean;
+    /** 0 to 50. Fractional because it decays continuously. */
+    otherworldlyPressure?: number;
+    /** Seconds until the next Herald of the Hive pulse at the base frequency. */
+    hivePulseTimer?: number;
+    sacredWisps?: SacredWispProxy[];
     bvProxyHit?: Record<string, any>;
     crueltyT?:number;
     crueltyPct?:number;

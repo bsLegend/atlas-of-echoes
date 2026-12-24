@@ -6,6 +6,7 @@ import { curseEffect, baneStats, equippedHexes } from '../engine/curses';
 import { bladeInterval, bladeRadius } from '../engine/bladeVortex';
 import { attachmentRange, brandDurations, brandInterval, brandedTargetMultiplier, winterMultiplier } from '../engine/brands';
 import { totemParams } from '../engine/totems';
+import { wispDamage, wispLimit } from '../engine/sacredWisps';
 import { getEffectiveSkillTags } from '../data/supports';
 import { fitsOffhand, weaponError, weapons, weaponById } from '../data/weapons';
 import { effectiveSkillLevel, gemLevelCap, nextGemXp, type GemProgress } from '../state/gems';
@@ -651,7 +652,10 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   const shockwaveDps = hasShockwave ? Math.min(1 * st.cdrMult, hitsPerSec) * (baseDmg * 1.65 * expectedCritFactor) : 0;
   const prismaticDps = hasPrismatic ? Math.min(2 * st.cdrMult, hitsPerSec) * (st.dmg * 1.35 * (1 + (st.moreSpellDmg || 0) / 100) * expectedCritFactor) : 0;
   const phantasmDps = hasPhantasm ? (st.dmg * 0.55 * 5) : 0;
-  const totalDps = curseInfo || vortex ? singleDps : ((sk.type === 'dash_phase' || sk.type === 'phase_run' || (sk.dmg || 0) <= 0) ? 0 : isProjSkill ? (singleDps-dotDps)*projHitFactor+dotDps : singleDps) + cocEstDps + shockwaveDps + prismaticDps + phantasmDps;
+  const wispGem = suppDefs.find(g => g.sacredWisps);
+  const wispDps = wispGem && isProjSkill && !st.keystones.has('ancestral_bond')
+    ? (singleDps-dotDps)*projHitFactor*wispLimit(wispGem,st)*wispGem.sacredWisps.procChanceNormal*wispDamage(wispGem,skLvl) : 0;
+  const totalDps = curseInfo || vortex ? singleDps : ((sk.type === 'dash_phase' || sk.type === 'phase_run' || (sk.dmg || 0) <= 0) ? 0 : isProjSkill ? (singleDps-dotDps)*projHitFactor+dotDps : singleDps) + cocEstDps + shockwaveDps + prismaticDps + phantasmDps + wispDps;
 
   const combos = [];
   if (st.secretsOfSuffering && !cannotInflictElem) {
@@ -692,6 +696,7 @@ export function gemProgress(gem: GemProgress) {
 }
 
 function heraldDetails(sk) {
+  if (sk.baseTypes) return ELEM_LIST.map(e=>sk.baseTypes[e].join('-')+' '+ELEM_META[e].name).join(', ')+' damage per pulse.';
   if (sk.buffMin) return 'Adds '+sk.buffMin+'-'+sk.buffMax+' to attacks and spells. Secondary hit deals '+sk.baseMin+'-'+sk.baseMax+'.';
   if (sk.physAsExtraFire) return sk.physAsExtraFire+'% physical as extra fire. '+sk.moreBurnPct+'% more burning damage.';
   return 'Per Virulence, the Crawler gains '+sk.physMinPerVir+'-'+sk.physMaxPerVir+' physical damage, '+sk.incPhysPctPerVir+'% increased physical damage and '+sk.incAtkSpdPctPerVir+'% increased attack speed.';

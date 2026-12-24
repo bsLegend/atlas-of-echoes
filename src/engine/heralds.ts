@@ -42,6 +42,34 @@ export function heraldKill(e,st) {
   }
 }
 
+/** One stack per ailment the player inflicts. */
+export function gainPressure(sk,count:number) {
+  const p = runtime.player;
+  p.otherworldlyPressure = Math.min(sk.maxPressure,(p.otherworldlyPressure || 0)+count);
+}
+
+function updateHive(dt:number,st) {
+  const p = runtime.player, hive = st.heralds.herald_of_the_hive;
+  if (!hive) {
+    p.otherworldlyPressure = 0;
+    p.hivePulseTimer = undefined;
+    return;
+  }
+  // Solve the accelerating decay exactly, so the frame rate cannot change it.
+  const {base,perStack} = hive.pressureDecay;
+  const floor = base/perStack;
+  const stacks = Math.max(0,((p.otherworldlyPressure || 0)+floor)*Math.exp(-perStack*dt)-floor);
+  p.otherworldlyPressure = stacks;
+  p.hivePulseTimer = (p.hivePulseTimer ?? hive.pulseInterval)-dt*(1+stacks*hive.pulseFrequencyPerPressure/100);
+  while (p.hivePulseTimer<=1e-9) {
+    p.hivePulseTimer += hive.pulseInterval;
+    const r = hive.aoeRadius*(1+st.aoe/100);
+    const hit = secondary(st,hive);
+    runtime.effects.push({mine:true,type:'hive_pulse',x:p.x,y:p.y,r,life:.45,maxLife:.45,color:hive.color});
+    hitEnemiesInRadius(p.x,p.y,r,hit.totalDmg,hit.dominantElem,[],hive.id,false,true,hit.dmgMap,{exactRadius:true,area:true});
+  }
+}
+
 export function gainVirulence(sk) {
   const p = runtime.player;
   const c = runtime.crawler ??= {x:p.x,y:p.y,stacks:0,decay:0,cooldown:0,attack:0,angle:0};
@@ -74,6 +102,7 @@ function crawlerAttack(c,sk,target) {
 }
 
 export function updateHeralds(dt:number,st) {
+  updateHive(dt,st);
   if (!runtime.storm && !runtime.crawler) return;
   const {herald_thunder:thunder,herald_agony:agony} = st.heralds;
   const p = runtime.player;

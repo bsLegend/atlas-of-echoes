@@ -434,7 +434,7 @@ export const Engine3D = {
       this.worldGroup.add(this.court.group);
     } else if (arena) {
       for (const tier of new Set(arena.chests)) this._leaguePool(('arcanaChest' + tier) as LeagueModel);
-      this.destiny = destinyCourt(arena.chests);
+      const court = this.destiny = destinyCourt(arena.chests, () => { if (this.destiny === court) this._prewarm(); });
       this.destiny.group.position.set(arena.x,0,arena.y);
       this.worldGroup.add(this.destiny.group);
     } else if (this.propsReady) this.world = buildWorld(this.renderer, this.worldGroup, place);

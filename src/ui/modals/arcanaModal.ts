@@ -211,11 +211,12 @@ export function renderArcana(selected=-1,gifts=0,from?:number){
   const moves=dice.includes(card)?choices(card):[];
   const targets=p?(moves.length?moves:[p.die]).map(n=>landing(p,n)).filter(i=>i!=null):[];
   const fatal=moves.length===1 && targets.length===1 && fatalTrap(p,targets[0]);
+  const dieFatal=p && fatalTrap(p,landing(p,p.die));
   const banner=p?.hp===0?'<div class="acExhausted" role="alert">'+token(7)+
     '<div><b>No lives left</b><span>Your path has ended. You can still upgrade chests before entering the Court.</span></div></div>':'';
   const controls=runtime.mode!=='hideout'?'<span class="acHint">Return to the hideout to play.</span>':
     !p?button('start','Begin · '+costLabel,b.notes<TAROT_PATH_COST,'acBegin'):done?button('arena','Enter Court',false,'acBegin') :
-      button('roll',die(String(p.die),46)+'<span>Move '+p.die+'</span>',false,'acDie');
+      button('roll',die(String(p.die),46)+'<span>Move '+p.die+'</span>'+(dieFatal?'<small>Last life</small>':''),false,dieFatal?'acDie acFatal':'acDie');
   const target=p?.chests[upgradeSlot(p.chests,suits.indexOf(card))];
   const playable=runtime.mode==='hideout' && (moves.length?targets.length>0:target!=null);
   const play=moves.length>1?'choose '+selected:'play '+selected+(moves.length?' '+moves[0]:'');
@@ -270,24 +271,26 @@ export function arcanaAction(arg:string){
   } else if(action==='arena'&&b.path&&ended(b.path)){
     closeModal();enterArcana();return;
   } else if(action==='discard') b.hand.splice(+i,1);
-  else if(action==='play'){
+  else if(action==='play'||action==='roll'){
     const p=b.path;
     if(!p) return;
+    const index=action==='roll'?-1:+i;
+    const step=action==='roll'?p.die:+n;
     const play=()=>{
-      useCard(b,+i,+n);
+      useCard(b,index,step);
       saveGame();
       renderArcana(-1,0,from);
     };
-    const to=landing(p,+n);
+    const to=landing(p,step);
     if(fatalTrap(p,to)){
       return openConfirmPopup({
         title:'Lose your last life?',
-        message:'Space '+(to+1)+' has a trap. Playing this card will cost your last life and end the Tarot Path. Play it anyway?',
+        message:'Space '+(to+1)+' has a trap. This move will cost your last life and end the Tarot Path. Move anyway?',
         danger:true,
         onConfirm:play
       });
     }
     return play();
-  } else if(action==='roll') useCard(b,-1);
+  }
   saveGame();renderArcana(-1,gifts,from);
 }

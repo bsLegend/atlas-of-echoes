@@ -511,7 +511,8 @@
   animation: arcChoiceIn .2s ease-out calc(var(--order) * 35ms) backwards;
 }
 #modal-arcana .acOptions button.acFatal,
-#modal-arcana .acChoice.acFatal {
+#modal-arcana .acChoice.acFatal,
+#modal-arcana .acDie.acFatal {
   color: #ffced2;
   background: linear-gradient(#651830, #320d23);
   border-color: #ff798f;

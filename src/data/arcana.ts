@@ -16,8 +16,10 @@ export const pick = <T>(a:readonly T[]) => a[Math.floor(Math.random()*a.length)]
 export const roll = () => 1+Math.floor(Math.random()*6);
 // In suit order, move one of the four original Rainbow shares to Gold.
 const pathChestTiers=[12,12,8,9,4,3].flatMap((weight,tier)=>Array<number>(weight).fill(tier));
+export const chestTrials = (tier:number) => Math.max(0,tier-1);
 export function chestLootRolls(tier:number,bonus:number,roll:number){
-  return Math.floor(2**(tier+1)*(1+bonus)+roll);
+  const base=2**(tier+1)*(1+.5*chestTrials(tier));
+  return Math.floor(base*(1+bonus)+roll);
 }
 export function chestMultiplier(rank:number,roll:number){
   if(rank===2) return roll<.38 ? 3 : 1;

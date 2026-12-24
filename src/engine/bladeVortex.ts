@@ -16,7 +16,7 @@ export function bladeRadius(level: number, mult: number) {
   return (SKILLS[id].range + 5 * Math.floor((level-1) / 7)) * mult;
 }
 
-export function addBlades(params: ReturnType<typeof computeSkillCastParams>, level: number, scale: number, triggered: boolean, repeat = false) {
+export function addBlades(params: ReturnType<typeof computeSkillCastParams>, level: number, scale: number, triggered: boolean, repeat = false, proxyHit?: Record<string, any>) {
   const p = runtime.player;
   const bv = SKILLS[id].bv;
   const empty = !p.bvBlades.length;
@@ -26,7 +26,8 @@ export function addBlades(params: ReturnType<typeof computeSkillCastParams>, lev
     p.unleashCd = 1;
   }
   p.bvDuration = bv.baseDuration * params.durMult;
-  p.bvRadius = bladeRadius(level, params.aoeMult);
+  if (!repeat) p.bvProxyHit = proxyHit;
+  p.bvRadius = bladeRadius(level, params.aoeMult * (p.bvProxyHit?.fromArcanistBrand ? .6 : 1));
   p.bvSupports = params.supps;
   p.bvScale = scale;
   if (!repeat) p.bvTriggered = triggered;
@@ -55,13 +56,14 @@ export function updateBladeVortex(dt: number, st = getPlayerStats()) {
   p.bvPulse = Math.max(0, p.bvPulse - dt / 0.09);
   const links = p.bvSupports;
   const level = effectiveSkillLevel(id, st, links);
-  p.bvRadius = bladeRadius(level, computeSkillCastParams(id, st, links, level).aoeMult);
+  const fromArcanistBrand = p.bvProxyHit?.fromArcanistBrand;
+  p.bvRadius = bladeRadius(level, computeSkillCastParams(id, st, links, level).aoeMult * (fromArcanistBrand ? .6 : 1));
   p.bvHitTimer -= dt;
   while (p.bvBlades.length && p.bvHitTimer <= 1e-9) {
     p.bvHitTimer += bladeInterval(count);
     p.bvPulse = 1;
-    const hit = computeSkillDamageBreakdown(id, st, links, level, { dmgScale:p.bvScale, weaponRoll:Math.random() });
+    const hit = computeSkillDamageBreakdown(id, st, links, level, { fromArcanistBrand, dmgScale:p.bvScale, weaponRoll:Math.random() });
     hitEnemiesInRadius(p.x, p.y, p.bvRadius, hit.totalDmg, hit.dominantElem, links, id,
-      true, p.bvTriggered, hit.dmgMap, { exactRadius:true, originX:p.x, originY:p.y });
+      true, p.bvTriggered, hit.dmgMap, { ...p.bvProxyHit, exactRadius:true, originX:p.x, originY:p.y });
   }
 }

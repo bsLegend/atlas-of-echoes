@@ -119,7 +119,7 @@ export function targetEffects(st,e,sk,attack,spell,projectile,brand,proxy,period
     +(dual?mod.dualDamage||0:0)+(one?mod.oneDamage||0:mod.twoDamage||0):0)
     +(spell?mod.spellDamage||0:0)+(melee?mod.meleeDamage||0:0)+(slam?mod.slamDamage||0:0)
     +(projectile?mod.projectileDamage||0:0)+(area?mod.areaDamage||0:0)+(periodic?mod.dotDamage||0:0)
-    +(proxy?(mod.totemDmgPct||0)+(elite(e)&&m('totem_4')?24:0):0)+(brand&&cursed&&m('brand_4')?20:0);
+    +(proxy?(mod.totemDmgPct||0)+(elite(e)&&m('totem_4')?24:0):0)+(brand&&!periodic&&cursed&&m('brand_4')?20:0);
   let more=1;
   if(!periodic&&!proxy&&has(41970)) more*=.6;
   if(!periodic&&melee&&bleeding&&has(26294)) more*=1.35;
@@ -138,7 +138,8 @@ export function targetEffects(st,e,sk,attack,spell,projectile,brand,proxy,period
     +(sk?.elem==='phys'?v.physMulti||0:0)+(chilled&&sk?.elem==='cold'&&has(8833)?30:0);
   const leech=(mod.leech||0)+(a(29630)&&bleeding?3:0)+(a(60462)&&spell&&p.mp>p.maxMp*.5?2:0)
     +(attack&&a(29662)&&['cold','light','fire'].includes(sk?.elem)?2:0);
-  const shared=100+(st.dmgPct||0)+(attack?st.attackIncrease||0:spell?st.spellIncrease||0:0);
+  const shared=100+(st.dmgPct||0)+(attack?st.attackIncrease||0:spell?st.spellIncrease||0:0)
+    +(brand?st.brandDmgPct||0:0);
   function component(k:string){
     const elemental=k!=='phys'&&k!=='chaos';
     const extra=inc+(mod[k+'DmgPct']||0)+(k==='phys'?(attack?mod.attackPhys||0:0)+(boss(e)?v.bossPhys||0:0):0)

@@ -1,3 +1,4 @@
+export const ARCANA_DAMAGE_TIER = 17; // Deep Echo damage in both maps and the Court.
 export const TAROT_PATH_COST: number = 1; // Temporary testing cost. Normally 30 Notes.
 // Local to the Court centre. Angles start at the far side of the table.
 export const courtAngle=.51;

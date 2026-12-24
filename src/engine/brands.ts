@@ -53,6 +53,21 @@ function detach(b:BrandInstance, pulse=true) {
   b.y = b.anchorY;
 }
 
+export function brandDurations(sk, durMult:number, st) {
+  return {attached:sk.attached*durMult*(st.tree?.m('brand_2')?1.3:1), detached:sk.detached*durMult};
+}
+
+export function brandedTargetMultiplier(id:string, level:number) {
+  if (id==='storm_brand') return 1.8;
+  if (id==='armageddon_brand') return 1.09+.01*Math.min(20,level);
+  if (id==='arcanist_brand') return 1.39+.01*level;
+  return 1;
+}
+
+export function winterMultiplier(stages:number) {
+  return 1+.2*stages;
+}
+
 export function placeBrand(skillId:BrandInstance['skillId'], tx, ty, params, skLvl, st, ownerTotemId, dmgScale=1) {
   const list = runtime.brands;
   const cap = Math.floor(st.maxBrands);
@@ -63,7 +78,7 @@ export function placeBrand(skillId:BrandInstance['skillId'], tx, ty, params, skL
   }
   const {x,y} = skillLanding(tx,ty);
   const sk = SKILLS[skillId];
-  const detachedMax = sk.detached*params.durMult, attachedMax = sk.attached*params.durMult*(st.tree?.m('brand_2')?1.3:1);
+  const {detached:detachedMax,attached:attachedMax} = brandDurations(sk,params.durMult,st);
   list.push({ id:nextId++, skillId, anchorX:x, anchorY:y, x,y, attachedEnemyId:null,
     detachedMax, detachedRemaining:detachedMax, attachedMax, attachedRemaining:attachedMax,
     activationTimer:0, supps:[...params.supps], skLvl, recalledRangeBonusPct:0, arcanistSeqIndex:0,
@@ -97,12 +112,12 @@ function expire(b:BrandInstance,st){
 function activate(b:BrandInstance, host:Enemy | null, st) {
   const {x,y,skillId:id,skLvl:l,supps,ownerTotemId:fromTotemId} = b;
   const sk = SKILLS[id];
-  const hit = {fromTotemId,brandedEnemyId:host?.id,brandedMoreMult:1.8,originX:x,originY:y};
+  const hit = {fromTotemId,brandedEnemyId:host?.id,brandedMoreMult:brandedTargetMultiplier(id,l),originX:x,originY:y};
   if (id==='wintertide_brand') {
     if (host) {
       b.winterStages=Math.min(sk.stages,(b.winterStages||0)+1);
       b.winterRadius=sk.range*computeSkillCastParams(id,st,supps,l).aoeMult;
-      b.winterDps=calculateSkillDamage(runtime.player,id,st,supps,l,{dmgScale:b.dmgScale*(1+.2*b.winterStages)}).totalDmg;
+      b.winterDps=calculateSkillDamage(runtime.player,id,st,supps,l,{dmgScale:b.dmgScale*winterMultiplier(b.winterStages)}).totalDmg;
     }
     return;
   }
@@ -117,8 +132,8 @@ function activate(b:BrandInstance, host:Enemy | null, st) {
     const a = runtime.player.aimAng || 0;
     const minion = SKILLS[spell].tags.includes('Minion');
     castSkill(spell,target?.x ?? x+Math.cos(a)*290,target?.y ?? y+Math.sin(a)*290,true,{x,y},
-      minion ? 1 : 0.4+0.15*Math.min(19,l-1)/19,
-      {...hit,brandSource:b,keepSupps:true,fromArcanistBrand:true,brandedMoreMult:minion ? 1 : 1.39+l*0.01});
+      b.dmgScale*(minion ? 1 : 0.4+0.15*Math.min(19,l-1)/19),
+      {...hit,brandSource:b,keepSupps:true,fromArcanistBrand:true,brandedMoreMult:minion ? 1 : hit.brandedMoreMult});
     return;
   }
   let scale = b.dmgScale, radius = sk.range;
@@ -127,14 +142,12 @@ function activate(b:BrandInstance, host:Enemy | null, st) {
     host.penanceEnergy = Math.min(sk.maxEnergy,(host.penanceEnergy || 0)+1);
     scale *= 1+sk.moreDmgPerEnergy*(host.penanceEnergy-1)/100;
     radius += sk.radiusPerEnergy*host.penanceEnergy;
-    hit.brandedMoreMult = 1;
   } else if (id==='penance_brand') {
     if (!host) return;
     host.penanceEnergy = (host.penanceEnergy || 0)+1;
     if (host.penanceEnergy<20) return;
     host.penanceEnergy = 0;
     b.attachedRemaining = 0;
-    hit.brandedMoreMult = 1;
     audio.playPenance();
   }
   const {aoeMult} = computeSkillCastParams(id,st,supps,l);
@@ -142,7 +155,7 @@ function activate(b:BrandInstance, host:Enemy | null, st) {
   if(st.tree?.has(29861)) rememberBrandHit(b,dmg,elem,map);
   if (id==='armageddon_brand') {
     runtime.brandMeteors.push({x,y,delay:0.55,maxDelay:0.55,radius:sk.range*aoeMult,dmg,dmgMap:map,
-      elem,supps,skillId:id,brandedEnemyId:host?.id ?? null,brandedMoreMult:1.09+0.01*Math.min(20,l),
+      elem,supps,skillId:id,brandedEnemyId:host?.id ?? null,brandedMoreMult:hit.brandedMoreMult,
       fromRecall:!host,ownerTotemId:fromTotemId});
   } else if (id==='penance_brand' || id==='penance_brand_of_dissipation') {
     burst(x,y,radius*aoeMult,dmg,elem,supps,id,map,hit);
@@ -188,6 +201,7 @@ export function updateBrands(dt:number,st=getPlayerStats()) {
   }
   if (runtime.brandMeteors.length) runtime.brandMeteors = runtime.brandMeteors.filter(m=>m.delay>1e-9);
   for (const b of runtime.brands) {
+    let remaining = dt;
     let host = b.attachedEnemyId==null ? null : attachedTarget(b);
     if (!host || lostHost(host)) {
       if (b.attachedEnemyId!=null) detach(b);
@@ -197,24 +211,34 @@ export function updateBrands(dt:number,st=getPlayerStats()) {
       if (!host) continue;
       b.attachedEnemyId = host.id;
       b.recalledRangeBonusPct = b.activationTimer = 0;
-    } else {
-      if ((b.attachedRemaining-=dt)<=1e-9) { expire(b,st);detach(b); continue; }
-      if (b.skillId==='penance_brand_of_dissipation') b.activationTimer-=dt;
-      else b.activationTimer-=dt*(st.tree?.has(21389)&&(host.isBoss||host.isLeagueBoss||host.rarity==='rare')?1.25:1)
-        *(st.tree?.a(51492)&&b.attachedRemaining<=1?2:1);
+      remaining = 0; // This frame was spent detached. Activate immediately on attachment.
     }
     b.x = host.x;
     b.y = host.y;
-    if (b.skillId==='wintertide_brand' && b.winterDps) {
-      applyDamage(host,b.winterDps*dt,'cold',[],b.skillId,false,true,null,{isDot:true,fromTotemId:b.ownerTotemId});
-      if (lostHost(host)) { detach(b); continue; }
-    }
-    if (b.activationTimer<=1e-9) {
-      b.activationTimer += brandInterval(b.skillId,st,b.supps);
-      activate(b,host,st);
-      if(b.attachedRemaining<=0) expire(b,st);
-      if (lostHost(host)) detach(b);
-    }
+    // Split elapsed time at activations, the final-second bonus and expiry.
+    const frequency = b.skillId!=='penance_brand_of_dissipation';
+    const faster = frequency && st.tree?.a(51492);
+    const elite = frequency && st.tree?.has(21389) && (host.isBoss||host.isLeagueBoss||host.rarity==='rare');
+    do {
+      const lastSecond = b.attachedRemaining<=1+1e-9;
+      const rate = (elite ? 1.25 : 1)*(faster && lastSecond ? 2 : 1);
+      const step = Math.min(remaining,b.attachedRemaining,Math.max(0,b.activationTimer)/rate,
+        faster && !lastSecond ? b.attachedRemaining-1 : Infinity);
+      remaining-=step;
+      b.attachedRemaining-=step;
+      b.activationTimer-=step*rate;
+      if (step>0 && b.winterDps) {
+        applyDamage(host,b.winterDps*step,'cold',[],b.skillId,false,true,null,{isDot:true,fromTotemId:b.ownerTotemId});
+      }
+      if (b.attachedRemaining<=1e-9) { expire(b,st); detach(b); break; }
+      if (lostHost(host)) { detach(b); break; }
+      if (b.activationTimer<=1e-9) {
+        b.activationTimer = brandInterval(b.skillId,st,b.supps);
+        activate(b,host,st);
+        if (b.attachedRemaining<=0) { expire(b,st); break; }
+        if (lostHost(host)) { detach(b); break; }
+      }
+    } while (remaining>1e-9);
   }
   if (runtime.brands.length) runtime.brands = runtime.brands.filter(b=>b.attachedRemaining>1e-9 && b.detachedRemaining>1e-9);
 }

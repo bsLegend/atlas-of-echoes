@@ -102,7 +102,7 @@ export function getLeagueBonuses(activePetIds: any = null, overrideAtlasNodes: s
   return b;
 }
 
-export function spawnLeagueMob(x, y, mobType, rarity, tags: Record<string, any> = {}): Record<string, any> {
+export function spawnLeagueMob(x, y, mobType, rarity, tags: Record<string, any> = {}, damageTier = runtime.mapTier || 1): Record<string, any> {
   const mlvl = runtime.monsterLevel, ms = runtime.mapStats;
   const spdMult = 1 + (ms.turbo || 0) / 100;
   const baseHp = computeMobBaseHp(mlvl, 1 + (ms.hp || 0) / 100);
@@ -134,7 +134,7 @@ export function spawnLeagueMob(x, y, mobType, rarity, tags: Record<string, any> 
   const spd = (105 + Math.random()*35) * arch.speedMult * spdMult * (isBoss ? 1.15 : 1) * (hasLMod('hasted') ? 1.35 : 1) * (hasLMod('overcharged') ? 1.18 : 1);
   const mobR = isBoss ? 28 : isRare ? (hasLMod('gargantuan') ? 28 : 21) : 15;
   const mobDmg = computeMonsterDamage({
-    tier: runtime.mapTier || 1,
+    tier: damageTier,
     rarity: isBoss ? 'league_boss' : rarity,
     archetype: isBoss ? 'boss' : arch.archetype,
     mapStats: ms,

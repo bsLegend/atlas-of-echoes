@@ -1489,6 +1489,7 @@ export interface RuntimeState {
     /** Seconds until the next Herald of the Hive pulse at the base frequency. */
     hivePulseTimer?: number;
     sacredWisps?: SacredWispProxy[];
+    bvProxyHit?: Record<string, any>;
     crueltyT?:number;
     crueltyPct?:number;
     innervationT?:number;

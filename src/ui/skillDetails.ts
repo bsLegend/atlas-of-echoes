@@ -1,6 +1,7 @@
 import type { computeSkillMetrics } from './tooltip';
 import { gemArt } from './gemArt';
-import { getSupportDefs } from '../data/supports';
+import { getEffectiveSkillTags, getSupportDefs } from '../data/supports';
+import { ELEM_LIST, ELEM_META } from '../data/statsMeta';
 import { SKILLS } from '../data/skills';
 import { state } from '../state/store';
 import { brandedTargetMultiplier } from '../engine/brands';
@@ -11,6 +12,31 @@ const group = (title:string,rows:string) => rows ? `<section><h4>${title}</h4><d
 const seconds = (n:number) => Number.isFinite(n) ? n.toFixed(2)+' s' : 'Unlimited';
 const number = (n:number) => Math.round(n).toLocaleString();
 const percent = (n:number) => +(n*100).toFixed(1)+'%';
+
+// Many skills omit their damage types from sk.tags. Add them for display only, since tags also drive support and scaling rules.
+export function skillTagPills(m:Metrics) {
+  const tags:string[]=[...getEffectiveSkillTags(m.sk,m.supps)];
+  if (m.sk.dmg>0) for (const type of m.sk.damageTypes ?? [m.sk.elem]) {
+    const name=ELEM_META[type]?.name;
+    if (name && !tags.includes(name)) tags.push(name);
+  }
+  return `<div class="flex flex-wrap gap-1 justify-center mt-1">${tags.map(t=>`<span class="skill-tag-pill ${t==='Movement' ? 'skill-tag-pill-movement' : ''}">${t}</span>`).join('')}</div>`;
+}
+
+function damageSplit(m:Metrics) {
+  const types=ELEM_LIST.filter(t=>(m.dmgMap?.[t] || 0)>.01).sort((a,b)=>m.shares[b]-m.shares[a]);
+  const name=(t:string)=>t==='all' ? 'All damage' : `<span style="color:${ELEM_META[t].color}">${ELEM_META[t].name}</span>`;
+  const share=(t:string)=>m.shares[t]<1 ? '&lt;1%' : Math.round(m.shares[t])+'%';
+  const blocked=m.brutalityBlocked ? '<div class="text-rose-400">Brutality blocks all non-Physical damage</div>' : '';
+  if (!types.length) return blocked && `<div class="skill-summary-split">${blocked}</div>`;
+  return `<div class="skill-summary-split">
+    <div class="skill-summary-bar">${types.map(t=>`<i style="width:${m.shares[t].toFixed(2)}%;background:${ELEM_META[t].color}"></i>`).join('')}</div>
+    <div class="skill-summary-types">${types.map(t=>`<span>${name(t)} ${share(t)}</span>`).join('')}</div>
+    ${(m.appliedConversions || []).map(c=>`<div>${c.pct}% ${name(c.from)} converted to ${name(c.to)}</div>`).join('')}
+    ${(m.appliedExtras || []).map(c=>`<div>${c.pct}% of ${name(c.from)} gained as extra ${name(c.to)}</div>`).join('')}
+    ${blocked}
+  </div>`;
+}
 
 export function skillSummary(m:Metrics,dpsLabel:string,warning:string) {
   const {sk,curseInfo:curse}=m;
@@ -24,8 +50,10 @@ export function skillSummary(m:Metrics,dpsLabel:string,warning:string) {
   else if (m.totalDps>0) headline=`<span>${dpsLabel}</span><strong>${number(m.totalDps)}</strong>`;
   return `<div class="poe-card poe-card-skill skill-summary">
     <div class="poe-hdr poe-hdr-skill">${gemArt(sk.id,sk.color)}<span class="font-arpg">${sk.name}</span><b>Lv.${m.skLvl}</b></div>
+    <div class="skill-summary-tags">${skillTagPills(m)}</div>
     ${warning ? `<div class="skill-summary-warning">${warning}</div>` : ''}
     ${headline ? `<div class="skill-summary-main">${headline}</div>` : ''}
+    ${damageSplit(m)}
     <div class="skill-summary-use"><span>${cost}</span><span>${timing}</span></div>
     <div class="skill-detail-hint">Hold <kbd>Alt</kbd> for details</div>
   </div>`;

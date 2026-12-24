@@ -1944,7 +1944,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   if (e.inStasis) return damageLegionShell(e,dmg,isCrit);
 
   // Brutal Shrine or Ruthless Blow knockback & stun on direct hits
-  if (!isTriggered && !e.isDummy && !e.inStasis && ((st.shrineKnockback || 0) > 0 && !e.isBoss && !e.isLeagueBoss || hitOpts.isRuthless || leapStun)) {
+  if (!isTriggered && !e.isDummy && !e.inStasis && !e.stationaryTarot && ((st.shrineKnockback || 0) > 0 && !e.isBoss && !e.isLeagueBoss || hitOpts.isRuthless || leapStun)) {
     const kDist = Math.hypot(e.x - p.x, e.y - p.y) || 1;
     const push = leapStun ? 32 : hitOpts.isRuthless ? (e.isBoss || e.isLeagueBoss ? 14 : 36) : 16 * st.shrineKnockback;
     const kx = e.x + ((e.x - p.x) / kDist) * push;

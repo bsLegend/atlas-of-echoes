@@ -1,4 +1,4 @@
-import { chestMultiplier, faces, pick, randomCard, ended, suits } from '../../data/arcana';
+import { chestMultiplier, dice, faces, pick, randomCard, upgradeCard, ended, suits } from '../../data/arcana';
 import { runtime, state } from '../../state/store';
 import { saveGame } from '../../state/save';
 import { showLootBanner, updateHUD } from '../../ui/hud';
@@ -17,7 +17,7 @@ type Mob=Point & Record<string,any>;
 type Hazard=Point & {kind:'orb'|'bolt'|'star'|'thunder'|'comet',time:number,life:number,r:number,vx?:number,vy?:number};
 function trial(at:Point,face=pick(faces)){
   return {x:at.x,y:at.y,face,time:-1,done:false,mobs:[] as Mob[],spawned:false,
-    shield:0,next:0,blastCooldown:0,hazards:[] as Hazard[],angle:0};
+    warden:null as import("../../types").Enemy | null,shield:0,next:0,blastCooldown:0,hazards:[] as Hazard[],angle:0};
 }
 type Trial=ReturnType<typeof trial>;
 type Arena=Point & {chests:number[],index:number,deaths:number,phase:'ready'|'fight'|'reward'|'finished',protection:number};
@@ -51,6 +51,7 @@ export function enterArcana(){
   });
   runtime.player.x=center; runtime.player.y=center+55;
   document.getElementById('zoneTitle').textContent='Court of Destiny';
+  document.getElementById('editHideout').hidden=true;
   document.getElementById('minimapBox').classList.remove('in-hideout');
   document.getElementById('btnPortal').classList.remove('hidden');
   rebuildSpatial();
@@ -72,19 +73,19 @@ function startChest(a:Arena){
   current().trials=Array.from({length:count},(_,i)=>{
     const face=pick(pool);
     pool.splice(pool.indexOf(face),1);
-    const t=trial(offset(a,i*Math.PI*2/count,count===1?0:190),face);
+    const t=trial(offset(a,i*Math.PI*2/count,count===1||face==='Emperor'?0:190),face);
     t.time=0;
     return t;
   });
   if(count) notice(current().trials.map(t=>'The '+t.face).join(' · '));
 }
 function collect(a:Arena){
-  const tier=a.chests[a.index++], {arcanaLoot,arcanaRank}=getLeagueBonuses();
+  const tier=a.chests[a.index++], {arcanaLoot,arcanaRank,arcanaRarity=0}=getLeagueBonuses();
   const mult=chestMultiplier(arcanaRank,Math.random());
   const rolls=[2,4,7,11,16,24][tier];
   const count=Math.floor(rolls*(1+arcanaLoot)+Math.random());
   for(let i=0;i<count;i++){
-    dropLootAt(a.x,a.y,1.5+tier,{dropMult:mult});
+    dropLootAt(a.x,a.y,(1.5+tier)*(1+arcanaRarity),{dropMult:mult});
   }
   notice(suits[tier]+' Chest of Destiny ×'+mult);
   a.phase=a.index===a.chests.length?'finished':'ready';
@@ -113,7 +114,7 @@ function summon(t:Trial){
     let q=offset(t,angle,r);
     while(r>0&&!isWalkable(q.x,q.y)) q=offset(t,angle,r=Math.max(0,r-16));
     const mob=spawnLeagueMob(q.x,q.y,'vanguard','magic',{customName:hat?'Top Hat':rider?'Charioteer':'The '+t.face,
-      isLeagueBoss:boss,tarot:t,large:hat&&i===large,stationaryTarot:hat||rider||boss,charge:0,rest:0,aim:0});
+      isLeagueBoss:boss,bodyScale:boss?1.38:undefined,tarot:t,large:hat&&i===large,stationaryTarot:hat||rider||boss,charge:0,rest:0,aim:0});
     t.mobs.push(mob as Mob);
   }
 }
@@ -142,9 +143,16 @@ export function tarotDeath(e:Mob){
   const b=book();
   b.notes++;
   let msg='+1 Note of Arcana · '+b.notes+'/30';
-  if(Math.random()<.25 && b.hand.length<10){
-    const card=randomCard(); b.hand.push(card); msg+=' · '+card;
+  const lb=getLeagueBonuses();
+  function deal(chance:number,draw:()=>string){
+    if(b.hand.length>=10 || !chance || Math.random()>=chance) return;
+    const card=draw();
+    b.hand.push(card);
+    msg+=' · '+card;
   }
+  deal(.25+(lb.arcanaCard||0),randomCard);
+  deal(lb.arcanaDice,()=>pick(dice));
+  deal(lb.arcanaUpgrade,upgradeCard);
   notice(msg); saveGame();
 }
 function strike(t:Trial,fraction:number,dmgType='phys'){
@@ -201,6 +209,9 @@ function tick(t:Trial,dt:number){
   t.shield-=dt;
   if(!t.spawned){
     if(t.face==='Hanged Man'&&dist(t)>55){
+      // A stage actor only. It never joins the combat or targeting lists.
+      t.warden ??= {id:-1,type:'juggernaut',r:40,hp:1,maxHp:1,sealed:true,x:t.x,y:t.y-70,
+        tarotWarden:true,tarot:t,bodyScale:2.6,atkCd:1};
       if(age<2.5) return;
       const angle=Math.atan2(t.y-p.y,t.x-p.x);
       let remaining=Math.min(450*dt,dist(t)), blocked=false;
@@ -228,8 +239,10 @@ function tick(t:Trial,dt:number){
   if(t.face==='Chariot') for(const m of t.mobs) if(!m.dead) chariot(t,m,dt);
   if(t.face==='Emperor'){
     t.angle=age*.65;
-    const m=t.mobs[0], dx=p.x-m.x,dy=p.y-m.y;
-    if(age>1&&age>=t.next&&dist(m)<490&&dx*Math.cos(t.angle)+dy*Math.sin(t.angle)>0&&Math.abs(dx*Math.sin(t.angle)-dy*Math.cos(t.angle))<27){
+    const m=t.mobs[0];
+    m.x=t.x; m.y=t.y;
+    const dx=p.x-m.x,dy=p.y-m.y;
+    if(age>1&&age>=t.next&&dist(m)<490&&Math.abs(dx*Math.sin(t.angle)-dy*Math.cos(t.angle))<27){
       strike(t,.29);t.next=age+.55;
     }
   }

@@ -18,6 +18,18 @@ export function leagueImage(id: LeagueArt, kind: 'badge' | 'prop') {
 }
 
 export function drawLeagueBadge(ctx: CanvasRenderingContext2D, id: string, x: number, y: number, size: number) {
+  if(id==='arcana'){
+    const url='./assets/leagues/arcana-badge.svg';
+    if(!images.has(url)){
+      const badge=new Image();
+      badge.src=url;
+      images.set(url,badge);
+    }
+    const badge=images.get(url);
+    if(!badge.naturalWidth) return false;
+    ctx.drawImage(badge,x-size/2,y-size/2,size,size);
+    return true;
+  }
   if (!Object.hasOwn(leagueSizes, id)) return false;
   if (id === 'mirage' || id === 'djinn') {
     drawMirage(ctx,x,y,size,id === 'djinn');
@@ -30,6 +42,7 @@ export function drawLeagueBadge(ctx: CanvasRenderingContext2D, id: string, x: nu
 }
 
 export function leagueBadgeHtml(id: string, fallback = '') {
+  if(id==='arcana') return '<img class="inline-block align-middle" width="17" height="17" alt="" src="./assets/leagues/arcana-badge.svg">';
   return Object.hasOwn(leagueSizes, id)
     ? '<img class="inline-block align-middle" width="17" height="17" alt="" src="./assets/leagues/' + id + '-badge.png">'
     : fallback;

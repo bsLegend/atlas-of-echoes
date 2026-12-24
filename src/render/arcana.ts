@@ -31,8 +31,14 @@ export function drawArcana(projected:boolean){
   }
   function beam(at:Point,a:number,r:number,color:string){
     const from=pos(at),to=pos({x:at.x+r*Math.cos(a),y:at.y+r*Math.sin(a)});
-    c.globalAlpha=.32;line(from,to,color,33);c.globalAlpha=1;
-    line(from,to,color,6);line(from,to,'#fff2dc',1.5);
+    c.save();
+    c.globalCompositeOperation='lighter';
+    c.shadowColor=color;c.shadowBlur=14;
+    for(const [w,alpha] of [[43,.08],[25,.14],[11,.27],[5,.85]]){
+      c.globalAlpha=alpha;line(from,to,color,w);
+    }
+    c.globalAlpha=1;line(from,to,'#fff2dc',1.8);
+    c.restore();
   }
   function label(at:Point,text:string,color='#f4ddff'){
     c.font='bold 13px Georgia';c.lineWidth=4;c.strokeStyle='#130b24';c.strokeText(text,at.x,at.y);
@@ -47,6 +53,7 @@ export function drawArcana(projected:boolean){
     c.drawImage(img,left*img.width,0,(right-left)*img.width,img.height,-w/2,-w,w,w);c.restore();
   }
   function chest(at:Point,tier:number,open=false){
+    if(projected){label(pos(at,75),open?'Destiny [F]':suits[tier],inks[tier]);return;}
     const q=pos(at,15);
     c.save();c.translate(q.x,q.y);c.shadowBlur=14;c.shadowColor=inks[tier];
     c.strokeStyle=inks[tier];c.fillStyle='#160c23';c.lineWidth=3;
@@ -58,12 +65,12 @@ export function drawArcana(projected:boolean){
   }
   c.save();c.textAlign='center';
   const a=league.arena;
-  if(a){
+  if(a && a.phase!=='fight'){
     const q=pos({x:a.x,y:a.y-200}),img=texture('pets/lucia_arcana');
     if(img.naturalWidth){
       const size=Math.max(160,Math.min(340,q.y+5));
-      c.globalAlpha=a.phase==='fight'?.38:.94;
-      c.drawImage(img,q.x-size/2,q.y-size+22,size,size);
+      c.globalAlpha=.94;
+      c.drawImage(img,q.x-size/3,q.y-size+22,size*2/3,size);
       c.globalAlpha=1;
     }
     a.chests.forEach((v,i)=>{
@@ -75,6 +82,20 @@ export function drawArcana(projected:boolean){
     if(a.phase==='ready') label(pos(a,50),'[F]  '+suits[a.chests[a.index]]+' Chest of Destiny');
   }
   for(const t of league.trials){
+    if(projected){
+      if(!t.done && t.time<1.6) label(pos(t,166),t.time<0?'Tarot Trial [F]':'The '+t.face);
+      if(t.face==='Hanged Man'&&t.warden&&!t.spawned) label(pos(t,24),'Safe · '+Math.max(0,3.25-t.time).toFixed(1));
+      for(const m of t.mobs) if(!m.dead){
+        if((t.face==='Chariot'||t.face==='Magician') && m.hp<m.maxHp){
+          const q=pos(m,t.face==='Chariot'?105:m.large?88:68);
+          c.fillStyle='#160c21';c.fillRect(q.x-23,q.y-3,46,6);
+          c.fillStyle=warded(m)?'#ac91fe':'#e14357';c.fillRect(q.x-22,q.y-2,44*m.hp/m.maxHp,4);
+        }
+        if(t.face==='Chariot') label(pos(m,117),m.rest>0?m.rest.toFixed(1)+'s':'Immune',m.rest>0?'#64fccc':'#ff9393');
+        if(t.face==='Magician' && t.shield>0) label(pos(m,100),'Immune');
+      }
+      continue;
+    }
     for(const h of t.hazards){
       const f=1-h.time/h.life,q=pos(h);
       const color={thunder:'#9dcaff',star:'#fb88fc',orb:'#ff2038',bolt:'#ff3b4e',comet:'#ff872c'}[h.kind];
@@ -112,7 +133,7 @@ export function drawArcana(projected:boolean){
           if(m.aim>0) beam(m,m.angle,451,'#ff1837');
           sprite(m,1,92,Math.cos(m.angle)<0);
           label(pos(m,96),m.rest>0?m.rest.toFixed(1)+'s':'Immune',m.rest>0?'#64fccc':'#ff9393');
-        } else if(t.face==='Emperor') beam(m,t.angle,490,t.time<1.75?'#fff39c':'#ff722f');
+        } else if(t.face==='Emperor') for(const angle of [t.angle,t.angle+Math.PI]) beam(m,angle,490,t.time<1.75?'#fff39c':'#ff722f');
         else if(hiddenTarot(m)){
           c.globalAlpha=.12;label(pos(m,20),'♟');c.globalAlpha=1;
         }

@@ -55,22 +55,26 @@ function wheelAt(degrees: number, radius: number) {
 }
 
 export const ATLAS_CLUSTERS = [
-  {
-    id:'c_arcana_sp', league:'arcana', isSpawn:true, name:'Written in the Stars', zone:3,
-    ...wheelAt(-104,1190), anchor:'hw_-1260_-670',
-    nodes:[
-      ...['s0','s1','s2'].map(suffix=>({suffix,type:'minor',name:'Arcana Chance',desc:'+20% Arcana chance.',mod:{arcanaChance:20}})),
-      {suffix:'not',type:'notable',name:'Written in the Stars',desc:'+30% Arcana chance.',mod:{arcanaChance:30}}
-    ]
-  },
-  {
-    id:'c_arcana_reward', league:'arcana', isSpawn:false, name:'Fortune’s Favour', zone:4,
-    ...wheelAt(104,1190), anchor:'hw_1260_-670',
-    nodes:[
-      ...['s0','s1','s2'].map(suffix=>({suffix,type:'minor',name:'Chest of Destiny',desc:'+10% arena chest loot rolls.',mod:{arcanaLoot:.1}})),
-      {suffix:'not',type:'notable',name:'Fortune’s Favour',desc:'+30% arena chest loot rolls.',mod:{arcanaLoot:.3}}
-    ]
-  },
+  // Three pairs on the outer highway. Keep the two original wheel IDs for saved allocations.
+  ...[
+    ['deal','Sleight of Hand',-156,'hw_-1260_-100','arcanaCard',2,9,'chance for a consumable from a map trial'],
+    ['rarity','Gilded Chalice',156,'hw_1260_-100','arcanaRarity',10,35,'increased rarity from Chests of Destiny'],
+    ['sp2','Loaded Dice',-131,'hw_-1260_-290','arcanaDice',2,9,'chance for a bonus dice card from a map trial'],
+    ['reward','Fortune’s Favour',131,'hw_1260_-290','arcanaLoot',10,30,'additional Chest of Destiny loot rolls'],
+    ['sp','Written in the Stars',-104,'hw_-1260_-1050','arcanaUpgrade',2,9,'chance for a bonus upgrade card from a map trial'],
+    ['crown','Crown of the Sun',104,'hw_1260_-1050','arcanaAscend',4,13,'chance for a path chest to appear one tier higher']
+  ].map(([id,name,angle,anchor,key,minor,major,effect]:[string,string,number,string,string,number,number,string],i)=>{
+    const isSpawn=angle<0;
+    const node=(suffix:string,notable=false)=>{
+      const chance=notable?6:8, value=notable?major:minor;
+      return {suffix,type:notable?'notable':'minor',name:notable?name:name+' • Arcana',
+        desc:(isSpawn?'+'+chance+'% Arcana chance. ':'')+'+'+value+'% '+effect+'.',
+        mod:{...(isSpawn?{arcanaChance:chance}:{}),[key]:value/100}};
+    };
+    return {id:'c_arcana_'+id,league:'arcana',isSpawn,name,zone:i+1,...wheelAt(angle,1190),anchor,
+      nodes:[node('s0'),node('s1'),node('s2'),node('not',true)]};
+  }),
+
   {
     id:'c_exile_anarchy', league:'exile', isSpawn:true, name:'Anarchy', zone:6, ...wheelAt(-45, 1190), anchor:'hw_-600_-1240',
     nodes:[

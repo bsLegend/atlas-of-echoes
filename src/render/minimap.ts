@@ -447,11 +447,7 @@ function drawLeagueMarkers(
   for (const t of runtime.leagues.arcana?.trials || []) if (!t.done) {
     const x=mapX(t.x), y=mapY(t.y);
     if (visible && !visible(x,y)) continue;
-    target.save();
-    target.font=size+'px Georgia';
-    target.fillStyle='#e9bdff';
-    target.fillText('✧',x,y);
-    target.restore();
+    drawLeagueBadge(target,'arcana',x,y,size);
   }
   if (marker) drawMarker(marker.x, marker.y, runtime.mirage?.guards.size ? 'djinn' : 'mirage');
   if (runtime.mirage) {

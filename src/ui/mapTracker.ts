@@ -48,7 +48,7 @@ export const mobLabel = (mobs: number) => mobs > MOBS_SHOWN ? '>' + MOBS_SHOWN :
 
 let mirageArt = '';
 function badge(id: Tracked['id']) {
-  if (id === 'arcana') return '<i style="color:#d8b4fe">✧</i>';
+  if (id === 'arcana') return '<img alt="" src="./assets/leagues/arcana-badge.svg">';
   if (id === 'boss') return '<i class="tracker-skull" aria-hidden="true">\uE109</i>';
   if (id === 'mirage' && !mirageArt) {
     const canvas = document.createElement('canvas');

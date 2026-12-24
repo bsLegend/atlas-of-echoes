@@ -27,7 +27,7 @@ function duplicationLabel(pet, rank:number) {
 export function getPetPortraitUrl(petId) {
   const pet = (PACTSPIRITS as Record<string, any>)[petId];
   // Legacy portraits have opaque backgrounds that would obscure the silhouette.
-  const version = pet?.rarity === 'legendary' ? '?v=2' : '';
+  const version = petId==='lucia_arcana' ? '?v=3' : pet?.rarity === 'legendary' ? '?v=2' : '';
   return `assets/pets/${petId}.${pet?.imgExt || 'webp'}${version}`;
 }
 

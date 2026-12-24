@@ -1,4 +1,4 @@
-import { choices,dice,ended,inks,newPath,pick,suits,useCard } from '../../data/arcana';
+import { choices,dice,ended,newPath,pick,suits,useCard,type Path } from '../../data/arcana';
 import { book,enterArcana } from '../../engine/leagues/arcana';
 import { getLeagueBonuses } from '../../engine/leagues/shared';
 import { runtime } from '../../state/store';
@@ -8,63 +8,111 @@ import '../../styles/arcana.css';
 
 const button=(arg:string,label:string,disabled=false,cls='')=>
   `<button class="arpg-btn ${cls}" data-action="arcana" data-arg="${arg}" ${disabled?'disabled':''}>${label}</button>`;
-function chest(tier:number){
-  return `<b class="acChest tier${tier}" title="${suits[tier]} Chest of Destiny" style="color:${inks[tier]}"><i></i></b>`;
+
+function token(index:number,label='',cls=''){
+  return `<i class="acToken ${cls}" style="background-position:${index%4*100/3}% ${Math.floor(index/4)*100/3}%" title="${label}" aria-label="${label}"></i>`;
 }
-function tileArt(tile:string){
-  if(tile.startsWith('#')) return chest(+tile[1]);
-  if(tile==='Trap') return '<span title="Trap · lose one life">💔</span>';
-  if(tile.startsWith('+')) return '<span style="color:#ff658d">♥ '+tile+'</span>';
-  if(tile==='Finish') return '⚑';
-  const i=suits.indexOf(tile);
-  if(i>=0) return `<b style="color:${inks[i]}">⇧ ${tile}</b>`;
-  return tile?'⚄ '+tile:'';
+
+function die(value:string){
+  const n=Number(value);
+  const pips=[[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]][Math.abs(n)-1];
+  return `<i class="acCube ${value.startsWith('-')?'back':''}">${pips?pips.map(i=>
+    '<b style="grid-area:'+(1+Math.floor(i/3))+'/'+(1+i%3)+'"></b>').join(''):value==='?'?'?':'✦'}</i>`;
 }
+
+function art(v:string){
+  if(!v) return '';
+  if(v.startsWith('#')) return token(+v[1],suits[+v[1]]+' Chest of Destiny');
+  if(v==='Trap') return token(7,'Trap · lose one life');
+  if(v.startsWith('+')) return token(6,'Gain '+v[1]+' life')+'<em>'+v+'</em>';
+  if(v==='Finish') return token(15,'Finish');
+  const tier=suits.indexOf(v);
+  if(tier>=0) return token(7+tier,'Upgrade a '+v+' chest','upgrade');
+  return `<span class="acDiceArt">${die(v)}<em>${v.replaceAll(',',' · ')}</em></span>`;
+}
+
 function xy(i:number){
+  if(i<0) return {x:74,y:2310};
   const row=Math.floor(i/4),col=row%2?3-i%4:i%4;
-  return {x:310+(col-1.5)*93+(row%2?27:-27),y:120+(18-row)*94+(col-1.5)*42};
+  return {x:355+(col-1.5)*118+(row%2?34:-34),y:2320-row*118+(col-1.5)*52};
 }
-export function renderArcana(selected=-1,gifts=0){
+
+function board(p:Path,targets:number[]){
+  const points=[...Array.from({length:77},(_,i)=>xy(i-1))];
+  const route=points.map(({x,y})=>x+','+y).join(' ');
+  const tiles=points.map(({x,y},idx)=>{
+    const i=idx-1,here=p.pos===i,next=targets.includes(i);
+    const item=here?token(14,'Your position','hero')+`<strong>${token(6,'Lives')} ${p.hp}</strong>`:art(p.tiles[i]);
+    return `<div class="acTile ${here?'here':next?'landing':''}" style="left:${x}px;top:${y}px;z-index:${Math.round(y)}">
+      ${token(here?13:12,'','floor')}<div>${item}</div><small>${idx||'Start'}</small></div>`;
+  }).join('');
+  return `<div class="acBoard"><svg width="710" height="2570"><polyline points="${route}" stroke="#10091e" stroke-width="9"/>
+    <polyline points="${route}" stroke="#ae8d76" stroke-width="4"/><polyline points="${route}" stroke="#fff1b7" stroke-width="2" stroke-dasharray="3 7"/></svg>${tiles}</div>`;
+}
+
+function gallery(p:Path){
+  return `<aside><h3>Destiny</h3><span>${p.chests.length} / 7</span><ol>${Array.from({length:7},(_,i)=>{
+    const tier=p.chests[i];
+    return `<li>${tier==null?'✧':token(tier,suits[tier]+' chest')}</li>`;
+  }).join('')}</ol></aside>`;
+}
+
+function intro(notes:number){
+  return `<div class="acIntro"><img src="./assets/pets/lucia_arcana.png" alt="Lucia, Fool of Fate">
+    <article><small>✦ &nbsp; ARCANA &nbsp; ✦</small><h3>The Court of Destiny</h3>
+    <p>Win Tarot Trials in maps to collect Notes of Arcana. Spend 30 Notes to enter the path with two lives.</p>
+    <p>Land on a chest to claim it. Match a card to its colour to upgrade it. Broken hearts cost one life.</p>
+    <p>Reach the final space or lose your last heart to fight for your chests. Five deaths end the arena.</p>
+    <meter min="0" max="30" value="${Math.min(30,notes)}"></meter><small>${notes} / 30 Notes of Arcana</small></article></div>`;
+}
+
+function moveToken(root:HTMLElement,from:number,to:number){
+  const count=Math.abs(to-from);
+  if(!count || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const marker=root.querySelector('.acTile.here>div');
+  const end=xy(to);
+  const frames:Keyframe[]=[];
+  for(let i=0;i<=count;i++){
+    const at=xy(from+Math.sign(to-from)*i);
+    const delta=at.x-end.x, height=at.y-end.y;
+    frames.push({translate:delta+'px '+height+'px'});
+    if(i<count){
+      const next=xy(from+Math.sign(to-from)*(i+1));
+      frames.push({translate:(delta+next.x-end.x)/2+'px '+((height+next.y-end.y)/2-19)+'px'});
+    }
+  }
+  marker.animate(frames,{duration:count*135,easing:'ease-in-out'});
+  root.querySelector('.acDie .acCube')?.animate([{rotate:'-150deg',scale:.5},{rotate:'0deg',scale:1}],{duration:350});
+}
+
+export function renderArcana(selected=-1,gifts=0,from?:number){
   const b=book(), p=b.path, done=p&&ended(p), card=b.hand[selected];
-  const preview=p&&!done?Math.min(75,p.pos+p.die):-1;
   const root=document.getElementById('modal-arcana');
+  const targets=!p||done?[]:(dice.includes(card)?choices(card):[p.die])
+    .filter(n=>n>0||p.pos>0).map(n=>Math.max(0,Math.min(75,p.pos+n))).filter(i=>i!==p.pos);
   const controls=runtime.mode!=='hideout'?'Return to the hideout to play.':
-    !p?button('start','Begin · 30 Notes',b.notes<30):done?button('arena','Enter Court of Destiny') :
-      button('roll','⚄ '+p.die+' · Move',false,'acDie');
-  const path=p?.tiles.map((_,i)=>{
-    const {x,y}=xy(i),prev=xy(Math.max(0,i-1));
-    return `<path d="M${prev.x} ${prev.y} L${x} ${y}"/>`;
-  }).join('');
-  const tiles=p?.tiles.map((v,i)=>{
-    const {x,y}=xy(i);
-    return `<div class="acTile ${p.pos===i?'here':preview===i?'acLanding':''}" style="left:${x}px;top:${y}px">
-      <small>${i+1}</small>${tileArt(v)}${p.pos===i?'<strong>♥ '+p.hp+'<br>♟</strong>':''}</div>`;
-  }).join('');
-  const hand=b.hand.map((c,i)=>button('select '+i,tileArt(c),false,
+    !p?button('start','Begin · 30 Notes',b.notes<30):done?button('arena','Enter Court') :
+      button('roll',die(String(p.die))+'<span>Move '+p.die+'</span>',false,'acDie');
+  const hand=b.hand.map((c,i)=>button('select '+i,art(c),false,
     'acCard '+(i===selected?'acActive ':'')+(i>=b.hand.length-gifts?'acGift':''))).join('');
   let options='';
   if(card){
-    options=dice.includes(card)?choices(card).map(n=>button('play '+selected+' '+n,String(n),!p||done||p.pos<=0&&n<0)).join(''):
+    options=dice.includes(card)?choices(card).map(n=>button('play '+selected+' '+n,'Move '+n,!p||done||p.pos<=0&&n<0)).join(''):
       button('play '+selected,'Upgrade '+card+' → '+suits[suits.indexOf(card)+1],!p?.chests.includes(suits.indexOf(card)));
     options+=button('discard '+selected,'Discard');
   }
-  root.innerHTML=`<header><h2 class="font-arpg" id="arcTitle">✧ Tarot Path</h2>
-    <span>${b.notes} Notes of Arcana</span><button class="arpg-btn" data-action="close-modal">Close [Esc]</button></header>
-    <div class="acMain"><aside><h3 class="font-arpg">Destiny</h3>
-    ${p?`<p>♥ ${p.hp} · ${p.pos+1} / 76</p><p>${p.chests.length} / 7 chests</p>
-    ${p.chests.map(t=>'<div>'+chest(t)+' '+suits[t]+'</div>').join('')}`:''}
-    <p>Land on a chest or card to take it. Broken hearts cost one life. Match an upgrade to a chest of the same colour.</p>
-    <p>Keep up to ten cards. Use or discard one to make room.</p>
-    <p>Green and Blue pay immediately. Purple through Rainbow summon one to four trials. Entering spends your path.</p>
-    </aside><section class="acScroll">${p?`<div class="acBoard"><svg width="660" height="1940">${path}</svg>${tiles}</div>`:
-    `<div class="acIntro"><img src="./assets/pets/lucia_arcana.png" alt="Lucia"><h3 class="font-arpg">The Court of Destiny</h3>
-    Complete Tarot Trials in maps to earn Notes. Spend 30 to walk the 76 spaces of the Tarot Path with two lives. Reach the end or lose your last heart to fight for your chests.</div>`}</section></div>
-    <footer><div>${options|| (done?'Upgrade your chests before entering. Five deaths end the arena.': p?'The die lands on '+(preview+1)+'. Dice cards preserve the roll.':'Lucia needs a free hand slot for each starting die.')}</div>
-    <div><span>${b.hand.length}/10</span>${hand}${controls}</div></footer>`;
+  root.innerHTML=`<header><span>${p?'Space '+(p.pos+1)+' / 76':b.notes+' Notes of Arcana'}</span>
+    <h2 id="arcTitle" class="font-arpg">Tarot Path</h2>
+    <button class="arpg-btn" data-action="close-modal">Close [Esc]</button></header>
+    <div class="acMain">${p?gallery(p)+'<section class="acScroll">'+board(p,targets)+'</section>':intro(b.notes)}</div>
+    <footer><div class="acOptions">${options|| (done?'Make your final upgrades. Entering the Court spends this path.': p?'Land on the glowing space or play a card to change your move.':'Keep a free slot for each starting die from Lucia.')}</div>
+    <div class="acTray"><span>Hand<br>${b.hand.length} / 10</span><div class="acHand">${hand}</div>${controls}</div></footer>`;
   if(p){
-    const scroller=root.querySelector('.acScroll'),at=xy(Math.max(p.pos,0));
-    scroller.scrollTop=at.y-scroller.clientHeight*.65;
-    scroller.scrollLeft=at.x-scroller.clientWidth/2;
+    const scroller=root.querySelector('.acScroll'),at=xy(p.pos);
+    const scale=root.querySelector('.acBoard').getBoundingClientRect().width/710;
+    scroller.scrollTop=at.y*scale-scroller.clientHeight*.65;
+    scroller.scrollLeft=at.x*scale-scroller.clientWidth/2;
+    if(from!=null) moveToken(root,from,p.pos);
   }
 }
 export function arcanaAction(arg:string){
@@ -72,9 +120,10 @@ export function arcanaAction(arg:string){
   const [action,i,n]=arg.split(' '), b=book();
   if(action==='select') return renderArcana(+i);
   if(runtime.mode!=='hideout') return;
+  const from=b.path?.pos;
   let gifts=0;
   if(action==='start'&&!b.path&&b.notes>=30){
-    b.notes-=30;b.path=newPath();
+    b.notes-=30;b.path=newPath(getLeagueBonuses().arcanaAscend);
     gifts=Math.min(10-b.hand.length,getLeagueBonuses().arcanaRank);
     for(let k=0;k<gifts;k++) b.hand.push(pick(dice));
   } else if(action==='arena'&&b.path&&ended(b.path)){
@@ -82,5 +131,5 @@ export function arcanaAction(arg:string){
   } else if(action==='discard') b.hand.splice(+i,1);
   else if(action==='play') useCard(b,+i,+n);
   else if(action==='roll') useCard(b,-1);
-  saveGame();renderArcana(-1,gifts);
+  saveGame();renderArcana(-1,gifts,from);
 }

@@ -1,3 +1,4 @@
+import { arcanaScene } from './arcanaScene';
 import { hiddenTarot } from '../engine/leagues/arcana';
 import { effectBatch, modelInstances } from './instances';
 import { arrowGeometry, arrowMaterial, boundaryGeometry, boundaryStyle, bowShot, moteMaterial, pulseGeometry, shieldMaterial } from './combatArt';
@@ -396,6 +397,7 @@ export const Engine3D = {
         this._leaguePool('abyss');
         this._leaguePool('pit');
       }
+      if (leagues.arcana) for (const id of ['topHat','cavalier','sunRay','chargeRay','tarot'] as const) this._leaguePool(id);
       if (leagues.rituals?.length) this._leaguePool('ritual');
       if (runtime.deepEcho?.data.pillars) this._leaguePool('legion');
       if (leagues.legions?.length) for (const id of ['legion','hoard'] as const) this._leaguePool(id);
@@ -800,6 +802,12 @@ export const Engine3D = {
       rig.mat.dispose();
       this.enemyPool.delete(id);
     }
+    for (const trial of runtime.leagues?.arcana?.trials || []) {
+      if (trial.warden && !trial.spawned) {
+        const beast=trial.warden;
+        actors.mob(beast,Math.atan2(p.x-beast.x,p.y-beast.y),dt,t,pixelScale,enemyGlow);
+      }
+    }
     actors.finish(dt, pixelScale);
 
     // Elemental & stylized 3D Projectiles (oriented along travel direction)
@@ -924,6 +932,7 @@ export const Engine3D = {
           placeProp('breach', pr.x, pr.y, 48);
         }
       }
+      arcanaScene(placeProp,fx,t,dt);
       // BREACH: Closed Hand monoliths + Open purple filled ground zone + interior Clasped Hands
       runtime.leagues.breaches.forEach(br => {
         if (br.state === 'done') return;

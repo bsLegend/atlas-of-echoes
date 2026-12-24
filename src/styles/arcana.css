@@ -1,32 +1,70 @@
-#modal-arcana{--panel-height:760px;color:#e3ddfa;font-size:13px;background:radial-gradient(ellipse at 60% 48%,#462d84,#151235 58%,#070917)}
+#modalBackdrop #modal-arcana.arpg-panel {
+  --panel-height:800px;
+  color:#eee6ff;
+  font:13px Inter,sans-serif;
+  background:linear-gradient(180deg,#0b081dde,transparent 23%,transparent 73%,#080518f5),url('/assets/arcana-sky.png') center/cover;
+  overflow:hidden!important;
+}
 #modal-arcana:not(.hidden){display:flex;flex-direction:column}
-#modal-arcana header,.acMain,#modal-arcana footer>div{display:flex;align-items:center;gap:12px}
-#modal-arcana header{justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:10px}
-#modal-arcana .font-arpg{color:var(--gold);font-size:20px}
-.acMain{flex:1;min-height:0;align-items:stretch}
-.acMain aside{padding:16px;width:200px;overflow:auto;background:#08071766}
-.acMain aside p{margin:12px 0;color:#c4b8db}
-.acMain aside div{height:40px}
-.acScroll{flex:1;overflow:auto;background:linear-gradient(#1d1345cc,#20124ac9),url(./astrolabe.svg) center/contain no-repeat}
-.acIntro{margin:auto;max-width:440px;text-align:center;padding:22px;line-height:1.75;background:#0e0b26bf}
-.acIntro img{height:32vh;max-height:300px;margin:auto;object-fit:contain}
-.acBoard{width:660px;height:1940px;position:relative;margin:auto}
-.acBoard path{stroke:#cca5ff;stroke-width:4;opacity:.85}
-.acTile{display:grid;place-items:center;position:absolute;transform:translate(-50%,-50%);width:95px;height:52px;font-weight:bold;text-shadow:0 2px 3px #000;isolation:isolate}
-.acTile:before{content:'';position:absolute;inset:0;background:linear-gradient(160deg,#70548f,#120e24 41%,#332b4b);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);z-index:-1}
-.acTile small{position:absolute;top:31px;color:#beb3d1;font-size:10px}
-.acTile.acLanding:before{background:linear-gradient(160deg,#ffdf71,#613685 52%,#eba644)}
-.acTile.here:before{background:#087eb9}
-.acTile strong{position:absolute;bottom:15px;font-size:21px;text-align:center;color:#fff4af;line-height:24px;filter:drop-shadow(0 0 7px cyan)}
-.acChest{display:inline-block;width:35px;height:25px;border:3px solid currentColor;border-radius:10px 10px 3px 3px;background:linear-gradient(#fff5,currentColor 39%,#100e20 40%);box-shadow:0 0 12px currentColor;position:relative;vertical-align:middle}
-.acChest i{position:absolute;width:7px;height:10px;left:11px;top:7px;background:currentColor}
-.acChest.tier5{background:linear-gradient(120deg,#ff469b,#ffc133,#3ed,#9996ff)}
-#modal-arcana footer{border-top:1px solid var(--line);padding-top:6px}
-#modal-arcana footer>div{justify-content:center;min-height:38px;gap:5px;flex-wrap:wrap}
-#modal-arcana button{padding:5px 9px}
-#modal-arcana .acCard{width:64px;height:70px;font-size:12px;padding:2px;background:linear-gradient(145deg,#663664,#221746);border:1px solid var(--gold)}
-#modal-arcana .acActive{outline:2px solid cyan}
-#modal-arcana .acDie{color:#ffe59a;font-size:17px}
+#modal-arcana header,.acTray,.acOptions,.acHand,.acIntro{display:flex;align-items:center;gap:12px}
+#modal-arcana header{justify-content:space-between;padding:0 12px 10px;color:#e5ca93;border-bottom:1px solid var(--line)}
+#modal-arcana h2,.acIntro h3,.acMain h3{font:600 24px Cinzel,Georgia,serif;color:#ffdd9c;text-shadow:0 0 16px #fbbf2455}
+#modal-arcana h2{position:absolute;left:50%;transform:translateX(-50%);letter-spacing:.13em}
+#modal-arcana button{padding:7px 14px}
+.acMain{position:relative;min-height:0;flex:1}
+.acScroll{height:100%;overflow:auto;overscroll-behavior:contain;mask-image:linear-gradient(transparent,#000 7%,#000 94%,transparent)}
+.acBoard{width:710px;height:2570px;position:relative;margin:auto}
+.acBoard svg{fill:none;position:absolute;top:0;left:0}
+.acToken{display:inline-block;width:52px;height:52px;background:url('/assets/arcana-tokens.png') no-repeat;background-size:400% 400%;vertical-align:middle;filter:drop-shadow(0 3px 4px #070019)}
+.acTile{position:absolute;width:0;height:0;text-align:center}
+.acTile .floor{position:absolute;left:-51px;top:-35px;width:102px;height:70px;filter:drop-shadow(0 8px 4px #070015c9)}
+.acTile.landing .floor{filter:drop-shadow(0 0 5px #ffe4a1) drop-shadow(0 0 11px #ffae26) brightness(1.7)}
+.acTile .hero{width:86px;height:86px;filter:drop-shadow(0 0 9px #57ceff)}
+.acTile>div{position:absolute;bottom:-6px;left:0;transform:translateX(-50%);white-space:nowrap}
+.acTile strong{position:absolute;left:50%;transform:translateX(-50%);top:-24px;display:flex;align-items:center;gap:3px;padding:1px 10px;border:1px solid #e29b7a;border-radius:20px;background:#1a0d2f;font-size:16px}
+.acTile strong i{width:24px;height:24px}
+.acTile small{position:absolute;top:6px;left:0;transform:translateX(-50%);font:11px Georgia;color:#e6d1bc;text-shadow:0 1px 3px black}
+.acTile.here{z-index:3001!important}
+.acTile.landing{z-index:3000!important}
+.acTile.landing:after{content:'';position:absolute;inset:-33px -55px;border-radius:50%;box-shadow:0 0 15px #ffd47170;animation:acPulse 1.65s ease-in-out infinite alternate}
+@keyframes acPulse{to{opacity:.28;transform:scale(.88)}}
+.acTile .upgrade{width:45px;height:45px;transform:rotate(9deg)}
+.acTile em,.acDiceArt em{position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);font:bold 12px Inter,sans-serif;color:#fff4c2;text-shadow:0 2px 3px black;white-space:nowrap;background:#140820dc;border-radius:5px;padding:1px 4px}
+.acMain aside{position:absolute;top:50%;left:28px;transform:translateY(-50%);z-index:3;text-align:center;color:#ffda90;text-shadow:0 2px 3px #100526}
+.acMain aside h3{font-size:15px;letter-spacing:.08em}
+.acMain ol{padding:0;list-style:none;margin:12px auto;width:1px;background:var(--line);display:flex;flex-direction:column;align-items:center;gap:16px}
+.acMain li{flex:none;display:grid;place-items:center;width:42px;height:42px;background:#110d28ba;border:1px solid #bc975a;border-radius:50%;box-shadow:0 0 0 4px #120e27,0 0 0 5px #a3814f73}
+.acMain li i{width:46px;height:46px;margin:-3px}
+.acIntro{height:100%;justify-content:center;overflow:auto;line-height:1.75}
+.acIntro img{height:98%;max-width:48%;object-fit:contain;filter:drop-shadow(0 0 28px #9962ff55)}
+.acIntro article{width:370px;padding:22px;border-block:1px solid var(--line);background:linear-gradient(90deg,transparent,#140c30cf,transparent)}
+.acIntro p{margin:13px 0}
+.acIntro small{letter-spacing:.12em;color:#e8c794}
+.acIntro meter{width:100%;display:block;margin:10px 0}
+.acIntro meter::-webkit-meter-bar{background:#1b102d;border:1px solid #ae824a}
+.acIntro meter::-webkit-meter-optimum-value{background:linear-gradient(90deg,#7525cb,#efbaff)}
+#modal-arcana footer{border-top:1px solid var(--line);flex:none}
+.acOptions{min-height:42px;justify-content:center;color:#d9ccea;flex-wrap:wrap;gap:4px}
+.acTray{justify-content:center;min-height:90px;color:#f6d79e;text-align:center}
+.acHand{gap:4px;flex-shrink:1;min-width:0;overflow:auto;padding:7px 5px}
+.acTray>span,.acTray>button{flex:none}
+#modal-arcana .acCard{flex:none;width:66px;height:83px;position:relative;padding:0;background:linear-gradient(145deg,#46246b,#110e28);border:1px solid #bf9662;box-shadow:inset 0 0 0 3px #201131,inset 0 0 0 4px #ccac7866;border-radius:5px}
+#modal-arcana .acCard:hover,#modal-arcana .acActive{outline:2px solid #fde2a5;transform:translateY(-4px)}
+.acCard .upgrade{width:64px;height:76px}
+.acDiceArt{display:inline-grid;place-items:center;position:relative;min-height:52px}
+.acCube{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:5px;width:34px;height:34px;gap:2px;box-sizing:border-box;transform:rotate(-12deg) translateY(-4px);border:1px solid #fff6c1;border-radius:7px;background:linear-gradient(145deg,#fff1ad,#fbb72d 70%,#df7316);box-shadow:0 4px #8f4309,0 0 13px #ffc22c88;color:#3b1736;font:bold 20px/21px Georgia}
+.acCube.back{background:linear-gradient(145deg,#ede7ff,#ac84ff);box-shadow:0 4px #55238d,0 0 13px #ac62ff88}
+.acCube b{border-radius:100%;background:#341335;box-shadow:inset 0 1px 2px #09020a}
+.acCard .acCube{margin-bottom:10px}
+#modal-arcana .acDie{display:grid;place-items:center;width:93px;height:87px;background:radial-gradient(#ffe69e42,#29122f 68%);border:1px solid #ddb375;border-radius:50%;padding:10px 0 4px}
+.acDie .acCube{width:43px;height:43px;padding:7px;gap:3px}
 .acGift{animation:arcGift 1.4s ease-out}
-@keyframes arcGift{from{transform:translateY(-110px) rotate(25deg);box-shadow:0 0 55px gold}}
-@media(max-width:720px){.acMain aside{width:105px;padding:4px}#modal-arcana .acCard{height:44px;width:48px;font-size:10px}#modal-arcana footer{max-height:35vh;overflow:auto}}
+@keyframes arcGift{0%{transform:translateY(-75px) rotate(25deg);box-shadow:0 0 55px gold}60%{box-shadow:0 0 20px gold}}
+@media(max-height:740px){.acMain aside{zoom:.72}.acTray{zoom:.85}.acIntro article{font-size:11px;line-height:1.35}}
+@media(max-width:850px){.acBoard{zoom:.82}.acMain aside{left:6px;zoom:.78}.acScroll{margin-left:64px}}
+@media(max-width:610px){
+  #modal-arcana{padding:13px}#modal-arcana h2{font-size:14px;letter-spacing:0}#modal-arcana header{font-size:10px;padding:4px}
+  .acBoard{zoom:.49}.acMain aside{left:0;zoom:.67}.acScroll{margin-left:48px}
+  .acTray{gap:4px;zoom:.78}.acOptions{font-size:11px;text-align:center}
+  #modal-arcana button{padding:4px 6px}.acIntro{gap:0;position:relative}.acIntro img{position:absolute;opacity:.24;max-width:100%}.acIntro article{position:relative;font-size:12px;padding:8px}
+}

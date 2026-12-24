@@ -8,15 +8,16 @@ export function chestMultiplier(rank:number,roll:number){
   if(rank===2) return roll<.38 ? 3 : 1;
   return rank===1 && roll<.24 ? 2 : 1;
 }
-export const randomCard = () => Math.random()<.54 ? pick(dice) : pick(['Blue','Blue','Purple','Purple','Gold','Red']);
-export function newPath(){
+export const upgradeCard = () => pick(['Blue','Blue','Purple','Purple','Gold','Red']);
+export const randomCard = () => Math.random()<.54 ? pick(dice) : upgradeCard();
+export function newPath(ascend=0){
   const tiles = Array.from({length:76},(_,i)=>{
     const r=Math.random();
     if(i===75) return 'Finish';
     if(r<.13) return 'Trap';
     if(r<.18) return Math.random()<.8?'+1':'+2';
     if(r<.5) return randomCard();
-    if(r<.83) return '#'+pick([0,0,0,1,1,1,2,2,3,3,4,5]);
+    if(r<.83) return '#'+Math.min(5,pick([0,0,0,1,1,1,2,2,3,3,4,5])+Number(Math.random()<ascend));
     return '';
   });
   return {tiles,pos:-1,hp:2,die:roll(),chests:[] as number[]};

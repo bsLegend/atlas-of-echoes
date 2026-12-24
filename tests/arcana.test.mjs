@@ -178,3 +178,36 @@ test('the last Devil leaves a timed four-way burst while Stars and Sun end with 
     assert.equal(new Set(t.hazards.map(h=>h.vx+','+h.vy)).size,4);
   }
 });
+const {ATLAS_CLUSTERS,ATLAS_NODES,ATLAS_NODE_MAP,ATLAS_BASE_SPAWN_CHANCE}=await load('data/atlasTree');
+test('Arcana has three mirrored pairs on the outer highway and keeps old allocations',()=>{
+  const arc=ATLAS_CLUSTERS.filter(c=>c.league==='arcana');
+  assert.equal(arc.length,6);
+  assert.equal(arc.filter(c=>c.isSpawn).length,3);
+  assert.ok(ATLAS_NODE_MAP.c_arcana_sp_not && ATLAS_NODE_MAP.c_arcana_reward_not);
+  for(const w of arc){
+    assert.ok(arc.some(v=>w.cx===-v.cx&&w.cy===v.cy&&w.isSpawn!==v.isSpawn));
+    assert.ok(ATLAS_NODE_MAP[w.anchor].links.includes(w.id+'_s0'));
+    assert.equal(w.nodes.length,4);
+    for(const other of ATLAS_CLUSTERS) if(other!==w)
+      assert.ok(Math.hypot(w.cx-other.cx,w.cy-other.cy)>130,other.id);
+  }
+  const allocations=ATLAS_NODES.filter(n=>n.league==='arcana').map(n=>n.id);
+  const bonus=getLeagueBonuses(null,allocations);
+  assert.equal(ATLAS_BASE_SPAWN_CHANCE+bonus.arcanaChance,100);
+  assert.ok(bonus.arcanaDice&&bonus.arcanaUpgrade&&bonus.arcanaCard);
+  assert.ok(bonus.arcanaAscend&&bonus.arcanaLoot&&bonus.arcanaRarity);
+});
+
+test('the Emperor keeps the center and both ends of his rotating diameter hit',()=>{
+  for(const sign of [-1,0,1]){
+    const t=activate('Emperor');
+    const m=t.mobs[0];
+    current().arena={phase:'fight',chests:[2],index:0,deaths:0,protection:20};
+    m.x+=90;
+    const angle=1.11*.65+(sign===0?Math.PI/2:sign<0?Math.PI:0);
+    r.player.x=t.x+250*Math.cos(angle);r.player.y=t.y+250*Math.sin(angle);
+    updateArcana(1.1);
+    assert.deepEqual([m.x,m.y],[t.x,t.y]);
+    assert.equal(t.next>0,sign!==0);
+  }
+});

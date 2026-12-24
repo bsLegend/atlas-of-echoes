@@ -28,6 +28,15 @@ export function variation(id: number | string) {
 }
 
 function family(e: Enemy): Family {
+  switch(e.tarot?.face){
+    case 'Emperor': return 'imperator';
+    case 'Devil': return 'ravager';
+    case 'Stars': return 'weaver';
+    case 'Sun': return 'champion';
+    case 'Judgement': return 'cultist';
+    case 'Hermit': return 'ghoul';
+    case 'Hanged Man': return e.tarotWarden?'behemoth':'brute';
+  }
   if (e.isRealmBoss === 'legion') return 'imperator';
   if (e.isRealmBoss === 'breach') return 'archon';
   if (e.rogueExile && e.type==='stalker') return 'husk';
@@ -61,6 +70,7 @@ const bossGlow = {
 };
 
 function accent(e: Enemy) {
+  if(e.tarot) return ({Emperor:0xffad39,Devil:0xff1934,Sun:0xff690d,Judgement:0x82cfff})[e.tarot.face] ?? 0xca82ff;
   if (e.isRealmBoss) return undefined;
   if (e.isBoss) return bossGlow[e.biomeId];
   if (e.rogueExile) return parseInt(e.rogueExile.color.slice(1),16);

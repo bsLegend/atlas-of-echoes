@@ -4,6 +4,7 @@ import { floorPlan, planArea, stationColors } from './sanctuary';
 import { TILE_SIZE } from '../data/constants';
 
 import { CURRENCIES } from '../data/currencies';
+import { dropTier } from '../data/lootTiers';
 import { drawLeagueBadge, type LeagueArt } from './leagueArt';
 import { ATLAS_LEAGUE_META } from '../data/atlasTree';
 import { courtPedestals } from '../data/arcana';
@@ -68,14 +69,14 @@ export function getMinimapLootMarker(l) {
       if (ut <= 1) return { shape:'star', color: ut === 0 ? '#fde047' : '#fb923c', r:6 };
       return { shape:'circle', color:'#f97316', r:4.4 };
     }
-    const lt = it.lootTier || 1;
+    const lt = dropTier(it);
     if (it.rarity === 'rare') {
-      if (lt >= 5) return { shape:'star', color:'#f43f5e', r:6 };
-      if (lt === 4) return { shape:'circle', color:'#f59e0b', r:4.0 };
+      if (lt === 1) return { shape:'star', color:'#f43f5e', r:6 };
+      if (lt === 2) return { shape:'circle', color:'#f59e0b', r:4.0 };
       if (lt === 3) return { shape:'circle', color:'#a855f7', r:3.8 };
       return { shape:'circle', color:'#facc15', r:3.2 };
     }
-    if (it.rarity === 'magic' && lt >= 4) return { shape:'circle', color:'#60a5fa', r:3.0 };
+    if (it.rarity === 'magic' && lt <= 2) return { shape:'circle', color:'#60a5fa', r:3.0 };
   }
   return null;
 }

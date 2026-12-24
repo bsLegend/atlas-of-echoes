@@ -19,7 +19,7 @@ const { setState } = await load('state/store');
 const { skillBaseCrit, getPlayerStats, computeSkillCastParams, computeSkillDamageBreakdown } = await load('state/stats');
 const { renderItemCardHtml, showTooltip } = await load('ui/tooltip');
 const { applyOrbMutation, getHinekoraPreview, applyForeseenSnapshot } = await load('ui/modals/crafting');
-const { monsterLootBonus, rollDrop, rollCurrency } = await load('engine/dropRoll');
+const { monsterLootBonus, rollDrop, rollCurrency, rollGroundTier, rollLootTier, computeTieredDropChance } = await load('engine/dropRoll');
 const {mitigateElements} = await load('engine/ascendancyEffects');
 const { castSkill } = await load('engine/combat');
 const { STAT_META } = await load('data/statsMeta');
@@ -222,6 +222,66 @@ test('every equipment pool respects level gates, caps and families through craft
     check(item);
     for (const rarity of ['magic','rare']) check(makeItem(slot,rarity,level,0,{...opts,rarityBonus:100}));
   }
+});
+
+test('drop tiers cull weaker affixes but never exceed the item level or lose affixes',()=>{
+  const slots = [...Object.keys(weapons).map(weaponType=>['weapon',{weaponType}]),
+    ...['quiver','focus','shield'].map(offhandType=>['offhand',{offhandType}]),
+    ...['helm','boots','chest','gloves','ring1','belt','amulet'].map(s=>[s,{}])];
+  for (const [slot,opts] of slots) for (const level of [1,45,60,85]) for (let lootTier=1;lootTier<=5;lootTier++) for (const rarity of ['magic','rare']) {
+    const item = makeItem(slot,rarity,level,0,{...opts,lootTier});
+    assert.equal(item.lootTier,lootTier);
+    check(item);
+    for (const m of item.mods) {
+      const legal = affixPool(item).find(a=>a.stat===m.stat && a.kind===m.kind).tiers.filter(t=>t.minILvl<=level);
+      assert.ok(m.tier<=Math.max(lootTier,Math.min(...legal.map(t=>t.tier))),slot+' '+m.stat+' T'+m.tier);
+    }
+  }
+  const caster = makeItem('weapon','rare',85,0,{weaponType:'wand_1h',lootTier:1});
+  assert.ok(!/QUALITY|\[T1\]/.test(renderItemCardHtml(caster)));
+  for (const rarity of ['normal','unique']) assert.ok(!('lootTier' in makeItem('helm',rarity,85,0,{lootTier:1})));
+  assert.ok(!('lootTier' in makeItem('helm','rare',85)));
+});
+
+test('Item Rarity raises tier conversion and the share of T1 and T2',t=>{
+  assert.equal(rollGroundTier('normal',1000),undefined);
+  assert.equal(rollGroundTier('unique',1000),undefined);
+  for (const [rarity,base,cap] of [['magic',.06,.45],['rare',.14,.78]]) {
+    let last = 0;
+    for (const iir of [0,100,400,2000]) {
+      const chance = computeTieredDropChance(iir,rarity);
+      assert.ok(chance>last && chance<cap+1e-9);
+      if (!iir) assert.ok(Math.abs(chance-base)<1e-9);
+      last = chance;
+    }
+  }
+  let sample;
+  t.mock.method(Math,'random',()=>sample);
+  const shares = iir=>{
+    const n = Array(6).fill(0);
+    for (let i=0;i<5000;i++) { sample=(i+.5)/5000; n[rollLootTier(iir)]++; }
+    return n;
+  };
+  const low = shares(0), high = shares(300);
+  assert.deepEqual(low.slice(1),[100,350,800,1500,2250]);
+  assert.ok(high[1]>2*low[1] && high[2]>low[2] && high[5]<low[5] && high[1]<high[2]);
+});
+
+test('monster drops carry tiers driven by player and map rarity, not the monster bonus',()=>{
+  const share = (rarityBonus,monster)=>{
+    let tiered=0, total=0;
+    for (let i=0;i<60000;i++) {
+      const {item} = rollDrop({monster,rarityBonus,level:80,classId:'ranger',dropMult:1,opts:{},pb:{}});
+      if (!item) continue;
+      if (!['magic','rare'].includes(item.rarity)) { assert.equal(item.lootTier,undefined); continue; }
+      if (item.rarity!=='rare') continue;
+      total++; tiered += Number(item.lootTier>=1 && item.lootTier<=5);
+    }
+    return tiered/total;
+  };
+  assert.ok(Math.abs(share(1)-computeTieredDropChance(0,'rare'))<.05);
+  assert.ok(Math.abs(share(3)-computeTieredDropChance(200,'rare'))<.05);
+  assert.ok(Math.abs(share(1,{multiplier:3.5,iiq:0,iir:400})-computeTieredDropChance(0,'rare'))<.05);
 });
 
 test('Regal preserves Magic rolls, adds one legal affix and matches its preview',()=>{

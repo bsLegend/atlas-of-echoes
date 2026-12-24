@@ -20,7 +20,7 @@ import { cloneDroppedItem } from '../../engine/loot';
 import { audio } from '../../render/audio';
 
 import { rerollAuraMods } from '../../data/watchersEye';
-import { LOOT_TIERS, fillAffixes, getVaalPool, getDisplaySlotName, getItemIconHtml, isItemFractured, normalizeItem, rebuildItemStats, rollAffixValue, rollUniqueStats, rollVaalImplicit, uniqueWeaponLines } from '../../state/items';
+import { fillAffixes, getVaalPool, getDisplaySlotName, getItemIconHtml, isItemFractured, normalizeItem, rebuildItemStats, rollAffixValue, rollUniqueStats, rollVaalImplicit, uniqueWeaponLines } from '../../state/items';
 
 import { saveGame } from '../../state/save';
 
@@ -996,9 +996,6 @@ export function renderCraftBench() {
           <button data-action="desecrate-item" data-ancient="1" ${canAncBone?'':'disabled'} title="Replaces 1 random modifier with a high-tier unrevealed Desecrated modifier" class="arpg-btn rounded py-1 font-semibold text-emerald-300">\uE109 Ancient Bone (${c.ancient_bone||0})</button>
         </div>`}
     </div>` : '';
-  const craftTierTag = (it.rarity !== 'unique' && Number(it.lootTier || 1) >= 2)
-    ? ` <span style="color:${LOOT_TIERS[it.lootTier].color}">Q${it.lootTier}</span>`
-    : '';
   let hinekoraWinHtml = '';
   if (!isLocked && it.foreseeing) {
     const canApplySel = !!(selOrb && (c[selOrb] || 0) >= 1);
@@ -1092,7 +1089,7 @@ export function renderCraftBench() {
     ${recipes ? '<button class="bench-jump arpg-btn w-full py-2 text-sm text-cyan-200" data-action="bench-jump">Jump to crafted modifiers ↓</button>' : `<div class="text-xs text-slate-400">Crafted modifiers unavailable · ${blocked}</div>`}
     <div class="flex items-center justify-between min-h-[26px] text-[10.5px] font-mono text-slate-300 uppercase">
       ${['magic', 'rare'].includes(it.rarity) ? '<button type="button" data-action="modifier-index" aria-haspopup="dialog" class="arpg-btn rounded px-2 py-1 text-xs text-amber-200">\uE11B Modifier Index</button>' : '<span>Rarity &amp; Affixes</span>'}
-      <span>${it.rarity}${craftTierTag} • ${it.rarity==='unique'?'Unique':modCount+(it.rarity==='magic'?'/2 Mods':it.jewel?'/4 Mods':'/6 Mods')}</span>
+      <span>${it.rarity} • ${it.rarity==='unique'?'Unique':modCount+(it.rarity==='magic'?'/2 Mods':it.jewel?'/4 Mods':'/6 Mods')}</span>
     </div>
     <div class="flex items-center gap-2.5 bg-black/55 p-2.5 rounded-lg border border-slate-700/80">
       ${getItemIconHtml(it, 'w-12 h-12')}

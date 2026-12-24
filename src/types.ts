@@ -119,6 +119,7 @@ export interface Item {
   ilvl: number;
   /** Rolled maximum Energy granted while equipped. */
   energy?: number;
+  /** Ground-only drop tier: 1 = T1 (rarest, strongest) to 5. Absent when untiered, and deleted on pickup. */
   lootTier?: number;
   utier?: number;
   /** Permanent, distinct shrine IDs rolled on the Djinn’s Sash. */

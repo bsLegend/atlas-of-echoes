@@ -30,7 +30,7 @@ import { getSkillSockets, getSuppProjMods, projectileCount, projectileSpeedMulti
 import { skillDetails, skillSummary, skillTagPills } from './skillDetails';
 
 import { boneText, jewelModifier, jewelDetails } from './jewels';
-import { uniqueAffixes, LOOT_TIERS, getDisplaySlotName, getItemIconHtml, isItemFractured, isRingSlot, normalizeItem } from '../state/items';
+import { uniqueAffixes, getDisplaySlotName, getItemIconHtml, isItemFractured, isRingSlot, normalizeItem } from '../state/items';
 
 import { skillBaseCrit, computeSkillCastParams, computeSkillDamageBreakdown, computeWinterOrbFireRate, estimateWinterOrbOverlap, getPlayerStats, winterOrbMaxStages } from '../state/stats';
 
@@ -252,8 +252,6 @@ export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
   const { implicitsHtml, explicitHtml } = renderAffixGroups(it, showRollRanges, opts.affixChanges);
   const ut = it.rarity === 'unique' ? UNIQUE_TIERS[it.utier ?? 2] : null;
   const uTierBadge = ut ? `<span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider mb-1 utier-${ut.id}">${ut.label}</span>` : '';
-  const ltSpec = (it.rarity !== 'unique' && (it.lootTier || 1) >= 2) ? LOOT_TIERS[it.lootTier] : null;
-  const sTierBadge = ltSpec ? `<span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider mb-1 bg-black/80 border" style="color:${ltSpec.color};border-color:${ltSpec.color}88">QUALITY ${ltSpec.id}</span>` : '';
   const fracBadge = isItemFractured(it) ? `<span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider mb-1 ml-1 bg-amber-950/90 border border-amber-400/70 text-amber-300">\uE100 FRACTURED</span>` : '';
   const lockBadge = it.locked ? `<span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider mb-1 ml-1 bg-amber-950/90 border border-amber-400/70 text-amber-300">\uE103 LOCKED</span>` : '';
   const slotLabel = it.jewel || it.fx === 'whispers_of_infinity' ? it.baseName : weapons[it.weaponType]?.[0] || it.offhandType || getDisplaySlotName(it.slot);
@@ -266,7 +264,7 @@ export function renderItemCardHtml(it, opts: Record<string, any> = {}) {
       ${getItemIconHtml(it, 'w-12 h-12')}
       <div class="min-w-0 flex-1">
         ${badgeLabel ? `<div class="text-[9px] font-bold tracking-widest uppercase text-amber-200/80 mb-0.5">${badgeLabel}</div>` : ''}
-        ${uTierBadge}${sTierBadge}${fracBadge}${lockBadge}
+        ${uTierBadge}${fracBadge}${lockBadge}
         <div class="font-arpg font-bold text-sm leading-tight truncate">${it.name}</div>
         <div class="flex items-end justify-between gap-2 mt-0.5 text-[10px]">
           <div class="min-w-0">

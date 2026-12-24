@@ -135,7 +135,7 @@ function draw(keepPosition:boolean) {
   const rules = filterRules();
   const terms = search().value.trim().toLowerCase().split(/\s+/);
   matches = rules.filter(r => (category === 'All' || r.category === category)
-    && terms.every(t => [r.category, r.group, r.name, r.entry.item?.slot, 'q' + (r.entry.item?.lootTier ?? '')].join(' ').toLowerCase().includes(t)));
+    && terms.every(t => [r.category, r.group, r.name, r.entry.item?.slot].join(' ').toLowerCase().includes(t)));
   el('filterPresets').innerHTML = LOOT_FILTER_ORDER.map(id => {
     const f = LOOT_FILTERS[id];
     return tab('preset', id, f.label + (customized(id) ? ' *' : ''), id === preset, f.cls);

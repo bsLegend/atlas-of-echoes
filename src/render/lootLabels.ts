@@ -1,7 +1,15 @@
+import { dropTier, UNTIERED } from '../data/lootTiers.ts';
+
 const GAP = 4;
 export const LABEL_HEIGHT = 16;
 const EPSILON = 1e-7;
 const STEP = LABEL_HEIGHT + GAP;
+
+/** Tier prefix of a ground label, such as "[T2] ". */
+export function lootTierTag(item) {
+  const tier = dropTier(item);
+  return tier < UNTIERED ? `[T${tier}] ` : '';
+}
 
 type Label = { drop: object, x: number, y: number, width: number };
 

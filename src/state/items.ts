@@ -1,4 +1,5 @@
 import { tagsForStats } from '../data/modTags';
+import { cullAffixTiers, LOOT_TIERS } from '../data/lootTiers';
 import { wandTiers } from '../data/wandAffixes';
 import { metaNames } from '../data/bench';
 import { baseNames, offhandBases } from '../data/gearBases';
@@ -86,12 +87,10 @@ export function getItemIconHtml(it, sizeCls = 'w-11 h-11') {
   if (!it) return `<div class="${sizeCls} rounded-md border border-slate-800 bg-black/70 flex items-center justify-center text-slate-600 text-xs">—</div>`;
   const { src, fallback } = itemIcon(it);
   const ut = it.rarity === 'unique' ? UNIQUE_TIERS[it.utier ?? 2] : null;
-  const lt = it.rarity !== 'unique' ? (it.lootTier || 1) : 1;
-  const ltSpec = lt >= 2 ? LOOT_TIERS[lt] : null;
   const modCount = Array.isArray(it.mods) ? it.mods.length : 0;
   const topLeftBadge = ut
     ? `<span class="absolute top-0.5 left-0.5 text-[8px] font-bold px-1 rounded utier-${ut.id}">T${ut.id}</span>`
-    : (ltSpec ? `<span class="absolute top-0.5 left-0.5 text-[8px] font-bold px-1 rounded bg-black/90 border" style="color:${ltSpec.color};border-color:${ltSpec.color}88">${ltSpec.tag}</span>` : '');
+    : '';
   const bottomRightBadge = !ut && modCount > 0
     ? `<span class="absolute bottom-0.5 right-0.5 text-[8px] font-mono px-1 rounded bg-black/85 border border-slate-600 text-slate-200">${modCount}M</span>`
     : '';
@@ -111,31 +110,11 @@ export function getItemIconHtml(it, sizeCls = 'w-11 h-11') {
   </div>`;
 }
 
-export const LOOT_TIERS = {
-  1: { id:1, label:'Quality 1', tag:'',   color:'#94a3b8', rollFloor:0.00, luckyRolls:1, minRareMods:4 },
-  2: { id:2, label:'Quality 2', tag:'Q2', color:'#38bdf8', rollFloor:0.28, luckyRolls:2, minRareMods:4 },
-  3: { id:3, label:'Quality 3', tag:'Q3', color:'#a855f7', rollFloor:0.50, luckyRolls:2, minRareMods:4 },
-  4: { id:4, label:'Quality 4', tag:'Q4', color:'#f59e0b', rollFloor:0.70, luckyRolls:3, minRareMods:5 },
-  5: { id:5, label:'Quality 5', tag:'Q5', color:'#f43f5e', rollFloor:0.86, luckyRolls:4, minRareMods:5 }
-};
-
-
-export function rollLootTier(rarity, _ilvl = 1, rarityBonus = 1, tierBoost = 0) {
-  if (rarity === 'normal' || rarity === 'unique') return 1;
-  const boost = Math.min(2.6, 1 + Math.max(0, rarityBonus - 1) * 0.35 + Math.max(0, tierBoost) * 0.55);
-  const r = Math.random();
-  if (r < Math.min(0.14, 0.018 * boost)) return 5;
-  if (r < Math.min(0.32, 0.065 * boost)) return 4;
-  if (r < Math.min(0.55, 0.18 * boost))  return 3;
-  if (r < Math.min(0.80, 0.40 * boost))  return 2;
-  return 1;
-}
-
-export function rollLuckyRange(min, max, lootTier = 1) {
-  const tierSpec = LOOT_TIERS[Math.max(1, Math.min(5, lootTier || 1))] || LOOT_TIERS[1];
-  const floorMin = Math.min(max, Math.round(min + (max - min) * tierSpec.rollFloor));
+export function rollLuckyRange(min, max, lootTier?: number) {
+  const { rollFloor, luckyRolls } = LOOT_TIERS[lootTier] || { rollFloor:0, luckyRolls:1 };
+  const floorMin = Math.min(max, Math.round(min + (max - min) * rollFloor));
   let best = floorMin;
-  for (let i = 0; i < tierSpec.luckyRolls; i++) {
+  for (let i = 0; i < luckyRolls; i++) {
     const v = floorMin + Math.floor(Math.random() * (max - floorMin + 1));
     if (v > best) best = v;
   }
@@ -204,22 +183,22 @@ function weighted<T>(pool:T[], weight:(entry:T)=>number): T {
   return pool.find((_,i)=>(roll -= weights[i]) < 0) || pool[pool.length-1];
 }
 
-export function rollAffixValue(it, mod, quality=1) {
+export function rollAffixValue(it, mod) {
   if (mod.fractured) return;
-  if (mod.bonus) rollAffixValue(it,mod.bonus,quality);
+  if (mod.bonus) rollAffixValue(it,mod.bonus);
   const {min,max} = mod;
   const t = it.weaponType==='wand_1h' && wandTiers[mod.stat]?.find(t=>t.tier===mod.tier && t.min===min && t.max===max);
   if (t && t.highMin!=null) {
-    mod.val = mod.value = rollLuckyRange(min,t.lowMax,quality);
-    mod.damageMax = rollLuckyRange(t.highMin,max,quality);
+    mod.val = mod.value = rollLuckyRange(min,t.lowMax);
+    mod.damageMax = rollLuckyRange(t.highMin,max);
     return;
   }
   // Split the tier around its midpoint so the two rolls stay ordered.
   if (it.slot === 'weapon' && localDamageTypes.has(mod.stat) && min < max) {
     const mid = Math.floor((min+max)/2);
-    mod.val = rollLuckyRange(min,mid,quality);
-    mod.damageMax = rollLuckyRange(mid+1,max,quality);
-  } else mod.val = rollLuckyRange(min,max,quality);
+    mod.val = rollLuckyRange(min,mid);
+    mod.damageMax = rollLuckyRange(mid+1,max);
+  } else mod.val = rollLuckyRange(min,max);
   mod.value = mod.val;
 }
 
@@ -236,7 +215,7 @@ function rollAffixTier(tiers: EquipmentTier[], bias: number) {
   return weighted(tiers, t => t === top ? 2 * topWeight : weight(t) * lowerScale);
 }
 
-export function fillAffixes(it, count:number, quality=1, rarityBonus=1, classId='') {
+export function fillAffixes(it, count:number, lootTier?:number, rarityBonus=1, classId='') {
   if (it.jewel) {
     const cap = it.rarity==='rare' ? 2 : 1;
     const pool = jewelPool(it);
@@ -247,7 +226,8 @@ export function fillAffixes(it, count:number, quality=1, rarityBonus=1, classId=
         (!a.notable || (notables.length < clusterSize(it) && (a.kind!=='suffix' || !notables.some(n=>n.kind==='suffix')))));
       if (!choices.length) break;
       const {stat,kind,min,max} = weighted(choices,a=>a.notable ? 2 : 1);
-      const val = rollLuckyRange(min,max,quality);
+      // Jewel modifiers have a single tier, so the drop tier raises their roll instead.
+      const val = rollLuckyRange(min,max,lootTier);
       it.mods.push({id:stat,affixId:stat,stat,statKey:stat,kind,min,max,val,value:val,tier:1});
     }
     return;
@@ -257,17 +237,17 @@ export function fillAffixes(it, count:number, quality=1, rarityBonus=1, classId=
   const bias = Math.min(0.35,Math.max(0,rarityBonus-1)*0.08);
   const wand = it.weaponType==='wand_1h';
   const pool = affixPool(it).filter(a=>a.tiers[0].minILvl <= it.itemLevel)
-    .map(a=>({...a,eligible:a.tiers.filter(t=>t.minILvl<=it.itemLevel)}));
+    .map(a=>({...a,eligible:cullAffixTiers(a.tiers.filter(t=>t.minILvl<=it.itemLevel),lootTier)}));
   while (it.mods.length < Math.min(count,2*cap)) {
     const choices = pool.filter(a=>it.mods.filter(m=>m.kind === a.kind).length < cap &&
       !it.mods.some(m=>m.affixId === a.affixId));
     if (!choices.length) break;
     const a = weighted(choices,a=>(wand ? a.eligible.reduce((sum,t)=>sum+t.weight,0) : a.tiers.length < 5 ? 0.06 : 1) *
-      (quality >= 2 && preferred.includes(a.stat) ? 1.5 : 1));
+      (lootTier && preferred.includes(a.stat) ? 1.5 : 1));
     const {tier,min,max,bonus} = wand ? weighted(a.eligible,t=>t.weight) : rollAffixTier(a.eligible,bias);
     const mod = {id:a.stat,affixId:a.affixId,stat:a.stat,statKey:a.stat,kind:a.kind,tier,min,max,
       ...(bonus && {bonus:{...bonus}})};
-    rollAffixValue(it,mod,quality);
+    rollAffixValue(it,mod);
     it.mods.push(mod);
   }
 }
@@ -387,7 +367,7 @@ export function attachWeaponBase(it, roll?: number) {
     // Replace legacy family implicits without disturbing corruption or sequence rewards.
     it.implicits = it.implicits.filter(m => m.source !== 'base');
     for (const mod of base.implicit || []) {
-      it.implicits.push({ ...mod, val:mod.min === mod.max ? mod.min : rollLuckyRange(mod.min,mod.max,it.lootTier), tier:1, source:'base' });
+      it.implicits.push({ ...mod, val:mod.min === mod.max ? mod.min : rollLuckyRange(mod.min,mod.max), tier:1, source:'base' });
     }
     if (saved !== base && it.rarity !== 'unique') {
       const family = weapons[it.weaponType][0];
@@ -613,13 +593,12 @@ export function normalizeItem(it) {
       m.max = Math.max(m.val, Math.round(m.val * 1.3));
     }
   });
-  if (it.rarity !== 'unique' && !it.lootTier) it.lootTier = 1;
   if (!it.stats || it.slot === 'weapon') rebuildItemStats(it);
   else syncAffixes(it);
   return it;
 }
 
-export function makeJewel(ilvl:number, rarity:string, cluster=false, voices=false, uniqueFx?:string):Item {
+export function makeJewel(ilvl:number, rarity:string, cluster=false, voices=false, uniqueFx?:string, lootTier?:number):Item {
   const pick = <T>(options:readonly T[]) => options[Math.floor(Math.random()*options.length)];
   const fx = voices ? 'voices' : uniqueFx || (rarity==='unique' ? weighted(Object.keys(uniqueJewels).filter(k=>!uniqueJewels[k].bossOnly),k=>uniqueJewels[k].weight) : undefined);
   const unique = uniqueJewels[fx];
@@ -640,7 +619,7 @@ export function makeJewel(ilvl:number, rarity:string, cluster=false, voices=fals
       for (const [stat,[min,max]] of Object.entries(unique.ranges)) it.stats[stat]=rollLuckyRange(min,max);
     }
   } else {
-    it.lootTier = rollLootTier(rarity,ilvl);
+    if (lootTier && rarity!=='normal') it.lootTier = lootTier;
     if (cluster) {
       const size = clusterSize(it);
       const count = 2**size + Math.floor(Math.random()*(2**(size-1)+1));
@@ -652,7 +631,7 @@ export function makeJewel(ilvl:number, rarity:string, cluster=false, voices=fals
 }
 
 export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string, any> = {}) {
-  if (slot==='jewel') return makeJewel(ilvl,rarity);
+  if (slot==='jewel') return makeJewel(ilvl,rarity,false,false,undefined,opts.lootTier);
   if (rarity === 'unique') {
     const pool = UNIQUES.filter(u => (!opts.uniqueId || opts.uniqueId === u.id) && (u.fx !== 'solid_river' || (opts.source === 'doorkeeper' && opts.uniqueId === u.id))
       && (!u.bossOnly || opts.source === 'pinnacle')
@@ -685,7 +664,7 @@ export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string,
       Object.assign(item, WHISPERS_BASE);
       item.rollRanges = structuredClone(WHISPERS_RANGES);
       const { min, max } = WHISPERS_IMPLICIT;
-      item.implicits.push({ ...WHISPERS_IMPLICIT, val:rollLuckyRange(min,max,1) });
+      item.implicits.push({ ...WHISPERS_IMPLICIT, val:rollLuckyRange(min,max) });
     }
     if (u.fx === 'jiquanis_potential') item.rollRanges = structuredClone(JIQUANI_RANGES);
     if (u.fx === 'solid_river') {
@@ -695,7 +674,7 @@ export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string,
     const implicit = UNIQUE_IMPLICITS[u.fx];
     if (implicit) {
       if (u.baseId) item.baseId = u.baseId;
-      item.implicits.push({ ...implicit, val:rollLuckyRange(implicit.min,implicit.max,1) });
+      item.implicits.push({ ...implicit, val:rollLuckyRange(implicit.min,implicit.max) });
     }
     if (u.fx === 'djinn_sash') {
       item.shrines = rollShrines();
@@ -708,11 +687,10 @@ export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string,
     return drop;
   }
   const s = slot || EQUIP_SLOTS[Math.floor(Math.random()*EQUIP_SLOTS.length)];
-  const lootTier = rarity === 'normal' ? 1 : (opts.lootTier || rollLootTier(rarity, ilvl, opts.rarityBonus || 1, tierBoost));
-  const tierSpec = LOOT_TIERS[lootTier] || LOOT_TIERS[1];
+  const lootTier: number | undefined = rarity === 'normal' ? undefined : opts.lootTier;
   const clsId = opts.classId ?? state?.classId;
   const pick = arr=>arr[Math.floor(Math.random()*arr.length)];
-  const item: Record<string,any> = { uid:nextItemUid('i'), slot:s, rarity, ilvl, itemLevel:ilvl, lootTier,
+  const item: Record<string,any> = { uid:nextItemUid('i'), slot:s, rarity, ilvl, itemLevel:ilvl, ...(lootTier && {lootTier}),
     mods:[], implicits:[], corrupted:false, bricked:false, mirrored:false, locked:false, foreseeing:null };
   if (s === 'weapon') item.weaponType = opts.weaponType ||
     (starters[clsId] && Math.random()<0.25 ? starters[clsId] : pick(Object.keys(weapons)));
@@ -723,16 +701,16 @@ export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string,
   if (s === 'weapon') attachWeaponBase(item);
   else {
     const spec = computeBaseStatSpec(s, rarity, ilvl, item);
-    item.baseStat = {...spec,val:rollLuckyRange(spec.min,spec.max,lootTier)};
+    item.baseStat = {...spec,val:rollLuckyRange(spec.min,spec.max)};
   }
   const identity = offhandBases[item.offhandType];
   if (identity) {
     const {stat,min,max} = identity.implicit;
-    item.implicits.push({stat,min,max,val:rollLuckyRange(min,max,lootTier),tier:1,source:'base'});
+    item.implicits.push({stat,min,max,val:rollLuckyRange(min,max),tier:1,source:'base'});
   }
   const mods = item.mods;
   const count = rarity === 'normal' ? 0 : rarity === 'magic' ? 1+Math.floor(Math.random()*2)
-    : Math.max(tierSpec.minRareMods,4+Math.floor(Math.random()*3));
+    : 4+Math.floor(Math.random()*3);
   fillAffixes(item,count,lootTier,opts.rarityBonus,clsId);
   const pre = ['Fierce','Vampiric','Storm','Molten','Glacial','Blighted','Astral','Dread'];
   const baseName = item.baseName || identity?.name || baseNames[s];
@@ -742,7 +720,7 @@ export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string,
     const fIdx = Math.floor(Math.random() * mods.length);
     mods[fIdx].fractured = true;
     isFractured = true;
-    if (lootTier >= 4 && mods.length >= 4 && Math.random() < 0.12) {
+    if (lootTier <= 2 && mods.length >= 4 && Math.random() < 0.12) {
       const fIdx2 = (fIdx + 1 + Math.floor(Math.random() * (mods.length - 1))) % mods.length;
       mods[fIdx2].fractured = true;
     }

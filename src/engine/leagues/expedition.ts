@@ -282,7 +282,7 @@ export function openExpeditionChest(ex, ch) {
   }
 
   if (cum.smartRare || ch.tier === 'relic') {
-    const baseRare = makeItem(null, 'rare', (runtime.monsterLevel || 1) + 1, 0.75, { lootTier: Math.random() < 0.35 ? 4 : 3, rarityBonus: 2.5 });
+    const baseRare = makeItem(null, 'rare', (runtime.monsterLevel || 1) + 1, 0.75, { lootTier: Math.random() < 0.35 ? 2 : 3, rarityBonus: 2.5 });
     for (let d = 0; d < dropMult; d++) {
       const copy = cloneDroppedItem(baseRare);
       runtime.groundLoot.push({ kind:'item', item:copy, x:ch.x, y:ch.y, tx:ch.x + (Math.random()-0.5)*50, ty:ch.y + (Math.random()-0.5)*44, t:0 });
@@ -324,17 +324,19 @@ export function rollExpeditionShop() {
     } else if (roll < 0.70) {
       // Gwennen Gamble: Unique or High-Tier Mystery Relic
       const isUniq = Math.random() < 0.45;
-      const item = makeItem(null, isUniq ? 'unique' : 'rare', lvl + 1, isUniq ? 0.4 : 0.7, isUniq ? {} : { lootTier: Math.random() < 0.4 ? 4 : 3, rarityBonus: 2.5 });
+      const item = makeItem(null, isUniq ? 'unique' : 'rare', lvl + 1, isUniq ? 0.4 : 0.7, isUniq ? {} : { lootTier: Math.random() < 0.4 ? 2 : 3, rarityBonus: 2.5 });
       const baseCost = isUniq ? (item.utier === 0 ? 110 : item.utier === 1 ? 65 : 32) : 18;
       offers.push({ vendor:'Gwennen', kind:'item', item, cost: Math.max(6, Math.round(baseCost * disc)) });
     } else {
-      // Rog Forge: Smart T3-T5 Rare Gear
-      const lt = Math.random() < 0.16 ? 5 : (Math.random() < 0.45 ? 4 : 3);
+      // Rog Forge: Smart T1-T3 Rare Gear
+      const lt = Math.random() < 0.16 ? 1 : (Math.random() < 0.45 ? 2 : 3);
       const item = makeItem(null, 'rare', lvl + 2, 0.85, { lootTier: lt, rarityBonus: 2.8 });
-      const baseCost = lt >= 5 ? 42 : lt === 4 ? 26 : 16;
+      const baseCost = lt === 1 ? 42 : lt === 2 ? 26 : 16;
       offers.push({ vendor:'Rog', kind:'item', item, cost: Math.max(6, Math.round(baseCost * disc)) });
     }
   }
+  // Tiers are a ground label. Shop gear only keeps the affixes they rolled.
+  for (const offer of offers) if (offer.item) delete offer.item.lootTier;
   state.expeditionShop = offers;
   return offers;
 }

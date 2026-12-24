@@ -37,6 +37,8 @@ test('each press takes the nearest drop in range', () => {
   pickUpNearest();
   pickUpNearest();
   assert.deepEqual(hero.inventory, [near.item, far.item]);
+  assert.ok(hero.inventory.every(it => !('lootTier' in it)));
+  assert.equal(outside.item.lootTier, 1);
   assert.deepEqual(runtime.groundLoot, [outside]);
 });
 
@@ -65,6 +67,14 @@ test('a full backpack leaves the item on the ground', () => {
   pickUpNearest();
   assert.equal(runtime.groundLoot.length, 1);
   assert.equal(hero.inventory.length, inventoryCapacity());
+});
+
+test('owned gear from older saves loses its tier', () => {
+  hero.inventory = [item(0).item];
+  hero.stash = [item(0).item];
+  hero.equipped.helm = {...item(0).item, slot:'helm'};
+  const saved = migrateSave(structuredClone(hero));
+  for (const it of [saved.inventory[0], saved.stash[0], saved.equipped.helm]) assert.ok(it && !('lootTier' in it));
 });
 
 test('older saves gain the key without losing one the player already assigned', () => {

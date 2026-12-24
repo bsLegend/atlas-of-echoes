@@ -48,7 +48,7 @@ import { audio } from '../render/audio';
 
 import { canvas, worldToScreen } from '../render/canvas';
 
-import { LOOT_TIERS } from '../state/items';
+import { dropTier, LOOT_TIERS } from '../data/lootTiers';
 
 import { computeSkillCastParams, computeWinterOrbFireRate, getPlayerStats, WINTER_ORB_STAGE_FREQ_PCT, winterOrbMaxStages } from '../state/stats';
 
@@ -200,13 +200,13 @@ export function recordDropFeed(entry) {
       const slotName = (it.slot || 'item').replace(/[0-9]+$/, '');
       const slotCap = slotName.charAt(0).toUpperCase() + slotName.slice(1);
       const rarCap = (it.rarity || 'normal').charAt(0).toUpperCase() + (it.rarity || 'normal').slice(1);
-      const lt = it.lootTier || 1;
-      const ltTag = lt >= 4 ? ` [Q${lt}]` : '';
+      const lt = dropTier(it);
+      const ltTag = lt <= 2 ? ` [T${lt}]` : '';
       key = `gear:${it.rarity || 'normal'}:${slotName}`;
-      icon = it.rarity === 'rare' ? (lt >= 4 ? '\uE100' : '◆') : it.rarity === 'magic' ? '◇' : '•';
+      icon = it.rarity === 'rare' ? (lt <= 2 ? '\uE100' : '◆') : it.rarity === 'magic' ? '◇' : '•';
       label = `${rarCap} ${slotCap}${ltTag}`;
-      color = lt >= 4 ? LOOT_TIERS[lt].color : it.rarity === 'rare' ? '#facc15' : it.rarity === 'magic' ? '#60a5fa' : '#9ca3af';
-      tier = lt >= 4 ? 3 : it.rarity === 'rare' ? 2 : it.rarity === 'magic' ? 1 : 0;
+      color = lt <= 2 ? LOOT_TIERS[lt].color : it.rarity === 'rare' ? '#facc15' : it.rarity === 'magic' ? '#60a5fa' : '#9ca3af';
+      tier = lt <= 2 ? 3 : it.rarity === 'rare' ? 2 : it.rarity === 'magic' ? 1 : 0;
     }
   } else {
     return;

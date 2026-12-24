@@ -13,6 +13,27 @@ export function monsterLootBonus(e: Enemy) {
   };
 }
 
+/** Probability that a Magic or Rare drop becomes tiered, with diminishing returns on Item Rarity. */
+export function computeTieredDropChance(iirPct: number, rarity: 'magic' | 'rare'): number {
+  const [base, max] = rarity === 'rare' ? [0.14, 0.78] : [0.06, 0.45];
+  return base + (max - base) * (1 - Math.exp(-Math.max(0, iirPct) / 220));
+}
+
+/** Item Rarity moves weight from T5 towards T1. */
+export function rollLootTier(iirPct: number): number {
+  const scale = Math.max(0, iirPct) / 100;
+  const weights = [[5, 45], [4, 30 + scale * 4], [3, 16 + scale * 6], [2, 7 + scale * 5], [1, 2 + scale * 3.5]];
+  let r = Math.random() * weights.reduce((sum, [, w]) => sum + w, 0);
+  for (const [tier, w] of weights) if ((r -= w) <= 0) return tier;
+  return 5;
+}
+
+/** Tier of a ground drop, or undefined when it stays untiered. Uniques and Normal items never convert. */
+export function rollGroundTier(rarity: string, iirPct: number): number | undefined {
+  if (rarity !== 'magic' && rarity !== 'rare') return;
+  if (Math.random() < computeTieredDropChance(iirPct, rarity)) return rollLootTier(iirPct);
+}
+
 type Bonuses = Record<string, number>;
 export type DropInput = {
   monster?: ReturnType<typeof monsterLootBonus>;
@@ -103,8 +124,13 @@ export function rollDrop({ rarityBonus: baseRarity, monster, level, classId, dro
     }
     const allowFrac = rarity === 'rare' && (opts.rarity === 'rare' || opts.rarity === 'boss' || !!opts.source);
     const bonus = opts.rarity === 'magic' ? 1 : ['rare','boss','unique'].includes(opts.rarity) ? 2 : 0;
-    if (Math.random() < 0.0375) return {kind:'item', item:makeJewel(level+bonus,rarity==='normal'?'magic':rarity)};
-    const baseItem = makeItem(null, rarity, level+bonus, (opts.tierBoost || 0) + (alMods?.tierBoost || 0) + ((pb.t0WeightMult || 0) * 0.45), { classId, inMirage: opts.inMirage, source: opts.source, rarityBonus, allowFractured: allowFrac, fracturedBonus: alMods?.fracturedBonus || 0 });
+    // Player, map and zone rarity decide the tier. The monster's own bonus only affects the item's rarity.
+    const iirPct = (baseRarity * rarityScale - 1) * 100;
+    if (Math.random() < 0.0375) {
+      if (rarity === 'normal') rarity = 'magic';
+      return {kind:'item', item:makeJewel(level+bonus,rarity,false,false,undefined,rollGroundTier(rarity,iirPct))};
+    }
+    const baseItem = makeItem(null, rarity, level+bonus, (opts.tierBoost || 0) + (alMods?.tierBoost || 0) + ((pb.t0WeightMult || 0) * 0.45), { classId, inMirage: opts.inMirage, source: opts.source, rarityBonus, lootTier: rollGroundTier(rarity, iirPct), allowFractured: allowFrac, fracturedBonus: alMods?.fracturedBonus || 0 });
     return { kind:'item', item:baseItem };
   }
 }

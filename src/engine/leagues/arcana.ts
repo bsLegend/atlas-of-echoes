@@ -302,7 +302,7 @@ function tick(t:Trial,dt:number){
     }
     if(t.face==='Judgement'){
       for(let i=-5;i<=5;i++) for(let j=-5;j<=5;j++)
-        if(i*i+j*j<=26) warn(t,{x:t.x+i*73,y:t.y+j*73},'thunder',29,1.25+Math.random()*2.2);
+        if(i*i+j*j<=26) warn(t,{x:t.x+i*73,y:t.y+j*73},'thunder',45,.5+Math.random());
     }
     summon(t);
   }

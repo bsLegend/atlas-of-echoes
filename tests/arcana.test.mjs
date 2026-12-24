@@ -333,13 +333,29 @@ test('Emperor laser doubles while Sun meteor damage stays unchanged above the fl
   }
 });
 
+test('Judgement hits just inside 45 units and misses at the edge',ctx=>{
+  const random=ctx.mock.method(Math,'random',()=>.99);
+  for(const distance of [44,45]){
+    random.mock.mockImplementation(()=>0);
+    const t=activate('Judgement',true);
+    random.mock.mockImplementation(()=>.99);
+    // Stand beyond the outermost strike so no neighbouring circle can hit.
+    Object.assign(r.player,{x:t.x+5*73+distance,y:t.y,hp:2000,maxHp:100,es:0,maxEs:0});
+    r.damageLog=[];
+    updateArcana(.49);
+    assert.equal(r.damageLog.length,0);
+    updateArcana(.011);
+    assert.equal(r.damageLog.length,distance<45?1:0);
+  }
+});
+
 test('Judgement lightning deals half its previous raw damage',ctx=>{
   const t=activate('Judgement',true);
   ctx.mock.method(Math,'random',()=>.99);
   Object.assign(current().arena,{x:t.x,y:t.y});
   Object.assign(r.player,{hp:100,maxHp:100,es:20,maxEs:20});
   r.damageLog=[];
-  updateArcana(3.5);
+  updateArcana(1.5);
   assert.equal(r.damageLog.length,1);
   assert.equal(r.damageLog[0].dmgType,'light');
   assert.equal(r.damageLog[0].rawDmg,120*.85*10);
@@ -347,10 +363,10 @@ test('Judgement lightning deals half its previous raw damage',ctx=>{
 
 test('Judgement summons alongside thunder and Hanged Man stops at walls',()=>{
   const t=activate('Judgement');
-  assert.ok(t.hazards.length>60&&t.hazards.every(h=>h.time>1));
+  assert.ok(t.hazards.length>60&&t.hazards.every(h=>h.r===45&&h.time>=.5&&h.time<1.5));
   assert.equal(t.mobs.length,48);
   r.player.x=90;
-  updateArcana(3.7);
+  updateArcana(1.5);
   assert.equal(t.hazards.length,0);
   assert.equal(t.mobs.length,48);
   const h=activate('Hanged Man');

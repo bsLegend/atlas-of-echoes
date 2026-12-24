@@ -166,7 +166,7 @@ function reward(at:Point, type:string, source?:string) {
     type==='Jewellery'?pick(['amulet','ring1','belt']):null;
   for (let i=0;i<d.dropMult;i++) {
     const item=makeItem(slot,type==='Unique'?'unique':'rare',runtime.monsterLevel+1,d.lb.deliriumTierBoost,
-      {source,lootTier:2,rarityBonus:2.5,allowFractured:true});
+      {source,lootTier:4,rarityBonus:2.5,allowFractured:true});
     runtime.groundLoot.push({kind:'item',item,...scatter(at)});
   }
 }

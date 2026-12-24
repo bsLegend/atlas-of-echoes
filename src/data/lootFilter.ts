@@ -11,7 +11,7 @@ function slotName(slot: string) {
   return slot === 'ring1' || slot === 'ring2' ? 'ring' : slot;
 }
 
-const tierName = (tier: number) => tier < UNTIERED ? 'T' + tier : 'untiered';
+const tierName = (tier: number) => tier > UNTIERED ? 'tier' + tier : 'untiered';
 
 export function filterKey(entry): string {
   switch (entry.kind) {
@@ -39,7 +39,7 @@ function buildRules() {
   }
   const slots = new Set(EQUIP_SLOTS.map(slotName));
   for (const rarity of ['Normal', 'Magic', 'Rare']) {
-    for (const lootTier of rarity === 'Normal' ? [undefined] : [1, 2, 3, 4, 5, undefined]) {
+    for (const lootTier of rarity === 'Normal' ? [undefined] : [5, 4, 3, 2, 1, undefined]) {
       const group = rarity === 'Normal' ? rarity : rarity + ' · ' + (lootTier ? 'T' + lootTier : 'Untiered');
       if (rarity!=='Normal') for (const jewel of [...bases,...sizes]) {
         add('Gear', group, jewel+(sizes.some(s=>s===jewel)?' Cluster Jewel':' Jewel'),
@@ -77,10 +77,14 @@ export function filterRules() {
 }
 
 // Gear rules used to be keyed by Quality, where 5 was best and 1 meant an ordinary drop.
-const legacyTiers = { 1:['untiered'], 2:['T5','T4'], 3:['T3'], 4:['T2'], 5:['T1'] };
+// For one release they used T1 to T5 with T1 as the best.
+const legacyTiers = {
+  1:['untiered'], 2:['tier1','tier2'], 3:['tier3'], 4:['tier4'], 5:['tier5'],
+  T1:['tier5'], T2:['tier4'], T3:['tier3'], T4:['tier2'], T5:['tier1']
+};
 function upgradeKeys(rules: Record<string, unknown>) {
   return Object.fromEntries(Object.entries(rules).flatMap(([key, value]) => {
-    const [, rarity, quality, slot] = /^(normal|magic|rare):([1-5]):(.+)$/.exec(key) || [];
+    const [, rarity, quality, slot] = /^(normal|magic|rare):(T?[1-5]):(.+)$/.exec(key) || [];
     return rarity ? legacyTiers[quality].map(tier => [[rarity, tier, slot].join(':'), value]) : [[key, value]];
   }));
 }

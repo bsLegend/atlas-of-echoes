@@ -201,12 +201,12 @@ export function recordDropFeed(entry) {
       const slotCap = slotName.charAt(0).toUpperCase() + slotName.slice(1);
       const rarCap = (it.rarity || 'normal').charAt(0).toUpperCase() + (it.rarity || 'normal').slice(1);
       const lt = dropTier(it);
-      const ltTag = lt <= 2 ? ` [T${lt}]` : '';
+      const ltTag = lt >= 4 ? ` [T${lt}]` : '';
       key = `gear:${it.rarity || 'normal'}:${slotName}`;
-      icon = it.rarity === 'rare' ? (lt <= 2 ? '\uE100' : '◆') : it.rarity === 'magic' ? '◇' : '•';
+      icon = it.rarity === 'rare' ? (lt >= 4 ? '\uE100' : '◆') : it.rarity === 'magic' ? '◇' : '•';
       label = `${rarCap} ${slotCap}${ltTag}`;
-      color = lt <= 2 ? LOOT_TIERS[lt].color : it.rarity === 'rare' ? '#facc15' : it.rarity === 'magic' ? '#60a5fa' : '#9ca3af';
-      tier = lt <= 2 ? 3 : it.rarity === 'rare' ? 2 : it.rarity === 'magic' ? 1 : 0;
+      color = lt >= 4 ? LOOT_TIERS[lt].color : it.rarity === 'rare' ? '#facc15' : it.rarity === 'magic' ? '#60a5fa' : '#9ca3af';
+      tier = lt >= 4 ? 3 : it.rarity === 'rare' ? 2 : it.rarity === 'magic' ? 1 : 0;
     }
   } else {
     return;

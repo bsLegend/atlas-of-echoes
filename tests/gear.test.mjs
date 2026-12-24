@@ -224,26 +224,28 @@ test('every equipment pool respects level gates, caps and families through craft
   }
 });
 
-test('drop tiers cull weaker affixes but never exceed the item level or lose affixes',()=>{
+test('drop tiers guarantee their strongest affixes without exceeding the item level',()=>{
   const slots = [...Object.keys(weapons).map(weaponType=>['weapon',{weaponType}]),
     ...['quiver','focus','shield'].map(offhandType=>['offhand',{offhandType}]),
     ...['helm','boots','chest','gloves','ring1','belt','amulet'].map(s=>[s,{}])];
-  for (const [slot,opts] of slots) for (const level of [1,45,60,85]) for (let lootTier=1;lootTier<=5;lootTier++) for (const rarity of ['magic','rare']) {
+  for (const [slot,opts] of slots) for (const level of [1,20,40,60,78,85]) for (let lootTier=1;lootTier<=5;lootTier++) for (const rarity of ['magic','rare']) {
     const item = makeItem(slot,rarity,level,0,{...opts,lootTier});
-    assert.equal(item.lootTier,lootTier);
+    const top = [1,20,40,60,78].filter(min=>min<=level).length;
+    assert.equal(item.lootTier,Math.min(lootTier,top));
     check(item);
-    for (const m of item.mods) {
-      const legal = affixPool(item).find(a=>a.stat===m.stat && a.kind===m.kind).tiers.filter(t=>t.minILvl<=level);
-      assert.ok(m.tier<=Math.max(lootTier,Math.min(...legal.map(t=>t.tier))),slot+' '+m.stat+' T'+m.tier);
-    }
+    // Wands have their own level gates, so only their full pool can promise every tier.
+    if (opts.weaponType==='wand_1h' && level<78) continue;
+    const tiers = item.mods.map(m=>m.tier);
+    const limits = [[4],[4,4],[3,3,4,4],[2,2,3,3,4,4],[1,1,2,2,3,3]][item.lootTier-1];
+    if (level>=20) tiers.forEach((tier,i)=>assert.ok(tier<=(limits[i]??99),slot+' drop T'+lootTier+' '+tiers));
   }
-  const caster = makeItem('weapon','rare',85,0,{weaponType:'wand_1h',lootTier:1});
-  assert.ok(!/QUALITY|\[T1\]/.test(renderItemCardHtml(caster)));
+  const caster = makeItem('weapon','rare',85,0,{weaponType:'wand_1h',lootTier:5});
+  assert.ok(!/QUALITY|\[T5\]/.test(renderItemCardHtml(caster)));
   for (const rarity of ['normal','unique']) assert.ok(!('lootTier' in makeItem('helm',rarity,85,0,{lootTier:1})));
   assert.ok(!('lootTier' in makeItem('helm','rare',85)));
 });
 
-test('Item Rarity raises tier conversion and the share of T1 and T2',t=>{
+test('Item Rarity raises tier conversion and the share of T5 and T4',t=>{
   assert.equal(rollGroundTier('normal',1000),undefined);
   assert.equal(rollGroundTier('unique',1000),undefined);
   for (const [rarity,base,cap] of [['magic',.06,.45],['rare',.14,.78]]) {
@@ -263,8 +265,8 @@ test('Item Rarity raises tier conversion and the share of T1 and T2',t=>{
     return n;
   };
   const low = shares(0), high = shares(300);
-  assert.deepEqual(low.slice(1),[100,350,800,1500,2250]);
-  assert.ok(high[1]>2*low[1] && high[2]>low[2] && high[5]<low[5] && high[1]<high[2]);
+  assert.deepEqual(low.slice(1),[2250,1500,800,350,100]);
+  assert.ok(high[5]>2*low[5] && high[4]>low[4] && high[1]<low[1] && high[5]<high[4]);
 });
 
 test('monster drops carry tiers driven by player and map rarity, not the monster bonus',()=>{

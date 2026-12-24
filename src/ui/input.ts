@@ -381,19 +381,19 @@ export function initInput() {
   document.getElementById('btnMagnet').onclick = () => { state.magnet = state.magnet===false ? true : false; updateHUD(); saveGame(); };
   document.getElementById('btnTestAudio').onclick = () => {
     audio.init();
-    const seq: Array<{ tier: number; uniq?: number; rareT1?: boolean; label: string; col: string; flash?: boolean }> = [
+    const seq: Array<{ tier: number; uniq?: number; rareT5?: boolean; label: string; col: string; flash?: boolean }> = [
       { tier:3, label:'\uE13C Chaos Orb Drop', col:'text-yellow-300' },
       { tier:3, label:'\uE113 Energy Core Drop', col:'text-blue-300' },
       { tier:4, label:'\uE113 Exalted Orb Drop', col:'text-rose-400' },
       { tier:2, uniq:3, label:'\uE100 [T3 UNIQUE] Tabula Rasa', col:'text-stone-300' },
       { tier:3, uniq:2, label:"\uE100 [T2 UNIQUE] Poet's Pen", col:'text-amber-300' },
-      { tier:4, rareT1:true, label:'\uE100 [T1 RARE] Astral Blade', col:'text-rose-300' },
+      { tier:4, rareT5:true, label:'\uE100 [T5 RARE] Astral Blade', col:'text-rose-300' },
       { tier:4, uniq:1, label:'\uE100 [T1 VERY RARE] Cospri\'s Malice', col:'text-orange-400' },
       { tier:5, label:'✦ DIVINE ORB DROP! ✦', col:'text-amber-100', flash:true },
       { tier:5, uniq:0, label:'\uE104 [T0 CHASE UNIQUE] MAGEBLOOD! \uE104', col:'text-yellow-300', flash:true }
     ];
     const s = seq[testDropIdx++ % seq.length];
-    if (s.rareT1) audio.playT1Drop();
+    if (s.rareT5) audio.playT1Drop();
     else audio.playDrop(s.tier, s.uniq !== undefined ? s.uniq : null);
     if (s.flash) triggerDivineAlert(s.label, s.col); else showLootBanner(s.label, s.col);
   };

@@ -1,5 +1,5 @@
 import { tagsForStats } from '../data/modTags';
-import { cullAffixTiers, LOOT_TIERS } from '../data/lootTiers';
+import { affixTierLimit, capLootTier, LOOT_TIERS } from '../data/lootTiers';
 import { wandTiers } from '../data/wandAffixes';
 import { metaNames } from '../data/bench';
 import { baseNames, offhandBases } from '../data/gearBases';
@@ -237,11 +237,15 @@ export function fillAffixes(it, count:number, lootTier?:number, rarityBonus=1, c
   const bias = Math.min(0.35,Math.max(0,rarityBonus-1)*0.08);
   const wand = it.weaponType==='wand_1h';
   const pool = affixPool(it).filter(a=>a.tiers[0].minILvl <= it.itemLevel)
-    .map(a=>({...a,eligible:cullAffixTiers(a.tiers.filter(t=>t.minILvl<=it.itemLevel),lootTier)}));
+    .map(a=>({...a,eligible:a.tiers.filter(t=>t.minILvl<=it.itemLevel)}));
   while (it.mods.length < Math.min(count,2*cap)) {
-    const choices = pool.filter(a=>it.mods.filter(m=>m.kind === a.kind).length < cap &&
+    const open = pool.filter(a=>it.mods.filter(m=>m.kind === a.kind).length < cap &&
       !it.mods.some(m=>m.affixId === a.affixId));
-    if (!choices.length) break;
+    if (!open.length) break;
+    const limit = affixTierLimit(lootTier,it.mods.length);
+    const strong = open.map(a=>({...a,eligible:a.eligible.filter(t=>t.tier<=limit)})).filter(a=>a.eligible.length);
+    // Never drop a modifier when nothing at this item level reaches the limit.
+    const choices = strong.length ? strong : open.map(a=>({...a,eligible:a.eligible.slice(-1)}));
     const a = weighted(choices,a=>(wand ? a.eligible.reduce((sum,t)=>sum+t.weight,0) : a.tiers.length < 5 ? 0.06 : 1) *
       (lootTier && preferred.includes(a.stat) ? 1.5 : 1));
     const {tier,min,max,bonus} = wand ? weighted(a.eligible,t=>t.weight) : rollAffixTier(a.eligible,bias);
@@ -687,7 +691,7 @@ export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string,
     return drop;
   }
   const s = slot || EQUIP_SLOTS[Math.floor(Math.random()*EQUIP_SLOTS.length)];
-  const lootTier: number | undefined = rarity === 'normal' ? undefined : opts.lootTier;
+  const lootTier: number | undefined = rarity === 'normal' ? undefined : capLootTier(opts.lootTier, ilvl);
   const clsId = opts.classId ?? state?.classId;
   const pick = arr=>arr[Math.floor(Math.random()*arr.length)];
   const item: Record<string,any> = { uid:nextItemUid('i'), slot:s, rarity, ilvl, itemLevel:ilvl, ...(lootTier && {lootTier}),
@@ -720,7 +724,7 @@ export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string,
     const fIdx = Math.floor(Math.random() * mods.length);
     mods[fIdx].fractured = true;
     isFractured = true;
-    if (lootTier <= 2 && mods.length >= 4 && Math.random() < 0.12) {
+    if (lootTier >= 4 && mods.length >= 4 && Math.random() < 0.12) {
       const fIdx2 = (fIdx + 1 + Math.floor(Math.random() * (mods.length - 1))) % mods.length;
       mods[fIdx2].fractured = true;
     }

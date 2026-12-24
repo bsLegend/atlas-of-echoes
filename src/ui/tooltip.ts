@@ -27,7 +27,8 @@ import { ALL_SKILL_TAGS, RITUAL_EXCEPTIONAL_SUPPORTS, SUPPORT_GEMS, getSupportDe
 
 import { MAGES_LEGACIES, UNIQUE_FLAVOR, UNIQUE_TIERS, getMagebloodSummary } from '../data/uniques';
 
-import { getSkillSockets } from '../engine/combat';
+import { getSkillSockets, getSuppProjMods, projectileCount, projectileSpeedMultiplier } from '../engine/combat';
+import { impactStats, skillDetails } from './skillDetails';
 
 import { boneText, jewelModifier, jewelDetails } from './jewels';
 import { uniqueAffixes, LOOT_TIERS, getDisplaySlotName, getItemIconHtml, isItemFractured, isRingSlot, normalizeItem } from '../state/items';
@@ -494,8 +495,8 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   let suppFlatCrit = 0, suppCritChanceMult = 1;
   let suppCritMulti = 0;
   let suppElusiveCritMulti = 0;
-  let extraProj = 0;
-  let hasNova = false;
+  const projectiles = getSuppProjMods(supps,st,sk,suppDefs.some(g=>!!g.totemKind));
+  const {extraProj,nova:hasNova} = projectiles;
   let hasBarrage = skillId==='barrage';
   let hasCascade = false;
   let returnMult = 0;
@@ -512,9 +513,6 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
     if (g.flatCrit) suppFlatCrit += g.flatCrit;
     if (g.critMulti) suppCritMulti += g.critMulti;
     if (g.elusiveCritMulti) suppElusiveCritMulti += g.elusiveCritMulti;
-    if (g.pinpoint) extraProj+=(runtime.player.intensityStacks||0)*g.pinpoint.projPerStack;
-    if (g.extraProj) extraProj += g.extraProj;
-    if (g.nova) hasNova = true;
     if (g.barrage) hasBarrage = true;
     if (g.spellCascade) hasCascade = true;
     if (g.returningProjectiles) returnMult = g.returningProjectiles.returnDamageMult;
@@ -580,23 +578,12 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
     * (1 + returnMult)
     * (cullThresh > 0 ? 1 / (1 - cullThresh) : 1);
 
-  let projCount = 1;
-  if (sk.type === 'ethereal_knives') {
-    const baseEk = sk.proj;
-    projCount = baseEk + st.extraProj + extraProj;
-    if (hasNova) projCount = Math.max(14, projCount + 5);
-  } else if (sk.type === 'tornado_shot') {
-    projCount = (sk.proj || 1) + st.extraProj + extraProj;
-    if (hasNova) projCount = Math.max(6, projCount + 4);
-  } else if (sk.type === 'dash_blink_arrow') {
-    projCount = (sk.proj || 6) + st.extraProj + extraProj;
-  } else if (sk.type === 'proj' || sk.type === 'spark' || sk.type === 'orb' || sk.type === 'winter_orb' || sk.type === 'ball_lightning' || sk.type === 'freezing_pulse' || sk.type === 'frostbolt') {
-    projCount = (sk.proj || 1) + st.extraProj + extraProj;
-    if (hasNova) projCount = Math.max(8, projCount + 5);
-  }
-  projCount=Math.max(1,projCount);
+  const lob = ['rolling_magma','blazing_salvo','forbidden_rite','volatile_dead','molten_strike'].includes(skillId);
+  const minimum = sk.type==='ethereal_knives' ? 14 : sk.type==='spark' ? 10 : ['orb','tornado_shot'].includes(sk.type) ? 6 : 8;
+  let projCount = skillId==='rain_of_arrows' ? 8+extraProj : skillId==='toxic_rain' ? 3+Math.min(6,extraProj)
+    : sk.proj ? projectileCount(sk.proj,extraProj,hasNova && !lob && sk.type!=='dash_blink_arrow',minimum) : 1;
   if (sk.arcaneMightPct) {
-    const counts = wandCounts(sk,st.extraProj+extraProj,hasNova,quality);
+    const counts = wandCounts(sk,extraProj,hasNova,quality);
     projCount = counts.targets || counts.projectiles;
     sk = {...sk,explosions:counts.explosions,targets:counts.targets,quality};
   }
@@ -645,7 +632,7 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
     linked:hexes.map(id=>SKILLS[id].name).join(', ')
   } : null;
   const dotDps = pureDot ? baseDmg : sk.dot ? computeSkillDamageBreakdown(skillId,st,supps,skLvl,{dot:sk.dot}).totalDmg : 0;
-  const firstHit = sk.chains ? 1+.15*(sk.chains+suppDefs.reduce((n,g)=>n+(g.extraChains||0),0)) : 1;
+  const firstHit = sk.chains ? 1+.15*(sk.chains+projectiles.extraChains) : 1;
   const singleDps = bane ? bane.dps : curse ? 0 : pureDot ? dotDps : avgHit*hitsPerSec*firstHit*(skillId==='double_strike'?2:1)+dotDps;
   const woOverlap = sk.type === 'winter_orb' ? (hasNova || st.uniques.has('sire_shards') ? 1 : estimateWinterOrbOverlap(projCount, aoeRadius)) : 0;
   const projHitFactor = sk.targets ? 1 : hasBarrage ? projCount : sk.type === 'winter_orb' ? woOverlap : Math.min(projCount, 3);
@@ -673,6 +660,11 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   if ((bd.dmgMap.chaos || 0) > 0 || (bd.dmgMap.fire || 0) > 0 || supps.includes('poison')) combos.push('\uE109 Chaos/Fire hits on Poisoned foes trigger Plague Burst');
 
   return {
+    projectiles, lob, projectileSpeed:Math.round((sk.speed||0)*projectileSpeedMultiplier(projectiles,st)),
+    castParams, maxBrands:st.maxBrands, maxBrandsPerEnemy:st.maxBrandsPerEnemy,
+    additionalStrikes:sk.tags.includes('Melee') && !totem
+      ? (st.tree.v.meleeTargets||0)+suppDefs.reduce((n,g)=>n+(g.ancestralTargets||0),0) : 0,
+    lightningChain:st.tree.m('lightning_new1') && castParams.isSpell && sk.tags.includes('Lightning'),
     timingLabel: castParams.isMovement && !sk.cd ? (castParams.isAttack ? "Attack time" : "Cast time") : castParams.maxCharges>1 ? "Recharge" : "Cooldown",
     maxCharges:castParams.maxCharges, stepTime:castParams.stepCd,
     curseInfo, bane, vortex, brand, totem, sk, medium, supps, rawLvl, skLvl, bonusLvl: skLvl-rawLvl, costResource, manaCost, effectiveCd, castsPerSec: vortex ? 1/effectiveCd : hitsPerSec,
@@ -744,7 +736,7 @@ export function curseSummary(m:ReturnType<typeof computeSkillMetrics>) {
   </div>`;
 }
 
-export function showSkillTooltip(e, sid, level = 0, index = -1) {
+export function showSkillTooltip(e, sid, level = 0, index = -1, expanded = false) {
   const item = level ? state.gemInventory[index] : state.equippedGems[sid]?.active;
   const m = computeSkillMetrics(sid, level ? [] : null, level, item);
   if (!m) return;
@@ -797,13 +789,25 @@ export function showSkillTooltip(e, sid, level = 0, index = -1) {
     : '';
   const isMovement = sk.type.startsWith('dash_');
 
-  box.innerHTML = `<div class="poe-card poe-card-skill" style="width:316px">
-    <div class="poe-hdr poe-hdr-skill">
+  const header = `<div class="poe-hdr poe-hdr-skill">
       <div class="font-arpg font-bold text-sm">${gemArt(sk.id,sk.color)} ${sk.name} ${weaponError(sk,state.equipped,m.supps) ? `<span class="text-xs text-rose-300 bg-rose-950 rounded px-1">${weaponError(sk,state.equipped,m.supps)}</span>` : ''} <span class="text-xs font-mono text-amber-300">Lv.${m.skLvl}${m.bonusLvl>0?` (+${m.bonusLvl})`:''}</span></div>
       <div class="text-[10px] uppercase tracking-wider text-cyan-200/80 mt-0.5">${sk.kind} • ${headerElemStr}</div>
       <div class="text-[11px] text-cyan-200">${gemProgress(item || { level: m.rawLvl })}</div>
       ${tagPillsHtml}
-    </div>
+    </div>`;
+  if (expanded) {
+    const previous = box.classList.contains('hidden') ? 0 : box.querySelector(`[data-skill="${sid}"] .skill-details-body`)?.scrollTop || 0;
+    box.innerHTML = skillDetails(m,header,dpsLabel,m.curseInfo ? curseSummary(m) : utilityBrand ? '' : breakdownHtml,suppLines);
+    const body = box.querySelector('.skill-details-body');
+    if (body && previous) body.scrollTop=previous;
+    box.classList.remove('hidden');
+    positionTooltip(e);
+    return;
+  }
+  const impact=impactStats(m);
+  box.innerHTML = `<div class="poe-card poe-card-skill" style="width:316px">
+    ${header}
+    <div class="skill-detail-hint">Hold <kbd>Alt</kbd> for skill details</div>
     <div class="p-2.5 text-[11px] space-y-1.5">
       ${m.curseInfo ? curseSummary(m) : `<div class="bg-black/60 border border-cyan-500/30 rounded px-2.5 py-1.5 flex justify-between items-center">
         ${utilityBrand ? (sid==='arcanist_brand' ? 'Damage depends on linked spells' : 'Activates recalled brands') : `
@@ -820,14 +824,15 @@ export function showSkillTooltip(e, sid, level = 0, index = -1) {
             : sk.targets ? 'Up to '+sk.targets+' targets. Per Power Charge, 10% more crit chance and +'+(20+sk.quality/2)+'% crit multiplier'
             : +sk.explosions.toFixed(2)+' explosions per collision'+(sk.manaAsPhysPct ? '<br>Added physical damage from '+ +sk.manaAsPhysPct.toFixed(2)+'% of maximum mana' : '')}</div>` : ''}
         ${sk.addedDmgEff ? `<div>Added effectiveness · ${+(100*sk.addedDmgEff).toFixed(1)}%</div>` : ''}
-        ${sk.chains ? `<div>${sk.chains} base chains · 15% more per remaining chain</div>` : ''}
+        ${sk.chains ? `<div>${sk.chains+m.projectiles.extraChains} chains · 15% more per remaining chain</div>` : ''}
         ${m.dotDps ? `<div>DoT · ${Math.round(m.dotDps)}/s</div>` : ''}
         ${m.brand ? `<div class="text-amber-200">Brand · ${(1/m.brand.interval).toFixed(2)} activations/s · ${Math.round(m.brand.range)} px attachment range<br>Attached ${isFinite(m.brand.attached) ? m.brand.attached.toFixed(2)+'s' : '∞'} · Detached ${m.brand.detached.toFixed(2)}s</div>` : ''}
         ${m.totem ? `<div class="text-cyan-200">Totem · ${m.totem.hp} Life · ${m.effectiveCd.toFixed(2)}s placement<br>Max Totems ${m.totem.cap} · ${Math.round(m.singleDps)} DPS per totem</div>` : ''}
         ${m.maxCharges>1 ? `<div>Maximum charges ${m.maxCharges}${sid==="flame_dash" ? " &middot; Cast time "+m.stepTime.toFixed(2)+"s" : ""}</div>` : ""}
         <div class="flex justify-between"><span class="text-slate-400">${m.timingLabel}:</span><span class="text-slate-200">${m.effectiveCd.toFixed(2)}s</span></div>
         <div class="flex justify-between"><span class="text-slate-400">${m.costResource}:</span><span class="text-blue-300">${m.manaCost}</span></div>
-        ${(sk.type==='spark' || sk.type==='orb' || sk.type==='proj' || sk.type==='ethereal_knives' || sk.type==='tornado_shot' || sk.type==='ball_lightning' || sk.type==='freezing_pulse' || sk.type==='frostbolt' || sk.type==='winter_orb' || sk.type==='dash_blink_arrow') ? `<div class="flex justify-between"><span class="text-slate-400">Projectiles:</span><span class="text-emerald-300">${m.projCount}</span></div>` : ''}
+        ${sk.proj ? `<div class="flex justify-between"><span class="text-slate-400">${sk.targets?'Max targets':'Projectiles'}:</span><span class="text-emerald-300">${m.projCount}</span></div>` : ''}
+        ${impact ? `<div class="col-span-2 text-cyan-200">${sid==='tornado_shot'?'Secondary arrows · ':''}Pierce ${impact.pierce} · Chains ${impact.chains}${impact.fork?' · Fork':''}${m.projectiles.canReturn?' · Return':''}</div>` : ''}
         ${m.aoeRadius>0 ? `<div class="flex justify-between"><span class="text-slate-400">AoE Radius:</span><span class="text-amber-300">${m.aoeRadius}px</span></div>` : ''}
       </div>
       ${m.vortex ? `<div class="rounded bg-violet-950/40 px-2 py-1 text-[11px] text-violet-200">

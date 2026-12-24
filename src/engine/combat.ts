@@ -119,9 +119,11 @@ export function spawnPhantasm(x: number, y: number, dur = 15): void {
   });
 }
 
-export function getSuppProjMods(supps: string[], st: Record<string, any>) {
+export function getSuppProjMods(supps: string[], st: Record<string, any>, sk?:typeof SKILLS[string], fromTotem=false) {
   const defs = getSupportDefs(supps);
   let extraProj = st.extraProj || 0;
+  if(fromTotem) extraProj+=Number(st.tree.m('totem_2'))+Number(st.tree.has(53757)&&!!st.tree.attached);
+  if(sk?.tags.includes('Bow')) extraProj+=st.gear.arrow||0;
   let extraPierce = st.seqProjPierce || 0;
   let supportChains = 0;
   let fork = (st.projFork || 0) > 0;
@@ -152,6 +154,15 @@ export function getSuppProjMods(supps: string[], st: Record<string, any>) {
   return { supportChains, forkDepth, speedMult, randomDirection, radial:!!st.uniques?.has('sire_shards'), extraProj, extraPierce, extraChains, fork, nova, barrage, volley, canReturn, returnDamageMult };
 }
 
+export function projectileCount(base:number, extra:number, nova:boolean, minimum=8) {
+  const count = Math.max(1,base+extra);
+  return nova ? Math.max(minimum,count+5) : count;
+}
+
+export function projectileSpeedMultiplier(mods:ReturnType<typeof getSuppProjMods>, st) {
+  return mods.speedMult * (st.shrineProjSpeedMult || 1) * (1 + ((st.seqProjSpd || 0)+(st.gear.projectileSpeed || 0)) / 100);
+}
+
 export function spawnProjectilePattern(opts: {
   ox: number; oy: number; ang: number; baseCount: number; spd: number;
   spread: number; minNovaCount?: number; coneSpread?: number;
@@ -167,8 +178,7 @@ export function spawnProjectilePattern(opts: {
     proxyHit:opts.proxyHit, fromTotemId:opts.proxyHit.fromTotemId,
     ...(opts.proxyHit.fromArcanistBrand ? {maxDist:290} : {})
   };
-  let count = Math.max(1, baseCount + pMods.extraProj);
-  if (pMods.nova) count = Math.max(minNovaCount, count + 5);
+  const count = projectileCount(baseCount,pMods.extraProj,pMods.nova,minNovaCount);
 
   const randomAngle = () => Math.random() * Math.PI * 2;
   if (pMods.barrage && !pMods.nova && !pMods.radial && count > 1) {
@@ -559,11 +569,9 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
 
   const aoeMult = castParams.aoeMult * (st.tree.a(57175)&&sk.tags.includes('Projectile')?1.5:1) * aoeBoostMult * (opts.fromArcanistBrand ? 0.6 : 1);
   const durMult = castParams.durMult;
-  const pMods = getSuppProjMods(supps, st);
-  if(opts.fromTotemId!=null) pMods.extraProj+=Number(st.tree.m('totem_2'))+Number(st.tree.has(53757)&&!!st.tree.attached);
-  if(sk.tags.includes('Bow')) pMods.extraProj+=st.gear.arrow||0;
+  const pMods = getSuppProjMods(supps, st, sk, opts.fromTotemId!=null);
   if(st.tree.m('lightning_new1')&&castParams.isSpell&&sk.tags.includes('Lightning')&&counters().count.lightning%4===0) pMods.extraChains++;
-  const projSpdMult = pMods.speedMult * (st.shrineProjSpeedMult || 1) * (1 + ((st.seqProjSpd || 0)+(st.gear.projectileSpeed || 0)) / 100);
+  const projSpdMult = projectileSpeedMultiplier(pMods,st);
   const proxyHit = opts.fromTotemId!=null || opts.fromArcanistBrand || opts.fromWisp ? {
     ...(opts.fromWisp && {fromWisp:true}),
     fromTotemId:opts.fromTotemId,fromArcanistBrand:opts.fromArcanistBrand,

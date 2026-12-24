@@ -1,0 +1,114 @@
+import type { computeSkillMetrics } from './tooltip';
+import { getSupportDefs } from '../data/supports';
+import { SKILLS } from '../data/skills';
+import { state } from '../state/store';
+import { brandedTargetMultiplier } from '../engine/brands';
+
+type Metrics = ReturnType<typeof computeSkillMetrics>;
+const row = (label:string,value:string|number) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
+const group = (title:string,rows:string) => rows ? `<section><h4>${title}</h4><dl>${rows}</dl></section>` : '';
+const seconds = (n:number) => Number.isFinite(n) ? n.toFixed(2)+' s' : 'Unlimited';
+const number = (n:number) => Math.round(n).toLocaleString();
+const percent = (n:number) => +(n*100).toFixed(1)+'%';
+
+export function impactStats(m:Metrics) {
+  const {sk,projectiles:p}=m;
+  if (!sk.proj || m.lob || sk.type==='winter_orb') return null;
+  const all = ['ball_lightning','freezing_pulse','frostbolt','soulrend','frost_orb','scourge_arrow'].includes(sk.id);
+  const innate = sk.id==='lightning_strike' && p.supportChains ? 0 : sk.pierces || 0;
+  return {pierce:all ? 'All' : innate+p.extraPierce, chains:all ? 0 : p.extraChains, fork:!all && p.fork};
+}
+
+function flight(m:Metrics) {
+  const {sk,projectiles:p,projCount}=m;
+  const id=sk.id;
+  if (id==='rain_of_arrows') return group('Area impacts',row('Additional arrows',projCount));
+  if (id==='toxic_rain') return group('Area impacts',row('Spore pods',projCount));
+  if (!sk.proj) return '';
+  const tornado = id==='tornado_shot';
+  const fork = getSupportDefs(m.supps).find(g=>g.fork);
+  const pattern = sk.targets ? 'Auto-target' : p.randomDirection ? 'Random' : sk.cannotSplit ? 'Single' : p.nova || p.radial || id==='blink_arrow' ? 'Radial'
+    : p.barrage || id==='barrage' ? 'Barrage' : p.volley ? 'Volley' : projCount>1 ? 'Spread' : 'Single';
+  let rows = row(sk.targets ? 'Maximum targets' : tornado ? 'Primary arrows' : 'Projectiles',projCount);
+  if (sk.targets) rows+=row('Projectiles per target',1);
+  if (sk.explosions) rows+=row('Explosions per hit',+sk.explosions.toFixed(2));
+  if (m.lob) {
+    if (id==='rolling_magma') rows+=row('Bounces',2+p.extraChains);
+    if (id==='forbidden_rite') rows+=row('Extra targeted shots','Up to 4');
+    return group('Arcing projectiles',rows);
+  }
+  rows+=row('Pattern',pattern);
+  if (m.projectileSpeed) rows+=row('Speed',number(m.projectileSpeed)+' px/s');
+  if (tornado) rows+=row('Primary pierce','All')+row('Secondary arrows',3*projCount);
+  if (id==='spark') rows+=row('Wall bounces',3)+row('Lifetime',seconds(2*m.castParams.durMult));
+  const impact=impactStats(m);
+  if (!impact) return group('Projectiles',rows+row('Chaining, pierce & fork','None'));
+  const interaction = row('Pierce',impact.pierce)
+    +row('Chains',impact.chains)
+    +row('Fork',impact.fork ? `${fork?.forkCount??2} shots × ${p.forkDepth} ${p.forkDepth===1?'stage':'stages'}` : 'None')
+    +row('Return',p.canReturn ? percent(p.returnDamageMult)+' damage' : 'No')
+    +(id==='ice_spear' ? row('Pierce lost at second form',1) : '')
+    +(m.lightningChain && impact.pierce!=='All' ? row('Every fourth lightning spell','+1 chain') : '');
+  return group('Projectiles',rows)+group(tornado ? 'Secondary arrow hits' : 'On impact',interaction);
+}
+
+function mechanics(m:Metrics) {
+  const {sk,brand,totem,projectiles:p,woRates,vortex}=m;
+  let html=flight(m);
+  if (sk.chains) {
+    const chains=sk.chains+p.extraChains;
+    html+=group('Chaining',row('Chains',chains)+row('Base + additional',sk.chains+' + '+p.extraChains)
+      +row('Maximum targets',chains+1)+row('First hit bonus',percent(.15*chains)));
+  }
+  if (brand || sk.id==='brand_recall') {
+    let rows=row('Maximum brands',m.maxBrands)+row('Per enemy',m.maxBrandsPerEnemy);
+    if (brand) rows+=row('Activations per second',+(1/brand.interval).toFixed(2))+row('Attachment range',Math.round(brand.range)+' px')
+      +row('Attached time',seconds(brand.attached))+row('Detached time',seconds(brand.detached));
+    if (sk.id==='storm_brand') rows+=row('Initial beams',3)+row('Chains per beam',p.supportChains);
+    if (sk.id==='armageddon_brand') rows+=row('Impact delay','0.55 s');
+    if (sk.id==='penance_brand') rows+=row('Energy to detonate',20);
+    if (sk.maxEnergy) rows+=row('Maximum energy',sk.maxEnergy)+row('Damage at full energy','×'+(1+(sk.maxEnergy-1)*sk.moreDmgPerEnergy/100));
+    if (sk.id==='arcanist_brand') rows+=row('Trigger order',(state.brandTriggers.arcanist_brand||[]).map(id=>SKILLS[id]?.name).join(' → ')||'No links');
+    if (sk.id==='brand_recall') rows+=row('Cost per brand','20%')+row('Attachment range bonus','+'+(25+Math.min(20,(m.skLvl-1)*4))+'%');
+    const bonus=brandedTargetMultiplier(sk.id,m.skLvl);
+    if (bonus>1) rows+=row('Branded target bonus','+'+percent(bonus-1));
+    html+=group('Brand mechanics',rows);
+  }
+  if (totem) html+=group('Totems',row('Maximum totems',totem.cap)+row('Summoned per cast',totem.count)
+    +row('Life',number(totem.hp))+row('Lifetime',seconds(totem.life))+row('Firing interval',seconds(totem.interval)));
+  if (woRates) html+=group('Channel',row('Maximum stages',woRates.maxStages)+row('Peak volleys per second',+woRates.max.toFixed(2))+row('Expected overlap',m.woOverlap+' bolts'));
+  if (vortex) html+=group('Blade Vortex',row('Active blades',vortex.blades+' / '+sk.bv.maxBlades)+row('Blade duration',seconds(vortex.duration))+row('Peak hits per second',+vortex.maxRate.toFixed(2)));
+  if (m.hasCoC) html+=group('Triggers',row('Spell order',m.cocOrder)+row('Cooldown',m.cocIcdMs+' ms')+row('Estimated DPS',number(m.cocEstDps)));
+  return html;
+}
+
+export function skillDetails(m:Metrics,header:string,label:string,breakdown:string,supports:string) {
+  const {sk,castParams:c}=m;
+  const utility=sk.id==='brand_recall'||sk.id==='arcanist_brand'||sk.tags.includes('Curse');
+  const periodic=sk.doesNotHit||['wintertide_brand','righteous_fire','flame_wall'].includes(sk.id);
+  const damage=utility ? '' : group('Damage',
+    row(label,number(m.totalDps))+
+    (!periodic ? row('Hit range',number(m.dmgMin)+' – '+number(m.dmgMax))+row('Effective average hit',number(m.avgHit))
+      +row('Critical chance',+m.critChance.toFixed(2)+'%')+row('Critical multiplier',m.critMulti+'%') : '')
+    +(m.dotDps ? row('Damage over time',number(m.dotDps)+'/s') : '')
+    +(sk.addedDmgEff ? row('Added damage effectiveness',percent(sk.addedDmgEff)) : ''));
+  const timing=group('Skill use',row(m.costResource+' cost',m.manaCost)+row(m.timingLabel,seconds(m.effectiveCd))
+    +(m.effectiveCd>0 && !m.curseInfo ? row('Uses per second',+(1/m.effectiveCd).toFixed(2)) : '')
+    +(m.additionalStrikes ? row('Additional strike targets',m.additionalStrikes) : '')
+    +(c.repeatCount ? row('Repeats',c.repeatCount)+row('Time per step',seconds(m.stepTime)) : '')
+    +(m.maxCharges>1 ? row('Charges',m.maxCharges) : '')
+    +(sk.stages&&!m.woRates ? row('Maximum stages',sk.stages) : '')
+    +(m.aoeRadius ? row('Area radius',m.aoeRadius+' px') : '')
+    +(sk.tags.includes('AoE') ? row('Area radius multiplier',percent(c.aoeMult)) : '')
+    +(sk.tags.includes('Duration') ? row('Duration multiplier',percent(c.durMult)) : ''));
+  return `<div class="poe-card poe-card-skill skill-details" data-skill="${sk.id}">${header}
+    <div class="skill-details-body">
+      <p>${sk.desc}</p>
+      <div class="skill-detail-columns"><div>${mechanics(m)}${timing}</div><div>${damage}${breakdown}
+        ${m.combos.length ? '<h4>Interactions</h4>'+m.combos.map(text=>'<p>'+text+'</p>').join('') : ''}
+      </div></div>
+      ${supports ? '<h4>Linked supports</h4><div class="skill-detail-links">'+supports+'</div>' : ''}
+    </div>
+    <div class="skill-detail-hint">Scroll for details · Release <kbd>Alt</kbd> to collapse</div>
+  </div>`;
+}

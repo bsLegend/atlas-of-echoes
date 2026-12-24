@@ -125,13 +125,14 @@ let activeTipEl: HTMLElement | null = null;
 let initialized = false;
 
 let lastTipEvent: MouseEvent;
+let skillDetailsHeld = false;
 function triggerTooltip(el: HTMLElement, ev: MouseEvent): void {
   lastTipEvent = ev;
   const kind = el.dataset.tip;
   if (!kind) return;
   if (kind === 'skill') {
     const sid = el.dataset.sid;
-    if (sid) showSkillTooltip(ev, sid, Number(el.dataset.level) || 0, Number(el.dataset.idx));
+    if (sid) showSkillTooltip(ev, sid, Number(el.dataset.level) || 0, Number(el.dataset.idx), skillDetailsHeld);
   } else if (kind === 'aura' || kind === 'auraSupport') {
     showAuraGemTooltip(ev, kind, el.dataset.gid, Number(el.dataset.level) || 0, Number(el.dataset.idx));
   } else if (kind === 'medium') {
@@ -191,7 +192,31 @@ export function initDelegation(): void {
   });
   initAscendancyToast();
   initEquipmentDrag();
-  window.addEventListener('blur',hideTooltip);
+  window.addEventListener('blur',()=>{
+    skillDetailsHeld=false;
+    activeTipEl=null;
+    hideTooltip();
+  });
+  const toggleSkillDetails = (e:KeyboardEvent) => {
+    if (e.key!=='Alt' || e.repeat) return;
+    skillDetailsHeld=e.type==='keydown';
+    const box=document.getElementById('itemTooltip');
+    if (activeTipEl?.isConnected && activeTipEl.dataset.tip==='skill' && !box.classList.contains('hidden')) {
+      e.preventDefault();
+      triggerTooltip(activeTipEl,lastTipEvent);
+    }
+  };
+  window.addEventListener('keydown',toggleSkillDetails);
+  window.addEventListener('keyup',toggleSkillDetails);
+  // The hover card ignores pointer events so it cannot steal hover from the gem.
+  document.addEventListener('wheel',e=>{
+    if (!skillDetailsHeld || activeTipEl?.dataset.tip!=='skill' || e.ctrlKey) return;
+    const body=document.querySelector<HTMLElement>('#itemTooltip:not(.hidden) .skill-details-body');
+    if (!body) return;
+    e.preventDefault();
+    e.stopPropagation();
+    body.scrollTop+=e.deltaY*(e.deltaMode===1 ? 16 : e.deltaMode===2 ? body.clientHeight : 1);
+  },{capture:true, passive:false});
   initialized = true;
 
   document.addEventListener('click', (e) => {
@@ -447,6 +472,7 @@ export function initDelegation(): void {
     const target = e.target instanceof Element ? e.target : null;
     const tipEl = target?.closest('[data-tip]') as HTMLElement | null;
     if (tipEl === activeTipEl) return;
+    skillDetailsHeld=e.altKey;
     activeTipEl = tipEl;
     if (activeTipEl) triggerTooltip(activeTipEl, e);
     else hideTooltip();
@@ -473,6 +499,7 @@ export function initDelegation(): void {
     if (rel && activeTipEl.contains(rel)) return;
     const nextTip = rel instanceof Element ? (rel.closest('[data-tip]') as HTMLElement | null) : null;
     if (nextTip && nextTip !== activeTipEl) {
+      skillDetailsHeld=e.altKey;
       activeTipEl = nextTip;
       triggerTooltip(activeTipEl, e);
       return;

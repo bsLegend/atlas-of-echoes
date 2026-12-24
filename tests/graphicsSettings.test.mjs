@@ -18,3 +18,21 @@ test('the hideout camera starts halfway, stays in range and survives a reload', 
   assert.equal(graphics.homeCam, .4);
   resetGraphics();
 });
+
+test('Court angle inherits the old view once and saves independently of the hideout', () => {
+  restoreGraphics({ mode: 'high', homeCam: .4 });
+  assert.equal(graphics.courtCam, .4);
+  setGraphic('courtCam', 2);
+  assert.equal(graphics.courtCam, 1);
+  assert.equal(graphics.homeCam, .4);
+  setGraphic('courtCam', .75);
+  setGraphic('homeCam', .2);
+  assert.equal(graphics.mode, 'high');
+  const saved = JSON.parse(JSON.stringify(storedGraphics()));
+  resetGraphics();
+  assert.equal(graphics.courtCam, 0);
+  restoreGraphics(saved);
+  assert.equal(graphics.courtCam, .75);
+  assert.equal(graphics.homeCam, .2);
+  resetGraphics();
+});

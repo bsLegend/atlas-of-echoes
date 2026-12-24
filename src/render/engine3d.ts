@@ -55,7 +55,7 @@ import { LOOT_TIERS } from '../state/items';
 
 import { renderStats } from './renderStats';
 
-import { runtime, state, usesHomeCamera } from '../state/store';
+import { runtime, state } from '../state/store';
 
 
 
@@ -641,8 +641,8 @@ export const Engine3D = {
     quality.refresh();
     const shake = awakeningShake(), lean = gazeView(), being = runtime.pinnacleBoss?.arena;
     const cx = p.x + (shake?.x || 0) + (lean && (being.x - p.x) * .16 * lean), cy = p.y + (shake?.y || 0) + (lean && (being.y - p.y) * .16 * lean);
-    // In the hideout and Court the player chooses between a low view over the sea (0) and the angle of the maps (1).
-    const home = runtime.mode === 'hideout', steep = usesHomeCamera() ? graphics.homeCam : 1, far = home || arena ? 9000 : 4400;
+    const home = runtime.mode === 'hideout', far = home || arena ? 9000 : 4400;
+    const steep = home ? graphics.homeCam : arena ? graphics.courtCam : 1;
     const high = 480 + 180 * steep, back = 810 - 250 * steep;
     if (this.cam.far !== far) { this.cam.far = far; this.cam.updateProjectionMatrix(); }
     this.cam.position.set(cx, high * zDist, cy + back * zDist);

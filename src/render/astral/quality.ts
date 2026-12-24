@@ -16,11 +16,11 @@ export const qualityModes = ['auto', ...ladder, 'custom'];
 
 /** Multipliers on the intended look, so 1 is the default. The blue light filter is a strength and starts off. */
 export const looks = { attacks: 1, bloom: 1, lighting: 1, brightness: 1, color: 1, mist: 1, vignette: 1, blueLight: 0,
-  /** Camera angle in the hideout: 0 is low with a view of the sky, 1 is the angle used in maps. */
-  homeCam: 0 };
+  /** Independent camera angles from the low view (0) to the map angle (1). */
+  homeCam: 0, courtCam: 0 };
 const limits: Record<string, [number, number]> = {
   scale: [.5, 1.5], plants: [0, 1], particles: [.2, 1],
-  attacks: [0, 1], bloom: [0, 2], lighting: [0, 2], brightness: [.5, 1.5], color: [0, 1.5], mist: [0, 2], vignette: [0, 2], blueLight: [0, 1], homeCam: [0, 1]
+  attacks: [0, 1], bloom: [0, 2], lighting: [0, 2], brightness: [.5, 1.5], color: [0, 1.5], mist: [0, 2], vignette: [0, 2], blueLight: [0, 1], homeCam: [0, 1], courtCam: [0, 1]
 };
 const choices: Record<string, number[]> = { samples: [0, 2, 4], shadow: [0, 1024, 2048, 4096], fps: [0, 60, 90, 120, 144, 165, 240] };
 
@@ -64,6 +64,8 @@ export function restoreGraphics(saved) {
   resetGraphics();
   if (!saved || typeof saved !== 'object') return;
   for (const key of ['fps', ...Object.keys(looks)] as GraphicsKey[]) setGraphic(key, saved[key]);
+  // Before the Court had its own slider, it used the hideout angle.
+  if (saved.courtCam === undefined) graphics.courtCam = graphics.homeCam;
   for (const key in tiers.high) if (valid(key, saved.detail?.[key])) (graphics.detail as any)[key] = fit(key, saved.detail[key]);
   if (qualityModes.includes(saved.mode)) graphics.mode = saved.mode;
 }

@@ -28483,7 +28483,7 @@
         },
         {
           "id": "light_chain",
-          "desc": "+1 Additional Projectile Chain",
+          "desc": "+1 Additional Chain",
           "stats": {
             "projChain": 1
           }
@@ -29099,7 +29099,7 @@
         },
         {
           "id": "proj_chain",
-          "desc": "+1 Additional Projectile Chain",
+          "desc": "+1 Additional Chain",
           "stats": {
             "projChain": 1
           }

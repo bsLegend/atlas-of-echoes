@@ -167,5 +167,6 @@ export function passiveEffects(jewels,allocated:Set<number>,caps:Values,hasBadge
   if(a(23225)) plus('atkSpd',20);
   if(a(29825)) plus('es',Math.floor(local(eq.chest,'eva')/5));
   if(a(51462)) plus('cdr',35);
-  return {v,has,a,m,keys,flags,rules,weapon,dual,shield,one,channel,attached,leech,moving,fortified,familyCount:families.size};
+  return {v,has,a,m,keys,flags,rules,weapon,dual,shield,one,channel,attached,leech,moving,fortified,familyCount:families.size,
+    passiveChains:base.projChain||0};
 }

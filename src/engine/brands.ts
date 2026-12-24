@@ -5,7 +5,7 @@ import { runtime, state } from '../state/store';
 import { computeSkillCastParams, getPlayerStats } from '../state/stats';
 import { audio } from '../render/audio';
 import { simulation } from './clock';
-import { applyDamage, castSkill } from './combat';
+import { applyDamage, castSkill, getSuppProjMods } from './combat';
 import { ground } from './activeSkills';
 import { calculateSkillDamage } from './skillDamage';
 import { castDamage } from './damagePipeline';
@@ -162,7 +162,7 @@ function activate(b:BrandInstance, host:Enemy | null, st) {
   } else {
     const targets = nearby(x,y,sk.range).filter(e=>e!==host);
     if (host) targets.unshift(host);
-    const chains = getSupportDefs(supps).reduce((n,g)=>n+(g.extraChains||0),0);
+    const chains = getSuppProjMods(supps,st,sk).extraChains;
     for (const first of targets.slice(0,3)) {
       let prev = {x,y}, target = first;
       const seen = new Set<Enemy>();

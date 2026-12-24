@@ -150,7 +150,8 @@ export function getSuppProjMods(supps: string[], st: Record<string, any>, sk?:ty
   if (randomDirection) { canReturn = true; returnDamageMult = 1; }
   const forkDepth = fork ? defs.find(g=>g.fork)?.forkDepth??1 : 0;
   const speedMult = Math.max(0.35,1+defs.reduce((n,g)=>n+(g.projSpeedPct||0),0)/100);
-  const extraChains = (st.projChain || 0) + supportChains;
+  // Storm Brand gains tree chains but excludes projectile-only gear and ascendancy bonuses.
+  const extraChains = (sk?.id==='storm_brand' ? st.tree?.passiveChains || 0 : st.projChain || 0) + supportChains;
   return { supportChains, forkDepth, speedMult, randomDirection, radial:!!st.uniques?.has('sire_shards'), extraProj, extraPierce, extraChains, fork, nova, barrage, volley, canReturn, returnDamageMult };
 }
 

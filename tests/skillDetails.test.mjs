@@ -84,10 +84,10 @@ test('chaining spells, brands and bouncing orbs report their own mechanics',()=>
   tooltip('arc');
   assert.equal(+stat('Chains'),computeSkillMetrics('arc').sk.chains+2);
   assert.equal(+stat('Maximum targets'),+stat('Chains')+1);
-  const hero=setup(['Runebinder']);
+  const hero=setup(['Runebinder','Storm Weaver'],{projChain:1});
   hero.skillSupports.storm_brand=['chain'];
   tooltip('storm_brand');
-  assert.equal(stat('Chains per beam'),'2');
+  assert.equal(stat('Chains per beam'),'3');
   assert.equal(stat('Per enemy'),'2');
   assert.equal(stat('Maximum brands'),'3');
   link('rolling_magma',['chain']);

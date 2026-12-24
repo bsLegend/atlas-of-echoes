@@ -84,7 +84,7 @@ export function fmtStats(s) {
   }
   if (s.dotMulti) p.push(`+${s.dotMulti}% DoT Multi`);
   if (s.extraProj) p.push(`+${s.extraProj} Extra Proj`);
-  if (s.projChain) p.push(`+${s.projChain} Proj Chain`);
+  if (s.projChain) p.push(`+${s.projChain} Additional Chain${s.projChain===1?'':'s'}`);
   if (s.projFork) p.push(`+${s.projFork} Proj Fork`);
   if (s.explodePct) p.push(`+${s.explodePct}% Explode on Kill`);
   if (s.resEff) p.push(`+${s.resEff}% Reservation Eff`);

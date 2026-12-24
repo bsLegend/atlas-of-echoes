@@ -326,6 +326,28 @@ test('cursed-target Brand Mastery adds to increased hit damage and excludes Wint
   close(factor(SKILLS.wintertide_brand,true),1);
 });
 
+for (const id of ['arc','storm_brand']) test(id+' chains from passive nodes, masteries and supports stack',t=>{
+  t.mock.method(Math,'random',()=>.5);
+  for (const [nodes,choices,links,bonus] of [
+    [[],{},[],0],
+    [[],{63482:'light_chain'},[],1],
+    [[],{5826:'proj_chain'},[],1],
+    [[],{63482:'light_chain',5826:'proj_chain'},[],2],
+    [['Storm Weaver'],{},['chain'],3],
+  ]) {
+    const hero=setup(nodes);
+    hero.allocatedMasteries=choices;
+    hero.allocatedNodes.push(...Object.keys(choices).map(Number));
+    hero.skillSupports[id]=links;
+    const storm=id==='storm_brand';
+    const pack=storm ? [300,480,630,760,870,960].map(x=>enemy(x))
+      : Array.from({length:10},(_,i)=>enemy(300+i*30));
+    cast(id);
+    if(storm) updateBrands(.01);
+    assert.equal(pack.filter(e=>e.hp<e.maxHp).length,(storm?2:5)+bonus,JSON.stringify(choices));
+  }
+});
+
 test('Storm chains reach beyond the initial three beams and respect hit history',t=>{
   t.mock.method(Math,'random',()=>.5);
   const hero=setup();

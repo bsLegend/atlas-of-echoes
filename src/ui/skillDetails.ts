@@ -89,7 +89,7 @@ function mechanics(m:Metrics) {
     let rows=row('Maximum brands',m.maxBrands)+row('Per enemy',m.maxBrandsPerEnemy);
     if (brand) rows+=row('Activations per second',+(1/brand.interval).toFixed(2))+row('Attachment range',Math.round(brand.range)+' px')
       +row('Attached time',seconds(brand.attached))+row('Detached time',seconds(brand.detached));
-    if (sk.id==='storm_brand') rows+=row('Initial beams',3)+row('Chains per beam',p.supportChains);
+    if (sk.id==='storm_brand') rows+=row('Initial beams',3)+row('Chains per beam',p.extraChains);
     if (sk.id==='armageddon_brand') rows+=row('Impact delay','0.55 s');
     if (sk.id==='penance_brand') rows+=row('Energy to detonate',20);
     if (sk.maxEnergy) rows+=row('Maximum energy',sk.maxEnergy)+row('Damage at full energy','×'+(1+(sk.maxEnergy-1)*sk.moreDmgPerEnergy/100));

@@ -1,0 +1,4 @@
+﻿- **Status** Ready for review
+- **Files Touched** src/types.ts, src/state/items.ts, src/state/jewels.ts, src/engine/treeRefund.ts, src/state/save.ts
+- **Exposed Hooks/Types** Item.escapeKeystone?: number stores the rolled passive node ID for Impossible Escape. Existing items omit it. The ID persists through saves and is never rerolled.
+- **Remaining Work** Remove this temporary note at handoff.

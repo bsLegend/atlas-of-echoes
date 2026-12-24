@@ -28,6 +28,7 @@ import { EPIC_PITY_LIMIT, PACTSPIRITS } from '../data/pactspirits';
 
 import { PASSIVE_NODES, RETIRED_PASSIVES, getMasteryEffect } from '../data/passiveTree';
 import { uniqueJewels } from '../data/jewels';
+import { passiveAccess } from '../engine/treeRefund';
 import { jewelTree, canSocket } from './jewels';
 import { restoreInverseImages } from '../data/inverseImages';
 
@@ -748,15 +749,8 @@ export function migrateSave(p) {
   const rawNodes = Array.isArray(p.allocatedNodes)
     ? p.allocatedNodes.filter(id => Number.isInteger(id) && id >= 0 && restoredNodes[id])
     : [cls.startNode];
-  const paid = new Set(rawNodes);
-  const connected = new Set([cls.startNode]);
-  for (const id of connected) {
-    for (const next of restoredNodes[id].links) if (paid.has(next)) connected.add(next);
-  }
-  for (const id of rawNodes) {
-    const n = restoredNodes[id];
-    if (n.type === 'mastery' && n.clusterNotables.some(i=>connected.has(i))) connected.add(id);
-  }
+  const paid = new Set<number>(rawNodes);
+  const {kept:connected} = passiveAccess(paid,cls.startNode,restoredNodes,p.socketedJewels);
   for (const id of Object.keys(p.socketedJewels)) if (!connected.has(+id)) {
     p.inventory.push(p.socketedJewels[id]);
     delete p.socketedJewels[id];

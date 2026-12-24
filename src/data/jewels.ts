@@ -35,6 +35,8 @@ export const uniqueJewels:Record<string,Unique> = {
   spectrumElement:{ name:'Grand Spectrum of Elements', base:'Viridian', weight:12,
     stats:{fireDmgPct:15,coldDmgPct:15,lightDmgPct:15}, text:'Per Grand Spectrum.' },
   // Never rolled as an ordinary jewel, so the weight only sets its rarity tier.
+  impossibleEscape:{ name:'Impossible Escape', base:'Viridian', weight:1, bossOnly:true, corrupted:true, radius:846,
+    text:'Passive Skills in Radius of a random Keystone can be allocated without being connected to your tree.' },
   watchersEye:{ name:"Watcher's Eye", base:'Prismatic', weight:1, bossOnly:true, ranges:{esPct:[4,6],hpPct:[4,6],mpPct:[4,6]},
     text:'Four random modifiers, each active only while affected by its aura.' },
 };

@@ -1,7 +1,7 @@
 import type { Item } from '../types';
 import { clusterStats, socketCount, themes, uniqueJewels } from '../data/jewels';
 import { auraModText } from '../data/watchersEye';
-import { fmtStats } from '../data/passiveTree';
+import { fmtStats, PASSIVE_NODES } from '../data/passiveTree';
 import { STAT_META } from '../data/statsMeta';
 
 function modifier(it:Item, key:string, value:string) {
@@ -44,8 +44,14 @@ export function jewelDetails(it:Item, ranges=false, groupedAffixes?:string) {
       lines.push(modifier(it,key,it.stats[key]+(ranges?' ('+min+'–'+max+')':'')));
     }
     for (const m of it.auraMods || []) lines.push(auraModText(m,ranges));
-    if (def.bossOnly) lines.push('<span class="text-violet-200">Dropped only by the Cosmic Being in the Deep Echoes.</span>');
-    lines.push(def.text, it.fx.startsWith('spectrum')?'Limit 3 Grand Spectrums':'Limit 1');
+    let text = def.text;
+    if (it.fx==='impossibleEscape') {
+      text = text.replace('a random Keystone',PASSIVE_NODES[it.escapeKeystone]?.name || 'a random Keystone');
+      lines.push('<span class="text-violet-200">25% from Chayula in the Rift Domain.</span>',
+        'Requires a connected non-cluster socket. Excludes the Keystone and jewel sockets. Cannot extend paths.',
+        'Refund or connect remote passives before removal. Cannot be Divined.');
+    } else if (def.bossOnly) lines.push('<span class="text-violet-200">Dropped only by the Cosmic Being in the Deep Echoes.</span>');
+    lines.push(text, it.fx.startsWith('spectrum')?'Limit 3 Grand Spectrums':'Limit 1');
   }
   if (it.codexVoices) lines.push('Simulacrum bosses only · Three sockets', 'Rolls 1, 3, 5 or 7 small passives that grant nothing.');
   else if (it.cluster) {

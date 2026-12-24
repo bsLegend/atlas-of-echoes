@@ -9,7 +9,7 @@ const { createNewSave, migrateSave } = await load('state/save');
 const { jewelTree, changeSocket, fitsSocket, jewelEffects } = await load('state/jewels');
 const { applyOrbMutation, canApplyOrbToItem } = await load('ui/modals/crafting');
 const { onDeliriumEnemyKilled } = await load('engine/leagues/delirium');
-const { passiveRefund,passivePath } = await load('engine/treeRefund');
+const { passiveAccess,passiveRefund,passivePath } = await load('engine/treeRefund');
 const roots = nodes.filter(n=>n.socket===3);
 const regular = nodes.filter(n=>n.socket===0);
 const voices = (count=10)=>({...makeJewel(85,'unique',true,true),cluster:{count,theme:'voices'}});
@@ -477,4 +477,86 @@ test('old large clusters return every nested jewel and refund exactly once',()=>
     for(const j of [child,grandchild]) assert.equal(restored.inventory.filter(i=>i.uid===j.uid).length,1);
     assert.equal(migrateSave(restored).unspentPts,refund);
   }
+});
+
+test('Impossible Escape variants cover every passive tree Keystone exactly once',async()=>{
+  const {KEYSTONE_IDS}=await load('data/keystones');
+  assert.deepEqual(KEYSTONE_IDS,nodes.filter(n=>n.type==='keystone').map(n=>n.id));
+  const paid=new Set(passivePath(new Set([54447]),36634));
+  for (const escapeKeystone of KEYSTONE_IDS) {
+    const {remote}=passiveAccess(paid,54447,nodes,{36634:{fx:'impossibleEscape',escapeKeystone}});
+    assert.ok(remote.size>0);
+    assert.ok(!remote.has(escapeKeystone));
+    for (const id of remote) assert.notEqual(nodes[id].type,'socket');
+  }
+});
+
+test('Chayula rolls Impossible Escape once at 25%, separately from guaranteed loot',async()=>{
+  const {onBossRealmBossKilled}=await load('engine/leagues/bossRealms');
+  const {jewelDetails}=await load('ui/jewels');
+  for (const roll of [.24999,.25]) {
+    setup();
+    r.bossRealm={id:'breach',bossMonsterLevel:84};
+    const random=Math.random;
+    try {
+      Math.random=()=>{ Math.random=random; return roll; };
+      const boss={isRealmBoss:true,x:200,y:200};
+      onBossRealmBossKilled(boss);
+      onBossRealmBossKilled(boss);
+    } finally { Math.random=random; r.bossRealm=null; }
+    const items=r.groundLoot.map(d=>d.item).filter(Boolean);
+    const jewels=items.filter(it=>it.fx==='impossibleEscape');
+    assert.equal(jewels.length,Number(roll<.25));
+    assert.ok(items.some(it=>it.rarity==='unique' && it.fx!=='impossibleEscape'));
+    for (const it of jewels) {
+      assert.equal(it.utier,0);
+      assert.equal(it.corrupted,true);
+      assert.equal(canApplyOrbToItem(it,'divine'),false);
+      assert.equal(nodes[it.escapeKeystone].type,'keystone');
+      assert.ok(jewelDetails(it).includes(nodes[it.escapeKeystone].name));
+    }
+  }
+});
+
+test('Impossible Escape preserves remote leaves without creating travel anchors or allowing removal',()=>{
+  let s=createNewSave('witch');
+  const root=s.allocatedNodes[0], socket=36634;
+  const it=makeJewel(84,'unique',false,false,'impossibleEscape');
+  it.escapeKeystone=10661; // Iron Reflexes
+  s.inventory=[it];
+  for (const size of [1,2,3]) assert.ok(!fitsSocket({type:'socket',socket:size},it));
+  s.allocatedNodes=[root,socket];
+  assert.ok(!changeSocket(s,socket,it));
+  s.allocatedNodes=passivePath(new Set([root]),socket);
+  assert.ok(changeSocket(s,socket,it));
+  const access=()=>passiveAccess(new Set(s.allocatedNodes),root,nodes,s.socketedJewels);
+  const route=id=>passivePath(new Set(s.allocatedNodes),id,nodes,true,access());
+  const refund=id=>passiveRefund(new Set(s.allocatedNodes),root,id,nodes,s.socketedJewels);
+  const near=nodes[it.escapeKeystone].links[0];
+  assert.deepEqual(route(near),[socket,near]);
+  assert.ok(!access().remote.has(it.escapeKeystone));
+  assert.ok([...access().remote].every(id=>nodes[id].type!=='socket'));
+  const outside=16544;
+  assert.ok(nodes[near].links.includes(outside) && !access().remote.has(outside));
+  s.allocatedNodes.push(near);
+  assert.ok(route(outside).length>2);
+  assert.ok(route(it.escapeKeystone).length>2);
+  assert.deepEqual(refund(near),new Set([near]));
+  assert.equal(refund(socket).size,0);
+  assert.equal(refund(s.allocatedNodes[1]).size,0);
+  s.allocatedNodes.push(outside,it.escapeKeystone);
+  s=migrateSave(JSON.parse(JSON.stringify(s)));
+  assert.equal(s.socketedJewels[socket].escapeKeystone,it.escapeKeystone);
+  assert.ok(s.allocatedNodes.includes(near));
+  assert.ok(!s.allocatedNodes.includes(outside) && !s.allocatedNodes.includes(it.escapeKeystone));
+  assert.ok(!changeSocket(s,socket));
+  const swap=makeJewel(84,'rare');
+  s.inventory.push(swap);
+  assert.ok(!changeSocket(s,socket,swap));
+  const path=route(it.escapeKeystone);
+  assert.ok(path.includes(near));
+  s.allocatedNodes=[...new Set([...s.allocatedNodes,...path])];
+  assert.ok(access().connected.has(near));
+  assert.ok(!access().locked);
+  assert.ok(changeSocket(s,socket));
 });

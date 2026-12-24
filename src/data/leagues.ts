@@ -131,7 +131,7 @@ export const BOSS_REALMS = {
     color: '#c084fc',
     bannerCls: 'text-purple-300',
     desc: 'Carve through a sprawling Breach-warped rift path and Clasped Hands before entering the circular Rift Arena of Chayula, Who Dreamt.',
-    dropSummary: 'Clasped Hands (Energy Cores/Breach loot) • Chayula: guaranteed Unique + high-tier Rare, Energy Cores & currency'
+    dropSummary: 'Clasped Hands (Energy Cores/Breach loot) • Chayula: 25% chance for Impossible Escape, guaranteed Unique + high-tier Rare, Energy Cores & currency'
   },
   legion: {
     id: 'legion',

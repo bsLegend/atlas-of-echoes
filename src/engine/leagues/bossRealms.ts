@@ -6,7 +6,7 @@ import { balanceBonusOrb, CURRENCIES } from '../../data/currencies';
 import { BOSS_REALMS } from '../../data/leagues';
 import { Engine3D } from '../../render/engine3d';
 import { audio } from '../../render/audio';
-import { makeItem } from '../../state/items';
+import { makeItem, makeJewel } from '../../state/items';
 import { saveGame } from '../../state/save';
 import { resetPlayerTempBuffs } from '../../state/stats';
 import { resetCurseSupports, runtime, state } from '../../state/store';
@@ -319,6 +319,7 @@ export function onBossRealmBossKilled(e: Record<string, any>): void {
   };
 
   if (br.id === 'breach') {
+    if (Math.random() < .25) dropGear(makeJewel(br.bossMonsterLevel, 'unique', false, false, 'impossibleEscape'));
     for (let i = 0; i < 10; i++) {
       dropLootAt(e.x, e.y, 3.0, { source: 'breach', rarity: 'rare', tierBoost: 1.0 + (lb.breachApex ? 0.25 : 0), petIds, dropMult, noSplinter: true });
     }

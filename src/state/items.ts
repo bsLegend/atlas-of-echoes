@@ -2,6 +2,7 @@ import { tagsForStats } from '../data/modTags';
 import { wandTiers } from '../data/wandAffixes';
 import { metaNames } from '../data/bench';
 import { baseNames, offhandBases } from '../data/gearBases';
+import { KEYSTONE_IDS } from '../data/keystones';
 import { bases, sizes, uniqueJewels, jewelTier, voicesRoll, jewelPool, clusterSize, themes, corruptions } from '../data/jewels';
 import type { Item, OffhandType, WeaponType } from '../types';
 import { normalizeEnergy } from '../data/energy';
@@ -503,7 +504,7 @@ export function normalizeItem(it) {
     if (u && uniqueOffhands[u.id]) it.offhandType = uniqueOffhands[u.id];
   }
   if (it.jewel) {
-    if (it.fx==='voices') it.corrupted=true;
+    if (it.fx==='voices' || it.fx==='impossibleEscape') it.corrupted=true;
     if (it.fx==='watchersEye' && !validAuraMods(it.auraMods)) it.auraMods = rollAuraMods();
     it.mods ||= [];
     rebuildItemStats(it);
@@ -632,6 +633,7 @@ export function makeJewel(ilvl:number, rarity:string, cluster=false, voices=fals
     it.utier = it.cluster.count===4 ? 0 : 1;
   } else if (unique) {
     it.utier = jewelTier(fx);
+    if (fx==='impossibleEscape') it.escapeKeystone = pick(KEYSTONE_IDS);
     it.corrupted = !!unique.corrupted;
     if (unique.ranges) {
       it.rollRanges = unique.ranges;

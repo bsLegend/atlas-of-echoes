@@ -2,7 +2,7 @@ import {resetPassiveEvents} from '../../engine/passiveEvents';
 import { drawTreeIcon, bakeTreeIcons } from '../../assets/treeIcons';
 import { tree } from '../../data/passiveTreeLoader';
 import { ASCENDANCIES } from '../../data/ascendancies';
-import { canSocket, fitsSocket, changeSocket, returnUnallocated, jewelTree, jewelEffects } from '../../state/jewels';
+import { socketLocked, canSocket, fitsSocket, changeSocket, returnUnallocated, jewelTree, jewelEffects } from '../../state/jewels';
 import { jewelColors, uniqueJewels } from '../../data/jewels';
 import { getItemIconHtml } from '../../state/items';
 import { jewelDetails } from '../jewels';
@@ -10,7 +10,7 @@ import { passiveLabels } from '../passiveLabels';
 import { drawStarfield } from './constellation';
 import { drawAnnex, findAnnexNode, strokePassiveEdge } from '../passiveTree';
 import { openAscendancyPicker } from '../ascendancyModal';
-import { passiveRefund, passivePath } from '../../engine/treeRefund';
+import { passiveAccess, passiveRefund, passivePath } from '../../engine/treeRefund';
 import { drawPointBadge, drawRefundEdges, refundColor, refundHint } from '../treePreview';
 import { inventoryCapacity, currentAscendancy, ascendancyPath, availablePoints, changeAscendancyNode, getTotalAscendancyPoints, resetAscendancy } from '../../engine/ascendancy';
 import { CLASSES } from '../../data/classes';
@@ -228,11 +228,15 @@ export function zoomTree(f, cx=treeCanvas.width/2, cy=treeCanvas.height/2) {
   renderTreeCanvas();
 }
 
-export function canAllocateMasteryNode(n, allocSet = null) {
+function treeAccess(allocated = new Set(treeDraft().allocatedNodes.map(Number))) {
+  return passiveAccess(allocated,CLASSES[treeDraft().classId].startNode,treeNodes(),treeDraft().socketedJewels);
+}
+
+export function canAllocateMasteryNode(n, allocSet = null, access = treeAccess(allocSet ?? undefined)) {
   if (!n || n.type !== 'mastery' || !state) return false;
   const set = allocSet || new Set((treeDraft().allocatedNodes || []).map(Number));
   if (set.has(n.id) || (treeDraft().unspentPts || 0) <= 0) return false;
-  if (allocSet && !n.clusterNotables.some(nid => set.has(nid))) return false;
+  if (allocSet && !n.clusterNotables.some(nid => access.connected.has(nid) || (access.remote.has(n.id) && set.has(nid)))) return false;
   const pool = MASTERY_POOLS[n.masteryCat];
   if (!pool) return false;
   const used = getAllocatedMasteryEffectIds(null, treeDraft());
@@ -288,19 +292,21 @@ export function highlightSockets(it) {
 function openJewelPicker(node) {
   const d = treeDraft(), current = d.socketedJewels[node.id];
   const box = document.getElementById('masteryPicker');
+  const locked = socketLocked(d,node.id);
   const row = (it,index:number)=>{
-    const allowed = index<0 || canSocket(d,node.id,it);
+    const allowed = !locked && (index<0 || canSocket(d,node.id,it));
     return `<button data-action="socket-jewel" data-node="${node.id}" data-idx="${index}" ${allowed?'':'disabled'}
       class="arpg-btn flex gap-3 items-center w-full text-left px-3 py-2 rounded-lg text-xs">
       ${getItemIconHtml(it)}<span class="flex-1 text-slate-300 font-normal">
       <b class="rarity-${it.rarity}">${it.name}</b><br>${jewelDetails(it)}</span>
-      <b class="text-cyan-300">${!allowed?'Limit reached':index<0?'Remove':current?'Swap':'Socket'}</b></button>`;
+      <b class="text-cyan-300">${locked?'Locked':!allowed?'Limit reached':index<0?'Remove':current?'Swap':'Socket'}</b></button>`;
   };
   const rows = d.inventory.map((it,i)=>fitsSocket(node,it)?row(it,i):'').join('');
   box.innerHTML = `<section class="arpg-panel p-4 w-full max-w-lg h-[530px] max-h-full flex flex-col gap-2" role="dialog" aria-label="${node.name}">
     <header class="flex items-center justify-between"><h3 class="font-arpg text-amber-200">${node.name}</h3>
     <button class="arpg-btn px-2 text-xs" data-action="close-mastery-picker">Close</button></header>
     <p class="text-xs text-slate-300">${node.desc} Changes are free. Save the tree to apply them.
+    ${locked?'Connect or refund distant passives before removing or swapping Impossible Escape.':''}
     ${current?.cluster?'Removing or swapping refunds the entire branch and returns nested jewels.':''}</p>
     <div class="overflow-y-auto min-h-0 flex-1 space-y-2">${current?row(current,-1):''}
     <h4 class="text-xs text-amber-200 border-t border-slate-700 pt-2">Backpack</h4>
@@ -419,12 +425,12 @@ export function closeMasteryPicker() {
   document.getElementById('masteryPicker')?.classList.add('hidden');
 }
 
-export function canAllocatePassiveNode(n, allocSet = null) {
+export function canAllocatePassiveNode(n, allocSet = null, access = treeAccess(allocSet ?? undefined)) {
   if (!n || !state) return false;
-  if (n.type === 'mastery') return canAllocateMasteryNode(n, allocSet);
+  if (n.type === 'mastery') return canAllocateMasteryNode(n, allocSet, access);
   const set = allocSet || new Set((treeDraft().allocatedNodes || []).map(Number));
   if (set.has(n.id) || (treeDraft().unspentPts || 0) <= 0) return false;
-  return Array.isArray(n.links) && n.links.some(lid => set.has(lid));
+  return access.remote.has(n.id) || n.links?.some(lid => access.connected.has(lid));
 }
 
 export function allocatePassiveNode(nodeId) {
@@ -442,7 +448,9 @@ export function allocatePassiveNode(nodeId) {
 }
 
 export function findShortestPassivePath(targetId:number,allocSet?:Set<number>){
-  return passivePath(allocSet??new Set(treeDraft().allocatedNodes.map(Number)),targetId,treeNodes());
+  const paid = allocSet ?? new Set(treeDraft().allocatedNodes.map(Number));
+  const route = passivePath(paid,targetId,treeNodes(),true,treeAccess(paid));
+  return route?.filter((id,i)=>i===0 || !paid.has(id)) ?? null;
 }
 
 /** Allocates every node along the shortest path to targetId if enough passive points are available. */
@@ -481,7 +489,7 @@ export function allocatePassivePath(targetId: number): boolean {
 }
 
 function passiveRefundNodes(nodeId: number, allocated = new Set(treeDraft().allocatedNodes.map(Number))) {
-  return passiveRefund(allocated, CLASSES[treeDraft().classId].startNode, nodeId, treeNodes());
+  return passiveRefund(allocated, CLASSES[treeDraft().classId].startNode, nodeId, treeNodes(), treeDraft().socketedJewels);
 }
 
 export function canRefundPassiveNode(nodeId: number) {
@@ -544,12 +552,13 @@ export function renderTreeCanvas() {
 
   const allocSet = new Set<number>((treeDraft().allocatedNodes || []).map(Number));
   const effects = jewelEffects(treeDraft(),allocSet,()=>{});
+  const access = treeAccess(allocSet);
   const hoverNode = treeView.hoverNode && !('ascendancyId' in treeView.hoverNode) ? treeView.hoverNode : null;
   const hoverPath = (hoverNode && !allocSet.has(hoverNode.id))
-    ? findShortestPassivePath(hoverNode.id, allocSet)
+    ? passivePath(allocSet,hoverNode.id,treeNodes(),true,access)
     : null;
   const refund = hoverNode && allocSet.has(hoverNode.id) ? passiveRefundNodes(hoverNode.id, allocSet) : new Set<number>();
-  const hoverPathCost = hoverPath ? hoverPath.length - 1 : 0;
+  const hoverPathCost = hoverPath?.filter(id=>!allocSet.has(id)).length ?? 0;
   const canAffordPath = hoverPath !== null && (treeDraft().unspentPts || 0) >= hoverPathCost;
   const pathNodeSet = new Set<number>(hoverPath ? hoverPath.slice(1) : []);
   const pad = Math.max(50,20/treeView.zoom);
@@ -578,7 +587,7 @@ export function renderTreeCanvas() {
   });
 
   // Preview the shortest route to the hovered node.
-  if (hoverPath && hoverPath.length >= 2) {
+  if (hoverPath && hoverPath.length >= 2 && !(hoverPath.length===2 && hoverPath[0]===access.socket && access.remote.has(hoverNode.id))) {
     tCtx.save();
     tCtx.lineCap = 'round';
     tCtx.lineJoin = 'round';
@@ -607,7 +616,7 @@ export function renderTreeCanvas() {
   const showLabels = treeView.zoom >= 0.26;
   for (const [id,it] of Object.entries(treeDraft().socketedJewels)) {
     const radius = uniqueJewels[it.fx]?.radius;
-    const center = treeNodes()[id];
+    const center = it.fx==='impossibleEscape' ? access.center : treeNodes()[id];
     if (!radius || !center) continue;
     tCtx.beginPath(); tCtx.arc(center.x,center.y,radius,0,Math.PI*2);
     tCtx.strokeStyle = jewelColors[it.jewel]+'aa'; tCtx.lineWidth=2; tCtx.stroke();
@@ -618,7 +627,7 @@ export function renderTreeCanvas() {
     if (n.x < minWx || n.x > maxWx || n.y < minWy || n.y > maxWy) return;
     const alloc = allocSet.has(n.id);
     const granted = effects.granted.has(n.id);
-    const canAlloc = canAllocatePassiveNode(n, allocSet);
+    const canAlloc = canAllocatePassiveNode(n, allocSet, access);
     const removing = refund.has(n.id);
     const inPath = pathNodeSet.has(n.id) || removing;
     const mPool = n.type === 'mastery' ? MASTERY_POOLS[n.masteryCat] : null;
@@ -721,23 +730,26 @@ function updateTreeHoverBox(found: any): void {
     const isAlloc = allocSet.has(found.id);
     const effId = isAlloc ? treeDraft().allocatedMasteries?.[found.id] : null;
     const activeEff = effId ? getMasteryEffect(found.masteryCat, effId) : null;
-    const hasNotable = Array.isArray(found.clusterNotables) && found.clusterNotables.some(cid => allocSet.has(cid));
+    const masteryCost = isAlloc ? 0 : (findShortestPassivePath(found.id,allocSet)?.length ?? Infinity)-1;
+    const hasNotable = masteryCost===1;
     const used = getAllocatedMasteryEffectIds(found.id, treeDraft());
     box.innerHTML = `<div class="font-arpg font-bold text-sm" style="color:${pool?.color||'#fde047'}">${pool?.icon||'✦'} ${found.name}</div>
       <div class="text-[10px] uppercase text-slate-400 mb-0.5">Mastery Socket</div>
       ${imageHint(found, isAlloc)}
-      ${activeEff ? `<div class="text-amber-200 font-semibold">✓ Active: ${activeEff.desc}</div><div class="text-[10px] text-slate-400 mt-1">Right-click to refund (+1 pt)</div>` : `<div class="${hasNotable?'text-cyan-300':'text-slate-400'} mb-1">${hasNotable ? '✓ Unlocked — Left-click to choose Mastery bonus (1 pt)' : `Choose mastery (${findShortestPassivePath(found.id,allocSet).length-1} points including travel)`}</div><div class="text-[10px] text-slate-300 space-y-0.5">${(pool?.effects||[]).slice(0,4).map(ef => `<div class="${used.has(ef.id)?'line-through opacity-50':''}">• ${ef.desc}</div>`).join('')}</div>`}`;
+      ${activeEff ? `<div class="text-amber-200 font-semibold">✓ Active: ${activeEff.desc}</div><div class="text-[10px] text-slate-400 mt-1">Right-click to refund (+1 pt)</div>` : `<div class="${hasNotable?'text-cyan-300':'text-slate-400'} mb-1">${hasNotable ? '✓ Unlocked — Left-click to choose Mastery bonus (1 pt)' : `Choose mastery (${masteryCost} points including travel)`}</div><div class="text-[10px] text-slate-300 space-y-0.5">${(pool?.effects||[]).slice(0,4).map(ef => `<div class="${used.has(ef.id)?'line-through opacity-50':''}">• ${ef.desc}</div>`).join('')}</div>`}`;
     return;
   }
   const allocSet = new Set<number>((treeDraft().allocatedNodes || []).map(Number));
   const isAlloc = allocSet.has(found.id);
   const effects = jewelEffects(treeDraft(),allocSet,()=>{});
   const stats = effects.stats(found);
-  const jewelHint = effects.granted.has(found.id) ? 'Granted by Unnatural Instinct' :
+  const jewelHint = treeAccess(allocSet).remote.has(found.id) ? 'In range of Impossible Escape' :
+    effects.granted.has(found.id) ? 'Granted by Unnatural Instinct' :
     !stats ? 'Bonuses suppressed by a jewel' : stats!==found.stats ? 'Modified by a jewel' : '';
   let statusNote = '';
   if (isAlloc && found.id!==CLASSES[treeDraft().classId].startNode) {
-    statusNote = `<div class="text-rose-300 font-semibold mt-1">${refundHint(passiveRefundNodes(found.id, allocSet).size)}</div>`;
+    const count = passiveRefundNodes(found.id, allocSet).size;
+    statusNote = `<div class="text-rose-300 font-semibold mt-1">${count ? refundHint(count) : 'Connect or refund distant passives before disconnecting Impossible Escape.'}</div>`;
   } else if (!isAlloc) {
     const path = findShortestPassivePath(found.id, allocSet);
     if (path) {

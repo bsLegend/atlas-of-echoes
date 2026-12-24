@@ -141,6 +141,8 @@ export interface Item {
   eternityCaps?: Record<string, any>;
   grantedAuraId?: string;
   grantedAuraLvl?: number;
+  /** Passive tree node ID rolled by Impossible Escape. */
+  escapeKeystone?: number;
   /** Watcher's Eye rolls. Each applies only while its aura is active. */
   auraMods?: import('./data/watchersEye').AuraMod[];
   [key: string]: any;

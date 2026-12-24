@@ -1,6 +1,8 @@
 import type { Item, SaveState, StatsMap } from '../types';
 import { bases, clusterSize, clusterStats, socketCount, themes, uniqueJewels } from '../data/jewels';
 import { PASSIVE_NODES, fmtStats } from '../data/passiveTree';
+import { CLASSES } from '../data/classes';
+import { connectedPassives, passiveAccess } from '../engine/treeRefund';
 
 type Sockets = SaveState['socketedJewels'];
 const cache = new WeakMap<Sockets,typeof PASSIVE_NODES>();
@@ -8,6 +10,7 @@ const roots = PASSIVE_NODES.filter(n=>n.socket===3);
 
 export function fitsSocket(node, it:Item) {
   if (node?.type!=='socket' || !it?.jewel || it.bricked) return false;
+  if (it.fx==='impossibleEscape' && (node.socket!==0 || PASSIVE_NODES[it.escapeKeystone]?.type!=='keystone')) return false;
   const size = clusterSize(it);
   if (!size) return !it.cluster && (it.jewel==='Prismatic' || bases.some(base=>it.jewel===base)) && node.socket!==3;
   if (size>node.socket || !Number.isInteger(it.cluster?.count)) return false;
@@ -90,14 +93,22 @@ export function jewelTree(sockets:Sockets) {
 export function canSocket(save:SaveState,id:number,it:Item) {
   const node = jewelTree(save.socketedJewels)[id];
   if (!save.allocatedNodes.includes(id) || !fitsSocket(node,it)) return false;
+  if (it.fx==='impossibleEscape' && !connectedPassives(new Set(save.allocatedNodes.map(Number)),
+    CLASSES[save.classId].startNode,jewelTree(save.socketedJewels)).has(id)) return false;
   if (!it.fx || it.fx==='voices') return true;
   const others = Object.entries(save.socketedJewels).filter(([key])=>Number(key)!==id);
   return it.fx.startsWith('spectrum') ? others.filter(([,j])=>j.fx?.startsWith('spectrum')).length<3
     : !others.some(([,j])=>j.fx===it.fx);
 }
 
+export function socketLocked(save:SaveState,id:number) {
+  return save.socketedJewels[id]?.fx==='impossibleEscape' && passiveAccess(new Set(save.allocatedNodes.map(Number)),
+    CLASSES[save.classId].startNode,jewelTree(save.socketedJewels),save.socketedJewels).locked;
+}
+
 // Removing a cluster also returns every jewel and point invested below it.
 export function changeSocket(save:SaveState,id:number,it?:Item) {
+  if (socketLocked(save,id)) return false;
   if (it && (!save.inventory.includes(it) || !canSocket(save,id,it))) return false;
   const nodes = jewelTree(save.socketedJewels);
   const sockets = {...save.socketedJewels};
@@ -152,7 +163,7 @@ export function jewelEffects(save:SaveState, allocated:Set<number>, apply:(stats
     apply(it.fx?.startsWith('spectrum') ? scaled(it.stats,spectra) : it.stats);
     if (it.fx==='hidden') apply({dmgPct:22*Object.values(save.equipped).filter(i=>i?.rarity==='magic'&&!i.bricked).length});
     const def = uniqueJewels[it.fx], center = nodes[id];
-    if (!def?.radius) continue;
+    if (it.fx==='impossibleEscape' || !def?.radius) continue;
     for (const n of inRadius(center,def.radius)) {
       if (it.fx==='within' && n.stats?.hp) flatLifeToShield.add(n.id);
       if (n.stats?.hpPct && (it.fx==='healthy' || it.fx==='within')) converted.set(n.id,it.fx);

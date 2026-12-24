@@ -1,5 +1,6 @@
 import { bases, sizes, jewelEntries, jewelPool, themes } from './jewels';
 import { affixPool } from './affixes';
+import { dropTier, UNTIERED } from './lootTiers';
 import { weapons, WEAPON_BASES } from './weapons';
 import { CURRENCIES } from './currencies';
 import { cards } from './divination';
@@ -9,6 +10,8 @@ import { EQUIP_SLOTS, UNIQUES, UNIQUE_TIERS } from './uniques';
 function slotName(slot: string) {
   return slot === 'ring1' || slot === 'ring2' ? 'ring' : slot;
 }
+
+const tierName = (tier: number) => tier < UNTIERED ? 'T' + tier : 'untiered';
 
 export function filterKey(entry): string {
   switch (entry.kind) {
@@ -22,7 +25,7 @@ export function filterKey(entry): string {
       const item = entry.item;
       if (!item) return '';
       if (item.rarity === 'unique') return 'unique:' + item.fx;
-      return [item.rarity, item.lootTier || 1, item.jewel || slotName(item.slot)].join(':');
+      return [item.rarity, tierName(dropTier(item)), item.jewel || slotName(item.slot)].join(':');
     }
     default: return '';
   }
@@ -36,13 +39,14 @@ function buildRules() {
   }
   const slots = new Set(EQUIP_SLOTS.map(slotName));
   for (const rarity of ['Normal', 'Magic', 'Rare']) {
-    for (let lootTier = 1; lootTier <= (rarity === 'Normal' ? 1 : 5); lootTier++) {
+    for (const lootTier of rarity === 'Normal' ? [undefined] : [1, 2, 3, 4, 5, undefined]) {
+      const group = rarity === 'Normal' ? rarity : rarity + ' · ' + (lootTier ? 'T' + lootTier : 'Untiered');
       if (rarity!=='Normal') for (const jewel of [...bases,...sizes]) {
-        add('Gear', rarity + ' · Quality ' + lootTier, jewel+(sizes.some(s=>s===jewel)?' Cluster Jewel':' Jewel'),
+        add('Gear', group, jewel+(sizes.some(s=>s===jewel)?' Cluster Jewel':' Jewel'),
           {kind:'item',item:{slot:'jewel',jewel,rarity:rarity.toLowerCase(),lootTier}});
       }
       for (const slot of slots) {
-        add('Gear', rarity + ' · Quality ' + lootTier, slot[0].toUpperCase() + slot.slice(1),
+        add('Gear', group, slot[0].toUpperCase() + slot.slice(1),
           { kind:'item', item:{ slot, rarity:rarity.toLowerCase(), lootTier } });
       }
     }
@@ -72,12 +76,21 @@ export function filterRules() {
   return catalog ??= buildRules();
 }
 
+// Gear rules used to be keyed by Quality, where 5 was best and 1 meant an ordinary drop.
+const legacyTiers = { 1:['untiered'], 2:['T5','T4'], 3:['T3'], 4:['T2'], 5:['T1'] };
+function upgradeKeys(rules: Record<string, unknown>) {
+  return Object.fromEntries(Object.entries(rules).flatMap(([key, value]) => {
+    const [, rarity, quality, slot] = /^(normal|magic|rare):([1-5]):(.+)$/.exec(key) || [];
+    return rarity ? legacyTiers[quality].map(tier => [[rarity, tier, slot].join(':'), value]) : [[key, value]];
+  }));
+}
+
 export function sanitizeOverrides(raw: unknown, presets: string[]) {
   const clean: Record<string, Record<string, boolean>> = {};
   if (!raw || typeof raw !== 'object') return clean;
   for (const preset of presets) {
-    const rules = raw[preset];
-    if (!rules || typeof rules !== 'object') continue;
+    if (!raw[preset] || typeof raw[preset] !== 'object') continue;
+    const rules = upgradeKeys(raw[preset]);
     for (const { key } of filterRules()) {
       if (typeof rules[key] === 'boolean') (clean[preset] ??= {})[key] = rules[key];
     }
@@ -190,6 +203,6 @@ export function importFilter(text:string, presets:string[]) {
   if (!overrides || typeof overrides !== 'object' || Array.isArray(overrides) ||
       !Array.isArray(gear) || gear.length > RULE_LIMIT || !gear.every(validGearRule)) return;
   const clean = sanitizeOverrides({[preset]:overrides}, presets)[preset] || {};
-  if (Object.keys(clean).length !== Object.keys(overrides).length) return;
+  if (Object.keys(clean).length !== Object.keys(upgradeKeys(overrides)).length) return;
   return {preset:preset as string, overrides:clean, gear:gear as GearRule[]};
 }

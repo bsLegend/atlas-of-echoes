@@ -70,7 +70,7 @@ export function renderExpeditionModal() {
           ${getItemIconHtml(it, 'w-10 h-10')}
           <div class="min-w-0 flex-1">
             <div class="font-bold text-xs truncate">${it.name}</div>
-            <div class="text-[10px] text-slate-400">iLvl ${it.ilvl}${it.lootTier?` • Q${it.lootTier}`:''}</div>
+            <div class="text-[10px] text-slate-400">iLvl ${it.ilvl}</div>
           </div>
         </div>
       </div>

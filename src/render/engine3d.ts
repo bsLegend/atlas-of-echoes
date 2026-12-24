@@ -52,7 +52,7 @@ import { passesLootFilter } from '../engine/loot';
 import { landscapeId, landscapes } from './terrain';
 import { gatePool } from './waygate';
 
-import { LOOT_TIERS } from '../state/items';
+import { dropTier, LOOT_TIERS } from '../data/lootTiers';
 
 import { renderStats } from './renderStats';
 
@@ -889,10 +889,10 @@ export const Engine3D = {
       const medium = l.kind === 'medium';
       const isItem = l.kind === 'item';
       const ut = isItem && l.item.rarity === 'unique' ? uniqueDropStyle(l.item) : null;
-      const lt = isItem && l.item.rarity !== 'unique' ? (l.item.lootTier || 1) : 1;
-      const tier = (l.kind === 'card' || l.kind === 'gem' || l.kind === 'inverse' || l.kind === 'deepecho') ? l.tier : medium ? 6 : !isItem ? CURRENCIES[l.curId].tier : (ut ? (ut.id===0?6:ut.id===1?5:ut.id===2?4:3) : lt>=5?5 : lt>=4?4 : l.item.rarity==='rare'?3:0);
+      const lt = dropTier(l.item);
+      const tier = (l.kind === 'card' || l.kind === 'gem' || l.kind === 'inverse' || l.kind === 'deepecho') ? l.tier : medium ? 6 : !isItem ? CURRENCIES[l.curId].tier : (ut ? (ut.id===0?6:ut.id===1?5:ut.id===2?4:3) : lt===1?5 : lt===2?4 : l.item.rarity==='rare'?3:0);
       if (tier < 2) return;
-      const col = (l.kind === 'card' || l.kind === 'gem' || l.kind === 'inverse' || l.kind === 'deepecho') ? l.color : medium ? '#67e8f9' : !isItem ? CURRENCIES[l.curId].beam : (ut ? ut.beam : (lt>=4 ? LOOT_TIERS[lt].color : '#facc15'));
+      const col = (l.kind === 'card' || l.kind === 'gem' || l.kind === 'inverse' || l.kind === 'deepecho') ? l.color : medium ? '#67e8f9' : !isItem ? CURRENCIES[l.curId].beam : (ut ? ut.beam : (lt<=2 ? LOOT_TIERS[lt].color : '#facc15'));
       const h = tier >= 5 ? 240 : tier === 4 ? 155 : 95;
       pillar(l.x,l.y,h*1.25,tier >= 5 ? 9 : tier === 4 ? 6.5 : 4.5,col,tier >= 5 ? 1 : .7);
       if (tier >= 5) {

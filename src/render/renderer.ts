@@ -17,7 +17,7 @@ import { fissureSegments } from './abyssFissure';
 import { escortTilt } from './leagueSpirits';
 import { drawLeagueBadge, drawLeagueProp, leagueSizes, type LeagueArt } from './leagueArt';
 import { deliriousPct } from '../engine/leagues/delirium';
-import { LABEL_HEIGHT, lootLabels } from './lootLabels';
+import { LABEL_HEIGHT, lootLabels, lootTierTag } from './lootLabels';
 import { CLASSES } from '../data/classes';
 
 import { CHUNK_PX, CHUNK_TILES } from '../data/constants';
@@ -46,7 +46,7 @@ import { renderMinimap, renderTabOverlay } from './minimap';
 
 import { SpriteBank } from './sprites';
 
-import { LOOT_TIERS } from '../state/items';
+import { dropTier, LOOT_TIERS } from '../data/lootTiers';
 
 import { renderStats } from './renderStats';
 
@@ -1093,9 +1093,9 @@ export function render() {
     if (!passesLootFilter(l)) return;
     const isItem = l.kind === 'item';
     const ut = isItem && l.item.rarity === 'unique' ? uniqueDropStyle(l.item) : null;
-    const lt = isItem && l.item.rarity !== 'unique' ? (l.item.lootTier || 1) : 1;
-    const tier = (l.kind === 'card' || l.kind === 'gem' || l.kind === 'inverse' || l.kind === 'deepecho') ? l.tier : l.kind === 'medium' ? 6 : !isItem ? CURRENCIES[l.curId].tier : (ut ? (ut.id===0?6 : ut.id===1?5 : ut.id===2?4 : 3) : lt>=5?5 : lt>=4?4 : l.item.rarity==='rare'?3 : l.item.rarity==='magic'?1 : 0);
-    const col = (l.kind === 'card' || l.kind === 'gem' || l.kind === 'inverse' || l.kind === 'deepecho') ? l.color : l.kind === 'medium' ? '#67e8f9' : !isItem ? CURRENCIES[l.curId].beam : (ut ? ut.beam : (lt>=3 ? LOOT_TIERS[lt].color : l.item.rarity==='rare'?'#facc15' : l.item.rarity==='magic'?'#60a5fa' : '#9ca3af'));
+    const lt = dropTier(l.item);
+    const tier = (l.kind === 'card' || l.kind === 'gem' || l.kind === 'inverse' || l.kind === 'deepecho') ? l.tier : l.kind === 'medium' ? 6 : !isItem ? CURRENCIES[l.curId].tier : (ut ? (ut.id===0?6 : ut.id===1?5 : ut.id===2?4 : 3) : lt===1?5 : lt===2?4 : l.item.rarity==='rare'?3 : l.item.rarity==='magic'?1 : 0);
+    const col = (l.kind === 'card' || l.kind === 'gem' || l.kind === 'inverse' || l.kind === 'deepecho') ? l.color : l.kind === 'medium' ? '#67e8f9' : !isItem ? CURRENCIES[l.curId].beam : (ut ? ut.beam : (lt<=3 ? LOOT_TIERS[lt].color : l.item.rarity==='rare'?'#facc15' : l.item.rarity==='magic'?'#60a5fa' : '#9ca3af'));
     if (tier >= 2) {
       const h = ut ? ut.beamH : (tier>=5 ? 270 : tier===4 ? 175 : tier===3 ? 110 : 60);
       const g = ctx.createLinearGradient(l.x, l.y, l.x, l.y-h);
@@ -1884,15 +1884,15 @@ function drawLootTag(l, height: number) {
   if (pos.x < 0 || pos.x > canvas.width || pos.y < 0 || pos.y > canvas.height) return;
   const isItem = l.kind === 'item';
   const ut = isItem && l.item.rarity === 'unique' ? uniqueDropStyle(l.item) : null;
-  const lt = isItem && l.item.rarity !== 'unique' ? (l.item.lootTier || 1) : 1;
-  const tier = (l.kind === 'card' || l.kind === 'gem' || l.kind === 'inverse' || l.kind === 'deepecho') ? l.tier : l.kind === 'medium' ? 6 : !isItem ? CURRENCIES[l.curId].tier : (ut ? (ut.id===0?6:ut.id===1?5:ut.id===2?4:3) : lt>=5?5 : lt>=4?4 : l.item.rarity==='rare'?3:1);
-  const color = (l.kind === 'card' || l.kind === 'gem' || l.kind === 'inverse' || l.kind === 'deepecho') ? l.color : l.kind === 'medium' ? '#67e8f9' : !isItem ? CURRENCIES[l.curId].beam : (ut ? ut.beam : (lt>=3 ? LOOT_TIERS[lt].color : l.item.rarity==='rare'?'#facc15' : l.item.rarity==='magic'?'#60a5fa' : '#9ca3af'));
+  const lt = dropTier(l.item);
+  const tier = (l.kind === 'card' || l.kind === 'gem' || l.kind === 'inverse' || l.kind === 'deepecho') ? l.tier : l.kind === 'medium' ? 6 : !isItem ? CURRENCIES[l.curId].tier : (ut ? (ut.id===0?6:ut.id===1?5:ut.id===2?4:3) : lt===1?5 : lt===2?4 : l.item.rarity==='rare'?3:1);
+  const color = (l.kind === 'card' || l.kind === 'gem' || l.kind === 'inverse' || l.kind === 'deepecho') ? l.color : l.kind === 'medium' ? '#67e8f9' : !isItem ? CURRENCIES[l.curId].beam : (ut ? ut.beam : (lt<=3 ? LOOT_TIERS[lt].color : l.item.rarity==='rare'?'#facc15' : l.item.rarity==='magic'?'#60a5fa' : '#9ca3af'));
   if (isItem && l.item.fx === 'solid_river' && !l.riverCopy)
     drawFrozenCurrent(pos.x,pos.y,l.riverAge ?? 0);
   const highlighted = isItem && gearAction(l, state.lootGearRules?.[state.lootFilter]) === 'highlight';
-  const uTag = ut && l.item.utier <= 1 ? `[T${l.item.utier}] ` : (lt >= 2 ? `[Q${lt}] ` : '');
+  const uTag = ut && l.item.utier <= 1 ? `[T${l.item.utier}] ` : lootTierTag(l.item);
   const text = (l.kind === 'card' || l.kind === 'gem' || l.kind === 'inverse' || l.kind === 'deepecho') ? (l.amt > 1 ? l.amt + ' × ' : '') + l.label : l.kind === 'medium' ? l.label : !isItem ? `${CURRENCIES[l.curId].icon} ${l.amt>1?l.amt+' ':''}${CURRENCIES[l.curId].name}` : `${highlighted ? '★ ' : ''}${uTag}${l.item.name}`;
-  const isDivine = highlighted || tier >= 5 || lt >= 5, medium = l.kind === 'medium';
+  const isDivine = highlighted || tier >= 5, medium = l.kind === 'medium';
   ctx.font = isDivine ? 'bold 12.5px AtlasSigils, Cinzel, serif' : '600 10.5px AtlasSigils, Inter'; ctx.textAlign = 'center';
   const w = Math.min(canvas.width - 8, Math.ceil(ctx.measureText(text).width) + 12);
   const box = lootLabels.place(l, pos.x, pos.y - 3, w);
@@ -1900,6 +1900,6 @@ function drawLootTag(l, height: number) {
   const { x, y } = box;
   ctx.fillStyle = medium ? '#040714' : isDivine ? 'rgba(255,248,220,0.96)' : 'rgba(9,11,18,0.90)';
   ctx.fillRect(x-w/2, y-LABEL_HEIGHT/2, w, LABEL_HEIGHT);
-  ctx.strokeStyle = highlighted ? '#fbbf24' : color; ctx.lineWidth = isDivine ? 2 : 1; ctx.strokeRect(x-w/2, y-LABEL_HEIGHT/2, w, LABEL_HEIGHT);
+  ctx.strokeStyle = highlighted ? '#fbbf24' : color; ctx.lineWidth = isDivine || lt <= 2 ? 2 : 1; ctx.strokeRect(x-w/2, y-LABEL_HEIGHT/2, w, LABEL_HEIGHT);
   ctx.fillStyle = medium ? '#fde047' : isDivine ? '#7c2d12' : color; ctx.fillText(text, x, y+4, w-12);
 }

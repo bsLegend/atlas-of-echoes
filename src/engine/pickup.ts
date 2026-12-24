@@ -50,6 +50,8 @@ export function collectDrop(drop): string {
     state.currencies[drop.curId] = (state.currencies[drop.curId] || 0) + drop.amt;
   } else {
     if (state.inventory.length >= inventoryCapacity()) return 'Your backpack is full.';
+    // The tier is only a ground label. The backpack keeps the affixes it rolled.
+    delete drop.item.lootTier;
     state.inventory.push(drop.item);
     spawnFloater(x, y - 26, `+ ${drop.item.name}`, '#facc15', false);
   }

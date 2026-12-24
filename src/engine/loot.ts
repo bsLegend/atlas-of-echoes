@@ -6,7 +6,8 @@ import { ACTIVATION_MEDIUMS, SUPPORT_GEMS, pickRitualSupport } from '../data/sup
 import { createGem } from '../state/gems';
 import { wishAmount } from '../data/mirage';
 import { balanceBonusOrb, CURRENCIES } from '../data/currencies';
-import { rollDrop, type DropInput, type DropResult } from './dropRoll';
+import { dropTier } from '../data/lootTiers';
+import { rollDrop, rollGroundTier, type DropInput, type DropResult } from './dropRoll';
 import { WorkerQueue } from './jobs';
 
 
@@ -25,6 +26,8 @@ import { audio } from '../render/audio';
 
 import type { ActivationMediumId, RogueExileMeta } from '../types';
 import { itemIcon, makeItem, rollVaalImplicit } from '../state/items';
+
+import { getPlayerStats } from '../state/stats';
 
 import { nextItemUid, runtime, state } from '../state/store';
 
@@ -71,10 +74,10 @@ export const LOOT_FILTER_ORDER = ['all', 'magic+', 'rare+', 'strict', 'very_stri
 export const LOOT_FILTERS = {
   all:         { id:'all',         label:'ALL',      cls:'text-emerald-300', desc:'Show all gear & currencies' },
   'magic+':    { id:'magic+',    label:'MAGIC+',   cls:'text-sky-300',     desc:'Hide Normal gear' },
-  'rare+':     { id:'rare+',     label:'RARE+',    cls:'text-amber-300',   desc:'Hide Normal & Magic (except T4+ Magic)' },
-  strict:      { id:'strict',      label:'STRICT',   cls:'text-orange-300',  desc:'Show T2+ Rares, Uniques, Chaos+ & League currencies (hides T1 Rares, Transmute/Alch)' },
-  very_strict: { id:'very_strict', label:'V.STRICT', cls:'text-rose-300',    desc:'Show T3+ Rares, Uniques, Exalted+/Gems/Energy Cores/League (hides Chaos/Gold)' },
-  uber_strict: { id:'uber_strict', label:'UBER',     cls:'text-fuchsia-300', desc:'Endgame Uber Strict: T4+ Rares, T0-T2 Uniques, Exalt/Divine/Energy Cores/Gems/League only' },
+  'rare+':     { id:'rare+',     label:'RARE+',    cls:'text-amber-300',   desc:'Hide Normal & Magic (except T1-T2 Magic)' },
+  strict:      { id:'strict',      label:'STRICT',   cls:'text-orange-300',  desc:'Show tiered Rares (T1-T5), Uniques, Chaos+ & League currencies (hides untiered Rares, Transmute/Alch)' },
+  very_strict: { id:'very_strict', label:'V.STRICT', cls:'text-rose-300',    desc:'Show T1-T3 Rares, Uniques, Exalted+/Gems/Energy Cores/League (hides Chaos/Gold)' },
+  uber_strict: { id:'uber_strict', label:'UBER',     cls:'text-fuchsia-300', desc:'Endgame Uber Strict: T1-T2 Rares, T0-T2 Uniques, Exalt/Divine/Energy Cores/Gems/League only' },
   t0_currency: { id:'t0_currency', label:'T0+CUR',   cls:'text-yellow-300',  desc:'T0 Chase Only: Only T0 Uniques & all Currency (hides all other gear & non-T0 uniques)' }
 };
 
@@ -115,7 +118,7 @@ export function presetAllows(entry, f: string) {
     return true;
   }
   if (entry.kind === 'item' && entry.item) {
-    const it = entry.item, lt = it.lootTier || 1;
+    const it = entry.item, lt = dropTier(it);
     if (it.rarity === 'unique') {
       if (state?.highlightedUniqueFx?.includes(it.fx)) return true;
       if (f === 't0_currency') return (it.utier ?? 3) === 0;
@@ -123,10 +126,10 @@ export function presetAllows(entry, f: string) {
     }
     if (f === 't0_currency') return false;
     if (f === 'magic+') return it.rarity !== 'normal';
-    if (f === 'rare+') return it.rarity === 'rare' || (it.rarity === 'magic' && lt >= 4);
-    if (f === 'strict') return it.rarity === 'rare' && lt >= 2;
-    if (f === 'very_strict') return it.rarity === 'rare' && lt >= 3;
-    if (f === 'uber_strict') return it.rarity === 'rare' && lt >= 4;
+    if (f === 'rare+') return it.rarity === 'rare' || (it.rarity === 'magic' && lt <= 2);
+    if (f === 'strict') return it.rarity === 'rare' && lt <= 5;
+    if (f === 'very_strict') return it.rarity === 'rare' && lt <= 3;
+    if (f === 'uber_strict') return it.rarity === 'rare' && lt <= 2;
     return true;
   }
   return true;
@@ -251,11 +254,16 @@ function dropSupport(ground: typeof runtime.groundLoot, id: string, count: numbe
   }
 }
 
+/** Combined player and map Item Rarity, for drops made outside the monster loot rolls. */
+export function areaRarity(): number {
+  return getPlayerStats().iir + (runtime.mode === 'map' ? runtime.mapStats?.iir || 0 : 0);
+}
+
 export function playItemDropSound(item: Record<string, any>) {
   if (item.rarity === 'unique') {
     const ut = UNIQUE_TIERS[item.utier ?? 3];
     audio.playDrop(ut.id <= 1 ? 5 : 3, item.utier);
-  } else if (item.rarity === 'rare' && (item.lootTier || 1) >= 5) {
+  } else if (item.rarity === 'rare' && item.lootTier === 1) {
     audio.playT1Drop();
   }
 }
@@ -455,7 +463,7 @@ export function dropExileLoot(x:number, y:number, meta:RogueExileMeta, iiq = 1, 
       const roll = Math.random();
       const rarity = !quality && roll < Math.min(0.18, 0.015 * rarityBonus) ? 'unique'
         : jewellery || quality || roll < 0.22 * rarityBonus ? 'rare' : 'magic';
-      const item = makeItem(target,rarity,level,0,{ rarityBonus, lootTier:quality ? 5 : undefined });
+      const item = makeItem(target,rarity,level,0,{ rarityBonus, lootTier:quality ? 1 : rollGroundTier(rarity, (rarityBonus - 1) * 100) });
       if (conversion === 'all_corrupted') {
         item.corrupted = true;
         item.implicits.push(rollVaalImplicit(item));
@@ -488,7 +496,7 @@ function pushStrongboxItem(item: Record<string, any>, bx: number, by: number, is
     audio.playDrop(ut.id <= 1 ? 5 : 3, item.utier);
     if (item.utier === 0) showLootBanner(`\uE104 [T0 CHASE UNIQUE] ${item.name}!`, 'text-yellow-300');
     else showLootBanner(`\uE100 [${ut.label}] ${item.name}!`, item.utier === 1 ? 'text-orange-300' : 'text-amber-300');
-  } else if (item.rarity === 'rare' && (item.lootTier || 1) >= 5) {
+  } else if (item.rarity === 'rare' && item.lootTier === 1) {
     audio.playT1Drop();
   }
 }
@@ -519,7 +527,7 @@ export function dropStrongboxLoot(box: any) {
   const effectiveIir = 1 + (boxIirPct / 100);
   const mlvl = (runtime.monsterLevel || 1) + totals.chestLevelBonus + (box.rarity === 'unique' ? 1 : 0);
   const scaleCount = (base: number) => Math.min(28, Math.max(1, Math.round(base * iiqMult) + totals.extraItems));
-  const boostTier = (base: number) => Math.max(1, Math.min(5, base + totals.lootTierBonus));
+  const boostTier = (base: number) => Math.max(1, base - totals.lootTierBonus);
   const finalizeBoxItem = (it: Record<string, any> | null) => {
     if (!it) return null;
     if (totals.allCorrupted && !it.corrupted) {
@@ -570,7 +578,7 @@ export function dropStrongboxLoot(box: any) {
       const rar = rRoll < 0.04 ? 'unique' : rRoll < 0.65 ? 'rare' : 'magic';
       const baseOpts: Record<string, any> = {
         source,
-        lootTier: rar === 'rare' ? boostTier(Math.random() < 0.35 ? 4 : 3) : boostTier(2),
+        lootTier: rar === 'rare' ? boostTier(Math.random() < 0.35 ? 2 : 3) : boostTier(4),
         rarityBonus: effectiveIir * 1.5,
         allowFractured: rar === 'rare'
       };
@@ -593,7 +601,7 @@ export function dropStrongboxLoot(box: any) {
       const rar = rRoll < 0.045 ? 'unique' : rRoll < 0.68 ? 'rare' : 'magic';
       const baseOpts: Record<string, any> = {
         source,
-        lootTier: rar === 'rare' ? boostTier(Math.random() < 0.4 ? 4 : 3) : boostTier(2),
+        lootTier: rar === 'rare' ? boostTier(Math.random() < 0.4 ? 2 : 3) : boostTier(4),
         rarityBonus: effectiveIir * 1.5,
         allowFractured: rar === 'rare'
       };
@@ -611,7 +619,7 @@ export function dropStrongboxLoot(box: any) {
       const rar = rRoll < 0.05 ? 'unique' : rRoll < 0.72 ? 'rare' : 'magic';
       const it = finalizeBoxItem(makeItem(slot, rar, mlvl, 0.4 + (boxIirPct / 280), {
         source,
-        lootTier: rar === 'rare' ? boostTier(Math.random() < 0.4 ? 4 : 3) : boostTier(2),
+        lootTier: rar === 'rare' ? boostTier(Math.random() < 0.4 ? 2 : 3) : boostTier(4),
         rarityBonus: effectiveIir,
         allowFractured: rar === 'rare'
       }));
@@ -649,7 +657,7 @@ export function dropStrongboxLoot(box: any) {
         ];
         pushStrongboxCurrency(pickWeightedCur(highRewards), 1, box.x, box.y, isMirrored);
       } else {
-        const it = finalizeBoxItem(makeItem(null, 'rare', mlvl + 1, 0.8, { lootTier: boostTier(Math.random() < 0.5 ? 5 : 4), rarityBonus: 2.8, allowFractured: true }));
+        const it = finalizeBoxItem(makeItem(null, 'rare', mlvl + 1, 0.8, { lootTier: boostTier(Math.random() < 0.5 ? 1 : 2), rarityBonus: 2.8, allowFractured: true }));
         if (it) pushStrongboxItem(it, box.x, box.y, isMirrored);
       }
     }
@@ -671,7 +679,7 @@ export function dropStrongboxLoot(box: any) {
     pushStrongboxCurrency(pickWeightedCur(arcanistPool), 1, box.x, box.y, isMirrored);
   }
   for (let j = 0; j < totals.extraJewels; j++) {
-    const jewel = makeItem('jewel', 'rare', mlvl);
+    const jewel = makeItem('jewel', 'rare', mlvl, 0, { lootTier: rollGroundTier('rare', boxIirPct) });
     if (jewel) pushStrongboxItem(jewel, box.x, box.y, isMirrored);
   }
   for (let e = 0; e < totals.extraCores; e++) {

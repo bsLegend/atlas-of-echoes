@@ -41,9 +41,9 @@ export const DESECRATED_MOD_POOL = [
 
 export const AFTERLIGHT_COFFIN_TYPES = {
   standard:      { id:'standard',      name:'Vigil Coffin',         icon:'\uE117', color:'#2dd4bf', weight:62, rolls:8,  uniqueBoost:0.25, curBonus:1, rareFloor:3 },
-  ghost_bride:   { id:'ghost_bride',   name:"Ghost Bride's Coffin", icon:'\uE104', color:'#f472b6', weight:13, rolls:10, uniqueBoost:0.85, curBonus:1, rareFloor:4 },
-  veteran:       { id:'veteran',       name:"Veteran's Coffin",     icon:'\uE105', color:'#60a5fa', weight:13, rolls:10, uniqueBoost:0.35, curBonus:1, rareFloor:4 },
-  gilded_hearse: { id:'gilded_hearse', name:'Gilded Hearse',        icon:'\uE118', color:'#fbbf24', weight:12, rolls:11, uniqueBoost:0.40, curBonus:2, rareFloor:4 }
+  ghost_bride:   { id:'ghost_bride',   name:"Ghost Bride's Coffin", icon:'\uE104', color:'#f472b6', weight:13, rolls:10, uniqueBoost:0.85, curBonus:1, rareFloor:2 },
+  veteran:       { id:'veteran',       name:"Veteran's Coffin",     icon:'\uE105', color:'#60a5fa', weight:13, rolls:10, uniqueBoost:0.35, curBonus:1, rareFloor:2 },
+  gilded_hearse: { id:'gilded_hearse', name:'Gilded Hearse',        icon:'\uE118', color:'#fbbf24', weight:12, rolls:11, uniqueBoost:0.40, curBonus:2, rareFloor:2 }
 };
 
 export const AFTERLIGHT_EVENTS = {
@@ -94,7 +94,7 @@ export const EXPEDITION_REWARD_MODS = [
   { id:'currency_chests', name:'Chests: +2 Currency Rolls',    short:'+2 Cur Rolls',  chestCurRolls:2 },
   { id:'unique_runic',    name:'Runics: +60% Unique Odds',     short:'+60% Uniques',  uniqueBoost:0.60 },
   { id:'coinage',         name:'+40% Exotic Coinage Chance',   short:'+40% Coinage',  coinChance:0.40 },
-  { id:'smart_rare',      name:'Chests: Guaranteed T3+ Rare',  short:'T3+ Chest Rare',smartRare:true }
+  { id:'smart_rare',      name:'Chests: Guaranteed T1-T3 Rare',  short:'T1-T3 Chest Rare',smartRare:true }
 ];
 
 export const EXPEDITION_CHEST_TIERS = {

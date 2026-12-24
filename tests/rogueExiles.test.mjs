@@ -135,7 +135,7 @@ test('nine equipment slots, four conversions and separate cache', () => {
       assert.ok(items.every(i=>i.rarity !== 'magic'));
     } else assert.deepEqual(slots,['weapon','offhand','helm','chest','gloves','boots','belt','amulet','ring']);
     if (rewardConversion === 'all_corrupted') assert.ok(items.every(i=>i.corrupted && i.implicits.length));
-    if (rewardConversion === 'high_quality') assert.ok(items.every(i=>i.lootTier === 5));
+    if (rewardConversion === 'high_quality') assert.ok(items.every(i=>i.lootTier === 1));
   }
 });
 

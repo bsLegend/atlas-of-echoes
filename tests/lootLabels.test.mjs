@@ -1,6 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LootLabels, LABEL_HEIGHT } from '../src/render/lootLabels.ts';
+import { LootLabels, LABEL_HEIGHT, lootTierTag } from '../src/render/lootLabels.ts';
+
+test('ground labels tag only tiered Magic and Rare drops', () => {
+  for (let lootTier = 1; lootTier <= 5; lootTier++) assert.equal(lootTierTag({rarity:'rare', lootTier}), `[T${lootTier}] `);
+  assert.equal(lootTierTag({rarity:'magic', lootTier:2}), '[T2] ');
+  for (const item of [{rarity:'rare'}, {rarity:'unique', lootTier:1}, {rarity:'normal', lootTier:1}, undefined]) assert.equal(lootTierTag(item), '');
+});
 
 for (const [width, height] of [[360, 640], [1280, 720]]) {
   test(`dense loot stays readable and clickable at ${width}x${height}`, () => {

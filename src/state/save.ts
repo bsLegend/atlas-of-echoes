@@ -737,6 +737,7 @@ export function migrateSave(p) {
   // Parents have smaller IDs. Restore them before validating their child sockets.
   for (const [id,it] of Object.entries(savedSockets) as [string,Item][]) {
     if (!it?.jewel) continue;
+    delete it.lootTier;
     normalizeItem(it);
     if (!resetTree && Array.isArray(p.allocatedNodes) && canSocket(p,+id,it)) {
       p.socketedJewels = {...p.socketedJewels,[id]:it};
@@ -794,7 +795,12 @@ export function migrateSave(p) {
   EQUIP_SLOTS.forEach(s => backfillTier(p.equipped?.[s]));
   [...(p.inventory || []), ...p.stash].forEach(backfillTier);
   (p.shopStock || []).forEach(e => backfillTier(e?.item));
-  const ensureNorm = (it) => { if (it && typeof normalizeItem === 'function') normalizeItem(it); };
+  const ensureNorm = (it) => {
+    if (!it) return;
+    // Older saves kept drop tiers on owned gear.
+    delete it.lootTier;
+    normalizeItem(it);
+  };
   const legacyHands = p.equipped?.weapon && !p.equipped.weapon.weaponType;
   EQUIP_SLOTS.forEach(s => ensureNorm(p.equipped?.[s]));
   if (p.equipped?.offhand && !fitsOffhand(p.classId,p.equipped.weapon,p.equipped.offhand)) {
@@ -812,6 +818,7 @@ export function migrateSave(p) {
   }
   (p.shopStock || []).forEach(e => ensureNorm(e?.item));
   (p.expeditionShop || []).forEach(e => ensureNorm(e?.item));
+  for (const offer of p.deferredRituals || []) if (offer?.item) delete offer.item.lootTier;
   p.deferredRituals.forEach(e => ensureNorm(e?.item));
   reconcileEnergy(p);
   return p;

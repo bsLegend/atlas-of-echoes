@@ -305,7 +305,7 @@ export function onBossRealmBossKilled(e: Record<string, any>): void {
       if (item.rarity === 'unique' && item.utier === 0) {
         audio.playDrop?.(5, 0);
         showLootBanner(`\uE104 [${def.shortName.toUpperCase()} T0 UNIQUE] ${item.name}!`, 'text-yellow-300');
-      } else if (item.rarity === 'rare' && (item.lootTier || 1) >= 5) {
+      } else if (item.rarity === 'rare' && item.lootTier === 1) {
         audio.playT1Drop?.();
       } else {
         audio.playDrop?.(4, item.utier ?? null);
@@ -339,7 +339,7 @@ export function onBossRealmBossKilled(e: Record<string, any>): void {
     dropCur(balanceBonusOrb(curId), curAmt, 0, 24);
 
     dropGear(makeItem(null, 'unique', br.bossMonsterLevel, 0.9, { rarityBonus: 3.2 }));
-    dropGear(makeItem(null, 'rare', br.bossMonsterLevel, 0.9, { lootTier: Math.random() < 0.55 ? 5 : 4, rarityBonus: 3.2, allowFractured: true }));
+    dropGear(makeItem(null, 'rare', br.bossMonsterLevel, 0.9, { lootTier: Math.random() < 0.55 ? 1 : 2, rarityBonus: 3.2, allowFractured: true }));
     recordLeagueQuestProgress('breach', 'breachBosses', 1);
     recordLeagueQuestProgress('breach', 'breachKills', 1);
     awardLeaguePoint('breach', `\uE13B ${def.bossName.toUpperCase()} SLAIN!${dropMult > 1 ? ` (${dropMult}× HOARD!)` : ''}`);
@@ -358,7 +358,7 @@ export function onBossRealmBossKilled(e: Record<string, any>): void {
         : ['chaos', 5 + Math.floor(Math.random() * 4)];
     dropCur(balanceBonusOrb(curId), curAmt, 0, 24);
 
-    dropGear(makeItem(null, Math.random() < 0.65 ? 'unique' : 'rare', br.bossMonsterLevel, 0.85, { source: 'legion', lootTier: Math.random() < 0.50 ? 5 : 4, rarityBonus: 3.0, allowFractured: true }));
+    dropGear(makeItem(null, Math.random() < 0.65 ? 'unique' : 'rare', br.bossMonsterLevel, 0.85, { source: 'legion', lootTier: Math.random() < 0.50 ? 1 : 2, rarityBonus: 3.0, allowFractured: true }));
     recordLeagueQuestProgress('legion', 'legionGenerals', 1);
     recordLeagueQuestProgress('legion', 'legionKills', 1);
     awardLeaguePoint('legion', `\uE101 ${def.bossName.toUpperCase()} SLAIN!${dropMult > 1 ? ` (${dropMult}× HOARD!)` : ''}`);

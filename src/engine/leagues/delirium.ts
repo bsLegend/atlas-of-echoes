@@ -8,6 +8,8 @@ import { computeMapTotals } from '../../data/mapMods';
 import { audio } from '../../render/audio';
 import { Engine3D } from '../../render/engine3d';
 import { makeItem, makeJewel } from '../../state/items';
+import { rollGroundTier } from '../dropRoll';
+import { areaRarity } from '../loot';
 import { saveGame } from '../../state/save';
 import { runtime, state } from '../../state/store';
 import { showLootBanner, updateHUD } from '../../ui/hud';
@@ -164,7 +166,7 @@ function reward(at:Point, type:string, source?:string) {
     type==='Jewellery'?pick(['amulet','ring1','belt']):null;
   for (let i=0;i<d.dropMult;i++) {
     const item=makeItem(slot,type==='Unique'?'unique':'rare',runtime.monsterLevel+1,d.lb.deliriumTierBoost,
-      {source,lootTier:4,rarityBonus:2.5,allowFractured:true});
+      {source,lootTier:2,rarityBonus:2.5,allowFractured:true});
     runtime.groundLoot.push({kind:'item',item,...scatter(at)});
   }
 }
@@ -208,7 +210,7 @@ export function onDeliriumEnemyKilled(e) {
   const voices = runtime.inSimulacrum && d.mode==='arena' && e.deliriumBoss && Math.random()<.025;
   if (voices || Math.random() < (e.deliriumBoss ? .25 : .003 + pct*.00005)) {
     const rarity = voices ? 'unique' : Math.random()<.35 ? 'rare' : 'magic';
-    const item = makeJewel(runtime.monsterLevel,rarity,true,!!voices);
+    const item = makeJewel(runtime.monsterLevel,rarity,true,!!voices,undefined,rollGroundTier(rarity,areaRarity()));
     runtime.groundLoot.push({kind:'item',item,...scatter(e)});
     if (voices) showLootBanner(`Voices · ${item.cluster.count-3} small passives`, 'text-orange-300');
   }

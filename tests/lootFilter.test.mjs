@@ -20,10 +20,11 @@ test('existing preset thresholds survive migration', () => {
   setState(migrateSave(createNewSave('ranger')));
   const allowed = entry => LOOT_FILTER_ORDER.filter(id => passesLootFilter(entry,id));
   const gear = (rarity,lootTier) => allowed({kind:'item',item:{rarity,lootTier}});
-  assert.deepEqual(gear('normal',1), ['all']);
-  assert.deepEqual(gear('magic',4), ['all','magic+','rare+']);
-  for (let tier=1;tier<=5;tier++) {
-    assert.deepEqual(gear('rare',tier),LOOT_FILTER_ORDER.slice(0,Math.min(6,tier+2)));
+  assert.deepEqual(gear('normal'), ['all']);
+  assert.deepEqual(gear('magic',3), ['all','magic+']);
+  assert.deepEqual(gear('magic',2), ['all','magic+','rare+']);
+  for (const [tier,presets] of [[undefined,3],[5,4],[4,4],[3,5],[2,6],[1,6]]) {
+    assert.deepEqual(gear('rare',tier),LOOT_FILTER_ORDER.slice(0,presets));
   }
   assert.deepEqual(allowed({kind:'currency',curId:'alchemy'}),['all','magic+','rare+','t0_currency']);
   assert.deepEqual(allowed({kind:'currency',curId:'chaos'}),['all','magic+','rare+','strict','t0_currency']);
@@ -78,17 +79,17 @@ test('base, family and rolled mod priority survives migration without changing o
   const hero = createNewSave('ranger');
   hero.lootFilter = 'strict';
   hero.lootGearRules = {strict:bowRules,invalid:bowRules,all:[null]};
-  hero.lootFilterOverrides = {strict:{'rare:1:weapon':false}};
+  hero.lootFilterOverrides = {strict:{'rare:T5:weapon':false}};
   const restored = migrateSave(JSON.parse(JSON.stringify(hero)));
   assert.deepEqual(restored.lootGearRules,{strict:bowRules});
   setState(restored);
   const { WEAPON_BASES } = await load('data/weapons');
   for (const base of WEAPON_BASES) assert.ok(gearTargets().has('base:'+base.id));
   const bow = {kind:'item',item:{slot:'weapon',rarity:'rare',weaponType:'bow',baseId:'spine_bow',
-    lootTier:1,mods:[{stat:'localPhys',tier:1}]}};
+    lootTier:5,mods:[{stat:'localPhys',tier:1}]}};
   assert.equal(gearAction(bow,restored.lootGearRules.strict),'highlight');
   assert.equal(passesLootFilter(bow),true);
-  bow.item.lootTier = 5;
+  bow.item.lootTier = 1;
   for (const mods of [[],[{stat:'localPhys',tier:2}],[{stat:'physAttack',tier:1}],
     [{stat:'localPhys',tier:1,unrevealed:true}],[{stat:'localPhys',tier:1,kind:'implicit'}]]) {
     bow.item.mods = mods;
@@ -134,7 +135,7 @@ test('Count requires a minimum of distinct qualifying mods and survives saves an
 });
 
 test('filter codes round trip ordered rules and toggles and reject invalid imports atomically', () => {
-  const overrides = {'currency:chaos':false,'rare:2:weapon':true};
+  const overrides = {'currency:chaos':false,'rare:T2:weapon':true};
   const code = exportFilter('strict',overrides,bowRules);
   const parse = text => importFilter(text,LOOT_FILTER_ORDER);
   assert.deepEqual(parse(code),{preset:'strict',overrides,gear:bowRules});
@@ -143,6 +144,15 @@ test('filter codes round trip ordered rules and toggles and reject invalid impor
     code.replace('false','"false"'),code.replace('highlight','unknown'),code.replace('v1','v2')]) {
     assert.equal(parse(invalid),undefined);
   }
+});
+
+test('saved and shared Quality toggles carry over to drop tiers', () => {
+  const old = {'rare:1:weapon':false,'rare:2:ring':true,'rare:5:helm':false,'normal:1:belt':true};
+  const expected = {'rare:untiered:weapon':false,'rare:T5:ring':true,'rare:T4:ring':true,'rare:T1:helm':false,'normal:untiered:belt':true};
+  assert.deepEqual(importFilter(exportFilter('strict',old),LOOT_FILTER_ORDER).overrides,expected);
+  const hero = createNewSave('ranger');
+  hero.lootFilterOverrides = {strict:old};
+  assert.deepEqual(migrateSave(hero).lootFilterOverrides,{strict:expected});
 });
 
 test('jewel rules match the selected base and its own modifiers across export and import', () => {

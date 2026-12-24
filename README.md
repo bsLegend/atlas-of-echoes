@@ -15,7 +15,7 @@ Atlas of Echoes is a single-player 3D ARPG inspired by *Path of Exile* and *Torc
 - **Maps:** 20 maps across 16 tiers. Use currency to add modifiers that raise both danger and rewards.
 - **Encounters:** Breach, Abyss, Ritual, Legion, Expedition, Delirium, Afterlight, Outlaw, Overrealm, Mirage, Arcana and Rogue Exiles. The Atlas tree lets you specialize in your favorites.
 - **Loot and crafting:** Hundreds of uniques, crafting orbs, a crafting bench, jewels, divination cards and a configurable loot filter.
-- **Endgame:** Boss realms, the Simulacrum, and the Deep Echoes: five Tier 17 encounters and a final fight against the Cosmic Being.
+- **Endgame:** Boss realms, the Simulacrum, and the Deep Echoes.
 - **Hideout and Pactspirits:** A customizable hideout with a stash, and collectible companions that improve loot and progression.
 
 ## Getting started

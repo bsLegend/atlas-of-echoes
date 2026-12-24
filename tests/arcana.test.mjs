@@ -22,6 +22,27 @@ function path(hand=[]){
   return {path:p,notes:0,hand};
 }
 
+test('each Tarot row has one empty landing and Finish stays on the last tile',ctx=>{
+  const random=ctx.mock.method(Math,'random',()=>0);
+  for(const roll of [0,.999]){
+    random.mock.mockImplementation(()=>roll);
+    const p=newPath(1);
+    assert.equal(p.tiles[75],'Finish');
+    for(let i=0;i<75;i+=4){
+      const row=p.tiles.slice(i,Math.min(i+4,75));
+      assert.equal(row.filter(tile=>tile==='').length,1);
+      assert.equal(row[roll===0?0:row.length-1],'');
+    }
+    const a=restoreArcana({path:p,notes:0,hand:[]});
+    p.die=p.tiles.indexOf('')+1;
+    useCard(a,-1);
+    assert.equal(p.pos,roll===0?0:3);
+    assert.equal(p.hp,2);
+    assert.deepEqual(p.chests,[]);
+    assert.deepEqual(a.hand,[]);
+  }
+});
+
 test('die resolves only the landing space, hearts and traps are consumed once',()=>{
   const a=path(['-1','1','?']),p=a.path;
   p.tiles.splice(0,4,'Trap','+2','+1','Trap');

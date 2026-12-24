@@ -17,6 +17,7 @@ export const FOOTPRINTS = {
   boss: { space: 2.6, clear: 1.6 },
   abyss: { space: 2.6, clear: 2, route: [4, 3.5, 6.2, 1.3] },
   afterlight: { space: 2.6, clear: 2, route: [4, 3, 4.8, 1.3] },
+  arcana: { space: 2.5, clear: 2 },
   mirage: { space: 2.4, clear: 2 },
   shrine: { space: 2.2, clear: 1.6 },
   overrealm: { space: 2, clear: 1.3 },
@@ -28,7 +29,7 @@ export type SlotKind = keyof typeof FOOTPRINTS;
 export type Wants = Partial<Record<SlotKind, number>>;
 
 /** The most a full Atlas asks of one map. Every map layout must have room for all of it. */
-export const FULL_ATLAS: Wants = { legion: 2, breach: 2, ritual: 3, outlaw: 2, expedition: 2, abyss: 2, afterlight: 2, mirage: 1, shrine: 3, overrealm: 1, strongbox: 3, chest: 2 };
+export const FULL_ATLAS: Wants = { arcana: 5, legion: 2, breach: 2, ritual: 3, outlaw: 2, expedition: 2, abyss: 2, afterlight: 2, mirage: 1, shrine: 3, overrealm: 1, strongbox: 3, chest: 2 };
 
 export const START_SPACE = 7, BOSS_SPACE = 8;
 const gap = .4, { hypot, floor, cos, sin, PI } = Math;

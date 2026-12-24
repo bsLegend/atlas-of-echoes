@@ -1,3 +1,4 @@
+import { restoreArcana } from '../data/arcana';
 import { sanitizeGearRules, sanitizeOverrides } from '../data/lootFilter';
 import { ARCANIST_BRAND_SPELLS } from '../data/skills';
 import { fitsOffhand, starters, weaponError } from '../data/weapons';
@@ -508,6 +509,7 @@ function migrateMapIds(p) {
 export function migrateSave(p) {
   if (p && typeof p==='object') migrateMapIds(p);
   migrateClass(p);
+  p.arcana = restoreArcana(p.arcana);
   p.divinationCards = Object.fromEntries(Object.entries(p.divinationCards || {})
     .filter(([, count]) => Number.isSafeInteger(count) && Number(count) > 0));
   const cls = CLASSES[p.classId] || CLASSES.berserker;

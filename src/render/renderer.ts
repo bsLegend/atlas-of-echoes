@@ -1,3 +1,5 @@
+import { drawArcana } from './arcana';
+import { hiddenTarot } from '../engine/leagues/arcana';
 import { keyHints } from '../ui/keyHints';
 import { gearAction } from '../data/lootFilter';
 import { bowShot, fractures, paintArrow, paintMote } from './combatArt';
@@ -304,6 +306,7 @@ export function render() {
     drawBrandsTotems(ctx,worldToScreen);
     ctx.textAlign = 'center';
     if (runtime.mode === 'map' && runtime.leagues) {
+      drawArcana(true);
       drawMirageMarker();
       for (const { x, y, kind } of runtime.leagues.overrealm || []) {
         const s = kind === 'clock' ? worldToScreen(x, y, 88) : propLabel('overrealm', x, y);
@@ -848,6 +851,7 @@ export function render() {
     });
   }
 
+  drawArcana(false);
   drawMirageMarker();
   for (const { x, y, kind } of runtime.leagues.overrealm || []) {
     const { color, label } = OVERREALM_MARKERS[kind];
@@ -1357,6 +1361,7 @@ export function render() {
     const e = runtime.enemies[i];
     if (e.x < runtime.cam.x-130 || e.x > runtime.cam.x+vw+130 || e.y < runtime.cam.y-130 || e.y > runtime.cam.y+vh+130) continue;
     considerTarget(e);
+    if (hiddenTarot(e)) continue;
     if (e.echoPillar) { drawLeagueProp(ctx, 'legion', e.x, e.y); continue; }
 
     // Contact shadow

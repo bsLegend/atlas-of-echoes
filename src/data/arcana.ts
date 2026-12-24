@@ -1,0 +1,73 @@
+export const faces = ['Magician','Chariot','Hermit','Emperor','Devil','Hanged Man','Stars','Judgement','Sun'] as const;
+export const suits = ['Green','Blue','Purple','Gold','Red','Rainbow'];
+export const inks = ['#52eb98','#5ccaff','#cd8cff','#ffcf55','#ff506a','#8bfff6'];
+export const dice = ['1','2','3','4','5','6','-1','-2','-3','-4','-5','-6','1,3,5','2,4,6','-1,-3,-5','-2,-4,-6','?'];
+export const pick = <T>(a:readonly T[]) => a[Math.floor(Math.random()*a.length)];
+export const roll = () => 1+Math.floor(Math.random()*6);
+export function chestMultiplier(rank:number,roll:number){
+  if(rank===2) return roll<.38 ? 3 : 1;
+  return rank===1 && roll<.24 ? 2 : 1;
+}
+export const randomCard = () => Math.random()<.54 ? pick(dice) : pick(['Blue','Blue','Purple','Purple','Gold','Red']);
+export function newPath(){
+  const tiles = Array.from({length:76},(_,i)=>{
+    const r=Math.random();
+    if(i===75) return 'Finish';
+    if(r<.13) return 'Trap';
+    if(r<.18) return Math.random()<.8?'+1':'+2';
+    if(r<.5) return randomCard();
+    if(r<.83) return '#'+pick([0,0,0,1,1,1,2,2,3,3,4,5]);
+    return '';
+  });
+  return {tiles,pos:-1,hp:2,die:roll(),chests:[] as number[]};
+}
+export type Path = ReturnType<typeof newPath>;
+export interface ArcanaSave { notes:number; hand:string[]; path?:Path }
+export function restoreArcana(raw:Partial<ArcanaSave>):ArcanaSave {
+  const validCard=(s:string)=>dice.includes(s)||suits.slice(1,5).includes(s);
+  const a:ArcanaSave={
+    hand:Array.isArray(raw?.hand)?raw.hand.filter(validCard).slice(0,10):[],
+    notes:Number.isSafeInteger(raw?.notes)?Math.max(0,raw.notes):0
+  };
+  const p=raw?.path;
+  if(p && Number.isInteger(p.pos)&&p.pos>=-1&&p.pos<=75 &&
+     Number.isSafeInteger(p.hp)&&p.hp>=0 && Number.isInteger(p.die)&&p.die>=1&&p.die<=6 &&
+     Array.isArray(p.chests)&&p.chests.length<=7&&p.chests.every(t=>Number.isInteger(t)&&t>=0&&t<6) &&
+     Array.isArray(p.tiles)&&p.tiles.length===76&&p.tiles.every(t=>validCard(t)||['','Trap','Finish','+1','+2'].includes(t)||typeof t==='string'&&/^#[0-5]$/.test(t))) a.path=p;
+  return a;
+}
+export const ended = (p:Path) => p.hp<=0 || p.pos===75;
+export const choices = (card:string) => card==='?' ? [1,2,3,4,5,6] : card.split(',').map(Number);
+export function useCard(a:ArcanaSave, index:number, move?:number){
+  const p=a.path, card=a.hand[index];
+  if(!p) return;
+  const tier=suits.indexOf(card);
+  if(tier>0){
+    const slot=p.chests.indexOf(tier);
+    if(slot<0) return;
+    p.chests[slot]++;
+  } else {
+    if(ended(p)) return;
+    const step=index===-1?p.die:move;
+    if(index!==-1 && (!dice.includes(card)||!choices(card).includes(step))) return;
+    const to=Math.max(0,Math.min(75,p.pos+step));
+    if(to===p.pos || (p.pos<0 && step<0)) return;
+    p.pos=to;
+    if(index===-1) p.die=roll();
+    const tile=p.tiles[to];
+    if(tile==='Trap') p.hp--;
+    else if(tile.startsWith('+')) p.hp+=Number(tile);
+    else if(tile.startsWith('#')){
+      if(p.chests.length===7) return consume(a,index);
+      p.chests.push(Number(tile.slice(1)));
+    } else if(tile && tile!=='Finish'){
+      if(a.hand.length-(index>=0?1:0)>=10) return consume(a,index);
+      a.hand.push(tile);
+    }
+    p.tiles[to]='';
+  }
+  consume(a,index);
+}
+function consume(a:ArcanaSave,index:number){
+  if(index>=0) a.hand.splice(index,1);
+}

@@ -23,6 +23,7 @@ export interface AtlasQuestDef {
 export const MAX_ATLAS_POINTS = ATLAS_MAX_POINTS;
 
 export const ATLAS_LEAGUE_META = {
+  arcana: { id:'arcana', name:'Arcana', icon:'✧', color:'#cb92ff', chanceKey:'arcanaChance' },
   exile: { id:'exile', name:'Rogue Exiles', icon:'\uE109', color:'#ff647c', chanceKey:'exileChance' },
   overrealm:  { id:'overrealm',  name:'Overrealm',  icon:'\uE11E', color:'#a5b4fc', chanceKey:'overrealmChance' },
   breach:     { id:'breach',     name:'Breach',     icon:'\uE13B', color:'#c084fc', chanceKey:'breachChance' },
@@ -54,6 +55,22 @@ function wheelAt(degrees: number, radius: number) {
 }
 
 export const ATLAS_CLUSTERS = [
+  {
+    id:'c_arcana_sp', league:'arcana', isSpawn:true, name:'Written in the Stars', zone:3,
+    ...wheelAt(-104,1190), anchor:'hw_-1260_-670',
+    nodes:[
+      ...['s0','s1','s2'].map(suffix=>({suffix,type:'minor',name:'Arcana Chance',desc:'+20% Arcana chance.',mod:{arcanaChance:20}})),
+      {suffix:'not',type:'notable',name:'Written in the Stars',desc:'+30% Arcana chance.',mod:{arcanaChance:30}}
+    ]
+  },
+  {
+    id:'c_arcana_reward', league:'arcana', isSpawn:false, name:'Fortune’s Favour', zone:4,
+    ...wheelAt(104,1190), anchor:'hw_1260_-670',
+    nodes:[
+      ...['s0','s1','s2'].map(suffix=>({suffix,type:'minor',name:'Chest of Destiny',desc:'+10% arena chest loot rolls.',mod:{arcanaLoot:.1}})),
+      {suffix:'not',type:'notable',name:'Fortune’s Favour',desc:'+30% arena chest loot rolls.',mod:{arcanaLoot:.3}}
+    ]
+  },
   {
     id:'c_exile_anarchy', league:'exile', isSpawn:true, name:'Anarchy', zone:6, ...wheelAt(-45, 1190), anchor:'hw_-600_-1240',
     nodes:[

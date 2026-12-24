@@ -1,3 +1,4 @@
+import { updateArcana, warded } from './leagues/arcana';
 import {tickPassives} from './passiveCombat';
 import {mark} from './passiveEvents';
 import { skillAtLevel } from '../data/skillLevels';
@@ -526,6 +527,7 @@ export function update(dt) {
 
   if (runtime.mode === 'map') {
     updateLeagues(dt);
+    updateArcana(dt);
     updateStrongboxesAndShrines(dt);
     if (!runtime.modalOpen) {
       const hoveredBox = (runtime.strongboxes || []).find(b => b.state === 'closed' && Math.hypot(b.x - runtime.mouse.wx, b.y - runtime.mouse.wy) <= 44);
@@ -679,6 +681,7 @@ export function update(dt) {
     if (!e) continue;
     if (e.exileSummon && (e.lifespan -= dt) <= 0) e.dead = true;
     if (e.dead) { runtime.enemies.splice(i, 1); continue; }
+    if (e.tarot && warded(e)) continue;
     const target = runtime.totems.length ? enemyTarget(e) : p;
     const dx = target.x - e.x, dy = target.y - e.y;
     const distanceSq = dx*dx + dy*dy;
@@ -751,7 +754,7 @@ export function update(dt) {
 
     if (e.curses?.length || e.debilitatedT>0 || e.withered?.length || e.malignantMadness>0) updateEnemyCurses(e,dt,st,cm);
     if (e.dead) continue;
-    if (dormant) continue;
+    if (e.stationaryTarot || dormant) continue;
     const aggroR = e.aggroRange || 620;
     const engaged = dist <= aggroR || (e.hp < e.maxHp && distanceSq <= activeRangeSq) || e.aiState === 'lunge_dash';
     // Start once, independent of attack speed, target changes and later disengagement.

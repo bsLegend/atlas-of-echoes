@@ -40,6 +40,7 @@ export function computePetBonusesForIds(petIds: any[] = []): Record<string, any>
         if (typeof v === 'number') b[k] = (b[k] || 0) + v * scale;
       });
     }
+    if (pid === 'lucia_arcana') b.arcanaRank = c>=6 ? 2 : 1;
     if (pid === 'nyx_breach') {
       if (c >= 2) b.breachDur += 2;
       if (c >= 4) b.breachHands += 2;

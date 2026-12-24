@@ -1,3 +1,4 @@
+import { hiddenTarot } from '../engine/leagues/arcana';
 import { effectBatch, modelInstances } from './instances';
 import { arrowGeometry, arrowMaterial, boundaryGeometry, boundaryStyle, bowShot, moteMaterial, pulseGeometry, shieldMaterial } from './combatArt';
 import { center } from '../data/hideout';
@@ -765,7 +766,7 @@ export const Engine3D = {
     visible.length = 0;
     for (let i = 0; i < runtime.enemies.length; i++) {
       const e = runtime.enemies[i];
-      if (!e || e.dead) continue;
+      if (!e || e.dead || hiddenTarot(e)) continue;
       const ex = e.x - p.x, ey = e.y - p.y;
       if (ex*ex + ey*ey > cullRSq) continue;
       sphere.center.set(e.x, 40, e.y);

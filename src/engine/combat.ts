@@ -1,3 +1,4 @@
+import { current as arcana, reviveArcana, warded, tarotDeath } from './leagues/arcana';
 import { INCREASE_RATIO } from './skillDamage';
 import { onCast,targetEffects,hitEvents,killEvents,resistanceLoss,targetMemory } from './passiveCombat';
 import { mark as remember,remaining,recent,ready,counters,heal } from './passiveEvents';
@@ -1379,7 +1380,7 @@ export function damageLegionShell(e: Enemy, dmg: number, isCrit = false) {
 }
 
 export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCombo=false, isTriggered=false, dmgMap=null, hitOpts: Record<string, any> = {}, batch?: ReturnType<typeof createHitBatch>) {
-  if (!e || e.dead || (e.inStasis && e.brokenOut)) return;
+  if (!e || e.dead || warded(e) || (e.inStasis && e.brokenOut)) return;
   const st = batch ? batch.stats() : getPlayerStats();
   const p = runtime.player;
   const proxy = hitOpts.fromTotemId!=null;
@@ -2109,6 +2110,7 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
   if (e.dead) return;
   if (!batch || e.isBoss || e.isLeagueBoss || e.rogueExile) combatRevision++;
   e.dead = true;
+  if (e.tarot) tarotDeath(e);
   if (e.penanceEnergy) e.penanceEnergy = 0;
   spreadContagion(e);
   if (e.siphonUntil>=simulation.time) gainCharge('power');
@@ -2531,7 +2533,7 @@ export function gainXp(amt) {
 export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}) {
   combatRevision++;
   const p = runtime.player, st = getPlayerStats();
-  if (runtime.leagues?.delirium?.protection>0 || awakeningProtects()) return;
+  if (arcana()?.arena?.protection>0 || runtime.leagues?.delirium?.protection>0 || awakeningProtects()) return;
   if (st.shrineInvuln) {
     if ((p._invulnMsgCd || 0) <= 0) {
       spawnFloater(p.x, p.y - 30, '\uE100 DIVINE INVULN', '#fde047', false);
@@ -2772,7 +2774,7 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
         mapTime: now
       };
     }
-    if (reviveInSimulacrum()) return;
+    if (reviveArcana() || reviveInSimulacrum()) return;
     if (runtime.inSimulacrum) {
       showLootBanner('Simulacrum failed · No portals remaining','text-red-400');
     } else if (runtime.inAbyssDepths && runtime.savedParentMap && runtime.depthsState) {

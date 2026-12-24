@@ -1002,6 +1002,7 @@ export interface InverseImage {
 }
 
 export interface SaveState {
+  arcana?: import('./data/arcana').ArcanaSave;
   gemInventory: GemItem[];
   pendingGems: GemItem[];
   equippedAuraGems: SaveState['equippedGems'];
@@ -1520,7 +1521,7 @@ export interface RuntimeState {
   dummyDps: Record<string, any>;
   portalPos: { x: number; y: number } | null;
   /** A single-use Mirage offer retains the original layout and wish. */
-  leagues: { breaches:any[], abysses:any[], rituals:any[], legions:any[], expeditions:any[], afterlights:any[], outlaws?:any[], mirage?: { x:number; y:number; wish:import('./data/mirage').Wish; layout:GeneratedLayout; encounters:MirageEncounters }; overrealm?:any[], delirium?:any };
+  leagues: { arcana?: import('./engine/leagues/arcana').Arcana; breaches:any[], abysses:any[], rituals:any[], legions:any[], expeditions:any[], afterlights:any[], outlaws?:any[], mirage?: { x:number; y:number; wish:import('./data/mirage').Wish; layout:GeneratedLayout; encounters:MirageEncounters }; overrealm?:any[], delirium?:any };
   inSimulacrum?: boolean;
   simulacrumState?: { wave:number, lives:number, fighting:boolean, mods:string[] };
   ritual: Record<string, any> & { offerings:RitualOffer[] };

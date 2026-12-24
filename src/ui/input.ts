@@ -1,3 +1,4 @@
+import { current as arcana, interactArcana } from '../engine/leagues/arcana';
 import { initIdleCam } from './idleCam';
 import { captureBinding } from './modals/controlsModal';
 import { renderFilterList } from './modals/lootFilterModal';
@@ -66,6 +67,8 @@ export let testDropIdx = 0;
 
 
 function usePortal() {
+  const arena = arcana()?.arena;
+  if (arena && arena.phase !== 'finished') return;
   if (runtime.inSimulacrum) exitSimulacrum();
   else if (runtime.mirage) exitMirage();
   else if (runtime.overrealm) exitOverrealm();
@@ -136,6 +139,12 @@ export function initInput() {
             }
           }
         }
+      }
+      const court=arcana()?.arena;
+      const target=court || arcana()?.trials.find(t=>t.time<0 && Math.hypot(t.x-runtime.player.x,t.y-runtime.player.y)<125);
+      if (target) {
+        const at=worldToScreen(target.x,target.y,court?25:77);
+        if (Math.abs(at.x-e.clientX)<45 && Math.abs(at.y-e.clientY)<65 && interactArcana()) return;
       }
       if (interactDelirium(runtime.mouse.wx,runtime.mouse.wy) || interactDeepEcho(mw)) return;
       if (runtime.mode === 'map' && runtime.inAbyssDepths) {
@@ -341,6 +350,7 @@ export function initInput() {
     else if (e.code === keys.codex) openModal('codex');
     else if (e.code === keys.ritual && runtime.mode === 'map' && runtime.ritual && (runtime.ritual.completed > 0 || runtime.ritual.tribute > 0)) openModal('ritual');
     else if (e.code === keys.activate) {
+      if (!e.repeat && interactArcana()) return;
       if (runtime.inSimulacrum) { if (!e.repeat) startWave(); return; }
       if (e.repeat && runtime.overrealm) return;
       if ((!e.repeat && interactMirage()) || interactOverrealm()) return;

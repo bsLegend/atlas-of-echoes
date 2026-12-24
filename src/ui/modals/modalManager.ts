@@ -1,3 +1,4 @@
+import { renderArcana } from './arcanaModal';
 import { renderControls } from './controlsModal';
 import { renderGraphics } from './graphicsModal';
 import { openLootFilter } from './lootFilterModal';
@@ -78,6 +79,7 @@ export function openModal(id) {
   document.getElementById('modalBackdrop').classList.add('flex');
   document.querySelectorAll('.modal-box').forEach(b => b.classList.add('hidden'));
   document.getElementById('modal-'+id).classList.remove('hidden');
+  if (id === 'arcana') renderArcana();
   if (id === 'controls') renderControls();
   if (id === 'graphics') renderGraphics();
   if (id === 'hideout') openHideoutEditor();
@@ -88,6 +90,8 @@ export function openModal(id) {
     document.getElementById('acceptWish').focus();
   }
   if (id === 'map') {
+    const arcana = state.arcana;
+    document.getElementById('arcanaButton').textContent = arcana?.path ? '✧ Resume Tarot Path' : '✧ Tarot Path · '+(arcana?.notes || 0)+'/30';
     renderMapModal();
     if (state.secretRealm && !state.secretRealm.seen && runtime.mode === 'hideout') revealRift();
   }

@@ -1,3 +1,4 @@
+import { arcanaAction } from './modals/arcanaModal';
 import { editBinding } from './modals/controlsModal';
 import { changeGraphic, choosePreset } from './modals/graphicsModal';
 import { editLootFilter, changeGearCondition } from './modals/lootFilterModal';
@@ -227,6 +228,7 @@ export function initDelegation(): void {
     const idx = Number(el.dataset.idx);
 
     switch (action) {
+      case 'arcana': arcanaAction(arg); break;
       case 'open-strongbox': {
         const box = (runtime.strongboxes || []).find(b => b.id === id);
         if (box) openStrongbox(box);

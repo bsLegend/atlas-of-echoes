@@ -49,7 +49,7 @@ import { recordDropFeed, showLootBanner, updateHUD } from '../../ui/hud';
 
 export function getLeagueBonuses(activePetIds: any = null, overrideAtlasNodes: string[] | null = null): Record<string, any> {
   const b: Record<string, any> = {
-    atlasIiq:0, atlasIir:0,
+    arcanaRank:0, arcanaChance:0, arcanaLoot:0, atlasIiq:0, atlasIir:0,
     breachChance:0, abyssChance:0, ritualChance:0, legionChance:0, expeditionChance:0, afterlightChance:0,
     breachDensity:0, breachRadius:0, breachDur:0, breachKillExt:0, breachSplinter:0, breachIir:0,
     breachHands:0, extraBreaches:0, breachGemBonus:0, breachBoss:false, breachRate:0, breachIiq:0, breachApex:false,

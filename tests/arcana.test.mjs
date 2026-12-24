@@ -1,0 +1,180 @@
+import { after, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'vite';
+
+const el={getContext:()=>({}),classList:{add(){},remove(){},toggle(){}},style:{},dataset:{},addEventListener(){}};
+globalThis.document={getElementById:()=>el,createElement:()=>el,addEventListener(){},documentElement:el};
+globalThis.window={addEventListener(){}};
+const server=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,ws:false},optimizeDeps:{noDiscovery:true}});
+after(()=>{ clearTimeout(el._t); return server.close(); });
+const load=path=>server.ssrLoadModule('/src/'+path+'.ts');
+const {newPath,restoreArcana,useCard,ended,dice,choices,chestMultiplier}=await load('data/arcana');
+const {runtime:r,setState}=await load('state/store');
+const {createNewSave}=await load('state/save');
+const {scatter,current,warded,tarotDeath,reviveArcana,interactArcana,updateArcana}=await load('engine/leagues/arcana');
+const {getLeagueBonuses}=await load('engine/leagues/shared');
+
+function path(hand=[]){
+  const p=newPath();
+  assert.equal(p.tiles.length,76);
+  p.tiles.fill('');
+  p.die=2;
+  return {path:p,notes:0,hand};
+}
+
+test('die resolves only the landing space, hearts and traps are consumed once',()=>{
+  const a=path(['-1','1','?']),p=a.path;
+  p.tiles.splice(0,4,'Trap','+2','+1','Trap');
+  useCard(a,-1);
+  assert.deepEqual([p.pos,p.hp],[1,4]);
+  useCard(a,0,-1);
+  useCard(a,0,1);
+  assert.equal(p.hp,3);
+  useCard(a,0,1);
+  assert.equal(p.hp,4);
+  p.hp=1;p.die=1;
+  useCard(a,-1);
+  assert.ok(ended(p));
+  useCard(a,-1);
+  assert.equal(p.pos,3);
+});
+
+test('all seventeen dice cards preserve the die and reject invalid choices',()=>{
+  assert.equal(new Set(dice).size,17);
+  for(const card of dice) for(const n of choices(card)){
+    const a=path([card]);
+    a.path.pos=12;
+    useCard(a,0,7);
+    assert.equal(a.hand.length,1);
+    useCard(a,0,n);
+    assert.deepEqual([a.path.pos,a.path.die,a.hand.length],[12+n,2,0]);
+  }
+  const a=path(['-6','6']);
+  a.path.pos=1;useCard(a,0,-6);
+  assert.equal(a.path.pos,0);
+  a.path.pos=73;useCard(a,0,6);
+  assert.equal(a.path.pos,75);
+  assert.ok(ended(a.path));
+});
+
+test('one matching chest per upgrade, seven chest cap and ten card cap',()=>{
+  const a=path(['Blue','Purple','Gold','Red','Red']);
+  a.path.chests=[0,1,1,1,1,1,1];
+  a.path.tiles[1]='#5';
+  useCard(a,-1);
+  for(let i=0;i<5;i++) useCard(a,0);
+  assert.deepEqual(a.path.chests,[0,5,1,1,1,1,1]);
+  assert.deepEqual(a.hand,['Red']);
+  a.hand=Array(10).fill('1');
+  a.path.tiles[2]='Gold';a.path.tiles[3]='Blue';
+  useCard(a,0,1);
+  assert.equal(a.hand.at(-1),'Gold');
+  a.path.die=1;useCard(a,-1);
+  assert.equal(a.hand.length,10);
+  assert.equal(a.path.tiles[3],'Blue');
+  assert.deepEqual(restoreArcana(JSON.parse(JSON.stringify(a))),a);
+  assert.deepEqual(restoreArcana({notes:-1,hand:['bad']}),{notes:0,hand:[]});
+});
+
+test('Lucia rolls once per chest at C0 through C5 and switches to triples at C6',()=>{
+  const s=createNewSave('berserker');setState(s);
+  s.equippedLeaguePets=['lucia_arcana'];
+  for(let c=0;c<=6;c++){
+    s.petsOwned.lucia_arcana={constellation:c};
+    const rank=getLeagueBonuses().arcanaRank;
+    assert.equal(rank,c===6?2:1);
+    const threshold=c===6?.38:.24;
+    assert.equal(chestMultiplier(rank,threshold-.00001),c===6?3:2);
+    assert.equal(chestMultiplier(rank,threshold),1);
+  }
+  assert.equal(chestMultiplier(0,0),1);
+});
+
+test('wrong hats stun and shield, the large hat clears its own trial without arena notes',()=>{
+  const s=createNewSave('berserker');setState(s);
+  s.arcana=path();
+  Object.assign(r,{mode:'map',mapW:24,mapH:24,grid:new Uint8Array(24*24).fill(1),mapTier:1,monsterLevel:5,mapStats:{},enemies:[]});
+  Object.assign(r.player,{x:512,y:512,stunT:0});
+  scatter([{x:512,y:512}]);
+  const t=current().trials[0];
+  t.face='Magician';
+  assert.ok(interactArcana());
+  updateArcana(.8);
+  assert.equal(t.mobs.length,4);
+  const large=t.mobs.find(m=>m.large),small=t.mobs.find(m=>!m.large);
+  assert.ok(warded(large));
+  Object.assign(r.player,{x:large.x,y:large.y});
+  assert.ok(!warded(large));
+  small.dead=true;tarotDeath(small);
+  assert.equal(r.player.stunT,.5);
+  assert.ok(warded(large));
+  updateArcana(2.01);
+  assert.ok(!warded(large));
+  current().arena={deaths:0,x:512,y:512};
+  large.dead=true;tarotDeath(large);
+  assert.ok(t.done&&t.mobs.every(m=>m.dead));
+  assert.equal(s.arcana.notes,0);
+  for(let i=1;i<=5;i++) assert.equal(reviveArcana(),i<5);
+});
+function activate(face){
+  const s=createNewSave('berserker');setState(s);
+  Object.assign(r,{mode:'map',mapW:24,mapH:24,grid:new Uint8Array(24*24).fill(1),mapTier:1,monsterLevel:5,mapStats:{},enemies:[]});
+  Object.assign(r.player,{x:768,y:768,stunT:0});
+  scatter([{x:768,y:768}]);
+  const t=current().trials[0];
+  t.face=face;
+  assert.ok(interactArcana());
+  updateArcana(.76);
+  return t;
+}
+
+test('riders lock a charge direction, rest for 2.5 seconds and rearm',()=>{
+  const t=activate('Chariot');
+  assert.equal(t.mobs.length,4);
+  const m=t.mobs[0];
+  assert.ok(m.aim>0&&warded(m));
+  r.player.y+=400;
+  for(let i=0;i<200;i++) updateArcana(.01);
+  assert.ok(m.x<t.x && !warded(m));
+  assert.ok(m.rest>2.35&&m.rest<=2.5);
+  updateArcana(m.rest+.01);
+  assert.ok(warded(m));
+});
+
+test('Judgement resolves before enemies spawn and Hanged Man stops at walls',()=>{
+  const t=activate('Judgement');
+  assert.ok(t.hazards.length>60&&t.hazards.every(h=>h.time>1));
+  assert.equal(t.mobs.length,0);
+  r.player.x=90;
+  updateArcana(3.7);
+  assert.equal(t.hazards.length,0);
+  assert.equal(t.mobs.length,8);
+  const h=activate('Hanged Man');
+  assert.equal(h.mobs.length,8);
+  scatter([{x:768,y:768}]);
+  const waiting=current().trials[0];
+  waiting.face='Hanged Man';
+  r.player.x=868;
+  interactArcana();updateArcana(3);
+  assert.equal(waiting.spawned,false);
+  r.player.x=948;
+  r.grid[12*24+13]=0;
+  updateArcana(.26);
+  assert.equal(waiting.spawned,true);
+});
+
+test('the last Devil leaves a timed four-way burst while Stars and Sun end with their packs',()=>{
+  for(const name of ['Stars','Sun','Devil']){
+    const t=activate(name);
+    current().arena={phase:'fight',chests:[2],index:0,deaths:0,protection:20};
+    if(name!=='Devil') assert.ok(t.hazards.length && t.hazards.every(h=>h.time>1));
+    for(const m of t.mobs){m.dead=true;tarotDeath(m);}
+    assert.ok(t.done);
+    if(name!=='Devil'){assert.equal(t.hazards.length,0);continue;}
+    updateArcana(.99);
+    assert.ok(t.hazards.every(h=>h.kind==='orb'));
+    updateArcana(.02);
+    assert.equal(t.hazards.length,32);
+    assert.equal(new Set(t.hazards.map(h=>h.vx+','+h.vy)).size,4);
+  }
+});

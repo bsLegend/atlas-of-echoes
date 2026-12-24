@@ -1,0 +1,263 @@
+import { chestMultiplier, faces, pick, randomCard, ended, suits } from '../../data/arcana';
+import { runtime, state } from '../../state/store';
+import { saveGame } from '../../state/save';
+import { showLootBanner, updateHUD } from '../../ui/hud';
+import { damagePlayer } from '../combat';
+import { fits, isWalkable } from '../placement';
+import { getLeagueBonuses, spawnLeagueMob } from './shared';
+import { dropLootAt } from '../loot';
+import { rebuildSpatial } from '../spatial';
+import { Engine3D } from '../../render/engine3d';
+import { BIOMES } from '../../data/biomes';
+import { TILE_SIZE } from '../../data/constants';
+import { computeMapTotals } from '../../data/mapMods';
+
+type Point={x:number,y:number};
+type Mob=Point & Record<string,any>;
+type Hazard=Point & {kind:'orb'|'bolt'|'star'|'thunder'|'comet',time:number,life:number,r:number,vx?:number,vy?:number};
+function trial(at:Point,face=pick(faces)){
+  return {x:at.x,y:at.y,face,time:-1,done:false,mobs:[] as Mob[],spawned:false,
+    shield:0,next:0,blastCooldown:0,hazards:[] as Hazard[],angle:0};
+}
+type Trial=ReturnType<typeof trial>;
+type Arena=Point & {chests:number[],index:number,deaths:number,phase:'ready'|'fight'|'reward'|'finished',protection:number};
+export interface Arcana { trials:Trial[],arena?:Arena }
+export const book=()=>state.arcana ??= {notes:0,hand:[]};
+export const current=()=>runtime.leagues?.arcana;
+export function scatter(points:Point[]){
+  runtime.leagues.arcana={trials:points.map(p=>trial(p))};
+}
+const dist=(a:Point,b=runtime.player)=>Math.hypot(a.x-b.x,a.y-b.y);
+const offset=(p:Point,a:number,r:number)=>({x:p.x+Math.cos(a)*r,y:p.y+Math.sin(a)*r});
+const notice=(s:string)=>showLootBanner(s,'text-purple-300');
+export function enterArcana(){
+  const path=book().path;
+  if(runtime.mode!=='hideout'||!path||!ended(path)) return;
+  const size=27, center=size*TILE_SIZE/2, grid=new Uint8Array(size*size);
+  for(let y=2;y<size-2;y++) for(let x=2;x<size-2;x++)
+    if(Math.hypot(x-13,y-13)<11.6) grid[y*size+x]=1;
+  const tier=Math.min(16,Math.max(1,state.maxTierUnlocked));
+  const arena:Arena={x:center,y:center,index:0,chests:path.chests,deaths:0,phase:path.chests.length?'ready':'finished',protection:0};
+  delete book().path;
+  Object.assign(runtime,{
+    mode:'map',biome:BIOMES.find(b=>b.id==='crimson_temple'),mapTier:tier,monsterLevel:state.level+2*(tier-1),
+    mapMods:[],mapStats:computeMapTotals([]),mapTime:0,mapCompleted:false,mapCorrupted:false,mapVaalImplicit:null,mapRarity:'normal',
+    mapW:size,mapH:size,mapFeatures:[],grid,explored:new Uint8Array(size*size).fill(1),chunks:new Map(),
+    enemies:[],totalMapMobs:0,props:[],hazards:[],groundLoot:[],portalPos:null,shrines:[],activeShrines:{},strongboxes:[],
+    projectiles:[],enemyProjs:[],pendingEchoCasts:[],pendingBarrageShots:[],phantasms:[],effects:[],particles:[],floaters:[],
+    brands:[],totems:[],brandMeteors:[],consecratedZones:[],targetEnemy:null,mapBlessedPets:[],
+    ritual:{tribute:0,completed:0,activeAltarId:null,offerings:[],rerolls:0,freeRerolls:0},
+    leagues:{arcana:{arena,trials:[]},breaches:[],abysses:[],rituals:[],legions:[],expeditions:[],afterlights:[],outlaws:[]}
+  });
+  runtime.player.x=center; runtime.player.y=center+55;
+  document.getElementById('zoneTitle').textContent='Court of Destiny';
+  document.getElementById('minimapBox').classList.remove('in-hideout');
+  document.getElementById('btnPortal').classList.remove('hidden');
+  rebuildSpatial();
+  if(Engine3D.active) Engine3D.rebuildLevel();
+  updateHUD(); saveGame();
+}
+export function reviveArcana(){
+  const a=current()?.arena;
+  if(!a||++a.deaths>=5) return false;
+  const p=runtime.player;
+  Object.assign(p,{x:a.x,y:a.y+420,hp:p.maxHp,mp:p.maxMp,es:p.maxEs,bleedT:0,exilePoison:0});
+  a.protection=3;
+  notice((5-a.deaths)+' lives remaining');
+  return true;
+}
+function startChest(a:Arena){
+  const count=Math.max(0,a.chests[a.index]-1),pool=[...faces];
+  a.phase=count?'fight':'reward';
+  current().trials=Array.from({length:count},(_,i)=>{
+    const face=pick(pool);
+    pool.splice(pool.indexOf(face),1);
+    const t=trial(offset(a,i*Math.PI*2/count,count===1?0:190),face);
+    t.time=0;
+    return t;
+  });
+  if(count) notice(current().trials.map(t=>'The '+t.face).join(' · '));
+}
+function collect(a:Arena){
+  const tier=a.chests[a.index++], {arcanaLoot,arcanaRank}=getLeagueBonuses();
+  const mult=chestMultiplier(arcanaRank,Math.random());
+  const rolls=[2,4,7,11,16,24][tier];
+  const count=Math.floor(rolls*(1+arcanaLoot)+Math.random());
+  for(let i=0;i<count;i++){
+    dropLootAt(a.x,a.y,1.5+tier,{dropMult:mult});
+  }
+  notice(suits[tier]+' Chest of Destiny ×'+mult);
+  a.phase=a.index===a.chests.length?'finished':'ready';
+  saveGame();
+}
+export function interactArcana(manual=true){
+  const league=current();
+  if(!league) return false;
+  const a=league.arena,reach=manual?125:48;
+  if(a){
+    if(manual && a.phase==='ready') { startChest(a); return true; }
+    if(a.phase==='reward'&&dist(a)<reach) {collect(a);return true;}
+  } else {
+    const t=league.trials.find(t=>t.time<0&&dist(t)<reach);
+    if(t){t.time=0;notice('The '+t.face);return true;}
+  }
+  return false;
+}
+function summon(t:Trial){
+  t.spawned=true;
+  const hat=t.face==='Magician',rider=t.face==='Chariot',boss=t.face==='Emperor';
+  const n=boss?1:hat||rider?4:8,large=Math.floor(Math.random()*4);
+  for(let i=0;i<n;i++){
+    const angle=i*2*Math.PI/n;
+    let r=boss?0:hat?112:rider?205:95;
+    let q=offset(t,angle,r);
+    while(r>0&&!isWalkable(q.x,q.y)) q=offset(t,angle,r=Math.max(0,r-16));
+    const mob=spawnLeagueMob(q.x,q.y,'vanguard','magic',{customName:hat?'Top Hat':rider?'Charioteer':'The '+t.face,
+      isLeagueBoss:boss,tarot:t,large:hat&&i===large,stationaryTarot:hat||rider||boss,charge:0,rest:0,aim:0});
+    t.mobs.push(mob as Mob);
+  }
+}
+export function warded(e:Mob){
+  const t:Trial=e.tarot;
+  return t && (t.face==='Magician' && (t.shield>0||dist(e)>90) || t.face==='Chariot' && e.rest<=0);
+}
+export function hiddenTarot(e:Mob){
+  return e.tarot && (e.tarot.face==='Magician'||e.tarot.face==='Chariot'||e.tarot.face==='Hermit'&&dist(e)>105);
+}
+function warn(t:Trial,at:Point,kind:Hazard['kind'],r:number,life:number){
+  t.hazards.push({x:at.x,y:at.y,kind,r,time:life,life});
+}
+export function tarotDeath(e:Mob){
+  const t:Trial=e.tarot;
+  if(!t||t.done) return;
+  if(t.face==='Devil') warn(t,e,'orb',16,1);
+  if(t.face==='Magician'){
+    if(e.large) t.mobs.forEach(m=>m.dead=true);
+    else {runtime.player.stunT=Math.max(.5,runtime.player.stunT||0); t.shield=2;}
+  }
+  if(t.mobs.some(m=>!m.dead)) return;
+  t.done=true;
+  if(t.face!=='Devil') t.hazards=[];
+  if(current()?.arena) return;
+  const b=book();
+  b.notes++;
+  let msg='+1 Note of Arcana · '+b.notes+'/30';
+  if(Math.random()<.25 && b.hand.length<10){
+    const card=randomCard(); b.hand.push(card); msg+=' · '+card;
+  }
+  notice(msg); saveGame();
+}
+function strike(t:Trial,fraction:number,dmgType='phys'){
+  if(!current()?.trials.includes(t)) return;
+  const p=runtime.player;
+  damagePlayer((p.maxHp+p.maxEs)*fraction,false,{dmgType,source:'The '+t.face});
+}
+function hazards(t:Trial,dt:number){
+  t.blastCooldown-=dt;
+  const next:Hazard[]=[];
+  for(const h of t.hazards){
+    h.time-=dt;
+    if(h.kind==='bolt'){
+      h.x+=h.vx*dt;h.y+=h.vy*dt;
+      if(!isWalkable(h.x,h.y)) continue;
+      if(dist(h)<27){strike(t,.55);continue;}
+    }
+    if(h.time>0){next.push(h);continue;}
+    if(h.kind==='orb'){
+      for(const [vx,vy] of [[355,0],[-355,0],[0,355],[0,-355]])
+        next.push({...h,kind:'bolt',vx,vy,time:2,life:2});
+    } else if(h.kind!=='bolt' && t.blastCooldown<=0 && dist(h)<h.r && (h.kind!=='comet'||dist(t)<=420)){
+      // Overlapping warnings in a single volley should only hit once.
+      t.blastCooldown=.3;
+      if(h.kind==='comet'){strike(t,.24);strike(t,.35,'fire');}
+      else strike(t,h.kind==='thunder'?.85:.5,h.kind==='thunder'?'light':'phys');
+    }
+  }
+  t.hazards=next;
+}
+function chariot(t:Trial,m:Mob,dt:number){
+  if(m.rest>0){m.rest=Math.max(0,m.rest-dt);return;}
+  if(m.charge>0){
+    m.charge-=dt;
+    const q=offset(m,m.angle,820*dt);
+    if(!fits(q.x,q.y,m.r)||m.charge<=0){m.rest=2.5;m.charge=0;return;}
+    Object.assign(m,q);
+    if(!m.hit&&dist(m)<40){strike(t,.39);m.hit=true;}
+  } else if(m.aim>0){
+    m.aim-=dt;
+    if(m.aim<=0) m.charge=.55;
+  } else {
+    m.angle=Math.atan2(runtime.player.y-m.y,runtime.player.x-m.x);
+    m.hit=false;m.aim=1.35;
+  }
+}
+function tick(t:Trial,dt:number){
+  if(t.time<0) return;
+  hazards(t,dt);
+  if(t.done||!current()?.trials.includes(t)) return;
+  t.time+=dt;
+  const age=t.time-.75,p=runtime.player;
+  if(age<0) return;
+  t.shield-=dt;
+  if(!t.spawned){
+    if(t.face==='Hanged Man'&&dist(t)>55){
+      if(age<2.5) return;
+      const angle=Math.atan2(t.y-p.y,t.x-p.x);
+      let remaining=Math.min(450*dt,dist(t)), blocked=false;
+      while(remaining>0 && dist(t)>55){
+        const step=Math.min(8,remaining), q=offset(p,angle,step);
+        if(!fits(q.x,q.y,14)){ blocked=true; break; }
+        Object.assign(p,q);
+        remaining-=step;
+      }
+      if(!blocked && dist(t)>55){
+        if(age>=t.next){strike(t,.1);t.next=age+.2;}
+        return;
+      }
+    }
+    if(t.face==='Judgement'&&age<3.6){
+      if(t.next===0){
+        t.next=4;
+        for(let i=-5;i<=5;i++) for(let j=-5;j<=5;j++)
+          if(i*i+j*j<=26) warn(t,{x:t.x+i*73,y:t.y+j*73},'thunder',29,1.25+Math.random()*2.2);
+      }
+      return;
+    }
+    summon(t);
+  }
+  if(t.face==='Chariot') for(const m of t.mobs) if(!m.dead) chariot(t,m,dt);
+  if(t.face==='Emperor'){
+    t.angle=age*.65;
+    const m=t.mobs[0], dx=p.x-m.x,dy=p.y-m.y;
+    if(age>1&&age>=t.next&&dist(m)<490&&dx*Math.cos(t.angle)+dy*Math.sin(t.angle)>0&&Math.abs(dx*Math.sin(t.angle)-dy*Math.cos(t.angle))<27){
+      strike(t,.29);t.next=age+.55;
+    }
+  }
+  if(age<t.next) return;
+  if(t.face==='Stars'){
+    warn(t,p,'star',95,1.55);
+    for(let i=0;i<4;i++) warn(t,offset(p,i*Math.PI/2+age,185),'star',75,1.55);
+    t.next=age+1.85;
+  }
+  if(t.face==='Sun'){
+    for(let i=0;i<6;i++) warn(t,offset(t,Math.random()*Math.PI*2,Math.random()*360),'comet',60,1.45);
+    if(age>=1.7 && dist(t)<=420) strike(t,.12,'fire');
+    if(dist(t)<=420) warn(t,offset(t,Math.atan2(p.y-t.y,p.x-t.x),Math.min(360,dist(t))),'comet',78,1.45);
+    t.next=age+1.7;
+  }
+}
+export function updateArcana(dt:number){
+  const league=current();
+  if(!league) return;
+  const a=league.arena;
+  if(a){
+    a.protection-=dt;
+    if(a.phase==='fight'&&league.trials.every(t=>t.done&&!t.hazards.length)) a.phase='reward';
+    const prompt={ready:'[F] Start fight',fight:'Clear all trials',reward:'Collect chest [F]',finished:'[T] Return to hideout'};
+    const sub=document.getElementById('zoneSub');
+    const text=(5-a.deaths)+' lives · '+a.index+'/'+a.chests.length+' · '+prompt[a.phase];
+    if(sub.textContent!==text) sub.textContent=text;
+  }
+  interactArcana(false);
+  for(const t of league.trials) tick(t,dt);
+}

@@ -19,6 +19,7 @@ import { showLootBanner, updateHUD } from '../hud';
 import { playPullAnimation, pullActive } from '../pullAnimation';
 
 function duplicationLabel(pet, rank:number) {
+  if (pet.league==='arcana') return rank>=6?'38% · 3× per arena chest':'24% · 2× per arena chest';
   const label = getLeaguePetDupSpec(rank).label;
   return pet.league === 'overrealm' ? label.replace('ALL Drops', 'per drop') : label;
 }
@@ -286,6 +287,7 @@ export function pullGacha(count, opts: Record<string, any> = {}) {
 }
 
 export function formatPetModsAtRank(pet, c) {
+  if (pet.league==='arcana') return c>=6?'2 starting dice cards • 4–5 map trials':'1 starting dice card';
   const scale = 1 + c * 0.25;
   const parts = [];
   Object.entries(pet.mods || {}).forEach(([k, v]) => {
@@ -322,7 +324,7 @@ export function renderPetConstellationTable(petId) {
       <div class="text-right leading-tight">${scaleTxt}${msTxt ? ` <span class="text-yellow-300 font-semibold">+ ★ ${msTxt}</span>` : ''}</div>
     </div>`;
   }).join('');
-  const hdr = hasDupProc && pet.league === 'overrealm' ? 'Base stats always active. Rolls separately per drop.' : hasDupProc
+  const hdr = pet.league==='arcana' ? 'Rolls separately for each Chest of Destiny.' : hasDupProc && pet.league === 'overrealm' ? 'Base stats always active. Rolls separately per drop.' : hasDupProc
     ? 'Base Stats Always Active • Encounter 2×/3× ALL Drops Proc'
     : 'Always Active Passively (Flat Drop & Stat Scaling)';
   return `<div class="space-y-1 mt-1.5"><div class="text-[10px] font-bold uppercase tracking-wider text-amber-200">${hdr}</div>${rows}</div>`;

@@ -444,6 +444,15 @@ function drawLeagueMarkers(
   target.textAlign = 'center';
   target.textBaseline = 'middle';
   const marker = runtime.mirage || runtime.leagues.mirage;
+  for (const t of runtime.leagues.arcana?.trials || []) if (!t.done) {
+    const x=mapX(t.x), y=mapY(t.y);
+    if (visible && !visible(x,y)) continue;
+    target.save();
+    target.font=size+'px Georgia';
+    target.fillStyle='#e9bdff';
+    target.fillText('✧',x,y);
+    target.restore();
+  }
   if (marker) drawMarker(marker.x, marker.y, runtime.mirage?.guards.size ? 'djinn' : 'mirage');
   if (runtime.mirage) {
     target.fillStyle = '#67e8f9';

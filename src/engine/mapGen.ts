@@ -1,3 +1,4 @@
+import { scatter } from './leagues/arcana';
 import { keyHints } from '../ui/keyHints';
 import type { GeneratedLayout, MirageEncounters } from '../types';
 import { SECRET_REALM_BOSSES, SECRET_REALM_LOOT } from '../data/secretRealm';
@@ -481,7 +482,8 @@ export function populateMap(layout: GeneratedLayout, opts: Record<string, any> =
   const taken: Circle[] = runtime.enemies.filter(e => e.isBoss).map(e => ({ x: tile(e.x), y: tile(e.y), r: sealed ? 5 : BOSS_SPACE }));
   taken.push({ x: tile(runtime.player.x), y: tile(runtime.player.y), r: START_SPACE });
   if (copy) taken.push(...copiedFootprints(copy));
-  const wants: Wants = { legion: legionCount, breach: breachCount, ritual: ritualCount, outlaw: outlawCount, expedition: expeditionCount,
+  const arcanaCount = rollMechanicCount(lb.arcanaChance, 0, lb.arcanaRank === 2 ? 4 + Math.floor(Math.random()*2) : 3);
+  const wants: Wants = { arcana: arcanaCount, legion: legionCount, breach: breachCount, ritual: ritualCount, outlaw: outlawCount, expedition: expeditionCount,
     abyss: abyssCount, afterlight: afterlightCount, mirage: Number(hasMirage), overrealm: overrealmCount, shrine: shrineTarget,
     strongbox: boxCount - (copy ? copy.strongboxes.length : 0), djinn: Number(!!mirage), boss: wish === 'bosses' ? 3 : 0, pack: wish === 'packs' ? 12 : 0,
     chest: Math.floor((rooms.length - 1) / 5) };
@@ -692,6 +694,8 @@ export function populateMap(layout: GeneratedLayout, opts: Record<string, any> =
     });
     runtime.leagues.mirage = { ...mirageEntry, encounters };
   }
+  const cards = spots('arcana');
+  if (cards.length) scatter(cards);
 }
 
 export { isWalkable } from './placement';

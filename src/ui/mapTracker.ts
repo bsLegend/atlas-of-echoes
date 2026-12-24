@@ -3,7 +3,7 @@ import { drawLeagueBadge, type LeagueArt } from '../render/leagueArt';
 import { runtime } from '../state/store';
 
 /** `left` is how many of `total` are still to be done. */
-export interface Tracked { id: LeagueArt | 'boss'; name: string; left: number; total: number }
+export interface Tracked { id: LeagueArt | 'arcana' | 'boss'; name: string; left: number; total: number }
 
 const lists: [LeagueArt, string, string][] = [
   ['breach', 'Breach', 'breaches'], ['abyss', 'Abyss', 'abysses'], ['ritual', 'Ritual', 'rituals'], ['legion', 'Legion', 'legions'],
@@ -34,6 +34,8 @@ export function readMap() {
     const list: { state?: string }[] = leagues[key] || [];
     track(id, name, list.length, list.filter(e => e.state !== 'done').length);
   }
+  const trials = leagues.arcana?.trials;
+  if (trials) track('arcana','Arcana', trials.length, trials.filter(t=>!t.done).length);
   track('mirage', 'Mirage', Number(!!leagues.mirage));
   // Inside the Overrealm this list holds its own doors and clocks.
   if (!runtime.overrealm) track('overrealm', 'Overrealm', (leagues.overrealm || []).length);
@@ -46,6 +48,7 @@ export const mobLabel = (mobs: number) => mobs > MOBS_SHOWN ? '>' + MOBS_SHOWN :
 
 let mirageArt = '';
 function badge(id: Tracked['id']) {
+  if (id === 'arcana') return '<i style="color:#d8b4fe">✧</i>';
   if (id === 'boss') return '<i class="tracker-skull" aria-hidden="true">\uE109</i>';
   if (id === 'mirage' && !mirageArt) {
     const canvas = document.createElement('canvas');

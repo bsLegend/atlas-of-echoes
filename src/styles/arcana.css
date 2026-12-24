@@ -1,0 +1,32 @@
+#modal-arcana{--panel-height:760px;color:#e3ddfa;font-size:13px;background:radial-gradient(ellipse at 60% 48%,#462d84,#151235 58%,#070917)}
+#modal-arcana:not(.hidden){display:flex;flex-direction:column}
+#modal-arcana header,.acMain,#modal-arcana footer>div{display:flex;align-items:center;gap:12px}
+#modal-arcana header{justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:10px}
+#modal-arcana .font-arpg{color:var(--gold);font-size:20px}
+.acMain{flex:1;min-height:0;align-items:stretch}
+.acMain aside{padding:16px;width:200px;overflow:auto;background:#08071766}
+.acMain aside p{margin:12px 0;color:#c4b8db}
+.acMain aside div{height:40px}
+.acScroll{flex:1;overflow:auto;background:linear-gradient(#1d1345cc,#20124ac9),url(./astrolabe.svg) center/contain no-repeat}
+.acIntro{margin:auto;max-width:440px;text-align:center;padding:22px;line-height:1.75;background:#0e0b26bf}
+.acIntro img{height:32vh;max-height:300px;margin:auto;object-fit:contain}
+.acBoard{width:660px;height:1940px;position:relative;margin:auto}
+.acBoard path{stroke:#cca5ff;stroke-width:4;opacity:.85}
+.acTile{display:grid;place-items:center;position:absolute;transform:translate(-50%,-50%);width:95px;height:52px;font-weight:bold;text-shadow:0 2px 3px #000;isolation:isolate}
+.acTile:before{content:'';position:absolute;inset:0;background:linear-gradient(160deg,#70548f,#120e24 41%,#332b4b);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);z-index:-1}
+.acTile small{position:absolute;top:31px;color:#beb3d1;font-size:10px}
+.acTile.acLanding:before{background:linear-gradient(160deg,#ffdf71,#613685 52%,#eba644)}
+.acTile.here:before{background:#087eb9}
+.acTile strong{position:absolute;bottom:15px;font-size:21px;text-align:center;color:#fff4af;line-height:24px;filter:drop-shadow(0 0 7px cyan)}
+.acChest{display:inline-block;width:35px;height:25px;border:3px solid currentColor;border-radius:10px 10px 3px 3px;background:linear-gradient(#fff5,currentColor 39%,#100e20 40%);box-shadow:0 0 12px currentColor;position:relative;vertical-align:middle}
+.acChest i{position:absolute;width:7px;height:10px;left:11px;top:7px;background:currentColor}
+.acChest.tier5{background:linear-gradient(120deg,#ff469b,#ffc133,#3ed,#9996ff)}
+#modal-arcana footer{border-top:1px solid var(--line);padding-top:6px}
+#modal-arcana footer>div{justify-content:center;min-height:38px;gap:5px;flex-wrap:wrap}
+#modal-arcana button{padding:5px 9px}
+#modal-arcana .acCard{width:64px;height:70px;font-size:12px;padding:2px;background:linear-gradient(145deg,#663664,#221746);border:1px solid var(--gold)}
+#modal-arcana .acActive{outline:2px solid cyan}
+#modal-arcana .acDie{color:#ffe59a;font-size:17px}
+.acGift{animation:arcGift 1.4s ease-out}
+@keyframes arcGift{from{transform:translateY(-110px) rotate(25deg);box-shadow:0 0 55px gold}}
+@media(max-width:720px){.acMain aside{width:105px;padding:4px}#modal-arcana .acCard{height:44px;width:48px;font-size:10px}#modal-arcana footer{max-height:35vh;overflow:auto}}

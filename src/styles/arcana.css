@@ -1,70 +1,569 @@
 #modalBackdrop #modal-arcana.arpg-panel {
-  --panel-height:800px;
-  color:#eee6ff;
-  font:13px Inter,sans-serif;
-  background:linear-gradient(180deg,#0b081dde,transparent 23%,transparent 73%,#080518f5),url('/assets/arcana-sky.png') center/cover;
-  overflow:hidden!important;
+  --panel-height: 800px;
+  color: #eee6ff;
+  font: 13px Inter, sans-serif;
+  background:
+    radial-gradient(circle at 60% 42%, rgba(92, 54, 150, 0.24), transparent 58%),
+    linear-gradient(180deg, rgba(9, 7, 22, 0.90), rgba(10, 7, 26, 0.16) 20%, rgba(10, 7, 26, 0.24) 76%, rgba(6, 5, 16, 0.95)),
+    url('/assets/arcana-sky.png') center/cover;
+  overflow: hidden !important;
 }
-#modal-arcana:not(.hidden){display:flex;flex-direction:column}
-#modal-arcana header,.acTray,.acOptions,.acHand,.acIntro{display:flex;align-items:center;gap:12px}
-#modal-arcana header{justify-content:space-between;padding:0 12px 10px;color:#e5ca93;border-bottom:1px solid var(--line)}
-#modal-arcana h2,.acIntro h3,.acMain h3{font:600 24px Cinzel,Georgia,serif;color:#ffdd9c;text-shadow:0 0 16px #fbbf2455}
-#modal-arcana h2{position:absolute;left:50%;transform:translateX(-50%);letter-spacing:.13em}
-#modal-arcana button{padding:7px 14px}
-.acMain{position:relative;min-height:0;flex:1}
-.acScroll{height:100%;overflow:auto;overscroll-behavior:contain;mask-image:linear-gradient(transparent,#000 7%,#000 94%,transparent)}
-.acBoard{width:710px;height:2570px;position:relative;margin:auto}
-.acBoard svg{fill:none;position:absolute;top:0;left:0}
-.acToken{display:inline-block;width:52px;height:52px;background:url('/assets/arcana-tokens.png') no-repeat;background-size:400% 400%;vertical-align:middle;filter:drop-shadow(0 3px 4px #070019)}
-.acTile{position:absolute;width:0;height:0;text-align:center}
-.acTile .floor{position:absolute;left:-51px;top:-35px;width:102px;height:70px;filter:drop-shadow(0 8px 4px #070015c9)}
-.acTile.landing .floor{filter:drop-shadow(0 0 5px #ffe4a1) drop-shadow(0 0 11px #ffae26) brightness(1.7)}
-.acTile .hero{width:86px;height:86px;filter:drop-shadow(0 0 9px #57ceff)}
-.acTile>div{position:absolute;bottom:-6px;left:0;transform:translateX(-50%);white-space:nowrap}
-.acTile strong{position:absolute;left:50%;transform:translateX(-50%);top:-24px;display:flex;align-items:center;gap:3px;padding:1px 10px;border:1px solid #e29b7a;border-radius:20px;background:#1a0d2f;font-size:16px}
-.acTile strong i{width:24px;height:24px}
-.acTile small{position:absolute;top:6px;left:0;transform:translateX(-50%);font:11px Georgia;color:#e6d1bc;text-shadow:0 1px 3px black}
-.acTile.here{z-index:3001!important}
-.acTile.landing{z-index:3000!important}
-.acTile.landing:after{content:'';position:absolute;inset:-33px -55px;border-radius:50%;box-shadow:0 0 15px #ffd47170;animation:acPulse 1.65s ease-in-out infinite alternate}
-@keyframes acPulse{to{opacity:.28;transform:scale(.88)}}
-.acTile .upgrade{width:45px;height:45px;transform:rotate(9deg)}
-.acTile em,.acDiceArt em{position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);font:bold 12px Inter,sans-serif;color:#fff4c2;text-shadow:0 2px 3px black;white-space:nowrap;background:#140820dc;border-radius:5px;padding:1px 4px}
-.acMain aside{position:absolute;top:50%;left:28px;transform:translateY(-50%);z-index:3;text-align:center;color:#ffda90;text-shadow:0 2px 3px #100526}
-.acMain aside h3{font-size:15px;letter-spacing:.08em}
-.acMain ol{padding:0;list-style:none;margin:12px auto;width:1px;background:var(--line);display:flex;flex-direction:column;align-items:center;gap:16px}
-.acMain li{flex:none;display:grid;place-items:center;width:42px;height:42px;background:#110d28ba;border:1px solid #bc975a;border-radius:50%;box-shadow:0 0 0 4px #120e27,0 0 0 5px #a3814f73}
-.acMain li i{width:46px;height:46px;margin:-3px}
-.acIntro{height:100%;justify-content:center;overflow:auto;line-height:1.75}
-.acIntro img{height:98%;max-width:48%;object-fit:contain;filter:drop-shadow(0 0 28px #9962ff55)}
-.acIntro article{width:370px;padding:22px;border-block:1px solid var(--line);background:linear-gradient(90deg,transparent,#140c30cf,transparent)}
-.acIntro p{margin:13px 0}
-.acIntro small{letter-spacing:.12em;color:#e8c794}
-.acIntro meter{width:100%;display:block;margin:10px 0}
-.acIntro meter::-webkit-meter-bar{background:#1b102d;border:1px solid #ae824a}
-.acIntro meter::-webkit-meter-optimum-value{background:linear-gradient(90deg,#7525cb,#efbaff)}
-#modal-arcana footer{border-top:1px solid var(--line);flex:none}
-.acOptions{min-height:42px;justify-content:center;color:#d9ccea;flex-wrap:wrap;gap:4px}
-.acTray{justify-content:center;min-height:90px;color:#f6d79e;text-align:center}
-.acHand{gap:4px;flex-shrink:1;min-width:0;overflow:auto;padding:7px 5px}
-.acTray>span,.acTray>button{flex:none}
-#modal-arcana .acCard{flex:none;width:66px;height:83px;position:relative;padding:0;background:linear-gradient(145deg,#46246b,#110e28);border:1px solid #bf9662;box-shadow:inset 0 0 0 3px #201131,inset 0 0 0 4px #ccac7866;border-radius:5px}
-#modal-arcana .acCard:hover,#modal-arcana .acActive{outline:2px solid #fde2a5;transform:translateY(-4px)}
-.acCard .upgrade{width:64px;height:76px}
-.acDiceArt{display:inline-grid;place-items:center;position:relative;min-height:52px}
-.acCube{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:5px;width:34px;height:34px;gap:2px;box-sizing:border-box;transform:rotate(-12deg) translateY(-4px);border:1px solid #fff6c1;border-radius:7px;background:linear-gradient(145deg,#fff1ad,#fbb72d 70%,#df7316);box-shadow:0 4px #8f4309,0 0 13px #ffc22c88;color:#3b1736;font:bold 20px/21px Georgia}
-.acCube.back{background:linear-gradient(145deg,#ede7ff,#ac84ff);box-shadow:0 4px #55238d,0 0 13px #ac62ff88}
-.acCube b{border-radius:100%;background:#341335;box-shadow:inset 0 1px 2px #09020a}
-.acCard .acCube{margin-bottom:10px}
-#modal-arcana .acDie{display:grid;place-items:center;width:93px;height:87px;background:radial-gradient(#ffe69e42,#29122f 68%);border:1px solid #ddb375;border-radius:50%;padding:10px 0 4px}
-.acDie .acCube{width:43px;height:43px;padding:7px;gap:3px}
-.acGift{animation:arcGift 1.4s ease-out}
-@keyframes arcGift{0%{transform:translateY(-75px) rotate(25deg);box-shadow:0 0 55px gold}60%{box-shadow:0 0 20px gold}}
-@media(max-height:740px){.acMain aside{zoom:.72}.acTray{zoom:.85}.acIntro article{font-size:11px;line-height:1.35}}
-@media(max-width:850px){.acBoard{zoom:.82}.acMain aside{left:6px;zoom:.78}.acScroll{margin-left:64px}}
-@media(max-width:610px){
-  #modal-arcana{padding:13px}#modal-arcana h2{font-size:14px;letter-spacing:0}#modal-arcana header{font-size:10px;padding:4px}
-  .acBoard{zoom:.49}.acMain aside{left:0;zoom:.67}.acScroll{margin-left:48px}
-  .acTray{gap:4px;zoom:.78}.acOptions{font-size:11px;text-align:center}
-  #modal-arcana button{padding:4px 6px}.acIntro{gap:0;position:relative}.acIntro img{position:absolute;opacity:.24;max-width:100%}.acIntro article{position:relative;font-size:12px;padding:8px}
+#modal-arcana:not(.hidden) { display: flex; flex-direction: column; }
+
+/* Ornate Celestial Header */
+#modal-arcana header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 10px 10px;
+  color: #e6cb94;
+  border-bottom: 1px solid rgba(212, 184, 122, 0.35);
+  position: relative;
+  flex: none;
+}
+#modal-arcana header::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -4px;
+  width: 7px;
+  height: 7px;
+  transform: translateX(-50%) rotate(45deg);
+  background: #e9c97b;
+  box-shadow: 0 0 8px rgba(247, 210, 118, 0.8);
+}
+.acTitleWrap {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  pointer-events: none;
+}
+#modal-arcana h2, .acIntro h3, .acMain h3 {
+  font: 600 24px Cinzel, Georgia, serif;
+  color: #ffe2a3;
+  text-shadow: 0 0 16px rgba(251, 191, 36, 0.45);
+}
+#modal-arcana h2 {
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.acFlourish { width: 88px; height: 18px; color: #d4b06a; opacity: 0.9; }
+.acFlourish.flip { transform: scaleX(-1); }
+#modal-arcana button { padding: 7px 14px; }
+
+/* Main Board & Subtle Celestial Backdrop */
+.acMain {
+  position: relative;
+  min-height: 0;
+  flex: 1;
+}
+.acMain::before {
+  content: '';
+  position: absolute;
+  left: 54%;
+  top: 48%;
+  width: 560px;
+  height: 560px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1px solid rgba(212, 184, 122, 0.14);
+  box-shadow: inset 0 0 0 64px transparent, inset 0 0 0 65px rgba(212, 184, 122, 0.08);
+  pointer-events: none;
+  z-index: 0;
+}
+.acScroll {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  mask-image: linear-gradient(transparent, #000 6%, #000 94%, transparent);
+}
+.acScroll::-webkit-scrollbar { width: 8px; height: 8px; }
+.acScroll::-webkit-scrollbar-track { background: rgba(8, 6, 20, 0.45); border-radius: 4px; }
+.acScroll::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #9a7c45, #5e4a28);
+  border: 1px solid #d4b87a55;
+  border-radius: 4px;
+}
+
+.acBoard {
+  width: 800px;
+  height: 2460px;
+  position: relative;
+  margin: auto;
+}
+.acRoute {
+  position: absolute;
+  top: 0;
+  left: 0;
+  fill: none;
+  pointer-events: none;
+}
+.acArrowGlow {
+  stroke: rgba(255, 204, 92, 0.28);
+  stroke-width: 6;
+  stroke-dasharray: 6 5;
+  stroke-linecap: round;
+}
+.acArrowLine {
+  stroke: #f8da85;
+  stroke-width: 2.2;
+  stroke-dasharray: 6 5;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 4px rgba(255, 198, 70, 0.65));
+}
+
+/* Tiles & Tokens */
+.acToken {
+  display: inline-block;
+  width: 52px;
+  height: 52px;
+  background: url('/assets/arcana-tokens.png') no-repeat;
+  background-size: 400% 400%;
+  vertical-align: middle;
+  filter: drop-shadow(0 3px 5px rgba(7, 0, 25, 0.9));
+}
+.acTile {
+  position: absolute;
+  width: 0;
+  height: 0;
+  text-align: center;
+}
+.acTile .floor {
+  position: absolute;
+  left: -52px;
+  top: -34px;
+  width: 104px;
+  height: 70px;
+  filter: drop-shadow(0 8px 5px rgba(6, 0, 20, 0.85));
+}
+.acTile.here .floor {
+  filter: drop-shadow(0 0 6px #ffe6a1) drop-shadow(0 0 12px rgba(255, 182, 54, 0.7)) brightness(1.2);
+}
+.acTile.landing .floor {
+  filter: drop-shadow(0 0 8px #ffe9a8) drop-shadow(0 0 18px rgba(255, 190, 48, 0.95)) brightness(1.55);
+}
+.acTile.landing::before {
+  content: '';
+  position: absolute;
+  left: -42px;
+  top: -92px;
+  width: 84px;
+  height: 98px;
+  background: linear-gradient(180deg, rgba(255, 224, 130, 0) 0%, rgba(255, 215, 110, 0.22) 60%, rgba(255, 232, 150, 0.5) 100%);
+  clip-path: polygon(16% 0%, 84% 0%, 100% 100%, 0% 100%);
+  pointer-events: none;
+  animation: acBeam 1.9s ease-in-out infinite alternate;
+}
+.acTile.landing::after {
+  content: '';
+  position: absolute;
+  inset: -34px -56px;
+  border-radius: 50%;
+  box-shadow: 0 0 22px rgba(255, 212, 110, 0.65);
+  pointer-events: none;
+  animation: acPulse 1.65s ease-in-out infinite alternate;
+}
+@keyframes acPulse { to { opacity: 0.3; transform: scale(0.9); } }
+@keyframes acBeam { to { opacity: 0.45; } }
+
+.acTile .hero {
+  width: 82px;
+  height: 82px;
+  filter: drop-shadow(0 0 10px rgba(87, 206, 255, 0.85));
+}
+.acTile > div {
+  position: absolute;
+  bottom: -4px;
+  left: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.acTile strong {
+  position: absolute;
+  left: calc(50% + 26px);
+  top: 2px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 8px 1px 5px;
+  border: 1px solid #d4a66a;
+  border-radius: 999px;
+  background: rgba(16, 10, 30, 0.92);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff2d6;
+}
+.acTile strong i { width: 18px; height: 18px; }
+
+/* Circular gold-rimmed tile number medallion */
+.acTile small {
+  position: absolute;
+  top: 19px;
+  left: 0;
+  transform: translateX(-50%);
+  min-width: 24px;
+  height: 24px;
+  line-height: 22px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 30%, #2a213d, #0f0a1d 75%);
+  border: 1.5px solid #cfa962;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.85), inset 0 0 4px rgba(255, 224, 150, 0.25);
+  font: 600 11px Inter, sans-serif;
+  color: #f7e4b5;
+  text-shadow: 0 1px 2px #000;
+  white-space: nowrap;
+}
+.acTile.here small, .acTile.landing small {
+  background: radial-gradient(circle at 35% 30%, #5c4014, #201305 75%);
+  border-color: #ffe294;
+  color: #fff6d1;
+  box-shadow: 0 0 8px rgba(255, 206, 86, 0.85);
+}
+.acTile.here { z-index: 3001 !important; }
+.acTile.landing { z-index: 3000 !important; }
+.acTile .upgrade { width: 46px; height: 46px; transform: rotate(6deg); }
+.acTile em, .acDiceArt em {
+  position: absolute;
+  bottom: -4px;
+  left: 50%;
+  transform: translateX(-50%);
+  font: 700 11px Inter, sans-serif;
+  color: #fff5cb;
+  text-shadow: 0 1px 3px #000;
+  white-space: nowrap;
+  background: rgba(14, 9, 26, 0.88);
+  border: 1px solid rgba(212, 184, 122, 0.35);
+  border-radius: 6px;
+  padding: 0 5px;
+  letter-spacing: 0.04em;
+}
+
+/* Left Destiny Chest Sidebar */
+.acMain aside {
+  position: absolute;
+  top: 50%;
+  left: 22px;
+  transform: translateY(-50%);
+  z-index: 3;
+  text-align: center;
+  color: #ffdd96;
+  text-shadow: 0 2px 4px #080314;
+}
+.acMain aside h3 {
+  font-size: 16px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.acMain aside > span {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  color: #e9d29c;
+  letter-spacing: 0.08em;
+}
+.acMain ol {
+  padding: 0;
+  list-style: none;
+  margin: 12px auto 0;
+  width: 1px;
+  background: linear-gradient(180deg, rgba(212, 184, 122, 0.65), rgba(212, 184, 122, 0.25));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.acMain li {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  background: radial-gradient(circle, #18112e 35%, #0b0718 100%);
+  border: 1.5px solid rgba(202, 165, 96, 0.65);
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px #0d0a1f, 0 0 0 5px rgba(176, 138, 72, 0.45);
+}
+.acMain li[data-tier="0"] { border-color: #46f28a; box-shadow: 0 0 0 3px #0c1220, 0 0 12px rgba(60, 242, 126, 0.6); }
+.acMain li[data-tier="1"] { border-color: #4ab6ff; box-shadow: 0 0 0 3px #0c1220, 0 0 12px rgba(60, 168, 255, 0.6); }
+.acMain li[data-tier="2"] { border-color: #d466ff; box-shadow: 0 0 0 3px #0c1220, 0 0 12px rgba(212, 92, 255, 0.6); }
+.acMain li[data-tier="3"] { border-color: #ffd757; box-shadow: 0 0 0 3px #0c1220, 0 0 12px rgba(255, 214, 79, 0.65); }
+.acMain li[data-tier="4"] { border-color: #ff4558; box-shadow: 0 0 0 3px #0c1220, 0 0 12px rgba(255, 51, 68, 0.65); }
+.acMain li[data-tier="5"] { border-color: #78f0ff; box-shadow: 0 0 0 3px #0c1220, 0 0 14px rgba(120, 235, 255, 0.75); }
+.acMain li i { width: 44px; height: 44px; margin: -2px; }
+.acEmptyStar { width: 22px; height: 22px; fill: rgba(212, 184, 122, 0.35); }
+
+/* Intro View */
+.acIntro {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 100%;
+  justify-content: center;
+  overflow: auto;
+  line-height: 1.75;
+}
+.acIntro img { height: 98%; max-width: 48%; object-fit: contain; filter: drop-shadow(0 0 28px #9962ff55); }
+.acIntro article {
+  width: 370px;
+  padding: 22px;
+  border-block: 1px solid var(--line);
+  background: linear-gradient(90deg, transparent, #140c30cf, transparent);
+}
+.acIntro p { margin: 13px 0; }
+.acIntro small { letter-spacing: 0.12em; color: #e8c794; }
+.acIntro meter { width: 100%; display: block; margin: 10px 0; }
+.acIntro meter::-webkit-meter-bar { background: #1b102d; border: 1px solid #ae824a; }
+.acIntro meter::-webkit-meter-optimum-value { background: linear-gradient(90deg, #7525cb, #efbaff); }
+
+/* Footer / Ornate Tarot Card Dock */
+#modal-arcana footer {
+  position: relative;
+  flex: none;
+  margin-top: 10px;
+  padding: 18px 18px 10px;
+  border: 1.5px solid #b99352;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(16, 20, 38, 0.94), rgba(8, 10, 22, 0.98));
+  box-shadow: inset 0 0 0 1px rgba(255, 228, 160, 0.18), 0 -6px 24px rgba(0, 0, 0, 0.45);
+}
+.acOptions {
+  position: absolute;
+  top: -17px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  max-width: calc(100% - 36px);
+  padding: 3px 16px;
+  border: 1px solid #c9a45f;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #1b2238, #0e1224);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.72);
+  color: #f3dfb2;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow-x: auto;
+}
+#modal-arcana .acOptions button {
+  padding: 3px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff2cc;
+  background: linear-gradient(180deg, #2d385c, #181e34);
+  border: 1px solid #d4ad63;
+  border-radius: 999px;
+  text-shadow: 0 1px 2px #000;
+}
+#modal-arcana .acOptions button:hover:not(:disabled) {
+  background: linear-gradient(180deg, #4b3d22, #291f0e);
+  border-color: #ffe299;
+  color: #ffffff;
+}
+#modal-arcana .acOptions button[data-arg^="discard"] {
+  border-color: #b45368;
+  color: #fecdd3;
+  background: linear-gradient(180deg, #3c1924, #200c14);
+}
+.acTray {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 102px;
+  color: #f6d79e;
+  text-align: center;
+}
+.acHandPlaque {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 78px;
+  padding: 10px 12px;
+  border: 1px solid rgba(206, 170, 102, 0.65);
+  border-radius: 6px;
+  background: linear-gradient(180deg, rgba(28, 34, 58, 0.8), rgba(11, 14, 28, 0.9));
+  box-shadow: inset 0 0 0 1px rgba(255, 224, 150, 0.14);
+}
+.acHandPlaque b {
+  font: 600 13px Cinzel, Georgia, serif;
+  color: #ffdfa0;
+  letter-spacing: 0.06em;
+}
+.acHandPlaque em {
+  font: 600 13px Inter, sans-serif;
+  color: #e6d2a6;
+  margin-top: 2px;
+}
+.acHand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: visible;
+  padding: 6px 4px;
+}
+.acHint { font-size: 12px; color: #d8c8a8; flex: none; }
+.acBegin { flex: none; min-width: 116px; }
+
+/* Ornate Tarot Hand Cards */
+#modal-arcana .acCard {
+  flex: none;
+  width: 72px;
+  height: 100px;
+  position: relative;
+  padding: 4px;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(circle at 50% 44%, rgba(250, 208, 110, 0.16), transparent 62%),
+    linear-gradient(160deg, #212447 0%, #101126 52%, #1d1538 100%);
+  border: 1.5px solid #c9a15a;
+  box-shadow:
+    inset 0 0 0 2px #0f0d20,
+    inset 0 0 0 3px rgba(226, 192, 124, 0.55),
+    0 5px 12px rgba(0, 0, 0, 0.65);
+  border-radius: 7px;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+}
+#modal-arcana .acCard::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border-radius: 3px;
+  background:
+    radial-gradient(circle at 50% 44%, rgba(255, 226, 150, 0.14) 0%, transparent 55%),
+    repeating-conic-gradient(from 0deg at 50% 44%, rgba(255, 220, 140, 0.08) 0deg 6deg, transparent 6deg 30deg);
+  pointer-events: none;
+}
+#modal-arcana .acCard:hover,
+#modal-arcana .acActive {
+  border-color: #ffe8a6;
+  transform: translateY(-5px);
+  box-shadow:
+    inset 0 0 0 2px #1a1230,
+    inset 0 0 0 3px rgba(255, 232, 160, 0.8),
+    0 0 16px rgba(255, 208, 96, 0.6),
+    0 8px 16px rgba(0, 0, 0, 0.7);
+}
+#modal-arcana .acCard[data-tier="1"] { box-shadow: inset 0 0 0 2px #0f162c, inset 0 0 0 3px rgba(84, 182, 255, 0.65), 0 0 10px rgba(60, 168, 255, 0.25); }
+#modal-arcana .acCard[data-tier="2"] { box-shadow: inset 0 0 0 2px #1b0f2c, inset 0 0 0 3px rgba(212, 102, 255, 0.65), 0 0 10px rgba(212, 92, 255, 0.25); }
+#modal-arcana .acCard[data-tier="3"] { box-shadow: inset 0 0 0 2px #241a0a, inset 0 0 0 3px rgba(255, 214, 79, 0.7), 0 0 10px rgba(255, 214, 79, 0.3); }
+#modal-arcana .acCard[data-tier="4"] { box-shadow: inset 0 0 0 2px #260d12, inset 0 0 0 3px rgba(255, 76, 92, 0.7), 0 0 10px rgba(255, 51, 68, 0.3); }
+.acCard .upgrade { width: 60px; height: 76px; position: relative; z-index: 1; }
+
+/* 3D Isometric Dice */
+.acDiceArt {
+  display: inline-grid;
+  place-items: center;
+  position: relative;
+  min-height: 52px;
+  z-index: 1;
+}
+.acDiceArt.isCluster { padding-bottom: 16px; margin-top: -4px; }
+.acDiceArt.isCluster em { bottom: -1px; font-size: 10px; padding: 0 4px; }
+.acIsoDie {
+  display: block;
+  filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.55));
+}
+.acWild {
+  display: block;
+  filter: drop-shadow(0 0 10px rgba(255, 206, 90, 0.65));
+}
+.acCluster {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-items: center;
+  align-items: center;
+  column-gap: 0;
+  row-gap: 0;
+  line-height: 0;
+}
+.acCluster > svg:first-child {
+  grid-column: 1 / 3;
+  margin-bottom: -8px;
+  z-index: 2;
+}
+.acCluster > svg:nth-child(2),
+.acCluster > svg:nth-child(3) {
+  margin: 0 -2px;
+}
+
+/* Circular Glowing Move Medallion */
+#modal-arcana .acDie {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 98px;
+  height: 98px;
+  padding: 6px 0 4px;
+  border-radius: 50%;
+  border: 2px solid #f4d27d;
+  background: radial-gradient(circle at 50% 42%, rgba(255, 224, 128, 0.42), rgba(74, 48, 18, 0.85) 62%, rgba(24, 16, 26, 0.96) 100%);
+  box-shadow:
+    0 0 0 3px rgba(212, 175, 95, 0.25),
+    0 0 22px rgba(255, 204, 86, 0.55),
+    inset 0 0 14px rgba(255, 224, 130, 0.35);
+  color: #fff3c8;
+  font: 700 13px Inter, sans-serif;
+  text-shadow: 0 1px 3px #000;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+#modal-arcana .acDie:hover {
+  transform: scale(1.04);
+  box-shadow:
+    0 0 0 4px rgba(255, 220, 125, 0.4),
+    0 0 28px rgba(255, 214, 96, 0.8),
+    inset 0 0 16px rgba(255, 234, 160, 0.5);
+}
+#modal-arcana .acDie span { margin-top: -2px; }
+
+.acGift { animation: arcGift 1.4s ease-out; }
+@keyframes arcGift {
+  0% { transform: translateY(-75px) rotate(25deg); box-shadow: 0 0 55px gold; }
+  60% { box-shadow: 0 0 20px gold; }
+}
+
+@media (max-height: 740px) {
+  .acMain aside { zoom: 0.76; }
+  .acTray { zoom: 0.86; }
+  .acIntro article { font-size: 11px; line-height: 1.35; }
+}
+@media (max-width: 900px) {
+  .acBoard { zoom: 0.82; }
+  .acMain aside { left: 8px; zoom: 0.8; }
+  .acScroll { margin-left: 72px; }
+  .acFlourish { width: 52px; }
+}
+@media (max-width: 640px) {
+  #modal-arcana { padding: 13px; }
+  #modal-arcana h2 { font-size: 15px; letter-spacing: 0.08em; }
+  .acFlourish { display: none; }
+  #modal-arcana header { font-size: 10px; padding: 4px; }
+  .acBoard { zoom: 0.5; }
+  .acMain aside { left: 2px; zoom: 0.66; }
+  .acScroll { margin-left: 52px; }
+  .acTray { gap: 6px; zoom: 0.78; }
+  .acOptions { font-size: 10.5px; padding: 2px 10px; }
+  #modal-arcana button { padding: 4px 6px; }
+  .acIntro { gap: 0; position: relative; }
+  .acIntro img { position: absolute; opacity: 0.24; max-width: 100%; }
+  .acIntro article { position: relative; font-size: 12px; padding: 8px; }
 }

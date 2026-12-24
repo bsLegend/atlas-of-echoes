@@ -681,7 +681,7 @@ export const Engine3D = {
         const dx = f.x - p.x, dz = f.z - p.y;
         if (dx*dx + dz*dz > 1.5*cullRSq) continue;
         const flicker = .86 + .09*Math.sin(t*11 + f.x) + .07*Math.sin(t*17.3 + f.z);
-        fx.light(f.x, f.z, f.power === 1 ? 330 : 150, f.color, 2.6*f.power*flicker);
+        fx.light(f.x, f.z, f.reach || (f.power === 1 ? 330 : 150), f.color, 2.6*f.power*(f.reach ? 1 : flicker));
         if (f.power === 1) {
           for (let i = 0; i < 3; i++) {
             const k = (t*1.5 + i/3 + f.x*.13) % 1;
@@ -689,11 +689,11 @@ export const Engine3D = {
           }
           if (Math.random() < dt*2.2) fx.emit(Spark, f.x, f.y+12, f.z, Math.random()*30-15, 50, Math.random()*30-15, .7, 1.2, f.color, 1, 16);
         }
-        fx.sprite(Glow, f.x, f.y + 6, f.z, f.power === 1 ? 58 : 30, f.color, .3*flicker);
+        fx.sprite(Glow, f.x, f.y + 6, f.z, f.power === 1 ? 58 : 30, f.color, .3*(f.reach ? 1 : flicker));
       }
     } else if (runtime.mode === 'hideout') {
       for (const pr of runtime.props) fx.light(pr.x, pr.y, 210, glow(stationColors[pr.type] || pr.color || '#ffc877'), pr.type === 'map_device' ? 1.5 : .9);
-      this.court?.update(t, this.cam.position.x);
+      this.court?.update(t, this.cam.position, shot?.start);
       for (const f of this.court?.lights || []) fx.light(f.x, f.z, f.r, f.color, f.power * (.86 + .09*Math.sin(t*11 + f.x) + .07*Math.sin(t*17.3 + f.z)));
     }
     if (Math.random() < dt*12) {

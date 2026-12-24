@@ -1,6 +1,6 @@
 import { rollPack } from '../../data/enemyArchetypes';
 import { keyHints } from '../../ui/keyHints';
-import { restoreParent, suspendMirage } from './sideArea';
+import { restoreParent, suspendParent } from './sideArea';
 import { BIOMES } from '../../data/biomes';
 import { TILE_SIZE } from '../../data/constants';
 import { CURRENCIES } from '../../data/currencies';
@@ -15,6 +15,7 @@ import {
 import { awardLeaguePoint, getLeagueBonuses, recordLeagueQuestProgress, spawnLeagueMob } from './shared';
 import { passesLootFilter, cloneDroppedItem, dropLootAt } from '../loot';
 import { isWalkable } from '../mapGen';
+import { spotInStop, vaultPlan } from '../realmPlans';
 import { startLeagueEncounter, type LeagueProc } from '../pactspirits';
 import { spawnFloater } from '../update';
 import { audio } from '../../render/audio';
@@ -747,7 +748,7 @@ function startVault(vaultTier: number, proc: LeagueProc) {
   const blessedPets = proc.pets || [];
 
   runtime.savedParentMap = {
-    suspended: suspendMirage(),
+    suspended: suspendParent(),
     mode: runtime.mode,
     biome: runtime.biome,
     mapTier: runtime.mapTier,
@@ -768,7 +769,7 @@ function startVault(vaultTier: number, proc: LeagueProc) {
     zoneSub: document.getElementById('zoneSub')?.textContent || ''
   };
 
-  const VW = 78, VH = 44;
+  const plan = vaultPlan(), px = (tile: number) => (tile + .5) * TILE_SIZE;
   runtime.inOutlawVault = true;
   runtime.mode = 'map';
   runtime.biome = BIOMES.find(b=>b.id==='crimson_temple') || BIOMES[0];
@@ -777,9 +778,10 @@ function startVault(vaultTier: number, proc: LeagueProc) {
   runtime.monsterLevel = Math.max(state.level, 65 + (vaultTier - 1) * 3);
   runtime.mapMods = [];
   runtime.mapStats = { pack: 20, hp: (vaultTier - 1) * 35, dmg: (vaultTier - 1) * 18, turbo: 0, multiproj: 0, extraElem: null, extraRares: 1, twinned: false, ground: null, elemWeak: 0, iiq: 60 + vaultTier * 20, iir: 80 + vaultTier * 25 };
-  runtime.mapW = VW; runtime.mapH = VH;
-  runtime.grid = new Uint8Array(VW * VH);
-  runtime.explored = new Uint8Array(VW * VH);
+  runtime.mapW = runtime.mapH = plan.size;
+  runtime.grid = plan.grid;
+  runtime.mapFeatures = plan.features;
+  runtime.explored = new Uint8Array(plan.grid.length);
   runtime.chunks.clear();
   clearBladeVortex();
   resetCurseSupports(); runtime.brands = []; runtime.brandMeteors = []; runtime.totems = [];
@@ -788,59 +790,37 @@ function startVault(vaultTier: number, proc: LeagueProc) {
   runtime.groundLoot = []; runtime.props = []; runtime.targetEnemy = null;
   runtime.leagues = { breaches: [], abysses: [], rituals: [], legions: [], expeditions: [], afterlights: [], outlaws: [] };
 
-  const chambers: Array<{ x: number; y: number; w: number; h: number; cx: number; cy: number }> = [];
-  const xs = [6, 20, 34, 48, 62];
-  for (let i = 0; i < 5; i++) {
-    const rw = 10, rh = 14, rx = xs[i], ry = Math.floor((VH - rh) / 2);
-    chambers.push({ x: rx, y: ry, w: rw, h: rh, cx: Math.floor(rx + rw / 2), cy: Math.floor(ry + rh / 2) });
-    for (let y = ry; y < ry + rh; y++) {
-      for (let x = rx; x < rx + rw; x++) runtime.grid[y * VW + x] = 1;
-    }
-    if (i > 0) {
-      const a = chambers[i - 1], b = chambers[i];
-      for (let x = a.cx; x <= b.cx; x++) {
-        for (let dy = -2; dy <= 2; dy++) runtime.grid[(a.cy + dy) * VW + x] = 1;
-      }
-    }
-  }
-
-  const startX = chambers[0].cx * TILE_SIZE + 32, startY = chambers[0].cy * TILE_SIZE + 32;
+  const startX = px(plan.start.x), startY = px(plan.start.y);
   runtime.player.x = startX; runtime.player.y = startY;
 
-  for (let ci = 1; ci < 4; ci++) {
-    const ch = chambers[ci];
-    const nextMob = rollPack(['vanguard', 'stalker']);
-    const cnt = 12 + vaultTier * 2;
+  plan.stops.forEach((stop, i) => {
+    const wing = i + 1, nextMob = rollPack(['vanguard', 'stalker']);
+    const cnt = stop.mobs + (vaultTier - 1) * 3;
     for (let k = 0; k < cnt; k++) {
-      const mx = (ch.x + 1 + Math.random() * (ch.w - 2)) * TILE_SIZE;
-      const my = (ch.y + 1 + Math.random() * (ch.h - 2)) * TILE_SIZE;
-      if (isWalkable(mx, my)) {
-        spawnLeagueMob(mx, my, nextMob(), k < 2 ? 'rare' : (k < 6 ? 'magic' : 'normal'), {
-          isOutlaw: true, outlawRole: 'vault_guard', outlawVaultRoom: ci, customName: `Vault Security Wing ${ci}`
-        });
-      }
+      const spot = spotInStop(stop);
+      if (spot) spawnLeagueMob(spot.x, spot.y, nextMob(), k < stop.rares ? 'rare' : (k < stop.rares + stop.magics ? 'magic' : 'normal'), {
+        isOutlaw: true, outlawRole: 'vault_guard', outlawVaultRoom: wing, customName: `Vault Security Wing ${wing}`
+      });
     }
-    runtime.props.push({ type: 'vault_chest', chestType: 'bounty_silver', x: ch.cx * TILE_SIZE + 32, y: ch.cy * TILE_SIZE + 32, opened: false });
-    runtime.props.push({ type: 'brazier', x: (ch.x + 1) * TILE_SIZE + 32, y: (ch.y + 1) * TILE_SIZE + 32, seed: ci * 19, color: '#fbbf24' });
-  }
+    if (stop.chest) runtime.props.push({ type: 'vault_chest', chestType: 'bounty_silver', x: px(stop.x), y: px(stop.y), opened: false });
+  });
+  for (const lamp of plan.lamps) runtime.props.push({ type: 'lamp', x: px(lamp.x), y: px(lamp.y), color: '#ffd28a' });
 
-  const bossCh = chambers[4];
-  const bx = bossCh.cx * TILE_SIZE + 32, by = bossCh.cy * TILE_SIZE + 32;
+  const bx = px(plan.arena.x), by = px(plan.arena.y);
   spawnLeagueMob(bx, by, 'juggernaut', 'rare', {
     isOutlaw: true, isLeagueBoss: true, outlawRole: 'vault_boss', outlawVaultRoom: 4, customName: `Director Thorne (Vault T${vaultTier})`
   });
   const nextGuard = rollPack(['archer', 'vanguard']);
   for (let k = 0; k < 10; k++) {
     const a = (k / 10) * Math.PI * 2;
-    const gx = bx + Math.cos(a) * 125, gy = by + Math.sin(a) * 125;
+    const gx = bx + Math.cos(a) * 210, gy = by + Math.sin(a) * 210;
     if (isWalkable(gx, gy)) {
       spawnLeagueMob(gx, gy, nextGuard(), k < 3 ? 'rare' : 'magic', {
         isOutlaw: true, outlawRole: 'vault_guard', outlawVaultRoom: 4, customName: 'Vault Elite Praetorian'
       });
     }
   }
-  runtime.props.push({ type: 'vault_chest', chestType: 'bounty_gold', x: bx - 70, y: by - 60, opened: false });
-  runtime.props.push({ type: 'vault_chest', chestType: 'bounty_gold', x: bx + 70, y: by - 60, opened: false });
+  for (const side of [-1, 1]) runtime.props.push({ type: 'vault_chest', chestType: 'bounty_gold', x: bx + side * 190, y: by - 420, opened: false });
 
   runtime.outlawVaultState = {
     vaultTier,
@@ -848,7 +828,8 @@ function startVault(vaultTier: number, proc: LeagueProc) {
     blessedPets,
     bossKilled: false,
     entrancePortal: { x: startX, y: startY },
-    exitPortal: null
+    exitPortal: null,
+    bossArena: { x: bx, y: by }
   };
   runtime.totalMapMobs = runtime.enemies.length;
   document.getElementById('zoneTitle')!.textContent = `TOWER Central Vault (Tier ${vaultTier})`;

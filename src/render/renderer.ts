@@ -994,6 +994,10 @@ export function render() {
     } else if (pr.type === 'shrine') {
       if (!pr.used) ctx.drawImage(SpriteBank.getGlow('#38bdf8', 0.45, 128), pr.x-64, pr.y-64);
       drawEventProp(ctx,'shrine_accel',pr.x,pr.y,pr.used);
+    } else if (pr.type === 'lamp') {
+      ctx.drawImage(SpriteBank.getGlow(pr.color, 0.5, 192), pr.x-96, pr.y-96);
+      ctx.fillStyle = '#b98a3e'; ctx.fillRect(pr.x-1.5, pr.y-14, 3, 18); ctx.fillRect(pr.x-6, pr.y+3, 12, 3);
+      ctx.fillStyle = '#fff0cf'; ctx.beginPath(); ctx.arc(pr.x, pr.y-18, 6, 0, Math.PI*2); ctx.fill();
     } else if (pr.type === 'brazier') {
       const col = pr.color || '#f59e0b';
       const flicker = 0.88 + Math.sin(t*11 + pr.seed)*0.12;

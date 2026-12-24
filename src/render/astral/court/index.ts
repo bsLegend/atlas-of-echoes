@@ -14,7 +14,8 @@ export const FAR = { x: 1480, z: -1880 };
 export interface Court {
   group: any;
   /** `eye` is the camera's x position. */
-  update: (t: number, eye: number) => void;
+  /** `start` is where a shot of the idle camera began, or undefined while the player is in control. */
+  update: (t: number, eye: { x: number }, start?: number[]) => void;
   lights: { x: number; z: number; r: number; color: [number, number, number]; power: number }[];
 }
 let built: Court;
@@ -287,9 +288,9 @@ export function court(ready: () => void): Court {
     [FX + 190, 70, FZ + 90, 22, 120],
   );
   // Water.
-  const sky = heavens();
+  const sky = heavens(center);
   const inside = (x, z) => hypot(x, z) - reach(atan2(x, z)) - 84;
-  add(sea(landMap([inside, (x, z) => hypot(x - FX, z - FZ) - 235, (x, z) => hypot(x + 800, z - 420) - 110])), sky);
+  add(sea(landMap([inside, (x, z) => hypot(x - FX, z - FZ) - 235, (x, z) => hypot(x + 800, z - 420) - 110])), sky.mesh);
   add(fall(-770, 150, 84, -16, -0.42, 70), fall(802, 150, 104, -16, 0.36, 74), fall(842, 122, 46, -22, 0.8, 60));
   const fog = [];
   for (let i = 0; i < 34; i++)
@@ -394,10 +395,9 @@ export function court(ready: () => void): Court {
   built = {
     group: root,
     lights: lights.map(([x, z, r, color, power]: any) => ({ x: x + center, z: z + center, r, color, power })),
-    update(t, eye) {
+    update(t, eye, start) {
       for (const [mesh, speed] of bands) mesh.rotation.y = t * speed;
-      // The sky stays far away: it follows most of the camera's sideways movement.
-      sky.position.x = (eye - center) * 0.86;
+      sky.look(eye, start);
     },
   };
   return built;

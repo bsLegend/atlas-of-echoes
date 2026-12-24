@@ -29,6 +29,11 @@ const relief: Record<string, string> = {
     float h=bev*(.66+t*.14+q.x*A*.18+q.y*B*.18)+f*.12+g*.03-chip*.4-(1.-ck)*.2*bev;
     float v=(.62+t*.34+(f-.5)*.6)*(.34+.66*bev)*(.55+.45*ck);
     o_=vec4(h,v,.62+(1.-bev)*.3-f*.2+g*.12,mix(o*.75,1.,(1.-bev)*.6));`,
+  // Polished slabs in two marbles, two tiles wide, with veins running through each.
+  polished: `
+    vec2 g=u*4.,id=floor(g),q=abs(fract(g)-.5);float ck=mod(id.x+id.y,2.),e=max(q.x,q.y),t=ph(id,97.,6.),a=pf(u+id*.137,5.,60.),b=pf(u+id*.071,18.,70.);
+    float joint=smoothstep(.5,.487,e),bev=smoothstep(.5,.472,e),vein=(1.-smoothstep(0.,.03,abs(a-.5+(b-.5)*.4)))*smoothstep(.4,.62,pf(u+id*.21,6.,33.));
+    o_=vec4(.5+bev*.3+t*.02,(.62+t*.12+(b-.5)*.3+vein*(ck>.5?-.22:.6))*mix(.25,1.,joint),.13+b*.12+(1.-joint)*.6,ck);`,
   loam: `
     float a=pf(u,8.,60.),b=pf(u,30.,70.),g=pn(u,256.,20.),soil=clamp((a-.52)*7.+(b-.5)*2.6,0.,1.),bl=pn(u,380.,80.)*.55+pn(u,190.,81.)*.45;
     vec3 k=pv(u,46.,90.);float peb=smoothstep(.34,.16,k.x)*step(.72,k.z)*soil,leaf=smoothstep(.3,.22,k.x)*step(k.z,.09)*(1.-soil*.5);

@@ -1,12 +1,14 @@
-// After a while without input in the hideout, the camera wanders through a few slow shots.
+// After a minute without input in the hideout, menus included, the camera wanders through a few slow shots.
 import { center } from '../data/hideout';
 import { runtime } from '../state/store';
 
 type Point = [x: number, y: number, z: number];
 interface Shot { from: [eye: Point, at: Point]; to: [eye: Point, at: Point]; fov: number }
-export interface View { eye: Point; at: Point; fov: number; /** 0 is black, 1 is fully visible. */ light: number }
+export interface View { eye: Point; at: Point; fov: number; /** 0 is black, 1 is fully visible. */ light: number;
+  /** Where the shot began. The sky is drawn as seen from here. */
+  start?: Point }
 
-const WAIT = 20, LENGTH = 13, FADE = 1.1;
+const WAIT = 60, LENGTH = 13, FADE = 1.1;
 /** Coordinates are relative to the arrival point, with y upwards. */
 const shots: Shot[] = [
   { from: [[-40, 215, 330], [0, 205, -590]], to: [[40, 262, 130], [0, 235, -590]], fov: 42 },
@@ -17,12 +19,18 @@ const shots: Shot[] = [
   { from: [[-240, 1180, 1790], [-30, 0, -290]], to: [[240, 1060, 1640], [40, 0, -300]], fov: 35 }
 ];
 
-let quietSince = 0, startedAt = -1, wokeAt = -9, now = 0, lastX = 0, lastY = 0, mouseX = 0, mouseY = 0;
+let quietSince = clock(), startedAt = -1, wokeAt = -9, now = 0, lastX = 0, lastY = 0, mouseX = 0, mouseY = 0;
+
+/** Real seconds, so the wait also passes while a menu pauses the scene behind it. */
+function clock() { return performance.now() / 1000; }
 
 export const idleActive = () => startedAt >= 0;
 
+/** Whether the idle camera runs or is about to start. */
+export const idleDue = () => idleActive() || runtime.mode === 'hideout' && clock() - quietSince >= WAIT;
+
 function wake() {
-  quietSince = now;
+  quietSince = clock();
   if (startedAt < 0) return;
   startedAt = -1;
   wokeAt = now;
@@ -30,12 +38,18 @@ function wake() {
 }
 
 export function initIdleCam() {
-  for (const type of ['keydown', 'wheel', 'touchstart']) window.addEventListener(type, wake, { capture: true, passive: true });
-  window.addEventListener('mousemove', e => {
-    // A desk that shakes should not end the show.
-    if (Math.hypot(e.clientX - mouseX, e.clientY - mouseY) < 5) return;
-    mouseX = e.clientX; mouseY = e.clientY;
+  for (const type of ['wheel', 'touchstart']) window.addEventListener(type, wake, { capture: true, passive: true });
+  window.addEventListener('keydown', e => {
+    // With a menu open, the first key only brings it back.
+    if (idleActive() && runtime.modalOpen) { e.preventDefault(); e.stopPropagation(); }
     wake();
+  }, true);
+  document.addEventListener('visibilitychange', wake);
+  window.addEventListener('mousemove', e => {
+    // Only buttons and clicks count as input while waiting. Movement ends the show, unless the desk just shakes.
+    if (idleActive() && Math.hypot(e.clientX - mouseX, e.clientY - mouseY) < 5) return;
+    mouseX = e.clientX; mouseY = e.clientY;
+    if (idleActive()) wake();
   }, true);
   window.addEventListener('mousedown', e => {
     // The first click only brings the interface back, since nobody can see what it would hit.
@@ -52,10 +66,10 @@ export function idleView(t: number): View | null {
   now = t;
   const p = runtime.player, moved = Math.hypot(p.x - lastX, p.y - lastY) > .5;
   lastX = p.x; lastY = p.y;
-  const busy = runtime.mode !== 'hideout' || runtime.modalOpen || runtime.tabMap || runtime.mouse.left || runtime.mouse.right || Object.values(runtime.keys).some(Boolean);
+  const busy = runtime.mode !== 'hideout' || runtime.mouse.left || runtime.mouse.right || Object.values(runtime.keys).some(Boolean);
   if (moved || busy) wake();
   if (startedAt < 0) {
-    if (t - quietSince < WAIT || matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+    if (clock() - quietSince < WAIT || matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
     startedAt = t;
     document.body.classList.add('idle-view');
   }
@@ -64,7 +78,7 @@ export function idleView(t: number): View | null {
   if (since < 0) return { eye: null, at: null, fov: 0, light: ease(-since / FADE) };
   const shot = shots[Math.floor(since / LENGTH) % shots.length], u = since % LENGTH, k = u / LENGTH;
   const [eye, at] = [0, 1].map(i => mix(shot.from[i], shot.to[i], k).map((v, axis) => axis === 1 ? v : v + center) as Point);
-  return { eye, at, fov: shot.fov, light: ease(Math.min(1, u / FADE, (LENGTH - u) / FADE)) };
+  return { eye, at, fov: shot.fov, start: shot.from[0].map((v, axis) => axis === 1 ? v : v + center) as Point, light: ease(Math.min(1, u / FADE, (LENGTH - u) / FADE)) };
 }
 
 /** Brightness right after the player returns, so the cut back is soft. */

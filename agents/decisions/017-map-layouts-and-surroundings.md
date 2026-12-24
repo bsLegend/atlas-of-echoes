@@ -20,5 +20,8 @@
 - `hideoutFloor` in `data/hideout.ts` decides where the player can stand, not the tile grid. Whoever moves or adds furniture in the court must update `furniture` there. Devices saved on a blocked spot move to the closest free one.
 - Bases under hideout stations are solid and thicker than anything inlaid in the paving. Transparent discs stacked on the floor flicker when the camera moves.
 - The sea ends at `END`, because the real horizon lies above the screen. The fog in the grade pass (`seaFog`) hides that edge, and the sky follows the camera sideways so it stays distant.
-- After 20 seconds without input the idle camera (`ui/idleCam.ts`) takes over. Its shots are relative to the arrival point.
+- After 60 seconds without a key or click, menus included, the idle camera (`ui/idleCam.ts`) takes over. Its shots are relative to the arrival point.
 - Breach and Legion bosses have five times the life and shield of a map boss at the same level and tier (`REALM_BOSS_LIFE`).
+- The hideout sky lies at infinity: stars and nebula depend only on the view direction, so walking never shifts them.
+- The Abyssal Depths (`depthsPlan`) are two ledge routes round a void. The Central Vault (`vaultPlan`) is a bank: lobby, hall, deposit rooms, round vault.
+- `suspendParent()` puts away the shrines, strongboxes and solid features of a map while the player is in a side area.

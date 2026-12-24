@@ -1,5 +1,5 @@
 // What fills the space around the walkable floor of the endgame maps and boss realms. Other places keep the borders in world.ts.
-export type SurroundStyle = 'cliffs' | 'drop' | 'mountains' | 'ice' | 'cave' | 'forest' | 'jungle' | 'river' | 'deadwood' | 'fire' | 'sea' | 'quay' | 'fog' | 'rift' | 'legion' | 'dream'
+export type SurroundStyle = 'cliffs' | 'drop' | 'mountains' | 'ice' | 'cave' | 'forest' | 'jungle' | 'river' | 'deadwood' | 'fire' | 'sea' | 'quay' | 'fog' | 'rift' | 'legion' | 'dream' | 'throat' | 'vault'
   | 'wake' | 'maw' | 'engine' | 'blood' | 'shroud' | 'gaze';
 /** A sea of clouds below the floor: colours of shade, body, sunlit tops and the glow in the gaps, then its height. */
 export interface Clouds { colors: [shade: string, body: string, light: string, glow: string]; height: number; stars?: boolean;
@@ -54,6 +54,8 @@ export const surroundings: Record<string, Surrounding> = {
   breach_domain: { style: 'rift', rock: ['#35303f', '#564c66', '#83769a'], tint: '#b9b0c8', clouds: { colors: ['#05020c', '#2a1250', '#6a4a9c', '#3a0c78'], height: -150, mist: true } },
   legion_domain: { style: 'legion', tint: '#f0dcb8', mist: ['#c0605c', -130, 1, 2.3] },
   simulacrum: { style: 'dream', tint: '#c8cad6', mist: ['#dcdcec', 14, .62], ground: .5 },
+  depths: { style: 'throat', rock: ['#282e34', '#434c52', '#7a8488'], tint: '#adb2b6', clouds: { colors: ['#010504', '#06201a', '#2b7048', '#0b4a1c'], height: -170, mist: true }, veins: 3 },
+  vault: { style: 'vault', tint: '#ffffff', ground: .015 },
   echo_usurpers: { style: 'wake', rock: ['#5c474d', '#7d6066', '#a98a8c'], tint: '#d8b8b6', clouds: { colors: ['#1f0c26', '#5e2a50', '#ea927c', '#a01838'], height: -160 } },
   echo_maw: { style: 'maw', tint: '#8fae92', mist: ['#7fe0c0', 14, .14], ground: .5, veins: 2 },
   echo_engine: { style: 'engine', rock: ['#5b4a34', '#8a6b40', '#c9a05c'], tint: '#dcbf90', clouds: { colors: ['#170d0a', '#4a2e22', '#c98648', '#f0560a'], height: -170 }, veins: 3 },

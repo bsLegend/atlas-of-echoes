@@ -1,13 +1,24 @@
-// Hand-made floor plans of the Breach and Legion boss realms. All positions are tile centres.
-import { FIELD_TILES as N } from '../data/constants';
+// Hand-made floor plans of the Breach and Legion boss realms, the Abyssal Depths and the Central Vault. All positions are tile centres.
+import { FIELD_TILES as N, TILE_SIZE } from '../data/constants';
 import type { LayoutFeature } from '../types';
 import { closeNearMisses } from './mapPlans';
+import { isWalkable } from './placement';
 
 const { PI, sin, cos, hypot, abs, max, min, floor } = Math;
 export interface Spot { x: number; y: number }
 /** A place where monsters wait. `rewards` counts Legion soldiers that carry a reward. */
 export interface RealmStop extends Spot { r: number; mobs: number; rares: number; magics: number; chest?: boolean; rewards?: number }
 export interface RealmPlan { size: number; grid: Uint8Array; start: Spot; arena: Spot & { r: number }; stops: RealmStop[]; lamps: Spot[]; features: LayoutFeature[] }
+
+/** A random free spot of a stop in pixels, or null when none was found. */
+export function spotInStop(stop: RealmStop) {
+  for (let tries = 0; tries < 12; tries++) {
+    const a = Math.random() * 2 * PI, r = Math.sqrt(Math.random()) * max(1, stop.r - 1.5);
+    const x = (stop.x + .5 + cos(a) * r) * TILE_SIZE, y = (stop.y + .5 + sin(a) * r) * TILE_SIZE;
+    if (isWalkable(x, y)) return { x, y };
+  }
+  return null;
+}
 
 type Shape = (x: number, y: number) => number;
 const disk = (cx: number, cy: number, r: number): Shape => (x, y) => hypot(x - cx, y - cy) - r;
@@ -71,4 +82,41 @@ export function legionPlan(): RealmPlan {
       { ...forum, r: 11, ...troop(30), rewards: 2 }, { ...courts[0], r: 7.5, ...troop(30), rewards: 1, chest: true }, { ...courts[1], r: 7.5, ...troop(30), rewards: 1, chest: true },
       { ...hall, r: 7.5, ...troop(30), rewards: 1, chest: true }, { ...courts[2], r: 7.5, ...troop(30), rewards: 2 }, { ...courts[3], r: 7.5, ...troop(30), rewards: 2 },
       patrol(mid, 99), patrol(29, 69), patrol(93, 69), patrol(mid, 67)] };
+}
+
+/** Two ledges run around a bottomless throat and meet again below the sanctuary of the lich. */
+export function depthsPlan(rand: () => number): RealmPlan {
+  const flip = rand() < .5, wave = rand() * 9;
+  const at = (x: number, y: number, r: number) => ({ x: (flip ? N - 1 - x : x) + Math.round(rand() * 2 - 1), y: y + Math.round(rand() * 2 - 1), r });
+  const start = at(27, 98, 6.8), fork = at(31, 78, 7.6), west = at(35, 53, 8), rise = at(55, 35, 6), south = at(56, 90, 8), east = at(82, 74, 8.2), arena = at(86, 36, 13);
+  const shapes: Shape[] = [], lamps: Spot[] = [], stops: RealmStop[] = [];
+  for (const p of [start, fork, west, rise, south, east, arena]) {
+    shapes.push(disk(p.x, p.y, p.r));
+    if (p !== arena) for (let k = 0; k < 3; k++) { const a = rand() * 2 * PI; shapes.push(disk(p.x + cos(a) * p.r * .75, p.y + sin(a) * p.r * .75, 2.4 + rand() * 1.4)); }
+  }
+  for (const [a, b] of [[start, fork], [fork, west], [west, rise], [rise, arena], [fork, south], [south, east], [east, arena]]) {
+    const d = hypot(b.x - a.x, b.y - a.y), ux = (b.x - a.x) / d, uy = (b.y - a.y) / d, bend = (rand() - .5) * 4, knee = { x: (a.x + b.x) / 2 - uy * bend, y: (a.y + b.y) / 2 + ux * bend };
+    shapes.push(road(a, knee, 5.6), road(knee, b, 5.6));
+    for (const side of [-1, 1]) lamps.push({ x: a.x + ux * (a.r - 1.4) - uy * side * 3, y: a.y + uy * (a.r - 1.4) + ux * side * 3 });
+  }
+  const wing = (p: RealmStop | (Spot & { r: number }), mobs: number, chest = false) => stops.push({ x: p.x, y: p.y, r: p.r, mobs, rares: Math.round(mobs / 6), magics: Math.round(mobs * .28), chest });
+  wing(fork, 13); wing(west, 19, true); wing(rise, 11); wing(south, 19, true); wing(east, 19, true);
+  const rough: Shape = (x, y) => .7 * sin(x * .79 + wave + 1.5 * sin(y * .43)) * sin(y * .81 - wave + sin(x * .39)) + .4 * sin(x * 1.6 + y * 1.4 + wave);
+  return { size: N, grid: carve(shapes, start, rough), start, arena, lamps, features: [], stops };
+}
+
+/** Lobby, security corridor, counting hall with a deposit room on either side, and the round vault behind the great door. */
+export function vaultPlan(): RealmPlan {
+  const mid = 61, start = { x: mid, y: 97 }, hall = { x: mid, y: 70 }, rooms = [{ x: 33, y: 70 }, { x: 89, y: 70 }], arena = { x: mid, y: 38, r: 13 };
+  const shapes = [rect(start.x, start.y, 17, 11), rect(mid, 85, 7, 16), rect(hall.x, hall.y, 23, 17), ...rooms.map(r => rect(r.x, r.y, 15, 15)), rect(mid, 70, 44, 5), rect(mid, 56, 7, 14), disk(arena.x, arena.y, arena.r)];
+  // Pallets of gold stand in the counting hall.
+  const features: LayoutFeature[] = [[-6, -4], [6, -4], [-6, 4], [6, 4]].map(([x, y]) => ({ kind: 'bullion' as const, x: mid + x + .5, y: hall.y + y + .5, r: 1.5, turn: 0, w: 3, h: 1 }));
+  const grid = carve(shapes, start);
+  for (const f of features) for (let x = -1; x < 2; x++) grid[floor(f.y) * N + floor(f.x) + x] = 0;
+  features.push({ kind: 'rotunda', x: arena.x + .5, y: arena.y + .5, r: arena.r, turn: 0 });
+  const post = (x: number, y: number) => [-1, 1].map(s => ({ x: mid + s * x, y }));
+  const lamps = [...post(7, 93), ...post(7, 101), ...post(2.8, 80), ...post(10, 63), ...post(10, 77), ...post(2.8, 53), ...rooms.flatMap(r => [-6, 6].flatMap(x => [-6, 6].map(y => ({ x: r.x + x, y: r.y + y }))))];
+  const troop = (mobs: number) => ({ mobs, rares: 3, magics: Math.round(mobs * .33) });
+  return { size: N, grid, start, arena, lamps, features,
+    stops: [{ ...hall, r: 9, ...troop(20), chest: true }, ...rooms.map(r => ({ ...r, r: 7, ...troop(20), chest: true }))] };
 }

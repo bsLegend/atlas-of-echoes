@@ -62,19 +62,23 @@ export function sea(land) {
   m.frustumCulled = false;
   return m;
 }
-export function heavens() {
+/** The usual place of the camera, relative to the arrival point. The sky was composed for the view from here. */
+const VIEWPOINT = [0, 873, 1473];
+/** The sky lies at infinity: what it shows depends only on the direction of sight. Walking and zooming leave the stars
+ *  where they are. Only the haze belongs to the horizon of the sea and moves with it. */
+export function heavens(center: number) {
   const mat = new THREE.ShaderMaterial({
     depthWrite: false,
     toneMapped: false,
-    uniforms: { uTime: shared.uTime, uNoise: shared.uNoise },
-    vertexShader: 'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    uniforms: { uTime: shared.uTime, uNoise: shared.uNoise, uFrom: { value: new THREE.Vector3() } },
+    vertexShader: 'varying vec3 w;varying float low;void main(){low=position.y;vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}',
     fragmentShader:
-      'varying vec2 p;uniform float uTime;' +
+      'varying vec3 w;varying float low;uniform float uTime;uniform vec3 uFrom;' +
       noiseGLSL +
       cloudGLSL +
       `float seg(vec2 q,vec2 a,vec2 b){vec2 d=b-a;return length(q-a-d*clamp(dot(q-a,d)/dot(d,d),0.,1.));}
    float fbm(vec2 q){return nf(q)*.55+nf(q*2.1+3.)*.28+nf(q*4.3+8.)*.17;}
-   void main(){float y=p.y;vec3 c=mix(vec3(.075,.11,.2),vec3(.012,.016,.05),smoothstep(0.,620.,y));
+   void main(){vec3 ray=w-cameraPosition;vec2 p=uFrom.xy+ray.xy*uFrom.z/-ray.z;float y=p.y;vec3 c=mix(vec3(.075,.11,.2),vec3(.012,.016,.05),smoothstep(0.,620.,y));
     // Nebula: a broken band in crimson, violet, gold and turquoise.
     vec2 q=p*.0027;float wa=fbm(q+vec2(0.,uTime*.004)),wb=fbm(q*1.3+vec2(4.,2.)+wa*1.6),band=exp(-pow((y-430.-130.*sin(p.x*.0013+1.))/330.,2.));
     float mass=smoothstep(.3,.85,wb)*band,veil=smoothstep(.25,.8,fbm(q*2.6+wb*2.));float hue=fbm(p*.0011+7.);
@@ -85,13 +89,19 @@ export function heavens() {
     for(int i=0;i<14;i++){float d=length(p-s[i]);c+=vec3(.55,.8,1.)*(exp(-d*.2)*2.2+exp(-d*.05)*.25);if(i<13&&i!=4&&i!=6&&i!=9)c+=vec3(.4,.62,.95)*smoothstep(2.2,.5,seg(p,s[i],s[i+1]))*.4;}
     for(int i=0;i<2;i++){float per=5.+float(i)*3.7,k=floor(uTime/per+float(i)*.5),f=fract(uTime/per+float(i)*.5)*per;vec2 a=vec2(h21(vec2(k,3.+float(i)))*2800.-1500.,420.+h21(vec2(k,8.))*280.),d=normalize(vec2(-1.,-.55)),h=p-a-d*f*620.;float al=dot(h,d);c+=vec3(.8,.92,1.)*step(al,0.)*exp(al*.011)*smoothstep(3.,.4,abs(h.x*d.y-h.y*d.x))*smoothstep(1.2,.4,f)*2.2;}
     // Sea haze along the horizon.
-    float haze=exp(-max(y,0.)*.0045)*(.55+.7*fbm(vec2(p.x*.003+uTime*.01,y*.006)));c=mix(c,vec3(.085,.12,.19),clamp(haze,0.,1.)*.9);gl_FragColor=vec4(c,1.);}`,
+    float haze=exp(-max(low,0.)*.0045)*(.55+.7*fbm(vec2(p.x*.003+uTime*.01,low*.006)));c=mix(c,vec3(.085,.12,.19),clamp(haze,0.,1.)*.9);gl_FragColor=vec4(c,1.);}`,
   });
   const m = new THREE.Mesh(new THREE.PlaneGeometry(16000, 4200).translate(0, 2080, 0), mat);
   m.position.set(0, SEA - 8, END + 30);
   m.renderOrder = -4;
   m.frustumCulled = false;
-  return m;
+  /** `start` is the place a shot of the idle camera was framed from, in world coordinates. */
+  const look = (eye, start?: number[]) => {
+    const [x, y, z] = start ? [start[0] - center, start[1], start[2] - center] : VIEWPOINT;
+    mat.uniforms.uFrom.value.set(x, y - m.position.y, z - m.position.z);
+    m.position.x = eye.x - center;
+  };
+  return { mesh: m, look };
 }
 /** Water over a lip: a curved sheet that leaves the edge and breaks up on its way down. */
 export function fall(x, z, w, top, turn, out = 46) {

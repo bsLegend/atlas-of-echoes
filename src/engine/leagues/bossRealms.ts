@@ -15,7 +15,7 @@ import { recordDropFeed, resetDummyDps, showLootBanner, triggerDivineAlert, upda
 import { passesLootFilter, cloneDroppedItem, dropLootAt } from '../loot';
 import { computeMapBossHp, computeMobBaseHp, isWalkable } from '../mapGen';
 import { startLeagueEncounter, type LeagueProc } from '../pactspirits';
-import { breachPlan, legionPlan } from '../realmPlans';
+import { breachPlan, legionPlan, spotInStop } from '../realmPlans';
 import { spawnFloater } from '../update';
 import { dropLegionReward } from './legion';
 import { awardLeaguePoint, getLeagueBonuses, recordLeagueQuestProgress, spawnLeagueMob } from './shared';
@@ -147,14 +147,9 @@ function startBossRealm(realmId: BossRealmId, proc: LeagueProc) {
   plan.stops.forEach((stop, si) => {
     const nextMob = rollPack(biome.mobs), count = Math.round(stop.mobs * (1 + densityBonus));
     for (let k = 0; k < count; k++) {
-      let mx: number, my: number, tries = 0;
-      do {
-        const ang = Math.random() * Math.PI * 2, rad = Math.sqrt(Math.random()) * Math.max(1, stop.r - 1.5) * TILE_SIZE;
-        mx = px(stop.x) + Math.cos(ang) * rad;
-        my = px(stop.y) + Math.sin(ang) * rad;
-      } while (!isWalkable(mx, my) && ++tries < 12);
-      if (!isWalkable(mx, my)) continue;
-      spawnLeagueMob(mx, my, nextMob(), k < stop.rares ? 'rare' : k < stop.rares + stop.magics ? 'magic' : 'normal', {
+      const spot = spotInStop(stop);
+      if (!spot) continue;
+      spawnLeagueMob(spot.x, spot.y, nextMob(), k < stop.rares ? 'rare' : k < stop.rares + stop.magics ? 'magic' : 'normal', {
         ...league, inBossRealm: realmId,
         ...(k < (stop.rewards || 0) ? { rewardType: legionRewardPool[rewards++ % legionRewardPool.length] } : {})
       });

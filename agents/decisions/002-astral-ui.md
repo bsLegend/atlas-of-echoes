@@ -35,3 +35,4 @@
 ## Verification
 - Check empty, populated and overflowing states at desktop and smaller viewport sizes. Compare outer dimensions and check scrolling, focus, tooltips, close controls and shortcuts.
 - Run the TypeScript and build checks from `AGENTS.md`.
+- Map progress (monsters, boss, leagues) belongs in the strip under the zone header (`ui/mapTracker.ts`). New leagues need an entry there.

@@ -32,13 +32,15 @@ export function figureMaterial(options: { bones?: any; far?: boolean; crisp?: bo
     shader.fragmentShader = 'varying vec4 vMat; varying vec3 vRest,vWorld; uniform float uTime; uniform vec3 uRune,uRim;\n' +
       (bones ? 'varying vec4 vGlow,vTint; varying float vGone;\n' : '') + noiseGLSL + fieldGLSL + shader.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
+        // Multisampling extrapolates past thin edges. Out of range, colour and metal would flare up in the bloom.
+        diffuseColor.rgb=clamp(diffuseColor.rgb,0.,2.); vec4 matter=clamp(vMat,0.,1.);
         ${bones ? `float dn=0.; if(vGone<0.&&fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))<-vGone)discard; if(vGone>0.){dn=n3(vRest*.32)*.7+n3(vRest*1.3)*.3; if(dn<vGone)discard;}` : ''}
         ${bones ? '// Lift dark armour off dark floors, most of all when it is small on screen.\n        #ifdef FAR\n          diffuseColor.rgb=pow(max(diffuseColor.rgb,0.),vec3(.8))*1.2;\n        #else\n          diffuseColor.rgb=pow(max(diffuseColor.rgb,0.),vec3(.9))*1.1;\n        #endif' : ''}
         #ifndef FAR
           diffuseColor.rgb*=.8+.4*n3(vRest*vec3(.9,.35,.9)+2.*n3(vRest*.25));
         #endif`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(vMat.r,.08,1.);')
-      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vMat.g*.88;')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=max(matter.r,.08);')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=matter.g*.88;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         ${crisp ? 'normal=normalize(mix(normal,normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition))),.72));' : ''}
         #ifndef FAR
@@ -46,7 +48,7 @@ export function figureMaterial(options: { bones?: any; far?: boolean; crisp?: bo
          normal=normalize(normal+(viewMatrix*vec4(b-a,c-a,d-a,0.)).xyz*.26);}
         #endif`)
       .replace('#include <emissivemap_fragment>', `
-        float lit=vMat.b;
+        float lit=matter.b;
         // Low emission marks veined stone: cracks glow, the face stays rock.
         if(lit>.1&&lit<.3){float a=abs(n3(vRest*.115+7.)-.5);lit=smoothstep(.03,.004,a)*smoothstep(.4,.62,n3(vRest*.09+31.))*.75;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.42,.12),lit);}
         ${bones ? `vec3 light=mix(diffuseColor.rgb,vTint.rgb,vTint.a*step(.05,lit));
@@ -54,7 +56,7 @@ export function figureMaterial(options: { bones?: any; far?: boolean; crisp?: bo
         if(vGone>0.)totalEmissiveRadiance+=mix(vec3(1.,.5,.2),vTint.rgb*1.4,vTint.a)*5.*smoothstep(vGone+.08,vGone,dn);`
     : 'totalEmissiveRadiance+=diffuseColor.rgb*lit*3.1;'}`)
       .replace('#include <aomap_fragment>', `
-        float ao=mix(1.,vMat.a,${crisp ? '.62' : '.9'});
+        float ao=mix(1.,matter.a,${crisp ? '.62' : '.9'});
         vec3 wn=(vec4(normal,0.)*viewMatrix).xyz, near=fieldAt(vWorld.xz);
         #ifndef FAR
           // The slope of the light field gives its splats a direction.

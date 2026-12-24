@@ -1,3 +1,4 @@
+import { destinyCourt } from './destinyCourt';
 import { arcanaScene } from './arcanaScene';
 import { hiddenTarot } from '../engine/leagues/arcana';
 import { effectBatch, modelInstances } from './instances';
@@ -84,6 +85,7 @@ export const Engine3D = {
   fx: null as ReturnType<typeof effects>,
   post: null as ReturnType<typeof postPipeline>,
   quality: null as ReturnType<typeof governor>,
+  destiny: null as ReturnType<typeof destinyCourt>,
   world: null as ReturnType<typeof buildWorld>,
   air: null,
   hero: null,
@@ -378,6 +380,8 @@ export const Engine3D = {
       obj.mat.dispose();
     });
     this.enemyPool.clear();
+    this.destiny?.dispose();
+    this.destiny = null;
     disposeWorld(this.world, this.worldGroup);
     this.world = null;
     this.visibleEnemies.length = 0;
@@ -415,10 +419,11 @@ export const Engine3D = {
     const isHideout = runtime.mode === 'hideout';
     const accent = isHideout ? '#38bdf8' : (runtime.biome?.accent || '#38bdf8');
     const place = landscapeId(), glint = landscapes[place]?.[4] || '#8fb4ff';
-    this._setMood(place);
+    const arena = isHideout ? null : leagues?.arcana?.arena;
+    this._setMood(arena ? 'destiny' : place);
     this.scene.background = new THREE.Color(0x010103);
     shared.uRune.value.set(...glow(glint));
-    this.air.fade = isHideout ? 0 : .9;
+    this.air.fade = isHideout || arena ? 0 : .9;
     this.air.sea = isHideout ? 1 : 0;
     this.air.light = 1;
     this.dirLight.shadow.normalBias = isHideout ? 2.2 : 1.1;
@@ -427,6 +432,11 @@ export const Engine3D = {
     if (isHideout) {
       this.court = court(() => { if (runtime.mode === 'hideout') this._prewarm(); });
       this.worldGroup.add(this.court.group);
+    } else if (arena) {
+      this._leaguePool('hoard');
+      this.destiny = destinyCourt(arena.chests);
+      this.destiny.group.position.set(arena.x,0,arena.y);
+      this.worldGroup.add(this.destiny.group);
     } else if (this.propsReady) this.world = buildWorld(this.renderer, this.worldGroup, place);
     this.detailZoom = 0;
 
@@ -620,7 +630,8 @@ export const Engine3D = {
     if (!this.active) return;
     const p = runtime.player;
     const z = runtime.cam.zoom || 1;
-    const zDist = 1 / z;
+    const arena = this.destiny && runtime.leagues?.arcana?.arena;
+    const zDist = arena ? 2.58 / Math.pow(z,.66) : 1 / z;
     const cullR = Math.max(950, Math.round(980 * zDist));
     const cullRSq = cullR * cullR;
     const started = performance.now();
@@ -631,11 +642,20 @@ export const Engine3D = {
     const shake = awakeningShake(), lean = gazeView(), being = runtime.pinnacleBoss?.arena;
     const cx = p.x + (shake?.x || 0) + (lean && (being.x - p.x) * .16 * lean), cy = p.y + (shake?.y || 0) + (lean && (being.y - p.y) * .16 * lean);
     // In the hideout the player chooses between a low view over the sea (0) and the angle of the maps (1).
-    const home = runtime.mode === 'hideout', steep = home ? graphics.homeCam : 1, far = home ? 9000 : 4400;
+    const home = runtime.mode === 'hideout', steep = home ? graphics.homeCam : 1, far = home || arena ? 9000 : 4400;
     const high = 480 + 180 * steep, back = 810 - 250 * steep;
     if (this.cam.far !== far) { this.cam.far = far; this.cam.updateProjectionMatrix(); }
-    this.cam.position.set(cx, high * zDist, cy + back * zDist);
-    this.cam.lookAt(cx, 12 + 60 * lean, cy - 70 * (1 - steep) * zDist);
+    if (arena) {
+      // Frame the far rail above the action, easing back to the hero at high zoom.
+      const bias = Math.min(1,1/z);
+      const x = cx + Math.min(240,Math.max(-200,(arena.x+340-cx)*.58))*bias*Math.min(1,this.cam.aspect);
+      const y = cy - Math.min(476,Math.max(116,480+(arena.y-cy)*.49))*bias;
+      this.cam.position.set(x,557*zDist,y+690*zDist);
+      this.cam.lookAt(x,10,y);
+    } else {
+      this.cam.position.set(cx, high * zDist, cy + back * zDist);
+      this.cam.lookAt(cx, 12 + 60 * lean, cy - 70 * (1 - steep) * zDist);
+    }
     const view = idleView(t), shot = view?.eye ? view : null, fov = shot?.fov || 34;
     if (shot) {
       this.cam.position.set(...shot.eye);
@@ -658,6 +678,7 @@ export const Engine3D = {
     this.air.vignette = runtime.mode === 'hideout' ? .3 : .45;
     fx.begin(t, dt, quality.tier.particles);
     actors.begin();
+    if (arena) this.destiny.update(t,dt,fx,arena.index);
 
     // Snap the shadow map to its own texels so edges stay still while walking.
     const reach = home ? 1250 : z < .8 ? 1080 : z < 1.2 ? 760 : 520, shadowCam = this.dirLight.shadow.camera;

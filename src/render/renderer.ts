@@ -1,3 +1,4 @@
+import { destinyFloor } from './destinyFloor';
 import { drawArcana } from './arcana';
 import { hiddenTarot } from '../engine/leagues/arcana';
 import { keyHints } from '../ui/keyHints';
@@ -596,6 +597,12 @@ export function render() {
   const cMinY = Math.max(0, Math.floor(runtime.cam.y / CHUNK_PX));
   const cMaxY = Math.min(Math.ceil(runtime.mapH / CHUNK_TILES)-1, Math.floor((runtime.cam.y + vh) / CHUNK_PX));
   if (runtime.mode === 'hideout') ctx.drawImage(floorPlan(), planArea.x, planArea.y);
+  else if (runtime.leagues?.arcana?.arena) {
+    const {x,y}=runtime.leagues.arcana.arena;
+    ctx.fillStyle='#210d20';ctx.fillRect(runtime.cam.x,runtime.cam.y,vw,vh);
+    ctx.save();ctx.beginPath();ctx.arc(x,y,832,0,Math.PI*2);ctx.clip();
+    ctx.drawImage(destinyFloor(),x-832,y-832,1664,1664);ctx.restore();
+  }
   else for (let cy=cMinY; cy<=cMaxY; cy++) for (let cx=cMinX; cx<=cMaxX; cx++) ctx.drawImage(getOrBakeChunk(cx, cy), cx*CHUNK_PX, cy*CHUNK_PX);
 
   // 2) Textured Fissured Burning / Chilled Ground Hazards

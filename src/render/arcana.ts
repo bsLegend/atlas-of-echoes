@@ -1,3 +1,4 @@
+import { pedestal } from './destinyFloor';
 import { faces,inks,suits } from '../data/arcana';
 import { current, hiddenTarot, warded } from '../engine/leagues/arcana';
 import { ctx as c,worldToScreen } from './canvas';
@@ -65,19 +66,28 @@ export function drawArcana(projected:boolean){
   }
   c.save();c.textAlign='center';
   const a=league.arena;
-  if(a && a.phase!=='fight'){
-    const q=pos({x:a.x,y:a.y-200}),img=texture('pets/lucia_arcana');
+  if(a && !projected){
+    const img=texture('pets/lucia_arcana');
+    c.save();c.translate(a.x,a.y);
     if(img.naturalWidth){
-      const size=Math.max(160,Math.min(340,q.y+5));
-      c.globalAlpha=.94;
-      c.drawImage(img,q.x-size/3,q.y-size+22,size*2/3,size);
-      c.globalAlpha=1;
+      c.save();c.beginPath();c.rect(-900,-1320,1800,1320);c.moveTo(827,0);c.arc(0,0,827,0,2*Math.PI);
+      c.clip('evenodd');c.drawImage(img,130,-1140,535,802);c.restore();
     }
+    c.strokeStyle='#957563';c.lineWidth=17;
+    c.beginPath();c.arc(0,0,827,0,2*Math.PI);c.stroke();
+    for(let i=0;i<7;i++){
+      const slot=pedestal(i);
+      c.save();c.translate(slot.x,slot.z);c.rotate(slot.angle);
+      c.fillStyle='#322338';c.strokeStyle='#bd9352';c.lineWidth=5;
+      c.fillRect(-47,-47,94,94);c.strokeRect(-47,-47,94,94);c.restore();
+    }
+    c.restore();
     a.chests.forEach((v,i)=>{
-      c.globalAlpha=i<a.index?.3:1;
-      chest({x:a.x+(i-(a.chests.length-1)/2)*90,y:a.y-162},v);
+      const slot=pedestal(i);
+      if(i>=a.index) chest({x:a.x+slot.x,y:a.y+slot.z},v);
     });
-    c.globalAlpha=1;
+  }
+  if(a && a.phase!=='fight'){
     if(a.phase==='reward') chest(a,a.chests[a.index],true);
     if(a.phase==='ready') label(pos(a,50),'[F]  '+suits[a.chests[a.index]]+' Chest of Destiny');
   }

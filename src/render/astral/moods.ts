@@ -41,6 +41,7 @@ export const moods: Record<string, Mood> = {
   ashen_wood: { ...candlelit, key: '#ffbc94', power: 2.5, from: low, sky: '#706a70', bounce: '#4a2a1c', fog: '#180e0b', mist: '#ff9c6c', haze: .11, lamp: 1 },
   cemetery: { ...moon, key: '#c4d0dc', sky: '#5a6c88', bounce: '#1c1c24', shade: '#1c2434', fog: '#0a0e16', mist: '#b0c4d8', haze: .12 },
   burial_chambers: { ...candlelit, key: '#f2d8b0', power: 2, sky: '#6c6a64', bounce: '#2c261c', shade: '#1f1f1c', fog: '#0b0a08', mist: '#d8cca8', haze: .1 },
+  destiny: { key: '#ffe0c5', power: 2.1, from: [-620,690,400], sky: '#9486ba', bounce: '#5d3548', fill: .65, shade: '#341b35', fog: '#220c20', mist: '#e6888f', haze: .018, lamp: .7 },
   crimson_temple: { ...candlelit, key: '#ffc4b0', sky: '#6c5c68', bounce: '#30191a', shade: '#28161e', fog: '#10060a', mist: '#ff8478' },
   defiled_cathedral: { ...candlelit, key: '#ffcf9c', sky: '#6a5c78', shade: '#221a2c', fog: '#0a0810', mist: '#c0a0e0' },
   toxic_sewer: { ...candlelit, key: '#e6e8c0', power: 1.6, sky: '#606c60', bounce: '#20281a', shade: '#19221e', fog: '#080d09', mist: '#b0dc78', haze: .1 },

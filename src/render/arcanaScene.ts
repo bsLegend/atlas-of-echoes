@@ -12,20 +12,26 @@ export function arcanaScene(place:Place,fx:Fx,time:number,dt:number){
   const league=current();
   if(!league) return;
   const a=league.arena;
-  if(a && a.phase!=='fight'){
-    const show=(x:number,y:number,tier:number,open:boolean)=>{
-      const color=inks[tier];
-      place('hoard',x,y,open?162:126);
-      fx.seal(x,y,open?65:41,color,.9);
-      fx.light(x,y,116,glow(color),1.6);
-      fx.sprite(Star,x,49,y,18,glow(color),1.3);
-    };
-    a.chests.forEach((v,i)=>{
-      const x=a.x+(i-(a.chests.length-1)/2)*90;
-      if(i>=a.index) show(x,a.y-162,v,false);
-      else fx.seal(x,a.y-162,36,inks[v],.25);
-    });
-    if(a.phase==='reward') show(a.x,a.y,a.chests[a.index],true);
+  if(a?.phase==='ready'){
+    const card=place('tarot',a.x,a.y),sun=glow('#ffcf78');
+    card.children.at(-1).material=cardPaint(1);
+    card.position.y=174+9*Math.sin(time*1.9);
+    card.scale.setScalar(1.48);
+    card.rotation.set(-.31,Math.PI-.42+.16*Math.sin(time),.04);
+    fx.light(a.x,a.y,210,sun,1.35);
+    fx.sprite(Star,a.x,16,a.y,45,sun,1.6);
+    fx.sprite(Glow,a.x,card.position.y,a.y-15,169,sun,.46);
+    if(fx.count(dt*9)) fx.bolt(a.x+38,392,a.y-86,a.x,12,a.y,'#ffeb99',.22,3);
+    for(let i=0;i<18;i++){
+      const u=(time*.32+i*.618)%1,angle=i*4+u*5;
+      fx.sprite(Star,a.x+Math.sin(angle)*92,260*u,a.y+Math.cos(angle)*92,6,sun,Math.sin(u*Math.PI));
+    }
+  } else if(a?.phase==='reward'){
+    const color=inks[a.chests[a.index]];
+    place('hoard',a.x,a.y,162);
+    fx.seal(a.x,a.y,65,color,.9);
+    fx.light(a.x,a.y,116,glow(color),1.6);
+    fx.sprite(Star,a.x,49,a.y,18,glow(color),1.3);
   }
   for(const t of league.trials){
     for(const h of t.hazards){

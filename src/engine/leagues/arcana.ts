@@ -16,7 +16,7 @@ type Point={x:number,y:number};
 type Mob=Point & Record<string,any>;
 type Hazard=Point & {kind:'orb'|'bolt'|'star'|'thunder'|'comet',time:number,life:number,r:number,vx?:number,vy?:number};
 function trial(at:Point,face=pick(faces)){
-  return {x:at.x,y:at.y,face,time:-1,done:false,mobs:[] as Mob[],spawned:false,
+  return {x:at.x,y:at.y,face,time:-1,clearDelay:0,done:false,mobs:[] as Mob[],spawned:false,
     warden:null as import("../../types").Enemy | null,shield:0,next:0,blastCooldown:0,hazards:[] as Hazard[],angle:0};
 }
 type Trial=ReturnType<typeof trial>;
@@ -186,15 +186,22 @@ function warn(t:Trial,at:Point,kind:Hazard['kind'],r:number,life:number){
 }
 export function tarotDeath(e:Mob){
   const t:Trial=e.tarot;
-  if(!t||t.done) return;
+  if(!t||t.done||t.clearDelay>0) return;
   if(t.face==='Devil') warn(t,e,'orb',16,1);
   if(t.face==='Magician'){
     if(e.large) t.mobs.forEach(m=>m.dead=true);
     else {runtime.player.stunT=Math.max(.5,runtime.player.stunT||0); t.shield=2;}
   }
   if(t.mobs.some(m=>!m.dead)) return;
+  if(t.face==='Devil'||t.face==='Judgement'){
+    t.clearDelay=1;
+    return;
+  }
+  completeTrial(t);
+}
+function completeTrial(t:Trial){
   t.done=true;
-  if(t.face!=='Devil') t.hazards=[];
+  t.hazards=[];
   if(current()?.arena) return;
   const b=book();
   b.notes++;
@@ -257,9 +264,13 @@ function chariot(t:Trial,m:Mob,dt:number){
   }
 }
 function tick(t:Trial,dt:number){
-  if(t.time<0) return;
+  if(t.time<0||t.done||!current()?.trials.includes(t)) return;
+  if(t.clearDelay>0){
+    t.clearDelay-=dt;
+    if(t.clearDelay<=1e-9) return completeTrial(t);
+  }
   hazards(t,dt);
-  if(t.done||!current()?.trials.includes(t)) return;
+  if(!current()?.trials.includes(t)) return;
   t.time+=dt;
   const age=t.time-.75,p=runtime.player;
   if(age<0) return;
@@ -283,13 +294,9 @@ function tick(t:Trial,dt:number){
         return;
       }
     }
-    if(t.face==='Judgement'&&age<3.6){
-      if(t.next===0){
-        t.next=4;
-        for(let i=-5;i<=5;i++) for(let j=-5;j<=5;j++)
-          if(i*i+j*j<=26) warn(t,{x:t.x+i*73,y:t.y+j*73},'thunder',29,1.25+Math.random()*2.2);
-      }
-      return;
+    if(t.face==='Judgement'){
+      for(let i=-5;i<=5;i++) for(let j=-5;j<=5;j++)
+        if(i*i+j*j<=26) warn(t,{x:t.x+i*73,y:t.y+j*73},'thunder',29,1.25+Math.random()*2.2);
     }
     summon(t);
   }
@@ -320,14 +327,15 @@ export function updateArcana(dt:number){
   const league=current();
   if(!league) return;
   const a=league.arena;
+  if(a) a.protection-=dt;
+  for(const t of league.trials) tick(t,dt);
+  if(current()!==league) return;
   if(a){
-    a.protection-=dt;
-    if(a.phase==='fight'&&league.trials.every(t=>t.done&&!t.hazards.length)) revealReward(a);
+    if(a.phase==='fight'&&league.trials.every(t=>t.done)) revealReward(a);
     const prompt={ready:'[F] Start fight',fight:'Clear all trials',reward:'Collect chest [F]',finished:'[T] Return to hideout'};
     const sub=document.getElementById('zoneSub');
     const text=(5-a.deaths)+' lives · '+a.index+'/'+a.chests.length+' · '+prompt[a.phase];
     if(sub.textContent!==text) sub.textContent=text;
   }
   interactArcana(false);
-  for(const t of league.trials) tick(t,dt);
 }

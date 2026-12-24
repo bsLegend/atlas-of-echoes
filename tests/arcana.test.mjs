@@ -306,10 +306,10 @@ test('Judgement lightning deals 20 times its original raw damage',ctx=>{
   assert.equal(r.damageLog[0].rawDmg,120*.85*20);
 });
 
-test('Judgement resolves before enemies spawn and Hanged Man stops at walls',()=>{
+test('Judgement summons alongside thunder and Hanged Man stops at walls',()=>{
   const t=activate('Judgement');
   assert.ok(t.hazards.length>60&&t.hazards.every(h=>h.time>1));
-  assert.equal(t.mobs.length,0);
+  assert.equal(t.mobs.length,48);
   r.player.x=90;
   updateArcana(3.7);
   assert.equal(t.hazards.length,0);
@@ -328,26 +328,75 @@ test('Judgement resolves before enemies spawn and Hanged Man stops at walls',()=
   assert.equal(waiting.spawned,true);
 });
 
-test('the last Devil leaves a timed four-way burst while Stars and Sun end with their packs',()=>{
-  for(const name of ['Stars','Sun','Devil']){
-    const t=activate(name);
-    current().arena={phase:'fight',chests:[2],index:0,deaths:0,protection:20};
-    if(name!=='Devil') assert.ok(t.hazards.length && t.hazards.every(h=>h.time>1));
+test('Stars and Sun end immediately with their packs',()=>{
+  for(const name of ['Stars','Sun']){
+    const t=activate(name,true);
+    assert.ok(t.hazards.length && t.hazards.every(h=>h.time>1));
     for(const m of t.mobs){m.dead=true;tarotDeath(m);}
     assert.ok(t.done);
-    if(name!=='Devil'){assert.equal(t.hazards.length,0);continue;}
-    updateArcana(.99);
-    assert.ok(t.hazards.every(h=>h.kind==='orb'));
-    updateArcana(.02);
-    assert.equal(t.hazards.length,4*t.mobs.length);
-    assert.ok(t.hazards.every(h=>h.kind==='bolt'));
-    const shot=t.hazards[0],x=shot.x,y=shot.y;
-    updateArcana(.05);
-    assert.equal(shot.x,x+shot.vx*.05);
-    assert.equal(shot.y,y+shot.vy*.05);
-    assert.equal(new Set(t.hazards.map(h=>h.vx+','+h.vy)).size,4);
+    assert.equal(t.hazards.length,0);
   }
 });
+
+test('Devil orbs still fire four moving bolts while the pack is alive',()=>{
+  const t=activate('Devil',true);
+  current().arena.protection=20;
+  const first=t.mobs[0];
+  first.dead=true;tarotDeath(first);
+  updateArcana(.99);
+  assert.equal(t.hazards[0].kind,'orb');
+  updateArcana(.02);
+  assert.equal(t.hazards.length,4);
+  assert.ok(t.hazards.every(h=>h.kind==='bolt'));
+  const shot=t.hazards[0],x=shot.x,y=shot.y;
+  updateArcana(.05);
+  assert.equal(shot.x,x+shot.vx*.05);
+  assert.equal(shot.y,y+shot.vy*.05);
+  assert.equal(new Set(t.hazards.map(h=>h.vx+','+h.vy)).size,4);
+  assert.ok(!t.done);
+});
+
+test('Devil and Judgement clear one second after the last kill in maps and the Court',()=>{
+  for(const name of ['Devil','Judgement']) for(const court of [false,true]){
+    const t=activate(name,court),a=current().arena;
+    if(a) Object.assign(a,{x:t.x,y:t.y});
+    r.player.x=100;
+    const notes=book().notes;
+    for(const m of t.mobs.slice(1)){m.dead=true;tarotDeath(m);}
+    updateArcana(.1);
+    const last=t.mobs[0];
+    last.dead=true;tarotDeath(last);
+    updateArcana(.99);
+    assert.ok(!t.done && t.hazards.length>0);
+    assert.equal(book().notes,notes);
+    if(a) assert.equal(a.phase,'fight');
+    updateArcana(.01);
+    assert.ok(t.done);
+    assert.equal(t.hazards.length,0);
+    if(a) assert.equal(a.phase,'reward');
+    assert.equal(book().notes,notes+(court?0:1));
+    updateArcana(2);
+    assert.equal(book().notes,notes+(court?0:1));
+  }
+});
+test('simultaneous Court trials keep separate last-kill timers',()=>{
+  const devil=activate('Devil',true);
+  const judgement=activate('Judgement',true);
+  const league=current();
+  league.trials.push(devil);
+  Object.assign(league.arena,{x:768,y:768});
+  r.player.x=100;
+  for(const m of devil.mobs){m.dead=true;tarotDeath(m);}
+  updateArcana(.5);
+  for(const m of judgement.mobs){m.dead=true;tarotDeath(m);}
+  updateArcana(.5);
+  assert.ok(devil.done && !judgement.done);
+  assert.equal(league.arena.phase,'fight');
+  updateArcana(.5);
+  assert.ok(judgement.done);
+  assert.equal(league.arena.phase,'reward');
+});
+
 const {ATLAS_CLUSTERS,ATLAS_NODES,ATLAS_NODE_MAP,ATLAS_BASE_SPAWN_CHANCE}=await load('data/atlasTree');
 test('Arcana has three mirrored pairs on the outer highway and keeps old allocations',()=>{
   const arc=ATLAS_CLUSTERS.filter(c=>c.league==='arcana');

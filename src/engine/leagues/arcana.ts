@@ -1,10 +1,11 @@
-import { TAROT_PATH_COST, chestMultiplier, dice, faces, pick, randomCard, upgradeCard, ended, suits } from '../../data/arcana';
+import { TAROT_PATH_COST, chestLootRolls, chestMultiplier, dice, faces, pick, randomCard, upgradeCard, ended, suits } from '../../data/arcana';
 import { runtime, state } from '../../state/store';
 import { saveGame } from '../../state/save';
 import { showLootBanner, updateHUD } from '../../ui/hud';
 import { damagePlayer } from '../combat';
 import { fits, isWalkable } from '../placement';
 import { getLeagueBonuses, spawnLeagueMob } from './shared';
+import { getPetBonuses } from '../pactspirits';
 import { dropLootAt } from '../loot';
 import { rebuildSpatial } from '../spatial';
 import { Engine3D } from '../../render/engine3d';
@@ -96,7 +97,9 @@ function revealReward(a:Arena){
   a.rewards=[{x:a.x,y:a.y}];
 }
 function collect(a:Arena,chest:Reward){
-  const tier=a.chests[a.index], {arcanaLoot,arcanaRank,arcanaRarity=0}=getLeagueBonuses();
+  const tier=a.chests[a.index], petIds=runtime.mapBlessedPets||[];
+  const lb=getLeagueBonuses(petIds);
+  const {arcanaLoot,arcanaRank,arcanaRarity=0}=lb;
   if(!chest.copy && arcanaRank){
     const count=chestMultiplier(arcanaRank,Math.random());
     if(count>1){
@@ -108,11 +111,10 @@ function collect(a:Arena,chest:Reward){
     }
   }
   a.rewards.splice(a.rewards.indexOf(chest),1);
-  const rolls=[2,4,7,11,16,24][tier];
-  const count=Math.floor(rolls*(1+arcanaLoot)+Math.random());
-  for(let i=0;i<count;i++){
-    dropLootAt(chest.x,chest.y,(1.5+tier)*(1+arcanaRarity));
-  }
+  const count=chestLootRolls(tier,arcanaLoot,Math.random());
+  const rarity=(1.5+tier)*(1+arcanaRarity);
+  const bonuses={lb,pb:getPetBonuses({petIds})};
+  for(let i=0;i<count;i++) dropLootAt(chest.x,chest.y,rarity,{},bonuses);
   notice(suits[tier]+' Chest of Destiny');
   if(!a.rewards.length){
     a.index++;

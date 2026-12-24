@@ -14,6 +14,11 @@ export const inks = ['#52eb98','#5ccaff','#cd8cff','#ffcf55','#ff506a','#8bfff6'
 export const dice = ['1','2','3','4','5','6','-1','-2','-3','-4','-5','-6','1,3,5','2,4,6','-1,-3,-5','-2,-4,-6','?'];
 export const pick = <T>(a:readonly T[]) => a[Math.floor(Math.random()*a.length)];
 export const roll = () => 1+Math.floor(Math.random()*6);
+// In suit order, move one of the four original Rainbow shares to Gold.
+const pathChestTiers=[12,12,8,9,4,3].flatMap((weight,tier)=>Array<number>(weight).fill(tier));
+export function chestLootRolls(tier:number,bonus:number,roll:number){
+  return Math.floor(2**(tier+1)*(1+bonus)+roll);
+}
 export function chestMultiplier(rank:number,roll:number){
   if(rank===2) return roll<.38 ? 3 : 1;
   return rank===1 && roll<.24 ? 2 : 1;
@@ -29,7 +34,7 @@ export function newPath(ascend=0){
     if(r<.13) return 'Trap';
     if(r<.18) return Math.random()<.8?'+1':'+2';
     if(r<.5) return randomCard();
-    return '#'+Math.min(5,pick([0,0,0,1,1,1,2,2,3,3,4,5])+Number(Math.random()<ascend));
+    return '#'+Math.min(5,pick(pathChestTiers)+Number(Math.random()<ascend));
   });
   return {tiles,pos:-1,hp:2,die:roll(),chests:[] as number[]};
 }

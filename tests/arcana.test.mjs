@@ -8,7 +8,7 @@ globalThis.window={addEventListener(){}};
 const server=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,ws:false},optimizeDeps:{noDiscovery:true}});
 after(()=>{ clearTimeout(el._t); return server.close(); });
 const load=path=>server.ssrLoadModule('/src/'+path+'.ts');
-const {courtPedestals,newPath,restoreArcana,useCard,ended,landing,fatalTrap,dice,choices,chestMultiplier}=await load('data/arcana');
+const {courtPedestals,newPath,restoreArcana,useCard,ended,landing,fatalTrap,dice,choices,chestLootRolls,chestMultiplier}=await load('data/arcana');
 const {runtime:r,setState}=await load('state/store');
 const {createNewSave}=await load('state/save');
 const {book,enterArcana,scatter,current,sceneTrials,warded,tarotDeath,reviveArcana,interactArcana,updateArcana}=await load('engine/leagues/arcana');
@@ -181,6 +181,29 @@ test('one chest per upgrade, seven chest cap and ten card cap',()=>{
   assert.equal(a.path.tiles[3],'Blue');
   assert.deepEqual(restoreArcana(JSON.parse(JSON.stringify(a))),a);
   assert.deepEqual(restoreArcana({notes:-1,hand:['bad']}),{notes:0,hand:[]});
+});
+
+test('Court quantity doubles at every tier before additional Atlas rolls',()=>{
+  const tiers=[0,1,2,3,4,5];
+  assert.deepEqual(tiers.map(t=>chestLootRolls(t,0,.99)),[2,4,8,16,32,64]);
+  assert.equal(chestLootRolls(0,.6,.1),3);
+  assert.equal(chestLootRolls(5,.6,.1),102);
+  assert.equal(chestLootRolls(5,.6,.9),103);
+});
+
+test('Rainbow occupies three of 48 chest slots before Atlas promotion',ctx=>{
+  const random=ctx.mock.method(Math,'random');
+  for(const ascend of [0,1]){
+    let index=0;
+    const counts=[0,0,0,0,0,0];
+    // Force chest tiles and sample the midpoint of every weight slot.
+    random.mock.mockImplementation(()=>{
+      const draw=index++%(48*4);
+      return [.9,.9,(Math.floor(draw/4)+.5)/48,.5][draw%4];
+    });
+    for(const tile of newPath(ascend).tiles.slice(0,48)) counts[Number(tile.slice(1))]++;
+    assert.deepEqual(counts,ascend?[0,12,12,8,9,7]:[12,12,8,9,4,3]);
+  }
 });
 
 test('Lucia rolls once per chest at C0 through C5 and switches to triples at C6',()=>{
@@ -615,4 +638,26 @@ test('Lucia replaces the original reward once and each copy opens separately',ct
     assert.ok(interactArcana());
     assert.equal(a.phase,'finished');
   }
+});
+
+test('C6 Lucia gives each of three Rainbow chests 64 loot rolls',ctx=>{
+  const s=createNewSave('berserker');setState(s);
+  s.equippedLeaguePets=['lucia_arcana'];
+  s.petsOwned.lucia_arcana={constellation:6};
+  book().path={...newPath(),pos:75,chests:[5]};
+  r.mode='hideout';
+  enterArcana();
+  const a=current().arena;
+  interactArcana();
+  for(const trial of current().trials) trial.done=true;
+  updateArcana(.01);
+  ctx.mock.method(Math,'random',()=>.2);
+  assert.ok(interactArcana());
+  assert.equal(a.rewards.length,3);
+  Object.assign(r.player,{x:a.x,y:a.y});
+  for(let i=1;i<=3;i++){
+    assert.ok(interactArcana());
+    assert.equal(r.groundLoot.length,i*64);
+  }
+  assert.equal(a.phase,'finished');
 });

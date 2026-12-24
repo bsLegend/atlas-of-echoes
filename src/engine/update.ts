@@ -1,6 +1,6 @@
 import { updateArcana, warded } from './leagues/arcana';
 import {tickPassives} from './passiveCombat';
-import {mark} from './passiveEvents';
+import {mark,remaining} from './passiveEvents';
 import { skillAtLevel } from '../data/skillLevels';
 import { curseBlast, updateCurseSupports, curseDotDamage, updateEnemyCurses, getEnemyCurseModifiers } from './curses';
 import { curseTaken } from './curseModifiers';
@@ -86,6 +86,19 @@ function kineticImpact(pr, damage=pr.dmg, map=pr.dmgMap) {
     hitEnemiesInRadius(x,y,r,damage*mult,pr.elem,pr.supps,pr.skillId,true,pr.isTriggered,scaled,
       {...pr.proxyHit,exactRadius:true,area:true,distance:pr.distTraveled,cannotSplit:true});
   }
+}
+
+/** Charge uniques burn a share of maximum Life and Energy Shield per charge each second. */
+export function tickChargeUniques(st, dt:number) {
+  const p = runtime.player;
+  if (p.siphonT > 0 && (p.siphonT -= dt) <= 0) p.siphonCharges = p.siphonT = 0;
+  if (runtime.mode !== 'map') return;
+  const burn = (charges:number,share:number,dmgType:string,source:string) => {
+    if (charges > 0 && p.hp > 0) damagePlayer(charges*share*(p.maxHp+p.maxEs)*dt,true,{dmgType,source});
+  };
+  if (st.uniques.has('nebuloch')) burn(st.effEnd,.03,'fire','Nebuloch');
+  if (st.uniques.has('shimmeron') && remaining('crit')) burn(st.effPower,.03,'light','Shimmeron');
+  burn(st.siphonCharges,.005,'phys','Disintegrator');
 }
 
 export function update(dt) {
@@ -207,6 +220,7 @@ export function update(dt) {
       }
     });
   }
+  tickChargeUniques(st,dt);
   p.consecratedActive = runtime.effects.some(ef => ef.type === 'consecrated' && Math.hypot(p.x - ef.x, p.y - ef.y) <= ef.r);
   if (p.consecratedActive) {
     const cgHeal = p.maxHp * 0.06 * dt;

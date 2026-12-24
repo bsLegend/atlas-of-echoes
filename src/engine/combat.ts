@@ -70,7 +70,7 @@ import { makeItem, normalizeItem, rollVaalImplicit } from '../state/items';
 import { calcPoeXpMultiplier, getDeathXpLossPct, getEffectiveXpMonsterLevel, getMonsterBaseXp, getXpForNextLevel, saveGame } from '../state/save';
 
 import { applyHitAilments, elementalCount, legacyScorch, spread, taken } from './ailments';
-import { MAX_DODGE, armourReduction, skillBaseCrit, avoidsSlow, AILMENT_BASE, computeSkillCastParams, getElemBaseDmg, getPlayerStats, scaleDmgMap, winterOrbMaxStages } from '../state/stats';
+import { SIPHON_MAX, SIPHON_SECONDS, MAX_DODGE, chargeDuration, armourReduction, skillBaseCrit, avoidsSlow, AILMENT_BASE, computeSkillCastParams, getElemBaseDmg, getPlayerStats, scaleDmgMap, winterOrbMaxStages } from '../state/stats';
 import { castDamage } from './damagePipeline';
 
 import { resetCurseSupports, clearBladeVortex, resetSupportEffects, runtime, state } from '../state/store';
@@ -408,6 +408,10 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
   if (!isTriggered && runtime.manaWaiting===skillId) runtime.manaWaiting = null;
   dmgScale*=onCast(st,sk,castParams,opts,isTriggered,beforeMana-p.mp,summon,gainCharge,tx,ty);
   if (!isTriggered && bypass) p.charges.frenzy--;
+  if (!isTriggered && opts.fromTotemId==null && !opts.isRepeat && st.uniques.has('disintegrator')) {
+    p.siphonCharges = Math.min(SIPHON_MAX,(p.siphonCharges||0)+1);
+    p.siphonT = SIPHON_SECONDS;
+  }
   if (!isTriggered && skillId==='cold_snap') p.snapLock=castParams.stepCd;
   if (!isTriggered && (p.phaseRunT || 0) > 0 && skillId !== 'phase_run') {
     p.phaseRunT = 0;
@@ -1236,11 +1240,11 @@ export function gainCharge(type, count = 1, st = getPlayerStats()) {
   const p = runtime.player;
   if (!p.charges) p.charges = { end:0, endT:0, frenzy:0, frenzyT:0, power:0, powerT:0 };
   const maxC = type === 'end' ? st.maxEnd : type === 'frenzy' ? st.maxFrenzy : st.maxPower;
-  const dur = 10 * (st.tree?.a(32947)?2:1) * (1 + ((st.chargeDurPct || 0)+(st.tree?.v[type+'Duration']||0)) / 100);
+  const dur = chargeDuration(st,type);
   if(count>0&&st.tree?.a(61372)&&Math.random()<.35){
     for(const k of ['end','power','frenzy']) if(k!==type){
       p.charges[k]=Math.min(k==='end'?st.maxEnd:k==='power'?st.maxPower:st.maxFrenzy,p.charges[k]+1);
-      p.charges[k+'T']=10*(1+(st.chargeDurPct+(st.tree.v[k+'Duration']||0))/100);
+      p.charges[k+'T']=chargeDuration(st,k);
     }
   }
   if(st.tree?.has(23540)&&count>0) for(const t of runtime.totems){
@@ -1252,6 +1256,10 @@ export function gainCharge(type, count = 1, st = getPlayerStats()) {
   const next = Math.min(maxC, prev + count);
   p.charges[type] = next;
   p.charges[type + 'T'] = dur;
+  if (count>0 && st.uniques.has('tulfall') && p.charges.power>=st.maxPower) {
+    p.charges.power = p.charges.powerT = 0;
+    gainCharge('frenzy',1,st);
+  }
   return next > prev;
 }
 
@@ -1277,7 +1285,7 @@ const hitStatInputs = [
   'arcaneSurgeBuffT', 'arcaneSurgeT', 'infusionT', 'fortifyT', 'fortifyStacks',
   'combatRushT', 'lifetapT', 'soulCharges', 'soulHarvStacks', 'consecratedActive',
   'windBurstT', 'phaseDashT', 'phaseRunT', 'phaseMeleeT', 'buffShrine', 'hinderT', 'swingT', 'es', 'maxEs',
-  'mp', 'eoTimer', 'trinityTimer'
+  'mp', 'eoTimer', 'trinityTimer', 'siphonCharges'
 ] as const;
 
 export function createHitBatch(supps: string[]) {
@@ -1751,7 +1759,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   }
   if (!proxy && !e.isDummy && !e.inStasis && (p.chargeGenCd || 0) <= 0) {
     const pCritChance = (st.powerOnCrit || 0) + (supps.includes('pcoc') ? 40 : 0);
-    const eHitChance = Math.max(0,(st.endOnHit||0)-(v.endOnHit||0)) + (supps.includes('ecom') ? 28 : 0);
+    const eHitChance = (st.endOnHit||0) + (supps.includes('ecom') ? 28 : 0);
     if (isCrit && pCritChance > 0 && Math.random() < Math.min(0.95, pCritChance / 100)) {
       gainCharge('power', 1, st);
       p.chargeGenCd = 0.20;
@@ -1808,6 +1816,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   if (hitOpts.supportProc==='fissure') stats.igniteChance=(stats.igniteChance||0)+40;
   if (hitOpts.supportProc==='crystalfall') stats.guaranteedChill=true;
   const level = srcSk && suppDefs.some(g=>g.lifeOnHitBase || g.decay || g.sacredWisps) ? effectiveSkillLevel(sourceSkillId,st,supps) : 1;
+  const oldImpulse = e.impulse;
   if (!periodic && !e.inStasis && dmg>0) {
     supportHit(suppDefs,e,hit,dmg,level,proxy,hitOpts);
     if (!proxy && !hitOpts.fromWisp) summonWisps(sourceSkillId,suppDefs,supps,level,st);
@@ -1818,6 +1827,12 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   if (!proxy && !hitOpts.fromMinion && st.heralds.herald_of_the_hive && added.length) gainPressure(st.heralds.herald_of_the_hive,added.length);
   if(target.area&&a(39834)) targetMemory(e).area=simulation.time+4;
   if(!proxy&&!hitOpts.fromMinion&&!e.inStasis&&dmg>0) hitEvents(st,e,added,attack,isSpellHit,melee,isCrit,dmg,hit,gainCharge,srcSk?.cannotInflictAilments);
+  const ownHit = !proxy && !hitOpts.fromMinion && !e.isDummy && !e.inStasis && dmg>0;
+  if (ownHit) {
+    remember('combat');
+    if (isCrit && st.uniques.has('terminus_est')) gainCharge('frenzy',1,st);
+    if (attack && st.uniques.has('oro_sacrifice') && added.some(i=>i.type==='ignite')) gainCharge('frenzy',1,st);
+  }
   if (srcSk?.powerChargeOnKillWindow && !periodic && !proxy && !e.inStasis && !e.isDummy && dmg>0) {
     e.siphonUntil = simulation.time+srcSk.powerChargeOnKillWindow;
     if ((e.isBoss || e.isLeagueBoss || e.rarity==='rare' || e.rarity==='unique') && Math.random()<srcSk.powerChargeOnHitRareUnique/100) gainCharge('power',1,st);
@@ -1963,8 +1978,10 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
 
   if (e.inStasis) return damageLegionShell(e,dmg,isCrit);
 
+  let knockedBack = e.impulse !== oldImpulse;
   // Brutal Shrine or Ruthless Blow knockback & stun on direct hits
   if (!isTriggered && !e.isDummy && !e.inStasis && !e.stationaryTarot && ((st.shrineKnockback || 0) > 0 && !e.isBoss && !e.isLeagueBoss || hitOpts.isRuthless || leapStun)) {
+    knockedBack = true;
     const kDist = Math.hypot(e.x - p.x, e.y - p.y) || 1;
     const push = leapStun ? 32 : hitOpts.isRuthless ? (e.isBoss || e.isLeagueBoss ? 14 : 36) : 16 * st.shrineKnockback;
     const kx = e.x + ((e.x - p.x) / kDist) * push;
@@ -1980,6 +1997,7 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
       e.atkCd = Math.max(e.atkCd || 0, 0.22 * st.shrineKnockback);
     }
   }
+  if (knockedBack && ownHit && st.uniques.has('hegemony_era') && Math.random()<.1) gainCharge('power',1,st);
 
   if (e.curse) e.curse.stored += dmg*0.15;
   // Energy Shield absorbs damage first
@@ -2651,10 +2669,16 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
       p.hp = Math.min(Math.max(p.hp,p.maxHp), p.hp + (p.maxHp - p.hp) * 0.15);
     }
     if (!isDot) {
+      remember('combat');
+      if (st.uniques.has('daresso_def') && p.charges?.end>0) {
+        p.charges.end = p.charges.endT = 0;
+        remember('onslaught',5);
+      }
       if(a(1734)&&ready('endHit',1)) gainCharge('end',1,st);
       if(a(9271)&&p.hp<p.maxHp*.5&&ready('guardCd',8)) remember('guard',3);
       if(has(11239)&&ready('wind',3)) dmg*=.7;
-      if ((st.endOnHit || 0) > 0 && Math.random() < (st.endOnHit / 100)) gainCharge('end', 1, st);
+      const endChance = (st.endOnHit || 0) + (v.endWhenHit || 0);
+      if (endChance > 0 && Math.random() < endChance / 100) gainCharge('end', 1, st);
       const totalPhysDr = Math.min(st.maxPhysDr, armourReduction(st.armor) + (st.physDr || 0) + st.jadeDr) / 100;
       if (dmgType === 'phys' && totalPhysDr > 0) {
         if(has(58556)) p.es=Math.min(p.maxEs,p.es+.04*dmg*totalPhysDr);

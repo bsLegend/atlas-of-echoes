@@ -1492,6 +1492,9 @@ export interface RuntimeState {
     bvProxyHit?: Record<string, any>;
     crueltyT?:number;
     crueltyPct?:number;
+    /** Disintegrator's Siphoning Charges and their remaining seconds. */
+    siphonCharges?:number;
+    siphonT?:number;
     innervationT?:number;
     esLeechT?:number;
     manaLeechPool?:number;

@@ -111,7 +111,8 @@ export function passiveEffects(jewels,allocated:Set<number>,caps:Values,hasBadge
   if(remaining('block')) plus('dmgPct',v.blockedDamage);
   if(remaining('dash')&&m('spell_4')) plus('spellDamage',30);
   if(remaining('freeze')&&m('cold_new1')) plus('castSpeed',15);
-  if(remaining('onslaught')&&has(18703)){
+  // Daresso's Defiance grants Onslaught when hit.
+  if(remaining('onslaught')&&(has(18703)||eq.chest?.fx==='daresso_def'&&!eq.chest.bricked)){
     const speed=15*(1+(v.onslaughtEffect||0)/100);
     plus('atkSpd',speed); plus('moveSpeed',speed); if(m('evasion_new0')) plus('dodge',6);
   }

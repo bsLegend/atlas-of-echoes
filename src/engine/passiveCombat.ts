@@ -252,8 +252,11 @@ export function tickPassives(dt:number,st,gain:Gain){
   if(moving&&a(44482)&&inc('moveTime',dt)>=1){gain('frenzy',1,st);c.count.moveTime-=1;}
   if(runtime.mode==='map'){
     if(a(25651)&&inc('two',dt)>=2){gain('power',1,st);gain('end',1,st);c.count.two-=2;}
-    if(m('charge_new0')&&inc('three',dt)>=3){
-      gain(['end','frenzy','power'].sort((x,y)=>p.charges[x]-p.charges[y])[0],1,st);
+    if(m('charge_new0')&&remaining('combat')&&inc('three',dt)>=3){
+      const cap={end:st.maxEnd,frenzy:st.maxFrenzy,power:st.maxPower}, types=['end','frenzy','power'];
+      const open=types.filter(k=>p.charges[k]<cap[k]), left=(x,y)=>p.charges[x+'T']-p.charges[y+'T'];
+      // Skip full types. Once all are full, refresh the one closest to expiring.
+      gain(open.length ? open.sort((x,y)=>p.charges[x]-p.charges[y]||left(x,y))[0] : types.sort(left)[0],1,st);
       c.count.three-=3;
     }
     if(inc('five',dt)>=5){

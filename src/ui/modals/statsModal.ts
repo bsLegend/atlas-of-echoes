@@ -32,7 +32,7 @@ import { getPetBonuses } from '../../engine/pactspirits';
 
 import { getActiveAtlasNodes, getDeathXpLossPct, getExpectedAtlasPoints } from '../../state/save';
 
-import { MAX_DODGE, armourReduction, getPlayerStats } from '../../state/stats';
+import { MAX_DODGE, armourReduction, chargeDuration, getPlayerStats } from '../../state/stats';
 
 import { runtime, state } from '../../state/store';
 import { formatPlaytime } from '../playtime';
@@ -481,7 +481,7 @@ export function renderStatsOtherTab({ st, p, cls }) {
       }).join(' • ')
     : 'No Auras active';
 
-  const chargeDur = 10 * (1 + (st.chargeDurPct || 0) / 100);
+  const chargeDur = ['end','frenzy','power'].map(type => chargeDuration(st,type).toFixed(1)+'s').join(' / ');
   const hasRalakesh = st.uniques.has('ralakesh');
 
   const pb: Record<string, any> = typeof getPetBonuses === 'function' ? getPetBonuses() : {};
@@ -573,13 +573,13 @@ export function renderStatsOtherTab({ st, p, cls }) {
       `)}
 
       ${statCard('Charges & Generation', '\uE113', 'text-amber-300', `
-        ${statRow('\uE138 Endurance Charges', `${st.effEnd} / ${st.maxEnd}`, st.uniques.has('arn_anguish') && !hasRalakesh ? '+3% Double Damage chance per charge' : `+4% Phys DR & +4% Elem DR per charge • On Hit ${st.endOnHit}% / Kill ${st.endOnKill}%`, 'text-red-300')}
+        ${statRow('\uE138 Endurance Charges', `${st.effEnd} / ${st.maxEnd}`, st.uniques.has('arn_anguish') && !hasRalakesh ? '+3% Double Damage chance per charge' : `+4% Phys DR & +4% Elem DR per charge • On Hit ${st.endOnHit}% / When Hit ${st.endOnHit + (st.tree.v.endWhenHit || 0)}% / Kill ${st.endOnKill}%`, 'text-red-300')}
         ${statRow('\uE139 Frenzy Charges', `${st.effFrenzy} / ${st.maxFrenzy}`, st.uniques.has('olesya_delight') && !hasRalakesh ? `+${st.frenzySpeed}% Atk Speed & +8% More DoT per charge` : `+${st.frenzySpeed}% Atk Speed & +${st.frenzyDamage}% More Dmg each • Kill ${st.frenzyOnKill}% / Hit ${st.frenzyOnHit}% / Shatter ${st.frenzyOnShatter}%`, 'text-emerald-300')}
         ${statRow('\uE13A Power Charges', `${st.effPower} / ${st.maxPower}`, st.uniques.has('graven_secret') && !hasRalakesh ? '+3% Elem DR and +4 ES/s per charge' : `+50% Inc Crit Chance per charge • On Crit ${st.powerOnCrit}% / Kill ${st.powerOnKill}%`, 'text-sky-300')}
         ${hasRalakesh && st.uniques.has('arn_anguish') ? statRow('\uE138 Brutal Charges', `${st.brutal} / ${st.maxEnd}`, '+3% Double Damage chance per generated Endurance Charge', 'text-red-300') : ''}
         ${hasRalakesh && st.uniques.has('olesya_delight') ? statRow('\uE139 Affliction Charges', `${st.affliction} / ${st.maxFrenzy}`, '+8% More DoT per generated Frenzy Charge', 'text-emerald-300') : ''}
         ${hasRalakesh && st.uniques.has('graven_secret') ? statRow('\uE13A Absorption Charges', `${st.absorption} / ${st.maxPower}`, '+3% Elem DR and +4 ES/s per generated Power Charge', 'text-sky-300') : ''}
-        ${statRow('Charge Duration & Ralakesh', `${chargeDur.toFixed(1)}s (+${st.chargeDurPct}%)`, hasRalakesh ? "Ralakesh's Impatience: Always count as Max Charges" : 'Base 10.0s duration before expiry', hasRalakesh ? 'text-amber-300' : 'text-slate-200')}
+        ${statRow('Charge Duration & Ralakesh', chargeDur, hasRalakesh ? "Ralakesh's Impatience: Always count as Max Charges" : 'Endurance / Frenzy / Power • Base 10.0s', hasRalakesh ? 'text-amber-300' : 'text-slate-200')}
       `)}
 
       ${statCard('Loot, Magic Find & Progression', '\uE113', 'text-amber-200', `

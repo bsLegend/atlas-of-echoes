@@ -242,6 +242,7 @@ export function generateEndgameMap(biome, tier, mods, opts: Record<string, any> 
   runtime.player.recentHitTimer = 0; runtime.player.hitVolleys = new Set();
   runtime.player.charges = { end:0, endT:0, frenzy:0, frenzyT:0, power:0, powerT:0 };
   runtime.player.chargeGenCd = 0;
+  runtime.player.siphonCharges = runtime.player.siphonT = 0;
   runtime.player.flasks = { hp:5, mp:5 };
 
   document.getElementById('zoneTitle').textContent = `${biome.name} (Tier ${tier})`;

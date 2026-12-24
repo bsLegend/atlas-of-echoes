@@ -42,6 +42,16 @@ export const armourReduction = (armour: number) =>
 
 export const MAX_DODGE = 75;
 
+/** Siphoning Charges from Disintegrator. */
+export const SIPHON_MAX = 6;
+export const SIPHON_SECONDS = 4;
+export const SIPHON_PHYS = 8;
+
+/** Seconds that an Endurance, Frenzy or Power Charge lasts. */
+export function chargeDuration(st, type: string) {
+  return 10 * (st.tree?.a(32947) ? 2 : 1) * (1 + ((st.chargeDurPct || 0) + (st.tree?.v[type+'Duration'] || 0)) / 100);
+}
+
 export function getPlayerStats(): Record<string, any> {
   const asc = ascendancyFlags();
   const recovery = 1 - (runtime.mode === 'map' ? runtime.mapStats?.reducedRecoveryPct || 0 : 0) / 100;
@@ -291,7 +301,6 @@ export function getPlayerStats(): Record<string, any> {
   if(a(54159)) gear.proxyMore=1.35;
   if(a(52575)&&tree.shield) gear.meleeMore=1.3;
   if(a(1945)) gear.powerSpell=8;
-  if(has(51881)&&(hasRalakesh||runtime.player.charges?.frenzy>=maxFrenzy)) gear.arrow=1;
   if(has(63903)) gear.doubleIgnite=1;
   if(a(53123)) gear.fireIgnite=1;
   if(a(40104)) gear.attackAilment=1;
@@ -664,6 +673,23 @@ export function getPlayerStats(): Record<string, any> {
   const brutal = uniques.has('arn_anguish') ? Math.min(maxEnd, ch.end || 0) : 0;
   const absorption = uniques.has('graven_secret') ? Math.min(maxPower, ch.power || 0) : 0;
   const affliction = uniques.has('olesya_delight') ? Math.min(maxFrenzy, ch.frenzy || 0) : 0;
+  const fullFrenzy = effFrenzy >= maxFrenzy;
+  if (has(51881) && fullFrenzy) gear.arrow = 1;
+  if (uniques.has('shimmeron')) critMulti += effPower * 12;
+  if (uniques.has('nebuloch')) {
+    gear.chaosRes = (gear.chaosRes || 0) + effEnd;
+    physAsExtraFire += effEnd * 10;
+  }
+  if (uniques.has('restless_ward')) {
+    hpRegen += effEnd * 20;
+    gear.moveSpeed = (gear.moveSpeed || 0) + effFrenzy * 6;
+  }
+  if (uniques.has('veruso')) gear.meleeDamage = (gear.meleeDamage || 0) + effEnd * 4;
+  if (uniques.has('snakebite') && fullFrenzy) ailments.poisonChance += 60;
+  if (uniques.has('touch_anguish') && fullFrenzy) projChain += 1;
+  if (uniques.has('victario_charity')) { frenzyOnHit += 5; powerOnKill += 10; }
+  const siphonCharges = uniques.has('disintegrator') ? runtime.player.siphonCharges || 0 : 0;
+  if (siphonCharges) for (const key of ['physAttack','physSpell']) gear[key] = (gear[key] || 0) + siphonCharges * SIPHON_PHYS;
   const darkray = uniques.has('darkray') ? effFrenzy : 0;
   dodge += darkray * 2;
   speed *= 1 + ((gear.moveSpeed || 0) + haste + darkray * 5)/100;
@@ -811,7 +837,7 @@ export function getPlayerStats(): Record<string, any> {
     asc, keystoneEffect, maxDarkness, maxChaosRes, chaosRes, maxPhysDr, jadeDr, blockChance, manaShare, evasionDr,
     physicalExplosion:uniques.has('asenaths') ? state.equipped.gloves?.stats?.explodePct || 0 : 0,
     deathWalk:uniques.has('bubonic_trail') ? state.equipped.boots?.stats?.explodePct || 0 : 0,
-    ...curses, curseLimit:Math.max(1,1+Math.floor(curses.extraCurses)),
+    ...curses, curseLimit:Math.max(1,uniques.has('anathema') ? maxPower : 1+Math.floor(curses.extraCurses)),
     ringOfBlades:jewels.ringOfBlades,
     gear, weapon, globalCritPct, attackCritPct, dual, oblitCount, omni, omniMore, powerCrit, maxBlock, attackIncrease, adrenaline,
     meleeCritMulti:uniques.has('abyssus') ? state.equipped.helm?.stats?.critMulti || 0 : 0,
@@ -831,7 +857,7 @@ export function getPlayerStats(): Record<string, any> {
     spellCritBaseBonus:rathpith/10+(gear.spellCrit || 0)+(asc.sunderTheFlesh ? Math.max(0,15-cls.crit)*(1+powerCrit*0.5) : 0),
     maxHp, maxEs, maxMp, effectiveMaxMp, reservedMpPct, reservedLifePct, auraCosts, physDr: Math.min(maxPhysDr, physDr), elemDr: Math.min(75, elemDr),
     baseHp: Math.round(hp), baseEs: Math.round(es), baseMp: Math.round(mp), hpPct, esPct, mpPct,
-    maxEnd, maxFrenzy, maxPower, effEnd, effFrenzy, effPower, brutal, absorption, affliction, enduranceDr, chargeDurPct,
+    maxEnd, maxFrenzy, maxPower, effEnd, effFrenzy, effPower, brutal, absorption, affliction, enduranceDr, siphonCharges, chargeDurPct,
     endOnHit, endOnKill, frenzyOnKill, frenzyOnHit, frenzyOnShatter, powerOnCrit, powerOnKill,
     pridePct, prideRadius: pridePct ? AURAS.pride.range * (1 + aoe / 100) : 0,
     esRechargeDelay, esRechargeMult:esRechargeMult*recovery, skillsCostEs:uniques.has('whispers_of_infinity'), skillCostMult:(a(29026) ? .7 : 1)*(1+(gear.skillCost||0)/100), manaless,
@@ -1082,6 +1108,7 @@ export function resetPlayerTempBuffs() {
   p.swingT = 0;
   p.charges = { end:0, endT:0, frenzy:0, frenzyT:0, power:0, powerT:0 };
   p.chargeGenCd = 0;
+  p.siphonCharges = p.siphonT = 0;
   p.cocCds = {};
   p.cocNext = {};
   p.attackDeadlines = {};

@@ -50,7 +50,7 @@ import { canvas, worldToScreen } from '../render/canvas';
 
 import { LOOT_TIERS } from '../state/items';
 
-import { computeSkillCastParams, computeWinterOrbFireRate, getPlayerStats, WINTER_ORB_STAGE_FREQ_PCT, winterOrbMaxStages } from '../state/stats';
+import { computeSkillCastParams, computeWinterOrbFireRate, getPlayerStats, SIPHON_MAX, SIPHON_PHYS, WINTER_ORB_STAGE_FREQ_PCT, winterOrbMaxStages } from '../state/stats';
 
 import { createDefaultDummyDps, runtime, state } from '../state/store';
 
@@ -1343,6 +1343,22 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
         stats: [...stats],
       });
     }
+  }
+
+  if (st.siphonCharges > 0) {
+    const dur = `${Math.ceil(p.siphonT || 0)}s`;
+    buffs.push({
+      key: 'charge:siphon',
+      label: `Siphoning ${st.siphonCharges}/${SIPHON_MAX} ${dur}`,
+      pillClass: 'buff-pill pointer-events-auto px-2 py-0.5 rounded bg-slate-900/90 border border-slate-300/75 text-[10px] text-slate-100 font-bold',
+      icon: '\uE139',
+      title: 'Siphoning Charges',
+      category: 'Charge',
+      accentColor: '#cbd5e1',
+      duration: dur,
+      stacks: `${st.siphonCharges}/${SIPHON_MAX}`,
+      stats: [`+${st.siphonCharges * SIPHON_PHYS} Physical Damage to Attacks and Spells`],
+    });
   }
 
   // Legacy Shrine

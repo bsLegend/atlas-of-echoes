@@ -1257,7 +1257,7 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
   const hasChgDmg = st.masteryFlags?.has('chg_dmg_per_charge');
   if (st.effEnd > 0) {
     const dur = hasRalakesh ? 'MAX' : `${Math.ceil(p.charges?.endT || 0)}s`;
-    const stats = st.uniques.has('arn_anguish') ? ['+' + st.effEnd*3 + '% Chance to Deal Double Damage'] : [
+    const stats = st.uniques.has('arn_anguish') && !hasRalakesh ? ['+' + st.brutal*3 + '% Chance to Deal Double Damage'] : [
       `+${st.effEnd * 4}% Physical Damage Reduction`,
       `+${st.effEnd * 4}% Elemental Damage Reduction`,
     ];
@@ -1280,7 +1280,7 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     const dur = hasRalakesh ? 'MAX' : `${Math.ceil(p.charges?.frenzyT || 0)}s`;
     const stats = [
       `+${st.effFrenzy * st.frenzySpeed}% Attack & Cast Speed`,
-      st.uniques.has('olesya_delight') ? '+' + st.effFrenzy*8 + '% More Ailment and DoT Damage' : `+${st.effFrenzy * st.frenzyDamage}% More Damage`,
+      st.uniques.has('olesya_delight') && !hasRalakesh ? '+' + st.affliction*8 + '% More Ailment and DoT Damage' : `+${st.effFrenzy * st.frenzyDamage}% More Damage`,
     ];
     if (hasChgDmg) stats.push(`+${st.effFrenzy * 6}% Increased Global Damage (Charge Mastery)`);
     buffs.push({
@@ -1299,7 +1299,7 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
   }
   if (st.effPower > 0) {
     const dur = hasRalakesh ? 'MAX' : `${Math.ceil(p.charges?.powerT || 0)}s`;
-    const stats = st.uniques.has('graven_secret') ? ['+' + st.effPower*3 + '% Elemental DR', '+' + st.effPower*4 + ' ES/s'] : [
+    const stats = st.uniques.has('graven_secret') && !hasRalakesh ? ['+' + st.absorption*3 + '% Elemental DR', '+' + st.absorption*4 + ' ES/s'] : [
       `+${st.effPower * 50}% Increased Critical Strike Chance`,
     ];
     if (hasChgDmg) stats.push(`+${st.effPower * 6}% Increased Global Damage (Charge Mastery)`);
@@ -1316,6 +1316,33 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
       stats,
       notes: hasRalakesh ? ["Ralakesh's Impatience: Counts as at Maximum Charges"] : undefined,
     });
+  }
+
+  // Ralakesh keeps the normal charges at maximum, so show generated belt charges separately.
+  if (hasRalakesh) {
+    for (const [name, count, max, time, icon, color, tone, stats] of [
+      ['Brutal', st.brutal, st.maxEnd, p.charges?.endT, '\uE138', '#f87171', 'bg-red-950/90 border-red-400/75 text-red-200',
+        [`+${st.brutal * 3}% Chance to Deal Double Damage`]],
+      ['Affliction', st.affliction, st.maxFrenzy, p.charges?.frenzyT, '\uE139', '#34d399', 'bg-emerald-950/90 border-emerald-400/75 text-emerald-200',
+        [`+${st.affliction * 8}% More Ailment and DoT Damage`]],
+      ['Absorption', st.absorption, st.maxPower, p.charges?.powerT, '\uE13A', '#38bdf8', 'bg-sky-950/90 border-sky-400/75 text-sky-200',
+        [`+${st.absorption * 3}% Elemental DR`, `+${st.absorption * 4} ES/s`]],
+    ] as const) {
+      if (!count) continue;
+      const dur = `${Math.ceil(time || 0)}s`;
+      buffs.push({
+        key: `charge:${name.toLowerCase()}`,
+        label: `${icon} ${name} ${count}/${max} ${dur}`,
+        pillClass: `buff-pill pointer-events-auto px-2 py-0.5 rounded border text-[10px] font-bold ${tone}`,
+        icon,
+        title: `${name} Charges`,
+        category: 'Charge',
+        accentColor: color,
+        duration: dur,
+        stacks: `${count}/${max}`,
+        stats: [...stats],
+      });
+    }
   }
 
   // Legacy Shrine

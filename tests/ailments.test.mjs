@@ -405,3 +405,9 @@ test('Bonechill expires with Chill, Decay ticks once and Rupture speeds up Bleed
   close(tickEnemyAilments(target,1,false),70*1.5*1.25);
   close(target.ailments.instances[0].remaining,3.75);
 });
+
+test('more Damage over Time scales Decay',()=>{
+  const e=enemy();
+  hit(e,{cold:100},{moreDot:32},{supports:getSupportDefs(['decay']),skillLevel:2});
+  close(tickEnemyAilments(e,2,false),92*1.32);
+});

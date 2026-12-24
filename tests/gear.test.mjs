@@ -665,8 +665,14 @@ test('Masterful Form follows Badge of Brotherhood when it raises or lowers the F
   assert.deepEqual(caps(),[6,4]);
 });
 
-test('Maven belts replace the original maximum charge effects',()=>{
-  const stats = belt=>equippedStats({boots:unique('ralakesh'),belt:unique(belt)});
+test('Maven belts replace the original charge effects',async t=>{
+  const {runtime} = await load('state/store');
+  const previous = runtime.player.charges;
+  t.after(()=>{ runtime.player.charges = previous; });
+  const stats = belt=>{
+    runtime.player.charges = {end:3,endT:9,frenzy:3,frenzyT:9,power:3,powerT:9};
+    return equippedStats({belt:unique(belt)});
+  };
   const arn = stats('arn_anguish');
   assert.equal(arn.seqDoubleDmg,arn.effEnd*3);
   assert.equal(arn.elemDr,0);

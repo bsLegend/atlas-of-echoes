@@ -374,7 +374,7 @@ export function renderStatsDefenceTab({ st, p, refLvl, armorPdr, evaChance, effD
   const effectiveLifeRegen = (st.keystones.has('vaal_pact') || st.keystones.has('zealots_oath')) ? 0 : hpRegenRate;
   const esRechargeRate = (st.maxEs || 0) * 0.18 * (st.esRechargeMult || 1);
   const esRechargeDelay = st.esRechargeDelay;
-  const esExtraRegen = (st.uniques.has('graven_secret') ? st.effPower*4 : 0) + (st.keystones.has('zealots_oath') && st.maxEs > 0 ? hpRegenRate + 8 : 0) + (st.maxEs > 0 && st.masteryFlags?.has('es_regen_3') ? st.maxEs * 0.03 : 0);
+  const esExtraRegen = st.absorption*4 + (st.keystones.has('zealots_oath') && st.maxEs > 0 ? hpRegenRate + 8 : 0) + (st.maxEs > 0 && st.masteryFlags?.has('es_regen_3') ? st.maxEs * 0.03 : 0);
   const mbFlaskMult = (1+(st.gear.flaskRecovery || 0)/100)*(st.asc.sacredFlow ? 1.2 : 1);
 
   const resElements = [
@@ -410,7 +410,7 @@ export function renderStatsDefenceTab({ st, p, refLvl, armorPdr, evaChance, effD
       ${statCard('Armour & Physical Mitigation', '\uE125', 'text-slate-200', `
         ${statRow('Armour Rating', `${st.armor}`, armorNotes.join(' • '), 'text-slate-100')}
         ${statRow('Physical DR from Armour', `${armorPdr.toFixed(1)}%`, 'Physical hits of any size • 15,000 Armour gives 90%', 'text-amber-200')}
-        ${statRow('Additional Flat Physical DR', `${st.physDr + st.jadeDr}%`, `Gear/Passives + ${st.jadeDr}% Jade + ${st.uniques.has('arn_anguish') ? 0 : st.effEnd * 4}% from ${st.effEnd} Endurance Charges`, 'text-emerald-300')}
+        ${statRow('Additional Flat Physical DR', `${st.physDr + st.jadeDr}%`, `Gear/Passives + ${st.jadeDr}% Jade + ${st.enduranceDr}% from ${st.effEnd} Endurance Charges`, 'text-emerald-300')}
         ${statRow('Total Physical DR', `${combPdrRef.toFixed(1)}%`, `Armour + Flat Phys DR (Hard Cap ${st.maxPhysDr}%)`, 'text-amber-300')}
       `, `Armour ${st.armor}`)}
 
@@ -573,9 +573,12 @@ export function renderStatsOtherTab({ st, p, cls }) {
       `)}
 
       ${statCard('Charges & Generation', '\uE113', 'text-amber-300', `
-        ${statRow('\uE138 Endurance Charges', `${st.effEnd} / ${st.maxEnd}`, st.uniques.has('arn_anguish') ? '+3% Double Damage chance per charge' : `+4% Phys DR & +4% Elem DR per charge • On Hit ${st.endOnHit}% / Kill ${st.endOnKill}%`, 'text-red-300')}
-        ${statRow('\uE139 Frenzy Charges', `${st.effFrenzy} / ${st.maxFrenzy}`, st.uniques.has('olesya_delight') ? '+8% More DoT per charge' : `+${st.frenzySpeed}% Atk Speed & +${st.frenzyDamage}% More Dmg each • Kill ${st.frenzyOnKill}% / Hit ${st.frenzyOnHit}% / Shatter ${st.frenzyOnShatter}%`, 'text-emerald-300')}
-        ${statRow('\uE13A Power Charges', `${st.effPower} / ${st.maxPower}`, st.uniques.has('graven_secret') ? '+3% Elem DR and +4 ES/s per charge' : `+50% Inc Crit Chance per charge • On Crit ${st.powerOnCrit}% / Kill ${st.powerOnKill}%`, 'text-sky-300')}
+        ${statRow('\uE138 Endurance Charges', `${st.effEnd} / ${st.maxEnd}`, st.uniques.has('arn_anguish') && !hasRalakesh ? '+3% Double Damage chance per charge' : `+4% Phys DR & +4% Elem DR per charge • On Hit ${st.endOnHit}% / Kill ${st.endOnKill}%`, 'text-red-300')}
+        ${statRow('\uE139 Frenzy Charges', `${st.effFrenzy} / ${st.maxFrenzy}`, st.uniques.has('olesya_delight') && !hasRalakesh ? `+${st.frenzySpeed}% Atk Speed & +8% More DoT per charge` : `+${st.frenzySpeed}% Atk Speed & +${st.frenzyDamage}% More Dmg each • Kill ${st.frenzyOnKill}% / Hit ${st.frenzyOnHit}% / Shatter ${st.frenzyOnShatter}%`, 'text-emerald-300')}
+        ${statRow('\uE13A Power Charges', `${st.effPower} / ${st.maxPower}`, st.uniques.has('graven_secret') && !hasRalakesh ? '+3% Elem DR and +4 ES/s per charge' : `+50% Inc Crit Chance per charge • On Crit ${st.powerOnCrit}% / Kill ${st.powerOnKill}%`, 'text-sky-300')}
+        ${hasRalakesh && st.uniques.has('arn_anguish') ? statRow('\uE138 Brutal Charges', `${st.brutal} / ${st.maxEnd}`, '+3% Double Damage chance per generated Endurance Charge', 'text-red-300') : ''}
+        ${hasRalakesh && st.uniques.has('olesya_delight') ? statRow('\uE139 Affliction Charges', `${st.affliction} / ${st.maxFrenzy}`, '+8% More DoT per generated Frenzy Charge', 'text-emerald-300') : ''}
+        ${hasRalakesh && st.uniques.has('graven_secret') ? statRow('\uE13A Absorption Charges', `${st.absorption} / ${st.maxPower}`, '+3% Elem DR and +4 ES/s per generated Power Charge', 'text-sky-300') : ''}
         ${statRow('Charge Duration & Ralakesh', `${chargeDur.toFixed(1)}s (+${st.chargeDurPct}%)`, hasRalakesh ? "Ralakesh's Impatience: Always count as Max Charges" : 'Base 10.0s duration before expiry', hasRalakesh ? 'text-amber-300' : 'text-slate-200')}
       `)}
 

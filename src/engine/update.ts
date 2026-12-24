@@ -109,7 +109,7 @@ export function update(dt) {
   p.hp = Math.min(p.hp,p.maxHp*(st.asc.sanguimancy ? 1.5 : 1));
   p.mp = st.asc.pyromanticPact ? 0 : Math.min(st.effectiveMaxMp, p.mp + (10 + p.maxMp*0.045 + (st.mpRegen||0) + (p.siphonBuffT>0?18:0)) * st.mpRegenMult * dt);
   if (p.adrenalineT > 0) p.adrenalineT = Math.max(0, p.adrenalineT - dt);
-  if (st.uniques.has('graven_secret')) p.es = Math.min(p.maxEs, p.es + st.effPower * 4 * dt);
+  if (st.absorption) p.es = Math.min(p.maxEs, p.es + st.absorption * 4 * dt);
   const hpRegenRate = st.uniques.has('skyforth') ? 0 : p.maxHp * (0.015 + (st.lifeRegenPct || 0) / 100) + (st.hpRegen || 0);
   if (st.keystones.has('zealots_oath')) {
     if (p.maxEs > 0) p.es = Math.min(p.maxEs, p.es + (hpRegenRate + 8)*dt);

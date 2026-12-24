@@ -1329,6 +1329,26 @@ body.idle-view { cursor: none; }
 .tracker-dots u.spent { background: #48536a; }
 .tracker-icon small { position: absolute; right: -2px; bottom: 0; padding: 0 2px; border-radius: 3px; background: #070b15e0; font-size: 9px; line-height: 11px; color: #f3dfae; }
 
+body .skill-summary {
+  width: min(282px, calc(100vw - 20px));
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.skill-summary .poe-hdr, .skill-summary-main, .skill-summary-use {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 14px;
+}
+.skill-summary .poe-hdr .font-arpg { flex: 1; text-align: left; font-weight: 700; line-height: 1.3; }
+.skill-summary .poe-hdr b { font-size: 12px; color: var(--gold); }
+.skill-summary-main { color: #e2e8f0; padding-bottom: 0; }
+.skill-summary-main strong { color: #fde68a; font-size: 18px; }
+.skill-summary-use { color: #b6cadd; font-size: 12px; }
+.skill-summary-use span:last-child { text-align: right; }
+.skill-summary-warning { color: #fda4af; padding: 6px 14px 0; }
+
 /* Expanded skill hover card. The mouse stays on the skill while the wheel scrolls the body. */
 body .skill-details {
   width: min(660px, calc(100vw - 24px));

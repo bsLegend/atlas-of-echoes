@@ -24,12 +24,28 @@ function link(id,links,stats={}){
 test('every active skill renders a compact hint and expanded level preview',()=>{
   setup();
   for(const id of Object.keys(SKILLS)){
-    assert.match(tooltip(id,false),/Hold <kbd>Alt/);
+    const compact=tooltip(id,false);
+    assert.match(compact,/Hold <kbd>Alt/);
+    assert.doesNotMatch(compact,/NaN|undefined|Infinity|skill-tag-pill|Damage Type Breakdown|Linked supports| XP|<dt>/,id);
     const html=tooltip(id,true,20);
     assert.ok(html.includes('skill-details-body')&&html.includes('Lv.20'),id);
     assert.doesNotMatch(html,/NaN|undefined|Infinity/,id);
     assert.doesNotMatch(tooltip(id,false),/skill-details-body/);
   }
+});
+
+test('compact skill cards keep cost and timing while Alt reveals links and hit mechanics',()=>{
+  link('fireball',['gmp','chain','pierce','greater_fork','return_proj']);
+  const compact=tooltip('fireball',false);
+  for(const field of ['Fireball','Lv.1','Est. DPS','Mana','cooldown']) assert.ok(compact.includes(field),field);
+  assert.doesNotMatch(compact,/Chains|Projectiles|Pierce|Fork|Critical/);
+  const full=tooltip('fireball');
+  assert.match(full,/Linked supports · 5\/5/);
+  assert.equal(stat('Chains'),'2');
+  assert.equal(stat('Pierce'),'3');
+  assert.match(tooltip('split_arrow',false),/Requires Bow/);
+  assert.match(tooltip('arcanist_brand',false),/No spells linked/);
+  assert.match(tooltip('frostbite',false),/Curse duration/);
 });
 
 test('projectile totals match live casts, including gear, pierce, fork, chains and return',()=>{

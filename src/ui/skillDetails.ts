@@ -1,4 +1,5 @@
 import type { computeSkillMetrics } from './tooltip';
+import { gemArt } from './gemArt';
 import { getSupportDefs } from '../data/supports';
 import { SKILLS } from '../data/skills';
 import { state } from '../state/store';
@@ -11,7 +12,26 @@ const seconds = (n:number) => Number.isFinite(n) ? n.toFixed(2)+' s' : 'Unlimite
 const number = (n:number) => Math.round(n).toLocaleString();
 const percent = (n:number) => +(n*100).toFixed(1)+'%';
 
-export function impactStats(m:Metrics) {
+export function skillSummary(m:Metrics,dpsLabel:string,warning:string) {
+  const {sk,curseInfo:curse}=m;
+  const cost=curse?.cost ?? `${m.manaCost} ${m.costResource}`;
+  const timing=curse && curse.mode!=='Cast' ? curse.mode : `${seconds(m.effectiveCd)} ${m.timingLabel.toLowerCase()}`;
+  let headline='';
+  if (sk.id==='brand_recall') headline='Recalls and activates brands';
+  else if (sk.id==='arcanist_brand') headline=state.brandTriggers.arcanist_brand?.length
+    ? 'Triggers linked spells' : 'No spells linked';
+  else if (curse && !m.bane) headline=Number.isFinite(curse.duration) ? 'Curse duration <strong>'+seconds(curse.duration)+'</strong>' : 'Curse aura';
+  else if (m.totalDps>0) headline=`<span>${dpsLabel}</span><strong>${number(m.totalDps)}</strong>`;
+  return `<div class="poe-card poe-card-skill skill-summary">
+    <div class="poe-hdr poe-hdr-skill">${gemArt(sk.id,sk.color)}<span class="font-arpg">${sk.name}</span><b>Lv.${m.skLvl}</b></div>
+    ${warning ? `<div class="skill-summary-warning">${warning}</div>` : ''}
+    ${headline ? `<div class="skill-summary-main">${headline}</div>` : ''}
+    <div class="skill-summary-use"><span>${cost}</span><span>${timing}</span></div>
+    <div class="skill-detail-hint">Hold <kbd>Alt</kbd> for details</div>
+  </div>`;
+}
+
+function impactStats(m:Metrics) {
   const {sk,projectiles:p}=m;
   if (!sk.proj || m.lob || sk.type==='winter_orb') return null;
   const all = ['ball_lightning','freezing_pulse','frostbolt','soulrend','frost_orb','scourge_arrow'].includes(sk.id);
@@ -58,8 +78,13 @@ function mechanics(m:Metrics) {
   if (sk.chains) {
     const chains=sk.chains+p.extraChains;
     html+=group('Chaining',row('Chains',chains)+row('Base + additional',sk.chains+' + '+p.extraChains)
-      +row('Maximum targets',chains+1)+row('First hit bonus',percent(.15*chains)));
+      +row('Maximum targets',chains+1)+row('Per remaining chain','+15% damage')+row('First hit bonus',percent(.15*chains)));
   }
+  if (sk.arcaneMightPct) html+=group('Wand attack',row('Required weapon','Wand')
+    +row('Spell damage scaling',sk.arcaneMightPct+'%')
+    +(sk.manaAsLightPct ? row('Mana as lightning damage',+sk.manaAsLightPct.toFixed(2)+'%')
+      : sk.targets ? row('Per power charge','+10% crit chance, +'+(20+sk.quality/2)+'% multiplier') : '')
+    +(sk.manaAsPhysPct ? row('Mana as physical damage',+sk.manaAsPhysPct.toFixed(2)+'%') : ''));
   if (brand || sk.id==='brand_recall') {
     let rows=row('Maximum brands',m.maxBrands)+row('Per enemy',m.maxBrandsPerEnemy);
     if (brand) rows+=row('Activations per second',+(1/brand.interval).toFixed(2))+row('Attachment range',Math.round(brand.range)+' px')
@@ -75,14 +100,18 @@ function mechanics(m:Metrics) {
     html+=group('Brand mechanics',rows);
   }
   if (totem) html+=group('Totems',row('Maximum totems',totem.cap)+row('Summoned per cast',totem.count)
-    +row('Life',number(totem.hp))+row('Lifetime',seconds(totem.life))+row('Firing interval',seconds(totem.interval)));
-  if (woRates) html+=group('Channel',row('Maximum stages',woRates.maxStages)+row('Peak volleys per second',+woRates.max.toFixed(2))+row('Expected overlap',m.woOverlap+' bolts'));
-  if (vortex) html+=group('Blade Vortex',row('Active blades',vortex.blades+' / '+sk.bv.maxBlades)+row('Blade duration',seconds(vortex.duration))+row('Peak hits per second',+vortex.maxRate.toFixed(2)));
-  if (m.hasCoC) html+=group('Triggers',row('Spell order',m.cocOrder)+row('Cooldown',m.cocIcdMs+' ms')+row('Estimated DPS',number(m.cocEstDps)));
+    +row('Life',number(totem.hp))+row('Lifetime',seconds(totem.life))+row('Firing interval',seconds(totem.interval))+row('DPS per totem',number(m.singleDps)));
+  if (woRates) html+=group('Channel',row('Maximum stages',woRates.maxStages)+row('Base volleys per second',+woRates.base.toFixed(2))+row('Peak volleys per second',+woRates.max.toFixed(2))+row('Expected overlap',m.woOverlap+' bolts'));
+  if (vortex) html+=group('Blade Vortex',row('Active blades',vortex.blades+' / '+sk.bv.maxBlades)+row('Blade duration',seconds(vortex.duration))+row('Current hits per second',+vortex.rate.toFixed(2))+row('Peak hits per second',+vortex.maxRate.toFixed(2)));
+  if (m.hasCoC) html+=group(m.supps.includes('cwc')?'Cast while Channelling':'Cast on Crit',
+    row('Spell order',m.cocOrder)+row('Cooldown',m.cocIcdMs+' ms')+row('Maximum triggers/s',+m.cocMaxAPS.toFixed(2))
+    +row('Estimated triggers/s',+m.cocProcsPerSec.toFixed(1))+row('Estimated DPS',number(m.cocEstDps)));
+  if (m.medium) html+=group('Activation medium',row('DPS estimate',m.medium.mediumId==='still_attack'?'While stationary':'Triggered')
+    +(m.medium.mediumId==='rhythm'?row('Movement bonus','Excluded'):''));
   return html;
 }
 
-export function skillDetails(m:Metrics,header:string,label:string,breakdown:string,supports:string) {
+export function skillDetails(m:Metrics,header:string,label:string,breakdown:string,supports:string,sockets:number) {
   const {sk,castParams:c}=m;
   const utility=sk.id==='brand_recall'||sk.id==='arcanist_brand'||sk.tags.includes('Curse');
   const periodic=sk.doesNotHit||['wintertide_brand','righteous_fire','flame_wall'].includes(sk.id);
@@ -97,6 +126,8 @@ export function skillDetails(m:Metrics,header:string,label:string,breakdown:stri
     +(m.additionalStrikes ? row('Additional strike targets',m.additionalStrikes) : '')
     +(c.repeatCount ? row('Repeats',c.repeatCount)+row('Time per step',seconds(m.stepTime)) : '')
     +(m.maxCharges>1 ? row('Charges',m.maxCharges) : '')
+    +(sk.id==='flame_dash' ? row('Cast time',seconds(m.stepTime)) : '')
+    +(sk.type.startsWith('dash_') ? row('Movement cooldown','Shared') : '')
     +(sk.stages&&!m.woRates ? row('Maximum stages',sk.stages) : '')
     +(m.aoeRadius ? row('Area radius',m.aoeRadius+' px') : '')
     +(sk.tags.includes('AoE') ? row('Area radius multiplier',percent(c.aoeMult)) : '')
@@ -107,7 +138,7 @@ export function skillDetails(m:Metrics,header:string,label:string,breakdown:stri
       <div class="skill-detail-columns"><div>${mechanics(m)}${timing}</div><div>${damage}${breakdown}
         ${m.combos.length ? '<h4>Interactions</h4>'+m.combos.map(text=>'<p>'+text+'</p>').join('') : ''}
       </div></div>
-      ${supports ? '<h4>Linked supports</h4><div class="skill-detail-links">'+supports+'</div>' : ''}
+      ${supports ? '<h4>Linked supports · '+(m.supps.length+Number(!!m.medium))+'/'+sockets+'</h4><div class="skill-detail-links">'+supports+'</div>' : ''}
     </div>
     <div class="skill-detail-hint">Scroll for details · Release <kbd>Alt</kbd> to collapse</div>
   </div>`;

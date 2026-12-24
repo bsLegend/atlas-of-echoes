@@ -28,7 +28,7 @@ import { ALL_SKILL_TAGS, RITUAL_EXCEPTIONAL_SUPPORTS, SUPPORT_GEMS, getSupportDe
 import { MAGES_LEGACIES, UNIQUE_FLAVOR, UNIQUE_TIERS, getMagebloodSummary } from '../data/uniques';
 
 import { getSkillSockets, getSuppProjMods, projectileCount, projectileSpeedMultiplier } from '../engine/combat';
-import { impactStats, skillDetails } from './skillDetails';
+import { skillDetails, skillSummary } from './skillDetails';
 
 import { boneText, jewelModifier, jewelDetails } from './jewels';
 import { uniqueAffixes, LOOT_TIERS, getDisplaySlotName, getItemIconHtml, isItemFractured, isRingSlot, normalizeItem } from '../state/items';
@@ -742,10 +742,16 @@ export function showSkillTooltip(e, sid, level = 0, index = -1, expanded = false
   if (!m) return;
   const sk = m.sk;
   const utilityBrand = sid==='arcanist_brand' || sid==='brand_recall';
-  const damagePerSecond = sk.doesNotHit || sk.type==='rf' || sk.type==='wall' || sid==='wintertide_brand';
+  const warning = weaponError(sk,state.equipped,m.supps);
   const dpsLabel = m.vortex ? 'Sustained DPS (10 blades)' : sid==='wintertide_brand' ? 'DPS at stage 1'
-    : sid==='penance_brand_of_dissipation' ? 'DPS at 1 Energy' : m.brand ? 'Branded target DPS' : 'Est. Effective DPS';
+    : sid==='penance_brand_of_dissipation' ? 'DPS at 1 Energy' : m.brand ? 'Branded target DPS' : expanded ? 'Est. Effective DPS' : 'Est. DPS';
   const box = document.getElementById('itemTooltip');
+  if (!expanded) {
+    box.innerHTML = skillSummary(m,dpsLabel,warning);
+    box.classList.remove('hidden');
+    positionTooltip(e);
+    return;
+  }
   const activeElems = ELEM_LIST.filter(k => (m.dmgMap?.[k] || 0) > 0.01).sort((a, b) => m.shares[b] - m.shares[a]);
   const headerElemStr = activeElems.length
     ? activeElems.map(k => `<span style="color:${ELEM_META[k].color}">${ELEM_META[k].icon} ${Math.round(m.shares[k])}%</span>`).join(' / ')
@@ -787,75 +793,18 @@ export function showSkillTooltip(e, sid, level = 0, index = -1, expanded = false
   const tagPillsHtml = Array.isArray(sk.tags) && sk.tags.length
     ? `<div class="flex flex-wrap gap-1 justify-center mt-1">${getEffectiveSkillTags(sk,m.supps).map(t => `<span class="skill-tag-pill ${t === 'Movement' ? 'skill-tag-pill-movement' : ''}">${t}</span>`).join('')}</div>`
     : '';
-  const isMovement = sk.type.startsWith('dash_');
+  const sockets = getSkillSockets(sid);
 
   const header = `<div class="poe-hdr poe-hdr-skill">
-      <div class="font-arpg font-bold text-sm">${gemArt(sk.id,sk.color)} ${sk.name} ${weaponError(sk,state.equipped,m.supps) ? `<span class="text-xs text-rose-300 bg-rose-950 rounded px-1">${weaponError(sk,state.equipped,m.supps)}</span>` : ''} <span class="text-xs font-mono text-amber-300">Lv.${m.skLvl}${m.bonusLvl>0?` (+${m.bonusLvl})`:''}</span></div>
+      <div class="font-arpg font-bold text-sm">${gemArt(sk.id,sk.color)} ${sk.name} ${warning ? `<span class="text-xs text-rose-300 bg-rose-950 rounded px-1">${warning}</span>` : ''} <span class="text-xs font-mono text-amber-300">Lv.${m.skLvl}${m.bonusLvl>0?` (+${m.bonusLvl})`:''}</span></div>
       <div class="text-[10px] uppercase tracking-wider text-cyan-200/80 mt-0.5">${sk.kind} • ${headerElemStr}</div>
       <div class="text-[11px] text-cyan-200">${gemProgress(item || { level: m.rawLvl })}</div>
       ${tagPillsHtml}
     </div>`;
-  if (expanded) {
-    const previous = box.classList.contains('hidden') ? 0 : box.querySelector(`[data-skill="${sid}"] .skill-details-body`)?.scrollTop || 0;
-    box.innerHTML = skillDetails(m,header,dpsLabel,m.curseInfo ? curseSummary(m) : utilityBrand ? '' : breakdownHtml,suppLines);
-    const body = box.querySelector('.skill-details-body');
-    if (body && previous) body.scrollTop=previous;
-    box.classList.remove('hidden');
-    positionTooltip(e);
-    return;
-  }
-  const impact=impactStats(m);
-  box.innerHTML = `<div class="poe-card poe-card-skill" style="width:316px">
-    ${header}
-    <div class="skill-detail-hint">Hold <kbd>Alt</kbd> for skill details</div>
-    <div class="p-2.5 text-[11px] space-y-1.5">
-      ${m.curseInfo ? curseSummary(m) : `<div class="bg-black/60 border border-cyan-500/30 rounded px-2.5 py-1.5 flex justify-between items-center">
-        ${utilityBrand ? (sid==='arcanist_brand' ? 'Damage depends on linked spells' : 'Activates recalled brands') : `
-        <span class="text-slate-300 font-semibold">${dpsLabel}</span>
-        <span class="font-arpg font-bold text-base text-amber-300">${Math.round(m.totalDps).toLocaleString()}</span>`}
-      </div>
-      <div class="grid grid-cols-2 gap-x-3 gap-y-1 font-mono text-[10.5px]">
-        ${utilityBrand ? '' : `<div class="flex justify-between"><span class="text-slate-400">${damagePerSecond ? 'Damage/s' : 'Hit Dmg'}:</span><span class="text-slate-100">${m.dmgMin}–${m.dmgMax}</span></div>
-        <div class="flex justify-between"><span class="text-slate-400">${damagePerSecond ? 'Avg DPS' : 'Avg Hit'}:</span><span class="text-amber-200">${Math.round(m.avgHit)}</span></div>
-        <div class="flex justify-between"><span class="text-slate-400">Crit:</span><span class="text-yellow-300">${Number(m.critChance.toFixed(2))}% ×${(m.critMulti/100).toFixed(2)}</span></div>
-        <div class="flex justify-between"><span class="text-slate-400">${m.vortex ? "Cast Rate" : "Rate"}:</span><span class="text-cyan-200">${m.castsPerSec.toFixed(2)}/s</span></div>`}
-        ${sk.arcaneMightPct ? `<div class="col-span-2">Requires Wand<br>Spell damage increases apply at 150%<br>
-          ${sk.manaAsLightPct ? 'Up to '+sk.targets+' targets. Added Lightning damage from '+ +sk.manaAsLightPct.toFixed(2)+'% of maximum Mana'
-            : sk.targets ? 'Up to '+sk.targets+' targets. Per Power Charge, 10% more crit chance and +'+(20+sk.quality/2)+'% crit multiplier'
-            : +sk.explosions.toFixed(2)+' explosions per collision'+(sk.manaAsPhysPct ? '<br>Added physical damage from '+ +sk.manaAsPhysPct.toFixed(2)+'% of maximum mana' : '')}</div>` : ''}
-        ${sk.addedDmgEff ? `<div>Added effectiveness · ${+(100*sk.addedDmgEff).toFixed(1)}%</div>` : ''}
-        ${sk.chains ? `<div>${sk.chains+m.projectiles.extraChains} chains · 15% more per remaining chain</div>` : ''}
-        ${m.dotDps ? `<div>DoT · ${Math.round(m.dotDps)}/s</div>` : ''}
-        ${m.brand ? `<div class="text-amber-200">Brand · ${(1/m.brand.interval).toFixed(2)} activations/s · ${Math.round(m.brand.range)} px attachment range<br>Attached ${isFinite(m.brand.attached) ? m.brand.attached.toFixed(2)+'s' : '∞'} · Detached ${m.brand.detached.toFixed(2)}s</div>` : ''}
-        ${m.totem ? `<div class="text-cyan-200">Totem · ${m.totem.hp} Life · ${m.effectiveCd.toFixed(2)}s placement<br>Max Totems ${m.totem.cap} · ${Math.round(m.singleDps)} DPS per totem</div>` : ''}
-        ${m.maxCharges>1 ? `<div>Maximum charges ${m.maxCharges}${sid==="flame_dash" ? " &middot; Cast time "+m.stepTime.toFixed(2)+"s" : ""}</div>` : ""}
-        <div class="flex justify-between"><span class="text-slate-400">${m.timingLabel}:</span><span class="text-slate-200">${m.effectiveCd.toFixed(2)}s</span></div>
-        <div class="flex justify-between"><span class="text-slate-400">${m.costResource}:</span><span class="text-blue-300">${m.manaCost}</span></div>
-        ${sk.proj ? `<div class="flex justify-between"><span class="text-slate-400">${sk.targets?'Max targets':'Projectiles'}:</span><span class="text-emerald-300">${m.projCount}</span></div>` : ''}
-        ${impact ? `<div class="col-span-2 text-cyan-200">${sid==='tornado_shot'?'Secondary arrows · ':''}Pierce ${impact.pierce} · Chains ${impact.chains}${impact.fork?' · Fork':''}${m.projectiles.canReturn?' · Return':''}</div>` : ''}
-        ${m.aoeRadius>0 ? `<div class="flex justify-between"><span class="text-slate-400">AoE Radius:</span><span class="text-amber-300">${m.aoeRadius}px</span></div>` : ''}
-      </div>
-      ${m.vortex ? `<div class="rounded bg-violet-950/40 px-2 py-1 text-[11px] text-violet-200">
-        Blades: ${m.vortex.blades} / 10 &middot; Hit Rate: ${m.vortex.rate.toFixed(2)}/s &middot; Duration: ${m.vortex.duration.toFixed(1)}s
-        <br>At 10 blades: ${m.vortex.maxRate.toFixed(2)} hits/s &middot; 30% added damage effectiveness
-      </div>` : ''}
-      ${m.woRates ? `<div class="bg-sky-950/40 border border-sky-500/35 rounded px-2 py-1 text-[10px] font-mono text-sky-200 space-y-0.5">
-        <div class="flex justify-between"><span class="text-slate-300">Rate (1 stage → ${m.woRates.maxStages} channelling):</span><span>${m.woRates.base.toFixed(2)}/s → ${m.woRates.max.toFixed(2)}/s</span></div>
-        <div class="flex justify-between"><span class="text-slate-300">Est. AoE Overlap:</span><span>${m.woOverlap}/${m.projCount} bolts</span></div>
-      </div>` : ''}
-      ${m.medium ? `<div class="text-cyan-200">[T${m.medium.tier}] ${ACTIVATION_MEDIUMS[m.medium.mediumId].name} · Trigger estimate${m.medium.mediumId === 'still_attack' ? ' while stationary' : ' · Manual damage −80%'}${m.medium.mediumId === 'rhythm' ? ' · Excludes movement bonus' : ''}</div>` : ''}
-      ${breakdownHtml}`}
-      ${suppLines ? `<div class="poe-divider"></div><div class="text-[10px] uppercase text-cyan-300 font-semibold">Linked Supports (${m.supps.length + (m.medium ? 1 : 0)}/${getSkillSockets(sid)})</div><div class="space-y-0.5">${suppLines}</div>` : ''}
-      ${m.hasCoC ? `<div class="p-1.5 rounded bg-rose-950/45 border border-rose-500/50 text-[10.5px] space-y-0.5">
-        <div class="font-bold text-rose-300">\uE102 ${m.supps.includes('cwc')?'Cast while Channelling':'Cast on Crit'} → ${m.cocOrder}</div>
-        <div class="flex justify-between text-slate-300 font-mono"><span>${m.cocIcdMs} ms (${Number(m.cocMaxAPS.toFixed(2))}/s${m.supps.includes('cwc')?'':' per spell'})</span><span>Est: ${m.cocProcsPerSec.toFixed(1)}/s (+${Math.round(m.cocEstDps)} DPS)</span></div>
-      </div>` : ''}
-      <div class="poe-divider"></div>
-      <div class="text-[10px] text-slate-300">${sk.desc}</div>
-      ${isMovement ? `<div class="text-[9.5px] text-cyan-300/90">\uE123 Shares Movement Global Cooldown with other Movement skills</div>` : ''}
-      ${m.combos.length ? `<div class="text-[10px] text-amber-200/90 space-y-0.5">${m.combos.slice(0,2).map(c=>`<div>${c}</div>`).join('')}</div>` : ''}
-    </div>
-  </div>`;
+  const previous = box.classList.contains('hidden') ? 0 : box.querySelector(`[data-skill="${sid}"] .skill-details-body`)?.scrollTop || 0;
+  box.innerHTML = skillDetails(m,header,dpsLabel,m.curseInfo ? curseSummary(m) : utilityBrand ? '' : breakdownHtml,suppLines,sockets);
+  const body = box.querySelector('.skill-details-body');
+  if (body && previous) body.scrollTop=previous;
   box.classList.remove('hidden');
   positionTooltip(e);
 }

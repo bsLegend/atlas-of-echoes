@@ -128,16 +128,18 @@ function summon(t:Trial){
   t.spawned=true;
   const hat=t.face==='Magician',rider=t.face==='Chariot',boss=t.face==='Emperor';
   const n=boss?1:hat||rider?4:8,large=Math.floor(Math.random()*4);
-  // Map trials get a staggered outer ring. Keep the Court's simultaneous packs small.
-  const count=current()?.arena?n:n+8;
-  for(let i=0;i<count;i++){
+  // Stagger the outer rings. Up to four trials can run together in the Court.
+  const special=hat||rider||boss, arena=current()?.arena;
+  const extras=special?(arena?0:8):(arena?24:40);
+  for(let i=0;i<n+extras;i++){
     const outer=i>=n;
-    const angle=outer?(i-n+.5)*Math.PI/4:i*2*Math.PI/n;
-    let r=outer?160:boss||hat?0:rider?205:95;
+    const ring=outer?1+Math.floor((i-n)/8):0;
+    const angle=outer?((i-n)%8+ring*.5)*Math.PI/4:i*2*Math.PI/n;
+    let r=outer?160+(ring-1)*40:boss||hat?0:rider?205:95;
     let q=hat&&!outer?hatPosition(t):offset(t,angle,r);
     while(r>0&&!isWalkable(q.x,q.y)) q=offset(t,angle,r=Math.max(0,r-16));
     // Extra guards must not become decoy hats, charging riders or additional Emperors.
-    if(outer && (hat||rider||boss)){
+    if(outer && special){
       spawnLeagueMob(q.x,q.y,'vanguard','magic',{customName:'Arcana Guard'});
       continue;
     }
@@ -206,7 +208,8 @@ function hazards(t:Trial,dt:number){
       // Overlapping warnings in a single volley should only hit once.
       t.blastCooldown=.3;
       if(h.kind==='comet'){strike(t,.24);strike(t,.35,'fire');}
-      else strike(t,h.kind==='thunder'?.85:.5,h.kind==='thunder'?'light':'phys');
+      else if(h.kind==='thunder') strike(t,.85*20,'light');
+      else strike(t,.5);
     }
   }
   t.hazards=next;

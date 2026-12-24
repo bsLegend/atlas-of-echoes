@@ -631,7 +631,7 @@ export const Engine3D = {
     const p = runtime.player;
     const z = runtime.cam.zoom || 1;
     const arena = this.destiny && runtime.leagues?.arcana?.arena;
-    const zDist = arena ? 2.58 / Math.pow(z,.66) : 1 / z;
+    const zDist = 1 / z;
     const cullR = Math.max(950, Math.round(980 * zDist));
     const cullRSq = cullR * cullR;
     const started = performance.now();
@@ -645,17 +645,8 @@ export const Engine3D = {
     const home = runtime.mode === 'hideout', steep = home ? graphics.homeCam : 1, far = home || arena ? 9000 : 4400;
     const high = 480 + 180 * steep, back = 810 - 250 * steep;
     if (this.cam.far !== far) { this.cam.far = far; this.cam.updateProjectionMatrix(); }
-    if (arena) {
-      // Frame the far rail above the action, easing back to the hero at high zoom.
-      const bias = Math.min(1,1/z);
-      const x = cx + Math.min(240,Math.max(-200,(arena.x+340-cx)*.58))*bias*Math.min(1,this.cam.aspect);
-      const y = cy - Math.min(476,Math.max(116,480+(arena.y-cy)*.49))*bias;
-      this.cam.position.set(x,557*zDist,y+690*zDist);
-      this.cam.lookAt(x,10,y);
-    } else {
-      this.cam.position.set(cx, high * zDist, cy + back * zDist);
-      this.cam.lookAt(cx, 12 + 60 * lean, cy - 70 * (1 - steep) * zDist);
-    }
+    this.cam.position.set(cx, high * zDist, cy + back * zDist);
+    this.cam.lookAt(cx, 12 + 60 * lean, cy - 70 * (1 - steep) * zDist);
     const view = idleView(t), shot = view?.eye ? view : null, fov = shot?.fov || 34;
     if (shot) {
       this.cam.position.set(...shot.eye);

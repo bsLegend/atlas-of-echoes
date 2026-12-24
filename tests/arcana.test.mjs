@@ -51,7 +51,7 @@ test('all Court pedestals block walking and movement skills even when empty',asy
   assert.ok(isWalkable(center+first.x,center+first.z));
 });
 
-test('each Tarot row has one empty landing and Finish stays on the last tile',ctx=>{
+test('each Tarot row has two empty landings and Finish stays on the last tile',ctx=>{
   const random=ctx.mock.method(Math,'random',()=>0);
   for(const roll of [0,.999]){
     random.mock.mockImplementation(()=>roll);
@@ -59,13 +59,13 @@ test('each Tarot row has one empty landing and Finish stays on the last tile',ct
     assert.equal(p.tiles[75],'Finish');
     for(let i=0;i<75;i+=4){
       const row=p.tiles.slice(i,Math.min(i+4,75));
-      assert.equal(row.filter(tile=>tile==='').length,1);
+      assert.equal(row.filter(tile=>tile==='').length,2);
       assert.equal(row[roll===0?0:row.length-1],'');
     }
     const a=restoreArcana({path:p,notes:0,hand:[]});
     p.die=p.tiles.indexOf('')+1;
     useCard(a,-1);
-    assert.equal(p.pos,roll===0?0:3);
+    assert.equal(p.pos,roll===0?0:2);
     assert.equal(p.hp,2);
     assert.deepEqual(p.chests,[]);
     assert.deepEqual(a.hand,[]);
@@ -205,11 +205,18 @@ test('Court draws distinct trials without Hanged Man even at his map draw index'
   assert.ok(!drawn.includes('Hanged Man'));
 });
 
-test('map cards add eight enemies while Court packs and special roles stay fixed',()=>{
-  for(const [face,base] of [['Stars',8],['Magician',4],['Chariot',4],['Emperor',1]]){
+test('pack trials summon large groups while special roles keep their original counts',()=>{
+  for(const face of ['Stars','Sun','Devil','Hermit']){
+    for(const arena of [false,true]){
+      const pack=activate(face,arena).mobs;
+      assert.equal(pack.length,arena?32:48);
+      assert.equal(new Set(pack.map(m=>m.x+','+m.y)).size,pack.length);
+    }
+  }
+  for(const [face,base] of [['Magician',4],['Chariot',4],['Emperor',1]]){
     const map=activate(face);
     assert.equal(r.enemies.length,base+8);
-    assert.equal(map.mobs.length,face==='Stars'?16:base);
+    assert.equal(map.mobs.length,base);
     assert.equal(activate(face,true).mobs.length,base);
     assert.equal(r.enemies.length,base);
   }
@@ -246,6 +253,18 @@ test('riders lock a charge direction, rest for 2.5 seconds and rearm',()=>{
   assert.ok(warded(m));
 });
 
+test('Judgement lightning deals 20 times its original raw damage',ctx=>{
+  const t=activate('Judgement',true);
+  ctx.mock.method(Math,'random',()=>.99);
+  Object.assign(current().arena,{x:t.x,y:t.y});
+  Object.assign(r.player,{hp:100,maxHp:100,es:20,maxEs:20});
+  r.damageLog=[];
+  updateArcana(3.5);
+  assert.equal(r.damageLog.length,1);
+  assert.equal(r.damageLog[0].dmgType,'light');
+  assert.equal(r.damageLog[0].rawDmg,120*.85*20);
+});
+
 test('Judgement resolves before enemies spawn and Hanged Man stops at walls',()=>{
   const t=activate('Judgement');
   assert.ok(t.hazards.length>60&&t.hazards.every(h=>h.time>1));
@@ -253,9 +272,9 @@ test('Judgement resolves before enemies spawn and Hanged Man stops at walls',()=
   r.player.x=90;
   updateArcana(3.7);
   assert.equal(t.hazards.length,0);
-  assert.equal(t.mobs.length,16);
+  assert.equal(t.mobs.length,48);
   const h=activate('Hanged Man');
-  assert.equal(h.mobs.length,16);
+  assert.equal(h.mobs.length,48);
   scatter([{x:768,y:768}]);
   const waiting=current().trials[0];
   waiting.face='Hanged Man';
@@ -279,7 +298,7 @@ test('the last Devil leaves a timed four-way burst while Stars and Sun end with 
     updateArcana(.99);
     assert.ok(t.hazards.every(h=>h.kind==='orb'));
     updateArcana(.02);
-    assert.equal(t.hazards.length,64);
+    assert.equal(t.hazards.length,4*t.mobs.length);
     assert.ok(t.hazards.every(h=>h.kind==='bolt'));
     const shot=t.hazards[0],x=shot.x,y=shot.y;
     updateArcana(.05);

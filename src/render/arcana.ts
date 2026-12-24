@@ -1,6 +1,6 @@
 import { tarotBack } from './tarotNode';
 import { courtPedestals,faces,inks,suits } from '../data/arcana';
-import { current, hiddenTarot, warded } from '../engine/leagues/arcana';
+import { current, hiddenTarot, sceneTrials, warded } from '../engine/leagues/arcana';
 import { ctx as c,worldToScreen } from './canvas';
 import { drawArcanaChest2D } from './arcanaChest';
 
@@ -112,7 +112,7 @@ export function drawArcana(projected:boolean){
     if(a.phase==='reward') for(const reward of a.rewards) chest(reward,a.chests[a.index],true);
     if(a.phase==='ready') label(pos(a,50),'[F]  '+suits[a.chests[a.index]]+' Chest of Destiny');
   }
-  for(const t of league.trials){
+  for(const t of sceneTrials(league)){
     if(projected){
       if(!t.done && t.time<1.6) label(pos(t,a?166:177+30*Math.min(1,Math.max(0,t.time/.75))),t.time<0?'Tarot Trial [F]':'The '+t.face);
       if(t.face==='Hanged Man'&&t.warden&&!t.spawned) label(pos(t,24),'Safe · '+Math.max(0,3.25-t.time).toFixed(1));

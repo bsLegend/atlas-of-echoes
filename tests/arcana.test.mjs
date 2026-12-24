@@ -11,7 +11,7 @@ const load=path=>server.ssrLoadModule('/src/'+path+'.ts');
 const {courtPedestals,newPath,restoreArcana,useCard,ended,dice,choices,chestMultiplier}=await load('data/arcana');
 const {runtime:r,setState}=await load('state/store');
 const {createNewSave}=await load('state/save');
-const {book,enterArcana,scatter,current,warded,tarotDeath,reviveArcana,interactArcana,updateArcana}=await load('engine/leagues/arcana');
+const {book,enterArcana,scatter,current,sceneTrials,warded,tarotDeath,reviveArcana,interactArcana,updateArcana}=await load('engine/leagues/arcana');
 const {getLeagueBonuses}=await load('engine/leagues/shared');
 
 function path(hand=[]){
@@ -383,12 +383,23 @@ test('Judgement summons alongside thunder and Hanged Man stops at walls',()=>{
   assert.equal(waiting.spawned,true);
 });
 
-test('Stars and Sun end immediately with their packs',()=>{
+test('Stars and Sun finish their pending strikes without scheduling another wave',ctx=>{
+  ctx.mock.method(Math,'random',()=>.99);
   for(const name of ['Stars','Sun']){
     const t=activate(name,true);
     assert.ok(t.hazards.length && t.hazards.every(h=>h.time>1));
     for(const m of t.mobs){m.dead=true;tarotDeath(m);}
     assert.ok(t.done);
+    const count=t.hazards.length;
+    Object.assign(current().arena,{x:t.x,y:t.y});
+    Object.assign(r.player,{hp:5000,maxHp:100,es:0,maxEs:0});
+    r.damageLog=[];
+    updateArcana(1.4);
+    assert.equal(t.hazards.length,count);
+    assert.equal(r.damageLog.length,0);
+    updateArcana(.2);
+    assert.deepEqual(r.damageLog.map(e=>e.dmgType),name==='Sun'?['phys','fire']:['phys']);
+    updateArcana(2);
     assert.equal(t.hazards.length,0);
   }
 });
@@ -411,7 +422,8 @@ test('Devil orbs still fire four moving bolts while the pack is alive',()=>{
   assert.ok(!t.done);
 });
 
-test('Devil and Judgement clear one second after the last kill in maps and the Court',()=>{
+test('Devil and Judgement clear one second after the last kill in maps and the Court',ctx=>{
+  ctx.mock.method(Math,'random',()=>.99);
   for(const name of ['Devil','Judgement']) for(const court of [false,true]){
     const t=activate(name,court),a=current().arena;
     if(a) Object.assign(a,{x:t.x,y:t.y});
@@ -427,13 +439,40 @@ test('Devil and Judgement clear one second after the last kill in maps and the C
     if(a) assert.equal(a.phase,'fight');
     updateArcana(.01);
     assert.ok(t.done);
-    assert.equal(t.hazards.length,0);
+    assert.ok(t.hazards.length>0);
+    assert.ok(t.hazards.every(h=>h.kind===(name==='Devil'?'bolt':'thunder')));
     if(a) assert.equal(a.phase,'reward');
     assert.equal(book().notes,notes+(court?0:1));
+    const shot=t.hazards[0],x=shot.x,y=shot.y;
+    updateArcana(.05);
+    if(name==='Devil') assert.deepEqual([shot.x,shot.y],[x+shot.vx*.05,y+shot.vy*.05]);
     updateArcana(2);
+    assert.equal(t.hazards.length,0);
     assert.equal(book().notes,notes+(court?0:1));
   }
 });
+test('late Judgement strikes survive opening the next Court chest',ctx=>{
+  ctx.mock.method(Math,'random',()=>.99);
+  const t=activate('Judgement',true),league=current(),a=league.arena;
+  Object.assign(a,{x:t.x,y:t.y,chests:[2,2]});
+  r.player.x+=90;
+  for(const m of t.mobs){m.dead=true;tarotDeath(m);}
+  updateArcana(1);
+  assert.equal(a.phase,'reward');
+  assert.ok(interactArcana());
+  assert.ok(interactArcana());
+  assert.equal(a.phase,'fight');
+  assert.equal(league.trials.length,1);
+  assert.ok(sceneTrials(league).includes(t));
+  Object.assign(r.player,{x:t.x,hp:5000,maxHp:100,es:0,maxEs:0});
+  r.damageLog=[];
+  updateArcana(.51);
+  assert.equal(r.damageLog.length,1);
+  assert.equal(r.damageLog[0].source,'The Judgement');
+  assert.ok(!sceneTrials(league).includes(t));
+  assert.equal(a.phase,'fight');
+});
+
 test('simultaneous Court trials keep separate last-kill timers',()=>{
   const devil=activate('Devil',true);
   const judgement=activate('Judgement',true);

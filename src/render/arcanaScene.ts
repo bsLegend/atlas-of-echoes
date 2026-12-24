@@ -1,6 +1,6 @@
 import { poseTarotNode } from './tarotNode';
 import { faces, inks } from '../data/arcana';
-import { current, hiddenTarot, warded } from '../engine/leagues/arcana';
+import { current, hiddenTarot, sceneTrials, warded } from '../engine/leagues/arcana';
 import { cardPaint, poseCavalier } from './arcanaModels';
 import { animateArcanaChest, emitArcanaChestFx } from './arcanaChest';
 import { Fire, Glow, Orb, Spark, Star, Trail, glow, type effects } from './astral/fx';
@@ -40,7 +40,7 @@ export function arcanaScene(place:Place,fx:Fx,time:number,dt:number,cardVisible:
       emitArcanaChestFx(fx,tier,x,0.5,y,time,dt,1.26,99);
     }
   }
-  for(const t of league.trials){
+  for(const t of sceneTrials(league)){
     for(const h of t.hazards){
       const f=1-h.time/h.life;
       const color={thunder:'#78baff',star:'#ee70ff',orb:'#ff2038',bolt:'#ff3b4e',comet:'#ff872c'}[h.kind];

@@ -22,10 +22,15 @@ function trial(at:Point,face=pick(faces)){
 }
 type Trial=ReturnType<typeof trial>;
 type Reward=Point & {copy?:boolean};
-type Arena=Point & {rewards:Reward[],chests:number[],index:number,deaths:number,phase:'ready'|'fight'|'reward'|'finished',protection:number};
+type Arena=Point & {lingering?:Trial[],rewards:Reward[],chests:number[],index:number,deaths:number,phase:'ready'|'fight'|'reward'|'finished',protection:number};
 export interface Arcana { trials:Trial[],arena?:Arena }
 export const book=()=>state.arcana ??= {notes:0,hand:[]};
 export const current=()=>runtime.leagues?.arcana;
+// Keep previous chest attacks visible without counting them as current trials.
+export function sceneTrials(league:Arcana){
+  const lingering=league.arena?.lingering;
+  return lingering?.length ? league.trials.concat(lingering) : league.trials;
+}
 export function scatter(points:Point[]){
   runtime.leagues.arcana={trials:points.map(p=>trial(p))};
 }
@@ -74,6 +79,9 @@ function startChest(a:Arena){
   const count=Math.max(0,a.chests[a.index]-1),pool=faces.filter(face=>face!=='Hanged Man');
   if(count) a.phase='fight';
   else revealReward(a);
+  for(const t of current().trials){
+    if(t.done && t.hazards.length) (a.lingering??=[]).push(t);
+  }
   current().trials=Array.from({length:count},(_,i)=>{
     const face=pick(pool);
     pool.splice(pool.indexOf(face),1);
@@ -203,7 +211,6 @@ export function tarotDeath(e:Mob){
 }
 function completeTrial(t:Trial){
   t.done=true;
-  t.hazards=[];
   if(current()?.arena) return;
   const b=book();
   b.notes++;
@@ -221,7 +228,8 @@ function completeTrial(t:Trial){
   notice(msg); saveGame();
 }
 function strike(t:Trial,fraction:number,dmgType='phys'){
-  if(!current()?.trials.includes(t)) return;
+  const league=current();
+  if(!league?.trials.includes(t) && !league?.arena?.lingering?.includes(t)) return;
   const p=runtime.player;
   // Hanged Man can strike before its magic vanguards spawn.
   const floor=t.mobs[0]?.dmg??computeMonsterDamage({
@@ -239,7 +247,7 @@ function hazards(t:Trial,dt:number){
       if(!isWalkable(h.x,h.y)) continue;
       if(dist(h)<27){strike(t,.55);continue;}
     }
-    if(h.time>0){next.push(h);continue;}
+    if(h.time>1e-9){next.push(h);continue;}
     if(h.kind==='orb'){
       for(const [vx,vy] of [[355,0],[-355,0],[0,355],[0,-355]])
         next.push({...h,kind:'bolt',vx,vy,time:2,life:2});
@@ -270,13 +278,13 @@ function chariot(t:Trial,m:Mob,dt:number){
   }
 }
 function tick(t:Trial,dt:number){
-  if(t.time<0||t.done||!current()?.trials.includes(t)) return;
+  if(t.time<0||(t.done&&!t.hazards.length)||!current()?.trials.includes(t)) return;
+  hazards(t,dt);
+  if(t.done||!current()?.trials.includes(t)) return;
   if(t.clearDelay>0){
     t.clearDelay-=dt;
     if(t.clearDelay<=1e-9) return completeTrial(t);
   }
-  hazards(t,dt);
-  if(!current()?.trials.includes(t)) return;
   t.time+=dt;
   const age=t.time-.75,p=runtime.player;
   if(age<0) return;
@@ -334,6 +342,14 @@ export function updateArcana(dt:number){
   if(!league) return;
   const a=league.arena;
   if(a) a.protection-=dt;
+  if(a?.lingering){
+    for(let i=a.lingering.length-1;i>=0;i--){
+      const t=a.lingering[i];
+      hazards(t,dt);
+      if(current()!==league) return;
+      if(!t.hazards.length) a.lingering.splice(i,1);
+    }
+  }
   for(const t of league.trials) tick(t,dt);
   if(current()!==league) return;
   if(a){

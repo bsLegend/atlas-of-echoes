@@ -122,6 +122,7 @@ export const SpriteBank = (() => {
   }
 
   function paintProp(type, variant = 'default') {
+    if (type === 'stash') type = 'chest_closed';
     const key = `${type}|${variant}`;
     if (props.has(key)) return props.get(key);
     if (type === 'navali') {

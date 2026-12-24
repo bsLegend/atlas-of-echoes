@@ -1,5 +1,6 @@
 import { spread } from './ailments';
 import { TILE_SIZE } from '../data/constants';
+import { hideoutFloor } from '../data/hideout';
 import { runtime } from '../state/store';
 import type { Enemy } from '../types';
 
@@ -16,12 +17,19 @@ export function carveArena(r: number) {
 }
 
 export function isWalkable(x: number, y: number) {
+  if (runtime.mode === 'hideout') return hideoutFloor(x, y);
   return isFloor(Math.floor(x / TILE_SIZE), Math.floor(y / TILE_SIZE));
 }
 
 // Walk the tile boundaries in flight order. A fast arrow can cross an entire
 // blocked tile between two walkable endpoints.
 export function projectileWallTime(x:number, y:number, vx:number, vy:number, duration:number) {
+  if (runtime.mode === 'hideout') {
+    const speed = Math.hypot(vx,vy), step = 8/speed;
+    if (!speed) return Infinity;
+    for (let t=step; t<=duration; t+=step) if (!hideoutFloor(x+vx*t,y+vy*t)) return t;
+    return hideoutFloor(x+vx*duration,y+vy*duration) ? Infinity : duration;
+  }
   let col = Math.floor(x/TILE_SIZE), row = Math.floor(y/TILE_SIZE);
   const sx = Math.sign(vx), sy = Math.sign(vy);
   let tx = vx ? ((col + (vx>0 ? 1 : 0))*TILE_SIZE-x)/vx : Infinity;

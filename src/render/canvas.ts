@@ -20,14 +20,16 @@ export function resizeCanvas() {
   if (typeof Engine3D !== 'undefined' && Engine3D.active) Engine3D.resize();
 }
 
-export function setCameraZoom(z) {
-  const clamped = Math.max(0.55, Math.min(1.85, Number(z) || 1));
-  runtime.cam.targetZoom = clamped;
+/** The hideout keeps a zoom of its own and can pull back further than maps. */
+export function setCameraZoom(z, home = runtime.mode === 'hideout') {
+  const clamped = Math.max(home ? 0.42 : 0.55, Math.min(1.85, Number(z) || 1));
+  if (home) runtime.cam.homeZoom = clamped;
+  else runtime.cam.targetZoom = clamped;
   return clamped;
 }
 
 export function adjustCameraZoom(deltaY) {
-  const cur = runtime.cam.targetZoom || 1;
+  const cur = (runtime.mode === 'hideout' ? runtime.cam.homeZoom : runtime.cam.targetZoom) || 1;
   const factor = deltaY < 0 ? 1.12 : (1 / 1.12);
   const z = setCameraZoom(cur * factor);
   savePrefs();

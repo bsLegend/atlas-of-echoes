@@ -209,22 +209,3 @@ export function groundMaterial(renderer, kind: string, mask, width: number, heig
   mat.customProgramCacheKey = () => 'ground' + [look.inlay, look.water, !!look.seal, !!look.sealAt, !!edge, !!edge?.water, !!edge?.water?.thick, edge?.cut, edge?.lower, edge?.ember].join();
   return mat;
 }
-
-/** Lights the painted sanctuary chart: brass reflects, stone stays matte. */
-export function chartMaterial(map) {
-  const mat = new THREE.MeshStandardMaterial({ map, roughness: 1, metalness: 1, envMapIntensity: 1.1 });
-  mat.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, shared);
-    shader.vertexShader = 'varying vec3 vW;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vW=(modelMatrix*vec4(position,1.)).xyz;');
-    shader.fragmentShader = 'varying vec3 vW;uniform float uTime;uniform vec3 uHero;\n' + cloudGLSL + fieldGLSL + shader.fragmentShader
-      .replace('#include <map_fragment>', `#include <map_fragment>
-        vec3 paint=diffuseColor.rgb;float lum=dot(paint,vec3(.3,.6,.1)),brass=smoothstep(.05,.2,(paint.r-paint.b)/(lum+.05)*.5)*smoothstep(.03,.12,lum),blue=smoothstep(.12,.5,(paint.b-paint.r)/(lum+.04))*smoothstep(.06,.2,lum);
-        float cloud=nf(vW.xz*.02);diffuseColor.rgb=paint*(1.25+.5*cloud);`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.42+.4*cloud,.3,brass);')
-      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=brass*.8;')
-      .replace('#include <normal_fragment_maps>', '{float g=dot(texture2D(map,vMapUv).rgb,vec3(1.)),e=.0009;vec2 s=vec2(dot(texture2D(map,vMapUv+vec2(e,0.)).rgb,vec3(1.))-g,g-dot(texture2D(map,vMapUv+vec2(0.,e)).rgb,vec3(1.)));normal=normalize((viewMatrix*vec4(normalize(vec3(-s.x*.4,1.,s.y*-.4)),0.)).xyz);}')
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=paint*(blue*1.5*(.8+.2*sin(uTime*1.3+vW.x*.02))+brass*.12)+paint*fieldAt(vW.xz)*.9;');
-  };
-  mat.customProgramCacheKey = () => 'chart';
-  return mat;
-}

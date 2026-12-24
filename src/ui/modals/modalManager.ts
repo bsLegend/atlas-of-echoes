@@ -42,6 +42,7 @@ import { renderStatsModal } from './statsModal';
 import { renderTreeCanvas, discardTreeChanges } from './treeModal';
 
 import { renderCollection } from './divinationModal';
+import { renderStash } from './stashModal';
 import { renderVendorModal } from './vendorModal';
 
 
@@ -52,7 +53,7 @@ function leavingTree(next?: string) {
 }
 
 export function openModal(id) {
-  if ((id === 'hideout' || id === 'navali') && runtime.mode !== 'hideout') return;
+  if ((id === 'hideout' || id === 'navali' || id === 'stash') && runtime.mode !== 'hideout') return;
   if (id === 'map') id = mapDeviceView();
   leavingTree(id);
   clearRift();
@@ -98,6 +99,7 @@ export function openModal(id) {
     renderCollection();
   }
   if (id === 'vendor') renderVendorModal();
+  if (id === 'stash') renderStash();
   if (id === 'atlas') openAtlasModal();
   if (id === 'ritual') renderRitualModal();
   if (id === 'expedition') renderExpeditionModal();

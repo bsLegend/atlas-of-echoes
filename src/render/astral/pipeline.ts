@@ -19,8 +19,18 @@ void main(){gl_FragColor=vec4(tap(vec2(0.))*.25+(tap(vec2(-1.1,-1.1))+tap(vec2(1
 const up = `uniform sampler2D tS,tB;uniform vec2 uPx;void main(){vec3 c=texture2D(tS,vUv).rgb*4.;
  c+=(texture2D(tS,vUv+vec2(uPx.x,0.)).rgb+texture2D(tS,vUv-vec2(uPx.x,0.)).rgb+texture2D(tS,vUv+vec2(0.,uPx.y)).rgb+texture2D(tS,vUv-vec2(0.,uPx.y)).rgb)*2.;
  c+=texture2D(tS,vUv+uPx).rgb+texture2D(tS,vUv-uPx).rgb+texture2D(tS,vUv+uPx*vec2(1.,-1.)).rgb+texture2D(tS,vUv+uPx*vec2(-1.,1.)).rgb;gl_FragColor=vec4(texture2D(tB,vUv).rgb+c/16.,1.);}`;
-const grade = `uniform sampler2D tC,tB,tO,tD;uniform mat4 uIVP;uniform float uAO,uBloom,uBright,uColor,uTime,uMist,uFar,uFade,uVig;uniform vec3 uFogC,uMistC,uShade,uHero;
+const grade = `uniform sampler2D tC,tB,tO,tD;uniform mat4 uIVP;uniform float uAO,uBloom,uBright,uColor,uTime,uMist,uFar,uFade,uVig,uSea,uLight;uniform vec3 uEye,uFogC,uMistC,uShade,uHero;
 ${noiseGLSL}${cloudGLSL}
+// Moonlit fog bank on the sea around the hideout. Its top rises towards the horizon, where it swallows the edge of the sky.
+vec3 seaFog(vec3 c,vec3 p){
+ vec3 d=normalize(p-uEye);float far=min(length(p-uEye),d.z<0.?(-1620.-uEye.z)/d.z:7000.),near=d.y<0.?max(0.,(170.-uEye.y)/d.y):0.,through=1.;vec3 lit=vec3(0.);
+ float st=max(0.,far-near)/16.,jit=h21(gl_FragCoord.xy);
+ for(int i=0;i<16;i++){vec3 q=uEye+d*(near+st*(float(i)+jit));float away=smoothstep(200.,-1500.,q.z),top=70.+120.*away*away;
+  float n=nf(q.xz*.0011+vec2(uTime*.006,uTime*.003)),m=ng(q.xz*.0034+vec2(-uTime*.012,q.y*.0016+uTime*.005)),h=max(0.,q.y+450.)-(n-.5)*330.-(m-.5)*150.;
+  float a=1.-exp(-st*.0108*(.6+1.5*away)*uSea*exp(-max(h,0.)/top)*smoothstep(150.,-60.,q.y));
+  vec3 tone=mix(vec3(.026,.042,.085),vec3(.15,.19,.29),clamp(.2+h/(top*2.6)+(m-.5)*1.3+(n-.5)*.7,0.,1.));tone+=vec3(.05,.012,.045)*away*n;
+  lit+=tone*a*through;through*=1.-a;}
+ return c*through+lit;}
 vec3 aces(vec3 x){x*=.62;return clamp(x*(2.51*x+.03)/(x*(2.43*x+.59)+.14),0.,1.);}
 void main(){vec3 c=texture2D(tC,vUv).rgb;float d=texture2D(tD,vUv).r;vec4 w=uIVP*vec4(vec3(vUv,d)*2.-1.,1.);vec3 p=w.xyz/w.w;
  if(d<.9999){
@@ -29,6 +39,7 @@ void main(){vec3 c=texture2D(tC,vUv).rgb;float d=texture2D(tD,vUv).r;vec4 w=uIVP
   float mi=nf(p.xz*.0052+vec2(uTime*.03,uTime*.012))*ng(p.xz*.013-vec2(uTime*.05,0.))*2.6;
   c+=uMistC*uMist*mi*exp(-max(p.y,0.)*.045)*(.3+.7*smoothstep(80.,520.,r));
  }
+ if(uSea>0.)c=seaFog(c,p);
  c+=texture2D(tB,vUv).rgb*uBloom;c*=uBright;
  // Keep the hue of very bright effects while they roll off to white.
  float pk=max(c.r,max(c.g,c.b));vec3 hp=c/max(pk,1e-4)*aces(vec3(pk)).r;c=mix(aces(c),hp,.68*smoothstep(.5,2.5,pk));c=mix(c,vec3(1.),smoothstep(5.,26.,pk)*.8);
@@ -36,15 +47,17 @@ void main(){vec3 c=texture2D(tC,vUv).rgb;float d=texture2D(tD,vUv).r;vec4 w=uIVP
  c=clamp(c,0.,1.);c=mix(c,c*c*(3.-2.*c),.3);
  vec2 v=vUv-.5;c*=1.-uVig*smoothstep(.22,.95,length(v*vec2(1.,.86))*1.25);
  c=mix(c*12.92,1.055*pow(max(c,vec3(0.)),vec3(1./2.4))-.055,step(.0031308,c));
- c+=(h21(gl_FragCoord.xy+fract(uTime)*91.)-.5)*.012;gl_FragColor=vec4(c,1.);}`;
+ c+=(h21(gl_FragCoord.xy+fract(uTime)*91.)-.5)*.012;gl_FragColor=vec4(c*uLight,1.);}`;
 
-export interface Atmosphere { fog: any; mist: any; shade: any; mistAmount: number; far: number; fade: number; vignette: number }
+export interface Atmosphere { fog: any; mist: any; shade: any; mistAmount: number; far: number; fade: number; vignette: number;
+  /** Fog on the sea around the hideout, and overall brightness for fades. */
+  sea: number; light: number }
 export function postPipeline(renderer) {
   const v = value => ({ value }), px = () => v(new THREE.Vector2());
   const half = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false };
   const mAO = screenPass(contact, { tD: v(null), uIP: v(null), uP: v(null), uPx: px(), uR: v(20) }), mBlur = screenPass(blur, { tS: v(null), uPx: px() });
   const mDown = screenPass(down, { tS: v(null), uPx: px(), uT: v(0) }), mUp = screenPass(up, { tS: v(null), tB: v(null), uPx: px() });
-  const mGrade = screenPass(grade, { tC: v(null), tB: v(null), tO: v(null), tD: v(null), uIVP: v(new THREE.Matrix4()), uAO: v(1), uBloom: v(.8), uBright: v(1.24), uColor: v(1.04), uMist: v(.12), uFar: v(900), uFade: v(.9), uVig: v(.45),
+  const mGrade = screenPass(grade, { tC: v(null), tB: v(null), tO: v(null), tD: v(null), uIVP: v(new THREE.Matrix4()), uAO: v(1), uBloom: v(.8), uBright: v(1.24), uColor: v(1.04), uMist: v(.12), uFar: v(900), uFade: v(.9), uVig: v(.45), uSea: v(0), uLight: v(1), uEye: v(new THREE.Vector3()),
     uFogC: v(new THREE.Color()), uMistC: v(new THREE.Color()), uShade: v(new THREE.Color()), uTime: shared.uTime, uHero: shared.uHero, uNoise: shared.uNoise });
   let main, aoA, aoB, mips = [], ups = [], tier: Tier, warm;
   const each = f => [main, aoA, aoB, ...mips, ...ups].forEach(t => t && f(t));
@@ -88,6 +101,7 @@ export function postPipeline(renderer) {
       u.tC.value = main.texture; u.tB.value = from.texture; u.tO.value = aoB.texture; u.tD.value = depth; u.uAO.value = tier.contact ? .85 : 0;
       u.uIVP.value.multiplyMatrices(cam.matrixWorld, cam.projectionMatrixInverse);
       u.uFogC.value.copy(air.fog); u.uMistC.value.copy(air.mist); u.uShade.value.copy(air.shade); u.uMist.value = air.mistAmount * graphics.mist; u.uFar.value = air.far; u.uFade.value = air.fade; u.uVig.value = air.vignette * graphics.vignette;
+      u.uSea.value = air.sea * graphics.mist; u.uLight.value = air.light; u.uEye.value.setFromMatrixPosition(cam.matrixWorld);
       drawScreen(renderer, mGrade, null);
     }
   };

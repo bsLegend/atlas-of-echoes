@@ -90,6 +90,7 @@ export function enterHideout() {
   resetDummyDps();
   const st = getPlayerStats();
   runtime.player.x = runtime.player.y = hideoutCenter;
+  runtime.cam.zoom = runtime.cam.homeZoom;
   runtime.player.hp = runtime.player.maxHp = st.maxHp;
   runtime.player.es = runtime.player.maxEs = st.maxEs;
   runtime.player.mp = runtime.player.maxMp = st.effectiveMaxMp;

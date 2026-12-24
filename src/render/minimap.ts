@@ -1,6 +1,6 @@
 import { uniqueDropStyle } from './uniqueStyle';
 import { simulation } from '../engine/clock';
-import { stationColors } from './sanctuary';
+import { floorPlan, planArea, stationColors } from './sanctuary';
 import { TILE_SIZE } from '../data/constants';
 
 import { CURRENCIES } from '../data/currencies';
@@ -130,18 +130,24 @@ export function renderMinimap() {
   miniCtx.fillStyle = '#06080e'; miniCtx.fillRect(0, 0, mw, mh);
   if (!runtime.grid || !runtime.explored || !runtime.mapW || !runtime.mapH) return;
   const zoom = runtime.minimapZoom || 1;
-  const sc = (mw / runtime.mapW) * zoom;
+  const home = runtime.mode === 'hideout';
+  const sc = (mw / (home ? planArea.width / TILE_SIZE : runtime.mapW)) * zoom;
   const mapPxW = runtime.mapW * sc;
   const mapPxH = runtime.mapH * sc;
   const ptx = runtime.player.x / TILE_SIZE;
   const pty = runtime.player.y / TILE_SIZE;
-  const ox = mapPxW <= mw ? (mw - mapPxW) / 2 : Math.min(0, Math.max(mw - mapPxW, mw / 2 - ptx * sc));
-  const oy = mapPxH <= mh ? (mh - mapPxH) / 2 : Math.min(0, Math.max(mh - mapPxH, mh / 2 - pty * sc));
+  // The hideout reaches past its tiles, so its painted plan is centred instead.
+  const ox = home ? mw / 2 - (zoom > 1 ? ptx : (planArea.x + planArea.width / 2) / TILE_SIZE) * sc : mapPxW <= mw ? (mw - mapPxW) / 2 : Math.min(0, Math.max(mw - mapPxW, mw / 2 - ptx * sc));
+  const oy = home ? mh / 2 - (zoom > 1 ? pty : (planArea.y + planArea.height / 2) / TILE_SIZE) * sc : mapPxH <= mh ? (mh - mapPxH) / 2 : Math.min(0, Math.max(mh - mapPxH, mh / 2 - pty * sc));
   const toMx = (wx: number) => ox + (wx / TILE_SIZE) * sc;
   const toMy = (wy: number) => oy + (wy / TILE_SIZE) * sc;
   const inBounds = (mx: number, my: number) => mx >= -8 && mx <= mw + 8 && my >= -8 && my <= mh + 8;
 
-  if (zoom < 1) {
+  if (home) {
+    miniCtx.globalAlpha = .7;
+    miniCtx.drawImage(floorPlan(), toMx(planArea.x), toMy(planArea.y), planArea.width / TILE_SIZE * sc, planArea.height / TILE_SIZE * sc);
+    miniCtx.globalAlpha = 1;
+  } else if (zoom < 1) {
     miniCtx.strokeStyle = 'rgba(51,65,85,0.65)';
     miniCtx.lineWidth = 1;
     miniCtx.strokeRect(ox, oy, mapPxW, mapPxH);
@@ -154,7 +160,7 @@ export function renderMinimap() {
   const startY = Math.max(0, Math.floor(-oy / sc / step) * step);
   const endY = Math.min(runtime.mapH - 1, Math.ceil((mh - oy) / sc));
   const tileDraw = Math.max(1.6, sc * step);
-  for (let y = startY; y <= endY; y += step) {
+  if (!home) for (let y = startY; y <= endY; y += step) {
     for (let x = startX; x <= endX; x += step) {
       if (runtime.explored[y * runtime.mapW + x] && runtime.grid[y * runtime.mapW + x]) {
         miniCtx.fillRect(ox + x * sc, oy + y * sc, tileDraw, tileDraw);
@@ -290,7 +296,11 @@ export function renderTabOverlay() {
   const oy = anchorY - pty * sc;
   ctx.save();
   ctx.globalAlpha *= runtime.minimapOpacity ?? 1;
-  for (let y=0; y<runtime.mapH; y++) {
+  if (runtime.mode === 'hideout') {
+    ctx.globalAlpha *= .6;
+    ctx.drawImage(floorPlan(), ox + planArea.x / TILE_SIZE * sc, oy + planArea.y / TILE_SIZE * sc, planArea.width / TILE_SIZE * sc, planArea.height / TILE_SIZE * sc);
+    ctx.globalAlpha /= .6;
+  } else for (let y=0; y<runtime.mapH; y++) {
     const py = oy + y * sc;
     if (py + sc < 0 || py > ch) continue;
     for (let x=0; x<runtime.mapW; x++) {

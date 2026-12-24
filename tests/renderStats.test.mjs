@@ -31,7 +31,7 @@ test('minimap retains its canvas between ticks and refreshes on zoom and map cha
   const {renderMinimap}=await load('render/minimap');
   const {miniCtx}=await load('render/canvas');
   setup();
-  r.mode='hideout';
+  r.mode='map';
   r.minimapZoom=1;
   let fills=0;
   Object.assign(miniCtx,{fillRect(){fills++;},save(){},restore(){},measureText(){return {width:24};},fillText(){}});

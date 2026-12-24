@@ -74,7 +74,7 @@ const createRuntime = (): RuntimeState => ({
   enemies: [], totalMapMobs: 0,
   projectiles: [], enemyProjs: [], hazards: [], effects: [], particles: [], floaters: [], groundLoot: [], props: [],
   spatial: new Map(),
-  cam: { x:0, y:0, zoom:1, targetZoom:1 },
+  cam: { x:0, y:0, zoom:1, targetZoom:1, homeZoom:.55 },
   mouse: { x:0, y:0, wx:0, wy:0, left:false, right:false },
   keys: {},
   skillCds: {}, skillCdMax: {}, skillCharges: {}, skillChargeMax: {}, skillChargeUseLock: {}, movementGlobalCooldown: 0, movementGlobalCooldownMax: 0, resoluteReduction: 0,

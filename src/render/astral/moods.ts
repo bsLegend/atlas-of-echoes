@@ -24,7 +24,7 @@ const evening: Mood = { key: '#ffc684', power: 2.9, from: low, sky: '#8a7c90', b
 const candlelit: Mood = { key: '#ffcfa4', power: 1.7, from: high, sky: '#6c6464', bounce: '#2c211b', fill: .6, shade: '#221c1c', fog: '#0c0808', mist: '#ffc498', haze: .06, lamp: 1.2 };
 
 export const moods: Record<string, Mood> = {
-  hideout: { ...moon, power: 1.9, fill: .9, haze: .03 },
+  hideout: { ...moon, key: '#e2e4ea', sky: '#646e88', bounce: '#38342f', shade: '#1a2236', from: [-560, 640, -330], power: 2.8, fill: .9, haze: .02 },
   dunes: desert,
   mesa: { ...sunset, key: '#ffd8b4', power: 3.4, sky: '#98949c' },
   canyon: sunset,

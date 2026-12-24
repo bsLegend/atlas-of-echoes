@@ -26,7 +26,7 @@ const sections: [string, Row[]][] = [
     ['blueLight', 'Blue light filter', 'Warms the whole screen, menus included, for playing at night.', [0, 100]]
   ]],
   ['Hideout', [
-    ['hideoutCam', 'Camera angle', 'Low values show the horizon. 100% is the angle used in maps. Only affects the hideout.', [0, 100]]
+    ['homeCam', 'Camera angle', '0% looks across the sea to the horizon. 100% is the angle used in maps. Only affects the hideout.', [0, 100]]
   ]],
   ['Performance', [
     ['fps', 'Frame rate limit', 'A limit lowers heat and fan noise.', [[0, 'Unlimited'], ...[60, 90, 120, 144, 165, 240].map((n): [number, string] => [n, n + ' FPS'])]]

@@ -376,6 +376,25 @@
       </div>
     </div>
 
+    <div id="modal-stash" class="modal-box hidden arpg-panel max-w-6xl w-full p-5" role="dialog" aria-labelledby="stashTitle">
+      <div class="flex items-center justify-between mb-3">
+        <h2 id="stashTitle" class="font-arpg text-xl font-bold">Stash</h2>
+        <button data-action="close-modal" class="arpg-btn px-3 py-1 text-xs">Close <span data-key-hint="close">[Esc]</span></button>
+      </div>
+      <div class="stash-panes">
+        <section aria-labelledby="stashStored">
+          <h3 class="text-sm font-semibold text-amber-200"><span id="stashStored">Stored</span> (<span id="stashCount">0</span>)</h3>
+          <div id="stashGrid" class="stash-grid"></div>
+        </section>
+        <section aria-labelledby="stashBackpack">
+          <h3 class="text-sm font-semibold text-amber-200"><span id="stashBackpack">Backpack</span> (<span id="stashBagCount">0</span>)
+            <button data-action="stash-all" class="arpg-btn float-right px-2 py-0.5 text-[11px] text-cyan-200">Store all unlocked</button></h3>
+          <div id="stashBag" class="stash-grid"></div>
+        </section>
+      </div>
+      <p id="stashNote" class="text-xs text-slate-300 mt-2" role="status">Click an item to move it.</p>
+    </div>
+
     <div id="modal-mirage" class="modal-box hidden arpg-panel max-w-md w-full p-6 text-center overflow-y-auto" role="dialog" aria-labelledby="mirageTitle">
       <h2 id="mirageTitle" class="font-arpg text-xl font-bold">The Djinn’s Wish</h2>
       <p class="text-sm text-slate-300 mt-3">Enter a copy of this map with its modifiers. Defeat the djinn’s wardens to open the return portal.</p>

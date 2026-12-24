@@ -116,7 +116,7 @@ test('wrong hats stun and shield, the large hat clears its own trial without are
   assert.equal(s.arcana.notes,0);
   for(let i=1;i<=5;i++) assert.equal(reviveArcana(),i<5);
 });
-function activate(face){
+function activate(face,arena=false){
   const s=createNewSave('berserker');setState(s);
   Object.assign(r,{mode:'map',mapW:24,mapH:24,grid:new Uint8Array(24*24).fill(1),mapTier:1,monsterLevel:5,mapStats:{},enemies:[]});
   Object.assign(r.player,{x:768,y:768,stunT:0});
@@ -124,9 +124,38 @@ function activate(face){
   const t=current().trials[0];
   t.face=face;
   assert.ok(interactArcana());
+  if(arena) current().arena={phase:'fight',chests:[2],index:0,deaths:0,protection:0};
   updateArcana(.76);
   return t;
 }
+
+test('map cards add eight enemies while Court packs and special roles stay fixed',()=>{
+  for(const [face,base] of [['Stars',8],['Magician',4],['Chariot',4],['Emperor',1]]){
+    const map=activate(face);
+    assert.equal(r.enemies.length,base+8);
+    assert.equal(map.mobs.length,face==='Stars'?16:base);
+    assert.equal(activate(face,true).mobs.length,base);
+    assert.equal(r.enemies.length,base);
+  }
+});
+
+test('Stars marks successive player positions and resolves them in order',()=>{
+  const t=activate('Stars');
+  assert.equal(t.hazards.length,1);
+  const first=t.hazards[0];
+  r.player.x+=160;
+  updateArcana(.35);
+  assert.equal(t.hazards.length,1);
+  updateArcana(.03);
+  const second=t.hazards[1];
+  r.player.y+=180;
+  updateArcana(.38);
+  assert.deepEqual(t.hazards.map(h=>[h.x,h.y]),[[768,768],[928,768],[928,948]]);
+  updateArcana(.4);
+  updateArcana(.4);
+  assert.ok(!t.hazards.includes(first));
+  assert.equal(t.hazards[0],second);
+});
 
 test('riders lock a charge direction, rest for 2.5 seconds and rearm',()=>{
   const t=activate('Chariot');
@@ -148,9 +177,9 @@ test('Judgement resolves before enemies spawn and Hanged Man stops at walls',()=
   r.player.x=90;
   updateArcana(3.7);
   assert.equal(t.hazards.length,0);
-  assert.equal(t.mobs.length,8);
+  assert.equal(t.mobs.length,16);
   const h=activate('Hanged Man');
-  assert.equal(h.mobs.length,8);
+  assert.equal(h.mobs.length,16);
   scatter([{x:768,y:768}]);
   const waiting=current().trials[0];
   waiting.face='Hanged Man';
@@ -174,7 +203,7 @@ test('the last Devil leaves a timed four-way burst while Stars and Sun end with 
     updateArcana(.99);
     assert.ok(t.hazards.every(h=>h.kind==='orb'));
     updateArcana(.02);
-    assert.equal(t.hazards.length,32);
+    assert.equal(t.hazards.length,64);
     assert.equal(new Set(t.hazards.map(h=>h.vx+','+h.vy)).size,4);
   }
 });

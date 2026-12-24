@@ -108,11 +108,19 @@ function summon(t:Trial){
   t.spawned=true;
   const hat=t.face==='Magician',rider=t.face==='Chariot',boss=t.face==='Emperor';
   const n=boss?1:hat||rider?4:8,large=Math.floor(Math.random()*4);
-  for(let i=0;i<n;i++){
-    const angle=i*2*Math.PI/n;
-    let r=boss?0:hat?112:rider?205:95;
+  // Map trials get a staggered outer ring. Keep the Court's simultaneous packs small.
+  const count=current()?.arena?n:n+8;
+  for(let i=0;i<count;i++){
+    const outer=i>=n;
+    const angle=outer?(i-n+.5)*Math.PI/4:i*2*Math.PI/n;
+    let r=outer?160:boss?0:hat?112:rider?205:95;
     let q=offset(t,angle,r);
     while(r>0&&!isWalkable(q.x,q.y)) q=offset(t,angle,r=Math.max(0,r-16));
+    // Extra guards must not become decoy hats, charging riders or additional Emperors.
+    if(outer && (hat||rider||boss)){
+      spawnLeagueMob(q.x,q.y,'vanguard','magic',{customName:'Arcana Guard'});
+      continue;
+    }
     const mob=spawnLeagueMob(q.x,q.y,'vanguard','magic',{customName:hat?'Top Hat':rider?'Charioteer':'The '+t.face,
       isLeagueBoss:boss,bodyScale:boss?1.38:undefined,tarot:t,large:hat&&i===large,stationaryTarot:hat||rider||boss,charge:0,rest:0,aim:0});
     t.mobs.push(mob as Mob);
@@ -249,8 +257,8 @@ function tick(t:Trial,dt:number){
   if(age<t.next) return;
   if(t.face==='Stars'){
     warn(t,p,'star',95,1.55);
-    for(let i=0;i<4;i++) warn(t,offset(p,i*Math.PI/2+age,185),'star',75,1.55);
-    t.next=age+1.85;
+    // Sample a fresh position for each strike, then leave its warning fixed.
+    t.next=age+.37;
   }
   if(t.face==='Sun'){
     for(let i=0;i<6;i++) warn(t,offset(t,Math.random()*Math.PI*2,Math.random()*360),'comet',60,1.45);

@@ -459,10 +459,11 @@ export function initDelegation(): void {
 
   document.addEventListener('contextmenu', (e) => {
     const target = e.target instanceof Element ? e.target : null;
+    // Keep the browser menu only where it is useful: copy/paste in text fields.
+    if (!target?.closest('textarea, input:not([type="range"], [type="checkbox"], [type="radio"], [type="color"])')) e.preventDefault();
     const el = target?.closest('[data-context]') as HTMLElement | null;
     if (!el) return;
     if (el.dataset.context === 'unequip-item') {
-      e.preventDefault();
       unequipItem(el.dataset.slot || '');
     }
   });

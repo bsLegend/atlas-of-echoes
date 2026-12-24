@@ -167,8 +167,8 @@ function coffer(tier:number){
   return k.finish(.36);
 }
 
-export function destinyCourt(chests:number[]){
-  const group=new THREE.Group(),{model,fires}=masonry(),lady=lucia();
+export function destinyCourt(chests:number[],ready=()=>{}){
+  const group=new THREE.Group(),{model,fires}=masonry(),lady=lucia(ready);
   group.add(firmament(),dial(),model,lady.group);
   model.children[0].material.color.setScalar(.52);
   const templates=new Map<number,ReturnType<typeof coffer>>();
@@ -180,13 +180,17 @@ export function destinyCourt(chests:number[]){
     group.add(chest);
     return {chest,tint:glow(inks[tier]),...at};
   });
-  const diePosition=new THREE.Vector3();
+  const diePosition=new THREE.Vector3(),starPosition=new THREE.Vector3();
   return {group,update(t:number,dt:number,fx:ReturnType<typeof effects>,index:number){
     const center=group.position;
     lady.update(t);
     const amber=glow('#ffcd75');
     const die=lady.die.getWorldPosition(diePosition);
     fx.sprite(Glow,die.x,die.y,die.z,89,amber,.32);
+    if(lady.figure.children.length) lady.stars.forEach((p,i)=>{
+      const s=starPosition.copy(p).applyMatrix4(lady.figure.matrixWorld);
+      fx.sprite(Star,s.x,s.y,s.z,17+(i%3)*4,amber,.6+.35*Math.sin(t*1.7+i*2.3));
+    });
     for(let i=0;i<28;i++){
       const a=i*2.4,r=143+(i*137)%540;
       const intensity=Math.max(0,Math.sin(t*1.9+i*1.83))**6;

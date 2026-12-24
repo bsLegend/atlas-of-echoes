@@ -11,7 +11,7 @@ Atlas of Echoes is a single-player 3D ARPG inspired by *Path of Exile* and *Torc
 
 ## Features
 
-- **Builds:** Six classes with 18 ascendancies, a passive tree of more than 600 nodes, and active skills, auras, curses, brands and totems customized with support gems.
+- **Builds:** Six classes with 18 ascendancies, a passive tree of more than 1200 nodes, and active skills, auras, curses, brands and totems customized with support gems.
 - **Maps:** 20 maps across 16 tiers. Use currency to add modifiers that raise both danger and rewards.
 - **Encounters:** Breach, Abyss, Ritual, Legion, Expedition, Delirium, Afterlight, Outlaw, Overrealm, Mirage, Arcana and Rogue Exiles. The Atlas tree lets you specialize in your favorites.
 - **Loot and crafting:** Hundreds of uniques, crafting orbs, a crafting bench, jewels, divination cards and a configurable loot filter.

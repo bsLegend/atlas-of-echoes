@@ -1,4 +1,4 @@
-import { chestMultiplier, dice, faces, pick, randomCard, upgradeCard, ended, suits } from '../../data/arcana';
+import { TAROT_PATH_COST, chestMultiplier, dice, faces, pick, randomCard, upgradeCard, ended, suits } from '../../data/arcana';
 import { runtime, state } from '../../state/store';
 import { saveGame } from '../../state/save';
 import { showLootBanner, updateHUD } from '../../ui/hud';
@@ -169,7 +169,7 @@ export function tarotDeath(e:Mob){
   if(current()?.arena) return;
   const b=book();
   b.notes++;
-  let msg='+1 Note of Arcana · '+b.notes+'/30';
+  let msg='+1 Note of Arcana · '+b.notes+'/'+TAROT_PATH_COST;
   const lb=getLeagueBonuses();
   function deal(chance:number,draw:()=>string){
     if(b.hand.length>=10 || !chance || Math.random()>=chance) return;

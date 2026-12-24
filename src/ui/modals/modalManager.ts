@@ -1,3 +1,4 @@
+import { TAROT_PATH_COST } from '../../data/arcana';
 import { renderArcana } from './arcanaModal';
 import { renderControls } from './controlsModal';
 import { renderGraphics } from './graphicsModal';
@@ -91,7 +92,7 @@ export function openModal(id) {
   }
   if (id === 'map') {
     const arcana = state.arcana;
-    document.getElementById('arcanaButton').textContent = arcana?.path ? '✧ Resume Tarot Path' : '✧ Tarot Path · '+(arcana?.notes || 0)+'/30';
+    document.getElementById('arcanaButton').textContent = arcana?.path ? '✧ Resume Tarot Path' : '✧ Tarot Path · '+(arcana?.notes || 0)+'/'+TAROT_PATH_COST;
     renderMapModal();
     if (state.secretRealm && !state.secretRealm.seen && runtime.mode === 'hideout') revealRift();
   }

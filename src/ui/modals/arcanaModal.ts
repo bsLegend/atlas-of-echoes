@@ -1,4 +1,4 @@
-import { choices,dice,ended,newPath,pick,suits,useCard,type Path } from '../../data/arcana';
+import { TAROT_PATH_COST,choices,dice,ended,newPath,pick,suits,useCard,type Path } from '../../data/arcana';
 import { book,enterArcana } from '../../engine/leagues/arcana';
 import { getLeagueBonuses } from '../../engine/leagues/shared';
 import { runtime } from '../../state/store';
@@ -57,13 +57,15 @@ function gallery(p:Path){
   }).join('')}</ol></aside>`;
 }
 
+const costLabel=TAROT_PATH_COST+' '+(TAROT_PATH_COST===1?'Note':'Notes');
+
 function intro(notes:number){
   return `<div class="acIntro"><img src="./assets/pets/lucia_arcana.png" alt="Lucia, Fool of Fate">
     <article><small>✦ &nbsp; ARCANA &nbsp; ✦</small><h3>The Court of Destiny</h3>
-    <p>Win Tarot Trials in maps to collect Notes of Arcana. Spend 30 Notes to enter the path with two lives.</p>
+    <p>Win Tarot Trials in maps to collect Notes of Arcana. Spend ${costLabel} of Arcana to enter the path with two lives.</p>
     <p>Land on a chest to claim it. Match a card to its colour to upgrade it. Broken hearts cost one life.</p>
     <p>Reach the final space or lose your last heart to fight for your chests. Five deaths end the arena.</p>
-    <meter min="0" max="30" value="${Math.min(30,notes)}"></meter><small>${notes} / 30 Notes of Arcana</small></article></div>`;
+    <meter min="0" max="${TAROT_PATH_COST}" value="${Math.min(TAROT_PATH_COST,notes)}"></meter><small>Notes of Arcana · ${notes} / ${TAROT_PATH_COST}</small></article></div>`;
 }
 
 function moveToken(root:HTMLElement,from:number,to:number){
@@ -91,7 +93,7 @@ export function renderArcana(selected=-1,gifts=0,from?:number){
   const targets=!p||done?[]:(dice.includes(card)?choices(card):[p.die])
     .filter(n=>n>0||p.pos>0).map(n=>Math.max(0,Math.min(75,p.pos+n))).filter(i=>i!==p.pos);
   const controls=runtime.mode!=='hideout'?'Return to the hideout to play.':
-    !p?button('start','Begin · 30 Notes',b.notes<30):done?button('arena','Enter Court') :
+    !p?button('start','Begin · '+costLabel,b.notes<TAROT_PATH_COST):done?button('arena','Enter Court') :
       button('roll',die(String(p.die))+'<span>Move '+p.die+'</span>',false,'acDie');
   const hand=b.hand.map((c,i)=>button('select '+i,art(c),false,
     'acCard '+(i===selected?'acActive ':'')+(i>=b.hand.length-gifts?'acGift':''))).join('');
@@ -122,8 +124,8 @@ export function arcanaAction(arg:string){
   if(runtime.mode!=='hideout') return;
   const from=b.path?.pos;
   let gifts=0;
-  if(action==='start'&&!b.path&&b.notes>=30){
-    b.notes-=30;b.path=newPath(getLeagueBonuses().arcanaAscend);
+  if(action==='start'&&!b.path&&b.notes>=TAROT_PATH_COST){
+    b.notes-=TAROT_PATH_COST;b.path=newPath(getLeagueBonuses().arcanaAscend);
     gifts=Math.min(10-b.hand.length,getLeagueBonuses().arcanaRank);
     for(let k=0;k<gifts;k++) b.hand.push(pick(dice));
   } else if(action==='arena'&&b.path&&ended(b.path)){

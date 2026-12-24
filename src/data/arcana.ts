@@ -1,3 +1,4 @@
+export const TAROT_PATH_COST: number = 1; // Temporary testing cost. Normally 30 Notes.
 export const faces = ['Magician','Chariot','Hermit','Emperor','Devil','Hanged Man','Stars','Judgement','Sun'] as const;
 export const suits = ['Green','Blue','Purple','Gold','Red','Rainbow'];
 export const inks = ['#52eb98','#5ccaff','#cd8cff','#ffcf55','#ff506a','#8bfff6'];

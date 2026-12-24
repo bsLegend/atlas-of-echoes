@@ -66,6 +66,8 @@ export function court(ready: () => void): Court {
       }),
     );
     o.position.set(x, y, z);
+    // Below every other transparent surface. Sorted by distance, it would paint over orbs behind its centre.
+    o.renderOrder = -1;
     o.receiveShadow = true;
     add(o);
     return o;

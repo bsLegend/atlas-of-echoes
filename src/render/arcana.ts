@@ -95,7 +95,7 @@ export function drawArcana(projected:boolean){
           c.fillStyle='#160c21';c.fillRect(q.x-23,q.y-3,46,6);
           c.fillStyle=warded(m)?'#ac91fe':'#e14357';c.fillRect(q.x-22,q.y-2,44*m.hp/m.maxHp,4);
         }
-        if(t.face==='Chariot') label(pos(m,117),m.rest>0?m.rest.toFixed(1)+'s':'Immune',m.rest>0?'#64fccc':'#ff9393');
+        if(t.face==='Chariot' && warded(m)) label(pos(m,117),'Immune','#ff9393');
         if(t.face==='Magician' && t.shield>0) label(pos(m,100),'Immune');
       }
       continue;
@@ -140,7 +140,7 @@ export function drawArcana(projected:boolean){
         } else if(t.face==='Chariot'){
           if(m.aim>0) beam(m,m.angle,451,'#ff1837');
           sprite(m,1,92,Math.cos(m.angle)<0);
-          label(pos(m,96),m.rest>0?m.rest.toFixed(1)+'s':'Immune',m.rest>0?'#64fccc':'#ff9393');
+          if(warded(m)) label(pos(m,96),'Immune','#ff9393');
         } else if(t.face==='Emperor') for(const angle of [t.angle,t.angle+Math.PI]) beam(m,angle,490,t.time<1.75?'#fff39c':'#ff722f');
         else if(hiddenTarot(m)){
           c.globalAlpha=.12;label(pos(m,20),'♟');c.globalAlpha=1;

@@ -9,6 +9,7 @@ import { dropLootAt } from '../loot';
 import { rebuildSpatial } from '../spatial';
 import { Engine3D } from '../../render/engine3d';
 import { BIOMES } from '../../data/biomes';
+import { computeMonsterDamage } from '../../data/enemyArchetypes';
 import { TILE_SIZE } from '../../data/constants';
 import { computeMapTotals } from '../../data/mapMods';
 
@@ -222,7 +223,11 @@ function completeTrial(t:Trial){
 function strike(t:Trial,fraction:number,dmgType='phys'){
   if(!current()?.trials.includes(t)) return;
   const p=runtime.player;
-  damagePlayer((p.maxHp+p.maxEs)*fraction,false,{dmgType,source:'The '+t.face});
+  // Hanged Man can strike before its magic vanguards spawn.
+  const floor=t.mobs[0]?.dmg??computeMonsterDamage({
+    tier:runtime.mapTier,rarity:'magic',archetype:'melee',mapStats:runtime.mapStats
+  });
+  damagePlayer(Math.max(floor,(p.maxHp+p.maxEs)*fraction),false,{dmgType,source:'The '+t.face});
 }
 function hazards(t:Trial,dt:number){
   t.blastCooldown-=dt;
@@ -308,7 +313,7 @@ function tick(t:Trial,dt:number){
     m.x=t.x; m.y=t.y;
     const dx=p.x-m.x,dy=p.y-m.y;
     if(age>1&&age>=t.next&&dist(m)<490&&Math.abs(dx*Math.sin(t.angle)-dy*Math.cos(t.angle))<27){
-      strike(t,1.45);t.next=age+.55;
+      strike(t,2.9);t.next=age+.55;
     }
   }
   if(age<t.next) return;

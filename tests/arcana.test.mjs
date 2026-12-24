@@ -207,9 +207,9 @@ test('wrong hats stun and shield, the large hat clears its own trial without are
   assert.equal(s.arcana.notes,0);
   for(let i=1;i<=5;i++) assert.equal(reviveArcana(),i<5);
 });
-function activate(face,arena=false){
+function activate(face,arena=false,mapTier=1,mapStats={}){
   const s=createNewSave('berserker');setState(s);
-  Object.assign(r,{mode:'map',mapW:24,mapH:24,grid:new Uint8Array(24*24).fill(1),mapTier:1,monsterLevel:5,mapStats:{},enemies:[]});
+  Object.assign(r,{mode:'map',mapW:24,mapH:24,grid:new Uint8Array(24*24).fill(1),mapTier,monsterLevel:5,mapStats,enemies:[]});
   Object.assign(r.player,{x:768,y:768,stunT:0});
   scatter([{x:768,y:768}]);
   const t=current().trials[0];
@@ -306,7 +306,22 @@ test('Charioteers have five times normal magic vanguard life in both zones',()=>
   }
 });
 
-test('Sun meteor impacts and Emperor beams deal five times their previous damage',ctx=>{
+test('Tarot hits scale up to the trial monster hit including map damage modifiers',ctx=>{
+  ctx.mock.method(Math,'random',()=>.99);
+  for(const face of ['Stars','Emperor']){
+    for(const tier of [8,16,17]){
+      const t=activate(face,false,tier,{dmg:50});
+      Object.assign(r.player,{hp:100000,maxHp:100,es:0,maxEs:0});
+      r.damageLog=[];
+      updateArcana(1.6);
+      assert.ok(t.mobs[0].dmg>290);
+      assert.equal(r.damageLog.length,1);
+      assert.equal(r.damageLog[0].rawDmg,t.mobs[0].dmg);
+    }
+  }
+});
+
+test('Emperor laser doubles while Sun meteor damage stays unchanged above the floor',ctx=>{
   ctx.mock.method(Math,'random',()=>.99);
   for(const face of ['Sun','Emperor']){
     activate(face,true);
@@ -314,7 +329,7 @@ test('Sun meteor impacts and Emperor beams deal five times their previous damage
     r.damageLog=[];
     updateArcana(1.6);
     const hits=r.damageLog.map(e=>[e.dmgType,e.rawDmg]);
-    assert.deepEqual(hits,face==='Sun'?[['phys',120],['fire',175]]:[['phys',145]]);
+    assert.deepEqual(hits,face==='Sun'?[['phys',120],['fire',175]]:[['phys',290]]);
   }
 });
 

@@ -35,8 +35,8 @@ test('four Overrealm floors and the keeper return remaining drops and replay the
   t.mock.method(audio, 'playDrop', (...args) => sounds.push(args));
   t.mock.method(audio, 'playT1Drop', () => sounds.push(['T1']));
   const gear = [
-    { rarity:'unique', utier:1 }, { rarity:'rare', lootTier:2 },
-    { rarity:'rare', lootTier:1 }, { rarity:'unique', utier:3 }
+    { rarity:'unique', utier:1 }, { rarity:'rare', lootTier:4 },
+    { rarity:'rare', lootTier:5 }, { rarity:'unique', utier:3 }
   ];
   const items = [];
   for (let floor = 1; floor <= 4; floor++) {

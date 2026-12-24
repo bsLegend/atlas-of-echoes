@@ -46,8 +46,8 @@ export function dropAbyssChestHoard(x, y, chestType = 'trove', opts: Record<stri
     dropLootAt(x, y, 2.8, { source:'abyss', rarity:'rare', tierBoost:0.85, petIds: abPets, dropMult });
   }
 
-  // Guaranteed T2-T3 Smart Rare (twinned/tripled by dropMult!)
-  const smartTier = Math.random() < 0.35 ? 2 : 3;
+  // Guaranteed T3-T4 Smart Rare (twinned/tripled by dropMult!)
+  const smartTier = Math.random() < 0.35 ? 4 : 3;
   const baseRare = makeItem(null, 'rare', (runtime.monsterLevel || 1) + 1, 0.9, { lootTier: smartTier, rarityBonus: 2.8, allowFractured: true });
   if (passesLootFilter({kind:'item', item:baseRare})) audio?.playDrop?.(3);
   for (let d = 0; d < dropMult; d++) {
@@ -56,7 +56,7 @@ export function dropAbyssChestHoard(x, y, chestType = 'trove', opts: Record<stri
     recordDropFeed({ kind:'item', item:copy });
   }
   if (cType === 'armoury') {
-    const armRare = makeItem(null, 'rare', (runtime.monsterLevel || 1) + 1, 0.95, { lootTier: Math.random() < 0.4 ? 2 : 3, rarityBonus: 2.9, allowFractured: true });
+    const armRare = makeItem(null, 'rare', (runtime.monsterLevel || 1) + 1, 0.95, { lootTier: Math.random() < 0.4 ? 4 : 3, rarityBonus: 2.9, allowFractured: true });
     for (let d = 0; d < dropMult; d++) {
       const copy2 = cloneDroppedItem(armRare);
       runtime.groundLoot.push({ kind:'item', item:copy2, x, y, tx:x+(Math.random()-0.5)*64, ty:y+(Math.random()-0.5)*56, t:0 });

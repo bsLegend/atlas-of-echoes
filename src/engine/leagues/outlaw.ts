@@ -964,12 +964,12 @@ export function onOutlawEnemyKilled(e: any) {
       dropOutlawCurrency(rollExperimentalModId(), dup, e.x, e.y, 54);
     }
 
-    const bossItem = makeItem(null, Math.random() < (0.45 + vTier * 0.08) ? 'unique' : 'rare', (runtime.monsterLevel || 70) + 2, 0.8 + (lb.outlawTierBoost || 0), { lootTier: Math.random() < 0.55 ? 1 : 2, rarityBonus: 3.2 });
+    const bossItem = makeItem(null, Math.random() < (0.45 + vTier * 0.08) ? 'unique' : 'rare', (runtime.monsterLevel || 70) + 2, 0.8 + (lb.outlawTierBoost || 0), { lootTier: Math.random() < 0.55 ? 5 : 4, rarityBonus: 3.2 });
     if (passesLootFilter({kind:'item', item:bossItem})) {
       if (bossItem.rarity === 'unique' && bossItem.utier === 0) {
         audio?.playDrop?.(5, 0);
         showLootBanner(`\uE104 [VAULT T0 UNIQUE] ${bossItem.name}!`, 'text-yellow-300');
-      } else if (bossItem.rarity === 'rare' && bossItem.lootTier === 1) {
+      } else if (bossItem.rarity === 'rare' && bossItem.lootTier === 5) {
         audio?.playT1Drop?.();
       } else {
         audio?.playDrop?.(4, bossItem.utier ?? null);

@@ -71,12 +71,12 @@ export function getMinimapLootMarker(l) {
     }
     const lt = dropTier(it);
     if (it.rarity === 'rare') {
-      if (lt === 1) return { shape:'star', color:'#f43f5e', r:6 };
-      if (lt === 2) return { shape:'circle', color:'#f59e0b', r:4.0 };
+      if (lt === 5) return { shape:'star', color:'#f43f5e', r:6 };
+      if (lt === 4) return { shape:'circle', color:'#f59e0b', r:4.0 };
       if (lt === 3) return { shape:'circle', color:'#a855f7', r:3.8 };
       return { shape:'circle', color:'#facc15', r:3.2 };
     }
-    if (it.rarity === 'magic' && lt <= 2) return { shape:'circle', color:'#60a5fa', r:3.0 };
+    if (it.rarity === 'magic' && lt >= 4) return { shape:'circle', color:'#60a5fa', r:3.0 };
   }
   return null;
 }

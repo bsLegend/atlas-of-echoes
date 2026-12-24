@@ -19,13 +19,13 @@ export function computeTieredDropChance(iirPct: number, rarity: 'magic' | 'rare'
   return base + (max - base) * (1 - Math.exp(-Math.max(0, iirPct) / 220));
 }
 
-/** Item Rarity moves weight from T5 towards T1. */
+/** Item Rarity moves weight from T1 towards T5. */
 export function rollLootTier(iirPct: number): number {
   const scale = Math.max(0, iirPct) / 100;
-  const weights = [[5, 45], [4, 30 + scale * 4], [3, 16 + scale * 6], [2, 7 + scale * 5], [1, 2 + scale * 3.5]];
+  const weights = [[1, 45], [2, 30 + scale * 4], [3, 16 + scale * 6], [4, 7 + scale * 5], [5, 2 + scale * 3.5]];
   let r = Math.random() * weights.reduce((sum, [, w]) => sum + w, 0);
   for (const [tier, w] of weights) if ((r -= w) <= 0) return tier;
-  return 5;
+  return 1;
 }
 
 /** Tier of a ground drop, or undefined when it stays untiered. Uniques and Normal items never convert. */

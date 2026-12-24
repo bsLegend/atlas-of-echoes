@@ -140,7 +140,7 @@ function startAfterlight(al, proc: LeagueProc) {
     const specialty = cMeta.id === 'ghost_bride'
       ? 'Boosted Base-Pool Uniques & T0/T1 Odds!'
       : cMeta.id === 'veteran'
-        ? 'Guaranteed T1/T2 Smart Rare Drops at Reliquary!'
+        ? 'Guaranteed T4/T5 Smart Rare Drops at Reliquary!'
         : 'Gilded Hoard — Extra High-Tier Base Currencies!';
     showAfterlightEventCue({
       icon: cMeta.icon,
@@ -314,7 +314,7 @@ export function openAfterlightReliquary(al) {
       if (it.rarity === 'unique' && it.utier === 0) {
         audio?.playDrop?.(5, 0);
         showLootBanner(`\uE104 [${cMeta.name.toUpperCase()} T0 UNIQUE] ${it.name}!`, 'text-yellow-300');
-      } else if (it.rarity === 'rare' && it.lootTier === 1) {
+      } else if (it.rarity === 'rare' && it.lootTier === 5) {
         audio?.playT1Drop?.();
       } else {
         audio?.playDrop?.(it.rarity === 'unique' ? 4 : 3, it.utier ?? null);
@@ -327,25 +327,25 @@ export function openAfterlightReliquary(al) {
     }
   };
 
-  const rareFloor = Math.max(1, (lb.afterlightReliquaryUpgrade ? Math.min(cMeta.rareFloor, 2) : cMeta.rareFloor) - (alMods.rareFloorBonus || 0));
+  const rareFloor = Math.min(5, (lb.afterlightReliquaryUpgrade ? Math.max(cMeta.rareFloor, 4) : cMeta.rareFloor) + (alMods.rareFloorBonus || 0));
   const uniqBoostMult = alMods.uniqueMult > 1 ? 1.25 : 1;
   const fracOpts = { allowFractured: true, fracturedBonus: alMods.fracturedBonus || 0 };
   if (cMeta.id === 'ghost_bride') {
     const uniqOdds = Math.min(0.92, (0.65 + tierBoost * 0.25) * uniqBoostMult);
-    const brideItem = makeItem(null, Math.random() < uniqOdds ? 'unique' : 'rare', (runtime.monsterLevel || 1) + 2, 0.8 + tierBoost, { lootTier: Math.random() < 0.50 ? 1 : rareFloor, rarityBonus: 3.0, ...fracOpts });
+    const brideItem = makeItem(null, Math.random() < uniqOdds ? 'unique' : 'rare', (runtime.monsterLevel || 1) + 2, 0.8 + tierBoost, { lootTier: Math.random() < 0.50 ? 5 : rareFloor, rarityBonus: 3.0, ...fracOpts });
     dropMirroredItem(brideItem);
   } else if (cMeta.id === 'veteran') {
     for (let k = 0; k < 2; k++) {
-      const vetItem = makeItem(null, 'rare', (runtime.monsterLevel || 1) + 2, 0.65 + tierBoost, { lootTier: (lb.afterlightReliquaryUpgrade || k === 0) ? 1 : Math.min(2, rareFloor), rarityBonus: 2.9, ...fracOpts });
+      const vetItem = makeItem(null, 'rare', (runtime.monsterLevel || 1) + 2, 0.65 + tierBoost, { lootTier: (lb.afterlightReliquaryUpgrade || k === 0) ? 5 : Math.max(4, rareFloor), rarityBonus: 2.9, ...fracOpts });
       dropMirroredItem(vetItem);
     }
   } else if (cMeta.id === 'gilded_hearse') {
     const uniqOdds = Math.min(0.92, 0.35 * uniqBoostMult);
-    const hearseItem = makeItem(null, Math.random() < uniqOdds ? 'unique' : 'rare', (runtime.monsterLevel || 1) + 2, 0.65 + tierBoost, { lootTier: Math.random() < 0.40 ? 1 : Math.min(2, rareFloor), rarityBonus: 2.8, ...fracOpts });
+    const hearseItem = makeItem(null, Math.random() < uniqOdds ? 'unique' : 'rare', (runtime.monsterLevel || 1) + 2, 0.65 + tierBoost, { lootTier: Math.random() < 0.40 ? 5 : Math.max(4, rareFloor), rarityBonus: 2.8, ...fracOpts });
     dropMirroredItem(hearseItem);
   } else {
     const uniqOdds = Math.min(0.92, 0.22 * uniqBoostMult);
-    const stdItem = makeItem(null, Math.random() < uniqOdds ? 'unique' : 'rare', (runtime.monsterLevel || 1) + 1, 0.55 + tierBoost, { lootTier: lb.afterlightReliquaryUpgrade ? Math.min(2, rareFloor) : rareFloor, rarityBonus: 2.6, ...fracOpts });
+    const stdItem = makeItem(null, Math.random() < uniqOdds ? 'unique' : 'rare', (runtime.monsterLevel || 1) + 1, 0.55 + tierBoost, { lootTier: lb.afterlightReliquaryUpgrade ? Math.max(4, rareFloor) : rareFloor, rarityBonus: 2.6, ...fracOpts });
     dropMirroredItem(stdItem);
   }
 

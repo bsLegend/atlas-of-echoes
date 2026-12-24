@@ -1,10 +1,11 @@
 import { uniqueJewels, jewelEntries } from '../../data/jewels';
 import { STAT_META } from '../../data/statsMeta';
-import { identifyBase, uniqueOffhands } from '../../data/weapons';
+import { identifyBase, uniqueOffhands, weapons } from '../../data/weapons';
 import { JIQUANI_RANGES, WHISPERS_BASE, WHISPERS_IMPLICIT, WHISPERS_RANGES, SOLID_RIVER_RANGES, UNIQUE_RANGES, UNIQUE_IMPLICITS, UNIQUE_FLAVOR, UNIQUE_TIERS, UNIQUES } from '../../data/uniques';
 import { normalizeItem, uniqueStats, uniqueRange, getDisplaySlotName, getItemIconHtml, isRingSlot } from '../../state/items';
 import { saveGame } from '../../state/save';
 import { state } from '../../state/store';
+import { gearBases } from '../gearBases';
 import { showTooltip } from '../tooltip';
 
 const catalog = [...UNIQUES,...jewelEntries];
@@ -31,6 +32,10 @@ const SLOT_FILTERS = [
   { id: 'jewel', label: 'Jewel' }
 ];
 
+const CODEX_TABS = { unique:'Unique', gear:'Gear' };
+
+let codexTab: keyof typeof CODEX_TABS = 'unique';
+let codexFamilyFilter = 'all';
 let codexTierFilter = 'all';
 let codexSlotFilter = 'all';
 let codexSearch = '';
@@ -135,6 +140,56 @@ export function setCodexSlotFilter(slot: string): void {
   renderCodexModal();
 }
 
+export function setCodexTab(tab: string): void {
+  codexTab = tab === 'gear' ? 'gear' : 'unique';
+  renderCodexModal();
+  document.getElementById('codexGrid').scrollTop = 0;
+  document.querySelector<HTMLElement>('#codexTabs [aria-pressed=true]')?.focus({ preventScroll:true });
+}
+
+export function setCodexFamilyFilter(family: string): void {
+  codexFamilyFilter = family || 'all';
+  renderCodexModal();
+}
+
+function matchesSlot(slot: string): boolean {
+  return codexSlotFilter === 'all' || (codexSlotFilter === 'ring' ? isRingSlot(slot) : slot === codexSlotFilter);
+}
+
+function showCount(shown: number, total: number, noun: string, note: string) {
+  const el = document.getElementById('codexSummary');
+  if (el) el.innerHTML = `Browse all <b class="text-amber-200">${total}</b> ${noun} • Showing <b class="text-amber-200">${shown}</b> • ${note}`;
+}
+
+function renderGearTab(gridEl: HTMLElement, filterEl: HTMLElement | null): void {
+  const familyShown = codexSlotFilter === 'weapon';
+  if (filterEl) {
+    const families = [['all','All Weapons'], ...Object.entries(weapons).map(([id,[name]]) => [id,name])];
+    filterEl.innerHTML = familyShown ? families.map(([id,name]) =>
+      `<button data-action="set-codex-family" data-arg="${id}" class="tl-tab ${codexFamilyFilter === id ? 'tl-tab-active' : ''} rounded px-2 py-0.5 text-[10.5px] font-semibold">${name}</button>`
+    ).join('') : '';
+  }
+  const filtered = gearBases.filter(b => matchesSlot(b.item.slot) &&
+    (!familyShown || codexFamilyFilter === 'all' || b.item.weaponType === codexFamilyFilter) &&
+    [b.name, b.type, ...b.stats, ...b.implicits].join(' ').toLowerCase().includes(codexSearch));
+  showCount(filtered.length, gearBases.length, 'item bases', 'iLvl shows the item levels a base drops at.');
+  gridEl.innerHTML = filtered.map(b => `<div class="bg-black/60 border border-slate-700 rounded-lg p-2.5 flex items-start gap-2.5">
+      ${getItemIconHtml(b.item, 'w-11 h-11')}
+      <div class="min-w-0 flex-1 text-[10.5px] text-slate-300">
+        <div class="flex items-center justify-between gap-1.5">
+          <span class="text-[9px] uppercase tracking-wider text-slate-400">${b.type}</span>
+          <span class="text-[10px] font-bold text-amber-200">iLvl ${b.minILvl}${b.maxILvl ? '–'+b.maxILvl : '+'}</span>
+        </div>
+        <div class="font-arpg font-bold text-xs text-slate-100">${b.name}</div>
+        ${b.stats.map(line => `<div>${line}</div>`).join('')}
+        <div class="mt-1 pt-1 border-t border-slate-800">${b.implicits.length
+          ? b.implicits.map(line => `<div class="text-sky-200">Implicit: ${line}</div>`).join('')
+          : '<div class="text-slate-500">No implicit</div>'}</div>
+        <button data-action="base-modifier-index" data-arg="${b.id}" aria-haspopup="dialog" aria-label="Mod pool for ${b.name}" class="arpg-btn rounded px-2 py-0.5 mt-1.5 text-[10.5px] text-amber-200">\uE11B Mod Pool</button>
+      </div>
+    </div>`).join('') || '<div class="col-span-full text-xs text-slate-500 italic py-8 text-center">No item bases match the current filters.</div>';
+}
+
 export function initCodexInput(): void {
   document.getElementById('codexSearch')?.addEventListener('input', e => {
     codexSearch = ((e.target as HTMLInputElement).value || '').trim().toLowerCase();
@@ -143,14 +198,19 @@ export function initCodexInput(): void {
 }
 
 export function renderCodexModal(): void {
-  const totalEl = document.getElementById('codexTotalCount');
-  const showEl = document.getElementById('codexShowingCount');
   const tierEl = document.getElementById('codexTierFilters');
   const slotEl = document.getElementById('codexSlotFilters');
   const gridEl = document.getElementById('codexGrid');
   if (!gridEl) return;
 
-  if (tierEl) {
+  const tabsEl = document.getElementById('codexTabs');
+  if (tabsEl) {
+    tabsEl.innerHTML = Object.entries(CODEX_TABS).map(([id,label]) =>
+      `<button data-action="set-codex-tab" data-arg="${id}" aria-pressed="${codexTab === id}" class="tl-tab ${codexTab === id ? 'tl-tab-active' : ''} rounded px-4 py-1.5 text-xs font-bold">${label}</button>`
+    ).join('');
+  }
+
+  if (tierEl && codexTab === 'unique') {
     tierEl.innerHTML = TIER_FILTERS.map(f => {
       const active = codexTierFilter === f.id;
       return `<button data-action="set-codex-tier" data-arg="${f.id}" class="tl-tab ${active ? 'tl-tab-active' : ''} rounded px-2.5 py-1 text-[11px] font-bold">${f.label}</button>`;
@@ -164,16 +224,12 @@ export function renderCodexModal(): void {
     }).join('');
   }
 
+  if (codexTab === 'gear') return renderGearTab(gridEl, tierEl);
+
   const q = codexSearch;
   const filtered = catalog.filter(u => {
     if (codexTierFilter !== 'all' && String(u.utier) !== codexTierFilter) return false;
-    if (codexSlotFilter !== 'all') {
-      if (codexSlotFilter === 'ring') {
-        if (!isRingSlot(u.slot)) return false;
-      } else if (u.slot !== codexSlotFilter) {
-        return false;
-      }
-    }
+    if (!matchesSlot(u.slot)) return false;
     if (q) {
       const offType = u.slot === 'offhand' ? uniqueOffhands[u.id] : null;
       const slotName = getDisplaySlotName(u.slot);
@@ -184,8 +240,7 @@ export function renderCodexModal(): void {
     return true;
   }).sort((a, b) => (a.utier - b.utier) || a.name.localeCompare(b.name));
 
-  if (totalEl) totalEl.textContent = String(catalog.length);
-  if (showEl) showEl.textContent = String(filtered.length);
+  showCount(filtered.length, catalog.length, 'droppable Uniques', 'Highlighted Uniques appear unless explicitly hidden in the loot filter.');
 
   gridEl.innerHTML = filtered.length
     ? filtered.map(u => {

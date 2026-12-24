@@ -188,7 +188,7 @@
           <button data-action="open-modal" data-arg="expedition" class="col-span-2 arpg-btn rounded py-1 text-sky-300 font-semibold">&#xE118; Kalguuran Exchange <span data-key-hint="expedition">[X]</span></button>
           <button data-action="open-modal" data-arg="realms" class="col-span-2 arpg-btn rounded py-1 text-purple-300 font-semibold">&#xE10A; Boss Realms <span data-key-hint="realms">[O]</span></button>
           <button data-action="open-modal" data-arg="outlaw" class="col-span-2 arpg-btn rounded py-1 text-amber-300 font-semibold">&#xE108; Black Market Fixer <span data-key-hint="outlaw">[N]</span></button>
-          <button data-action="open-modal" data-arg="codex" class="col-span-2 arpg-btn rounded py-1 text-orange-300 font-semibold">&#xE11B; Unique Codex <span data-key-hint="codex">[U]</span></button>
+          <button data-action="open-modal" data-arg="codex" class="col-span-2 arpg-btn rounded py-1 text-orange-300 font-semibold">&#xE11B; Codex <span data-key-hint="codex">[U]</span></button>
         </div>
       </div>
       <div>
@@ -924,7 +924,6 @@
       <div id="statsModalBody" class="space-y-3"></div>
     </div>
 
-    <!-- UNIQUE ITEMS CODEX MODAL -->
     <div id="modal-lootFilter" class="modal-box hidden arpg-panel rounded-xl max-w-4xl w-full flex flex-col p-5 text-xs" role="dialog" aria-labelledby="filterTitle">
       <div class="flex items-center justify-between">
         <h2 id="filterTitle" class="font-arpg text-xl font-bold">&#xE12C; Loot Filter</h2>
@@ -946,20 +945,22 @@
       <p class="text-slate-400">Changes save automatically. Hidden drops stay in the world. Currency and cards still collect as usual.</p>
     </div>
 
-    <div id="modal-codex" class="modal-box hidden arpg-panel rounded-xl max-w-5xl w-full p-5 h-[88vh] flex flex-col border-orange-500/45">
+    <!-- ITEM CODEX MODAL -->
+    <div id="modal-codex" class="modal-box hidden arpg-panel rounded-xl max-w-5xl w-full p-5 h-[88vh] flex flex-col border-orange-500/45" role="dialog" aria-labelledby="codexTitle">
       <div class="flex justify-between items-center mb-3 flex-wrap gap-2">
         <div>
-          <h2 class="font-arpg text-xl font-bold text-orange-300">UNIQUE ITEMS CODEX</h2>
-          <p class="text-xs text-slate-400">Browse all <b id="codexTotalCount" class="text-amber-200">0</b> droppable Uniques • Showing <b id="codexShowingCount" class="text-amber-200">0</b> • Highlighted Uniques appear unless explicitly hidden in the loot filter.</p>
+          <h2 id="codexTitle" class="font-arpg text-xl font-bold text-orange-300">Codex</h2>
+          <p id="codexSummary" class="text-xs text-slate-400"></p>
         </div>
         <button data-action="close-modal" class="arpg-btn rounded px-3 py-1 text-xs">✕ <span data-key-hint="close">[ESC]</span></button>
       </div>
+      <div id="codexTabs" class="flex items-center gap-1 mb-3" aria-label="Codex sections"></div>
       <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-        <input id="codexSearch" type="text" placeholder="Search name, slot, or effect..." class="bg-black/80 border border-amber-500/40 rounded px-2.5 py-1 text-xs text-amber-100 w-64 focus:outline-none focus:border-amber-300" />
+        <input id="codexSearch" type="text" aria-label="Search the Codex" placeholder="Search name, slot, or effect..." class="bg-black/80 border border-amber-500/40 rounded px-2.5 py-1 text-xs text-amber-100 w-64 focus:outline-none focus:border-amber-300" />
         <div id="codexTierFilters" class="flex items-center gap-1 flex-wrap"></div>
       </div>
       <div id="codexSlotFilters" class="flex items-center gap-1 flex-wrap mb-3"></div>
-      <div id="codexGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 overflow-y-auto pr-1 flex-1 content-start"></div>
+      <div id="codexGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 overflow-y-auto pr-1 flex-1 min-h-0 content-start"></div>
     </div>
 
     <!-- BLACK MARKET FIXER (OUTLAW LEAGUE) MODAL -->

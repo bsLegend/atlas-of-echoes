@@ -176,12 +176,17 @@ const uniqueBases = [
 ];
 export const weaponById = new Map([...WEAPON_BASES, ...uniqueBases].map(b => [b.id, b]));
 
-export function pickWeaponBase(type: WeaponType, ilvl: number, roll = Math.random()): WeaponBaseDef {
+export function weaponDropPool(type: WeaponType, ilvl: number): WeaponBaseDef[] {
   const unlocked = WEAPON_BASES.filter(b => b.weaponType === type && b.minILvl <= Math.max(1, ilvl));
   const pool = unlocked.filter(b=>!b.cannotRollCaster).slice(ilvl >= 78 ? -3 : -2);
   // Keep the highest unlocked attack base available alongside late caster bases.
   const attack = unlocked.findLast(b=>b.cannotRollCaster);
   if (attack) pool.push(attack);
+  return pool;
+}
+
+export function pickWeaponBase(type: WeaponType, ilvl: number, roll = Math.random()): WeaponBaseDef {
+  const pool = weaponDropPool(type, ilvl);
   return pool[Math.floor(roll * pool.length)];
 }
 

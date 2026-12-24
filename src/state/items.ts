@@ -1,6 +1,7 @@
 import { tagsForStats } from '../data/modTags';
 import { wandTiers } from '../data/wandAffixes';
 import { metaNames } from '../data/bench';
+import { baseNames, offhandBases } from '../data/gearBases';
 import { bases, sizes, uniqueJewels, jewelTier, voicesRoll, jewelPool, clusterSize, themes, corruptions } from '../data/jewels';
 import type { Item, OffhandType, WeaponType } from '../types';
 import { normalizeEnergy } from '../data/energy';
@@ -722,11 +723,9 @@ export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string,
     const spec = computeBaseStatSpec(s, rarity, ilvl, item);
     item.baseStat = {...spec,val:rollLuckyRange(spec.min,spec.max,lootTier)};
   }
-  const identity = {
-    shield:['Shield',[],'block',8,14], focus:['Focus',[],'spellDamage',8,16], quiver:['Quiver',[],'bowDamage',8,16]
-  }[item.offhandType];
+  const identity = offhandBases[item.offhandType];
   if (identity) {
-    const [,,stat,min,max] = identity;
+    const {stat,min,max} = identity.implicit;
     item.implicits.push({stat,min,max,val:rollLuckyRange(min,max,lootTier),tier:1,source:'base'});
   }
   const mods = item.mods;
@@ -734,8 +733,7 @@ export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string,
     : Math.max(tierSpec.minRareMods,4+Math.floor(Math.random()*3));
   fillAffixes(item,count,lootTier,opts.rarityBonus,clsId);
   const pre = ['Fierce','Vampiric','Storm','Molten','Glacial','Blighted','Astral','Dread'];
-  const base = { weapon:'Blade', offhand:'Aegis', helm:'Crown', chest:'Plate', gloves:'Gauntlets', boots:'Greaves', belt:'Sash', ring:'Band', ring1:'Band', ring2:'Signet', amulet:'Talisman' };
-  const baseName = item.baseName || identity?.[0] || base[s];
+  const baseName = item.baseName || identity?.name || baseNames[s];
   item.name = s === 'weapon' && rarity === 'normal' ? baseName : (rarity === 'normal' ? 'Iron' : pick(pre))+' '+baseName;
   let isFractured = false;
   if (rarity === 'rare' && opts.allowFractured && mods.length >= 3 && Math.random() < Math.min(0.85, FRACTURED_DROP_CHANCE + (opts.fracturedBonus || 0))) {

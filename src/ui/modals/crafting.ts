@@ -3,6 +3,7 @@ import { applyBenchCraft, benchBlocked, craftLimit, protectingMod, recipeBlocked
 import { jewelBones, jewelPool, themes } from '../../data/jewels';
 import { fmtStats } from '../../data/passiveTree';
 import { jewelDetails, boneText } from '../jewels';
+import { gearBases } from '../gearBases';
 import { energyCap, rollEnergy } from '../../data/energy';
 import { affixPool, family } from '../../data/affixes';
 import { weapons } from '../../data/weapons';
@@ -771,11 +772,24 @@ function modifierSection(title: string, color: string, rows: ModifierRange[]) {
 export function openModifierIndex() {
   const it = getCraftTargetItem();
   if (!runtime.craftOpen || !it || !['magic', 'rare'].includes(it.rarity)) return;
+  const ilvl = it.itemLevel || it.ilvl || Math.max(1, state.level || 1);
+  showModifierIndex(it, ilvl,
+    `${it.name} · ${getDisplaySlotName(it.slot)} · iLvl ${ilvl}${it.corrupted || it.mirrored ? ' · Crafting locked' : ''}`,
+    it.rarity === 'magic'
+      ? 'A Regal Orb upgrades this item to Rare, keeping its modifiers and adding one.'
+      : 'Chaos rerolls unlocked modifiers. Exalted adds one.');
+}
+
+// Codex view of a blank base: every tier is listed, whatever item level it needs.
+export function openBaseModifierIndex(id: string) {
+  const base = gearBases.find(b => b.id === id);
+  if (base) showModifierIndex(base.item, base.item.itemLevel, base.name + ' · All item levels', '', true);
+}
+
+function showModifierIndex(it, ilvl: number, subtitle: string, intro: string, allLevels = false) {
   const dialog = document.getElementById('modifierIndex') as HTMLDialogElement;
   const list = document.getElementById('modifierIndexList');
-  const ilvl = it.itemLevel || it.ilvl || Math.max(1, state.level || 1);
-  document.getElementById('modifierIndexItem').textContent =
-    `${it.name} · ${getDisplaySlotName(it.slot)} · iLvl ${ilvl}${it.corrupted || it.mirrored ? ' · Crafting locked' : ''}`;
+  document.getElementById('modifierIndexItem').textContent = subtitle;
 
   const mods = it.mods || [];
   const locked = mods.filter(m => m.fractured);
@@ -787,24 +801,29 @@ export function openModifierIndex() {
       const tiers = a.tiers.filter(t => t.minILvl <= ilvl).reverse();
       if (!tiers.length) return [];
       return [{ stat:a.stat, kind:a.kind, min:tiers[tiers.length-1].min, max:tiers[0].max,
-        label:localDamageLabel(it,a.stat), tiers, note:tiers.length === 1 ? 'T'+tiers[0].tier : '' }];
+        label:localDamageLabel(it,a.stat), tiers, note:tiers.length === 1 ? 'T'+tiers[0].tier+(allLevels ? ` · iLvl ${tiers[0].minILvl}+` : '') : '' }];
     });
   const bones = it.jewel
     ? jewelBones.filter(m=>!excluded.includes(m.stat) && !excluded.includes(m.bonus?.stat))
     : bonePool(it).filter(m => !excluded.includes(m.stat));
   const guidance = it.jewel
     ? 'A bone replaces one modifier. Paired bonuses occupy one slot.' + (it.cluster ? ' Desecrated bonuses apply once per socketed cluster.' : '')
+    : allLevels ? 'Expand a range to see its tiers and the item level each one needs.'
     : 'Expand a range to see tiers available at this item level.';
+  const clusterNote = allLevels && it.cluster ? ' The highest small passive effect and attack speed rolls need iLvl 84.' : '';
+  // Some desecrated modifiers only join the pool at higher item levels.
+  const boneNote = m => {
+    const level = allLevels && !it.jewel ? [1,50,78].find(l => bonePool({...it,itemLevel:l}).some(b => b.stat === m.stat)) : 1;
+    return ancientNote(m) + (level > 1 ? ` · iLvl ${level}+` : '');
+  };
   list.innerHTML = [
     modifierSection('Base stat · Implicit', 'text-slate-300', it.baseStat ? [{ stat: it.baseStat.stat, min: it.baseStat.min, max: it.baseStat.max }] : []),
     modifierSection('Fractured · Locked', 'text-amber-300', locked.map(m => ({ stat: m.stat, min: m.val, max: m.damageMax ?? m.val, ...(m.bonus ? {display:boneText(m),label:m.desecrated ? 'Desecrated' : 'Hybrid'} : it.jewel ? jewelRow(it,m.stat) : {label:localDamageLabel(it,m.stat)}) }))),
-    `<p class="text-[11px] text-slate-400">${it.rarity === 'magic'
-      ? 'A Regal Orb upgrades this item to Rare, keeping its modifiers and adding one.'
-      : 'Chaos rerolls unlocked modifiers. Exalted adds one.'} ${guidance}</p>`,
+    `<p class="text-[11px] text-slate-400">${intro} ${guidance}${clusterNote}</p>`,
     modifierSection('Prefixes', 'text-cyan-300', affixes.filter(a => a.kind === 'prefix')),
     modifierSection('Suffixes', 'text-indigo-300', affixes.filter(a => a.kind === 'suffix')),
     modifierSection('Desecrated · Preserved Bone', 'text-emerald-300', bones.map(m => ({
-      ...m, label:STAT_META[m.stat].label, note:ancientNote(m)
+      ...m, label:STAT_META[m.stat].label, note:boneNote(m)
     }))),
     modifierSection('Corruption implicits · Vaal Orb', 'text-rose-300', getVaalPool(it))
   ].join('');

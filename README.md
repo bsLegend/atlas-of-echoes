@@ -39,7 +39,7 @@ Atlas of Echoes is a single-player 3D ARPG inspired by *Path of Exile* and *Torc
 | `I` / `C` / `V` | Equipment and crafting / character stats / vendor and vault |
 | `K` / `P` / `L` | Skills and auras / passive tree / Atlas tree |
 | `M` / `O` | Map Device / boss realms |
-| `B` / `U` | Pactspirits / unique item codex |
+| `B` / `U` | Pactspirits / item codex |
 | `G` / `X` / `N` | Ritual rewards / Kalguuran Exchange / Black Market Fixer |
 | `Esc` | Close the current menu |
 

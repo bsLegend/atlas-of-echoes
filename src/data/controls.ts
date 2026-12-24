@@ -14,7 +14,7 @@ export const definitions = {
   stats:['Character stats','KeyC'], tree:['Passive tree','KeyP'], atlas:['League trees','KeyL'],
   map:['Map device','KeyM'], gacha:['Pactspirits','KeyB'], vendor:['Vendor','KeyV'],
   expedition:['Expedition exchange','KeyX'], realms:['Boss realms','KeyO'], outlaw:['Black market','KeyN'],
-  codex:['Unique codex','KeyU'], ritual:['Ritual favors','KeyG'],
+  codex:['Codex','KeyU'], ritual:['Ritual favors','KeyG'],
   rename:['Confirm loadout name','Enter'],
   advance:['Advance reveal','Space'], advanceAlt:['Advance reveal (alternate)','Enter'], advanceNum:['Advance reveal (numpad)','NumpadEnter'],
   // Last, so in older saves a key the player already assigned wins over this default.

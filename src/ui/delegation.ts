@@ -66,7 +66,7 @@ import {
   closeCraftBench,
   chooseBenchOption,
   purchaseBenchOption,
-  openModifierIndex,
+  openBaseModifierIndex, openModifierIndex,
   confirmVaalCraft,
   confirmVolatileCraft,
   craftItem,
@@ -81,7 +81,7 @@ import {
 } from './modals/crafting';
 import { confirmDiscardGem, setBackpackTab, closeRingEquipPicker, equipItem, initEquipmentDrag, toggleItemLock, unequipItem } from './modals/invModal';
 import { closeConfirmPopup, confirmPopupAccept } from './modals/confirmPopup';
-import { toggleUniqueHighlight, setCodexSlotFilter, setCodexTierFilter, showCodexUniqueTooltip } from './modals/codexModal';
+import { toggleUniqueHighlight, setCodexTab, setCodexFamilyFilter, setCodexSlotFilter, setCodexTierFilter, showCodexUniqueTooltip } from './modals/codexModal';
 import { selectCard, turnIn } from './modals/divinationModal';
 import { moveItem, storeAll } from './modals/stashModal';
 import { buyShopItem, buyVault, bulkSell, rollShopStock, sellItem, setVendorTab } from './modals/vendorModal';
@@ -371,6 +371,7 @@ export function initDelegation(): void {
         refundMasteryNode(Number(el.dataset.node));
         break;
       case 'modifier-index': openModifierIndex(); break;
+      case 'base-modifier-index': openBaseModifierIndex(arg); break;
       case 'close-craft-bench': closeCraftBench(); break;
       case 'select-craft-item': {
         const loc = el.dataset.loc || '';
@@ -399,6 +400,8 @@ export function initDelegation(): void {
       case 'confirm-popup-no': closeConfirmPopup(); break;
       case 'unequip-item': unequipItem(el.dataset.slot || ''); break;
       case 'toggle-item-lock': toggleItemLock(idx); break;
+      case 'set-codex-tab': setCodexTab(arg); break;
+      case 'set-codex-family': setCodexFamilyFilter(arg); break;
       case 'set-codex-tier': setCodexTierFilter(arg); break;
       case 'set-codex-slot': setCodexSlotFilter(arg); break;
       case 'set-vendor-tab': setVendorTab(arg); break;

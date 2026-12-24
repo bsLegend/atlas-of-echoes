@@ -129,6 +129,32 @@ function activate(face,arena=false){
   return t;
 }
 
+test('Magician scatters four separated hats with one large target',ctx=>{
+  const random=ctx.mock.method(Math,'random',()=>.25);
+  const hats=()=>activate('Magician').mobs;
+  const first=hats();
+  random.mock.mockImplementation(()=>.65);
+  const second=hats();
+  assert.notDeepEqual(first.map(m=>[m.x,m.y]),second.map(m=>[m.x,m.y]));
+  for(const pack of [first,second]){
+    assert.equal(pack.filter(m=>m.large).length,1);
+    for(const a of pack) for(const b of pack)
+      if(a!==b) assert.ok(Math.hypot(a.x-b.x,a.y-b.y)>=143.99);
+  }
+});
+
+test('Court draws distinct trials without Hanged Man even at his map draw index',ctx=>{
+  activate('Stars');
+  ctx.mock.method(Math,'random',()=>.6);
+  scatter([{x:768,y:768}]);
+  assert.equal(current().trials[0].face,'Hanged Man');
+  current().arena={x:768,y:768,phase:'ready',chests:[5],index:0};
+  assert.ok(interactArcana());
+  const drawn=current().trials.map(t=>t.face);
+  assert.equal(new Set(drawn).size,4);
+  assert.ok(!drawn.includes('Hanged Man'));
+});
+
 test('map cards add eight enemies while Court packs and special roles stay fixed',()=>{
   for(const [face,base] of [['Stars',8],['Magician',4],['Chariot',4],['Emperor',1]]){
     const map=activate(face);
@@ -204,6 +230,11 @@ test('the last Devil leaves a timed four-way burst while Stars and Sun end with 
     assert.ok(t.hazards.every(h=>h.kind==='orb'));
     updateArcana(.02);
     assert.equal(t.hazards.length,64);
+    assert.ok(t.hazards.every(h=>h.kind==='bolt'));
+    const shot=t.hazards[0],x=shot.x,y=shot.y;
+    updateArcana(.05);
+    assert.equal(shot.x,x+shot.vx*.05);
+    assert.equal(shot.y,y+shot.vy*.05);
     assert.equal(new Set(t.hazards.map(h=>h.vx+','+h.vy)).size,4);
   }
 });

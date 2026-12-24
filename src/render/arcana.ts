@@ -100,8 +100,12 @@ export function drawArcana(projected:boolean){
       const f=1-h.time/h.life,q=pos(h);
       const color={thunder:'#9dcaff',star:'#fb88fc',orb:'#ff2038',bolt:'#ff3b4e',comet:'#ff872c'}[h.kind];
       if(h.kind==='orb'||h.kind==='bolt'){
-        c.save();c.shadowColor=color;c.shadowBlur=18;c.fillStyle=color;
-        c.beginPath();c.arc(q.x,q.y,9+f*6,0,Math.PI*2);c.fill();c.restore();
+        const orb=h.kind==='orb';
+        if(orb && f>.85) ring(h,16+200*(f-.85),color);
+        c.save();c.shadowColor=color;c.shadowBlur=orb?18:8;c.fillStyle=color;
+        c.beginPath();c.arc(q.x,q.y,orb?9+f*6:7,0,Math.PI*2);c.fill();
+        c.fillStyle='#fff2cd';
+        c.beginPath();c.arc(q.x,q.y,orb?4+f*3:3,0,Math.PI*2);c.fill();c.restore();
         continue;
       }
       ring(h,h.r,color);ring(h,h.r*f,color,.3);

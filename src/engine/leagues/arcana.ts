@@ -27,7 +27,7 @@ export const current=()=>runtime.leagues?.arcana;
 export function scatter(points:Point[]){
   runtime.leagues.arcana={trials:points.map(p=>trial(p))};
 }
-const dist=(a:Point,b=runtime.player)=>Math.hypot(a.x-b.x,a.y-b.y);
+const dist=(a:Point,b:Point=runtime.player)=>Math.hypot(a.x-b.x,a.y-b.y);
 const offset=(p:Point,a:number,r:number)=>({x:p.x+Math.cos(a)*r,y:p.y+Math.sin(a)*r});
 const notice=(s:string)=>showLootBanner(s,'text-purple-300');
 export function enterArcana(){
@@ -68,7 +68,7 @@ export function reviveArcana(){
   return true;
 }
 function startChest(a:Arena){
-  const count=Math.max(0,a.chests[a.index]-1),pool=[...faces];
+  const count=Math.max(0,a.chests[a.index]-1),pool=faces.filter(face=>face!=='Hanged Man');
   a.phase=count?'fight':'reward';
   current().trials=Array.from({length:count},(_,i)=>{
     const face=pick(pool);
@@ -104,6 +104,25 @@ export function interactArcana(manual=true){
   }
   return false;
 }
+function hatPosition(t:Trial):Point{
+  // Try different directions and distances, keeping the best gap in narrow rooms.
+  const start=Math.random()*2*Math.PI;
+  let best:Point={x:t.x,y:t.y},gap=0;
+  for(let i=0;i<32;i++){
+    const angle=start+i*2.4;
+    let q:Point=t;
+    const radius=144+Math.random()*72;
+    for(let d=16;d<=radius;d+=16){
+      const step=offset(t,angle,d);
+      if(!fits(step.x,step.y,15)) break;
+      q=step;
+    }
+    const space=Math.min(dist(q,t)*1.5,...t.mobs.map(m=>dist(q,m)));
+    if(space>=144) return q;
+    if(space>gap){best=q;gap=space;}
+  }
+  return best;
+}
 function summon(t:Trial){
   t.spawned=true;
   const hat=t.face==='Magician',rider=t.face==='Chariot',boss=t.face==='Emperor';
@@ -113,8 +132,8 @@ function summon(t:Trial){
   for(let i=0;i<count;i++){
     const outer=i>=n;
     const angle=outer?(i-n+.5)*Math.PI/4:i*2*Math.PI/n;
-    let r=outer?160:boss?0:hat?112:rider?205:95;
-    let q=offset(t,angle,r);
+    let r=outer?160:boss||hat?0:rider?205:95;
+    let q=hat&&!outer?hatPosition(t):offset(t,angle,r);
     while(r>0&&!isWalkable(q.x,q.y)) q=offset(t,angle,r=Math.max(0,r-16));
     // Extra guards must not become decoy hats, charging riders or additional Emperors.
     if(outer && (hat||rider||boss)){

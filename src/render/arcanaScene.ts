@@ -35,10 +35,17 @@ export function arcanaScene(place:Place,fx:Fx,time:number,dt:number){
       if(h.kind==='orb'||h.kind==='bolt'){
         const orb=h.kind==='orb';
         fx.sprite(Orb,h.x,18,h.y,orb?25+10*f:16,tint,1.3);
-        fx.sprite(Glow,h.x,18,h.y,62,tint,.85);
-        fx.light(h.x,h.y,80,tint,.9);
-        if(orb) fx.vortex(h.x,4,h.y,32,tint,.85);
-        else fx.sprite(Trail,h.x,18,h.y,12,tint,1,h.vx,0,h.vy);
+        fx.sprite(Glow,h.x,18,h.y,orb?62:32,tint,.85);
+        if(orb){
+          fx.light(h.x,h.y,80,tint,.9);
+          fx.vortex(h.x,4,h.y,32,tint,.85);
+          if(h.time<.075&&!seen.has(h)){
+            seen.add(h);
+            fx.wave(h.x,h.y,48,tint,.25);
+          }
+        } else {
+          fx.sprite(Glow,h.x,18,h.y,10,glow('#fff2cd'),1.5);
+        }
         continue;
       }
       fx.telegraph(h.x,h.y,h.r,color,f);

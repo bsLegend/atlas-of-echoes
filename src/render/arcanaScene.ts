@@ -1,3 +1,4 @@
+import { poseTarotNode } from './tarotNode';
 import { faces, inks } from '../data/arcana';
 import { current, hiddenTarot, warded } from '../engine/leagues/arcana';
 import { cardPaint, poseCavalier } from './arcanaModels';
@@ -9,7 +10,7 @@ type Fx=ReturnType<typeof effects>;
 type Place=(id:LeagueModel,x:number,z:number,size?:number)=>any;
 const seen=new WeakSet<object>();
 
-export function arcanaScene(place:Place,fx:Fx,time:number,dt:number){
+export function arcanaScene(place:Place,fx:Fx,time:number,dt:number,cardVisible:(x:number,y:number)=>boolean){
   const league=current();
   if(!league) return;
   const a=league.arena;
@@ -83,11 +84,14 @@ export function arcanaScene(place:Place,fx:Fx,time:number,dt:number){
       }
     }
     if(t.done) continue;
-    if(t.time<1.6){
-      const card=place('tarot',t.x,t.y),u=Math.max(0,Math.min(1,t.time/.75));
-      card.children.at(-1).material=cardPaint(faces.indexOf(t.face)+1);
+    if(t.time<1.6 && cardVisible(t.x,t.y)){
+      const card=place(a?'tarot':'tarotNode',t.x,t.y),u=Math.max(0,Math.min(1,t.time/.75));
+      const index=faces.indexOf(t.face)+1;
       card.position.y=81+7*Math.sin(time*2.7)+u*30;
-      card.rotation.set(-.42,Math.PI*u*u*(3-2*u),.05*Math.sin(time));
+      if(a){
+        card.children.at(-1).material=cardPaint(index);
+        card.rotation.set(-.42,Math.PI*u*u*(3-2*u),.05*Math.sin(time));
+      }else poseTarotNode(card,index,time,u,fx);
       card.scale.setScalar(Math.min(1,(1.6-t.time)*2.5));
       fx.seal(t.x,t.y,53,'#bf67ff',.95);
       fx.light(t.x,t.y,140,glow('#a738ff'),1.8);

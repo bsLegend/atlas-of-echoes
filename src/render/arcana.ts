@@ -1,3 +1,4 @@
+import { tarotBack } from './tarotNode';
 import { courtPedestals,faces,inks,suits } from '../data/arcana';
 import { current, hiddenTarot, warded } from '../engine/leagues/arcana';
 import { ctx as c,worldToScreen } from './canvas';
@@ -5,13 +6,39 @@ import { drawArcanaChest2D } from './arcanaChest';
 
 type Point={x:number,y:number};
 const art:Record<string,HTMLImageElement>={};
-function texture(name:string){
+function texture(name:string,url='./assets/'+name+'.png'){
   if(!art[name]){
     const image=new Image();
-    image.src='./assets/'+name+'.png';
+    image.src=url;
     art[name]=image;
   }
   return art[name];
+}
+// Split each ellipse at the card plane so the near arc crosses the face.
+function drawOrbit(near:boolean,time:number,scale:number,back:HTMLImageElement){
+  if(scale<=0) return;
+  c.save();
+  c.scale(scale,scale);
+  const start=near?0:Math.PI;
+  for(const [w,h,angle] of [[73,42,0],[69,32,-.56],[62,31,.65]]){
+    c.beginPath();
+    c.ellipse(0,0,w,h,angle,start,start+Math.PI);
+    c.strokeStyle='#422b3d';c.lineWidth=6;c.stroke();
+    c.strokeStyle='#ebbc79';c.lineWidth=4;c.stroke();
+    c.strokeStyle='#594445';c.lineWidth=2;c.stroke();
+    c.setLineDash([1,5]);c.strokeStyle='#fff0c1';c.stroke();c.setLineDash([]);
+  }
+  for(let i=0;i<6;i++){
+    const a=time*.42+i*Math.PI/3;
+    if((Math.sin(a)>0)!==near) continue;
+    c.save();
+    c.translate(88*Math.cos(a),43*Math.sin(a)-18*Math.cos(a));
+    c.rotate(.26*Math.cos(a));
+    c.shadowBlur=8;c.shadowColor='#ffd978';
+    c.drawImage(back,-6,-10,12,20);
+    c.restore();
+  }
+  c.restore();
 }
 export function drawArcana(projected:boolean){
   const league=current();
@@ -87,7 +114,7 @@ export function drawArcana(projected:boolean){
   }
   for(const t of league.trials){
     if(projected){
-      if(!t.done && t.time<1.6) label(pos(t,166),t.time<0?'Tarot Trial [F]':'The '+t.face);
+      if(!t.done && t.time<1.6) label(pos(t,a?166:177+30*Math.min(1,Math.max(0,t.time/.75))),t.time<0?'Tarot Trial [F]':'The '+t.face);
       if(t.face==='Hanged Man'&&t.warden&&!t.spawned) label(pos(t,24),'Safe · '+Math.max(0,3.25-t.time).toFixed(1));
       for(const m of t.mobs) if(!m.dead){
         if((t.face==='Chariot'||t.face==='Magician') && m.hp<m.maxHp){
@@ -150,12 +177,18 @@ export function drawArcana(projected:boolean){
     if(t.time>2.2) continue;
     const turn=Math.min(1,Math.max(0,t.time/.75)),idx=turn<.5?0:faces.indexOf(t.face)+1;
     const q=pos(t,77+Math.sin(now*2.7)*7),img=texture('arcana-cards');
-    c.save();c.translate(q.x,q.y);c.scale(Math.abs(Math.cos(turn*Math.PI)),1);
+    const back=!a && texture('tarot-back',tarotBack);
+    c.save();c.translate(q.x,q.y);
+    if(back?.naturalWidth) drawOrbit(false,now,1-turn*turn,back);
+    c.save();c.scale(Math.abs(Math.cos(turn*Math.PI)),1);
     c.shadowBlur=24;c.shadowColor='#ad47ff';c.fillStyle='#421578';c.fillRect(-32,-52,64,104);
-    if(img.naturalWidth){
+    if(!idx && back?.naturalWidth) c.drawImage(back,-32,-52,64,104);
+    else if(img.naturalWidth){
       const w=img.width/5,h=img.height/2;
       c.drawImage(img,idx%5*w,Math.floor(idx/5)*h,w,h,-32,-52,64,104);
     }
+    c.restore();
+    if(back?.naturalWidth) drawOrbit(true,now,1-turn*turn,back);
     c.restore();
     label({x:q.x,y:q.y-64},idx?'The '+t.face:'Tarot Trial [F]');
   }

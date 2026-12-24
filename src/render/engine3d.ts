@@ -401,7 +401,7 @@ export const Engine3D = {
         this._leaguePool('abyss');
         this._leaguePool('pit');
       }
-      if (leagues.arcana) for (const id of ['topHat','cavalier','sunRay','chargeRay','tarot'] as const) this._leaguePool(id);
+      if (leagues.arcana) for (const id of ['topHat','cavalier','sunRay','chargeRay',leagues.arcana.arena?'tarot':'tarotNode'] as const) this._leaguePool(id);
       if (leagues.rituals?.length) this._leaguePool('ritual');
       if (runtime.deepEcho?.data.pillars) this._leaguePool('legion');
       if (leagues.legions?.length) for (const id of ['legion','hoard'] as const) this._leaguePool(id);
@@ -944,7 +944,11 @@ export const Engine3D = {
           placeProp('breach', pr.x, pr.y, 48);
         }
       }
-      arcanaScene(placeProp,fx,t,dt);
+      arcanaScene(placeProp,fx,t,dt,(x,y)=>{
+        sphere.center.set(x,80,y);
+        sphere.radius=170;
+        return frustum.intersectsSphere(sphere);
+      });
       // BREACH: Closed Hand monoliths + Open purple filled ground zone + interior Clasped Hands
       runtime.leagues.breaches.forEach(br => {
         if (br.state === 'done') return;

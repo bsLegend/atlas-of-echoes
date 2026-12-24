@@ -1,3 +1,4 @@
+import { tarotNode } from './tarotNode';
 import { magician, cavalier, sunRay, tarotCard } from './arcanaModels';
 import { buildArcanaChest } from './arcanaChest';
 import { buildMirage, buildDjinn } from './mirage';
@@ -9,7 +10,7 @@ import { buildTruck, buildVaultCase } from './leagueConvoy';
 import { leagueSizes } from './leagueArt';
 
 const builders = {
-  topHat:magician, cavalier, sunRay, chargeRay:()=>sunRay(true), tarot:tarotCard,
+  topHat:magician, cavalier, sunRay, chargeRay:()=>sunRay(true), tarot:tarotCard, tarotNode,
   mirage:buildMirage, djinn:buildDjinn,
   breach:buildBreach, abyss:buildAbyss, ritual:buildRitual, legion:buildLegion,
   expedition:buildExpedition, afterlight:buildAfterlight, overrealm:buildOverrealm,
@@ -27,7 +28,7 @@ const builders = {
 
 export type LeagueModel = keyof typeof builders;
 export const modelSizes:Record<LeagueModel,number> = {
-  ...leagueSizes, topHat:100, cavalier:100, sunRay:100, chargeRay:100, tarot:100, clock:64, pit:100, hoard:94, vault:82,
+  ...leagueSizes, topHat:100, cavalier:100, sunRay:100, chargeRay:100, tarot:100, tarotNode:100, clock:64, pit:100, hoard:94, vault:82,
   charge:85, remnant:92, runic:87, digSite:82, cache:83,
   arcanaChest0:100, arcanaChest1:100, arcanaChest2:100, arcanaChest3:100, arcanaChest4:100, arcanaChest5:100
 };

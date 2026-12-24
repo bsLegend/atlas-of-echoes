@@ -1,10 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
  <defs>
-  <radialGradient id="iris"><stop stop-color="#fff"/><stop offset=".18" stop-color="#ffebfa"/><stop offset=".35" stop-color="#dc87ff"/><stop offset=".64" stop-color="#7627d0"/><stop offset="1" stop-color="#291339"/></radialGradient>
-  <linearGradient id="trim" x2="0" y2="1"><stop stop-color="#fff7bf"/><stop offset=".6" stop-color="#ffbb67"/><stop offset="1" stop-color="#9f6327"/></linearGradient>
+  <radialGradient id="sky"><stop stop-color="#eeb2ff"/><stop offset=".45" stop-color="#773fa9"/><stop offset="1" stop-color="#231638"/></radialGradient>
+  <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff3b7"/><stop offset=".46" stop-color="#ffce88"/><stop offset="1" stop-color="#c994ff"/></linearGradient>
  </defs>
- <path fill="#240e3a" stroke="url(#trim)" stroke-width="3" d="M32 2 44 14 60 17 58 39 32 62 6 39 4 17 20 14Z"/>
- <path fill="url(#iris)" d="M2 32Q32 0 62 32Q32 64 2 32"/>
- <path fill="none" stroke="url(#trim)" stroke-width="4" d="M2 32Q32 4 62 32Q32 60 2 32Z"/>
- <path fill="#fff5be" d="m32 18 3 11 8 3-8 3-3 11-3-11-8-3 8-3zM28 11l4-6 4 6-4 4zM28 53l4-4 4 4-4 6z"/>
+ <ellipse cx="32" cy="32" rx="33" ry="11" transform="rotate(-32 32 32)" fill="none" stroke="#ffe494" stroke-width="2.5"/>
+ <rect x="13" y="2" width="38" height="60" rx="5" fill="#190c32" stroke="#1b102d" stroke-width="3"/>
+ <rect x="15" y="4" width="34" height="56" rx="4" fill="url(#sky)" stroke="url(#gold)" stroke-width="3"/>
+ <circle cx="32" cy="31" r="13" stroke="#e0b0fc" fill="none"/>
+ <path fill="#fff2b6" d="M32 11l3 15 5-4-3 6 10 3-10 3 3 6-5-4-3 15-3-15-5 4 3-6-10-3 10-3-3-6 5 4z"/>
+ <path fill="#702678" d="m32 23 2 6 5 2-5 2-2 6-2-6-5-2 5-2z"/>
+ <path fill="#fff8d8" d="m23 10 1 4 3 1-3 1-1 4-1-4-3-1 3-1zm18-2 1 4 3 1-3 1-1 4-1-4-3-1 3-1zm0 38 1 4 3 1-3 1-1 4-1-4-3-1 3-1z"/>
+ <path d="M4 49C8 65 62 29 60 15" fill="none" stroke="#fff1b1" stroke-width="2.6"/>
 </svg>

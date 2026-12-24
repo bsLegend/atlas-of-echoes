@@ -302,6 +302,7 @@ export function initDelegation(): void {
       case 'discard-gem': confirmDiscardGem(idx); break;
       case 'select-card': selectCard(arg); break;
       case 'turn-in': turnIn(arg); break;
+      case 'turn-in-all': turnIn(arg, true); break;
       case 'backpack-tab': setBackpackTab(arg); break;
       case 'change-active': openGemPicker('active', idx); break;
       case 'gem-tab': gemTab(arg); break;

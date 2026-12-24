@@ -28,10 +28,49 @@ export function collectCard(id: string, amount = 1) {
   state.divinationCards[id] = (state.divinationCards[id] || 0) + amount;
 }
 
-export function exchangeCard(id: string) {
+export function exchangeCard(id: string, all = false) {
   const card = cards.find(c => c.id === id);
   if (!card || runtime.mode !== 'hideout' || runtime.modalOpen !== 'navali' ||
       !(state.divinationCards[id] >= card.size)) return { error:'Bring a complete set to Navali.' };
+  const sets = all ? Math.floor(state.divinationCards[id] / card.size) : 1;
+  const r = card.reward;
+  if (r.kind === 'currency' || r.kind === 'card') {
+    let received: string;
+    if (r.kind === 'card') {
+      collectCard(r.id, sets);
+      received = sets + ' \u00d7 ' + cards.find(c => c.id === r.id).name;
+    } else {
+      const totals = new Map<string, number>();
+      if (r.id) totals.set(r.id, sets * r.amount);
+      else for (let i = 0; i < sets; i++) {
+        const { curId } = rollCurrency(state.level);
+        totals.set(curId, (totals.get(curId) || 0) + r.amount);
+      }
+      for (const [currency, amount] of totals) {
+        state.currencies[currency] = (state.currencies[currency] || 0) + amount;
+      }
+      received = totals.size > 3 ? (sets * r.amount) + ' currency across ' + totals.size + ' types'
+        : [...totals].map(([key, amount]) => amount + ' \u00d7 ' + CURRENCIES[key].name).join(', ');
+    }
+    state.divinationCards[id] -= sets * card.size;
+    return { received };
+  }
+
+  // Roll each item independently and only spend cards for rewards that fit.
+  let received: string;
+  for (let i = 0; i < sets; i++) {
+    const reward = grantItem(card);
+    if (reward.error) {
+      if (!i) return reward;
+      return { received: i + ' of ' + sets + ' rewards. ' + reward.error };
+    }
+    received = reward.received;
+    state.divinationCards[id] -= card.size;
+  }
+  return { received: sets === 1 ? received : sets + ' rewards from ' + card.name };
+}
+
+function grantItem(card: Card) {
   const r = card.reward;
   let received = describeReward(card);
   switch (r.kind) {
@@ -46,13 +85,6 @@ export function exchangeCard(id: string) {
       }
       state.inventory.push(item);
       received = received.replace('Random unique', item.name);
-      break;
-    }
-    case 'card': collectCard(r.id); break;
-    case 'currency': {
-      const currency = r.id ?? rollCurrency(state.level).curId;
-      state.currencies[currency] = (state.currencies[currency] || 0) + r.amount;
-      received = r.amount + ' × ' + CURRENCIES[currency].name;
       break;
     }
     case 'skill': {
@@ -74,6 +106,5 @@ export function exchangeCard(id: string) {
       break;
     }
   }
-  state.divinationCards[id] -= card.size;
   return { received };
 }

@@ -46,19 +46,23 @@ export function selectCard(id: string) {
     btn.classList.toggle('ready', n >= c.size);
     btn.querySelector('strong').textContent = String(n);
   });
-  const ready = count(id) >= card.size;
+  const sets = Math.floor(count(id) / card.size);
+  const ready = sets > 0;
   panel.querySelector('.div-detail').innerHTML = `
     <div><h3 class="font-arpg" style="color:${rarity.color}">${card.name}</h3>
       <p>${describeReward(card)}</p>
       <small>${rarity.label}${card.source === 'expedition' ? ' · Expedition only' : ''} · ${count(id)} / ${card.size}${ready ? ' · Set complete' : ''}</small>
     </div>
-    ${trading ? `<button class="arpg-btn px-3 py-2" data-action="turn-in" data-arg="${id}" ${ready ? '' : 'disabled'}>Exchange ${card.size}</button>`
+    ${trading ? `<div class="flex flex-wrap gap-2">
+      <button class="arpg-btn px-3 py-2" data-action="turn-in" data-arg="${id}" ${ready ? '' : 'disabled'}>Exchange ${card.size}</button>
+      <button class="arpg-btn px-3 py-2" data-action="turn-in-all" data-arg="${id}" ${ready ? '' : 'disabled'}>Exchange All (${sets})</button>
+    </div>`
       : '<small>Exchange sets with Navali in your hideout.</small>'}`;
 }
 
-export function turnIn(id: string) {
+export function turnIn(id: string, all = false) {
   if (id !== selected) return;
-  const result = exchangeCard(id);
+  const result = exchangeCard(id, all);
   document.getElementById('navaliReceipt').textContent = result.error || 'Received ' + result.received;
   if (result.error) return;
   saveGame();

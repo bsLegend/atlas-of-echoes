@@ -70,6 +70,47 @@ test('all sets pay once, preserve leftovers, item levels and implicits through m
   assert.deepEqual(saved.gemInventory.at(-1), { kind:'medium', id:m.uid, gemId:m.mediumId, level:m.tier });
 });
 
+test('Exchange All pays 2,067 Chaotic Dispositions and only the selected complete sets', () => {
+  const hero = setup();
+  hero.divinationCards = {chaos:2067, immortal:103, house:8};
+  assert.equal(exchangeCard('chaos', true).received, '10335 \u00d7 Chaos Orb');
+  assert.equal(hero.currencies.chaos, 10335);
+  assert.ok(exchangeCard('chaos', true).error);
+  assert.deepEqual(hero.divinationCards, {chaos:0, immortal:103, house:8});
+  assert.ok(exchangeCard('immortal', true).received);
+  assert.deepEqual(hero.divinationCards, {chaos:0, immortal:3, house:18});
+  assert.ok(exchangeCard('house').received);
+  assert.equal(hero.divinationCards.house, 9);
+  runtime.mode = 'map';
+  assert.ok(exchangeCard('house', true).error);
+  assert.equal(hero.divinationCards.house, 9);
+});
+
+test('Exchange All rolls random currency per set', t => {
+  const hero = setup();
+  hero.divinationCards.luck = 12;
+  const rolls = [0, .5, .5, .5];
+  t.mock.method(Math, 'random', () => rolls.shift() ?? .5);
+  assert.ok(exchangeCard('luck', true).received);
+  assert.equal(hero.currencies.mirror, 5);
+  assert.equal(hero.currencies.alchemy, 5);
+  assert.equal(hero.divinationCards.luck, 2);
+});
+
+test('Exchange All stops at gear and gem limits without consuming excess sets', () => {
+  const hero = setup();
+  hero.divinationCards = {doctor:25, cataclysm:27};
+  hero.inventory.length = 38;
+  hero.gemInventory.length = MAX_GEM_INVENTORY_SIZE - 1;
+  assert.match(exchangeCard('doctor', true).received, /2 of 3/);
+  assert.equal(hero.inventory.length, 40);
+  assert.notEqual(hero.inventory[38].uid, hero.inventory[39].uid);
+  assert.match(exchangeCard('cataclysm', true).received, /1 of 2/);
+  assert.equal(hero.gemInventory.length, MAX_GEM_INVENTORY_SIZE);
+  assert.ok(exchangeCard('doctor', true).error);
+  assert.deepEqual(hero.divinationCards, {doctor:9, cataclysm:14});
+});
+
 test('cards stack by ID and follow the same pickup timing and range as currency', () => {
   for (const magnet of [false,true]) {
     const hero = setup();

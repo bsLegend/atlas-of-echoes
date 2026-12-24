@@ -14,7 +14,9 @@ import { surround } from './surround';
 import { cloudGLSL, fieldGLSL, noiseGLSL, rgb, shadowOnlyMaterial, shared } from './shared';
 
 const { PI, sin, cos, min, hypot } = Math;
-export interface Torch { x: number; y: number; z: number; power: number; color: [number, number, number] }
+export interface Torch { x: number; y: number; z: number; power: number; color: [number, number, number];
+  /** Radius of the light, for lamps without a flame. */
+  reach?: number }
 /** `owned` holds materials and textures made for this map alone. */
 export interface World { torches: Torch[]; meshes: any[]; grass: any[]; owned: any[] }
 
@@ -58,12 +60,12 @@ export function buildWorld(renderer, group, place: string): World {
   if (edge) world.owned.push(edge.mask);
   const floor = landscapes[id]?.[5] || runtime.biome?.floor || '#4a4658', plain = Array.isArray(floor) ? floor[1] : floor, base = mirage ? mixHex(plain, '#bf94b4', .55) : plain;
   const built = surface === 'marble', coast = coastalMaps.has(id);
-  const arena = runtime.bossRealm?.bossArena;
+  const arena = (runtime.bossRealm || runtime.depthsState || runtime.outlawVaultState)?.bossArena;
   const center: [number, number, number] | undefined = arena && edge ? [arena.x, arena.y, 3.6] : ['simulacrum', 'echo_usurpers', 'echo_pinnacle', 'echo_fog', 'echo_convoy'].includes(id) ? [w * tile / 2, h * tile / 2, id === 'simulacrum' ? 1.5 : 3.6] : undefined;
   const look = { base: surface === 'ice' ? mixHex(rock, mood.shade, .45) : mixHex(base, built ? '#8f8c88' : '#97938c', built ? .3 : .16),
     second: surface === 'ice' ? mixHex(base, '#a3a9ad', style === 'shroud' ? .2 : .4) : mixHex(rock, base, .4), glow: mixHex(glint, mood.sky, .5), sea: mood.sky, inlay: built || !!seals[id] || style === 'engine' || !!center, veins: around?.veins, ...(center && { sealAt: center }), water: coast,
-    wet: surface === 'sand' && !coast ? .12 : surface === 'clay' ? .3 : surface === 'ice' ? .4 : .85, seal: seal(place),
-    ...(edge && { edge: { pad: PAD * tile, shade: around.ground ?? .02, water: around.water, cut: style === 'legion' ? .5 : around.clouds || ['drop', 'quay'].includes(style) ? 0 : undefined, ember: style === 'fire' } }) };
+    wet: surface === 'polished' ? 0 : surface === 'sand' && !coast ? .12 : surface === 'clay' ? .3 : surface === 'ice' ? .4 : .85, seal: seal(place),
+    ...(edge && { edge: { pad: PAD * tile, shade: around.ground ?? .02, water: around.water, cut: style === 'vault' ? .8 : style === 'legion' ? .5 : around.clouds || ['drop', 'quay'].includes(style) ? 0 : undefined, ember: style === 'fire' } }) };
   const land = groundMaterial(renderer, surface, edge ? edge.mask : mask, w * tile, h * tile, look);
   const plane = new THREE.Mesh(new THREE.PlaneGeometry(w * tile + 4000, h * tile + 4000).rotateX(-PI / 2), land);
   plane.position.set(w * tile / 2, 0, h * tile / 2);
@@ -95,7 +97,7 @@ export function buildWorld(renderer, group, place: string): World {
   let run = 0;
   const facade = edge ? 'rampart' : 'wall';
   if (edge) surround({ world, group, id, look: around, edge, add, fire, rand, second, glint, mix: mixHex, mirage });
-  if (around?.clouds?.mist) world.owned.push(sinkIntoMist(clouds, edge.at, placed.get('rifthand') || [], mood.from));
+  if (around?.clouds?.mist) world.owned.push(sinkIntoMist(clouds, edge.at, ['rifthand', 'abyssskull', 'soulspire'].flatMap(kind => placed.get(kind) || []), mood.from));
   if (!edge || built && !['legion', 'wake', 'gaze'].includes(style)) for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) {
     if (at(x, z)) continue;
     const S = at(x, z + 1), N = at(x, z - 1), E = at(x + 1, z), W = at(x - 1, z), X = (x + .5) * tile, Z = (z + .5) * tile;
@@ -155,9 +157,12 @@ export function buildWorld(renderer, group, place: string): World {
     }
     if (id === 'mirage' && S && rand() < .25) add('monolith', X, Z + 20, rand() * .6 - .3, .8);
   }
-  for (const pr of runtime.props) if (pr.type === 'brazier') add('brazier', pr.x, pr.y, 0);
+  for (const pr of runtime.props) {
+    if (pr.type === 'brazier') add('brazier', pr.x, pr.y, 0);
+    else if (pr.type === 'lamp') { add('vaultlamp', pr.x, pr.y, 0, 1.15); world.torches.push({ x: pr.x, y: 62, z: pr.y, power: .8, reach: 300, color: rgb(pr.color) }); }
+  }
   // Sparse dressing in open rooms: ankle high, so movement stays readable.
-  for (let z = 2; z < h - 2; z++) for (let x = 2; x < w - 2; x++) {
+  if (surface !== 'polished') for (let z = 2; z < h - 2; z++) for (let x = 2; x < w - 2; x++) {
     if (!at(x, z)) continue;
     const X = (x + rand()) * tile, Z = (z + rand()) * tile, roll = rand();
     if (!clear(X, Z)) continue;

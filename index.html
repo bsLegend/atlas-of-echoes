@@ -114,6 +114,10 @@
         <button data-action="toggle-hud-drawer" data-arg="currency" class="arpg-btn rounded px-2 py-0.5 text-[10.5px] font-sans font-bold text-amber-200">Orbs ▾</button>
       </div>
     </div>
+    <div id="mapTracker" class="tl-panel" hidden role="group" aria-label="Map progress">
+      <span class="tracker-mobs" title="Monsters left on this map"><b id="trackerMobs">0</b> mobs</span>
+      <div id="trackerIcons"></div>
+    </div>
     <div id="currencyDrawer" class="hidden tl-panel p-2.5 grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-1 text-[11px] font-mono pointer-events-auto max-w-full">
       <span title="Transmutation" class="currency-icon coin-transmute text-blue-400">Trans: <b id="hudTransmute">0</b></span>
       <span title="Alchemy" class="currency-icon coin-alchemy text-amber-400">Alch: <b id="hudAlchemy">0</b></span>

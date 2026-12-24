@@ -184,7 +184,7 @@ export type LayoutArchetypeId = MapPlanId | 'open_basin' | 'linear_strand' | 'sh
 /** Something solid that stands in a gap of the floor, instead of the map's usual surroundings. Tiles.
  *  A rotunda is the exception: round floor whose walls follow the circle. */
 export interface LayoutFeature {
-  kind: 'wreck' | 'rocks' | 'thicket' | 'pond' | 'column' | 'graves' | 'mausoleum' | 'rotunda';
+  kind: 'wreck' | 'rocks' | 'thicket' | 'pond' | 'column' | 'graves' | 'mausoleum' | 'rotunda' | 'bullion';
   x: number; y: number; r: number; turn: number;
   /** Size of a rectangular feature. */
   w?: number; h?: number;

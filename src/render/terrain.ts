@@ -29,8 +29,8 @@ export const landscapes: Record<string, string[]> = {
   breach_domain: ['clay','ice','#4b4656','#85779c','#d58cff','#5f5a6b'],
   glasswake: ['marble','spire','#4d6d6b','#c98a78','#8dffe0'],
   legion_domain: ['marble','ruin','#7a6248','#c79a5c','#ffd873','#9a8a72'],
-  depths: ['ice','reef','#15372d','#28785b','#a1ff58','#244438'],
-  vault: ['marble','ruin','#484153','#da9735','#ffdc91','#62503d'],
+  depths: ['clay','reef','#343c44','#5f7368','#a1ff58','#474d52'],
+  vault: ['polished','ruin','#c9b795','#da9735','#ffdc91','#2b2e35'],
   simulacrum: ['loam','snag','#29283c','#78738f','#cbcede','#565467'],
   mirage: ['sand','spire','#635166','#e9ad67','#42eee4','#a17b71'],
   echo_usurpers: ['marble','ruin','#4c4a58','#a8707c','#ff9aa8','#6c6674'],
@@ -115,7 +115,12 @@ export function ground(id:string) {
     }
     g.restore();
   }
-  for(let i=0;i<85;i++) {
+  if (surface==='polished') for(let y=0;y<span;y+=64) for(let x=0;x<span;x+=64) {
+    g.fillStyle=(x+y)/64%2 ? stone+'66' : '#00000030';
+    g.fillRect(x+1,y+1,62,62);
+    g.fillStyle='#ffffff18'; g.fillRect(x+1,y+1,62,1);
+  }
+  for(let i=0;i<85 && surface!=='polished';i++) {
     let x=rand()*span,y=rand()*span;
     if(surface==='ice'||surface==='clay'||surface==='marble') {
       g.strokeStyle=surface==='ice' ? glint+'65' : '#160f1c47';

@@ -11,7 +11,8 @@ export const mobNames = ['husk', 'marksman', 'ravager', 'ghoul', 'brute', 'golem
 export const propNames = ['wall', 'arch', 'pillar', 'broken', 'rubble', 'candles', 'brazier', 'boulder', 'tree',
   'spikes', 'cliff', 'crystal', 'tomb', 'monolith', 'deadtree', 'palm', 'coral', 'crag', 'ledge', 'peak', 'icecliff', 'seastack',
   'stalagmite', 'wreck', 'mausoleum', 'graves', 'balustrade', 'quay', 'pipe', 'rampart',
-  'rifthand', 'centurion', 'standard', 'arcade', 'mirrorshard', 'cogwheel'];
+  'rifthand', 'centurion', 'standard', 'arcade', 'mirrorshard', 'cogwheel',
+  'abyssrib', 'abyssskull', 'soulspire', 'vaultdoor', 'depositwall', 'vaultwall', 'vaultrail', 'bullion', 'coinheap', 'vaultlamp'];
 /** Split rock and ice, drawn with hard facets. */
 export const crispNames = new Set(['crag', 'ledge', 'peak', 'icecliff', 'seastack']);
 

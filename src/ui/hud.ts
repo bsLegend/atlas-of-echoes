@@ -1,3 +1,4 @@
+import { updateMapTracker } from './mapTracker';
 import { hint, keyHints } from './keyHints';
 import type { LeagueArt } from '../render/leagueArt';
 import { awakeningDarkness } from '../engine/leagues/deepEchoes';
@@ -594,6 +595,7 @@ export function setLeaguePill(message: string, league: LeagueArt | null) {
 export function updateBarsHUD() {
   const editHideout = document.getElementById('editHideout');
   if (editHideout.hidden !== (runtime.mode !== 'hideout')) editHideout.hidden = runtime.mode !== 'hideout';
+  updateMapTracker();
   updateDeliriumHUD();
   updateOverrealmHUD();
   updateEchoVeils();

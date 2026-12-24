@@ -26,6 +26,7 @@ import { resetGemNotices, showGemLevels, showLootBanner } from './ui/hud';
 import { on } from './events';
 
 import { queueChaseDrop, resetChaseDrops } from './ui/chaseDrop';
+import { idleDue } from './ui/idleCam';
 import { pullActive } from './ui/pullAnimation';
 import { formatPlaytime } from './ui/playtime';
 
@@ -115,7 +116,7 @@ export function gameLoop(now: number) {
   drainDrops(slowFrame ? dropStart + 0.5 : Math.min(frameStart + 2, dropStart + 0.5));
   // The tree has its own canvas and input-driven redraws. Keep pending loot
   // flowing while the paused world behind it stays on its last frame.
-  if (runtime.modalOpen !== 'tree' || drawnWidth !== window.innerWidth || drawnHeight !== window.innerHeight) {
+  if (runtime.modalOpen !== 'tree' || idleDue() || drawnWidth !== window.innerWidth || drawnHeight !== window.innerHeight) {
     motion.draw(simulation.fraction, render);
     drawnWidth = window.innerWidth;
     drawnHeight = window.innerHeight;

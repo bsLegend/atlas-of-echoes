@@ -1,5 +1,5 @@
 import { rollPack } from '../../data/enemyArchetypes';
-import { restoreParent, suspendMirage } from './sideArea';
+import { restoreParent, suspendParent } from './sideArea';
 import type { Enemy, OverrealmRun } from '../../types';
 import { OVERREALM_BIOME } from '../../data/biomes';
 import { TILE_SIZE } from '../../data/constants';
@@ -49,7 +49,7 @@ function enterOverrealm(entry: { x:number, y:number }, proc: LeagueProc) {
   const { biome, mapW, mapH, grid, explored, chunks, enemies, totalMapMobs, props,
     hazards, groundLoot, portalPos, leagues, ritual, shrines, strongboxes, player } = runtime;
   runtime.savedParentMap = {
-    suspended: suspendMirage(),
+    suspended: suspendParent(),
     world: { biome, mapW, mapH, grid, explored, chunks, enemies, totalMapMobs, props,
       hazards, groundLoot, portalPos, leagues, ritual, shrines, strongboxes },
     x: player.x, y: player.y, entry, originalLootCount: groundLoot.length,

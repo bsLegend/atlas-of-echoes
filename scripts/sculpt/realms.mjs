@@ -70,5 +70,78 @@ export const realms={
     const list=[[0,0,19,112,.15,.05,1.1],[-25,7,13,76,-.45,-.12,-1.3],[24,5,14,86,.55,.14,1.5],[9,19,9,40,-.2,.08,-1.2],[-11,20,8,30,.5,-.1,1.4],[37,16,7,34,.9,.22,1],[-38,17,7,26,-.8,-.2,-1]];
     const curl=(x,y,z,s)=>chain(1.4,[x,y,z,3],[x+s*7,y+10,z+1,2.7],[x+s*5,y+21,z+1,2.4],[x-s*3,y+23,z+2,2],[x-s*4,y+16,z+2,1.5]);
     return S([11000,4000,900],...list.map((a,i)=>[fracture(shard(...a,i),34,44,.5,.25,1.6,i*5),M,i<3?1.05:.85]),[grit(fracture(U(3,ell([0,-1,6],[43,8,21]),ell([18,1,15],[16,6,11])),14,10,2,.5,1.3,3),.5,.2),E,1.05],
-      [grit(U(1.6,curl(-20,2,-2,-1),curl(20,2,-3,1),chain(1,[-21,3,-2,3.4],[0,6,-4,3.8],[21,3,-3,3.4]),sph([0,9,-1],5)),.3),F,.75],...Array.from({length:9},(_,i)=>{const a=i*2.4,r=24+i%4*6;return [rot(box([r*cos(a),3,8+r*.5*sin(a)],[3+i%3,.8,2.4],.2),'z',.5*sin(i*3),[r*cos(a),3,8+r*.5*sin(a)]),M,.6];}));}
+      [grit(U(1.6,curl(-20,2,-2,-1),curl(20,2,-3,1),chain(1,[-21,3,-2,3.4],[0,6,-4,3.8],[21,3,-3,3.4]),sph([0,9,-1],5)),.3),F,.75],...Array.from({length:9},(_,i)=>{const a=i*2.4,r=24+i%4*6;return [rot(box([r*cos(a),3,8+r*.5*sin(a)],[3+i%3,.8,2.4],.2),'z',.5*sin(i*3),[r*cos(a),3,8+r*.5*sin(a)]),M,.6];}));},
+
+  // --- Abyssal Depths ---
+  // One gigantic rib that climbs out of the dark and bends over the ledge.
+  abyssrib:()=>{const B={c:0xc3b793,c2:0x4d4a36,pick:(x,y,z,n)=>(38-y)*.02+(n-.5)*3,rough:.62,wear:.5,vary:.7,wearR:1.4},R={...MASON,c:0x4a524d};
+    const curve=[[0,-8,-26,13],[0,28,-31,11.5],[0,70,-29,10],[0,110,-17,8.6],[0,140,4,7],[0,157,28,5],[0,161,50,2.6],[0,158,62,.8]];
+    const bone=disp(chain(6,...curve),(x,y,z)=>1.5*(noise(x*.11,y*.035,z*.11)-.5)+.8*abs(sin(x*.5+3*noise(x*.05,y*.04,z*.05)))-.4,2.2);
+    return S([11000,4000,900],[grit(fracture(bone,22,40,.7,.55,.6,3),.35,.3),B,1.05],[grit(U(7,ell([0,2,-26],[21,15,19]),ell([4,30,-31],[14.5,8,14])),1.4,.13),B,1],
+      ...[[-17,3,-8,10,2],[16,2,-10,12,4],[2,1,-4,9,6],[-13,2,-38,12,8],[15,3,-40,10,10]].map(([x,y,z,r,i])=>[grit(fracture(ell([x,y,z],[r,r*.8,r*.9]),9,9,2.2,.5,1.3,i),.5,.2),R,.9]),
+      ...[[52,-31],[84,-27],[118,-13]].map(([y,z],i)=>[chain(.4,[-6,y,z+9,.5],[1,y+5,z+10.6,1.2],[6,y+13,z+9,.5]),{c:0x7dff6a,rough:.3,emit:.42},.6]));},
+
+  // The skull of something that died down here. Its eyes still burn.
+  abyssskull:()=>{const B={c:0xcabd98,c2:0x555037,pick:(x,y,z,n)=>(34-y)*.022+(n-.5)*2.8,rough:.6,wear:.55,vary:.7,wearR:1.5},H={c:0x4b4438,c2:0x8b7f62,pick:(x,y,z,n)=>sin(hypot(x*.6,y-90)*.5)*.8+n-.4,rough:.5,wear:.7,vary:.6},E={c:0x8dff5a,rough:.3,emit:.62},D={c:0x15170f,rough:.95,wear:0};
+    const skin=(a,k=1)=>grit(fracture(a,34,34,.8*k,.5*k,.5,4),.9*k,.12);
+    const head=cut(4,U(9,ell([0,92,-8],[44,40,42]),ell([0,58,22],[27,24,30]),ell([-25,70,14],[16,12,18]),ell([25,70,14],[16,12,18]),ell([-19,98,28],[17,8,10]),ell([19,98,28],[17,8,10])),
+      ell([-18,81,37],[12.5,11,17]),ell([18,81,37],[12.5,11,17]),rot(ell([-4.6,59,52],[3.6,9,9]),'z',.3,[-4.6,59,52]),rot(ell([4.6,59,52],[3.6,9,9]),'z',-.3,[4.6,59,52]),ell([-39,64,-4],[9,10,16]),ell([39,64,-4],[9,10,16]));
+    const jaw=cut(3,U(6,ell([0,14,16],[27,11,28]),cap([-28,20,4],[-34,54,-14],7,6),cap([28,20,4],[34,54,-14],7,6)),ell([0,24,8],[19,13,25]));
+    const teeth=(y,dir,r,n,z0,w)=>Array.from({length:n},(_,i)=>{const a=(i-(n-1)/2)/n*2.5,x=w*sin(a),z=z0+w*cos(a),l=(i===2||i===n-3?15:8.5)*(1+.2*sin(i*7));return [cap([x,y,z],[x*.97,y+dir*l,z+1.5],r,.7),{...B,c:0xddd2ae},.65];});
+    const horn=s=>disp(chain(3,[s*33,112,-14,12],[s*60,130,-24,10.5],[s*84,122,-18,8.4],[s*97,96,-2,6.2],[s*96,68,16,4],[s*86,48,28,1.2]),(x,y,z)=>.8*sin(hypot(x-s*56,y-86,z)*.1+Math.atan2(y-86,x*s-56)*13),1);
+    return S([22000,8000,1700],[skin(head),B,1.15],[skin(jaw,.8),B,1.05],...teeth(42,-1,3,10,20,24),...teeth(22,1,2.7,9,14,24),[horn(1),H,1],[horn(-1),H,1],[ell([-18,81,24],[9.5,8,5]),E,.8],[ell([18,81,24],[9.5,8,5]),E,.8],[ell([0,60,34],[8,12,8]),D,1],
+      [chain(.4,[-3,126,20,.7],[3,118,29,1.5],[-1,110,33,1.2],[5,104,37,.5]),E,.6],[chain(.4,[24,120,14,.6],[29,108,20,1.2],[26,102,24,.5]),E,.6]);},
+
+  // A pillar of souls: black stone with faces pressed into it and light in the seams.
+  soulspire:()=>{const R={...MASON,c:0x4d5852,c2:0x27302b,pick:(x,y,z,n)=>(n-.5)*4,rough:.6,wear:.75},G={c:0x86ff66,rough:.3,emit:.5},F={c:0xa7a588,rough:.6,wear:.6,vary:.6};
+    const turn=(y,k)=>k+y*.024,body={f:(x,y,z)=>{const t=max(0,min(1,y/150)),r=27*(1-t)**.62+5*(1-t)+2.6*sin(y*.12),a=Math.atan2(x,z);return max(hypot(x,z)-r*(1+.16*sin(a*3+turn(y,0)*3)),y-150+hypot(x,z),-6-y)*.6;},lo:[-42,-6,-42],hi:[42,152,42]};
+    const vein=k=>chain(1,...Array.from({length:9},(_,i)=>{const y=6+i*14,t=y/150,r=(27*(1-t)**.62+5*(1-t)+2.6*sin(y*.12))*.86,a=PI/3*2*k+.52-turn(y,0);return [r*sin(a),y,r*cos(a),i===0||i===8?.5:1.6+.5*sin(i*3)];}));
+    const face=(x,y,z,r,a)=>{const s=sin(a),c=cos(a),p=(u,v,w)=>[x+u*c+w*s,y+v,z-u*s+w*c];return [cut(1.4,U(3,sph([x,y,z],r),sph(p(0,-r*.62,r*.24),r*.68)),sph(p(-r*.42,0,r*.86),r*.33),sph(p(r*.42,0,r*.86),r*.33),ell(p(0,-r*.86,r*.86),[r*.26,r*.4,r*.3])),F,.75];};
+    return S([12000,4500,1000],[grit(fracture(body,17,26,2.6,.8,1.2,6),.6,.2),R,1.05],...[0,1,2].map(k=>[vein(k),G,.7]),face(0,46,23,8.4,0),face(-19,70,11,7,-.9),face(17,84,11,6.6,.9),face(4,104,14,5.6,.2),face(-23,26,18,7.4,-.7),face(22,20,20,7.8,.7),
+      ...[[-34,0,10,15,40],[33,0,-6,14,34],[14,0,34,11,24],[-20,0,32,10,20]].map(([x,y,z,r,h],i)=>[grit(fracture({f:(X,Y,Z)=>max(hypot(X-x*(1+Y*.004),Z-z)-r*(1-max(0,Y)/h)-.6,-6-Y)*.75,lo:[x-r-5,-6,z-r-3],hi:[x+r+5,h+2,z+r+3]},9,13,1.8,.5,1.2,i*3),.4,.25),R,.85]));},
+
+  // --- Central Vault ---
+  // The great round door: stepped steel, locking bolts, brass wheel. Set in a square steel portal.
+  vaultdoor:()=>{const T={c:0x8b929c,rough:.3,metal:.92,wear:.5,vary:.3},D={c:0x3d424b,rough:.42,metal:.88,wear:.6,vary:.4},G={c:0xd9a648,rough:.26,metal:1,wear:.5,vary:.25},Y=86;
+    const disc=(r,z,h,e=.8)=>rot(cyl([0,Y,z],r,h,e),'x',PI/2,[0,Y,z]),hoop=(r,z,w,h)=>rot(ring([0,Y,z],r,r,w,h),'x',PI/2,[0,Y,z]),around=(n,f,o=0)=>Array.from({length:n},(_,i)=>{const a=(i+o)/n*2*PI;return f(cos(a),sin(a),a);});
+    return S([24000,9000,1800],[cut(1,box([0,88,-6],[98,92,11],2),disc(78,-6,14,.2)),D,1.2],[box([0,86,-14],[90,86,3],.5),D,1.3],...[-1,1].flatMap(s=>[[box([s*90,88,4],[5,90,5],.9),T,1],[box([0,s>0?172:5,4],[92,5,5],.9),T,1]]),
+      [cut(.8,hoop(82,5,6,4.4),disc(74,5,9,.2)),T,1],[hoop(78,9,1.5,1.4),G,.8],[disc(72,4,8,2.4),T,1.1],[cut(.8,disc(60,12,4,1.4),disc(47,18,4.6,1)),T,1],[disc(46,12,2.4,.8),D,1],[hoop(53,16,1.2,1.1),G,.75],[hoop(66,12,1.1,1),D,.75],
+      ...around(16,(c,s)=>[sph([78*c,Y+78*s,10.4],2.6),T,.75]),...around(12,(c,s)=>[U(.5,cap([50*c,Y+50*s,15],[68*c,Y+68*s,15],3.6),cap([66*c,Y+66*s,15],[71*c,Y+71*s,15],4.6)),T,.8],.5),...around(12,(c,s,a)=>[rot(box([58,Y,16.4],[3.4,6,3],.7),'z',a,[0,Y,16.4]),D,.75],.5),
+      [disc(17,17,5,1.4),T,.85],[disc(10,23,4,1.2),G,.75],[hoop(33,26,2.1,2.1),G,.75],...around(5,(c,s)=>[U(.8,cap([6*c,Y+6*s,24],[33*c,Y+33*s,26],2),cap([33*c,Y+33*s,26],[43*c,Y+43*s,26],2.3,2),sph([44*c,Y+44*s,26],3.4)),G,.75],.25),[sph([0,Y,28],4.4),T,.7],
+      ...[-1,1].map(s=>[U(.8,cap([-90,Y+s*46,10],[-90,Y+s*46+26,10],7),cap([-90,Y+s*46-2,10],[-90,Y+s*46+28,10],4.6),box([-76,Y+s*46+13,9],[14,8,4],1.2)),T,.95]),...[-1,1].flatMap(a=>[-1,1].map(b=>[sph([a*84,Y+b*76,6],4),G,.8])));},
+
+  // One bay of safe deposit boxes, one tile wide, under a brass cornice.
+  depositwall:()=>{const T={c:0x9aa0a8,rough:.34,metal:.88,wear:.6,vary:.35,pick:(x,y,z)=>h3(floor((x+30)/12),floor((y-12)/9.4),7),c2:0x7b8088},D={c:0x343941,rough:.45,metal:.85,wear:.6,vary:.4},G={c:0xcf9d45,rough:.28,metal:1,wear:.5,vary:.3},M={c:0x4a3f3a,c2:0x7d6b5c,pick:(x,y,z,n)=>1-abs(n-.5)*22,rough:.22,wear:.3,vary:.3};
+    const bx=x=>-24+x*12,by=y=>17+y*9.4,cells=[0,1,2,3,4].flatMap(x=>Array.from({length:8},(_,y)=>[bx(x),by(y),h3(x,y,3)]));
+    const doors=cells.map(([x,y])=>box([x,y,12.6],[5.3,4.1,1.5],.7)),plates=cells.map(([x,y])=>box([x-1.6,y+1.4,14.3],[2.1,.8,.45],.2)),keys=cells.map(([x,y])=>rot(cyl([x+3,y-.6,14.4],1.15,.8,.25),'x',PI/2,[x+3,y-.6,14.4]));
+    return S([14000,5200,700],[box([0,52,-1],[32.2,52,13],.4),D,1.2],[box([0,5,4],[32.2,6,11.4],.9),M,1],[U(0,...doors),T,.72],[U(0,...plates),G,.6],[U(0,...keys),G,.55],...[-1,1].map(s=>[box([s*30.6,51,12.4],[1.7,41,3],.6),T,.8]),
+      [U(.5,box([0,95,6],[32.3,3.4,10.4],.8),box([0,101,5],[32.3,2.6,12.4],.8)),M,.95],[box([0,91,12.6],[32.3,1.1,2.8],.4),G,.75],[box([0,98.4,16.6],[32.3,.9,1.2],.3),G,.7],[box([0,11.6,14.6],[32.3,.8,1.4],.3),G,.7]);},
+
+  // Riveted steel wall with a brass rail for the lobby, the corridors and the round vault.
+  vaultwall:()=>{const T={c:0x767d87,rough:.38,metal:.88,wear:.6,vary:.4},D={c:0x363b43,rough:.45,metal:.85,wear:.6,vary:.4},G={c:0xcf9d45,rough:.28,metal:1,wear:.5,vary:.3},M={c:0x4a3f3a,c2:0x7d6b5c,pick:(x,y,z,n)=>1-abs(n-.5)*22,rough:.22,wear:.3,vary:.3};
+    const rivets=[-1,1].flatMap(s=>Array.from({length:7},(_,i)=>sph([s*26,30+i*9.6,13.4],1.5)));
+    return S([9000,3400,600],[box([0,52,-1],[32.2,52,12],.4),D,1.2],[U(.2,...[42,72].map(y=>box([0,y,11.6],[22,12.6,1.8],1.2))),T,.9],[box([0,57,11.6],[30,33,1],.5),T,1],[U(0,...rivets),T,.6],...[-1,1].map(s=>[box([s*31,57,12.4],[1.5,34,3],.5),T,.8]),
+      [box([0,10,4],[32.2,12,11.4],.9),M,1],[box([0,23,13.6],[32.3,1.1,2.4],.4),G,.7],[U(.5,box([0,95,6],[32.3,3.4,10.4],.8),box([0,101,5],[32.3,2.6,12.4],.8)),M,.95],[box([0,91.4,12.6],[32.3,1.1,2.8],.4),G,.7],[box([0,98.4,16.6],[32.3,.9,1.2],.3),G,.7]);},
+
+  // Low steel kerb with brass bars for the sides that face the camera.
+  vaultrail:()=>{const D={c:0x3a3f47,rough:.42,metal:.86,wear:.7,vary:.4},G={c:0xcf9d45,rough:.28,metal:1,wear:.5,vary:.3};
+    return S([5000,1900,450],[U(.5,box([0,3,0],[32.3,5,8],.9),box([0,9.6,0],[32.3,2,6],.6)),D,.9],[box([0,31,0],[32.3,1.7,2.8],.7),G,.7],...Array.from({length:7},(_,i)=>[U(.5,cap([-27+i*9,10,0],[-27+i*9,31,0],1.1),sph([-27+i*9,20.5,0],2)),G,.6]));},
+
+  // A pallet of gold bars, three tiles long.
+  bullion:()=>{const G={c:0xe8b23c,c2:0xf4cf6e,pick:(x,y,z,n)=>(n-.4)*3,rough:.24,metal:1,wear:.6,vary:.35},D={c:0x3a3f47,rough:.5,metal:.8,wear:.7,vary:.5};
+    const bar=(x,y,z,turn,i)=>{const c=cos(turn),s=sin(turn);return {f:(X,Y,Z)=>{const u=(X-x)*c-(Z-z)*s,w=(X-x)*s+(Z-z)*c,v=Y-y,t=v*.24;return max(abs(u)-10.4+t,abs(w)-4.6+t,abs(v)-3.3)*.94;},lo:[x-12.5,y-3.4,z-12.5],hi:[x+12.5,y+3.4,z+12.5]};};
+    const rows=[];for(let l=0;l<5;l++){const nx=7-l,nz=l<3?4:l<4?3:2;for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){if(l===4&&h3(i,j,9)<.35)continue;rows.push(bar((i-(nx-1)/2)*22.4,11.6+l*6.9,(j-(nz-1)/2)*10.4+(h3(i,j,l)-.5)*.8,(h3(i,j,l+5)-.5)*.1,i));}}
+    return S([16000,6000,900],[U(.3,...[-18,0,18].map(z=>box([0,2.4,z],[82,2.6,3],.5)),...[-76,-38,0,38,76].map(x=>box([x,6.4,0],[6,1.4,23],.4))),D,1],[U(0,...rows),G,.85],
+      ...[[-62,3.4,31,.5],[40,3.4,32,-.35],[70,3.4,30,1.2]].map((a,i)=>[bar(...a,i),G,.7]));},
+
+  // Loose coins heaped over sacks and open cases.
+  coinheap:()=>{const G={c:0xe3ac3a,c2:0xf6d47c,pick:(x,y,z,n)=>(noise(x*.6,y*.9,z*.6)-.42)*4,rough:.26,metal:1,wear:.7,vary:.5},C={c:0x8a7a5c,rough:.95,wear:.3,vary:.6},B={c:0xe0ad45,rough:.24,metal:1,wear:.6,vary:.3};
+    const pile=(x,z,r,h,i)=>disp({f:(X,Y,Z)=>max((Y-h*max(0,1-hypot(X-x,Z-z)/r)**.85-1)*.55,hypot(X-x,Z-z)-r,-2-Y),lo:[x-r,-2,z-r],hi:[x+r,h+3,z+r]},(X,Y,Z)=>1.5*(h3(floor(X/3.1),floor(Y/1.7),floor(Z/3.1),i)-.5),1.6);
+    const sack=(x,z,s,i)=>[U(3,ell([x,10*s,z],[11*s,11*s,10*s]),cap([x,18*s,z],[x+1,24*s,z],4*s,5.4*s)),C,.9];
+    return S([12000,4500,800],[pile(0,0,44,26,1),G,.85],[pile(-30,12,24,13,2),G,.8],[pile(32,8,22,12,3),G,.8],sack(-26,-16,1.2,1),sack(24,-18,1.35,2),sack(40,-4,1,3),
+      ...Array.from({length:16},(_,i)=>{const a=i*2.4,r=38+i%5*4;return [rot(cyl([r*cos(a),1.6,r*sin(a)*.8+6],3,.6,.25),'x',.4*sin(i*5),[r*cos(a),1.6,r*sin(a)*.8+6]),B,.5];}));},
+
+  // Brass standard lamp with a milk glass globe.
+  vaultlamp:()=>{const G={c:0xc99640,rough:.28,metal:1,wear:.55,vary:.3},D={c:0x343941,rough:.45,metal:.85,wear:.6,vary:.4};
+    return S([4200,1600,400],[U(.6,cyl([0,2,0],9,2.4,.8),cyl([0,6,0],6,2.4,.8)),D,.7],[U(.8,cap([0,8,0],[0,50,0],1.7,1.3),sph([0,14,0],3),sph([0,33,0],2.4),cyl([0,51,0],4.6,1.4,.5)),G,.6],[sph([0,59.6,0],7.6),{c:0xffe2ae,rough:.25,wear:0,vary:.05,emit:.62},.7],[U(.4,ring([0,59.6,0],7.9,7.9,.6,.8),cyl([0,67.6,0],2.6,1,.3),sph([0,70,0],1.5)),G,.5]);}
 };

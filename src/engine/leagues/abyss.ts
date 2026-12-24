@@ -1,6 +1,6 @@
 import { rollPack } from '../../data/enemyArchetypes';
 import { keyHints } from '../../ui/keyHints';
-import { restoreParent, suspendMirage } from './sideArea';
+import { restoreParent, suspendParent } from './sideArea';
 import { BIOMES } from '../../data/biomes';
 
 import { TILE_SIZE } from '../../data/constants';
@@ -14,6 +14,8 @@ import { awardLeaguePoint, getLeagueBonuses, recordLeagueQuestProgress, spawnLea
 import { passesLootFilter, cloneDroppedItem, dropLootAt } from '../loot';
 
 import { isWalkable } from '../mapGen';
+
+import { depthsPlan, spotInStop } from '../realmPlans';
 
 import { audio } from '../../render/audio';
 
@@ -148,7 +150,7 @@ export function enterAbyssalDepths(ab) {
   const lb = getLeagueBonuses(blessedPets);
 
   runtime.savedParentMap = {
-    suspended: suspendMirage(),
+    suspended: suspendParent(),
     mode: runtime.mode,
     biome: runtime.biome,
     mapTier: runtime.mapTier,
@@ -182,14 +184,15 @@ export function enterAbyssalDepths(ab) {
     zoneSub: document.getElementById('zoneSub').textContent
   };
 
-  const DW = 44;
+  const plan = depthsPlan(Math.random), px = (tile: number) => (tile + .5) * TILE_SIZE;
   runtime.inAbyssDepths = true;
   runtime.mode = 'map';
   runtime.biome = BIOMES.find(b=>b.id==='toxic_sewer') || BIOMES[0];
   runtime.monsterLevel = runtime.savedParentMap.monsterLevel + 2;
-  runtime.mapW = DW; runtime.mapH = DW;
-  runtime.grid = new Uint8Array(DW * DW);
-  runtime.explored = new Uint8Array(DW * DW);
+  runtime.mapW = runtime.mapH = plan.size;
+  runtime.grid = plan.grid;
+  runtime.mapFeatures = plan.features;
+  runtime.explored = new Uint8Array(plan.grid.length);
   runtime.chunks = new Map();
   clearBladeVortex();
   resetCurseSupports(); runtime.brands = []; runtime.brandMeteors = []; runtime.totems = [];
@@ -198,57 +201,37 @@ export function enterAbyssalDepths(ab) {
   runtime.groundLoot = []; runtime.props = []; runtime.portalPos = null; runtime.targetEnemy = null;
   runtime.leagues = { breaches:[], abysses:[], rituals:[], legions:[], expeditions:[], afterlights:[] };
 
-  const chambers = [
-    { x:4,  y:4,  w:9,  h:9,  cx:8,  cy:8  },
-    { x:14, y:6,  w:10, h:10, cx:19, cy:11 },
-    { x:15, y:19, w:11, h:10, cx:20, cy:24 },
-    { x:28, y:17, w:9,  h:10, cx:32, cy:22 },
-    { x:27, y:29, w:13, h:12, cx:33, cy:35 }
-  ];
-  chambers.forEach(ch => {
-    for (let y = ch.y; y < ch.y + ch.h; y++) for (let x = ch.x; x < ch.x + ch.w; x++) runtime.grid[y * DW + x] = 1;
-  });
-  for (let i = 1; i < chambers.length; i++) {
-    const a = chambers[i - 1], b = chambers[i];
-    let x = a.cx, y = a.cy;
-    while (x !== b.cx) { for (let dy = -1; dy <= 1; dy++) runtime.grid[Math.max(2, Math.min(DW - 3, y + dy)) * DW + x] = 1; x += Math.sign(b.cx - x); }
-    while (y !== b.cy) { for (let dx = -1; dx <= 1; dx++) runtime.grid[y * DW + Math.max(2, Math.min(DW - 3, x + dx))] = 1; y += Math.sign(b.cy - y); }
-  }
-
-  const startX = chambers[0].cx * TILE_SIZE + 32, startY = chambers[0].cy * TILE_SIZE + 32;
+  const startX = px(plan.start.x), startY = px(plan.start.y);
   runtime.player.x = startX; runtime.player.y = startY;
 
   // Populate dense underground Abyss packs
   const packMul = 1 + (lb.abyssDensity || 0);
-  for (let ci = 1; ci < chambers.length - 1; ci++) {
-    const ch = chambers[ci];
+  for (const stop of plan.stops) {
     const nextMob = rollPack(['stalker','juggernaut','bats','golem','weaver']);
-    const cnt = Math.round(18 * packMul);
+    const cnt = Math.round(stop.mobs * packMul);
     for (let k = 0; k < cnt; k++) {
-      const mx = (ch.x + 1 + Math.random() * (ch.w - 2)) * TILE_SIZE;
-      const my = (ch.y + 1 + Math.random() * (ch.h - 2)) * TILE_SIZE;
-      if (isWalkable(mx, my)) {
-        const mt = nextMob();
-        spawnLeagueMob(mx, my, mt, k < 3 ? 'rare' : (k < 8 ? 'magic' : 'normal'), { isAbyss:true, inDepths:true });
-      }
+      const spot = spotInStop(stop);
+      if (spot) spawnLeagueMob(spot.x, spot.y, nextMob(), k < stop.rares ? 'rare' : (k < stop.rares + stop.magics ? 'magic' : 'normal'), { isAbyss:true, inDepths:true });
     }
-    runtime.props.push({ type:'abyss_chest', chestType: rollAbyssChestType(), x:ch.cx * TILE_SIZE + 32, y:ch.cy * TILE_SIZE + 32, opened:false });
-    runtime.props.push({ type:'brazier', x:(ch.x + 1) * TILE_SIZE + 32, y:(ch.y + 1) * TILE_SIZE + 32, seed:ci*31, color:'#4ade80' });
+    if (stop.chest) runtime.props.push({ type:'abyss_chest', chestType: rollAbyssChestType(), x:px(stop.x), y:px(stop.y), opened:false });
   }
 
   // Final Lich Sanctuary
-  const bossCh = chambers[chambers.length - 1];
-  const bx = bossCh.cx * TILE_SIZE + 32, by = bossCh.cy * TILE_SIZE + 32;
+  const bx = px(plan.arena.x), by = px(plan.arena.y);
   spawnLeagueMob(bx, by, 'weaver', 'rare', { isAbyss:true, inDepths:true, isLeagueBoss:true, isAbyssBoss:true, customName:'Ulaman, Abyssal Lich' });
   spawnLeagueMob(bx - 110, by - 70, 'golem', 'rare', { isAbyss:true, inDepths:true, isLeagueBoss:true, customName:'Stygian Spire' });
   const nextGuard = rollPack(['stalker', 'juggernaut']);
   for (let k = 0; k < 14; k++) {
     const a = (k / 14) * Math.PI * 2;
-    const gx = bx + Math.cos(a) * 145, gy = by + Math.sin(a) * 145;
+    const gx = bx + Math.cos(a) * 230, gy = by + Math.sin(a) * 230;
     if (isWalkable(gx, gy)) spawnLeagueMob(gx, gy, nextGuard(), k < 3 ? 'rare' : 'magic', { isAbyss:true, inDepths:true });
   }
-  runtime.props.push({ type:'brazier', x:bx - 140, y:by + 120, seed:91, color:'#4ade80' });
-  runtime.props.push({ type:'brazier', x:bx + 140, y:by + 120, seed:97, color:'#4ade80' });
+  const lamps = plan.lamps.map(l => ({ x:px(l.x), y:px(l.y) }));
+  for (let i = 0; i < 8; i++) {
+    const a = (i + .5) / 8 * Math.PI * 2, r = (plan.arena.r - 1.8) * TILE_SIZE;
+    lamps.push({ x:bx + Math.cos(a) * r, y:by + Math.sin(a) * r });
+  }
+  lamps.forEach((l, i) => { if (isWalkable(l.x, l.y)) runtime.props.push({ type:'brazier', ...l, seed:31 + i * 7, color:'#4ade80' }); });
 
   runtime.depthsState = {
     abyssId: ab ? ab.id : 0,
@@ -256,7 +239,8 @@ export function enterAbyssalDepths(ab) {
     blessedPets,
     bossKilled: false,
     entrancePortal: { x: startX, y: startY },
-    exitPortal: null
+    exitPortal: null,
+    bossArena: { x: bx, y: by }
   };
   runtime.totalMapMobs = runtime.enemies.length;
   document.getElementById('zoneTitle').textContent = `Abyssal Depths (Subrealm • T${runtime.mapTier})`;

@@ -2,6 +2,7 @@ import { TAROT_PATH_COST, chestMultiplier, dice, faces, pick, randomCard, upgrad
 import { runtime, state } from '../../state/store';
 import { saveGame } from '../../state/save';
 import { showLootBanner, updateHUD } from '../../ui/hud';
+import { showPetActivationBanner } from '../../ui/modals/gachaModal';
 import { damagePlayer } from '../combat';
 import { fits, isWalkable } from '../placement';
 import { getLeagueBonuses, spawnLeagueMob } from './shared';
@@ -95,6 +96,8 @@ function collect(a:Arena,chest:Reward){
       a.rewards=Array.from({length:count},(_,i)=>({
         ...offset(a,i*2*Math.PI/count-(count===3?Math.PI/2:0),116),copy:true
       }));
+      // The chests split at once. Only encounters wait for this banner.
+      showPetActivationBanner(['lucia_arcana'],'arcana',a.x,a.y,count);
       notice('Lucia · '+count+' '+suits[tier]+' Chests of Destiny');
       return;
     }

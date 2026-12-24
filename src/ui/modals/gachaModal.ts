@@ -69,7 +69,7 @@ export function showPetActivationBanner(petIds, scope = 'map', wx = null, wy = n
       <div class="proc-copy">
         <span>${scope} encounter</span>
         <strong>${name}</strong>
-        <p>Rewards from all units are <b>${mult === 3 ? 'tripled' : 'doubled'}</b></p>
+        <p>${scope === 'arcana' ? 'This chest is' : 'Rewards from all units are'} <b>${mult === 3 ? 'tripled' : 'doubled'}</b></p>
       </div>
       <div class="proc-mult"><small>×</small>${mult}</div>
       <div class="proc-glint"></div>

@@ -2,7 +2,7 @@ import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'vite';
 
-const el={getContext:()=>({}),classList:{add(){},remove(){},toggle(){},contains(){return false;}},style:{},dataset:{},addEventListener(){}};
+const el={getContext:()=>({}),classList:{add(){},remove(){},toggle(){},contains(){return false;}},style:{setProperty(){}},animate:()=>({}),dataset:{},addEventListener(){}};
 globalThis.document={getElementById:()=>el,createElement:()=>el,addEventListener(){},documentElement:el};
 globalThis.window={addEventListener(){}};
 const server=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,ws:false},optimizeDeps:{noDiscovery:true}});
@@ -536,7 +536,8 @@ test('Lucia replaces the original reward once and each copy opens separately',ct
     random.mock.mockImplementationOnce(()=>.1);
     assert.ok(interactArcana());
     assert.equal(r.groundLoot.length,0);
-    assert.equal(a.rewards.length,count);
+    assert.equal(a.rewards.length,count,'the chests do not wait for the banner');
+    assert.equal(document.getElementById('petCenterBanner').dataset.tier,count===3?'triple':'double');
     assert.ok(!a.rewards.includes(original));
     assert.equal(new Set(a.rewards.map(c=>[c.x,c.y].join())).size,count);
     Object.assign(r.player,{x:a.x,y:a.y});

@@ -1,4 +1,4 @@
-import { TAROT_PATH_COST, chestLootRolls, chestMultiplier, chestTrials, dice, faces, pick, randomCard, upgradeCard, ended, suits } from '../../data/arcana';
+import { ARCANA_DAMAGE_TIER, TAROT_PATH_COST, chestLootRolls, chestMultiplier, chestTrials, dice, faces, pick, randomCard, upgradeCard, ended, suits } from '../../data/arcana';
 import { runtime, state } from '../../state/store';
 import { saveGame } from '../../state/save';
 import { showLootBanner, updateHUD } from '../../ui/hud';
@@ -177,11 +177,11 @@ function summon(t:Trial){
     while(r>0&&!isWalkable(q.x,q.y)) q=offset(t,angle,r=Math.max(0,r-16));
     // Extra guards must not become decoy hats, charging riders or additional Emperors.
     if(outer && special){
-      spawnLeagueMob(q.x,q.y,'vanguard','magic',{customName:'Arcana Guard'});
+      spawnLeagueMob(q.x,q.y,'vanguard','magic',{customName:'Arcana Guard'},ARCANA_DAMAGE_TIER);
       continue;
     }
     const mob=spawnLeagueMob(q.x,q.y,'vanguard','magic',{customName:hat?'Top Hat':rider?'Charioteer':'The '+t.face,
-      isLeagueBoss:boss,bodyScale:boss?1.38:undefined,tarot:t,large:hat&&i===large,stationaryTarot:hat||rider||boss,charge:0,rest:0,aim:0});
+      isLeagueBoss:boss,bodyScale:boss?1.38:undefined,tarot:t,large:hat&&i===large,stationaryTarot:hat||rider||boss,charge:0,rest:0,aim:0},ARCANA_DAMAGE_TIER);
     if(rider){mob.maxHp*=5;mob.hp=mob.maxHp;}
     t.mobs.push(mob as Mob);
   }
@@ -235,7 +235,7 @@ function strike(t:Trial,fraction:number,dmgType='phys',multiplier=1){
   const p=runtime.player;
   // Hanged Man can strike before its magic vanguards spawn.
   const floor=t.mobs[0]?.dmg??computeMonsterDamage({
-    tier:runtime.mapTier,rarity:'magic',archetype:'melee',mapStats:runtime.mapStats
+    tier:ARCANA_DAMAGE_TIER,rarity:'magic',archetype:'melee',mapStats:runtime.mapStats
   });
   damagePlayer(multiplier*Math.max(floor,(p.maxHp+p.maxEs)*fraction),false,{dmgType,source:'The '+t.face});
 }

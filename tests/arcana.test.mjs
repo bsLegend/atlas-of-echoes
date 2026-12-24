@@ -12,6 +12,7 @@ const {courtPedestals,newPath,restoreArcana,useCard,ended,landing,fatalTrap,dice
 const {runtime:r,setState}=await load('state/store');
 const {createNewSave}=await load('state/save');
 const {book,enterArcana,scatter,current,sceneTrials,warded,tarotDeath,reviveArcana,interactArcana,updateArcana}=await load('engine/leagues/arcana');
+const {computeMonsterDamage}=await load('data/enemyArchetypes');
 const {getLeagueBonuses}=await load('engine/leagues/shared');
 
 function path(hand=[]){
@@ -335,15 +336,15 @@ test('riders lock a charge direction, rest for 2.5 seconds and rearm',()=>{
 
 test('Chariot charges hit once for five times the higher of life-based and monster damage',ctx=>{
   ctx.mock.method(Math,'random',()=>.99);
-  for(const [court,tier,maxHp] of [[false,1,10000],[true,16,100]]){
+  for(const [court,tier,maxHp] of [[false,1,100000],[true,16,100]]){
     const t=activate('Chariot',court,tier);
-    Object.assign(r.player,{hp:100000,maxHp,es:0,maxEs:0});
+    Object.assign(r.player,{hp:1000000,maxHp,es:0,maxEs:0});
     const m=t.mobs[0];
     Object.assign(m,{x:t.x-20,y:t.y,angle:0,charge:.55,aim:0});
     r.damageLog=[];
     updateArcana(.02);
     updateArcana(.02);
-    assert.deepEqual(r.damageLog.map(e=>e.rawDmg),[5*(court?m.dmg:3900)]);
+    assert.deepEqual(r.damageLog.map(e=>e.rawDmg),[5*(court?m.dmg:39000)]);
   }
 });
 
@@ -359,7 +360,7 @@ test('Charioteers have five times normal magic vanguard life in both zones',()=>
   }
 });
 
-test('Tarot hits scale up to the trial monster hit including map damage modifiers',ctx=>{
+test('Arcana enemies, guards and card hits use Deep Echo damage with map modifiers',ctx=>{
   ctx.mock.method(Math,'random',()=>.99);
   for(const face of ['Stars','Emperor']){
     for(const tier of [8,16,17]){
@@ -367,7 +368,13 @@ test('Tarot hits scale up to the trial monster hit including map damage modifier
       Object.assign(r.player,{hp:100000,maxHp:100,es:0,maxEs:0});
       r.damageLog=[];
       updateArcana(1.6);
-      assert.ok(t.mobs[0].dmg>290);
+      const boss=face==='Emperor';
+      const expected=computeMonsterDamage({tier:17,rarity:boss?'league_boss':'magic',
+        archetype:boss?'boss':'melee',mapStats:r.mapStats,mods:t.mobs[0].mods});
+      assert.equal(t.mobs[0].dmg,expected);
+      const guardDamage=computeMonsterDamage({tier:17,rarity:'magic',mapStats:r.mapStats});
+      for(const m of r.enemies) if(m!==t.mobs[0]) assert.equal(m.dmg,guardDamage);
+      assert.equal(r.mapTier,tier);
       assert.equal(r.damageLog.length,1);
       assert.equal(r.damageLog[0].rawDmg,t.mobs[0].dmg);
     }
@@ -378,11 +385,11 @@ test('Emperor laser doubles while Sun meteor damage stays unchanged above the fl
   ctx.mock.method(Math,'random',()=>.99);
   for(const face of ['Sun','Emperor']){
     activate(face,true);
-    Object.assign(r.player,{hp:1000,maxHp:100,es:0,maxEs:0});
+    Object.assign(r.player,{hp:1000000,maxHp:100000,es:0,maxEs:0});
     r.damageLog=[];
     updateArcana(1.6);
     const hits=r.damageLog.map(e=>[e.dmgType,e.rawDmg]);
-    assert.deepEqual(hits,face==='Sun'?[['phys',120],['fire',175]]:[['phys',290]]);
+    assert.deepEqual(hits,face==='Sun'?[['phys',120000],['fire',175000]]:[['phys',290000]]);
   }
 });
 
@@ -393,7 +400,7 @@ test('Judgement hits just inside 45 units and misses at the edge',ctx=>{
     const t=activate('Judgement',true);
     random.mock.mockImplementation(()=>.99);
     // Stand beyond the outermost strike so no neighbouring circle can hit.
-    Object.assign(r.player,{x:t.x+5*73+distance,y:t.y,hp:2000,maxHp:100,es:0,maxEs:0});
+    Object.assign(r.player,{x:t.x+5*73+distance,y:t.y,hp:100000,maxHp:100,es:0,maxEs:0});
     r.damageLog=[];
     updateArcana(.49);
     assert.equal(r.damageLog.length,0);
@@ -406,15 +413,16 @@ test('Judgement lightning deals half its previous raw damage',ctx=>{
   const t=activate('Judgement',true);
   ctx.mock.method(Math,'random',()=>.99);
   Object.assign(current().arena,{x:t.x,y:t.y});
-  Object.assign(r.player,{hp:100,maxHp:100,es:20,maxEs:20});
+  Object.assign(r.player,{hp:1000000,maxHp:10000,es:2000,maxEs:2000});
   r.damageLog=[];
   updateArcana(1.5);
   assert.equal(r.damageLog.length,1);
   assert.equal(r.damageLog[0].dmgType,'light');
-  assert.equal(r.damageLog[0].rawDmg,120*.85*10);
+  assert.equal(r.damageLog[0].rawDmg,12000*.85*10);
 });
 
-test('Judgement summons alongside thunder and Hanged Man stops at walls',()=>{
+test('Judgement summons alongside thunder and Hanged Man stops at walls',ctx=>{
+  ctx.mock.method(Math,'random',()=>.99);
   const t=activate('Judgement');
   assert.ok(t.hazards.length>60&&t.hazards.every(h=>h.r===45&&h.time>=.5&&h.time<1.5));
   assert.equal(t.mobs.length,48);
@@ -430,6 +438,11 @@ test('Judgement summons alongside thunder and Hanged Man stops at walls',()=>{
   r.player.x=868;
   interactArcana();updateArcana(3);
   assert.equal(waiting.spawned,false);
+  Object.assign(r.player,{x:948,hp:100000,maxHp:100,es:0,maxEs:0});
+  r.damageLog=[];
+  updateArcana(.26);
+  assert.equal(waiting.spawned,false);
+  assert.equal(r.damageLog[0].rawDmg,computeMonsterDamage({tier:17,rarity:'magic'}));
   r.player.x=948;
   r.grid[12*24+13]=0;
   updateArcana(.26);
@@ -445,7 +458,7 @@ test('Stars and Sun finish their pending strikes without scheduling another wave
     assert.ok(t.done);
     const count=t.hazards.length;
     Object.assign(current().arena,{x:t.x,y:t.y});
-    Object.assign(r.player,{hp:5000,maxHp:100,es:0,maxEs:0});
+    Object.assign(r.player,{hp:100000,maxHp:100,es:0,maxEs:0});
     r.damageLog=[];
     updateArcana(1.4);
     assert.equal(t.hazards.length,count);
@@ -517,7 +530,7 @@ test('late Judgement strikes survive opening the next Court chest',ctx=>{
   assert.equal(a.phase,'fight');
   assert.equal(league.trials.length,1);
   assert.ok(sceneTrials(league).includes(t));
-  Object.assign(r.player,{x:t.x,hp:5000,maxHp:100,es:0,maxEs:0});
+  Object.assign(r.player,{x:t.x,hp:100000,maxHp:100,es:0,maxEs:0});
   r.damageLog=[];
   updateArcana(.51);
   assert.equal(r.damageLog.length,1);

@@ -234,13 +234,9 @@ export function pullPickup(drop, player, dt: number, magnetOn: boolean): boolean
 }
 
 export function dropCurseSupport(e, count:number) {
-  const ritual = e.ritualWaveId!=null && e.isLeagueBoss;
-  const endgame = (e.isBoss && runtime.mapTier>=14) || e.isRealmBoss;
-  if (!ritual && !endgame) return;
-  const roll = Math.random();
-  const id = ritual ? (roll<Math.min(0.10,0.06+0.0025*Math.max(0,runtime.mapTier-10)) ? pickRitualSupport().id : null)
-    : roll<0.02 ? 'awakened_hextouch' : null;
-  if (id) dropSupport(runtime.groundLoot,id,count,e.x,e.y,e.x,e.y-40);
+  if (e.ritualWaveId == null || !e.isLeagueBoss) return;
+  if (Math.random() >= Math.min(0.10, 0.06 + 0.0025 * Math.max(0, runtime.mapTier - 10))) return;
+  dropSupport(runtime.groundLoot, pickRitualSupport().id, count, e.x, e.y, e.x, e.y - 40);
 }
 
 function dropSupport(ground: typeof runtime.groundLoot, id: string, count: number, x: number, y: number, tx: number, ty: number) {

@@ -14,13 +14,18 @@ const { dropCurseSupport }=await load('engine/loot');
 const { spaceError, createGem }=await load('state/gems');
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,a+' != '+b);
 
-test('all 139 supports have costs and all twelve Exceptional gems are exclusive Ritual drops',()=>{
+test('all 139 supports have costs and all Exceptional and Awakened gems are exclusive Ritual drops',()=>{
   assert.equal(Object.keys(gems).length,139);
   for (const g of Object.values(gems)) assert.ok(g.manaCostMult>0 || g.curseReservation>0,g.id);
-  assert.equal(pool.length,13);
+  assert.equal(pool.length,14);
   const exceptional=Object.values(gems).filter(g=>g.tags.includes('Exceptional')).map(g=>g.id);
   assert.equal(exceptional.length,12);
   for (const id of exceptional) {
+    assert.ok(pool.some(g=>g.id===id) && gems[id].dropOnly,id);
+  }
+  const awakened=Object.values(gems).filter(g=>g.tags.includes('Awakened')).map(g=>g.id);
+  assert.equal(awakened.length,2);
+  for (const id of awakened) {
     assert.ok(pool.some(g=>g.id===id) && gems[id].dropOnly,id);
   }
   for (const id of ['hextoad','hexpass','eldritch_blasphemy','empower','annihilation','crystalfall','fissure','void_shockwave','greater_multistrike','greater_chain','greater_fork','cull_the_weak']) {
@@ -67,7 +72,7 @@ test('Ritual-only supports can be offered, deferred and reclaimed but never boug
   const {buyGem}=await load('state/gems');
   globalThis.localStorage={getItem:()=>null,setItem(){}};
   const total=pool.reduce((n,g)=>n+g.weight,0);
-  for (const id of ['greater_chain','greater_multistrike','awakened_blasphemy']) {
+  for (const id of ['greater_chain','greater_multistrike','awakened_blasphemy','awakened_hextouch']) {
     const hero=setup();
     r.ritual={tribute:10000,offerings:[]};
     assert.ok(buyGem('support',id));

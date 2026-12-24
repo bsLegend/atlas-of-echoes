@@ -32,7 +32,8 @@ export const RITUAL_EXCEPTIONAL_SUPPORTS: ReadonlyArray<{ id: string; weight: nu
   { id: 'greater_chain',       weight: 9,  baseTribute: 3900 },
   { id: 'greater_multistrike', weight: 8,  baseTribute: 4100 },
   { id: 'eldritch_blasphemy',  weight: 9,  baseTribute: 3700 },
-  { id: 'awakened_blasphemy', weight: 8,  baseTribute: 4000 },
+  { id: 'awakened_blasphemy',  weight: 8,  baseTribute: 4000 },
+  { id: 'awakened_hextouch',   weight: 8,  baseTribute: 4000 },
   { id: 'empower',             weight: 5,  baseTribute: 4800 },
 ];
 

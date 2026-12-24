@@ -182,20 +182,20 @@ test('Void Manipulation modifies triggered Chaos spells and requires a damage so
   }
 });
 
-test('drop-only supports use Ritual champions and endgame bosses',async()=>{
+test('drop-only curse supports drop exclusively from Ritual champions',async()=>{
   const { dropCurseSupport }=await load('engine/loot');
   const { buyGem }=await load('state/gems');
   setup();
   const old=Math.random;
   try {
-    // RITUAL_EXCEPTIONAL_SUPPORTS total weight is 127:
-    // Eldritch and Awakened Blasphemy occupy [105,114) and [114,122).
-    for(const [id,roll,pickRoll,ritual] of [
-      ['hextoad',0.01,0.01,true],
-      ['hexpass',0.03,0.15,true],
-      ['eldritch_blasphemy',0.02,0.86,true],
-      ['awakened_blasphemy',0.01,0.93,true],
-      ['awakened_hextouch',0.01,0,false]
+    // RITUAL_EXCEPTIONAL_SUPPORTS total weight is 135:
+    // Eldritch Blasphemy [105,114), Awakened Blasphemy [114,122), Awakened Hextouch [122,130).
+    for(const [id,roll,pickRoll] of [
+      ['hextoad',0.01,0.01],
+      ['hexpass',0.03,0.15],
+      ['eldritch_blasphemy',0.02,0.81],
+      ['awakened_blasphemy',0.01,0.87],
+      ['awakened_hextouch',0.01,0.93]
     ]) {
       assert.ok(buyGem('support',id));
       let first=true;
@@ -204,17 +204,15 @@ test('drop-only supports use Ritual champions and endgame bosses',async()=>{
       dropCurseSupport({isBoss:true,x:100,y:100},1);
       assert.equal(r.groundLoot.length,0);
       r.mapTier=14;
-      const e=ritual ? {ritualWaveId:1,isLeagueBoss:true} : {isBoss:true};
-      dropCurseSupport({...e,x:100,y:100},1);
+      dropCurseSupport({ritualWaveId:1,isLeagueBoss:true,x:100,y:100},1);
       assert.equal(r.groundLoot.pop().gem.gemId,id);
     }
-    // Non-Ritual endgame bosses only drop Awakened Hextouch.
+    // Non-Ritual endgame and realm bosses never drop curse support gems.
     r.mapTier=14;
     Math.random=()=>0.005;
     dropCurseSupport({isBoss:true,x:100,y:100},1);
-    assert.equal(r.groundLoot.pop().gem.gemId,'awakened_hextouch');
-    Math.random=()=>0.025;
-    dropCurseSupport({isBoss:true,x:100,y:100},1);
+    assert.equal(r.groundLoot.length,0);
+    dropCurseSupport({isRealmBoss:true,x:100,y:100},1);
     assert.equal(r.groundLoot.length,0);
   } finally { Math.random=old; }
 });

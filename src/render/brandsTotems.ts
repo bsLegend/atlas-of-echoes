@@ -104,6 +104,16 @@ export function warmEruptions(parent,models) {
   }
 }
 
+// Spread only the artwork. All attached brands still fire from the host.
+function brandDisplayX(b:typeof runtime.brands[number]) {
+  if (b.attachedEnemyId==null) return b.x;
+  let offset=0;
+  for (const other of runtime.brands) {
+    if (other!==b && other.attachedEnemyId===b.attachedEnemyId) offset+=other.id<b.id ? 28 : -28;
+  }
+  return b.x+offset;
+}
+
 export function syncBrandsTotems(parent,time,st,models) {
   for (const pool of pools.values()) pool.used=0;
   const fade = graphics.attacks;
@@ -127,7 +137,7 @@ export function syncBrandsTotems(parent,time,st,models) {
       }
       return attack(h.finish());
     });
-    disc.position.set(b.x,attached ? 64+3*Math.sin(time*5) : 3,b.y);
+    disc.position.set(brandDisplayX(b),attached ? 64+3*Math.sin(time*5) : 3,b.y);
     disc.rotation.set(attached ? -0.5 : -Math.PI/2,0,time*1.6);
     disc.scale.setScalar(attached ? 0.8+0.12*Math.sin(time*8) : 1);
     if (!attached) {
@@ -202,7 +212,8 @@ export function drawBrandsTotems(ctx:CanvasRenderingContext2D,project?,st?) {
   }
   for (const b of runtime.brands) {
     const attached=b.attachedEnemyId!=null;
-    const pos=project ? project(b.x,b.y,64) : {x:b.x,y:b.y-(attached ? 52 : 0)};
+    const x=brandDisplayX(b);
+    const pos=project ? project(x,b.y,64) : {x,y:b.y-(attached ? 52 : 0)};
     const sk=SKILLS[b.skillId];
     if (!project) {
       ctx.save();

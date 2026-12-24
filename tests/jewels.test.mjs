@@ -513,7 +513,11 @@ test('Chayula rolls Impossible Escape once at 25%, separately from guaranteed lo
       assert.equal(it.corrupted,true);
       assert.equal(canApplyOrbToItem(it,'divine'),false);
       assert.equal(nodes[it.escapeKeystone].type,'keystone');
-      assert.ok(jewelDetails(it).includes(nodes[it.escapeKeystone].name));
+      for (const ranges of [false,true]) {
+        const details = jewelDetails(it,ranges);
+        assert.ok(details.includes(`<strong class="text-amber-300">${nodes[it.escapeKeystone].name}</strong>`));
+        assert.doesNotMatch(details,/Chayula|Rift Domain|25%|Cosmic Being/);
+      }
     }
   }
 });

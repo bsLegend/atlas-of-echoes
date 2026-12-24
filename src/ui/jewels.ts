@@ -46,8 +46,9 @@ export function jewelDetails(it:Item, ranges=false, groupedAffixes?:string) {
     for (const m of it.auraMods || []) lines.push(auraModText(m,ranges));
     let text = def.text;
     if (it.fx==='impossibleEscape') {
-      text = text.replace('a random Keystone',PASSIVE_NODES[it.escapeKeystone]?.name || 'a random Keystone');
-      lines.push('<span class="text-violet-200">25% from Chayula in the Rift Domain.</span>',
+      const keystone = PASSIVE_NODES[it.escapeKeystone]?.name || 'a random Keystone';
+      text = text.replace('a random Keystone', `<strong class="text-amber-300">${keystone}</strong>`);
+      lines.push(
         'Requires a connected non-cluster socket. Excludes the Keystone and jewel sockets. Cannot extend paths.',
         'Refund or connect remote passives before removal. Cannot be Divined.');
     } else if (def.bossOnly) lines.push('<span class="text-violet-200">Dropped only by the Cosmic Being in the Deep Echoes.</span>');

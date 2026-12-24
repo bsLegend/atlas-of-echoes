@@ -1,4 +1,4 @@
-import { TAROT_PATH_COST, chestLootRolls, chestMultiplier, dice, faces, pick, randomCard, upgradeCard, ended, suits } from '../../data/arcana';
+import { TAROT_PATH_COST, chestLootRolls, chestMultiplier, chestTrials, dice, faces, pick, randomCard, upgradeCard, ended, suits } from '../../data/arcana';
 import { runtime, state } from '../../state/store';
 import { saveGame } from '../../state/save';
 import { showLootBanner, updateHUD } from '../../ui/hud';
@@ -77,7 +77,7 @@ export function reviveArcana(){
   return true;
 }
 function startChest(a:Arena){
-  const count=Math.max(0,a.chests[a.index]-1),pool=faces.filter(face=>face!=='Hanged Man');
+  const count=chestTrials(a.chests[a.index]),pool=faces.filter(face=>face!=='Hanged Man');
   if(count) a.phase='fight';
   else revealReward(a);
   for(const t of current().trials){
@@ -229,7 +229,7 @@ function completeTrial(t:Trial){
   deal(lb.arcanaUpgrade,upgradeCard);
   notice(msg); saveGame();
 }
-function strike(t:Trial,fraction:number,dmgType='phys'){
+function strike(t:Trial,fraction:number,dmgType='phys',multiplier=1){
   const league=current();
   if(!league?.trials.includes(t) && !league?.arena?.lingering?.includes(t)) return;
   const p=runtime.player;
@@ -237,7 +237,7 @@ function strike(t:Trial,fraction:number,dmgType='phys'){
   const floor=t.mobs[0]?.dmg??computeMonsterDamage({
     tier:runtime.mapTier,rarity:'magic',archetype:'melee',mapStats:runtime.mapStats
   });
-  damagePlayer(Math.max(floor,(p.maxHp+p.maxEs)*fraction),false,{dmgType,source:'The '+t.face});
+  damagePlayer(multiplier*Math.max(floor,(p.maxHp+p.maxEs)*fraction),false,{dmgType,source:'The '+t.face});
 }
 function hazards(t:Trial,dt:number){
   t.blastCooldown-=dt;
@@ -270,7 +270,7 @@ function chariot(t:Trial,m:Mob,dt:number){
     const q=offset(m,m.angle,820*dt);
     if(!fits(q.x,q.y,m.r)||m.charge<=0){m.rest=2.5;m.charge=0;return;}
     Object.assign(m,q);
-    if(!m.hit&&dist(m)<40){strike(t,.39);m.hit=true;}
+    if(!m.hit&&dist(m)<40){strike(t,.39,'phys',5);m.hit=true;}
   } else if(m.aim>0){
     m.aim-=dt;
     if(m.aim<=0) m.charge=.55;

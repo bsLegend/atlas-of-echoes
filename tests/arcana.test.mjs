@@ -183,12 +183,12 @@ test('one chest per upgrade, seven chest cap and ten card cap',()=>{
   assert.deepEqual(restoreArcana({notes:-1,hand:['bad']}),{notes:0,hand:[]});
 });
 
-test('Court quantity doubles at every tier before additional Atlas rolls',()=>{
+test('Court quantity adds 50% per trial before Atlas bonuses',()=>{
   const tiers=[0,1,2,3,4,5];
-  assert.deepEqual(tiers.map(t=>chestLootRolls(t,0,.99)),[2,4,8,16,32,64]);
+  assert.deepEqual(tiers.map(t=>chestLootRolls(t,0,.99)),[2,4,12,32,80,192]);
   assert.equal(chestLootRolls(0,.6,.1),3);
-  assert.equal(chestLootRolls(5,.6,.1),102);
-  assert.equal(chestLootRolls(5,.6,.9),103);
+  assert.equal(chestLootRolls(5,.6,.1),307);
+  assert.equal(chestLootRolls(5,.6,.9),308);
 });
 
 test('Rainbow occupies three of 48 chest slots before Atlas promotion',ctx=>{
@@ -331,6 +331,20 @@ test('riders lock a charge direction, rest for 2.5 seconds and rearm',()=>{
   assert.ok(m.rest>2.35&&m.rest<=2.5);
   updateArcana(m.rest+.01);
   assert.ok(warded(m));
+});
+
+test('Chariot charges hit once for five times the higher of life-based and monster damage',ctx=>{
+  ctx.mock.method(Math,'random',()=>.99);
+  for(const [court,tier,maxHp] of [[false,1,10000],[true,16,100]]){
+    const t=activate('Chariot',court,tier);
+    Object.assign(r.player,{hp:100000,maxHp,es:0,maxEs:0});
+    const m=t.mobs[0];
+    Object.assign(m,{x:t.x-20,y:t.y,angle:0,charge:.55,aim:0});
+    r.damageLog=[];
+    updateArcana(.02);
+    updateArcana(.02);
+    assert.deepEqual(r.damageLog.map(e=>e.rawDmg),[5*(court?m.dmg:3900)]);
+  }
 });
 
 test('Charioteers have five times normal magic vanguard life in both zones',()=>{
@@ -640,7 +654,7 @@ test('Lucia replaces the original reward once and each copy opens separately',ct
   }
 });
 
-test('C6 Lucia gives each of three Rainbow chests 64 loot rolls',ctx=>{
+test('C6 Lucia gives each of three Rainbow chests 192 loot rolls',ctx=>{
   const s=createNewSave('berserker');setState(s);
   s.equippedLeaguePets=['lucia_arcana'];
   s.petsOwned.lucia_arcana={constellation:6};
@@ -657,7 +671,7 @@ test('C6 Lucia gives each of three Rainbow chests 64 loot rolls',ctx=>{
   Object.assign(r.player,{x:a.x,y:a.y});
   for(let i=1;i<=3;i++){
     assert.ok(interactArcana());
-    assert.equal(r.groundLoot.length,i*64);
+    assert.equal(r.groundLoot.length,i*192);
   }
   assert.equal(a.phase,'finished');
 });

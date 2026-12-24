@@ -80,6 +80,34 @@ function setupHero() {
 
 const renderedIds = elId => [...getEl(elId).innerHTML.matchAll(/data-id="([^"]+)"/g)].map(m => m[1]);
 
+test('active gem weapon filter follows equipment across My Gems and both shops', async () => {
+  const { setCompatibleWeaponOnly } = await load('ui/modals/skillsModal');
+  const hero = setupHero();
+  hero.equipped.weapon.weaponType = 'bow';
+  buyGem('active', 'split_arrow');
+  buyGem('active', 'fireball');
+  openGemPicker('active', 0);
+  assert.ok(renderedIds('supportPickerList').includes('fireball'));
+  setCompatibleWeaponOnly(true);
+  for (const tab of ['owned', 'buy']) {
+    gemTab(tab);
+    const ids = renderedIds('supportPickerList');
+    assert.ok(ids.includes('split_arrow'));
+    assert.ok(!ids.includes('fireball'));
+  }
+  closeSupportPicker();
+  setSkillsTab('shop');
+  gemTab('active');
+  assert.ok(!renderedIds('gemShopList').includes('fireball'));
+  hero.equipped.weapon.weaponType = 'wand_1h';
+  setGemShopSearch('fireball');
+  assert.ok(renderedIds('gemShopList').includes('fireball'));
+  setGemShopSearch('');
+  assert.ok(!renderedIds('gemShopList').includes('split_arrow'));
+  setCompatibleWeaponOnly(false);
+  assert.ok(renderedIds('gemShopList').includes('split_arrow'));
+});
+
 test('active skill support picker filters already-equipped supports in owned and shop tabs', () => {
   const hero = setupHero();
   assert.equal(buyGem('support', 'spell_echo'), '');

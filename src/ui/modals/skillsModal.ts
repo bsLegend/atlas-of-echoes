@@ -2,6 +2,7 @@ import { hint, refreshKeyHints } from '../keyHints';
 import { rebind } from '../../data/controls';
 import type { ActivationMediumId } from '../../types';
 import { gemArt } from '../gemArt';
+import { weaponError } from '../../data/weapons';
 import { canLinkBrand } from '../../engine/brands';
 import { MAX_GEM_INVENTORY_SIZE } from '../../data/constants';
 import { buyGem, changeActive, changeAura, changeSupport, gemDefinitions, type ShopKind } from '../../state/gems';
@@ -49,6 +50,7 @@ const SUPPORT_SORT_LABELS: Record<SupportPickerSort, string> = {
 let supportPickerSkillId: string | null = null;
 let supportPickerSearch = '';
 let gemShopSearch = '';
+let compatibleWeaponOnly = false;
 let supportPickerSort: SupportPickerSort = 'dps_desc';
 
 export function isGemSelectMenuOpen(): boolean {
@@ -129,17 +131,22 @@ function renderGems(purchased = '') {
   if (nameOnly && supportPickerSort.startsWith('dps')) supportPickerSort = 'name_asc';
   const sort = '⇅ Sort: ' + SUPPORT_SORT_LABELS[supportPickerSort];
   const count = `<span class="text-xs text-cyan-200">Gems ${state.gemInventory.length}/${MAX_GEM_INVENTORY_SIZE}</span>`;
+  const weaponFilter = kind === 'active' ? `
+    <label class="inline-flex items-center gap-1.5 cursor-pointer text-xs text-cyan-200">
+      <input type="checkbox" data-change="compatible-weapon" class="accent-cyan-400" ${compatibleWeaponOnly ? 'checked' : ''}>
+      Compatible Weapon
+    </label>` : '';
   if (picker) {
     const title = kind === 'aura' ? 'Aura · Slot ' + (auraSlot + 1) :
       kind === 'auraSupport' ? 'Aura Supports for ' + AURAS[supportPickerSkillId].name :
       target ? 'Supports for ' + SKILLS[target].name : 'Active Gems · ' + skillKeyLabel(state.skillKeys[runtime.inspectSkillSlot]);
     header.innerHTML = `<div class="space-y-2"><h3 class="font-arpg text-amber-200">${title}</h3>
-      <div class="flex flex-wrap gap-2 items-center">${tab('owned','My Gems',!shop)}${tab('buy','Gem Shop',shop)}${count}</div></div>
+      <div class="flex flex-wrap gap-2 items-center">${tab('owned','My Gems',!shop)}${tab('buy','Gem Shop',shop)}${weaponFilter}${count}</div></div>
       <button data-action="close-support-picker" class="arpg-btn px-2 py-1 text-xs">Close ${hint('close')}</button>`;
     document.getElementById('supportPickerSortBtn').textContent = sort;
   } else {
     header.innerHTML = Object.entries(shopTabs).map(([id,label]) => tab(id,label,kind === id)).join('') +
-      `<button data-action="cycle-support-picker-sort" class="arpg-btn text-xs px-2 py-1">${sort}</button>${count}`;
+      `<button data-action="cycle-support-picker-sort" class="arpg-btn text-xs px-2 py-1">${sort}</button>${weaponFilter}${count}`;
   }
   const query = (picker ? supportPickerSearch : gemShopSearch).trim().toLowerCase();
   if (!picker) {
@@ -147,6 +154,8 @@ function renderGems(purchased = '') {
     if (clearBtn) clearBtn.classList.toggle('hidden', !gemShopSearch);
   }
   const links = target ? state.skillSupports[target] || [] : [];
+  const currentSkill = picker && kind === 'active' ? state.hotbar[runtime.inspectSkillSlot] : null;
+  const retainedLinks = currentSkill ? state.skillSupports[currentSkill]?.slice(0, getSkillSockets(currentSkill)) : [];
   const equippedSupports = picker ? getEquippedSupportIds(kind, supportPickerSkillId) : new Set<string>();
   const base = target ? computeSkillMetrics(target)?.totalDps || 0 : 0;
   const defs = gemDefinitions[kind];
@@ -157,6 +166,7 @@ function renderGems(purchased = '') {
     ? (state.equippedGems[target]?.supports || []).some((g, i) => i !== supportSlot && g?.kind === 'medium')
     : false;
   const rows = items.filter(({gemId, id: itemUid, kind: itemKind}) => {
+    if (kind === 'active' && compatibleWeaponOnly && weaponError(SKILLS[gemId], state.equipped, retainedLinks)) return false;
     if (itemKind === 'medium') {
       const med = state.ownedActivationMediums.find(m => m.uid === itemUid);
       const def = ACTIVATION_MEDIUMS[gemId];
@@ -219,6 +229,11 @@ function renderGems(purchased = '') {
   });
   list.innerHTML = rows.map(r => r.html).join('') ||
     `<p class="col-span-full text-center text-slate-400 py-8 text-sm">No matching gems.${shop ? '' : ' Visit the Gem Shop to buy one.'}</p>`;
+}
+
+export function setCompatibleWeaponOnly(checked: boolean) {
+  compatibleWeaponOnly = checked;
+  renderGems();
 }
 
 export function gemTab(arg: string) {

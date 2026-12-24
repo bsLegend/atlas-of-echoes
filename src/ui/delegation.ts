@@ -46,6 +46,7 @@ import {
   setGemShopSearch,
   setSkillsTab,
   setSupportPickerSearch,
+  setCompatibleWeaponOnly,
   inspectAura, editAura,
   toggleGemSelectMenu,
 } from './modals/skillsModal';
@@ -482,6 +483,7 @@ export function initDelegation(): void {
 
   document.addEventListener('change', e => {
     const el = e.target;
+    if (el instanceof HTMLInputElement && el.dataset.change === 'compatible-weapon') setCompatibleWeaponOnly(el.checked);
     if ((el instanceof HTMLSelectElement || el instanceof HTMLInputElement) && el.dataset.graphic) changeGraphic(el, true);
     if (el instanceof HTMLSelectElement && el.closest('#gearConditions, #gearTarget')) changeGearCondition(el);
     if (el instanceof HTMLSelectElement && el.id === 'petSort') renderPetRoster();

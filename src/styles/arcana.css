@@ -1,5 +1,6 @@
 #modalBackdrop #modal-arcana.arpg-panel {
   --panel-height: 800px;
+  max-width: min(1152px, calc(100vw - 24px));
   color: #eee6ff;
   font: 13px Inter, sans-serif;
   background:
@@ -203,31 +204,6 @@
 }
 .acTile strong i { width: 18px; height: 18px; }
 
-/* Circular gold-rimmed tile number medallion */
-.acTile small {
-  position: absolute;
-  top: 19px;
-  left: 0;
-  transform: translateX(-50%);
-  min-width: 24px;
-  height: 24px;
-  line-height: 22px;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: radial-gradient(circle at 35% 30%, #2a213d, #0f0a1d 75%);
-  border: 1.5px solid #cfa962;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.85), inset 0 0 4px rgba(255, 224, 150, 0.25);
-  font: 600 11px Inter, sans-serif;
-  color: #f7e4b5;
-  text-shadow: 0 1px 2px #000;
-  white-space: nowrap;
-}
-.acTile.here small, .acTile.landing small {
-  background: radial-gradient(circle at 35% 30%, #5c4014, #201305 75%);
-  border-color: #ffe294;
-  color: #fff6d1;
-  box-shadow: 0 0 8px rgba(255, 206, 86, 0.85);
-}
 .acTile.here { z-index: 3001 !important; }
 .acTile.landing { z-index: 3000 !important; }
 .acTile .upgrade { width: 46px; height: 46px; transform: rotate(6deg); }
@@ -380,7 +356,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: 12px;
   min-height: 102px;
   color: #f6d79e;
   text-align: center;
@@ -390,8 +366,8 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  min-width: 78px;
-  padding: 10px 12px;
+  min-width: 74px;
+  padding: 8px 10px;
   border: 1px solid rgba(206, 170, 102, 0.65);
   border-radius: 6px;
   background: linear-gradient(180deg, rgba(28, 34, 58, 0.8), rgba(11, 14, 28, 0.9));
@@ -411,12 +387,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
   flex: 1;
   min-width: 0;
-  overflow-x: auto;
+  overflow-x: visible;
   overflow-y: visible;
-  padding: 6px 4px;
+  padding: 6px 2px;
 }
 .acHint { font-size: 12px; color: #d8c8a8; flex: none; }
 .acBegin { flex: none; min-width: 116px; }
@@ -424,8 +400,8 @@
 /* Ornate Tarot Hand Cards */
 #modal-arcana .acCard {
   flex: none;
-  width: 72px;
-  height: 100px;
+  width: clamp(58px, 6.2vw, 72px);
+  height: 98px;
   position: relative;
   padding: 4px;
   display: grid;
@@ -481,10 +457,6 @@
   display: block;
   filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.55));
 }
-.acWild {
-  display: block;
-  filter: drop-shadow(0 0 10px rgba(255, 206, 90, 0.65));
-}
 .acCluster {
   display: grid;
   grid-template-columns: auto auto;
@@ -511,8 +483,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 98px;
-  height: 98px;
+  width: 92px;
+  height: 92px;
   padding: 6px 0 4px;
   border-radius: 50%;
   border: 2px solid #f4d27d;
@@ -551,6 +523,7 @@
   .acMain aside { left: 8px; zoom: 0.8; }
   .acScroll { margin-left: 72px; }
   .acFlourish { width: 52px; }
+  .acHand { overflow-x: auto; justify-content: flex-start; }
 }
 @media (max-width: 640px) {
   #modal-arcana { padding: 13px; }

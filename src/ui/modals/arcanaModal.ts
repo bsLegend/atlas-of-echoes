@@ -25,35 +25,38 @@ const pipLayouts:Record<number,Array<[number,number]>>={
   6:[[-.5,-.58],[.5,-.58],[-.5,0],[.5,0],[-.5,.58],[.5,.58]]
 };
 
-function facePips(cx:number,cy:number,ux:number,uy:number,vx:number,vy:number,n:number,fill:string,rx:number,ry:number,rot=0){
-  const pts=pipLayouts[n]||pipLayouts[1];
-  return pts.map(([u,v])=>{
-    const x=(cx+u*ux+v*vx).toFixed(1), y=(cy+u*uy+v*vy).toFixed(1);
-    return `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(${rot} ${x} ${y})" fill="${fill}"/>`;
-  }).join('');
-}
-
 let dieUid=0;
-function isoDieSvg(n:number,back=false,size=48,showBadge=false){
+function isoDieSvg(n:number,mode:'pos'|'neg'|'wild'='pos',size=48,showBadge=false){
+  const back=mode==='neg', wild=mode==='wild';
   const abs=Math.max(1,Math.min(6,Math.abs(n)||1));
   const id='ad'+(++dieUid);
   const topA=back?'#c49aff':'#fff3b8', topB=back?'#8e52e8':'#f4bd46';
   const leftA=back?'#7840c9':'#d99828', leftB=back?'#532496':'#a86a12';
   const rightA=back?'#5b2ba3':'#a86d14', rightB=back?'#39176b':'#6d3f05';
   const edge=back?'#eadbff':'#fff7cf';
-  const pipTop=back?'#250c45':'#3b1c05';
-  const pipSide=back?'#1f0a3b':'#2b1404';
+  const pipTop=back?'#fbf4ff':'#3b1c05';
+  const pipSide=back?'#f3e8ff':'#2b1404';
+  const pipStroke=back?' stroke="#21093d" stroke-width="0.9"':'';
   const leftN=abs===1?2:abs===2?3:abs===3?5:abs===4?2:abs===5?4:3;
   const rightN=abs===1?3:abs===2?1:abs===3?2:abs===4?5:abs===5?1:4;
-  const faceDetail=back
-    ? `<path d="M29 13 C22 10 15 16 17 21 C19 25 26 24 27 20" fill="none" stroke="#f5ecff" stroke-width="2.5" stroke-linecap="round"/>
-       <polygon points="31.5,14 27.5,9.5 25.5,16.5" fill="#f5ecff"/>
-       <path d="M13 33 C11 27 16 25 20 28 C23 30 22 36 18 39" fill="none" stroke="#e4ceff" stroke-width="2.1" stroke-linecap="round" opacity=".9"/>
-       <polygon points="10.5,31 15.8,31.5 12.2,37" fill="#e4ceff" opacity=".9"/>`
-    : facePips(24,13.5,12,6.5,-12,6.5,abs,pipTop,2.35,1.4,0)+
-      facePips(14.5,29,7.5,4.2,0,8.2,leftN,pipSide,1.8,2.25,-26)+
-      facePips(33.5,29,7.5,-4.2,0,8.2,rightN,pipSide,1.8,2.25,26);
-  const badge=showBadge
+  const faceDetail=wild
+    ? `<text x="0" y="5" text-anchor="middle" font-family="Cinzel,Georgia,serif" font-weight="800" font-size="18" fill="#3b1c05" transform="translate(24,14.5) scale(1,0.58) rotate(-45)">?</text>
+       <text x="0" y="5" text-anchor="middle" font-family="Cinzel,Georgia,serif" font-weight="800" font-size="15" fill="#2b1404" transform="translate(15,30) skewY(28.5)">?</text>
+       <text x="0" y="5" text-anchor="middle" font-family="Cinzel,Georgia,serif" font-weight="800" font-size="15" fill="#231003" transform="translate(33,30) skewY(-28.5)">?</text>
+       <path d="M8 7l1 2.2 2.2 1-2.2 1-1 2.2-1-2.2-2.2-1 2.2-1zM40 8l.9 2 2 .9-2 .9-.9 2-.9-2-2-.9 2-.9z" fill="#fff6c4" opacity=".95"/>`
+    : (pipLayouts[abs]||pipLayouts[1]).map(([u,v])=>{
+        const x=(24+u*12+v*-12).toFixed(1), y=(13.5+u*6.5+v*6.5).toFixed(1);
+        return `<ellipse cx="${x}" cy="${y}" rx="2.35" ry="1.4" fill="${pipTop}"${pipStroke}/>`;
+      }).join('')+
+      (pipLayouts[leftN]||pipLayouts[1]).map(([u,v])=>{
+        const x=(14.5+u*7.5).toFixed(1), y=(29+u*4.2+v*8.2).toFixed(1);
+        return `<ellipse cx="${x}" cy="${y}" rx="1.8" ry="2.25" transform="rotate(-26 ${x} ${y})" fill="${pipSide}"${pipStroke}/>`;
+      }).join('')+
+      (pipLayouts[rightN]||pipLayouts[1]).map(([u,v])=>{
+        const x=(33.5+u*7.5).toFixed(1), y=(29+u*-4.2+v*8.2).toFixed(1);
+        return `<ellipse cx="${x}" cy="${y}" rx="1.8" ry="2.25" transform="rotate(26 ${x} ${y})" fill="${pipSide}"${pipStroke}/>`;
+      }).join('');
+  const badge=showBadge&&back
     ? `<text x="36" y="45" text-anchor="middle" font-family="Inter,sans-serif" font-weight="800" font-size="14" stroke="#160624" stroke-width="3.8" paint-order="stroke" fill="#ffffff">−${abs}</text>`
     : '';
   return `<svg class="acIsoDie" width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true">
@@ -71,29 +74,17 @@ function isoDieSvg(n:number,back=false,size=48,showBadge=false){
     ${faceDetail}${badge}</svg>`;
 }
 
-function wildcardSvg(size=46){
-  return `<svg class="acWild" width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true">
-    <defs>
-      <linearGradient id="acWG" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#fff9cf"/><stop offset=".48" stop-color="#f7c852"/><stop offset="1" stop-color="#b87414"/>
-      </linearGradient>
-    </defs>
-    <text x="24" y="38" text-anchor="middle" font-family="Cinzel,Georgia,serif" font-weight="800" font-size="38"
-      stroke="#231003" stroke-width="4.5" stroke-linejoin="round" paint-order="stroke" fill="url(#acWG)">?</text>
-    <path d="M10 10l1.4 3 3 1.4-3 1.4-1.4 3-1.4-3-3-1.4 3-1.4zM38 14l1 2.2 2.2 1-2.2 1-1 2.2-1-2.2-2.2-1 2.2-1z" fill="#fff2b2" opacity=".9"/>
-  </svg>`;
-}
-
 function die(value:string,size=48){
-  if(value==='?') return wildcardSvg(size);
+  if(value==='?') return isoDieSvg(0,'wild',size,false);
   const back=value.startsWith('-');
+  const mode=back?'neg':'pos';
   if(value.includes(',')){
     const nums=value.split(',').map(Number);
     const s=Math.round(size*.56);
-    return `<span class="acCluster">${isoDieSvg(nums[0],back,s)}${isoDieSvg(nums[1],back,s)}${isoDieSvg(nums[2],back,s)}</span>`;
+    return `<span class="acCluster">${isoDieSvg(nums[0],mode,s,false)}${isoDieSvg(nums[1],mode,s,false)}${isoDieSvg(nums[2],mode,s,false)}</span>`;
   }
   const n=Number(value);
-  return isoDieSvg(n,back,size,back);
+  return isoDieSvg(n,mode,size,back);
 }
 
 function art(v:string,inCard=false){
@@ -104,7 +95,7 @@ function art(v:string,inCard=false){
   if(v==='Finish') return token(15,'Finish');
   const tier=suits.indexOf(v);
   if(tier>=0) return token(7+tier,'Upgrade a '+v+' chest','upgrade');
-  if(v==='?') return `<span class="acDiceArt">${die(v,inCard?54:46)}</span>`;
+  if(v==='?') return `<span class="acDiceArt">${die(v,inCard?50:46)}</span>`;
   const multi=v.includes(','), neg=v.startsWith('-');
   const label=multi?v.replaceAll(',','·'):neg?'':'';
   return `<span class="acDiceArt ${multi?'isCluster':''}">${die(v,inCard?48:46)}${label?'<em>'+label+'</em>':''}</span>`;
@@ -122,7 +113,7 @@ function routeSvg(){
     const a=xy(idx-1), b=xy(idx);
     let d='';
     if(idx===0){
-      d=`M ${a.x} ${a.y-36} L ${b.x} ${b.y+40}`;
+      d=`M ${a.x} ${a.y-36} L ${b.x} ${b.y+36}`;
     } else if(a.y===b.y){
       const dir=Math.sign(b.x-a.x);
       d=`M ${a.x+dir*54} ${a.y-2} L ${b.x-dir*58} ${b.y-2}`;
@@ -148,7 +139,7 @@ function board(p:Path,targets:number[]){
     const i=idx-1,{x,y}=xy(i),here=p.pos===i,next=targets.includes(i);
     const item=here?token(14,'Your position','hero')+`<strong>${token(6,'Lives')} ${p.hp}</strong>`:art(p.tiles[i]);
     return `<div class="acTile ${here?'here':next?'landing':''}" style="left:${x}px;top:${y}px;z-index:${Math.round(y)}">
-      ${token(here||next?13:12,'','floor')}<div>${item}</div><small>${idx||'Start'}</small></div>`;
+      ${token(here||next?13:12,'','floor')}<div>${item}</div></div>`;
   }).join('');
   return `<div class="acBoard">${routeSvg()}${tiles}</div>`;
 }

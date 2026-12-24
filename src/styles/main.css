@@ -214,6 +214,8 @@ img[data-legendary] {
     #111127;
   object-fit: cover; object-position: center top;
 }
+/* Frame the full-length Arcana illustration like the other legendary portraits. */
+img[data-pet-fallback="lucia_arcana"] { object-view-box: inset(0 19% 38%); }
 .featured-spirit {
   position: relative; overflow: hidden; flex: none; width: clamp(150px, 16vw, 198px); aspect-ratio: 2 / 3;
   align-self: center; border: 1px solid #e8bc73; border-radius: 48% 48% 6px 6px / 30% 30% 6px 6px;

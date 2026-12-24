@@ -49,6 +49,10 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
   let flat: Record<DamageType, number> = { phys: 0, fire: 0, cold: 0, light: 0, chaos: 0 };
   const exclusive = skillId==='elemental_hit' ? opts.element || 'fire' : skillId==='explosive_arrow' ? 'fire' : null;
   flat[sk.convert ? 'phys' : exclusive || sk.elem] = (intrinsic + generic * effectiveness)*legacy;
+  for (const e in sk.baseTypes) {
+    const [min,max] = sk.baseTypes[e];
+    flat[e] += min + roll*(max-min);
+  }
   if (sk.manaAsLightPct) flat.light += (st.maxMp ?? player?.maxMp ?? 0)*sk.manaAsLightPct/100*effectiveness;
   if (sk.manaAsPhysPct) flat.phys += (st.maxMp ?? player?.maxMp ?? 0)*sk.manaAsPhysPct/100*effectiveness;
   if (skillId==='forbidden_rite') flat.chaos += .12*(player?.maxHp||0)+.05*(player?.maxEs||0);
@@ -144,6 +148,8 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
 
     const extraFrom = createEmptyConvTable();
     if (gear.physAsExtraCold) extraFrom.phys.cold = gear.physAsExtraCold;
+    if (gear.physAsExtraFire) extraFrom.phys.fire = gear.physAsExtraFire;
+    if (gear.physAsExtraLight) extraFrom.phys.light = gear.physAsExtraLight;
     if ((st.physAsExtraFire || 0) > 0) extraFrom.phys.fire = (extraFrom.phys.fire || 0) + st.physAsExtraFire;
     if ((gear.physAsChaos || 0) > 0) extraFrom.phys.chaos = (extraFrom.phys.chaos || 0) + gear.physAsChaos;
     for (const g of defs) {
@@ -264,6 +270,7 @@ export function calculateSkillDamage(player, skillId, st, rawSupps: string[] = [
   if ((st.shrineMoreDmg || 0) > 0) {
     globalMoreMult *= (1 + st.shrineMoreDmg);
   }
+  if (st.heraldMoreDmg) globalMoreMult *= 1+st.heraldMoreDmg;
   for (const g of defs) {
     if (g.fullLifeMoreDmg && player?.hp>=player?.maxHp*0.95) globalMoreMult *= g.fullLifeMoreDmg;
     if (g.esLeechPct && player?.maxEs>0) globalMoreMult *= player.es>=player.maxEs*0.95 ? g.moreDmgOnFullEs : player.esLeechT>0 ? g.moreDmgWhileEsLeech : 1;

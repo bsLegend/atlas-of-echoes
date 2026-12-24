@@ -935,6 +935,9 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
       accentColor:'#fbbf24',pillClass:'buff-pill pointer-events-auto px-2 py-0.5 rounded border border-amber-400/60 bg-black/80 text-[10px] text-amber-200'});
   }
   if (runtime.crawler) count('Virulence','V',runtime.crawler.stacks,40);
+  const hive = st.heralds.herald_of_the_hive;
+  if (hive) count('Otherworldly Pressure','P',Math.ceil(p.otherworldlyPressure || 0),hive.maxPressure);
+  if (p.sacredWisps?.length) count('Sacred Wisps','✧',p.sacredWisps.length,SUPPORT_GEMS.sacred_wisps.sacredWisps.baseMaxWisps+st.maxSacredWispsBonus);
   if (runtime.brands.length) count('Brands','ϟ',runtime.brands.length,st.maxBrands);
   if (runtime.totems.length) {
     const cap = Math.max(0,1+st.maxTotems-Number(st.keystones.has('runebinder')));
@@ -992,6 +995,7 @@ export function buildHudBuffs(p: any, st: Record<string, any>): HudBuffInfo[] {
     if (isGranted) {
       notes.push(`Granted Lv.${effLvl} by Lone Walker's Boots (0% Mana Reservation)`);
     } else {
+      if (au.grantedBy) notes.push(`Granted by ${au.grantedBy}`);
       notes.push(`Reserved: ${cost.mana}% mana, ${cost.life}% life`);
     }
     const equipped = state.equippedAuraGems[aid]?.active || state.equippedGems[aid]?.active;

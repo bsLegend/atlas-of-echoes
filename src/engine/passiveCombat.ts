@@ -153,7 +153,7 @@ export function targetEffects(st,e,sk,attack,spell,projectile,brand,proxy,period
   return {component,more,multi,leech,cursed,chilled,bleeding,burning,marked,range,area,mod};
 }
 
-export function hitEvents(st,e,added,attack,spell,melee,crit,dmg,hit,gain:Gain){
+export function hitEvents(st,e,added,attack,spell,melee,crit,dmg,hit,gain:Gain,noAilments=false){
   const {has,a,m}=st.tree as Tree;
   const p=runtime.player;
   if(attack) mark('attack');
@@ -168,7 +168,7 @@ export function hitEvents(st,e,added,attack,spell,melee,crit,dmg,hit,gain:Gain){
         for(const other of ['fire','light','cold']) effects['eq'+other]=key===other?0:until;
       }
     }
-    if(hit.cold&&!has(40351)){
+    if(hit.cold&&!has(40351)&&!noAilments){
       if(a(16848)&&e.ailments?.chillEffect) effects.coldHits=(effects.coldHits||0)+1;
       if(has(12128)&&crit) effects.coldCrits=(effects.coldCrits||0)+1;
       const fifth=effects.coldHits===5,third=effects.coldCrits===3;

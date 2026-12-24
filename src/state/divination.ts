@@ -58,7 +58,7 @@ export function exchangeCard(id: string) {
     case 'skill': {
       const error = spaceError();
       if (error) return { error };
-      const skills = [...Object.keys(SKILLS), ...Object.keys(HERALD_SKILLS)];
+      const skills = [...Object.keys(SKILLS), ...Object.keys(HERALD_SKILLS).filter(id => !HERALD_SKILLS[id].itemOnly)];
       const skill = skills[Math.floor(Math.random() * skills.length)];
       const herald = HERALD_SKILLS[skill];
       state.gemInventory.push(createGem(herald ? 'aura' : 'active', skill, r.level));

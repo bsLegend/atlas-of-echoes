@@ -329,13 +329,18 @@ export function getPlayerStats(): Record<string, any> {
   const grantedAuraLvl: number = grantedAuraId ? (validBoots.grantedAuraLvl || 20) : 0;
   const loneWalkerBoots = (validBoots && validBoots.fx === 'lone_walkers_boots') ? validBoots : null;
 
+  // Lost Unity: a granted Herald that still reserves mana. Kalandra's Touch reflects stats, not granted skills.
+  const unityRing = [state.equipped?.ring1,state.equipped?.ring2].find(it=>it?.fx==='lost_unity' && !it.bricked);
+  if (unityRing) normalizeItem(unityRing);
+
   const lifeSeal = keystones.has('ci') ? 100 : asc.beidatsGaze ? 50 : asc.beidatsHand ? 25 : 0;
   if (state.hotbar.some(id=>SKILLS[id]?.type==='hex' &&
       state.equippedGems[id]?.supports.slice(0,state.skillSockets[id] || 1).some(g=>g?.gemId==='awakened_hextouch' && g.level===5)
       && isSupportCompatible(SKILLS[id],'awakened_hextouch',state.skillSupports[id]))) curses.extraCurses++;
   const { activeAuras, effectiveAuraLevels, auraCosts, reservedMpPct, reservedLifePct } =
     resolveAuras(state, resEff, grantedAuraId, grantedAuraLvl, lifeSeal,
-      {single:has(49639),first:m('reservation_new0'),less:a(35750),life:manaless});
+      {single:has(49639),first:m('reservation_new0'),less:a(35750),life:manaless},
+      unityRing ? {id:unityRing.grantedAuraId,level:unityRing.grantedAuraLvl} : null);
   for (const mod of jewels.auraMods) if (activeAuras.has(mod.aura)) applyJewelStats({[mod.stat]:mod.val});
   if(has(21330)&&activeAuras.size) lifeRegenPct+=2;
   if(m('reservation_new1')&&activeAuras.size>=2) gear.moveSpeed=(gear.moveSpeed||0)+8;
@@ -604,9 +609,9 @@ export function getPlayerStats(): Record<string, any> {
   if (!omni && !uniques.has('brass_dome')) hp += str * 2;
   if (!omni) mp += int * 2;
   mpPct += gear.mpPct || 0;
-  esPct += (gear.esPct || 0) + (omni ? 0 : Math.floor(int / 10) * 2);
-  armorPct += gear.armorPct || 0;
-  evaPct += (gear.evaPct || 0) + (omni || has(56116) ? 0 : Math.floor(dex / 10) * 2);
+  esPct += (gear.globalDefences || 0) + (gear.esPct || 0) + (omni ? 0 : Math.floor(int / 10) * 2);
+  armorPct += (gear.globalDefences || 0) + (gear.armorPct || 0);
+  evaPct += (gear.globalDefences || 0) + (gear.evaPct || 0) + (omni || has(56116) ? 0 : Math.floor(dex / 10) * 2);
   if (uniques.has('inward_eye')) dmgPct += 0.3 * (hpPct + mpPct + esPct);
   dodge += gear.dodge || 0;
   seqProjPierce += gear.pierce || 0;
@@ -751,6 +756,7 @@ export function getPlayerStats(): Record<string, any> {
   const evasionDr = asc.sustainablePractices ? Math.min(40,50*eva/(eva+320+(runtime.monsterLevel || 1)*18)) : 0;
   const eoActive = runtime.player.eoTimer > 0 && keystones.has('eo');
   const etReign = (uniques.has('eternity') && runtime.player.eternityBuffs) ? (runtime.player.eternityBuffs.reign || 0) : 0;
+  const heraldMoreDmg = (heralds.herald_of_the_hive?.moreDmgPerHerald || 0) * Object.keys(heralds).length / 100;
   const computeTypedDmg = (elemKey, extraPct = 0) => {
     const isElem = elemKey === 'fire' || elemKey === 'cold' || elemKey === 'light';
     let d = Math.max(0, Math.round(dmg * Math.max(0.05, 1 + (dmgPct + extraPct) / 100)));
@@ -762,6 +768,7 @@ export function getPlayerStats(): Record<string, any> {
     if (elemKey === 'phys' && seqMorePhys > 0) d = Math.round(d * (1 + seqMorePhys / 100));
     if (momentumStacks > 0) d = Math.round(d * (1 + momentumStacks * 0.04));
     if (shrineMoreDmg > 0) d = Math.round(d * (1 + shrineMoreDmg));
+    if (heraldMoreDmg > 0) d = Math.round(d * (1 + heraldMoreDmg));
     return d;
   };
   const finalDmg = computeTypedDmg('global', 0);
@@ -807,7 +814,8 @@ export function getPlayerStats(): Record<string, any> {
     str, dex, int, accuracy,
     attackCrit:(gear.attackCrit || 0)+accuracy/100,
     frenzyDamage, frenzySpeed, attackSpeedBonus:(warlord ? 10 : 0)+bonuses.rush+(gear.attackSpeed || 0),
-    ...proxies, alliedAuras, heralds, ...heraldFlat,
+    ...proxies, alliedAuras, heralds, ...heraldFlat, heraldMoreDmg,
+    maxSacredWispsBonus:gear.maxSacredWispsBonus || 0, summonedSacredWispsBonus:gear.summonedSacredWispsBonus || 0,
     actionOnlySpeed,
     actionSpeed: (1+actionOnlySpeed/100)*(chilled ? 0.65 : 1),
     castSpeedBonus:(bonuses.haste ? 35 : bonuses.cast)+(gear.castSpeed || 0),

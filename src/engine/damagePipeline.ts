@@ -17,7 +17,7 @@ const worker = new WorkerQueue<DamageInput, Output>(
 // synchronous calculation on that cast, never a wait for a worker response.
 function snapshot(st) {
   const p = runtime.player;
-  const { rawFlatDmg, physAsExtraFire, seqPhysExtra, seqNonChaosAsChaos, shrineExtraChaosPct,
+  const { heraldMoreDmg, rawFlatDmg, physAsExtraFire, seqPhysExtra, seqNonChaosAsChaos, shrineExtraChaosPct,
     conv, keystones, effFrenzy, frenzyDamage, keystoneEffect, masteryFlags, moreSpellDmg,
     shrineMoreDmg, lifetapActive, infusionActive, rage, seqMoreElem, seqMorePhys,
     seqMeleeAoeDmg, spellIncrease, dmgPct, physDmgPct, elemDmgPct, fireDmgPct, coldDmgPct, lightDmgPct,
@@ -29,7 +29,7 @@ function snapshot(st) {
       maxMp:st.maxMp, maxEs:st.maxEs, skillsCostEs:st.skillsCostEs, skillCostMult:st.skillCostMult,
       str:st.str, classDamage:st.classDamage, effPower:st.effPower, effEnd:st.effEnd, effectiveMaxMp:st.effectiveMaxMp, manaCost:st.manaCost,
       gear:st.gear, uniques:st.uniques, omniMore:st.omniMore, squireActive:st.squireActive, attackIncrease:st.attackIncrease,
-      rawFlatDmg, physAsExtraFire, seqPhysExtra, seqNonChaosAsChaos, shrineExtraChaosPct,
+      heraldMoreDmg, rawFlatDmg, physAsExtraFire, seqPhysExtra, seqNonChaosAsChaos, shrineExtraChaosPct,
       conv, keystones, effFrenzy, frenzyDamage, keystoneEffect, masteryFlags, moreSpellDmg,
       shrineMoreDmg, lifetapActive, infusionActive, rage, seqMoreElem, seqMorePhys,
       seqMeleeAoeDmg, spellIncrease, dmgPct, physDmgPct, elemDmgPct, fireDmgPct, coldDmgPct, lightDmgPct,

@@ -99,6 +99,10 @@ export const STAT_META = {
 };
 
 const gearLabels = {
+  globalDefences:'%Increased Global Defences',
+  physAsExtraFire:'%of Physical Damage as Extra Fire Damage', physAsExtraCold:'%of Physical Damage as Extra Cold Damage',
+  physAsExtraLight:'%of Physical Damage as Extra Lightning Damage',
+  maxSacredWispsBonus:'to Maximum Number of Sacred Wisps', summonedSacredWispsBonus:'to Number of Sacred Wisps Summoned',
   strPct:'%Increased Strength', dexPct:'%Increased Dexterity', intPct:'%Increased Intelligence',
   attackDamage:'%Increased Attack Damage', firePen:'%Fire Penetration',
   coldPen:'%Cold Penetration', lightPen:'%Lightning Penetration',

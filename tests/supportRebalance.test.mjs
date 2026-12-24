@@ -14,8 +14,8 @@ const { dropCurseSupport }=await load('engine/loot');
 const { spaceError, createGem }=await load('state/gems');
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,a+' != '+b);
 
-test('all 138 supports have costs and all twelve Exceptional gems are exclusive Ritual drops',()=>{
-  assert.equal(Object.keys(gems).length,138);
+test('all 139 supports have costs and all twelve Exceptional gems are exclusive Ritual drops',()=>{
+  assert.equal(Object.keys(gems).length,139);
   for (const g of Object.values(gems)) assert.ok(g.manaCostMult>0 || g.curseReservation>0,g.id);
   assert.equal(pool.length,13);
   const exceptional=Object.values(gems).filter(g=>g.tags.includes('Exceptional')).map(g=>g.id);

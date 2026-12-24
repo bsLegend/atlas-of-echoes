@@ -249,6 +249,7 @@ export function renderStatsOffenceTab({ st, p, hotbarIds, activeSkillId, primary
   if (st.uniques.has('quill')) moreMods.push('Quill Rain (30% Less Damage)');
   if (st.uniques.has('nimis')) moreMods.push('Nimis (+35% More Projectile)');
   if (st.uniques.has('facebreaker')) moreMods.push('Facebreaker (+35% More Physical Melee)');
+  if (st.heraldMoreDmg) moreMods.push(`Herald of the Hive (+${Math.round(st.heraldMoreDmg*100)}% More)`);
   if (st.squireActive) moreMods.push('The Squire (+25% More)');
   if (st.uniques.has('voidforge')) moreMods.push('Voidforge (+35% More Random Element on Attacks)');
   if (st.uniques.has('omni')) moreMods.push(st.omni + ' Omniscience (+' + Number(st.omniMore.toFixed(1)) + '% More Elemental)');
@@ -310,7 +311,9 @@ export function renderStatsOffenceTab({ st, p, hotbarIds, activeSkillId, primary
         ${statRow('Area of Effect', `${st.aoe >= 0 ? '+' : ''}${st.aoe}%`, 'Applies to Slams, Novas, Consecrate & AoE skills', 'text-lime-300')}
         ${statRow('DoT Multiplier', `+${st.dotMulti}%`, (st.moreDot || 0) > 0 ? `Damage over Time +${st.moreDot}% More DoT active` : 'Scales Ignite, Bleed, Poison & Burning trails', 'text-fuchsia-300')}
         ${statRow('Skill Effect Duration', `+${st.skillDurationPct || 0}%`, 'Scales Winter Orb, Ground & DoT durations', 'text-lime-200')}
-        ${(st.physAsExtraFire || 0) > 0 ? statRow('Physical as Extra Fire', `+${st.physAsExtraFire}%`, 'Herald of Ash / Gear (applied at Physical stage before conversion)', 'text-orange-300') : ''}
+        ${st.gear.physAsExtraCold ? statRow('Physical as Extra Cold', `+${st.gear.physAsExtraCold}%`, 'Gear and passives', 'text-sky-300') : ''}
+        ${st.gear.physAsExtraLight ? statRow('Physical as Extra Lightning', `+${st.gear.physAsExtraLight}%`, 'Gear', 'text-yellow-200') : ''}
+        ${(st.physAsExtraFire || 0)+(st.gear.physAsExtraFire || 0) > 0 ? statRow('Physical as Extra Fire', `+${(st.physAsExtraFire || 0)+(st.gear.physAsExtraFire || 0)}%`, 'Herald of Ash / Gear (applied at Physical stage before conversion)', 'text-orange-300') : ''}
         ${statRow('Enemy Explode on Kill', `${st.explodePct + st.physicalExplosion + st.deathWalk}%`, st.keystones.has('obliterate_key') ? '+18% Obliteration keystone active' : 'Corpse explosion % of monster Max Life', 'text-purple-300')}
       `)}
     </div>
@@ -474,7 +477,7 @@ export function renderStatsOtherTab({ st, p, cls }) {
         const lvl = st.effectiveAuraLevels?.[aid] || (state.unlockedAuras && state.unlockedAuras[aid]) || 1;
         const isGranted = st.grantedAuraId === aid;
         const cost = st.auraCosts[aid];
-        return `${isGranted ? '\uE136' : ''}${gemArt(au.id,au.color,'aura')} ${statsEscHtml(au.name)} Lv.${lvl} (${cost.mana}% MP + ${cost.life}% life${isGranted ? ' Lone Walker' : ''})`;
+        return `${isGranted ? '\uE136' : ''}${gemArt(au.id,au.color,'aura')} ${statsEscHtml(au.name)} Lv.${lvl} (${cost.mana}% MP + ${cost.life}% life${isGranted ? ' Lone Walker' : au.grantedBy ? ' '+statsEscHtml(au.grantedBy) : ''})`;
       }).join(' • ')
     : 'No Auras active';
 

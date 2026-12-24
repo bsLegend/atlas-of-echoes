@@ -51,6 +51,7 @@ import { dropLootAt, pullPickup, stackNewPickups, sweepForfeitedLoot } from './l
 import { isWalkable } from './mapGen';
 
 import { updateHeralds } from './heralds';
+import { updateWisps } from './sacredWisps';
 import { findEnemiesNear, hitEnemiesInRadius, projectileContacts, rebuildSpatial } from './spatial';
 
 import { audio } from '../render/audio';
@@ -415,6 +416,9 @@ export function update(dt) {
       }
     }
   });
+
+  // Wisps recover in step with the skill they echo, before this tick's casts.
+  updateWisps(dt,st);
 
   const mw = typeof screenToWorld === 'function' ? screenToWorld(runtime.mouse.x, runtime.mouse.y) : { x: runtime.mouse.x + runtime.cam.x, y: runtime.mouse.y + runtime.cam.y };
   runtime.mouse.wx = mw.x;

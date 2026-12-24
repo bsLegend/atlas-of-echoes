@@ -5,6 +5,7 @@ import { effectBatch, modelInstances } from './instances';
 import { arrowGeometry, arrowMaterial, boundaryGeometry, boundaryStyle, bowShot, moteMaterial, pulseGeometry, shieldMaterial } from './combatArt';
 import { center } from '../data/hideout';
 import { createBladeVortex } from './bladeVortex';
+import { wispOffset } from '../engine/sacredWisps';
 import { createPinnacleArena } from './pinnacleArena';
 import { syncBrandsTotems, warmEruptions } from './brandsTotems';
 import { eventColor } from './eventArt';
@@ -1302,6 +1303,21 @@ export const Engine3D = {
           shots.shards.add(ef.x+radius*Math.cos(theta),5,ef.y+radius*Math.sin(theta),
             0,-theta,2,3,9,ef.color,opacity*own);
         }
+      } else if (ef.type==='hive_pulse') {
+        const c = glow(ef.color);
+        if (fresh) {
+          fx.wave(ef.x,ef.y,ef.r*1.3,c,.5,.75);
+          fx.flash(ef.x,ef.y,ef.r*2,c,1.1,.35);
+          for (let i=fx.count(16);i>0;i--) {
+            const q = Math.random()*Math.PI*2, v = 90+Math.random()*200;
+            fx.emit(Spark,ef.x+20*Math.cos(q),14,ef.y+20*Math.sin(q),v*Math.cos(q),40+Math.random()*90,v*Math.sin(q),1.3,.5,i%2 ? glow('#67e8f9') : c,1,-220,1.6);
+          }
+        }
+        // The rift opens outwards and closes as the pulse fades.
+        const spread = ef.r*(1-.7*a*a);
+        fx.vortex(ef.x,3,ef.y,spread,glow('#8b3dff'),1.5*a);
+        placeRing(ef.x,3.4,ef.y,spread,'#a855f7',.95*a);
+        placeRing(ef.x,3.8,ef.y,spread*.8,'#67e8f9',.5*a);
       } else if (ef.type==='gem_arc') {
         if (fresh) fx.slash(ef.x,18,ef.y,ef.ang || 0,ef.r,ef.color || '#ffb56c');
       } else if (ef.type==='lingering_blade') {
@@ -1378,6 +1394,17 @@ export const Engine3D = {
     }
 
     setOwner(true);
+    if (own) for (const w of p.sacredWisps || []) {
+      const fade = Math.min(1,w.life*2), h = 40+6*Math.sin(t*3+w.id*2);
+      // The ribbon follows the wisp's own orbit, so it needs no stored history.
+      for (let i=9;i>=0;i--) {
+        const at = wispOffset({id:w.id,orbitAng:w.orbitAng-i*.14}), k = 1-i/10;
+        fx.sprite(Glow,p.x+at.x,h-i*.6,p.y+at.y,3+6*k,glow(i%3 ? '#5fd0ff' : '#ffc95e'),.38*k*fade);
+      }
+      const at = wispOffset(w);
+      fx.sprite(Orb,p.x+at.x,h,p.y+at.y,8,glow('#a9ecff'),.8*fade);
+      fx.light(p.x+at.x,p.y+at.y,80,glow('#b3e5fc'),.35*fade);
+    }
     if (own && p.rfActive) {
       const rfRad = runtime.player.rfRadius;
       fx.zone(p.x, 1.9, p.y, rfRad, '#ea580c', .42 + Math.sin(t * 9) * .06, 1);

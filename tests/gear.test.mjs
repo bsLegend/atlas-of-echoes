@@ -279,7 +279,7 @@ const { buildCodexPreviewItem } = await load('ui/modals/codexModal');
 const unique = (uniqueId, level=97) => makeItem(null,'unique',level,0,{uniqueId,inMirage:true,source:'pinnacle'});
 
 test('unique definitions have distinct IDs, effects and matching flavor',()=>{
-  assert.equal(UNIQUES.length,303);
+  assert.equal(UNIQUES.length,305);
   for (const key of ['id','fx']) assert.equal(new Set(UNIQUES.map(u=>u[key])).size,UNIQUES.length);
   for (const u of UNIQUES.slice(101)) assert.ok(UNIQUE_FLAVOR[u.fx],u.id);
 });
@@ -299,8 +299,8 @@ test('Le Heup rolls independently on drop and keeps its ranges through reload an
 });
 
 test('unique drops roll within level-independent Divine ranges and preserve fixed stats',()=>{
-  const pool = UNIQUES.filter(u=>!['lone_walkers_boots','solid_river','whispers_of_infinity','jiquanis_potential'].includes(u.id));
-  assert.equal(pool.length,299);
+  const pool = UNIQUES.filter(u=>!['lone_walkers_boots','solid_river','whispers_of_infinity','jiquanis_potential','grace_of_the_goddess'].includes(u.id));
+  assert.equal(pool.length,300);
   for (const u of pool) {
     const expected = Object.fromEntries(Object.entries(u).filter(([k,v])=>k!=='utier' && !k.startsWith('local') && typeof v==='number'));
     const preview = buildCodexPreviewItem(u);
@@ -361,7 +361,8 @@ test('unique weapons use fixed bases and local ranges across levels, Codex and r
     pledge_hands:['eclipse_staff',68,128,7.5,1.25],
     sire_shards:['maelstrom_staff',66,118,8,1.25]
   };
-  for (const u of UNIQUES.filter(u=>u.slot==='weapon')) {
+  // Grace of the Goddess rolls its local damage; see its own test.
+  for (const u of UNIQUES.filter(u=>u.slot==='weapon' && u.id!=='grace_of_the_goddess')) {
     const b = weaponById.get(u.baseId);
     assert.ok(b,u.id);
     const phys = (n,i)=>Math.round((n+(u.localFlatPhys?.[i] ?? 0))*(100+(u.localPhys ?? 0))/100);
@@ -383,6 +384,67 @@ test('unique weapons use fixed bases and local ranges across levels, Codex and r
   assert.match(renderItemCardHtml(unique('cospri')), /7\.15%/);
   const wasp = unique('wasp_nest');
   assert.equal(equippedStats({weapon:wasp}).gear.lifeOnHit,40+wasp.stats.lifeOnHit);
+});
+
+test('Grace of the Goddess keeps rolled local damage through reload, Divine and volatile corruption',t=>{
+  const wand = unique('grace_of_the_goddess',1);
+  const base = weaponById.get('prophecy_wand');
+  const check = (it,pct=it.stats.localPhys) => {
+    assert.equal(it.physMin,Math.round(base.physMin*(100+pct)/100));
+    assert.equal(it.physMax,Math.round(base.physMax*(100+pct)/100));
+    assert.ok(Math.abs(it.pDps-(it.physMin+it.physMax)/2*it.aps)<1e-8);
+  };
+  assert.deepEqual([wand.weaponType,wand.baseCrit,wand.aps],['wand_1h',8.7,1.5]);
+  for (const [stat,[min,max]] of Object.entries({localPhys:[300,350],physAsExtraFire:[10,50],physAsExtraCold:[10,50],
+    physAsExtraLight:[10,50],maxSacredWispsBonus:[1,1],summonedSacredWispsBonus:[1,1]})) {
+    assert.ok(wand.stats[stat]>=min && wand.stats[stat]<=max,stat);
+    assert.deepEqual(wand.rollRanges[stat],[min,max]);
+  }
+  assert.equal(wand.implicits.length,1);
+  assert.ok(wand.implicits[0].stat==='spellDamage' && wand.implicits[0].val>=36 && wand.implicits[0].val<=40);
+  check(wand);
+  const saved = normalizeItem(JSON.parse(JSON.stringify(wand)));
+  assert.deepEqual([saved.stats,saved.implicits,saved.pDps],[wand.stats,wand.implicits,wand.pDps]);
+  const roll = t.mock.method(Math,'random',()=>0);
+  applyOrbMutation(saved,'divine');
+  assert.equal(saved.stats.localPhys,300);
+  check(saved);
+  roll.mock.mockImplementation(()=>.9999);
+  applyOrbMutation(saved,'divine');
+  assert.equal(saved.stats.localPhys,350);
+  check(normalizeItem(structuredClone(saved)));
+  applyOrbMutation(saved,'volatile_vaal');
+  roll.mock.restore();
+  check(saved);
+  check(normalizeItem(structuredClone(saved)));
+  check(buildCodexPreviewItem(UNIQUES.find(u=>u.id==='grace_of_the_goddess')),325);
+  const html = renderItemCardHtml(wand);
+  assert.equal(html.split('Increased Physical Damage').length,2);
+  assert.match(html,/of Physical Damage as Extra Lightning Damage/);
+});
+
+test('Grace of the Goddess adds each element from Physical Damage and stacks across two wands',()=>{
+  const wand = unique('grace_of_the_goddess');
+  Object.assign(wand.stats,{physAsExtraFire:10,physAsExtraCold:20,physAsExtraLight:30});
+  const one = equippedStats({weapon:wand});
+  const {base} = computeSkillDamageBreakdown('kinetic_blast',one,[],1);
+  for (const [e,pct] of [['fire',.1],['cold',.2],['light',.3]]) assert.ok(Math.abs(base[e]-base.phys*pct)<1e-6,e);
+  assert.deepEqual([one.maxSacredWispsBonus,one.summonedSacredWispsBonus],[1,1]);
+  const two = equippedStats({weapon:wand,offhand:{...structuredClone(wand),slot:'weapon'}});
+  assert.deepEqual([two.maxSacredWispsBonus,two.summonedSacredWispsBonus],[2,2]);
+});
+
+test('Lost Unity drops in the core pool with exact ranges and raises every defence',()=>{
+  const ring = makeItem('ring1','unique',80,0,{uniqueId:'lost_unity'});
+  const [implicit] = ring.implicits;
+  assert.ok(implicit.stat==='globalDefences' && implicit.val>=5 && implicit.val<=7);
+  assert.deepEqual([ring.rollRanges.elemRes,ring.rollRanges.chaosRes],[[10,20],[23,37]]);
+  assert.deepEqual([ring.grantedAuraId,ring.grantedAuraLvl],['herald_of_the_hive',30]);
+  const saved = normalizeItem(structuredClone(ring));
+  assert.deepEqual([saved.stats,saved.implicits,saved.rollRanges],[ring.stats,ring.implicits,ring.rollRanges]);
+  const none = equippedStats({}), worn = equippedStats({ring1:ring});
+  for (const key of ['armorPct','evaPct','esPct']) assert.equal(worn[key]-none[key],implicit.val,key);
+  assert.match(renderItemCardHtml(ring),/Grants Level 30 Herald of the Hive/);
 });
 
 test('legacy unique weapons replace random bases and obsolete rolls while preserving upgrades',()=>{

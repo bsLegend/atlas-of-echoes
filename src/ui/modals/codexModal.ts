@@ -1,7 +1,7 @@
 import { uniqueJewels, jewelEntries } from '../../data/jewels';
 import { STAT_META } from '../../data/statsMeta';
 import { identifyBase, uniqueOffhands } from '../../data/weapons';
-import { JIQUANI_RANGES, WHISPERS_BASE, WHISPERS_IMPLICIT, WHISPERS_RANGES, SOLID_RIVER_RANGES, UNIQUE_FLAVOR, UNIQUE_TIERS, UNIQUES } from '../../data/uniques';
+import { JIQUANI_RANGES, WHISPERS_BASE, WHISPERS_IMPLICIT, WHISPERS_RANGES, SOLID_RIVER_RANGES, UNIQUE_RANGES, UNIQUE_IMPLICITS, UNIQUE_FLAVOR, UNIQUE_TIERS, UNIQUES } from '../../data/uniques';
 import { normalizeItem, uniqueStats, uniqueRange, getDisplaySlotName, getItemIconHtml, isRingSlot } from '../../state/items';
 import { saveGame } from '../../state/save';
 import { state } from '../../state/store';
@@ -64,6 +64,9 @@ export function buildCodexPreviewItem(u: Record<string, any>) {
   if (u.fx === 'whispers_of_infinity') Object.assign(rollRanges, WHISPERS_RANGES);
   if (u.fx === 'jiquanis_potential') Object.assign(rollRanges, JIQUANI_RANGES);
   if (u.fx === 'solid_river') Object.assign(rollRanges, SOLID_RIVER_RANGES);
+  Object.assign(rollRanges, UNIQUE_RANGES[u.fx]);
+  if (rollRanges.localPhys) stats.localPhys = u.localPhys;
+  const implicit = UNIQUE_IMPLICITS[u.fx];
   if (u.fx === 'lone_walkers_boots') {
     stats.eva = 425;
     stats.speed = 122;
@@ -84,7 +87,9 @@ export function buildCodexPreviewItem(u: Record<string, any>) {
     rollRanges,
     fx: u.fx,
     ...(u.fx === 'whispers_of_infinity' ? WHISPERS_BASE : {}),
-    implicits: u.fx === 'whispers_of_infinity' ? [{...WHISPERS_IMPLICIT, val:WHISPERS_IMPLICIT.max}] : [],
+    ...(implicit && u.baseId ? { baseId: u.baseId } : {}),
+    implicits: u.fx === 'whispers_of_infinity' ? [{...WHISPERS_IMPLICIT, val:WHISPERS_IMPLICIT.max}]
+      : implicit ? [{...implicit, val:implicit.max}] : [],
     corrupted: false,
     bricked: false,
     mirrored: false,

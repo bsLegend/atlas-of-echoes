@@ -1,21 +1,17 @@
 import { hardware, bronze, gold as gilt } from './leagueHardware';
 import { buildNavali } from './navali';
 import { figureMaterial } from './astral/figure';
+import { dais, daisHeight } from './astral/court/inlay';
 import { loadSculpture } from './astral/sculptures';
-import { radius as deviceRadius, center, border, extent } from '../data/hideout';
-import { HIDEOUT_TILES, TILE_SIZE } from '../data/constants';
+import { center, doorways, extent, furniture, terraces } from '../data/hideout';
 
 const tau = Math.PI * 2;
 const gold = '#d4b87a';
 const cyan = '#38bdf8';
-const ink = '#070e20';
 export const stationColors = {
   map_device: cyan, navali: '#d8a1ff', vendor: '#ffcb72', dummy: '#fb486b', well_of_souls: '#59f3bf',
-  expedition_camp: '#67d8ff', realm_altar: '#c084fc', outlaw_fixer: '#ff844b'
+  stash: '#a9c4f0', expedition_camp: '#67d8ff', realm_altar: '#c084fc', outlaw_fixer: '#ff844b'
 };
-
-let chart: HTMLCanvasElement;
-let chartKey = '';
 
 let sky: HTMLImageElement;
 export function sanctuarySky() {
@@ -32,150 +28,63 @@ export function skyCrop(aspect: number) {
   return { width: Math.min(1, ratio), height: Math.min(1, 1 / ratio) };
 }
 
-// Both renderers use the same baked chart until the layout changes.
-export function sanctuaryFloor(props) {
-  const key = JSON.stringify(props.map(p => [p.id, p.x, p.y]));
-  if (chartKey !== key) {
-    chart = drawChart(props);
-    chartKey = key;
-  }
-  return chart;
-}
-
-export function drawChart(props) {
-  const size = HIDEOUT_TILES * TILE_SIZE;
-  const chart = document.createElement('canvas');
-  chart.width = chart.height = size;
-  const g = chart.getContext('2d')!;
-  g.translate(center, center);
-  const circle = (r: number, color: string, width = 1, fill = '') => {
-    g.beginPath();
-    g.arc(0, 0, r, 0, tau);
-    if (fill) { g.fillStyle = fill; g.fill(); }
-    g.strokeStyle = color;
-    g.lineWidth = width;
-    g.stroke();
-  };
-  function halo(x: number, y: number, r: number, color: string) {
-    const light = g.createRadialGradient(x, y, 0, x, y, r);
-    light.addColorStop(0, color);
-    light.addColorStop(1, color.slice(0, 7) + '00');
-    g.fillStyle = light;
-    g.fillRect(x-r, y-r, 2*r, 2*r);
-  }
-  function star(x: number, y: number, r: number, color: string) {
-    g.fillStyle = color;
-    g.beginPath();
-    for (let i = 0; i < 8; i++) {
-      const a = i*tau/8, d = i%2 ? r*.24 : r;
-      g.lineTo(x + Math.cos(a)*d, y + Math.sin(a)*d);
-    }
-    g.fill();
-  }
+/** World area covered by the painted plan. */
+export const planArea = { x: -380, y: 100, width: 2220, height: 1280 };
+let plan: HTMLCanvasElement;
+/** The hideout from above, for the maps, the layout editor and the 2D fallback. */
+export function floorPlan() {
+  if (plan) return plan;
+  plan = document.createElement('canvas');
+  plan.width = planArea.width;
+  plan.height = planArea.height;
+  const g = plan.getContext('2d')!, half = extent / 2;
+  g.translate(center - planArea.x, center - planArea.y);
   let seed = 375;
   const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-  // Veined limestone, the processional aisle and inlaid brass bands.
+  const disc = (x: number, y: number, r: number, fill: string, line = '', width = 2) => {
+    g.beginPath(); g.arc(x, y, r, 0, tau);
+    if (fill) { g.fillStyle = fill; g.fill(); }
+    if (line) { g.strokeStyle = line; g.lineWidth = width; g.stroke(); }
+  };
+  // Worn paving inside the outline of the court, its terraces and the passages.
   g.save();
-  g.translate(border-center,border-center);
-  g.fillStyle='#242432';g.fillRect(0,0,extent,extent);
-  for(let y=0;y<extent;y+=48) for(let x=0;x<extent;x+=48){
-    const dark=Math.abs(x+24-extent/2)>383;
-    const grey=Math.round((dark?54:78)+rand()*15);
-    g.fillStyle='rgb('+grey+','+(grey+1)+','+(grey+9)+')';
-    g.fillRect(x+1,y+1,47,47);
-    g.strokeStyle='#c2b79a44';g.lineWidth=1;
-    g.beginPath();g.moveTo(x+2,y+47);g.lineTo(x+2,y+2);g.lineTo(x+47,y+2);g.stroke();
-    if(rand()<.43){
-      g.strokeStyle='#0a0a182e';
-      g.beginPath();g.moveTo(x+rand()*48,y);
-      for(let j=1;j<=6;j++)g.lineTo(x+18+rand()*15,y+j*8);
-      g.stroke();
-    }
-  }
-  for(const d of [15,22,166,175,185]){
-    g.strokeStyle=d===175?'#17192a':'#b89c6e99';
-    g.lineWidth=d===175?11:2;
-    g.strokeRect(d,d,extent-d*2,extent-d*2);
-  }
-  for(const x of [431,440,712,721]){
-    g.fillStyle='#b4986b95'; g.fillRect(x,0,2,extent);
-  }
-  // Rain and salt have darkened the outer stones.
-  for(let i=0;i<4;i++){
-    const shade=g.createLinearGradient(0,0,0,150);
-    shade.addColorStop(0,'#0a1020a8');shade.addColorStop(1,'#0c112200');
-    g.fillStyle=shade;g.fillRect(0,0,extent,150);
-    g.translate(extent,0);g.rotate(tau/4);
+  const outline = new Path2D();
+  outline.rect(-half, -half, extent, extent);
+  for (const side of [-1, 1]) outline.rect(side < 0 ? -790 : half, -250, 214, 282);
+  for (const { x, y, r } of terraces) { outline.moveTo(x + r + 16, y); outline.arc(x, y, r + 16, 0, tau); }
+  g.strokeStyle = '#8d8a88'; g.lineWidth = 18; g.stroke(outline);
+  g.clip(outline);
+  for (let y = -half; y < half; y += 36) for (let x = -1140; x < 1140;) {
+    const w = 34 + rand() * 34, tone = 82 + rand() * 34;
+    g.fillStyle = `rgb(${tone + 6},${tone},${tone - 8})`;
+    g.fillRect(x + 1, y + 1, w - 2, 34);
+    x += w;
   }
   g.restore();
-
-  // The brass planisphere is centered on the saved arrival point.
-  halo(0,0,410,'#dabb8266');
-  circle(222,'#292438',7,'#151c2bbf');
-  for(const radius of [49,56,110,156,182,193,213,220]){
-    circle(radius,radius===213?'#9c7d52':'#c6a567',radius===213?6:1.75);
+  // Arcades, open where a terrace can be reached.
+  g.fillStyle = '#494750';
+  g.fillRect(-half, -half, extent, 20);
+  for (const side of [-1, 1]) for (let i = 0; i < 6; i++) {
+    const z = -513 + i * 154, x = side < 0 ? -half : half - 22;
+    if (!doorways.includes(z)) g.fillRect(x, z - 40, 22, 80);
+    g.fillRect(x, z + 38, 22, 78);
   }
-  for(let i=0;i<144;i++){
-    g.rotate(tau/144);
-    g.fillStyle=i%6?'#ccad7c88':gold;
-    g.fillRect(-.85,194,1.7,i%6?6:14);
-    if(i%12===0){
-      star(0,187,8,gold);
-      g.beginPath();g.moveTo(0,56);g.lineTo(0,181);g.strokeStyle='#dac18e66';g.lineWidth=1;g.stroke();
-      let x=-5,y=63;
-      for(let j=0;j<5;j++){
-        const nx=(rand()-.5)*43,ny=y+17+rand()*6;
-        g.beginPath();g.moveTo(x,y);g.lineTo(nx,ny);g.strokeStyle='#dfc895a8';g.stroke();
-        halo(nx,ny,10,'#7ecbff99');star(nx,ny,3+rand()*3,'#fffae4');x=nx;y=ny;
-      }
-    }
-  }
-  for(let i=0;i<16;i++){
-    g.rotate(tau/16);
-    for(const s of [-1,1]){
-      g.beginPath();g.moveTo(0,8);g.lineTo(s*7,22);g.lineTo(0,i%2?34:i%4?49:72);
-      g.fillStyle=s<0?'#ead4a2':'#866136';g.fill();
-    }
-  }
-  circle(12,gold,2,ink);star(0,0,10,'#fff2c8');
-  const pixels=g.getImageData(0,0,size,size);
-  for(let i=0;i<pixels.data.length;i+=4){
-    const grain=(rand()-.5)*14;
-    for(let j=0;j<3;j++)pixels.data[i+j]+=grain;
-  }
-  g.putImageData(pixels,0,0);
-  // Canvas shows the cliffs around the summit. The 3D floor samples only the paving.
-  g.save();
-  g.translate(border-center,border-center);
-  for(let side=0;side<4;side++){
-    for(let row=2;row>=0;row--) for(let x=-40;x<extent+40;x+=30){
-      const y=-row*34-6,w=34+rand()*26,h=30+rand()*34,grey=Math.round(76-row*17+rand()*22);
-      g.fillStyle='rgb('+(grey-6)+','+grey+','+(grey+16)+')';
-      g.beginPath();g.moveTo(x-w/2,y+8);g.lineTo(x-w*.3,y-h*.7);g.lineTo(x+w*.1,y-h);g.lineTo(x+w*.5,y-h*.35);g.lineTo(x+w*.55,y+6);g.fill();
-      g.fillStyle='#0a10205c';
-      g.beginPath();g.moveTo(x+w*.1,y-h);g.lineTo(x+w*.5,y-h*.35);g.lineTo(x+w*.55,y+6);g.lineTo(x+w*.15,y+4);g.fill();
-    }
-    g.translate(extent,0);g.rotate(tau/4);
-  }
-  g.restore();
-
-  for (const pr of props) {
-    g.save();
-    g.translate(pr.x-center, pr.y-center);
-    const color = stationColors[pr.type] || pr.color;
-    const radius = deviceRadius(pr.type);
-    halo(0,0,radius*1.8,'#080718dd');
-    circle(radius+4,gold+'99');
-    circle(radius,gold,1.5,'#141726bd');
-    circle(radius-5,color,1);
-    halo(0,0,radius,color+'55');
-    for (let i = 0; i < 4; i++) {
-      g.rotate(tau/4);
-      star(radius,0,7,'#fff0c7');
-    }
-    g.restore();
-  }
-  return chart;
+  furniture.forEach(([x, y, w, d], i) => {
+    g.fillStyle = i ? '#5b3b26' : '#34487f';
+    g.fillRect(x - w, y - d, 2 * w, 2 * d);
+    g.strokeStyle = i ? '#a37a4c' : gold; g.lineWidth = 3;
+    g.strokeRect(x - w + 4, y - d + 4, 2 * w - 8, 2 * d - 8);
+  });
+  // The star chart and the astrolabe on its rock.
+  disc(0, 0, 250, '#111f49', '#0a1026', 4);
+  for (const [r, w] of [[221, 5], [199, 3], [140, 1.5], [70, 2]]) disc(0, 0, r, '', gold, w);
+  disc(terraces[1].x, terraces[1].y, 80, '#16275c', gold, 6);
+  disc(terraces[1].x, terraces[1].y, 48, '', gold, 5);
+  g.fillStyle = gold;
+  g.beginPath();
+  for (let i = 0; i < 32; i++) g.lineTo(Math.cos(i * tau / 32) * (i % 2 ? 22 : i % 4 ? 42 : 66), Math.sin(i * tau / 32) * (i % 2 ? 22 : i % 4 ? 42 : 66));
+  g.fill();
+  return plan;
 }
 
 const plinths=new Map<number,any>();
@@ -198,9 +107,22 @@ function carvedPlinth(r:number) {
 
 const sculpts: Record<string, string> = {
   map_device: 'device', vendor: 'vendor', dummy: 'dummy', well_of_souls: 'well',
-  expedition_camp: 'camp', realm_altar: 'altar', outlaw_fixer: 'outlaw', brazier: 'brazier'
+  stash: 'stash', expedition_camp: 'camp', realm_altar: 'altar', outlaw_fixer: 'outlaw', brazier: 'brazier'
 };
 let stone;
+/** Enamel of each station's base. */
+const enamel: Record<string, string> = {
+  map_device: '#1c3b78', navali: '#2b1c50', dummy: '#5a1a34', well_of_souls: '#0f4a46', realm_altar: '#33205c', outlaw_fixer: '#4a2416', stash: '#1d2434'
+};
+const plinthRadius = (type: string) => type === 'map_device' ? 45 : type === 'brazier' ? 14 : 32;
+const daisRadius = (type: string) => plinthRadius(type) + (type === 'brazier' ? 6 : 11);
+
+/** Height of the ground under the player, who can step onto the bases. */
+export function stationStep(props, x: number, y: number) {
+  let high = 0;
+  for (const p of props) high = Math.max(high, Math.min(1, Math.max(0, (daisRadius(p.type) + 3 - Math.hypot(p.x-x,p.y-y)) / 6)));
+  return high * daisHeight;
+}
 
 export function buildStation(engine, group, prop) {
   const { type } = prop;
@@ -221,8 +143,9 @@ export function buildStation(engine, group, prop) {
     group.add(obj);
     return obj;
   }
-  const radius = type === 'map_device' ? 45 : type === 'brazier' ? 14 : 32;
-  group.add(carvedPlinth(radius));
+  const radius = plinthRadius(type);
+  group.add(dais(daisRadius(type), enamel[type] || '#1c2b5c'));
+  if (type !== 'stash') group.add(carvedPlinth(radius));
   if (type === 'navali') {
     ring(12,radius-4,1.3,gold);
     return { model: buildNavali(group) };
@@ -231,7 +154,8 @@ export function buildStation(engine, group, prop) {
   loadSculpture('st_' + sculpts[type]).then(model => {
     if (!model) return;
     const mesh = new THREE.InstancedMesh(model.lods[0],stone ??= figureMaterial(),1);
-    mesh.setMatrixAt(0,new THREE.Matrix4());
+    // The chest stands on the floor and opens towards the middle of the court.
+    mesh.setMatrixAt(0,type === 'stash' ? new THREE.Matrix4().makeRotationY(Math.atan2(center - prop.x,center - prop.y)).setPosition(0,daisHeight-1,0) : new THREE.Matrix4());
     mesh.setColorAt(0,new THREE.Color('#ffffff'));
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.frustumCulled = false;

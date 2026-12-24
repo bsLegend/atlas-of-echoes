@@ -188,6 +188,7 @@ export function createNewSave(classId) {
     },
     divinationCards: {},
     inventory: [],
+    stash: [],
     deepEchoes: createDefaultDeepEchoState(),
     unlockedSkills: { [cls.starter]: 1, [cls.dash]: 1 },
     skillSockets: { [cls.starter]: 1, [cls.dash]: 1 },
@@ -711,6 +712,7 @@ export function migrateSave(p) {
     p.allocatedMasteries = {};
   }
   p.inventory ||= [];
+  p.stash = Array.isArray(p.stash) ? p.stash.filter(it => it && typeof it === 'object') : [];
   const resetTree = !(p.treeVersion >= 6);
   if (resetTree) {
     const free = (p.treeVersion || 1) < 3 ? 2 : 1;
@@ -794,7 +796,7 @@ export function migrateSave(p) {
     }
   };
   EQUIP_SLOTS.forEach(s => backfillTier(p.equipped?.[s]));
-  (p.inventory || []).forEach(backfillTier);
+  [...(p.inventory || []), ...p.stash].forEach(backfillTier);
   (p.shopStock || []).forEach(e => backfillTier(e?.item));
   const ensureNorm = (it) => { if (it && typeof normalizeItem === 'function') normalizeItem(it); };
   const legacyHands = p.equipped?.weapon && !p.equipped.weapon.weaponType;
@@ -804,6 +806,7 @@ export function migrateSave(p) {
     p.equipped.offhand = null;
   }
   p.inventory.forEach(ensureNorm);
+  p.stash.forEach(ensureNorm);
   // Untyped legacy weapons predate the Duelist's switch from Fireball to Cleave.
   const legacyStarter = SKILLS[cls.id === 'duelist' ? 'fireball' : cls.starter];
   if (legacyHands && weaponError(legacyStarter,p.equipped) &&
@@ -866,6 +869,7 @@ export function savePrefs() {
       minimapOpacity,
       graphics: storedGraphics(),
       camZoom: runtime?.cam?.targetZoom || 1,
+      homeZoom: runtime?.cam?.homeZoom || .55,
       minimapZoom: runtime?.minimapZoom || 1
     }));
   } catch(e) {}
@@ -889,9 +893,10 @@ export function applyPrefs(prefs) {
   const ba = document.getElementById('btnAudio');
   if (ba) ba.textContent = audio.muted ? '\uE12B' : '\uE12A';
   if (typeof prefs.camZoom === 'number' && !Number.isNaN(prefs.camZoom) && typeof setCameraZoom === 'function') {
-    const z = setCameraZoom(prefs.camZoom);
+    const z = setCameraZoom(prefs.camZoom, false);
     runtime.cam.zoom = z;
   }
+  if (typeof prefs.homeZoom === 'number' && !Number.isNaN(prefs.homeZoom) && typeof setCameraZoom === 'function') setCameraZoom(prefs.homeZoom, true);
   if (typeof prefs.minimapZoom === 'number' && !Number.isNaN(prefs.minimapZoom) && typeof setMinimapZoom === 'function') {
     setMinimapZoom(prefs.minimapZoom);
   }

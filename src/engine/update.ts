@@ -1522,7 +1522,7 @@ export function update(dt) {
     }
   }
 
-  const lean = gazeView(), wanted = runtime.cam.targetZoom || 1;
+  const lean = gazeView(), wanted = (runtime.mode === 'hideout' ? runtime.cam.homeZoom : runtime.cam.targetZoom) || 1;
   runtime.cam.zoom = (runtime.cam.zoom || 1) + (wanted + (Math.min(wanted, .46) - wanted) * lean - (runtime.cam.zoom || 1)) * Math.min(1, dt * 12);
   const camZ = runtime.cam.zoom || 1;
   runtime.cam.x = p.x - (canvas.width / 2) / camZ;

@@ -81,6 +81,7 @@ import { confirmDiscardGem, setBackpackTab, closeRingEquipPicker, equipItem, ini
 import { closeConfirmPopup, confirmPopupAccept } from './modals/confirmPopup';
 import { toggleUniqueHighlight, setCodexSlotFilter, setCodexTierFilter, showCodexUniqueTooltip } from './modals/codexModal';
 import { selectCard, turnIn } from './modals/divinationModal';
+import { moveItem, storeAll } from './modals/stashModal';
 import { buyShopItem, buyVault, bulkSell, rollShopStock, sellItem, setVendorTab } from './modals/vendorModal';
 import {
   centerAtlasTree,
@@ -151,6 +152,9 @@ function triggerTooltip(el: HTMLElement, ev: MouseEvent): void {
     const idx = Number(el.dataset.idx);
     const item = state?.inventory?.[idx];
     if (item) showTooltip(ev, item, { compare: true, compareSlot: el.dataset.compareSlot, hint: el.dataset.hint || 'Click card to Equip • \uE103 to Lock • \uE10F to Craft' });
+  } else if (kind === 'item-stash') {
+    const item = state.stash[Number(el.dataset.idx)];
+    if (item) showTooltip(ev, item, { compare: true, hint: 'Click to take' });
   } else if (kind === 'deepecho') {
     showEchoTooltip(ev, el.dataset.uid);
   } else if (kind === 'item-codex') {
@@ -234,6 +238,8 @@ export function initDelegation(): void {
       case 'hideout-select': selectDevice(arg); break;
       case 'hideout-reset': resetLayout(); break;
       case 'hideout-save': if (applyLayout()) closeModal(); break;
+      case 'stash-move': moveItem(arg, idx); break;
+      case 'stash-all': storeAll(); break;
       case 'loot-filter': editLootFilter(el); break;
       case 'open-modal': openModal(arg); break;
       case 'enter-mirage': enterMirage(); break;

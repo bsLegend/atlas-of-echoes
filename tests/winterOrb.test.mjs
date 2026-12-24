@@ -108,7 +108,7 @@ function setupWinterOrbHero({ castSpeed = 0, atkSpd = 0, extraProj = 0, projecti
     gridW: 40,
     gridH: 40,
     enemies: [],
-    props: [{ type: 'dummy', x: 300, y: 200 }],
+    props: [{ type: 'dummy', x: 400, y: 300 }],
     projectiles: [],
     enemyProjs: [],
     effects: [],
@@ -128,8 +128,8 @@ function setupWinterOrbHero({ castSpeed = 0, atkSpd = 0, extraProj = 0, projecti
     skillCds: {},
   });
   Object.assign(runtime.player, {
-    x: 200,
-    y: 200,
+    x: 300,
+    y: 300,
     hp: 500,
     maxHp: 500,
     mp: 500,
@@ -213,7 +213,7 @@ test('simulation fires Winter Orb bolts at scaled average rates with and without
   assert.ok(runtime.winterOrbFireCd <= expectedInterval, `expected cd <= ${expectedInterval}, got ${runtime.winterOrbFireCd}`);
 
   // Steady-state firing over 12s (360 ticks): NOT channelling => 72 bolts
-  runtime.props = [{ type: 'dummy', x: 300, y: 200 }];
+  runtime.props = [{ type: 'dummy', x: 400, y: 300 }];
   fired = 0;
   runtime.winterOrbFireCd = expectedInterval;
   for (let i = 0; i < 12 * TICK_RATE; i++) {
@@ -318,7 +318,7 @@ test('Winter Orb 4 and 6 bolt overlaps depend on AoE, proximity, and target size
 
   // Volley adds two to the two base bolts.
   for (const dist of [120, 240, 420]) {
-    const enemy = makeEnemy(1, 200 + dist, 180, 16);
+    const enemy = makeEnemy(1, 300 + dist, 280, 16);
     const prevHp = enemy.hp;
     const { spawned, spawnedProjs, dmgDealt } = fireAndDetonate(enemy, { supps: ['volley'] });
     assert.equal(spawned, 4);
@@ -330,23 +330,23 @@ test('Winter Orb 4 and 6 bolt overlaps depend on AoE, proximity, and target size
   }
 
   // 2. 6 projectiles (gmp) overlap scales with AoE, proximity, and target size
-  const midBaseTarget = makeEnemy(2, 200 + 240, 180, 16);
+  const midBaseTarget = makeEnemy(2, 300 + 240, 280, 16);
   const midBase = fireAndDetonate(midBaseTarget, { supps: ['gmp'] });
   assert.equal(midBase.spawned, 6);
   assert.equal(midBase.spawnedProjs.filter(pr => Math.hypot(pr.targetX - midBaseTarget.x, pr.targetY - midBaseTarget.y) <= pr.aoeRadius + midBaseTarget.r).length, 2);
 
-  const midAoeTarget = makeEnemy(3, 200 + 240, 180, 16);
+  const midAoeTarget = makeEnemy(3, 300 + 240, 280, 16);
   const midAoe = fireAndDetonate(midAoeTarget, { supps: ['gmp', 'aoe'], aoe: 35 });
   assert.equal(midAoe.spawned, 6);
   assert.equal(midAoe.spawnedProjs.filter(pr => Math.hypot(pr.targetX - midAoeTarget.x, pr.targetY - midAoeTarget.y) <= pr.aoeRadius + midAoeTarget.r).length, 4);
 
-  const closeTarget = makeEnemy(4, 200 + 45, 180, 16);
+  const closeTarget = makeEnemy(4, 300 + 45, 280, 16);
   const closeRes = fireAndDetonate(closeTarget, { supps: ['gmp'] });
   assert.equal(closeRes.spawned, 6);
   assert.equal(closeRes.spawnedProjs.filter(pr => Math.hypot(pr.targetX - closeTarget.x, pr.targetY - closeTarget.y) <= pr.aoeRadius + closeTarget.r).length, 6);
 
-  const smallAt120 = makeEnemy(5, 200 + 120, 180, 16);
-  const bossAt120 = makeEnemy(6, 200 + 120, 180, 38, 1_000_000, { isBoss: true, rarity: 'boss' });
+  const smallAt120 = makeEnemy(5, 300 + 120, 280, 16);
+  const bossAt120 = makeEnemy(6, 300 + 120, 280, 38, 1_000_000, { isBoss: true, rarity: 'boss' });
   const smallRes = fireAndDetonate(smallAt120, { supps: ['gmp'] });
   const bossRes = fireAndDetonate(bossAt120, { supps: ['gmp'] });
   assert.equal(smallRes.spawnedProjs.filter(pr => Math.hypot(pr.targetX - smallAt120.x, pr.targetY - smallAt120.y) <= pr.aoeRadius + smallAt120.r).length, 4);
@@ -371,7 +371,7 @@ test('Winter Orb bolts do not directly collide and cannot split, pierce, fork, c
   hero.ascendancyId = 'deadeye';
   hero.ascendancyNodes = ['calledShots'];
 
-  const boss = makeEnemy(10, 440, 180, 30, 1_000_000, { isBoss: true, rarity: 'boss' });
+  const boss = makeEnemy(10, 540, 280, 30, 1_000_000, { isBoss: true, rarity: 'boss' });
   runtime.mode = 'map';
   runtime.mapStats = {};
   runtime.enemies = [boss];
@@ -390,7 +390,7 @@ test('Winter Orb bolts do not directly collide and cannot split, pierce, fork, c
   }
 
   // Spawn a blocker directly on the flight path after launch; it must take 0 damage as bolts fly overhead
-  const blocker = makeEnemy(11, 290, 180, 16, 1_000_000);
+  const blocker = makeEnemy(11, 390, 280, 16, 1_000_000);
   runtime.enemies.push(blocker);
   rebuildSpatial();
   runtime.winterOrbFireCd = 99;
@@ -401,7 +401,7 @@ test('Winter Orb bolts do not directly collide and cannot split, pierce, fork, c
   }
   assert.equal(blocker.hp, blocker.maxHp, 'in-flight Winter Orb bolts must not directly collide with enemies');
 
-  // Let remaining bolts reach (440, 180) and detonate: no split/chain/fork/return projectiles left behind
+  // Let remaining bolts reach (540, 280) and detonate: no split/chain/fork/return projectiles left behind
   for (let t = 0; t < 40 && runtime.projectiles.length > 0; t++) {
     runtime.winterOrbFireCd = 99;
     runtime.winterOrbTimer = 5;
@@ -430,8 +430,8 @@ test('Winter Orb benefits from both area and projectile damage modifiers and upd
   assert.ok(projBd.totalDmg > baseBd.totalDmg, 'projectileDamage should increase Winter Orb bolt damage');
 
   // seqProjLongRange scales detonation damage with travel distance
-  const nearTarget = makeEnemy(20, 260, 180, 16);
-  const farTarget = makeEnemy(21, 560, 180, 16);
+  const nearTarget = makeEnemy(20, 360, 280, 16);
+  const farTarget = makeEnemy(21, 660, 280, 16);
   const nearDmg = fireAndDetonate(nearTarget, { seqProjLongRange: 60 }).dmgDealt;
   const farDmg = fireAndDetonate(farTarget, { seqProjLongRange: 60 }).dmgDealt;
   assert.ok(farDmg > nearDmg * 1.25, `expected far detonation (${farDmg}) to out-damage near (${nearDmg}) with seqProjLongRange`);
@@ -468,7 +468,7 @@ test('Potency of Will (1006) grants Winter Orb +3 maximum stages across cast, up
   for (let i = 0; i < 12; i++) {
     runtime.skillCds.winter_orb = 0;
     runtime.player.mp = 500;
-    castSkill('winter_orb', 300, 200);
+    castSkill('winter_orb', 400, 300);
   }
   assert.equal(runtime.winterOrbStages, 8);
 
@@ -480,7 +480,7 @@ test('Potency of Will (1006) grants Winter Orb +3 maximum stages across cast, up
   for (let i = 0; i < 12; i++) {
     runtime.skillCds.winter_orb = 0;
     runtime.player.mp = 500;
-    castSkill('winter_orb', 300, 200);
+    castSkill('winter_orb', 400, 300);
   }
   assert.equal(runtime.winterOrbStages, 11);
   const durMult = computeSkillCastParams('winter_orb', st, [], 1).durMult;

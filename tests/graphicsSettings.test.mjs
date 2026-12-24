@@ -6,15 +6,15 @@ const { graphics, resetGraphics, restoreGraphics, setGraphic, storedGraphics } =
 
 test('the hideout camera starts halfway, stays in range and survives a reload', () => {
   restoreGraphics({ mode: 'high', bloom: .5 });
-  assert.equal(graphics.hideoutCam, .5, 'older preferences get the default');
-  setGraphic('hideoutCam', 3);
-  assert.equal(graphics.hideoutCam, 1);
-  setGraphic('hideoutCam', 0);
+  assert.equal(graphics.homeCam, 0, 'older preferences get the default');
+  setGraphic('homeCam', 3);
+  assert.equal(graphics.homeCam, 1);
+  setGraphic('homeCam', .4);
   assert.equal(graphics.mode, 'high', 'the angle does not belong to a preset');
   const saved = JSON.parse(JSON.stringify(storedGraphics()));
   resetGraphics();
-  assert.equal(graphics.hideoutCam, .5);
+  assert.equal(graphics.homeCam, 0);
   restoreGraphics(saved);
-  assert.equal(graphics.hideoutCam, 0);
+  assert.equal(graphics.homeCam, .4);
   resetGraphics();
 });

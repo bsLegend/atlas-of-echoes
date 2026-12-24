@@ -16,5 +16,9 @@
 - Deep Echoes keep their plans from `engine/layouts.ts` but have entries in `surroundings`. `render/astral/echoes.ts` dresses each one with the signs of its own encounter.
 - `clouds` in a surrounding draws a sea of cumulus below the floor (`render/astral/clouds.ts`). It writes its own depth, so cliffs and landmarks sink into it. With `mist` it becomes a dark fog with wide banks of shadow, as in the Breach. Keep its colours dark, because bright ones wash the shadows out.
 - A floor that ends in the open (`cut`) must stay solid up to its last pixel. Water that blends in at the rim flickers when the camera moves.
-- The Sanctuary is built once in `render/astral/summit.ts` and kept. Its camera angle is a setting that can sit lower than on maps, so nothing north of the terrace may rise into the view except at the western corner. The sea ends at `HORIZON`, because the real horizon lies above the screen.
+- The hideout is built once in `render/astral/court/` and kept. Coordinates there are relative to the arrival point (`center`). Parts that repeat go through `kit.repeat`, which draws them as instances.
+- `hideoutFloor` in `data/hideout.ts` decides where the player can stand, not the tile grid. Whoever moves or adds furniture in the court must update `furniture` there. Devices saved on a blocked spot move to the closest free one.
+- Bases under hideout stations are solid and thicker than anything inlaid in the paving. Transparent discs stacked on the floor flicker when the camera moves.
+- The sea ends at `END`, because the real horizon lies above the screen. The fog in the grade pass (`seaFog`) hides that edge, and the sky follows the camera sideways so it stays distant.
+- After 20 seconds without input the idle camera (`ui/idleCam.ts`) takes over. Its shots are relative to the arrival point.
 - Breach and Legion bosses have five times the life and shield of a map boss at the same level and tier (`REALM_BOSS_LIFE`).

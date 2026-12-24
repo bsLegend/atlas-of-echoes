@@ -2,7 +2,7 @@ import { keyHints } from '../ui/keyHints';
 import { gearAction } from '../data/lootFilter';
 import { bowShot, fractures, paintArrow, paintMote } from './combatArt';
 import { paintGate } from './waygate';
-import { sanctuarySky, skyCrop } from './sanctuary';
+import { floorPlan, planArea, sanctuarySky, skyCrop } from './sanctuary';
 import { CURSE_DEFS } from '../data/curses';
 import { graphics } from './astral/quality';
 import { drawBladeVortex } from './bladeVortex';
@@ -403,7 +403,7 @@ export function render() {
     } else if (runtime.mode === 'hideout') {
       runtime.props.forEach(pr => {
         if (!pr.label) return;
-        const s = worldToScreen(pr.x, pr.y, pr.type === 'map_device' ? 106 : pr.type === 'vendor' ? 100 : pr.type === 'navali' ? -35 : 84);
+        const s = worldToScreen(pr.x, pr.y, pr.type === 'map_device' ? 106 : pr.type === 'vendor' ? 100 : pr.type === 'navali' ? -35 : pr.type === 'stash' ? 62 : 84);
         drawWorldLabel(s.x, s.y, pr.label, '#f3d299');
       });
     }
@@ -592,7 +592,8 @@ export function render() {
   const cMaxX = Math.min(Math.ceil(runtime.mapW / CHUNK_TILES)-1, Math.floor((runtime.cam.x + vw) / CHUNK_PX));
   const cMinY = Math.max(0, Math.floor(runtime.cam.y / CHUNK_PX));
   const cMaxY = Math.min(Math.ceil(runtime.mapH / CHUNK_TILES)-1, Math.floor((runtime.cam.y + vh) / CHUNK_PX));
-  for (let cy=cMinY; cy<=cMaxY; cy++) for (let cx=cMinX; cx<=cMaxX; cx++) ctx.drawImage(getOrBakeChunk(cx, cy), cx*CHUNK_PX, cy*CHUNK_PX);
+  if (runtime.mode === 'hideout') ctx.drawImage(floorPlan(), planArea.x, planArea.y);
+  else for (let cy=cMinY; cy<=cMaxY; cy++) for (let cx=cMinX; cx<=cMaxX; cx++) ctx.drawImage(getOrBakeChunk(cx, cy), cx*CHUNK_PX, cy*CHUNK_PX);
 
   // 2) Textured Fissured Burning / Chilled Ground Hazards
   runtime.hazards.forEach((hz, idx) => {
@@ -983,6 +984,10 @@ export function render() {
       const sp = SpriteBank.getProp('dummy');
       ctx.drawImage(sp, pr.x-sp.width/2 + shakeX, pr.y-sp.height/2);
       drawWorldLabel(pr.x, pr.y-46, 'Target Dummy', '#f3d299');
+    } else if (pr.type === 'stash') {
+      const sp = SpriteBank.getProp('stash');
+      ctx.drawImage(sp, pr.x-sp.width/2, pr.y-sp.height/2);
+      drawWorldLabel(pr.x, pr.y-40, pr.label, '#c4d3ea');
     } else if (pr.type === 'chest') {
       const sp = SpriteBank.getProp(pr.opened ? 'chest_open' : 'chest_closed');
       ctx.drawImage(sp, pr.x-sp.width/2, pr.y-sp.height/2);

@@ -1,3 +1,4 @@
+import { initIdleCam } from './idleCam';
 import { captureBinding } from './modals/controlsModal';
 import { renderFilterList } from './modals/lootFilterModal';
 import { initHideoutEditor } from './modals/hideoutModal';
@@ -75,6 +76,7 @@ function usePortal() {
 
 export function initInput() {
   initHideoutEditor();
+  initIdleCam();
   // Start audio on the first menu interaction, before the first combat sound.
   window.addEventListener('pointerdown', () => audio.init(), { once:true, capture:true });
   window.addEventListener('resize', () => {
@@ -115,6 +117,7 @@ export function initInput() {
             if (pr.type === 'map_device') { openModal('map'); return; }
             if (pr.type === 'navali') { openModal('navali'); return; }
             if (pr.type === 'vendor') { openModal('vendor'); return; }
+            if (pr.type === 'stash') { openModal('stash'); return; }
             if (pr.type === 'expedition_camp') { openModal('expedition'); return; }
             if (pr.type === 'realm_altar') { openModal('realms'); return; }
             if (pr.type === 'outlaw_fixer') { openModal('outlaw'); return; }

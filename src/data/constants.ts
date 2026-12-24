@@ -1,4 +1,6 @@
 export const MAX_GEM_INVENTORY_SIZE = 200;
+/** Items that fit in the hideout chest. */
+export const STASH_SIZE = 120;
 export const SAVE_KEY = 'atlas_echoes_v5_complete';
 
 export const TILE_SIZE = 64;

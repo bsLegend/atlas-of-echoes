@@ -10,6 +10,7 @@ const { runtime } = await server.ssrLoadModule('/src/state/store.ts');
 const { movementLanding, addEnemy, isWalkable } = await server.ssrLoadModule('/src/engine/placement.ts');
 
 function map(...rows) {
+  runtime.mode = 'map';
   runtime.mapW = rows[0].length;
   runtime.mapH = rows.length;
   runtime.grid = Uint8Array.from(rows.join(''), Number);

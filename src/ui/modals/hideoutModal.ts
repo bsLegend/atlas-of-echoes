@@ -1,12 +1,11 @@
 import { border, center, createLayout, extent, placementError, radius, type Device, type Position } from '../../data/hideout';
 import { Engine3D } from '../../render/engine3d';
-import { drawChart, stationColors } from '../../render/sanctuary';
+import { floorPlan, planArea, stationColors } from '../../render/sanctuary';
 import { SpriteBank } from '../../render/sprites';
 import { saveGame } from '../../state/save';
 import { runtime, state } from '../../state/store';
 
 let canvas: HTMLCanvasElement;
-let background: HTMLCanvasElement;
 let draft: Device[];
 let selected: Device | undefined;
 let drag: { start: Position, offset: Position, moved: boolean } | undefined;
@@ -18,7 +17,9 @@ function name(device: Device) {
 function draw(preview?: Position, error = '') {
   const g = canvas.getContext('2d')!;
   g.setTransform(1,0,0,1,-border,-border);
-  g.drawImage(background,0,0);
+  g.fillStyle = '#0b1220';
+  g.fillRect(border,border,extent,extent);
+  g.drawImage(floorPlan(),planArea.x,planArea.y);
   g.font = 'bold 22px Inter';
   g.textAlign = 'center';
   g.fillStyle = '#040714';
@@ -69,7 +70,6 @@ function loadDraft(layout: Device[]) {
 }
 
 export function openHideoutEditor() {
-  background ??= drawChart([]);
   loadDraft(createLayout(state.hideoutLayout));
   document.querySelector<HTMLButtonElement>('#hideoutList button')?.focus();
 }

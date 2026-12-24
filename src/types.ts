@@ -1027,6 +1027,8 @@ export interface SaveState {
   /** Counts keyed by stable card ID, separate from currencies and gear. */
   divinationCards: Record<string, number>;
   inventory: Item[];
+  /** Gear stored in the hideout chest, per character. */
+  stash: Item[];
   unlockedSkills: Record<string, number>;
   skillSockets: Record<string, number>;
   hotbar: Array<string | null>;
@@ -1495,7 +1497,7 @@ export interface RuntimeState {
   groundLoot: any[];
   props: any[];
   spatial: Map<number, Enemy[]>;
-  cam: { x: number; y: number; zoom: number; targetZoom: number };
+  cam: { x: number; y: number; zoom: number; targetZoom: number; homeZoom: number };
   mouse: { x: number; y: number; wx: number; wy: number; left: boolean; right: boolean };
   keys: Record<string, boolean>;
   skillCds: Record<string, number>;

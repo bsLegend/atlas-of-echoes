@@ -1,6 +1,6 @@
 import { effectBatch, modelInstances } from './instances';
 import { arrowGeometry, arrowMaterial, boundaryGeometry, boundaryStyle, bowShot, moteMaterial, pulseGeometry, shieldMaterial } from './combatArt';
-import { border, extent } from '../data/hideout';
+import { center } from '../data/hideout';
 import { createBladeVortex } from './bladeVortex';
 import { createPinnacleArena } from './pinnacleArena';
 import { syncBrandsTotems, warmEruptions } from './brandsTotems';
@@ -14,11 +14,12 @@ import { buildLeagueModel, modelSizes, type LeagueModel } from './leagueModels';
 import { animateClock } from './leagueRelics';
 import { poseTruck } from './leagueConvoy';
 import { buildFissure, updateFissure } from './abyssFissure';
-import { sanctuaryFloor, sanctuarySky, skyCrop, buildStation, stationColors } from './sanctuary';
+import { buildStation, stationColors, stationStep } from './sanctuary';
+import { idleView, wakeLight } from '../ui/idleCam';
 import { actorStage, newActor } from './astral/actors';
 import { Chip, Fire, Glow, Orb, Smoke, Spark, Star, Trail, effects, element, glow } from './astral/fx';
-import { chartMaterial, cloudTexture } from './astral/ground';
-import { summit, type Summit } from './astral/summit';
+import { cloudTexture } from './astral/ground';
+import { court, type Court } from './astral/court';
 import { moodOf } from './astral/moods';
 import { awakeningDarkness, awakeningShake } from '../engine/leagues/deepEchoes';
 import { gazeView } from '../engine/leagues/pinnacleBoss';
@@ -28,7 +29,7 @@ import { heroNames, loadSculpture, mobNames, propNames } from './astral/sculptur
 import { fieldSpan, initShared, rgb, shared } from './astral/shared';
 import { buildWorld, disposeWorld } from './astral/world';
 
-import { TILE_SIZE } from '../data/constants';
+
 
 import { CURRENCIES } from '../data/currencies';
 
@@ -180,7 +181,7 @@ export const Engine3D = {
       this.scene.background = new THREE.Color(0x010103);
       this.cam = new THREE.PerspectiveCamera(34, cw / Math.max(1, ch), 20, 4400);
       this.frustum = new THREE.Frustum();
-      this.air = { fog: new THREE.Color(), mist: new THREE.Color(), shade: new THREE.Color(), mistAmount: 0, far: 900, fade: .9, vignette: .45 };
+      this.air = { fog: new THREE.Color(), mist: new THREE.Color(), shade: new THREE.Color(), mistAmount: 0, far: 900, fade: .9, vignette: .45, sea: 0, light: 1 };
 
       this.hemi = new THREE.HemisphereLight();
       this.scene.add(this.hemi);
@@ -280,19 +281,12 @@ export const Engine3D = {
     };
   },
 
-  summit: null as Summit | null,
-  skyTexture: null,
-  _fitSky() {
-    const { width, height } = skyCrop(this.cam.aspect);
-    this.skyTexture.repeat.set(width, height);
-    this.skyTexture.offset.set((1 - width) / 2, (1 - height) / 2);
-  },
+  court: null as Court | null,
 
   resize() {
     if (!this.active || !this.renderer || !this.cam) return;
     const cw = window.innerWidth || 1280, ch = window.innerHeight || 720;
     this.cam.aspect = cw / Math.max(1, ch);
-    if (this.skyTexture) this._fitSky();
     this.cam.updateProjectionMatrix();
     this.renderer.setSize(cw, ch, false);
   },
@@ -422,38 +416,14 @@ export const Engine3D = {
     this.scene.background = new THREE.Color(0x010103);
     shared.uRune.value.set(...glow(glint));
     this.air.fade = isHideout ? 0 : .9;
+    this.air.sea = isHideout ? 1 : 0;
+    this.air.light = 1;
+    this.dirLight.shadow.normalBias = isHideout ? 2.2 : 1.1;
+    this.dirLight.shadow.bias = isHideout ? -.0006 : -.0004;
 
     if (isHideout) {
-      if (!this.skyTexture) {
-        const sky = sanctuarySky();
-        const texture = this.skyTexture = new THREE.Texture(sky);
-        texture.colorSpace = THREE.SRGBColorSpace;
-        if (sky.complete && sky.naturalWidth) texture.needsUpdate = true;
-        else sky.onload = () => { texture.needsUpdate = true; };
-        this._fitSky();
-      }
-      this.scene.background = this.skyTexture;
-      this.summit = summit(() => { if (runtime.mode === 'hideout') this._prewarm(); });
-      this.worldGroup.add(this.summit.group);
-      const chart = sanctuaryFloor(runtime.props);
-      const mat = this._mat('sanctuary', () => {
-        const map = new THREE.CanvasTexture(chart);
-        map.colorSpace = THREE.SRGBColorSpace;
-        map.anisotropy = 4;
-        return chartMaterial(map);
-      });
-      if (mat.map.image !== chart) {
-        mat.map.image = chart;
-        mat.map.needsUpdate = true;
-      }
-      const w = runtime.mapW*TILE_SIZE, h = runtime.mapH*TILE_SIZE;
-      mat.map.offset.set(border/w,border/h);
-      mat.map.repeat.set(extent/w,extent/h);
-      const floor = new THREE.Mesh(this._geo('sanctuaryFloor',()=>new THREE.PlaneGeometry(extent,extent)),mat);
-      floor.rotation.x = -Math.PI / 2;
-      floor.position.set(w/2,0,h/2);
-      floor.receiveShadow = true;
-      this.worldGroup.add(floor);
+      this.court = court(() => { if (runtime.mode === 'hideout') this._prewarm(); });
+      this.worldGroup.add(this.court.group);
     } else if (this.propsReady) this.world = buildWorld(this.renderer, this.worldGroup, place);
     this.detailZoom = 0;
 
@@ -507,7 +477,7 @@ export const Engine3D = {
 
   _syncHero(t, stC, dt, pixelScale) {
     const p = runtime.player, hero = this.hero, fx = this.fx;
-    this.heroRig.root.position.set(p.x, 0, p.y);
+    this.heroRig.root.position.set(p.x, runtime.mode === 'hideout' ? stationStep(runtime.props, p.x, p.y) : 0, p.y);
     const heroScale3D = (1 + (p.eternityBuffs?.reign || 0) * 0.05) * (stC.shrineMassiveScale || 1);
     const moved = Math.hypot(p.x-hero.x, p.y-hero.y);
     hero.x = p.x; hero.y = p.y;
@@ -658,11 +628,18 @@ export const Engine3D = {
     const shake = awakeningShake(), lean = gazeView(), being = runtime.pinnacleBoss?.arena;
     const cx = p.x + (shake?.x || 0) + (lean && (being.x - p.x) * .16 * lean), cy = p.y + (shake?.y || 0) + (lean && (being.y - p.y) * .16 * lean);
     // In the hideout the player chooses between a low view over the sea (0) and the angle of the maps (1).
-    const home = runtime.mode === 'hideout', steep = home ? graphics.hideoutCam : 1, far = home ? 7000 : 4400;
+    const home = runtime.mode === 'hideout', steep = home ? graphics.homeCam : 1, far = home ? 9000 : 4400;
     const high = 480 + 180 * steep, back = 810 - 250 * steep;
     if (this.cam.far !== far) { this.cam.far = far; this.cam.updateProjectionMatrix(); }
     this.cam.position.set(cx, high * zDist, cy + back * zDist);
     this.cam.lookAt(cx, 12 + 60 * lean, cy - 70 * (1 - steep) * zDist);
+    const view = idleView(t), shot = view?.eye ? view : null, fov = shot?.fov || 34;
+    if (shot) {
+      this.cam.position.set(...shot.eye);
+      this.cam.lookAt(...shot.at);
+    }
+    if (this.cam.fov !== fov) { this.cam.fov = fov; this.cam.updateProjectionMatrix(); }
+    if (home) this.air.light = view ? view.light : wakeLight(t);
     this.dirLight.intensity = this.mood.power * (1 - .8 * awakeningDarkness());
     this.cam.updateMatrixWorld();
     this._projView ??= new THREE.Matrix4();
@@ -673,19 +650,19 @@ export const Engine3D = {
 
     shared.uTime.value = t;
     shared.uHero.value.set(p.x, 0, p.y);
-    shared.uFieldAt.value.set(p.x, p.y - 60 * zDist, 1 / fieldSpan);
+    shared.uFieldAt.value.set(shot ? center : p.x, shot ? center : p.y - 60 * zDist, 1 / fieldSpan);
     this.air.far = 900 * zDist;
     this.air.vignette = runtime.mode === 'hideout' ? .3 : .45;
     fx.begin(t, dt, quality.tier.particles);
     actors.begin();
 
     // Snap the shadow map to its own texels so edges stay still while walking.
-    const reach = z < .8 ? 1080 : z < 1.2 ? 760 : 520, shadowCam = this.dirLight.shadow.camera;
+    const reach = home ? 1250 : z < .8 ? 1080 : z < 1.2 ? 760 : 520, shadowCam = this.dirLight.shadow.camera;
     if (shadowCam.right !== reach) {
       shadowCam.left = shadowCam.bottom = -reach; shadowCam.right = shadowCam.top = reach;
       shadowCam.updateProjectionMatrix();
     }
-    const texel = reach * 2 / (quality.tier.shadow || 1024) * 4, sx = Math.round(p.x / texel) * texel, sz = Math.round(p.y / texel) * texel;
+    const texel = reach * 2 / (quality.tier.shadow || 1024) * 4, sx = home ? center : Math.round(p.x / texel) * texel, sz = home ? center : Math.round(p.y / texel) * texel;
     const [kx, ky, kz] = this.mood.from;
     this.dirLight.position.set(sx + kx, ky, sz + kz);
     this.dirLight.target.position.set(sx, 0, sz);
@@ -716,17 +693,8 @@ export const Engine3D = {
       }
     } else if (runtime.mode === 'hideout') {
       for (const pr of runtime.props) fx.light(pr.x, pr.y, 210, glow(stationColors[pr.type] || pr.color || '#ffc877'), pr.type === 'map_device' ? 1.5 : .9);
-      this.summit?.update(t);
-      for (const f of this.summit?.torches || []) {
-        const flicker = .86 + .09*Math.sin(t*11 + f.x) + .07*Math.sin(t*17.3 + f.z);
-        fx.light(f.x, f.z, 340, [1, .62, .28], 2*flicker);
-        for (let i = 0; i < 3; i++) {
-          const k = (t*1.5 + i/3 + f.x*.13) % 1;
-          fx.sprite(Fire, f.x + 4*Math.sin(i*2.4 + t*3 + f.z), 34 + 30*k, f.z + 1, 18*(1-k*.7), [1, .55, .2], Math.min(1, k*5)*(1-k*.6));
-        }
-        fx.sprite(Glow, f.x, 42, f.z, 66, [1, .62, .28], .3*flicker);
-      }
-      fx.light(runtime.mapW*TILE_SIZE/2, runtime.mapH*TILE_SIZE/2, 460, [1, .72, .4], .5);
+      this.court?.update(t, this.cam.position.x);
+      for (const f of this.court?.lights || []) fx.light(f.x, f.z, f.r, f.color, f.power * (.86 + .09*Math.sin(t*11 + f.x) + .07*Math.sin(t*17.3 + f.z)));
     }
     if (Math.random() < dt*12) {
       const c = glow(landscapes[landscapeId()]?.[4] || '#8fb4ff'), k = glow(this.mood.key);
@@ -1375,7 +1343,8 @@ export const Engine3D = {
       });
     }
 
-    if (heroStats.prideRadius) {
+    // Nothing fights back in the hideout, where the circle would only cut through steps and station bases.
+    if (heroStats.prideRadius && !home) {
       const prRad = heroStats.prideRadius;
       placeDisc(p.x, 1.7, p.y, prRad, '#dc2626', 0.12 + Math.sin(t * 7) * 0.04);
       placeRing(p.x, 3.0, p.y, prRad, '#dc2626', 0.85);

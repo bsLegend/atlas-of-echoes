@@ -1347,6 +1347,10 @@ body .skill-summary {
 .skill-summary-main strong { color: #fde68a; font-size: 18px; }
 .skill-summary-use { color: #b6cadd; font-size: 12px; }
 .skill-summary-use span:last-child { text-align: right; }
+.skill-summary-tags { padding: 4px 14px 0; }
+.skill-summary-split { padding: 6px 14px 0; font-size: 12px; line-height: 1.5; color: #b6cadd; }
+.skill-summary-bar { display: flex; height: 6px; margin-bottom: 4px; border-radius: 3px; overflow: hidden; }
+.skill-summary-types { display: flex; flex-wrap: wrap; gap: 0 12px; font-weight: 600; }
 .skill-summary-warning { color: #fda4af; padding: 6px 14px 0; }
 
 /* Expanded skill hover card. The mouse stays on the skill while the wheel scrolls the body. */

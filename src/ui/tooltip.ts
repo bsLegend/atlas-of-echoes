@@ -7,7 +7,6 @@ import { bladeInterval, bladeRadius } from '../engine/bladeVortex';
 import { attachmentRange, brandDurations, brandInterval, brandedTargetMultiplier, winterMultiplier } from '../engine/brands';
 import { totemParams } from '../engine/totems';
 import { wispDamage, wispLimit } from '../engine/sacredWisps';
-import { getEffectiveSkillTags } from '../data/supports';
 import { fitsOffhand, weaponError, weapons, weaponById } from '../data/weapons';
 import { effectiveSkillLevel, gemLevelCap, nextGemXp, type GemProgress } from '../state/gems';
 import { cocLinks, cocTiming } from '../engine/castOnCrit';
@@ -28,7 +27,7 @@ import { ALL_SKILL_TAGS, RITUAL_EXCEPTIONAL_SUPPORTS, SUPPORT_GEMS, getSupportDe
 import { MAGES_LEGACIES, UNIQUE_FLAVOR, UNIQUE_TIERS, getMagebloodSummary } from '../data/uniques';
 
 import { getSkillSockets, getSuppProjMods, projectileCount, projectileSpeedMultiplier } from '../engine/combat';
-import { skillDetails, skillSummary } from './skillDetails';
+import { skillDetails, skillSummary, skillTagPills } from './skillDetails';
 
 import { boneText, jewelModifier, jewelDetails } from './jewels';
 import { uniqueAffixes, LOOT_TIERS, getDisplaySlotName, getItemIconHtml, isItemFractured, isRingSlot, normalizeItem } from '../state/items';
@@ -790,16 +789,13 @@ export function showSkillTooltip(e, sid, level = 0, index = -1, expanded = false
     ...(m.medium ? [`<div class="flex items-start justify-between gap-2 text-[10.5px]"><span class="font-bold text-amber-200">${gemArt(m.medium.mediumId,'#fbbf24','medium',18)} [T${m.medium.tier}] ${ACTIVATION_MEDIUMS[m.medium.mediumId].name}</span><span class="text-slate-300 text-right">${mediumStats(m.medium)}</span></div>`] : [])
   ].join('');
 
-  const tagPillsHtml = Array.isArray(sk.tags) && sk.tags.length
-    ? `<div class="flex flex-wrap gap-1 justify-center mt-1">${getEffectiveSkillTags(sk,m.supps).map(t => `<span class="skill-tag-pill ${t === 'Movement' ? 'skill-tag-pill-movement' : ''}">${t}</span>`).join('')}</div>`
-    : '';
   const sockets = getSkillSockets(sid);
 
   const header = `<div class="poe-hdr poe-hdr-skill">
       <div class="font-arpg font-bold text-sm">${gemArt(sk.id,sk.color)} ${sk.name} ${warning ? `<span class="text-xs text-rose-300 bg-rose-950 rounded px-1">${warning}</span>` : ''} <span class="text-xs font-mono text-amber-300">Lv.${m.skLvl}${m.bonusLvl>0?` (+${m.bonusLvl})`:''}</span></div>
       <div class="text-[10px] uppercase tracking-wider text-cyan-200/80 mt-0.5">${sk.kind} • ${headerElemStr}</div>
       <div class="text-[11px] text-cyan-200">${gemProgress(item || { level: m.rawLvl })}</div>
-      ${tagPillsHtml}
+      ${skillTagPills(m)}
     </div>`;
   const previous = box.classList.contains('hidden') ? 0 : box.querySelector(`[data-skill="${sid}"] .skill-details-body`)?.scrollTop || 0;
   box.innerHTML = skillDetails(m,header,dpsLabel,m.curseInfo ? curseSummary(m) : utilityBrand ? '' : breakdownHtml,suppLines,sockets);

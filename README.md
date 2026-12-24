@@ -3,34 +3,47 @@
 </p>
 
 <p align="center">
-  An isometric action RPG about crafting maps, building a character, and hunting rare gear.<br />
+  A fast isometric action RPG that starts at the endgame. Roll maps, craft gear, and push a build toward the Deep Echoes.<br />
   <strong><a href="https://bslegend.github.io/atlas-of-echoes/">Play Atlas of Echoes in your browser</a></strong>
 </p>
 
-## Your first map
+Atlas of Echoes is a single-player 3D ARPG inspired by *Path of Exile* and *Torchlight Infinite*. There is no campaign: you pick a class, open the Map Device in your hideout, and start mapping.
 
-1. **Choose a class.** Start as a Berserker, Ranger, Duelist, Shadow, Templar, or Witch. Try your starting skill on the target dummy in the Sanctuary Hideout.
-2. **Open the Map Device** with `M`. Choose a tier. The device picks a random biome when you open the map. You can start with a normal map or spend orbs to roll modifiers. Check the rewards and enemy bonuses before opening the portal.
-3. **Explore the map.** Activate encounters, collect gear, and take on the boss. Watch for Breaches, Abyssal Depths, Ritual altars, Legion armies, and Rogue Exiles. Overrealm doors lead to a timed hunt.
-4. **Develop your build.** Open the Nexus with `K`. Buy active skills, supports, auras and aura supports for one Uncut Gem each. Click an empty slot to equip a gem or use the refresh icon to replace one. Use Manage Supports for skills or click a support socket for auras. The Gems tab in your backpack holds 40 loose gems, including Expedition Activation Mediums. Replacing a skill keeps its links and socket upgrades in place. Incompatible links stay inactive until compatible again. Each equipped skill and aura gains the full character XP from kills and levels automatically to 20, even when an aura is off. Upgrade aura supports with Uncut Gems in the Nexus. Activate each newly equipped aura to reserve mana. Spend passive points with `P`. Use the Atlas tree with `L` to specialize in encounters and rewards.
+## Features
+
+- **Builds:** Six classes with 18 ascendancies, a passive tree of more than 600 nodes, and active skills, auras, curses, brands and totems customized with support gems.
+- **Maps:** 20 maps across 16 tiers. Use currency to add modifiers that raise both danger and rewards.
+- **Encounters:** Breach, Abyss, Ritual, Legion, Expedition, Delirium, Afterlight, Outlaw, Overrealm, Mirage, Arcana and Rogue Exiles. The Atlas tree lets you specialize in your favorites.
+- **Loot and crafting:** Hundreds of uniques, crafting orbs, a crafting bench, jewels, divination cards and a configurable loot filter.
+- **Endgame:** Boss realms, the Simulacrum, and the Deep Echoes: five Tier 17 encounters and a final fight against the Cosmic Being.
+- **Hideout and Pactspirits:** A customizable hideout with a stash, and collectible companions that improve loot and progression.
+
+## Getting started
+
+1. **Choose a class** and try your starting skill on the target dummy in the hideout.
+2. **Open the Map Device** with `M`, pick a tier, and enter the portal.
+3. **Clear the map.** Activate encounters, collect gear, and kill the boss. Beating the boss of your highest tier unlocks the next one.
+4. **Improve your build.** Buy and link gems with `K`, spend passive points with `P` and Atlas points with `L`, and craft gear with `I`.
 
 ## Controls
 
 | Input | Action |
 | --- | --- |
 | Left click or `WASD` | Move |
-| Right click, `Q`, `W`, `E`, `R` | Cast a skill. For automatic use, socket an Expedition Activation Medium in the Skills menu |
+| Right click, `Q`, `W`, `E`, `R` | Cast a skill |
 | `Space` | Use the movement skill |
 | `1` / `2` | Life flask / mana flask |
-| `Z` | Pick up the nearest item, marked with brackets. Assign another key under Key Bindings |
+| `Z` | Pick up the nearest item |
 | `F` / `T` | Interact with an encounter / leave the current area |
 | Mouse wheel / `Tab` | Zoom the camera / toggle the map overlay |
 | `I` / `C` / `V` | Equipment and crafting / character stats / vendor and vault |
 | `K` / `P` / `L` | Skills and auras / passive tree / Atlas tree |
 | `M` / `O` | Map Device / boss realms |
-| `B` / `U` | Pactspirits / unique item codex (highlight a unique to show it through every loot filter) |
+| `B` / `U` | Pactspirits / unique item codex |
 | `G` / `X` / `N` | Ritual rewards / Kalguuran Exchange / Black Market Fixer |
 | `Esc` | Close the current menu |
+
+Most keys can be changed under Key Bindings.
 
 Characters and preferences save automatically in the current browser's `localStorage`. The hosted game and a local development server use separate saves.
 

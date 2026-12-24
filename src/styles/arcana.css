@@ -392,7 +392,7 @@
   min-width: 0;
   overflow-x: visible;
   overflow-y: visible;
-  padding: 6px 2px;
+  padding: 27px 9px 6px;
 }
 .acHint { font-size: 12px; color: #d8c8a8; flex: none; }
 .acBegin { flex: none; min-width: 116px; }
@@ -427,8 +427,7 @@
     repeating-conic-gradient(from 0deg at 50% 44%, rgba(255, 220, 140, 0.08) 0deg 6deg, transparent 6deg 30deg);
   pointer-events: none;
 }
-#modal-arcana .acCard:hover,
-#modal-arcana .acActive {
+#modal-arcana .acCard:hover {
   border-color: #ffe8a6;
   transform: translateY(-5px);
   box-shadow:
@@ -442,6 +441,59 @@
 #modal-arcana .acCard[data-tier="3"] { box-shadow: inset 0 0 0 2px #241a0a, inset 0 0 0 3px rgba(255, 214, 79, 0.7), 0 0 10px rgba(255, 214, 79, 0.3); }
 #modal-arcana .acCard[data-tier="4"] { box-shadow: inset 0 0 0 2px #260d12, inset 0 0 0 3px rgba(255, 76, 92, 0.7), 0 0 10px rgba(255, 51, 68, 0.3); }
 .acCard .upgrade { width: 60px; height: 76px; position: relative; z-index: 1; }
+
+#modal-arcana .acHand .acActive {
+  z-index: 2;
+  transform: translateY(-14px) scale(1.12);
+  border-color: #fff3bb;
+  box-shadow: inset 0 0 0 2px #3a2144, inset 0 0 0 3px #ffd983,
+    inset 0 0 22px #efb35066, 0 0 7px 2px #ffd267, 0 0 22px 4px #d38bff94, 0 9px 12px #08051bc9;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #modal-arcana .acActive { animation: arcSelect .16s ease-out; }
+  @keyframes arcSelect { from { transform: translateY(-5px); } }
+}
+/* Keep the original bottom edge clickable after the card lifts. */
+#modal-arcana .acActive::after {
+  content: '';
+  position: absolute;
+  inset: 100% 0 -12px;
+}
+#arcMovePicker {
+  margin: auto;
+  width: min(406px, calc(100vw - 24px));
+  max-height: 92dvh;
+  padding: 24px 12px 18px;
+  color: #ffe6ad;
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 32%, #452969, transparent 75%), #090e21;
+  border-image: url('./frame.svg') 25 / 25px;
+  box-shadow: 0 16px 70px #040312db;
+}
+#arcMovePicker::backdrop { background: #05051699; }
+#arcMovePicker h3 { margin: 0; font-size: 19px; letter-spacing: .05em; }
+.acChoices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 100px));
+  justify-content: center;
+  gap: 14px;
+  margin: 24px auto 20px;
+}
+#modal-arcana .acChoice {
+  width: 100%;
+  height: clamp(94px, 22dvh, 136px);
+  align-content: center;
+  gap: 5px;
+  animation: arcChoiceIn .2s ease-out calc(var(--order) * 35ms) backwards;
+}
+.acChoice .acIsoDie { width: min(17vw, 64px); height: auto; }
+.acChoice b { font: bold 22px Georgia, serif; color: #ffe7a4; text-shadow: 0 2px 4px #060616; }
+@keyframes arcChoiceIn {
+  from { opacity: 0; transform: translateY(28px) scale(.85); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #modal-arcana .acChoice { animation: none; }
+}
 
 /* 3D Isometric Dice */
 .acDiceArt {
@@ -518,12 +570,14 @@
   .acTray { zoom: 0.86; }
   .acIntro article { font-size: 11px; line-height: 1.35; }
 }
+@media (max-width: 1080px) {
+  .acHand { overflow-x: auto; justify-content: safe center; }
+}
 @media (max-width: 900px) {
   .acBoard { zoom: 0.82; }
   .acMain aside { left: 8px; zoom: 0.8; }
   .acScroll { margin-left: 72px; }
   .acFlourish { width: 52px; }
-  .acHand { overflow-x: auto; justify-content: flex-start; }
 }
 @media (max-width: 640px) {
   #modal-arcana { padding: 13px; }

@@ -189,34 +189,52 @@ function moveToken(root:HTMLElement,from:number,to:number){
   root.querySelector('.acDie .acIsoDie')?.animate([{rotate:'-150deg',scale:.55},{rotate:'0deg',scale:1}],{duration:350});
 }
 
+function movePicker(index:number,moves:number[]){
+  const cards=moves.map((n,i)=>button('play '+index+' '+n,
+    art(String(n),true)+'<b>'+(n>0?'+':'')+n+'</b>',false,'acCard acChoice',
+    'aria-label="Move '+n+'" style="--order:'+i+'"')).join('');
+  return '<dialog id="arcMovePicker" class="tl-panel" aria-labelledby="arcMoveTitle">'+
+    '<h3 class="font-arpg" id="arcMoveTitle">Choose your move</h3>'+
+    '<div class="acChoices">'+cards+'</div>'+button('cancel','Cancel')+'</dialog>';
+}
+
 export function renderArcana(selected=-1,gifts=0,from?:number){
   const b=book(), p=b.path, done=p&&ended(p), card=b.hand[selected];
   const root=document.getElementById('modal-arcana');
-  const targets=!p||done?[]:(dice.includes(card)?choices(card):[p.die])
+  const handScroll=root.querySelector('.acHand')?.scrollLeft??0;
+  const moves=dice.includes(card)?choices(card):[];
+  const targets=!p||done?[]:(moves.length?moves:[p.die])
     .filter(n=>n>0||p.pos>0).map(n=>Math.max(0,Math.min(75,p.pos+n))).filter(i=>i!==p.pos);
   const controls=runtime.mode!=='hideout'?'<span class="acHint">Return to the hideout to play.</span>':
     !p?button('start','Begin · '+costLabel,b.notes<TAROT_PATH_COST,'acBegin'):done?button('arena','Enter Court',false,'acBegin') :
       button('roll',die(String(p.die),46)+'<span>Move '+p.die+'</span>',false,'acDie');
+  const target=p?.chests[upgradeSlot(p.chests,suits.indexOf(card))];
+  const playable=runtime.mode==='hideout' && (moves.length?targets.length>0:target!=null);
+  const play=moves.length>1?'choose '+selected:'play '+selected+(moves.length?' '+moves[0]:'');
   const hand=b.hand.map((c,i)=>{
     const tier=suits.indexOf(c);
     const extra=tier>=0?`data-tier="${tier}"`:'';
-    return button('select '+i,art(c,true),false,
-      'acCard '+(i===selected?'acActive ':'')+(i>=b.hand.length-gifts?'acGift':''),extra);
+    const active=i===selected;
+    return button(active&&playable?play:'select '+i,art(c,true),false,
+      'acCard '+(active?'acActive ':'')+(i>=b.hand.length-gifts?'acGift':''),
+      extra+' aria-pressed="'+active+'" aria-label="'+(tier>=0?'Upgrade '+c:c==='?'?'Any move':'Move '+c)+'"');
   }).join('');
   let options='';
   if(card){
-    const tier=suits.indexOf(card);
-    const target=p?.chests[upgradeSlot(p.chests,tier)];
-    options=dice.includes(card)?choices(card).map(n=>button('play '+selected+' '+n,'Move '+n,!p||done||p.pos<=0&&n<0)).join(''):
-      button('play '+selected,target==null?'No eligible chest':'Upgrade '+suits[target]+' → '+suits[target+1],target==null);
+    const label=moves.length?(moves.length>1?'Choose move':'Move '+moves[0]):
+      target==null?'No eligible chest':'Upgrade '+suits[target]+' → '+suits[target+1];
+    options=button(play,label,!playable);
     options+=button('discard '+selected,'Discard');
   }
   root.innerHTML=`<header><span>${p?'Space '+(p.pos+1)+' / 76':b.notes+' Notes of Arcana'}</span>
     <div class="acTitleWrap">${headerFlourish()}<h2 id="arcTitle" class="font-arpg">Tarot Path</h2>${headerFlourish(true)}</div>
     <button class="arpg-btn" data-action="close-modal">Close [Esc]</button></header>
     <div class="acMain">${p?gallery(p)+'<section class="acScroll">'+board(p,targets)+'</section>':intro(b.notes)}</div>
-    <footer><div class="acOptions">${options|| (done?'Make your final upgrades. Entering the Court spends this path.': p?'Land on the glowing space or play a card to change your move.':'Keep a free slot for each starting die from Lucia.')}</div>
-    <div class="acTray"><span class="acHandPlaque"><b>Hand</b><em>${b.hand.length} / 10</em></span><div class="acHand">${hand}</div>${controls}</div></footer>`;
+    <footer><div class="acOptions">${options|| (done?'Make your final upgrades. Entering the Court spends this path.': p?'Select a card, then click it again to play.':'Keep a free slot for each starting die from Lucia.')}</div>
+    <div class="acTray"><span class="acHandPlaque"><b>Hand</b><em>${b.hand.length} / 10</em></span><div class="acHand">${hand}</div>${controls}</div></footer>
+    ${playable&&moves.length>1?movePicker(selected,moves):''}`;
+  root.querySelector('.acHand').scrollLeft=handScroll;
+  root.querySelector<HTMLButtonElement>('.acActive')?.focus({preventScroll:true});
   if(p){
     const scroller=root.querySelector('.acScroll'),at=xy(p.pos);
     const scale=root.querySelector('.acBoard').getBoundingClientRect().width/BOARD_W;
@@ -230,6 +248,10 @@ export function arcanaAction(arg:string){
   const [action,i,n]=arg.split(' '), b=book();
   if(action==='select') return renderArcana(+i);
   if(runtime.mode!=='hideout') return;
+  const picker=document.querySelector<HTMLDialogElement>('#arcMovePicker');
+  if(action==='choose') return picker?.showModal();
+  if(action==='cancel') return picker?.close();
+  if(picker?.open) picker.close();
   const from=b.path?.pos;
   let gifts=0;
   if(action==='start'&&!b.path&&b.notes>=TAROT_PATH_COST){

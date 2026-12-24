@@ -265,6 +265,14 @@ export function initInput() {
       if (e.code === keys.close) { e.preventDefault(); closeModal(); }
       return;
     }
+    const moves = document.getElementById('arcMovePicker') as HTMLDialogElement;
+    if (moves?.open) {
+      if (e.code === 'Escape' || e.code === keys.close) {
+        e.preventDefault();
+        if (!e.repeat) moves.close();
+      }
+      return;
+    }
     const modifierIndex = document.getElementById('modifierIndex') as HTMLDialogElement;
     if (modifierIndex?.open) {
       if (e.code === 'Escape' || e.code === keys.close) e.preventDefault();

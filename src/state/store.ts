@@ -18,7 +18,7 @@ export function createDefaultDummyDps() {
 
 function emptyVortex() {
   return { bvBlades: [] as number[], bvHitTimer:0, bvSpinAngle:0, bvRadius:0, bvPulse:0,
-    bvDuration:0, bvSupports:[] as string[], bvScale:1, bvTriggered:false };
+    bvDuration:0, bvSupports:[] as string[], bvScale:1, bvTriggered:false, bvProxyHit:undefined };
 }
 
 export function clearBladeVortex() {

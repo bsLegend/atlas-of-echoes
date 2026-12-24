@@ -527,7 +527,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     }
   }
 
-  let damageStats = opts.fromArcanistBrand ? {...st,dmgPct:st.dmgPct+(st.brandDmgPct||0)} : st;
+  let damageStats = st;
   if(opts.fromTotemId!=null){
     const t=runtime.totems.find(o=>o.id===opts.fromTotemId);
     const bonus=st.transferred;
@@ -546,9 +546,10 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
   const modifiers=castModifiers(sk,{x:tx,y:ty});
   if (modifiers.corpse) { tx=modifiers.corpse.x; ty=modifiers.corpse.y; }
   const recalc = extra=>calculateSkillDamage(p,skillId,damageStats,supps,skLvl,
-    {weaponRoll:Math.random(),dmgScale:effDmgScale,baseScale:dmgScale,...extra});
+    {weaponRoll:Math.random(),dmgScale:effDmgScale,baseScale:dmgScale,fromArcanistBrand:opts.fromArcanistBrand,...extra});
   const bd = skillId==='elemental_hit' || skillId==='detonate_dead' || skillId==='forbidden_rite' ? recalc(modifiers)
     : sk.bv ? { totalDmg:0, dmgMap:null, dominantElem:sk.elem }
+    : opts.fromArcanistBrand ? recalc({quality:state.equippedGems?.[skillId]?.active.quality})
     : castDamage(skillId, damageStats, supps, skLvl, effDmgScale, dmgScale);
   const baseDmg = bd.totalDmg;
   if(opts.brandSource&&!sk.doesNotHit&&st.tree.has(29861)) rememberBrandHit(opts.brandSource,baseDmg,bd.dominantElem,bd.dmgMap);
@@ -566,7 +567,8 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     fromTotemId:opts.fromTotemId,fromArcanistBrand:opts.fromArcanistBrand,
     brandedEnemyId:opts.brandedEnemyId,brandedMoreMult:opts.brandedMoreMult
   } : undefined;
-  const dotDps = (dot:number) => calculateSkillDamage(p,skillId,damageStats,supps,skLvl,{dot,dmgScale:opts.riverBurst ? dmgScale : effDmgScale}).totalDmg;
+  const dotDps = (dot:number) => calculateSkillDamage(p,skillId,damageStats,supps,skLvl,
+    {dot,fromArcanistBrand:opts.fromArcanistBrand,dmgScale:opts.riverBurst ? dmgScale : effDmgScale}).totalDmg;
   const hitOpts: Record<string, any> = { ...proxyHit, skLvl, isRuthless, originX: ox, originY: oy };
 
   const slamTotem=opts.fromTotemId!=null && supps.includes('earthbreaker');
@@ -620,7 +622,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     // A repeat adds a blade without replacing the original aura's damage or trigger ownership.
     const repeat = isTriggered && (opts.isRepeat || opts.fromShrineEcho);
     if (repeat && !p.bvBlades.length) return;
-    addBlades(castParams, skLvl, repeat ? p.bvScale : dmgScale, isTriggered, repeat);
+    addBlades(castParams, skLvl, repeat ? p.bvScale : dmgScale, isTriggered, repeat, proxyHit);
     audio.playKnifeFan();
   } else if (sk.type === 'brand') {
     placeBrand(skillId,tx,ty,castParams,skLvl,st,opts.fromTotemId,effDmgScale);

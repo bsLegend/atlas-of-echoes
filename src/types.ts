@@ -1461,6 +1461,7 @@ export interface RuntimeState {
     bvSupports: string[];
     bvScale: number;
     bvTriggered: boolean;
+    bvProxyHit?: Record<string, any>;
     crueltyT?:number;
     crueltyPct?:number;
     innervationT?:number;

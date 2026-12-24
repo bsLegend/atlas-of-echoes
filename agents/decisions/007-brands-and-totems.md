@@ -9,3 +9,4 @@
 - `TotemInstance` holds placement, shape, aim, life, shield, resistances, ailments, duration, rise and attack timers, hit flash, range and gem links. Offensive stats are evaluated at firing time.
 - `Projectile.fromTotemId` identifies the caster. `Projectile.proxyHit` carries that ID and Arcanist Brand hit modifiers through delayed and secondary impacts. An expired totem still owns its hits.
 - Damage over time grants player kill credit. Direct totem kills skip player combat buffs while retaining progression and loot.
+- `RuntimeState.player.bvProxyHit` preserves the Arcanist Brand source and target bonus for Blade Vortex pulses. A new cast replaces it and clearing the blades resets it.

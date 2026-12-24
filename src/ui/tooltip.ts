@@ -4,7 +4,7 @@ import { skillAtLevel, wandCounts, wandQuality } from '../data/skillLevels';
 import { gemArt } from './gemArt';
 import { curseEffect, baneStats, equippedHexes } from '../engine/curses';
 import { bladeInterval, bladeRadius } from '../engine/bladeVortex';
-import { attachmentRange, brandInterval } from '../engine/brands';
+import { attachmentRange, brandDurations, brandInterval, brandedTargetMultiplier, winterMultiplier } from '../engine/brands';
 import { totemParams } from '../engine/totems';
 import { getEffectiveSkillTags } from '../data/supports';
 import { fitsOffhand, weaponError, weapons, weaponById } from '../data/weapons';
@@ -481,8 +481,9 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   const medium = linkedMedium(skillId, rawSupps, preview);
   const effectiveCd = Math.max(castParams.effectiveCd, castParams.windCooldown, medium?.triggerInterval || 0);
 
+  const brandScale = skillId==='wintertide_brand' ? winterMultiplier(1) : brandedTargetMultiplier(skillId,skLvl);
   const previewDamage = (weaponRoll: number) => computeSkillDamageBreakdown(skillId, st, supps, skLvl,
-    { forTooltip:true, quality, weaponRoll, dmgScale:1 + (medium?.stillMoreDmg || 0) / 100 });
+    { forTooltip:true, quality, weaponRoll, dmgScale:brandScale*(1 + (medium?.stillMoreDmg || 0) / 100) });
   const bd = previewDamage(0.5);
   const baseDmg = bd.totalDmg;
   const effectiveElem = bd.dominantElem;
@@ -569,7 +570,7 @@ export function computeSkillMetrics(skillId, customSupps = null, itemLevel = 0, 
   } : null;
   const totem = totemParams(skillId,st,castParams);
   const interval = sk.type==='brand' ? brandInterval(skillId,st,supps) : 0;
-  const brand = interval ? {interval,range:attachmentRange(st),attached:sk.attached*castParams.durMult,detached:sk.detached*castParams.durMult} : null;
+  const brand = interval ? {interval,range:attachmentRange(st),...brandDurations(sk,castParams.durMult,st)} : null;
   const hitsPerSec = vortex ? vortex.maxRate : brand ? 1/(interval*(skillId==='penance_brand' ? 20 : 1)) : totem ? 1/totem.interval : woRates ? woRates.max : (1 + (castParams.repeatCount || 0)) / effectiveCd;
   const avgHit = vortex ? baseDmg * expectedCritFactor : baseDmg * expectedCritFactor * repeatAvgFactor
     * (supps.includes('unleash') ? 1.65 : 1)
@@ -743,6 +744,10 @@ export function showSkillTooltip(e, sid, level = 0, index = -1) {
   const m = computeSkillMetrics(sid, level ? [] : null, level, item);
   if (!m) return;
   const sk = m.sk;
+  const utilityBrand = sid==='arcanist_brand' || sid==='brand_recall';
+  const damagePerSecond = sk.doesNotHit || sk.type==='rf' || sk.type==='wall' || sid==='wintertide_brand';
+  const dpsLabel = m.vortex ? 'Sustained DPS (10 blades)' : sid==='wintertide_brand' ? 'DPS at stage 1'
+    : sid==='penance_brand_of_dissipation' ? 'DPS at 1 Energy' : m.brand ? 'Branded target DPS' : 'Est. Effective DPS';
   const box = document.getElementById('itemTooltip');
   const activeElems = ELEM_LIST.filter(k => (m.dmgMap?.[k] || 0) > 0.01).sort((a, b) => m.shares[b] - m.shares[a]);
   const headerElemStr = activeElems.length
@@ -796,14 +801,15 @@ export function showSkillTooltip(e, sid, level = 0, index = -1) {
     </div>
     <div class="p-2.5 text-[11px] space-y-1.5">
       ${m.curseInfo ? curseSummary(m) : `<div class="bg-black/60 border border-cyan-500/30 rounded px-2.5 py-1.5 flex justify-between items-center">
-        <span class="text-slate-300 font-semibold">${m.vortex ? 'Sustained DPS (10 blades)' : 'Est. Effective DPS'}</span>
-        <span class="font-arpg font-bold text-base text-amber-300">${Math.round(m.totalDps).toLocaleString()}</span>
+        ${utilityBrand ? (sid==='arcanist_brand' ? 'Damage depends on linked spells' : 'Activates recalled brands') : `
+        <span class="text-slate-300 font-semibold">${dpsLabel}</span>
+        <span class="font-arpg font-bold text-base text-amber-300">${Math.round(m.totalDps).toLocaleString()}</span>`}
       </div>
       <div class="grid grid-cols-2 gap-x-3 gap-y-1 font-mono text-[10.5px]">
-        <div class="flex justify-between"><span class="text-slate-400">${sk.doesNotHit||sk.type==='rf'||sk.type==='wall' ? 'Damage/s' : 'Hit Dmg'}:</span><span class="text-slate-100">${m.dmgMin}–${m.dmgMax}</span></div>
-        <div class="flex justify-between"><span class="text-slate-400">${sk.doesNotHit||sk.type==='rf'||sk.type==='wall' ? 'Avg DPS' : 'Avg Hit'}:</span><span class="text-amber-200">${Math.round(m.avgHit)}</span></div>
+        ${utilityBrand ? '' : `<div class="flex justify-between"><span class="text-slate-400">${damagePerSecond ? 'Damage/s' : 'Hit Dmg'}:</span><span class="text-slate-100">${m.dmgMin}–${m.dmgMax}</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">${damagePerSecond ? 'Avg DPS' : 'Avg Hit'}:</span><span class="text-amber-200">${Math.round(m.avgHit)}</span></div>
         <div class="flex justify-between"><span class="text-slate-400">Crit:</span><span class="text-yellow-300">${Number(m.critChance.toFixed(2))}% ×${(m.critMulti/100).toFixed(2)}</span></div>
-        <div class="flex justify-between"><span class="text-slate-400">${m.vortex ? "Cast Rate" : "Rate"}:</span><span class="text-cyan-200">${m.castsPerSec.toFixed(2)}/s</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">${m.vortex ? "Cast Rate" : "Rate"}:</span><span class="text-cyan-200">${m.castsPerSec.toFixed(2)}/s</span></div>`}
         ${sk.arcaneMightPct ? `<div class="col-span-2">Requires Wand<br>Spell damage increases apply at 150%<br>
           ${sk.manaAsLightPct ? 'Up to '+sk.targets+' targets. Added Lightning damage from '+ +sk.manaAsLightPct.toFixed(2)+'% of maximum Mana'
             : sk.targets ? 'Up to '+sk.targets+' targets. Per Power Charge, 10% more crit chance and +'+(20+sk.quality/2)+'% crit multiplier'

@@ -136,7 +136,7 @@ export const UNIQUES = [
   { id:'thunderfist', name:'Thunderfist',            slot:'gloves',  utier:2, eva:160, es:75, lightAttack:32, lightSpell:32, shockEffectMod:20, shockChance:25, fx:'thunderfist', affixLines:[] },
   // Boots (6)
   { id:'seven_league',name:'Seven-League Step',      slot:'boots',   utier:2, eva:45, moveSpeed:50, fx:'seven', affixLines:[], affixNotes:["Zero Life, zero Resistances"] },
-  { id:'ralakesh',    name:"Ralakesh's Impatience",  slot:'boots',   utier:1, eva:110, es:45, moveSpeed:15, chaosRes:20, fx:'ralakesh', affixLines:["Count as having Maximum Endurance, Frenzy & Power Charges"] },
+  { id:'ralakesh',    name:"Ralakesh's Impatience",  slot:'boots',   utier:1, eva:110, es:45, moveSpeed:15, chaosRes:20, fx:'ralakesh', affixLines:["Count as having Maximum Endurance, Frenzy & Power Charges"], affixNotes:["Brutal, Absorption & Affliction Charges must still be generated"] },
   { id:'skyforth',    name:'Skyforth',               slot:'boots',   utier:1, es:75, mp:100, moveSpeed:30, resEff:12, powerOnCrit:25, fx:'skyforth', affixLines:["You have no Life Regeneration"] },
   { id:'darkray',     name:'Darkray Vectors',        slot:'boots',   utier:2, eva:180, lightRes:30, maxFrenzy:1, moveSpeed:5, dodge:2, fx:'darkray', affixLines:["+5% extra Move Speed per Frenzy Charge", "+2% Dodge per Frenzy Charge"] },
   { id:'kaoms_roots', name:"Kaom's Roots",           slot:'boots',   utier:2, hp:180, armor:160, fx:'kaoms_roots', affixLines:["Immune to Slow/Hinder & Freeze", "Unwavering Stance: You Cannot Evade — Evasion is 0"], affixNotes:["Zero Movement Speed!"] },

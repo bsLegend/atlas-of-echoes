@@ -269,7 +269,7 @@ export function applyHitAilments(ctx: HitAilmentContext) {
   dot('poison','chaos',s.allDamageCanPoison ? total(base) : (base.phys||0)+(base.chaos||0),0.3,2);
   for (const {decay} of supports) if (decay) {
     const dps = (decay.baseDps+decay.perLvl*(ctx.skillLevel||1))*(1+(stat('chaosDmgPct')+stat('dotDamage'))/100)
-      *(1+((s.dotMultiplier??s.dotMulti??0)+stat('chaosDotMulti'))/100)*(1+(ctx.crueltyPct||0)/100)
+      *(1+((s.dotMultiplier??s.dotMulti??0)+stat('chaosDotMulti'))/100)*(1+(ctx.crueltyPct||0)/100)*(1+stat('moreDot')/100)
       *supports.reduce((m,g)=>m*(1+(g.moreDotPct||0)/100)*(g.elemMoreMap?.chaos||1),1);
     added.push({type:'decay',magnitude:dps,remaining:decay.duration,maxDuration:decay.duration});
   }

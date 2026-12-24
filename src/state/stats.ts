@@ -270,7 +270,9 @@ export function getPlayerStats(): Record<string, any> {
       if (PASSIVE_NODES[id]?.wheelId === image.wheelId) applyPassiveStats(image.stats);
     }
   }
-  const tree=passiveEffects(jewels,allocSet,{end:maxEnd,frenzy:maxFrenzy,power:maxPower},uniques.has('badge'));
+  const hasRalakesh = uniques.has('ralakesh');
+  const tree=passiveEffects(jewels,allocSet,{end:maxEnd,frenzy:maxFrenzy,power:maxPower},uniques.has('badge'),
+    hasRalakesh,asc.avidity ? asc.thrillingChase ? 6 : 4 : undefined);
   const {v,has,a,m}=tree;
   tree.flags.forEach(flag=>masteryFlags.add(flag));
   tree.keys.forEach(key=>keystones.add(key));
@@ -289,7 +291,7 @@ export function getPlayerStats(): Record<string, any> {
   if(a(54159)) gear.proxyMore=1.35;
   if(a(52575)&&tree.shield) gear.meleeMore=1.3;
   if(a(1945)) gear.powerSpell=8;
-  if(has(51881)&&runtime.player.charges?.frenzy>=maxFrenzy) gear.arrow=1;
+  if(has(51881)&&(hasRalakesh||runtime.player.charges?.frenzy>=maxFrenzy)) gear.arrow=1;
   if(has(63903)) gear.doubleIgnite=1;
   if(a(53123)) gear.fireIgnite=1;
   if(a(40104)) gear.attackAilment=1;
@@ -311,7 +313,7 @@ export function getPlayerStats(): Record<string, any> {
   if (asc.relentlessPursuit) masteryFlags.add('prot_immune_slow');
   if (asc.avidity) maxFrenzy = asc.thrillingChase ? 6 : 4;
   const frenzySpeed = asc.thrillingChase ? 7.5 : asc.avidity ? 5 : 4;
-  const frenzyDamage = uniques.has('olesya_delight') ? 0 : asc.thrillingChase ? 9 : asc.avidity ? 6 : 4;
+  const frenzyDamage = uniques.has('olesya_delight') && !hasRalakesh ? 0 : asc.thrillingChase ? 9 : asc.avidity ? 6 : 4;
   const keystoneEffect = asc.entwinedRealities ? 1.15 : 1;
   if (keystones.has('sovereign')) resEff += 28*keystoneEffect;
   if (keystones.has('wicked_ward')) { esRechargeMult *= .5; }
@@ -654,24 +656,29 @@ export function getPlayerStats(): Record<string, any> {
 
   // PoE Charges: Endurance (4% Phys & Elem DR), Frenzy (4% Speed & 4% More Dmg), Power (50% Inc Crit) + Ralakesh's Impatience
   const ch = runtime.player.charges || { end:0, frenzy:0, power:0 };
-  const hasRalakesh = uniques.has('ralakesh');
   const effEnd = hasRalakesh ? maxEnd : Math.min(maxEnd, ch.end || 0);
   const effFrenzy = hasRalakesh ? maxFrenzy : Math.min(maxFrenzy, ch.frenzy || 0);
   const effPower = hasRalakesh ? maxPower : Math.min(maxPower, ch.power || 0);
+  // Belt charges replace the normal bonus and need generated charges.
+  // Ralakesh supplies the normal bonus alongside them.
+  const brutal = uniques.has('arn_anguish') ? Math.min(maxEnd, ch.end || 0) : 0;
+  const absorption = uniques.has('graven_secret') ? Math.min(maxPower, ch.power || 0) : 0;
+  const affliction = uniques.has('olesya_delight') ? Math.min(maxFrenzy, ch.frenzy || 0) : 0;
   const darkray = uniques.has('darkray') ? effFrenzy : 0;
   dodge += darkray * 2;
   speed *= 1 + ((gear.moveSpeed || 0) + haste + darkray * 5)/100;
-  if (uniques.has('arn_anguish')) seqDoubleDmg += effEnd * 3;
-  else if (effEnd > 0) { physDr += effEnd * 4; elemDr += effEnd * 4; }
+  seqDoubleDmg += brutal * 3;
+  const enduranceDr = uniques.has('arn_anguish') && !hasRalakesh ? 0 : effEnd * 4;
+  if (enduranceDr > 0) { physDr += enduranceDr; elemDr += enduranceDr; }
   if (effFrenzy > 0) { atkSpd += effFrenzy * frenzySpeed; }
-  const powerCrit = uniques.has('graven_secret') ? 0 : effPower;
-  if (uniques.has('graven_secret')) elemDr += effPower * 3;
-  else if (effPower > 0) { crit = crit * (1 + effPower * 0.50); }
+  const powerCrit = uniques.has('graven_secret') && !hasRalakesh ? 0 : effPower;
+  elemDr += absorption * 3;
+  if (powerCrit > 0) { crit = crit * (1 + powerCrit * 0.50); }
   if (masteryFlags.has('chg_dmg_per_charge')) dmgPct += (effEnd + effFrenzy + effPower) * 6;
 
   if (seqAoeSpeed > 0) { aoe += seqAoeSpeed; speed += Math.round(seqAoeSpeed * 1.4); }
   if (seqMoreDot > 0) moreDot += seqMoreDot;
-  if (uniques.has('olesya_delight')) moreDot += (100 + moreDot) * effFrenzy * 0.08;
+  moreDot += (100 + moreDot) * affliction * 0.08;
   if (seqSkillDur > 0) skillDurationPct += seqSkillDur;
   if (seqArcaneSurge > 0 && (runtime.player.arcaneSurgeT || 0) > 0) { moreSpellDmg += seqArcaneSurge; atkSpd += 20; }
   if (seqExplodePct > 0) explodePct += seqExplodePct;
@@ -824,7 +831,7 @@ export function getPlayerStats(): Record<string, any> {
     spellCritBaseBonus:rathpith/10+(gear.spellCrit || 0)+(asc.sunderTheFlesh ? Math.max(0,15-cls.crit)*(1+powerCrit*0.5) : 0),
     maxHp, maxEs, maxMp, effectiveMaxMp, reservedMpPct, reservedLifePct, auraCosts, physDr: Math.min(maxPhysDr, physDr), elemDr: Math.min(75, elemDr),
     baseHp: Math.round(hp), baseEs: Math.round(es), baseMp: Math.round(mp), hpPct, esPct, mpPct,
-    maxEnd, maxFrenzy, maxPower, effEnd, effFrenzy, effPower, chargeDurPct,
+    maxEnd, maxFrenzy, maxPower, effEnd, effFrenzy, effPower, brutal, absorption, affliction, enduranceDr, chargeDurPct,
     endOnHit, endOnKill, frenzyOnKill, frenzyOnHit, frenzyOnShatter, powerOnCrit, powerOnKill,
     pridePct, prideRadius: pridePct ? AURAS.pride.range * (1 + aoe / 100) : 0,
     esRechargeDelay, esRechargeMult:esRechargeMult*recovery, skillsCostEs:uniques.has('whispers_of_infinity'), skillCostMult:(a(29026) ? .7 : 1)*(1+(gear.skillCost||0)/100), manaless,

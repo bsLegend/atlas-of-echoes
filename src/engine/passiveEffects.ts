@@ -50,7 +50,7 @@ function compile(jewels,allocated:Set<number>){
     sockets:state.socketedJewels,asc:state.ascendancyId,ascIds:state.allocatedAscendancyNodes.slice()};
 }
 let cache:ReturnType<typeof compile>;
-export function passiveEffects(jewels,allocated:Set<number>,caps:Values,hasBadge=false){
+export function passiveEffects(jewels,allocated:Set<number>,caps:Values,hasBadge=false,maxCharges=false,frenzyCap?:number){
   if(!cache || cache.sockets!==state.socketedJewels || cache.asc!==state.ascendancyId ||
     cache.ascIds.length!==state.allocatedAscendancyNodes.length ||
     cache.ascIds.some((id,i)=>id!==state.allocatedAscendancyNodes[i]) ||
@@ -77,8 +77,11 @@ export function passiveEffects(jewels,allocated:Set<number>,caps:Values,hasBadge
   // Masterful Form and per-charge passives need Badge's adjusted Frenzy cap.
   const capF=hasBadge ? capP : caps.frenzy+(v.maxFrenzy||0);
   if(a(16306)) v.maxEnd=Math.max(v.maxEnd||0,capF-caps.end);
-  const charge={Endurance:Math.min(caps.end+(v.maxEnd||0),p.charges?.end||0),
-    Power:Math.min(capP,p.charges?.power||0),Frenzy:Math.min(capF,p.charges?.frenzy||0)};
+  const capE=caps.end+(v.maxEnd||0);
+  // Ralakesh counts as maximum charges. Avidity fixes the Frenzy cap unless Badge replaces it.
+  const charge=maxCharges ? {Endurance:capE,Power:capP,Frenzy:hasBadge ? capP : frenzyCap ?? capF} :
+    {Endurance:Math.min(capE,p.charges?.end||0),
+      Power:Math.min(capP,p.charges?.power||0),Frenzy:Math.min(capF,p.charges?.frenzy||0)};
   for(const s of stacks) add(v,statKeys[s.k],charge[s.type]*s.v);
   if(charge.Power===capP) merge(v,rules.maxPower);
   const plus=(key:string,n:number)=>{if(n)add(v,key,n);};

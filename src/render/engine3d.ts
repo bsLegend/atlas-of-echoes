@@ -433,7 +433,7 @@ export const Engine3D = {
       this.court = court(() => { if (runtime.mode === 'hideout') this._prewarm(); });
       this.worldGroup.add(this.court.group);
     } else if (arena) {
-      this._leaguePool('hoard');
+      for (const tier of new Set(arena.chests)) this._leaguePool(('arcanaChest' + tier) as LeagueModel);
       this.destiny = destinyCourt(arena.chests);
       this.destiny.group.position.set(arena.x,0,arena.y);
       this.worldGroup.add(this.destiny.group);

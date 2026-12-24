@@ -1,6 +1,7 @@
 import { courtPedestals,faces,inks,suits } from '../data/arcana';
 import { current, hiddenTarot, warded } from '../engine/leagues/arcana';
 import { ctx as c,worldToScreen } from './canvas';
+import { drawArcanaChest2D } from './arcanaChest';
 
 type Point={x:number,y:number};
 const art:Record<string,HTMLImageElement>={};
@@ -53,15 +54,10 @@ export function drawArcana(projected:boolean){
     c.drawImage(img,left*img.width,0,(right-left)*img.width,img.height,-w/2,-w,w,w);c.restore();
   }
   function chest(at:Point,tier:number,open=false){
-    if(projected){label(pos(at,75),open?'Destiny [F]':suits[tier],inks[tier]);return;}
+    if(projected){label(pos(at,open?132:108),open?'Destiny [F]':suits[tier],inks[tier]);return;}
     const q=pos(at,15);
-    c.save();c.translate(q.x,q.y);c.shadowBlur=14;c.shadowColor=inks[tier];
-    c.strokeStyle=inks[tier];c.fillStyle='#160c23';c.lineWidth=3;
-    c.beginPath();c.roundRect(-24,-17,48,33,[10,10,2,2]);c.fill();c.stroke();
-    c.fillStyle=inks[tier];
-    c.fillRect(-24,-5,48,4);c.fillRect(-4,-6,8,11);
-    for(const x of [-16,13]) c.fillRect(x,-16,3,31);
-    c.restore(); label({x:q.x,y:q.y-25},open?'Destiny [F]':suits[tier],inks[tier]);
+    drawArcanaChest2D(c,q.x,q.y,tier,open?60:48,open);
+    label({x:q.x,y:q.y-(open?42:34)},open?'Destiny [F]':suits[tier],inks[tier]);
   }
   c.save();c.textAlign='center';
   const a=league.arena;

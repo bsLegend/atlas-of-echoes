@@ -1,10 +1,11 @@
-import { hardware, bronze, gold, black } from './leagueHardware';
+import { hardware, bronze, gold } from './leagueHardware';
 import { tau, type Point } from './leagueGeometry';
 import { destinyFloor } from './destinyFloor';
 import { cloudGLSL, fieldGLSL, shared } from './astral/shared';
 import { Fire, Glow, Spark, Star, glow, type effects } from './astral/fx';
 import { lucia } from './lucia';
-import { courtPedestals, inks, pedestalWidth } from '../data/arcana';
+import { courtPedestals, pedestalWidth } from '../data/arcana';
+import { animateArcanaChest, buildArcanaChest, emitArcanaChestFx } from './arcanaChest';
 
 const ash=0x504552, slate=0x373142, stone=0x7d717b, brass=0xb38553;
 const polar=(a:number,r:number,h:number):Point=>[r*Math.sin(a),h,-r*Math.cos(a)];
@@ -141,44 +142,15 @@ function masonry(){
   return {model:k.finish(.21),fires};
 }
 
-function coffer(tier:number){
-  const k=hardware(),tint=parseInt(inks[tier].slice(1),16);
-  k.box(black,[0,20,0],[78,40,52],4);
-  k.box(tint,[0,24,0],[74,28,54],3);
-  k.pin(tint,[-38,39,0],[38,39,0],25,25,false,24);
-  for(const x of [-35,0,35]){
-    k.pin(gold,[x-3,39,0],[x+3,39,0],27,27,false,24);
-    k.box(bronze,[x,21,0],[6,40,58],1);
-  }
-  for(const h of [4,35,41]) k.box(h===35?tint:gold,[0,h,0],[82,5,60],1,0,h===35);
-  for(const d of [-1,1]){
-    k.box(bronze,[0,32,d*31],[18,21,5],2);
-    k.shard(tint,[0,32,d*35],[6,8,5],0,true);
-  }
-  if(tier===5){
-    for(let i=0;i<6;i++) k.pin(parseInt(inks[i].slice(1),16),[-30+i*10,39,0],[-20+i*10,39,0],25.6,25.6,true,24);
-  }
-  for(let i=0;i<10;i++){
-    const a=i*tau/10;
-    k.box(tint,polar(a,48,73),[11,16,2],0,-a,true);
-    k.box(0x5e4955,polar(a,48,73),[8,13,3],0,-a);
-    k.shard(tier===5?parseInt(inks[i%6].slice(1),16):tint,polar(a,48,73),[3,5,3],0,true);
-  }
-  return k.finish(.36);
-}
-
 export function destinyCourt(chests:number[]){
   const group=new THREE.Group(),{model,fires}=masonry(),lady=lucia();
   group.add(firmament(),dial(),model,lady.group);
   model.children[0].material.color.setScalar(.52);
-  const templates=new Map<number,ReturnType<typeof coffer>>();
   const prizes=chests.map((tier,i)=>{
-    const at=courtPedestals[i],chest=templates.get(tier)?.clone() ?? coffer(tier);
-    templates.set(tier,chest);
-    chest.children[0].material.color.setScalar(.63);
-    chest.position.set(at.x,121,at.z);chest.rotation.y=-at.angle;
+    const at=courtPedestals[i],chest=buildArcanaChest(tier);
+    chest.position.set(at.x,120,at.z);chest.rotation.y=-at.angle;
     group.add(chest);
-    return {chest,tint:glow(inks[tier]),...at};
+    return {chest,tier,...at};
   });
   const diePosition=new THREE.Vector3();
   return {group,update(t:number,dt:number,fx:ReturnType<typeof effects>,index:number){
@@ -199,17 +171,16 @@ export function destinyCourt(chests:number[]){
       for(let j=0;j<4;j++) fx.sprite(Fire,X+Math.sin(j*4+t*6)*8,h+9+j*10,Z,25-j*4,glow('#ffad56'),1.4);
       if(fx.count(dt*13)) fx.emit(Spark,X,h+12,Z,20*Math.sin(t*11),80,0,2,.8,glow('#ffd27b'));
     }
-    prizes.forEach(({chest,x,z,tint},i)=>{
+    prizes.forEach(({chest,tier,x,z},i)=>{
       chest.visible=i>=index;
       if(!chest.visible) return;
-      fx.sprite(Glow,x+center.x,176,z+center.z,84,tint,.24);
-      fx.sprite(Star,x+center.x,190+6*Math.sin(t*2+i),z+center.z,16,tint,1);
-      fx.light(x+center.x,z+center.z,140,tint,1.3);
+      animateArcanaChest(chest,t,i);
+      emitArcanaChestFx(fx,tier,x+center.x,120,z+center.z,t,dt,1,i);
     });
   },dispose(){
     const resources=new Set<{dispose():void}>();
     group.traverse(o=>{
-      if(!o.isMesh) return;
+      if(!o.isMesh || o.userData?.shared) return;
       resources.add(o.geometry);
       resources.add(o.material);
       if(o.material.map) resources.add(o.material.map);

@@ -1,6 +1,7 @@
 import { faces, inks } from '../data/arcana';
 import { current, hiddenTarot, warded } from '../engine/leagues/arcana';
 import { cardPaint, poseCavalier } from './arcanaModels';
+import { animateArcanaChest, emitArcanaChestFx } from './arcanaChest';
 import { Fire, Glow, Orb, Spark, Star, Trail, glow, type effects } from './astral/fx';
 import type { LeagueModel } from './leagueModels';
 
@@ -27,11 +28,14 @@ export function arcanaScene(place:Place,fx:Fx,time:number,dt:number){
       fx.sprite(Star,a.x+Math.sin(angle)*92,260*u,a.y+Math.cos(angle)*92,6,sun,Math.sin(u*Math.PI));
     }
   } else if(a?.phase==='reward'){
-    const color=inks[a.chests[a.index]];
-    place('hoard',a.x,a.y,162);
-    fx.seal(a.x,a.y,65,color,.9);
-    fx.light(a.x,a.y,116,glow(color),1.6);
-    fx.sprite(Star,a.x,49,a.y,18,glow(color),1.3);
+    const tier=a.chests[a.index]??0;
+    const color=inks[tier];
+    const chest=place(('arcanaChest'+tier) as LeagueModel,a.x,a.y,126);
+    chest.position.y=0.5;
+    chest.rotation.set(0,-0.38,0);
+    animateArcanaChest(chest,time,99);
+    fx.seal(a.x,a.y,78,color,.75);
+    emitArcanaChestFx(fx,tier,a.x,0.5,a.y,time,dt,1.26,99);
   }
   for(const t of league.trials){
     for(const h of t.hazards){

@@ -217,6 +217,11 @@ export const HERALD_ICE_LEVELS: Record<number, [number, number, number, number, 
   30: [90, 74, 111,  733, 1100],
 };
 
+// Only granted at level 30, so there is no curve below or above it.
+export const HERALD_HIVE_DAMAGE: Record<import('../types').ElemType, [number, number]> = {
+  phys:[645,1198], fire:[737,1106], cold:[664,995], light:[92,1751], chaos:[710,1134]
+};
+
 export const HERALD_THUNDER_LEVELS: Record<number, [number, number, number, number, number]> = {
   1:  [16,  2,   7,   1,   31],
   2:  [20,  2,   9,   1,   42],
@@ -327,6 +332,7 @@ function heraldAtLevel(sk:SkillDef, level:number):SkillDef {
     const [reqLvl,physMinPerVir,physMaxPerVir,incPhysPctPerVir,incAtkSpdPctPerVir] = HERALD_AGONY_LEVELS[row];
     return {...common,reqLvl,physMinPerVir,physMaxPerVir,incPhysPctPerVir,incAtkSpdPctPerVir};
   }
+  if (sk.id==='herald_of_the_hive') return {...common,reqLvl:0,baseTypes:HERALD_HIVE_DAMAGE};
   const table = sk.id==='herald_ice' ? HERALD_ICE_LEVELS : HERALD_THUNDER_LEVELS;
   const [reqLvl,buffMin,buffMax,baseMin,baseMax] = table[row];
   return {...common,reqLvl,buffMin,buffMax,baseMin,baseMax,baseDmg:(baseMin+baseMax)/2};

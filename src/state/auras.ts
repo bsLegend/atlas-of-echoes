@@ -31,7 +31,7 @@ export function auraCost(save: SaveState, id: string, efficiency: number, grante
   return { mana: total - life, life, multiplier: 1 + bonus('amplification') / 100 };
 }
 
-export function resolveAuras(save: SaveState, efficiency: number, granted: string | null, grantedLevel: number, baseLifeReservation: number, rules:{single?:boolean;first?:boolean;less?:boolean;life?:boolean}={}) {
+export function resolveAuras(save: SaveState, efficiency: number, granted: string | null, grantedLevel: number, baseLifeReservation: number, rules:{single?:boolean;first?:boolean;less?:boolean;life?:boolean}={}, reserved: {id:string;level:number} | null = null) {
   const activeAuras = new Set<string>();
   const effectiveAuraLevels: Record<string, number> = {};
   const auraCosts: Record<string, ReturnType<typeof auraCost>> = {};
@@ -42,15 +42,18 @@ export function resolveAuras(save: SaveState, efficiency: number, granted: strin
     effectiveAuraLevels[granted] = Math.max(grantedLevel, save.auraSlots.includes(granted) ? save.unlockedAuras[granted] : 0);
     auraCosts[granted] = auraCost(save, granted, efficiency, true);
   }
-  for (const id of save.activeAuras) {
-    if (activeAuras.has(id) || !save.auraSlots.includes(id) || !save.unlockedAuras[id]) continue;
+  const slotted = save.activeAuras.filter(id => save.auraSlots.includes(id) && save.unlockedAuras[id])
+    .map(id => ({ id, level:save.unlockedAuras[id] }));
+  // Equipment can also grant an aura that still reserves. It needs no slot and comes first.
+  for (const { id, level } of reserved ? [reserved,...slotted] : slotted) {
+    if (activeAuras.has(id)) continue;
     if(rules.single&&activeAuras.size) break;
     const cost = auraCost(save, id, efficiency);
     cost.mana=Math.round(cost.mana*(rules.less?.75:1)*(rules.first&&!activeAuras.size?.85:1));
     if(rules.life){ cost.life+=cost.mana; cost.mana=0; }
     if (reservedMpPct + cost.mana > 90 || (cost.life && reservedLifePct + cost.life > 90)) continue;
     activeAuras.add(id);
-    effectiveAuraLevels[id] = save.unlockedAuras[id];
+    effectiveAuraLevels[id] = level;
     auraCosts[id] = cost;
     reservedMpPct += cost.mana;
     reservedLifePct += cost.life;

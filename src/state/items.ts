@@ -17,13 +17,13 @@ import { DESECRATED_MOD_POOL } from '../data/leagues';
 import { AURAS } from '../data/skills';
 
 import { rollAuraMods, validAuraMods } from '../data/watchersEye';
-import { JIQUANI_RANGES, WHISPERS_BASE, WHISPERS_IMPLICIT, WHISPERS_RANGES, SOLID_RIVER_RANGES, EQUIP_SLOTS, UNIQUES, UNIQUE_TIERS, rollEternityCaps, rollMagebloodLegacies } from '../data/uniques';
+import { JIQUANI_RANGES, WHISPERS_BASE, WHISPERS_IMPLICIT, WHISPERS_RANGES, SOLID_RIVER_RANGES, UNIQUE_RANGES, UNIQUE_IMPLICITS, EQUIP_SLOTS, UNIQUES, UNIQUE_TIERS, rollEternityCaps, rollMagebloodLegacies } from '../data/uniques';
 
 import { nextItemUid, state } from './store';
 
 export function rollLoneWalkerAura(it) {
   if (!it) return it;
-  const keys = Object.keys(AURAS);
+  const keys = Object.keys(AURAS).filter(id => !AURAS[id].itemOnly);
   const picked = keys[Math.floor(Math.random() * keys.length)] || 'zealotry';
   it.grantedAuraId = picked;
   it.grantedAuraLvl = 20;
@@ -156,7 +156,8 @@ export function computeBaseStatSpec(slot, rarity, _ilvl, item: Record<string,any
 export function uniqueWeaponLines(it): string[] {
   if (it.slot !== 'weapon' || it.rarity !== 'unique') return [];
   const labels = { localPhys:'Physical Damage', attackSpeed:'Attack Speed', localCrit:'Critical Strike Chance' };
-  return (it.mods || []).map(m => localDamageLabel(it,m.stat,m.val,m.damageMax)
+  // A rolled local bonus already has its own row with the other stats.
+  return (it.mods || []).filter(m => it.stats?.[m.stat] == null).map(m => localDamageLabel(it,m.stat,m.val,m.damageMax)
     || `${m.val}% Increased ${labels[m.stat]}`);
 }
 
@@ -446,6 +447,11 @@ export function rebuildItemStats(it) {
   }
   const base = weaponById.get(it.baseId);
   if (it.rarity === 'unique' && !base) return;
+  if (it.rarity === 'unique' && UNIQUE_RANGES[it.fx]?.localPhys && it.stats?.localPhys != null) {
+    // The roll lives with the other unique stats, so Divine Orbs and saves keep it.
+    const mod = it.mods?.find(m => m.stat === 'localPhys');
+    if (mod) mod.val = it.stats.localPhys;
+  }
   const st: Record<string, any> = {};
   if (it.baseStat && it.baseStat.stat) st[it.baseStat.stat] = (st[it.baseStat.stat] || 0) + it.baseStat.val;
   if (Array.isArray(it.mods)) {
@@ -542,6 +548,10 @@ export function normalizeItem(it) {
         }
       }
       it.rollRanges = { ...(it.rollRanges || {}), hp: [minHp, maxHp] };
+    }
+    if (it.fx === 'lost_unity') {
+      it.grantedAuraId = 'herald_of_the_hive';
+      it.grantedAuraLvl = 30;
     }
     if (it.fx === 'lone_walkers_boots') {
       if (!it.grantedAuraId || !AURAS[it.grantedAuraId]) rollLoneWalkerAura(it);
@@ -678,6 +688,12 @@ export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string,
     if (u.fx === 'solid_river') {
       item.rollRanges = structuredClone(SOLID_RIVER_RANGES);
     }
+    if (UNIQUE_RANGES[u.fx]) item.rollRanges = structuredClone(UNIQUE_RANGES[u.fx]);
+    const implicit = UNIQUE_IMPLICITS[u.fx];
+    if (implicit) {
+      if (u.baseId) item.baseId = u.baseId;
+      item.implicits.push({ ...implicit, val:rollLuckyRange(implicit.min,implicit.max,1) });
+    }
     if (u.fx === 'djinn_sash') {
       item.shrines = rollShrines();
     }
@@ -685,6 +701,7 @@ export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string,
     // Establish ranges from the template first. Loading an existing item must never reroll it.
     const drop = normalizeItem(item);
     rollUniqueStats(drop.stats, drop.rollRanges);
+    if (drop.rollRanges.localPhys) rebuildItemStats(drop);
     return drop;
   }
   const s = slot || EQUIP_SLOTS[Math.floor(Math.random()*EQUIP_SLOTS.length)];

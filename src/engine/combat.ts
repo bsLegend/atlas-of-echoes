@@ -31,7 +31,8 @@ import { ENEMY_ARCHETYPES, ENEMY_CHAOS_HIT_MULT, RARITY_SKILL_CD_MULT } from '..
 import { RARE_MODS } from '../data/rareMods';
 
 import { SKILLS } from '../data/skills';
-import { gainVirulence, heraldKill } from './heralds';
+import { gainPressure, gainVirulence, heraldKill } from './heralds';
+import { echoWisps, summonWisps } from './sacredWisps';
 
 import { highResonance, getSupportDefs, SUPPORT_GEMS } from '../data/supports';
 
@@ -563,7 +564,8 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
   if(sk.tags.includes('Bow')) pMods.extraProj+=st.gear.arrow||0;
   if(st.tree.m('lightning_new1')&&castParams.isSpell&&sk.tags.includes('Lightning')&&counters().count.lightning%4===0) pMods.extraChains++;
   const projSpdMult = pMods.speedMult * (st.shrineProjSpeedMult || 1) * (1 + ((st.seqProjSpd || 0)+(st.gear.projectileSpeed || 0)) / 100);
-  const proxyHit = opts.fromTotemId!=null || opts.fromArcanistBrand ? {
+  const proxyHit = opts.fromTotemId!=null || opts.fromArcanistBrand || opts.fromWisp ? {
+    ...(opts.fromWisp && {fromWisp:true}),
     fromTotemId:opts.fromTotemId,fromArcanistBrand:opts.fromArcanistBrand,
     brandedEnemyId:opts.brandedEnemyId,brandedMoreMult:opts.brandedMoreMult
   } : undefined;
@@ -1093,6 +1095,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
       buildExtra:()=>({color,debuff,groundLife:groundLife*durMult,groundDps,burstRadius:(sk.aoeRadius || 110)*aoeMult,
         ...(sk.explosions && {kinetic:{count:counts.explosions,spread:sk.spreadRadius*aoeMult,mult:sk.areaDamageMult}})})
     });
+    let fired = true;
     if (sk.targets) {
       pMods.randomDirection = false;
       const targets = findEnemiesNear(ox,oy,reach,Infinity);
@@ -1101,7 +1104,9 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
       const distance = e=>(e.x-ox)**2+(e.y-oy)**2;
       targets.sort((a,b)=>distance(a)-distance(b));
       for (const e of targets.slice(0,counts.targets)) fire(Math.atan2(e.y-oy,e.x-ox));
+      fired = targets.length>0;
     } else fire(ang);
+    if (fired && !isTriggered) echoWisps(skillId,suppDefs,tx,ty,runtime.skillCds[skillId] || castParams.effectiveCd,st);
     if (elem === 'light') audio.playLightning(); else audio.playBow();
   }
 
@@ -1793,13 +1798,17 @@ export function applyDamage(e, rawDmg, elem, supps=[], sourceSkillId=null, canCo
   if (asc.bloodBarbs && isSpellHit) stats.bleedChance = 100;
   if (hitOpts.supportProc==='fissure') stats.igniteChance=(stats.igniteChance||0)+40;
   if (hitOpts.supportProc==='crystalfall') stats.guaranteedChill=true;
-  const level = srcSk && suppDefs.some(g=>g.lifeOnHitBase || g.decay) ? effectiveSkillLevel(sourceSkillId,st,supps) : 1;
-  if (!periodic && !e.inStasis && dmg>0) supportHit(suppDefs,e,hit,dmg,level,proxy,hitOpts);
-  const added = srcSk?.type==='rf' ? [] : applyHitAilments({ enemy:e, stats, base, hit,
+  const level = srcSk && suppDefs.some(g=>g.lifeOnHitBase || g.decay || g.sacredWisps) ? effectiveSkillLevel(sourceSkillId,st,supps) : 1;
+  if (!periodic && !e.inStasis && dmg>0) {
+    supportHit(suppDefs,e,hit,dmg,level,proxy,hitOpts);
+    if (!proxy && !hitOpts.fromWisp) summonWisps(sourceSkillId,suppDefs,supps,level,st);
+  }
+  const added = srcSk?.type==='rf' || srcSk?.cannotInflictAilments ? [] : applyHitAilments({ enemy:e, stats, base, hit,
     cannotShock:srcSk?.cannotShock, supports:suppDefs, skillLevel:level, crueltyPct:p.crueltyPct, isCrit, isAttack:attack, isSpell:isSpellHit, critMultiplier:critMulti, overload });
   if (!proxy && !hitOpts.fromMinion && st.heralds.herald_agony && added.some(i=>i.type==='poison')) gainVirulence(st.heralds.herald_agony);
+  if (!proxy && !hitOpts.fromMinion && st.heralds.herald_of_the_hive && added.length) gainPressure(st.heralds.herald_of_the_hive,added.length);
   if(target.area&&a(39834)) targetMemory(e).area=simulation.time+4;
-  if(!proxy&&!hitOpts.fromMinion&&!e.inStasis&&dmg>0) hitEvents(st,e,added,attack,isSpellHit,melee,isCrit,dmg,hit,gainCharge);
+  if(!proxy&&!hitOpts.fromMinion&&!e.inStasis&&dmg>0) hitEvents(st,e,added,attack,isSpellHit,melee,isCrit,dmg,hit,gainCharge,srcSk?.cannotInflictAilments);
   if (srcSk?.powerChargeOnKillWindow && !periodic && !proxy && !e.inStasis && !e.isDummy && dmg>0) {
     e.siphonUntil = simulation.time+srcSk.powerChargeOnKillWindow;
     if ((e.isBoss || e.isLeagueBoss || e.rarity==='rare' || e.rarity==='unique') && Math.random()<srcSk.powerChargeOnHitRareUnique/100) gainCharge('power',1,st);

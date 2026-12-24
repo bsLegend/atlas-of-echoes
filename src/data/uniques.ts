@@ -31,6 +31,17 @@ export const JIQUANI_RANGES: Record<string, [number, number]> = {
   intPct:[1,7], hpPct:[-17,17], spellLevel:[-1,1], skillCost:[31,31], lightSpellPer10IntMin:[1,1], lightSpellPer10IntMax:[24,35]
 };
 
+// Exact rolls for uniques whose ranges differ from the usual spread around the listed value.
+export const UNIQUE_RANGES: Record<string, Record<string, [number, number]>> = {
+  lost_unity:{ elemRes:[10,20], chaosRes:[23,37] },
+  grace_of_the_goddess:{ localPhys:[300,350], physAsExtraFire:[10,50], physAsExtraCold:[10,50], physAsExtraLight:[10,50],
+    maxSacredWispsBonus:[1,1], summonedSacredWispsBonus:[1,1] }
+};
+export const UNIQUE_IMPLICITS: Record<string, { stat:string; min:number; max:number; tier:number; source:string }> = {
+  lost_unity:{ stat:'globalDefences', min:5, max:7, tier:1, source:'base' },
+  grace_of_the_goddess:{ stat:'spellDamage', min:36, max:40, tier:1, source:'base' }
+};
+
 // The Cosmic Being drops one of these per kill, each equally likely. Nothing else drops them.
 export const PINNACLE_UNIQUES = ['lone_walkers_boots','whispers_of_infinity','jiquanis_potential','watchersEye'] as const;
 const pinnacleNote = 'Dropped only by the Cosmic Being in the Deep Echoes.';
@@ -62,6 +73,8 @@ export const UNIQUES = [
   { id:'obliteration',name:'Obliteration',           slot:'weapon',  utier:2, baseId:'imbued_wand', extraChaos:18, spellCrit:2, chaosDmgPct:20, fx:'oblit', affixLines:["Enemies killed have a 20% chance to explode for 25% of Max Life as Chaos damage"] },
   { id:'doomfletch',  name:'Doomfletch',             slot:'weapon',  utier:2, baseId:'royal_bow', localAps:12, localCrit:25, manaRegenRate:40, fx:'doomfletch', affixLines:["12% Increased Attack Speed", "25% Increased Critical Strike Chance", "Bow Attacks gain 30% of Physical Damage as Extra Fire Damage", "Bow Attacks gain 30% of Physical Damage as Extra Cold Damage", "Bow Attacks gain 30% of Physical Damage as Extra Lightning Damage"], affixNotes:["Low base Bow damage — scale flat Physical on gear!"] },
   { id:'ngamahu',     name:"Ngamahu's Flame",        slot:'weapon',  utier:2, baseId:'despot_axe', localPhys:190, localAps:10, convPhysToFire:50, fireDmgPct:25, fx:'ngamahu', affixLines:["190% Increased Physical Damage", "10% Increased Attack Speed", "20% chance on Melee Hit to trigger Molten Burst (3 Fireballs for 45% weapon hit damage, 0.15s CD)"] },
+  { id:'grace_of_the_goddess', name:'Grace of the Goddess', slot:'weapon', utier:1, baseId:'prophecy_wand', localPhys:325,
+    physAsExtraFire:30, physAsExtraCold:30, physAsExtraLight:30, maxSacredWispsBonus:1, summonedSacredWispsBonus:1, fx:'grace_of_the_goddess', affixLines:[] },
   { id:'poets_pen',   name:"The Poet's Pen",         slot:'weapon',  utier:2, baseId:'carved_wand', localAps:12, spellLevel:1, fx:'poet', affixLines:["12% Increased Attack Speed", "Attacks trigger Arc every 0.30s (scales with CDR)"] },
   { id:'voidforge',   name:'Voidforge',              slot:'weapon',  utier:0, baseId:'vaal_greatsword', localPhys:120, localFlatPhys:[20,35], localAps:8, hp:95, aoe:18, fx:'voidforge', affixLines:["120% Increased Physical Damage", "Added 20 to 35 Physical Damage", "8% Increased Attack Speed", "Gain +35% More Damage as a Random Element with Attacks", "Deal no Non-Elemental Damage"] },
   { id:'paradoxica',  name:'Paradoxica',             slot:'weapon',  utier:1, baseId:'jewelled_foil', localPhys:110, localAps:12, localCrit:20, fx:'paradoxica', affixLines:["110% Increased Physical Damage", "12% Increased Attack Speed", "20% Increased Critical Strike Chance", "Attacks with this weapon have 50% chance to deal Double Damage"], affixNotes:["Low base weapon damage — scale flat Added Damage on gear!"] },
@@ -141,6 +154,10 @@ export const UNIQUES = [
   { id:'graven_secret',name:"Graven's Secret",       slot:'belt',    utier:1, es:85, lightRes:30, maxPower:1, esPct:15, fx:'graven_secret', affixLines:["Absorption Charges: Each Power Charge grants +3% Elem DR & +4 ES/s Regen instead of Crit Chance"] },
   { id:'olesya_delight',name:"Olesya's Delight",     slot:'belt',    utier:1, eva:220, coldRes:30, maxFrenzy:1, evaPct:15, fx:'olesya_delight', affixLines:["Affliction Charges: Each Frenzy Charge grants +8% More Ailment & DoT Damage instead of More Hit Damage"] },
   // Amulets & Rings (19)
+  { id:'lost_unity', name:'Lost Unity', slot:'ring', utier:1, elemRes:15, chaosRes:30, fx:'lost_unity',
+    affixLines:['Grants Level 30 Herald of the Hive (Reserves 25% Mana)'],
+    affixNotes:['Tears reality around you every 2s and grants 3% more Damage per Herald affecting you.',
+      'Inflicting Ailments builds Otherworldly Pressure, which speeds up the pulses.'] },
   { id:'ashes',       name:'Ashes of the Stars',     slot:'amulet',  utier:0, skillLvl:1, resEff:12, cdr:15, aoe:12, fx:'ashes', affixLines:[] },
   { id:'badge',       name:'Badge of Brotherhood',   slot:'amulet',  utier:1, allAttributes:10, cdr:15, moveSpeed:10, fx:'badge', affixLines:["Your Maximum Frenzy Charges is equal to your Maximum Power Charges"] },
   { id:'astramentis', name:'Astramentis',            slot:'amulet',  utier:2, allAttributes:95, fx:'astramentis', affixLines:[], affixNotes:["Scales Life, Mana, ES%, Evasion% & Accuracy natively!"] },
@@ -747,5 +764,7 @@ export const UNIQUE_FLAVOR = {
   dream_fragments:     '"No nightmare freezes a waking soul."',
   kikazaru:            '"Laughter turns hexes aside."',
   le_heup:             '"A little of everything wins most battles."',
-  hungry_loop:         '"It swallows lesser gems to feed the core."'
+  hungry_loop:         '"It swallows lesser gems to feed the core."',
+  lost_unity:          '"All gates are closed. All dreams are silenced. What could have been..."',
+  grace_of_the_goddess:'"In a time of darkness, know that the Draíocht will bring you light."'
 };

@@ -1100,6 +1100,20 @@ export const SUPPORT_GEMS: Record<string, SupportDef> = {
     requiredTags: ['Attack'],
     excludedTags: ['Spell', ...UTILITY_EXCLUDED_TAGS]
   },
+  sacred_wisps: {
+    manaCostMult:1.20,
+    id: 'sacred_wisps', name: 'Sacred Wisps Support', short: 'Wisps', color: '#b3e5fc',
+    requiredWeaponType: 'wand_1h',
+    sacredWisps: {
+      baseSummonCount: 2, baseMaxWisps: 2, procChanceNormal: 0.25, procChanceRareOrUnique: 0.50,
+      wispDurationSec: 8, lessDmgBase: 60, lessDmgPerLvl: -0.47
+    },
+    desc: 'Supports Wand Attacks. Hits summon 2 Sacred Wisps for 8s. When you fire projectiles, each Wisp has a 25% chance (50% near a Rare or Unique enemy) to use the supported skill with 60-51% less Damage, improving with skill level. Wisps deal no damage while you have Ancestral Bond',
+    tags: ['Support', 'Attack', 'Projectile', 'Spell', 'Trigger'],
+    supportedTags: ['Attack', 'Projectile'],
+    requiredTags: ['Attack'],
+    excludedTags: ['Melee', 'Minion', 'Totem', 'Trap', 'Mine']
+  },
   summon_phantasm: {
     manaCostMult:1.25,
     id: 'summon_phantasm', name: 'Summon Phantasm', short: 'PHN', color: '#c084fc',
@@ -1168,6 +1182,7 @@ export function isSupportCompatible(skill: SkillDef | null | undefined, suppId: 
   if (gem.extraCharges && skill.tags.includes('Movement') && !skill.cd) return false;
   if (exclusive.some(group=>group.includes(suppId) && linkedSupps.some(id=>id!==suppId && group.includes(id)))) return false;
   if (skill.id==='bone_shatter' && suppId==='trauma') return false;
+  if (gem.requiredWeaponType && !skill.requiredWeaponTypes?.includes(gem.requiredWeaponType)) return false;
   if (skill.type==='rf' && suppId==='burning_damage') return true;
   if (skill.type==='mark') return suppId==='mark_on_hit' || suppId==='empower';
   if (gem.supportedTags.length===1 && gem.supportedTags[0]==='Hex' && skill.type!=='hex') return false;

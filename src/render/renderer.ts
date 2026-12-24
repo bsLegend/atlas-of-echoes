@@ -9,6 +9,7 @@ import { floorPlan, planArea, sanctuarySky, skyCrop } from './sanctuary';
 import { CURSE_DEFS } from '../data/curses';
 import { graphics } from './astral/quality';
 import { drawBladeVortex } from './bladeVortex';
+import { wispOffset } from '../engine/sacredWisps';
 import { drawBrandsTotems } from './brandsTotems';
 import { dualWields } from './heroPose';
 import { drawEventProp, drawEventBadge, eventColor } from './eventArt';
@@ -87,6 +88,21 @@ function drawCrawler(projected:boolean) {
     ctx.fillStyle = x===-15 || x===7 ? '#bafa77' : '#102923';
     ctx.fill();
     ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawSacredWisps(own: number) {
+  const p = runtime.player;
+  if (!own || !p.sacredWisps?.length) return;
+  ctx.save();
+  for (const w of p.sacredWisps) {
+    const fade = own*Math.min(1,w.life*2);
+    for (let i=8;i>=0;i--) {
+      const at = wispOffset({id:w.id,orbitAng:w.orbitAng-i*.1}), k = 1-i/9;
+      ctx.globalAlpha = fade*(i ? .4*k : 1);
+      paintMote(ctx,p.x+at.x,p.y-10+at.y,2+3*k,i%3 ? '#8ee6ff' : i ? '#ffe3a1' : '#dff8ff');
+    }
   }
   ctx.restore();
 }
@@ -1111,7 +1127,25 @@ export function render() {
     if (!own) return;
     ctx.globalAlpha = own;
     const a = Math.max(0, ef.life / ef.maxLife);
-    if (ef.type==='gem_ground' || ef.type==='gem_arc' || ef.fissure) {
+    if (ef.type==='hive_pulse') {
+      const r = ef.r*(1-.7*a*a);
+      ctx.save();
+      ctx.globalAlpha = own*a;
+      ctx.fillStyle = '#7c3aed33';
+      ctx.strokeStyle = ef.color;
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(ef.x,ef.y,r,0,2*Math.PI); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#67e8f9';
+      for (let j=0;j<5;j++) {
+        const q = j*Math.PI*.4+ef.x;
+        ctx.beginPath();
+        ctx.moveTo(ef.x+r*.25*Math.cos(q),ef.y+r*.25*Math.sin(q));
+        ctx.lineTo(ef.x+r*.6*Math.cos(q+.18),ef.y+r*.6*Math.sin(q+.18));
+        ctx.lineTo(ef.x+r*Math.cos(q-.08),ef.y+r*Math.sin(q-.08));
+        ctx.stroke();
+      }
+      ctx.restore();
+    } else if (ef.type==='gem_ground' || ef.type==='gem_arc' || ef.fissure) {
       ctx.save();
       ctx.translate(ef.x,ef.y);
       const arc=ef.type==='gem_arc', width=arc?ef.width:2*Math.PI;
@@ -1637,6 +1671,7 @@ export function render() {
     });
   }
 
+  drawSacredWisps(own);
   drawBrandsTotems(ctx,null,stHero);
   // 8) Directional Illustrated Projectiles, Particles & Floaters
   runtime.projectiles.forEach(pr => {

@@ -7,7 +7,7 @@ import { AURAS, HERALD_SKILLS, gearSkillLevel, SKILLS } from '../data/skills';
 import { SUPPORT_GEMS, acceptsMedium, isSupportCompatible } from '../data/supports';
 import { clearBladeVortex, nextItemUid, runtime, state } from './store';
 
-export const gemDefinitions = { active: SKILLS, support: SUPPORT_GEMS, aura: AURAS, auraSupport: AURA_SUPPORTS };
+export const gemDefinitions = { active: SKILLS, support: SUPPORT_GEMS, aura: Object.fromEntries(Object.entries(AURAS).filter(([,a]) => !a.itemOnly)) as typeof AURAS, auraSupport: AURA_SUPPORTS };
 export type ShopKind = keyof typeof gemDefinitions;
 
 export function createGem(kind: ShopKind, gemId: string, level = 1): GemItem {

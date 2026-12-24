@@ -268,7 +268,8 @@ export function court(ready: () => void): Court {
     p[2] = L;
   });
   const isle = new THREE.Group();
-  isle.add(cliff(fr, L + 1, 90, 0, -520, { lean: 0.34, rough: 1.9, color: '#6a6f78' }));
+  const crag = cliff(fr, L + 1, 90, 0, -520, { lean: 0.34, rough: 1.9, color: '#6a6f78' });
+  isle.add(crag);
   const far = church(0.36, true);
   far.scale.setScalar(0.36);
   far.position.set(6, -2, 40);
@@ -276,7 +277,7 @@ export function court(ready: () => void): Court {
   isle.add(far);
   const ik = kit();
   ik.add(rock, '#6c7178', new THREE.CircleGeometry(178, 64).rotateX(-PI / 2), 0, -6, 0);
-  for (let i = 0; i < 26; i++) ik.add(m.trim, '#a09a8c', G.box(40, 6, 10, 1), -52 - i * 5 + 20 * sin(i * 0.35), -4 - i * 8.6, 150 + i * 5.4, 0.25);
+  descend(ik, m.trim, rock, crag);
   isle.add(ik.finish());
   isle.position.set(FX, 70, FZ);
   add(isle);
@@ -401,4 +402,27 @@ export function court(ready: () => void): Court {
     },
   };
   return built;
+}
+
+/** Stairs from the door of the far sanctuary. They follow its cliff down and round to the back, so nobody sees where they end. */
+function descend(k, stone, rock, crag) {
+  const p = crag.geometry.attributes.position, face = [];
+  for (let i = 0; i < p.count; i++) face.push([atan2(p.getX(i), p.getZ(i)), p.getY(i), hypot(p.getX(i), p.getZ(i))]);
+  const path = [];
+  for (let a = -0.1, y = -3; a < 2.7; y -= 6.6) {
+    // How far the rock reaches out beside and just above the step.
+    let r = 0;
+    for (const [b, h, out] of face) if (Math.abs(b - a) < 0.07 && h > y - 14 && h < y + 34 && out > r) r = out;
+    path.push([a, y, r]);
+    a += 13.5 / r;
+  }
+  // Paving from the door to the first step.
+  const [a0, , r0] = path[0];
+  for (let out = 96; out < r0; out += 15) k.add(stone, '#a09a8c', G.box(46, 5, 13.5, 1), sin(a0) * out, 0, cos(a0) * out, a0);
+  path.forEach(([a, y], i) => {
+    const near = path.slice(Math.max(0, i - 5), i + 6), r = near.reduce((sum, q) => sum + q[2], 0) / near.length;
+    const put = (mat, color, w, h, deep, out, up) => k.add(mat, color, G.box(w, h, deep, 1), sin(a) * out, y + up, cos(a) * out, a);
+    put(stone, '#a09a8c', 15.5, 4, 76, r - 16, 0);
+    put(rock, '#6c7178', 17, 34, 70, r - 17, -19);
+  });
 }

@@ -11,6 +11,7 @@
 - `homeCam` blends the camera of the hideout between a low view over the sea (0) and the angle of
   the maps (1). The default is 0. The hideout also keeps a zoom of its own (`cam.homeZoom`, saved as
   `homeZoom`), which starts pulled back. Maps always use their own angle and zoom.
+- `courtCam` is the same blend for the Court of Destiny. It is independent of `homeCam` and starts at 1.
 - `attacks` fades the player's own attacks in both renderers. Tag every visual a player attack
   adds to `runtime.effects` or `runtime.particles` with `mine: true`. Leave enemy and
   encounter visuals untagged so danger always stays fully visible.

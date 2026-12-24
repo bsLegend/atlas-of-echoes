@@ -37,7 +37,8 @@ export function enterArcana(){
   for(let y=2;y<size-2;y++) for(let x=2;x<size-2;x++)
     if(Math.hypot(x-13,y-13)<11.6) grid[y*size+x]=1;
   const tier=Math.min(16,Math.max(1,state.maxTierUnlocked));
-  const arena:Arena={x:center,y:center,index:0,chests:path.chests,deaths:0,phase:path.chests.length?'ready':'finished',protection:0};
+  const chests=[...path.chests].sort((a,b)=>a-b);
+  const arena:Arena={x:center,y:center,index:0,chests,deaths:0,phase:chests.length?'ready':'finished',protection:0};
   delete book().path;
   Object.assign(runtime,{
     mode:'map',biome:BIOMES.find(b=>b.id==='crimson_temple'),mapTier:tier,monsterLevel:state.level+2*(tier-1),

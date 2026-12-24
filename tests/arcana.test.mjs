@@ -2,7 +2,7 @@ import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'vite';
 
-const el={getContext:()=>({}),classList:{add(){},remove(){},toggle(){}},style:{},dataset:{},addEventListener(){}};
+const el={getContext:()=>({}),classList:{add(){},remove(){},toggle(){},contains(){return false;}},style:{},dataset:{},addEventListener(){}};
 globalThis.document={getElementById:()=>el,createElement:()=>el,addEventListener(){},documentElement:el};
 globalThis.window={addEventListener(){}};
 const server=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,ws:false},optimizeDeps:{noDiscovery:true}});
@@ -11,7 +11,7 @@ const load=path=>server.ssrLoadModule('/src/'+path+'.ts');
 const {courtPedestals,newPath,restoreArcana,useCard,ended,dice,choices,chestMultiplier}=await load('data/arcana');
 const {runtime:r,setState}=await load('state/store');
 const {createNewSave}=await load('state/save');
-const {scatter,current,warded,tarotDeath,reviveArcana,interactArcana,updateArcana}=await load('engine/leagues/arcana');
+const {book,enterArcana,scatter,current,warded,tarotDeath,reviveArcana,interactArcana,updateArcana}=await load('engine/leagues/arcana');
 const {getLeagueBonuses}=await load('engine/leagues/shared');
 
 function path(hand=[]){
@@ -320,4 +320,38 @@ test('the Emperor keeps the center and both ends of his rotating diameter hit',(
     assert.deepEqual([m.x,m.y],[t.x,t.y]);
     assert.equal(t.next>0,sign!==0);
   }
+});
+
+test('Court of Destiny displays and opens chests in ascending rarity order starting from Green',()=>{
+  if(!globalThis.localStorage){
+    const store=new Map();
+    globalThis.localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k)};
+  }
+  setState(createNewSave('berserker'));
+  const p=newPath();
+  p.pos=75;
+  p.chests=[5,2,0,4,1,3,0];
+  book().path=p;
+  r.mode='hideout';
+  enterArcana();
+  const arena=current().arena;
+  assert.deepEqual(arena.chests,[0,0,1,2,3,4,5]);
+  assert.equal(arena.index,0);
+  assert.equal(arena.phase,'ready');
+  // Green (0) -> Green (0) -> Blue (1) open directly with zero trials
+  for(const expectedIndex of [0,1,2]){
+    assert.equal(arena.index,expectedIndex);
+    assert.equal(arena.phase,'ready');
+    assert.ok(interactArcana(true));
+    assert.equal(arena.phase,'reward');
+    assert.equal(current().trials.length,0);
+    r.player.x=arena.x;r.player.y=arena.y;
+    assert.ok(interactArcana(true));
+  }
+  // Purple (2) starts next with 1 trial
+  assert.equal(arena.index,3);
+  assert.equal(arena.chests[arena.index],2);
+  assert.ok(interactArcana(true));
+  assert.equal(arena.phase,'fight');
+  assert.equal(current().trials.length,1);
 });

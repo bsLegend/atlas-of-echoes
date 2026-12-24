@@ -260,6 +260,18 @@ function activate(face,arena=false,mapTier=1,mapStats={}){
   return t;
 }
 
+test('Notes stack to 90 and full stacks still allow card rewards',ctx=>{
+  assert.equal(restoreArcana({notes:91}).notes,90);
+  ctx.mock.method(Math,'random',()=>.1);
+  for(const notes of [89,90]){
+    const t=activate('Magician');
+    book().notes=notes;
+    tarotDeath(t.mobs.find(m=>m.large));
+    assert.equal(book().notes,90);
+    assert.equal(book().hand.length,1);
+  }
+});
+
 test('Magician scatters four separated hats with one large target',ctx=>{
   const random=ctx.mock.method(Math,'random',()=>.25);
   const hats=()=>activate('Magician').mobs;

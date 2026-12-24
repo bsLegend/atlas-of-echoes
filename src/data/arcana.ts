@@ -1,5 +1,6 @@
 export const ARCANA_DAMAGE_TIER = 17; // Deep Echo damage in both maps and the Court.
-export const TAROT_PATH_COST: number = 1; // Temporary testing cost. Normally 30 Notes.
+export const TAROT_PATH_COST: number = 30;
+export const MAX_ARCANA_NOTES = 90;
 // Local to the Court centre. Angles start at the far side of the table.
 export const courtAngle=.51;
 export const pedestalWidth=114;
@@ -47,7 +48,7 @@ export function restoreArcana(raw:Partial<ArcanaSave>):ArcanaSave {
   const validCard=(s:string)=>dice.includes(s)||suits.slice(1,5).includes(s);
   const a:ArcanaSave={
     hand:Array.isArray(raw?.hand)?raw.hand.filter(validCard).slice(0,10):[],
-    notes:Number.isSafeInteger(raw?.notes)?Math.max(0,raw.notes):0
+    notes:Number.isSafeInteger(raw?.notes)?Math.min(MAX_ARCANA_NOTES,Math.max(0,raw.notes)):0
   };
   const p=raw?.path;
   if(p && Number.isInteger(p.pos)&&p.pos>=-1&&p.pos<=75 &&

@@ -1,4 +1,4 @@
-import { ARCANA_DAMAGE_TIER, TAROT_PATH_COST, chestLootRolls, chestMultiplier, chestTrials, dice, faces, pick, randomCard, upgradeCard, ended, suits } from '../../data/arcana';
+import { ARCANA_DAMAGE_TIER, MAX_ARCANA_NOTES, TAROT_PATH_COST, chestLootRolls, chestMultiplier, chestTrials, dice, faces, pick, randomCard, upgradeCard, ended, suits } from '../../data/arcana';
 import { runtime, state } from '../../state/store';
 import { saveGame } from '../../state/save';
 import { showLootBanner, updateHUD } from '../../ui/hud';
@@ -218,8 +218,11 @@ function completeTrial(t:Trial){
   t.done=true;
   if(current()?.arena) return;
   const b=book();
-  b.notes++;
-  let msg='+1 Note of Arcana · '+b.notes+'/'+TAROT_PATH_COST;
+  let msg='Tarot Trial complete';
+  if(b.notes<MAX_ARCANA_NOTES){
+    b.notes++;
+    msg='+1 Note of Arcana · '+b.notes+'/'+TAROT_PATH_COST;
+  }
   const lb=getLeagueBonuses();
   function deal(chance:number,draw:()=>string){
     if(b.hand.length>=10 || !chance || Math.random()>=chance) return;

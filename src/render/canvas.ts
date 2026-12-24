@@ -2,7 +2,7 @@ import { Engine3D } from './engine3d';
 
 import { savePrefs } from '../state/save';
 
-import { runtime } from '../state/store';
+import { runtime, usesHomeCamera } from '../state/store';
 
 
 
@@ -20,8 +20,8 @@ export function resizeCanvas() {
   if (typeof Engine3D !== 'undefined' && Engine3D.active) Engine3D.resize();
 }
 
-/** The hideout keeps a zoom of its own and can pull back further than maps. */
-export function setCameraZoom(z, home = runtime.mode === 'hideout') {
+/** The hideout shares its zoom with the Court and can pull back further than maps. */
+export function setCameraZoom(z, home = usesHomeCamera()) {
   const clamped = Math.max(home ? 0.42 : 0.55, Math.min(1.85, Number(z) || 1));
   if (home) runtime.cam.homeZoom = clamped;
   else runtime.cam.targetZoom = clamped;
@@ -29,7 +29,7 @@ export function setCameraZoom(z, home = runtime.mode === 'hideout') {
 }
 
 export function adjustCameraZoom(deltaY) {
-  const cur = (runtime.mode === 'hideout' ? runtime.cam.homeZoom : runtime.cam.targetZoom) || 1;
+  const cur = (usesHomeCamera() ? runtime.cam.homeZoom : runtime.cam.targetZoom) || 1;
   const factor = deltaY < 0 ? 1.12 : (1 / 1.12);
   const z = setCameraZoom(cur * factor);
   savePrefs();

@@ -21,16 +21,9 @@ export function chestMultiplier(rank:number,roll:number){
 export const upgradeCard = () => pick(['Blue','Blue','Purple','Purple','Gold','Red']);
 export const randomCard = () => Math.random()<.54 ? pick(dice) : upgradeCard();
 export function newPath(ascend=0){
-  // Sample two blanks per row without replacement, excluding Finish.
-  let blanks=0;
   const tiles = Array.from({length:76},(_,i)=>{
     if(i===75) return 'Finish';
-    if(i%4===0) blanks=2;
-    const remaining=Math.min(4-i%4,75-i);
-    if(Math.random()<blanks/remaining){
-      blanks--;
-      return '';
-    }
+    if(Math.random()<.5) return '';
     // Keep the relative weights of traps, hearts, cards and chests.
     const r=Math.random()*.83;
     if(r<.13) return 'Trap';

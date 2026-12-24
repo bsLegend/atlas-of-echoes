@@ -136,6 +136,10 @@ const createRuntime = (): RuntimeState => ({
 
 export const runtime = createRuntime();
 
+export function usesHomeCamera() {
+  return runtime.mode === 'hideout' || !!runtime.leagues?.arcana?.arena;
+}
+
 export function resetCharacterRuntime() {
   const { cam, minimapZoom, minimapOpacity } = runtime;
   // Preserve the shared object identity while removing dynamically added fields.

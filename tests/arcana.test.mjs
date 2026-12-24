@@ -51,24 +51,47 @@ test('all Court pedestals block walking and movement skills even when empty',asy
   assert.ok(isWalkable(center+first.x,center+first.z));
 });
 
-test('each Tarot row has two empty landings and Finish stays on the last tile',ctx=>{
-  const random=ctx.mock.method(Math,'random',()=>0);
-  for(const roll of [0,.999]){
-    random.mock.mockImplementation(()=>roll);
-    const p=newPath(1);
-    assert.equal(p.tiles[75],'Finish');
-    for(let i=0;i<75;i+=4){
-      const row=p.tiles.slice(i,Math.min(i+4,75));
-      assert.equal(row.filter(tile=>tile==='').length,2);
-      assert.equal(row[roll===0?0:row.length-1],'');
-    }
-    const a=restoreArcana({path:p,notes:0,hand:[]});
-    p.die=p.tiles.indexOf('')+1;
-    useCard(a,-1);
-    assert.equal(p.pos,roll===0?0:2);
-    assert.equal(p.hp,2);
-    assert.deepEqual(p.chests,[]);
-    assert.deepEqual(a.hand,[]);
+test('Tarot tiles roll independently and Finish stays on the last tile',ctx=>{
+  const rolls=[.49,.49,.49,.49, .5,0,.5,0,.5,0,.5,0, .49,.5,0,.49,.49];
+  ctx.mock.method(Math,'random',()=>rolls.shift()??0);
+  const p=newPath();
+  assert.equal(p.tiles.length,76);
+  assert.deepEqual(p.tiles.slice(0,12),[
+    '','','','',
+    'Trap','Trap','Trap','Trap',
+    '','Trap','',''
+  ]);
+  assert.equal(p.tiles[75],'Finish');
+  const a=restoreArcana({path:p,notes:0,hand:[]});
+  useCard(a,-1);
+  assert.equal(p.pos,0);
+  assert.equal(p.hp,2);
+  assert.deepEqual(p.chests,[]);
+  assert.deepEqual(a.hand,[]);
+});
+
+test('Court and hideout share camera settings without changing map zoom',async()=>{
+  const {usesHomeCamera}=await load('state/store');
+  const {setCameraZoom}=await load('render/canvas');
+  const cam={...r.cam};
+  try {
+    scatter([]);
+    r.mode='map';
+    setCameraZoom(1.2);
+    assert.equal(usesHomeCamera(),false);
+    current().arena={phase:'fight'};
+    assert.ok(usesHomeCamera());
+    setCameraZoom(.44);
+    assert.equal(r.cam.homeZoom,.44);
+    assert.equal(r.cam.targetZoom,1.2);
+    scatter([]);
+    assert.equal(usesHomeCamera(),false);
+    r.mode='hideout';
+    assert.ok(usesHomeCamera());
+  } finally {
+    Object.assign(r.cam,cam);
+    r.mode='map';
+    scatter([]);
   }
 });
 

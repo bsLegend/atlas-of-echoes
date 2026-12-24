@@ -63,7 +63,7 @@ import { actionSpeed, legacyScorch, taken } from './ailments';
 import { prepareDamage, resolveAilments } from './damagePipeline';
 import { avoidsSlow, AILMENT_BASE, computeSkillCastParams, computeSkillDamageBreakdown, computeWinterOrbFireRate, getElemBaseDmg, getPlayerStats, scaleDmgMap, WINTER_ORB_BASE_AOE, winterOrbLineStep, winterOrbMaxStages } from '../state/stats';
 
-import { runtime, state } from '../state/store';
+import { runtime, state, usesHomeCamera } from '../state/store';
 
 import { recomputeDummyDps, resetDummyDps, updateBarsHUD, updateDropFeed, updateHUD, useFlask } from '../ui/hud';
 
@@ -1525,7 +1525,7 @@ export function update(dt) {
     }
   }
 
-  const lean = gazeView(), wanted = (runtime.mode === 'hideout' ? runtime.cam.homeZoom : runtime.cam.targetZoom) || 1;
+  const lean = gazeView(), wanted = (usesHomeCamera() ? runtime.cam.homeZoom : runtime.cam.targetZoom) || 1;
   runtime.cam.zoom = (runtime.cam.zoom || 1) + (wanted + (Math.min(wanted, .46) - wanted) * lean - (runtime.cam.zoom || 1)) * Math.min(1, dt * 12);
   const camZ = runtime.cam.zoom || 1;
   runtime.cam.x = p.x - (canvas.width / 2) / camZ;

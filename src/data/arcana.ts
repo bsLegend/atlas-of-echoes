@@ -50,6 +50,14 @@ export function restoreArcana(raw:Partial<ArcanaSave>):ArcanaSave {
 }
 export const ended = (p:Path) => p.hp<=0 || p.pos===75;
 export const choices = (card:string) => card==='?' ? [1,2,3,4,5,6] : card.split(',').map(Number);
+export function landing(p:Path,step:number){
+  if(ended(p)||!Number.isInteger(step)||(p.pos<0&&step<0)) return null;
+  const to=Math.max(0,Math.min(75,p.pos+step));
+  return to===p.pos?null:to;
+}
+export function fatalTrap(p:Path,space:number|null){
+  return p.hp===1 && space!=null && p.tiles[space]==='Trap';
+}
 export function upgradeSlot(chests:number[],tier:number){
   for(let rank=tier;rank>=0;rank--){
     const slot=chests.indexOf(rank);
@@ -66,11 +74,10 @@ export function useCard(a:ArcanaSave, index:number, move?:number){
     if(slot<0) return;
     p.chests[slot]++;
   } else {
-    if(ended(p)) return;
     const step=index===-1?p.die:move;
     if(index!==-1 && (!dice.includes(card)||!choices(card).includes(step))) return;
-    const to=Math.max(0,Math.min(75,p.pos+step));
-    if(to===p.pos || (p.pos<0 && step<0)) return;
+    const to=landing(p,step);
+    if(to==null) return;
     p.pos=to;
     if(index===-1) p.die=roll();
     const tile=p.tiles[to];

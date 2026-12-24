@@ -57,6 +57,27 @@
 .acFlourish.flip { transform: scaleX(-1); }
 #modal-arcana button { padding: 7px 14px; }
 
+.acExhausted {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 6px 12px;
+  border-block: 1px solid #ec617b;
+  background: linear-gradient(90deg, #270a1d66, #67182ff5, #270a1d66);
+  color: #ffe2dd;
+  line-height: 1.4;
+}
+.acExhausted b { display: block; font: bold 18px Cinzel, Georgia, serif; color: #ffb8bf; }
+.acExhausted .acToken { flex: none; filter: drop-shadow(0 0 8px #f63862aa); }
+.acExhausted + .acMain .here strong { border-color: #ff758c; color: #ffadb6; }
+@media (max-width: 640px) {
+  .acExhausted { font-size: 11px; gap: 6px; }
+  .acExhausted b { font-size: 15px; }
+}
+
 /* Main Board & Subtle Celestial Backdrop */
 .acMain {
   position: relative;
@@ -171,6 +192,9 @@
   pointer-events: none;
   animation: acPulse 1.65s ease-in-out infinite alternate;
 }
+.acTile.acFatal .floor { filter: hue-rotate(165deg) drop-shadow(0 0 14px #ff204a); }
+.acTile.acFatal::before { background: linear-gradient(transparent, #ff204aaa); }
+.acTile.acFatal::after { box-shadow: 0 0 24px #ff204a; }
 @keyframes acPulse { to { opacity: 0.3; transform: scale(0.9); } }
 @keyframes acBeam { to { opacity: 0.45; } }
 
@@ -486,6 +510,16 @@
   gap: 5px;
   animation: arcChoiceIn .2s ease-out calc(var(--order) * 35ms) backwards;
 }
+#modal-arcana .acOptions button.acFatal,
+#modal-arcana .acChoice.acFatal {
+  color: #ffced2;
+  background: linear-gradient(#651830, #320d23);
+  border-color: #ff798f;
+  box-shadow: inset 0 0 12px #fa375833, 0 0 10px #fd315855;
+}
+.acChoice.acFatal small { position: relative; font-weight: bold; line-height: 1; }
+.acChoice.acFatal .acIsoDie { max-height: 7dvh; }
+.acChoice.acFatal .acDiceArt { min-height: 0; }
 .acChoice .acIsoDie { width: min(17vw, 64px); height: auto; }
 .acChoice b { font: bold 22px Georgia, serif; color: #ffe7a4; text-shadow: 0 2px 4px #060616; }
 @keyframes arcChoiceIn {

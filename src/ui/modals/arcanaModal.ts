@@ -1,8 +1,9 @@
-import { TAROT_PATH_COST,choices,dice,ended,newPath,pick,suits,upgradeSlot,useCard,type Path } from '../../data/arcana';
+import { TAROT_PATH_COST,choices,dice,ended,fatalTrap,landing,newPath,pick,suits,upgradeSlot,useCard,type Path } from '../../data/arcana';
 import { book,enterArcana } from '../../engine/leagues/arcana';
 import { getLeagueBonuses } from '../../engine/leagues/shared';
 import { runtime } from '../../state/store';
 import { saveGame } from '../../state/save';
+import { openConfirmPopup } from './confirmPopup';
 import { closeModal } from './modalManager';
 import '../../styles/arcana.css';
 
@@ -137,8 +138,9 @@ function routeSvg(){
 function board(p:Path,targets:number[]){
   const tiles=Array.from({length:77},(_,idx)=>{
     const i=idx-1,{x,y}=xy(i),here=p.pos===i,next=targets.includes(i);
-    const item=here?token(14,'Your position','hero')+`<strong>${token(6,'Lives')} ${p.hp}</strong>`:art(p.tiles[i]);
-    return `<div class="acTile ${here?'here':next?'landing':''}" style="left:${x}px;top:${y}px;z-index:${Math.round(y)}">
+    const fatal=next&&fatalTrap(p,i);
+    const item=here?token(14,'Your position','hero')+`<strong>${token(p.hp?6:7,'Lives')} ${p.hp}</strong>`:art(p.tiles[i]);
+    return `<div class="acTile ${here?'here':fatal?'landing acFatal':next?'landing':''}" style="left:${x}px;top:${y}px;z-index:${Math.round(y)}">
       ${token(here||next?13:12,'','floor')}<div>${item}</div></div>`;
   }).join('');
   return `<div class="acBoard">${routeSvg()}${tiles}</div>`;
@@ -189,10 +191,14 @@ function moveToken(root:HTMLElement,from:number,to:number){
   root.querySelector('.acDie .acIsoDie')?.animate([{rotate:'-150deg',scale:.55},{rotate:'0deg',scale:1}],{duration:350});
 }
 
-function movePicker(index:number,moves:number[]){
-  const cards=moves.map((n,i)=>button('play '+index+' '+n,
-    art(String(n),true)+'<b>'+(n>0?'+':'')+n+'</b>',false,'acCard acChoice',
-    'aria-label="Move '+n+'" style="--order:'+i+'"')).join('');
+function movePicker(index:number,moves:number[],p:Path){
+  const cards=moves.map((n,i)=>{
+    const fatal=fatalTrap(p,landing(p,n));
+    const label=art(String(n),true)+'<b>'+(n>0?'+':'')+n+'</b>';
+    return button('play '+index+' '+n,label+(fatal?'<small>Last life</small>':''),false,
+      'acCard acChoice'+(fatal?' acFatal':''),
+      'aria-label="Move '+n+(fatal?', lose last life':'')+'" style="--order:'+i+'"');
+  }).join('');
   return '<dialog id="arcMovePicker" class="tl-panel" aria-labelledby="arcMoveTitle">'+
     '<h3 class="font-arpg" id="arcMoveTitle">Choose your move</h3>'+
     '<div class="acChoices">'+cards+'</div>'+button('cancel','Cancel')+'</dialog>';
@@ -203,8 +209,10 @@ export function renderArcana(selected=-1,gifts=0,from?:number){
   const root=document.getElementById('modal-arcana');
   const handScroll=root.querySelector('.acHand')?.scrollLeft??0;
   const moves=dice.includes(card)?choices(card):[];
-  const targets=!p||done?[]:(moves.length?moves:[p.die])
-    .filter(n=>n>0||p.pos>0).map(n=>Math.max(0,Math.min(75,p.pos+n))).filter(i=>i!==p.pos);
+  const targets=p?(moves.length?moves:[p.die]).map(n=>landing(p,n)).filter(i=>i!=null):[];
+  const fatal=moves.length===1 && targets.length===1 && fatalTrap(p,targets[0]);
+  const banner=p?.hp===0?'<div class="acExhausted" role="alert">'+token(7)+
+    '<div><b>No lives left</b><span>Your path has ended. You can still upgrade chests before entering the Court.</span></div></div>':'';
   const controls=runtime.mode!=='hideout'?'<span class="acHint">Return to the hideout to play.</span>':
     !p?button('start','Begin · '+costLabel,b.notes<TAROT_PATH_COST,'acBegin'):done?button('arena','Enter Court',false,'acBegin') :
       button('roll',die(String(p.die),46)+'<span>Move '+p.die+'</span>',false,'acDie');
@@ -223,16 +231,17 @@ export function renderArcana(selected=-1,gifts=0,from?:number){
   if(card){
     const label=moves.length?(moves.length>1?'Choose move':'Move '+moves[0]):
       target==null?'No eligible chest':'Upgrade '+suits[target]+' → '+suits[target+1];
-    options=button(play,label,!playable);
+    options=button(play,fatal?label+' (last life)':label,!playable,fatal?'acFatal':'');
     options+=button('discard '+selected,'Discard');
   }
   root.innerHTML=`<header><span>${p?'Space '+(p.pos+1)+' / 76':b.notes+' Notes of Arcana'}</span>
     <div class="acTitleWrap">${headerFlourish()}<h2 id="arcTitle" class="font-arpg">Tarot Path</h2>${headerFlourish(true)}</div>
     <button class="arpg-btn" data-action="close-modal">Close [Esc]</button></header>
+    ${banner}
     <div class="acMain">${p?gallery(p)+'<section class="acScroll">'+board(p,targets)+'</section>':intro(b.notes)}</div>
-    <footer><div class="acOptions">${options|| (done?'Make your final upgrades. Entering the Court spends this path.': p?'Select a card, then click it again to play.':'Keep a free slot for each starting die from Lucia.')}</div>
+    <footer><div class="acOptions">${options|| (done?'Entering the Court spends this path.': p?'Select a card, then click it again to play.':'Keep a free slot for each starting die from Lucia.')}</div>
     <div class="acTray"><span class="acHandPlaque"><b>Hand</b><em>${b.hand.length} / 10</em></span><div class="acHand">${hand}</div>${controls}</div></footer>
-    ${playable&&moves.length>1?movePicker(selected,moves):''}`;
+    ${playable&&moves.length>1?movePicker(selected,moves,p):''}`;
   root.querySelector('.acHand').scrollLeft=handScroll;
   root.querySelector<HTMLButtonElement>('.acActive')?.focus({preventScroll:true});
   if(p){
@@ -261,7 +270,24 @@ export function arcanaAction(arg:string){
   } else if(action==='arena'&&b.path&&ended(b.path)){
     closeModal();enterArcana();return;
   } else if(action==='discard') b.hand.splice(+i,1);
-  else if(action==='play') useCard(b,+i,+n);
-  else if(action==='roll') useCard(b,-1);
+  else if(action==='play'){
+    const p=b.path;
+    if(!p) return;
+    const play=()=>{
+      useCard(b,+i,+n);
+      saveGame();
+      renderArcana(-1,0,from);
+    };
+    const to=landing(p,+n);
+    if(fatalTrap(p,to)){
+      return openConfirmPopup({
+        title:'Lose your last life?',
+        message:'Space '+(to+1)+' has a trap. Playing this card will cost your last life and end the Tarot Path. Play it anyway?',
+        danger:true,
+        onConfirm:play
+      });
+    }
+    return play();
+  } else if(action==='roll') useCard(b,-1);
   saveGame();renderArcana(-1,gifts,from);
 }

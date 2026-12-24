@@ -8,7 +8,7 @@ globalThis.window={addEventListener(){}};
 const server=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,ws:false},optimizeDeps:{noDiscovery:true}});
 after(()=>{ clearTimeout(el._t); return server.close(); });
 const load=path=>server.ssrLoadModule('/src/'+path+'.ts');
-const {courtPedestals,newPath,restoreArcana,useCard,ended,dice,choices,chestMultiplier}=await load('data/arcana');
+const {courtPedestals,newPath,restoreArcana,useCard,ended,landing,fatalTrap,dice,choices,chestMultiplier}=await load('data/arcana');
 const {runtime:r,setState}=await load('state/store');
 const {createNewSave}=await load('state/save');
 const {book,enterArcana,scatter,current,sceneTrials,warded,tarotDeath,reviveArcana,interactArcana,updateArcana}=await load('engine/leagues/arcana');
@@ -93,6 +93,22 @@ test('Court and hideout share camera settings without changing map zoom',async()
     r.mode='map';
     scatter([]);
   }
+});
+
+test('last-life warnings follow the landing tile, including backward and clamped moves',()=>{
+  const a=path(['-6']),p=a.path;
+  p.tiles[0]='Trap';
+  assert.ok(!fatalTrap(p,landing(p,1)));
+  p.hp=1;
+  assert.ok(fatalTrap(p,landing(p,1)));
+  assert.ok(!fatalTrap(p,landing(p,2)));
+  assert.ok(!fatalTrap(p,landing(p,-1)));
+  assert.ok(!fatalTrap(p,landing(p,NaN)));
+  p.pos=3;
+  assert.ok(fatalTrap(p,landing(p,-6)));
+  useCard(a,0,-6);
+  assert.deepEqual([p.pos,p.hp,a.hand.length],[0,0,0]);
+  assert.equal(landing(p,1),null);
 });
 
 test('die resolves only the landing space, hearts and traps are consumed once',()=>{

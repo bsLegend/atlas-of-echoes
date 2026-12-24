@@ -50,7 +50,7 @@ export function jewelDetails(it:Item, ranges=false, groupedAffixes?:string) {
       text = text.replace('a random Keystone', `<strong class="text-amber-300">${keystone}</strong>`);
       lines.push(
         'Requires a connected non-cluster socket. Excludes the Keystone and jewel sockets. Cannot extend paths.',
-        'Refund or connect remote passives before removal. Cannot be Divined.');
+        'Refund or connect remote passives before removal.');
     } else if (def.bossOnly) lines.push('<span class="text-violet-200">Dropped only by the Cosmic Being in the Deep Echoes.</span>');
     lines.push(text, it.fx.startsWith('spectrum')?'Limit 3 Grand Spectrums':'Limit 1');
   }

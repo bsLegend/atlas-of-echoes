@@ -516,7 +516,7 @@ test('Chayula rolls Impossible Escape once at 25%, separately from guaranteed lo
       for (const ranges of [false,true]) {
         const details = jewelDetails(it,ranges);
         assert.ok(details.includes(`<strong class="text-amber-300">${nodes[it.escapeKeystone].name}</strong>`));
-        assert.doesNotMatch(details,/Chayula|Rift Domain|25%|Cosmic Being/);
+        assert.doesNotMatch(details,/Chayula|Rift Domain|25%|Cosmic Being|Cannot be Divined/);
       }
     }
   }

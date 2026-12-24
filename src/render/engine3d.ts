@@ -669,7 +669,7 @@ export const Engine3D = {
     this.air.vignette = runtime.mode === 'hideout' ? .3 : .45;
     fx.begin(t, dt, quality.tier.particles);
     actors.begin();
-    if (arena) this.destiny.update(t,dt,fx,arena.index);
+    if (arena) this.destiny.update(t,dt,fx,arena.index+Number(arena.phase==='reward'));
 
     // Snap the shadow map to its own texels so edges stay still while walking.
     const reach = home ? 1250 : z < .8 ? 1080 : z < 1.2 ? 760 : 520, shadowCam = this.dirLight.shadow.camera;

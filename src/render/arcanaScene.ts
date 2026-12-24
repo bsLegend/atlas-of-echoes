@@ -30,12 +30,14 @@ export function arcanaScene(place:Place,fx:Fx,time:number,dt:number){
   } else if(a?.phase==='reward'){
     const tier=a.chests[a.index]??0;
     const color=inks[tier];
-    const chest=place(('arcanaChest'+tier) as LeagueModel,a.x,a.y,126);
-    chest.position.y=0.5;
-    chest.rotation.set(0,-0.38,0);
-    animateArcanaChest(chest,time,99);
-    fx.seal(a.x,a.y,78,color,.75);
-    emitArcanaChestFx(fx,tier,a.x,0.5,a.y,time,dt,1.26,99);
+    for(const {x,y} of a.rewards){
+      const chest=place(('arcanaChest'+tier) as LeagueModel,x,y,126);
+      chest.position.y=0.5;
+      chest.rotation.set(0,-0.38,0);
+      animateArcanaChest(chest,time,99);
+      fx.seal(x,y,78,color,.75);
+      emitArcanaChestFx(fx,tier,x,0.5,y,time,dt,1.26,99);
+    }
   }
   for(const t of league.trials){
     for(const h of t.hazards){

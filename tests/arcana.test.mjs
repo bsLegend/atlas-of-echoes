@@ -107,14 +107,32 @@ test('all seventeen dice cards preserve the die and reject invalid choices',()=>
   assert.ok(ended(a.path));
 });
 
-test('one matching chest per upgrade, seven chest cap and ten card cap',()=>{
+test('upgrade cards prefer exact matches, then the closest lower rarity, even after Finish',()=>{
+  const a=path(['Gold','Gold','Blue','Blue']);
+  a.path.pos=75;
+  a.path.chests=[0,2,3,5];
+  useCard(a,0);
+  assert.deepEqual(a.path.chests,[0,2,4,5]);
+  useCard(a,0);
+  assert.deepEqual(a.path.chests,[0,3,4,5]);
+  useCard(a,0);
+  assert.deepEqual(a.path.chests,[1,3,4,5]);
+  useCard(a,0);
+  assert.deepEqual(a.path.chests,[2,3,4,5]);
+  a.hand=['Blue'];
+  useCard(a,0);
+  assert.deepEqual(a.hand,['Blue']);
+  assert.deepEqual(a.path.chests,[2,3,4,5]);
+});
+
+test('one chest per upgrade, seven chest cap and ten card cap',()=>{
   const a=path(['Blue','Purple','Gold','Red','Red']);
   a.path.chests=[0,1,1,1,1,1,1];
   a.path.tiles[1]='#5';
   useCard(a,-1);
   for(let i=0;i<5;i++) useCard(a,0);
-  assert.deepEqual(a.path.chests,[0,5,1,1,1,1,1]);
-  assert.deepEqual(a.hand,['Red']);
+  assert.deepEqual(a.path.chests,[0,5,2,1,1,1,1]);
+  assert.deepEqual(a.hand,[]);
   a.hand=Array(10).fill('1');
   a.path.tiles[2]='Gold';a.path.tiles[3]='Blue';
   useCard(a,0,1);
@@ -373,4 +391,46 @@ test('Court of Destiny displays and opens chests in ascending rarity order start
   assert.ok(interactArcana(true));
   assert.equal(arena.phase,'fight');
   assert.equal(current().trials.length,1);
+});
+
+test('Lucia replaces the original reward once and each copy opens separately',ctx=>{
+  const random=ctx.mock.method(Math,'random');
+  for(const [constellation,count] of [[0,2],[6,3]]){
+    const s=createNewSave('berserker');setState(s);
+    s.equippedLeaguePets=['lucia_arcana'];
+    s.petsOwned.lucia_arcana={constellation};
+    book().path={...newPath(),pos:75,chests:[1,2]};
+    r.mode='hideout';
+    enterArcana();
+    const a=current().arena;
+    interactArcana();
+    assert.equal(a.rewards.length,1);
+    const original=a.rewards[0];
+    random.mock.mockImplementationOnce(()=>.1);
+    assert.ok(interactArcana());
+    assert.equal(r.groundLoot.length,0);
+    assert.equal(a.rewards.length,count);
+    assert.ok(!a.rewards.includes(original));
+    assert.equal(new Set(a.rewards.map(c=>[c.x,c.y].join())).size,count);
+    Object.assign(r.player,{x:a.x,y:a.y});
+    updateArcana(.1);
+    assert.equal(a.rewards.length,count);
+    for(const chest of [...a.rewards].reverse()){
+      assert.equal(a.chests[a.index],1);
+      assert.equal(a.phase,'reward');
+      assert.ok(interactArcana(true,chest));
+      assert.ok(!a.rewards.includes(chest));
+    }
+    assert.equal(a.index,1);
+    assert.equal(a.phase,'ready');
+    assert.equal(a.rewards.length,0);
+    interactArcana();
+    for(const trial of current().trials) trial.done=true;
+    r.player.x+=90;
+    updateArcana(.1);
+    assert.equal(a.rewards.length,1);
+    random.mock.mockImplementationOnce(()=>.99);
+    assert.ok(interactArcana());
+    assert.equal(a.phase,'finished');
+  }
 });

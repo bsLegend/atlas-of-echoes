@@ -455,15 +455,15 @@ function drawLeagueMarkers(
   if (arena) {
     const iconSize=Math.round(size*.95);
     arena.chests.forEach((tier,i)=>{
-      if (i<arena.index) return;
+      if (i<arena.index+Number(arena.phase==='reward')) return;
       const slot=courtPedestals[i];
       if (!slot) return;
       const x=mapX(arena.x+slot.x), y=mapY(arena.y+slot.z);
       if (visible && !visible(x,y)) return;
       target.drawImage(arcanaChestIcon(tier),x-iconSize/2,y-iconSize/2,iconSize,iconSize);
     });
-    if (arena.phase==='reward') {
-      const x=mapX(arena.x), y=mapY(arena.y), rSize=Math.round(size*1.25);
+    for (const reward of arena.rewards) {
+      const x=mapX(reward.x), y=mapY(reward.y), rSize=Math.round(size*1.25);
       if (!visible || visible(x,y)) target.drawImage(arcanaChestIcon(arena.chests[arena.index]??0),x-rSize/2,y-rSize/2,rSize,rSize);
     }
   }

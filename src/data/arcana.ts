@@ -57,12 +57,19 @@ export function restoreArcana(raw:Partial<ArcanaSave>):ArcanaSave {
 }
 export const ended = (p:Path) => p.hp<=0 || p.pos===75;
 export const choices = (card:string) => card==='?' ? [1,2,3,4,5,6] : card.split(',').map(Number);
+export function upgradeSlot(chests:number[],tier:number){
+  for(let rank=tier;rank>=0;rank--){
+    const slot=chests.indexOf(rank);
+    if(slot>=0) return slot;
+  }
+  return -1;
+}
 export function useCard(a:ArcanaSave, index:number, move?:number){
   const p=a.path, card=a.hand[index];
   if(!p) return;
   const tier=suits.indexOf(card);
   if(tier>0){
-    const slot=p.chests.indexOf(tier);
+    const slot=upgradeSlot(p.chests,tier);
     if(slot<0) return;
     p.chests[slot]++;
   } else {

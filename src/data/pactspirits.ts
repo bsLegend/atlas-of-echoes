@@ -116,7 +116,7 @@ export const PACTSPIRITS = {
   },
   lucia_arcana: {
     id:'lucia_arcana', name:'Lucia, Fool of Fate', title:'Arcana Pactspirit', category:'league', league:'arcana', rarity:'legendary', imgExt:'png',
-    desc:'Start Tarot Path with an extra dice card. Each arena chest has a 24% chance to pay twice.',
+    desc:'Start Tarot Path with an extra dice card. Each original Court chest has a 24% chance to split into two of the same rarity when opened.',
     pal:{ hair:'#ede9fe', hairHi:'#ffffff', eyes:'#c084fc', skin:'#ede9fe', outfit:'#371460', accent:'#eab65d', motif:'crown' },
     mods:{}, milestones:{ c2:'24% double chest chance', c4:'24% double chest chance', c6:'4–5 map trials, two starting dice cards and 38% chance to triple arena chests' }
   },

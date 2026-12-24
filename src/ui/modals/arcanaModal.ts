@@ -1,4 +1,4 @@
-import { TAROT_PATH_COST,choices,dice,ended,newPath,pick,suits,useCard,type Path } from '../../data/arcana';
+import { TAROT_PATH_COST,choices,dice,ended,newPath,pick,suits,upgradeSlot,useCard,type Path } from '../../data/arcana';
 import { book,enterArcana } from '../../engine/leagues/arcana';
 import { getLeagueBonuses } from '../../engine/leagues/shared';
 import { runtime } from '../../state/store';
@@ -94,7 +94,7 @@ function art(v:string,inCard=false){
   if(v.startsWith('+')) return token(6,'Gain '+v[1]+' life')+'<em>'+v+'</em>';
   if(v==='Finish') return token(15,'Finish');
   const tier=suits.indexOf(v);
-  if(tier>=0) return token(7+tier,'Upgrade a '+v+' chest','upgrade');
+  if(tier>=0) return token(7+tier,'Upgrade a '+v+' or lower chest by one tier','upgrade');
   if(v==='?') return `<span class="acDiceArt">${die(v,inCard?50:46)}</span>`;
   const multi=v.includes(','), neg=v.startsWith('-');
   const label=multi?v.replaceAll(',','·'):neg?'':'';
@@ -165,7 +165,7 @@ function intro(notes:number){
   return `<div class="acIntro"><img src="./assets/pets/lucia_arcana.png" alt="Lucia, Fool of Fate">
     <article><small>✦ &nbsp; ARCANA &nbsp; ✦</small><h3>The Court of Destiny</h3>
     <p>Win Tarot Trials in maps to collect Notes of Arcana. Spend ${costLabel} of Arcana to enter the path with two lives.</p>
-    <p>Land on a chest to claim it. Match a card to its colour to upgrade it. Broken hearts cost one life.</p>
+    <p>Land on a chest to claim it. Cards upgrade a matching chest or the closest lower rarity by one tier. Broken hearts cost one life.</p>
     <p>Reach the final space or lose your last heart to fight for your chests. Five deaths end the arena.</p>
     <meter min="0" max="${TAROT_PATH_COST}" value="${Math.min(TAROT_PATH_COST,notes)}"></meter><small>Notes of Arcana · ${notes} / ${TAROT_PATH_COST}</small></article></div>`;
 }
@@ -205,8 +205,10 @@ export function renderArcana(selected=-1,gifts=0,from?:number){
   }).join('');
   let options='';
   if(card){
+    const tier=suits.indexOf(card);
+    const target=p?.chests[upgradeSlot(p.chests,tier)];
     options=dice.includes(card)?choices(card).map(n=>button('play '+selected+' '+n,'Move '+n,!p||done||p.pos<=0&&n<0)).join(''):
-      button('play '+selected,'Upgrade '+card+' → '+suits[suits.indexOf(card)+1],!p?.chests.includes(suits.indexOf(card)));
+      button('play '+selected,target==null?'No eligible chest':'Upgrade '+suits[target]+' → '+suits[target+1],target==null);
     options+=button('discard '+selected,'Discard');
   }
   root.innerHTML=`<header><span>${p?'Space '+(p.pos+1)+' / 76':b.notes+' Notes of Arcana'}</span>

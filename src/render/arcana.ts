@@ -78,11 +78,11 @@ export function drawArcana(projected:boolean){
     c.restore();
     a.chests.forEach((v,i)=>{
       const slot=courtPedestals[i];
-      if(i>=a.index) chest({x:a.x+slot.x,y:a.y+slot.z},v);
+      if(i>=a.index+Number(a.phase==='reward')) chest({x:a.x+slot.x,y:a.y+slot.z},v);
     });
   }
   if(a && a.phase!=='fight'){
-    if(a.phase==='reward') chest(a,a.chests[a.index],true);
+    if(a.phase==='reward') for(const reward of a.rewards) chest(reward,a.chests[a.index],true);
     if(a.phase==='ready') label(pos(a,50),'[F]  '+suits[a.chests[a.index]]+' Chest of Destiny');
   }
   for(const t of league.trials){

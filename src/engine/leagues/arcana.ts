@@ -20,7 +20,8 @@ function trial(at:Point,face=pick(faces)){
     warden:null as import("../../types").Enemy | null,shield:0,next:0,blastCooldown:0,hazards:[] as Hazard[],angle:0};
 }
 type Trial=ReturnType<typeof trial>;
-type Arena=Point & {chests:number[],index:number,deaths:number,phase:'ready'|'fight'|'reward'|'finished',protection:number};
+type Reward=Point & {copy?:boolean};
+type Arena=Point & {rewards:Reward[],chests:number[],index:number,deaths:number,phase:'ready'|'fight'|'reward'|'finished',protection:number};
 export interface Arcana { trials:Trial[],arena?:Arena }
 export const book=()=>state.arcana ??= {notes:0,hand:[]};
 export const current=()=>runtime.leagues?.arcana;
@@ -38,7 +39,7 @@ export function enterArcana(){
     if(Math.hypot(x-13,y-13)<11.6) grid[y*size+x]=1;
   const tier=Math.min(16,Math.max(1,state.maxTierUnlocked));
   const chests=[...path.chests].sort((a,b)=>a-b);
-  const arena:Arena={x:center,y:center,index:0,chests,deaths:0,phase:chests.length?'ready':'finished',protection:0};
+  const arena:Arena={x:center,y:center,index:0,chests,rewards:[],deaths:0,phase:chests.length?'ready':'finished',protection:0};
   delete book().path;
   Object.assign(runtime,{
     mode:'map',biome:BIOMES.find(b=>b.id==='crimson_temple'),mapTier:tier,monsterLevel:state.level+2*(tier-1),
@@ -70,7 +71,8 @@ export function reviveArcana(){
 }
 function startChest(a:Arena){
   const count=Math.max(0,a.chests[a.index]-1),pool=faces.filter(face=>face!=='Hanged Man');
-  a.phase=count?'fight':'reward';
+  if(count) a.phase='fight';
+  else revealReward(a);
   current().trials=Array.from({length:count},(_,i)=>{
     const face=pick(pool);
     pool.splice(pool.indexOf(face),1);
@@ -80,25 +82,49 @@ function startChest(a:Arena){
   });
   if(count) notice(current().trials.map(t=>'The '+t.face).join(' · '));
 }
-function collect(a:Arena){
-  const tier=a.chests[a.index++], {arcanaLoot,arcanaRank,arcanaRarity=0}=getLeagueBonuses();
-  const mult=chestMultiplier(arcanaRank,Math.random());
+function revealReward(a:Arena){
+  a.phase='reward';
+  a.rewards=[{x:a.x,y:a.y}];
+}
+function collect(a:Arena,chest:Reward){
+  const tier=a.chests[a.index], {arcanaLoot,arcanaRank,arcanaRarity=0}=getLeagueBonuses();
+  if(!chest.copy && arcanaRank){
+    const count=chestMultiplier(arcanaRank,Math.random());
+    if(count>1){
+      a.rewards=Array.from({length:count},(_,i)=>({
+        ...offset(a,i*2*Math.PI/count-(count===3?Math.PI/2:0),116),copy:true
+      }));
+      notice('Lucia · '+count+' '+suits[tier]+' Chests of Destiny');
+      return;
+    }
+  }
+  a.rewards.splice(a.rewards.indexOf(chest),1);
   const rolls=[2,4,7,11,16,24][tier];
   const count=Math.floor(rolls*(1+arcanaLoot)+Math.random());
   for(let i=0;i<count;i++){
-    dropLootAt(a.x,a.y,(1.5+tier)*(1+arcanaRarity),{dropMult:mult});
+    dropLootAt(chest.x,chest.y,(1.5+tier)*(1+arcanaRarity));
   }
-  notice(suits[tier]+' Chest of Destiny ×'+mult);
-  a.phase=a.index===a.chests.length?'finished':'ready';
+  notice(suits[tier]+' Chest of Destiny');
+  if(!a.rewards.length){
+    a.index++;
+    a.phase=a.index===a.chests.length?'finished':'ready';
+  }
   saveGame();
 }
-export function interactArcana(manual=true){
+export function interactArcana(manual=true,target?:Point){
   const league=current();
   if(!league) return false;
   const a=league.arena,reach=manual?125:48;
   if(a){
     if(manual && a.phase==='ready') { startChest(a); return true; }
-    if(a.phase==='reward'&&dist(a)<reach) {collect(a);return true;}
+    if(a.phase==='reward'){
+      let nearest:Reward;
+      for(const chest of a.rewards){
+        if(target && chest!==target) continue;
+        if(dist(chest)<reach && (!nearest || dist(chest)<dist(nearest))) nearest=chest;
+      }
+      if(nearest){collect(a,nearest);return true;}
+    }
   } else {
     const t=league.trials.find(t=>t.time<0&&dist(t)<reach);
     if(t){t.time=0;notice('The '+t.face);return true;}
@@ -296,7 +322,7 @@ export function updateArcana(dt:number){
   const a=league.arena;
   if(a){
     a.protection-=dt;
-    if(a.phase==='fight'&&league.trials.every(t=>t.done&&!t.hazards.length)) a.phase='reward';
+    if(a.phase==='fight'&&league.trials.every(t=>t.done&&!t.hazards.length)) revealReward(a);
     const prompt={ready:'[F] Start fight',fight:'Clear all trials',reward:'Collect chest [F]',finished:'[T] Return to hideout'};
     const sub=document.getElementById('zoneSub');
     const text=(5-a.deaths)+' lives · '+a.index+'/'+a.chests.length+' · '+prompt[a.phase];

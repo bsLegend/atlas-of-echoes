@@ -141,10 +141,11 @@ export function initInput() {
         }
       }
       const court=arcana()?.arena;
-      const target=court || arcana()?.trials.find(t=>t.time<0 && Math.hypot(t.x-runtime.player.x,t.y-runtime.player.y)<125);
-      if (target) {
+      const trial=!court && arcana()?.trials.find(t=>t.time<0 && Math.hypot(t.x-runtime.player.x,t.y-runtime.player.y)<125);
+      const targets=court ? (court.phase==='reward'?court.rewards:[court]) : trial?[trial]:[];
+      for (const target of targets) {
         const at=worldToScreen(target.x,target.y,court?25:77);
-        if (Math.abs(at.x-e.clientX)<45 && Math.abs(at.y-e.clientY)<65 && interactArcana()) return;
+        if (Math.abs(at.x-e.clientX)<45 && Math.abs(at.y-e.clientY)<65 && interactArcana(true,target)) return;
       }
       if (interactDelirium(runtime.mouse.wx,runtime.mouse.wy) || interactDeepEcho(mw)) return;
       if (runtime.mode === 'map' && runtime.inAbyssDepths) {

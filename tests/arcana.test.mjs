@@ -294,7 +294,31 @@ test('riders lock a charge direction, rest for 2.5 seconds and rearm',()=>{
   assert.ok(warded(m));
 });
 
-test('Judgement lightning deals 20 times its original raw damage',ctx=>{
+test('Charioteers have five times normal magic vanguard life in both zones',()=>{
+  const base=activate('Stars').mobs[0].maxHp;
+  for(const court of [false,true]){
+    const t=activate('Chariot',court);
+    for(const rider of t.mobs){
+      assert.equal(rider.maxHp,base*5);
+      assert.equal(rider.hp,rider.maxHp);
+    }
+    for(const guard of r.enemies.filter(m=>m.name==='Arcana Guard')) assert.equal(guard.maxHp,base);
+  }
+});
+
+test('Sun meteor impacts and Emperor beams deal five times their previous damage',ctx=>{
+  ctx.mock.method(Math,'random',()=>.99);
+  for(const face of ['Sun','Emperor']){
+    activate(face,true);
+    Object.assign(r.player,{hp:1000,maxHp:100,es:0,maxEs:0});
+    r.damageLog=[];
+    updateArcana(1.6);
+    const hits=r.damageLog.map(e=>[e.dmgType,e.rawDmg]);
+    assert.deepEqual(hits,face==='Sun'?[['phys',120],['fire',175]]:[['phys',145]]);
+  }
+});
+
+test('Judgement lightning deals half its previous raw damage',ctx=>{
   const t=activate('Judgement',true);
   ctx.mock.method(Math,'random',()=>.99);
   Object.assign(current().arena,{x:t.x,y:t.y});
@@ -303,7 +327,7 @@ test('Judgement lightning deals 20 times its original raw damage',ctx=>{
   updateArcana(3.5);
   assert.equal(r.damageLog.length,1);
   assert.equal(r.damageLog[0].dmgType,'light');
-  assert.equal(r.damageLog[0].rawDmg,120*.85*20);
+  assert.equal(r.damageLog[0].rawDmg,120*.85*10);
 });
 
 test('Judgement summons alongside thunder and Hanged Man stops at walls',()=>{

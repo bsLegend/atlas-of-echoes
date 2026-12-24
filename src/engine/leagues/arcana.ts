@@ -171,6 +171,7 @@ function summon(t:Trial){
     }
     const mob=spawnLeagueMob(q.x,q.y,'vanguard','magic',{customName:hat?'Top Hat':rider?'Charioteer':'The '+t.face,
       isLeagueBoss:boss,bodyScale:boss?1.38:undefined,tarot:t,large:hat&&i===large,stationaryTarot:hat||rider||boss,charge:0,rest:0,aim:0});
+    if(rider){mob.maxHp*=5;mob.hp=mob.maxHp;}
     t.mobs.push(mob as Mob);
   }
 }
@@ -240,8 +241,8 @@ function hazards(t:Trial,dt:number){
     } else if(h.kind!=='bolt' && t.blastCooldown<=0 && dist(h)<h.r && (h.kind!=='comet'||dist(t)<=420)){
       // Overlapping warnings in a single volley should only hit once.
       t.blastCooldown=.3;
-      if(h.kind==='comet'){strike(t,.24);strike(t,.35,'fire');}
-      else if(h.kind==='thunder') strike(t,.85*20,'light');
+      if(h.kind==='comet'){strike(t,1.2);strike(t,1.75,'fire');}
+      else if(h.kind==='thunder') strike(t,8.5,'light');
       else strike(t,.5);
     }
   }
@@ -307,7 +308,7 @@ function tick(t:Trial,dt:number){
     m.x=t.x; m.y=t.y;
     const dx=p.x-m.x,dy=p.y-m.y;
     if(age>1&&age>=t.next&&dist(m)<490&&Math.abs(dx*Math.sin(t.angle)-dy*Math.cos(t.angle))<27){
-      strike(t,.29);t.next=age+.55;
+      strike(t,1.45);t.next=age+.55;
     }
   }
   if(age<t.next) return;

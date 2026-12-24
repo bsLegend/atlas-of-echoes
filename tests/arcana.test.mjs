@@ -8,7 +8,7 @@ globalThis.window={addEventListener(){}};
 const server=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,ws:false},optimizeDeps:{noDiscovery:true}});
 after(()=>{ clearTimeout(el._t); return server.close(); });
 const load=path=>server.ssrLoadModule('/src/'+path+'.ts');
-const {newPath,restoreArcana,useCard,ended,dice,choices,chestMultiplier}=await load('data/arcana');
+const {courtPedestals,newPath,restoreArcana,useCard,ended,dice,choices,chestMultiplier}=await load('data/arcana');
 const {runtime:r,setState}=await load('state/store');
 const {createNewSave}=await load('state/save');
 const {scatter,current,warded,tarotDeath,reviveArcana,interactArcana,updateArcana}=await load('engine/leagues/arcana');
@@ -21,6 +21,35 @@ function path(hand=[]){
   p.die=2;
   return {path:p,notes:0,hand};
 }
+
+test('all Court pedestals block walking and movement skills even when empty',async()=>{
+  const {isWalkable,skillLanding,movementLanding,fits}=await load('engine/placement');
+  const center=864;
+  Object.assign(r,{mode:'map',mapW:27,mapH:27,grid:new Uint8Array(27*27).fill(1)});
+  Object.assign(r.player,{x:center,y:center});
+  scatter([]);
+  const arena={x:center,y:center,chests:[1],index:0};
+  current().arena=arena;
+  assert.equal(courtPedestals.length,7);
+  for(const p of courtPedestals){
+    const x=center+p.x,y=center+p.z;
+    for(const side of [-52,0,52]){
+      const u=x+side*p.cos,v=y+side*p.sin;
+      assert.ok(!isWalkable(u-54*p.sin,v+54*p.cos));
+      assert.ok(isWalkable(u-76*p.sin,v+76*p.cos));
+    }
+    assert.ok(!fits(x-74*p.sin,y+74*p.cos,20));
+    const dash=movementLanding(center,center,p.angle-Math.PI/2,776);
+    assert.ok(Math.hypot(dash.x-center,dash.y-center)<=705);
+    const jump=skillLanding(x,y);
+    assert.ok(isWalkable(jump.x,jump.y));
+  }
+  arena.index=1;
+  const first=courtPedestals[0];
+  assert.ok(!isWalkable(center+first.x,center+first.z));
+  scatter([]);
+  assert.ok(isWalkable(center+first.x,center+first.z));
+});
 
 test('each Tarot row has one empty landing and Finish stays on the last tile',ctx=>{
   const random=ctx.mock.method(Math,'random',()=>0);

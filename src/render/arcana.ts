@@ -1,5 +1,4 @@
-import { pedestal } from './destinyFloor';
-import { faces,inks,suits } from '../data/arcana';
+import { courtPedestals,faces,inks,suits } from '../data/arcana';
 import { current, hiddenTarot, warded } from '../engine/leagues/arcana';
 import { ctx as c,worldToScreen } from './canvas';
 
@@ -75,15 +74,14 @@ export function drawArcana(projected:boolean){
     }
     c.strokeStyle='#957563';c.lineWidth=17;
     c.beginPath();c.arc(0,0,827,0,2*Math.PI);c.stroke();
-    for(let i=0;i<7;i++){
-      const slot=pedestal(i);
+    for(const slot of courtPedestals){
       c.save();c.translate(slot.x,slot.z);c.rotate(slot.angle);
       c.fillStyle='#322338';c.strokeStyle='#bd9352';c.lineWidth=5;
       c.fillRect(-47,-47,94,94);c.strokeRect(-47,-47,94,94);c.restore();
     }
     c.restore();
     a.chests.forEach((v,i)=>{
-      const slot=pedestal(i);
+      const slot=courtPedestals[i];
       if(i>=a.index) chest({x:a.x+slot.x,y:a.y+slot.z},v);
     });
   }

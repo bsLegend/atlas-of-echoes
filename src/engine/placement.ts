@@ -1,3 +1,4 @@
+import { courtPedestals, pedestalWidth } from '../data/arcana';
 import { spread } from './ailments';
 import { TILE_SIZE } from '../data/constants';
 import { hideoutFloor } from '../data/hideout';
@@ -16,9 +17,21 @@ export function carveArena(r: number) {
   return { x, y: x, r };
 }
 
+function overlapsPedestal(x:number,y:number,radius:number){
+  const arena=runtime.leagues?.arcana?.arena;
+  if(!arena) return false;
+  const limit=pedestalWidth/2+radius;
+  for(const p of courtPedestals){
+    // Project the offset onto the pedestal's rotated sides.
+    const dx=x-arena.x-p.x,dy=y-arena.y-p.z;
+    if(Math.abs(dx*p.cos+dy*p.sin)<limit && Math.abs(dy*p.cos-dx*p.sin)<limit) return true;
+  }
+  return false;
+}
+
 export function isWalkable(x: number, y: number) {
   if (runtime.mode === 'hideout') return hideoutFloor(x, y);
-  return isFloor(Math.floor(x / TILE_SIZE), Math.floor(y / TILE_SIZE));
+  return isFloor(Math.floor(x / TILE_SIZE), Math.floor(y / TILE_SIZE)) && !overlapsPedestal(x,y,14);
 }
 
 // Walk the tile boundaries in flight order. A fast arrow can cross an entire
@@ -69,6 +82,7 @@ export function movementLanding(x: number, y: number, angle: number, range: numb
 }
 
 export function fits(x: number, y: number, r: number) {
+  if (overlapsPedestal(x,y,r)) return false;
   for (let ty = Math.floor((y - r) / TILE_SIZE); ty * TILE_SIZE < y + r; ty++) {
     for (let tx = Math.floor((x - r) / TILE_SIZE); tx * TILE_SIZE < x + r; tx++) {
       if (!isFloor(tx, ty)) return false;

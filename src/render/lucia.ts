@@ -1,6 +1,6 @@
 import { hardware, bronze, gold, type Hardware } from './leagueHardware';
 import { type Point, tau } from './leagueGeometry';
-import { courtAngle } from './destinyFloor';
+import { courtAngle } from '../data/arcana';
 
 const skin=0xf6b69f, velvet=0x32154d, violet=0x56237e, satin=0x8241a3;
 const locks=[0x694783,0x966aae,0xb789cd,0xe0b7f4];

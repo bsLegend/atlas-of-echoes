@@ -1,10 +1,10 @@
 import { hardware, bronze, gold, black } from './leagueHardware';
 import { tau, type Point } from './leagueGeometry';
-import { destinyFloor, pedestal } from './destinyFloor';
+import { destinyFloor } from './destinyFloor';
 import { cloudGLSL, fieldGLSL, shared } from './astral/shared';
 import { Fire, Glow, Spark, Star, glow, type effects } from './astral/fx';
 import { lucia } from './lucia';
-import { inks } from '../data/arcana';
+import { courtPedestals, inks, pedestalWidth } from '../data/arcana';
 
 const ash=0x504552, slate=0x373142, stone=0x7d717b, brass=0xb38553;
 const polar=(a:number,r:number,h:number):Point=>[r*Math.sin(a),h,-r*Math.cos(a)];
@@ -126,11 +126,10 @@ function masonry(){
     k.pin(0xff9644,p(207),p(209),34,34,true);
     fires.push(p(210));
   }
-  for(let i=0;i<7;i++){
-    const {x,z,angle:a}=pedestal(i);
+  for(const {x,z,angle:a} of courtPedestals){
     const p=(u:number,y:number,v:number):Point=>[x+Math.cos(a)*u-Math.sin(a)*v,y,z+Math.sin(a)*u+Math.cos(a)*v];
     k.box(0x39263d,p(0,57,0),[91,114,86],4,-a);
-    for(const [h,w,c] of [[6,112,brass],[17,101,bronze],[95,99,bronze],[108,114,gold],[115,104,ash]])
+    for(const [h,w,c] of [[6,112,brass],[17,101,bronze],[95,99,bronze],[108,pedestalWidth,gold],[115,104,ash]])
       k.box(c,p(0,h,0),[w,10,w],2,-a);
     for(const s of [-1,1]){
       for(const d of [-1,1]) k.box(brass,p(s*42,56,d*41),[8,77,8],1,-a);
@@ -174,7 +173,7 @@ export function destinyCourt(chests:number[]){
   model.children[0].material.color.setScalar(.52);
   const templates=new Map<number,ReturnType<typeof coffer>>();
   const prizes=chests.map((tier,i)=>{
-    const at=pedestal(i),chest=templates.get(tier)?.clone() ?? coffer(tier);
+    const at=courtPedestals[i],chest=templates.get(tier)?.clone() ?? coffer(tier);
     templates.set(tier,chest);
     chest.children[0].material.color.setScalar(.63);
     chest.position.set(at.x,121,at.z);chest.rotation.y=-at.angle;

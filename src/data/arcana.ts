@@ -1,4 +1,13 @@
 export const TAROT_PATH_COST: number = 1; // Temporary testing cost. Normally 30 Notes.
+// Local to the Court centre. Angles start at the far side of the table.
+export const courtAngle=.51;
+export const pedestalWidth=114;
+export const courtPedestals=Array.from({length:7},(_,i)=>{
+  const angle=courtAngle+(i-3)*.165;
+  const sin=Math.sin(angle),cos=Math.cos(angle);
+  return {x:sin*776,z:-cos*776,angle,sin,cos};
+});
+
 export const faces = ['Magician','Chariot','Hermit','Emperor','Devil','Hanged Man','Stars','Judgement','Sun'] as const;
 export const suits = ['Green','Blue','Purple','Gold','Red','Rainbow'];
 export const inks = ['#52eb98','#5ccaff','#cd8cff','#ffcf55','#ff506a','#8bfff6'];

@@ -1,9 +1,4 @@
-// The Court is centred on the encounter. Angles start at the far side of the table.
-export const courtAngle=.51;
-export function pedestal(i:number){
-  const angle=courtAngle+(i-3)*.165;
-  return {x:Math.sin(angle)*776,z:-Math.cos(angle)*776,angle};
-}
+import { courtAngle, courtPedestals } from '../data/arcana';
 
 let paving:HTMLCanvasElement;
 export function destinyFloor(){
@@ -63,8 +58,7 @@ export function destinyFloor(){
     }
     c.closePath();inlay(2);
   }
-  for(let i=0;i<7;i++){
-    const {x,z}=pedestal(i);
+  for(const {x,z} of courtPedestals){
     const shade=c.createRadialGradient(x,z,38,x,z,130);
     shade.addColorStop(0,'#120918ce');shade.addColorStop(1,'#14072000');
     c.fillStyle=shade;c.fillRect(x-130,z-130,260,260);

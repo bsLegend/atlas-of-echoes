@@ -117,7 +117,7 @@ const curves:Record<string,Curve> = {
   frostblink: {cost:[8,18],effect:[140,190],min:[12,840],max:[18,1260],step:0.115},
   storm_brand: {cost:[8,21],effect:[45,55],min:[3,150],max:[10,449],step:.11},
   armageddon_brand: {cost:[15,27],effect:[180,210],min:[69,924],max:[104,1386],step:.118},
-  penance_brand_of_dissipation: {cost:[15,27],effect:[60,60],min:[16,231],max:[24,347],step:.115,convert:['light',50]},
+  penance_brand_of_dissipation: {cost:[15,27],effect:[90,90],min:[16,231],max:[24,347],step:.115,convert:['light',50]},
   penance_brand: {cost:[15,27],effect:[520,630],min:[194,2795],max:[292,4192],step:.118,convert:['light',50]},
   arcanist_brand: {cost:[18,32]},
   brand_recall: {cost:[7,16]},

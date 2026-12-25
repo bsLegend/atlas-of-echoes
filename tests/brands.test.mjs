@@ -93,11 +93,11 @@ test('Arcane links cycle with reduced damage, area and flight range',t=>{
   assert.equal(far.hp,far.maxHp);
 });
 
-test('Armageddon falls on the original location after exactly 0.55s',()=>{
+test('Armageddon falls on the original location after exactly 0.35s',()=>{
   setup();
   const e=enemy();
   cast('armageddon_brand');
-  updateBrands(0.01); updateBrands(0.54);
+  updateBrands(0.01); updateBrands(0.34);
   assert.equal(e.hp,e.maxHp);
   updateBrands(0.01);
   assert.ok(e.hp<e.maxHp);
@@ -148,7 +148,7 @@ for(const {id} of brands) test(id+' combat scaling across gem levels, Brand dama
     cast(id);
     updateBrands(.01);
     if(id==='arcanist_brand') return r.projectiles[0].dmg*r.projectiles[0].proxyHit.brandedMoreMult;
-    if(id==='armageddon_brand') updateBrands(.55);
+    if(id==='armageddon_brand') updateBrands(.35);
     if(id==='penance_brand') for(let i=1;i<20;i++) updateBrands(.1);
     if(id==='wintertide_brand') updateBrands(.1);
     return host.maxHp-host.hp;
@@ -234,7 +234,7 @@ test('Swiftbrand, duration mastery and Recall cooldown use separate clocks',()=>
   for(const {id,attached,detached} of brands){
     const params=computeSkillCastParams(id,st,['swiftbrand'],1);
     close(params.durMult,.4);
-    close(brandInterval(id,st,['swiftbrand']),brandInterval(id,st,[])/(id==='penance_brand_of_dissipation'?1:1.4));
+    close(brandInterval(id,st,['swiftbrand']),brandInterval(id,st,[])/(id==='penance_brand_of_dissipation'?1.2:1.4));
     const metrics=computeSkillMetrics(id,['swiftbrand']);
     if(isFinite(attached)) close(metrics.brand.attached,attached*.4*1.3);
     close(metrics.brand.detached,detached*.4);
@@ -291,7 +291,7 @@ test('branded previews include target bonuses and Wintertide starts at one stage
         close(m.dotDps,r.brands[0].winterDps);
         continue;
       }
-      if(id==='armageddon_brand') updateBrands(.55);
+      if(id==='armageddon_brand') updateBrands(.35);
       const nonCrit=m.avgHit/(1+m.critChance/100*(m.critMulti/100-1));
       close(nonCrit,host.maxHp-host.hp);
       close(nonCrit/(near.maxHp-near.hp),id==='storm_brand'?1.8:level===1?1.1:1.29);
@@ -309,7 +309,7 @@ test('Armageddon preserves impact location and Recall creates an unbranded meteo
   assert.deepEqual(r.brandMeteors.map(m=>m.brandedEnemyId),[host.id,null]);
   host.x=800;
   const old=enemy(500), recalled=enemy(200);
-  updateBrands(.55);
+  updateBrands(.35);
   close(host.hp,host.maxHp);
   assert.ok(old.hp<old.maxHp);
   close(old.hp,recalled.hp);

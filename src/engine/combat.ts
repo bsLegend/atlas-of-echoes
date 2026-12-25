@@ -13,7 +13,7 @@ import { castActive, castModifiers, ground, recordRemnant } from './activeSkills
 import { cutCooldown, nearbyTargets } from './ascendancyEffects';
 import { addBlades } from './bladeVortex';
 import type { Enemy, TotemInstance } from '../types';
-import { placeBrand, recallBrands,rememberBrandHit } from './brands';
+import { keepBrandEnergy, placeBrand, recallBrands,rememberBrandHit } from './brands';
 import { addWither, impulse, startChannel, supportHit } from './supportEffects';
 import { fireFocusedBallistas, damageTotem, placeTotems, totemParams } from './totems';
 import { weaponError } from '../data/weapons';
@@ -573,7 +573,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
     : opts.fromArcanistBrand ? recalc({quality:state.equippedGems?.[skillId]?.active.quality})
     : castDamage(skillId, damageStats, supps, skLvl, effDmgScale, dmgScale);
   const baseDmg = bd.totalDmg;
-  if(opts.brandSource&&!sk.doesNotHit&&st.tree.has(29861)) rememberBrandHit(opts.brandSource,baseDmg,bd.dominantElem,bd.dmgMap);
+  if(opts.brandSource&&!sk.doesNotHit&&st.tree.has(29861)) rememberBrandHit(opts.brandSource,baseDmg,bd.dominantElem,bd.dmgMap,supps);
   const dmgMap = bd.dmgMap;
   const elem = bd.dominantElem;
 
@@ -2159,7 +2159,10 @@ export function killEnemy(e, batch?: ReturnType<typeof createHitBatch>,hitOpts:R
   if (!batch || e.isBoss || e.isLeagueBoss || e.rogueExile) combatRevision++;
   e.dead = true;
   if (e.tarot) tarotDeath(e);
-  if (e.penanceEnergy) e.penanceEnergy = 0;
+  if (e.penanceEnergy) {
+    keepBrandEnergy(e);
+    e.penanceEnergy = 0;
+  }
   spreadContagion(e);
   if (e.siphonUntil>=simulation.time) gainCharge('power');
   if (e.exileSummon) return;

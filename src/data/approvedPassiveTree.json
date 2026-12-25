@@ -9200,7 +9200,7 @@
         91473
       ],
       "cat": "brand",
-      "desc": "When a brand expires, it hits nearby enemies for 100% of its last hit.",
+      "desc": "When a brand expires, it hits nearby enemies for 60% of its last hit.",
       "conditional": true
     },
     {

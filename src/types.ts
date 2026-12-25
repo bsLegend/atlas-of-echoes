@@ -312,6 +312,14 @@ export interface SkillDef {
   cannotSplit?: boolean;
   explosions?: number;
   spreadRadius?: number;
+  /** Seconds before a brand meteor lands. */
+  impactDelay?: number;
+  /** Lifetime in seconds of the burning ground left by an impact. */
+  groundDuration?: number;
+  /** Burning ground damage per second as a percentage of the hit. */
+  groundDmgPct?: number;
+  /** Percentage of the host's damage over time dealt to enemies around it. */
+  areaDotPct?: number;
   areaDamageMult?: number;
   targets?: number;
   reqLvl?: number;
@@ -1183,6 +1191,8 @@ export interface BrandInstance {
   id: number;
   skillId: 'storm_brand' | 'armageddon_brand' | 'penance_brand' | 'penance_brand_of_dissipation' | 'arcanist_brand' | 'wintertide_brand';
   winterStages?: number;
+  /** Penance Energy saved from a dead host for the next one. Lost on expiry or Recall. */
+  keptEnergy?: number;
   winterDps?: number;
   winterRadius?: number;
   /** Original placement position, updated on Brand Recall. */
@@ -1226,6 +1236,8 @@ export interface PendingBrandMeteor {
   skillId: string;
   brandedEnemyId: number | string | null;
   brandedMoreMult: number;
+  /** Damage per second of the burning ground left on impact. */
+  groundDps: number;
   fromRecall: boolean;
   ownerTotemId?: number | null;
 }

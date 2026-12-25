@@ -31,7 +31,7 @@ import { getSkillSockets, getSuppProjMods, projectileCount, projectileSpeedMulti
 import { skillDetails, skillSummary, skillTagPills } from './skillDetails';
 
 import { boneText, jewelModifier, jewelDetails } from './jewels';
-import { uniqueAffixes, getDisplaySlotName, getItemIconHtml, isItemFractured, isRingSlot, normalizeItem } from '../state/items';
+import { gearStats, uniqueAffixes, getDisplaySlotName, getItemIconHtml, isItemFractured, isRingSlot, normalizeItem } from '../state/items';
 
 import { skillBaseCrit, computeSkillCastParams, computeSkillDamageBreakdown, computeWinterOrbFireRate, estimateWinterOrbOverlap, getPlayerStats, spellsDisabled, winterOrbMaxStages } from '../state/stats';
 
@@ -150,7 +150,7 @@ export function renderLoneWalkerHtml(it, isCodexPreview = false) {
 
 export function getItemEffectiveStats(it) {
   if (!it || it.bricked) return {};
-  const st = { ...(it.stats || {}) };
+  const st = { ...gearStats(it) };
   if (Array.isArray(it.implicits)) {
     it.implicits.forEach(imp => {
       if (imp && imp.stat && typeof imp.val === 'number') {

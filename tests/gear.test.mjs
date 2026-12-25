@@ -360,11 +360,13 @@ test('Le Heup rolls independently on drop and keeps its ranges through reload an
   assert.deepEqual(Object.values(saved.stats),[16,16,16,16]);
 });
 
-test('unique drops roll within level-independent Divine ranges and preserve fixed stats',()=>{
+test('unique drops roll within level-independent Divine ranges and preserve fixed stats',async()=>{
   const pool = UNIQUES.filter(u=>!['lone_walkers_boots','solid_river','whispers_of_infinity','jiquanis_potential','grace_of_the_goddess'].includes(u.id));
   assert.equal(pool.length,300);
+  const {uniqueArmorBase,uniqueLocalKey} = await load('data/uniqueArmorBases');
   for (const u of pool) {
-    const expected = Object.fromEntries(Object.entries(u).filter(([k,v])=>k!=='utier' && !k.startsWith('local') && typeof v==='number'));
+    const expected = Object.fromEntries(Object.entries(u).filter(([k,v])=>k!=='utier' && !k.startsWith('local') && typeof v==='number')
+      .map(([k,v])=>[uniqueArmorBase(u) ? uniqueLocalKey(u,k) : k,v]));
     const preview = buildCodexPreviewItem(u);
     assert.deepEqual(preview.stats,expected,u.id);
     const high = unique(u.id);
@@ -397,7 +399,7 @@ test('unique drops roll within level-independent Divine ranges and preserve fixe
     stats:{ hp:420 }, rollRanges:{ hp:[240,366] }, eternityCaps:{ morale:160, nightmare:160, shadow:160, guard:160 }
   });
   assert.equal(volatileEternity.stats.hp,420);
-  assert.deepEqual(unique('lone_walkers_boots').rollRanges,{eva:[350,500],speed:[110,135],auraEffAt4Auras:[15,30]});
+  assert.deepEqual(unique('lone_walkers_boots').rollRanges,{localEvasionFlat:[350,500],speed:[110,135],auraEffAt4Auras:[15,30]});
 });
 
 test('unique weapons use fixed bases and local ranges across levels, Codex and reloads',()=>{
@@ -1224,4 +1226,72 @@ test('saved armor gains a base, keeps its tiers and does not change again',()=>{
   const again = normalizeItem(JSON.parse(JSON.stringify(it)));
   assert.deepEqual(JSON.parse(JSON.stringify(again)),JSON.parse(JSON.stringify(it)));
   assert.equal(normalizeItem({slot:'offhand',offhandType:'shield',rarity:'normal',ilvl:5,name:'Iron Shield',defenseBase:'int',stats:{es:60}}).name,'Twig Spirit Shield');
+});
+
+test('armor uniques have bases, local defenses and stable rolls',async()=>{
+  const { UNIQUES } = await load('data/uniques');
+  const { armorById } = await load('data/armorBases');
+  const { gearStats } = await load('state/items');
+  const { buildCodexPreviewItem } = await load('ui/modals/codexModal');
+  const plain = x => JSON.parse(JSON.stringify(x,(k,v)=>k==='mods' ? undefined : v));
+  const opts = u => ({uniqueId:u.id,source:u.id==='solid_river'?'doorkeeper':'pinnacle'});
+  const total = (base,flat=0,pct=0) => Math.round((base+flat)*(100+pct)/100);
+  const list = UNIQUES.filter(u=>['helm','chest','gloves','boots'].includes(u.slot) || (u.slot==='offhand' && makeItem('offhand','unique',84,0,opts(u)).offhandType==='shield'));
+  assert.ok(list.length>140);
+  for (const u of UNIQUES.filter(u=>!list.includes(u) && u.slot!=='weapon')) assert.ok(!armorById.has(makeItem(u.slot,'unique',84,0,{...opts(u),inMirage:true}).baseId),u.id);
+  for (const u of list) {
+    const it = makeItem(u.slot,'unique',84,0,opts(u));
+    if (u.id==='tabula') { assert.ok(!it.baseId); continue; }
+    const base = armorById.get(it.baseId);
+    assert.ok(base && base.slot===u.slot,u.id);
+    const verify = x => {
+      const s = x.stats;
+      assert.equal(x.armor,total(base.armor,s.localArmorFlat,s.localArmorPct),u.id);
+      assert.equal(x.evasion,total(base.evasion,s.localEvasionFlat,s.localEvasionPct),u.id);
+      assert.equal(x.es,total(base.es,s.localEsFlat,s.localEsPct),u.id);
+    };
+    verify(it);
+    for (const [stat,val] of [['armor',base.armor],['eva',base.evasion],['es',base.es]]) {
+      assert.ok(!(stat in it.stats),u.id);
+      if (u[stat]) assert.ok(val>0,u.id+' base lacks '+stat);
+    }
+    assert.deepEqual(plain(normalizeItem(plain(it))),plain(it),u.id);
+    for (const orb of ['divine','volatile_vaal']) for (let i=0;i<4;i++) {
+      const copy = structuredClone(it);
+      applyOrbMutation(copy,orb);
+      if (!copy.destroyed) verify(copy);
+    }
+    const worn = gearStats(it);
+    assert.ok(!Object.keys(worn).some(k=>k.startsWith('local')),u.id);
+    const card = buildCodexPreviewItem(u);
+    assert.equal(card.baseId,it.baseId);
+    verify(card);
+  }
+});
+
+test("Shavronne's Wrappings scales its own Energy Shield, including from older saves",()=>{
+  const it = normalizeItem({slot:'chest',rarity:'unique',fx:'shavs',name:"Shavronne's Wrappings",ilvl:80,implicits:[],
+    stats:{es:320,spellDamage:30,esPct:20},rollRanges:{es:[256,390],spellDamage:[24,37],esPct:[16,24]}});
+  assert.equal(it.baseId,'body_int_4');
+  assert.deepEqual(it.stats,{localEsFlat:320,spellDamage:30,localEsPct:20});
+  assert.deepEqual(it.rollRanges,{spellDamage:[24,37],localEsFlat:[256,390],localEsPct:[16,24]});
+  assert.equal(it.es,Math.round((168+320)*1.2));
+  const st = equippedStats({chest:it}), none = equippedStats({});
+  assert.equal(st.esPct,none.esPct);
+  assert.equal(st.gear.es,it.es);
+  assert.match(renderItemCardHtml(it),/Vaal Regalia[^]*Energy Shield: <b[^>]*>586</);
+});
+
+test('Solid River keeps its total and the Skins stay global',()=>{
+  const river = normalizeItem({slot:'helm',rarity:'unique',fx:'solid_river',ilvl:84,stats:{es:446},rollRanges:{es:[396,496]}});
+  assert.deepEqual([river.es,river.stats.localEsFlat,river.rollRanges.localEsFlat],[446,300,[250,350]]);
+  const skin = unique('skin_loyal');
+  const st = equippedStats({chest:skin}), none = equippedStats({});
+  assert.equal(skin.es,14);
+  for (const k of ['armorPct','evaPct','esPct']) assert.equal(st[k]-none[k],skin.stats[k]);
+});
+
+test('unique gloves with a base keep their global Attack Speed',()=>{
+  const it = normalizeItem({slot:'gloves',rarity:'unique',fx:'malig_glv',ilvl:80,stats:{eva:140,attackSpeed:15}});
+  assert.equal(equippedStats({gloves:it}).gear.attackSpeed,15);
 });

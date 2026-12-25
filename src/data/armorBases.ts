@@ -92,7 +92,25 @@ export const ARMOR_BASES: ArmorBaseDef[] = [
   base('shield_int_5', 'Fossilised Spirit Shield', 84, 158)
 ];
 
-export const armorById = new Map(ARMOR_BASES.map(b => [b.id, b]));
+// Hybrid bases never drop on their own. Each defense is 55% of the fourth base of that type.
+function hybrid(id:string, name:string): ArmorBaseDef {
+  const [slot,...types] = id.split('_') as [string,DefenseBase,DefenseBase];
+  const parts = types.map(type => ARMOR_BASES.find(b => b.id === [slot,type,4].join('_')));
+  const half = (key:'armor'|'evasion'|'es') => Math.round(.55*(parts[0][key]+parts[1][key]));
+  return { ...parts[0], id, name, defenseBase:undefined, minILvl:Math.max(...parts.map(b => b.minILvl)),
+    armor:half('armor'), evasion:half('evasion'), es:half('es') };
+}
+
+const uniqueBases: ArmorBaseDef[] = [
+  hybrid('gloves_str_dex', 'Dragonscale Gauntlets'), hybrid('gloves_str_int', 'Crusader Gloves'), hybrid('gloves_dex_int', 'Murder Mitts'),
+  hybrid('boots_str_dex', 'Dragonscale Boots'), hybrid('boots_str_int', 'Crusader Boots'), hybrid('boots_dex_int', 'Murder Boots'),
+  hybrid('helm_str_dex', 'Nightmare Bascinet'), hybrid('helm_str_int', 'Praetor Crown'), hybrid('helm_dex_int', 'Deicide Mask'),
+  hybrid('body_str_dex', 'Triumphant Lamellar'), hybrid('body_str_int', 'Saintly Chainmail'), hybrid('body_dex_int', 'Carnal Armor'),
+  hybrid('shield_str_dex', 'Elegant Round Shield'), hybrid('shield_str_int', 'Archon Kite Shield'), hybrid('shield_dex_int', 'Supreme Spiked Shield'),
+  { ...base('helm_int_river', 'Solid River Circlet', 84, 146), defenseBase:'int' }
+];
+
+export const armorById = new Map([...ARMOR_BASES, ...uniqueBases].map(b => [b.id, b]));
 
 /** Helmets, body armor, gloves, boots and shields. Focuses and quivers keep their own bases. */
 export function hasArmorBase(it): boolean {

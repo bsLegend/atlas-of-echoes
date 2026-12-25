@@ -5,11 +5,12 @@ import { metaNames } from '../data/bench';
 import { baseNames, offhandBases } from '../data/gearBases';
 import { KEYSTONE_IDS } from '../data/keystones';
 import { bases, sizes, uniqueJewels, jewelTier, voicesRoll, jewelPool, clusterSize, themes, corruptions } from '../data/jewels';
-import type { Item, OffhandType, WeaponType } from '../types';
+import type { ArmorBaseDef, Item, OffhandType, WeaponType } from '../types';
 import { normalizeEnergy } from '../data/energy';
 import { localDamageLabel } from '../data/statsMeta';
 import { affixPool, hybridPhysTiers, CLASS_SMART_STATS, family, localDamageTypes, isWeaponLocal, isLocalDefense, type EquipmentTier } from '../data/affixes';
 import { armorById, armorDropPool, hasArmorBase } from '../data/armorBases';
+import { uniqueArmorBase, uniqueLocalKey } from '../data/uniqueArmorBases';
 import { identifyBase, pickWeaponBase, weaponById, uniqueOffhands, weapons, starters } from '../data/weapons';
 export { hasItemTag } from '../data/weapons';
 import { rollShrines } from '../data/mirage';
@@ -310,14 +311,14 @@ function syncAffixes(it) {
   }
 }
 
-export function getVaalPool(item: string | Pick<Item,'slot'|'cannotRollCaster'|'offhandType'|'defenseBase'>) {
+export function getVaalPool(item: string | Pick<Item,'slot'|'cannotRollCaster'|'baseId'>) {
   const slot = typeof item==='string' ? item : item.slot;
   if (slot==='jewel') return corruptions;
   const lookupSlot = slot === 'ring' ? 'ring1' : slot;
   const pool = VAAL_IMPLICIT_POOL[lookupSlot] || VAAL_IMPLICIT_POOL.weapon;
   if (typeof item === 'string') return pool;
-  // The defense type of a shield also limits its corruption.
-  if (item.offhandType === 'shield' && (item.defenseBase || 'int') !== 'int') return pool.filter(m=>m.stat !== 'es');
+  // The defenses of a shield also limit its corruption.
+  if (armorById.get(item.baseId)?.es === 0) return pool.filter(m=>m.stat !== 'es');
   return item.cannotRollCaster ? pool.filter(m=>!m.tags.includes('caster')) : pool;
 }
 
@@ -426,18 +427,58 @@ export function attachArmorBase(it) {
     else if (it.name?.endsWith(family)) it.name = it.name.slice(0,1-family.length)+base.name;
   }
   delete it.baseStat;
-  it.baseId = base.id;
-  it.baseName = base.name;
   it.name ||= base.name;
   it.defenseBase = base.defenseBase;
+  setArmorBase(it,base);
+}
+
+function setArmorBase(it, base:ArmorBaseDef) {
+  it.baseId = base.id;
+  it.baseName = base.name;
   it.baseArmor = base.armor;
   it.baseEvasion = base.evasion;
   it.baseEs = base.es;
 }
 
+// Defense rolls on a unique scale its base. Older saves still store them as global stats.
+export function attachUniqueArmorBase(it) {
+  const u = UNIQUES.find(u => u.fx === it.fx && u.slot === it.slot);
+  const base = uniqueArmorBase(u);
+  if (!base) return;
+  // Solid River's listed Energy Shield already includes its base.
+  const included = it.fx === 'solid_river' ? base.es : 0;
+  const stats: Record<string,any> = {}, ranges: Record<string,[number,number]> = {};
+  for (const [key,value] of Object.entries<any>(it.stats || {})) {
+    const local = uniqueLocalKey(u,key), by = local !== key && key === 'es' ? included : 0;
+    // Never replace a roll that is already local.
+    if (local === key || !(local in it.stats)) stats[local] = by ? value-by : value;
+  }
+  for (const [key,[min,max]] of Object.entries<[number,number]>(it.rollRanges || {})) {
+    const local = uniqueLocalKey(u,key), by = local !== key && key === 'es' ? included : 0;
+    // The unique's own range replaces one guessed from a local roll.
+    if (local !== key || !(key in ranges)) ranges[local] = [min-by,max-by];
+  }
+  if (it.baseId !== base.id && it.foreseeing) it.foreseeing.previews = {};
+  it.stats = stats;
+  it.rollRanges = ranges;
+  setArmorBase(it,base);
+  recomputeLocalDefenses(it);
+}
+
+/** Stats an equipped item gives the character: local rolls removed, final defenses included. */
+export function gearStats(it): Record<string,number> {
+  const stats = it?.stats || {};
+  if (it?.rarity !== 'unique' || !it.baseId) return stats;
+  const armor = armorById.has(it.baseId);
+  if (!armor && it.slot !== 'weapon') return stats;
+  const result = Object.fromEntries(Object.entries<number>(stats).filter(([key]) => !(armor ? isLocalDefense(key) : isWeaponLocal(key))));
+  if (armor) for (const [stat,val] of [['armor',it.armor],['eva',it.evasion],['es',it.es]]) if (val) result[stat] = (result[stat] || 0)+val;
+  return result;
+}
+
 /** Final defenses of an armor or shield: (base + local flat) * (1 + local %). */
 export function recomputeLocalDefenses(it) {
-  const local: Record<string,number> = {};
+  const local: Record<string,number> = it.rarity === 'unique' ? {...it.stats} : {};
   for (const m of [...(it.implicits || []),...(it.prefixes || []),...(it.suffixes || [])]) {
     const stat = m.statKey || m.stat;
     local[stat] = (local[stat] || 0)+(m.value ?? m.val ?? 0);
@@ -494,7 +535,10 @@ export function rebuildItemStats(it) {
     return;
   }
   const base = weaponById.get(it.baseId);
-  if (it.rarity === 'unique' && !base) return;
+  if (it.rarity === 'unique' && !base) {
+    if (armorById.has(it.baseId)) recomputeLocalDefenses(it);
+    return;
+  }
   if (it.rarity === 'unique' && UNIQUE_RANGES[it.fx]?.localPhys && it.stats?.localPhys != null) {
     // The roll lives with the other unique stats, so Divine Orbs and saves keep it.
     const mod = it.mods?.find(m => m.stat === 'localPhys');
@@ -633,6 +677,7 @@ export function normalizeItem(it) {
         it.rollRanges[k] = uniqueRange(it.fx, v);
       }
     });
+    attachUniqueArmorBase(it);
     rebuildItemStats(it);
     return it;
   }
@@ -770,7 +815,7 @@ export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string,
     // Establish ranges from the template first. Loading an existing item must never reroll it.
     const drop = normalizeItem(item);
     rollUniqueStats(drop.stats, drop.rollRanges);
-    if (drop.rollRanges.localPhys) rebuildItemStats(drop);
+    rebuildItemStats(drop);
     return drop;
   }
   const s = slot || EQUIP_SLOTS[Math.floor(Math.random()*EQUIP_SLOTS.length)];

@@ -57,9 +57,10 @@ export interface ArmorBaseDef {
   id: string;
   name: string;
   slot: ArmorSlot;
-  defenseBase: DefenseBase;
+  /** Missing on hybrid bases, which only uniques use. */
+  defenseBase?: DefenseBase;
   minILvl: number;
-  /** Only the defense matching defenseBase is above zero. */
+  /** Only the defense matching defenseBase is above zero. Hybrid bases have two. */
   armor: number;
   evasion: number;
   es: number;

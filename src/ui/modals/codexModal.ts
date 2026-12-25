@@ -2,7 +2,7 @@ import { uniqueJewels, jewelEntries } from '../../data/jewels';
 import { STAT_META } from '../../data/statsMeta';
 import { identifyBase, uniqueOffhands, weapons } from '../../data/weapons';
 import { JIQUANI_RANGES, WHISPERS_BASE, WHISPERS_IMPLICIT, WHISPERS_RANGES, SOLID_RIVER_RANGES, UNIQUE_RANGES, UNIQUE_IMPLICITS, UNIQUE_FLAVOR, UNIQUE_TIERS, UNIQUES } from '../../data/uniques';
-import { normalizeItem, uniqueStats, uniqueRange, getDisplaySlotName, getItemIconHtml, isRingSlot } from '../../state/items';
+import { attachUniqueArmorBase, normalizeItem, uniqueStats, uniqueRange, getDisplaySlotName, getItemIconHtml, isRingSlot } from '../../state/items';
 import { saveGame } from '../../state/save';
 import { state } from '../../state/store';
 import { gearBases } from '../gearBases';
@@ -102,7 +102,9 @@ export function buildCodexPreviewItem(u: Record<string, any>) {
     locked: false,
     foreseeing: null
   };
-  return u.slot === 'weapon' ? normalizeItem(preview) : preview;
+  if (u.slot === 'weapon') return normalizeItem(preview);
+  attachUniqueArmorBase(preview);
+  return preview;
 }
 
 export function showCodexUniqueTooltip(e: MouseEvent, uniqueId: string): void {

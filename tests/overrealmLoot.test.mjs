@@ -321,7 +321,7 @@ test('Solid River discharges on the fourth direct spell or the third at high spe
   assert.throws(()=>makeItem(null,'unique',90,0,{uniqueId:'solid_river'}));
   const helm = save.equipped.helm = makeItem(null,'unique',90,0,{uniqueId:'solid_river',source:'doorkeeper'});
   assert.equal(helm.stats.moveSpeed,-30);
-  assert.deepEqual(helm.rollRanges,{es:[396,496],burstStep:[40,50],burstHit:[25,30],burstAuto:[130,150]});
+  assert.deepEqual(helm.rollRanges,{localEsFlat:[250,350],burstStep:[40,50],burstHit:[25,30],burstAuto:[130,150]});
   const p = runtime.player;
   Object.assign(p,{hp:50,maxHp:100,es:0,maxEs:200,mp:999});
   runtime.projectiles = [];

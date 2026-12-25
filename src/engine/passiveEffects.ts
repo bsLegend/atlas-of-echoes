@@ -1,5 +1,6 @@
 import {remaining,recent} from './passiveEvents';
 import { conditions, statKeys, type Condition } from '../data/passiveModifiers';
+import { gearStats } from '../state/items';
 import { runtime, state } from '../state/store';
 import { currentAscendancy } from './ascendancy';
 import { getMasteryEffect } from '../data/passiveTree';
@@ -64,7 +65,7 @@ export function passiveEffects(jewels,allocated:Set<number>,caps:Values,hasBadge
   const p=runtime.player, eq=state.equipped, w=eq.weapon, off=eq.offhand;
   const weapon=w?.weaponType?.split('_')[0], dual=w?.handedness==='1h'&&off?.handedness==='1h';
   const shield=off?.offhandType==='shield', one=w?.handedness==='1h';
-  const local=(slot,key)=>!slot||slot.bricked?0:(slot.stats?.[key]||0)+(slot.implicits||[]).reduce((sum,i)=>sum+(i.stat===key?i.val:0),0);
+  const local=(slot,key)=>!slot||slot.bricked?0:(gearStats(slot)[key]||0)+(slot.implicits||[]).reduce((sum,i)=>sum+(i.stat===key?i.val:0),0);
   const attached=runtime.brands.filter(b=>b.attachedEnemyId!=null).length;
   const totems=runtime.totems.length, moving=p.stationaryT===0 && p.walkT>0;
   const channel=!!(p.channelDecayT>0 || runtime.winterOrbChannelTimer>0 || runtime.effects.some(e=>e.type==='gem_channel'));

@@ -1,8 +1,9 @@
 import type { computeSkillMetrics } from './tooltip';
 import { gemArt } from './gemArt';
-import { getEffectiveSkillTags, getSupportDefs } from '../data/supports';
+import { SUPPORT_GEMS, getEffectiveSkillTags, getSupportDefs } from '../data/supports';
 import { ELEM_LIST, ELEM_META } from '../data/statsMeta';
-import { SKILLS } from '../data/skills';
+import { ARC_DAMAGE_PER_CHAIN, SKILLS } from '../data/skills';
+import { MAX_BLADE_RADIUS, RADIUS_PER_BLADE } from '../engine/bladeVortex';
 import { state } from '../state/store';
 import { brandedTargetMultiplier } from '../engine/brands';
 
@@ -106,7 +107,7 @@ function mechanics(m:Metrics) {
   if (sk.chains) {
     const chains=sk.chains+p.extraChains;
     html+=group('Chaining',row('Chains',chains)+row('Base + additional',sk.chains+' + '+p.extraChains)
-      +row('Maximum targets',chains+1)+row('Per remaining chain','+15% damage')+row('First hit bonus',percent(.15*chains)));
+      +row('Maximum targets',chains+1)+row('Per remaining chain','+'+percent(ARC_DAMAGE_PER_CHAIN)+' damage')+row('First hit bonus',percent(ARC_DAMAGE_PER_CHAIN*chains)));
   }
   if (sk.arcaneMightPct) html+=group('Wand attack',row('Required weapon','Wand')
     +row('Spell damage scaling',sk.arcaneMightPct+'%')
@@ -130,9 +131,10 @@ function mechanics(m:Metrics) {
   if (totem) html+=group('Totems',row('Maximum totems',totem.cap)+row('Summoned per cast',totem.count)
     +row('Life',number(totem.hp))+row('Lifetime',seconds(totem.life))+row('Firing interval',seconds(totem.interval))+row('DPS per totem',number(m.singleDps)));
   if (woRates) html+=group('Channel',row('Maximum stages',woRates.maxStages)+row('Base volleys per second',+woRates.base.toFixed(2))+row('Peak volleys per second',+woRates.max.toFixed(2))+row('Expected overlap',m.woOverlap+' bolts'));
-  if (vortex) html+=group('Blade Vortex',row('Active blades',vortex.blades+' / '+sk.bv.maxBlades)+row('Blade duration',seconds(vortex.duration))+row('Current hits per second',+vortex.rate.toFixed(2))+row('Peak hits per second',+vortex.maxRate.toFixed(2)));
+  if (vortex) html+=group('Blade Vortex',row('Active blades',vortex.blades+' / '+sk.bv.maxBlades)+row('Radius per blade','+'+percent(RADIUS_PER_BLADE)+' (max '+percent(MAX_BLADE_RADIUS)+')')+row('Blade duration',seconds(vortex.duration))+row('Current hits per second',+vortex.rate.toFixed(2))+row('Peak hits per second',+vortex.maxRate.toFixed(2)));
   if (m.hasCoC) html+=group(m.supps.includes('cwc')?'Cast while Channelling':'Cast on Crit',
-    row('Spell order',m.cocOrder)+row('Cooldown',m.cocIcdMs+' ms')+row('Maximum triggers/s',+m.cocMaxAPS.toFixed(2))
+    (m.supps.includes('cwc')?'':row('Triggered spell area','+'+SUPPORT_GEMS.coc.triggerAreaPct+'%')+row('Chance to cast twice',SUPPORT_GEMS.coc.triggerRepeatChance+'%'))
+    +row('Spell order',m.cocOrder)+row('Cooldown',m.cocIcdMs+' ms')+row('Maximum triggers/s',+m.cocMaxAPS.toFixed(2))
     +row('Estimated triggers/s',+m.cocProcsPerSec.toFixed(1))+row('Estimated DPS',number(m.cocEstDps)));
   if (m.medium) html+=group('Activation medium',row('DPS estimate',m.medium.mediumId==='still_attack'?'While stationary':'Triggered')
     +(m.medium.mediumId==='rhythm'?row('Movement bonus','Excluded'):''));

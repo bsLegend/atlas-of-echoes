@@ -212,10 +212,10 @@ const definitions = {
   contagion: { id:'contagion', name:'Contagion', icon:'\uE116', cls:'witch', kind:'spell', isSpell:true, type:'aoe', elem:'chaos',
     tags:['Spell','AoE','Duration','Chaos'], baseCrit:0, cd:.6, castTimeSec:.6, range:105, baseDuration:5, reqLvlStart:4,
     dealsAreaDamage:false, spellDmgAppliesToDot:true, doesNotHit:true, spreadsOnDeath:true, spreadsEssenceDrain:true, ailmentStats:{}, color:'#a855f7',
-    desc:'Applies Chaos damage over 5s without hitting. Spell damage applies to this debuff. On death, Contagion and Essence Drain spread to nearby enemies for their remaining durations.' },
+    desc:'Applies Chaos damage over 5s without hitting. Spell damage applies to this debuff. On death, Contagion and Essence Drain spread to nearby enemies for their remaining durations, or at least 2s.' },
   essence_drain: { id:'essence_drain', name:'Essence Drain', icon:'\uE111', cls:'witch', kind:'spell', type:'proj', elem:'chaos', range:600, color:'#c084fc',
     tags:['Spell','Projectile','Duration','Chaos'], cd:0.7, isSpell:true, castTimeSec:0.7, baseCrit:5, proj:1, projSpeedMps:16, speed:800, ailmentStats:{},
-    desc:"Fires a chaos bolt applying a 3.8s draining debuff that deals high Chaos DoT and regenerates 0.5% of debuff DPS as Life." },
+    desc:"Fires a chaos bolt applying a 3.8s draining debuff that deals high Chaos DoT and regenerates 0.8% of debuff DPS as Life." },
   detonate_dead: { id:'detonate_dead', name:'Detonate Dead', icon:'\uE107', cls:'witch', kind:'spell', type:'aoe', elem:'fire', range:145, color:'#fb923c',
     tags:['Spell','AoE','Fire'], cd:0.6, isSpell:true, castTimeSec:0.6, baseCrit:6,
     desc:"Explodes a nearby remnant for 6% of its maximum life as extra fire damage. Falls back to a nearby enemy, capped against bosses." },
@@ -263,12 +263,12 @@ const definitions = {
   fireball:        { id:'fireball',        name:'Fireball',        icon:'\uE107', cls:'duelist', kind:'spell',  isSpell:true, type:'proj',  elem:'fire',   baseCrit:5, cd:0.75, range:600, proj:1, speed:720, color:'#f97316', tags:['Spell','Projectile','AoE'], desc:'Explosive fireball that Ignites.' },
   flame_wall:      { id:'flame_wall',      name:'Flame Wall',      icon:'\uE140', cls:'duelist', kind:'spell',  isSpell:true, type:'wall',  elem:'fire',   cd:2.5,  range:340, color:'#fb923c', tags:['Spell','AoE','Duration'], desc:'Burns enemies and adds fire damage to passing projectiles.' },
   ice_nova:        { id:'ice_nova',        name:'Ice Nova',        icon:'\uE113', cls:'duelist', kind:'spell',  isSpell:true, type:'nova',  elem:'cold',   baseCrit:7.5, cd:0.7, range:190, color:'#7dd3fc', tags:['Spell','AoE','Nova'], desc:'Expanding frost ring. Iconic CoC spell!' },
-  arc:             { id:'arc',             name:'Arc',             icon:'\uE102', cls:'duelist', kind:'spell',  isSpell:true, type:'chain', elem:'light',  baseCrit:6, cd:0.6, range:440, color:'#fde047', tags:['Spell','Arcane','Chaining'], desc:'Chaining lightning bolt. Overloads Shocked.' },
+  arc:             { id:'arc',             name:'Arc',             icon:'\uE102', cls:'duelist', kind:'spell',  isSpell:true, type:'chain', elem:'light',  baseCrit:6, cd:0.6, range:440, color:'#fde047', tags:['Spell','Arcane','Chaining'], desc:'Chaining lightning bolt. Deals 20% more damage per remaining chain. Hits on Shocked enemies Overload onto 5 other enemies.' },
   glacial_cascade: { id:'glacial_cascade', name:'Glacial Cascade', icon:'\uE10C', cls:'duelist', kind:'spell',  isSpell:true, type:'wave',  elem:'cold',   baseCrit:6, aoeRadius:55, cd:0.6, range:500, color:'#bae6fd', tags:['Spell','Physical','AoE'], desc:'Four icy bursts convert physical damage to cold. The last has triple damage and double radius.' },
   blade_vortex:    { id:'blade_vortex',    name:'Blade Vortex',    icon:'\uE11D', cls:'shadow',     kind:'spell',  isSpell:true, type:'aoe',   elem:'phys',   baseCrit:10, cd:0.5, range:110, color:'#c084fc',
     tags:['Spell','AoE','Duration','Physical'],
     bv:{ maxBlades:10, baseDuration:4, baseHitInterval:0.60, hitRatePerBlade:0.30, moreDmgPerBlade:0.30 },
-    desc:'Each cast adds a spectral blade for 4s, up to 10. Each blade grants 30% increased hit rate and 30% more hit and ailment damage.' },
+    desc:'Each cast adds a spectral blade for 4s, up to 10. Each blade grants 30% increased hit rate, 30% more hit and ailment damage and 2% larger radius (up to 20%).' },
   soulrend:        { id:'soulrend',        name:'Soulrend',        icon:'\uE132', cls:'shadow',     kind:'spell',  isSpell:true, type:'proj',  elem:'chaos',  baseCrit:5, cd:0.7, range:560, proj:1, pierces:9999, speed:400, color:'#a855f7', tags:['Spell','Projectile','Duration','Arcane'], desc:'Pierces, leeches 4% as Energy Shield and inflicts a short chaos debuff.' },
   meteor:          { id:'meteor',          name:'Meteor',          icon:'\uE124', cls:'duelist', kind:'spell',  isSpell:true, type:'nova',  elem:'fire',   baseCrit:6, cd:0.75, range:130, color:'#ef4444', tags:['Spell','AoE','Nova'], desc:'Massive fiery impact at target!' },
   flicker_leap:    { id:'flicker_leap',    name:'Flicker Leap',    icon:'\uE102', cls:'shadow',     kind:'attack', type:'flicker', elem:'phys',   cd:0, range:440, color:'#c084fc', tags:['Attack','Melee','Strike','AoE','Movement','Travel'], desc:'Instantly leaps to the closest enemy for swift damage. Top CoC / Flicker skill!' },
@@ -338,6 +338,12 @@ for (const sk of Object.values(SKILLS)) {
     : sk.cls === 'shadow' ? ['dagger','claw','sword_1h']
     : ['sword_1h','axe_1h','mace_1h','sword_2h','axe_2h','mace_2h','staff_2h'];
 }
+
+export const ARC_DAMAGE_PER_CHAIN = 0.2;
+export const OVERLOAD_TARGETS = 2;
+export const ARC_OVERLOAD_TARGETS = 5;
+export const ESSENCE_DRAIN_RECOVERY = 0.008;
+export const CONTAGION_MIN_SPREAD_SECONDS = 2;
 
 export const COC_SPELLS = Object.values(SKILLS).filter(s => !s.tags.includes('Herald') && s.isSpell && s.tags.includes('Spell') && (!s.tags.includes('Movement') || s.id==='frostblink') && s.type !== 'rf' && !['brand_recall','arcanist_brand'].includes(s.id));
 export const ARCANIST_BRAND_SPELLS = COC_SPELLS.filter(s => !s.tags.some(t => ['Brand','Aura','Herald','Travel','Blink','Channelling','Trigger'].includes(t)));

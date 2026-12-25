@@ -103,7 +103,7 @@ const curves:Record<string,Curve> = {
   blazing_salvo: {cost:[8,23],effect:[65,85],min:[14,380],max:[21,570],step:0.115},
   creeping_frost: {cost:[8,22],effect:[180,240],min:[18,880],max:[27,1320],dot:[45,1950],step:0.115},
   forbidden_rite: {cost:[14,26],effect:[150,200],min:[45,760],max:[68,1140],step:0.115},
-  contagion: {cost:[5,20],dot:[3.4,336.5],radius:[1.7,2.1],step:.115},
+  contagion: {cost:[5,20],dot:[3.4,336.5],radius:[2.1,2.7],step:.115},
   power_siphon_of_the_archmage: {cost:[5,9],effect:[60,60]},
   essence_drain: {cost:[8,23],effect:[130,160],min:[14,620],max:[21,930],dot:[35,2850],step:0.115},
   detonate_dead: {cost:[10,22],effect:[160,210],min:[32,1180],max:[48,1770],step:0.115},

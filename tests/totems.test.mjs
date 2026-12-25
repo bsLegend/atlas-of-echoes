@@ -25,7 +25,7 @@ test('transform support gates Multiple Totems, suppresses repeats and respects p
   assert.equal(r.totems.length,2);
   assert.equal(r.totems[0].life,10);
   assert.equal(r.pendingEchoCasts.length,0);
-  updateTotems(0.65);
+  updateTotems(0.39);
   assert.equal(r.projectiles.length,0);
   const mp=r.player.mp;
   updateTotems(0.01);

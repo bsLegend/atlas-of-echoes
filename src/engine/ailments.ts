@@ -133,6 +133,8 @@ export function taken(e: DotTarget, yoke = false) {
 }
 
 // coefficient, minimum, cap, seconds, non-hit default
+// Weakest shock with Shaper of Storms (27038), as a fraction of damage taken.
+const SHAPER_OF_STORMS_SHOCK = 0.25;
 const effects = {
   shock:[0.5,0.05,0.5,2,0.15], chill:[0.5,0.05,0.3,2,0.1],
   scorch:[0.5,0.02,0.3,4,0.1], brittle:[0.1,0.01,0.06,4,0.02], sap:[1/3,0.02,0.2,4,0.06]
@@ -206,7 +208,7 @@ export function applyHitAilments(ctx: HitAilmentContext) {
     if (!(damage>0 && t>0) || !can(type,guaranteed)) return;
     const [coef,min,cap,seconds] = effects[type];
     let m = coef*(damage/t)**0.4*(1+(stat('nonDamagingAilmentEffect')+stat(type+'EffectMod'))/100);
-    if(type==='shock'&&s.tree?.a(27038)) m=Math.max(.18,m);
+    if(type==='shock'&&s.tree?.a(27038)) m=Math.max(SHAPER_OF_STORMS_SHOCK,m);
     if(type==='chill'&&s.tree?.a(40810)) m=Math.max(.1,m);
     const siphon = type==='shock' && s.siphonShock;
     if (siphon || m+1e-12>=min) add(type,Math.min(siphon ? .6 : cap,Math.max(min,m)),seconds*duration(type));

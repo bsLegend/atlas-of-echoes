@@ -436,9 +436,9 @@ export const SUPPORT_GEMS: Record<string, SupportDef> = {
   spell_totem: {
     id:'spell_totem', name:'Spell Totem', short:'ST', color:'#a855f7', tags:['Support','Spell','Totem'],
     supportedTags:['Spell'], requiredTags:['Spell'], excludedTags:['Attack','Movement','Travel','Blink','Aura','Herald','Guard','Trigger','Totem'],
-    totemKind:'spell', manaCostMult:2.00, moreDmg:0.5, moreCastSpeed:0.6, totemDuration:8, totemPlacementTime:0.6,
-    totemEmergeTime:0.66, totemPlacementRange:320, totemTargetRange:360,
-    desc:'Summon a spell totem for 8s. 50% less damage and 40% less cast speed.'
+    totemKind:'spell', manaCostMult:2.00, moreDmg:0.5, moreCastSpeed:0.75, totemDuration:8, totemPlacementTime:0.6,
+    totemEmergeTime:0.4, totemPlacementRange:320, totemTargetRange:360,
+    desc:'Summon a spell totem for 8s. 50% less damage and 25% less cast speed.'
   },
   ballista_totem: {
     id:'ballista_totem', name:'Ballista Totem', short:'BT', color:'#d97706', tags:['Support','Bow','Projectile','Totem'],
@@ -455,7 +455,8 @@ export const SUPPORT_GEMS: Record<string, SupportDef> = {
   coc: {
     manaCostMult:1.40,
     id: 'coc', name: 'Cast on Critical Strike Support', short: 'CoC', color: '#f43f5e',
-    desc: 'Attack critical strikes trigger the next ready linked Spell. Each spell has a 150 ms base cooldown shared by all copies.',
+    triggerAreaPct: 25, triggerRepeatChance: 20,
+    desc: 'Attack critical strikes trigger the next ready linked Spell with 25% increased Area. 20% chance to cast it a second time. Each spell has a 150 ms base cooldown shared by all copies.',
     tags: ['Support', 'Trigger'],
     supportedTags: ['Attack'],
     excludedTags: [...UTILITY_EXCLUDED_TAGS, 'Minion', 'Golem']
@@ -700,7 +701,8 @@ export const SUPPORT_GEMS: Record<string, SupportDef> = {
     manaCostMult:1.30,
     id: 'brutality', name: 'Brutality Support', short: 'BRT', color: '#dc2626',
     elemMore: { elem: 'phys', mult: 1.42 }, onlyPhys: true, cannotInflictElemAilments: true,
-    desc: '+42% More Physical Damage; cannot deal Elemental/Chaos Damage or inflict Elemental Ailments',
+    killExplosion: { lifePct: 0.03, radius: 110 },
+    desc: '+42% More Physical Damage; enemies killed by supported Hits explode for 3% of their maximum Life as Physical Damage; cannot deal Elemental/Chaos Damage or inflict Elemental Ailments',
     tags: ['Support', 'Attack', 'Spell'],
     supportedTags: DAMAGING_TAGS,
     excludedTags: UTILITY_EXCLUDED_TAGS
@@ -1195,6 +1197,7 @@ export function isSupportCompatible(skill: SkillDef | null | undefined, suppId: 
   if (skill.type==='bane' && (gem.totemKind || gem.spellCascade)) return false;
   if (skill.bv && (gem.totemKind || gem.spellCascade)) return false;
   if (skill.type === 'winter_orb' && (suppId === 'pierce' || suppId === 'chain' || gem.fork || gem.extraChains || suppId === 'return_proj')) return false;
+  if (skill.type === 'ball_lightning' && ['chain','fork','greater_chain','greater_fork'].includes(suppId)) return false;
   if (gem.totemKind && (skill.type === 'rf' || skill.id === 'brand_recall' || linkedSupps.some(id => isActivationMediumId(id)))) return false;
   const tags = gem.totemKind ? skill.tags : getEffectiveSkillTags(skill, linkedSupps);
   if (tags.includes('Totem') && ['spell_echo','multistrike','unleash','coc','greater_multistrike'].includes(suppId)) return false;

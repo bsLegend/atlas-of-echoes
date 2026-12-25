@@ -22,8 +22,8 @@ test('new gems use one base speed increase and the correct level curves',()=>{
   assert.deepEqual([1,5,6,11,16,20,21].map(l=>skillAtLevel(SKILLS[wand],l).proj),[4,4,5,6,7,7,8]);
   assert.ok(COC_SPELLS.includes(SKILLS[brand]));
   assert.ok(!ARCANIST_BRAND_SPELLS.includes(SKILLS[brand]));
-  assert.equal(SKILLS.contagion.range,85);
-  assert.equal(skillAtLevel(SKILLS.contagion,20,20).range,115);
+  assert.equal(SKILLS.contagion.range,105);
+  assert.equal(skillAtLevel(SKILLS.contagion,20,20).range,145);
   assert.equal(skillAtLevel(SKILLS.contagion,20).dot,336.5);
 });
 

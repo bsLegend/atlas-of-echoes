@@ -10,7 +10,7 @@ import { updateBrands } from './brands';
 import { tickSupportEffects, tickImpulse } from './supportEffects';
 import { updateTotems, damageTotem, enemyTarget } from './totems';
 import { effectiveSkillLevel } from '../state/gems';
-import { SKILLS } from '../data/skills';
+import { ESSENCE_DRAIN_RECOVERY, SKILLS } from '../data/skills';
 import { huntDirection } from './hunt';
 import { weaponError } from '../data/weapons';
 import { awakeningShake, tickAwakening } from './leagues/deepEchoes';
@@ -63,7 +63,7 @@ import { panTabMap } from '../render/minimap';
 import { actionSpeed, legacyScorch, taken } from './ailments';
 import { prepareDamage, resolveAilments } from './damagePipeline';
 import { tickUniqueEffects } from './uniqueEffects';
-import { avoidsSlow, keepsActionSpeed, spellsDisabled, AILMENT_BASE, computeSkillCastParams, computeSkillDamageBreakdown, computeWinterOrbFireRate, getElemBaseDmg, getPlayerStats, scaleDmgMap, WINTER_ORB_BASE_AOE, winterOrbLineStep, winterOrbMaxStages } from '../state/stats';
+import { avoidsSlow, keepsActionSpeed, spellsDisabled, withArea, AILMENT_BASE, computeSkillCastParams, computeSkillDamageBreakdown, computeWinterOrbFireRate, getElemBaseDmg, getPlayerStats, scaleDmgMap, WINTER_ORB_BASE_AOE, winterOrbLineStep, winterOrbMaxStages } from '../state/stats';
 
 import { runtime, state, usesHomeCamera } from '../state/store';
 
@@ -580,7 +580,7 @@ export function update(dt) {
     if (runtime.winterOrbStages > woMaxStages) runtime.winterOrbStages = woMaxStages;
     const woSupps = runtime.winterOrbSupps || [];
     const woLvl = runtime.winterOrbLvl || effectiveSkillLevel('winter_orb', st, woSupps);
-    const woParams = computeSkillCastParams('winter_orb', st, woSupps, woLvl);
+    const woParams = computeSkillCastParams('winter_orb', withArea(st,runtime.winterOrbAreaPct), woSupps, woLvl);
     const woDurMult = woParams ? woParams.durMult : (1 + (st.skillDurationPct || 0) / 100);
     const woCastSpdPct = woParams ? woParams.incSpdPct : ((st.atkSpd || 0) + (st.castSpeedBonus || 0) + (st.arcaneSurgeCastSpd || 0));
     runtime.winterOrbTimer -= dt;
@@ -1453,7 +1453,7 @@ export function update(dt) {
           else {
             applyDamage(ef.target,amount,ef.elem,[],ef.skillId,false,true,null,opts);
             if (ef.skillId==='essence_drain' && ef.proxyHit?.fromTotemId==null && !st.keystones.has('vaal_pact')) {
-              const recovery=.005*amount*st.lifeRecovery;
+              const recovery=ESSENCE_DRAIN_RECOVERY*amount*st.lifeRecovery;
               if (st.keystones.has('zealots_oath')) p.es=Math.min(p.maxEs,p.es+recovery);
               else p.hp=Math.min(Math.max(p.hp,p.maxHp),p.hp+recovery);
             }

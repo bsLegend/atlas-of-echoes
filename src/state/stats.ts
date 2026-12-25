@@ -948,6 +948,7 @@ export function computeSkillCastParams(skillId, st, rawSupps?: string[], skLvl =
     }
     if(sk.tags.includes('Slam')) aoeAddPct+=(v.slamArea||0)+(m('physical_new0')&&remaining('moved')>3?25:0);
     if(isSpell) aoeAddPct+=v.spellArea||0;
+    if(defs.some(g=>g.totemKind)) aoeAddPct+=v.totemArea||0;
     if(sk.tags.includes('Hex')&&m('curse_3')) aoeAddPct+=35;
     if(sk.tags.includes('Channelling')){
       if(!st.skillsCostEs && m('channel_0')) manaCostMult*=.75;
@@ -1150,6 +1151,10 @@ export function resetPlayerTempBuffs() {
   p.phantasmSummonCd = 0;
   p.prolifFxCd = 0;
   p.ruthlessCounts = {};
+}
+
+export function withArea<T extends Record<string, any>>(st: T, pct = 0): T {
+  return pct ? { ...st, aoe:(st.aoe || 0)+pct } : st;
 }
 
 export function spellsDisabled(st) {

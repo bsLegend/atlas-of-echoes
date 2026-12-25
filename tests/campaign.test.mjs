@@ -5,7 +5,7 @@ import { load, store, r, newHero, enterStar, enterHideout, getPlayerStats, allRo
 
 const route = await load('engine/campaign/route'), progress = await load('engine/campaign/progress');
 const data = await load('data/campaign'), save = await load('state/save'), guide = await load('state/guidance');
-const { clearRun, leaguesFor } = await load('engine/campaign/encounter');
+const { clearRun, leaguesFor, tickCampaign, openRewardChest, campaignPings } = await load('engine/campaign/encounter');
 const { CAMPAIGN_MAP_IDS: MAPS } = await load('data/campaignMaps');
 const { layoutFault, generateCampaignLayout } = await load('engine/campaign/layouts');
 const { getTotalAscendancyPoints } = await load('engine/ascendancy');
@@ -60,7 +60,20 @@ test('leaving or reloading keeps the choice, the map and the seed', () => {
 test('a clear and its reward land in one save and are never paid twice', () => {
   newHero('witch');
   assert.equal(enterStar(0, 'A'), '');
+  const gold = store.state.currencies.gold;
   clearRun();
+  assert.equal(store.state.currencies.gold, gold, 'the reward waits in its chest');
+  const waiting = save.loadGame().campaign;
+  assert.deepEqual([waiting.route, waiting.claimed, waiting.reward.orbs], [['A'], ['0-1'], store.state.campaign.reward.orbs]);
+  tickCampaign(.03);
+  const { chest } = r.campaign, prize = store.state.campaign.reward.orbs.gold;
+  assert.ok(Math.hypot(chest.x - r.portalPos.x, chest.y - r.portalPos.y) < 130 && !chest.opened);
+  assert.equal(campaignPings()[0].x, chest.x);
+  Object.assign(r.player, { x: chest.x, y: chest.y });
+  tickCampaign(.03);
+  assert.ok(chest.opened && !store.state.campaign.reward && !openRewardChest());
+  assert.equal(store.state.currencies.gold, gold + prize);
+  assert.equal(campaignPings()[0].x, r.portalPos.x);
   const paid = JSON.stringify([store.state.currencies, store.state.inventory.length, store.state.gemInventory.length]);
   const stored = save.loadGame();
   assert.deepEqual([stored.campaign.route, stored.campaign.claimed], [['A'], ['0-1']]);
@@ -69,6 +82,38 @@ test('a clear and its reward land in one save and are never paid twice', () => {
   assert.equal(JSON.stringify([store.state.currencies, store.state.inventory.length, store.state.gemInventory.length]), paid);
   enterHideout();
   assert.ok(enterStar(0, 'A'));
+});
+
+test('a chest left closed is delivered on the way out, on reload and before the next star', () => {
+  const ways = { leave: () => enterHideout(), reload: () => { store.setState(save.loadGame()); enterHideout(); }, next: () => assert.equal(enterStar(0, 'B'), '') };
+  for (const [way, go] of Object.entries(ways)) {
+    newHero('witch');
+    assert.equal(enterStar(0, 'A'), '');
+    const { gold } = store.state.currencies;
+    clearRun();
+    const prize = store.state.campaign.reward.orbs.gold;
+    go();
+    assert.equal(store.state.currencies.gold, gold + prize, way);
+    assert.ok(!store.state.campaign.reward && !save.loadGame().campaign.reward, way);
+    enterHideout();
+    assert.equal(store.state.currencies.gold, gold + prize, way);
+  }
+});
+
+test('stars side by side never share an objective', () => {
+  for (const { stars } of CHARTS) for (const [a, b] of [['B', 'C'], ['G', 'H'], ['D', 'E'], ['E', 'F']])
+    assert.ok(stars[a].objective !== stars[b].objective || ['captain', 'trial'].includes(stars[a].objective), a + b);
+});
+
+test('reading the tree outside its menu does not freeze the passive points', async () => {
+  const s = newHero('witch') ?? store.state, tree = await load('ui/modals/treeModal');
+  tree.treePreview();
+  store.state.unspentPts = 4;
+  assert.equal(tree.treeDraft().unspentPts, 4);
+  store.state.unspentPts = 7;
+  tree.resetTreeDraft();
+  assert.equal(tree.treeDraft().unspentPts, 7);
+  tree.resetTreeDraft();
 });
 
 test('every route reaches the promised level even when no monster is slain', () => {

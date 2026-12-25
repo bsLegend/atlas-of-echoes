@@ -206,6 +206,18 @@ const labelHeights: Record<LeagueArt, number> = {
   mirage:1.04, djinn:1, overrealm: 1.12, expedition: .93, delirium: .93, outlaw: .93
 };
 
+/** Names the way home and the reward chest of a star. */
+function drawExitLabels(solid: boolean) {
+  const label = (at: { x: number; y: number }, high: number, flat: number, text: string, color: string) => {
+    const s = solid ? worldToScreen(at.x, at.y, high) : { x: at.x, y: at.y - flat };
+    drawWorldLabel(s.x, s.y, text, color);
+  };
+  if (runtime.mode !== 'map') return;
+  if (runtime.portalPos && !runtime.inOutlawVault) label(runtime.portalPos, 146, 116, '\uE10A Return to Hideout (Click / [F])', '#7dd3fc');
+  const chest = runtime.campaign?.chest;
+  if (chest && !chest.opened && runtime.props.includes(chest)) label(chest, 104, 46, 'Star Rewards (Click / [F])', '#fde047');
+}
+
 function drawMirageMarker() {
   const marker = runtime.mirage || runtime.leagues.mirage;
   if (!marker) return;
@@ -432,6 +444,7 @@ export function render() {
       });
     }
     if (runtime.mode === 'map') {
+      drawExitLabels(true);
       (runtime.shrines || []).forEach(sh => {
         if (sh.claimed || Math.hypot(sh.x - runtime.player.x, sh.y - runtime.player.y) > 950) return;
         const sDef = SHRINES[sh.shrineId];
@@ -494,6 +507,10 @@ export function render() {
       considerTarget(e, e.r);
       const top = e.isLegionHoard ? 40 : (e.isRealmBoss ? 61 : 49) * monsterScale(e)
         * (e.shrineBuffId === 'shrine_massive' ? 1.2 : 1) * (1 + .3*(e.rogueExile?.giantStage || 0));
+      if (e.campaignTarget) {
+        const pos = worldToScreen(e.x,e.y,top+26);
+        drawWorldLabel(pos.x,pos.y,`◆ ${e.name}`,'#fde047');
+      }
       if (runtime.mirage?.guards.has(e)) {
         const pos = worldToScreen(e.x,e.y,top+12);
         drawWorldLabel(pos.x,pos.y,'◆','#67e8f9');
@@ -933,7 +950,10 @@ export function render() {
     });
   }
 
-  if (runtime.portalPos && !runtime.inOutlawVault) paintGate(ctx,runtime.portalPos,'#269dff',t);
+  if (runtime.portalPos && !runtime.inOutlawVault) {
+    paintGate(ctx,runtime.portalPos,'#269dff',t);
+    drawExitLabels(false);
+  }
 
   runtime.props.forEach(pr => {
     if (pr.x < runtime.cam.x-150 || pr.x > runtime.cam.x+vw+150 || pr.y < runtime.cam.y-150 || pr.y > runtime.cam.y+vh+150) return;
@@ -1019,7 +1039,7 @@ export function render() {
       const sp = SpriteBank.getProp('stash');
       ctx.drawImage(sp, pr.x-sp.width/2, pr.y-sp.height/2);
       drawWorldLabel(pr.x, pr.y-40, pr.label, '#c4d3ea');
-    } else if (pr.type === 'chest') {
+    } else if (pr.type === 'chest' || pr.type === 'reward_chest') {
       const sp = SpriteBank.getProp(pr.opened ? 'chest_open' : 'chest_closed');
       ctx.drawImage(sp, pr.x-sp.width/2, pr.y-sp.height/2);
     } else if (pr.type === 'shrine') {
@@ -1542,6 +1562,7 @@ export function render() {
     }
 
     // HP/ES Mini-bar + Compact Rare Mod Indicator
+    if (e.campaignTarget) drawWorldLabel(e.x,barY-19,`◆ ${e.name}`,'#fde047');
     if (runtime.mirage?.guards.has(e)) drawWorldLabel(e.x,barY-19,'◆','#67e8f9');
     if (e.overrealmRole === 'hunter' || e.overrealmRole === 'keeper') {
       drawWorldLabel(e.x, barY - 19, `◆ ${e.name}`, '#f472b6');

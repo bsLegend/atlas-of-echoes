@@ -19,7 +19,8 @@ export function dressCampaign(o: Dressing) {
   const build = { grove, sanctum, embers, frost, fracture, crucible }[o.look.style as string];
   if (!build) return false;
   build(o, (runtime.campaign?.chart ?? 0) / (CHART_COUNT - 1));
-  for (const s of runtime.campaign?.seals ?? []) o.add('starseal', s.x, s.y, 0, 1.5, 1.1, '#ffffff', 1, -5);
+  const altar = runtime.campaign?.altar;
+  if (altar) o.add('staraltar', altar.x, altar.y, 0, 1.2, 1.2, '#ffffff', 1, -2);
   return true;
 }
 
@@ -57,9 +58,9 @@ function cliffs(o: Dressing, kind: string, tint: string) {
   }
 }
 
-/** Old flagstones on the way from the arrival to the objective and to every seal. They come and go under the moss. */
+/** Old flagstones on the way from the arrival to the objective. They come and go under the moss. */
 function paths({ add, rand }: Dressing) {
-  const { grid, mapW: w, player, campaign } = runtime, goals = campaign ? [campaign.goal, ...campaign.seals] : [];
+  const { grid, mapW: w, player, campaign } = runtime, goals = campaign ? [campaign.goal] : [];
   const steps = walkingDistance(grid, w, Math.floor(player.y / T) * w + Math.floor(player.x / T)), used = new Set<number>();
   for (const g of goals) {
     let i = Math.floor(g.y / T) * w + Math.floor(g.x / T);

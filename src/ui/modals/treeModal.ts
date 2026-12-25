@@ -47,6 +47,14 @@ export function treeDraft() {
   return draft;
 }
 
+/** The tree as it would be saved, for readers outside the menu. Reading must not start a draft, or it would hold on to old points. */
+export const treePreview = () => draft ?? state;
+/** Called when the menu opens, so that it always shows the points of this moment. */
+export function resetTreeDraft() {
+  draft = null;
+  respecPending = false;
+}
+
 function treeChanges() {
   const d = treeDraft();
   const passive = d.allocatedNodes.length !== state.allocatedNodes.length ||

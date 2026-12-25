@@ -1579,11 +1579,15 @@ export interface CampaignRun {
   chart: number; step: number; star: import('./data/campaign').StarId;
   objective: import('./data/campaign').ObjectiveId;
   map: string;
-  /** Objective count: kills, seals or waves. */
+  /** Objective count: kills or waves. */
   done: number; need: number;
   goal: { x: number; y: number };
-  /** Circles to stand in: star seals, or the altar of the trial. `charge` runs from 0 to 1. */
-  seals: { x: number; y: number; charge: number; broken: boolean; called: boolean }[];
+  /** The altar that starts a trial. `charge` runs from 0 to 1 while the player stands beside it. */
+  altar: { x: number; y: number; charge: number; lit: boolean } | null;
+  /** The reward chest on the floor, once the star is cleared. */
+  chest: { type: 'reward_chest'; x: number; y: number; opened: boolean } | null;
+  /** What the opened chest held, for the objective panel. */
+  received: import('./engine/campaign/rewards').Payout | null;
   /** Champion, captain or Gatekeeper. */
   target: Enemy | null;
   trial: { rest: number; foes: Enemy[] } | null;

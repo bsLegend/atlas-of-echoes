@@ -18,7 +18,7 @@ export const propNames = ['wall', 'arch', 'pillar', 'broken', 'rubble', 'candles
   'abyssrib', 'abyssskull', 'soulspire', 'vaultdoor', 'depositwall', 'vaultwall', 'vaultrail', 'bullion', 'coinheap', 'vaultlamp',
   'elder', 'mossruin', 'mosspath', 'bloom', 'starstone', 'templebay', 'starbearer', 'staraltar', 'floatstone', 'templestair',
   'basalt', 'minerig', 'forgewall', 'embercrystal', 'brokenbridge', 'frosthouse', 'icefall', 'frosttree', 'palisade',
-  'islet', 'riftring', 'armillary', 'voidspur', 'monument', 'greatpillar', 'cruciblerim', 'crucgate', 'starseal'];
+  'islet', 'riftring', 'armillary', 'voidspur', 'monument', 'greatpillar', 'cruciblerim', 'crucgate'];
 /** Split rock and ice, drawn with hard facets. */
 export const crispNames = new Set(['crag', 'ledge', 'peak', 'icecliff', 'seastack', 'basalt', 'embercrystal', 'icefall', 'frosttree', 'islet', 'voidspur', 'floatstone']);
 

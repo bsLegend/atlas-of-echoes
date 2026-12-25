@@ -9,7 +9,7 @@ import { createBladeVortex } from './bladeVortex';
 import { fuseStacks } from '../engine/activeSkills';
 import { wispOffset } from '../engine/sacredWisps';
 import { createPinnacleArena } from './pinnacleArena';
-import { createCrucible, showSeals } from './crucible';
+import { createCrucible, showAltar } from './crucible';
 import { weather } from './astral/campaign';
 import { surroundings } from '../data/surroundings';
 import { syncBrandsTotems, warmEruptions } from './brandsTotems';
@@ -478,7 +478,7 @@ export const Engine3D = {
         model.root.scale.setScalar(.62);
         grp.add(model.root);
         this.propObjs.push({ pr, grp, chestModel: model });
-      }
+      } else if (pr.type === 'reward_chest') return this.addProp(pr);
       this.worldGroup.add(grp);
     });
 
@@ -498,6 +498,15 @@ export const Engine3D = {
     }
     this.dynGroup.updateMatrixWorld(true);
     this._prewarm();
+  },
+
+  /** Adds a prop that appears while the level is running. */
+  addProp(pr) {
+    const grp = new THREE.Group(), model = createEventModel('box_cartographer');
+    grp.position.set(pr.x, 0, pr.y);
+    grp.add(model.root);
+    this.propObjs.push({ pr, grp, chestModel: model });
+    this.worldGroup.add(grp);
   },
 
   _syncHero(t, stC, dt, pixelScale) {
@@ -935,6 +944,12 @@ export const Engine3D = {
       }
     });
 
+    const reward = runtime.campaign?.chest;
+    if (reward && !reward.opened && runtime.props.includes(reward)) {
+      pillar(reward.x,reward.y,240,8,'#fde047',1);
+      placeRing(reward.x,2.6,reward.y,58,'#fde68a',.8);
+    }
+
     this.gates.reset();
     if (runtime.portalPos && !runtime.inOutlawVault && Math.hypot(runtime.portalPos.x-p.x,runtime.portalPos.y-p.y)<cullR)
       this.gates.show(runtime.portalPos,'#269dff',t);
@@ -1229,7 +1244,7 @@ export const Engine3D = {
     }
 
     this.crucible?.update(runtime.mode === 'map' ? runtime.campaign?.gatekeeper : null, p, t, dt, fx, batches.beams, placeRing);
-    if (runtime.mode === 'map' && runtime.campaign) showSeals(runtime.campaign, p, t, fx, placeRing);
+    if (runtime.mode === 'map' && runtime.campaign) showAltar(runtime.campaign, p, t, fx, placeRing);
     this.pinnacleArena?.update(runtime.pinnacleBoss, p, t, fx, batches.beams, placeRing);
 
     if (runtime.inOutlawVault && runtime.outlawVaultState) {

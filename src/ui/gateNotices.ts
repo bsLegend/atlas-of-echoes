@@ -17,6 +17,10 @@ function show(title: string, line: string, color: string, final = false) {
 
 export function initGateNotices() {
   on<typeof GATEKEEPERS[number]>('gatekeeper-intro', def => show(def.name, def.title, def.glow));
+  on<{ star: string; finished: boolean }>('campaign-cleared', r => {
+    // The last gate has its own notice, once it is open.
+    if (!r.finished) show(r.star === 'I' ? 'Constellation cleared' : 'Star cleared', 'Your rewards wait in the chest by the portal', '#ffe08a');
+  });
   on('atlas-gate-open', () => { if (runtime.campaign?.chart === GATEKEEPERS.length - 1) show('Atlas unlocked', 'Your first T1 map awaits beyond the gate', '#ffe08a', true); });
   on('character-loaded', () => document.getElementById('gateIntro')?.remove());
 }

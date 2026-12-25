@@ -2,7 +2,10 @@
 
 - New characters play six charts (levels 1–60) before the Atlas. Charts, rewards, unlock bands, difficulty and gifts live in `src/data/campaign.ts`, the maps in `src/data/campaignMaps.ts` and the bosses in `src/data/gatekeepers.ts`.
 - `src/engine/campaign/route.ts` holds the pure route rules. UI and engine both use `entryError`. Entering saves `committed` first, so a retry is the only way on after leaving, death or reload.
-- `clearRun` advances the route, pays the reward and tops up the level in one save. `campaign.claimed` stops a second payment.
+- `clearRun` advances the route, stores the guaranteed reward in `campaign.reward` and tops up the level in one save. `campaign.claimed` stops a second payment.
+- The reward waits in a chest beside the portal (`CampaignRun.chest`, contents in `received` once opened). `collectReward` pays it out. `enterHideout` and `enterStar` call it too, so a closed chest is never lost.
+- `objectiveView` in `objective.ts` feeds the objective panel, `campaignPings` the markers on both maps. A new objective needs an entry in both.
+- `src/engine/portals.ts` lists the gates that lead out of a place. Every gate drawn in the world must be listed there, so that a click and [F] work.
 - Each step ends at `targetLevel`. Kills give 85% of the step's experience and the clear adds what is missing. Do not add grinding or level gates.
 - The five campaign maps and the Crucible are never in `BIOMES`. Keep them out of Atlas maps, drops, shops and realms.
 - Maps and seeds are rolled in `createChart` when a chart begins. Stars joined by an edge always differ, and rarely seen maps are favoured. There is no reroll.

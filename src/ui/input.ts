@@ -12,7 +12,7 @@ import { EQUIP_SLOTS } from '../data/uniques';
 
 import { castSkill } from '../engine/combat';
 
-import { exitAbyssalDepths, openAbyssTrove, openAbyssalChamberChest } from '../engine/leagues/abyss';
+import { enterAbyssalDepths, exitAbyssalDepths, openAbyssTrove, openAbyssalChamberChest } from '../engine/leagues/abyss';
 
 import { activateOutlawConvoy, exitCentralVault, openOutlawChest, openVaultChamberChest } from '../engine/leagues/outlaw';
 
@@ -53,6 +53,8 @@ import { closeCraftBench, getCraftTargetItem } from './modals/crafting';
 
 import { closeRingEquipPicker, isRingEquipPickerOpen } from './modals/invModal';
 import { inOpenMap } from '../engine/openMap';
+import { exitGates, inReach } from '../engine/portals';
+import { openRewardChest } from '../engine/campaign/encounter';
 import { closeConfirmPopup, isConfirmPopupOpen } from './modals/confirmPopup';
 
 import { closeModal, openModal } from './modals/modalManager';
@@ -87,6 +89,22 @@ function usePortal() {
     enterHideout();
     if (cleared) openModal('campaign');
   }
+}
+
+/** Clicks on a gate within reach step through it. Its arch stands well above the point it is anchored to. */
+function clickGate(e: MouseEvent) {
+  const hit = (gate: { x: number; y: number }) => {
+    if (!inReach(gate)) return false;
+    const middle = worldToScreen(gate.x, gate.y, 59), wide = Math.abs(worldToScreen(gate.x + 50, gate.y, 59).x - middle.x);
+    return Math.hypot((e.clientX - middle.x) / wide, (e.clientY - middle.y) / (1.4 * wide)) < 1;
+  };
+  // A click aimed at a monster in front of the gate stays an attack.
+  if (runtime.mode !== 'map' || runtime.enemies.some(foe => !foe.dead && Math.hypot(foe.x - runtime.player.x, foe.y - runtime.player.y) < 420)) return false;
+  const depths = !runtime.inAbyssDepths && runtime.leagues?.abysses?.find(a => a.depthsPortal && !a.depthsPortal.entered && !a.depthsPortal.locked && hit(a.depthsPortal));
+  if (depths) enterAbyssalDepths(depths);
+  else if (exitGates().some(hit)) usePortal();
+  else return false;
+  return true;
 }
 
 export function initInput() {
@@ -260,6 +278,7 @@ export function initInput() {
           return;
         }
       }
+      if (openRewardChest(mw) || clickGate(e)) return;
       runtime.mouse.left = true;
     }
   });
@@ -375,7 +394,9 @@ export function initInput() {
       if (runtime.inSimulacrum) { if (!e.repeat) startWave(); return; }
       if (e.repeat && runtime.overrealm) return;
       if ((!e.repeat && interactMirage()) || interactOverrealm()) return;
-      if (!tryInteractMapEventNearby()) tryActivateRitualNearby();
+      // Encounters come first, so that [F] beside one never leaves the map. The gate is looked up before they can change the place.
+      const gate = !e.repeat && exitGates().some(inReach);
+      if (!openRewardChest() && !tryInteractMapEventNearby() && !tryActivateRitualNearby() && gate) usePortal();
     }
     else if (!e.repeat && e.code === keys.portal && runtime.mode === 'map') usePortal();
   });

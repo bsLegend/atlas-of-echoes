@@ -16,6 +16,7 @@ import { saveGame } from '../../state/save';
 import { runtime, state } from '../../state/store';
 import type { CampaignRun, Enemy, SaveState } from '../../types';
 import { showLootBanner, updateBarsHUD, updateHUD } from '../../ui/hud';
+import { keyHints } from '../../ui/keyHints';
 import { awardAscendancy } from '../ascendancy';
 import { gainXp } from '../combat';
 import type { Wants } from '../encounterSlots';
@@ -25,17 +26,19 @@ import { spawnLeagueMob } from '../leagues/shared';
 import { clearPlace, layFloor, populateMap, readyPlayer } from '../mapGen';
 import { isWalkable } from '../placement';
 import { spawnFloater } from '../update';
-import { ARRIVAL, GOAL_SPACE, walkingDistance } from './layouts';
+import { ARRIVAL, GOAL_SPACE } from './layouts';
 import { allowedCurrency, allowedRarity, atlasOpen, jewelsOpen, openLeagues, resistancePenalty } from './progress';
-import { grant, payoutFor, unlockedBetween, type Payout } from './rewards';
+import { collectReward, payoutFor, unlockedBetween, type Payout } from './rewards';
 import { advance, commit, entryError } from './route';
 import { gatekeeperDone, openCrucible, tickGatekeeper } from './gatekeepers';
 
 type Point = { x: number; y: number };
 const { hypot, min, max, floor, cos, sin, PI } = Math;
-/** Radius of a seal, seconds it takes to break and how quickly it closes again. */
-export const SEAL_RADIUS = 115;
-const SEAL_SECONDS = 3.2, ALTAR_SECONDS = 1, TRIAL_WAVES = 3, SEALS = 3;
+/** Radius of the trial altar and the seconds it takes to light. */
+export const ALTAR_RADIUS = 115;
+const ALTAR_SECONDS = 1, TRIAL_WAVES = 3;
+/** Steps from the reward chest at which it opens on its own, and at which [F] or a click opens it. */
+const CHEST_TOUCH = 46, CHEST_REACH = 130;
 /** Share of the campaign experience that monsters carry. The clear pays the rest. */
 const KILL_SHARE = .85;
 /** Share of the monsters that must fall for `cull`. */
@@ -67,6 +70,8 @@ export function enterStar(chart: number, id: StarId): string {
   if (runtime.mode === 'map' && !runtime.campaign?.cleared) return 'Return to your hideout first.';
   const c = state.campaign, error = entryError(c, chart, id);
   if (error) return error;
+  // The chart also opens the next star straight from a cleared one.
+  collectReward();
   commit(c, chart, id);
   // The choice is stored before the fight, so leaving or reloading never opens the siblings again.
   saveGame();
@@ -89,7 +94,7 @@ export function campaignStats(chart: number) {
 
 export function startRun(chart: number, star: StarId, map: string, goal: Point): CampaignRun {
   const step = STEP[star], objective = star === 'I' ? 'gatekeeper' : CHARTS[chart].stars[star as SkirmishId].objective;
-  return runtime.campaign = { chart, step, star, map, objective, goal, done: 0, need: 1, seals: [], target: null, trial: null, xp: 0, cleared: false, gatekeeper: null };
+  return runtime.campaign = { chart, step, star, map, objective, goal, done: 0, need: 1, altar: null, chest: null, received: null, target: null, trial: null, xp: 0, cleared: false, gatekeeper: null };
 }
 
 const weight = (e: Record<string, any>) => e.isBoss ? 22 : e.rarity === 'rare' ? 4.5 : e.rarity === 'magic' ? 2.2 : 1;
@@ -112,24 +117,17 @@ function openSkirmish(chart: number, id: SkirmishId) {
   layFloor(layout);
   const px = (v: number) => v * TILE_SIZE + 32, goal = { x: px(layout.bossRoom.cx), y: px(layout.bossRoom.cy) };
   const run = startRun(chart, id, map, goal);
-  if (objective === 'seals') {
-    // The three rooms that lie farthest apart, one of them the goal.
-    const steps = walkingDistance(layout.grid, layout.size, layout.startRoom.cy * layout.size + layout.startRoom.cx);
-    const rooms = layout.rooms.filter(r => r !== layout.startRoom && steps[r.cy * layout.size + r.cx] > 18), chosen = [layout.bossRoom];
-    while (chosen.length < SEALS) chosen.push(rooms.reduce((a, b) => { const far = (r: typeof a) => min(...chosen.map(c => hypot(c.cx - r.cx, c.cy - r.cy))); return far(b) > far(a) ? b : a; }));
-    run.seals = chosen.map(r => ({ x: px(r.cx), y: px(r.cy), charge: 0, broken: false, called: false }));
-    run.need = SEALS;
-  } else if (objective === 'trial') {
-    run.seals = [{ ...goal, charge: 0, broken: false, called: false }];
+  if (objective === 'trial') {
+    run.altar = { ...goal, charge: 0, lit: false };
     run.need = TRIAL_WAVES;
   }
   const wants: Wants = { shrine: reward === 'shrines' ? 4 : d.shrines, strongbox: d.boxes, chest: 1 }, leagues = leaguesFor(state, chart, step, seed);
   for (const l of leagues) if (l !== 'delirium') wants[l] = 1;
-  const keep = [goal, ...run.seals].map(p => ({ x: p.x / TILE_SIZE, y: p.y / TILE_SIZE, r: p === goal ? GOAL_SPACE : 2.6 }));
+  const keep = [{ x: goal.x / TILE_SIZE, y: goal.y / TILE_SIZE, r: GOAL_SPACE }];
   const start = layout.startRoom, far = hypot(goal.x - px(start.cx), goal.y - px(start.cy));
   // A wide goal room keeps its middle free for the target.
   populateMap(layout, { plan: { mobs: d.mobs, packs: d.packs, magic: d.magic, rares: d.rares, rareMods: chart < 3 ? 1 : chart < 5 ? 2 : 3, wants, delirium: leagues.includes('delirium'),
-    keep: far > (ARRIVAL + GOAL_SPACE) * TILE_SIZE ? keep : keep.slice(1), goal } });
+    keep: far > (ARRIVAL + GOAL_SPACE) * TILE_SIZE ? keep : [], goal } });
   if (objective === 'cull') run.need = Math.ceil(CULL_SHARE * runtime.enemies.length);
   if (objective === 'hunt' || objective === 'captain') run.target = spawnTarget(chart, objective === 'captain', goal, biome.mobs);
   runtime.totalMapMobs = runtime.enemies.length;
@@ -186,23 +184,23 @@ export function tickCampaign(dt: number) {
   vetLoot();
   if (away()) return;
   if (run.gatekeeper) tickGatekeeper(dt);
-  if (run.cleared) return;
   const p = runtime.player;
-  for (const s of run.seals) {
-    if (s.broken) continue;
-    const near = hypot(p.x - s.x, p.y - s.y) < SEAL_RADIUS;
-    if (near && !s.called && run.objective === 'seals') {
-      s.called = true;
-      ambush(s, 5 + run.chart, 1);
-      audio.playPinnacleWarning();
+  if (run.cleared) {
+    if (!run.chest && state.campaign.reward && runtime.portalPos) placeChest(run);
+    if (run.chest && !run.chest.opened && hypot(run.chest.x - p.x, run.chest.y - p.y) < CHEST_TOUCH) openRewardChest();
+    return showZone();
+  }
+  const { altar } = run;
+  if (altar && !altar.lit) {
+    const near = hypot(p.x - altar.x, p.y - altar.y) < ALTAR_RADIUS;
+    altar.charge = max(0, min(1, altar.charge + (near ? dt / ALTAR_SECONDS : -dt / 6)));
+    if (altar.charge === 1) {
+      altar.lit = true;
+      run.trial = { rest: 0, foes: [] };
+      runtime.effects.push({ type: 'nova', x: altar.x, y: altar.y, r: 170, life: .5, maxLife: .5, color: '#fde68a' });
+      showLootBanner('The trial begins', 'text-amber-200');
+      audio.playSlam();
     }
-    s.charge = max(0, min(1, s.charge + (near ? dt / (run.objective === 'trial' ? ALTAR_SECONDS : SEAL_SECONDS) : -dt / 6)));
-    if (s.charge < 1) continue;
-    s.broken = true;
-    runtime.effects.push({ type: 'nova', x: s.x, y: s.y, r: 170, life: .5, maxLife: .5, color: '#fde68a' });
-    if (run.objective === 'seals') { run.done++; spawnFloater(s.x, s.y - 40, 'SEAL BROKEN', '#fde68a', true); }
-    else { run.trial = { rest: 0, foes: [] }; showLootBanner('The trial begins', 'text-amber-200'); }
-    audio.playSlam();
   }
   if (run.trial) tickTrial(run, dt);
   if (run.target?.dead) run.done = 1;
@@ -247,7 +245,7 @@ function vetLoot() {
   }
 }
 
-/** Marks the star as cleared and pays for it. Everything lands in one save. */
+/** Marks the star as cleared. The guaranteed reward is saved with it and waits in the chest beside the portal. */
 export function clearRun() {
   const run = runtime.campaign;
   if (!run || run.cleared) return;
@@ -260,7 +258,7 @@ export function clearRun() {
   if (!c.claimed.includes(key)) {
     c.claimed = [...c.claimed, key];
     payout = payoutFor(chart, step, star === 'I' ? undefined : CHARTS[chart].stars[star as SkirmishId].reward);
-    grant(payout);
+    c.reward = payout;
     if (trial) awardAscendancy(trial);
     if (finished) state.maps.push(...Array.from({ length: 3 }, () => createMap(1)));
   }
@@ -293,9 +291,51 @@ function openExit() {
   runtime.effects.push({ type: 'nova', x: runtime.portalPos.x, y: runtime.portalPos.y, r: 130, life: .7, maxLife: .7, color: '#93c5fd' });
 }
 
+/** The guaranteed reward stands beside the portal, never under the player. */
+function placeChest(run: CampaignRun) {
+  const p = runtime.player, gate = runtime.portalPos;
+  let at = gate;
+  for (let i = 0; i < 24; i++) {
+    const a = i * PI / 4, r = 92 + 14 * floor(i / 8), spot = { x: gate.x + r * cos(a), y: gate.y + r * sin(a) };
+    if (isWalkable(spot.x, spot.y) && hypot(spot.x - p.x, spot.y - p.y) > CHEST_TOUCH + 24) { at = spot; break; }
+  }
+  run.chest = { type: 'reward_chest', x: at.x, y: at.y, opened: false };
+  runtime.props.push(run.chest);
+  if (Engine3D?.active) Engine3D.addProp(run.chest);
+  runtime.effects.push({ type: 'nova', ...at, r: 110, life: .7, maxLife: .7, color: '#fde68a' });
+}
+
+/** Opens the reward chest. With a point, only a click on the chest counts. */
+export function openRewardChest(click?: Point) {
+  const run = runtime.campaign, chest = run?.chest, p = runtime.player;
+  if (!chest || chest.opened || !runtime.props.includes(chest) || hypot(chest.x - p.x, chest.y - p.y) > CHEST_REACH) return false;
+  if (click && hypot(chest.x - click.x, chest.y - click.y) > 52) return false;
+  chest.opened = true;
+  run.received = collectReward();
+  spawnFloater(chest.x, chest.y - 50, 'STAR REWARDS', '#fde68a', true);
+  runtime.effects.push({ type: 'slam', x: chest.x, y: chest.y, r: 90, life: .35, maxLife: .35, color: '#f59e0b' });
+  audio.playDrop(4);
+  updateHUD();
+  saveGame();
+  return true;
+}
+
+/** What both maps point at: the target, the altar, the nearest pack when none is close, then the chest and the way out. */
+export function campaignPings(): (Point & { color: string })[] {
+  const run = runtime.campaign, p = runtime.player;
+  if (!run || away()) return [];
+  if (run.cleared) return run.chest && !run.chest.opened ? [{ ...point(run.chest), color: '#fde047' }] : runtime.portalPos ? [{ ...point(runtime.portalPos), color: '#38bdf8' }] : [];
+  if (run.target) return [{ ...point(run.target), color: '#fde047' }];
+  if (run.altar && !run.altar.lit) return [{ ...point(run.altar), color: '#fde047' }];
+  let nearest: Point = null, low = Infinity;
+  for (const e of runtime.enemies) if (!e.dead) { const d = hypot(e.x - p.x, e.y - p.y); if (d < low) { low = d; nearest = e; } }
+  return nearest && low > 620 ? [{ ...point(nearest), color: '#fb7185' }] : [];
+}
+const point = ({ x, y }: Point): Point => ({ x, y });
+
 let shown = '';
 function showZone() {
-  const run = runtime.campaign, text = objectiveText(run), key = run.chart + run.star + text;
+  const run = runtime.campaign, text = keyHints(objectiveText(run)), key = run.chart + run.star + text;
   const sub = document.getElementById('zoneSub');
   if (key === shown && sub?.textContent === text) return;
   shown = key;

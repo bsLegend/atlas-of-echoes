@@ -114,5 +114,14 @@ export function grant({ items, gems, orbs }: Payout) {
   for (const gem of gems) (spaceError() ? state.pendingGems : state.gemInventory).push(gem);
 }
 
+/** Hands over the reward that still waits in a chest. Returns null when there is none, so it can never be paid twice. */
+export function collectReward(): Payout | null {
+  const reward = state.campaign?.reward;
+  if (!reward) return null;
+  delete state.campaign.reward;
+  grant(reward);
+  return reward;
+}
+
 /** Newly opened systems between two levels, for the notices after a clear. */
 export const unlockedBetween = (before: number, after: number) => UNLOCKS.filter(b => b.level > before && b.level <= after);

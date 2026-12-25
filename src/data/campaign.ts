@@ -18,11 +18,10 @@ export const STAR_AT: Record<StarId, [number, number]> = {
   A: [9, 50], B: [29, 29], C: [29, 71], D: [49, 13], E: [49, 50], F: [49, 87], G: [69, 29], H: [69, 71], I: [90, 50]
 };
 
-export type ObjectiveId = 'cull' | 'hunt' | 'seals' | 'captain' | 'trial' | 'gatekeeper';
+export type ObjectiveId = 'cull' | 'hunt' | 'captain' | 'trial' | 'gatekeeper';
 export const OBJECTIVES: Record<ObjectiveId, { name: string; text: string }> = {
   cull: { name: 'Thin the ranks', text: 'Slay the marked number of monsters.' },
   hunt: { name: 'Champion hunt', text: 'Find and defeat the marked champion.' },
-  seals: { name: 'Break the seals', text: 'Stand by three star seals until each one breaks.' },
   captain: { name: 'First captain', text: 'Defeat the Starbound Captain, your first mini-boss.' },
   trial: { name: 'Trial of Ascendancy', text: 'Light the trial altar and survive its three waves.' },
   gatekeeper: { name: 'Gatekeeper', text: 'Defeat the Gatekeeper of this constellation.' }
@@ -49,26 +48,26 @@ export const CHARTS: readonly ChartDef[] = [
   { name: 'The Wanderer', numeral: 'I', from: 1, to: 10, stars: {
     A: star('currency', 'cull'), B: star('armour', 'hunt'), C: star('currency', 'cull'),
     D: star('jewellery', 'captain'), E: star('supports', 'captain'), F: star('armour', 'captain'),
-    G: star('weapon', 'hunt'), H: star('jewellery', 'seals') } },
+    G: star('weapon', 'hunt'), H: star('jewellery', 'cull') } },
   { name: 'The Lantern', numeral: 'II', from: 11, to: 20, stars: {
-    A: star('currency', 'hunt'), B: star('weapon', 'seals'), C: star('armour', 'cull'),
-    D: star('supports', 'hunt'), E: star('jewellery', 'cull'), F: star('shrines', 'seals'),
-    G: star('armour', 'seals'), H: star('weapon', 'hunt') } },
+    A: star('currency', 'hunt'), B: star('weapon', 'hunt'), C: star('armour', 'cull'),
+    D: star('supports', 'hunt'), E: star('jewellery', 'cull'), F: star('shrines', 'hunt'),
+    G: star('armour', 'cull'), H: star('weapon', 'hunt') } },
   { name: 'The Twin Serpents', numeral: 'III', from: 21, to: 30, stars: {
-    A: star('supports', 'seals'), B: star('jewellery', 'hunt'), C: star('weapon', 'cull'),
+    A: star('supports', 'cull'), B: star('jewellery', 'hunt'), C: star('weapon', 'cull'),
     D: star('armour', 'trial'), E: star('currency', 'trial'), F: star('jewellery', 'trial'),
     G: star('jewellery', 'cull'), H: star('armour', 'hunt') } },
   { name: 'The Broken Crown', numeral: 'IV', from: 31, to: 40, stars: {
-    A: star('jewellery', 'hunt'), B: star('armour', 'cull'), C: star('supports', 'seals'),
-    D: star('weapon', 'seals'), E: star('shrines', 'hunt'), F: star('currency', 'cull'),
+    A: star('jewellery', 'hunt'), B: star('armour', 'cull'), C: star('supports', 'hunt'),
+    D: star('weapon', 'cull'), E: star('shrines', 'hunt'), F: star('currency', 'cull'),
     G: star('armour', 'hunt'), H: star('jewellery', 'cull') } },
   { name: 'The Devourer', numeral: 'V', from: 41, to: 50, stars: {
-    A: star('weapon', 'cull'), B: star('currency', 'hunt'), C: star('jewellery', 'seals'),
-    D: star('armour', 'cull'), E: star('supports', 'seals'), F: star('weapon', 'hunt'),
-    G: star('jewellery', 'seals'), H: star('shrines', 'hunt') } },
+    A: star('weapon', 'cull'), B: star('currency', 'hunt'), C: star('jewellery', 'cull'),
+    D: star('armour', 'cull'), E: star('supports', 'hunt'), F: star('weapon', 'cull'),
+    G: star('jewellery', 'cull'), H: star('shrines', 'hunt') } },
   { name: 'The Atlas Gate', numeral: 'VI', from: 51, to: 60, stars: {
-    A: star('armour', 'seals'), B: star('weapon', 'cull'), C: star('jewellery', 'hunt'),
-    D: star('currency', 'hunt'), E: star('armour', 'cull'), F: star('supports', 'seals'),
+    A: star('armour', 'cull'), B: star('weapon', 'cull'), C: star('jewellery', 'hunt'),
+    D: star('currency', 'hunt'), E: star('armour', 'cull'), F: star('supports', 'hunt'),
     G: star('jewellery', 'hunt'), H: star('weapon', 'cull') } }
 ];
 
@@ -170,4 +169,6 @@ export interface CampaignSave {
   history: { route: StarId[]; maps: CampaignMapId[] }[];
   /** Encounters whose rewards were paid, as `chart-step`, and one-time awards. */
   claimed: string[];
+  /** Guaranteed reward of the last clear, until its chest is opened or the character is back in the hideout. */
+  reward?: import('../engine/campaign/rewards').Payout;
 }

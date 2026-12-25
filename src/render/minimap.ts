@@ -14,6 +14,7 @@ import { drawEventBadge } from './eventArt';
 
 import { passesLootFilter } from '../engine/loot';
 import { deepEchoPings } from '../engine/leagues/deepEchoNodes';
+import { campaignPings } from '../engine/campaign/encounter';
 
 import { canvas, ctx, miniCanvas, miniCtx } from './canvas';
 
@@ -404,10 +405,11 @@ export function renderTabOverlay() {
 /** Rings around the current objectives. Beyond the rim they turn into arrows. */
 function drawEchoPings(c: CanvasRenderingContext2D, mapX: (x: number) => number, mapY: (y: number) => number,
   left: number, top: number, right: number, bottom: number) {
-  if (!runtime.deepEcho) return;
+  const pings: ReturnType<typeof deepEchoPings> = runtime.deepEcho ? deepEchoPings() : campaignPings();
+  if (!pings.length) return;
   c.save();
   const beat = (simulation.time * 1.2) % 1;
-  for (const ping of deepEchoPings()) {
+  for (const ping of pings) {
     const x = mapX(ping.x), y = mapY(ping.y);
     const ex = Math.min(right, Math.max(left, x)), ey = Math.min(bottom, Math.max(top, y));
     c.fillStyle = c.strokeStyle = ping.color;

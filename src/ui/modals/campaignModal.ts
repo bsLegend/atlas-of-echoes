@@ -1,8 +1,6 @@
 import { CHARTS, CHART_COUNT, EDGES, OBJECTIVES, REWARDS, STARS, STAR_AT, STEP, STEPS, UNLOCKS, encounterLevel, gift, type SkirmishId, type StarId } from '../../data/campaign';
 import { CAMPAIGN_MAPS, CRUCIBLE, type CampaignMapId } from '../../data/campaignMaps';
-import { CURRENCIES } from '../../data/currencies';
 import { GATEKEEPERS } from '../../data/gatekeepers';
-import { SUPPORT_GEMS } from '../../data/supports';
 import { MILESTONE_TEXT } from '../../engine/ascendancy';
 import { enterStar, leaguesFor, penaltyAfter, type ClearReport } from '../../engine/campaign/encounter';
 import { resistancePenalty } from '../../engine/campaign/progress';
@@ -10,6 +8,7 @@ import { openStars, starStatus, type StarStatus } from '../../engine/campaign/ro
 import { emit, on } from '../../events';
 import { runtime, state } from '../../state/store';
 import { showLootBanner } from '../hud';
+import { payoutHtml } from '../payout';
 import { closeModal } from './modalManager';
 
 /** Small line drawings, so that every environment is recognised without its colour. */
@@ -95,12 +94,10 @@ function details() {
 function clearedBox() {
   if (!report) return '';
   const { payout, levels, unlocked, trial, penalty, finished } = report;
-  const orbs = Object.entries(payout.orbs).map(([id, n]) => `<span>${n.toLocaleString()} ${CURRENCIES[id]?.name ?? id}</span>`);
-  const items = payout.items.map(it => `<span class="rarity-${it.rarity}">${it.name}</span>`), gems = payout.gems.map(g => `<span class="text-cyan-300">${SUPPORT_GEMS[g.gemId]?.name} Support</span>`);
   const news = [levels[1] > levels[0] ? `Level ${levels[0]} → ${levels[1]}` : '', ...unlocked.map(u => `${u.title}: ${u.gear}. ${u.systems}`),
     trial ? '2 Ascendancy points earned. Open the Passive Tree.' : '', penalty[1] > penalty[0] ? `Resistances: total penalty is now −${penalty[1]}%. Recover it with rings, amulets and crafting.` : '',
     finished ? 'The Atlas is open. A T1 map waits in your Map Device.' : ''].filter(Boolean);
-  return `<section class="clear-report"><h3 class="font-arpg">Star cleared</h3><div class="report-loot">${[...items, ...gems, ...orbs].join('')}</div>${news.map(n => `<p>${n}</p>`).join('')}</section>`;
+  return `<section class="clear-report"><h3 class="font-arpg">Star cleared</h3><div class="report-loot">${payoutHtml(payout)}</div>${news.map(n => `<p>${n}</p>`).join('')}</section>`;
 }
 
 function progressBox() {

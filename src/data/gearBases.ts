@@ -5,8 +5,8 @@ export const baseNames: Record<string, string> = {
   belt:'Sash', ring:'Band', ring1:'Band', ring2:'Signet', amulet:'Talisman'
 };
 
-export const offhandBases: Record<OffhandType, { name:string; implicit:{ stat:string; min:number; max:number } }> = {
-  shield:{ name:'Shield', implicit:{ stat:'block', min:8, max:14 } },
+export const offhandBases: Record<OffhandType, { name:string; implicit?:{ stat:string; min:number; max:number } }> = {
+  shield:{ name:'Shield' },
   focus:{ name:'Focus', implicit:{ stat:'spellDamage', min:8, max:16 } },
   quiver:{ name:'Quiver', implicit:{ stat:'bowDamage', min:8, max:16 } }
 };

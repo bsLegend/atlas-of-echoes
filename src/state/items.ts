@@ -436,6 +436,12 @@ export function attachArmorBase(it) {
     else if (it.name?.endsWith(family)) it.name = it.name.slice(0,1-family.length)+base.name;
   }
   delete it.baseStat;
+  // Shields once rolled Block Chance as a base implicit. baseBlock replaced it.
+  const oldBlock = m => m.source === 'base' && m.stat === 'block';
+  if (it.implicits?.some(oldBlock)) {
+    it.implicits = it.implicits.filter(m => !oldBlock(m));
+    if (it.foreseeing) it.foreseeing.previews = {};
+  }
   it.name ||= base.name;
   it.defenseBase = base.defenseBase;
   setArmorBase(it,base);
@@ -873,7 +879,7 @@ export function makeItem(slot, rarity, ilvl=1, tierBoost=0, opts: Record<string,
     item.baseStat = {...spec,val:rollLuckyRange(spec.min,spec.max)};
   }
   const identity = offhandBases[item.offhandType];
-  if (identity) {
+  if (identity?.implicit) {
     const {stat,min,max} = identity.implicit;
     item.implicits.push({stat,min,max,val:rollLuckyRange(min,max),tier:1,source:'base'});
   }

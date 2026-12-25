@@ -1235,8 +1235,8 @@ test('local block is a prefix on every shield and on nothing else',()=>{
 test('local block scales the shield once, through crafts, saves and player stats',()=>{
   const shield = type => makeItem('offhand','normal',84,0,{offhandType:'shield',defenseBase:type});
   const it = shield('int');
+  assert.deepEqual(it.implicits,[]);
   it.baseId = 'shield_int_5';
-  it.implicits = [];
   normalizeItem(it);
   assert.deepEqual([it.baseBlock,it.blockChance,it.stats.block],[26,26,26]);
   assert.match(renderItemCardHtml(it),/Chance to Block: <b[^>]*#f1f5f9">26%</);
@@ -1268,6 +1268,19 @@ test('local block scales the shield once, through crafts, saves and player stats
     }
   }
   assert.ok(rolled>0);
+});
+
+test('saved shields lose the old block implicit and keep corruptions',()=>{
+  const it = makeItem('offhand','rare',84,0,{offhandType:'shield',defenseBase:'str'});
+  const corruption = {stat:'block',val:5,min:4,max:6,tier:1,source:'corruption'};
+  it.implicits = [{stat:'block',val:12,min:8,max:14,tier:1,source:'base'},corruption];
+  it.foreseeing = {seed:7,previews:{chaos:{}}};
+  const before = equippedStats({offhand:structuredClone({...it,implicits:[corruption]})}).gear.block;
+  normalizeItem(it);
+  assert.deepEqual(it.implicits.map(m=>[m.stat,m.val,m.source]),[['block',5,'corruption']]);
+  assert.deepEqual(it.foreseeing.previews,{});
+  assert.equal(equippedStats({offhand:it}).gear.block,before);
+  assert.ok(makeItem('offhand','normal',84,0,{offhandType:'focus'}).implicits.length);
 });
 
 test('shields saved before innate block gain it on load, uniques included',()=>{

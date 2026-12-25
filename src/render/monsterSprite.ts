@@ -7,10 +7,12 @@ import { emission, makeMonster } from './monsterModels';
 export function bakeMonster(ctx:CanvasRenderingContext2D,look:MonsterLook,frame:number) {
   const size=ctx.canvas.width;
   bakeSculpture(ctx,makeMonster(look,true),({joint,xyz,pivot,side},points)=>{
-    if(joint==='arrow' && frame===3) return;
-    const move=frame===2?-1:frame;
-    const angle=joint==='arm'&&look.kind!=='marksman'?(frame===3?-.84:move*side*.2):joint==='leg'?-move*side*.24:
-      joint==='wing'?move*.35:joint==='quills'&&frame===3?-.35:0;
+    // 0 idle, 1 and 2 steps, 3 attack, 4 and 5 attack while stepping.
+    const attack=frame>=3;
+    if(joint==='arrow' && attack) return;
+    const move=frame===2||frame===5?-1:frame===4?1:frame;
+    const angle=joint==='arm'&&look.kind!=='marksman'?(attack?-.84:move*side*.2):joint==='leg'?-move*side*.24:
+      joint==='wing'?move*.35:joint==='quills'&&attack?-.35:0;
     const cos=Math.cos(angle), sin=Math.sin(angle);
     for(let i=0;i<xyz.length;i+=3) {
       const x=xyz[i]+pivot[0], y=xyz[i+1]*cos-xyz[i+2]*sin+pivot[1], z=xyz[i+1]*sin+xyz[i+2]*cos+pivot[2];

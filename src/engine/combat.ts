@@ -280,6 +280,15 @@ function chargeSolidRiver(skillId:string, tx:number, ty:number, range:number, sp
     { isRepeat:true, keepSupps:true, riverBurst:1 + bonus/100 });
 }
 
+/** Tells the renderer how long one swing or cast takes. Cooldowns longer than the action itself do not slow it. */
+function startAction(skillId: string, sk, { isAttack, stepCd }) {
+  const p = runtime.player, instant = !isAttack && (sk.type.startsWith('dash_') || ['phase_run', 'rf'].includes(sk.type) || skillId === 'brand_recall');
+  p.action = {
+    count: (p.action?.count || 0) + 1, skillId, kind: !isAttack ? 'spell' : sk.tags.includes('Slam') ? 'slam' : 'attack',
+    melee: sk.tags.includes('Melee'), duration: instant || !(stepCd > 0) ? .4 : Math.min(1.6, stepCd)
+  };
+}
+
 export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null, dmgScale=1, opts: Record<string, any> = {}) {
   combatRevision++;
   let sk = SKILLS[skillId];
@@ -492,6 +501,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
   }
 
   if (summon || skillId==='brand_recall') {
+    if (!isTriggered) startAction(skillId, sk, { ...castParams, isAttack: false });
     if (summon) placeTotems(skillId,tx,ty,skLvl,supps,st,summon);
     else recallBrands(skLvl,st,pay);
     if (state.ascendancyId) emit('ASCENDANCY_SKILL_USED',{sk,tx,ty,damage:0,isTotemSummon:!!summon});
@@ -502,6 +512,7 @@ export function castSkill(skillId, tx, ty, isTriggered=false, triggerOrigin=null
   const oy = opts.cascadeOrigin ? opts.cascadeOrigin.y : (triggerOrigin ? triggerOrigin.y : p.y);
   const ang = Math.atan2(ty - oy, tx - ox);
   if (!isTriggered) { p.aimAng = Math.atan2(ty - p.y, tx - p.x); p.swingT = 0.2; }
+  if (!isTriggered || opts.fromQueue && opts.isRepeat) startAction(skillId, sk, castParams);
 
   if (!isTriggered) {
     if (castParams.isAttack) fireFocusedBallistas(tx,ty);

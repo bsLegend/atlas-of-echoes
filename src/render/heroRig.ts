@@ -117,7 +117,10 @@ function createRig(id:string) {
 }
 
 export function bakeHero(ctx:CanvasRenderingContext2D,id:string,angle:number,frame:number) {
-  const scale=ctx.canvas.width/96, stride=frame===2?-1:frame===1?1:0;
+  // 0 idle, 1 and 2 steps, 3 to 8 attacks. Add 9 or 18 for an attack while stepping.
+  const scale=ctx.canvas.width/96, step=Math.floor(frame/9);
+  frame%=9;
+  const stride=frame===2||step===2?-1:frame===1||step===1?1:0;
   const parts=model(id), animation=heroPose(id,parts);
   const progress=frame<3?0:[.5,.24,.71][(frame-3)%3];
   animation.pose(0,stride,0,progress,frame>=6?-1:1);

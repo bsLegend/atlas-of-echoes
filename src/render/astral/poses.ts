@@ -4,23 +4,26 @@ import type { Bone, Sculpture3D } from './sculptures';
 
 const { sin, cos, max, abs, PI, hypot } = Math;
 export const FRAMES = 48;
-export const clips = ['idle', 'run', 'strike', 'strike2', 'spin', 'cast', 'slam'] as const;
+export const clips = ['idle', 'run', 'strike', 'strike2', 'spin', 'cast', 'slam', 'smash'] as const;
 export type Clip = typeof clips[number];
 
-type Style = 'guard' | 'great' | 'greatsword' | 'lantern' | 'thrower' | 'dual' | 'blade' | 'shield' | 'archer' | 'heavy' | 'mage' | 'staff' | 'beast' | 'insect';
+type Style = 'guard' | 'great' | 'greatsword' | 'lantern' | 'thrower' | 'knives' | 'fence' | 'dual' | 'blade' | 'shield' | 'archer' | 'heavy' | 'mage' | 'staff' | 'beast' | 'insect';
 const styles: Record<string, Style> = {
-  marauder: 'dual', duelist: 'dual', shadow: 'dual', ranger: 'archer', templar: 'shield', witch: 'staff',
+  marauder: 'dual', duelist: 'dual', shadow: 'knives', ranger: 'archer', templar: 'shield', witch: 'staff',
   husk: 'dual', marksman: 'archer', brute: 'heavy', golem: 'heavy', behemoth: 'heavy', colossus: 'heavy',
   cultist: 'mage', weaver: 'mage', soulweaver: 'mage', harbinger: 'mage', archon: 'mage',
   champion: 'blade', dreadlord: 'blade', imperator: 'shield', ravager: 'beast', ghoul: 'beast', spitter: 'insect', brood: 'insect',
   wanderer: 'mage', lanternkeeper: 'mage', twinserpent: 'mage', brokenking: 'blade', stardevourer: 'insect', atlaskeeper: 'mage',
   asc_juggernaut: 'guard', asc_berserker: 'great', asc_chieftain: 'great', asc_warden: 'guard', asc_deadeye: 'archer', asc_pathfinder: 'archer',
-  asc_slayer: 'greatsword', asc_gladiator: 'guard', asc_champion: 'dual', asc_assassin: 'dual', asc_trickster: 'dual', asc_saboteur: 'thrower',
+  asc_slayer: 'greatsword', asc_gladiator: 'guard', asc_champion: 'fence', asc_assassin: 'knives', asc_trickster: 'knives', asc_saboteur: 'thrower',
   asc_inquisitor: 'lantern', asc_hierophant: 'staff', asc_guardian: 'guard', asc_occultist: 'staff', asc_elementalist: 'staff', asc_necromancer: 'staff'
 };
 
 const ease = (t: number) => t * t * (3 - 2 * t);
+// Hero styles also tell attacks, spells and slams apart. Monsters use one signature attack.
+const heroes = Object.fromEntries(Object.keys(styles).filter(n => n.startsWith('asc_') || ['marauder', 'duelist', 'shadow', 'ranger', 'templar', 'witch'].includes(n)).map(n => [n, 1]));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const to2 = (x: number, w: number, hit: number) => x - .2 * w + .3 * hit;
 function key(t: number, ...k: [number, number][]) {
   for (let i = 1; i < k.length; i++) if (t <= k[i][0]) return lerp(k[i - 1][1], k[i][1], ease((t - k[i - 1][0]) / (k[i][0] - k[i - 1][0])));
   return k[k.length - 1][1];
@@ -31,18 +34,20 @@ type Rot = Record<string, Vec>;
 
 // Two-handed weapons: the pose moves the shaft, and both arms follow it.
 interface Hold { at: Vec; dir: Vec; edge: Vec; grip: number }
-const holds: Record<'great' | 'greatsword', { rest: Hold; high: Hold; hit: Hold; spin: Hold }> = {
+const holds: Record<'great' | 'greatsword', { rest: Hold; high: Hold; hit: Hold; spin: Hold; call: Hold }> = {
   great: {
     rest: { at: [-8.6, 36.5, 9.6], dir: [-.9, .42, .06], edge: [.4, .9, .15], grip: 16.5 },
     high: { at: [-8, 47.5, 3.5], dir: [-.35, .72, -.6], edge: [.1, .6, .75], grip: 12 },
     hit: { at: [-3, 33, 13], dir: [.16, -.22, 1], edge: [.15, 1, .2], grip: 11 },
-    spin: { at: [-6, 36, 11.5], dir: [-1, .05, .35], edge: [.3, .1, 1], grip: 13 }
+    spin: { at: [-6, 36, 11.5], dir: [-1, .05, .35], edge: [.3, .1, 1], grip: 13 },
+    call: { at: [-3, 43, 13], dir: [-.12, 1, .12], edge: [1, .1, 0], grip: 11 }
   },
   greatsword: {
     rest: { at: [-3.4, 32.5, 11.6], dir: [-.78, .62, .16], edge: [.6, .78, .1], grip: 6 },
     high: { at: [-5, 48, 5], dir: [-.3, .7, -.66], edge: [.1, .66, .75], grip: 5.5 },
     hit: { at: [-1.5, 33, 14], dir: [.16, -.16, 1], edge: [.15, 1, .16], grip: 5.5 },
-    spin: { at: [-3.5, 35, 12.5], dir: [-1, .05, .4], edge: [.4, .1, 1], grip: 5.5 }
+    spin: { at: [-3.5, 35, 12.5], dir: [-1, .05, .4], edge: [.4, .1, 1], grip: 5.5 },
+    call: { at: [-1.5, 42, 13], dir: [-.06, 1, .12], edge: [1, .1, 0], grip: 5.5 }
   }
 };
 const blend = (a: Hold, b: Hold, t: number, side: number): Hold => {
@@ -80,7 +85,10 @@ function pose(style: Style, name: string, clip: Clip, u: number, leg: { l1: numb
   const r: Rot = {}, shift: Rot = {}, move = { x: 0, y: 0, z: 0 };
   const q = (n: string, x = 0, y = 0, z = 0) => { r[n] = [x, y, z]; };
   const wave = u * PI * 2, run = clip === 'run' ? 1 : 0, idle = 1 - run, spin = clip === 'spin' ? 1 : 0;
-  const atk = clip === 'strike' || clip === 'strike2' || clip === 'cast' ? u : -1, left = clip === 'strike2';
+  const atk = clip === 'strike' || clip === 'strike2' || clip === 'cast' || clip === 'smash' ? u : -1;
+  // Fighters with one free weapon arm answer an overhead blow with a sweep instead of switching hands.
+  const single = style === 'guard' || style === 'shield' || style === 'lantern' || style === 'blade';
+  const left = clip === 'strike2', spell = clip === 'cast', smash = clip === 'smash';
   const br = run ? 0 : sin(wave), st = sin(wave) * run, ct = cos(wave) * run;
   if (style === 'insect') {
     const rear = atk < 0 ? 0 : key(atk, [0, 0], [.4, 1], [.55, -.35], [1, 0]);
@@ -107,8 +115,8 @@ function pose(style: Style, name: string, clip: Clip, u: number, leg: { l1: numb
     down = max(down, leg.l1 * cos(th[i]) + leg.l2 * cos(th[i] + sh[i]));
   });
   const swing = atk < 0 ? 0 : key(atk, [0, 0], [.38, -1], [.55, 1], [.72, .8], [1, 0]);
-  move.y = -(leg.l1 + leg.l2 - down) + (floats ? 3 + br * 1.3 : 0) + run * abs(ct) * (heavy ? 1.4 : .9) - max(0, swing) * (heavy ? 1.8 : .9);
-  move.z = max(0, swing) * (heavy ? 1.6 : robe ? .5 : 2.2);
+  move.y = -(leg.l1 + leg.l2 - down) + (floats ? 3 + br * 1.3 : 0) + run * abs(ct) * (heavy ? 1.4 : .9) - max(0, swing) * (heavy ? 1.8 : smash ? 4.2 : spell ? .4 : .9);
+  move.z = max(0, swing) * (heavy ? 1.6 : robe ? .5 : spell ? .7 : 2.2);
   q('hips', run * (floats ? .22 : .1), .12 * st + (robe ? 0 : .2) * idle, .05 * st);
   let cx = .07 + run * (floats ? .14 : .22) + br * .025, cy = -.24 * st - (robe ? 0 : .26) * idle;
   const arm = { L: [.5 * st - .22, .08, .12 + br * .02], R: [-.5 * st - .22, -.08, -.12 - br * .02] };
@@ -128,8 +136,49 @@ function pose(style: Style, name: string, clip: Clip, u: number, leg: { l1: numb
   if (style === 'thrower') { arm.L = [-.3 + st * .12, .05, .14]; fore.L = -.75; hand.L = [.6, -.1, 0]; arm.R = [-.3 - st * .12, -.1, -.2]; fore.R = -1.05; hand.R = [-.1, 0, .1]; }
   if (heavy) { arm.L[2] += .06; arm.R[2] -= .06; fore.L = fore.R = -.32; }
   if (atk >= 0) {
-    const m = left ? 'L' : 'R', f = left ? 1 : -1;
-    if (style === 'archer') {
+    const m = left && !single ? 'L' : 'R', f = m === 'L' ? 1 : -1;
+    // Every phase starts and ends at the resting value: raised at .36, landed at .55.
+    const to = (rest: number, up: number, hit: number, hold = hit) => key(atk, [0, rest], [.36, up], [.55, hit], [.7, hold], [1, rest]);
+    const limb = (k: 'L' | 'R', up: number[], hit: number[]) => {
+      const g = k === 'L' ? 1 : -1;
+      arm[k] = [to(arm[k][0], up[0], hit[0]), to(arm[k][1], 0, 0), g * to(g * arm[k][2], up[1], hit[1])];
+      fore[k] = to(fore[k], up[2], hit[2]); hand[k] = [to(hand[k][0], up[3], hit[3]), to(hand[k][1], 0, 0), to(hand[k][2], 0, 0)];
+    };
+    const hero = name in heroes;
+    if (hero && spell && style === 'archer') {
+      // The bow stays low while the free hand throws the spell.
+      limb('R', [-.7, .3, -1.9, .5], [-1.5, .02, -.08, -.5]); cy = to(cy, -.45, .5); cx = to(cx, -.08, .24);
+    } else if (hero && spell && single) {
+      const k = style === 'lantern' ? 'L' : 'R';
+      if (k === 'L') { arm.L = [to(arm.L[0], -1.2, -1.75), .1, to(arm.L[2], .5, .1)]; fore.L = to(fore.L, -1.5, -.35); } else limb('R', [-2.5, .35, -.5, .3], [-1.75, .05, -.12, .55]);
+      cx = to(cx, -.16, .16); cy = to(cy, k === 'L' ? .3 : -.35, k === 'L' ? -.35 : .35);
+    } else if (hero && spell && !robe && !(style in holds)) {
+      // Both hands gather above the shoulders and push the spell forward.
+      for (const k of ['L', 'R'] as const) limb(k, [-2, .7, -1.25, .5], [-1.4, .12, -.12, 1.15]);
+      cx = to(cx, -.22, .3); cy = to(cy, 0, 0);
+    } else if (hero && smash && style === 'staff') {
+      const lift = key(atk, [0, 0], [.36, 1], [.55, 0], [1, 0]), drop = key(atk, [0, 0], [.38, 0], [.55, 1], [.7, 1], [1, 0]);
+      cx = .07 - .3 * lift + .36 * drop; arm.R = [arm.R[0] - 2.1 * lift - .4 * drop, -.1, -.05 - .06 * lift]; fore.R = -.12 - .35 * lift; hand.R = [.27 - cx - arm.R[0] - fore.R - .25, 0, 0];
+      arm.L = [-.12 - 2 * lift - .7 * drop, .1 - .35 * (lift + drop), .1]; fore.L = -.2 - .3 * lift;
+    } else if (hero && smash && !(style in holds)) {
+      // Both weapons, or the one free arm, come down with the whole body.
+      for (const k of single ? ['R'] as const : ['L', 'R'] as const) limb(k, [-2.9, .22, -.75, -.7], [-.75, .04, -.04, .85]);
+      cx = to(cx, -.34, .62); cy = to(cy, single ? -.3 : 0, single ? .3 : 0);
+    } else if (hero && style === 'staff' && !spell) {
+      // Swing the staff: a forward chop, then a sweep across the body.
+      if (left) { limb('R', [-.95, -.35, -.5, .5], [-1.1, .75, -.12, 1.75]); cy = to(cy, .5, -.6); }
+      else { limb('R', [-1.7, .3, -.7, .5], [-1.05, .02, -.1, 2]); cy = to(cy, -.5, .5); }
+      arm.L = [to(arm.L[0], -.7, .2), .1, to(arm.L[2], .3, .5)]; fore.L = to(fore.L, -.9, -.4); cx = to(cx, -.12, .3);
+    } else if (hero && (style === 'knives' || single && left)) {
+      // Draw the blade out wide and cut across at chest height.
+      limb(m, [-1.35, 1.2, -.95, .85], [-1.15, -.5, -.1, 1.25]);
+      if (!single) limb(m === 'L' ? 'R' : 'L', [-.5, .35, -1.3, .9], [.15, .55, -1, .7]);
+      cy = to(cy, f * .65, -f * .75); cx = to(cx, 0, .26);
+    } else if (style === 'fence') {
+      // Pull the elbow back, then lunge with a straight arm. The point stays level.
+      limb(m, [.5, .2, -1.95, 1.4], [-1.42, 0, -.06, 1.24]); limb(m === 'L' ? 'R' : 'L', [-.45, .3, -.9, .9], [.35, .6, -.5, .2]);
+      cy = to(cy, f * .55, -f * .85); cx = to(cx, 0, .24);
+    } else if (style === 'archer') {
       // Turn side-on, raise the bow, pull past the cheek and let go.
       const up = key(atk, [0, 0], [.22, 1], [.74, 1], [1, 0]), pull = key(atk, [0, 0], [.14, .15], [.4, 1], [.47, -.25], [.62, 0], [1, 0]);
       cy = lerp(cy, -.85, up); arm.L = [lerp(arm.L[0], -1.5, up), lerp(arm.L[1], .8, up), lerp(.12, .1, up)]; fore.L = lerp(fore.L, -.06, up); hand.L = [.05 * up, 0, 0];
@@ -173,7 +222,9 @@ function pose(style: Style, name: string, clip: Clip, u: number, leg: { l1: numb
     if (atk >= 0 || clip === 'slam') {
       const w = clip === 'slam' ? key(u, [0, 0], [.35, 1], [.5, 1], [.65, 0], [1, 0]) : key(atk, [0, 0], [.36, 1], [.42, 1], [.55, 0], [1, 0]);
       const hit = clip === 'slam' ? key(u, [0, 0], [.5, 0], [.65, 1], [1, 1]) : key(atk, [0, 0], [.42, 0], [.55, 1], [.7, 1], [1, 0]);
-      hold = blend(blend(hold, h.high, w, side), h.hit, hit, side);
+      hold = blend(blend(hold, spell ? h.call : h.high, w, spell ? 1 : side), spell ? h.call : h.hit, spell ? max(hit, 0) : hit, spell ? 1 : side);
+      if (spell) hold.at[1] += 5 * w * (1 - hit);
+      if (smash) { hold.at[1] -= 3 * hit; hold.dir[1] -= .22 * hit; cx = to2(cx, w, hit); }
     }
     if (spin) { cx = .12; cy = 0; hold = blend(hold, h.spin, 1, 1); }
     q('spine', run * .06 + cx * .45, cy * .4); q('chest', cx * .55, cy * .6);
@@ -189,7 +240,8 @@ function pose(style: Style, name: string, clip: Clip, u: number, leg: { l1: numb
     const e = new THREE.Euler().setFromQuaternion(turn);
     r.hang = [e.x, e.y, e.z];
   }
-  const flow = run * .5 + spin * .75 + max(0, swing) * .22;
+  // A swing on the run keeps the cape in the air.
+  const flow = run * .5 + (atk < 0 ? 0 : .22 * sin(PI * atk)) + spin * .75 + max(0, swing) * .22;
   q('cape1', .1 + flow + .04 * sin(wave * 2), 0, .04 * sin(wave)); q('cape2', .08 + flow * .55 + .1 * sin(wave * 2 + 1) * (.35 + run + spin), 0, .07 * sin(wave + 1));
   for (const [s, k] of [[1, 'L'], [-1, 'R']] as const) {
     q('arm2' + k, .08 * br - .5 * max(0, swing) + (beast ? -s * st * .4 : 0), s * -.5 * max(0, swing), s * (.08 * br + .3 * max(0, -swing))); q('fore2' + k, .1 * br - .35 * max(0, swing), 0, 0);

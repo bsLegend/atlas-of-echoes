@@ -1,4 +1,5 @@
 import marks from '../render/sigils.json';
+import { ASCENDANCIES } from '../data/ascendancies';
 
 // SVG path data uses the same 24-unit viewBox as the HUD sigils.
 const glyphs = {...marks,
@@ -35,7 +36,9 @@ const signature = {
   'Templar':'staff','Witch':'wand','Marauder':'axe','Berserker':'axe','Duelist':'swords','Shadow':'blade','Ranger':'bow'
 };
 const sprites = new Map<string,HTMLCanvasElement>();
-const names = Object.keys(glyphs);
+// Ascendancy crests mark only their own starting node.
+const crests = new Set(Object.values(ASCENDANCIES).map(a => a.id as string));
+const names = Object.keys(glyphs).filter(name => !crests.has(name));
 const keys = new WeakMap<object,string>();
 function sprite(n,active:boolean) {
   let key = keys.get(n);
@@ -43,7 +46,7 @@ function sprite(n,active:boolean) {
     const frame = n.pair?'socket':n.type==='origin'?'start':n.type==='small'?'minor':n.type;
     const subject = (n.name+' '+(n.desc||n.description)).toLowerCase();
     const major = frame==='major'||frame==='keystone'||frame==='start';
-    const motif = signature[n.name] || motifs.find(([pattern])=>pattern.test(subject))?.[1] || (major ? names[+n.id%names.length] : 'spark');
+    const motif = (n.type==='origin' && crests.has(n.ascendancyId) && n.ascendancyId) || signature[n.name] || motifs.find(([pattern])=>pattern.test(subject))?.[1] || (major ? names[+n.id%names.length] : 'spark');
     key = [frame,motif,major ? +n.id : 0].join('/');
     keys.set(n,key);
   }

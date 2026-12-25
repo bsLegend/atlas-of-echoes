@@ -6,9 +6,9 @@ import { openModal } from './modals/modalManager';
 import { focusAscendancy, treeDraft } from './modals/treeModal';
 
 const crests: Record<AscendancyId,string> = {
-  juggernaut:'\uE125', berserker:'\uE101', chieftain:'\uE107', deadeye:'\u25CE', warden:'\uE11C', pathfinder:'\uE129',
-  assassin:'\uE11D', saboteur:'\u2726', trickster:'\u2727', inquisitor:'\uE123', guardian:'\uE125', hierophant:'\uE102',
-  occultist:'\uE109', necromancer:'\uE113', elementalist:'\u03DF', slayer:'\uE101', champion:'\uE12D', gladiator:'\uE125'
+  juggernaut:'\uE145', berserker:'\uE146', chieftain:'\uE147', warden:'\uE148', deadeye:'\uE149', pathfinder:'\uE14A',
+  slayer:'\uE14B', gladiator:'\uE14C', champion:'\uE14D', assassin:'\uE14E', trickster:'\uE14F', saboteur:'\uE150',
+  inquisitor:'\uE151', hierophant:'\uE152', guardian:'\uE153', occultist:'\uE154', elementalist:'\uE155', necromancer:'\uE156'
 };
 
 export function initAscendancyToast() {

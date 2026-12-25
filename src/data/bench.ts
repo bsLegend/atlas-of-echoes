@@ -6,7 +6,7 @@ import { affixPool } from './affixes';
 const craftable = new Set(`
   hp mp armor es armorPct evaPct esPct
   localArmorFlat localArmorPct localEvasionFlat localEvasionPct localEsFlat localEsPct
-  moveSpeed block hpRegen
+  moveSpeed hpRegen
   fireRes coldRes lightRes chaosRes elemRes str dex int allAttributes
   accuracy iir attackSpeed castSpeed manaRegenRate crit critMulti spellCrit attackCrit
   physAttack fireAttack coldAttack lightAttack chaosAttack localPhys elementalAttack

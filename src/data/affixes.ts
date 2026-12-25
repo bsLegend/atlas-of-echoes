@@ -30,7 +30,7 @@ const pools: Record<string,[string,string]> = {
   attack:['localPhys '+weaponFlat+' hybridPhys elementalAttack','attackSpeed attackCrit critMulti accuracy leech manaLeech '+attributes],
   caster:['spellDamage fireSpellPct coldSpellPct lightSpellPct chaosSpellPct physSpellPct fireSpell coldSpell lightSpell mp elementalLevel chaosLevel minionLevel spellLevel',
     'castSpeed spellCrit critMulti manaRegenRate int extraElemental extraChaos'],
-  shield:['hp block localBlockPct',res+' elemRes maxRes physDr '+attributes],
+  shield:['hp localBlockPct spellBlock',res+' elemRes maxRes physDr '+attributes],
   quiver:['hp '+flat+' bowDamage projectileSpeed','attackSpeed bowCrit bowMulti dex accuracy extraProj pierce'],
   focus:['es esPct spellDamage mp spellLevel minionLevel','castSpeed spellCrit '+res+' manaRegenRate int']
 };
@@ -42,7 +42,7 @@ const bounds: Record<string,number[]> = {
   moveSpeed:[10,10,15,20,25,35], localPhys:[15,30,55,85,120,165],
   accuracy:[20,60,130,220,330,480], hybridLife:[5,12,20,30,40,55],
   elemRes:[2,4,6,9,12,15], allAttributes:[2,5,8,11,14,18],
-  block:[1,3,5,7,10,14], hpRegen:[1,4,8,14,20,28]
+  hpRegen:[1,4,8,14,20,28]
 };
 for (const k of res.split(' ')) bounds[k] = [10,15,22,29,36,42];
 for (const k of 'physDr crit attackCrit spellCrit bowCrit leech manaLeech physLeech physManaLeech'.split(' '))
@@ -63,10 +63,12 @@ export const hybridPhysTiers = [
   bonus:{stat:'accuracy',min:accuracyMin,max:accuracyMax}
 }));
 
-// Scales only the shield's own Chance to Block.
-const localBlockTiers: EquipmentTier[] = [[10,14],[15,19],[20,24],[25,29],[30,35]].map(([min,max],i)=>({
+const blockTiers = (ranges:number[][]): EquipmentTier[] => ranges.map(([min,max],i)=>({
   tier:5-i, minILvl:[1,22,44,64,82][i], min, max, weight:[100,85,65,45,25][i]
 }));
+// Scales only the shield's own Chance to Block.
+const localBlockTiers = blockTiers([[10,14],[15,19],[20,24],[25,29],[30,35]]);
+const spellBlockTiers = blockTiers([[6,7],[8,9],[10,11],[12,13],[14,15]]);
 const localDefensePct = [[15,26],[27,42],[43,62],[63,85],[86,110]];
 const localDefenseFlat = [[10,25],[26,55],[56,95],[96,150],[151,220]];
 const localEsFlat = [[5,12],[13,26],[27,44],[45,68],[69,98]];
@@ -113,6 +115,7 @@ function baseTiers(stat:string, pool:string, weapon:string): EquipmentTier[] {
   }
   if (stat === 'hybridPhys') return hybridPhysTiers;
   if (stat === 'localBlockPct') return localBlockTiers;
+  if (stat === 'spellBlock') return spellBlockTiers;
   if (isLocalDefense(stat)) return localDefenseTiers(stat,pool);
   if (stat === 'pierce' || (stat === 'extraProj' && pool === 'quiver')) return [{tier:1,minILvl:78,min:1,max:1,weight:1}];
   if (stat === 'convPhysToLight' || stat === 'convPhysToCold' || stat === 'convPhysToFire') return [

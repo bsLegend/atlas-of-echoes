@@ -18,7 +18,7 @@ const {SKILLS}=await load('data/skills');
 const classes=['marauder','ranger','witch','shadow','templar','duelist'];
 const roundTrip=s=>migrateSave(JSON.parse(JSON.stringify(s)));
 test('approved graph inventory, reciprocal edges, terminal masteries, stat mapping and wormholes',()=>{
-  assert.equal(data.nodes.length,1438);
+  assert.equal(data.nodes.length,1437);
   assert.equal(data.asc.length,18);
   assert.equal(builds.length,18);
   assert.equal(data.asc.flatMap(d=>d.list).length,306);
@@ -369,12 +369,65 @@ test('reviewed bow, reservation and defensive passives grant the specified stats
   assert.equal(v.physMulti,28);
   assert.equal(v.meleeDamage,undefined);
   assert.equal(resEff,14);
-  assert.equal(v.armor,40);
-  assert.equal(v.block,7);
-  assert.equal(v.elemRes,5);
+  assert.equal(v.armor,undefined);
+  assert.equal(v.block,3);
+  assert.equal(v.spellBlock,3);
   assert.equal(v.coldDmgPct,12);
   assert.equal(v.lightDmgPct,12);
   assert.equal(v.dotDamage,6);
   assert.equal(v.attackSpeed,4);
   assert.equal(v.spellDamage,12);
+});
+
+test('reviewed block passives follow the held weapon or shield',()=>{
+  const hero=setup();
+  hero.allocatedNodes=[861,48813,10851,6770,12246,64426,20832,6967,19919,32738,36859,41599];
+  const total=()=>{const st=getPlayerStats();return [st.tree.v.block||0,st.tree.v.spellBlock||0,st.gear.attackPhys||0,st.endOnKill,st.tree.v.es||0];};
+  hero.equipped.offhand=null;
+  assert.deepEqual(total(),[0,0,0,0,0]);
+  hero.equipped.offhand={offhandType:'shield',stats:{es:100}};
+  assert.deepEqual(total(),[12,38,60,10,90]);
+  hero.equipped.offhand={weaponType:'mace_1h',handedness:'1h',stats:{}};
+  assert.deepEqual(total(),[8,0,0,0,0]);
+  hero.allocatedNodes.push(50679);
+  assert.deepEqual(total(),[10,19,0,0,0]);
+  hero.equipped.offhand=null;
+  Object.assign(hero.equipped.weapon,{weaponType:'staff_2h',handedness:'2h'});
+  assert.deepEqual(total(),[12,20,0,0,0]);
+  assert.equal(nodes[861].desc,'30% increased Physical Attack Damage while holding a Shield\n10% chance to gain an Endurance Charge on Kill while holding a Shield');
+  assert.equal(nodes[6967].desc,'+3% to maximum Chance to Block Spell Damage\nRecover 50 Energy Shield when you Block Spell Damage\n+17% Chance to Block Spell Damage while holding a Staff or Shield');
+});
+
+test('Safeguard raises only the spell block cap and recovers energy shield on spell blocks',t=>{
+  t.mock.method(Math,'random',()=>.5);
+  const hero=setup([],{block:200,spellBlock:200,es:300});
+  assert.equal(getPlayerStats().spellBlockChance,75);
+  hero.allocatedNodes=[6967];
+  const st=getPlayerStats();
+  assert.deepEqual([st.blockChance,st.spellBlockChance],[75,78]);
+  r.player.maxEs=st.maxEs;
+  r.player.es=10;
+  damagePlayer(10);
+  assert.equal(r.player.es,10);
+  damagePlayer(10,false,{spell:true});
+  assert.equal(r.player.es,60);
+  r.player.es=st.maxEs-5;
+  damagePlayer(10,false,{spell:true});
+  assert.equal(r.player.es,st.maxEs);
+});
+
+test('removed Trial of the Faith and skipped wheel minors refund once',()=>{
+  const hero=createNewSave('templar');
+  hero.allocatedNodes=passivePath(new Set(hero.allocatedNodes),6764);
+  const kept=[...hero.allocatedNodes];
+  hero.allocatedNodes.push(45657);
+  hero.unspentPts=0;
+  let result=roundTrip(roundTrip(hero));
+  assert.equal(result.unspentPts,1);
+  assert.deepEqual(new Set(result.allocatedNodes),new Set(kept));
+  hero.allocatedNodes=[...passivePath(new Set([hero.allocatedNodes[0]]),64426),20832];
+  hero.unspentPts=0;
+  result=roundTrip(roundTrip(hero));
+  assert.equal(result.unspentPts,1);
+  assert.ok(!result.allocatedNodes.includes(20832));
 });

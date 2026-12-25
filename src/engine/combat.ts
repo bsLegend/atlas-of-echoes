@@ -2754,7 +2754,7 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
     }
     const lessElemental = type => ['fire','cold','light'].includes(type)
       ? (1 - Math.min(75, Math.max(0, st.elemDr || 0)) / 100)*(1-(st.evasionDr || 0)/100) : 1;
-    const block=info.spell ? Math.min(st.maxBlock,st.spellBlockChance+(remaining('spellBlock')?20:0)) : st.blockChance;
+    const block=info.spell ? Math.min(st.maxSpellBlock,st.spellBlockChance+(remaining('spellBlock')?20:0)) : st.blockChance;
     const blocked = !isDot && block > 0 && (Math.random() < block/100 ||
       ((st.uniques.has('svallin')||a(2598)) && Math.random() < block/100));
     if(blocked){
@@ -2767,6 +2767,7 @@ export function damagePlayer(rawDmg, isDot=false, info: Record<string, any> = {}
       if(has(36949)&&ready('blockLife',1)) heal(p,3);
       if (st.uniques.has('surrender')) p.hp = Math.min(Math.max(p.hp,p.maxHp),p.hp+UNIQUE_EFFECTS.surrenderBlockLife);
       if(v.lifeBlock) p.hp=Math.min(p.maxHp,p.hp+v.lifeBlock);
+      if(info.spell && v.esOnSpellBlock) p.es=Math.min(p.maxEs,p.es+v.esOnSpellBlock);
     }
     if(blocked&&has(39713)) dmg*=.5;
     else if (blocked && st.asc.turtleCharm) {

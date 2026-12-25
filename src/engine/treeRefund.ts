@@ -3,10 +3,11 @@ import { PASSIVE_NODES } from '../data/passiveTree';
 import { uniqueJewels } from '../data/jewels';
 import type { SaveState } from '../types';
 
+// Every class starts at its own root. Other class starts are never allocated or crossed.
 export function connectedPassives(paid:ReadonlySet<number>, root:number, nodes=PASSIVE_NODES) {
   const connected = new Set([root]);
   for (const id of connected) {
-    for (const next of nodes[id]?.links ?? []) if (paid.has(next)) connected.add(next);
+    for (const next of nodes[id]?.links ?? []) if (paid.has(next) && nodes[next]?.type!=='start') connected.add(next);
   }
   return connected;
 }
@@ -114,7 +115,7 @@ export function passivePath(allocated:ReadonlySet<number>,target:number,nodes=PA
       if(!n) continue;
       const links=nodes[target].clusterNotables?.includes(id) ? [target] : n.links;
       for(const next of links){
-        if(parents.has(next)||(!jumps&&n.pair&&nodes[next].pair)) continue;
+        if(parents.has(next)||nodes[next].type==='start'||(!jumps&&n.pair&&nodes[next].pair)) continue;
         parents.set(next,id);
         (allocated.has(next)?layer:following).push(next);
         if(next===target){

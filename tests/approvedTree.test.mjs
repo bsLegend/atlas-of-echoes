@@ -431,3 +431,37 @@ test('removed Trial of the Faith and skipped wheel minors refund once',()=>{
   assert.equal(result.unspentPts,1);
   assert.ok(!result.allocatedNodes.includes(20832));
 });
+
+test('Deadeye volley route grants projectile damage',()=>{
+  const list=data.asc.find(a=>a.name==='Deadeye').list;
+  for(const id of [62136,1729]) assert.deepEqual(list.find(n=>n.id===id).stats,{'Projectile damage':18});
+});
+
+test('Split Shot grants an additional projectile instead of a chain',()=>{
+  const hero=setup();
+  const base=getPlayerStats();
+  hero.allocatedNodes=[7069];
+  const st=getPlayerStats();
+  assert.equal(st.extraProj-base.extraProj,1);
+  assert.equal(st.projChain,base.projChain);
+  assert.equal(nodes[7069].desc,'+1 Additional Projectile\n+16% Projectile damage');
+});
+
+test('other class starts cannot be allocated or crossed and are refunded from saves',()=>{
+  for(const [i,root] of data.starts.entries()){
+    const owned=new Set([root]);
+    for(const start of data.starts){
+      assert.equal(passivePath(owned,start),null);
+      if(start===root) continue;
+      const [near,far]=nodes[start].links;
+      assert.ok(!passivePath(new Set([root,near]),far).includes(start));
+      const hero=createNewSave(classes[i]);
+      const route=passivePath(owned,near);
+      hero.allocatedNodes=[...route,start];
+      hero.unspentPts=0;
+      const result=roundTrip(roundTrip(hero));
+      assert.deepEqual(new Set(result.allocatedNodes),new Set(route));
+      assert.equal(result.unspentPts,1);
+    }
+  }
+});
